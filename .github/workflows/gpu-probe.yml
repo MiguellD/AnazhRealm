@@ -20,6 +20,8 @@ run-name: GPU-Probe ${{ github.ref_name }} ${{ github.sha }}
 # Rufs `gate:webgl-probe` (W5 jedes Programm linkt im WebGL2-Rückfall, W6 ≤ 16 Sampler-Einheiten je Stoff; an der Radeon 45 s) —
 # eine neue Karte im Stoff (die Licht-Karte: der Fern-Ring trug 17) fiel bis dahin erst im echt-Job des Zugs an der GTX 1050,
 # nach dem Stempel. Kein neues Bein: ein Ruf nur mit `zeit:` weckt keinen Probe-Läufer; die Grenze von vier gilt den Proben des Rufs.
+# DAS AUGE OHNE WAND (auge-schnell-1, 01.12.): ein Ruf NUR aus `bild:` trägt die GL-Wand NICHT — er prüft keinen Code, er zeigt ihn;
+# die Wand (64–314 s) machte aus einem Auge eine Stunde Warten. Jeder Ruf mit `gate:` oder `zeit:gate:` (jeder Vorprüf-Kopf) trägt sie.
 # Nur diese drei Formen, die Namen gegen package.json und die Tafel geprüft — der EINE Leser ist der Schritt `einlass` unten
 # (EINLASS_JS; gate:apparat Klinge 7 FÄHRT ihn mit freien Befehlen, fremden Namen und gemischten Rufen und hält dieses Gesetz mit
 # Mutanten): nie ein freier Befehl aus der Message, das Repo ist öffentlich.
@@ -113,7 +115,9 @@ jobs:
                       const GL = "gate:webgl-probe";
                       if (!grund && !skripte[GL]) grund = `die GL-Wand ${GL} fehlt in package.json`;
                       const aufProbe = proben.filter((p) => !p.startsWith("zeit:"));
-                      if (aufProbe.length && !aufProbe.includes(GL)) aufProbe.push(GL);
+                      // DAS AUGE OHNE WAND (auge-schnell-1): ein Ruf NUR aus bild: prüft keinen Code, er zeigt ihn — die GL-Wand fährt mit jedem gate:
+                      const nurBild = proben.every((p) => p.startsWith("bild:"));
+                      if (aufProbe.length && !nurBild && !aufProbe.includes(GL)) aufProbe.push(GL);
                       const arten = [
                           ["gpu-probe", aufProbe],
                           ["gpu-zeit", proben.filter((p) => p.startsWith("zeit:"))],
@@ -173,7 +177,10 @@ jobs:
                   [ -d "$B/.git" ] || git init -q "$B"
                   cd "$B"
                   git remote get-url origin > /dev/null 2>&1 || git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-                  git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+                  # OHNE BLOBS HOLEN (auge-schnell-1, 01.12.): ein flacher Baum bietet dem Server keinen brauchbaren Besitz — jeder Fetch
+                  # mit --depth=1 trug den ganzen Baum neu (57 MiB, 17,7–22,6 s gemessen), auch wenn der Elter schon da lag. Ohne Blobs kommen
+                  # Commit und Bäume (≈ 2 s); checkout holt nur die Blobs, die der Baum noch nicht trägt (gleicher Inhalt, gleiche Id)
+                  git fetch -q --depth=1 --filter=blob:none --no-tags origin "$GITHUB_SHA"
                   git checkout -q -f --detach FETCH_HEAD
                   git clean -q -ffdx -e node_modules
                   L=$(git hash-object package-lock.json)
@@ -259,24 +266,29 @@ jobs:
                       }
                       throw new Error(f);
                   };
+                  // DIE JOBS DER LÄUFE NEBENEINANDER (auge-schnell-1, 01.12.): Ruf nach Ruf kostete der Blick 6,6–7,1 s (9 Rufe, Radeon) —
+                  // vor jeder Probe und alle 30 s mitten im Lauf, dessen Ende er so bis dahin verdeckte
                   (async () => {
-                      for (const s of ["queued", "in_progress"])
-                          for (const l of (await lies(`${a}/workflows/check.yml/runs?status=${s}&per_page=20`)).workflow_runs)
-                              for (const j of (await lies(`${l.jobs_url}?per_page=100`)).jobs)
+                      for (const s of ["queued", "in_progress"]) {
+                          const laeufe = (await lies(`${a}/workflows/check.yml/runs?status=${s}&per_page=20`)).workflow_runs;
+                          for (const [l, x] of await Promise.all(laeufe.map(async (l) => [l, await lies(`${l.jobs_url}?per_page=100`)])))
+                              for (const j of x.jobs)
                                   if (j.status === "queued" && j.labels.includes(karte)) return console.log(`Karten-Job „${j.name}“ (Lauf ${l.id}) wartet auf diesen Läufer (${karte})`);
+                      }
                   })().catch((e) => console.error(`Vorfahrt-Blick gescheitert: ${e.message}`));'
                   BLICK="$OUT/vorfahrt-blick.txt"
                   vorfahrt() { if ci_wartet; then echo "ein CI-Job wartet auf das Schloss (hook.log)"; else node -e "$VORFAHRT_JS" 2>> "$BLICK"; fi; }
                   # EIN LAUF mit Deckel und Vorfahrt: am Deckel oder bei Vorfahrt fällt der GANZE Prozessbaum (taskkill -T, wie gpu-lauf.sh:
                   # Git-Bash-kill träfe nur das Kind, Chrome zeichnete weiter). Der Deckel misst die Wanduhr (ein Blick, der neu liest,
-                  # dauert — gezählte Schlaf-Schritte hätten den Deckel um seine Dauer gedehnt), der Blick fällt je $BLICK_TAKT s.
+                  # dauert — gezählte Schlaf-Schritte hätten den Deckel um seine Dauer gedehnt), der Blick fällt je $BLICK_TAKT s. Das
+                  # Ende des Kinds sieht der Lauf binnen 1 s (auge-schnell-1: der Schritt von 5 s hielt jede Probe im Mittel 2,5 s länger)
                   lauf() {
                       "$@" > "$LOG" 2>&1 &
                       local k=$! t0=$SECONDS t=0 n=$BLICK_TAKT w v
                       w=$(cat /proc/$k/winpid 2> /dev/null)
                       GRUND=
                       while kill -0 $k 2> /dev/null; do
-                          sleep 5
+                          sleep 1
                           t=$((SECONDS - t0))
                           if [ $t -ge $DECKEL ]; then GRUND="DECKEL $DECKEL s"; elif [ $t -ge $n ]; then
                               n=$((t + BLICK_TAKT))
@@ -303,7 +315,7 @@ jobs:
                       local wb=$!
                       until grep -q "WERKBANK bereit" "$wl"; do
                           kill -0 $wb 2> /dev/null || { tail -n 20 "$wl"; echo "ROT: die Werkbank endete vor dem Start"; return 1; }
-                          sleep 2
+                          sleep 1
                       done
                       grep -h "\[linse-gpu\]" "$wl"
                       node scripts/werkbank.cjs umstellen --ort "$1" --port $W > "$OUT/umstellen-$1.json" || rc=1
