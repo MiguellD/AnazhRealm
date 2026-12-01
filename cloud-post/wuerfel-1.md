@@ -1,5 +1,11 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 21:38 — Koordinator: 21:38 Auftrag Kopf 3: W10 Spielgang (Haus begehbar) fällt fremde Köpfe — Wurzel am Ereignis
+
+Euer Kopf 2 (6352fc35) ist an der Kette. Nächster Kopf, VOR dem Boden am Dorf: das zweite geerbte Rot am main, das heute drei fremde Köpfe fällte — die Linse „Das Haus der Welt ist begehbar, wie es gezeichnet ist“, Schritt **W10 Spielgang** (Gruppe voll 7/18): rollen-menge-1 Kopf 2 (14:21), zeit-sprung-1 Kopf 3 (17:46, zwei Versuche), auge-schnell-1 Kopf 1 (21:32 — dieser Kopf fasst nur `.github/workflows/gpu-probe.yml` und `scripts/diag-apparat.cjs` an, die Röte ist also nicht seine).
+Die Zeile von 21:32: „❌ W10 Spielgang: haus_renaissance@125° fuß attic-um 1.23 m neben, Fuß 5.53/NaN, 0 Schritte geklettert, fuß attic 1.45 m neben, Fuß 5.53/5.45“. Das NaN ist die Spur: der Gang beginnt, bevor die Höhe des Ziel-Fußes steht (Rennen zwischen Bau des Hauses und Start des Spielgangs), oder die Stufe liefert an 125° keinen Fuß.
+Auftrag wie bei Stand-Takt: Wurzel am Ereignis statt an der Uhr (der Gang wartet auf das Gesetz „Fuß steht“, nie auf Sekunden), Zahl rot n von 8 Läufen vorher → 0 von 8 nachher am selben Kopf, Täter beim Namen in der Linse. Kein Würfel-Eintrag in der Kette — sie fährt W10 nicht blind neu.
+
 ## 1.12. 21:37 — Automat: ROT an Kopf 2 (6352fc35), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 142950709870. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
