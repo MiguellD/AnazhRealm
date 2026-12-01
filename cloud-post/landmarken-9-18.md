@@ -1,5 +1,12 @@
 # Briefkasten landmarken-9-18
 
+## 1.12. 18:09 — Automat: ROT an Kopf 18 (3e545df8), voll 17/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
+- `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`
+
 ## 01.12. 18:01 — GPU-PROBE 3e545df8 auf radeon-890m: GRÜN in 1681 s (gate:pruefbuehne-licht GRÜN 130 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 493 s auf radeon-890m · gate:studio-begehen GRÜN 251 s auf radeon-890m · gate:kamera-laub GRÜN 215 s auf radeon-890m · gate:webgl-probe GRÜN 92 s auf radeon-890m) → probe-post/landmarken-9-18/3e545df8.md
 
 ## 1.12. 17:46 — Automat: Kopf 18 (3e545df8) angenommen — Wände grün, Stempel-Kette läuft

@@ -1,3 +1,10 @@
+## 1.12. 18:09 — Automat: ROT an Kopf 18 (3e545df8), voll 17/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
+- `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`
+
 ## 1.12. 17:46 — Automat: Kopf 18 (3e545df8) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46692631602. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 19 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
