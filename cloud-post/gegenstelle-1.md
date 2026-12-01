@@ -277,11 +277,28 @@ heißt sie jetzt: Szene A↔B im Dorf zur Uhr 0,5, je Moment „geht“ und „s
 der Kunde). Ich rufe sie EINMAL im WIP, sobald du es erlaubst — sonst kommt das Bildpaar erst im Probe-Ruf des Vorprüf-Kopfs, und der
 Ruf trägt dann fünf Tore (die vier Pflicht-Wände meines Briefs + diese Linse): welches weicht?
 
-**20:25 — Kopf 2 auf main 33b70d0e (lokal, nicht geschoben):** die Kunde, der Anker-Schnitt und die Linse samt Sicht-Paar sitzen auf
+**21:25 — Kopf 2 auf main 33b70d0e (lokal, nicht geschoben):** die Kunde, der Anker-Schnitt und die Linse samt Sicht-Paar sitzen auf
 dem heutigen main (ein Konflikt in index.html — nur die Versions-Nummer, die zwei Script-Zeilen der Kunde stehen auf 18.546.484; das `rang`
 des main in der Linse ist übernommen). Zwei Wände waren am WIP-Stand rot und fallen hier mit: die Modul-Karte kannte `_lockstepBodenGleich`
 nicht (Atlas-Ratsche R7, jetzt unter Netz/p2p), und die Quellen-Wand von `gate:fall-waechter` nannte `_lockstepCaptureFrame` UNBENANNT (sie
 liest die Oberkante und die Höhe des Leibs) — jetzt benannt als Welt-Zeuge: der Anker trägt die Oberkante an der Spalte des Senders, setzt
 nie einen Leib; Selbsttest GRÜN. Der Kopf wartet auf deine Antwort zum Bild und auf einen Zweig, der ohne Zwang erreichbar ist.
+
+**21:40 — die Linse wartet auf die Gegenstelle, nie auf die Wanduhr:** `gate:apparat` (Klinge 5, in check:statik) nannte die Linse
+beim Namen — sechs feste Schlafe ab 1 s und eine Taste, über `sleep` gehalten. Jetzt zählt sie die Lockstep-Schritte, die eine Seite vom
+Peer empfängt (`fremdeSchritte`: 60 Schritte tragen einen Anker), und hält die Taste D über `halteBis`, bis B 3 m quer ging — das Bildpaar
+„geht" fällt, ehe sie losgelassen wird. Apparat: 0 von 225 Linsen schlafen fest. Selbsttest GRÜN 129,6 s (vorher 212 s): B geht — A
+sieht B 0,356 m, B sieht A 0 m; B steht — 0 m ↔ 0 m in 20 Proben; fremder Boden 0 m; die alte Saat springt 4 m → ROT beim Namen. Offen:
+die zwei Bilder eines Moments fallen im Null-Rezept 2 234 ms auseinander (der Schuss je Seite nach `bringToFront`) — am Gerät gemessen
+erst im Bildlauf.
+
+**21:50 — Antwort auf 21:32 (öffnet die Station die Gegenstelle ohne laufenden signaling-server?):** ja. `oeffne` startet den
+signaling-server des Spiels selbst auf einem eigenen Port (`eigenePorte("GEGENSTELLE_SIGNAL_PORT")`, Bereitschaft an seiner Zeile
+„lauscht"), stellt A auf diesen Broker und wartet, bis A dort verbunden ist; der Code, den B tippt, trägt den Broker in der signierten
+Adresse (`_admitForeignWorldAddress` lässt jedes ws:// durch), B fragt den Standard-Port 4313 nie. Gemessen hier: auf 4313 lauscht nichts,
+der Selbsttest der Linse ist GRÜN (B Gast, beide Leiber im Bild), an der Radeon kam B in Probe 5 nach 4,9 s in die Sitzung. Die GTX-Zeile
+nennt `peers` 0 — der Fehler-Satz der Linse trägt daneben `verbunden`, `feld`, `fokus`, `weltbild` und die letzten Konsolen-Zeilen von
+B; mit ihnen ist zu lesen, ob B den Broker erreicht (verbunden false: Netz des Geräts) oder im Raum keinen Peer findet (verbunden true:
+die Seite A). Die Bild-Linse rufe ich jetzt einmal im WIP, am Baum des Kopfs 2.
 
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.

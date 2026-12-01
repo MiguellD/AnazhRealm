@@ -374,7 +374,10 @@ class AnazhRealm_stoff_material {
     // (staerke · Böe · WIND_FELD.sturmMS). t: die Wind-Uhr — das Bild liest die Bild-Uhr (A9), der Sim-Schritt seine Uhr
     // (`state._simZeit`); der Wind ist eine reine Funktion von Saat, Wetter, Ort und t. `aus`: ein Leser, der je Bild hunderte
     // Male fragt und das Ergebnis nicht hält (der Rauch je Teilchen), gibt sein Objekt mit — es wird gefüllt statt neu gebaut.
-    _windAt(x, z, t, aus) {
+    // `phase`: die Phase der Böe (`_boePhase`), die derselbe Leser zur selben Uhr t schon fragte — sie hängt an t und am Auge, nie
+    // am Ort (takt-schirm-1: der Rauch fragte sie je Teilchen, darin je Mal das Feld am Auge — GTX stadt-voll mittags 1,51 von
+    // 3,26 ms `_rauchWindAt` je Takt ab p95); ohne sie fragt der Wind selbst, mit ihr ist er Bit für Bit derselbe.
+    _windAt(x, z, t, aus, phase) {
         const tt = Number.isFinite(t) ? t : 0;
         const d = this._windDirAt(tt);
         const B = AnazhRealm.WIND_BOE;
@@ -382,7 +385,7 @@ class AnazhRealm_stoff_material {
         // trägt keins) — am Spieler das Feld seines Worts, fern die Front über dem Ort; bis hier wehte jeder Ort im Wort am Spieler
         const wf = this._wetterFeldAm(x, z, tt, this._windFeldAus || (this._windFeldAus = {}), false);
         // die Böe zieht MIT dem Wind (Taylor, `_boePhase`): dieselbe Phase liest der Shader als uBoePhase
-        const boe = Math.sin(this._boePhase(tt) - (x * d.x + z * d.z) * B.k) * B.amp + B.mitte;
+        const boe = Math.sin((phase ?? this._boePhase(tt)) - (x * d.x + z * d.z) * B.k) * B.amp + B.mitte;
         const form = this._windForm(x, z, d);
         // DIE GASSE (klima-kontinent, stadtklima#1): in der Schlucht der Häuser trägt der Wind den Anteil längs der Gasse — Richtung
         // und Stärke (`_gassenWind`); die Böe wandert mit dem Wind über den Dächern (d). Neben jeder Gasse Bit für Bit der alte Wind.

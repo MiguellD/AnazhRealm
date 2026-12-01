@@ -1,0 +1,613 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/g5.js b/meisterkarte-quelle/punkte/stationen/g5.js
+index 015030a..61766e1 100644
+--- a/meisterkarte-quelle/punkte/stationen/g5.js
++++ b/meisterkarte-quelle/punkte/stationen/g5.js
+@@ -6627,6 +6627,9 @@ function toreK1Proben() {
+ 
+ module.exports = stationen;
+ module.exports.spurAufnahme = spurAufnahme; // die Aufnahme der Spur von Hand (spielgang.K1#1)
++// DIE FARBSICHT ALS GLIED (leser-mensch-1, karte2.same.preis.zugang#2): derselbe Leser des Ausgabe-Bilds und dasselbe Urteil der
++// Grenzen unter Machado, die spielgang.K4#2 headless fährt — die Sitzung an echter GPU liest sie, nie ein Zwilling
++module.exports.zugang = { zugangFarbe, zugangGrenzen, ZUGANG_KLASSEN, MACHADO_DEUTAN, ZUGANG_GRENZE_N };
+ 
+ // NICHT FASSBAR als Station (befehl null): das Werkzeug fehlt oder die Staffel verlangt, was EIN Lauf auf EINEM Gerät nie misst.
+ module.exports.fehlt = [
+diff --git a/meisterkarte-quelle/punkte/stationen/g6.js b/meisterkarte-quelle/punkte/stationen/g6.js
+index a52c251..c29d88f 100644
+--- a/meisterkarte-quelle/punkte/stationen/g6.js
++++ b/meisterkarte-quelle/punkte/stationen/g6.js
+@@ -1349,7 +1349,8 @@ async function netzMitschnitt(page) {
+ // reist als argv der Probe (probeBefehl), nichts außerhalb.
+ async function probeAnkunftVier(H) {
+     const { fs, path } = H;
+-    const RUHE_MS = 40000, REST_S = 30;
++    // STUDIO_S: die Frist des ersten Studio-Besuchs nach dem letzten Boot (karte2.same.preis.bytes#2, unten) — jede Ruhe lässt sie stehen
++    const RUHE_MS = 40000, REST_S = 30, STUDIO_S = 25;
+     const L = H.linse("scripts/diag-boot-stage.cjs", ["LEIB_WEG", "KONTROLLE_M", "KONTROLLE_DRUECKE", "SCHUSS", "RUHE", "lueckeKacheln"]);
+     const { pngLesen } = require(path.resolve("scripts/lib/abnahme-urteil.cjs"));
+     const { AUSGABE_INSTALL } = require(path.resolve("scripts/lib/ausgabe-aufnahme.cjs"));
+@@ -1379,7 +1380,7 @@ async function probeAnkunftVier(H) {
+                 const fa = H.AUS + "-boot" + n + ".png", fb = H.AUS + "-boot" + n + "-ruhe.png";
+                 pngDatei(fa, a.png);
+                 const tr = Date.now();
+-                const ruheMs = Math.min(RUHE_MS, (H.rest() - 6 - REST_S * (4 - n)) * 1000);
++                const ruheMs = Math.min(RUHE_MS, (H.rest() - 6 - REST_S * (4 - n) - STUDIO_S) * 1000);
+                 const lk = ruheMs > 0 ? await H.binnen(page.evaluate(L.RUHE), ruheMs, null) : null;
+                 const b = await page.evaluate(L.SCHUSS, 960, 540, false);
+                 pngDatei(fb, b.png);
+@@ -1406,6 +1407,51 @@ async function probeAnkunftVier(H) {
+         const nzt = nz.roh == null ? "ohne Mitschnitt" : mb(nz.roh) + " roh, " + mb(nz.draht) + " Draht, " + nz.n + " Anfragen (" + nz.offen + " offen), " + nz.ziele + " Ziele (" + nz.worker + " Worker)" + (nz.ruht ? "" : ", das Netz ruhte nicht");
+         H.zeile("Kalt-Boot " + n + ": t(Kontrolle) " + (tK ? (tK / 1000).toFixed(2) + " s" : "—") + " von außen · Netz " + nzt + (nz.fehler.length ? " · " + nz.fehler.join(" | ") : ""));
+     }
++    // DER ERSTE STUDIO-BESUCH (leser-mensch-1, karte2.same.preis.bytes#2 „Netz-Mitschnitt des Kalt-Boots und des ersten Studio-Besuchs“,
++    // Preis ≤ 20 MB roh): aus der Welt des letzten Kalt-Boots das NÄCHSTE Tor zu einem Studio (portalMeta.world unter worlds/, das erste
++    // Tor, das der Spieler am Spawn trifft) durch das Betreten des Spiels (`enterPortal` stamm/netz-portal.js:565 → das Overlay mit dem
++    // Studio im iframe); derselbe Zähler (netzMitschnitt, ein ZWEITER Mitschnitt ab vor dem Betreten) bis das Studio „ready“ meldet
++    // (`_portalOverlay.enterAufReady`, der Handshake) und das Netz ruht; dann die Heimkehr (`exitPortal`). Kein Boot, kein Tor, kein
++    // ready oder die Frist stehen beim Namen in `studio.fehler` — nie eine Zahl ohne Besuch
++    const letzter = j.kalt[j.kalt.length - 1];
++    if (!letzter || !(letzter.tK > 0)) j.studio = { fehler: "kein angekommener Kalt-Boot vor dem Studio-Besuch" };
++    else if (!(H.rest() > STUDIO_S - 5)) j.studio = { fehler: "die Frist ließ dem Studio-Besuch " + Math.round(H.rest()) + " s (braucht " + (STUDIO_S - 5) + " s)" };
++    else {
++        const sn = await H.seite.netz(page).catch((e) => ({ kaputt: String(e.message).slice(0, 160) }));
++        const st = (j.studio = { boot: j.kalt.length });
++        try {
++            if (!sn.schluss) throw new Error("kein Mitschnitt: " + sn.kaputt);
++            const t0 = Date.now();
++            Object.assign(
++                st,
++                await page.evaluate(() => {
++                    const r = window.anazhRealm, s = r.state, p = s.playerMesh.position, bp = s.blueprints || {};
++                    const tore = (s.architectures || [])
++                        .filter((e) => e && e.affordances && e.affordances.isPortal)
++                        .map((e) => ({ e, m: e.portalMeta || (bp[e.type] && bp[e.type].portalMeta) || {}, d: Math.hypot(e.position.x - p.x, e.position.z - p.z) }))
++                        .filter((t) => /^worlds\//.test(String(t.m.world || "")))
++                        .sort((a, b) => a.d - b.d);
++                    if (!tore.length) return { fehler: "kein Tor zu einem Studio (worlds/) in der Welt des Kalt-Boots" };
++                    const t = tore[0], o = r.enterPortal(t.e);
++                    return { welt: t.m.world, tor: t.e.type, m: +t.d.toFixed(1), tore: tore.length, betreten: !!(o && o.ok), grund: o && o.reason };
++                })
++            );
++            if (st.fehler) throw new Error(st.fehler);
++            if (!st.betreten) throw new Error("das Tor " + st.tor + " ließ nicht ein (" + st.grund + ")");
++            const frist = Math.max(3000, (H.rest() - 8) * 1000);
++            st.bereit = !!(await H.binnen(page.waitForFunction(() => { const po = window.anazhRealm._portalOverlay; return !!(po && po.enterAufReady); }, { timeout: frist, polling: 100 }).catch(() => false), frist + 1000, false));
++            st.bereitMs = Date.now() - t0;
++            await sn.ruhe(H, Math.max(2000, (H.rest() - 6) * 1000));
++        } catch (e) {
++            st.fehler = String((e && e.message) || e).split("\n")[0].slice(0, 160);
++        } finally {
++            if (sn.schluss) st.netz = await sn.schluss();
++            st.heim = await page.evaluate(() => { const o = window.anazhRealm.exitPortal(); return !!(o && o.ok); }).catch(() => false);
++        }
++        const nz = st.netz || {};
++        H.zeile("Studio " + (st.welt || "—") + " (Tor " + (st.tor || "—") + ", " + st.m + " m vom Spieler, " + (st.tore || 0) + " Studio-Tore): " + (st.bereit ? "ready nach " + (st.bereitMs / 1000).toFixed(1) + " s" : "OHNE ready") +
++            " · Netz " + (Number.isFinite(nz.roh) ? (nz.roh / 1e6).toFixed(2) + " MB roh, " + (nz.draht / 1e6).toFixed(2) + " MB Draht, " + nz.n + " Anfragen" + (nz.ruht ? "" : ", das Netz ruhte nicht") : "ohne Mitschnitt") + (st.fehler ? " · " + st.fehler : ""));
++    }
+     // DIE WELT DER WERKBANK ZURÜCK (15.11., Radeon a996d0ae: nach dem vierten Boot fehlten der Seite die Werkzeuge der Werkbank — der
+     // Preis-Lauf danach zählte 212 Bilder des Ladens, die Posten „__buehne is not defined“): die Seite einmal über /reload der Werkbank,
+     // die ihre Werkzeuge neu legt; der Preis misst die angekommene Welt
+@@ -1577,23 +1623,22 @@ const physikUrteil = (j, lauf) => {
+ };
+ // DIE BYTES DES KALT-BOOTS (karte2.same.preis.bytes#1): je Boot der Netz-Mitschnitt aus ANKUNFT_VIER — Soll ≤ 50 MB roh (10⁶ B) je Boot
+ const BYTES_SOLL = 50e6;
++// der Mitschnitt EINES Boots ganz? null, sonst der Grund beim Namen (S1 je Boot, S2 am Boot des Studio-Besuchs — EINE Prüfung)
++const bootBlind = (x, wer) => {
++    const nz = x && x.netz;
++    if (!x || !(x.tK > 0)) return wer + "ohne Kontrolle (der Kalt-Boot kam nicht an)";
++    if (!nz || !Number.isFinite(nz.roh)) return wer + "ohne Netz-Mitschnitt" + (nz && nz.fehler && nz.fehler.length ? " (" + nz.fehler[0] + ")" : "");
++    if ((nz.fehler || []).length) return wer + "ein Ziel ohne Network (" + nz.fehler[0] + ")";
++    if (!(nz.n > 0)) return wer + "0 Anfragen im Mitschnitt (blind)";
++    if (!(nz.worker > 0)) return wer + "kein Worker-Ziel im Mitschnitt (der Foundry-Faden ungezählt)";
++    if (nz.offen > 0) return wer + nz.offen + " Anfragen offen am Ende (ihre Bytes ungezählt)";
++    return null;
++};
+ const bytesUrteil = (j, lauf) => {
+     const { ad, hw } = HW(String(lauf.stdout || ""));
+     const k = j && Array.isArray(j.kalt) ? j.kalt : [];
+     const mb = (b) => (b / 1e6).toFixed(2) + " MB";
+-    const blind = k
+-        .map((x, i) => {
+-            const nz = x.netz,
+-                wer = "Boot " + (i + 1) + ": ";
+-            if (!(x.tK > 0)) return wer + "ohne Kontrolle (der Kalt-Boot kam nicht an)";
+-            if (!nz || !Number.isFinite(nz.roh)) return wer + "ohne Netz-Mitschnitt" + (nz && nz.fehler && nz.fehler.length ? " (" + nz.fehler[0] + ")" : "");
+-            if ((nz.fehler || []).length) return wer + "ein Ziel ohne Network (" + nz.fehler[0] + ")";
+-            if (!(nz.n > 0)) return wer + "0 Anfragen im Mitschnitt (blind)";
+-            if (!(nz.worker > 0)) return wer + "kein Worker-Ziel im Mitschnitt (der Foundry-Faden ungezählt)";
+-            if (nz.offen > 0) return wer + nz.offen + " Anfragen offen am Ende (ihre Bytes ungezählt)";
+-            return null;
+-        })
+-        .filter(Boolean);
++    const blind = k.map((x, i) => bootBlind(x, "Boot " + (i + 1) + ": ")).filter(Boolean);
+     const roh = k.map((x) => (x.netz && Number.isFinite(x.netz.roh) ? x.netz.roh : NaN));
+     const max = roh.filter(Number.isFinite).reduce((m, x) => Math.max(m, x), 0);
+     const g = k.length ? k[roh.indexOf(max)] : null;
+@@ -1605,6 +1650,35 @@ const bytesUrteil = (j, lauf) => {
+     const zu = k.map((x, i) => (x.netz && (x.netz.zu || []).length ? "Boot " + (i + 1) + " " + x.netz.zu.join("+") : null)).filter(Boolean);
+     return { gruen: hw && k.length >= 1 && !blind.length && max > 0 && max <= BYTES_SOLL, zahl: z + (zu.length ? " · vor dem Lauf geschlossen (ohne eigene Anfrage): " + zu.join(" · ") : "") + " · " + ad };
+ };
++// DER ERSTE BESUCH (leser-mensch-1, karte2.same.preis.bytes#2 „Netz-Mitschnitt des Kalt-Boots und des ersten Studio-Besuchs“, Preis
++// ≤ 20 MB roh): roh des Kalt-Boots, aus dessen Welt das Studio betreten wurde (j.studio.boot), PLUS roh des Studio-Besuchs bis ready und
++// Netz-Ruhe (probeAnkunftVier, unten am Lauf) — der Boot ganz mitgeschnitten (bootBlind), das Studio betreten, ready, ganz mitgeschnitten
++const BYTES_ZWEI_SOLL = 20e6;
++const bytesZweiUrteil = (j, lauf) => {
++    const { ad, hw } = HW(String(lauf.stdout || ""));
++    const mb = (b) => (b / 1e6).toFixed(2) + " MB";
++    const st = (j && j.studio) || null;
++    const k = j && Array.isArray(j.kalt) ? j.kalt : [];
++    if (!st) return { gruen: false, zahl: "kein Studio-Besuch im Lauf (die Probe trägt j.studio nicht) · " + ad };
++    const boot = st.boot ? k[st.boot - 1] : null;
++    const sn = st.netz || {};
++    const blind = [
++        st.fehler ? "der Studio-Besuch: " + st.fehler : null,
++        st.fehler ? null : bootBlind(boot, "Boot " + st.boot + " (vor dem Studio): "),
++        st.fehler || st.bereit ? null : "das Studio " + st.welt + " meldete kein ready (die Auslieferung steht nicht ganz)",
++        st.fehler || Number.isFinite(sn.roh) ? null : "das Studio ohne Netz-Mitschnitt",
++        (sn.fehler || []).length ? "das Studio: ein Ziel ohne Network (" + sn.fehler[0] + ")" : null,
++        Number.isFinite(sn.roh) && !(sn.n > 0) ? "das Studio: 0 Anfragen im Mitschnitt (blind)" : null,
++        sn.offen > 0 ? "das Studio: " + sn.offen + " Anfragen offen am Ende (ihre Bytes ungezählt)" : null,
++    ].filter(Boolean);
++    const br = boot && boot.netz && Number.isFinite(boot.netz.roh) ? boot.netz.roh : NaN;
++    const summe = br + (Number.isFinite(sn.roh) ? sn.roh : NaN);
++    const z = "erster Besuch " + (Number.isFinite(summe) ? mb(summe) : "—") + " roh (Soll ≤ " + mb(BYTES_ZWEI_SOLL) + ") = Kalt-Boot " + st.boot + " " + (Number.isFinite(br) ? mb(br) : "—") +
++        " + Studio " + (st.welt || "—") + " " + (Number.isFinite(sn.roh) ? mb(sn.roh) + " (" + mb(sn.draht) + " Draht, " + sn.n + " Anfragen" + (st.bereit ? ", ready nach " + (st.bereitMs / 1000).toFixed(1) + " s" : "") + ")" : "—") +
++        (st.tor ? ", Tor " + st.tor + " " + st.m + " m vom Spieler" : "") +
++        ((sn.groesste || []).length ? ", im Studio am schwersten " + sn.groesste.slice(0, 2).map(([u, b]) => u + " " + mb(b)).join(" | ") : "") + (blind.length ? " — " + blind.join(" · ") : "");
++    return { gruen: hw && !blind.length && summe > 0 && summe <= BYTES_ZWEI_SOLL, zahl: z + " · " + ad };
++};
+ // die Spur des Kalt-Boots aus der Ausgabe EINES Laufs: j.spur, sonst die Zeile „SPUR kalt {…}“
+ const spurVon = (j, lauf) => (j && j.spur) || jsonZeile(lauf.stdout, /^SPUR kalt \{/);
+ // die Kontrolle kalt (ankunft.K1): t(Kontrolle) von außen zählt erst, wenn das Bild in ihr ganz ist (ankunft.K2: ≤ 2 % Lücke gegen
+@@ -3671,6 +3745,44 @@ module.exports = [
+         pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/", "worlds/*/lib/"],
+         quelle: "KARTE2 same.preis.bytes S1 = Netz-Mitschnitt des Kalt-Boots an beiden Geräten",
+     },
++    // KARTE 2 same.preis.bytes S2 (Umfang „Dorf + Studios“, Tiefe „volles Bild der Auslieferung“, Preis „≤ 20 MB roh“; leser-mensch-1):
++    // derselbe Lauf (ANKUNFT_VIER, kein zweiter Boot) — nach dem letzten Kalt-Boot der erste Studio-Besuch durch das nächste Tor
++    // (probeAnkunftVier `j.studio`); roh des Boots + roh des Studios bis ready ≤ 20 MB (bytesZweiUrteil). Vorher ROT am Täter: kein
++    // Mitschnitt öffnete je ein Studio (0 von 16 Studios unter worlds/ gezählt; Cloud-Messung 1.12. am c14ec95b: 26,07 + 1,00 MB roh)
++    {
++        kriterium: "karte2.same.preis.bytes",
++        karte2: true,
++        staffel: 2,
++        geraet: ["radeon", "gtx"],
++        probe: ANKUNFT_VIER,
++        gpu: true,
++        zeit: false,
++        minuten: 2,
++        urteil: bytesZweiUrteil,
++        proben: (() => {
++            const ad = "[linse-gpu] amd/rdna-3 (Probe)";
++            const netz = (roh, o = {}) => ({ roh, draht: roh, ws: 0, n: 120, offen: 0, ruht: true, bisK: roh, ziele: 3, worker: 2, fehler: [], groesste: [], ...o });
++            const sn = (roh, o = {}) => ({ roh, draht: roh / 3, ws: 0, n: 14, offen: 0, ruht: true, bisK: null, ziele: 2, worker: 0, fehler: [], groesste: [], ...o });
++            const studio = (o = {}) => ({ boot: 4, welt: "worlds/fluid/index.html", tor: "welt_strom", m: 22, tore: 10, betreten: true, bereit: true, bereitMs: 2400, netz: sn(1.0e6), heim: true, ...o });
++            const j = (st, letzterRoh = 15.2e6) => ({ kalt: [netz(15.2e6), netz(15.2e6), netz(15.3e6), netz(letzterRoh)].map((n, i) => ({ tK: 8000 + 100 * i, druecke: 3, netz: n })), studio: st });
++            return [
++                { name: "Boot 15,2 MB + Studio 1,0 MB, ready", j: j(studio()), stdout: ad, gruen: true },
++                { name: "Boot 19,5 MB + Studio 1,0 MB (20,5 MB)", j: j(studio(), 19.5e6), stdout: ad, gruen: false },
++                { name: "heute am c14ec95b: Boot 26,07 MB + Studio 1,00 MB", j: j(studio(), 26.07e6), stdout: ad, gruen: false },
++                { name: "kein Studio-Besuch (die Probe vor dem Schnitt)", j: { kalt: j(null).kalt }, stdout: ad, gruen: false },
++                { name: "kein Tor zu einem Studio", j: j({ boot: 4, fehler: "kein Tor zu einem Studio (worlds/) in der Welt des Kalt-Boots", netz: sn(0, { n: 0 }) }), stdout: ad, gruen: false },
++                { name: "das Studio ohne ready (die Auslieferung steht nicht)", j: j(studio({ bereit: false })), stdout: ad, gruen: false },
++                { name: "das Studio ohne Mitschnitt", j: j(studio({ netz: undefined })), stdout: ad, gruen: false },
++                { name: "das Studio blind (0 Anfragen)", j: j(studio({ netz: sn(0, { n: 0 }) })), stdout: ad, gruen: false },
++                { name: "das Studio mit offener Anfrage am Ende", j: j(studio({ netz: sn(1.0e6, { offen: 1 }) })), stdout: ad, gruen: false },
++                { name: "der Boot vor dem Studio ohne Worker-Ziel", j: (() => { const x = j(studio()); x.kalt[3].netz = netz(15.2e6, { worker: 0 }); return x; })(), stdout: ad, gruen: false },
++                { name: "die Frist ließ den Besuch nicht", j: j({ fehler: "die Frist ließ dem Studio-Besuch 9 s (braucht 20 s)" }), stdout: ad, gruen: false },
++                { name: "swiftshader", j: j(studio()), stdout: "[linse-gpu] google/swiftshader", gruen: false },
++            ];
++        })(),
++        pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/", "worlds/", "stamm/netz-portal.js"],
++        quelle: "KARTE2 same.preis.bytes S2 = Netz-Mitschnitt des Kalt-Boots und des ersten Studio-Besuchs",
++    },
+     // KARTE 2 same.massstab.physik S1 (Umfang „0,5–5 m: Mensch, Wagen, Kiste“, Tiefe „Fall, Stoß, Fahrt plausibel“): der Fall des Spielers
+     // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
+     // Spiels 50 km/h → bremsV im Fahr-Schritt `_wagenSchritt`, μ der Reibkreis des Kerns) — fehlt eine Hälfte, ROT beim Namen
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
+index 9521d39..bf4827f 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
+@@ -327,6 +327,104 @@ const SCHRECK = async (r, T, arg, HILF) => {
+     return { zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, jenseits: fern, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, furcht: [med(furcht0), med(furcht1)], tat: !!(tat && tat.ok), zeugeM: ZM };
+ };
+ 
++// DER ZUG DER STADT (kollektiv S3, „10³ Menschen im Zug": das Tempo des Kopfs, Länge × Dichte gegen die Teilnehmer): am Fest-Tag
++// (der Null-Punkt des Tags der Prozesse rückt auf den nächsten, menge-core `ZUG.festTag`) springt die Uhr in den Marsch, jeder kommt an,
++// dann `sek` Spiel-Sekunden im Takt des Spiels. Gemessen werden die LEIBER (nie die Zahl des Gesetzes): je Gerufenem im Zug die Lage
++// seines Leibs auf der Route (Fußpunkt s, Abstand quer); im Zug ist, wer draußen ist und quer binnen der halben Breite des Zugs
++// und `querAusM` steht. Der Kopf: der Median der Leiber der ersten Reihe, sein Tempo (Δs ÷ Δt der Welt-Uhr); die Länge: größtes − kleinstes s;
++// die Dichte: Leiber je Meter im Fenster der Mitte (`fensterM`); dazu die Rufe des Ausrufers und die besetzten Posten des Kordons.
++const ZUG = async (r, T, arg, HILF) => {
++    const { s, A, S, L } = HILF;
++    if (!L.length) return { fehler: "keine Bewohner am Messort" };
++    const G = globalThis.__mengeCore && globalThis.__mengeCore.ZUG;
++    if (!G || typeof r._zugZensus !== "function") return { fehler: "die Welt trägt keinen Zug (menge-core.js oder Siedlung/zug fehlt)" };
++    s.renderer.setAnimationLoop(null);
++    const wm = s.worldMeta;
++    const null0 = wm.tagNull;
++    const tag = Math.floor(r._weltTag());
++    wm.tagNull = (+null0 || 0) + ((((G.festTag - tag) % G.jeTage) + G.jeTage) % G.jeTage);
++    try {
++        // gewiss ein Sprung in den Marsch: erst die Gegen-Stunde (kein Zug), dann die Stunde des Marschs — jeder kommt an seinem Platz an
++        HILF.uhrAuf((arg.uhr + 12) % 24);
++        HILF.uhrAuf(arg.uhr);
++        await HILF.takt(Math.round(2 / A.TAKT_DECKEL_S));
++        const z = r._zugZensus(S);
++        if (!z || !z.gilt) return { fehler: "kein Zug am Fest-Tag (" + ((z && z.ohne) || "ohne Zensus") + ")", fest: Math.floor(r._weltTag()) };
++        const Z = S.zug;
++        const P = Z.route;
++        const auf = (x, y) => {
++            let best = null;
++            for (let i = 1, s0 = 0; i < P.length; i++) {
++                const [a, e] = [P[i - 1], P[i]];
++                const [ux, uz] = [e.x - a.x, e.z - a.z];
++                const l2 = ux * ux + uz * uz || 1;
++                const k = Math.max(0, Math.min(1, ((x - a.x) * ux + (y - a.z) * uz) / l2));
++                const d = Math.hypot(a.x + ux * k - x, a.z + uz * k - y);
++                if (!best || d < best.q) best = { s: s0 + k * Math.sqrt(l2), q: d };
++                s0 += Math.sqrt(l2);
++            }
++            return best;
++        };
++        const breit = ((G.spuren - 1) / 2) * G.querM + arg.querAusM;
++        const lage = () => {
++            const je = [];
++            je.kopf = [];
++            for (const b of Z.zug) {
++                const g = b.leib;
++                if (!g || b.drinnen || (g.userData && g.userData._drinnen)) continue;
++                const o = auf(g.position.x, g.position.z);
++                if (o.q <= breit) je.push(o.s);
++                if (o.q <= breit && b.zug.reihe === 0) je.kopf.push(o.s);
++            }
++            je.sort((a, c) => a - c);
++            je.kopf.sort((a, c) => a - c);
++            je.kopfS = je.kopf.length ? je.kopf[je.kopf.length >> 1] : NaN;
++            return je;
++        };
++        const a = lage();
++        const tA = s.spielZeit;
++        await HILF.takt(Math.round(arg.sek / A.TAKT_DECKEL_S));
++        const e = lage();
++        const dt = s.spielZeit - tA;
++        if (!e.length || !a.length || !(dt > 0)) return { fehler: "kein Leib im Zug (" + e.length + " nach, " + a.length + " vor) über " + dt + " s" };
++        const kopf = (e.kopfS - a.kopfS) / dt;
++        if (!Number.isFinite(kopf)) return { fehler: "keine Spitze im Zug (Reihe 0: " + a.kopf.length + " vor, " + e.kopf.length + " nach)" };
++        const laenge = e[e.length - 1] - e[0];
++        const mitte = (e[e.length - 1] + e[0]) / 2;
++        const w = Math.min(arg.fensterM, laenge);
++        const imFenster = e.filter((x) => Math.abs(x - mitte) <= w / 2).length;
++        const dichte = w > 0 ? imFenster / w : 0;
++        const n = e.length;
++        const teilnehmer = n > 0 ? Math.abs(laenge * dichte - n) / n : 1;
++        let besetzt = 0;
++        for (const b of Z.kordon) {
++            const g = b.leib;
++            if (g && !b.drinnen && b.zug && b.zug.post && Math.hypot(g.position.x - b.zug.post.x, g.position.z - b.zug.post.z) <= arg.postenM) besetzt++;
++        }
++        const q2 = (v) => +v.toFixed(2);
++        return {
++            n,
++            gerufen: z.gerufen,
++            kopf: q2(kopf),
++            kopfS: [q2(a.kopfS), q2(e.kopfS)],
++            laenge: q2(laenge),
++            dichte: +dichte.toFixed(3),
++            teilnehmer: +teilnehmer.toFixed(3),
++            dt: q2(dt),
++            route: q2(z.R),
++            soll: { v: q2(z.v), L0: q2(z.L0), reiheM: +z.reiheM.toFixed(3) },
++            rufe: r._zugZensus(S).rufe,
++            kordon: z.kordon,
++            posten: z.posten,
++            besetzt,
++            stadt: L.length,
++            uhr: +HILF.stunde().toFixed(2),
++        };
++    } finally {
++        wm.tagNull = null0;
++    }
++};
++
+ // DIE GESUNDHEIT (seuche S1, S2): wessen Satz oder Leib ein Feld der Krankheit trägt (krank, Infekt, Seuche, Erreger, Fieber, gesund)
+ // DER KRANKE (seuche S1, bewohner-satz): die Krankheit ist ein Feld des Lebenslaufs — ein GETTER der Tafel `BEWOHNER_SATZ`
+ // (`b.krank` → `_bewohnerLauf` „krank“, am Tag der Prozesse), kein eigener Schlüssel des Satzes: `Object.keys(b)` sieht ihn nicht,
+@@ -748,7 +846,7 @@ module.exports = (F) => [
+         },
+     }),
+ 
+-    // ── mensch.menge.kollektiv ── S2 die Schreck-Front am Markt (der Leser von S1 größer); S3 ohne Leser; S4–S7 jenseits der Stadt
++    // ── mensch.menge.kollektiv ── S2 die Schreck-Front am Markt (der Leser von S1 größer); S3 der Zug der Stadt am Fest-Tag; S4–S7 jenseits der Stadt
+     F.leiter("mensch.menge.kollektiv", {
+         sek: 45,
+         mutiert: true,
+@@ -756,13 +854,13 @@ module.exports = (F) => [
+         bestehend: { 1: "karte2.mensch.menge.kollektiv#1" },
+         sprossen: {
+             2: { umfang: um(100, "Zeugen der Tat"), masse: [band("front", "Schreck-Front in m je s", 3, 8), ge("flucht", "Anteil Zeugen auf der Flucht weg", 0.9)] },
+-            3: leser(um(1000, "Menschen im Zug"), [band("kopf", "Tempo des Kopfs in m je s", 0.5, 1), le("teilnehmer", "Abweichung Länge × Dichte gegen Teilnehmer", 0.1)], "kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen", "koerper-core.js:5326"),
++            3: { umfang: um(1000, "Menschen im Zug"), masse: [band("kopf", "Tempo des Kopfs in m je s", 0.5, 1), le("teilnehmer", "Abweichung Länge × Dichte gegen Teilnehmer", 0.1)] },
+             4: nicht(um(100000, "Bewohner einer Stadt"), [le("raeumung", "Abweichung der Räumungszeit", 0.25), ge("stau", "Anteil Stau an Engstellen", 0.8)], "10⁵ Bewohner einer Stadt in der Räumung"),
+             5: nicht(um(1000000, "Menschen auf der Flucht"), [band("km", "Tagesstrecke in km", 10, 30), ge("lager", "Lagerdichte im Band des Luftbilds (1 = ja)", 1)], "10⁶ Menschen auf der Flucht über Land"),
+             6: nicht(um(10000000, "Menschen eines Volks"), [ge("route", "Anteil Siedlungen entlang der Route", 0.6), ge("mangel", "Anteil ungesetzter Wanderungen aus Mangel", 0.8)], "10⁷ Menschen über Jahrzehnte"),
+             7: nicht(um(100000000, "Menschen über Jahrtausende"), [le("logFehler", "log-Fehler der Besiedlungsfront je Jahrtausend", 0.3)], "10⁸–10⁹ Menschen über Jahrtausende"),
+         },
+-        seite: { STADT, ZENSUS, SCHRECK },
++        seite: { STADT, ZENSUS, SCHRECK, ZUG },
+         messe: async (H, K) => {
+             await K.messort("stadt-voll");
+             const welt = (name, arg) =>
+@@ -777,9 +875,16 @@ module.exports = (F) => [
+             };
+             let zen = null;
+             const zensus = async () => zen || (zen = pruef(await welt("ZENSUS"), "der Zensus der Stadt"));
++            // S3 der Zug der Stadt am Fest-Tag um 17 Uhr (im Marsch): 10 Spiel-s im Takt des Spiels, gemessen an den Leibern
+             await K.schritt(3, async () => {
+-                const z = await zensus();
+-                K.leser(3, { fehlt: "kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (" + z.stadt + " Bewohner der Stadt, keiner im Zug)", wo: "koerper-core.js:5326", n: z.stadt });
++                const z = pruef(await welt("ZUG", { uhr: 17, sek: 10, querAusM: 0.75, fensterM: 20, postenM: 1.5 }), "der Zug der Stadt");
++                H.zeile("S3 im Zug " + z.n + " von " + z.gerufen + " Gerufenen, Kopf " + z.kopf + " m/s (Soll des Gesetzes " + z.soll.v + "), Länge " + z.laenge + " m × Dichte " + z.dichte + "/m, Kordon " + z.besetzt + " von " + z.kordon + ", Rufe " + z.rufe);
++                K.zahl(3, {
++                    n: z.n,
++                    werte: { kopf: z.kopf, teilnehmer: z.teilnehmer },
++                    beleg: "Fest-Tag " + z.uhr + " Uhr, " + z.stadt + " Bewohner der Stadt, " + z.gerufen + " gerufen, Route " + z.route + " m, Länge " + z.laenge + " m (Aufstellung " + z.soll.L0 + "), Dichte " + z.dichte + " Leiber je m, Kopf " + JSON.stringify(z.kopfS) + " über " + z.dt + " s, Rufe des Ausrufers " + z.rufe + ", Kordon " + z.besetzt + " von " + z.kordon + " am Posten (" + z.posten + " Posten)",
++                    taeter: z.kopf > 1 || z.kopf < 0.5 ? "stamm/siedlung-zug.js _zugLenk: der Gleichschritt (menge-core `gleichschritt`) trägt die Spitze nicht im Tempo des Gesetzes (" + z.soll.v + " m/s)" : z.teilnehmer > 0.1 ? "stamm/siedlung-zug.js _zugTakt: der Antritt — Gerufene stehen nicht an ihrem Platz der Aufstellung (Länge × Dichte ≠ Teilnehmer)" : null,
++                });
+             });
+             for (const [n, fehlt] of [[4, "10⁵ Bewohner einer Stadt in der Räumung"], [5, "10⁶ Menschen auf der Flucht über Land"], [6, "10⁷ Menschen über Jahrzehnte"], [7, "10⁸–10⁹ Menschen über Jahrtausende"]])
+                 await K.schritt(n, async () => {
+@@ -799,6 +904,12 @@ module.exports = (F) => [
+             });
+         },
+         proben: {
++            3: [
++                { name: "der Stand von c14ec95b: 1 357 Bewohner, keiner im Zug — ROT am Umfang", j: mut("mensch.menge.kollektiv", 3, 0, { kopf: 0, teilnehmer: 1 }), gruen: false, zahl: /ROT an Umfang 0 < 1000 Menschen im Zug/ },
++                { name: "Attrappe: der Zug steht (Kopf 0 m/s) — ROT am Kopf", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0, teilnehmer: 0.02 }), gruen: false, zahl: /ROT an Tempo des Kopfs in m je s 0 verfehlt 0\.5–1/ },
++                { name: "ein Haufen statt Reihen (Länge × Dichte 50 % neben den Teilnehmern) — ROT an den Teilnehmern", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0.85, teilnehmer: 0.5 }), gruen: false, zahl: /ROT an Abweichung Länge × Dichte gegen Teilnehmer 0\.5 verfehlt ≤ 0\.1/ },
++                { name: "der Zug der Stadt wie gemessen (1 213 im Zug, Kopf 0,85 m/s, Abweichung 0,02) — GRÜN", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0.85, teilnehmer: 0.02 }), gruen: true },
++            ],
+             2: [
+                 { name: "die Kunde im selben Takt (Front 999 m/s) — ROT an der Front", j: mut("mensch.menge.kollektiv", 2, 140, { front: 999, flucht: 0.95 }), gruen: false, zahl: /ROT an Schreck-Front in m je s 999 verfehlt 3–8/ },
+                 { name: "Attrappe: die Zeugen bleiben stehen (Flucht 0,4) — ROT an der Flucht", j: mut("mensch.menge.kollektiv", 2, 140, { front: 5, flucht: 0.4 }), gruen: false, zahl: /ROT an Anteil Zeugen auf der Flucht weg 0\.4 verfehlt ≥ 0\.9/ },
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
+index 8846812..b5415e7 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-same.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
+@@ -2703,21 +2703,34 @@ LEITERN.push(
+     );
+ 
+     // ─────────── same.entfaltung.reise — Reise ohne Bruch ───────────
+-    // Der Anteil ganzer Bilder (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe) je Bild der Bahn hat keinen Leser: der Strom der Sitzung trägt
+-    // Takt und Kosten, keine Lücke (S1–S3 leser, sobald das Tempo des Gesetzes reicht). Gezählt: das schnellste Fahrzeug des Gesetzes
++    // Der Anteil ganzer Bilder (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe) je Bild der Bahn liest die Bahn von /lauf selbst (leser-mensch-1):
++    // mit `luecke` schießt sie je 0,5 s das Bild des Spielers und urteilt es nach der Ruhe gegen dieselbe Pose (scripts/lib/zerlege-linse.cjs
++    // `lueckeGang`/`lueckeRuhe`, das Maß `lueckeKacheln` der Ankunft K2, ganz bis `LUECKE_SOLL`) — S1 die Gang-Bahn der Wiese (4 m/s die
++    // Kette des Orts), S2 die Fahrt (GT 20 m/s); ein Kopf, dessen /lauf `luecke` nicht kennt, nennt den fehlenden Leser. Gezählt: das schnellste Fahrzeug des Gesetzes
+     // (vehicle-core `exportDrive` je Art, wie `_bedarfSprung` studio-bruecke.js:1938), der Planet (planet-core `planetPlan` am Samen der
+     // Welt, Körper der Erde wie voxel-worker.js:1159) und ob der Boden nach 2πR an denselben Ort zurückkehrt (die Höhe dort und hier).
+     LEITERN.push(
+         leiter({
+             leiter: "same.entfaltung.reise",
+-            sek: 25,
+-            pfad: ["scripts/werkbank.cjs", "vehicle-core.js", "stamm/studio-bruecke.js", "planet-core.js", "voxel-worker.js", "stamm/gelaende-chunks.js", "stamm/gelaende-boden.js"],
++            sek: 58,
++            pfad: ["scripts/werkbank.cjs", "scripts/lib/zerlege-linse.cjs", "scripts/lib/ausgabe-aufnahme.cjs", "vehicle-core.js", "stamm/studio-bruecke.js", "planet-core.js", "voxel-worker.js", "stamm/gelaende-chunks.js", "stamm/gelaende-boden.js"],
+             welt: [{ wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Bahn" }],
+             sprossen: {
+-                1: { soll: [{ wort: "ganz_pct", richtung: "≥", wert: 98, wortlaut: "Anteil ganzer Bilder ≥ 98 %", feld: "richter" }] },
++                1: {
++                    soll: [{ wort: "ganz_pct", richtung: "≥", wert: 98, wortlaut: "Anteil ganzer Bilder ≥ 98 %", feld: "richter" }],
++                    welt: [
++                        { wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Bahn" },
++                        { wort: "schuesse", ab: 12, was: "Bilder der Bahn mit ihrer Pose in Ruhe (je 0,5 s)" },
++                        { wort: "weg_m", ab: 20, was: "Meter, die der Spieler auf der Bahn ging" },
++                    ],
++                },
+                 2: {
+                     soll: [{ wort: "ganz_pct", richtung: "≥", wert: 90, wortlaut: "≥ 90 % der Bilder ganz", feld: "tiefe" }],
+                     umfang: { verlangt: 30, einheit: "km/h Fahrt", wortlaut: "Fahrt 30 km/h", feld: "umfang" },
++                    welt: [
++                        { wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Fahrt" },
++                        { wort: "schuesse", ab: 8, was: "Bilder der Fahrt mit ihrer Pose in Ruhe (je 0,5 s)" },
++                    ],
+                 },
+                 3: {
+                     soll: [
+@@ -2764,10 +2777,30 @@ LEITERN.push(
+                 );
+                 const kmh = Math.round(v.kmh);
+                 L.zeile("Gesetz: schnellstes Fahrzeug " + v.wer + " " + kmh + " km/h · Planet R " + R + " km, 2πR " + Math.round(U) + " km, Höhen-Abstand dort ↔ hier " + zu.dh.toFixed(2) + " m");
+-                const luecke = "Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild";
+-                await L.je(1, async () => L.leser(1, luecke));
+-                await L.je(2, async () => (kmh >= 30 ? L.leser(2, luecke + " (Fahrt " + v.wer + ")", kmh) : L.umfang(2, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
+-                await L.je(3, async () => (kmh >= 120 ? L.leser(3, luecke + " (Fahrt " + v.wer + "), dazu Zittern und Aufploppen je Bild", kmh) : L.umfang(3, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
++                const luecke = "Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): /lauf mit `luecke` (scripts/lib/zerlege-linse.cjs lueckeGang) mit dem Maß lueckeKacheln";
++                // DIE LÜCKE DER BAHN (leser-mensch-1): /lauf mit `luecke` 0,5 s an der Wiese — `wandern` bahn (S1) oder fahrt (S2); das
++                // Soll „ganz“ ist LUECKE_SOLL der Linse (EINE Quelle mit der Ankunft K2). Ein Kopf ohne `bahnLuecke` hat den Leser nicht
++                const ZL = require(require("path").resolve("scripts/lib/zerlege-linse.cjs"));
++                const bahnLuecke = async (nr, wandern, sek) => {
++                    const o = await L.wb("/lauf", { sek, ein: 1, wandern, luecke: 0.5 }, Math.max(10, L.rest() - 3));
++                    const b = o && o.bahnLuecke;
++                    if (!b || !Array.isArray(b.je) || !Number.isFinite(ZL.LUECKE_SOLL))
++                        return L.leser(nr, luecke + " — am Kopf trägt /lauf keine Lücke je Bild (`bahnLuecke` fehlt, scripts/lib/zerlege-linse.cjs vor leser-mensch-1)");
++                    // der Umfang, den die Welt trug: die gefahrene Geschwindigkeit (Weg der Bahn ÷ Fenster), nie die des Gesetzes
++                    const erzeugt = wandern === "fahrt" ? Math.round((3.6 * o.bahnM) / sek) : undefined;
++                    const ganz = b.je.filter((x) => x.luecke <= ZL.LUECKE_SOLL);
++                    const rot = b.je.filter((x) => !(x.luecke <= ZL.LUECKE_SOLL)).sort((x, y) => y.luecke - x.luecke);
++                    L.gemessen(nr, { ganz_pct: b.je.length ? (100 * ganz.length) / b.je.length : NaN }, {
++                        erzeugt,
++                        welt: { bilder: o.frames, schuesse: b.je.length, weg_m: o.bahnM },
++                        beleg: wandern + " " + sek + " s an der Wiese, " + o.bahnM + " m, je " + b.sek + " s ein Bild " + b.bild.join("×") + " gegen dieselbe Pose in Ruhe (Ruhe der ersten Pose " + JSON.stringify(b.ruhe && { ruhig: b.ruhe.ruhig, sek: b.ruhe.sek }) + ")",
++                        taeter: ganz.length + " von " + b.je.length + " Bildern ganz (Lücke je Kachel ≤ " + 100 * ZL.LUECKE_SOLL + " %)" + (rot.length ? "; am größten " + rot.slice(0, 3).map((x) => (100 * x.luecke).toFixed(1) + " % Kachel " + x.kachel + " bei " + x.weg + " m").join(" · ") : "") + "; die Bahn " + o.frames + " Bilder, p95 " + (o.frameMs && o.frameMs.p95) + " ms",
++                    });
++                };
++                await L.ort("wiese", "ego");
++                await L.je(1, async () => bahnLuecke(1, "bahn", 8));
++                await L.je(2, async () => (kmh >= 30 ? bahnLuecke(2, "fahrt", 6) : L.umfang(2, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
++                await L.je(3, async () => (kmh >= 120 ? L.leser(3, luecke + " (Fahrt " + v.wer + "), dazu Zittern und Aufploppen je Bild — die Fahrt von /lauf fährt 20 m/s (72 km/h)", kmh) : L.umfang(3, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
+                 await L.je(4, async () =>
+                     kmh >= 1000 ? L.leser(4, luecke, kmh) : L.umfang(4, kmh, "kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (" + v.wer + ", vehicle-core exportDrive) fährt " + kmh + " km/h")
+                 );
+@@ -4249,7 +4282,8 @@ LEITERN.push(
+     );
+ 
+     // ─────────── same.preis.bytes — Null Download ───────────
+-    // Der Zähler der Bytes ist der Netz-Mitschnitt der Kalt-Boots (netzMitschnitt g6.js:1268 in ANKUNFT_VIER, S1 bestehend g6.js:3573) —
++    // Der Zähler der Bytes ist der Netz-Mitschnitt der Kalt-Boots (netzMitschnitt g6.js:1268 in ANKUNFT_VIER, S1 und S2 bestehend in g6:
++    // S2 der erste Studio-Besuch nach dem letzten Kalt-Boot, probeAnkunftVier `j.studio`, bytesZweiUrteil — leser-mensch-1) —
+     // kein eigener Zähler hier. Die Leiter-Minute bootet nie kalt; gezählt in der Welt: die Service-Worker der Herkunft (der zweite
+     // Besuch offline), Planet und Epoche der Sitzung (`_planetSamen` gelaende-chunks.js:672, `zeitMa` feld-leben.js:1277). S7 springt
+     // über die Saaten der Sitzung (H.seite.SAATEN, der EINE Wechsel am Ort) zu neuen Planeten, derselbe Mitschnitt zählt jedes Byte.
+@@ -4259,9 +4293,8 @@ LEITERN.push(
+             sek: 45,
+             pfad: ["scripts/werkbank.cjs", "save-server.js", "index.html", "stamm/gelaende-chunks.js", "stamm/feld-leben.js", "stamm/speicher-laden.js"],
+             welt: [{ wort: "anfragen", ab: 1, was: "Anfragen im Netz-Mitschnitt" }],
+-            bestehend: [1],
++            bestehend: [1, 2],
+             sprossen: {
+-                2: { soll: [{ wort: "roh_mb", richtung: "≤", wert: 20, wortlaut: "≤ 20 MB roh", feld: "preis" }] },
+                 3: { soll: [{ wort: "draht_mb_bis_kontrolle", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert bis zur Kontrolle", feld: "preis" }] },
+                 4: {
+                     soll: [
+@@ -4291,9 +4324,6 @@ LEITERN.push(
+                         " const teil = r._gelaende().ort.teil; return { sw, planet: r._planetSamen(), saat: r.state.worldMeta && r.state.worldMeta.seed, zeitMa: teil && Number.isFinite(teil.zeitMa) ? teil.zeitMa : 0 };"
+                 );
+                 L.zeile("Welt der Sitzung: " + JSON.stringify(w));
+-                await L.je(2, async () =>
+-                    L.leser(2, "der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot")
+-                );
+                 await L.je(3, async () =>
+                     L.leser(3, "der Draht bis zur Kontrolle am Dorf: netzMitschnitt zählt bis zur Kontrolle nur roh (bisK = Σ dataReceived, g6.js:1327), und der Kalt-Boot landet am Spawn, nie am Dorf (stamm/speicher-laden.js:296)")
+                 );
+@@ -4510,13 +4540,23 @@ LEITERN.push(
+     // ─────────── same.preis.zugang — Zugang mit fehlendem Sinn ───────────
+     // Gezählt in der Welt: die Wahl der Farbsicht (FARBSICHT.arten bild-kosten.js:3043, `state.zugang` dirigent-kern.js:796), die
+     // Untertitel-Tafel (UNTERTITEL werkstatt-hud.js:3160, `state.untertitel` dirigent-kern.js:793), die Belegung (DEFAULT_KEYBINDINGS
+-    // werkstatt-bauen.js:3615). Das ΔE unter Machado am Ausgabe-Bild misst nur die headless-Station spielgang.K4#2 (g5.js:3518) — in der
+-    // Sitzung fehlt der Leser; die übrigen Sinn-Profile trägt die Welt nicht.
++    // werkstatt-bauen.js:3615); die übrigen Sinn-Profile trägt die Welt nicht.
++    // S2 IN DER SITZUNG AN ECHTER GPU (leser-mensch-1; bis hier lebte das Maß nur in der headless-Station spielgang.K4#2 mit eigenem Boot):
++    //  (F) DIE FARBSICHT: derselbe Leser des Ausgabe-Bilds wie spielgang.K4#2 (`zugangFarbe`, g5.js — die Teilung nach ZUGANG_KLASSEN
++    //      über `__wirkungTeilung`, dann dasselbe Bild mit der Wahl „deuteranopie“) am Messort genesis im Ich-Auge, im Schirm der Sitzung;
++    //      das Urteil derselben Grenzen (`zugangGrenzen`) unter der Simulation nach MACHADO, Oliveira & Fernandes 2009 (Schwere 1; ein
++    //      ANDERES Modell als das Viénot 1999 des Spiels): ΔE*ab je Grenze mit ≥ ZUGANG_GRENZE_N Nachbar-Paaren, das Minimum urteilt.
++    //  (K) DER PREIS DER FARBSICHT: der Strom der Sitzung (L.zelle, die GPU-Zeit je Bild `_gpuTsLast`) an derselben Pose im Wechsel
++    //      aus · deuteranopie · aus · deuteranopie (je 2 s Loop des Spiels) — kosten_ms = Mittel der zwei Paar-Differenzen der Mediane.
++    //  (Ü) DIE KLANG-ZEILEN: die Untertitel über das Spieler-Wort (#untertitel-toggle), dann der Zensus der Welt (`_klangZensus`,
++    //      stamm/klang.js) — jede gespielte Stimme an der Pose steht in einer Zeile (#untertitel), und die Tafel UNTERTITEL deckt jeden
++    //      Namen des Gesetzes (Stimmen · Ruf-Stimmungen · SUBSTANZ · Laute, dieselbe Lücken-Zählung wie diag-klang-zensus (Ü)). Die
++    //      Ereignis-Tour der Klang-Linse (W.ereignisse, eigener Boot) fährt die Sitzung nicht — sie steht in der Zeile beim Namen.
+     LEITERN.push(
+         leiter({
+             leiter: "same.preis.zugang",
+-            sek: 15,
+-            pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
++            sek: 45,
++            pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "stamm/klang.js", "klang-core.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
+             welt: [{ wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" }],
+             bestehend: [1],
+             sprossen: {
+@@ -4525,6 +4565,12 @@ LEITERN.push(
+                         { wort: "delta_e_min", richtung: "≥", wert: 10, wortlaut: "Klassen-Grenzen ΔE ≥ 10 unter Deuteranopie", feld: "tiefe" },
+                         { wort: "kosten_ms", richtung: "≤", wert: 0.1, wortlaut: "≤ 0,1 ms je Bild", feld: "preis" },
+                     ],
++                    welt: [
++                        { wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" },
++                        { wort: "bilder", ab: 30, was: "Bilder mit GPU-Zeit je Zelle der Farbsicht im Strom" },
++                        { wort: "stimmen", ab: 1, was: "gespielte Klang-Stimmen an der Pose" },
++                        { wort: "klang_zeilen_ganz", ab: 1, was: "jede gespielte Stimme in ihrer Zeile und die Tafel ohne Lücke (1 = ja)" },
++                    ],
+                 },
+                 3: { soll: [{ wort: "bild_kosten_ms", richtung: "≤", wert: 0, wortlaut: "0 Bild-Kosten", feld: "preis" }] },
+                 4: {
+@@ -4548,6 +4594,13 @@ LEITERN.push(
+                     umfang: { verlangt: 5, einheit: "Sinn-Profile der Welt", wortlaut: "20 Aufgaben × 5 Sinn-Profile", feld: "tiefe" },
+                 },
+             },
++            // die Glieder von spielgang.K4#2 (g5.js) als Text im argv der Probe — derselbe Leser, nie ein Zwilling
++            seite: {
++                ZUGANG: (() => {
++                    const Z = require("./g5.js").zugang;
++                    return "{ zugangFarbe: " + Z.zugangFarbe + ",\nzugangGrenzen: " + Z.zugangGrenzen + ",\nZUGANG_KLASSEN: " + JSON.stringify(Z.ZUGANG_KLASSEN) + ", MACHADO_DEUTAN: " + JSON.stringify(Z.MACHADO_DEUTAN) + ", ZUGANG_GRENZE_N: " + Z.ZUGANG_GRENZE_N + " }";
++                })(),
++            },
+             lauf: async function zugangLauf(H, P, L) {
+                 const w = await L.ev(
+                     "const st = r.state, K = r.constructor, arten = K.FARBSICHT && K.FARBSICHT.arten ? [...K.FARBSICHT.arten] : [], U = K.UNTERTITEL || {};" +
+@@ -4557,6 +4610,65 @@ LEITERN.push(
+                 );
+                 L.zeile("Zugang der Welt: " + JSON.stringify(w));
+                 const z = w.zugang || [];
++                await L.je(2, async () => {
++                    const Z = H.seite.ZUGANG;
++                    await L.ort("genesis", "ego");
++                    // (F) das Ausgabe-Bild ohne und mit der Wahl, geteilt nach den Gruppen — die Grenzen unter Machado in node
++                    const f = await L.ev("if (!r.state.zugang) return { fehlt: 'kein state.zugang' };\nreturn await (" + Z.zugangFarbe + ")(r, T, " + JSON.stringify(Z.ZUGANG_KLASSEN) + ");", 30);
++                    if (!f || f.fehlt) throw new Error("die Farbsicht liest nicht: " + ((f && f.fehlt) || "ohne Antwort"));
++                    const teil = new Uint8Array(Buffer.from(f.teil, "base64"));
++                    const bild = (k) => new Uint8Array(Buffer.from(f[k], "base64"));
++                    const G = Object.fromEntries(f.gruppen.map((k) => [k, "^" + k + "$"]));
++                    const gilt = (g) => g.n >= Z.ZUGANG_GRENZE_N;
++                    const vor = Z.zugangGrenzen(bild("aus"), teil, f.gruppen, f.W, f.H, G, Z.MACHADO_DEUTAN).filter(gilt);
++                    const nach = Z.zugangGrenzen(bild("deutan"), teil, f.gruppen, f.W, f.H, G, Z.MACHADO_DEUTAN).filter(gilt);
++                    const min = (l) => (l.length ? Math.min(...l.map((g) => g.dE)) : NaN);
++                    L.zeile("zugang S2 Farbsicht " + f.W + "×" + f.H + " · Objekte je Gruppe " + JSON.stringify(f.objekte) + " · unter Machado aus " + JSON.stringify(vor) + " → deuteranopie " + JSON.stringify(nach));
++                    // (K) der Preis je Bild im Strom: A B A B an derselben Pose
++                    const zelle = async (name, art) => {
++                        await L.ev("r.state.zugang.farbsicht = " + JSON.stringify(art) + "; return 1;");
++                        await L.zelle(name);
++                        await L.wb("/lauf", { sek: 2, ein: 1 }, 92);
++                        await L.zelle(null);
++                        const g = L.bilder(name).map((b) => b.gpu).filter((x) => Number.isFinite(x) && x >= 0).sort((a, b) => a - b);
++                        return { name, n: g.length, med: g.length ? g[Math.floor(g.length / 2)] : NaN };
++                    };
++                    const zs = [];
++                    try {
++                        for (const [i, art] of [[1, "aus"], [1, "deuteranopie"], [2, "aus"], [2, "deuteranopie"]]) zs.push(await zelle("zugang-s2-" + art + "-" + i, art));
++                    } finally {
++                        await L.ev("r.state.zugang.farbsicht = 'aus'; return 1;");
++                    }
++                    const kosten = (zs[1].med - zs[0].med + (zs[3].med - zs[2].med)) / 2;
++                    L.zeile("zugang S2 Preis (GPU-Median je Zelle) " + zs.map((x) => x.name + " " + x.med + " ms (" + x.n + ")").join(" · "));
++                    // (Ü) die Klang-Zeilen über das Spieler-Wort, der Zensus der Welt an derselben Pose
++                    const k = await L.ev(
++                        "const st = r.state, cb = document.getElementById('untertitel-toggle'), vor = st.untertitel === true;" +
++                            " if (!cb) return { fehlt: 'kein #untertitel-toggle' }; if (!vor) cb.click();" +
++                            " try { await new Promise((f) => setTimeout(f, 2500)); const z = r._klangZensus(), K = globalThis.__klangCore, U = r.constructor.UNTERTITEL;" +
++                            " if (!z || !K || !U) return { fehlt: 'kein Zensus der Klang-Welt (' + (!z ? 'symphony.umwelt' : !K ? '__klangCore' : 'UNTERTITEL') + ')' };" +
++                            " const ut = (document.getElementById('untertitel') || {}).textContent || '';" +
++                            " const an = z.stimmen.filter((v) => v.an), ohne = an.filter((v) => !ut.includes(r.constructor._t(U.stimme[v.name]))).map((v) => v.name);" +
++                            " const luecken = [['stimme', K.UMWELT.stimmen], ['ruf', K.UMWELT.tier.rufProMin], ['substanz', K.SUBSTANZ], ['laut', K.STIMME.laute]].flatMap(([a, t]) => Object.keys(t).filter((n) => !U[a][n]).map((n) => a + ':' + n));" +
++                            " return { an: an.map((v) => v.name), ohne, luecken, zeilen: st._untertitel ? st._untertitel.zeilen : 0 }; } finally { if (!vor && cb.checked) cb.click(); }"
++                    );
++                    if (!k || k.fehlt) throw new Error("die Klang-Zeilen lesen nicht: " + ((k && k.fehlt) || "ohne Antwort"));
++                    L.zeile("zugang S2 Klang " + JSON.stringify(k));
++                    const ganz = k.an.length > 0 && !k.ohne.length && !k.luecken.length ? 1 : 0;
++                    L.gemessen(
++                        2,
++                        { delta_e_min: min(nach), kosten_ms: Number.isFinite(kosten) ? +kosten.toFixed(3) : NaN },
++                        {
++                            welt: { grenzen: nach.length, bilder: Math.min(...zs.map((x) => x.n)), stimmen: k.an.length, klang_zeilen_ganz: ganz },
++                            beleg: { vor: vor.map((g) => g.grenze + " " + g.dE), nach: nach.map((g) => g.grenze + " " + g.dE), preis: zs, klang: k },
++                            taeter:
++                                (min(nach) < 10 ? "die Daltonisierung (`_farbsichtMatrix` stamm/bild-kosten.js:3198) hebt " + nach.filter((g) => !(g.dE >= 10)).map((g) => g.grenze + " ΔE " + g.dE).join(", ") + " nicht über 10 · " : "") +
++                                (k.ohne.length ? "Stimmen ohne Zeile: " + k.ohne.join(", ") + " · " : "") +
++                                (k.luecken.length ? "Namen des Gesetzes ohne Satz in UNTERTITEL: " + k.luecken.join(", ") + " · " : "") +
++                                "min ΔE aus " + min(vor) + " → deuteranopie " + min(nach) + " an " + nach.length + " Grenzen; GPU je Bild +" + (Number.isFinite(kosten) ? kosten.toFixed(3) : "—") + " ms; " + k.an.length + " Stimmen, " + k.zeilen + " Zeilen; die Ereignis-Tour der Klang-Linse (W.ereignisse) fährt nur ihr eigener Boot",
++                        }
++                    );
++                });
+                 const profile = {
+                     taub: w.zeilen > 0 ? 1 : 0,
+                     farbschwach: w.arten.includes("deuteranopie") ? 1 : 0,
+@@ -4565,9 +4677,6 @@ LEITERN.push(
+                     blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
+                 };
+                 const n = Object.values(profile).reduce((s, x) => s + x, 0);
+-                await L.je(2, async () =>
+-                    L.leser(2, "ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (" + w.arten.join(" · ") + ") und " + w.zeilen + " Zeilen der Untertitel-Tafel")
+-                );
+                 await L.je(3, async () =>
+                     L.leser(3, "Ein-Hand: die Belegung trägt " + w.tasten + " Tasten für " + w.aktionen + " Aktionen (stamm/werkstatt-bauen.js:3615), die Zugangs-Wahl (" + z.join(" · ") + ", stamm/dirigent-kern.js:796) kennt kein Ein-Hand-Profil und keine Hilfe des Ziels; kein Läufer des v1-Pfads mit halbierter Tastenmenge (scripts/diag-v1-pfad.cjs:1 headless)")
+                 );

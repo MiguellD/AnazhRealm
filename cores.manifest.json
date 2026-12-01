@@ -78,6 +78,13 @@
         "funktion": true
     },
     {
+        "id": "menge",
+        "scripts": ["menge-core.js"],
+        "vertrag": "menge-core.js",
+        "ns": "__mengeCore",
+        "funktion": true
+    },
+    {
         "id": "kunde",
         "scripts": ["kunde-core.js"],
         "vertrag": "kunde-core.js",

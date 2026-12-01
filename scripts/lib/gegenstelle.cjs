@@ -26,7 +26,7 @@
 "use strict";
 const path = require("path");
 const fs = require("fs");
-const { startProc, eigenePorte, frageJa, sleep, halteBis } = require("./welt-boot.cjs");
+const { startProc, eigenePorte, frageJa, sleep, halteBis, waitForFrist } = require("./welt-boot.cjs");
 
 const SCHWELLE = 24; // die Pixel-Schwelle des Bildpaars (wie g4 PAAR_SOLL.schwelle, abnahme-urteil bildRauschen)
 const LATENZ_PROBEN = 20;
@@ -376,13 +376,28 @@ async function kundeBlick(B, pose, aus, A) {
     };
     await B.bringToFront();
     await zielen();
-    await sleep(1000);
+    await fremdeSchritte(B, 60, "der Blick der Kunde: B trägt A fort (60 Schritte)");
     const abstandM = await zielen();
     await sleep(300);
     const buf = await ((await B.$("canvas")) || B).screenshot({ type: "png" });
     fs.mkdirSync(path.dirname(aus), { recursive: true });
     fs.writeFileSync(aus, buf);
     return { bild: path.basename(aus), bytes: buf.length, ziel, abstandM };
+}
+
+// DIE SCHRITTE DER GEGENSTELLE (gate:apparat Klinge 5: nie nach der Wanduhr): wartet, bis `P` n weitere Lockstep-Schritte des
+// Peers empfangen hat (die Folge `bufStart + buf.length`, netz-p2p `_p2pMsgInput`) — 60 Schritte tragen einen Anker (≈ 1 s des
+// Senders). So hängt, was die Linse danach liest, an der Zeit der Gegenstelle, nie an der Last des Geräts; an der Frist ROT beim Namen
+async function fremdeSchritte(P, n, label) {
+    const s0 = await P.evaluate(() => {
+        const e = [...window.anazhRealm.state.p2p.peers.values()][0], ls = e && e.lockstep;
+        return ls ? ls.bufStart + ls.buf.length : -1;
+    });
+    const da = (s0, n) => {
+        const e = [...window.anazhRealm.state.p2p.peers.values()][0], ls = e && e.lockstep;
+        return !!ls && ls.bufStart + ls.buf.length >= s0 + n;
+    };
+    await waitForFrist(30000)(P, da, label, s0, n);
 }
 
 // was eine Seite von sich und vom fremden Leib trägt (sichtPaar, stehProben): der eigene Ort samt Boden des Felds, das Mesh des Peers
@@ -441,7 +456,8 @@ async function sichtPaar(A, B, aus) {
         s.yaw = r._blickGierZu(b.x - p.x, b.z - p.z);
         s.pitch = -0.05;
     }, { x: a0.x + 6, z: a0.z });
-    await sleep(2500); // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib
+    // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib: 150 Schritte der Gegenstelle je Seite (2½ Anker)
+    await Promise.all([fremdeSchritte(A, 150, "die Szene: A trägt B"), fremdeSchritte(B, 150, "die Szene: B trägt A")]);
     const schuss = async (P, datei) => {
         await P.bringToFront();
         await sleep(150);
@@ -465,11 +481,24 @@ async function sichtPaar(A, B, aus) {
             schussAbstandMs: bb.t - ba.t,
         };
     };
-    await B.keyboard.down("KeyD");
-    await sleep(1200);
-    const geht = await moment("geht");
-    await B.keyboard.up("KeyD");
-    await sleep(1500);
+    // B GEHT: die Taste D, gehalten, bis B 3 m quer gegangen ist (halteBis) — das Bildpaar fällt, ehe sie losgelassen wird
+    let geht = null;
+    const gang = await halteBis(B, {
+        druck: () => B.keyboard.down("KeyD"),
+        los: async () => {
+            geht = await moment("geht");
+            await B.keyboard.up("KeyD");
+        },
+        ziel: (x0, z0) => {
+            const p = window.anazhRealm.state.playerMesh.position;
+            return Math.hypot(p.x - x0, p.z - z0) >= 3;
+        },
+        args: [a0.x + 6, a0.z],
+        frist: 15000,
+    });
+    if (!gang.erreicht) throw new Error("die Szene: B ging in 15 s keine 3 m");
+    // B STEHT: 90 Schritte der Gegenstelle je Seite nach dem Loslassen (1½ Anker)
+    await Promise.all([fremdeSchritte(A, 90, "die Szene: A trägt den stehenden B"), fremdeSchritte(B, 90, "die Szene: B trägt A")]);
     const steht = await moment("steht");
     for (const [wer, X, Y] of [["aSiehtB", A, B], ["bSiehtA", B, A]]) Object.assign(steht[wer], await stehProben(X, Y));
     return { geht, steht };
@@ -610,10 +639,10 @@ if (require.main === module) {
                     const r = window.anazhRealm, e = [...r.state.p2p.peers.values()][0];
                     r._addVoxelEdit(e.x, r._voxelSurfaceY(e.x, e.z) + 1, e.z, 3, "fill");
                 });
-                await sleep(2500);
+                await fremdeSchritte(G.B, 150, "der fremde Boden: B trägt A (2½ Anker)");
                 const neu = await stehProben(G.B, A, 30);
                 await G.B.evaluate(() => (window.anazhRealm._lockstepBodenGleich = () => true));
-                await sleep(1500);
+                await fremdeSchritte(G.B, 90, "die alte Saat: B trägt A (1½ Anker)");
                 const alt = await stehProben(G.B, A, 30);
                 const leib = await A.evaluate(() => 2 * window.anazhRealm.constructor.PLAYER_WALL_RADIUS);
                 const satz = (x) => "bis " + x.maxM + " m" + (x.boden ? " (Boden unter A " + x.boden.beimLeib + " ↔ bei B " + x.boden.beimSeher + ")" : "");
