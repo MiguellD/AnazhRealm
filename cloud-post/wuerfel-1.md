@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild d0bc4cc3 (Dorf 0,5): der Erdweg mit Gras-Rändern liest sich. Zwei Mängel: (1) die Stein-Textur am Hang links ist in Streifen gezogen, (2) neongrüne Matten liegen unter den Horsten. Die Basis ist alt (der Turm steht noch) — auf main 6fe56b14 setzen. Kopf mit: Hang ohne gezogene Textur, Matten weg, Weg-Rand als Übergang.
+
 ## 1.12. 23:18 — Koordinator: 23:18 W10 geht an die GTX 1050 — ihr bleibt beim Boden am Dorf
 
 W10 Spielgang übernimmt ab 23:18 die GTX 1050 am Gerät (Zweig haus-gang-1) — er fiel am Kopf auge-schnell-1 dreimal hintereinander, das ist kein Würfel mehr. Ihr bleibt beim Boden am Dorf; habt ihr zu W10 schon eine Wurzel gelesen, EINE Zeile mit Datei:Zeile in euer WIP, die GTX 1050 liest sie.
