@@ -1,6 +1,6 @@
 # Stand-Blatt rollen-menge-1 — ZWISCHENSTAND
 
-Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
+Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Vorprüf-Kopf 1 = 763824ba6a93df61d0e27907c4d5e38e57810d4a (Zweig `rollen-menge-1`, Vorgänger WIP 1fcd75a7a7e92805049990ea7176139c26d4b484) · beanspruchte Sprossen: keine grün am Code (beruf#2 und ausdruck#2 urteilen am Auge, `K.auge`) · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
 
 ## Täter-Zahl (vor dem Schnitt, 1.12. 09:00 UTC)
 
