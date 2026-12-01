@@ -1,6 +1,6 @@
 --- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
-@@ -7321,31 +7321,42 @@
+@@ -7321,31 +7321,49 @@
  const t0 = performance.now();
  const wand = (L, so) => { const n = 61, g = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) g.push(K.hoehe(L, so.x - 60 + 2 * i, so.z - 60 + 2 * j, true)); const kl = [], sch = []; let mn = Infinity, mx = -Infinity; for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = i + n * j; const a = (Math.atan(Math.hypot((g[k + 1] - g[k - 1]) / 4, (g[k + n] - g[k - n]) / 4)) * 180) / Math.PI; if (a >= 45) kl.push(a); if (a >= 30 && a <= 40) sch.push(a); if (g[k] < mn) mn = g[k]; if (g[k] > mx) mx = g[k]; } kl.sort((p, q) => p - q); return [kl.length, R3(kl[kl.length >> 1]), R3(kl[Math.floor(kl.length * 0.9)]), sch.length, R3(mx - mn)]; };
  const tafel = [];
@@ -44,13 +44,70 @@
 +for (let n = 0; n < 1000; n++) { const x = (zf() - 0.5) * 20000, z = (zf() - 0.5) * 20000, y = K.hoehe(L0, x, z, true); const q = B.schichtfolgeBei(SF, L0, x, y, z); sTiefe.push(SF.grund.obenM - q.tiefeM); if (q.lage < 0) continue; for (let k = q.lage; k < SF.lagen.length; k++) { const lu = SF.lagen[k].lueckeUnten; if (!lu) continue; sLuecken++; let ok = lu.phasen.length > 0; for (const i of lu.phasen) { const ph = SF.phasen[i], o = anZeit(ph.vonMa); sPhasen.add(i); if (!o || !o.land || ph.vonMa < lu.vonMa - 1e-6 || ph.bisMa > lu.bisMa + 1e-6 || (ph.art === "hebung") !== !!o.orogenAktiv) ok = false; } if (ok) sTreffer++; } }
  const mil = [];
  for (let k = 0; mil.length < 20 && k < 200; k++) { const p = lagePunkt(k); const a = await Promise.all([0, -10, -20, -30, -40, -50, -60, -70, -80, -90].map((z) => r._planetAuftrag({ type: "planet-ort", samen, breite: p[0], laenge: p[1], zeitMa: z }))); if (!a[0].land) continue; mil.push(a.map((o) => (o.land ? (K.ortGesetz(ortVon(o)).klimaHeute.spendeMm < 250 ? "wueste" : "land") : "meer"))); }
++// DIE FREIE WAND (archiv#2, die Pose der Station): vom Ursprung der Welt ringweise (je 16 m, bis 1 km) die erste Wand ≥ 40°, deren
++// Säule 0–30 m unter der Kante ≥ 2 Gesteinsarten schneidet (gelaende-core gesteinAn an felsBankFlaeche) — das Auge 45 m hangab,
++// 2 m über dem Grund, der Blick auf die Wand 10 m unter der Kante. Bis hier stand das Auge 150 m vor der Heimat-Stufe hinter Laub
++// (GTX 1060: Sicht verdeckt 79,9 %), und die Stufe der Heimat steht im Grundgebirge (eine Gesteinsart)
++const zahl = { add: (u, v) => u + v, mul: (u, v) => u * v, sin: Math.sin };
++let wandFrei = null;
++for (let rr = 16; GH.folge && !wandFrei && rr <= 1000; rr += 16) for (let k = 0, nk = Math.ceil((2 * Math.PI * rr) / 16); k < nk && !wandFrei; k++) { const x = rr * Math.cos((2 * Math.PI * k) / nk), z = rr * Math.sin((2 * Math.PI * k) / nk), h = K.hoehe(L0, x, z, true), gx = (K.hoehe(L0, x + 1, z, true) - K.hoehe(L0, x - 1, z, true)) / 2, gz = (K.hoehe(L0, x, z + 1, true) - K.hoehe(L0, x, z - 1, true)) / 2, gn = Math.hypot(gx, gz); if ((Math.atan(gn) * 180) / Math.PI < 40) continue; const ga = new Set(); for (let d = 0; d <= 30; d += 1.5) ga.add(K.gesteinAn(GH, K.felsBankFlaeche(zahl, GH, x, h - d, z))); if (ga.size < 2) continue; const cx = x - (gx / gn) * 45, cz = z - (gz / gn) * 45; wandFrei = { x: R3(x), z: R3(z), h: R3(h), gesteine: [...ga], pose: { px: R3(cx), py: R3(K.hoehe(L0, cx, cz, true) + 2), pz: R3(cz), lx: R3(x), ly: R3(h - 10), lz: R3(z) } }; }
  const gestein = new Set(); for (let n = 0; n < 40; n++) { const x = (zf() - 0.5) * 2000, z = (zf() - 0.5) * 2000; const y = r._voxelSurfaceY(x, z); if (y === null) continue; for (const d of [15, 30, 60, 120]) gestein.add(r._terrainMaterialAt(x, z, y - d)); }
 -return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, grenzen, sprungM: R3(sprung), luecken, saeulen, sLuecken, sTreffer, sPhasen: sPhasen.size, sTiefeMedianM: R3(sTiefe.sort((p, q) => p - q)[500]), sfLagen: SF.lagen.length, milieu: mil, gestein: [...gestein], ms: Math.round(performance.now() - t0) };
-+return { tafel, heimY: R3(y0), lagen3m: lg.size, episoden3m: ep3.size, alter3m: [R3(B.schichtfolgeBei(SF, L0, x0, y0, z0).alterMa), R3(B.schichtfolgeBei(SF, L0, x0, y0 - 3, z0).alterMa)], orte3m, orte3mBand, sed3m, sed3mBand, stetigM: stetig, stetigVoll, grenzen, sprungM: R3(sprung), luecken, saeulen, sLuecken, sTreffer, sPhasen: sPhasen.size, sTiefeMedianM: R3(sTiefe.sort((p, q) => p - q)[500]), sfLagen: SF.lagen.length, milieu: mil, gestein: [...gestein], ms: Math.round(performance.now() - t0) };
++return { tafel, heimY: R3(y0), lagen3m: lg.size, episoden3m: ep3.size, alter3m: [R3(B.schichtfolgeBei(SF, L0, x0, y0, z0).alterMa), R3(B.schichtfolgeBei(SF, L0, x0, y0 - 3, z0).alterMa)], orte3m, orte3mBand, sed3m, sed3mBand, stetigM: stetig, stetigVoll, grenzen, sprungM: R3(sprung), luecken, saeulen, sLuecken, sTreffer, sPhasen: sPhasen.size, sTiefeMedianM: R3(sTiefe.sort((p, q) => p - q)[500]), sfLagen: SF.lagen.length, milieu: mil, gestein: [...gestein], wandFrei, ms: Math.round(performance.now() - t0) };
  `);
              // die Tafelland-Saaten mit Kliff im Raster (tf); die Mediane laufen über ALLE Tafelland-Saaten — eine Treppe ohne Kliff zählt 0°
              const alle = w.tafel || [];
-@@ -7421,9 +7432,8 @@
+@@ -7385,17 +7403,24 @@
+                         memo[a.saat] = L;
+                     }
+                     const FS = r.constructor.FELS_STOFF, R4 = (v) => Math.round(v * 10000) / 10000;
+-                    const y = K.hoehe(L, W.x, W.z, true) - a.ort, q = {};
+-                    K.felsLage(W.x, y, W.z, 0, q, K.felsGeologie(L));
+-                    const c = K.felsFarbe(FS.basis, W.x, y, W.z, 1, 0, 0, 0, 1, 0, FS.netz.fuss, [0, 0, 0]);
+-                    return { d: a.ort, lage: q.paket + "/" + q.bank, dicke: R4(q.dicke), Y: R4(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), rgb: c.map(R4), basis: FS.basis.basis.map(R4).join(",") };
++                    // DIE GEOLOGIE DER WELT (archiv#2): die Heimat liest die Schichtfolge ihrer Geschichte aus dem Erbgut (stamm
++                    // _schichtGrundFragen → erbgut.schicht {grundS, folge}); die Lage trägt die Gesteinsart ihres Milieus (gelaende-core
++                    // gesteinAn an der Bank-Fläche felsBankFlaeche), felsFarbe färbt sie aus ihrem Stoff (gesteinBasis). Eine Saat des
++                    // Planeten ohne eigene Schichtfolge trägt keine Gesteinsart (null) — die Palette, beim Namen gezählt
++                    if (!W.p && !mit.schicht) { await r._schichtfolgeDerWelt("Bohrung"); await r._schichtGrundFragen(); mit.schicht = true; memo[a.saat] = L = r._gelaende(); }
++                    const GL = K.felsGeologie(L), y = K.hoehe(L, W.x, W.z, true) - a.ort, q = {};
++                    K.felsLage(W.x, y, W.z, 0, q, GL);
++                    const c = K.felsFarbe(FS.basis, W.x, y, W.z, 1, 0, 0, 0, 1, 0, FS.netz.fuss, [0, 0, 0], undefined, GL);
++                    const zahl = { add: (u, v) => u + v, mul: (u, v) => u * v, sin: Math.sin };
++                    const gestein = GL.folge ? K.gesteinAn(GL, K.felsBankFlaeche(zahl, GL, W.x, y, W.z)) : null;
++                    return { d: a.ort, lage: q.paket + "/" + q.bank, dicke: R4(q.dicke), Y: R4(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), rgb: c.map(R4), basis: FS.basis.basis.map(R4).join(","), gestein };
+                 };
+                 const TIEFEN = [];
+                 for (let d = 0; d <= (Number(u2.tiefenM) || 45); d += Number(u2.schrittM) || 1.5) TIEFEN.push(Math.round(d * 100) / 100);
+                 const jeWand = (aus) => { const m = new Map(); for (const x of aus) { if (!m.has(x.a.saat)) m.set(x.a.saat, []); m.get(x.a.saat).push(x.w); } return [...m.values()].map((l) => l.sort((p, q) => p.d - q.d)); };
+                 const medianVon = (x) => (x.length ? x.slice().sort((p, q) => p - q)[x.length >> 1] : null);
+                 const RW = await FAECHER((c) => H.seite(c), {
+-                    gesetz: { fn: WAND_AN, export: "gelaende-core.js:3855 felsFarbe (Paket, Bank, Korn, Flechte, Moos — kein Milieu) · gelaende-core.js:3607 felsLageO", leser: "voxel-worker.js:4178 felsStoff (der Boden des Fadens) · stamm/gelaende-boden.js:2572 _felsStoff mit EINEM Grundton (stamm/gelaende-boden.js:3142 FELS_STOFF.basis)" },
++                    gesetz: { fn: WAND_AN, export: "gelaende-core.js felsFarbe (die Gesteinsart der Lage: gesteinAn an felsBankFlaeche, ihr Stoff gesteinBasis aus GESTEIN) · gelaende-core.js felsLageO", leser: "voxel-worker.js:4178 felsStoff (der Boden des Fadens) · stamm/gelaende-boden.js:2572 _felsStoff mit EINEM Grundton (stamm/gelaende-boden.js:3142 FELS_STOFF.basis)" },
+                     adressen: { saaten: alle.map((_, i) => i), orte: TIEFEN },
+                     mit: { waende: alle.map((x) => ({ p: x[9] || null, x: x[1], z: x[2] })) },
+                     ms: Number(u2.ms) || 6000,
+@@ -7405,6 +7430,8 @@
+                         lagen: { wie: (v, aus) => jeWand(aus).reduce((n, l) => n + new Set(l.map((w) => w.lage)).size, 0), feld: "lage" },
+                         baenderJe10m: { wie: (v, aus) => medianVon(jeWand(aus).filter((l) => l.length > 1).map((l) => { const mx = Math.max(...l.map((w) => w.Y)) || 1; let n = 0; for (let i = 1; i < l.length; i++) if (Math.abs(l[i].Y - l[i - 1].Y) / mx > 0.05) n++; return (10 * n) / Math.max(1e-9, l[l.length - 1].d - l[0].d); })), feld: "Y" },
+                         grundtoene: { wie: "verschieden", feld: "basis" },
++                        gesteine: { wie: (v) => new Set(v.filter((g) => g)).size, feld: "gestein" },
++                        gesteineJeWand: { wie: (v, aus) => Math.max(0, ...jeWand(aus).map((l) => new Set(l.map((w) => w.gestein).filter((g) => g)).size)), feld: "gestein" },
+                         streuY: { wie: (v) => { const z = v.filter(Number.isFinite), m = z.reduce((s, x) => s + x, 0) / Math.max(1, z.length); return z.length > 1 ? Math.sqrt(z.reduce((s, x) => s + (x - m) ** 2, 0) / z.length) : null; }, feld: "Y" },
+                     },
+                     schlecht: { feld: "Y", richtung: "max" },
+@@ -7413,17 +7440,16 @@
+                 });
+                 const W2 = RW.werte;
+                 aus[2] = {
+-                    werte: Object.assign({ lagen3m: w.lagen3m, waende: W2.waende, lagen: W2.lagen, grundtoene: W2.grundtoene }, W2.baenderJe10m != null ? { baenderJe10m: R3(W2.baenderJe10m) } : {}, W2.streuY != null ? { streuY: R3(W2.streuY) } : {}),
+-                    zeuge: { gestein: w.gestein, waende: W2.waende, tiefen: W2.tiefen, lagen: W2.lagen, grundtoene: W2.grundtoene, gerissen: RW.gerissen, akte: RW.akte },
+-                    auge: await M.auge("zeit-archiv-s2", pose(150)),
++                    werte: Object.assign({ lagen3m: w.lagen3m, waende: W2.waende, lagen: W2.lagen, grundtoene: W2.grundtoene, gesteine: W2.gesteine || 0, gesteineJeWand: W2.gesteineJeWand || 0 }, W2.baenderJe10m != null ? { baenderJe10m: R3(W2.baenderJe10m) } : {}, W2.streuY != null ? { streuY: R3(W2.streuY) } : {}),
++                    zeuge: { gestein: w.gestein, wandFrei: w.wandFrei, gesteine: W2.gesteine || 0, waende: W2.waende, tiefen: W2.tiefen, lagen: W2.lagen, grundtoene: W2.grundtoene, gerissen: RW.gerissen, akte: RW.akte },
++                    auge: await M.auge("zeit-archiv-s2", w.wandFrei ? w.wandFrei.pose : pose(150)),
+                     taeter: (RW.fehler.length && !RW.gemessen ? "Leser fehlt: " + RW.fehler[0].fehler + " · " : "") + "gelaende-core.js:3855 felsFarbe färbt Paket und Bank aus EINEM Grundton je Welt (" + W2.grundtoene + " an " + W2.waende + " Wänden, stamm/gelaende-boden.js:3142 FELS_STOFF.basis) — " + R3(W2.baenderJe10m) + " Farbbänder je 10 m, kein Milieu färbt die Lage · " + RW.akte,
+                     nicht: "keine Gesteinsart je Lage: die Bänke des Fels-Gesetzes tragen Paket und Bank (" + W2.lagen + " Lagen an " + W2.waende + " Wänden), keinen Stoff aus dem Ablagerungsmilieu (gelaende-core.js:3607 felsLageO, gelaende-core.js:3855 felsFarbe ohne Milieu); in der Tiefe liegt " + (w.gestein || []).join(", "),
                  };
              }
              aus[3] = {
