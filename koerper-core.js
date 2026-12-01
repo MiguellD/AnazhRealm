@@ -6303,7 +6303,10 @@
             W = G.woche;
         var d = Math.floor(Number(tag) || 0),
             wt = ((d % W.tage) + W.tage) % W.tage;
-        var halt = R.regenfest || R.tat || R.spiel || W.durch.indexOf(rolle) >= 0;
+        // (die Tafel ist das Band der Menschen ab 15 J — ATUS zählt keinen Jüngeren: das Kind, Rolle mit Spiel, lebt nach seinem
+        // Gesetz, `rollen.kind`, ohne die freie Zeit der Erwachsenen; die Woche trägt es an jedem Tag gleich)
+        if (R.spiel) return { tag: d, ruht: false, fenster: [] };
+        var halt = R.regenfest || R.tat || W.durch.indexOf(rolle) >= 0;
         // (wer ruht — am Ruhetag, im Ruhestand —, lebt nach der Tafel des freien Tags; wer durchläuft, nach der des Werktags)
         var ruht = !halt && (W.ruhe.indexOf(wt) >= 0 || !!(orte && orte.rente));
         var k = ruht ? 1 : 0,

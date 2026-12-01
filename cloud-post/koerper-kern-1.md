@@ -57,6 +57,29 @@ Werktag-Abend ebenso (→ 0,90/0,79). Beides steht OFFEN im Gesetz (Kommentar an
   25,9 (node, echte Kerne); das Wild liest die warme Welt (`_bestandArt` vor ↔ nach 7 Tagen, `S.jagd`).
 - Wand `punkte.cjs liste`: Fehler 2 (nur gelaende.K2) wie an der Basis. Station nicht gefahren: keine GPU in der Cloud.
 
-## Offen
+## Schnitt (Kopf 1, 1.12.) — die Grundgesamtheit
 
-alles oben bis zum nächsten Schub.
+Die Tafel `frei` ist das Band der Menschen ab 15 J (ATUS zählt keinen Jüngeren): das Kind (Rolle mit Spiel) lebt nach seinem Gesetz
+(`rollen.kind`), ohne die freie Zeit der Erwachsenen. Gemessen am Dorf der Linse Züge (100 Samen × 7 Tage × 8 Abend-Stunden wie
+die Station sport#1): Spiel am Abend Kind 0,078 → 0,015 · Erwachsene 0,063 · Anteil im Spiel 6,9 % → 4,5–5,3 % (je Kinder-Anteil
+38,6 % ↔ 20 %). Linsen: gate:mensch-zuege 0,95/0,92 · gate:koerper-kern GRÜN.
+
+## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
+
+- karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
+  3,32 h (0,80), 12 Muße 6,34 ↔ 4,63 h (0,37) gegen Soll ≤ 0,2 — Täter koerper-core.js TAGES_GESETZ: die Erwerbsquote (BLS 60,3 %)
+  und die Pflichten am Werktag liegen an gate:mensch-zuege (0,95/0,92 → 0,90/0,82 bzw. 0,90/0,79: die Linse liest den Zug am Tag 0
+  mit vollem Werk); der Leser steht als Kandidat (`koerper-kern-1-station/mensch-geist-tag-2.diff`).
+- karte2.mensch.kopplung.sport#1 ROT (erwartet): der Zeuge „Wahl folgt dem Alter" — Abstand Kind ↔ Erwachsene 0,048 (Soll > 0,05),
+  Anteil 4,5–5,3 % am Rand des Bands 5–15 %. Täter: das Kind hat kein Gesetz des Abends; sein Band (Hofferth & Sandberg 2001,
+  PSID-CDS 1997, Kinder 3–12: Schule 29 h 22 min, Spiel 12 h 58 min je Woche) setzt die Schule in die Stunden 9–16, die
+  gate:mensch-zuege als „Kinder spielen um 10 Uhr am Platz" richtet — ZUR ENTSCHEIDUNG DES KOORDINATORS.
+- karte2.mensch.nahrung.tier#2 ROT an der Station (fest „nicht erzeugbar"): der Leser-Kandidat zählt Jäger je Saat 0 → 4
+  (`mensch-nahrung-tier-2.diff`); wildDelta liest erst die warme Welt (Station nicht gefahren: keine GPU).
+- karte2.mensch.kopplung.kreislauf#1 ROT: der Weg Mahl → Halter mit Feld-Ware → Bissen am Bewohner ist nicht gebaut (koerper
+  `bestandGib` füllt Halter, kein Bewohner nimmt einen Bissen); die Station setzt `gegen: false`.
+- geist.tag#3–8, tier#3–7, kreislauf#2–6, sport#2–6: die Stationen urteilen fest „Umfang nicht erzeugbar" (10⁴–10⁹ Bewohner,
+  Herde/Haustier/Fischerei/Wanderhirten, Bilanz je Gut/Stoff, Stadion, 64–200 Saaten, 100 Welten) — offen an den Stationen,
+  Zweig `punkte-maschine` meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js · k2-mensch-nahrung.js · k2-zusammenspiel.js.
+
+Status: ZWISCHENSTAND.
