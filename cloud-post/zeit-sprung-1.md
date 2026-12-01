@@ -26,12 +26,20 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
-## Automat 1.12. 14:57 — Kopf 2 vor 2 Wänden, Auftrag Kopf 3 (in Arbeit)
-- Wand 1 Paket: 0 Bilder unter `cloud-post/zeit-sprung-1-bild/` — Kopf 3 trägt den Dreier (Referenzfoto aus `referenz/bogen/` ↔
-  Siedlung mit Jahr an main ↔ an Kopf 3, gleiche Saat, gleicher Blick).
-- Wand 2 Probe-Ruf: Pflicht zu `stamm/siedlung-ort.js` und `fachwerk-core.js` = gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
-  gate:studio-begehen; Kopf 3 ruft sie zuerst, frei bleibt eins (gate:fachwerk-contract).
-- Basis Kopf 3: main ff161c95 (Kopf 2 stand auf c14ec95b).
+## Kopf 3 (auf main ff161c95) — die zwei Wände des Automaten 1.12. 14:57
+- Basis: der ganze Diff von Kopf 2 (c14ec95b..a46efcdd) drei-weg auf main ff161c95 (die Mühle aus heil-19 ohne Konflikt); Plan ohne
+  `technik` an 7 Saaten byte-gleich zu main ff161c95, GOLDEN 2 von 2, TECHNIK.graph 157 / 7.
+- Wand 1 Paket → der Dreier `cloud-post/zeit-sprung-1-bild/dreier-dorf7-1320.png` (QUELLEN.txt): Referenz gebaeude-epoche #8 Ferme
+  Saint-Gilles 1325 ↔ main (dorf 7 jahr 1320: 15 Bauten, 10 nach 1320) ↔ Kopf 3 (5 Bauten, 0 nach 1320); Prüfbühne, echter Renderer.
+  Der Weg im Container: der freie Render-Takt ruht ab dem ersten Skript (wie gate:pruefbuehne-licht), gezeichnet wird nur der Schuss —
+  sonst verliert swiftshader das Gerät (gemessen 3 Abstürze ↔ 0). Am Foto, im Spiel fehlend: die Hofform der Epoche (Langbau aus
+  Bruchstein, 2 Geschosse, Walmdach, Hof und Vieh) — das Spiel baut 1320 schmale Häuser mit 3–4 Geschossen (Messname dreier hofform).
+- Wand 2 Probe-Ruf → `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:fachwerk-contract]`; der
+  Einlass des Workflows (lokal gefahren) nimmt ihn an.
+- Lokal an Kopf 3: gate:settlement 253 ✅ · 0 ❌ (906 s) · gate:fachwerk-contract GRÜN (143 s) · gate:studio-begehen GRÜN (271 s) ·
+  gate:kreatur-leben GRÜN (45 s) · check:statik GRÜN (671 s). gate:pruefbuehne-licht ROT an S0 Himmel/Nacht — an main ff161c95
+  dieselben Zahlen (swiftshader); gate:weltbild-frost:echt verlangt die echte GPU (unter swiftshader Boot 1097 s, Hänger) — beide
+  richtet die Radeon. gate:chunk-satz (vor-schub) AWAIT nach 300 s an Kopf 3 UND an main (unter Last) — Neulauf allein läuft.
 
 ## Nach Kopf 2 (Post 1.12. 13:03 und 13:45)
 - Der Richter technik#2 (main ff161c95, GTX 1060: 0 von 100) las die Station ohne Leser (`K.nicht(2, { n: 0 })`, Zweig `punkte-maschine`
