@@ -13,6 +13,11 @@
 //                 (Art, Radius, Ort) und der Boden an jedem Edit (`_voxelSurfaceY`) — gleich = 1
 //   werkBeiB    → A baut im Gespräch („bau mir ein haus“); die Sekunden, bis das Werk bei B in der Welt steht, und ob B es im
 //                 Kegel seiner Kamera trägt
+//   kundeTaten  → A tut n Taten am Ort mit Bewohnern, ehe B kommt (je ein Schlag des Spielers neben einem Bewohner im Freien,
+//                 `damageCreature` Quelle "player"); die Tat als Wahrheit Wer · Was · Wo · Ort und die Pose von A am Ort
+//   kundeBeiB   → B an dieser Pose: die Bewohner von B, die die Kunde im Gedächtnis tragen (Gedächtnis „gewalt“, der Leser der
+//                 Station), und wie viele der Taten sie Wer · Was · Wo richtig nennen (kunde-core.js `nenntRichtig`); die Akten
+//                 des Orts bei B mit Wer und Wo
 //   bildPaar    → dieselbe Pose an A und B (der Spieler von B an die Pose von A, die Leiber verborgen), je Seite das Bild des
 //                 Spiels (Canvas), Anteil der Pixel über der Schwelle; das Rauschen: zwei Bilder von A hintereinander
 //
@@ -213,13 +218,17 @@ async function tatSpur(A, B, { satz = "voxel carve", frist = 8000 } = {}) {
 // WERK VON A → BILD BEI B: B tritt an die Pose von A (Spieler, Blick), A baut im Gespräch; die Sekunden von der Geste bis zum
 // ersten Takt von B, in dem das neue Werk (dieselbe Kennung) in seiner Welt UND im Kegel seiner Kamera steht
 async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {}) {
-    const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).map((e) => String(e.id)));
-    await stellePose(B, await poseVon(A));
+    // das Werk des Satzes ist ein Werk AUS EINEM AKT: seine Kennung ist eine Funktion des Akts (`_werkKennung`, ein String,
+    // stamm/siedlung-satz.js — jeder Peer nennt es gleich); was die Welt daneben baut (eine wachsende Siedlung), zählt die Seite
+    const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).filter((e) => typeof e.id === "string").map((e) => e.id));
+    const pose = await poseVon(A);
+    await stellePose(B, pose);
     const vorA = await ids(A);
     await B.evaluate(() => (window.__gsWerk = null));
     const t0 = Date.now();
     await sage(A, satz);
-    await warte(A, (vor) => (window.anazhRealm.state.architectures || []).some((e) => !vor.includes(String(e.id))), frist, "A baut nicht („" + satz + "“)", vorA);
+    const ausAkt = (vor) => (window.anazhRealm.state.architectures || []).some((e) => typeof e.id === "string" && !vor.includes(e.id));
+    await warte(A, ausAkt, frist, "A baut nicht („" + satz + "“)", vorA);
     const neu = (await ids(A)).filter((id) => !vorA.includes(id));
     await B.evaluate((neu) => {
         const takt = () => {
@@ -237,6 +246,62 @@ async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {})
     const steht = await B.waitForFunction(() => window.__gsWerk, { timeout: frist, polling: 50 }).then((h) => h.jsonValue()).catch(() => null);
     const da = await B.evaluate((neu) => neu.every((id) => (window.anazhRealm.state.architectures || []).some((e) => String(e.id) === id)), neu);
     return { neu, s: steht ? +((steht - t0) / 1000).toFixed(2) : null, beiB: da, imKegel: !!steht };
+}
+
+// DIE KUNDE (geteilter-sinn#2, kunde-core.js): A tut n Taten am Ort mit Bewohnern, ehe B kommt — der Ort legt die Akte ab
+// (`_kundeAkte`), der Augenzeuge erinnert sie (`_kundeGesehen`); die Taten sind die Wahrheit, gegen die B urteilt
+async function kundeTaten(A, { n = 10, frist = 90000 } = {}) {
+    const draussen = () => [...(window.anazhRealm._bewohnerSiedlungen || new Map()).values()].some((S) => (S.liste || []).some((b) => b.leib && !b.drinnen));
+    await warte(A, draussen, frist, "kein Bewohner im Freien bei A (der Ort der Taten)");
+    const lebt = () => (window.anazhRealm.state.creatures || []).some((c) => c && c.position && !(c.hp <= 0));
+    await warte(A, lebt, frist, "keine Kreatur für die Tat bei A");
+    const k = await A.evaluate((n) => {
+        const r = window.anazhRealm, s = r.state;
+        const S = [...r._bewohnerSiedlungen.values()].find((S) => (S.liste || []).some((b) => b.leib && !b.drinnen));
+        const b = S.liste.find((b) => b.leib && !b.drinnen), p = b.leib.position;
+        const c = (s.creatures || []).find((c) => c && c.position && !(c.hp <= 0));
+        if (!c) return { fehlt: "keine Kreatur für die Tat bei A" };
+        const wer = (s.player && typeof s.player.name === "string" && s.player.name.trim()) || ["ui.schoepfer-2"];
+        const taten = [];
+        for (let i = 0; i < n; i++) {
+            c.position.set(p.x + 2 + i, p.y, p.z + 2);
+            taten.push({ wer, was: "gewalt", x: c.position.x, z: c.position.z, ort: S.key });
+            r.damageCreature(c, 0.01, { source: "player" });
+        }
+        s.playerMesh.position.set(p.x + 6, r._voxelSurfaceY(p.x + 6, p.z + 6) + 1, p.z + 6);
+        return { taten, ort: S.key };
+    }, n);
+    if (k.fehlt) throw new Error(k.fehlt);
+    k.pose = await poseVon(A);
+    return k;
+}
+
+// B kommt an den Ort der Taten (die Pose von A dort); gelesen in B: die Zeugen (Bewohner mit Gedächtnis „gewalt“), was sie
+// nennen, und die Akten des Orts mit Wer und Wo — richtigAnteil = Anteil der Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt
+async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
+    await stellePose(B, kunde.pose);
+    const geboren = () => [...(window.anazhRealm._bewohnerSiedlungen || new Map()).values()].some((S) => (S.liste || []).some((b) => b.leib));
+    await warte(B, geboren, frist, "kein Bewohner mit Leib bei B am Ort der Taten");
+    return B.evaluate(({ taten, ort }) => {
+        const r = window.anazhRealm, K = window.__kundeCore;
+        if (!K) return { fehlt: "B trägt das Buch der Kunde nicht (kunde-core.js)" };
+        const bew = [...r._bewohnerSiedlungen.values()].flatMap((x) => x.liste || []);
+        const mem = (b) => ((b.leib && b.leib.userData && b.leib.userData.memory) || []).filter((m) => m && m.type === "gewalt");
+        const zeugen = bew.filter((b) => mem(b).length);
+        const kunden = zeugen.flatMap((b) => mem(b).map((m) => m.content)).filter((c) => c && c.was);
+        const richtig = taten.filter((t) => kunden.some((k) => K.nenntRichtig(k, t).kern)).length;
+        const akten = Object.values((r.state.worldMeta || {}).settlementCells || {}).flatMap((c) => (c && c.akten) || []);
+        return {
+            taten: taten.length,
+            richtig,
+            richtigAnteil: taten.length ? richtig / taten.length : 0,
+            bewohner: bew.filter((b) => b.leib).length,
+            zeugen: zeugen.length,
+            akten: akten.length,
+            aktenMitWer: akten.filter((a) => a && a.wer && Number.isFinite(a.x)).length,
+            ort,
+        };
+    }, kunde);
 }
 
 const poseVon = (A) =>
@@ -278,7 +343,7 @@ async function bildPaar(A, B) {
     return { abweichungPct: pct(a1, b1), rauschenPct: pct(a1, a2), w: a1.W, h: a1.H, pose };
 }
 
-module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
+module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, kundeTaten, kundeBeiB, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
 
 // ── DER SELBSTLAUF: eigener save-server, Null-Rezept (die Mechanik des Wegs; Bild und Zeit misst nur das Gerät) ──
 if (require.main === module) {
@@ -314,6 +379,19 @@ if (require.main === module) {
             const W = await werkBeiB(A, G.B);
             console.log("GEGENSTELLE Werk von A („bau mir ein haus“) → im Bild bei B: " + W.s + " s · " + W.neu.length + " Werke · bei B " + W.beiB + " · im Kegel " + W.imKegel);
             if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
+            // DIE KUNDE (geteilter-sinn#2): B geht, A tut am Messort dorf (scripts/lib/welt-orte.cjs) 10 Taten, ein frisches B kommt —
+            // die Kunde reist im Stand der Welt; die wachsende Siedlung bleibt dem Werk-Leser fern
+            await G.abbau();
+            G = null;
+            await A.evaluate(() => (window.__anazhAutoSettlement = true));
+            const dorf = require("./welt-orte.cjs").messort("dorf");
+            await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
+            const kunde = await kundeTaten(A);
+            console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
+            G = await oeffne(browser, A, { url, nullRenderer, viewport: { width: 640, height: 400 }, vorSeite: [pumpe] });
+            const KB = await kundeBeiB(G.B, kunde);
+            console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + (KB.fehlt ? " · " + KB.fehlt : ""));
+            if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1 && KB.aktenMitWer >= 1)) rot.push("Kunde");
             if (process.argv.includes("--selbsttest")) {
                 // die Mutante: B ohne Broker (der alte Lauf der Station, ein Gerät) — oeffne muss beim Namen fallen
                 const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", frist: 5000 }).then(
@@ -322,6 +400,11 @@ if (require.main === module) {
                 );
                 console.log(st);
                 if (st.includes("✗")) rot.push("Selbsttest");
+                // die Mutante der Kunde: dieselben Taten, ein anderer Täter — kein Zeuge bei B darf ihn nennen
+                const falsch = await kundeBeiB(G.B, Object.assign({}, kunde, { taten: kunde.taten.map((t) => Object.assign({}, t, { wer: "Niemand" })) }));
+                const sk = falsch.richtig === 0 ? "GEGENSTELLE Selbsttest Kunde: ein anderer Täter → 0 von " + falsch.taten + " genannt ✅" : "GEGENSTELLE Selbsttest Kunde: der falsche Täter wurde " + falsch.richtig + "× genannt ✗";
+                console.log(sk);
+                if (sk.includes("✗")) rot.push("Selbsttest Kunde");
             }
         } finally {
             if (G) await G.abbau();
