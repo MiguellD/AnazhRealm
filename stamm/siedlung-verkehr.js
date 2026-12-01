@@ -2464,8 +2464,8 @@ class AnazhRealm_siedlung_verkehr {
     }
 
     // DER WAGEN IM GEDRÄNGE (`_tickBewohner`, vor dem Takt der Köpfe; die Zelle legt `_bewohnerRasterLage`): je fahrendem Wagen drei Leiber längs seiner Achse
-    // (Bug, Mitte, Heck; je Radius die halbe Breite × √2 — so deckt der vordere und hintere Leib die Ecken, deren Abstand zu
-    // seiner Mitte; `kR` die Berührung samt Kapsel) mit seinem Tempo und Vorrang (`rueck` ∞; der fahrende mit `weg`: keiner
+    // (Bug, Mitte, Heck seines Rechtecks ±hl; je Radius die halbe Breite × √2 — so deckt der vordere und hintere Leib die Ecken,
+    // deren Abstand zu seiner Mitte; `kR` die Berührung samt Kapsel) mit seinem Tempo und Vorrang (`rueck` ∞; der fahrende mit `weg`: keiner
     // geht um ihn wie um einen Stehenden; der ruhende ohne — um ihn geht man; seinen Platz verlangt keiner) — das Ausweichen der
     // Bewohner (`_bewohnerAusweichen`) sieht ihn wie den Spieler.
     _verkehrImRaster(S) {
@@ -2509,14 +2509,20 @@ class AnazhRealm_siedlung_verkehr {
                     kR: W.hw * Math.SQRT2 + AnazhRealm.PLAYER_WALL_RADIUS + 0.05,
                     rk: undefined, // seine Zelle (`_bewohnerRasterLage`): die Gestalt steht ab der Geburt (Lehre 25)
                 })));
-            const mitte = (W.bug + W.heck) / 2;
-            const ab = Math.max(0, (W.bug - W.heck) / 2 - W.hw);
+            // DER LEIB IM GEDRÄNGE IST DAS RECHTECK DES VERKEHRS (rm2-vk10): ±hl längs um die Lage, wie Folge, Halt vor dem Leib,
+            // Vorrang und die Linse ihn rechnen (`_verkehrMass`: hl = max(Bug, −Heck)) — die Leiber an Bug und Heck je hl − hw vor
+            // und hinter der Mitte. Bis hier standen sie zwischen Bug und Heck der Gattung: vor dem Bug des Transporters (2,35 gegen
+            // Heck −2,60 m) lag ein Streifen, in dem der Gehende nach seinem Gesetz frei stand und der Wagen nach seinem vor ihm hielt
+            // (stadt-voll 10 Uhr: Wagen 8 wartete auf #7:73:2, der an seiner Ecke 0,25 m vom Rechteck auf den Vorrang wartete,
+            // „berührt Bewohner 32×“; die Lücke der Deckung 0,037 m, Linse VK „Deckung“). Das Band (HCM 2016, Kap. 18: der Gehende
+            // hält 1,5 ft = 0,46 m Scheu-Abstand zu einem niedrigen Hindernis): die Kapsel hält am Rechteck an der Ecke ≥ 0,05 m
+            const ab = Math.max(0, W.hl - W.hw);
             // der ruhende Wagen ist ein Stehender: um ihn geht der Gehende (`_bewohnerUm`), statt vor ihm zu warten, während er auf
             // ihn wartet (die Enge stand 40 s: ein Gehender 2,9 m vor dem Bug, beide warteten)
             const geht = !(fz.speed < AnazhRealm.VERKEHR.ruheMs);
             for (const [n, o] of L.entries()) {
                 o.weg = geht;
-                const s = mitte + (n - 1) * ab;
+                const s = (n - 1) * ab;
                 [o.leib.position.x, o.leib.position.z, o.vx, o.vz] = [
                     e.position.x + fx * s,
                     e.position.z + fzz * s,
