@@ -126,6 +126,14 @@ L.perspektive("pflanzen", (() => {
             // ══ ARTEN: der Bestand am Spieler, Zufallsgänge des Wald-Fadens über ±20 km und über 100 fremde Saaten ══
             [A_ID]: {
                 sek: 25,
+                // DAS EINE AUGE VOR DER ARBEIT (landmarken-9, 30.11.; Koordinator 13:39: der Deckel riss an der Radeon nach 25,024 s und an der
+                // GTX 1060 nach 39,013 s, „ehe gattungProzent, herbar der Sprosse stand“): die Leiter schoss JE Auge-Sprosse (S1 S2 S3 S4 S6)
+                // ein /bild 1920 × 1080 an DERSELBEN Pose (die Kamera des Spiels an der Mess-Wiese) — fünf byte-gleiche Bilder je Lauf
+                // (sha256 822d7c77… an 0ee3ed8c-gtx, 64af0113… an f63a69ef-radeon, 1d03e07e… an fbbd597c-gtx, je S1 = S2 = S3 = S4 = S6), und
+                // in jedem Lauf riss der Deckel nach S2, im dritten Bild. Das Auge fährt jetzt EINMAL vor der Arbeit (M.vorAuge, sein Anteil
+                // AUGE_A.grund), Ego an der Mess-Wiese (−280,4/−1045,6, 1,7 m über dem Grund, das Ziel 20 m voraus), jede Auge-Sprosse trägt
+                // dasselbe Bild als Beleg; der Deckel der Arbeit (25 s) beginnt nach ihm
+                auge: { name: "pflanzen-arten", art: "grund", pose: [-280.4, -1045.6, 1.7, -298.8, -1053.4, 1.5] },
                 pfad: PFAD_WALD,
                 ungefahren: "die Bilder der Blindtests (Gattung, Wuchsform, Herbar, Foto ↔ Spiel), die Arten im Bild per Blindbenennung (R11)",
                 mess: async function (H, U, M) {
@@ -135,6 +143,9 @@ L.perspektive("pflanzen", (() => {
                     try {
                         w = await seite(async function (r, T, A) {
                             const st = r.state;
+                            // DIE ZEIT JE MASS (ms): der Bestand am Spieler, der Zufallsgang über ±20 km, die 100 Saaten — der Zeuge nennt sie
+                            const ms = {};
+                            let t0 = performance.now();
                             const p = st.playerMesh.position;
                             const cam = st.camera;
                             cam.updateMatrixWorld(true);
@@ -211,13 +222,18 @@ L.perspektive("pflanzen", (() => {
                                     }
                                 return { cnt, n: a.anzahl.length };
                             };
+                            ms.bestand = Math.round(performance.now() - t0);
+                            t0 = performance.now();
                             const wg = (await gang(r._forestSeedInt(), A.gangZellen, A.gangM)).cnt;
+                            ms.gang = Math.round(performance.now() - t0);
+                            t0 = performance.now();
                             const saaten = [];
                             for (let i = 0; i < A.saaten; i += 10)
                                 saaten.push(...(await Promise.all(Array.from({ length: Math.min(10, A.saaten - i) }, (_, k) => gang(fnv("pflanzen-saat-" + (i + k)), A.saatZellen, A.gangM)))));
+                            ms.saaten = Math.round(performance.now() - t0);
                             let haMax = 0;
                             for (const k of Object.keys(ha)) haMax = Math.max(haMax, Object.keys(ha[k]).length);
-                            return { n, je, geliehen, baumArten: baumArten.length, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen };
+                            return { n, je, geliehen, baumArten: baumArten.length, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen, ms };
                         }, { bildM: 600, gangZellen: 200, gangM: 20000, saaten: 100, saatZellen: 8 });
                     } catch (e) {
                         fehler = String((e && e.message) || e).slice(0, 200);
@@ -242,7 +258,7 @@ L.perspektive("pflanzen", (() => {
                     const alle = plus(plus({}, welt), saatenZ);
                     const beantwortet = w.saatAntw;
                     const dartsWelt = Object.values(w.wg).reduce((s, x) => s + x, 0);
-                    const zeuge = { antworten: w.antworten, zellen: w.zellen, arten: Object.keys(alle).length, individuen: w.n + dartsWelt, saaten: beantwortet };
+                    const zeuge = { antworten: w.antworten, zellen: w.zellen, arten: Object.keys(alle).length, individuen: w.n + dartsWelt, saaten: beantwortet, zeitMs: w.ms };
                     const artenBestand = Object.keys(w.je).length;
                     const artenWelt = Object.keys(welt).length;
                     const artenSaaten = Object.keys(saatenZ).length;
@@ -267,7 +283,7 @@ L.perspektive("pflanzen", (() => {
                     for (const nr of Object.keys(U)) {
                         const x = roh[nr] || { werte: {} };
                         x.zeuge = zeuge;
-                        if (U[nr].auge) x.auge = await M.auge("pflanzen-arten-s" + nr, U[nr].auge);
+                        if (U[nr].auge) x.auge = M.bildVorab; // das EINE Auge der Leiter fuhr vor der Arbeit (M.vorAuge)
                         aus[nr] = x;
                     }
                     return { sprossen: aus };
