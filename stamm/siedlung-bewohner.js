@@ -708,6 +708,12 @@ class AnazhRealm_siedlung_bewohner {
                 tuch,
                 { x: S.ox, z: S.oz }
             );
+            // DAS TUCH SEINES STANDS (rollen-menge-2, koerper `trachtDesStands`): der Beruf bindet die Farben seines Tuchs — der Knecht
+            // des Hofs und des Felds ungefärbt, der Handwerker im billigen Gefärbten, der Kaufmann im teuren, der Kleriker schwarz,
+            // die Wache in der Farbe ihrer Stadt; der Same wählt nur in ihnen. Bis hier trug jeder die Farbe seines Samens: auf 30 m
+            // war kein Beruf zu sehen (Bild-Buch 1.12., Dorf 0,34: acht Leute, „kein Beruf erkennbar“)
+            const st = kc.trachtDesStands(b.beruf, S.plan.kleidung.farben, b.same, S.plan.seed, S.plan.jahr);
+            if (st) [d.topColor, d.bottomColor] = [st.topColor, st.bottomColor];
             b.farben = { skinTone: d.skinTone, hairColor: d.hairColor, topColor: d.topColor, bottomColor: d.bottomColor, shoeColor: d.shoeColor }; // prettier-ignore
             const f = this._menschGussFarben(d);
             // SEIN BAU (w28-leib-genom): die Achsen seines Skeletts — sein Punkt trägt sie in die Menge, die Geburt auf seine Knochen
