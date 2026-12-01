@@ -266,15 +266,30 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   Himmel von innen, aber das einfallende Licht steht als weißer, durchscheinender Klumpen im Gang. Beides offen benannt; die Posen
   der zwei Messorte zielen durch den Hang (die Linse nennt es) — sie fallen in die Pose aus dem Gesetz wie gipfel-blick.
 
-## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
+## Kopf 9 — das Buch der Krater im Spiel (planet.geologie.einschlag, Koordinator 15:04, 16:55; aus dem Stand `krater-stand`)
 
-Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
-(25 Welten: d/D 0,172, Rand 85,7 %, fünf Mutanten fallen beim Namen), der Station-Kandidat einschlag S1 (Näpfe mit Rand 0 → 43
-in 9 Welten) und das Dreierbild stehen im Stand `krater-stand`; sie ziehen nach archiv#3 als eigener Kopf ein.
+Geschnitten: `krater-core.js` (`__kraterCore`) als Buch neben `gelaende-core.js`, EIN Anschluss in der Höhe (`hoeheGrund` = die Terme
+des Erbguts `hoeheTerme`, darauf `kraterAn`, darauf der Erdbau). Je Größenklasse D = 160 m · 2^k (6 Klassen) eine Zelle der Saat (8 D,
+30 % besetzt); der Napf räumt die Fläche aus (Parabel, d/D 0,196 frisch, Pike 1977), der Rand 0,036 D (Pike 1977), der Auswurf fällt mit
+r⁻³ bis 3 R (McGetchin 1973); über 3 200 m komplex: flacher Boden und Zentralberg (Pike 1980); das Alter q = e^−alter verflacht ihn
+(Fassett & Thomson 2014). Kosten an Schirm und Änderung: die Klassen unter 2 × Fuß fallen im Fernfeld (`kraterStufe`), der Bezug jedes
+Kraters EINMAL je Lage (`kraterLage`, WeakMap wie `netzFuer`). Jeder Lader trägt das Buch VOR dem Gelände: Script-Zeile (index.html und
+die Studios fachwerk, garage, terrain, schicht), der Faden (`FADEN_QUELLE.kerne`), die Foundry (cores.manifest.json), der Makro-Arbeiter
+(`importScripts`), die vm-Sandkästen (welt-boot `KERN_LIEST`); in Node zieht gelaende-core es selbst. Ohne Buch wirft `kraterLage` laut.
+`BODEN_GENERATION` 2 → 3 (der Speicher kennt die Höhe der alten Welt nicht mehr).
 
-archiv#3 in node (Koordinator 16:55, ≤ 10 min): die Grabung 3 m an der Heimat-Stufe (−7833, −6968) liegt im Grundgebirge (2 616 Ma,
-Tiefe 659 m unter dem Datum; die Schichtfolge der Heimat trägt 1 Lage, 9,4 m): Lagen 3 gegen Episoden 1 → liest NICHT. Zeit: die
-Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s (Deckel 25 s). archiv#3 ist der nächste Kopf.
+Gemessen: Prüfbühne worlds/krater + `npm run probe:krater-buehne` (node, 25 Welten): 884 Näpfe, d/D 0,172, Profil 0 %, Rand 85,7 %,
+Größen-Häufigkeit −2,08, komplex 96 % mit Berg; fünf Mutanten fallen beim Namen. Die Station (Kandidat `k2-planet.einschlag.diff`): Näpfe
+mit Rand 0 → 43 in 9 Welten, tiefeDurchmesser 0,172, profilAbwProzent 1,07. `hoehe()` an Heimat und Messorten gegen Kopf 8: 16 von 19 auf
+vier Dezimalen gleich; abweichend wiese und wiese-auge 27,6125 → 27,1082 (−0,5043 m, Auswurf eines Napfs), ufer am alten Ort −11,8451 m
+(der Ort liegt im Napf D 183 m bei (−96, −897), ein See füllt ihn) — der Messort ufer steht 220 m nördlich an derselben offenen Bank
+(−76, −622), neu belegt (Höhe 27,09, Spiegel 26,66). Die Linse der Küste (gate:profiband, Bühne mündung) liest den Fluss jetzt 57,5 m
+längs des Blicks statt am Auge; ihr Beleg nimmt die Zahl, nicht mehr die Null.
+Der Spieler-Satz: „Am Hang östlich der Heimat (1120, −419) liegt ein Napf von 215 m mit erhobenem Rand, 39 m tief — man steht auf dem
+Wall und sieht hinab." Das eigene Auge (Dreierbild `cloud-post/gelaende-kern-1-bild/krater-dreier.png`): der Napf liest als Krater mit
+Wall; zu glatt und zu rund gegen Meteor Crater (offen unten).
+
+archiv#3 fiel in Kopf 8 (Lagen je Episode 3 → 1).
 
 ## Offen (mit Adresse)
 

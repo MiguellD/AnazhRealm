@@ -1654,7 +1654,9 @@ function selbsttest() {
             WO.belegMessen(bildWirt, kq.spieler[0], kq.spieler[1], kq.blick).wasser === "meer" &&
             gleich !== WO.belegMessen &&
             gleich(bildWirt, kq.spieler[0], kq.spieler[1], kq.blick).wasser === "see" &&
-            bAm(muendung).some((x) => /kueste: Küste .*: längs des Blicks steht kein Meer \(fluss bei 0 m\)/.test(x)) &&
+            // seit dem Buch der Krater (gelaende-kern-1 Kopf 9) beginnt der Fluss 57,5 m längs des Blicks, nicht am Auge — die erste
+            // Wahl bleibt am Fluss, nie am Meer
+            bAm(muendung).some((x) => /kueste: Küste .*: längs des Blicks steht kein Meer \(fluss bei [\d.]+ m\)/.test(x)) &&
             WO.belegMessen(ohneKachel, mTaeter.spieler[0], mTaeter.spieler[1], mTaeter.blick).wasser === "meer" &&
             bAm((o) => (o.beleg.hoehe += 1)).some((x) => /kueste: Beleg .*: hoehe -?[\d.]+ am Gesetz, der Haushalt sagt/.test(x)) &&
             bAm((o) => (o.blick = [1.02 * o.spieler[0] - 0.02 * o.blick[0], 1.02 * o.spieler[1] - 0.02 * o.blick[1]])).some((x) =>

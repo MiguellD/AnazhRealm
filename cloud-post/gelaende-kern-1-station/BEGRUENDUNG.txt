@@ -1,3 +1,29 @@
+Stations-Kandidat gelaende-kern-1 (Kopf 9) — planet.geologie.einschlag S1 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+erzeugt gegen md5 82c374119ce9f6f618af9c73c80e3492, 1.12. 16:20 UTC; `patch --dry-run` am pm-Kopf c68b6082ac141bc83be17fd278bbe06574f63fc7,
+md5 4844ac0b222d7d18fc99fb03c56ae942: OK). Diff: k2-planet.einschlag.diff.
+Kein Soll, kein Richter-Text, kein Zeuge und kein `u` geändert — nur die Messung in NAPF_AN.
+
+1. DIE SENKEN DES FENSTERS. Der Abstieg (60 Schritte zu 80 m) springt über jeden Napf unter ~160 m und endet in der Talsohle der
+   Entwässerung — er misst Täler, nicht Krater. Dazu tritt jede geschlossene Senke im Fenster ±1 500 m um die Adresse (Raster 40 m:
+   tiefer als ihre 8 Nachbarn und als der Ring 80 m um sie, über dem Wasser); geprüft werden die Senke des Abstiegs und die 6 am
+   tiefsten geschlossenen, gewählt der erste Napf nach Schluss-Tiefe (nicht das beste d/D — keine Auslese nach dem Soll).
+2. DER KAMM. Der Rand steht, wo die Ring-Mitte über R ihr Maximum hat (Sechzehntel-Oktaven zwischen dem kleinsten und größten Radius
+   der Tafel); je Richtung der Kamm selbst (Maximum auf dem Strahl 0,5–1,5 R, Schritt R/32): Tiefe = Kamm-Mitte − Senke, D = 2 ×
+   Kamm-Radius, das Profil r/R = ¼, ½, ¾ gegen die Parabel am Kamm-Radius. Bis hier lagen die Ringe nur auf den sechs Oktaven: ein Napf
+   zwischen zwei Oktaven wurde innen am Hang (Tiefe zu klein) oder außen im Auswurf (kein Rand) gemessen.
+
+Gemessen (Werkbank swiftshader, die Mess-Seite wörtlich über alle 400 Adressen: 24 Saaten × 16 Orte + 16 Heimat):
+   main ff161c95 (kein Einschlag), Station wie sie ist: 144 Senken in 9 Land-Welten (256 Adressen Meer), Näpfe 0.
+   main ff161c95, Kandidat: Näpfe 1 in 1 Welt (eine Rausch-Mulde, Profil 37,0 %).
+   Das Buch der Krater (gemessen am Stand krater-stand, Kopf 9 trägt denselben Kern), Station wie sie ist: Näpfe 0 (der Abstieg endet in den Tälern).
+   Das Buch der Krater, Kandidat: Näpfe 43 in 9 Welten (je Welt 1–9) · tiefeDurchmesser 0,172 (Soll 0,2 ± 20 %) · profilAbwProzent 1,07
+   (Soll ≤ 15) · Rufe 2 830 472 · 8,0 s für alle Adressen (Deckel `sek` 24, `ms` 16 000) · D der Näpfe 161–557 m.
+Vorhersage: S1 GRÜN (Zeuge ≥ 1 000 Rufe, ≥ 20 Senken, ≥ 3 Welten, ≥ 5 Näpfe). S2–S7 („kein Krater"-Sätze) bleiben, wie sie sind.
+Bild: cloud-post/gelaende-kern-1-bild/krater-dreier.png (Meteor Crater ↔ die Welt vorher ↔ nachher, Profil gegen Pike 1977).
+Station nicht gefahren: die Werkbank des Cloud-Containers schwingt auf swiftshader nicht ein (der GPU-Prozess stürzt beim Start);
+die Zahlen oben maß die Werkbank am Stand krater-stand (WIP 0be5c60d), als sie im Container noch einschwang.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S2 (dieselbe Datei, derselbe Diff k2-planet.archiv.diff, `patch --dry-run`
 gegen den pm-Kopf: OK). Kein Soll und kein Richter-Text geändert; das Soll „2AFC ≤ 80 %“ (afcProzent) misst das Panel am Gerät.
 
