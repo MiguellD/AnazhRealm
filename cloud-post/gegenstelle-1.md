@@ -217,4 +217,26 @@ oder Abbruch“): das Gate fuhr nicht. Der Schub 376a1d74 (18:28:49 UTC) kam 58 
 sein Probe-Lauf 46715212440 wurde in der Schlange abgebrochen, ehe er lief. Der fünfte Ruf ist der Schub danach (≥ 18:31 UTC),
 derselbe Baum des Spiels, EINER.
 
+## 1.12. 19:55 MEZ — fünfter Ruf ac8b05c7: B tritt an der echten GPU bei; drei Schnitte aus dem Bild
+
+**Gemessen an der Radeon 890M** (der Post zu ac8b05c7 unter probe-post/gegenstelle-1-wip im Zweig `koordination`): B bootet auf der GPU, zeichnet sein erstes Weltbild,
+tritt über den Code bei, die Kunde bei B GRÜN — `GEGENSTELLE GRÜN · 76.0 s`; das Bild 960×540 liegt im Post. ROT nur an der Weiche von
+welt-boot: „startet linse und zeichnet nie (keine seiner 1 Seiten …)“.
+
+**Das Bild angesehen, drei Täter beim Namen, je an der Wurzel geschnitten** (`scripts/lib/gegenstelle.cjs`):
+1. Die Weiche zählte nur A (Null-Rezept): `abbau` schloss den Kontext von B VOR `browser.close`. Jetzt bleibt B bis zum Schließen des
+   Browsers offen; nur ein gescheitertes Öffnen schließt B selbst.
+2. Im Bild stand A mit Schild „Schöpfer“ links, wo der Bewohner stehen sollte: das Spiel zeigt den Mitspieler je Takt an seinem Ort
+   (netz-p2p `_p2pUpdatePeer`), ein einmaliges Verbergen hält nicht. A geht vor dem Blick 300 m fort — bei B gemessen 304,3 m.
+3. Die Linse schrieb `cameraYaw`/`cameraPitch` — Felder, die kein Leser des Spiels liest (die EINE Blick-Wahrheit ist
+   `state.yaw`/`state.pitch`, `_blickGierZu`). Gemessen im Null-Rezept: der Bewohner lag 135° neben der Blickachse → 0°. Dieselbe Klasse
+   fiel in `poseVon`/`stellePose` (die Pose von A für die Kopf-1-Leser trug nie eine Gier) und im Geräte-Skript.
+
+Lokal danach: `gegenstelle.cjs --selbsttest` GRÜN 113,7 s (10/10 Taten, 4 Zeugen, Werk im Kegel, beide Selbsttests ✅), `gate:welt-boot` GRÜN.
+
+**Unter der Regel 19:48:** die Linse geht erst im Probe-Ruf des Vorprüf-Kopfs an die GPU; `bild:<ort>` zeigt ein Gerät allein und
+trägt die Kunde nicht (sie braucht A und B). Der Dreier von Kopf 2 kommt darum aus diesem Ruf: Referenz (Shibuya) ↔ vorher (Kopf-1-Baum,
+Probe ac8b05c7 — dort trägt B noch die alten Fehler 2/3) ↔ nachher (Kopf 2 am Vorprüf-Kopf). Frage an den Koordinator: die vier
+Pflicht-Tore meines Briefs plus `gate:kunde-bild:echt` sind fünf — welches Tor weicht im Vorprüf-Ruf (≤ 4)?
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.

@@ -52,8 +52,8 @@ hauptLauf(async () => {
             const bew = [...r._bewohnerSiedlungen.values()].flatMap((x) => x.liste || []).filter((b) => b.leib);
             bew.sort((a, b) => Math.hypot(a.leib.position.x - p.x, a.leib.position.z - p.z) - Math.hypot(b.leib.position.x - p.x, b.leib.position.z - p.z));
             const z = bew[0] && bew[0].leib.position;
-            if (z) s.cameraYaw = Math.atan2(-(z.x - p.x), -(z.z - p.z));
-            s.cameraPitch = -0.12;
+            if (z) s.yaw = r._blickGierZu(z.x - p.x, z.z - p.z);
+            s.pitch = -0.12;
             r.setTimeOfDay(0.5, "spieler");
         }, kunde.pose);
         await G.B.bringToFront();

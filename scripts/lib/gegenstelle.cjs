@@ -91,8 +91,9 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
         return vor;
     }, broker);
     let ctx = null;
+    // B bleibt bis browser.close offen: die Weiche von welt-boot zählt dort die Seiten, die zeichnen — B ist die eine (Probe ac8b05c7:
+    // „keine seiner 1 Seiten arbeitet auf der GPU“, weil der Abbau B vorher schloss); nur ein gescheitertes Öffnen schließt B selbst
     const abbau = async () => {
-        if (ctx) await ctx.close().catch(() => {});
         await A.evaluate((vor) => {
             const r = window.anazhRealm, s = r.state;
             if (s.p2p.enabled !== vor.an) document.getElementById("p2p-toggle").click();
@@ -141,6 +142,7 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
         await warte(A, () => window.anazhRealm.state.p2p.peers.size >= 1, frist, "A kennt B");
         return { B, ctx, broker, code: t.code, gesteMs, leerVorher: leer, a: await netzZahl(A), b: await netzZahl(B), abbau };
     } catch (e) {
+        if (ctx) await ctx.close().catch(() => {});
         await abbau();
         throw e;
     }
@@ -338,11 +340,16 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
 // DER BLICK DER KUNDE (der Dreier): B an der Pose von A, Mittag, 2,5 m vor dem nächsten Bewohner draußen, das Gesicht zu ihm — das
 // Bild von B nach `aus`, dazu die Furcht seines Leibs und sein Raum zum Spieler (`_bewohnerSpielerAbstand`). Der Raum wirkt in der
 // LENKUNG der Gehenden (ein Stehender weicht nicht, Dorf am Mittag: 0 von 16 gehen); das Standbild zeigt Ort und Leib, die Zahl den Raum
-async function kundeBlick(B, pose, aus) {
+// A geht 300 m fort, ehe B zielt: das Spiel zeigt den Mitspieler je Takt an seinem Ort (netz-p2p `_p2pUpdatePeer`), ein einmaliges
+// Verbergen hält nicht — in Probe ac8b05c7 stand A mit Schild im Bild, wo der Bewohner stehen sollte
+async function kundeBlick(B, pose, aus, A) {
     await stellePose(B, pose);
+    await A.evaluate(() => {
+        const r = window.anazhRealm, p = r.state.playerMesh.position;
+        p.set(p.x + 300, r._voxelSurfaceY(p.x + 300, p.z) + 2, p.z);
+    });
     const ziel = await B.evaluate(() => {
         const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
-        for (const e of s.p2p.peers.values()) if (e.avatar) e.avatar.visible = false;
         r.setTimeOfDay(0.5, "spieler");
         const bew = [...r._bewohnerSiedlungen.values()].flatMap((x) => x.liste || []).filter((b) => b.leib && !b.drinnen);
         const d = (b) => Math.hypot(b.leib.position.x - p.x, b.leib.position.z - p.z);
@@ -354,22 +361,16 @@ async function kundeBlick(B, pose, aus) {
         window.__kundeZiel = o;
         return { startM: +startM.toFixed(2), furcht: +Math.max(0, r._kreaturFurchtErinnert(o.leib)).toFixed(3), raumM: +r._bewohnerSpielerAbstand(o).toFixed(2) };
     });
-    // das Gesicht zum Bewohner: die Gier der Kamera gesetzt und an ihrer Blickrichtung nach einem Takt geprüft (die Achse des Spiels)
+    // das Gesicht zum Bewohner: die EINE Blick-Wahrheit des Spiels (`state.yaw`/`state.pitch`, `_blickGierZu`, koerper-bewegung) —
+    // bis Probe ac8b05c7 schrieb die Linse `cameraYaw`, ein Feld, das kein Leser liest (der Bewohner lag 135° neben der Blickachse)
     const zielen = async () => {
         const dm = await B.evaluate(() => {
             const s = window.anazhRealm.state, p = s.playerMesh.position, b = window.__kundeZiel;
             if (!b || !b.leib) return null;
             const z = b.leib.position;
-            s.cameraYaw = Math.atan2(-(z.x - p.x), -(z.z - p.z));
-            s.cameraPitch = -0.12;
+            s.yaw = window.anazhRealm._blickGierZu(z.x - p.x, z.z - p.z);
+            s.pitch = -0.12;
             return +Math.hypot(z.x - p.x, z.z - p.z).toFixed(2);
-        });
-        await sleep(120); // ein Takt, ehe die Kamera die Gier trägt
-        await B.evaluate(() => {
-            const s = window.anazhRealm.state, p = s.playerMesh.position, b = window.__kundeZiel;
-            if (!b || !b.leib) return;
-            const v = s.camera.getWorldDirection(s.camera.position.clone());
-            if (v.x * (b.leib.position.x - p.x) + v.z * (b.leib.position.z - p.z) < 0) s.cameraYaw += Math.PI;
         });
         return dm;
     };
@@ -387,7 +388,7 @@ async function kundeBlick(B, pose, aus) {
 const poseVon = (A) =>
     A.evaluate(() => {
         const s = window.anazhRealm.state, p = s.playerMesh.position;
-        return { x: p.x, y: p.y, z: p.z, yaw: s.cameraYaw, pitch: s.cameraPitch, rot: s.playerMesh.rotation.y };
+        return { x: p.x, y: p.y, z: p.z, yaw: s.yaw, pitch: s.pitch, rot: s.playerMesh.rotation.y };
     });
 // den Spieler einer Seite an eine Pose stellen (null: wo er steht), die Leiber der Peers verborgen, drei Takte
 const stellePose = (p, pose) =>
@@ -396,8 +397,8 @@ const stellePose = (p, pose) =>
         if (pose) {
             s.playerMesh.position.set(pose.x, pose.y, pose.z);
             s.playerMesh.rotation.y = pose.rot;
-            if (Number.isFinite(pose.yaw)) s.cameraYaw = pose.yaw;
-            if (Number.isFinite(pose.pitch)) s.cameraPitch = pose.pitch;
+            if (Number.isFinite(pose.yaw)) s.yaw = pose.yaw;
+            if (Number.isFinite(pose.pitch)) s.pitch = pose.pitch;
         }
         for (const e of s.p2p.peers.values()) for (const o of [e.mesh, e.nameLabel]) if (o) o.visible = false;
         for (let i = 0; i < 3; i++) await new Promise((w) => requestAnimationFrame(w));
@@ -461,8 +462,9 @@ if (require.main === module) {
             G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], frist: BILD ? 240000 : 60000 }); // prettier-ignore — B auf der echten GPU (Pascal, Probe bd1c685c): Beitritt nicht binnen 60 s
             if (BILD) {
                 const KB = await kundeBeiB(G.B, kunde, { frist: 120000 });
-                const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"));
-                console.log("GEGENSTELLE Kunde-Bild bei B (dorf, Mittag, 2,5 m vor dem nächsten Bewohner): " + JSON.stringify(blick) + " · Zeugen " + KB.zeugen + " von " + KB.bewohner + " · Taten richtig " + KB.richtig + " von " + KB.taten + (KB.fehlt ? " · " + KB.fehlt : "")); // prettier-ignore
+                const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"), A);
+                const gut = KB.richtigAnteil >= 1 && KB.zeugen >= 1 && blick.bytes > 0 && Number.isFinite(blick.abstandM);
+                console.log((gut ? "✅" : "❌") + " GEGENSTELLE Kunde-Bild bei B (dorf, Mittag, 2,5 m vor dem nächsten Bewohner): " + JSON.stringify(blick) + " · Zeugen " + KB.zeugen + " von " + KB.bewohner + " · Taten richtig " + KB.richtig + " von " + KB.taten + (KB.fehlt ? " · " + KB.fehlt : "")); // prettier-ignore
                 if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1)) rot.push("Kunde" + (KB.fehlt ? " (" + KB.fehlt + ")" : ""));
                 if (!(blick.bytes > 0 && Number.isFinite(blick.abstandM))) rot.push("Bild");
             } else {
