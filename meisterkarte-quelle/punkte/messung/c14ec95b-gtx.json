@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:48:34.152Z",
+ "zeit": "2026-12-01T00:50:34.582Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13562,6 +13562,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.nahrung.erdbau#3": {
+   "gruen": false,
+   "zahl": "S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.39,
+   "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k7988c6b0b484",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k3a8f3a824f81",
+   "s": 22.7,
+   "fremd": {
+    "s": 26.4,
+    "takte": 12,
+    "fremdS": 7.22,
+    "kerne": 0.274,
+    "fensterKerne": 0.454,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.81
+     ],
+     [
+      "Explorer.EXE",
+      1.06
+     ],
+     [
+      "git.exe",
+      0.67
+     ]
+    ],
+    "dienerS": 5.84,
+    "diener": [
+     [
+      "System",
+      2.31
+     ],
+     [
+      "dwm.exe",
+      2.11
+     ]
+    ],
+    "geraetS": 7.39,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.75
+     ],
+     [
+      "svchost.exe",
+      2.22
+     ],
+     [
+      "SearchIndexer.exe",
+      0.28
+     ]
+    ],
+    "eigenS": 58.58,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:50:34.582Z",
+   "abdruck": "ea2ac78a2f10",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -15786,21 +15856,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.mensch.nahrung.erdbau#3": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T00:48:33.189Z",
-   "abdruck": "ea2ac78a2f10",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17980@mx3y7vfh"
   },
   "karte2.mensch.nahrung.jenseits#1": {
    "gruen": false,
