@@ -345,6 +345,14 @@ Selbsttest: B um 0,6 rad abgewandt → (0,56 | 0) ROT beim Namen, gerichtet → 
 Neigung von der Kamera auf die Leibesmitte, zweimal, die Kamera muss folgen: Richtung · `_blickVorn` ≥ 0,999) — im Stehen steht A bei B
 jetzt in (0 | 0), unverdeckt. (3) Gemessen, warum B im Gehen A nicht sieht: die Taste D trägt B gegen das Fachwerkhaus, er steigt an ihm
 (bei A auf y 51,1) und fällt (46,9 → 45,0 in 0,3 s); jeder Blick zielt von einer Stelle, die gleich danach 1,9 m tiefer liegt. Die Mutante
-„alte Saat“ würfelte (30 Proben in 3 s): jetzt 80 Proben, 8 Anker. OFFEN: die Gang-Richtung der Szene, die nicht ins Haus führt.
+„alte Saat“ würfelte (30 Proben in 3 s): jetzt 80 Proben, 8 Anker.
+
+**00:20 — die Szene auf der Sichtlinie:** B steht 10 m östlich von A und geht mit W auf ihn zu (Gehen 2,1 m/s laut koerper-core
+`leibVerben().gehen` + leicht; 1,8 s zwischen den Schüssen an der GTX → B beim eigenen Schuss ≈ 5 m vor A, kein Stoß, kein Haus); das
+Bildpaar fällt nach 1 m. Die Lage im Bild wird VOR dem Schuss gelesen (danach gelesen war B weitergegangen). Selbstlauf im Null-Rezept
+GRÜN 132,6 s: B geht — A sieht B 0,263 m neben seinem Ort, beide Leiber im Bild bei (0 | 0,006) und (0 | −0,009), unverdeckt in 9,6 /
+9,3 m; B steht — 0 m in 20 Proben, beide in (0 | 0); alle Mutanten ROT beim Namen (Blick 0,40 | −0,12, alte Saat 4 m, Deckel, Kunde).
+**Zeile an den Koordinator:** ich rufe die Bild-Linse ein DRITTES Mal, allein — der zweite Ruf war GRÜN, aber nach dem eigenen Auge falsch
+(B zeigte nur das Schild von A); jetzt urteilt die Linse am Bild selbst. Ohne dieses Bild kommt kein Vorprüf-Kopf.
 
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

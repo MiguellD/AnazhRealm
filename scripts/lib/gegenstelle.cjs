@@ -490,8 +490,8 @@ async function stehProben(X, Y, n = 20) {
     return { maxM: +max.m.toFixed(3), boden: max.boden || null };
 }
 
-// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 6 m vor A.
-// Zwei Momente — B GEHT (quer, die Taste D gehalten) und B STEHT —, je das Bild BEIDER Seiten und, aus demselben Promise.all gelesen,
+// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 10 m vor A.
+// Zwei Momente — B GEHT (auf A zu, die Taste W gehalten) und B STEHT —, je das Bild BEIDER Seiten und, aus demselben Promise.all gelesen,
 // die Orts-Abweichung des fremden Leibs im Raum: wo A den Leib von B zeichnet (das Mesh des Peers, netz-p2p `_p2pUpdatePeer`) ↔
 // wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite (2 × PLAYER_WALL_RADIUS) neben seinem Ort
 // gezeichnet wird oder unsichtbar bleibt — im Stehen 20 Proben je 100 ms, geurteilt am Größten, beim Namen der Boden des Felds
@@ -504,7 +504,7 @@ async function sichtPaar(A, B, aus) {
         return { x: p.x, z: p.z };
     });
     await B.evaluate((a) => {
-        const r = window.anazhRealm, s = r.state, x = a.x + 6, z = a.z;
+        const r = window.anazhRealm, s = r.state, x = a.x + 10, z = a.z;
         r.setTimeOfDay(0.5, "spieler");
         s.playerMesh.position.set(x, r._voxelSurfaceY(x, z) + 1, z);
         s.yaw = r._blickGierZu(a.x - x, a.z - z);
@@ -514,7 +514,7 @@ async function sichtPaar(A, B, aus) {
         const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
         s.yaw = r._blickGierZu(b.x - p.x, b.z - p.z);
         s.pitch = -0.05;
-    }, { x: a0.x + 6, z: a0.z });
+    }, { x: a0.x + 10, z: a0.z });
     // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib: 150 Schritte der Gegenstelle je Seite (2½ Anker)
     await Promise.all([fremdeSchritte(A, 150, "die Szene: A trägt B"), fremdeSchritte(B, 150, "die Szene: B trägt A")]);
     const schuss = async (P, datei) => {
@@ -549,22 +549,25 @@ async function sichtPaar(A, B, aus) {
             schussAbstandMs: bb.t - ba.t,
         };
     };
-    // B GEHT: die Taste D, gehalten, bis B 3 m quer gegangen ist (halteBis) — das Bildpaar fällt, ehe sie losgelassen wird
+    // B GEHT: die Taste W, gehalten, bis B 1 m auf A zu gegangen ist (halteBis) — das Bildpaar fällt, ehe sie losgelassen wird. Auf der
+    // Sichtlinie, nicht quer: die Taste D trug B gegen das Fachwerkhaus, er stieg an ihm (bei A auf y 51,1) und fiel 1,9 m in 0,3 s —
+    // jeder Blick zielte von einer Stelle, die gleich danach tiefer lag. Gehen 2,1 m/s (koerper-core `leibVerben().gehen` + leicht),
+    // 1,8 s zwischen den Schüssen an der GTX 1060: B steht beim eigenen Schuss ≈ 5 m vor A
     let geht = null;
     const gang = await halteBis(B, {
-        druck: () => B.keyboard.down("KeyD"),
+        druck: () => B.keyboard.down("KeyW"),
         los: async () => {
             geht = await moment("geht");
-            await B.keyboard.up("KeyD");
+            await B.keyboard.up("KeyW");
         },
         ziel: (x0, z0) => {
             const p = window.anazhRealm.state.playerMesh.position;
-            return Math.hypot(p.x - x0, p.z - z0) >= 3;
+            return Math.hypot(p.x - x0, p.z - z0) >= 1;
         },
-        args: [a0.x + 6, a0.z],
+        args: [a0.x + 10, a0.z],
         frist: 15000,
     });
-    if (!gang.erreicht) throw new Error("die Szene: B ging in 15 s keine 3 m");
+    if (!gang.erreicht) throw new Error("die Szene: B ging in 15 s keinen 1 m");
     // B STEHT: 90 Schritte der Gegenstelle je Seite nach dem Loslassen (1½ Anker)
     await Promise.all([fremdeSchritte(A, 90, "die Szene: A trägt den stehenden B"), fremdeSchritte(B, 90, "die Szene: B trägt A")]);
     const steht = await moment("steht");
