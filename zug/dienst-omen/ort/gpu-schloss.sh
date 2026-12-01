@@ -66,3 +66,37 @@ schloss_loesen() { local n="$1"; [ "$(schloss_erster)" = "$n" ] && [ "$(schloss_
 # OHNE GPU-Schloss (npm ci, check, playtest, rebase, Auswertungen) wartet, solange ein CI-Job das Schloss hält oder auf es wartet.
 cpu_ruhe() { local w=0; while { [ -d "$GPU_SCHLOSS" ] && grep -q "^ci-runner" "$GPU_SCHLOSS/besitzer.txt" 2>/dev/null; } || ci_wartet; do
   [ $w = 0 ] && echo "$(date +%T) CPU-Ruhe: CI-Job '$(cat "$GPU_SCHLOSS/besitzer.txt" 2>/dev/null)' laeuft - warte" >&2; w=1; sleep 15; done; return 0; }
+# DIE HUNGER-REGEL (1.12., Koordinator — dieselbe wie koordination meisterkarte-quelle/punkte/werkzeug/gpu-schloss.sh 9e02bb3c, mit
+# denselben Namen, an diesem Ort-Gesetz übertragen: die OMEN fährt ihr eigenes Schloss, dort griff die Regel nicht). Die unbedingte
+# Vorfahrt (Runner.Worker lebt oder der Hook wartet) ließ Hand-Läufe verhungern (Radeon Exit 75 nach 2 721 s; die Cloud-Bahnen rufen
+# ≈ 12 GPU-Proben je Stunde). Ein Wartender legt einen Vorrang-Eintrag $GPU_SCHLOSS.vorrang/<pid> an, datiert auf den Beginn seines
+# Wartens; ist er älter als GPU_HUNGER_S (900 s), der älteste gültige, sein Halten danach unter der Hook-Frist (GPU_HUNGER_HALT_S ≤
+# GPU_HOOK_FRIST_S − 180; job-start.ps1 $frist 25 min) und war die CI seit der letzten hungrigen Übernahme dran (Marke
+# $GPU_SCHLOSS.hunger-letzter, sie fällt mit der ersten jüngeren „Schloss genommen“-Zeile von hook.log — Wechsel 1 : 1), nimmt er den
+# FREIEN Ordner trotz Vorfahrt und CI-Ruhe. Gültig heißt: sein Halter lebt nach der EINEN Regel dieses Orts (pid_lebt an der Marke).
+GPU_HUNGER_S=${GPU_HUNGER_S:-900}
+GPU_HOOK_FRIST_S=${GPU_HOOK_FRIST_S:-1500}
+GPU_ICH_PID=${GPU_ICH_PID:-$(cat /proc/$$/winpid 2>/dev/null)}
+gs_vorrang() { # <name> [<seit, Epoche>]
+  mkdir -p "$GPU_SCHLOSS.vorrang" 2>/dev/null && printf '%s\npid=%s\n' "$1" "$GPU_ICH_PID" >"$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" &&
+    { [ -z "$2" ] || touch -d "@$2" "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; }; }
+gs_vorrang_weg() { rm -f "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; return 0; }
+gs_vorrang_gilt() { local f=$1 p; [ -f "$f" ] || return 1; p=$(grep -m1 "^pid=" "$f" 2>/dev/null | tr -dc 0-9)
+  [ -n "$p" ] && (. /c/Users/micha/Desktop/AnazhRealm-OMEN/p3/dienst-omen/gemein.sh >/dev/null 2>&1 && halter_lebt_pid "$p" "$f") && return 0
+  echo "$(date +%T) verwaister Vorrang '$(head -n 1 "$f" 2>/dev/null | tr -d '\r')' geloest" >&2; rm -f "$f"; return 1; }
+gs_hunger_seit() { local f="$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; [ -f "$f" ] && echo $(($(date +%s) - $(stat -c %Y "$f"))); }
+gs_ci_war_dran() { local m z t; [ -f "$GPU_SCHLOSS.hunger-letzter" ] || return 0; m=$(tr -dc 0-9 <"$GPU_SCHLOSS.hunger-letzter"); [ -n "$m" ] || return 0
+  z=$(grep -a ": Schloss genommen" "$GPU_HOOK_LOG" 2>/dev/null | tail -n 1 | cut -c1-19); t=$(date -d "$z" +%s 2>/dev/null) || return 1
+  [ "$t" -gt "$m" ] || return 1; rm -f "$GPU_SCHLOSS.hunger-letzter"; }
+gs_hungrig() { local ich="$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" a f mi mf
+  a=$(gs_hunger_seit) && [ "$a" -ge "$GPU_HUNGER_S" ] || return 1
+  [ -n "$GPU_HUNGER_HALT_S" ] && [ "$GPU_HUNGER_HALT_S" -le $((GPU_HOOK_FRIST_S - 180)) ] || return 1
+  mi=$(stat -c %Y "$ich")
+  for f in "$GPU_SCHLOSS.vorrang"/*; do
+    [ -f "$f" ] && [ "$f" != "$ich" ] || continue
+    mf=$(stat -c %Y "$f" 2>/dev/null) || continue
+    if [ "$mf" -lt "$mi" ] || { [ "$mf" -eq "$mi" ] && [ "${f##*/}" \< "${ich##*/}" ]; }; then gs_vorrang_gilt "$f" && return 1; fi
+  done
+  gs_ci_war_dran; }
+gs_hunger_nahm() { date +%s >"$GPU_SCHLOSS.hunger-letzter"; echo "$(date +%T) HUNGER: '$1' wartete $(gs_hunger_seit) s — nimmt die Lücke vor dem CI-Job" >&2; return 0; }
+gs_takt() { local a; a=$(gs_hunger_seit); if [ -n "$a" ] && [ "$a" -ge "$GPU_HUNGER_S" ]; then echo 1; else echo "$1"; fi; }

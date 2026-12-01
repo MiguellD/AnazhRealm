@@ -27,27 +27,39 @@
 GPU_SCHLOSS=${GPU_LAUF_SCHLOSS:-$GPU_SCHLOSS}; GPU_HOOK_LOG=${GPU_LAUF_HOOKLOG:-$GPU_HOOK_LOG}
 NAME="omen-${1:?name}"; shift
 WARTE=${GPU_LAUF_WARTE_S:-2700}; MAX=${GPU_LAUF_MAX_S:-3600}; T0=$(date +%s); TOT=$(( T0 + WARTE + MAX ))
+# DIE HUNGER-REGEL (1.12., gpu-schloss.sh gs_hungrig): das Halten nach einer hungrigen Übernahme = Deckel + CI-Ruhe; so lange
+# verdrängt kein CI-Job den Lauf. Eine Sitzung, die an jeder Proben-Grenze abgibt, setzt es selbst (punkte.cjs: 1080 s)
+GPU_HUNGER_HALT_S=${GPU_HUNGER_HALT_S:-$(( MAX + 180 ))}; HUNGRIG=; HUNGER_BIS=0
 VMAX=${GPU_LAUF_VERDRAENGT_MAX:-3}; VERDR=0; WEICH=${GPU_LAUF_WEICH_S:-0}; DLOG=${GPU_LAUF_DLOG:-/c/Users/micha/Desktop/AnazhRealm-OMEN/p3/messplatz/dienst.log}
 [ -f "$DLOG" ] && GPU_VERWAIST_LOG=$DLOG   # die VERWAIST-Zeile (10.11.) steht auch im Dienst-Log, neben VERDRÄNGT
-worker() { tasklist -FI "IMAGENAME eq Runner.Worker.exe" 2>/dev/null | grep -qi Runner.Worker; }
+worker() { local b=${GPU_WORKER_BILD:-Runner.Worker.exe}; tasklist -FI "IMAGENAME eq $b" 2>/dev/null | grep -qi "${b%.exe}"; } # GPU_WORKER_BILD nur im Selbsttest
 # der freie Commit des Systems in GB (physischer Speicher + Auslagerung, was noch zugesagt werden kann) — nur gelesen, wenn ein CI-Job eintrifft
 commit_frei() { local k; k=$(powershell -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory" 2>/dev/null | tr -dc 0-9); [ -n "$k" ] && echo "$(( k / 1048576 )),$(( k % 1048576 * 10 / 1048576 )) GB" || echo "?"; }
-versuch() { ! worker && ! ci_wartet && [ "$(ci_ruhe_rest)" -le 0 ] && mkdir "$GPU_SCHLOSS" 2>/dev/null; }
+versuch() { HUNGRIG=
+  if ! worker && ! ci_wartet && [ "$(ci_ruhe_rest)" -le 0 ]; then mkdir "$GPU_SCHLOSS" 2>/dev/null; return; fi
+  gs_hungrig && mkdir "$GPU_SCHLOSS" 2>/dev/null && HUNGRIG=1; }
 nimm() { # $1 spätester Zeitpunkt (s) — wartet auf das Schloss und das Ende der CI-Ruhe (VOR dem Schloss, 25.10.), nimmt es, Herzschlag;
   # ein verwaistes Schloss bricht der Wartende selbst und übernimmt es sofort (gs_uebernimm, 10.11.)
   # DAS WORT DES WARTENDEN (15.11.): alle GPU_LAUF_WORT_S (240) s eine Zeile auf stderr, solange das Schloss nicht frei ist. punkte.cjs
   # gibt das Schloss nach 600 s Schweigen auf (SCHLOSS_STILL_S) — am 3e4f99cd hielt ein CI-Job die Karte 17 min 48 s, dieser Warter
   # schwieg, 18 von 23 Stationen der Sitzung blieben ungemessen. Die Zeile beginnt nie mit „gpu-lauf: Schloss “ (das läse der Warter
   # als genommen); sie fällt nur hier, wo kein Kind lebt (vor dem Start und nach der Verdrängung) — das Gesetz der Leitung oben bleibt.
-  local w0=$(date +%s) wort=${GPU_LAUF_WORT_S:-240} j
+  local w0=$(date +%s) wort=${GPU_LAUF_WORT_S:-240} j n0=$(date +%s)
   until versuch; do
+    [ -f "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" ] || gs_vorrang "$NAME" "$n0"   # der Vorrang-Eintrag, datiert auf den Beginn des Wartens
     gs_uebernimm versuch "$NAME" && break
     j=$(date +%s)
     [ $j -ge "$1" ] && { echo "SCHLOSS BLOCKIERT von '$(schloss_erster)' nach $(( j - T0 )) s Warten" >&2; exit 75; }
     [ $(( j - w0 )) -ge "$wort" ] && { w0=$j; echo "gpu-lauf: wartet seit $(( j - T0 )) s ('$(schloss_erster)' hält das Schloss, ein CI-Job läuft oder wartet, oder CI-Ruhe)" >&2; }
-    sleep $(( wort < 15 ? wort : 15 ))
+    sleep "$(gs_takt $(( wort < 15 ? wort : 15 )))"
   done
-  printf '%s\npid=%s\n' "$NAME" "$(cat /proc/$$/winpid 2>/dev/null)" > "$GPU_SCHLOSS/besitzer.txt"
+  printf '%s\npid=%s\n' "$NAME" "$(cat /proc/$/winpid 2>/dev/null)" > "$GPU_SCHLOSS/besitzer.txt"
+  if [ -n "$HUNGRIG" ]; then
+    gs_hunger_nahm "$NAME"; HUNGER_BIS=$(( $(date +%s) + GPU_HUNGER_HALT_S ))
+    [ -f "$DLOG" ] && echo "$(date '+%F %T') gpu-lauf $NAME HUNGER: wartete $(( $(date +%s) - n0 )) s — nimmt die Lücke vor dem CI-Job, hält höchstens $GPU_HUNGER_HALT_S s" >> "$DLOG"
+    ci_ruhe   # die Ruhe nach dem letzten CI-Job mit dem Schloss in der Hand (≤ 180 s, im Halten gezählt)
+  fi
+  gs_vorrang_weg
   # DIE MELDUNG (30.10.) — dasselbe Protokoll wie die kanonische artifacts/profiband/werkzeug/gpu-lauf.sh: punkte.cjs wartet auf genau
   # „gpu-lauf: Schloss …“ (und liest „SCHLOSS BLOCKIERT …“ beim Exit 75). Ohne die Zeile starb der stille Warter der Mess-Sitzung nach
   # 600 s („schwieg“), obwohl das Schloss stand — takt25b/p/h am 6b3da705 je 0 gemessen; die alte Fehlzeile „gpu-lauf: Schloss nach …
@@ -56,7 +68,7 @@ nimm() { # $1 spätester Zeitpunkt (s) — wartet auf das Schloss und das Ende d
   # der Herzschlag ohne Ausgabe-Kanal (11.11.: sein `sleep 300` hielt die Leitung einer Kette `gpu-lauf … | uhr > log` nach dem Lauf bis zu 5 min offen)
   ( while sleep 300; do [ "$(schloss_erster)" = "$NAME" ] && touch "$GPU_SCHLOSS/besitzer.txt"; done ) >/dev/null 2>&1 & HERZ=$!
 }
-trap 'kill $HERZ 2>/dev/null; schloss_loesen "$NAME"' EXIT
+trap 'kill $HERZ 2>/dev/null; gs_vorrang_weg; schloss_loesen "$NAME"' EXIT
 nimm $(( T0 + WARTE ))
 while :; do
   TS=$(( $(date +%s) - 1 )); W0=
@@ -71,7 +83,7 @@ while :; do
       echo "gpu-lauf: Deckel $(( ENDE - TS )) s - der Prozessbaum ab pid $WK fiel" >&2
       exit 124
     fi
-    if [ $VERDR -lt $VMAX ] && ci_wartet; then
+    if [ $VERDR -lt $VMAX ] && ci_wartet && { [ -z "$HUNGRIG" ] || [ $(date +%s) -ge $HUNGER_BIS ]; }; then # der Hungrige hält bis HUNGER_BIS
       if [ -z "$W0" ]; then
         W0=$(date +%s)
         if [ "$WEICH" -gt 0 ]; then
