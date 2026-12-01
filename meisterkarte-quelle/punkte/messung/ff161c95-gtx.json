@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T13:48:42.478Z",
+ "zeit": "2026-12-01T14:05:07.606Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1513,18 +1513,67 @@
   },
   "karte2.mensch.leib.stoff#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "exit": 0,
+   "minuten": 0.84,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.184Z",
+   "s": 49.4,
+   "fremd": {
+    "s": 53.7,
+    "takte": 24,
+    "fremdS": 13.69,
+    "kerne": 0.255,
+    "fensterKerne": 0.468,
+    "namen": [
+     [
+      "Explorer.EXE",
+      2.47
+     ],
+     [
+      "bash.exe fr/slot4.sh",
+      1.78
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.63
+     ]
+    ],
+    "dienerS": 11.42,
+    "diener": [
+     [
+      "System",
+      5.38
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.11
+     ]
+    ],
+    "geraetS": 22.97,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      14.94
+     ],
+     [
+      "svchost.exe",
+      6.75
+     ],
+     [
+      "SearchIndexer.exe",
+      0.41
+     ]
+    ],
+    "eigenS": 170.92,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T14:05:07.606Z",
    "abdruck": "6962415f034e",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "modus": "session"
   },
   "karte2.mensch.leib.gesicht#1": {
    "gruen": false,
