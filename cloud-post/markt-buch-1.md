@@ -1,0 +1,68 @@
+# Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
+
+Geschrieben am 1.12. vom Koordinator. Basis: main ff161c955c5454684f0311725749bf2d18b82a1a (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 176 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen.
+
+## Vor dem ersten Werkzeug
+- Lies das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann deinen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/markt-buch-1.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte).
+- Die Station jeder Leiter holst du als einzelne Datei über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/meisterkarte-quelle/punkte/stationen/<datei>` (Zeile unten), die jüngste Akte je Gerät über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/vision/richter/<leiter>.<n>.<sha8>-gtx.json` — nie den Zweig punkte-maschine auschecken (15 GB). Die Tafel-Zeilen unten sind bei 380 Zeichen gekappt; das ganze Wort steht in der Akte.
+- Lies DIE GOLDENE DEFINITION und DAS BETRIEBSGESETZ in `CLAUDE.md` zuerst — sie sind bindend; arbeite nach `.claude/agents/champion.md` (IPERKA).
+- NEU seit 1.12. 15:52 (steht in `alle.md`, gilt ab deinem ersten Schub): die ECHTE GPU gehört in deine Arbeit. Jeder WIP-Schub, der das Spiel anfasst, darf einen Ruf tragen `[gpu-probe: gate:<deine Linse>, bild:dorf@0.5]` (höchstens 4 Proben, mit Komma); Urteil und Bild liegen 5–20 min später unter `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/probe-post/markt-buch-1-wip/<sha8>.md` (die PNG daneben). Dein Software-Renderer lässt Inhalt weg — das Nachher-Bild des Dreiers ist das Bild der echten GPU. Der Vorprüf-Kopf kommt erst, wenn deine eigene Probe am WIP grün war.
+- Vor jedem Vorprüf-Schub die Vor-Schub-Tafel: `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/vor-schub.cjs` und `vor-schub.json` holen, `node vor-schub.cjs --fahre`, die Zeile „vor-schub: n Befehle grün“ in den Rumpf.
+
+## Die Wurzel der Klasse (gemessen, mit Datei und Zeile)
+- `mensch.wirtschaft.markt#2` ROT an der Radeon @ff161c95: „Umfang nicht erzeugbar: kein Preis: die 10 Stände des Markts tragen 3 Waren (eisen, fleisch, kraut) als Menge ohne Preis, das Gesetz der Herstellung 3 (`koerper-core.js` `BESTAND_GESETZ.herstellung`, ab Zeile 7272) — keine Knappheit hebt das Brot, kein Brot am Stand (gemessen 3, Soll 10 Waren an einem Markt)“. An der GTX @e80f9c5d: „der Stand ist Gestalt (Plane und Waren als Teile), er trägt weder Preis noch Bestand — keine Missernte hebt das Brot (19 Stände)“ (`stamm/bau-vorlagen.js`, `marktstand_dorf` ab Zeile 1197).
+- Derselbe Mangel hält `mensch.wirtschaft.stoffstrom#2` (Umfang 10 Waren, Richter „7 Tage: hinein = hinaus ± 10 %“): es gibt nur drei Waren. EIN Schnitt macht beide erzeugbar.
+- Was fehlt, ist kein Pflaster am Stand, sondern ein TEILSYSTEM: Waren als Gesetz. Darum der Gesetzbuch-Modus.
+
+## Der Auftrag — EIN Buch, EIN Anschluss
+1. **Das Buch** `markt-core.js` (eigene Datei, reines Gesetz, ohne Welt-Zugriff, in node prüfbar): mindestens zehn Waren einer vorindustriellen Siedlung (Korn, Mehl, Brot, Fleisch, Kraut, Salz, Holz, Kohle, Erz, Eisen/Werkzeug, Tuch … — du wählst nach Quelle), je Ware: Rohstoff und Rezept (Mengen erhalten sich: hinein = hinaus, Schwund als benannte Zahl), Herstellung je Tag aus dem, was die Siedlung trägt (Felder, Werke, Bewohner — lies `BESTAND_GESETZ` und `stoffstrom`, übernimm deren drei Waren, dupliziere sie nicht), Bestand je Stand, und der PREIS als Funktion der Knappheit (Bestand ÷ Tagesbedarf; nenne die Form und ihre Quelle). Die Missernte ist ein Eingang (Ertrag × Faktor über n Tage), kein Sonderfall.
+2. **Äußere Quelle mit Zahl je Gesetz** (ein Band, das das Gesetz zitiert; nie ein kopiertes Asset): Korn- und Brotpreise nach Missernten (z. B. die King-Davenant-Regel: Ernte −10 % → Preis etwa +30 %), Ausbeuten Korn → Mehl → Brot, Holz → Kohle (Referenz: 100 kg Holz → 30 kg Kohle), Tagesbedarf je Kopf. Die Beispiele hier stammen aus dem Gedächtnis des Koordinators — sie gelten erst, wenn du sie an einer Quelle geprüft und beim Namen zitiert hast.
+3. **Die Prüfbühne** `worlds/markt/` (wie die Studios: ein Markt mit seinen Ständen, Regler Ernte-Faktor und Tag; zeigt Bestand und Preis je Ware) — aus dem Welt-Motor, nicht aus einem zweiten Renderer.
+4. **EIN Anschluss** im Spiel: der Stand liest Bestand und Preis aus dem Buch (der Tausch von `markt#1` bleibt, er liest dieselbe Quelle). Kein Zwilling, kein Flag, kein stiller Rückfall: fehlt dem Stand das Buch, ist das ein Wurf mit Namen. Was der alte Weg trug, fällt im selben Kopf (ABSCHIED mit Absenz-Grep).
+5. **Konsum-Zahl**: wie viele Stände der Standard-Welt lesen ihre Waren und Preise aus dem Buch (Soll: alle), und was der Spieler sieht (Ware am Stand, Preis im Tausch) — mit Messort, Blick und Uhr.
+
+## Die Leitern in Reihenfolge des Ertrags
+- **`karte2.mensch.wirtschaft.markt#2`** — Umfang „1 Markt, 10 Waren“, Tiefe „Knappheit treibt Preis“, Richter „Missernte: Brot ≥ + 30 % in 3 Tagen, fällt nach Ernte“. FRONT, bucht mit deinem ersten Kopf. Die Station liegt im Zweig `punkte-maschine` unter `meisterkarte-quelle/punkte/stationen/` (Datei der Leiter `mensch.wirtschaft`).
+- **`karte2.mensch.wirtschaft.stoffstrom#2`** — „10 Waren · Mengen erhalten sich · 7 Tage: hinein = hinaus ± 10 %“. Zählt erst, wenn `stoffstrom#1` gebucht ist (an der Radeon Richter GRÜN, der Preis 49,94 ms liegt beim Setzer und bei OMEN — nicht dein Auftrag); baue sie trotzdem grün, sie bucht dann mit.
+- **`karte2.mensch.wirtschaft.markt#3`** — „10 Märkte, Münze · Münzwert aus Metall · Preis ↔ Wegkosten r ≥ 0,7“: NUR beginnen, wenn #2 an der echten GPU grün steht; braucht mehrere Siedlungen (die Bahn stadt-groesse-1 baut die Großstadt als Funktion — lies deren Stand, bevor du schneidest).
+- `energie#3` und höher, `handel#2`, `beruf#2`, `technik#2`: NICHT in diesem Brief (handel braucht mehrere Siedlungen; beruf liegt bei rollen-menge-1, technik bei zeit-sprung-1).
+
+## Referenz (linke Tafel deines Bild-Dreiers)
+- `referenz/bogen/essen-kochen.jpg` (Markt, Gericht, Herkunft) · `referenz/bogen/stoffwechsel-stadt.jpg` (Zehntscheune Great Coxwell 46 × 13 × 15 m, Kohlenmeiler 100 kg Holz → 30 kg Kohle, Monte Testaccio 580 000 m³) · `referenz/bogen/stadt-grossstadt.jpg` (Platz und Markt). Holen: `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/referenz/bogen/<ordner>.jpg`, die Nummern in `<ordner>.txt`, die Wahrheit je Foto in `referenz/anker/<ordner>/INDEX.csv` (CSV mit Anführungszeichen lesen, nie naiv an `;` trennen). Aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
+## Nachbarn (zwei Schreiber fassen nie dieselben Zeilen an)
+- koerper-kern-1 hält in `koerper-core.js` `tagesPlan`, `TAGES_GESETZ`, `tagesBindung` (Tisch, Mahl) · rollen-menge-1 hält Rolle und Beruf und `SPIEL_GESETZ` · zeit-sprung-1 hält `fachwerk-core.js` und `stamm/siedlung-*`. Du hältst `markt-core.js`, `worlds/markt/` und EINE Lese-Stelle am Stand; in `koerper-core.js` nur die Zeilen von `BESTAND_GESETZ`, die du durch das Buch ersetzt — formatiere fremde Zeilen nicht um.
+
+## Erster Schritt
+1. `git log ff161c95..origin/main -- koerper-core.js stamm/bau-vorlagen.js` — liegt ein Commit dazwischen, lies die Täter-Zeilen neu.
+2. Die Täter-Zahl in höchstens 15 min in node: wie viele Waren trägt `BESTAND_GESETZ.herstellung` (Tafel: 3), wie viele Stände der Standard-Welt tragen einen Preis (Tafel: 0). Die Zahl steht mit Datei:Zeile im Stand-Blatt, BEVOR du schneidest.
+3. Dann das Buch mit Selbsttest (Mutanten: Preis ohne Knappheit, Menge ohne Erhaltung, Missernte ohne Wirkung — jede fällt ROT beim Namen), dann die Prüfbühne, dann der EINE Anschluss, dann die Station.
+
+## Abnahme
+- Jede benannte Leiter steht GRÜN bis zur obersten Sprosse am eigenen Lauf ihrer Station (im pm-Leser-Baum `node punkte.cjs run --sha <dein Kopf, 40 Zeichen> --geraet gtx --nur <leiter>`; der Commit muss auf origin liegen). Kannst du sie in der Cloud nicht fahren (GPU, Zeit), steht wörtlich „Station nicht gefahren: <Grund>“ im Rumpf — dann fährt sie der Vor-Richter (GTX 1050) und legt das Urteil in deinen Briefkasten.
+- Je Sprosse eine Rumpf-Zeile `karte2.<leiter>#n · GRÜN|ROT · <Wortlaut der Station>`; in Betreff und Stempel nur, was grün liest. Rot steht unter „offen:“ mit Wortlaut und Adresse (Sprosse, Wand oder FUND-REGISTER).
+- Die Zahl vorher ↔ nachher (gleiche Bedingung, gleicher Messort) steht im Commit; jedes neue Gesetz zitiert sein Band mit äußerer Quelle und Zahl.
+- Du änderst NIE ein Soll und nie den Richter-Text; hältst du ein Soll für falsch, steht es mit Quelle im Bericht — der Koordinator entscheidet.
+- Ein Satz im Commit sagt, was der Spieler sieht oder hört, und nennt Messort, Blick und Uhr, an denen dein Gesetz am deutlichsten liest.
+
+## Abgabe
+- EIN glatter Commit auf dem `origin/main` des Moments (main per Rebase UNTER den einen Commit, nie die Versions-Stufe im eigenen Commit, kein PR). Betreff GENAU: `Vorprüfung markt-buch-1 <n> (auf main <kopf8>): <ein Satz vorher → nachher mit Zahl> [gpu-probe: gate:sippen-wirt, gate:studio-begehen, gate:pruefbuehne-licht, bild:dorf@0.5] [ci voll]`.
+- Vor dem Push GANZ: `npm run check:statik` · `npm run format:check` · `npm run lint` · nach neuen Stamm-Methoden `node scripts/stamm-umzug.cjs --nach-karte` · `git fetch origin main` und `git merge-tree --write-tree origin/main HEAD` mit Exit 0. Wächst eine Kreatur-Linse (`scripts/lib/kreatur-*.cjs`, `scripts/diag-kreatur-*.cjs`): jeden Teil `--selftest --teil=k/n` mit Stoppuhr, je Teil ≤ 1 150 s, die Zahlen im Commit.
+- Der Rumpf trägt den 40-Hex-Satz: Basis-Kopf und eigener Vorgänger je mit 40 Zeichen, nie gekürzt. Nennt dein Stand-Blatt einen Pfad aus einem anderen Zweig (`vision/…`, `meisterkarte-quelle/…`), steht im SELBEN Satz wörtlich „Zweig `punkte-maschine`“.
+- Keine Siegel-Wörter in Betreff, Rumpf, WIP und Stand-Blatt, auch nicht als Sach-Wort: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU. Kein fail-soft, kein Zwilling, kein Flag. Stations-Änderungen nie im Spiel-Commit, sondern als Kandidat unter `cloud-post/markt-buch-1-station/` (Diff gegen `origin/punkte-maschine` + BEGRUENDUNG.txt; drei Wände wie im Regel-Blatt §2).
+
+## Post
+- Briefkasten NUR über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/markt-buch-1.md`, dazu `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md` und das Regel-Blatt `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md` — alle ≈ 30 min und vor JEDEM Push; nie per `git fetch` des Zweigs koordination.
+- Stand-Blatt `cloud-post/markt-buch-1.md` in DEINEM Zweig, früh geschoben (nach der Täter-Zahl). WIP-Schub (`markt-buch-1-wip`, `[skip ci]`, Betreff `WIP markt-buch-1: <Täter-Zahl jetzt, was steht, was fehlt>`) spätestens alle 45 min — er ist dein einziges Lebenszeichen; 60 min still heißt für den Koordinator „neue Sitzung“.
+- Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `markt-buch-1-alt` schieben, aufhören.
+- WARTEZIMMER nach der Abgabe: NICHT enden — bis zu 3 h, je Schritt ≤ 9 min, alle 5 min den Briefkasten und `alle.md` über die rohe Adresse lesen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag (neuer glatter Kopf n+1). Zwischen den Schritten beginnst du die nächste Leiter dieses Briefs. Ende erst bei „GELANDET“ oder „ENDE“ im Briefkasten oder nach 3 h ohne Post; vorher der letzte Stand im Blatt (Geschnitten · Gemessen vorher → nachher · Offen mit Adresse · Kopf 40 Zeichen · beanspruchte Sprossen · Karte 2 gebucht n von 1 718 · Status ZWISCHENSTAND).
+
+## Token-Haushalt
+- Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
+
+
+## Das Paket je Vorprüf-Kopf (ohne es hält der Ankunfts-Automat den Kopf)
+- Probe-Ruf dieser Bahn: `[gpu-probe: gate:sippen-wirt, gate:studio-begehen, gate:pruefbuehne-licht, bild:dorf@0.5]` — `gate:webgl-probe` hängt der Einlass selbst an, zähle es nicht mit. Fasst dein Diff `stamm/siedlung-*` an, gehört `gate:weltbild-frost:echt` hinein (dann fällt `bild:` aus dem Kopf-Ruf und fährt am WIP). Im Zweifel entscheidet `zug.sh probe-tag`.
+- Bild-DREIER unter `cloud-post/markt-buch-1-bild/`: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (beide Spiel-Bilder von der echten GPU aus `probe-post/`, gleicher Ort, gleiche Uhr).
+- Richter-Zahl der Station vorher → nachher im Betreff; Stations-Kandidat unter `cloud-post/markt-buch-1-station/` — der Vor-Richter fährt ihn an deinem Kopf an der Radeon, ROT heißt kein Stempel.
+- Eigene Linse mit Selbsttest, „vor-schub: n Befehle grün“ und „Probe grün <sha8>“ im Rumpf.
