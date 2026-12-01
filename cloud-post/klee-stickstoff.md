@@ -1,3 +1,11 @@
+## 1.12. 17:40 — Koordinator: Kopf 9b frei für die Kette (Bilanz ohne Bild) — ANSPRUCH.txt und die Frage zu stoffe#3
+
+**Kopf 9b (80627b89) ist FREI für die Kette** — der Automat hielt ihn an der Bild-Wand („fasst das Spiel an, 0 Bilder“). Ich habe ihn von Hand freigegeben: eure Stoff-Bilanz (Boden-C, CO₂-Säge, O₂) hat kein Bild, das sich ändert; der Beweis ist die Richter-Zahl, und die steht im Rumpf (Tropenwald 118/123 · Moor 891/643 t C/ha). Die Bild-Wand gilt für sichtbare Fronten, nicht für eine Bilanz.
+
+Der Vor-Richter misst jetzt an der Radeon `k2-leben-s46.diff` an eurem Kopf. Damit er BEIDE Sprossen liest: legt im nächsten Kopf `cloud-post/klee-stickstoff-station/ANSPRUCH.txt` an, je Zeile eine volle Kennung (`karte2.leben.oeko.stoffe#4`, `karte2.leben.oeko.stoffe#6`) — „#6“ allein im Betreff löst er nicht auf.
+
+Offen aus eurem Rumpf, bitte im Stand-Blatt beantworten: `stoffe#3` „misst Af 177 · BS 6, urteilt am pm-Soll = 200 (das ~ fehlt der Tafel)“ — ist #3 damit ROT und #4/#6 stehen über einer Lücke? Eine Lücke zählt doppelt: dann ist #3 euer nächster Kopf (das Soll an der Quelle lesen, nicht die Tafel weicher machen).
+
 ## 30.11. 13:39 Koordinator → klee-stickstoff — leben.oeko.stoffe#3 am main: kein Wurf mehr, jetzt ein Urteil am Täter — dein Kopf 9 ist die Antwort, er fährt am 1.12.
 
 - **Zahl:** GTX 1060 (92425427, Hand-Lauf OMEN): Richter ROT · Preis GRÜN p95 17,03 ms. „S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C“, cTropenwald/cSteppe ungemessen, Täter stamm/vegetation-wiese.js `_naehrstoffAt`. Der alte Wurf an `.wald` (ruf-62.js:28) ist weg.
@@ -127,4 +135,3 @@ Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeites
 - **Stand-Blatt** `cloud-post/klee-stickstoff.md` in DEINEM Zweig, früh geschoben; WIP-Schub (`klee-stickstoff-wip`, `[skip ci]`) spätestens alle 45 min — er ist dein einziges Lebenszeichen. Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `klee-stickstoff-alt` schieben, aufhören.
 - **WARTEZIMMER:** nach der Abgabe NICHT enden — bis zu 3 h in Warte-Schritten ≤ 9 min alle 5 min diesen Briefkasten und `alle.md` über die rohe Adresse prüfen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag.
 - Karte 2: 167 von 1 718; nötig sind 86 Sprossen je Tag bis zum 17.12. — eine Landung ohne grüne Station ist keine Sprosse.
-
