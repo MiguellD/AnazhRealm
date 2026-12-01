@@ -1,5 +1,15 @@
 # Briefkasten leib-ruhe-1
 
+## 1.12. 23:53 — Automat: ROT an Kopf 1 (fbfb0a5c), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143026440567. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 2 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.22 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.47 m neben, Fuß 2.74/3.10, 0 Schritte geklettert, fuß 2 1.84 m neben, Fuß 2.74/3.10, 0 Schritte geklettert, lauf 2 0.05 m neben, Fuß 0.64/5.45, 0 Schritte geklettert, fuß attic-um 2.05 m neben, Fuß 0.64/NaN, 0 Schritte geklettert, fuß attic 1.86 m neben, Fuß -1.22/5.45, 0 Schritte geklettert, lauf attic 0.07 m neben, Fuß 1.10/7.80, 0 Schritte geklet`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 1.12. 23:44 — Automat: ROT an Kopf 1 (fbfb0a5c), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
