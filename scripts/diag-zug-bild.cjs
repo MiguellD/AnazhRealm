@@ -74,6 +74,23 @@ function sichtAnteil(A, B, box) {
     return n ? d / n : 0;
 }
 
+// die Mitte der Pixel, die sich zwischen MIT und OHNE um > PIXEL_DIFF ändern (der Zug im Bild, wo er gezeichnet ist)
+function aenderungMitte(A, B) {
+    let n = 0, sx = 0, sy = 0; // prettier-ignore
+    for (let y = 0; y < A.H; y++)
+        for (let x = 0; x < A.W; x++) {
+            const i = (y * A.W + x) * 4;
+            if (Math.abs(A.u8[i] - B.u8[i]) + Math.abs(A.u8[i + 1] - B.u8[i + 1]) + Math.abs(A.u8[i + 2] - B.u8[i + 2]) > PIXEL_DIFF)
+                (n++, (sx += x), (sy += y));
+        }
+    return { n, x: n ? sx / n : NaN, y: n ? sy / n : NaN };
+}
+function boxMitte(boxen, kx = 1, ky = 1) {
+    const n = boxen.length;
+    const x = n ? boxen.reduce((a, b) => a + (b.x0 + b.x1) / 2, 0) / n : NaN, y = n ? boxen.reduce((a, b) => a + (b.y0 + b.y1) / 2, 0) / n : NaN; // prettier-ignore
+    return { n, x: x * kx, y: y * ky };
+}
+
 function selbsttest() {
     const f = [];
     const glieder = (nahN, nahS, tiefN, tiefS) => [
@@ -132,6 +149,18 @@ if (!P) {
 }
 // der Spieler in der Mitte (die Werkbank stellt den Ring an ihm; bild ohne --spieler blendet ihn aus)
 s.playerMesh.position.set(P.hx, r._voxelSurfaceY(P.hx, P.hz) + 1.8, P.hz);
+return { pose: P, gerufen: z ? z.gerufen : 0, tag: Math.floor(r._weltTag()) % G.jeTage, uhr: +((((s.timeOfDay % 1) + 1) % 1) * 24).toFixed(2), backend: s.renderer.backend && s.renderer.backend.constructor.name };
+`;
+
+
+// DIE LEIBER ZUR ZEIT DES SCHUSSES: die Bühne des Bilds taktet, bis die Welt steht — der Zug marschiert in diesen Takten weiter.
+// Die Boxen kommen darum NACH dem Schuss aus der Lage, die das Bild zeichnete (Radeon b2c863e5: die Boxen vor dem Schuss trafen
+// 10 von 128 Leibern, während der Zug sichtbar daneben im Bild stand).
+const GLIEDER = (P) => `
+const s = r.state;
+const listen = [...(r._bewohnerSiedlungen || new Map()).values()].filter((S) => Array.isArray(S.liste) && S.liste.length);
+const S = listen.sort((a, b) => b.liste.length - a.liste.length)[0];
+const Z = S && S.zug, P = ${JSON.stringify(P)};
 const cam = new THREE.PerspectiveCamera(s.camera.fov, ${W} / ${H}, s.camera.near, s.camera.far);
 cam.position.set(P.px, P.py, P.pz);
 cam.lookAt(P.lx, P.ly, P.lz);
@@ -150,7 +179,7 @@ if (Z && Z.zug) for (const b of Z.zug) {
     if (yf - yk < 2) continue;
     glieder.push({ d: +d.toFixed(2), nah: !!b.nah, box: { x0: x - hw, x1: x + hw, y0: yk, y1: yf } });
 }
-return { pose: P, glieder, gerufen: z ? z.gerufen : 0, tag: Math.floor(r._weltTag()) % G.jeTage, uhr: +((((s.timeOfDay % 1) + 1) % 1) * 24).toFixed(2), backend: s.renderer.backend && s.renderer.backend.constructor.name };
+return { glieder, uhr: +((((s.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) };
 `;
 
 function evalJson(tor, code) {
@@ -194,15 +223,20 @@ if (process.argv.includes("--selbsttest")) process.exit(0);
         if (u.status !== 0) throw new Error("umstellen --ort stadt-voll: " + (u.stdout || u.stderr).slice(-400));
         const mit = evalJson(tor, SZENE(0, null));
         const P = mit.pose;
-        console.log(`  MIT: Fest-Tag ${mit.tag}, ${mit.uhr} Uhr, ${mit.gerufen} gerufen, ${mit.glieder.length} im Blickfeld ≤ ${TIEF_M} m · Kamera ${[P.px, P.py, P.pz].map((v) => v.toFixed(1))} → ${[P.lx, P.ly, P.lz].map((v) => v.toFixed(1))} · ${mit.backend}`); // prettier-ignore
+        console.log(`  MIT: Fest-Tag ${mit.tag}, ${mit.uhr} Uhr, ${mit.gerufen} gerufen · Kamera ${[P.px, P.py, P.pz].map((v) => v.toFixed(1))} → ${[P.lx, P.ly, P.lz].map((v) => v.toFixed(1))} · ${mit.backend}`); // prettier-ignore
         const A = schuss(tor, P, "mit");
+        const zuSchuss = evalJson(tor, GLIEDER(P));
+        console.log(`  zum Schuss: ${zuSchuss.glieder.length} Gerufene im Blickfeld ≤ ${TIEF_M} m · ${zuSchuss.uhr} Uhr`);
         const ohne = evalJson(tor, SZENE(1, P));
         console.log(`  OHNE: Tag ${ohne.tag}, ${ohne.uhr} Uhr, ${ohne.gerufen} gerufen`);
         const B = schuss(tor, P, "ohne");
         if (A.W !== B.W || A.H !== B.H) throw new Error(`die Bilder tragen verschiedene Maße (${A.W}×${A.H} gegen ${B.W}×${B.H})`);
         const sx = A.W / W, sy = A.H / H; // prettier-ignore
-        const glieder = mit.glieder.map((g) => ({ d: g.d, nah: g.nah, sicht: +sichtAnteil(A, B, { x0: g.box.x0 * sx, x1: g.box.x1 * sx, y0: g.box.y0 * sy, y1: g.box.y1 * sy }).toFixed(3) })); // prettier-ignore
+        const glieder = zuSchuss.glieder.map((g) => ({ d: g.d, nah: g.nah, sicht: +sichtAnteil(A, B, { x0: g.box.x0 * sx, x1: g.box.x1 * sx, y0: g.box.y0 * sy, y1: g.box.y1 * sy }).toFixed(3) })); // prettier-ignore
         const U = urteil({ glieder });
+        // der Täter beim Namen, wenn die Boxen das Geänderte verfehlen: die Mitte der Boxen gegen die Mitte der geänderten Pixel
+        const am = aenderungMitte(A, B), bm = boxMitte(zuSchuss.glieder.map((g) => g.box), sx, sy);
+        console.log(`  Mitte der geänderten Pixel ${am.x.toFixed(0)}/${am.y.toFixed(0)} (${am.n} px) · Mitte der Boxen ${bm.x.toFixed(0)}/${bm.y.toFixed(0)} (${bm.n})`); // prettier-ignore
         console.log(`${U.gruen ? "✅" : "❌"} zug-bild ${U.zeile} · ${((Date.now() - t0) / 1000).toFixed(0)} s · Bilder artifacts/zug-bild/`);
         code = U.gruen ? 0 : 1;
     } catch (e) {

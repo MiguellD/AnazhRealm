@@ -88,9 +88,9 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   - gate:wasser-leben (vor-schub) ROT „K10 LEER (wagen 8 Proben, nass 0)“ — am main abb95ad5 byte-gleich ROT (vorbestehend).
   - Anspruch des Kopfs 3 (`cloud-post/leser-mensch-1-station/ANSPRUCH.txt`): karte2.mensch.menge.kollektiv#3 (Auftrag 17:36; reise#1/#2
     nicht beansprucht — ihre Lücken-Zahl trägt nur eine GPU).
-  - Kandidat neu gegen die Spitze des Zweigs `punkte-maschine` 6cc03e10 geschnitten (Konflikt k2-same.js, zwei Stellen in
+  - Kandidat neu gegen die Spitze 6cc03e10 im Zweig `punkte-maschine` geschnitten (Konflikt meisterkarte-quelle/punkte/stationen/k2-same.js, zwei Stellen in
     same.preis.zugang, je Stelle entschieden in BEGRUENDUNG.txt: sek 45 mit klang im pfad; EIN S2-Leser, der mit kosten_ms).
-    `punkte.cjs liste` lädt 1976 Stationen (fehlt 15 · Fehler 2 wie ohne Kandidat, kein „doppelt“); `run --trocken --nur` radeon:
+    `meisterkarte-quelle/punkte/punkte.cjs liste` (Zweig `punkte-maschine`) lädt 1976 Stationen (fehlt 15 · Fehler 2 wie ohne Kandidat, kein „doppelt“); `run --trocken --nur` radeon:
     kollektiv#3 45 s · reise#1 58 s · reise#2 58 s · zugang#2 45 s · bytes#2 330 s — jede Station lädt.
   - Probe 3d7ea013 (Radeon): ROT nah 2 von 16, tief 0 von 147 — die Bilder tragen die Stunde jetzt (der Zug steht im Bild,
     links auf der Seitengasse), aber die Pose verfehlt ihn: die Route biegt, und auf Augenhöhe vor der Spitze deckt die erste
