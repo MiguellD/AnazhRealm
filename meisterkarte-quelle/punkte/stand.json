@@ -3003,16 +3003,15 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 59 Bilder · max 92.01 ms · 81.36 % > 33 ms · Fahrt 12 Bilder · max 58.56 ms · 91.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 81.36 % > 33 ms | Fahrt: blind (12 Bilder in 2.5 s), 91.67 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an c14ec95b radeon · Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +20) — zuletzt an ff161c95: Last: Referenz f 1,326 (Faden 1,286 · alle Kerne 1,326; vor 129/328,4 ms, nach 122,6/334,3 ms, Ruhe 100,3/252,2 ms seit 2026-11-29) · fremd: git stash create 16,2 CPU-s · bash.exe station0112/sitzung. · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95",
+   "beleg": "Maschine: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,376 (Faden 1,323 · alle Kerne 1,376; vor 101,8/344,4 ms, nach 132,4/347,8 ms, Ruhe 100,1/252,7 ms seit 2026-11-28) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 28,8 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 22,4 CPU-s · git stash create 10,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 35,3 CPU-s · svchost.exe 27,5 CPU-s · SearchIndexer.exe 13,3 CPU-s — auch entlastet: Fahrt Frame max ms roh 209,3, entlastet ≥ 104,7 (÷ 2, Karte), Schwelle ≤ 100 an ff161c95 · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95",
    "stationen": [
     {
      "id": "profiband.K4#1",
      "geraet": "radeon",
      "gruen": true,
-     "zahl": "Gehen 59 Bilder · max 92.01 ms · 81.36 % > 33 ms · Fahrt 12 Bilder · max 58.56 ms · 91.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 81.36 % > 33 ms | Fahrt: blind (12 Bilder in 2.5 s), 91.67 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
-     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +57) — zuletzt an ff161c95: Last: Referenz f 1,326 (Faden 1,286 · alle Kerne 1,326; vor 129/328,4 ms, nach 122,6/334,3 ms, Ruhe 100,3/252,2 ms seit 2026-11-29) · fremd: git stash create 16,2 CPU-s · bash.exe station0112/sitzung.",
-     "gehalten": true,
+     "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
+     "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
+     "grund": "GRÜN trotz Last: Referenz f 1,376 (Faden 1,323 · alle Kerne 1,376; vor 101,8/344,4 ms, nach 132,4/347,8 ms, Ruhe 100,1/252,7 ms seit 2026-11-28) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 28,8 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 22,4 CPU-s · git stash create 10,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 35,3 CPU-s · svchost.exe 27,5 CPU-s · SearchIndexer.exe 13,3 CPU-s",
      "r6": "konsum"
     },
     {
@@ -3028,10 +3027,9 @@
      "id": "profiband.K4#2",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +20) — zuletzt an ff161c95: Last: Referenz f 1,326 (Faden 1,286 · alle Kerne 1,326; vor 129/328,4 ms, nach 122,6/334,3 ms, Ruhe 100,3/252,2 ms seit 2026-11-29) · fremd: git stash create 16,2 CPU-s · bash.exe station0112/sitzung.",
-     "ungemessen": true,
+     "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
+     "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
+     "grund": "ROT: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,376 (Faden 1,323 · alle Kerne 1,376; vor 101,8/344,4 ms, nach 132,4/347,8 ms, Ruhe 100,1/252,7 ms seit 2026-11-28) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 28,8 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 22,4 CPU-s · git stash create 10,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 35,3 CPU-s · svchost.exe 27,5 CPU-s · SearchIndexer.exe 13,3 CPU-s — auch entlastet: Fahrt Frame max ms roh 209,3, entlastet ≥ 104,7 (÷ 2, Karte), Schwelle ≤ 100",
      "r6": "konsum"
     },
     {
@@ -37564,7 +37562,7 @@
   "ohne": 3407
  },
  "kopfVoll": "ff161c955c5454684f0311725749bf2d18b82a1a",
- "zeit": "2026-12-01T13:38:58.251Z",
+ "zeit": "2026-12-01T13:46:33.711Z",
  "vorher": "ff161c95",
  "bilanz": {
   "gewinn": [],
