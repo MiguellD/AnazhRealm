@@ -36,6 +36,26 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 - Bohrung (die Probe von archiv#5, 20 Land-Orte × 9 Zeiten 10…90 Ma): Gestein der Lage jenes Alters trifft das Milieu der Zeitreise
   in 126 von 126 vergleichbaren Altern (100 %); 54 von 180 Altern sind abgetragen (benannte Lücke, 30 %).
 
+## Gemessen (Spiel, Werkbank swiftshader, Heimat, Arbeitsbaum)
+
+- Leser `_schichtfolgeDerWelt("Bohrung")`: erster Lauf 9 421 ms (55 planet-ort-Fragen im Planet-Arbeiter), danach 0 ms (Gedächtnis je
+  Samen·Ort·Zeit). Heimat: Dünensandstein −40…−32 Ma über einer Lücke 540–40 Ma (29 Abtragsphasen), darunter Grundgebirge 2 616 Ma.
+- Was der Spieler sieht: wer unter 12 m gräbt, liest im Protokoll „Die Grube steht im Dünensandstein (Wüste), 32 Ma alt; darunter
+  fehlen 40–540 Ma (29 Phasen Abtrag).“ (Messort Heimat, Blick die Grube, Uhr gleich).
+- Stations-Kandidat (`cloud-post/gelaende-kern-1-station/`, Diff gegen Zweig `punkte-maschine` a8fa6792, Mess-Seite wörtlich, 22 410 ms):
+  archiv#3 lagen3m 3 gegen episoden3m 1 → ROT · archiv#4 1 000 Säulen, 495 Lücken, 495 einer Phase zugeordnet (100 %) · archiv#5 152 von
+  153 vergleichbaren Altern (99,3 %), 47 abgetragen beim Namen, 609 ms je Ort.
+
+## Offen (mit Adresse)
+
+- archiv#3: die Bank des Fels-Gesetzes ist noch keine Episode (gelaende-core.js `felsLageO`, auch WGSL) — 3 Lagen je Episode in 3 m.
+- archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
+- fossil#1–#6: kein Stammbaum im Kern (`leben.evolution.stammbaum`); die Station sucht Szenen-Objekte namens „fossil“.
+- klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
+  0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
+- unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
+- Station nicht gefahren: `node punkte.cjs liste` verlangt den Spiel-Klon im Zweig `punkte-maschine` (im Container 115 s ohne Urteil).
+
 ## Status
 
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: keine.

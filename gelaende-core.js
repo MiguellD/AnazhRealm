@@ -4953,6 +4953,10 @@
     // flachen Land 12 (Portenga & Bierman 2011: Median der Aufschluss-Abtragsraten 12 m/Ma), im aktiven Orogen 500 (Montgomery &
     // Brandon 2002: 100–1 000 m/Ma).
     const SCHICHTFOLGE = Object.freeze({
+        // die Geschichte ab dem Beginn des Phanerozoikums (ICS-Tafel 2023: Basis Kambrium 538,8 Ma) in Schritten von 10 Ma bis zur
+        // Zeit der Welt (`schichtZeiten`): 55 Fragen an den Planeten je Ort
+        anfangMa: -540,
+        schrittMa: 10,
         rate: Object.freeze({ karbonat: 30, klastisch: 60, tiefsee: 4, evaporit: 50, kohle: 40, aeolisch: 20 }),
         abtrag: Object.freeze({ flach: 12, orogen: 500 }),
         schelfM: -200, // die Schelfkante (Erd-m): darunter die Tiefsee
@@ -5078,6 +5082,42 @@
             // unter der ältesten Lage das Grundgebirge: älter als die Geschichte (die Kruste des Orts, wenn der Planet sie nennt)
             grund: Object.freeze({ obenM: tiefe * sv, alterMa: Number.isFinite(teil.krusteAlterMa) ? -Math.abs(teil.krusteAlterMa) : alt, lueckeUnten: null }),
             offen: offen ? Object.freeze(offen) : null,
+        });
+    }
+    // DIE ZEITEN DER GESCHICHTE eines Orts zur Zeit der Welt `jetztMa`: ab `anfangMa` je `schrittMa`, zuletzt die Zeit der Welt.
+    function schichtZeiten(jetztMa) {
+        const F = SCHICHTFOLGE;
+        const z = [];
+        for (let t = F.anfangMa; t < jetztMa; t += F.schrittMa) z.push(t);
+        z.push(jetztMa);
+        return z;
+    }
+    // DIE SCHICHTFOLGE AUS DEN ANTWORTEN DES PLANETEN: `antworten` = die Antworten von planet-ort (voxel-worker
+    // `planetOrtAuftrag`) an EINEM Ort zu aufsteigenden Zeiten; je Antwort der Niederschlag aus dem Ort-Gesetz jener Zeit
+    // (`ortGesetz(teil).klimaHeute.niederschlagMm`), Stauchung und Kruste aus der jüngsten; der Kopf liegt auf der Höhe des Orts
+    // in jener Zeit über dem Meer `waterLevel` (Erd-Höhe × Stauchung). Der EINE Weg für jeden Leser (Spiel und Station).
+    function schichtfolgeAus(antworten, waterLevel) {
+        if (!Number.isFinite(waterLevel)) throw new Error("gelaende-core schichtfolgeAus: der Meeresspiegel fehlt");
+        const geschichte = antworten.map((a) => ({
+            zeitMa: a.zeitMa,
+            land: a.land,
+            hoeheM: a.hoeheM,
+            kuesteKm: a.kuesteKm,
+            niederschlagMm: ortGesetz({
+                samen: a.samen,
+                version: a.version,
+                breite: a.breite,
+                laenge: a.laenge,
+                zeitMa: a.zeitMa,
+                delta: a.delta,
+            }).klimaHeute.niederschlagMm,
+            orogenAktiv: a.orogenAktiv,
+        }));
+        const j = antworten[antworten.length - 1];
+        return schichtfolge(geschichte, {
+            stauchung: j.stauchung,
+            datumY: waterLevel + Math.max(0, j.hoeheM) * j.stauchung,
+            krusteAlterMa: j.krusteAlterMa,
         });
     }
     // DIE LAGE IN DER SCHICHTFOLGE an der Tiefe `tiefeM` (Spiel-m unter dem Kopf) → { fazies, gestein, milieu, alterMa, episode, lage }
@@ -10450,6 +10490,8 @@
         SCHICHT_FAZIES: SCHICHT_FAZIES,
         schichtMilieu: schichtMilieu,
         schichtfolge: schichtfolge,
+        schichtfolgeAus: schichtfolgeAus,
+        schichtZeiten: schichtZeiten,
         schichtfolgeAn: schichtfolgeAn,
         schichtfolgeBei: schichtfolgeBei,
         felsMittelWerte: felsMittelWerte,
