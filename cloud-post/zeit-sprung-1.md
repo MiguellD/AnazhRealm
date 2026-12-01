@@ -135,3 +135,10 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-leben.js:7268` am Zweig punkte
 - **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
 - **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
 - **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.
+
+## 1.12. 14:57 — Automat: Kopf 2 (a46efcdd) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 3
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (fachwerk-core.js, stamm/siedlung-ort.js), trägt aber 0 Bild(er) unter `cloud-post/zeit-sprung-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+2. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (7 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-ort.js · Haus: fachwerk-core.js · Tag: gate:fachwerk-contract, gate:kreatur-leben, gate:sippen-wirt, gate:webgl-probe (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
