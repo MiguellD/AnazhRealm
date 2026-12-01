@@ -611,3 +611,10 @@ Jede Zahl mit dem Kopf (acht Zeichen), an dem du sie gelesen hast.
 ## Die Grenze (unverändert)
 
 Nichts Erzeugtes wird Asset oder Beleg · kein Code ins Repo · keine Läufe an den Geräten · jede Meldung geht durch meine Prüfung.
+
+## 1.12. 15:05 — Nachtrag zur Nachlieferung: Bereich 13, Einschlagkrater
+
+Die Station `planet.geologie.einschlag#1` liest am Gerät rot, das Gesetz des Kraters wird jetzt gebaut (Bahn gelaende-kern-1) — und in 47 Ordnern liegt kein einziges Krater-Foto.
+
+- **13 · Einschlagkrater, 24 Fotos, Ordner `einschlag-krater`:** einfache Näpfe (Barringer/Meteor Crater, Wolfe Creek, Tswaing, Lonar, Pingualuit) und komplexe mit Zentralberg oder Ring (Gosses Bluff, Manicouagan, Mistastin; dazu Mond und Mars aus LROC/HiRISE: Linné, Tycho, Copernicus, ein frischer Mars-Krater). Je Foto in `wahrheit` als lesbare Zahl: Durchmesser in m, Tiefe in m (Rand bis Boden), Randhöhe über dem Umland in m, Alter, einfach/komplex. Blick: schräg von oben und, wo es eines gibt, ein Höhenprofil quer durch die Mitte.
+- Form wie Abschnitt D vom 13:22: `INDEX.csv` mit `datei;url;lizenz;wahrheit;beleg;status`, nur freie Lizenzen (NASA gemeinfrei, Commons CC).
