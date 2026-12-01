@@ -1,5 +1,9 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 17:53 — Automat: Kopf 3 (35b948a8) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46681650719. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 17:46 — Automat: ROT an Kopf 3 (35b948a8), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 142767039520. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
