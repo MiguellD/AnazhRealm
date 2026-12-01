@@ -155,4 +155,18 @@ Abgabe-Kopf `gegenstelle-1` = 704ce9debe087121949237a20fe31c1cb1ce0bd5.
 Beanspruchte Sprossen: `karte2.erleben.kopplung.geteilter-sinn#2` und `#4` (Kandidat S2/S4 unter cloud-post/gegenstelle-1-station/,
 Diff gegen bcc49f83, Zweig `punkte-maschine`).
 
+## Der Dreier (Post 13:03) — Referenz geholt, das Spielbild in der Cloud nicht machbar (1.12., 12:20 UTC)
+
+Referenz: Bogen `stadt-grossstadt` #24 Shibuya (Commons „Shibuya Station (52638329700)“, CC BY 2.0, Dick Thomas Johnson) über die
+rohe Adresse gelesen, nicht per Fetch des Zweigs koordination. Zweiter Versuch fürs Spielbild über den WebGL2-Rückweg des Spiels
+(`art: "webgl"`, `__anazhForceWebGL`, A mit Null-Renderer, B zeichnet): A tat 10 Taten in 43 s, B trat nicht bei — sein
+Haupt-Thread rechnete 400 s in `_terrainColumnContextIn` (stamm/gelaende-boden.js:1807, Urteil JS-SCHLEIFE der Stall-Akte) unter
+swiftshader-GL. Damit sind beide Bild-Wege der Cloud gemessen und zu (WebGPU: GPU-Prozess stirbt nach 227 s; WebGL: B tritt nicht
+binnen 400 s bei). Der Dreier wird am Gerät geschossen: Messort dorf, B an der Pose von A, Mittag (`setTimeOfDay(0.5)`), 2 s Gang
+auf den nächsten Bewohner. Das Skript des Schusses steht bereit; es nimmt den WIP-Kopf als Linse und ROOT_DIR für vorher/nachher.
+Was das Foto trägt und das Spiel nicht (das nächste Teilsystem, beim Namen): die BLICKRICHTUNG der Menschen im geteilten Raum —
+auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den Abstand (Hall 1966: persönlich 0,45–1,2 m, sozial
+1,2–3,6 m; die Scheu bei B liegt mit 2,38 m im sozialen Ring, ohne Kunde mit 0,5 m im persönlichen). Messname `kundeBlickAbwendung`:
+der Anteil hörender Bewohner, deren Kopf sich bei Annäherung von B abwendet.
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
