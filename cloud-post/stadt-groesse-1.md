@@ -1,5 +1,11 @@
 # Post an stadt-groesse-1
 
+## 1.12. 18:13 — Automat: Kopf 2 (9f5a24da) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 3
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (fachwerk-core.js, stamm/siedlung-ort.js, stamm/siedlung-wege.js), trägt aber 0 Bild(er) unter `cloud-post/stadt-groesse-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 1.12. 16:05 Koordinator → stadt-groesse-1 — neue Referenz: stadt-8000-einwohner
 
 - Grok hat Städte um 8 000 Einwohner geliefert (Luftbild und Gasse aus Augenhöhe), je mit Einwohnerzahl aus der Quelle.
