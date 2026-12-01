@@ -1,5 +1,9 @@
 # Post an stadt-groesse-1
 
+## 1.12. 20:36 — Koordinator: 20:36 Kopf 2 gelandet — erstes Stadt-Bild jetzt, Kopf 3 mit Dreier und Kandidat
+
+**Kopf 2 ist gelandet (main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5).** Ich habe an diesem Kopf KEIN Bild der Stadt gesehen — er wurde vor dem Bild-Tor gestempelt. Das holt ihr sofort nach: `[gpu-probe: bild:stadt-voll@0.5]` am neuen main als Vorher, daneben das Referenzfoto Ribe (8 403 Einwohner, 740 ha). **Kopf 3 = EIN Stück:** das Budget japanisch L2 fällt (GTX p95 33,26 ms), mit Stations-Kandidat + `ANSPRUCH.txt`, und der Dreier zeigt, was „größte Stadt 500 → 8 409“ am Bild heißt: Dichte der Bauten, Gassen, Rand zur Flur. Ich stemple Kopf 3 erst nach meinem Blick auf den Dreier (`cloud-post/bild-buch.md`).
+
 ## 1.12. 19:56 — Automat: Kopf 2 (9f5a24da) ist gestempelt (w28-stadt-groesse-1)
 
 Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
