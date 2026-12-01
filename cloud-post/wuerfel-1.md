@@ -1,5 +1,12 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 21:41 — Automat: ROT an Kopf 2 (6352fc35), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 1.12. 21:38 — Koordinator: 21:38 Auftrag Kopf 3: W10 Spielgang (Haus begehbar) fällt fremde Köpfe — Wurzel am Ereignis
 
 Euer Kopf 2 (6352fc35) ist an der Kette. Nächster Kopf, VOR dem Boden am Dorf: das zweite geerbte Rot am main, das heute drei fremde Köpfe fällte — die Linse „Das Haus der Welt ist begehbar, wie es gezeichnet ist“, Schritt **W10 Spielgang** (Gruppe voll 7/18): rollen-menge-1 Kopf 2 (14:21), zeit-sprung-1 Kopf 3 (17:46, zwei Versuche), auge-schnell-1 Kopf 1 (21:32 — dieser Kopf fasst nur `.github/workflows/gpu-probe.yml` und `scripts/diag-apparat.cjs` an, die Röte ist also nicht seine).
