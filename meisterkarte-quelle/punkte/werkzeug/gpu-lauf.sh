@@ -264,14 +264,20 @@ until nimm; do
     # die Frist — wer um 03:26 zu warten begann, endete um 04:11 mit Exit 75, mitten in der Nacht, ohne dass ein Lauf die Karte hielt
     gs_nacht || gewartet=$((gewartet + jetzt - vorher))
     vorher=$jetzt
-    wer=$(gs_vorfahrt)
-    [ -z "$wer" ] && [ "$ART" = bild ] && wer=$(gs_vorrang_wer)
-    [ -z "$wer" ] && wer=$(schloss_erster)
+    # wer hält: nur, wenn es gesagt wird (am Ende der Frist, je 60 s) — jeder Blick kostet tasklist 2–3 s, unter CI-Last mehr, und der
+    # Hungrige muss die Lücke zwischen zwei CI-Jobs (≈ 20 s) im 1-s-Takt treffen
+    wer_ist() {
+        wer=$(gs_vorfahrt)
+        [ -z "$wer" ] && [ "$ART" = bild ] && wer=$(gs_vorrang_wer)
+        [ -z "$wer" ] && wer=$(schloss_erster)
+    }
     if [ "$gewartet" -gt "$WARTE" ]; then
+        wer_ist
         echo "SCHLOSS BLOCKIERT von ${wer:-?} nach $gewartet s Warten (ohne Nachtruhe; Wanduhr $((jetzt - t0)) s)"
         exit 75
     fi
     if [ $((jetzt - letzte)) -ge 60 ]; then
+        wer_ist
         echo "gpu-lauf: $NAME ($ART) wartet auf ${wer:-?}" >&2
         letzte=$jetzt
     fi

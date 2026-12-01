@@ -17,7 +17,8 @@
 # ($GPU_SCHLOSS.vorrang/<pid>) älter als GPU_HUNGER_S (Vorgabe 900 s) ist, ist HUNGRIG — er nimmt den FREIEN Ordner trotz
 # Runner.Worker und wartendem Hook (gs_hungrig), nie einen Platz in einem fremden Schloss, und prüft im 1-s-Takt (die Lücke
 # zwischen zwei CI-Jobs dauert ≈ 20 s, hook.log 17:03:59 → 17:04:19); der nächste Hook wartet in seinem Start-Hook (Frist 25 min).
-# Grenzen: je Lücke nimmt nur der ÄLTESTE gültige Vorrang-Eintrag; nach einer hungrigen Übernahme ($GPU_SCHLOSS.hunger-letzter, die
+# Grenzen: je Lücke nimmt nur der ÄLTESTE gültige Vorrang-Eintrag unter denen, die hungrig werden können (Zeile `hunger=ja`, gs_vorrang;
+# ein älterer, der nie hungert — alte Fassung, Serie ohne Deckel —, sperrt niemanden: 1.12. 18:18–18:47 gingen so drei Lücken an die CI); nach einer hungrigen Übernahme ($GPU_SCHLOSS.hunger-letzter, die
 # Uhr der Übernahme) nimmt kein zweiter Hungriger, bis hook.log danach eine „Schloss genommen“-Zeile trägt (Wechsel 1 : 1 — die CI
 # verhungert nie); hungrig wird nur, wer sein Halten nach der Übernahme kennt und es unter der Hook-Frist liegt
 # (GPU_HUNGER_HALT_S ≤ GPU_HOOK_FRIST_S − 180; gpu-lauf.sh setzt Deckel + CI-Ruhe, eine Serie ohne Deckel wird nie hungrig).
@@ -85,7 +86,12 @@ gs_tor_zu() { rmdir "$GPU_SCHLOSS.tor" 2>/dev/null; return 0; }
 # besitzer.txt und fällt nach DERSELBEN Verwaist-Regel (gs_verwaist_grund: älter als der Systemstart, Halter tot, ohne pid nach
 # 60 min) — 26.10., Prüfung gpu-bahnen: ein Eintrag aus einem harten Tod, dessen pid nach dem Neustart ein fremder Prozess trug,
 # sperrte jeden Bild-Lauf, und gpu-lauf.sh nannte „?“
-gs_vorrang() { mkdir -p "$GPU_SCHLOSS.vorrang" 2>/dev/null && gs_schreib "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" "$1"; }
+# Zeile 3 `hunger=ja`: dieser Wartende KANN hungrig werden (gs_hunger_darf) — nur solche Einträge reihen sich vor einen Hungrigen
+gs_vorrang() {
+    mkdir -p "$GPU_SCHLOSS.vorrang" 2>/dev/null && gs_schreib "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" "$1" || return 1
+    gs_hunger_darf && echo "hunger=ja" >>"$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"
+    return 0
+}
 gs_vorrang_weg() { rm -f "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; return 0; }
 # der haltende Vorrang beim Namen (leer: keiner); löst verwaiste Einträge
 # ein Vorrang-Eintrag gilt (0) — oder er ist verwaist, wird gelöst und beim Namen genannt (1)
@@ -126,15 +132,21 @@ gs_ci_war_dran() {
     [ "$t" -gt "$m" ] || return 1
     rm -f "$GPU_SCHLOSS.hunger-letzter"
 }
-# 0: dieser Wartende ist HUNGRIG — sein Eintrag älter als GPU_HUNGER_S, der älteste gültige (gleich alt: der kleinere Name), sein
-# Halten unter der Hook-Frist, und die CI war seit der letzten hungrigen Übernahme dran
+# 0: dieser Wartende darf hungrig werden — sein Halten nach der Übernahme ist bekannt und liegt unter der Hook-Frist
+gs_hunger_darf() { [ -n "$GPU_HUNGER_HALT_S" ] && [ "$GPU_HUNGER_HALT_S" -le $((GPU_HOOK_FRIST_S - 180)) ]; }
+# 0: dieser Wartende ist HUNGRIG — sein Eintrag älter als GPU_HUNGER_S, der älteste gültige UNTER DENEN, DIE HUNGRIG WERDEN KÖNNEN
+# (Zeile `hunger=ja`; gleich alt: der kleinere Name), sein Halten unter der Hook-Frist, und die CI war seit der letzten hungrigen
+# Übernahme dran. DER ÄLTESTE, DER NIE HUNGERT, SPERRT NIEMANDEN (1.12. 18:18–18:47, Radeon: drei Lücken gingen an die CI, obwohl
+# Einträge seit 17:56 warteten — ein älterer Eintrag ohne erlaubtes Halten, der selbst nie hungrig wird, hielt als „ältester“ jeden
+# Jüngeren auf; eine Serie ohne Deckel und ein Lauf der alten Fassung tragen die Zeile nicht)
 gs_hungrig() {
     local ich="$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" a f mi mf
     a=$(gs_hunger_seit) && [ "$a" -ge "$GPU_HUNGER_S" ] || return 1
-    [ -n "$GPU_HUNGER_HALT_S" ] && [ "$GPU_HUNGER_HALT_S" -le $((GPU_HOOK_FRIST_S - 180)) ] || return 1
+    gs_hunger_darf || return 1
     mi=$(stat -c %Y "$ich")
     for f in "$GPU_SCHLOSS.vorrang"/*; do
         [ -f "$f" ] && [ "$f" != "$ich" ] || continue
+        grep -qx "hunger=ja" "$f" 2>/dev/null || continue
         mf=$(stat -c %Y "$f" 2>/dev/null) || continue
         if [ "$mf" -lt "$mi" ] || { [ "$mf" -eq "$mi" ] && [ "${f##*/}" \< "${ich##*/}" ]; }; then
             gs_vorrang_gilt "$f" && return 1
@@ -355,11 +367,13 @@ cpu_ruhe() {
 #   a  Eintrag 10 s, Worker lebt, Hook wartet       → nimmt nicht (die Vorfahrt unter der Schwelle bleibt)
 #   b  Eintrag 120 s, Worker lebt, Hook wartet      → nimmt hungrig, setzt die Marke
 #   b2 ein älterer lebender Eintrag daneben          → nimmt nicht (je Lücke nur der älteste)
+#   b5 der ältere lebende Eintrag kann nie hungern (ohne Zeile hunger=ja: alte Fassung, Serie ohne Deckel) → nimmt hungrig
 #   b3 Bild-Lauf hungrig, Ordner frei                → nimmt hungrig      b4  … ein fremdes Platz-Schloss steht → nimmt nicht
 #   c  Nachtruhe                                     → nimmt nicht, auch hungrig
 #   d1 Marke jünger als jede „Schloss genommen“-Zeile → nimmt nicht (die CI zuerst)   d2 die CI nahm danach → nimmt hungrig
 #   e  ohne GPU_HUNGER_HALT_S (eine Serie ohne Deckel) → nimmt nicht      f  ohne Vorfahrt → nimmt wie bisher
-# Mutanten: „Hunger ohne Grenze“ (nur die Schwelle zählt) fällt ROT an b2 c d1 e, „Hunger wirkungslos“ an b b3 d2.
+# Mutanten: „Hunger ohne Grenze“ (nur die Schwelle zählt) fällt ROT an b2 c d1 e, „Hunger wirkungslos“ an b b3 b5 d2, „der Älteste sperrt“
+# (die Fassung 9e02bb3c: jeder ältere Eintrag zählt) an b5.
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "$1" = --selbsttest ]; then
     ST_GS=${2:-$0}
     ST_T=$(mktemp -d)
@@ -376,7 +390,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "$1" = --selbsttest ]; then
         : >"$d/hook.log"
         GPU_SCHLOSS=$d/schloss GPU_HOOK_LOG=$d/hook.log GPU_WORKER_BILD=$ST_BILD GPU_NACHT= GPU_HUNGER_S=60 GPU_HUNGER_HALT_S=1080 ST_FREMD=$ST_FREMD \
             bash -c '. "$1" || exit 9
-                ein() { local p=${2:-$GPU_ICH_PID}; mkdir -p "$GPU_SCHLOSS.vorrang"; printf "st-%s\npid=%s\n" "$p" "$p" >"$GPU_SCHLOSS.vorrang/$p"; touch -d "@$(($(date +%s) - $1))" "$GPU_SCHLOSS.vorrang/$p"; }
+                ein() { local p=${2:-$GPU_ICH_PID}; mkdir -p "$GPU_SCHLOSS.vorrang"; printf "st-%s\npid=%s\n%s\n" "$p" "$p" "${3:-hunger=ja}" >"$GPU_SCHLOSS.vorrang/$p"; touch -d "@$(($(date +%s) - $1))" "$GPU_SCHLOSS.vorrang/$p"; }
                 hook() { echo "$(date -d "@$(($(date +%s) + ${2:-0}))" "+%F %T") start ci-runner 1/1 probe: $1" >>"$GPU_HOOK_LOG"; }
                 eval "$3"
                 if [ "$2" = ganz ]; then ganz_versuch st-x 2>"$GPU_SCHLOSS.err"; else platz_versuch st-x 2 2>"$GPU_SCHLOSS.err"; fi && r=genommen || r=nein
@@ -386,6 +400,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "$1" = --selbsttest ]; then
     ST_FAELLE="a|ganz|nein|ein 10; hook \"wartet auf Schloss von 'x'\"
 b|ganz|genommen hunger|ein 120; hook \"wartet auf Schloss von 'x'\"
 b2|ganz|nein|ein 120; ein 200 \$ST_FREMD
+b5|ganz|genommen hunger|ein 120; ein 200 \$ST_FREMD ohne-hunger
 b3|platz|genommen hunger|ein 120
 b4|platz|nein|ein 120; mkdir -p \"\$GPU_SCHLOSS/platz.1\"; echo 2 >\"\$GPU_SCHLOSS/plaetze\"; printf 'x\npid=%s\n' \$ST_FREMD >\"\$GPU_SCHLOSS/platz.1/besitzer.txt\"; cp \"\$GPU_SCHLOSS/platz.1/besitzer.txt\" \"\$GPU_SCHLOSS/besitzer.txt\"
 c|ganz|nein|GPU_NACHT=0000-2400; ein 120
@@ -426,9 +441,10 @@ f|ganz|genommen|GPU_WORKER_BILD=nie-da.exe; ein 10"
         else echo "  ROT  Mutante '$1' fällt nur an: ${r:-keinem Fall} (Soll: $3)" >&2; ST_ERG=1; fi
     }
     st_mutante "Hunger ohne Grenze" 'gs_gesperrt() { GPU_HUNGER=; [ -n "$(gs_vorfahrt)" ] || return 1; local a; a=$(gs_hunger_seit) && [ "$a" -ge "$GPU_HUNGER_S" ] || return 0; GPU_HUNGER=1; return 1; }' "b2 c d1 e"
-    st_mutante "Hunger wirkungslos" 'gs_hungrig() { return 1; }' "b b3 d2"
+    st_mutante "Hunger wirkungslos" 'gs_hungrig() { return 1; }' "b b3 b5 d2"
+    st_mutante "der Älteste sperrt" "$(declare -f gs_hungrig | grep -v 'grep -qx \"hunger=ja\"')" "b5"
     kill $ST_SCHLAF 2>/dev/null
     rm -rf "$ST_T"
-    [ $ST_ERG = 0 ] && echo "HUNGER-REGEL GRÜN: 10 Fälle, 2 Mutanten beim Namen" >&2 || echo "HUNGER-REGEL ROT:${ST_ROT:+ Fälle $ST_ROT}" >&2
+    [ $ST_ERG = 0 ] && echo "HUNGER-REGEL GRÜN: 11 Fälle, 3 Mutanten beim Namen" >&2 || echo "HUNGER-REGEL ROT:${ST_ROT:+ Fälle $ST_ROT}" >&2
     exit $ST_ERG
 fi
