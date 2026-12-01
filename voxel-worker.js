@@ -5132,7 +5132,7 @@ function kammKrone(msg) {
         cell: ctx.F.cell,
         hoehe: law,
         stehende,
-        art: (sp) => msg.arten[sp] || null,
+        art: (sp) => self.__phytoCore.forestKammArtVon(msg.arten, sp), // die Tafel des Wirts, die Art aus der Saat ihr Gesetz
     });
     if (KS.az >= 2 * Math.PI - 1e-9) KS.alt = new Map(); // der Anker las seinen Kreis: die Zellen des letzten fallen
     const ms = (self.performance ? self.performance.now() : Date.now()) - t0;
