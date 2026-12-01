@@ -26,6 +26,13 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
+## Automat 1.12. 14:57 — Kopf 2 vor 2 Wänden, Auftrag Kopf 3 (in Arbeit)
+- Wand 1 Paket: 0 Bilder unter `cloud-post/zeit-sprung-1-bild/` — Kopf 3 trägt den Dreier (Referenzfoto aus `referenz/bogen/` ↔
+  Siedlung mit Jahr an main ↔ an Kopf 3, gleiche Saat, gleicher Blick).
+- Wand 2 Probe-Ruf: Pflicht zu `stamm/siedlung-ort.js` und `fachwerk-core.js` = gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
+  gate:studio-begehen; Kopf 3 ruft sie zuerst, frei bleibt eins (gate:fachwerk-contract).
+- Basis Kopf 3: main ff161c95 (Kopf 2 stand auf c14ec95b).
+
 ## Nach Kopf 2 (Post 1.12. 13:03 und 13:45)
 - Der Richter technik#2 (main ff161c95, GTX 1060: 0 von 100) las die Station ohne Leser (`K.nicht(2, { n: 0 })`, Zweig `punkte-maschine`
   850b37d55e909f1baa6708f4bbb0809cc8e18d77 unverändert seit a8fa6792). Der Stations-Kandidat ist auf 850b37d5 umgesetzt (`liste` ohne und
