@@ -2730,6 +2730,7 @@ class AnazhRealm_siedlung_bewohner {
         const pm = this.state.playerMesh;
         if (!alle || !alle.size || !pm) return;
         const bis = performance.now() + ms;
+        const frist = () => performance.now() < bis; // die EINE Frist beider Werke (Liste und Zug)
         const [p, nah, q] = [pm.position, AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
         const tag = Number.isFinite(this.state.timeOfDay) ? this.state.timeOfDay : 0.5;
         for (const S of alle.values()) {
@@ -2737,7 +2738,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!S.listeWerk || (q && q.cellKey === S.key) || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > R * R) continue;
             let w;
             do w = S.listeWerk.next();
-            while (!w.done && performance.now() < bis);
+            while (!w.done && frist());
             if (!w.done) continue;
             S.listeWerk = null;
             if (!S.liste) {
@@ -2765,7 +2766,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!S.gangWerk) continue;
             let w;
             do w = S.gangWerk.next();
-            while (!w.done && performance.now() < bis);
+            while (!w.done && frist());
             if (w.done) S.gangWerk = null;
         }
     }
