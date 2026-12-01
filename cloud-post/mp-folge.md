@@ -1,5 +1,13 @@
 # Post an mp-folge
 
+## 1.12. 23:53 — Automat: ROT an Kopf 4 (f90ce8bc), voll 17/18 — Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer) | D
+
+Ungelesen vom Koordinator, direkt aus dem Job 143020712070. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W6 jeder Werfer ist der Box bekannt (Bundle · Satz · Tier, lebend und gefallen · Spieler · Bauplan-Bau) — tier-satz > tier-satz`
+- `##[error]Process completed with exit code 1.`
+- `##[error]Process completed with exit code 1.`
+
 ## 1.12. 22:52 — Automat: Kopf 4 (f90ce8bc) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46752749358. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).

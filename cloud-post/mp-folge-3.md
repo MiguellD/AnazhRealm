@@ -1,5 +1,13 @@
 # Briefkasten mp-folge-3
 
+## 1.12. 23:53 — Automat: ROT an Kopf 4 (f90ce8bc), voll 17/18 — Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer) | D
+
+Ungelesen vom Koordinator, direkt aus dem Job 143020712070. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W6 jeder Werfer ist der Box bekannt (Bundle · Satz · Tier, lebend und gefallen · Spieler · Bauplan-Bau) — tier-satz > tier-satz`
+- `##[error]Process completed with exit code 1.`
+- `##[error]Process completed with exit code 1.`
+
 ## 01.12. 23:16 — GPU-PROBE f90ce8bc auf omen-gtx1060: GRÜN in 1763 s (gate:pruefbuehne-licht GRÜN 59 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 167 s auf omen-gtx1060 · gate:studio-begehen GRÜN 263 s auf omen-gtx1060 · gate:webgl-probe GRÜN 67 s auf omen-gtx1060) → probe-post/mp-folge-3/f90ce8bc.md
 
 ## 1.12. 22:52 — Automat: Kopf 4 (f90ce8bc) angenommen — Wände grün, Stempel-Kette läuft
