@@ -156,10 +156,47 @@ Feld für Feld (seed, ort, erbgut, …) — die Datei führt die Bahn saaten-sit
 ungleich (der Spiegel von gate:hoehlen-sicht (a) fiele). Der Schnitt: die Schichtfolge der Welt als Teil des Welt-Stands (ein Feld im
 Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Netz nach Gestein.
 
+## Kopf 7 — das Buch der Krater (planet.geologie.einschlag, Koordinator 15:04 und 16:55)
+
+Geschnitten: `krater-core.js` (`__kraterCore`), EIN Anschluss in der Höhe (`gelaende-core.js hoeheGrund`: die Terme des Erbguts, darauf
+der Einschlag, darauf der Erdbau). Je Größenklasse D = 160 m · 2^k (6 Klassen) eine Zelle der Saat (8 D, 30 % besetzt, Mitte
+gleichverteilt); der Napf räumt die Fläche aus (Parabel, d/D 0,196 frisch, Pike 1977), der Rand 0,036 D (Pike 1977), der Auswurf fällt
+mit r⁻³ bis 3 R (McGetchin 1973); über 3 200 m komplex: flacher Boden und Zentralberg (Pike 1980, Schwelle Erde 2–4 km — die Referenz
+16:47); das Alter q = e^−alter verflacht ihn (Fassett & Thomson 2014). Kosten an Schirm und Änderung: die Klassen unter 2 × Fuß fallen
+im Fernfeld (`kraterStufe`), der Bezug jedes Kraters EINMAL je Lage (`kraterLage`, WeakMap wie `netzFuer`).
+Prüfbühne worlds/krater + `npm run probe:krater-buehne` (node, 25 Welten, 47 s): 884 Näpfe, d/D 0,172, Profil 0 %, Rand 85,7 %,
+Größen-Häufigkeit −2,08, komplex 96 % mit Berg (d/D 0,101); fünf Mutanten fallen beim Namen (Napf ohne Rand 15,9 % · flacher Teller
+0,053 · Kegel 20,8 % · gleiches Maß −0,486 · ohne Übergang 16,7 %).
+Die Station (Werkbank, Kandidat `k2-planet.einschlag.diff`): Näpfe mit Rand 0 → 43 in 9 Welten, tiefeDurchmesser 0,172, profilAbwProzent
+1,07, 8,0 s; die Station wie sie ist findet 0 (ihr Abstieg misst Täler). Bild: `cloud-post/gelaende-kern-1-bild/krater-dreier.png`.
+Die Heimat auf vier Dezimalen gleich (Ursprung 90,3110; genesis, dorf, acker, buehne, hochhaus-dach, gipfel-blick, kueste je 0,0000);
+abweichend: wiese und wiese-auge 27,6125 → 27,1082 (−0,5042 m, Auswurf); ufer am alten Ort 22,2341 → 10,3890 (der Ort liegt im
+Napf D 183 m bei (−96, −897), ein See füllt ihn) — der Messort ufer steht 220 m nördlich an derselben offenen Bank (−76, −622), neu belegt.
+Der Spieler-Satz: „Am Hang östlich der Heimat (1120, −419) liegt ein Napf von 215 m mit erhobenem Rand, 39 m tief — man steht auf dem
+Wall und sieht hinab." Das eigene Auge (Dreierbild): der Napf liest als Krater mit Wall; zu glatt und zu rund gegen Meteor Crater.
+
+Die Kreatur-Linse Teil 2 (Automat 16:25, `tagesbudget`), Gegen-Lauf nacheinander: main ff161c95 GRÜN (Selbst-Test 51 Täter, Grund 14
+von 14); Kopf 6 ROT, reproduziert (Bär ruhen 0,303 · nahrung 0,266 · ziehen 0,431; Trünke des ersten Bären 0 gegen 3 am main); Kopf 6
+ohne das Höhlen-Netz (`out.netz = null`) GRÜN mit den Trünken des main — EUER Rot, Täter das Höhlen-Netz: der Bär steht 72 Spielstunden
+auf 20 m bei (−241, −184), eine Röhre 0,7 m unter der Wand 6 m unter der Fläche; der Wolf bei (−2035, 1870), wo das Netz die Fläche
+anschneidet (−2,36 m). Kopf 7 GRÜN (Bär 0,44 · 0,396 · 0,165, Wolf 0,596 · 0,404) — das Gelände des Einschlags verlegt den Ort; die
+Klasse (das Tier an der Mündung) bleibt offen, Adresse unten.
+
+archiv#3 in node (Koordinator 16:55, ≤ 10 min): die Grabung 3 m an der Heimat-Stufe (−7833, −6968) liegt im Grundgebirge (2 616 Ma,
+Tiefe 659 m unter dem Datum; die Schichtfolge der Heimat trägt 1 Lage, 9,4 m): Lagen 3 gegen Episoden 1 → liest NICHT. Zeit: die
+Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s (Deckel 25 s). archiv#3 ist der nächste Kopf.
+
 ## Offen (mit Adresse)
 
 - archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
   Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
+  Der nächste Kopf (Koordinator 16:55): das Grundgebirge massig im Fels-Gesetz über die Schichtfolge als Teil des Welt-Stands (Wurzel oben).
+- Das Tier an der Mündung (stamm/kreatur-*, hoehlen-core.js `netzAusgang`): wo das Höhlen-Netz die Fläche anschneidet oder knapp
+  unter ihr liegt, bleibt ein Tier hängen (Kopf 6: Bär 72 h auf 20 m). Messname: gate:kreatur-takt `tagesbudget` an Kopf 6.
+- Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
+  fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
+  planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
+  (1120, −419) nicht zum Bild (Umstellen > 400 s) — kein Messort sieht einen Napf (buehne sieht D 215 m in 921 m, 27° seitlich).
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
 - fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
