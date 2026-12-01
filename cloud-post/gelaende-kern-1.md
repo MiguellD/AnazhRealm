@@ -255,6 +255,12 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   −1,07°, 416 ms — 39 m unter dem alten Gipfel, unter der Schneegrenze (140 … 185 m). Der Boden dort ist Grundgebirge (5YR 3/1,
   Y 0,023) statt der hellen Palette. Bild: WIP 2ef946e2 ruft `bild:gipfel-blick@0.62`.
 
+- **Die zwei Spiel-Bilder von Kopf 7 (GPU-Probe ef103198, radeon-890m, 23:28):** beide stehen, beide Abnahmen ROT an der Pose
+  („Ziel Blickziel verdeckt von Gelände“ in 19,14 m und 13,65 m; Vordergrund Gelände 29,9 % und 83,5 %). Mein Auge: der Mund
+  (−238, −202) liest als KASTEN in der Wiese — gerade Kanten, senkrechte Erd-Wände, kein Felsmund; der Gang zeigt den Ausgang und den
+  Himmel von innen, aber das einfallende Licht steht als weißer, durchscheinender Klumpen im Gang. Beides offen benannt; die Posen
+  der zwei Messorte zielen durch den Hang (die Linse nennt es) — sie fallen in die Pose aus dem Gesetz wie gipfel-blick.
+
 ## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
 
 Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
