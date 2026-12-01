@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:43:05.745Z",
+ "zeit": "2026-12-01T00:44:54.087Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13489,6 +13489,76 @@
    },
    "zeit": "2026-12-01T00:43:05.745Z",
    "abdruck": "e76d32cda1db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.gestalt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.17,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 9.7,
+   "fremd": {
+    "s": 13.2,
+    "takte": 6,
+    "fremdS": 6.31,
+    "kerne": 0.48,
+    "fensterKerne": 0.556,
+    "namen": [
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.16
+     ],
+     [
+      "Explorer.EXE",
+      1.03
+     ],
+     [
+      "git hash-object --no-filters -w --stdin-paths",
+      0.56
+     ]
+    ],
+    "dienerS": 2.5,
+    "diener": [
+     [
+      "System",
+      1.02
+     ],
+     [
+      "dwm.exe",
+      0.67
+     ]
+    ],
+    "geraetS": 4.58,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.05
+     ],
+     [
+      "svchost.exe",
+      1.17
+     ],
+     [
+      "SearchIndexer.exe",
+      0.22
+     ]
+    ],
+    "eigenS": 24.02,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:44:54.087Z",
+   "abdruck": "21eb3b74885e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
