@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:41:13.505Z",
+ "zeit": "2026-12-01T00:43:05.745Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13419,6 +13419,76 @@
    },
    "zeit": "2026-12-01T00:41:13.505Z",
    "abdruck": "441688e23225",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.schrift#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.11,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 6.2,
+   "fremd": {
+    "s": 8.8,
+    "takte": 4,
+    "fremdS": 3.91,
+    "kerne": 0.441,
+    "fensterKerne": 0.441,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.86
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      0.58
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      0.55
+     ]
+    ],
+    "dienerS": 1.81,
+    "diener": [
+     [
+      "dwm.exe",
+      0.66
+     ],
+     [
+      "System",
+      0.64
+     ]
+    ],
+    "geraetS": 2.86,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.97
+     ],
+     [
+      "svchost.exe",
+      0.69
+     ],
+     [
+      "SearchIndexer.exe",
+      0.11
+     ]
+    ],
+    "eigenS": 16.19,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:43:05.745Z",
+   "abdruck": "e76d32cda1db",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
