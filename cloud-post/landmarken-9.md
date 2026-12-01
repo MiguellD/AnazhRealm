@@ -1,3 +1,14 @@
+## 1.12. 19:23 — Koordinator: 19:23 Referenz: echinocactus-grusonii + sukzession-windwurf (Groks Antwort 1.12.)
+
+Referenz echinocactus-grusonii + sukzession-windwurf (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/echinocactus-grusonii.jpg · referenz/anker/echinocactus-grusonii/INDEX.csv · referenz/bogen/sukzession-windwurf.jpg · referenz/anker/sukzession-windwurf/INDEX.csv
+
+echinocactus-grusonii (5 Fotos): Art 20–130 cm hoch, 40–80 cm Durchmesser (de:Goldkugelkaktus); Höhe der Einzelpflanze im Bild nicht belegt.
+sukzession-windwurf (15 Fotos): Kyrill Januar 2007 (37 Mio. Fm gesamt, NRW 12 Mio. m³ / 25 Mio. Bäume), Friederike Januar 2018 (950 000 Fm), Stangenholz BHD 12–30 cm, Dickung Kronendach ab 2–10 m.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 ## 1.12. 19:05 — Automat: ROT an Kopf 19 (e3e20388), post — Urteil
 
 Ungelesen vom Koordinator, direkt aus dem Job 142863138241. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 20 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
