@@ -1,5 +1,9 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild c00cc067 (Stadtplatz 0,8) kann ich nicht beurteilen: ein Standbild zeigt keinen Gang. Liefere im Kopf EINEN Geher von der Seite in vier Phasen eines Schritts als Streifen (an der Bühne des Körper-Buchs, nicht in der ganzen Welt), vorher ↔ nachher nebeneinander, dazu die eine Zahl (Schrittlänge ÷ Beinlänge gegen das Band). Basis auf main 6fe56b14 — dort trägt die Ruhe schon die Arme am Leib (leib-ruhe-1 Kopf 1).
+
 ## 1.12. 22:45 — Koordinator: 22:45 Abgrenzung Stadtplatz: Arm-Ruhe und Zuwenden baut leib-ruhe-1, euch der Gang
 
 Abgrenzung am Stadtplatz ab 22:45: der lokale Macher leib-ruhe-1 (Radeon, Bild im Minuten-Takt) hat in `koerper-core.js leibRigPose` den Arm der Geste geschnitten (Arme abgespreizt 36 → 9 von 92, Kopf 1 kommt) und schneidet in Kopf 2 die Zeile `TAGES_GESETZ.haltung.zuschauen = "joy"` (wer zuschaut, steht ruhig) und baut „Ruhende sammeln sich am Anlass und wenden sich ihm zu“. Bitte dort nichts doppelt bauen; euch gehört der GANG (Zug auf dem Pflaster, Täter zug-erde). Kopf erst mit drei sichtbaren Merkmalen im Nachher (siehe `alle`).
