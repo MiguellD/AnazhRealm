@@ -1,5 +1,17 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 1.12. 21:56 — Koordinator: 21:56 Station 4, größter Hebel: flaeche#1 — Tafel ohne Gras/Erde/Fels, Halbschatten ohne Richter
+
+Vierte Station für eure Bahn, und sie hat den größten Hebel: `karte2.erleben.bild.flaeche#1` ist die UNTERSTE offene Sprosse der Flächen-Leiter — über ihr liegt flaeche#3 schon GRÜN als Punkt gebankt (Akte am 1b51aec4) und bucht nicht, solange #1 und #2 offen sind. #1 + #2 grün = drei Buchungen.
+Urteil der GTX 1060 (21:56, main 1b51aec4, 250 s): ROT, KEINE Akte — „der Richter fehlt in der Station“. Gemessen, Soll |Δ Albedo| ≤ 0,05 im Bild gegen die Tafel:
+- ✅ Holz (rinde) 0,0814 gegen 0,095 · ✅ Haut 0,0601 gegen 0,0717
+- ❌ Gras: keine Zeile der Tafel (Soll 0,25) · ❌ Erde: keine Zeile der Tafel (Soll 0,17) · ❌ Fels: stumm (Soll 0,2)
+- die Station misst nur die Albedo-Hälfte (`g3.js`, ALBEDO-HÄLFTE); die Halbschatten-Breite gegen den Abstand misst KEINE Station.
+Zwei Schnitte, beide im Spiel sichtbar:
+1. **Die Tafel der Flächen trägt Gras, Erde und Fels** mit ihrer Albedo aus EINER Quelle (das Gesetz, aus dem der Boden seine Farbe nimmt — kein zweiter Wert für die Station). Bild: wiese@0.5 und gipfel-blick@0.5 vorher ↔ nachher; Gras, Erde, Fels dürfen im Bild nicht heller oder dunkler springen, die Zahl je Fläche in den Brief.
+2. **Der Halbschatten als Gesetz**: Breite = Abstand × 2·tan(0,2666°) ≈ Abstand × 0,0093 (Sonnenscheibe 0,533°) — der Schatten einer Laterne ist am Fuß scharf und 5 m weiter ≈ 4,7 cm weich. Richter in der Station: Breite bei ≥ 3 Abständen gegen die Formel. Bild: dorf@0.34 (langer Laternen-Schatten), Fuß ↔ Spitze im Ausschnitt.
+Reihenfolge eurer Arbeit ab jetzt: flaeche#1 VOR geistspiel#2 und zugang#2. flaeche#2 läuft gerade an der GTX; fällt sie rot, kommt die Zeile hierher.
+
 ## 1.12. 20:36 — Koordinator: 20:36 dritte Station: zugang#2 ohne Kosten-Zahl (stamm/bild-kosten.js)
 
 **Dritte Station für diese Bahn (GTX 1060, 1.12. 20:36): `karte2.same.preis.zugang#2` · OFFEN/UNGEMESSEN, keine Akte.** Die Probe sah zwei Teile: ΔE min 15,59 (Soll ≥ 10) erfüllt, aber `kosten_ms` ohne Zahl (Soll ≤ 0,1). Befund: die Farbsicht in `stamm/bild-kosten.js` misst die Kosten der Wahl je Bild nicht — die Station findet keinen Wert zu lesen. Der Schnitt (Kopf 3 dieser Bahn, nach den zwei ersten): das Spiel SELBST führt die Kosten der Farbsicht-Wahl je Bild als Zahl an der Stelle, an der es die Wahl trifft (ein echter Leser im Spiel, den die Station liest) — kein Mess-Zwilling in der Station. Zahl: kosten_ms ohne Wert → gemessen ≤ 0,1 ms. Main ist inzwischen 1b51aec46bbb55b889e6e186ae67c931dfc59ed5.
