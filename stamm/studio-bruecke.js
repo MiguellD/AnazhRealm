@@ -2189,8 +2189,39 @@ class AnazhRealm_studio_bruecke {
                 }
             }
             if (Object.prototype.hasOwnProperty.call(f.recipes, bare)) return bare;
+            const saat = this._artDerSaat(bare);
+            if (saat) return saat;
         }
         return null;
+    }
+    // DIE TÜR DER ART AUS DER SAAT (landmarken-9, leben.pflanzen.arten#3): der Wald des Gesetzes pflanzt `baum_saat:<n>` (phyto-core
+    // `forestArtDesOrts`) — keine Zeile eines Buchs trägt sie. Das Buch des Wirts ist eine FUNKTION: die erste Frage nach der Art
+    // trägt ihre Zeile ein, gezogen aus dem EINEN Merkmalsraum (`artAusSaat(n).pre` — dieselbe Zeile, die foundry-core `__artVon`
+    // im Faden baut), und gebiert ihren Bauplan (`_autoArtGeburt`: die Geburt des Buchs, sie reist nicht im Stand). Jeder Leser des
+    // Buchs (`f.recipes[preset]`) liest sie danach wie jede Art. Die Zahl der Zeilen folgt den Arten, die der Wirt sah, nie der Welt.
+    // Leser: `_foundryPresetFor` (der Platzier-Pfad) und `spawnArchitecture` (der Bauplan des Wurfs). → `saat:<n>` oder null
+    _artDerSaat(name) {
+        const pc = globalThis.__phytoCore;
+        const n = pc.forestSaatVon(name);
+        const f = this._foundry;
+        if (n < 0 || !f || !f.recipes) return null;
+        const id = "saat:" + n;
+        let rec = f.recipes[id];
+        if (!rec) {
+            rec = pc.artAusSaat(n).pre;
+            f.recipes[id] = rec;
+            f.recipeCount++;
+        }
+        const pol = AnazhRealm.KIND_POLICY[rec.kind];
+        const bps = this.state && this.state.blueprints;
+        if (bps && pol && pol.prefix && !bps[pol.prefix + id]) {
+            const clone = this._autoArtGeburt(id, rec, pol);
+            if (clone) {
+                bps[pol.prefix + id] = clone;
+                this._bauplanGeboren(clone);
+            }
+        }
+        return id;
     }
 
     // Foundry-Preset EINES Eintrags — die EINE Auflösung für den Platzier-Pfad. Gewachsene Bäume (Typ

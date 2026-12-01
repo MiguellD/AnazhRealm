@@ -78,3 +78,10 @@ Gemessen (Kopf, Gang wie die Station, 200 Zellen ±20 km): 5 → 499 Arten (493 
 5 → 174 Arten, 419 ms. Offen: der Wirt — die Tür `baum_saat:<n>` → Buch + Bauplan (heute verschwindet die Art still in ~15 Lesern,
 Karte des Explore-Laufs), die Kronen-Leser `FOREST.crown[...]` (8 Stellen) auf `forestKrone`, Gestalten V der Saat-Art (heute
 G["*"] = 16 → Atlas 256 Schichten), dann Batterie + Bild. Stand ≈ 20 % der Sprosse #3.
+
+10:28 — der Wirt: die Tür `_artDerSaat` (stamm/studio-bruecke.js) schreibt `baum_saat:<n>` als Rezept `saat:n` ins Buch und gebiert den
+Bauplan (`_autoArtGeburt`); EIN Leser der Art (foundry-core `PHYTO_ART` statt PHYTO_PRESETS an 7 Lesern); Krone/Kamm/Ertrag aus
+`forestKrone`/`forestKammArt` (8 Stellen); Gestalten V der Saat-Art 1 (Zeile „saat:*“); der Kronen-Wähler der Streu-Zellen (`_scatterSpeciesForCell`,
+ein Zwilling mit eigener Tafel) fällt auf `forestArtDesOrts`. Gemessen in der Welt (welt-boot Wald, Bestand am Spieler): 7 → 27 Arten (22 aus der
+Saat), 220 Bäume, 0 Fehler der Welt, Buch 220 → 225 Rezepte; Gang des Workers 5–6 → 184 Arten (179 aus der Saat). gate:scatter-lod GRÜN 44 s,
+gate:kamera-laub GRÜN 160 s. Offen: Bild (blick), Klassen-Linse, Batterie. Stand ≈ 45 % der Sprosse #3.

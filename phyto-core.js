@@ -3034,7 +3034,10 @@
             s = { api: g[1], delta: 2.3, slim: hT, trop: g[2], leaf: g[3] };
             fx = { hoeheM: m.H, seta: g[0], leafCol: ton(0x557a2a), tipCol: ton(0x8aa23a), setaCol: 0x8a5a2a };
         }
-        const pre = { kind, panel: "plant", s, fx };
+        // das Wort der Art ist ihre Saat (`lab`, das Wort des Buchs für eine Zeile ohne Tafel); die Pflanz-Regel `none`: der Wald pflanzt
+        // sie über sein Gesetz (`forestArtDesOrts`), nie als Auto-Art des Buchs (`_forestExtraSpecies` streute sie sonst überall)
+        fx.place = { mode: "none" };
+        const pre = { kind, panel: "plant", lab: "saat:" + n, s, fx };
         if (ph) pre.ph = ph;
         return { saat: n, form, merkmale: m, pre };
     }
@@ -3885,6 +3888,31 @@
         _forestSaatMemo.set(n, A);
         return A;
     }
+    // DIE GRÖSSTE KRONE DES WALDS (m, Größe 1) — die Reichweite der Leser, die um einen Ort nach Kronen fragen: die Zeilen der Tafel und
+    // die Grenze des Gesetzes der Saat (die größte Höhe des Baums, ART_RAUM.form.baum, × der größte Anteil: die Konifere
+    // kroneAnteil[1], das Laub die steilste Zeile seiner Tafeln)
+    function forestKroneMax(F) {
+        let r = 0;
+        for (const v of Object.values(F.crown)) if (v > r) r = v;
+        const K = FOREST_ERTRAG.kurven;
+        let q = ART_RAUM.kroneAnteil[1];
+        for (const t of FOREST_ARTEN.tafelLaub) q = Math.max(q, FOREST_PACK.crown[t] / K[t].hoeheM);
+        return Math.max(r, q * ART_RAUM.form.baum[1]);
+    }
+    // DIE ART DER KAMM-KRONE (die Silhouette des fernen Walds): aus der Zeile einer Art (`rec` des Buchs) ihre Höhe der Größe 1, der
+    // Kronen-Ansatz als Anteil der Höhe — der Laubbaum im Bestand über BESTAND.krone (der Hub des Schafts, T2), sonst `crownBase` —
+    // und ob sie Nadeln trägt; null, wenn sie kein Baum mit Welt-Maß ist. `forestKammArtVon`: die Tafel des Wirts (`arten`, die
+    // Arten seines Buchs), die Art aus der Saat aus ihrem Gesetz — der ferne Wald zeichnet jede Art, die er pflanzt.
+    function forestKammArt(rec) {
+        const d = rec && artPhaenotyp(rec.s, rec);
+        if (!d || !(d.hoeheM > 0) || d.kind !== "tree") return null;
+        return { h: d.hoeheM, ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0, nadel: !!d.conifer };
+    }
+    function forestKammArtVon(arten, sp) {
+        if (arten[sp]) return arten[sp];
+        const n = forestSaatVon(sp);
+        return n >= 0 ? forestKammArt(artAusSaat(n).pre) : null;
+    }
     // die Saat einer Wirts-Art `baum_saat:<n>` (oder `saat:<n>`) oder −1
     function forestSaatVon(sp) {
         const m = /^(?:baum_)?saat:(\d+)$/.exec(String(sp));
@@ -3921,7 +3949,8 @@
     }
     // DIE KRONE EINER ART (m, Größe 1) für das Pflanz-Gesetz: die Zeile der Kronen-Tafel des Wirts (`F.crown`, FOREST_PACK.crown
     // unter den Wirts-Namen), die Art aus der Saat ihr Gesetz (`forestSaatArt`); eine Auto-Art des Buchs ohne Zeile 4 m
-    function forestKrone(F, sp) {
+    // (`sonst`; der Wirt fragt ohne `sonst`: undefined für alles, was kein Baum des Walds ist)
+    function forestKrone(F, sp, sonst) {
         const r = F.crown[sp];
         if (r > 0) return r;
         const n = forestSaatVon(sp);
@@ -3930,7 +3959,7 @@
             if (!A) throw new Error(`phyto-core forestKrone: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
             return A.krone;
         }
-        return 4.0;
+        return sonst;
     }
     // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
     // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
@@ -4786,7 +4815,7 @@
             // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
             let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
-            let T = forestKrone(F, sp) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
+            let T = forestKrone(F, sp, 4.0) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
             // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
             if (typ !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
@@ -9078,6 +9107,9 @@
         forestSaatVon: forestSaatVon,
         forestArtDesOrts: forestArtDesOrts,
         forestKrone: forestKrone,
+        forestKroneMax: forestKroneMax,
+        forestKammArt: forestKammArt,
+        forestKammArtVon: forestKammArtVon,
         FOREST_STUFE: FOREST_STUFE, // biome-hoehenstufen — das Band der Höhenstufen (DAV, Randalpen)
         forestStufe: forestStufe, // die Faktoren Laub · Tanne · Kiefer an der Höhenstufe u
         forestTreeSize: forestTreeSize,

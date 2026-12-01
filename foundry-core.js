@@ -693,6 +693,9 @@ const PORTAL_RENDER_CONFIG = {
                 stumpf: 1,
                 blume: 2,
                 geroell: 1,
+                // die Art aus der Saat (`saat:<n>`, landmarken-9 arten#3): EINE Gestalt — die Art IST die Variation (der Wald zieht
+                // aus dem Vorrat der Region bis 174 Arten in 600 m); mit '*' trüge jede 16 und der Atlas (256 Schichten) liefe über
+                "saat:*": 1,
                 "*": 16,
             },
         },
@@ -5879,7 +5882,7 @@ function __weltSkalaArt(id) {
 // liest daraus ihren Solitär (phyto-core `treeParams`, `solitaerGestalt`: der Same V+1 wächst frei).
 function __gestaltenArt(id) {
     const G = PORTAL_RENDER_CONFIG.lod.budget.gestalten;
-    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
+    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : __saatVon(id) >= 0 ? G["saat:*"] : G["*"];
 }
 
 function deriveParamsPlant(pre, alter) {
@@ -12113,6 +12116,9 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
 // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
 __terrainCore.PHYTO_PRESETS = PRESETS;
+// DER EINE LESER DER ART im Stamm (landmarken-9, arten#3): dieselbe Funktion wie im Faden (`__artVon`) — die Zeile des Buchs
+// oder die Art aus der Saat `saat:<n>` aus ihrem Gesetz; jeder synchrone Stamm-Leser einer Pflanzen-Art fragt sie, nie die Tafel.
+__terrainCore.PHYTO_ART = __artVon;
 // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
 // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
 // der async Buch-Umschlag (get-book) kam zu spaet und trug nur vier ihrer Werte.
