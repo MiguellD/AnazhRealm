@@ -1364,14 +1364,18 @@ function fallAusBild(o = {}) {
                 // (`_dekoWartet`) las `_frameChunksBuilt` des letzten Bilds vor der Ruhe — bei ruhendem Loop für immer gesetzt, die
                 // Foundry wartete auf ein Terrain, das niemand baut. Die Linse fragt nach DIESEM Eintrag (`menge` [entry]), das Tor
                 // der Regel offen (in der Ruhe baut kein Chunk; wie scripts/diag-foundry-deadlock.cjs), Runde um Runde mit der
-                // Nachrichten-Runde des Werkers, bis er steht (höchstens 2 000 Runden — die Frist in Runden, nie an der Wanduhr)
-                let runden = 0;
-                for (; runden < 2000 && entry && !entry.instanced && !entry.mesh; runden++) {
-                    st._frameChunksBuilt = false;
-                    r._foundryRewarmColdTrees([entry]);
-                    await new Promise((s) => setTimeout(s, 0));
-                }
-                aus.kaltRunden = runden; // 0: das Exemplar lag gebacken
+                // Nachrichten-Runde des Werkers, bis er steht — im EINEN Warten (`__gebautNach`, der Deckel 2 000 Runden zählt
+                // jede Runde und wirft beim Namen, die Frist in Runden, nie an der Wanduhr)
+                aus.kaltRunden = !entry
+                    ? 0
+                    : await window.__gebautNach(entry, {
+                          bau: () => ((st._frameChunksBuilt = false), r._foundryRewarmColdTrees([entry])),
+                          fertig: () => !!(entry.instanced || entry.mesh),
+                          takt: async () => {}, // der Loop ruht; die Runde ist der Schlaf des EINEN Wartens (die Antwort des Werkers)
+                          max: 2000,
+                          offen: false,
+                          warum: () => "das erste Pendel der Sitzung steht kalt: die Foundry platzierte kein Exemplar",
+                      }); // 0: das Exemplar lag gebacken
                 const gz = entry && r._geraetGesetz(entry);
                 if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
                 Object.assign(entry.position, { x: px, y: py + h0, z: pz });

@@ -312,6 +312,15 @@ Nebenbefund: die Cloud HAT einen WebGPU-Adapter (google/swiftshader über Vulkan
 hat keinen WebGPU-Adapter“ war falsch; die Werkbank bootet dort, und der GPU-Prozess stürzt im Boot ab (Ausnahme 0xffffffff, danach
 jede Pipeline „A valid external Instance reference no longer exists“) — darum misst die Leser-Bahn in der Cloud unter WebGL.
 
+## Kopf 4 gesammelt (2.12., 01:05 MEZ) — Pendel-Heilung + himmel-Band + hand#1 in EINEM Kopf (Post an alle 23:52, 00:48)
+
+- Die Warte-Wand (gate:altlasten, `scanWarteWand`) nannte meine Heilung beim Namen: „scripts/lib/licht-linsen.cjs wartet selbst auf
+  einen Bau — das EINE Warten ist `__gebautNach`“. Die Runden der Foundry gehen jetzt im EINEN Warten (`bau` = das Tor der Regel offen +
+  `_foundryRewarmColdTrees([entry])`, `fertig` = platziert, Deckel 2 000 Runden, wirft beim Namen); diag-altlasten --selftest RC 0.
+- hand#1 im selben Kopf: der Zeiger-Fang fiel headless am Klick der Latenz-Linse (GL 23:53 UTC: „latenz graben: ohne Zeiger-Fang“) —
+  `/latenz` holt die Seite vor dem Fang-Klick in den Fokus (`page.bringToFront()`, wie `/bedienung`); die Probe läuft.
+- Der Kopf wartet lokal (k5 auf de7aec75), bis „W10 heil“; dann EIN Commit auf main 6fe56b14 oder neuer.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 de7aec75 (GTX 1050 ROT allein am ersten Pendel g −1,62: es stand kalt; geheilt, Kopf 4 gesammelt bis W10 heil); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).

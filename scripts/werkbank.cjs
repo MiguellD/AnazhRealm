@@ -2312,6 +2312,7 @@ async function starte() {
                         code
                             ? cdp.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk })
                             : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 });
+                    await page.bringToFront(); // der Fang verlangt die Seite im Fokus (wie /bedienung)
                     for (const type of ["keyDown", "keyUp"]) await tu("hieb", type); // der Klick fängt den Zeiger, wie beim Spieler
                     // der Fang ist ein EREIGNIS (`pointerlockchange`, wie in /bedienung): ohne ihn fällt jeder Klick der Hand am Hörer
                     // (dirigent-ankunft.js `isPointerLocked`) — das Graben ruft dann ROT beim Namen statt 0 Edits zu zählen
