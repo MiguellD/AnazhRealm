@@ -125,9 +125,9 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   +0,16 EV an beiden Orten, ROT an der Wand ±0,15. Die Cloud-GL las +0,07 EV.
 - Himmel (Auskunft, unverändert): genesis −1,49 EV (Uhr 0,76, 1 000 gegen 2 801 cd/m²), wiese −1,32 EV (Uhr 0,24, 1 125 gegen 2 801 cd/m²).
 
-- Nachtrag 14:07 (alle.md, die Wand für `scripts/lib/*.cjs`): `npm run gate:welt-boot` am Kopf 802d58e9 lokal gefahren — RC 0, GRÜN, kein Zwilling der Boot-Lib beim Namen.
+- Nachtrag 14:07 (Post an alle, die Wand für `scripts/lib/*.cjs`): `npm run gate:welt-boot` am Kopf 802d58e9 lokal gefahren — RC 0, GRÜN, kein Zwilling der Boot-Lib beim Namen.
 
-## Vor-Schub-Tafel an Kopf 2 802d58e9 (alle.md 14:44; lokal, Cloud ohne GPU, 14:11 UTC)
+## Vor-Schub-Tafel an Kopf 2 802d58e9 (Post an alle 14:44; lokal, Cloud ohne GPU, 14:11 UTC)
 
 vor-schub: 14 von 16 Befehlen grün (Klassen licht-bild, scripts-werkzeug, post-vision, grund-code; Summe CI 19 min 25 s). Die zwei
 Roten stehen an main ff161c95 genauso (Gegenprobe im selben Baum, nichts von mir darin):
@@ -148,7 +148,7 @@ Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt 
   (Mutanten: das Bild folgt der Erde unter Mars-Schwere → ROT +164 %, die Welt mit Erd-Schwere → ROT „kein eigenes Gesetz“, ohne Kiste → blind ROT).
 - GL-Welt (Werkbank, Anlauf): Mars −3,71 → im Bild 3,682 m/s² (−0,75 %, Erde −62,5 %); Mond −1,62 → 1,563 (−3,52 %, Erde −84,1 %).
   Der Löser selbst bleibt unter dem Gesetz (Mond: Ort des Lösers 1,585 m/s², die Luft bremst) — das Bild folgt dem Löser auf 1,4 %.
-- Stations-Kandidat `cloud-post/leser-rest-1-station/kandidat-kosmos.diff` (gegen punkte-maschine 0f47d14c, k2-kosmos.js Blob d8ee94b1):
+- Stations-Kandidat `cloud-post/leser-rest-1-station/kandidat-kosmos.diff` (gegen punkte-maschine 0f47d14c, Station k2-kosmos, Blob d8ee94b1):
   S1 bis 20 Versuche, Fall und Wurf im Wechsel, unter der Schwere jeder fremden Welt (`ULTIVERSUM.ferne` −3,71), `gesetz_abw_pct`.
 - Die Reihe (14:37 UTC, GL-Welt, der Leser des WIP-Kopfs in die Seite gelegt, je Versuch 86 s): 10 Versuche, Fall und Wurf, Schwere
   1,62 · 3,71 · 5,5 · 8,87 · 15 · 24,79 m/s² → `fallUrteil` GRÜN, **gesetz_abw_pct 4,27** (Soll ≤ 5): im Bild −3,17 … −4,27 % unter der

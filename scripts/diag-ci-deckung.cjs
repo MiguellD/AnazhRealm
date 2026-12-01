@@ -204,6 +204,12 @@ const AUSNAHMEN = {
         klasse: KLASSEN.MESS,
         grund: "der Messplatz von lod.K1#1 im GPU-Probe-Dienst, der Richter ist die Station",
     },
+    "gate:fall-bild:echt": {
+        klasse: KLASSEN.MESS,
+        // werkbank licht --fall (licht-linsen `fallAusBild`): je Schwere Fall und Wurf, g aus dem Ort je Bild; der Selbsttest des
+        // Urteils (`fallSelbsttest`) fährt im LAUB-LICHT-Selbsttest der Statik
+        grund: "der Messplatz von planet.kosmos.eigengesetz#1 im GPU-Probe-Dienst, der Richter ist die Station (k2-kosmos S1)",
+    },
     "gate:schirm-stufen": {
         klasse: KLASSEN.FRIST,
         // zwei Welten am Dorf (die Sitzung in 640 × 360 und die Welt ab dem Boot in 1920 × 1080), je Ding seine Stufe im Bild

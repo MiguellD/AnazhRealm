@@ -21,6 +21,8 @@
 //                                                           (spec/farbe/albedo-tafel.json, Eichung 0,180; Nachzug diag-albedo-tafel.cjs --nachziehen)
 //   node scripts/werkbank.cjs licht [--uhr u] [--ist <id>]  DIE LICHT-BILANZ (18-%-Karte, je Licht, unter der Bühne zur Uhr u —
 //                                                           ohne Uhr Mittag; `--ist` in die Soll-Tafel, K5 urteilt sie mit dem Soll ihrer Uhr)
+//   node scripts/werkbank.cjs licht --fall [--ort wiese] [--g 1.62,3.71,8.87,24.79] [--eigen] [--datei f.json]  DAS FALLGESETZ IM BILD
+//                                                           (eigengesetz#1): je Schwere Fall und Wurf, g aus dem Ort je Bild ±5 %
 //   node scripts/werkbank.cjs licht --tag [--kurz] [--orte genesis,wiese,wiese:third] [--eigen] [--ordner d] [--datei f.json]
 //                                                           DIE TAG-ACHSE (licht.K1): je Ort und Sicht die Uhr-Kurve aus dem Ausgabe-Pfad,
 //                                                           je Ort EINE Zeile `TAG <ort> ROT|GRUEN:` mit den sechs Zahlen des Solls
@@ -4070,6 +4072,25 @@ hauptLauf(async () => {
         // je Ort die sechs Zahlen und sein Urteil in EINER Zeile (der Probe-Post liest die Zeilen mit ROT/GRUEN)
         for (const [ort, z] of Object.entries(u.zahlen)) console.log(`TAG ${ort} ${u.befunde.some((b) => b.includes(` ${ort}: `)) ? "ROT" : "GRUEN"}: ${z}`);
         urteilEnde("TAG-ACHSE", u);
+    } else if (cmd === "licht" && hat("fall")) {
+        // DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1): am Messort (`--ort`, Standard die Mess-Wiese) je Schwere der Reihe
+        // (`--g`, m/s²; 3,71 ist die Welt `ferne` des Ultiversums) ein Fall und ein Wurf (vz 3 m/s quer zum Blick), je `__fallAusBild`
+        // (licht-linsen.cjs: der Ort je Bild aus dem Bild), das Urteil `fallUrteil` (±5 % am Gesetz der Welt, weg von der Erde);
+        // `--eigen` die Wand (gate:fall-bild:echt), `--datei f.json` die Versuche.
+        const halt = await eigeneWelt();
+        const versuche = [];
+        try {
+            await umstellen({ ort: opt("--ort", "wiese") });
+            for (const g of String(opt("--g", "1.62,3.71,8.87,24.79")).split(",").map((x) => -Math.abs(Number(x))))
+                for (const vz of [0, 3]) versuche.push(ergebnis(await evalRuf(`return await __fallAusBild({ g: ${g}, vz: ${vz} });`)));
+        } finally {
+            if (halt) await halt();
+        }
+        dateiAb(versuche);
+        const u = LL.fallUrteil(versuche);
+        // je Versuch EINE Zeile mit seinem Urteil (der Probe-Post liest die Zeilen mit ROT/GRUEN)
+        for (const z of u.zeilen) console.log(`FALL ${u.befunde.some((b) => b.includes(z.split(":")[0] + ":")) ? "ROT" : "GRUEN"}: ${z}`);
+        urteilEnde("FALLGESETZ", u);
     } else if (cmd === "licht" && hat("kontakt")) {
         // DER KONTAKT-SCHATTEN (schatten.K1): `kontaktSicht` an der Platte saat-s7-platte der Prüfbühne je Uhr, das Urteil `kontaktUrteil`
         // (Staffel 1 am Fuß; `--zuwachs` dazu Staffel 2, der Zuwachs je m — der Richter des Gesetzes im `_schattenFilter`: die Text-Probe

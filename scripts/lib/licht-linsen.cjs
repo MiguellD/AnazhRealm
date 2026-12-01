@@ -1259,7 +1259,7 @@ function tlqSelbsttest() {
     ];
 }
 // DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1, leser-rest-1): ein Versuch des Spielers — die freie Kiste (bau-vorlagen
-// `kiste`, der EINE Löser `_freiSchritt`) fällt aus 18 m Höhe unter der Schwere der Welt (`state.gravity`, das Wort `gravity`),
+// `kiste`, der EINE Löser `_freiSchritt`) fällt aus 18 m Höhe unter der Schwere der Welt (gesetzt über das Wort `gravity`, `dslEffects`),
 // mit `vz` geworfen quer zum Blick. Die Kamera steht 30 m daneben waagrecht (fov 40°, die Bild-Ebene durch den Abwurf-Ort; Meter je
 // Bild-Einheit aus der Projektion des Schusses). Je Bild der Ort aus dem BILD, nie aus dem Zustand: der Unterschied zum leeren Bild
 // (die Kiste unter dem Grund), seine zusammenhängenden Teile, das der Spur nächste (der Schatten der Kiste ist ein eigenes Teil) —
@@ -1299,7 +1299,7 @@ function fallAusBild(o = {}) {
             r._freiZeigen(K);
             await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" });
             const leer = (await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" })).u8.slice();
-            st.gravity = G;
+            r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
             K.p[1] = py + h0;
             K.v.fill(0);
             K.v[2] = VZ;
@@ -1364,7 +1364,7 @@ function fallAusBild(o = {}) {
                 for (let k = 0; k < je; k++) r._freiSchritt(dt);
             }
         } finally {
-            st.gravity = g0;
+            r.dslEffects.gravity([g0]);
             if (entry) r.removeArchitecture(entry, { still: true });
             cam.position.copy(p0);
             cam.quaternion.copy(q0);

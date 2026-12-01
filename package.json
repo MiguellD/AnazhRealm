@@ -165,6 +165,7 @@
         "gate:nacht-licht:echt": "node scripts/werkbank.cjs licht --nacht stadt-voll:third,dorf:third --eigen --port 4698",
         "gate:tag-achse:echt": "node scripts/werkbank.cjs licht --tag --kurz --eigen --port 4692",
         "gate:tag-achse:bahn": "node scripts/werkbank.cjs licht --tag --orte genesis,wiese,genesis:third,wiese:third --eigen --port 4692",
+        "gate:fall-bild:echt": "node scripts/werkbank.cjs licht --fall --eigen --port 4693",
         "gate:tafel-ganz:echt": "node scripts/werkbank.cjs licht --tafeln --eigen --port 4694",
         "gate:licht-weg:echt": "node scripts/werkbank.cjs licht --laub feld,feld0,feld90,feld180,panorama,wasser --uhr 0.5,0.27,0.05 --eigen --port 4697",
         "gate:naesse:echt": "node scripts/werkbank.cjs licht --naesse --eigen --port 4699",
