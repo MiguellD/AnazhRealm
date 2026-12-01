@@ -185,3 +185,7 @@ Ungelesen vom Koordinator, direkt aus dem Job 142729097980. Stand der Schritt am
 - `❌ tagesbudget {"budget":{"deer":{"ruhen":0.401,"nahrung":0.5,"ziehen":0.1,"stehen":null},"bear":{"ruhen":0.303,"nahrung":0.266,"ziehen":0.431},"fox":{"ruhen":0.6,"nahrung":0,"ziehen":0.4},"wolf":{"ruhen":0.412,"nahrung":0,"ziehen":0.588}},"soll":{"deer":{"ruhen":0.4,"nahrung":0.5,"ziehen":0.1},"bear":{"ruhen":0.45,"nahrung":0.4,"ziehen":0.15},"fox":{"ruhen":0.6,"nahrung":0,"ziehen":0.4},"wolf":{"ruhen":0.6,"nahrung":0,"ziehen":0.4}},"ruhe":[549619,1534],"t`
 - `##[error]Process completed with exit code 1.`
 - `URTEIL voll 13/18: ROT — „Die Kreatur-Linse Teil 2“`
+
+## 1.12. 17:05 — Automat: Kopf 6 (9d37fa51) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46669130403. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
