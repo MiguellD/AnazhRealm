@@ -203,6 +203,9 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   des Abends (`spielProgramm`: bis hier je `standM` gleich gereiht, jetzt Gruppen von 1–4, zwischen zwei Gruppen eine Lücke).
   Die Stelle in der Runde hält `raumM` zu jedem Fremden (`fremdFrei`) — die Linse bewohner war ROT (Stände gestapelt: Stadt 11 ·
   Dorf 1, Durchdringung an der Laterne #601948), jetzt GRÜN; koerper-kern GRÜN mit dem gereihten Ring.
+  Gemessen (node, main 1b51aec4, die Kamera des Messorts stadt-voll, Uhr 19,25, Niesel, 8 Spiel-s nach der Ankunft): im Bild
+  23 · gehend 8 · Gruppen mit Blick zueinander 3 (je zu zweit; vorher 2), Runden am Platz 8, davon 6 beisammen. Das Bild der GPU
+  ist der Richter (Ruf c00cc067).
 - DER ZUG FRAGT DIE UHR WIE DIE SIEDLUNG (`_zugTakt`): sein eigener Zwilling der Sprung-Frage (`dU`/`wu` neben `sprungH`) fällt,
   der Zug liest `_bewohnerSprung(Z, stunde)` und trägt seine Uhr wie die Siedlung (`uhrStunde` · `weltUhrSprung`).
 - DER WEG DES ZUGS IST DAS PFLASTER (Post 21:10, Bild leser-mensch-1 c80c815944: die Säule quer über die Wiese neben der
@@ -214,7 +217,7 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   auf `ZUG.belag` (menge-core, „pflaster"), ohne Naht, vom Knoten am Platz bis zum fernsten Punkt des Pflasters; `startKandidaten`
   fällt. **Zahl: Leiber im Zug auf Erde 749 von 1 213 → 0 von 1 235, auf Pflaster 464 → 1 235.** Die Route ist 255 m statt 490 m
   (die Spitze steht um 17,4 am Platz). OFFEN: das Bild des Zugs von oben UND auf Augenhöhe — der Probe-Ruf kennt nur
-  `bild:<ort>@<uhr>` (ein gewöhnlicher Tag, die Kamera der Orts-Tafel) und `gate:`; die Linse des Zug-Bilds (`diag-zug-bild.cjs`,
+  `bild:<ort>@<uhr>` (ein gewöhnlicher Tag, die Kamera der Orts-Tafel) und `gate:`; die Linse des Zug-Bilds (auf dem Zweig
   leser-mensch-1) steht nicht auf main. Landet es, ruft mein Kopf es; Messname `zug-bild nah · tief` und der Belag unter der Säule.
   DIE LINSE (Gebot 10, Familie Kreatur-Takt): die Probe `zug` (scripts/lib/kreatur-mensch.cjs, `node scripts/diag-kreatur-takt.cjs
   --proben zug`, 171 s) stellt die volle Stadt auf den Fest-Tag zur Uhr des Bilds, jeder kommt an, und zählt je Gerufenem den
@@ -223,8 +226,17 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   1 232 Leibern auf {"erde":307} (der erste: kaufhaus #379989 bei 848.1/441.5 auf erde)" (Selbsttest `--selftest --proben zug` GRÜN).
 - Der Händler hinter dem Stand um 19,2 Uhr: das Gesetz (`TAGES_GESETZ.rollen.haendler` werk 7–18,5) schließt den Stand vor der
   Szene; ohne Band mit Zahl (die Feierabend-Glocke im Sommer) rücke ich die Stunde nicht — OFFEN, Messname „am Stand n" im Bild.
+- ABGRENZUNG 22:45 gelesen (der Gang gehört dieser Bahn; Arm-Ruhe, Zuwenden, „Ruhende sammeln sich am Anlass" baut
+  leib-ruhe-1). Damit kein Zwilling entsteht: das Gesetz der Gruppe liegt seit WIP 11 (75e0d4b8) in DIESEM Zweig —
+  `koerper-core` `GRUPPE_GESETZ` · `gruppeGroesse` (außerhalb der Pose-Funktionen des Rigs; Anteile allein 0,30 · zu zweit 0,40 ·
+  zu dritt 0,20 · zu viert 0,10), gelesen von der Runde am Platz (`kreisStand`) und vom Ring des Abends (`spielProgramm`). Es landet
+  mit meinem Kopf; leib-ruhe-1 baut das Zuwenden am Anlass auf DIESES Gesetz statt daneben. Will der Koordinator die Gruppe bei
+  leib-ruhe-1, nehme ich sie benannt aus meinem Kopf (Runde → `raumM` wie vor WIP 10). Mein Kopf kommt erst mit drei sichtbaren
+  Merkmalen im Nachher (Regel 22:43): gehend ≥ 8 · ≥ 3 Gruppen · der Zug auf dem Pflaster — das Bild von c00cc067 urteilt.
+- Der Ruf c00cc067 (21:36, vor der Regel 22:43) trägt drei Bilder (stadt-voll 0,8 · dorf 0,34 · dorf 0,5): das Dorf-Paar misst
+  die Zahl der Post 20:11 (Ort > 5 m zwischen 0,34 und 0,5). Ab jetzt EIN `bild:` je WIP-Ruf, sonst `[skip ci]`.
 
-## Offen (mit Adresse; Karte 2 gebucht 176 von 1 718 — keine Sprosse dieser Bahn beansprucht)
+## Offen (mit Adresse; Karte 2 gebucht 181 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - Der nächste Kopf (Aufteilung des Koordinators 1.12. 20:01): DAS SICHTBARE LEBEN am Stadtplatz zur Uhr 0,8 — wer geht, wer zu
   zweit/dritt steht, wer hinter und wer vor dem Stand steht (Tagesplan sichtbar). Messname: von den Leibern im Bild
