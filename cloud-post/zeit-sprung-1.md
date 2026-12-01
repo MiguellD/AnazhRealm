@@ -1,5 +1,15 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 19:23 — Koordinator: 19:23 Referenz: muehle-dorf-abstand (Groks Antwort 1.12.)
+
+Referenz muehle-dorf-abstand (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/muehle-dorf-abstand.jpg · referenz/anker/muehle-dorf-abstand/INDEX.csv
+
+Mühle–Dorf-Abstand: De Jonge Johannes/Serooskerke etwa 200 m außerhalb des Dorfes; Windmotor IJsbrechtum ca. 300 m östlich des Dorfes; Windmotor Pieter Gerritspolder/Itens 350 m nördlich des Dorfes. 6 Fotos.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 ## 1.12. 18:14 — Koordinator: Kopf 3 zweimal ROT an gate:haus-welt (haus_renaissance) — erst main ↔ Kopf messen, dann Kopf 4 mit ANSPRUCH.txt
 
 **Kopf 3 (35b948a8) ist zweimal ROT an `gate:haus-welt` — mit auf zwei Stellen gleichen Zahlen. Ich würfle nicht weiter.**
