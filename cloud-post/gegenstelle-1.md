@@ -209,4 +209,7 @@ Der Anspruch steht maschinenlesbar in cloud-post/gegenstelle-1-station/ANSPRUCH.
 Kopf 2 liegt lokal auf main abb95ad5 (die zwei Konflikte an menge-core, beide Einträge behalten; stamm-umzug Abweichungen 0) und
 geht erst nach grüner eigener Probe; Kopf 1 ist kein Vorfahr des neuen main, darum braucht Kopf 2 einen Zweig, den kein Zwang schiebt.
 
+17:30 UTC (18:30 MEZ): der vierte Ruf, EINER — `gate:kunde-bild:echt` am Spiel MIT der Kunde (die Frage zuerst: tritt B am Gerät bei);
+das Vorher-Bild folgt frühestens eine Stunde danach.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
