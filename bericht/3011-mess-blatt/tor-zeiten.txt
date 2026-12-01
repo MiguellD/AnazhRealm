@@ -1,2 +1,0 @@
-TOR-ZEITEN am main 92425427 — 0 % (0 von 127 Toren gemessen): der Vorrang des Koordinators (mp-folge-3, Reproduktion) lief davor; das Skript st/mess-nacht.sh misst sie nach (je Tor ≤ 600 s, eine Zeile je Lauf).
-Die Liste: npm-Skripte gate:* mit Cloud-Zeit ≤ 480 s (spec/ci/ci-zeiten.json) oder ohne Zeit — 140 Tore, 127 tauglich, 13 zu lang, 23 ohne Cloud-Zeit.

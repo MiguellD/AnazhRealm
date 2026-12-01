@@ -150,10 +150,49 @@ async function feldGrund(page) {
         const gau = gb
             ? `Gau ${o.gx},${o.gz} Revier ${o.revier}: Antwort Takt ${gb.takt} · bestellt ${gb.bestellt} · im Flug ${gb.flug} · Sperre ${gb.sperre} · Spur ${zs.length ? Math.min(...zs) + "…" + Math.max(...zs) : "leer"} (${zs.length} Zeilen, unten ${gb.spurUnten}, Fall ${gb.spurFall}) · Akte ${gb.aktN}/${halt}`
             : `Gau ${o.gx},${o.gz}: kein Bild`;
-        return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau} · DIAG Faden ${(() => { const Z = st.voxelWorker && st.voxelWorker.__zaehl; if (!Z) return "ohne Zähler"; const j = performance.now(); const f = (T) => Object.entries(T).map(([t, v]) => `${t} ${v.n} (vor ${((j - v.letzt) / 1000).toFixed(1)} s)`).join(", "); return `seit ${((j - Z.ab) / 1000).toFixed(0)} s — aus: ${f(Z.aus)} — ein: ${f(Z.ein)}`; })()}`;
+        return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau}`;
     });
     const zeit = new Promise((ok) => setTimeout(() => ok("die Seite antwortet in 20 s nicht (Haupt-Faden steht)"), 20000).unref());
-    return Promise.race([frage.catch((e) => `Frage warf: ${e.message}`), zeit]);
+    const mitFaden = frage.then(async (satz) => `${satz} · ${await page.evaluate(gauFadenGrund)}`);
+    return Promise.race([mitFaden.catch((e) => `Frage warf: ${e.message}`), zeit]);
+}
+// DER GAU-FADEN IM GRUND (mp-folge 3): die Regel, die den Leser des Gaus ruft (`_kreaturenBereit` vor `_gauTakt`), die letzten
+// Nachrichten des Spions und ein ping an den Faden — ein pong heißt: er rechnet nicht, die Antwort fehlt; keins: er rechnet noch
+async function gauFadenGrund() {
+    const bereit = `Kreaturen bereit ${r._kreaturenBereit()} (Bild ${!!st._weltbildDa}, Wesen aus ${!!r._wesenAusstehend()}, Ofen ${!!r._ofenVorratSteht})`;
+    const w = window.__gauFaden;
+    if (!w)
+        return `${bereit} · Gau-Faden: nie geboren${r._kreaturenBereit() ? "" : " · TÄTER tickFaunaLifecycle: die Uhr des Gesetzes wartet auf das Bild (_kreaturenBereit vor _gauTakt)"}`;
+    const ping = await new Promise((ok) => {
+        const t0 = performance.now();
+        const h = (e) => {
+            if (!e.data || e.data.type !== "pong" || e.data.requestId !== 2e9) return;
+            w.removeEventListener("message", h);
+            ok(`pong nach ${Math.round(performance.now() - t0)} ms`);
+        };
+        w.addEventListener("message", h);
+        w.postMessage({ type: "ping", requestId: 2e9 });
+        setTimeout(() => ok("KEIN pong in 5 s (der Faden rechnet)"), 5000);
+    });
+    const L = window.__gauSpion || [];
+    // der Täter beim Namen: kam der Faden erst mit dem ersten Weltbild (`_weltbildDa`), wartete die Uhr des Gesetzes auf das Bild
+    const geboren = L.find((x) => x[1] === "geboren");
+    const bild = st._weltbildDa ? Math.round(st._weltbildDa) : null;
+    // (geboren binnen 1,5 s nach dem Bild — später geboren wartete er auf etwas anderes, nie auf das Bild)
+    const mitBild = geboren && bild != null && geboren[0] >= bild - 1000 && geboren[0] <= bild + 1500;
+    // … und der Akt vor dem Stand: steht der letzte Auftrag ohne Antwort, und trägt er einen Akt vor dem Takt der letzten
+    // Antwort, rechnet der Faden den Gau ab Takt 0 (die Takte wachsen mit dem Alter der Welt, nie mit der Änderung)
+    const offen = [...L].reverse().find((x) => x[1] === "aus" && x[2] === "gau");
+    const beantwortet = offen && L.some((x) => x[1] === "ein" && x[2] === "gau-result" && x[3] === offen[3]);
+    const taeter =
+        (mitBild
+            ? ` · TÄTER tickFaunaLifecycle: der Gau-Faden kam ${(geboren[0] / 1000).toFixed(1)} s nach dem Laden, erst mit dem ersten Weltbild (${(bild / 1000).toFixed(1)} s) — die Uhr des Gesetzes wartete auf das Bild (_kreaturenBereit vor _gauTakt)`
+            : "") +
+        (offen && !beantwortet && /AB NULL/.test(offen[5])
+            ? ` · TÄTER gauAuftrag (voxel-worker): Auftrag #${offen[3]} T${offen[4]} seit ${((performance.now() - offen[0]) / 1000).toFixed(1)} s ohne Antwort — ${offen[5]}: ein Akt vor dem Stand rechnet den Gau ab Takt 0 neu`
+            : "");
+    const satz = L.slice(-6).map(([t, art, typ, id, takt, x]) => `${(t / 1000).toFixed(1)} s ${art}${typ ? " " + typ : ""}${id ? " #" + id : ""}${takt != null ? " T" + takt : ""}${x ? " (" + x + ")" : ""}`).join(" · ");
+    return `${bereit} · Gau-Faden ${ping}, ${L.length} Nachrichten, die letzten: ${satz}${taeter}`;
 }
 // das Warten einer Seite auf ihren Moment des Felds: reißt die Frist, nennt der Riss Rückstand und Rate (`spurSatz`) und den Grund
 // der Seite (`feldGrund`) — jeder andere Wurf bricht ebenso laut, nie still
@@ -161,7 +200,21 @@ function feldWarten(page, fn, label, arg) {
     const t0 = Date.now();
     return waitFor(page, fn, label, arg).catch(async (e) => {
         if (!/stand nach/.test(e.message)) throw e;
-        throw new Error(`${e.message} — ${spurSatz(t0)} — Grund der Seite: ${await feldGrund(page)}`);
+        const grund = await feldGrund(page);
+        // DER NACHLAUF DES GAUS (mp-folge 3): nach dem Riss schaut die Linse weiter (MP_SYNC_NACHLAUF_S, Standard 120 s; 0 ohne),
+        // wann der Gau-Faden der Seite seine erste Antwort gibt und was er dafür rechnete (Feld, Hydro-Kacheln, Takte) — die Zahl
+        // hinter „der Faden rechnet“
+        const nachS = Number(process.env.MP_SYNC_NACHLAUF_S ?? 120);
+        const erste = () => (window.__gauSpion || []).find((x) => x[1] === "ein" && x[2] === "gau-result");
+        const nach =
+            nachS > 0
+                ? await page
+                      .waitForFunction(erste, { timeout: nachS * 1000, polling: 1000 })
+                      .then(() => page.evaluate(erste))
+                      .catch(() => null)
+                : null;
+        const nachSatz = nach ? `erste Gau-Antwort ${(nach[0] / 1000).toFixed(1)} s nach dem Laden der Seite: ${gauSatz([nach])}` : `keine Gau-Antwort binnen ${nachS} s nach dem Riss`;
+        throw new Error(`${e.message} — ${spurSatz(t0)} — Grund der Seite: ${grund} — NACHLAUF: ${nachSatz}`);
     });
 } // das Warten auf denselben Moment des Felds: wie oft, das längste in ms
 
@@ -205,6 +258,52 @@ function netzLog() {
             };
     }
 }
+// DER SPION DES GAU-FADENS (mp-folge 3; Seite, vor ihrem ersten Skript, über jeden Reload): die Geburt des Fadens „gau“
+// (`_gauFrage`), jede Nachricht an ihn und jede Antwort mit ihrer Zeit (ms seit dem Laden der Seite), dem Takt und der Rechnung
+// des Fadens (`zeit`: Feld, Hydro-Kacheln, Takte, ab Null) — der Grund eines stehenden Felds nennt, ob der Gau rechnet oder schweigt
+function gauSpion() {
+    const W = window.Worker;
+    const L = (window.__gauSpion = []);
+    const S = {}; // je Gau „gx,gz“: die Akte des letzten Auftrags, der Takt der letzten Antwort
+    const jetzt = () => Math.round(performance.now());
+    window.Worker = class extends W {
+        constructor(url, opt) {
+            super(url, opt);
+            if (!opt || opt.name !== "gau") return;
+            window.__gauFaden = this;
+            L.push([jetzt(), "geboren"]);
+            this.addEventListener("message", (e) => {
+                const m = e.data || {};
+                const z = m.zeit;
+                const satz = z ? `feld ${Math.round(z.feldMs)} ms, hydro ${Math.round(z.hydroMs)} ms (${z.kacheln} Kacheln), ${z.takte} Takte ${Math.round(z.rechenMs)} ms${z.abNull ? ", AB NULL" : ""}` : "";
+                L.push([jetzt(), "ein", m.type, m.requestId | 0, m.takt ?? null, satz]);
+                if (m.type === "gau-result" && S[m.gx + "," + m.gz]) S[m.gx + "," + m.gz].takt = m.takt;
+            });
+        }
+        postMessage(m, t) {
+            if (this === window.__gauFaden) {
+                // DER AKT VOR DEM STAND (voxel-worker `gauAuftrag`: ein Auftrag mit einem Akt vor dem Takt, den der Gau schon
+                // rechnete, rechnet ab Takt 0): je Gau die Akte des letzten Auftrags und der Takt der letzten Antwort — die erste
+                // Stelle, an der die Reihe abweicht, und ihr Takt
+                let notiz = m && m.stand ? m.stand.byteLength + " B Stand" : "";
+                if (m && m.type === "gau") {
+                    const k = m.gx + "," + m.gz;
+                    const vor = S[k] || { akte: [], takt: -1 };
+                    const zeilen = (m.akte || []).map((a) => JSON.stringify(a));
+                    let i = 0;
+                    while (i < vor.akte.length && i < zeilen.length && vor.akte[i] === zeilen[i]) i++;
+                    if (i < zeilen.length && vor.takt >= 0 && m.akte[i].takt < vor.takt)
+                        notiz = `Akt #${i} von ${zeilen.length} am Takt ${m.akte[i].takt} vor dem Stand T${vor.takt}: AB NULL`;
+                    S[k] = { akte: zeilen, takt: vor.takt };
+                }
+                L.push([jetzt(), "aus", m && m.type, (m && m.requestId) | 0, m && m.takt != null ? m.takt : null, notiz]);
+            }
+            return super.postMessage(m, t);
+        }
+    };
+}
+const gauSatz = (L) =>
+    L.map(([t, art, typ, id, takt, x]) => `${(t / 1000).toFixed(1)} s ${art}${typ ? " " + typ : ""}${id ? " #" + id : ""}${takt != null ? " T" + takt : ""}${x ? " (" + x + ")" : ""}`).join(" · ");
 // DIE PUMPE (Seite, vor ihrem ersten Skript, über jeden Reload): unter dem Null-Renderer ruft niemand den Loop
 // (`setAnimationLoop` ist dort leer) — ein Zeitgeber je 16 ms tut es, sobald die Welt ihn trägt; ein verborgener Tab tickt
 // mit (Puppeteer startet Chrome ohne Hintergrund-Drosselung der Zeitgeber, ChromeLauncher `--disable-background-timer-throttling`)
@@ -260,26 +359,29 @@ function abdruck(bauten, nahe) {
             e.studioOv || null,
         ]);
     const boden = edits.map(([, , x, y, z]) => [r._terrainDensityAt(x, y, z), r._voxelSurfaceY(x, z)]);
-    // DIAG (mp-folge 3): je Edit die Basis aus dem Spalten-Gedächtnis gegen die frische Spalte des Kerns, und die Felder der Spalte
-    const GK = globalThis.__gelaendeCore, LK = r._gelaende();
-    const kurz = (v) => (typeof v === "number" ? +v.toFixed(4) : v == null ? null : typeof v === "object" ? (Array.isArray(v) ? "arr" + v.length : "obj:" + Object.keys(v).length) : String(v));
-    const diag = edits.map(([, , x, y, z]) => {
-        const sp = GK.dichteSpalte(LK, x, z, {});
-        const f = {};
-        for (const k of Object.keys(sp)) f[k] = kurz(sp[k]);
-        return { gedaechtnis: +r._terrainBaseDensityAt(x, y, z).toFixed(4), frisch: +GK.dichteBasis(x, y, z, Object.assign(sp, { keller: r._kellerLage(x, z) })).toFixed(4), f };
-    });
-    const kachelSumme =
-        [...(st.hydroTiles || new Map()).entries()].map(([k, h]) => k + ":" + (h ? h.fluesse + "/" + h.seen + "/" + Object.keys(h).length : "null")).sort().join(" ") +
-        ` · bestellt [${[...(r._hydroBestellt || new Map())].map(([k, e]) => k + (e.gepostet ? "" : "~ungepostet")).join(" ")}] · Welt ${r._hydroWelt} · offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ` +
-        (() => {
-            const Z = st.voxelWorker && st.voxelWorker.__zaehl;
-            if (!Z) return "ohne Zähler";
-            const j = performance.now();
-            const f = (T) => Object.entries(T).map(([t, v]) => `${t} ${v.n} (vor ${((j - v.letzt) / 1000).toFixed(1)} s)`).join(", ");
-            return `Faden seit ${((j - Z.ab) / 1000).toFixed(0)} s — aus: ${f(Z.aus)} — ein: ${f(Z.ein)}`;
-        })() +
-        ` · Spieler ${st.playerMesh ? st.playerMesh.position.x.toFixed(0) + "," + st.playerMesh.position.z.toFixed(0) : "?"}`;
+    // (e) DIE HÖHE DER SPALTE unter und mit dem Erdbau der Orte (mp-folge 3): gelaende-core `hoehe` legt den Erdbau als letzten
+    // Term auf das Erbgut — weicht nur die Höhe mit ihm ab, trägt eine Seite einen Ort, den die andere (noch) nicht legte
+    const [GK, LK] = [globalThis.__gelaendeCore, r._gelaende()];
+    const ohneErdbau = Object.create(LK, { erdbau: { value: null } });
+    const hoehen = edits.map(([, , x, , z]) => [+GK.hoehe(ohneErdbau, x, z, true).toFixed(4), +GK.hoehe(LK, x, z, true).toFixed(4)]);
+    // je Ort sein Schlüssel, die Zahl seiner Splats und ihr Abdruck (ein Ort, dessen Plan auf der anderen Seite auf anderem Grund
+    // entstand, trägt denselben Schlüssel mit anderem Abdruck), die Folge der Schlüssel (die Reihe, in der die Orte lagen) und je
+    // Edit die Flächen, auf denen er liegt ([Schlüssel, Höhe] — gelaende-core `erdbauY` über dem Erdbau EINES Orts, d = 0)
+    const E = st.worldMeta.erdbau || {};
+    const hash = (s) => {
+        let h = 5381;
+        for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+        return h.toString(16);
+    };
+    const kurz = (k) => k.slice(0, 70) + "#" + (Array.isArray(E[k]) ? E[k].length + "#" + hash(JSON.stringify(E[k])) : "?");
+    const erdbau = Object.keys(E).sort().map(kurz);
+    const erdbauFolge = Object.keys(E).map((k) => k.slice(0, 40));
+    const normJe = Object.keys(E)
+        .filter((k) => Array.isArray(E[k]) && E[k].length)
+        .map((k) => [k.slice(0, 40), GK.erdbauNormal(E[k])]);
+    const flaechen = edits.map(([, , x, , z]) =>
+        normJe.map(([k, N]) => [k, GK.erdbauY(N, x, z, NaN)]).filter(([, y]) => y === y).map(([k, y]) => [k, +y.toFixed(4)])
+    );
     const wt = st.weatherTransition;
     const wetter = JSON.stringify([st.weather, wt && [wt.from, wt.to, wt.startedAt, wt.dauer]]);
     const stand = r._lebenImStand(nahe);
@@ -343,7 +445,7 @@ function abdruck(bauten, nahe) {
         h = Math.imul(h ^ u[1], 16777619) >>> 0;
     }
     const welt = P.size + ":" + h.toString(16);
-    return { diag, kachelSumme, heimSumme: st.hydrosphere ? st.hydrosphere.fluesse + "/" + st.hydrosphere.seen : null, takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, hoehen, erdbau, erdbauFolge, flaechen, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -540,15 +642,16 @@ function bodenBefund(A, B) {
     const [ka, kb] = [kach(A), kach(B)];
     const nurA = [...ka].filter((k) => !kb.has(k)), nurB = [...kb].filter((k) => !ka.has(k));
     const erst = { i, edit: A.edits[i], A: A.boden[i], B: B.boden[i], kachelnNurA: nurA, kachelnNurB: nurB, kacheln: [ka.size, kb.size] };
-    // DIAG: alle Stellen — Gedächtnis ↔ frisch je Seite, und welche Felder der frischen Spalte A ↔ B abweichen
-    const zeilen = [];
-    for (let k = 0; k < a.length; k++) {
-        if (a[k] === b[k]) continue;
-        const [da, db] = [A.diag[k], B.diag[k]];
-        const felder = Object.keys(da.f).filter((f) => JSON.stringify(da.f[f]) !== JSON.stringify(db.f[f])).map((f) => f + " " + JSON.stringify(da.f[f]) + "↔" + JSON.stringify(db.f[f]));
-        zeilen.push(`DIAG #${k} ${JSON.stringify(A.edits[k])} A ged ${da.gedaechtnis} fr ${da.frisch} · B ged ${db.gedaechtnis} fr ${db.frisch} · Felder ${felder.join(" | ") || "gleich"}`);
-    }
-    console.log(zeilen.join("\n") + `\nDIAG Kacheln A ${A.kachelSumme} · B ${B.kachelSumme} · Heim A ${A.heimSumme} · B ${B.heimSumme}`);
+    // die Höhe der Spalte [ohne Erdbau, mit] je Seite und die Orte des Erdbaus, die nur eine Seite trägt (mp-folge 3)
+    const [ea, eb] = [new Set(A.erdbau || []), new Set(B.erdbau || [])];
+    Object.assign(erst, {
+        hoehe: { A: A.hoehen && A.hoehen[i], B: B.hoehen && B.hoehen[i] },
+        erdbauNurA: [...ea].filter((k) => !eb.has(k)).slice(0, 6),
+        erdbauNurB: [...eb].filter((k) => !ea.has(k)).slice(0, 6),
+        erdbau: [ea.size, eb.size],
+        flaechen: { A: A.flaechen && A.flaechen[i], B: B.flaechen && B.flaechen[i] },
+        folge: { A: A.erdbauFolge, B: B.erdbauFolge },
+    });
     return ` — Boden: ${anders} von ${a.length} Edit-Stellen anders, erste ${JSON.stringify(erst)}`;
 }
 // (e) DIE KOLLISION DER KENNUNG (mp-folge 2, eine eigene Klasse): dieselbe Kennung trägt auf A und B verschiedene Werke — eine
@@ -624,15 +727,6 @@ const SCHUB_GESETZ = { reserve: 2, aufhol: 10, fixMs: 1000 / 60 }; // das Gesetz
 // Im Seiten-Kontext (der Loop läuft über die Pumpe, der Null-Renderer zeichnet nichts): die Probe hängt am Spiel-Takt
 // `p2pTick` und am Empfang `_p2pMsgPos`.
 function installiere(alteTuer) {
-    // DIAG (mp-folge 3): was der Voxel-Faden ab hier abschickt und beantwortet, je Art (Zahl, letzte Zeit)
-    const VW = r.state.voxelWorker;
-    if (VW && !VW.__zaehl) {
-        const Z = (VW.__zaehl = { aus: {}, ein: {}, ab: performance.now() });
-        const zaehl = (T, t) => ((T[t] = T[t] || { n: 0, letzt: 0 }), T[t].n++, (T[t].letzt = performance.now()));
-        VW.addEventListener("message", (e) => zaehl(Z.ein, (e.data && e.data.type) || "?"));
-        const pm = VW.postMessage.bind(VW);
-        VW.postMessage = (m, t) => (zaehl(Z.aus, (m && m.type) || "?"), pm(m, t));
-    }
     r.state.p2p.lockstepDebug = true; // die Spuren des Leibs (A je seq, der Ghost bei B) für (e)
     const mp = (window.__mp = {
         peerTakte: 0,
@@ -754,6 +848,7 @@ async function seite(browser, name, alteTuer) {
     await page.evaluateOnNewDocument(netzLog);
     await page.evaluateOnNewDocument(seitenPumpe);
     await page.evaluateOnNewDocument(aktSpion);
+    await page.evaluateOnNewDocument(gauSpion);
     await page.goto(PAGE_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     const da = () =>
         !!r &&
@@ -1748,6 +1843,11 @@ hauptLauf(async () => {
         // DERSELBE MOMENT auf beiden Seiten: die Welt-Uhr lief weiter, seit A seinen Abdruck der Akte nahm — unter Last stand B
         // im Reload bis 79 s, und der Zug wechselt je WETTER_ZUG_SEK (120 s); Edits, Bauten und Boden stehen seit den Akten still
         const [jetztA, R] = nachReload ? await moment(g.a) : [];
+        // DER GAU NACH DEM RELOAD (mp-folge 3): Geburt, erste Bestellungen und Antworten des Gau-Fadens von B (ms seit dem Reload) —
+        // und dieselben von A seit seinem Boot: was der Faden vor seiner ersten Antwort rechnet (Feld, Hydro-Kacheln, Takte)
+        const [gauA, gauB] = await Promise.all([pageA, pageB].map((p) => p.evaluate(() => window.__gauSpion || []).catch(() => [])));
+        console.log(`  GAU B nach dem Reload (${gauB.length} Nachrichten): ${gauSatz(gauB.slice(0, 6))}`);
+        console.log(`  GAU A seit dem Boot (${gauA.length} Nachrichten): ${gauSatz(gauA.slice(0, 4))}`);
         const rg = R && gleichIn(R, jetztA);
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",

@@ -2813,17 +2813,8 @@ class AnazhRealm_vegetation_baum {
             }
             // die Leerlauf-Bewegung in Sekunden der Bild-Uhr (w28-welt-uhr): bis hier las sie den rAF-Stempel ÷ 1000 — Rad, Segel und
             // Wirbel drehten sich tausendfach verlangsamt, sie standen
-            // DAS RAD DER ARCHITEKTUR DREHT SEIN TRIEB (energie#2): der Winkel aus Wind oder Abfluss am Ort (`_muehleWinkel`; die
-            // Rad-Rolle liest die Phase × 1,6) — die Mühle steht in der Flaute
             if (entry.mesh.userData._idleMotion) {
-                const winkel = this._muehleWinkel(entry, entry.mesh.userData._idleMotion, currentTime);
-                this._animateCompoundMotion(
-                    entry.mesh,
-                    entry.mesh.userData._idleMotion,
-                    currentTime,
-                    winkel / 1.6,
-                    false
-                );
+                this._animateCompoundMotion(entry.mesh, entry.mesh.userData._idleMotion, currentTime, 0, false);
             }
         }
     }

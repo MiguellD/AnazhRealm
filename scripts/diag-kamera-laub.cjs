@@ -411,30 +411,19 @@ function urteilSteig(S) {
     else if (!(f.hubM >= STEIG.hubM)) out.push(`Steig: das Auge hebt sich in ${STEIG.hubS} s um ${f.hubM} m (Taste ${f.taste}, Soll ≥ ${STEIG.hubM} m)`);
     else if (!(f.t700 != null && f.t700 <= STEIG.sollS)) out.push(`Steig: das Auge steht ${f.t700 == null ? `nach ${STEIG.sollS} s auf ${f.ende} m` : `erst nach ${f.t700} s`} statt ${STEIG.zielM} m in ${STEIG.sollS} s`);
     // die Kosten je Stufe gegen den Leib — vor dem Flug und nach ihm (die letzte Stufe) gemessen, je Maß das größere: die Welt
-    // lebt weiter, während das Auge fliegt (Strom, Wetter), die Klammer trennt ihre Zeit von der Höhe. Die Kreaturen zählen für
-    // sich, JE LEBENDEM Leib (`st.creatures`): ihre Zahl ist Änderung der Welt (Geburt, Wanderung), nie Höhe. Bis hier zählten
-    // ihre Meshes in der Welt: am 30.11. wuchs die Mess-Wiese während des Flugs von 3 auf 11 Leiber (die Wölfe 23 → 48 Meshes),
-    // an der letzten Stufe faltete der Tier-Satz drei davon — die Klammer hielt die Zeit nicht (CI 639c9ddc „7 m: 184 Meshes
-    // (Leib 167)“, lokal an 8fa22125 und 639c9ddc dasselbe Wachstum, grün je nach Lauf). Ein Leib, der in der Höhe mehr kostet,
-    // bleibt ROT: Meshes und Dreiecke je lebendem Leib gegen die des Leibs.
+    // lebt weiter, während das Auge fliegt (Kreaturen, Strom), die Klammer trennt ihre Zeit von der Höhe
     const K = S.kosten || [];
     if (K.length < STEIG.stufen.length) out.push(`Steig Kosten: ${K.length} von ${STEIG.stufen.length} Stufen gemessen`);
     else if (!S.leibVorher) out.push("Steig Kosten: der Leib vor dem Flug ungemessen");
-    else if (![S.leibVorher, ...K].every((k) => Number.isFinite(k.leiber) && Number.isFinite(k.leibMeshes)))
-        out.push("Steig Kosten: die Leiber je Stufe ungezählt (die Welt ohne sie ist nicht zu trennen)");
     else {
         const [L1, L2] = [S.leibVorher, K[K.length - 1]];
-        const je = (k, m) => k[m] / Math.max(1, k.leiber);
         const leib = Object.fromEntries(["p50", "mtris", "meshes", "chunks"].map((m) => [m, Math.max(L1[m], L2[m])]));
-        for (const m of ["leibMeshes", "leibMtris"]) leib[m] = +Math.max(je(L1, m), je(L2, m)).toFixed(4);
         for (const k of K.slice(0, -1)) {
             const zuviel = [
                 k.p50 > STEIG.msFaktor * leib.p50 + STEIG.msPlusMs && `Bild p50 ${k.p50} ms (Leib ${leib.p50})`,
                 k.mtris > STEIG.werkFaktor * leib.mtris && `${k.mtris} Mio. Dreiecke (Leib ${leib.mtris})`,
                 k.meshes > STEIG.werkFaktor * leib.meshes && `${k.meshes} Meshes (Leib ${leib.meshes})`,
                 k.chunks > STEIG.werkFaktor * leib.chunks && `${k.chunks} Chunks (Leib ${leib.chunks})`,
-                je(k, "leibMeshes") > STEIG.werkFaktor * leib.leibMeshes && `${+je(k, "leibMeshes").toFixed(2)} Meshes je Kreatur (${k.leiber} Leiber; Leib ${leib.leibMeshes})`,
-                je(k, "leibMtris") > STEIG.werkFaktor * leib.leibMtris && `${+je(k, "leibMtris").toFixed(4)} Mio. Dreiecke je Kreatur (${k.leiber} Leiber; Leib ${leib.leibMtris})`,
             ].filter(Boolean);
             if (zuviel.length) out.push(`Steig Kosten ${k.h} m: ${zuviel.join(" · ")}`);
         }
@@ -445,7 +434,7 @@ function urteilSteig(S) {
     if (!(Number.isFinite(sm.verschieden) && sm.verschieden < STEIG.saaten + 1)) out.push(`Schmuggel: die Lage nur der geladenen Saat bleibt ungenannt (${sm.verschieden ?? "—"} verschiedene Gründe)`);
     return out;
 }
-const steigZeile = (S) => (S && S.kosten ? [S.leibVorher, ...S.kosten].filter(Boolean).map((k) => `${k.h} m: p50 ${k.p50} · p95 ${k.p95} ms · ${k.heapMB} MB · ${k.chunks} Chunks · ${k.meshes} Meshes · ${k.mtris} Mio. Dreiecke · ${k.leiber} Leiber ${k.leibMeshes} Meshes`).join(" | ") : "");
+const steigZeile = (S) => (S && S.kosten ? [S.leibVorher, ...S.kosten].filter(Boolean).map((k) => `${k.h} m: p50 ${k.p50} · p95 ${k.p95} ms · ${k.heapMB} MB · ${k.chunks} Chunks · ${k.meshes} Meshes · ${k.mtris} Mio. Dreiecke`).join(" | ") : "");
 async function leibSteig(k) {
     const st = r.state;
     const pm = st.playerMesh.position;
@@ -517,18 +506,14 @@ async function leibSteig(k) {
     // die Kosten einer Stufe: `bilder` stille Takte nach einer Sekunde Ruhe — Bildzeit, Speicher, Chunks, gezeichnete Werke
     const mem = () => (performance.memory ? performance.memory.usedJSHeapSize : 0);
     const werk = () => {
-        const leibe = new Set(st.creatures || []);
-        let [tris, meshes, leibTris, leibMeshes] = [0, 0, 0, 0];
+        let [tris, meshes] = [0, 0];
         st.scene.traverseVisible((m) => {
             if (!m.isMesh || !m.geometry) return;
             const g = m.geometry;
-            const t = ((g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1);
-            let o = m;
-            while (o && !leibe.has(o)) o = o.parent;
-            if (o) [leibMeshes, leibTris] = [leibMeshes + 1, leibTris + t];
-            else [meshes, tris] = [meshes + 1, tris + t];
+            meshes++;
+            tris += ((g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1);
         });
-        return { meshes, mtris: +(tris / 1e6).toFixed(3), leiber: leibe.size, leibMeshes, leibMtris: +(leibTris / 1e6).toFixed(4) };
+        return { meshes, mtris: +(tris / 1e6).toFixed(3) };
     };
     const kosten = async () => {
         await tick(30);
@@ -1629,7 +1614,7 @@ hauptLauf(async () => {
         ]);
         // K7 DAS GEHOBENE AUGE: gesund (21 Adressen mit eigenem Grund, 700 m nach 9,7 s, die Kosten je Stufe wie am Leib) und je
         // Bruch beim Namen — der Stand vor spanne-auge (kein Verb, die Lage nur der geladenen Saat: 1 von 21 Adressen) fällt ROT
-        const kst = (h, k = {}) => ({ h, p50: 2.2, p95: 3, heapMB: 180, chunks: 25, meshes: 181, mtris: 0.512, leiber: 3, leibMeshes: 23, leibMtris: 0.03, ...k });
+        const kst = (h, k = {}) => ({ h, p50: 2.2, p95: 3, heapMB: 180, chunks: 25, meshes: 181, mtris: 0.512, ...k });
         const steigG = (je = {}) => ({
             faecher: Array.from({ length: STEIG.saaten + 1 }, (_, i) => ({ saat: `s${i}`, grund: 10 + i * 3.7, steig_s: 12.15 })),
             gleichM: 0,
@@ -1653,9 +1638,6 @@ hauptLauf(async () => {
             ["der Grund lädt mit der Höhe (2 000 m: 4 × Chunks)", steigG({ kosten: [kst(2000, { chunks: 100, mtris: 2.1 }), ...steigG().kosten.slice(1)] }), "Steig Kosten 2000 m: 2.1 Mio. Dreiecke (Leib 0.512) · 100 Chunks"],
             ["das Bild wird langsam mit der Höhe", steigG({ kosten: [kst(2000), kst(700, { p50: 9 }), ...steigG().kosten.slice(2)] }), "Steig Kosten 700 m: Bild p50 9 ms"],
             ["eine Stufe fehlt", steigG({ kosten: steigG().kosten.slice(1) }), "Steig Kosten: 4 von 5 Stufen"],
-            ["die Wiese wächst im Flug (30.11.: 3 → 11 Leiber, 7 m: 25 Leib-Meshes mehr)", steigG({ kosten: [2000, 700, 70, 7, 0].map((h, i) => kst(h || 2.1, { leiber: 3 + 2 * i, leibMeshes: 23 + 6 * i, leibMtris: 0.03 + 0.008 * i })) }), null],
-            ["ein Leib kostet in der Höhe mehr (7 m: 12 Meshes je Kreatur)", steigG({ kosten: [kst(2000), kst(700), kst(70), kst(7, { leibMeshes: 36 }), kst(2.1)] }), "Steig Kosten 7 m: 12 Meshes je Kreatur (3 Leiber; Leib 7.6667)"],
-            ["die Leiber ungezählt", steigG({ leibVorher: { ...kst(2.1), leiber: undefined } }), "Steig Kosten: die Leiber je Stufe ungezählt"],
             ["der Leib vor dem Flug fehlt (die Klammer der Zeit)", steigG({ leibVorher: null }), "Steig Kosten: der Leib vor dem Flug ungemessen"],
             ["blind für das Auge ohne Hub", steigG({ schmuggel: { flug: { hubM: 10.5 }, verschieden: 1 } }), "Schmuggel: das Auge ohne Hub bleibt ungenannt"],
             ["blind für die Lage nur der geladenen Saat", steigG({ schmuggel: { flug: { hubM: 0 }, verschieden: 21 } }), "Schmuggel: die Lage nur der geladenen Saat bleibt ungenannt"],

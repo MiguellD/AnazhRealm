@@ -2584,8 +2584,12 @@ async function lebenBuehnen() {
             if (r._gauFadenStand) r._gauFadenStand.worker.terminate();
             r._gauFadenStand = null;
         };
-        // G3 — Faden A: ohne Akt, mit Akt; Faden B (frisch geboren): mit Akt, ohne Akt
-        const [a0, a1] = [await stand([]), await stand(AKT)];
+        // G3 — Faden A: ohne Akt, mit Akt; Faden B (frisch geboren): mit Akt, ohne Akt. Der Akt am Takt T1 kommt bei A NACH dem
+        // Lauf bis T2 (ein Akt nach seinem Takt, mp-folge 3): A rechnet ab dem Punkt des Laufs vor T1 (voxel-worker `GAU_PUNKT`,
+        // `zeit.abPunkt`), B ab Takt 0 — derselbe Gau, Byte für Byte
+        const a0 = await stand([]);
+        const h1 = await frage(T2, AKT, { packen: true });
+        const a1 = h1.stand;
         neuerFaden();
         const [b1, b0] = [await stand(AKT), await stand([])];
         z.g3 = {
@@ -2594,6 +2598,12 @@ async function lebenBuehnen() {
             bytes: a0.length,
             hash: fnv(a0),
             hashAkt: fnv(a1),
+            punkt: h1.zeit.abPunkt ?? null,
+            abNull: !!h1.zeit.abNull,
+            takte: h1.zeit.takte,
+            punktMs: h1.zeit.punktMs ?? null,
+            t1: T1,
+            t2: T2,
         };
         if (TT.includes("gau-akt")) {
             const c1 = await unter(
@@ -2910,6 +2920,10 @@ function lebenUrteil(name, z, soll) {
             `zwei Fäden geben nicht denselben Gau (Stand ${z.g3.hash} · mit Akt ${z.g3.hashAkt}, ${z.g3.bytes} Bytes)`
         );
         soll(z.g3.akt, `der Akt ändert den Gau nicht: der Stand mit EINEM Akt „aus“ ist der ohne (${z.g3.hash})`);
+        soll(
+            !z.g3.abNull && z.g3.punkt != null && z.g3.punkt <= z.g3.t1 && z.g3.takte === z.g3.t2 - z.g3.punkt && z.g3.takte < z.g3.t2,
+            `der Akt nach seinem Takt rechnet den Gau ab Takt 0 (ab Null ${z.g3.abNull}, ab Punkt ${z.g3.punkt}, ${z.g3.takte} Takte bis ${z.g3.t2}) — Täter gauAuftrag (voxel-worker): ein Akt vor dem Stand kostet das Alter der Welt statt der Änderung`
+        );
         soll(
             z.g4.gleich && z.g4.geradeaus && z.g4.takte === z.g4.soll,
             `der Stand des Gaus reist nicht: heraus, herein, weiter ≠ geradeaus (gleich ${z.g4.gleich}, geradeaus = erster Lauf ${z.g4.geradeaus}, ${z.g4.takte} von ${z.g4.soll} Takten ab dem Stand, ${z.g4.bytes} Bytes)`
@@ -4038,7 +4052,7 @@ if (process.argv.includes("--gau")) {
             `C2a — der Gau im Faden · Gau (0, 0) der Heimat, 48 × 48 Regionen · zwei Boote`,
             `${farbe(uA.ok && uB.ok)} G1 der B4-Lauf aus dem Faden: Wolf je 4 Jahre ${A.wolf.join(" ")} · Beute ${A.reh.join(" ")} · Land ${A.feld.land} · Zellen ${A.feld.zellen} · Σ K ${A.feld.kSumme}${uA.ok ? "" : " — " + uA.grund}`,
             `${farbe(Math.max(A.haupt.maxMs, B.haupt.maxMs) <= 1)} G2 Haupt-Faden je Ruf des Wirts: längste Arbeit ${A.haupt.maxMs} ms (${A.haupt.wo}, ${A.haupt.rufe} Rufe) · zweites Boot ${B.haupt.maxMs} ms (${B.haupt.wo}, ${B.haupt.rufe} Rufe) — Soll ≤ 1 ms; die Geburt des Wirts (Masse des Gusses) ${A.spiel.wirtMs} · ${B.spiel.wirtMs} ms`,
-            `${farbe(boote && A.g3.gleich && A.g3.akt && B.g3.gleich && B.g3.akt)} G3 Determinismus: Boot 1 ${A.g3.hash} · Boot 2 ${B.g3.hash} (ohne Akt) · mit EINEM Akt „aus“ am Takt 100 ${A.g3.hashAkt} · ${B.g3.hashAkt} · je Boot zwei Fäden gleich ${A.g3.gleich} · ${B.g3.gleich} · ${A.g3.bytes} Bytes am Takt 160`,
+            `${farbe(boote && A.g3.gleich && A.g3.akt && B.g3.gleich && B.g3.akt)} G3 Determinismus: Boot 1 ${A.g3.hash} · Boot 2 ${B.g3.hash} (ohne Akt) · mit EINEM Akt „aus“ am Takt 100 ${A.g3.hashAkt} · ${B.g3.hashAkt} · je Boot zwei Fäden gleich ${A.g3.gleich} · ${B.g3.gleich} · ${A.g3.bytes} Bytes am Takt 160 · der Akt nach seinem Takt ab Punkt ${A.g3.punkt} (${A.g3.takte} Takte, Punkte ${A.g3.punktMs != null ? A.g3.punktMs.toFixed(1) : "?"} ms)`,
             `${farbe(A.g4.gleich && B.g4.gleich)} G4 Stand-Rundreise: heraus am Takt 100 (${A.g4.bytes} Bytes), herein, ${A.g4.takte} Takte weiter = geradeaus ${A.g4.gleich} · ${B.g4.gleich} · am Stand der Seite (die Akte im Leben des Stands, ${A.stand.zeichen} Zeichen je Akt-Reihe): speichern, laden, ab der Saat weiter = geradeaus ${A.stand.gleich} · ${B.stand.gleich}`,
             `G5 Kosten im Faden: Feld des Gaus ${A.zeit.feldS} s (davon ${A.zeit.kacheln} Hydro-Kacheln ${A.zeit.hydroS} s) · zweites Boot ${B.zeit.feldS} s · ${A.zeit.msJeJahr} · ${B.zeit.msJeJahr} ms je Jahres-Schritt über die ersten 36 Jahre`,
             ...(A.aufholen || []).map(
