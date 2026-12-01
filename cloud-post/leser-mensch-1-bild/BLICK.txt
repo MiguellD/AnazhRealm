@@ -1,0 +1,20 @@
+Bildpaar leser-mensch-1 Kopf 2 — der Zug der Stadt (mensch.menge.kollektiv#3)
+vorher: main ff161c955c5454684f0311725749bf2d18b82a1a · nachher: main ff161c95 + Kopf leser-mensch-1 (WIP ea43926)
+Ort: Messort stadt-voll (werkbank umstellen --ort stadt-voll), Fest-Tag (Tag der Prozesse ≡ 6 mod 7), Uhr 17,3 → nach 30 + 90 Takten 17:21.
+Kamera: Spieler 762 / 445,5 (Augenhöhe), Blick auf 740 / 443, Neigung −0,1 rad — die Gasse, durch die der Zug zum Platz zieht.
+Gerät: Cloud, swiftshader; der echte Renderer auf dem WebGL2-Rückfall (der EINE forceWebGL-Hook wie gate:webgl-probe), Schuss vom
+X-Schirm (1920 × 1080). Unter WebGPU stürzt swiftshader den GPU-Prozess am Start (schwarzer Schirm).
+Was man sieht: vorher drei einzelne Gänger; nachher die Spitze des Zugs in Reihen zu viert (18 Gerufene mit Leib der Nah-Wahl).
+Ehrlich: dahinter zeichnet der Satz der Gestalt unter dem WebGL2-Rückfall in diesem Lauf nichts Sichtbares — die Länge des Zugs
+(270 m, 1 213 Gerufene) trägt die Zahl des Lesers, nicht dieses Bild.
+
+DREIER (Koordinator 13:03): dreier-referenz-vorher-nachher.jpg = Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (je 960 × 540).
+Referenz: referenz-shibuya.jpg — „Shibuya Station (52638329700)“, Dick Thomas Johnson from Tokyo, Japan, CC BY 2.0
+(https://creativecommons.org/licenses/by/2.0/), https://commons.wikimedia.org/wiki/File:Shibuya_Station_(52638329700).jpg —
+Bogen stadt-grossstadt #24 (Zweig `koordination`). Im Dreier auf 16:9 beschnitten (1280 × 720 ab y 90), sonst unverändert.
+Gleiches Motiv: eine Menge mit gemeinsamem Akt (Kundgebung) im Straßenraum der Stadt, Blick auf Augenhöhe.
+Was das Foto trägt und das Spiel nicht (das nächste Teilsystem, benannt): (1) die DICHTE dahinter — im Foto eine geschlossene Wand
+aus Leibern bis zur Tiefe, im Spiel endet der Zug sichtbar an der Nah-Wahl (BW.nahM 8 m, nahLeiber 20), der Satz der Gestalt
+zeichnet unter WebGL2 nichts; (2) Gegenstände in der Hand — Schilder, Fahnen, Banner (der Zug trägt keine); (3) Vielfalt der
+Kleidung und Haltung (Jacke, Tasche, Maske, Blick aufs Telefon; im Spiel ein Schnitt je Rolle); (4) Zuschauer am Rand, die nicht
+mitgehen (im Spiel steht nur der Kordon). Das Kopf-Menü und das Übersetzungs-Fenster oben rechts sind Browser-/HUD-Rahmen, nicht Welt.
