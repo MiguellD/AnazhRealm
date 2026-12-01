@@ -207,6 +207,33 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Der Anspruch des Kopfs: `cloud-post/leser-rest-1-station/ANSPRUCH.txt` (karte2.planet.kosmos.eigengesetz#1), der Kandidat
   `kandidat-kosmos.diff` gegen die Station im Zweig `punkte-maschine` (S1: 20 Versuche Fall, Wurf, Pendel im Wechsel).
 
+## Probe e53b3c8b (Radeon 890M, 18:20 MEZ) — das Pendel im Bild, der erste Versuch blind (WIP 0d9a264c)
+
+- gate:fall-bild:echt ROT 150 s allein am ersten Pendel: pendel g −1,62 „0 Bilder mit dem Pendel“. Die drei folgenden Pendel GRÜN: g −3,71
+  im Bild 3,711 (+0,02 %), g −8,87 8,894 (+0,27 %), g −24,79 24,851 (+0,25 %), Rest ≤ 0,0014 rad; Fall −4,23 / −4,38 / −4,14 %, Wurf −2,39 /
+  −3,85 / −3,55 % (3,04–3,07 m/s). bild:wiese@0.5 GRÜN (Luma 95,6, nahWiese 43,4 %), gate:webgl-probe GRÜN.
+- Täter beim Namen: das erste Pendel einer Sitzung zeichnet unter WebGPU erst, wenn die Pipeline seines Stoffs steht — der Leser schoss die
+  Ruhe ein Bild nach dem Setzen. Schnitt (WIP 0d9a264c): der Leser wartet, bis das Pendel im Bild steht (≥ 4 Pixel, ≤ 40 Bilder, 20 s),
+  sonst blind beim Namen „das Pendel erscheint nicht im Bild (40 Bilder, 20 s nach dem Setzen)“.
+
+## himmel#1 — der Täter ist das Band, nicht der Himmel (WIP, 17:55 UTC)
+
+- Gemessen (GL-Welt, Anlauf, Bild gegen die Himmels-Tafel des Mediums, Halbkugel 200 × 400): der klare Himmel der Tafel und der Zenit im
+  Bild sind gleich (Uhr 0,27 … 0,5: Bild ÷ Tafel im Zenit 0,99 … 1,05) — die Atmosphäre trägt das Bild. Gegen Preetham (T 2,84) liegt sie
+  −1,31 EV (Sonne 17°), −1,20 EV (31°), −0,83 EV (56°). Gegenprobe der Physik (Einfach-Streuung des Mediums, Sonne 30°, τR 0,10 + τAerosol
+  0,18 bei 550 nm, Mie g 0,7, Albedo 0,9): ≈ 1 600 cd/m², mit Mehrfach-Streuung ≈ 2 200 — das Spiel 2 162.
+- Die Quelle gelesen: Zotti, Wilkie, Purgathofer 2007 (WSCG, „A Critical Review of the Preetham Skylight Model“, Minolta LS-110 an klaren
+  Himmeln, die CIE-Himmel): Preetham liegt bei T 2,9 über 1,25 × der CIE-Leuchtdichte (Sonnen-Zenitwinkel 15–70°). Der gemessene
+  Klarhimmel ist der CIE-Normklarhimmel Typ 12 mit Darula & Kittler 2002 (eSim, Gl. 13, IDMP Bratislava). Mit Tv ≈ 2,8 (τ 0,28 ÷ 0,1006,
+  Abschätzung): 1 184 / 2 109 / 4 859 cd/m² gegen das Spiel 1 402 / 2 162 / 4 952 → +0,24 / +0,04 / +0,03 EV, im Band ±0,3.
+- Und der Leser selbst: der Median 5 × 5 der Bildmitte las einmal die Wolke im Zenit (Mittag 20 536 gegen den klaren Himmel 13 172 cd/m²,
+  +0,64 EV) — die Wolke im klaren Wetter (`HIMMEL_GESETZ.dens` 0,54 bei Deckung 0) ist Wetter, nicht der Klarhimmel.
+- Schnitt (scripts/lib/licht-linsen.cjs `klarHimmel`, die Seite `__klarHimmel`): das Band Darula & Kittler statt Preetham (EINE Quelle,
+  Preetham fällt), Tv aus dem Durchlass der Sonne des Spiels (`_atmoSonne`), der Zenit als Median im Kegel 20° (je Probe durch den
+  CIE-Klarhimmel auf den Zenit gebracht). Selbsttest licht 108/108 (Mutant „die Mitte allein“ unter der Wolke +1,58 EV → ROT).
+  Die Tag-Achse ganz läuft in der GL-Welt nicht durch (4 Uhren, 1 775 s: „DIE WELT STEHT NICHT nach 2861 Takten“, Spiegel offen) — der
+  Richter des Lesers ist gate:tag-achse:echt an der GPU.
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL, das Pendel wartet auf die Probe der GPU); himmel#1 ROT beim Namen; hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL, das Pendel wartet auf die Probe der GPU); himmel#1 Kopf 4 im Bau (der Klarhimmel nach Darula & Kittler, im GL-Anlauf +0,03 … +0,24 EV); hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).

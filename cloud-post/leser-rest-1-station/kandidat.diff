@@ -79,8 +79,8 @@ index e71c177..a39f35a 100644
 +                    }
 +                    return kurve;
 +                };
-+                // S1 · der Himmel im Zenit gegen den gemessenen Klarhimmel (Preetham, Shirley, Smits 1999 nach Karayel u. a. 1984) bei der
-+                // Trübung des Mediums jetzt — gilt nur mit geeichtem Photometer (die Karte mittags gegen das Gesetz des Messers)
++                // S1 · der Himmel im Zenit gegen den gemessenen Klarhimmel (CIE-Normklarhimmel Typ 12, Darula & Kittler 2002) beim
++                // Trübungsfaktor Tv der Sonne des Spiels — gilt nur mit geeichtem Photometer (die Karte mittags gegen das Gesetz des Messers)
 +                await L.je(1, async () => {
 +                    const m = await kurveLauf();
 +                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));

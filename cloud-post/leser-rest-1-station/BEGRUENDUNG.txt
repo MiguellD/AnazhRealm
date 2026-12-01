@@ -12,10 +12,14 @@ BASIS
 DIE ZEILEN UND IHR GRUND
 1. himmel S1 (bisher `L.leser(1, …)`): GEMESSEN aus demselben Lauf der Tag-Achse wie S2 (`kurveLauf`, einmal je Station: Mess-Wiese, Ego,
    24 Uhren stündlich). Das Spiel trägt jetzt je Uhr mit Sonne 10–60° den Zenit in cd/m² (`photometer`: Pixel → Tonkurve zurück → ÷ k ×
-   EINHEIT_LX, Median 5 × 5 der Bildmitte, Blick senkrecht, Bloom aus) und die Trübung des Mediums (T = (τR + τM) ÷ τR bei 550 nm).
-   himmel_ev_abw = max |log2(Zenit ÷ Klarhimmel)| über diese Uhren; der Klarhimmel ist die Anpassung an Messungen
-   (Preetham, Shirley, Smits 1999 nach Karayel, Navvab, Ne'eman, Selkowitz 1984: Yz = (4,0453 T − 4,9710) tan χ − 0,2155 T + 2,4192 kcd/m²;
-   T = 3, Sonne 28,6°: 4 968 cd/m²). Die Zahl gilt nur mit geeichtem Photometer: liest die 18-%-Karte mittags im Bild über ±0,15 EV neben
+   EINHEIT_LX, Blick senkrecht, Bloom aus; je 6. Pixel im Kegel 20° um den Zenit, jede Probe durch die relative Leuchtdichte des
+   CIE-Klarhimmels auf den Zenit gebracht, der Median — eine Wolke im Kegel trägt das Maß nicht) und den Trübungsfaktor der Leuchtdichte Tv
+   aus dem Durchlass der Sonne des Spiels (`_atmoSonne`; Tv = −ln τv ÷ (av m), Kasten & Young 1989, av = 1 ÷ (9,9 + 0,043 m)).
+   himmel_ev_abw = max |log2(Zenit ÷ Klarhimmel)| über diese Uhren; der Klarhimmel ist der gemessene CIE-Normklarhimmel (CIE S 011/E:2003
+   Typ 12) mit der Zenit-Leuchtdichte nach Darula & Kittler 2002 (eSim, Gl. 13, Tafel 2, IDMP Bratislava): Lz = (1,036 Tv + 0,71) sin γs
+   + 0,7 (Tv + 1) sin^4,43 γs ÷ cos^0,74 γs + 0,04 Tv kcd/m² (Tv 2,5, Sonne 30,73°: 1 926 cd/m²). Bis Kopf 4 stand hier Preetham, Shirley,
+   Smits 1999 (nach Karayel u. a. 1984) — Zotti, Wilkie, Purgathofer 2007 (WSCG, Leuchtdichte-Messer an klaren Himmeln und die CIE-Himmel)
+   messen ihn zu hell: bei T 2,9 über 1,25 × der CIE-Leuchtdichte (Sonnen-Zenitwinkel 15–70°). Die Zahl gilt nur mit geeichtem Photometer: liest die 18-%-Karte mittags im Bild über ±0,15 EV neben
    dem Gesetz des Messers (Sonne × Sinus + Himmel `_himmelE`), bricht S1 beim Namen („das Photometer ist nicht geeicht“).
 2. himmel S2: unverändert im Urteil (REF wie vorher), liest denselben Lauf (`kurveLauf`) — kein zweiter Lauf der 24 Uhren.
 3. flaeche S3 (bisher `L.leser(3, …)`): GEMESSEN am Dorf (Ego): `__tageslichtQuotient({ uhr: 0.5 })` — je Raum des Gesetzbuchs im Dach-Pool
