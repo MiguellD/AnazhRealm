@@ -330,4 +330,10 @@ geschnitten). Ein `bild:<ort>` zeigt nur EINE Seite, das Bildpaar A↔B kann nur
 gemessener Lauf am Gerät war 141 s (≤ 480). Ich rufe sie darum ein zweites und letztes Mal, allein, am Baum dieses Kopfs; fällt sie
 wieder, schreibe ich die Wurzel hierher und rufe nicht ein drittes Mal.
 
+**23:25 — vor-schub am Kopf c7977447 (17 Befehle der Tafel):** 16 GRÜN, `gate:chunk-satz` ROT — und genauso ROT am nackten main cc9b0ed3
+in diesem Behälter: beide Male riss an Seite #2 ein `evaluate` (`_voxelChunkConfig`) nach 300 s („Runtime.callFunctionOn timed out“,
+die Stall-Akte: Puls lebt, ein Versprechen kehrt nie zurück), Selbsttest GRÜN; in der CI-Geschichte 24 s. Das ist kein Rot meines Diffs
+und keins der drei geerbten aus 22:43 — **Zeile an den Koordinator:** die Satz-Wand hängt hier auch am main. Die Gelände-Linse fiel einmal
+an „kosten … noise2D gegen das Budget“ und lief allein neu GRÜN (22:43 Punkt 4). Die Bild-Linse 5cb89d48 wartet am Gerät.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
