@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 20:35 klee-stickstoff — erster Bild-Ruf der Szene (Bild-Buch 19:59)
+- Szene der Bahn (Vorschlag): **die Mess-Wiese −280,4/−1045,6 zur Uhr 0,5** — dort steht das Auge von stoffe#6 (Gestein der Wiese) und der Boden, dessen Kohlenstoff und Stickstoff die Bahn rechnet (Klee im Rasen, Boden-C). Ruf `bild:wiese@0.5` am WIP (Baum Kopf 9d + der Kern-Teil stoffe#6, kein sichtbarer Schnitt) = das VORHER.
+- Referenz: fehlt — `referenz/` trägt keine Klee-Wiese und keinen Bändereisen-Aufschluss; Bitte an den Koordinator um Szene, Referenz und Merkmale.
+
 ## 1.12. 20:25 klee-stickstoff — VORPRÜF-KOPF 9e cc6f1659 (Auftrag 19:38)
 - Zweig `klee-stickstoff-k9e`, auf main abb95ad5: Baum 9d + diag-planet.cjs Z. 1758 `L[L.length >> 1]` → `rang(L, 0.5)` (die Rang-Wand nannte den Träger; Zahlen gleich). ANSPRUCH.txt nur `karte2.leben.oeko.stoffe#4`.
 - Wände: format:check 0 · lint 0 · check:statik ganz 0 · Wachstum --grund: Prüf +3635 / Spiel +1176 Atome · erlaubt 25176. Betreff `[gpu-probe: bild:wiese@0.5] [ci voll]`, Rumpf „Bild: keins — …“.
