@@ -3519,3 +3519,4 @@ omen-gtx-gtx-ff161c95-w161654-1-ff161c95 UNGEMESSEN 0 GRÜN / 0 ROT / 7 UNGEMESS
 2026-12-01 18:26 RUNDE 63 ALARM gtx: ohne Fortschritt seit 79 min (laeuft, 37/229, Station karte2.same.entfaltung.schirm#1, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
 2026-12-01 18:45 RUNDE 63 ALARM radeon: ohne Fortschritt seit 79 min (weicht, 16/45, Station -, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
 2026-12-01 19:16 RUNDE 63 ALARM gtx: PLATTE 7.8 GB frei (< 10 GB) — die Landung wird angehalten, weiter ab 15 GB, Löschen entscheidet der Schöpfer — laeuft 37/229, Station karte2.same.entfaltung.schirm#1, Kopf ff161c95; die Runde setzt an derselben Station fort — gesehen von platte-dienst
+2026-12-01 19:17 PLATTE 7.8 GB — angehalten (C: frei < 10 GB; die Landungs-Schleife steht, weiter erst ab 15 GB; Löschen entscheidet der Schöpfer)
