@@ -150,6 +150,12 @@ Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt 
   Der Löser selbst bleibt unter dem Gesetz (Mond: Ort des Lösers 1,585 m/s², die Luft bremst) — das Bild folgt dem Löser auf 1,4 %.
 - Stations-Kandidat `cloud-post/leser-rest-1-station/kandidat-kosmos.diff` (gegen punkte-maschine 0f47d14c, k2-kosmos.js Blob d8ee94b1):
   S1 bis 20 Versuche, Fall und Wurf im Wechsel, unter der Schwere jeder fremden Welt (`ULTIVERSUM.ferne` −3,71), `gesetz_abw_pct`.
+- Die Reihe (14:37 UTC, GL-Welt, der Leser des WIP-Kopfs in die Seite gelegt, je Versuch 86 s): 10 Versuche, Fall und Wurf, Schwere
+  1,62 · 3,71 · 5,5 · 8,87 · 15 · 24,79 m/s² → `fallUrteil` GRÜN, **gesetz_abw_pct 4,27** (Soll ≤ 5): im Bild −3,17 … −4,27 % unter der
+  Schwere, Erde −12,5 … +143,5 % weg. Bild ↔ Löser (derselbe Ausgleich über den Ort des Lösers) höchstens 1,04 % — der Rest zur Schwere
+  ist die Luft der Welt (der Löser −4,1 … −4,5 %, je Versuch gleich, weil jeder dieselben 17 m fällt: der Widerstand ∝ v² = 2 g h).
+  Der Wurf: das Tempo quer im Bild 57 % des Abwurfs (vz 2 → 1,14 m/s; die Reihe lief noch mit dem Vorzeichen −z, behoben) — Auskunft, nicht
+  geurteilt; offen, ob Löser oder Leser.
 - Offen beim Namen: das Pendel (kein Pendel-Körper — der Löser trägt kein Gelenk): 2 von 3 Versuchs-Arten; die Reise in die fremde Welt
   selbst (der Versuch setzt die Schwere der Welt über denselben Schreiber `state.gravity`, nicht über das Welt-Tor).
 

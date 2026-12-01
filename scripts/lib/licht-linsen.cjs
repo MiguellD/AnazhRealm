@@ -1354,8 +1354,9 @@ function fallAusBild(o = {}) {
                     px: best ? best.n : 0,
                     teile,
                     y: best ? py + hc + best.y * tn * d : NaN,
-                    z: best ? pz - best.x * tn * d : NaN, // die Kamera blickt +x: Bild-x nach rechts ist −z
+                    z: best ? pz + best.x * tn * d : NaN, // die Kamera blickt +x, oben +y: Bild-x nach rechts ist +z
                     yZ: K.p[1],
+                    zZ: K.p[2],
                 });
                 for (let k = 0; k < je; k++) r._freiSchritt(dt);
             }
@@ -1409,7 +1410,9 @@ function fallUrteil(versuche) {
         const a = gBild / soll - 1;
         const erde = gBild / FALL_SOLL.erde - 1;
         if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
-        zeilen.push(`${name}: im Bild ${gBild.toFixed(3)} m/s² gegen das Gesetz ${soll} (${a >= 0 ? "+" : ""}${(a * 100).toFixed(2)} %; Erde ${(erde * 100).toFixed(1)} %)`);
+        // der Wurf: das Tempo quer zum Blick aus dem Bild (z = a + v t), zur Auskunft
+        const wurf = v.vz ? `, Wurf ${fallAusgleich(P, "z")[1].toFixed(2)} m/s im Bild` : "";
+        zeilen.push(`${name}: im Bild ${gBild.toFixed(3)} m/s² gegen das Gesetz ${soll} (${a >= 0 ? "+" : ""}${(a * 100).toFixed(2)} %; Erde ${(erde * 100).toFixed(1)} %${wurf})`);
         if (!(Math.abs(a) <= FALL_SOLL.abw)) befunde.push(`FALL ${zeilen[zeilen.length - 1]} — außerhalb ±${FALL_SOLL.abw * 100} %`);
         else if (!(Math.abs(erde) > FALL_SOLL.abw)) befunde.push(`FALL ${name}: das Bild folgt der Erde (${gBild.toFixed(3)} m/s²) — kein eigenes Gesetz`);
     }
