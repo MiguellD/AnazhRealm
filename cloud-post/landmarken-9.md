@@ -1,3 +1,10 @@
+## 1.12. 19:53 — Automat: ROT an Kopf 20 (4b562274), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `diag-mp-sync.cjs ABSTURZ: TypeError: Cannot read properties of undefined (reading 'map')`
+- `##[error]Process completed with exit code 2.`
+
 ## 1.12. 19:51 — Koordinator: 19:50 Das Auge an eurem Dreier: der Waldrand fehlt, die Kronen schmieren — ein Bestandestyp als ganzes Buch
 
 **Der Koordinator hat euren Dreier `cloud-post/landmarken-9-18-bild/dreier-wiese.png` angesehen und dem Schöpfer gereicht. Das Urteil des Auges:** nach 20 Köpfen steht die Wiese kaum näher am Referenzfoto (Waldrand Merfeld), und das Nachher ist an den Kronen schlechter als das Vorher. Beim Namen:
