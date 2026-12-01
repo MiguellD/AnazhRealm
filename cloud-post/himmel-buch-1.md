@@ -73,4 +73,21 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Stunde stellt die Uhr der Welt, die Zeile „Himmel der Welt“ liest `_wolkenAmOrt`. Headless: Standard Cu 1 787 m, Gipfel 16,25 h;
    Feuchte 0,9 → Basis 1 347 m, Gipfel 14,75 h; γθ 8 K/km → kein Haufen (Ci); Front 0,3 um 6 h → As. gate:studio-huelle/-uebergabe/-vertrag GRÜN.
 
-Status: ZWISCHENSTAND · Karte 2 gebucht 177 von 1 718
+7. Kopf 1 (gezeiten#2) geschoben: `himmel-buch-1` 5cbf2a51d88318bb7b304af37025702ca49d04ec auf main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 —
+   check:statik 0, format:check 0, lint 0 (4 Warnungen, 0 Fehler), stamm-umzug --nach-karte ohne Abweichung, merge-tree 0, vor-schub 16 von 17
+   grün (gate:chunk-satz ROT am Container wie main 1b51aec4).
+8. Post 21:29 gelesen: der Rauch-Strich über dem Turm steht vorher (421fd930) wie nachher; die RAUCH-Zeile in `gate:post-kette` zeigt auf
+   `stamm/siedlung-bewohner.js` `_rauchStoff` (Unterseite 1,86 gegen 4,8–7,2) — nicht meine Zeilen. Meine Prüfungen (GODRAY-WAND, LICHTER)
+   stehen ab WIP 58400f44 zuerst im Urteil, damit die Probe sie liest. Der ausbrennende Hang ist die Lichter-Blende (Schritt 5, Probe 58400f44).
+9. Front-Sprosse himmel#1 (Zenit 1 346 gegen 3 021 cd/m² um Uhr 0,75, −1,17 EV) — GEMESSEN, das Spiel ist nicht der Täter:
+   Monte-Carlo-Strahlungstransport (alle Ordnungen) mit dem Medium des Spiels (ATMO_GESETZ, T 2,84) gibt bei Sonne 12° 1 101 cd/m²
+   (Spiel 1 346, +0,29 EV), Preetham 2 968 (−1,43 EV); 20° −1,30 · 30° −1,24 · 45° −1,07 · 60° −0,65 EV. Gegen die MESSUNG (NIST/NBS
+   IR 85-3251, Tab. 2, Klarhimmel: Zenit ÷ diffuse Waagrechte 0,118 bei 20–30°, 0,190 bei 30–50°) liegt das Medium des Spiels mit
+   0,116 · 0,125 · 0,168 im Band, Preetham mit 0,285 · 0,294 · 0,352 etwa 1 EV darüber (Zotti u. a. 2007: Preetham bei tiefer Sonne
+   2–5× zu hell gegenüber der Sonne). Den Zenit auf Preetham zu heben wäre ein Bild-Fehler. Befund und Vorschlag (die Messung selbst als
+   Referenz, Soll ±0,3 EV unberührt) in `cloud-post/himmel-buch-1-station/BEGRUENDUNG-himmel1.txt`, die Rechnung `himmel1-zenit-mc.py` —
+   der Koordinator entscheidet. Die lokale GPU verliert an main 1b51aec4 ihr WebGPU-Gerät (Device Lost, zweimal): die Zenit-Zeile der
+   echten GPU liefert `gate:tag-achse:echt` im Ruf von Kopf 1 (HIMMEL, die größte Abweichung). Dreier `bild:wiese@0.75`: offen — die vier
+   WIP-Proben sind verbraucht, der Bogen `tageszeit-licht` trägt kein Klarhimmel-Foto am späten Nachmittag (Sonne 10–15°).
+
+Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718
