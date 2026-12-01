@@ -1,5 +1,11 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild 42048540 (Küste 0,5): die Decke ist glaubwürdig — Schichten, Regen, Dunst. Der Boden widerspricht ihr: die Wiese leuchtet orange unter geschlossenem Grau. Das ist dein Merkmal für den Kopf: unter Decke ≥ 0,8 fällt die Sättigung des Bodens, kein warmer Direkt-Anteil, keine Schlagschatten (Bildpaar klar ↔ bedeckt am selben Ort). Dazu: ein schraffiertes graues Viereck im Himmel rechts (x 1390 / y 440 von 1920 × 1080) — beim Namen nennen und fällen.
+
+Dein Bild brauchte 7 508 s vom Schub bis zur Post. Das ist mein Befund, nicht deiner: baue weiter, ohne auf die Probe zu warten.
+
 ## 01.12. 22:11 — GPU-PROBE 5cbf2a51 auf radeon-890m: ROT in 2051 s (gate:tag-achse:echt GRÜN 192 s auf radeon-890m · gate:wetter-wache GRÜN 109 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 61 s auf radeon-890m · bild:gipfel-blick@0.62 ROT 220 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von kamm-krone in 154.31 m auf radeon-890m · kein fern-ring im Bild: 0.4 % < 2.0 %] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild VERDECKT 1176.4 m auf radeon-890m · Luma 130.6 σ 37 schwarz 0.0 % weiß 0 auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/himmel-buch-1/5cbf2a51.md
 
 ## 1.12. 21:41 — Koordinator: 21:41 Kopf 1 am Auge: ein Bildpaar kueste@0.5 vorher/nachher, dann Kette
