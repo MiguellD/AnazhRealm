@@ -45,7 +45,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Linse (WO) in `gate:wetter-wache` (scripts/diag-wetter-wache.cjs): Tagesscan am Spieler, Kuppel = Gesetz am Gipfel, der gepflanzte alte
    Zwilling (`_wolkenAmOrt` → nur die Achse) fällt ROT an ANSCHLUSS; Absenz-Grep `--quelle`: jeder Schreiber von `cloudCover.value` in stamm/
    ruft `_wolkenAmOrt` (1 Schreiber, bild-himmel.js:2121). GRÜN: „Haufen 12,5–19 h, Gipfel 16 h (cu 0,4), Kuppel um 16 h 0,472 = Gesetz 0,472“.
-   Station S3 (Kandidat in kand/k2-planet.js, Zweig `pm-kand-0112`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
+   Station S3 (Kandidat `cloud-post/himmel-buch-1-station/k2-planet.diff`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
    (Soll ≥ 80 %), 4 000 Momente, 10 von 10 Gattungen. gattungProzent bleibt ROT: die Kuppel ist EINE FBM-Schicht (welt-licht.js,
    Halter saaten-sitzung-1), die Gattung steht im Gesetz, nicht als Form im Bild. Offen: `worlds/wolken/`, Bild-Dreier (gipfel-blick@0,62).
 4. Gezeit — die Hafenzeit (Profiband H1 Küste war ROT: die Geburt stand +1,05 m): κ = arg Σ A·e^{i(2H−g)} − π/2 zur Welt-Uhr 0
@@ -158,5 +158,17 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Ruf dieses WIP: gate:post-kette (die GODRAY-WAND-Linse nach dem Kanten-Schnitt, 128 × 96) und EIN Bild `bild:dorf@0.62` — der Nachmittag
    der Haufen (Gipfel 14–17 h) über dem Dorf, an dem der Schleier lag. Kopf 2 wird nicht geschoben; der nächste Kopf sammelt
    Gezeit + Wolke + Schleier (drei Merkmale), sobald „W10 heil“ steht.
+
+16. Der Stations-Kandidat S3 der Wolke lag nur in meinem Arbeitsordner: `cloud-post/himmel-buch-1-station/k2-planet.diff` trug bis hier NUR die
+   Hunks der Gezeit (GZ S2). Jetzt neu gezogen gegen die frische Station
+   (meisterkarte-quelle/punkte/stationen/k2-planet.js, Zweig `punkte-maschine`, oben um Zeile 7302 seit meinem Stand geändert): 6 Hunks — GZ S2 und WO S3, `node --check` grün. Die Begründungen
+   stehen je Sprosse (BEGRUENDUNG-gezeiten2/-wolken3/-sternhimmel2/-himmel1.txt), BEGRUENDUNG.txt ist ihr Verzeichnis, jede trägt die
+   Zeile, die der Richter nach dem Setzen zeigen soll. ANSPRUCH.txt: gezeiten#1 (Radeon-Messung offen), gezeiten#2.
+   Die nächste Sprosse der Gezeit-Leiter, gezeiten#3 („Hub gegen Resonanz-Vorhersage ±30 %“, „≥ 1 Bucht > 8 m je 10⁴ km² Küste“,
+   20 Küsten, 5 Saaten), gemessen gegen ihr eigenes Band (Viertelwellen-Resonanz, Garrett 1972: A/A₀ = 1/cos(kL), k = ω/√(g h),
+   M2 12,42 h): die Bucht der Welt (10,6 km, ≤ 20 m) verstärkt 1,006-fach, eine Bucht von 20 km 1,02-fach. 8 m Hub aus 3,01 m
+   verlangen kL = 1,19 — eine Bucht von 118 km Länge bei 20 m Tiefe (187 km bei 50 m). Die Welt trägt keine solche Bucht; der Hub-Teil
+   der Sprosse steht am Gelände der Küsten (Halter gelaende-kern-1), nicht am Gesetz der Gezeit — sie ist mit dem heutigen Gelände
+   nicht erzeugbar. Offen, mit Grund und Zahl.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

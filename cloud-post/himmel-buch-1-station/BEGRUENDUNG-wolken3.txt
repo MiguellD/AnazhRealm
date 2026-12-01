@@ -1,0 +1,29 @@
+BEGRÜNDUNG — karte2.planet.wetter.wolken#3 (Bahn himmel-buch-1, Kandidat k2-planet.diff gegen meisterkarte-quelle/punkte/stationen/k2-planet.js
+im Zweig `punkte-maschine`, Leiter WO, Messung S3)
+
+Sprosse: „sichtbare Gattung = verlangte ≥ 80 %“ (gattungProzent) · „Cumulus-Gipfel 14–17 Uhr in ≥ 80 %“ (cumulusGipfelProzent) ·
+„200 Momente × 20 Saaten“.
+
+Der Täter vorher: die Station las je Moment `WEATHER_FIELD[_wetterAmOrt(0, 0, t)].grey` — das Grau des WORTS. Das Wort hängt nicht an der
+Uhr der Sonne; unter „sunny“ stand der Himmel um 3 Uhr wie um 15 Uhr (Kuppel 0,12). Der Gipfel lag in 2 von 20 Saaten zufällig im
+Fenster (10 %).
+
+Der Schnitt (Spiel, im Sammel-Kopf): das Wolken-Buch `wolken-core.js` (`wolkeAm`: Gattung nach WMO aus Feuchte, Hebung und Stabilität,
+die Haufenwolke cu aus der Heizung der Sonne am Boden; Stockwerk, Basis, Gipfel, Deckung) mit EINEM Leser im Stamm, `_wolkenAmOrt`
+(stamm/bild-himmel.js), der dem Buch je aus seiner einen Quelle reicht: Front und Feuchte (phyto-core `wetterAt`), Regen des Felds,
+Temperatur jetzt und am Minimum (gelaende-core `temperaturAus`), die Bahn der Sonne. Die Kuppel schreibt `cloudCover` nur noch über ihn
+(Absenz-Grep der Linse `gate:wetter-wache` (WO): 1 Schreiber von `cloudCover.value` in stamm/, er ruft `_wolkenAmOrt`; der gepflanzte
+alte Zwilling — nur die Achse des Worts — fällt ROT an ANSCHLUSS).
+
+Der Kandidat (Station S3): je Moment `_wolkenAmOrt(0, 0, t)` — die Haufenwolke cu je Stunde der SONNE (`stunde` des Gesetzes), über
+20 Saaten × 200 Momente (10 Spieltage); eine Saat ohne Haufen hat keinen Gipfel (−1, nie im Fenster). Zeuge: Zahl der Gattungen,
+Saaten ohne Haufen. gattungProzent bleibt ungemessen mit dem Satz „die Gattung steht im Gesetz, die Kuppel zeichnet sie nicht“.
+
+Gemessen (headless genesis, Standard-Welt):
+  nachher: cumulusGipfelProzent 85 % (17 von 20 Saaten 14–17 h; Soll ≥ 80 % GRÜN) · momente 200 je Saat (4 000) · saaten 20 ·
+           10 von 10 Gattungen im Gesetz
+  vorher:  cumulusGipfelProzent 10 %
+  gattungProzent: ROT — die Kuppel ist EINE FBM-Schicht (welt-licht.js `wolkenFeld`, Halter saaten-sitzung-1); die Gattung wird
+           erst sichtbar, wenn das Feld ihre Form trägt. Kein Anspruch auf die ganze Sprosse; der Kandidat macht ihre zweite Hälfte messbar.
+
+DIE ZEILE DES RICHTERS nach dem Setzen (wörtlich): „Cumulus-Gipfel 14–17 h in 17 von 20 Saaten (85 %) · 10 von 10 Gattungen im Gesetz — die Kuppel zeichnet EINE Schicht“.

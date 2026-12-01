@@ -99,3 +99,45 @@
                  ...(spanne < 1 ? { nicht: "kein Mondlauf: der Mond steht der Sonne an " + mond.length + " Tagen gegenüber (Winkel " + mond[0] + "°, Spanne " + R(spanne) + "°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide" } : {}),
              };
              je[3] = {
+@@ -5723,30 +5755,32 @@
+                 auge: await M.auge("wetter-wolken-s2", { ort: "wiese" }, { wetter: "cloudy" }),
+                 nicht: "EINE Wolkenschicht in " + welt.hoeheM + " m (welt-licht.js:864 WOLKEN_SCHICHT), keine drei Stockwerke, keine Gattung",
+             };
+-            // S3 Gattung und Tagesgang: die Bedeckung je Stunde über 20 Saaten × 200 Momente (10 Spieltage), die Stunde des Gipfels
++            // S3 Gattung und Tagesgang: die Haufenwolke des Gesetzes am Ort (`_wolkenAmOrt` → wolken-core `wolkeAm`: cu aus Feuchte,
++            // Hebung und der Sonne, die heizt) je Stunde der Sonne (`stunde` des Gesetzes) über 20 Saaten × 200 Momente (10 Spieltage),
++            // die Stunde des Gipfels; eine Saat ohne Haufen hat keinen Gipfel (−1, nie im Fenster)
+             const tag = await H.seite(`
+-const st = r.state, wm = st.worldMeta, A = r.constructor, s0 = wm.seed, FELD = A.WEATHER_FIELD, tagS = A.DAY_LENGTH_DEFAULT_MINUTES * 60;
+-const gipfel = [];
++const st = r.state, wm = st.worldMeta, A = r.constructor, s0 = wm.seed, tagS = A.DAY_LENGTH_DEFAULT_MINUTES * 60;
++const gipfel = [], gattungen = {};
+ let momente = 0;
+ try {
+ for (let k = 0; k < ${Number(u3.saaten) || 20}; k++) {
+ wm.seed = "wetter-s" + k;
+ const h = new Array(24).fill(0), n = new Array(24).fill(0);
+-for (let j = 0; j < ${Number(u3.momente) || 200}; j++) { const t = (j * 10 * tagS) / ${Number(u3.momente) || 200} + k * 37; const s = Math.floor(24 * ((t % tagS) / tagS)); h[s] += FELD[r._wetterAmOrt(0, 0, t)].grey; n[s]++; momente++; }
+-let b = 0;
+-for (let s = 1; s < 24; s++) if (n[s] && h[s] / n[s] > h[b] / Math.max(1, n[b])) b = s;
++for (let j = 0; j < ${Number(u3.momente) || 200}; j++) { const t = (j * 10 * tagS) / ${Number(u3.momente) || 200} + k * 37; const w = r._wolkenAmOrt(0, 0, t); const s = Math.floor(w.stunde) % 24; h[s] += w.cu; n[s]++; momente++; gattungen[w.gattung] = (gattungen[w.gattung] || 0) + 1; }
++let b = -1;
++for (let s = 0; s < 24; s++) if (n[s] && h[s] > 0 && (b < 0 || h[s] / n[s] > h[b] / n[b])) b = s;
+ gipfel.push(b);
+ }
+ } finally { wm.seed = s0; }
+-return { gipfel, momente, saatZurueck: wm.seed === s0 };
++return { gipfel, momente, gattungen, saatZurueck: wm.seed === s0 };
+ `);
+             const imFenster = tag.gipfel.filter((s) => s >= 14 && s <= 17).length;
+             const mittel = (x) => (x.length ? x.reduce((s, v) => s + v, 0) / x.length : NaN);
+             const streu = (x) => (x.length > 1 ? Math.sqrt(mittel(x.map((v) => (v - mittel(x)) ** 2))) : 0);
+             aus[3] = {
+                 werte: { cumulusGipfelProzent: R((100 * imFenster) / tag.gipfel.length), momente: R(tag.momente / tag.gipfel.length), saaten: tag.gipfel.length },
+-                zeuge: { saaten: tag.gipfel.length, streuGipfel: R(streu(tag.gipfel)), saatZurueck: tag.saatZurueck ? 1 : 0 },
+-                nicht: "keine Gattung: die Wolke folgt keiner Feuchte, Hebung oder Stabilität — die Kuppel liest nur die Deckung des Worts (stamm/bild-himmel.js:1765 cloudCover), das Wort hängt nicht an der Uhr (phyto-core.js:4423 wetterAt)",
++                zeuge: { saaten: tag.gipfel.length, streuGipfel: R(streu(tag.gipfel)), saatZurueck: tag.saatZurueck ? 1 : 0, gattungen: Object.keys(tag.gattungen).length, ohneHaufen: tag.gipfel.filter((s) => s < 0).length },
++                nicht: "gattungProzent: die Gattung steht im Gesetz (wolken-core `wolkeAm`, " + Object.keys(tag.gattungen).length + " von 10 an " + tag.momente + " Momenten), die Kuppel zeichnet sie nicht — EINE FBM-Schicht (welt-licht.js WOLKEN_SCHICHT) liest nur die Deckung (`cloudCover`); sichtbar wird sie erst mit der Form je Gattung im Himmel",
+             };
+             // S4 die Phase des Niederschlags gegen das Temperatur-Profil (4 Saisons × 5 Höhen unter Regen); der Vorhang auf 5 km
+             const warm = welt.T.filter((t) => t > 0).length;

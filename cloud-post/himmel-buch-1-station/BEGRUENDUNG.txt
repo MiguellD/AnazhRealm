@@ -1,30 +1,5 @@
-Kandidat himmel-buch-1 · karte2.planet.kosmos.sternhimmel#2 · Diff gegen origin/punkte-maschine (c54f301a), Datei
-meisterkarte-quelle/punkte/stationen/k2-kosmos.js (Zweig `punkte-maschine`).
-
-WARUM
-- Die Probe las die Größenklassen an `starField.geometry.attributes.aMag` — ein Name, den das Feld nie trug (0 Treffer in
-  stamm/bild-himmel.js am main abb95ad5). Ergebnis an jedem Gerät: „0 Sterne bis mag 6“. Die Größe je Punkt liegt in
-  `starField.userData.mags` (stamm/bild-himmel.js:578, „die Linsen zählen an ihr, was im Bild steht“; die Sterne nach Index,
-  danach die Planeten, :378).
-- Die Sprosse sagt „~9 000 Sterne bis mag 6“. Das Band ist der Yale Bright Star Catalogue, 5. Ausgabe (Hoffleit & Warren 1991,
-  bsc5.dat der Harvard TDC), selbst gezählt: 9 110 Einträge, 9 096 mit V; N(V ≤ 6,0) = 5 080, N(V ≤ 6,5) = 8 404. Die 9 000 sind
-  also die Einträge bis zur Katalog-Grenze 6,5. Der Umfang zählt darum bis 6,5 (die Grenze steht im Code als BSC5_GRENZE und
-  im Wortlaut der Akte); das Soll und der Richter-Text bleiben unverändert.
-- zaehlkurve_abw_pct = größte Abweichung |N_Feld(≤ m) / N_BSC(≤ m) − 1| · 100 über m = 3, 4, 5, 6, 6,5 (ab m = 3 trägt der
-  Katalog ≥ 170 Sterne, das Poisson-Rauschen eines Himmels ≤ 8 %).
-- „ein Planet läuft sichtbar rückläufig“: 260 Halte à 3 Tage der Welt (worldMeta.tag), je Halt der Ort jedes Planeten-Punkts
-  im Feld (Instanz-Matrix, lokal — die Drehung des Himmels steht nicht darin); der Umlaufsinn je Planet aus der Summe der
-  Kreuzprodukte, rückläufig ist ein Schritt gegen ihn, sichtbar heller als mag 6; verlangt ein Lauf ≥ 6 d am Stück. Fehlt er,
-  liest die Sprosse „Umfang 0“ mit dem Satz „kein Planet läuft sichtbar rückläufig“.
-
-GEMESSEN (headless am main abb95ad5, Standard-Welt anazh-realm-seed, Probe-Teil der Station über probe-stern.cjs)
-- vorher: 0 Sterne bis mag 6 (aMag fehlt).
-- nachher: 9 303 Sterne bis mag 6,5 (bis 6,0: 5 448); Zählkurve Feld/BSC5 ≤ 3 150/174 · ≤ 4 585/518 · ≤ 5 1 763/1 630 ·
-  ≤ 6 5 448/5 080 · ≤ 6,5 9 303/8 404 → größte Abweichung 13,8 % (Soll ≤ 10 %) → ROT.
-- rückläufig: 7 von 8 Planeten-Punkten; Planet 5 (mag −0,87) 285 von 780 Tagen, 135 d am Stück; Planet 4 (mag −3,32) 114 d.
-- Dauer des Probe-Teils 0,25 s.
-
-URTEIL: karte2.planet.kosmos.sternhimmel#2 · ROT · Zählkurve 13,8 % gegen ≤ 10 % — Leser repariert (0 → 9 303), die Kurve selbst
-entsteht im Galaxien-Modell (welt-licht.js:2309 kosmosHimmel, Bahn saaten-sitzung-1). Kein Anspruch auf diese Sprosse.
-Station nicht gefahren (punkte.cjs): der pm-Baum unter meisterkarte-quelle/punkte trägt 62 304 Dateien und ist in der Cloud nicht
-ladbar; der Vor-Richter fährt den Kandidaten.
+Kandidaten der Bahn himmel-buch-1 (je ein Diff gegen den Zweig `punkte-maschine`, je eine Begründung):
+- k2-planet.diff — Leiter GZ (S2, karte2.planet.wasser.gezeiten#2) → BEGRUENDUNG-gezeiten2.txt; Leiter WO (S3, karte2.planet.wetter.wolken#3) → BEGRUENDUNG-wolken3.txt.
+- k2-kosmos.diff — karte2.planet.kosmos.sternhimmel#2 → BEGRUENDUNG-sternhimmel2.txt (ROT: Zählkurve 13,8 % gegen ≤ 10 %, kein Anspruch).
+- karte2.erleben.bild.himmel#1 — kein Diff, ein Befund zum Bezugsmodell → BEGRUENDUNG-himmel1.txt (der Koordinator entscheidet).
+Anspruch: ANSPRUCH.txt.
