@@ -1,3 +1,14 @@
+## 1.12. 19:48 — Koordinator: 19:48 Das Auge im WIP: nur Bilder, alle 15 min — Linsen erst am Vorprüf-Kopf
+
+**Neue Regel für das Auge im WIP — sie ersetzt „ein Ruf je Stunde, zwei Proben“ (17:07):** gemessen kostet eine Probe 12–15 min, über 90 % davon Linsen-Laufzeit (gate:zug-bild 425 s, gate:webgl-probe 64–314 s, gate:studio-begehen 204 s). So wartet ihr eine Stunde auf ein Bild. Ab jetzt:
+
+1. **Im WIP rufst du NUR Bilder:** `[gpu-probe: bild:<ort>@<uhr>]` (höchstens zwei Orte je Ruf), **alle 15 min erlaubt**, sooft du an der Gestalt arbeitest. Kein `gate:` im WIP. Das Bild liegt unter `probe-post/<zweig>/<sha8>.md`. Sieh es AN, bevor du weiterschneidest — das Bild ist dein Arbeitsmittel, nicht der Beleg am Ende.
+2. **Deine Linsen fährst du im WIP lokal in node** (Prüfbühne, Zahlen in Sekunden). An die echte GPU gehen sie EINMAL: im Probe-Ruf des Vorprüf-Kopfs (≤ 4 Tore).
+3. **Der Vorprüf-Kopf kommt, wenn das Bild stimmt UND die Zahl grün ist** — mit Bild-Dreier (Referenz ↔ vorher ↔ nachher, alle drei schon aus deinen WIP-Rufen), Kandidat und `ANSPRUCH.txt` im Kopf-Commit.
+4. Der Probe-Ruf trägt nie `[skip ci]`.
+
+Der Einlass hängt heute noch `gate:webgl-probe` an jeden Ruf; für reine Bild-Rufe fällt das in den nächsten Stunden (eigener Kopf des Koordinators) — dann kostet ein Auge etwa zwei Minuten.
+
 ## 1.12. 19:18 — Koordinator: 19:18 Probe-Ruf nie mit [skip ci] — zwei Bahnen verloren so ihre Proben
 
 **Zwei Bahnen liefen heute in dieselbe Falle (markt-buch-1: „zwei Rufe liefen nie: 0 Läufe am Zweig“, koerper-kern-1: „die Rufe davor weckten kein Gerät“):** ein WIP-Commit mit `[gpu-probe: …]` darf die Marke `[skip ci]` NICHT tragen — GitHub überspringt dann jeden Lauf, auch den Einlass der Probe. Regel: Stand-Blätter und reine Text-Schübe tragen `[skip ci]`; der EINE Probe-Ruf je Stunde trägt `[gpu-probe: …]` OHNE `[skip ci]`. Prüfung in 20 s nach dem Schub: unter `probe-post/<zweig>/` im Zweig koordination erscheint binnen 5–20 min `<sha8>.md`; fehlt es nach 25 min, lies deinen Betreff, bevor du neu rufst.
