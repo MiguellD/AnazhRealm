@@ -212,4 +212,7 @@ geht erst nach grüner eigener Probe; Kopf 1 ist kein Vorfahr des neuen main, da
 17:30 UTC (18:30 MEZ): der vierte Ruf, EINER — `gate:kunde-bild:echt` am Spiel MIT der Kunde (die Frage zuerst: tritt B am Gerät bei);
 das Vorher-Bild folgt frühestens eine Stunde danach.
 
+Der vierte Ruf a079021c endete ohne Urteil (probe-post: „das Bein endete ohne Urteil — Start-Hook, 25 min ohne Schloss, Job-Deckel
+oder Abbruch“): das Gate fuhr nicht. Der fünfte Ruf 18:31 UTC, derselbe Baum des Spiels, EINER.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
