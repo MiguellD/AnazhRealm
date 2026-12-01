@@ -1131,7 +1131,7 @@ der Punkt `mitEdits`, das Gitter `editsImGitter`, die Reichweite `editReich` (Ed
 jeden Edit) und das Band des
 Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und voxel-worker rufen dieselben Funktionen.
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
-See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` (mit den Röhren des Höhlen-Netzes `netz`, das Buch der Höhlen `hoehlen-core.js`) und
+See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` (mit den Röhren des Höhlen-Netzes `netz`, das Buch der Höhlen `hoehlen-core.js`, das Netz der Lage `hoehlenNetzDer` mit der Fläche der Ausgänge ohne Erdbau) und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
 `editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); die EINE Folge der Edit-Liste (mp-folge) — die Ordnung `editVor` (Stempel w, dann Schlüssel k; ungestempelt vor jedem gestempelten), die Stelle `editStelle` (binäre Suche), der Einschub `editEinreihen` (Hauptfaden und Worker, die Karte nur in den berührten Chunks) und der Ab-Punkt der inkrementellen Leser `editsNeuAb`; der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
 die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, der Stau der Werke im Spiegel des Atlas (die Felder
@@ -1225,13 +1225,15 @@ eine Episode der Sequenz-Stratigrafie 3.–5. Ordnung, 0,01–3 Ma) und `schicht
 → Lage, Episode `lage:paket/bank`, Bank-Dicke und Bank-Dauer in Ma). DAS BUCH DER FOSSILIEN: `FOSSIL` (die Kladen mit Erst- und
 Letztauftreten, Artdauer, Hartteil-Anteil und Fazies; die Fund-Dichte je Fazies), `formenBaum` (der Baum der Formen eines Samens: je Klade
 Linien, in denen eine Art die nächste ablöst — `art(id)`, `artenBei(t, fazies)`, eine Funktion, kein Sack) und `fossilBei` (der Fund an der
-Lage: Dichte der Fazies, die Art gewogen nach Erhaltung; der Leser `_fossilAn`, das Wort `_fossilWort` beim Graben). Rein; liest `__gelaendeCore` (Fels-Gesetz, `ortGesetz`) und `__samenCore` (der Samen-Baum)
+Lage: Dichte der Fazies, die Art gewogen nach Erhaltung; der Leser `_fossilAn`, das Wort `_fossilWort` beim Graben), `faehrteVon` (die
+Fährte des Tiers mit Füßen in der Düne: die Siegel je Zyklus und Fuß, gelegt vom Gang-Gesetz der lebenden Tiere `gangSchritt` von
+`__tetrapodaCore` in der Schwere der Welt) und `faehrteLesen` (Schritt und Fußfall an den Siegeln gemessen, gegen den lebenden Gang derselben Hüfte). Rein; liest `__gelaendeCore` (Fels-Gesetz, `ortGesetz`), `__samenCore` (der Samen-Baum) und `__tetrapodaCore` (der Gang der Fährte)
 und wirft laut, fehlt einer. Geladen vom Stamm (Script-Zeile nach `gelaende-core.js`, Leser „Bohrung“). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
 `hoehlen-core.js` (`__hoehlenCore`) — DAS BUCH DER HÖHLEN (Karte 2 planet.geologie.unterwelt: die Höhle ist ein System, kein
 Rausch): `HOEHLE` (Zelle 160 m, Becken, Niveau unter der Basis, Gefälle, Radius stromauf → stromab, Halle, Schleifen-Anteil, Decke),
 `netzVon` (das Netz einer Saat und Basis, Gedächtnis je Zelle), `netzKnoten` (je Zelle ein Knoten; das Potential des Wassers legt den
 Abfluss zum tiefsten Nachbarn fest — sonst die Quelle des Systems; Grad, Halle an der Kreuzung, Schleife), `netzZelle` (die Röhren und
-Hallen, die eine Zelle berühren, unveränderlich), `netzSpalte`/`netzDichte` (je Spalte die Röhren über ihr — unter weniger als
+Hallen, die eine Zelle berühren, unveränderlich; der Ausgang jeder Quelle zur Fläche `netzAusgang`, frei von der Decken-Regel), `netzSpalte`/`netzDichte` (je Spalte die Röhren über ihr — unter weniger als
 `HOEHLE.decke` m Fels schließt der Gang — und der Abstand zur Wand in der Höhe y) und `netzSystem` (die Breitensuche über Abfluss,
 Zufluss und Schleife: Knoten, Gänge, Länge, Quellen, Hallen). Rein; liest keinen anderen Kern. Leser: die Dichte des Bodens
 (gelaende-core `dichteSpalte` → `out.netz`, `dichteBasis` nimmt das Minimum mit dem Abstand zur Wand) in Main (Script-Zeile nach

@@ -88,7 +88,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts 62,69° / −159,94°).
 - Prüfbühne: hart : weich 27,8; Selbsttest „jede lebende Art gleich“ fällt auf 1,11.
 
-## Geschnitten und gemessen (Kopf 4 im Bau — das Buch der Höhlen, unterwelt#3)
+## Geschnitten und gemessen (Kopf 4 — das Buch der Höhlen, unterwelt#3)
 
 - hoehlen-core.js (`__hoehlenCore`, eigener Gesetz-Kern, Manifest, Vertrag): je Zelle 160 m ein Knoten unter der Basis; das Potential
   des Wassers legt den Abfluss zum tiefsten Nachbarn fest (sonst die Quelle), Röhren 4,4–9 m stromauf → stromab, Hallen an Kreuzungen,
@@ -107,7 +107,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   Median 6,1 m · Schleifen 8,4 % — alle GRÜN; Selbsttests (kein Abfluss, wilde Höhe, feste Röhre) fallen beim Namen.
 - Stations-Kandidat unterwelt S3 im Ordner cloud-post/gelaende-kern-1-station (Diff am Zweig `punkte-maschine` Kopf 98e0b61f: apply OK).
 
-## Geschnitten und gemessen (Kopf 4 im Bau — die Fährte, fossil#3)
+## Geschnitten und gemessen (Kopf 4 — die Fährte, fossil#3)
 
 - Das Buch der Fossilien tritt die Fährte (schicht-core.js `faehrteVon`, `faehrteLesen`): Säuger (4 Füße, Hüfte 0,1–1,2 m) und
   Dinosaurier (2 Füße, 0,5–3,5 m) hinterlassen im Dünensandstein in der Hälfte der Funde eine Fährte statt Knochen, gelegt vom EINEN
@@ -118,6 +118,24 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   (#chat-output, de + en) am Messort X 85, Y 90, Z −35: „Fährte im Dünensandstein: 24 Trittsiegel von Trithetherium gormiensis
   (Säugetier), lebte vor 32.1–30.8 Ma — Schritt 0.79 m an den Siegeln gemessen, Hüfte 0.58 m, im Schritt.“
 - Prüfbühne worlds/schicht: 990 Fährten (740 Säuger, 250 Dinosaurier), 95 % ≤ 4,20 %; Selbsttest „fester Schritt“ fällt auf 357,8 %.
+
+## Das Paket zu Kopf 4 (Kopf 5, nach dem Wort des Koordinators 12:27 und 13:03)
+
+- **Bild, Höhle (Dreier):** cloud-post/gelaende-kern-1-bild/hoehle-dreier.png — Referenz Jomblang-Höhle (landschaftsform #9, Thomas
+  Fuhrmann, CC BY-SA 4.0) ↔ Spiel vorher (main ff161c95) ↔ Spiel nachher (Kopf 4): derselbe senkrechte Schnitt der Spiel-Dichte
+  `_fieldDensityAt` von der Quelle (1393, −21, −54) zum Ausgang (1451, 20, −112), 162 m × 85 m, Raster 0,5 m, in zwei Werkbänken.
+  Vorher nur die Rausch-Höhle (Luft unter Fels 422 m²), nachher steigt die Röhre von der Quelle zur Fläche (906 m²).
+- **Bild, Fährte (Paar):** cloud-post/gelaende-kern-1-bild/faehrte-paar.png — Grabungsfeld 60 m × 60 m um den Messort, je Säule der
+  erste Fund bis 10 m: vorher 0 (main kennt `_fossilAn` nicht), nachher 647 Fährten · 603 Knochen; dazu die 24 Siegel der Fährte am
+  Messort (X 85, Z −35, 4 m tief) und der Satz im Chat. Kein Dreier: im Bestand fehlt das Foto der Fährte im Aufschluss.
+- **Die Richter-Zahl (Mess-Seite der Kandidaten wörtlich, Werkbank am Kopf):** unterwelt#3 systemKm ungemessen („kein
+  Höhlensystem“) → 100,97 (Soll ≥ 10) · fossil#3 faehrteAbwProzent ungemessen („keine Fährte“) → 4,33 (Soll ≤ 10).
+- **Was am Foto steht und im Spiel fehlt — das nächste Teilsystem beim Namen:** die Einsturz-Doline mit senkrechtem Lichtschacht
+  (heute ist der Ausgang eine gerade Rampe mit 26,6°), der Höhlenbach am Grund des Gangs, Tropfstein; an der Fährte das Trittsiegel
+  als Relief in der Bank-Fläche (heute liest der Spieler die Fährte als Wort beim Graben).
+- **Befund am Apparat (eine Zeile):** kein `:bild`- oder `:echt`-Tor zeigt Höhle oder Fossil am echten Gerät (die vorhandenen: Wasser,
+  Tag-Achse, Frost, Kamera, Tier-Gang, Licht) — Ziel: ein Echt-Tor der Höhlen-Sicht (noch ohne Namen in package.json: der Blick durch den Ausgang ins System an der GPU);
+  bis dahin trägt der Ruf gate:hoehlen-sicht (Null-Renderer, Spiegel Main ↔ Faden) und das Bild hier.
 
 ## Die Wurzel von archiv#3 und dem Höhlen-Netz nach Gestein (unterwelt#4–#6)
 
@@ -145,7 +163,9 @@ Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Net
 
 ## Status
 
-Geschnitten: das Buch der Schichten und Fossilien als eigener Gesetz-Kern mit Prüfbühne und EINEM Anschluss im Graben · Gemessen: Funde
-im Spiel 0 → 100 im Baum (100 %), Folge 495/495 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 3 im Zweig `gelaende-kern-1` (Basis
-c14ec95b995856778d3237dc3ad7c2e94dfad066) · buchbar: leben.evolution.fossil#1, #2 (Vorprüfung 3), fossil#5 im Bau (WIP); archiv#4, #5 aus Kopf 1
-· Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
+Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte, Zugang an den Quellen) und die Fährte im Buch der
+Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
+von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
+Vorprüfung 5 im Zweig `gelaende-kern-1` (das Paket zu Kopf 4: Bild und Richter-Zahl; auf main ff161c955c5454684f0311725749bf2d18b82a1a) · buchbar: planet.geologie.unterwelt#3,
+leben.evolution.fossil#3 (Vorprüfung 4 und 5); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
+fossil#4 · Karte 2 gebucht 175 von 1 718 · ZWISCHENSTAND.
