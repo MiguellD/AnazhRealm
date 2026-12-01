@@ -21,6 +21,15 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
 
 ## Geschnitten · Gemessen · Offen
 
-- Geschnitten: — (Täter-Zahl steht)
-- Offen: alle 25 Sprossen der vier Leitern (reise#1–#8 · bytes#2–#7 · zugang#2–#7 · kollektiv#3–#7).
+- Geschnitten (Kandidat `cloud-post/leser-mensch-1-station/station.diff`, Zwischenstand, wendet glatt auf punkte-maschine 3eaddede):
+  - bytes#2: der erste Studio-Besuch fährt im Lauf ANKUNFT_VIER nach dem letzten Kalt-Boot (das nächste Tor zu worlds/ über
+    `enterPortal`, zweiter netzMitschnitt bis ready + Netz-Ruhe, Heimkehr `exitPortal`); Urteil g6 Staffel 2 `bytesZweiUrteil`
+    (Boot + Studio ≤ 20 MB roh), 12 Mutanten im Selbsttest richtig; Leiter `bestehend: [1, 2]` wie same.preis.ankunft.
+  - zugang#2: der Leser misst in der Sitzung (ΔE min unter Machado am Ausgabe-Bild, Kosten aus vier Strom-Zellen A B A B,
+    Klang-Ereignisse ohne Zeile aus `_klangZensus`) — Lauf in der Cloud unter Xvfb steht aus.
+- Gemessen (Cloud, swiftshader, c14ec95b): bytes#2 vorher 0 von 16 Studios mitgeschnitten → Kalt-Boot 26,07 MB + Studio fluid
+  1,00 MB = 27,07 MB roh (Soll ≤ 20) — ROT erwartet; Täter die doppelten Kerne 6,34 MB (Seiten-`<script>` + Faden der Quelle,
+  gelaende-chunks.js:224).
+- Wand `node punkte.cjs liste` mit dem Kandidaten: genau 2 ROT (gelaende.K2#1/#2 Wand HAKEN), Fehler 2.
+- Offen: reise#1–#8 · bytes#3–#7 · zugang#3–#7 · kollektiv#3–#7; zugang#2 bis zum Cloud-Lauf.
 - Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.
