@@ -16,10 +16,19 @@ karte2.mensch.kopplung.kreislauf#1, karte2.mensch.kopplung.sport#1 · Status ZWI
   „?akt“) und die eingefrorene ATUS-Referenz fehlt (alle 17 belegt → Abweichung null → ROT). Der Spiel-Schnitt muss 17 Kategorien
   tragen; die Station braucht Lexikon + Referenz als Kandidat unter cloud-post/koerper-kern-1-station/.
 
-## Schnitt (läuft)
+## Schnitt (WIP 2, 1.12.)
 
-Der Tag wird EIN Gesetz über (Stunde, Tag der Welt, Alter, Rolle): Wochentag ↔ Ruhetag aus dem Tag der Welt, das Zeitbudget der
-ATUS-Hauptkategorien als Band je Werktag/Wochenende, das Spiel des Erwachsenen am Abend, das Mahl bindet Ware vom Feld.
+koerper-core.js: TAGES_GESETZ.woche · renteJ · frei (Band ATUS 2023 Table A-1/Table 2, BLS) und `_tagesFrei` — der Tag der Welt
+reist in der Stunde (`tagesPlan`: 24 × Tag + Uhr), `tagesKette`/`tagesGaenge` tragen ihn; der Wirt reicht `_weltTag` und
+`orte.rente` (stamm/siedlung-bewohner.js ohne neue Zeile, 5 999 von 6 000).
+
+Gemessen (node, gleiche Bedingung wie die Täter-Zahl, 1 000 Samen × 7 Tage × 96 Viertelstunden):
+- gleich am Vortag wohnhaus 1,0000 → 0,8471 · schmiede 1,0000 → 0,8255 · kind 1,0000 → 0,9733 · gasthaus 0,9989 (Posten).
+- Arbeit je Wochentag wohnhaus [8,52 ×7] → [8,52 ×5, 0, 0]; im Ruhestand (≥ 70 J) 0.
+- belegte Kategorien wohnhaus 4 → 8 von 17 (neu 02 Haushalt, 13 Sport, 14 Andacht, 07 im Lexikon).
+- Spiel am Abend (17,5–21 Uhr, Station-Raster): wohnhaus 0 → 8,2 % · schmiede 0 → 6,8 % · Ruhestand 10,6 % · Kind 9,3 %;
+  Sport je Tag 0,32 h (ATUS 0,31).
+- Linsen: gate:mensch-zuege 0,95/0,92 wie an der Basis · gate:koerper-kern GRÜN 18 s.
 
 ## Offen
 

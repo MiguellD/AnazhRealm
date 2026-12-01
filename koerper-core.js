@@ -5541,7 +5541,7 @@
         // false`, am Posten und auf ihrer Runde; im Hieb ficht sie in der Haltung des Kampfs und der Stufe ihres Könnens wie jeder
         // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
         // im Zweikampf neutral, 0 Züge)
-        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", haushalt: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
         // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
         // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
         // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
@@ -5553,7 +5553,7 @@
         // mithelfenden Familienangehörigen zählen zu den Erwerbstätigen (ILO, ICSE-93, Gruppe 5 „contributing family workers“)
         // (die Tat der Rolle ist Arbeit — der Gang der Streife ist Weg IM Werk, HETUS 2008: „travel as part of/during main job“
         // gehört zum Erwerb, nie zu Code 9; der Hieb der Wache ebenso)
-        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit" }), // prettier-ignore
+        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit", haushalt: "haushalt", andacht: "frei" }), // prettier-ignore
         // DER REGEN TREIBT INS HAUS (mensch.kopplung.leben S1 der Karte 2; Leser: `tagesPlan`, sein Wirt `_bewohnerSoll` reicht
         // den Regen der Welt, den Kanal `rain` des EINEN Wetter-Felds 0–1): steht der Regen am Ort über der Schwelle eines
         // Menschen (`ab` ± `streuH` aus seinem Samen — das Dorf flieht nicht im selben Atemzug, der Übergang des Worts leert den
@@ -5580,6 +5580,31 @@
         // liest einen Bestand der Fische, den die Welt erst mit mensch.nahrung.tier#5 trägt: bis dahin heißt seine Tat
         // „fischfang“ ohne Beute (`tagesBeute` nennt null — kein Fang aus dem Nichts).
         jagd: Object.freeze({ anteil: 0.06, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
+        // DIE WOCHE UND DIE FREIE ZEIT (koerper-kern, Meisterkarte 2 mensch.geist.tag#2 · mensch.kopplung.sport#1; Leser: `tagesPlan`
+        // und `tagesKette` über `_tagesFrei`, ihr Wirt `_bewohnerKette` reicht den Tag der Welt): der Tag eines Menschen ist eine
+        // Funktion von Stunde, Tag der Welt, Alter und Rolle. Die Woche hat `tage` Tage, an den Tagen `ruhe` (der Tag der Welt mod
+        // tage; Tag 0 ist ein Werktag) ruht das Werk — außer wo die Rolle einen Posten hält (`regenfest`), eine Tat der Nahrung trägt
+        // (`tat`: das Wild ruht nicht), das Kind spielt (`spiel`) oder die Rolle den Ruhetag trägt (`durch`: die Kirche, das
+        // Gasthaus); wer `renteJ` Jahre zählt (der Wirt reicht `orte.rente` aus `tagesBindung`), ruht an jedem Tag. Die FREIE ZEIT
+        // trägt je Tag-Art [Werktag, Ruhetag] die Tätigkeiten der Zeitverwendung: je Tätigkeit der Anteil der Menschen, die sie an
+        // einem Tag ausüben (`anteil`, je Mensch und Tag aus dem Samen), wie lange (`h`) und ab welcher Stunde (`ab`; am Werktag nie
+        // vor dem Feierabend, am Ruhetag liegt der Haushalt in den Stunden des Werks). Das Band: ATUS 2023 (U.S. Bureau of Labor
+        // Statistics, Table A-1, 15 J und älter, Anteil je Tag · Stunden je Ausübendem): Sport, Bewegung, Erholung 21,1 % · 1,48 h;
+        // Haushalt 78,6 % · 2,44 h; religiöse Tätigkeit 7,6 % · 1,50 h; der Werktag ↔ das Wochenende aus der Tafel 2 derselben
+        // Erhebung (Stunden je Kopf Werktag · Wochenende: Sport 0,30 · 0,35, Haushalt 1,69 · 2,43, Religion 0,07 · 0,21, Arbeit
+        // 4,63 · 1,12) — die Stunden je Ausübendem skaliert, der Anteil der Religion je Tag-Art aus den Stunden je Kopf ÷ 1,5 h.
+        // Der Ruhestand ab 70 J: die Altersrente des Reichsgesetzes über die Invaliditäts- und Altersversicherung vom 22. Juni 1889
+        // (Anspruch mit dem vollendeten 70. Lebensjahr). Die Stunde des Sports ANGENOMMEN (der Abend des Platzes, SPIEL_GESETZ.programm
+        // ab 18 Uhr, eine halbe Stunde früher, an jedem Tag). Bis hier war der Tag eine Funktion der Stunde allein: über
+        // 7 Tage × 1 000 Samen je Rolle derselbe Akt wie am ersten Tag in 1,0000 der Personen-Viertelstunden, der Erwachsene arbeitete
+        // an jedem der 7 Tage 8,52 h und spielte nie (Station mensch.kopplung.sport S1: 0 % im Spiel am Abend gegen 5–15 %)
+        woche: Object.freeze({ tage: 7, ruhe: Object.freeze([5, 6]), durch: Object.freeze(["kirche", "gasthaus"]) }),
+        renteJ: 70,
+        frei: Object.freeze({
+            andacht: Object.freeze({ anteil: Object.freeze([0.047, 0.14]), h: Object.freeze([1.5, 1.5]), ab: Object.freeze([19.5, 10]), akt: "andacht", wo: "heim", drinnen: true }), // prettier-ignore
+            sport: Object.freeze({ anteil: Object.freeze([0.211, 0.211]), h: Object.freeze([1.43, 1.67]), ab: Object.freeze([17.5, 17.5]), akt: "spiel", wo: "platz", drinnen: false }), // prettier-ignore
+            haushalt: Object.freeze({ anteil: Object.freeze([0, 0.786]), h: Object.freeze([2.15, 3.09]), ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
+        }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
         // der Zug ändert die Wenden und die Ortswahl seines Tags. Der Zug ist die EINE Quelle der Abweichung, streuH bleibt das
@@ -6130,6 +6155,8 @@
         return {
             werk: spielt && kind === "daheim" ? -1 : werk,
             hilft: kind === "hilft",
+            // (der Ruhestand, TAGES_GESETZ.renteJ: der Wirt reicht ihn in `orte.rente` an den Tag, `_tagesFrei`)
+            rente: jahre >= G.renteJ,
             platz: platz,
             mahl: wahl("mahl", orte[werk], "mahl", G.daheim, null, G.amWerk),
             abend: wahl("treff", H, "abend", daheimAbend, null, null, treffMal),
@@ -6139,7 +6166,8 @@
     // DER PLAN DER STUNDE: orte = {heim, werk, platz, mahl, abend, besuch} sind die Orte des Menschen, wie der Wirt sie nach
     // seiner Bindung stellt (`tagesBindung`; ohne Werk ist der Hof das Werk, ohne Platz das Heim der Platz, ohne Mittagstisch isst er
     // daheim, ohne Treff sitzt er vor seiner Tür, ohne Besuch kein Besuch). Liefert { ort, wo, akt, drinnen } — ort ist einer
-    // der gereichten Orte, wo sein Name, akt eines von schlaf · morgen · einkauf · besuch · arbeit · mittag · abend; drinnen = der Mensch
+    // der gereichten Orte, wo sein Name, akt eines von schlaf · morgen · einkauf · besuch · arbeit · mittag · abend · spiel ·
+    // haushalt · andacht (die freie Zeit, `_tagesFrei`); drinnen = der Mensch
     // ist in seinem Haus (an der Tür ungezeichnet). nass = der Regen am Ort (0–1, der Kanal `rain` des Wetter-Felds; ohne ihn
     // trocken): über der Schwelle des Menschen (TAGES_GESETZ.regen) bleibt er daheim, außer am Posten seiner Arbeit
     // (`regenfest`). krank = das Feld seines Lebenslaufs an diesem Tag (mensch.menge.seuche#1, der Satz `b.krank`): jede Stunde,
@@ -6239,6 +6267,44 @@
     // Werk vor dem Einkauf begann, vom Werk zum Markt und zurück: an der Station mensch.K2#2 stand um 10 Uhr keiner am Amboss
     // der Schmiede (koerper rollen.schmiede: Werk 7–18 Uhr, der einzige Schmied ihres Hauses war ihr Einkäufer). Jeder andere
     // lebt die Wenden seines Samens. Leser: `tagesPlan`, `tagesGaenge`, `tagesKette`
+    // DER FREIE TAG UND DIE FREIE ZEIT (TAGES_GESETZ.woche · frei · renteJ): je Mensch (same) mit seinen Wenden T am Tag der Welt
+    // `tag` — ob sein Werk ruht (der Ruhetag der Woche, der Ruhestand `orte.rente`) und die Fenster [von, bis) seiner freien
+    // Tätigkeiten des Tags, jede aus dem Samen des Tags (dieselbe Mischung wie die Beute, `tagesBeute`): ein Fenster mit eigener
+    // Stunde liegt am Werktag nie vor dem Feierabend, eines ohne (`ab` null, der Haushalt) beginnt mit dem freien Werk; jedes endet
+    // vor der Ruhe; das erste Fenster der Reihe des Gesetzes, das die Stunde trägt, gilt. Leser: `tagesPlan` (der Akt),
+    // `tagesKette` und `tagesGaenge` (die Wenden)
+    function _tagesFrei(T, same, rolle, tag, orte) {
+        var G = TAGES_GESETZ,
+            R = T.R,
+            W = G.woche;
+        var d = Math.floor(Number(tag) || 0),
+            wt = ((d % W.tage) + W.tage) % W.tage;
+        var halt = R.regenfest || R.tat || R.spiel || W.durch.indexOf(rolle) >= 0;
+        var ruht = !halt && (W.ruhe.indexOf(wt) >= 0 || !!(orte && orte.rente));
+        var k = ruht ? 1 : 0,
+            s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0,
+            lauf = ruht ? T.w0 : T.w1,
+            // (nach dem Feierabend erst der Besuch des Abends, wie `tagesPlan` ihn legt — dann die freie Zeit)
+            nachW = T.w1 + ((orte && orte.besuch) || T.Z.empfaengt ? G.besuchH : 0),
+            fenster = [];
+        for (var name in G.frei) {
+            var F = G.frei[name];
+            if (!(F.anteil[k] > 0) || _tagZahl(s, "frei:" + name) >= F.anteil[k]) continue;
+            var von = F.ab[k] == null ? lauf : Math.max(F.ab[k], ruht ? T.wach : nachW),
+                bis = Math.min(von + F.h[k], T.ruhe);
+            if (!(bis - von >= 0.25)) continue;
+            // (der Häusliche geht abends nicht aus, zuege `treffMal` 0: seine freie Zeit liegt vor der eigenen Tür)
+            var daheim = T.Z.treffMal === 0 && F.wo !== "heim";
+            fenster.push({ von: von, bis: bis, akt: F.akt, wo: daheim ? "heim" : F.wo, drinnen: F.drinnen });
+            if (F.ab[k] == null) lauf = bis;
+        }
+        return { tag: d, ruht: ruht, fenster: fenster };
+    }
+    function _freiWenden(F) {
+        var t = [];
+        for (var i = 0; i < F.fenster.length; i++) t.push(F.fenster[i].von, F.fenster[i].bis);
+        return t;
+    }
     function _tagesWendenOrt(same, rolle, orte) {
         var T = _tagesWenden(same, rolle);
         // DER TISCH DES HEIMWERKERS (tages-gesetz; der Zug nimmt dem Tag keinen Weg, mensch.K3 4–10): wessen Werk an seinem Heim
@@ -6342,10 +6408,11 @@
         for (var a = T.w0; a + S.dauerH <= T.w1 + 1e-9; a += S.jeH) for (var k = 0; k <= st.length; k++) t.push(a + (k * S.dauerH) / st.length);
         return t;
     }
-    function tagesGaenge(same, rolle, orte) {
+    function tagesGaenge(same, rolle, orte, tag) {
         var G = TAGES_GESETZ,
             T = _tagesWendenOrt(same, rolle, orte),
-            v = T.R.versatzH || 0;
+            v = T.R.versatzH || 0,
+            F = _tagesFrei(T, same, rolle, tag, orte);
         // (die Grenzen des Gangs über den Markt mit und ohne den Besuch des Morgens — eine Grenze ohne Wechsel zählt keinen Weg)
         var mO = _morgenGang(T, false),
             mB = _morgenGang(T, true);
@@ -6356,7 +6423,7 @@
         (orte.spiel || []).forEach(function (e) {
             t.push(e.von, e.bis);
         });
-        t = t.concat(_streifeWenden(T, orte));
+        t = t.concat(_streifeWenden(T, orte), _freiWenden(F));
         var u = t
             .map(function (x) {
                 return ((x % 24) + 24) % 24;
@@ -6370,7 +6437,7 @@
             var a = u[i],
                 b = i + 1 < u.length ? u[i + 1] : u[0] + 24;
             if (b - a < 1e-9) continue;
-            var p = tagesPlan(same, rolle, (a + b) / 2 + v, orte, 0, false);
+            var p = tagesPlan(same, rolle, (a + b) / 2 + v + 24 * F.tag, orte, 0, false);
             wo.push([p.ort, p.drinnen]);
         }
         for (var k = 0; k < wo.length; k++) {
@@ -6391,10 +6458,11 @@
     // oder an dem er steht — der EINE Leser der Ziel-Kette im Wirt (`_bewohnerSoll`, und darüber die Wende und die Ankunft). Bis
     // hier brach jeder zur Wende auf: der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz an stadt-voll bis 300 m (≈ 214 s)
     // — um 8 Uhr sah der Plan 287 Menschen am Markt, 93 standen dort, 193 gingen noch (131 davon ≥ 50 m fort).
-    function tagesKette(same, rolle, orte, nass, krank, geh) {
+    function tagesKette(same, rolle, orte, nass, krank, geh, tag) {
         var G = TAGES_GESETZ,
             T = _tagesWendenOrt(same, rolle, orte),
-            v = T.R.versatzH || 0;
+            v = T.R.versatzH || 0,
+            F = _tagesFrei(T, same, rolle, tag, orte);
         var mO = _morgenGang(T, false),
             mB = _morgenGang(T, true);
         var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
@@ -6404,7 +6472,7 @@
         (orte.spiel || []).forEach(function (e) {
             t.push(e.von, e.bis);
         });
-        t = t.concat(_streifeWenden(T, orte));
+        t = t.concat(_streifeWenden(T, orte), _freiWenden(F));
         var u = t
             .map(function (x) {
                 return ((x % 24) + 24) % 24;
@@ -6418,7 +6486,7 @@
             var a = u[i],
                 b = i + 1 < u.length ? u[i + 1] : u[0] + 24;
             if (b - a < 1e-9) continue;
-            var p = tagesPlan(same, rolle, (a + b) / 2 + v, orte, nass, krank);
+            var p = tagesPlan(same, rolle, (a + b) / 2 + v + 24 * F.tag, orte, nass, krank);
             var q = ab.length ? ab[ab.length - 1].p : null;
             if (q && q.ort === p.ort && q.drinnen === p.drinnen && q.akt === p.akt) continue;
             ab.push({ ab: a, p: p });
@@ -6506,7 +6574,7 @@
                 kette.push({ auf: vonA, an: ank, p: B[r].p });
             }
         }
-        return { A: A, v: v, kette: kette, eng: eng, aus: aus, gehH: gehSumme };
+        return { A: A, v: v, tag: F.tag, kette: kette, eng: eng, aus: aus, gehH: gehSumme };
     }
     function tagesZiel(K, stunde) {
         var h = (((Number(stunde) - K.v - K.A) % 24) + 24) % 24,
@@ -6520,6 +6588,9 @@
         var T = _tagesWendenOrt(same, rolle, orte),
             R = T.R;
         var h = (((Number(stunde) - (R.versatzH || 0)) % 24) + 24) % 24;
+        // DER TAG DER WELT IN DER STUNDE (koerper-kern): `stunde` zählt ab Mitternacht des Tags 0 der Welt (der Wirt reicht
+        // 24 × Tag + Uhr, `tagesKette`); eine Stunde unter 24 ist der Tag 0, ein Werktag. Er nennt die Woche und die freie Zeit
+        var F = _tagesFrei(T, same, rolle, Math.floor((Number(stunde) - (R.versatzH || 0)) / 24), orte);
         var wach = T.wach,
             w0 = T.w0,
             w1 = T.w1,
@@ -6528,6 +6599,8 @@
             m0 = T.m0,
             m1 = T.m1,
             ruhe = T.ruhe;
+        // (ruht sein Werk, ist der Tag nach dem Morgen frei — die Fenster der freien Zeit, sonst der Abend)
+        if (F.ruht) w1 = w0;
         var heim = orte.heim,
             besuch = orte.besuch;
         var W = G.regen,
@@ -6574,6 +6647,11 @@
         // Läufer, Ringer, am Brett oder im Ring der Zuschauer; der Regen schickt ihn heim, der Kranke bleibt vor seiner Tür
         var sp = orte.spiel;
         for (var si = 0; sp && si < sp.length; si++) if (h >= sp[si].von && h < sp[si].bis) return aus("spiel", sp[si].akt, false, sp[si]);
+        // DIE FREIE ZEIT (TAGES_GESETZ.frei, `_tagesFrei`): der Sport auf dem Platz, der Haushalt und die Andacht daheim
+        for (var fi = 0; fi < F.fenster.length; fi++) {
+            var fe = F.fenster[fi];
+            if (h >= fe.von && h < fe.bis) return aus(fe.wo, fe.akt, fe.drinnen);
+        }
         // der geteilte Abend (zuege `abendTreffH`): die ersten Stunden seines Abends am Treff, dann daheim vor seiner Tür — ab der
         // Wende der Bank (`_bankWende`) drinnen; wessen Abend daheim ist (ohne Treff oder die eigene Tür als Treff), ebenso
         var drin = h >= _bankWende(T, same, orte);
