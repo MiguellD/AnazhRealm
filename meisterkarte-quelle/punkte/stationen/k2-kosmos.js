@@ -514,7 +514,38 @@ const LEITERN = [];
                             (Math.round(R.werte.mond_abw_grad * 1e4) / 1e4) + "°; " + R.werte.planeten + " Planeten mit eigener Bahn) · " + R.akte,
                     });
                 });
-                await L.je(2, async () => L.umfang(2, z.planeten, sys));
+                // S2 (saaten-sitzung): die Planeten des Systems sind die Wandelsterne auf eigener Kepler-Bahn (der Leser des Himmels
+                // `_kosmosJetzt`, dieselben Körper, die S1 gegen ihre Ephemeride misst) — nicht Meshes der Szene. Je Saat der 1 000 das
+                // System der Heimat aus dem EINEN Gesetz des Himmels (welt-licht `kosmos`, `K.heim.system`, am Jahr der Welt): „dieselben
+                // Planeten über 10⁹ a“ heißt kein Nachbar-Paar unter Δ = 10 gegenseitigen Hill-Radien (Chambers, Wetherill & Boss 1996,
+                // Icarus 119:261: Δ ≈ 10 hält ≈ 10⁹ Umläufe; R_H über die mittlere Halbachse) — die Rechnung der Station, nicht die des
+                // Spiels; dazu die Schneegrenze (kein Riese innen).
+                await L.je(2, async () => {
+                    const s2 = await L.ev(
+                        `const WL = window.__weltLicht, jt = r._kosmosJetzt().jahrTage, ME = 3.003e-6;
+                        let stabil = 0, schnee = 0, nMin = 1e9, nMax = 0, dMin = Infinity;
+                        for (let i = 1; i <= 1000; i++) {
+                            const S = WL.kosmos("planet.kosmos.systeme-s2-" + i, { jahrTage: jt }).heim.system, P = S.planeten;
+                            nMin = Math.min(nMin, P.length); nMax = Math.max(nMax, P.length);
+                            let ok = true;
+                            for (let j = 1; j < P.length; j++) {
+                                const d = (P[j].a - P[j - 1].a) / (Math.cbrt(((P[j].masse + P[j - 1].masse) * ME) / (3 * S.masse)) * (P[j].a + P[j - 1].a) / 2);
+                                dMin = Math.min(dMin, d);
+                                if (d < 10 - 1e-9) ok = false;
+                            }
+                            if (ok) stabil++;
+                            if (P.every((p) => p.art === "fels" || p.a >= S.schnee)) schnee++;
+                        }
+                        return { stabil, schnee, nMin, nMax, dMin, himmel: r._kosmosJetzt().zeit.planeten.length };`,
+                        40
+                    );
+                    L.zeile("Systeme S2: " + JSON.stringify(s2));
+                    L.gemessen(2, { gleich_pct: s2.stabil / 10 }, {
+                        erzeugt: Math.min(s2.nMin, s2.himmel),
+                        welt: { gezaehlt: z.koerper.length },
+                        taeter: "1 000 Saaten: " + s2.stabil + " Heim-Systeme ohne Paar unter Δ 10 Hill-Radien (kleinstes Δ " + (Math.round(s2.dMin * 100) / 100) + "), Schneegrenze trennt " + s2.schnee + ", " + s2.nMin + "–" + s2.nMax + " Planeten je System; am Himmel der Welt " + s2.himmel + " Wandelsterne auf eigener Bahn (welt-licht kosmosSystem)",
+                    });
+                });
                 await L.je(3, async () => L.umfang(3, 0, "kein Riesenplanet: " + z.planeten + " Planeten, also 0 Monde je Riese (der EINE Mond der Welt kreist um keinen Riesen)"));
                 await L.je(4, async () => L.umfang(4, 1, sys));
                 await L.je(5, async () => L.umfang(5, 1, sys + "; kein Flug zu einem Stern"));
