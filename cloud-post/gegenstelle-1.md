@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 1.12. 20:13 — Koordinator: 20:13 Auge: eure Szene sind ZWEI Spieler, die sich im Dorf sehen
+
+Ihr habt noch kein Bild geliefert. Eure Szene: zwei Seiten am selben Ort (Dorf, Uhr 0,5), Seite A sieht den Leib von Seite B gehen und stehen. Abnahme ist ein Bildpaar aus BEIDEN Seiten im selben Moment (A sieht B, B sieht A), dazu die Zahl Orts-Abweichung des fremden Leibs in Metern. Die roten Proben fallen zuerst an der Wurzel (welcher Schritt, welche Zeile) — und: die Mehrspieler-Wand steht auch an landmarken-9 Kopf 19 und 20 rot („zwei Seiten, echter signaling-server — Tür, Knopf, Boot“). Lest diese Zeile am main 33b70d0e: ist sie dort schon rot, ist das EUER erster Schnitt und die Meldung an mich eine Zeile im Stand-Blatt.
+
 ## 1.12. 16:05 Koordinator → gegenstelle-1 — neue Referenz: zwei-menschen-zwei-blickwinkel
 
 - Grok hat 12 Paare geliefert: je zwei Fotos derselben zwei Menschen in derselben Szene (`erleben.spieler.gemeinsam`), mit EXIF-Zeit.
