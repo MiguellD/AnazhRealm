@@ -25,11 +25,29 @@ zu B reist, reist über `stamm/netz-p2p.js`.
 
 ## Zweite Messung — der Weg des Spiels für ein FRISCHES B (das Teilen der Welt)
 
-A teilt die Welt (`teileWelt`, stamm/netz-identitaet.js:635 → Code, 515 Zeichen; A Host, verbunden am eigenen Broker), B (frischer
-Kontext, leerer Speicher) gibt den Code in den Chat (`#chat-input` + Enter → `empfangeWerk` → `_empfangeWelt` → `_weltBeitritt`,
-stamm/netz-p2p.js:61): **nach 60 s steht B `solo`, 0 Peers, nicht verbunden; A 0 Peers.** Der Weg, über den ein fremdes Gerät mit
-frischem Profil in die Welt kommt, trägt B heute nicht — Täter wird gelesen. Das ist die Wurzel für `erleben.schoepfen.teilen#2`
-(„B mit leerem Speicher fehlt“) und der Eingang für die anderen zwei Leitern.
+A teilt die Welt (`teileWelt`, stamm/netz-identitaet.js:635 → Code, 515 Zeichen; A Host), B (frischer Kontext, leerer Speicher) gibt
+den Code in den Chat (`empfangeWerk` → `_empfangeWelt` → `_weltBeitritt`, stamm/netz-p2p.js:61): **B steht nach 1 261 ms als Gast
+in der Welt von A, A und B je 1 Peer, dieselbe worldId.** (Berichtigung des WIP bb19d21: dort tippte die Probe den Code, ehe die
+Hauptschleife von B lief — kein Bruch des Spiels.) Der Weg des Spiels trägt B; der Mangel liegt allein in der Station.
+
+## Der Schnitt — EIN Weg, wie B in die Sitzung kommt: `scripts/lib/gegenstelle.cjs`
+
+Die Linse des Spiels (die Station ruft sie am Browser der Sitzung, `H.verbinde`): `oeffne` (Broker des Spiels auf eigenem Port, die
+Geste des Senders an A, B in frischem Kontext, die Geste des Empfängers an B; der Abbau nimmt Adresse, Rolle und Absicht von A zurück),
+`leibLatenz` (Taste an A → erster Takt von B mit bewegtem, sichtbarem Leib von A; Band ITU-T G.114 2003, Einweg ≤ 150 ms),
+`tatSpur` („voxel carve“ an A → Edits und Boden bei B gleich), `werkBeiB` („bau mir ein haus“ → Werk bei B, s), `bildPaar`
+(dieselbe Pose an A und B, Leiber verborgen, Anteil Pixel über Schwelle 24, Rauschen A ↔ A).
+
+Selbstlauf headless (Null-Rezept, 4 Kerne, beide Seiten gepumpt — Mechanik, nie Gerätezeit), `node scripts/lib/gegenstelle.cjs --selbsttest`, 45,3 s:
+
+| Leser | Zahl |
+|---|---|
+| A allein (die Lage der Station) | 0 Peers |
+| B frisch → Geste → Gast | 6 420 ms · A 1 Peer (host) · B 1 Peer (guest) · Welt gleich |
+| Taste an A → Leib bei B (10 Proben) | p95 1 096 ms · Median 181 ms (Null-Rezept; die Gerätezahl misst die Station) |
+| Tat von A → Spur bei B | gleich 1 · Edits 1/1 · 379 ms |
+| Werk von A bei B | 1,12 s |
+| Selbsttest: B ohne erreichbare Seite | ROT beim Namen ✅ |
 
 ## Offen (Stand jetzt)
 
