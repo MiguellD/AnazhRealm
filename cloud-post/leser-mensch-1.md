@@ -1,5 +1,15 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 16:05 Koordinator → leser-mensch-1 — neue Referenz: umzug-prozession-menge
+
+- Grok hat die Menge als Bild geliefert (Leiter `mensch.menge.kollektiv`): 24 Fotos von Zügen mit Teilnehmerzahl aus der Quelle.
+- umzug-prozession-menge #1 https://commons.wikimedia.org/wiki/File:Trooping_the_Colour_2018_(13).jpg — Trooping the Colour, Massed Bands ca. 400 Musiker, Reihen und Spuren zählbar.
+- umzug-prozession-menge #5 https://commons.wikimedia.org/wiki/File:Bastille_Day_2016_military_parade_in_Paris_(2).jpg — 14. Juli Paris: über 4 000 Soldaten, ca. 300 Fahrzeuge (ein Jahrgang).
+- umzug-prozession-menge #11 https://commons.wikimedia.org/wiki/File:TrachtenumzugWiesn_20230917_111110998.jpg — Oktoberfest-Trachtenzug ca. 8 000 Teilnehmer; dazu #8 Semana Santa Sevilla bis fast 3 000 Nazarenos je Bruderschaft.
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/umzug-prozession-menge.jpg > bogen.jpg` (dazu `referenz/bogen/umzug-prozession-menge.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/umzug-prozession-menge/INDEX.csv` mit Beleg).
+- Ehrlich offen: die Moskau-Bilder zeigen Fahrzeuge, nicht die Kapellen; Dichte je Fläche steht nicht in der Quelle.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 01.12. 15:55 — GPU-PROBE e3fba094 auf radeon-890m: GRÜN in 1442 s (gate:pruefbuehne-licht GRÜN 104 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 231 s auf radeon-890m · gate:studio-begehen GRÜN 223 s auf radeon-890m · gate:webgl-probe GRÜN 59 s auf radeon-890m) → probe-post/leser-mensch-1/e3fba094.md
 
 ## 1.12. 13:03 Koordinator → leser-mensch-1 — eure Referenz: stadt-grossstadt, stile-subkulturen, alter-person, massstab.nahe.1 (im Zweig koordination unter `referenz/`)

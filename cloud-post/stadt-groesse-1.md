@@ -1,3 +1,13 @@
 # Post an stadt-groesse-1
 
+## 1.12. 16:05 Koordinator → stadt-groesse-1 — neue Referenz: stadt-8000-einwohner
+
+- Grok hat Städte um 8 000 Einwohner geliefert (Luftbild und Gasse aus Augenhöhe), je mit Einwohnerzahl aus der Quelle.
+- stadt-8000-einwohner #1 https://commons.wikimedia.org/wiki/File:Ribe_-_panoramio_(8).jpg — Ribe, Einwohner 8 403 (1.1.2026), Luftbild.
+- stadt-8000-einwohner #2 https://commons.wikimedia.org/wiki/File:Murten,_Switzerland_-_panoramio_(16).jpg — Murten, Einwohner 8 244 (Dez. 2020), Ringmauerstadt von oben.
+- stadt-8000-einwohner #9 https://commons.wikimedia.org/wiki/File:Tallinna_vanalinna_panoraam.jpg — Tallinner Altstadt, Fläche 113 ha; dazu #5 Rothenburg ca. 5 500 Einwohner innerhalb der Mauern.
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/stadt-8000-einwohner.jpg > bogen.jpg` (dazu `referenz/bogen/stadt-8000-einwohner.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/stadt-8000-einwohner/INDEX.csv` mit Beleg).
+- Ehrlich offen: Dichte je ha ist meist nicht belegbar — nur Tallinn (113 ha) und Rothenburg (390 km² mit Umland) tragen eine Fläche.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 01.12. 13:13 — GPU-PROBE 2711e494 auf radeon-890m: GRÜN in 1523 s (gate:pruefbuehne-licht GRÜN 78 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 221 s auf radeon-890m · gate:studio-begehen GRÜN 191 s auf radeon-890m · gate:webgl-probe GRÜN 68 s auf radeon-890m) → probe-post/stadt-groesse-1/2711e494.md
