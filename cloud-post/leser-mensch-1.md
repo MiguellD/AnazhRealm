@@ -51,4 +51,25 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
 - Offen: reise#3–#8 (Umfang: kein Fahrzeug ≥ 120 km/h, kein Flug, kein Mond) · bytes#3–#7 · zugang#3–#7 · kollektiv#4–#7 (die Welt
   trägt keine Stadt von 10⁵ und mehr) · eine eigene Prüfbühne der Menge unter worlds mit Bild (heute prüft der Selbsttest im Gate das Buch) · das Bild
   des Zugs: swiftshader verliert die WebGPU-Instanz bei jeder Puffer-Lesung (Ausgabe-Aufnahme wie bild) — der Blick braucht eine GPU.
-- Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.
+- Kopf 2 (auf main ff161c95, 1.12. 12:3x–13:xx UTC):
+  - Das Bild läuft: swiftshader stürzt den GPU-Prozess am Start (WebGPU präsentiert schwarz); der EINE forceWebGL-Hook (wie
+    gate:webgl-probe) fährt den echten Renderer auf WebGL2 im Xvfb-Fenster, Schuss vom X-Schirm. Dreier unter
+    `cloud-post/leser-mensch-1-bild/` (Referenz Shibuya CC BY 2.0 Dick Thomas Johnson, Bogen stadt-grossstadt #24 im Zweig
+    `koordination` ↔ vorher ↔ nachher, stadt-voll, Fest-Tag 17:21, Spieler 762/445,5 Blick 740/443): vorher drei einzelne Gänger,
+    nachher die Spitze des Zugs in Reihen zu viert (18 Leiber der Nah-Wahl). Was das Foto trägt und das Spiel nicht, ist in
+    BLICK.txt benannt (Dichte dahinter: der Satz der Gestalt zeichnet unter WebGL2 nichts · Schilder/Fahnen · Kleidung · Zuschauer).
+  - Richter kollektiv#3 aus dem eigenen Stations-Lauf (Kandidat, Zweig `punkte-maschine` 3eaddede als Basis, gtx-Hülle, swiftshader):
+    vorher ff161c95 ROT „an Umfang 0 < 1000 Menschen im Zug — 1357 Bewohner der Stadt, 0 im Zug“ → nachher ea43926e Umfang 1213,
+    Kopf 0,85 m/s, Abweichung 0,02 (alle drei Maße im Band), Richter ROT allein an der Wand GPU (swiftshader, R2), Preis FEHLT.
+  - Schnitt im Leser: eine Welt ohne Zug war UNGEMESSEN (Fehler „die Welt trägt keinen Zug“) — jetzt gemessen 0 im Zug, ROT am Umfang
+    mit dem Täter. Selbsttest des Kandidaten: 0 ROT-Proben (Basis 5); die Kopfzeile „BEFEHL TRÄGT“ ROT wie an der Basis (Windows-Zeile).
+  - Eigene Linsen und Probe-Tore am Baum des Kopfs 2 (lokal, nacheinander, ohne Parallel-Last): gate:settlement GRÜN
+    (760 s; das C3-ROT des Kopfs 1 war Last) · gate:fachwerk-contract GRÜN (132 s) · gate:kreatur-leben GRÜN (45 s) ·
+    gate:studio-begehen GRÜN (240 s) · gate:pruefbuehne-licht ROT „S0 Himmel … Dämmerung das 1.08-Fache“ + „S0 BILD Nacht Luma 44,4
+    (Gesetz 45,92)“ — am main ff161c95 byte-gleich ROT (swiftshader, vorbestehend, nicht vom Kopf) · gate:weltbild-frost:echt ROT
+    „DIE WELT HÄNGT: das erste Weltbild nach 3601 Takten“ (die Wand verlangt eine echte GPU; unter swiftshader trägt WebGPU nicht, R2 —
+    am main nicht gegengemessen).
+  - vor-schub (Tafel 14:44, alle 16 Befehle gefahren statt Halt am ersten Rot): 14 von 16 grün — gate:chunk-satz (Protokoll-Zeitlimit
+    nach 316 s) und gate:takt (T18 „die Rückkehr zeigt denselben Bestand“, anders 53) fallen am main ff161c95 gleich ROT
+    (Umgebung swiftshader, vorbestehend); gate:welt-boot GRÜN (81 s). check:statik, format:check, lint GRÜN.
+- Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.

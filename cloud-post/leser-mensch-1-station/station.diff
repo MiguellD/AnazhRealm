@@ -205,10 +205,10 @@ index a52c251..c29d88f 100644
      // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
      // Spiels 50 km/h → bremsV im Fahr-Schritt `_wagenSchritt`, μ der Reibkreis des Kerns) — fehlt eine Hälfte, ROT beim Namen
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
-index 9521d39..bf4827f 100644
+index 9521d39..feeae8a 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
-@@ -327,6 +327,104 @@ const SCHRECK = async (r, T, arg, HILF) => {
+@@ -327,6 +327,106 @@ const SCHRECK = async (r, T, arg, HILF) => {
      return { zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, jenseits: fern, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, furcht: [med(furcht0), med(furcht1)], tat: !!(tat && tat.ok), zeugeM: ZM };
  };
  
@@ -221,8 +221,10 @@ index 9521d39..bf4827f 100644
 +const ZUG = async (r, T, arg, HILF) => {
 +    const { s, A, S, L } = HILF;
 +    if (!L.length) return { fehler: "keine Bewohner am Messort" };
++    // trägt die Welt keinen Zug, ist das GEMESSEN: kein Leib im Zug — ROT am Umfang mit dem Täter, nie „ungemessen“
++    const leer = (ohne) => ({ n: 0, gerufen: 0, kopf: 0, kopfS: [], laenge: 0, dichte: 0, teilnehmer: 1, dt: 0, route: 0, soll: { v: 0, L0: 0 }, rufe: 0, kordon: 0, posten: 0, besetzt: 0, stadt: L.length, uhr: arg.uhr, ohne }); // prettier-ignore
 +    const G = globalThis.__mengeCore && globalThis.__mengeCore.ZUG;
-+    if (!G || typeof r._zugZensus !== "function") return { fehler: "die Welt trägt keinen Zug (menge-core.js oder Siedlung/zug fehlt)" };
++    if (!G || typeof r._zugZensus !== "function") return leer("die Welt trägt keinen Zug (menge-core.js und Siedlung/zug fehlen)");
 +    s.renderer.setAnimationLoop(null);
 +    const wm = s.worldMeta;
 +    const null0 = wm.tagNull;
@@ -234,7 +236,7 @@ index 9521d39..bf4827f 100644
 +        HILF.uhrAuf(arg.uhr);
 +        await HILF.takt(Math.round(2 / A.TAKT_DECKEL_S));
 +        const z = r._zugZensus(S);
-+        if (!z || !z.gilt) return { fehler: "kein Zug am Fest-Tag (" + ((z && z.ohne) || "ohne Zensus") + ")", fest: Math.floor(r._weltTag()) };
++        if (!z || !z.gilt) return leer("kein Zug am Fest-Tag " + Math.floor(r._weltTag()) + " (" + ((z && z.ohne) || "ohne Zensus") + ")");
 +        const Z = S.zug;
 +        const P = Z.route;
 +        const auf = (x, y) => {
@@ -313,7 +315,7 @@ index 9521d39..bf4827f 100644
  // DIE GESUNDHEIT (seuche S1, S2): wessen Satz oder Leib ein Feld der Krankheit trägt (krank, Infekt, Seuche, Erreger, Fieber, gesund)
  // DER KRANKE (seuche S1, bewohner-satz): die Krankheit ist ein Feld des Lebenslaufs — ein GETTER der Tafel `BEWOHNER_SATZ`
  // (`b.krank` → `_bewohnerLauf` „krank“, am Tag der Prozesse), kein eigener Schlüssel des Satzes: `Object.keys(b)` sieht ihn nicht,
-@@ -748,7 +846,7 @@ module.exports = (F) => [
+@@ -748,7 +848,7 @@ module.exports = (F) => [
          },
      }),
  
@@ -322,7 +324,7 @@ index 9521d39..bf4827f 100644
      F.leiter("mensch.menge.kollektiv", {
          sek: 45,
          mutiert: true,
-@@ -756,13 +854,13 @@ module.exports = (F) => [
+@@ -756,13 +856,13 @@ module.exports = (F) => [
          bestehend: { 1: "karte2.mensch.menge.kollektiv#1" },
          sprossen: {
              2: { umfang: um(100, "Zeugen der Tat"), masse: [band("front", "Schreck-Front in m je s", 3, 8), ge("flucht", "Anteil Zeugen auf der Flucht weg", 0.9)] },
@@ -338,7 +340,7 @@ index 9521d39..bf4827f 100644
          messe: async (H, K) => {
              await K.messort("stadt-voll");
              const welt = (name, arg) =>
-@@ -777,9 +875,16 @@ module.exports = (F) => [
+@@ -777,9 +877,16 @@ module.exports = (F) => [
              };
              let zen = null;
              const zensus = async () => zen || (zen = pruef(await welt("ZENSUS"), "der Zensus der Stadt"));
@@ -352,12 +354,12 @@ index 9521d39..bf4827f 100644
 +                    n: z.n,
 +                    werte: { kopf: z.kopf, teilnehmer: z.teilnehmer },
 +                    beleg: "Fest-Tag " + z.uhr + " Uhr, " + z.stadt + " Bewohner der Stadt, " + z.gerufen + " gerufen, Route " + z.route + " m, Länge " + z.laenge + " m (Aufstellung " + z.soll.L0 + "), Dichte " + z.dichte + " Leiber je m, Kopf " + JSON.stringify(z.kopfS) + " über " + z.dt + " s, Rufe des Ausrufers " + z.rufe + ", Kordon " + z.besetzt + " von " + z.kordon + " am Posten (" + z.posten + " Posten)",
-+                    taeter: z.kopf > 1 || z.kopf < 0.5 ? "stamm/siedlung-zug.js _zugLenk: der Gleichschritt (menge-core `gleichschritt`) trägt die Spitze nicht im Tempo des Gesetzes (" + z.soll.v + " m/s)" : z.teilnehmer > 0.1 ? "stamm/siedlung-zug.js _zugTakt: der Antritt — Gerufene stehen nicht an ihrem Platz der Aufstellung (Länge × Dichte ≠ Teilnehmer)" : null,
++                    taeter: z.ohne ? "koerper-core.js TAGES_GESETZ: " + z.ohne + " — " + z.stadt + " Bewohner der Stadt, 0 im Zug" : z.kopf > 1 || z.kopf < 0.5 ? "stamm/siedlung-zug.js _zugLenk: der Gleichschritt (menge-core `gleichschritt`) trägt die Spitze nicht im Tempo des Gesetzes (" + z.soll.v + " m/s)" : z.teilnehmer > 0.1 ? "stamm/siedlung-zug.js _zugTakt: der Antritt — Gerufene stehen nicht an ihrem Platz der Aufstellung (Länge × Dichte ≠ Teilnehmer)" : null,
 +                });
              });
              for (const [n, fehlt] of [[4, "10⁵ Bewohner einer Stadt in der Räumung"], [5, "10⁶ Menschen auf der Flucht über Land"], [6, "10⁷ Menschen über Jahrzehnte"], [7, "10⁸–10⁹ Menschen über Jahrtausende"]])
                  await K.schritt(n, async () => {
-@@ -799,6 +904,12 @@ module.exports = (F) => [
+@@ -799,6 +906,12 @@ module.exports = (F) => [
              });
          },
          proben: {
