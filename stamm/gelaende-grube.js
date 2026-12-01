@@ -70,6 +70,8 @@ class AnazhRealm_gelaende_grube {
         if (!f) return null;
         const ma = (t) => String(Math.round(Math.abs(t) * 10) / 10);
         const a = f.art;
+        if (!AnazhRealm.GRUBE_KLADE[a.klade])
+            throw new Error("_fossilWort: die Klade " + a.klade + " hat keine Zeile der Tafel (GRUBE_KLADE)");
         const werte = {
             art: a.name,
             klade: [AnazhRealm.GRUBE_KLADE[a.klade]],
@@ -77,7 +79,11 @@ class AnazhRealm_gelaende_grube {
             von: ma(a.vonMa),
             bis: ma(a.bisMa),
         };
-        return [a.lebt ? "welt.grube.fund-lebt" : "welt.grube.fund", werte];
+        // der Weichkörper (schicht-core `bauplan` weich) ist der seltene Fund: der Abdruck, den das Gestein schnell versiegelte
+        return [
+            a.bauplan === "weich" ? "welt.grube.fund-weich" : a.lebt ? "welt.grube.fund-lebt" : "welt.grube.fund",
+            werte,
+        ];
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_gelaende_grube]);
@@ -111,5 +117,7 @@ AnazhRealm.GRUBE_KLADE = Object.freeze({
     farn: "welt.grube.klade.farn",
     insekt: "welt.grube.klade.insekt",
     dinosaurier: "welt.grube.klade.dinosaurier",
+    qualle: "welt.grube.klade.qualle",
+    ringelwurm: "welt.grube.klade.ringelwurm",
     saeuger: "welt.grube.klade.saeuger",
 });

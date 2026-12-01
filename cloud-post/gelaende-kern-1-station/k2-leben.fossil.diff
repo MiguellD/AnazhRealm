@@ -1,5 +1,5 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-leben.js b/meisterkarte-quelle/punkte/stationen/k2-leben.js
-index f47bb9a..7869de0 100644
+index f47bb9a..c19012d 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
 @@ -8836,7 +8836,7 @@ L.perspektive("evolution", (() => {
@@ -7,11 +7,11 @@ index f47bb9a..7869de0 100644
              // ═══ FOSSIL: das Leben im Gestein ═══
              [FO]: {
 -                sek: 10,
-+                sek: 25,
++                sek: 40,
                  pfad: PFAD_GRUND,
                  ungefahren: "das Bild der Fundstelle — auf swiftshader kein Schuss (keine Sprosse verlangt ein Auge)",
                  mess: async function (H, U, M) {
-@@ -8858,6 +8858,66 @@ L.perspektive("evolution", (() => {
+@@ -8858,6 +8858,95 @@ L.perspektive("evolution", (() => {
                              const statisch = Object.getOwnPropertyNames(C).filter((k) => WORTE.some((w) => k.toLowerCase().includes(w))).length;
                              aus.gesetzeFossil = statisch;
                              const pm = s.playerMesh.position;
@@ -74,11 +74,40 @@ index f47bb9a..7869de0 100644
 +                                aus.folge = folge;
 +                                aus.paareAlle = paareAlle;
 +                                aus.folgeAlle = folgeAlle;
++                                // DIE ERHALTUNG JE BAUPLAN (S5): Land-Orte des Planeten (die Lage-Punkte der Kugel, planet-ort), je Ort die
++                                // Schichtfolge über dieselbe Kern-Funktion wie die Welt (schicht-core schichtfolgeAus an den Antworten der
++                                // Zeiten schichtZeiten) und 10 Säulen bis ins Grundgebirge, je 0,5 m der EINE Leser `_fossilAn`; je Fund die
++                                // lebende Gemeinschaft an seiner Stelle (formenBaum artenBei zum Alter in der Fazies, je Art gleich): erwartet
++                                // je Bauplan ihr Anteil, gefunden der Fund → Erhaltungs-Anteil = gefunden ÷ erwartet, hartZuWeich = hart ÷ weich
++                                const samen = r._planetSamen(), t5 = performance.now();
++                                const bpF = { hart: 0, weich: 0, pflanze: 0 }, bpE = { hart: 0, weich: 0, pflanze: 0 };
++                                let orte5 = 0, funde5 = 0;
++                                for (let k = 0; k < 200 && orte5 < 12 && performance.now() - t5 < 12000; k++) {
++                                    const br = Math.round(((Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI) * 100) / 100, la = Math.round((((k * 137.508) % 360) - 180) * 100) / 100;
++                                    const heute = await r._planetAuftrag({ type: "planet-ort", samen, breite: br, laenge: la, zeitMa: 0 });
++                                    if (!heute || !heute.land) continue;
++                                    const AW = await Promise.all(B.schichtZeiten(0).map((zt) => r._planetAuftrag({ type: "planet-ort", samen, breite: br, laenge: la, zeitMa: zt })));
++                                    const So = B.schichtfolgeAus(AW, L0.waterLevel);
++                                    orte5++;
++                                    for (let c = 0; c < 10; c++) {
++                                        const x = ((c * 389) % 3000) - 1500, z = ((c * 211) % 3000) - 1500;
++                                        for (let d = 0; d < So.grund.obenM + 1; d += 0.5) {
++                                            const f = r._fossilAn(So, x, So.datumY - d, z);
++                                            if (!f) continue;
++                                            funde5++;
++                                            const leben = baum.artenBei(f.alterMa, f.fazies);
++                                            for (const q of leben) bpE[q.bauplan] += 1 / leben.length;
++                                            bpF[f.art.bauplan]++;
++                                        }
++                                    }
++                                }
++                                const erh = (b) => (bpE[b] > 0 ? bpF[b] / bpE[b] : null);
++                                aus.erhaltung = { orte: orte5, funde: funde5, fund: bpF, erwartet: { hart: Math.round(bpE.hart), weich: Math.round(bpE.weich), pflanze: Math.round(bpE.pflanze) }, hart: erh("hart"), weich: erh("weich"), pflanze: erh("pflanze") };
 +                            }
                              const klassen = {};
                              for (let i = 0; i < A.orte; i++) {
                                  const w = (i * 2.399963) % (2 * Math.PI);
-@@ -8889,8 +8949,12 @@ L.perspektive("evolution", (() => {
+@@ -8889,11 +8978,17 @@ L.perspektive("evolution", (() => {
                      const keine = "keine Fossilien: " + (a.funde || 0) + " Funde unter " + (a.objekte || 0) + " Objekten der Szene, " + (a.gesetzeFossil || 0) + " Gesetze des Fossils";
                      return {
                          sprossen: {
@@ -92,8 +121,14 @@ index f47bb9a..7869de0 100644
 +                                : { werte: {}, zeuge: z, nicht: keine + " — keine Schichtfolge mit Leitfossilien" },
                              3: { werte: {}, zeuge: { fehler: a.fehler, antworten: a.gang || 0, streuung: a.schrittStreuung || 0 }, nicht: keine + " — keine Fährte; der lebende Gang schreitet " + (a.schrittMittel ? Math.round(a.schrittMittel * 100) / 100 + " m" : "ungemessen") },
                              4: { werte: {}, zeuge: z, nicht: keine },
-                             5: { werte: {}, zeuge: z, nicht: keine },
-@@ -8903,17 +8967,17 @@ L.perspektive("evolution", (() => {
+-                            5: { werte: {}, zeuge: z, nicht: keine },
++                            5: a.erhaltung && a.erhaltung.hart > 0 && a.erhaltung.weich > 0
++                                ? { werte: { hartZuWeich: Math.round((100 * a.erhaltung.hart) / a.erhaltung.weich) / 100 }, zeuge: Object.assign({ orte: a.erhaltung.orte, funde: a.erhaltung.funde, fund: a.erhaltung.fund, erwartet: a.erhaltung.erwartet }, z) }
++                                : { werte: {}, zeuge: z, nicht: keine + (a.erhaltung ? " — kein Weichkörper erwartet an " + a.erhaltung.orte + " Orten" : "") },
+                             6: { werte: { funde: a.funde }, zeuge: z, nicht: keine },
+                         },
+                     };
+@@ -8903,17 +8998,17 @@ L.perspektive("evolution", (() => {
                          soll: [K.soll(FO, 1, "Anteil im Baum des Samens = 100 %", { key: "imBaumProzent", einheit: "%" }), K.soll(FO, 1, "100 Funde", { key: "funde", rel: "≥", zahl: 100 })],
                          werte: { imBaumProzent: 100, funde: 100 },
                          zeuge: { min: 20, was: "Orte am Spieler, Objekte der Szene", streu: true },
@@ -115,3 +150,15 @@ index f47bb9a..7869de0 100644
                      }),
                      3: S({
                          soll: [K.soll(FO, 3, "Schrittlänge und Fußfall der Fährte ±10 %", { key: "faehrteAbwProzent", rel: "≤", zahl: 10, einheit: "%" })],
+@@ -8936,9 +9031,9 @@ L.perspektive("evolution", (() => {
+                         soll: [K.soll(FO, 5, "Erhaltungs-Anteile je Bauplan gegen die Natur", { key: "hartZuWeich", rel: ">", zahl: 1, refQuelle: "Erde: Hartteile weit häufiger fossil als Weichkörper (Allison & Briggs 1991, Konservat-Lagerstätten selten)" })],
+                         werte: { hartZuWeich: 8 },
+                         zeuge: { min: 20, was: "Orte, Objekte der Szene", streu: true },
+-                        taeter: "gelaende-core.js (keine Erhaltung)",
++                        taeter: "schicht-core.js fossilBei (keine Erhaltung)",
+                         nicht: "keine Erhaltung",
+-                        leser: "gelaende-core.js:397 schichtDicke — kein Fossil in der Schicht",
++                        leser: "schicht-core.js fossilBei — die Fundstelle wiegt die lebenden Arten mit dem Erhaltungs-Potential ihres Bauplans (schicht-core.js FOSSIL: bauplan hart · weich · pflanze, hart), gelesen über stamm/gelaende-grube.js _fossilAn an der Schichtfolge der Land-Orte (schicht-core.js schichtfolgeAus)",
+                         unklar: "der Richter nennt keine Zahl — Vorschlag: Erhaltungs-Anteil Hartteile / Weichkörper ≥ 10 (Allison & Briggs 1991)",
+                     }),
+                     6: S({

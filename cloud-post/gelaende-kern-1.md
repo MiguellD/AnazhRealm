@@ -78,12 +78,33 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   Reichweite; ROT ehrlich: Bank-Dauer im Vail-Band 74,6 % (Tiefsee außerhalb), 872 Fels-Bänke im Grundgebirge in 141 Grabungen
   (Täter `felsLageO`).
 
+## Gemessen (Kopf 3 im Bau — die Erhaltung je Bauplan, fossil#5)
+
+- Das Buch trägt den Bauplan je Klade (schicht-core.js `FOSSIL`: hart · weich · pflanze; Qualle und Ringelwurm als Weichkörper der
+  Meere, Erhaltungs-Potential 0,02–0,03 gegen 0,4–0,95 der Hartteile; Band Allison & Briggs 1991, Schopf 1978).
+- IM SPIEL (Werkbank, Mess-Seite des Kandidaten S5, 13 896 ms die ganze Seite): 12 Land-Orte, 1 813 Funde über den Leser `_fossilAn`
+  — Erhaltung hart 1,676, weich 0,0555 → hart : weich 30,2 (Soll > 1, Band ≥ 10). Vorher: 0 (kein Bauplan im Buch).
+- Der Satz im Chat (#chat-output, de + en): „Seltener Fund im Tonstein: der Abdruck von Gorsulannelis ramiensis (Ringelwurm), lebte vor
+  207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts 62,69° / −159,94°).
+- Prüfbühne: hart : weich 27,8; Selbsttest „jede lebende Art gleich“ fällt auf 1,11.
+
+## Die Wurzel von archiv#3 und dem Höhlen-Netz (unterwelt#3–#6)
+
+Beide brauchen die Schichtfolge der Welt im Boden, bevor der erste Chunk steht: archiv#3 die Oberkante des Grundgebirges im
+Fels-Gesetz (`felsLageO`, gelaende-core.js, Vertex im Arbeiter und Fein-Term im Shader), das Höhlen-Netz das Gestein im Höhlen-Band
+(Karst nur in Karbonat und Evaporit). Heute kennt die Welt ihre Schichtfolge erst über den Planet-Faden (`_schichtfolgeDerWelt`,
+kalt 9,4 s, warm 374 ms), und der Stand des Boden-Arbeiters trägt kein Feld dafür: `applyStateSnapshot` in voxel-worker.js kopiert
+Feld für Feld (seed, ort, erbgut, …) — die Datei führt die Bahn saaten-sitzung-1. Ohne dieses Feld wären Main und Arbeiter
+ungleich (der Spiegel von gate:hoehlen-sicht (a) fiele). Der Schnitt: die Schichtfolge der Welt als Teil des Welt-Stands (ein Feld im
+Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Netz nach Gestein.
+
 ## Offen (mit Adresse)
 
 - archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
   Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
-- fossil#3–#6: nicht angefasst (Baum und Funde stehen; die weiteren Sprossen messen darüber).
+- fossil#3 (Fährte aus dem Gang der Tiere, stamm/koerper-leib.js), fossil#4 (Leitart an getrennten Küsten: das Buch kennt noch keine
+  Endemie je Platte), fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
 - unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
@@ -93,5 +114,5 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 
 Geschnitten: das Buch der Schichten und Fossilien als eigener Gesetz-Kern mit Prüfbühne und EINEM Anschluss im Graben · Gemessen: Funde
 im Spiel 0 → 100 im Baum (100 %), Folge 495/495 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 3 im Zweig `gelaende-kern-1` (Basis
-c14ec95b995856778d3237dc3ad7c2e94dfad066) · buchbar: leben.evolution.fossil#1, #2 (mit dem Stations-Kandidaten); archiv#4, #5 aus Kopf 1
+c14ec95b995856778d3237dc3ad7c2e94dfad066) · buchbar: leben.evolution.fossil#1, #2 (Vorprüfung 3), fossil#5 im Bau (WIP); archiv#4, #5 aus Kopf 1
 · Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.

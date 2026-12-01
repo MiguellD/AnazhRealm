@@ -54,6 +54,9 @@
         const baum = B.formenBaum(o.samen);
         let funde = 0, imBaum = 0, ausgestorben = 0, auf = 0, paare = 0, folge = 0, paareAlle = 0, folgeAlle = 0;
         const kladen = new Set();
+        // DIE ERHALTUNG JE BAUPLAN (fossil#5): je Fund die lebende Gemeinschaft an seiner Stelle (die Arten zum Alter in der Fazies,
+        // je Art gleich) — erwartet je Bauplan ihr Anteil, gefunden der Fund; Erhaltungs-Anteil = gefunden ÷ erwartet
+        const bpFund = { hart: 0, weich: 0, pflanze: 0 }, bpErw = { hart: 0, weich: 0, pflanze: 0 };
         for (let k = 0; orte.length < o.orte && k < 400; k++) {
             const p = lagePunkt(k);
             if (!antwort(p[0], p[1], 0).land) continue;
@@ -74,6 +77,9 @@
                     F.push(fu);
                     funde++;
                     kladen.add(fu.art.klade);
+                    const leben = baum.artenBei(fu.alterMa, fu.fazies);
+                    for (const x of leben) bpErw[x.bauplan] += 1 / leben.length;
+                    bpFund[fu.art.bauplan]++;
                     const a = baum.art(fu.art.id);
                     if (a && a.vonMa <= fu.alterMa + 1e-9 && fu.alterMa <= a.bisMa + 1e-9) imBaum++;
                     if (a && !a.lebt) ausgestorben++;
@@ -128,6 +134,8 @@
         dauer.sort((a, b) => a - b);
         const r3 = (v) => Math.round(v * 1000) / 1000;
         const jeEp = episoden ? lagen / episoden : NaN;
+        const erh = (b) => (bpErw[b] > 0 ? bpFund[b] / bpErw[b] : NaN);
+        const hartZuWeich = erh("hart") / erh("weich");
         const lehren = [
             {
                 name: "Funde sind Arten des Baums der Formen des Samens (karte2.leben.evolution.fossil#1)",
@@ -140,6 +148,15 @@
                 soll: "Superposition ≥ 99 % in ≥ 100 Aufschlüssen",
                 ist: r3((100 * folge) / Math.max(1, paare)) + " % von " + paare + " Paaren in " + auf + " Aufschlüssen (Erstauftreten je Klade geordnet " + r3((100 * folgeAlle) / Math.max(1, paareAlle)) + " %)",
                 gruen: auf >= 100 && folge / paare >= 0.99,
+            },
+            {
+                name: "Hartteile bleiben, Weichkörper selten — Erhaltung je Bauplan (karte2.leben.evolution.fossil#5; Allison & Briggs 1991)",
+                soll: "Erhaltungs-Anteil hart : weich ≥ 10 (die Station: > 1)",
+                ist:
+                    r3(hartZuWeich) +
+                    " (hart " + bpFund.hart + " Funde auf " + r3(bpErw.hart) + " erwartet, weich " + bpFund.weich + " auf " + r3(bpErw.weich) +
+                    ", Pflanze " + bpFund.pflanze + " auf " + r3(bpErw.pflanze) + ")",
+                gruen: bpErw.weich > 0 && hartZuWeich >= 10,
             },
             {
                 name: "Lagen = Ablagerungs-Episoden im Abgelagerten (archiv#3; die Heimat-Stufe der Station liegt im Grundgebirge, letzte Lehre)",
@@ -182,7 +199,7 @@
                 gruen: grundBaenke === 0,
             },
         ];
-        return { heimat, orte, lehren, lageFlach, lageFalte, gruen: lehren.every((l) => l.gruen) };
+        return { heimat, orte, lehren, hartZuWeich, lageFlach, lageFalte, gruen: lehren.every((l) => l.gruen) };
     }
 
     // DAS BILD: links die Säule der Heimat bis ins Grundgebirge (Lagen, Alter, Lücken mit Phasen), rechts zwei Wände (flach und
