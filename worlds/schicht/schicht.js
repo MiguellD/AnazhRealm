@@ -281,6 +281,30 @@
         const wx = 560, ww = W - wx - 30, wh = Math.floor((H - unten - 140) / 2);
         wand(wx, 60, ww, wh, R.lageFlach, "Wand 200 m × 40 m, flach lagernd — jede Bank eine Episode (Streifen)");
         wand(wx, 100 + wh, ww, wh, R.lageFalte, "dieselbe Säule, gefaltet (faltung 0,8) — die Falte hebt alte Episoden");
+        // DIE FÄHRTE im Plan (fossil#3): je ein Säuger und ein Dinosaurier des Baums der Heimat, die Siegel aus `faehrteVon` (der Gang
+        // der lebenden Tiere), der Schritt an den Siegeln gelesen (`faehrteLesen`) — vorn hell, hinten dunkel, links oben, rechts unten
+        const baum = B.formenBaum("anazh-realm-seed");
+        let sd = 7;
+        const zz = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        const tiere = [baum.artenBei(-35, "aeolisch").find((a) => a.klade === "saeuger"), baum.artenBei(-100, "aeolisch").find((a) => a.klade === "dinosaurier")];
+        const fx = 220, fw = W - fx - (W - wx) - 30;
+        let fy = py(S.grund.obenM) + 60;
+        for (const a of tiere) {
+            if (!a) continue;
+            const f = B.faehrteVon(a, null, zz), L = B.faehrteLesen(f, null);
+            const m = fw / (B.FOSSIL.faehrte.tritte + 0.5) / L.schritt;
+            g.fillStyle = "#e8e8e8";
+            g.fillText("Fährte " + a.name + " (" + (a.klade === "saeuger" ? "Säugetier" : "Dinosaurier") + ")", fx, fy);
+            g.fillText("Hüfte " + f.huefteM.toFixed(2) + " m · Schritt " + L.schritt.toFixed(2) + " m · " + f.tritte.length + " Siegel", fx, fy + 17);
+            const mitte = fy + 38 + f.huefteM * B.FOSSIL.faehrte.breite * m * 0.5;
+            for (const [k, l, q] of f.tritte) {
+                g.fillStyle = f.fuesse === 4 && k >= 2 ? "#9c6a3a" : "#e8a33d";
+                g.beginPath();
+                g.ellipse(fx + l * m, mitte + q * m, Math.max(2, 0.12 * f.huefteM * m), Math.max(1.5, 0.08 * f.huefteM * m), 0, 0, 2 * Math.PI);
+                g.fill();
+            }
+            fy = mitte + f.huefteM * B.FOSSIL.faehrte.breite * m * 0.5 + 40;
+        }
         let y = H - unten + 24;
         g.font = "14px system-ui, sans-serif";
         for (const l of R.lehren) {

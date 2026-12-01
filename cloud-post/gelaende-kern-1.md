@@ -88,7 +88,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts 62,69° / −159,94°).
 - Prüfbühne: hart : weich 27,8; Selbsttest „jede lebende Art gleich“ fällt auf 1,11.
 
-## Geschnitten und gemessen (Kopf 4 im Bau — das Buch der Höhlen, unterwelt#3)
+## Geschnitten und gemessen (Kopf 4 — das Buch der Höhlen, unterwelt#3)
 
 - hoehlen-core.js (`__hoehlenCore`, eigener Gesetz-Kern, Manifest, Vertrag): je Zelle 160 m ein Knoten unter der Basis; das Potential
   des Wassers legt den Abfluss zum tiefsten Nachbarn fest (sonst die Quelle), Röhren 4,4–9 m stromauf → stromab, Hallen an Kreuzungen,
@@ -107,7 +107,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   Median 6,1 m · Schleifen 8,4 % — alle GRÜN; Selbsttests (kein Abfluss, wilde Höhe, feste Röhre) fallen beim Namen.
 - Stations-Kandidat unterwelt S3 im Ordner cloud-post/gelaende-kern-1-station (Diff am Zweig `punkte-maschine` Kopf 98e0b61f: apply OK).
 
-## Geschnitten und gemessen (Kopf 4 im Bau — die Fährte, fossil#3)
+## Geschnitten und gemessen (Kopf 4 — die Fährte, fossil#3)
 
 - Das Buch der Fossilien tritt die Fährte (schicht-core.js `faehrteVon`, `faehrteLesen`): Säuger (4 Füße, Hüfte 0,1–1,2 m) und
   Dinosaurier (2 Füße, 0,5–3,5 m) hinterlassen im Dünensandstein in der Hälfte der Funde eine Fährte statt Knochen, gelegt vom EINEN
@@ -145,7 +145,9 @@ Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Net
 
 ## Status
 
-Geschnitten: das Buch der Schichten und Fossilien als eigener Gesetz-Kern mit Prüfbühne und EINEM Anschluss im Graben · Gemessen: Funde
-im Spiel 0 → 100 im Baum (100 %), Folge 495/495 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 3 im Zweig `gelaende-kern-1` (Basis
-c14ec95b995856778d3237dc3ad7c2e94dfad066) · buchbar: leben.evolution.fossil#1, #2 (Vorprüfung 3), fossil#5 im Bau (WIP); archiv#4, #5 aus Kopf 1
-· Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
+Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte, Zugang an den Quellen) und die Fährte im Buch der
+Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
+von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
+Vorprüfung 4 im Zweig `gelaende-kern-1` (auf main ff161c955c5454684f0311725749bf2d18b82a1a) · buchbar: planet.geologie.unterwelt#3,
+leben.evolution.fossil#3 (Vorprüfung 4); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
+fossil#4 · Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
