@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:52:15.142Z",
+ "zeit": "2026-12-01T00:58:28.997Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13702,6 +13702,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.zeit.erde#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.07,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k523f214ac7ba",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k3a8f3a824f81",
+   "s": 4,
+   "fremd": {
+    "s": 6.8,
+    "takte": 3,
+    "fremdS": 8.39,
+    "kerne": 1.228,
+    "fensterKerne": 1.228,
+    "namen": [
+     [
+      "OneDrive.exe background",
+      5.7
+     ],
+     [
+      "Explorer.EXE",
+      0.91
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.23
+     ]
+    ],
+    "dienerS": 3.13,
+    "diener": [
+     [
+      "System",
+      1.45
+     ],
+     [
+      "dwm.exe",
+      0.8
+     ]
+    ],
+    "geraetS": 5.64,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.08
+     ],
+     [
+      "svchost.exe",
+      2.5
+     ],
+     [
+      "SearchIndexer.exe",
+      0.05
+     ]
+    ],
+    "eigenS": 21.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:54:18.480Z",
+   "abdruck": "b02d51c7bb0b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -15927,35 +15997,143 @@
    "bahn": "sitzung",
    "modus": "session"
   },
-  "karte2.mensch.zeit.erde#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T00:48:33.244Z",
-   "abdruck": "b02d51c7bb0b",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17980@mx3y7vfh"
-  },
   "karte2.erleben.spieler.gemeinsam#1": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
+   "zahl": "Last: Referenz f 1,408 (Faden 1,408 · alle Kerne 1,254; vor 123,3/265,7 ms, nach 119,4/253,9 ms, Ruhe 87,6/211,9 ms seit 2026-11-29) · fremd: OneDrive.exe background 8,4 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 1,3 CPU-s · git fetch -q origin runde/push-punkte-maschine 1,0 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 1,9 CPU-s · svchost.exe 0,8 CPU-s · SearchIndexer.exe 0,2 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1))",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "Last: Referenz f 1,408 (Faden 1,408 · alle Kerne 1,254; vor 123,3/265,7 ms, nach 119,4/253,9 ms, Ruhe 87,6/211,9 ms seit 2026-11-29) · fremd: OneDrive.exe background 8,4 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 1,3 CPU-s · git fetch -q origin runde/push-punkte-maschine 1,0 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 1,9 CPU-s · svchost.exe 0,8 CPU-s · SearchIndexer.exe 0,2 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1))",
+   "mass": [],
+   "gpu": "nvidia/pascal",
+   "konsum": "ke5bb6a9045ae",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k3a8f3a824f81",
+   "s": 0.2,
+   "fremd": {
+    "s": 8.7,
+    "takte": 4,
+    "fremdS": 12.83,
+    "kerne": 1.471,
+    "fensterKerne": 1.471,
+    "namen": [
+     [
+      "OneDrive.exe background",
+      8.38
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.33
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      1.02
+     ]
+    ],
+    "dienerS": 1.94,
+    "diener": [
+     [
+      "System",
+      1.09
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.36
+     ]
+    ],
+    "geraetS": 3,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.91
+     ],
+     [
+      "svchost.exe",
+      0.83
+     ],
+     [
+      "SearchIndexer.exe",
+      0.16
+     ]
+    ],
+    "eigenS": 15.63,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 1.437,
+     "nach": 1.444,
+     "station": 1.437
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 123.3,
+     "alle": 265.7,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.74,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       0.94,
+       1.04,
+       2.21,
+       2.39,
+       2.72,
+       3.11
+      ]
+     },
+     "spanne": [
+      1796086708997,
+      1796086709524
+     ]
+    },
+    "nach": {
+     "ein": 119.4,
+     "alle": 253.9,
+     "cpuEin": 124,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.77,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       2.21,
+       2.39,
+       2.72,
+       3.11,
+       4.92,
+       0.28
+      ]
+     },
+     "spanne": [
+      1796086714038,
+      1796086714552
+     ]
+    },
+    "ruhe": {
+     "ein": 87.6,
+     "alle": 211.9,
+     "n": 1102,
+     "von": "2026-11-29"
+    },
+    "f": 1.408,
+    "fEin": 1.408,
+    "fAlle": 1.254,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
    "ungemessen": true,
-   "zeit": "2026-12-01T00:48:33.270Z",
+   "zeit": "2026-12-01T00:58:28.997Z",
    "abdruck": "2c32cf62903e",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17980@mx3y7vfh"
+   "modus": "session"
   },
   "karte2.same.massstab.physik#2": {
    "gruen": false,
