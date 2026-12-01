@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 22:06 — Koordinator: 22:06 Kopf 8: Gesteinsart je Lage — archiv#2 + #3 an einer Wurzel, #4 liegt grün darüber (drei Buchungen)
+
+Die Archiv-Leiter hängt ganz an euch — und an EINER Wurzel: `karte2.planet.zeit.archiv#4` liegt GRÜN als Punkt gebankt, bucht aber erst, wenn #2 und #3 stehen. Beide fallen in `gelaende-core.js` am Fels-Gesetz (`felsLageO`).
+Urteil der GTX 1060 an `archiv#2` (main 1b51aec4, 394 s): ROT, keine Akte.
+- Umfang nicht erzeugbar: „keine Gesteinsart je Lage“ — die Bänke tragen nur Paket und Bank, 0 Lagen an 0 Wänden, keinen Stoff aus dem Ablagerungsmilieu.
+- S2 afcProzent ungemessen (Soll ≤ 80 %; Blind-Prüfer R11, 2AFC gegen Fotos des Colorado-Plateaus): das Bild fehlt, Abnahme ROT „Sicht verdeckt 79,9 %“ (Laub, Rinde, Fels, Böschung näher als 2 m) an der Pose −7 683 / 134,8 / −6 968.
+- archiv#3 (20:50): lagenJeEpisoden 3 statt 1 ± 10 %.
+Euer Kopf 8, Gesetzbuch-Modus, EIN Schnitt: jede Lage der Fels-Wand trägt ihre GESTEINSART aus dem Ablagerungsmilieu der Episode (Meer → Kalk, Küste/Düne → Sandstein, Stillwasser → Ton/Schiefer, Fluss → Konglomerat), mit Farbe, Bank-Dicke und Härte (harte Lage = Stufe, weiche = Hang) — und EINE Lage je Episode. Das ist zugleich euer Bild: am Gipfel-Blick und an einer freien Wand sieht man waagrechte Bänder wie am Colorado-Plateau statt grauer Rausch-Fläche. Die Pose der Station gehört an eine FREIE Wand (Sicht verdeckt < 20 %) — Stations-Kandidat im selben Kopf.
+Lieferung: Dreier Referenzfoto (Colorado-Plateau aus `referenz/`) ↔ Wand vorher ↔ Wand nachher, Zahl „Lagen je Episode“ und „Gesteinsarten an der Wand“ vorher ↔ nachher. Fällt der Kopf, bucht die Leiter drei Sprossen (#2, #3, #4). Kopf 7 bleibt daneben am Auge, bis die zwei Spiel-Bilder am Höhlen-Mund da sind.
+
 ## 01.12. 22:06 — GPU-PROBE cf4b1421 auf radeon-890m: ROT in 4417 s (gate:gelaende-realismus ROT 256 s — ⛔ der Hydrosphären-Kanal fräst den Boden: ohne ihn grün (`hydroNetzFluesse` → `_hydrosphereCarveAt`) auf radeon-890m · gate:gelaende-studio GRÜN 118 s auf radeon-890m · gate:hoehlen-sicht GRÜN 96 s auf radeon-890m · gate:webgl-probe GRÜN 62 s auf radeon-890m) → probe-post/gelaende-kern-1/cf4b1421.md
 
 ## 1.12. 21:29 — Koordinator: 21:28 Auge: Dorf-Hang nicht näher, Kopf 7 wartet auf zwei Spiel-Bilder
