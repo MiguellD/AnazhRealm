@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 02.12. 00:16 — GPU-PROBE e3c39023 auf gtx1050-desktop: GRÜN in 1960 s (bild:dorf@0.5 GRÜN 262 s auf gtx1050-desktop · gate:webgl-probe GRÜN 196 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/e3c39023.md
+
 ## 01.12. 23:55 — GPU-PROBE 334faeaa auf radeon-890m: GRÜN in 2280 s (bild:dorf@0.5 GRÜN 141 s auf radeon-890m · gate:webgl-probe GRÜN 114 s auf radeon-890m) → probe-post/zeit-sprung-1-wip/334faeaa.md
 
 ## 01.12. 23:38 — GPU-PROBE f23192b5 auf gtx1050-desktop: ROT in 2306 s (bild:dorf@0.5 ROT 401 s — "fehler": "ABNAHME ROT [Sicht verdeckt 8.0 % (Laub auf gtx1050-desktop · Rinde auf gtx1050-desktop · Fels auf gtx1050-desktop · Böschung näher als 2 m, Bau als 1 m): bauSatz 8.0 % auf gtx1050-desktop · Ziel Blickziel verdeckt von bauSatz in 0.41 m] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 8.0 % (bauSatz 8.0 %) auf gtx1050-desktop · Bau nah 0. auf gtx1050-desktop · gate:webgl-probe GRÜN 182 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/f23192b5.md
