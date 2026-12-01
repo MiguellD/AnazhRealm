@@ -26,6 +26,16 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
+## Nach Kopf 2 (Post 1.12. 13:03 und 13:45)
+- Der Richter technik#2 (main ff161c95, GTX 1060: 0 von 100) las die Station ohne Leser (`K.nicht(2, { n: 0 })`, Zweig `punkte-maschine`
+  850b37d55e909f1baa6708f4bbb0809cc8e18d77 unverändert seit a8fa6792). Der Stations-Kandidat ist auf 850b37d5 umgesetzt (`liste` ohne und
+  mit ihm: Fehler 2, 36,5 s); er liest das Gesetz beim Namen — Vorhersage 157 Techniken · 7 Pfade · 50 Pfadfolgen → GRÜN.
+- Der Dreier (Referenzfoto ↔ Spiel vorher ↔ Spiel nachher) ist in diesem Container nicht schießbar: der Welt-Blick des Repos
+  (`node scripts/diag-blick.cjs`, swiftshader) verliert nach 601 s das WebGPU-Gerät („Device Lost“), ebenso die Sonde mit Same 7 in vier
+  Jahren — das Bild kommt vom Gerät (GPU-Probe), Messname `dreier welt`.
+- Offen als nächstes Buch: die Technik als DING in der Welt (Werkzeug, Maschine, Bau, Verfahren je Technik, Funktion von Jahr und
+  Saat) — heute trägt die Welt die Technik nur als Stand des Plans und als Bauweise der Häuser (8 Techniken im Bild), Messname `technik.S3 dinge`.
+
 ## Ehrlich offen (Grund · Messname)
 - **Der Stand je Baujahr** (T6): 24 Bauten an Orten von 1950 tragen eine Technik, die am Ort erst nach ihrem Baujahr ankam. Grund: solange der Ort ohne Jahr die Gegenwart trägt (GOLDEN), bricht der Stand je Baujahr die Stetigkeit des Wachstums (W1 0,57); er fällt erst, wenn der Ort ohne Jahr ebenfalls je Baujahr baut — ein Vertrags-Akt am Golden mit Los-Versatz, nicht in diesem Kopf. Messname `T6 baujahr`.
 - **WW1** (gate:settlement Teil WW): an main ROT (Tracht „tshirt“ am Ort von 1320, der Ort von 1935 „markt“ ohne Turm — `stamm/siedlung-bewohner.js`, das diese Bahn nur liest); am Kopf zusätzlich „weiler“ statt „dorf“ für 1320: der Ort ist am Jahr geschnitten (5 Häuser seit der Gründung), nicht mehr am Ende der Spanne (1412). Same 7 trägt keinen Kalk → in 1935 Gründerzeit, nie Moderne (`epocheImJahr(1935, 7)`).
