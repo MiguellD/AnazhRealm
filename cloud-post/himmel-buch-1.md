@@ -20,9 +20,20 @@ Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git l
   der Standard-Saat steht bei ≈ 2,6 d → die Springtide läuft dem Mond ≈ 2,6 d VORAUS statt 1–2 d nach (Alter der Gezeit). Zwei Uhren.
 - **wolken#3** — `phyto-core.js:5385` `wetterAt` gibt ein Wort, 0 Gattungen; `stamm/bild-himmel.js:2113` `cloudCover` EINE Deckung.
 
-## Schritte
-1. Kopf 1: Stations-Kandidat sternhimmel#2 (`userData.mags`, Grenze 6,5 benannt, Zählkurve, rückläufig im Feld). — in Arbeit
-2. Kopf 2: gezeiten#2 (Mond mit der Bahn der Welt, EINE Uhr: `GEZEIT` liest Mond und Sonne).
-3. `wolken-core.js` + `worlds/wolken/` + Anschluss an `cloudCover`.
+## Ansage an gelaende-kern-1 (vor dem Schnitt)
+Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `GEZEIT`, `gezeitStufe`, `gezeitStand`, `GEZEIT_HOCH`/`GEZEIT_TIEF`/
+`GEZEIT_RUHE`, `lageZurStunde`, der Export `GEZEIT_TIEF`). Keine fremde Zeile umformatiert.
 
-Status: ZWISCHENSTAND
+## Schritte
+1. sternhimmel#2: Kandidat liegt (`k2-kosmos.diff`), Station headless am Spiel: 9 303 Sterne bis 6,5, Zählkurve 13,8 % gegen ≤ 10 % → **ROT**.
+   Die Kurve kommt aus dem Galaxie-Modell in `welt-licht.js` (Halter saaten-sitzung-1) — offen, nicht meine Zeilen.
+2. gezeiten#2 — geschnitten (WIP): `GEZEIT` = M2 (Mond) + S2 (Sonne) mit Phasen g_M2 0°, g_S2 36,6° (Alter der Gezeit 36 h, NOAA/AHO
+   „1 to 2 days“); `gezeitStufe(stunde, mond)` wirft ohne Mond beim Namen; der Stamm (`stamm/wasser-hydro.js` `_gezeitStunde`/`_gezeitMond`)
+   liest Stunde UND Mond aus `_weltTag()` — EINE Uhr. Gemessen (headless, genesis): Alter der Gezeit **−62 h → +35,6 h** (Springflut lag
+   2,6 d VOR dem Neumond, jetzt 1,5 d danach); Hub 3,50/2,50 m, Schwebung 14,74 d, Stamm = Faden 3 300/3 300.
+   Linse `gate:worker-dichte --gezeit`: neue Prüfung MOND, Mutante „Gezeit ohne Mond“ (der alte Zwilling) → MOND beim Namen ROT; GRÜN 82 s.
+   Station-Kandidat `k2-planet.diff`: S2 misst den Pegel des Spiels (`_koerperWasser`) 745 Stunden über 31 d → springNippTage 14,708
+   (Soll 14,77 ±2 %), tage 31, phasenSpanne 174° — GRÜN am Kandidaten; S1 reicht fremden Saaten den Mond (`lageZurStunde(L, h, mond)`).
+3. `wolken-core.js` + `worlds/wolken/` + Anschluss an `cloudCover` — als Nächstes.
+
+Status: ZWISCHENSTAND · Karte 2 gebucht 177 von 1 718

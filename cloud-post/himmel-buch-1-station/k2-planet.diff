@@ -1,0 +1,92 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+@@ -3988,7 +3988,10 @@
+                     if (!M0.quer) return { saat: k, kueste: false };
+                     const [sx, sz] = M0.quer[10];
+                     if (a.saat !== "heim") {
+-                        const Lz = G.lageZurStunde(M0.L, a.zeit), spiegel = G.wasserSpiegel(Lz, sx, sz);
++                        // die Stunde des Tags der Prozesse und der Mond des Kosmos zu ihr (dieselbe Saat des Planeten: jede Küste sieht
++                        // denselben Mond) — gelaende-core `lageZurStunde(L, stunde, mond)`
++                        const mondD = __weltLicht.kosmosZeit(r._kosmosJetzt().K, a.zeit / 24).mond.dLaenge;
++                        const Lz = G.lageZurStunde(M0.L, a.zeit, mondD), spiegel = G.wasserSpiegel(Lz, sx, sz);
+                         return { saat: k, zeit: a.zeit, spiegel: Math.round(spiegel * 1000) / 1000, nass: M0.quer.filter(([x, z, h]) => G.wasserSpiegel(Lz, x, z) > h).length, uhr: 0, wl: M0.wl };
+                     }
+                     const alt = st.spielZeit, stundeS = r._kalender().tagS / 24;
+@@ -4037,14 +4040,18 @@
+                 };
+             }
+             // DER SPIEGEL ÜBER 25 STUNDEN der Welt-Uhr (`spielZeit`, der Pegel nachgezogen) an 20 Punkten der Küste (S3; S1 trägt der Fächer
+-            // oben), der Mond gegen die Sonne an 31 Tagen (`__weltLicht`), der Spiegel im Sturm gegen die Flaute
++            // oben); S2: der Pegel des Spiels (`_koerperWasser` am tiefsten Punkt der Bucht) je Stunde über 31 Tage der Welt-Uhr
++            // (`spielZeit` je Stunde des Kalenders, der Pegel nachgezogen — die EINE Uhr der Prozesse, `_weltTag`) und der Mond des
++            // Himmels an 31 Tagen der Sicht (`worldMeta.tag` + d → `_kosmosJetzt().zeit.mond.dLaenge`, die Elongation, die das Bild
++            // zeichnet); der Spiegel im Sturm gegen die Flaute
+             const w = await H.seite(MEER + `
+ if (!m.gefunden) return { meer: false };
+ const st = r.state, tagS = r.constructor.DAY_LENGTH_DEFAULT_MINUTES * 60;
+ const [bx, bz] = m.B;
+ const kq = m.kueste.slice(0, 20);
+ const alt = [st.spielZeit, st.seasonPhase, st.regenStempel && st.regenStempel.slice()];
+-const mond = [], kuesteHub = kq.map(() => [Infinity, -Infinity]);
++const mond = [], pegel = [], kuesteHub = kq.map(() => [Infinity, -Infinity]);
++const wm = st.worldMeta, tag0 = wm.tag, stundeS = r._kalender().tagS / 24;
+ let windstau = null;
+ try {
+ for (let k = 0; k <= 25; k++) {
+@@ -4052,14 +4059,17 @@
+ r._pegelTakt();
+ kq.forEach(([x, z], i) => { const v = r._koerperWasser(x, z, -Infinity); kuesteHub[i][0] = Math.min(kuesteHub[i][0], v); kuesteHub[i][1] = Math.max(kuesteHub[i][1], v); });
+ }
++for (let h = 0; h <= 31 * 24; h++) {
++st.spielZeit = alt[0] + h * stundeS;
++r._pegelTakt();
++pegel.push(R(r._koerperWasser(bx, bz, -Infinity)));
++}
+ for (let d = 0; d <= 30; d++) {
+-st.seasonPhase = (alt[1] + d / 365) % 1;
+-const wi = r._sonnenWinkel(0.5);
+-const a = __weltLicht.sonnenRichtung(wi), b = __weltLicht.mondRichtung(wi);
+-mond.push(R((Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180) / Math.PI));
++wm.tag = (tag0 || 0) + d;
++mond.push(R((Math.abs(r._kosmosJetzt().zeit.mond.dLaenge) * 180) / Math.PI));
+ }
+ } finally {
+-st.spielZeit = alt[0]; st.seasonPhase = alt[1]; st.regenStempel = alt[2]; r._pegelTakt();
++st.spielZeit = alt[0]; st.seasonPhase = alt[1]; st.regenStempel = alt[2]; wm.tag = tag0; r._kosmosJetzt(); r._pegelTakt();
+ }
+ const wAlt = st.weather;
+ try {
+@@ -4070,7 +4080,7 @@
+ r._pegelTakt();
+ windstau = [R(flaute), R(r._koerperWasser(bx, bz, -Infinity)), R(r._windAt(bx, bz, 0).ms)];
+ } finally { window.__wetterSetzen(wAlt); r._pegelTakt(); }
+-return { meer: true, mond, windstau, kuesteHub: kuesteHub.map(([a, b]) => R(b - a)), flaecheKm2: m.flaecheKm2, abstandKm: m.abstandKm, ufer: m.ufer };
++return { meer: true, mond, pegel, windstau, kuesteHub: kuesteHub.map(([a, b]) => R(b - a)), flaecheKm2: m.flaecheKm2, abstandKm: m.abstandKm, ufer: m.ufer };
+ `);
+             if (!w.meer) {
+                 for (const nr of ziel) if (nr !== "1") aus[nr] = M.nicht("kein Meer im Gelände der Welt bis 20 km vom Spawn");
+@@ -4092,9 +4102,22 @@
+             const ort = "die Bucht " + w.abstandKm + " km vom Spawn (" + w.flaecheKm2 + " km²)";
+             const je = {};
+             if (aus[1]) je[1] = aus[1];
++            // der Spring-Nipp-Takt AM PEGEL DES SPIELS: der Hub im gleitenden Fenster zweier Tiden (25 h), seine steigenden Durchgänge
++            // durch die Mitte (Nipp → Spring, Hysterese 0,1 m) liegen um die Schwebung auseinander; die Tage zählt der Pegel selbst
++            const P = w.pegel.filter(Number.isFinite), F = 25, hubJe = [];
++            for (let i = 0; i + F <= P.length; i++) { const t = P.slice(i, i + F); hubJe.push(Math.max(...t) - Math.min(...t)); }
++            const [hMax, hMin] = hubJe.length ? [Math.max(...hubJe), Math.min(...hubJe)] : [NaN, NaN];
++            const mitte = (hMax + hMin) / 2, steigt = [];
++            for (let i = 1, unten = false; i < hubJe.length; i++) {
++                if (hubJe[i - 1] < mitte - 0.1) unten = true;
++                if (unten && hubJe[i - 1] < mitte && hubJe[i] >= mitte) { const [a, b] = [hubJe[i - 1] - mitte, hubJe[i] - mitte]; steigt.push((i - 1 + a / (a - b) + F / 2) / 24); unten = false; }
++            }
++            const springNipp = steigt.length >= 2 ? (steigt[steigt.length - 1] - steigt[0]) / (steigt.length - 1) : null;
++            const pegelTage = P.length ? R((P.length - 1) / 24) : 0;
+             je[2] = {
+-                werte: { tage: mond.length, mondWinkelSpanne: R(spanne), mondWinkel: mond[0] },
+-                zeuge: { tage: mond.length, phasenSpanne: R(spanne) },
++                werte: Object.assign({ tage: pegelTage, mondWinkelSpanne: R(spanne), mondWinkel: mond[0], hubSpringM: R(hMax), hubNippM: R(hMin) }, springNipp != null ? { springNippTage: R(springNipp) } : {}),
++                zeuge: { tage: pegelTage, phasenSpanne: R(spanne), durchgaenge: steigt.length, stunden: P.length },
++                ...(springNipp == null ? { nicht: "kein Spring-Nipp-Takt am Pegel des Spiels: " + steigt.length + " steigende Durchgänge der Hülle über " + pegelTage + " d (Hub " + R(hMin) + "–" + R(hMax) + " m) an " + ort } : {}),
+                 ...(spanne < 1 ? { nicht: "kein Mondlauf: der Mond steht der Sonne an " + mond.length + " Tagen gegenüber (Winkel " + mond[0] + "°, Spanne " + R(spanne) + "°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide" } : {}),
+             };
+             je[3] = {
