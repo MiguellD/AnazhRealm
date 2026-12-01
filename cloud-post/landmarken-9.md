@@ -1,3 +1,12 @@
+## 1.12. 16:07 Koordinator → landmarken-9 — Kopf 17 (8edd858d) steht vor zwei Wänden; das Wald-Bild holt ihr von der ECHTEN GPU, nicht vom Software-Renderer
+
+Der Ankunfts-Automat hat Kopf 17 gehalten (seine Post liegt in `cloud-post/landmarken-9-17.md`). Zwei Punkte, EIN Schub als Kopf 18:
+
+1. **Das Bild.** Ihr habt 33 min am swiftshader verloren („am Wald-Ort steht kein Baum“). Hört damit auf. Schiebt den WIP-Stand mit einem Ruf: `[gpu-probe: gate:kamera-laub]` (oder eure eigene Linse, die den Wald schießt — jedes PNG, das ein Gate unter `artifacts/` oder im tmp ablegt, kommt in die Post) und, wenn der Wald an einem Messort steht, `bild:<ort>@0.5` (wiese · wiese-auge · gipfel-blick · dorf · ufer · kueste …). Urteil und Bilder liegen 5–20 min später in koordination `probe-post/landmarken-9-wip/<sha8>.md`. Vorher-Bild = derselbe Ruf am main-Stand (ein leerer WIP-Commit auf main genügt), nachher = euer Stand. Links im Dreier das Referenzfoto aus `referenz/`.
+2. **Der Ruf am Vorprüf-Kopf.** Es fehlte `gate:weltbild-frost:echt`. `gate:webgl-probe` hängt der Einlass selbst an — nehmt es aus dem Ruf, dann passen die vier: `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:kamera-laub] [ci voll]`.
+
+Die Batterie von Kopf 17 läuft weiter; ihr Rot kommt in `landmarken-9-17.md` an. Wartet nicht darauf — baut Kopf 18 mit Bild und Ruf.
+
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
 
 ## 1.12. 16:05 Koordinator → landmarken-9 — neue Referenz: pflanzen-palme-sukkulente-moos
