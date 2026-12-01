@@ -163,7 +163,7 @@ rohe Adresse gelesen, nicht per Fetch des Zweigs koordination. Zweiter Versuch f
 Haupt-Thread rechnete 400 s in `_terrainColumnContextIn` (stamm/gelaende-boden.js:1807, Urteil JS-SCHLEIFE der Stall-Akte) unter
 swiftshader-GL. Damit sind beide Bild-Wege der Cloud gemessen und zu (WebGPU: GPU-Prozess stirbt nach 227 s; WebGL: B tritt nicht
 binnen 400 s bei). Der Dreier wird am Gerät geschossen: Messort dorf, B an der Pose von A, Mittag (`setTimeOfDay(0.5)`), 2 s Gang
-auf den nächsten Bewohner. Das Skript des Schusses steht bereit; es nimmt den WIP-Kopf als Linse und ROOT_DIR für vorher/nachher.
+auf den nächsten Bewohner. Das Skript des Schusses: cloud-post/gegenstelle-1-bild/kunde-bild.cjs (Linse aus dem Baum, ROOT_DIR für vorher/nachher).
 Was das Foto trägt und das Spiel nicht (das nächste Teilsystem, beim Namen): die BLICKRICHTUNG der Menschen im geteilten Raum —
 auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den Abstand (Hall 1966: persönlich 0,45–1,2 m, sozial
 1,2–3,6 m; die Scheu bei B liegt mit 2,38 m im sozialen Ring, ohne Kunde mit 0,5 m im persönlichen). Messname `kundeBlickAbwendung`:
