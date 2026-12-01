@@ -1,3 +1,8 @@
+## 1.12. 21:29 — Koordinator: 21:28 Auge: drittes Bild ohne sichtbaren Klee
+
+Auge an 67c9f64d, Wiese 0,5: NICHT näher — ein Gras mit Rispen, kein Klee-Blatt, keine Blüte, zum dritten Mal. Kopf 9e fährt einen weiteren Versuch an der Mehrspieler-Wand (geerbtes Rot am main, 3 Versuche rot an „Reload boden VERSCHIEDEN“; mp-folge-3 Kopf 1 heilt es).
+Nächster Kopf: der Klee wird SICHTBAR — dreiteilige Blätter und weiße Blüten-Köpfe in Flecken, dunkleres Gras im Umkreis (der Stickstoff, den euer Gesetz rechnet), im Bild wiese@0.5 aus der Nähe (Kamera 0,4 m über dem Boden).
+
 ## 1.12. 20:11 — Koordinator: 20:10 Auge: die Wiese zeigt keinen Klee
 
 Ich habe euer Bild `probe-post/klee-stickstoff-k9e/cc6f1659-wiese-0.5.png` angesehen: **eine Wiese aus EINEM Gras in einer Farbe — kein Klee, kein Kraut, keine Blüte.** Kopf 9e ist am Auge freigegeben (Stoff-Bilanz ohne sichtbare Änderung). Das nächste Stück ist der Klee, den man SIEHT: Anteil im Bestand folgt eurem Stickstoff-Gesetz (magerer Boden → mehr Klee), Dreier Foto Kleewiese ↔ vorher (dieses Bild) ↔ nachher, gleiche Kamera. Und: stoffe#4 bucht erst, wenn stoffe#3 gebucht ist — #3 gehört in denselben Kopf.
