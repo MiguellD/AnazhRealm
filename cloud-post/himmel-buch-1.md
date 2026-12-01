@@ -60,6 +60,13 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    ihr Zuwachs mit ↔ ohne Godrays höchstens 0,1 × der des Himmels daneben; Selbsttest „Godray über der Wand (Schleier)“ ROT beim Namen.
    Referenz (Bogen `tageszeit-licht` #10, 07:32, tiefe Sonne hinter einem Baum, Augenhöhe): Stamm/Himmel neben der Sonne Luma 56/186 = 0,30.
    Vorher (421fd930): Turm neben der Sonne/Himmel 143/201 = 0,71, unterer Turm 185, der Hang 202.
+   Nachher (35f73044, Radeon, gleiche Kamera): Turm/Himmel **0,71 → 0,10** (Foto 0,30), unterer Turm 185 → 30, Himmel 200 = 200, Haus,
+   Boden zahlengleich (26,6 · 98,4); `bild:dorf@0.34` GRÜN (bauSatz 17,1 %). Dreier: `cloud-post/himmel-buch-1-bild/dorf-0.34-dreier.png`.
+   Der Hang (Ausschnitt 0–720 × 140–700): Mittel 182 → 147, Zeichnung σ 60,6 → 75,3, ABER weiß (≥ 250) 24,6 % → 23,0 % — **die
+   Belichtung ist der zweite Teil des Auftrags und steht OFFEN**: der Messer ist die waagrechte Karte (`_waagrechtIrradianz`, sin h☉),
+   der der Sonne zugewandte Hang trägt in der tiefen Sonne das ≈ 2,5-Fache und liegt ≈ 1,8 × über Bild-Weiß; das Foto belichtet auf den
+   Himmel (Boden Luma 30, Spiel 98). Der Schnitt sitzt am Empfänger des Messers (der Block der Sicht im Rückstrahl-Pass, `stamm/bild-schatten.js`)
+   — das Gesetz der Kamera (`welt-licht.js` `belichtung`) bleibt beim Halter saaten-sitzung-1.
 6. Die Prüfbühne `worlds/wolken/studio.js` (`index.html?studio=wolken`, wie das Gelände-Studio ein Panel über der Welt-Engine): neun Regler
    aus dem Kern (`WOLKEN_REGLER`: Feuchte, Morgen-Temperatur, Erwärmung, Gradient γθ, Absinken, Hebung, Schicht-Decke, Breite, Stunde) über
    der EINEN Hülle (`AnazhHuelle.regler`/`sitzung`), der Tag aus `buehnenTag` (Haufen, Deckung, Basis, Gipfel, Gattung je zwei Stunden), die
