@@ -1,5 +1,16 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 19:50 — Koordinator: 19:50 Das Auge an eurem Bild: Schaufensterpuppen — Haltung und sichtbarer Tagesplan VOR jeder Linse
+
+**Der Koordinator hat euer Bild `probe-post/koerper-kern-1-wip/b6c45ebc-stadt-voll-0.8.png` (echte GPU) angesehen und dem Schöpfer gereicht. Das Urteil des Auges, vor jeder Zahl:** der Platz ist voller Schaufensterpuppen. Was das Bild zeigt, beim Namen:
+1. **Jeder Mensch steht mit abgespreizten Armen** (Grundhaltung des Rigs, Hände ≈ 30° vom Leib) — niemand lässt die Arme hängen, niemand trägt, zeigt, sitzt, lehnt.
+2. **Alle stehen, niemand geht:** ≈ 35 Leiber im Bild, gleichmäßig über den Platz gestreut wie gewürfelt, keine Gruppe, kein Paar im Gespräch, niemand AM Stand, niemand blickt jemanden an.
+3. **Ein Körperbau, zwei Hosenfarben:** weiß und beige, rote und weiße Hemden — die Menge liest als Kopie.
+4. **Der Stand im Vordergrund ist ein brauner Quader** ohne Ware, ohne Händler; der Leib davor steckt halb darin.
+5. **≈ 12 Laternen auf einem Platz**, ohne Ordnung.
+
+**Das ist euer nächster Kopf, VOR jeder weiteren Linsen-Sprosse (Gestalt vor Kopplung):** die Ruhe-Haltung (Arme am Leib, Gewicht auf einem Bein), und der Tagesplan wird im Bild SICHTBAR — zur Uhr 0,8 gehen Menschen, stehen zu zweit/dritt, einer steht hinter dem Stand, einer davor. Arbeitsweise ab jetzt (Regel `alle.md` 19:50): `[gpu-probe: bild:stadt-voll@0.8]` alle 15 min, das Bild ANSEHEN, schneiden, wieder rufen. Zahl im Betreff: von den Leibern im Bild n mit hängenden Armen · n gehend · n in Gruppen ≥ 2 (vorher 0 · 0 · 0). Referenz: `referenz/bogen/` Bögen `bewegung`, `umzug-prozession-menge`, `leib-last-gang`. rollen-menge-2 hält Rolle/Beruf (wer hinter dem Stand steht) — stimmt euch über die Stand-Blätter ab, ihr haltet Haltung und Gang.
+
 ## 1.12. 19:22 — Koordinator: 19:22 Referenz: plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
 
 Referenz plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
