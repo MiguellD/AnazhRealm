@@ -1374,6 +1374,8 @@ class AnazhRealm_bild_sicht {
         // Schreiber `_dayNightApplyWaterMaterials`; ohne Schreiber nie).
         const uEisNull = uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
         const uEisVoll = uniform(new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
+        // der Schnee auf dem Eis: das Band der Schneegrenze in Welt-Höhe (`_eisSchneeBand`, derselbe Schreiber)
+        const uEisSchnee = uniform(new THREE.Vector2(1e6, 1e6 + 1));
         const windF = float(WG.wind[0]).add(uWind.mul(WG.wind[1]));
 
         // 2D-Hash + Value-Noise. Der Hash ist pcg2d (Jarzynski & Olano 2020, derselbe wie `_pcg2d`) auf dem ganzzahligen
@@ -1460,7 +1462,7 @@ class AnazhRealm_bild_sicht {
         const aSlopeV = attribute("aSlope", "float");
         // Gefrorenes Wasser wogt und kräuselt nicht (`fluessig` 0): die Deckung des Eises (`_eisDeckung`) an der Welt-Höhe
         // und der Säule, die auch die Farbe liest.
-        const eisU = { eisNull: uEisNull, eisVoll: uEisVoll };
+        const eisU = { eisNull: uEisNull, eisVoll: uEisVoll, eisSchnee: uEisSchnee };
         const fluessig = float(1.0).sub(
             this._eisDeckung(TSL, eisU, modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt), aDepthV)
         );
@@ -1682,6 +1684,7 @@ class AnazhRealm_bild_sicht {
             sunDir: uSunDir,
             light: uLight,
             eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV),
+            eisSchnee: this._eisSchneeDeckung(TSL, eisU, vWorldPos.y),
         });
         const fw = foamD.mul(0.7);
         // DIE DECKUNG (Standard-Blending: Bild = C·α + Grund·(1−α)): der Grund kommt mit T·(1−F)·(1−fw) durch, also
@@ -1733,6 +1736,7 @@ class AnazhRealm_bild_sicht {
             wind: uWind,
             eisNull: uEisNull,
             eisVoll: uEisVoll,
+            eisSchnee: uEisSchnee,
             gezeit: uGezeit,
             koerperTyp,
         };
