@@ -1,0 +1,29 @@
+# Das Bild-Buch — die Abnahme je Bahn ist das BILD (Stand 1.12. 19:59)
+
+**Die Regel (Schöpfer 1.12. 19:45 und 20:00: „du arbeitest, aber dinge werden schlechter, oder zumindest kaum besser“):**
+1. Ein Kopf, der das Spiel anfasst, wird erst gestempelt, wenn der Koordinator seinen Bild-Dreier ANGESEHEN hat. Ist das Nachher nicht SICHTBAR näher an der Referenz als das Vorher, gibt es keinen Stempel — auch bei grüner Zahl. Der Ankunfts-Automat hält den Kopf als „AUGE WARTET“.
+2. Die Referenz im Dreier ist das ZIEL der Szene: gleicher Gegenstand, gleiche Perspektive (Augenhöhe, wenn das Foto in Augenhöhe steht), gleiche Tageszeit. Ein Foto, das mit dem Schnitt nichts zu tun hat, ist kein Dreier.
+3. Jede Bahn hat EINE Szene (Messort + Referenz + Liste sichtbarer Merkmale, unten). Sie baut das fehlende Teilsystem dieser Szene GANZ (Gesetzbuch-Modus); die Sprossen buchen als Folge, nie statt des Bilds.
+4. Ein erfülltes Gesetz, das die Szene leerer oder hässlicher macht, ist halb: der Kopf trägt dann auch, was die Lücke füllt.
+5. Dieses Buch liest der Koordinator nach JEDEM Aufwachen zuerst; jedes neue Urteil kommt hier hinein (jüngstes oben je Bahn).
+
+## zeit-sprung-1 — Szene: Dorf und Hof um 1320 · Referenz: Ferme Saint-Gilles, Elsass, 1325 (euer Dreier an Kopf 3)
+**Urteil 19:59 (Dreier Kopf 3, Prüfbühne swiftshader, Kamera 55 m schräg): NICHT näher, leerer.** Das Gesetz stimmt (15 Bauten → 5, 0 nach 1320), aber das Bild zeigt zwei schmale Fachwerk-TÜRME (≈ 4 Geschosse, Höhe > 2 × Breite) und eine Bockmühle so hoch wie die Häuser auf einer kahlen grünen Ebene mit braunen Wege-Bändern. Die Referenz zeigt: EIN breites, niedriges Haus (2 Geschosse, ≈ 7 Fensterachsen, Länge ≈ 2,5 × Traufhöhe, Walmdach), Anbau, Hofmauer, Obstbäume, Vieh, Menschen, Hang.
+**Sichtbare Merkmale, die der nächste Kopf zeigt:** (a) Bauern-Bauten um 1320 sind niedrig und breit (Länge ≥ 2 × Traufhöhe; kein Wohn-Bau > 2 Geschosse im Dorf); (b) ein Hof ist ein ENSEMBLE: Haus + Scheune/Stall + Zaun oder Mauer + Garten + ≥ 2 Bäume; (c) die Fläche zwischen den Bauten ist nicht kahl (Hofplatz, Garten, Acker-Streifen, Bäume); (d) die Mühle steht in ihrem Maß zum Haus (Referenz-Zahl: Mühle 200–350 m außerhalb, `referenz/bogen/muehle-dorf-abstand.jpg`); (e) ein Dorf von 1320 ist nicht leerer als sein Stand von 1410, es ist ANDERS gebaut (was 1320 stand, steht da: Holz, Lehm, Stroh). (f) Bild in AUGENHÖHE aus der Perspektive der Referenz, im echten Spiel (`bild:`-Ruf), nicht 55 m schräg von oben.
+
+## koerper-kern-1 (mit rollen-menge-2) — Szene: Stadtplatz zur Uhr 0,8 · Referenz: Bögen `bewegung`, `umzug-prozession-menge`, `leib-last-gang`
+**Urteil 19:51 (probe-post/koerper-kern-1-wip/b6c45ebc-stadt-voll-0.8.png, echte GPU): Schaufensterpuppen.** ≈ 35 Leiber, alle mit abgespreizten Armen, alle stehen, gleichmäßig gestreut, keine Gruppe, niemand am Stand; ein Körperbau; der Stand vorn ist ein brauner Quader; ≈ 12 Laternen ohne Ordnung.
+**Merkmale:** Arme am Leib in Ruhe · ≥ ein Drittel geht · Gruppen zu zweit/dritt · Händler hinter, Kunde vor dem Stand · ≥ 3 Körperbauten und Kleider-Farben · der Stand trägt Ware.
+
+## landmarken-9 — Szene: Wiese am Waldrand, Mittag · Referenz: Waldrand Merfeld (Kiefern)
+**Urteil 19:51 (cloud-post/landmarken-9-18-bild/dreier-wiese.png): kaum näher, Kronen schlechter.** Foto: geschlossener Kiefern-Rand, kahle rötliche Stämme (≈ ⅔ astfrei), dunkle Schirmkronen, Schatten. Spiel: lockere Einzelbäume, Laub bis zum Boden, im Nachher verschmierte Kronen.
+**Merkmale:** ein Bestandestyp „Waldrand Kiefer“ als ganzes Buch (Stammraum, Schirmkrone, Dichte, Schatten) · Fernform ohne Schmier · die Arten SICHTBAR (histDistanz ≤ 0,2).
+
+## wuerfel-1 — Szene: Dorf-Rand, Tag
+**Urteil 19:51 (cloud-post/wuerfel-1-bild/dorf-nachher-8d623a37.png): brauchbar, aber** der Boden ist eine verwaschene braune Fläche, die Menschen sind winzig und stehen; das Fachwerk-Haus mit Turm liest gut. **Merkmal offen:** der Boden am Dorf-Rand (Weg, Tritt, Gras-Übergang).
+
+## stadt-groesse-1 — Szene: die große Stadt (8 409 Einwohner) · Referenz: Ribe (`referenz/bogen/stadt-8000-flaeche.jpg`, 740 ha, 11,4 E/ha)
+**KEIN BILD gesehen** — Kopf 2 wurde 19:56 gestempelt, bevor die Abnahme stand (0 Bilder im Kopf). Erster Zug der Bahn: `[gpu-probe: bild:stadt-voll@0.5]` am neuen main, Bild in dieses Buch.
+
+## Ohne Bild-Urteil (noch kein Bild gerufen): gelaende-kern-1 · markt-buch-1 · leser-mensch-1 · leser-rest-1 · klee-stickstoff · gegenstelle-1 · himmel-buch-1 · rollen-menge-2
+Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; der Koordinator schreibt Szene, Referenz und Merkmale hier hinein.
