@@ -1,3 +1,9 @@
+**ABGABE:** Zweig `landmarken-9-16` = d394488477be451a634ec9132b96ff7b42478bb5 (EIN Commit auf main c14ec95b, trägt Kopf 15
+2fa52d99), Vorprüf-Betreff mit [ci voll] und dem Ruf. Lokal GRÜN (Endstand): check:statik 598 s · pflanzen-nah · sippen-wirt ·
+regler-wirkt Teil 1 · wetter-wache · asset-contract 351 s · scatter-lod 45 s · format:check · lint; Probe kamera-laub 122 s (Wald-Boot,
+0 pageerror) · webgl-probe 72 s · studio-begehen 243 s GRÜN, pruefbuehne-licht ROT 3 Zeilen S0 Himmel (geerbt, wie am nackten main).
+Wachstum --grund: Prüf +14426 / Spiel +15478 Atome · erlaubt 39478.
+
 # landmarken-9 — Kopf 16: die neuen Wuchsformen durch die EINE Naht (Post 1.12. 11:29) — ZWISCHENSTAND
 
 Zweig `landmarken-9-16` (auf Kopf 15 2fa52d99, Abgabe als EIN Kopf auf main c14ec95b). Die arten#3-Arbeit ist geparkt
@@ -18,7 +24,9 @@ Zweig `landmarken-9-16` (auf Kopf 15 2fa52d99, Abgabe als EIN Kopf auf main c14e
 
 | Maß | Kopf 15 | Kopf 16 |
 |---|---|---|
-| gate:pflanzen-nah | ROT, 5 Verletzungen | GRÜN, 0 (39 Fälle) |
+| gate:pflanzen-nah | ROT, 5 Verletzungen | GRÜN, 0 (45 Fälle: + Kletterer · Sukkulente · Moos je L0/L1) |
+| Kletterer · Sukkulente · Moos, Laub nach innen L0/L1 | 32,5/17,0 · 46,0/66,0 · 11,4/4,4 % | 0 an allen sechs |
+| Goldens | — | 12 Sommer (palme · zypresse) neu gemünzt, 164 byte-gleich; asset-contract GRÜN 351 s |
 | zypresse L0 Ringel / palme L0 Ringel | 0,404 / 0,193 | 0,132 / 0,128 (Soll ≤ 0,25) |
 | palme / zypresse L1 Krone nach innen | 47,4 % / 46,7 % | 0 / 0 |
 | gate:sippen-wirt | 30/33 vermessen | 33/33, 468 Stufen |
@@ -35,4 +43,12 @@ nackt); Rosette mit Blütenschaft; Polster mit Sporenkapseln.
 
 - kein Leser der Welt pflanzt Kletterer, Sukkulente, Moos — die Wuchsformen leben in Werkstatt und Buch (die Tür), der Wald-Faden zieht
   sie nicht (arten#3, geparkt).
-- Goldens/asset-contract nach dem Schaft-Ring-Schnitt (Bytes palme/zypresse L0 ändern sich) — Batterie läuft.
+- zug.sh probe-tag nicht gefahren (koordination nicht holbar).
+
+## Der siebte Schnitt (nach der Batterie, vom Auge der Linse gefunden)
+
+Die Linse pflanzen-nah fuhr nur die Arten des Buchs; (W) baut jetzt je Saat-Form ihre erste Saat. Vorher ROT am Täter: Kletterer,
+Sukkulente, Moos trugen die flache Normale des Blatts — `__bandAdd` legt die Normale der Krone nur an, wenn der Bauer seine Krone
+ansagt (`karten`). Die drei Bauer sagen sie an (`[]`), Farn und Schilf bleiben Band ohne Krone. Nahbilder neu (`nah16/`, saat-*).
+
+Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
