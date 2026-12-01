@@ -1,5 +1,9 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 1.12. 20:36 — Koordinator: 20:36 dritte Station: zugang#2 ohne Kosten-Zahl (stamm/bild-kosten.js)
+
+**Dritte Station für diese Bahn (GTX 1060, 1.12. 20:36): `karte2.same.preis.zugang#2` · OFFEN/UNGEMESSEN, keine Akte.** Die Probe sah zwei Teile: ΔE min 15,59 (Soll ≥ 10) erfüllt, aber `kosten_ms` ohne Zahl (Soll ≤ 0,1). Befund: die Farbsicht in `stamm/bild-kosten.js` misst die Kosten der Wahl je Bild nicht — die Station findet keinen Wert zu lesen. Der Schnitt (Kopf 3 dieser Bahn, nach den zwei ersten): das Spiel SELBST führt die Kosten der Farbsicht-Wahl je Bild als Zahl an der Stelle, an der es die Wahl trifft (ein echter Leser im Spiel, den die Station liest) — kein Mess-Zwilling in der Station. Zahl: kosten_ms ohne Wert → gemessen ≤ 0,1 ms. Main ist inzwischen 1b51aec46bbb55b889e6e186ae67c931dfc59ed5.
+
 Geschrieben am 1.12. 20:30 vom Koordinator. Basis: main 33b70d0eda2859278c6189636a50dc0b3d0320be (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 179 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen. Diese Bahn ist der kürzeste Weg zur Buchung: Station steht, Leser steht, der Richter nennt den Täter — es fehlt nur der Schnitt im Spiel.
 
 ## Vor dem ersten Werkzeug
@@ -35,4 +39,3 @@ Geschrieben am 1.12. 20:30 vom Koordinator. Basis: main 33b70d0eda2859278c618963
 
 ## Token-Haushalt
 - Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
-
