@@ -119,13 +119,24 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
         await B.evaluateOnNewDocument(schleifenMarke);
         for (const f of vorSeite) await B.evaluateOnNewDocument(f);
         await B.goto(url, { waitUntil: "domcontentloaded", timeout: frist });
+        const konsole = [];
+        B.on("console", (m) => (konsole.push(m.text().slice(0, 160)), konsole.length > 6 && konsole.shift()));
         await warte(B, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 2 * frist, "B bootet (frisches Profil)");
+        // der Mensch tippt den Code, wenn die Welt zu sehen ist: B mit Bild wartet auf sein erstes Weltbild (`_weltbildDa`, der Ladeschirm weicht)
+        if (!nullRenderer) await warte(B, () => !!window.anazhRealm.state._weltbildDa, 2 * frist, "B zeichnet sein erstes Weltbild");
         const leer = await B.evaluate(() => window.anazhRealm.state.p2p.peers.size);
         const t0 = Date.now();
         await B.evaluate((c) => (document.getElementById("chat-input").value = c), t.code);
         await B.focus("#chat-input");
         await B.keyboard.press("Enter");
-        await warte(B, () => window.anazhRealm.state.p2p.peers.size >= 1 && window.anazhRealm.state.p2p.connected, frist, "B tritt über den Code bei (empfangeWerk → _weltBeitritt)");
+        await warte(B, () => window.anazhRealm.state.p2p.peers.size >= 1 && window.anazhRealm.state.p2p.connected, frist, "B tritt über den Code bei (empfangeWerk → _weltBeitritt)").catch(async (e) => {
+            // der Täter beim Namen: was B in diesem Moment trägt (Netz, Feld, Fokus) und seine letzten Konsolen-Zeilen
+            const z = await B.evaluate(() => {
+                const s = window.anazhRealm.state, f = document.getElementById("chat-input");
+                return { verbunden: s.p2p.connected, peers: s.p2p.peers.size, feld: f ? f.value.slice(0, 40) : "kein Feld", fokus: (document.activeElement || {}).id || "-", weltbild: !!s._weltbildDa };
+            }).catch((x) => ({ fehlt: String(x.message).slice(0, 80) }));
+            throw new Error(e.message + " · B: " + JSON.stringify(z) + " · Konsole B: " + konsole.join(" | "));
+        });
         const gesteMs = Date.now() - t0;
         await warte(A, () => window.anazhRealm.state.p2p.peers.size >= 1, frist, "A kennt B");
         return { B, ctx, broker, code: t.code, gesteMs, leerVorher: leer, a: await netzZahl(A), b: await netzZahl(B), abbau };
@@ -424,7 +435,8 @@ if (require.main === module) {
         // `--bild` (gate:kunde-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
         // des Dreiers (Post 13:03/15:52) unter artifacts/, der Post des Dienstes nimmt es auf; ohne `--bild` das Null-Rezept
         const BILD = process.argv.includes("--bild");
-        const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 180000 });
+        // zwei Seiten in einem sichtbaren Browser (das Gerät): A liegt hinter B — seine Uhren dürfen nicht gedrosselt werden, A antwortet B
+        const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 180000, zusatz: BILD ? ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] : [] }); // prettier-ignore
         let G = null;
         const rot = [];
         try {
