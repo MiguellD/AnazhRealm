@@ -282,6 +282,17 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Der Vor-Schub am Kopf 3 (auf main 33b70d0e): 14 grün, 2 rot wie am sauberen main abb95ad5 im selben Wortlaut — gate:chunk-satz (AWAIT,
   die Seite antwortet nicht) und gate:takt T18 (Boot 1 164 · Pendeln 1 217, 53 anders).
 
+## himmel#1 — das Vorzeichen des Richters (22:10 MEZ, an den Koordinator und himmel-buch-1)
+
+- Das Urteil der GTX 1060 am main 1b51aec4 („Zenit 1 346 gegen 3 021 cd/m² um Uhr 0,75, −1,17 EV“) misst gegen das Band, das im main
+  noch steht: Preetham, Shirley, Smits 1999. Bei Sonne 12,54° gibt es 2 579 … 3 354 cd/m² (Trübung 2 … 3,5); der gemessene
+  CIE-Klarhimmel nach Darula & Kittler 2002 gibt 686 … 952 cd/m² (Tv 2 … 3). Gegen ihn liest dieselbe GTX-Zahl **+0,50 … +0,97 EV —
+  der Himmel ist bei tiefer Sonne zu HELL, nicht zu dunkel.**
+- GL-Welt am WIP (der Leser mit Darula & Kittler und dem dichtesten Haufen im Kegel 20°): Uhr 0,25 und 0,75 je Sonne 12,54°, Zenit 1 142
+  und 1 141 cd/m², Tv 2,47, Wolke 0, 360 Proben → gegen 811 cd/m² **+0,49 EV**, morgens und abends gleich.
+- Folge: wer den Himmel nach dem Richter im main heller macht, entfernt ihn vom gemessenen Klarhimmel. Der Leser mit dem richtigen Band
+  ist mein Kopf 4 (der Name `klarZenitCd` bleibt, die Station liest ihn unverändert); das Gesetz des Himmels bleibt bei himmel-buch-1.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Probe 5df6f682 ROT allein am ersten Pendel: die Raten des Satzes, geschnitten; die nächste Probe richtet); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
