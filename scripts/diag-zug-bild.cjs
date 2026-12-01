@@ -29,6 +29,9 @@ const TIEF_M = 40; // die Tiefe des Blicks längs der Gasse
 const BREIT_M = 0.5; // die Breite der Box je Leib (Schulter 0,46–0,61 m, Fruin 1971)
 const PIXEL_DIFF = 24; // Summe |ΔR|+|ΔG|+|ΔB| über der Körnung des Bilds
 const PIXEL_ANTEIL = 0.15; // so viel der Box ändert sich, wenn der Leib in ihr steht
+// die Stunde des Marschs (h): die Szene stellt sie, der Schuss trägt sie als `bild --uhr` — ohne Wort stellt die Bühne Mittag
+// (`buehne`, ausgabe-aufnahme), und mittags stehen die Bewohner nicht im Zug (GTX 1050 ee6f3ed0: nah 2 von 16, tief 6 von 147)
+const UHR_H = 17.3;
 const SOLL = 0.8; // der Anteil der Gerufenen je Band, der im Bild steht
 const TIEF_MIN = 20; // so viele Gerufene muss die Tiefe zeigen, sonst verfehlt die Pose den Zug
 
@@ -105,7 +108,7 @@ const tag = Math.floor(r._weltTag()), vor = (((G.festTag + ${tagPlus} - tag) % G
 r._weltUhrNimm(s.spielZeit + vor * r._kalender().tagS); // die Welt-Uhr geht nur vor: ganze Tage bis zum Fest (oder dem Tag danach)
 const leute = () => (r._bewohnerWerkTakt(Infinity), r._tickBewohner(0));
 const ankunft = () => { for (let m = Infinity, still = 0, n = 0, k; still < 5 && n < 3000 && (k = (leute(), r._weltOffen().leute)); m = k, n++) still = k < m ? 0 : still + 1; };
-for (const h of [5, 17.3]) (r.setTimeOfDay(h / 24, "regler"), ankunft());
+for (const h of [5, ${UHR_H}]) (r.setTimeOfDay(h / 24, "regler"), ankunft());
 let uhr = performance.now();
 for (let k = 0; k < Math.round(3 / A.TAKT_DECKEL_S); k++) (uhr += A.TAKT_DECKEL_S * 1000, r._gameLoopTick(uhr), await window.sleep());
 s.dayLengthMinutes = tag0;
@@ -165,7 +168,7 @@ function evalJson(tor, code) {
 function schuss(tor, P, name) {
     const datei = path.join(ORDNER, `zug-${name}.png`);
     for (const f of [datei, datei.replace(/\.png$/, "-rot.png")]) fs.rmSync(f, { force: true });
-    const a = tor.rufe(["bild", P.px, P.py, P.pz, P.lx, P.ly, P.lz, "--wahl", "0", "--w", String(W), "--h", String(H), "--datei", datei].map(String), 600000); // prettier-ignore
+    const a = tor.rufe(["bild", P.px, P.py, P.pz, P.lx, P.ly, P.lz, "--wahl", "0", "--uhr", String(UHR_H / 24), "--w", String(W), "--h", String(H), "--datei", datei].map(String), 600000); // prettier-ignore
     const abn = /"zeile": "([^"]*)"/.exec(a.stdout || "");
     console.log(`  Bild ${name}: ${abn ? abn[1].slice(0, 200) : (a.stdout || a.stderr || "").slice(-300)}`);
     const da = [datei, datei.replace(/\.png$/, "-rot.png")].find((f) => fs.existsSync(f));
