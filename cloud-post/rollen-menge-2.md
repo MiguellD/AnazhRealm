@@ -1,5 +1,13 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 1.12. 23:08 (UTC+1) — Kopf 1 wird auf main cc9b0ed3 gehoben
+
+- Der Vorprüf-Kopf 1 steht lokal auf main cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1: index.html hatte einen Konflikt (die Versions-Stufe), gelöst mit der main-Seite plus der einen Zeile `stamm/siedlung-leib.js`. Nachher ist das Bild 548a309f (Koordinator 21:28: NÄHER), Vorher 824ee7de.
+- Merkmale im Nachher 548a309f nach der Liste im Bild-Buch: der Stand trägt Ware (Körbe) · ≥ 3 Kleider-Farben (vier) · die Händlerin am Stand, aber IN der Theke (Mangel 1). Offen für Kopf 2: gehend ≥ 8 von 35, ≥ 3 Gruppen, je Stand ein Kunde, die Laternen als Gesetz der Straße.
+- VK 10 an der Wurzel geschnitten (WIP 744ac58 → in diesem Schub): `stamm/siedlung-verkehr.js` `_verkehrImRaster` legte die Leiber des Wagens im Gedränge zwischen Bug und Heck des Typs, Halt, Vorrang und Linse lesen aber das Rechteck ±hl aus `_verkehrMass`: ein Wagen hatte zwei Umrisse. An der Bug-Ecke des Transporters blieben 0,037 m frei; dort wartete der Gehende #7:73:2 auf Vorrang und Wagen 8 auf ihn. Jetzt sitzen die Leiber bei ±(hl − hw). VK 10 „berührt Bewohner“ 32× → 0 (2 Kerne gepinnt, die Bedingung des Rots); Ecke +0,037 → −0,15 m; Band HCM 2016 Kap. 18 (0,46 m Abstand zum niedrigen Hindernis). Linse: Zeile `deckung` in der VK-Familie (scripts/lib/fahr-proben.cjs), zwei Mutanten, rot am alten Stamm, grün am Schnitt.
+- Kreatur-Linse `--selftest --teil=k/5` (Cloud, zwei Bahnen parallel, Last 7–19): Teil 2 GRÜN (31 von 31 Tätern, 9 von 9 Gründen, 1 891 s > 1 150 s unter Last). Teil 1 ABSTURZ: eine Abfrage riss nach 900 s am Protokoll-Deckel (`stall-akte` URTEIL NATIV, der Renderer rechnet unter Last) — wird allein am neuen Kopf neu gefahren. Teile 3–5 laufen.
+
+
 Bahn rollen-menge-2 (Nachfolge der stillen Bahn rollen-menge-1) · Basis main abb95ad5953307d60c442740d59257d74d3b62dc · geerbter Kopf 2 2f40f8cf20afd120865632d118aae3b9966f6670 (Zweig `rollen-menge-1`, unbewegt seit 13:25) · WIP-Linie Zweig `rollen-menge-2-wip`.
 
 ## Zeile 1 — gate:haus-welt W10 ist GEERBT (rot am blanken main)
