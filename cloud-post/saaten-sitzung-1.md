@@ -34,5 +34,10 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 - L4 S5 buchbar mit dem Kandidaten: Tracht der Epochen 1320/1560/1700/1860 (fachwerk-core EPOCHEN mittelalter/hanse/barock/gruenderzeit) je eindeutig (Farben), die Höhe folgt dem Jahr (Abweichung ≤ 0,9 cm).
 - L2 S3 (Monde und Ringe an der Roche-Grenze): kein Leser im Spiel — der Himmel zeigt die Riesen als Punkte, eine Sicht vom Orbit gibt es nicht; ein Gesetz der Monde ohne Leser bliebe tot. Offen bis zur Systemansicht (Preis „P vom Orbit“).
 
+## Kopf 2 — das Buch der Welt-Physik (GESETZBUCH-MODUS, Post des Koordinators 1.12. 11:02)
+- Gewählt wie vorgeschlagen: `welt-physik-core.js` (`__weltPhysikCore`, §9 Gesetz-Kern) — Schwere → Körper (Zeng 2016), Stern (RECONS-Anteile, Pecaut & Mamajek 2013), Bahn und Gezeiten-Bindung (Kasting 1993), Luft an der kosmischen Küste (Zahnle & Catling 2017), Temperatur, Lösungsmittel (Wasser · Ammoniak · Methan · Eis-Ozean), Tempo des Lebens (Arrhenius, Gillooly 2001), Flug-Gunst (Pennycuick), Statur. Fixpunkt: die Schwere der Erde IST die Erde (288,15 K, ρ 1,2252, Q10 2,41, dieselben Formeln).
+- 1 000 Saaten × 0,3/1/3 g: Lösungsmittel Eis-Ozean 1 805 · Wasser 542 · Ammoniak 392 · keins 258 · Methan 3; Sterne M 2 265 · K 417 · G 234 · F 84; gebunden 1 524 von 3 000; Luftdichte 1,5·10⁻⁷ bis 87 kg/m³.
+- Anschluss (folgt): `_weltGesetz` trägt den Teil `physik` (aus Schwere und Saat); Leser: der Planet-Faden (der Körper der Welt statt PLANET_ERDE), das Genom (Statur unter g).
+
 ## Status
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: noch keine.

@@ -76,5 +76,12 @@
         "vertrag": "planet-core.js",
         "ns": "__planetCore",
         "funktion": true
+    },
+    {
+        "id": "welt-physik",
+        "scripts": ["welt-physik-core.js"],
+        "vertrag": "welt-physik-core.js",
+        "ns": "__weltPhysikCore",
+        "funktion": true
     }
 ]
