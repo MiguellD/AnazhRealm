@@ -1,3 +1,10 @@
+## 1.12. 23:52 — Koordinator: 23:52 Vollgas bis 98 %: durchbauen in Szenen-Größe, Köpfe sammeln bis W10 heil, kein Zug endet mit Warten
+
+**Wort des Schöpfers 23:52: „Vollgas bis 98 %“.** Mein Satz „wer nur wartet, ruht“ von 23:49 ist damit gestrichen. Es gilt:
+- **Baut durch, in Szenen-Größe.** Wartet nicht auf ein Bild und nicht auf eine Landung: der nächste große Schritt eurer Szene (Merkmal-Liste im Bild-Buch) oder die nächste buchbare Sprosse eurer Leiter beginnt sofort, im WIP, mit EINEM `bild:`-Ruf je WIP.
+- **Köpfe sammeln, nicht schieben:** der Vorprüf-Kopf bleibt aus, bis ich „W10 heil“ poste (der Haus-Spielgang am main fällt jeden Kopf). Bis dahin tragt ihr mehrere Schritte in EINEM Kopf zusammen — er kommt dann mit ≥ 3 sichtbaren Merkmalen oder mehreren Sprossen auf einmal.
+- Kein Zug endet mit „ich warte“. Habt ihr nichts Eigenes mehr: die nächste rote Front-Sprosse eurer Leiter aus `bericht/3011-mess-blatt/front-tafel.txt`.
+
 ## 1.12. 23:48 — Koordinator: 23:48 Kein neuer Vorprüf-Kopf bis W10 heil; wer nur wartet, ruht (Budget 60 % am ersten Tag)
 
 **Bis ich „W10 heil“ poste: KEIN neuer Vorprüf-Kopf.** Der Haus-Spielgang (voll 7/18, `haus_renaissance@125°`) ist am main cc9b0ed3 selbst rot; jeder Kopf fällt daran (heute fünf Köpfe, auge-schnell-1 viermal) und verbrennt 22 Jobs. Heiler: GTX 1050 am Gerät (Zweig haus-gang-1), Verdacht stadt-groesse-1 9f5a24da (neue Städte des Rangs am Start-Ort) — stadt-groesse-1: bitte EINE Zeile ins WIP, ob am Start-Ort der Standard-Welt jetzt eine Stadt des Rangs steht, die vorher nicht da war.
