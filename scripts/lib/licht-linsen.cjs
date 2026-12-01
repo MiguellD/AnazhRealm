@@ -1611,15 +1611,40 @@ function tagKurve(o) {
                     const m = km.position.project(cam);
                     const i0 = (Math.round(((1 - m.y) / 2) * H) * W + Math.round(((m.x + 1) / 2) * W)) * 4;
                     karte = +((luma709(q, i0 - 4) + luma709(q, i0) + luma709(q, i0 + 4)) / 3).toFixed(1);
-                    // DIE EICHUNG DES PHOTOMETERS (EICHUNG): dieselben 3 Pixel der Karte in cd/m², E = π · L ÷ 0,18 (Lambert), gegen
-                    // das Gesetz des Messers für eine Karte ohne Schatten (`_waagrechtIrradianz` mit der Sicht 1: die Sonne × Sinus
-                    // ihrer Höhe und der Himmel `_himmelE`) — bricht die Kette (k, die Kurve zurück, `EINHEIT_LX`), liest der Himmel falsch
-                    const P = window.__photometer(WL, kq, WL.tonStufen().n);
-                    const Lk = [i0 - 4, i0, i0 + 4].reduce((a, j) => a + P.cd(lin[q[j]], lin[q[j + 1]], lin[q[j + 2]]) / 3, 0);
+                    // DIE EICHUNG DES PHOTOMETERS (EICHUNG): die Karte VON VORN (wie ein Belichtungsmesser die Graukarte liest) —
+                    // 3 m zur Sonne hin (aus dem Schatten des Spielers), das Auge 0,75 m über ihr senkrecht nach unten, der Median
+                    // 5 × 5 der Mitte in cd/m², E = π · L ÷ 0,18 (Lambert) gegen das Gesetz des Messers für eine Karte ohne Schatten
+                    // (`_waagrechtIrradianz` mit der Sicht 1: die Sonne × Sinus ihrer Höhe und der Himmel `_himmelE`) — bricht die
+                    // Kette (k, die Kurve zurück, `EINHEIT_LX`), liest der Himmel falsch. Bis hier las sie die Karte des ANKERS im
+                    // Streifblick (14° über ihrer Ebene): der Fresnel-Glanz des Himmels lag darin, GTX 1060 113 259 gegen 101 081 lx
+                    // (+0,16 EV); von vorn trägt er F0 0,04 (GL, dieselbe Uhr: 112 890 → 106 406 lx gegen 101 087, +0,16 → +0,07 EV).
                     const dl = st.directionalLight;
-                    const sy = Math.max(0, dl.position.clone().sub(dl.target.position).normalize().y);
-                    const messer = (luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * sy + luma709(r._himmelE || [0, 0, 0])) * WL.EINHEIT_LX;
-                    eichung = { karteLx: Math.round((Math.PI * Lk) / 0.18), messerLx: Math.round(messer) };
+                    const zs = dl.position.clone().sub(dl.target.position).normalize();
+                    const [q0, p0] = [cam.quaternion.clone(), cam.position.clone()];
+                    km.position.copy(cam.position).addScaledVector(new T.Vector3(zs.x, 0, zs.z).normalize(), 3).y -= 0.6;
+                    st.scene.add(km);
+                    k = kq;
+                    haltK = true;
+                    let qv;
+                    try {
+                        cam.position.copy(km.position).y += 0.75;
+                        cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
+                        cam.updateMatrixWorld(true);
+                        qv = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
+                    } finally {
+                        st.scene.remove(km);
+                        cam.position.copy(p0);
+                        cam.quaternion.copy(q0);
+                        cam.updateMatrixWorld(true);
+                        haltK = false;
+                    }
+                    const P = window.__photometer(WL, kq, WL.tonStufen().n);
+                    const L = [];
+                    for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                        for (let x = W / 2 - 2, j; x <= W / 2 + 2; x++) L.push(P.cd(lin[qv[(j = (y * W + x) * 4)]], lin[qv[j + 1]], lin[qv[j + 2]]));
+                    L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
+                    const messer = (luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, zs.y) + luma709(r._himmelE || [0, 0, 0])) * WL.EINHEIT_LX;
+                    eichung = { karteLx: Math.round((Math.PI * L[12]) / 0.18), messerLx: Math.round(messer) };
                     km.geometry.dispose();
                     km.material.dispose();
                 }
