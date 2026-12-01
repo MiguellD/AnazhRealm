@@ -137,16 +137,16 @@
 +                    // (A teilt die Welt, B gibt den Code in den Chat). S2 zuerst an A: die Station steht im Dorf (`dorf`), A tut 10 Taten
 +                    // neben einem Bewohner, EHE B kommt (`kundeTaten`) — die Kunde reist im Stand der Welt, B hört sie an ihrem Ort
 +                    const GSL = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
-+                    const page = U[1] || U[2] ? await H.cdp() : null;
++                    const page = U[1] || U[2] || U[4] ? await H.cdp() : null;
 +                    let G = null;
 +                    let kunde = null;
-+                    if (U[2])
++                    if (U[2] || U[4])
 +                        try {
 +                            kunde = await GSL.kundeTaten(page);
 +                        } catch (e) {
 +                            z.kunde = kurz(e);
 +                        }
-+                    if (U[1] || U[2])
++                    if (U[1] || U[2] || U[4])
 +                        try {
 +                            G = await GSL.oeffne(H.browser, page);
 +                            H.ende.push(() => G.abbau());
@@ -173,7 +173,7 @@
                          // S1 AM FÄCHER (M4): jede Tat der Welt (die Effekte der DSL, stamm/feld-dsl.js:946) × Spieler A und B. A: reist die Tat ins
                          // Netz (sie steht nicht in NON_BROADCASTABLE_OPS, stamm/speicher-laden.js:1322 — derselbe Leser wie das Laden)? B: die
                          // Spur am Ort bei einer Gegenstelle — ohne Gegenstelle nennt die Adresse ihr Fehlen
-@@ -6479,13 +6515,33 @@
+@@ -6479,14 +6515,43 @@
                              z.taten = R1g.werte.taten;
                              z.reisenAnteil = R1g.werte.reisenAnteil;
                              z.akte = R1g.akte;
@@ -191,22 +191,33 @@
                          roh[1].auge = await M.auge("erleben-geteilt-s1", { ort: "wiese" });
                      }
 -                    if (U[2]) roh[2].nicht = allein + "; kein Bewohner erzählt eine Tat (" + z.zeugen + " Zeugen mit Gedächtnis „gewalt“, " + z.akten + " Akten, davon " + z.aktenMitWer + " mit Wer und Wo)";
+-                    for (const nr of [3, 4]) if (U[nr]) roh[nr].nicht = allein + " — " + (nr === 3 ? "10² Spieler" : "10⁴ Spieler") + " in einer Stadt sind nicht erzeugbar";
++                    let KB = null;
++                    if (G && kunde && (U[2] || U[4]))
++                        try {
++                            KB = await GSL.kundeBeiB(G.B, kunde);
++                        } catch (e) {
++                            z.kundeB = kurz(e);
++                        }
 +                    if (U[2]) {
 +                        // S2 BEI B (gegenstelle.cjs `kundeBeiB`): B an den Ort der Taten; die Zeugen = Bewohner von B mit Gedächtnis „gewalt“,
 +                        // richtigAnteil = Anteil der 10 Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt (kunde-core.js `nenntRichtig`)
-+                        let KB = null;
-+                        if (G && kunde)
-+                            try {
-+                                KB = await GSL.kundeBeiB(G.B, kunde);
-+                            } catch (e) {
-+                                z.kundeB = kurz(e);
-+                            }
 +                        if (KB && !KB.fehlt) {
 +                            roh[2].werte = { spieler: z.spieler, legenden: z.legenden, taten: KB.taten, richtigAnteil: KB.richtigAnteil };
 +                            roh[2].zeuge = Object.assign({}, z, { zeugen: KB.zeugen, bewohner: KB.bewohner, akten: KB.akten, aktenMitWer: KB.aktenMitWer, richtig: KB.richtig, ort: KB.ort });
 +                            if (KB.richtigAnteil < 1) roh[2].taeter = "die Zeugen bei B nennen " + KB.richtig + " von " + KB.taten + " Taten (" + KB.zeugen + " Zeugen, " + KB.aktenMitWer + " Akten mit Wer und Wo)";
 +                        } else roh[2].nicht = allein + "; kein Bewohner erzählt eine Tat (" + z.zeugen + " Zeugen mit Gedächtnis „gewalt“, " + z.akten + " Akten, davon " + z.aktenMitWer + " mit Wer und Wo)" + (z.kunde || z.kundeB || (KB && KB.fehlt) ? " — " + (z.kunde || z.kundeB || KB.fehlt) : "");
 +                    }
-                     for (const nr of [3, 4]) if (U[nr]) roh[nr].nicht = allein + " — " + (nr === 3 ? "10² Spieler" : "10⁴ Spieler") + " in einer Stadt sind nicht erzeugbar";
++                    if (U[3]) roh[3].nicht = allein + " — 10² Spieler in einer Stadt sind nicht erzeugbar";
++                    if (U[4]) {
++                        // S4 DIE BEGEGNUNG (gegenstelle.cjs `kundeBeiB`, stamm/siedlung-bewohner.js `_bewohnerSpielerAbstand`): der Raum eines
++                        // Bewohners zum Spieler weitet sich um die erinnerte Furcht seines Leibs; rufPunkte = Prozentpunkte der Bewohner am Ort,
++                        // die B weiter meiden als vor den Taten von A (an A gemessen, derselbe Ort, `kundeTaten`)
++                        if (KB && !KB.fehlt && Number.isFinite(KB.rufPunkte)) {
++                            roh[4].werte = { spieler: z.spieler, legenden: z.legenden, rufPunkte: KB.rufPunkte };
++                            roh[4].zeuge = Object.assign({}, z, { zeugen: KB.zeugen, bewohner: KB.bewohner, furchtVorher: KB.furchtVorher, furchtAnteil: KB.furchtAnteil, raumM: KB.raumM, raumRuheM: KB.raumRuheM, ort: KB.ort });
++                        } else roh[4].nicht = allein + " — kein Ruf in der Begegnung gemessen" + (z.kunde || z.kundeB || (KB && KB.fehlt) ? " (" + (z.kunde || z.kundeB || KB.fehlt) + ")" : "");
++                    }
                      for (const nr of [5, 6, 7]) if (U[nr]) roh[nr].nicht = allein + "; die Welt kennt keine Legende (" + z.legenden + " Leser)";
                      return { sprossen: roh };
+                 },

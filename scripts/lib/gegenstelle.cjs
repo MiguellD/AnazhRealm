@@ -263,6 +263,10 @@ async function kundeTaten(A, { n = 10, frist = 90000 } = {}) {
         const c = (s.creatures || []).find((c) => c && c.position && !(c.hp <= 0));
         if (!c) return { fehlt: "keine Kreatur für die Tat bei A" };
         const wer = (s.player && typeof s.player.name === "string" && s.player.name.trim()) || ["ui.schoepfer-2"];
+        // die Begegnung VOR den Taten am selben Ort (S4 `rufPunkte`): der Anteil der Bewohner, deren Raum zum Spieler die
+        // erinnerte Furcht weitet (`_bewohnerSpielerAbstand`)
+        const L = S.liste.filter((x) => x.leib);
+        const furchtVorher = L.length ? L.filter((x) => r._kreaturFurchtErinnert(x.leib) > 0).length / L.length : 0;
         const taten = [];
         for (let i = 0; i < n; i++) {
             c.position.set(p.x + 2 + i, p.y, p.z + 2);
@@ -270,7 +274,7 @@ async function kundeTaten(A, { n = 10, frist = 90000 } = {}) {
             r.damageCreature(c, 0.01, { source: "player" });
         }
         s.playerMesh.position.set(p.x + 6, r._voxelSurfaceY(p.x + 6, p.z + 6) + 1, p.z + 6);
-        return { taten, ort: S.key };
+        return { taten, ort: S.key, furchtVorher };
     }, n);
     if (k.fehlt) throw new Error(k.fehlt);
     k.pose = await poseVon(A);
@@ -283,7 +287,7 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
     await stellePose(B, kunde.pose);
     const geboren = () => [...(window.anazhRealm._bewohnerSiedlungen || new Map()).values()].some((S) => (S.liste || []).some((b) => b.leib));
     await warte(B, geboren, frist, "kein Bewohner mit Leib bei B am Ort der Taten");
-    return B.evaluate(({ taten, ort }) => {
+    const KB = await B.evaluate(({ taten, ort, furchtVorher }) => {
         const r = window.anazhRealm, K = window.__kundeCore;
         if (!K) return { fehlt: "B trägt das Buch der Kunde nicht (kunde-core.js)" };
         const bew = [...r._bewohnerSiedlungen.values()].flatMap((x) => x.liste || []);
@@ -308,9 +312,13 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
                 return L.length ? +(L.reduce((s, b) => s + R * (1 + Math.max(0, r._kreaturFurchtErinnert(b.leib)) * F), 0) / L.length).toFixed(2) : null;
             })(),
             raumRuheM: r.constructor.BEWOHNER.spielerRaumM,
+            furchtVorher: Number.isFinite(furchtVorher) ? furchtVorher : null,
             ort,
         };
     }, kunde);
+    // S4 (rufPunkte): wie viele Prozentpunkte der Bewohner am Ort B weiter meiden als vor den Taten von A
+    if (Number.isFinite(KB.furchtVorher)) KB.rufPunkte = Math.round(100 * (KB.furchtAnteil - KB.furchtVorher));
+    return KB;
 }
 
 const poseVon = (A) =>
@@ -393,7 +401,7 @@ if (require.main === module) {
             console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
             if (!S.gleich) rot.push("Spur");
             const KB = await kundeBeiB(G.B, kunde);
-            console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + " · Begegnung: " + Math.round(100 * KB.furchtAnteil) + " % der Bewohner weiten den Raum zu B, im Mittel " + KB.raumM + " m (ohne Furcht " + KB.raumRuheM + " m)" + (KB.fehlt ? " · " + KB.fehlt : ""));
+            console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + " · Begegnung: " + Math.round(100 * KB.furchtAnteil) + " % der Bewohner weiten den Raum zu B (vor den Taten " + Math.round(100 * KB.furchtVorher) + " %, rufPunkte " + KB.rufPunkte + " pp), im Mittel " + KB.raumM + " m (ohne Furcht " + KB.raumRuheM + " m)" + (KB.fehlt ? " · " + KB.fehlt : ""));
             if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1 && KB.aktenMitWer >= 1)) rot.push("Kunde");
             await stellePose(A, start);
             const W = await werkBeiB(A, G.B);

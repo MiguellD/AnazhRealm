@@ -129,9 +129,13 @@ NON_BROADCASTABLE_OPS — der Weg wäre ein Welt-Akt der Kunde über `p2pBroadca
 #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (`worlds/kunde/`) · das Bildpaar vorher ↔ nachher am Messort
 (Paket 12:27: das Bild zeigt die Kunde über den geweiteten Raum der Hörenden zu B — `kundeFurchtM`, gemessen 0,5 → 2,38 m, das
 Bild selbst noch nicht geschossen). Der Ruf nach Wer (`ruf`, `meidet`, Nowak & Sigmund) hat keinen Leser: die Furcht des Stamms
-liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A säte (S4 `rufPunkte` misst genau das, Kandidat offen).
+liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A säte. S4 `rufPunkte` liest genau das: Anteil mit geweitetem Raum an A vor den Taten 0 % → bei B 100 %
+= 100 pp (Soll ≥ 20), Kandidat im selben Lauf wie S2 (`kundeTaten.furchtVorher`, `kundeBeiB.rufPunkte`).
 Stations-Kandidat S2 unter cloud-post/gegenstelle-1-station/ (Diff gegen bcc49f83, Zweig `punkte-maschine`); die Station selbst
-ist eine Sitzungs-Probe am GPU-Gerät, hier nicht gefahren. buchbar heute 1 (geteilter-sinn#2, sobald die Station am Gerät liest) —
-der Kopf bleibt WIP bis ≥ 2.
+ist eine Sitzungs-Probe am GPU-Gerät, hier nicht gefahren. buchbar mit dem Kandidaten 2 (geteilter-sinn#2 und #4,
+sobald die Station am Gerät liest). Vor dem Vorprüf-Kopf (Paket 12:27) fehlen noch: das Bildpaar vorher ↔ nachher unter
+cloud-post/gegenstelle-1-bild/ (am Messort dorf, B an der Pose von A: die Bewohner halten Abstand), der Probe-Ruf mit den
+Pflicht-Wänden von stamm/siedlung-* (gate:pruefbuehne-licht · gate:weltbild-frost:echt · gate:studio-begehen) und der neue Grund
+ff161c95 (Kopf 2 als Kind von Kopf 1).
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
