@@ -160,7 +160,9 @@ class AnazhRealm_bild_schatten {
         const KYS = KY >> 1; // die Kachel-Zeilen der unteren Bildhälfte
         const tiefe = T.texture(st.scenePass.getTextureNode("depth").value);
         const farbe = T.texture(st.scenePass.getTextureNode().value);
-        const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        // die Form der Tiefe (`_tiefeUm`): umgekehrt trägt auch WebGL2 NDC z [0, 1] (EXT_clip_control), der Himmel liegt auf 0
+        const um = AnazhRealm._tiefeUm(st.renderer);
+        const webgpuRaum = um || st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
         const U = this._uniformHeimatTeilen({
             invVP: uniform(new THREE.Matrix4()),
             auge: uniform(new THREE.Vector3()),
@@ -220,7 +222,7 @@ class AnazhRealm_bild_schatten {
                             .add(1)
                     );
                     const p = welt(px).toVar();
-                    If(p.w.lessThan(0.99999), () => {
+                    If(AnazhRealm._istWelt(p.w, um), () => {
                         const ax = welt(px.add(ivec2(1, 0))).xyz.sub(p.xyz);
                         const ay = welt(px.add(ivec2(0, 1))).xyz.sub(p.xyz);
                         const bx = p.xyz.sub(welt(px.sub(ivec2(1, 0))).xyz);
@@ -284,7 +286,7 @@ class AnazhRealm_bild_schatten {
                                 .add(1)
                         );
                         const p = welt(px).toVar();
-                        If(p.w.lessThan(0.99999), () => {
+                        If(AnazhRealm._istWelt(p.w, um), () => {
                             const ax = welt(px.add(ivec2(1, 0))).xyz.sub(p.xyz);
                             const ay = welt(px.add(ivec2(0, 1))).xyz.sub(p.xyz);
                             const rel = p.xyz.sub(U.auge).toVar();
@@ -342,7 +344,7 @@ class AnazhRealm_bild_schatten {
                         .add(1)
                 );
                 const p = welt(px).toVar();
-                If(p.w.lessThan(0.99999), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
+                If(AnazhRealm._istWelt(p.w, um), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
             });
             // je Kachel das Mittel ihres Bodens und die Zahl seiner Proben (die Lesung wiegt die Kacheln nach ihr; eine Kachel
             // ohne Boden trägt 0) — das Mittel, nie die Summe: 64 Proben einer hellen Sonne sprengten den Halb-Float. Die Kachel
@@ -1367,7 +1369,30 @@ class AnazhRealm_bild_schatten {
     // Ziele, setzt der Host Größe und Format. Nichts wird später umgebaut: eine Karte, die nach dem ersten Frame
     // wechselt, risse jedes aufgezeichnete Render-Bundle (seine Bind-Gruppe hält die alte Textur — gemessen 04.10.:
     // „Destroyed texture used in a submit").
+    // DAS FRUSTUM DER KASKADEN ohne die Form der Tiefe (spanne#2): r184 `CSMFrustum.setFromProjectionMatrix` setzt die nahen
+    // Ecken auf NDC z = 0 (−1 in WebGL) und die fernen auf 1 — in umgekehrter Tiefe (`_tiefeUm`) liegt dort die Ferne und die
+    // Nah-Ebene vertauscht, jede Scheibe (`_kaskadenScheibe`) liefe von 16 km zum Auge. Die Ecken stehen hier aus den Grenzen
+    // des Blicks (`getViewBounds`, Zoom und Film-Versatz eingeschlossen) an nah und min(fern, maxFar) — dieselben Ecken, die das
+    // Addon in gerader Tiefe rechnet, in jeder Form.
+    _kaskadenFrustum(csm) {
+        const cam = csm.camera;
+        cam.updateProjectionMatrix();
+        const lo = new THREE.Vector2();
+        const hi = new THREE.Vector2();
+        const setze = (ecken, d) => {
+            cam.getViewBounds(d, lo, hi);
+            ecken[0].set(hi.x, hi.y, -d);
+            ecken[1].set(hi.x, lo.y, -d);
+            ecken[2].set(lo.x, lo.y, -d);
+            ecken[3].set(lo.x, hi.y, -d);
+        };
+        setze(csm.mainFrustum.vertices.near, cam.near);
+        setze(csm.mainFrustum.vertices.far, Math.min(cam.far, csm.maxFar));
+        csm.mainFrustum.split(csm.breaks, csm.frustums);
+    }
+
     _kaskadenGeburt(csm, builder) {
+        csm._initCascades = () => this._kaskadenFrustum(csm);
         THREE.CSMShadowNode.prototype._init.call(csm, builder);
         csm.lights.forEach((lw, i) => {
             const sh = lw.shadow;
@@ -1791,7 +1816,9 @@ class AnazhRealm_bild_schatten {
         const K = AnazhRealm.KONTAKT;
         const L = this._kontaktLeser();
         const tiefe = texture(st.scenePass.getTextureNode("depth").value);
-        const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        // die Form der Tiefe (`_tiefeUm`): umgekehrt trägt auch WebGL2 NDC z [0, 1] (EXT_clip_control), der Himmel liegt auf 0
+        const um = AnazhRealm._tiefeUm(st.renderer);
+        const webgpuRaum = um || st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
         const U = {
             invP: uniform(new THREE.Matrix4()),
             p11: uniform(1),
@@ -1816,7 +1843,7 @@ class AnazhRealm_bild_schatten {
             };
             const aus = vec4(1, 0, 0, 1).toVar();
             const q = floor(screenUV.mul(gr));
-            If(tiefe.load(ivec2(q)).r.lessThan(0.99999), () => {
+            If(AnazhRealm._istWelt(tiefe.load(ivec2(q)).r, um), () => {
                 const P = sicht(q).toVar();
                 const naeher = (a, b) => select(length(a).lessThan(length(b)), a, b);
                 const dx = naeher(sicht(q.add(vec2(1, 0))).sub(P), P.sub(sicht(q.sub(vec2(1, 0)))));

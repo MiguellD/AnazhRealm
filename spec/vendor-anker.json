@@ -1372,5 +1372,35 @@
                 "organ": "_lichtWurf (WurfSchatten.setupRenderTarget: die Würfel-Tiefe, die er auf 16 Bit stellt)"
             }
         ]
+    },
+    {
+        "warum": "Die umgekehrte Tiefe (same.massstab.spanne#2): die Nah-Ebene fern/Spanne trägt nur, wo r184 jede Kamera beim ersten Render umgekehrt projiziert und die Tiefe auf 0 leert; das Frustum der Kaskaden rechnet der Stamm selbst, weil das Addon Nah und Fern an NDC 0/1 bindet",
+        "anker": [
+            {
+                "sub": "if(!0===this.reversedDepthBuffer&&!0!==t.reversedDepth){if(t._reversedDepth=!0",
+                "organ": "_nahEbeneBinden / _tiefeUm (die Kamera dreht ihre Projektion beim ersten Render; stoff-karte liest uVP danach)"
+            },
+            {
+                "sub": "getClearDepth(){return!0===this.reversedDepthBuffer?1-this._clearDepth",
+                "organ": "_istWelt (umgekehrt leert die Tiefe auf 0 — der Himmel steht auf 0)"
+            },
+            {
+                "file": "vendor/CSMFrustum.js",
+                "sub": "this.vertices.far[ 0 ].set( 1, 1, 1 );",
+                "organ": "_kaskadenFrustum (das Addon setzt die Ferne an NDC 1 — umgekehrt die Nah-Ebene; der Stamm ersetzt _initCascades)"
+            },
+            {
+                "sub": "tg=(e,t,r)=>t.add(e).mul(r).div(r.sub(t).mul(e)),rg=(e,t,r)=>t.mul(e.add(r)).div(e.mul(t.sub(r)))",
+                "organ": "_tiefeAusSicht (viewZToPerspectiveDepth ist nur die gerade Form, die umgekehrte ein eigener Name — die Wahl trifft der Stamm)"
+            },
+            {
+                "sub": "E.depthBias=s.polygonOffsetUnits,E.depthBiasSlopeScale=s.polygonOffsetFactor",
+                "organ": "_tiefeVersatz (WebGPU reicht den Versatz roh als depthBias — das Vorzeichen der Form setzt der Stamm)"
+            },
+            {
+                "sub": "this.setPolygonOffset(e.polygonOffset,e.polygonOffsetFactor,e.polygonOffsetUnits)",
+                "organ": "_tiefeVersatz (WebGL reicht den Versatz roh an gl.polygonOffset)"
+            }
+        ]
     }
 ]

@@ -1401,6 +1401,39 @@ function scanInstanzWand(srcRoh) {
     return errs;
 }
 
+// DIE TIEFEN-FORM-WAND (spanne#2, 01.12.): jede Welt zeichnet in umgekehrte Tiefe (`_tiefeUm`), three r184
+// `viewZToPerspectiveDepth` aber ist NUR die gerade Form (am Vendor gelesen: sie fragt den Renderer nicht). Der Fern-Ring
+// schrieb sie als Fragment-Tiefe und lag vor der Welt — Bänder durch das Dorf (Probe bbc852ad), der TRAA-Resolve verglich die
+// Vortiefe in der falschen Form. Jede Vendor-Form (gerade wie umgekehrt) steht im Stamm NUR im EINEN Glied `_tiefeAusSicht`
+// (stamm/bild-tiefe.js), das beide nach der Form des Renderers wählt; ebenso der Tiefen-Versatz (polygonOffset → depthBias,
+// roh weitergereicht: umgekehrt hieße +1 nach VORN) NUR im Glied `_tiefeVersatz`, dessen Vorzeichen der Form folgt. Jeder
+// Ruf daneben ist ROT mit Datei und Zeile; ein Chokepoint ohne die Wahl der Form auch.
+const TIEFEN_FORM = [
+    ["_tiefeAusSicht", /\bviewZTo(?:Reversed)?PerspectiveDepth\b/g, (rumpf, drin) => drin.size === 2, "trägt nicht beide Vendor-Formen (gerade und umgekehrt)"],
+    ["_tiefeVersatz", /\bpolygonOffset(?:Factor|Units)?\b/g, (rumpf) => /\bum\s*\?/.test(rumpf), "dreht das Vorzeichen nicht mit der Form (um ?)"],
+];
+function scanTiefenFormWand(srcRoh, root = path.join(__dirname, "..")) {
+    const code = stripComments(srcRoh);
+    const errs = [];
+    for (const [glied, rx, waehlt, ohne] of TIEFEN_FORM) {
+        const k = stammLib.kopf(code, glied);
+        const r = k < 0 ? null : stammLib.rumpf(code, glied);
+        const a = r ? code.indexOf(r, k) : -1;
+        if (a < 0) errs.push(`Tiefen-Form-Wand: der Chokepoint \`static ${glied}\` fehlt im Stamm`);
+        const drin = new Set();
+        for (const m of code.matchAll(rx)) {
+            if (a >= 0 && m.index > a && m.index < a + r.length) {
+                drin.add(m[0]);
+                continue;
+            }
+            const ort = stammLib.ort(root, code.slice(0, m.index).split("\n").length);
+            errs.push(`Tiefen-Form-Wand: ${ort} trägt \`${m[0]}\` am Chokepoint ${glied} vorbei (der Vendor fragt die Form der Tiefe nicht)`);
+        }
+        if (a >= 0 && !waehlt(r, drin)) errs.push(`Tiefen-Form-Wand: ${glied} ${ohne} — die Wahl der Form fehlt`);
+    }
+    return errs;
+}
+
 // DIE ENTSORGUNGS-WAND (AST seit der vierten Nachbesserung): wer Geometrie oder Stoff eines Objekts entsorgt, muss ihr
 // BESITZER sein. Jetzt liest acorn den Stamm: jede Entsorgung (`.dispose()` oder
 // `_queueDispose`/`_queueGeometryDispose`), deren Ziel aus `.geometry` oder `.material` eines Objekts stammt (direkt,
@@ -3391,6 +3424,31 @@ function main() {
             console.log("❌ SELBST-TEST: die Instanz-Wand feuert nicht (oder steht heute rot)");
             process.exit(1);
         }
+        // Die Tiefen-Form-Wand muss feuern: ein Ruf der geraden Vendor-Form daneben (am Ort genannt, auch über einen Alias),
+        // ein Chokepoint ohne die umgekehrte Form; ein Kommentar, der sie erzählt, bleibt still.
+        const tfHeute = scanTiefenFormWand(stamm, root);
+        const tfRuf = scanTiefenFormWand(stamm + "\nconst T = THREE.TSL;\nm.depthNode = T.viewZToPerspectiveDepth(z, n, f);\n", root);
+        const tfStill = scanTiefenFormWand(stamm + "\n// viewZToPerspectiveDepth ist nur die gerade Form\n", root);
+        const tfOhneUm = scanTiefenFormWand(stamm.replace("T.viewZToReversedPerspectiveDepth(vz, nah, fern)", "T.viewZToPerspectiveDepth(vz, nah, fern)"), root);
+        const tfVersatz = scanTiefenFormWand(stamm + "\nm.polygonOffsetUnits = 1;\n", root);
+        const tfVorzeichen = scanTiefenFormWand(stamm.replace("const s = um ? -schritte : schritte;", "const s = schritte;"), root);
+        const tfFeuert =
+            tfHeute.length === 0 &&
+            tfRuf.length === 1 &&
+            /:\d+ trägt `viewZToPerspectiveDepth` am Chokepoint _tiefeAusSicht/.test(tfRuf[0]) &&
+            tfStill.length === 0 &&
+            tfOhneUm.length === 1 &&
+            /beide Vendor-Formen/.test(tfOhneUm[0]) &&
+            tfVersatz.length === 1 &&
+            /:\d+ trägt `polygonOffsetUnits` am Chokepoint _tiefeVersatz/.test(tfVersatz[0]) &&
+            tfVorzeichen.length === 1 &&
+            /dreht das Vorzeichen nicht/.test(tfVorzeichen[0]);
+        console.log(
+            tfFeuert
+                ? "✅ SELBST-TEST: die Tiefen-Form-Wand feuert (der Ruf daneben mit Ort · der Versatz daneben mit Ort · der Chokepoint ohne umgekehrte Form · der Versatz ohne Vorzeichen der Form; der Kommentar still)"
+                : `❌ SELBST-TEST: die Tiefen-Form-Wand feuert nicht — ${JSON.stringify([tfHeute, tfRuf, tfStill, tfOhneUm, tfVersatz, tfVorzeichen]).slice(0, 400)}`
+        );
+        if (!tfFeuert) process.exit(1);
         // Die Entsorgungs-Wand muss feuern — je Form ein Täter, jeder beim Namen (und ein Kommentar darf sie erzählen):
         //   A traverse-Schleife · B Kind-Schleife for…of mit direktem geometry.dispose() · C children.forEach ·
         //   D Zwischen-Variable · E reine Stoff-Schleife material.forEach · F for…of über die Stoff-Liste · G der Regel-
@@ -4149,18 +4207,20 @@ function main() {
         process.exit(fired && aliasFeuert && gattungFeuert ? 0 : 1);
     }
 
+    const stammText = stammLib.text(root); // der Stamm EINMAL gelesen, jede Wand liest denselben Text
     const errs = scan(files)
         .concat(scanBandAufrufe(root))
         .concat(scanZwillinge())
         .concat(scanLabBuster())
-        .concat(scanInstanzWand(stammLib.text(root)))
-        .concat(scanEntsorgungsWand(stammLib.text(root)))
-        .concat(scanKartenWand(stammLib.text(root)))
-        .concat(scanAbsenzErbe(stammLib.text(root)))
-        .concat(scanErscheinungsWand(stammLib.text(root)))
-        .concat(scanScheinWand(stammLib.text(root)))
-        .concat(scanNormalWand(stammLib.text(root)))
-        .concat(scanStoffWand(stammLib.text(root)))
+        .concat(scanInstanzWand(stammText))
+        .concat(scanTiefenFormWand(stammText, root))
+        .concat(scanEntsorgungsWand(stammText))
+        .concat(scanKartenWand(stammText))
+        .concat(scanAbsenzErbe(stammText))
+        .concat(scanErscheinungsWand(stammText))
+        .concat(scanScheinWand(stammText))
+        .concat(scanNormalWand(stammText))
+        .concat(scanStoffWand(stammText))
         .concat(toteMarker(markerDateien(root)))
         .concat(scanStufenWand(ausDatei("foundry-core.js")))
         .concat(scanPortWand(gateDateien(root)))
@@ -4178,7 +4238,7 @@ function main() {
         process.exit(1);
     }
     console.log(
-        `✅ DIE RÜCKKEHR-WAND steht — ${FORBIDDEN.length} gefallene Namen grep=0 in ${files.length} Dateien (Stamm + Linsen in scripts/lib), ${ZWILLINGE.length} Zwillings-Fingerabdrücke wohnen nur im Gesetzbuch, jede InstancedMesh entsteht im EINEN Chokepoint, ${KARTEN_METHODEN.length} Karten-Methoden malen nichts im Haupt-Thread, Erscheinung ${ERSCHEINUNG_KLASSE.length} Namen · Rest ohne Gesetz ${ERSCHEINUNG_REST.length} (${ERSCHEINUNG_REST.join(", ")}) · ${BELICHTUNG_TEILER.length} Belichtungs-Teiler (je Ruf-Stelle beim Glied), kein normalNode dreht mit der transponierten Matrix oder liest r184s normalWorld, kein Stoff fängt still (Stoff-Wand: kein schluckender catch im Render-Bau, keine Fehler-Variable und kein toter Fehler-Marker, kein Wenn um ein TSL-Glied, kein Null-Knoten; ${STOFF_ZWEIGE.length} benannte Zweige mit ihrem Bild (ohne Seite · der Sandbox-Weg des Voxel-Fadens), der EINE Melder meldet jede Meldung ERROR und dieselbe wieder mit Zähler, keine Kette steigt still aus, kein Bau wartet in einer Schleife auf die Uhr), die Bau-Stufe hat EINE Bedeutung (stufenRezept), jedes Gate liest seinen Port aus EINER eigenen Variable, keine Probe setzt Spieler, Kamera oder Tier an ein Zahlen-Literal ohne BÜHNE, kein Wirt gibt eine Hülle in der alten Zeile (boxen statt teile), jede Gruppe mit Welt-Vorlagen entsorgt über die EINE Regel (_disposeSoulGroup), der Name der Stamm-Datei steht als Lese-Ziel nur in scripts/lib/stamm.cjs (${stammLeserDateien(root).length} Dateien gesehen).`
+        `✅ DIE RÜCKKEHR-WAND steht — ${FORBIDDEN.length} gefallene Namen grep=0 in ${files.length} Dateien (Stamm + Linsen in scripts/lib), ${ZWILLINGE.length} Zwillings-Fingerabdrücke wohnen nur im Gesetzbuch, jede InstancedMesh entsteht im EINEN Chokepoint, jede Vendor-Form der Tiefe steht nur in _tiefeAusSicht, jeder Tiefen-Versatz nur in _tiefeVersatz, ${KARTEN_METHODEN.length} Karten-Methoden malen nichts im Haupt-Thread, Erscheinung ${ERSCHEINUNG_KLASSE.length} Namen · Rest ohne Gesetz ${ERSCHEINUNG_REST.length} (${ERSCHEINUNG_REST.join(", ")}) · ${BELICHTUNG_TEILER.length} Belichtungs-Teiler (je Ruf-Stelle beim Glied), kein normalNode dreht mit der transponierten Matrix oder liest r184s normalWorld, kein Stoff fängt still (Stoff-Wand: kein schluckender catch im Render-Bau, keine Fehler-Variable und kein toter Fehler-Marker, kein Wenn um ein TSL-Glied, kein Null-Knoten; ${STOFF_ZWEIGE.length} benannte Zweige mit ihrem Bild (ohne Seite · der Sandbox-Weg des Voxel-Fadens), der EINE Melder meldet jede Meldung ERROR und dieselbe wieder mit Zähler, keine Kette steigt still aus, kein Bau wartet in einer Schleife auf die Uhr), die Bau-Stufe hat EINE Bedeutung (stufenRezept), jedes Gate liest seinen Port aus EINER eigenen Variable, keine Probe setzt Spieler, Kamera oder Tier an ein Zahlen-Literal ohne BÜHNE, kein Wirt gibt eine Hülle in der alten Zeile (boxen statt teile), jede Gruppe mit Welt-Vorlagen entsorgt über die EINE Regel (_disposeSoulGroup), der Name der Stamm-Datei steht als Lese-Ziel nur in scripts/lib/stamm.cjs (${stammLeserDateien(root).length} Dateien gesehen).`
     );
 }
 
