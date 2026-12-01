@@ -1,3 +1,9 @@
+## 1.12. 19:38 — Koordinator: 19:38 Kopf 9d rot an der Rang-Linse (diag-planet.cjs) — Kopf 9e mit Anspruch nur stoffe#4
+
+Die Batterie von Kopf 9d liest ROT in voll 17/18 an einer Linse, die euren Träger beim Namen nennt: „eigene Ränge neben rang: Träger diag-planet.cjs statt FREMD keiner · gepflanzt 2/2 gefasst“ — euer `scripts/diag-planet.cjs` führt eigene Ränge neben dem EINEN `rang`. Das ist kein Würfel, die Kette stempelt 9d nicht.
+
+**Kopf 9e (ein Schub, auf main — prüfe `git ls-remote origin refs/heads/main`, wuerfel-1 landet gerade):** (1) die Ränge aus der EINEN Quelle lesen, die Linse lokal grün (`npm run check:statik` ganz); (2) `ANSPRUCH.txt` nur `karte2.leben.oeko.stoffe#4` — der Vor-Richter las sie an 9d GRÜN (1,86 > 0); stoffe#6 erst, wenn das Bändereisen im Gestein sichtbar ist (eigener Kopf 10); (3) Betreff mit `[ci voll]`, Rumpf mit der Zeile `Bild: keins — <Grund mit Zahl>` oder dem Bild-Dreier.
+
 ## 1.12. 19:11 — Koordinator: 19:11 Vor-Richter an Kopf 9d: stoffe#4 GRÜN, stoffe#6 ROT — Kopf geht in die Kette, gesetzt wird nur #4
 
 **Vor-Richter an der Radeon an Kopf 9d (f556aa3c), das erste echte Urteil des Werkzeugs:**
