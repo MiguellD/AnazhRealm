@@ -1,0 +1,713 @@
+diff --git a/foundry-core.js b/foundry-core.js
+index 935008bf2..6f0fbc475 100644
+--- a/foundry-core.js
++++ b/foundry-core.js
+@@ -693,6 +693,9 @@ const PORTAL_RENDER_CONFIG = {
+                 stumpf: 1,
+                 blume: 2,
+                 geroell: 1,
++                // die Art aus der Saat (`saat:<n>`, landmarken-9 arten#3): EINE Gestalt — die Art IST die Variation (der Wald zieht
++                // aus dem Vorrat der Region bis 174 Arten in 600 m); mit '*' trüge jede 16 und der Atlas (256 Schichten) liefe über
++                "saat:*": 1,
+                 "*": 16,
+             },
+         },
+@@ -5879,7 +5882,7 @@ function __weltSkalaArt(id) {
+ // liest daraus ihren Solitär (phyto-core `treeParams`, `solitaerGestalt`: der Same V+1 wächst frei).
+ function __gestaltenArt(id) {
+     const G = PORTAL_RENDER_CONFIG.lod.budget.gestalten;
+-    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
++    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : __saatVon(id) >= 0 ? G["saat:*"] : G["*"];
+ }
+ 
+ function deriveParamsPlant(pre, alter) {
+@@ -12113,6 +12116,9 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
+ // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
+ // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
+ __terrainCore.PHYTO_PRESETS = PRESETS;
++// DER EINE LESER DER ART im Stamm (landmarken-9, arten#3): dieselbe Funktion wie im Faden (`__artVon`) — die Zeile des Buchs
++// oder die Art aus der Saat `saat:<n>` aus ihrem Gesetz; jeder synchrone Stamm-Leser einer Pflanzen-Art fragt sie, nie die Tafel.
++__terrainCore.PHYTO_ART = __artVon;
+ // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
+ // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
+ // der async Buch-Umschlag (get-book) kam zu spaet und trug nur vier ihrer Werte.
+diff --git a/phyto-core.js b/phyto-core.js
+index f2cf9ed35..bc1726d2b 100644
+--- a/phyto-core.js
++++ b/phyto-core.js
+@@ -3034,7 +3034,10 @@
+             s = { api: g[1], delta: 2.3, slim: hT, trop: g[2], leaf: g[3] };
+             fx = { hoeheM: m.H, seta: g[0], leafCol: ton(0x557a2a), tipCol: ton(0x8aa23a), setaCol: 0x8a5a2a };
+         }
+-        const pre = { kind, panel: "plant", s, fx };
++        // das Wort der Art ist ihre Saat (`lab`, das Wort des Buchs für eine Zeile ohne Tafel); die Pflanz-Regel `none`: der Wald pflanzt
++        // sie über sein Gesetz (`forestArtDesOrts`), nie als Auto-Art des Buchs (`_forestExtraSpecies` streute sie sonst überall)
++        fx.place = { mode: "none" };
++        const pre = { kind, panel: "plant", lab: "saat:" + n, s, fx };
+         if (ph) pre.ph = ph;
+         return { saat: n, form, merkmale: m, pre };
+     }
+@@ -3765,7 +3768,10 @@
+         const E = FOREST_ERTRAG;
+         if (E.ohne.indexOf(sp) >= 0) K = null;
+         else {
+-            const name = E.kurven[sp] ? sp : E.art[sp] || E.sonst;
++            const nS = forestSaatVon(sp);
++            const A = nS >= 0 ? forestSaatArt(nS) : null;
++            if (nS >= 0 && !A) throw new Error(`phyto-core forestErtragKurve: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
++            const name = A ? A.kurve : E.kurven[sp] ? sp : E.art[sp] || E.sonst;
+             const C = E.kurven[name];
+             const r = C.r;
+             const ab = C.ab;
+@@ -3803,11 +3809,17 @@
+     // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
+     // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
+     function forestFleckPhase(x, z, seedInt) {
++        return forestFleck(x, z, seedInt).u;
++    }
++    // DER FLECK AM ORT: seine Phase `u` und seine Art `w` (der vierte Wurf seines Saat-Punkts, nach der Phase — jede Phase bleibt
++    // byte-gleich): der gleichaltrige Fleck ist EIN Bestand, eine Art (der Reinbestand im Mosaik-Zyklus)
++    function forestFleck(x, z, seedInt) {
+         const L = FOREST_ERTRAG.fleck;
+         const gx = Math.floor(x / L);
+         const gz = Math.floor(z / L);
+         let best = Infinity;
+         let u = 0;
++        let w = 0;
+         for (let a = -1; a <= 1; a++)
+             for (let b = -1; b <= 1; b++) {
+                 const cx = gx + a;
+@@ -3822,9 +3834,150 @@
+                 if (d2 < best) {
+                     best = d2;
+                     u = v;
++                    w = h();
+                 }
+             }
+-        return u;
++        return { u, w };
++    }
++    // DIE ART DES ORTS AUS DEM MERKMALSRAUM (landmarken-9, leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“; Täter der
++    // Station: die Tafel FOREST_SPECIES statt des Merkmalsraums). Die Nische des Orts (`forestNische`) wählt den Typ des Walds —
++    // Nadel (Kiefer, Tanne) oder Laub (Eiche, Birke, Erle) —, nie mehr die Art: die Art trägt der Fleck (`forestFleck` w), aus dem
++    // Arten-Vorrat seiner Region. Der Vorrat einer Region (`region` m Kante) je Typ hat `k` Glieder: das erste ist die benannte
++    // Art des Buchs (der benannte Punkt des Raums, ART_RAUM), jedes weitere eine Art aus der Saat (`artAusSaat`), die der Typ trägt
++    // (der Baum, verzweigt; die Nadel ab ART_RAUM.nadelLMA) — gezogen aus der Saat der Welt, der Region, des Typs und des Glieds.
++    // Ohne rng des Darts: die Würfe jedes Darts bleiben, wie sie waren. Die Kosten folgen den Arten im Bild (die Region am Ort),
++    // nie der Zahl der Arten der Welt. Der Mammut (seine Promotion) bleibt benannt.
++    // `region`, `k` GEWÄHLT gegen das Band der α-Vielfalt gemäßigter Wälder, 5–30 Baumarten je Hektar (Gentry 1988, PNAS 85: 156 —
++    // die Tropen bis 300, Sprosse #4): k 4 je Typ trägt im Mischbestand 19–21 Arten je Hektar einer Region, ≈ 35 an der Kante
++    // zweier Regionen (12 Hektar, scripts/diag-phyto-tree „Die Arten des Orts“); die Region die Kante des Arten-Wechsels.
++    const FOREST_ARTEN = Object.freeze({
++        region: 400,
++        k: 4,
++        // der Anteil der führenden Art des Flecks an seinen Stämmen (der Rest mischt der Vorrat der Region) — GEWÄHLT, UNGEPRÜFT:
++        // der Mischbestand trägt im Mittel eine Hauptbaumart über der Hälfte der Stämme (BWI 2012: 76 % der Waldfläche Deutschlands
++        // Mischbestände)
++        fuehrend: 0.6,
++        nadel: Object.freeze(["baum_kiefer", "baum_tanne"]),
++        laub: Object.freeze(["baum_eiche", "baum_birke", "baum_erle"]),
++        // die Ertragstafel und die Kronen-Zeile der Art aus der Saat: die benannte Art ihres Blatts, deren Höhe der Größe 1 ihrer
++        // am nächsten liegt (log) — Nadel auf den Nadel-Tafeln, Laub auf den Laub-Tafeln des Bestands (Solitäre ausgenommen)
++        tafelNadel: Object.freeze(["kiefer", "tanne", "fichte"]),
++        tafelLaub: Object.freeze(["eiche", "birke", "erle", "buche"]),
++        versuche: 4096,
++    });
++    const _forestSaatMemo = new Map();
++    const _forestVorratMemo = new Map();
++    // DIE ART AUS DER SAAT n als Baum des Walds → { sp (Wirts-Name `baum_saat:<n>`), nadel, hoeheM, kurve, krone (m, Größe 1) } oder
++    // null (kein Baum des Walds: ein anderer Bauplan, die Palme). Die Krone: die Konifere ihr Anteil (kroneAnteil · H), das Laub
++    // die Zeile seiner Tafel-Art im Verhältnis zur Höhe (FOREST_PACK.crown ÷ hoeheM × H, UNGEPRÜFT: die Laub-Krone trägt kein
++    // Gesetz je Art, s. FOREST_PACK.crown birke)
++    function forestSaatArt(n) {
++        let A = _forestSaatMemo.get(n);
++        if (A !== undefined) return A;
++        const a = artAusSaat(n);
++        const ph = a.pre.ph;
++        A = null;
++        if (a.form === "baum" && !ph.monokotyl) {
++            const nadel = ph.kroneAnteil > 0;
++            const H = ph.hoeheM;
++            const K = FOREST_ERTRAG.kurven;
++            let kurve = null;
++            for (const t of nadel ? FOREST_ARTEN.tafelNadel : FOREST_ARTEN.tafelLaub)
++                if (!kurve || Math.abs(Math.log(K[t].hoeheM / H)) < Math.abs(Math.log(K[kurve].hoeheM / H))) kurve = t;
++            const krone = nadel
++                ? (ph.saeule > 0 ? ph.saeule : ph.kroneAnteil) * H
++                : (FOREST_PACK.crown[kurve] / K[kurve].hoeheM) * H;
++            A = Object.freeze({ sp: "baum_saat:" + n, nadel, hoeheM: H, kurve, krone });
++        }
++        if (_forestSaatMemo.size > 8192) _forestSaatMemo.clear();
++        _forestSaatMemo.set(n, A);
++        return A;
++    }
++    // DIE GRÖSSTE KRONE DES WALDS (m, Größe 1) — die Reichweite der Leser, die um einen Ort nach Kronen fragen: die Zeilen der Tafel und
++    // die Grenze des Gesetzes der Saat (die größte Höhe des Baums, ART_RAUM.form.baum, × der größte Anteil: die Konifere
++    // kroneAnteil[1], das Laub die steilste Zeile seiner Tafeln)
++    function forestKroneMax(F) {
++        let r = 0;
++        for (const v of Object.values(F.crown)) if (v > r) r = v;
++        const K = FOREST_ERTRAG.kurven;
++        let q = ART_RAUM.kroneAnteil[1];
++        for (const t of FOREST_ARTEN.tafelLaub) q = Math.max(q, FOREST_PACK.crown[t] / K[t].hoeheM);
++        return Math.max(r, q * ART_RAUM.form.baum[1]);
++    }
++    // DIE ART DER KAMM-KRONE (die Silhouette des fernen Walds): aus der Zeile einer Art (`rec` des Buchs) ihre Höhe der Größe 1, der
++    // Kronen-Ansatz als Anteil der Höhe — der Laubbaum im Bestand über BESTAND.krone (der Hub des Schafts, T2), sonst `crownBase` —
++    // und ob sie Nadeln trägt; null, wenn sie kein Baum mit Welt-Maß ist. `forestKammArtVon`: die Tafel des Wirts (`arten`, die
++    // Arten seines Buchs), die Art aus der Saat aus ihrem Gesetz — der ferne Wald zeichnet jede Art, die er pflanzt.
++    function forestKammArt(rec) {
++        const d = rec && artPhaenotyp(rec.s, rec);
++        if (!d || !(d.hoeheM > 0) || d.kind !== "tree") return null;
++        return { h: d.hoeheM, ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0, nadel: !!d.conifer };
++    }
++    function forestKammArtVon(arten, sp) {
++        if (arten[sp]) return arten[sp];
++        const n = forestSaatVon(sp);
++        // die Tafel des Auftrags trägt die gelesene Art weiter (ein Phänotyp je Art und Auftrag, nie je Stamm)
++        return n >= 0 ? (arten[sp] = forestKammArt(artAusSaat(n).pre)) : null;
++    }
++    // die Saat einer Wirts-Art `baum_saat:<n>` (oder `saat:<n>`) oder −1
++    function forestSaatVon(sp) {
++        const m = /^(?:baum_)?saat:(\d+)$/.exec(String(sp));
++        return m ? Number(m[1]) : -1;
++    }
++    // der Hash des Stamms an (x, z) in [0, 1) — dezimeter-genau, aus der Saat der Welt
++    function forestMischung(x, z, seedInt) {
++        let h = Math.imul(Math.floor(x * 10), 374761393) ^ Math.imul(Math.floor(z * 10), 668265263) ^ Math.imul(seedInt | 0, 1274126177);
++        h = Math.imul(h ^ (h >>> 13), 1274126177);
++        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
++    }
++    function forestArtDesOrts(sp, x, z, seedInt) {
++        const FA = FOREST_ARTEN;
++        const nadel = FA.nadel.indexOf(sp) >= 0;
++        if (!nadel && FA.laub.indexOf(sp) < 0) return sp;
++        // der Mischbestand: der Fleck trägt seine führende Art (w), jeder Stamm gehört ihr mit `fuehrend`, sonst einem Glied des
++        // Vorrats nach dem Hash seines Orts (kein rng — die Würfe des Darts bleiben)
++        const u = forestMischung(x, z, seedInt);
++        const q = u < FA.fuehrend ? forestFleck(x, z, seedInt).w : (u - FA.fuehrend) / (1 - FA.fuehrend);
++        const j = Math.min(FA.k - 1, Math.floor(q * FA.k));
++        if (j === 0) return sp;
++        const rx = Math.floor(x / FA.region);
++        const rz = Math.floor(z / FA.region);
++        // der Vorrat je TYP (die benannte Art der Nische): die Saat-Arten des Ufers (Erle) sind nie die des trockenen Laubs
++        const typ = 1 + (nadel ? FA.nadel.indexOf(sp) : FA.nadel.length + FA.laub.indexOf(sp));
++        const key = (seedInt | 0) + "," + rx + "," + rz + "," + typ + "," + j;
++        let name = _forestVorratMemo.get(key);
++        if (name !== undefined) return name;
++        const h = mulberry32(
++            (Math.imul(rx, 73856093) ^
++                Math.imul(rz, 19349663) ^
++                Math.imul(seedInt | 0, 83492791) ^
++                Math.imul(typ, 2654435761) ^
++                Math.imul(j, 40503)) >>>
++                0
++        );
++        for (let t = 0; t < FA.versuche && name === undefined; t++) {
++            const A = forestSaatArt(Math.floor(h() * 2147483647));
++            if (A && A.nadel === nadel) name = A.sp;
++        }
++        if (name === undefined)
++            throw new Error(`phyto-core forestArtDesOrts: kein Baum des Typs ${nadel ? "Nadel" : "Laub"} in ${FA.versuche} Saaten`);
++        if (_forestVorratMemo.size > 8192) _forestVorratMemo.clear();
++        _forestVorratMemo.set(key, name);
++        return name;
++    }
++    // DIE KRONE EINER ART (m, Größe 1) für das Pflanz-Gesetz: die Zeile der Kronen-Tafel des Wirts (`F.crown`, FOREST_PACK.crown
++    // unter den Wirts-Namen), die Art aus der Saat ihr Gesetz (`forestSaatArt`); eine Auto-Art des Buchs ohne Zeile 4 m
++    // (`sonst`; der Wirt fragt ohne `sonst`: undefined für alles, was kein Baum des Walds ist)
++    function forestKrone(F, sp, sonst) {
++        const r = F.crown[sp];
++        if (r > 0) return r;
++        const n = forestSaatVon(sp);
++        if (n >= 0) {
++            const A = forestSaatArt(n);
++            if (!A) throw new Error(`phyto-core forestKrone: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
++            return A.krone;
++        }
++        return sonst;
+     }
+     // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
+     // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
+@@ -4673,13 +4826,16 @@
+             }
+             // Nur die Weide-Nische (baum_erle) steht im nassen Saum; der Rest würde versaufen.
+             if (sp !== "baum_erle" && above <= 1.2) continue;
++            // der Typ der Nische (die Erle der Saum, das Gate des Mammuts) — die Art trägt der Fleck aus dem Vorrat der Region
++            const typ = sp;
++            sp = forestArtDesOrts(typ, x, z, seedInt);
+             // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
+             // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
+             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
+             let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
+-            let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
++            let T = forestKrone(F, sp, 4.0) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
+             // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
+-            if (sp !== "baum_erle") {
++            if (typ !== "baum_erle") {
+                 const m = forestMammutRoll(rng, sd, clim);
+                 if (m.promote) {
+                     sp = "baum_mammut";
+@@ -8963,6 +9119,15 @@
+         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
+         forestNicheWeights: forestNicheWeights,
+         forestNische: forestNische,
++        forestFleck: forestFleck,
++        FOREST_ARTEN: FOREST_ARTEN,
++        forestSaatArt: forestSaatArt,
++        forestSaatVon: forestSaatVon,
++        forestArtDesOrts: forestArtDesOrts,
++        forestKrone: forestKrone,
++        forestKroneMax: forestKroneMax,
++        forestKammArt: forestKammArt,
++        forestKammArtVon: forestKammArtVon,
+         FOREST_STUFE: FOREST_STUFE, // biome-hoehenstufen — das Band der Höhenstufen (DAV, Randalpen)
+         forestStufe: forestStufe, // die Faktoren Laub · Tanne · Kiefer an der Höhenstufe u
+         forestTreeSize: forestTreeSize,
+diff --git a/scripts/diag-phyto-tree.cjs b/scripts/diag-phyto-tree.cjs
+index bd8ab22b6..92281d2bd 100644
+--- a/scripts/diag-phyto-tree.cjs
++++ b/scripts/diag-phyto-tree.cjs
+@@ -265,6 +265,10 @@ const uferStamm = (mutiere) => {
+     const quelle = (mutiere || ((s) => s))(g("_scatterSpeciesForCell") + ",\n" + g("_scatterSpeciesForLayer"));
+     return new Function("AnazhRealm", `return ({ ${quelle} });`)(AR);
+ };
++const SAAT_BENANNT = (() => {
++    for (let s = 1; s < 1e6; s++) if (Math.floor(mainCore.forestFleck(0, 0, s).w * mainCore.FOREST_ARTEN.k) === 0) return s;
++    throw new Error("diag-phyto-tree: keine Saat trägt am Ursprung die benannte Art");
++})();
+ function uferWaermeBefunde(nische, artVon) {
+     const P = mainCore.FOREST_PACK;
+     const out = [];
+@@ -289,6 +293,9 @@ function uferWaermeBefunde(nische, artVon) {
+     for (const [ort, warm] of [[heimat, false], [warmOrt, true]]) {
+         const L = { waterLevel: 0, baseHeight: 0, ort };
+         const wirt = artVon();
++        // die Art des Orts (`forestArtDesOrts`): die Linse fragt den TYP der Nische — eine Saat der Welt, deren Fleck am Ursprung
++        // die benannte Art trägt (Glied 0 des Vorrats); die Arten des Vorrats misst „Die Arten des Orts“
++        wirt._forestSeedInt = () => SAAT_BENANNT;
+         wirt._gelaende = () => L;
+         wirt._terrainMacroSurfaceY = () => 2;
+         for (const m of [0.1, 0.3, 0.5, P.ufer - 0.01, P.ufer + 0.05, 0.9])
+@@ -493,6 +500,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
+         const fl = new Float64Array(NB);
+         const n = new Float64Array(NB);
+         const d2 = new Float64Array(NB);
++        const c = new Float64Array(NB);
+         const klasse = (x, z) => Math.min(NB - 1, Math.floor(PK.forestFleckPhase(x, z, SAMEN) * NB));
+         for (let x = 1; x < NZ * FOREST.cell; x += 2) for (let z = 1; z < NZ * FOREST.cell; z += 2) fl[klasse(x, z)] += 4;
+         let tot = 0;
+@@ -506,18 +514,22 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
+                     if (d.sp === "baum_totholz" || d.alter < 1) continue;
+                     const soll = PK.forestErtragKurve(d.sp) ? PK.forestErtragGroesse(d.sp, PK.forestFleckPhase(d.x, d.z, SAMEN)) : d.s;
+                     if (d.s !== soll && !falsch) falsch = `${d.sp} (${d.x.toFixed(1)}, ${d.z.toFixed(1)}): s ${d.s} ≠ Tafel ${soll}`;
++                    // Reineke gilt je Art (die Dichte-Decke trägt ihre Krone): der Fleck trägt EINE Art aus dem Vorrat der Region
++                    // (`forestArtDesOrts`), ihr Platz ist ihre Kronen-Fläche — der Stamm zählt mit der Fläche seiner Krone
++                    const w = PK.forestKrone(FOREST, d.sp, 4.0) ** 2;
+                     const k = klasse(d.x, d.z);
+-                    n[k]++;
+-                    d2[k] += d.s * d.s;
++                    n[k] += w;
++                    c[k]++;
++                    d2[k] += w * d.s * d.s;
+                 }
+         const P = [];
+-        for (let k = 0; k < NB; k++) if (n[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
++        for (let k = 0; k < NB; k++) if (c[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
+         const mx = P.reduce((s, p) => s + p[0], 0) / P.length;
+         const my = P.reduce((s, p) => s + p[1], 0) / P.length;
+         let sxy = 0;
+         let sxx = 0;
+         for (const p of P) (sxy += (p[0] - mx) * (p[1] - my)), (sxx += (p[0] - mx) ** 2);
+-        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: n.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
++        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: c.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
+     };
+     const urteil = (fc, stehende) => {
+         const B = bestand(fc, stehende);
+@@ -698,4 +710,63 @@ self.postMessage = (m) => (self.__post = m);
+     ok("Kasse im Faden Selbsttest: die Kasse, die die Quelle hält, fällt an wald und kamm", /wald: die Kasse hält/.test(M) && /kamm: die Kasse hält/.test(M), M || "die Mutante blieb grün"); // prettier-ignore
+ }
+ 
++// DIE ARTEN DES ORTS (landmarken-9, Karte 2 leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“): der Wald pflanzt aus dem
++// Merkmalsraum (`artAusSaat`), nie aus einer Tafel. Die Nische wählt den Typ, der Vorrat der Region (`forestArtDesOrts`, k je Typ)
++// die Art, der Mischbestand mischt je Stamm. Bühne wie die Station: der Gang 200 Zellen über ±20 km (Soll ≥ 10³ Arten), die
++// Scheibe 600 m um den Ursprung (Soll ≥ 50), 12 Hektar je 100 m (Median im Band der gemäßigten α-Vielfalt 5–30, Gentry 1988); jede
++// gezogene Art trägt ihr Gesetz: Krone > 0 (`forestKrone`), eine Ertragstafel, die Art der Kamm-Krone (`forestKammArtVon`). Die
++// Absenz: kein Leser des Stamms fragt die Tafel des Buchs (`PHYTO_PRESETS[`) oder die Kronen-Zeile (`FOREST.crown[`) neben dem
++// EINEN Leser (PHYTO_ART, forestKrone). Selbsttest: der Fleck ohne Vorrat (Glied 0, die Tafel) fällt an forestArtDesOrts.
++{
++    const FOREST = stammLib.ladeKlasse(ROOT).AnazhRealm.FOREST;
++    const SAMEN = 1129275025;
++    const C = FOREST.cell;
++    const fbm = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + Math.cos(z * 1.3)) * Math.cos(z * 0.9 + 0.3 * Math.sin(x * 2.1));
++    const ctx = { F: FOREST, baseH: 0, extras: [], fbm, stand: () => 0.15, schnee: () => 0, stufe: () => 0.4, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
++        surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: (x, z) => fbm(x * 0.03, z * 0.03), ortFrei: () => true }; // prettier-ignore
++    const artenBefunde = (PK) => {
++        const welt = new Set();
++        let h = 12345;
++        const q = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
++        for (let i = 0; i < 200; i++) {
++            const [cx, cz] = [q(), q()].map((v) => Math.floor(((v * 2 - 1) * 20000) / C));
++            for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) welt.add(d.sp);
++        }
++        const bild = new Set();
++        for (let cx = -600 / C; cx < 600 / C; cx++)
++            for (let cz = -600 / C; cz < 600 / C; cz++)
++                for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (Math.hypot(d.x, d.z) <= 600 && !d.gelichtet) bild.add(d.sp);
++        const ha = [];
++        for (let t = 0; t < 12; t++) {
++            const s = new Set();
++            for (let cx = Math.floor((t * 3137) / C); cx < Math.floor((t * 3137 + 100) / C); cx++)
++                for (let cz = Math.floor((-t * 2311) / C); cz < Math.floor((-t * 2311 + 100) / C); cz++)
++                    for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (!d.gelichtet && d.sp !== "baum_totholz") s.add(d.sp);
++            ha.push(s.size);
++        }
++        const haMed = ha.slice().sort((a, b) => a - b)[6];
++        const out = [];
++        if (!(welt.size >= 1000)) out.push(`forestArtDesOrts: ${welt.size} Arten der Welt im Gang (Soll ≥ 10³)`);
++        if (!(bild.size >= 50)) out.push(`forestArtDesOrts: ${bild.size} Arten in der Scheibe 600 m (Soll ≥ 50)`);
++        if (!(haMed >= 5 && haMed <= 30)) out.push(`forestArtDesOrts: ${haMed} Arten je Hektar im Median (Band 5–30)`);
++        for (const sp of new Set([...welt, ...bild])) {
++            if (!(PK.forestKrone(FOREST, sp, 0) > 0) && sp !== "baum_totholz") out.push(`forestKrone: ${sp} trägt keine Krone`);
++            else if (PK.forestSaatVon(sp) >= 0 && !(PK.forestErtragKurve(sp) && PK.forestKammArtVon({}, sp))) out.push(`${sp}: ohne Ertragstafel oder Kamm-Art`);
++            if (out.length > 4) break;
++        }
++        return { out, welt: welt.size, saat: [...welt].filter((s) => PK.forestSaatVon(s) >= 0).length, bild: bild.size, ha };
++    };
++    const A = artenBefunde(mainCore);
++    ok("Die Arten des Orts: der Wald pflanzt aus dem Merkmalsraum (Gang ≥ 10³, Scheibe ≥ 50, je Hektar 5–30), jede Art mit Krone, Tafel und Kamm", A.out.length === 0, A.out[0] || `Gang ${A.welt} Arten (${A.saat} aus der Saat) · Scheibe 600 m ${A.bild} · je Hektar ${A.ha.join("/")}`); // prettier-ignore
++    const text = ausDatei("phyto-core.js");
++    const von = "const j = Math.min(FA.k - 1, Math.floor(q * FA.k));";
++    if (!text.includes(von)) throw new Error("diag-phyto-tree Arten des Orts: die Mutanten-Stelle fehlt — " + von);
++    const sb = fadenScope(["phyto-core.js"]);
++    vm.runInContext(text.replace(von, "const j = 0;"), sb, { filename: "phyto-core.mutant.js" });
++    const M = artenBefunde(sb.__phytoCore).out.join(" | ");
++    ok("Die Arten des Orts Selbsttest: der Fleck ohne Vorrat (die Tafel) fällt an forestArtDesOrts", /^forestArtDesOrts: \d Arten der Welt/.test(M), M || "die Mutante blieb grün");
++    const tafel = [/PHYTO_PRESETS\[/, /FOREST\.crown\[/].filter((re) => !stammLib.fehlt(null, re));
++    ok("Die Arten des Orts: kein Leser des Stamms fragt PHYTO_PRESETS[…] oder FOREST.crown[…] (der EINE Leser: PHYTO_ART, forestKrone)", tafel.length === 0, tafel.length ? stammLib.fehlt.wo : "0 Leser");
++}
++
+ wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");
+diff --git a/stamm/gelaende-fern.js b/stamm/gelaende-fern.js
+index f7fefb506..2e86b2b3b 100644
+--- a/stamm/gelaende-fern.js
++++ b/stamm/gelaende-fern.js
+@@ -861,16 +861,15 @@ class AnazhRealm_gelaende_fern {
+     // und ob sie eine Nadel-Krone ist. Eine Art ohne Welt-Maß trägt keine Kamm-Krone (sie fehlt der Tafel).
+     _kammKroneArten() {
+         const pc = globalThis.__phytoCore;
+-        const B = pc.BESTAND;
+         const out = {};
+         const arten = new Set(Object.keys(AnazhRealm.FOREST.crown));
+-        for (const x of this._forestExtraSpecies() || []) if (x && x.name) arten.add(x.name);
++        // die Auto-Arten unter ihrem Wirts-Namen (`species`; bis landmarken-9 las der Leser `name`, das die Liste nicht trägt —
++        // jede Auto-Art fehlte dem fernen Wald); die Arten aus der Saat zeichnet der Faden aus ihrem Gesetz (`forestKammArtVon`)
++        for (const x of this._forestExtraSpecies() || []) if (x && x.species) arten.add(x.species);
+         for (const sp of arten) {
+             const a = this._phytoArt(sp);
+-            const d = a && pc.artPhaenotyp(a.rec.s, a.rec);
+-            if (!d || !(d.hoeheM > 0) || d.kind !== "tree") continue;
+-            const bestand = pc.bestandArt(d);
+-            out[sp] = { h: d.hoeheM, ansatz: bestand ? 1 - B.krone : d.crownBase || 0, nadel: !!d.conifer };
++            const k = a && pc.forestKammArt(a.rec);
++            if (k) out[sp] = k;
+         }
+         return out;
+     }
+diff --git a/stamm/gelaende-kollision.js b/stamm/gelaende-kollision.js
+index 5a136b53b..51f3812fd 100644
+--- a/stamm/gelaende-kollision.js
++++ b/stamm/gelaende-kollision.js
+@@ -1387,10 +1387,9 @@ class AnazhRealm_gelaende_kollision {
+     _felsBlockerParts(entry) {
+         if (!entry || typeof entry.type !== "string" || !this._foundryEnabled()) return null;
+         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+-        const tab = tc && tc.PHYTO_PRESETS;
+-        if (!tab) return null;
++        if (!tc || !tc.PHYTO_ART) return null;
+         const preset = this._foundryPresetForEntry(entry);
+-        const rec = preset ? tab[preset] : null;
++        const rec = preset ? tc.PHYTO_ART(preset) : null;
+         if (!rec || rec.kind !== "rock") return null;
+         // DIE HÜLLE SEINER GESTALT (Leben-Schau 2): das Studio zeichnet je Samen EINE von V Gestalten (`_foundryVariantFor`),
+         // die Tafel trägt je Gestalt ihre gemessene Hülle [x0, x1, y1, z0, z1] im Vorlagen-Raum. V liest der Blocker aus dem
+diff --git a/stamm/siedlung-satz.js b/stamm/siedlung-satz.js
+index 949800213..58f7914aa 100644
+--- a/stamm/siedlung-satz.js
++++ b/stamm/siedlung-satz.js
+@@ -1287,6 +1287,7 @@ class AnazhRealm_siedlung_satz {
+         // (precise+id) — die heilen beim Ingest/Rewarm. Die Restore-id ist auch eine ZAHL (Worldgen-ids,
+         // `_loadStateRestoreArchitectures`): die Wand nahm nur Text-ids, jeder Reload mit noch kaltem Buch warf
+         // die Studio-Häuser der Welt weg, und der nächste Save schrieb den Verlust fest (gate:persistence K).
++        this._artDerSaat(type); // die Art aus der Saat (`baum_saat:<n>`) gebiert Zeile und Bauplan an der Tür, bevor die Wand fragt
+         const _fdrySpawnHeal =
+             opts.silent === true ||
+             (opts.precise === true && ((typeof opts.id === "string" && opts.id) || Number.isFinite(opts.id)));
+diff --git a/stamm/siedlung-wege.js b/stamm/siedlung-wege.js
+index d0a0d5c57..73c81ba48 100644
+--- a/stamm/siedlung-wege.js
++++ b/stamm/siedlung-wege.js
+@@ -255,7 +255,7 @@ class AnazhRealm_siedlung_wege {
+         if (!st.voxelChunks) return false;
+         const wk = st.wegeKarte;
+         let krone = wk ? wk.kronenRandMax / AnazhRealm.LAUB_STREU.rand : 0;
+-        for (const r of Object.values(AnazhRealm.FOREST.crown)) if (r > krone) krone = r;
++        krone = Math.max(krone, globalThis.__phytoCore.forestKroneMax(AnazhRealm.FOREST)); // die größte Krone des Walds (Tafel und Saat)
+         const a = AnazhRealm._kronenReich(krone);
+         const { span } = this._voxelChunkConfig();
+         for (let cz = Math.floor((z0 - a) / span); cz <= Math.floor((z1 + a) / span); cz++)
+@@ -280,7 +280,7 @@ class AnazhRealm_siedlung_wege {
+     // Skala`, eine Auto-Art des Buchs ohne Kronen-Eintrag 4 m × Skala; null für alles, was kein Wald-Baum ist.
+     _kronenRadiusFuer(type, scale) {
+         const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+-        const kc = AnazhRealm.FOREST.crown[type];
++        const kc = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, type); // die Krone der Art (Tafel oder Saat)
+         if (kc) return kc * s;
+         for (const e of this._forestExtraSpecies()) if (e.species === type) return 4.0 * s;
+         return null;
+diff --git a/stamm/speicher-welten.js b/stamm/speicher-welten.js
+index 791844ecf..a5765f8f8 100644
+--- a/stamm/speicher-welten.js
++++ b/stamm/speicher-welten.js
+@@ -757,7 +757,8 @@ class AnazhRealm_speicher_welten {
+         const id = bp && bp._foundryAutoSpecies;
+         const rec = typeof id === "string" && this._foundry && this._foundry.recipes ? this._foundry.recipes[id] : null;
+         const pol = rec && AnazhRealm.KIND_POLICY[rec.kind];
+-        if (!pol || pol.grown || pol.prefix + id !== bp.name) return null;
++        // die gewachsene Art trägt ihren Namen in `_grownSpecies` (der Name des Bauplans bleibt der des Spenders, `_autoArtGeburt`)
++        if (!pol || pol.prefix + id !== (pol.grown ? bp._grownSpecies : bp.name)) return null;
+         return bauen ? this._autoArtGeburt(id, rec, pol) : true;
+     }
+ 
+diff --git a/stamm/stoff-karte.js b/stamm/stoff-karte.js
+index 8cd573933..12866517c 100644
+--- a/stamm/stoff-karte.js
++++ b/stamm/stoff-karte.js
+@@ -1400,8 +1400,8 @@ class AnazhRealm_stoff_karte {
+     // des Tensor-Kerns — die Gänge der eigenen Deckung (`saumEigen`) liest der Plan (`_karteRechenPlan`).
+     _karteSaumVon(at, z, fr, laub) {
+         const pc = globalThis.__phytoCore;
+-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
+-        const rec = tab && tab[z.preset];
++        const tc = globalThis.__terrainCore;
++        const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(z.preset) : null; // der EINE Leser der Art (Buch oder Saat)
+         const s =
+             rec && rec.s && (rec.kind === "tree" || rec.kind === "shrub") && !laub.isEmpty()
+                 ? pc.karteSaumRinge(
+@@ -1799,8 +1799,8 @@ class AnazhRealm_stoff_karte {
+     // Eine Schicht jenseits der Reihen bricht laut (`_bruchMelden`), nie still.
+     _karteNadel(T, z) {
+         const at = this._impostorAtlas();
+-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
+-        if (!tab) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
++        const artVon = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_ART;
++        if (!artVon) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+         // DER FESTE NAME (w4-b-knoten, Lehre 23): ohne ihn schreibt r184 `NodeBuffer_<Knoten-id>` ins WGSL — die Bytes der
+         // Karten-Arena wanderten mit jeder Änderung der Bau-Reihenfolge (headless kalt 01.11.: NodeBuffer_189313 → _198261)
+         if (!at.nadelU) {
+@@ -1824,7 +1824,7 @@ class AnazhRealm_stoff_karte {
+                 `KARTE: Schicht ${z.idx} (${z.key}) jenseits der Reihen — der Atlas trägt ${at.nadelU.array.length} Schichten (KARTEN_ATLAS_SCHICHTEN)`
+             );
+         else if (z) {
+-            const rec = tab[z.preset];
++            const rec = artVon(z.preset);
+             // Die Nadel-Art ist der Phänotyp der Art (K24: phyto-core artPhaenotyp, dieselbe Quelle wie der Baum).
+             const pc = globalThis.__phytoCore;
+             at.nadelU.array[z.idx] =
+diff --git a/stamm/studio-bruecke.js b/stamm/studio-bruecke.js
+index 5c5c0d075..2f75c5ee0 100644
+--- a/stamm/studio-bruecke.js
++++ b/stamm/studio-bruecke.js
+@@ -2189,9 +2189,40 @@ class AnazhRealm_studio_bruecke {
+                 }
+             }
+             if (Object.prototype.hasOwnProperty.call(f.recipes, bare)) return bare;
++            const saat = this._artDerSaat(bare);
++            if (saat) return saat;
+         }
+         return null;
+     }
++    // DIE TÜR DER ART AUS DER SAAT (landmarken-9, leben.pflanzen.arten#3): der Wald des Gesetzes pflanzt `baum_saat:<n>` (phyto-core
++    // `forestArtDesOrts`) — keine Zeile eines Buchs trägt sie. Das Buch des Wirts ist eine FUNKTION: die erste Frage nach der Art
++    // trägt ihre Zeile ein, gezogen aus dem EINEN Merkmalsraum (`artAusSaat(n).pre` — dieselbe Zeile, die foundry-core `__artVon`
++    // im Faden baut), und gebiert ihren Bauplan (`_autoArtGeburt`: die Geburt des Buchs, sie reist nicht im Stand). Jeder Leser des
++    // Buchs (`f.recipes[preset]`) liest sie danach wie jede Art. Die Zahl der Zeilen folgt den Arten, die der Wirt sah, nie der Welt.
++    // Leser: `_foundryPresetFor` (der Platzier-Pfad) und `spawnArchitecture` (der Bauplan des Wurfs). → `saat:<n>` oder null
++    _artDerSaat(name) {
++        const pc = globalThis.__phytoCore;
++        const n = pc.forestSaatVon(name);
++        const f = this._foundry;
++        if (n < 0 || !f || !f.recipes) return null;
++        const id = "saat:" + n;
++        let rec = f.recipes[id];
++        if (!rec) {
++            rec = pc.artAusSaat(n).pre;
++            f.recipes[id] = rec;
++            f.recipeCount++;
++        }
++        const pol = AnazhRealm.KIND_POLICY[rec.kind];
++        const bps = this.state && this.state.blueprints;
++        if (bps && pol && pol.prefix && !bps[pol.prefix + id]) {
++            const clone = this._autoArtGeburt(id, rec, pol);
++            if (clone) {
++                bps[pol.prefix + id] = clone;
++                this._bauplanGeboren(clone);
++            }
++        }
++        return id;
++    }
+ 
+     // Foundry-Preset EINES Eintrags — die EINE Auflösung für den Platzier-Pfad. Gewachsene Bäume (Typ
+     // `grown_<art>_v<idx>`, nicht im Map) lösen über `entry._lodSpecies` (= `baum_eiche` …); Fels/
+diff --git a/stamm/studio-gestalt.js b/stamm/studio-gestalt.js
+index 645c2e93d..599fb0b42 100644
+--- a/stamm/studio-gestalt.js
++++ b/stamm/studio-gestalt.js
+@@ -9,10 +9,9 @@ class AnazhRealm_studio_gestalt {
+     _baumGestaltTeile(entry) {
+         if (!entry || typeof entry.type !== "string" || !this._foundryEnabled()) return false;
+         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+-        const tab = tc && tc.PHYTO_PRESETS;
+-        if (!tab) return false;
++        if (!tc || !tc.PHYTO_ART) return false;
+         const preset = this._foundryPresetForEntry(entry);
+-        const rec = preset ? tab[preset] : null;
++        const rec = preset ? tc.PHYTO_ART(preset) : null; // der EINE Leser der Art (Buch oder Saat, foundry-core `__artVon`)
+         if (!rec || rec.panel !== "plant") return false;
+         // HOLZ IST HART (w28-strauch-gestalt, die EINE Regel jeder Pflanzen-Art, `HOLZ_IST_HART`): der Baum fühlt sich an seinem
+         // Skelett aus Stamm und Ästen, Strauch und Gestrüpp am Horst ihrer Triebe (dünne Ruten tragen nicht), das Totholz an seinem
+@@ -1028,7 +1027,7 @@ class AnazhRealm_studio_gestalt {
+         if (Number.isInteger(werk) && werk >= 0) return werk;
+         const p = entry && entry.position;
+         if (!p) return this._foundryVariantFor(entry ? entry.seed : 0, preset, Vk);
+-        const krone = AnazhRealm.FOREST.crown[entry._lodSpecies || entry.type];
++        const krone = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, entry._lodSpecies || entry.type);
+         const T = krone > 0 ? krone * (entry.scale || 1) : 0;
+         // DER ORT DER ANTWORT AM EINTRAG (Lehre 25, w4-ankunft): der Eintrag trägt, wo seine Antwort im EINEN Gedächtnis liegt
+         // (Eimer und Schlüssel, `_ortGestaltSame` mit `merk`), nie die Antwort selbst — solange der Eimer in der Karte des
+@@ -1070,7 +1069,7 @@ class AnazhRealm_studio_gestalt {
+         let T = M.je.get(preset);
+         if (T !== undefined) return T;
+         const G = cfg && cfg.lod && cfg.lod.budget ? cfg.lod.budget.gestalten : null;
+-        const V = !G ? 0 : Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
++        const V = !G ? 0 : AnazhRealm._gestaltenZeile(G, preset);
+         T = !(Number.isInteger(V) && V >= 1) ? 0 : AnazhRealm._solitaerVon(preset, V) || V;
+         M.je.set(preset, T);
+         return T;
+@@ -1631,12 +1630,18 @@ AnazhRealm.FOUNDRY_BAKE_REQ_PER_TICK = 3; // NEUE Studio-Bake-Anfragen je Frame
+ // Die Gestalten-Zahl einer Art aus dem Kern (`PORTAL_RENDER_CONFIG.lod.budget.gestalten`, synchron): die Budget-Zeile der
+ // Art, sonst '*' — dieselbe Regel wie `_foundryGestalten` am Buch (das Buch mischt die Zeilen der Zweit-Kerne hinzu, die
+ // Fels-Arten tragen nur die Zeilen dieses Kerns). Leser: der Fels-Blocker (`_felsBlockerParts`).
++// Die Zeile der Gestalten einer Art in der Tafel `G` (lod.budget.gestalten): ihre eigene, die Art aus der Saat `saat:*`, sonst '*'
++// — dieselbe Wahl wie foundry-core `__gestaltenArt` im Faden
++AnazhRealm._gestaltenZeile = function (G, preset) {
++    if (Number.isInteger(G[preset]) && G[preset] >= 1) return G[preset];
++    return globalThis.__phytoCore.forestSaatVon(preset) >= 0 ? G["saat:*"] : G["*"];
++};
+ AnazhRealm._studioGestaltenKern = function (preset) {
+     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+     const rc = tc ? tc.PORTAL_RENDER_CONFIG : null;
+     const G = rc && rc.lod && rc.lod.budget ? rc.lod.budget.gestalten : null;
+     if (!G) return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.lod.budget.gestalten");
+-    const V = Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
++    const V = AnazhRealm._gestaltenZeile(G, preset);
+     if (!(Number.isInteger(V) && V >= 1)) return AnazhRealm._kernPflichtBruch("terrain:lod.budget.gestalten['*']");
+     return AnazhRealm._solitaerVon(preset, V) || V;
+ };
+@@ -1661,7 +1666,7 @@ AnazhRealm._ortWaehlt = function (preset) {
+ // V ≥ FREISTAND.ab), 0 = die Art trägt keinen. Leser: `_foundryGestalten`, `_studioGestaltenKern`, `_ortWaehlt`.
+ AnazhRealm._solitaerVon = function (preset, V) {
+     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+-    const rec = tc && tc.PHYTO_PRESETS ? tc.PHYTO_PRESETS[preset] : null;
++    const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(preset) : null;
+     if (!rec || rec.kind !== "tree") return 0;
+     const PC = globalThis.__phytoCore;
+     if (!PC || typeof PC.solitaerGestalt !== "function") return AnazhRealm._kernPflichtBruch("phyto:solitaerGestalt");
+diff --git a/stamm/vegetation-baum.js b/stamm/vegetation-baum.js
+index e93d6e8e4..041639fed 100644
+--- a/stamm/vegetation-baum.js
++++ b/stamm/vegetation-baum.js
+@@ -2068,10 +2068,9 @@ class AnazhRealm_vegetation_baum {
+     _istNatur(e) {
+         if (!e || typeof e.type !== "string") return false;
+         if (this._naturArt(e)) return true;
+-        const tab =
+-            AnazhRealm.Gesetz("terrain:PHYTO_PRESETS", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
++        const artVon = AnazhRealm.Gesetz("terrain:PHYTO_ART", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+         const pr = this._foundryPresetForEntry(e);
+-        return !!(pr && Object.prototype.hasOwnProperty.call(tab, pr));
++        return !!(pr && artVon(pr));
+     }
+ 
+     // DER EINE GRUNDRISS-LESER (siedlung.K3): die Fläche, auf der ein Bau steht — halbe Maße und Mitte, bau-lokal {ex, ez, ox,
+diff --git a/stamm/vegetation-streu.js b/stamm/vegetation-streu.js
+index 712b52bdb..5e6acab7c 100644
+--- a/stamm/vegetation-streu.js
++++ b/stamm/vegetation-streu.js
+@@ -230,9 +230,19 @@ class AnazhRealm_vegetation_streu {
+         const W = this._gelaende().ort.wuchs;
+         const u = ((hash >>> 15) & 0xff) / 256;
+         const nadel = AnazhRealm.STREU_NADEL.includes(art);
+-        if (nadel && u >= W.nadel) return W.laub > 0 && warm() ? "baum_palme" : art;
+-        if (!nadel && u >= W.laub) return (hash >>> 23) & 1 ? "baum_tanne" : "baum_kiefer";
+-        return art;
++        const typ =
++            nadel && u >= W.nadel
++                ? W.laub > 0 && warm()
++                    ? "baum_palme"
++                    : art
++                : !nadel && u >= W.laub
++                  ? (hash >>> 23) & 1
++                      ? "baum_tanne"
++                      : "baum_kiefer"
++                  : art;
++        // DIE ART DES ORTS (landmarken-9, arten#3): der Picker wählt den Typ der Nische, die Art trägt der Fleck aus dem Vorrat der
++        // Region — dasselbe Gesetz wie der Wald-Plan (phyto-core `forestArtDesOrts`), nie eine zweite Tafel
++        return globalThis.__phytoCore.forestArtDesOrts(typ, x, z, this._forestSeedInt());
+     }
+ 
+     // V18.225 — die Spezies-Wahl pro SCHICHT. Canopy nutzt den Baum-Picker; Understory verteilt
+@@ -686,7 +696,7 @@ class AnazhRealm_vegetation_streu {
+     // Wald-Generators für die Art (× Skala), sonst aus der Sichthöhe; der Scheitel der Fuß der Zelle + die Sichthöhe ihrer
+     // Gestalt — der Schwarm landet auf ihm (`_kronenOben`). Leser: ihr Bau und der Wechsel ihrer Gestalt (`_tickScatterLod`).
+     _streuKroneTragen(zelle, visH) {
+-        const kc = AnazhRealm.FOREST.crown[zelle.species];
++        const kc = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, zelle.species);
+         const kr = kc ? kc * zelle.scale : Number.isFinite(visH) ? visH * AnazhRealm.LAUB_STREU.kroneJeHoehe : 0;
+         this._kronenStreuNeu(
+             `s:${zelle.layer}:${zelle.cellX},${zelle.cellZ}`,
+@@ -755,7 +765,7 @@ class AnazhRealm_vegetation_streu {
+         const roh = this._scatterRohSame(cellX, cellZ, variantIndex);
+         const preset = this._foundryEnabled() ? this._foundryPresetFor(species) : null;
+         if (!preset) return roh;
+-        const krone = AnazhRealm.FOREST.crown[species];
++        const krone = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, species);
+         return this._ortGestaltSame(tf.x, tf.z, krone > 0 ? krone * tf.scale : 0, roh, preset);
+     }
+ 
+@@ -2307,10 +2317,9 @@ class AnazhRealm_vegetation_streu {
+     // Pflanze mit Regler-Zeile (Fels, Bauwerk, unbekannter Name).
+     _phytoArt(speciesKey) {
+         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+-        const tab = tc && tc.PHYTO_PRESETS;
+-        if (!tab) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
++        if (!tc || !tc.PHYTO_ART) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+         const id = this._foundryPresetFor(speciesKey);
+-        const rec = id ? tab[id] : null;
++        const rec = id ? tc.PHYTO_ART(id) : null; // der EINE Leser der Art (Buch oder Saat, foundry-core `__artVon`)
+         if (!rec || !rec.s || !Number.isFinite(rec.s.api)) return null;
+         const k = rec.kind;
+         if (k !== "tree" && k !== "shrub" && k !== "flower" && k !== "fern") return null;
+diff --git a/voxel-worker.js b/voxel-worker.js
+index 7bb2778d5..176868e2f 100644
+--- a/voxel-worker.js
++++ b/voxel-worker.js
+@@ -5132,7 +5132,7 @@ function kammKrone(msg) {
+         cell: ctx.F.cell,
+         hoehe: law,
+         stehende,
+-        art: (sp) => msg.arten[sp] || null,
++        art: (sp) => self.__phytoCore.forestKammArtVon(msg.arten, sp), // die Tafel des Wirts, die Art aus der Saat ihr Gesetz
+     });
+     if (KS.az >= 2 * Math.PI - 1e-9) KS.alt = new Map(); // der Anker las seinen Kreis: die Zellen des letzten fallen
+     const ms = (self.performance ? self.performance.now() : Date.now()) - t0;

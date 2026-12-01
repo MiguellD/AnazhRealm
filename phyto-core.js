@@ -3847,11 +3847,16 @@
     // (der Baum, verzweigt; die Nadel ab ART_RAUM.nadelLMA) — gezogen aus der Saat der Welt, der Region, des Typs und des Glieds.
     // Ohne rng des Darts: die Würfe jedes Darts bleiben, wie sie waren. Die Kosten folgen den Arten im Bild (die Region am Ort),
     // nie der Zahl der Arten der Welt. Der Mammut (seine Promotion) bleibt benannt.
-    // `region`, `k` GEWÄHLT, UNGEPRÜFT gegen ein Band: der Vorrat je Region und Typ (die α-Vielfalt gemäßigter Wälder, 5–30 Baumarten
-    // je Hektar; Gentry 1988, PNAS 85: 156 — die Tropen bis 300, Sprosse #4), die Region die Kante des Arten-Wechsels.
+    // `region`, `k` GEWÄHLT gegen das Band der α-Vielfalt gemäßigter Wälder, 5–30 Baumarten je Hektar (Gentry 1988, PNAS 85: 156 —
+    // die Tropen bis 300, Sprosse #4): k 4 je Typ trägt im Mischbestand 19–21 Arten je Hektar einer Region, ≈ 35 an der Kante
+    // zweier Regionen (12 Hektar, scripts/diag-phyto-tree „Die Arten des Orts“); die Region die Kante des Arten-Wechsels.
     const FOREST_ARTEN = Object.freeze({
         region: 400,
-        k: 8,
+        k: 4,
+        // der Anteil der führenden Art des Flecks an seinen Stämmen (der Rest mischt der Vorrat der Region) — GEWÄHLT, UNGEPRÜFT:
+        // der Mischbestand trägt im Mittel eine Hauptbaumart über der Hälfte der Stämme (BWI 2012: 76 % der Waldfläche Deutschlands
+        // Mischbestände)
+        fuehrend: 0.6,
         nadel: Object.freeze(["baum_kiefer", "baum_tanne"]),
         laub: Object.freeze(["baum_eiche", "baum_birke", "baum_erle"]),
         // die Ertragstafel und die Kronen-Zeile der Art aus der Saat: die benannte Art ihres Blatts, deren Höhe der Größe 1 ihrer
@@ -3911,29 +3916,42 @@
     function forestKammArtVon(arten, sp) {
         if (arten[sp]) return arten[sp];
         const n = forestSaatVon(sp);
-        return n >= 0 ? forestKammArt(artAusSaat(n).pre) : null;
+        // die Tafel des Auftrags trägt die gelesene Art weiter (ein Phänotyp je Art und Auftrag, nie je Stamm)
+        return n >= 0 ? (arten[sp] = forestKammArt(artAusSaat(n).pre)) : null;
     }
     // die Saat einer Wirts-Art `baum_saat:<n>` (oder `saat:<n>`) oder −1
     function forestSaatVon(sp) {
         const m = /^(?:baum_)?saat:(\d+)$/.exec(String(sp));
         return m ? Number(m[1]) : -1;
     }
+    // der Hash des Stamms an (x, z) in [0, 1) — dezimeter-genau, aus der Saat der Welt
+    function forestMischung(x, z, seedInt) {
+        let h = Math.imul(Math.floor(x * 10), 374761393) ^ Math.imul(Math.floor(z * 10), 668265263) ^ Math.imul(seedInt | 0, 1274126177);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
     function forestArtDesOrts(sp, x, z, seedInt) {
         const FA = FOREST_ARTEN;
         const nadel = FA.nadel.indexOf(sp) >= 0;
         if (!nadel && FA.laub.indexOf(sp) < 0) return sp;
-        const j = Math.min(FA.k - 1, Math.floor(forestFleck(x, z, seedInt).w * FA.k));
+        // der Mischbestand: der Fleck trägt seine führende Art (w), jeder Stamm gehört ihr mit `fuehrend`, sonst einem Glied des
+        // Vorrats nach dem Hash seines Orts (kein rng — die Würfe des Darts bleiben)
+        const u = forestMischung(x, z, seedInt);
+        const q = u < FA.fuehrend ? forestFleck(x, z, seedInt).w : (u - FA.fuehrend) / (1 - FA.fuehrend);
+        const j = Math.min(FA.k - 1, Math.floor(q * FA.k));
         if (j === 0) return sp;
         const rx = Math.floor(x / FA.region);
         const rz = Math.floor(z / FA.region);
-        const key = (seedInt | 0) + "," + rx + "," + rz + "," + (nadel ? 1 : 2) + "," + j;
+        // der Vorrat je TYP (die benannte Art der Nische): die Saat-Arten des Ufers (Erle) sind nie die des trockenen Laubs
+        const typ = 1 + (nadel ? FA.nadel.indexOf(sp) : FA.nadel.length + FA.laub.indexOf(sp));
+        const key = (seedInt | 0) + "," + rx + "," + rz + "," + typ + "," + j;
         let name = _forestVorratMemo.get(key);
         if (name !== undefined) return name;
         const h = mulberry32(
             (Math.imul(rx, 73856093) ^
                 Math.imul(rz, 19349663) ^
                 Math.imul(seedInt | 0, 83492791) ^
-                Math.imul(nadel ? 1 : 2, 2654435761) ^
+                Math.imul(typ, 2654435761) ^
                 Math.imul(j, 40503)) >>>
                 0
         );

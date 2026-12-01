@@ -85,3 +85,9 @@ Bauplan (`_autoArtGeburt`); EIN Leser der Art (foundry-core `PHYTO_ART` statt PH
 ein Zwilling mit eigener Tafel) fällt auf `forestArtDesOrts`. Gemessen in der Welt (welt-boot Wald, Bestand am Spieler): 7 → 27 Arten (22 aus der
 Saat), 220 Bäume, 0 Fehler der Welt, Buch 220 → 225 Rezepte; Gang des Workers 5–6 → 184 Arten (179 aus der Saat). gate:scatter-lod GRÜN 44 s,
 gate:kamera-laub GRÜN 160 s. Offen: Bild (blick), Klassen-Linse, Batterie. Stand ≈ 45 % der Sprosse #3.
+
+11:40 — Mischbestand (der Fleck führt mit 0,6, der Rest mischt der Vorrat je Stamm nach dem Hash des Orts; Vorrat je TYP, k 4 —
+die Saat-Arten des Ufers nie die des trockenen Laubs). Linse „Die Arten des Orts“ (diag-phyto-tree, GRÜN, Selbsttest ROT mit 6 Arten):
+Gang 1 262 Arten (1 256 aus der Saat) · Scheibe 600 m 206 · je Hektar 19–36 (Median 21, Band 5–30). Reineke je Art (Kronen-Fläche):
+Laub −1,619 · Nadel −1,601. GEPARKT für Kopf 16 (Post 11:29) — Patch `arten3.patch` im WIP-Zweig; Stand ≈ 60 % der Sprosse #3 (offen:
+Bild, Batterie, die ~30 Linsen mit Tafel-Namen).
