@@ -2,7 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### STAND BEIM SICHERN 1.12. 08:31 — MESS-WELLE GEFAHREN: 273 Akten am main c14ec95b (GTX 1060 203 · Radeon 70), Mess-Blatt neu geschrieben; Budget 97 % — DIESER Block ist der Einstieg
+### NACHTRAG 1.12. 08:56 — vor dem Konto-Wechsel: OMEN beendet die Nacht-Kette jetzt, das Messen ist durch, ab hier wird GEBAUT — DIESER Block ist der Einstieg (der Block „STAND BEIM SICHERN 1.12.“ darunter gilt ganz, mit seinen sechs ersten Zügen)
+
+**Karte 2: 174 von 1 718.** main c14ec95b. Die GTX 1050 läuft schon auf dem neuen Konto.
+
+**Entscheid 08:56:** die GTX 1060 misst nichts Neues mehr — seit 07:08 kein Schub, am c14ec95b stehen 203 gtx-Akten (Runde 62: 203 Urteile · 28 ungemessen), der Rest der Kette ist „Leser fehlt“. Wort an OMEN (Zustellung nur „angenommen“): Kette beenden, End-Blatt als Datei `bericht/3011-mess-blatt/nacht-gtx.txt` (Zahlen, die 28 Ungemessenen nach Ursache, die vier Wetter-ENAMETOOLONG, ihr Wort zu den drei Radeon-GRÜN). **Fehlt die Datei am Morgen: OMEN fragen, nicht neu messen.**
+
+**Beobachtung, NICHT geklärt:** die Historie von punkte-maschine trägt koordination-Commits als Vorfahren (z. B. b3779212 „Meisterkarte 218/330 … buche.sh“ und 77436948 „Runde gtx: durch“ unter OMENs Akten-Schub aadab7fb; am 30.11. 21:55 zeigten beide Zweige auf denselben Commit 21c0a503). Der Leser rechnet richtig (174), kein Blob fehlt. Zu prüfen: schiebt `buche.sh` oder ein Geräte-Werkzeug seinen Merge-Kopf auf BEIDE Zweige, und ist das gewollt? Bis das klar ist: kein voller Checkout von punkte-maschine, Stations-Kandidaten weiter nur per `pm-datei.sh` auf die Spitze.
+
+**Abgekoppelt läuft nichts mehr von mir** außer der Nachschub-Schleife (endet 09:15 von selbst). Die Radeon ist frei. Werkzeug-Ordner wie in `konto22-2811.md`: A = `…/3c7f7ef9549389d2/9198e0cd-…/scratchpad`, S = `…/5922d96c36b34865/a6821565-…/scratchpad` (Mess-Blatt-Werkzeug `S/mess/`, Nacht-Kette `S/nacht/`, LAGE `S/lage/buch.sh`).
+
+### STAND BEIM SICHERN 1.12. 08:31 — MESS-WELLE GEFAHREN: 273 Akten am main c14ec95b (GTX 1060 203 · Radeon 70), Mess-Blatt neu geschrieben; Budget 97 %
 
 **Karte 2: 174 von 1 718** (Leser 08:29; an beiden Geräten 79 · Nachwache offen 95). **main = c14ec95b995856778d3237dc3ad7c2e94dfad066** (V18.546.480, mp-folge-2 gelandet 30.11. 13:56). koordination, punkte-maschine, main stehen am Remote (08:29). Nötig ≈ 96 Sprossen je Tag bis 17.12.; die Welle brachte +1 Buchung — **sie war ein Mess-Auftrag, kein Buchungs-Auftrag: der Ertrag ist das Blatt, aus dem das Folge-Konto Macher-Briefe schreibt, ohne selbst zu messen.**
 
