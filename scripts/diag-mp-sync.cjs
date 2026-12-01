@@ -1676,6 +1676,29 @@ hauptLauf(async () => {
             // die andere schon schrieb — die Welt um den Ort wäre anders ohne Täter der Folge (mp-folge 2, 2 Kerne: B 130 s Feld hinter
             // A, Welt 116 von 2197 anders bei derselben Folge). Die Seite dahinter rechnet bis zum Ereignis der anderen, mit Frist ROT
             const angleich = []; // nie still: jedes Angleichen des Moments steht mit seinen Sekunden in der Zeile
+            // ZUERST DERSELBE ERDBAU, vor dem Moment des Felds (sein Warten ließe die Uhr weiterlaufen) — mp-folge 3, k4-nach-2:
+            // „Grund ohne Edits anders an 65", B fehlten haus:0,1860 und ein Ort des Gesetzes. Der Erdbau eines gesetzten Hauses und eines Orts entsteht auf jeder Seite im Faden (`_hausGrundSetzen` →
+            // Slot-Plan → Ort-Faden) — die Seite, der ein Schlüssel der anderen fehlt, legt ihn zu Ende (mit Frist, die Sekunden in
+            // der Zeile). Fehlt er nach der Frist noch, urteilt die Folge über die einseitige Welt, und der Term nennt ihn (nur A/B).
+            const erdbauSchluessel = () => Object.keys(st.worldMeta.erdbau || {}).filter((k) => Array.isArray(st.worldMeta.erdbau[k]));
+            for (let i = 0; i < 2; i++) {
+                const [ka, kb] = await Promise.all(seiten.map((p) => p.evaluate(erdbauSchluessel)));
+                const fehlt = [kb.filter((k) => !ka.includes(k)), ka.filter((k) => !kb.includes(k))]; // fehlt A · fehlt B
+                const Y = fehlt[0].length ? 0 : fehlt[1].length ? 1 : -1;
+                if (Y < 0) break;
+                const t0 = Date.now();
+                const da = await waitFor(
+                    seiten[Y],
+                    (ks) => ks.every((k) => Array.isArray((st.worldMeta.erdbau || {})[k])),
+                    `(e) Seite ${"AB"[Y]} legt den Erdbau der anderen (${fehlt[Y].join(", ")})`,
+                    fehlt[Y]
+                ).then(
+                    () => true,
+                    () => false
+                );
+                angleich.push(`Erdbau ${"AB"[Y]} +${fehlt[Y].length} ${da ? "gelegt" : "FEHLT"} nach ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+                if (!da) break;
+            }
             for (let i = 0; i < 8; i++) {
                 const [fa, fb] = await Promise.all(seiten.map((p) => p.evaluate(() => st.faunaLifecycle.feldLetzt)));
                 if (fa === fb) break;
