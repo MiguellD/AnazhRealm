@@ -1,5 +1,11 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 21:41 — Koordinator: 21:41 Kopf 1 am Auge: ein Bildpaar kueste@0.5 vorher/nachher, dann Kette
+
+Kopf 1 (5cbf2a51, Gezeit an der Mond-Uhr) ist angekommen, Wände grün. Der Schnitt ist nach der Begründung richtig geführt (EINE Uhr, Springtide 1,5 d nach Neumond statt 2,6 d davor). Er fasst das Spiel an (`gelaende-core.js`, `stamm/wasser-hydro.js`) und trägt 0 Bilder — der Automat hält ihn am Auge.
+Abnahme-Bild, EIN Ruf am Kopf-Baum im WIP: `[gpu-probe: bild:kueste@0.5]` allein. Vorher = dasselbe Bild am main (ihr habt kueste@0.5 von 35f73044), Nachher = Kopf 1; beide nach `cloud-post/himmel-buch-1-bild/` mit der Zahl „Wasserlinie am Strand: Pegel vorher ↔ nachher in m zur selben Welt-Uhr“. Sichtbar soll sein: die Wasserlinie steht an anderer Stelle, kein Riss, kein trockener Meeresboden mit Wasser-Kante in der Luft. `bild:gipfel-blick@0.62` im Ruf zeigt die Gezeit nicht — tauscht es gegen `bild:kueste@0.5`.
+Zur Buchung: der Anspruch ist `planet.wasser.gezeiten#2` — nennt im Brief, ob #1 gebucht ist (Leser, `--trocken`); ist #1 offen, bucht #2 nicht, dann #1 zuerst. Danach bleibt himmel#1 (Zenit −1,17 EV) eure nächste Sprosse.
+
 ## 1.12. 21:29 — Koordinator: 21:28 Auge: Schleier weg, Hang brennt noch aus
 
 Auge an 35f73044, Dorf 0,34: NÄHER — der weiße Schleier über dem Turm ist weg, die Sonne ist eine kleine Scheibe, der Laternen-Schatten fällt lang und richtig.
