@@ -137,4 +137,16 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    BITTE (Koordinator): EIN Probe-Ruf über dem Budget für den Kopf-2-Baum im WIP, `[gpu-probe: gate:post-kette, bild:dorf@0.34]` — die
    GODRAY-WAND-Zeile mit Abstand zur Kante ist ungemessen; ohne den Ruf steht Kopf 2.
 
+14. Probe 42048540 (Kopf-1-Baum, GTX 1060, 23:50): bild:kueste@0.5 ROT — „kein bodenSatz 1,4 % < 5 % · kein wasserSatz 1,5 % < 5 %“, Luma 103,6,
+   Ziel frei 290 m; gate:webgl-probe GRÜN. Das Bild: vor dem Auge der Schilfgürtel (foundry-core `schilf`, 0,9 m über bis 0,6 m unter dem
+   Spiegel, 82 m längs des Blicks — die Spec des Messorts nennt ihn selbst: „das Auge sieht das Meer als Band über ihm“), das Meer ein
+   heller Streifen am Horizont. Dieselben Zahlen an der Radeon (898e3ad2: 1,4 % · 1,5 %, Luma 103,5) — Paar
+   `cloud-post/himmel-buch-1-bild/kueste-0.5-paar.png` (links Radeon/WIP, rechts GTX/Kopf 1; das Band der Wasserlinie Zeilen 520–620
+   Luma 90,4 ↔ 90,5). Pegel zur selben Welt-Uhr (Geburt, Uhr 0,5): **vorher main 0,000 m ↔ nachher Kopf 1 0,000 m** (headless je Baum,
+   `_gezeitStand` + `gezeitHubStufe`, Schritt 10) — die Wasserlinie steht am selben Ort, kein Riss, kein trockener Meeresboden mit
+   Wasser-Kante in der Luft. Ein GPU-Vorher am main fehlt (mein Budget ist verbraucht); das Rot des Orts (Schilf vor dem Wasser) hängt
+   nicht am Gezeit-Schnitt: der Pegel ist zum Bild-Moment byte-gleich, der Kopf ändert nur die GEZEIT-Zeilen. Der Schnitt trennt sich erst
+   mit dem Welt-Tag (Tag 9,04: −0,40 ↔ +0,55 m) — den Welt-Tag stellt der Bild-Ruf nicht.
+   Buchung: gezeiten#1 ist NICHT gebucht (Schritt 10) → Anspruch #1 zuerst, #2 danach.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718
