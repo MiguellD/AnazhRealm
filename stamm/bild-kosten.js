@@ -1846,12 +1846,22 @@ class AnazhRealm_bild_kosten {
                     };
                     rp.context.onAfterRenderPipeline = () => this.clearViewOffset();
                 }
-                if (builder.renderer.reversedDepthBuffer === true || builder.renderer.logarithmicDepthBuffer === true)
-                    throw new Error("ZEIT-AUFLÖSUNG: umgekehrte oder logarithmische Tiefe trägt der Resolve nicht");
+                if (builder.renderer.logarithmicDepthBuffer === true)
+                    throw new Error("ZEIT-AUFLÖSUNG: logarithmische Tiefe trägt der Resolve nicht");
+                // DIE FORM DER TIEFE (`_tiefeUm`): umgekehrt (die Ferne auf 0, die Nah-Ebene fern/Spanne) vergleicht der Resolve
+                // in der Tiefe der GERADEN Form — Kante, Disokklusion und Deckungs-Kante behalten ihre Schwellen (r184 TRAANode
+                // dreht nur 1 − d; bei nah = fern/10⁹ fiele jede Differenz unter 10⁻⁶ und keine Disokklusion griffe mehr).
+                // 1 − d_um ist exakt die gerade Tiefe derselben Nähe; × k die der geraden Nähe fern/Spanne.gerade:
+                // k = nahG · (fern − nah) / (nah · (fern − nahG))
+                const um = AnazhRealm._tiefeUm(builder.renderer);
+                const zRaum = um || builder.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
                 this._velocityNode = builder.context.velocity !== undefined ? builder.context.velocity : T.velocity;
                 const ein = this.beautyNode;
                 const tief = this.depthNode;
                 const { x: nah, y: fern } = this._cameraNearFar;
+                const nahG = fern.div(AnazhRealm.TIEFE_SPANNE.gerade);
+                const kUm = nahG.mul(fern.sub(nah)).div(nah.mul(fern.sub(nahG)));
+                const gerade = (d) => (um ? float(1).sub(d.mul(kUm)) : d);
                 // der EINE Stoff liest die Geschichte und ihr Gedächtnis aus dem Ziel der Lage (G7, `updateBefore`); sein Bau
                 // steht als `_stoffBau` für den Wechsel der Lauf-Grenze (`laufPxSetzen`)
                 const bau = () => {
@@ -1885,7 +1895,7 @@ class AnazhRealm_bild_kosten {
                                 m1.addAssign(c);
                                 m2.addAssign(c.mul(c));
                                 wNah.assign(max(wNah, w));
-                                const tz = tief.load(t).r.toVar();
+                                const tz = gerade(tief.load(t).r).toVar();
                                 If(tz.lessThan(nahD), () => {
                                     nahD.assign(tz);
                                     nahT.assign(t);
@@ -1903,13 +1913,21 @@ class AnazhRealm_bild_kosten {
                         // Belichtung × k_jetzt ÷ k_davor (`_kWechsel`, `updateBefore`); die Tiefe in a bleibt
                         const histRoh = geschichte.sample(gUV);
                         const hist = vec4(histRoh.rgb.mul(this._kWechsel), histRoh.a).toVar();
+                        // die Lage der Vortiefe: die Tiefe der Form (`viewZToPerspectiveDepth` liest sie selbst) durch die
+                        // Projektion davor — NDC z [0, 1] in WebGPU und umgekehrt (EXT_clip_control), sonst [−1, 1]
                         const vorD = T.viewZToPerspectiveDepth(hist.a, nah, fern);
-                        const posV = T.getViewPosition(gUV, vorD, this._previousCameraProjectionMatrixInverse);
+                        const vorC = this._previousCameraProjectionMatrixInverse.mul(
+                            vec4(
+                                gUV.x.mul(2).sub(1),
+                                gUV.y.oneMinus().mul(2).sub(1),
+                                zRaum ? vorD : vorD.mul(2).sub(1),
+                                1
+                            )
+                        );
+                        const posV = vorC.xyz.div(vorC.w);
                         const posW = this._previousCameraWorldMatrix.mul(vec4(posV, 1)).xyz;
-                        const vorJetzt = T.viewZToPerspectiveDepth(
-                            this._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z,
-                            nah,
-                            fern
+                        const vorJetzt = gerade(
+                            T.viewZToPerspectiveDepth(this._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z, nah, fern)
                         );
                         const imBild = gUV.greaterThanEqual(0).all().and(gUV.lessThanEqual(1).all());
                         const kante = fernD.sub(nahD).greaterThan(this.edgeDepthDiff);
@@ -2531,13 +2549,14 @@ class AnazhRealm_bild_kosten {
             }
             const bloom = acc.mul(u.bloomStrength);
 
-            // DIE EINE HIMMELS-MASKE (die Szenen-Tiefe): wo sie über der Himmels-Schwelle des Spiegels steht (0,99999, `bild-sicht`),
+            // DIE EINE HIMMELS-MASKE (die Szenen-Tiefe): wo sie über der Himmels-Schwelle der Form steht (`_istWelt`),
             // zeichnete nur der Himmel (`_himmelImUnendlichen`: Kuppel, Sterne, Sonne und Mond auf Tiefe 1). Die Godrays nehmen nur
             // dort ihre Quelle (`_godrayStufe`), die Farbsicht wirkt nur daneben (unten) — beide lesen sie über diese EINE Regel.
             const szenenTiefe = scenePass.getTextureNode("depth");
+            const umS = AnazhRealm._tiefeUm(this.state.renderer);
             const istWelt = (tiefe, uv) => {
                 const gr = vec2(tiefe.size());
-                return tiefe.load(uv.mul(gr).floor().clamp(vec2(0), gr.sub(1))).r.lessThan(float(0.99999));
+                return AnazhRealm._istWelt(tiefe.load(uv.mul(gr).floor().clamp(vec2(0), gr.sub(1))).r, umS);
             };
 
             // --- GODRAYS: der radiale Light-Shaft-March (GPU-Gems-3) als EIGENER Pass in `GODRAY.skala` der Ausgabe
@@ -2587,7 +2606,7 @@ class AnazhRealm_bild_kosten {
             // einhängt: aus fehlt ihr Knoten im Graphen, das Fragment ist byte-gleich dem ohne Zugang (vp-0611g: ein Zweig hinter
             // einer Uniform rundete auf 6,2 % der Pixel um 1 LSB; swiftshader, Holz nah: Ausgabe 17 802 B und Resolve 23 397 B
             // gleich main, der Zweig trug 18 191 / 23 449 B; die Wand: gate:post-kette (i)). DER HIMMEL BLEIBT (die EINE Himmels-Maske aller Arten): wo die
-            // Szenen-Tiefe über der Himmels-Schwelle des Spiegels steht (0,99999, `bild-sicht`), zeichnete nur der Himmel
+            // Szenen-Tiefe über der Himmels-Schwelle der Form steht (`_istWelt`), zeichnete nur der Himmel
             // (`_himmelImUnendlichen`: Kuppel, Sterne, Sonne und Mond auf Tiefe 1 — die Sonne rastert ihre 1 eine Spur darunter,
             // gate:post-kette 80 Pixel unter Deuteranopie) — dort wirkt Δ nie. Deut und Prot trafen das Blau nie (e · Himmelsblau
             // < 0), die Tritanopie (e = 0,859 (B − G)) traf genau es (OMEN Ego RGB 71,6/93,1/104,5 → 59,1/85,2/105,2).
@@ -2646,7 +2665,9 @@ class AnazhRealm_bild_kosten {
         // Die Tiefen-Textur trägt [0, 1]; die NDC-Tiefe der Projektion ist es nur im WebGPU-Raum. Im WebGL2-Raum
         // (forceWebGL, gate:webgl-probe) liegt sie in [−1, 1]: z = 2·Tiefe − 1, sonst reprojiziert jeder Pixel beim
         // Laufen an die falsche Stelle (Schlieren). Die Textur-Zeilen dreht TSL je Rückend selbst (load, isFlipY).
-        const webgpuRaum = this.state.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        // Umgekehrt (`_tiefeUm`, EXT_clip_control ZERO_TO_ONE) trägt auch WebGL2 [0, 1].
+        const um = AnazhRealm._tiefeUm(this.state.renderer);
+        const webgpuRaum = um || this.state.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
         // `load(texel)`: die Bewegung am Texel der Wahl — der Resolve reicht den nächsten im 3×3 (die Kante eines Bewegten trägt
         // seine Bewegung in den Grund, Karis 2014)
         return {
@@ -2656,7 +2677,7 @@ class AnazhRealm_bild_kosten {
                 const d = tiefe.load(texel).r;
                 const vor = R.mul(vec4(ndc, webgpuRaum ? d : d.mul(2).sub(1), 1));
                 const kamera = ndc.sub(vor.xy.div(vor.w));
-                return objekt ? kamera.add(d.lessThan(1).select(objekt.load(texel).xy, vec2(0))) : kamera;
+                return objekt ? kamera.add(AnazhRealm._istWelt(d, um).select(objekt.load(texel).xy, vec2(0))) : kamera;
             },
         };
     }

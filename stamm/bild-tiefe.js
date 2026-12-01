@@ -37,6 +37,51 @@ class AnazhRealm_bild_tiefe {
     // bewegtem Verdecker in `buendelM` bleibt (`_sichtBuendelVerdeckt` in `_archRegionBundleCull`). Ein Bündel hat keinen
     // späten Zug (es zeichnet als Render-Bündel): ein verschwindender Verdecker zeigt es 1–3 Bilder später.
 
+    // DIE TIEFE DES BILDS (same.massstab.spanne#2, „Spanne 1 cm → 1 km“): jeder Renderer der Seite zeichnet in UMGEKEHRTE Tiefe
+    // (`_rendererGeraet`: reversedDepthBuffer — depth32float, die Nah-Ebene auf 1, die Ferne und der Himmel auf 0). Die
+    // Gleitkomma-Tiefe verteilt ihre Stufen dann fast logarithmisch: die relative Tiefen-Stufe ist an JEDEM Abstand ≈ 2⁻²³,
+    // gleich wie nah die Nah-Ebene liegt (Reed 2015 „Depth Precision Visualized“: reversed-Z float „nearly ideal“). Die gerade
+    // Tiefe (depth24, 1 nah → 1 fern) trug eine Stufe z²/(nah·2²⁴): bei 0,1 m Nah-Ebene 238 m auf 16 km — darum stand die
+    // Nah-Ebene fest auf 0,1 m und schnitt alles unter 27 cm Bildbreite ab (Akte GTX 1060, 33b70d0e). `_tiefeUm` sagt jedem
+    // Leser der rohen Tiefe, wie sie steht (die Form des Renderers, der IHN baut: `builder.renderer`, sonst der der Welt).
+    static _tiefeUm(r) {
+        return !!(r && r.reversedDepthBuffer === true);
+    }
+
+    // DIE EINE HIMMELS-MASKE der rohen Tiefe (TSL): Welt ist, was vor der Himmels-Schwelle der Form liegt (`TIEFE_HIMMEL`) —
+    // gerade unter 0,99999, umgekehrt über 10⁻¹⁵. Der Himmel (`_himmelImUnendlichen`) und das Panorama des Welt-Marchs liegen
+    // dahinter; jede Geometrie bis zur Ferne davor (umgekehrt ≥ nah/fern = 10⁻⁹). Spiegel, Godrays, Farbsicht, Bewegung und
+    // Schatten-Sicht lesen sie hier.
+    static _istWelt(d, um) {
+        const S = AnazhRealm.TIEFE_HIMMEL;
+        return um ? d.greaterThan(S.umgekehrt) : d.lessThan(S.gerade);
+    }
+
+    // DIE NAH-EBENE IST EINE FUNKTION (spanne#2): nah = fern / Spanne der Tiefe. Die Spanne ist, was die Tiefe des Renderers
+    // trägt, ohne dass die Ferne flimmert — umgekehrt 10⁹ (Cesium 2018, logarithmicDepthFarToNearRatio 1e9: die Spanne EINES
+    // Frustums bei quasi-logarithmischer Tiefe), gerade 2²⁴ · 1 % (die Tiefen-Stufe an der Ferne 1 % des Abstands — der Stand,
+    // mit dem die Welt bis hier zeichnete: 0,1 m bei 16 km). Weitet sich der Blick (die Ferne wächst: der Fern-Ring, der
+    // Steigflug), wächst die Nah-Ebene mit; im Fernblick des Rings (≈ 16 km) liegt sie bei ≈ 16 µm — das Auge kommt einer Blüte
+    // bis auf Millimeter nahe, ohne dass die Kamera sie abschneidet. Die Kamera der Welt trägt die Nah-Ebene als GETTER: es gibt
+    // keine zweite Zahl, die jemand setzen könnte — wer sie schreibt, bricht laut (die Ferne ist das Wort).
+    static _nahEbeneBinden(kamera, renderer) {
+        const T = AnazhRealm.TIEFE_SPANNE;
+        Object.defineProperty(kamera, "near", {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return this.far / (AnazhRealm._tiefeUm(renderer()) ? T.umgekehrt : T.gerade);
+            },
+            set() {
+                throw new Error(
+                    "NAH-EBENE: die Nah-Ebene der Welt-Kamera ist Funktion der Ferne (`_nahEbeneBinden`) — setze far"
+                );
+            },
+        });
+        kamera.updateProjectionMatrix();
+        return kamera;
+    }
+
     // Der Zustand (lazy). `bild` zählt die Hauptbilder; `lage` ist die Lage des jüngsten Hauptbilds; `pyramideBild` das Bild,
     // dessen Tiefe die Pyramide trägt.
     _sichtTiefeZustand() {
@@ -867,14 +912,16 @@ class AnazhRealm_bild_tiefe {
             });
         const satzCode = W.gesetz + W.satz;
         const buendelCode = W.gesetz + W.buendel;
+        // die Form der Tiefe des Renderers der Welt (`_tiefeUm`): die Pyramide liest sie als Meter
+        const bauCode = "const UM = " + AnazhRealm._tiefeUm(this.state.renderer) + ";\n" + W.bau;
         const G = {
             dev,
             lageLayout,
             satzLayout,
             buendelLayout,
             bauLayout,
-            stufe0: pipe("sicht:stufe0", W.bau, "stufe0", [bauLayout]),
-            stufe: pipe("sicht:stufe", W.bau, "stufe", [bauLayout]),
+            stufe0: pipe("sicht:stufe0", bauCode, "stufe0", [bauLayout]),
+            stufe: pipe("sicht:stufe", bauCode, "stufe", [bauLayout]),
             pruefe: pipe("sicht:pruefe", satzCode, "pruefe", [lageLayout, satzLayout]),
             kopiere: pipe("sicht:kopiere", satzCode, "kopiere", [lageLayout, satzLayout]),
             buendel: pipe("sicht:buendel", buendelCode, "buendel", [lageLayout, buendelLayout]),
@@ -959,6 +1006,13 @@ AnazhRealm.SICHT_TIEFE = Object.freeze({
     lesePuffer: 4,
     ordnung: 9997,
 });
+
+// DIE SPANNE DER TIEFE (`_nahEbeneBinden`): fern / nah, die die Tiefe des Renderers trägt — umgekehrt (depth32float) die Spanne
+// EINES Frustums bei quasi-logarithmischer Tiefe (Cesium 2018: 1e9), gerade (depth24) die Stufe 1 % des Abstands an der Ferne.
+AnazhRealm.TIEFE_SPANNE = Object.freeze({ umgekehrt: 1e9, gerade: 2 ** 24 * 0.01 });
+// DIE HIMMELS-SCHWELLE der rohen Tiefe je Form (`_istWelt`) und die Tiefe des Panoramas dahinter (`pano`, vor dem Himmel):
+// umgekehrt 10⁻⁶ der nächsten Ferne einer Geometrie (nah/fern = 10⁻⁹), das Panorama 10⁻³ darunter, der Himmel auf 0.
+AnazhRealm.TIEFE_HIMMEL = Object.freeze({ umgekehrt: 1e-15, gerade: 0.99999, panoUm: 1e-18, panoGerade: 0.999999 });
 
 // DAS GESETZ in WGSL: `gesetz` (Lage, Pyramide, `bereich`, `verdeckt`) — von Satz und Bündel geteilt; `bau` baut die Pyramide.
 AnazhRealm.SICHT_TIEFE_WGSL = Object.freeze({
@@ -1122,7 +1176,11 @@ struct Stufe { quelle: u32, ziel: u32, qw: u32, qh: u32, zw: u32, zh: u32, nah: 
 @group(0) @binding(1) var<storage, read_write> P: array<vec2f>;
 @group(0) @binding(2) var<uniform> U: Stufe;
 
-fn linear(d: f32) -> f32 { return U.nah * U.fern / (U.fern - d * (U.fern - U.nah)); }
+// die Tiefe des Abbilds in Metern: umgekehrt (UM, _tiefeUm) steht die Nah-Ebene auf 1 und die Ferne auf 0
+fn linear(d: f32) -> f32 {
+    if (UM) { return U.nah * U.fern / (U.nah + d * (U.fern - U.nah)); }
+    return U.nah * U.fern / (U.fern - d * (U.fern - U.nah));
+}
 
 // Stufe 0: ein Block von 4 × 4 Pixeln = 2 × 4 Texel des Abbilds (je Texel das fernste Paar)
 @compute @workgroup_size(8, 8)

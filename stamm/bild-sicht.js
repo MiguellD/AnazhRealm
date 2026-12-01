@@ -94,6 +94,7 @@ class AnazhRealm_bild_sicht {
         const ziel = be.get(abbild).texture;
         let A = this._tiefenAbbildGpu;
         if (!A) {
+            const um = AnazhRealm._tiefeUm(rend);
             const modul = be.device.createShaderModule({
                 label: "szene:tiefenabbild",
                 code:
@@ -105,8 +106,10 @@ class AnazhRealm_bild_sicht {
                     "@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {\n" +
                     "    let q = vec2i(textureDimensions(tiefe)) - vec2i(1, 1);\n" +
                     "    let b = vec2i(i32(p.x) * 2, i32(p.y));\n" +
-                    "    var d = 0.0;\n" +
-                    "    for (var i = 0; i < 2; i++) { d = max(d, textureLoad(tiefe, min(b + vec2i(i, 0), q), 0)); }\n" +
+                    // je Paar das FERNSTE: gerade die größere Tiefe, umgekehrt (`_tiefeUm`) die kleinere
+                    (um
+                        ? "    var d = 1.0;\n    for (var i = 0; i < 2; i++) { d = min(d, textureLoad(tiefe, min(b + vec2i(i, 0), q), 0)); }\n"
+                        : "    var d = 0.0;\n    for (var i = 0; i < 2; i++) { d = max(d, textureLoad(tiefe, min(b + vec2i(i, 0), q), 0)); }\n") +
                     "    return vec4f(d, 0.0, 0.0, 1.0);\n" +
                     "}\n",
             });
@@ -818,7 +821,12 @@ class AnazhRealm_bild_sicht {
         const glanzBild = T.texture(glanzTex);
         // das Bild des Szenen-Passes (linear, vor Zeit-Auflösung und Tönung): der Spiegel liest die Strahlung, die es zeichnet
         const farbe = st.scenePass.getTextureNode().value;
-        const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        // DIE FORM DER TIEFE (`_tiefeUm`): umgekehrt liegt die Ferne auf 0 und die Tiefe im Raum [0, 1] auch unter WebGL2
+        // (EXT_clip_control); gerade trägt WebGL2 [−1, 1]. Himmel ist, wo nur der Himmel zeichnete (`_himmelImUnendlichen`):
+        // umgekehrt die Tiefe 0, gerade über der Schwelle 0,99999 (die Sonne rastert ihre 1 eine Spur darunter)
+        const um = AnazhRealm._tiefeUm(st.renderer);
+        const webgpuRaum = um || st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        const istWelt = (dd) => AnazhRealm._istWelt(dd, um);
         const U = {
             invVP: uniform(new THREE.Matrix4()),
             // die Rückrechnung um das Auge (Projektion × Drehung der Ansicht, ohne ihre Lage): die Normale der glänzenden Fläche
@@ -862,8 +870,7 @@ class AnazhRealm_bild_sicht {
             const dOpak = abbild.load(ivec2(floor(tx.x.mul(0.5)), tx.y)).r;
             const paarX = min(tx.x.add(1).sub(mod(tx.x, 2.0).mul(2)), vec2(tiefe.size()).x.sub(1));
             const wPaar = linear(tiefe.load(ivec2(paarX, tx.y)).r);
-            return dOpak
-                .lessThan(0.99999)
+            return istWelt(dOpak)
                 .and(linear(dOpak).sub(wz).greaterThan(schicht))
                 .and(wz.greaterThan(wPaar.sub(schicht)));
         };
@@ -875,7 +882,7 @@ class AnazhRealm_bild_sicht {
         mat.fragmentNode = Fn(() => {
             const aus = vec4(0).toVar();
             const d = tiefe.load(ivec2(screenUV.mul(vec2(tiefe.size())))).r;
-            If(d.lessThan(0.99999), () => {
+            If(istWelt(d), () => {
                 const ndc = vec4(
                     screenUV.x.mul(2).sub(1),
                     float(1).sub(screenUV.y).mul(2).sub(1),
@@ -1005,7 +1012,7 @@ class AnazhRealm_bild_sicht {
                         // Bild — streifend liegt ihre Tiefe je Schirm-Zeile Meter weit auseinander (bis A1 die Streifen am Ufer).
                         // Die Höhe des Texels rechnet nur ein Kandidat (hinter der Fläche, innerhalb ihrer Dicke), nie jeder Schritt
                         const kandidat = float(0).toVar();
-                        If(dz.lessThan(0.99999).and(ws.greaterThan(wz)).and(ws.sub(wz).lessThan(dicke)), () => {
+                        If(istWelt(dz).and(ws.greaterThan(wz)).and(ws.sub(wz).lessThan(dicke)), () => {
                             const h4 = U.invVP.mul(
                                 vec4(
                                     uc.x.mul(2).sub(1),
@@ -1031,7 +1038,7 @@ class AnazhRealm_bild_sicht {
                                 )
                             );
                         });
-                        If(sDeck.lessThan(0.0).and(dz.lessThan(0.99999)).and(ws.sub(wz).greaterThanEqual(dicke)), () =>
+                        If(sDeck.lessThan(0.0).and(istWelt(dz)).and(ws.sub(wz).greaterThanEqual(dicke)), () =>
                             sDeck.assign(sVor)
                         );
                         If(kandidat.greaterThan(0.5), () => {
@@ -1230,7 +1237,7 @@ class AnazhRealm_bild_sicht {
                             .greaterThan(0.0)
                             .and(min(uvI.x, uvI.y).greaterThan(0.0))
                             .and(max(uvI.x, uvI.y).lessThan(1.0));
-                        If(imBild.and(tiefe.load(ivec2(uvI.mul(tiefeGr))).r.greaterThan(0.99999)), () => {
+                        If(imBild.and(istWelt(tiefe.load(ivec2(uvI.mul(tiefeGr))).r).not()), () => {
                             // der Himmel des Bilds in L: das Szenen-Ziel hält L × k (`_vorBelichtung`)
                             const himmelBild = texture(farbe, uvI).level(float(0)).rgb.div(this._vorBelichtung().kBild);
                             aus.assign(vec4(mix(himmelBild, aus.rgb, aus.a), 1.0));
@@ -1788,6 +1795,10 @@ class AnazhRealm_bild_sicht {
         if (!this._weltMarchGezeichnet() && !(typeof window !== "undefined" && window.__anazhFernRing === true))
             return null;
         const TSL = THREE.TSL;
+        // DIE FORM DER TIEFE (`_tiefeUm`): umgekehrt liegt die Ferne auf 0 — die Ferne des Strahls, die Grenze des Clips, die Tiefe
+        // des Marchs und die des Panoramas stehen im WGSL und im Knoten dieses Passes nach ihr
+        const um = AnazhRealm._tiefeUm(st.renderer);
+        const zFern = um ? "0.0" : "1.0";
         // DER EINE WELT-MARCH: Feld-Liste + Kapsel-Liste sind Pass-Bindings — ohne das
         // Organ existiert der Pass nicht (die Schalen tragen, byte-alt).
         const wm = this._weltMarchEnsure();
@@ -1948,7 +1959,9 @@ class AnazhRealm_bild_sicht {
                 "    let saum = 0.002 * length((lo + hi) * 0.5 - camPos) + 0.02;\n" +
                 "    let p = mix(lo - vec3<f32>(saum), hi + vec3<f32>(saum), ecke);\n" +
                 "    let c = vp * vec4<f32>(p, 1.0);\n" +
-                "    return vec4<f32>(c.xy, min(c.z, c.w * 0.9999999), c.w);\n" +
+                (um
+                    ? "    return vec4<f32>(c.xy, max(c.z, 0.0), c.w);\n"
+                    : "    return vec4<f32>(c.xy, min(c.z, c.w * 0.9999999), c.w);\n") +
                 "}",
             [kapselTexelFn]
         );
@@ -1959,7 +1972,9 @@ class AnazhRealm_bild_sicht {
         const march = TSL.wgslFn(
             "fn feldMarch(ndc: vec2<f32>, i: u32, camPos: vec3<f32>, invVP: mat4x4<f32>, nah: f32, fern: f32, fwd: vec3<f32>, szeneTiefe: f32, schirm: vec2<f32>, ditherT: f32, saison: vec3<f32>, praesenz: vec3<f32>, liste: texture_2d<f32>, kapseln: texture_2d<f32>) -> vec4<f32> {\n" +
                 "    let kein = vec4<f32>(0.0);\n" +
-                "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
+                "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, " +
+                zFern +
+                ", 1.0);\n" +
                 "    // DER SCHWUND: dieselbe Interleaved-Gradient-Blende wie die Studio-Stufen (__phytoCore.lodDitherIGN)\n" +
                 "    let schwundIgn = fract(52.9829189 * fract(schirm.x * 0.06711056 + schirm.y * 0.00583715) + ditherT);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
@@ -1970,8 +1985,9 @@ class AnazhRealm_bild_sicht {
                 "    // DIE TIEFEN-GRENZE: steht vor diesem Pixel schon Geometrie (die Szenen-Tiefe vor dem Feld-Pass),\n" +
                 "    // traced der March nur bis dorthin — dahinter verwürfe ihn der Tiefentest ohnehin (der Pass schreibt\n" +
                 "    // seine Tiefe selbst, der Test fällt erst nach dem Fragment).\n" +
-                "    if (szeneTiefe < 0.9999999) {\n" +
-                "        let vzS = fern * nah / max(fern - szeneTiefe * (fern - nah), 1e-6);\n" +
+                (um
+                    ? "    if (szeneTiefe > 0.0) {\n        let vzS = fern * nah / max(nah + szeneTiefe * (fern - nah), 1e-30);\n"
+                    : "    if (szeneTiefe < 0.9999999) {\n        let vzS = fern * nah / max(fern - szeneTiefe * (fern - nah), 1e-6);\n") +
                 "        bestT = vzS / max(dot(dir, fwd), 1e-4);\n" +
                 "    }\n" +
                 "    var bestRgb = vec3<f32>(0.0);\n" +
@@ -2219,7 +2235,9 @@ class AnazhRealm_bild_sicht {
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
         const panorama = TSL.wgslFn(
             "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>) -> vec4<f32> {\n" +
-                "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
+                "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, " +
+                zFern +
+                ", 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
                 "    let PI = 3.14159265358979;\n" +
@@ -2265,7 +2283,7 @@ class AnazhRealm_bild_sicht {
             TSL.screenUV.x.mul(2.0).sub(1.0),
             TSL.float(1.0).sub(TSL.screenUV.y).mul(2.0).sub(1.0)
         );
-        const fern4 = U.invVP.mul(TSL.vec4(ndcNode, 1.0, 1.0));
+        const fern4 = U.invVP.mul(TSL.vec4(ndcNode, um ? 0.0 : 1.0, 1.0));
         const dirN = fern4.xyz.div(fern4.w).sub(U.camPos).normalize();
         const punktVon = (t) => U.camPos.add(dirN.mul(t));
         const imDunst = (ruf) => {
@@ -2318,11 +2336,14 @@ class AnazhRealm_bild_sicht {
         );
         // Die March-Tiefe IST die Fragment-Tiefe (Feld ↔ Mesh komponieren): View-Z aus der Strahl-Länge.
         const vzStrahl = rufMarch.a.mul(TSL.max(TSL.dot(dirN, U.fwd), 1e-4));
-        matMarch.depthNode = TSL.clamp(
-            U.fern.mul(vzStrahl.sub(U.nah)).div(vzStrahl.mul(U.fern.sub(U.nah))),
-            0.0,
-            0.9999995
-        );
+        // umgekehrt (`_tiefeUm`): nah · (fern − z) / (z · (fern − nah)), die Ferne auf 0 — über dem Panorama (unten)
+        matMarch.depthNode = um
+            ? TSL.clamp(
+                  U.nah.mul(U.fern.sub(vzStrahl)).div(vzStrahl.mul(U.fern.sub(U.nah))),
+                  AnazhRealm.TIEFE_HIMMEL.umgekehrt * 10,
+                  1.0
+              )
+            : TSL.clamp(U.fern.mul(vzStrahl.sub(U.nah)).div(vzStrahl.mul(U.fern.sub(U.nah))), 0.0, 0.9999995);
         // Die Kiste mit ACHT Ecken (die Dreiecke und ihre Wicklung aus BoxGeometry, auf die Ecken umgezählt): je Instanz
         // rechnet der Vertex-Knoten 8 Ecken statt 24 Flächen-Vertices — ein leerer Platz kostet 8 Aufrufe à 1 Abtastung.
         const kiste = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
@@ -2346,7 +2367,13 @@ class AnazhRealm_bild_sicht {
         // die Tiefe des Panoramas, hinter allem). OHNE Fragment-Tiefe: der frühe Tiefentest verwirft Szene und Sätze.
         const mat = new THREE.MeshBasicNodeMaterial({ depthWrite: true, depthTest: true });
         mat.fog = false;
-        mat.vertexNode = TSL.vec4(TSL.positionGeometry.x, TSL.positionGeometry.y, 0.999999, 1.0);
+        // die Tiefe des Panoramas (`TIEFE_HIMMEL`): hinter der Himmels-Schwelle, vor dem Himmel — umgekehrt eine Spur über 0
+        mat.vertexNode = TSL.vec4(
+            TSL.positionGeometry.x,
+            TSL.positionGeometry.y,
+            um ? AnazhRealm.TIEFE_HIMMEL.panoUm : AnazhRealm.TIEFE_HIMMEL.panoGerade,
+            1.0
+        );
         // DAS LICHT DER WELT auf der Ferne (`_weltLicht`): das Gelände liegt flach, die Normale oben
         const pano = panorama({
             ndc: ndcNode,
