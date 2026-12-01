@@ -1352,12 +1352,20 @@ function fallAusBild(o = {}) {
             let spur = [0, (h0 - hc) / (tn * d)]; // der Ort der Hand (des Gelenks) im Bild
             let schritt;
             if (pendel) {
-                await schuss();
-                const leer = (await schuss()).slice();
-                r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
+                // DER KÖRPER STEHT VOR DEM LEEREN BILD — dasselbe Protokoll wie die Kiste: gesetzt, 60 m unter den Grund gelegt,
+                // die zwei leeren Schüsse, dann an seinen Ort. Befund GTX 1050 de7aec75 (Kopf 3): das erste Pendel der Sitzung, nach
+                // dem leeren Bild gesetzt, stand in 40 Bildern nicht im Bild (auch mit dem Satz auf der Wahrheit), jedes folgende ab
+                // Bild 1 — seine Gruppe stand da schon (die leere Hülle wartet `ARCH_LEER_GNADE_MS`, `_archGroupLeerDispose`); die
+                // erste Kiste der Sitzung, VOR ihrem leeren Bild gesetzt, stand in jedem Lauf im Bild. Die frisch gemünzte Gruppe der
+                // GPU-Wahl (`_instanzWahlArt` "gpu") tritt über die Schüsse vor dem Leeren in die Arena ihres Stoffs (`_arenaKommt`)
                 entry = r.spawnArchitecture("arena_pendelball", { x: px, y: py + h0, z: pz }, {});
                 const gz = entry && r._geraetGesetz(entry);
                 if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
+                Object.assign(entry.position, { x: px, y: py + h0 - 60, z: pz });
+                r._werkPoseZeigen(entry);
+                await schuss();
+                const leer = (await schuss()).slice();
+                r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
                 Object.assign(entry.position, { x: px, y: py + h0, z: pz });
                 r._werkPoseZeigen(entry);
                 const z = gz.geraet;
@@ -1367,12 +1375,10 @@ function fallAusBild(o = {}) {
                 const gelenk = new THREE.Vector3(0, 0, 0).applyMatrix4(M);
                 const ball = new THREE.Vector3(0, -z.d, 0).applyMatrix4(M);
                 spur = [0, (ball.y - py - hc) / (tn * d)];
-                // DAS ERSTE PENDEL DER SITZUNG münzt seine Instanz-Gruppe neu, und der Satz der Bauten legt sie ohne Deckel in Raten:
-                // je Bild (`_loopRender` → `_tickBauSatz`) außerhalb des Takts ein Stück (Radeon e53b3c8b und GTX 1050 5df6f682: der
-                // erste Pendel-Versuch 0 von 40 Bildern mit dem Pendel, jeder folgende im ersten Bild — seine Gruppe stand). Vor jedem
-                // Schuss legt die Linse den Satz auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js `_tickBauSatz`: die
-                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist
-                // in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
+                // Der Satz der Bauten legt eine neue Gruppe ohne Deckel in Raten, je Bild (`_loopRender` → `_tickBauSatz`) ein Stück:
+                // vor jedem Schuss legt die Linse ihn auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js
+                // `_tickBauSatz`) — das allein hob das erste Pendel nicht ins Bild (GTX 1050 de7aec75, oben); sie wartet, bis es im
+                // Bild steht (höchstens 40 Bilder — die Frist in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
                 let ruhe = { best: null };
                 let n = 0;
                 for (; n < 40 && !(ruhe.best && ruhe.best.n >= 4); n++) {
@@ -1380,7 +1386,17 @@ function fallAusBild(o = {}) {
                     ruhe = ortImBild(await schuss(), leer, spur);
                 }
                 aus.bisBild = n; // die Bilder bis zum ersten mit dem Pendel (1: es stand im ersten)
-                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen)` });
+                // blind: die Linse nennt je Gruppe des Pendels ihren Stand in der Arena (Zahl, Glied oder gemeldet oder draußen)
+                const A = r.constructor;
+                const arenaStand = () =>
+                    (entry.instSlots || [])
+                        .map(({ key }) => {
+                            const m = (st.archInstanceGroups.get(key) || {}).mesh;
+                            const wo = !m ? "ohne Gruppe" : m.__arena ? "Glied der Arena" : A.__arenaKommt && A.__arenaKommt.has(m) ? "gemeldet" : "ohne Arena";
+                            return `${String(key).split("|")[0]} n ${m ? m.count : 0} ${wo}`;
+                        })
+                        .join(" · ") + (A.__arenaBruch ? " · Arena-Bruch" : A.__arenaOhne ? " · ohne Arena (`__arenaOhne`)" : "");
+                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen; ${arenaStand()})` });
                 spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
                 // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
@@ -1704,7 +1720,7 @@ function klarHimmelSelbsttest() {
     const ev = (x, soll) => (Math.abs(Math.log2(x / soll)) <= 0.3 ? "GRÜN" : "ROT") + " " + (Math.round(Math.log2(x / soll) * 100) / 100 + 0).toFixed(2) + " EV";
     const median = (f) => {
         const z = f.map((p) => p[1] / K.relativ(p[0], sonne)).sort((a, b) => a - b);
-        return z[z.length >> 1];
+        return rang(z);
     };
     return [
         [(1.036 * 2.5 + 0.71).toFixed(2), "3.30"],

@@ -293,6 +293,23 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Folge: wer den Himmel nach dem Richter im main heller macht, entfernt ihn vom gemessenen Klarhimmel. Der Leser mit dem richtigen Band
   ist mein Kopf 4 (der Name `klarZenitCd` bleibt, die Station liest ihn unverändert); das Gesetz des Himmels bleibt bei himmel-buch-1.
 
+## Kopf 3 de7aec75 an der GTX 1050 (22:41 MEZ) — ROT allein am ersten Pendel, die Heilung als Kopf 4 (WIP, 23:05 MEZ)
+
+Das Urteil (probe-post/leser-rest-1/de7aec75.md im Zweig `koordination`): pruefbuehne-licht, profiband, webgl-probe GRÜN; fall-bild:echt
+11 von 12 Versuchen GRÜN (Fall −4,21 … −2,53 %, Pendel +0,26 / +0,31 / +0,28 %, jedes ab Bild 1) — ROT allein `pendel g -1.62`: „das
+Pendel erscheint nicht im Bild (40 Bilder nach dem Setzen)“. Der Satz auf der Wahrheit (Kopf 3) hob es nicht: mein Satz „das erste
+Pendel jetzt im ersten Bild“ in der Betreffzeile von Kopf 3 war falsch.
+Die Wurzel gelesen: das erste Pendel der Sitzung münzt seine Gruppe der GPU-Wahl NACH dem leeren Bild; jedes folgende findet seine Gruppe
+stehend (die leere Hülle wartet die Gnade der Leere ab), und die erste Kiste der Sitzung — VOR ihrem leeren Bild gesetzt, 60 m unter dem
+Grund — stand in jedem Lauf im Bild. Der Schnitt: das Pendel folgt dem Protokoll der Kiste (gesetzt, 60 m unter den Grund, die zwei
+leeren Schüsse, an seinen Ort); blind nennt die Zeile je Gruppe des Pendels ihren Stand in der Arena (Zahl, Glied, gemeldet, draußen).
+Gemessen in der Cloud (GL, swiftshader, `--holz voll`): das erste Pendel `g -1.62` steht ab Bild 5 im Bild, 12 Punkte — vorher zeichnete
+das Pendel unter WebGL nie („0 Bilder mit dem Pendel“). Der Richter ist der Probe-Ruf von Kopf 4 (die echte GPU). himmel#1 (das Band
+des Richters) rückt auf Kopf 5, hand#1 auf Kopf 6.
+Nebenbefund: die Cloud HAT einen WebGPU-Adapter (google/swiftshader über Vulkan, mit `indirect-first-instance`) — mein Satz „die Cloud
+hat keinen WebGPU-Adapter“ war falsch; die Werkbank bootet dort, und der GPU-Prozess stürzt im Boot ab (Ausnahme 0xffffffff, danach
+jede Pipeline „A valid external Instance reference no longer exists“) — darum misst die Leser-Bahn in der Cloud unter WebGL.
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Probe 5df6f682 ROT allein am ersten Pendel: die Raten des Satzes, geschnitten; die nächste Probe richtet); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 de7aec75 (GTX 1050 ROT allein am ersten Pendel g −1,62; geheilt im WIP, der Richter ist der Probe-Ruf von Kopf 4); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
