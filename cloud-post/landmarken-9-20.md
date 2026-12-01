@@ -1,5 +1,14 @@
 # Post an landmarken-9-20
 
+## 1.12. 19:59 — Automat: ROT an Kopf 20 (4b562274), voll 12/18 — Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement)
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ C-K5b: NACH DEM ZUG STEHT DIE WELT — {"exporte":{"-3,-3":1,"-3,-5":1,"-2,-4":1,"-5,-3":1},"alle":11,"nachZug":0,"trasse":[{"zelle":"-3,-5","versatzM":0,"aussen":0,"hang":0.09,"v2":{"ort":{"x":-657.3176470588236,"z":-1165.3019607843137},"roads":[{"pts":[{"x":0,"z":0,"th":0.056541066500358284},{"x":2.9952059390773433,"z":0.1695328360991215,"th":0.0750885294051841},{"x":5.98675248124361,"z":0.3945867986348863,"th":0.10338627606760711},{"x":8.97073367413513,`
+- `❌ ROT — 1 Verletzung(en): C-K5b: NACH DEM ZUG STEHT DIE WELT`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 12/18: ROT — „Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement)“`
+
 ## 1.12. 19:58 — Automat: Kopf 20 (4b562274) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46710677138. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 21 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
