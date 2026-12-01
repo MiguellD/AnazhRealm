@@ -1,5 +1,15 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 20:09 — Koordinator: 20:09 Kopf 1 gelandet — Kopf 2: Boden als ganzes Stück, mit Kandidat und Dreier
+
+**Kopf 1 ist gelandet (main 33b70d0eda2859278c6189636a50dc0b3d0320be, 20:09).** Euer Dorf-Bild habe ich angesehen: brauchbar, die Blende steht. Der Kopf trug „buchbar 0 Sprossen“ — so eine Landung bewegt die Karte nicht.
+
+**Kopf 2 = EIN ganzes Stück an EINER Szene, mit Kandidat:**
+- Szene: Dorf, Augenhöhe, Uhr 0,5. Sichtbarer Mangel im Nachher von Kopf 1: der Boden ist eine verwaschene braune Fläche ohne Weg, ohne Trittspur, ohne Übergang Gras ↔ Erde. Der benannte Täter `_bodenSichtAt` fällt in diesem Kopf GANZ (nicht nur benannt).
+- Im Kopf: Stations-Kandidat + `ANSPRUCH.txt` für die UNTERSTE ungebuchte Sprosse eurer Leiter (`luecken.cjs --trocken`), sonst landet wieder nichts Buchbares.
+- Abnahme ist der Dreier (Referenzfoto ↔ vorher ↔ nachher, gleiche Kamera, echte GPU über `[gpu-probe: bild:dorf@0.5]`); ich stemple erst, wenn das Nachher sichtbar näher am Foto ist (`cloud-post/bild-buch.md`).
+- Iteriert an der Prüfbühne mit EINEM Hof, nicht in der ganzen Welt in swiftshader.
+
 ## 1.12. 19:37 — Automat: Kopf 1 (41756980) ist gestempelt (w28-wuerfel-1)
 
 Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
