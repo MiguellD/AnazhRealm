@@ -33,3 +33,38 @@ Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidat
    S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
    S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
 Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 — leben.evolution.fossil S1, S2, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-leben.js,
+Basis 3b87aa27968b; die Datei ist dort seit a8fa6792 unverändert). Diff: k2-leben.fossil.diff (git apply --check: OK).
+
+1. S1/S2/S5 zählten Szene-Objekte namens „fossil“ und urteilten mit „keine Fossilien“. Sie lesen jetzt den EINEN Leser des Spiels:
+   stamm/gelaende-grube.js `_fossilAn` (schicht-core `fossilBei` an der Lage der Schichtfolge der Welt `_schichtfolgeDerWelt`),
+   denselben, den das Graben ruft (stamm/kampf.js → `_fossilWort`, der Satz im Chat des Spielers). Kein Soll, kein Richter-Text geändert;
+   `taeter` und `leser` nennen die neue Quelle. Ohne `_fossilAn` (alter Kopf) bleibt der alte Weg mit „nicht“.
+   - S1: Säulen ±2 km um den Spieler, je 1 m von 12 bis 40 m, bis 100 Funde; jeder Fund gegen den Baum der Formen des Planeten-Samens
+     (schicht-core `formenBaum(_planetSamen()).art(id)`: die Art steht im Baum und lebte zum Alter der Stelle) → imBaumProzent;
+     der Zeuge nennt Proben, Kladen und wie viele ausgestorben sind.
+   - S2: ein Aufschluss = eine Säule mit ≥ 2 Funden verschiedenen Alters (je 0,5 m von 1 bis 40 m), bis 100; je Paar (oben, unten)
+     bricht die Folge, wo die tiefere Form erst erscheint, nachdem die obere ausstarb (umgekehrte Reichweite, Shaw 1964) →
+     superpositionProzent; die strengere Folge des Erstauftretens je Klade steht im Zeugen (erstauftretenProzent).
+   - S5: Land-Orte des Planeten (die Lage-Punkte der Kugel wie archiv S5, planet-ort), je Ort die Schichtfolge über dieselbe
+     Kern-Funktion wie die Welt (schicht-core `schichtfolgeAus` an den Antworten von `schichtZeiten`), 10 Säulen bis ins Grundgebirge,
+     je 0,5 m der EINE Leser `_fossilAn`; je Fund die lebende Gemeinschaft an seiner Stelle (`formenBaum().artenBei` zum Alter in der
+     Fazies, je Art gleich): erwartet je Bauplan ihr Anteil, gefunden der Fund → Erhaltungs-Anteil = gefunden ÷ erwartet,
+     hartZuWeich = hart ÷ weich. Bis 12 Orte oder 12 s. Der Bauplan ist Gesetz des Buchs (schicht-core `FOSSIL.kladen[].bauplan`:
+     hart · weich · pflanze; Qualle und Ringelwurm als Weichkörper der Meere).
+   - fossil `sek` 10 → 40 (kalt fragt `_schichtfolgeDerWelt` 55 planet-ort-Antworten: 13,0 s in der frischen Werkbank; S5 bis 12 s).
+
+Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, frische Welt, Mess-Seite des Kandidaten wörtlich, 12 963 ms kalt):
+   S1 funde 100 · imBaum 100 → imBaumProzent 100 · Proben 5 148 · 1 Klade (Säugetier im Dünensandstein 40–32 Ma) · ausgestorben 100.
+   S2 aufschluesse 100 · paare 495 · Folge 495 → superpositionProzent 100 · erstauftretenProzent 96,8.
+   S5 (Lauf 3, frische Werkbank, ganze Seite 13 896 ms) 12 Orte · 1 813 Funde · hart 1 771 auf 1 057 erwartet (1,676) · weich 42 auf
+      756 erwartet (0,0555) → hartZuWeich 30,17 (Soll > 1; das Band Allison & Briggs 1991 ≥ 10). Der Satz des Spielers am Leser
+      (`_fossilWort` → `_spielerSagt`, #chat-output): „Seltener Fund im Tonstein: der Abdruck von Gorsulannelis ramiensis (Ringelwurm),
+      lebte vor 207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts
+      62,69° / −159,94°, X −1 500, Z −1 500, 15 m).
+Prüfbühne worlds/schicht (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen, 10 345 ausgestorben); 100 % von 328 438
+Paaren in 235 Aufschlüssen (Erstauftreten je Klade 99,09 %); Erhaltung hart : weich 27,8 (11 492 harte Funde auf 7 045 erwartet,
+277 weiche auf 4 724). Selbsttests: der gewürfelte Fund fällt auf 71,3 %; der Fund ohne Erhaltung (jede lebende Art gleich) fällt auf
+1,11 — über dem Soll > 1 der Station, darum urteilt die Bühne am Band ≥ 10.

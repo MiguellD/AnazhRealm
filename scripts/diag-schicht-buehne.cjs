@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // DER RICHTER DER PRÜFBÜHNE worlds/schicht (das Buch der Schichten, schicht-core.js): dieselbe Funktion `schichtBuehne`, die das
-// Bild zeichnet, urteilt hier mit ihren Lehren über die echte Schichtfolge des Planeten (Samen anazh-standard). Selbsttest: ein
-// Leser, der die Bank vergisst (Episode = Lage), fällt ROT an der Lehre „Lagen = Ablagerungs-Episoden“ — beim Namen
+// Bild zeichnet, urteilt hier mit ihren Lehren über die echte Schichtfolge des Planeten (Samen anazh-realm-seed, die Heimat des Spiels). Selbsttest: ein
+// Leser, der die Bank vergisst (Episode = Lage), fällt ROT an der Lehre „Lagen = Ablagerungs-Episoden“, der gewürfelte Fund an der
+// Faunenfolge und der Fund ohne Erhaltung an der Erhaltung je Bauplan — beim Namen
 // `schichtfolgeBei`. Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
 "use strict";
+require("./lib/urteil-zeile.cjs").wache();
 const path = require("path");
 const root = path.join(__dirname, "..");
+require(path.join(root, "samen-core.js"));
 require(path.join(root, "planet-core.js"));
 require(path.join(root, "gelaende-core.js"));
 require(path.join(root, "schicht-core.js"));
@@ -37,8 +40,35 @@ const ohneBank = Object.assign({}, B, {
     },
 });
 const T = schichtBuehne(P, G, ohneBank, { orte: 3, saeulen: 8 });
-const faellt = !T.lehren[0].gruen;
+// SELBSTTEST der Faunenfolge: der gewürfelte Fund (irgendeine Art der Klade, gleich welchen Alters) fällt an fossilBei
+const gewuerfelt = Object.assign({}, B, {
+    fossilBei: (baum, lage, x, y, z) => {
+        const f = B.fossilBei(baum, lage, x, y, z);
+        if (!f) return f;
+        const k = Math.floor(Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 200);
+        return Object.assign({}, f, { art: baum.art(f.art.klade + ":0:" + k) || f.art });
+    },
+});
+const W = schichtBuehne(P, G, gewuerfelt, { orte: 3, saeulen: 8 });
+const wf = W.lehren.find((l) => /Faunenfolge/.test(l.name));
+if (wf.gruen) rot++;
+console.log(`  ${!wf.gruen ? "✅" : "❌"} Selbsttest: der gewürfelte Fund fällt an fossilBei — Ist ${wf.ist}`);
+// SELBSTTEST der Erhaltung: der Fund, der den Bauplan nicht wiegt (jede lebende Art gleich, die Qualle wie die Muschel), fällt an fossilBei
+const gleich = Object.assign({}, B, {
+    fossilBei: (baum, lage, x, y, z) => {
+        const f = B.fossilBei(baum, lage, x, y, z);
+        if (!f) return f;
+        const leben = baum.artenBei(f.alterMa, f.fazies);
+        const k = Math.floor(Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1 * leben.length);
+        return Object.assign({}, f, { art: leben[k] });
+    },
+});
+const E = schichtBuehne(P, G, gleich, { orte: 3, saeulen: 8 });
+const ef = E.lehren.find((l) => /Erhaltung je Bauplan/.test(l.name));
+if (ef.gruen) rot++;
+console.log(`  ${!ef.gruen ? "✅" : "❌"} Selbsttest: der Fund ohne Erhaltung (jede lebende Art gleich) fällt an fossilBei — Ist ${ef.ist}`);
+const faellt = !T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).gruen;
 if (!faellt) rot++;
-console.log(`  ${faellt ? "✅" : "❌"} Selbsttest: die Episode ohne Bank fällt an schichtfolgeBei — Ist ${T.lehren[0].ist}`);
+console.log(`  ${faellt ? "✅" : "❌"} Selbsttest: die Episode ohne Bank fällt an schichtfolgeBei — Ist ${T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).ist}`);
 console.log(`  ${Date.now() - t0} ms`);
 process.exit(rot ? 1 : 0);

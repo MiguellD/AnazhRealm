@@ -1222,8 +1222,11 @@ Orts zu einer Zeit → Fazies), `schichtfolge` (die Phasen ab −540 Ma → Lage
 Diskordanz trägt ihre Phasen), `schichtZeiten`/`schichtfolgeAus` (der Zeitplan der planet-ort-Fragen und ihr Abbild — der Leser
 `_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage), `BANK_SEQUENZ` (die Bank ist
 eine Episode der Sequenz-Stratigrafie 3.–5. Ordnung, 0,01–3 Ma) und `schichtfolgeBei` (die Bank-Fläche des Fels-Gesetzes `felsLage`
-→ Lage, Episode `lage:paket/bank`, Bank-Dicke und Bank-Dauer in Ma). Rein; liest `__gelaendeCore` (Fels-Gesetz, `ortGesetz`) und wirft
-laut, fehlt es. Geladen vom Stamm (Script-Zeile nach `gelaende-core.js`, Leser „Bohrung“). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
+→ Lage, Episode `lage:paket/bank`, Bank-Dicke und Bank-Dauer in Ma). DAS BUCH DER FOSSILIEN: `FOSSIL` (die Kladen mit Erst- und
+Letztauftreten, Artdauer, Hartteil-Anteil und Fazies; die Fund-Dichte je Fazies), `formenBaum` (der Baum der Formen eines Samens: je Klade
+Linien, in denen eine Art die nächste ablöst — `art(id)`, `artenBei(t, fazies)`, eine Funktion, kein Sack) und `fossilBei` (der Fund an der
+Lage: Dichte der Fazies, die Art gewogen nach Erhaltung; der Leser `_fossilAn`, das Wort `_fossilWort` beim Graben). Rein; liest `__gelaendeCore` (Fels-Gesetz, `ortGesetz`) und `__samenCore` (der Samen-Baum)
+und wirft laut, fehlt einer. Geladen vom Stamm (Script-Zeile nach `gelaende-core.js`, Leser „Bohrung“). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
 `leben-core.js` (`__lebenCore`) — DAS GESETZ DES LEBENS: die Konstanten `gesetz` (LEBEN_GESETZ: Erb-Achsen mit h² und sdP,
 Mutation, die Exponenten von Lebensdauer, Wachstum, Fasten und Wurf, die Breite der Nische, Geburts-Anteil, Reife, der Zeit-Anker Wolf), die Normale aus zwei
 Gleichverteilten `normal`, das Erbe nach dem Infinitesimal-Modell — der Gründer `gruender`, das Kind aus Mutter und Vater `kind`,

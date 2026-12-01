@@ -256,6 +256,135 @@
         return aus;
     }
 
+    // ═══ DAS BUCH DER FOSSILIEN (Karte 2 leben.evolution.fossil: das Leben im Gestein lesen) ═══
+    // DER BAUM DER FORMEN eines Samens: die Kladen mit Erst- und Letztauftreten der Erde, je Klade `linien` Linien, in denen eine Art
+    // die nächste ablöst (Anagenese: die Art k stammt von k − 1, die Linie von der Wurzel der Klade). Der Same legt die Phase und
+    // die Artdauer jeder Linie und den Namen jeder Art — der Baum ist eine FUNKTION (Art an Zeit und Linie in O(1)), kein Sack.
+    // Band: Auftreten nach Benton 1993 (The Fossil Record 2) und der ICS-Tafel 2023; Artdauer Raup 1991 Mittel 4 Ma, Stanley 1979 Bivalven 7 Ma, Säuger 1 Ma, Ammoniten-Zone ≈ 1 Ma (Kennedy & Cobban 1976).
+    // `hart` = das Erhaltungs-Potential des Bauplans (`bauplan`: hart = Schale, Gehäuse, Knochen · weich = ohne Mineral, Chitin ·
+    // pflanze): die Fundstelle wiegt die lebenden Arten mit ihm — der Weichkörper erscheint nur, wo er ausnahmsweise erhalten ist
+    // (Konservat-Lagerstätte); `fazies` = die Gesteine, in denen die Klade eingebettet wird; `dichte` je Fazies = Fundstellen je m³ Grabung.
+    // Band (Erhaltung): Allison & Briggs 1991 Weichkörper nur in Konservat-Lagerstätten; Schopf 1978 ≈ 30 % der Arten einer Küsten-Fauna fossilisierbar (die mit Hartteilen) — hart:weich ≥ 10.
+    const FOSSIL = Object.freeze({
+        kladen: Object.freeze([
+            { id: "foraminifere", bauplan: "hart", vonMa: -540, bisMa: 0, dauerMa: 10, hart: 0.9, fazies: ["tiefsee", "karbonat"], endung: "ina" },
+            { id: "trilobit", bauplan: "hart", vonMa: -521, bisMa: -252, dauerMa: 3, hart: 0.9, fazies: ["karbonat", "klastisch"], endung: "aspis" },
+            { id: "brachiopode", bauplan: "hart", vonMa: -541, bisMa: 0, dauerMa: 6, hart: 0.95, fazies: ["karbonat", "klastisch"], endung: "ella" },
+            { id: "muschel", bauplan: "hart", vonMa: -520, bisMa: 0, dauerMa: 7, hart: 0.95, fazies: ["karbonat", "klastisch"], endung: "concha" },
+            { id: "seelilie", bauplan: "hart", vonMa: -485, bisMa: 0, dauerMa: 5, hart: 0.8, fazies: ["karbonat"], endung: "crinus" },
+            { id: "ammonit", bauplan: "hart", vonMa: -409, bisMa: -66, dauerMa: 1, hart: 0.85, fazies: ["karbonat", "klastisch", "tiefsee"], endung: "ites" },
+            { id: "fisch", bauplan: "hart", vonMa: -420, bisMa: 0, dauerMa: 3, hart: 0.5, fazies: ["klastisch", "karbonat", "evaporit"], endung: "ichthys" },
+            { id: "schuppenbaum", bauplan: "pflanze", vonMa: -385, bisMa: -252, dauerMa: 4, hart: 0.6, fazies: ["kohle"], endung: "dendron" },
+            { id: "farn", bauplan: "pflanze", vonMa: -360, bisMa: 0, dauerMa: 5, hart: 0.5, fazies: ["kohle"], endung: "pteris" },
+            { id: "insekt", bauplan: "weich", vonMa: -400, bisMa: 0, dauerMa: 3, hart: 0.2, fazies: ["kohle"], endung: "ptera" },
+            { id: "dinosaurier", bauplan: "hart", vonMa: -233, bisMa: -66, dauerMa: 2.5, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "saurus" },
+            { id: "saeuger", bauplan: "hart", vonMa: -200, bisMa: 0, dauerMa: 1, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "therium" },
+            { id: "qualle", bauplan: "weich", vonMa: -560, bisMa: 0, dauerMa: 4, hart: 0.02, fazies: ["klastisch", "karbonat", "tiefsee"], endung: "medusa" },
+            { id: "ringelwurm", bauplan: "weich", vonMa: -541, bisMa: 0, dauerMa: 4, hart: 0.03, fazies: ["klastisch", "karbonat", "tiefsee"], endung: "annelis" },
+        ].map(Object.freeze)),
+        linien: 3,
+        dichte: Object.freeze({ karbonat: 0.4, klastisch: 0.25, tiefsee: 0.3, kohle: 0.3, aeolisch: 0.04, evaporit: 0.01 }),
+        silben: Object.freeze(["ka", "lo", "mi", "ra", "the", "vo", "dra", "ne", "sul", "tri", "pa", "gor", "eu", "lith", "ha", "zo"]),
+    });
+    const samenKern = () => {
+        const s = root.__samenCore;
+        if (!s) throw new Error("schicht-core: samen-core.js ist nicht geladen (der Baum der Formen braucht den Samen-Baum)");
+        return s;
+    };
+    const _baeume = new Map();
+    function formenBaum(samen) {
+        const key = String(samen);
+        let B = _baeume.get(key);
+        if (B) return B;
+        const sb = samenKern().samenBaum("formen:" + key);
+        const linien = FOSSIL.kladen.map((k) =>
+            Array.from({ length: FOSSIL.linien }, (_, j) => {
+                const z = sb(k.id + ":" + j);
+                return Object.freeze({ phase: z(), dauerMa: k.dauerMa * (0.6 + 0.8 * z()) });
+            })
+        );
+        const index = new Map(FOSSIL.kladen.map((k, i) => [k.id, i]));
+        const name = (id, k) => {
+            const z = sb("name:" + id);
+            const S = FOSSIL.silben;
+            const n = 2 + Math.floor(z() * 2);
+            let g = "";
+            for (let i = 0; i < n; i++) g += S[Math.floor(z() * S.length)];
+            let a = "";
+            for (let i = 0; i < 2; i++) a += S[Math.floor(z() * S.length)];
+            return g.charAt(0).toUpperCase() + g.slice(1) + k.endung + " " + a + "ensis";
+        };
+        // die Art k der Linie j der Klade i: ihre Zeit [vonMa, bisMa] (an Wurzel und Ende der Klade geschnitten)
+        function artVon(i, j, k) {
+            const kl = FOSSIL.kladen[i], L = linien[i][j];
+            const von = Math.max(kl.vonMa, kl.vonMa + (k - L.phase) * L.dauerMa);
+            const bis = Math.min(kl.bisMa, kl.vonMa + (k + 1 - L.phase) * L.dauerMa);
+            if (!(von < bis) || k < 0) return null;
+            const id = kl.id + ":" + j + ":" + k;
+            return Object.freeze({
+                id,
+                klade: kl.id,
+                linie: j,
+                k,
+                vonMa: von,
+                bisMa: bis,
+                lebt: kl.bisMa === 0 && bis >= 0,
+                hart: kl.hart,
+                bauplan: kl.bauplan,
+                name: name(id, kl),
+                vorfahr: k > 0 && von > kl.vonMa ? kl.id + ":" + j + ":" + (k - 1) : kl.id,
+            });
+        }
+        function artAn(i, j, t) {
+            const kl = FOSSIL.kladen[i], L = linien[i][j];
+            if (t < kl.vonMa || t > kl.bisMa) return null;
+            return artVon(i, j, Math.max(0, Math.floor((t - kl.vonMa) / L.dauerMa + L.phase)));
+        }
+        B = Object.freeze({
+            samen: key,
+            // die Art an ihrer Id (`klade:linie:k`) — null, wenn der Baum sie nicht trägt
+            art(id) {
+                const p = String(id).split(":");
+                const i = index.get(p[0]);
+                const j = Number(p[1]), k = Number(p[2]);
+                if (i === undefined || !(j >= 0 && j < FOSSIL.linien) || !Number.isInteger(k)) return null;
+                return artVon(i, j, k);
+            },
+            // die Arten, die zur Zeit t leben und in der Fazies eingebettet werden
+            artenBei(t, fazies) {
+                const aus = [];
+                for (let i = 0; i < FOSSIL.kladen.length; i++) {
+                    if (fazies && FOSSIL.kladen[i].fazies.indexOf(fazies) < 0) continue;
+                    for (let j = 0; j < FOSSIL.linien; j++) {
+                        const a = artAn(i, j, t);
+                        if (a) aus.push(a);
+                    }
+                }
+                return aus;
+            },
+        });
+        _baeume.set(key, B);
+        return B;
+    }
+    // DER FUND an (x, y, z) in der Lage `lage` (die Auskunft von `schichtfolgeBei`): die Zelle von 1 m³ trägt ein Fossil mit der
+    // Dichte ihrer Fazies; welche Art, wiegt die Erhaltung (`hart`) unter den Arten, die zum Alter der Stelle in dieser Fazies lebten.
+    // Das Grundgebirge und das Abgetragene tragen nichts. → { art, alterMa, fazies } oder null.
+    function fossilBei(baum, lage, x, y, z) {
+        if (!lage || lage.lage < 0) return null;
+        const d = FOSSIL.dichte[lage.fazies];
+        if (!(d > 0)) return null;
+        const s = samenKern();
+        const zz = s.mulberry32(s.samenSaat(baum.samen, Math.floor(x) + "|" + Math.floor(y) + "|" + Math.floor(z)));
+        if (zz() >= d) return null;
+        const arten = baum.artenBei(lage.alterMa, lage.fazies);
+        if (!arten.length) return null;
+        let summe = 0;
+        for (const a of arten) summe += a.hart;
+        let u = zz() * summe;
+        for (const a of arten) if ((u -= a.hart) <= 0) return { art: a, alterMa: lage.alterMa, fazies: lage.fazies };
+        return { art: arten[arten.length - 1], alterMa: lage.alterMa, fazies: lage.fazies };
+    }
+
     const api = Object.freeze({
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
@@ -268,6 +397,9 @@
         schichtfolgeAus: schichtfolgeAus,
         schichtfolgeAn: schichtfolgeAn,
         schichtfolgeBei: schichtfolgeBei,
+        FOSSIL: FOSSIL,
+        formenBaum: formenBaum,
+        fossilBei: fossilBei,
     });
     root.__schichtCore = api;
 })(typeof self !== "undefined" ? self : globalThis);
