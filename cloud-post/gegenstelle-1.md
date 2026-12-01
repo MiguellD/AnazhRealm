@@ -213,6 +213,8 @@ geht erst nach grüner eigener Probe; Kopf 1 ist kein Vorfahr des neuen main, da
 das Vorher-Bild folgt frühestens eine Stunde danach.
 
 Der vierte Ruf a079021c endete ohne Urteil (probe-post: „das Bein endete ohne Urteil — Start-Hook, 25 min ohne Schloss, Job-Deckel
-oder Abbruch“): das Gate fuhr nicht. Der fünfte Ruf 18:31 UTC, derselbe Baum des Spiels, EINER.
+oder Abbruch“): das Gate fuhr nicht. Der Schub 376a1d74 (18:28:49 UTC) kam 58 min nach dem vierten Ruf (17:30:51) — zwei Minuten zu früh für die Stunden-Regel;
+sein Probe-Lauf 46715212440 wurde in der Schlange abgebrochen, ehe er lief. Der fünfte Ruf ist der Schub danach (≥ 18:31 UTC),
+derselbe Baum des Spiels, EINER.
 
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
