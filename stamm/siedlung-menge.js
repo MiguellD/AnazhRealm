@@ -120,11 +120,15 @@ class AnazhRealm_siedlung_menge {
     }
 
     // DER STAND DES LEIBS an (x, z): auf dem Boden jedes Körpers (Q4: die Fels-Grenze, nie das Dach), an der Tür auf ihrer
-    // Stufe (`_bewohnerTritt`) — die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung (Lehre 22). Leser: die Geburt, die Ankunft.
+    // Stufe (`_bewohnerTritt`) — die Sohle des Gesetzes `b.sohleG`, an der der Gang rechnet; im Bild auf dem gezeichneten Boden
+    // um sie (`_bewohnerGrund`), die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung (Lehre 22); die Karte, auf der er steht
+    // (`sichtK`), merkt sich der Stand — wechselt sie, folgt er ihr (`_bewohnerBildNeu`). Leser: die Geburt, die Ankunft.
     _bewohnerStellen(b, g, x, z) {
         const h0 = this._koerperBodenUnter(x, NaN, z);
         const h = Number.isFinite(h0) ? this._bewohnerTritt(x, z, h0, h0) : 0;
-        g.position.set(x, h + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse, z);
+        const y = Number.isFinite(h0) ? this._bewohnerGrund(x, z, h0, h) : h;
+        g.position.set(x, y + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse, z);
+        [b.sohleG, b.sohleY, b.sichtK] = [h, g.position.y, this._bodenSichtAt(x, z)];
         [b.grundH, b.frist] = [undefined, null]; // der Grund des Schritts liest neu, er wählt neu
     }
 

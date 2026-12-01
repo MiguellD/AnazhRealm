@@ -1133,7 +1133,7 @@ Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und v
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
-`editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
+`editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); die EINE Folge der Edit-Liste (mp-folge) — die Ordnung `editVor` (Stempel w, dann Schlüssel k; ungestempelt vor jedem gestempelten), die Stelle `editStelle` (binäre Suche), der Einschub `editEinreihen` (Hauptfaden und Worker, die Karte nur in den berührten Chunks) und der Ab-Punkt der inkrementellen Leser `editsNeuAb`; der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
 die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, der Stau der Werke im Spiegel des Atlas (die Felder
 `L.stau`, gelaende.K2) — Stamm-Leser und Worker-Feld rufen sie, die
 Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Überlauf `stauUeberlauf`, der Spiegel am Werk
@@ -1203,7 +1203,9 @@ Klima `KLIMA` (`planetKlimaGlobal`, `planetKlima`, `planetKlimaR`) mit den Klass
 (`CO2_SAEGE_GESETZ`: dasselbe Miami-Modell am Sommer und Winter je Land-Ort, das Flächen-Mittel je Halbkugel, ppm von Spitze zu Spitze, EINE
 Rechnung je Plan und Zeit; `planetOrt` trägt die Säge seiner Halbkugel als `co2.saegePpm`); das Wasser auf EINEM Gitter je Scheibe
 `planetWasserGitter` (`PLANET_WASSER_N` Zellen, fest, nie die Weltgröße: Einzugsgebiet, Seen, Überlauf gegen die PET) und an der
-Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
+Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE RODUNG `planetRodung` (`RODUNG_GESETZ`: dieselbe Scheibe, deren
+Rückführung der Feuchte über dem gerodeten Wald fällt — das Lee trocknet, die Scheibe ohne Rodung ist der Gegenlauf; `planetOrt` trägt
+`regenMm`). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
 `ortGesetz`; JEDE Saat des Spiels trägt ihn: die Suche steigt eine Treppe 512 · 2 048 · 8 192 · 32 768 Proben, je nur wenn die Stufe
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre
@@ -1242,3 +1244,13 @@ Labor-Seite, die Node-Lader); jeder Kern liest ihn je Ruf am globalen Namen (die
 Kopie des Generators ruft ihn mit ihrer Saat-Formel, wie sie stand — die Bytes jeder Welt blieben (die Goldens unberührt); die
 Zwillings-Wand in `gate:altlasten` sucht den Leib der Mischung als Muster in jeder Wurzel-Datei, jedem Skript und jeder
 Labor-Shell.
+
+**Die Arten aus der Saat (Rezept-Kerne, leben.pflanzen.arten#2) — kein Gesetz-Kern, ihre Namen der Vollständigkeit halber:**
+phyto-core trägt den EINEN Merkmalsraum der Pflanzen `ART_RAUM` (Saat → Wuchsform Baum · Strauch · Gras · Kletterer ·
+Sukkulente · Farn · Moos, die Gene je Form, die Säule der Nadel `saeule`), die Ziehung `artAusSaat` (Saat → Art, keine Tabelle)
+und das Urteil des Jahres `artImmergruen` (Nadel und Monokotyle stehen im Winter; die Wand des Jahres, gate:asset-contract (J),
+liest es). foundry-core baut jede Art über den EINEN Weg `build-asset` („saat:<n>“: `__artVon`, `__saatVon`) mit den Gesetzen
+ihrer Wuchsform — `emitPalme` (Fieder- und Fächer-Palme), `emitSaeule` (die Säulen-Zypresse), `emitKletterer`,
+`emitSukkulente`, `emitMoos` — mit der Krone der fernen Stufe als Karten der Wedel-Zelle des EINEN Blatt-Atlas `__wedelKrone`
+(L1: jede Krone ist Karte, nie Klinge) und dem Wurf-Teil `__schattenSchaft` über dem Skelett `__schaftSkelett`. Die
+Linse ist `scripts/lib/arten-linse.cjs` (Wand gate:asset-contract (A), Leser die Station k2-leben S2).

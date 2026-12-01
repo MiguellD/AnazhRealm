@@ -157,6 +157,7 @@ class AnazhRealm_gelaende_fern {
                 fiel: 0,
                 weiter: 0,
                 nun: 0,
+                bis: Infinity,
             });
         let summe = 0;
         for (const E of T) {
@@ -167,7 +168,9 @@ class AnazhRealm_gelaende_fern {
         const ZR = AnazhRealm.ZELL_RAEUMEN;
         const jetzt = performance.now();
         const ruhig = summe === M.summe || jetzt - M.t < ZR.nachMs;
-        const neu = L.geht.size || L.ende || lage !== M.lage || summe - M.summe > ZR.zuwachs || !ruhig;
+        // … oder das früheste Ende eines Halts, den der letzte Gang stehen ließ, ist erreicht (`lebt` als Zeit, `_hydroGehalten`):
+        // sonst stand eine Kachel, die niemand mehr hält, bis zur nächsten Änderung
+        const neu = L.geht.size || L.ende || lage !== M.lage || summe - M.summe > ZR.zuwachs || !ruhig || jetzt > M.bis;
         if (!M.weiter && !neu) return 0;
         // ein Gang in Raten je Schlüssel (höchstens `ZELL_RAEUMEN.jeTakt` je Takt, kein neues Gedächtnis nach der Frist des
         // Abräumens `L.frist`): sein Stand (`M.weiter`) trägt das Gedächtnis, seinen Leser der Schlüssel, die Gefallenen und die
@@ -175,7 +178,7 @@ class AnazhRealm_gelaende_fern {
         if (!M.weiter) {
             M.lage = lage;
             M.nun = 0;
-            M.weiter = { i: -1, it: null, geht: new Set(), halten: null };
+            M.weiter = { i: -1, it: null, geht: new Set(), halten: null, bis: Infinity };
         }
         const G = M.weiter;
         for (const k of L.geht) G.geht.add(k);
@@ -264,7 +267,12 @@ class AnazhRealm_gelaende_fern {
                     )
                 )
                     continue;
-                if (E.lebt && E.lebt(this, istMap ? karte.get(k) : k)) continue;
+                // `lebt` → wahr (der Eintrag bleibt) oder das Ende seines Halts (ms, `performance.now`): das früheste trägt der Gang
+                const lebt = E.lebt && E.lebt(this, istMap ? karte.get(k) : k, k);
+                if (lebt) {
+                    if (typeof lebt === "number" && lebt < G.bis) G.bis = lebt;
+                    continue;
+                }
                 if (haelt(k)) continue;
                 weg.push(k);
             }
@@ -289,6 +297,7 @@ class AnazhRealm_gelaende_fern {
         M.nun += fiel;
         if (G.i < T.length) return fiel;
         M.weiter = 0;
+        M.bis = G.bis;
         M.gaenge++;
         M.summe = summe - fiel;
         M.t = jetzt;
@@ -778,6 +787,10 @@ class AnazhRealm_gelaende_fern {
             // ihrem Band (`_fernRingSchnee`); ihre Antworten hängt `nachEdit` ein (`_fernRingPunkteBestellen`)
             feldEdits: st.worldMeta && st.worldMeta.voxelEdits,
             feldEditsN: (st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.length) | 0,
+            feldEin:
+                st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.einLog
+                    ? st.worldMeta.voxelEdits.einLog.length
+                    : 0, // die Einreihungen, die der Ring kannte (mp-folge)
             nachEdit: [],
             editFlug: 0, // die Punkt-Bestellungen im Flug (`_fernRingPunkteBestellen`: Edits, Schneegrenze)
             refreshed: 0, // eingehängte Punkte (Linse)
@@ -2218,7 +2231,10 @@ class AnazhRealm_gelaende_fern {
     // der Faden hob 3 von 5 Punkten am Damm einen Takt später um 0,423 m.
     _fernRingUmEdits(fr) {
         const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
-        const [von, bis] = [fr.feldEditsN | 0, Array.isArray(ed) ? ed.length : 0];
+        // ein Edit, der VOR spätere trat (mp-folge, `editEinreihen`), verschob sie: die Ecken ab seiner Stelle (gelaende-core
+        // `editsNeuAb`) — er und die nach ihm, nie der ganze Ring
+        const bis = Array.isArray(ed) ? ed.length : 0;
+        const [von] = globalThis.__gelaendeCore.editsNeuAb(ed, fr.feldEditsN | 0, fr.feldEin);
         if (fr.feldEdits === ed && von === bis) return;
         if ((fr.feldEdits && fr.feldEdits !== ed) || bis < von) return this._fernRingNeuBestellen(fr);
         const W = AnazhRealm.FERN_RING.winkel;
@@ -2391,7 +2407,11 @@ class AnazhRealm_gelaende_fern {
         if (fr.stehtGanz) {
             const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
             const edN = Array.isArray(ed) ? ed.length : 0;
-            const vorN = fr.feldEditsN;
+            // ab der Stelle des frühesten eingereihten Edits (mp-folge, `editsNeuAb`), sonst ab dem Ende der vorigen Liste
+            const [vorN] =
+                fr.feldEdits === ed
+                    ? globalThis.__gelaendeCore.editsNeuAb(ed, fr.feldEditsN | 0, fr.feldEin)
+                    : [fr.feldEditsN];
             if (fr.feldEdits !== ed || vorN !== edN) {
                 const rand = fr.teilung && fr.teilung.randV;
                 // der Anschluss: die Liste wuchs (dieselbe, oder die erste nach einer leeren) — sonst rechnet der Faden den Ring neu
@@ -2410,6 +2430,7 @@ class AnazhRealm_gelaende_fern {
                 } else fr.feldY.fill(NaN);
                 fr.feldEdits = ed;
                 fr.feldEditsN = edN;
+                fr.feldEin = ed && ed.einLog ? ed.einLog.length : 0;
                 fr.feldEditGen = (fr.feldEditGen | 0) + 1;
             }
         }
@@ -2560,18 +2581,21 @@ AnazhRealm.ZELL_GEDAECHTNISSE = Object.freeze([
         reichweite: (r) => AnazhRealm._trittReichweite(r),
     },
     // die Hydro-Kacheln und ihre Bestellungen (das erfüllte Versprechen hielt die Kachel ein zweites Mal); um die Hälfte versetzt
-    // wie `_ensureHydroTilesAround`, behalten bis an die Reichweite ihrer Leser, ihr Abschied in jeden Faden
+    // wie `_ensureHydroTilesAround`, behalten bis an die Reichweite ihrer Leser oder solange ein Fragender sie hält
+    // (`_hydroGehalten`, wasser-halter), ihr Abschied in jeden Faden
     {
         name: "_hydroBestellt",
         karte: (r) => r._hydroBestellt,
         zelle: () => AnazhRealm._hydroKachelZelle(),
         reichweite: (r) => r._hydroReichweite(),
+        lebt: (r, _e, k) => r._hydroGehalten(k),
     },
     {
         name: "hydroTiles",
         karte: (r) => r.state.hydroTiles,
         zelle: () => AnazhRealm._hydroKachelZelle(),
         reichweite: (r) => r._hydroReichweite(),
+        lebt: (r, _h, k) => r._hydroGehalten(k),
         geht: (r, schluessel) => r._hydroGeht(schluessel),
     },
     // DER RING DES BODENS (bis hier je eine Schleife in `_pruneDistantVoxelChunks`): die gelieferten Netze, die kein Einbau nahm

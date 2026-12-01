@@ -2179,12 +2179,28 @@ function werkbankTor(port, zusatz = []) {
 // wartet, bis `fn(...args)` in der Seite wahr ist (das Ereignis, je 150 ms gefragt), und gibt die Wartezeit zurück — ohne Frist:
 // ein Hänger endet an der Frist des Browsers (`frist` = protocolTimeout), die Stall-Akte nennt ihn mit `label`
 async function waitFor(page, fn, label, ...args) {
+    return warteMitFrist(0, page, fn, label, args);
+}
+// … MIT FRIST (`waitForFrist(ms)`, mp-folge): eine Linse, deren Warten eine Frist trägt, fällt nach ihr ROT beim Namen
+// („<label> stand nach n s nicht“) — wer `.catch` daran hängt, geht weiter. Ohne Frist war jedes `.catch` blind: am GTX hielt
+// gate:mp-sync unter 4-facher Drossel 33 min das GPU-Schloss im Selbsttest (e)(f), und die CI-Probe daneben fiel ROT
+async function warteMitFrist(frist, page, fn, label, args) {
     const t0 = Date.now();
     await page.evaluate((l) => (window.__weltDaWartet = l), label).catch(() => {});
-    await page.waitForFunction(fn, { polling: 150, timeout: 0 }, ...args);
+    try {
+        await page.waitForFunction(fn, { polling: 150, timeout: frist }, ...args);
+    } catch (e) {
+        if (frist && e && e.name === "TimeoutError") {
+            const satz = `${label} stand nach ${Math.round((Date.now() - t0) / 1000)} s nicht (Frist ${frist / 1000} s)`;
+            console.log(`   ⏱ ${satz}`); // auch ein Warten mit `.catch` steht im Protokoll beim Namen
+            throw new Error(satz);
+        }
+        throw e;
+    }
     await page.evaluate(() => (window.__weltDaWartet = null)).catch(() => {});
     return Date.now() - t0;
 }
+const waitForFrist = (frist) => (page, fn, label, ...args) => warteMitFrist(frist, page, fn, label, args);
 
 // DER BOOT, BIS DIE WELT STEHT (diag-pruefbuehne · diag-worker-dichte; der Null-Renderer: die Probe braucht Main und Worker,
 // kein Bild): nach dem Erwachen (`__weltDa`) Takte des Spiels, bis mehr als 4 Chunks stehen und der Worker den Worldgen-
@@ -2397,6 +2413,7 @@ module.exports = {
     ausDatei,
     SELBSTTEST,
     waitFor,
+    waitForFrist,
     booteWelt,
     weltTor,
     werkbankTor,

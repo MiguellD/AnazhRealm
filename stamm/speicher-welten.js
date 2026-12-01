@@ -1950,13 +1950,17 @@ class AnazhRealm_speicher_welten {
         // (`P`: die Edits [ab, ab + n) der Liste `eds`); was bis zum Siegel dazukam, packt das Siegel
         const E = S.edits;
         let P = null;
+        const einVon = (eds) => (eds && eds.einLog ? eds.einLog.length : 0);
         const packStart = () => {
             const eds = (this.state.worldMeta || {}).voxelEdits || null;
             const zahl = eds ? eds.length : 0;
             const ganzE = voll || eds !== E.ref || zahl < E.n;
-            const ab = ganzE ? 0 : E.n;
+            // ein Edit, der VOR spätere trat (mp-folge, `editEinreihen`), verschob sie: der Anhang beginnt an seiner Stelle
+            const [abE, ein] = globalThis.__gelaendeCore.editsNeuAb(eds, E.n, E.ein);
+            const ab = ganzE ? 0 : abE;
             P = {
                 eds,
+                ein: ganzE ? (eds && eds.einLog ? eds.einLog.length : 0) : ein,
                 ganz: ganzE,
                 ab,
                 n: 0,
@@ -2005,7 +2009,7 @@ class AnazhRealm_speicher_welten {
         const bauen = () => {
             const eds = (this.state.worldMeta || {}).voxelEdits || null;
             const zahl = eds ? eds.length : 0;
-            if (eds !== P.eds || zahl < P.ab + P.n) packStart();
+            if (eds !== P.eds || zahl < P.ab + P.n || einVon(eds) !== P.ein) packStart();
             packen(zahl);
             let alleStuecke = stuecke;
             for (const k in listen) alleStuecke = alleStuecke.concat(listenStuecke[k]);
@@ -2046,9 +2050,11 @@ class AnazhRealm_speicher_welten {
         if (nochmal) (this._standZug(durchgang(true)), handStueck());
         else if (mengeNeu) this._standZug(listenGang(regte));
         const eds = (this.state.worldMeta || {}).voxelEdits || null;
-        if (nochmal || mengeNeu || eds !== P.eds || (eds ? eds.length : 0) !== P.ab + P.n) fertig = bauen();
+        if (nochmal || mengeNeu || eds !== P.eds || (eds ? eds.length : 0) !== P.ab + P.n || einVon(eds) !== P.ein)
+            fertig = bauen();
         E.ref = P.eds;
         E.n = P.ab + P.n;
+        E.ein = P.ein;
         return fertig;
     }
 

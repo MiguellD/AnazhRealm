@@ -184,15 +184,22 @@ async function menschBuehnen() {
                     );
                     if (wand) WG.wand.set(nameVon(wand), (WG.wand.get(nameVon(wand)) || 0) + 1);
                     // DER STAND NACH DEM GANG (w28-stand-hoehe): wer eben ging und jetzt steht, steht mit der Sohle auf dem Boden
-                    // seines Punkts — das Gesetz der Geburt (`_bewohnerStellen`: der Boden der Säule, an der Tür ihre Stufe), einmal
-                    // je Halt gelesen. Bis dahin trug der Stehende den Grund des letzten halben Meters seines Schritts.
+                    // seines Punkts — das Gesetz der Geburt (`_bewohnerStellen`: an der Tür ihre Stufe über der Säule, sonst der
+                    // gezeichnete Boden um sie), einmal je Halt gelesen. Bis dahin trug der Stehende den Grund des letzten halben Meters.
+                    // Zwei Sohlen, ein Glied (bewohner-sohle): die des Gesetzes (`b.sohleG`, an ihr urteilen Wand, Stufe und Wiederkehr
+                    // des nächsten Schritts; stellte ein anderer den Leib, gilt seine Lage wie im Schritt) auf der Stufe der Säule, und die
+                    // gezeichnete auf dem Boden um sie (`_bewohnerGrund`) — der Stand-Leser der Sicht deckt den Grund des Rasters im Bild
+                    // zu, das Gesetz trägt ihn weiter (Selbsttest bewohner-grund an Kopf 2: 0 mm, die Linse blind für ihre Klasse).
                     const geht = !!b.weg && !b.drinnen;
                     if (sp.ging && !geht && !b.drinnen && !b.amSteuer) {
                         const h0 = r._koerperBodenUnter(x, NaN, z);
-                        const ab0 = Number.isFinite(h0) ? Math.abs(fuss - r._bewohnerTritt(x, z, h0, h0)) : 0;
+                        const t0 = Number.isFinite(h0) ? r._bewohnerTritt(x, z, h0, h0) : NaN;
+                        const sG = b.sohleY === P.y && Number.isFinite(b.sohleG) ? b.sohleG : fuss;
+                        const [abG, abB] = Number.isFinite(h0) ? [Math.abs(sG - t0), Math.abs(fuss - r._bewohnerGrund(x, z, h0, t0))] : [0, 0]; // prettier-ignore
+                        const ab0 = Math.max(abG, abB);
                         WG.standN++;
                         if (ab0 > 0.01) WG.standUeber++;
-                        if (ab0 > WG.standMax) [WG.standMax, WG.standWer] = [ab0, wann(b)];
+                        if (ab0 > WG.standMax) [WG.standMax, WG.standWer] = [ab0, `${wann(b)}, ${abG >= abB ? "Gesetz" : "Bild"}`];
                     }
                     sp.ging = geht;
                     if (b.weg && !b.drinnen && d > 0) {
@@ -1543,6 +1550,156 @@ async function menschBuehnen() {
         return { sicht };
     });
 
+    // ── sohle (Lehre 22, leib.K2; Augen-Befund 29.11.: Bewohner bis zum Knie im Pflaster der Stadt): die Sohle jedes Bewohners
+    // draußen über dem gezeichneten Boden — dem Boden, auf dem der Fuß des Spielers steht (`_fussBoden` um das Gesetz am Punkt;
+    // die Stufe eines Baus, auf die den Menschen sein Tritt hebt, `_bewohnerTritt`, zählt mit) —, stehend und gehend, 10 Uhr im
+    // Start-Dorf, jeder neu gestellt (`_bewohnerStellen`), dann 12 s im Takt der Leute, je Sekunde gelesen. Soll: p90 |Abstand|
+    // ≤ 5 cm, der Schlechteste ≤ 10 cm (Winter 1992: die Zehe schwingt 1,29 cm über dem Boden, der Stand liegt auf ihm). Täter
+    // `sohle-voxel`: der Bewohner liest den Voxel-Grund (`_bewohnerGrund` → die Sohle des Gesetzes, das Bild vor bewohner-sohle).
+    await buehne("sohle", async (restore) => {
+        const S = await startDorf(restore);
+        pm.set(S.ox + S.plan.platz.cx, r.getTerrainHeightAt(S.ox + S.plan.platz.cx, S.oz + S.plan.platz.cz) + A.PLAYER_FOOT_OFFSET, S.oz + S.plan.platz.cz); // prettier-ignore
+        const tag0 = s.timeOfDay;
+        restore.push(() => r._uhrSetzen(tag0, "regler"));
+        r._setWeather("sunny", "regler");
+        if ([].concat(taeter).includes("sohle-voxel")) decke("_bewohnerGrund", () => (x, z, g, t = g) => Math.max(g, t));
+        const da = angekommen(S);
+        await bisDa("sohle: die Leiber", () => !da());
+        await uhrAuf(10, "sohle: 10 Uhr", da);
+        await stehtUm("sohle: das Start-Dorf");
+        const draussen = () => S.liste.filter((b) => b.leib && !b.drinnen && !b.amSteuer);
+        for (const b of draussen()) r._bewohnerStellen(b, b.leib, b.leib.position.x, b.leib.position.z);
+        const F = A.PLAYER_FOOT_OFFSET;
+        const L = [];
+        for (let sek = 0; sek < 12; sek++) {
+            for (let k = 0; k < 30; k++) leute(1 / 30);
+            for (const b of draussen()) {
+                const g = b.leib;
+                const [x, z] = [g.position.x, g.position.z];
+                const sohle = g.position.y - F * b.groesse;
+                const gesetz = r._koerperBodenUnter(x, b.sohleG, z);
+                const tritt = r._bewohnerTritt(x, z, gesetz, gesetz);
+                const boden = tritt > gesetz ? tritt : r._bewohnerTritt(x, z, gesetz, r._fussBoden(x, z, gesetz, false));
+                if (Number.isFinite(boden)) L.push({ cm: (sohle - boden) * 100, geht: !!(b.weg && !b.da), wer: `${b.rolle} #${b.heim}` });
+            }
+        }
+        if (L.length < 40) return { fehler: `${L.length} Lesungen draußen (Soll ≥ 40)` };
+        const v = L.map((l) => l.cm).sort((a, b) => a - b);
+        const q = (w, p) => Math.round(w[Math.min(w.length - 1, Math.floor(p * (w.length - 1) + 0.5))] * 10) / 10;
+        const schlimm = L.reduce((m, l) => (Math.abs(l.cm) > Math.abs(m.cm) ? l : m));
+        // DIE STADT GEGEN DAS BILD (Augen-Befund Kopf 3, 29.11.: das Kind am Haus bis über die Knöchel im Pflaster, der Nachbar bis
+        // zum Knie im Gras-Hang): der Richter ist der Strahl nach unten auf die gezeichnete Szene (die erste feste Fläche unter
+        // der Sohle, kein Leib, keine Instanz — Halm, Baum, Satz der Menge), nie ein zweites Höhen-Modell. Wie im Spiel: der
+        // Spieler kommt aus der Ferne (150 m), die Uhr springt dort (die Ankunft stellt jeden auf die Karte, die dann gilt), er
+        // geht an den Rand des Platzes, die Welt steht — dann 12 s im Takt der Leute, je Sekunde jeder draußen im Umkreis 60 m.
+        // Soll p90 |Abstand| ≤ 3 cm, der Schlechteste ≤ 10 cm (Winter 1992: 1,29 ± 0,4 cm Zehen-Spiel; der Geomorph im
+        // Übergangs-Band zeichnet zwischen zwei Netzen). Täter `sohle-stand-alt`: der Stand folgt der Karte nicht
+        // (`_bewohnerBildNeu`, das Verhalten von Kopf 3).
+        if ([].concat(taeter).includes("sohle-stand-alt")) decke("_bewohnerBildNeu", () => () => false);
+        const G = await stadtAm("stadt", "sohle");
+        if (G.fehler) return { fehler: G.fehler };
+        const [p0, SS] = [pm.clone(), G.S];
+        pm.set(p0.x + 150, r.getTerrainHeightAt(p0.x + 150, p0.z) + F, p0.z);
+        await stehtUm("sohle: das Auge fern der Stadt");
+        await uhrAuf(14, "sohle: 14 Uhr fern", G.da, 4 * G.nH);
+        pm.copy(p0);
+        await stehtUm("sohle: das Auge am Platz");
+        // der Strahl trifft das Netz jedes Chunks um den Punkt (`voxelChunks`: die Geometrie, die der Boden-Satz zeichnet — der Satz
+        // selbst trägt je Pass nur die Zellen im Blick, ohne Bild keine); wer auf der Stufe eines Baus steht (`_bewohnerTritt`
+        // über dem Grund), steht auf dem Bau, nicht auf dem Boden: er zählt als „auf Stufe“, sein Stand ist das Glied der Wand
+        const [rc, unten, span] = [new T.Raycaster(), new T.Vector3(0, -1, 0), r._voxelChunkConfig(0).span];
+        const netze = (x, z) => {
+            const [cx, cz, m] = [Math.floor(x / span), Math.floor(z / span), []];
+            for (let i = -1; i <= 1; i++)
+                for (let j = -1; j <= 1; j++) {
+                    const E = s.voxelChunks.get(`${cx + i},${cz + j}`);
+                    if (E && !E.empty && E.mesh && E.mesh.geometry && E.mesh.geometry.index) m.push(E.mesh);
+                }
+            return m;
+        };
+        // der Strahl trifft die LAGE des Netzes; gezeichnet wird jeder Vertex auf dem Weg zu seinem Morph-Ziel (der Stoff:
+        // Lage + (Ziel − Lage) · Faktor, stoff-material `positionNode`, CPU-Spiegel `_morphFaktor`) — die Höhe am Treffer ist
+        // die baryzentrische Mischung der drei gezeichneten Ecken (im Übergangs-Band 30–60 m vom Auge bis 45 cm neben der Lage)
+        const [ecke, ziel, bary] = [[0, 1, 2].map(() => new T.Vector3()), new T.Vector3(), new T.Vector3()];
+        const gezeichnet = (h) => {
+            const [A, M] = [h.object.geometry.attributes, h.object.matrixWorld];
+            if (!h.face || !A.aMorphTarget || !A.aMorphWeight) return h.point.y;
+            const I = [h.face.a, h.face.b, h.face.c];
+            I.forEach((i, k) => ecke[k].fromBufferAttribute(A.position, i).applyMatrix4(M));
+            T.Triangle.getBarycoord(h.point, ecke[0], ecke[1], ecke[2], bary);
+            return I.reduce((y, i, k) => {
+                const t = ziel.fromBufferAttribute(A.aMorphTarget, i).applyMatrix4(M).y;
+                const f = r._morphFaktor(A.aMorphWeight.getX(i), ecke[k].x, ecke[k].z);
+                return y + bary.getComponent(k) * (ecke[k].y + (t - ecke[k].y) * f);
+            }, 0);
+        };
+        const LS = [];
+        let [ohne, stufe, unterDecke, kante, kanteS] = [0, 0, 0, 0, null];
+        const strahl = (x, z, oben) => (rc.set(new T.Vector3(x, oben + 0.5, z), unten), (rc.far = 4), rc.intersectObjects(netze(x, z), false)[0]); // prettier-ignore
+        for (let sek = 0; sek < 12; sek++) {
+            for (let k = 0; k < 30; k++) leute(1 / 30);
+            for (const b of SS.liste) {
+                const g = b.leib;
+                if (!g || b.drinnen || b.amSteuer || Math.hypot(g.position.x - p0.x, g.position.z - p0.z) > 60) continue;
+                const [x, z, sohle] = [g.position.x, g.position.z, g.position.y - F * b.groesse];
+                const [wer, bei] = [`${b.rolle} #${b.heim}`, `${x.toFixed(1)}/${z.toFixed(1)}`];
+                // liegt die Karte mehr als STAND_SICHT_BAND neben dem Gesetz, liest sie der Stand-Leser nicht (`_standSicht`):
+                // darüber ist sie Decke (Höhle, die grobe Stufe über der Wand eines Planums) — „unter Decke“; darunter steht er an
+                // der Kante, die das Netz rundet (die Lippe eines Planums) — „an der Kante“, mit seinem Abstand zum Strahl als
+                // Zeuge; beide zusammen höchstens 2 % der Lesungen. Trägt ihn über der Karte die Oberkante einer Box
+                // (`_bewohnerTritt` am gezeichneten Boden, wie `_bewohnerGrund`: Sockel, Schwelle, Podest), steht er auf dem Bau
+                const karte = r._bodenSichtAt(x, z) ?? -Infinity;
+                if (karte - b.sohleG > A.STAND_SICHT_BAND) {
+                    unterDecke++;
+                    continue;
+                }
+                if (b.sohleG - karte > A.STAND_SICHT_BAND) {
+                    kante++;
+                    const h = strahl(x, z, sohle);
+                    const cm = h ? (sohle - gezeichnet(h)) * 100 : Infinity;
+                    if (!kanteS || cm > kanteS.cm) kanteS = { cm, wer, bei };
+                    continue;
+                }
+                const auf = Math.min(karte, b.sohleG);
+                if (r._bewohnerTritt(x, z, b.sohleG, auf) > auf + 1e-3) {
+                    stufe++;
+                    continue;
+                }
+                const h = strahl(x, z, Math.max(sohle, b.sohleG, karte));
+                if (!h) ohne++;
+                else LS.push({ cm: (sohle - gezeichnet(h)) * 100, geht: !!(b.weg && !b.da), wer, bei }); // prettier-ignore
+            }
+        }
+        const vS = LS.map((l) => Math.abs(l.cm)).sort((a, b) => a - b);
+        const schlimmS = LS.length ? LS.reduce((m, l) => (Math.abs(l.cm) > Math.abs(m.cm) ? l : m)) : null;
+        const stadt = {
+            n: LS.length,
+            ohne,
+            stufe,
+            unterDecke,
+            kante,
+            kanteWer: kanteS ? `${kanteS.wer} bei ${kanteS.bei} ${Math.round(kanteS.cm)} cm über dem Strahl` : "—",
+            gehend: LS.filter((l) => l.geht).length,
+            absP50: vS.length ? q(vS, 0.5) : null,
+            absP90: vS.length ? q(vS, 0.9) : null,
+            ueber3: LS.filter((l) => Math.abs(l.cm) > 3).length,
+            schlechtester: schlimmS ? Math.round(schlimmS.cm * 10) / 10 : null,
+            wer: schlimmS ? `${schlimmS.wer} bei ${schlimmS.bei} (${schlimmS.geht ? "gehend" : "stehend"})` : "—",
+        };
+        return {
+            stadt,
+            n: L.length,
+            gehend: L.filter((l) => l.geht).length,
+            median: q(v, 0.5),
+            p10: q(v, 0.1),
+            p90: q(v, 0.9),
+            absP90: q(v.map(Math.abs).sort((a, b) => a - b), 0.9),
+            ueber5: L.filter((l) => Math.abs(l.cm) > 5).length,
+            schlechtester: Math.round(schlimm.cm * 10) / 10,
+            wer: `${schlimm.wer} (${schlimm.geht ? "gehend" : "stehend"})`,
+        };
+    });
+
     // ── werkort (werk-am-ort, Meisterkarte 2 mensch.menge.bevoelkerung#2 „Stichproben-Personen ± 2 m angetroffen ≥ 20“): die
     // Stichprobe der Station an der vollen Stadt (`stadtAm`, dasselbe „dorf 7 300“ am Anker): 20 Personen über die Liste gestreut,
     // die Uhr springt auf 10 (über die Gegen-Stunde, wenn sie nah steht), jeder kommt an (das Werk der Leute ohne Zeit, bis die Zahl
@@ -2018,6 +2175,49 @@ async function menschBuehnen() {
                     }
                 }
             }
+            // DER AUSWEG IN RATEN (kollektiv-preis-1, der Preis der Station): die Wache prüft nach der Tat die Stände
+            // (`_bewohnerStandPruefen`) unter der EINEN Frist — ihr Schritt ist EIN Punkt des Auswegs (`_bewohnerAuswegGang`). Gemessen
+            // an den Ständen, deren Gesetz den Boden geht (der Posten, `gilt`: je 0,5 m `_koerperBodenUnter`), je zwei: der Gang vom
+            // Ursprung bis `spurAuswegM`, kein Punkt frei (die längste Suche) — die Proben des Gesetzes je Schritt (`next`). Täter
+            // (Selbsttest): „ausweg-512“ — der alte Gang, ein Schritt je 512 Punkten (an stadt-voll 90–234 ms in einem Takt)
+            const ausweg = { staende: 0, schritte: 0, proben: 0, max: 0, boden: 0, bodenMax: 0, msMax: 0, wer: [] };
+            {
+                const N = r._bewohnerNetz(S);
+                const [unter, eigenU] = [r._koerperBodenUnter, Object.prototype.hasOwnProperty.call(r, "_koerperBodenUnter")];
+                let gelesen = 0;
+                r._koerperBodenUnter = function (...a) {
+                    gelesen++;
+                    return unter.apply(this, a);
+                };
+                try {
+                    const gesehen = new Set();
+                    for (const b of L)
+                        for (const k of A.BEWOHNER.staende) {
+                            const st = b.orte[k], u = st && (st.ur || st);
+                            if (!st || gesehen.has(st) || typeof st.gilt !== "function" || ausweg.staende >= 2) continue;
+                            gesehen.add(st);
+                            const g0 = gelesen;
+                            st.gilt(u.x + 3, u.z);
+                            if (gelesen - g0 < 2) continue; // das Gesetz geht den Boden nicht
+                            ausweg.staende++;
+                            ausweg.wer.push(`${b.rolle}/${k} ${u.x.toFixed(1)}/${u.z.toFixed(1)}`);
+                            const gesetz = (x, z) => (ausweg.proben++, st.gilt(x, z));
+                            const gang = r._bewohnerAuswegGang(N, { x: u.x, z: u.z }, true, null, 0, () => false, A.BEWOHNER.spurAuswegM, gesetz, null); // prettier-ignore
+                            for (let w = { done: false }; !w.done; ) {
+                                const [p0, b0, t0] = [ausweg.proben, gelesen, performance.now()];
+                                w = gang.next();
+                                ausweg.schritte++;
+                                ausweg.msMax = Math.max(ausweg.msMax, +(performance.now() - t0).toFixed(2));
+                                ausweg.max = Math.max(ausweg.max, ausweg.proben - p0);
+                                ausweg.bodenMax = Math.max(ausweg.bodenMax, gelesen - b0);
+                            }
+                        }
+                } finally {
+                    ausweg.boden = gelesen;
+                    if (eigenU) r._koerperBodenUnter = unter;
+                    else delete r._koerperBodenUnter;
+                }
+            }
             const fx = pm.x + 2, fz = pm.z, o = { x: fx, z: fz };
             const lage = () => new Map(L.filter((b) => b.leib && !b.drinnen).map((b) => [b, { x: b.leib.position.x, z: b.leib.position.z }]));
             const abO = (p) => Math.hypot(p.x - o.x, p.z - o.z);
@@ -2111,7 +2311,7 @@ async function menschBuehnen() {
             }
             for (const R of Object.values(ringe)) (R.t = +(R.t / R.n).toFixed(2)), (R.ab = R.abN ? +(R.ab / R.abN).toFixed(2) : null);
             const imKreis = [...vor.values()].filter((p) => abO(p) <= 60).length;
-            return { anschluss, zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
+            return { ausweg, anschluss, zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
         };
         try {
             if (!taeter) return await lauf();
@@ -2126,6 +2326,36 @@ async function menschBuehnen() {
                     const nah = N.knoten.map((q, i) => ({ i, d: (q.x - p.x) ** 2 + (q.z - p.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, AnazhRealm.BEWOHNER.anschlussN); // prettier-ignore
                     const frei = nah.find((c) => !this._bewohnerWand(p, N.knoten[c.i]));
                     return frei ? frei.i : -1;
+                }], // prettier-ignore
+                // der alte Gang des Auswegs (bis kollektiv-preis-1): ein Schritt je 512 Punkten und je Punkt, der am Anschluss scheitert
+                "ausweg-512": ["_bewohnerAuswegGang", () => function* (N, o, ausDerWand = false, raum = null, rand = 0, frei = null, weit = AnazhRealm.BEWOHNER.auswegM, gesetz = null, amTuer = null) {
+                    const M = N.ausweg || (N.ausweg = new WeakMap());
+                    const m = M.get(o);
+                    if (m && m.stand === N.stand && m.x === o.x && m.z === o.z) return m.p;
+                    const BW = AnazhRealm.BEWOHNER;
+                    let [gefunden, punkte] = [null, 0];
+                    for (let r = 0.6, drin = 1; r <= weit + 1e-6 && !gefunden && drin; r += 0.6) {
+                        drin = gesetz ? 0 : 1;
+                        for (let i = 0, n = Math.max(12, Math.ceil((2 * Math.PI * r) / 0.6)); i < n && !gefunden; i++) {
+                            if (++punkte % 512 === 0) yield;
+                            const q = { x: o.x + Math.cos((i * 2 * Math.PI) / n) * r, z: o.z + Math.sin((i * 2 * Math.PI) / n) * r };
+                            if (gesetz) {
+                                if (!gesetz(q.x, q.z)) continue;
+                                drin++;
+                            }
+                            if (raum && raum(q)) continue;
+                            const g = this._imGrundriss(q.x, q.z, BW.saumM);
+                            if (g === "haus" || g === "bau") continue;
+                            if (frei && !frei(q)) continue;
+                            if (this._bewohnerWand(q, q, true, rand) || (!ausDerWand && this._bewohnerWand(o, q))) continue;
+                            if (!this._landAt(q.x, q.z, 0.2)) continue;
+                            const k = this._bewohnerAnschluss(N, q);
+                            if (k >= 0 && (!amTuer || amTuer(q, k))) gefunden = q;
+                            else yield;
+                        }
+                    }
+                    M.set(o, { p: gefunden, stand: N.stand, x: o.x, z: o.z });
+                    return gefunden;
                 }], // prettier-ignore
             })) {
                 const zurueck = [];
@@ -2238,6 +2468,9 @@ function menschUrteil(name, z, soll) {
         if (z.fehler) return soll(false, `schreck: ${z.fehler}`);
         const ringe = Object.entries(z.ringe || {}).map(([k, R]) => `${k} m ${R.n} (${R.t} s, erschrocken ${R.ab} s, ohne Tat weg ${R.vorher})`).join(" · "); // prettier-ignore
         soll(z.tat && z.zeugen >= 100, `Zeugen der Tat ${z.zeugen} (Soll ≥ 100) um ${z.uhr} Uhr, Tat ${z.tat}`);
+        // DER AUSWEG IN RATEN (kollektiv-preis-1): je Schritt des Gangs höchstens EINE Probe des Gesetzes — die EINE Frist schneidet nach ihr
+        const aw = z.ausweg || { staende: 0, wer: [] };
+        soll(aw.staende >= 1 && aw.proben >= 512 && aw.max <= 1, `Proben des Gesetzes je Schritt des Auswegs max ${aw.max} (Soll 1) — ${aw.proben} Proben in ${aw.schritte} Schritten an ${aw.staende} Ständen, deren Gesetz den Boden geht (${aw.wer.join(" · ") || "keiner"}; Soll ≥ 1 Stand, ≥ 512 Proben), Boden-Lesungen je Schritt max ${aw.bodenMax}, der längste Schritt ${aw.msMax} ms (_bewohnerAuswegGang)`); // prettier-ignore
         // DER ANSCHLUSS AUS DEM RASTER (flucht-anschluss): gleich der Reihe über alle, und keine Frage der Flucht über alle Knoten
         const an = z.anschluss || { n: 0, saaten: [], abweichend: [] };
         soll(an.saaten.length >= 1 && an.n >= 1000 && an.gleich === an.n && an.reiheGleich === an.n, `der Anschluss aus dem Raster gleich der Reihe über alle Knoten: ${an.gleich} von ${an.n} Punkten, die ${an.N} nächsten in derselben Ordnung ${an.reiheGleich} (${an.saaten.join(" · ") || "keine Saat"}; Soll ≥ 1 000 Punkte, alle gleich)${an.abweichend.length ? " — " + an.abweichend.join(" · ") : ""}`); // prettier-ignore
@@ -2258,6 +2491,13 @@ function menschUrteil(name, z, soll) {
         const N = z.nachlass || { heimImRegen: 0, umkehr: "ungemessen", wer: [] };
         soll(N.heimImRegen >= 20 && N.umkehr === 0, `der Regen lässt nach (0,45 → 0,05 in 2 s, 15 Uhr): ${N.umkehr} von ${N.heimImRegen} Heimgeschickten kehren mitten im Abschnitt um (${N.wer.join(" · ") || "—"})`); // prettier-ignore
         soll(k.gehende >= 20 && k.amPunkt >= WERKORT_AM_PUNKT * k.gehende, `der Gehende steht nicht am Punkt seiner Kette: ${k.amPunkt} von ${k.gehende} ± 2 m (Soll ≥ ${100 * WERKORT_AM_PUNKT} %), ${k.hinter} dahinter, ${k.vor} voraus — Abstand zum Punkt der Kette (dahinter +) p10 ${k.restM.p10} · Median ${k.restM.med} · p90 ${k.restM.p90} m (${k.restM.min} … ${k.restM.max})`); // prettier-ignore
+        return;
+    }
+    // DIE SOHLE AUF DEM GEZEICHNETEN BODEN (Lehre 22, leib.K2): p90 |Abstand| ≤ 5 cm, der Schlechteste ≤ 10 cm (Winter 1992)
+    if (name === "sohle") {
+        if (z.fehler) return soll(false, `sohle: ${z.fehler}`);
+        soll(z.gehend >= 10 && z.absP90 <= 5 && Math.abs(z.schlechtester) <= 10, `die Sohle des Bewohners über dem gezeichneten Boden: p90 |Abstand| ${z.absP90} cm, der Schlechteste ${z.schlechtester} cm an ${z.wer} (Soll ≤ 5 / ≤ 10; ${z.n} Lesungen, ${z.gehend} gehend, Median ${z.median} · p10 ${z.p10} · p90 ${z.p90} cm, ${z.ueber5} über 5 cm)`); // prettier-ignore
+        soll(z.stadt.n >= 40 && z.stadt.absP90 <= 3 && Math.abs(z.stadt.schlechtester) <= 10 && z.stadt.unterDecke + z.stadt.kante <= 0.02 * (z.stadt.n + z.stadt.unterDecke + z.stadt.kante), `Stadt: die Sohle des Bewohners auf dem Boden des Bilds (Strahl nach unten): p90 |Abstand| ${z.stadt.absP90} cm, der Schlechteste ${z.stadt.schlechtester} cm an ${z.stadt.wer} (Soll ≤ 3 / ≤ 10, neben dem Band ≤ 2 %; ${z.stadt.n} Lesungen im Umkreis 60 m, ${z.stadt.ohne} ohne Strahl, ${z.stadt.stufe} auf Stufe, ${z.stadt.unterDecke} unter Decke, ${z.stadt.kante} an der Kante (${z.stadt.kanteWer}), ${z.stadt.gehend} gehend, p50 ${z.stadt.absP50} cm, ${z.stadt.ueber3} über 3 cm)`); // prettier-ignore
         return;
     }
     // DIE WEGE (mensch.K3) je Siedlung — das Start-Dorf und die Stadt (Staffel 2: nH ≥ 27): keine Kapsel in einer Wand, jeder
@@ -2408,7 +2648,7 @@ module.exports = {
     BUEHNEN: `await (${menschBuehnen.toString()})();`,
     // DIE DORF-PROBEN (`startDorf`): ihr Start-Dorf bleibt in der Welt der Seite — sie laufen nach allen anderen, auch nach den
     // Lebens-Proben und den Proben der Städte (die Reihe des Laufs ist die Reihe von PROBEN, je Teil gefiltert)
-    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zielplan", "bewohner", "begegnung"],
+    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
     // DIE STADT DES MESSORTS (`stadtAm`) bleibt in der Welt der Seite wie das Start-Dorf: stadt und stadt-voll tragen denselben
     // Samen 7, 174 m auseinander — die kleine stünde im Grundriss der vollen (ihr Wege-Netz zerfiel in 30 Teile, die Seite hing
     // 900 s nativ). Wechselt der Messort von einem Lauf zum nächsten, fährt der Lauf in einer frischen Welt; `--ort` setzt den
@@ -2420,6 +2660,7 @@ module.exports = {
         seuche: "stadt-voll",
         zielplan: "stadt",
         bewohner: "stadt",
+        sohle: "stadt",
     },
     // die Probe mit EINEM Lauf im Selbsttest: alle ihre Täter in ihm, das Urteil je Täter an seiner Sicht (`sicht`)
     EIN_LAUF: ["bewohner", "begegnung"],
@@ -2465,6 +2706,10 @@ module.exports = {
             ["begegnung-bleibt", /der Zeuge weicht nicht/],
             ["begegnung-zugebaut", /kein freier Weg um den Zeugen/],
         ],
+        sohle: [
+            ["sohle-voxel", /die Sohle des Bewohners über dem gezeichneten Boden: p90 \|Abstand\| [\d.]+ cm, der Schlechteste -?[\d.]+ cm an \S+ #\d+ \((gehend|stehend)\)/], // prettier-ignore
+            ["sohle-stand-alt", /Stadt: die Sohle des Bewohners auf dem Boden des Bilds \(Strahl nach unten\): p90 \|Abstand\| [\d.]+ cm/], // prettier-ignore
+        ],
         werkort: [
             ["werk-netz", /der Gehende steht nicht am Punkt seiner Kette: \d+ von \d+/],
             ["regen-sofort", /der Regen lässt nach \(0,45 → 0,05 in 2 s, 15 Uhr\): [1-9]\d* von \d+ Heimgeschickten kehren/],
@@ -2477,6 +2722,7 @@ module.exports = {
         schreck: [
             ["kunde-takt", /Schreck-Front (999|\d{2,}(\.\d+)?) m\/s \(Soll 3–8\)/],
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
+            ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],

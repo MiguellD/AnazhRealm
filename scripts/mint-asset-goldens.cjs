@@ -5,7 +5,7 @@
 //
 //   node scripts/mint-asset-goldens.cjs           # mintet, wenn leer
 //   MINT_FORCE=1 node scripts/mint-asset-goldens.cjs   # bewusster Re-Mint (nur mit Absicht)
-const { runWithWorker, fingerprintMeshes, DATEN_KANAELE } = require("./lib/asset-worker-harness.cjs");
+const { runWithWorker, fingerprintMeshes, winterAufSommer, DATEN_KANAELE } = require("./lib/asset-worker-harness.cjs");
 const { hauptLauf, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben } = require("./lib/welt-boot.cjs");
 
 const PORT = Number(process.env.MINT_PORT || 4541);
@@ -14,7 +14,7 @@ const DIR = path.resolve(__dirname, "..", "spec", "asset-contract", "v1", "golde
 // Die kuratierte Fall-Liste (Playbook P1): die Baum-Presets über die Matrix + je 1 Nicht-Baum. Buche · Karst ·
 // stehendes Totholz tragen dieselbe Matrix wie jeder Baum — zwei
 // Samen × L0/L1/L2 × Sommer/Winter: der Laubfall, das kahle Totholz und das Bake-Subjekt der Karte sind eingefroren.
-const TREES = ["eiche", "fichte", "birke", "weide", "mammut", "tanne", "buche", "karst", "totholz", "kiefer", "erle"];
+const TREES = ["eiche", "fichte", "birke", "weide", "mammut", "tanne", "buche", "karst", "totholz", "kiefer", "erle", "palme", "zypresse"];
 const T_SEEDS = [7, 12345];
 // L1 ist eine GELIEFERTE Stufe (die Mittelfeld-Krone, Blattkarten bei Eiche/Birke) — eingefroren wie
 // L0/L2; gate:asset-contract misst an den L0/L1-Paaren die Budget-Deckung.
@@ -89,13 +89,18 @@ hauptLauf(async () => {
             fs.writeFileSync(path.join(DIR, key + ".json"), json + "\n");
             manifest.files[key + ".json"] = stammLib.sha(json);
         }
+        const sommerVon = {};
         for (const c of CASES) {
             const a = await build(c);
             if (!a.meshes || !a.meshes.length) throw new Error(`0 Meshes: ${fileFor(c)}`);
             const meshes = fingerprintMeshes(a.meshes); // byte-exakter Fingerabdruck (sha256/Puffer), nicht die Rohdaten
-            const rec = { cv: 1, presetId: a.presetId, seed: a.seed, lod: a.lod, meshes };
-            const json = JSON.stringify(rec);
+            const voll = { cv: 1, presetId: a.presetId, seed: a.seed, lod: a.lod, meshes };
             const f = fileFor(c);
+            // der Winter trägt jedes Mesh seines Sommers als Index (asset-worker-harness `winterAufSommer`; Sommer zuerst gemünzt)
+            const sommer = c.season === "winter" ? sommerVon[fileFor(Object.assign({}, c, { season: "summer" }))] : null;
+            const rec = sommer ? winterAufSommer(voll, sommer) : voll;
+            if (c.season === "summer") sommerVon[f] = voll;
+            const json = JSON.stringify(rec);
             fs.writeFileSync(path.join(DIR, f), json + "\n");
             manifest.files[f] = stammLib.sha(json);
             const verts = meshes.reduce((s, m) => s + (m.attrs.position ? (m.attrs.position.bytes / 12) | 0 : 0), 0);

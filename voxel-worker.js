@@ -1531,7 +1531,16 @@ function planetOrtAuftrag(msg) {
     const plan = planetPlanVon(msg.samen, msg.koerper);
     const P = self.__planetCore;
     const RAD = Math.PI / 180;
-    const S = P.planetScheibe(plan, msg.zeitMa);
+    // DIE RODUNG (karte2.leben.oeko.stoffe#5, planet-core `planetRodung`): die Frage trägt Rodungen [{ breite, laenge (Grad), radiusKm }] —
+    // dieselbe Scheibe, deren Rückführung über dem gerodeten Wald fällt; ohne sie die Scheibe selbst (der Gegenlauf)
+    const S0 = P.planetScheibe(plan, msg.zeitMa);
+    const S =
+        Array.isArray(msg.rodung) && msg.rodung.length
+            ? P.planetRodung(
+                  S0,
+                  msg.rodung.map((r) => ({ breite: r.breite * RAD, laenge: r.laenge * RAD, radiusKm: r.radiusKm }))
+              )
+            : S0;
     // das Δ misst gegen den Anker der HEIMAT (der Plan der Erde am selben Samen) — ein fremder Körper ändert den Ort, nie die Heimat
     const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, planetPlanVon(msg.samen));
     const p = {};
@@ -1546,6 +1555,9 @@ function planetOrtAuftrag(msg) {
         land: p.hoeheM > 0,
         hoeheM: p.hoeheM,
         kuesteKm: p.kont,
+        // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
+        // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
+        regen: { mm: o.regenMm, wald: o.wuchs.wald, windX: o.wetter.windX, windZ: o.wetter.windZ },
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
@@ -2139,10 +2151,11 @@ function applyStateSnapshot(snap) {
 function applyStateDelta(delta) {
     if (!delta) return;
     // Delta-Update: nur explizit gesetzte Felder werden ersetzt. voxelEdits wird
-    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit (append) — ohne Deckel, wie im Main.
+    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit — ohne Deckel, wie im Main, an SEINER Stelle der EINEN
+    // Folge (mp-folge, gelaende-core `editEinreihen`: Stempel und Schlüssel reisen mit) — dieselbe Liste wie im Haupt-Faden
     if (delta.voxelEditAppend) {
         if (!Array.isArray(state.voxelEdits)) state.voxelEdits = [];
-        state.voxelEdits.push(delta.voxelEditAppend);
+        G.editEinreihen(state.voxelEdits, delta.voxelEditAppend, editKarte, null);
         return;
     }
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die

@@ -447,6 +447,40 @@ function fingerprintMeshes(meshes) {
     });
 }
 
+// DER WINTER TRÄGT NUR, WAS DER WINTER ÄNDERT (landmarken-9, die Wachstums-Wand): ein Winter-Golden schreibt jedes Mesh, das
+// byte-gleich ein Mesh des Sommer-Goldens desselben Falls (Same, Stufe) ist, als dessen Index. Am 30.11. waren 134 von 214
+// Meshes der 66 Winter-Goldens solche Doppel (die Konifere wechselt im Winter nur die Farbe ihrer Krone, Rinde und Stamm nie),
+// 35 716 der 60 402 Atome ihrer Dateien; jede neue Gattung zahlte sie ein zweites Mal. Jedes Byte bleibt eingefroren: der EINE
+// Leser `goldenLesen` (gate:asset-contract) setzt das Sommer-Mesh an seinen Index, ein Index ohne Sommer-Mesh bricht beim
+// Namen, und ein voll geschriebenes Doppel steht in `doppel` (die Wand ROT), damit kein Winter den Sommer wieder abschreibt.
+const WINTER = /-winter\.json$/;
+const sommerName = (f) => f.replace(WINTER, "-summer.json");
+const meshNamen = (sommer) => (sommer ? sommer.meshes.map((m) => JSON.stringify(m)) : []);
+function winterAufSommer(rec, sommer) {
+    const ss = meshNamen(sommer);
+    return Object.assign({}, rec, {
+        meshes: rec.meshes.map((m) => (ss.includes(JSON.stringify(m)) ? ss.indexOf(JSON.stringify(m)) : m)),
+    });
+}
+function goldenAufloesen(f, rec, sommer) {
+    const meshes = rec.meshes.map((m, j) => {
+        if (!Number.isInteger(m)) return m;
+        if (!WINTER.test(f) || !sommer || !sommer.meshes[m])
+            throw new Error(`${f} Mesh${j}: Sommer-Index ${m} ohne Mesh im Sommer-Golden ${sommerName(f)}`);
+        return sommer.meshes[m];
+    });
+    const ss = meshNamen(WINTER.test(f) ? sommer : null);
+    const doppel = rec.meshes
+        .map((m, j) => [m, j])
+        .filter(([m]) => !Number.isInteger(m) && ss.includes(JSON.stringify(m)))
+        .map(([m, j]) => `${f} Mesh${j}: voll geschrieben, ist das Sommer-Mesh ${ss.indexOf(JSON.stringify(m))} — der Winter trägt es als Index`);
+    return { gold: Object.assign({}, rec, { meshes }), doppel };
+}
+function goldenLesen(dir, f) {
+    const sommer = WINTER.test(f) ? jsonLesen(path.join(dir, sommerName(f))) : null;
+    return goldenAufloesen(f, jsonLesen(path.join(dir, f)), sommer);
+}
+
 // DIE DREI DATEN-KANÄLE des EINEN Umschlags (get-book) und ihre eingefrorenen JSONs (Feld der Antwort → Golden-Name).
 const DATEN_KANAELE = [
     ["book", "recipes"],
@@ -568,6 +602,9 @@ module.exports = {
     KLASSE,
     runWithWorker,
     fingerprintMeshes,
+    winterAufSommer,
+    goldenAufloesen,
+    goldenLesen,
     DATEN_KANAELE,
     kanalImVm,
     kernKontext,
