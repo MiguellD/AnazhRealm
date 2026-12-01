@@ -1,5 +1,5 @@
---- a/meisterkarte-quelle/punkte/stationen/k2-same.js	2026-12-01 19:48:53.507479287 +0000
-+++ b/meisterkarte-quelle/punkte/stationen/k2-same.js	2026-12-01 19:48:53.523820520 +0000
+--- a/meisterkarte-quelle/punkte/stationen/k2-same.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
 @@ -3938,7 +3938,9 @@
      // S1 trägt die Station g1 (bestehend). S2 an der vollen Stadt: die Zellen des Trampelpfads (`worldMeta.tritt`, die Stufe der Zelle heute
      // > 0: `_trittStufe`, der Pfad, den der Boden zeigt und Wiese und Streu lesen) binnen 400 m der Siedlung, und je Zelle, ob sie auf einer
@@ -11,15 +11,17 @@
      LEITERN.push(
          leiter({
              leiter: "same.gedaechtnis.pfad",
-@@ -4005,12 +4007,14 @@
+@@ -4005,12 +4007,16 @@
                          return Math.hypot(x - ax - t * vx, z - az - t * vz);
                      };
                      const [cx, cz] = S ? [S.ox, S.oz] : [p.x, p.z];
 -                    const jetzt = r._trittJetzt(), F = wm.tritt || {};
-+                    // die Zellen des Felds: der Stand (`worldMeta.tritt`, die eigenen Tritte) und das Gedächtnis des Gangs der Orte
-+                    // (`S.gang`, `_trittGewohnt`) — gezählt in der Stufe, die der Boden zeichnet (`_trittZahl`: die Summe)
++                    // die Zellen des Felds: der Stand (`worldMeta.tritt`, die eigenen Tritte) und das Gedächtnis des Gangs DIESES Orts
++                    // (`S.gang`, `_trittGewohnt`) — gezählt in der Stufe, die der Boden zeichnet (`_trittZahl`: die Summe). Die Linien sind
++                    // die seiner Bewohner, so die Zellen: der Gang eines Nachbar-Orts binnen 400 m hätte keine Linie (am Dorf: 2 404 Zellen
++                    // von 362 fremden Bewohnern, 41,2 % statt 85,6 %)
 +                    const F = new Set(Object.keys(wm.tritt || {}));
-+                    for (const X of (r._bewohnerSiedlungen || new Map()).values()) for (const key of (X.gang && X.gangListe === X.liste ? X.gang.keys() : [])) F.add(key);
++                    if (S && S.gang && S.gangListe === S.liste) for (const key of S.gang.keys()) F.add(key);
                      let zellen = 0, auf = 0;
 -                    for (const key in F) {
 -                        const [n, t] = F[key];
@@ -30,7 +32,7 @@
                          const x = (i + 0.5) * TR.zelleM, z = (j + 0.5) * TR.zelleM;
                          if (Math.hypot(x - cx, z - cz) > o.R) continue;
                          zellen++;
-@@ -4023,7 +4027,8 @@
+@@ -4023,7 +4029,8 @@
                      const wagen = (s.architectures || []).filter((e) => e && /^fahrzeug_/.test(e.type)).length;
                      return {
                          siedlung: S && S.key, abstand: Math.round(dS), leiber: S ? zahl(S) : 0, leiberAlle, wagen, linien: linien.length, nah,
@@ -40,7 +42,7 @@
                      };
                  }
                  await L.ort("stadt-voll", "third");
-@@ -4034,7 +4039,7 @@
+@@ -4034,7 +4041,7 @@
                      L.gemessen(2, { pfad_pct: z.pct, leiber: z.leiber }, {
                          erzeugt: z.tage,
                          welt: { pfad_zellen: z.zellen },
