@@ -73,6 +73,7 @@ const DAUER_S = {
     mengebild: 458,
     schreck: 664, // kollektiv-preis-1: der vierte Lauf (Täter ausweg-512) zum Preis eines der drei — 498 × 4/3 (flucht-anschluss: OMEN 453 s)
     seuche: 344,
+    zug: 171,
     gehege: 67,
     erbe: 83,
     muster: 131,

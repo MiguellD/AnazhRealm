@@ -2104,6 +2104,91 @@ async function menschBuehnen() {
         }
     });
 
+    // ── zug (mensch.menge.kollektiv#3, Koordinator 1.12. 21:10 am Bild der GPU: „der Fest-Zug geht als Säule quer über die WIESE
+    // neben der gepflasterten Gasse"): DER ZUG GEHT AUF DEM PFLASTER — die volle Stadt am Fest-Tag (menge-core `ZUG.festTag`) zur
+    // Uhr jenes Bilds (17,3), jeder kommt an (der Zug stellt jeden Gerufenen an seinen Platz der Stunde), dann 5-Spiel-s-Schritte
+    // im Takt des Spiels, bis keiner mehr ankommt; gezählt je Gerufenem mit Leib draußen der Belag unter seinem Fuß aus den Bytes,
+    // die der Boden-Shader zeichnet (`_wegeBelagAt`) — sein stärkster Kanal ist `ZUG.belag`. Täter `zug-erde`: das Netz ohne
+    // Belag (jeder Knoten „pflaster", der Stand vor koerper-kern-1 Kopf 3 — der kürzeste Weg über die Gassen aus Erde: 749 von
+    // 1 213 Leibern auf Erde, im Bild der GPU Rasen neben der Straße)
+    await buehne("zug", async () => {
+        const G = await stadtAm("stadt-voll", "zug");
+        if (G.fehler) return G;
+        const S = G.S;
+        const MC = window.__mengeCore;
+        if (!MC || typeof r._zugZensus !== "function") return { fehler: "die Welt trägt keinen Zug (menge-core.js oder Siedlung/zug fehlt)" }; // prettier-ignore
+        const ZG = MC.ZUG;
+        const tag0 = s.dayLengthMinutes;
+        s.dayLengthMinutes = A.DAY_LENGTH_DEFAULT_MINUTES;
+        try {
+            const stunde = () => (((s.timeOfDay % 1) + 1) % 1) * 24;
+            const ankunft = () => {
+                for (let m = Infinity, still = 0, n = 0, k; still < 5 && n < 3000 && (k = (leute(0), r._weltOffen().leute)); m = k, n++)
+                    still = k < m ? 0 : still + 1;
+            };
+            const lauf = async () => {
+                if (S.zug) r._zugAus(S); // (ein Zug eines früheren Laufs fällt: der Lauf legt ihn neu an)
+                r.setTimeOfDay(5 / 24, "regler");
+                const tg = Math.floor(r._weltTag());
+                r._weltUhrNimm(s.spielZeit + ((((ZG.festTag - tg) % ZG.jeTage) + ZG.jeTage) % ZG.jeTage) * r._kalender().tagS);
+                ankunft();
+                r.setTimeOfDay(17.3 / 24, "regler");
+                ankunft();
+                let uhr = performance.now();
+                for (let w = 0; w < 12 && S.zug && S.zug.zug && S.zug.zug.some((b) => b.ankunft); w++)
+                    for (let k = 0; k < Math.round(5 / A.TAKT_DECKEL_S); k++) {
+                        uhr += A.TAKT_DECKEL_S * 1000;
+                        r._gameLoopTick(uhr);
+                        await sleep();
+                    }
+                const Z = S.zug;
+                const tag = Math.floor(r._weltTag()) % ZG.jeTage;
+                if (!Z || !Z.gilt) return { fehler: `kein Zug am Fest-Tag ${tag} (${(Z && Z.ohne) || "ohne Zug"})` };
+                const B = {};
+                const fremd = {};
+                let [n, auf, offen, erster] = [0, 0, 0, null];
+                for (const b of Z.zug) {
+                    if (b.ankunft) offen++;
+                    const g = b.leib;
+                    if (!g || b.drinnen) continue;
+                    n++;
+                    r._wegeBelagAt(g.position.x, g.position.z, B);
+                    const k = Object.keys(B).reduce((m, q) => (B[q] > (m ? B[m] : 0) ? q : m), null) || "kein Belag";
+                    if (k === ZG.belag) auf++;
+                    else {
+                        fremd[k] = (fremd[k] || 0) + 1;
+                        erster = erster || `${b.rolle} #${b.heim} bei ${g.position.x.toFixed(1)}/${g.position.z.toFixed(1)} auf ${k}`;
+                    }
+                }
+                return { tag, uhr: +stunde().toFixed(2), gerufen: Z.zug.length, n, auf, offen, fremd, erster, R: Math.round(Z.R) };
+            };
+            if (!taeter) return await lauf();
+            const sicht = {};
+            for (const [t, [name, fn]] of Object.entries({
+                // das Netz ohne Belag: jeder Knoten trägt das Pflaster, die Route nimmt den kürzesten Weg über das ganze Netz
+                "zug-erde": ["_zugAnlegen", (f) => function (S2) {
+                    const kn = this._bewohnerNetz(S2).knoten;
+                    const alt = kn.map((q) => q.belag);
+                    for (const q of kn) q.belag = window.__mengeCore.ZUG.belag;
+                    try {
+                        return f.apply(this, arguments);
+                    } finally {
+                        kn.forEach((q, i) => (q.belag = alt[i]));
+                    }
+                }], // prettier-ignore
+            })) {
+                const zurueck = [];
+                decke(name, fn, zurueck);
+                if ([].concat(taeter).includes(t)) sicht[t] = await lauf();
+                for (const f of zurueck) f();
+            }
+            if (S.zug) r._zugAus(S);
+            return { sicht };
+        } finally {
+            s.dayLengthMinutes = tag0;
+        }
+    });
+
     // ── schreck (mensch.menge.kollektiv#2): DIE SCHRECK-FRONT am Markt der vollen Stadt — der Rumpf der Station (punkte-maschine
     // meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js `SCHRECK`, ihre Uhr `STADT` aus k2-mensch-geist.js) wörtlich: um 10 Uhr,
     // der Gegenlauf 2 Spiel-s ohne Tat, dann die Tat 2 m neben dem Spieler am Platz (`damageCreature` vom Spieler), 6 Spiel-s im Takt
@@ -2455,6 +2540,13 @@ function menschUrteil(name, z, soll) {
         const g = z.regen || { anteil: "ungemessen", einkauf: 0, heim: 0 };
         soll(g.einkauf >= 20 && g.anteil >= MENGEBILD_ABSAGE[0] && g.anteil <= MENGEBILD_ABSAGE[1], `Einkäufer, die der Regen 0,6 heim schickt: ${g.heim} von ${g.einkauf} (Anteil ${g.anteil}, Soll ${MENGEBILD_ABSAGE.join("–")}: Cools 2010 sagt 16,2 % ab), im Niesel ${g.niesel}`); // prettier-ignore
     }
+    // DER ZUG AUF DEM PFLASTER (kollektiv#3, das Bild der GPU am Fest-Tag): jeder Gerufene steht draußen auf dem Belag des Zugs
+    if (name === "zug") {
+        if (z.fehler) return soll(false, `zug: ${z.fehler}`);
+        soll(z.offen === 0 && z.n >= 100, `Gerufene des Zugs mit Leib draußen ${z.n} von ${z.gerufen}, ${z.offen} kommen noch an (Soll ≥ 100, 0 offen) am Fest-Tag ${z.tag} um ${z.uhr} Uhr`); // prettier-ignore
+        soll(z.auf === z.n, `der Zug geht neben dem Pflaster: ${z.n - z.auf} von ${z.n} Leibern auf ${JSON.stringify(z.fremd)} (Soll 0; der erste: ${z.erster}), Route ${z.R} m`); // prettier-ignore
+        return;
+    }
     // DIE SEUCHE (seuche#2): ≥ 100 im Ausbruch, die Kurve S-I-R, R0 im Band des Erregers, und jeder Kranke des Tags krank im Satz
     // und daheim
     if (name === "seuche") {
@@ -2650,7 +2742,7 @@ module.exports = {
     BUEHNEN: `await (${menschBuehnen.toString()})();`,
     // DIE DORF-PROBEN (`startDorf`): ihr Start-Dorf bleibt in der Welt der Seite — sie laufen nach allen anderen, auch nach den
     // Lebens-Proben und den Proben der Städte (die Reihe des Laufs ist die Reihe von PROBEN, je Teil gefiltert)
-    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
+    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zug", "zielplan", "bewohner", "begegnung", "sohle"],
     // DIE STADT DES MESSORTS (`stadtAm`) bleibt in der Welt der Seite wie das Start-Dorf: stadt und stadt-voll tragen denselben
     // Samen 7, 174 m auseinander — die kleine stünde im Grundriss der vollen (ihr Wege-Netz zerfiel in 30 Teile, die Seite hing
     // 900 s nativ). Wechselt der Messort von einem Lauf zum nächsten, fährt der Lauf in einer frischen Welt; `--ort` setzt den
@@ -2660,6 +2752,7 @@ module.exports = {
         mengebild: "stadt-voll",
         schreck: "stadt-voll",
         seuche: "stadt-voll",
+        zug: "stadt-voll",
         zielplan: "stadt",
         bewohner: "stadt",
         sohle: "stadt",
@@ -2726,6 +2819,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
+        zug: [["zug-erde", /der Zug geht neben dem Pflaster: [1-9]\d* von \d+ Leibern auf \{"erde"/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

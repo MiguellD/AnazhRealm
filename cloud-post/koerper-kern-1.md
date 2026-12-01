@@ -216,6 +216,11 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   (die Spitze steht um 17,4 am Platz). OFFEN: das Bild des Zugs von oben UND auf Augenhöhe — der Probe-Ruf kennt nur
   `bild:<ort>@<uhr>` (ein gewöhnlicher Tag, die Kamera der Orts-Tafel) und `gate:`; die Linse des Zug-Bilds (`diag-zug-bild.cjs`,
   leser-mensch-1) steht nicht auf main. Landet es, ruft mein Kopf es; Messname `zug-bild nah · tief` und der Belag unter der Säule.
+  DIE LINSE (Gebot 10, Familie Kreatur-Takt): die Probe `zug` (scripts/lib/kreatur-mensch.cjs, `node scripts/diag-kreatur-takt.cjs
+  --proben zug`, 171 s) stellt die volle Stadt auf den Fest-Tag zur Uhr des Bilds, jeder kommt an, und zählt je Gerufenem den
+  gezeichneten Belag unter seinem Fuß (`_wegeBelagAt`) — GRÜN 1 235 von 1 235 auf Pflaster; ihr Täter `zug-erde` (das Netz ohne
+  Belag: die Route über jede Kante, auch die Gassen aus Erde) fällt ROT beim Namen — „der Zug geht neben dem Pflaster: 307 von
+  1 232 Leibern auf {"erde":307} (der erste: kaufhaus #379989 bei 848.1/441.5 auf erde)" (Selbsttest `--selftest --proben zug` GRÜN).
 - Der Händler hinter dem Stand um 19,2 Uhr: das Gesetz (`TAGES_GESETZ.rollen.haendler` werk 7–18,5) schließt den Stand vor der
   Szene; ohne Band mit Zahl (die Feierabend-Glocke im Sommer) rücke ich die Stunde nicht — OFFEN, Messname „am Stand n" im Bild.
 
