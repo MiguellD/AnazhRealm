@@ -138,4 +138,21 @@ cloud-post/gegenstelle-1-bild/ (am Messort dorf, B an der Pose von A: die Bewohn
 Pflicht-Wänden von stamm/siedlung-* (gate:pruefbuehne-licht · gate:weltbild-frost:echt · gate:studio-begehen) und der neue Grund
 ff161c95 (Kopf 2 als Kind von Kopf 1).
 
+## Schlusseintrag der Bahn (1.12., 12:05 UTC) — Wartezimmer läuft bis 12:55
+
+Geschnitten: DIE KUNDE im Stamm über das eigene Modul `stamm/siedlung-kunde.js` (Siedlung/kunde: `_kundeAkte` · `_kundeGesehen` ·
+`_kundeHoert`) — die Akte mit Wer · Was · Wo, der Augenzeuge im Gedächtnis, die gehörte Kunde der Geborenen bei B; der alte Zwilling
+fiel im selben Kopf (Absenz-Grep 0). Gemessen (Null-Renderer, Lauf der Linse gegenstelle.cjs, GRÜN 126,6 s): Zeugen bei B 0 → 6 von 6,
+Taten richtig genannt 0 → 10 von 10, Akten mit Wer/Wo 0 → 10, Begegnungs-Scheu 0 % → 100 % (= 100 pp), Raum der Hörenden 0,5 → 2,38 m.
+Offen mit Adresse: `kundeVerzugMs` (stamm/feld-dsl.js NON_BROADCASTABLE_OPS; Weg: ein Welt-Akt der Kunde über `p2pBroadcastDsl`) ·
+`rufBegegnungPp` nach Wer (`ruf`, `meidet` ohne Leser) · Legende #5–#7 · `worlds/kunde/` · das Bildpaar `kundeFurchtM` unter
+cloud-post/gegenstelle-1-bild/ und der Probe-Ruf mit den Pflicht-Wänden (gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
+gate:studio-begehen): alle vier brauchen den Browser mit GPU (`art: "linse"`); hier stürzt der GPU-Prozess unter swiftshader ab
+(„Instance dropped in popErrorScope“ nach 227 s), und kein Rechner des Schöpfers ist an die Sitzung gebunden — die Bahn fährt sie
+am Gerät. Darum bleibt Kopf 2 WIP (Regel 10:59: buchbar < 2 vollständig belegt) und setzt noch nicht auf ff161c95.
+Kopf: der Zweig `gegenstelle-1-wip` (40 Hex im Commit dieses Eintrags; Vorgänger d6bbf88ae1596c2b8d72479c00d8004070f790ed);
+Abgabe-Kopf `gegenstelle-1` = 704ce9debe087121949237a20fe31c1cb1ce0bd5.
+Beanspruchte Sprossen: `karte2.erleben.kopplung.geteilter-sinn#2` und `#4` (Kandidat S2/S4 unter cloud-post/gegenstelle-1-station/,
+Diff gegen bcc49f83, Zweig `punkte-maschine`).
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
