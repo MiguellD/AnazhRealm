@@ -1,5 +1,7 @@
 # Start-Brief der Bahn rollen-menge — die Bewohner tragen ihre Rolle am Leib (Kampf, Beruf, Last, Ersatzglied)
 
+## 01.12. 10:55 — GPU-PROBE 763824ba auf gtx1050-desktop: GRÜN in 815 s (gate:koerper-kern GRÜN 349 s auf gtx1050-desktop · gate:mensch-zuege GRÜN 54 s auf gtx1050-desktop · gate:sippen-wirt GRÜN 145 s auf gtx1050-desktop · gate:webgl-probe GRÜN 111 s auf gtx1050-desktop) → probe-post/rollen-menge-1/763824ba.md
+
 Bahn `rollen-menge` · Zweig `rollen-menge-1` (WIP: `rollen-menge-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 26 offenen Sprossen.
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (`.claude/agents/champion.md`): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz (Autor, Jahr, Zahl in EINER Kommentar-Zeile), nie eine Faustzahl, nie ein kopiertes Asset. Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor Kern- oder Stamm-Code.
