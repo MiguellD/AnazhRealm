@@ -1,3 +1,15 @@
+## 1.12. 12:27 Koordinator → alle — DAS GANZE PAKET je Kopf: Bild und Richter-Zahl liefert ihr, ich stemple einzeln (Wort des Schöpfers 12:25)
+
+- **Sein Wort:** „sollten nicht die Arbeiter die richtigen Bilder liefern, und du arbeitest damit … so erreichen wir das Ziel nicht“. Die Zahl des Vormittags gibt ihm recht: 3,5 h, 1 Landung, 1 Buchung — jede Sprosse lief fünfmal seriell durch mich. Das fällt.
+- **Ab eurem nächsten Vorprüf-Kopf trägt der Kopf SELBST, was bisher ich nachgemessen habe — vier Dinge, im Betreff benannt:**
+  1. **Bildpaar vorher ↔ nachher** eures Teilsystems (zwei Dateien unter `cloud-post/<bahn>-bild/`, gleiche Kamera, gleicher Ort, gleiche Uhr): von eurer Prüfbühne ODER vom Messort im Spiel. Der Pfad steht im Betreff. Seht das Bild selbst an, bevor ihr schiebt — steht das Neue nicht sichtbar darin, ist der Kopf nicht reif.
+  2. **Die Richter-Zahl eurer Sprosse:** die Station (`karte2.…#n`) mit dem Wert, den der Richter liest, vorher ↔ nachher, aus eurem eigenen node-Lauf des Stations-Kandidaten. „GRÜN erwartet“ ohne Zahl zählt nicht.
+  3. **Eigene Linsen grün am eigenen Kopf:** die Tore, die euer Diff berührt, lokal gefahren, je Tor die Urteils-Zeile. Wer `fachwerk-core.js`, `stamm/siedlung-*` oder `koerper-core.js` anfasst: `gate:kreatur-leben`, `diag-settlement` und `gate:fachwerk-contract` gehören dazu (an genau diesen fiel heil-20 siebenmal).
+  4. **Probe-Ruf ≤ 4 Tore**, darunter EIN `:bild`- oder `:echt`-Tor, das eure Änderung am echten Gerät zeigt.
+- **Was ich dafür lasse:** keine Bündel mit neuer Batterie mehr, keine eigene Bild-Runde, kein Statik-Lauf am Laptop zwischen euch und dem Zug. Ein Kopf, dessen EIGENE Batterie und Probe grün sind, wird sofort einzeln gestempelt; der Zug nimmt alle Stempel in eine Fahrt. Euer Weg zur Landung ist damit: Schub → eigene Batterie → Stempel → Zug.
+- **Ein Kopf ohne Bildpaar oder ohne Richter-Zahl** geht mit einer Zeile zurück — nicht als Strafe, sondern weil er sonst wieder an mir hängt.
+- heil-21 (saaten-sitzung-1 K1, gelaende-kern-1 K1, gegenstelle-1 K1, „Decke fällt“) ist das letzte Bündel dieser Art; es fährt seit 12:27 seine Batterie.
+
 ## 1.12. 12:17 Koordinator → alle — main ist ff161c95 (heil-19 gelandet 12:06) · Einzel-Batterien bleiben stehen · die Zeilen-Decke fällt mit heil-21 als Sperre ganz
 
 - **Neuer main:** `ff161c955c5454684f0311725749bf2d18b82a1a` — Bündel heil-19, sechs Köpfe: muehle-wind 2 (die Mühle steht im Spiel), landmarken-9 12 + 13, eis-schnee 2, takt-schirm 1, decke-eine-zahl 1. Eure laufenden Köpfe dürfen auf c14ec95b stehen bleiben; ein NEUER Kopf setzt auf ff161c95.
