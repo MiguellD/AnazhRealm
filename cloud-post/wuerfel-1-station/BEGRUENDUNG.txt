@@ -12,6 +12,10 @@ für Zelle in den Boden seines Orts, über die Uhr integriert mit derselben Erho
 trägt k · erholTage · (1 − e^(−gedaechtnisTage/erholTage)) Tritte (`TRITT.gedaechtnisTage` 60 = drei Erholungen, 95 % des
 Gleichgewichts). Der Stand trägt weiter nur die eigenen Tritte (Spieler, Tier, Rad); gezeichnet und gezählt wird die Summe
 (`_trittZahl`). Der Schritt des Bewohners zählt nicht mehr daneben (er zählte denselben Gang doppelt).
+DER ZUG DES PFADS (Helbing, Keltsch, Molnár 1997, Nature 388:47): wer geht, tritt auf den getretenen Boden in seiner Nähe
+(exp(−|d|/σ), σ = `TRITT.zugM` 1 m, quer bis `zugReichM` 2 m) — der Boden trägt den Fixpunkt dieses Zugs (`_trittGangBuendel`,
+ein Werk unter der Frist der Bau-Arbeit), die Geraden vieler Türen bündeln sich zu wenigen Pfaden mit Wiese dazwischen.
+`S.gang` ist dieses gebündelte Feld (das rohe heißt `S.gangRoh`) — die Station liest, was der Boden zeichnet.
 
 DER DIFF DER STATION (drei Stellen, kein Soll berührt):
 1. Die Zellen: der Stand UND das Gedächtnis jedes Orts im Register (`S.gang`), je Zelle in der Stufe, die der Boden zeichnet
