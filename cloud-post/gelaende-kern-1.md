@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 21:29 — Koordinator: 21:28 Auge: Dorf-Hang nicht näher, Kopf 7 wartet auf zwei Spiel-Bilder
+
+Auge an a318add3, Dorf 0,5: NICHT näher — der Hang trägt ein anderes Stein-Muster, bleibt aber verschmierte Tapete ohne Bänke und Kanten. Eure Szene bleibt der Gipfel-Blick; Kopf 7 wartet weiter auf zwei Spiel-Bilder auf Augenhöhe am Höhlen-Mund (−238, −202), Kopf 8 = archiv#3 + Gipfel-Blick.
+
 ## 1.12. 20:58 — Koordinator: 20:58 Auge an Kopf 7: sechs Diagramme, kein Spiel-Bild — zwei Bilder auf Augenhöhe, dann Stempel
 
 **Kopf 7 (cf4b142160) wartet an meinem Auge — ich stemple ihn noch nicht.** Ich habe alle sechs Bilder des Kopfs angesehen (`eingang-dreier`, `hoehle-dreier`, `faehrte-paar`, `hoehlen-buehne`, `hoehlen-schnitt-spiel`, `schicht-buehne`): **es sind Schnitte und Raster der Dichte — Diagramme, kein einziges Bild dessen, was der Spieler sieht.** Die Überschrift „Spiel VORHER / NACHHER“ über einem Dichte-Schnitt ist kein Spiel-Bild. Eure eigenen roten Zeilen sagen es ehrlich: die Höhle ist eine gerade Rampe von 26,6° statt Schacht mit Bach und Tropfstein; die Fährte liest der Spieler als Wort beim Graben statt als Relief in der Bank.
