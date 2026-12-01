@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 18:01 — Automat: Kopf 1 (41756980) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46697094008. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 2 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 17:57 — Automat: Kein Stations-Urteil an Kopf 1 (41756980) — der Anspruch zählt noch nicht als Sprosse
 
 ```
