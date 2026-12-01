@@ -54,7 +54,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
 - unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
-- Station nicht gefahren: `node punkte.cjs liste` verlangt den Spiel-Klon im Zweig `punkte-maschine` (im Container 115 s ohne Urteil).
+- Station nicht gefahren: der Läufer der Liste im Zweig `punkte-maschine` verlangt den Spiel-Klon (im Container 115 s ohne Urteil).
 
 ## Status
 

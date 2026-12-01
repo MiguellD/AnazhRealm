@@ -718,18 +718,20 @@ class AnazhRealm_gelaende_chunks {
             const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
             const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
             if (!je.has(key)) {
-                const p = Promise.all(
-                    globalThis.__gelaendeCore
-                        .schichtZeiten(o.zeitMa)
-                        .map((z) =>
-                            this._planetAuftrag(
-                                { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
-                                leser
+                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
+                je.set(
+                    key,
+                    Promise.all(
+                        globalThis.__gelaendeCore
+                            .schichtZeiten(o.zeitMa)
+                            .map((z) =>
+                                this._planetAuftrag(
+                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                                    leser
+                                )
                             )
-                        )
-                ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel));
-                je.set(key, p);
-                p.catch(() => je.get(key) === p && je.delete(key));
+                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                );
             }
             return je.get(key);
         });
