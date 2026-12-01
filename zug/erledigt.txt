@@ -3524,3 +3524,4 @@ omen-gtx-gtx-ff161c95-w161654-1-ff161c95 UNGEMESSEN 0 GRÜN / 0 ROT / 7 UNGEMESS
 2026-12-01 19:33 RUNDE 63 ALARM gtx: PUSH ROT ff161c95 gtx-ff161c95-w164736-1 runde.cjs push-pfade Exit 137 ohne Zeile — laeuft 37/229, Station karte2.same.entfaltung.schirm#1, Kopf ff161c95; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-01 19:33 landung Runde 63 am ff161c95: misst 6 von 229 Stationen (vorn; 38 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-12-01 19:45 RUNDE 63 ALARM radeon: ohne Fortschritt seit 140 min (weicht, 16/45, Station -, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
+2026-12-01 20:04 RUNDE 63 ALARM gtx: ohne Fortschritt seit 17 min (laeuft, 39/229, Station karte2.mensch.wirtschaft.handel#2, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
