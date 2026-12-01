@@ -28,6 +28,7 @@ require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
 require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
+require("../fachwerk-core.js"); // die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)
 const RS = require("./lib/reihen-spektrum.cjs"); // der Leser der Reihen im Bild (C7, die Station frucht S1)
 const core = globalThis.__koerperCore;
@@ -227,13 +228,15 @@ const verbKlassen = (P, H, stunde = 12, O = { heim: {}, werk: {}, platz: {}, mah
 //      Lebenslaufs (LEIB_LAUF, ±3σ binomial), die Last genau beim Einkauf; jeder Leib mit Zustand geht im Band seines Zustands
 //      (`leibSatzBand`), langsamer als gesund (`leibSatzTempo`) und steht unterwegs in seinem Namen (`tagesHaltung`).
 //   L9 die Hand am Werk (rollen-menge — mensch.wirtschaft.beruf 2): je Beruf der Handlung (LEIB_SATZ.handlung) am Werk über
-//      `_bewohnerGemuet` sein Name — Soll: ≥ 10 Namen (die Station) und je Wort der Handlung ein eigenes Profil (`leibSatzProfil`).
+//      `_bewohnerGemuet` sein Name — Soll: ≥ 10 Namen (die Station) und je Wort der Handlung ein eigenes Profil (`leibSatzProfil`);
+//      die Arbeit liegt vor dem Leib: der Winkel, den das Profil jedes Namens am Werk vom Lot nennt (armL/armR gegen idle, wie
+//      gate:mensch-anatomie ihn liest), bleibt im Band der Ruhe (ARM_RUHE.spreizGrad) — sonst steht die Menge in der A-Haltung.
 // Täter (Selbsttest, je beim Namen): „alt“ (die Haltung aus Akt und Rolle, vor leib-liest-satz) → ROT an L1 · „ohneStufe“ (der
 // Satz ohne Übung) → ROT an L2 · „einmalRate“ (die Rate liest das Können einmal beim Anlegen, vor leib-liest-satz) → ROT an L3 ·
 // „ohneWetter“ (der Schnitt der Epoche, vor leib-liest-satz) → ROT an L4 · „ohneZeile“ (der Satz ohne die Namen) → ROT an L5 ·
 // „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6 · „ohneZustand“ (der Lebenslauf
 // ohne Last, Wunde und Ersatzglied, vor rollen-menge) → ROT an L8 · „werkGleich“ (der Leib am Werk ohne seinen Beruf, vor rollen-menge)
-// → ROT an L9.
+// → ROT an L9 · „werkSpreizt“ (der Ausrufer hebt den Arm seitlich, Vorprüf-Kopf rollen-menge 1: 52°) → ROT an L9.
 const SATZ_LAGEN = ["pullover", "poncho", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
 function satzUrteil(mutante = null) {
     const path = require("path");
@@ -251,6 +254,7 @@ function satzUrteil(mutante = null) {
         // (kunst-am-leib 3) das Brett im Leib des Werks: der Spieler am Brett steht wie der Handwerker (der Stand von Kopf 2)
         if (mutante === "standbildWieMeister") { const pr = K.leibSatzProfil, keys = Object.keys(K.LEIB_SATZ.koennen.pose), merk = new Map(); K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); if (typeof nm !== "string" || !p || !/lehrling|geselle/.test(nm)) return p; if (!merk.has(p)) { const q = pr(M, nm.replace(/lehrling|geselle/, "meister")); merk.set(p, Object.freeze(Object.assign({}, p, Object.fromEntries(keys.map((k) => [k, q[k]]))))); } return merk.get(p); }; } // prettier-ignore
         if (mutante === "ohneZustand") { const ll = P._bewohnerLeibLauf; P._bewohnerLeibLauf = function (S, b, f) { return f === "waffe" ? ll.call(this, S, b, f) : null; }; } // prettier-ignore
+        if (mutante === "werkSpreizt") { const pr = K.leibSatzProfil; K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); return p && typeof nm === "string" && nm.split(K.LEIB_SATZ.trenner).includes("ausrufen") ? Object.assign({}, p, { armR: p.armR + 0.9 }) : p; }; } // prettier-ignore
         if (mutante === "werkGleich") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt, ro, satz && Object.assign({}, satz, { beruf: null })); } // prettier-ignore
         if (mutante === "brettWieWerk") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt === "brett" ? "arbeit" : akt, ro, satz); } // prettier-ignore
         // (kunst-am-leib 2) die Kunst hängt am Tor der Rolle: die Rolle ohne Haltung steht in jedem Akt neutral, auch im Zweikampf (der Stand vor Kopf 2)
@@ -498,7 +502,13 @@ function satzUrteil(mutante = null) {
         werkN.set(nm, JSON.stringify(profil(nm)));
     }
     const worte = new Set(Object.values(K.LEIB_SATZ.handlung)).size;
-    aus.werk = { namen: werkN.size, profile: new Set(werkN.values()).size, worte };
+    const [idle, oben, spreiz] = [K.MOTION.idle, K.ARM_RUHE.spreizGrad[1], []];
+    for (const nm of werkN.keys()) {
+        const p = profil(nm), g = Math.max(...["armL", "armR"].map((k) => ((p[k] - idle[k]) * 180) / Math.PI)); // prettier-ignore
+        if (g > oben) spreiz.push(`${nm} ${g.toFixed(0)}°`);
+    }
+    aus.werk = { namen: werkN.size, profile: new Set(werkN.values()).size, worte, spreiz: spreiz.length };
+    if (spreiz.length) rot.push(`L9 die Hand am Werk spreizt den Arm über die Ruhe: ${spreiz.slice(0, 3).join(" · ")} > ${oben}° vom Lot (die A-Haltung der Menge, gate:mensch-anatomie haltung.band) — Täter: koerper LEIB_SATZ.werk (die Pose des Worts)`); // prettier-ignore
     if (werkN.size < 10 || aus.werk.profile < worte) rot.push(`L9 die Hand am Werk folgt dem Beruf nicht: ${werkN.size} Namen und ${aus.werk.profile} Profile am Werk über ${Object.keys(K.LEIB_SATZ.handlung).length} Berufe (Soll ≥ 10 Namen, je Wort der Handlung ein Profil: ${worte}) — Täter: koerper LEIB_SATZ.handlung · werk · tagesHaltung(satz.beruf) · leibSatzProfil`); // prettier-ignore
     return { rot, ...aus };
 }
@@ -624,6 +634,45 @@ const stammTexte = () => {
     const d = path.join(__dirname, "..", "stamm");
     return fs.readdirSync(d).filter((n) => n.endsWith(".js")).map((n) => [`stamm/${n}`, fs.readFileSync(path.join(d, n), "utf8")]);
 };
+
+// TEIL M — DIE MÜHLE (Meisterkarte 2 mensch.wirtschaft.energie#2; fachwerk MUEHLE_GESETZ · muehleTrieb · muehlenFuer, koerper
+// MEHL_GESETZ · mehlbodenHalter · mehlbodenMahlen): M1 in der Flaute steht sie (Wind unter Beaufort 3 · Abfluss unter qMin → ω 0),
+// M2 der Wind trägt sie nach Betz (P ∝ v³ zwischen Anlauf und Nenn-Wind, ±1 %; λ = ωR/v im Band 1–3 der Holländer; 15–20 U/min
+// bei 6,7 m/s), M3 der Mahlgang im Band 150–250 kg/h bei 6,7 m/s (Kansas 1877), M4 das Mehl des Orts: 24 h Flaute leeren den
+// Boden um das Mahl seiner Leute (Δ < 0, nichts gemahlen), 24 h Wind füllen ihn (Δ > 0), M5 der Wirt: kein Rad dreht im Leerlauf
+// ohne Trieb (die Rad-Rolle des Leibs liest keine Uhr — bis energie#2 drehte jedes ruhende Rad t · 0,7, die Mühle im Sturm wie in
+// der Flaute). Leser: der Wirt (`_muehlenSetzen`, `_muehleTrieb`, `_muehleWinkel`, `_mehlImOrt`) und die Station energie S2.
+function muehleUrteil(KC, FC, mutante = null, texte = stammTexte()) {
+    const rot = [];
+    if (!FC || typeof FC.muehleTrieb !== "function" || !KC || typeof KC.mehlbodenMahlen !== "function")
+        return { rot: ["M0 der Kern trägt keine Mühle (fachwerk muehleTrieb, koerper mehlbodenMahlen)", ...muehleLeerlauf(texte)] };
+    const G = FC.MUEHLE_GESETZ;
+    let trieb = (f, x) => FC.muehleTrieb(f, x, 9.81); // die Schwere der Erde (WELT_GESETZ_ERDE.schwere)
+    if (mutante === "flauteDreht") trieb = (f, x) => { const t = FC.muehleTrieb(f, x, 9.81); return t.omega ? t : { omega: 0.4, leistungW: 0, mehlKgH: 0 }; }; // prettier-ignore
+    if (mutante === "linear") trieb = (f, x) => { const t = FC.muehleTrieb(f, x, 9.81); return f === "wind" ? { ...t, leistungW: t.leistungW ? 1000 * x : 0 } : t; }; // prettier-ignore
+    let mahlen = KC.mehlbodenMahlen;
+    if (mutante === "mehlAusNichts") mahlen = (H, h, kg, e) => KC.mehlbodenMahlen(H, h, Math.max(kg, 40), e);
+    const flaute = [trieb("wind", 0), trieb("wind", 3.3), trieb("wasser", G.wasser.qMin * 0.9)];
+    if (flaute.some((t) => t.omega !== 0 || t.mehlKgH !== 0)) rot.push(`M1 in der Flaute dreht die Mühle: ω ${flaute.map((t) => t.omega.toFixed(3)).join(" · ")} rad/s bei 0 · 3,3 m/s und Q/Q̄ ${(G.wasser.qMin * 0.9).toFixed(2)} (Soll 0)`); // prettier-ignore
+    const [a, b] = [trieb("wind", 5), trieb("wind", 8)];
+    const kubik = b.leistungW / Math.max(1e-9, a.leistungW) / Math.pow(8 / 5, 3);
+    const ideal = trieb("wind", G.mahl.idealMS);
+    const lambda = (ideal.omega * G.wind.rotorM) / G.mahl.idealMS, upm = (ideal.omega * 60) / (2 * Math.PI);
+    if (!(Math.abs(kubik - 1) <= 0.01) || !(lambda >= 1 && lambda <= 3) || !(upm >= 15 && upm <= 20)) rot.push(`M2 der Wind trägt die Mühle nicht nach Betz: P(8)/P(5) ÷ (8/5)³ = ${kubik.toFixed(3)} (Soll 1 ± 1 %), λ ${lambda.toFixed(2)} (Soll 1–3), ${upm.toFixed(1)} U/min bei ${G.mahl.idealMS} m/s (Soll 15–20)`); // prettier-ignore
+    if (!(ideal.mehlKgH >= 150 && ideal.mehlKgH <= 250)) rot.push(`M3 der Mahlgang mahlt ${ideal.mehlKgH.toFixed(0)} kg/h bei ${G.mahl.idealMS} m/s (Soll 150–250)`);
+    const tag = (v) => { const H = KC.mehlbodenHalter(100, 1357); const n0 = H.n.mehl; for (let h = 100.25; h <= 124 + 1e-9; h += 0.25) mahlen(H, h, trieb("wind", v).mehlKgH, 1357); return { d: H.n.mehl - n0, her: H.her }; }; // prettier-ignore
+    const [tf, tw] = [tag(2), tag(G.mahl.idealMS)];
+    if (!(tf.d < 0 && tf.her === 0 && tw.d > 0)) rot.push(`M4 das Mehl des Orts folgt dem Wind nicht: 24 h Flaute Δ ${tf.d.toFixed(1)} kg (gemahlen ${tf.her.toFixed(1)}), 24 h Wind Δ ${tw.d.toFixed(1)} kg (Soll < 0 ohne Mahlen ↔ > 0)`); // prettier-ignore
+    rot.push(...muehleLeerlauf(mutante === "leerlauf" ? [["stamm/koerper-leib.js", "                    applyJoint(c, b, r, moving ? walkPhase * 1.6 : t * 0.7);"]] : texte));
+    return { rot, flaute: flaute.map((t) => t.omega), kubik, lambda, upm, kgH: ideal.mehlKgH, tf, tw };
+}
+// der Leser der Rad-Rolle: ein `applyJoint(…)`, das ruhend die Uhr `t` dreht (`moving ? walkPhase · 1,6 : t · 0,7`), ist der
+// Leerlauf ohne Trieb
+function muehleLeerlauf(texte) {
+    const aus = [];
+    for (const [f, txt] of texte) for (const z of txt.split("\n")) if (/applyJoint\(.*walkPhase \* 1\.6 : t \* 0\.7\)/.test(z)) aus.push(`M5 das Rad dreht im Leerlauf ohne Trieb: ${f} „${z.trim()}“ (Soll: der Winkel aus Wind oder Abfluss, \`_muehleWinkel\`)`); // prettier-ignore
+    return aus;
+}
 
 // TEIL S — DER STOSS IM GANG (physik.K5, koerper-core `leibStossLesen` · `leibStossSchritt`): der Leib geht (vor, 4,5 m/s,
 // Bein 0,85 m) auf ebenem Grund im EINEN Bewegungs-Takt (`leibPlan` → Lage += v·dt → `leibLandung`, die Folge des Wirts), nach
@@ -1731,19 +1780,22 @@ if (SELBSTTEST) {
     const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
     // der Satz des Leibs: das Gesetz hält, jeder Täter fällt ROT beim Namen (leib-liest-satz)
     const saGut = !satzUrteil().rot.length;
-    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["ohneZustand", "L8 der Leib trägt seinen Zustand nicht"], ["werkGleich", "L9 die Hand am Werk folgt dem Beruf nicht"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["ohneZustand", "L8 der Leib trägt seinen Zustand nicht"], ["werkGleich", "L9 die Hand am Werk folgt dem Beruf nicht"], ["werkSpreizt", "L9 die Hand am Werk spreizt den Arm über die Ruhe"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    // die Mühle: das Gesetz hält, jeder Täter fällt ROT beim Namen
+    const muGut = !muehleUrteil(core, globalThis.__fachwerkCore).rot.length;
+    const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
     const ankGut = ankunftUrteil(core, 0.4), ankWende = ankunftUrteil(core, 0.4, "zurWende");
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const roGut = !rollenUrteil(core).rot.length;
     const rollenTaeter = [["ohneStreife", "R1 die Wache geht keine Streife"], ["ohneRueckkehr", "R2 die Runde kehrt nicht an den Posten"], ["ohneRevier", "J1 der Plan trägt kein Revier"], ["ohneJaeger", "J2 die Siedlung trägt keinen Jäger"], ["ohneTat", "J3 die Rolle trägt ihre Tat nicht"], ["beuteImmer", "J5 die Beute fällt"], ["fangAusNichts", "J6 der Fischfang trägt Beute aus dem Nichts"], ["durchDeckung", "H1 "], ["ohneAntwort", "H2 der Getroffene antwortet nicht"], ["ohneLage", "H5 der Treffer trägt keine Lage"], ["bindungAmPlatz", "J7 die Bindung trägt das Werk"], ["rundeSchiebt", "R6 die Runde frisst den Abend"]].map(([m, z]) => [roGut && rollenUrteil(core, m).rot.some((r) => r.startsWith(z)), `Rollen ${m} ${z}`]); // prettier-ignore
     const morgenTaeter = [...eTaeter, [ankGut.n >= 1000 && ankGut.frueh >= 0.99 && !ankGut.monoton && !ankGut.ohneAbschnitt && ankWende.frueh < 0.5, "Ankunft zurWende M3 der Aufbruch liegt nicht um die Gehzeit vor der Wende"], [!uGut.length && uTaeter.length === 1, "Ankunft eigeneUhr M4 ein Leser liest den Plan mit eigener Uhr"]]; // prettier-ignore
-    for (const [x, n] of [[t1.diffs, "Morph"], [t2.diffs, "Proportionen"], [t3.diffs, "Landmarken"], [w && !wacheLeer(core.tagesPlan), "Wache"], [verbKlassen(core.tagesPlan, () => null).length < 2 && verbKlassen(core.tagesPlan, core.tagesHaltung).length >= 2, "Verb"], ...taeter, ...bestandTaeter, ...ackerTaeter, ...koennenTaeter, ...stoffTaeter, ...verbenTaeter, ...spielTaeter, ...morgenTaeter, ...rollenTaeter, ...satzTaeter])
+    for (const [x, n] of [[t1.diffs, "Morph"], [t2.diffs, "Proportionen"], [t3.diffs, "Landmarken"], [w && !wacheLeer(core.tagesPlan), "Wache"], [verbKlassen(core.tagesPlan, () => null).length < 2 && verbKlassen(core.tagesPlan, core.tagesHaltung).length >= 2, "Verb"], ...taeter, ...bestandTaeter, ...ackerTaeter, ...koennenTaeter, ...stoffTaeter, ...verbenTaeter, ...spielTaeter, ...morgenTaeter, ...rollenTaeter, ...satzTaeter, ...muehleTaeter])
         if (!x) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle einundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zwölf Täter des Satzes des Leibs).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle sechsundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, dreizehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1781,6 +1833,9 @@ if (an) console.log(`  ANKUNFT zur Stunde (je Weg 0,4 h): ${(100 * an.frueh).toF
 const ro = rollenUrteil(core);
 for (const z of ro.rot) st.rot.push("ROLLEN " + z + " — Täter: koerper TAGES_GESETZ.rollen · tagesPlan · tagesOrte · tagesStreife · tagesJagdHaushalte · tagesBeute · SPIEL_GESETZ.arten.hieb");
 console.log(`  ROLLEN die Streife: ${ro.r.streife} Proben in der Runde, ${ro.r.posten} am Posten (${ro.r.werk ? ((100 * ro.r.posten) / ro.r.werk).toFixed(1) : "—"} % des Werks), ${ro.r.runden} Runden (${ro.r.rundenOhne} ohne jeden Punkt), die Kette an ${ro.r.kette} Punkten, das Revier ${ro.r.revier} Punkte, bei 0,3 h je Schritt ${ro.r.aus} Runden ausgelassen, der Abend höchstens ${(ro.r.spaetMax || 0).toFixed(2)} h später, ${ro.r.gefallen} Tage mit gefallenen Abschnitten · die Jagd: ${ro.j.mitRevier}/${ro.j.saaten} Saaten mit Revier, ${ro.j.mitUfer} mit Ufer, ${ro.j.jaeger} mit Jäger, Jagd je Tag [${ro.j.jagdH.join(", ")}] h, Fischfang [${ro.j.fischH.join(", ")}] h, ${ro.j.fremd} fremde Bindungen, Beute an ${ro.j.tage ? ((100 * ro.j.beute) / ro.j.tage).toFixed(1) : "—"} % der Jagdtage, Fang aus dem Nichts ${ro.j.fang} · der Hieb: ${ro.h.kaempfe} Zweikämpfe, ${ro.h.zuege} Züge, ${ro.h.deckung} durch die Deckung, ${ro.h.antwort} von ${ro.h.treffer} Treffern beantwortet, der Stärkere siegt ${ro.h.staerkerSiegt} von ${ro.h.ungleich}`); // prettier-ignore
+const mu = muehleUrteil(core, globalThis.__fachwerkCore);
+for (const z of mu.rot) st.rot.push("MÜHLE " + z + " — Täter: fachwerk MUEHLE_GESETZ · muehleTrieb · koerper mehlbodenMahlen · der Wirt (Rad-Rolle)");
+if (mu.kubik) console.log(`  MÜHLE Flaute ω ${mu.flaute.map((x) => x.toFixed(2)).join(" · ")} rad/s · P(8)/P(5) ÷ (8/5)³ ${mu.kubik.toFixed(4)} · λ ${mu.lambda.toFixed(2)} · ${mu.upm.toFixed(1)} U/min und ${mu.kgH.toFixed(0)} kg Mehl/h bei 6,7 m/s · 24 h Flaute Δ ${mu.tf.d.toFixed(1)} kg ↔ Wind Δ +${mu.tw.d.toFixed(1)} kg (1 357 Esser)`);
 const kn = koennenUrteil(core);
 for (const z of kn.rot) st.rot.push("KÖNNEN " + z + " — Täter: koerper leibKoennen");
 const vb = verbenUrteil(core);

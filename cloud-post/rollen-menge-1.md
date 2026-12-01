@@ -1,6 +1,16 @@
 # Stand-Blatt rollen-menge-1 — ZWISCHENSTAND
 
-Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
+## Kopf 2 (Koordinator 1.12. 12:05 · 12:27 · 12:31) — die Ruhe ist das Band jedes Worts
+
+Basis main ff161c955c5454684f0311725749bf2d18b82a1a · Vorgänger Kopf 1 763824ba6a93df61d0e27907c4d5e38e57810d4a (der Kopf trägt ihn, Merge auf main).
+
+- Geschnitten: EINE Regel am EINEN Chokepoint koerper-core.js `leibSatzProfil` — kein Wort hebt die Abspreizung der Schulter (armL/armR gegen `MOTION.idle`) über das Band der Ruhe (`ARM_RUHE.spreizGrad` 25°), außer der Grund selbst hebt sie (die Geste); kein Sonder-Fall für ausrufen und spannen. Dazu der Heiler aus heil-19 (scripts/diag-koerper-kern.cjs Täter „werkSpreizt“ → ROT an L9; die Werk-Posen ausrufen und spannen beugen vor dem Leib).
+- Gemessen: gate:mensch-anatomie haltung.band 6 Abweichungen → 0 (GRÜN, Lauf 15 min 48 s); gate:koerper-kern GRÜN (128 s, L8 1 286 von 1 286, L9 16 Namen · 16 Profile am Werk unverändert); gate:kreatur-leben GRÜN (44 s); gate:fachwerk-contract GRÜN; gate:settlement siehe Betreff des Kopfs. Abspreizung aus der Sagittal-Ebene am Knochen des Labor-Gusses (worlds/koerperstudio, `arm1→elbow1`): ausrufen 45,8° → 18,9°, spannen 57,0°/54,8° → 16,6°/18,0° (Band 0–25°).
+- Bildpaar: `cloud-post/rollen-menge-1-bild/k2-{ausrufen,spannen}-{vorher,nachher}.png` (koerperstudio, dieselbe Kamera ¾ vorn, derselbe Guss, vorher = das Profil, das Kopf 1 schrieb) und `k2-front-spannen-{vorher,nachher}.png` (frontal). Selbst gesehen: vorher die A-Haltung, nachher die Hand vor dem Leib.
+- Richter-Zahl mensch.wirtschaft.beruf#2 (Station BERUF im Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js:654, `haltungen.filter(h ≠ "keine")`, Soll ≥ 10): Akte c14ec95b 7 → Kopf 1 16 → Kopf 2 16, gezählt über dasselbe Feld `_bewohnerGemuet(…).haltung` (L9), nicht über eine gebootete Welt; über 10 urteilt die Station am Auge (`K.auge`) — buchbar 0 Sprossen.
+- Beanspruchte Sprossen: keine.
+
+Basis Kopf 1: main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
 
 ## Täter-Zahl (vor dem Schnitt, 1.12. 09:00 UTC)
 

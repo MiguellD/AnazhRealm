@@ -960,10 +960,11 @@ class AnazhRealm_koerper_leib {
         r.standSeite = emotions && (emotions.seite === 0 || emotions.seite === 1) ? emotions.seite : null;
         const mref = mp ? this._koerperMotionProfile(false, null) : null;
         const SB = wB > 0.001 && gait && gait.S > 0 ? gait.S : 0;
-        // DER GANG LIEST DEN SATZ (leib-liest-satz-2, koerper `leibSatzPose`): die Haltung des Gemüts nennt seinen Satz („pwalk/krank“)
-        // — der Stand trägt ihn im Profil, der Gang dieselbe Zeile über den Beinen des Gesetzes; bis hier ging der Kranke wie der Gesunde
+        // DER GANG LIEST DEN SATZ (leib-liest-satz-2, koerper `leibSatzGang`): das Gemüt nennt das Band seines Gangs (`band`, der
+        // Bewohner: `_bewohnerGang`) — derselbe Gang, den der ferne Satz je Band backt; der Stand trägt den Satz im Profil seines Namens.
+        // Bis rollen-menge las der Gang die Wörter des Namens: am Werk (der Name trägt die Handlung) ging der Hinkende nah gerade.
         const KT = AnazhRealm._leibTakt();
-        const satz = wB > 0.001 && emotions && typeof emotions.haltung === "string" ? KT.leibSatzPose(emotions.haltung) : null; // prettier-ignore
+        const satz = wB > 0.001 && emotions && emotions.band > 0 ? KT.leibSatzGang(emotions.band) : null;
         KT.leibRigPose(
             r,
             t,
@@ -2892,7 +2893,13 @@ class AnazhRealm_koerper_leib {
                     jointRole = "wirbel";
                     jointAxis = "y";
                     phase = chainIdx.get(movIdx) * 0.9;
-                } else if (isCyl && longAxis !== connAxis && mf.lowAnchor > 0.4) {
+                } else if (
+                    isCyl &&
+                    longAxis !== connAxis &&
+                    // das Flügelkreuz (ein Speichen-Rad mit Segeln, energie#2) ist ein Rad, wie hoch es sitzt — der Galerieholländer
+                    // trägt es auf 22,5 m; sonst rollt nur das tiefe Rad (der Wagen)
+                    (mf.lowAnchor > 0.4 || (parts[movIdx] && parts[movIdx].segel === true))
+                ) {
                     jointRole = "rad";
                     // Das Rad rollt um seine ZYLINDER-EIGEN-Achse (_cylinderWorldAxis), NICHT um die Verbindungs-
                     // Richtung — die ist am Wagen die Fahrt-Richtung (das Rad drehte wie ein Propeller).
@@ -3256,9 +3263,10 @@ class AnazhRealm_koerper_leib {
             if (r.joint) {
                 // C1 — die Gelenk-Rollen (Verbindungs-Vorrang)
                 if (r.role === "rad") {
-                    // das Rad ROLLT: mit Fahrt ∝ walkPhase, im Idle (Architektur:
-                    // Mühle/Wasserrad) eine ruhige Dauer-Drehung.
-                    applyJoint(c, b, r, moving ? walkPhase * 1.6 : t * 0.7);
+                    // das Rad dreht NUR mit seinem Trieb: die Fahrt rollt es ∝ walkPhase (steht der Leib, hält es seinen Winkel), die
+                    // Architektur reicht den Winkel ihres Triebs aus Wind oder Abfluss (`_muehleWinkel`, tickArchitectures). Bis
+                    // energie#2 drehte jedes ruhende Rad im Leerlauf t·0,7 — das Kreuz der Mühle in der Flaute wie im Sturm.
+                    applyJoint(c, b, r, walkPhase * 1.6);
                     // V18.491.120 — Lab hub.rotation.y = car.steer. Roll is typically x/z; compose yaw on Y from captured base.
                     if (r.front && Number.isFinite(steerYaw) && r.axis !== "y") {
                         c.rotation.y = b.ry + steerYaw;
