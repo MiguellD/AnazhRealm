@@ -114,6 +114,15 @@ EIN SATZ AN DEN KOORDINATOR (fester Apparat): gate:mensch-zuege liest den Zug am
 mit den Pflichten des Werktags aus dem Buch (ATUS 2025 A-2A; Erwerbstätige tragen sie ebenso, Table 8B: Haushalt 1,62–1,71 h je
 Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse liest 0,90/0,79 — sie misst den Zug in der Muße.
 
+## Kopf 2, in Arbeit (13:45 UTC): das Wege-Band der Stadt
+
+- Gemessen (diag-kreatur-takt bewohner, bewohner-17): Dorf GRÜN, Stadt Wege 2–11 (Soll 4–10); Kopf 1 an derselben Probe
+  (Zweig koerper-kern-1, f83ae588) Stadt 4–10.
+- Die drei Täter, je mit der Kette des Wirts: der häusliche Händler (2: Heim → Stand → Heim, der Besuch bei ihm) — die
+  Regel „der Häusliche empfängt“ (`tagesBindung`) prüft nur die Meter des Tags (wegTagM 100), nie seine Wege (mensch.K3 4–10);
+  der Wächter (3: der Treff fällt, weil der Tag jetzt um 24 h schließt — bis Kopf 1 lief die Kette mit dem Treff über den
+  Schluss des Tags hinaus); das Patrizierhaus (11: Andacht und Spiel spalten den Treff in zwei Gänge).
+
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
