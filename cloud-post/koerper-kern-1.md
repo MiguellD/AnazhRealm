@@ -1,0 +1,85 @@
+# Stand-Blatt koerper-kern-1 — der Tag des Menschen (koerper-core.js tagesPlan · TAGES_GESETZ · tagesBindung)
+
+Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Leitern karte2.mensch.geist.tag#2, karte2.mensch.nahrung.tier#2,
+karte2.mensch.kopplung.kreislauf#1, karte2.mensch.kopplung.sport#1 · Status ZWISCHENSTAND
+
+## Täter-Zahl (1.12. 09:15, node, Kopf c14ec95b, 1 000 Samen × 7 Tage × 96 Viertelstunden je Rolle)
+
+- koerper-core.js:6518 `tagesPlan(same, rolle, stunde, orte, nass, krank)` kennt keinen Tag: derselbe Akt wie am ersten Tag in
+  1,0000 der Personen-Viertelstunden (wohnhaus, kind, schmiede, gasthaus) — kein Wochenende, kein Ruhetag, kein Fest.
+- Belegte ATUS-Hauptkategorien (Lexikon der Station mensch.geist.tag, Seite TAG_TAGE, Zweig `punkte-maschine`): wohnhaus 4 von 17,
+  kind 3, schmiede 4, gasthaus 3 (Akte schlaf · morgen · einkauf · arbeit · mittag · besuch · abend; das Kind spiel statt arbeit).
+- Stunden je Tag, wohnhaus (Erwachsener): arbeit 8,52 an JEDEM der 7 Tage · schlaf 7,57 · abend 4,33 · morgen 1,65 ·
+  mittag 0,75 · besuch 0,74 · einkauf 0,44 — kein Haushalt, keine Pflege, kein Sport, kein Glaube, kein Ehrenamt.
+- Spiel-Anteil (sport#1, Soll 5–15 %): Erwachsene 0,0000; Kind 0,2755 (nur 9–16 Uhr im Werk, TAGES_GESETZ.rollen.kind :5490).
+- Befund an der Station geist.tag S2: sie gibt GRÜN strukturell nicht her, solange ihr Lexikon nur 6 Akte kennt (alles andere
+  „?akt“) und die eingefrorene ATUS-Referenz fehlt (alle 17 belegt → Abweichung null → ROT). Der Spiel-Schnitt muss 17 Kategorien
+  tragen; die Station braucht Lexikon + Referenz als Kandidat unter cloud-post/koerper-kern-1-station/.
+
+## Schnitt (WIP 2, 1.12.)
+
+koerper-core.js: TAGES_GESETZ.woche · renteJ · frei (Band ATUS 2023 Table A-1/Table 2, BLS) und `_tagesFrei` — der Tag der Welt
+reist in der Stunde (`tagesPlan`: 24 × Tag + Uhr), `tagesKette`/`tagesGaenge` tragen ihn; der Wirt reicht `_weltTag` und
+`orte.rente` (stamm/siedlung-bewohner.js ohne neue Zeile, 5 999 von 6 000).
+
+Gemessen (node, gleiche Bedingung wie die Täter-Zahl, 1 000 Samen × 7 Tage × 96 Viertelstunden):
+- gleich am Vortag wohnhaus 1,0000 → 0,8471 · schmiede 1,0000 → 0,8255 · kind 1,0000 → 0,9733 · gasthaus 0,9989 (Posten).
+- Arbeit je Wochentag wohnhaus [8,52 ×7] → [8,52 ×5, 0, 0]; im Ruhestand (≥ 70 J) 0.
+- belegte Kategorien wohnhaus 4 → 8 von 17 (neu 02 Haushalt, 13 Sport, 14 Andacht, 07 im Lexikon).
+- Spiel am Abend (17,5–21 Uhr, Station-Raster): wohnhaus 0 → 8,2 % · schmiede 0 → 6,8 % · Ruhestand 10,6 % · Kind 9,3 %;
+  Sport je Tag 0,32 h (ATUS 0,31).
+- Linsen: gate:mensch-zuege 0,95/0,92 wie an der Basis · gate:koerper-kern GRÜN 18 s.
+
+## Schnitt (WIP 3, 1.12.)
+
+koerper-core.js: TAGES_GESETZ.frei trägt jetzt zehn Zeilen je ATUS-Hauptkategorie (14 Andacht · 13 Sport · 11 Abendbrot · 15
+Ehrenamt · 04 Hilfe · 08 Dienste · 16 Post · 03 Pflege · 09 Hausdienste · 02 Haushalt; Anteil · Stunden aus Table A-1/Tafel 2),
+TAGES_GESETZ.atus ist das Lexikon Akt → Hauptkategorie (Leser: der Stations-Kandidat geist.tag#2). Die Fenster liegen
+hintereinander; die gereihten (`ab` null) am Werktag vom Ende des Abends rückwärts (Pflicht nimmt Muße daheim, nicht den Treff).
+Ohne seinen Ort (`orte[wo]`) übt keiner eine Tätigkeit aus.
+
+Gemessen (node, Dorf-Mischung 80 % wohnhaus · 10 % schmiede · 10 % gasthaus, je 600 Samen × 7 Tage × 96 Viertelstunden, jeder
+7. im Ruhestand; Referenz ATUS 2023 Table A-1 je Kopf ohne Weg):
+- Σ|Δ| über 17 Kategorien main 11,63 → WIP 2 9,61 → WIP 3 8,78 h je Tag · belegt 5 → 8 → 13 von 17.
+- je Kategorie jetzt (Dorf ↔ ATUS): 01 9,14↔9,84 · 02 0,70↔1,89 · 03 0,09↔0,42 · 04 0,02↔0,12 · 05 5,99↔3,32 · 07 0,44↔0,31 ·
+  11 0,84↔1,11 · 12 6,34↔4,63 · 13 0,29↔0,31 · 14 0,11↔0,11 · 15 0,03↔0,10 · 16 0,01↔0,16 · 09 0,01↔0,01 · leer: 06 · 08 · 10 · 18.
+- Linsen: gate:mensch-zuege 0,95/0,92 (wie Basis) · gate:koerper-kern GRÜN.
+
+Befund (Messname geist.tag#2 `05` · `02`): die Erwerbsquote (BLS CPS 2023 60,3 %) als Gesetz drückt 05 auf 4,72 h und hebt 02 —
+aber gate:mensch-zuege liest den Zug am Tag 0 mit vollem Werk: 0,95/0,92 → 0,90/0,82, 17 Rollen-Züge unter 0,6. Die Pflichten am
+Werktag-Abend ebenso (→ 0,90/0,79). Beides steht OFFEN im Gesetz (Kommentar an `frei`), nicht still gestrichen.
+
+## Stations-Kandidaten (WIP 4, 1.12.) — `cloud-post/koerper-kern-1-station/`, Diff gegen Zweig `punkte-maschine` ef4303a4
+
+- geist.tag#2: der Leser liest die Kette des Wirts über sieben Tage der Welt-Uhr (`_weltUhrNimm`; der Regler bewegt `_weltTag`
+  nicht — an der Basis waren sieben Proben-Tage EIN Welt-Tag), Lexikon aus dem Kern (`TAGES_GESETZ.atus`), Referenz ATUS 2023 A-1.
+- tier#2: der Fächer vergibt die Rollen mit Tat wie der Wirt (`tagesJagdWahl`): Jäger je Saat 0 → 4, Jäger-Stunden je Tag 0 →
+  25,9 (node, echte Kerne); das Wild liest die warme Welt (`_bestandArt` vor ↔ nach 7 Tagen, `S.jagd`).
+- Wand `liste` der Punkte-Maschine (Zweig `punkte-maschine`): Fehler 2 (nur gelaende.K2) wie an der Basis. Station nicht gefahren: keine GPU in der Cloud.
+
+## Schnitt (Kopf 1, 1.12.) — die Grundgesamtheit
+
+Die Tafel `frei` ist das Band der Menschen ab 15 J (ATUS zählt keinen Jüngeren): das Kind (Rolle mit Spiel) lebt nach seinem Gesetz
+(`rollen.kind`), ohne die freie Zeit der Erwachsenen. Gemessen am Dorf der Linse Züge (100 Samen × 7 Tage × 8 Abend-Stunden wie
+die Station sport#1): Spiel am Abend Kind 0,078 → 0,015 · Erwachsene 0,063 · Anteil im Spiel 6,9 % → 4,5–5,3 % (je Kinder-Anteil
+38,6 % ↔ 20 %). Linsen: gate:mensch-zuege 0,95/0,92 · gate:koerper-kern GRÜN.
+
+## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
+
+- karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
+  3,32 h (0,80), 12 Muße 6,34 ↔ 4,63 h (0,37) gegen Soll ≤ 0,2 — Täter koerper-core.js TAGES_GESETZ: die Erwerbsquote (BLS 60,3 %)
+  und die Pflichten am Werktag liegen an gate:mensch-zuege (0,95/0,92 → 0,90/0,82 bzw. 0,90/0,79: die Linse liest den Zug am Tag 0
+  mit vollem Werk); der Leser steht als Kandidat (`koerper-kern-1-station/mensch-geist-tag-2.diff`).
+- karte2.mensch.kopplung.sport#1 ROT (erwartet): der Zeuge „Wahl folgt dem Alter" — Abstand Kind ↔ Erwachsene 0,048 (Soll > 0,05),
+  Anteil 4,5–5,3 % am Rand des Bands 5–15 %. Täter: das Kind hat kein Gesetz des Abends; sein Band (Hofferth & Sandberg 2001,
+  PSID-CDS 1997, Kinder 3–12: Schule 29 h 22 min, Spiel 12 h 58 min je Woche) setzt die Schule in die Stunden 9–16, die
+  gate:mensch-zuege als „Kinder spielen um 10 Uhr am Platz" richtet — ZUR ENTSCHEIDUNG DES KOORDINATORS.
+- karte2.mensch.nahrung.tier#2 ROT an der Station (fest „nicht erzeugbar"): der Leser-Kandidat zählt Jäger je Saat 0 → 4
+  (`mensch-nahrung-tier-2.diff`); wildDelta liest erst die warme Welt (Station nicht gefahren: keine GPU).
+- karte2.mensch.kopplung.kreislauf#1 ROT: der Weg Mahl → Halter mit Feld-Ware → Bissen am Bewohner ist nicht gebaut (koerper
+  `bestandGib` füllt Halter, kein Bewohner nimmt einen Bissen); die Station setzt `gegen: false`.
+- geist.tag#3–8, tier#3–7, kreislauf#2–6, sport#2–6: die Stationen urteilen fest „Umfang nicht erzeugbar" (10⁴–10⁹ Bewohner,
+  Herde/Haustier/Fischerei/Wanderhirten, Bilanz je Gut/Stoff, Stadion, 64–200 Saaten, 100 Welten) — offen an den Stationen,
+  Zweig `punkte-maschine`, die Stationen mensch.geist · mensch.nahrung · das Zusammenspiel unter meisterkarte-quelle/punkte/stationen/.
+
+Status: ZWISCHENSTAND.
