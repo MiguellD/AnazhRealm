@@ -2992,9 +2992,9 @@ class AnazhRealm_siedlung_bewohner {
     // er erinnert die Gewalt (das EINE Gedächtnis, `_creatureRemember`), die Wache naht (`_bewohnerNahen`), jeder andere weicht
     // (`_bewohnerWeichen`); wer `fortM` von seinem Stand beim Schreck fort ist, flieht sichtbar und ist selbst die Gefahr: jeder
     // draußen, der den Schrei hört (`schreckHoerweite` der Erschrockenen, er wächst mit ihnen), und der die Tat oder einen Fliehenden
-    // binnen gefahrM sieht, erhält seine Frist (koerper `schreckZeit`); wer hört und keine Frist hat, schaut. Der Erschrockene läuft
-    // zuerst gerade fort (`fort`: die Richtung von der Tat weg, bis er gefahrM weiter steht), wo die Linie frei ist.
-    // Steht keine Frist mehr offen und flieht keiner mehr an, endet der Schreck (nach `reaktS` + `streuS` je ein Takt ohne Neues).
+    // binnen gefahrM sieht oder bewaffnet ist (das Aufgebot folgt dem Ruf), erhält seine Frist (koerper `schreckZeit`); wer hört und
+    // keine Frist hat, schaut. Der Erschrockene läuft zuerst gerade fort (`fort`: die Richtung von der Tat weg, bis er gefahrM weiter
+    // steht), wo die Linie frei ist. Ohne offene Frist und ohne Anlauf endet der Schreck (nach `reaktS` + `streuS`, ein Takt ohne Neues).
     _bewohnerSchreckTakt(S, dt, stunde) {
         const K = S.schreck;
         const KC = window.__koerperCore;
@@ -3015,7 +3015,7 @@ class AnazhRealm_siedlung_bewohner {
             const p = b.leib.position;
             if (d2(p, o) >= R2) continue;
             K.schaut.add(b);
-            if (d2(p, o) < g2 || K.quellen.some((q) => q.leib && !q.drinnen && d2(p, q.leib.position) < g2))
+            if (b.waffe || d2(p, o) < g2 || K.quellen.some((q) => q.leib && !q.drinnen && d2(p, q.leib.position) < g2))
                 K.frist.set(b, K.uhr + KC.schreckZeit(b.same));
         }
         for (const [b, t] of K.frist) {
