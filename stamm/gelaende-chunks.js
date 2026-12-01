@@ -737,18 +737,20 @@ class AnazhRealm_gelaende_chunks {
         });
     }
     // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
-    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen.
+    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
+    // (`welt.grube.*`, Gestein je Fazies, Milieu): der Spieler liest sie in seiner Sprache (`_spielerSagt`).
     _schichtfolgeWort(S, x, y, z) {
-        const G = globalThis.__gelaendeCore;
-        const a = G.schichtfolgeBei(S, this._gelaende(), x, y, z);
-        const ma = (t) => Math.round(Math.abs(t)).toLocaleString("de-DE");
-        const MILIEU = { meer: "Meer", wueste: "Wüste", land: "Sumpf" };
-        if (a.lage < 0) return `Die Grube steht im ${a.gestein} — älter als ${ma(a.alterMa)} Ma.`;
-        const l = S.lagen[a.lage];
-        const luecke = l.lueckeUnten
-            ? `; darunter fehlen ${ma(l.lueckeUnten.vonMa)}–${ma(l.lueckeUnten.bisMa)} Ma (${l.lueckeUnten.phasen.length} Phasen Abtrag)`
-            : "";
-        return `Die Grube steht im ${a.gestein} (${MILIEU[a.milieu]}), ${ma(a.alterMa)} Ma alt${luecke}.`;
+        const a = globalThis.__gelaendeCore.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => String(Math.round(Math.abs(t)));
+        const gestein = [AnazhRealm.GRUBE_GESTEIN[a.fazies]];
+        if (a.lage < 0) return ["welt.grube.grund", { gestein, alter: ma(a.alterMa) }];
+        const werte = { gestein, milieu: [AnazhRealm.GRUBE_MILIEU[a.milieu]], alter: ma(a.alterMa) };
+        const lu = S.lagen[a.lage].lueckeUnten;
+        if (!lu) return ["welt.grube.lage", werte];
+        return [
+            "welt.grube.lage-luecke",
+            Object.assign(werte, { von: ma(lu.vonMa), bis: ma(lu.bisMa), phasen: String(lu.phasen.length) }),
+        ];
     }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
@@ -2204,7 +2206,8 @@ class AnazhRealm_gelaende_chunks {
 
     // Oberflächen-Höhe an (x,z): scannt von oben durchs Oberflächen-Band bis zur ersten Luft→Fest-
     // Grenze (Dichte > 0) — so sitzt Gras auch auf Überhängen auf der Kuppe. null ohne festes Terrain.
-    _voxelSurfaceY(x, z) {
+    // `gewachsen`: dieselbe Säule ohne die Edits (der Leser ist `_gewachsenY`).
+    _voxelSurfaceY(x, z, gewachsen) {
         const base = this.state.terrainBaseHeight || 0;
         // Scan-Bereich aus `_voxelChunkConfig` (eine Quelle): von knapp unter der Chunk-Decke bis knapp über
         // den Chunk-Boden; `-8`/`+12` sind die Marge, in der nie Terrain liegt.
@@ -2230,14 +2233,14 @@ class AnazhRealm_gelaende_chunks {
         let prevD = null; // Dichte der Luft-Probe 1.2 m darüber (null = Garantie-Luft, nicht gemessen)
         for (let y = top; y >= bottom; y -= 1.2) {
             if (y > skipAbove) continue; // Garantie-Luft — Probe gespart, Gitter unverändert
-            const d = this._fieldDensityAt(x, y, z, colCtx);
+            const d = this._fieldDensityAt(x, y, z, colCtx, gewachsen);
             const solid = d > 0;
             if (solid && prevAir) {
                 // DER NULLDURCHGANG statt des Gitterpunkts: die Oberfläche liegt zwischen der Fels-Probe y und
                 // der Luft-Probe y+1.2 — linear interpoliert wie die Marching-Cubes-Kante des Meshs. Der erste
                 // Fels-Gitterpunkt lag bis 1,2 m UNTER dem gezeichneten Boden (gemessen 01.10.: Haus, Tiere,
                 // Sonden-Kameras eingesunken; Kamera 0,5 m über dem Wert stand im Gelände).
-                const dLuft = prevD != null ? prevD : this._fieldDensityAt(x, y + 1.2, z, colCtx);
+                const dLuft = prevD != null ? prevD : this._fieldDensityAt(x, y + 1.2, z, colCtx, gewachsen);
                 // ÜBER EINEM KELLER (S4, `erdbauHohl`) ist die Dichte im Schritt nicht linear: der Boden des Hohlraums ist ein Knick
                 // (unter ihm die Dichte des Grunds, über ihm der Abstand zur nächsten Wand) — die Gerade durch die beiden Proben lag
                 // in der Sohle des Grabens 0,41 m über dem Boden, den das Feld trägt (49,956 statt 49,548). Dort halbiert die Suche den
@@ -2246,7 +2249,7 @@ class AnazhRealm_gelaende_chunks {
                     let [lo, hi, dLo, dHi] = [y, y + 1.2, d, dLuft];
                     for (let i = 0; i < 10; i++) {
                         const m = (lo + hi) / 2;
-                        const dm = this._fieldDensityAt(x, m, z, colCtx);
+                        const dm = this._fieldDensityAt(x, m, z, colCtx, gewachsen);
                         if (dm > 0) [lo, dLo] = [m, dm];
                         else [hi, dHi] = [m, dm];
                     }
@@ -2261,6 +2264,20 @@ class AnazhRealm_gelaende_chunks {
         return null;
     }
 
+    // DER GEWACHSENE BODEN (karte2.planet.zeit.archiv#5): die Oberfläche der Säule OHNE die Edits — die Tiefe einer Grube misst
+    // gegen ihn, nie gegen ihre eigene Sohle. Bis hier lasen Graben und Strata `_voxelSurfaceY` NACH dem Hieb: die Sohle war die
+    // Oberfläche (Heimat, Werkbank: eine Grube 17,5 m tief gab „glut“ statt Stein und nannte keine Lage der Schichtfolge). Ohne
+    // Edit an der Säule ist er die Oberfläche selbst (`jetzt`, kein zweiter Marsch).
+    _gewachsenY(x, z, jetzt) {
+        const meta = this.state.worldMeta;
+        const edits = meta && meta.voxelEdits;
+        if (!edits || !edits.length) return jetzt;
+        const G = globalThis.__gelaendeCore;
+        const k = G.editKarteSteht(this._editKarte, edits) ? this._editKarte : this._voxelEditKarte();
+        const am = G.editsAm(k, x, z);
+        return am && am.length ? this._voxelSurfaceY(x, z, true) : jetzt;
+    }
+
     // ===== FELD-NATIVE KOLLISION =====
     // Die Kollision LIEST das Dichtefeld direkt statt eine Dreiecks-BVH abzuleiten (reine Helfer; der
     // Kapsel-Controller `_stepCharacter` baut darauf). Das Feld ist KEIN SDF → Dichte nur als geklammerter
@@ -2270,9 +2287,9 @@ class AnazhRealm_gelaende_chunks {
     // Die kanonische Feld-Dichte für die Kollision: base (optional gehoistet) mit den Edits (`_mitEdits`, die Form des Kerns).
     // > 0 solide, ≤ 0 Luft/Wasser. Liest die Edits → ein gecarvter Tunnel ist SOFORT
     // begehbar (kein BVH-Rebuild, der heute teure Edit-Pfad).
-    _fieldDensityAt(x, y, z, ctx) {
+    _fieldDensityAt(x, y, z, ctx, gewachsen) {
         const base = ctx ? globalThis.__gelaendeCore.dichteBasis(x, y, z, ctx) : this._terrainBaseDensityAt(x, y, z);
-        const d = this._mitEdits(base, x, y, z);
+        const d = gewachsen ? base : this._mitEdits(base, x, y, z);
         // der Keller ist hohl (S4, `erdbauHohl`) — dieselbe Dichte wie `_terrainDensityAt`; ob die Spalte über einem Keller
         // steht, trägt ihr Kontext (`keller`, EINMAL je Spalte gefragt): die Probe des Heiß-Pfads `_voxelSurfaceY` zahlt einen
         // Blick (gemessen: getTerrainHeightAt 1,40 → 2,10 µs, als jede Probe die Lage des Erdbaus fragte)
@@ -3587,6 +3604,21 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
 AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
+// die Zeilen der Tafel je Fazies und Milieu der Schichtfolge (gelaende-core `SCHICHT_FAZIES`): das Wort der Grube (`_schichtfolgeWort`)
+AnazhRealm.GRUBE_GESTEIN = Object.freeze({
+    karbonat: "welt.grube.gestein.karbonat",
+    klastisch: "welt.grube.gestein.klastisch",
+    tiefsee: "welt.grube.gestein.tiefsee",
+    evaporit: "welt.grube.gestein.evaporit",
+    aeolisch: "welt.grube.gestein.aeolisch",
+    kohle: "welt.grube.gestein.kohle",
+    grund: "welt.grube.gestein.grund",
+});
+AnazhRealm.GRUBE_MILIEU = Object.freeze({
+    meer: "welt.grube.milieu.meer",
+    wueste: "welt.grube.milieu.wueste",
+    land: "welt.grube.milieu.land",
+});
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;

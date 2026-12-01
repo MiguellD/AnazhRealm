@@ -21,13 +21,16 @@ Bahn `gelaende-kern` · Zweig `gelaende-kern-1` · Basis main c14ec95b995856778d
 Chokepoint `felsLageO` → die Säule als Funktion der bereisten Geschichte (Episode → Lage mit Alter in Ma und Fazies, Lücke wo Land
 abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie Bank als einzige Wahrheit der Tiefe.
 
-## Geschnitten (WIP, nicht abgegeben)
+## Geschnitten (Abgabe-Schub 1, Vorprüfung auf main c14ec95b)
 
 - gelaende-core.js `schichtfolge(geschichte, teil)`: die bereiste Geschichte (planet-ort je 10 Ma ab −540 Ma) → Lagen mit Alter (Ma),
   Fazies, Gestein, Milieu; Abtrag frisst von oben, die Diskordanz trägt ihre Phasen. `schichtfolgeAn` (Tiefe → Lage) und
   `schichtfolgeBei` (die Bank-Fläche `s` des Fels-Gesetzes → Lage: Falte und Tal schneiden in die Zeit).
-- Leser im Spiel: `_schichtfolgeDerWelt` (stamm/gelaende-chunks.js, Planet-Leser „Bohrung“) und das Graben unter 12 m
-  (stamm/kampf.js) nennt Gestein, Alter und Lücke der Grube.
+- `schichtZeiten`/`schichtfolgeAus`: der Zeitplan der planet-ort-Fragen und ihr Abbild (Niederschlag aus `ortGesetz`, arid
+  < 250 mm nach Meigs 1953) — Spiel-Leser und Station rechnen über dieselbe Kern-Funktion.
+- Leser im Spiel: `_schichtfolgeDerWelt` (stamm/gelaende-chunks.js, Planet-Leser „Bohrung“; ein Bruch bleibt laut im Gedächtnis) und
+  das Graben unter 12 m (stamm/kampf.js) nennt Gestein, Alter und Lücke der Grube.
+- `hoehe()` nicht berührt: Heimat und Messorte byte-gleich.
 
 ## Gemessen (node, Samen anazh-standard)
 
@@ -38,10 +41,13 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 
 ## Gemessen (Spiel, Werkbank swiftshader, Heimat, Arbeitsbaum)
 
-- Leser `_schichtfolgeDerWelt("Bohrung")`: erster Lauf 9 421 ms (55 planet-ort-Fragen im Planet-Arbeiter), danach 0 ms (Gedächtnis je
-  Samen·Ort·Zeit). Heimat: Dünensandstein −40…−32 Ma über einer Lücke 540–40 Ma (29 Abtragsphasen), darunter Grundgebirge 2 616 Ma.
-- Was der Spieler sieht: wer unter 12 m gräbt, liest im Protokoll „Die Grube steht im Dünensandstein (Wüste), 32 Ma alt; darunter
-  fehlen 40–540 Ma (29 Phasen Abtrag).“ (Messort Heimat, Blick die Grube, Uhr gleich).
+- Leser `_schichtfolgeDerWelt("Bohrung")`: 55 planet-ort-Fragen im Planet-Arbeiter — kalt 9 421 ms (Arbeiter frisch), warm 374 ms,
+  danach 0 ms (Gedächtnis je Samen·Ort·Zeit). Heimat: Dünensandstein −40…−32 Ma über einer Lücke 540–40 Ma (29 Abtragsphasen), darunter Grundgebirge 2 616 Ma.
+- Was der Spieler sieht (der echte Grabe-Pfad `tryMouseBreak`, Blick senkrecht in die Grube, Heimat): ab 14 m Tiefe liest er im Chat
+  und im Feed über der Welt „Die Grube steht im Dünensandstein (Wüste), 32 Ma alt; darunter fehlen 540–40 Ma (29 Phasen Abtrag).“
+  (Sprach-Tafel `welt.grube.*`, de + en). Vorher (Kopf 23f0bf91): dieselbe Grube 17,5 m tief gab „glut“ und kein Wort — das Graben
+  maß die Tiefe gegen die eigene Sohle (`_voxelSurfaceY` nach dem Hieb); jetzt misst es gegen den gewachsenen Boden (`_gewachsenY`),
+  der Ertrag wird ab 14 m Stein. Das Bild ist im Container nicht schießbar (der GPU-Prozess stürzt bei jedem Werkbank-Start).
 - Stations-Kandidat (`cloud-post/gelaende-kern-1-station/`, Diff gegen Zweig `punkte-maschine` a8fa6792, Mess-Seite wörtlich, 22 410 ms):
   archiv#3 lagen3m 3 gegen episoden3m 1 → ROT · archiv#4 1 000 Säulen, 495 Lücken, 495 einer Phase zugeordnet (100 %) · archiv#5 152 von
   153 vergleichbaren Altern (99,3 %), 47 abgetragen beim Namen, 609 ms je Ort.
@@ -58,4 +64,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 
 ## Status
 
-ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: keine.
+Geschnitten: die Schichtfolge im Kern und ihr Leser im Graben · Gemessen: Lagen mit Alter 0 → 1 Lage + 29 Phasen Lücke an der
+Heimat; Kandidat archiv#4 495/495, archiv#5 152/153 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 2 im Zweig `gelaende-kern-1` (auf
+23f0bf9136f18b66da9834c18e1c732a3adec6f5) (Basis c14ec95b995856778d3237dc3ad7c2e94dfad066) · beanspruchte Sprossen: planet.zeit.archiv#4, #5 (grün nur mit dem
+Stations-Kandidaten) · Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
