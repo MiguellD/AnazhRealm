@@ -5667,10 +5667,12 @@
         // mit Knie-Arthrose, Schmerz im Bein): das eigene Tempo 1,24 → 1,08 m/s = −0,16; die Pose: das linke Knie geschont (weniger
         // gebeugt), der Rumpf neigt zur gesunden Seite (spineZ) — ANGENOMMEN, die Studie misst das Tempo.
         hinkt: Object.freeze({ feld: "wunde", glied: "bein", pose: Object.freeze({ kneeL: -0.12, hipLZ: 0.05, spineZ: -0.06, bodyZ: -0.03 }), tempo: -0.16 }), // prettier-ignore
-        // DAS ERSATZGLIED (`ersatzglied` „bein“, der Unterschenkel-Ersatz): Su et al. 2008 (Arch Phys Med Rehabil 89:1386, Tab. 2:
-        // Unterschenkel-Amputierte nach Trauma 1,11 m/s, Schritt 63,9 cm ↔ Gesunde 1,21 m/s, 69,1 cm) — Tempo −0,10, die Schrittlänge
-        // folgt dem Tempo im EINEN Gang-Gesetz; das Knie des Ersatzes beugt kaum (kneeL −0,2), der Rumpf hebt über ihn (ANGENOMMEN).
-        prothese: Object.freeze({ feld: "ersatzglied", glied: "bein", pose: Object.freeze({ kneeL: -0.2, hipLZ: 0.04, spineZ: -0.04 }), tempo: -0.1, schritt: Object.freeze([63.9, 69.1]) }), // prettier-ignore
+        // DAS ERSATZGLIED (`ersatzglied` „bein“, der Unterschenkel-Ersatz EINES Beins): das Tempo Su et al. 2008 (Arch Phys Med Rehabil
+        // 89:1386, Tab. 2: BEIDSEITIG Unterschenkel-Amputierte nach Trauma 1,11 m/s ↔ Gesunde 1,21 m/s, die Kadenz 103,7 ↔ 104,3
+        // Schritte/min) — −0,10 ist die Spanne des Beidseitigen, für EIN Bein ANGENOMMEN als obere Grenze; die Schrittlänge folgt dem
+        // Tempo im EINEN Gang-Gesetz, der Gang bleibt symmetrisch (die Standzeit 67,0 ↔ 64,0 % des Doppelschritts, Adamczyk & Kuo 2015,
+        // trägt er nicht — offen, rollen-menge); das Knie des Ersatzes beugt kaum (kneeL −0,2), der Rumpf hebt über ihn (ANGENOMMEN).
+        prothese: Object.freeze({ feld: "ersatzglied", glied: "bein", pose: Object.freeze({ kneeL: -0.2, hipLZ: 0.04, spineZ: -0.04 }), tempo: -0.1 }), // prettier-ignore
         // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke,
         // die Last, das Hinken, das Ersatzglied; trägt ein Satz mehrere, trägt ihn das erste in `vorrang` (der Leib geht EINEN Gang)
         baender: Object.freeze([null, "krank", "last", "hinkt", "prothese"]),

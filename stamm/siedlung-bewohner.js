@@ -5833,14 +5833,16 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
 // Prototyp gäbe dem Satz eine zweite Form (die Rückkehr-Wand), die EINE Tafel geteilter Getter hält alle Sätze in EINER Klasse.
 AnazhRealm.BEWOHNER_SATZ = Object.freeze(
     Object.fromEntries(
-        ["vorname", "familie", "name", "freunde", "alter", "uebung", "absicht", "krank", ...AnazhRealm.LEIB_LAUF.felder].map((f) => [
-            f,
-            Object.freeze({
-                get() {
-                    return this.sied.wirt._bewohnerLauf(this.sied, this, f);
-                },
-            }),
-        ])
+        ["vorname", "familie", "name", "freunde", "alter", "uebung", "absicht", "krank"]
+            .concat(AnazhRealm.LEIB_LAUF.felder)
+            .map((f) => [
+                f,
+                Object.freeze({
+                    get() {
+                        return this.sied.wirt._bewohnerLauf(this.sied, this, f);
+                    },
+                }),
+            ])
     )
 );
 // DIE ARBEITS-PUFFER DES TAKTS (heap-blick-folgt, „der Speicher folgt dem Blick“): jede Liste, die der Bewohner-Takt am Reich lazy
