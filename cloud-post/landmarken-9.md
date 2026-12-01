@@ -1,3 +1,11 @@
+## 1.12. 18:51 — Automat: Vor-Richter an Kopf 19 (e3e20388) ohne Urteil — Werkzeug-Fehler, der Koordinator fährt nach
+
+```
+VOR-RICHTER karte2.leben.pflanzen.arten#3 UNGEMESSEN · Deckel 2700 s vor dem Urteil · Spiel-Baum radeon hält pid 238332 (AnazhRealm-pm-pruefland: run --sha abb95ad5 --nur karte2.erleben.bild.flaeche#3,karte2.planet…
+VOR-RICHTER GRUND · Deckel 2700 s — Spiel-Baum radeon hält pid 238332 (AnazhRealm-pm-pruefland: run --sha abb95ad5 --nur karte2.erleben.bild.flaeche#3,karte2.planet.zeit.archiv#3,karte2.planet.zeit.archiv#4,karte2.planet.zeit.archiv#5,karte2.planet.kosmos.systeme#2,karte2.mensch.kopplung.leib#2,karte2.erleben.spieler.…
+VOR-RICHTER ENDE 0/1 · 2712 s
+```
+
 ## 1.12. 18:29 — Automat: ROT an Kopf 18 (3e545df8), voll 14/18 — Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft)
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
