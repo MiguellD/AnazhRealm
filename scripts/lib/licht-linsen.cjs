@@ -1260,11 +1260,11 @@ function tlqSelbsttest() {
 }
 // DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1, leser-rest-1): ein Versuch des Spielers — die freie Kiste (bau-vorlagen
 // `kiste`, der EINE Löser `_freiSchritt`) fällt aus 18 m Höhe unter der Schwere der Welt (`state.gravity`, das Wort `gravity`),
-// mit `vz` geworfen quer zum Blick. Die Kamera steht 30 m daneben waagrecht (fov 40°, die Bild-Ebene durch den Abwurf-Ort: 1 px =
-// 2 · tan 20° · 30 m ÷ N). Je Bild der Ort aus dem BILD, nie aus dem Zustand: der Unterschied zum leeren Bild (die Kiste unter dem
-// Grund), seine zusammenhängenden Teile, das der Spur nächste (der Schatten der Kiste ist ein eigenes Teil) — dessen Schwerpunkt
-// in Metern. Der Ausgleich y = a + b t + c t² gibt g = 2 c, z = a + v t das Tempo des Wurfs. `yZ` (der Ort des Lösers) reist nur zur
-// Auskunft mit. Danach die Schwere und die Kamera wie vorher, die Kiste fort.
+// mit `vz` geworfen quer zum Blick. Die Kamera steht 30 m daneben waagrecht (fov 40°, die Bild-Ebene durch den Abwurf-Ort; Meter je
+// Bild-Einheit aus der Projektion des Schusses). Je Bild der Ort aus dem BILD, nie aus dem Zustand: der Unterschied zum leeren Bild
+// (die Kiste unter dem Grund), seine zusammenhängenden Teile, das der Spur nächste (der Schatten der Kiste ist ein eigenes Teil) —
+// dessen Schwerpunkt in Metern. Der Ausgleich y = a + b t + c t² gibt g = 2 c, z = a + v t das Tempo des Wurfs. `yZ`, `zZ` (der Ort
+// des Lösers) reisen nur zur Auskunft mit. Danach die Schwere und die Kamera wie vorher, die Kiste fort.
 function fallAusBild(o = {}) {
     return (async () => {
         const r = window.anazhRealm;
@@ -1349,12 +1349,15 @@ function fallAusBild(o = {}) {
                         if (n >= 4 && (!best || t.ab < best.ab)) best = t;
                     }
                 if (best) spur = [best.x, best.y];
+                // Bild → Meter über die Projektion, mit der der Schuss zeichnete: die Aufnahme stellt das Seitenverhältnis auf den
+                // Zeichen-Puffer (640 × 360) und lässt es stehen — quer las der Leser mit tan 20° sonst 56 % des Wurfs
+                const Pm = cam.projectionMatrix.elements;
                 punkte.push({
                     t: b * je * dt,
                     px: best ? best.n : 0,
                     teile,
-                    y: best ? py + hc + best.y * tn * d : NaN,
-                    z: best ? pz + best.x * tn * d : NaN, // die Kamera blickt +x, oben +y: Bild-x nach rechts ist +z
+                    y: best ? py + hc + (best.y * d) / Pm[5] : NaN,
+                    z: best ? pz + (best.x * d) / Pm[0] : NaN, // die Kamera blickt +x, oben +y: Bild-x nach rechts ist +z
                     yZ: K.p[1],
                     zZ: K.p[2],
                 });
