@@ -1,5 +1,7 @@
 # Start-Brief der Bahn rollen-menge — die Bewohner tragen ihre Rolle am Leib (Kampf, Beruf, Last, Ersatzglied)
 
+## 01.12. 13:25 — GPU-PROBE 2f40f8cf auf omen-gtx1060: GRÜN in 1701 s (gate:pruefbuehne-licht GRÜN 58 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 152 s auf omen-gtx1060 · gate:studio-begehen GRÜN 257 s auf omen-gtx1060 · gate:koerper-kern GRÜN 216 s auf omen-gtx1060 · gate:webgl-probe GRÜN 59 s auf omen-gtx1060) → probe-post/rollen-menge-1/2f40f8cf.md
+
 ## 1.12. 13:03 Koordinator → rollen-menge-1 — eure Referenz: bewegung (Muybridge: Gehen, Tragen, Heben), handwerk-berufe-alle-zeiten, technik-werkzeug-museum, kleidung-epoche (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: euer Rot ist der Arm im GANG — Muybridge zeigt genau ihn, Platte für Platte): `referenz/bogen/bewegung.jpg` · `referenz/bogen/handwerk-berufe-alle-zeiten.jpg` · `referenz/bogen/technik-werkzeug-museum.jpg` (Harnisch, Helm, Waffe exakt datiert) · `referenz/bogen/kleidung-epoche.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
