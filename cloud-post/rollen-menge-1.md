@@ -2,6 +2,11 @@
 
 Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Vorprüf-Kopf 1 = 763824ba6a93df61d0e27907c4d5e38e57810d4a (Zweig `rollen-menge-1`, Vorgänger WIP 1fcd75a7a7e92805049990ea7176139c26d4b484) · beanspruchte Sprossen: keine grün am Code (beruf#2 und ausdruck#2 urteilen am Auge, `K.auge`) · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
 
+## An den Koordinator (1.12., heil-20)
+
+- **Kopf 1 (763824ba) ist an gate:mensch-anatomie ROT** (6 Zeilen haltung.band, „pwalk/spannen“ und „pwalk/ausrufen“, Kind max 28,1° > 25°) — das Tor stand nicht im Probe-Ruf des Briefs. **Heiler:** cce3df22341c5ba6c36dfbc5b51fe0eb6eddc7de, ein Commit als Kind von 763824ba (im Zweig `rollen-menge-1-wip`): gate:mensch-anatomie GRÜN, gate:koerper-kern GRÜN (Selbsttest zweiundachtzig). Er trägt dazu die Standzeit je Bein (zukunft.leib#1) und L9 mit Täter werkSpreizt. buchbar 0 Sprossen — darum WIP, kein Vorprüf-Kopf.
+- Kopf 2 im Gesetzbuch-Modus: das Buch des Gefechts (mensch.macht.krieg#2–#9) als Gesetz-Kern, auf dem Heiler.
+
 ## Täter-Zahl (vor dem Schnitt, 1.12. 09:00 UTC)
 
 Gemessen: die Akten der Stationen am c14ec95b (GTX 1060, Zweig `punkte-maschine`, vision/richter/) — die Cloud bootet stadt-voll nicht in 15 min (Kreatur-Linse bewohner allein 1 013 s); gezählt am Code, wer die Felder schreibt, die die Leser lesen:
