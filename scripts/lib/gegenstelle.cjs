@@ -300,6 +300,14 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
             zeugen: zeugen.length,
             akten: akten.length,
             aktenMitWer: akten.filter((a) => a && a.wer && Number.isFinite(a.x)).length,
+            // DIE BEGEGNUNG (mensch.K5, `_bewohnerSpielerAbstand`): der persönliche Raum eines Bewohners zum Spieler weitet sich um die
+            // erinnerte Furcht seines Leibs (`_kreaturFurchtErinnert`) — die gehörte Kunde der Gewalt weitet ihn auch vor B
+            furchtAnteil: bew.filter((b) => b.leib).length ? bew.filter((b) => b.leib && r._kreaturFurchtErinnert(b.leib) > 0).length / bew.filter((b) => b.leib).length : 0,
+            raumM: (() => {
+                const L = bew.filter((b) => b.leib), F = r.constructor._furchtGesetz().F.fluchtJeFurcht, R = r.constructor.BEWOHNER.spielerRaumM;
+                return L.length ? +(L.reduce((s, b) => s + R * (1 + Math.max(0, r._kreaturFurchtErinnert(b.leib)) * F), 0) / L.length).toFixed(2) : null;
+            })(),
+            raumRuheM: r.constructor.BEWOHNER.spielerRaumM,
             ort,
         };
     }, kunde);
@@ -385,7 +393,7 @@ if (require.main === module) {
             console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
             if (!S.gleich) rot.push("Spur");
             const KB = await kundeBeiB(G.B, kunde);
-            console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + (KB.fehlt ? " · " + KB.fehlt : ""));
+            console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + " · Begegnung: " + Math.round(100 * KB.furchtAnteil) + " % der Bewohner weiten den Raum zu B, im Mittel " + KB.raumM + " m (ohne Furcht " + KB.raumRuheM + " m)" + (KB.fehlt ? " · " + KB.fehlt : ""));
             if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1 && KB.aktenMitWer >= 1)) rot.push("Kunde");
             await stellePose(A, start);
             const W = await werkBeiB(A, G.B);

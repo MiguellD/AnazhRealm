@@ -114,10 +114,11 @@ das Gedächtnis `{ von: "spieler" }` ohne Wer und Wo (stamm/siedlung-bewohner.js
 Konsum im Spiel (headless, dieselbe Probe vorher ↔ nachher, scripts der Probe im Kratzbuch, Leser = die Leser der Station):
 **Zeugen bei B (Bewohner mit Gedächtnis „gewalt“) 0 von 22 → 32 von 42 · Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt
 (`nenntRichtig`, der Wert `richtigAnteil` von S2) 0 → 10 von 10 · Augenzeugen bei A mit Wer/Was 0 von 8 → 71 von 89 mit 678
-Erzählungen.** Linse `scripts/lib/gegenstelle.cjs` `kundeTaten` · `kundeBeiB`, Selbstlauf zweimal GRÜN (119,7 s / 121,3 s), Mutante
+Erzählungen · die Begegnung mit B (`_bewohnerSpielerAbstand`, mensch.K5: der persönliche Raum weitet sich um die erinnerte
+Furcht des Leibs, `_kreaturFurchtErinnert`): Bewohner bei B mit geweitetem Raum 0 % → 100 % (6 von 6), Raum im Mittel 0,5 → 2,38 m.** Linse `scripts/lib/gegenstelle.cjs` `kundeTaten` · `kundeBeiB`, Selbstlauf zweimal GRÜN (119,7 s / 121,3 s), Mutante
 „anderer Täter“ → 0 von 10 ✅. Der Werk-Leser liest seither das Werk AUS EINEM AKT (`werk` ohne `_ausGesetz`, siedlung-satz.js) —
 vorher zählte er die lebende Siedlung mit (108 „neue Werke“, ROT). Tore am Schnitt: gate:kreatur-leben GRÜN · gate:fachwerk-contract
-GRÜN · gate:settlement (Lauf siehe Abgabe).
+GRÜN · gate:settlement GRÜN („DER SETTLEMENT-KANAL N5.7 STEHT“).
 
 Wie viel vom Buch fließt (ehrlich): 6 von 13 Funktionen haben einen Leser im Spiel (`akte`, `akteAn`, `erzaehlt`, `detailTreue`,
 `ungehoert`, `lebt`); `nenntRichtig` und `gleicherWer` lesen die Station und die Linse; `verbreitung` (die Zeit-Kurve: Gespräche je
@@ -126,7 +127,9 @@ Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: eine Tat von 
 binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js
 NON_BROADCASTABLE_OPS — der Weg wäre ein Welt-Akt der Kunde über `p2pBroadcastDsl`) · der Ruf in der Begegnung (`rufBegegnungPp`,
 #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (`worlds/kunde/`) · das Bildpaar vorher ↔ nachher am Messort
-(Paket 12:27: Zeugen sind Gedächtnis, das Bild zeigt sie erst über die Furcht — `kundeFurchtM`, der Abstand der Hörenden zu B).
+(Paket 12:27: das Bild zeigt die Kunde über den geweiteten Raum der Hörenden zu B — `kundeFurchtM`, gemessen 0,5 → 2,38 m, das
+Bild selbst noch nicht geschossen). Der Ruf nach Wer (`ruf`, `meidet`, Nowak & Sigmund) hat keinen Leser: die Furcht des Stamms
+liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A säte (S4 `rufPunkte` misst genau das, Kandidat offen).
 Stations-Kandidat S2 unter cloud-post/gegenstelle-1-station/ (Diff gegen bcc49f83, Zweig `punkte-maschine`); die Station selbst
 ist eine Sitzungs-Probe am GPU-Gerät, hier nicht gefahren. buchbar heute 1 (geteilter-sinn#2, sobald die Station am Gerät liest) —
 der Kopf bleibt WIP bis ≥ 2.
