@@ -48,8 +48,10 @@ gegen die Kurve der Station 171 / 167 / 167 Abweichung ≤ 0,9 cm. „Epoche ≥
 Siedlung im Faden — nicht emuliert.
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Dritter Kandidat: meisterkarte-quelle/punkte/stationen/k2-leben.js, Leiter leben.evolution.fremde-physik, Sprosse 1 (k2-leben.diff,
-Basis Zweig `punkte-maschine` 3b87aa27).
+Dritter Kandidat: meisterkarte-quelle/punkte/stationen/k2-leben.js, Leiter leben.evolution.fremde-physik, Sprossen 1 und 2
+(k2-leben.diff, Basis Zweig `punkte-maschine` 5df9fc28 — die Datei byte-gleich seit f9fed916).
+
+Sprosse 1:
 
 Was: FP_AN nimmt jede Adresse (saat, ort) als WELT — `C._weltGesetz({ seed: saat, gesetz: { schwere: -9,81·ort } })` — und gießt den
 Wolf unter der Schwere, die dieses Gesetz trägt (`W.schwere`); trägt das Gesetz keine Physik der Saat unter dieser Schwere
@@ -62,3 +64,15 @@ zuvor (tetrapoda `beinQuer`, A ∝ g^0,8).
 Gemessen (node, gate:welt-physik --spiel): Gesetz der Welt 5 → 6 Teile; dieselbe Saat unter 2 g: Mensch 157,57 → 148,73 cm,
 Flug-Gunst 0,797; Mars-g (luftlos) 0,00. Erwartung der Station: saatenJeG 51 (Soll ≥ 50), Steigung ≈ 0,77 (Band 0,75–1), g 0,3–3.
 Wände: `node punkte.cjs liste` NICHT gefahren (Leser-Baum nicht in der Cloud); 153 Güsse im Deckel 8 s der Adresse.
+
+Sprosse 2: P (die Lage der Welt) liest die Teile des Gesetzes UND seiner Physik (`G.physik`) und fragt 30 Saaten unter 1,5 g (fern
+dem Fixpunkt Erde: bei g⊕ ist jede Welt die Erde) je durch `C._weltGesetz({ seed, gesetz: { schwere } })`; je Welt die Flieger des
+Spiels (`r._fliegerDerWelt(physik)`, stamm/kreatur-fauna.js — derselbe Leser, den das Revier des Vogels `_vogelZelle`, des Schwarms
+und der Takt des Bestäubers fragen: die EINE Masse jeder fliegenden Art gegen die schwerste Masse dieser Luft, welt-physik-core
+`flugMasseMax`, an der Erde 12 kg, ∝ Gunst² — Pennycuick 2008). Werte: saaten (30), monotonVerstoesse (Abstiege des Anteils über
+der Dichte), dichteMin/dichteMax in bar (der Umfang der Sprosse „0,1–10 bar“). Bisher: saaten 0 (das Gesetz trug keine Luft).
+Kein Soll, kein Richter-Text geändert.
+Gemessen (node, gate:welt-physik --spiel S7, dieselbe Rechnung im Spiel): 30 Saaten, 0 Abstiege, 0,0–52,0 bar, Anteile 0/7 · 2/7
+(Vogel 159 g, Bestäuber 0,82 g; m_max 1 g 12 kg · 2 g 7,62 kg · luftlos 0). Ehrlich: das Spiel trägt zwei fliegende Arten — die
+Kurve hat zwei Stufen; eine Welt, in der nur der Bestäuber fliegt (m_max zwischen 0,8 g und 159 g), liegt in keiner der 30 Saaten.
+Wände: `node punkte.cjs liste` NICHT gefahren; 30 Gesetze ≈ 30 ms in der Seite.

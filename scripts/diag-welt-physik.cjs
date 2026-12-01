@@ -25,6 +25,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { hauptLauf } = require("./lib/welt-boot.cjs");
 const ROOT = path.join(__dirname, "..");
 const SELBST = process.argv.includes("--selftest");
 const SPIEL = process.argv.includes("--spiel");
@@ -106,6 +107,12 @@ function lehren(B) {
     // L9
     const j1 = JSON.stringify(B.weltPhysik({ g: 3.71, gErde: GE, saat: "bit-gleich" })), j2 = JSON.stringify(B.weltPhysik({ g: 3.71, gErde: GE, saat: "bit-gleich" }));
     z("L9 bit-gleich", j1 === j2, j1 === j2 ? "zwei Läufe gleich" : "zwei Läufe verschieden");
+    // L10 die Grenze des Flatterflugs (Pennycuick 2008): an der Erde 12 kg, dichtere Luft trägt mehr, höhere Schwere weniger, ohne Luft 0
+    const mE = schutz(() => B.flugMasseMax(E));
+    const mDicht = schutz(() => B.flugMasseMax(B.physikVon({ g: GE * 1.2, gErde: GE, klasse: "G", teffK: 5772, sternFluss: 1, luftZ: 2 })));
+    const mDuenn = schutz(() => B.flugMasseMax(B.physikVon({ g: GE * 1.2, gErde: GE, klasse: "G", teffK: 5772, sternFluss: 1, luftZ: -2 })));
+    const mMond = schutz(() => B.flugMasseMax(Mo));
+    z("L10 Flug-Grenze", mE === 12 && mDicht > mDuenn && mDuenn > 0 && mMond === 0, `m_max Erde ${mE} kg · 1,2 g dicht ${Number(mDicht).toPrecision(3)} · dünn ${Number(mDuenn).toPrecision(3)} · Mond ${mMond} kg`);
     return zeilen;
 }
 
@@ -124,6 +131,7 @@ const TAETER = [
     ["Treibhaus ohne Druck", mutiere("treibhausExp: 0.6", "treibhausExp: 0"), /^L3 /],
     ["Luft ohne Küste", mutiere("const haelt = koerper.vFluchtKmS > 0 ? glatt(0, LUFT.weichDex, x) : 0;", "const haelt = 1;"), /^L4 /],
     ["Masse–Radius gleich dicht", mutiere("masseRadiusExp: 1 / 3.7", "masseRadiusExp: 1 / 3"), /^L2 /],
+    ["der Flug ohne Grenze", mutiere("return FLUG.masseErdeKg * Math.pow(flugGunst(physik), 1 / (FLUG.bedarfExp - FLUG.leistungExp));", "return FLUG.masseErdeKg;"), /^L10 /],
     ["der Stern ohne Anteil", mutiere('anteil: 0.75 / 0.97, teff: [2300', 'anteil: 0.25, teff: [2300').replace("anteil: 0.12 / 0.97", "anteil: 0.25").replace("anteil: 0.07 / 0.97", "anteil: 0.25"), /^L6 /],
 ];
 
@@ -155,7 +163,22 @@ async function spiel() {
             };
             const lage = (g) => {
                 const P = r._weltPhysik();
-                return { g, kh: kh(), teile: Object.keys(C._weltGesetz(st.worldMeta)), loesung: P.loesung, druckBar: P.luft.druckBar, T: P.temperatur.oberflaecheK, klasse: P.stern.klasse, erde: P === WP.erde(-C.WELT_GESETZ_ERDE.schwere), gunst: WP.flugGunst(P) };
+                return { g, kh: kh(), teile: Object.keys(C._weltGesetz(st.worldMeta)), loesung: P.loesung, druckBar: P.luft.druckBar, T: P.temperatur.oberflaecheK, klasse: P.stern.klasse, erde: P === WP.erde(-C.WELT_GESETZ_ERDE.schwere), gunst: WP.flugGunst(P), flieger: r._fliegerDerWelt() };
+            };
+            // DIE EMULATION DER STATION fremde-physik S2: 30 Saaten unter 1,5 g, je Saat die Welt durch das Gesetz der Welt und ihre
+            // Flieger (`_fliegerDerWelt`), der Anteil fliegender Arten (Arten wie die Station: Gattungen + Vogel + Bestäuber + Fisch)
+            const faecher = () => {
+                const arten = Object.keys(C._lebensraumGesetz().L.gattung).length + 3;
+                const je = [];
+                for (let i = 1; i <= 30; i++) {
+                    const W = C._weltGesetz({ seed: "evo-luft-saat-" + i, gesetz: { schwere: -9.81 * 1.5 } });
+                    const f = r._fliegerDerWelt(W.physik);
+                    je.push({ dichte: W.physik.luft.dichte, bar: W.physik.luft.druckBar, anteil: (f.fliegend.vogel + f.fliegend.bestaeuber) / arten, mMax: f.mMax });
+                }
+                je.sort((a, b) => a.dichte - b.dichte);
+                let verstoesse = 0;
+                for (let i = 1; i < je.length; i++) if (je[i].anteil < je[i - 1].anteil) verstoesse++;
+                return { n: je.length, verstoesse, barMin: Math.min(...je.map((x) => x.bar)), barMax: Math.max(...je.map((x) => x.bar)), anteile: [...new Set(je.map((x) => x.anteil))], arten };
             };
             try {
                 aus.eins = lage(-9.81);
@@ -165,6 +188,7 @@ async function spiel() {
                 aus.mars = lage(-3.71);
                 setze(-9.81);
                 aus.zurueck = lage(-9.81);
+                aus.faecher = faecher();
             } catch (e) {
                 aus.fehler = String((e && e.message) || e).slice(0, 200);
             } finally {
@@ -182,7 +206,7 @@ async function spiel() {
     }
 }
 
-(async () => {
+hauptLauf(async () => {
     let ok = true;
     console.log("=== gate:welt-physik — das Buch der Welt-Physik (welt-physik-core.js) ===");
     ok = zeige(lehren(ladeBuch(TEXT))) && ok;
@@ -217,13 +241,20 @@ async function spiel() {
                 { name: "S3 zurück bit-gleich", ok: a.zurueck.kh === a.eins.kh && a.zurueck.erde, wert: `${a.zurueck.kh} ↔ ${a.eins.kh}` },
                 { name: "S4 die Welt wechselt ihre Physik", ok: !a.mars.erde && a.mars.druckBar !== a.eins.druckBar, wert: `Mars-Schwere: ${a.mars.loesung}, ${a.mars.druckBar.toPrecision(3)} bar` },
                 { name: "S5 die Luft trägt den Vogel", ok: a.eins.gunst === 1 && a.zurueck.gunst === 1 && a.mars.gunst !== 1, wert: `Flug-Gunst 1 g ${a.eins.gunst} · 2 g ${a.zwei.gunst.toPrecision(3)} · Mars-Schwere ${a.mars.gunst.toPrecision(3)}` },
+                {
+                    name: "S6 die Luft trägt die Art",
+                    ok: a.eins.flieger.fliegend.vogel && a.eins.flieger.fliegend.bestaeuber && a.eins.flieger.mMax === 12 && !a.mars.flieger.fliegend.vogel && !a.mars.flieger.fliegend.bestaeuber,
+                    wert: `Vogel ${(a.eins.flieger.masse.vogel * 1000).toFixed(0)} g · Bestäuber ${(a.eins.flieger.masse.bestaeuber * 1000).toFixed(2)} g gegen m_max 1 g ${a.eins.flieger.mMax} kg · 2 g ${a.zwei.flieger.mMax.toPrecision(3)} kg · Mars-Schwere ${a.mars.flieger.mMax.toPrecision(3)} kg (fliegt: ${a.mars.flieger.fliegend.vogel ? "Vogel " : ""}${a.mars.flieger.fliegend.bestaeuber ? "Bestäuber" : "keiner"})`,
+                },
+                {
+                    name: "S7 Flieger-Anteil über die Luftdichte (Station fremde-physik S2)",
+                    ok: a.faecher.n >= 20 && a.faecher.verstoesse === 0 && a.faecher.barMin <= 0.1 && a.faecher.barMax >= 10 && a.faecher.anteile.length >= 2,
+                    wert: `${a.faecher.n} Saaten unter 1,5 g · ${a.faecher.verstoesse} Abstiege · ${a.faecher.barMin.toPrecision(2)}–${a.faecher.barMax.toPrecision(3)} bar · Anteile ${a.faecher.anteile.map((x) => (x * a.faecher.arten).toFixed(0) + "/" + a.faecher.arten).join(" · ")}`,
+                },
             ];
             ok = zeige(zeilen) && ok;
         }
     }
     console.log(ok ? "\nGRÜN — das Buch der Welt-Physik" : "\nROT — das Buch der Welt-Physik");
     process.exit(ok ? 0 : 1);
-})().catch((e) => {
-    console.error("ROT — die Linse warf: " + (e && e.stack));
-    process.exit(1);
 });

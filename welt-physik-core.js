@@ -35,7 +35,9 @@
  *   Tempo          Arrhenius-Boltzmann e^(−E/kT), E 0,65 eV (Gillooly et al. 2001, Science 293:2248) → Q10 ≈ 2,4 bei 288 K;
  *                  das Leben im Eis-Ozean lebt am Schmelzpunkt (273,15 K).
  *   Flug           Mindestleistung des Fliegens P ∝ (m·g)^(3/2)/√ρ (Pennycuick 2008, Modelling the Flying Bird): die Gunst
- *                  des Flugs gegen die Erde (ρ/ρ⊕)^½·(g⊕/g)^(3/2).
+ *                  des Flugs gegen die Erde (ρ/ρ⊕)^½·(g⊕/g)^(3/2). Die Muskel-Leistung wächst ∝ m^(2/3), die nötige ∝ m^(7/6):
+ *                  die schwerste Masse im Flatterflug m_max ∝ Gunst², an der Erde 12 kg (Pennycuick 2008 Kap. 11: die Grenze des
+ *                  Flatterflugs — Riesentrappe und Höckerschwan 12–16 kg, die schwersten flugfähigen Vögel).
  *   Statur         Leib unter Dauer-Schwere: Masse ∝ g^(−¼) (Hühner unter 2,5 g −20 %, Smith & Burton 1973, Aviat Space Environ
  *                  Med), Höhe ∝ Masse^(⅓) → g^(−1/12), im Band der Daten 0,1–4 g. Den Querschnitt der Glieder trägt das Buch des
  *                  Bauplans (tetrapoda-core `deriveTierParams` beinQuer, A ∝ g^0,8 nach Biewener 2005) — hier kein zweites Gesetz.
@@ -72,6 +74,7 @@
         methan: Object.freeze({ tripelK: 90.69, tripelPa: 11696, siedeK: 111.67, verdampfJ: 8190 }),
     });
     const TEMPO = Object.freeze({ energieEV: 0.65, eisOzeanK: 273.15 });
+    const FLUG = Object.freeze({ masseErdeKg: 12, leistungExp: 2 / 3, bedarfExp: 7 / 6 });
     const STATUR = Object.freeze({ masseExp: -0.25, hoeheExp: -1 / 12, gMin: 0.1, gMax: 4 });
 
     function samenAchse(saat, achse) {
@@ -228,6 +231,10 @@
         const gamma = physik.koerper.gRel;
         return Math.sqrt(physik.luft.dichte / erde(physik.g / gamma).luft.dichte) * Math.pow(1 / gamma, 1.5);
     }
+    // DIE SCHWERSTE MASSE IM FLATTERFLUG (kg): m_max = m⊕ · Gunst^(1/(bedarf − leistung)) — Leistung ∝ m^(2/3), Bedarf ∝ m^(7/6)
+    function flugMasseMax(physik) {
+        return FLUG.masseErdeKg * Math.pow(flugGunst(physik), 1 / (FLUG.bedarfExp - FLUG.leistungExp));
+    }
     // DIE STATUR unter der Schwere gegen die Erde (γ = g/g⊕): { masse, hoehe } als Faktoren (an der Erde genau 1: pow(1, x) = 1)
     function statur(gRel) {
         const gamma = Math.min(STATUR.gMax, Math.max(STATUR.gMin, gRel)); // das Band der Daten (Zentrifuge 1–2,5 g), nie extrapoliert ins Nichts
@@ -253,12 +260,14 @@
         LOESUNG,
         TEMPO,
         STATUR,
+        FLUG,
         erde,
         weltPhysik,
         physikVon,
         koerperAusSchwere,
         loesungsmittel,
         flugGunst,
+        flugMasseMax,
         statur,
         planetKoerper,
     });

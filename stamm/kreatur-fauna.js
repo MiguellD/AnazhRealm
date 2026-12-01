@@ -134,7 +134,9 @@ class AnazhRealm_kreatur_fauna {
                 // das Revier folgt der Deckung (Pflanzen, Fällen; die Karte der Kronen steht erst nach dem Boot): je frischeS neu
                 if (!(Math.abs(uhr - c.frisch) <= S.frischeS)) {
                     c.frisch = uhr;
-                    c.revier = VG.schwarmRevier(c.u, this._kronenStreuAt(c.x, c.z), V);
+                    c.revier =
+                        this._fliegerDerWelt().fliegend.vogel &&
+                        VG.schwarmRevier(c.u, this._kronenStreuAt(c.x, c.z), V);
                 }
                 if (!c.revier || !VG.schwarmZentrum(c.wurf, uhr, sonne, regen, V, zt)) {
                     c.leit = null;
@@ -373,9 +375,30 @@ class AnazhRealm_kreatur_fauna {
         c.deckung = this._kronenStreuAt(c.x, c.z);
         // DIE LUFT TRÄGT DEN VOGEL (das Buch der Welt-Physik, `flugGunst`): die Dichte der Reviere folgt der Gunst des Flugs DIESER
         // Welt, (ρ/ρ⊕)^½·(g⊕/g)^(3/2) (Pennycuick) — der Wurf u gegen die Schwelle × Gunst; an der Erde genau 1, ohne Luft kein Vogel
-        const gunst = globalThis.__weltPhysikCore.flugGunst(this._weltPhysik());
-        c.revier = !this._nassAt(c.x, c.z) && VG.revier(c.u / gunst, this.auraAt(c.x, c.z).lebendig, c.deckung, VG.V);
+        // — und nur, wenn die Luft seinen Leib überhaupt trägt (`_fliegerDerWelt`)
+        const P = this._weltPhysik();
+        const gunst = globalThis.__weltPhysikCore.flugGunst(P);
+        c.revier =
+            this._fliegerDerWelt(P).fliegend.vogel &&
+            !this._nassAt(c.x, c.z) &&
+            VG.revier(c.u / gunst, this.auraAt(c.x, c.z).lebendig, c.deckung, VG.V);
         return c;
+    }
+    // DIE FLIEGER DIESER WELT (das Buch der Welt-Physik, `flugMasseMax`): eine fliegende Art lebt nur, wo die Luft ihren Leib im
+    // Flatterflug trägt — ihre EINE Masse (`_leibMasse`: das Volumen ihrer gezeichneten Gestalt × ρ) gegen die schwerste Masse
+    // dieser Luft (an der Erde 12 kg, ∝ Gunst² — Pennycuick 2008). Der Sänger und der Schwarm sind der Vogel; der Bestäuber.
+    // → { mMax (kg), masse: { vogel, bestaeuber } (kg), fliegend: { vogel, bestaeuber } }
+    _fliegerDerWelt(physik = this._weltPhysik()) {
+        const memo = this._fliegerMemo; // je Physik einmal (die Physik ist je Normalform des Gesetzes EIN gefrorenes Objekt)
+        if (memo && memo.physik === physik) return memo.aus;
+        const mMax = globalThis.__weltPhysikCore.flugMasseMax(physik);
+        const masse = {
+            vogel: this._leibMasse({ leibV: AnazhRealm._vogelGesetz().leibV }),
+            bestaeuber: this._leibMasse({ leibV: AnazhRealm._bestaeuberGesetz().leibV }),
+        };
+        const aus = { mMax, masse, fliegend: { vogel: masse.vogel <= mMax, bestaeuber: masse.bestaeuber <= mMax } };
+        this._fliegerMemo = { physik, aus };
+        return aus;
     }
     // DER LEIB IM BILD: je Vogel seine Teile und zwei Flügel (am Schultergelenk, um die Längsachse im Schlag; sitzend angelegt) —
     // die Matrizen direkt in den Puffer des Pools (Spalten-Ordnung, Gier um y), die Farben je Platz einmal beim Bau (die
@@ -719,7 +742,8 @@ class AnazhRealm_kreatur_fauna {
         const aktiv = (this._bestaeuberAktiv =
             a0 === undefined ? soll : a0 + (soll - a0) * Math.min(1, Math.max(0, dt || 0) / B.traegS));
         let n = 0;
-        if (aktiv > 0)
+        // die Luft dieser Welt trägt den Bestäuber (`_fliegerDerWelt`) — sonst besucht keiner die Blüte
+        if (aktiv > 0 && this._fliegerDerWelt().fliegend.bestaeuber)
             for (const e of this._bestaeuberBlueten()) {
                 // das Leben des Orts je Kachel und Takt (die Pflege-Geste hebt es sofort, `auraAt` — der EINE Leser des Felds)
                 const leben = e.n ? this.auraAt(e.cx, e.cz).lebendig : 0;
@@ -889,8 +913,17 @@ AnazhRealm._vogelGesetz = function () {
         V.schwarm.verband &&
         V.schwarm.leittier
     ) {
+        // DAS VOLUMEN DER GEZEICHNETEN GESTALT (m³, das EINE Massen-Gesetz `_leibMasse`): je Teil und je Flügel ein Doppel-Keil des
+        // Pools (`_vogelZeichnen`, dieselbe Form wie `_kleintierForm`, geschlossen gemessen) × seine Ausdehnung — der Sänger ≈ 0,17 kg
+        const form = AnazhRealm._geschlossenesVolumen(AnazhRealm._kleintierForm());
+        if (!form.geschlossen || !(form.v > 0))
+            return AnazhRealm._kernPflichtBruch("leib:Keil des Vogels ohne geschlossene Haut");
+        const quader = (g) => g[0] * g[1] * g[2];
+        const leibV =
+            form.v * (V.leib.teile.reduce((a, t) => a + quader(t.groesse), 0) + 2 * quader(V.leib.fluegel.groesse));
         AnazhRealm._vogelGesetzMemo = Object.freeze({
             V,
+            leibV,
             wurf: k.vogelWurf,
             revier: k.vogelRevier,
             lied: k.vogelLied,
@@ -980,12 +1013,18 @@ AnazhRealm._bestaeuberGesetz = function () {
         B &&
         B.leib &&
         ["bestaeuberAktiv", "bestaeuberBesuch", "bestaeuberBahn"].every((f) => typeof k[f] === "function")
-    )
+    ) {
+        // das Volumen seines Keils im Pool (`_kleintierZeichnen`, `_kleintierForm`) × die Ausdehnung des Leibs — ≈ 0,9 g
+        const form = AnazhRealm._geschlossenesVolumen(AnazhRealm._kleintierForm());
+        if (!form.geschlossen || !(form.v > 0))
+            return AnazhRealm._kernPflichtBruch("leib:Keil des Bestäubers ohne geschlossene Haut");
         return (AnazhRealm._bestaeuberGesetzMemo = Object.freeze({
             B,
+            leibV: form.v * B.leib.groesse[0] * B.leib.groesse[1] * B.leib.groesse[2],
             aktiv: k.bestaeuberAktiv,
             besuch: k.bestaeuberBesuch,
             bahn: k.bestaeuberBahn,
         }));
+    }
     return AnazhRealm._kernPflichtBruch("tetrapoda:BESTAEUBER_GESETZ");
 };

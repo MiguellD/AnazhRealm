@@ -42,7 +42,8 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 - Abschied: 6 Erd-Zwillinge (9,81 als Rückfall/Literal in bau-buch, bau-teile, koerper-bewegung ×2, koerper-frei, feld-brand ×2; die Fahne 1,2·1 005·300) gefallen, die Ein-Schreiber-Ratsche 265 → 259 Zwillings-Stellen (`--schrumpfen`).
 - Linse `gate:welt-physik` (Selbsttest 5 Täter am Buch beim Namen; Spiel-Probe S1–S5), in check.yml Gruppe 2.
 - Stations-Kandidat fremde-physik#1 (cloud-post/saaten-sitzung-1-station/k2-leben.diff): die Adresse ist eine Welt, `_weltGesetz({seed, gesetz:{schwere}})` → saatenJeG 1 → 51.
-- buchbar 1 (fremde-physik#1) → WIP. Offen: fremde-physik#2 (Anteil fliegender Arten über die Luftdichte — der Leser folgt), #3 (Laub gegen Spektrum, Terminator), #4 (Lebensdauer-Tempo liest Arrhenius), #5–#7 (Planet je Saat: planet-core `planetAnker` wirft K10 für jeden fremden Körper — das Ort-Gesetz kennt nur heutige Konstanten), der Himmel (`rayleighTiefe` liest die Luft des Buchs nicht), leib#6 (hinter roten #3/#4), systeme#3–#7.
+- FP#2 (≈ 11:10 UTC): das Buch trägt die Grenze des Flatterflugs (`flugMasseMax`, m_max 12 kg · Gunst², Pennycuick 2008); der Wirt fragt `_fliegerDerWelt` (die EINE Masse von Vogel 159 g und Bestäuber 0,82 g gegen m_max) im Revier des Sängers und des Schwarms und im Takt des Bestäubers. Emulation der Station (S7): 30 Saaten unter 1,5 g, 0 Abstiege, 0,0–52,0 bar, Anteile 0/7 · 2/7. Stations-Kandidat k2-leben.diff Sprosse 2.
+- buchbar 2 (fremde-physik#1, #2) → Vorprüf-Kopf 2. Offen: #3 (Laub gegen Spektrum, Terminator), #4 (Lebensdauer-Tempo liest Arrhenius), #5–#7 (Planet je Saat: planet-core `planetAnker` wirft K10 für jeden fremden Körper — das Ort-Gesetz kennt nur heutige Konstanten), der Himmel (`rayleighTiefe` liest die Luft des Buchs nicht), leib#6 (hinter roten #3/#4), systeme#3–#7.
 
 ## Status
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: noch keine.
