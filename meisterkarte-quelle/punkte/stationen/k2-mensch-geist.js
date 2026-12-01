@@ -632,7 +632,7 @@ module.exports = (F) => [
         sprossen: {
             1: { umfang: null, masse: [ge("kinder", "Anteil Kinder unter 15 J", 0.35)] },
             2: { auge: { pose: "stadt-voll Markt, 7 m vor der dichtesten Gruppe, Augenhöhe 1,7 m", vorbild: "Familien über Lebensphasen (Prüfer ordnet Kinder den Eltern ≥ 0,7; Gang je Altersgruppe ≤ 15 %)" } },
-            3: leser(um(1000, "Bewohner"), [le("abweichungJ", "Abweichung der Lebenserwartung gegen die Epoche in J", 3)], "keine Geburt und kein Tod: jede Person ist f(Plan-Same, Haus, Index), ohne Lebensjahr", "stamm/siedlung-bewohner.js:848"),
+            3: nicht(um(1000, "Bewohner"), [le("abweichungJ", "Abweichung der Lebenserwartung gegen die Epoche in J", 3)], "keine Geburt und kein Tod: jede Person ist f(Plan-Same, Haus, Index), ohne Lebensjahr — das Alter ist f(Same, Epoche) (stamm/siedlung-bewohner.js:1250), ALTER_GESETZ trägt nur die Pyramide je Epoche (koerper-core.js:1725)"),
             4: nicht(um(10000, "Bewohner"), [ge("erkannt", "Anteil dieselbe Person nach 10 J erkannt", 0.9), le("fremde", "Anteil Fremde für erkannt gehalten", 0.1)], "10⁴ Bewohner über einen Sprung von 10 J"),
             5: nicht(um(100000, "Bewohner"), [ge("nachfahren", "Häuser mit Nachfahren nach 50 J im Band (1 = ja)", 1), her(ge("beruf", "Beruf Vater → Kind ÷ Erwartung", 1), "„Beruf Vater → Kind ≥ Erwartung“: die Quote der Vererbung geteilt durch die erwartete, mindestens 1")], "10⁵ Bewohner über 50 J Erbe"),
             6: nicht(um(1000000, "Bewohner"), [her(ge("pyramiden", "Pyramiden im Band der Referenz (1300, 1800, 2000)", 3), "die drei im Wortlaut genannten Stichjahre 1300/1800/2000: jede ihrer Pyramiden gegen die Referenz, 3 von 3"), ge("ahnen", "Anteil gleicher Ahnenreihen bei Wiederholung", 1)], "10⁶–10⁷ Bewohner über 1 000 J"),
@@ -662,7 +662,8 @@ module.exports = (F) => [
                 });
             await K.schritt(3, async () => {
                 const a = await alter();
-                K.leser(3, { fehlt: "keine Geburt und kein Tod: jede Person ist f(Plan-Same, Haus, Index), ohne Lebensjahr (" + a.gemessen + " Bewohner, Alter " + a.jung + "–" + a.alt + " J, Epoche " + a.jahr + ")", wo: "stamm/siedlung-bewohner.js:848", n: a.gemessen });
+                // nicht gebaut: kein Gesetz von Geburt und Tod eines Bewohners — die Abweichung der Lebenserwartung hat kein Lebensjahr zu messen
+                K.nicht(3, { fehlt: "keine Geburt und kein Tod: jede Person ist f(Plan-Same, Haus, Index), ohne Lebensjahr — das Alter ist f(Same, Epoche), stamm/siedlung-bewohner.js:1250 (" + a.gemessen + " Bewohner, Alter " + a.jung + "–" + a.alt + " J, Epoche " + a.jahr + ")", n: a.gemessen });
             });
             await K.schritt(2, async () => {
                 const a = await alter();
@@ -770,7 +771,7 @@ module.exports = (F) => [
         pfad: PFAD,
         sprossen: {
             1: { auge: { pose: "stadt-voll Markt, 3 m vor dem Gesicht des nächsten stehenden Bewohners, nach der Tat 2 m neben ihm, 10 Uhr", vorbild: "Film von Menschen in 4 Gefühlen mit Anlass (Panel nennt das Gefühl ≥ 70 %; Gegenlauf ohne Anlass neutral)" } },
-            2: leser(um(100, "Bewohner"), [ge("angehoerige", "Anteil Angehörige mit geändertem Tag", 1), gt("tage", "Tage der Änderung", 1, "der Plural „über Tage“: länger als ein Tag, strikt über 1"), ge("zurueck", "Anteil Angehörige, deren Tag zurückkehrt", 1), le("kontrolle", "Anteil Kontrollgruppe mit geändertem Tag", 0)], "kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust", "stamm/siedlung-bewohner.js:2219"),
+            2: nicht(um(100, "Bewohner"), [ge("angehoerige", "Anteil Angehörige mit geändertem Tag", 1), gt("tage", "Tage der Änderung", 1, "der Plural „über Tage“: länger als ein Tag, strikt über 1"), ge("zurueck", "Anteil Angehörige, deren Tag zurückkehrt", 1), le("kontrolle", "Anteil Kontrollgruppe mit geändertem Tag", 0)], "kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust, `_bewohnerSoll` (stamm/siedlung-bewohner.js:3496)"),
             3: { auge: { pose: "stadt-voll Markt, 7 m vor der dichtesten Gruppe, Augenhöhe 1,7 m, 8 Uhr", vorbild: "spielende Kinder (Fangen, Ball, Verstecken: Panel ≥ 70 %) und Gangtempo-Normtafeln je Alter (±15 %)" } },
             4: nicht(um(10000, "Bewohner"), [ge("r", "Korrelation Abstand und Blick zur Bindung", 0.6), ge("anlass", "Anteil Wenden mit Anlass", 1)], "10⁴ Bewohner, 100 Paare über 1 Spieljahr"),
             5: nicht(um(100000, "Bewohner"), [gt("meiden", "Mehr-Meiden des Unglücksorts gegen den Gegenlauf ohne Unglück", 0), gt("wochen", "Wochen, über die Zeugen den Ort meiden", 1, "der Plural „über Wochen“: länger als eine Woche, strikt über 1"), gt("lachen", "Mehr-Lachen nach dem Scherz gegen ohne Scherz", 0)], "10⁵ Bewohner mit Humor, Traum und Not"),
@@ -794,7 +795,8 @@ module.exports = (F) => [
             const zensus = async () => zen || (zen = pruef(await welt("ZENSUS"), "der Zensus der Stadt"));
             await K.schritt(2, async () => {
                 const z = await zensus();
-                K.leser(2, { fehlt: "kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust (" + z.stadt + " Bewohner der Stadt, keiner stirbt)", wo: "stamm/siedlung-bewohner.js:2219", n: z.stadt });
+                // nicht gebaut: kein Tod eines Bewohners, also kein Verlust, den ein Angehöriger tragen könnte
+                K.nicht(2, { fehlt: "kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust — `_bewohnerSoll`, stamm/siedlung-bewohner.js:3496 (" + z.stadt + " Bewohner der Stadt, keiner stirbt)", n: z.stadt });
             });
             for (const [n, fehlt, welten] of [[4, "10⁴ Bewohner, 100 Paare über 1 Spieljahr", false], [5, "10⁵ Bewohner mit Humor, Traum und Not", false], [6, "keine Rolle für den Spieler: kein Bewohner ist als Spieler-Leib zu tragen", false], [7, "jede Art jeder Welt", true]])
                 await K.schritt(n, async () => {
