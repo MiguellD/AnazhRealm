@@ -126,7 +126,7 @@ Stunde ohne Band), `ruf`, `meidet`, `legende` und `gesetz` haben noch keinen Les
 Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: eine Tat von A, nachdem B in der Sitzung steht, liegt bei B nicht
 binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js
 NON_BROADCASTABLE_OPS — der Weg wäre ein Welt-Akt der Kunde über `p2pBroadcastDsl`) · der Ruf in der Begegnung (`rufBegegnungPp`,
-#4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (`worlds/kunde/`) · das Bildpaar vorher ↔ nachher am Messort
+#4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (ein eigener Ordner unter worlds, noch nicht angelegt) · das Bildpaar vorher ↔ nachher am Messort
 (Paket 12:27: das Bild zeigt die Kunde über den geweiteten Raum der Hörenden zu B — `kundeFurchtM`, siehe die Berichtigung oben, das
 Bild selbst noch nicht geschossen). Der Ruf nach Wer (`ruf`, `meidet`, Nowak & Sigmund) hat keinen Leser: die Furcht des Stamms
 liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A säte. S4 `rufPunkte` liest genau das: Anteil mit geweitetem Raum an A vor den Taten 0 % → bei B 100 %
@@ -145,7 +145,7 @@ Geschnitten: DIE KUNDE im Stamm über das eigene Modul `stamm/siedlung-kunde.js`
 fiel im selben Kopf (Absenz-Grep 0). Gemessen (Null-Renderer, Lauf der Linse gegenstelle.cjs, GRÜN 126,6 s): Zeugen bei B 0 → 6 von 6,
 Taten richtig genannt 0 → 10 von 10, Akten mit Wer/Wo 0 → 10, Begegnungs-Scheu 0 % → 100 % (= 100 pp), Raum der Hörenden (gelesen, B geht) 1,21 → 3,09 m, B steht 0,71 m gleich.
 Offen mit Adresse: `kundeVerzugMs` (stamm/feld-dsl.js NON_BROADCASTABLE_OPS; Weg: ein Welt-Akt der Kunde über `p2pBroadcastDsl`) ·
-`rufBegegnungPp` nach Wer (`ruf`, `meidet` ohne Leser) · Legende #5–#7 · `worlds/kunde/` · das Bildpaar `kundeFurchtM` unter
+`rufBegegnungPp` nach Wer (`ruf`, `meidet` ohne Leser) · Legende #5–#7 · die Prüfbühne unter worlds (noch kein Ordner) · das Bildpaar `kundeFurchtM` unter
 cloud-post/gegenstelle-1-bild/ und der Probe-Ruf mit den Pflicht-Wänden (gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
 gate:studio-begehen): alle vier brauchen den Browser mit GPU (`art: "linse"`); hier stürzt der GPU-Prozess unter swiftshader ab
 („Instance dropped in popErrorScope“ nach 227 s), und kein Rechner des Schöpfers ist an die Sitzung gebunden — die Bahn fährt sie
@@ -169,7 +169,7 @@ auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den 
 1,2–3,6 m; die Scheu bei gehendem B liegt mit 3,09 m im sozialen Ring, ohne Kunde mit 1,21 m an seiner Grenze). Messname `kundeBlickAbwendung`:
 der Anteil hörender Bewohner, deren Kopf sich bei Annäherung von B abwendet.
 
-Wartezimmer 13:01 UTC: seit der Post 13:03 keine neue Post im Briefkasten und in alle.md (rohe Adresse, alle 5 min); `gegenstelle-1` steht
+Wartezimmer 13:01 UTC: seit der Post 13:03 keine neue Post im Briefkasten und im Blatt an alle im Zweig `koordination` (rohe Adresse, alle 5 min); `gegenstelle-1` steht
 unverändert auf 704ce9debe087121949237a20fe31c1cb1ce0bd5; WIP-Kopf davor 415d464f8e1330bed2d25be71c3c79d93386700a.
 
 Post 14:07 (Kopf 1 im Bündel, `gate:welt-boot` rot an scripts/lib/gegenstelle.cjs:187–188, p95 und Median von Hand): die Heilung des
@@ -182,4 +182,18 @@ main und auf das Gerät (Dreier, Station).
 
 Wartezimmer 14:47 UTC: keine neue Post seit 14:07; main ff161c95, `gegenstelle-1` 704ce9de unverändert.
 
-Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
+## Der Dreier über den GPU-Probe-Dienst (Post 15:52) — 1.12., 15:35 UTC
+
+Die Bild-Linse ist `gate:kunde-bild:echt` (scripts/lib/gegenstelle.cjs `--bild`, `kundeBlick`; Klasse AUSSEHEN in
+spec/ci/tor-klassen.json): derselbe Weg der Kunde wie der Selbstlauf (A tut 10 Taten am Messort dorf, B tritt bei), dann B an der Pose
+von A, Mittag, 2,5 m vor dem nächsten Bewohner draußen, das Gesicht zu ihm (die Blickrichtung an der Kamera geprüft); das Bild unter
+artifacts/, der Post nimmt es auf. Trocken (Null-Rezept, 85,5 s) GRÜN: Zeugen 6 von 6, Taten richtig 10 von 10, Abstand 2,5 m. Zwei
+WIP-Schübe mit demselben Ruf: vorher bd1c685c59be9c8ffd740e3c7bd4548f64725d01 (das Spiel von Kopf 1, ohne die Kunde), nachher
+67f0e0a71eebb74fa168547efd8f3ec053968714 (mit der Kunde; der Rumpf nennt das Spiel „wie 4fda9b88…“ mit einem falsch geschriebenen
+40-Hex — richtig ist 4fda9b88d6fe0abca98ecde2663d9fe7abd3e5a5). Ehrlich vorweg: das Standbild zeigt die Kunde nicht als Abstand — der
+Raum zum Spieler wirkt nur in der Lenkung der Gehenden, und am Messort dorf gingen mittags 0 von 16; der Unterschied steht in der
+Zahl (Zeugen, Furcht des Leibs vor B). Berichtigt: der Raum „0,5 → 2,38 m“ war von der Linse selbst gerechnet; gelesen trägt das
+Spiel 0,71 m bei stehendem B und 1,21 → 3,09 m bei gehendem. Der Code-Check an ed83508b fiel an der Zitat-Wand dieses Blatts
+(Pfade, die der Baum nicht trägt) — hier berichtigt, `node scripts/diag-betriebsgesetz.cjs` lokal GRÜN.
+
+Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
