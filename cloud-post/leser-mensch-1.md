@@ -27,9 +27,17 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     (Boot + Studio ≤ 20 MB roh), 12 Mutanten im Selbsttest richtig; Leiter `bestehend: [1, 2]` wie same.preis.ankunft.
   - zugang#2: der Leser misst in der Sitzung (ΔE min unter Machado am Ausgabe-Bild, Kosten aus vier Strom-Zellen A B A B,
     Klang-Ereignisse ohne Zeile aus `_klangZensus`) — Lauf in der Cloud unter Xvfb steht aus.
+  - reise#1/#2: der Schnitt im Spiel-Baum (scripts/, kein Probe-Ruf) — `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs): die Bahn
+    (und die Fahrt) schießt je 0,5 s das Bild des Spielers, nach dem Fenster dieselbe Pose in Ruhe, je Paar `lueckeKacheln`; die
+    Lücke und ihr Soll `LUECKE_SOLL` 2 % leben jetzt als EINE Quelle in zerlege-linse (diag-boot-stage importiert sie, die Seite trägt
+    `__lueckeKacheln`); die Station liest `bahnLuecke` (S1 Gang-Bahn 8 s, S2 Fahrt 6 s, Leiter sek 25 → 58). Blick am Werkbank-Fenster
+    (Xvfb, swiftshader): Bahn und Fahrt schießen, ruhen, urteilen (0,02 % bzw. 0,65 % Lücke); der Takt unter swiftshader schafft
+    0,5 m je Fenster — die Zahl der Bahn trägt nur eine GPU.
+- Cloud-Grenze: headless bricht jeder Schuss an „A valid external Instance reference no longer exists“ (onSubmittedWorkDone,
+  swiftshader); die zugang-Station kam am 1. Lauf bis S2 und brach dort am selben Satz (UNGEMESSEN) — Station nicht gefahren.
 - Gemessen (Cloud, swiftshader, c14ec95b): bytes#2 vorher 0 von 16 Studios mitgeschnitten → Kalt-Boot 26,07 MB + Studio fluid
   1,00 MB = 27,07 MB roh (Soll ≤ 20) — ROT erwartet; Täter die doppelten Kerne 6,34 MB (Seiten-`<script>` + Faden der Quelle,
   gelaende-chunks.js:224).
 - Wand `node punkte.cjs liste` mit dem Kandidaten: genau 2 ROT (gelaende.K2#1/#2 Wand HAKEN), Fehler 2.
-- Offen: reise#1–#8 · bytes#3–#7 · zugang#3–#7 · kollektiv#3–#7; zugang#2 bis zum Cloud-Lauf.
+- Offen: reise#3–#8 (Umfang: kein Fahrzeug ≥ 120 km/h, kein Flug, kein Mond) · bytes#3–#7 · zugang#3–#7 · kollektiv#3–#7 (die Sache fehlt).
 - Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.

@@ -205,10 +205,85 @@ index a52c251..c29d88f 100644
      // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
      // Spiels 50 km/h → bremsV im Fahr-Schritt `_wagenSchritt`, μ der Reibkreis des Kerns) — fehlt eine Hälfte, ROT beim Namen
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
-index 8846812..9e90236 100644
+index 8846812..b5415e7 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-same.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
-@@ -4249,7 +4249,8 @@ LEITERN.push(
+@@ -2703,21 +2703,34 @@ LEITERN.push(
+     );
+ 
+     // ─────────── same.entfaltung.reise — Reise ohne Bruch ───────────
+-    // Der Anteil ganzer Bilder (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe) je Bild der Bahn hat keinen Leser: der Strom der Sitzung trägt
+-    // Takt und Kosten, keine Lücke (S1–S3 leser, sobald das Tempo des Gesetzes reicht). Gezählt: das schnellste Fahrzeug des Gesetzes
++    // Der Anteil ganzer Bilder (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe) je Bild der Bahn liest die Bahn von /lauf selbst (leser-mensch-1):
++    // mit `luecke` schießt sie je 0,5 s das Bild des Spielers und urteilt es nach der Ruhe gegen dieselbe Pose (scripts/lib/zerlege-linse.cjs
++    // `lueckeGang`/`lueckeRuhe`, das Maß `lueckeKacheln` der Ankunft K2, ganz bis `LUECKE_SOLL`) — S1 die Gang-Bahn der Wiese (4 m/s die
++    // Kette des Orts), S2 die Fahrt (GT 20 m/s); ein Kopf, dessen /lauf `luecke` nicht kennt, nennt den fehlenden Leser. Gezählt: das schnellste Fahrzeug des Gesetzes
+     // (vehicle-core `exportDrive` je Art, wie `_bedarfSprung` studio-bruecke.js:1938), der Planet (planet-core `planetPlan` am Samen der
+     // Welt, Körper der Erde wie voxel-worker.js:1159) und ob der Boden nach 2πR an denselben Ort zurückkehrt (die Höhe dort und hier).
+     LEITERN.push(
+         leiter({
+             leiter: "same.entfaltung.reise",
+-            sek: 25,
+-            pfad: ["scripts/werkbank.cjs", "vehicle-core.js", "stamm/studio-bruecke.js", "planet-core.js", "voxel-worker.js", "stamm/gelaende-chunks.js", "stamm/gelaende-boden.js"],
++            sek: 58,
++            pfad: ["scripts/werkbank.cjs", "scripts/lib/zerlege-linse.cjs", "scripts/lib/ausgabe-aufnahme.cjs", "vehicle-core.js", "stamm/studio-bruecke.js", "planet-core.js", "voxel-worker.js", "stamm/gelaende-chunks.js", "stamm/gelaende-boden.js"],
+             welt: [{ wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Bahn" }],
+             sprossen: {
+-                1: { soll: [{ wort: "ganz_pct", richtung: "≥", wert: 98, wortlaut: "Anteil ganzer Bilder ≥ 98 %", feld: "richter" }] },
++                1: {
++                    soll: [{ wort: "ganz_pct", richtung: "≥", wert: 98, wortlaut: "Anteil ganzer Bilder ≥ 98 %", feld: "richter" }],
++                    welt: [
++                        { wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Bahn" },
++                        { wort: "schuesse", ab: 12, was: "Bilder der Bahn mit ihrer Pose in Ruhe (je 0,5 s)" },
++                        { wort: "weg_m", ab: 20, was: "Meter, die der Spieler auf der Bahn ging" },
++                    ],
++                },
+                 2: {
+                     soll: [{ wort: "ganz_pct", richtung: "≥", wert: 90, wortlaut: "≥ 90 % der Bilder ganz", feld: "tiefe" }],
+                     umfang: { verlangt: 30, einheit: "km/h Fahrt", wortlaut: "Fahrt 30 km/h", feld: "umfang" },
++                    welt: [
++                        { wort: "bilder", ab: 30, was: "Bilder des Loops im Strom der Fahrt" },
++                        { wort: "schuesse", ab: 8, was: "Bilder der Fahrt mit ihrer Pose in Ruhe (je 0,5 s)" },
++                    ],
+                 },
+                 3: {
+                     soll: [
+@@ -2764,10 +2777,30 @@ LEITERN.push(
+                 );
+                 const kmh = Math.round(v.kmh);
+                 L.zeile("Gesetz: schnellstes Fahrzeug " + v.wer + " " + kmh + " km/h · Planet R " + R + " km, 2πR " + Math.round(U) + " km, Höhen-Abstand dort ↔ hier " + zu.dh.toFixed(2) + " m");
+-                const luecke = "Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild";
+-                await L.je(1, async () => L.leser(1, luecke));
+-                await L.je(2, async () => (kmh >= 30 ? L.leser(2, luecke + " (Fahrt " + v.wer + ")", kmh) : L.umfang(2, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
+-                await L.je(3, async () => (kmh >= 120 ? L.leser(3, luecke + " (Fahrt " + v.wer + "), dazu Zittern und Aufploppen je Bild", kmh) : L.umfang(3, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
++                const luecke = "Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): /lauf mit `luecke` (scripts/lib/zerlege-linse.cjs lueckeGang) mit dem Maß lueckeKacheln";
++                // DIE LÜCKE DER BAHN (leser-mensch-1): /lauf mit `luecke` 0,5 s an der Wiese — `wandern` bahn (S1) oder fahrt (S2); das
++                // Soll „ganz“ ist LUECKE_SOLL der Linse (EINE Quelle mit der Ankunft K2). Ein Kopf ohne `bahnLuecke` hat den Leser nicht
++                const ZL = require(require("path").resolve("scripts/lib/zerlege-linse.cjs"));
++                const bahnLuecke = async (nr, wandern, sek) => {
++                    const o = await L.wb("/lauf", { sek, ein: 1, wandern, luecke: 0.5 }, Math.max(10, L.rest() - 3));
++                    const b = o && o.bahnLuecke;
++                    if (!b || !Array.isArray(b.je) || !Number.isFinite(ZL.LUECKE_SOLL))
++                        return L.leser(nr, luecke + " — am Kopf trägt /lauf keine Lücke je Bild (`bahnLuecke` fehlt, scripts/lib/zerlege-linse.cjs vor leser-mensch-1)");
++                    // der Umfang, den die Welt trug: die gefahrene Geschwindigkeit (Weg der Bahn ÷ Fenster), nie die des Gesetzes
++                    const erzeugt = wandern === "fahrt" ? Math.round((3.6 * o.bahnM) / sek) : undefined;
++                    const ganz = b.je.filter((x) => x.luecke <= ZL.LUECKE_SOLL);
++                    const rot = b.je.filter((x) => !(x.luecke <= ZL.LUECKE_SOLL)).sort((x, y) => y.luecke - x.luecke);
++                    L.gemessen(nr, { ganz_pct: b.je.length ? (100 * ganz.length) / b.je.length : NaN }, {
++                        erzeugt,
++                        welt: { bilder: o.frames, schuesse: b.je.length, weg_m: o.bahnM },
++                        beleg: wandern + " " + sek + " s an der Wiese, " + o.bahnM + " m, je " + b.sek + " s ein Bild " + b.bild.join("×") + " gegen dieselbe Pose in Ruhe (Ruhe der ersten Pose " + JSON.stringify(b.ruhe && { ruhig: b.ruhe.ruhig, sek: b.ruhe.sek }) + ")",
++                        taeter: ganz.length + " von " + b.je.length + " Bildern ganz (Lücke je Kachel ≤ " + 100 * ZL.LUECKE_SOLL + " %)" + (rot.length ? "; am größten " + rot.slice(0, 3).map((x) => (100 * x.luecke).toFixed(1) + " % Kachel " + x.kachel + " bei " + x.weg + " m").join(" · ") : "") + "; die Bahn " + o.frames + " Bilder, p95 " + (o.frameMs && o.frameMs.p95) + " ms",
++                    });
++                };
++                await L.ort("wiese", "ego");
++                await L.je(1, async () => bahnLuecke(1, "bahn", 8));
++                await L.je(2, async () => (kmh >= 30 ? bahnLuecke(2, "fahrt", 6) : L.umfang(2, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
++                await L.je(3, async () => (kmh >= 120 ? L.leser(3, luecke + " (Fahrt " + v.wer + "), dazu Zittern und Aufploppen je Bild — die Fahrt von /lauf fährt 20 m/s (72 km/h)", kmh) : L.umfang(3, kmh, "das schnellste Fahrzeug des Gesetzes (" + v.wer + ") fährt " + kmh + " km/h")));
+                 await L.je(4, async () =>
+                     kmh >= 1000 ? L.leser(4, luecke, kmh) : L.umfang(4, kmh, "kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (" + v.wer + ", vehicle-core exportDrive) fährt " + kmh + " km/h")
+                 );
+@@ -4249,7 +4282,8 @@ LEITERN.push(
      );
  
      // ─────────── same.preis.bytes — Null Download ───────────
@@ -218,7 +293,7 @@ index 8846812..9e90236 100644
      // kein eigener Zähler hier. Die Leiter-Minute bootet nie kalt; gezählt in der Welt: die Service-Worker der Herkunft (der zweite
      // Besuch offline), Planet und Epoche der Sitzung (`_planetSamen` gelaende-chunks.js:672, `zeitMa` feld-leben.js:1277). S7 springt
      // über die Saaten der Sitzung (H.seite.SAATEN, der EINE Wechsel am Ort) zu neuen Planeten, derselbe Mitschnitt zählt jedes Byte.
-@@ -4259,9 +4260,8 @@ LEITERN.push(
+@@ -4259,9 +4293,8 @@ LEITERN.push(
              sek: 45,
              pfad: ["scripts/werkbank.cjs", "save-server.js", "index.html", "stamm/gelaende-chunks.js", "stamm/feld-leben.js", "stamm/speicher-laden.js"],
              welt: [{ wort: "anfragen", ab: 1, was: "Anfragen im Netz-Mitschnitt" }],
@@ -229,7 +304,7 @@ index 8846812..9e90236 100644
                  3: { soll: [{ wort: "draht_mb_bis_kontrolle", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert bis zur Kontrolle", feld: "preis" }] },
                  4: {
                      soll: [
-@@ -4291,9 +4291,6 @@ LEITERN.push(
+@@ -4291,9 +4324,6 @@ LEITERN.push(
                          " const teil = r._gelaende().ort.teil; return { sw, planet: r._planetSamen(), saat: r.state.worldMeta && r.state.worldMeta.seed, zeitMa: teil && Number.isFinite(teil.zeitMa) ? teil.zeitMa : 0 };"
                  );
                  L.zeile("Welt der Sitzung: " + JSON.stringify(w));
@@ -239,7 +314,7 @@ index 8846812..9e90236 100644
                  await L.je(3, async () =>
                      L.leser(3, "der Draht bis zur Kontrolle am Dorf: netzMitschnitt zählt bis zur Kontrolle nur roh (bisK = Σ dataReceived, g6.js:1327), und der Kalt-Boot landet am Spawn, nie am Dorf (stamm/speicher-laden.js:296)")
                  );
-@@ -4510,13 +4507,23 @@ LEITERN.push(
+@@ -4510,13 +4540,23 @@ LEITERN.push(
      // ─────────── same.preis.zugang — Zugang mit fehlendem Sinn ───────────
      // Gezählt in der Welt: die Wahl der Farbsicht (FARBSICHT.arten bild-kosten.js:3043, `state.zugang` dirigent-kern.js:796), die
      // Untertitel-Tafel (UNTERTITEL werkstatt-hud.js:3160, `state.untertitel` dirigent-kern.js:793), die Belegung (DEFAULT_KEYBINDINGS
@@ -267,7 +342,7 @@ index 8846812..9e90236 100644
              welt: [{ wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" }],
              bestehend: [1],
              sprossen: {
-@@ -4525,6 +4532,12 @@ LEITERN.push(
+@@ -4525,6 +4565,12 @@ LEITERN.push(
                          { wort: "delta_e_min", richtung: "≥", wert: 10, wortlaut: "Klassen-Grenzen ΔE ≥ 10 unter Deuteranopie", feld: "tiefe" },
                          { wort: "kosten_ms", richtung: "≤", wert: 0.1, wortlaut: "≤ 0,1 ms je Bild", feld: "preis" },
                      ],
@@ -280,7 +355,7 @@ index 8846812..9e90236 100644
                  },
                  3: { soll: [{ wort: "bild_kosten_ms", richtung: "≤", wert: 0, wortlaut: "0 Bild-Kosten", feld: "preis" }] },
                  4: {
-@@ -4548,6 +4561,13 @@ LEITERN.push(
+@@ -4548,6 +4594,13 @@ LEITERN.push(
                      umfang: { verlangt: 5, einheit: "Sinn-Profile der Welt", wortlaut: "20 Aufgaben × 5 Sinn-Profile", feld: "tiefe" },
                  },
              },
@@ -294,7 +369,7 @@ index 8846812..9e90236 100644
              lauf: async function zugangLauf(H, P, L) {
                  const w = await L.ev(
                      "const st = r.state, K = r.constructor, arten = K.FARBSICHT && K.FARBSICHT.arten ? [...K.FARBSICHT.arten] : [], U = K.UNTERTITEL || {};" +
-@@ -4557,6 +4577,65 @@ LEITERN.push(
+@@ -4557,6 +4610,65 @@ LEITERN.push(
                  );
                  L.zeile("Zugang der Welt: " + JSON.stringify(w));
                  const z = w.zugang || [];
@@ -360,7 +435,7 @@ index 8846812..9e90236 100644
                  const profile = {
                      taub: w.zeilen > 0 ? 1 : 0,
                      farbschwach: w.arten.includes("deuteranopie") ? 1 : 0,
-@@ -4565,9 +4644,6 @@ LEITERN.push(
+@@ -4565,9 +4677,6 @@ LEITERN.push(
                      blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                  };
                  const n = Object.values(profile).reduce((s, x) => s + x, 0);
