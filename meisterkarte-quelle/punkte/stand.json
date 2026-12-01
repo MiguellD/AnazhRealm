@@ -6275,7 +6275,7 @@
   },
   "karte2.erleben.klang.stimme": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.stimme#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.klang.stimme#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[ · karte2.erleben.klang.stimme#2 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#2 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#3 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#4 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#5 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#5 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.stimme#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.klang.stimme#1 gtx: ROT: S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht an ff161c95 · karte2.erleben.klang.stimme#2 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#2 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#3 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#4 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.stimme#5 radeon: ungemessen (R10) · karte2.erleben.klang.stimme#5 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.stimme#1",
@@ -6292,10 +6292,9 @@
      "id": "karte2.erleben.klang.stimme#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht",
+     "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
+     "grund": "ROT: S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht",
      "r6": "konsum",
      "beide": true
     },
@@ -17135,7 +17134,7 @@
   },
   "karte2.mensch.geist.tag": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.tag#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.geist.tag#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +19) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[ · karte2.mensch.geist.tag#3 radeon: ungemessen (R10) · karte2.mensch.geist.tag#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#4 radeon: ungemessen (R10) · karte2.mensch.geist.tag#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#5 radeon: ungemessen (R10) · karte2.mensch.geist.tag#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#6 radeon: ungemessen (R10) · karte2.mensch.geist.tag#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#7 radeon: ungemessen (R10) · karte2.mensch.geist.tag#7 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#8 radeon: ungemessen (R10) · karte2.mensch.geist.tag#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.tag#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.geist.tag#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +19) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s · karte2.mensch.geist.tag#3 radeon: ungemessen (R10) · karte2.mensch.geist.tag#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#4 radeon: ungemessen (R10) · karte2.mensch.geist.tag#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#5 radeon: ungemessen (R10) · karte2.mensch.geist.tag#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#6 radeon: ungemessen (R10) · karte2.mensch.geist.tag#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#7 radeon: ungemessen (R10) · karte2.mensch.geist.tag#7 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#8 radeon: ungemessen (R10) · karte2.mensch.geist.tag#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.tag#2",
@@ -17152,7 +17151,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +19) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +19) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -37561,7 +37560,7 @@
   "ohne": 3407
  },
  "kopfVoll": "ff161c955c5454684f0311725749bf2d18b82a1a",
- "zeit": "2026-12-01T14:13:45.238Z",
+ "zeit": "2026-12-01T14:36:08.018Z",
  "vorher": "ff161c95",
  "bilanz": {
   "gewinn": [],
