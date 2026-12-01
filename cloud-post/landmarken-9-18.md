@@ -1,5 +1,9 @@
 # Briefkasten landmarken-9-18
 
+## 1.12. 18:29 — Automat: ROT an Kopf 18 (3e545df8), voll 14/18 — Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft)
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
 ## 1.12. 18:14 — Automat: ROT an Kopf 18 (3e545df8), voll 11/18 — Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0)
 
 Ungelesen vom Koordinator, direkt aus dem Job 142811987898. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 19 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
