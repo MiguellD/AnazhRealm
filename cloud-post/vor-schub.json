@@ -1,0 +1,3807 @@
+{
+ "stand": "2026-12-01T13:40",
+ "deckelSek": 1200,
+ "klassen": [
+  {
+   "name": "siedlung",
+   "regex": "^stamm/siedlung-",
+   "koepfe": 92,
+   "mitEigenRot": 53,
+   "gefangen80": 43,
+   "schritte": [
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 5,
+     "m": 53,
+     "an": 92,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 3,
+     "m": 53,
+     "an": 92,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 6,
+     "m": 53,
+     "an": 92,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 4,
+     "m": 53,
+     "an": 92,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 8,
+     "m": 53,
+     "an": 92,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 10,
+     "m": 53,
+     "an": 92,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 7,
+     "m": 53,
+     "an": 92,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 4,
+     "m": 53,
+     "an": 92,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 4,
+     "m": 53,
+     "an": 92,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 53,
+     "an": 92,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 53,
+     "an": 92,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 53,
+     "an": 92,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 2,
+     "m": 53,
+     "an": 92,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 53,
+     "an": 92,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check)",
+     "n": 1,
+     "m": 53,
+     "an": 92,
+     "sek": 168,
+     "befehl": "npm run gate:haus-fern",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "fachwerk-core",
+   "regex": "^fachwerk-core\\.js$",
+   "koepfe": 45,
+   "mitEigenRot": 22,
+   "gefangen80": 19,
+   "schritte": [
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 4,
+     "m": 22,
+     "an": 45,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 3,
+     "m": 22,
+     "an": 45,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 3,
+     "m": 22,
+     "an": 45,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 5,
+     "m": 22,
+     "an": 45,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren)",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 97,
+     "befehl": "npm run gate:fachwerk-contract",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check)",
+     "n": 1,
+     "m": 22,
+     "an": 45,
+     "sek": 168,
+     "befehl": "npm run gate:haus-fern",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 2,
+     "m": 22,
+     "an": 45,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "koerper",
+   "regex": "^koerper-core\\.js$|^stamm/koerper-",
+   "koepfe": 57,
+   "mitEigenRot": 42,
+   "gefangen80": 34,
+   "schritte": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 4,
+     "m": 42,
+     "an": 57,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 3,
+     "m": 42,
+     "an": 57,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 4,
+     "m": 42,
+     "an": 57,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 3,
+     "m": 42,
+     "an": 57,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 7,
+     "m": 42,
+     "an": 57,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 8,
+     "m": 42,
+     "an": 57,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 42,
+     "an": 57,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 42,
+     "an": 57,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 42,
+     "an": 57,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 42,
+     "an": 57,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 2,
+     "m": 42,
+     "an": 57,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 2,
+     "m": 42,
+     "an": 57,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die V1-Pfad-Linse (Welle L - Vorschau, Ankunft, Eingabe, Wort, KI-Fehler)",
+     "n": 1,
+     "m": 42,
+     "an": 57,
+     "sek": 161,
+     "befehl": "npm run gate:v1-pfad",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "planet-core",
+   "regex": "^planet-core\\.js$",
+   "koepfe": 30,
+   "mitEigenRot": 12,
+   "gefangen80": 10,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 12,
+     "an": 30,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 12,
+     "an": 30,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 2,
+     "m": 12,
+     "an": 30,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 1,
+     "m": 12,
+     "an": 30,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 1,
+     "m": 12,
+     "an": 30,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 2,
+     "m": 12,
+     "an": 30,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 2,
+     "m": 12,
+     "an": 30,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "kerne-wurzel",
+   "regex": "^(?!fachwerk-|koerper-|planet-)[a-z0-9-]+-core\\.js$",
+   "koepfe": 109,
+   "mitEigenRot": 66,
+   "gefangen80": 53,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 9,
+     "m": 66,
+     "an": 109,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 3,
+     "m": 66,
+     "an": 109,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 12,
+     "m": 66,
+     "an": 109,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 5,
+     "m": 66,
+     "an": 109,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 66,
+     "an": 109,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 3,
+     "m": 66,
+     "an": 109,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 66,
+     "an": 109,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 8,
+     "m": 66,
+     "an": 109,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 9,
+     "m": 66,
+     "an": 109,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 66,
+     "an": 109,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 66,
+     "an": 109,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 66,
+     "an": 109,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 70,
+     "befehl": "npm run gate:gelaende-realismus",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 2,
+     "m": 66,
+     "an": 109,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "voxel-worker",
+   "regex": "^voxel-worker\\.js$",
+   "koepfe": 59,
+   "mitEigenRot": 31,
+   "gefangen80": 26,
+   "schritte": [
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 8,
+     "m": 31,
+     "an": 59,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst)",
+     "n": 5,
+     "m": 31,
+     "an": 59,
+     "sek": 470,
+     "befehl": "npm run gate:wasser-leben",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 6,
+     "m": 31,
+     "an": 59,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 31,
+     "an": 59,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 2,
+     "m": 31,
+     "an": 59,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 1,
+     "m": 31,
+     "an": 59,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "gelaende",
+   "regex": "^stamm/gelaende-|^worlds/terrain/",
+   "koepfe": 63,
+   "mitEigenRot": 35,
+   "gefangen80": 28,
+   "schritte": [
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 5,
+     "m": 35,
+     "an": 63,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 7,
+     "m": 35,
+     "an": 63,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 35,
+     "an": 63,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 35,
+     "an": 63,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 35,
+     "an": 63,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 35,
+     "an": 63,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 35,
+     "an": 63,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 2,
+     "m": 35,
+     "an": 63,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 35,
+     "an": 63,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "feld",
+   "regex": "^stamm/feld-",
+   "koepfe": 50,
+   "mitEigenRot": 29,
+   "gefangen80": 25,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 6,
+     "m": 29,
+     "an": 50,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 29,
+     "an": 50,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 4,
+     "m": 29,
+     "an": 50,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 3,
+     "m": 29,
+     "an": 50,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 29,
+     "an": 50,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 29,
+     "an": 50,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 29,
+     "an": 50,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 2,
+     "m": 29,
+     "an": 50,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "vegetation",
+   "regex": "^stamm/vegetation-|^stamm/phyto",
+   "koepfe": 41,
+   "mitEigenRot": 27,
+   "gefangen80": 22,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 7,
+     "m": 27,
+     "an": 41,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 3,
+     "m": 27,
+     "an": 41,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 4,
+     "m": 27,
+     "an": 41,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst)",
+     "n": 5,
+     "m": 27,
+     "an": 41,
+     "sek": 470,
+     "befehl": "npm run gate:wasser-leben",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 27,
+     "an": 41,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 27,
+     "an": 41,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 27,
+     "an": 41,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 2,
+     "m": 27,
+     "an": 41,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 1,
+     "m": 27,
+     "an": 41,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 2,
+     "m": 27,
+     "an": 41,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 1,
+     "m": 27,
+     "an": 41,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "licht-bild",
+   "regex": "^welt-licht\\.js$|^stamm/bild-|^scripts/lib/licht-linsen\\.cjs$",
+   "koepfe": 51,
+   "mitEigenRot": 27,
+   "gefangen80": 22,
+   "schritte": [
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 27,
+     "an": 51,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 4,
+     "m": 27,
+     "an": 51,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 27,
+     "an": 51,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 27,
+     "an": 51,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 27,
+     "an": 51,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 27,
+     "an": 51,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 27,
+     "an": 51,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 27,
+     "an": 51,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 27,
+     "an": 51,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 27,
+     "an": 51,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren)",
+     "n": 1,
+     "m": 27,
+     "an": 51,
+     "sek": 97,
+     "befehl": "npm run gate:fachwerk-contract",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 2,
+     "m": 27,
+     "an": 51,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 1,
+     "m": 27,
+     "an": 51,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "dirigent",
+   "regex": "^stamm/dirigent-",
+   "koepfe": 32,
+   "mitEigenRot": 17,
+   "gefangen80": 14,
+   "schritte": [
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 17,
+     "an": 32,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 17,
+     "an": 32,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 17,
+     "an": 32,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 17,
+     "an": 32,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 17,
+     "an": 32,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 2,
+     "m": 17,
+     "an": 32,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 1,
+     "m": 17,
+     "an": 32,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 2,
+     "m": 17,
+     "an": 32,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ]
+  },
+  {
+   "name": "daten",
+   "regex": "^stamm/daten\\.js$",
+   "koepfe": 48,
+   "mitEigenRot": 28,
+   "gefangen80": 23,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 3,
+     "m": 28,
+     "an": 48,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 5,
+     "m": 28,
+     "an": 48,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 28,
+     "an": 48,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 28,
+     "an": 48,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 28,
+     "an": 48,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 28,
+     "an": 48,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 1,
+     "m": 28,
+     "an": 48,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 1,
+     "m": 28,
+     "an": 48,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Asset-Vertrag v1 (Studio-Generator trifft die eingefrorenen Goldens byte-genau)",
+     "n": 1,
+     "m": 28,
+     "an": 48,
+     "sek": 216,
+     "befehl": "npm run gate:asset-contract",
+     "job": "voll",
+     "browser": false
+    }
+   ]
+  },
+  {
+   "name": "stoff",
+   "regex": "^stamm/stoff-",
+   "koepfe": 24,
+   "mitEigenRot": 14,
+   "gefangen80": 12,
+   "schritte": [
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 6,
+     "m": 14,
+     "an": 24,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 14,
+     "an": 24,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "kreatur",
+   "regex": "^stamm/kreatur-|^scripts/lib/kreatur-",
+   "koepfe": 50,
+   "mitEigenRot": 31,
+   "gefangen80": 25,
+   "schritte": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 3,
+     "m": 31,
+     "an": 50,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 1",
+     "n": 7,
+     "m": 31,
+     "an": 50,
+     "sek": 717,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=1/3",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 4,
+     "m": 31,
+     "an": 50,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 5,
+     "m": 31,
+     "an": 50,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 2,
+     "m": 31,
+     "an": 50,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 31,
+     "an": 50,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 2,
+     "m": 31,
+     "an": 50,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die V1-Pfad-Linse (Welle L - Vorschau, Ankunft, Eingabe, Wort, KI-Fehler)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 161,
+     "befehl": "npm run gate:v1-pfad",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 1,
+     "m": 31,
+     "an": 50,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "bau-werkstatt",
+   "regex": "^stamm/(bau|werkstatt)-",
+   "koepfe": 30,
+   "mitEigenRot": 18,
+   "gefangen80": 15,
+   "schritte": [
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 3,
+     "m": 18,
+     "an": 30,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 18,
+     "an": 30,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 18,
+     "an": 30,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 18,
+     "an": 30,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 18,
+     "an": 30,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 18,
+     "an": 30,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 2,
+     "m": 18,
+     "an": 30,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 2,
+     "m": 18,
+     "an": 30,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 1,
+     "m": 18,
+     "an": 30,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 1,
+     "m": 18,
+     "an": 30,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ]
+  },
+  {
+   "name": "studio-stamm",
+   "regex": "^stamm/studio-",
+   "koepfe": 24,
+   "mitEigenRot": 14,
+   "gefangen80": 12,
+   "schritte": [
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 14,
+     "an": 24,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 14,
+     "an": 24,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 14,
+     "an": 24,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 14,
+     "an": 24,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 2,
+     "m": 14,
+     "an": 24,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "worlds",
+   "regex": "^worlds/(?!terrain/)",
+   "koepfe": 19,
+   "mitEigenRot": 7,
+   "gefangen80": 6,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 1,
+     "m": 7,
+     "an": 19,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "speicher",
+   "regex": "^stamm/speicher-|^save-server\\.js$|^speicher-faden\\.js$",
+   "koepfe": 18,
+   "mitEigenRot": 12,
+   "gefangen80": 10,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 12,
+     "an": 18,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 1,
+     "m": 12,
+     "an": 18,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 1,
+     "m": 12,
+     "an": 18,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 1,
+     "m": 12,
+     "an": 18,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 12,
+     "an": 18,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 2,
+     "m": 12,
+     "an": 18,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 2,
+     "m": 12,
+     "an": 18,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "wasser",
+   "regex": "^stamm/wasser-|^scripts/lib/wasser-linse\\.cjs$",
+   "koepfe": 29,
+   "mitEigenRot": 15,
+   "gefangen80": 12,
+   "schritte": [
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 5,
+     "m": 15,
+     "an": 29,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 3,
+     "m": 15,
+     "an": 29,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 2,
+     "m": 15,
+     "an": 29,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 1,
+     "m": 15,
+     "an": 29,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 2,
+     "m": 15,
+     "an": 29,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 1,
+     "m": 15,
+     "an": 29,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 1,
+     "m": 15,
+     "an": 29,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "kampf-fahr",
+   "regex": "^stamm/(kampf|fahr)|^scripts/lib/(kampf|fahr)-proben\\.cjs$",
+   "koepfe": 43,
+   "mitEigenRot": 27,
+   "gefangen80": 22,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 6,
+     "m": 27,
+     "an": 43,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Kollision = Bild (Leben-Schau 2 — jede Box hat ihr Bild, der Fels misst seine Gestalt)",
+     "n": 3,
+     "m": 27,
+     "an": 43,
+     "sek": 115,
+     "befehl": "npm run gate:kollision-bild",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 6,
+     "m": 27,
+     "an": 43,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 6,
+     "m": 27,
+     "an": 43,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 6,
+     "m": 27,
+     "an": 43,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 27,
+     "an": 43,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 2,
+     "m": 27,
+     "an": 43,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 27,
+     "an": 43,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 2,
+     "m": 27,
+     "an": 43,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 1,
+     "m": 27,
+     "an": 43,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "klang",
+   "regex": "^stamm/klang",
+   "koepfe": 9,
+   "mitEigenRot": 5,
+   "gefangen80": 4,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 5,
+     "an": 9,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 2,
+     "m": 5,
+     "an": 9,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 1,
+     "m": 5,
+     "an": 9,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "stamm-rest",
+   "regex": "^stamm/(?!siedlung-|koerper-|gelaende-|feld-|vegetation-|phyto|bild-|dirigent-|daten\\.js|stoff-|kreatur-|bau-|werkstatt-|studio-|speicher-|wasser-|kampf|fahr|klang)",
+   "koepfe": 12,
+   "mitEigenRot": 3,
+   "gefangen80": 3,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 1,
+     "m": 3,
+     "an": 12,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 1,
+     "m": 3,
+     "an": 12,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 1,
+     "m": 3,
+     "an": 12,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "welt-boot-lib",
+   "regex": "^scripts/lib/welt-boot\\.cjs$",
+   "koepfe": 6,
+   "mitEigenRot": 5,
+   "gefangen80": 4,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 1,
+     "m": 5,
+     "an": 6,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 2,
+     "m": 5,
+     "an": 6,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 1,
+     "m": 5,
+     "an": 6,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ]
+  },
+  {
+   "name": "scripts-lib",
+   "regex": "^scripts/lib/(?!welt-boot\\.cjs$|licht-linsen\\.cjs$|kreatur-|wasser-linse|kampf-proben|fahr-proben)",
+   "koepfe": 47,
+   "mitEigenRot": 23,
+   "gefangen80": 21,
+   "schritte": [
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 6,
+     "m": 23,
+     "an": 47,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 6,
+     "m": 23,
+     "an": 47,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 23,
+     "an": 47,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 2,
+     "m": 23,
+     "an": 47,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check)",
+     "n": 1,
+     "m": 23,
+     "an": 47,
+     "sek": 168,
+     "befehl": "npm run gate:haus-fern",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "scripts-diag",
+   "regex": "^scripts/diag-",
+   "koepfe": 194,
+   "mitEigenRot": 104,
+   "gefangen80": 84,
+   "schritte": [
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 5,
+     "m": 104,
+     "an": 194,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 6,
+     "m": 104,
+     "an": 194,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 4,
+     "m": 104,
+     "an": 194,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 9,
+     "m": 104,
+     "an": 194,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 4,
+     "m": 104,
+     "an": 194,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 3,
+     "m": 104,
+     "an": 194,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 17,
+     "m": 104,
+     "an": 194,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 6,
+     "m": 104,
+     "an": 194,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 17,
+     "m": 104,
+     "an": 194,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 104,
+     "an": 194,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 3,
+     "m": 104,
+     "an": 194,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 3,
+     "m": 104,
+     "an": 194,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 7,
+     "m": 104,
+     "an": 194,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 104,
+     "an": 194,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 104,
+     "an": 194,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 104,
+     "an": 194,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 104,
+     "an": 194,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 104,
+     "an": 194,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 104,
+     "an": 194,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz)",
+     "n": 2,
+     "m": 104,
+     "an": 194,
+     "sek": 70,
+     "befehl": "npm run gate:gelaende-realismus",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 104,
+     "an": 194,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren)",
+     "n": 1,
+     "m": 104,
+     "an": 194,
+     "sek": 97,
+     "befehl": "npm run gate:fachwerk-contract",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "scripts-werkzeug",
+   "regex": "^scripts/(?!lib/|diag-)",
+   "koepfe": 43,
+   "mitEigenRot": 25,
+   "gefangen80": 21,
+   "schritte": [
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 5,
+     "m": 25,
+     "an": 43,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 4,
+     "m": 25,
+     "an": 43,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 4,
+     "m": 25,
+     "an": 43,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 25,
+     "an": 43,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 25,
+     "an": 43,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 25,
+     "an": 43,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 25,
+     "an": 43,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 1,
+     "m": 25,
+     "an": 43,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 25,
+     "an": 43,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 25,
+     "an": 43,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "spec-stamm",
+   "regex": "^spec/stamm/",
+   "koepfe": 124,
+   "mitEigenRot": 79,
+   "gefangen80": 64,
+   "schritte": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 4,
+     "m": 79,
+     "an": 124,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 9,
+     "m": 79,
+     "an": 124,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 3,
+     "m": 79,
+     "an": 124,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 3,
+     "m": 79,
+     "an": 124,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 4,
+     "m": 79,
+     "an": 124,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 8,
+     "m": 79,
+     "an": 124,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 11,
+     "m": 79,
+     "an": 124,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 79,
+     "an": 124,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 3,
+     "m": 79,
+     "an": 124,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kreatur-Linse Teil 1",
+     "n": 13,
+     "m": 79,
+     "an": 124,
+     "sek": 717,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=1/3",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 8,
+     "m": 79,
+     "an": 124,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)",
+     "n": 6,
+     "m": 79,
+     "an": 124,
+     "sek": 500,
+     "befehl": "npm run check:statik",
+     "job": "puls",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 79,
+     "an": 124,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 79,
+     "an": 124,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 79,
+     "an": 124,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 79,
+     "an": 124,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 79,
+     "an": 124,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren)",
+     "n": 1,
+     "m": 79,
+     "an": 124,
+     "sek": 97,
+     "befehl": "npm run gate:fachwerk-contract",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht)",
+     "n": 2,
+     "m": 79,
+     "an": 124,
+     "sek": 134,
+     "befehl": "npm run gate:kamera-laub",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "spec-goldens",
+   "regex": "^spec/(asset-contract|profiband)/",
+   "koepfe": 61,
+   "mitEigenRot": 38,
+   "gefangen80": 31,
+   "schritte": [
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 5,
+     "m": 38,
+     "an": 61,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 3,
+     "m": 38,
+     "an": 61,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 3,
+     "m": 38,
+     "an": 61,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen)",
+     "n": 3,
+     "m": 38,
+     "an": 61,
+     "sek": 204,
+     "befehl": "node scripts/diag-regler-wirkt.cjs --teil=1",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 3,
+     "m": 38,
+     "an": 61,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 3,
+     "m": 38,
+     "an": 61,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 38,
+     "an": 61,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 38,
+     "an": 61,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren)",
+     "n": 1,
+     "m": 38,
+     "an": 61,
+     "sek": 97,
+     "befehl": "npm run gate:fachwerk-contract",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload)",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 215,
+     "befehl": "npm run gate:werk-im-wasser",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 2,
+     "m": 38,
+     "an": 61,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die V1-Pfad-Linse (Welle L - Vorschau, Ankunft, Eingabe, Wort, KI-Fehler)",
+     "n": 1,
+     "m": 38,
+     "an": 61,
+     "sek": 161,
+     "befehl": "npm run gate:v1-pfad",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "spec-rest",
+   "regex": "^spec/(?!stamm/|asset-contract/|profiband/)",
+   "koepfe": 30,
+   "mitEigenRot": 15,
+   "gefangen80": 13,
+   "schritte": [
+    {
+     "schritt": "Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst)",
+     "n": 4,
+     "m": 15,
+     "an": 30,
+     "sek": 470,
+     "befehl": "npm run gate:wasser-leben",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 15,
+     "an": 30,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weltgrenze (kein Feld einer Welt reist in die naechste, keine geht verloren - Laden, Ersetzen, world-pull, Portal, Einladung, Geburt, Reload)",
+     "n": 2,
+     "m": 15,
+     "an": 30,
+     "sek": 165,
+     "befehl": "npm run gate:weltgrenze",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt)",
+     "n": 1,
+     "m": 15,
+     "an": 30,
+     "sek": 143,
+     "befehl": "npm run gate:takt",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "index-html",
+   "regex": "^[a-z-]+\\.html$",
+   "koepfe": 5,
+   "mitEigenRot": 3,
+   "gefangen80": 3,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 3,
+     "an": 5,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 1,
+     "m": 3,
+     "an": 5,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    }
+   ]
+  },
+  {
+   "name": "wurzel-rest",
+   "regex": "^(?![a-z0-9-]+-core\\.js$|voxel-worker\\.js$|welt-licht\\.js$|save-server\\.js$|speicher-faden\\.js$|package)[^/]+\\.(js|cjs|mjs)$",
+   "koepfe": 3,
+   "mitEigenRot": 2,
+   "gefangen80": 2,
+   "schritte": [],
+   "selten": [
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 2,
+     "an": 3,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "ci-paket",
+   "regex": "^\\.github/|^package(-lock)?\\.json$|^cores\\.manifest\\.json$",
+   "koepfe": 21,
+   "mitEigenRot": 12,
+   "gefangen80": 11,
+   "schritte": [
+    {
+     "schritt": "Die Kreatur-Linse Teil 3",
+     "n": 3,
+     "m": 12,
+     "an": 21,
+     "sek": 683,
+     "befehl": "node scripts/diag-kreatur-takt.cjs --selftest --teil=3/3",
+     "job": "voll",
+     "browser": true
+    }
+   ],
+   "selten": [
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 2,
+     "m": 12,
+     "an": 21,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 12,
+     "an": 21,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz)",
+     "n": 1,
+     "m": 12,
+     "an": 21,
+     "sek": 70,
+     "befehl": "npm run gate:gelaende-realismus",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 2,
+     "m": 12,
+     "an": 21,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 1,
+     "m": 12,
+     "an": 21,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  },
+  {
+   "name": "docs",
+   "regex": "^docs/|^CLAUDE\\.md$|^\\.claude/",
+   "koepfe": 67,
+   "mitEigenRot": 39,
+   "gefangen80": 32,
+   "schritte": [],
+   "selten": []
+  },
+  {
+   "name": "post-vision",
+   "regex": "^cloud-post/|^vision/|^bericht/|^koordination/|^referenz/",
+   "koepfe": 135,
+   "mitEigenRot": 81,
+   "gefangen80": 67,
+   "schritte": [],
+   "selten": []
+  },
+  {
+   "name": "grund-code",
+   "regex": "^(?!cloud-post/|vision/|bericht/|koordination/|referenz/|docs/|CLAUDE\\.md$|\\.claude/)",
+   "koepfe": 205,
+   "mitEigenRot": 109,
+   "gefangen80": 62,
+   "schritte": [
+    {
+     "schritt": "Prettier-Format-Check",
+     "n": 7,
+     "m": 109,
+     "an": 205,
+     "sek": 14,
+     "befehl": "npm run format:check",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Daten-Vertrag v7 (W-A6/W-A7 — die MESHFREI-Kerne byte-eingefroren)",
+     "n": 5,
+     "m": 109,
+     "an": 205,
+     "sek": 1,
+     "befehl": "npm run gate:daten-contract",
+     "job": "puls",
+     "browser": true
+    },
+    {
+     "schritt": "Die drei MESHFREI-Domaenen (W-A6/W-A7 — klang · koerper · kreatur)",
+     "n": 4,
+     "m": 109,
+     "an": 205,
+     "sek": 8,
+     "befehl": "npm run gate:nervensystem-labs",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring, nie Chunk mal Material)",
+     "n": 9,
+     "m": 109,
+     "an": 205,
+     "sek": 24,
+     "befehl": "npm run gate:chunk-satz",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)",
+     "n": 2,
+     "m": 109,
+     "an": 205,
+     "sek": 1,
+     "befehl": "npm run gate:knick-euler",
+     "job": "puls",
+     "browser": false
+    },
+    {
+     "schritt": "Kopplung (die Welt fasst den Körper an — Strömung, Gleiten, Wind-Richtung, Gras-Biegung)",
+     "n": 1,
+     "m": 109,
+     "an": 205,
+     "sek": 5,
+     "befehl": "npm run gate:kopplung",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad)",
+     "n": 1,
+     "m": 109,
+     "an": 205,
+     "sek": 9,
+     "befehl": "npm run gate:weg-boden",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch)",
+     "n": 4,
+     "m": 109,
+     "an": 205,
+     "sek": 31,
+     "befehl": "npm run gate:nervensystem",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht)",
+     "n": 2,
+     "m": 109,
+     "an": 205,
+     "sek": 12,
+     "befehl": "npm run gate:pflanzen-nah",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Studio (A ist die gebaute Welt, jeder Regler wirkt, jedes Preset im Korridor, EIN Plan reist byte-gleich in die Welt)",
+     "n": 3,
+     "m": 109,
+     "an": 205,
+     "sek": 37,
+     "befehl": "npm run gate:gelaende-studio",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer)",
+     "n": 1,
+     "m": 109,
+     "an": 205,
+     "sek": 22,
+     "befehl": "npm run gate:schatten-werfer",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Versprechen am Fristriss)",
+     "n": 17,
+     "m": 109,
+     "an": 205,
+     "sek": 337,
+     "befehl": "npm run gate:welt-boot",
+     "job": "voll",
+     "browser": false
+    },
+    {
+     "schritt": "Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK\")",
+     "n": 8,
+     "m": 109,
+     "an": 205,
+     "sek": 121,
+     "befehl": "npm run playtest | tee playtest-voll.log ; grep -qx \"✅ Alle Invarianten OK\" playtest-voll.log",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Die Werkstatt-Weg-Linse (Welle L Folge - v1-Schritte 3 und 4, Werkstatt bauen und KI erschaffen)",
+     "n": 3,
+     "m": 109,
+     "an": 205,
+     "sek": 196,
+     "befehl": "npm run gate:werkstatt-weg",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz)",
+     "n": 2,
+     "m": 109,
+     "an": 205,
+     "sek": 70,
+     "befehl": "npm run gate:gelaende-realismus",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade)",
+     "n": 3,
+     "m": 109,
+     "an": 205,
+     "sek": 149,
+     "befehl": "npm run gate:praegung-welt",
+     "job": "voll",
+     "browser": true
+    },
+    {
+     "schritt": "Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop)",
+     "n": 3,
+     "m": 109,
+     "an": 205,
+     "sek": 80,
+     "befehl": "npm run gate:fernwald",
+     "job": "voll",
+     "browser": true
+    }
+   ]
+  }
+ ]
+}
