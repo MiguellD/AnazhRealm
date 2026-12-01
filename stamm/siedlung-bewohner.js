@@ -1322,7 +1322,7 @@ class AnazhRealm_siedlung_bewohner {
             const satz = {
                     sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, rente: !!bind.rente, streife: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, rente: !!bind.rente, kost: bind.kost >= 0 ? orte[bind.kost].slot : null, streife: null },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
@@ -1623,7 +1623,8 @@ class AnazhRealm_siedlung_bewohner {
 
     // DIE SCHEUNE DES HOFS (koerper `scheuneHalter` · `scheuneFassen`, Meisterkarte 2 mensch.nahrung.strom S1): je stehende Scheune
     // des Plans EIN Halter des Bestands mit der Ware des Ackers (BESTAND_GESETZ.herstellung.feld) — leer zur Stunde der Liste. Ihr
-    // Hof sind die Leute, deren Tür ihr näher liegt als jeder anderen Scheune des Plans: sie essen aus ihr (`esser`), und wer von
+    // Hof sind die Leute, deren Mahl sie bindet (koerper `tagesBindung` `kost`, die nächste auf ihrem Weg; bis kreislauf#1 die
+    // Luftlinie der Tür hier neben der Bindung): sie essen aus ihr (`esser`), und wer von
     // ihnen am Acker arbeitet (sein Werk stellt die Ware her), trägt am Ende seiner Arbeit die Ernte in sie (`werke`). Ein Plan ohne
     // Scheune lagert nichts. Die Kisten vor ihrem Tor zeigen den Vorrat (`_bestandBild`, dasselbe Kistenmaß wie am Stand).
     _scheuneAnlegen(S, liste, tueren) {
@@ -1645,17 +1646,13 @@ class AnazhRealm_siedlung_bewohner {
                 bestandBild: null,
             }));
         const von = this._scheuneVon || (this._scheuneVon = new WeakMap());
-        if (hoefe.length)
-            for (const b of liste) {
-                const t = b.orte.tuer;
-                let best = null;
-                for (const H of hoefe) {
-                    const d = Math.hypot(H.orte.werk.x - t.x, H.orte.werk.z - t.z);
-                    if (!best || d < best.d) best = { H, d };
-                }
-                best.H.leute.push(b);
-                if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) best.H.werke.push(b.bestand);
-            }
+        const hof = new Map(hoefe.map((H) => [H.slot, H]));
+        for (const b of liste) {
+            const H = hof.get(b.orte.kost);
+            if (!H) continue;
+            H.leute.push(b);
+            if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) H.werke.push(b.bestand);
+        }
         for (const H of hoefe) {
             H.bestand = KC.scheuneHalter(ware, h, 0, H.leute.length);
             for (const W of H.werke) von.set(W, H);
