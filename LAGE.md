@@ -2,6 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 23:49 — rotes main sperrt jede Landung (W10), Regel Kopf je Szene, heißer Tausch im Bau, Budget 60 %
+
+- **main = cc9b0ed3** (V18.546.486), **Karte 2 gebucht 181 von 1 718** (heute 6). pm-Spitze c8477184 + Akten.
+- **SPERRE:** „Das Haus der Welt ist begehbar — W10 Spielgang haus_renaissance@125°“ ist am main selbst rot (Job 143011065184); gefallen daran: rollen-menge-1 K2, zeit-sprung-1 K3, wuerfel-1 K2, leser-rest-1 K3, auge-schnell-1 K1 (viermal, sonst grün). Heiler: GTX 1050 am Gerät, Zweig `haus-gang-1` (angenommen 23:20; Haus-Phase allein grün, das 125°-Haus kommt mit Phase start/fremd; Verdacht stadt-groesse-1 9f5a24da; „Fuß …/NaN“ ist KEIN eigener Täter). Nach der Landung: alle gefallenen Köpfe per `ankunft.cjs --frei` neu, „W10 heil“ an `alle` posten. Der Zug kennt `WACKEL_RE` (zug.cjs:201–214) — W10 bewusst nicht eingetragen.
+- **Worte des Schöpfers 22:40 + 22:53** (Memory `weg-raeumen-0112`): Regel an alle — Kopf je SZENE (≥ 3 sichtbare Merkmale), WIP mit EINEM Bild-Ruf oder skip ci, kein Vorprüf-Kopf bis „W10 heil“; tote Batterien breche ich ab (`A/wz/laeufe.cjs`, `abbruch.cjs`; 22:42 sieben Läufe, Schlange 4+17 → 3+7 um 23:47). OMEN: Runner online, Bilder zuerst, Akten nur auf Bestellung.
+- **Lokale Arbeiter (zwei):** Macher leib-ruhe-1 (Agent ac60e385…, Baum AnazhRealm-leib-ruhe): Kopf 1 fbfb0a5c in der Kette (Arme abgespreizt 36 → 9 von 92, Auge frei), baut Kopf 2 „Ruhende sammeln sich am Anlass und wenden sich ihm zu“ (≥ 4 Gruppen, ≤ 5 Einzelne). Heißer Tausch (Agent a21a41b5…, opus, Baum AnazhRealm-heiss, Zweig heiss-tausch-1): Ziel Speichern → Bild ≤ 10 s statt 110 s. Danach in dieser Reihenfolge: Batterie nach berührtem Buch · rotes main sperrt sich selbst · kleines Auge der Cloud-Bahnen an der Bühne.
+- **Am Auge gehalten:** gelaende-kern-1 K7, himmel-buch-1 K1 5cbf2a51, landmarken-9 K21 e35eb06d. Frei, aber an W10 gestoppt: mp-folge-3 K4 f90ce8bc (Heiler Mehrspieler-Wand), leser-mensch-1 K4.
+- **Bild-Urteile** stehen im Bild-Buch (Runden 21:28, 22:46, 22:50): Messort gipfel-blick kaputt (Auftrag gelaende-kern-1, niemand ruft das Bild).
+- **Akten:** stoffe#3 ROT (kein Kohlenstoff-Vorrat, Auftrag klee-stickstoff), stoffe#4 Kandidat GRÜN, nicht gesetzt (Lücke darunter). Fächer-Riss (`k2-planet.js:170–245`) offen beim Namen. Kosten-Auftrag Haus-Bau > 60 s bei stadt-groesse-1.
+- **BUDGET 23:48:** Woche alle Modelle 60 % (21:23: 48 %), Fable 32 %, Rücksetzung 8.12. 09:00 → ≈ 4,8 %/h; bei gleichem Tempo 98 % gegen 08:00 am 2.12. Dem Schöpfer gemeldet. Kontext dieser Sitzung 73 %.
+
 ## KONTO 23 · NACHTRAG 1.12. 21:35 — Front-Befund, Schloss-Wurzel des Machers, geerbtes Rot an der Mehrspieler-Wand
 
 - **Stand:** main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (wuerfel-1 Kopf 1 20:01, stadt-groesse-1 Kopf 2 ≈ 20:34). Karte 2 gebucht 179 von 1 718, keine Buchung seit 18:05. punkte-maschine d6ec900d (gesetzt: archiv#4 d513e752, flaeche#3 5eaf3f3f; grüne Akten archiv#4 und flaeche#3 an 1b51aec4 — BEIDE buchen nicht, weil Sprossen darunter offen sind: archiv#3 ROT, flaeche#1/#2 ohne Akte).
