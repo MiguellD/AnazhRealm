@@ -9926,7 +9926,7 @@
   },
   "karte2.erleben.spieler.gemeinsam": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Last: Referenz f 1,337 (Faden 1,337 · alle Kerne 1,217; vor 112,2/317,4 ms, nach 109,6/282,6 ms, Ruhe 83,9/260,7 ms seit 2026-11-17) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… scrat · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Last: Referenz f 1,337 (Faden 1,337 · alle Kerne 1,217; vor 112,2/317,4 ms, nach 109,6/282,6 ms, Ruhe 83,9/260,7 ms seit 2026-11-17) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… scrat · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: Last: Referenz f 1,408 (Faden 1,408 · alle Kerne 1,254; vor 123,3/265,7 ms, nach 119,4/253,9 ms, Ruhe 87,6/211,9 ms seit 2026-11-29) · fremd: OneDrive.exe background 8,4 CPU-s · Claude.exe --type=gpu- · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.gemeinsam#1",
@@ -9944,7 +9944,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: Last: Referenz f 1,408 (Faden 1,408 · alle Kerne 1,254; vor 123,3/265,7 ms, nach 119,4/253,9 ms, Ruhe 87,6/211,9 ms seit 2026-11-29) · fremd: OneDrive.exe background 8,4 CPU-s · Claude.exe --type=gpu-",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -25737,7 +25737,7 @@
   },
   "karte2.mensch.zeit.erde": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zeit.erde#1 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.mensch.zeit.erde#2 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#2 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#3 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#3 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#4 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#4 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#5 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#5 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#6 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zeit.erde#1 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.zeit.erde#2 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#2 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#3 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#3 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#4 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#4 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#5 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#5 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erde#6 radeon: Station seit der Messung geändert · karte2.mensch.zeit.erde#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zeit.erde#1",
@@ -25753,10 +25753,9 @@
      "id": "karte2.mensch.zeit.erde#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -34967,7 +34966,7 @@
   },
   "karte2.same.massstab.physik": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 17.01 m gegen v²/(2μg) 17.51 m (-2.9 %, Soll ±10 %), μ 0.5612 (Reibkreis 1 × Boden 0.7), 50 → 1.1 km/h, Δh 0 m, 141 Schritte, rollDecel 1 m/s² · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.94 m gegen v²/(2μg) 16.38 m (-2.7 %, Soll ±10 %), μ 0.6 (Reibkreis 1 × Boden 0.6), 50 → 1.1 km/h, Δh 0 m, 136 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal an 7de938ab gtx — offen: karte2.same.massstab.physik#2 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.same.massstab.physik#3 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#3 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#4 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#4 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#5 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#5 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#6 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 17.01 m gegen v²/(2μg) 17.51 m (-2.9 %, Soll ±10 %), μ 0.5612 (Reibkreis 1 × Boden 0.7), 50 → 1.1 km/h, Δh 0 m, 141 Schritte, rollDecel 1 m/s² · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.94 m gegen v²/(2μg) 16.38 m (-2.7 %, Soll ±10 %), μ 0.6 (Reibkreis 1 × Boden 0.6), 50 → 1.1 km/h, Δh 0 m, 136 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal an 7de938ab gtx — offen: karte2.same.massstab.physik#2 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: 1211 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59) an c14ec95b · karte2.same.massstab.physik#3 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#3 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#4 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#4 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#5 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#5 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#6 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.massstab.physik#1",
@@ -35004,10 +35003,9 @@
      "id": "karte2.same.massstab.physik#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: 1211 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: 1211 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59)",
      "r6": "konsum"
     },
     {
@@ -37580,7 +37578,7 @@
   "ohne": 3236
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-12-01T00:55:58.152Z",
+ "zeit": "2026-12-01T01:02:41.206Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
