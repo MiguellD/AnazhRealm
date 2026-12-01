@@ -27,6 +27,7 @@
 const path = require("path");
 const fs = require("fs");
 const { startProc, eigenePorte, frageJa, sleep, halteBis, waitForFrist } = require("./welt-boot.cjs");
+const { pngLesen } = require("./abnahme-urteil.cjs");
 
 const SCHWELLE = 24; // die Pixel-Schwelle des Bildpaars (wie g4 PAAR_SOLL.schwelle, abnahme-urteil bildRauschen)
 const LATENZ_PROBEN = 20;
@@ -433,19 +434,32 @@ const sichtLies = () => {
 
 // DER BLICK AUF DEN FREMDEN LEIB (Probe 5cb89d48, eigenes Auge): beide Seiten waren einmal waagrecht zueinander gerichtet — dann ging
 // B 3 m quer, A stand tiefer am Hang: im Bild von B stand nur das Schild von A, der Leib darunter außerhalb des Bilds, die Linse
-// GRÜN. Vor jedem Moment richtet jede Seite Gier und Neigung von IHRER Kamera auf die Mitte des gezeichneten fremden Leibs — die EINE
+// GRÜN. Vor jedem Schuss richtet jede Seite Gier und Neigung von IHRER Kamera auf die Mitte des gezeichneten fremden LEIBS — ohne sein
+// Schild (`p2p-namensschild`, ein Sprite ohne Tiefentest: es steht immer im Bild, auch wenn der Leib verdeckt ist) — die EINE
 // Blick-Wahrheit des Spiels (`state.yaw`/`state.pitch`, `_blickGierZu`, `_blickVorn`: Neigung = Höhe über der Waagrechten).
+// `leibSeite` legt in jeder Seite `window.__gsLeibBox(m)` an: die Teile des Leibs (Mesh mit Stoff, kein Sprite) und ihre Box in der Welt.
+const leibSeite = () => {
+    window.__gsLeibBox = (m) => {
+        const teile = [];
+        m.traverse((o) => o.isMesh && !o.isSprite && o.material && o.geometry && teile.push(o));
+        if (!teile.length) return null;
+        const box = new THREE.Box3(), b = new THREE.Box3();
+        for (const o of teile) {
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+        }
+        return { teile, box };
+    };
+};
 const zielen = (P) =>
     P.evaluate(() => {
-        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], m = e && e.mesh;
-        if (!m || !s.camera) return false;
-        const t = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), c = s.camera.position;
+        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], L = e && e.mesh && window.__gsLeibBox(e.mesh);
+        if (!L || !s.camera) return false;
+        const t = L.box.getCenter(new THREE.Vector3()), c = s.camera.position;
         s.yaw = r._blickGierZu(t.x - c.x, t.z - c.z);
         s.pitch = Math.atan2(t.y - c.y, Math.hypot(t.x - c.x, t.z - c.z));
         return true;
     });
-// WO DER FREMDE LEIB IM BILD STAND, gelesen gleich nach dem Schuss an derselben Kamera: die Mitte seines Mesh in Bild-Koordinaten
-// (NDC, −1…1, die Mitte 0) und ob der Strahl des Fadenkreuzes (`_raycastWorldHit`) vor dem Leib die Welt trifft (verdeckt)
 // die Kamera folgt dem Blick erst im nächsten Bild der Seite (eine Seite im Hintergrund zeichnet nicht): vor Schuss und Lage nach vorn
 // holen und warten, bis ihre Richtung die des Blicks ist (`_blickVorn`, Skalarprodukt ≥ 0,999 ≈ 2,6°) — das Ereignis, keine feste Frist
 async function kameraFolgt(P, was) {
@@ -458,20 +472,83 @@ async function kameraFolgt(P, was) {
     };
     await waitForFrist(10000)(P, folgt, was + ": die Kamera folgt dem Blick (Richtung · _blickVorn ≥ 0,999)");
 }
+// WO DER FREMDE LEIB IM BILD STEHT, an der Kamera des Schusses: die Mitte seines Leibs und sein Rahmen in Bild-Koordinaten (NDC, −1…1);
+// der Strahl des Fadenkreuzes (`_raycastWorldHit`, das Feld) steht daneben als Zahl — er sieht kein Gras und trifft Kuppen, die das Bild
+// nicht verdecken (f3ec2679, Radeon: „verdeckt in 5,79 m“, im Bild steht B ganz) —, das Urteil über das Verdecken fällt an den Pixeln
 const MITTE_NDC = 0.2; // der Leib steht im mittleren Fünftel je Achse — weit weg von Konsole (x < −0,26) und Leiste (y < −0,6)
 const bildLage = (P) =>
     P.evaluate(() => {
-        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], m = e && e.mesh;
-        if (!m || !s.camera) return null;
-        const t = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), c = s.camera.position;
+        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], L = e && e.mesh && window.__gsLeibBox(e.mesh);
+        if (!L || !s.camera) return null;
+        const t = L.box.getCenter(new THREE.Vector3()), c = s.camera.position;
         const dist = t.distanceTo(c);
         const h = r._raycastWorldHit(dist + 2);
         const vor = h && h.hit ? Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) : Infinity;
         const n = t.clone().project(s.camera);
+        const R = { x0: 1, x1: -1, y0: 1, y1: -1 }, q = new THREE.Vector3();
+        for (let i = 0; i < 8; i++) {
+            q.set(i & 1 ? L.box.max.x : L.box.min.x, i & 2 ? L.box.max.y : L.box.min.y, i & 4 ? L.box.max.z : L.box.min.z).project(s.camera);
+            [R.x0, R.x1, R.y0, R.y1] = [Math.min(R.x0, q.x), Math.max(R.x1, q.x), Math.min(R.y0, q.y), Math.max(R.y1, q.y)];
+        }
         const p = s.playerMesh.position;
-        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), verdeckt: vor < dist - 1, vorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), kamNebenLeibM: +Math.hypot(c.x - p.x, c.z - p.z).toFixed(2) }; // prettier-ignore
+        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2) }; // prettier-ignore
     });
-const inMitte = (l, mitte = MITTE_NDC) => !!l && l.vorn && !l.verdeckt && Math.abs(l.x) <= mitte && Math.abs(l.y) <= mitte;
+const inMitte = (l, mitte = MITTE_NDC) => !!l && l.vorn && Math.abs(l.x) <= mitte && Math.abs(l.y) <= mitte;
+// DER LEIB IN DEN PIXELN (f3ec2679, eigenes Auge: B stand auf der Kuppe, ein Grasbüschel vor dem Auge, von A nur das Schild): derselbe
+// Blick ein zweites Mal ohne den fremden Leib (sein Stoff unsichtbar — `mesh.visible` setzt das Spiel je Bild neu), gezählt die Pixel im
+// Rahmen des Leibs, die sich ändern (Σ|ΔRGB| > 60). Sichtbar ist er, wenn sie ≥ 15 % des Rahmens decken. Nur auf der echten GPU (das
+// Null-Rezept zeichnet nichts); die stehende Kamera trägt das Urteil, die gehende verschiebt den Grund zwischen den zwei Schüssen.
+const LEIB_PIXEL_ANTEIL = 0.15;
+function leibPixel(mit, ohne, rahmen) {
+    const { W, H } = mit;
+    const x0 = Math.max(0, Math.floor(((rahmen.x0 + 1) / 2) * W)), x1 = Math.min(W - 1, Math.ceil(((rahmen.x1 + 1) / 2) * W));
+    const y0 = Math.max(0, Math.floor(((1 - rahmen.y1) / 2) * H)), y1 = Math.min(H - 1, Math.ceil(((1 - rahmen.y0) / 2) * H));
+    let n = 0, anders = 0;
+    for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+            const i = (y * W + x) * 4;
+            n++;
+            if (Math.abs(mit.u8[i] - ohne.u8[i]) + Math.abs(mit.u8[i + 1] - ohne.u8[i + 1]) + Math.abs(mit.u8[i + 2] - ohne.u8[i + 2]) > 60) anders++;
+        }
+    return { px: anders, rahmenPx: n, anteil: n ? +(anders / n).toFixed(3) : 0 };
+}
+async function ohneLeib(P) {
+    await P.evaluate(async () => {
+        const e = [...window.anazhRealm.state.p2p.peers.values()][0], L = window.__gsLeibBox(e.mesh);
+        window.__gsVerborgen = L.teile.flatMap((o) => [].concat(o.material)).map((m) => [m, m.visible]);
+        for (const [m] of window.__gsVerborgen) m.visible = false;
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    });
+    const buf = await ((await P.$("canvas")) || P).screenshot({ type: "png" });
+    await P.evaluate(() => {
+        for (const [m, v] of window.__gsVerborgen) m.visible = v;
+    });
+    return buf;
+}
+
+// DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 10 m, je 0,5 m das Feld (`_voxelSurfaceY`) und der Bestand
+// (`_blockerNahe`: Haus, Baum, Fels) — gewählt die Linie ohne Hülle mit dem kleinsten Buckel über der Geraden zwischen den Füßen (+ halber
+// Höhenunterschied). Fest „10 m östlich“ trug B auf eine Kuppe hinter ein Grasbüschel (f3ec2679), quer gegen das Fachwerkhaus (5cb89d48).
+const SZENE_M = 10;
+const szeneLinie = (A) =>
+    A.evaluate((L) => {
+        const r = window.anazhRealm, p = r.state.playerMesh.position, g0 = r._voxelSurfaceY(p.x, p.z);
+        let best = null, frei = 0;
+        for (let k = 0; k < 16; k++) {
+            const th = (k * Math.PI) / 8, dx = Math.sin(th), dz = Math.cos(th), gE = r._voxelSurfaceY(p.x + dx * L, p.z + dz * L);
+            let buckel = 0, ok = Number.isFinite(g0) && Number.isFinite(gE);
+            for (let d = 0.5; ok && d <= L + 1e-6; d += 0.5) {
+                const x = p.x + dx * d, z = p.z + dz * d, g = r._voxelSurfaceY(x, z);
+                if (!Number.isFinite(g) || (d >= 1 && r._blockerNahe(x, z, 0.6, -1, []).length)) ok = false;
+                else buckel = Math.max(buckel, g - (g0 + ((gE - g0) * d) / L));
+            }
+            if (!ok) continue;
+            frei++;
+            const wert = buckel + 0.5 * Math.abs(gE - g0);
+            if (!best || wert < best.wert) best = { k, x: p.x + dx * L, z: p.z + dz * L, wert: +wert.toFixed(2), buckelM: +buckel.toFixed(2), hubM: +(gE - g0).toFixed(2) };
+        }
+        return best && Object.assign(best, { frei });
+    }, SZENE_M);
 
 // IM STEHEN: n Proben je 100 ms, wo X den Leib von Y zeichnet ↔ wo Y steht (im Raum: ein Geist, den der Boden hebt, springt auch
 // senkrecht); das Größte samt Boden unter dem Leib auf beiden
@@ -490,34 +567,34 @@ async function stehProben(X, Y, n = 20) {
     return { maxM: +max.m.toFixed(3), boden: max.boden || null };
 }
 
-// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 10 m vor A.
-// Zwei Momente — B GEHT (auf A zu, die Taste W gehalten) und B STEHT —, je das Bild BEIDER Seiten und, aus demselben Promise.all gelesen,
-// die Orts-Abweichung des fremden Leibs im Raum: wo A den Leib von B zeichnet (das Mesh des Peers, netz-p2p `_p2pUpdatePeer`) ↔
-// wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite (2 × PLAYER_WALL_RADIUS) neben seinem Ort
-// gezeichnet wird oder unsichtbar bleibt — im Stehen 20 Proben je 100 ms, geurteilt am Größten, beim Namen der Boden des Felds
-// unter dem Leib auf beiden Seiten (das Springen des Geists auf fremdem Boden, netz-p2p `_lockstepBodenGleich`).
-async function sichtPaar(A, B, aus) {
+// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 10 m vor A auf
+// der freien Sichtlinie (`szeneLinie`). Zwei Momente — B GEHT (auf A zu, die Taste W gehalten) und B STEHT —, je das Bild BEIDER Seiten
+// und, aus demselben Promise.all gelesen, die Orts-Abweichung des fremden Leibs im Raum: wo A den Leib von B zeichnet (das Mesh des Peers,
+// netz-p2p `_p2pUpdatePeer`) ↔ wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite
+// (2 × PLAYER_WALL_RADIUS) neben seinem Ort gezeichnet wird oder unsichtbar bleibt — im Stehen 20 Proben je 100 ms, geurteilt am Größten,
+// beim Namen der Boden des Felds unter dem Leib auf beiden Seiten (das Springen des Geists auf fremdem Boden, netz-p2p
+// `_lockstepBodenGleich`) —, wenn der Leib nicht in der Mitte des Bilds steht, und mit `pixel` (echte GPU), wenn er dort in den Pixeln
+// fehlt (`leibPixel`; an jeder stehenden Kamera: A in beiden Momenten, B im Stehen).
+async function sichtPaar(A, B, aus, { pixel = false } = {}) {
     const lies = sichtLies;
+    await Promise.all([A.evaluate(leibSeite), B.evaluate(leibSeite)]);
     const a0 = await A.evaluate(() => {
         const r = window.anazhRealm, p = r.state.playerMesh.position;
         r.setTimeOfDay(0.5, "spieler");
         return { x: p.x, z: p.z };
     });
-    await B.evaluate((a) => {
-        const r = window.anazhRealm, s = r.state, x = a.x + 10, z = a.z;
+    const linie = await szeneLinie(A);
+    if (!linie) throw new Error("die Szene: keine freie Sichtlinie zu " + SZENE_M + " m um A (16 Richtungen, Feld und Bestand)");
+    await B.evaluate((a, b) => {
+        const r = window.anazhRealm, s = r.state;
         r.setTimeOfDay(0.5, "spieler");
-        s.playerMesh.position.set(x, r._voxelSurfaceY(x, z) + 1, z);
-        s.yaw = r._blickGierZu(a.x - x, a.z - z);
+        s.playerMesh.position.set(b.x, r._voxelSurfaceY(b.x, b.z) + 1, b.z);
+        s.yaw = r._blickGierZu(a.x - b.x, a.z - b.z);
         s.pitch = -0.05;
-    }, a0);
-    await A.evaluate((b) => {
-        const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
-        s.yaw = r._blickGierZu(b.x - p.x, b.z - p.z);
-        s.pitch = -0.05;
-    }, { x: a0.x + 10, z: a0.z });
+    }, a0, linie);
     // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib: 150 Schritte der Gegenstelle je Seite (2½ Anker)
     await Promise.all([fremdeSchritte(A, 150, "die Szene: A trägt B"), fremdeSchritte(B, 150, "die Szene: B trägt A")]);
-    const schuss = async (P, datei) => {
+    const schuss = async (P, datei, pixelHier) => {
         // zweimal: der erste Blick zielt von der Kamera, die die Seite zuletzt zeichnete (im Hintergrund: vor dem Versetzen), der zweite
         // von der Kamera am Ort — B geht dabei weiter, das Bild fällt am Blick des Schusses
         for (let i = 0; i < 2; i++) {
@@ -530,6 +607,7 @@ async function sichtPaar(A, B, aus) {
         const lage = await bildLage(P);
         const buf = await ((await P.$("canvas")) || P).screenshot({ type: "png" });
         const t = Date.now();
+        if (lage && pixel && pixelHier) lage.pixel = leibPixel(pngLesen(buf), pngLesen(await ohneLeib(P)), lage.rahmen);
         fs.mkdirSync(path.dirname(datei), { recursive: true });
         fs.writeFileSync(datei, buf);
         return { bild: path.basename(datei), bytes: buf.length, t, lage };
@@ -537,14 +615,16 @@ async function sichtPaar(A, B, aus) {
     const moment = async (name) => {
         const [la, lb] = await Promise.all([A.evaluate(lies), B.evaluate(lies)]);
         const ab = (x, y) => (x && y ? +Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z).toFixed(3) : null);
-        const ba = await schuss(A, aus.replace("%s", name + "-A"));
-        const bb = await schuss(B, aus.replace("%s", name + "-B"));
+        const ba = await schuss(A, aus.replace("%s", name + "-A"), true);
+        const bb = await schuss(B, aus.replace("%s", name + "-B"), name === "steht");
         return {
             name,
             aSiehtB: { abweichungM: ab(la.fremd, lb.selbst), sichtbar: !!(la.fremd && la.fremd.sichtbar), imBild: ba.lage },
             bSiehtA: { abweichungM: ab(lb.fremd, la.selbst), sichtbar: !!(lb.fremd && lb.fremd.sichtbar), imBild: bb.lage },
             uhr: [la.uhr, lb.uhr],
             leibM: la.leib,
+            linie,
+            pixel,
             bilder: [ba.bild, bb.bild],
             schussAbstandMs: bb.t - ba.t,
         };
@@ -552,7 +632,7 @@ async function sichtPaar(A, B, aus) {
     // B GEHT: die Taste W, gehalten, bis B 1 m auf A zu gegangen ist (halteBis) — das Bildpaar fällt, ehe sie losgelassen wird. Auf der
     // Sichtlinie, nicht quer: die Taste D trug B gegen das Fachwerkhaus, er stieg an ihm (bei A auf y 51,1) und fiel 1,9 m in 0,3 s —
     // jeder Blick zielte von einer Stelle, die gleich danach tiefer lag. Gehen 2,1 m/s (koerper-core `leibVerben().gehen` + leicht),
-    // 1,8 s zwischen den Schüssen an der GTX 1060: B steht beim eigenen Schuss ≈ 5 m vor A
+    // 1,8–2,1 s zwischen den Schüssen am Gerät: B steht beim eigenen Schuss ≈ 4–5 m vor A
     let geht = null;
     const gang = await halteBis(B, {
         druck: () => B.keyboard.down("KeyW"),
@@ -564,7 +644,7 @@ async function sichtPaar(A, B, aus) {
             const p = window.anazhRealm.state.playerMesh.position;
             return Math.hypot(p.x - x0, p.z - z0) >= 1;
         },
-        args: [a0.x + 10, a0.z],
+        args: [linie.x, linie.z],
         frist: 15000,
     });
     if (!gang.erreicht) throw new Error("die Szene: B ging in 15 s keinen 1 m");
@@ -617,11 +697,15 @@ async function bildPaar(A, B) {
 // DAS URTEIL DER SICHT (eine Zeile je Moment): im Gehen sichtbar, im Stehen dazu am Größten der Proben ≤ eine Leibesbreite
 function sichtUrteil(m, wo) {
     const stehtGut = (x) => Math.max(x.abweichungM, Number.isFinite(x.maxM) ? x.maxM : 0) <= m.leibM; // der Moment des Bilds UND die Proben
-    // das Bild ist der Beweis: der fremde Leib steht in der Mitte des Bilds jeder Seite, unverdeckt (bildLage, gelesen am Schuss)
-    const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && inMitte(m.aSiehtB.imBild) && inMitte(m.bSiehtA.imBild) && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA))); // prettier-ignore
-    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + (l.verdeckt ? ", VERDECKT in " + l.vorM + " m" : "") + " [" + l.modus + ", Kamera " + l.kamUeberLeibM + " m über / " + l.kamNebenLeibM + " m neben dem Leib]" + (l.vorn ? "" : ", HINTER DER KAMERA")); // prettier-ignore
+    // das Bild ist der Beweis: der fremde Leib steht in der Mitte des Bilds jeder Seite (bildLage, an der Kamera des Schusses) und, wo die
+    // Pixel gezählt sind (echte GPU, stehende Kamera), deckt er ≥ 15 % seines Rahmens
+    const imBildGut = (l) => inMitte(l) && (!l.pixel || l.pixel.anteil >= LEIB_PIXEL_ANTEIL);
+    const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && imBildGut(m.aSiehtB.imBild) && imBildGut(m.bSiehtA.imBild) && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA))); // prettier-ignore
+    const pix = (l) => (!l.pixel ? (m.pixel ? ", Pixel nicht gezählt (die Kamera geht)" : "") : ", Leib in " + l.pixel.px + " von " + l.pixel.rahmenPx + " Pixeln (" + Math.round(100 * l.pixel.anteil) + " %" + (l.pixel.anteil >= LEIB_PIXEL_ANTEIL ? ")" : " — VERDECKT)")); // prettier-ignore
+    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + pix(l) + (l.vorn ? "" : ", HINTER DER KAMERA") + " [" + l.modus + ", Feld-Strahl " + l.feldVorM + " m]"); // prettier-ignore
     const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m, " + lage(x.imBild) + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
-    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
+    const L = m.linie;
+    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, frei " + L.frei + " von 16), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
     return gut;
 }
 
@@ -664,7 +748,7 @@ if (require.main === module) {
             console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
             G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], bis }); // prettier-ignore
             if (BILD) {
-                const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-%s.png"));
+                const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-%s.png"), { pixel: true });
                 for (const m of [SP.geht, SP.steht]) {
                     if (!sichtUrteil(m, "im Dorf")) rot.push("Sicht " + m.name);
                 }
@@ -690,6 +774,16 @@ if (require.main === module) {
                 const sb = !inMitte(weg) && inMitte(hin);
                 console.log("GEGENSTELLE Selbsttest Blick: abgewandt (" + (weg ? weg.x + ", " + weg.y : "—") + ") " + (inMitte(weg) ? "galt als Mitte ✗" : "→ ROT beim Namen") + " · gerichtet (" + (hin ? hin.x + ", " + hin.y : "—") + ") " + (inMitte(hin) ? "in der Mitte" : "NICHT in der Mitte ✗") + (sb ? " ✅" : "")); // prettier-ignore
                 if (!sb) rot.push("Selbsttest Blick");
+                // DAS VERDECKTE PIXEL (f3ec2679: Gras vor dem Auge von B, im Bild nur das Schild von A): ein Rahmen, in dem mit und ohne Leib
+                // dieselben Pixel stehen, fällt beim Namen; ein Leib, der die Hälfte des Rahmens deckt, trägt
+                const bild = (W, H, f) => { const u8 = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) u8.set(f(x, y), (y * W + x) * 4); return { W, H, u8 }; }; // prettier-ignore
+                const gras = bild(64, 64, (x, y) => [40 + ((x * 7 + y * 3) % 30), 110, 40, 255]);
+                const leib = bild(64, 64, (x, y) => (x >= 24 && x < 40 && y >= 16 && y < 56 ? [200, 170, 140, 255] : gras.u8.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 4))); // prettier-ignore
+                const R = { x0: -0.5, x1: 0.5, y0: -0.8, y1: 0.6 };
+                const zu = leibPixel(gras, gras, R), da = leibPixel(leib, gras, R);
+                const sp = zu.anteil < LEIB_PIXEL_ANTEIL && da.anteil >= LEIB_PIXEL_ANTEIL;
+                console.log("GEGENSTELLE Selbsttest Pixel: Leib verdeckt " + Math.round(100 * zu.anteil) + " % " + (zu.anteil < LEIB_PIXEL_ANTEIL ? "→ ROT beim Namen" : "galt als sichtbar ✗") + " · Leib im Rahmen " + Math.round(100 * da.anteil) + " % " + (da.anteil >= LEIB_PIXEL_ANTEIL ? "trägt" : "galt als verdeckt ✗") + (sp ? " ✅" : "")); // prettier-ignore
+                if (!sp) rot.push("Selbsttest Pixel");
             }
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) bootet in " + G.bootMs + " ms → Geste → Gast in " + G.gesteMs + " ms, sieht nach " + G.sichtMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");

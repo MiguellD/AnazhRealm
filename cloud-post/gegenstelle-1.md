@@ -355,4 +355,19 @@ GRÜN 132,6 s: B geht — A sieht B 0,263 m neben seinem Ort, beide Leiber im Bi
 **Zeile an den Koordinator:** ich rufe die Bild-Linse ein DRITTES Mal, allein — der zweite Ruf war GRÜN, aber nach dem eigenen Auge falsch
 (B zeigte nur das Schild von A); jetzt urteilt die Linse am Bild selbst. Ohne dieses Bild kommt kein Vorprüf-Kopf.
 
+**00:35 — Probe f3ec2679 (Radeon) ROT 184 s, und das ROT war ehrlich — nur nicht an der richtigen Stelle.** B geht: A sieht B in der
+Mitte (−0,001 | 0,027), der Feld-Strahl meldete „VERDECKT in 5,79 m“ — im Bild steht B ganz: der Strahl des Fadenkreuzes trifft das Feld
+unter dem Blick, nicht den Leib. Das Bild von B (geht und steht) zeigt Gras vor dem Auge und nur das Schild von A: B endet auf dem Buckel
+östlich von A, das Gras deckt, und der Feld-Strahl sieht Gras nicht. Geschnitten: (1) das Urteil über das Verdecken fällt an den PIXELN —
+derselbe Blick einmal mit, einmal ohne die Stoffe des fremden Leibs (zwei Takte, das Schild bleibt), im Rahmen der acht Ecken seiner Box
+gezählt, ROT unter 15 % (an jeder stehenden Kamera: A in beiden Momenten, B im Stehen); Selbsttest an zwei gepflanzten Bildern: gleiche
+Pixel → 0 % ROT beim Namen, ein Leib im Rahmen → trägt. (2) der Rahmen des Leibs ohne Schild (`__gsLeibBox`: Mesh mit Stoff, kein
+Sprite), auf seine Mitte zielt der Blick. (3) die Szene wählt die Sichtlinie: 16 Richtungen zu 10 m um A, je Halbmeter der Boden und der
+Bestand (`_blockerNahe`), ohne Hülle, geurteilt am Buckel über der Linie + ½ Hub. Der Feld-Strahl steht nur noch als Zahl im Bericht.
+Selbstlauf im Null-Rezept GRÜN 130,5 s: Sichtlinie 22,5° (Buckel 0,17 m, Hub 0,23 m, frei 9 von 16); B geht — A sieht B 0,076 m
+neben seinem Ort, beide in der Mitte in 8,5 / 7,7 m; B steht — 0 m in 20 Proben, beide bei (0 | 0); Mutanten Blick, Pixel (0 % ROT · 41 %
+trägt), Deckel, Kunde, alte Saat (4 m) ROT beim Namen. Die Pixel zählt nur die echte GPU.
+**Zeile an den Koordinator:** der vierte Ruf der Bild-Linse, allein — der dritte war ROT am falschen Grund (Feld-Strahl), das Bild von B
+bestätigte den Befund des Auges (Gras).
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
