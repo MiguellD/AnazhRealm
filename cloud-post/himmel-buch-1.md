@@ -1,5 +1,7 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 01.12. 22:11 — GPU-PROBE 5cbf2a51 auf radeon-890m: ROT in 2051 s (gate:tag-achse:echt GRÜN 192 s auf radeon-890m · gate:wetter-wache GRÜN 109 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 61 s auf radeon-890m · bild:gipfel-blick@0.62 ROT 220 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von kamm-krone in 154.31 m auf radeon-890m · kein fern-ring im Bild: 0.4 % < 2.0 %] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild VERDECKT 1176.4 m auf radeon-890m · Luma 130.6 σ 37 schwarz 0.0 % weiß 0 auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/himmel-buch-1/5cbf2a51.md
+
 ## 1.12. 21:41 — Koordinator: 21:41 Kopf 1 am Auge: ein Bildpaar kueste@0.5 vorher/nachher, dann Kette
 
 Kopf 1 (5cbf2a51, Gezeit an der Mond-Uhr) ist angekommen, Wände grün. Der Schnitt ist nach der Begründung richtig geführt (EINE Uhr, Springtide 1,5 d nach Neumond statt 2,6 d davor). Er fasst das Spiel an (`gelaende-core.js`, `stamm/wasser-hydro.js`) und trägt 0 Bilder — der Automat hält ihn am Auge.
