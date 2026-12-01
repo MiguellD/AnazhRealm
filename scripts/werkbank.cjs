@@ -21,8 +21,8 @@
 //                                                           (spec/farbe/albedo-tafel.json, Eichung 0,180; Nachzug diag-albedo-tafel.cjs --nachziehen)
 //   node scripts/werkbank.cjs licht [--uhr u] [--ist <id>]  DIE LICHT-BILANZ (18-%-Karte, je Licht, unter der Bühne zur Uhr u —
 //                                                           ohne Uhr Mittag; `--ist` in die Soll-Tafel, K5 urteilt sie mit dem Soll ihrer Uhr)
-//   node scripts/werkbank.cjs licht --fall [--ort wiese] [--g 1.62,3.71,8.87,24.79] [--eigen] [--datei f.json]  DAS FALLGESETZ IM BILD
-//                                                           (eigengesetz#1): je Schwere Fall und Wurf, g aus dem Ort je Bild ±5 %
+//   node scripts/werkbank.cjs licht --fall [--ort wiese] [--g 1.62,3.71,8.87,24.79] [--eigen] [--datei f.json]  DAS FALLGESETZ IM BILD (Fall, Wurf, Pendel)
+//                                                           (eigengesetz#1): je Schwere Fall, Wurf und Pendel, g aus dem Ort je Bild ±5 %
 //   node scripts/werkbank.cjs licht --tag [--kurz] [--orte genesis,wiese,wiese:third] [--eigen] [--ordner d] [--datei f.json]
 //                                                           DIE TAG-ACHSE (licht.K1): je Ort und Sicht die Uhr-Kurve aus dem Ausgabe-Pfad,
 //                                                           je Ort EINE Zeile `TAG <ort> ROT|GRUEN:` mit den sechs Zahlen des Solls
@@ -4074,7 +4074,7 @@ hauptLauf(async () => {
         urteilEnde("TAG-ACHSE", u);
     } else if (cmd === "licht" && hat("fall")) {
         // DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1): am Messort (`--ort`, Standard die Mess-Wiese) je Schwere der Reihe
-        // (`--g`, m/s²; 3,71 ist die Welt `ferne` des Ultiversums) ein Fall und ein Wurf (vz 3 m/s quer zum Blick), je `__fallAusBild`
+        // (`--g`, m/s²; 3,71 ist die Welt `ferne` des Ultiversums) ein Fall, ein Wurf (vz 3 m/s quer zum Blick) und das Pendel der Arena (der EINE Stoß), je `__fallAusBild`
         // (licht-linsen.cjs: der Ort je Bild aus dem Bild), das Urteil `fallUrteil` (±5 % am Gesetz der Welt, weg von der Erde);
         // `--eigen` die Wand (gate:fall-bild:echt), `--datei f.json` die Versuche.
         const halt = await eigeneWelt();
@@ -4082,7 +4082,10 @@ hauptLauf(async () => {
         try {
             await umstellen({ ort: opt("--ort", "wiese") });
             for (const g of String(opt("--g", "1.62,3.71,8.87,24.79")).split(",").map((x) => -Math.abs(Number(x))))
-                for (const vz of [0, 3]) versuche.push(ergebnis(await evalRuf(`return await __fallAusBild({ g: ${g}, vz: ${vz} });`)));
+                for (const art of ["fall", "wurf", "pendel"]) {
+                    const o = art === "pendel" ? `art: "pendel", g: ${g}` : `g: ${g}, vz: ${art === "wurf" ? 3 : 0}`;
+                    versuche.push(ergebnis(await evalRuf(`return await __fallAusBild({ ${o} });`)));
+                }
         } finally {
             if (halt) await halt();
         }

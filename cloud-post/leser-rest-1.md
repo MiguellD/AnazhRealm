@@ -158,7 +158,7 @@ Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt 
   Seitenverhältnis auf den Zeichen-Puffer (640 × 360) und lässt es stehen, der Leser rechnete quer mit tan 20°. Schnitt: Meter je
   Bild-Einheit aus der Projektion des Schusses (`projectionMatrix` 0 / 5), das Vorzeichen +z. Nachher: Wurf 3,05 m/s im Bild gegen den Löser
   2,94 (z am Ende 7,89 gegen 7,88 m), g unverändert 3,575.
-- Offen beim Namen: das Pendel (kein Pendel-Körper — der Löser trägt kein Gelenk): 2 von 3 Versuchs-Arten; die Reise in die fremde Welt
+- Offen beim Namen: das Pendel (2 von 3 Versuchs-Arten; der Satz „kein Pendel-Körper“ war falsch, siehe Kopf 3); die Reise in die fremde Welt
   selbst (der Versuch setzt die Schwere der Welt über denselben Schreiber `state.gravity`, nicht über das Welt-Tor).
 
 ## Stand-Blatt zum Ende des Wartezimmers (14:45 UTC)
@@ -177,7 +177,7 @@ Batterie Kopf 2 (Lauf 46642270662) 19 von 21 Jobs grün, 1 läuft, kein Rot.
   lässt Wolken stehen; ihr Licht fehlt im Messer und im IBL: +0,41 EV bei 17°) und die Band-Frage Preetham-Pegel gegen CIE-Form (der
   Koordinator entscheidet); Leser licht-linsen.cjs `tagKurve` → `zenit`, Urteil `tagHimmel`.
 - karte2.planet.kosmos.eigengesetz#1 — der Leser steht nur auf `leser-rest-1-wip` d550324b (Kopf 3 trägt ihn in den Vorprüf-Zweig); das
-  Pendel fehlt (kein Pendel-Körper, der Löser `_freiSchritt` trägt kein Gelenk): 2 von 3 Versuchs-Arten, 67 %; die Station nicht gefahren.
+  Pendel fehlt im Leser: 2 von 3 Versuchs-Arten, 67 %; die Station nicht gefahren (Richtigstellung in Kopf 3: das Pendel der Arena steht im Spiel).
 - karte2.erleben.spieler.hand#1 — Latenz vom Verb `setzen` (RMB `tryMousePlace`, stamm/kampf.js:2598 → `_erdbauAkt("fill")`) bis zum
   ersten Bild mit Wirkung am Stoff: kein Leser (scripts/lib/haenger-linse.cjs `latenzAn` hängt an `GPUCanvasContext.getCurrentTexture`,
   WebGPU allein; die Cloud hat keinen Adapter).

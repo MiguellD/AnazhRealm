@@ -49,10 +49,12 @@ DIE DREI WÄNDE
 STATIONS-KANDIDAT planet.kosmos.eigengesetz#1 (S1) — `kandidat-kosmos.diff`, meisterkarte-quelle/punkte/stationen/k2-kosmos.js im Zweig
 `punkte-maschine` 0f47d14cb112731b349fd1985059a7c4623c8210 (Blob d8ee94b1)
 
-- S1 war `L.leser(1, "kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel) …")`. Der Kandidat fährt bis zu 20 Versuche (Fall und
-  Wurf im Wechsel, vz 0 … 4 m/s) unter der Schwere jeder fremden Welt des Ultiversums (`ULTIVERSUM.ferne` −3,71), so viele die Frist trägt,
-  über `__fallAusBild` (scripts/lib/licht-linsen.cjs) und urteilt mit `fallUrteil` → `gesetz_abw_pct`. Das Pendel steht im Täter
-  (kein Pendel-Körper im Spiel).
+- S1 war `L.leser(1, "kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel) …")`. Der Kandidat fährt bis zu 20 Versuche (Fall,
+  Wurf mit vz 1 … 4 m/s und Pendel im Wechsel) unter der Schwere jeder fremden Welt des Ultiversums (`ULTIVERSUM.ferne` −3,71), so viele die
+  Frist trägt, über `__fallAusBild` (scripts/lib/licht-linsen.cjs) und urteilt mit `fallUrteil` → `gesetz_abw_pct`. Das Pendel ist das Gerät
+  der Arena (`arena_pendelball`, schmiede-core `geraetSchritt` im Takt der Werk-Gesetze), angestoßen über den EINEN Stoß der Welt
+  (`_geraetStoss`); sein Winkel je Bild gibt g über das Gesetz des Geräts (m, d, I, τ aus `geraetZustand`).
+- Richtigstellung: der frühere Kandidat (WIP d550324b) schrieb „kein Pendel-Körper im Spiel“ — falsch, das Pendel der Arena steht im Spiel.
 - Der Leser in der GL-Welt (Cloud, Werkbank): 10 Versuche, 1,62 … 24,79 m/s² → gesetz_abw_pct 4,27 GRÜN; Bild ↔ Löser ≤ 1,04 %.
 
 DIE DREI WÄNDE (kosmos)

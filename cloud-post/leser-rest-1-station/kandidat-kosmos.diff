@@ -9,16 +9,16 @@ diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-qu
 -    // Zehnerpotenzen urteilen am Gezählten, die andere Geometrie trägt keine Umfang-Zahl (leser, Richter unklar).
 +    // (Leser stamm/koerper-bewegung.js:922, stamm/koerper-frei.js:534). S1 GEMESSEN: das Fallgesetz im Bild (`__fallAusBild`,
 +    // scripts/lib/licht-linsen.cjs) — die freie Kiste fällt und fliegt unter der Schwere jeder fremden Welt, der Ort je Bild gibt g,
-+    // gegen das Gesetz der Welt ±5 % und weg von der Erde (das Urteil des Spiels `fallUrteil`); das Pendel hat keinen Körper im Spiel
-+    // (Auskunft im Täter). Die Zehnerpotenzen urteilen am Gezählten, die andere Geometrie trägt keine Umfang-Zahl (leser, Richter unklar).
++    // gegen das Gesetz der Welt ±5 % und weg von der Erde (das Urteil des Spiels `fallUrteil`); das Pendel der Arena (`arena_pendelball`,
++    // schmiede-core `geraetSchritt`) nimmt den EINEN Stoß der Welt, sein Winkel je Bild gibt g über das Gesetz des Geräts. Die Zehnerpotenzen urteilen am Gezählten, die andere Geometrie trägt keine Umfang-Zahl (leser, Richter unklar).
      LEITERN.push(
          leiter({
              leiter: "planet.kosmos.eigengesetz",
-@@ -851,9 +853,38 @@
+@@ -851,9 +853,39 @@
                  const drei = F.filter((w) => w.konstanten.length >= 3).length;
                  const chemie = F.filter((w) => w.chemie.length > 0).length;
                  const was = Object.entries(z.fremd).map(([k, w]) => k + ": " + w.anders.join("/") + " anders (Konstanten " + (w.konstanten.join("/") || "keine") + ")").join("; ");
-+                // S1 · 20 Versuche des Spielers, Fall und Wurf im Wechsel (vz 0 … 4 m/s quer zum Blick), unter der Schwere jeder fremden
++                // S1 · 20 Versuche des Spielers, Fall, Wurf (vz 1 … 4 m/s quer zum Blick) und Pendel im Wechsel, unter der Schwere jeder fremden
 +                // Welt (das Gesetz der Welt, `state.gravity` — derselbe Schreiber wie das Welt-Tor und das Wort `gravity`), so viele die
 +                // Frist trägt; der Ort je Bild aus dem Bild (`__fallAusBild`), das Urteil `fallUrteil` (±5 % am Gesetz, weg von der Erde)
                  await L.je(1, async () => {
@@ -34,8 +34,9 @@ diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-qu
 +                    for (let i = 0; i < 20; i++) {
 +                        if (V.length && L.rest() < 20) break;
 +                        const [welt, g] = G[i % G.length];
-+                        const vz = i % 2 ? 1 + ((i >> 1) % 4) : 0;
-+                        const v = await L.ev("return await __fallAusBild({ g: " + g + ", vz: " + vz + " });", Math.max(10, Math.floor(L.rest()) - 4));
++                        const art = ["fall", "wurf", "pendel"][i % 3];
++                        const o = art === "pendel" ? "art: 'pendel', g: " + g : "g: " + g + ", vz: " + (art === "wurf" ? 1 + (Math.floor(i / 3) % 4) : 0);
++                        const v = await L.ev("return await __fallAusBild({ " + o + " });", Math.max(10, Math.floor(L.rest()) - 4));
 +                        V.push(Object.assign(v, { welt }));
 +                    }
 +                    const u = LL.fallUrteil(V);
@@ -47,7 +48,7 @@ diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-qu
 +                            welt: { gezaehlt: V.length },
 +                            taeter:
 +                                (u.befunde.join(" · ") || "jeder Versuch im Band (±" + LL.FALL_SOLL.abw * 100 + " %, weg von der Erde)") +
-+                                " · Pendel: kein Pendel-Körper im Spiel (der Löser `_freiSchritt` trägt kein Gelenk) — " + V.length + " von 20 Versuchen, Fall und Wurf",
++                                " — " + V.length + " von 20 Versuchen (Fall " + V.filter((v) => v.art !== "pendel" && !v.vz).length + ", Wurf " + V.filter((v) => v.vz).length + ", Pendel " + V.filter((v) => v.art === "pendel").length + ")",
 +                            beleg: u.zeilen,
 +                        }
 +                    );
