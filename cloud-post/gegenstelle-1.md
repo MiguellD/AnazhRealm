@@ -262,4 +262,13 @@ an dem das Spiel den fremden Leib zeichnet ↔ der Ort des Spielers):
   (B trägt unter dem stehenden A ein Aufschütten, A nicht) 0 m — GRÜN 212 s, beide alten Selbsttests ✅.
 - Selbsttest: die alte Saat auf demselben fremden Boden → der Leib springt 4 m (Boden unter A 90,311 ↔ bei B 94,295), ROT beim Namen ✅.
 
+**Meldung an den Koordinator (die eine Zeile):** `gate:mp-sync` ist am main 33b70d0e rot, sobald der Läufer 2 Kerne hat (`taskset -c 0,1`:
+„Leben 0/0“, „0 von 64 Zellen gemerkt“, „Folge … Welt 171 von 2197 Punkten anders“, dann `ABSTURZ … reading 'map'` im Selbsttest „eine
+falsch gemerkte Klasse bei A“; mit 4 Kernen GRÜN 155 s) — nicht der Bestand fehlt (eine Seite allein: 4 von 4 Regionen bereit, 64 Zellen,
+nach 0,0 s, mit 2 wie mit 4 Kernen), sondern die Takte des Felds laufen zwischen dem Uhr-Sprung und dem Lesen nicht („0 gewirkt“), und die
+Linse liest, ohne auf sie zu warten. Der Schnitt liegt in der Folge des Felds und ihrer Linse (`_feldAkt`, `feldLetzt`, diag-mp-sync (f)) —
+das sind die Funktionen von mp-folge, die mein Brief mir verbietet; ich schneide dort erst auf dein Wort. Mein Schnitt am netz-p2p hält die
+Wand: `gate:mp-sync` mit ihm GRÜN 156 s (46 OK, der Geist bit-gleich: 139 Schritte, maxΔ 0), `gate:p2p-gestalt` GRÜN 12 s,
+`gate:reload-treue` GRÜN 10 s.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
