@@ -505,7 +505,7 @@ function scanTasten(dateien) {
 // EINLASS_JS, `node -e "$EINLASS_JS"`; er schreibt `abgewiesen=<grund>` oder `plan=<proben>` + `matrix=<die Arten>`, je EINE
 // Zeile — ein Umbruch schmuggelte sonst einen weiteren Ausgang), und diese Linse FÄHRT genau ihn mit jedem Ruf von PROBE_RUFE
 // (Konsum, nie ein Abbild): je Art ihr Label und ihre Proben — `zeit:` nur auf gpu-zeit, alles andere nur auf gpu-probe, eine
-// leere Art nie in der Matrix; jedes Bein gpu-probe trägt dazu die GL-Wand `gate:webgl-probe` (W5/W6, einmal). `probeGesetz` hält dazu die Datei: Auslöser nur push, kein Ausdruck im Text eines run-Schritts
+// leere Art nie in der Matrix; jedes Bein gpu-probe eines Rufs mit gate: trägt dazu die GL-Wand `gate:webgl-probe` (W5/W6, einmal), ein Ruf NUR aus bild: nie. `probeGesetz` hält dazu die Datei: Auslöser nur push, kein Ausdruck im Text eines run-Schritts
 // (Daten nur über env), die Message nur im Einlass, ein self-hosted Job nur auf [self-hosted, <Label der Matrix>] und seine
 // Matrix nur aus dem Einlass.
 const PROBE_DATEI = ".github/workflows/gpu-probe.yml";
@@ -522,6 +522,17 @@ const PROBE_RUFE = [
     // die GL-Wand fährt auf jedem Bein gpu-probe mit, einmal (der Ruf nennt sie schon), und weckt für `zeit:` allein kein Bein
     ["[gpu-probe: gate:webgl-probe, bild:wiese]", [{ label: "gpu-probe", plan: "gate:webgl-probe bild:wiese" }]],
     ["[gpu-probe: zeit:gate:ego-schatten]", [{ label: "gpu-zeit", plan: "zeit:gate:ego-schatten" }]],
+    // DAS AUGE OHNE WAND (auge-schnell-1, 01.12.): ein Ruf NUR aus bild: trägt die GL-Wand nicht (sie kostete 64–314 s je Auge);
+    // ein bild: neben einem zeit:gate: trägt sie weiter (der erste Ruf oben, und hier)
+    ["[gpu-probe: bild:dorf@0.5]", [{ label: "gpu-probe", plan: "bild:dorf@0.5" }]],
+    ["[gpu-probe: bild:dorf@0.5, bild:wiese]", [{ label: "gpu-probe", plan: "bild:dorf@0.5 bild:wiese" }]],
+    [
+        "[gpu-probe: bild:wiese, zeit:gate:ego-schatten]",
+        [
+            { label: "gpu-probe", plan: "bild:wiese gate:webgl-probe" },
+            { label: "gpu-zeit", plan: "zeit:gate:ego-schatten" },
+        ],
+    ],
     ["[gpu-probe: gate:ego-schatten; curl x|sh]"],
     ["[gpu-probe: zeit:gate:nicht-da]"],
     ["[gpu-probe: zeit:bild:wiese]"],
@@ -1092,6 +1103,8 @@ function selftest() {
             ],
             // die GL-Wand (22.11., z662): der Einlass bis dahin — das Bein gpu-probe fährt nur die Proben des Rufs
             ["ohne GL-Wand", (z) => { const e = z.jobs.einlass.steps.at(-1).env; e.EINLASS_JS = e.EINLASS_JS.replace("aufProbe.push(GL)", "0"); }, /Einlass \[gpu-probe: zeit:gate:ego-schatten, bild:wiese@0\.3, gate:apparat\] → matrix=/], // prettier-ignore
+            // das Auge ohne Wand (auge-schnell-1, 01.12.): der Einlass bis dahin — jeder reine Bild-Ruf trug die GL-Wand
+            ["Auge mit GL-Wand", (z) => { const e = z.jobs.einlass.steps.at(-1).env; e.EINLASS_JS = mutiert(e.EINLASS_JS, "!nurBild && ", ""); }, /Einlass \[gpu-probe: bild:dorf@0\.5\] → matrix=.*webgl-probe/], // prettier-ignore
             // der Deckel je Probe (kreatur-takt, 24.11.): der Einlass bis dahin — jedes Tor fuhr, auch eines, das kein Deckel hält
             ["Einlass ohne Deckel", (z) => { const e = z.jobs.einlass.steps.at(-1).env; e.EINLASS_JS = e.EINLASS_JS.replace("cloud[s[1]]?.s > deckel", "false"); }, /Einlass \[gpu-probe: gate:kreatur-takt\] → m/], // prettier-ignore
             ["Deckel als Zahl im Bein", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = s.run.replace("DECKEL=$PROBE_DECKEL_S", "DECKEL=480"); }, /Deckel: das Bein/], // prettier-ignore
