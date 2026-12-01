@@ -3602,7 +3602,8 @@ function __bandAdd(S, mat, karten) {
     g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
     g.setIndex(S.i);
     g.computeVertexNormals();
-    // DIE NORMALE DER KRONE (K68) über Band UND Karten einer Krone (`karten`: die Wedel-Karten der L1, `__wedelKrone`) — L0, L1
+    // DIE NORMALE DER KRONE (K68) über Band UND Karten einer Krone (`karten`: die Wedel-Karten der L1, `__wedelKrone`; `[]`: die
+    // Krone ohne Karten — Kletterer, Sukkulente, Moos; ohne `karten` ist das Band keine Krone: Farn, Schilf) — L0, L1
     // und die gebackene Karte tragen dieselbe Licht- und Schattenseite, wie die Krone des Baums (emitTree)
     if (karten)
         self.__phytoCore.kronenNormalen(
@@ -4686,7 +4687,7 @@ function emitKletterer(P) {
             }
             __rohr(S, pts, 3, () => rT * 0.3, () => c0, () => 0.5, 1);
         }
-    __bandAdd(S, foliageMat);
+    __bandAdd(S, foliageMat, []); // die Säule aus Laub ist EINE Krone: ihre Normale (K68), wie Eiche und Birke
     return { height: h };
 }
 
@@ -4802,7 +4803,7 @@ function emitSukkulente(P) {
             }
         }
     }
-    __bandAdd(S, foliageMat);
+    __bandAdd(S, foliageMat, []); // die Rosette ist EINE Krone: ihre Normale (K68)
     return { height: h };
 }
 
@@ -4874,7 +4875,7 @@ function emitMoos(P) {
             __rohr(S, [kopf, vadd(kopf, vscl(nick, Ls * 0.16))], 4, (q) => Ls * 0.035 * Math.sin(Math.PI * Math.min(1, q * 0.85 + 0.15)), () => seta.clone().multiplyScalar(0.7), () => 0.5, 1);
         } else __klinge(S, p, vnorm(vsub(kopf, p)), perp(vnorm(vsub(kopf, p))), [0, 1, 0], Ls * 1.1, (s) => Ls * (s > 0.85 ? 0.07 : 0.02), 0, () => seta, () => 0.3, p, 1);
     }
-    __bandAdd(S, foliageMat);
+    __bandAdd(S, foliageMat, []); // das Polster ist EINE Krone: ihre Normale (K68)
     return { height: hoch };
 }
 
