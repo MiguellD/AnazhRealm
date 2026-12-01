@@ -6626,6 +6626,7 @@ function toreK1Proben() {
 }
 
 module.exports = stationen;
+module.exports.zugang = { zugangFarbe, zugangGrenzen, ZUGANG_KLASSEN, MACHADO_DEUTAN, ZUGANG_GRENZE_N }; // die Farbsicht-Messung, die k2-same.js same.preis.zugang S2 in der Sitzung ruft
 module.exports.spurAufnahme = spurAufnahme; // die Aufnahme der Spur von Hand (spielgang.K1#1)
 
 // NICHT FASSBAR als Station (befehl null): das Werkzeug fehlt oder die Staffel verlangt, was EIN Lauf auf EINEM Gerät nie misst.

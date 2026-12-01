@@ -349,7 +349,10 @@ const LEITERN = [];
             pfad: ["stamm/bild-himmel.js", "stamm/feld-leben.js", "stamm/netz-portal.js", "welt-licht.js", "spec/profiband/haushalt.json"],
             welt: [{ wort: "gezaehlt", ab: 1, was: "in der Welt gezählte Sterne" }],
             sprossen: {
-                1: { soll: [{ wort: "leuchtkraft_abw_pct", richtung: "≤", wert: 10, wortlaut: "Zeitsprung +5 Ga: Leuchtkraft +~50 % ±10 %, Belichtung am Boden gemessen" }] },
+                1: {
+                    soll: [{ wort: "leuchtkraft_abw_pct", richtung: "≤", wert: 10, wortlaut: "Zeitsprung +5 Ga: Leuchtkraft +~50 % ±10 %, Belichtung am Boden gemessen" }],
+                    umfang: { verlangt: 1e9, einheit: "a Geschichte der eigenen Sonne", wortlaut: "die eigene Sonne über 10⁹ a", feld: "umfang" },
+                },
                 2: { soll: [{ wort: "riese_grad", richtung: "≥", wert: 20, wortlaut: "Sonne als Riese füllt ≥ 20° des Himmels bei 1 AE, Himmelsfarbe kippt" }] },
                 3: {
                     soll: [{ wort: "imf_ks_p", richtung: "≥", wert: 0.05, wortlaut: "Haufen-Massen folgen der IMF (KS p > 0,05)" }],
@@ -406,8 +409,9 @@ const LEITERN = [];
                 );
                 L.zeile("Sterne der Sitzung: " + JSON.stringify(z));
                 const kuppel = "die " + z.n + " Sterne liegen auf der Kuppel, " + z.raum + " mit Ort im Raum (stamm/bild-himmel.js:453)";
+                // S1 BEFUND (Mess-Welle 30.11.): die Welt führt das Alter der Sonne nicht — die Geschichte der Sonne ist 0 a, Täter beim Namen
                 await L.je(1, async () =>
-                    L.leser(1, "die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)")
+                    L.umfang(1, 0, "Täter welt-licht.js e0 — die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)")
                 );
                 await L.je(2, async () =>
                     L.leser(2, "die Sonnenscheibe ist fest (HIMMEL.sonneWinkelGrad " + z.sonneGrad + "°, stamm/bild-himmel.js:3328) und der Himmel kippt nie mit der Sonne (welt-licht.js:989 himmelSicht) — kein Leser eines Riesen-Stadiums")
@@ -752,6 +756,9 @@ const LEITERN = [];
                         ungemessen: ["die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät)"],
                     });
                     L.zeile("Ereignisse S1: " + R.akte.slice(0, 400));
+                    // BEFUND (Mess-Welle 30.11.): trägt das Gesetz des Himmels keinen Meteor (EREIGNIS_AN nennt seine Felder), erzeugt die Welt
+                    // den Umfang nicht — 0 Meteore je Stunde, der Täter beim Namen; fehlt das Gesetz selbst, bleibt es der Haken
+                    if (R.fehlt && /kein Meteor/.test(R.fehlt)) return L.umfang(1, 0, "Täter welt-licht.js kosmosZeit — " + R.fehlt + " · " + R.akte);
                     if (R.fehlt || !R.gemessen) return L.leser(1, (R.fehlt || "kein Wert des Gesetzes") + " · " + R.akte, 0);
                     L.gemessen(1, { rate_je_h_min: R.werte.rate, rate_je_h_max: R.werte.rate, spur_abw_pct: null }, { erzeugt: R.werte.rate, welt: { gezaehlt: R.werte.felder }, taeter: "welt-licht.js:2020 kosmosZeit (Felder ohne Rate) · " + R.akte });
                 });
@@ -931,7 +938,8 @@ const LEITERN = [];
                     });
                     L.zeile("Kunstwelten S1: " + R.akte.slice(0, 400));
                     if (R.werte.bau > 0) return L.leser(1, "eine Welt trägt eine Bauart, kein Leser nennt ihre Größe in km und ihre Drehung (stamm/speicher-welten.js:118) · " + R.akte, 0);
-                    L.leser(1, "stamm/speicher-welten.js:118 _weltGesetz trägt in " + R.werte.welten + " Welten nur " + (R.je[0] ? R.je[0].w.felder : "?") + " — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (" + R.werte.skalar + " von " + R.werte.welten + "), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · " + R.akte, 0);
+                    // BEFUND (Mess-Welle 30.11.): kein Gesetz einer Welt trägt Bauart oder Drehung — 0 km Drehzylinder, der Täter beim Namen
+                    L.umfang(1, 0, "Täter stamm/speicher-welten.js _weltGesetz — trägt in " + R.werte.welten + " Welten nur " + (R.je[0] ? R.je[0].w.felder : "?") + " — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (" + R.werte.skalar + " von " + R.werte.welten + "), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · " + R.akte);
                 });
                 await stufe(2, "Hohlwelt oder Zylinder");
                 await stufe(3, "Ringwelt");
@@ -1001,7 +1009,8 @@ const LEITERN = [];
                     L.zeile("Galaxien S1: " + R.akte.slice(0, 400));
                     if (R.fehlt || !R.gemessen) return L.leser(1, (R.fehlt || "kein Wert des Gesetzes") + " · " + R.akte, 0);
                     if (!(R.werte.ziele > 0))
-                        return L.leser(1, "welt-licht.js:1616 kosmos trägt EINE Galaxie (" + R.werte.felder + ") — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat " + R.werte.bandMin + "–" + R.werte.bandMax + " über " + R.werte.saaten + " Saaten (gleichverteilt ≈ 0,17) · " + R.akte, 0);
+                        // BEFUND (Mess-Welle 30.11.): das Gesetz trägt kein Ziel außerhalb der Heim-Scheibe — der Umfang ist nicht erzeugbar
+                        return L.leser(1, "Umfang nicht erzeugbar (der Umfang „EINE Nachbargalaxie als Ziel“ trägt keine Zahl): Täter welt-licht.js kosmos — welt-licht.js:1616 kosmos trägt EINE Galaxie (" + R.werte.felder + ") — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat " + R.werte.bandMin + "–" + R.werte.bandMax + " über " + R.werte.saaten + " Saaten (gleichverteilt ≈ 0,17) · " + R.akte, 0);
                     L.leser(1, "das Gesetz trägt " + R.werte.ziele + " Ziele, kein Leser fliegt hin und misst die Heimat am Himmel (stamm/bild-himmel.js:335) · " + R.akte, R.werte.ziele);
                 });
                 const z = await L.ev(
