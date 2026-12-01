@@ -114,14 +114,17 @@ EIN SATZ AN DEN KOORDINATOR (fester Apparat): gate:mensch-zuege liest den Zug am
 mit den Pflichten des Werktags aus dem Buch (ATUS 2025 A-2A; Erwerbstätige tragen sie ebenso, Table 8B: Haushalt 1,62–1,71 h je
 Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse liest 0,90/0,79 — sie misst den Zug in der Muße.
 
-## Kopf 2, in Arbeit (13:45 UTC): das Wege-Band der Stadt
+## Kopf 2: das Wege-Band der Stadt (der Tag trägt 4–10 Wege)
 
-- Gemessen (diag-kreatur-takt bewohner, bewohner-17): Dorf GRÜN, Stadt Wege 2–11 (Soll 4–10); Kopf 1 an derselben Probe
-  (Zweig koerper-kern-1, f83ae588) Stadt 4–10.
-- Die drei Täter, je mit der Kette des Wirts: der häusliche Händler (2: Heim → Stand → Heim, der Besuch bei ihm) — die
-  Regel „der Häusliche empfängt“ (`tagesBindung`) prüft nur die Meter des Tags (wegTagM 100), nie seine Wege (mensch.K3 4–10);
-  der Wächter (3: der Treff fällt, weil der Tag jetzt um 24 h schließt — bis Kopf 1 lief die Kette mit dem Treff über den
-  Schluss des Tags hinaus); das Patrizierhaus (11: Andacht und Spiel spalten den Treff in zwei Gänge).
+- Geschnitten (koerper-core.js): DER TAG TRÄGT WENIGSTENS wegeMin WEGE (`tagesKette`, TAGES_GESETZ.wegeMin 4, mensch.K3) — bleibt
+  die Kette eines Gesunden darunter und isst er am Werk, isst er am Tisch daheim (`orte.mittagTisch`); AM FREIEN TAG ISST KEINER
+  AM WERK (`_tagesTag`); DAS FENSTER SPALTET DEN TREFF NICHT (`_tagesFrei`: ein Fenster mit fester Stunde beginnt frühestens mit
+  dem Ende des Treffs); WER DEN TREFF VERLIESS, KEHRT NICHT ZURÜCK (`tagesPlan`); DER ABEND ENDET DAHEIM (die gereihten Pflichten
+  außer Haus vor denen im Haus).
+- Gemessen: diag-kreatur-takt bewohner Stadt Wege 2–11 → 4–10 (Strecke min 150 m), Dorf 4–10 (139 m), GRÜN; die drei Täter:
+  der häusliche Händler (Heim → Stand → Heim, 2), der Wächter (der Treff fiel am Schluss des Tags, 3), das Patrizierhaus (Treff ·
+  Andacht · Sport · Treff · heim, 11). node 400 Samen × 7 Tage, Tage unter 4 Wegen: Wächter 516 → 0, Händler 230 → 0,
+  Nachtfahrer 321 → 0, wohnhaus 71 → 1, schmiede 78 → 0 (Kopf 1: 133 · 30 · 38 · 81 · 87); über 10: wohnhaus 6 → 1 (Kopf 1: 1).
 
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
