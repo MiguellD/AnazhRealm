@@ -19,3 +19,22 @@ Ort-Gesetz wie voxel-worker planetAnker; dieselben 200 Saaten „mensch.kopplung
 Wände: `node punkte.cjs liste` NICHT gefahren (der Leser-Baum des Zweigs `punkte-maschine` ist in der Cloud nicht ausgecheckt — 15 GB);
 die Leiter misst wie bisher (dieselben Adressen, derselbe Deckel); der Fächer läuft weiter durch den Leser des Spiels
 (`_rollHumanoidGenome` im Wirt), keine Rechnung der Station daneben.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Zweiter Kandidat: meisterkarte-quelle/punkte/stationen/k2-kosmos.js, Leiter planet.kosmos.systeme, Sprosse 2 (k2-kosmos.diff).
+
+Was: S2 zählt die Planeten als die Wandelsterne auf eigener Kepler-Bahn (`r._kosmosJetzt().zeit.planeten` — dieselben Körper, die S1
+gegen ihre Ephemeride misst) statt Meshes mit `userData.skyOffset`, und misst das Soll `gleich_pct` (bis hier ohne Leser): über 1 000
+Saaten das System der Heimat aus dem EINEN Gesetz des Himmels (welt-licht `kosmos` → `K.heim.system`, am Jahr der Welt); „dieselben
+Planeten über 10⁹ a“ = kein Nachbar-Paar unter Δ = 10 gegenseitigen Hill-Radien (Chambers, Wetherill & Boss 1996), gerechnet in der
+Station (R_H über die mittlere Halbachse), dazu die Schneegrenze. Kein Soll, kein Richter-Text geändert.
+
+Warum: die Station las für S2 nur `L.umfang(2, z.planeten)` mit z.planeten = Meshes der Szene (0) — die Planeten des Felds sind Punkte
+(am Himmel unter einer Bogensekunde, ein Mesh wäre falsch), ihre Bahnen trägt das Gesetz. Das Soll `gleich_pct` hatte keinen Leser.
+
+Gemessen (node, systeme-s2-probe.cjs, dieselbe Rechnung, 1 000 Saaten):
+- main c14ec95b: 3–11 Planeten je System, Schneegrenze trennt 1 000, stabil (Δ ≥ 10) 297 = 29,7 %, kleinstes Δ 1,64.
+- Kopf saaten-sitzung-1 (welt-licht `kosmosSystem`: die Nachbarn rücken auf Δ ≥ `hillMin`): 3–11 Planeten, Schneegrenze 1 000,
+  stabil 1 000 = 100,0 %, kleinstes Δ 10,00. 1 000 Systeme in ≈ 0,45 s (node).
+Wände: `node punkte.cjs liste` NICHT gefahren (Leser-Baum des Zweigs `punkte-maschine` nicht in der Cloud); die Leiter bleibt im
+Deckel von 40 s (die 1 000 Systeme kosten < 1 s); die Rechnung liest das Gesetz des Spiels (welt-licht in der Seite), keine zweite.

@@ -11,16 +11,20 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 ## Geschnitten (Kopf folgt)
 - L4: `epochenAlter(jahr, u, rang, n, uJahr)` (koerper-core.js) — ohne genannte Epoche legt der Strom „epoche“ des Genoms das Jahr auf die Zeitachse der Tafel (1300 → 2000); `_bewohnerJahre` (stamm/koerper-leib.js) reicht ihn, wenn die Herkunft kein Feld `jahr` trägt; `jahr: undefined` bricht weiter laut.
 - L4: der Hautton folgt der UV-Last der Herkunfts-Breite (`_hautTon`, `_herkunftBreite` in stamm/koerper-leib.js; Jablonski & Chaplin 2000, Relethford 1997) statt `g.pick("skin")`; ein Mensch ohne genannte Herkunft steht unter der Sonne der Welt (Anker, bis er antwortet die Bühne — derselbe Leser wie `_sonnenBahn`).
+- L2: welt-licht `kosmosSystem` — DIE STABILITÄT DER BAHNEN: vom Anker aus rückt jeder Nachbar auf Δ ≥ `KOSMOS.system.hillMin` = 10 gegenseitige Hill-Radien (Chambers, Wetherill & Boss 1996; Pu & Wu 2015), innen nach innen (unter aMin: in den Stern gestürzt), außen nach außen (Δ·μ ≥ 2: ausgeworfen); kein Wurf ändert sich, der Anker (das Jahr der Heimat) und der Mond bleiben. Heimat anazh-realm-seed: Riesen 2,70 · 3,92 · 6,22 · 11,57 AE → 3,38 · 7,13 · 17,77 · 44,37 AE.
 - Linse gate:mensch-zuege: die Probe der Haut (200 Herkunfts-Breiten 0–70°) und des Jahrs der Saat; Selbsttest „Haut aus der Palette gewürfelt“ → ROT an „Haut ↔ Breite“, „Genom ohne Jahr der Saat“ → ROT an „ohne Epoche warfen“. 11 s.
 
 ## Gemessen (vorher → nachher, gleiche Bedingung)
 - L4 S2, node-Emulation der Station (cloud-post/saaten-sitzung-1-station/leib-s2-probe.cjs): 40 von 40 Würfe → 0 von 200; r 0,146 an der Station von heute → 0,851 mit dem Kandidaten (Soll ≥ 0,7).
 - gate:mensch-zuege: Haut ↔ Breite r 0,948 · 0 Würfe ohne Epoche.
+- L2 S2, node (cloud-post/saaten-sitzung-1-station/systeme-s2-probe.cjs), 1 000 Saaten: Hill-stabil 29,7 % → 100,0 % (Soll ≥ 95 %), kleinstes Δ 1,64 → 10,00; 3–11 Planeten je System (Umfang 3–12), Schneegrenze trennt 1 000 von 1 000.
 
 ## Offen (Grund, Messname)
 - L4 S2 braucht den Stations-Kandidaten (cloud-post/saaten-sitzung-1-station/, Basis Zweig `punkte-maschine` a8fa6792): die Station reicht dem Genom die Breite des Ankers nicht.
 - L4 S5 (`groesseAbwCm`): die Station ruft das Genom ohne Epoche (`hoch()`), die Höhe folgt keinem Jahr. S6 (`kohaerent`): ein Panel-Maß (R11), keine Zahl des Spiels. S3/S4: kein Leser von Flachs/Wolle/Seide, kein Hafen.
-- L1, L2, L3: noch nicht geschnitten.
+- L2 S2 braucht den Stations-Kandidaten k2-kosmos.diff: die Station zählt Meshes der Szene (0) statt der Planeten auf eigener Bahn, und `gleich_pct` hat keinen Leser. L2 S3–S7 (Monde/Ringe an der Roche-Grenze, KS gegen das Exoplaneten-Archiv, 10⁶ anfliegbare Systeme, Gezeiten der Mondbahn, Chao1 ≥ 10⁴): nicht geschnitten.
+- L1 `fremde-physik#1`: der Guss liest die Schwere schon (tetrapoda-core.js:862 `beinQuer` = (g/g_E)^0,4, A ∝ g^0,8 — die Steigung des Wolfs 0,77 im Band 0,75–1). Der Riegel ist „keine Saat trägt ihr g“: der Faden baut JEDEN Plan mit PLANET_ERDE (voxel-worker.js:1498/1502), das Gesetz der Welt setzt die Erde (stamm/speicher-welten.js:127). Trüge jede Saat ihr g, trüge auch die Heimat anazh-realm-seed ihr eigenes (0,864 g_E, R 4 780 km) — jede Linse der Bewegung, des Falls und der Fahrt kippt mit. Offen: das Gesetz „die Heimat ist die Erde, jede andere Saat ihr Körper“ am Welt-Gesetz (`_weltGesetz` schwere aus dem Planeten der Saat) und eine Station, die je Saat deren g fährt (heute weist FP_AN jede fremde Saat ab, Station k2-leben Zeile 8436 im Zweig `punkte-maschine`). S2–S7 (Luftdichte, Sterne M–F, Lösungsmittel, 10³ Planeten-Saaten, Bewohnbarkeits-Rand, Gasriesen-Schweber): `_weltGesetz` trägt weder Luftdichte noch Stern noch Lösungsmittel.
+- L3 `leben.oeko.netz#2`: nicht geschnitten — `LEBENSRAUM_GESETZ.gattung` trägt 4 Gattungen in 1–2 Ebenen (tetrapoda-core.js:2072); 10¹ Arten in 4 Ebenen verlangt neue Arten mit Fraß-Gesetz (Pflanzenfresser, Mesoräuber, Spitzenräuber, Zersetzer), ein eigenes Modul — in dieser Sitzung nicht begonnen.
 
 ## Status
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: noch keine.
