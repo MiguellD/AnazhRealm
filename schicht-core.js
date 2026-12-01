@@ -17,6 +17,7 @@
 //   schichtfolgeAus(antworten, waterLevel)  → S                          dasselbe aus den Antworten von planet-ort
 //   schichtfolgeAn(S, tiefeM, aus)          → die Lage an einer Tiefe
 //   schichtfolgeBei(S, L, x, y, z, aus)     → die Lage und die BANK (Episode) an einem Punkt der Welt
+//   schichtGrundS(S)                        → die Basis der Schichtfolge als Bank-Fläche s (das Grundgebirge darunter)
 (function (root) {
     "use strict";
     const gelaende = () => {
