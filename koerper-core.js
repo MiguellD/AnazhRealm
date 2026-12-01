@@ -5581,46 +5581,35 @@
         // „fischfang“ ohne Beute (`tagesBeute` nennt null — kein Fang aus dem Nichts).
         jagd: Object.freeze({ anteil: 0.06, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
         // DIE WOCHE UND DIE FREIE ZEIT (koerper-kern, Meisterkarte 2 mensch.geist.tag#2 · mensch.kopplung.sport#1; Leser: `tagesPlan`
-        // und `tagesKette` über `_tagesFrei`, ihr Wirt `_bewohnerKette` reicht den Tag der Welt): der Tag eines Menschen ist eine
-        // Funktion von Stunde, Tag der Welt, Alter und Rolle. Die Woche hat `tage` Tage, an den Tagen `ruhe` (der Tag der Welt mod
-        // tage; Tag 0 ist ein Werktag) ruht das Werk — außer wo die Rolle einen Posten hält (`regenfest`), eine Tat der Nahrung trägt
-        // (`tat`: das Wild ruht nicht), das Kind spielt (`spiel`) oder die Rolle den Ruhetag trägt (`durch`: die Kirche, das
-        // Gasthaus); wer `renteJ` Jahre zählt (der Wirt reicht `orte.rente` aus `tagesBindung`), ruht an jedem Tag. Die FREIE ZEIT
-        // trägt je Tag-Art [Werktag, Ruhetag] die Tätigkeiten der Zeitverwendung: je Tätigkeit der Anteil der Menschen, die sie an
-        // einem Tag ausüben (`anteil`, je Mensch und Tag aus dem Samen), wie lange (`h`) und ab welcher Stunde (`ab`; am Werktag nie
-        // vor dem Feierabend, am Ruhetag liegt der Haushalt in den Stunden des Werks). Das Band: ATUS 2023 (U.S. Bureau of Labor
-        // Statistics, Table A-1, 15 J und älter, Anteil je Tag · Stunden je Ausübendem): Sport, Bewegung, Erholung 21,1 % · 1,48 h;
-        // Haushalt 78,6 % · 2,44 h; religiöse Tätigkeit 7,6 % · 1,50 h; der Werktag ↔ das Wochenende aus der Tafel 2 derselben
-        // Erhebung (Stunden je Kopf Werktag · Wochenende: Sport 0,30 · 0,35, Haushalt 1,69 · 2,43, Religion 0,07 · 0,21, Arbeit
-        // 4,63 · 1,12) — die Stunden je Ausübendem skaliert, der Anteil der Religion je Tag-Art aus den Stunden je Kopf ÷ 1,5 h.
-        // Der Ruhestand ab 70 J: die Altersrente des Reichsgesetzes über die Invaliditäts- und Altersversicherung vom 22. Juni 1889
-        // (Anspruch mit dem vollendeten 70. Lebensjahr). Die Stunde des Sports ANGENOMMEN (der Abend des Platzes, SPIEL_GESETZ.programm
-        // ab 18 Uhr, eine halbe Stunde früher, an jedem Tag). Bis hier war der Tag eine Funktion der Stunde allein: über
-        // 7 Tage × 1 000 Samen je Rolle derselbe Akt wie am ersten Tag in 1,0000 der Personen-Viertelstunden, der Erwachsene arbeitete
-        // an jedem der 7 Tage 8,52 h und spielte nie (Station mensch.kopplung.sport S1: 0 % im Spiel am Abend gegen 5–15 %)
-        woche: Object.freeze({ tage: 7, ruhe: Object.freeze([5, 6]), durch: Object.freeze(["kirche", "gasthaus"]) }),
+        // und `tagesKette` über `_tagesFrei`, ihr Wirt `_bewohnerKette` reicht den Tag der Welt): die ZAHLEN des Tags trägt das Buch
+        // des Tages (tageslauf-core.js `tafel`, die der Wirt als `orte.tag` aus dem Jahr und der Region seiner Siedlung reicht) — der
+        // Ruhetag (`ruhetag`: die Werktage der Woche ihres Jahrs, ILO C001/C047, und die Feste aus den freien Tagen, Huberman–Minns
+        // Table 2) und je Hauptkategorie der Anteil der Ausübenden und die Stunden je Ausübendem an Werktag und Ruhetag (ATUS 2025
+        // Table A-2A, die Arbeit ihres Jahrs). Hier steht nur, WO und WANN der Körper sie lebt: an den Tagen der Ruhe ruht das Werk —
+        // außer wo die Rolle einen Posten hält (`regenfest`), eine Tat der Nahrung trägt (`tat`: das Wild ruht nicht), das Kind
+        // spielt (`spiel`) oder die Rolle den Ruhetag trägt (`durch`: die Kirche, das Gasthaus); wer `renteJ` Jahre zählt (der Wirt
+        // reicht `orte.rente` aus `tagesBindung`), ruht an jedem Tag. Der Ruhestand ab 70 J: die Altersrente des Reichsgesetzes über
+        // die Invaliditäts- und Altersversicherung vom 22. Juni 1889 (Anspruch mit dem vollendeten 70. Lebensjahr). Bis Kopf 2 trug
+        // dieser Kern die Tafel selbst (Anteil und Stunden aus ATUS 2023 an JEDEM Ort und in JEDEM Jahr, die Woche fest 5 + 2) — der
+        // Zwilling des Buchs fiel mit seinem Anschluss.
+        woche: Object.freeze({ durch: Object.freeze(["kirche", "gasthaus"]) }),
         renteJ: 70,
-        // DIE TÄTIGKEITEN DER FREIEN ZEIT je Hauptkategorie der Zeitverwendung (ATUS-Lexikon, `atus`): Anteil · Stunden je
-        // Ausübendem ohne den Weg (Table A-1 2023; Werktag ↔ Wochenende über die Stunden je Kopf der Tafel 2): 14 Andacht 7,6 % ·
-        // 1,50 h · 13 Sport 21,1 % · 1,48 h · 11 Essen 95,6 % · 1,15 h (das Abendbrot trägt, was der Mittag nicht trägt) · 15 Ehrenamt
-        // 4,6 % · 2,11 h · 04 Hilfe außer Haus 8,5 % · 1,41 h · 08 Dienste 6,5 % · 1,23 h · 16 Post und Ruf 18,2 % · 0,88 h · 03 Pflege
-        // im Haushalt 22,0 % · 1,91 h · 09 Hausdienste 1,7 % · 0,59 h · 02 Haushalt 78,6 % · 2,40 h. Ohne seinen Ort (`wo`) übt
-        // keiner die Tätigkeit aus; `ab` null reiht sie in die freie Zeit ab ihrem Beginn (die Fenster liegen hintereinander).
-        // OFFEN der Werktag der Pflichten (Abendbrot · Ehrenamt · Hilfe · Dienste · Post · Pflege · Haushalt, Anteil 0): die Zeit
-        // trägt erst die Erwerbsquote (BLS CPS 2023: 60,3 %; Arbeit je Kopf 05 im Dorf 5,99 h ↔ ATUS 3,32 h) — am Abend nach dem
-        // vollen Werk nehmen sie dem Zug seinen Abend (gate:mensch-zuege 0,95/0,92 → 0,90/0,79), die Erwerbsquote am Tag 0 der Linse
-        // ebenso (0,90/0,82); Messname mensch.geist.tag#2 `05` und `02`
+        // DIE TÄTIGKEITEN DER FREIEN ZEIT: je Tätigkeit ihre Hauptkategorie (`kat`, die Zeile der Tafel des Buchs), ihre Stunde (`ab`
+        // [Werktag, Ruhetag]; am Werktag nie vor dem Feierabend; `ab` null reiht sie in die freie Zeit ab ihrem Beginn, die Fenster
+        // liegen hintereinander), ihr Akt, ihr Ort (`wo`; ohne ihn übt keiner sie aus) und ob drinnen. Das Abendbrot trägt von 11,
+        // was der Mittag des Tags nicht trägt (`mittag`: die Stunden je Ausübendem − die Dauer des Mittags). Die Stunde des Sports
+        // ANGENOMMEN (der Abend des Platzes, SPIEL_GESETZ.programm ab 18 Uhr, eine halbe Stunde früher, an jedem Tag)
         frei: Object.freeze({
-            andacht: Object.freeze({ anteil: Object.freeze([0.047, 0.14]), h: Object.freeze([1.5, 1.5]), ab: Object.freeze([19.5, 10]), akt: "andacht", wo: "heim", drinnen: true }), // prettier-ignore
-            sport: Object.freeze({ anteil: Object.freeze([0.211, 0.211]), h: Object.freeze([1.43, 1.67]), ab: Object.freeze([17.5, 17.5]), akt: "spiel", wo: "platz", drinnen: false }), // prettier-ignore
-            abendbrot: Object.freeze({ anteil: Object.freeze([0, 0.956]), h: Object.freeze([0.4, 0.45]), ab: Object.freeze([18.5, 18.5]), akt: "abendbrot", wo: "heim", drinnen: true }), // prettier-ignore
-            ehrenamt: Object.freeze({ anteil: Object.freeze([0, 0.052]), h: Object.freeze([2.11, 2.11]), ab: Object.freeze([19, 10]), akt: "ehrenamt", wo: "abend", drinnen: false }), // prettier-ignore
-            hilfe: Object.freeze({ anteil: Object.freeze([0, 0.085]), h: Object.freeze([1.33, 1.58]), ab: Object.freeze([null, null]), akt: "hilfe", wo: "besuch", drinnen: false }), // prettier-ignore
-            dienst: Object.freeze({ anteil: Object.freeze([0, 0.065]), h: Object.freeze([1.54, 0.46]), ab: Object.freeze([null, null]), akt: "dienst", wo: "platz", drinnen: false }), // prettier-ignore
-            post: Object.freeze({ anteil: Object.freeze([0, 0.182]), h: Object.freeze([0.99, 0.71]), ab: Object.freeze([null, null]), akt: "post", wo: "heim", drinnen: true }), // prettier-ignore
-            pflege: Object.freeze({ anteil: Object.freeze([0, 0.22]), h: Object.freeze([2.02, 1.72]), ab: Object.freeze([null, null]), akt: "pflege", wo: "heim", drinnen: true }), // prettier-ignore
-            hausdienst: Object.freeze({ anteil: Object.freeze([0.017, 0.017]), h: Object.freeze([0.59, 0.59]), ab: Object.freeze([null, null]), akt: "hausdienst", wo: "heim", drinnen: true }), // prettier-ignore
-            haushalt: Object.freeze({ anteil: Object.freeze([0, 0.786]), h: Object.freeze([2.11, 3.05]), ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
+            andacht: Object.freeze({ kat: "14", ab: Object.freeze([19.5, 10]), akt: "andacht", wo: "heim", drinnen: true }), // prettier-ignore
+            sport: Object.freeze({ kat: "13", ab: Object.freeze([17.5, 17.5]), akt: "spiel", wo: "platz", drinnen: false }), // prettier-ignore
+            abendbrot: Object.freeze({ kat: "11", mittag: true, ab: Object.freeze([18.5, 18.5]), akt: "abendbrot", wo: "heim", drinnen: true }), // prettier-ignore
+            ehrenamt: Object.freeze({ kat: "15", ab: Object.freeze([19, 10]), akt: "ehrenamt", wo: "abend", drinnen: false }), // prettier-ignore
+            hilfe: Object.freeze({ kat: "04", ab: Object.freeze([null, null]), akt: "hilfe", wo: "besuch", drinnen: false }), // prettier-ignore
+            dienst: Object.freeze({ kat: "08", ab: Object.freeze([null, null]), akt: "dienst", wo: "platz", drinnen: false }), // prettier-ignore
+            post: Object.freeze({ kat: "16", ab: Object.freeze([null, null]), akt: "post", wo: "heim", drinnen: true }), // prettier-ignore
+            pflege: Object.freeze({ kat: "03", ab: Object.freeze([null, null]), akt: "pflege", wo: "heim", drinnen: true }), // prettier-ignore
+            hausdienst: Object.freeze({ kat: "09", ab: Object.freeze([null, null]), akt: "hausdienst", wo: "heim", drinnen: true }), // prettier-ignore
+            haushalt: Object.freeze({ kat: "02", ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
         }),
         // DAS LEXIKON DER ZEITVERWENDUNG (ATUS Activity Lexicon, die 17 Hauptkategorien 01–16 und 18): je Akt des Tags seine
         // Hauptkategorie — 01 Körperpflege und Schlaf · 02 Haushalt · 03 Pflege im Haushalt · 04 Hilfe außer Haus · 05 Arbeit · 06
@@ -6318,14 +6307,19 @@
         var G = TAGES_GESETZ,
             R = T.R,
             W = G.woche;
-        var d = Math.floor(Number(tag) || 0),
-            wt = ((d % W.tage) + W.tage) % W.tage;
+        var d = Math.floor(Number(tag) || 0);
         // (die Tafel ist das Band der Menschen ab 15 J — ATUS zählt keinen Jüngeren: das Kind, Rolle mit Spiel, lebt nach seinem
         // Gesetz, `rollen.kind`, ohne die freie Zeit der Erwachsenen; die Woche trägt es an jedem Tag gleich)
         if (R.spiel) return { tag: d, ruht: false, fenster: [] };
+        // DAS BUCH DES TAGES (tageslauf-core `tafel`): der Wirt reicht die Tafel des Jahrs und der Region als `orte.tag` — ohne sie
+        // kennt der Tag weder Woche noch Anteil, und er bricht beim Namen (kein stiller Tag ohne Jahr)
+        var TB = orte && orte.tag,
+            TL = root.__tageslaufCore;
+        if (!TB || !TB.kat) throw new Error("koerper _tagesFrei: orte.tag fehlt — die Tafel des Buchs des Tages (tageslauf-core tafel), die der Wirt reicht"); // prettier-ignore
+        if (!TL || typeof TL.ruhetag !== "function") throw new Error("koerper _tagesFrei: tageslauf-core.js nicht geladen (__tageslaufCore.ruhetag)"); // prettier-ignore
         var halt = R.regenfest || R.tat || W.durch.indexOf(rolle) >= 0;
         // (wer ruht — am Ruhetag, im Ruhestand —, lebt nach der Tafel des freien Tags; wer durchläuft, nach der des Werktags)
-        var ruht = !halt && (W.ruhe.indexOf(wt) >= 0 || !!(orte && orte.rente));
+        var ruht = !halt && (TL.ruhetag(d, TB.jahr, TB.region).ruht || !!orte.rente);
         var k = ruht ? 1 : 0,
             s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
         var lauf = ruht ? T.w0 : T.w1,
@@ -6334,8 +6328,10 @@
             ende = T.ruhe,
             fenster = [];
         for (var name in G.frei) {
-            var F = G.frei[name];
-            if (!(F.anteil[k] > 0) || _tagZahl(s, "frei:" + name) >= F.anteil[k]) continue;
+            var F = G.frei[name],
+                Q = TB.kat[F.kat],
+                hF = F.mittag ? Q.h[k] - (G.mittag[1] - G.mittag[0]) : Q.h[k];
+            if (!(Q.anteil[k] > 0) || !(hF > 0) || _tagZahl(s, "frei:" + name) >= Q.anteil[k]) continue;
             // (der Häusliche geht abends nicht aus, zuege `treffMal` 0: seine freie Zeit liegt vor der eigenen Tür)
             var daheim = T.Z.treffMal === 0 && F.wo !== "heim";
             if (!daheim && F.wo !== "heim" && !(orte && orte[F.wo])) continue;
@@ -6343,14 +6339,14 @@
             // Pflichten des Hauses nehmen die Muße daheim, nicht den Treff (ATUS 2023 Table A-1: Geselligkeit 0,57 h von 4,63 h Muße
             // je Kopf; der Gesellige geht früher heim, der Ausgeglichene nach seinen abendTreffH, der Häusliche bleibt daheim)
             var rueck = F.ab[k] == null && !ruht,
-                von = F.ab[k] == null ? (ruht ? lauf : ende - F.h[k]) : Math.max(F.ab[k], ruht ? T.wach : nachW);
+                von = F.ab[k] == null ? (ruht ? lauf : ende - hF) : Math.max(F.ab[k], ruht ? T.wach : nachW);
             // die Fenster liegen hintereinander: ein belegtes schiebt den Beginn hinter (rückwärts: vor) sich
             for (var f = 0; f < fenster.length; f++)
-                if (von < fenster[f].bis && von + F.h[k] > fenster[f].von) {
-                    von = rueck ? fenster[f].von - F.h[k] : fenster[f].bis;
+                if (von < fenster[f].bis && von + hF > fenster[f].von) {
+                    von = rueck ? fenster[f].von - hF : fenster[f].bis;
                     f = -1;
                 }
-            var bis = Math.min(von + F.h[k], T.ruhe);
+            var bis = Math.min(von + hF, T.ruhe);
             if (rueck) von = Math.max(von, nachW);
             if (!(bis - von >= 0.25)) continue;
             fenster.push({ von: von, bis: bis, akt: F.akt, wo: daheim ? "heim" : F.wo, drinnen: F.drinnen });

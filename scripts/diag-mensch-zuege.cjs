@@ -37,8 +37,12 @@ const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
 
 require("../tetrapoda-core.js");
 require("../koerper-core.js");
+require("../tageslauf-core.js");
 const TC = globalThis.__tetrapodaCore;
 const KC = globalThis.__koerperCore;
+// DER TAG DER LINSE (das Buch des Tages, tageslauf-core `tafel`): die Gegenwart — mitteleuropa im Jahr 2000 (die Woche aus 5
+// Werktagen, die Anteile ATUS 2025); im Spiel reicht der Wirt jedem Bewohner die Tafel des Jahrs seiner Siedlung (`orte.tag`)
+const TAG = globalThis.__tageslaufCore.tafel(2000, "mitteleuropa");
 const ZUEGE = ["gesellig", "fleissig", "haeuslich", "ausgeglichen"];
 
 // DAS DORF (plan-lokal, Meter): der Platz in der Mitte, die Häuser auf zwei Ringen, das Gasthaus und die Kirche am Platz
@@ -81,6 +85,7 @@ function tagDesDorfs(K) {
                 mahl: stelle("mahl"),
                 abend: stelle("abend"),
                 besuch: stelle("besuch"),
+                tag: TAG,
             };
             const worte = [];
             for (let q = 0; q < 96; q++) {
@@ -167,7 +172,7 @@ function urteil(K, zugVon) {
 // Treff und Besuch — wer am Mittag keine Viertelstunde im Akt „mittag“ trägt, isst am Werk vor seiner Tür
 function heimwerker(K, zugVon) {
     const heim = { name: "heim" };
-    const O = { heim, werk: heim, platz: null, mahl: null, abend: null, besuch: null };
+    const O = { heim, werk: heim, platz: null, mahl: null, abend: null, besuch: null, tag: TAG };
     let [n, ohne] = [0, 0];
     for (let s = 0; n < 100 && s < 4000; s++) {
         const same = (Math.imul(s + 1, 0x9e3779b1) ^ 0x2545f491) >>> 0;
@@ -222,7 +227,7 @@ function rollenDerStadt(K) {
             const B = K.tagesBindung(TC, same, R, s, orte, null, null, jahre);
             const stelle = (wo) => (B[wo] < 0 || (B[wo] === s && wo !== "werk") ? null : { name: wo, i: B[wo] });
             const werk = stelle("werk") && (B.werk !== s || R !== "wohnhaus") ? stelle("werk") : null;
-            const O = { heim: { name: "heim" }, werk, platz: stelle("platz"), mahl: stelle("mahl"), abend: stelle("abend"), besuch: stelle("besuch"), hilft: !!B.hilft }; // prettier-ignore
+            const O = { heim: { name: "heim" }, werk, platz: stelle("platz"), mahl: stelle("mahl"), abend: stelle("abend"), besuch: stelle("besuch"), hilft: !!B.hilft, tag: TAG }; // prettier-ignore
             const worte = [];
             for (let q = 0; q < 96; q++) {
                 const p = K.tagesPlan(same, R, q / 4, O, 0);

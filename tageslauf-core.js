@@ -96,6 +96,8 @@
         antikFernost: "antik und fernost tragen keine Reihe: sie lesen die Vorindustrie Englands 1760 (Voth) — ANGENOMMEN, mensch.geist.tag#7", // prettier-ignore
         epochenTafel: "die Anteile und Stunden außer der Arbeit sind die Gegenwart (ATUS 2025) in jedem Jahr — mensch.geist.tag#5",
         tageslaenge: "der Rhythmus über die Länge des Tags fremder Welten — mensch.geist.tag#8",
+        erwerb: "wer am Werktag arbeitet: ATUS 2025 Table 4 — 80,5 % der Erwerbstätigen an einem Werktag (8,02 h), 30,3 % an einem Ruhetag (5,41 h); der Tag liest es noch nicht (jeder Erwerbstätige arbeitet jeden Werktag) — mensch.geist.tag#2 `05`", // prettier-ignore
+        bildung: "die Schule und das Lernen der Erwachsenen (06): kein Akt des Tags trägt sie — mensch.geist.tag#2 `06`",
     });
 
     // die Lage eines Jahrs zwischen Ankern: der lineare Schnitt, vor dem ersten der erste, nach dem letzten der letzte (`lage.wo`
