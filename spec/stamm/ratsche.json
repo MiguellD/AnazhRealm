@@ -1,4 +1,4 @@
 {
-    "quelle": "Stamm-Zerlegung 13.10. (plan section 7), Domaene D2 16.10.: R2 keine Stamm-Datei ueber decke_zeilen; R7 jedes Glied in der Datei seines Moduls (spec/stamm/modul-karte.json); gelesen von scripts/diag-atlas.cjs --check",
-    "decke_zeilen": 6000
+    "quelle": "Stamm-Zerlegung 13.10. (plan section 7), Domaene D2 16.10.: R2 keine Stamm-Datei ueber decke_zeilen; R7 jedes Glied in der Datei seines Moduls (spec/stamm/modul-karte.json); gelesen von scripts/diag-atlas.cjs --check; 01.12.: decke_zeilen 6000 -> 9000 und die EINE Zahl auch fuer scripts/ (scripts/stamm-umzug.cjs DATEI_DECKE liest sie hier) - die Decke faengt den nachgewachsenen Monolithen, das Gesetz der Ordnung ist R7",
+    "decke_zeilen": 9000
 }
