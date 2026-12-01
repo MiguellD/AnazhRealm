@@ -6135,7 +6135,7 @@
   },
   "karte2.erleben.klang.raum": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ pegel_pct 100 (Soll ≥ 100) · ✅ laufzeit_pct 100 (Soll ≥ 100) · ✅ Umfang verlangt 24 Quellenlagen, die Welt erzeugte 24 an 9d4319c0 gtx — offen: karte2.erleben.klang.raum#1 radeon: ungemessen (R10) — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.klang.raum#2 radeon: ungemessen (R10) · karte2.erleben.klang.raum#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.klang.raum#3 radeon: ungemessen (R10) · karte2.erleben.klang.raum#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#4 radeon: ungemessen (R10) · karte2.erleben.klang.raum#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#5 radeon: ungemessen (R10) · karte2.erleben.klang.raum#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#6 radeon: ungemessen (R10) · karte2.erleben.klang.raum#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#7 radeon: ungemessen (R10) · karte2.erleben.klang.raum#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ pegel_pct 100 (Soll ≥ 100) · ✅ laufzeit_pct 100 (Soll ≥ 100) · ✅ Umfang verlangt 24 Quellenlagen, die Welt erzeugte 24 an 9d4319c0 gtx — offen: karte2.erleben.klang.raum#1 radeon: ungemessen (R10) — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.klang.raum#2 radeon: ungemessen (R10) · karte2.erleben.klang.raum#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumklassen, die Welt erzeugte 1) an c14ec95b · karte2.erleben.klang.raum#3 radeon: ungemessen (R10) · karte2.erleben.klang.raum#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#4 radeon: ungemessen (R10) · karte2.erleben.klang.raum#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#5 radeon: ungemessen (R10) · karte2.erleben.klang.raum#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#6 radeon: ungemessen (R10) · karte2.erleben.klang.raum#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.raum#7 radeon: ungemessen (R10) · karte2.erleben.klang.raum#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.raum#1",
@@ -6171,10 +6171,10 @@
      "id": "karte2.erleben.klang.raum#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumklassen, die Welt erzeugte 1)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumklassen, die Welt erzeugte 1)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.klang.raum#3",
@@ -36196,7 +36196,7 @@
   },
   "karte2.same.physik.tragen": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abw_pct 0 (Soll ≤ 20) · ✅ abw_halbe_pct 0 (Soll ≤ 20) · ✅ Umfang verlangt 1 Glied, die Welt erzeugte 1 · gemessen vor dem Abbruch: Frist der Probe 111 s gerissen an 9d4319c0 gtx — offen: karte2.same.physik.tragen#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.same.physik.tragen#2 radeon: ungemessen (R10) · karte2.same.physik.tragen#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.same.physik.tragen#3 radeon: ungemessen (R10) · karte2.same.physik.tragen#3 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#4 radeon: ungemessen (R10) · karte2.same.physik.tragen#4 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#5 radeon: ungemessen (R10) · karte2.same.physik.tragen#5 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#6 radeon: ungemessen (R10) · karte2.same.physik.tragen#6 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#7 radeon: ungemessen (R10) · karte2.same.physik.tragen#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abw_pct 0 (Soll ≤ 20) · ✅ abw_halbe_pct 0 (Soll ≤ 20) · ✅ Umfang verlangt 1 Glied, die Welt erzeugte 1 · gemessen vor dem Abbruch: Frist der Probe 111 s gerissen an 9d4319c0 gtx — offen: karte2.same.physik.tragen#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.same.physik.tragen#2 radeon: ungemessen (R10) · karte2.same.physik.tragen#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 95 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0) an c14ec95b · karte2.same.physik.tragen#3 radeon: ungemessen (R10) · karte2.same.physik.tragen#3 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#4 radeon: ungemessen (R10) · karte2.same.physik.tragen#4 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#5 radeon: ungemessen (R10) · karte2.same.physik.tragen#5 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#6 radeon: ungemessen (R10) · karte2.same.physik.tragen#6 gtx: Station seit der Messung geändert · karte2.same.physik.tragen#7 radeon: ungemessen (R10) · karte2.same.physik.tragen#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.tragen#1",
@@ -36232,10 +36232,10 @@
      "id": "karte2.same.physik.tragen#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 95 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 95 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.same.physik.tragen#3",
@@ -37459,7 +37459,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 409,
+  "konsum": 411,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37591,10 +37591,10 @@
    "karte2.same.kopplung.zeitreise#3 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3249
+  "ohne": 3247
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T23:56:43.864Z",
+ "zeit": "2026-12-01T00:03:03.864Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
