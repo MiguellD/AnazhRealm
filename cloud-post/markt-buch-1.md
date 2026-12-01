@@ -48,7 +48,8 @@ Waren als eigene Quelle in `koerper-core.js` und die „eine Ware der Reihe nach
 Bestand: … anders 53 … Täter _saatGeht (die Saat)“ (main: dieselben 53).
 
 **Die WIP-Rufe 16:21 und 17:22 liefen nie:** `[skip ci]` in der Message hält JEDEN Push-Lauf an, auch die GPU-Probe (gpu-probe.yml
-`on: push`) — 0 Läufe am Zweig markt-buch-1-wip. Der Ruf geht ab jetzt ohne `[skip ci]`.
+`on: push`) — 0 Läufe am Zweig markt-buch-1-wip. Auch der dritte Ruf 17:48 UTC (6de03c6b) lief nie: sein Betreff NANNTE die Marke
+im Satz („ohne [skip ci]“), und GitHub liest sie überall in der Message — 0 Läufe am sha. Der Ruf 18:2x UTC nennt sie nicht.
 
 **Offen mit Adresse:**
 - Der Lauf der Station an der echten GPU (Station nicht gefahren: swiftshader-Absturz des GPU-Prozesses) — Vor-Richter.
