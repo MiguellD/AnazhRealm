@@ -339,6 +339,11 @@ function albedoSicht(opts) {
             const luftZurueck = ohneLuft();
             sc.environment = null;
             const cam = st.camera;
+            // DAS AUGE DES SCHUSSES: die Welt-Kamera — oder, wo der Schuss eine TIEFEN-SCHEIBE um das Exemplar schneidet (`nf`), ihr
+            // Abbild mit eigener Nah-Ebene: die Nah-Ebene der Welt-Kamera ist Funktion ihrer Ferne (`_nahEbeneBinden`, spanne#2) und
+            // wirft beim Setzen; die Scheibe ist ein Auge der Linse, nie die Welt-Kamera. Die Kaskaden folgen der Welt-Kamera, die
+            // dieselbe Lage trägt.
+            let auge = cam;
             // DIE STUFEN-MASKE (die Dither-Blende der Foundry-Stufen misst vom Auge des Spielers, `uLodAuge`): welche Gruppe ein
             // Exemplar trägt, entschied die CPU vom Spieler aus; die Maske kann es von dort trotzdem ganz verwerfen — der Wagen
             // gt am Genesis-Ring (19,3 m, nur L0, Stempel aLodLevel 1) zeichnete 0 Pixel, ohne Maske 6 236.
@@ -362,7 +367,7 @@ function albedoSicht(opts) {
                     A.color.setRGB(1, 1, 1);
                     A.intensity = e;
                     if (maskeAlt != null) lu.uLodMaskOn.value = 0;
-                    await ruhe(cam, "die Albedo-Sicht");
+                    await ruhe(auge, "die Albedo-Sicht");
                 };
                 // der Vor-Pass zeichnet und ruht, gelesen wird er nie (bis w13-gtx-proben las er 640 × 400 Halb-Floats für den Papierkorb)
                 await pass(Math.PI);
@@ -609,9 +614,15 @@ function albedoSicht(opts) {
                         cam.position.copy(stellungen[i][0]);
                         cam.lookAt(stellungen[i][1]);
                         const nf = stellungen[i][2];
-                        [cam.near, cam.far] = nf || kamAlt.nf;
                         cam.updateProjectionMatrix();
                         cam.updateMatrixWorld(true);
+                        auge = cam;
+                        if (nf) {
+                            auge = new T.PerspectiveCamera().copy(cam, false);
+                            [auge.near, auge.far] = nf;
+                            auge.updateProjectionMatrix();
+                            auge.updateMatrixWorld(true);
+                        }
                         // kein Neu-Schuss (material.K3#2): der leere Schuss einer frischen Karte war die verborgene Arena (der Pass oben) —
                         // mit ihr zeichnete jeder der 96 Schüsse der acht Arten im ersten Bild
                         const t = await schuss((m) => set.has(m));
@@ -641,7 +652,7 @@ function albedoSicht(opts) {
                 if (opts.eichen) {
                     cam.position.copy(karte.position).add(new T.Vector3(0, 0, 2.2));
                     cam.lookAt(karte.position);
-                    [cam.near, cam.far] = kamAlt.nf;
+                    auge = cam;
                     cam.updateProjectionMatrix();
                     cam.updateMatrixWorld(true);
                     const sk = await schuss((m) => m === karte);
@@ -664,7 +675,7 @@ function albedoSicht(opts) {
                 cam.position.copy(kamAlt.p);
                 cam.quaternion.copy(kamAlt.q);
                 cam.fov = kamAlt.fov;
-                [cam.near, cam.far] = kamAlt.nf;
+                cam.far = kamAlt.nf[1];
                 cam.aspect = kamAlt.aspect;
                 cam.updateProjectionMatrix();
                 cam.updateMatrixWorld(true);
@@ -2745,9 +2756,12 @@ function laubGegenlicht(opts) {
             return bild;
         };
         // Ein Bild der sichtbaren Züge aus `cam` in das Halb-Float-Ziel: je Pixel die lineare Luma (−1 ungeschrieben) und das Bild.
+        // das Auge des Schusses: die Welt-Kamera, in der Tiefen-Scheibe ihr Abbild (die Nah-Ebene der Welt-Kamera ist Funktion ihrer
+        // Ferne, `_nahEbeneBinden`, und wirft beim Setzen)
+        let blick = cam;
         const lies = async (wer) => {
-            await zl.ruhe(cam, wer);
-            for (let k = 0; k < 3; k++) zl.zeichne(cam);
+            await zl.ruhe(blick, wer);
+            for (let k = 0; k < 3; k++) zl.zeichne(blick);
             const px = await zl.lies();
             const img = { data: new Uint8ClampedArray(W * H * 4) };
             const enc = (v) => Math.round(255 * Math.min(1, linSrgb(v)));
@@ -2798,15 +2812,17 @@ function laubGegenlicht(opts) {
                 // DIE TIEFEN-SCHEIBE (S2b): im Spiel-Abstand stehen Kronen vor und hinter dem Exemplar im Rechteck (Wald, Gebüsch,
                 // die Kronen hinter ihm in fremder Stufe) — die Kamera zeichnet nur den Zylinder des Exemplars (near/far um seine
                 // Mitte, so tief wie die Krone breit: die Kugel der Box trug beim hohen Baum die halbe Höhe als Tiefe)
-                const nfAlt = [cam.near, cam.far],
-                    rxz = Math.max(ziel.box.max.x - ziel.box.min.x, ziel.box.max.z - ziel.box.min.z) / 2;
-                cam.near = Math.max(0.1, auge.distanceTo(mitte) - rxz);
-                cam.far = auge.distanceTo(mitte) + rxz;
+                const rxz = Math.max(ziel.box.max.x - ziel.box.min.x, ziel.box.max.z - ziel.box.min.z) / 2;
                 cam.updateProjectionMatrix();
                 cam.updateMatrixWorld(true);
+                blick = new T.PerspectiveCamera().copy(cam, false);
+                blick.near = Math.max(0.1, auge.distanceTo(mitte) - rxz);
+                blick.far = auge.distanceTo(mitte) + rxz;
+                blick.updateProjectionMatrix();
+                blick.updateMatrixWorld(true);
                 const rand = [0, 0]; // die Box im Bild, um die Mitte (die Zeilen-Richtung des Rücklesens zählt nicht)
                 for (let k = 0; k < 8; k++) {
-                    const e = new T.Vector3(k & 1 ? ziel.box.max.x : ziel.box.min.x, k & 2 ? ziel.box.max.y : ziel.box.min.y, k & 4 ? ziel.box.max.z : ziel.box.min.z).project(cam);
+                    const e = new T.Vector3(k & 1 ? ziel.box.max.x : ziel.box.min.x, k & 2 ? ziel.box.max.y : ziel.box.min.y, k & 4 ? ziel.box.max.z : ziel.box.min.z).project(blick);
                     rand[0] = Math.max(rand[0], Math.abs(e.x));
                     rand[1] = Math.max(rand[1], Math.abs(e.y));
                 }
@@ -2824,7 +2840,7 @@ function laubGegenlicht(opts) {
                     os.dispose();
                     b.maske = Uint8Array.from(o.Yp, (y, i) => +(y !== -1 && b.Yp[i] >= 0 && Math.hypot(o.Cp[i * 3], o.Cp[i * 3 + 2]) <= 6));
                 }
-                [cam.near, cam.far] = nfAlt;
+                blick = cam;
                 cam.fov = fovAlt;
                 cam.updateProjectionMatrix();
                 const stufeJetzt = opts.boden ? (opts.karte === 1 ? "bodenSatz" : "fern-ring") : opts.haus ? "f:" + ziel.preset + ":L" + ziel.e._lodLevel : r._taeterKlasse(ziel.o);

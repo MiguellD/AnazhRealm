@@ -665,8 +665,26 @@ function spiegelDaten() {
         const tiefe = new Float32Array(await window.__pufferLesen(a.value, "spiegelDaten Tiefe"));
         r._gpuAbschied(a.value);
         cam.updateMatrixWorld(true);
-        const T = window.THREE,
-            vp = new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+        const T = window.THREE;
+        // DIE GERADE FORM (spanne#2, `_tiefeUm`): umgekehrt liegt die Ferne auf 0 und die Nah-Ebene auf fern/10⁹ — jeder Leser hier
+        // (die Kennung `kennZaehl`: „ohne Teil ferner“, der Himmel ≥ 0,99999, `punkt`, der Spiegel) liest die GERADE Tiefe. Wie der
+        // Resolve der Welt (stamm/bild-kosten.js): 1 − d_um ist die gerade Tiefe derselben Nähe, × k die der geraden Nähe
+        // fern/Spanne.gerade, k = nahG · (fern − nah) / (nah · (fern − nahG)); Projektion und Rückrechnung tragen dieselbe gerade
+        // Kamera (eine Kopie: `Camera.copy` trägt `reversedDepth` nicht). Bis hier las die Kennung umgekehrt jede Klasse als 0 Pixel
+        // (e850f10f, Radeon: nahWiese 0,0 % an der Wiese, bodenSatz 0,0 % am Gipfel — im Bild stand beides).
+        let auge = cam;
+        if (r.constructor._tiefeUm(r.state.renderer)) {
+            const nah = cam.near,
+                fern = cam.far,
+                nahG = fern / r.constructor.TIEFE_SPANNE.gerade,
+                k = (nahG * (fern - nah)) / (nah * (fern - nahG));
+            for (let j = 0; j < tiefe.length; j++) tiefe[j] = 1 - tiefe[j] * k;
+            auge = new T.PerspectiveCamera().copy(cam, false);
+            auge.near = nahG;
+            auge.updateProjectionMatrix();
+            auge.updateMatrixWorld(true);
+        }
+        const vp = new T.Matrix4().multiplyMatrices(auge.projectionMatrix, auge.matrixWorldInverse),
             ivp = vp.clone().invert();
         const punkt = (j) => (tiefe[j] < 0.99999 ? new T.Vector3((2 * (j % tw) + 1) / tw - 1, 1 - (2 * Math.floor(j / tw) + 1) / th, tiefe[j]).applyMatrix4(ivp) : null); // prettier-ignore
         return {

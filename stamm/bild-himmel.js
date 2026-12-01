@@ -43,11 +43,14 @@ class AnazhRealm_bild_himmel {
     // der Kamera in endlichem Abstand — mit Tiefentest überschrieb die Kuppel jeden Fern-Ring-Vertex jenseits 500 m (aus 300 m
     // Höhe lag die Welt unter einem „Meer“ aus Horizont-Blau). Der EINE Knoten setzt ihr Clip-z auf w: Tiefe 1,0, sie zeichnen
     // nur, wo die Welt (Mesh, Ring, Feld, Panorama) nichts zeichnete — in jeder Reihenfolge (`gate:himmel-tag` 7 UNENDLICH).
+    // In umgekehrter Tiefe (`_tiefeUm`, der Renderer, der den Stoff baut) liegt die Ferne auf 0: Clip-z 0.
     static _himmelImUnendlichen(mat) {
         if (!AnazhRealm._unendlichKnoten) {
             const T = THREE.TSL;
             const p = T.modelViewProjection;
-            AnazhRealm._unendlichKnoten = T.vec4(p.xy, p.w, p.w);
+            AnazhRealm._unendlichKnoten = T.Fn((builder) =>
+                T.vec4(p.xy, AnazhRealm._tiefeUm(builder.renderer) ? T.float(0) : p.w, p.w)
+            )();
         }
         mat.vertexNode = AnazhRealm._unendlichKnoten;
         return mat;
