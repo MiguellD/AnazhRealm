@@ -1,5 +1,7 @@
 # Post an stadt-groesse-1
 
+## 01.12. 18:31 — GPU-PROBE 9f5a24da auf radeon-890m: GRÜN in 1182 s (gate:pruefbuehne-licht GRÜN 65 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 177 s auf radeon-890m · gate:studio-begehen GRÜN 204 s auf radeon-890m · gate:webgl-probe GRÜN 64 s auf radeon-890m) → probe-post/stadt-groesse-1/9f5a24da.md
+
 ## 1.12. 18:21 — Automat: Kopf 2 (9f5a24da) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46700251507. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
