@@ -198,8 +198,20 @@ class AnazhRealm_siedlung_verkehr {
         // (`_verkehrPlatzBogen`): je Wagen seiner (`_verkehrZugPunkte`), im Boden und im Raster der weiteste; und das
         // Ausscheren der Bahn im Raster (unten, je Gattung im Wendekreis des Gesetzes)
         const vc = globalThis.__vehicleCore;
+        // DIE ZEIT DER FLOTTE (zeit-sprung-1 Kopf 4, Karte 2 mensch.wirtschaft.technik#3): der Wagen des Orts ist die Stufe seines
+        // Jahrs, die die Technik seiner Saat trägt (vehicle `epocheDerZeit` über `technik.jahr` und `technik.jahre` des Plans, EIN
+        // Graph: fachwerk TECHNIK) — jeder Wagen des Orts trägt sie als Stempel `epoche`, Bau, Fahr-Satz, Hülle und Wendekreis
+        // lesen ihn (exportDrive formt durch die Zeit wie der Bau). Die Stufe „heute" formt nichts: ihr Wagen bleibt ohne Stempel.
+        // Bis hier fuhr jede Stadt die Flotte von heute: stadt-voll (Lusi, Jahr 1290) 21 Wagen von heute, 28 von 280 Wagen an
+        // 40 Orten passten zum Pfad ihrer Saat
+        const TJ = S.plan.technik;
+        if (!TJ || !Number.isFinite(TJ.jahr) || !TJ.jahre || typeof vc.epocheDerZeit !== "function")
+            return AnazhRealm._kernPflichtBruch("fachwerk:technik.jahr · vehicle:epocheDerZeit");
+        const ep = vc.epocheDerZeit(TJ.jahr, TJ.jahre);
+        VK.epoche = ep;
+        VK.ov = vc.EPOCHE_GESETZ[ep] && vc.EPOCHE_GESETZ[ep].id === "heute" ? null : Object.freeze({ epoche: ep });
         // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
-        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
+        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx, VK.ov), g)]); // prettier-ignore
         const ST = AnazhRealm.VERKEHR.stil;
         VK.wendeR = new Map(
             gattungen.map(([g, d]) => {
@@ -795,6 +807,8 @@ class AnazhRealm_siedlung_verkehr {
                 silent: true,
                 precise: true,
                 ausGesetz: true,
+                // die Stufe der Zeit des Orts (`_verkehrAnlegen` VK.ov): der Wagen von 1290 ist die Kutsche seiner Saat
+                ...(W.S.verkehr.ov ? { studioOv: W.S.verkehr.ov } : null),
             }
         );
         if (!e) return false;

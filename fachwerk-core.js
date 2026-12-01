@@ -6748,7 +6748,7 @@
   const groesse=groesseVon(n);
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
-  const mitJahr=isFinite(DP.jahr);   /*DAS JAHR DES AKTS (zeit-sprung-1 Kopf 2): das Jahr waehlt die Epoche (`epocheImJahr`, TECHNIK `jahre`) und schneidet die Chronik; der Plan meldet es mit den Jahren der Ankunft je Technik am Ort (`technik.jahr`, `technik.jahre`). Die Bauten tragen den Stand des Orts der Gegenwart — ohne Jahr ist der Plan Byte fuer Byte der von heute (gate:settlement GOLDEN); den Stand je Baujahr traegt der Bau NICHT (er braeche die Stetigkeit des Wachstums aus der Gegenwart, W1 Ringe 0,884 → 0,57; offen gemessen in T6)*/
+  /*DAS JAHR DES AKTS (zeit-sprung-1 Kopf 2): das Jahr waehlt die Epoche (`epocheImJahr`, TECHNIK `jahre`) und schneidet die Chronik; jeder Plan meldet sein Jahr und die Jahre der Ankunft je Technik am Ort (`technik.jahr`, `technik.jahre`; zeit-sprung-1 Kopf 4: ohne Jahr ist es die Gegenwart T — der Wagen des Orts liest beide). Die Bauten tragen den Stand des Orts der Gegenwart — ohne Jahr tragen Bauten und Chronik Byte fuer Byte die von heute (gate:settlement GOLDEN: der Vertrags-Akt von Kopf 4 nimmt `technik.jahr`/`jahre` in den Fingerabdruck); den Stand je Baujahr traegt der Bau NICHT (er braeche die Stetigkeit des Wachstums aus der Gegenwart, W1 Ringe 0,884 → 0,57; offen gemessen in T6)*/
   const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
   const geb=[];
   const anker=ringe? chronikAnker(vor, d, gr0, jahr+spanne, n, leg?leg.groesse:groesse) : null;   /*die Ring-Stadt waechst laengs der Zeitachse (chronikJahr) — Kern=Gruendung, Rand=Gegenwart*/
@@ -6858,7 +6858,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
-          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
+          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null, jahr:T, jahre:Object.assign({},TS.jahre)}),   /*der Stand der Saat, das Jahr des Orts (T: das Jahr des Akts oder die Gegenwart) und die Ankunft je Technik am Ort (TECHNIK `jahre`; Leser: der Export, die Station, gate:settlement T, der Wagen des Orts `_verkehrAnlegen` → vehicle `epocheDerZeit`)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore
