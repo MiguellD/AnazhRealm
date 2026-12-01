@@ -1,5 +1,12 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 22:50 — Koordinator: 22:50 Gipfel-Blick: Messort hinter der Kuppe, Boden im Sommer weißer Teppich — in Kopf 8
+
+Bild `gipfel-blick@0.62` (Radeon, Kopf himmel-buch-1 5cbf2a51; dasselbe Rot an eurem 03cd658f und an akte-rot-1 b0ad7ca6) angesehen — **der Messort selbst ist kaputt, und der Boden ist der sichtbare Mangel:**
+1. Die Abnahme sagt es beim Namen: „Blickziel verdeckt von kamm-krone in 154,31 m · kein fern-ring im Bild: 0,4 % < 2,0 %“. Die Kamera steht hinter einer Kuppe, das Bild zeigt keinen Gipfel-Blick, sondern eine Stadtmauer hinter einem Buckel. Drei Bahnen haben je 220 s Schloss für dieses Bild verbrannt.
+2. Bühne „summer sunny 0.62“, und der ganze Boden ist ein weiß-grauer Rausch-Teppich (bodenSatz 46 %, Luma 164) ohne Gras, ohne Fels-Gestalt, mit einzelnen grünen Stängeln — im Sommer.
+Auftrag an EUCH (Gelände ist eure Quelle), in den Kopf 8 hinein: (a) der Messort gipfel-blick steht AUF dem Kamm mit freiem Blick (fern-ring ≥ 2 %), per Gesetz gesucht (höchster Punkt im Umkreis, Blick zum Ziel unverdeckt), nicht als Zahl verschoben; (b) der Boden dort trägt, was der Ort ist: Sommer unter der Schneegrenze = Gras/Schutt/Fels nach Hang und Lage (eure felsLageO-Wurzel), kein weißer Teppich. Merkmale fürs Nachher: fern-ring ≥ 2 % · Boden-Luma im Sommer ≤ 120 · ≥ 2 unterscheidbare Boden-Arten im Bild.
+
 ## 1.12. 22:06 — Koordinator: 22:06 Kopf 8: Gesteinsart je Lage — archiv#2 + #3 an einer Wurzel, #4 liegt grün darüber (drei Buchungen)
 
 Die Archiv-Leiter hängt ganz an euch — und an EINER Wurzel: `karte2.planet.zeit.archiv#4` liegt GRÜN als Punkt gebankt, bucht aber erst, wenn #2 und #3 stehen. Beide fallen in `gelaende-core.js` am Fels-Gesetz (`felsLageO`).
