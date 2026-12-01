@@ -447,11 +447,6 @@ async function menschBuehnen() {
                   ]
                 : [
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
-                      // (die Wahl fragt die sechs Besten, auch die in der Wand: wer an der Fassade steht, wartet — der Stand vor dem
-                      // Gesetz `_bewohnerWahl`, wohnhaus #431015 an haus_italienisch #91693 um 15,68 Uhr)
-                      ["bewohner-stadt-wandwahl", "_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
-                          return alt.call(this, b, p, q, wahl.slice(0, A.BEWOHNER.ausweichWahl), dt, T);
-                      }, 15.5],
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore
@@ -539,6 +534,91 @@ async function menschBuehnen() {
                 else if (hat("bewohner-platz-wartet")) sicht["bewohner-platz-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, rueckkehr } }; // prettier-ignore
                 if (!taeter) sicht[undefined].stadt.wartende = wartende;
                 else if (hat("bewohner-stadt-wartet")) sicht["bewohner-stadt-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, wartende } }; // prettier-ignore
+                // DIE WAHL AN DER FASSADE (`_bewohnerWahl`: erst die Wand, dann die Besten): nach dem Tag, um 9 Uhr, baut die Probe die
+                // Enge nach, in der das alte Gesetz stand (Stadt, main e80f9c5d: wohnhaus #431015 um 15,68 Uhr 0,3 m vor der Fassade von
+                // haus_italienisch #91693, die sechs Besten in der Wand — 2 Steckenbleiber). Am Haus, das dem Auge am nächsten liegt,
+                // eine gerade Fassade (je halben Meter dieselbe Wand binnen 0,12 m neben der Kapsel) mit 3 m freiem Raum davor: ein
+                // Gehender steht 1 cm vor ihr, sein Bein führt 6 m längs ihr auf einen Umweg-Punkt (`_um`: um einen zweiten Stehenden
+                // setzt er keinen, `_bewohnerUm`); 0,9 m vor ihm auf dem Bein wartet ein Gehender (Frist, Tempo 0/0), ein zweiter
+                // 0,45 m hinter und 0,6 m neben ihm — jede Richtung zur Straße trägt binnen der Frist einen Leib, die sechs Besten
+                // liegen an der Fassade (rechts geht vor), die freien dahinter. Das Auge steht 6 m vor ihr (der feinste Takt). Soll:
+                // binnen 3 Spielminuten (7,5 s) ist er 1 m an dem Wartenden vorbei — sein Umweg misst ~2,5 m, frei gegangen bei
+                // 0,97–1,65 m/s (Weidmann 1993) ~2 s. Wer die Szene trägt, hat bis 9,3 Uhr dasselbe Ziel und geht keine Runde
+                // (`_bewohnerSoll`), sonst ginge er mitten in ihr fort. Gemessen am Schnitt rollen-menge-2 (Stadt, headless, fünf
+                // Lagen der Leiber): mit dem Gesetz 0,84–1,28 Spielminuten, mit dem alten steht er (> 6). Bis hier lief der Täter in
+                // einem Fenster ab 15,5 Uhr und baute auf eine zufällige Begegnung an einer Fassade: am Schnitt rollen-menge-2 (das
+                // Tempo des Gangs folgt dem Akt) fand das Fenster keine — 0 Steckenbleiber, der Täter unsichtbar, nicht geheilt.
+                // Täter (Selbsttest): `_bewohnerWahl` mit den `ausweichWahl` Besten, auch denen in der Wand — gedeckt, wenn die Szene steht
+                const fassadeSzene = async () => {
+                    const [ab4, pm0, vorM, wegM, raumM] = [[], pm.clone(), 0.9, 6, 3];
+                    await uhrAuf(9, `bewohner: ${ort} die Fassade`, da, 4 * nH);
+                    const plus = (P, u, k) => ({ x: P.x + u[0] * k, z: P.z + u[1] * k });
+                    const wand = (P, E = P) => r._bewohnerWand(P, E);
+                    const h0 = s.timeOfDay * 24;
+                    const bleibt = (b) => b.akt !== "streife" && b.ziel && [0.15, 0.3].every((d) => ((q) => q && ab(q, b.ziel) < 0.01)(r._bewohnerSoll(b, (h0 + d) % 24).ziel)); // prettier-ignore
+                    const geher = S.liste.filter((b) => b.leib && !b.drinnen && !b.drinnenSoll && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null && bleibt(b)); // prettier-ignore
+                    const haeuser = haeuserIn(S.plan.slots, S.ox, S.oz)
+                        .map((sl) => s.architectures.find((e) => e && e.seed >>> 0 === sl.seed >>> 0 && ab(e.position, { x: S.ox + sl.x, z: S.oz + sl.z }) < 1)) // prettier-ignore
+                        .filter((e) => e && e.blockerAABBs)
+                        .sort((u, v) => ab(u.position, pm) - ab(v.position, pm));
+                    let z = null;
+                    for (const e of geher.length >= 3 ? haeuser : []) {
+                        const [c, sn] = [Math.cos(e.rotationY || 0), Math.sin(e.rotationY || 0)];
+                        // je Seite des Hauses (seine Achsen) und drei Lote: von 14 m vor ihr auf die Wand zu, bis die Kapsel sie berührt
+                        for (const n of [[c, -sn], [-c, sn], [sn, c], [-sn, -c]])
+                            for (const o of [-2, 0, 2]) {
+                                const t = [n[1], -n[0]]; // die Fassade rechts des Beins
+                                const M = plus(e.position, t, o);
+                                let s0 = 14;
+                                if (z || wand(plus(M, n, s0))) continue;
+                                while (s0 > 0 && !wand(plus(M, n, s0 - 0.25))) s0 -= 0.25;
+                                if (!(s0 > 0)) continue;
+                                let [lo, hi] = [s0 - 0.25, s0];
+                                while (hi - lo > 0.004) ((m) => (wand(plus(M, n, m)) ? (lo = m) : (hi = m)))((lo + hi) / 2);
+                                const A0 = plus(M, n, hi + 0.01);
+                                const L = (x, y) => ({ x: A0.x + t[0] * x + n[0] * y, z: A0.z + t[1] * x + n[1] * y });
+                                const Q = L(wegM, 0);
+                                let ok = !wand(A0, Q);
+                                for (let k = -1; ok && k <= vorM + 1.5; k += 0.5)
+                                    ok = !wand(L(k, 0)) && wand(L(k, 0), L(k, -0.12)) === e && !wand(L(k, 0), L(k, raumM));
+                                for (let k = -1; ok && k <= wegM; k += 0.5)
+                                    for (let y = 0.5; ok && y <= raumM; y += 0.5) ok = !wand(L(k, y));
+                                const [W, R] = [L(vorM, 0), L(-0.45, 0.6)];
+                                const E = [6, 8].map((k) => L(vorM, k)).find((P) => !wand(P) && !wand(W, P));
+                                const C = L(wegM / 2, raumM / 2);
+                                const leer = S.liste.every((x) => x.drinnen || !x.leib || ab(x.leib.position, C) > wegM / 2 + raumM + 1); // prettier-ignore
+                                if (!ok || !E || !leer || wand(W) || wand(R)) continue;
+                                const [a, w, r1] = geher;
+                                const halt = ["weg", "wi", "linie", "wegRest", "wegRestAb", "zielUhr", "frist", "da", "gegangen", "tempoJetzt", "vx", "vz"]; // prettier-ignore
+                                z = { a, w, A0, t, e, alt: [a, w, r1].map((x) => [x, Object.fromEntries(halt.map((k) => [k, x[k]]))]) }; // prettier-ignore
+                                a.leib.position.set(A0.x, a.leib.position.y, A0.z);
+                                Object.assign(a, { weg: [{ ...Q, _um: true }], wi: 0, linie: { x: A0.x, z: A0.z }, wegRestAb: new Float64Array(1), wegRest: wegM, zielUhr: NaN, gegangen: 0, frist: null, da: false, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                                for (const [x, P] of [[w, W], [r1, R]]) {
+                                    x.leib.position.set(P.x, x.leib.position.y, P.z);
+                                    Object.assign(x, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: x.weg[x.wi], bis: x.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
+                                }
+                                [a, w, r1].forEach((x) => r._bewohnerRasterLage(S, x));
+                                pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
+                            }
+                    }
+                    if (z && hat("bewohner-stadt-wandwahl"))
+                        decke("_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
+                            return alt.call(this, b, p, q, wahl.slice(0, A.BEWOHNER.ausweichWahl), dt, T);
+                        }, ab4); // prettier-ignore
+                    const vor = () => (z.a.leib.position.x - z.A0.x) * z.t[0] + (z.a.leib.position.z - z.A0.z) * z.t[1];
+                    for (let i = 0; z && i < takte; i++) {
+                        takt(DT, { messen: () => {} });
+                        if (z.nach === undefined && vor() >= vorM + 1) z.nach = ((i + 1) * 6) / takte;
+                    }
+                    const stehen = z && !(z.nach <= 3) ? [`${wer(z.a)} an ${nameVon(z.e)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : []; // prettier-ignore
+                    if (z) for (const [x, alt] of z.alt) Object.assign(x, alt);
+                    for (const f of ab4) f();
+                    pm.copy(pm0);
+                    return { n: z ? 1 : 0, stehen, nach: z && (z.nach ?? null) };
+                };
+                const fassade = await fassadeSzene();
+                if (!taeter) sicht[undefined].stadt.fassade = fassade;
+                else if (hat("bewohner-stadt-wandwahl")) sicht["bewohner-stadt-wandwahl"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, fassade } }; // prettier-ignore
             }
             return taeter ? null : sicht[undefined].stadt;
         };
@@ -2617,6 +2697,7 @@ function menschUrteil(name, z, soll) {
     if (st && st.imStueck) soll(!st.imStueck.length, `Stadt: Stände in einem Stück des Platzes: ${st.imStueck.length} (${st.imStueck.slice(0, 4)})`); // prettier-ignore
     if (st && st.rueckkehr) soll(st.rueckkehr.n >= 1 && !st.rueckkehr.wartet.length, `Stadt: die Rückkehr an einen gehaltenen Punkt: ${st.rueckkehr.wartet.length} von ${st.rueckkehr.n} warten beiseite (${st.rueckkehr.wartet.slice(0, 2)})`); // prettier-ignore
     if (st && st.wartende) soll(st.wartende.n >= 1 && !st.wartende.stehen.length, `Stadt: der Wartende im Weg: ${st.wartende.stehen.length} von ${st.wartende.n} mit Vorrang stehen vor ihm (${st.wartende.stehen[0] || "—"}; Soll: binnen 1 Spielminute vorbei)`); // prettier-ignore
+    if (st && st.fassade) soll(st.fassade.n >= 1 && !st.fassade.stehen.length, `Stadt: die Wahl an der Fassade: ${st.fassade.stehen.length} von ${st.fassade.n} stehen an der Wand (${st.fassade.stehen[0] || "—"}; Soll: binnen 3 Spielminuten vorbei)`); // prettier-ignore
     if (st && st.haendler) soll(!st.haendler.length, `Stadt: Stände ohne Händler: ${st.haendler.length} von ${st.staende} (${st.haendler.slice(0, 4)})`); // prettier-ignore
     // DIE VOLLE STADT (mensch.K1 Staffel 2, ihr Nah-Ring): ≥ 200 Bewohner, ≥ 40 im Nah-Ring mit laufendem Gang
     const ri = st && st.ring;
@@ -2804,7 +2885,7 @@ module.exports = {
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
             ["bewohner-stadt-wartet", /Stadt: der Wartende im Weg: 1 von 1 mit Vorrang stehen vor ihm \(\S+ #\d+ vor \S+ #\d+, der wartet: (?:> )?[\d.]+ Spielminuten bis vorbei/], // prettier-ignore
-            ["bewohner-stadt-wandwahl", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
+            ["bewohner-stadt-wandwahl", /Stadt: die Wahl an der Fassade: 1 von 1 stehen an der Wand \(\S+ #\d+ an \S+ #\d+ vor \S+ #\d+, der wartet: (?:> )?[\d.]+ Spielminuten bis vorbei/], // prettier-ignore
             ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
             ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
         ],
