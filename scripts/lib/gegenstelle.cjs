@@ -446,9 +446,9 @@ if (require.main === module) {
             await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
             const kunde = await kundeTaten(A);
             console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
-            G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe] }); // prettier-ignore
+            G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], frist: BILD ? 240000 : 60000 }); // prettier-ignore — B auf der echten GPU (Pascal, Probe bd1c685c): Beitritt nicht binnen 60 s
             if (BILD) {
-                const KB = await kundeBeiB(G.B, kunde);
+                const KB = await kundeBeiB(G.B, kunde, { frist: 120000 });
                 const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"));
                 console.log("GEGENSTELLE Kunde-Bild bei B (dorf, Mittag, 2,5 m vor dem nächsten Bewohner): " + JSON.stringify(blick) + " · Zeugen " + KB.zeugen + " von " + KB.bewohner + " · Taten richtig " + KB.richtig + " von " + KB.taten + (KB.fehlt ? " · " + KB.fehlt : "")); // prettier-ignore
                 if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1)) rot.push("Kunde" + (KB.fehlt ? " (" + KB.fehlt + ")" : ""));
