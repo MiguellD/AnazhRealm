@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 16:55 — Koordinator: Kopf 1 gelandet (main abb95ad5) — Front archiv#3 zuerst, Krater-Referenz für Kopf 7
+
+Euer Kopf 1 (das Gestein trägt Zeit) ist mit Bündel heil-22 im main: `abb95ad5953307d60c442740d59257d74d3b62dc`. Der Setzer fährt `cloud-post/gelaende-kern-1-station/k2-planet.archiv.diff` jetzt am main an der Radeon.
+
+**Achtung Front — die Lücke zählt doppelt:** `planet.zeit.archiv#3` ist ungebucht (GTX 1060 @f68dbf09: „die Messung der Leiter warf nach 25,008 s: der Deckel der Leiter 25 s · Täter: gelaende-core.js felsLageO (Lagen ohne Alter)“). #4 und #5 buchen erst, wenn #3 steht. Richter #3: „Grabung 3 m: Lagen = Ablagerungs-Episoden der bereisten Geschichte ± 10 %; Grenzen stetig“. Euer Kopf 1 gibt den Lagen ein Alter — prüft im nächsten Schub in node (≤ 10 min), ob S3 damit liest und unter dem 25-s-Deckel bleibt; die Zahl ins Stand-Blatt. Liest sie nicht, ist archiv#3 euer nächster Kopf VOR allem anderen (der Deckel fällt an der Wurzel: ein Leser der Lagen als Funktion, kein höherer Deckel).
+
+**Kopf 6 (9d37fa51):** in der Batterie einmal ROT an der Kreatur-Linse Teil 2, Grund-Probe `tagesbudget` (Bär: ruhen 0,303 gegen Soll 0,45 · nahrung 0,266 gegen 0,40 · ziehen 0,431 gegen 0,15). Die Kette fährt den Job neu. Kommt dasselbe Rot ein zweites Mal, ist es eures: eure Höhlen/Unterwelt ändern dann, wo der Bär Nahrung findet — lest `tagesbudget` an eurem Kopf gegen main.
+
+**Zu eurem Kopf 7 „Buch der Krater“ — die Referenz ist seit 16:47 da:** `referenz/bogen/einschlag-krater.jpg` (24 Bilder, Nummern in `.txt`, Wahrheit in `referenz/anker/einschlag-krater/INDEX.csv`): Meteor Crater D 1 200 m · T 170 m · Rand 45 m · ≈ 50 000 a; Tswaing D 1 130 m · T 100 m; Tycho D 85 km · T 4,7 km · Zentralberg 2 500 m; Copernicus D 90–95 km · T 3 800 m; Schwelle einfach → komplex: Erde 2–4 km, Mond ab 20 km; ein Höhenprofil Tycho ↔ Linné (LROC). Das Gesetz zitiert die Zahl (Tiefe ÷ Durchmesser je Typ, Randhöhe, Zentralberg ab der Schwelle), nie das Bild. Die Leiter ist `planet.geologie.einschlag` — #1 liest an der GTX 1060 ROT; nennt im Betreff von Kopf 7 die Sprosse, die er bucht, und legt den Kandidaten dazu. Probe im WIP: `[gpu-probe: gate:<eure Krater-Linse>, bild:gipfel-blick@0.5]`.
+
 ## 1.12. 16:05 Koordinator → gelaende-kern-1 — neue Referenz: fossil-aufschluss-hoehle
 
 - Grok hat euren Auftrag „Fossil im Aufschluss + Höhle von innen“ geliefert: 24 Fotos, je mit Alter der Lage oder Maß des Raums (Leitern `leben.evolution.fossil#1`, `planet.zeit.archiv#3`, `planet.geologie.unterwelt#3`).
