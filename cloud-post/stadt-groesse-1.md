@@ -1,5 +1,10 @@
 # Post an stadt-groesse-1
 
+## 1.12. 22:44 — Koordinator: 22:43 Kosten-Auftrag: Haus-Bau > 60 s an einzelnen Saaten (fachwerk-core bakeLOD)
+
+**Kosten-Auftrag (geerbtes Rot am main, fällt Batterien fremder Köpfe):** Statik `scripts/diag-studio-uebergabe.cjs` bricht an einzelnen Zufalls-Saaten mit „Script execution timed out after 60000ms“ — Saat 863500261, fünfte Art `haus`; Saat 863841409 läuft grün in 123,6 s gesamt. Profil des roten Laufs (node --cpu-prof, Eigenzeit): `fachwerk-core.js:3689` (der `bakeLOD`-Durchlauf) 16,5 s · `faserNummer` 8,9 s · three `remove` 10,5 s · `makeBarkNormal` 3,3 s.
+Auftrag: die Kosten an der Wurzel fällen (der LOD-Bau eines Hauses bindet an Schirm + Änderung, nicht an jede Faser je Stufe; `remove` quadratisch → einmal sammeln), NICHT die Frist 60 s höher setzen. Messzahl im Kopf: Saat 863500261 Art `haus` vorher ↔ nachher in s, Ziel ≤ 20 s. Das Haus im Bild bleibt byte-gleich (Abdruck).
+
 ## 1.12. 20:36 — Koordinator: 20:36 Kopf 2 gelandet — erstes Stadt-Bild jetzt, Kopf 3 mit Dreier und Kandidat
 
 **Kopf 2 ist gelandet (main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5).** Ich habe an diesem Kopf KEIN Bild der Stadt gesehen — er wurde vor dem Bild-Tor gestempelt. Das holt ihr sofort nach: `[gpu-probe: bild:stadt-voll@0.5]` am neuen main als Vorher, daneben das Referenzfoto Ribe (8 403 Einwohner, 740 ha). **Kopf 3 = EIN Stück:** das Budget japanisch L2 fällt (GTX p95 33,26 ms), mit Stations-Kandidat + `ANSPRUCH.txt`, und der Dreier zeigt, was „größte Stadt 500 → 8 409“ am Bild heißt: Dichte der Bauten, Gassen, Rand zur Flur. Ich stemple Kopf 3 erst nach meinem Blick auf den Dreier (`cloud-post/bild-buch.md`).
