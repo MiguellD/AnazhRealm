@@ -2270,6 +2270,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     leben: "__lebenCore",
     // das Buch der Schichten (schicht-core.js): die Schichtfolge der Welt, die Bank als Episode — Leser das Graben (`_schichtfolgeDerWelt`).
     schicht: "__schichtCore",
+    // das Buch der Höhlen (hoehlen-core.js): das Netz der Gänge und Hallen — Leser die Dichte des Bodens (gelaende-core `dichteSpalte`).
+    hoehlen: "__hoehlenCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

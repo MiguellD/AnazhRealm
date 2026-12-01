@@ -88,7 +88,22 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts 62,69° / −159,94°).
 - Prüfbühne: hart : weich 27,8; Selbsttest „jede lebende Art gleich“ fällt auf 1,11.
 
-## Die Wurzel von archiv#3 und dem Höhlen-Netz (unterwelt#3–#6)
+## Geschnitten und gemessen (Kopf 4 im Bau — das Buch der Höhlen, unterwelt#3)
+
+- hoehlen-core.js (`__hoehlenCore`, eigener Gesetz-Kern, Manifest, Vertrag): je Zelle 160 m ein Knoten unter der Basis; das Potential
+  des Wassers legt den Abfluss zum tiefsten Nachbarn fest (sonst die Quelle), Röhren 4,4–9 m stromauf → stromab, Hallen an Kreuzungen,
+  8 % Schleifen; unter weniger als 6 m Fels schließt der Gang. Bänder: Palmer 1991, Horton 1945/Strahler 1957, Ford & Williams 2007.
+- EIN Anschluss: gelaende-core `dichteSpalte` → `out.netz`, `dichteBasis` nimmt das Minimum mit dem Abstand zur Wand — Main
+  (index.html) und Boden-Faden (`FADEN_QUELLE.kerne`) rechnen dieselbe Funktion; ohne das Buch bricht die Dichte beim Namen.
+- Gemessen im Spiel (Werkbank, Heimat, Spiel-Dichte `_fieldDensityAt`, je 2 m entlang jedes Gangs: Fels unter dem Boden, Luft in
+  0,3 · 1,0 · 1,8 m): das System am Spawn plant 101,5 km (593 Knoten), begehbar am Stück **0 → 37,3 km** (531 von 610 Gängen offen,
+  49 226 Proben, 644 ms; Soll ≥ 10 km). Der Schnitt der Spiel-Dichte zeigt Gang und Halle 80 m unter dem Hügel.
+- Prüfbühne worlds/hoehlen (node, 30 Saaten): System ≥ 10 km in 27 von 30 · Horton Rb 4,33 · Gefälle p95 0,62 % · Durchmesser
+  Median 6,1 m · Schleifen 8,4 % — alle GRÜN; Selbsttests (kein Abfluss, wilde Höhe, feste Röhre) fallen beim Namen.
+- offen in Kopf 4: der Zugang (die Quelle als Ausgang an der Fläche) — heute erreicht der Spieler das Netz nur, wo die Rausch-Höhle
+  es schneidet.
+
+## Die Wurzel von archiv#3 und dem Höhlen-Netz nach Gestein (unterwelt#4–#6)
 
 Beide brauchen die Schichtfolge der Welt im Boden, bevor der erste Chunk steht: archiv#3 die Oberkante des Grundgebirges im
 Fels-Gesetz (`felsLageO`, gelaende-core.js, Vertex im Arbeiter und Fein-Term im Shader), das Höhlen-Netz das Gestein im Höhlen-Band
@@ -107,7 +122,10 @@ Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Net
   Endemie je Platte), fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
-- unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
+- unterwelt#4–#6: der Höhlen-Typ je Gestein und Lösungsmittel (#4, #6) braucht die Schichtfolge im Arbeiter-Stand (siehe Wurzel);
+  #5 (System ≥ 100 km in ≥ 20 % der Karst-Saaten) braucht Karst-Saaten — die Heimat plant 101,5 km, ohne Gestein ist keine Saat Karst.
+- fossil#4: die Leitart an getrennten Küsten braucht die Paläo-Lage des Orts (planet-core `planetOrtDerZeit`); die Antwort des
+  Planet-Fadens (voxel-worker.js `planetOrtAuftrag`, Bahn saaten-sitzung-1) trägt sie nicht.
 - Station nicht gefahren: der Läufer der Liste im Zweig `punkte-maschine` verlangt den Spiel-Klon (im Container 115 s ohne Urteil).
 
 ## Status

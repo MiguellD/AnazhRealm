@@ -83,5 +83,12 @@
         "vertrag": "schicht-core.js",
         "ns": "__schichtCore",
         "funktion": true
+    },
+    {
+        "id": "hoehlen",
+        "scripts": ["hoehlen-core.js"],
+        "vertrag": "hoehlen-core.js",
+        "ns": "__hoehlenCore",
+        "funktion": true
     }
 ]
