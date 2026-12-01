@@ -1022,7 +1022,7 @@ hauptLauf(async () => {
         fails.push(...massUrteil(MM));
         const mutante = (datei, rx, ids) => {
             const text = ausDatei(path.join(__dirname, "..", datei)),
-                ohne = text.split("\n").filter((z) => !rx.test(z)).join("\n");
+                ohne = text.split("\n").map((z) => (rx.test(z) ? ";" : z)).join("\n"); // die Zeile des Täters fällt, ihr Platz bleibt eine leere Anweisung
             return ohne === text ? ["Mutante nicht gepflanzt: " + datei] : massUrteil(artenMass({ kanal: kanalImVm({ [datei]: ohne }), nurIds: ids }));
         };
         const mOhneMass = mutante("foundry-core.js", /P\._schaftHub = __schaftSkelett\(st\)\.schaftHub;/, ["zypresse"]);
