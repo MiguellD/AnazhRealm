@@ -8296,7 +8296,7 @@
   },
   "karte2.erleben.sinn.sog": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.sog#1 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.erleben.sinn.sog#2 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#3 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#4 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#5 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#5 gtx: ungemessen (R10) · karte2.erleben.sinn.sog#6 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#7 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.sog#1 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#1 gtx: ROT: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0) an c14ec95b · karte2.erleben.sinn.sog#2 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#3 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#4 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#5 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#5 gtx: ungemessen (R10) · karte2.erleben.sinn.sog#6 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#7 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.sog#1",
@@ -8312,10 +8312,9 @@
      "id": "karte2.erleben.sinn.sog#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)",
      "r6": "konsum",
      "beide": true
     },
@@ -8431,7 +8430,7 @@
   },
   "karte2.erleben.sinn.staunen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.staunen#1 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.erleben.sinn.staunen#2 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#2 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#3 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#3 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#4 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#5 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#5 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#6 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#7 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.staunen#1 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#1 gtx: ROT: S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge (9 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0) an c14ec95b · karte2.erleben.sinn.staunen#2 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#2 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#3 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#3 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#4 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#5 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#5 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#6 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#7 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.staunen#1",
@@ -8447,10 +8446,9 @@
      "id": "karte2.erleben.sinn.staunen#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge (9 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge (9 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)",
      "r6": "konsum",
      "beide": true
     },
@@ -8566,7 +8564,7 @@
   },
   "karte2.erleben.sinn.takt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.takt#1 radeon: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +36) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.sinn.takt#1 gtx: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +39) — zuletzt an f68dbf09: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Minute in der Ausgabe der Probe (Exit 1) · [linse-gpu] nvidia/pascal) · Täter: @@ 591.2 s · Takt: gehen · karte2.erleben.sinn.takt#2 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.erleben.sinn.takt#3 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#4 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#5 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#6 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#7 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.takt#1 radeon: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +36) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.sinn.takt#1 gtx: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +39) — zuletzt an f68dbf09: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Minute in der Ausgabe der Probe (Exit 1) · [linse-gpu] nvidia/pascal) · Täter: @@ 591.2 s · Takt: gehen · karte2.erleben.sinn.takt#2 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeugte 0) an c14ec95b · karte2.erleben.sinn.takt#3 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#4 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#5 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#6 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#7 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.takt#1",
@@ -8603,10 +8601,9 @@
      "id": "karte2.erleben.sinn.takt#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)",
      "r6": "konsum"
     },
     {
@@ -9321,7 +9318,7 @@
   },
   "karte2.erleben.sinne.gesehen": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abweichung_orange_gruen_pct 2,1 (Soll ≤ 15) an 54b89949 gtx · gehalten: S2 · GRÜN ✅ distanz_minus_pct 40,4 (Soll ≥ 30) an 54b89949 gtx · gehalten: S3 · GRÜN ✅ unterschied_pct 77,1 (Soll ≥ 30) an 2da17e2e gtx — offen: karte2.erleben.sinne.gesehen#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#2 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#3 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN · karte2.erleben.sinne.gesehen#5 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.gesehen#6 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abweichung_orange_gruen_pct 2,1 (Soll ≤ 15) an 54b89949 gtx · gehalten: S2 · GRÜN ✅ distanz_minus_pct 40,4 (Soll ≥ 30) an 54b89949 gtx · gehalten: S3 · GRÜN ✅ unterschied_pct 77,1 (Soll ≥ 30) an 2da17e2e gtx — offen: karte2.erleben.sinne.gesehen#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#2 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#3 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 gtx: ROT: S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1) an c14ec95b · karte2.erleben.sinne.gesehen#5 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.gesehen#6 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.gesehen#1",
@@ -9394,10 +9391,9 @@
      "id": "karte2.erleben.sinne.gesehen#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)",
      "r6": "konsum"
     },
     {
@@ -37575,7 +37571,7 @@
   "ohne": 3236
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-12-01T01:10:10.620Z",
+ "zeit": "2026-12-01T01:16:59.553Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
