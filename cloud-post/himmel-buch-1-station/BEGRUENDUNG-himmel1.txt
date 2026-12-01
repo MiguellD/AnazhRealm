@@ -18,8 +18,9 @@ DIE UNABHÄNGIGE RECHNUNG (himmel1-zenit-mc.py, hier daneben, `python3 himmel1-z
    45°     3 278      6 876      −1,07 EV          19 539 lx           0,168          0,352
    60°     6 206      9 712      −0,65 EV          21 307 lx           0,291          0,456
 
-- Das Spiel (die Tafeln nach Hillaire 2020, welt-licht.js `atmoTafeln`) liest bei 12° 1 346 cd/m² → +0,29 EV über der vollen
-  Rechnung desselben Mediums. Das Spiel folgt dem Strahlungstransport; Preetham liegt bei JEDER Sonnenhöhe der Sprosse darüber.
+- Das Spiel (die Tafeln nach Hillaire 2020, welt-licht.js `atmoTafeln`) gegen die volle Rechnung desselben Mediums (Sonne 10°: 975 cd/m²):
+  GTX 1060 Uhr 0,75 1 346 cd/m² (+0,29 EV gegen 12°); Radeon 890M an Kopf 1 (5cbf2a51, gate:tag-achse:echt, 1.12. 22:11): genesis Uhr 0,76
+  1 000 cd/m² (+0,04 EV), wiese Uhr 0,24 1 125 cd/m² (+0,21 EV) — Preetham verlangt dort 2 801 (−1,49 / −1,32 EV). Das Spiel folgt dem Strahlungstransport; Preetham liegt bei JEDER Sonnenhöhe der Sprosse darüber.
 
 DIE MESSUNG (äußere Quellen mit Zahl)
 - NIST/NBS IR 85-3251 (1985), Tabelle 2, gemessener Klarhimmel (Extinktion < 0,4), Zenit-Leuchtdichte ÷

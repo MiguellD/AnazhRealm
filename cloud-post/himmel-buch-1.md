@@ -103,4 +103,11 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    GTX gehalten, S1 periodeH 12,353 gegen 12,42 ± 2 % ✓; Radeon „Station seit der Messung geändert“) — der Anspruch dieses Kopfs ist #1 zuerst
    (an der Radeon zu messen), #2 erst danach.
 
+11. Probe Kopf 1 (5cbf2a51, Radeon, 2 051 s): gate:tag-achse:echt GRÜN 192 s · gate:wetter-wache GRÜN 109 s · gate:pruefbuehne-licht GRÜN 61 s ·
+   bild:gipfel-blick@0.62 ROT 220 s — „Blickziel verdeckt von kamm-krone in 154,31 m · fern-ring 0,4 % < 2,0 %“: eine Krone am Kamm vor dem
+   Ziel, nicht die Gezeit (der Pegel zur Geburt ist an beiden Bäumen 0,000 m; der Kopf ändert nur die GEZEIT-Zeilen) — und das Bild zeigt
+   die Gezeit nicht (Post 21:41: getauscht gegen bild:kueste@0.5, Ruf 42048540). Die Tag-Achse trägt himmel#1 an der echten GPU: genesis
+   Uhr 0,76 Zenit 1 000 cd/m², wiese Uhr 0,24 1 125 cd/m² — der volle Strahlungstransport desselben Mediums bei Sonne 10°: 975 cd/m²
+   (+0,04 / +0,21 EV); Preetham 2 801 (−1,49 / −1,32 EV). Befund: `cloud-post/himmel-buch-1-station/BEGRUENDUNG-himmel1.txt`.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718
