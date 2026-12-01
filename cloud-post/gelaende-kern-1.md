@@ -182,6 +182,19 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
 - DER WEG DORTHIN TRÄGT (hoehlen-core.js `netzSpalte`/`netzDichte`): trägt über dem Ausgang weniger als `decke` (6 m) Fels, ist sein
   Dach eingebrochen — eine offene Kluft mit senkrechten Wänden bis zum Portal (Einsturz-Eingang, Ford & Williams 2007). Vorher stand
   die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängender Brücke.
+- DAS REVIER LIEST STEHENDE WAHRHEIT (stamm/kreatur-leben.js `_kreaturRevierSteht`, wie `_bestandBereit`): die Heilung des Eingangs
+  verschob den Takt des Fadens, und der Playtest (G) fiel (2 Invarianten ROT) — sein Bär (−120 m vor dem Spieler, Leine 939 m) legte
+  den Anker nach (1289, −2) statt (350, 811): an 5 von 26 Revier-Proben las `_bodenKlasseAt` „kein Fluss“, weil die Hydro-Kacheln
+  östlich noch im Faden standen (gelaende-core `hydroRegion` antwortet dann aus der Heimat). Gemessen: mit dem alten hoehlen-core
+  ankert er bei (350, 811), mit dem neuen bei (1289, −2) — der Unterschied ist die Bereitschaft der Kacheln, nicht der Fels. Schnitt:
+  der Anker legt sich erst, wenn die Kacheln bis 2,4 Leinen stehen — bis dahin ist er FREI (das Tier zieht in der Leine und liest
+  keine Klasse); jeder Slot hält sie danach über 1,2 Leinen (wasser-halter), fiel eine, steht das Tier, bis sie wieder steht
+  (`AnazhRealm.REVIER_WAHRHEIT` legen 2,4 · halten 1,2). Ein Stillstand schon beim Warten aufs Legen fiel in gate:kreatur-takt
+  `windwahl` (die Jagden rechnen ohne Pause: das Kitz stand eingefroren, die Nase roch 0 statt 28 Witterungen; mit dem freien Anker 19, Soll > 0). Nachher: Anker (350, 811) wie main, Playtest 0 Invarianten
+  ROT. Dieselbe Reichweite liest die Probe `tagesbudget` für ihre Kacheln vor dem ersten Takt (vorher Abstand + 1 Leine: der Tag
+  rechnet ohne Pause, die Kacheln dahinter kamen nie, der Anker legte sich auch dort über „kein Fluss“) — das Soll unberührt;
+  mit dem Wartegesetz und der alten Reichweite stand der Bär bei 0,304 · 0,265 · 0,431 und Fuchs und Wolf „ziehen 1“ (die
+  Tiere standen den Tag lang), mit der Reichweite des Gesetzes bei 0,457 · 0,396 · 0,147 und Wolf 0,595 · 0,405.
 - Bild (Dreier): cloud-post/gelaende-kern-1-bild/eingang-dreier.png — Referenz Škocjan-Höhlen (Bogen fossil-aufschluss-hoehle #17,
   Kanal 10–60 m breit, > 140 m hoch, xiquinhosilva, CC BY 2.0) ↔ Schnitt der Spiel-Dichte (`_terrainDensityAt`, Raster 0,5 m,
   60 m × 45 m) an der Mündung (−238, −202) vorher (Kopf 6) ↔ nachher: die Brücke 1 m unter der Fläche fällt, die Kluft steht offen.

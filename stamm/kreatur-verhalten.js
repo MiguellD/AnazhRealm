@@ -1479,12 +1479,20 @@ class AnazhRealm_kreatur_verhalten {
         const leash = this._gehegeLeine(leit, this._creatureMoveCharacter(leit).leashM);
         if (LU && LU.wanderAnchor && LU.wanderAnchor.revier) ud.wanderAnchor = LU.wanderAnchor;
         if (!ud.wanderAnchor) ud.wanderAnchor = { x: creature.position.x, z: creature.position.z };
-        if (!ud.wanderAnchor.revier) ud.wanderAnchor = this._kreaturRevier(creature, ud.wanderAnchor, leash);
-        // DAS REVIER WARTET AUF SEINE WAHRHEIT (`_kreaturRevierSteht`): bis der Anker liegt und je neuem Slot, bis die Kacheln über
-        // seiner Leine stehen, steht das Tier — es zieht nie über eine Welt, die der Faden noch nicht gerechnet hat
+        if (!ud.wanderAnchor.revier) {
+            ud.wanderAnchor = this._kreaturRevier(creature, ud.wanderAnchor, leash);
+            if (ud.wanderAnchor.revier) ud._wanderZiel = null; // das Ziel des freien Wartens gilt dem gelegten Revier nicht
+        }
+        // DAS REVIER HÄLT SEINE WAHRHEIT (`_kreaturRevierSteht`): je neuem Slot fragt der gelegte Anker die Kacheln über seiner Leine
+        // (die Frage hält sie, wasser-halter); fiel eine, steht das Tier, bis sie wieder steht — es zieht nie über eine Welt, die
+        // der Faden noch nicht gerechnet hat (ein freier Anker und ein Gehege lesen keine)
+        const A = ud.wanderAnchor;
         if (
-            !ud.wanderAnchor.revier ||
-            (ud._wanderSlot !== slot && !this._kreaturRevierSteht(ud.wanderAnchor, 1.2 * leash))
+            A.revier &&
+            !A.frei &&
+            !A.gehege &&
+            ud._wanderSlot !== slot &&
+            !this._kreaturRevierSteht(A.x, A.z, AnazhRealm.REVIER_WAHRHEIT.halten * leash)
         ) {
             direction.set(0, 0, 0);
             ud._gezeigt = null;
