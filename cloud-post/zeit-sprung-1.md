@@ -142,3 +142,12 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-leben.js:7268` am Zweig punkte
 2. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (7 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-ort.js · Haus: fachwerk-core.js · Tag: gate:fachwerk-contract, gate:kreatur-leben, gate:sippen-wirt, gate:webgl-probe (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
 
 Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
+## 1.12. 15:00 — Automat: ROT an Kopf 2 (a46efcdd), voll 16/18 — Kampf und Maus (Welle L — das EINE Treffer-Urteil, die Maus-Absicht, die Blick-Wahrheit)
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ LF Posten 5 Gegen-Posten: im Luv wittert der Wolf den Spieler nur in Windstille — luv-witterung: der Wolf im Luv fand den Spieler gegen den Wind (Wind 1.08 m/s gegen σ 0.53, Zustände {"–":233,"hetzen":367}, Ansprünge 4, Bisse 4 in 600 Takten) — die Witterung trägt ohne Wind-Fahne`
+- `❌ ROT — gate:kampf-gefuehl`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Kampf und Maus (Welle L — das EINE Treffer-Urteil, die Maus-Absicht, die Blick-Wahrheit)“`
