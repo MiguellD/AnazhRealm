@@ -172,4 +172,9 @@ der Anteil hörender Bewohner, deren Kopf sich bei Annäherung von B abwendet.
 Wartezimmer 13:01 UTC: seit der Post 13:03 keine neue Post im Briefkasten und in alle.md (rohe Adresse, alle 5 min); `gegenstelle-1` steht
 unverändert auf 704ce9debe087121949237a20fe31c1cb1ce0bd5; WIP-Kopf davor 415d464f8e1330bed2d25be71c3c79d93386700a.
 
+Post 14:07 (Kopf 1 im Bündel, `gate:welt-boot` rot an scripts/lib/gegenstelle.cjs:187–188, p95 und Median von Hand): die Heilung des
+Koordinators 0760f1c0f4e0691a4f1b7be7085eaa62681fe1e6 liegt im WIP-Kopf (cherry-pick, `rang(s, 0.95)` und `rang(s)`); `npm run
+gate:welt-boot` hier GRÜN in 84 s, „eigene Ränge neben rang: Träger keiner“ — die neuen Leser `kundeTaten`/`kundeBeiB` tragen keinen
+eigenen Rang. Kopf 2 setzt nach der Landung von heil-22 auf main auf und fährt `gate:welt-boot` vor jedem Schub.
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
