@@ -103,10 +103,32 @@ Konsum im Spiel (headless, Null-Rezept, dieselbe Probe vorher ↔ nachher): A be
 `oeffne` bei — **Akten bei A 0 → 10 · bei B 0 → 10 · mit Wer und Wo 0 → 10 · Taten, deren Wer/Was/Wo eine Akte bei B richtig nennt
 (`nenntRichtig`) 0 → 10 von 10 · Wer gleich dem Schild am Leib von A bei B („Schöpfer“) 10 von 10.**
 
-Wie viel vom Buch fließt (ehrlich): 3 von 13 Funktionen haben einen Leser im Spiel (`akteAn`, `akte`, `gleicherWer` über die Akte);
-`erzaehlt`, `nenntRichtig` lesen heute nur die Probe; Verbreitung, Ruf, Begegnung, Gedächtnis und Legende haben noch keinen
-Leser im Stamm. Offen mit Messname: die Erzählung eines Bewohners bei B im Gespräch (`zeugenRichtigPct`, Station S2 über B) ·
-die Akte reist heute beim Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: gemessen 1.12. — eine Tat von A, nachdem B in der Sitzung steht, liegt bei B nicht binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js NON_BROADCASTABLE_OPS) · der Ruf in der Begegnung
-(`rufBegegnungPp`, #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild.
+Zweiter Schnitt (1.12., WIP d9b6f133 ff.) — die Kunde fließt in die Bewohner: das eigene Modul `stamm/siedlung-kunde.js`
+(Siedlung/kunde, spec/stamm/modul-karte.json, gesetzt über `stamm-umzug --nach-karte`) mit `_kundeAkte` (die Akte des Orts) ·
+`_kundeGesehen` (der Augenzeuge erinnert die Tat aus erster Hand, n 0: Wer · Was · Wo) · `_kundeHoert` (wer am Ort geboren wird —
+auch bei B, die die Welt im Stand empfing — hört die lebende Kunde seines Orts aus zweiter Hand, n 1: Wer · Was · der Ort; sie
+erreicht den Anteil 1 − θ ≈ 0,797 der Bewohner, nur solange sie jünger als 80 Kalender-Jahre ist). Abschied im selben Schnitt:
+das Gedächtnis `{ von: "spieler" }` ohne Wer und Wo (stamm/siedlung-bewohner.js, Schreck und Hieb der Wache) fällt — Absenz-Grep
+`von: "spieler"` in stamm/siedlung-* 0. Ein Gerücht der Gewalt ist Gewalt im Gedächtnis: die Furcht (`_furchtGesetz`) liest es.
+
+Konsum im Spiel (headless, dieselbe Probe vorher ↔ nachher, scripts der Probe im Kratzbuch, Leser = die Leser der Station):
+**Zeugen bei B (Bewohner mit Gedächtnis „gewalt“) 0 von 22 → 32 von 42 · Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt
+(`nenntRichtig`, der Wert `richtigAnteil` von S2) 0 → 10 von 10 · Augenzeugen bei A mit Wer/Was 0 von 8 → 71 von 89 mit 678
+Erzählungen.** Linse `scripts/lib/gegenstelle.cjs` `kundeTaten` · `kundeBeiB`, Selbstlauf zweimal GRÜN (119,7 s / 121,3 s), Mutante
+„anderer Täter“ → 0 von 10 ✅. Der Werk-Leser liest seither das Werk AUS EINEM AKT (`werk` ohne `_ausGesetz`, siedlung-satz.js) —
+vorher zählte er die lebende Siedlung mit (108 „neue Werke“, ROT). Tore am Schnitt: gate:kreatur-leben GRÜN · gate:fachwerk-contract
+GRÜN · gate:settlement (Lauf siehe Abgabe).
+
+Wie viel vom Buch fließt (ehrlich): 6 von 13 Funktionen haben einen Leser im Spiel (`akte`, `akteAn`, `erzaehlt`, `detailTreue`,
+`ungehoert`, `lebt`); `nenntRichtig` und `gleicherWer` lesen die Station und die Linse; `verbreitung` (die Zeit-Kurve: Gespräche je
+Stunde ohne Band), `ruf`, `meidet`, `legende` und `gesetz` haben noch keinen Leser im Stamm. Offen mit Messname: die Akte reist beim
+Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: eine Tat von A, nachdem B in der Sitzung steht, liegt bei B nicht
+binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js
+NON_BROADCASTABLE_OPS — der Weg wäre ein Welt-Akt der Kunde über `p2pBroadcastDsl`) · der Ruf in der Begegnung (`rufBegegnungPp`,
+#4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (`worlds/kunde/`) · das Bildpaar vorher ↔ nachher am Messort
+(Paket 12:27: Zeugen sind Gedächtnis, das Bild zeigt sie erst über die Furcht — `kundeFurchtM`, der Abstand der Hörenden zu B).
+Stations-Kandidat S2 unter cloud-post/gegenstelle-1-station/ (Diff gegen bcc49f83, Zweig `punkte-maschine`); die Station selbst
+ist eine Sitzungs-Probe am GPU-Gerät, hier nicht gefahren. buchbar heute 1 (geteilter-sinn#2, sobald die Station am Gerät liest) —
+der Kopf bleibt WIP bis ≥ 2.
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.

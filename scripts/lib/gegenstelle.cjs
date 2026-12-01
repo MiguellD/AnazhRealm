@@ -219,15 +219,16 @@ async function tatSpur(A, B, { satz = "voxel carve", frist = 8000 } = {}) {
 // ersten Takt von B, in dem das neue Werk (dieselbe Kennung) in seiner Welt UND im Kegel seiner Kamera steht
 async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {}) {
     // das Werk des Satzes ist ein Werk AUS EINEM AKT: seine Kennung ist eine Funktion des Akts (`_werkKennung`, ein String,
-    // stamm/siedlung-satz.js — jeder Peer nennt es gleich); was die Welt daneben baut (eine wachsende Siedlung), zählt die Seite
-    const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).filter((e) => typeof e.id === "string").map((e) => e.id));
+    // stamm/siedlung-satz.js — jeder Peer nennt es gleich); was Saat und Gesetz daneben setzen (die lebende Siedlung,
+    // `_genesisWerkSetzen`), trägt `_ausGesetz` — jeder Peer setzt es selbst, wenn er dort ist
+    const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).filter((e) => typeof e.id === "string" && e.werk === true && !e._ausGesetz).map((e) => e.id));
     const pose = await poseVon(A);
     await stellePose(B, pose);
     const vorA = await ids(A);
     await B.evaluate(() => (window.__gsWerk = null));
     const t0 = Date.now();
     await sage(A, satz);
-    const ausAkt = (vor) => (window.anazhRealm.state.architectures || []).some((e) => typeof e.id === "string" && !vor.includes(e.id));
+    const ausAkt = (vor) => (window.anazhRealm.state.architectures || []).some((e) => typeof e.id === "string" && e.werk === true && !e._ausGesetz && !vor.includes(e.id));
     await warte(A, ausAkt, frist, "A baut nicht („" + satz + "“)", vorA);
     const neu = (await ids(A)).filter((id) => !vorA.includes(id));
     await B.evaluate((neu) => {
@@ -367,6 +368,13 @@ if (require.main === module) {
             await warte(A, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 120000, "A bootet");
             const allein = await netzZahl(A);
             console.log("GEGENSTELLE A allein: " + allein.peers + " Peers (die Lage der Station ohne B)");
+            // DIE KUNDE (geteilter-sinn#2): A tut am Messort dorf (scripts/lib/welt-orte.cjs) 10 Taten, ehe B kommt — die Kunde
+            // reist im Stand der Welt; danach steht A wieder am Ort der Ankunft (der Messort der übrigen Leser)
+            const start = await poseVon(A);
+            const dorf = require("./welt-orte.cjs").messort("dorf");
+            await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
+            const kunde = await kundeTaten(A);
+            console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
             G = await oeffne(browser, A, { url, nullRenderer, viewport: { width: 640, height: 400 }, vorSeite: [pumpe] });
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) → Geste → Gast in " + G.gesteMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
@@ -376,22 +384,13 @@ if (require.main === module) {
             const S = await tatSpur(A, G.B);
             console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
             if (!S.gleich) rot.push("Spur");
-            const W = await werkBeiB(A, G.B);
-            console.log("GEGENSTELLE Werk von A („bau mir ein haus“) → im Bild bei B: " + W.s + " s · " + W.neu.length + " Werke · bei B " + W.beiB + " · im Kegel " + W.imKegel);
-            if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
-            // DIE KUNDE (geteilter-sinn#2): B geht, A tut am Messort dorf (scripts/lib/welt-orte.cjs) 10 Taten, ein frisches B kommt —
-            // die Kunde reist im Stand der Welt; die wachsende Siedlung bleibt dem Werk-Leser fern
-            await G.abbau();
-            G = null;
-            await A.evaluate(() => (window.__anazhAutoSettlement = true));
-            const dorf = require("./welt-orte.cjs").messort("dorf");
-            await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
-            const kunde = await kundeTaten(A);
-            console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
-            G = await oeffne(browser, A, { url, nullRenderer, viewport: { width: 640, height: 400 }, vorSeite: [pumpe] });
             const KB = await kundeBeiB(G.B, kunde);
             console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + (KB.fehlt ? " · " + KB.fehlt : ""));
             if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1 && KB.aktenMitWer >= 1)) rot.push("Kunde");
+            await stellePose(A, start);
+            const W = await werkBeiB(A, G.B);
+            console.log("GEGENSTELLE Werk von A („bau mir ein haus“) → im Bild bei B: " + W.s + " s · " + W.neu.length + " Werke · bei B " + W.beiB + " · im Kegel " + W.imKegel);
+            if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
             if (process.argv.includes("--selbsttest")) {
                 // die Mutante: B ohne Broker (der alte Lauf der Station, ein Gerät) — oeffne muss beim Namen fallen
                 const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", frist: 5000 }).then(

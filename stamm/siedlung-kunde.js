@@ -9,7 +9,7 @@ class AnazhRealm_siedlung_kunde {
     }
 
     // DER AUGENZEUGE (kunde-core.js `erzaehlt`, n 0): was einer sah, erinnert er aus erster Hand — Wer · Was · Wo am Ort der
-    // Tat (das EINE Gedächtnis, `_creatureRemember`); bis 1.12. erinnerte er nur `{ von: "spieler" }`.
+    // Tat (das EINE Gedächtnis, `_creatureRemember`); bis 1.12. erinnerte er nur, dass es der Spieler war.
     _kundeGesehen(o) {
         const K = globalThis.__kundeCore;
         return K.erzaehlt(K.akte(this.state.spielZeit, o, this.state.player, "ui.schoepfer-2"), 0);

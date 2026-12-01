@@ -1,5 +1,5 @@
-Stations-Kandidat gegenstelle-1 — die zweite Gegenstelle der Sitzung (Diff gegen origin/punkte-maschine 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8, Zweig `punkte-maschine`)
-Gilt unverändert an der Spitze 566642a91d0abe5d112f05d0013b28a4a884ea56 (1.12.): k2-erleben.js und k2-zusammenspiel.js dort byte-gleich mit 3eaddede.
+Stations-Kandidat gegenstelle-1 — die zweite Gegenstelle der Sitzung (Diff gegen origin/punkte-maschine bcc49f836c19cb2a458e6975c752630bb29db36b, Zweig `punkte-maschine`)
+Neu geschrieben 1.12. an der Spitze bcc49f83 (`git apply --check` sauber); Kopf-1-Teil wie an 3eaddede/566642a9, dazu S2 von geteilter-sinn (unten).
 
 Wurzel (gemessen, nicht vermutet): die drei Richter lasen „state.p2p.peers 0 — ein Gerät, kein Broker“. Das Spiel trägt B: zwei Seiten
 am save-server, ein signaling-server, B in frischem Browser-Kontext → A 1 Peer (11,6 s Probe); über den Weg des Spielers (A teilt die
@@ -19,11 +19,19 @@ Je Leiter:
   Sekunden bis das Werk im Kegel der Kamera von B steht), Bildpaar als Beleg; S3–S6 unverändert.
 - erleben.kopplung.geteilter-sinn (k2-zusammenspiel.js): sek 8 → 60; S1 spurGleich aus tatSpur („voxel carve“ an A → Edits und Boden
   bei B byte-gleich), zeuge.spieler = 1 + Peers; der Fächer der Taten (A: reist die Tat) bleibt; S2–S7 nennen die Spieler-Zahl richtig.
+  S2 (Kopf 2, das Buch der Kunde): EINE Gegenstelle für S1 und S2 — A tut im Dorf der Station (`dorf`) 10 Taten neben einem Bewohner,
+  EHE B kommt (`kundeTaten`: je ein Schlag des Spielers, `damageCreature` Quelle "player"); B tritt bei und geht an den Ort
+  (`kundeBeiB`); werte.taten und werte.richtigAnteil (Anteil der Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt, kunde-core.js
+  `nenntRichtig`), zeuge.zeugen = Bewohner von B mit Gedächtnis „gewalt“, zeuge.aktenMitWer = Akten des Orts bei B mit Wer und Wo.
+  Soll, Zeuge, Täter- und Leser-Text der Sprosse unverändert. Ohne B oder ohne Taten bleibt die alte nicht-Zeile, mit dem Grund.
 
+Der Wert, den der Richter von S2 liest (node-Lauf der Leser, die die Station ruft, `node scripts/lib/gegenstelle.cjs --selbsttest`, Null-Rezept):
+vorher (WIP ba0327b3, ohne stamm/siedlung-kunde.js) Zeugen bei B 0 von 22 Bewohnern, richtigAnteil 0 (0 von 10) · nachher Zeugen bei B
+32 von 42 (Probe am Ort) bzw. 5–6 von 6 (Selbstlauf), richtigAnteil 1 (10 von 10), Akten mit Wer und Wo 10 · Mutante „anderer Täter“ → 0 von 10 ✅.
 Selbstlauf der Linse headless (Null-Rezept, Mechanik): A allein 0 Peers · B frisch → Gast 4 945–6 420 ms · Spur gleich 1 (379–543 ms) ·
 Werk von A → im Bild bei B 0,85–1,65 s · Leib-Latenz p95 603 / Median 137 ms (20 Proben, Null-Rezept gepumpt, keine Gerätezahl) · Selbsttest B ohne Seite → ROT beim Namen ✅.
 
-Wände: `node punkte.cjs liste` gefahren (Baum meisterkarte-quelle aus 3eaddede, Kandidat eingespielt): Basis „1976 Stationen · 420
+Wand `liste` am neuen Kandidaten (bcc49f83) NICHT gefahren: sie holt `origin` im Baum der Punkte, der Baum hier ist ein Auszug (git archive, 17 GB Spitze). Am Kopf-1-Teil: `node punkte.cjs liste` gefahren (Baum meisterkarte-quelle aus 3eaddede, Kandidat eingespielt): Basis „1976 Stationen · 420
 Kriterien · fehlt 15 · Fehler 2" = Kandidat, dieselben zwei Fehler (die bekannten HAKEN der Wand gelaende.K2); der Unterschied der
 Listen trägt nur die gewollten Zeilen (gemeinsam „Sitzung ≤ 60 s · 1 min", der neue Lauf-Text). Deckel: jede Leiter ≤ 60 s (B bootet
 am Gerät warm im Browser der Sitzung). Kein Fächer in node: die Leser laufen in den echten Seiten A und B.

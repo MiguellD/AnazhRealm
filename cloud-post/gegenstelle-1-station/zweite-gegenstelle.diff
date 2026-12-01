@@ -1,6 +1,6 @@
 --- a/meisterkarte-quelle/punkte/stationen/k2-erleben.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
-@@ -788,13 +788,15 @@
+@@ -796,13 +796,15 @@
      );
  
      // ─────────── erleben.spieler.gemeinsam — Viele Menschen, EINE Welt ───────────
@@ -20,7 +20,7 @@
              pfad: ["scripts/werkbank.cjs", "stamm/dirigent-kern.js", "stamm/netz-p2p.js"],
              welt: [{ wort: "peer_bilder", ab: 1, was: "Bilder, in denen ein Peer-Leib der Sitzung stand" }],
              sprossen: {
-@@ -844,14 +846,34 @@
+@@ -852,14 +854,34 @@
              },
              lauf: async function gemeinsamLauf(H, P, L) {
                  const z = await L.ev("const p2p = r.state.p2p || {}; return { peers: p2p.peers instanceof Map ? p2p.peers.size : 0, an: !!p2p.enabled, verbunden: !!p2p.connected, raum: p2p.room || null };");
@@ -62,7 +62,7 @@
              },
          })
      );
-@@ -1697,13 +1719,15 @@
+@@ -1705,13 +1727,15 @@
      );
  
      // ─────────── erleben.schoepfen.teilen — Teilen und offene Bibliothek ───────────
@@ -80,7 +80,7 @@
              bestehend: [1],
              pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/speicher-welten.js", "stamm/speicher-laden.js", "stamm/werkstatt-vorschau.js", "spec/abnahme/*"],
              welt: [{ wort: "gelesen", ab: 1, was: "Leser der Welt, die die Probe las (Peers, Bibliothek, Welten)" }],
-@@ -1737,8 +1761,27 @@
+@@ -1745,8 +1769,27 @@
                  L.zeile("teilen Welt " + JSON.stringify(t));
                  const such = require("fs").readdirSync("spec/abnahme").filter((f) => /such/i.test(f)).length;
                  await L.je(2, async () => {
@@ -126,38 +126,54 @@
                  mess: async function (H, U, M) {
                      const S = (fn, a) => H.seite("return await (" + String(fn) + ")(r, T, " + JSON.stringify(a || {}) + ");");
                      const kurz = (e) => String((e && e.message) || e).slice(0, 220);
-@@ -6452,9 +6452,29 @@
+@@ -6452,9 +6452,45 @@
                      }
                      const roh = {};
                      const z = { spieler: w.spieler || 0, peers: w.peers || 0, legenden: w.legenden || 0, zeugen: w.zeugen || 0, bewohner: w.bewohner || 0, akten: w.akten || 0, aktenMitWer: w.aktenMitWer || 0, tatReist: w.tatReist ? 1 : 0, p2pFelder: w.p2pFelder, fehler: w.fehler };
 -                    const allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
 +                    let allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
                      for (const nr of Object.keys(U)) roh[nr] = { werte: { spieler: z.spieler, legenden: z.legenden }, zeuge: z };
-                     if (U[1]) {
-+                        // DIE ZWEITE GEGENSTELLE (scripts/lib/gegenstelle.cjs `oeffne`): B mit frischem Profil tritt über den Weg des Spiels bei
-+                        // (A teilt die Welt, B gibt den Code in den Chat); A gräbt im Gespräch („voxel carve“, dslRun → Netz), B trägt
-+                        // dieselbe Spur — die Edits und der Boden an jedem Edit (`tatSpur`); spurGleich = 1 nur, wenn beide Seiten byte-gleich
-+                        let spur = null;
++                    // DIE ZWEITE GEGENSTELLE (scripts/lib/gegenstelle.cjs `oeffne`): B mit frischem Profil tritt über den Weg des Spiels bei
++                    // (A teilt die Welt, B gibt den Code in den Chat). S2 zuerst an A: die Station steht im Dorf (`dorf`), A tut 10 Taten
++                    // neben einem Bewohner, EHE B kommt (`kundeTaten`) — die Kunde reist im Stand der Welt, B hört sie an ihrem Ort
++                    const GSL = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
++                    const page = U[1] || U[2] ? await H.cdp() : null;
++                    let G = null;
++                    let kunde = null;
++                    if (U[2])
 +                        try {
-+                            const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
-+                            const page = await H.cdp();
-+                            const G = await GS.oeffne(H.browser, page);
++                            kunde = await GSL.kundeTaten(page);
++                        } catch (e) {
++                            z.kunde = kurz(e);
++                        }
++                    if (U[1] || U[2])
++                        try {
++                            G = await GSL.oeffne(H.browser, page);
 +                            H.ende.push(() => G.abbau());
 +                            z.peers = G.a.peers;
 +                            z.spieler = 1 + G.a.peers;
-+                            allein = z.spieler + " Spieler in der Sitzung (" + G.a.peers + " Gegenstelle über den Weg des Spiels, scripts/lib/gegenstelle.cjs)";
-+                            spur = await GS.tatSpur(page, G.B);
-+                            z.spurMs = spur.ms;
 +                            z.gesteMs = G.gesteMs;
++                            allein = z.spieler + " Spieler in der Sitzung (" + G.a.peers + " Gegenstelle über den Weg des Spiels, scripts/lib/gegenstelle.cjs)";
 +                        } catch (e) {
 +                            z.gegenstelle = kurz(e);
 +                        }
+                     if (U[1]) {
++                        // A gräbt im Gespräch („voxel carve“, dslRun → Netz), B trägt dieselbe Spur — die Edits und der Boden an jedem Edit
++                        // (`tatSpur`); spurGleich = 1 nur, wenn beide Seiten byte-gleich
++                        let spur = null;
++                        if (G)
++                            try {
++                                spur = await GSL.tatSpur(page, G.B);
++                                z.spurMs = spur.ms;
++                            } catch (e) {
++                                z.gegenstelle = kurz(e);
++                            }
 +                        roh[1].werte.spieler = z.spieler;
 +                        roh[1].zeuge = z;
                          // S1 AM FÄCHER (M4): jede Tat der Welt (die Effekte der DSL, stamm/feld-dsl.js:946) × Spieler A und B. A: reist die Tat ins
                          // Netz (sie steht nicht in NON_BROADCASTABLE_OPS, stamm/speicher-laden.js:1322 — derselbe Leser wie das Laden)? B: die
                          // Spur am Ort bei einer Gegenstelle — ohne Gegenstelle nennt die Adresse ihr Fehlen
-@@ -6479,9 +6499,14 @@
+@@ -6479,13 +6515,33 @@
                              z.taten = R1g.werte.taten;
                              z.reisenAnteil = R1g.werte.reisenAnteil;
                              z.akte = R1g.akte;
@@ -174,3 +190,23 @@
                          }
                          roh[1].auge = await M.auge("erleben-geteilt-s1", { ort: "wiese" });
                      }
+-                    if (U[2]) roh[2].nicht = allein + "; kein Bewohner erzählt eine Tat (" + z.zeugen + " Zeugen mit Gedächtnis „gewalt“, " + z.akten + " Akten, davon " + z.aktenMitWer + " mit Wer und Wo)";
++                    if (U[2]) {
++                        // S2 BEI B (gegenstelle.cjs `kundeBeiB`): B an den Ort der Taten; die Zeugen = Bewohner von B mit Gedächtnis „gewalt“,
++                        // richtigAnteil = Anteil der 10 Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt (kunde-core.js `nenntRichtig`)
++                        let KB = null;
++                        if (G && kunde)
++                            try {
++                                KB = await GSL.kundeBeiB(G.B, kunde);
++                            } catch (e) {
++                                z.kundeB = kurz(e);
++                            }
++                        if (KB && !KB.fehlt) {
++                            roh[2].werte = { spieler: z.spieler, legenden: z.legenden, taten: KB.taten, richtigAnteil: KB.richtigAnteil };
++                            roh[2].zeuge = Object.assign({}, z, { zeugen: KB.zeugen, bewohner: KB.bewohner, akten: KB.akten, aktenMitWer: KB.aktenMitWer, richtig: KB.richtig, ort: KB.ort });
++                            if (KB.richtigAnteil < 1) roh[2].taeter = "die Zeugen bei B nennen " + KB.richtig + " von " + KB.taten + " Taten (" + KB.zeugen + " Zeugen, " + KB.aktenMitWer + " Akten mit Wer und Wo)";
++                        } else roh[2].nicht = allein + "; kein Bewohner erzählt eine Tat (" + z.zeugen + " Zeugen mit Gedächtnis „gewalt“, " + z.akten + " Akten, davon " + z.aktenMitWer + " mit Wer und Wo)" + (z.kunde || z.kundeB || (KB && KB.fehlt) ? " — " + (z.kunde || z.kundeB || KB.fehlt) : "");
++                    }
+                     for (const nr of [3, 4]) if (U[nr]) roh[nr].nicht = allein + " — " + (nr === 3 ? "10² Spieler" : "10⁴ Spieler") + " in einer Stadt sind nicht erzeugbar";
+                     for (const nr of [5, 6, 7]) if (U[nr]) roh[nr].nicht = allein + "; die Welt kennt keine Legende (" + z.legenden + " Leser)";
+                     return { sprossen: roh };
