@@ -2684,6 +2684,55 @@ class AnazhRealm_stoff_material {
             .mul(1 / Math.PI);
     }
 
+    // DIE TAFEL DER TÖNE JE GESTEIN (archiv#2, der Fels der Ferne): `GESTEIN_TON_TEXEL` Texel über die Bank-Fläche s von der Basis
+    // der Schichtfolge bis zur Unterkante ihrer obersten Lage (je Texel das Mittel `felsMittel` des Gesteins `gesteinAn` an seiner
+    // Mitte; am Rand geklemmt: darunter das Grundgebirge, darüber die oberste Lage), Float, ohne Filter. Sie füllt sich, wenn die
+    // Geologie der Welt wechselt (gelaende-core `felsGeologie` ist je Erbgut EIN Objekt) — im Takt der Uniforms `s0`/`s1`; ohne Folge
+    // der Lagen trägt sie das Mittel der Palette (`FELS_STOFF.mittel`).
+    _gesteinTonFern(T) {
+        if (this._gesteinTon) return this._gesteinTon;
+        const GK = globalThis.__gelaendeCore;
+        const W = AnazhRealm.GESTEIN_TON_TEXEL;
+        const tex = new THREE.DataTexture(new Float32Array(W * 4), W, 1, THREE.RGBAFormat, THREE.FloatType);
+        tex.name = "gestein-ton";
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.generateMipmaps = false;
+        const z = { tex, G: null, a: 0, b: 1 };
+        const fuellen = () => {
+            const G = GK.felsGeologie(this._gelaende());
+            if (G === z.G) return;
+            z.G = G;
+            const FS = AnazhRealm.FELS_STOFF;
+            const F = G.folge;
+            const lo = F && F.length ? F[F.length - 1][0] : 0,
+                hi = F && F.length ? F[0][0] : 1;
+            const rand = Math.max(1, (hi - lo) * 0.02);
+            z.a = lo - rand;
+            z.b = hi + rand;
+            const ton = {},
+                d = tex.image.data;
+            for (let i = 0; i < W; i++) {
+                const f = GK.gesteinAn(G, z.a + ((i + 0.5) * (z.b - z.a)) / W);
+                const c = f === null ? FS.mittel : ton[f] || (ton[f] = GK.felsMittel(GK.gesteinBasis(FS.basis, f)));
+                d[4 * i] = c[0];
+                d[4 * i + 1] = c[1];
+                d[4 * i + 2] = c[2];
+                d[4 * i + 3] = 1;
+            }
+            tex.needsUpdate = true;
+        };
+        fuellen();
+        this._gesteinTon = {
+            tex,
+            s0: T.uniform(z.a).onRenderUpdate(() => (fuellen(), z.a)),
+            s1: T.uniform(z.b).onRenderUpdate(() => (fuellen(), z.b)),
+        };
+        return this._gesteinTon;
+    }
+
     // DAS GITTER DER LICHT-KARTE (`LICHT_KARTE`): Halb-Float RGBA, n × 3n — die Bänder d0 (Zeilen 0…n−1), d1, c —, linear gefiltert,
     // am Rand geklemmt (die Rand-Zellen jedes Bands tragen 0).
     static _lichtKarteNeu(TSL) {
@@ -3535,6 +3584,13 @@ class AnazhRealm_stoff_material {
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
+            // DER TON DER FERNE JE GESTEIN (archiv#2): wo das Netz den Fels nicht trägt (der Fern-Ring), trägt der Fels das Mittel des
+            // Stoffs SEINER Lage — die Bank-Fläche s des Pixels (gelaende-core `felsBankFlaeche`, dasselbe Gesetz wie der Vertex) liest
+            // die Tafel der Töne (`_gesteinTonFern`: je s das Mittel `felsMittel` des Gesteins `gesteinAn`); ohne Folge der Lagen trägt
+            // die Tafel das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
+            const _tonT = this._gesteinTonFern(_T);
+            const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
+            const _tonFern = _T.texture(_tonT.tex, _T.vec2(_sFern.sub(_tonT.s0).div(_tonT.s1.sub(_tonT.s0)), 0.5)).rgb;
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k, grund]) => {
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k, grund });
@@ -3561,7 +3617,7 @@ class AnazhRealm_stoff_material {
                 _gate
             );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
-            const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
+            const _felsGrund = felsImVertex ? albedo : _tonFern;
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
@@ -3571,9 +3627,7 @@ class AnazhRealm_stoff_material {
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
             // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
             // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)
-            const _grund = felsImVertex
-                ? albedo
-                : _T.mix(albedo, _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]), _screeW.mul(_gRock));
+            const _grund = felsImVertex ? albedo : _T.mix(albedo, _tonFern, _screeW.mul(_gRock));
             let _out = _grund.mul(_T.mix(_T.float(1), _kornFern, _kornW));
             _out = _T.mix(_out, _rockCol, _rockW.mul(_gRock));
             // Moos + Ton/Korn/Kavität aus dem EINEN Substanz-Kern (wie Werke + Rinde); die Geologie-Basis
@@ -4272,6 +4326,11 @@ class AnazhRealm_stoff_material {
 _stammZonen(AnazhRealm, [AnazhRealm_stoff_material]);
 
 // ===== ATLAS · Stoff/material — Außen-Konstanten =====
+// DIE TAFEL DER TÖNE JE GESTEIN (`_gesteinTonFern`, archiv#2): 1 024 Texel über die Mächtigkeit der Schichtfolge — an der Heimat
+// (9,4 m) 1,1 cm je Texel, an der mächtigsten der 40 Land-Säulen der Prüfbühne (379 m, 8 Lagen) 0,39 m: die Grenze der Lage liegt im
+// Fern-Ring (ab 172,8 m) unter einem Pixel.
+AnazhRealm.GESTEIN_TON_TEXEL = 1024;
+
 // DER LICHT-POOL (K11, `_leuchtTakt`, `_leuchtStoff`): `plaetze` Punktlicht-Plätze ab dem Boot (eine feste Zahl geteilter
 // Uniforms — ein Wechsel der Quellen baut kein Programm) an den Leuchtquellen im `umkreisM` um das Auge, deren Reichweite ihm
 // am nächsten kommt (das Licht des Auges, ein Feuer 9 m, eine Laterne 12 m, ein Tor 14 m), neu gewählt je `wahlS` Sekunden

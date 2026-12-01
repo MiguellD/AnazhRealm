@@ -18,6 +18,7 @@
 //   schichtfolgeAn(S, tiefeM, aus)          → die Lage an einer Tiefe
 //   schichtfolgeBei(S, L, x, y, z, aus)     → die Lage und die BANK (Episode) an einem Punkt der Welt
 //   schichtGrundS(S)                        → die Basis der Schichtfolge als Bank-Fläche s (das Grundgebirge darunter)
+//   schichtFolgeS(S)                        → die Folge der Lagen von oben: [Unterkante s, Fazies] (die Gesteinsart je Lage, archiv#2)
 (function (root) {
     "use strict";
     const gelaende = () => {
@@ -243,9 +244,18 @@
     const BANK_SEQUENZ = Object.freeze({ vonMa: 0.01, bisMa: 3 });
     // DIE BASIS DER SCHICHTFOLGE als Bank-Fläche s (archiv#3): der Kopf minus die Mächtigkeit — darunter das Grundgebirge, das der Fels
     // ohne Bank zeichnet (gelaende-core `felsGeologie(L).grund`, die Welt legt die Zahl in ihr Erbgut: `erbgut.schicht.grundS`).
-    // Dieselbe Grenze wie `schichtfolgeAn` (Tiefe ≥ `grund.obenM` ⇔ s ≤ datumY − grund.obenM).
+    // Dieselbe Grenze wie `schichtfolgeAn` (Tiefe ≥ `grund.obenM` ⇔ s ≤ datumY − grund.obenM). Die Säule ohne Lage (alles
+    // abgetragen) ist ganz Grundgebirge — auch über dem Kopf, wo `schichtfolgeAn` sonst die oberste Lage nennt: ihre Basis liegt über jeder Bank.
+    const SCHICHT_OHNE_LAGE = 1e9;
     function schichtGrundS(S) {
-        return S.datumY - S.grund.obenM;
+        return S.lagen.length ? S.datumY - S.grund.obenM : SCHICHT_OHNE_LAGE;
+    }
+    // DIE FOLGE DER LAGEN als Bank-Flächen (archiv#2: die Gesteinsart je Lage): je Lage von oben ihre Unterkante s = datumY − untenM und
+    // ihre Fazies — die Welt legt sie neben die Basis in ihr Erbgut (`erbgut.schicht.folge`), gelaende-core `felsGeologie` liest sie
+    // (`gesteinAn`: die oberste Lage trägt auch das Abgetragene über dem Kopf, unter der letzten das Grundgebirge). Die Unterkante der
+    // untersten ist die Basis (`schichtGrundS`).
+    function schichtFolgeS(S) {
+        return S.lagen.map((l) => [S.datumY - l.untenM, l.fazies]);
     }
     const _bank = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
     function schichtfolgeBei(S, L, x, y, z, aus) {
@@ -481,6 +491,7 @@
         schichtfolgeAn: schichtfolgeAn,
         schichtfolgeBei: schichtfolgeBei,
         schichtGrundS: schichtGrundS,
+        schichtFolgeS: schichtFolgeS,
         FOSSIL: FOSSIL,
         formenBaum: formenBaum,
         fossilBei: fossilBei,

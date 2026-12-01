@@ -4683,7 +4683,57 @@
     // Fein-Term des Shaders, dieselbe Uniform je Bild), schicht-core `schichtfolgeBei` (dieselbe Fläche).
     const FELS_OHNE_GRUND = -1e9;
     const FELS_GRUND_PAKET = -7919; // das Paket des Grundgebirges: EIN Körper, seine Ziehungen (Helligkeit, Klüfte) gelten überall gleich
-    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, grund: FELS_OHNE_GRUND });
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, grund: FELS_OHNE_GRUND, folge: null });
+    // DIE GESTEINSART JE LAGE (karte2.planet.zeit.archiv#2: „Gesteinsart je Lage“): jede Lage der Schichtfolge trägt das Gestein ihres
+    // Ablagerungsmilieus (schicht-core `SCHICHT_FAZIES`: Meer fern der Küste → Kalkstein, Küste → Sandstein, Tiefsee → Tonstein, Salzpfanne
+    // → Evaporit, Düne → Dünensandstein, Sumpf → Kohle), darunter das Grundgebirge. Die Farbe je Gestein ist die Munsell-Notation der
+    // Formation, die am Colorado-Plateau dieses Milieu trägt (Grand Canyon, McKee 1969/1982; Beus & Morales 2003): Kaibab-Kalk 10YR 8/2,
+    // Tapeats-Sandstein 5YR 5/4, Bright-Angel-Schiefer 5GY 6/1, Gips der Moenkopi-Formation N 9, Coconino-Dünensandstein 10YR 7/4, Kohle N 2,
+    // Vishnu-Schiefer des Grundgebirges 5YR 3/1 (sRGB nach der Renotation, Newhall 1943). Die Töne fallen mit EINEM Faktor ins Natur-Band
+    // des Felsens (der hellste Kalk auf `FELS.grundMax`): die Leuchtdichten zueinander bleiben die der Formationen — der Kalk hell über
+    // dem dunklen Schiefer, wie das Kliff des Kaibab über dem Grundgebirge der Inneren Schlucht. Die Welt legt die Folge der Lagen in
+    // ihr Erbgut (`erbgut.schicht.folge`: je Lage von oben ihre Unterkante als Bank-Fläche s und ihre Fazies, schicht-core
+    // `schichtFolgeS`); ohne erzählte Geschichte (die Foundry, das Studio) trägt der Fels den Grundton der Palette.
+    const GESTEIN = Object.freeze({
+        karbonat: Object.freeze({ munsell: "10YR 8/2", srgb: 0xd2c7b3 }),
+        klastisch: Object.freeze({ munsell: "5YR 5/4", srgb: 0x947159 }),
+        tiefsee: Object.freeze({ munsell: "5GY 6/1", srgb: 0x93978a }),
+        evaporit: Object.freeze({ munsell: "N 9", srgb: 0xe8e8e8 }),
+        aeolisch: Object.freeze({ munsell: "10YR 7/4", srgb: 0xc4a67c }),
+        kohle: Object.freeze({ munsell: "N 2", srgb: 0x323232 }),
+        grund: Object.freeze({ munsell: "5YR 3/1", srgb: 0x4d4440 }),
+    });
+    const _gesteinLin = (() => {
+        const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const roh = {};
+        for (const k of Object.keys(GESTEIN)) {
+            const h = GESTEIN[k].srgb;
+            roh[k] = [lin(((h >> 16) & 255) / 255), lin(((h >> 8) & 255) / 255), lin((h & 255) / 255)];
+        }
+        const Yk = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const f = FELS.grundMax / Yk(roh.karbonat); // der Kalk (das Kliff des Kaibab) trägt den hellsten Grundton des Felsens
+        const aus = {};
+        for (const k of Object.keys(roh)) aus[k] = Object.freeze(roh[k].map((v) => v * f));
+        return Object.freeze(aus);
+    })();
+    // die Lage an der Bank-Fläche s: die Fazies der Folge (von oben: die erste, deren Unterkante s nicht übersteigt — die oberste trägt
+    // auch das Abgetragene darüber), unter der letzten das Grundgebirge; ohne Folge null (die Palette)
+    function gesteinAn(G, s) {
+        const F = G.folge;
+        if (!F) return null;
+        for (let k = 0; k < F.length; k++) if (s >= F[k][0]) return F[k][1];
+        return "grund";
+    }
+    // der Stoff eines Gesteins: die drei Töne aus seinem Grundton (`felsBasis`), die Erde des Anschnitts aus der Palette `B`
+    const _gesteinMemo = new WeakMap();
+    function gesteinBasis(B, fazies) {
+        let m = _gesteinMemo.get(B);
+        if (!m) _gesteinMemo.set(B, (m = {}));
+        if (m[fazies]) return m[fazies];
+        const c = _gesteinLin[fazies];
+        if (!c) throw new Error("gesteinBasis: kein Gestein für die Fazies " + fazies + " (GESTEIN, archiv#2)");
+        return (m[fazies] = felsBasis(c, null, null, B.erde ? B.erde.dirt : null));
+    }
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
         if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
@@ -4696,9 +4746,22 @@
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         if (sch != null && !Number.isFinite(sch.grundS))
             throw new Error("felsGeologie: das Erbgut trägt die Schichtfolge ohne Basis (schicht.grundS, archiv#3)");
+        if (sch != null && !Array.isArray(sch.folge))
+            throw new Error("felsGeologie: das Erbgut trägt die Schichtfolge ohne die Folge ihrer Lagen (schicht.folge, archiv#2)");
         const grund = sch != null ? sch.grundS : FELS_OHNE_GRUND;
+        let folge = null;
+        if (sch != null) {
+            for (let k = 0; k < sch.folge.length; k++) {
+                const [u, f] = sch.folge[k];
+                if (!Number.isFinite(u) || !_gesteinLin[f] || f === "grund" || (k > 0 && !(u < sch.folge[k - 1][0])))
+                    throw new Error("felsGeologie: die Folge der Lagen ist keine Folge von oben (Unterkante s, Fazies) — Lage " + k + " (archiv#2)");
+            }
+            if (sch.folge.length && sch.folge[sch.folge.length - 1][0] !== grund)
+                throw new Error("felsGeologie: die unterste Lage endet nicht an der Basis der Schichtfolge (schicht.grundS, archiv#2)");
+            folge = Object.freeze(sch.folge.map((l) => Object.freeze([l[0], l[1]])));
+        }
         const m = Math.hypot(P.streichC, P.streichS);
-        if (!(faltung > 0) && !(m > 0)) G = sch == null ? FELS_GEO_HEIMAT : Object.freeze(Object.assign({}, FELS_GEO_HEIMAT, { grund }));
+        if (!(faltung > 0) && !(m > 0)) G = sch == null ? FELS_GEO_HEIMAT : Object.freeze(Object.assign({}, FELS_GEO_HEIMAT, { grund, folge }));
         else {
             const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
             const k = TAU / FALTUNG.lambda;
@@ -4709,6 +4772,7 @@
                 amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
                 k,
                 grund,
+                folge,
             });
         }
         _felsGeoMemo.set(L.erbgut, { sch, G });
@@ -5197,6 +5261,8 @@
         const F = FELS;
         const T = traegtSatz(fuss);
         const sy = bankYO(ZAHL, G, y, x * G.cs + z * G.sn);
+        // die Gesteinsart der Lage an der Bank-Fläche (archiv#2): ihr Stoff statt des Grundtons der Palette
+        if (G.folge) B = gesteinBasis(B, gesteinAn(G, sy));
         let L = null;
         if (T.tb > 0 || T.tf > 0 || T.tj > 0) {
             const w = F.fein.rausch * rauschRaum(x * F.fein.xz, (sy * F.fein.y) / F.bank, z * F.fein.xz);
@@ -10348,9 +10414,14 @@
         felsBankung: felsBankung,
         felsFein: felsFeinO,
         felsWelle: felsWelleO,
+        felsBankFlaeche: (o, G, x, y, z) => bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
         felsGeologie,
         felsEinfall,
         FELS_GEO_HEIMAT,
+        FELS_GRUND_PAKET,
+        GESTEIN,
+        gesteinAn,
+        gesteinBasis,
         FALTUNG,
         grossTerm,
         GROSS_FENSTER,

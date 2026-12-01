@@ -43,75 +43,45 @@ class AnazhRealm_gelaende_grube {
     // zeichnet Bänke nur, wo die Geschichte ablegte — unter der Basis der Schichtfolge liegt das Grundgebirge als EIN Körper (gelaende-core
     // `felsGeologie(L).grund`). Die Welt fragt ihre Schichtfolge EINMAL, im selben Takt wie den Anker der Sonne (`_sonnenAnkerFragen`:
     // nach dem ersten Weltbild, der Planet-Faden steht dann), und legt die Basis als Bank-Fläche s in ihr Erbgut
-    // (`erbgut.schicht.grundS`, schicht-core `schichtGrundS`): der Faden des Bodens bekommt dasselbe Erbgut (`state-update`), der
-    // Fein-Term des Shaders liest es je Bild (dieselbe Uniform der Geologie), die Station und das Graben lesen dieselbe Fläche. Eine
+    // (`erbgut.schicht.grundS`, schicht-core `schichtGrundS`), daneben die Folge ihrer Lagen (`folge`, die Gesteinsart je Lage, archiv#2):
+    // der Faden des Bodens bekommt dasselbe Erbgut (`state-update`), der Shader liest es je Bild (die Uniforms der Geologie), die
+    // Station und das Graben lesen dieselbe Fläche. Eine
     // Antwort nach dem Welt-Wechsel gehört der alten Welt und schreibt nichts (die Frage fällt mit der Welt, `WELT_GRENZE`).
     _schichtGrundFragen() {
         if (this._schichtGrundFrage) return this._schichtGrundFrage.p;
         const frage = (this._schichtGrundFrage = { teil: this._gelaende().ort.teil });
         return (frage.p = this._schichtfolgeDerWelt("Fels").then(
-            (S) =>
-                this._schichtGrundFrage === frage &&
-                this._schichtGrundSetzen(globalThis.__schichtCore.schichtGrundS(S)),
+            (S) => this._schichtGrundFrage === frage && this._schichtGrundSetzen(S),
             (e) =>
                 this._schichtGrundFrage === frage &&
                 this._bruchMelden("FELS: die Schichtfolge der Welt antwortet nicht — " + String((e && e.message) || e))
         ));
     }
-    // Die Basis `grundS` (Bank-Fläche s) ins Erbgut der Welt: der Faden bekommt es (sein Chunk-Bau malt die Pakete in den Vertex,
-    // gelaende-core `felsStoff` → `felsGeologie`), und die Netze, deren Bank-Fläche unter die Basis reicht, bauen neu (Kosten an der
-    // Änderung: s = y + Einfallen × h1 + Falte — ein Netz ganz über der Basis bleibt stehen); der Fein-Term des Shaders liest die
-    // Uniform `_geo.grund` im nächsten Bild.
-    _schichtGrundSetzen(grundS) {
+    // Die Schichtfolge `S` ins Erbgut der Welt: die Basis `grundS` (Bank-Fläche s, darunter das Grundgebirge, archiv#3) und die Folge der
+    // Lagen (`folge`: Unterkante s und Fazies je Lage, die Gesteinsart, archiv#2) — der Faden bekommt es (sein Chunk-Bau malt Pakete
+    // und Gestein in den Vertex, gelaende-core `felsStoff` → `felsGeologie`), und jedes Netz baut neu: der Fels jedes Netzes trägt
+    // nun die Farbe seiner Lage statt des Grundtons der Palette (EINMAL je Welt, die Frage fällt mit ihr); der Fein-Term und der Ton
+    // der Ferne im Shader lesen die Uniforms der Geologie im nächsten Bild.
+    _schichtGrundSetzen(S) {
+        const K = globalThis.__schichtCore;
         const E = this._erbgut();
-        if (E.schicht && E.schicht.grundS === grundS) return;
-        const alt = E.schicht ? E.schicht.grundS : -Infinity;
-        E.schicht = Object.freeze({ grundS });
+        const grundS = K.schichtGrundS(S),
+            folge = K.schichtFolgeS(S);
+        if (E.schicht && E.schicht.grundS === grundS && JSON.stringify(E.schicht.folge) === JSON.stringify(folge))
+            return;
+        E.schicht = Object.freeze({ grundS, folge: Object.freeze(folge.map((l) => Object.freeze(l))) });
         this._voxelZustandPost({ type: "state-update", delta: { erbgut: E } });
-        const G = globalThis.__gelaendeCore.felsGeologie(this._gelaende());
-        const [lo, hi] = [Math.min(alt, grundS), Math.max(alt, grundS)];
-        // die Bank-Fläche eines Netzes (Kasten x0…x1, y0…y1, z0…z1) überdeckt die Spanne, in der sich das Gesetz änderte
-        const reicht = (x0, x1, y0, y1, z0, z1) => {
-            let [h0, h1] = [Infinity, -Infinity];
-            for (const x of [x0, x1])
-                for (const z of [z0, z1]) {
-                    const h = x * G.cs + z * G.sn;
-                    [h0, h1] = [Math.min(h0, h), Math.max(h1, h)];
-                }
-            const a = Math.abs(G.amp);
-            const s0 = y0 + Math.min(G.te * h0, G.te * h1) - a,
-                s1 = y1 + Math.max(G.te * h0, G.te * h1) + a;
-            return s0 <= hi && s1 >= lo;
-        };
         const st = this.state;
         let n = 0;
         if (st.voxelChunks && st.voxelChunks.size) {
             if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
-            for (const [key, ch] of st.voxelChunks) {
-                const m = ch && ch.mesh;
-                const g = m && m.geometry;
-                if (!g) continue;
-                if (!g.boundingBox) g.computeBoundingBox();
-                const b = g.boundingBox,
-                    p = m.position;
-                if (reicht(b.min.x + p.x, b.max.x + p.x, b.min.y + p.y, b.max.y + p.y, b.min.z + p.z, b.max.z + p.z)) {
+            for (const [key, ch] of st.voxelChunks)
+                if (ch && ch.mesh && ch.mesh.geometry) {
                     st.dirtyVoxelChunks.add(key);
                     n++;
                 }
-            }
         }
-        if (st.voxelMeshCache)
-            for (const [key, mc] of st.voxelMeshCache) {
-                const q = mc && mc.positions;
-                if (!q) continue;
-                let [x0, x1, y0, y1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
-                for (let i = 0; i < q.length; i += 3) {
-                    [x0, x1] = [Math.min(x0, q[i]), Math.max(x1, q[i])];
-                    [y0, y1] = [Math.min(y0, q[i + 1]), Math.max(y1, q[i + 1])];
-                    [z0, z1] = [Math.min(z0, q[i + 2]), Math.max(z1, q[i + 2])];
-                }
-                if (reicht(x0, x1, y0, y1, z0, z1)) st.voxelMeshCache.delete(key);
-            }
+        if (st.voxelMeshCache) st.voxelMeshCache.clear();
         this._schichtGrundNeu = n;
     }
     // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
