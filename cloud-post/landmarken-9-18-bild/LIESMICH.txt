@@ -1,0 +1,31 @@
+# landmarken-9 Kopf 18 — das Bild der Sprosse leben.pflanzen.arten#3 (ZWISCHENSTAND)
+
+Der Dreier `dreier-wiese.png`: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleicher Ort, gleiche Kamera (die Kamera des Spiels an der
+Mess-Wiese, `bild:wiese@0.5`, Sommer, Mittag), echte GPU.
+
+| Datei | Quelle |
+|---|---|
+| `referenz-waldrand-merfeld.jpg` | dichte.1, Bestandestyp Waldrand (anker INDEX 022): „Merfeld, Wildpferdebahn, Weg am Waldrand — 2014 — 0454“, Foto Dietmar Rabich, CC BY-SA 4.0, Wikimedia Commons |
+| `wiese-vorher.jpg` · `auge-vorher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/145a37d3.md` (Baum von main ff161c95, ohne arten#3), Radeon 890M, GRÜN |
+| `wiese-nachher.jpg` · `auge-nachher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/2ea321d6.md` (Baum von Kopf 17 8edd858d, arten#3), GTX 1050, GRÜN |
+
+Die zwei Läufer sind verschiedene Geräte (die Probe nimmt den freien); die Szene ist dieselbe Funktion von Ort, Uhr und Saat.
+
+## Was das Bild zeigt
+- Nachher stehen an der Waldkante die Arten aus der Saat: höhere Nadelbäume mit eigener Kronen-Gestalt und dunklem Schaft, wo vorher
+  die Pappel-Säulen und die runden Kronen der benannten Typen standen. Die Wiese bleibt frei (nächster Stamm 17,5 m).
+- Gegen die Referenz fehlt der ALTE BESTAND: das Foto trägt dicht stehende Starkstämme mit hohem Kronenansatz, das Spiel schlanke Stämme
+  mit tiefer Krone, weniger Stämme je Kante (das nächste Teilsystem, beim Namen: das Alter des Bestands).
+
+## Die Zahlen der Post 16:37 (gemessen am Bild, `kronenfarbe.py`, und am Gesetz, Wirt `wirtAmGesetz`)
+| Befund | vorher (145a37d3) | nachher (2ea321d6) | Band / Gesetz |
+|---|---|---|---|
+| 1 Farbe der Krone, fern (`auge`, Land y ≥ 640, Baum-Pixel ≥ 30 Luma unter dem Median 31 px) | Farbton 203° · Luma 49,7 · Sätt 0,44 | 202° · 48,7 · 0,45 | Referenz-Laub 71° (Merfeld) · 84–113° (dichte.1 #1 #2 #4 #6 #7) |
+| 1 Farbe der Krone, nah (`wiese`, rechte Waldkante) | 104° · Luma 50,2 | 101° · 48,5 | im Band |
+| 2 Deckung im Bild (`auge`) | 0,55 % der Landfläche | 0,63 % | — |
+| 2 Deckung im Gesetz (Keil ±40° um den Blick, 1–4 km, 3 000 Zellen, Σ π·T² ÷ Land) | 39,2 % | 38,0 % | Konsum Bild ÷ Gesetz 1,4 % → 1,7 % |
+| 3 die tiefste weiße Kuppe im Blick (gelaende-core `schnee` ≥ 0,9, Versatz 0) | x −3338 · z −4098, 4,3 km | — | 158 m über dem Meer, Luft 4,0 °C zur Sommer-Mitte, Mittag (Meer 21,5 °C); `SCHNEE.start` 140 m |
+
+Die Krone liest nah grün (im Band) und fern blau (203°): der Farbton kippt im Fern-Ring, nicht im Laub der Art. Die Deckung kommt im
+Fern-Blick zu 1,4–1,7 % an. arten#3 bewegt beide kaum (Farbton −1°, Deckung +0,08 Punkte): die neuen Arten stehen nah im Bild, fern
+nicht — sie sind die Spur der Sprosse (offen beim Namen: der Fern-Ring des Walds).
