@@ -1,5 +1,5 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
-index 9792885..73eed42 100644
+index 9792885..7e0444b 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
 @@ -35,6 +35,46 @@ const TECHNIK_AN = async (r, T, a, mit) => {
@@ -9,8 +9,8 @@ index 9792885..73eed42 100644
 +// DAS JAHR DER TECHNIK (mensch.wirtschaft.technik#2, zeit-sprung-1): der Leser ruft das Gesetz des Kerns beim Namen und rechnet nichts
 +// nach — je Saat 1 … a.saaten der Stand in Mitteleuropa (`technikStand`: je Technik ihr Jahr am Ort, `jahre`), die Pfadfolge (die
 +// Techniken in der Folge ihres Jahrs; plausibel, wenn jeder Vorgänger früher steht), die Streuung (je Technik Streuung ÷ Mittel ihrer
-+// Übernahme über die Saaten, der Median); dazu die Stadt am Messort, wie die Welt sie gebaut hat (der Stand ihres Plans im Jahr ihres
-+// Schnitts, `technik.jahr`). Trägt der Kern kein Jahr je Technik, steht `fehlt`
++// Übernahme über die Saaten, der Median); dazu die Stadt am Messort, wie die Welt sie gebaut hat (der Stand ihres Plans; mit dem Jahr
++// ihres Schnitts, `technik.jahr`, wenn ihr Akt ein Jahr nannte — ohne Jahr ist sie die Gegenwart). Trägt der Kern kein Jahr je Technik, steht `fehlt`
 +const TECHNIK_JAHR = async (r, T, a) => {
 +    const FC = globalThis.__fachwerkCore;
 +    const G = FC && FC.TECHNIK && FC.TECHNIK.graph;
@@ -43,7 +43,7 @@ index 9792885..73eed42 100644
 +    const sandChip = !!G.mikroprozessor && G.mikroprozessor.pfad === "elektronik" && sand("mikroprozessor");
 +    let stadt = null;
 +    for (const q of (r._bewohnerSiedlungen || new Map()).values())
-+        if (q && q.plan && q.plan.technik && q.plan.technik.jahre && (!stadt || q.plan.slots.length > stadt.n)) stadt = { n: q.plan.slots.length, jahr: q.plan.technik.jahr, stand: q.plan.technik.stand.length };
++        if (q && q.plan && q.plan.technik && Array.isArray(q.plan.technik.stand) && (!stadt || q.plan.slots.length > stadt.n)) stadt = { n: q.plan.slots.length, jahr: q.plan.technik.jahr, stand: q.plan.technik.stand.length };
 +    return { techniken: ids.length, pfadZahl: new Set(ids.map((k) => G[k].pfad)).size, pfade: folgen.size, unplausibel, streuung: cv.length ? cv[cv.length >> 1] : 0, ketten, sandChip, stadt };
 +};
  // DER FÄCHER DER TECHNIK (technik#1): die vier Dinge der Bauart — das Gesetz, die Adressen (20 Saaten + die Stadt am Messort), das
@@ -61,8 +61,8 @@ index 9792885..73eed42 100644
 +                return K.zahl(2, {
 +                    n: J.pfadZahl >= 5 ? J.techniken : 0,
 +                    werte: { pfade: J.pfade, streuung: Math.round(1000 * J.streuung) / 1000 },
-+                    beleg: J.techniken + " Techniken in " + J.pfadZahl + " Pfaden, 50 Saaten: " + J.pfade + " plausible Pfadfolgen (" + J.unplausibel + " ohne Folge der Vorgänger), Streuung der Übernahme " + J.streuung.toFixed(2) + (J.stadt ? "; die Stadt am Messort trägt " + J.stadt.stand + " Techniken im Jahr " + J.stadt.jahr : "; keine Stadt mit Stand am Messort"),
-+                    ...(J.stadt ? {} : { taeter: "die Stadt am Messort trägt keinen Stand im Jahr (fachwerk DORF technik.jahre)" }),
++                    beleg: J.techniken + " Techniken in " + J.pfadZahl + " Pfaden, 50 Saaten: " + J.pfade + " plausible Pfadfolgen (" + J.unplausibel + " ohne Folge der Vorgänger), Streuung der Übernahme " + J.streuung.toFixed(2) + (J.stadt ? "; die Stadt am Messort trägt " + J.stadt.stand + " Techniken" + (Number.isFinite(J.stadt.jahr) ? " im Jahr " + J.stadt.jahr : " (die Gegenwart der Welt)") : "; keine Stadt mit Stand am Messort"),
++                    ...(J.stadt ? {} : { taeter: "die Stadt am Messort trägt keinen Technik-Stand (fachwerk DORF technik.stand)" }),
 +                });
 +            });
              await K.schritt(3, async () => K.nicht(3, { n: dinge(), fehlt: "10³ Techniken als sichtbare Dinge: " + dinge() + " Bauformen der Häuser, keine hängt an einem Pfad" }));

@@ -5200,7 +5200,7 @@
         windmuehle:         { stoffe:[],        prozess:null, vor:['zimmerei','segel'],                        ofen:null, jahr:650, pfad:'energie' },
         destillation:       { stoffe:[],        prozess:null, vor:['glas','toepferei'],                        ofen:null, jahr:800, pfad:'stoff' },
         dreifelder:         { stoffe:[],        prozess:null, vor:['pflug'],                                   ofen:null, jahr:800, pfad:'nahrung' },
-        schiesspulver:      { stoffe:[],        prozess:null, vor:['holzkohle'],                               ofen:null, jahr:850, pfad:'chemie' },
+        schiesspulver:      { stoffe:[],        prozess:null, vor:['holzkohle'],                               ofen:null, jahr:850, pfad:'stoff' },
         kummet:             { stoffe:[],        prozess:null, vor:['viehzucht','gerben'],                      ofen:null, jahr:900, pfad:'verkehr' },
         kanalschleuse:      { stoffe:[],        prozess:null, vor:['zimmerei','kalkmoertel'],                  ofen:null, jahr:984, pfad:'verkehr' },
         spinnrad:           { stoffe:[],        prozess:null, vor:['weben','rad'],                             ofen:null, jahr:1000, pfad:'stoff' },
@@ -5218,14 +5218,14 @@
         koksverhuettung:    { stoffe:[],        prozess:null, vor:['hochofen','steinkohle'],                   ofen:null, jahr:1709, pfad:'metall' },
         dampfmaschine:      { stoffe:[],        prozess:null, vor:['eisen','steinkohle'],                      ofen:null, jahr:1712, pfad:'energie' },   // Newcomen
         fruchtwechsel:      { stoffe:[],        prozess:null, vor:['dreifelder'],                              ofen:null, jahr:1730, pfad:'nahrung' },
-        schwefelsaeure:     { stoffe:[],        prozess:null, vor:['destillation'],                            ofen:null, jahr:1746, pfad:'chemie' },   // die Bleikammer
+        schwefelsaeure:     { stoffe:[],        prozess:null, vor:['destillation'],                            ofen:null, jahr:1746, pfad:'stoff' },   // die Bleikammer
         spinnmaschine:      { stoffe:[],        prozess:null, vor:['spinnrad','wasserrad'],                    ofen:null, jahr:1769, pfad:'stoff' },
         zylinderbohrung:    { stoffe:[],        prozess:null, vor:['gusseisen'],                               ofen:null, jahr:1774, pfad:'metall' },
         watt_dampf:         { stoffe:[],        prozess:null, vor:['dampfmaschine','zylinderbohrung'],         ofen:null, jahr:1776, pfad:'energie' },
         puddeln:            { stoffe:[],        prozess:null, vor:['koksverhuettung'],                         ofen:null, jahr:1784, pfad:'metall' },
         webstuhl:           { stoffe:[],        prozess:null, vor:['spinnmaschine','watt_dampf'],              ofen:null, jahr:1785, pfad:'stoff' },   // der mechanische
-        sodaverfahren:      { stoffe:[],        prozess:null, vor:['schwefelsaeure'],                          ofen:null, jahr:1791, pfad:'chemie' },
-        impfung:            { stoffe:[],        prozess:null, vor:['viehzucht'],                               ofen:null, jahr:1796, pfad:'medizin' },
+        sodaverfahren:      { stoffe:[],        prozess:null, vor:['schwefelsaeure'],                          ofen:null, jahr:1791, pfad:'stoff' },
+        impfung:            { stoffe:[],        prozess:null, vor:['viehzucht'],                               ofen:null, jahr:1796, pfad:'wissen' },
         werkzeugmaschine:   { stoffe:[],        prozess:null, vor:['gusseisen','watt_dampf'],                  ofen:null, jahr:1797, pfad:'metall' },
         batterie:           { stoffe:[],        prozess:null, vor:['schwefelsaeure'],                          ofen:null, jahr:1800, pfad:'energie' },
         dampfschiff:        { stoffe:[],        prozess:null, vor:['watt_dampf'],                              ofen:null, jahr:1807, pfad:'verkehr' },
@@ -5235,20 +5235,20 @@
         eisenbahn:          { stoffe:[],        prozess:null, vor:['watt_dampf','puddeln'],                    ofen:null, jahr:1825, pfad:'verkehr' },
         fotografie:         { stoffe:[],        prozess:null, vor:['brille','destillation'],                   ofen:null, jahr:1826, pfad:'wissen' },
         elektromagnetismus: { stoffe:[],        prozess:null, vor:['batterie'],                                ofen:null, jahr:1831, pfad:'energie' },
-        telegraf:           { stoffe:[],        prozess:null, vor:['elektromagnetismus'],                      ofen:null, jahr:1837, pfad:'nachricht' },
+        telegraf:           { stoffe:[],        prozess:null, vor:['elektromagnetismus'],                      ofen:null, jahr:1837, pfad:'wissen' },
         kunstduenger:       { stoffe:[],        prozess:null, vor:['fruchtwechsel','schwefelsaeure'],          ofen:null, jahr:1842, pfad:'nahrung' },
         bessemer:           { stoffe:[],        prozess:null, vor:['stahl','puddeln'],                         ofen:null, jahr:1856, pfad:'metall' },
-        teerfarben:         { stoffe:[],        prozess:null, vor:['gasbeleuchtung'],                          ofen:null, jahr:1856, pfad:'chemie' },
+        teerfarben:         { stoffe:[],        prozess:null, vor:['gasbeleuchtung'],                          ofen:null, jahr:1856, pfad:'stoff' },
         aufzug:             { stoffe:[],        prozess:null, vor:['stahl','dampfmaschine'],                   ofen:null, jahr:1857, pfad:'bau' },
         erdoel:             { stoffe:[],        prozess:null, vor:['dampfmaschine'],                           ofen:null, jahr:1859, pfad:'energie' },
         ubahn:              { stoffe:[],        prozess:null, vor:['eisenbahn'],                               ofen:null, jahr:1863, pfad:'verkehr' },
         siemens_martin:     { stoffe:[],        prozess:null, vor:['bessemer'],                                ofen:null, jahr:1865, pfad:'metall' },
         dynamo:             { stoffe:[],        prozess:null, vor:['elektromagnetismus'],                      ofen:null, jahr:1866, pfad:'energie' },
-        dynamit:            { stoffe:[],        prozess:null, vor:['schwefelsaeure','schiesspulver'],          ofen:null, jahr:1867, pfad:'chemie' },
-        antiseptik:         { stoffe:[],        prozess:null, vor:['mikroskop','destillation'],                ofen:null, jahr:1867, pfad:'medizin' },
+        dynamit:            { stoffe:[],        prozess:null, vor:['schwefelsaeure','schiesspulver'],          ofen:null, jahr:1867, pfad:'stoff' },
+        antiseptik:         { stoffe:[],        prozess:null, vor:['mikroskop','destillation'],                ofen:null, jahr:1867, pfad:'wissen' },
         asphaltstrasse:     { stoffe:[],        prozess:null, vor:['romstrasse','erdoel'],                     ofen:null, jahr:1870, pfad:'verkehr' },
         verbrennungsmotor:  { stoffe:[],        prozess:null, vor:['gasbeleuchtung','werkzeugmaschine'],       ofen:null, jahr:1876, pfad:'energie' },   // Otto
-        telefon:            { stoffe:[],        prozess:null, vor:['telegraf'],                                ofen:null, jahr:1876, pfad:'nachricht' },
+        telefon:            { stoffe:[],        prozess:null, vor:['telegraf'],                                ofen:null, jahr:1876, pfad:'wissen' },
         kuehlung:           { stoffe:[],        prozess:null, vor:['watt_dampf'],                              ofen:null, jahr:1876, pfad:'nahrung' },
         gluehlampe:         { stoffe:[],        prozess:null, vor:['dynamo','glas'],                           ofen:null, jahr:1879, pfad:'energie' },
         schweissen:         { stoffe:[],        prozess:null, vor:['dynamo'],                                  ofen:null, jahr:1881, pfad:'metall' },
@@ -5262,51 +5262,51 @@
         automobil:          { stoffe:[],        prozess:null, vor:['verbrennungsmotor','fahrrad'],             ofen:null, jahr:1886, pfad:'verkehr' },
         diesel:             { stoffe:[],        prozess:null, vor:['verbrennungsmotor'],                       ofen:null, jahr:1893, pfad:'energie' },
         traktor:            { stoffe:[],        prozess:null, vor:['verbrennungsmotor','eisenpflug'],          ofen:null, jahr:1892, pfad:'nahrung' },
-        roentgen:           { stoffe:[],        prozess:null, vor:['gluehlampe'],                              ofen:null, jahr:1895, pfad:'medizin' },
-        funk:               { stoffe:[],        prozess:null, vor:['telegraf'],                                ofen:null, jahr:1895, pfad:'nachricht' },
+        roentgen:           { stoffe:[],        prozess:null, vor:['gluehlampe'],                              ofen:null, jahr:1895, pfad:'wissen' },
+        funk:               { stoffe:[],        prozess:null, vor:['telegraf'],                                ofen:null, jahr:1895, pfad:'wissen' },
         elektrostahl:       { stoffe:[],        prozess:null, vor:['siemens_martin','kraftwerk'],              ofen:null, jahr:1900, pfad:'metall' },
-        genetik:            { stoffe:[],        prozess:null, vor:['mikroskop'],                               ofen:null, jahr:1900, pfad:'medizin' },
+        genetik:            { stoffe:[],        prozess:null, vor:['mikroskop'],                               ofen:null, jahr:1900, pfad:'wissen' },
         klimaanlage:        { stoffe:[],        prozess:null, vor:['kuehlung','wechselstrom'],                 ofen:null, jahr:1902, pfad:'bau' },
         flugzeug:           { stoffe:[],        prozess:null, vor:['verbrennungsmotor'],                       ofen:null, jahr:1903, pfad:'verkehr' },
-        elektronenroehre:   { stoffe:[],        prozess:null, vor:['gluehlampe'],                              ofen:null, jahr:1904, pfad:'elektronik' },
-        kunststoff:         { stoffe:[],        prozess:null, vor:['teerfarben'],                              ofen:null, jahr:1907, pfad:'chemie' },   // Bakelit
+        elektronenroehre:   { stoffe:[],        prozess:null, vor:['gluehlampe'],                              ofen:null, jahr:1904, pfad:'wissen' },
+        kunststoff:         { stoffe:[],        prozess:null, vor:['teerfarben'],                              ofen:null, jahr:1907, pfad:'stoff' },   // Bakelit
         maehdrescher:       { stoffe:[],        prozess:null, vor:['traktor'],                                 ofen:null, jahr:1911, pfad:'nahrung' },
-        ammoniaksynthese:   { stoffe:[],        prozess:null, vor:['schwefelsaeure','kraftwerk'],              ofen:null, jahr:1913, pfad:'chemie' },   // Haber-Bosch
+        ammoniaksynthese:   { stoffe:[],        prozess:null, vor:['schwefelsaeure','kraftwerk'],              ofen:null, jahr:1913, pfad:'stoff' },   // Haber-Bosch
         edelstahl:          { stoffe:[],        prozess:null, vor:['elektrostahl'],                            ofen:null, jahr:1913, pfad:'metall' },
         vorhangfassade:     { stoffe:[],        prozess:null, vor:['stahlbau','fensterglas'],                  ofen:null, jahr:1918, pfad:'bau' },
-        rundfunk:           { stoffe:[],        prozess:null, vor:['elektronenroehre','funk'],                 ofen:null, jahr:1920, pfad:'nachricht' },
+        rundfunk:           { stoffe:[],        prozess:null, vor:['elektronenroehre','funk'],                 ofen:null, jahr:1920, pfad:'wissen' },
         quantenphysik:      { stoffe:[],        prozess:null, vor:['roentgen'],                                ofen:null, jahr:1925, pfad:'wissen' },
-        fernsehen:          { stoffe:[],        prozess:null, vor:['rundfunk'],                                ofen:null, jahr:1927, pfad:'nachricht' },
-        penicillin:         { stoffe:[],        prozess:null, vor:['mikroskop','destillation'],                ofen:null, jahr:1928, pfad:'medizin' },
+        fernsehen:          { stoffe:[],        prozess:null, vor:['rundfunk'],                                ofen:null, jahr:1927, pfad:'wissen' },
+        penicillin:         { stoffe:[],        prozess:null, vor:['mikroskop','destillation'],                ofen:null, jahr:1928, pfad:'stoff' },
         spannbeton:         { stoffe:[],        prozess:null, vor:['stahlbeton'],                              ofen:null, jahr:1928, pfad:'bau' },
-        nylon:              { stoffe:[],        prozess:null, vor:['kunststoff'],                              ofen:null, jahr:1935, pfad:'chemie' },
+        nylon:              { stoffe:[],        prozess:null, vor:['kunststoff'],                              ofen:null, jahr:1935, pfad:'stoff' },
         jet:                { stoffe:[],        prozess:null, vor:['flugzeug','dampfturbine'],                 ofen:null, jahr:1939, pfad:'verkehr' },
         windturbine:        { stoffe:[],        prozess:null, vor:['windmuehle','wechselstrom'],               ofen:null, jahr:1941, pfad:'energie' },
         kernspaltung:       { stoffe:[],        prozess:null, vor:['quantenphysik','kraftwerk'],               ofen:null, jahr:1942, pfad:'energie' },
         rakete:             { stoffe:[],        prozess:null, vor:['jet'],                                     ofen:null, jahr:1942, pfad:'verkehr' },
-        computer:           { stoffe:[],        prozess:null, vor:['elektronenroehre','rechenmaschine'],       ofen:null, jahr:1945, pfad:'elektronik' },
+        computer:           { stoffe:[],        prozess:null, vor:['elektronenroehre','rechenmaschine'],       ofen:null, jahr:1945, pfad:'wissen' },
         titan:              { stoffe:[],        prozess:null, vor:['aluminium'],                               ofen:null, jahr:1946, pfad:'metall' },
-        transistor:         { stoffe:[],        prozess:null, vor:['quantenphysik','elektronenroehre'],        ofen:null, jahr:1947, pfad:'elektronik' },
+        transistor:         { stoffe:[],        prozess:null, vor:['quantenphysik','elektronenroehre'],        ofen:null, jahr:1947, pfad:'wissen' },
         turmdrehkran:       { stoffe:[],        prozess:null, vor:['kran','stahlbau','wechselstrom'],          ofen:null, jahr:1949, pfad:'bau' },
         cnc:                { stoffe:[],        prozess:null, vor:['werkzeugmaschine','computer'],             ofen:null, jahr:1952, pfad:'metall' },
-        dna:                { stoffe:[],        prozess:null, vor:['genetik','roentgen'],                      ofen:null, jahr:1953, pfad:'medizin' },
+        dna:                { stoffe:[],        prozess:null, vor:['genetik','roentgen'],                      ofen:null, jahr:1953, pfad:'wissen' },
         kernkraftwerk:      { stoffe:[],        prozess:null, vor:['kernspaltung'],                            ofen:null, jahr:1954, pfad:'energie' },
-        reinstsilizium:     { stoffe:['quarz'], prozess:null, vor:['destillation','kraftwerk'],                ofen:null, jahr:1954, pfad:'elektronik' },   // Sand → Chip: der Siemens-Prozess
+        reinstsilizium:     { stoffe:['quarz'], prozess:null, vor:['destillation','kraftwerk'],                ofen:null, jahr:1954, pfad:'wissen' },   // Sand → Chip: der Siemens-Prozess
         photovoltaik:       { stoffe:[],        prozess:null, vor:['reinstsilizium','transistor'],             ofen:null, jahr:1954, pfad:'energie' },
         containerschiff:    { stoffe:[],        prozess:null, vor:['diesel','stahlbau'],                       ofen:null, jahr:1956, pfad:'verkehr' },
         satellit:           { stoffe:[],        prozess:null, vor:['rakete','funk'],                           ofen:null, jahr:1957, pfad:'verkehr' },
-        schaltkreis:        { stoffe:[],        prozess:null, vor:['transistor','reinstsilizium'],             ofen:null, jahr:1958, pfad:'elektronik' },   // der integrierte
+        schaltkreis:        { stoffe:[],        prozess:null, vor:['transistor','reinstsilizium'],             ofen:null, jahr:1958, pfad:'wissen' },   // der integrierte
         floatglas:          { stoffe:[],        prozess:null, vor:['fensterglas'],                             ofen:null, jahr:1959, pfad:'bau' },
         laser:              { stoffe:[],        prozess:null, vor:['quantenphysik'],                           ofen:null, jahr:1960, pfad:'wissen' },
         hochertragssorten:  { stoffe:[],        prozess:null, vor:['ammoniaksynthese','genetik'],              ofen:null, jahr:1961, pfad:'nahrung' },
         schnellzug:         { stoffe:[],        prozess:null, vor:['wechselstrom','eisenbahn'],                ofen:null, jahr:1964, pfad:'verkehr' },
-        glasfaser:          { stoffe:[],        prozess:null, vor:['laser','floatglas'],                       ofen:null, jahr:1970, pfad:'nachricht' },
-        mikroprozessor:     { stoffe:[],        prozess:null, vor:['schaltkreis'],                             ofen:null, jahr:1971, pfad:'elektronik' },
+        glasfaser:          { stoffe:[],        prozess:null, vor:['laser','floatglas'],                       ofen:null, jahr:1970, pfad:'wissen' },
+        mikroprozessor:     { stoffe:[],        prozess:null, vor:['schaltkreis'],                             ofen:null, jahr:1971, pfad:'wissen' },
         gentechnik:         { stoffe:[],        prozess:null, vor:['dna'],                                     ofen:null, jahr:1973, pfad:'nahrung' },
-        mobilfunk:          { stoffe:[],        prozess:null, vor:['funk','schaltkreis'],                      ofen:null, jahr:1979, pfad:'nachricht' },
-        internet:           { stoffe:[],        prozess:null, vor:['computer','telefon'],                      ofen:null, jahr:1983, pfad:'nachricht' },
+        mobilfunk:          { stoffe:[],        prozess:null, vor:['funk','schaltkreis'],                      ofen:null, jahr:1979, pfad:'wissen' },
+        internet:           { stoffe:[],        prozess:null, vor:['computer','telefon'],                      ofen:null, jahr:1983, pfad:'wissen' },
         lithium_akku:       { stoffe:[],        prozess:null, vor:['batterie','schaltkreis'],                  ofen:null, jahr:1991, pfad:'energie' },
-        smartphone:         { stoffe:[],        prozess:null, vor:['mobilfunk','mikroprozessor','lithium_akku'], ofen:null, jahr:2007, pfad:'elektronik' },
+        smartphone:         { stoffe:[],        prozess:null, vor:['mobilfunk','mikroprozessor','lithium_akku'], ofen:null, jahr:2007, pfad:'wissen' },
         elektroauto:        { stoffe:[],        prozess:null, vor:['lithium_akku','automobil'],                ofen:null, jahr:2008, pfad:'verkehr' },
       },
       // die Stoffe am Ort: ppm (Erz, McKelvey) · flaeche (Gestein) · immer
@@ -5319,9 +5319,7 @@
       // lognormal (Comin & Hobijn 2008/2010, CHAT, 166 Länder: im Mittel 47 J, Streuung 39 J → σ = √ln(1 + (39/47)²), μ = ln 47 − σ²/2);
       // die Hälfte der Varianz trägt der Pfad der Saat (die Wege eines Orts trennen sich), die Hälfte die Technik selbst
       LAG:{ mittel:47, streu:39 },
-      // die Pfade nach den Sektoren der CHAT-Tafel (Comin & Hobijn 2009: Landwirtschaft, Verkehr, Nachricht, IT, Gesundheit, Stahl,
-      // Textil, Chemie …): die vier hinteren trennen Nachricht, Elektronik, Medizin und Chemie aus Wissen und Stoff (11 Pfade)
-      PFADE:['bau','metall','energie','verkehr','nahrung','stoff','wissen','nachricht','elektronik','medizin','chemie'],
+      PFADE:['bau','metall','energie','verkehr','nahrung','stoff','wissen'],
       GESTEIN_EINHEITEN: 8,
       // die Bauweise im Bild: der Stil (Lehm-Kulturen beim Namen), die Kuppel, die Rolle
       stil:{ alt:'zimmerei', huette:'zimmerei', stroh:'zimmerei', stein:'kalkmoertel', klinker:'ziegelei', modern:'stahlbeton', glas:'stahlbau' },
@@ -6821,7 +6819,7 @@
   const schreibe=(b,deckel)=>{ const rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch};
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
     bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
-  const standJ=new Map(), standBei=y=>{ if(!isFinite(y)) return stand; if(!standJ.has(y)) standJ.set(y, stand.filter(k=>TS.jahre[k]<=y)); return standJ.get(y); };   /*DER STAND IM JAHR (TECHNIK `jahre`): ein Bau traegt die Technik, die bis zu seinem Baujahr am Ort angekommen ist*/
+  const mitJahr=isFinite(DP.jahr), standJ=new Map(), standBei=y=>{ if(!mitJahr||!isFinite(y)) return stand; if(!standJ.has(y)) standJ.set(y, stand.filter(k=>TS.jahre[k]<=y)); return standJ.get(y); };   /*DER STAND IM JAHR (TECHNIK `jahre`): ein Bau traegt die Technik, die bis zu seinem Baujahr am Ort angekommen ist — sobald der Auftrag ein Jahr nennt (`DP.jahr`, der Akt mit Jahr); ohne Jahr ist der Ort die Gegenwart der Welt, jede Technik seiner Stoffe ist da und der Plan bleibt Byte fuer Byte der von heute (gate:settlement GOLDEN, zeit-sprung-1 Kopf 2)*/
   alle.forEach((b,ai)=>{ technikBau(b,standBei(b.baujahr),region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,standBei(f.v.baujahr),region); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand im Baujahr nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
   const zugHandwerk=rv()*Math.PI*2;                                                         /*die Seite der Stadt, an der ihr Handwerk liegt (dorfLayout `zug`)*/
   /*DER GRUNDRISS WAECHST MIT DEN GESCHOSSEN (STADT_FORM, nach allen Rollen: Kirche, Burg und die Bau-Typen der Viertel setzen ihre Masse selbst — ihr Fuss folgt ihrer Hoehe wie der jedes Hauses): Breite und Tiefe tragen die Traufe / `schlank`, die Breite bis `breitMax` (das Raster der Plaetze), die Tiefe bis `tiefMax` (der Block hinter der Strasse); der Turm der Moderne bleibt ein Turm. Bis hier wuchs im Viertel nur die Hoehe: der Kern stand als Staebe (Traufe / Tiefe 2,6 im Median, 156 von 205 Haeusern ueber 2)*/
@@ -6860,7 +6858,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
-          technik:{stand:standT.slice(), jahr:T, jahre:Object.assign({},TS.jahre), fehlt:Object.keys(TS.fehlt).concat(stand.filter(k=>standT.indexOf(k)<0)), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(standT,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
+          technik:Object.assign({stand:standT.slice(), fehlt:Object.keys(TS.fehlt).concat(stand.filter(k=>standT.indexOf(k)<0)), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(standT,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore
