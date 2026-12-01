@@ -1891,6 +1891,83 @@ hauptLauf(async () => {
                 (ki.b.ki < ki.a.ki.length ? " — Täter _tatReist: das Tor liest nur \"human\"" : "") +
                 (ki.b.regel ? " — Täter _tatReist: das Gesetz der KI reist" : "")
         );
+        // ── (n) DIE TAT DES NEXUS REIST (mp-folge 3, Kopf 2): im geteilten Raum wirft EIN Nexus (`_nexusWirktHier`); seine Tat
+        // (dslRun source "nexus", der Weg der Evolution) reist mit ihrem Samen (`_tatSenden` `same`), B trägt jeden Wurf mit
+        // derselben Kennung am selben Ort. Die Provokation: ein Hain ohne Samen-Wort (der Same ist ein Wurf des Akts). Die Mutanten:
+        // „tor“ (der alte `_tatReist`: der Nexus bleibt lokal), „same“ (B würfelt aus seinem eigenen Zähler, `_p2pMsgDsl` ohne same).
+        const nexusTat = async (mutante) => {
+            const wB = await pageB.evaluate(werke);
+            const eichenB = () => st.architectures.filter((e) => e.werk !== true && e.type === "baum_eiche").map((e) => String(e.id));
+            const vorB = await pageB.evaluate(`(${eichenB})()`);
+            if (mutante === "same")
+                await pageB.evaluate(() => {
+                    const echt = r._p2pMsgDsl;
+                    r.__nexusEcht = echt;
+                    r._p2pMsgDsl = function (msg, p2p) {
+                        const m = Object.assign({}, msg);
+                        delete m.same;
+                        return echt.call(this, m, p2p);
+                    };
+                });
+            const a = await pageA.evaluate((mut) => {
+                if (mut === "tor")
+                    r._tatReist = (p, c) =>
+                        !c.akt && (c.source === "human" || (String(c.source).startsWith("llm:") && p[0] !== "rule"));
+                const ids = () => st.architectures.map((e) => String(e.id));
+                const v = ids();
+                r.dslRun(["spawn_studio", "baum_eiche", ["at_player_forward", 34], 3], {
+                    source: "nexus",
+                    programId: "evo_linse",
+                });
+                const hain = ids().filter((id) => !v.includes(id));
+                const ort = (id) => {
+                    const e = st.architectures.find((x) => String(x.id) === id);
+                    return [e.position.x, e.position.z].map((q) => q.toFixed(3)).join("/");
+                };
+                const orte = hain.map((id) => id + "@" + ort(id));
+                const v2 = ids();
+                const name = r._studioBlueprintForWord("haus");
+                r.dslRun(["spawn_studio", "haus", ["at_player_forward", 52], 1, r._bauSame("studio:" + name)], {
+                    source: "human",
+                });
+                const marke = ids().filter((id) => !v2.includes(id));
+                if (mut === "tor") delete r._tatReist;
+                return { hain, orte, marke, hier: r._nexusWirktHier() };
+            }, mutante);
+            await waitFor(pageB, (w) => st.architectures.filter((e) => e.werk).length >= w, "B trägt die Marke nach dem Hain", wB + 1);
+            const b = await pageB.evaluate(
+                (hain, vor) => {
+                    const neu = st.architectures.filter(
+                        (e) => e.werk !== true && e.type === "baum_eiche" && !vor.includes(String(e.id)) && !hain.includes(String(e.id))
+                    );
+                    const ort = (e) => [e.position.x, e.position.z].map((q) => q.toFixed(3)).join("/");
+                    return {
+                        orte: hain.map((id) => {
+                            const e = st.architectures.find((x) => String(x.id) === id);
+                            return e ? id + "@" + ort(e) : null;
+                        }),
+                        fremd: neu.length,
+                        hier: r._nexusWirktHier(),
+                    };
+                },
+                a.hain,
+                vorB
+            );
+            if (mutante === "same") await pageB.evaluate(() => ((r._p2pMsgDsl = r.__nexusEcht), delete r.__nexusEcht));
+            // der Hain der Mutante steht nur bei A (oder unter anderer Kennung bei B): A reißt ihn ab, der Abriss reist
+            if (mutante) await pageA.evaluate((hain) => hain.forEach((id) => r.dslRun(["remove_architecture", id], { source: "human" })), a.hain);
+            const gleich = a.hain.length > 0 && a.orte.every((o, i) => o === b.orte[i]);
+            const fehlt = b.orte.filter((o) => o == null).length;
+            const satz =
+                `Hain bei A ${a.hain.length} (${a.orte.join(", ")}) · bei B ${a.hain.length - fehlt} unter derselben Kennung am selben Ort` +
+                ` · ein Nexus im Raum: A ${a.hier}, B ${b.hier}` +
+                (fehlt && !b.fremd ? " — Täter _tatReist: Nexus-Akt evo_linse blieb lokal" : "") +
+                (fehlt && b.fremd ? ` — Täter _p2pMsgDsl: der Same des Akts reist nicht (B würfelt aus seinem Zähler, ${b.fremd} Würfe unter anderer Kennung)` : "") +
+                (a.hier === b.hier ? " — Täter _nexusWirktHier: der Raum hat nicht EINEN Nexus" : "");
+            return { gleich: gleich && a.hier !== b.hier, satz, a, b };
+        };
+        const nx = await nexusTat(null);
+        check("(n) die Tat des Nexus reist: B trägt ihren Hain mit derselben Kennung am selben Ort, der Raum hat EINEN Nexus", nx.gleich, nx.satz);
         // der Selbsttest von (i) (das alte Tor) läuft NACH dem letzten Vergleich der Teil-Simulationen (nach dem Reload): sein Werk
         // trägt nur A, und jeder Takt unter ihm senkte das Leben nur bei A — vorher lag er hier, und „(f) Reload mitten im Sturm:
         // leben VERSCHIEDEN, nur Betrag“ fiel, sooft der Abriss unter Last nach einem Takt des Rasters kam (CI 140758214042 u. a.)
@@ -1991,6 +2068,19 @@ hauptLauf(async () => {
             alt.a.ki.length === 1 && alt.b.ki === 0,
             `Werke der KI bei B ${alt.b.ki}/${alt.a.ki.length}`
         );
+        // die Selbsttests von (n): das alte Tor und der Akt ohne Samen machen (n) ROT beim Namen (nach dem Reload — ihr Hain stand
+        // nur bei A, bis A ihn abreißt)
+        for (const [mut, taeter] of [
+            ["tor", /Täter _tatReist/],
+            ["same", /Täter _p2pMsgDsl/],
+        ]) {
+            const m = await nexusTat(mut);
+            check(
+                `(n) Selbsttest: ${mut === "tor" ? "das alte Tor (der Nexus bleibt lokal)" : "B würfelt den Akt aus seinem eigenen Zähler"} macht (n) ROT beim Namen`,
+                !m.gleich && taeter.test(m.satz),
+                m.satz + (m.gleich ? " — GRÜN, die Linse ist blind" : "")
+            );
+        }
         // (f) Selbsttest der Werk-Linse: das Werk des alten Tors (nur bei A, über einem Takt des Rasters gebaut und abgerissen) macht
         // das Gedächtnis der Werke ROT beim Namen — und das Leben, wie es in CI fiel
         if (R) {

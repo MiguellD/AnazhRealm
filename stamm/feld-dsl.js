@@ -50,7 +50,15 @@ class AnazhRealm_feld_dsl {
         // Rahmen vor der ersten Op (ein Ruf ohne Op, ein Gesetz ohne Effekt). Was eine Op an Orten und Bedingungen auswertet,
         // zieht aus ihrem Strom. Bis hier zogen alle Ops eines Programms aus EINEM Strom: eine Ziehung mehr in einer Op
         // verschob die Orte jeder folgenden.
-        const same = typeof opts.seed === "number" ? opts.seed : this._bauSame("dsl");
+        // IM GETEILTEN RAUM trägt der Same die Kennung seines Absenders (mp-folge 3): der Zähler zählt je Seite, und der n-te Akt
+        // von A und der n-te von B würfelten sonst denselben Strom — dieselbe Kennung zweier Werke an zwei Orten.
+        const p2p = this.state.p2p;
+        const same =
+            typeof opts.seed === "number"
+                ? opts.seed
+                : p2p && p2p.enabled && p2p.connected && p2p.peerId
+                  ? globalThis.__samenCore.samenHash(`${this._bauSame("dsl")}:${p2p.peerId}`) || 1
+                  : this._bauSame("dsl");
         const baum = globalThis.__samenCore.samenBaum(same);
         let opNr = 0;
         const opStrom = () => {
@@ -114,28 +122,36 @@ class AnazhRealm_feld_dsl {
             emotionsBefore,
             activityBefore,
         };
-        // Erfolgreiche Schreib-Akte gehen per P2P an alle im Raum (`_tatReist`). Spieler-private Ops (player_*, set_visible)
+        // Erfolgreiche Schreib-Akte gehen per P2P an alle im Raum (`_tatSenden`). Spieler-private Ops (player_*, set_visible)
         // blockieren den Broadcast.
-        if (
-            outcome.errors === 0 &&
-            this._tatReist(program, ctx) &&
-            this.state.p2p &&
-            this.state.p2p.enabled &&
-            this.state.p2p.connected
-        ) {
-            this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), { w: this.state.spielZeit });
-        }
+        if (outcome.errors === 0) this._tatSenden(program, ctx);
         return { ok: outcome.errors === 0, log: ctx.log, outcome, programId: ctx.programId };
     }
 
-    // DIE TAT REIST (feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): das Wort des Spielers ("human") und die Tat der KI
-    // ("llm:*", `maybeAnswerWithLlm` → der Begleiter baut, gräbt, pflanzt) — bis w28-ki-tat-reist blieb die Tat der KI lokal, und
-    // der Mitspieler sah das Haus nie, das sie baute (gate:mp-sync (i): bei B 0/1). Ein Gesetz der KI (Kopf "rule") bleibt
-    // lokal: es ist ephemer, seine Fitness lebt im Lebens-Fenster dieser Seite. Remote-empfangene ("remote:*") gehen NIE
-    // weiter (Echo-Schleife), Nexus-Programme ("nexus") bleiben lokal.
+    // DIE TAT REIST (feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): das Wort des Spielers ("human"), die Tat der KI
+    // ("llm:*", `maybeAnswerWithLlm` → der Begleiter baut, gräbt, pflanzt) und die Tat des FELDS (der Nexus und seine Regeln,
+    // `_feldHandelt`) — bis w28-ki-tat-reist blieb die Tat der KI lokal (gate:mp-sync (i): bei B 0/1), bis mp-folge 3 die des
+    // Nexus: seine Bäume standen nur bei A, und B stand nach dem Reload nie mit dem Bau (k4-nach-1: 34 Bauten von evo_74). Ein
+    // Gesetz der KI oder des Nexus (Kopf "rule") bleibt lokal: es ist ephemer, seine Fitness lebt im Lebens-Fenster dieser
+    // Seite — was es WIRKT, reist (`_tickWorldRules` → `_tatSenden`). Ein empfangener Akt (`ctx.akt`, "remote:*") geht NIE
+    // weiter (Echo-Schleife).
     _tatReist(program, ctx) {
+        if (ctx.akt) return false;
         const q = String(ctx.source);
-        return q === "human" || (q.startsWith("llm:") && program[0] !== "rule");
+        return q === "human" || ((q.startsWith("llm:") || this._feldHandelt(ctx)) && program[0] !== "rule");
+    }
+
+    // DER EINE SCHREIBER DES AKTS AUF DIE LEITUNG: das Programm mit den Orten, die der Absender auflöste (`_dslMitOrten`), seiner
+    // Uhr (`w`: die Scheibe eines Gesetzes, sonst die Welt-Uhr) und seinem SAMEN (`same`, die Wurzel jedes Wurfs des Laufs,
+    // `dslCtx`): der Empfänger würfelt aus DEM Samen, nie aus seinem eigenen Zähler (`_bauSame("dsl")` zählt je Seite — ein
+    // Nexus-Akt bei A verschob jeden Samen danach). Die Tat des Felds trägt ihre Quelle (`quelle`): der Empfänger wirkt sie als
+    // Feld (`_feldHandelt` — Natur, die dem Bau weicht, die Kappe der Nexus-Bauten), nie als Wort des Mitspielers.
+    _tatSenden(program, ctx) {
+        const p2p = this.state.p2p;
+        if (!this._tatReist(program, ctx) || !(p2p && p2p.enabled && p2p.connected)) return;
+        const akt = { w: Number.isFinite(ctx.uhr) ? ctx.uhr : this.state.spielZeit, same: ctx.same };
+        if (this._feldHandelt(ctx)) akt.quelle = String(ctx.source);
+        this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), akt);
     }
 
     // DSL-Ops, die NIE über P2P gehen (intimes Spieler-State: Speed, Sprung, Seele, Sichtbarkeit).
@@ -769,12 +785,16 @@ class AnazhRealm_feld_dsl {
             const s0 = B.stepsLeft;
             const w0 = B.spawnsLeft;
             const v0 = B.delayedSteps;
+            const fehler0 = r.errors || 0;
             try {
                 this.dslEval(r.effect, ctx);
             } catch (err) {
                 r.errors = (r.errors || 0) + 1;
                 ctx.log.push({ event: "rule_effect_exception", message: err.message });
             }
+            // die Wirkung eines Gesetzes des FELDS reist als sein Akt (ein Gesetz des Spielers reist selbst und feuert auf jeder
+            // Seite in derselben Scheibe — sein Effekt nie zweimal)
+            if ((r.errors || 0) === fehler0 && this._feldHandelt(ctx)) this._tatSenden(r.effect, ctx);
             r.kostenSum =
                 (r.kostenSum || 0) +
                 Math.max(
@@ -1110,7 +1130,7 @@ class AnazhRealm_feld_dsl {
                     const entry = this._naturSetzen(
                         treeKind,
                         { x: pos.x + jx, y: pos.y, z: pos.z + jz },
-                        { seed: treeSeed, werk: !this._feldHandelt(ctx) },
+                        { seed: treeSeed, werk: !this._feldHandelt(ctx), ausAkt: true },
                         null,
                         (wo) => (weicht[wo] = (weicht[wo] || 0) + 1)
                     );
@@ -1196,7 +1216,12 @@ class AnazhRealm_feld_dsl {
                     return;
                 }
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
-                const opts = { seed: s, autonomous: this._feldHandelt(ctx), werk: !this._feldHandelt(ctx) };
+                const opts = {
+                    seed: s,
+                    autonomous: this._feldHandelt(ctx),
+                    werk: !this._feldHandelt(ctx),
+                    ausAkt: true,
+                };
                 // der Ort, an dem das ganze Fundament auf dem Land steht (nach der Spieler-Klemme der Wurzel); keiner → benannt
                 const ort = this._werkOrtSuchen(name, ziel, opts, this._samenStrom(s));
                 if (!ort) {
@@ -1232,6 +1257,7 @@ class AnazhRealm_feld_dsl {
                     seed: s,
                     autonomous: this._feldHandelt(ctx),
                     werk: !this._feldHandelt(ctx),
+                    ausAkt: true,
                     absage,
                 });
                 ctx.log.push({ event: "spawned_waterfall", id: entry ? entry.id : null, pos, seed: s });
@@ -1294,7 +1320,12 @@ class AnazhRealm_feld_dsl {
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
                 // Autonom (Nexus) gespawnte Baupläne unterliegen dem _capNexusStructures-Cap (kein
                 // unbeschränktes Horten); Mensch-/Remote-Bauten bleiben ungedeckelt (gewollt + permanent).
-                const opts = { seed: s, autonomous: this._feldHandelt(ctx), werk: !this._feldHandelt(ctx) };
+                const opts = {
+                    seed: s,
+                    autonomous: this._feldHandelt(ctx),
+                    werk: !this._feldHandelt(ctx),
+                    ausAkt: true,
+                };
                 if (sharedId) opts.id = sharedId;
                 if (typeof drehung === "number" && Number.isFinite(drehung)) opts.rotationY = drehung;
                 // PRÄGUNG-WELT — der Stempel (im Vertrag, oben) geht an den Sanitize-Chokepoint (spawnArchitecture: Taille-Wand).
@@ -1801,6 +1832,7 @@ class AnazhRealm_feld_dsl {
                                 precise: true,
                                 autonomous: this._feldHandelt(ctx),
                                 werk: !this._feldHandelt(ctx),
+                                ausAkt: true,
                                 absage,
                             }
                         )
@@ -2099,8 +2131,12 @@ class AnazhRealm_feld_dsl {
             return w.spawned;
         }
         const grundriss = !natur && !!this._grundrissGesetz(name);
+        // der Same ohne Wort ist ein Wurf des Akts (sein Strom, `dslCtx`), nie der Zähler der Seite (`_bauSame`): der Mitspieler
+        // würfelt aus dem Samen, den der Akt trägt (`_tatSenden`), dasselbe Werk
         const baseSeed =
-            seed != null && Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : this._bauSame("studio:" + name);
+            seed != null && Number.isFinite(Number(seed))
+                ? Number(seed) >>> 0
+                : Math.floor(ctx.rng() * 0xffffffff) >>> 0;
         const wurf = this._samenStrom(baseSeed);
         let spawned = 0;
         const weicht = {};
@@ -2117,7 +2153,12 @@ class AnazhRealm_feld_dsl {
             let opts = null;
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
+                opts = {
+                    seed: (baseSeed + i) >>> 0,
+                    rotationY: wurf() * Math.PI * 2,
+                    werk: !this._feldHandelt(ctx),
+                    ausAkt: true,
+                };
                 if (stamp) opts.studioOv = stamp;
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
@@ -2143,7 +2184,12 @@ class AnazhRealm_feld_dsl {
             ctx.budget.spawnsLeft--;
             const y = this._werkFuss(x, z, pos.y);
             if (!opts) {
-                opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
+                opts = {
+                    seed: (baseSeed + i) >>> 0,
+                    rotationY: wurf() * Math.PI * 2,
+                    werk: !this._feldHandelt(ctx),
+                    ausAkt: true,
+                };
                 if (istBaum) opts.scale = 0.8 + wurf() * 0.45;
                 if (stamp) opts.studioOv = stamp;
             }

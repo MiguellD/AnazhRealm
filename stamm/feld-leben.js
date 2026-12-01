@@ -420,7 +420,7 @@ class AnazhRealm_feld_leben {
         // `__anazhAutoSettlement = false` (jede Linse an der Ankunft, `server.zeige`) wirft er nichts nach der Wanduhr — sein Dorf
         // landete, je nachdem wie viele Takte die Welt bis zum Stehen brauchte, 180–380 m vom Spieler, in der CI am 25°-Hang der Stand-Linse (K8 fein
         // 30,8 und 31,4 cm statt 4,3). Ein Treiber (Linse, Akt) ruft `generateEvolution`.
-        if (!this._dorfTaktLebt()) {
+        if (!this._dorfTaktLebt() || !this._nexusWirktHier()) {
             this.state.nexusLastEvolution = currentTime;
             return;
         }
@@ -441,6 +441,17 @@ class AnazhRealm_feld_leben {
             content: `Autonomie: ${this.nexus.knightOfTime.autonomyLevel}, ${evolution.name}`,
             timestamp: currentTime,
         });
+    }
+
+    // EIN NEXUS JE RAUM (mp-folge 3, feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): im geteilten Raum wirft nur der Nexus
+    // der kleinsten Kennung unter den Verbundenen; seine Taten reisen (`_tatSenden`), die anderen ruhen und tragen sie. Bis hier
+    // warf jede Seite ihren eigenen — derselbe Zähler (`_bauSame("nexus")`) komponierte auf beiden Seiten dasselbe Programm, und
+    // reisten beide, stünde jede Tat doppelt in der Welt.
+    _nexusWirktHier() {
+        const p2p = this.state.p2p;
+        if (!(p2p && p2p.enabled && p2p.connected && p2p.peerId && p2p.peers)) return true;
+        for (const pid of p2p.peers.keys()) if (String(pid) < String(p2p.peerId)) return false;
+        return true;
     }
 
     generateEvolution() {

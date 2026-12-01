@@ -1353,11 +1353,13 @@ class AnazhRealm_siedlung_satz {
         }
         // DIE KENNUNG EINES WERKS AUS EINEM AKT ist eine Funktion des Akts (feld.K2): Art und Same reisen mit dem Programm, jeder
         // Peer und jeder Reload nennt es gleich, der Abbau eines Mitspielers trifft es (`remove_architecture`). Bis feld-k2k3 zählte
-        // die Seite (`architectureNextId`): „bau mir ein haus" hieß bei A 463, bei B 471 (gate:mp-sync (e)).
+        // die Seite (`architectureNextId`): „bau mir ein haus" hieß bei A 463, bei B 471 (gate:mp-sync (e)). Ebenso jeder Wurf
+        // eines Akts des Felds (`ausAkt`, der Nexus und seine Regeln): bis mp-folge 3 zählte er die Seite (die Bäume von evo_74
+        // hießen bei A 1865…1898).
         const kennung =
             typeof opts.id === "string" && opts.id
                 ? opts.id
-                : opts.werk === true && Number.isFinite(opts.seed)
+                : (opts.werk === true || opts.ausAkt === true) && Number.isFinite(opts.seed)
                   ? this._werkKennung(type, opts.seed)
                   : this.state.architectureNextId++;
         const entry = {
@@ -1397,7 +1399,9 @@ class AnazhRealm_siedlung_satz {
         // DIE HERKUNFT DES WERKS (die Wiederkehr): was ein Wort setzte — der Bau-Modus und sein Mitspieler (Text-id), der Satz,
         // die KI, eine Regel des Spielers (`opts.werk`, die Spawn-Ops der DSL ohne das Feld) —, ist Werk und weicht keinem
         // Räumer (`_weichtDemBau`), gleich aus welchem Stoff. Sie reist durch den Save.
-        if (opts.werk === true || (typeof opts.id === "string" && opts.id)) entry.werk = true;
+        // Eine Text-id ohne Wort zur Herkunft ist Werk (der Bau-Modus des Mitspielers); sagt der Rufer `werk: false` (der Reload
+        // eines Wurfs des Felds, dessen Kennung der Akt nannte — `ausAkt`), bleibt er Natur.
+        if (opts.werk === true || (typeof opts.id === "string" && opts.id && opts.werk !== false)) entry.werk = true;
         // DIE MARKE DES WURFS (K10-6): was das FELD setzt und kein Wort, weicht dem Bau (`_weichtDemBau`) — es entscheidet die
         // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT des Felds
         // (`autonomous` ohne das Gesetz eines Orts: der Nexus und seine Regeln, `_feldHandelt` — Tempel, Wasserfall, Bauplan,

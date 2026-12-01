@@ -3637,7 +3637,7 @@ class AnazhRealm_bild_himmel {
                 return false;
             }
             if (wer === "welt") {
-                this._wunschAkt(name, quelle || "?", akt);
+                this._wunschAkt(name, quelle || "?", akt, zug && zug.beginn);
                 return "wunsch";
             }
         }
@@ -3685,8 +3685,10 @@ class AnazhRealm_bild_himmel {
     // Absenders (`akt`). Der Zug k zieht den letzten Wunsch aus dem Fenster des Zugs davor (`_wunschDesZugs`) — auf jeder Seite
     // derselbe, gleich in welcher Folge die Akte ankamen. Bis feld.K2#2 hielt jede Seite EINEN Wunsch (`wetterWunsch`), den ihr
     // eigener Nexus schrieb: unter Last zog A „rainy von rule:emotion:sorrow", B „sunny von rule:nexus" (2 von 3 Läufen).
-    _wunschAkt(wort, quelle, akt) {
-        const w = akt ? akt.w : this.state.spielZeit;
+    // Der eigene Wunsch trägt die Uhr seines Akts (`uhr`: die Scheibe eines Gesetzes, `ctx.uhr`) — derselbe Stempel, den der
+    // Effekt des Gesetzes als reisender Akt trägt (`_tatSenden`, mp-folge 3): ein Wunsch, nie zwei.
+    _wunschAkt(wort, quelle, akt, uhr) {
+        const w = akt ? akt.w : Number.isFinite(uhr) ? uhr : this.state.spielZeit;
         if (this._wunschNimm({ wort, quelle, w }) && !akt)
             this._aktSenden({ type: "dsl", program: ["weather", wort], w, quelle });
     }

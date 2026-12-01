@@ -1904,11 +1904,18 @@ class AnazhRealm_netz_p2p {
             const q = String(msg.quelle).slice(0, 80);
             const wunsch =
                 msg.program.length === 2 && msg.program[0] === "weather" && typeof msg.program[1] === "string";
-            if (!akt || !wunsch || q.startsWith("remote:") || this._himmelSchreiber(q, "wetter") !== "welt") return;
+            // eine TAT DES FELDS (der Nexus und seine Regeln, `_tatSenden`) wirkt unter ihrer Quelle — nie ein Gesetz (es bleibt
+            // beim Absender, `_tatReist`)
+            const feld = this._feldHandelt({ source: q }) && msg.program[0] !== "rule";
+            if (!akt || q.startsWith("remote:")) return;
+            if (!feld && !(wunsch && this._himmelSchreiber(q, "wetter") === "welt")) return;
             source = q;
         }
+        // DER SAME DES AKTS (`_tatSenden`): der Empfänger würfelt aus ihm, nie aus seinem eigenen Zähler
+        const same = this._fremdeZahl(msg.same);
+        const seed = Number.isInteger(same) && same > 0 && same <= 0xffffffff ? same : undefined;
         try {
-            this.dslRun(msg.program, { source, akt });
+            this.dslRun(msg.program, { source, akt, seed });
         } catch (err) {
             this.log(`P2P-DSL Ausführungsfehler von ${pid}: ${err.message}`, "WARN");
         }
