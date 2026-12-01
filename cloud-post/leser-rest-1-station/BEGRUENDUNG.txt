@@ -30,7 +30,10 @@ GEFAHREN IN DER CLOUD (Mechanik, WebGL2/swiftshader — die Werkbank `umstellen 
 Richters): flaeche#3 — `__tageslichtQuotient({ uhr: 0.5 })` liest 2 Räume des Dorfs (Höhe 2,30 / 2,62 m) in 80 s: haus_russisch@-719,-946
 Bild 1,76 % gegen ADF 1,74 % (+1,4 %), haus_russisch@-744,-944 Bild 7,03 % gegen ADF 7,41 % (−5,1 %) → tlq_abw_pct 5,1 (Soll ≤ 30) GRÜN.
 Vorher (der Leser mit Takt der Seite und dem Fuß der Hülle) las dieselbe Probe 3 Räume als den Blick des Spielers (5 376 lx, +262 … +409 %):
-der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — siehe die Zeile der Tag-Achse im Vorprüf-Kopf.
+der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — die Tag-Achse am Dorf, Uhr 0,33 (273 s): Sonne 30,73°,
+T 2,84, Zenit im Bild 3 354 cd/m² gegen den Klarhimmel 4 967 cd/m² → himmel_ev_abw 0,57 (Soll ≤ 0,3) ROT beim Täter: der Himmel des Bilds
+ist im Zenit 0,57 EV dunkler als der gemessene klare Himmel gleicher Trübung. Mittag (Uhr 0,5, 756 s): die Eichung bricht (Karte 85 880 lx
+gegen den Messer 101 080 lx, −0,24 EV über ±0,15) — S1 wirft beim Namen „das Photometer ist nicht geeicht“, wie gebaut.
 
 DIE DREI WÄNDE
 1. `node punkte.cjs liste` (Baum aus Einzel-Dateien von punkte-maschine ef4303a4, origin/main = Kopf eeec1848 mit dem Leser): genau zwei

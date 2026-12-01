@@ -56,8 +56,13 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   beim Licht des Raums bestellt (k × 0,25 ÷ Raum-Licht).
 - Vorher ↔ nachher (dieselbe GL-Welt am Dorf, Mittag): 3 Räume +262 … +409 % (der Blick des Spielers, 5 376 lx) ↔ 2 Räume
   1,76 % gegen ADF 1,74 % (+1,4 %) und 7,03 % gegen 7,41 % (−5,1 %) → tlq_abw_pct 5,1, GRÜN. Selbsttest licht 88/88.
+- Der Zenit der Tag-Achse in der GL-Welt (Dorf, Uhr 0,33, 273 s): Sonne 30,73°, Trübung T 2,84 — das Bild 3 354 cd/m² gegen den
+  Klarhimmel 4 967 cd/m² (Preetham/Shirley/Smits 1999) → −0,57 EV, über ±0,3 EV: himmel#1 ROT beim Täter (der Himmel des Bilds ist
+  dunkler als der gemessene klare Himmel gleicher Trübung). Mittag (Uhr 0,5, 756 s): Zenit 4 915 gegen 8 791 cd/m² (−0,84 EV); die EICHUNG
+  bricht: die Karte im Bild 85 880 lx gegen das Gesetz des Messers 101 080 lx (−0,24 EV, Wand ±0,15). Offen mit Adresse: zuerst die Kette
+  Bild ↔ Messer (`_waagrechtIrradianz`), dann die Leuchtdichte der Atmosphäre im Zenit.
 - `zug.sh` (artifacts/profiband/werkzeug) steht in keinem lesbaren Zweig — `probe-tag` offen, beim Namen.
 
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: noch keine Sprosse (keine Station gefahren).
+ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
