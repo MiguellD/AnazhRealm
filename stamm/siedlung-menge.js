@@ -207,8 +207,8 @@ class AnazhRealm_siedlung_menge {
     // Raum des Leibs geskinnt (`_gangSatzPose`) —, ohne sie die Lagen der Zeile k einer Gestalt `Z` (`_bewohnerLagePose`: der Gang
     // des Felds). Danach steht der Leib wieder im Stand.
     // DIE BÄNDER DES GANGS (leib-liest-satz-2, koerper LEIB_SATZ.baender): k < baender·n trägt das Band ⌊k/n⌋ — der Gesunde, der
-    // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Namen (`tagesHaltung` des
-    // Satzes → `leibSatzPose` im Gang); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
+    // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Band (`band` im Gemüt →
+    // `leibSatzGang`, wie der nahe Leib); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
     _bewohnerGangPose(g, Z, k, S) {
         const KC = window.__koerperCore;
         const B = Z.baender;
@@ -216,11 +216,11 @@ class AnazhRealm_siedlung_menge {
             const band = Math.floor(k / Z.n);
             const G = Z.gaenge || (Z.gaenge = []);
             if (!G[band]) {
-                const satz = { krank: KC.LEIB_SATZ.baender[band] === "krank" };
+                const satz = KC.leibSatzVonBand(band); // (rollen-menge: der Kranke, die Last, das Hinken, das Ersatzglied)
                 const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
                 let gang = null;
                 for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
-                G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz) } : null };
+                G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz), band } : null };
             }
             this._animateHuman(g, 0, (2 * Math.PI * (k % Z.n)) / Z.n, true, false, G[band].gemuet, G[band].gang);
         } else {
