@@ -366,7 +366,7 @@ async function menschBuehnen() {
             const kR = A.BESTAND_BILD.kisteM * Math.SQRT1_2;
             const K = kistenFuesse(S, staende);
             const fuesse = K.flatMap((k) => k.f);
-            const ohneFuss = K.filter((k) => k.f.length < A._kisteFuss(k.n - 1) + 1).map((k) => `Kisten ohne Fuß am ${k.b.rolle} #${k.b.same >>> 0}`); // prettier-ignore
+            const ohneFuss = K.filter((k) => k.f.length < r._bestandFussZahl(k.b, k.n)).map((k) => `Kisten ohne Fuß am ${k.b.rolle} #${k.b.same >>> 0}`); // prettier-ignore
             return [...new Set(liste.flatMap((b) => Object.values(b.orte)))]
                 .filter((o) => o?.ur)
                 .flatMap((o) => {

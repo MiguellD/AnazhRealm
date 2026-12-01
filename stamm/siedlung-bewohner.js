@@ -2027,9 +2027,22 @@ class AnazhRealm_siedlung_bewohner {
 
     // DER FUSS EINER KISTE (Spalte c quer zum Blick, Reihe r nach hinten) am Werk w
     _bestandFuss(w, c, r) {
-        const [kM, fx, fz] = [AnazhRealm.BESTAND_BILD.kisteM, Math.sin(w.blick), Math.cos(w.blick)];
-        const [a, d] = [AnazhRealm.BESTAND_BILD.seiteM + c * kM, r * kM];
+        const BB = AnazhRealm.BESTAND_BILD;
+        const [kM, fx, fz] = [BB.kisteM + BB.fugeM, Math.sin(w.blick), Math.cos(w.blick)];
+        const [a, d] = [BB.seiteM + c * kM, r * kM];
         return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
+    }
+    // die Lagen des Halters b (`BESTAND_BILD.lagen` nach seiner Art) und die Zahl seiner Füße für m Kisten
+    _bestandLagen(b) {
+        const L = AnazhRealm.BESTAND_BILD.lagen[b.bestand.art];
+        if (!L)
+            throw new Error(
+                `_bestandLagen: der Halter ${b.seed} (${b.bestand.art}) hat keine Lagen (BESTAND_BILD.lagen)`
+            );
+        return L;
+    }
+    _bestandFussZahl(b, m) {
+        return m > 0 ? AnazhRealm._kisteFuss(m - 1, this._bestandLagen(b)) + 1 : 0;
     }
     // die Stände der Leute seiner Siedlung (wer einen Ursprung trägt) — keine Kiste steht auf ihnen
     _bestandStaende(b) {
@@ -2053,9 +2066,8 @@ class AnazhRealm_siedlung_bewohner {
     // in der Kiste eines Händlers, 657.0/443.0; wich er ihr, zog der Wurf alle späteren Stände mit — ein Knäuel am Abend)
     _bestandFuesse(b, m, staende = this._bestandStaende(b)) {
         const w = b.orte.werk;
-        const kM = AnazhRealm.BESTAND_BILD.kisteM;
-        const fuss = AnazhRealm._kisteFuss;
-        const n = m > 0 ? fuss(m - 1) + 1 : 0;
+        const kM = AnazhRealm.BESTAND_BILD.kisteM + AnazhRealm.BESTAND_BILD.fugeM;
+        const n = this._bestandFussZahl(b, m);
         const plaetze = [];
         for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
         const feld = [];
@@ -2063,7 +2075,7 @@ class AnazhRealm_siedlung_bewohner {
         for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
         feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
         for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
-        const kR = kM * Math.SQRT1_2 + AnazhRealm.BEWOHNER.saumM;
+        const kR = AnazhRealm.BESTAND_BILD.kisteM * Math.SQRT1_2 + AnazhRealm.BEWOHNER.saumM;
         const fuesse = [];
         for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
             const p = this._bestandFuss(w, ...plaetze[q]);
@@ -2082,9 +2094,9 @@ class AnazhRealm_siedlung_bewohner {
         const bp = this.state.blueprints && this.state.blueprints.kiste;
         if (!bp || !this.state.scene) return null;
         const w = b.orte.werk;
-        const kM = AnazhRealm.BESTAND_BILD.kisteM;
-        const fuss = AnazhRealm._kisteFuss;
-        const n = m > 0 ? fuss(m - 1) + 1 : 0;
+        const L = this._bestandLagen(b);
+        const hK = bp.parts[0].size.y; // (die Höhe der Kiste: die zweite Lage steht auf der ersten)
+        const n = this._bestandFussZahl(b, m);
         // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
         const fuesse = this._bestandFuesse(b, m);
         const y = [];
@@ -2094,7 +2106,7 @@ class AnazhRealm_siedlung_bewohner {
             y.push(h);
         }
         if (fuesse.length < n) return null;
-        const lage = (j) => fuesse[fuss(j)];
+        const lage = (j) => fuesse[AnazhRealm._kisteFuss(j, L)];
         // DIE KISTE STEHT OFFEN (markt#2, Referenz stoffwechsel-stadt-2 Nr. 6): obenauf die Ware des Halters in ihren Stücken
         // (markt-core `kisteFuellung`, der Stoff der Ware) — bis markt-buch-1 stand vor dem Stand ein brauner Quader aus
         // geschlossenen Kisten, kein Auge sah, was er hielt. EIN Bauplan je Ware (der Merge-Cache hält ihn je Bauplan)
@@ -2111,7 +2123,7 @@ class AnazhRealm_siedlung_bewohner {
         for (let j = 0; j < m; j++) {
             const k = this._buildArchMeshMerged(bpW);
             const [x, z] = lage(j);
-            k.position.set(x, y[fuss(j)] + (Math.floor(j / 3) % 2) * kM, z);
+            k.position.set(x, y[AnazhRealm._kisteFuss(j, L)] + AnazhRealm._kisteLage(j, L) * hK, z);
             k.rotation.y = w.blick;
             G.add(k);
         }
@@ -6065,8 +6077,13 @@ AnazhRealm.BEWOHNER = Object.freeze({
 // Punkt hinter der Theke), damit die Taste des Verbs tauscht · kisteM = der Abstand der Kisten (der Bauplan `kiste`, 0,6 m) ·
 // seiteM = so weit seitlich des Händlers steht die erste Kiste (der Tritt des Stands reicht 1,45 m, fachwerk AUSSTATTUNG
 // marktstand) · nahM = so nah am Auge zeichnet ein Stand seine Kisten · taktS = so oft (Bild-Uhr) prüft der Takt sie
-AnazhRealm._kisteFuss = (j) => (j % 3) + 3 * Math.floor(j / 6); // der Platz der Kiste j am Boden (die Folge der Füße, zwei Lagen)
-AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, seiteM: 1.9, nahM: 60, taktS: 1 });
+// · fugeM = die Fuge zwischen zwei Kisten am Boden (je Kiste ein Stück, kein Block: an stadt-voll lasen 6 Kisten mit 2 cm Fuge
+// als EIN dunkler Quader, Bild a0df53c2) · lagen = so hoch stapelt ein Halter (der Stand zeigt seine Ware offen in EINER Lage,
+// Referenz stoffwechsel-stadt-2 Nr. 6 — die Kisten der Händler stehen offen nebeneinander; die Scheune lagert in zweien)
+// der Platz der Kiste j am Boden (die Folge der Füße) und ihre Lage (0 unten)
+AnazhRealm._kisteFuss = (j, lagen = 2) => (lagen === 1 ? j : (j % 3) + 3 * Math.floor(j / 6));
+AnazhRealm._kisteLage = (j, lagen = 2) => (lagen === 1 ? 0 : Math.floor(j / 3) % 2);
+AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, fugeM: 0.1, seiteM: 1.9, nahM: 60, taktS: 1, lagen: { stand: 1, scheune: 2, werk: 2 } }); // prettier-ignore
 
 // DIE NÄCHSTEN KNOTEN AUS DEM RASTER (Lehre 25: der billige Filter zuerst): je Zelle (`gasseZelleM` × 3) ihre Knoten; die
 // Frage eines Punkts geht Ring um Ring, bis seine n nächsten näher liegen als der nächste Ring — dieselben n wie die
