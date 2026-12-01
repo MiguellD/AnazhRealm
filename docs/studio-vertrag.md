@@ -1146,12 +1146,13 @@ Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Üb
 (`gate:worker-dichte --faden` zählt sie).
 DIE GEZEIT (karte2.planet.wasser.gezeiten): das Gesetz `GEZEIT` (M2 + S2 aus EINER Uhr: die Stunde der Sonne
 und die Elongation des Monds der Kosmos-Funktion am Tag der Prozesse, das Alter der Gezeit 36 h — der Spiegel in Stufen) mit
-der Stufe `gezeitStufe(stunde, mond)`, dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, k}`; nur das Meer hebt sich. Der Spiegel in
+der Stufe `gezeitStufe(stunde, mond, hafen)`, der Hafenzeit der Welt `gezeitHafen` (aus ihrer Geburt: die Welt-Uhr 0 steht im
+Mittel, die Ebbe läuft), dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, hafen, k}`; nur das Meer hebt sich. Der Spiegel in
 seinen Teilen `spiegelTeile` (`SPIEGEL_TEILE` je Punkt) und ihre EINE Zusammensetzung `spiegelZurStufe` — `atlasSpiegel` ruft
 sie, der Fern-Ring setzt mit ihr je Stufe neu — über `spiegelMitGezeit`, `spiegelMeer`, `spiegelNiedrigst` und
 `gezeitHubStufe`; das Watt `hydroWatt` (je Zelle die Flut-Schwelle) mit seinem Schlick `wattSchlick`; das höchste Hochwasser
 `GEZEIT_HOCH` (das niedrigste `GEZEIT_TIEF`) mit der Lage `lageHochwasser` und dem Spiegel des Lands `landSpiegel` (was gesetzt wird, steht nie auf dem Watt).
-Der Export `wasserSpiegel` trägt die Gezeit der Lage (`gezeitHub`); eine Lage ohne Uhr bekommt Stunde und Mond mit `lageZurStunde`, die
+Der Export `wasserSpiegel` trägt die Gezeit der Lage (`gezeitHub`); eine Lage ohne Uhr bekommt Stunde, Mond und Hafenzeit mit `lageZurStunde`, die
 Ufer-Bänder lesen ihn in Ruhe (`uferSpiegel` an `lageRuhe`, der Träger der Stufe 0).
 `gate:worker-dichte --gezeit` misst Hub, Periode, Spring-Nipp, das Alter der Gezeit gegen den Mond des Kosmos, Stamm ↔ Faden und den Ring.
 DIE STREICHLÄNGE (planet.wasser.seegang): der Seegang aus dem Wind ist fetch-begrenzt (SPM 1984, dasselbe Gesetz wie vehicle-core

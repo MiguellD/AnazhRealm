@@ -1,18 +1,19 @@
 --- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
-@@ -3988,7 +3988,10 @@
+@@ -3988,7 +3988,11 @@
                      if (!M0.quer) return { saat: k, kueste: false };
                      const [sx, sz] = M0.quer[10];
                      if (a.saat !== "heim") {
 -                        const Lz = G.lageZurStunde(M0.L, a.zeit), spiegel = G.wasserSpiegel(Lz, sx, sz);
 +                        // die Stunde des Tags der Prozesse und der Mond des Kosmos zu ihr (dieselbe Saat des Planeten: jede Küste sieht
-+                        // denselben Mond) — gelaende-core `lageZurStunde(L, stunde, mond)`
++                        // denselben Mond und dieselbe Geburt, die Hafenzeit der Welt `_gezeitHafen`) — gelaende-core
++                        // `lageZurStunde(L, stunde, mond, hafen)`
 +                        const mondD = __weltLicht.kosmosZeit(r._kosmosJetzt().K, a.zeit / 24).mond.dLaenge;
-+                        const Lz = G.lageZurStunde(M0.L, a.zeit, mondD), spiegel = G.wasserSpiegel(Lz, sx, sz);
++                        const Lz = G.lageZurStunde(M0.L, a.zeit, mondD, r._gezeitHafen()), spiegel = G.wasserSpiegel(Lz, sx, sz);
                          return { saat: k, zeit: a.zeit, spiegel: Math.round(spiegel * 1000) / 1000, nass: M0.quer.filter(([x, z, h]) => G.wasserSpiegel(Lz, x, z) > h).length, uhr: 0, wl: M0.wl };
                      }
                      const alt = st.spielZeit, stundeS = r._kalender().tagS / 24;
-@@ -4037,14 +4040,18 @@
+@@ -4037,14 +4041,18 @@
                  };
              }
              // DER SPIEGEL ÜBER 25 STUNDEN der Welt-Uhr (`spielZeit`, der Pegel nachgezogen) an 20 Punkten der Küste (S3; S1 trägt der Fächer
@@ -33,7 +34,7 @@
  let windstau = null;
  try {
  for (let k = 0; k <= 25; k++) {
-@@ -4052,14 +4059,17 @@
+@@ -4052,14 +4060,17 @@
  r._pegelTakt();
  kq.forEach(([x, z], i) => { const v = r._koerperWasser(x, z, -Infinity); kuesteHub[i][0] = Math.min(kuesteHub[i][0], v); kuesteHub[i][1] = Math.max(kuesteHub[i][1], v); });
  }
@@ -56,7 +57,7 @@
  }
  const wAlt = st.weather;
  try {
-@@ -4070,7 +4080,7 @@
+@@ -4070,7 +4081,7 @@
  r._pegelTakt();
  windstau = [R(flaute), R(r._koerperWasser(bx, bz, -Infinity)), R(r._windAt(bx, bz, 0).ms)];
  } finally { window.__wetterSetzen(wAlt); r._pegelTakt(); }
@@ -65,14 +66,22 @@
  `);
              if (!w.meer) {
                  for (const nr of ziel) if (nr !== "1") aus[nr] = M.nicht("kein Meer im Gelände der Welt bis 20 km vom Spawn");
-@@ -4092,9 +4102,22 @@
+@@ -4092,9 +4103,30 @@
              const ort = "die Bucht " + w.abstandKm + " km vom Spawn (" + w.flaecheKm2 + " km²)";
              const je = {};
              if (aus[1]) je[1] = aus[1];
-+            // der Spring-Nipp-Takt AM PEGEL DES SPIELS: der Hub im gleitenden Fenster zweier Tiden (25 h), seine steigenden Durchgänge
-+            // durch die Mitte (Nipp → Spring, Hysterese 0,1 m) liegen um die Schwebung auseinander; die Tage zählt der Pegel selbst
-+            const P = w.pegel.filter(Number.isFinite), F = 25, hubJe = [];
-+            for (let i = 0; i + F <= P.length; i++) { const t = P.slice(i, i + F); hubJe.push(Math.max(...t) - Math.min(...t)); }
++            // der Spring-Nipp-Takt AM PEGEL DES SPIELS: der Hub im gleitenden Fenster zweier Tiden (25 h) — die doppelte Amplitude der
++            // halbtägigen Welle nach kleinsten Quadraten (a + b·cos ωt + c·sin ωt, ω = 2π / 12,42 h; Max − Min der Stundenwerte in
++            // 5-cm-Stufen hing an der Phase der Abtastung: dieselbe Hülle maß 14,71 und 15,0 d), seine steigenden Durchgänge durch die
++            // Mitte (Nipp → Spring, Hysterese 0,1 m) liegen um die Schwebung auseinander; die Tage zählt der Pegel selbst
++            const P = w.pegel.filter(Number.isFinite), F = 25, hubJe = [], om = (2 * Math.PI) / 12.42;
++            const det3 = (M) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
++            for (let i = 0; i + F <= P.length; i++) {
++                const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
++                for (let j = i; j < i + F; j++) { const f = [1, Math.cos(om * j), Math.sin(om * j)]; for (let a = 0; a < 3; a++) { v[a] += P[j] * f[a]; for (let b = 0; b < 3; b++) A[a][b] += f[a] * f[b]; } }
++                const D = det3(A), x = [1, 2].map((k) => det3(A.map((z, a) => z.map((q, b) => (b === k ? v[a] : q)))) / D);
++                hubJe.push(2 * Math.hypot(x[0], x[1]));
++            }
 +            const [hMax, hMin] = hubJe.length ? [Math.max(...hubJe), Math.min(...hubJe)] : [NaN, NaN];
 +            const mitte = (hMax + hMin) / 2, steigt = [];
 +            for (let i = 1, unten = false; i < hubJe.length; i++) {

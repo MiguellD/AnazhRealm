@@ -34,6 +34,12 @@
 //       Luft — Regenschatten am Kamm, Nebel an der Auftriebs-Küste, die Spanne West ↔ Ost —, der Gipfel steht auf Konvergenz
 //       (ks liest die Grenze jemals) und das Eis auf der Kälte des Orts; fünf gepflanzte Täter fallen je an ihrer Klinge und nennen
 //       ihr Gesetz (`planetKlimaR`, `ortRoh ks`, `ortEisZeit`), ein Δ ohne nebelQuote wirft (`lmlRot`).
+//   (WO) DIE WOLKE (planet.wetter.wolken, wolken-core `wolkeAm`): der Tag der Wolke am Spieler je halbe Stunde der Sonne — die
+//       Sonne hebt Haufen (sonst LEER), nachts hebt sie keinen (NACHT), ihr Gipfel steht am Nachmittag 13–18 Uhr (GIPFEL; das
+//       Band des Kerns 14–17, Warren et al. 1986, ±1 h für das Wetter, das über den Tag zieht); die Kuppel trägt an der Stunde
+//       der meisten Haufen die Deckung des Gesetzes (ANSCHLUSS), der alte Zwilling (die Kuppel liest nur die Achse des Worts)
+//       fällt gepflanzt am lebenden Stamm rot; QUELLE (`--quelle`): jeder Schreiber von `cloudCover.value` in stamm/ liest
+//       `_wolkenAmOrt` (ZWILLING beim Namen, Datei:Zeile) — `wolkeRot`, `wolkeQuelle`.
 // SELBSTTEST (--selftest, ohne Browser, in `npm run check`): jedes Urteil fällt bei jedem eingeschmuggelten Täter rot und bleibt
 // bei Bühne, Verweigerung und Wunsch grün.
 //   node scripts/diag-wetter-wache.cjs [--selftest | --quelle]   (npm run gate:wetter-wache; Port WETTER_WACHE_PORT, HIMMEL_MIN)
@@ -1569,6 +1575,112 @@ function boeEndlichSelbsttest() {
     return { v, B, gepflanzt: [anker.length, uhr.length, alt.length] };
 }
 
+// ── (WO) DIE WOLKE (planet.wetter.wolken): die Kuppel liest das Gesetz der Wolke am Ort (`_wolkenAmOrt` → wolken-core `wolkeAm`).
+// Die Probe im Seiten-Kontext: der Tag am Spieler (je halbe Stunde der Sonne ihre nächste Uhr, bis die Sonne Haufen hebt, höchstens
+// 6 Tage), dann an der Stunde der meisten Haufen (Spiel-Zeit und Uhr dorthin) die Kuppel angewandt (`_dayNightApplySkybox`) — einmal
+// mit dem Gesetz, einmal mit dem gepflanzten alten Zwilling (`{ deckung: schicht }`: die Achse des Worts allein); Uhr und Zeit
+// zurück. `tag`: [Stunde, Gattung, cu, Deckung, Sonne]. Leser: `wolkeRot`.
+function wolkeProbe() {
+    const r = window.anazhRealm,
+        st = r.state,
+        u = st.skyboxUniforms;
+    const p = (st.playerMesh || st.camera).position;
+    const tagS = r._kalender().tagS;
+    const [s0, uhr0] = [st.spielZeit, st.timeOfDay];
+    const sicht0 = (st.worldMeta.tag || 0) + uhr0;
+    const aus = { tage: 0, tag: [], kuppel: null };
+    for (let d = 0; d < 6 && !aus.tag.some((x) => x.cu > 0); d++) {
+        aus.tage = d + 1;
+        aus.tag = Array.from({ length: 48 }, (_, i) => {
+            const t = s0 + (d + ((((i / 48 - (sicht0 % 1)) % 1) + 1) % 1)) * tagS;
+            const w = r._wolkenAmOrt(p.x, p.z, t);
+            return { i, t, stunde: i / 2, gattung: w.gattung, cu: w.cu, deckung: w.deckung, sonne: w.sonne };
+        });
+    }
+    const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
+    const kandidaten = aus.tag.filter((x) => x.cu > 0).sort((a, b) => b.cu - a.cu);
+    for (const k of kandidaten.slice(0, 6)) {
+        st.spielZeit = k.t;
+        r._uhrSetzen(k.i / 48, "regler");
+        const schicht = Math.min(1, r._weatherBlendedValue(klar, regen));
+        const soll = r._wolkenAmOrt(p.x, p.z, st.spielZeit, schicht);
+        if (!(soll.cu > 0)) continue;
+        r._dayNightApplySkybox(r._dayNightComputeTint());
+        const kuppel = u.cloudCover.value;
+        r._wolkenAmOrt = (x, z, t, s) => ({ deckung: s });
+        r._dayNightApplySkybox(r._dayNightComputeTint());
+        const zwilling = u.cloudCover.value;
+        delete r._wolkenAmOrt;
+        aus.kuppel = { stunde: k.stunde, gattung: soll.gattung, soll: soll.deckung, cu: soll.cu, schicht, kuppel, zwilling };
+        break;
+    }
+    st.spielZeit = s0;
+    r._uhrSetzen(uhr0, "regler");
+    r._dayNightApplySkybox(r._dayNightComputeTint());
+    aus.tag = aus.tag.map((x) => [x.stunde, x.gattung, +x.cu.toFixed(3), +x.deckung.toFixed(3), +x.sonne.toFixed(3)]);
+    return aus;
+}
+const WOLKE_GIPFEL = [13, 18];
+function wolkeRot(W) {
+    const rot = [];
+    const cu = W.tag.filter((x) => x[2] > 0);
+    if (!cu.length) return [`(WO) LEER: in ${W.tage} Tagen hebt die Sonne am Spieler keinen Haufen (_wolkenAmOrt cu 0 zu jeder Stunde)`];
+    const nacht = W.tag.filter((x) => x[4] <= 0 && x[2] > 0);
+    if (nacht.length) rot.push(`(WO) NACHT: ohne Sonne hebt die Wolke Haufen — ${nacht.map((x) => `${x[0]} h cu ${x[2]}`).join(" · ")}`);
+    const g = cu.reduce((m, x) => (x[2] > m[2] ? x : m));
+    if (!(g[0] >= WOLKE_GIPFEL[0] && g[0] <= WOLKE_GIPFEL[1]))
+        rot.push(`(WO) GIPFEL: die meisten Haufen um ${g[0]} h (cu ${g[2]}) statt ${WOLKE_GIPFEL.join("–")} h`);
+    const K = W.kuppel;
+    if (!K) rot.push("(WO) ANSCHLUSS LEER: an keiner Stunde mit Haufen las die Probe die Kuppel");
+    else if (!(Math.abs(K.kuppel - K.soll) <= 1e-6))
+        rot.push(`(WO) ANSCHLUSS: die Kuppel trägt ${K.kuppel.toFixed(3)}, das Gesetz der Wolke ${K.soll.toFixed(3)} (${K.gattung}, cu ${K.cu.toFixed(3)}, Achse ${K.schicht.toFixed(3)}) um ${K.stunde} h — _dayNightApplySkybox liest _wolkenAmOrt nicht`); // prettier-ignore
+    return rot;
+}
+// QUELLE: jeder Schreiber von `cloudCover.value` in stamm/ liest die Wolke am Ort; ein Schreiber ohne `_wolkenAmOrt(` ist der alte
+// Zwilling (die Achse des Worts allein) beim Namen. `texte`: { Datei: Text } (der Selbsttest pflanzt).
+function wolkeQuelle(texte) {
+    const [fs, path] = [require("fs"), require("path")];
+    const dir = path.join(__dirname, "..", "stamm");
+    const T = texte || Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")])); // prettier-ignore
+    const schreiber = [],
+        rot = [];
+    for (const [f, t] of Object.entries(T))
+        t.split("\n").forEach((z, i) => {
+            if (!/cloudCover\.value\s*=[^=]/.test(z)) return;
+            schreiber.push(`${f}:${i + 1}`);
+            if (!z.includes("_wolkenAmOrt(")) rot.push(`(WO) ZWILLING: ${f}:${i + 1} schreibt die Kuppel ohne die Wolke am Ort — ${z.trim().slice(0, 120)}`); // prettier-ignore
+        });
+    if (!schreiber.length) rot.push("(WO) QUELLE LEER: kein Schreiber von cloudCover.value in stamm/ (die Kuppel liest nichts)");
+    return { rot, schreiber };
+}
+function wolkeSelbsttest() {
+    const W = {
+        tage: 1,
+        tag: [[3, "St", 0, 0.9, -0.2], [12, "Ci", 0, 0.12, 0.8], [15, "Cu", 0.3, 0.38, 0.6], [16, "Cu", 0.4, 0.47, 0.5]],
+        kuppel: { stunde: 16, gattung: "Cu", soll: 0.47, cu: 0.4, schicht: 0.12, kuppel: 0.47, zwilling: 0.12 },
+    };
+    const mit = (o) => wolkeRot(Object.assign({}, W, o));
+    const v = [];
+    if (mit({}).length) v.push(`wolke: der gesunde Tag fällt rot: ${mit({})}`);
+    for (const [n, o, re] of [
+        ["ohne Haufen", { tag: W.tag.map((x) => [x[0], x[1], 0, x[3], x[4]]) }, /LEER/],
+        ["Haufen bei Nacht", { tag: [...W.tag, [2, "Cu", 0.1, 0.2, -0.3]] }, /NACHT/],
+        ["Gipfel am Morgen", { tag: [...W.tag, [9, "Cu", 0.5, 0.55, 0.6]] }, /GIPFEL/],
+        ["alter Zwilling", { kuppel: Object.assign({}, W.kuppel, { kuppel: W.kuppel.zwilling }) }, /ANSCHLUSS:/],
+        ["keine Kuppel", { kuppel: null }, /ANSCHLUSS LEER/],
+    ]) {
+        const r = mit(o);
+        if (r.length !== 1 || !re.test(r[0])) v.push(`wolke: ${n} fällt nicht beim Namen: ${r.join(" | ") || "grün"}`);
+    }
+    const gut = "u.cloudCover.value = this._wolkenAmOrt(p.x, p.z, S.spielZeit, schicht).deckung;";
+    const alt = "u.cloudCover.value = Math.min(1, this._weatherBlendedValue(klar, regen));";
+    if (wolkeQuelle({ "a.js": gut }).rot.length) v.push("wolke-quelle: der Schreiber mit der Wolke am Ort fällt rot");
+    const q = wolkeQuelle({ "a.js": gut, "b.js": "x\n" + alt }).rot;
+    if (q.length !== 1 || !/ZWILLING: b\.js:2/.test(q[0])) v.push(`wolke-quelle: der alte Zwilling fällt nicht beim Namen: ${q.join(" | ") || "grün"}`); // prettier-ignore
+    if (!/QUELLE LEER/.test(wolkeQuelle({ "a.js": "" }).rot.join())) v.push("wolke-quelle: ohne Schreiber bleibt die Quelle grün");
+    return v;
+}
+
 function uhrSelbsttest() {
     const K = (r) => `class A {\n${r}\n}`;
     const U = (text, leser, sp) =>
@@ -1599,8 +1711,10 @@ if (process.argv.includes("--quelle")) {
     console.log(
         `=== (W) WANDUHR — ${n("leser")} Leser der Gerätezeit in ${B.length} Dateien, ${n("weiter")} Weitergaben des rAF-Stempels (${UHR_TAFEL}) ===`
     );
+    const WQ = wolkeQuelle();
+    console.log(`=== (WO) DIE WOLKE — ${WQ.schreiber.length} Schreiber der Kuppel (${WQ.schreiber.join(" · ")}) lesen _wolkenAmOrt ===`);
     wandEnde(
-        [...rot, ...uhrSelbsttest()],
+        [...rot, ...WQ.rot, ...uhrSelbsttest(), ...wolkeSelbsttest()],
         "jeder Leser der Gerätezeit steht mit Grund in der Tafel; die Welt liest ihre eigene Uhr."
     );
     process.exit(0);
@@ -1611,7 +1725,8 @@ if (SELBSTTEST) {
     const v = wetterSelbsttest()
         .map((x) => "wetter: " + x)
         .concat(himmelSelbsttest().map((x) => "himmel: " + x))
-        .concat(uhrSelbsttest(), kalenderSelbsttest(), jahrLaubSelbsttest(), brandAbflussSelbsttest(), kroneKlimaSelbsttest());
+        .concat(uhrSelbsttest(), kalenderSelbsttest(), jahrLaubSelbsttest(), brandAbflussSelbsttest(), kroneKlimaSelbsttest())
+        .concat(wolkeSelbsttest());
     const ort = ortSelbsttest();
     v.push(...ort.v);
     const O = ort.O;
@@ -2193,6 +2308,8 @@ hauptLauf(async () => {
     const laufS = (Date.now() - t0) / 1000;
     // (K) in einer FRISCHEN Welt: der Kalender bei kurzem und langem Tag
     const page3 = await boot(browser);
+    // (WO) zuerst in der frischen Welt: die Proben danach drehen den Kalender in den Winter (flache Sonne hebt keine Haufen)
+    const WOLKE = await page3.evaluate(wolkeProbe);
     const KAL = await page3.evaluate(kalenderProbe, { minuten: [8, 60], sek: 240, schrittSek: SCHRITT_SEK });
     const JL = await page3.evaluate(jahrWinterProbe, { schrittSek: SCHRITT_SEK });
     JL.feld = await page3.evaluate(jahrFeldProbe, { praesenz: JL.praesenz });
@@ -2277,7 +2394,16 @@ hauptLauf(async () => {
     console.log(
         `  Krone im Klima · ${KRONE.n} Läufe am Ort des Klimas, abflussMittel ${r3(KRONE.abfluss)}: Median ${r3(KRONE.median)} m (Krone ${r3(KRONE.krone)} m), über ihr ${(100 * KRONE.anteil).toFixed(1)} % der Zeit · gepflanzt abflussMittel 0: Median ${r3(KRONE.gepflanzt.median)} m, ${(100 * KRONE.gepflanzt.anteil).toFixed(1)} % ${kroneGepflanzt.length ? "→ ROT an (A) KRONE ✅" : "blieb grün ❌"}`
     );
-    const rot = [...urteil(S, H), ...kalenderRot(KAL), ...jahrLaubRot(JL), ...kammRot(KAMM), ...brandAbflussRot(BRAND), ...kroneKlimaRot(KRONE)];
+    const WK = WOLKE.kuppel;
+    const wolkeGepflanzt = WK ? wolkeRot(Object.assign({}, WOLKE, { kuppel: Object.assign({}, WK, { kuppel: WK.zwilling }) })) : [];
+    const cuG = WOLKE.tag.filter((x) => x[2] > 0);
+    const gip = cuG.length ? cuG.reduce((m, x) => (x[2] > m[2] ? x : m)) : null;
+    console.log(
+        `  Wolke · Tag ${WOLKE.tage} am Spieler: Haufen ${cuG.length ? `${cuG[0][0]}–${cuG[cuG.length - 1][0]} h, Gipfel ${gip[0]} h (cu ${gip[2]})` : "keine"} · Gattungen ${[...new Set(WOLKE.tag.map((x) => x[1]))].join(" ")}` +
+            (WK ? ` · Kuppel um ${WK.stunde} h ${r3(WK.kuppel)} = Gesetz ${r3(WK.soll)} (${WK.gattung}, Achse ${r3(WK.schicht)}) · gepflanzt der alte Zwilling: ${r3(WK.zwilling)} ${wolkeGepflanzt.length ? "→ ROT an (WO) ANSCHLUSS ✅" : "blieb grün ❌"}` : "")
+    ); // prettier-ignore
+    const rot = [...urteil(S, H), ...kalenderRot(KAL), ...jahrLaubRot(JL), ...kammRot(KAMM), ...brandAbflussRot(BRAND), ...kroneKlimaRot(KRONE), ...wolkeRot(WOLKE)]; // prettier-ignore
+    if (WK && !wolkeGepflanzt.length) rot.push("(WO) GEPFLANZT: der alte Zwilling (die Kuppel liest nur die Achse) fällt am lebenden Stamm nicht rot");
     if (!gepflanztRot.length) rot.push("(A) GEPFLANZT: der Pegel ohne die Kopplung (pegelBrand → null) fällt am lebenden Kern nicht rot");
     if (!kroneGepflanzt.length) rot.push("(A) GEPFLANZT: die Lage ohne das Klima des Abflusses (abflussMittel 0) fällt am lebenden Kern nicht rot");
     wandEnde(

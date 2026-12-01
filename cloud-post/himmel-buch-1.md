@@ -41,7 +41,21 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Feuchte 0,5 → erster Cu 14,25 h, Gipfel 16,25 h (Band 14–17, Warren 1986); 0,8 → Gipfel 14,75 h, Cu 0,31; 0,2 → kein Cu.
    Der EINE Anschluss: `cloudCover` liest `_wolkenAmOrt` (stamm/bild-himmel.js) am Ort des Blicks — headless genesis 0,076 ms je Ruf,
    Tagesgang am Spieler: 0–12 h Front (Ns/Cb, Deckung 0,9), 12,5–17 h Cu (Deckung 0,65–0,67, cu 0,33–0,38), 17,5–19 h St, 19,5–24 h Ci 0,12.
-   Vorher: 0,12 zu jeder Stunde unter „sunny“, 0 Gattungen. Offen: Linse am Spiel mit Mutante, Absenz-Grep, `worlds/wolken/`, Station S3,
-   Bild-Dreier (gipfel-blick@0,62).
+   Vorher: 0,12 zu jeder Stunde unter „sunny“, 0 Gattungen.
+   Linse (WO) in `gate:wetter-wache` (scripts/diag-wetter-wache.cjs): Tagesscan am Spieler, Kuppel = Gesetz am Gipfel, der gepflanzte alte
+   Zwilling (`_wolkenAmOrt` → nur die Achse) fällt ROT an ANSCHLUSS; Absenz-Grep `--quelle`: jeder Schreiber von `cloudCover.value` in stamm/
+   ruft `_wolkenAmOrt` (1 Schreiber, bild-himmel.js:2121). GRÜN: „Haufen 12,5–19 h, Gipfel 16 h (cu 0,4), Kuppel um 16 h 0,472 = Gesetz 0,472“.
+   Station S3 (Kandidat in `kand/k2-planet.js`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
+   (Soll ≥ 80 %), 4 000 Momente, 10 von 10 Gattungen. gattungProzent bleibt ROT: die Kuppel ist EINE FBM-Schicht (welt-licht.js,
+   Halter saaten-sitzung-1), die Gattung steht im Gesetz, nicht als Form im Bild. Offen: `worlds/wolken/`, Bild-Dreier (gipfel-blick@0,62).
+4. Gezeit — die Hafenzeit (Profiband H1 Küste war ROT: die Geburt stand +1,05 m): κ = arg Σ A·e^{i(2H−g)} − π/2 zur Welt-Uhr 0
+   (`gezeitHafen`, `stamm/wasser-hydro.js` `_gezeitHafen`) — jede Welt wird im Mittel geboren, die Ebbe läuft (Stufe 0 wie main), das
+   Alter der Gezeit bleibt **+35,0 h**; die Linse prüft DIE GEBURT wieder (k ≠ 0 → ROT beim Namen). Station-Kandidat S2 jetzt mit der Hülle
+   der Halbtags-Welle (kleinste Quadrate je 25-h-Fenster): springNippTage 14,915 (Soll 14,77 ±2 %), tage 31, phasenSpanne 174,3°, Hub 3,49/2,52.
+   Kopf 1 (gezeiten#2) im Vor-Schub.
+5. NEU (Briefkasten 20:11): Sonnen-Schleier am Dorf 0,34 — Täter gelesen: `stamm/bild-kosten.js` addiert den Godray-Schacht an JEDES Pixel
+   gleich (`bloomed = base + bloom + godray`), auch an den Turm in ≈ 60 m: das Streulicht endet nicht am Verdecker. Schnitt: der Schacht
+   trägt nur die In-Streuung VOR der Fläche, 1 − e^{−τ} der EINEN Luft (`luft.faktor`, Koschmieder β, klar 1,96·10⁻⁴/m) — Turm ≈ 1 %,
+   Himmel 1. Probe `bild:dorf@0.34`.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 177 von 1 718

@@ -176,7 +176,7 @@
         const basisM = G.basisM === null ? lclM : G.basisM;
         const topM = G.dickeM === null ? Math.max(cuGipfelM, basisM + WOLKE.dickeM) : basisM + G.dickeM;
         const deckung = 1 - (1 - Math.max(0, Math.min(1, e.schicht))) * (1 - cu);
-        return { gattung: g, name: G.name, stockwerk: G.stockwerk, deckung, cu, schicht: e.schicht, basisM, topM, lclM, mischM, sonne, taupunktC: tdC, rf, labil, q };
+        return { gattung: g, name: G.name, stockwerk: G.stockwerk, deckung, cu, schicht: e.schicht, basisM, topM, lclM, mischM, sonne, stunde: e.stunde, taupunktC: tdC, rf, labil, q };
     }
 
     // DER TAG DER SCHÖNWETTER-WOLKE (Prüfstand des Selbsttests und der Bühne): je Stunde die Wolke unter einer Kosinus-Welle der

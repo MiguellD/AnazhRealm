@@ -1027,11 +1027,12 @@ async function kernProbe(page, url) {
 // `kosmosZeit` am Tag der Prozesse) um das ALTER DER GEZEIT — gemessen als Phase der Hülle gegen 2D über die 31 Tage (die Hülle
 // ist am größten, wo 2D = g_S2 − g_M2), in Stunden 0,984 h je Grad (NOAA Tide and Current Glossary „age of the tide“, AHO
 // Glossary: „usually 1 to 2 days“ → Soll 24–48 h).
+// DIE GEBURT: zur Welt-Uhr 0 steht das Meer im Mittel (`_weltUhrNeu(0)`; die Hafenzeit der Welt, `_gezeitHafen`).
 // DER RING: der Fern-Ring an diesem Ort legt die Punkte der Gezeit zu jeder Stufe neu (`gezeitRing`, Leser `_fernRingY`).
 // DER KÖRPER (gezeiten-2): der Spieler am Ende des Profils im Meer, die Chunks um ihn gezeichnet — der Leib liest dort das
 // GEZEICHNETE Sheet (`_koerperWasser` → `_wasserBildAt`), nie das Gesetz; je Viertelstunde der Uhr ohne Neubau (das Sheet steht
 // in der Stufe seines Baus) muss er den Spiegel des Gesetzes tragen (`gezeitKoerper`). Am Gerät stand er: Hub 0, −3 m.
-// Das Urteil nennt den Täter: STEHT (der Hub fiel) · HUB · PERIODE · SCHWEBUNG · SPIEGEL (Stamm ≠ Faden) · WATT · LAND · MOND · RING · KÖRPER · TRÄGER.
+// Das Urteil nennt den Täter: STEHT (der Hub fiel) · HUB · PERIODE · SCHWEBUNG · SPIEGEL (Stamm ≠ Faden) · WATT · LAND · MOND · GEBURT · RING · KÖRPER · TRÄGER.
 // Selbsttest: „Spiegel steht“ in Wirt und Faden MUSS STEHT nennen, nur im Faden MUSS SPIEGEL nennen, „Land mit Uhr“ MUSS LAND nennen,
 // „der Ring steht“ MUSS RING nennen, „Gezeit ohne Mond“ (der alte Zwilling: eigene Mond-Uhr ab Geburt) MUSS MOND nennen, „der Körper ohne Hub“ (`_gezeitHubBild` 0: das Sheet trägt die Stufe seines Baus) MUSS KÖRPER nennen.
 const GEZEIT_ORT = Object.freeze({ x: 0, z0: 10430, dz: 40, n: 11, name: "Nordsee-Watt (Zensus Rang 6)" });
@@ -1116,6 +1117,11 @@ async function gezeitLesen(page, ring, koerper) {
         if (!L0.gezeit) return { traeger: false };
         const normS = r._kalender().normS;
         const basis = st.spielZeit;
+        // die Geburt: zur Welt-Uhr 0 steht das Meer im Mittel (die Uhr einer neuen Welt, `_weltUhrNeu` — die Probe bestellt sie bei
+        // der Welt, die Ein-Schreiber-Wand; die Hafenzeit der Welt legt die Geburt ins Mittel, `_gezeitHafen`)
+        r._weltUhrNeu(0);
+        const geburt = { k: r._gezeitStand().k, stunde: r._gezeitStand().stunde };
+        r._weltUhrNeu(basis);
         // die Uhr der Probe: die Stunde h nach dem Anfang (die Welt-Uhr über `_weltUhrNeu`: die Messung kehrt zu ihrem Anfang
         // zurück), der Takt des Pegels trägt die Stufe
         window.__gezeitUhr = (h, takt) => (r._weltUhrNeu(basis + (h * normS) / 24), takt && r._pegelTakt(), r._gelaende().gezeit);
@@ -1125,7 +1131,7 @@ async function gezeitLesen(page, ring, koerper) {
         const [ks, mond] = [[], []];
         for (let h = 0; h <= S.tage * 24 + 1e-9; h += S.schrittH) (__gezeitUhr(h, false), ks.push(r._gezeitStand().k), mond.push(r._gezeitMond()));
         __gezeitUhr(0, true);
-        return { traeger: true, h0: L0.gezeit.stunde, stufe: globalThis.__gelaendeCore.GEZEIT.stufe, punkte, ks, mond };
+        return { traeger: true, h0: L0.gezeit.stunde, stufe: globalThis.__gelaendeCore.GEZEIT.stufe, punkte, ks, mond, geburt };
     }, GEZEIT_ORT, GEZEIT_SOLL);
     if (!seite.traeger) return seite;
     const faeden = [];
@@ -1146,7 +1152,7 @@ async function gezeitLesen(page, ring, koerper) {
                 const p = { h, k: g.k, stamm: P.map(([x, z, y]) => r._atlasWaterLevelAt(x, z, y)), land: land(), nass: P.map(([x, z, y]) => (r._nassAt(x, z, -0.05, y) ? 1 : 0)).join("") };
                 // die Gegen-Tide: derselbe Augenblick unter dem Träger einen Viertel-Tag später beim selben Mond (beide Teile drehen um
                 // π, η → −η; der Pegel der Seen und Flüsse geht weiter an der Uhr — das Land fragt ihn; die Gezeit nie)
-                r._gezeitTraeger = G.gezeitStand(g.stunde + 6, g.mond);
+                r._gezeitTraeger = G.gezeitStand(g.stunde + 6, g.mond, g.hafen);
                 [p.kGegen, p.landGegen] = [r._gezeitTraeger.k, land()];
                 r._gezeitTraeger = g;
                 return p;
@@ -1356,7 +1362,7 @@ function gezeitUrteil(s) {
     const hoch = s.proben.reduce((a, p) => (p.k > a.k ? p : a));
     // das Watt ist nie Land: jeder Punkt, den das Hochwasser deckt, liegt unter dem Spiegel des Lands (dieselbe Marge −5 cm)
     const wattLand = s.punkte.filter(([, , y], i) => hoch.nass[i] === "1" && !(land0[i] > y - 0.05)).length;
-    const z = { alterH, hub, periode, durchgaenge: d.length, springM, nippM, schwebung, nippe: steigt.length, spiegel: { werte, ab, maxDiff, faeden: s.faden.length }, land: { werte: s.proben.length * land0.length, gegen, zieht: landZieht, ab: landAb, meer: land0[land0.length - 1], erst: landErst, wattLand, nass: s.punkte.map(([, , y], i) => (land0[i] > y - 0.05 ? 1 : 0)).join("") }, watt: { tief: tief.nass, hoch: hoch.nass, kTief: tief.k, kHoch: hoch.k, nassTief: nassZahl(tief), nassHoch: nassZahl(hoch) } };
+    const z = { alterH, geburt: s.geburt, hub, periode, durchgaenge: d.length, springM, nippM, schwebung, nippe: steigt.length, spiegel: { werte, ab, maxDiff, faeden: s.faden.length }, land: { werte: s.proben.length * land0.length, gegen, zieht: landZieht, ab: landAb, meer: land0[land0.length - 1], erst: landErst, wattLand, nass: s.punkte.map(([, , y], i) => (land0[i] > y - 0.05 ? 1 : 0)).join("") }, watt: { tief: tief.nass, hoch: hoch.nass, kTief: tief.k, kHoch: hoch.k, nassTief: nassZahl(tief), nassHoch: nassZahl(hoch) } };
     const [ox, oz] = s.punkte[s.punkte.length - 1];
     const ort = `am Meer (${ox}|${oz})`;
     if (!(hub >= 0.5)) rot.push(["STEHT", `DER SPIEGEL STEHT: Hub ${hub.toFixed(2)} m ${ort} über ${S.fensterH} h — gelaende-core \`gezeitHub\` (Soll ${S.nipp}–${S.spring} m, Pegel Cuxhaven)`]);
@@ -1367,6 +1373,7 @@ function gezeitUrteil(s) {
     if (!s.faden.length) rot.push(["SPIEGEL", "SPIEGEL: kein Voxel-Faden antwortete"]);
     else if (ab) rot.push(["SPIEGEL", `SPIEGEL: ${ab} von ${werte} Werten Stamm-Leser \`_atlasWaterLevelAt\` ≠ Faden \`atlasWaterLevelAt\` (maxDiff ${maxDiff.toFixed(3)} m)`]);
     if (!(z.watt.nassHoch - z.watt.nassTief >= 2)) rot.push(["WATT", `WATT: das Profil ${GEZEIT_ORT.name} trägt bei Niedrigwasser ${z.watt.nassTief} und bei Hochwasser ${z.watt.nassHoch} nasse Punkte (\`_nassAt\`) — das Watt fällt nicht trocken`]);
+    if (s.geburt.k !== 0) rot.push(["GEBURT", `GEBURT: zur Welt-Uhr 0 (\`_weltUhrNeu(0)\`) steht das Meer auf Stufe ${s.geburt.k} (Stunde ${s.geburt.stunde}) — die Hafenzeit der Welt (\`_gezeitHafen\`) legt die Geburt nicht ins Mittel`]);
     if (!(alterH >= S.alterH[0] && alterH <= S.alterH[1])) rot.push(["MOND", `MOND: die Springflut folgt dem Neu- und Vollmond des Kosmos um ${alterH.toFixed(1)} h (Alter der Gezeit, Phase der Hülle gegen 2D über ${S.tage} d; Soll ${S.alterH[0]}–${S.alterH[1]} h, NOAA/AHO) — die Gezeit läuft nicht mit dem Mond des Himmels (\`_gezeitMond\`)`]);
     if ((z.ring = s.ring)) rot.push(...gezeitRingUrteil(s.ring));
     if (s.koerper) {
@@ -1396,6 +1403,7 @@ async function gezeitProbe(page, url) {
         console.log(`  Spring-Nipp über ${GEZEIT_SOLL.tage} d: Schwebung ${z.schwebung.toFixed(3)} d aus ${z.nippe} Durchgängen der Hülle (Soll ${GEZEIT_SOLL.schwebungD} d) · Hub Spring ${z.springM.toFixed(2)} m · Nipp ${z.nippM.toFixed(2)} m`);
         console.log(`  Spiegel Stamm ↔ Faden: ${z.spiegel.werte} Werte in ${z.spiegel.faeden} Fäden, abweichend ${z.spiegel.ab} (maxDiff ${z.spiegel.maxDiff})`);
         console.log(`  Land (\`_landSpiegelAt\` = Faden \`landWaterLevelAt\`): ${z.land.werte} Werte, unter der Gegen-Tide (${z.land.gegen} Proben mit anderer Stufe) anders ${z.land.zieht} · Faden ≠ Stamm ${z.land.ab} · am Meer ${z.land.meer} m · Profil ${z.land.nass} (Hochwasser ${z.watt.hoch}, Watt als Land ${z.land.wattLand})`);
+        console.log(`  Geburt (Welt-Uhr 0): Stufe ${z.geburt.k} zur Stunde ${z.geburt.stunde}`);
         console.log(`  Mond (EINE Uhr): die Springflut folgt Neu- und Vollmond des Kosmos um ${z.alterH.toFixed(1)} h (Alter der Gezeit, Soll ${GEZEIT_SOLL.alterH.join("–")} h)`);
         console.log(`  Watt (z ${GEZEIT_ORT.z0}–${GEZEIT_ORT.z0 + GEZEIT_ORT.dz * (GEZEIT_ORT.n - 1)}, je ${GEZEIT_ORT.dz} m): Niedrigwasser k ${z.watt.kTief} ${z.watt.tief} (${z.watt.nassTief} nass) · Hochwasser k ${z.watt.kHoch} ${z.watt.hoch} (${z.watt.nassHoch} nass)`);
         const R = z.ring;
