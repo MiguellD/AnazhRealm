@@ -1380,7 +1380,14 @@ class AnazhRealm_siedlung_ort {
         const stadt = SF && nH > SF.voll ? nH : undefined;
         const kachel = stadt ? { samen: seed, nH: stadt, i: 0, k: 0 } : undefined;
         if (stadt) nH = AnazhRealm.Gesetz("fachwerk:viertelWort")(seed, stadt, 0, 0, o.epoche).nH;
-        const dp = { seed, nH, epoche: o.epoche, budget: o.budget, ...(Number.isFinite(o.jahr) ? { jahr: o.jahr } : null), ...(kachel ? { kachel } : null) };
+        const dp = {
+            seed,
+            nH,
+            epoche: o.epoche,
+            budget: o.budget,
+            ...(Number.isFinite(o.jahr) ? { jahr: o.jahr } : null),
+            ...(kachel ? { kachel } : null),
+        };
         return this._foundryRequestSettlement(dp).then(async (plan) => {
             if (this._dorfWeltGing(welt, "Export")) return null;
             if (!plan) {
