@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T15:55:14.772Z",
+ "zeit": "2026-12-01T15:58:55.177Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2871,6 +2871,70 @@
    "ungemessen": true,
    "zeit": "2026-12-01T15:51:57.364Z",
    "abdruck": "2c32cf62903e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.nahrung.hand#3": {
+   "gruen": false,
+   "zahl": "Frist der Probe 187 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S3: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 187 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 3.12,
+   "grund": "Frist der Probe 187 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S3: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 187 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 187.1,
+   "fremd": {
+    "s": 188.6,
+    "takte": 86,
+    "fremdS": 66.09,
+    "kerne": 0.35,
+    "fensterKerne": 0.849,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      11.45
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.67
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      7.2
+     ]
+    ],
+    "dienerS": 41.06,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      21.02
+     ],
+     [
+      "System",
+      13.47
+     ]
+    ],
+    "geraetS": 66.72,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      34.95
+     ],
+     [
+      "svchost.exe",
+      30.47
+     ],
+     [
+      "OmenCommandCenterBackground.exe",
+      0.55
+     ]
+    ],
+    "eigenS": 237.95,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T15:58:55.177Z",
+   "abdruck": "9cb35a29e774",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
