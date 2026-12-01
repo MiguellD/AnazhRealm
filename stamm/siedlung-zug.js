@@ -103,8 +103,8 @@ class AnazhRealm_siedlung_zug {
         return null;
     }
 
-    // DIE AUFSTELLUNG des Tags `tag` an der Siedlung S: die Route (vom fernsten Tor-Punkt eines Hauses über das Netz der Wege zum
-    // Platz, `_bewohnerStrecke`), ihre freie Breite je Meter (kein Grundriss, Land), die Gerufenen (jeder Bewohner außer dem Kranken
+    // DIE AUFSTELLUNG des Tags `tag` an der Siedlung S: die Route (vom fernsten Punkt des Pflasters über das Netz der Wege zum
+    // Platz, `ZUG.belag`), ihre freie Breite je Meter (kein Grundriss, Land), die Gerufenen (jeder Bewohner außer dem Kranken
     // und dem, der am Steuer, an der Theke oder auf Streife steht — der Wächter steht Kordon), je Gerufenem Reihe und Spur, die
     // Posten des Kordons. Liefert { gilt, … } — gilt false, wo kein Weg zum Platz trägt (laut gezählt, `ohne`).
     _zugAnlegen(S, tag) {
@@ -121,17 +121,48 @@ class AnazhRealm_siedlung_zug {
             aufbruch: false,
             herold: null,
         };
-        // die Kandidaten des Starts: die Punkte vor den Türen, die fernsten zuerst (Abstand zum Platz)
-        const vor = [...new Set(S.liste.map((b) => b.orte && b.orte.vor).filter(Boolean))];
-        vor.sort((a, c) => Math.hypot(c.x - ziel.x, c.z - ziel.z) - Math.hypot(a.x - ziel.x, a.z - ziel.z));
+        // DER WEG DES ZUGS IST DAS PFLASTER (Koordinator 1.12. 21:10, Bild der echten GPU am Fest-Tag 17:18: „der Fest-Zug geht als
+        // Säule quer über die WIESE neben der gepflasterten Gasse"): die Route geht nur über Kanten, deren beide Knoten auf einem Weg
+        // mit dem gezeichneten Belag `ZUG.belag` liegen (fachwerk `wegeNetz` je Knoten `belag`, derselbe `wegQuerschnitt`, den der
+        // Maler der Wege-Karte zeichnet) — keine Naht (sie liegt als Feldweg), keine Gasse aus Erde, keine Kante hinter einer Wand
+        // (`_bewohnerKante`) — vom Knoten am Platz bis zum fernsten Punkt des Pflasters, den er erreicht (der Anfang des Zugs). Bis
+        // hier nahm sie den kürzesten Weg über das ganze Netz von der fernsten Tür: an stadt-voll standen 749 von 1 213 Gerufenen
+        // auf den Gassen r67 · r72 (Belag Erde, im Bild der GPU Rasen) neben der gepflasterten Straße.
+        const N = this._bewohnerNetz(S);
+        const kn = N.knoten;
+        const n = kn.length;
+        const naht = new Set(N.grund.naehte.map(([i, j]) => Math.min(i, j) * n + Math.max(i, j)));
+        const traegt = (i, j) =>
+            kn[i].belag === G.belag &&
+            kn[j].belag === G.belag &&
+            !naht.has(Math.min(i, j) * n + Math.max(i, j)) &&
+            this._bewohnerKante(N, i, j);
+        // der Knoten am Platz: der nächste auf dem Pflaster, von dem das Ziel frei in gerader Linie liegt
+        const amPlatz = kn
+            .map((q, i) => i)
+            .filter((i) => kn[i].belag === G.belag)
+            .sort(
+                (i, j) =>
+                    Math.hypot(kn[i].x - ziel.x, kn[i].z - ziel.z) - Math.hypot(kn[j].x - ziel.x, kn[j].z - ziel.z)
+            )
+            .find((i) => !this._bewohnerWand(kn[i], ziel));
         let route = null;
-        for (const v of vor.slice(0, G.startKandidaten)) {
-            const pts = this._bewohnerStrecke(S, v, ziel, 0, 0, true, null);
-            if (!pts || !pts.length) continue;
-            const r = this._zugRoute([v].concat(pts));
-            if (!route || r.R > route.R) route = r;
+        if (amPlatz !== undefined) {
+            const TC = globalThis.__tetrapodaCore;
+            const L = new Float64Array(n);
+            const vor = TC.wegBaum(n, N.kanten, amPlatz, traegt, L);
+            let a = amPlatz;
+            for (let i = 0; i < n; i++) if (L[i] < Infinity && L[i] > L[a]) a = i;
+            const kette = TC.wegKette(vor, amPlatz, a);
+            if (kette && kette.length > 1)
+                route = this._zugRoute(
+                    kette
+                        .reverse()
+                        .map((i) => kn[i])
+                        .concat([ziel])
+                );
         }
-        if (!route || !(route.R > 0)) return ((Z.ohne = "kein Weg zum Platz"), Z);
+        if (!route || !(route.R > 0)) return ((Z.ohne = "kein Weg des Pflasters zum Platz"), Z);
         Object.assign(Z, route);
         // die freie Breite je Seite: je Meter der Route der weiteste Versatz (in Schritten von viertelM), bis zu dem der Boden trägt
         const halb = AnazhRealm.Gesetz("menge:halbBreite")();

@@ -205,10 +205,17 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   Dorf 1, Durchdringung an der Laterne #601948), jetzt GRÜN; koerper-kern GRÜN mit dem gereihten Ring.
 - DER ZUG FRAGT DIE UHR WIE DIE SIEDLUNG (`_zugTakt`): sein eigener Zwilling der Sprung-Frage (`dU`/`wu` neben `sprungH`) fällt,
   der Zug liest `_bewohnerSprung(Z, stunde)` und trägt seine Uhr wie die Siedlung (`uhrStunde` · `weltUhrSprung`).
-- DER FEST-ZUG AUF DER WIESE (Post 21:10, Bild leser-mensch-1 c80c815944): gemessen (node, Kopf 75e0d4b8, Mitte des Marschs):
-  die Route liegt zu 487 von 491 m auf den Straßen des Plans; der gezeichnete Belag längs der Route: 210 m Pflaster, 281 m Erde
-  (Gassen r67 · r72, Belag „weg"), Rasen 0; Plätze im Zug auf Pflaster 944 von 1 213. Die Messung der LEIBER (nicht der Plätze)
-  zur Uhr des Bilds (Fest-Tag 17,3) läuft — Messname `zug auf Rasen n von n`.
+- DER WEG DES ZUGS IST DAS PFLASTER (Post 21:10, Bild leser-mensch-1 c80c815944: die Säule quer über die Wiese neben der
+  gepflasterten Straße). Gemessen (node, main 1b51aec4, Fest-Tag 6, Uhr 17,3 wie die Szene des Bilds, nach der Ankunft aller):
+  jeder Leib steht an seinem Platz (Median 0,32 m) — die Säule IST die Route; sie nahm den kürzesten Weg über das ganze Netz
+  von der fernsten Tür, über die Gassen r67 · r72 (Belag Erde, `wegQuerschnitt` „gasse"; im Bild der GPU liegt dort Rasen, die
+  Laternen säumen die gepflasterten Straßen daneben). Geschnitten: fachwerk `wegeNetz` trägt je Knoten den gezeichneten Belag
+  seines Wegs (derselbe `wegQuerschnitt` wie der Maler der Wege-Karte), der Zug (`_zugAnlegen`) geht nur Kanten mit beiden Knoten
+  auf `ZUG.belag` (menge-core, „pflaster"), ohne Naht, vom Knoten am Platz bis zum fernsten Punkt des Pflasters; `startKandidaten`
+  fällt. **Zahl: Leiber im Zug auf Erde 749 von 1 213 → 0 von 1 235, auf Pflaster 464 → 1 235.** Die Route ist 255 m statt 490 m
+  (die Spitze steht um 17,4 am Platz). OFFEN: das Bild des Zugs von oben UND auf Augenhöhe — der Probe-Ruf kennt nur
+  `bild:<ort>@<uhr>` (ein gewöhnlicher Tag, die Kamera der Orts-Tafel) und `gate:`; die Linse des Zug-Bilds (`diag-zug-bild.cjs`,
+  leser-mensch-1) steht nicht auf main. Landet es, ruft mein Kopf es; Messname `zug-bild nah · tief` und der Belag unter der Säule.
 - Der Händler hinter dem Stand um 19,2 Uhr: das Gesetz (`TAGES_GESETZ.rollen.haendler` werk 7–18,5) schließt den Stand vor der
   Szene; ohne Band mit Zahl (die Feierabend-Glocke im Sommer) rücke ich die Stunde nicht — OFFEN, Messname „am Stand n" im Bild.
 

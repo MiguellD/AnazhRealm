@@ -43,7 +43,9 @@
         kordonJe: 25,
         viertelM: 0.25,
         saumM: 0.35,
-        startKandidaten: 6,
+        // der Weg des Zugs: der gezeichnete Belag, über den er geht (fachwerk `wegQuerschnitt`; die Prozession geht die Straße der
+        // Stadt, nie die Gasse aus Erde oder die Wiese — Koordinator 1.12. 21:10 am Bild der GPU)
+        belag: "pflaster",
         ohneRollen: Object.freeze(["fahrer", "nachtfahrer", "haendler"]),
     });
 
