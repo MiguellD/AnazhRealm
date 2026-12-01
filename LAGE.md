@@ -2,6 +2,27 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 15:58 — Geräte für Köpfe: Nebenlast gemessen und geschnitten (Wort des Schöpfers 15:37)
+
+**Sein Wort 15:37:** „die cloudagenten arbeiten nicht mit gpu proben, und wir messen unglaublich viel nebenlast, noch immer nicht den fortschritt … alte learnings die vergessen gehen … champ sei selbstständig“. Gedächtnis: `geraete-fuer-koepfe-0112.md`.
+
+**Gemessen (`P/mess/geraete-zeit.cjs`, Stand 15:40):** GPU-Proben der Bahnen 50 Läufe, 28 Geräte-Jobs, 328 von ≈ 2 800 Geräte-Minuten (12 %), 4 % an gelandeten Köpfen. Punkte-Zweig heute 477 Commits, 148 Stations-Akten, 1 Buchung (Karte 2 = 176 von 1 718; Soll 2.12. = 270).
+
+**Geschnitten:**
+- MEINE Mess-Kette `P/kette0112/kette.sh` + `nachschub-schleife.sh` (Start 09:46) maß sechs Stunden rote Fronten am ALTEN main c14ec95b und hielt das Radeon-Schloss — 15:49 per PID beendet. Nicht neu starten.
+- Der Ankunfts-Automat konnte nie stempeln (vererbter Datei-Griff tot, Exit 4 am grünen Kopf leser-rest-1): geheilt (die Schale öffnet ihr Log selbst; nach Neustart fahren offene Ketten von selbst neu an, Ereignis „KETTE NEU“). Läuft als Aufgabe bldxpq5ve, Monitor bax8pup0v (30 min). leser-rest-1 Kopf 2 von Hand gestempelt 15:47 (w28-leser-rest-1 ccc6ffbc), Zug z841 fährt seit 15:51.
+- Regel an alle Bahnen (`cloud-post/alle.md` 15:52): Probe im WIP (`[gpu-probe: gate:<eigene Linse>, bild:<ort>@<uhr>]`), Nachher-Bild = Bild der echten GPU aus `probe-post/`, Vorprüf-Kopf erst nach eigener grüner Probe, Station über den Vor-Richter, weniger messen. Die drei Posts von 14:07/14:21/14:44 lagen am Blatt-ENDE und stehen jetzt oben.
+- OMEN (Auftrag 15:58): Buchungen vor Runde — wissen#1 (gesetzt 14:12), energie#2 (14:49), stoffstrom#1 (15:42, Radeon-Preis ROT 49,94 ms) als Hand-Lauf; die Runde misst nur noch Stationen, die eine Landung anfasste.
+
+**In Arbeit (lokale Arbeiter):**
+- Vor-Richter (Opus): fährt die Kandidaten-Stationen von gelaende-kern-1 K6 (unterwelt#3, fossil#3), leser-mensch-1 K2 (kollektiv#3), leser-rest-1 K2 (flaeche#3) an der Radeon und liefert `P/dirigent/vor-richter.sh <bahn> <kopf40>` (Exit 0 grün · 1 rot · 2 kein Kandidat · 3 Werkzeug). NOCH ZU TUN: in `ankunft.cjs` einhängen — je Ankunft rufen, Urteil in den Briefkasten, ROT hält den Stempel.
+- Grok-Brücke (Sonnet): 278 Fotos / 12 Ordner aus `artifacts/grok/paket-2611/anker-fotos-4/` nach `referenz/`, Tafel, Briefkästen, `grok.md` (Empfang + Lücken; Bereich 13 Krater steht aus).
+- Setzer: stoffstrom-Preis, energie, fisch-Köpfe.
+
+**Köpfe im Flug:** buendel-heil-22 0760f1c0 (Hand-Kette, Lauf 46651976446, 15:44: 14 grün / 0 rot / 7 laufen) · batterie-nach-diff ee325efa (Hand-Kette, voll 7/18 „Haus begehbar · W10 Anti-Clip-Hub“ rot — dasselbe Rot wie an rollen-menge-1 K2, also Würfel- oder Erb-Verdacht, vor dem Urteil Versuch 2) · gelaende-kern-1 K6 9d37fa51 und leser-mensch-1 K2 e3fba094 (Automat-Ketten).
+
+Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+
 
 ## KONTO 23 · NACHTRAG 1.12. 14:48 — der Ausschuss ist der Engpass, nicht die Läufer (Wort des Schöpfers: „bruteforce statt genial“)
 
