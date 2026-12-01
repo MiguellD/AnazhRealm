@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 01.12. 22:42 — GPU-PROBE c80c8159 auf unbekannt [self-hosted, gpu-probe]: ROT in 5909 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/leser-mensch-1/c80c8159.md
+
 ## 1.12. 22:36 — Automat: ROT an Kopf 4 (d65dcaf1), voll 15/18 — Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst)
 
 Ungelesen vom Koordinator, direkt aus dem Job 142969774651. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
