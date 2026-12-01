@@ -141,4 +141,13 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Versuch 2 — voll 10/18 Gelände-Linse und voll 15/18 Wasser-Wand im Neulauf GRÜN (beide gewürfelt, oben), allein voll 16/18
   Mehrspieler-Wand ROT an „(e) Reload: … boden VERSCHIEDEN … Boden: 12 von 76 Edit-Stellen anders“ (Job 143031727786), dem
   benannten geerbten Rot am main (Heilung mp-folge-3). GPU-Probe d65dcaf1 GRÜN (oben).
+- bytes#2, der Leser zählte Cache als Download (2.12., Kandidat `netzZaehler` in meisterkarte-quelle/punkte/stationen/g6.js im Zweig `punkte-maschine`): roh zählte jeden Körper, auch den nach einer 304
+  aus dem Cache. Gemessen am Baum 1b51aec4 (Cloud, zwei Läufe byte-gleich): der Faden der Quelle holt 15 Kerne der Seite noch einmal,
+  der Server antwortet 304 (je 336 B Draht) — 6,36 MB, die nie über den Draht kamen. Erster Besuch vorher gezählt 26,21 + 1,00 =
+  27,21 MB → nachher 19,85 + 0,82 = 20,67 MB (Soll ≤ 20). ROT am Täter beim Namen: das Studio fluid lädt seine Engine-Kopie three
+  r183 (0,74 MB, worlds/fluid/lib/; ENGINE_RATSCHE fluid „r183“ in scripts/diag-studio-huelle.cjs), die Welt hält r184 schon im
+  Cache. Der billige Schnitt (fluid auf vendor/three.module.min.js, WebGL) fällt: H6 verlangt three.webgpu r184, an der Wand käme er
+  nur über die fremde fx-Bibliothek vorbei — ein Zwilling unter anderem Namen. OFFEN beim Namen: der Port von fluid auf die EINE
+  Engine (WebGPU r184, die Richtung der Ratsche) trägt bytes#2 auf 19,93 MB. Selbsttest am Zähler drei gepflanzte Folgen, der Mutant
+  ohne die 304-Zeile fällt ROT; g6 336 Proben 0 ROT; der Kandidat liegt glatt auf der Spitze 395fbccb des Zweigs `punkte-maschine`.
 - Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.

@@ -1,4 +1,4 @@
-Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an der Spitze 1b6448330c909d730c02f49f267c919c050c8072 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
+Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an den Spitzen 1b6448330c909d730c02f49f267c919c050c8072 und 395fbccb46c0743073ba82b12a90ff2fa532b5f4 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; g6.js trägt seit 2.12. den Zähler ohne Cache-Körper; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
 Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (Kopf 3; geschnitten an abb95ad5) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
 
 DATEIEN: meisterkarte-quelle/punkte/stationen/{g5.js, g6.js, k2-mensch-menge.js, k2-same.js}
@@ -26,8 +26,17 @@ DIE LESER (Konsum im echten Spiel, nie Existenz)
   Posten, Ruf 1 — GRÜN gegen umfang ≥ 1000, kopf 0,5–1, teilnehmer ≤ 0,1.
 - same.preis.bytes#2: der erste Studio-Besuch fährt im Lauf ANKUNFT_VIER nach dem letzten Kalt-Boot (das nächste Tor zu worlds/ über
   enterPortal, zweiter netzMitschnitt bis ready + Netz-Ruhe, Heimkehr exitPortal); Urteil bytesZweiUrteil (Boot + Studio ≤ 20 MB roh).
-  Vorher 0 von 16 Studios mitgeschnitten; Cloud-Messung 26,07 + 1,00 = 27,07 MB roh — ROT erwartet, Täter die doppelten Kerne 6,34 MB
-  (Seiten-<script> + Faden der Quelle, gelaende-chunks.js:224).
+  Vorher 0 von 16 Studios mitgeschnitten; Cloud-Messung 26,07 + 1,00 = 27,07 MB roh.
+  DER ZÄHLER OHNE CACHE-KÖRPER (2.12., g6.js netzZaehler): roh zählte jeden Körper, auch den, den nach einer 304 der Cache liefert —
+  die „doppelten Kerne“ kamen nie zweimal über den Draht. Gemessen am Baum 1b51aec4 (Cloud, zwei Läufe byte-gleich): der Faden der
+  Quelle holt 15 Kerne der Seite noch einmal, der Server antwortet 304 (je 336 B Draht), roh trug 6,36 MB aus dem Cache. Die rohe
+  Statuszeile steht in responseReceivedExtraInfo, für die Anfragen eines Fadens auf der Sitzung der SEITE — darum je requestId über
+  alle Ziele. Nachher: Boot 19,85 MB über den Draht + Studio fluid 0,82 MB = 20,67 MB (vorher gezählt 26,21 + 1,00 = 27,21 MB) — ROT
+  am Täter beim Namen: fluid lädt seine Engine-Kopie three r183 (worlds/fluid/lib/three.core.min.js + three.module.min.js, 0,74 MB;
+  ENGINE_RATSCHE fluid „r183“ in scripts/diag-studio-huelle.cjs), die Welt hält r184. Selbsttest: drei gepflanzte Ereignis-Folgen am
+  Zähler (304 nach und vor der Anfrage des Fadens GRÜN 16,20 MB, derselbe Abruf mit 200 ROT 22,56 MB); der Mutant ohne die 304-Zeile
+  fällt an beiden 304-Proben ROT (22,56 MB). g6 336 Proben, 0 ROT; der Kandidat liegt glatt auf der Spitze 395fbccb des Zweigs
+  `punkte-maschine` (g6.js dort a52c251, unverändert).
 - same.preis.zugang#2: der Leser misst in der Sitzung — ΔE min unter Machado 2009 (CVD-Simulation, CIELAB ΔE*ab) am Ausgabe-Bild,
   Kosten aus vier Strom-Zellen A B A B, Klang-Ereignisse ohne Zeile aus `_klangZensus`. Vorher 0 Sitzungs-Leser.
 - same.entfaltung.reise#1/#2: `bahnLuecke` liest `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit): je 0,5 s das

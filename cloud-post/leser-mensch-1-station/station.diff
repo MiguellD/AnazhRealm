@@ -13,10 +13,139 @@ index 7552ea5..4010bf2 100644
  // NICHT FASSBAR als Station (befehl null): das Werkzeug fehlt oder die Staffel verlangt, was EIN Lauf auf EINEM Gerät nie misst.
  module.exports.fehlt = [
 diff --git a/meisterkarte-quelle/punkte/stationen/g6.js b/meisterkarte-quelle/punkte/stationen/g6.js
-index a52c251..c29d88f 100644
+index a52c251..02f35fb 100644
 --- a/meisterkarte-quelle/punkte/stationen/g6.js
 +++ b/meisterkarte-quelle/punkte/stationen/g6.js
-@@ -1349,7 +1349,8 @@ async function netzMitschnitt(page) {
+@@ -1264,46 +1264,81 @@ const ANKUNFT_KALT = {
+ // hier über den GANZEN Kalt-Boot: ab vor der Navigation bis das Netz nach der Kontrolle ruht (keine offene Anfrage, 2 s nichts
+ // Neues, höchstens 10 s). roh = Σ dataReceived.dataLength (entpackt), draht = Σ loadingFinished.encodedDataLength, dazu die Frames
+ // jedes WebSocket; je requestId EINMAL über alle Ziele (eine Anfrage, die Seite und Worker beide melden, zählt nie doppelt). bisK = roh
+-// bis zur Kontrolle (die Zahl von S 3). Ein Ziel, dessen Network nicht angeht, steht beim Namen in `fehler` — nie still zu wenig
+-async function netzMitschnitt(page) {
+-    const c = await page.target().createCDPSession();
+-    const m = { roh: 0, draht: 0, ws: 0, n: 0, offen: new Set(), fehler: [], zu: [], zuletzt: Date.now(), bisK: null, ruht: false };
+-    const anfragen = new Map(); // requestId → { url, roh, von } — `von` das Ziel, das sie zuerst meldete: nur es zählt ihre Bytes
+-    const typen = new Map(); // sessionId → Typ des Ziels (Target.attachedToTarget), wie namen in foundryFadenLog
+-    const an = new Map(); // die Ziele, deren Network an ist: Schlüssel → Typ
+-    c.on("Target.attachedToTarget", (e) => typen.set(e.sessionId, (e.targetInfo && e.targetInfo.type) || "?"));
+-    const haenge = async (s, key) => {
+-        s.on("Network.requestWillBeSent", (e) => {
++// bis zur Kontrolle (die Zahl von S 3). Ein Ziel, dessen Network nicht angeht, steht beim Namen in `fehler` — nie still zu wenig.
++// DER KÖRPER AUS DEM CACHE ZÄHLT NICHT ALS DOWNLOAD (leser-mensch-1, 2.12., karte2.same.preis.bytes#2): roh zählt nur Bytes, die über
++// den Draht kamen. Eine Anfrage, deren Antwort der Server mit 304 bestätigt (die rohe Statuszeile in responseReceivedExtraInfo — Chrome
++// meldet sie für die Anfragen eines Fadens auf der Sitzung der SEITE, darum je requestId über alle Ziele) oder die der Cache ohne Netz
++// bedient (requestServedFromCache), trägt ihren Körper aus dem Cache: ihre dataReceived stehen in `cache`, nie in roh. Bis hier zählte
++// roh jeden Körper — im Kalt-Boot holt der Faden der Quelle (stamm/gelaende-chunks.js `_quelleStand`) die 15 Kerne der Seite noch
++// einmal, der Server antwortet 304 (je 336 B Draht), und roh trug 6,36 MB, die nie über den Draht kamen (Cloud am Baum 1b51aec4:
++// 26,21 MB gezählt, 19,85 MB über den Draht). Der Zähler ist eine reine Funktion der Ereignisse (netzZaehler), der Selbsttest der
++// Station füttert ihn mit gepflanzten Ereignissen (same.preis.bytes S2, proben)
++function netzZaehler(jetzt = () => Date.now()) {
++    const m = { roh: 0, draht: 0, ws: 0, n: 0, offen: new Set(), fehler: [], zu: [], zuletzt: jetzt(), bisK: null, ruht: false, cache: { n: 0, roh: 0 } };
++    const anfragen = new Map(); // requestId → { url, roh, von, cache } — `von` das Ziel, das sie zuerst meldete: nur es zählt ihre Bytes
++    const ausCache = new Set(); // requestIds, deren Körper aus dem Cache kam (304 oder ohne Netz), auch ehe ihre Anfrage gemeldet ist
++    const cache = (id) => {
++        ausCache.add(id);
++        const r = anfragen.get(id);
++        if (!r || r.cache) return;
++        r.cache = true;
++        m.cache.n += 1;
++        m.cache.roh += r.roh;
++        m.roh -= r.roh;
++        if (m.bisK != null && r.vorK) m.bisK -= r.vorK;
++    };
++    const ein = (key, art, e) => {
++        if (art === "Network.requestWillBeSent") {
+             const url = (e.request && e.request.url) || "";
+             if (!/^(https?|wss?):/.test(url)) return;
+-            if (!anfragen.has(e.requestId)) (m.n += 1), anfragen.set(e.requestId, { url, roh: 0, von: key });
++            if (!anfragen.has(e.requestId)) {
++                m.n += 1;
++                anfragen.set(e.requestId, { url, roh: 0, von: key, cache: false });
++                if (ausCache.has(e.requestId)) ausCache.delete(e.requestId), cache(e.requestId);
++            }
+             m.offen.add(e.requestId);
+-            m.zuletzt = Date.now();
+-        });
+-        s.on("Network.dataReceived", (e) => {
++        } else if (art === "Network.responseReceivedExtraInfo") {
++            if (e.statusCode === 304) cache(e.requestId);
++            return;
++        } else if (art === "Network.requestServedFromCache") {
++            cache(e.requestId);
++            return;
++        } else if (art === "Network.dataReceived") {
+             const r = anfragen.get(e.requestId);
+             if (!r || r.von !== key) return;
+             const d = Math.max(0, e.dataLength || 0);
+             r.roh += d;
+-            m.roh += d;
+-            m.zuletzt = Date.now();
+-        });
+-        s.on("Network.loadingFinished", (e) => {
++            if (r.cache) m.cache.roh += d;
++            else m.roh += d;
++        } else if (art === "Network.loadingFinished") {
+             const r = anfragen.get(e.requestId);
+             m.offen.delete(e.requestId);
+-            m.zuletzt = Date.now();
+             if (r && r.von === key) m.draht += Math.max(0, e.encodedDataLength || 0);
+-        });
+-        s.on("Network.loadingFailed", (e) => {
+-            m.offen.delete(e.requestId);
+-            m.zuletzt = Date.now();
+-        });
+-        s.on("Network.webSocketFrameReceived", (e) => {
++        } else if (art === "Network.loadingFailed") m.offen.delete(e.requestId);
++        else if (art === "Network.webSocketFrameReceived") {
+             const d = String((e.response && e.response.payloadData) || "").length;
+             m.ws += d;
+             m.roh += d;
+-            m.zuletzt = Date.now();
+-        });
++        } else return;
++        m.zuletzt = jetzt();
++    };
++    const kontrolle = () => {
++        m.bisK = m.roh;
++        for (const r of anfragen.values()) if (!r.cache) r.vorK = r.roh;
++    };
++    const groesste = () => [...anfragen.values()].filter((r) => !r.cache).sort((a, b) => b.roh - a.roh).slice(0, 5).map((r) => [r.url.replace(/^\w+:\/\/[^/]+/, "").slice(0, 80), r.roh]);
++    return { m, ein, kontrolle, groesste };
++}
++const NETZ_ARTEN = ["requestWillBeSent", "responseReceivedExtraInfo", "requestServedFromCache", "dataReceived", "loadingFinished", "loadingFailed", "webSocketFrameReceived"].map((a) => "Network." + a);
++async function netzMitschnitt(page) {
++    const c = await page.target().createCDPSession();
++    const Z = netzZaehler();
++    const m = Z.m;
++    const typen = new Map(); // sessionId → Typ des Ziels (Target.attachedToTarget), wie namen in foundryFadenLog
++    const an = new Map(); // die Ziele, deren Network an ist: Schlüssel → Typ
++    c.on("Target.attachedToTarget", (e) => typen.set(e.sessionId, (e.targetInfo && e.targetInfo.type) || "?"));
++    const haenge = async (s, key) => {
++        for (const art of NETZ_ARTEN) s.on(art, (e) => Z.ein(key, art, e));
+         try {
+             await s.send("Network.enable");
+             an.set(key, true);
+@@ -1324,7 +1359,7 @@ async function netzMitschnitt(page) {
+     await haenge(c, "seite");
+     await c.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+     return {
+-        kontrolle: () => (m.bisK = m.roh),
++        kontrolle: Z.kontrolle,
+         // das Netz ruht: nichts offen und 2 s nichts Neues — höchstens `ms`, nie über die Frist der Probe
+         ruhe: async (H, ms = 10000) => {
+             const bis = Date.now() + ms;
+@@ -1334,9 +1369,8 @@ async function netzMitschnitt(page) {
+         schluss: async () => {
+             await c.detach().catch(() => {});
+             const ziele = [...an.keys()].map((k) => (k === "seite" ? "seite" : typen.get(k) || "?"));
+-            const groesste = [...anfragen.values()].sort((a, b) => b.roh - a.roh).slice(0, 5).map((r) => [r.url.replace(/^\w+:\/\/[^/]+/, "").slice(0, 80), r.roh]);
+             return { roh: m.roh, draht: m.draht, ws: m.ws, n: m.n, offen: m.offen.size, ruht: m.ruht, bisK: m.bisK, ziele: ziele.length,
+-                worker: ziele.filter((t) => /worker/.test(t)).length, fehler: m.fehler, zu: m.zu, groesste };
++                worker: ziele.filter((t) => /worker/.test(t)).length, fehler: m.fehler, zu: m.zu, groesste: Z.groesste(), cache: { ...m.cache } };
+         },
+     };
+ }
+@@ -1349,7 +1383,8 @@ async function netzMitschnitt(page) {
  // reist als argv der Probe (probeBefehl), nichts außerhalb.
  async function probeAnkunftVier(H) {
      const { fs, path } = H;
@@ -26,7 +155,7 @@ index a52c251..c29d88f 100644
      const L = H.linse("scripts/diag-boot-stage.cjs", ["LEIB_WEG", "KONTROLLE_M", "KONTROLLE_DRUECKE", "SCHUSS", "RUHE", "lueckeKacheln"]);
      const { pngLesen } = require(path.resolve("scripts/lib/abnahme-urteil.cjs"));
      const { AUSGABE_INSTALL } = require(path.resolve("scripts/lib/ausgabe-aufnahme.cjs"));
-@@ -1379,7 +1380,7 @@ async function probeAnkunftVier(H) {
+@@ -1379,7 +1414,7 @@ async function probeAnkunftVier(H) {
                  const fa = H.AUS + "-boot" + n + ".png", fb = H.AUS + "-boot" + n + "-ruhe.png";
                  pngDatei(fa, a.png);
                  const tr = Date.now();
@@ -35,7 +164,7 @@ index a52c251..c29d88f 100644
                  const lk = ruheMs > 0 ? await H.binnen(page.evaluate(L.RUHE), ruheMs, null) : null;
                  const b = await page.evaluate(L.SCHUSS, 960, 540, false);
                  pngDatei(fb, b.png);
-@@ -1406,6 +1407,51 @@ async function probeAnkunftVier(H) {
+@@ -1406,6 +1441,51 @@ async function probeAnkunftVier(H) {
          const nzt = nz.roh == null ? "ohne Mitschnitt" : mb(nz.roh) + " roh, " + mb(nz.draht) + " Draht, " + nz.n + " Anfragen (" + nz.offen + " offen), " + nz.ziele + " Ziele (" + nz.worker + " Worker)" + (nz.ruht ? "" : ", das Netz ruhte nicht");
          H.zeile("Kalt-Boot " + n + ": t(Kontrolle) " + (tK ? (tK / 1000).toFixed(2) + " s" : "—") + " von außen · Netz " + nzt + (nz.fehler.length ? " · " + nz.fehler.join(" | ") : ""));
      }
@@ -87,7 +216,7 @@ index a52c251..c29d88f 100644
      // DIE WELT DER WERKBANK ZURÜCK (15.11., Radeon a996d0ae: nach dem vierten Boot fehlten der Seite die Werkzeuge der Werkbank — der
      // Preis-Lauf danach zählte 212 Bilder des Ladens, die Posten „__buehne is not defined“): die Seite einmal über /reload der Werkbank,
      // die ihre Werkzeuge neu legt; der Preis misst die angekommene Welt
-@@ -1577,23 +1623,22 @@ const physikUrteil = (j, lauf) => {
+@@ -1577,23 +1657,22 @@ const physikUrteil = (j, lauf) => {
  };
  // DIE BYTES DES KALT-BOOTS (karte2.same.preis.bytes#1): je Boot der Netz-Mitschnitt aus ANKUNFT_VIER — Soll ≤ 50 MB roh (10⁶ B) je Boot
  const BYTES_SOLL = 50e6;
@@ -123,7 +252,7 @@ index a52c251..c29d88f 100644
      const roh = k.map((x) => (x.netz && Number.isFinite(x.netz.roh) ? x.netz.roh : NaN));
      const max = roh.filter(Number.isFinite).reduce((m, x) => Math.max(m, x), 0);
      const g = k.length ? k[roh.indexOf(max)] : null;
-@@ -1605,6 +1650,35 @@ const bytesUrteil = (j, lauf) => {
+@@ -1605,6 +1684,35 @@ const bytesUrteil = (j, lauf) => {
      const zu = k.map((x, i) => (x.netz && (x.netz.zu || []).length ? "Boot " + (i + 1) + " " + x.netz.zu.join("+") : null)).filter(Boolean);
      return { gruen: hw && k.length >= 1 && !blind.length && max > 0 && max <= BYTES_SOLL, zahl: z + (zu.length ? " · vor dem Lauf geschlossen (ohne eigene Anfrage): " + zu.join(" · ") : "") + " · " + ad };
  };
@@ -159,14 +288,18 @@ index a52c251..c29d88f 100644
  // die Spur des Kalt-Boots aus der Ausgabe EINES Laufs: j.spur, sonst die Zeile „SPUR kalt {…}“
  const spurVon = (j, lauf) => (j && j.spur) || jsonZeile(lauf.stdout, /^SPUR kalt \{/);
  // die Kontrolle kalt (ankunft.K1): t(Kontrolle) von außen zählt erst, wenn das Bild in ihr ganz ist (ankunft.K2: ≤ 2 % Lücke gegen
-@@ -3671,6 +3745,44 @@ module.exports = [
+@@ -3671,6 +3779,71 @@ module.exports = [
          pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/", "worlds/*/lib/"],
          quelle: "KARTE2 same.preis.bytes S1 = Netz-Mitschnitt des Kalt-Boots an beiden Geräten",
      },
 +    // KARTE 2 same.preis.bytes S2 (Umfang „Dorf + Studios“, Tiefe „volles Bild der Auslieferung“, Preis „≤ 20 MB roh“; leser-mensch-1):
 +    // derselbe Lauf (ANKUNFT_VIER, kein zweiter Boot) — nach dem letzten Kalt-Boot der erste Studio-Besuch durch das nächste Tor
 +    // (probeAnkunftVier `j.studio`); roh des Boots + roh des Studios bis ready ≤ 20 MB (bytesZweiUrteil). Vorher ROT am Täter: kein
-+    // Mitschnitt öffnete je ein Studio (0 von 16 Studios unter worlds/ gezählt; Cloud-Messung 1.12. am c14ec95b: 26,07 + 1,00 MB roh)
++    // Mitschnitt öffnete je ein Studio (0 von 16 Studios unter worlds/ gezählt; Cloud-Messung 1.12. am c14ec95b: 26,07 + 1,00 MB roh).
++// Mit dem Zähler ohne Cache-Körper (netzZaehler, oben; Cloud 2.12. am Baum 1b51aec4, zwei Läufe byte-gleich): Boot 19,85 MB über den
++// Draht (6,36 MB der 15 Kerne kamen nach 304 aus dem Cache) + Studio fluid 0,82 MB = 20,67 MB — ROT am Täter beim Namen: fluid lädt
++// seine eigene Engine-Kopie three r183 (worlds/fluid/lib/three.core.min.js + three.module.min.js, 0,74 MB), ENGINE_RATSCHE fluid
++// „r183“ in scripts/diag-studio-huelle.cjs — die Welt trägt r184 schon im Cache
 +    {
 +        kriterium: "karte2.same.preis.bytes",
 +        karte2: true,
@@ -183,10 +316,33 @@ index a52c251..c29d88f 100644
 +            const sn = (roh, o = {}) => ({ roh, draht: roh / 3, ws: 0, n: 14, offen: 0, ruht: true, bisK: null, ziele: 2, worker: 0, fehler: [], groesste: [], ...o });
 +            const studio = (o = {}) => ({ boot: 4, welt: "worlds/fluid/index.html", tor: "welt_strom", m: 22, tore: 10, betreten: true, bereit: true, bereitMs: 2400, netz: sn(1.0e6), heim: true, ...o });
 +            const j = (st, letzterRoh = 15.2e6) => ({ kalt: [netz(15.2e6), netz(15.2e6), netz(15.3e6), netz(letzterRoh)].map((n, i) => ({ tK: 8000 + 100 * i, druecke: 3, netz: n })), studio: st });
++            // DER ZÄHLER SELBST (netzZaehler, gepflanzte CDP-Ereignisse): die Seite lädt die Kerne (15,2 MB), der Faden der Quelle holt sie
++            // noch einmal (6,36 MB) — mit 304 (der Körper aus dem Cache, die Statuszeile auf der Sitzung der Seite) oder mit 200 (über den Draht)
++            const gezaehlt = (status, vorher) => {
++                const Z = netzZaehler(() => 0);
++                const w304 = ["seite", "responseReceivedExtraInfo", { requestId: "w.1", statusCode: status }];
++                const folge = [
++                    ["seite", "requestWillBeSent", { requestId: "s.1", request: { url: "http://127.0.0.1/fachwerk-core.js?v=1" } }],
++                    ["seite", "dataReceived", { requestId: "s.1", dataLength: 15.2e6 }],
++                    ["seite", "loadingFinished", { requestId: "s.1", encodedDataLength: 15.2e6 + 392 }],
++                    ...(vorher ? [w304] : []),
++                    ["faden", "requestWillBeSent", { requestId: "w.1", request: { url: "http://127.0.0.1/fachwerk-core.js?v=1" } }],
++                    ...(vorher ? [] : [w304]),
++                    ["faden", "dataReceived", { requestId: "w.1", dataLength: 6.36e6 }],
++                    ["faden", "loadingFinished", { requestId: "w.1", encodedDataLength: status === 304 ? 336 : 6.36e6 + 392 }],
++                ];
++                folge.forEach(([k, a, e], i) => (i === 3 && Z.kontrolle(), Z.ein(k, "Network." + a, e)));
++                return { ...netz(Z.m.roh), draht: Z.m.draht, n: Z.m.n, bisK: Z.m.bisK, cache: { ...Z.m.cache } };
++            };
++            const jz = (status, vorher) => { const x = j(studio()); x.kalt[3].netz = gezaehlt(status, vorher); return x; };
 +            return [
 +                { name: "Boot 15,2 MB + Studio 1,0 MB, ready", j: j(studio()), stdout: ad, gruen: true },
++                { name: "Zähler: der Faden holt die Kerne der Seite noch einmal, 304 (Körper aus dem Cache) — 15,2 + 1,0 MB", j: jz(304, false), stdout: ad, gruen: true },
++                { name: "Zähler: dieselbe 304, gemeldet ehe die Anfrage des Fadens ankommt", j: jz(304, true), stdout: ad, gruen: true },
++                { name: "Zähler: derselbe Abruf mit 200 (der Körper kam wieder über den Draht) — 21,56 + 1,0 MB", j: jz(200, false), stdout: ad, gruen: false },
 +                { name: "Boot 19,5 MB + Studio 1,0 MB (20,5 MB)", j: j(studio(), 19.5e6), stdout: ad, gruen: false },
 +                { name: "heute am c14ec95b: Boot 26,07 MB + Studio 1,00 MB", j: j(studio(), 26.07e6), stdout: ad, gruen: false },
++                { name: "am 1b51aec4 mit dem Zähler: Boot 19,85 MB + Studio fluid 0,82 MB (seine Kopie three r183)", j: j(studio({ netz: sn(0.82e6) }), 19.85e6), stdout: ad, gruen: false },
 +                { name: "kein Studio-Besuch (die Probe vor dem Schnitt)", j: { kalt: j(null).kalt }, stdout: ad, gruen: false },
 +                { name: "kein Tor zu einem Studio", j: j({ boot: 4, fehler: "kein Tor zu einem Studio (worlds/) in der Welt des Kalt-Boots", netz: sn(0, { n: 0 }) }), stdout: ad, gruen: false },
 +                { name: "das Studio ohne ready (die Auslieferung steht nicht)", j: j(studio({ bereit: false })), stdout: ad, gruen: false },
