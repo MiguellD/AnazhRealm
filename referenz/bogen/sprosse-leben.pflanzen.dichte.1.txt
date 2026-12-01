@@ -1,0 +1,8 @@
+nummer;datei;url;lizenz;wahrheit
+1;013_sababurw1180494.jpg;https://commons.wikimedia.org/wiki/File:SababUrw1180494.jpg;CC BY-SA 3.0 Urheber: Szent István;Bestandestyp: Altbestand
+2;014_joyce-kilmer-forest-27527-2.jpg;https://commons.wikimedia.org/wiki/File:Joyce_Kilmer_Forest-27527-2.JPG;Public domain Urheber: Ken Thomas;Bestandestyp: Altbestand
+3;015_np-muritz-teilgebiet-serrahn-3.jpg;https://commons.wikimedia.org/wiki/File:NP_M%C3%BCritz_Teilgebiet_Serrahn-3.JPG;CC BY-SA 3.0 Urheber: Ökologix;Bestandestyp: Altbestand
+4;016_sababurw1180473.jpg;https://commons.wikimedia.org/wiki/File:SababUrw1180473.jpg;CC BY-SA 3.0 Urheber: Szent István;Bestandestyp: Altbestand
+5;017_urwald-sababurg-6-05-06-08.jpg;https://commons.wikimedia.org/wiki/File:Urwald_Sababurg_6-05.06.08.JPG;CC BY-SA 3.0 Urheber: Ökologix;Bestandestyp: Altbestand
+6;018_joyce-kilmer-forest-27527-1l.jpg;https://commons.wikimedia.org/wiki/File:Joyce_Kilmer_Forest-27527-1L.jpg;Public domain Urheber: Ken Thomas;Bestandestyp: Altbestand
+7;019_forest-turnover-8742280067.jpg;https://commons.wikimedia.org/wiki/File:Forest_Turnover_(8742280067).jpg;CC BY 2.0 Urheber: Nicholas A. Tonelli from Northeast Pennsylvania, USA;Bestandestyp: Altbestand

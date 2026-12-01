@@ -1,0 +1,4 @@
+nummer;datei;url;lizenz;wahrheit
+1;010_jurassic-diorama-10436567086.jpg;https://commons.wikimedia.org/wiki/File:Jurassic_Diorama_(10436567086).jpg;CC0 Urheber: Gary Todd from Xinzheng, China;Zeitalter: Jura (laut Titel/Beschreibung der Rekonstruktion)
+2;011_jurassic-diorama-10436687703.jpg;https://commons.wikimedia.org/wiki/File:Jurassic_Diorama_(10436687703).jpg;CC0 Urheber: Gary Todd from Xinzheng, China;Zeitalter: Jura (laut Titel/Beschreibung der Rekonstruktion)
+3;012_a-second-section-of-the-morrison-mural-9d9b8.jpg;https://commons.wikimedia.org/wiki/File:A_second_section_of_the_Morrison_Mural._(9d9b83eb-1dd8-b71b-0bae-bb53b61b3c4b).jpg;Public domain Urheber: National Park Service;Zeitalter: Jura (laut Titel/Beschreibung der Rekonstruktion)

@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit
+1;003_zurcher-geschnetzeltes-1.jpg;https://commons.wikimedia.org/wiki/File:Zurcher_Geschnetzeltes_(1).jpg;CC BY-SA 2.0 | autor: Jens Ohlig from Bonn, Germany;Rösti Herkunft/Kontext: Schweiz
+2;007_borsch-amateur-021.jpg;https://commons.wikimedia.org/wiki/File:Borsch_amateur_021.jpg;CC BY-SA 3.0 | autor: Kagor;Borschtsch Herkunft/Kontext: Osteuropa
+3;012_brezen-fatti-in-casa.jpg;https://commons.wikimedia.org/wiki/File:Brezen_fatti_in_casa.jpg;CC BY-SA 4.0 | autor: Archeolucia;Brezel Herkunft/Kontext: Süddeutschland
+4;016_couscous-and-cream-11-16-22-550000.jpg;https://commons.wikimedia.org/wiki/File:Couscous-and-cream_11_16_22_550000.jpeg;CC0 | autor: Grandmaster Huon;Couscous Herkunft/Kontext: Nordafrika
+5;021_ingredients-for-a-goan-curry.jpg;https://commons.wikimedia.org/wiki/File:Ingredients_for_a_Goan_curry.jpg;CC BY-SA 4.0 | autor: Gaunti Recipes;Curry Herkunft/Kontext: Südasien
+6;025_kasspatzle-gourmetvariante.jpg;https://commons.wikimedia.org/wiki/File:K%C3%A4ssp%C3%A4tzle,_Gourmetvariante.jpg;CC BY-SA 4.0 | autor: Alfred Kiefer;Käsespätzle Herkunft/Kontext: Süddeutschland
+7;030_bild.jpg;https://commons.wikimedia.org/wiki/File:%E0%A4%86%E0%A4%A0%E0%A4%B5%E0%A4%A1%E0%A5%80_%E0%A4%AC%E0%A4%BE%E0%A4%9C%E0%A4%BE%E0%A4%B0_%E0%A4%A6%E0%A5%83%E0%A4%B6%E0%A5%8D%E0%A4%AF.jpg;CC BY-SA 4.0 | autor: आर्या जोशी;Wochenmarkt Herkunft/Kontext: Markt
+8;035_sausage-pan-at-plevna.jpg;https://commons.wikimedia.org/wiki/File:Sausage_pan_at_Plevna.jpg;CC BY-SA 4.0 | autor: JIP;Sauerkraut (Gericht) Herkunft/Kontext: Mitteleuropa
+9;039_sushi-roll.jpg;https://commons.wikimedia.org/wiki/File:Sushi_roll.jpg;CC BY-SA 4.0 | autor: Ralbahitha;Sushi Herkunft/Kontext: Japan
+10;044_o3-zubereitung-von-speisen-2013-barszczyk.jpg;https://commons.wikimedia.org/wiki/File:O3_Zubereitung_von_Speisen_2013_barszczyk.JPG;CC BY-SA 3.0 | autor: Silar;Borschtsch Herkunft/Kontext: Osteuropa
+11;048_masa-and-fish.jpg;https://commons.wikimedia.org/wiki/File:Masa_and_Fish.jpg;CC BY-SA 4.0 | autor: Atomsmex;Fish and Chips Herkunft/Kontext: Grossbritannien
+12;053_2025-12-03-20-32-58-706-image-of-fish-mango-curry.jpg;https://commons.wikimedia.org/wiki/File:2025-12-03-20-32-58-706_Image_of_fish_mango_curry.jpg;CC BY-SA 4.0 | autor: Atheenasiji;Curry Herkunft/Kontext: Südasien
+13;057_02021-0795-2-sauermehlsuppe-zur-mit-wiener-wurstch.jpg;https://commons.wikimedia.org/wiki/File:02021_0795_(2)_Sauermehlsuppe-%C5%BBur_mit_Wiener_W%C3%BCrstchen_und_Ei.jpg;CC BY-SA 4.0 | autor: Silar;Eintopf Herkunft/Kontext: Deutschland
+14;062_stabentheiner-hof-brotbackstube-brotbacken-1206201.jpg;https://commons.wikimedia.org/wiki/File:Stabentheiner_Hof_Brotbackstube_Brotbacken_12062014_221.JPG;CC BY-SA 3.0 | autor: Johann Jaritz;Backofen (Brotbackofen) Herkunft/Kontext: Haushalt / Dorf
+15;066_bild.jpg;https://commons.wikimedia.org/wiki/File:%E0%A4%95%E0%A5%8B%E0%A4%95%E0%A4%A3%E0%A4%BE%E0%A4%A4%E0%A5%80%E0%A4%B2_%E0%A4%97%E0%A4%BE%E0%A4%B5%E0%A4%BE%E0%A4%A4%E0%A5%80%E0%A4%B2_%E0%A4%86%E0%A4%A0%E0%A4%B5%E0%A4%A1%E0%A5%80_%E0%A4%AC%E0%A4%BE%E0%A4%9C%E0%A4%BE%E0%A4%B0.jpg;CC BY-SA 4.0 | autor: आर्या जोशी;Wochenmarkt Herkunft/Kontext: Markt
+16;071_deu-riddagshausen-klostermarkt-erntedankfest-knack.jpg;https://commons.wikimedia.org/wiki/File:DEU_Riddagshausen_Klostermarkt_Erntedankfest_Knackwurst_und_Sauerfleisch_MSZ101003.jpg;CC BY-SA 3.0 | autor: Monstourz;Konservieren von Lebensmitteln Herkunft/Kontext: Haushalt
+17;075_raclette-a-la-bougie-1.jpg;https://commons.wikimedia.org/wiki/File:Raclette_%C3%A0_la_bougie_1.jpg;CC BY-SA 4.0 | autor: Garanceshan;Raclette Herkunft/Kontext: Schweiz (Wallis)
+18;080_la-pasta-21068870319.jpg;https://commons.wikimedia.org/wiki/File:La_pasta_(21068870319).jpg;CC BY 2.0 | autor: Lunna Campos;Pasta Herkunft/Kontext: Italien
+19;085_schwarzwald-2012-63.jpg;https://commons.wikimedia.org/wiki/File:Schwarzwald_2012_63.jpg;CC BY-SA 3.0 | autor: Klaus Graf;Schwarzwälder Kirschtorte Herkunft/Kontext: Deutschland
+20;089_italian-sausage-6853948891.jpg;https://commons.wikimedia.org/wiki/File:Italian_Sausage_(6853948891).jpg;CC BY 2.0 | autor: Ryan Snyder;Würste Herkunft/Kontext: Europa
+21;094_heldrunger-sauerbraten-1.jpg;https://commons.wikimedia.org/wiki/File:Heldrunger_Sauerbraten_1.JPG;CC BY-SA 4.0 | autor: Dr. Bernd Gross;Sauerbraten Herkunft/Kontext: Deutschland
+22;098_bajuwarenhof-kirchheim-grubenhaus-1-innen-2012-08.jpg;https://commons.wikimedia.org/wiki/File:Bajuwarenhof_Kirchheim_Grubenhaus_1_innen_2012-08-05.jpg;CC BY-SA 3.0 | autor: LepoRello;Feuerstelle / Herd Herkunft/Kontext: Haushalt, historisch
+23;103_2023-07-30-vogtsbauernhof-ortenauhaus-003.jpg;https://commons.wikimedia.org/wiki/File:2023-07-30_Vogtsbauernhof_Ortenauhaus_003.jpg;CC BY-SA 4.0 | autor: Ahmet Düz, Dreiländer- & Oberrheinfotograf;Küche (Deutschland) Herkunft/Kontext: Haushalt
+24;107_beans-garlic-and-onions.jpg;https://commons.wikimedia.org/wiki/File:Beans,_garlic_and_onions.jpg;CC BY-SA 4.0 | autor: Albarubescens;Mittelaltermarkt Herkunft/Kontext: Markt (Nachstellung)

@@ -1,0 +1,25 @@
+nummer;datei;url;lizenz;wahrheit;reihe;platz
+1;146_kofi-annan-2002-4150614336.jpg;https://commons.wikimedia.org/wiki/File:Kofi_Annan,_2002_(4150614336).jpg;Public domain;Person: Kofi Annan Jahr 2002 Alter ca. 64 Jahre (+-1);R037;1
+2;148_kofi-anann-2009-world-economic-forum-on-afri.jpg;https://commons.wikimedia.org/wiki/File:Kofi_Anann,_2009_World_Economic_Forum_on_Africa-3.jpg;CC BY-SA 2.0 Urheber: Copyright World Economic Forum www.weforum.org / Eric Miller emiller@iafrica.com;Person: Kofi Annan Jahr 2009 Alter ca. 71 Jahre (+-1);R037;2
+3;145_africa-progress-panel-member-meeting.jpg;https://commons.wikimedia.org/wiki/File:Africa_Progress_Panel_member_meeting.jpg;CC BY 2.0 Urheber: Africa Progress Panel;Person: Kofi Annan Jahr 2013 Alter ca. 75 Jahre (+-1);R037;3
+4;147_kofi-annan-msc-2018.jpg;https://commons.wikimedia.org/wiki/File:Kofi_Annan_MSC_2018.jpg;CC BY 3.0 Urheber: Hecker / MSC;Person: Kofi Annan Jahr 2018 Alter ca. 80 Jahre (+-1);R037;4
+5;396_tower-bridge-4-ija.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_4_IJA.PNG;Public domain Urheber: Ijanderson977;Ort: Tower Bridge Jahr 2001;R099;1
+6;393_008sfec-tower-bridge-200705.jpg;https://commons.wikimedia.org/wiki/File:008SFEC_TOWER_BRIDGE-200705.JPG;CC BY-SA 3.0 Urheber: Steve F-E-Cameron ( Merlin-UK );Ort: Tower Bridge Jahr 2007;R099;2
+7;394_tower-bridge-2012-05-27-a.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_--_2012_05_27_-a.jpg;CC BY 2.0 Urheber: Reading Tom from Reading, UK;Ort: Tower Bridge Jahr 2012;R099;3
+8;395_tower-bridge-from-butler-s-wharf.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_from_Butler%27s_Wharf.jpg;CC BY-SA 2.0 Urheber: sebastiandoe5;Ort: Tower Bridge Jahr 2021;R099;4
+9;397_tower-bridge-2-cz.jpg;https://commons.wikimedia.org/wiki/File:Tower_bridge_2_cz.jpg;CC BY 3.0 Urheber: Misterzee;Ort: Tower Bridge Jahr 2002;R100;1
+10;400_towerszl.jpg;https://commons.wikimedia.org/wiki/File:Towerszl.JPG;Public domain Urheber: Ozi64;Ort: Tower Bridge Jahr 2008;R100;2
+11;398_london-mmb-0v4-tower-bridge.jpg;https://commons.wikimedia.org/wiki/File:London_MMB_%C2%BB0V4_Tower_Bridge.jpg;CC BY-SA 4.0 Urheber: mattbuck ( category );Ort: Tower Bridge Jahr 2014;R100;3
+12;399_tower-bridge-2022-2.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_2022_(2).jpg;CC BY-SA 4.0 Urheber: Joseolgon;Ort: Tower Bridge Jahr 2022;R100;4
+13;403_tower-bridge-london-230046338.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_London_(230046338).jpg;CC BY 2.0 Urheber: Håkan Dahlström from Malmö, Sweden;Ort: Tower Bridge Jahr 2004;R101;1
+14;402_angled-london-tower-bridge.jpg;https://commons.wikimedia.org/wiki/File:Angled_London_Tower_Bridge.JPG;CC BY-SA 3.0 Urheber: Surge1223;Ort: Tower Bridge Jahr 2009;R101;2
+15;401_tower-bridge-london-03.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_London_03.JPG;CC BY-SA 4.0 Urheber: Superchilum;Ort: Tower Bridge Jahr 2015;R101;3
+16;404_tower-bridge-von-norden.jpg;https://commons.wikimedia.org/wiki/File:Tower_Bridge_von_Norden.jpg;CC BY-SA 4.0 Urheber: Fanvonangelie;Ort: Tower Bridge Jahr 2024;R101;4
+17;411_tower-of-london-s-white-tower.jpg;https://commons.wikimedia.org/wiki/File:Tower_of_London%27s_White_Tower.jpg;CC BY-SA 3.0 Urheber: RedNovember82;Ort: Tower of London Jahr 2006;R103;1
+18;409_london-panoramio-64.jpg;https://commons.wikimedia.org/wiki/File:London_-_panoramio_(64).jpg;CC BY 3.0 Urheber: Nikolai Karaneschev;Ort: Tower of London Jahr 2010;R103;2
+19;412_tower-of-london-in-2015-1.jpg;https://commons.wikimedia.org/wiki/File:Tower_of_London_in_2015_(1).JPG;CC BY-SA 4.0 Urheber: Joseolgon;Ort: Tower of London Jahr 2015;R103;3
+20;410_tower-of-london-from-the-thames-river.jpg;https://commons.wikimedia.org/wiki/File:Tower_of_London_from_the_Thames_River.jpg;CC BY-SA 4.0 Urheber: DaringDonna;Ort: Tower of London Jahr 2020;R103;4
+21;417_torre-de-londres-panoramio-isaacpanoramio.jpg;https://commons.wikimedia.org/wiki/File:Torre_de_Londres_-_panoramio_-_isaacpanoramio.jpg;CC BY-SA 3.0 Urheber: isaacpanoramio;Ort: Tower of London Jahr 2008;R105;1
+22;418_london-bowyer-tower-08-03-2013-12-37-24.jpg;https://commons.wikimedia.org/wiki/File:London_bowyer_tower_08.03.2013_12-37-24.JPG;CC BY 3.0 Urheber: Dirk Ingo Franke;Ort: Tower of London Jahr 2013;R105;2
+23;419_london2018february-img-0250.jpg;https://commons.wikimedia.org/wiki/File:London2018february-IMG_0250.jpg;CC BY-SA 4.0 Urheber: Øyvind Holmstad;Ort: Tower of London Jahr 2018;R105;3
+24;420_nw-corner-of-the-tower-of-london.jpg;https://commons.wikimedia.org/wiki/File:NW_corner_of_the_Tower_of_London.jpg;CC BY-SA 4.0 Urheber: Thomas Dahlstrøm Nielsen;Ort: Tower of London Jahr 2023;R105;4
