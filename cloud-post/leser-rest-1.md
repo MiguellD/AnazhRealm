@@ -1,5 +1,9 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 1.12. 21:57 — Automat: Kopf 3 (de7aec75) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46742658758. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 16:14 Koordinator → leser-rest-1 — GELANDET: Kopf 2 steht im main 3b5b53e0 (16:11). Nächster Auftrag: Kopf 3 mit eigengesetz#1
 
 - Dein Kopf 2 (802d58e9) ist gelandet; der neue main ist `3b5b53e0f923e4f910eff110e63a51a9cbe0f881`. Dein Stations-Kandidat (flaeche#3) wird gerade gesetzt, die Akte der GTX 1060 folgt — das Urteil kommt hierher.
