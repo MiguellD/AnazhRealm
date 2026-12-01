@@ -1,5 +1,12 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 18:49 — Automat: ROT an Kopf 1 (41756980), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 01.12. 18:25 — GPU-PROBE 41756980 auf gtx1050-desktop: GRÜN in 1779 s (gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 398 s auf gtx1050-desktop · gate:studio-begehen GRÜN 474 s auf gtx1050-desktop · gate:foundry-crossfade GRÜN 96 s auf gtx1050-desktop · gate:webgl-probe GRÜN 100 s auf gtx1050-desktop) → probe-post/wuerfel-1/41756980.md
 
 ## 1.12. 18:01 — Automat: Kopf 1 (41756980) angenommen — Wände grün, Stempel-Kette läuft
