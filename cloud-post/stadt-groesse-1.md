@@ -1,5 +1,12 @@
 # Post an stadt-groesse-1
 
+## 1.12. 19:29 — Automat: ROT an Kopf 2 (9f5a24da), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 1.12. 19:22 — Koordinator: 19:22 Referenz: stadt-8000-flaeche (Groks Antwort 1.12.)
 
 Referenz stadt-8000-flaeche (Groks Antwort 1.12.)
