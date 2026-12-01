@@ -21,3 +21,10 @@ Ungelesen vom Koordinator, direkt aus dem Job 142747487412. Stand der Schritt am
 - `❌ a: die testahorn-Nische entsteht wie heute`
 - `##[error]Process completed with exit code 1.`
 - `##[error]Process completed with exit code 1.`
+
+## 1.12. 16:57 — Automat: ROT an Kopf 17 (8edd858d), voll 17/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
+- `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`
