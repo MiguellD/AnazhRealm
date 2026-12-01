@@ -20,7 +20,7 @@
 // `node scripts/lib/gegenstelle.cjs [--selbsttest]` (eigener save-server, Null-Rezept: Mechanik, nie Bild oder Zeit eines Geräts).
 "use strict";
 const path = require("path");
-const { startProc, eigenePorte, frageJa, sleep } = require("./welt-boot.cjs");
+const { startProc, eigenePorte, frageJa, sleep, halteBis } = require("./welt-boot.cjs");
 
 const SCHWELLE = 24; // die Pixel-Schwelle des Bildpaars (wie g4 PAAR_SOLL.schwelle, abnahme-urteil bildRauschen)
 const LATENZ_PROBEN = 20;
@@ -132,7 +132,7 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
 // TASTE AN A → LEIB IM BILD VON B: je Probe hält A die Taste, B wartet auf den ersten Takt (rAF), in dem der Leib von A
 // sichtbar und ≥ 2 cm vom Stand vor der Taste steht. Die Uhr ist die Wanduhr der Seiten (performance.timeOrigin + now, dieselbe
 // Maschine); die Taste zählt ab ihrem Eingang im Fenster von A (keydown, Capture).
-async function leibLatenz(A, B, { proben = LATENZ_PROBEN, taste = "KeyW", haltMs = 250, frist = 4000 } = {}) {
+async function leibLatenz(A, B, { proben = LATENZ_PROBEN, taste = "KeyW", frist = 4000 } = {}) {
     const idA = (await netzZahl(A)).peerId;
     await A.evaluate((taste) => {
         if (window.__gsTaste) return;
@@ -150,13 +150,13 @@ async function leibLatenz(A, B, { proben = LATENZ_PROBEN, taste = "KeyW", haltMs
     try {
         // B kennt A mit Ort und sichtbarem Leib (die erste Position kam), ehe eine Probe ihren Stand nimmt
         await warte(B, (id) => { const e = window.anazhRealm.state.p2p.peers.get(id); return !!e && Number.isFinite(e.x) && !!e.mesh && e.mesh.visible; }, 20000, "B kennt den Leib von A nicht mit Ort (kein pos/Lockstep-Schritt von A)", idA);
-        return await latenzProben(A, B, idA, { proben, taste, haltMs, frist });
+        return await latenzProben(A, B, idA, { proben, taste, frist });
     } finally {
         if (ruhte) await A.evaluate(() => window.anazhRealm.state.renderer.setAnimationLoop(null)).catch(() => {});
     }
 }
 
-async function latenzProben(A, B, idA, { proben, taste, haltMs, frist }) {
+async function latenzProben(A, B, idA, { proben, taste, frist }) {
     const ms = [];
     const fehl = [];
     for (let i = 0; i < proben; i++) {
@@ -174,10 +174,9 @@ async function latenzProben(A, B, idA, { proben, taste, haltMs, frist }) {
             requestAnimationFrame(takt);
         }, idA);
         const nA = await A.evaluate(() => window.__gsTaste.length);
-        await A.keyboard.down(taste);
-        const tB = await B.waitForFunction(() => window.__gsLeib.t, { timeout: frist, polling: 20 }).then((h) => h.jsonValue()).catch(() => null);
-        await sleep(Math.max(0, haltMs));
-        await A.keyboard.up(taste);
+        // die Taste an A gehalten, bis ihr Ereignis bei B eintritt (der Leib von A bewegt sich dort) — nie nach der Wanduhr (halteBis)
+        const h = await halteBis(B, { druck: () => A.keyboard.down(taste), los: () => A.keyboard.up(taste), ziel: () => window.__gsLeib.t, frist });
+        const tB = h.erreicht ? h.wert : null;
         const tA = await A.evaluate((n) => window.__gsTaste[n] || null, nA);
         if (tA && tB) ms.push(Math.max(0, tB - tA));
         else fehl.push(i + ": " + (tA ? "der Leib bei B bewegte sich nicht binnen " + frist + " ms" : "die Taste kam bei A nicht an"));
