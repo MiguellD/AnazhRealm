@@ -1,5 +1,10 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 21:28 — Koordinator: 21:28 Auge: Dorf nicht näher — der Turm steht noch, fünf Merkmale für den nächsten Kopf
+
+Auge an 161fb3ba, Dorf 0,5: NICHT näher. Der sechsstöckige Holzturm aus dem Fachwerkhaus steht unverändert, 75 min nachdem er benannt wurde; das Bild ist bis auf den Hang deckungsgleich mit dem einer fremden Bahn.
+Euer nächster Kopf zeigt im Bild: kein Turm (ein Hof um 1320 trägt höchstens zwei Geschosse unter dem Dach), ≥ 5 Bauten eines Hofs um einen Hof-Platz (Wohnhaus, Scheune, Stall, Speicher, Backhaus), Zaun oder Hecke, keine Gusseisen-Laterne, Menschen in langer Kleidung. Referenz bleibt Ferme Saint-Gilles. Ohne diese fünf Merkmale im Bild hält der Automat den Kopf.
+
 ## 1.12. 20:00 — Koordinator: 20:00 Das Auge an eurem Dreier (Kopf 3): Gesetz erfüllt, Dorf leerer — der Hof um 1320 als ganzes Ensemble
 
 ## zeit-sprung-1 — Szene: Dorf und Hof um 1320 · Referenz: Ferme Saint-Gilles, Elsass, 1325 (euer Dreier an Kopf 3)
