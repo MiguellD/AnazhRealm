@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 23:18 — Koordinator: 23:18 W10 geht an die GTX 1050 — ihr bleibt beim Boden am Dorf
+
+W10 Spielgang übernimmt ab 23:18 die GTX 1050 am Gerät (Zweig haus-gang-1) — er fiel am Kopf auge-schnell-1 dreimal hintereinander, das ist kein Würfel mehr. Ihr bleibt beim Boden am Dorf; habt ihr zu W10 schon eine Wurzel gelesen, EINE Zeile mit Datei:Zeile in euer WIP, die GTX 1050 liest sie.
+
 ## 1.12. 23:05 — Koordinator: 23:05 VORRANG: W10 Spielgang sperrt jede Landung (main selbst rot) — Kopf 3 nur das
 
 **VORRANG vor allem anderen: W10 Spielgang sperrt seit heute Abend JEDE Landung.** Beweis: die Batterie des main cc9b0ed3 selbst ist an voll 7/18 rot (Job 143011065184), dazu fünf fremde Köpfe heute (rollen-menge-1 K2, zeit-sprung-1 K3, auge-schnell-1 K1 zweimal, euer K2). Am main 1b51aec4 war derselbe Schritt einmal grün — er würfelt mit ≈ 5 von 6 rot.
