@@ -1,5 +1,11 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 1.12. 22:00 — Koordinator: 21:59 flaeche#2 ungemessen: die Sitzung landet ohne Siedlung — in denselben Kopf wie flaeche#1
+
+Nachtrag zur Flächen-Leiter: `karte2.erleben.bild.flaeche#2` an der GTX 1060 (main 1b51aec4, 229 s) OFFEN/UNGEMESSEN, keine Akte — S2 warf nach 53 s: „keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)“. Die Sitzung der Station landet an einem Ort ohne Siedlung, die Probe braucht eine.
+Schnitt in der Station (Kandidat gegen `punkte-maschine` c8477184, im selben Kopf wie flaeche#1): die Sitzung von flaeche#2 steht an einem Messort MIT Siedlung (Ort `dorf` oder `stadt-voll` aus dem Ort-Katalog, nie eine eigene Koordinate), und sie wirft beim Namen, bevor sie misst, wenn der Ort keine trägt. Vorhersage von Wert und Dauer an der GTX 1060 in den Brief.
+Damit trägt euer nächster Kopf die ganze untere Flächen-Leiter: #1 (Tafel + Halbschatten) und #2 (Ort mit Siedlung) — darüber liegt #3 grün gebankt, zusammen drei Buchungen.
+
 ## 1.12. 21:56 — Koordinator: 21:56 Station 4, größter Hebel: flaeche#1 — Tafel ohne Gras/Erde/Fels, Halbschatten ohne Richter
 
 Vierte Station für eure Bahn, und sie hat den größten Hebel: `karte2.erleben.bild.flaeche#1` ist die UNTERSTE offene Sprosse der Flächen-Leiter — über ihr liegt flaeche#3 schon GRÜN als Punkt gebankt (Akte am 1b51aec4) und bucht nicht, solange #1 und #2 offen sind. #1 + #2 grün = drei Buchungen.
