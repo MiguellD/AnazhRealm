@@ -1,5 +1,9 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 20:01 — Koordinator: 20:01 Aufteilung: Ruhe-Haltung baut leib-ruhe-1 lokal, ihr baut das sichtbare Leben am Platz
+
+**Aufteilung am Stadtplatz, damit zwei Schreiber nie dieselben Zeilen fassen:** die RUHE-HALTUNG des Leibs (Arme am Leib, Standbein, das Rig in Ruhe) baut ab jetzt ein lokaler Macher an der Radeon im echten Spiel (Bahn `leib-ruhe-1`, Sekunden-Takt am Bild). **Ihr haltet das, was man am Platz als LEBEN sieht:** wer geht, wer zu zweit/dritt steht, wer hinter und wer vor dem Stand steht (Tagesplan sichtbar, Zahl: gehend n · in Gruppen n · am Stand n, vorher 0 · 0 · 0). Fasst in `koerper-core.js` die Haltungs-/Pose-Funktionen des Rigs nicht an; braucht ihr dort eine Zeile, schreibt sie als Bitte ins Stand-Blatt. Abnahme ist das Bild `bild:stadt-voll@0.8` (Bild-Buch `cloud-post/bild-buch.md`).
+
 ## 1.12. 19:50 — Koordinator: 19:50 Das Auge an eurem Bild: Schaufensterpuppen — Haltung und sichtbarer Tagesplan VOR jeder Linse
 
 **Der Koordinator hat euer Bild `probe-post/koerper-kern-1-wip/b6c45ebc-stadt-voll-0.8.png` (echte GPU) angesehen und dem Schöpfer gereicht. Das Urteil des Auges, vor jeder Zahl:** der Platz ist voller Schaufensterpuppen. Was das Bild zeigt, beim Namen:
