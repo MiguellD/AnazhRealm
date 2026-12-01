@@ -250,6 +250,11 @@ if [ -z "$GPU_ICH_PID" ]; then
     exit 70
 fi
 nimm() { if [ "$ART" = zeit ]; then ganz_versuch "$NAME"; else platz_versuch "$NAME" "$PLAETZE"; fi; }
+# DIE HUNGER-REGEL (gpu-schloss.sh, Kopf): wer länger als GPU_HUNGER_S am Vorrang-Eintrag wartet, nimmt die nächste Lücke vor dem
+# CI-Job — sein Halten danach ist Deckel + CI-Ruhe (der Hook wartet höchstens 25 min); ein Rufer, der das Schloss früher abgibt (die
+# Sitzung an jeder Proben-Grenze), setzt GPU_HUNGER_HALT_S selbst. Ein Bild-Lauf trägt keinen Vorrang — wartet er GPU_HUNGER_S, legt
+# er seinen Eintrag an, datiert auf den Beginn seines Wartens (so reiht er sich nach dem Alter unter die Hungrigen)
+GPU_HUNGER_HALT_S=${GPU_HUNGER_HALT_S:-$((MAX + 180))}
 [ "$ART" = zeit ] && gs_vorrang "$NAME"
 trap 'gs_vorrang_weg' EXIT
 until nimm; do
@@ -270,7 +275,10 @@ until nimm; do
         echo "gpu-lauf: $NAME ($ART) wartet auf ${wer:-?}" >&2
         letzte=$jetzt
     fi
-    sleep "$TAKT"
+    if [ "$ART" = bild ] && [ $((jetzt - t0)) -ge "$GPU_HUNGER_S" ] && [ ! -f "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" ]; then
+        gs_vorrang "$NAME" && touch -d "@$t0" "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"
+    fi
+    sleep "$(gs_takt "$TAKT")"
 done
 gs_vorrang_weg
 if [ "$ART" = zeit ]; then

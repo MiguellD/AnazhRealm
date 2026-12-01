@@ -8,8 +8,22 @@
 # DER ORDNER $GPU_SCHLOSS (atomar mkdir) heißt: die Karte ist belegt. besitzer.txt Zeile 1 der Name, Zeile 2 `pid=<PID>` — so
 # lesen ihn beide Runner-Hooks (job-start.ps1 der OMEN, job-start.sh der Radeon), und sie nehmen ihn nur, wenn er fehlt: der
 # echt-Job hält immer ALLE Plätze. VORFAHRT: solange ein CI-Job läuft (Runner.Worker) oder wartet (letzte Zeile von hook.log
-# „wartet auf Schloss“) und in der Nachtruhe 03:25–04:15 nimmt hier niemand etwas, auch keinen freien Platz — die Plätze leeren
-# sich, und der Hook bekommt das Schloss. Die Nachtruhe zählt nie zur Warte-Frist von gpu-lauf.sh (ihre 50 min > 45 min Frist).
+# „wartet auf Schloss“) nimmt hier niemand etwas, auch keinen freien Platz — die Plätze leeren sich, und der Hook bekommt das
+# Schloss; AUSGENOMMEN ist allein der HUNGRIGE (unten). In der Nachtruhe (GPU_NACHT) nimmt niemand etwas, auch kein Hungriger. Die
+# Nachtruhe zählt nie zur Warte-Frist von gpu-lauf.sh (ihre 50 min > 45 min Frist).
+# DIE HUNGER-REGEL (1.12., gemessen 15:41–17:05: die Cloud-Bahnen rufen ≈ 12 GPU-Proben je Stunde am WIP, die CI hielt die Geräte
+# lückenlos; ein Vor-Richter-Lauf der Radeon wartete mit Vorrang-Eintrag > 45 min, fünf Läufe der GTX 1050 standen seit 15:41 —
+# die unbedingte Vorfahrt ließ Hand-Läufe, die Sprossen buchen, verhungern): ein Wartender, dessen Vorrang-Eintrag
+# ($GPU_SCHLOSS.vorrang/<pid>) älter als GPU_HUNGER_S (Vorgabe 900 s) ist, ist HUNGRIG — er nimmt den FREIEN Ordner trotz
+# Runner.Worker und wartendem Hook (gs_hungrig), nie einen Platz in einem fremden Schloss, und prüft im 1-s-Takt (die Lücke
+# zwischen zwei CI-Jobs dauert ≈ 20 s, hook.log 17:03:59 → 17:04:19); der nächste Hook wartet in seinem Start-Hook (Frist 25 min).
+# Grenzen: je Lücke nimmt nur der ÄLTESTE gültige Vorrang-Eintrag; nach einer hungrigen Übernahme ($GPU_SCHLOSS.hunger-letzter, die
+# Uhr der Übernahme) nimmt kein zweiter Hungriger, bis hook.log danach eine „Schloss genommen“-Zeile trägt (Wechsel 1 : 1 — die CI
+# verhungert nie); hungrig wird nur, wer sein Halten nach der Übernahme kennt und es unter der Hook-Frist liegt
+# (GPU_HUNGER_HALT_S ≤ GPU_HOOK_FRIST_S − 180; gpu-lauf.sh setzt Deckel + CI-Ruhe, eine Serie ohne Deckel wird nie hungrig).
+# Jede Übernahme nennt sich auf stderr: „HUNGER: '<name>' wartete <n> s — nimmt die Lücke vor dem CI-Job“.
+# Selbsttest: `bash gpu-schloss.sh --selbsttest [<gpu-schloss.sh>]` (eigenes Schloss, eigenes hook.log, als Runner.Worker gilt die
+# laufende bash), samt den Mutanten „Hunger ohne Grenze“ und „Hunger wirkungslos“; punkte.cjs selbsttest (3c) fährt ihn.
 # ZWEI ARTEN (26.10., Karte gpu-bahnen: die Prüfung darf nie länger dauern als das Erstellen; ein Radeon-Takt mit 45 Stationen
 # lief 151–174 min, jede Station einzeln unter dem EINEN Schloss):
 #   ganz   `ganz_versuch <name>` / `schloss_nehmen <name>`: ein Zeit-Lauf (Urteil in ms) nimmt das GANZE Schloss, wie bisher.
@@ -30,6 +44,10 @@ GPU_HOOK_LOG=${GPU_HOOK_LOG:-/c/actions-runner/hooks/hook.log}
 # echt-Job am Tag. GPU_NACHT=HHMM-HHMM setzt sie ausdrücklich (der Selbsttest prüft den Fall).
 GPU_NACHT=${GPU_NACHT-}
 GPU_WORKER_BILD=${GPU_WORKER_BILD:-Runner.Worker.exe}
+GPU_HUNGER_S=${GPU_HUNGER_S:-900}
+# die Frist des Start-Hooks (FRIST_S in job-start.sh der Radeon: 25 min, dann ROT) — fest wie dort
+GPU_HOOK_FRIST_S=1500
+GPU_HUNGER=
 GPU_ICH_PID=$(cat /proc/$$/winpid 2>/dev/null || echo $$)
 GPU_PLATZ=
 mkdir -p "$(dirname "$GPU_SCHLOSS")" 2>/dev/null
@@ -70,23 +88,78 @@ gs_tor_zu() { rmdir "$GPU_SCHLOSS.tor" 2>/dev/null; return 0; }
 gs_vorrang() { mkdir -p "$GPU_SCHLOSS.vorrang" 2>/dev/null && gs_schreib "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" "$1"; }
 gs_vorrang_weg() { rm -f "$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; return 0; }
 # der haltende Vorrang beim Namen (leer: keiner); löst verwaiste Einträge
+# ein Vorrang-Eintrag gilt (0) — oder er ist verwaist, wird gelöst und beim Namen genannt (1)
+gs_vorrang_gilt() {
+    local f=$1 g wer
+    [ -f "$f" ] || return 1
+    g=$(gs_verwaist_grund "$f" "$f")
+    [ -z "$g" ] && [ -z "$(gs_pid_von "$f")" ] && ! pid_lebt "${f##*/}" && g="Halter pid=${f##*/} lebt nicht"
+    [ -z "$g" ] && return 0
+    wer=$(head -n 1 "$f" 2>/dev/null | tr -d '\r')
+    rm -f "$f"
+    echo "$(date +%T) verwaister Vorrang '$wer' geloest - $g" >&2
+    return 1
+}
 gs_vorrang_wer() {
-    local f g wer
+    local f
     for f in "$GPU_SCHLOSS.vorrang"/*; do
         [ -f "$f" ] && [ "${f##*/}" != "$GPU_ICH_PID" ] || continue
-        wer=$(head -n 1 "$f" 2>/dev/null | tr -d '\r')
-        g=$(gs_verwaist_grund "$f" "$f")
-        [ -z "$g" ] && [ -z "$(gs_pid_von "$f")" ] && ! pid_lebt "${f##*/}" && g="Halter pid=${f##*/} lebt nicht"
-        if [ -z "$g" ]; then
-            echo "Vorrang: '$wer' pid=${f##*/} wartet auf alle Plätze"
-            return 0
-        fi
-        rm -f "$f"
-        echo "$(date +%T) verwaister Vorrang '$wer' geloest - $g" >&2
+        gs_vorrang_gilt "$f" || continue
+        echo "Vorrang: '$(head -n 1 "$f" 2>/dev/null | tr -d '\r')' pid=${f##*/} wartet auf alle Plätze"
+        return 0
     done
     return 1
 }
 gs_vorrang_wartet() { [ -n "$(gs_vorrang_wer)" ]; }
+
+# DIE HUNGER-REGEL (Kopf): Sekunden seit dem eigenen Vorrang-Eintrag (leer: keiner)
+gs_hunger_seit() { local f="$GPU_SCHLOSS.vorrang/$GPU_ICH_PID"; [ -f "$f" ] && echo $(($(date +%s) - $(stat -c %Y "$f"))); }
+# die CI war seit der letzten hungrigen Übernahme dran (oder es gab keine): 0. Die Marke fällt mit der ersten jüngeren
+# „Schloss genommen“-Zeile von hook.log (beide Hooks schreiben „<datum> <zeit> start <ich>: Schloss genommen …“)
+gs_ci_war_dran() {
+    local m z t
+    [ -f "$GPU_SCHLOSS.hunger-letzter" ] || return 0
+    m=$(tr -dc 0-9 <"$GPU_SCHLOSS.hunger-letzter")
+    [ -n "$m" ] || return 0
+    z=$(grep -a ": Schloss genommen" "$GPU_HOOK_LOG" 2>/dev/null | tail -n 1 | cut -c1-19)
+    t=$(date -d "$z" +%s 2>/dev/null) || return 1
+    [ "$t" -gt "$m" ] || return 1
+    rm -f "$GPU_SCHLOSS.hunger-letzter"
+}
+# 0: dieser Wartende ist HUNGRIG — sein Eintrag älter als GPU_HUNGER_S, der älteste gültige (gleich alt: der kleinere Name), sein
+# Halten unter der Hook-Frist, und die CI war seit der letzten hungrigen Übernahme dran
+gs_hungrig() {
+    local ich="$GPU_SCHLOSS.vorrang/$GPU_ICH_PID" a f mi mf
+    a=$(gs_hunger_seit) && [ "$a" -ge "$GPU_HUNGER_S" ] || return 1
+    [ -n "$GPU_HUNGER_HALT_S" ] && [ "$GPU_HUNGER_HALT_S" -le $((GPU_HOOK_FRIST_S - 180)) ] || return 1
+    mi=$(stat -c %Y "$ich")
+    for f in "$GPU_SCHLOSS.vorrang"/*; do
+        [ -f "$f" ] && [ "$f" != "$ich" ] || continue
+        mf=$(stat -c %Y "$f" 2>/dev/null) || continue
+        if [ "$mf" -lt "$mi" ] || { [ "$mf" -eq "$mi" ] && [ "${f##*/}" \< "${ich##*/}" ]; }; then
+            gs_vorrang_gilt "$f" && return 1
+        fi
+    done
+    gs_ci_war_dran
+}
+# 0: die Vorfahrt sperrt diesen Versuch — die Nachtruhe immer, Runner.Worker und wartender Hook nie den Hungrigen (GPU_HUNGER=1)
+gs_gesperrt() {
+    GPU_HUNGER=
+    [ -n "$(gs_vorfahrt)" ] || return 1
+    gs_nacht && return 0
+    gs_hungrig || return 0
+    GPU_HUNGER=1
+    return 1
+}
+# nach dem Nehmen: eine hungrige Übernahme setzt die Marke und nennt sich
+gs_hunger_nahm() {
+    [ -n "$GPU_HUNGER" ] || return 0
+    date +%s >"$GPU_SCHLOSS.hunger-letzter"
+    echo "$(date +%T) HUNGER: '$1' wartete $(gs_hunger_seit) s — nimmt die Lücke vor dem CI-Job" >&2
+    return 0
+}
+# der Warte-Takt: 1 s, sobald der eigene Eintrag älter als GPU_HUNGER_S ist (die Lücke zwischen zwei CI-Jobs), sonst $1
+gs_takt() { local a; a=$(gs_hunger_seit); if [ -n "$a" ] && [ "$a" -ge "$GPU_HUNGER_S" ]; then echo 1; else echo "$1"; fi; }
 
 # älter als der Systemstart (24.10.): die pid kann nach dem Neustart neu vergeben sein und „lebte“ sonst
 schloss_vor_neustart() {
@@ -174,15 +247,18 @@ gs_uebernimm() {
 
 # ein Versuch, das GANZE Schloss zu nehmen (Zeit-Lauf): 0 genommen
 ganz_versuch() {
-    [ -z "$(gs_vorfahrt)" ] && mkdir "$GPU_SCHLOSS" 2>/dev/null || return 1
+    gs_gesperrt && return 1
+    mkdir "$GPU_SCHLOSS" 2>/dev/null || return 1
     gs_schreib "$GPU_SCHLOSS/besitzer.txt" "$1"
+    gs_hunger_nahm "$1"
 }
 ganz_loesen() { gs_meins "$GPU_SCHLOSS/besitzer.txt" "$1" && [ ! -f "$GPU_SCHLOSS/plaetze" ] && rm -rf "$GPU_SCHLOSS"; return 0; }
 # ein Versuch, EINEN von N Plätzen zu nehmen (Bild-Lauf): 0 genommen (GPU_PLATZ = k)
 platz_versuch() {
     local n=$1 N=${2:-1} M k
-    [ -z "$(gs_vorfahrt)" ] || return 1
-    gs_vorrang_wartet && return 1
+    gs_gesperrt && return 1
+    # der Hungrige ist der älteste Eintrag: jüngere halten ihn nie auf
+    [ -z "$GPU_HUNGER" ] && gs_vorrang_wartet && return 1
     gs_tor_auf || return 1
     if mkdir "$GPU_SCHLOSS" 2>/dev/null; then
         echo "$N" >"$GPU_SCHLOSS/plaetze"
@@ -191,9 +267,11 @@ platz_versuch() {
         cp "$GPU_SCHLOSS/platz.1/besitzer.txt" "$GPU_SCHLOSS/besitzer.txt"
         GPU_PLATZ=1
         gs_tor_zu
+        gs_hunger_nahm "$n"
         return 0
     fi
-    if [ -f "$GPU_SCHLOSS/plaetze" ]; then
+    # der Hungrige nimmt nur den freien Ordner, nie einen Platz in einem Schloss, das unter der Vorfahrt steht
+    if [ -z "$GPU_HUNGER" ] && [ -f "$GPU_SCHLOSS/plaetze" ]; then
         M=$(tr -dc 0-9 <"$GPU_SCHLOSS/plaetze")
         [ -n "$M" ] && [ "$M" -lt "$N" ] && N=$M
         for k in $(seq 1 "$N"); do
@@ -241,7 +319,7 @@ schloss_nehmen() {
         gs_uebernimm ganz_versuch "$n" && break
         [ $w = 0 ] && echo "$(date +%T) GPU-Schloss haelt '$(schloss_erster)' - warte" >&2
         w=1
-        sleep 15
+        sleep "$(gs_takt 15)"
     done
     gs_vorrang_weg
     ci_ruhe
@@ -270,3 +348,87 @@ cpu_ruhe() {
     done
     return 0
 }
+
+# DER SELBSTTEST DER HUNGER-REGEL (1.12.): `bash gpu-schloss.sh --selbsttest [<gpu-schloss.sh>]` — je Fall ein eigenes Schloss und
+# hook.log in mktemp, als Runner.Worker gilt die laufende bash (GPU_WORKER_BILD), GPU_HUNGER_S=60, Halten 1080 s (Deckel 900 + CI-Ruhe).
+# Das Urteil ist, ob EIN Versuch (ganz_versuch / platz_versuch) nimmt, und ob er sich als HUNGER nennt:
+#   a  Eintrag 10 s, Worker lebt, Hook wartet       → nimmt nicht (die Vorfahrt unter der Schwelle bleibt)
+#   b  Eintrag 120 s, Worker lebt, Hook wartet      → nimmt hungrig, setzt die Marke
+#   b2 ein älterer lebender Eintrag daneben          → nimmt nicht (je Lücke nur der älteste)
+#   b3 Bild-Lauf hungrig, Ordner frei                → nimmt hungrig      b4  … ein fremdes Platz-Schloss steht → nimmt nicht
+#   c  Nachtruhe                                     → nimmt nicht, auch hungrig
+#   d1 Marke jünger als jede „Schloss genommen“-Zeile → nimmt nicht (die CI zuerst)   d2 die CI nahm danach → nimmt hungrig
+#   e  ohne GPU_HUNGER_HALT_S (eine Serie ohne Deckel) → nimmt nicht      f  ohne Vorfahrt → nimmt wie bisher
+# Mutanten: „Hunger ohne Grenze“ (nur die Schwelle zählt) fällt ROT an b2 c d1 e, „Hunger wirkungslos“ an b b3 d2.
+if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "$1" = --selbsttest ]; then
+    ST_GS=${2:-$0}
+    ST_T=$(mktemp -d)
+    ST_BILD=bash.exe
+    gs_tasklist && ST_BILD=$(tasklist -FI "PID eq $GPU_ICH_PID" -NH 2>/dev/null | awk 'NF { print $1; exit }')
+    [ -n "$ST_BILD" ] || ST_BILD=bash.exe
+    sleep 600 &
+    ST_SCHLAF=$!
+    ST_FREMD=$(cat /proc/$ST_SCHLAF/winpid 2>/dev/null || echo $ST_SCHLAF)
+    # $1 Datei · $2 Fall · $3 Art ganz|platz · $4 Vorbereitung → eine Zeile „genommen|nein [hunger]“
+    st_versuch() {
+        local d=$ST_T/$(basename "$1")-$2
+        mkdir -p "$d"
+        : >"$d/hook.log"
+        GPU_SCHLOSS=$d/schloss GPU_HOOK_LOG=$d/hook.log GPU_WORKER_BILD=$ST_BILD GPU_NACHT= GPU_HUNGER_S=60 GPU_HUNGER_HALT_S=1080 ST_FREMD=$ST_FREMD \
+            bash -c '. "$1" || exit 9
+                ein() { local p=${2:-$GPU_ICH_PID}; mkdir -p "$GPU_SCHLOSS.vorrang"; printf "st-%s\npid=%s\n" "$p" "$p" >"$GPU_SCHLOSS.vorrang/$p"; touch -d "@$(($(date +%s) - $1))" "$GPU_SCHLOSS.vorrang/$p"; }
+                hook() { echo "$(date -d "@$(($(date +%s) + ${2:-0}))" "+%F %T") start ci-runner 1/1 probe: $1" >>"$GPU_HOOK_LOG"; }
+                eval "$3"
+                if [ "$2" = ganz ]; then ganz_versuch st-x 2>"$GPU_SCHLOSS.err"; else platz_versuch st-x 2 2>"$GPU_SCHLOSS.err"; fi && r=genommen || r=nein
+                grep -q "HUNGER: .st-x. wartete" "$GPU_SCHLOSS.err" 2>/dev/null && [ -f "$GPU_SCHLOSS.hunger-letzter" ] && r="$r hunger"
+                echo "$r"' st "$1" "$3" "$4" 2>/dev/null
+    }
+    ST_FAELLE="a|ganz|nein|ein 10; hook \"wartet auf Schloss von 'x'\"
+b|ganz|genommen hunger|ein 120; hook \"wartet auf Schloss von 'x'\"
+b2|ganz|nein|ein 120; ein 200 \$ST_FREMD
+b3|platz|genommen hunger|ein 120
+b4|platz|nein|ein 120; mkdir -p \"\$GPU_SCHLOSS/platz.1\"; echo 2 >\"\$GPU_SCHLOSS/plaetze\"; printf 'x\npid=%s\n' \$ST_FREMD >\"\$GPU_SCHLOSS/platz.1/besitzer.txt\"; cp \"\$GPU_SCHLOSS/platz.1/besitzer.txt\" \"\$GPU_SCHLOSS/besitzer.txt\"
+c|ganz|nein|GPU_NACHT=0000-2400; ein 120
+d1|ganz|nein|ein 120; hook 'Schloss genommen (a)' -100; echo \$((\$(date +%s) - 30)) >\"\$GPU_SCHLOSS.hunger-letzter\"
+d2|ganz|genommen hunger|ein 120; echo \$((\$(date +%s) - 30)) >\"\$GPU_SCHLOSS.hunger-letzter\"; hook 'Schloss genommen (a)' 0
+e|ganz|nein|ein 120; unset GPU_HUNGER_HALT_S
+f|ganz|genommen|GPU_WORKER_BILD=nie-da.exe; ein 10"
+    # $1 Datei → die Fälle, die ROT fallen (Leerzeichen); druckt je Fall eine Zeile, wenn $2 = laut; $3: nur diese Fälle. Die Fälle laufen parallel (je
+    # eigenes Schloss; tasklist kostet am Laptop 2–3 s je Blick: nacheinander dauerten zehn Fälle 3 min, parallel samt beiden Mutanten 2,6 min)
+    st_lauf() {
+        local n art soll prep ist rot="" e=$ST_T/erg-$RANDOM p=""
+        mkdir -p "$e"
+        while IFS='|' read -r n art soll prep; do
+            [ -z "$3" ] || case " $3 " in *" $n "*) ;; *) continue ;; esac
+            st_versuch "$1" "$n" "$art" "$prep" >"$e/$n" &
+            p="$p $!"
+        done <<<"$ST_FAELLE"
+        wait $p
+        while IFS='|' read -r n art soll prep; do
+            [ -f "$e/$n" ] || continue
+            ist=$(cat "$e/$n")
+            if [ "$ist" = "$soll" ]; then [ "$2" = laut ] && echo "  GRÜN $n: $ist" >&2
+            else rot="$rot $n"; [ "$2" = laut ] && echo "  ROT  $n: $ist (Soll $soll)" >&2; fi
+        done <<<"$ST_FAELLE"
+        echo "${rot# }"
+    }
+    echo "SELBSTTEST HUNGER-REGEL $ST_GS" >&2
+    ST_ROT=$(st_lauf "$ST_GS" laut)
+    ST_ERG=0
+    [ -z "$ST_ROT" ] || ST_ERG=1
+    # die Mutanten: eine Kopie mit überschriebener Funktion (später definiert gilt)
+    st_mutante() { # $1 Name · $2 Funktion · $3 Soll-ROT (Leerzeichen)
+        local m=$ST_T/mutante-$RANDOM.sh r s alle=1
+        { cat "$ST_GS"; echo; echo "$2"; } >"$m"
+        r=$(st_lauf "$m" still "$3")
+        for s in $3; do case " $r " in *" $s "*) ;; *) alle=0 ;; esac; done
+        if [ $alle = 1 ]; then echo "  GRÜN Mutante '$1' fällt ROT an: $r" >&2
+        else echo "  ROT  Mutante '$1' fällt nur an: ${r:-keinem Fall} (Soll: $3)" >&2; ST_ERG=1; fi
+    }
+    st_mutante "Hunger ohne Grenze" 'gs_gesperrt() { GPU_HUNGER=; [ -n "$(gs_vorfahrt)" ] || return 1; local a; a=$(gs_hunger_seit) && [ "$a" -ge "$GPU_HUNGER_S" ] || return 0; GPU_HUNGER=1; return 1; }' "b2 c d1 e"
+    st_mutante "Hunger wirkungslos" 'gs_hungrig() { return 1; }' "b b3 d2"
+    kill $ST_SCHLAF 2>/dev/null
+    rm -rf "$ST_T"
+    [ $ST_ERG = 0 ] && echo "HUNGER-REGEL GRÜN: 10 Fälle, 2 Mutanten beim Namen" >&2 || echo "HUNGER-REGEL ROT:${ST_ROT:+ Fälle $ST_ROT}" >&2
+    exit $ST_ERG
+fi
