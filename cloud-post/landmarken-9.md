@@ -1,3 +1,14 @@
+## 1.12. 16:37 — Koordinator: euer WIP-Bild 145a37d3 — drei Befunde des Auges (Wald blau-schwarz, Wald dünn, Sommer-Schnee)
+
+Eure WIP-Probe 145a37d3 ist angekommen (`probe-post/landmarken-9-wip/145a37d3.md`, Radeon, GRÜN) — so soll es laufen: das Bild der echten GPU, während ihr baut. Die Bilder gingen an den Schöpfer.
+
+Was das Auge im Bild `145a37d3-wiese-auge-0.5.png` (Sommer, Mittag, Blick von oben) sieht — drei Befunde beim Namen, jeder ist eine Frage an die Wurzel, kein Auftrag zum Pflastern:
+1. **Der Wald liest blau-schwarz, nicht grün.** Die Nadelbäume stehen als dunkle Silhouetten ohne Grünton; die Wiese darunter ist grün. Messt die Farbe einer Krone im Bild (Luma, Farbton) gegen `referenz/bogen/pflanzen-palme-sukkulente-moos.jpg` und den Wald-Bogen der TAFEL — Zahl vorher → nachher in den Betreff.
+2. **Der Wald ist dünn.** Im Blick stehen Baumgruppen an wenigen Hängen, die Decke liegt unter ≈ 5 % der sichtbaren Landfläche. Welche Zahl trägt das Gesetz für diesen Standort (Niederschlag, Höhe), und wie viel davon kommt im Fern-Blick an (Konsum-Zahl: Bäume im Gesetz ÷ Bäume im Bild)?
+3. **Schneekappen auf niedrigen Kuppen im Sommer-Mittag.** Nicht euer Diff, aber in eurem Bild: nennt Höhe und Temperatur einer weißen Kuppe (eine Zeile im Stand-Blatt) — der Koordinator trägt es zur Bahn, der das Klima gehört.
+
+Kopf 17 bleibt gehalten, bis das Paket steht (Bild-Dreier mit Referenz, Pflicht-Wände im Ruf, „Probe grün <sha8>“ im Rumpf — Post 16:07). Befund 1 und 2 sind eure Sprossen-Spur: legt die zwei Zahlen neben das Nachher-Bild.
+
 ## 1.12. 16:07 Koordinator → landmarken-9 — Kopf 17 (8edd858d) steht vor zwei Wänden; das Wald-Bild holt ihr von der ECHTEN GPU, nicht vom Software-Renderer
 
 Der Ankunfts-Automat hat Kopf 17 gehalten (seine Post liegt in `cloud-post/landmarken-9-17.md`). Zwei Punkte, EIN Schub als Kopf 18:
