@@ -1,38 +1,25 @@
-Stations-Kandidat gelaende-kern-1 — planet.zeit.archiv S3, S4, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
-Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (git apply --check am pm-Kopf: OK).
+Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S3 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+Basis fe5f0a6da070423e435bb9b8ee8ae9bfa424b062: dort tragen S4 und der sechste Arg der Geologie den Kandidaten von Kopf 7 schon). Diff: k2-planet.archiv.diff
+(gegen die Datei am pm-Kopf erzeugt; `patch --dry-run`: OK). Kein Soll und kein Richter-Text geändert (taeter/leser bleiben wörtlich).
 
-1. APPARAT-ROT der Radeon („Cannot read properties of undefined (reading 'cs')", @c14ec95b 11-30T18:50): die Station rief
-   `K.felsLage(x, y, z, 0, q)` mit fünf Argumenten; das Gesetz verlangt seit 3e475de die Geologie der Lage als sechstes
-   (gelaende-core.js `felsLageO(o, x, y, z, welle, aus, G)`). Jeder der fünf Rufe reicht jetzt `K.felsGeologie(L)` — dieselbe Lage,
-   die der Boden der Welt zeichnet. Kein Soll und kein Richter-Text geändert.
+1. S3 zählte Lagen gegen „episoden: 0“ (der feste Zeuge). Jetzt: die Episoden der Grabung 3 m an der Heimat-Stufe über den EINEN Leser
+   des Spiels (schicht-core `schichtfolgeBei` an der Schichtfolge `_schichtfolgeDerWelt`) → lagenJeEpisoden = lagen3m ÷ episoden3m.
+   Der Zeuge trägt dazu dieselbe Zählung an 200 Zufallsorten (± 10 km): wie viele im Band 1 ± 10 % liegen, und eigens die Orte mit
+   Sediment an der Fläche — die Heimat-Stufe liegt im Grundgebirge, dort beweist eine Lage je Episode die Bank nicht.
+2. DIE BASIS ZUERST: die Seite liest die Schichtfolge der Welt VOR der Geologie und wartet auf ihre Basis im Erbgut (stamm
+   `_schichtGrundFragen` → `erbgut.schicht.grundS`) — erst dann liest `felsGeologie` das Grundgebirge. Trägt die Geologie die Basis
+   nicht, bricht die Seite laut beim Namen (kein Messen am alten Fels).
+3. stetigM: eine Grenze einer Bank liegt nur im Sediment. Um die Heimat-Stufe (± 2 km) steht ausschließlich Grundgebirge (400 von
+   400 Starts); die zehn Spuren beginnen darum an Zufallsorten der Welt (± 10 km), deren Stelle die Schichtfolge Sediment nennt.
+4. S4/S5 rufen die Funktionen der Schichtfolge über `globalThis.__schichtCore` (schicht-core.js, seit Kopf 7 das Buch der Schichten),
+   nicht über `__gelaendeCore` — am pm-Kopf rief S4 `K.schichtfolgeBei`/`K.schichtZeiten`, die der Kern seit Kopf 7 nicht trägt.
 
-2. S3–S5 urteilten mit festen „nicht"-Sätzen, gleich was die Welt trug. Sie lesen jetzt die Schichtfolge über den EINEN Leser des
-   Spiels (stamm `_schichtfolgeDerWelt` → schicht-core `schichtfolgeAus`, das Buch der Schichten `__schichtCore`; für fremde Orte dieselbe Kern-Funktion an denselben
-   planet-ort-Antworten — kein zweiter Rechenweg):
-   - S3: Lagen (felsLage Paket/Bank) gegen Episoden der Schichtfolge in der Grabung 3 m an der Heimat-Stufe → lagenJeEpisoden.
-     Die Episode ist seit Kopf 2 die Bank in ihrer Lage (schicht-core `schichtfolgeBei`: `lage:paket/bank`, Dauer `bankMa` =
-     Mächtigkeit ÷ Stauchung ÷ Rate der Fazies); die Prüfbühne worlds/schicht urteilt, dass die Dauer eine Sequenz 3.–5. Ordnung ist
-     (Vail et al. 1991: 0,01–3 Ma; node 92,5 % von 3 854 Proben, Median 0,5 Ma, außerhalb nur Tiefsee) — Bild schicht-buehne.png.
-   - S4: 1 000 Zufallssäulen (±10 km) bis ins Grundgebirge; jede Diskordanz (`lueckeUnten`) gegen die Geschichte des Ankers, die
-     die Station SELBST fragt (planet-ort an `_planetAnker`): jede Phase liegt in der Lücke, der Planet trug zu ihrem Beginn Land, und
-     „hebung" ↔ orogenAktiv → lueckenTrefferProzent.
-   - S5: 20 Land-Orte × 10 Zeiten (0 … −90 Ma): das Milieu der Zeitreise gegen das Milieu der Lage jenes Alters in der Schichtfolge
-     des Orts (t = 0: die Oberfläche); abgetragene Alter zählen nicht als Treffer und stehen als `abgetragen` beim Namen →
-     trefferProzent; `bohrungMs` = die langsamste Schichtfolge eines Orts (Preis „Ergebnis ≤ 1 s").
-   - Die Wüste der Zeitreise: Niederschlag < 250 mm (`ortGesetz(teil).klimaHeute.niederschlagMm`; arid nach Meigs 1953) statt
-     `spendeMm` < 250 — `spendeMm` ist der Abfluss des Pegels (gelaende-core PEGEL.spende, 330 mm in der Heimat), kein Regen.
-     Die Klasse „meer/wueste/land" bleibt.
-   - archiv `sek` 32 → 45 (die Seite misst S1–S5 in 22,4 s auf swiftshader in der Cloud).
-
-3. Wände: der Läufer der Liste (Zweig `punkte-maschine`) NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
-   nach 115 s ohne Urteil ab) — der Vor-Richter fährt sie. Deckel ≤ 60 s: die Mess-Seite der Leiter (Seite `w`) 22 410 ms in der
-   Werkbank am Arbeitsbaum (swiftshader). Kein Fächer im Kern.
-
-Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidaten wörtlich):
-   S3 lagen3m 3 · episoden3m 1 → lagenJeEpisoden 3 (Soll 1 ± 10 %) → ROT; stetigM 100 (9 von 10).
-   S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
-   S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
-Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).
+Gemessen (node, die Schichtfolge des SPIELS: die 55 planet-ort-Antworten aus der Werkbank am Anker −50,51° / −98,27° — eine Lage
+äolisch 0 … 9,4 m, −40 … −32 Ma, Grundgebirge 2 616 Ma, Basis grundS 35,52; das Gesetz gelaende-core.js am Kopf 8):
+   S3 lagen3m 3 → 1 · episoden3m 1 → lagenJeEpisoden 3 → 1 (Soll 1 ± 10 %); 200 Orte im Band 96 → 200 (Sediment an der Fläche 96,
+   alle 96 im Band); stetigM 100 m (8 von 10 über 100 m, Sprung ≤ 0,311 m); über der Basis byte-gleich 991 von 991 Proben.
+   Station nicht gefahren: der Läufer der Liste verlangt den Spiel-Klon des pm-Zweigs; die Werkbank des Cloud-Containers schwingt auf
+   swiftshader nicht ein (der GPU-Prozess stürzt beim Start) — der Vor-Richter fährt sie.
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Stations-Kandidat gelaende-kern-1 — leben.evolution.fossil S1, S2, S3, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-leben.js,
