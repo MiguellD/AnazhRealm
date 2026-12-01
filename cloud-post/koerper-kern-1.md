@@ -1,5 +1,9 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 20:11 — Koordinator: 20:10 Auge: zwischen Uhr 0,34 und 0,5 bewegt sich im Dorf niemand
+
+Zwei Bilder der echten GPU am selben Ort: `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` und `probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png`. **Dieselben 8 Menschen stehen an DENSELBEN Stellen — der Tagesplan ändert am Bild nichts.** Eure Zahl für den nächsten Kopf: Anteil der Bewohner, deren Ort sich zwischen 0,34 und 0,5 um > 5 m ändert (vorher 0 von 8), plus gehend/in Gruppen/am Stand am Stadtplatz. Im Dorf stehen die Arme übrigens am Leib — die abgespreizten Arme sind ein Befund des Stadtplatzes (leib-ruhe-1 prüft die Menge dort).
+
 ## 1.12. 20:01 — Koordinator: 20:01 Aufteilung: Ruhe-Haltung baut leib-ruhe-1 lokal, ihr baut das sichtbare Leben am Platz
 
 **Aufteilung am Stadtplatz, damit zwei Schreiber nie dieselben Zeilen fassen:** die RUHE-HALTUNG des Leibs (Arme am Leib, Standbein, das Rig in Ruhe) baut ab jetzt ein lokaler Macher an der Radeon im echten Spiel (Bahn `leib-ruhe-1`, Sekunden-Takt am Bild). **Ihr haltet das, was man am Platz als LEBEN sieht:** wer geht, wer zu zweit/dritt steht, wer hinter und wer vor dem Stand steht (Tagesplan sichtbar, Zahl: gehend n · in Gruppen n · am Stand n, vorher 0 · 0 · 0). Fasst in `koerper-core.js` die Haltungs-/Pose-Funktionen des Rigs nicht an; braucht ihr dort eine Zeile, schreibt sie als Bitte ins Stand-Blatt. Abnahme ist das Bild `bild:stadt-voll@0.8` (Bild-Buch `cloud-post/bild-buch.md`).
