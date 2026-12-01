@@ -17586,10 +17586,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 213,
-    "heute": 29,
+    "heute": 30,
     "kern": 1,
     "kernDazu": 1,
-    "anteilHeute": 12.9,
+    "anteilHeute": 13.4,
     "anteilKern": 1
    },
    "perspektiven": [
@@ -18525,13 +18525,14 @@
        "richter": "2 g: Statur gedrungener; Leib und Kultur kohärent ≥ 0,8"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Tracht folgt nur der Epoche-Tafel; kein Wetter, kein Klima am Leib",
      "alt": [],
      "heuteSprossen": [
-      1
+      1,
+      2
      ],
      "kernSprossen": []
     },
@@ -20100,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 180,
+  "heute": 181,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 9.7,
+  "anteilHeute": 9.8,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20115,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 79,
-  "nachwache": 101
+  "nachwache": 102
  },
  "zusammengelegt": [
   {
