@@ -69,4 +69,7 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     (Gesetz 45,92)“ — am main ff161c95 byte-gleich ROT (swiftshader, vorbestehend, nicht vom Kopf) · gate:weltbild-frost:echt ROT
     „DIE WELT HÄNGT: das erste Weltbild nach 3601 Takten“ (die Wand verlangt eine echte GPU; unter swiftshader trägt WebGPU nicht, R2 —
     am main nicht gegengemessen).
+  - vor-schub (Tafel 14:44, alle 16 Befehle gefahren statt Halt am ersten Rot): 14 von 16 grün — gate:chunk-satz (Protokoll-Zeitlimit
+    nach 316 s) und gate:takt (T18 „die Rückkehr zeigt denselben Bestand“, anders 53) fallen am main ff161c95 gleich ROT
+    (Umgebung swiftshader, vorbestehend); gate:welt-boot GRÜN (81 s). check:statik, format:check, lint GRÜN.
 - Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.
