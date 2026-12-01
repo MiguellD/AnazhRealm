@@ -6319,9 +6319,12 @@
         if (!TL || typeof TL.ruhetag !== "function") throw new Error("koerper _tagesFrei: tageslauf-core.js nicht geladen (__tageslaufCore.ruhetag)"); // prettier-ignore
         var halt = R.regenfest || R.tat || W.durch.indexOf(rolle) >= 0;
         // (wer ruht — am Ruhetag, im Ruhestand —, lebt nach der Tafel des freien Tags; wer durchläuft, nach der des Werktags)
-        var ruht = !halt && (TL.ruhetag(d, TB.jahr, TB.region).ruht || !!orte.rente);
-        var k = ruht ? 1 : 0,
-            s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
+        var s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
+        // DER WERKTAG DES ERWERBSTÄTIGEN (das Buch `erwerb`, ATUS 2025 Table 4): an einem Werktag arbeitet er mit dem Anteil der
+        // Erwerbstätigen, die an einem Werktag arbeiten (der Same des Tags) — sonst lebt er den Tag wie einen Ruhetag (Urlaub,
+        // Teilzeit, krank). Bis Kopf 2 arbeitete jeder Erwerbstätige jeden Werktag: 05 Arbeit im Dorf der Probe 8,72 h je Kopf
+        var ruht = !halt && (TL.ruhetag(d, TB.jahr, TB.region).ruht || !!orte.rente || _tagZahl(s, "erwerb") >= TB.erwerb.anteil[0]);
+        var k = ruht ? 1 : 0;
         var lauf = ruht ? T.w0 : T.w1,
             // (nach dem Feierabend erst der Besuch des Abends, wie `tagesPlan` ihn legt — dann die freie Zeit)
             nachW = T.w1 + ((orte && orte.besuch) || T.Z.empfaengt ? G.besuchH : 0),
