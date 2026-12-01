@@ -34,4 +34,16 @@ Die EINE Wurzel der Punkte 1–3 (werkort · bewohner · VK-V): **das Tempo des 
 - `_bewohnerKette`: jeder Abschnitt rechnet seine Gehzeit mit dem Tempo des Akts, zu dem er geht (`_bewohnerTempoAm(b, P1.akt)`); der Schlüssel der Kette ist das Gehen des Beins × `lauf`, nicht mehr das zufällig zuletzt geschriebene Tempo.
 - Linse (Familie `koennen` der Kreatur-Probe `bewohner`, scripts/lib/kreatur-mensch.cjs): je Schritt des Tags (240) zählt sie, wer das Tempo eines ANDEREN Akts geht (mit Korb ↔ ohne) — „das Tempo folgt nicht dem Akt“; Täter `bewohner-akt-tempo` (die Kante des Akts schreibt kein Tempo: der Stand vor dem Schnitt).
 
+## VK-V „die Stunde ohne Vorgeschichte“ (`node scripts/diag-fahr-leben.cjs --verkehr`, Cloud, 22 min 21 s)
+
+- WIP (Kopf 2 gehoben, vor dem Schnitt): ❌ VK-V — die Stunde 10 Uhr trennt sich in Bild 0 von ihrem Zwilling: `wohnhaus#80996135 einkauf geht` 839,681/453,675 ↔ 847,840/454,570 · `patrizierhaus#1388029833 einkauf` 838,190/451,527 ↔ 844,665/444,015 · `wohnhaus#2791109906 einkauf geht` · `kaufhaus#82518974 arbeit` — jeder Getrennte steht im Akt einkauf (die Last) oder an seiner Kante. VK 10 Uhr und VK 23 Uhr ✅.
+- Schnitt: läuft (dieselbe Linse am Schnitt-Baum); die Zahl folgt im nächsten Schub.
+
+## Bild (Dreier, `cloud-post/rollen-menge-2-bild/`)
+
+- Referenz: `referenz-last-seitenansicht.jpg` (Muybridge Plate 217, Korb 30 lb = 13,6 kg, PD; Bogen des Koordinators 1.12.).
+- Spiel vorher: `spiel-vorher-dorf-0.34-421fd930.png` — GPU-Probe 421fd930 GRÜN (Radeon 890M, `bild:dorf@0.34`, gate:koerper-kern GRÜN 184 s). Mein Blick: das Dorf um 8 Uhr, Bewohner im Mittelgrund, keiner trägt im Vordergrund; eine helle durchscheinende Säule vor dem Turm (nicht diese Domäne, notiert).
+- Spiel nachher: Ruf B am Schnitt (`bild:dorf@0.34`, gleicher Ort, gleiche Uhr) nach 19:38 UTC.
+- Offen (eigenes Auge gegen die Referenz): die Haltung der Last — Muybridge trägt den Rumpf aufrecht bis leicht zurück, die Arme gestreckt zum Korb; das Spiel neigt den Rumpf vor (spineX +0,14) und beugt die Ellbogen 0,5. Nicht in Kopf 1 geschnitten.
+
 Karte 2 gebucht 177 von 1 718 · Status ZWISCHENSTAND.

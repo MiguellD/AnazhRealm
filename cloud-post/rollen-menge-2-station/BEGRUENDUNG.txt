@@ -1,0 +1,17 @@
+Stations-Kandidat rollen-menge-2 Kopf 1 — KEIN Diff gegen den Zweig `punkte-maschine`: die Stationen messen unverändert.
+
+Anspruch (ANSPRUCH.txt): karte2.mensch.wirtschaft.beruf#2 · karte2.mensch.leib.ausdruck#2 — beide urteilen nach erfülltem Umfang
+am Auge (`K.auge`, Bild der Station), im Zweig `punkte-maschine` meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
+(Leiter mensch.wirtschaft.beruf, S2) und meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js (Leiter mensch.leib.ausdruck, S2).
+
+Vorhersage (node, am Gesetz des Kopfs, nicht an einer gebooteten Welt):
+- beruf#2: der Leser zählt verschiedene `b.gemuet.haltung` am Werk um 10 Uhr ≠ „keine“, Soll ≥ 10. Akte c14ec95b (GTX 1060): 7.
+  Der Kopf trägt die Hand des Berufs (koerper `LEIB_SATZ.handlung`, 16 Wörter über 22 Berufe, Namen des Satzes 25 → 110) —
+  gezählt über `_bewohnerGemuet(…).haltung` (gate:koerper-kern L9): 16 Namen am Werk ≥ 10 → die Station erreicht `K.auge(2)`.
+- ausdruck#2: ZENSUS zählt unter den 100 nahen Bewohnern `last || traegt || wunde || verletzt || narbe`, Soll > 0 bei n ≥ 100.
+  Akte c14ec95b: 0. Der Kopf trägt den Leib im Lebenslauf (stamm/siedlung-leib.js `LEIB_LAUF`): verheilte Wunde bei 19,4 %
+  (Hof) bzw. 5,1 % (Werk) der Erwachsenen (Judd & Roberts 1999), der Korb beim Einkauf 8 kg — über 6 000 Sätze (gate:koerper-kern
+  L8) Wunde Hof 23,0 %, Werk 5,1 %; Erwartung unter 100 nahen ≥ 4 → die Station erreicht `K.auge(2)`.
+
+Station nicht gefahren: keine GPU und kein stadt-voll binnen der Frist in der Cloud (die pm-Leser-Läufe verlangen den Zweig
+`punkte-maschine`, 15 GB) — der Vor-Richter fährt sie am Kopf.
