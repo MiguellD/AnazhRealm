@@ -2,6 +2,29 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+### KONTO 23 · NACHTRAG 1.12. 09:55 — Cloud-Welle vorgelegt, Bündel heil-18 in der Batterie, Wald-Frage offen
+
+**Cloud-Welle 1.12. — acht KARTEN liegen vor (noch NICHT gestartet; jede startet erst mit dem Klick des Schöpfers; sein Wort 09:53: „kannst sie alle vorschlagen und ichs starte sie“).** Briefe: `cloud-post/<zweig>.md` (koordination 84b6bdee), Übersicht `bericht/0112-welle/UEBERSICHT.txt`. Sobald der ERSTE Schub einer Bahn steht: ihre Karte per `dismiss_task` zurückziehen.
+
+| Bahn / Zweig | task_id | Leitern | Sprossen |
+|---|---|---|---|
+| koerper-kern-1 | task_1158cd7f | mensch.geist.tag#2 · nahrung.tier#2 · kopplung.kreislauf#1 · kopplung.sport#1 | 25 |
+| rollen-menge-1 | task_1747ef0b | mensch.macht.krieg#2 · zukunft.leib#1 · wirtschaft.beruf#2 · leib.ausdruck#2 | 26 |
+| leser-rest-1 | task_843ff55a | erleben.bild.himmel#1 · planet.kosmos.eigengesetz#1 · erleben.spieler.hand#1 · erleben.bild.flaeche#3 | 26 |
+| saaten-sitzung-1 | task_ce16708c | leben.evolution.fremde-physik#1 · planet.kosmos.systeme#2 · leben.oeko.netz#2 · mensch.kopplung.leib#2 | 24 |
+| zeit-sprung-1 | task_6eef9635 | mensch.zukunft.technik#1 · zeit.spanne#2 · wirtschaft.technik#2 · leben.evolution.muster#1 | 25 |
+| gelaende-kern-1 | task_a0bae331 | planet.zeit.archiv#3 · leben.evolution.fossil#1 · wetter.klimazonen#2 · geologie.unterwelt#3 | 22 |
+| gegenstelle-1 | task_27b7d0c6 | erleben.kopplung.geteilter-sinn#1 · spieler.gemeinsam#1 · schoepfen.teilen#2 | 19 |
+| leser-mensch-1 | task_a57bbdaa | same.entfaltung.reise#1 · preis.bytes#2 · preis.zugang#2 · mensch.menge.kollektiv#3 | 25 |
+
+Bündel-Reihe am Körper-Kern: koerper-kern-1 → saaten-sitzung-1 → rollen-menge-1 (drei Bahnen an `koerper-core.js`, Funktionen getrennt).
+
+**Bündel heil-18** — Kopf `ab847da2bb4488c6c5d94e167e64bce5d220b38a` auf main `c14ec95b995856778d3237dc3ad7c2e94dfad066`, geschoben 09:49:12 als `buendel-heil-18`, Lauf 46610408093, Kette `S/bd/kette-vorfahr-fw7.sh` (Log `P/heil18/kette.log`, Satz `P/heil18/satz.txt`, P = Scratchpad …/54b432c8eb9a9729/38893a3d-…/scratchpad). Sechs Köpfe: muehle-wind-1 Kopf 2, landmarken-9-12/-13/-14, eis-schnee-2 (mit fisch Kopf 7), takt-schirm-1. Format, Lint, Statik lokal grün; Pflicht-Ruf 4 von 4; Wachstum Prüf +19 973 / Spiel +22 641, erlaubt 46 641.
+
+**OFFEN, vor dem Stempel zu klären — Wald an stadt-voll:** die Augen-Runde am Bündel-Kopf (Radeon, Werkbank --echt, 09:34–09:49) lieferte KEIN Bild: „DIE WELT STEHT NICHT nach 9 020 Takten … 8 Wald-Stücke warten auf ihre Gestalt“ (auch 7 und 4 an anderen Kameras). Die Statik lief im selben Baum gleichzeitig (CPU 60 %). Das Bündel fasst `vegetation-streu.js`/`vegetation-wiese.js` nicht an, wohl aber `foundry-core.js` (+794) und `phyto-core.js` (+331, landmarken-9 Kopf 14). Die Probe läuft als Paar: `P/auge/wald-paar.sh` (Bündel-Kopf, dann main, `P/auge/wald.cjs` listet je wartende Region Grund und Zusagen). Fällt das Paar gegen das Bündel aus: Kette halten (`powershell -File S/heil14/kette-halt.ps1 -Zweig buendel-heil-18`), Täter-Kopf aus dem Bündel, heil-19.
+
+**Radeon-Kette:** der Radeon-Wart (lokaler Agent) fährt die Kette über die Sprossen ohne Urteil (`P/kette0112/`), erste Scheibe läuft seit 09:50.
+
 ### KONTO 23 · NACHTRAG 1.12. 09:39 — neues Konto am Werk (Budget 0 %): Bündel heil-18 mit sechs Köpfen gebaut und in der Statik · OMEN bucht fünf Hand-Läufe · acht Cloud-Briefe und die Radeon-Kette (555 ohne Urteil) in Arbeit (der Block „STAND BEIM SICHERN 1.12. 09:16“ darunter gilt ganz)
 
 **Karte 2: 174 von 1 718.** main c14ec95b. Soll-Linie 2.12. 09:00 = 270. Sitzung „Teamleitung und Potenzialentfaltung“, Scratchpad P = `%TEMP%\claude\54b432c8eb9a9729\38893a3d-3879-4963-80ed-9cbba5764f0e\scratchpad` (Werkzeug-Ordner A und S der Vor-Konten unverändert).
