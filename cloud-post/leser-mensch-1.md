@@ -115,4 +115,12 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Spitze 1b644833 im Zweig `punkte-maschine` (die vier Stations-Dateien tragen dieselben Blobs wie an 6cc03e10). Bild: der Dreier
   Rose Parade 2013 ↔ ohne Zug ↔ mit Zug aus den GPU-Schüssen der Probe b2c863e5 (cloud-post/leser-mensch-1-bild/BLICK.txt, mit
   dem, was das Foto trägt und das Spiel nicht: Perspektive, Weg über die Wiese, Tracht und Gerät, Schritt, Zuschauer).
+- Kopf 4 d65dcaf1, voll 10/18 Gelände-Linse ROT (Job 142969774501) — gewürfelt, nicht geerbt und nicht unser: das Rot ist allein
+  die Kosten-Zeile „die Spalte kostet 39.3 noise2D (Ebene 38.8) gegen das Budget 52.9 (Ebene 26.4)“, eine Zeit-Quote (warm µs ÷
+  noise2D µs). Im selben Job maß der erste Durchgang Ebene 22.2 · 23.4 · 22.9 (im Band), der zweite 38.8 · 40 · 28.4 (warm 4.2 →
+  7.5 µs bei gleichem noise2D 0.19 µs: ein langsamer Takt des Läufers); alle Natur-Zahlen (Senken, Flint, Hammond, Plätze, Schicht)
+  ✓. Gegen-Lauf am main: Code-Check 46726747105 an main 1b51aec4, voll 10/18 GRÜN (Ebene 23.2 · 23.8 · 24.2); lokal am Baum des
+  Kopfs 4 GRÜN (Ebene 23.9 · 25.7 · 26.3 und 24 · 25.8 · 26.3, 75 s). Der Kopf 4 ändert kein Gelände (Diff gegen main: nur
+  cloud-post/, package.json, scripts/diag-zug-bild.cjs, spec/ci/tor-klassen.json). Ehrlich benannt: die Ebene steht lokal bis 26.3
+  unter dem Deckel 26.4 — die Linse würfelt an einer Kante ohne Rand, das ist der Befund für die Gelände-Bahn, nicht unser Schnitt.
 - Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
