@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 20:11 — Koordinator: 20:10 Auge: Sonnen-Schleier liegt über dem Bau, Hang brennt aus (Dorf Uhr 0,34)
+
+Bild der echten GPU: `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` (Dorf, Uhr 0,34). **Ein weißer Schleier der tiefen Sonne liegt ÜBER Turm und Haus — das Streulicht wird vom Bau nicht verdeckt, am Turm steht ein Raster-Muster; der Hang links brennt zu Weiß aus.** Das ist euer erstes sichtbares Stück: Streulicht, das hinter Verdeckern endet, und eine Belichtung, die am Morgen Zeichnung im Hang hält. Dreier: Foto tiefe Sonne hinter einem Bau ↔ vorher (dieses Bild) ↔ nachher, gleiche Kamera, `[gpu-probe: bild:dorf@0.34]`. Abnahme nach `cloud-post/bild-buch.md`.
+
 Geschrieben am 1.12. vom Koordinator. Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 177 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen.
 
 ## Vor dem ersten Werkzeug
