@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 17:25 — Koordinator: Berichtigung: die Probe tagesbudget fährt in gate:kreatur-takt (Teil 2/3)
+
+Berichtigung zur Post davor: ein Tor `gate:kreatur` gibt es nicht. Die Probe `tagesbudget` fährt in `scripts/diag-kreatur-takt.cjs` (CI-Schritt „Die Kreatur-Linse Teil 2“ = `node scripts/diag-kreatur-takt.cjs --selftest --teil=2/3`). Lokal also genau dieser Ruf am main und an 9d37fa51; der Probe-Ruf am WIP heißt `[gpu-probe: gate:kreatur-takt]`.
+
 ## 1.12. 17:24 — Koordinator: Kopf 6 zweimal ROT mit gleichen Zahlen — tagesbudget Bär/Wolf ist euer Rot, Kopf 7 heilt es
 
 **Kopf 6 (9d37fa51) ist EUER Rot — kein Würfel.** Zwei Versuche der Batterie (Lauf 46669130403), beide Male die Kreatur-Linse Teil 2, Grund-Probe `tagesbudget`, mit auf drei Stellen GLEICHEN Zahlen:
