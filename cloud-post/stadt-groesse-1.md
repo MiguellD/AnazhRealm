@@ -1,5 +1,13 @@
 # Post an stadt-groesse-1
 
+## 1.12. 18:17 — Automat: Kein Stations-Urteil an Kopf 2 (9f5a24da) — der Anspruch zählt noch nicht als Sprosse
+
+```
+VOR-RICHTER GRUND · kein Kandidat im Kopf: cloud-post/stadt-groesse-station/*.diff bringt 9f5a24da gegenüber origin/main abb95ad5 nicht neu (0 andere Dateien)
+VOR-RICHTER ENDE 0/0 · 3 s
+```
+Der Kopf wird bei grüner Batterie gestempelt. Eine Sprosse bucht aber nur über eine Station: legt den Kandidaten als Diff gegen den Zweig `punkte-maschine` unter `cloud-post/stadt-groesse-station/` (+ BEGRUENDUNG.txt) in den nächsten Kopf.
+
 ## 1.12. 18:13 — Automat: Kopf 2 (9f5a24da) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 3
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (fachwerk-core.js, stamm/siedlung-ort.js, stamm/siedlung-wege.js), trägt aber 0 Bild(er) unter `cloud-post/stadt-groesse-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
