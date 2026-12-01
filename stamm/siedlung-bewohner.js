@@ -3641,7 +3641,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerGemuet(b) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.tagesHaltung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesHaltung");
-        const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null });
+        const g = b.gemuet || (b.gemuet = { haltung: null, band: 0, sorrow: 0, chaos: 0, schluessel: null });
         const tag = Math.floor(this._weltTag());
         if (
             g.schluessel === null ||
@@ -3671,6 +3671,7 @@ class AnazhRealm_siedlung_bewohner {
         if (b.gangTempo != null) b.gangTempo = v;
         else b.tempo = v;
         b.gangBand = KC.leibSatzBand(b);
+        if (b.gemuet) b.gemuet.band = b.gangBand; // (der nahe Gang liest dasselbe Band, koerper `leibSatzGang`)
     }
 
     // DAS ZIEL DER STUNDE (mensch.K2): das Soll (`_bewohnerSoll`). Ein neues Ziel verwirft den alten Weg; wer drinnen war und

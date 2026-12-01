@@ -960,10 +960,11 @@ class AnazhRealm_koerper_leib {
         r.standSeite = emotions && (emotions.seite === 0 || emotions.seite === 1) ? emotions.seite : null;
         const mref = mp ? this._koerperMotionProfile(false, null) : null;
         const SB = wB > 0.001 && gait && gait.S > 0 ? gait.S : 0;
-        // DER GANG LIEST DEN SATZ (leib-liest-satz-2, koerper `leibSatzPose`): die Haltung des Gemüts nennt seinen Satz („pwalk/krank“)
-        // — der Stand trägt ihn im Profil, der Gang dieselbe Zeile über den Beinen des Gesetzes; bis hier ging der Kranke wie der Gesunde
+        // DER GANG LIEST DEN SATZ (leib-liest-satz-2, koerper `leibSatzGang`): das Gemüt nennt das Band seines Gangs (`band`, der
+        // Bewohner: `_bewohnerGang`) — derselbe Gang, den der ferne Satz je Band backt; der Stand trägt den Satz im Profil seines Namens.
+        // Bis rollen-menge las der Gang die Wörter des Namens: am Werk (der Name trägt die Handlung) ging der Hinkende nah gerade.
         const KT = AnazhRealm._leibTakt();
-        const satz = wB > 0.001 && emotions && typeof emotions.haltung === "string" ? KT.leibSatzPose(emotions.haltung) : null; // prettier-ignore
+        const satz = wB > 0.001 && emotions && emotions.band > 0 ? KT.leibSatzGang(emotions.band) : null;
         KT.leibRigPose(
             r,
             t,

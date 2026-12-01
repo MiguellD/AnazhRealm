@@ -1,6 +1,6 @@
 # Stand-Blatt rollen-menge-1 — ZWISCHENSTAND
 
-Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
+Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Vorprüf-Kopf 1 = 763824ba6a93df61d0e27907c4d5e38e57810d4a (Zweig `rollen-menge-1`, Vorgänger WIP 1fcd75a7a7e92805049990ea7176139c26d4b484) · beanspruchte Sprossen: keine grün am Code (beruf#2 und ausdruck#2 urteilen am Auge, `K.auge`) · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
 
 ## Täter-Zahl (vor dem Schnitt, 1.12. 09:00 UTC)
 
@@ -23,11 +23,13 @@ Gemessen: die Akten der Stationen am c14ec95b (GTX 1060, Zweig `punkte-maschine`
 ## Gemessen (vorher → nachher)
 
 - Namen am Werk über die Berufe der Handlung (L9, `_bewohnerGemuet` um „arbeit“): 1 → 16 Namen, 16 Profile; an der Station c14ec95b 7 Haltungen.
+- GPU-Probe am Vorprüf-Kopf 1 (763824ba, gtx1050-desktop, 1.12. 10:55): GRÜN in 815 s — gate:koerper-kern 349 s · gate:mensch-zuege 54 s · gate:sippen-wirt 145 s · gate:webgl-probe 111 s.
 - Lebenslauf über 6 000 Sätze (L8): Wunde Hof 0 → 23,0 % (n 300, Band 19,4 ± 6,9 %), Werk 0 → 5,1 %, Ersatzglied 0 → 0,53 % (Band 0,53 %), Last 0 → 1 200 von 1 200 Einkäufen; 1 286 von 1 286 Leibern mit Zustand gehen in ihrem Band, langsamer und in ihrem Namen.
 - Tempo bei 1,30 m/s gesund: krank 1,11 · Last 0,90 · Hinken 1,14 · Ersatzglied 1,20 m/s.
 
 ## Offen (mit Adresse)
 
+- ROT am Vorprüf-Kopf 1 (763824ba), gefunden im Wartezimmer: gate:mensch-anatomie (nicht im Probe-Ruf des Briefs) mit 6 Zeilen haltung.band — „pwalk/spannen“ (4 Stufen) und „pwalk/ausrufen“ (Lehrling, Geselle), Kind 20973:10:1 max 25,2–28,1° > 25° (die A-Haltung). Täter: koerper-core.js LEIB_SATZ.werk `ausrufen` (armR 0,9 rad) und `spannen` (armL 1,1 · armR 1,0) — seit die Berufe `markt` und `revier` sie tragen, stehen sie in der Menge. Schnitt auf dem WIP (Zweig `rollen-menge-1-wip`): die Hand am Mund, die Sehne vor dem Rumpf; er fährt mit dem nächsten Vorprüf-Kopf.
 - krieg#2 „Flucht statt Tod im Band; menschlich ≥ 60 %“: offen — der Hieb ist ein Zweikampf bis 2 Treffer (koerper-core.js `SPIEL_GESETZ.arten.hieb`), es gibt kein Gefecht mit zehn Kämpfern, keine Moral, keine Flucht des Geschlagenen; bewaffnet bleiben 6 Wachen (stamm/siedlung-leib.js `_bewohnerLeibLauf` „waffe“). krieg#3–#9 urteilen fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js:893–899).
 - zukunft.leib#1 „Gang-Kennzahlen gegen Prothesen-Träger im Band“: der Umfang steht (Ersatzglied 0,53 %), die Maße lesen ROT — Schritt bei 1,12 m/s 0,679 m (0,744 L) gegen 0,594 m (Adamczyk & Kuo 2015, IEEE TNSRE 23:776, n 11 unilateral transtibial) und Standzeit beidseitig 60 % gegen 67,0 ↔ 64,0 %; Täter tetrapoda-core.js `gangSchritt` (EIN Tastgrad für beide Seiten) · stamm/koerper-leib.js `_gaitGesetz` (der Satz erreicht den Schritt nicht). Die Station urteilt #1–#7 fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-zukunft.js:350–358) — kein Kandidat gestellt, weil er ROT läse.
 - beruf#3–#7 und ausdruck#3–#6 urteilen fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js und meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js).
