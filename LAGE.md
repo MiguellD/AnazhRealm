@@ -2,7 +2,25 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### STAND BEIM SICHERN 1.12. 09:16 — ÜBERGABE an das Folge-Konto: Karte 2 174 von 1 718 · Lösch-Schutz steht · Plan in Zahlen (24 Köpfe × 4 Sprossen je Tag) · sieben erste Züge — DIESER Block ist der Einstieg (darunter gelten ganz: 09:12 Ertrags-Tafel und Rechnung · 08:56 · „STAND BEIM SICHERN 1.12. 08:31“ mit Werkzeug und Fehlern)
+### KONTO 23 · NACHTRAG 1.12. 09:39 — neues Konto am Werk (Budget 0 %): Bündel heil-18 mit sechs Köpfen gebaut und in der Statik · OMEN bucht fünf Hand-Läufe · acht Cloud-Briefe und die Radeon-Kette (555 ohne Urteil) in Arbeit (der Block „STAND BEIM SICHERN 1.12. 09:16“ darunter gilt ganz)
+
+**Karte 2: 174 von 1 718.** main c14ec95b. Soll-Linie 2.12. 09:00 = 270. Sitzung „Teamleitung und Potenzialentfaltung“, Scratchpad P = `%TEMP%\claude\54b432c8eb9a9729\38893a3d-3879-4963-80ed-9cbba5764f0e\scratchpad` (Werkzeug-Ordner A und S der Vor-Konten unverändert).
+
+**Befund beim Start (09:22):** CI-Schlange leer, drei Vorprüf-Köpfe und 15 Stations-Zweige `pm-station-*` ungelesen, beide Geräte „durch“ an der Runde 62 — die Fabrik stand. Die GTX 1050 meldet: mp-folge 3 hat noch KEINEN Kopf (Täter b als Kachel-Frage widerlegt: erdbauY hängt an der Reihenfolge der Ankunft; Täter a: der Gau-Stand reist nie, kreatur-erbe.js:161).
+
+**Entscheide:**
+1. **heil-18 fährt OHNE mp-folge 3** (eine leere Batterie bucht nichts; die Kette fw7 fährt die Mehrspieler-Wand bis viermal neu). Sechs Köpfe auf c14ec95b: muehle-wind-1 9dafd83b · landmarken-9-12 5ea87a72 · -13 34052c68 · -14 bbca4555 · eis-schnee-2 9ffceca0 (trägt fisch Kopf 7) · takt-schirm-1 4469e864. Bündel-Kopf ab847da2bb4488c6c5d94e167e64bce5d220b38a (65 Dateien, +2 561 −94). Vorab: merge-tree je Kopf glatt · Pflicht-Ruf pruefbuehne-licht, weltbild-frost:echt, studio-begehen, tag-achse:echt (4 von 4, trägt alle) · Wachstum Prüf +19 973 / Spiel +22 641, erlaubt 46 641 · stamm/siedlung-bewohner.js 5 999 Zeilen · Format und Lint Exit 0 · Statik läuft. Skript `P/heil18/los.sh` (Schub → Kette `S/bd/kette-vorfahr-fw7.sh`, Stempel-Name w28-buendel-heil-18, Log `P/heil18/kette.log`). klee k9 fährt NICHT mit (Station s34/s346 nicht gewandet).
+2. **OMEN** („Meister Omen GTX 1060“): Hand-Läufe am c14ec95b same.preis.ausdauer#1 · leben.oeko.vielfalt#1 · leben.tiere.masse#1 · energie#2 · gleichheit#1, danach Macher der Klasse Stadt-Größe (24 Fronten → 95 Sprossen), Brief-Einheit die Leiter.
+3. **GTX 1050** („GTX 1050 champion“): mp-folge 3 an der Wurzel (Sieger zweier Splats aus festem Schlüssel statt Ankunft; Gau als Funktion oder reisender Stand), danach Vor-Richter.
+4. **Acht Cloud-Bahnen** (Brief-Schreiber, lokaler Opus-Leser, Ausgabe `P/welle0112/`): rollen-menge (17 → 90) · koerper-kern (42) · saaten-sitzung (40) · zeit-sprung (34) · gelaende-kern (27) · gegenstelle (24) · leser-mensch · leser-rest (zusammen 52 → 263). Briefe gehen als `cloud-post/<zweig>-1.md` nach koordination, die Karten an den Schöpfer.
+5. **Radeon-Kette** (lokaler Opus-Wart, `P/kette0112/`): Liste der Sprossen ohne Urteil, Kopie der Nacht-Kette mit Präfix mw0112, Ende 2.12. 08:30.
+6. **Auge:** der Bündel-Kopf wird an der Radeon gespielt (stadt-voll mit Mühle, wiese-auge, ufer), Bilder `P/auge/heil18/`.
+
+**Offen beim Namen:** die 15 Stations-Zweige `pm-station-*` sind nicht gewandet und nicht gesetzt · klee k9 · mp-folge 3 · Nachwache am c14ec95b rot („Kampf und Maus“ 16/18, nicht GLIED für GLIED gelesen) · Kern-Pools der Radeon 8,7 + 4,1 GB nach 2,5 Tagen Laufzeit (verfügbar 11,2 GB).
+
+**Zeilendecke (Frage des Schöpfers 1.12. vormittags: „macht sie sinn? … nicht das alte leichtsinnig definierte regeln und einschränken“):** `DATEI_DECKE = 6000` (scripts/stamm-umzug.cjs:372, EINE Zahl für stamm/ und scripts/; spec/stamm/ratsche.json R2), `stamm/siedlung-bewohner.js` steht bei 5 999 — dort schreiben die Bahnen rollen-menge und Bewohner. Entscheid des Koordinators: R7 (jedes Glied in der Datei seines Moduls) bleibt das Gesetz, die Zahl geht für die Strecke bis 17.12. auf 9 000 als Ein-Zeilen-Kopf im nächsten Bündel; die Teilung von siedlung-bewohner.js nach Domäne steht offen (Messname: Zeilen siedlung-bewohner.js). Neue Domänen gehen in ein eigenes Modul nach Karte.
+
+### STAND BEIM SICHERN 1.12. 09:16 — ÜBERGABE an das Folge-Konto: Karte 2 174 von 1 718 · Lösch-Schutz steht · Plan in Zahlen (24 Köpfe × 4 Sprossen je Tag) · sieben erste Züge (darunter gelten ganz: 09:12 Ertrags-Tafel und Rechnung · 08:56 · „STAND BEIM SICHERN 1.12. 08:31“ mit Werkzeug und Fehlern)
 
 **Wort des Schöpfers zur Übergabe (1.12. ≈ 09:20):** „soll der nächste erwachen, und die vision näher bringen, effizienter, qualitativer und schneller als je zuvor, ein synergetisierer der profis, anwender und genie, ein wahrer gigant“. Davor zum Plan: „zu schwammig … das vorgehen genial, qualitativ und effizient, auf einem niveau das seines gleichen sucht“ — jede Antwort an ihn trägt Rechnung, Soll-Linie und Bild, nie Absichten.
 
