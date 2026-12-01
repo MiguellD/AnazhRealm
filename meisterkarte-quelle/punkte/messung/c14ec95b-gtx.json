@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:39:25.013Z",
+ "zeit": "2026-12-01T00:44:54.087Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13349,6 +13349,216 @@
    },
    "zeit": "2026-12-01T00:39:25.013Z",
    "abdruck": "90e279b4a754",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.strassenleben#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.19,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 11.1,
+   "fremd": {
+    "s": 13.2,
+    "takte": 6,
+    "fremdS": 10.2,
+    "kerne": 0.771,
+    "fensterKerne": 0.887,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.91
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.39
+     ],
+     [
+      "git.exe",
+      1.33
+     ]
+    ],
+    "dienerS": 5.02,
+    "diener": [
+     [
+      "System",
+      3.39
+     ],
+     [
+      "dwm.exe",
+      0.78
+     ]
+    ],
+    "geraetS": 6.36,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.98
+     ],
+     [
+      "svchost.exe",
+      1.8
+     ],
+     [
+      "SearchIndexer.exe",
+      0.34
+     ]
+    ],
+    "eigenS": 25.44,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:41:13.505Z",
+   "abdruck": "441688e23225",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.schrift#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.11,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 6.2,
+   "fremd": {
+    "s": 8.8,
+    "takte": 4,
+    "fremdS": 3.91,
+    "kerne": 0.441,
+    "fensterKerne": 0.441,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.86
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      0.58
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      0.55
+     ]
+    ],
+    "dienerS": 1.81,
+    "diener": [
+     [
+      "dwm.exe",
+      0.66
+     ],
+     [
+      "System",
+      0.64
+     ]
+    ],
+    "geraetS": 2.86,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.97
+     ],
+     [
+      "svchost.exe",
+      0.69
+     ],
+     [
+      "SearchIndexer.exe",
+      0.11
+     ]
+    ],
+    "eigenS": 16.19,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:43:05.745Z",
+   "abdruck": "e76d32cda1db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.gestalt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.17,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 9.7,
+   "fremd": {
+    "s": 13.2,
+    "takte": 6,
+    "fremdS": 6.31,
+    "kerne": 0.48,
+    "fensterKerne": 0.556,
+    "namen": [
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.16
+     ],
+     [
+      "Explorer.EXE",
+      1.03
+     ],
+     [
+      "git hash-object --no-filters -w --stdin-paths",
+      0.56
+     ]
+    ],
+    "dienerS": 2.5,
+    "diener": [
+     [
+      "System",
+      1.02
+     ],
+     [
+      "dwm.exe",
+      0.67
+     ]
+    ],
+    "geraetS": 4.58,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.05
+     ],
+     [
+      "svchost.exe",
+      1.17
+     ],
+     [
+      "SearchIndexer.exe",
+      0.22
+     ]
+    ],
+    "eigenS": 24.02,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:44:54.087Z",
+   "abdruck": "21eb3b74885e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
