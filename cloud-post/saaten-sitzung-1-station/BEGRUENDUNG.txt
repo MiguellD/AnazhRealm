@@ -1,0 +1,21 @@
+Stations-Kandidat saaten-sitzung-1 — Basis Zweig `punkte-maschine` a8fa679203f6e16e8c52e85ea473a31849d82239
+(meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js, Leiter mensch.kopplung.leib, Sprosse 2, Gesetz GENOM_AN).
+
+Was: das Genom der Probe bekommt die Breite des Ankers seiner Saat als Herkunft (`_rollHumanoidGenome(saat + ":" + p, { breite: an.breite })`).
+Kein Soll, kein Richter-Text geändert.
+
+Warum: der Spiel-Kopf saaten-sitzung-1 macht den Hautton zur Funktion der UV-Last an der Breite der Herkunft
+(stamm/koerper-leib.js `_hautTon`, `_herkunftBreite`; Jablonski & Chaplin 2000, Relethford 1997). Ein Mensch ohne genannte Herkunft
+steht unter der Sonne der geladenen Welt (derselbe Leser wie `_sonnenBahn`). Die Station fragt 200 FREMDE Planeten-Saaten und ihren
+Anker (planet-anker) — ohne die Herkunft läse jedes Genom die Breite der Heimat, die Probe maß 200-mal dieselbe Welt.
+
+Gemessen (node, Emulation leib-s2-probe.cjs: die Klassen des Stamms bau-teile + koerper-leib, Anker aus planet-core planetAnker am
+Ort-Gesetz wie voxel-worker planetAnker; dieselben 200 Saaten „mensch.kopplung.leib-s2-<i>“, 4 Personen je Saat):
+- main c14ec95b, Station heute: 0 von 40 Saaten gemessen, 40 warfen „ALTER: die Epoche ohne Jahr (fail-closed)“ (GTX: 197 von 200).
+- Kopf saaten-sitzung-1, Station heute: 200 von 200 gemessen, 0 Würfe, r = 0,146 (die Breite der Bühne für alle; im Spiel der Anker der Heimat).
+- Kopf saaten-sitzung-1, dieser Kandidat: 200 von 200 gemessen, 0 Würfe, r = 0,851 (Soll ≥ 0,7), Gegenlauf (verschobene Paare) r = 0,131.
+  Dauer der 200 Anker in node ≈ 26 s (die Station gibt dem Fächer 30 s).
+
+Wände: `node punkte.cjs liste` NICHT gefahren (der Leser-Baum des Zweigs `punkte-maschine` ist in der Cloud nicht ausgecheckt — 15 GB);
+die Leiter misst wie bisher (dieselben Adressen, derselbe Deckel); der Fächer läuft weiter durch den Leser des Spiels
+(`_rollHumanoidGenome` im Wirt), keine Rechnung der Station daneben.
