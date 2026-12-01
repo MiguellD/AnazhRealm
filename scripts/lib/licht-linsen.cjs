@@ -1140,6 +1140,114 @@ function photometer(WL, k, n = 0) {
     };
     return { zurueck, szene, cd: (r, g, b) => (szene(r, g, b) / k) * WL.EINHEIT_LX };
 }
+// DER TAGESLICHT-QUOTIENT IM BILD (erleben.bild.flaeche#3, leser-rest-1): je Raum des Gesetzbuchs im Dach-Pool (eine Haus-Hülle,
+// das Erdgeschoss: die Decke höchstens 4,5 m über dem Fuß des Hauses) die 18-%-Karte waagrecht in der Mitte auf der Arbeitsebene
+// (0,85 m über dem Fuß), das Auge 0,75 m darüber senkrecht nach unten — unter dem bedeckten Gesetz: OHNE die Sonne (das Richtlicht
+// 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Belichtung gehalten. Gelesen der
+// Median der 5 × 5 Pixel der Mitte durch das Photometer: E innen = π · L ÷ 0,18 — gegen E außen, den Himmel auf der waagrechten
+// Karte (`_himmelE`, das Gesetz des Messers; die Eichung der Tag-Achse hält Bild und Messer gleich). Dazu je Raum die Zahl des
+// Gesetzbuchs (fachwerk `raumLicht`, D) und der Boden vor dem Haus (`raumBoden`, g). Danach das Licht der Stunde wieder ganz.
+function tageslichtQuotient(o = {}) {
+    return (async () => {
+        const [r, T] = [window.anazhRealm, window.THREE];
+        const st = r.state;
+        const { renderer: rend, camera: cam, scene: sc, directionalLight: dl } = st;
+        const WL = window.__weltLicht;
+        const lin = Array.from({ length: 256 }, (_, i) => srgbLin(i));
+        rend.setAnimationLoop(null);
+        window.__buehne({ uhr: o.uhr ?? 0.5 });
+        r._dachTakt();
+        const fuss = {};
+        for (const e of st.architectures || []) for (const D of e._deckenMerk?.decken || []) fuss[D.name] = e._deckenMerk.y + (e._deckenMerk.hu ? -0.5 : 0);
+        const P = (r._dachWahl && r._dachWahl.platz) || [];
+        const raeume = P.filter((d) => d.sonne && Number.isFinite(fuss[d.name]) && d.y - fuss[d.name] <= 4.5).slice(0, o.raeume || 4);
+        if (!raeume.length) return { fehler: `kein Raum des Gesetzbuchs im Dach-Pool (${P.length} Plätze)` };
+        const PU = st.postProcessingUniforms;
+        const [I0, bloom0, kam0] = [dl.intensity, PU ? PU.bloomStrength.value : null, cam.matrix.clone()];
+        const W = 480,
+            H = 270;
+        const karte = new T.Mesh(new T.PlaneGeometry(0.6, 0.6), new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1 }));
+        karte.rotation.x = -Math.PI / 2;
+        sc.add(karte);
+        const aus = { uhr: o.uhr ?? 0.5, himmelRaum: globalThis.__fachwerkCore.RAUM_LICHT.himmel, raeume: [] };
+        try {
+            if (PU) PU.bloomStrength.value = 0;
+            for (const d of raeume) {
+                const y0 = fuss[d.name];
+                karte.position.set(d.x, y0 + 0.85, d.z);
+                cam.position.set(d.x, y0 + 1.6, d.z);
+                cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
+                cam.updateMatrixWorld(true);
+                // das Auge im Raum: die Blende nimmt sein Ziel (ein Sprung über `RAUM.sprungM`), dann steht die Belichtung des Schusses
+                await window.__seitenTakt();
+                dl.intensity = 0;
+                r._raumSonneTakt(0, null, st.raumBoden || 0);
+                const kFest = rend.toneMappingExposure;
+                Object.defineProperty(rend, "toneMappingExposure", { configurable: true, enumerable: true, get: () => kFest, set: () => {} });
+                let u8;
+                try {
+                    u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
+                } finally {
+                    delete rend.toneMappingExposure;
+                    rend.toneMappingExposure = kFest;
+                }
+                const Ph = window.__photometer(WL, kFest, WL.tonStufen().n);
+                const L = [];
+                for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                    for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(Ph.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
+                L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
+                const innen = (Math.PI * L[12]) / 0.18;
+                const aussen = luma709(r._himmelE || [0, 0, 0]) * WL.EINHEIT_LX;
+                aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
+                dl.intensity = I0;
+            }
+        } finally {
+            sc.remove(karte);
+            karte.geometry.dispose();
+            karte.material.dispose();
+            dl.intensity = I0;
+            if (PU) PU.bloomStrength.value = bloom0;
+            kam0.decompose(cam.position, cam.quaternion, cam.scale);
+            cam.updateMatrixWorld(true);
+            r._raumBlendeTakt();
+            r._himmelSprung = true;
+            r._applyDayNightToScene();
+        }
+        return aus;
+    })();
+}
+// DAS URTEIL DES TAGESLICHT-QUOTIENTEN (rein, flaeche#3): je Raum der Quotient im Bild gegen den mittleren Tageslicht-Quotienten
+// gleicher Öffnung, wie ihn die Praxis misst und rechnet — Littlefair 1988 (BRE IP 15/88; BR 209): ADF = Σ T · A_Öffnung · θ ÷
+// (A_Oberfläche · (1 − R²)) %, θ der Himmels-Winkel in Grad, frei 90° → 0,9 je m² Öffnung. Hier aus der Zahl des Gesetzbuchs
+// (fachwerk `raumLicht`: dieselben Öffnungen, Durchlass, Oberfläche und R, nur θ als `RAUM_LICHT.himmel`): D ÷ himmel × 0,9.
+// ROT über `TLQ_SOLL.abw` (±30 %), ohne Raum blind.
+const TLQ_SOLL = { abw: 0.3, theta: 0.9 };
+function tlqUrteil(m) {
+    if (!m || m.fehler || !m.raeume?.length) return { urteil: "ROT", befunde: [`TLQ blind: ${(m && m.fehler) || "kein Raum gemessen"}`], abwPct: NaN };
+    const befunde = [];
+    let abw = 0;
+    for (const z of m.raeume) {
+        const soll = (z.D / m.himmelRaum) * TLQ_SOLL.theta;
+        const a = z.tlq / soll - 1;
+        if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
+        if (!(Math.abs(a) <= TLQ_SOLL.abw))
+            befunde.push(`TLQ ${z.name}: im Bild ${(z.tlq * 100).toFixed(2)} % gegen gemessen ${(soll * 100).toFixed(2)} % (${a >= 0 ? "+" : ""}${(a * 100).toFixed(0)} %; Gesetz D ${(z.D * 100).toFixed(2)} %, Boden ${z.boden})`);
+    }
+    return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, abwPct: +(Math.abs(abw) * 100).toFixed(1) };
+}
+// der Selbsttest: das Bild auf dem Band GRÜN; das Gesetz ohne den Boden vor dem Haus (D allein, θ 0,5 statt 0,9: −44 %) ROT beim
+// Namen; der Leser ohne Raum (der Stand vor leser-rest-1) blind; ein Pixel auf Bild-Weiß (NaN) ROT
+function tlqSelbsttest() {
+    const raum = (tlq) => ({ himmelRaum: 0.5, raeume: [{ name: "haus@0,0#0", D: 0.02, boden: 0.6, innenLx: 1, aussenLx: 1, tlq }] });
+    return [
+        [tlqUrteil(raum(0.0365)).urteil, "GRUEN"],
+        [tlqUrteil(raum(0.02)).befunde.join(), "TLQ haus@0,0#0: im Bild 2.00 % gegen gemessen 3.60 % (-44 %; Gesetz D 2.00 %, Boden 0.6)"],
+        [tlqUrteil({ fehler: "kein Raum des Gesetzbuchs im Dach-Pool (0 Plätze)" }).befunde.join(), /^TLQ blind: kein Raum/],
+        [tlqUrteil(undefined).urteil, "ROT"],
+        [tlqUrteil(raum(NaN)).urteil, "ROT"],
+        [String(tlqUrteil(raum(0.0365)).abwPct), "1.4"],
+    ];
+}
 // DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über
 // Farben des Tags und der Nacht (Stufen −2,17), das Photometer zurück — die Luma der Szene auf 0,1 %, die Leuchtdichte in cd/m²,
 // Bild-Weiß ohne Maß. Die zwei Umkehr-Zwillinge, die in ihm starben, beim Namen: die Tag-Achse am Grau der Luma (das Gras im Fuß
@@ -4344,6 +4452,11 @@ module.exports = {
     photometer,
     klarZenitCd,
     tagHimmel,
+    TAG_SOLL,
+    tageslichtQuotient,
+    tlqUrteil,
+    tlqSelbsttest,
+    TLQ_SOLL,
     tagFeinUhren,
     tagTaeter,
     tagTaeterUhren,
@@ -4363,6 +4476,7 @@ module.exports = {
         `window.__nahFernSicht = ${nahFernSicht.toString()};` +
         `window.__lichtBilanz = ${lichtBilanz.toString()};` +
         `window.__photometer = ${photometer.toString()};` +
+        `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +
         `window.__tafelGanz = ${tafelGanz.toString()};` +
         `window.__lichtWeg = ${lichtWeg.toString()};` +
