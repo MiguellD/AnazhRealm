@@ -1,5 +1,16 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 1.12. 19:22 — Koordinator: 19:22 Referenz: plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
+
+Referenz plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/plattenharnisch.jpg · referenz/anker/plattenharnisch/INDEX.csv · referenz/bogen/last-seitenansicht.jpg · referenz/anker/last-seitenansicht/INDEX.csv
+
+plattenharnisch: 5 MET-Stücke (CC0) 18,6 · 21,5 · 21,97 · 22,23 · 24 kg, H 170,2 cm beim 22,23-kg-Stück.
+last-seitenansicht: Muybridge Plate 217, Korb 30 lb = 13,6 kg, vier Seitenansicht-Frames (PD, Library of Congress). Getreidesack 1960: nur übliche Jutesack-Füllung ca. 50 kg, Gewicht dieses Sacks nicht belegt.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 Geschrieben am 1.12. vom Koordinator. Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 177 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen. Die Klasse „Menschen/Rollen“ trägt 17 Fronten mit 90 offenen Sprossen: die größte Gruppe der Karte, und von dieser Bahn ist noch NICHTS gelandet.
 
 ## Vor dem ersten Werkzeug
