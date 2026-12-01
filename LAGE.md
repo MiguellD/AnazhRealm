@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 12:18 — heil-19 GELANDET (main ff161c95), heil-20 gefallen, heil-21 im Bau (ZWISCHENSTAND)
+
+- **main = integ-probe = ff161c955c5454684f0311725749bf2d18b82a1a** (Zug z840, 12:06:14; Runde 63 an diesem Kopf). Code-Check am main grün, Batterie „voll“ steht noch in der Schlange. Karte 2 gebucht 174 von 1 718; Soll 2.12. = 270.
+- **heil-20** (354782d9, Lauf 46624609387): grün 14 · rot 7, landet NICHT. Sieben eigene Rote an drei ungesehen gebündelten Köpfen (koerper-kern-1 ×4: werkort, seuche, VK-V, bewohner · zeit-sprung-1 ×2: Settlement-Golden, eigene Ränge · rollen-menge-1 ×1: haltung.band). Aufträge Kopf 2 je Bahn im Briefkasten. Lehre steht in Fach 1 (Zeile BÜNDEL): Kopf 1 und Köpfe an fachwerk-core/siedlung-*/koerper-core behalten die eigene Batterie.
+- **heil-21**: Kopf `9bda032f973027044e0830025d40dd16fe29164d` auf heil-19 (13b049ea) = saaten-sitzung-1 6a0c8220 · gelaende-kern-1 23f0bf91 · gegenstelle-1 704ce9de · decke-faellt 61c961b6. Wand Wachstum, Format, Lint grün; Statik läuft (Task bbg3lnghp → „REIF“ + `P/heil21/satz.txt`), Welt-Start am Kopf läuft (Task bncqyzcic → `P/auge/heil21b`). DANN: `bash P/heil21/schub.sh` (schiebt `buendel-heil-21`, Kette fw7, Stempel `w28-buendel-heil-21`).
+- **decke-faellt 1** (61c961b6): die Zeilen-Zahl sperrt nirgends mehr — R2 im Atlas, KANTE/deckenUrteil in stamm-umzug.cjs, 6b im Betriebsgesetz und `spec/stamm/ratsche.json` sind weg; größte Datei nur als Auskunft.
+- **Einzel-Batterien, NICHT abbrechen:** leser-rest-1 15808f2d · saaten-sitzung-1 Kopf 2 355504eb · leser-mensch-1 7fa493ae (alle auf c14ec95b). Erwartet: landmarken-9 Kopf 16, koerper-kern-1/zeit-sprung-1/rollen-menge-1 Kopf 2, mp-folge 3 (GTX 1050), stadt-groesse-1 (OMEN).
+- **OMEN** (Kette 3 am main ff161c95, startet nach den Proben zu stadt-groesse-1): Reihe energie#2 → menge.seuche#2 → wasser.bild#1 → entfaltung.gleichheit#1, dann Apparat-Fronten. tiere.K5#1 am c14ec95b: KEIN-URTEIL (hz-1 exit 0 nach 439 s, Liste stumm bis 1 532 s).
+- **Stations-Setzer** (Agent a6214c69…, `P/station0112/stand.txt`): gesetzt fisch-8 (seuche#2 Radeon GRÜN) und fisch-2 (wasser.bild#1 ROT mit Zahl), pm-Spitze 0f96dd1d; NICHT gesetzt fisch-1 („ELO is not defined“, k2-mensch-sport.js:840/1238) und fisch-5 („wissenStand is not defined“, k2-mensch-kultur.js:721/1125) — Fehler im Kandidaten, gehen an die Bahn fisch; läuft s1 Rest (stoffstrom#1, tier#2, arten#1), offen klee-2 Wand.
+- **Deckel-Schnitt** (Agent a2b9cc67…, `P/deckel0112/`): Messung steht — LANGSAM (arbeitet beim Riss): geologie.einschlag#1/inneres#1 (327 s), himmelsmechanik#1 (678 s), entfaltung.schirm#1; HÄNGT: kopplung.terraform#1/zeitreise#3, menge.rhythmus#3, nahrung.hand#3, wirtschaft.handel#2, entfaltung.abwesenheit#1, stadt-im-netz#2 (V8 OOM); UNKLAR: wasser.bild#1, spieler.rolle#2, fahrzeug.gestalt#1. Der Diff `deckel-aus-messung.diff` folgt; anwenden NUR über die pm-Wand des Setzers (ein Schreiber).
+- **Offen beim Namen:** check:statik würfelt an der Saat (diag-studio-uebergabe --saat 825747082 reißt die 60-s-vm-Frist an „haus“, auch am alten main; Fund GTX 1050) · gate:mp-sync 1 grün von 4 bis mp-folge 3 · Auge am main ff161c95 noch nicht gespielt · MEMORY.md über 17,1 KB.
+
 
 ## KONTO 23 · NACHTRAG 1.12. 11:09 — STAND VOR DEM KONTEXT-SCHNITT (zuerst lesen)
 
