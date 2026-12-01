@@ -244,8 +244,13 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   (8,5 m gegangen), 1 gehend. Der Platz ist ZIEL, kein DURCHGANG: kein Weg des Abends kreuzt ihn nah am Auge. Messname
   „gehend nah < 20 m" (jetzt 1 von 12). Der Schnitt dafür
   liegt im Weg der Menge (welche Wege den Platz queren) — nach dem Bild von c00cc067, nicht davor.
-- Der Ruf c00cc067 (21:36, vor der Regel 22:43) trägt drei Bilder (stadt-voll 0,8 · dorf 0,34 · dorf 0,5): das Dorf-Paar misst
-  die Zahl der Post 20:11 (Ort > 5 m zwischen 0,34 und 0,5). Ab jetzt EIN `bild:` je WIP-Ruf, sonst `[skip ci]`.
+- MEIN AUGE AM BILD c00cc067 (echte GPU, `probe-post/koerper-kern-1-wip/`; der Dreier `cloud-post/koerper-kern-1-bild/`):
+  STADTPLATZ 0,8 — NÄHER: ≈ 9 Leiber nah, 4 in Schrittstellung (vorher 0 von ≈ 35); am grün-weißen Stand die Händlerin HINTER der
+  Theke, ein Kunde davor (vorher 0); vier Kleider-Farben, drei Körperbauten, der Stand trägt Ware. OFFEN: 0 Runden mit Blick
+  zueinander (die Runde vorn wendet sich dem Spieler zu; das Zuwenden baut leib-ruhe-1), gehend nah < 20 m 1 von 12 (node 19,2).
+  DORF 0,34 → 0,5 — NÄHER: von 4 nahen Leuten sind 2 fort (> 5 m), 2 stehen, ein Kind kam an; vorher (421fd930 · a4b46692) standen
+  dieselben 4 an denselben Stellen (0 von 4). Zahl der Post 20:11: **0 von 4 → 2 von 4 nah über 5 m versetzt.**
+- Ab der Regel 22:43 EIN `bild:` je WIP-Ruf, sonst `[skip ci]` (der Ruf c00cc067 trug drei, 21:36, vor der Regel).
 
 ## Offen (mit Adresse; Karte 2 gebucht 181 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 

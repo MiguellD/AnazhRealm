@@ -1,0 +1,4 @@
+karte2.mensch.geist.tag#2
+karte2.mensch.nahrung.tier#2
+karte2.mensch.kopplung.kreislauf#1
+karte2.mensch.kopplung.sport#1

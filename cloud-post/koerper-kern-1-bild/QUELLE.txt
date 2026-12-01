@@ -1,13 +1,20 @@
-Bild-Dreier koerper-kern-1 — Referenz ↔ Spiel vorher ↔ Spiel nachher (Szene: Stadtplatz zur Uhr 0,8, Bild-Buch 1.12. 19:59)
+Bild-Dreier koerper-kern-1 Kopf 2 — Referenz ↔ Spiel vorher ↔ Spiel nachher (Szene: Stadtplatz zur Uhr 0,8, Bild-Buch 1.12. 19:59;
+dazu das Dorf zwischen Uhr 0,34 und 0,5, Post des Koordinators 20:11)
 
 - `referenz-basel-cortege-gasse.png`: Feld 17 des Bogens `referenz/bogen/umzug-prozession-menge.jpg` im Zweig `koordination`.
   Foto: Sparrow, „Two grandma Gugge at Cortège 2024 Basler Fasnacht", Wikimedia Commons
   (https://commons.wikimedia.org/wiki/File:Two_grandma_Gugge_at_Cort%C3%A8ge_2024_Basler_Fasnacht.jpg), CC0.
   Unverändert bis auf Ausschnitt und Maßstab des Bogens (×4).
-- Spiel vorher: `vorher-stadt-voll-0.8-b6c45ebc.png` — der Bild-Ruf `bild:stadt-voll@0.8` der echten GPU am WIP-Kopf b6c45ebc mit dem Baum
-  von main abb95ad5 (ohne Kopf 2), aus `probe-post/koerper-kern-1-wip/` im Zweig `koordination`.
-- Spiel nachher: `nachher-stadt-voll-0.8-747b7495.png` — derselbe Ruf am WIP-Kopf 747b7495 (main abb95ad5 + Kopf 2), Läufer
-  gtx1050-desktop, ABNAHME GRÜN (bewohner 5,9 % des Bilds, Leiber näher als 6 m: 3 von 3 ganz), gleicher Ort, gleiche Uhr (0,8);
-  `nachher-stadt-voll-0.8-5927f2b5.png` derselbe Ruf ohne den Schnitt der Rolle (radeon-890m, bewohner 5,7 %).
-- Gesehen (nachher): rund 35 Bewohner stehen je EINZELN, 3–6 m zum Nächsten, gehend 0 · in Gruppen 0 · am Stand 0 — die
-  Referenz zeigt eine Gasse, in der die meisten gehen, zu zweit und zu dritt. Kein Stempel aus diesem Dreier (Bild-Buch Regel 1).
+- Spiel vorher: `vorher-stadt-voll-0.8-b6c45ebc.png` — der Bild-Ruf `bild:stadt-voll@0.8` der echten GPU am WIP-Kopf b6c45ebc mit dem
+  Baum von main abb95ad5 (ohne Kopf 2), aus `probe-post/koerper-kern-1-wip/` im Zweig `koordination` (Urteil 19:51: „Schaufensterpuppen",
+  ≈ 35 Leiber, alle stehen, gleich gestreut, niemand am Stand).
+- Spiel nachher: `nachher-stadt-voll-0.8-c00cc067.png` — derselbe Ruf am WIP-Kopf c00cc067 (main 1b51aec4 + Kopf 2), gleicher Ort, gleiche
+  Uhr, aus `probe-post/koerper-kern-1-wip/` im Zweig `koordination`.
+  Gesehen (mein Auge): ≈ 9 Leiber nah, davon 4 in Schrittstellung (die Frau vorn in Rot, das Kind rechts, zwei hinten rechts) — vorher 0;
+  am grün-weißen Stand eine Händlerin HINTER der Theke, ein Kunde davor; Kleider in vier Farben, drei Körperbauten, der Stand trägt Ware.
+  OFFEN im Bild: 0 Runden mit Blick zueinander (die Runde vorn wendet sich dem Spieler zu, `begegnungM`; das Zuwenden baut leib-ruhe-1),
+  die gehenden queren den Platz nicht nah am Auge (node 19,2: gehend nah < 20 m 1 von 12).
+- Dorf: `dorf-0.34-0.5-vorher-nachher.png` — oben vorher (`bild:dorf@0.34` rollen-menge-2 421fd930 · `bild:dorf@0.5` markt-buch-1
+  a4b46692, beide aus `probe-post/` im Zweig `koordination`), unten nachher (c00cc067, dieselben Rufe), je auf 960 × 540 verkleinert.
+  Gesehen: vorher stehen die 4 nahen Leute um 0,5 an DENSELBEN Stellen wie um 0,34 (0 von 4 > 5 m); nachher sind 2 der 4 fort (über
+  5 m), 2 stehen, ein Kind kam an.
