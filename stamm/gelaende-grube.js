@@ -1,0 +1,115 @@
+class AnazhRealm_gelaende_grube {
+    // ===== ATLAS · Gelaende/grube — das Buch der Schichten im Spiel · Schichtfolge der Welt · Wort der Grube · Fund =====
+    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (schicht-core
+    // `schichtZeiten`, planet-ort), das Buch der Schichten stapelt sie (schicht-core `schichtfolgeAus`): je Lage
+    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
+    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
+    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
+    _schichtfolgeDerWelt(leser) {
+        const L = this._gelaende();
+        const teil = L.ort.teil;
+        const samen = this._planetSamen();
+        const lage = teil
+            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+            : this._planetAnker(leser).then((a) => ({
+                  breite: (a.breite * 180) / Math.PI,
+                  laenge: (a.laenge * 180) / Math.PI,
+                  zeitMa: 0,
+              }));
+        return lage.then((o) => {
+            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
+            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
+            if (!je.has(key)) {
+                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
+                je.set(
+                    key,
+                    Promise.all(
+                        globalThis.__schichtCore
+                            .schichtZeiten(o.zeitMa)
+                            .map((z) =>
+                                this._planetAuftrag(
+                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                                    leser
+                                )
+                            )
+                    ).then((A) => globalThis.__schichtCore.schichtfolgeAus(A, L.waterLevel))
+                );
+            }
+            return je.get(key);
+        });
+    }
+    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
+    // an der Bank des Orts (schicht-core `schichtfolgeBei`: die Bank ist die Episode); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
+    // (`welt.grube.*`, Gestein je Fazies, Milieu): der Spieler liest sie in seiner Sprache (`_spielerSagt`).
+    _schichtfolgeWort(S, x, y, z) {
+        const a = globalThis.__schichtCore.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => String(Math.round(Math.abs(t)));
+        const gestein = [AnazhRealm.GRUBE_GESTEIN[a.fazies]];
+        if (a.lage < 0) return ["welt.grube.grund", { gestein, alter: ma(a.alterMa) }];
+        const werte = { gestein, milieu: [AnazhRealm.GRUBE_MILIEU[a.milieu]], alter: ma(a.alterMa) };
+        const lu = S.lagen[a.lage].lueckeUnten;
+        if (!lu) return ["welt.grube.lage", werte];
+        return [
+            "welt.grube.lage-luecke",
+            Object.assign(werte, { von: ma(lu.vonMa), bis: ma(lu.bisMa), phasen: String(lu.phasen.length) }),
+        ];
+    }
+    // DER FUND an (x, y, z) der Schichtfolge `S` (karte2.leben.evolution.fossil): die Lage an der Bank (schicht-core
+    // `schichtfolgeBei`) und ihr Fossil aus dem Baum der Formen des Planeten-Samens (`formenBaum(_planetSamen())`, `fossilBei`)
+    // → { art, alterMa, fazies } oder null. Der EINE Leser des Funds: das Wort der Grube (`_fossilWort`) und die Station.
+    _fossilAn(S, x, y, z) {
+        const K = globalThis.__schichtCore;
+        const lage = K.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        return K.fossilBei(K.formenBaum(this._planetSamen()), lage, x, y, z);
+    }
+    // DAS WORT DES FUNDS: Name der Art, ihre Klade (Tafel `welt.grube.klade.*`), ihre Zeit und ob sie heute noch lebt → eine
+    // Zeile der Tafel (`welt.grube.fund`, `welt.grube.fund-lebt`) oder null ohne Fund.
+    _fossilWort(S, x, y, z) {
+        const f = this._fossilAn(S, x, y, z);
+        if (!f) return null;
+        const ma = (t) => String(Math.round(Math.abs(t) * 10) / 10);
+        const a = f.art;
+        const werte = {
+            art: a.name,
+            klade: [AnazhRealm.GRUBE_KLADE[a.klade]],
+            gestein: [AnazhRealm.GRUBE_GESTEIN[f.fazies]],
+            von: ma(a.vonMa),
+            bis: ma(a.bisMa),
+        };
+        return [a.lebt ? "welt.grube.fund-lebt" : "welt.grube.fund", werte];
+    }
+}
+_stammZonen(AnazhRealm, [AnazhRealm_gelaende_grube]);
+
+// ===== ATLAS · Gelaende/grube — Außen-Konstanten =====
+// die Zeilen der Tafel je Fazies und Milieu der Schichtfolge (schicht-core `SCHICHT_FAZIES`): das Wort der Grube (`_schichtfolgeWort`)
+AnazhRealm.GRUBE_GESTEIN = Object.freeze({
+    karbonat: "welt.grube.gestein.karbonat",
+    klastisch: "welt.grube.gestein.klastisch",
+    tiefsee: "welt.grube.gestein.tiefsee",
+    evaporit: "welt.grube.gestein.evaporit",
+    aeolisch: "welt.grube.gestein.aeolisch",
+    kohle: "welt.grube.gestein.kohle",
+    grund: "welt.grube.gestein.grund",
+});
+AnazhRealm.GRUBE_MILIEU = Object.freeze({
+    meer: "welt.grube.milieu.meer",
+    wueste: "welt.grube.milieu.wueste",
+    land: "welt.grube.milieu.land",
+});
+// die Zeilen der Tafel je Klade des Baums der Formen (schicht-core `FOSSIL.kladen`): das Wort des Funds (`_fossilWort`)
+AnazhRealm.GRUBE_KLADE = Object.freeze({
+    foraminifere: "welt.grube.klade.foraminifere",
+    trilobit: "welt.grube.klade.trilobit",
+    brachiopode: "welt.grube.klade.brachiopode",
+    muschel: "welt.grube.klade.muschel",
+    seelilie: "welt.grube.klade.seelilie",
+    ammonit: "welt.grube.klade.ammonit",
+    fisch: "welt.grube.klade.fisch",
+    schuppenbaum: "welt.grube.klade.schuppenbaum",
+    farn: "welt.grube.klade.farn",
+    insekt: "welt.grube.klade.insekt",
+    dinosaurier: "welt.grube.klade.dinosaurier",
+    saeuger: "welt.grube.klade.saeuger",
+});

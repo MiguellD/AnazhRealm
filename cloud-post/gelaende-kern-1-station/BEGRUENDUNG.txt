@@ -33,3 +33,25 @@ Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidat
    S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
    S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
 Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 — leben.evolution.fossil S1, S2 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-leben.js,
+Basis 3b87aa27968b; die Datei ist dort seit a8fa6792 unverändert). Diff: k2-leben.fossil.diff (git apply --check: OK).
+
+1. S1/S2 zählten Szene-Objekte namens „fossil“ und urteilten mit „keine Fossilien“. Sie lesen jetzt den EINEN Leser des Spiels:
+   stamm/gelaende-grube.js `_fossilAn` (schicht-core `fossilBei` an der Lage der Schichtfolge der Welt `_schichtfolgeDerWelt`),
+   denselben, den das Graben ruft (stamm/kampf.js → `_fossilWort`, der Satz im Chat des Spielers). Kein Soll, kein Richter-Text geändert;
+   `taeter` und `leser` nennen die neue Quelle. Ohne `_fossilAn` (alter Kopf) bleibt der alte Weg mit „nicht“.
+   - S1: Säulen ±2 km um den Spieler, je 1 m von 12 bis 40 m, bis 100 Funde; jeder Fund gegen den Baum der Formen des Planeten-Samens
+     (schicht-core `formenBaum(_planetSamen()).art(id)`: die Art steht im Baum und lebte zum Alter der Stelle) → imBaumProzent;
+     der Zeuge nennt Proben, Kladen und wie viele ausgestorben sind.
+   - S2: ein Aufschluss = eine Säule mit ≥ 2 Funden verschiedenen Alters (je 0,5 m von 1 bis 40 m), bis 100; je Paar (oben, unten)
+     bricht die Folge, wo die tiefere Form erst erscheint, nachdem die obere ausstarb (umgekehrte Reichweite, Shaw 1964) →
+     superpositionProzent; die strengere Folge des Erstauftretens je Klade steht im Zeugen (erstauftretenProzent).
+   - fossil `sek` 10 → 25 (kalt fragt `_schichtfolgeDerWelt` 55 planet-ort-Antworten: 13,0 s in der frischen Werkbank).
+
+Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, frische Welt, Mess-Seite des Kandidaten wörtlich, 12 963 ms kalt):
+   S1 funde 100 · imBaum 100 → imBaumProzent 100 · Proben 5 148 · 1 Klade (Säugetier im Dünensandstein 40–32 Ma) · ausgestorben 100.
+   S2 aufschluesse 100 · paare 495 · Folge 495 → superpositionProzent 100 · erstauftretenProzent 96,8.
+Prüfbühne worlds/schicht (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen, 10 345 ausgestorben); 100 % von 328 438
+Paaren in 235 Aufschlüssen (Erstauftreten je Klade 99,07 %); Selbsttest: der gewürfelte Fund fällt auf 71,1 %.

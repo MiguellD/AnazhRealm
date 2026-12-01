@@ -32,7 +32,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   das Graben unter 12 m (stamm/kampf.js) nennt Gestein, Alter und Lücke der Grube.
 - `hoehe()` nicht berührt: Heimat und Messorte byte-gleich.
 
-## Gemessen (node, Samen anazh-standard)
+## Gemessen (Kopf 1, node, Samen anazh-standard — nicht die Heimat des Spiels; die Heimat liest `anazh-realm-seed`)
 
 - Heimat-Anker 47,18° N / 41,46° O: 5 Lagen bis 181,9 Spiel-m (Dünensand −50…−32 Ma, Evaporit −60…−50 Ma, …), 3 Diskordanzen mit 18
   Abtragsphasen, darunter Grundgebirge 2 740 Ma.
@@ -52,11 +52,38 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   archiv#3 lagen3m 3 gegen episoden3m 1 → ROT · archiv#4 1 000 Säulen, 495 Lücken, 495 einer Phase zugeordnet (100 %) · archiv#5 152 von
   153 vergleichbaren Altern (99,3 %), 47 abgetragen beim Namen, 609 ms je Ort.
 
+## Geschnitten (Kopf 2 — das Buch der Schichten und Fossilien, GESETZBUCH-MODUS)
+
+- Eigener Gesetz-Kern schicht-core.js (`__schichtCore`, cores.manifest.json `schicht`, Vertrag docs/studio-vertrag.md): die Schichtfolge
+  zog aus gelaende-core.js aus (227 Zeilen → 0; Absenz-Grep `schichtfolge|SCHICHT_FAZIES` in gelaende-core.js = 0). Die Episode ist die
+  Bank in ihrer Lage (`schichtfolgeBei`: `lage:paket/bank`, Dauer `bankMa`, Band Vail et al. 1991 0,01–3 Ma).
+- DAS BUCH DER FOSSILIEN im selben Kern: `FOSSIL` (12 Kladen mit Reichweite nach ICS 2023 / Benton 1993, Artdauer nach Raup 1991 und
+  Stanley 1979, Fazies-Bindung nach Allison & Briggs 1991), `formenBaum(samen)` (der Baum der Formen des Planeten-Samens: je Klade drei
+  Linien aufeinander folgender Arten mit Vorfahr und Namen), `fossilBei(baum, lage, x, y, z)` (der Fund der Zelle: nur eine Art, die zum
+  Alter der Lage in ihrer Fazies lebte).
+- EIN Anschluss im Stamm: das Modul Gelaende/grube (stamm/gelaende-grube.js: `_schichtfolgeDerWelt`, `_schichtfolgeWort`, `_fossilAn`,
+  `_fossilWort`); das Graben (stamm/kampf.js) sagt nach dem Gestein den Fund in den Chat des Spielers (Sprach-Tafel `welt.grube.fund*`,
+  12 Kladen, de + en).
+- Prüfbühne worlds/schicht (eigenes Document, strikte CSP) mit Bild und Richter `npm run probe:schicht-buehne` (sieben Lehren, zwei
+  Selbsttests: die Episode ohne Bank, der gewürfelte Fund).
+
+## Gemessen (Kopf 2)
+
+- IM SPIEL (Werkbank swiftshader, frische Welt, Heimat `anazh-realm-seed`, der echte Grabe-Pfad `tryMouseBreak`): Messort X −38,5,
+  Z −68,5, Sohle 14 m — der Spieler liest „Fund im Dünensandstein: Trithetherium gormiensis (Säugetier), lebte vor 32.1–30.8 Ma,
+  ausgestorben.“ Vorher (Kopf 92e1f5a9): 0 Funde, 0 Gesetze.
+- Mess-Seite des Fossil-Kandidaten (12 963 ms kalt): S1 100 Funde, 100 im Baum (100 %), alle ausgestorben; S2 100 Aufschlüsse,
+  495 von 495 Paaren in der Folge (100 %), Erstauftreten je Klade 96,8 %.
+- Prüfbühne (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen); 328 438 Paare in 235 Aufschlüssen ohne umgekehrte
+  Reichweite; ROT ehrlich: Bank-Dauer im Vail-Band 74,6 % (Tiefsee außerhalb), 872 Fels-Bänke im Grundgebirge in 141 Grabungen
+  (Täter `felsLageO`).
+
 ## Offen (mit Adresse)
 
-- archiv#3: die Bank des Fels-Gesetzes ist noch keine Episode (gelaende-core.js `felsLageO`, auch WGSL) — 3 Lagen je Episode in 3 m.
+- archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
+  Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
-- fossil#1–#6: kein Stammbaum im Kern (`leben.evolution.stammbaum`); die Station sucht Szenen-Objekte namens „fossil“.
+- fossil#3–#6: nicht angefasst (Baum und Funde stehen; die weiteren Sprossen messen darüber).
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
 - unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
@@ -64,7 +91,7 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 
 ## Status
 
-Geschnitten: die Schichtfolge im Kern und ihr Leser im Graben · Gemessen: Lagen mit Alter 0 → 1 Lage + 29 Phasen Lücke an der
-Heimat; Kandidat archiv#4 495/495, archiv#5 152/153 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 2 im Zweig `gelaende-kern-1` (auf
-23f0bf9136f18b66da9834c18e1c732a3adec6f5) (Basis c14ec95b995856778d3237dc3ad7c2e94dfad066) · beanspruchte Sprossen: planet.zeit.archiv#4, #5 (grün nur mit dem
-Stations-Kandidaten) · Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
+Geschnitten: das Buch der Schichten und Fossilien als eigener Gesetz-Kern mit Prüfbühne und EINEM Anschluss im Graben · Gemessen: Funde
+im Spiel 0 → 100 im Baum (100 %), Folge 495/495 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 3 im Zweig `gelaende-kern-1` (Basis
+c14ec95b995856778d3237dc3ad7c2e94dfad066) · buchbar: leben.evolution.fossil#1, #2 (mit dem Stations-Kandidaten); archiv#4, #5 aus Kopf 1
+· Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.

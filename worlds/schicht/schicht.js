@@ -49,6 +49,11 @@
         const dauer = [], ausserhalb = {};
         const orte = [];
         const q = {}, f = {};
+        // DIE FUNDE (karte2.leben.evolution.fossil#1–#2): je Ort Säulen bis ins Grundgebirge, je 0,5 m die Zelle der Grabung —
+        // jeder Fund gegen den Baum der Formen des Samens, je Säule die Faunenfolge (die tiefere Lage trägt die ältere Form)
+        const baum = B.formenBaum(o.samen);
+        let funde = 0, imBaum = 0, ausgestorben = 0, auf = 0, paare = 0, folge = 0, paareAlle = 0, folgeAlle = 0;
+        const kladen = new Set();
         for (let k = 0; orte.length < o.orte && k < 400; k++) {
             const p = lagePunkt(k);
             if (!antwort(p[0], p[1], 0).land) continue;
@@ -59,6 +64,35 @@
                     luecken++;
                     if (l.lueckeUnten.phasen.length > 0) lueckenMitPhase++;
                 }
+            for (let c = 0; c < 3 * o.saeulen; c++) {
+                const xf = ((c * 389) % 3000) - 1500, zf = ((c * 211) % 3000) - 1500;
+                const F = [];
+                for (let d = 0; d < S.grund.obenM + 1; d += 0.5) {
+                    B.schichtfolgeBei(S, lageFlach, xf, S.datumY - d, zf, q);
+                    const fu = B.fossilBei(baum, q, xf, S.datumY - d, zf);
+                    if (!fu) continue;
+                    F.push(fu);
+                    funde++;
+                    kladen.add(fu.art.klade);
+                    const a = baum.art(fu.art.id);
+                    if (a && a.vonMa <= fu.alterMa + 1e-9 && fu.alterMa <= a.bisMa + 1e-9) imBaum++;
+                    if (a && !a.lebt) ausgestorben++;
+                }
+                if (F.length >= 2 && new Set(F.map((x) => x.alterMa)).size >= 2) {
+                    auf++;
+                    for (let i = 0; i < F.length; i++)
+                        for (let j = i + 1; j < F.length; j++) {
+                            if (F[j].alterMa === F[i].alterMa) continue;
+                            // die Folge bricht, wo die tiefere Form erst erscheint, nachdem die obere ausstarb (umgekehrte Reichweite,
+                            // Shaw 1964); die strengere Folge des Erstauftretens je Klade steht als Auskunft daneben
+                            paare++;
+                            if (!(F[j].art.vonMa > F[i].art.bisMa)) folge++;
+                            if (F[j].art.klade !== F[i].art.klade) continue;
+                            paareAlle++;
+                            if (F[j].art.vonMa <= F[i].art.vonMa) folgeAlle++;
+                        }
+                }
+            }
             for (let c = 0; c < o.saeulen; c++) {
                 const x = ((c * 977) % 4000) - 2000, z = ((c * 613) % 4000) - 2000;
                 const y0 = S.datumY - 1 - c * 3;
@@ -95,6 +129,18 @@
         const r3 = (v) => Math.round(v * 1000) / 1000;
         const jeEp = episoden ? lagen / episoden : NaN;
         const lehren = [
+            {
+                name: "Funde sind Arten des Baums der Formen des Samens (karte2.leben.evolution.fossil#1)",
+                soll: "≥ 100 Funde, Anteil im Baum = 100 %",
+                ist: imBaum + " von " + funde + " (" + kladen.size + " Kladen; ausgestorben " + ausgestorben + ", die übrigen leben heute)",
+                gruen: funde >= 100 && imBaum === funde,
+            },
+            {
+                name: "Die tiefere Lage trägt nie die jüngere Form — Faunenfolge ohne umgekehrte Reichweite (karte2.leben.evolution.fossil#2)",
+                soll: "Superposition ≥ 99 % in ≥ 100 Aufschlüssen",
+                ist: r3((100 * folge) / Math.max(1, paare)) + " % von " + paare + " Paaren in " + auf + " Aufschlüssen (Erstauftreten je Klade geordnet " + r3((100 * folgeAlle) / Math.max(1, paareAlle)) + " %)",
+                gruen: auf >= 100 && folge / paare >= 0.99,
+            },
             {
                 name: "Lagen = Ablagerungs-Episoden im Abgelagerten (archiv#3; die Heimat-Stufe der Station liegt im Grundgebirge, letzte Lehre)",
                 soll: "Bänke je Episode in 3 m = 1 ± 10 %",
@@ -158,7 +204,8 @@
         g.font = "13px system-ui, sans-serif";
         const S = R.heimat.S;
         const tief = S.grund.obenM * 1.15 + 5;
-        const sx = 40, sw = 150, sy = 40, sh = H - 260;
+        const unten = 44 * R.lehren.length + 30;
+        const sx = 40, sw = 150, sy = 40, sh = H - unten - 60;
         const py = (m) => sy + (m / tief) * sh;
         for (const l of S.lagen) {
             const c = FARBE[l.fazies];
@@ -202,10 +249,10 @@
             g.fillStyle = "#e8e8e8";
             g.fillText(titel, x0, y0 - 8);
         };
-        const wx = 560, ww = W - wx - 30, wh = Math.floor((H - 330) / 2);
+        const wx = 560, ww = W - wx - 30, wh = Math.floor((H - unten - 140) / 2);
         wand(wx, 60, ww, wh, R.lageFlach, "Wand 200 m × 40 m, flach lagernd — jede Bank eine Episode (Streifen)");
         wand(wx, 100 + wh, ww, wh, R.lageFalte, "dieselbe Säule, gefaltet (faltung 0,8) — die Falte hebt alte Episoden");
-        let y = H - 200;
+        let y = H - unten + 24;
         g.font = "14px system-ui, sans-serif";
         for (const l of R.lehren) {
             g.fillStyle = l.gruen ? "#5fd38d" : "#ff6b6b";

@@ -2451,7 +2451,11 @@ class AnazhRealm_kampf {
         const grundY = Number.isFinite(surfY) ? this._gewachsenY(target.x, target.z, surfY) : surfY;
         if (Number.isFinite(grundY) && grundY - target.y > AnazhRealm.STRATA_STEIN_DEPTH)
             this._schichtfolgeDerWelt("Bohrung").then(
-                (S) => this._spielerSagt(this._schichtfolgeWort(S, target.x, target.y, target.z)),
+                (S) => {
+                    this._spielerSagt(this._schichtfolgeWort(S, target.x, target.y, target.z));
+                    const fund = this._fossilWort(S, target.x, target.y, target.z);
+                    if (fund) this._spielerSagt(fund);
+                },
                 (e) => this._bruchMelden("SCHICHTFOLGE: die Schichtfolge der Welt brach — " + ((e && e.message) || e))
             );
         return true;

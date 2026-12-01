@@ -697,61 +697,6 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
-    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
-    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (schicht-core
-    // `schichtZeiten`, planet-ort), das Buch der Schichten stapelt sie (schicht-core `schichtfolgeAus`): je Lage
-    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
-    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
-    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
-    _schichtfolgeDerWelt(leser) {
-        const L = this._gelaende();
-        const teil = L.ort.teil;
-        const samen = this._planetSamen();
-        const lage = teil
-            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
-            : this._planetAnker(leser).then((a) => ({
-                  breite: (a.breite * 180) / Math.PI,
-                  laenge: (a.laenge * 180) / Math.PI,
-                  zeitMa: 0,
-              }));
-        return lage.then((o) => {
-            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
-            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
-            if (!je.has(key)) {
-                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
-                je.set(
-                    key,
-                    Promise.all(
-                        globalThis.__schichtCore
-                            .schichtZeiten(o.zeitMa)
-                            .map((z) =>
-                                this._planetAuftrag(
-                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
-                                    leser
-                                )
-                            )
-                    ).then((A) => globalThis.__schichtCore.schichtfolgeAus(A, L.waterLevel))
-                );
-            }
-            return je.get(key);
-        });
-    }
-    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
-    // an der Bank des Orts (schicht-core `schichtfolgeBei`: die Bank ist die Episode); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
-    // (`welt.grube.*`, Gestein je Fazies, Milieu): der Spieler liest sie in seiner Sprache (`_spielerSagt`).
-    _schichtfolgeWort(S, x, y, z) {
-        const a = globalThis.__schichtCore.schichtfolgeBei(S, this._gelaende(), x, y, z);
-        const ma = (t) => String(Math.round(Math.abs(t)));
-        const gestein = [AnazhRealm.GRUBE_GESTEIN[a.fazies]];
-        if (a.lage < 0) return ["welt.grube.grund", { gestein, alter: ma(a.alterMa) }];
-        const werte = { gestein, milieu: [AnazhRealm.GRUBE_MILIEU[a.milieu]], alter: ma(a.alterMa) };
-        const lu = S.lagen[a.lage].lueckeUnten;
-        if (!lu) return ["welt.grube.lage", werte];
-        return [
-            "welt.grube.lage-luecke",
-            Object.assign(werte, { von: ma(lu.vonMa), bis: ma(lu.bisMa), phasen: String(lu.phasen.length) }),
-        ];
-    }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
     // Geburts-Stand) → [{ name, offen, seitMs }]. Der Fund (GTX 1050, kalt, Kopf bf2b1a2f): ein spät geborener Faden (der
@@ -3604,21 +3549,6 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
 AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
-// die Zeilen der Tafel je Fazies und Milieu der Schichtfolge (schicht-core `SCHICHT_FAZIES`): das Wort der Grube (`_schichtfolgeWort`)
-AnazhRealm.GRUBE_GESTEIN = Object.freeze({
-    karbonat: "welt.grube.gestein.karbonat",
-    klastisch: "welt.grube.gestein.klastisch",
-    tiefsee: "welt.grube.gestein.tiefsee",
-    evaporit: "welt.grube.gestein.evaporit",
-    aeolisch: "welt.grube.gestein.aeolisch",
-    kohle: "welt.grube.gestein.kohle",
-    grund: "welt.grube.gestein.grund",
-});
-AnazhRealm.GRUBE_MILIEU = Object.freeze({
-    meer: "welt.grube.milieu.meer",
-    wueste: "welt.grube.milieu.wueste",
-    land: "welt.grube.milieu.land",
-});
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
