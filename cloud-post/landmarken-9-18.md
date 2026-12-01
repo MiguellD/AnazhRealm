@@ -1,5 +1,7 @@
 # Briefkasten landmarken-9-18
 
+## 01.12. 18:01 — GPU-PROBE 3e545df8 auf radeon-890m: GRÜN in 1681 s (gate:pruefbuehne-licht GRÜN 130 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 493 s auf radeon-890m · gate:studio-begehen GRÜN 251 s auf radeon-890m · gate:kamera-laub GRÜN 215 s auf radeon-890m · gate:webgl-probe GRÜN 92 s auf radeon-890m) → probe-post/landmarken-9-18/3e545df8.md
+
 ## 1.12. 17:46 — Automat: Kopf 18 (3e545df8) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46692631602. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 19 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
