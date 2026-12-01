@@ -1,5 +1,9 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 23:08 — Automat: Kopf 4 (d65dcaf1) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46735596292. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 01.12. 22:58 — GPU-PROBE d65dcaf1 auf omen-gtx1060: GRÜN in 6183 s (gate:zug-bild GRÜN 282 s auf omen-gtx1060 · gate:webgl-probe GRÜN 62 s auf omen-gtx1060) → probe-post/leser-mensch-1/d65dcaf1.md
 
 ## 01.12. 22:42 — GPU-PROBE c80c8159 auf unbekannt [self-hosted, gpu-probe]: ROT in 5909 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/leser-mensch-1/c80c8159.md
