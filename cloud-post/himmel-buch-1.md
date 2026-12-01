@@ -110,4 +110,12 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Uhr 0,76 Zenit 1 000 cd/m², wiese Uhr 0,24 1 125 cd/m² — der volle Strahlungstransport desselben Mediums bei Sonne 10°: 975 cd/m²
    (+0,04 / +0,21 EV); Preetham 2 801 (−1,49 / −1,32 EV). Befund: `cloud-post/himmel-buch-1-station/BEGRUENDUNG-himmel1.txt`.
 
+12. Warteschlange (21:45 UTC): Probe 58400f44 (Lichter-Blende) läuft an der Radeon, 42048540 (`bild:kueste@0.5`, Kopf-1-Baum) wartet.
+   Kopf 2 (Schleier + Lichter-Blende) steht vorgeprüft auf main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5: 6 Dateien (bild-kosten,
+   dirigent-takt, bild-schatten, die Lichter-Hunks von bild-himmel, geraetezeit, diag-post-kette) + modul-karte — format:check 0, lint 0
+   (4 Warnungen), check:statik 0, stamm-umzug --nach-karte 0 Abweichungen. Er wird erst geschoben, wenn 58400f44 grün ist und der Hang
+   unter 23,0 % weiß fällt. Vorab zum Küsten-Bild: 898e3ad2 (derselbe Gezeit-Schnitt) zeigt an kueste@0.5 einen Schilfgürtel vor dem
+   Wasser — wasserSatz 1,5 % (< 5 %), bodenSatz 1,4 %, die Wasserlinie hinter dem Schilf. Das Paar zeigt an diesem Messort die Lage der
+   Wasserlinie nicht (Pegel zum Bild-Moment ohnehin 0,000 ↔ 0,000 m); der Beweis des Schnitts bleibt die Reihe über die Welt-Tage (Schritt 10).
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718
