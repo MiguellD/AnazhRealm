@@ -15,6 +15,13 @@ Stations-Kandidat zeit-sprung-1 — Diff `stationen.diff` gegen Zweig `punkte-ma
    (Chronik gr0 ≈ 1150–1400) trägt der Kern keine Vorgeschichte. S3–S7 (5 000 Halte ≈ 40 ms je Export) bleiben am Epochen-Auftrag
    bis EIN Export je Same den Ort jedes Jahrs schneidet (Deckel 60 s) — im Kommentar der Station benannt.
 
+3. mensch.wirtschaft.technik S5 — vorher `K.nicht(5, { n: 0 })` ohne Leser. Jetzt liest TECHNIK_JAHR dazu die Ketten des Graphen
+   (fachwerk-core `TECHNIK.graph`, Pfade nach den Sektoren der CHAT-Tafel, Comin & Hobijn 2009): je Pfad die Ahnen seiner jüngsten
+   Technik bis zum Gestein (jeder Vorgänger im Graph, kein Glied jünger als sein Nachfolger, eine Wurzel aus Stoff) und Sand → Chip
+   IM Pfad elektronik (der Weg über Glas zählt nicht). Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl".
+   Vorhersage (node, 25 ms): 11 Pfade · kette 11 · Sand → Chip lückenlos → GRÜN gegen ≥ 10; an main c14ec95b `fehlt` → nicht.
+   Attrappen: „der Chip ohne Silizium“ (n 0) und „7 Pfade“ (Kopf 1 von zeit-sprung-1) fallen ROT.
+
 Wände: `node punkte.cjs liste` an a8fa6792 mit dem Kandidaten: „1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“ (die zwei
-gelaende.K2 „Wand HAKEN“, wie an der Basis), 26,5 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
+gelaende.K2 „Wand HAKEN“, wie an der Basis), 26,9 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
 (beide Leitern).

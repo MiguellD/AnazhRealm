@@ -1,8 +1,8 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
-index 9792885..4e4c4e0 100644
+index 9792885..73eed42 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
-@@ -35,6 +35,36 @@ const TECHNIK_AN = async (r, T, a, mit) => {
+@@ -35,6 +35,46 @@ const TECHNIK_AN = async (r, T, a, mit) => {
      const B = FC.technikImBild(S.plan);
      return { mitVor, ohneVor: B.ohneVor, ohne: B.ohne, welt: { ohneVor: B.ohneVor, ohne: B.ohne, stand: S.plan.technik.stand.length, ohneTechnik: S.plan.technik.fehlt, epoche: S.plan.technik.epoche } };
  };
@@ -31,15 +31,25 @@ index 9792885..4e4c4e0 100644
 +        if (l.length > 1 && m > 0) cv.push(Math.sqrt(l.reduce((x, y) => x + (y - m) ** 2, 0) / (l.length - 1)) / m);
 +    }
 +    cv.sort((x, y) => x - y);
++    // die Ketten (#5): je Pfad die Ahnen seiner jüngsten Technik bis zum Gestein — jeder Vorgänger im Graph, kein Glied jünger als
++    // sein Nachfolger, eine Wurzel aus Stoff; Sand → Chip im Pfad elektronik (vom Mikroprozessor über Vorgänger seines Pfads zu Quarz)
++    const ahnen = (k, A) => (A.has(k) || (A.add(k), G[k].vor.forEach((v) => G[v] && ahnen(v, A))), A);
++    let ketten = 0;
++    for (const p of new Set(ids.map((k) => G[k].pfad))) {
++        const top = ids.filter((k) => G[k].pfad === p).sort((x, y) => G[y].jahr - G[x].jahr)[0], A = [...ahnen(top, new Set())];
++        if (A.some((k) => !G[k].vor.length && G[k].stoffe.length) && A.every((k) => G[k].vor.every((v) => G[v] && G[v].jahr <= G[k].jahr))) ketten++;
++    }
++    const sand = (k) => G[k].stoffe.includes("quarz") || G[k].vor.some((v) => G[v] && G[v].pfad === "elektronik" && sand(v));
++    const sandChip = !!G.mikroprozessor && G.mikroprozessor.pfad === "elektronik" && sand("mikroprozessor");
 +    let stadt = null;
 +    for (const q of (r._bewohnerSiedlungen || new Map()).values())
 +        if (q && q.plan && q.plan.technik && q.plan.technik.jahre && (!stadt || q.plan.slots.length > stadt.n)) stadt = { n: q.plan.slots.length, jahr: q.plan.technik.jahr, stand: q.plan.technik.stand.length };
-+    return { techniken: ids.length, pfadZahl: new Set(ids.map((k) => G[k].pfad)).size, pfade: folgen.size, unplausibel, streuung: cv.length ? cv[cv.length >> 1] : 0, stadt };
++    return { techniken: ids.length, pfadZahl: new Set(ids.map((k) => G[k].pfad)).size, pfade: folgen.size, unplausibel, streuung: cv.length ? cv[cv.length >> 1] : 0, ketten, sandChip, stadt };
 +};
  // DER FÄCHER DER TECHNIK (technik#1): die vier Dinge der Bauart — das Gesetz, die Adressen (20 Saaten + die Stadt am Messort), das
  // Prädikat (die Verdichtung; die Schwellen stehen an der Sprosse), die schlechteste Adresse. Der Leser des Spiels: stamm/siedlung-ort.js:308
  // bestellt den Plan beim Faden (export-settlement → fachwerk-core exportSettlement → DORF), die Epoche der Zelle aus siedlungsEpoche (:2007)
-@@ -849,7 +879,17 @@ module.exports = (F) => [
+@@ -849,10 +889,29 @@ module.exports = (F) => [
              const dinge = () => Object.keys(z().slotRollen).length;
              const jahre = () => z().jahre.join("/") || "keins";
              H.zeile("Technik: " + (Z ? "Jahre der Pläne " + jahre() + ", " + dinge() + " Bauformen" : "kein Zensus (" + zf + ")"));
@@ -57,8 +67,21 @@ index 9792885..4e4c4e0 100644
 +            });
              await K.schritt(3, async () => K.nicht(3, { n: dinge(), fehlt: "10³ Techniken als sichtbare Dinge: " + dinge() + " Bauformen der Häuser, keine hängt an einem Pfad" }));
              await K.schritt(4, async () => K.nicht(4, { n: 0, fehlt: "10⁴ Techniken bis Dampf, Elektrik, Chemie mit Ausbreitung: keine Technik, keine Front" }));
-             await K.schritt(5, async () => K.nicht(5, { n: 0, fehlt: "Halbleiter in ≥ 10 Pfaden mit lückenloser Kette: keine Kette" }));
-@@ -878,7 +918,7 @@ module.exports = (F) => [
+-            await K.schritt(5, async () => K.nicht(5, { n: 0, fehlt: "Halbleiter in ≥ 10 Pfaden mit lückenloser Kette: keine Kette" }));
++            await K.schritt(5, async () => {
++                const J = await ruf("TECHNIK_JAHR", { saaten: 1 });
++                if (J.fehlt) return K.nicht(5, { n: 0, fehlt: "Halbleiter in ≥ 10 Pfaden mit lückenloser Kette: " + J.fehlt });
++                return K.zahl(5, {
++                    n: J.sandChip ? J.pfadZahl : 0,
++                    werte: { kette: J.ketten },
++                    beleg: J.pfadZahl + " Pfade, " + J.ketten + " mit lückenloser Kette bis zum Gestein; Sand → Chip im Pfad elektronik " + (J.sandChip ? "lückenlos" : "gebrochen"),
++                    ...(J.sandChip ? {} : { taeter: "die Kette Sand → Chip bricht (fachwerk TECHNIK.graph: mikroprozessor ohne Weg im Pfad elektronik zu Quarz)" }),
++                });
++            });
+             await K.schritt(6, async () => {
+                 if (epochen() < 10) return K.nicht(6, { n: epochen(), fehlt: "10 Epochen eines Orts: der Ort trägt " + epochen() + " Epoche(n) (Jahre " + jahre() + ")" });
+                 const b = await K.bild(6, { px: z().nah.ox, py: "+1.7", pz: z().nah.oz + 20, lx: z().nah.ox, ly: "+1.5", lz: z().nah.oz });
+@@ -878,7 +937,7 @@ module.exports = (F) => [
                  });
              });
          },
@@ -67,7 +90,7 @@ index 9792885..4e4c4e0 100644
          sprossen: {
              1: {
                  umfang: { soll: 10, wort: "Techniken mit Voraussetzung" },
-@@ -888,7 +928,7 @@ module.exports = (F) => [
+@@ -888,10 +947,10 @@ module.exports = (F) => [
                  ],
                  erwartet: "zahl",
              },
@@ -75,14 +98,22 @@ index 9792885..4e4c4e0 100644
 +            2: { umfang: { soll: 100, wort: "Techniken in ≥ 5 Pfaden" }, masse: [{ key: "pfade", wort: "plausible Pfadfolgen (50 Saaten)", soll: 5, richtung: "≥" }, { key: "streuung", wort: "Streuung der Erfindungsjahre", soll: 0.1, richtung: "≥", herkunft: "je Technik Streuung ÷ Mittel ihrer Übernahme über 50 Saaten, der Median (Comin & Hobijn 2008, CHAT: 39 J ÷ 47 J = 0,83)" }], erwartet: "zahl" },
              3: { umfang: { soll: 1000, wort: "Techniken als sichtbare Dinge" }, masse: [{ key: "passt", wort: "Artefakte passen zum Pfad", soll: 0.8, richtung: "≥" }, { key: "H", wort: "Kettentiefe H", soll: 10, richtung: "≥" }], erwartet: "nicht", fehlt: "10³ Techniken" },
              4: { umfang: { soll: 1e4, wort: "Techniken bis Dampf, Elektrik, Chemie" }, masse: [{ key: "r", wort: "Ausbreitung ↔ Handelsdichte (r)", soll: 0.6, richtung: "≥" }, { key: "front", wort: "Front km/Jahr", von: 0.3, bis: 3 }, { key: "mehrfach", wort: "mehrfach erfunden", soll: 0.6, richtung: "≥" }], erwartet: "nicht", fehlt: "10⁴ Techniken" },
-             5: { umfang: { soll: 10, wort: "Pfade zum Halbleiter" }, masse: [{ key: "kette", wort: "Pfade mit lückenloser Kette", soll: 10, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Halbleiter" },
-@@ -901,6 +941,10 @@ module.exports = (F) => [
+-            5: { umfang: { soll: 10, wort: "Pfade zum Halbleiter" }, masse: [{ key: "kette", wort: "Pfade mit lückenloser Kette", soll: 10, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Halbleiter" },
++            5: { umfang: { soll: 10, wort: "Pfade zum Halbleiter" }, masse: [{ key: "kette", wort: "Pfade mit lückenloser Kette", soll: 10, richtung: "≥" }], erwartet: "zahl" },
+             6: { auge: { pose: "20 m südlich der Mitte der Stadt, Ego 1,7 m, je Epoche", vorbild: "Bildreihe eines realen Orts über 10 Epochen (Stadtansichten): Ort wiedererkannt ≥ 80 %, 0 Werkzeuge ohne Vorgänger" }, erwartet: "nicht", fehlt: "10 Epochen eines Orts" },
+             7: { auge: { pose: "Ego 1,7 m je fremder Welt", vorbild: "Panel: „folgt aus Stoffen“ ≥ 80 % UND „nicht unsere Geschichte“ ≥ 80 % an ≥ 10 Pfaden" }, erwartet: "nicht", fehlt: "fremde Chemie" },
+         },
+@@ -901,6 +960,14 @@ module.exports = (F) => [
                  { name: "jede Saat derselbe Stand", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 1: { art: "zahl", n: 11, werte: { ohneVor: 0, staende: 1 }, taeter: " jede Saat derselbe Stand" } } }, gruen: false, zahl: /ROT an verschiedene Stände \(20 Saaten\) 1 / },
                  { name: "der Leser von main: kein Stand im Plan", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 1: { art: "leser", fehlt: "der Kern trägt kein Technik-Gesetz (fachwerk technikImBild fehlt) — kein Stand im Plan", wo: "fachwerk-core.js technikImBild" } } }, gruen: false },
              ],
 +            2: [
 +                { name: "jede Saat lebt an der Front (keine Übernahme)", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 2: { art: "zahl", n: 157, werte: { pfade: 1, streuung: 0 } } } }, gruen: false, zahl: /ROT an plausible Pfadfolgen \(50 Saaten\) 1 / },
 +                { name: "der Graph der Techniken trägt 14 (main bis zeit-sprung-1)", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 2: { art: "zahl", n: 14, werte: { pfade: 50, streuung: 0.7 } } } }, gruen: false },
++            ],
++            5: [
++                { name: "der Chip ohne Silizium (Sand → Chip gebrochen)", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 5: { art: "zahl", n: 0, werte: { kette: 11 } } } }, gruen: false },
++                { name: "7 Pfade (zeit-sprung-1 Kopf 1)", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 5: { art: "zahl", n: 7, werte: { kette: 7 } } } }, gruen: false },
 +            ],
              4: [{ name: "ATTRAPPE: die Front springt (30 km/Jahr) — Ausbreitung ohne Weg", j: { leiter: "mensch.wirtschaft.technik", adapter: PROBE, sprossen: { 4: { art: "zahl", n: 1e4, werte: { r: 0.7, front: 30, mehrfach: 0.7 } } } }, gruen: false, zahl: /ROT an Front km\/Jahr 30 / }],
          },
