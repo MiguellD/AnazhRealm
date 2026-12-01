@@ -2961,19 +2961,26 @@ class AnazhRealm_kreatur_leben {
     // Wanduhr); bis oekologie.K2#2 war er die Liste der Körper um den Spieler, und die Kappe hielt die Geburt an. Die Marke des
     // letzten Takts reist nicht mit der Uhr: das Laden setzt sie an die Uhr des Stands (halten.K5,
     // `_loadStateRestoreSoulAndAtmosphere`).
-    // DER BESTAND LEBT, WENN DIE KREATUREN BEREIT SIND (die EINE Regel der Kreaturen, `_kreaturenBereit`, K60): vorher steht
-    // seine Uhr. Bis w7-begegnung lief der Takt schon unter dem Ladeschirm und fragte die Regel erst an der Geburt — die Regionen
-    // holten ihre Stunde ohne eine Geburt nach, und die Stunde war verbraucht (Mess-Wiese: vier Regionen leer bis auf einen Bären).
+    // DIE UHR DES GESETZES GEHT VOR DER ZEICHNUNG (mp-folge 3): der Leser des Gaus (`_gauTakt`) und die Folge des Felds
+    // (`_feldTakt`) sind eine Funktion von Saat, Akten und Welt-Uhr — sie warten auf IHRE Wahrheit (die Hydro-Kacheln der Region,
+    // `_bestandBereit`; die Zeile des Gaus, `_bestandGauSteht`), nie auf das Bild der Seite. Nur was Leiber trägt — der Sprung der
+    // Uhr, die Ankunft, die Annahme, die Risse und die Zeichnung (`_bestandVerkoerpern`) — wartet auf die EINE Regel der Kreaturen
+    // (`_kreaturenBereit`, K60). Die Geburt ist seit oekologie.K2#2 ein Eintrag im Verzeichnis, nie ein Leib: das Aufholen unter
+    // dem Ladeschirm verbraucht keine Stunde (bis w7-begegnung entstand der Leib im Takt, und vier Regionen der Mess-Wiese blieben
+    // leer bis auf einen Bären). Bis hier stand auch die Uhr des Gesetzes bis zum ersten Weltbild: nach einem Reload bestellte B
+    // seinen Gau erst 212 s nach dem Laden (4 Kerne swiftshader, gate:mp-sync am c14ec95b), seine Folge stand, während der Raum
+    // rechnete, und die Frist der Linse riss (B 0,00 Welt-s je s, Rückstand −40 → −251 s).
     // Das Aufholen geht NAH zuerst (Lehre 25): die Region des Spielers vor ihren Nachbarn.
     tickFaunaLifecycle() {
         const st = this.state;
         const L = st.faunaLifecycle;
         const B = AnazhRealm._bestandGesetz().B;
-        if (!this._kreaturenBereit()) return;
+        const bereit = this._kreaturenBereit();
         const wu = this._weltUhrSprung | 0; // der Sprung der Welt-Uhr (`_weltUhrNimm`) nimmt die Leiber (`_bestandSprung`)
-        if ((this._faunaUhrSprung ?? wu) !== (this._faunaUhrSprung = wu)) this._bestandSprung();
+        if (bereit && (this._faunaUhrSprung ?? wu) !== (this._faunaUhrSprung = wu)) this._bestandSprung();
         this._gauTakt(); // der Leser des Gaus bestellt das Bild der Gattungen des Gesetzes (Leben C2b)
         this._feldTakt();
+        if (!bereit) return;
         // zwischen zwei Takten zeichnet nur die Ankunft: die des Spielers (`_bestandAnkunftTakt`: das ganze Bild in diesem Ruf)
         // und die eines Geheges (`_gehegeKommtAn`: seine Tiere stehen im selben Bild)
         if (st.playerMesh) this._bestandAnkunftTakt();

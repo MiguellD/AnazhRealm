@@ -478,7 +478,8 @@ function nachricht(e) {
 //             EINMAL je Gau gebaut; die Hydro-Kacheln über dem Gau rechnet der Faden selbst und lässt sie danach fallen.
 //   der STAND leben-core `gauAnfang` am Takt 0 (voller Gründer-Bestand), `gauBis` bis zum Takt des Auftrags mit den Akten; ein
 //             Stand, der hereinreist (`stand`, Laden oder Mitspieler), ersetzt ihn. Ein Auftrag VOR dem Stand des Gaus oder mit
-//             anderen Akten als den gewirkten rechnet ab Takt 0 neu (die Antwort nennt es: `zeit.abNull`).
+//             anderen Akten als den gewirkten rechnet ab dem jüngsten PUNKT des Laufs, der vor ihm und vor seinem ersten neuen
+//             Akt liegt (`GAU_PUNKT`, die Antwort nennt ihn: `zeit.abPunkt`), ohne einen solchen ab Takt 0 (`zeit.abNull`).
 // Auftrag: { samen, gx, gz, x0, z0, n, seite, zn, beute, saat, wirt, takt, akte, lesen?, packen?, stand?, tode? }
 // Antwort: { gx, gz, takt, beute, jaeger, rudel, feld { land, zellen, kSumme }, zeit, reviere?, stand?, tode? }
 // Ein Gau, den die Seite nicht mehr hält, geht (`gau-geht`: Feld und Lauf — sein Stand lebt als Bytes bei der Seite).
@@ -487,6 +488,12 @@ function nachricht(e) {
 // Gau steht (eine Region holt ihre Stunde nach); der Fraß je Zelle an den letzten GAU_SPUR Takten (die Stunde des Aufholens,
 // BESTAND_REGION.aufholS 3600 s / taktS 10, und ein Rand)
 const GAU_SPUR = 400;
+// DIE PUNKTE DES LAUFS (mp-folge 3, Gebot 7: Kosten an der Änderung, nie am Alter der Welt): je `takte` Takte der Stand des
+// Gaus als Bytes (leben-core `gauPack` — derselbe Stand, der in den Spielstand und zum Mitspieler reist), die jüngsten `zahl`
+// (24 × 16 Takte: die Stunde der Spur und ein Rand). Ein Akt, der nach seinem Takt ankommt (der Mitspieler unter Last, die Seite
+// nach dem Reload), rechnet ab dem Punkt vor ihm — bis hier rechnete JEDER ab Takt 0: am Gau 0,0 nach dem Reload auf 2 Kernen
+// stand der Faden mit Takt 322 über 200 s ohne Antwort (gate:mp-sync, der Spion des Gau-Fadens: „Akt vor dem Stand: AB NULL“).
+const GAU_PUNKT = Object.freeze({ takte: 16, zahl: 24 });
 const gaue = new Map();
 const gauFelder = new Map();
 const gauKerne = new Map();
@@ -597,7 +604,7 @@ function gauAuftrag(msg) {
     const welt = state.seed + "|" + state.hydroWelt;
     if (gauWelt !== welt) (gaue.clear(), gauFelder.clear(), (gauWelt = welt));
     const K = gauKern(msg.wirt);
-    const zeit = { neu: false, kacheln: 0, hydroMs: 0, feldMs: 0, abNull: false, takte: 0, rechenMs: 0, packMs: 0 };
+    const zeit = { neu: false, kacheln: 0, hydroMs: 0, feldMs: 0, abNull: false, abPunkt: null, takte: 0, rechenMs: 0, packMs: 0, punktMs: 0 }; // prettier-ignore
     const feldKey = JSON.stringify([msg.gx, msg.gz, msg.x0, msg.z0, msg.n, msg.seite, msg.zn, msg.beute]);
     let roh = gauFelder.get(feldKey);
     if (!roh) {
@@ -641,32 +648,59 @@ function gauAuftrag(msg) {
     };
     const akte = msg.akte || [];
     const zeilen = akte.map((a) => JSON.stringify(a));
+    if (!e.punkte) e.punkte = [];
     if (msg.stand) {
         // der Stand reist herein: er trägt, wie viele Akte in ihm schon wirkten (`aktN`) — die Liste des Auftrags beginnt mit ihnen
         e.g = K.gauEntpack(msg.stand, e.F);
         e.akte = zeilen.slice(0, e.g.aktN);
-        // vor dem Stand kennt der Faden keinen Takt: die Spur beginnt an ihm (ein Leser davor liest seinen ersten)
+        // vor dem Stand kennt der Faden keinen Takt: die Spur beginnt an ihm (ein Leser davor liest seinen ersten), kein Punkt
         e.spurT.fill(-1);
         e.spurUnten = e.g.z.takt;
+        e.punkte.length = 0;
     }
-    // derselbe Lauf geht weiter, wenn der Auftrag nicht vor ihm liegt und seine Akte mit den gewirkten beginnen; sonst ab Takt 0
-    const weiter =
-        e.g &&
-        msg.takt >= e.g.z.takt &&
-        e.akte.length >= e.g.aktN &&
-        e.akte.slice(0, e.g.aktN).every((s, k) => s === zeilen[k]) &&
-        !(zeilen.length > e.g.aktN && akte[e.g.aktN].takt < e.g.z.takt);
-    if (!weiter) {
-        zeit.abNull = !!e.g;
-        e.g = K.gauAnfang(e.F, msg.saat);
-        e.spurUnten = 0;
-        e.spurT.fill(-1);
+    // EIN STAND TRÄGT DEN AUFTRAG (am Takt `takt`, `aktN` Akte gewirkt, ihre Zeilen `gewirkt`), wenn der Auftrag nicht vor ihm liegt,
+    // seine Akte mit den gewirkten beginnen und sein erster neuer Akt nicht vor ihm liegt — dieselbe Regel für den Lauf und jeden Punkt
+    const traegt = (takt, aktN, gewirkt) =>
+        msg.takt >= takt &&
+        gewirkt.length >= aktN &&
+        zeilen.length >= aktN &&
+        gewirkt.slice(0, aktN).every((s, k) => s === zeilen[k]) &&
+        !(zeilen.length > aktN && akte[aktN].takt < takt);
+    // derselbe Lauf geht weiter; sonst der jüngste Punkt, der den Auftrag trägt; sonst ab Takt 0
+    if (!(e.g && traegt(e.g.z.takt, e.g.aktN, e.akte))) {
+        const alt = e.g ? e.g.z.takt : -1;
+        let p = e.punkte.length - 1;
+        while (p >= 0 && !traegt(e.punkte[p].takt, e.punkte[p].aktN, e.punkte[p].akte)) p--;
+        if (p >= 0) {
+            const P = e.punkte[p];
+            e.g = K.gauEntpack(P.bytes, e.F);
+            zeit.abPunkt = P.takt;
+            // die Punkte danach und die Spur nach ihm galten den alten Akten (die Spur am Punkt selbst bleibt: ihr Schritt ist derselbe)
+            e.punkte.length = p + 1;
+            for (let k = P.takt + 1; k <= alt; k++) if (e.spurT[k % GAU_SPUR] === k) e.spurT[k % GAU_SPUR] = -1;
+        } else {
+            zeit.abNull = !!e.g;
+            e.g = K.gauAnfang(e.F, msg.saat);
+            e.spurUnten = 0;
+            e.spurT.fill(-1);
+            e.punkte.length = 0;
+        }
     }
+    // ein Punkt je GAU_PUNKT.takte Takte, nachdem die Akte seines Takts wirkten (der Lauf und jeder Punkt stehen nach `gauBis`)
+    const punkt = () => {
+        const k = e.g.z.takt;
+        if (k % GAU_PUNKT.takte || (e.punkte.length && e.punkte[e.punkte.length - 1].takt >= k)) return;
+        const p0 = performance.now();
+        e.punkte.push({ takt: k, aktN: e.g.aktN, akte: zeilen.slice(0, e.g.aktN), bytes: K.gauPack(e.g) });
+        if (e.punkte.length > GAU_PUNKT.zahl) e.punkte.shift();
+        zeit.punktMs += performance.now() - p0;
+    };
     const [r0, von] = [performance.now(), e.g.z.takt];
     // Takt für Takt derselbe Lauf wie `gauBis` am Ziel (je Takt wirken die Akte bis zu ihm), jeder Takt in die Spur
     K.gauBis(e.g, e.g.z.takt, akte);
     merke();
-    while (e.g.z.takt < msg.takt) (K.gauBis(e.g, e.g.z.takt + 1, akte), merke());
+    punkt();
+    while (e.g.z.takt < msg.takt) (K.gauBis(e.g, e.g.z.takt + 1, akte), merke(), punkt());
     e.akte = zeilen;
     zeit.rechenMs = performance.now() - r0;
     zeit.takte = e.g.z.takt - von;
