@@ -1,0 +1,110 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.481",
+  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 6.01,
+   "deckung": 0.0556,
+   "taeter": {
+    "Leib bewohner": 0.0503,
+    "bauSatz": 0.0052
+   },
+   "leib": {
+    "deckung": 0.0503,
+    "taeter": {
+     "Leib bewohner": 0.0503
+    }
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 12.02,
+  "gestalt": [
+   "fahrzeug_limousine 5471"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   843.337,
+   57.472,
+   447.535
+  ],
+  "blick": [
+   0.19542,
+   -0.05849,
+   -0.97897
+  ]
+ },
+ "seitenfehler": 0,
+ "leiber": {
+  "nahM": 6,
+  "n": 4,
+  "halb": 0,
+  "teile": 27,
+  "ganz": true,
+  "fehlt": []
+ },
+ "bild": {
+  "w": 1280,
+  "h": 720,
+  "mittel": 171.8,
+  "sigma": 50.9,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 1,
+  "gewaehlt": 0,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     843.337,
+     57.472,
+     447.535
+    ],
+    "rot": [],
+    "ms": 2342
+   }
+  ],
+  "ms": 2342
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Leib im Vordergrund 5.0 % (Leib bewohner 5.0 %) · Leiber näher als 6 m: 4 von 4 ganz (27 Teile) · Ziel Blickziel im Bild frei 12.02 m · Luma 171.8 σ 50.9 schwarz 0.0 % weiß 0.0 % · Stand 18.546.481 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen",
+ "rot": [],
+ "urteil": "GRÜN"
+}
