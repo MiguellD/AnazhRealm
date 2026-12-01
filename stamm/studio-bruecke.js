@@ -705,7 +705,9 @@ class AnazhRealm_studio_bruecke {
     // Das Rezept eines Presets (aus dem Studio-Buch) — die EINE Rezept-Quelle fuer den Blueprint.
     _foundryRecipeFor(preset) {
         const f = this._foundry;
-        return f && f.recipes ? f.recipes[preset] || null : null;
+        if (!(f && f.recipes)) return null;
+        // das Buch ist eine Funktion: die Art aus der Saat trägt der Leser durch die Tür ein (`_artDerSaat`)
+        return f.recipes[preset] || f.recipes[this._artDerSaat(preset)] || null;
     }
     // DER EINE ABRUF DES STUDIO-FADENS (w28-foundry-frueh): synchron. KEIN ABRUF DES FADENS STEHT HINTER DER SEITE AN — jede
     // ASYNCHRONE Antwort an einen Faden (fetch, import() von http) hält Chrome, bis sein Code-Cache-Faden im Browser-Prozess

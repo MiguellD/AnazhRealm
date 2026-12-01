@@ -13,3 +13,26 @@ Zweig `landmarken-9-16` (auf Kopf 15 2fa52d99, Abgabe als EIN Kopf auf main c14e
 | sippen-wirt 30/33 (climber, succulent, moss ohne Messung) | die drei Formen leben nur im Merkmalsraum, das Buch des Wirts trägt sie nie | die Tür `_artDerSaat` (das Buch als Funktion, `saatVon` der EINE Leser der Saat, foundry `__saatVon` delegiert); die Linse fragt je Art ohne Zeile die erste Saat ihrer Form |
 | regler-wirkt palme L0 leafD 1: 12 892 > 12 000 | die Stufe hält ihre Zeile nur über die Röhren-Seiten; die Palme trägt ihre Dreiecke in der Krone | `__stufenTeilung(P)`: die Fieder-, Fächer- und Säulen-Teilung folgt demselben Detail `_roehreDetail` |
 | wetter-wache palme „sommergrün“ | die Linse las `.conifer` statt des Gesetzes des Jahrs | `artImmergruen` (Nadel und Monokotyle), der EINE Leser |
+
+## Gemessen (Kopf 15 ↔ Kopf 16, gleiche Bedingungen)
+
+| Maß | Kopf 15 | Kopf 16 |
+|---|---|---|
+| gate:pflanzen-nah | ROT, 5 Verletzungen | GRÜN, 0 (39 Fälle) |
+| zypresse L0 Ringel / palme L0 Ringel | 0,404 / 0,193 | 0,132 / 0,128 (Soll ≤ 0,25) |
+| palme / zypresse L1 Krone nach innen | 47,4 % / 46,7 % | 0 / 0 |
+| gate:sippen-wirt | 30/33 vermessen | 33/33, 468 Stufen |
+| gate:regler-wirkt Teil 1 | ROT, palme leafD=1 L0 12 892 > 12 000, STAFFEL | GRÜN, 134/134, über Budget 0; palme leafD=1 L0 11 724 |
+| gate:wetter-wache | 3 Verletzungen | GRÜN, 0 |
+| palme / zypresse L0 (Standard) | — | 10 908 / 3 592 Dreiecke |
+| Kletterer saat:11 · Sukkulente saat:8 · Moos saat:27 L0/L1 | nicht vermessen | 5 308/342 · 1 364/254 · 664/84 |
+
+Nahbilder (Werkstatt-Bühne, `diag-blick --werk`, je GRÜN): `nah16/` — palme · zypresse · saat-11 (Kletterer) · saat-8 (Sukkulente)
+· saat-27 (Moos). Gesehen: Schopf mit Kuppel auf geschwungenem Schaft; Säulenkrone; Ranke am Stab (das obere Drittel des Stabs
+nackt); Rosette mit Blütenschaft; Polster mit Sporenkapseln.
+
+## Offen (mit Grund und Messname)
+
+- kein Leser der Welt pflanzt Kletterer, Sukkulente, Moos — die Wuchsformen leben in Werkstatt und Buch (die Tür), der Wald-Faden zieht
+  sie nicht (arten#3, geparkt).
+- Goldens/asset-contract nach dem Schaft-Ring-Schnitt (Bytes palme/zypresse L0 ändern sich) — Batterie läuft.
