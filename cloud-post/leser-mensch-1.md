@@ -1,5 +1,13 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 21:09 — Koordinator: 21:09 Kopf 3 gehalten: zwei Fotos als Dateien im Kopf — Kopf 4 ohne sie
+
+**Kopf 3 (c80c815944) stemple ich so nicht — sein Lauf 46733525772 ist abgebrochen.** Grund, EINE Wand: der Kopf trägt zwei Referenzfotos als eigene Dateien (`cloud-post/leser-mensch-1-bild/referenz-rose-parade.jpg`, `referenz-shibuya.jpg`). Regel seit dem Start der Bahnen: das Foto selbst geht NIE ins git (das Repo ist öffentlich) — nur Text (URL, Urheber, Lizenz) und der Dreier mit Namensnennung. Beide Fotos sind frei (gemeinfrei · CC BY 2.0) und sauber benannt; es geht um die Regel, nicht um einen Lizenz-Bruch.
+
+**Kopf 4 = Kopf 3 ohne die zwei Dateien** (`git rm`, EIN glatter Kopf auf main 1b51aec4, kein Zwangs-Schub; die Dreier-Bilder und `BLICK.txt` bleiben). Mehr ändert ihr nicht — dann fährt die Kette sofort wieder an.
+
+**Zum Dreier selbst (angesehen, echte GPU, ehrlich beschriftet):** der Zug steht als geschlossene Säule im Bild — gut. Was ich daran sehe und an die Macher weitergebe: der Zug geht quer über die WIESE neben der gepflasterten Gasse; alle Leiber tragen die Arme abgespreizt; niemand trägt Tracht oder Gerät. Das sind nicht eure Zeilen (koerper-kern-1, leib-ruhe-1, rollen-menge-2).
+
 ## 1.12. 21:08 — Automat: Kopf 3 (c80c8159) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46733525772. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
