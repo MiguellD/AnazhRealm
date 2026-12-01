@@ -637,6 +637,42 @@ async function menschBuehnen() {
             decke("_bewohnerGang", (alt) => (b) => (alt.call(r, b), b.tempoBand > 0 && (b[b.gangTempo != null ? "gangTempo" : "tempo"] = b.tempoBand), undefined)); // prettier-ignore
             for (const b of liste) r._bewohnerGang(b);
         }
+        // DAS TEMPO SEINES AKTS (rollen-menge-2 — VK-V „die Stunde ohne Vorgeschichte“, werkort): seit der Satz die Last trägt (der
+        // Korb des Einkaufs, Siedlung/leib `LEIB_LAUF.last`), ist das Tempo eine Funktion von (Satz, Akt) — je Schritt des Tags zählt
+        // die Linse, wer das Tempo eines ANDEREN Akts geht (mit Last ↔ ohne): das Gedächtnis eines Lesers, nie das Gesetz der Uhr.
+        // Täter (Selbsttest): der Stand vor dem Schnitt — die Kante des Akts (`_bewohnerZiel`) schreibt kein Tempo, nur der
+        // gezeichnete Leib (`_bewohnerGemuet`) tat es: wer ungesehen einkaufte, ging das Tempo ohne Korb
+        if (hat("bewohner-akt-tempo"))
+            decke("_bewohnerZiel", (alt) => function (b, ...a) {
+                const g = r._bewohnerGang;
+                r._bewohnerGang = () => undefined;
+                try {
+                    return alt.call(r, b, ...a);
+                } finally {
+                    r._bewohnerGang = g;
+                }
+            });
+        const aktTempo = { n: 0, max: 0, wer: [] };
+        const aktTempoMessen = () => {
+            const LL = A.LEIB_LAUF;
+            const gesetz = (b, d, akt) => {
+                const kg = LL.last.akt[akt];
+                const satz = { krank: b.krank, last: kg > 0 ? kg : null, wunde: b.wunde, ersatzglied: b.ersatzglied };
+                return KC.leibSatzTempo(KC.leibGehen(b.beinL) * KC.leibKoennen(d).lauf, satz);
+            };
+            let n = 0;
+            for (const b of liste) {
+                const v = b.gangTempo != null ? b.gangTempo : b.tempo;
+                if (!b.koennen || !(v > 0) || !b.genom) continue;
+                const d = Object.assign({}, r._dialsAusGenom(b.genom), { age: b.genom.alter });
+                const anders = b.akt === "einkauf" ? "arbeit" : "einkauf";
+                if (Math.abs(v - gesetz(b, d, b.akt)) <= 1e-9 || Math.abs(v - gesetz(b, d, anders)) > 1e-9) continue;
+                n++;
+                if (aktTempo.wer.length < 3) aktTempo.wer.push(`${wer(b)} im Akt ${b.akt} ${q3(v)} m/s ↔ ${q3(gesetz(b, d, b.akt))}`);
+            }
+            aktTempo.n++;
+            aktTempo.max = Math.max(aktTempo.max, n);
+        };
         // DAHEIM AM WERK (mensch-zahlen, der Griff von `binden`): wessen Werk sein eigenes Haus ist (Beruf = Rolle, kein Posten),
         // der trägt den Stand seines Werks nie als Abend oder Tisch — der Abend daheim sitzt vor der Tür, der Tisch daheim ist
         // drinnen (koerper `tagesPlan` ohne Ort)
@@ -1183,6 +1219,7 @@ async function menschBuehnen() {
                 continue;
             }
             z.alsLeib = Math.max(z.alsLeib, L.filter((g) => g.visible && !g.userData._drinnen).length);
+            aktTempoMessen();
             // die Soll-Orte: am Ort (≤ 1,5 m, gezeichnet) · drinnen (an der Tür) · unterwegs (sein Weg zu DIESEM Soll begann
             // eben oder schrumpfte um die Hälfte dessen, was sein Tempo seit dem letzten Ereignis trägt)
             for (const b of planFn ? liste : []) {
@@ -1302,6 +1339,7 @@ async function menschBuehnen() {
             stationen: stationen.length,
             satzGang: gang.schlupf(),
             koennen: koennen.zahl(),
+            aktTempo,
             daheimWerk: daheimWerk(),
             haltung,
             gestalt,
@@ -2581,6 +2619,11 @@ function menschUrteil(name, z, soll) {
             kn.bezugN >= 10 && Math.abs(kn.bezug - 1) <= kn.bezugTol,
             `der Bezugs-Leib des Gangs ist nicht der erwachsene Median: ${kn.bezugN} Erwachsene der Liste laufen mit 30 J im Median ${kn.bezug} des Bezugs (Soll 1 ± ${kn.bezugTol}; koerper KOENNEN_BEZUG)`
         );
+        const at = z.aktTempo || { n: 0, max: "ungemessen", wer: [] };
+        soll(
+            at.n >= 100 && at.max === 0,
+            `das Tempo folgt nicht dem Akt: bis ${at.max} Bewohner je Schritt gehen das Tempo eines anderen Akts über ${at.n} Schritte des Tags (${at.wer.join(" · ")}) — die Kante des Akts schreibt es, nicht der Blick`
+        );
         const dw = z.daheimWerk || { n: 0, falsch: "ungemessen", wer: [] };
         soll(
             dw.n > 0 && dw.falsch === 0,
@@ -2674,6 +2717,7 @@ module.exports = {
             ["bewohner-gleiten", /der Satz gleitet/],
             ["bewohner-koennen", /das Können trägt den Gang nicht/],
             ["bewohner-bezug", /der Bezugs-Leib des Gangs ist nicht der erwachsene Median/],
+            ["bewohner-akt-tempo", /das Tempo folgt nicht dem Akt: bis [1-9]\d* Bewohner/],
             ["bewohner-abendstand", /daheim am Werk/],
             ["bewohner-haltung", /die Haltung des Stands im Satz/],
             ["bewohner-gestalt", /die Gestalt des Stands im Satz/],
