@@ -1,0 +1,8 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 10.9 s · am Messort stadt-voll (ego) nach 10.9 s, 221 Takte, Anlauf stand
+@@ 11 s · Straßenleben: Lokale 1, Läden und Stände 22, Bewohner 1357 (Berufe 27), Trachten 2, Kulturen 4 von 32
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
