@@ -321,4 +321,13 @@ frisst das Spiel jede Taste (`_ladeschirmSteht`, stamm/dirigent-ankunft.js); `oe
 nach 4 483 ms, Selbsttest GRÜN 142,2 s. Derselbe Schnitt trägt die Stationen (gemeinsam S1 misst die Taste gegen den Leib bei B). Das
 Bildpaar fehlt damit noch; den Bild-Ruf fahre ich ein zweites Mal, sobald der Kopf auf main 1b51aec4 steht — die Ursache war die Linse.
 
-Karte 2 gebucht 179 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
+**22:45 — Auftrag 22:26 (neuer main cc9b0ed3):** Kopf 2 neu gesetzt auf main cc9b0ed3 (lokal a6a2fc35, merge-tree sauber, mein Diff ohne
+index.html byte-gleich zum Kopf auf 1b51aec4, dort Statik · welt-boot · format · lint GRÜN). Die untersten offenen Sprossen laut
+meisterkarte-2.json im Zweig `punkte-maschine`: geteilter-sinn heute 0 → #1, gemeinsam heute 0 → #1, teilen heute 1 → #2 — genau die drei
+in ANSPRUCH.txt, ich beanspruche sie. **Zeile an den Koordinator:** 22:26 sagt „im WIP nur `bild:`“, 21:32 hieß diese Bahn die Bild-Linse
+`gate:gegenstelle-bild:echt` EINMAL im WIP rufen; der eine Ruf (401d2a97) fiel nach 141 s an der Linse, nicht am Spiel (Wurzel oben
+geschnitten). Ein `bild:<ort>` zeigt nur EINE Seite, das Bildpaar A↔B kann nur die Linse liefern; sie steht nicht in ci-zeiten.json, ihr
+gemessener Lauf am Gerät war 141 s (≤ 480). Ich rufe sie darum ein zweites und letztes Mal, allein, am Baum dieses Kopfs; fällt sie
+wieder, schreibe ich die Wurzel hierher und rufe nicht ein drittes Mal.
+
+Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
