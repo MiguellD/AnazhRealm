@@ -18,13 +18,22 @@ ein Werk unter der Frist der Bau-Arbeit), die Geraden vieler Türen bündeln sic
 `S.gang` ist dieses gebündelte Feld (das rohe heißt `S.gangRoh`) — die Station liest, was der Boden zeichnet.
 
 DER DIFF DER STATION (drei Stellen, kein Soll berührt):
-1. Die Zellen: der Stand UND das Gedächtnis jedes Orts im Register (`S.gang`), je Zelle in der Stufe, die der Boden zeichnet
-   (`_trittStufe(_trittZahl(x, z))` — derselbe Leser wie Wiese, Boden-Stoff und Rad), statt nur der Zeilen des Stands.
+1. Die Zellen: der Stand UND das Gedächtnis DES gemessenen Orts (`S.gang`, derselbe Ort, dessen Bewohner die Linien und die
+   Leiber stellen), je Zelle in der Stufe, die der Boden zeichnet (`_trittStufe(_trittZahl(x, z))` — derselbe Leser wie Wiese,
+   Boden-Stoff und Rad), statt nur der Zeilen des Stands. Eine Menge für Zellen und Linien: der erste Stand dieses Kandidaten nahm
+   die Zellen JEDES Orts im Register binnen 400 m und die Linien nur des nächsten — am Dorf (Werkbank 2.12., Ort -4,-4, 51 Bewohner,
+   60 Tage Gang) 1 913 von 4 640 Zellen auf Linien = 41,2 %, 2 404 Zellen von 362 fremden Bewohnern ohne eine Linie. Eine Menge
+   (der Ort S): 1 913 von 2 236 = 85,6 %; zur Probe beide Mengen über alle Orte (Zellen und Linien aller 413): 3 503 von 4 640 = 75,5 %.
 2. Die Spieltage („nach 30 Spieltagen“, feld richter): der Gang, den der Boden trägt = Welt-Uhr + `TRITT.gedaechtnisTage`; beide
    stehen getrennt im Befund (`uhr`, `gedaechtnis`). Die Zahl ist kein Etikett: dieselbe Konstante steht im Faktor jeder Zelle
    (`_trittGangFaktor`), ändert man sie, ändern sich Stufe und Zählung.
 3. Der Täter-Satz nennt beide Quellen mit Datei.
 Das Soll (Pfad-Pixel auf Kürzesten-Weg-Linien ≥ 70 %, Leiber ≥ 100) und die Geometrie der Linien bleiben unberührt.
 
-MESSUNG: siehe Rumpf des Vorprüf-Kopfs (Station nicht am GTX gefahren — die Cloud trägt keine GPU; die Zahl der Lauf-Funktion
-`pfade()` am Kopf in der Werkbank steht dort mit Ort und Zeit).
+MESSUNG (Werkbank, swiftshader, Chrome 148, Stamm = Zweig k4-boden des Kopfs, 2.12. ~00:00 UTC; die Lauf-Funktion `pfade()` dieser
+Station wörtlich, `{ R: 400 }`): Messort stadt-voll, Siedlung d:7@836,438 (dieselbe wie die Akten), 1 357 Bewohner, 2 959 Linien,
+das Werk des Zugs am Ende (`gangWerk` leer, `S.gang` 30 689 Zellen).
+  vorher (Station am Zweig `punkte-maschine`, derselbe Zustand): 0 von 0 Zellen, pfad_pct —, Spieltage 0.
+  nachher (dieser Diff): 23 988 von 24 551 Zellen auf Linien = pfad_pct 97,7 (Soll ≥ 70) · leiber 1 357 (Soll ≥ 100) · Gang der
+  Leiber 60 Spieltage (Welt-Uhr 0 + Gedächtnis 60; verlangt 30).
+Am GTX nicht gefahren (die Cloud trägt keine GPU); der Richter am Gerät liest dieselbe Funktion.
