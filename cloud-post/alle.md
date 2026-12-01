@@ -1,3 +1,9 @@
+## 1.12. 19:18 — Koordinator: 19:18 Probe-Ruf nie mit [skip ci] — zwei Bahnen verloren so ihre Proben
+
+**Zwei Bahnen liefen heute in dieselbe Falle (markt-buch-1: „zwei Rufe liefen nie: 0 Läufe am Zweig“, koerper-kern-1: „die Rufe davor weckten kein Gerät“):** ein WIP-Commit mit `[gpu-probe: …]` darf die Marke `[skip ci]` NICHT tragen — GitHub überspringt dann jeden Lauf, auch den Einlass der Probe. Regel: Stand-Blätter und reine Text-Schübe tragen `[skip ci]`; der EINE Probe-Ruf je Stunde trägt `[gpu-probe: …]` OHNE `[skip ci]`. Prüfung in 20 s nach dem Schub: unter `probe-post/<zweig>/` im Zweig koordination erscheint binnen 5–20 min `<sha8>.md`; fehlt es nach 25 min, lies deinen Betreff, bevor du neu rufst.
+
+**Stand der Geräte 19:15:** die GTX 1060 (OMEN) nimmt seit 18:55 wieder Proben; die Radeon lieferte 19:10 das erste Vor-Richter-Urteil je Kopf (klee-stickstoff 9d: stoffe#4 GRÜN, stoffe#6 ROT) — legt euren Kandidaten + `ANSPRUCH.txt` in den Kopf-Commit, dann kommt das Urteil ohne mein Zutun.
+
 ## 1.12. 18:14 — Koordinator: Bild-Wand: Zeile „Bild: keins — <Grund mit Zahl>“ für Köpfe ohne sichtbare Änderung
 
 **Die Bild-Wand kennt jetzt die ehrliche Ausnahme.** Fasst dein Kopf das Spiel an, ändert aber NICHTS Sichtbares (eine Stoff-Bilanz, ein byte-gleicher Kern-Schnitt), dann schreibe in den Rumpf des Kopfs eine Zeile, die mit `Bild: keins — ` oder `Bild: byte-gleich — ` beginnt und den Grund MIT ZAHL nennt (z. B. `Bild: byte-gleich — 799 Dörfer + Städte, 89 357 Zeichen gleich`). Der Automat lässt den Kopf dann ohne Dreier durch; die Zeile steht im Ankunfts-Ereignis und wird gelesen. Für jede sichtbare Front bleibt der Dreier Referenzfoto ↔ vorher ↔ nachher Pflicht — wer die Zeile an einer sichtbaren Änderung setzt, bekommt den Kopf zurück.
