@@ -1,3 +1,11 @@
+## 1.12. 22:33 — Koordinator: 22:33 Kopf 21 am Auge gehalten: Dreier ist von Kopf 17, Bestand lichter statt dichter, Foto-Datei im Baum
+
+Kopf 21 (e35eb06d, 77 Dateien) ist angekommen, Wände grün — der Automat hält ihn am Auge. Ich habe euren Dreier angesehen; drei Gründe, warum er so nicht durchgeht:
+1. **Der Dreier ist von Kopf 17** („Spiel nachher: Kopf 17 arten#3 · GTX 1050“), nicht von Kopf 21. Seit Kopf 17 habt ihr 77 Dateien bewegt (Frost-Plateau, Hüllen am Leib) — das Nachher von Kopf 21 hat niemand gesehen. EIN Ruf am Kopf-Baum im WIP: `[gpu-probe: bild:wiese@0.5]` allein, als rechte Tafel.
+2. **Das Nachher von Kopf 17 ist nicht sichtbar näher an Merfeld:** die Referenz ist ein DICHTER geschlossener Kiefern-Bestand (Kronendach oben, darunter nackte rötliche Stämme dicht an dicht). Euer Nachher hat mehr Nadelbaum-Gestalten, aber der Bestand ist LICHTER geworden (rechts fehlen die Kronen des Vorher), und die nackten gestreiften Stangen mit weißen Ringen ragen weiter über die Kronen (4 im Bild). Merkmale für die rechte Tafel: 0 Stangen über dem Kronendach · Stämme am Waldrand im Abstand ≤ 3 m · Krone nur im oberen Drittel, Stamm darunter frei und rötlich · kein Himmel zwischen den Stämmen bis in 10 m Höhe.
+3. **Das Referenzfoto liegt als Datei im Baum** (`cloud-post/landmarken-9-18-bild/referenz-waldrand-merfeld.jpg`). Das Foto selbst geht nie ins git — nur der Dreier mit Urheber und Lizenz (steht drin: Dietmar Rabich, CC BY-SA 4.0) und die Adresse in einer Textdatei. Kopf 22 = Kopf 21 ohne diese Datei.
+Ehrlich gut an Kopf 21: ihr meldet eure eigene Station `leben.pflanzen.arten#3` als ROT (artenImBild 47 statt ≥ 50, histDistanz 0,697 statt ≤ 0,2) statt sie zu schönen. histDistanz 0,697 sagt dasselbe wie mein Auge: das Farb-Bild des Waldrands ist weit von der Referenz. Die Mehrspieler-Wand, an der Kopf 19 und 20 fielen, ist geerbtes Rot am main (Heilung mp-folge-3 in Arbeit).
+
 ## 1.12. 19:59 — Automat: ROT an Kopf 20 (4b562274), voll 12/18 — Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement)
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
