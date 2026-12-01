@@ -1,44 +1,44 @@
 {
  "art": "glaette",
- "sekunden": 52.1,
+ "sekunden": 50.2,
  "uhrS": 84,
  "schritte": [
   [
    "anfang",
-   39.1
+   38.2
   ],
   [
    "k4-geh",
-   4.5
+   4.3
   ],
   [
    "k4-fahrt",
-   8.5
+   7.7
   ]
  ],
  "offen": [],
  "fehler": {},
  "strom": {
-  "bloecke": 70,
-  "bilder": 173,
+  "bloecke": 66,
+  "bilder": 178,
   "seiten": 1,
   "fehler": 0,
   "verloren": 0
  },
  "glaette": {
   "k4-geh": {
-   "n": 55,
-   "frame": 83.69,
-   "p99": 108.85,
-   "max": 108.85,
-   "ueber33": 50,
-   "ueber100": 1,
-   "takt": 73.15,
-   "vram": 143.7,
-   "gpu": 21.45,
+   "n": 61,
+   "frame": 66.93,
+   "p99": 83.54,
+   "max": 83.54,
+   "ueber33": 48,
+   "ueber100": 0,
+   "takt": 66.75,
+   "vram": 142.8,
+   "gpu": 15.74,
    "gpuN": 10,
-   "befehle": 112,
-   "dreiecke": 283205,
+   "befehle": 117,
+   "dreiecke": 283210,
    "voll": 0,
    "halt": false,
    "last": 0,
@@ -60,18 +60,18 @@
    }
   },
   "k4-fahrt": {
-   "n": 38,
-   "frame": 125.55,
-   "p99": 159.07,
-   "max": 159.07,
-   "ueber33": 38,
-   "ueber100": 6,
-   "takt": 112.27,
-   "vram": 149.2,
-   "gpu": 26.98,
+   "n": 36,
+   "frame": 150.59,
+   "p99": 209.3,
+   "max": 209.3,
+   "ueber33": 36,
+   "ueber100": 5,
+   "takt": 136.44,
+   "vram": 164.9,
+   "gpu": 25.44,
    "gpuN": 10,
-   "befehle": 153,
-   "dreiecke": 657518,
+   "befehle": 192,
+   "dreiecke": 603546,
    "voll": 0,
    "halt": false,
    "last": 0,
