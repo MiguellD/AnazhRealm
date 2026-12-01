@@ -1,6 +1,6 @@
 // AnazhRealm — markt-core.js: DAS BUCH DES MARKTS (Meisterkarte 2 mensch.wirtschaft.markt#2 · stoffstrom#2, 1.12.2026).
 //
-// Die Ware als Gesetz: elf Waren einer vorindustriellen Siedlung, je Ware ihre Herkunft (der Beruf, der sie herstellt, oder ihr
+// Die Ware als Gesetz: dreizehn Waren einer vorindustriellen Siedlung, je Ware ihre Herkunft (der Beruf, der sie herstellt, oder ihr
 // Rezept aus anderen Waren), ihr Tagesbedarf je Kopf, ihr Bestand am Markt und ihr PREIS als Funktion der Knappheit. Das Buch ist
 // reine Funktion, ohne Welt-Zugriff: `marktOrt` legt den Markt einer Siedlung aus dem an, was sie trägt (die Köpfe je Beruf, die
 // Esser, die Stände), `marktFassen` führt ihn auf dem Raster eines Tags bis zur Stunde der Welt (der Markt
@@ -12,7 +12,7 @@
 // DREI WAREN SIND KÖRPER DER WELT (physisch): Kraut, Eisen und Fleisch gehen als Kisten vom Werk über den Wagen an den Stand (koerper
 // `bestandHalter` · `bestandAnkunft`, Meisterkarte 2 markt#1 · handel#1). Ihr Gesetz der Herstellung steht HIER (`HERSTELLUNG`, bis
 // markt-buch-1 koerper `BESTAND_GESETZ.herstellung`), ihre Menge trägt der Halter des Stands — das Buch liest sie (`marktPhysisch`) und
-// gibt ihr denselben Preis wie jeder anderen Ware. Die übrigen acht trägt das Buch selbst, verteilt auf die Stände (`staende`).
+// gibt ihr denselben Preis wie jeder anderen Ware. Die übrigen zehn trägt das Buch selbst, verteilt auf die Stände (`staende`).
 //
 // DIE BÄNDER (LEHREN, Quelle je Zahl):
 //  · PREIS AUS KNAPPHEIT: die Tafel von King/Davenant (Davenant 1699, „An Essay upon the Probable Methods of Making a People Gainers
@@ -32,8 +32,14 @@
 //    vier Köpfe (Bairoch: rund 80 % der Menschen auf dem Feld, koerper BESTAND_GESETZ.mahl).
 //  · FLEISCH: 72 lb ≈ 33 kg je Kopf und Jahr (Gregory King 1696, England) = 0,09 kg am Tag.
 //  · SALZ: ≈ 20 g je Kopf und Tag im Mittelalter (Kurlansky 2002 nennt 40–70 g samt Pökeln: Band 0,02–0,07 kg).
+//  · GERSTE → BIER (die Assize of Bread AND Ale, 1266: das Bier folgt dem Preis der Gerste wie das Brot dem des Weizens): der Haushalt
+//    von Clare 1333/34 braute je Quarter Gerste (8 Bushel ≈ 175 kg) rund 60 Gallonen Ale (≈ 270 l) — 1,56 l je kg; Slavin rechnet
+//    35 Gallonen starkes + 60 schwaches Ale = 95 Gallonen (2,5 l je kg): Band 1,5–2,6. Der Trunk je Kopf: Bennett (Ale, Beer and
+//    Brewsters, 1996) nennt für die besseren Bauernhaushalte des 14. Jh. kaum 0,5 l am Tag, das späte 14. Jh. rund drei Pints
+//    (1,7 l): Band 0,5–1,7, das Buch 1 l (≈ 1 kg).
 // ANGENOMMEN (ohne äußere Zahl, benannt): der Horizont der Erwartung 14 Tage, die Reichweite des Markts 3 Tage, die Grundpreise
-// relativ zum Korn, Brennholz 3 kg je Kopf und Tag (≈ 1,1 t im Jahr), Tuch 2 kg je Kopf und Jahr, Wolle → Tuch 0,8.
+// relativ zum Korn (Gerste 0,7 des Weizens), Brennholz 3 kg je Kopf und Tag (≈ 1,1 t im Jahr), Tuch 2 kg je Kopf und Jahr, Wolle →
+// Tuch 0,8, der nasse Treber 0,4 kg je kg Bier (das Wasser der Würze ist der Rest der Erhaltung), der Lohn des Brauens 0,1.
 //
 // GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte der Gestalt, keine Gestalt, kein Welt-Zustand.
 (function (root) {
@@ -72,6 +78,8 @@
             schwund: Object.freeze({ backverlust: 0.27 / 1.35 }),
             herkunft: Object.freeze({ kopf: 0.6 }),
         }),
+        gerste: Object.freeze({ bedarf: 0, basis: 0.7, feld: true, herkunft: Object.freeze({ kopf: 0.7 }) }),
+        bier: Object.freeze({ bedarf: 1, lohn: 0.1, rezept: Object.freeze({ gerste: 0.64 }), beigabe: Object.freeze({ wasser: 0.76 }), schwund: Object.freeze({ treber: 0.4 }), herkunft: Object.freeze({ kopf: 1.25 }) }), // prettier-ignore
         kraut: Object.freeze({ bedarf: 0, basis: 0.6, feld: true, physisch: true }),
         fleisch: Object.freeze({ bedarf: 0.09, basis: 4, physisch: true }),
         eisen: Object.freeze({ bedarf: 0, basis: 12, physisch: true }),
@@ -117,6 +125,8 @@
         Object.freeze({ lehre: "kohle", was: "Ausbeute Holz → Kohle", min: 0.12, max: 0.25, quelle: "FAO 1983: Erdmeiler 15 %, Ziegelofen 20 %; Unasylva 1:4–1:8" }), // prettier-ignore
         Object.freeze({ lehre: "fleisch", was: "Fleisch je Kopf und Jahr (kg)", min: 25, max: 40, quelle: "Gregory King 1696: 72 lb" }), // prettier-ignore
         Object.freeze({ lehre: "salz", was: "Salz je Kopf und Tag (kg)", min: 0.004, max: 0.07, quelle: "Mittelalter ≈ 20 g, Kurlansky 2002 bis 70 g mit Pökeln; Brot trägt 1,5 %" }), // prettier-ignore
+        Object.freeze({ lehre: "ale", was: "Bier je kg Gerste (l)", min: 1.5, max: 2.6, quelle: "Clare 1333/34: 60 gal je Quarter ≈ 1,56 l/kg; Slavin 95 gal ≈ 2,5 l/kg" }), // prettier-ignore
+        Object.freeze({ lehre: "bier", was: "Bier je Kopf und Tag (l)", min: 0.5, max: 1.7, quelle: "Bennett 1996: Bauernhaushalte 14. Jh. ≈ 0,5 l; spätes 14. Jh. ≈ 3 Pints" }), // prettier-ignore
         Object.freeze({ lehre: "korn", was: "Korn je Kopf und Jahr als Brot (kg)", min: 130, max: 200, quelle: "≈ 150 kg Getreide je Kopf und Jahr (koerper MEHL_GESETZ)" }), // prettier-ignore
     ]);
 
@@ -163,7 +173,8 @@
     }
 
     // DIE KAPAZITÄT je Ware (kg/Tag) aus dem, was die Siedlung trägt: je Beruf seine Köpfe × kg je Kopf (`herkunft`; `kopf` = jeder
-    // Esser — Hof, Garten, Handmühle und Wald liegen beim Haus), der Händler führt die Ware der Ferne ein, so viel der Markt braucht
+    // Esser — Hof, Garten, Handmühle und Wald liegen beim Haus); die Ware der Ferne kommt in JEDEN Ort, so viel er braucht: in die Stadt
+    // mit dem Händler, ins Dorf mit dem Säumer (die Salzstraßen trugen das Salz in jedes Tal — ANGENOMMEN: ohne Engpass, `fernUeber`)
     function kapazitaet(spec, bedarf) {
         const k = {};
         const B = spec.berufe || {};
@@ -172,19 +183,20 @@
             let x = 0;
             if (W.herkunft)
                 for (const beruf of Object.keys(W.herkunft)) x += (beruf === "kopf" ? spec.esser : B[beruf] || 0) * W.herkunft[beruf];
-            if (W.fern) x += (B.haendler || 0) + (B.markt || 0) > 0 ? PREIS.fernUeber * bedarf[w] : 0;
+            if (W.fern) x += PREIS.fernUeber * bedarf[w];
             k[w] = x;
         });
         return k;
     }
 
-    // DER MARKT EINER SIEDLUNG zur Stunde h: spec = { esser, berufe: { Beruf: Köpfe }, staende (Zahl der Stände) }.
+    // DER MARKT EINER SIEDLUNG zur Stunde h: spec = { esser, berufe: { Beruf: Köpfe }, staende (Zahl der Stände, 0 = das Dorf ohne
+    // Stand: sein Buch geht wie jedes — es backt, braut und brennt —, nur verkauft niemand an einer Tafel) }.
     // Der Bestand beginnt auf der Soll-Reichweite (`reichweiteTage` × Tagesbedarf) — der Markt steht im Gleichgewicht, bis ein
     // Eingang (Missernte, Tausch, fehlender Beruf) ihn verschiebt. Die Waren der Stände: Stand i trägt die Waren des Buchs der Reihe
     // nach (`i`, `i + n`, … in der Folge der Namen), dazu die physische seines Halters
     function marktOrt(spec, h) {
         if (!(spec && spec.esser > 0)) throw new Error("MARKT: ein Markt ohne Esser (" + (spec && spec.esser) + ")");
-        if (!(spec.staende >= 1)) throw new Error("MARKT: ein Markt ohne Stand");
+        if (!(spec.staende >= 0)) throw new Error("MARKT: die Zahl der Stände " + spec.staende + " ist keine Zahl ≥ 0");
         const bedarf = tagesBedarf(spec.esser);
         const kap = kapazitaet(spec, bedarf);
         const buchWaren = NAMEN.filter((w) => !WAREN[w].physisch);
@@ -402,6 +414,8 @@
         band("kohle", 1 / WA.kohle.rezept.holz);
         band("fleisch", WA.fleisch.bedarf * 365);
         band("salz", WA.salz.bedarf + WA.brot.bedarf * WA.brot.rezept.salz);
+        band("ale", 1 / WA.bier.rezept.gerste);
+        band("bier", WA.bier.bedarf);
         band("korn", WA.brot.bedarf * WA.brot.rezept.mehl * WA.mehl.rezept.korn * 365);
         // PREIS OHNE KNAPPHEIT → ROT: der Faktor fällt mit der Versorgung, die Tafel steht an ihren Punkten
         if (!(kn(0.5) > kn(0.8) && kn(0.8) > kn(1) && kn(1) > kn(1.2))) bruch.push("knappheit: der Preis fällt nicht mit der Versorgung (Preis ohne Knappheit)"); // prettier-ignore

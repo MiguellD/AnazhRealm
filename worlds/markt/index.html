@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- DIE PRÜFBÜHNE DES MARKTS (markt-buch-1, Meisterkarte 2 mensch.wirtschaft.markt#2 · stoffstrom#2): das Buch markt-core.js
+     rechnet den Markt einer Siedlung (dreizehn Waren, Rezepte mit Erhaltung, Herstellung je Tag, Preis aus Knappheit) — die Regler
+     der Hülle stellen Ernte, Tag, Esser und Stände; die Tafel zeigt Bestand und Preis je Ware und Stand, die Kurve des Brots
+     über die Missernte, und die Lehren des Buchs urteilen (selbsttest). DIE EINE BÜHNE zeichnet den Marktstand der Welt
+     (AnazhHuelle.studio → buehne.werk: fachwerk AUSSTATTUNG.marktstand, der Foundry-Faden, der Stoff und das Licht der Welt).
+     Eigenes Document, eigene strikte CSP wie die Tor-Seite (Import-Map der EINEN Engine, Blob-Faden der Bühne). -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' blob: 'sha256-0GvGmzWavRegxN1My7wRvCLRbft9D2pWirOHv/rDu50='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+/>
+<title>Markt — das Buch der Waren</title>
+<link rel="stylesheet" href="../huelle/huelle.css?v=18.546.483">
+<style>
+body{margin:0;overflow:hidden;background:#07060a}canvas{display:block}
+#ui{position:absolute;top:calc(var(--h-oben) + 8px);left:8px;z-index:300;background:rgba(12,10,8,0.93);padding:9px 11px;border:1px solid #3a3020;border-radius:6px;font-family:monospace;font-size:11px;color:#b9a988;width:330px;max-height:calc(94vh - var(--h-oben));overflow:auto}
+#ui b{color:#f0d9a0;font-size:12px}#ui .h{color:#7a6a4a;font-size:9px;margin:7px 0 2px;letter-spacing:1px}
+#tafel table{border-collapse:collapse;width:100%;font-size:10px}#tafel td,#tafel th{padding:1px 3px;text-align:right}#tafel td:first-child,#tafel th:first-child{text-align:left}
+#tafel th{color:#7a6a4a;font-weight:normal}#tafel tr.knapp td{color:#ff9a6a}#tafel tr.voll td{color:#9fd49a}
+#kurve svg{width:100%;height:90px;background:rgba(255,255,255,0.03)}
+#lehren{font-size:9.5px;line-height:1.45;white-space:pre-line;border-top:1px solid #2a2418;padding-top:5px}
+:root{--h-akzent:#f0d9a0;--h-tinte:#d8c8a0;--h-matt:#7a6a4a;--h-haar:#3a3020;--h-feld:rgba(12,10,8,0.93);--h-knopf:#1e1a12;--h-mono:monospace}
+</style>
+</head>
+<body>
+<div id="ui"><b>MARKT · DAS BUCH DER WAREN</b><div id="sitzung"></div><div id="sliders"></div>
+<div class="h">BESTAND UND PREIS AM TAG (1 kg Korn bei voller Ernte = 1)</div><div id="tafel"></div>
+<div class="h">DER BROTPREIS ÜBER DIE TAGE (die Missernte als Eingang)</div><div id="kurve"></div>
+<div class="h">DIE LEHREN DES BUCHS</div><div id="lehren"></div></div>
+<!-- DIE EINE ENGINE: dieselbe Import-Map, derselbe Bootstrap (three r184 WebGPU) wie index.html der Welt; danach die Luft und
+     das Licht der Welt, das Gesetz der Ausstattung (fachwerk-core.js, die Gestalt des Stands), das Buch des Markts, die Hülle. -->
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js","three/webgpu":"../../vendor/three.webgpu.min.js","three/tsl":"../../vendor/three.tsl.min.js"}}</script>
+<script type="module" src="../../vendor/three-bootstrap.js?v=18.546.483"></script>
+<script src="../../samen-core.js?v=18.546.483" defer></script>
+<script src="../../foundry-core.js?v=18.546.483" defer></script>
+<script src="../../welt-licht.js?v=18.546.483" defer></script>
+<script src="../../markt-core.js?v=18.546.483" defer></script>
+<script src="../huelle/huelle.js?v=18.546.483" defer></script>
+<script src="markt.js?v=18.546.483" defer></script>
+</body>
+</html>

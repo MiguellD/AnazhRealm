@@ -22,5 +22,31 @@ Waren als eigene Quelle in `koerper-core.js` und die „eine Ware der Reihe nach
 
 ## Sprossen (beansprucht)
 
-- `karte2.mensch.wirtschaft.markt#2` — offen, im Bau
-- `karte2.mensch.wirtschaft.stoffstrom#2` — offen, danach
+- `karte2.mensch.wirtschaft.markt#2` — Kandidat steht (cloud-post/markt-buch-1-station/), am Wirt grün gelesen, Station an der GPU offen
+- `karte2.mensch.wirtschaft.stoffstrom#2` — Kandidat steht, am Wirt grün gelesen, Station an der GPU offen
+
+## 1.12. 17:00 UTC — ZWISCHENSTAND
+
+**Geschnitten:**
+- `markt-core.js` (neuer Gesetz-Kern `__marktCore`, §9 FUNKTION): 13 Waren (korn, mehl, brot, gerste, bier, kraut, fleisch, eisen, salz,
+  holz, kohle, wolle, tuch), Rezepte mit Erhaltung (je Rezept hinein = hinaus, benannter Schwund), Herstellung je Tag, Bestand je
+  Stand, Preis aus Knappheit (King/Davenant-Tafel, Jevons außerhalb), Kosten tragen den Preis des Rezepts (Assize of Bread and Ale
+  1266), Missernte als Eingang (`marktErnte`); elf Bänder mit Quelle (`LEHREN`), Selbsttest mit drei Mutanten in gate:studio-vertrag.
+- koerper `BESTAND_GESETZ.herstellung` fällt — die EINE Quelle ist markt-core `HERSTELLUNG` (Absenz-Grep: 0 Leser im Spiel).
+- Der Anschluss: `_bestandAnlegen` legt das Buch jedes bewohnten Orts an (`S.markt`, auch das Dorf ohne Stand), `_marktLesen`
+  nennt Bestand und Preis, `_marktTafel` schreibt vor jedem Tausch die Tafel des Stands ins Tagebuch (`journal.markt-tafel`).
+- Prüfbühne `worlds/markt/` (Regler der Hülle: Ernte-Faktor, ab Tag, Tag der Tafel, Esser, Stände; Tafel, Brotkurve, Lehren).
+- Linse `gate:markt-buch` (B1–B6, fünf Täter beim Namen im Selbsttest; in check:statik, < 1 s).
+
+**Gemessen vorher → nachher** (Werkbank an main abb95ad5 + Kopf, echte Siedlungen, Liste mit `_bewohnerListe`):
+- Stadt „dorf 7 120“ (300 Köpfe, 12 Händler): Stände mit Preis **0 → 12 von 12**, Waren am Markt **1 (fleisch) → 11** mit Preis;
+  Missernte 7/10: Brot 1.328 → 2.02 (+52,1 % in 3 Tagen), nach der Ernte −4,2 %; 12 Tafeln im Tagebuch.
+- Dorf „start“ (89 Köpfe, 0 Stände): Waren im Strom über 7 Tage **1 (kraut) → 11**, hinein 3418.352 · hinaus 3370.352 (bilanz +0,0071).
+
+**Offen mit Adresse:**
+- Der Lauf der Station an der echten GPU (Station nicht gefahren: swiftshader-Absturz des GPU-Prozesses) — Vor-Richter.
+- Das Bild-Dreier (vorher/nachher von der echten GPU, probe-post) — nach dem nächsten WIP-Ruf.
+- Die doppelte Zählung des Mehlbodens (koerper MEHL_GESETZ ↔ Buch) — `karte2.mensch.wirtschaft.energie#2`.
+- Die Kiste der Stadt ohne eigenes Feld und ohne Schmiede trägt kein Kraut und kein Eisen (der Wagen fährt nur im Ort) — `karte2.mensch.wirtschaft.handel#2` (Routen zwischen Orten).
+
+Kopf: (folgt) · Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND

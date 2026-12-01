@@ -237,7 +237,7 @@ function satzUrteil(mutante = null) {
         const K = ctx.__koerperCore, P = A.prototype; // prettier-ignore
         if (mutante === "alt") { const th = K.tagesHaltung; K.tagesHaltung = (akt, rolle) => th(akt, rolle); } // prettier-ignore
         if (mutante === "ohneStufe") { const th = K.tagesHaltung; K.tagesHaltung = (akt, rolle, s) => th(akt, rolle, s && { krank: s.krank, uebung: { haupt: null } }); } // prettier-ignore
-        if (mutante === "einmalRate") { const an = P._bestandAnlegen; P._bestandAnlegen = function (liste) { an.call(this, liste); for (const b of liste) if (b.bestand) Object.defineProperty(b.bestand, "rate", { value: b.bestand.rate, writable: true }); }; } // prettier-ignore
+        if (mutante === "einmalRate") { const an = P._bestandAnlegen; P._bestandAnlegen = function (liste, S) { an.call(this, liste, S); for (const b of liste) if (b.bestand) Object.defineProperty(b.bestand, "rate", { value: b.bestand.rate, writable: true }); }; } // prettier-ignore
         if (mutante === "ohneWetter") P._bewohnerTracht = function (d, T, tuch) { const ov = Object.assign(d, { top: T.top, bottom: T.bottom, shoes: T.shoes }); for (const k of ["topColor", "bottomColor", "shoeColor"]) if (!T.farben.includes(ov[k])) ov[k] = T.farben[Math.max(0, tuch.indexOf(ov[k])) % T.farben.length]; return ov; }; // prettier-ignore
         if (mutante === "ohneZeile") K.leibSatzNamen = () => [];
         if (mutante === "tatOhneKunst") { const th = K.tagesHaltung, taten = Object.values(K.TAGES_GESETZ.rollen).map((R) => R.tat).filter(Boolean); K.tagesHaltung = (akt, rolle, s) => th(akt, rolle, s && taten.includes(akt) ? { krank: s.krank, uebung: { haupt: null } } : s); } // prettier-ignore

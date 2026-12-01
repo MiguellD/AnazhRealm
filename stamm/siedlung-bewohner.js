@@ -1627,8 +1627,9 @@ class AnazhRealm_siedlung_bewohner {
                 b.bestand = KC.bestandHalter("stand", W[i % W.length], h, B.lager.stand, b.same, b.rolle, null);
                 b.bestand.standI = i++;
             }
+        // DAS BUCH GEHT IN JEDEM ORT (stoffstrom#2): auch das Dorf ohne Stand backt, braut und brennt — sein Markt hat nur keine Tafel
         S.markt = null;
-        if (!i) return;
+        if (!liste.length) return;
         const berufe = {};
         for (const b of liste) berufe[b.beruf] = (berufe[b.beruf] || 0) + 1;
         S.markt = MC.marktOrt({ esser: liste.length, berufe, staende: i }, h);
@@ -1637,7 +1638,7 @@ class AnazhRealm_siedlung_bewohner {
     // BESTAND UND PREIS DES MARKTS zur Stunde h (markt-core, Meisterkarte 2 markt#2): das Buch führt den Markt bis zur Stunde
     // (`marktFassen`), die physischen Waren nennt der Wirt aus den Haltern der Stände (koerper `bestandAm`; ihr Tagesbedarf ist das
     // Lager des Stands, er leert sich an einem offenen Tag, `verbrauch.anteil`); das Buch nennt je Ware Preis, Versorgung und Kosten
-    // (`marktPreis`). Ein Ort ohne Stand trägt keinen Markt: null.
+    // (`marktPreis`). Ein Ort ohne Bewohner trägt kein Buch: null.
     _marktLesen(S, h = this._weltStunde()) {
         const M = S && S.markt;
         if (!M) return null;
