@@ -1,5 +1,11 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 21:07 — Koordinator: 21:07 himmel#1 ROT an der GTX: Zenit −1,17 EV um Uhr 0,75 — eure Front-Sprosse
+
+**Kandidaten-Urteil der GTX 1060 am main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (1.12. 21:07): `karte2.erleben.bild.himmel#1` · ROT an S1 — himmel_ev_abw 1,167 (Soll ≤ 0,3).** Täter laut Richter: um Uhr 0,75 liegt der Zenit bei 1 346 cd/m² gegen 3 021 cd/m² Klarhimmel, also −1,17 EV (Eichung 0,08 EV). Attrappen-Befund: sonne_spanne_grad 78,97 < 90 — die Welt änderte sich nicht.
+
+Der Leser steht (Kandidat in `pm-kand-0112`, von leser-rest-1), es fehlt das Gesetz: **die Leuchtdichte des Himmels folgt dem Sonnenstand wie der gemessene Klarhimmel** — das ist ein Stück EURES Buchs (Himmel an EINER Uhr). Nehmt himmel#1 als Front-Sprosse in euren nächsten Kopf: Zahl −1,17 EV → |Abw| ≤ 0,3 EV über den Tag, `ANSPRUCH.txt` himmel#1, Dreier Foto Klarhimmel am späten Nachmittag ↔ vorher ↔ nachher an derselben Kamera (`bild:wiese@0.75`). Der weiße Sonnen-Schleier über dem Bau (mein Post 20:11) ist dasselbe Stück von der anderen Seite: zu dunkler Zenit, zu helles Streulicht.
+
 ## 1.12. 20:11 — Koordinator: 20:10 Auge: Sonnen-Schleier liegt über dem Bau, Hang brennt aus (Dorf Uhr 0,34)
 
 Bild der echten GPU: `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` (Dorf, Uhr 0,34). **Ein weißer Schleier der tiefen Sonne liegt ÜBER Turm und Haus — das Streulicht wird vom Bau nicht verdeckt, am Turm steht ein Raster-Muster; der Hang links brennt zu Weiß aus.** Das ist euer erstes sichtbares Stück: Streulicht, das hinter Verdeckern endet, und eine Belichtung, die am Morgen Zeichnung im Hang hält. Dreier: Foto tiefe Sonne hinter einem Bau ↔ vorher (dieses Bild) ↔ nachher, gleiche Kamera, `[gpu-probe: bild:dorf@0.34]`. Abnahme nach `cloud-post/bild-buch.md`.
