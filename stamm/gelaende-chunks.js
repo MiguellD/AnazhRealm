@@ -3534,7 +3534,13 @@ AnazhRealm.FERN_FARBE = Object.freeze({
 // Der Samen-Baum (samen-core.js, Welle SAMEN) lädt vor jedem Kern: Wald, Wiese und das späte Fachwerk ziehen aus ihm.
 AnazhRealm.FADEN_QUELLE = Object.freeze({
     faden: "voxel-worker.js",
-    kerne: Object.freeze(["vendor/simplex-noise.js", "samen-core.js", "phyto-core.js", "gelaende-core.js"]),
+    kerne: Object.freeze([
+        "vendor/simplex-noise.js",
+        "samen-core.js",
+        "phyto-core.js",
+        "hoehlen-core.js",
+        "gelaende-core.js",
+    ]),
     // (leben · tetrapoda: der Gau-Faden, `_gauFrage` — das Gesetz der Zeit und der Jagd am Feld des Gaus)
     spaet: Object.freeze({
         // die Stoff-Zeile vor dem Fachwerk: sein Technik-Gesetz (TECHNIK) liest T_schmelz beim Namen (schmiede-core `STOFF_GESETZ`)

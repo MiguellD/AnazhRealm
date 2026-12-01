@@ -4939,7 +4939,6 @@
     }
     const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);
     const _lage = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
-
     // In der Kluft (0..1, 1 = Mitte): u in Kluft-Abständen, b die halbe Breite.
     const inKluftO = (o, u, b) => o.clamp01(o.sub(1, o.div(o.abs(o.sub(u, o.floor(o.add(u, 0.5)))), b)));
     // Die Kanten und Klüfte an einer Lage: die Kehle über der Fuge (dunkel), die Oberkante unter der nächsten (hell), die
@@ -9119,6 +9118,15 @@
     // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist Gesetz (`hoehlenMund`): wo die Flanke Fels trägt, hebt ihr
     // Gewicht die Decke über den Boden. Füllt `out` und gibt es zurück.
     const SPALTE_HANG = { hang: 0 };
+    // DAS HÖHLEN-NETZ der Spalte (das Buch der Höhlen, hoehlen-core.js `__hoehlenCore`; karte2.planet.geologie.unterwelt#3): die
+    // Röhren der Gänge und Hallen über (x, z) aus dem Netz der Saat — das Gerüst des Systems, in das Wurm, Kaverne und Halle des
+    // Rauschs münden. Ohne das Buch bricht die Dichte beim Namen (in Main, Faden und Prüfbühne lädt es vor dem ersten Chunk).
+    function hoehlenNetz(L, x, z, surf, base) {
+        const H = globalThis.__hoehlenCore;
+        if (!H) throw new Error("gelaende-core: das Buch der Höhlen (hoehlen-core.js, __hoehlenCore) ist nicht geladen — die Dichte trägt kein Höhlen-Netz");
+        const N = H.netzVon(L.seed, base);
+        return H.netzSpalte(H.netzZelle(N, x, z), x, z, surf);
+    }
     function dichteSpalte(L, x, z, out) {
         const base = L.baseHeight || 0;
         const surf = hoehe(L, x, z, true, SPALTE_HANG);
@@ -9135,13 +9143,15 @@
         out.surf = surf;
         out.wild = wild;
         out.ceilOffset = ceilOffset;
+        out.netz = wild > 0 ? hoehlenNetz(L, x, z, surf, base) : null;
         out.hydroActive = aktiv;
         out.hydroCarve = aktiv ? flussKanal(L, x, z) : null;
         out.lake = aktiv ? seeBecken(L, x, z) : null;
         return out;
     }
     // DIE DICHTE OHNE EDITS an (x, y, z) über der Spalte ctx (> 0 Fels, < 0 Luft): die Fläche − y, Rauheit und Höhle als
-    // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D), danach das Gewässer.
+    // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D; die Röhren des Höhlen-Netzes
+    // als Abstand zur Wand `netzDichte`), danach das Gewässer.
     function dichteBasis(x, y, z, ctx) {
         const surf = ctx.surf;
         let d = surf - y;
@@ -9160,6 +9170,10 @@
                 const hall = n.noise3D(x * 0.0045 + 71.3, y * 0.006 - 12.7, z * 0.0045 + 5.1);
                 const hallCarve = Math.max(0, (hall - 0.5) / 0.5);
                 d -= hallCarve * caveEnv * 72;
+            }
+            if (ctx.netz) {
+                const a = globalThis.__hoehlenCore.netzDichte(ctx.netz, y);
+                if (a < d) d = a;
             }
         }
         if (ctx.hydroActive) d = gewaesserForm(d, y, ctx.hydroCarve, ctx.lake);
