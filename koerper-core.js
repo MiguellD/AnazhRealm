@@ -6875,6 +6875,31 @@
     //    Feld, und der Punkt des Geschehens (`spielGeschehen`) ist eine Funktion der Uhr — sein Kopf folgt ihm (der Wirt,
     //    `_bewohnerKopf`). Leser: der Wirt (`_spielTag`, `_bewohnerSoll` → tagesPlan `orte.spiel`, `_bewohnerKopf`), die Linse
     //    gate:koerper-kern E1–E5. ──
+    // ── DIE GRUPPE (koerper-kern-1, Bild stadt-voll 0,8: „in Gruppen von 2–4 mit Blick zueinander", „der Platz hat Leere und
+    //    Dichte"): wer am Platz steht, steht selten allein — Moussaïd u. a. 2010 (PLoS ONE 5(4) e10047, Toulouse,
+    //    Geschäftsstraße): bis 70 % der Leute gehen und stehen in Gruppen, Paare zuerst, dann Dreier, selten Vierer. `allein` =
+    //    der Anteil der Leute ohne Gruppe, `groesse` = je Größe 2 · 3 · 4 der Anteil der Leute in Gruppen dieser Größe; `rM` =
+    //    der Rand der stehenden Runde von ihrer Mitte (die F-Formation, Kendon 1990: die Stehenden teilen einen Innenraum; Hall
+    //    1966, die persönliche Distanz 0,45–1,2 m: zwei stehen 1,3 m, drei 1,13 m, vier 0,92 m auseinander — über der
+    //    Tür-Freiheit des Wirts, 0,9 m). Leser: der Platz-Stand des Wirts (`kreisStand`, die Runde) und der Ring der Zuschauer
+    //    (`spielProgramm`: Gefährten nebeneinander, zwischen den Gruppen die Lücke). ──
+    var GRUPPE_GESETZ = Object.freeze({ allein: 0.3, groesse: Object.freeze([0.4, 0.2, 0.1]), rM: 0.65 });
+    // DIE GRÖSSE EINER GRUPPE aus einer Zahl u in [0,1): je Größe k ihr Anteil der Leute durch k (eine Gruppe zu viert trägt
+    // vier) — `mitAllein`: die Größe 1 zählt mit (der Ring), sonst nur 2–4 (die Runde, die einer öffnet, der nicht allein steht)
+    function gruppeGroesse(u, mitAllein) {
+        var G = GRUPPE_GESETZ,
+            w = (mitAllein ? [G.allein] : []).concat(
+                G.groesse.map(function (f, i) {
+                    return f / (i + 2);
+                })
+            ),
+            summe = w.reduce(function (a, b) {
+                return a + b;
+            }, 0),
+            r = u * summe;
+        for (var i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i + (mitAllein ? 1 : 2);
+        return mitAllein ? w.length : w.length + 1;
+    }
     var SPIEL_GESETZ = Object.freeze({
         uebungExp: 0.45,
         form: Object.freeze({ lauf: 0.02, ringen: 0.04 }),
@@ -7457,9 +7482,11 @@
             belegt[B2].push([P.ab, ende]);
         }
         // DER RING DER ZUSCHAUER um das Feld (ringM vor seinem Rand, zur Mitte gewandt): jeder Gast steht dort, solange er frei ist
-        // und keinen Gang trägt — der Stand des Rings in der Folge des Loses. Je Seite des Rechtecks so viele Stände, wie standM
-        // trägt, je standM auseinander und mittig; vor jeder Ecke bleibt standM/√2 frei, so halten auch die zwei Stände um die Ecke
-        // standM (bis sport-regeln 3 lief der Ring je 0,9 m über den Umfang, um die Ecke bis 0,64 m)
+        // und keinen Gang trägt — der Stand des Rings in der Folge des Loses. Je Seite des Rechtecks Gruppen (`gruppeGroesse` mit
+        // den Allein-Stehenden, GRUPPE_GESETZ): Gefährten je standM nebeneinander, zwischen zwei Gruppen eine Lücke von zwei
+        // standM, die Reihe mittig; vor jeder Ecke bleibt standM/√2 frei, so halten auch die zwei Stände um die Ecke standM (bis
+        // sport-regeln 3 lief der Ring je 0,9 m über den Umfang, um die Ecke bis 0,64 m; bis koerper-kern-1 Kopf 3 je standM
+        // gleich gereiht: am Bild 0,8 stand die Reihe der Zuschauer wie Puppen im Schaufenster)
         var ring = [],
             rx = L / 2 + S.feld.ringM,
             rz = feld.B / 2 + S.feld.ringM,
@@ -7470,11 +7497,16 @@
             var sd = seiten[q2],
                 laengeS = sd[4] - 2 * eck;
             if (laengeS < 0) continue;
-            var nS = Math.floor(laengeS / sM + 1e-9) + 1,
-                o0 = eck + (laengeS - (nS - 1) * sM) / 2;
-            for (var k2 = 0; k2 < nS; k2++) {
-                var px = sd[0] + sd[2] * (o0 + k2 * sM),
-                    pz = sd[1] + sd[3] * (o0 + k2 * sM);
+            var lagen = [];
+            for (var pos = 0, gN = 0; pos <= laengeS + 1e-9; gN++) {
+                var kG = gruppeGroesse(_tagZahl(s0, "ring:" + q2 + ":" + gN), true);
+                for (var j2 = 0; j2 < kG && pos <= laengeS + 1e-9; j2++, pos += sM) lagen.push(pos);
+                pos += sM; // die Lücke: zwischen zwei Gruppen zwei standM
+            }
+            var o0 = eck + (laengeS - lagen[lagen.length - 1]) / 2;
+            for (var k2 = 0; k2 < lagen.length; k2++) {
+                var px = sd[0] + sd[2] * (o0 + lagen[k2]),
+                    pz = sd[1] + sd[3] * (o0 + lagen[k2]);
                 ring.push({ x: px, z: pz, blick: Math.atan2(-px, -pz) });
             }
         }
@@ -12827,6 +12859,8 @@
         trachtDesTags: trachtDesTags,
         // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
         SPIEL_GESETZ: SPIEL_GESETZ,
+        GRUPPE_GESETZ: GRUPPE_GESETZ,
+        gruppeGroesse: gruppeGroesse,
         spielLeib: spielLeib,
         spielLeistung: spielLeistung,
         spielKlasse: spielKlasse,

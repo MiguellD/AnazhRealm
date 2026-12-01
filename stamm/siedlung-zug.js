@@ -45,13 +45,12 @@ class AnazhRealm_siedlung_zug {
         // der Sprung der Uhr, wie ihn der Bewohner-Takt liest (`sprungH`, der Sprung der Welt-Uhr `_weltUhrSprung`): jeder Gerufene
         // kommt danach an seinem Platz an — auch wer seine Ankunft im Takt des Sprungs selbst bekommt
         // (ein Zug, der erst im Marsch entsteht — der Sprung über seine Grenze, die Liste neu —, ist derselbe Fall)
-        const dU = Z.uhr === undefined ? 12 : Math.abs(stunde - Z.uhr);
-        const wu = this._weltUhrSprung | 0;
         // (im Takt des Sprungs stellt keiner: der Bewohner-Takt setzt nach diesem Takt des Fests jedem seine Ankunft, die ihn nach
         // seinem Tag stellt — wer vorher an seinen Platz trat, stand danach 3–4 m daneben und holte auf: der Kopf maß 1,17 m/s)
-        const sprung = Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH || (Z.wu ?? wu) !== wu;
+        // (EINE Frage, `_bewohnerSprung` — der Zug trägt seine Uhr wie die Siedlung; ein Zug ohne Uhr ist im Sprung)
+        const sprung = Z.uhrStunde == null || this._bewohnerSprung(Z, stunde);
         if (sprung) for (const b of Z.zug) b.zugSprung = true;
-        [Z.uhr, Z.wu] = [stunde, wu];
+        [Z.uhrStunde, Z.weltUhrSprung] = [stunde, this._weltUhrSprung | 0];
         for (const b of Z.zug) {
             if (!marsch || sprung) continue;
             if (b.ankunft) {

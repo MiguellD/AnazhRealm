@@ -198,6 +198,17 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
 - DIE RUNDE AM PLATZ (`kreisStand`, Band `BEWOHNER.kreis`: Moussaïd u. a. 2010 bis 70 % in Gruppen, Kendon 1990 F-Formation,
   Hall 1966 persönliche Distanz): der Platz-Stand öffnet eine Runde von 2–4 oder tritt in eine offene, Blick zur Mitte; die
   Prüfung der Stände und die Linse `standRaum` lesen den Raum der Runde (zwei Kapseln) statt `raumM`.
+  (WIP 11) Das Band der Gruppe ist EIN Gesetz im Körper-Buch (`koerper-core` `GRUPPE_GESETZ` · `gruppeGroesse`; Anteile der
+  Menschen: allein 0,30 · zu zweit 0,40 · zu dritt 0,20 · zu viert 0,10), gelesen von der Runde am Platz UND vom Ring um das Spiel
+  des Abends (`spielProgramm`: bis hier je `standM` gleich gereiht, jetzt Gruppen von 1–4, zwischen zwei Gruppen eine Lücke).
+  Die Stelle in der Runde hält `raumM` zu jedem Fremden (`fremdFrei`) — die Linse bewohner war ROT (Stände gestapelt: Stadt 11 ·
+  Dorf 1, Durchdringung an der Laterne #601948), jetzt GRÜN; koerper-kern GRÜN mit dem gereihten Ring.
+- DER ZUG FRAGT DIE UHR WIE DIE SIEDLUNG (`_zugTakt`): sein eigener Zwilling der Sprung-Frage (`dU`/`wu` neben `sprungH`) fällt,
+  der Zug liest `_bewohnerSprung(Z, stunde)` und trägt seine Uhr wie die Siedlung (`uhrStunde` · `weltUhrSprung`).
+- DER FEST-ZUG AUF DER WIESE (Post 21:10, Bild leser-mensch-1 c80c815944): gemessen (node, Kopf 75e0d4b8, Mitte des Marschs):
+  die Route liegt zu 487 von 491 m auf den Straßen des Plans; der gezeichnete Belag längs der Route: 210 m Pflaster, 281 m Erde
+  (Gassen r67 · r72, Belag „weg"), Rasen 0; Plätze im Zug auf Pflaster 944 von 1 213. Die Messung der LEIBER (nicht der Plätze)
+  zur Uhr des Bilds (Fest-Tag 17,3) läuft — Messname `zug auf Rasen n von n`.
 - Der Händler hinter dem Stand um 19,2 Uhr: das Gesetz (`TAGES_GESETZ.rollen.haendler` werk 7–18,5) schließt den Stand vor der
   Szene; ohne Band mit Zahl (die Feierabend-Glocke im Sommer) rücke ich die Stunde nicht — OFFEN, Messname „am Stand n" im Bild.
 

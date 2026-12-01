@@ -1071,6 +1071,20 @@ class AnazhRealm_siedlung_bewohner {
         // Fremden, `_bewohnerStandPruefen`). undefined: er steht allein (der Platz-Stand wie bisher). Bis hier stand jeder allein,
         // zur Mitte ±69° gewürfelt: am Bild 0,8 standen 35 gleich gestreut, 0 Gruppen.
         const kreise = [];
+        // (die Stelle in der Runde hält `raumM` zu jedem Stand, der nicht der Runde gehört — zu ihren eigenen zwei Kapseln)
+        const fremdFrei = (x, z, K) => {
+            const [ix, iz] = [Math.floor(x / BW.raumM), Math.floor(z / BW.raumM)];
+            for (let i = -1; i <= 1; i++)
+                for (let j = -1; j <= 1; j++)
+                    for (let n = 0, l = belegt.get(raumZelle(ix + i, iz + j)) || []; n < l.length; n += 2) {
+                        if ((l[n] - x) ** 2 + (l[n + 1] - z) ** 2 >= BW.raumM * BW.raumM) continue;
+                        let eigen = false;
+                        for (let m = 0; m < K.lagen.length && !eigen; m += 2)
+                            eigen = l[n] === K.lagen[m] && l[n + 1] === K.lagen[m + 1];
+                        if (!eigen) return false;
+                    }
+            return true;
+        };
         const kreisStand = function* (g) {
             const KR = BW.kreis;
             if (!pz || g.axis("allein:kreis") < KR.allein) return undefined;
@@ -1079,8 +1093,9 @@ class AnazhRealm_siedlung_bewohner {
                 if (K.n >= K.soll) continue;
                 const a = K.a0 + (2 * Math.PI * K.n) / K.soll;
                 const [x, z] = [K.x + Math.sin(a) * KR.rM, K.z + Math.cos(a) * KR.rM];
-                if (amPlatzRand(x, z) && (yield* frei(x, z, true, null, false, R))) {
+                if (amPlatzRand(x, z) && fremdFrei(x, z, K) && (yield* frei(x, z, true, null, true, R))) {
                     K.n++;
+                    K.lagen.push(x, z);
                     return nimm({ x, z, blick: Math.atan2(K.x - x, K.z - z), anker: { x: K.x, z: K.z }, gilt: amPlatzRand, runde: K }); // prettier-ignore
                 }
                 K.n = K.soll; // die Stelle ist genommen: die Runde bleibt, wie sie ist
@@ -1093,15 +1108,9 @@ class AnazhRealm_siedlung_bewohner {
                 z: st.z + Math.cos(a0) * KR.rM,
                 a0: a0 + Math.PI,
                 n: 1,
-                soll: 2,
+                soll: window.__koerperCore.gruppeGroesse(g.axis("groesse:kreis"), false),
+                lagen: [st.x, st.z],
             };
-            // (die Größe je Runde: der Anteil der Leute in Runden der Größe k, durch k — eine Runde zu viert trägt vier)
-            const w = KR.groesse.map((f, i) => f / (i + 2));
-            for (let u = g.axis("groesse:kreis") * w.reduce((a, b) => a + b, 0), i = 0; i < w.length; i++)
-                if ((u -= w[i]) < 0 || i === w.length - 1) {
-                    K.soll = i + 2;
-                    break;
-                }
             kreise.push(K);
             return Object.assign(st, {
                 blick: Math.atan2(K.x - st.x, K.z - st.z),
@@ -5951,9 +5960,8 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
-    // DIE RUNDE AM PLATZ (`kreisStand`): der Anteil der Leute am Platz, die allein stehen, je Größe 2 · 3 · 4 der Anteil der Leute
-    // in Runden dieser Größe (Moussaïd u. a. 2010: bis 70 % in Gruppen, Paare zuerst), der Rand der Runde von ihrer Mitte
-    kreis: Object.freeze({ allein: 0.3, groesse: Object.freeze([0.4, 0.2, 0.1]), rM: 0.65 }),
+    // DIE RUNDE AM PLATZ (`kreisStand`): das Gesetz der Gruppe (koerper GRUPPE_GESETZ — der Anteil allein, die Größen, der Rand)
+    kreis: globalThis.__koerperCore.GRUPPE_GESETZ,
     // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
     // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
     gangM: 2,
