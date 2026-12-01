@@ -30,6 +30,25 @@ Gemessen (node, gleiche Bedingung wie die Täter-Zahl, 1 000 Samen × 7 Tage × 
   Sport je Tag 0,32 h (ATUS 0,31).
 - Linsen: gate:mensch-zuege 0,95/0,92 wie an der Basis · gate:koerper-kern GRÜN 18 s.
 
+## Schnitt (WIP 3, 1.12.)
+
+koerper-core.js: TAGES_GESETZ.frei trägt jetzt zehn Zeilen je ATUS-Hauptkategorie (14 Andacht · 13 Sport · 11 Abendbrot · 15
+Ehrenamt · 04 Hilfe · 08 Dienste · 16 Post · 03 Pflege · 09 Hausdienste · 02 Haushalt; Anteil · Stunden aus Table A-1/Tafel 2),
+TAGES_GESETZ.atus ist das Lexikon Akt → Hauptkategorie (Leser: der Stations-Kandidat geist.tag#2). Die Fenster liegen
+hintereinander; die gereihten (`ab` null) am Werktag vom Ende des Abends rückwärts (Pflicht nimmt Muße daheim, nicht den Treff).
+Ohne seinen Ort (`orte[wo]`) übt keiner eine Tätigkeit aus.
+
+Gemessen (node, Dorf-Mischung 80 % wohnhaus · 10 % schmiede · 10 % gasthaus, je 600 Samen × 7 Tage × 96 Viertelstunden, jeder
+7. im Ruhestand; Referenz ATUS 2023 Table A-1 je Kopf ohne Weg):
+- Σ|Δ| über 17 Kategorien main 11,63 → WIP 2 9,61 → WIP 3 8,78 h je Tag · belegt 5 → 8 → 13 von 17.
+- je Kategorie jetzt (Dorf ↔ ATUS): 01 9,14↔9,84 · 02 0,70↔1,89 · 03 0,09↔0,42 · 04 0,02↔0,12 · 05 5,99↔3,32 · 07 0,44↔0,31 ·
+  11 0,84↔1,11 · 12 6,34↔4,63 · 13 0,29↔0,31 · 14 0,11↔0,11 · 15 0,03↔0,10 · 16 0,01↔0,16 · 09 0,01↔0,01 · leer: 06 · 08 · 10 · 18.
+- Linsen: gate:mensch-zuege 0,95/0,92 (wie Basis) · gate:koerper-kern GRÜN.
+
+Befund (Messname geist.tag#2 `05` · `02`): die Erwerbsquote (BLS CPS 2023 60,3 %) als Gesetz drückt 05 auf 4,72 h und hebt 02 —
+aber gate:mensch-zuege liest den Zug am Tag 0 mit vollem Werk: 0,95/0,92 → 0,90/0,82, 17 Rollen-Züge unter 0,6. Die Pflichten am
+Werktag-Abend ebenso (→ 0,90/0,79). Beides steht OFFEN im Gesetz (Kommentar an `frei`), nicht still gestrichen.
+
 ## Offen
 
 alles oben bis zum nächsten Schub.

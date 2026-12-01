@@ -5541,7 +5541,7 @@
         // false`, am Posten und auf ihrer Runde; im Hieb ficht sie in der Haltung des Kampfs und der Stufe ihres Könnens wie jeder
         // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
         // im Zweikampf neutral, 0 Züge)
-        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", haushalt: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", haushalt: "pwalk", mittag: "showcase", abendbrot: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
         // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
         // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
         // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
@@ -5553,7 +5553,7 @@
         // mithelfenden Familienangehörigen zählen zu den Erwerbstätigen (ILO, ICSE-93, Gruppe 5 „contributing family workers“)
         // (die Tat der Rolle ist Arbeit — der Gang der Streife ist Weg IM Werk, HETUS 2008: „travel as part of/during main job“
         // gehört zum Erwerb, nie zu Code 9; der Hieb der Wache ebenso)
-        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit", haushalt: "haushalt", andacht: "frei" }), // prettier-ignore
+        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit", haushalt: "haushalt", pflege: "haushalt", hausdienst: "haushalt", dienst: "haushalt", hilfe: "frei", ehrenamt: "frei", post: "frei", abendbrot: "bedarf", andacht: "frei" }), // prettier-ignore
         // DER REGEN TREIBT INS HAUS (mensch.kopplung.leben S1 der Karte 2; Leser: `tagesPlan`, sein Wirt `_bewohnerSoll` reicht
         // den Regen der Welt, den Kanal `rain` des EINEN Wetter-Felds 0–1): steht der Regen am Ort über der Schwelle eines
         // Menschen (`ab` ± `streuH` aus seinem Samen — das Dorf flieht nicht im selben Atemzug, der Übergang des Worts leert den
@@ -5600,11 +5600,35 @@
         // an jedem der 7 Tage 8,52 h und spielte nie (Station mensch.kopplung.sport S1: 0 % im Spiel am Abend gegen 5–15 %)
         woche: Object.freeze({ tage: 7, ruhe: Object.freeze([5, 6]), durch: Object.freeze(["kirche", "gasthaus"]) }),
         renteJ: 70,
+        // DIE TÄTIGKEITEN DER FREIEN ZEIT je Hauptkategorie der Zeitverwendung (ATUS-Lexikon, `atus`): Anteil · Stunden je
+        // Ausübendem ohne den Weg (Table A-1 2023; Werktag ↔ Wochenende über die Stunden je Kopf der Tafel 2): 14 Andacht 7,6 % ·
+        // 1,50 h · 13 Sport 21,1 % · 1,48 h · 11 Essen 95,6 % · 1,15 h (das Abendbrot trägt, was der Mittag nicht trägt) · 15 Ehrenamt
+        // 4,6 % · 2,11 h · 04 Hilfe außer Haus 8,5 % · 1,41 h · 08 Dienste 6,5 % · 1,23 h · 16 Post und Ruf 18,2 % · 0,88 h · 03 Pflege
+        // im Haushalt 22,0 % · 1,91 h · 09 Hausdienste 1,7 % · 0,59 h · 02 Haushalt 78,6 % · 2,40 h. Ohne seinen Ort (`wo`) übt
+        // keiner die Tätigkeit aus; `ab` null reiht sie in die freie Zeit ab ihrem Beginn (die Fenster liegen hintereinander).
+        // OFFEN der Werktag der Pflichten (Abendbrot · Ehrenamt · Hilfe · Dienste · Post · Pflege · Haushalt, Anteil 0): die Zeit
+        // trägt erst die Erwerbsquote (BLS CPS 2023: 60,3 %; Arbeit je Kopf 05 im Dorf 5,99 h ↔ ATUS 3,32 h) — am Abend nach dem
+        // vollen Werk nehmen sie dem Zug seinen Abend (gate:mensch-zuege 0,95/0,92 → 0,90/0,79), die Erwerbsquote am Tag 0 der Linse
+        // ebenso (0,90/0,82); Messname mensch.geist.tag#2 `05` und `02`
         frei: Object.freeze({
             andacht: Object.freeze({ anteil: Object.freeze([0.047, 0.14]), h: Object.freeze([1.5, 1.5]), ab: Object.freeze([19.5, 10]), akt: "andacht", wo: "heim", drinnen: true }), // prettier-ignore
             sport: Object.freeze({ anteil: Object.freeze([0.211, 0.211]), h: Object.freeze([1.43, 1.67]), ab: Object.freeze([17.5, 17.5]), akt: "spiel", wo: "platz", drinnen: false }), // prettier-ignore
-            haushalt: Object.freeze({ anteil: Object.freeze([0, 0.786]), h: Object.freeze([2.15, 3.09]), ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
+            abendbrot: Object.freeze({ anteil: Object.freeze([0, 0.956]), h: Object.freeze([0.4, 0.45]), ab: Object.freeze([18.5, 18.5]), akt: "abendbrot", wo: "heim", drinnen: true }), // prettier-ignore
+            ehrenamt: Object.freeze({ anteil: Object.freeze([0, 0.052]), h: Object.freeze([2.11, 2.11]), ab: Object.freeze([19, 10]), akt: "ehrenamt", wo: "abend", drinnen: false }), // prettier-ignore
+            hilfe: Object.freeze({ anteil: Object.freeze([0, 0.085]), h: Object.freeze([1.33, 1.58]), ab: Object.freeze([null, null]), akt: "hilfe", wo: "besuch", drinnen: false }), // prettier-ignore
+            dienst: Object.freeze({ anteil: Object.freeze([0, 0.065]), h: Object.freeze([1.54, 0.46]), ab: Object.freeze([null, null]), akt: "dienst", wo: "platz", drinnen: false }), // prettier-ignore
+            post: Object.freeze({ anteil: Object.freeze([0, 0.182]), h: Object.freeze([0.99, 0.71]), ab: Object.freeze([null, null]), akt: "post", wo: "heim", drinnen: true }), // prettier-ignore
+            pflege: Object.freeze({ anteil: Object.freeze([0, 0.22]), h: Object.freeze([2.02, 1.72]), ab: Object.freeze([null, null]), akt: "pflege", wo: "heim", drinnen: true }), // prettier-ignore
+            hausdienst: Object.freeze({ anteil: Object.freeze([0.017, 0.017]), h: Object.freeze([0.59, 0.59]), ab: Object.freeze([null, null]), akt: "hausdienst", wo: "heim", drinnen: true }), // prettier-ignore
+            haushalt: Object.freeze({ anteil: Object.freeze([0, 0.786]), h: Object.freeze([2.11, 3.05]), ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
         }),
+        // DAS LEXIKON DER ZEITVERWENDUNG (ATUS Activity Lexicon, die 17 Hauptkategorien 01–16 und 18): je Akt des Tags seine
+        // Hauptkategorie — 01 Körperpflege und Schlaf · 02 Haushalt · 03 Pflege im Haushalt · 04 Hilfe außer Haus · 05 Arbeit · 06
+        // Bildung · 07 Einkauf · 08 Dienste · 09 Hausdienste · 10 Amt · 11 Essen · 12 Geselligkeit und Muße · 13 Sport und Spiel · 14
+        // Glaube · 15 Ehrenamt · 16 Post und Ruf · 18 der Weg (kein Akt: die Zeit zwischen Aufbruch und Ankunft, `tagesKette`). Die
+        // Tat der Rolle ist Arbeit (der Jäger, der Fischer, die Streife); das Kind, das hilft, arbeitet. Leser: die Station
+        // mensch.geist.tag#2 (Kandidat), gate:koerper-kern
+        atus: Object.freeze({ schlaf: "01", morgen: "01", haushalt: "02", pflege: "03", hilfe: "04", arbeit: "05", hilft: "05", streife: "05", jagd: "05", fischfang: "05", hieb: "05", lernen: "06", einkauf: "07", dienst: "08", hausdienst: "09", mittag: "11", abendbrot: "11", besuch: "12", abend: "12", zuschauen: "12", spiel: "13", wettkampf: "13", zweikampf: "13", brett: "13", andacht: "14", ehrenamt: "15", post: "16" }), // prettier-ignore
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
         // der Zug ändert die Wenden und die Ortswahl seines Tags. Der Zug ist die EINE Quelle der Abweichung, streuH bleibt das
@@ -6280,23 +6304,38 @@
         var d = Math.floor(Number(tag) || 0),
             wt = ((d % W.tage) + W.tage) % W.tage;
         var halt = R.regenfest || R.tat || R.spiel || W.durch.indexOf(rolle) >= 0;
+        // (wer ruht — am Ruhetag, im Ruhestand —, lebt nach der Tafel des freien Tags; wer durchläuft, nach der des Werktags)
         var ruht = !halt && (W.ruhe.indexOf(wt) >= 0 || !!(orte && orte.rente));
         var k = ruht ? 1 : 0,
-            s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0,
-            lauf = ruht ? T.w0 : T.w1,
+            s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
+        var lauf = ruht ? T.w0 : T.w1,
             // (nach dem Feierabend erst der Besuch des Abends, wie `tagesPlan` ihn legt — dann die freie Zeit)
             nachW = T.w1 + ((orte && orte.besuch) || T.Z.empfaengt ? G.besuchH : 0),
+            ende = T.ruhe,
             fenster = [];
         for (var name in G.frei) {
             var F = G.frei[name];
             if (!(F.anteil[k] > 0) || _tagZahl(s, "frei:" + name) >= F.anteil[k]) continue;
-            var von = F.ab[k] == null ? lauf : Math.max(F.ab[k], ruht ? T.wach : nachW),
-                bis = Math.min(von + F.h[k], T.ruhe);
-            if (!(bis - von >= 0.25)) continue;
             // (der Häusliche geht abends nicht aus, zuege `treffMal` 0: seine freie Zeit liegt vor der eigenen Tür)
             var daheim = T.Z.treffMal === 0 && F.wo !== "heim";
+            if (!daheim && F.wo !== "heim" && !(orte && orte[F.wo])) continue;
+            // DIE GEREIHTEN (`ab` null): am freien Tag ab dem Morgen hintereinander; am Werktag vom Ende des Abends rückwärts — die
+            // Pflichten des Hauses nehmen die Muße daheim, nicht den Treff (ATUS 2023 Table A-1: Geselligkeit 0,57 h von 4,63 h Muße
+            // je Kopf; der Gesellige geht früher heim, der Ausgeglichene nach seinen abendTreffH, der Häusliche bleibt daheim)
+            var rueck = F.ab[k] == null && !ruht,
+                von = F.ab[k] == null ? (ruht ? lauf : ende - F.h[k]) : Math.max(F.ab[k], ruht ? T.wach : nachW);
+            // die Fenster liegen hintereinander: ein belegtes schiebt den Beginn hinter (rückwärts: vor) sich
+            for (var f = 0; f < fenster.length; f++)
+                if (von < fenster[f].bis && von + F.h[k] > fenster[f].von) {
+                    von = rueck ? fenster[f].von - F.h[k] : fenster[f].bis;
+                    f = -1;
+                }
+            var bis = Math.min(von + F.h[k], T.ruhe);
+            if (rueck) von = Math.max(von, nachW);
+            if (!(bis - von >= 0.25)) continue;
             fenster.push({ von: von, bis: bis, akt: F.akt, wo: daheim ? "heim" : F.wo, drinnen: F.drinnen });
-            if (F.ab[k] == null) lauf = bis;
+            if (rueck) ende = von;
+            else if (F.ab[k] == null) lauf = bis;
         }
         return { tag: d, ruht: ruht, fenster: fenster };
     }
