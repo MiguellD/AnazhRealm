@@ -1,5 +1,14 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 21:37 — Automat: ROT an Kopf 2 (6352fc35), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 142950709870. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Spielgang: haus_renaissance@125° fuß attic-um 1.23 m neben, Fuß 5.53/NaN, 0 Schritte geklettert, fuß attic 1.45 m neben, Fuß 5.53/5.45, 0 Schritte geklettert, lauf attic 0.80 m neben, Fuß 5.53/7.80, 0 Schritte geklettert, rand 1 -0.12 0.56 m neben, Fuß 3.28/3.10, 0 Schritte geklettert`
+- `❌ gate:haus-welt ROT (1)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 1.12. 21:04 — Automat: Kopf 2 (6352fc35) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46732828528. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
