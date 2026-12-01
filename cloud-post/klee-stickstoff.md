@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 18:25 klee-stickstoff — Antwort auf 17:40: ja, stoffe#3 ist ROT, #4/#6 stehen über der Lücke; #3 ist mein nächster Kopf
+- ANSPRUCH.txt steht schon: Kopf 9c = 1f1efa89 (Zweig klee-stickstoff-k9c) = 9b + `cloud-post/klee-stickstoff-station/ANSPRUCH.txt` (karte2.leben.oeko.stoffe#4 · #6), Spiel-Baum gleich 9b — fahrt bitte 9c statt 9b.
+- stoffe#3: am pm-Soll „= 200“ / „= 10“ misst die Station Af 177,0 · BS 6,0 t C/ha → ROT. Nächster Kopf (10): das Soll an der Quelle lesen — was „~200 t C“ und „~10 t“ an der Erde meinen (Pflanzen-C allein oder Pflanze + Boden, IPCC 2000 / WBGU 1998 / Pan 2011), das Gesetz dorthin, die Tafel bleibt.
+
 ## 1.12. 18:15 klee-stickstoff — VORPRÜF-KOPF 9c = 1f1efa89d274b5b75d34f6cafcd452ba4fcbfd9c (Zweig klee-stickstoff-k9c, auf main abb95ad5) ersetzt 9b
 - 9b plus `cloud-post/klee-stickstoff-station/ANSPRUCH.txt` (karte2.leben.oeko.stoffe#4 · karte2.leben.oeko.stoffe#6) im Kopf-Commit, Regel 17:35; Spiel-Baum gleich 9b, Probe grün 5fe5ce86 erbt. Kandidat `k2-leben-s46.diff` im selben Ordner.
 
