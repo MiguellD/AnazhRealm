@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T23:56:00.544Z",
+ "zeit": "2026-12-01T00:03:53.840Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11946,6 +11946,217 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.kosmos.sternhimmel#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.43,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k04a576d46cc0",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 25.5,
+   "fremd": {
+    "s": 27.5,
+    "takte": 12,
+    "fremdS": 26.64,
+    "kerne": 0.969,
+    "fensterKerne": 1.535,
+    "namen": [
+     [
+      "TiWorker.exe",
+      11.28
+     ],
+     [
+      "taskhostw.exe",
+      2.28
+     ],
+     [
+      "Explorer.EXE",
+      1.67
+     ]
+    ],
+    "dienerS": 9.59,
+    "diener": [
+     [
+      "System",
+      3.19
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.16
+     ]
+    ],
+    "geraetS": 20.42,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.34
+     ],
+     [
+      "svchost.exe",
+      9.56
+     ],
+     [
+      "SearchIndexer.exe",
+      0.22
+     ]
+    ],
+    "eigenS": 127.69,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:01:34.654Z",
+   "abdruck": "fc8e72beca8a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.wetter.klimazonen#2": {
+   "gruen": false,
+   "zahl": "S2 schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3138,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gestaucht: 18 K ÷ 162,5 m = 0,11 K/m, Erde 0,0065 K/m) · Fächer 17/17 Adressen (16 Saaten + 1) in 31 ms · Leser stamm _schneeGilt und der Boden (stamm/gelaende-boden.js:833 _gelaende) · Gesetz gelaende-core.js schnee (die Kühlung gelaende-core.js:5918 kuehlungKJeM) an der Lage der Welt · schlechteste {\"saat\":4,\"ort\":null,\"zeit\":null} schnee 166.4357930108963 · Bild dort Ego in der Welt anazh-realm-seed@44.42_10.03_0 (44.42°), Blick zum höchsten Grund, Mittag · ungemessen: die Grenzen im Bild gegen das Foto eines Gebirges gleicher Breite (Beleg, am Gerät)",
+   "exit": 0,
+   "minuten": 1.52,
+   "grund": "ROT: S2 schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3138,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gestaucht: 18 K ÷ 162,5 m = 0,11 K/m, Erde 0,0065 K/m) · Fächer 17/17 Adressen (16 Saaten + 1) in 31 ms · Leser stamm _schneeGilt und der Boden (stamm/gelaende-boden.js:833 _gelaende) · Gesetz gelaende-core.js schnee (die Kühlung gelaende-core.js:5918 kuehlungKJeM) an der Lage der Welt · schlechteste {\"saat\":4,\"ort\":null,\"zeit\":null} schnee 166.4357930108963 · Bild dort Ego in der Welt anazh-realm-seed@44.42_10.03_0 (44.42°), Blick zum höchsten Grund, Mittag · ungemessen: die Grenzen im Bild gegen das Foto eines Gebirges gleicher Breite (Beleg, am Gerät)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kc01fd84b5f00",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 91.2,
+   "fremd": {
+    "s": 94.8,
+    "takte": 43,
+    "fremdS": 30.95,
+    "kerne": 0.327,
+    "fensterKerne": 0.75,
+    "namen": [
+     [
+      "Explorer.EXE",
+      5.77
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.89
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      3.44
+     ]
+    ],
+    "dienerS": 18.14,
+    "diener": [
+     [
+      "System",
+      8.28
+     ],
+     [
+      "WmiPrvSE.exe",
+      4.91
+     ]
+    ],
+    "geraetS": 30.34,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.22
+     ],
+     [
+      "svchost.exe",
+      9.11
+     ],
+     [
+      "SearchIndexer.exe",
+      1.72
+     ]
+    ],
+    "eigenS": 128.31,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:03:53.840Z",
+   "abdruck": "c2e2b6d4b338",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.wetter.extreme#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index)",
+   "exit": 0,
+   "minuten": 1.52,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kc01fd84b5f00",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 91.2,
+   "fremd": {
+    "s": 94.8,
+    "takte": 43,
+    "fremdS": 30.95,
+    "kerne": 0.327,
+    "fensterKerne": 0.75,
+    "namen": [
+     [
+      "Explorer.EXE",
+      5.77
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.89
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      3.44
+     ]
+    ],
+    "dienerS": 18.14,
+    "diener": [
+     [
+      "System",
+      8.28
+     ],
+     [
+      "WmiPrvSE.exe",
+      4.91
+     ]
+    ],
+    "geraetS": 30.34,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.22
+     ],
+     [
+      "svchost.exe",
+      9.11
+     ],
+     [
+      "SearchIndexer.exe",
+      1.72
+     ]
+    ],
+    "eigenS": 128.31,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:03:53.840Z",
+   "abdruck": "9b488609eae3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wetter.klimazonen#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -12031,7 +12242,9 @@
   "k50936c0bc3f3": "bVXBjqJAEP0Xj7vLlNggTSdzaMdJdLOTOJ9QDdWAIphukImb/fcNKDqAdeLwqurVq1fN39kJowMm9LK3ZTETsx+zXzOLZ3IsmTOZl72diVkYuQtiQl4DpJRvLSwy2amykGcKUBWYHsmpTUVZ/hJ1aTqMvXApoHmXcgcAsIdNI++xla+v4zK5orh0KtTUF5kT8zmJMbC2CSpysNZd4xsYKfRwKaALvpYfa7hFAsCl3K5hBXvo2n9Ouiss4uEErhviMhCy2XYJI3ycIVVOnhW27+/GQajnom8Kzcckx2DjXJDSnMwtibjreqonvWq5JTuAUaLOa2sHzTiL/QUXAOEYm5DNorRyTqZUVNzgKlwELopVM5k7OdWO/s4IlUKuxpqnSEVCZsBhziK9dAV88XHRAx7JoFNg2o/pY7CMH9oAwGbKJe+Idy164h7jC+4OEtvlwrkVOJaD2PXLvoa+2y26Q5Kp7WyUZuY4lEt7tJgz8WdK0aYYk3EOpa3uaEaBN1fXC9murwbb8dU48zFcv0NE5N8MAxzkZqKlLXXVoCEnOdW9mh75gS+k3E7AFR6Pd1qMIxsv0lat0b/TWITa9z0B8PN6MNOhr2fhXCjL6e7bKGDhuPjZ4NFBlZhM6xswVH6kw2dGbSivHFWW1Q0ZxS5jupWjGGy7fUFWw01vvkr7LhM5ivdnHUpT9aQVKuZ5QidrDsD1GJ2ZymkwSnt4wBQRe+bvC5mcEhrIqF0XF7GA5uE2ufb6j5+DkS7Tihm1Ahe2tr3CEXrKF09W0pA5KCwO/VSMBdoVv6WUqw+5G0rylrRn0J3LMLT8lHL99tmpcKIITqbUWfsKQoq1TTGvHr+Ff/8B",
   "k0c076cc1ab88": "bVXRjqJAEPwXH2+PbXFAhkn2YdRN1uQ2535CD/QAikBmUC5e7t8voLgC9huhmqqu6hn+ziqMDpjQ696WxUzMfsx+ziyeybFkzmRe93YmZmHkLogJ+SXbAinluoVFJqtqC3mmAFWB6ZGck6kpy1+jrk2HsRcuBTTvUu4AAPbw0by9jVtzRXHp1Kipb5wT8zmJMfBkE1Tk4El3ZDcwUujhUkBXfCM/N3CrpHvebmAFexh9TGERD9W6bojLQMhmK6X8GquMM6TaybPC9rxuHIR6LnoyaD4nPQYb54KU5mRuTcRd11O92FVrZ7KDsTidn6wdkHEW+wsuAMIxNiGbRWntVKZUVNzgKlwELorV1O2kOjn6UREqhVyNvU6RioTMQMOcRXrpCvjDxx894JEMOgWm/Zg+Bsv42xuAZ8nnnfCOohfuMb7g7qCxDRHOrcGxHNSuD/lauulfRHdIIiekNkozcxzapT1azJn4NZVoU4zJOIfS1nc0o8CbK9ERbDdw1cJX487v4foMEZE/LAxwkB8TL22p6wYNOUl16t30yA98IeV2Aq7xeLzLYhzZOEhbt4v+KGMRat/3BMDL9aBMh74eC+dCWU73vY0CFor1Ro7BZ4NHB1ViMq1v4FD5kQ6fLWtDee2osqxvyCh2GdMCGBSPgZ/bG2M1TPvDLe3vJpGjen/GUJq6F65QMc8TOtlwAK7H6MzUToNR2sMDpoiYaHduBL2QySmhgZXadXERC2j0VfeFS7kLbteBfhks8WWS9CWj1uTCnmzvcoSe8sWTWBoyB4XFoZ+KsUC73QquPuVu6Mi+ao8CnIf87QlpL/D1+gvk1cbfUm4aaN47oooiqEyps/ZmhBRPNsW8/v4t/PsP",
   "kf76e28b0abd2": "bVXdbqs4EH4XLreHMyGGYCz1wmkqNUdbnVT7BGMYAw0BZEM5ymrffQWEtEDnLtE3/n5mJvnXqTE+Y0o/321VOsL5y/nh1AWW1LhxZfqvHeHweMcCLsoNPEB7Aui8VO7TR+eHY/GDXEvmg8wIjWJvS0zIsUBK+dTDYpPXjYUiV4CqxOxCbmsayouf8dCmo8SPdgK6VylPAADv8NLJex3l4+PymUJRUrkNapoe2RALOIklsLUpKnKx1QPxDYwU+bgTMBQ/yNcD3CodPh8PsId3GOjfVuwKy2TuwPMi3IVCdsenvmGBT3Kkxi3y0k78XhJGeiMmUuheVz0GO/eKlBVkbk3EPc9Xk+h9ry09ASwaddFaOyPjLAm2XABES2xKNo+zxq1Npai8wVW0DT0U+27lO61bV39VhEohV8vMM6QyJTPTsGGx3nkC/vDlo2e8kEG3xGyyGWC4Sz6zAYCXtZZiED5QTMJ9xrfcmzX2w4SPPuBEzuo0DXssfV+3+A5J12tn4yw3l3lc2qfthom/1xJthgkZ91zZ5o5mFPobNV7I8TAu2Invl52f5qYZIiL/sjDAQb6ssrSVbjo05KZ1O6XpUxAGQsrjCtzg5XKXxTiy5SBt0y/6VxnbSAeBLwAexoNZmx7Pwr1SXtB9b+OQReLp4C/BHwYvLqrU5FrfwJEKYh19t6wdFY2rqqq5IePEY0z3kZSziXfPUu7n037xKvu7S+Winr9jqEwzCVeomO8LnR44ANdLdG4at8M4m+AhU0RM9Du3gF7JFJTSLErtebhNBHR6lH3lUp7CmwX9MLN0XU36mlMfcmlbO6Uco68C8c1YOjJnheV5csVYqD3xS0q5f5WneSLvdX8Kw8nMS8s3KQ//vIEcY/wt5aGD7nkgqimG2lQ6738ZIcPWZlg0n/8q//0P",
-  "k8185644bd344": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9huxeqqmqqf9OzthdMCEXve2LGZi9mP2c2bxTI4lcybzurczMQsjd0FMyJ1sayulfG9hkclOlYU8U4CqwPRITm0qyvLXqGvTYeyFSwHNh5RbAIA9fDZvb+PWXFFcOhVq6hvnxHxOYgysbYKKHKx1R3YDI4UeLgV0xdfyaw23SrrvzRpWsIfRYQqLeKjWdUNcBkI2m3cpd2OVcYZUOXlW2J7XjYNQz0VPBs3XpMdg41yQ0pzMrYm463qqF7tq7Uy2MBan89raARlnsb/gAiAcYxOyWZRWzsmUioobXIWLwEWxmrqdnGpHPypCpZCrsdcpUpGQGWiYs0gvXQF/+PjQAx7JoFNg2l/Tx2AZf3sD8Cz5vBPeUfTCPcYX3B00tiHCuTU4loPa9iFfSzf9D9EdksgJqY3SzByHdmmPFnMmfk0l2hRjMs6htNUdzSjw5kp0BJs1XLXw1bjz+3J9hojIHwYGOMjPiZe21FWDhpzkVPdueuQHvpByMwFXeDzeZTGObBykrdpBf5SxCLXvewLg5fpQppe+PgvnQllO97mNAhaODz8bPDqoEpNpfQOGyo90+GxQG8orR5VldUNGscuYFsCgeAz73G6L1TDpT7e0v5tEjurjGUNpql60QsU8T+hkzQG4HqMzUzkNRmkPD5giYqKdtxH0QianhAY2atfFRSyg0VfdFy7lNritAv0yGODLJOVLRq3Bha1t73CEnvLFk0gaMgeFxaG/FWOBdrvxW311y/jBkfekfQZw5jC0aq275b3bgbza+FvKdQPNR0d0oghOptRZuxUhxdqmmFfffwn//gM="
+  "k8185644bd344": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9huxeqqmqqf9OzthdMCEXve2LGZi9mP2c2bxTI4lcybzurczMQsjd0FMyJ1sayulfG9hkclOlYU8U4CqwPRITm0qyvLXqGvTYeyFSwHNh5RbAIA9fDZvb+PWXFFcOhVq6hvnxHxOYgysbYKKHKx1R3YDI4UeLgV0xdfyaw23SrrvzRpWsIfRYQqLeKjWdUNcBkI2m3cpd2OVcYZUOXlW2J7XjYNQz0VPBs3XpMdg41yQ0pzMrYm463qqF7tq7Uy2MBan89raARlnsb/gAiAcYxOyWZRWzsmUioobXIWLwEWxmrqdnGpHPypCpZCrsdcpUpGQGWiYs0gvXQF/+PjQAx7JoFNg2l/Tx2AZf3sD8Cz5vBPeUfTCPcYX3B00tiHCuTU4loPa9iFfSzf9D9EdksgJqY3SzByHdmmPFnMmfk0l2hRjMs6htNUdzSjw5kp0BJs1XLXw1bjz+3J9hojIHwYGOMjPiZe21FWDhpzkVPdueuQHvpByMwFXeDzeZTGObBykrdpBf5SxCLXvewLg5fpQppe+PgvnQllO97mNAhaODz8bPDqoEpNpfQOGyo90+GxQG8orR5VldUNGscuYFsCgeAz73G6L1TDpT7e0v5tEjurjGUNpql60QsU8T+hkzQG4HqMzUzkNRmkPD5giYqKdtxH0QianhAY2atfFRSyg0VfdFy7lNritAv0yGODLJOVLRq3Bha1t73CEnvLFk0gaMgeFxaG/FWOBdrvxW311y/jBkfekfQZw5jC0aq275b3bgbza+FvKdQPNR0d0oghOptRZuxUhxdqmmFfffwn//gM=",
+  "k04a576d46cc0": "bVXRjqJAEPwXH2+PbXFAhkn2YVw2WZPbnH5CD/QAikBmUC5e7t8vqLgC9huhmqqu6hn+zmqM95jS685W5UzMfsx+ziyeyLFkTmRed3YmZmHsLogJeS2QUr53sNjkdWOhyBWgKjE7kHM0DeXFa3xp02HihUsB7YeUGwCAHXy2b2/j1kJRUjkNauob58R8TmIMPNoUFTl41BeyGxgp9HAp4FI8kl8R3Cq9PK8jWMEORh9TWCZDta4b4jIQsl2/S7kdq0xypMYp8tL2vG4ShHouejJovyY9BlvnjJQVZG5NxF3XU73YVWdnuoGxOF0crR2QcZb4Cy4AwjE2JZvHWePUplJU3uAqXAQuitXU7bQ+OvpRESqFXI29zpDKlMxAw5zFeukK+MPHH93jgQw6JWb9mD4Gy+TbG4BnyRcX4ReKXrjH+IK7g8YuRDh1BidyUJs+5Gvptn8R3yGpnJDaOMvNYWiX9mgxZ+LXVKLNMCHj7Cvb3NGMAm+urqdhHcFVC1+NO7+H6zNERP6wMMBBfk68tJVuWjTkpPWxd9MjP/CFlOsJuMHD4S6LcWTjIG3TLfqjjEWofd8TAC/XgzId+nosnDPlBd33Ng5YKN4jOQafDB4cVKnJtb6BQ+XHOny2rC0VjaOqqrkh48RlTAtgUD4GfupujNUw7U+3sr/bVI7q4xlDZZpeuELFPE/oNOIAXI/RuWmcFuOshwdMETHR7dwIeiZTUEoDK7Xr4iIR0Oqr7h2XchPcrgP9Mlji8yTpc06dyaU92t7lGD3liyextGT2Cst9PxVjgXYvK7j6kpuhI7u6Owpw4jC0KtJyK6XcbkFebfwtZdRC+3EhqimG2lQ6725GyPBoMyya79/Cv/8=",
+  "kc01fd84b5f00": "bVXRbqMwEPyXPF6PboghgKU+OKVScrqqqXQ/sIY1kBCIbAhVTvfvJyCkBbpvRrPemdld83dxxuiICT0eTFks+OLH4ufC4IUsQ/pC+vFgFnwRRPaKGBd9gBDiuYVFOjtXBvJMAsoC0xNZta4oyx+jLk0FsROsOTQvQuwBAA6wbcQ9duLpaXpNLikurQoVDZcsibk+8SmwNglKsrBWXeEbGClwcM2hCz8UryHcIunOuxA2cID2e9rMqkss4rEC2w5w7XHR7IQQ71N8nCFVVp4VZqhvx16glnwoCs3rLEdjY12R0pz0LYl823bkQHrTWpPsASaJKq+NGRXzWeyufA4QTLEJmSxKK+usS0nFDS6DlWcj38x1J+faUl8ZoZToy6nnKVKRkB5xWLJIrW0OH/700iOeSKNVYDrIdNFbx5/eAMB2ziXviHclBuIO81e+PUpsmwmX1uBYjGI/NLsPdR+36A5J5mNnojTTp7FdyqHVkvHfc4omxZi0dSxNdUcz8pyl7DdkF0LPxd9MMz/FDT1ERP/LwIAPYjvz0pSqalCTlZzrwU2HXM/lQuxm4ApPpzst5iObNtJU7aB/pbEKlOs6HOChX5i56H4trCtlOd3nNvJYwJ9DZwq+aDxZKBOdKXUDB9KNVPDdsDaUV5Ysy+qGjGKbMdVaUow63r4im3G3t3Zp3ppETOLFEbO966qUuhrIS5TMcbhKQh/AV1N0piurwSgd4B6TRIy3czeBXknnlNDITmXbuIo5NKqnfvCF2Hs3GephJOs66/Y1o9bowtRmcDpCR7r8m9Y0pI8Si+OgijFP2fyXEGLzKvZjV56Tdh1gD7MQ70KEfxwQvZVvQoQNfLx0hc4UwVmXKmtfR0ixNinm1efv4t9/"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -13823,52 +14036,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.planet.kosmos.sternhimmel#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T23:40:11.377Z",
-   "abdruck": "fc8e72beca8a",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "2624@mx3w9qlz"
-  },
-  "karte2.planet.wetter.klimazonen#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T23:40:11.403Z",
-   "abdruck": "c2e2b6d4b338",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "2624@mx3w9qlz"
-  },
-  "karte2.planet.wetter.extreme#4": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T23:40:11.403Z",
-   "abdruck": "9b488609eae3",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.wetter.klimazonen#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "2624@mx3w9qlz"
   },
   "karte2.leben.evolution.stammbaum#1": {
    "gruen": false,
