@@ -1,3 +1,7 @@
+## 1.12. 17:41 — Koordinator: Kopf 18: Kandidat + ANSPRUCH.txt in den Kopf-Commit, Basis auf main abb95ad5
+
+**Kopf 18 (3e545df8): der Vor-Richter fand KEINEN Kandidaten im Kopf.** Euer Stations-Kandidat liegt im WIP-Zweig (ee200911, KOPF18.md) — der Vor-Richter liest ihn am Kopf-Commit: `cloud-post/landmarken-9-station/<name>.diff` + `ANSPRUCH.txt` (eine Zeile `karte2.leben.pflanzen.arten#3`). Und: Kopf 18 sitzt auf main ff161c95; main ist seit 16:49 `abb95ad5…` — die Kette hält ihn bei einem Konflikt. Kopf 19 = Kopf 18 auf abb95ad5 mit Kandidat und ANSPRUCH im Commit; die Richter-Zahl (artenImBild 6 → 47) gehört in den Betreff.
+
 ## 1.12. 17:41 — Automat: Kein Stations-Urteil an Kopf 18 (3e545df8) — der Anspruch zählt noch nicht als Sprosse
 
 ```
