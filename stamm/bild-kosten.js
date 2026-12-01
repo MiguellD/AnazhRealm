@@ -2439,10 +2439,6 @@ class AnazhRealm_bild_kosten {
                 godrayStrength: uniform(0),
                 godrayDensity: uniform(0.55),
                 godrayThreshold: uniform(0.8),
-                // die Kamera der Szene für das Maß der Luft VOR der Fläche (`_loopRender` stellt sie je Bild mit der Lage der Sonne):
-                // die Quad-Kamera der Kette kennt die Szene nicht
-                godrayProjInv: uniform(new THREE.Matrix4()),
-                godrayKamWelt: uniform(new THREE.Matrix4()),
                 // DIE NACH-SCHÄRFE DER HOCHSKALIERUNG (K50): `ZEIT_SCHAERFE × (1 − Szenen-Skala)`, gestellt in `_loopRender` — bei
                 // Skala 1 null (die Stufe kostet dann nichts).
                 nachSchaerfe: uniform(0),
@@ -2462,8 +2458,6 @@ class AnazhRealm_bild_kosten {
                 strength: u.godrayStrength,
                 density: u.godrayDensity,
                 threshold: u.godrayThreshold,
-                projInv: u.godrayProjInv,
-                kamWelt: u.godrayKamWelt,
             };
 
             // DIE STUFE KOSTET NUR, WENN SIE ZEIGT: eine Nachbild-Stufe mit Stärke-Regler (Godrays: Sonne im Bild ×
@@ -2553,29 +2547,9 @@ class AnazhRealm_bild_kosten {
             // gespiegelten Sonne, jedes helle Pixel war Quelle (das Fenster mit Haus und Weg dahinter) und die 20 Schritte lagen
             // fest — vom Fenster stieg eine Treppe gestapelter Kopien an die Decke (Mittel der hellen Pixel 0,6741, ohne Godrays
             // 0,0752, das Rohbild der Szene 0,0617).
-            // DER SCHACHT ENDET AM VERDECKER (himmel-buch-1, Dorf Uhr 0,34, Radeon 421fd930: ein weißer Schleier der tiefen Sonne lag
-            // ÜBER Turm und Haus, der Hang brannte aus). Ein Licht-Schacht ist die In-Streuung der Luft zwischen Auge und Fläche
-            // (GPU Gems 3 Kap. 13 nimmt sie als Schirm-Summe; Hillaire 2020 „Aerial Perspective“: In-Streuung ∝ 1 − e^{−τ} des Wegs) —
-            // bis hier trug JEDES Pixel den vollen Schacht, der Turm in ≈ 60 m dieselbe Luft wie der Himmel dahinter. Jetzt trägt der
-            // Schacht an der Fläche den Anteil der EINEN Luft vor ihr: `luft.faktor(auge, punkt)` (dieselbe Extinktion, die die Fläche
-            // dunstet — Koschmieder, klar β 1,96·10⁻⁴/m: in 60 m 1,2 %, in 2 km 32 %), der Himmel (Tiefe über der Schwelle) die
-            // ganze. Der Punkt aus der Szenen-Tiefe und der Kamera der Szene (`godrayProjInv`, `godrayKamWelt`); im Zweig der Stärke.
-            const luft = this._luftEnsure();
-            if (!luft)
-                throw new Error(
-                    "GODRAY: die Szene trägt keine Luft (`_luftEnsure`) — der Schacht hat kein Maß vor der Fläche"
-                );
-            const luftVorFlaeche = TSL.Fn(() => {
-                const gr = vec2(szenenTiefe.size());
-                const d = szenenTiefe.load(screenUV.mul(gr).floor().clamp(vec2(0), gr.sub(1))).r;
-                const sicht = TSL.getViewPosition(screenUV, d, u.godrayProjInv);
-                const punkt = u.godrayKamWelt.mul(TSL.vec4(sicht, 1)).xyz;
-                const auge = u.godrayKamWelt.mul(TSL.vec4(0, 0, 0, 1)).xyz;
-                return TSL.select(d.lessThan(float(0.99999)), luft.faktor(auge, punkt), vec3(1));
-            });
             const godrayStufe = this._godrayStufe(pp, sceneColor, szenenTiefe, u, istWelt);
             this.state.godrayUniforms.stufe = godrayStufe;
-            const godray = nurBeiStaerke(godrayStufe.mul(luftVorFlaeche()).mul(u.godrayStrength), u.godrayStrength);
+            const godray = nurBeiStaerke(godrayStufe.mul(u.godrayStrength), u.godrayStrength);
 
             // --- DIE FOTO-KETTE (F1): das Bild, wie die Kamera es sieht — kein Spiel-Filter dazwischen. Bis F1 trug die Kette vier:
             // Sättigung 1,18, Kontrast 1,06 um 0,5, das Entgrauen (grauer Pixel warm angehoben, ein Pflaster gegen graue Albedo) und

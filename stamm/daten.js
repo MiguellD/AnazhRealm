@@ -35,8 +35,7 @@ class AnazhRealm_daten {
     // Wetter = INTENSITÄTS-ACHSE, kein Binär-Paar: jeder wetter-abhängige Skalar lerpt über sie
     // (`_weatherBlendedValue`); ein neues Wort = EIN Tabellen-Eintrag, alle Leser erben es. stormy
     // extrapoliert über rainy — [0,1]-Shader clampen lokal. Nässe-Frage nur über `_weatherIsWet`.
-    // Die Schicht-Wolke des Himmels liest die Achse (0,12 + 0,78 · I: Nebel 0,47, bewölkt 0,74; nass erst ab 1); die Kuppel trägt
-    // darüber die Haufenwolke des Tags (`_wolkenAmOrt`, wolken-core).
+    // Die Bedeckung des Himmels liest die Achse (cloudCover = 0,12 + 0,78 · I): Nebel 0,47, bewölkt 0,74; nass erst ab 1.
     static get WEATHER_INTENSITY() {
         return this._einmal(
             "WEATHER_INTENSITY",

@@ -2568,9 +2568,6 @@ class AnazhRealm_dirigent_takt {
                 .project(cam);
             const [uvx, uvy] = AnazhRealm._schirmUV(proj.x, proj.y);
             gu.sunScreenPos.value.set(uvx, uvy);
-            // die Kamera der Szene für die Luft vor der Fläche (`luftVorFlaeche`: der Schacht endet am Verdecker)
-            gu.projInv.value.copy(cam.projectionMatrixInverse);
-            gu.kamWelt.value.copy(cam.matrixWorld);
             // Sichtbarkeit: (a) VOR der Kamera (robust via Blickrichtung · Sonnen-Richtung, statt
             // der zweideutigen NDC-z hinter der Kamera), (b) im Bild, (c) über dem Horizont.
             const sm = (a, b, x) => {

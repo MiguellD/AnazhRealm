@@ -1130,18 +1130,6 @@ function validateManifest(m, kern) {
             const rot = M.selbsttest({ ...M.ZUG, weidmann: { ...M.ZUG.weidmann, v0: 2.34 } });
             check("SELBST-TEST: ein gebogenes Tempo des Zugs (v0 2,34) feuert das Band tempo beim Namen", rot.some((t) => t.startsWith("tempo:")), rot.join(" · ")); // prettier-ignore
         })();
-        (function wolkenBaender() {
-            // planet.wetter.wolken — DAS GESETZ DER WOLKE (wolken-core.js) steht in seinen Bändern (Espy, Magnus/Alduchov & Eskridge
-            // 1996, Tennekes 1973, Kasten & Czeplak 1980, Berg & Kassianov 2008, Warren et al. 1986): sein Selbsttest ist leer, die
-            // zehn Gattungen der WMO sind erreichbar; eine Basis von 250 m je K (statt Espy 125) MUSS das Band espy beim Namen rot
-            // machen, eine Thermik ohne Sonne das Band der Gipfel-Stunde.
-            const W = KERNE.__wolkenCore;
-            check("wolken-core.js: das Gesetz der Wolke steht in seinen Bändern (selbsttest leer)", W.selbsttest().length === 0, W.selbsttest().join(" · ")); // prettier-ignore
-            const rot = W.selbsttest({ ...W.WOLKE, espyMJeK: 250 });
-            check("SELBST-TEST: eine Basis von 250 m je K feuert das Band espy beim Namen", rot.some((t) => t.startsWith("espy:")), rot.join(" · ")); // prettier-ignore
-            const nacht = W.selbsttest({ ...W.WOLKE, sonneVoll: -1e9 });
-            check("SELBST-TEST: eine Thermik ohne Sonne feuert das Band gipfelStunde beim Namen", nacht.some((t) => t.startsWith("gipfelStunde:")), nacht.join(" · ")); // prettier-ignore
-        })();
     })();
 
     // SELBST-TEST — das Gate ist nicht vakuös: eine injizierte Verletzung
