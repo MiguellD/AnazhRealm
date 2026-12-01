@@ -3003,7 +3003,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 180 Bilder · max 83.29 ms · 13.89 % > 33 ms · Fahrt 122 Bilder · max 158.36 ms · 68.85 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.89 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 158.36), 68.85 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an c14ec95b: Last: Referenz f 1,293 (Faden 1,282 · alle Kerne 1,293; vor 106,4/329,9 ms, nach 100,6/275,2 ms, Ruhe 83/255,2 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 878015 claude/gpu-s · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 180 Bilder · max 83.29 ms · 13.89 % > 33 ms · Fahrt 122 Bilder · max 158.36 ms · 68.85 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.89 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 158.36), 68.85 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,431 (Faden 1,293 · alle Kerne 1,431; vor 130,6/361 ms, nach 122,5/346,4 ms, Ruhe 101/252,2 ms seit 2026-11-30) — unscharf unter Last: Gehen Frame max ms roh 125,6, entlastet ≥ 62,8  · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3011,7 +3011,7 @@
      "gruen": true,
      "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
      "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,445 (Faden 1,242 · alle Kerne 1,445; vor 124,6/365,4 ms, nach 105/333,8 ms, Ruhe 100,3/252,8 ms seit 2026-11-29) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,431 (Faden 1,293 · alle Kerne 1,431; vor 130,6/361 ms, nach 122,5/346,4 ms, Ruhe 101/252,2 ms seit 2026-11-30) — unscharf unter Last: Gehen Frame max ms roh 125,6, entlastet ≥ 62,8 ",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3031,7 +3031,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an c14ec95b: Last: Referenz f 1,293 (Faden 1,282 · alle Kerne 1,293; vor 106,4/329,9 ms, nach 100,6/275,2 ms, Ruhe 83/255,2 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 878015 claude/gpu-s",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, index.html +22) — zuletzt an ff161c95: Last: Referenz f 1,431 (Faden 1,293 · alle Kerne 1,431; vor 130,6/361 ms, nach 122,5/346,4 ms, Ruhe 101/252,2 ms seit 2026-11-30) — unscharf unter Last: Gehen Frame max ms roh 125,6, entlastet ≥ 62,8 ",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -9454,7 +9454,7 @@
   },
   "karte2.erleben.sinne.hoeren": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.hoeren#1",
@@ -9462,7 +9462,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10)",
+     "grund": "ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
      "ungemessen": true,
      "beide": true
     },
@@ -9937,7 +9937,7 @@
   },
   "karte2.erleben.spieler.gemeinsam": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Last: Referenz f 1,337 (Faden 1,337 · alle Kerne 1,217; vor 112,2/317,4 ms, nach 109,6/282,6 ms, Ruhe 83,9/260,7 ms seit 2026-11-17) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… scrat · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) — zuletzt an ff161c95: Last: Referenz f 1,557 (Faden 1,441 · alle Kerne 1,557; vor 125,7/269,4 ms, nach 125,8/328 ms, Ruhe 87,3/210,7 ms seit 2026-11-30) · fremd: SrTasks.exe 4,2 CPU-s · powershell -NoProfile -File hp/cpu-t · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: ungemessen (R10) — zuletzt an ff161c95: Last: Referenz f 1,476 (Faden 1,22 · alle Kerne 1,476; vor 123,3/337,1 ms, nach 116,7/372,2 ms, Ruhe 101,1/252,2 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGE · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) — zuletzt an ff161c95: Last: Referenz f 1,557 (Faden 1,441 · alle Kerne 1,557; vor 125,7/269,4 ms, nach 125,8/328 ms, Ruhe 87,3/210,7 ms seit 2026-11-30) · fremd: SrTasks.exe 4,2 CPU-s · powershell -NoProfile -File hp/cpu-t · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.gemeinsam#1",
@@ -9945,7 +9945,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an 54b89949: Last: Referenz f 1,337 (Faden 1,337 · alle Kerne 1,217; vor 112,2/317,4 ms, nach 109,6/282,6 ms, Ruhe 83,9/260,7 ms seit 2026-11-17) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… scrat",
+     "grund": "ungemessen (R10) — zuletzt an ff161c95: Last: Referenz f 1,476 (Faden 1,22 · alle Kerne 1,476; vor 123,3/337,1 ms, nach 116,7/372,2 ms, Ruhe 101,1/252,2 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGE",
      "ungemessen": true,
      "beide": true
     },
@@ -18751,7 +18751,7 @@
   },
   "karte2.mensch.kultur.sprache": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.sprache#1",
@@ -18833,7 +18833,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10)",
+     "grund": "ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is ",
      "ungemessen": true
     },
     {
@@ -37581,8 +37581,8 @@
   "ohne": 3408
  },
  "kopfVoll": "cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1",
- "zeit": "2026-12-01T21:28:26.836Z",
- "vorher": "1b51aec4",
+ "zeit": "2026-12-01T23:02:55.770Z",
+ "vorher": "cc9b0ed3",
  "bilanz": {
   "gewinn": [],
   "fall": [],
