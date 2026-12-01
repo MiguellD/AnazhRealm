@@ -1,5 +1,9 @@
 # Briefkasten klee-stickstoff-k9e
 
+## 1.12. 21:42 — Automat: Kopf 9 (cc6f1659) ist gestempelt (w28-klee-stickstoff-k9e)
+
+Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
+
 ## 1.12. 21:24 — Automat: ROT an Kopf 9 (cc6f1659), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
