@@ -137,6 +137,15 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   Tag-Achse, Frost, Kamera, Tier-Gang, Licht) — Ziel: ein Echt-Tor der Höhlen-Sicht (noch ohne Namen in package.json: der Blick durch den Ausgang ins System an der GPU);
   bis dahin trägt der Ruf gate:hoehlen-sicht (Null-Renderer, Spiegel Main ↔ Faden) und das Bild hier.
 
+## Die Heilung zu Kopf 5 (Kopf 6, nach dem Rot des Automaten 14:59)
+
+K8 (gate:koerper-stand) fiel an Kopf 5: die Hang-Suche `__weltOrt` (scripts/lib/welt-orte.cjs) fand bei (−355, −1236) eine
+Höhlen-Mündung (das Netz bricht durch die Fläche, hoehlen-core `netzAusgang`, Rampe 26,6°) — das Gesetz sagt dort 3,1°, der Boden
+26,1°, der Fuß fand keinen Hang, sondern den Mund. Die Wurzel: das Prädikat `hang` verlangt jetzt, dass der Boden der fünf Proben das
+Gesetz IST (`_voxelSurfaceY` = `_terrainMacroSurfaceY` auf 5 cm) — eine Mündung ist Höhle wie der Fels darüber, nie ein Hang. Gemessen:
+K8 Hang fein p95 15,2 → 4,7 cm (Ort jetzt (−526, −853)); gate:kamera-laub, gate:werk-im-wasser, gate:welt-boot, playtest grün am Kopf;
+gate:chunk-satz (AWAIT 300 s) und gate:takt T18 rot wie auf main ff161c95 (byte-gleich, im Container).
+
 ## Die Wurzel von archiv#3 und dem Höhlen-Netz nach Gestein (unterwelt#4–#6)
 
 Beide brauchen die Schichtfolge der Welt im Boden, bevor der erste Chunk steht: archiv#3 die Oberkante des Grundgebirges im
@@ -166,6 +175,7 @@ Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Net
 Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte, Zugang an den Quellen) und die Fährte im Buch der
 Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
 von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
-Vorprüfung 5 im Zweig `gelaende-kern-1` (das Paket zu Kopf 4: Bild und Richter-Zahl; auf main ff161c955c5454684f0311725749bf2d18b82a1a) · buchbar: planet.geologie.unterwelt#3,
+Vorprüfung 6 im Zweig `gelaende-kern-1` (die Heilung von K8 an Kopf 5; auf main ff161c955c5454684f0311725749bf2d18b82a1a) · im Bau:
+das Buch der Krater (planet.geologie.einschlag, Koordinator 15:04) als Kopf 7 · buchbar: planet.geologie.unterwelt#3,
 leben.evolution.fossil#3 (Vorprüfung 4 und 5); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
 fossil#4 · Karte 2 gebucht 175 von 1 718 · ZWISCHENSTAND.

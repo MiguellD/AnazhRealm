@@ -2279,7 +2279,7 @@ hauptLauf(async () => {
         // Widerlager zu Widerlager, unter ihr keine Trasse und ein FREI-Splat: der Grund in der Rinne bleibt (kein Damm). Ohne
         // das Wasser-Urteil (ctx.wasserAt) staut der Erdbau die Rinne auf die Höhe des Wegs — die Linse sieht den Unterschied.
         {
-            require(path.join(root, "gelaende-core.js"));
+            require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
             const Gb = globalThis.__gelaendeCore;
             const pts = [];
             for (let x = -20; x <= 20; x += 2) pts.push({ x, z: 0 });
@@ -2338,7 +2338,7 @@ hauptLauf(async () => {
         }
         // V-K (Leiter mensch.netz.verkehr): die Kreuzung — das Gesetz GRÜN, eine um 0,3 m gehobene Fahrbahn des zweiten Wegs ROT beim Namen
         {
-            require(path.join(root, "gelaende-core.js"));
+            require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
             const [k0, k1] = [{}, { stoer: 1 }].map((o) => kreuzungsUrteil(FC, globalThis.__gelaendeCore, o));
             check(
                 "Selbst-Test K KREUZUNG: das Gesetz GRÜN · die gehobene Fahrbahn ROT beim Namen",
@@ -2370,7 +2370,7 @@ hauptLauf(async () => {
         // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
         // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
         {
-            require(path.join(root, "gelaende-core.js"));
+            require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
             const ah = ackerHangUrteil(FC, globalThis.__gelaendeCore);
             const m = kernMutante(kernText(), [["                if (liegt(f0)) {", "                if (true) {"]]);
             const u = m.text ? ackerHangUrteil(kernAusText(m.text, "acker-bleibt"), globalThis.__gelaendeCore) : null;
@@ -2724,7 +2724,7 @@ hauptLauf(async () => {
         if (process.argv.includes("--nur-z")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL AH: DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, mensch.nahrung.frucht#1) ===");
-        require(path.join(root, "gelaende-core.js"));
+        require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
         const AH = ackerHangUrteil(FC, globalThis.__gelaendeCore);
         console.log("ACKER-HANG " + JSON.stringify({ je: AH.je, gefallen: AH.gefallen }));
         check(
@@ -2734,7 +2734,7 @@ hauptLauf(async () => {
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL K: DIE KREUZUNG IST EINE FLÄCHE (Leiter mensch.netz.verkehr) ===");
-        require(path.join(root, "gelaende-core.js"));
+        require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
         const K = kreuzungsUrteil(FC, globalThis.__gelaendeCore);
         console.log("KREUZUNG " + JSON.stringify({ max: +K.max.toFixed(3), wo: K.wo, je: K.je }));
         check(
@@ -5764,7 +5764,7 @@ hauptLauf(async () => {
         mehrfach(K5bS).join(" · ") + " " + JSON.stringify(K5bS)
     );
     // C-K3: die Vorräte am Mess-Ort, das Auto-Dorf und der Akt am Hang — jeder Plan steht am Ort seines Rasters und hält das Gefälle
-    require(path.join(root, "gelaende-core.js"));
+    require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
     const GN = globalThis.__gelaendeCore;
     const Lw = GN.lageGrund(K5b.welt, require(path.join(root, "vendor/simplex-noise.js")));
     // der Selbsttest der Trasse (`fremd`): dieselben Gassen am Grund 24 m daneben — eine Trasse, die einem anderen Boden folgt

@@ -2121,7 +2121,7 @@ const server = statikServer();
     // (m) DIE BANKUNG am Gesetz (rein, ohne Browser)
     try {
         globalThis.self = globalThis;
-        require(path.join(__dirname, "..", "gelaende-core.js"));
+        require(path.join(__dirname, "..", "krater-core.js")); require(path.join(__dirname, "..", "gelaende-core.js"));
         const GKn = globalThis.__gelaendeCore;
         befund.bankung = GKn && typeof GKn.felsBankung === "function" ? GKn.felsBankung() : null;
     } catch (e) {
