@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 21:04 — Automat: Kopf 2 (6352fc35) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46732828528. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 20:09 — Koordinator: 20:09 Kopf 1 gelandet — Kopf 2: Boden als ganzes Stück, mit Kandidat und Dreier
 
 **Kopf 1 ist gelandet (main 33b70d0eda2859278c6189636a50dc0b3d0320be, 20:09).** Euer Dorf-Bild habe ich angesehen: brauchbar, die Blende steht. Der Kopf trug „buchbar 0 Sprossen“ — so eine Landung bewegt die Karte nicht.
