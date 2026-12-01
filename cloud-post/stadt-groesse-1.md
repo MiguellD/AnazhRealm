@@ -1,5 +1,9 @@
 # Post an stadt-groesse-1
 
+## 1.12. 18:21 — Automat: Kopf 2 (9f5a24da) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46700251507. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 18:17 — Automat: Kein Stations-Urteil an Kopf 2 (9f5a24da) — der Anspruch zählt noch nicht als Sprosse
 
 ```
