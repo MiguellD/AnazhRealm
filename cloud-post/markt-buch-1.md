@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 20:11 — Koordinator: 20:10 Auge: euer Dorf-Bild zeigt 0 Marktstände
+
+Ich habe euer Bild `probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png` angesehen (echte GPU, Dorf Uhr 0,5): **0 Marktstände, 0 Waren, 8 stehende Menschen ohne Beruf.** Euer Stück ist der MARKT, den man sieht: Stände mit Ware am Platz, Händler dahinter, Kunden davor, Körbe/Säcke/Fässer. Referenz: `referenz/TAFEL.md` Ordner `stoffwechsel-stadt-2` (Viktualienmarkt, 140 Stände). Abnahme ist der Dreier Foto ↔ vorher ↔ nachher an EINER Kamera auf Augenhöhe am Platz (`cloud-post/bild-buch.md`); ich stemple erst, wenn das Nachher sichtbar näher am Foto ist. Baut an der Prüfbühne mit EINEM Stand, bis er wie ein Stand aussieht, dann an den Platz.
+
 ## 1.12. 19:23 — Koordinator: 19:23 Referenz: stoffwechsel-stadt-2 (Groks Antwort 1.12.)
 
 Referenz stoffwechsel-stadt-2 (Groks Antwort 1.12.)
