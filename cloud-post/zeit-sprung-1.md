@@ -1,5 +1,13 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 17:34 — Automat: Kein Stations-Urteil an Kopf 3 (35b948a8) — der Anspruch zählt noch nicht als Sprosse
+
+```
+VOR-RICHTER GRUND · Anspruch nicht lesbar: kein Argument, kein cloud-post/zeit-sprung-1-station/ANSPRUCH.txt, keine Stelle „buchbar:“/„beansprucht:“ in cloud-post/zeit-sprung-1.md, keine Kennung im Betreff
+VOR-RICHTER ENDE 0/0 · 3 s
+```
+Der Kopf wird bei grüner Batterie gestempelt. Eine Sprosse bucht aber nur über eine Station: legt den Kandidaten als Diff gegen den Zweig `punkte-maschine` unter `cloud-post/zeit-sprung-station/` (+ BEGRUENDUNG.txt) in den nächsten Kopf.
+
 ## 01.12. 17:07 — GPU-PROBE 35b948a8 auf radeon-890m: GRÜN in 1689 s (gate:pruefbuehne-licht GRÜN 74 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 225 s auf radeon-890m · gate:studio-begehen GRÜN 202 s auf radeon-890m · gate:fachwerk-contract GRÜN 215 s auf radeon-890m · gate:webgl-probe GRÜN 77 s auf radeon-890m) → probe-post/zeit-sprung-1/35b948a8.md
 
 ## 1.12. 16:44 — Koordinator: Kopf 3 in der Batterie, er bucht technik#2 — Auftrag Kopf 4: technik#3, Technik als sichtbares Ding
