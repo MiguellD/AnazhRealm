@@ -14,12 +14,15 @@ class AnazhRealm_siedlung_leib {
             const W = AnazhRealm.LEBENSLAUF.wache;
             if (W.rollen.includes(b.rolle)) return W.waffe.find((w) => b.epoche.jahr < w.bis).art;
             // DAS AUFGEBOT (krieg#2, Siedlung/gefecht): wer den Schrei der Tat hört (`S.schreck`: seine Frist, sein Schreck, sein
-            // Blick) oder dem Aufgebot folgt, greift zwischen `abJ` und `bisJ` Jahren zur Waffe seines Hauses
+            // Blick) oder dem Aufgebot folgt, greift zur Waffe seines Hauses — „every man between fifteen years of age and sixty“
+            // (Winchester 1285 c. 6): der Mann, wie ihn sein Leib zeigt (`_bewohnerZeigt`, sex < `mannSex`), zwischen `abJ` und `bisJ`
             const A = L.aufgebot;
             const K = S.schreck;
             if (!(b.alter >= A.abJ && b.alter <= A.bisJ)) return null;
             const ruf = (S.aufgebot && S.aufgebot.glieder.includes(b)) || (K && (K.frist.has(b) || K.erschrak.has(b) || K.schaut.has(b))); // prettier-ignore
-            return ruf ? A.waffe.find((w) => b.epoche.jahr < w.bis).art : null;
+            return ruf && this._bewohnerZeigt(b).sex < A.mannSex
+                ? A.waffe.find((w) => b.epoche.jahr < w.bis).art
+                : null;
         }
         if (feld === "last") {
             // die Last seiner Stunde: wer einkauft, trägt den Korb (der Akt des Tags, koerper `tagesPlan` → `b.akt`)
@@ -58,7 +61,7 @@ AnazhRealm.LEIB_LAUF = Object.freeze({
     // folgt dem Ruf („hue and cry“, c. 4); der Ärmste die kleinen Waffen — „falchions, knives and other small arms“ —, bis das Arms Act
     // 1558 die Ordnung ablöste; danach der Knüppel des Kirchspiel-Aufgebots (ANGENOMMEN). Der Satz trägt kein Geschlecht: es folgt
     // jeder Erwachsene des Alters (ANGENOMMEN — offen)
-    aufgebot: Object.freeze({ abJ: 15, bisJ: 60, waffe: Object.freeze([Object.freeze({ bis: 1558, art: "messer" }), Object.freeze({ bis: Infinity, art: "keule" })]) }), // prettier-ignore
+    aufgebot: Object.freeze({ abJ: 15, bisJ: 60, mannSex: 0.5, waffe: Object.freeze([Object.freeze({ bis: 1558, art: "messer" }), Object.freeze({ bis: Infinity, art: "keule" })]) }), // prettier-ignore
     // die Last je Akt (kg): der Korb des Einkaufs — ANGENOMMEN 8 kg (über `abKg` 7 der Last im Kern, Chow et al. 2005: kritisch ab
     // ~10 % des Körpergewichts); kein anderer Akt trägt eine Last
     last: Object.freeze({ akt: Object.freeze({ einkauf: 8 }) }),
