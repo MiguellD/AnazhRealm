@@ -85,6 +85,19 @@ Gewählt wie vorgeschlagen: das Buch des Tages (mensch.geist.tag#2–#8, Zeitbud
 Gesetz-Kern mit Prüfbühne und EINEM Anschluss; der vereinfachte Zwilling (die Tafel `frei` im Tag des Körper-Kerns) fällt im
 selben Kopf. Danach die Nahrung vom Tier (nahrung.tier#2–#5).
 
+WIP 8 — das Buch steht: `tageslauf-core.js` (`__tageslaufCore`, §9-Gesetzkern, `cores.manifest.json`, studio-vertrag §9 erklärt,
+index.html lädt es vor koerper-core). Gegenwart je ATUS-Hauptkategorie und Tag-Art aus ATUS 2025 Table A-2A (Anteil · Stunden je
+Ausübendem, 17 Kategorien, der Weg 1,01 · 0,98 h), die Arbeit je Jahr und Region aus Huberman–Minns 2007 Table 1–3 (Deutschland →
+mitteleuropa, Schweiz → alpin, Italien → mediterran, 1870–2000) und Voth 2001 Table 5 (England 1760–1830), die Werktage der Woche
+aus ILO C001 (6) und C047 (5), der Ruhetag (Woche + Feste aus den freien Tagen), 12 als Rest des Tags. Prüfbühne
+`node worlds/tageslauf/probe.cjs --bild <svg>`: GRÜN — 15 Kategorien × 2 Tag-Arten = ATUS je Kopf (± 0,02 h), 5 Jahre der Reihe und
+Voth 1800 exakt, 5 Regionen × 10 Jahre je 24 h; das Bild: Arbeit je Kopf über die Woche mitteleuropa 4,96 h (1870) → 2,90 h (2000),
+Muße 2,88 → 4,66 h. gate:studio-vertrag GRÜN (tageslauf 0 Verletzungen, 7 Funktionen). Konsum im Spiel: 0 — der Anschluss
+(`orte.tag` → koerper `_tagesFrei`, der Zwilling `frei`/`woche` fällt) ist der nächste Schritt.
+EIN SATZ AN DEN KOORDINATOR: geist.tag#2 misst die Stadt eines Jahrs zwischen 880 und 1935 gegen ATUS 2023 (USA) — mit dem Buch
+trägt jede Stadt die Arbeit ihres Jahrs (mitteleuropa 1870: 4,96 h je Kopf ↔ ATUS 3,32); grün liest die Sprosse nur an einer
+Referenz der Epoche (wie S5) oder einer Stadt der Gegenwart.
+
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
