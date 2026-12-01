@@ -238,18 +238,26 @@ const MUEHLE = async (r, T, arg) => {
             q.copy(c.quaternion);
         }
         const dt = r._bildZeit - t0;
-        // die Bühne kann die Bild-Uhr halten (ausgabe-aufnahme `uhrHalten`): dann dreht kein Rad, und die Messung wäre die Uhr, nie der Wind
+        // hält die Uhr trotz gefallenem Halt (ein zweiter Halter, ein Loop ohne Zeit), dreht kein Rad — dann ungemessen beim Namen
         if (!(dt > 0)) throw new Error("die Bild-Uhr steht über 30 Takte (gehalten?) — die Drehung der Mühle ist nicht messbar");
-        return { rad: +(w / dt).toFixed(4), wind: +r._windAt(p.x, p.z, r._bildZeit).staerke.toFixed(4) };
+        return { rad: +(w / dt).toFixed(4), wind: +r._windAt(p.x, p.z, r._bildZeit).staerke.toFixed(4), dt: +dt.toFixed(3) };
     };
+    // DIE BILD-UHR LÄUFT FÜR DIE MESSUNG (g6 windSeite, derselbe Weg): `umstellen` hält sie mit der Bühne auf 12,5 s (ein Getter auf
+    // `_bildZeit`, ausgabe-aufnahme `uhrHalten`) — die Takte der Seite (`__seitenTakt`) fuhren die Spiel-Zeit, das Rad las die gehaltene
+    // Bild-Uhr (tickArchitectures(_bildZeit) → _muehleWinkel) und stand (OMEN ff161c95: „die Bild-Uhr steht über 30 Takte“). Für die
+    // Messung fällt der Halt, danach hält die Bühne wieder
+    const uhrHalt = Object.getOwnPropertyDescriptor(r, "_bildZeit");
+    const buehne = !!(uhrHalt && uhrHalt.get && uhrHalt.get.__buehne);
     let flaute, sturm;
     try {
+        if (buehne) (delete r._bildZeit, (r._bildZeit = uhrHalt.get()));
         window.__wetterSetzen("sunny");
         flaute = await dreh();
         window.__wetterSetzen("stormy");
         sturm = await dreh();
     } finally {
         window.__wetterSetzen("sunny");
+        if (buehne) Object.defineProperty(r, "_bildZeit", uhrHalt);
     }
     if (!(sturm.wind > flaute.wind)) throw new Error("das Wetter änderte den Wind an der Mühle nicht (" + flaute.wind + " → " + sturm.wind + ")");
     // DAS MEHL DES ORTS (der EINE Ort, an dem das Gesetz es führt: `_bewohnerSiedlungen.get(ort).mehl`, der Halter des Mehlbodens,
