@@ -5695,6 +5695,16 @@
         // Sekunde (ANGENOMMEN, kein Band hier); jeder andere Takt ANGENOMMEN. Bis hier stand jeder am Werk in „pwalk“ (gemessen an der
         // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie).
         handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "ausrufen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
+        // DAS GERÄT DES WERKS (rollen-menge-2 — die Rolle auf 30 m: Tracht + Werkzeug + Ort): wer im Akt seines Werks ist (die Kunst „haupt“:
+        // die Arbeit, die Jagd, der Fischfang — vom Aufbruch bis zum Feierabend), trägt das Gerät seiner Handlung in der rechten Hand — je Wort der Handlung die Gattung der
+        // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
+        // betet, liest oder knetet, hält kein Gerät der Schmiede). Die Zuordnung ist die der Werkzeuge der Gewerke (das Mittelalter-
+        // Handwerk, Jost Amman/Hans Sachs, Ständebuch 1568: der Schmied am Amboss mit dem Hammer, der Zimmermann mit dem Beil, der
+        // Bauer mit dem Spaten, der Drescher mit dem Flegel, der Jäger mit dem Bogen, der Gerber mit dem Schabmesser) — die Gattung
+        // ist die nächste, die die Schmiede baut (ANGENOMMEN: der Schmiede-Hammer ist dort der Vorschlaghammer, die Säge fehlt,
+        // der Zimmermann trägt das Beil). Leser: der Wirt (`_bewohnerZiel`, die Kante des Akts) → die Hand des nahen Leibs und die
+        // Senke des Geräts im Satz (`_bewohnerSatz`).
+        geraet: Object.freeze({ hammer: "vorschlaghammer", saegen: "beil", schaben: "messer", heben: "schaufel", gabeln: "schaufel", hacken: "spaten", spannen: "langbogen", schleifen: "langschwert" }), // prettier-ignore
         werk: Object.freeze({
             hammer: Object.freeze({ pose: Object.freeze({ armRX: -1.1, elbowR: 1.2, armR: 0.25, armLX: -0.5, elbowL: 0.7, spineX: 0.12, hipLZ: -0.06, hipRZ: 0.06 }), freq: 1.5 }), // prettier-ignore
             kneten: Object.freeze({ pose: Object.freeze({ armLX: -0.7, armRX: -0.7, elbowL: 0.9, elbowR: 0.9, spineX: 0.3, headX: 0.2 }), freq: 1.1 }), // prettier-ignore
@@ -5933,6 +5943,14 @@
             v = satz[Z.feld];
         if (w === "last") return Number(v) >= Z.abKg;
         return !!v && (v === Z.glied || v.glied === Z.glied);
+    }
+    // DAS GERÄT IN DER HAND (LEIB_SATZ.geraet): im Akt `akt` mit dem Beruf `beruf` die Gattung der Schmiede oder null — nur im
+    // Akt, der die Kunst seines Werks übt (LEIB_SATZ.kunst „haupt“: die Arbeit, die Jagd, der Fischfang), nur mit einer Handlung
+    // des Berufs, nur mit einer Zeile ihres Geräts.
+    function leibGeraet(akt, beruf) {
+        if (LEIB_SATZ.kunst[akt] !== "haupt") return null;
+        var h = LEIB_SATZ.handlung[beruf];
+        return (h && LEIB_SATZ.geraet[h]) || null;
     }
     function leibSatzBand(satz) {
         if (!satz) return 0;
@@ -12725,6 +12743,7 @@
         leibSatzGang: leibSatzGang,
         leibSatzTempo: leibSatzTempo,
         leibSatzBand: leibSatzBand,
+        leibGeraet: leibGeraet,
         leibSatzVonBand: leibSatzVonBand,
         trachtSoll: trachtSoll,
         trachtClo: trachtClo,

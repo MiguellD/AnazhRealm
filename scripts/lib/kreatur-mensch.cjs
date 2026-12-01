@@ -1911,6 +1911,46 @@ async function menschBuehnen() {
                     return { n: x.length, min: at(0), p10: at(0.1), med: at(0.5), p90: at(0.9), max: at(1) };
                 };
                 const klasse = { gehende: dd.length, ohneKette, beiseite, amPunkt: dd.filter((d) => Math.abs(d) <= 2).length, hinter: dd.filter((d) => d > 2).length, vor: dd.filter((d) => d < -2).length, restM: st(dd), weit: weit.slice(0, 6) }; // prettier-ignore
+                // DIE ROLLE AUF 30 M (geraet-satz, die Szene der Bahn rollen-menge-2: der Beruf am Gerät — Amman, Ständebuch 1568): der
+                // Satz neu geschrieben (`_bewohnerSatzSchreiben`, der EINE Schreiber); je Bewohner im Satz (nicht nah), der laut seines
+                // Akts ein Gerät hält (`werkzeug` · `waffe` · `geraet`, koerper `leibGeraet`), trägt ihn die Senke seiner Gattung an
+                // seinem Platz; je Gattung liegt der Griff (die Ecke des Geräts, die dem Handgelenk am nächsten liegt) in der Stand-Zeile
+                // ≤ 0,15 m am Knochen der Hand; seine Ecken in der Mengen-Stufe (≤ 300). Täter `rolle-ohne-geraet`: der Satz
+                // zeichnet kein Gerät (der Stand vor geraet-satz)
+                r._bewohnerSatzSchreiben(S);
+                const Zs = S.satz;
+                const rolle = { halter: 0, gezeichnet: 0, gattungen: {}, ohne: [] };
+                for (const b of L) {
+                    const art = b.werkzeug || b.waffe || b.geraet;
+                    if (!Zs || !b.satzOrt || b.nah || !art) continue;
+                    rolle.halter++;
+                    const m = b.satzGeraet && Zs[b.satzGeraet];
+                    const i = b.satzOrt[2];
+                    if (m && i >= 0 && i < m.count) {
+                        rolle.gezeichnet++;
+                        rolle.gattungen[art] = rolle.gattungen[art] || { n: 0 };
+                        rolle.gattungen[art].n++;
+                    } else if (rolle.ohne.length < 3) rolle.ohne.push(`${b.rolle}/${b.beruf} #${b.heim} ${b.akt} ${art}`);
+                }
+                for (const [art, G] of Object.entries(rolle.gattungen)) {
+                    const q = Zs.quellen.find((x) => x.geraet === art);
+                    if (!q) continue;
+                    const a = q.m.geometry.attributes;
+                    const j = a.skinIndex.getX(0);
+                    const Mi = q.m.skeleton.boneInverses[j].clone().multiply(q.m.bindMatrix).invert().elements;
+                    const zeile = Zs.baender * Zs.n;
+                    const D = Zs.tex.image.data;
+                    const o = A._gangOrt(Zs, zeile, q.platz[j]);
+                    const H = [0, 1, 2].map((k) => D[o + k * 4] * Mi[12] + D[o + k * 4 + 1] * Mi[13] + D[o + k * 4 + 2] * Mi[14] + D[o + k * 4 + 3]); // prettier-ignore
+                    const e = new Float32Array(6);
+                    let [griff, spanne] = [Infinity, 0];
+                    for (let k = 0; k < a.position.count; k++) {
+                        A._gangSatzEcke(Zs, zeile, q, k, e);
+                        const d = Math.hypot(e[0] - H[0], e[1] - H[1], e[2] - H[2]);
+                        [griff, spanne] = [Math.min(griff, d), Math.max(spanne, d)];
+                    }
+                    Object.assign(G, { griffM: +griff.toFixed(3), spanneM: +spanne.toFixed(2), ecken: a.position.count });
+                }
                 // DER REGEN LÄSST NACH (bevoelkerung#2, `_bewohnerRegenBisWende`): die Uhr springt auf 15 Uhr im Regen 0,45 an jeder
                 // Tür, jeder kommt an; dann sinkt er auf 0,05, 2 Spiel-s im Takt. Wen der Regen heim schickte, dessen Soll kehrt nicht
                 // mitten im Abschnitt um — gezählt, wessen Soll drinnen war und jetzt draußen ist, ohne dass sein trockener Tag oder
@@ -1946,7 +1986,7 @@ async function menschBuehnen() {
                     for (const b of L) b.nass = null;
                 }
                 const nachlass = { heimImRegen, umkehr, wer: umWer };
-                return { bewohner: L.length, ankunftTakte: n0, ankunftMs, uhr: +h.toFixed(3), stichproben: wahl.length, angetroffen: an, verfehlt, klasse, nachlass }; // prettier-ignore
+                return { bewohner: L.length, ankunftTakte: n0, ankunftMs, uhr: +h.toFixed(3), stichproben: wahl.length, angetroffen: an, verfehlt, klasse, nachlass, rolle }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -1964,6 +2004,8 @@ async function menschBuehnen() {
                 }], // prettier-ignore
                 // der Regen lebt im Takt des Felds (das Soll vor werk-am-ort-2): sinkt er, kehrt der Heimgeschickte im Atemzug um
                 "regen-sofort": ["_bewohnerRegenBisWende", () => (b, stunde, nass) => nass],
+                // der Satz zeichnet kein Gerät (der Stand vor geraet-satz): jenseits des nahen Leibs hält keiner etwas
+                "rolle-ohne-geraet": ["_bewohnerSatzGeraet", () => () => null],
             })) {
                 const zurueck = [];
                 decke(name, fn, zurueck);
@@ -2539,6 +2581,13 @@ function menschUrteil(name, z, soll) {
         soll(k.ohneKette === 0, `Gehende ohne Kette ihres Tags: ${k.ohneKette}`);
         const N = z.nachlass || { heimImRegen: 0, umkehr: "ungemessen", wer: [] };
         soll(N.heimImRegen >= 20 && N.umkehr === 0, `der Regen lässt nach (0,45 → 0,05 in 2 s, 15 Uhr): ${N.umkehr} von ${N.heimImRegen} Heimgeschickten kehren mitten im Abschnitt um (${N.wer.join(" · ") || "—"})`); // prettier-ignore
+        // DIE ROLLE AUF 30 M (geraet-satz): jeder Halter im Satz trägt sein Gerät, ≥ 3 Gattungen, je Gattung der Griff ≤ 0,15 m an
+        // der Hand und höchstens GERAET_ECKEN Ecken (die Mengen-Stufe: der Mensch im Satz trägt 946; die Studio-Gestalt trug bis 10 011)
+        const GERAET_ECKEN = 300;
+        const R = z.rolle || { halter: 0, gezeichnet: 0, gattungen: {}, ohne: ["ungemessen"] };
+        const G = Object.entries(R.gattungen);
+        const schief = G.filter(([, g]) => !(g.griffM <= 0.15 && g.ecken <= GERAET_ECKEN));
+        soll(R.halter >= 20 && R.gezeichnet === R.halter && G.length >= 3 && !schief.length, `die Rolle auf 30 m: ${R.gezeichnet} von ${R.halter} Haltern im Satz tragen ihr Gerät, ${G.length} Gattungen (Soll ≥ 3) — ${G.map(([a, g]) => `${a} ${g.n}× Griff ${g.griffM} m Spanne ${g.spanneM} m Ecken ${g.ecken}`).join(" · ") || "—"}; ohne: ${R.ohne.join(" · ") || "—"}`); // prettier-ignore
         soll(k.gehende >= 20 && k.amPunkt >= WERKORT_AM_PUNKT * k.gehende, `der Gehende steht nicht am Punkt seiner Kette: ${k.amPunkt} von ${k.gehende} ± 2 m (Soll ≥ ${100 * WERKORT_AM_PUNKT} %), ${k.hinter} dahinter, ${k.vor} voraus — Abstand zum Punkt der Kette (dahinter +) p10 ${k.restM.p10} · Median ${k.restM.med} · p90 ${k.restM.p90} m (${k.restM.min} … ${k.restM.max})`); // prettier-ignore
         return;
     }
@@ -2769,6 +2818,7 @@ module.exports = {
         werkort: [
             ["werk-netz", /der Gehende steht nicht am Punkt seiner Kette: \d+ von \d+/],
             ["regen-sofort", /der Regen lässt nach \(0,45 → 0,05 in 2 s, 15 Uhr\): [1-9]\d* von \d+ Heimgeschickten kehren/],
+            ["rolle-ohne-geraet", /die Rolle auf 30 m: 0 von [1-9]\d* Haltern im Satz tragen ihr Gerät/],
         ],
         seuche: [
             ["kontakt-leer", /Bewohner im Ausbruch \d{1,2} von \d+ \(Soll ≥ 100\)/],
