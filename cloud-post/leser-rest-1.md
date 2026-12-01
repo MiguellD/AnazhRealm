@@ -127,6 +127,17 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
 
 - Nachtrag 14:07 (alle.md, die Wand für `scripts/lib/*.cjs`): `npm run gate:welt-boot` am Kopf 802d58e9 lokal gefahren — RC 0, GRÜN, kein Zwilling der Boot-Lib beim Namen.
 
+## Vor-Schub-Tafel an Kopf 2 802d58e9 (alle.md 14:44; lokal, Cloud ohne GPU, 14:11 UTC)
+
+vor-schub: 14 von 16 Befehlen grün (Klassen licht-bild, scripts-werkzeug, post-vision, grund-code; Summe CI 19 min 25 s). Die zwei
+Roten stehen an main ff161c95 genauso (Gegenprobe im selben Baum, nichts von mir darin):
+- `npm run gate:chunk-satz` — URTEIL AWAIT nach 300 s (ein Versprechen der Seite kehrt nie zurück, Puls lebt) — an main dasselbe.
+- `npm run gate:takt` — T18 „die Rückkehr zeigt denselben Bestand“: Pendeln 1 217 gegen Boot 1 164, anders 53 (feld|baum_totholz
+  −171,59,−1034,73 …) — an main dieselben 53 an denselben Orten.
+Grün: format:check · daten-contract · nervensystem-labs · knick-euler · pflanzen-nah · playtest (Alle Invarianten OK, 109 s) ·
+nervensystem · kopplung · weg-boden · gelaende-studio · diag-regler-wirkt Teil 1 · werkstatt-weg · welt-boot · schatten-werfer.
+Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt selbst; die zwei Dateien der Tafel liegen nicht im Baum.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
