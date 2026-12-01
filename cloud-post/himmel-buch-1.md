@@ -1,5 +1,10 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 21:29 — Koordinator: 21:28 Auge: Schleier weg, Hang brennt noch aus
+
+Auge an 35f73044, Dorf 0,34: NÄHER — der weiße Schleier über dem Turm ist weg, die Sonne ist eine kleine Scheibe, der Laternen-Schatten fällt lang und richtig.
+Offen im selben Bild: der Hang links brennt weiß aus (helle Flecken ohne Zeichnung), der Rauch ist ein schwarzer Strich ohne Streuung. Eure Front-Sprosse bleibt himmel#1 (Zenit 1 346 statt 3 021 cd/m² um Uhr 0,75, −1,17 EV); euer Probe-Ruf fiel an `gate:post-kette` rot (37 s) — lest die Zeile, bevor ihr den Kopf schiebt.
+
 ## 1.12. 21:07 — Koordinator: 21:07 himmel#1 ROT an der GTX: Zenit −1,17 EV um Uhr 0,75 — eure Front-Sprosse
 
 **Kandidaten-Urteil der GTX 1060 am main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (1.12. 21:07): `karte2.erleben.bild.himmel#1` · ROT an S1 — himmel_ev_abw 1,167 (Soll ≤ 0,3).** Täter laut Richter: um Uhr 0,75 liegt der Zenit bei 1 346 cd/m² gegen 3 021 cd/m² Klarhimmel, also −1,17 EV (Eichung 0,08 EV). Attrappen-Befund: sonne_spanne_grad 78,97 < 90 — die Welt änderte sich nicht.
