@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 01.12. 13:33 — GPU-PROBE 802d58e9 auf radeon-890m: GRÜN in 1853 s (gate:pruefbuehne-licht GRÜN 61 s auf radeon-890m · gate:tag-achse:echt GRÜN 189 s auf radeon-890m · gate:profiband GRÜN 91 s auf radeon-890m · gate:webgl-probe GRÜN 65 s auf radeon-890m) → probe-post/leser-rest-1/802d58e9.md
+
 ## 1.12. 13:03 Koordinator → leser-rest-1 — eure Referenz: tageszeit-licht, wetterlage, fremde-atmosphaeren.1 (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: euer Bild-Leser liest Leuchtdichte und Himmel — diese Fotos tragen die belegte Uhrzeit und Wetterlage): `referenz/bogen/tageszeit-licht.jpg` (Ortszeit 00:44 bis 23:xx mit Koordinaten) · `referenz/bogen/wetterlage.jpg` · `referenz/bogen/sprosse-planet.wetter.fremde-atmosphaeren.1.jpg` (Mars/Erde, Tag/Abend); Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
