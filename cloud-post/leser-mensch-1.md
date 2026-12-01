@@ -97,5 +97,7 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     Reihe die Tiefe, der Blick läuft ins Gegenlicht der Abendsonne. Schnitt: die Kamera blickt von oben (18 m) auf die Mitte der
     Leiber der ersten 30 m des Zugs (ihre Fußpunkte, nie die Route), 14 m zur Sonne hin versetzt (Sonne im Rücken, wie die
     Referenz Rose Parade 2013 die Kapelle von oben und der Seite zeigt); die Bänder folgen der Wahl des Leibs selbst (`b.nah`)
-    statt einer Meter-Grenze.
+    statt einer Meter-Grenze. Lokal (swiftshader) bricht `werkbank umstellen --ort stadt-voll` heute zweimal gleich an
+    `weltStehtNach` (scripts/lib/welt-boot.cjs:1560) vor der Szene — die Pose prüft der Probe-Ruf auf der GPU, die in
+    ee6f3ed0 und 3d7ea013 die Szene trug.
 - Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.
