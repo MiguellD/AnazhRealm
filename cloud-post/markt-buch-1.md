@@ -79,3 +79,32 @@ Asset-Vertrag v6a: 9 Fälle marktstand neu gemünzt, die übrigen byte-gleich.
 Rufe 1.12. ~21:20 UTC) — danach der Kopf.
 
 Kopf: (folgt) · Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~00:00 UTC+1 — ZWISCHENSTAND: die Szene nach dem Urteil NÄHER (a0df53c2)
+
+**Geschnitten** (WIP `markt-buch-1-wip`, auf main cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1):
+- **0 Leute in der Kiste:** die Kiste weicht dem Menschen, nie der Mensch der Kiste. Der freie Fuß jeder Kiste (stamm
+  `_bestandFuesse`, EINE Lage für das Bild `_bestandKisten` und die Linse) meidet jeden Stand der Siedlung (halbe Diagonale + Saum
+  `BEWOHNER.saumM`); der Wurf der Leute bleibt byte-gleich main. Die erste Fassung (der Mensch weicht) zog an stadt-voll den Wurf
+  aller späteren Stände mit — ein Steckenbleiber am Abend (wohnhaus #606911, 19.23 Uhr), am main grün: verworfen, nicht gepflastert.
+- **Die Ware als Stück:** die Fleisch-Kiste trägt Keulen mit Knochen (Stoff `knochen` 0xe8dfc4) statt der Platte („Mauer“, a0df53c2)
+  und statt der knochenlosen Keule („Scheit“, f0b4feda).
+- **Die Mitte zeigt jede Ware einmal:** marktstand L1 grob je Gebinde, Plätze nach dem Sortiment — L1 max 704/1 158 → 580 (Budget 620)
+  über alle 1 023 Sortimente, Albedo 0,091–0,443, Deckungsgleich ± 8 cm; Asset-Vertrag v6 ausstattung neu gemünzt.
+- **Linse:** kreatur-mensch `standImStueck` misst an den echten Füßen (Stand · Scheune · Ofen) und nennt „Kisten ohne Fuß“;
+  Täter `bewohner-in-kiste` (die Kiste, die den Stand nicht kennt) — ohne den Schnitt ROT am Täter (657.0/443.0 an stadt-voll).
+
+**Gemessen:** Linse bewohner `--selftest`: Täter 27 von 27 rot beim Namen, Grund grün, 915 s (main cc9b0ed3 Grund 467 s ohne
+Selbsttest). gate:markt-buch B1–B8 grün, sieben Täter. Bild f0b4feda (stadt-voll, 12.30): niemand im Kisten-Block (a0df53c2: einer darin).
+
+**Offen mit Adresse** (die drei zählbaren Merkmale des Urteils 22:45):
+- „≥ 3 Stände mit je ≥ 2 Waren-Arten im Bild“: der Messort stadt-voll zeigt **2 Stände** (der grün-gestreifte: Säcke + Krüge;
+  der violette: Ballen + Rollen) — der dritte liegt außerhalb des Blicks; Stand-Lage und Kamera sind nicht diese Bahn.
+- „an ≥ 2 Ständen ein Kunde zugewandt“: die Orte vor jedem Stand liefert der Plan (fachwerk `platzAnziehung` „gast“, Blick `zu`),
+  das Zuwenden baut leib-ruhe-1.
+- Der Kisten-Block bleibt dunkel (6 geschlossene Holz-Kisten, 2 cm Fuge): `BESTAND_BILD.kisteM` liest auch die Ladung des Wagens
+  (`stamm/siedlung-verkehr.js`), nicht ohne dessen Bahn.
+- Kein Vorprüf-Kopf bis „W10 heil“ (Koordinator 23:48); das Nachher-Bild 0ec78fe5 folgt im WIP.
+
+Kopf: (folgt, W10) · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2` · tiefste offene Sprosse:
+markt → markt#2, stoffstrom → stoffstrom#1 (Preis beim Setzer) · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
