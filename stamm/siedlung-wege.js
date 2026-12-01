@@ -2929,6 +2929,12 @@ class AnazhRealm_siedlung_wege {
             // Krautschicht nicht trägt oder die Zeit keine Gräser kennt, liegt unter der Fläche der Grund des Orts (Sand, Schnee,
             // Streu) — der Rasen malt mit seinem Anteil, ohne Anteil gar nicht.
             const rasen = B.kanal === 0 && B.wert < 0;
+            // DER PLATZ IST EINER, SEINE ZWICKEL GEHÖREN IHM (Kopf 3, bild:dorf@0,5): die Flächen, die das Gesetzbuch im Belag des
+            // Platzes legt (fachwerk `platzzwickel`, `platzsaum` — `platzBelag`), sind Platz; ist er ungepflastert („weg“), tritt
+            // sie der Gang seiner Leute wie den Platz selbst (unten: kein Stempel, der Boden-Kanal bleibt Wiese, die Natur-Wand hält
+            // ihren Stamm-Rand). Bis hier stempelten 47 Zwickel-Rechtecke des Dorfs Erde um den getretenen Platz, je Naht zweier
+            // Rechtecke ein Streifen halber Erde (0,5–0,6): der Keil „verwaschene braune Fläche“ zwischen den Gassen, 118 + 169 Zellen.
+            const getreten = belag === "weg" && AnazhRealm.PLATZ_ZONEN.has(q.name);
             const WO = this._gelaende().ort.wuchs;
             const anteil = rasen ? WO.decke * WO.gras : 1;
             if (!(anteil > 0)) return;
@@ -2952,7 +2958,7 @@ class AnazhRealm_siedlung_wege {
                     ohne,
                     ox: origin.x,
                     oz: origin.z,
-                    kanal: B.kanal,
+                    kanal: getreten ? -1 : B.kanal,
                     wert: B.wert * anteil,
                     ax,
                     az,
@@ -3815,6 +3821,9 @@ AnazhRealm.TRITT = Object.freeze({
     zugReichM: 2, // so weit quer zu seiner Linie tritt ein Gang auf den Pfad (2σ: dahinter zieht er unter e^−2)
     zugRunden: 16, // die Decke der Runden bis zum Fixpunkt (Dorf: 11)
 });
+// DIE FLÄCHEN DES PLATZES (fachwerk `ortPlan`: die Zonen im Belag des Platzes, `platzBelag`): sein Zwickel zu den Gassen und
+// sein Saum bis zur Bauflucht. Der Maler (`_stlWegeBuild`) liest sie wie den Platz: ungepflastert tritt sie der Gang.
+AnazhRealm.PLATZ_ZONEN = Object.freeze(new Set(["platzzwickel", "platzsaum"]));
 AnazhRealm.WEGE_KARTE = Object.freeze({
     stufen: Object.freeze([
         Object.freeze({ name: "nah", fensterM: 512, texelM: 0.5, umzugM: 48, randMinM: 0 }),
