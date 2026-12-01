@@ -5791,18 +5791,37 @@
         x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
         return (x ^ (x >>> 16)) >>> 0;
     }
+    // DIE FASSUNG DER OBERSTEN STUFE (stadt-groesse-1, Karte 2 Klasse „Stadt-Größe“): ihr Schwanz endet nicht an der Wand des
+    // Plans (`GROESSE_WAND`) — eine Stadt darüber ist ein Netz von Kacheln (`viertelWort`, die Kosten je Kachel am Schirm, nie an
+    // ihrer Zahl) und steht bis dorthin, wo ihre Ringe (`stadtRinge`) die Seite des obersten Rasters erreichen: so liegt jede ihrer
+    // Kacheln in den 3 × 3 Blöcken um den Block ihrer Mitte (`siedlungsStaedte`). Bis hier stand jede Stadt der Welt an der Wand
+    // (Rang-Gesetz in node, 64 × 64 km je Saat: 36–57 Städte AN ihr, keine darüber) — 10³ … 10⁴ Häuser trug nur ein Wort.
+    var RANG_WAND = {};
+    function rangWand(S) {
+        var n = S.rang[S.rang.length - 1].zellen;
+        if (RANG_WAND[n]) return RANG_WAND[n];
+        var lo = GROESSE_WAND,
+            hi = 2 * GROESSE_WAND;
+        while (stadtRinge(hi) < n) (lo = hi), (hi *= 2);
+        while (hi - lo > 1) {
+            var m = (lo + hi) >> 1;
+            if (stadtRinge(m) < n) lo = m;
+            else hi = m;
+        }
+        return (RANG_WAND[n] = lo);
+    }
     // DIE EINE GRÖSSE einer Siedlung aus ihrem Zell-Hash h und ihrer Stufe (die Auto-Zelle, das Start-Dorf, der Akt ohne Zahl)
     function siedlungsGroesse(S, h, stufe) {
         var L = stufe | 0;
         if (L <= 0) return S.nHMin + ((h >>> 24) % S.nHSpan);
         var u = (rangSchluessel((h ^ 0x9e3779b9) >>> 0) >>> 8) / 16777216;
         var a = S.rang[L - 1].nH;
-        var k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1; // die oberste ist offen: was über der Wand läge, steht an ihr
-        return Math.min(GROESSE_WAND, Math.floor(a / (1 - k * u)));
+        var k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1; // die oberste ist offen bis zur Fassung ihres Rasters
+        return Math.min(rangWand(S), Math.floor(a / (1 - k * u)));
     }
-    // die größte Größe der Stufe L: wo die nächste beginnt, über der obersten die Wand
+    // die größte Größe der Stufe L: wo die nächste beginnt, über der obersten die Fassung ihres Rasters
     function stufeBis(S, L) {
-        return L < S.rang.length ? S.rang[L].nH : GROESSE_WAND;
+        return L < S.rang.length ? S.rang[L].nH : rangWand(S);
     }
     // die Reichweite eines Orts mit nH Häusern um seinen Anker (m)
     function siedlungsReich(S, nH) {
@@ -5822,6 +5841,37 @@
     // und die Verdrängung. `memo` (eine Map je Welt-Same) hält Orte, Sieger und Urteile. Rückgabe {seed, nH, stufe, x, z, reichM}
     // oder null (kein Dorf, verdrängt).
     function siedlungsZelle(S, cx, cz, zellHash, memo) {
+        var R = rangWelt(S, zellHash, memo);
+        var o = R.ort(cx, cz);
+        if (!o || !R.steht(o)) return null;
+        var nH = R.groesse(o);
+        return { seed: o.h || 1, nH: nH, stufe: R.stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+    }
+    // DIE STÄDTE ÜBER DER WAND um die Zelle (cx, cz) (stadt-groesse-1): die Sieger der obersten Stufe in den 3 × 3 Blöcken um
+    // ihren Block, die stehen und mehr Häuser tragen, als EIN Plan fasst (`STADT_FUNKTION.voll`) — [{cx, cz, seed, nH, x, z}];
+    // die Zelle des Siegers ist die Mitte (Kachel 0, 0) seiner Stadt, ihre Ringe reichen nie über die Nachbar-Blöcke
+    // (`rangWand`). `r` (1): so viele Blöcke um den eigenen fragt die Ferne (die Sicht reicht weiter als eine Kachel). Eine reine
+    // Funktion der Welt-Saat (`memo` teilt sich mit `siedlungsZelle`). Leser: der Wirt (`_rangStaedte`).
+    function siedlungsStaedte(S, cx, cz, zellHash, memo, r) {
+        var R = rangWelt(S, zellHash, memo),
+            L = S.rang.length,
+            n = S.rang[L - 1].zellen,
+            bx0 = Math.floor(cx / n),
+            bz0 = Math.floor(cz / n),
+            b = Math.max(1, r | 0),
+            aus = [];
+        for (var bx = bx0 - b; bx <= bx0 + b; bx++)
+            for (var bz = bz0 - b; bz <= bz0 + b; bz++) {
+                var o = R.sieger(L, bx, bz);
+                if (!o || R.stufeVon(o) !== L || !R.steht(o)) continue;
+                var nH = R.groesse(o);
+                if (nH > STADT_FUNKTION.voll) aus.push({ cx: o.cx, cz: o.cz, seed: o.h || 1, nH: nH, x: o.x, z: o.z });
+            }
+        return aus;
+    }
+    // DIE RANG-WELT EINER SAAT: Ort, Sieger je Block und Stufe, Stufe, Größe und Stand eines Orts (die Verdrängung) — die
+    // Fragen von `siedlungsZelle` und `siedlungsStaedte` an EIN Gedächtnis `memo` (die Schlüssel o/s/t/l wie bisher)
+    function rangWelt(S, zellHash, memo) {
         var M = memo || new Map();
         var ort = function (x, z) {
             var k = "o" + x + "," + z;
@@ -5889,10 +5939,7 @@
             M.set(k, ja);
             return ja;
         };
-        var o = ort(cx, cz);
-        if (!o || !steht(o)) return null;
-        var nH = groesse(o);
-        return { seed: o.h || 1, nH: nH, stufe: stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+        return { ort: ort, sieger: sieger, stufeVon: stufeVon, groesse: groesse, steht: steht };
     }
     // ── DIE STADT IST EIN NETZ VON KACHELN (w28-stadt-funktion · w28-stadt-netz): ein Wort bis zur Wand `voll` gründet EINEN Plan
     // wie bisher — ein Dorf ist ein Dorf. Eine Stadt über der Wand ist ein Gewebe aus KACHELN im Raster der Welt-Zellen
@@ -17787,6 +17834,8 @@
         SIEDLUNG: SIEDLUNG,
         // siedlung.K2 — das Rang-Gesetz (die Zelle, die Größe, die Reichweite), die Größe je Klasse und die Mauer der Stadt
         siedlungsZelle: siedlungsZelle,
+        siedlungsStaedte: siedlungsStaedte,
+        rangWand: rangWand,
         // w28-stadt-funktion — die Stadt als Funktion über Vierteln (Wand je Viertel, Raster, das Wort eines Viertels)
         STADT_FUNKTION: STADT_FUNKTION,
         stadtRinge: stadtRinge,

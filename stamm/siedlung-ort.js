@@ -1746,20 +1746,10 @@ class AnazhRealm_siedlung_ort {
         // ZENSUS 17.07. — Existenz/Raster/Größe sind fachwerk-Gesetz (SIEDLUNG); kaltes Buch → keine Zelle.
         const A = AnazhRealm._siedlungGesetz();
         if (!A) return null;
-        const v = this._viertelInfo(cx, cz); // die Zelle als Viertel einer Stadt des Worts (w28-stadt-funktion)
+        const v = this._viertelInfo(cx, cz); // die Zelle als Viertel einer Stadt des Worts oder des Rangs (w28-stadt-funktion)
         if (v) return v;
-        const ws = AnazhRealm._saatJe(this);
-        if (!this._siedlungZellMemo || this._siedlungZellMemo.ws !== ws) this._siedlungZellMemo = { ws, M: new Map() }; // Instanz-Feld (die _editSaveTimer-Klasse)
-        const hash = (x, z) => {
-            const s = `${ws}:dorf:${x},${z}`;
-            let h = 2166136261 >>> 0;
-            for (let i = 0; i < s.length; i++) {
-                h ^= s.charCodeAt(i);
-                h = Math.imul(h, 16777619) >>> 0;
-            }
-            return h;
-        };
-        const z = AnazhRealm.Gesetz("fachwerk:siedlungsZelle")(A, cx, cz, hash, this._siedlungZellMemo.M);
+        const R = this._siedlungRang();
+        const z = AnazhRealm.Gesetz("fachwerk:siedlungsZelle")(A, cx, cz, R.hash, R.M);
         if (!z) return null;
         // DER MENSCH BAUT, WO ER LEBT (Reise, w28-reise-ort: `ortGesetz(teil).siedlung.bau`, die Heimat 1): vor seiner Zeit und im
         // Dauer-Frost trägt keine Zelle ein Dorf — ihr Rang aus ihrem Samen gegen den Anteil des Orts
@@ -1774,6 +1764,60 @@ class AnazhRealm_siedlung_ort {
             x: z.x,
             z: z.z,
         };
+    }
+    // DIE RANG-WELT DIESER SAAT: der Zell-Hash (FNV-1a über „<Welt-Same>:dorf:cx,cz") und das Gedächtnis je Welt-Same, die
+    // `siedlungsZelle` und `siedlungsStaedte` teilen — {hash, M}
+    _siedlungRang() {
+        const ws = AnazhRealm._saatJe(this);
+        if (!this._siedlungZellMemo || this._siedlungZellMemo.ws !== ws) this._siedlungZellMemo = { ws, M: new Map() }; // Instanz-Feld (die _editSaveTimer-Klasse)
+        const Z = this._siedlungZellMemo;
+        if (!Z.hash)
+            Z.hash = (x, z) => {
+                const s = `${ws}:dorf:${x},${z}`;
+                let h = 2166136261 >>> 0;
+                for (let i = 0; i < s.length; i++) {
+                    h ^= s.charCodeAt(i);
+                    h = Math.imul(h, 16777619) >>> 0;
+                }
+                return h;
+            };
+        return Z;
+    }
+    // DIE STÄDTE DES RANGS um die Zelle (stadt-groesse-1): die Sieger der obersten Rang-Stufe über der Wand des Plans (fachwerk
+    // `siedlungsStaedte`), wo der Mensch baut (`siedlung.bau`, wie jede Zelle) — {key, seed, nH, epoche, x, z, cx, cz, ringe, rang}
+    // wie die Städte des Worts (`_staedte`); ihre Mitte ist Kachel (0, 0), kein Gedächtnis trägt sie. Eine reine Funktion der
+    // Welt-Saat: dieselbe Kachel-Funktion (`viertelWort`) baut beide. `r`: Blöcke der obersten Stufe um den eigenen (1, die Ferne
+    // mehr). Leser: `_viertelInfo`, `_staedteUm`.
+    _rangStaedte(cx, cz, r) {
+        const A = AnazhRealm._siedlungGesetz();
+        if (!A) return AnazhRealm.STAND_LEER;
+        const R = this._siedlungRang();
+        const bau = this._gelaende().ort.siedlung.bau;
+        const ringe = AnazhRealm.Gesetz("fachwerk:stadtRinge");
+        const aus = [];
+        for (const s of AnazhRealm.Gesetz("fachwerk:siedlungsStaedte")(A, cx, cz, R.hash, R.M, r)) {
+            const seed = s.seed >>> 0 || 1;
+            if (((seed >>> 12) & 0xffff) / 65536 >= bau) continue;
+            aus.push({
+                key: s.cx + "," + s.cz,
+                seed,
+                nH: s.nH,
+                epoche: this._siedlungEpoche(seed),
+                x: s.x,
+                z: s.z,
+                cx: s.cx,
+                cz: s.cz,
+                ringe: ringe(s.nH),
+                rang: true,
+            });
+        }
+        return aus;
+    }
+    // DIE STÄDTE UM DIE ZELLE (cx, cz): die des Worts (`_staedte`, ihr Gedächtnis) und die des Rangs (`_rangStaedte`) — EINE
+    // Liste für EINE Kachel-Funktion. Leser: `_viertelInfo`, `_stadtFerneTakt`.
+    _staedteUm(cx, cz, r) {
+        const [w, g] = [this._staedte(), this._rangStaedte(cx, cz, r)];
+        return !g.length ? w : !w.length ? g : w.concat(g);
     }
     // So viel weiter als das größte Dorf reicht ein Ort mit nH Häusern (fachwerk `siedlungsReich`; 0 für jedes Dorf): um so viel
     // früher erwacht er, um so viel weiter hält er sich vom Genesis-Ort, um so viel weiter baut der Reload seine Schichten.
@@ -1824,11 +1868,15 @@ class AnazhRealm_siedlung_ort {
     // Stadt, gemerkt mit ihm (`_staedteMemo.je`): das Viertel reist nicht (`_ortReistNicht`), es erwacht, wird bereitet und
     // kehrt wieder wie jede Zelle der Welt (`_tickAutoSettlement`). Leser: `_autoSettlementCellInfo`, `_zellZeit`.
     _viertelInfo(cx, cz, rang) {
-        const staedte = this._staedte();
-        if (!staedte.length) return undefined;
-        const M = this._staedteMemo.je || (this._staedteMemo.je = new Map());
         const mk = cx + "," + cz + (rang ? "|" + rang.nH : "");
-        if (M.has(mk)) return M.get(mk);
+        const liste = this._staedte();
+        const W = this._staedteMemo && this._staedteMemo.liste === liste ? this._staedteMemo : null; // das Gedächtnis DIESER Welt
+        const M = W ? W.je || (W.je = new Map()) : null;
+        if (M && M.has(mk)) return M.get(mk);
+        // die Städte des Worts und des Rangs (stadt-groesse-1): EINE Liste, EINE Kachel-Funktion; die Mitte einer Stadt des Rangs
+        // ist selbst Kachel (0, 0) — kein Gedächtnis trägt sie
+        const staedte = this._staedteUm(cx, cz);
+        if (!staedte.length) return M ? (M.set(mk, undefined), undefined) : undefined;
         const [S, SF] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:STADT_FUNKTION")];
         const [wort, reich] = [AnazhRealm.Gesetz("fachwerk:viertelWort"), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
         const m = SF.schritt * S.cellM;
@@ -1846,8 +1894,8 @@ class AnazhRealm_siedlung_ort {
             } else {
                 const [dx, dz] = [cx - s.cx, cz - s.cz];
                 const drin = Math.max(Math.abs(dx), Math.abs(dz)) <= s.ringe * SF.schritt;
-                if (!drin || (!dx && !dz) || dx % SF.schritt || dz % SF.schritt) continue;
-                const w = wort(s.seed, s.nH, dx / SF.schritt, dz / SF.schritt, s.epoche); // die Stadt des Worts: ihr Plan ohne Klima (`_foundryRequestSettlement`)
+                if (!drin || (!dx && !dz && !s.rang) || dx % SF.schritt || dz % SF.schritt) continue;
+                const w = wort(s.seed, s.nH, dx / SF.schritt, dz / SF.schritt, s.epoche); // die Stadt des Worts oder des Rangs: ihr Plan ohne Klima (`_foundryRequestSettlement`)
                 if (w)
                     aus = {
                         key: cx + "," + cz,
@@ -1866,7 +1914,7 @@ class AnazhRealm_siedlung_ort {
             }
             if (aus !== undefined) break;
         }
-        M.set(mk, aus);
+        if (M) M.set(mk, aus);
         return aus;
     }
     // DER ORT AM SCHIRM (stadt-am-schirm, Gebot 7: die Kosten an Schirm und Änderung, nie an der Weltgröße): der Ort `key` (Zelle
