@@ -90,14 +90,29 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
 - Halbkugel-Integral des Himmels im Bild: 5 Würfelseiten 96 × 96, Photometer je Pixel, L · cos θ · dΩ, 40 m über dem Dorf, Bloom aus.
   Gegen E Himmel der Quelle (`_waagrechtIrradianz` bei Richtlicht 0), GL-Werkbank:
   - Mittag (Sonne 55,8°): 20 963 lx gegen 20 068 lx (+0,06 EV).
-  - Uhr 0,27 (Sonne 17,1°): 14 354 lx gegen 10 822 lx (+0,41 EV). Dasselbe ohne jede Geometrie (nur `himmel*` sichtbar) und ohne
-    Wolke (14 631 lx): der Messer liest bei tiefer Sonne ein Viertel des gezeigten Himmels zu wenig.
-- Zenit: mit Wolke ↔ ohne Wolke 6 558 ↔ 6 690 cd/m² (Mittag) und 1 724 ↔ 1 772 cd/m² (17°): die Wolke ist nicht der Täter.
-- Gestalt: Dv/Lz im Bild 3,13 (Mittag) gegen Preetham T 2,84 3,37 und CIE-Klarhimmel 3,63 — die Gestalt stimmt. Das Niveau liegt
-  unter Preetham: Zenit −0,39 EV (Mittag) und −1,11 EV (17°, Preetham 3 720 cd/m²). Preetham bei T 2,84 verlangt Dv 29 663 lx
-  mittags; IES RP-21 (Klarhimmel, 0,8 + 15,5 · sin^0,5 α klx) misst 14 900 lx, das Bild trägt 20 963 lx.
-- Offen beim Namen: (1) der Messer bei tiefer Sonne (Bestrahlungs-Tafel `__weltLicht.bestrahlung` gegen den gezeigten Himmel, +0,41 EV);
-  (2) ob das Soll „gemessener Klarhimmel“ die Preetham-Anpassung bleibt — der Koordinator entscheidet, die Quellen stehen im Kopf.
+  - Uhr 0,27 (Sonne 17,1°): 14 354 lx gegen 10 822 lx (+0,41 EV), auch ohne jede Geometrie (nur `himmel*` sichtbar).
+- Der Täter der +0,41 EV ist die WOLKE der Kuppel (12:35, Richtigstellung zu „die Wolke ist nicht der Täter“: cloudCover 0 löscht sie nicht).
+  Die Himmels-Sicht-Tafel `rtSV`, über die Halbkugel integriert, ergibt 10 993 lx (17°) und 20 618 lx (Mittag) — gleich der Quelle (+0,02 / +0,04 EV).
+  Die Tafeln der Atmosphäre und der Messer sind sich einig. Richtung für Richtung Bild gegen `rtSV`:
+  - klar (± 10 %) sind nur 22,5 % (17°) bzw. 30,1 % (Mittag) der Halbkugel, dort liest das Photometer +0,023 / −0,01 EV;
+  - auf dem Rest liegt Wolkenlicht (Verhältnis Median 1,14 / 1,09, p90 1,51 / 1,64);
+  - Zenit Bild ↔ klare Luft: 1 715 ↔ 1 425 cd/m² (17°) und 6 551 ↔ 5 105 cd/m² (Mittag).
+- Die Wurzel im Gesetz (foundry-core.js `HIMMEL_GESETZ.dens` [0,54, 0,42, 0,8, 0,3], welt-licht.js `wolkenFeld`): Dichte = smoothstep(0,54 − cov · 0,42,
+  0,8 − cov · 0,3, Fbm). Die Deckung senkt nur die Schwellen; bei cov 0 bleibt jedes Fbm über 0,54 Wolke. Einen Klarhimmel kann die Welt nicht
+  zeigen, „sonnig“ (cov 0,12) legt Wolkenlicht auf drei Viertel der Halbkugel. Die Belichtung, die Umgebung der Stoffe (`rtEq`) und der Messer
+  lesen den Himmel OHNE Wolke: die Kuppel zeigt bei tiefer Sonne ein Viertel mehr Himmelslicht, als sie auf die Welt wirft.
+- Die klare Luft gegen die Klarhimmel-Bänder:
+  - Gestalt: Zenit der Tafel gegen CIE-Klarhimmel (ISO 15469 / CIE S 011, Typ 12) zur eigenen Dv: −0,15 EV (Mittag), −0,10 EV (17°).
+  - Niveau gegen Preetham, Shirley, Smits 1999 bei T 2,84: −0,78 EV (Mittag, 8 791 cd/m²), −1,38 EV (17°, 3 720 cd/m²).
+    Preetham verlangt dafür Dv 29 663 lx mittags; IES RP-21 (Klarhimmel 0,8 + 15,5 · sin^0,5 α klx) misst 14 900 lx, die Luft trägt 20 618 lx.
+    Zotti, Wilkie, Purgathofer (WSCG 2007) zeigen problematische Bereiche der Zenit-Formel und dass Preethams T an keinen CIE-Typ gebunden ist.
+- Offen beim Namen:
+  1. die Wolke, die der Klarhimmel nicht abschalten kann, und deren Licht nicht in Messer und Umgebung fließt (Adresse: `HIMMEL_GESETZ.dens`,
+     `wolkenFeld`, `himmelSicht`; Leser `tagKurve` → `zenit`);
+  2. das Band des Solls von himmel#1 (Preetham-Niveau gegen die CIE-Gestalt mit gemessener Dv) — der Koordinator entscheidet.
+- hand#1 nicht begonnen: die Latenz-Linse markiert das Bild an `GPUCanvasContext.getCurrentTexture` (scripts/lib/haenger-linse.cjs `latenzAn`),
+  die Cloud hat keinen WebGPU-Adapter — ein `setzen`-Leser (Rechtsklick `tryMousePlace` → `_erdbauAkt("fill")`, Wirkung = der Strahl des
+  Fadenkreuzes trifft den gezeichneten Boden ≥ 1 cm näher) bliebe ohne einen Lauf im echten Spiel.
 
 ## Stand
 
