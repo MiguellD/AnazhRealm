@@ -3267,7 +3267,9 @@
       halle:{ zeile:'werk:fabrikhalle', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['werkhalle','b',110,0,'eg','kern'],['lager','b',30,0,'eg','kern'],['kontor','b',15,0,'eg','strasse']], mass:[['stil','setze','klinker'],['pitchDeg','setze',14],['grundriss','setze','I'],['balcony','setze',0],['annexN','setze',0],['arm','setze',1],['turmbau','setze',0]] },
       kirche:{ zeile:'sakral:kirche', geschosse:[1,2], grundriss:['I'], personen:1, raeume:[['schiff','b',110,0,'eg','kern'],['chor','b',30,0,'eg','kern'],['sakristei','b',12,0,'eg','hinten']], mass:[['mark','setze',1],['keller','setze',0]] },   // der Turm der Kirche ist ihre Marke (markBei), kein Raum: ein Turm-Raum hebt ihn in die L2 als eigenen Draw
       burg:{ zeile:'herrschaft:palas', geschosse:[3,3], grundriss:['I'], personen:12, raeume:[['saal','b',90,0,'og','kern'],['kammer','s',14,0,'og','kern',4],['kueche','b',30,0,'eg','hinten'],['wache','b',20,0,'eg','strasse']], mass:[['turm','setze',1],['zinnen','setze',1],['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I'],['arm','setze',0]] },
-      scheune:{ zeile:'hof:scheune', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['tenne','b',14,0,'eg','kern'],['stall','b',8,0,'eg','kern']], mass:[['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I']] },
+      scheune:{ zeile:'hof:scheune', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['tenne','b',30,0,'eg','kern'],['banse','b',30,0,'eg','kern',2]], mass:[['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I']] },
+      stall:{ zeile:'hof:stall', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['stall','b',30,0,'eg','kern']], mass:[['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I']] },
+      kornspeicher:{ zeile:'hof:speicher', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['schuettboden','b',14,0,'alle','kern']], mass:[['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['arm','setze',0],['grundriss','setze','I']] },
     };
     // ═══ DIE FUNKTION DES RAUMS (raum-funktion, Karte mensch.bau.innen#3) ═══
     // Die Nutzung setzt die Funktion ihrer Räume, die Funktion ihr Gerät: jeder Raum des Programms trägt seine KLASSE (`RAUM_KLASSE`),
@@ -3292,7 +3294,7 @@
       kontor:'amt', amtsstube:'amt', archiv:'amt', zollstube:'amt', buero:'amt', foyer:'amt',
       halle:'saal', ratssaal:'saal', sala:'saal', saal:'saal', schiff:'sakral', chor:'sakral', sakristei:'sakral',
       wachstube:'wehr', wache:'wehr', ruestkammer:'wehr', verlies:'wehr', eingang:'wehr', torkammer:'wehr', arrest:'wehr', durchfahrt:'wehr', wehrplatte:'wehr',
-      stall:'stall', stall_remise:'stall', tenne:'stall',
+      stall:'stall', stall_remise:'stall', tenne:'stall', banse:'lager',
       hof:null, werkhof:null, treppe:null, treppenhaus:null, kern:null, uhrturm:null,   // kein Raum: der Hof, die Treppe, der Kern des Turms
     };
     const RAUM_WOHNEN={wohnen:1,kammer:1,kueche:1,vorrat:1};
@@ -5322,7 +5324,6 @@
         lithium_akku:       { stoffe:[],        prozess:null, vor:['batterie','schaltkreis'],                  ofen:null, jahr:1991, pfad:'energie' },
         smartphone:         { stoffe:[],        prozess:null, vor:['mobilfunk','mikroprozessor','lithium_akku'], ofen:null, jahr:2007, pfad:'wissen' },
         elektroauto:        { stoffe:[],        prozess:null, vor:['lithium_akku','automobil'],                ofen:null, jahr:2008, pfad:'verkehr' },
-        oellaterne:         { stoffe:[],        prozess:null, vor:['glas'],                                    ofen:null, jahr:1667, pfad:'energie' },   // die öffentliche Laterne am Weg: Paris 1667 (La Reynie), Amsterdam 1669 (van der Heyden, Öl) — davor brennt am Weg kein Licht des Orts (am Ende des Graphen: kein Jahr eines anderen Knotens rückt)
       },
       // die Stoffe am Ort: ppm (Erz, McKelvey) · flaeche (Gestein) · immer
       vorkommen:{ holz:{immer:1}, erde:{immer:1}, stein:{immer:1}, quarz:{immer:1}, eisen:{ppm:39200}, kupfer:{ppm:28}, zinn:{ppm:2.1},
@@ -6499,6 +6500,25 @@
     }
     // die Epoche eines Jahrs t (Saat-Verschiebung d): die jüngste der Achse, deren Spanne bis t endet, sonst die erste; eine
     // Region ohne Epoche liest die Achse aller
+    // DIE TRACHT IST DIE IHRES JAHRS (Szene „Dorf und Hof um 1320“): der Schnitt trägt die Kleidung der Epoche, in deren Spanne
+    // sein Jahr t liegt (der Schnitt am Ende seiner Epoche: sie selbst, `eT`); liegt t zwischen den Epochen der Achse, die der
+    // nächsten — bis hier trug das Dorf von 1193 die Tracht der Antike (Poncho und kurze Hose), weil seine letzte VOLLENDETE
+    // Epoche die von 80–150 war (`epocheBei` urteilt den Stand der Gestalt, nie das Gewand der Leute)
+    function trachtBei(region, t, d, eT) {
+        var lage = function (k) {
+            var a = EPOCHEN[k].jahr + d,
+                b = a + EPOCHEN[k].spanne;
+            return t < a ? a - t : t > b ? t - b : 0;
+        };
+        if (!lage(eT)) return eT;
+        // eine Region ohne eigene Achse (nordisch …) kleidet sich auf der Linie Europas (mitteleuropa), nie in der Tracht einer
+        // fremden Region (alpin, mediterran, fernost)
+        var achse = zeitachse(region);
+        if (!achse.length) achse = zeitachse("mitteleuropa");
+        return achse.reduce(function (m, k) {
+            return lage(k) < lage(m) ? k : m;
+        }, eT);
+    }
     function epocheBei(region, t, d, stand) {
         // mit dem Technik-Stand einer Saat (`stand`, TECHNIK) nur die Epochen, die er trägt (die erste der Achse bleibt der Boden)
         var achse = zeitachse(region).filter(function (k, i) {
@@ -6860,7 +6880,7 @@
   if(gewerbe){ for(let i=(n*0.78)|0;i<n;i++){ if(rnd()<0.6&&gr[i]>=1850){ const p=geb[i];   // GEWERBE-GESETZ: Hallen-Viertel am Rand (ein Los, das vor 1850 gegruendet ist, traegt keine Halle)
     p.rolle='halle'; p.W=12+((rnd()*4)|0); p.D=9+((rnd()*4)|0); p.storeys=1; p.sektor=gwA; } } }   // das Los der Halle; ihre Form ist die Zeile `halle` am Schreiber-Ende
   const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
-  const kirche=(p,mk,ab)=>Object.assign(p,bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab});   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
+  const kirche=(p,mk,ab)=>Object.assign(p,bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab},!staedtisch&&ab<LAND_BAU.bis?{turm:0}:null);   /*DAS DORF-GOTTESHAUS TRAEGT KEINEN TURM (Szene „Dorf und Hof um 1320“): vor LAND_BAU.bis haengt die Glocke der Landkirche im Dach (die Kapelle, die Stabkirche mit Dachreiter) — bis hier stand am Spiel-Dorf von 1193 ein Glockenturm von sechs Geschossen ueber dem Anger; der Turm bleibt der Kirche der Stadt*/   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
   if(n>=8){ const p=geb[0];                                                                   /*DIE KIRCHE DER EPOCHE: je Epoche der Achse vor der Gegenwart ein Bau ihrer Marke (ab der Mitte ihrer Spanne, die erste ab der Gruendung)*/
     if(ringe) fr[0]=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr).map((k,j)=>{ const E=EPOCHEN[k], ab=j?E.jahr+d+((E.spanne/2)|0):gr[0]; return {ab, v:kirche(Object.assign({},p),markBei(E,E.jahr+d),ab)}; }).filter(f=>f.ab<jahr);
     kirche(p,markBei(leg,jahr),jahr); }
@@ -6875,6 +6895,15 @@
       W:13+((rnd()*2)|0), D:11, storeys:3});   // das Los des Palas; seine Form ist die Zeile `burg` am Schreiber-Ende
     geb.push(bp); }
   const alle=[], za=[], schQ={weiler:.75,dorf:.55,markt:.28,stadt:.06,grossstadt:.04,metropole:.03}[groesse];
+  /*DER VOLLE HOF (Szene „Dorf und Hof um 1320“, HOF_GESETZ.bauten): der Hof des Dorfs vor LAND_BAU.bis ist ein Ensemble um seinen Hof-Platz — hinter dem Haus die Scheune
+    (ihr Mass gibt ihre Zeile `hof:scheune`), an den Seiten des Platzes Stall und Kornspeicher, neben dem Haus das Backhaus; jeder Bau ein Los mit `parent` (wie die Scheune) und
+    seiner Stelle im Hof (`hofStelle`, der Leser ist dorfLayout). Die Masse wuerfelt ein Strom aus dem Samen der Scheune (der Strom des Plans `rnd` bleibt, wie er war).
+    Bis hier trug der Hof des Spiel-Dorfs ein Haus und einen Schuppen von 4,5 × 4,5 m*/
+  const hofVoll=(p,pi,sch)=>{ let hs=(sch.seed*2654435761)>>>0; const hr=()=>{ hs=(hs*1664525+1013904223)>>>0; return hs/4294967296; }, HB=HOF_GESETZ.bauten;
+    sch.W=HB.scheune.W; sch.D=HB.scheune.D; sch.hofStelle=0;
+    for(const [k,rolle] of [[1,'stall'],[2,'kornspeicher'],[3,'backhaus']]){ const B=HB[rolle];
+      alle.push(Object.assign({}, sch, {W:B.W[0]+Math.round(hr()*(B.W[1]-B.W[0])*2)/2, D:B.D, storeys:B.storeys, seed:1+((hr()*1e6)|0), rolle, hofStelle:k}));
+      za.push({gr:za[pi].gr, fr:[]}); } };
   geb.forEach((p,gi)=>{ const pi=alle.length; alle.push(p); za.push({gr:gi<n?gr[gi]:p.baujahr, fr:fr[gi]||[]});   /*der fruehere Bau steht im Los des juengeren: sein Deckel ist das Los am Schreiber-Ende*/
     if((p.rolle==='wohnhaus'||p.rolle==='wache')&&Math.min(p.W,p.D)>=6.5&&(rnd()<schQ||!staedtisch)){   /*DAS HOF-GESETZ: im Dorf und Weiler traegt JEDES Wohnlos seinen Hof mit Scheune (der Wurf bleibt im Strom: die Stadt wuerfelt wie zuvor) — bis hier 55 % im Dorf, 75 % im Weiler*/        /*die Wache ist ein Wohn-Los (`wacheLose` waehlt nur Wohnhaeuser): sie wuerfelt ihren Hof wie es — der Strom `rnd` bleibt der Strom vor ihr (ohne das rueckten am Dorf 21/150 fuenf der 153 Slots von ihrem Ort vor der Wache, mit ihm steht jeder ausser ihr selbst dort)*/
       const cap2=Math.min(7,Math.min(p.W,p.D)-2), sn=1+((rnd()*1e6)|0);
@@ -6882,11 +6911,12 @@
         pitchDeg:Math.max(28,p.pitchDeg-6), brace:'k', stil:(region==='mediterran'||region==='antik')?'stein':'huette',
         hip:0, roofCurve:0, dachTyp:'sattel', bogenTyp:'none', seed:sn, kultur:p.kultur, col:p.col,
         terrain:0, rolle:'scheune', parent:pi, baujahr:za[pi].gr, wohl:p.wohl,   // das Los der Scheune; ihre Form ist die Zeile `scheune` am Schreiber-Ende
-        treppgiebel:0,kuppel:0,portikus:0,arkade:0,turm:0,zinnen:0,veranda:0,vorkragung:0,pilotis:0,terrasse:0}); za.push({gr:za[pi].gr, fr:[]}); } });
+        treppgiebel:0,kuppel:0,portikus:0,arkade:0,turm:0,zinnen:0,veranda:0,vorkragung:0,pilotis:0,terrasse:0}); za.push({gr:za[pi].gr, fr:[]});
+      if(!staedtisch&&za[pi].gr<LAND_BAU.bis) hofVoll(p,pi,alle[alle.length-1]); } });
   /*DIE VIERTEL DER STADT (STADT_GRAMMATIK, nach den Scheunen: der Strom des Plans `rnd` zieht, was er vor der Grammatik zog — sie wuerfelt aus eigener Saat): je Los sein Viertel, je Bau des Loses der Bau-Typ seiner Epoche; das Burg-Viertel stellt seine Lose hinter den Palas. `nBurg` Lose mehr als das alte Mass: Mauer und Netz wachsen mit den Haeusern (`nGestalt`), nicht mit den Tuermen des Herrn*/
   let sv=((Math.round((DP.seed||1)*827+53)*2654435761)>>>0); const rv=()=>{ sv=(sv*1664525+1013904223)>>>0; return sv/4294967296; };
   const nBurg=grammatik?stadtViertel(geb, fr, n, {region, jahr, burg:herr?burgAb:-1, poolAt:y=>poolAt(y, ringe), rv}).map(p=>{ alle.push(p); za.push({gr:p.baujahr, fr:[]}); }).length:0;
-  for(const a of alle) if(a.rolle==='scheune'&&alle[a.parent].viertel) a.viertel=alle[a.parent].viertel;   /*die Scheune steht im Viertel ihres Hofs*/
+  for(const a of alle) if(a.parent!=null&&alle[a.parent].viertel) a.viertel=alle[a.parent].viertel;   /*jeder Bau des Hofs (die Scheune, der volle Hof) steht im Viertel seines Hauses*/
   /*DAS SCHREIBER-ENDE (w28-bau-rezept): jeder Schreiber oben setzt nur das Los (Mass, Kultur, Jahr, Rolle) — hier schreibt das Bau-Gesetz
     jeden Bau EINMAL, zuletzt, auf seinem endgueltigen Los: die Zeile seiner Rolle (das Wohn-Los die Zeile seines Rahmens, BAU_WOHNEN), ihr
     Raumprogramm fuer den Haushalt des Loses (`haushaltVon`); ein frueherer Bau unter dem Deckel des Loses, das ihn ersetzt, die Scheune unter
@@ -6894,7 +6924,7 @@
   const bandVon=y=>{ for(const z of SG.zeit) if(y>=z[1]&&y<z[2]) return z[0]; return null; };
   const schreibe=(b,deckel)=>{ const rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch&&(!ringe||staedtischVon(groesseVon(gr.filter(y=>y<=b.baujahr).length)))};
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
-    bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
+    bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.parent!=null?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
   alle.forEach((b,ai)=>{ technikBau(b,stand,region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
   const zugHandwerk=rv()*Math.PI*2;                                                         /*die Seite der Stadt, an der ihr Handwerk liegt (dorfLayout `zug`)*/
   /*DER GRUNDRISS WAECHST MIT DEN GESCHOSSEN (STADT_FORM, nach allen Rollen: Kirche, Burg und die Bau-Typen der Viertel setzen ihre Masse selbst — ihr Fuss folgt ihrer Hoehe wie der jedes Hauses): Breite und Tiefe tragen die Traufe / `schlank`, die Breite bis `breitMax` (das Raster der Plaetze), die Tiefe bis `tiefMax` (der Block hinter der Strasse); der Turm der Moderne bleibt ein Turm. Bis hier wuchs im Viertel nur die Hoehe: der Kern stand als Staebe (Traufe / Tiefe 2,6 im Median, 156 von 205 Haeusern ueber 2)*/
@@ -6912,8 +6942,8 @@
   for(let a=0;a<alle.length&&za[a].gr<=T;a++){ let v=alle[a];
     if(v.baujahr>T) for(const f of za[a].fr) if(f.ab<=T) v=f.v;
     houses.push(v); lose.push(v===alle[a]?null:alle[a]); }
-  const nS=houses.filter(h=>h.rolle!=='scheune').length, gS=chronik?groesseVon(nS):groesse;
-  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[eT].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
+  const nS=houses.filter(h=>h.parent==null).length, gS=chronik?groesseVon(nS):groesse;
+  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[trachtBei(region,T,d,eT)].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
   // DIE CHRONIK DER GESTALT (Staffel 2, der Leser ist `wachstum`): je Los sein Gruendungsjahr und die Leute und der Wohlstand seines
   // ersten Baus (`leuteVon`, `wohl`); das Ende ist die Gegenwart — ohne Chronik (keine Zeitachse) waechst der Ort nicht
   const C=chronik?{gr0, ende:jahr+spanne, jahre:[], leute:[], wohl:[]}:null;
@@ -6933,7 +6963,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
-          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null}, {jahre:Object.assign({},TS.jahre)}, mitJahr?{jahr:T}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
+          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore
@@ -6983,7 +7013,7 @@
   T2.push({r:'ziegel', verts:[[X,H,Z],[-X,H,Z],[-X,y1,0]]}); T2.push({r:'ziegel', verts:[[X,H,Z],[-X,y1,0],[X,y1,0]]});
   T2.push({r:wr, verts:[[-W/2,H,-D/2],[-W/2,H,D/2],[-W/2,H+rise*(D/(D+2*ov)),0]]});
   T2.push({r:wr, verts:[[ W/2,H,D/2],[ W/2,H,-D/2],[ W/2,H+rise*(D/(D+2*ov)),0]]});
-  if(p.rolle!=='scheune') B.push({b:[W*0.24,H+rise*0.55,0, 0.55,rise*1.1+0.8,0.55], r:'ziegel2'});
+  if(p.parent==null||p.rolle==='backhaus') B.push({b:[W*0.24,H+rise*0.55,0, 0.55,rise*1.1+0.8,0.55], r:'ziegel2'});
   return {B, T2, bb:{x0:-X,x1:X,z0:-Z,z1:Z,y1:y1}};
 }
     // ════════════ dorfLayout v4 — KURVEN-WACHSTUM ════════════
@@ -8312,7 +8342,10 @@
     // Haus, Scheune, Zaun, Garten, zwei Bäume. Band: Historic England, Medieval Settlements (der Toft umhegt, dahinter der Croft als
     // Garten); Oswald, Wharram Percy — Grundstücke 16–22 m. `gartenM` die Tiefe des Gartens hinter der Scheune, `randM` der Saum um
     // Haus und Scheune, `baumM` der Streifen der Hof-Bäume, `luftM` die Luft des Zauns vor fremdem Bau und Weg, `baumH` ihre Höhe.
-    var HOF_GESETZ = { gartenM: 6, randM: 1, baumM: 2.5, luftM: 0.4, baumH: 4.2 };
+    // DER VOLLE HOF (`bauten`): die Scheune hinter dem Hof-Platz (`platzM` tief: der Saum, der laengste Seiten-Bau samt Traufe, die Luft der Geschwister), Stall und Kornspeicher
+    // an seinen Seiten (der Speicher eingeschossig: das Land-Gesetz `LAND_BAU.lang` traegt bei 5 m Laenge kein zweites), das Backhaus neben dem Haus — der Hof der Ferme Saint-Gilles (Wohnhaus, Scheune, Stall, Speicher, Backhaus um den Hof)
+    var HOF_GESETZ = { gartenM: 6, randM: 1, baumM: 2.5, luftM: 0.4, baumH: 4.2,
+        bauten: { platzM: 12, scheune: { W: 15, D: 8.5 }, stall: { W: [6, 8], D: 4.5, storeys: 1 }, kornspeicher: { W: [4, 5], D: 4, storeys: 1 }, backhaus: { W: [3.5, 4.5], D: 3.5, storeys: 1 } } };
     function zaunNetz(lang, steig, saat) {
         if (!(lang > 0)) throw new Error("fachwerk zaunNetz: der Zaun braucht seine Laenge");
         var Zn = MAUER_GESTALT.zaun, S = { netz: {}, steig: steig || 0, saat: saat | 0, zahl: 0 }, np = Math.max(2, Math.round(lang / Zn.feld) + 1), q;
@@ -8507,8 +8540,8 @@
   // (die Front, die ihm am nächsten liegt), jedes andere meidet seinen Radius; Burg und Handwerk tragen am Anker eigene Zeiger.
   // Bis hier stand die Burg an einem gewürfelten Winkel innen an der Mauer (an stadt-voll allein am Südwest-Ring, ohne Gasse)
   // und jedes Los an der nächsten freien Front der Reihe.
-  const zug={}, offen={}, vLose=v=>plan.houses.filter(h=>h.viertel===v&&h.rolle!=='scheune').length;   /*offen: die Lose eines Viertels, die noch nicht stehen — so lange haelt es seinen Radius*/
-  for(const h of plan.houses) if(h.viertel&&h.rolle!=='scheune') offen[h.viertel]=(offen[h.viertel]||0)+1;
+  const zug={}, offen={}, vLose=v=>plan.houses.filter(h=>h.viertel===v&&h.parent==null).length;   /*offen: die Lose eines Viertels, die noch nicht stehen — so lange haelt es seinen Radius*/
+  for(const h of plan.houses) if(h.viertel&&h.parent==null) offen[h.viertel]=(offen[h.viertel]||0)+1;
   if(stadt){ zug.markt={x:platz.cx, z:platz.cz, r:Math.hypot(platz.ex,platz.ez)+SD.zugKircheM};
     const anGasse=(wert)=>{ let b=null, bw=-Infinity; roads.forEach((rd,r)=>{ if(rd.vor) return; const L=(rd.pts.length-1)*DS;
       for(let u=8;u<L-6;u+=6){ const q=at(rd,u); if(Math.hypot(q.x,q.z)>Rw-SD.mauerM||Math.hypot(q.x-zug.markt.x,q.z-zug.markt.z)<zug.markt.r+10) continue; const w=wert(q); if(w>bw){ bw=w; b={x:q.x,z:q.z,rd:r,u}; } } }); return b; };
@@ -8530,25 +8563,28 @@
     for(let lz=-f.ez+F.randM; lz<=f.ez-F.randM+1e-6; lz+=gz) for(let lx=-f.ex+F.randM; lx<=f.ex-F.randM+1e-6; lx+=gx){ if(k>=zeile.max||Math.abs(lx)<0.9) continue;   /*der Mittelgang*/
       const p=ecke(lx+(rf()-0.5)*0.3, lz+(rf()-0.5)*0.3); dinge.push({art:'grabstein', viertel:'kirchhof', x:p.x, z:p.z, th:f.phi+(rf()-0.5)*0.24}); k++; } };
   const folge=[...Array(n).keys()];
-  const vorweg=h=>h.rolle==='scheune'?2:h.viertel==='burg'?0:h.viertel==='tor'?1:2;
+  const vorweg=h=>h.parent!=null?2:h.viertel==='burg'?0:h.viertel==='tor'?1:2;
   if(stadt) folge.sort((a,b)=>vorweg(plan.houses[a])-vorweg(plan.houses[b])||a-b);   /*der Herr baut zuerst: seine Lose nehmen den Berg, bevor die Stadt an ihn waechst; dann die Wache ihr Tor*/
   for(const i of folge){
     const g=plan.houses[i], wurf=losWurf(i);                                                 /*der Wuerfel des Loses (Scheunen-Stand, Zeiger-Wahl)*/
-    if(g.rolle==='scheune'){
+    if(g.parent!=null){   /*DER BAU DES HOFS: die Scheune hinter dem Haus; im vollen Hof (`hofStelle`) die Scheune hinter dem Hof-Platz, Stall und Kornspeicher an seinen Seiten (quer: ihr First laeuft in die Tiefe des Hofs), das Backhaus neben dem Haus*/
       const j=g.parent, P0=pl[j]; if(!P0||Math.abs(P0.obb.cz)>5000){ pl[i]={x:0,z:-9999-i*20,phi:0,obb:{cx:0,cz:-9999-i*20,phi:0,ex:1,ez:1}}; continue; }
-      const e=ext[i], exS=(e.x1-e.x0)/2, ezS=(e.z1-e.z0)/2, phi=P0.phi;
+      const e=ext[i], exS=(e.x1-e.x0)/2, ezS=(e.z1-e.z0)/2, st=g.hofStelle, phi=P0.phi+(st===1||st===2?Math.PI/2:0);
       wurf();   /*DIE SCHEUNE ÖFFNET ZUM HOF (w28-bau-rezept): ihr Tor schaut auf die Rückseite ihres Hauses, der Gang läuft über den Hof. Quer gestellt (der Wurf hier, 55 %) schaute es ins Gelände ohne Gasse — am Hang vor eine Terrassen-Wand (Akt 7/18: 10,5 m bei 1,8 m vor dem Tor, Auto-Dorf: 3,4 m tiefer); der Wurf bleibt im Strom, die Lose danach stehen, wo sie standen*/
       const c=Math.cos(P0.phi), s2=Math.sin(P0.phi), ox=s2, oz=c;
       let done=false;
       for(let k2=0;k2<5&&!done;k2++){
         const sh=(k2===0)?Math.max(-1,Math.min(1,(wurf()-0.5)*2))*Math.max(0,P0.obb.ex-exS-0.15):0;
         const ux=c, uz=-s2;
-        const ccx=P0.obb.cx+ox*(P0.obb.ez+1.4+k2*0.8+ezS)+ux*sh, ccz=P0.obb.cz+oz*(P0.obb.ez+1.4+k2*0.8+ezS)+uz*sh;
+        const [hu,hv]=st===1||st===2?[(st===1?-1:1)*(P0.obb.ex-ezS), P0.obb.ez+HOF_GESETZ.randM+exS+k2*0.6]   /*quer: ihre Laenge (exS) liegt in der Tiefe, ihre Tiefe (ezS) bündig mit dem Giebel des Hauses*/
+          :st===3?[(k2&1?-1:1)*(P0.obb.ex+HOF_GESETZ.randM+0.9+exS+(k2>>1)*0.8), 0]
+          :[sh, P0.obb.ez+(st===0?HOF_GESETZ.bauten.platzM:1.4)+k2*0.8+ezS];
+        const ccx=P0.obb.cx+ox*hv+ux*hu, ccz=P0.obb.cz+oz*hv+uz*hu;
         const o={cx:ccx,cz:ccz,phi,ex:(e.x1-e.x0)/2,ez:(e.z1-e.z0)/2};                              /*die obb im Rahmen der Scheune (phi): exS/ezS stehen im Rahmen des Hauses P0 — gedreht trug sie quer zur Scheune deren Masse vertauscht (siedlung-k3-heil: 23 von 27 Scheunen, das Fundament der Welt 0,1-0,5 m zu schmal)*/
         let ok=true;
         if(Rw){ const rc=Math.hypot(ccx,ccz), rq=Math.hypot(exS,ezS), rp=Math.hypot(P0.obb.cx,P0.obb.cz);
           if(rp<Rw&&rc>Rw-2.2-rq) ok=false; if(rp>Rw&&rc<Rw+1.2+rq) ok=false; if(Math.abs(rc-Rw)<2.0+rq) ok=false; }
-        if(ok) for(const q2 of obbs){ if(q2.i===j){ if(obbSep(o,q2.o)<0.9)ok=false; }
+        if(ok) for(const q2 of obbs){ if(q2.i===j||(st!=null&&plan.houses[q2.i].parent===j)){ if(obbSep(o,q2.o)<0.9)ok=false; }   /*der Hof steht zusammen: Haus und Geschwister 0,9 m, der Nachbar die Brandgasse*/
           else if(obbSep(o,q2.o)<gap-1e-6)ok=false; if(!ok)break; }
         if(ok&&platzObb&&obbSep(o,platzObb)<0.5)ok=false;
         if(ok&&stadt&&nassAm(ccx,ccz,Math.hypot(exS,ezS)+SD.wasserM))ok=false;
@@ -8615,15 +8651,16 @@
       if(ok&&Rw){ let mn=1e9; for(let a2=0;a2<12;a2++){ const wx=Math.cos(a2/12*2*Math.PI)*Rw, wz=Math.sin(a2/12*2*Math.PI)*Rw;
         mn=Math.min(mn,distPunktOBB(wx,wz,fo)); } if(Math.hypot(fcx,fcz)<Rw+3&&mn<1.5)ok=false; }
       if(ok) felder.push(fo); } }
-  /*DER HOF IST EIN ENSEMBLE (Szene „Dorf und Hof um 1320“, HOF_GESETZ): im Dorf umfasst je Haus mit Scheune sein Toft beide — der Zaun an drei Seiten (die Gasse vorn bleibt offen, dort steht das Haus), dahinter der Garten (ein Acker der Schicht `felder`: der Wirt zeichnet ihn, die Bewohner bestellen ihn) und darin die Hof-Baeume, die vor jeder Streuung stehen. Jeder Zaunpunkt meidet fremden Bau, Weg, Platz, Acker und Mauer; was nicht frei ist, faellt beim Punkt, nicht still der ganze Hof. Bis hier stand die Scheune allein hinter dem Haus, kein Hof trug Zaun, Garten und Baum (0 von 19 Hoefen)*/
+  /*DER HOF IST EIN ENSEMBLE (Szene „Dorf und Hof um 1320“, HOF_GESETZ): im Dorf umfasst je Haus mit Scheune sein Toft den ganzen Hof — der Zaun an drei Seiten (die Gasse vorn bleibt offen, dort steht das Haus), dahinter der Garten (ein Acker der Schicht `felder`: der Wirt zeichnet ihn, die Bewohner bestellen ihn) und darin die Hof-Baeume, die vor jeder Streuung stehen. Jeder Zaunpunkt meidet fremden Bau, Weg, Platz, Acker und Mauer; was nicht frei ist, faellt beim Punkt, nicht still der ganze Hof. Bis hier stand die Scheune allein hinter dem Haus, kein Hof trug Zaun, Garten und Baum (0 von 19 Hoefen)*/
   const hofBaeume=[], HG=HOF_GESETZ;
   if(!staedt) for(let i=0;i<n;i++){ const sb=pl[i]; if(plan.houses[i].rolle!=='scheune'||!sb||sb.parent==null||Math.abs(sb.obb.cz)>5000) continue;
     const j=sb.parent, H0=pl[j]&&pl[j].obb; if(!H0||Math.abs(H0.cz)>5000) continue;
     const c=Math.cos(H0.phi), s2=Math.sin(H0.phi), lok=(x,z)=>[(x-H0.cx)*c-(z-H0.cz)*s2, (x-H0.cx)*s2+(z-H0.cz)*c], welt=(u,v)=>({x:H0.cx+u*c+v*s2, z:H0.cz-u*s2+v*c});
-    let u0=-H0.ex, u1=H0.ex, vB=H0.ez; const B0=sb.obb, cb=Math.cos(B0.phi), sbb=Math.sin(B0.phi);
-    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const [u,v]=lok(B0.cx+a*B0.ex*cb+b*B0.ez*sbb, B0.cz-a*B0.ex*sbb+b*B0.ez*cb); u0=Math.min(u0,u); u1=Math.max(u1,u); vB=Math.max(vB,v); }
+    let u0=-H0.ex, u1=H0.ex, vB=H0.ez; const glied=k=>k===i||(plan.houses[k].parent===j&&pl[k]&&Math.abs(pl[k].obb.cz)<=5000);   /*der Toft umfasst JEDEN Bau des Hofs (Scheune, Stall, Speicher, Backhaus — HOF_GESETZ.bauten)*/
+    for(let k=0;k<n;k++){ if(!glied(k)) continue; const B0=pl[k].obb, cb=Math.cos(B0.phi), sbb=Math.sin(B0.phi);
+      for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const [u,v]=lok(B0.cx+a*B0.ex*cb+b*B0.ez*sbb, B0.cz-a*B0.ex*sbb+b*B0.ez*cb); u0=Math.min(u0,u); u1=Math.max(u1,u); vB=Math.max(vB,v); } }
     u0-=HG.randM; u1+=HG.randM;
-    const eigen=q2=>q2.i===i||q2.i===j, frei=(x,z,luft)=>obbs.every(q2=>eigen(q2)||fernOBB(x,z,q2.o,luft)||distPunktOBB(x,z,q2.o)>=luft)
+    const eigen=q2=>q2.i===j||glied(q2.i), frei=(x,z,luft)=>obbs.every(q2=>eigen(q2)||fernOBB(x,z,q2.o,luft)||distPunktOBB(x,z,q2.o)>=luft)
       &&!roads.some(rd=>rd.pts.some(q3=>Math.hypot(q3.x-x,q3.z-z)<rd.w/2+luft))&&!(platzObb&&distPunktOBB(x,z,platzObb)<luft)
       &&!felder.some(f=>distPunktOBB(x,z,f)<luft)&&!(walled&&Rw&&Math.abs(Math.hypot(x,z)-Rw)<2.6);
     let gT=0, fo=null;   /*der Garten hinter der Scheune: so tief, wie frei ist (gartenM, dann die Haelfte)*/
@@ -8671,8 +8708,6 @@
   const laterneQuer=(rd,q,fl)=>{ const lo=wegRand(rd)+LATERNE_FUSS; for(let o=Math.max(lo,rd.w/2+gehwegVon(plan,rd)+0.35); ; o=Math.max(lo,o-0.25)){ const x=q.x+fl*q.nx*o, z=q.z+fl*q.nz*o; if(laterneFrei(x,z)) return {x,z}; if(o<=lo) return null; } };   /*DER STAND QUER ZUR GASSE (K66): vom alten Stand 0,35 m hinter dem Gehweg in 0,25-m-Schritten bis an den Bordstein (der Fuss am Wegrand), nie in die Fahrbahn — bis K66-n4 rueckte er bis rd.w/4 an die Achse, 123/292 Laternen standen im Weg (der Spieler lief gegen den Mast); wo die Wand keinen Stand traegt, sucht der Weg weiter*/
   let R9L=30; for(const rd9 of roads) for(const q9 of rd9.pts){ const d9=Math.hypot(q9.x,q9.z); if(d9>R9L)R9L=d9; }   /*ZEITREISE-Referenz: der ECHTE Stadtradius (Strassen-Max), nicht Mauer-Rw — GEMESSEN 0 Gas*/
   const zeit=plan.schnitt||plan;                                                               /*das Licht gehoert dem Jahr des Schnitts: 1320 brennt keine Gaslaterne*/
-  if(!(plan.technik&&plan.technik.jahre)) throw new Error('fachwerk: der Plan trägt keine Jahre seiner Technik — das Licht am Weg liest sie');
-  const wegLicht=plan.technik.jahre.oellaterne<=zeit.jahr;   /*DAS LICHT AM WEG HAT EIN JAHR (Szene „Dorf und Hof um 1320“): Mast und Marke stehen erst, wenn die öffentliche Laterne am Ort angekommen ist (TECHNIK oellaterne, ihr Jahr am Ort) — bis dahin ist die Gasse nachts dunkel*/
   const lichtKlasse=zeit.staedtisch?LICHT_KLASSE.stadt:LICHT_KLASSE.dorf, LGl=LICHT_GESETZ.laterne;   /*DIE KLASSE DES ORTS (nacht-licht-klasse, EN 13201-2): die Klasse folgt dem Gebrauch des Wegs, nie dem Jahr — die Stadt P2, das Dorf P5 (`lichtFlaecheM2`); das Jahr waehlt nur Gas oder Strom (`gasAm`). Bis hier lief die Stadt vor 1850 (stadt-voll, „dorf 7 300“: 1238) den Pfad des Dorfs*/
   for(const rd of roads){ const w=2*wegRand(rd), s=lichtFlaecheM2(LGl,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w)/w; rd.licht=s; }   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg): s = Φ·U·MF ÷ (Ē·w). Bis hier 13–17 m in der Stadt (nur Trasse und Hauptweg), 25 m im Dorf*/
   const gasAm=(x,z)=>{ if(!(zeit.staedtisch&&zeit.jahr>1850)) return true; const dL=Math.min(1, Math.hypot(x,z)/(R9L*0.80));   /*LATERNEN-ZEITREISE: jede Laterne liest das JAHR ihres Rings — Gas im Altkern, Elektro am Saum*/
@@ -8682,12 +8717,12 @@
   const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
     if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
   const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), rd.licht/2); };
-  if(wegLicht&&platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
+  if(platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
     for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const x0=platz.cx-platz.ex+gx*(i+0.5), z0=platz.cz-platz.ez+gz*(k+0.5); let ok=false;
       for(let r=0; !ok&&r<=rZ; r+=0.5) for(let a=0; !ok&&a<(r?8:1); a++) ok=setz(x0+r*Math.cos(a*Math.PI/4), z0+r*Math.sin(a*Math.PI/4), 0, rZ); } }
   const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
-  if(wegLicht) for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(grad[k]<3) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1)||amWeg(rd,u0,-1)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten)*/
-  if(wegLicht) for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
+  for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(grad[k]<3) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1)||amWeg(rd,u0,-1)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten)*/
+  for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
     for(let u=s/2, fl=1; u<L; u+=s, fl=-fl){ const mq=at(rd,u); let ok=laternen.some(l=>Math.hypot(l.x-mq.x,l.z-mq.z)<=s/2);   /*das Feld, in dessen Mitte schon ein Licht naeher als s ÷ 2 brennt (der Platz, der Knoten, der kreuzende Weg), traegt kein zweites*/
       for(let du=0; !ok&&du<=s/2-1; du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
       if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2}); } }
@@ -14103,13 +14138,17 @@
     // einer Seite ohne Brandwand > 1 cm in den Körper des Nachbarn, am Wohnturm 712412 die offenen Flügel 0,265 m ins Patrizierhaus
     // 400335. Linse: gate:settlement Teil A `brandwandProben` (scripts/lib/los-proben.cjs). dorfB: [{q, p, reich}] — p wird MUTIERT
     // (p.brandwand.{x0,x1,z0,z1}=1) · gap: plan.norm.gap. Rückgabe: Zahl der Treffer (Paar × Seite).
-    function brandwand(dorfB, gap){
+    // DER KÖRPER IM LOS (Szene „Dorf und Hof um 1320“, J1): wo der Slot den Bau seines Jahrs im Los eines späteren trägt (`lose`,
+    // die Jahresringe), misst die Fuge der Körper diesen Bau (`obbImLos`), nie das Los — bis hier strich der Nachbar von 1397,
+    // 0,12 m vor dem Los der Kirche von 1282 (1 1/24 im Schnitt 1613), ihr die Traufe, obwohl ihre Wand 1,3 m vor ihm stand.
+    function brandwand(dorfB, gap, lose){
+      const koerper=k=>lose&&lose[k]?obbImLos(dorfB[k].q,dorfB[k].ext):dorfB[k].q.obb;
       let bwN=0;
       const halb=(o,ux,uz)=>{ const c=Math.cos(o.phi), s=Math.sin(o.phi); return o.ex*Math.abs(ux*c-uz*s)+o.ez*Math.abs(ux*s+uz*c); };   // die halbe Ausdehnung der obb o längs (ux, uz)
       for(let i=0;i<dorfB.length;i++){ const A=dorfB[i]; if(!imOrt(A.q)) continue;
-        const a=A.q.obb, ci=Math.cos(a.phi), si=Math.sin(a.phi), norm=(gap||0.06)+0.15;      // Schwelle an die NORM gekoppelt — gedockte Marktgassen (0.6) werden ebenso Brandwände wie Metropol-Fugen (0.06)
+        const a=koerper(i), ci=Math.cos(a.phi), si=Math.sin(a.phi), norm=(gap||0.06)+0.15;      // Schwelle an die NORM gekoppelt — gedockte Marktgassen (0.6) werden ebenso Brandwände wie Metropol-Fugen (0.06)
         for(let j=0;j<dorfB.length;j++){ if(j===i) continue; const Bj=dorfB[j]; if(!imOrt(Bj.q)) continue;
-          const b=Bj.q.obb, dx=b.cx-a.cx, dz=b.cz-a.cz, lx=dx*ci-dz*si, lz=dx*si+dz*ci;          // ins Haus-Lokal von A (R(-phi))
+          const b=koerper(j), dx=b.cx-a.cx, dz=b.cz-a.cz, lx=dx*ci-dz*si, lz=dx*si+dz*ci;          // ins Haus-Lokal von A (R(-phi))
           const ex=a.ex+halb(b,ci,-si), ez=a.ez+halb(b,si,ci);                                  // die Summe der Körper längs der Achsen von A
           const s=Math.abs(lx)/ex>=Math.abs(lz)/ez?(lx>0?'x1':'x0'):(lz>0?'z1':'z0'), aufX=s[0]==='x';
           if(Math.abs(aufX?lz:lx)<(aufX?ez:ex) && Math.abs(aufX?lx:lz)-(aufX?ex:ez)<Math.max(norm,A.reich[s])){
@@ -14666,7 +14705,10 @@
                 Bt.filter(function (b) {
                     return b.q;
                 }),
-                plan.norm.gap
+                plan.norm.gap,
+                p.lose.filter(function (_, k) {
+                    return Bt[k].q;
+                })
             );
             L.loseRest = loseEntzerren(Bt, L.pl, p.lose).rest; // die Lose überdecken sich nie (nach Snap und Brandwand, vor den Wand-Stücken)
             // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2): was das Los-Gesetz an einen Körper rückte, öffnet nicht zu ihm (der Ruf
@@ -14675,7 +14717,10 @@
                 Bt.filter(function (b) {
                     return b.q;
                 }),
-                plan.norm.gap
+                plan.norm.gap,
+                p.lose.filter(function (_, k) {
+                    return Bt[k].q;
+                })
             );
             mastWeicht(L.pl, L);
             brunnenWeicht(Bt, L.pl, L);
