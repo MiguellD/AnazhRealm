@@ -1,0 +1,120 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js	2026-12-01 18:40:34.116030426 +0000
++++ b/meisterkarte-quelle/punkte/stationen/k2-kosmos.js	2026-12-01 18:40:34.117708254 +0000
+@@ -227,9 +227,18 @@
+ 
+     // ─────────── planet.kosmos.sternhimmel — Der Sternhimmel: vom Punkt zur Galaxie ───────────
+     // S1 trägt bestehend g3.js (karte2.planet.kosmos.sternhimmel#1). Die Probe liest das EINE Sternfeld (`state.starField`, InstancedMesh,
+-    // stamm/bild-himmel.js:315/453/471): Zahl, Größenklassen (`aMag`, :465), die Abstände der Instanzen (Kuppel ↔ Raum), den größten
++    // stamm/bild-himmel.js:315/453/471): Zahl, Größenklassen (`userData.mags`, stamm/bild-himmel.js:578 — die Größe je Punkt, an der die
++    // Linsen zählen, was im Bild steht; bis himmel-buch-1 las die Probe `geometry.attributes.aMag`, einen Namen, den das Feld nie trug:
++    // 0 Sterne), die Abstände der Instanzen (Kuppel ↔ Raum), den größten
+     // Anteil der Sterne in ±10° um einen Großkreis (das Band; gleichverteilt ≈ 0,17), ob die Wandelsterne über 100 Tage gegen das Feld
+     // wandern, und die Galaxien-Körper der Szene. Je Sprosse urteilt der Umfang an der gezählten Zahl.
++    // DAS BAND DER ZÄHLKURVE (sternhimmel#2): Yale Bright Star Catalogue, 5. Ausgabe (Hoffleit & Warren 1991, `bsc5.dat`, Harvard TDC),
++    // selbst gezählt: 9 110 Einträge, 9 096 mit V; N(V ≤ m) kumulativ. Die „~9 000 Sterne“ der Sprosse sind die Einträge bis zur GRENZE
++    // DES KATALOGS V = 6,5 (bis 6,0 trägt er 5 080) — der Umfang zählt darum bis 6,5. Die Kurve vergleicht ab m = 3 (N ≥ 170: das
++    // Poisson-Rauschen eines Himmels ≤ 8 %); ihr Wert ist die größte Abweichung |N_Feld / N_BSC − 1| in %.
++    const BSC5_N = Object.freeze([[3, 174], [4, 518], [5, 1630], [6, 5080], [6.5, 8404]]);
++    const BSC5_GRENZE = 6.5;
++    const RUECK = Object.freeze({ schritt: 3, halte: 260, lauf: 6 }); // Halte à Tage der Welt; ein sichtbarer Lauf ≥ 6 d am Stück
+     LEITERN.push(
+         leiter({
+             leiter: "planet.kosmos.sternhimmel",
+@@ -272,9 +281,14 @@
+                     `const st = r.state, sf = st.starField, A = r.constructor, wm = st.worldMeta;
+                     if (!sf) throw new Error("das Sternfeld ist nicht gebaut (state.starField null, stamm/bild-himmel.js:471)");
+                     const a = sf.instanceMatrix.array, n = sf.count;
+-                    const mag = sf.geometry.attributes.aMag ? sf.geometry.attributes.aMag.array : null;
+-                    let hell = 0;
+-                    if (mag) for (let i = 0; i < n; i++) if (mag[i] <= 6) hell++;
++                    // die Größenklassen des Felds: die Sterne nach Index (H.n), danach die Planeten (stamm/bild-himmel.js:378/578)
++                    const mag = sf.userData.mags;
++                    if (!mag || mag.length !== n) throw new Error("das Feld trägt keine Größe je Punkt (starField.userData.mags, stamm/bild-himmel.js:578)");
++                    const NP = r._kosmosJetzt().zeit.planeten.length, NS = n - NP;
++                    const BAND = ${JSON.stringify(BSC5_N)};
++                    const kurve = BAND.map(([g]) => { let c = 0; for (let i = 0; i < NS; i++) if (mag[i] <= g) c++; return c; });
++                    let hell = 0, hell6 = 0;
++                    for (let i = 0; i < NS; i++) { if (mag[i] <= ${BSC5_GRENZE}) hell++; if (mag[i] <= 6) hell6++; }
+                     const R = [], D = [];
+                     for (let i = 0; i < n; i++) {
+                         const x = a[i * 16 + 12], y = a[i * 16 + 13], zz = a[i * 16 + 14], l = Math.hypot(x, y, zz) || 1;
+@@ -311,19 +325,74 @@
+                         }
+                         r._applyDayNightToScene();
+                     }
++                    // RÜCKLÄUFIG IM FELD: Halte à RUECK.schritt Tage der Welt (worldMeta.tag), je Halt der Ort jedes Planeten-Punkts im Feld
++                    // (Instanz-Matrix, lokal: die Drehung des Himmels steht nicht darin) und seine Größe. Der Umlaufsinn je Planet ist die
++                    // Summe der Kreuzprodukte aufeinander folgender Orte; rückläufig ist ein Schritt gegen ihn, sichtbar heller als mag 6.
++                    const SCHRITT = ${RUECK.schritt}, HALTE = ${RUECK.halte}, P = [], rueck = [];
++                    try {
++                        for (let h = 0; h <= HALTE; h++) {
++                            if (wm) wm.tag = (tag0 || 0) + h * SCHRITT;
++                            r._applyDayNightToScene();
++                            const ort = [];
++                            for (let q = 0; q < NP; q++) {
++                                const i = NS + q, x = a[i * 16 + 12], y = a[i * 16 + 13], zz = a[i * 16 + 14], l = Math.hypot(x, y, zz) || 1;
++                                ort.push([x / l, y / l, zz / l, mag[i]]);
++                            }
++                            P.push(ort);
++                        }
++                    } finally {
++                        if (wm) {
++                            if (hatTag) wm.tag = tag0;
++                            else delete wm.tag;
++                        }
++                        r._applyDayNightToScene();
++                    }
++                    const kreuz = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
++                    for (let q = 0; q < NP; q++) {
++                        const K = [], pol = [0, 0, 0];
++                        for (let h = 1; h <= HALTE; h++) {
++                            const c = kreuz(P[h - 1][q], P[h][q]);
++                            K.push(c);
++                            for (let j = 0; j < 3; j++) pol[j] += c[j];
++                        }
++                        let tage = 0, sichtbar = 0, lauf = 0, laengst = 0;
++                        K.forEach((c, h) => {
++                            const zur = c[0] * pol[0] + c[1] * pol[1] + c[2] * pol[2] < 0;
++                            if (zur) tage += SCHRITT;
++                            if (zur && P[h][q][3] <= 6 && P[h + 1][q][3] <= 6) {
++                                sichtbar += SCHRITT;
++                                lauf += SCHRITT;
++                                laengst = Math.max(laengst, lauf);
++                            } else lauf = 0;
++                        });
++                        rueck.push({ q, mag: +P[0][q][3].toFixed(2), rueckTage: tage, sichtbarTage: sichtbar, laengsterLauf: laengst });
++                    }
+                     let galax = 0;
+                     st.scene.traverse((o) => {
+                         if (/galax|milchstr|andromeda/i.test(o.name || "")) galax++;
+                     });
+-                    return { n, hell, raum, kuppelM: +m.toFixed(1), band: +band.toFixed(3), gewandert, galax, wandel: r._kosmosJetzt().zeit.planeten.length };`,
+-                    30
++                    return { n, hell, hell6, kurve, raum, kuppelM: +m.toFixed(1), band: +band.toFixed(3), gewandert, galax, wandel: NP, rueck };`,
++                    60
+                 );
+                 L.zeile("Sternhimmel der Sitzung: " + JSON.stringify(z));
+                 const galaxien = z.galax > 0 || z.band >= 0.3 ? 1 : 0;
+                 const kuppel = "die " + z.n + " Sterne liegen auf der Kuppel (" + z.kuppelM + " m um das Auge, stamm/bild-himmel.js:453), " + z.raum + " mit Ort im Raum";
+-                await L.je(2, async () =>
+-                    L.umfang(2, z.hell, z.hell + " Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage gegen das Feld — die " + z.wandel + " Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312)")
+-                );
++                await L.je(2, async () => {
++                    // die Zählkurve gegen BSC5 (Band oben) und der sichtbar rückläufige Planet (≥ RUECK.lauf Tage am Stück heller als mag 6)
++                    const abw = BSC5_N.map(([, nn], i) => Math.abs(z.kurve[i] / nn - 1) * 100);
++                    const zaehl = Math.max(...abw);
++                    const kurveText = BSC5_N.map(([g, nn], i) => "≤ " + g + " " + z.kurve[i] + "/" + nn).join(" · ");
++                    const tage = RUECK.schritt * RUECK.halte;
++                    const lauf = z.rueck.filter((p) => p.laengsterLauf >= RUECK.lauf).sort((p, q) => p.mag - q.mag);
++                    if (!lauf.length)
++                        return L.umfang(2, 0, "kein Planet läuft sichtbar rückläufig: " + z.wandel + " Planeten-Punkte über " + tage + " Tage (längster sichtbarer Lauf je Planet " + z.rueck.map((p) => p.laengsterLauf).join("/") + " d; " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage) — " + z.hell + " Sterne bis mag " + BSC5_GRENZE + " im Feld (userData.mags)");
++                    const p = lauf[0];
++                    L.gemessen(2, { zaehlkurve_abw_pct: +zaehl.toFixed(1) }, {
++                        erzeugt: z.hell,
++                        welt: { gezaehlt: z.hell },
++                        taeter: z.hell + " Sterne bis mag " + BSC5_GRENZE + " (die Grenze des BSC5; bis 6,0: " + z.hell6 + ") im Feld (userData.mags, stamm/bild-himmel.js:578); Zählkurve Feld/BSC5 " + kurveText + " → größte Abweichung " + zaehl.toFixed(1) + " % (welt-licht.js:2309 kosmosHimmel); Planet " + p.q + " (mag " + p.mag + ") läuft " + p.sichtbarTage + " von " + tage + " Tagen sichtbar rückläufig, am Stück " + p.laengsterLauf + " d",
++                    });
++                });
+                 await L.je(3, async () =>
+                     L.umfang(3, galaxien, "kein Milchstraßen-Band: höchstens " + z.band + " der Sterne in ±10° um einen Großkreis (gleichverteilt ≈ 0,17, ein Band ab 0,3), " + z.galax + " Galaxien-Körper in der Szene; die „Galaxy-Skybox“ zeichnet nur die Atmosphäre (stamm/bild-himmel.js:234)")
+                 );

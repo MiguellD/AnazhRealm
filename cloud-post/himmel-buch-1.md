@@ -1,0 +1,106 @@
+# Stand-Blatt himmel-buch-1 — ZWISCHENSTAND
+
+Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git ls-remote`). Karte 2 gebucht 177 von 1 718.
+
+## Täter-Zahlen (gemessen in node, `scripts/lib/welt-boot.cjs` fadenScope, VOR dem Schnitt)
+
+- **sternhimmel#2** — `welt-licht.js:2309` `kosmosHimmel(kosmos("anazh-realm-seed"))`: n = 9 466 Sterne, `hell6` = 5 530 (mag ≤ 6,0),
+  9 466 bis 6,5 (das Feld endet bei 6,5). Die Station liest `geometry.attributes.aMag` (k2-kosmos.js:275, Zweig `punkte-maschine`),
+  `aMag` steht 0-mal in `stamm/bild-himmel.js` → sie zählt 0. Die Größenklassen liegen in `starField.userData.mags` (`stamm/bild-himmel.js:357`).
+- **Band Zählkurve** — Yale Bright Star Catalogue 5. Ausgabe (Hoffleit & Warren 1991, Datei `bsc5.dat`, Harvard TDC), selbst gezählt:
+  9 110 Einträge, 9 096 mit V; N(V ≤ 1) 15 · ≤ 2 50 · ≤ 3 174 · ≤ 4 518 · ≤ 5 1 630 · ≤ 6,0 5 080 · ≤ 6,5 8 404.
+  **Die „~9 000“ der Sprosse ist die Zahl der Einträge bis zur Katalog-Grenze 6,5, nicht bis 6,0** (bis 6,0 sind es 5 080).
+- Zählkurve des Felds gegen BSC5 an der Standard-Saat: ≤ 3 −12 % · ≤ 4 +15 % · ≤ 5 +10 % · ≤ 6 +9 % · ≤ 6,5 +13 % → größte Abweichung 15 %
+  gegen Soll ≤ 10 %. Andere Saaten (andere Heim-Galaxie, gewollt): „erde“ +67 %, „abc“ ±10 %, „welt-1“ +102 %.
+- **rückläufig** — `kosmosZeit(K, t)` 0…1 095 d, Länge der Planeten um die Bahn-Achse: alle 4 Gasriesen laufen rückläufig
+  (Planet 4: mag −3,3, 294 von 1 095 Tagen rückläufig, 5 Wenden). Das Gesetz trägt es; ob das Feld es zeigt, misst der Kandidat.
+- **gezeiten#2** — der Mond der Zeit läuft: `kosmosZeit(K, d).mond.dLaenge` 332° → 335° über 30 d (ein voller Umlauf, synodisch ≈ 29,8 d).
+  Die Station ruft `mondRichtung(wi)` mit der Bühnen-Bahn (k2-planet.js:4058, Zweig `punkte-maschine`) und dreht nur `seasonPhase` →
+  Spanne 0°. `GEZEIT` (`gelaende-core.js:10012`) rechnet aus den Stunden der Welt-Uhr: Springtide bei t = 0, 14,77 d, 29,53 d; der Neumond
+  der Standard-Saat steht bei ≈ 2,6 d → die Springtide läuft dem Mond ≈ 2,6 d VORAUS statt 1–2 d nach (Alter der Gezeit). Zwei Uhren.
+- **wolken#3** — `phyto-core.js:5385` `wetterAt` gibt ein Wort, 0 Gattungen; `stamm/bild-himmel.js:2113` `cloudCover` EINE Deckung.
+
+## Ansage an gelaende-kern-1 (vor dem Schnitt)
+Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `GEZEIT`, `gezeitStufe`, `gezeitStand`, `GEZEIT_HOCH`/`GEZEIT_TIEF`/
+`GEZEIT_RUHE`, `lageZurStunde`, der Export `GEZEIT_TIEF`). Keine fremde Zeile umformatiert.
+
+## Schritte
+1. sternhimmel#2: Kandidat liegt (`k2-kosmos.diff`), Station headless am Spiel: 9 303 Sterne bis 6,5, Zählkurve 13,8 % gegen ≤ 10 % → **ROT**.
+   Die Kurve kommt aus dem Galaxie-Modell in `welt-licht.js` (Halter saaten-sitzung-1) — offen, nicht meine Zeilen.
+2. gezeiten#2 — geschnitten (WIP): `GEZEIT` = M2 (Mond) + S2 (Sonne) mit Phasen g_M2 0°, g_S2 36,6° (Alter der Gezeit 36 h, NOAA/AHO
+   „1 to 2 days“); `gezeitStufe(stunde, mond)` wirft ohne Mond beim Namen; der Stamm (`stamm/wasser-hydro.js` `_gezeitStunde`/`_gezeitMond`)
+   liest Stunde UND Mond aus `_weltTag()` — EINE Uhr. Gemessen (headless, genesis): Alter der Gezeit **−62 h → +35,6 h** (Springflut lag
+   2,6 d VOR dem Neumond, jetzt 1,5 d danach); Hub 3,50/2,50 m, Schwebung 14,74 d, Stamm = Faden 3 300/3 300.
+   Linse `gate:worker-dichte --gezeit`: neue Prüfung MOND, Mutante „Gezeit ohne Mond“ (der alte Zwilling) → MOND beim Namen ROT; GRÜN 82 s.
+   Station-Kandidat `k2-planet.diff`: S2 misst den Pegel des Spiels (`_koerperWasser`) 745 Stunden über 31 d → springNippTage 14,708
+   (Soll 14,77 ±2 %), tage 31, phasenSpanne 174° — GRÜN am Kandidaten; S1 reicht fremden Saaten den Mond (`lageZurStunde(L, h, mond)`).
+3. wolken#3 — geschnitten (WIP): `wolken-core.js` (`__wolkenCore`, Gesetz-Kern §9, im Manifest, `Gesetz("wolken:wolkeAm")`) — Basis Espy
+   125 m/K über dem Magnus-Taupunkt (Alduchov & Eskridge 1996), Grenzschicht nach Tennekes 1973 aus dem Fluss der Sonne (geschlossenes
+   Integral über Breite und Deklination), Haufenwolke bis 0,4 (Berg & Kassianov 2008), Schatten der Decke (Kasten & Czeplak 1980), zehn
+   WMO-Gattungen; `selbsttest()` leer, zwei Mutanten beim Namen (espy, gipfelStunde) in `gate:studio-vertrag`. Prüfstand 50° N:
+   Feuchte 0,5 → erster Cu 14,25 h, Gipfel 16,25 h (Band 14–17, Warren 1986); 0,8 → Gipfel 14,75 h, Cu 0,31; 0,2 → kein Cu.
+   Der EINE Anschluss: `cloudCover` liest `_wolkenAmOrt` (stamm/bild-himmel.js) am Ort des Blicks — headless genesis 0,076 ms je Ruf,
+   Tagesgang am Spieler: 0–12 h Front (Ns/Cb, Deckung 0,9), 12,5–17 h Cu (Deckung 0,65–0,67, cu 0,33–0,38), 17,5–19 h St, 19,5–24 h Ci 0,12.
+   Vorher: 0,12 zu jeder Stunde unter „sunny“, 0 Gattungen.
+   Linse (WO) in `gate:wetter-wache` (scripts/diag-wetter-wache.cjs): Tagesscan am Spieler, Kuppel = Gesetz am Gipfel, der gepflanzte alte
+   Zwilling (`_wolkenAmOrt` → nur die Achse) fällt ROT an ANSCHLUSS; Absenz-Grep `--quelle`: jeder Schreiber von `cloudCover.value` in stamm/
+   ruft `_wolkenAmOrt` (1 Schreiber, bild-himmel.js:2121). GRÜN: „Haufen 12,5–19 h, Gipfel 16 h (cu 0,4), Kuppel um 16 h 0,472 = Gesetz 0,472“.
+   Station S3 (Kandidat in `kand/k2-planet.js`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
+   (Soll ≥ 80 %), 4 000 Momente, 10 von 10 Gattungen. gattungProzent bleibt ROT: die Kuppel ist EINE FBM-Schicht (welt-licht.js,
+   Halter saaten-sitzung-1), die Gattung steht im Gesetz, nicht als Form im Bild. Offen: `worlds/wolken/`, Bild-Dreier (gipfel-blick@0,62).
+4. Gezeit — die Hafenzeit (Profiband H1 Küste war ROT: die Geburt stand +1,05 m): κ = arg Σ A·e^{i(2H−g)} − π/2 zur Welt-Uhr 0
+   (`gezeitHafen`, `stamm/wasser-hydro.js` `_gezeitHafen`) — jede Welt wird im Mittel geboren, die Ebbe läuft (Stufe 0 wie main), das
+   Alter der Gezeit bleibt **+35,0 h**; die Linse prüft DIE GEBURT wieder (k ≠ 0 → ROT beim Namen). Station-Kandidat S2 jetzt mit der Hülle
+   der Halbtags-Welle (kleinste Quadrate je 25-h-Fenster): springNippTage 14,915 (Soll 14,77 ±2 %), tage 31, phasenSpanne 174,3°, Hub 3,49/2,52.
+   Kopf 1 (gezeiten#2) im Vor-Schub.
+5. NEU (Briefkasten 20:11): Sonnen-Schleier am Dorf 0,34 — Täter gelesen: `stamm/bild-kosten.js` addiert den Godray-Schacht an JEDES Pixel
+   gleich (`bloomed = base + bloom + godray`), auch an den Turm in ≈ 60 m: das Streulicht endet nicht am Verdecker. Schnitt: der Schacht
+   trägt nur die In-Streuung VOR der Fläche, 1 − e^{−τ} der EINEN Luft (`luft.faktor`, Koschmieder β, klar 1,96·10⁻⁴/m) — Turm ≈ 1 %,
+   Himmel 1. Probe `bild:dorf@0.34` (WIP 35f73044). Linse `gate:post-kette` (d) GODRAY-WAND: eine dunkle Wand in 20 m links der Scheibe —
+   ihr Zuwachs mit ↔ ohne Godrays höchstens 0,1 × der des Himmels daneben; Selbsttest „Godray über der Wand (Schleier)“ ROT beim Namen.
+   Referenz (Bogen `tageszeit-licht` #10, 07:32, tiefe Sonne hinter einem Baum, Augenhöhe): Stamm/Himmel neben der Sonne Luma 56/186 = 0,30.
+   Vorher (421fd930): Turm neben der Sonne/Himmel 143/201 = 0,71, unterer Turm 185, der Hang 202.
+   Nachher (35f73044, Radeon, gleiche Kamera): Turm/Himmel **0,71 → 0,10** (Foto 0,30), unterer Turm 185 → 30, Himmel 200 = 200, Haus,
+   Boden zahlengleich (26,6 · 98,4); `bild:dorf@0.34` GRÜN (bauSatz 17,1 %). Dreier: `cloud-post/himmel-buch-1-bild/dorf-0.34-dreier.png`.
+   Der Hang (Ausschnitt 0–720 × 140–700): Mittel 182 → 147, Zeichnung σ 60,6 → 75,3, ABER weiß (≥ 250) 24,6 % → 23,0 % — **die
+   Belichtung ist der zweite Teil des Auftrags und steht OFFEN**: der Messer ist die waagrechte Karte (`_waagrechtIrradianz`, sin h☉),
+   der der Sonne zugewandte Hang trägt in der tiefen Sonne das ≈ 2,5-Fache und liegt ≈ 1,8 × über Bild-Weiß; das Foto belichtet auf den
+   Himmel (Boden Luma 30, Spiel 98). Der Schnitt sitzt am Empfänger des Messers (der Block der Sicht im Rückstrahl-Pass, `stamm/bild-schatten.js`)
+   — das Gesetz der Kamera (`welt-licht.js` `belichtung`) bleibt beim Halter saaten-sitzung-1.
+6. Die Prüfbühne `worlds/wolken/studio.js` (`index.html?studio=wolken`, wie das Gelände-Studio ein Panel über der Welt-Engine): neun Regler
+   aus dem Kern (`WOLKEN_REGLER`: Feuchte, Morgen-Temperatur, Erwärmung, Gradient γθ, Absinken, Hebung, Schicht-Decke, Breite, Stunde) über
+   der EINEN Hülle (`AnazhHuelle.regler`/`sitzung`), der Tag aus `buehnenTag` (Haufen, Deckung, Basis, Gipfel, Gattung je zwei Stunden), die
+   Stunde stellt die Uhr der Welt, die Zeile „Himmel der Welt“ liest `_wolkenAmOrt`. Headless: Standard Cu 1 787 m, Gipfel 16,25 h;
+   Feuchte 0,9 → Basis 1 347 m, Gipfel 14,75 h; γθ 8 K/km → kein Haufen (Ci); Front 0,3 um 6 h → As. gate:studio-huelle/-uebergabe/-vertrag GRÜN.
+
+7. Kopf 1 (gezeiten#2) geschoben: `himmel-buch-1` 5cbf2a51d88318bb7b304af37025702ca49d04ec auf main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 —
+   check:statik 0, format:check 0, lint 0 (4 Warnungen, 0 Fehler), stamm-umzug --nach-karte ohne Abweichung, merge-tree 0, vor-schub 16 von 17
+   grün (gate:chunk-satz ROT am Container wie main 1b51aec4).
+8. Post 21:29 gelesen: der Rauch-Strich über dem Turm steht vorher (421fd930) wie nachher; die RAUCH-Zeile in `gate:post-kette` zeigt auf
+   `stamm/siedlung-bewohner.js` `_rauchStoff` (Unterseite 1,86 gegen 4,8–7,2) — nicht meine Zeilen. Meine Prüfungen (GODRAY-WAND, LICHTER)
+   stehen ab WIP 58400f44 zuerst im Urteil, damit die Probe sie liest. Der ausbrennende Hang ist die Lichter-Blende (Schritt 5, Probe 58400f44).
+9. Front-Sprosse himmel#1 (Zenit 1 346 gegen 3 021 cd/m² um Uhr 0,75, −1,17 EV) — GEMESSEN, das Spiel ist nicht der Täter:
+   Monte-Carlo-Strahlungstransport (alle Ordnungen) mit dem Medium des Spiels (ATMO_GESETZ, T 2,84) gibt bei Sonne 12° 1 101 cd/m²
+   (Spiel 1 346, +0,29 EV), Preetham 2 968 (−1,43 EV); 20° −1,30 · 30° −1,24 · 45° −1,07 · 60° −0,65 EV. Gegen die MESSUNG (NIST/NBS
+   IR 85-3251, Tab. 2, Klarhimmel: Zenit ÷ diffuse Waagrechte 0,118 bei 20–30°, 0,190 bei 30–50°) liegt das Medium des Spiels mit
+   0,116 · 0,125 · 0,168 im Band, Preetham mit 0,285 · 0,294 · 0,352 etwa 1 EV darüber (Zotti u. a. 2007: Preetham bei tiefer Sonne
+   2–5× zu hell gegenüber der Sonne). Den Zenit auf Preetham zu heben wäre ein Bild-Fehler. Befund und Vorschlag (die Messung selbst als
+   Referenz, Soll ±0,3 EV unberührt) in `cloud-post/himmel-buch-1-station/BEGRUENDUNG-himmel1.txt`, die Rechnung `himmel1-zenit-mc.py` —
+   der Koordinator entscheidet. Die lokale GPU verliert an main 1b51aec4 ihr WebGPU-Gerät (Device Lost, zweimal): die Zenit-Zeile der
+   echten GPU liefert `gate:tag-achse:echt` im Ruf von Kopf 1 (HIMMEL, die größte Abweichung). Dreier `bild:wiese@0.75`: offen — die vier
+   WIP-Proben sind verbraucht, der Bogen `tageszeit-licht` trägt kein Klarhimmel-Foto am späten Nachmittag (Sonne 10–15°).
+
+10. Post 21:41 (Kopf 1 am Auge): EIN Ruf am Kopf-Baum geschoben — WIP 4204854075dc86aa0702acbbf018d87abd546a46 trägt den Baum von Kopf 1
+   (5cbf2a51) mit `[gpu-probe: bild:kueste@0.5]`. Das Vorher ist NICHT 35f73044: dessen Baum trägt den Gezeit-Schnitt schon (gelaende-core.js,
+   stamm/wasser-hydro.js byte-gleich mit Kopf 1) — sein Küsten-Bild ist ein Nachher. Headless gemessen (je Baum `_gezeitStand` +
+   `gezeitHubStufe`, Ort kueste, Uhr 0,5, Herbst wie der Messort): zum Bild-Moment main **0,000 m** ↔ Kopf **0,000 m** (Stufe 0, `tagNull` 0) —
+   die Hafenzeit legt jede Geburt ins Mittel, wie main; die Wasserlinie im Bildpaar steht am SELBEN Ort, das Bild kann den Schnitt dort nicht
+   zeigen, nur „kein Riss, kein trockener Meeresboden“. Der Pegel trennt sich mit der Welt-Uhr: Tag 1 +0,60 ↔ +0,55 · Tag 5 +1,30 ↔ +1,70 ·
+   Tag 7 +0,25 ↔ +1,05 · Tag 9,04 −0,40 ↔ +0,55 m (größter Abstand 0,95 m) · Tag 10 −1,35 ↔ −0,75 m; Hochwasser je Tag main 1,25–1,75 m mit
+   dem Tief am Tag 7, Kopf mit dem Tief am Tag 11 (die Springflut folgt dem Mond der Saat). Der Bild-Ruf (`bild:<ort>@<uhr>`) stellt nur die Uhr
+   des Spielers, nie den Welt-Tag — ein sichtbares Paar braucht Welt-Tag 7–9.
+   Buchung: `karte2.planet.wasser.gezeiten#1` ist NICHT gebucht (`meisterkarte-quelle/punkte/stand.json` im Zweig `punkte-maschine`: Punkte 0;
+   GTX gehalten, S1 periodeH 12,353 gegen 12,42 ± 2 % ✓; Radeon „Station seit der Messung geändert“) — der Anspruch dieses Kopfs ist #1 zuerst
+   (an der Radeon zu messen), #2 erst danach.
+
+Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718

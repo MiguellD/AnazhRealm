@@ -2106,11 +2106,19 @@ class AnazhRealm_bild_himmel {
                 A.U.grau.value = tint.grau;
             }
         }
-        if (u.cloudCover) {
-            // Wolken-Deckung: klar 0.12 (thr~0.62 = blauer Himmel mit verstreuten Spitzen; 0.32 las schon als
-            // bewölkt), Regen 0.9 (Overcast) — `WOLKEN_SCHICHT.deckung`. Der FBM-Wolken-Layer liest sie als Schwellen-Senker.
+        const blick = this.state.playerMesh || this.state.camera;
+        if (u.cloudCover && blick) {
+            // DIE DECKUNG DER WOLKE (planet.wetter.wolken, wolken-core `wolkeAm`): die Wolke am Ort des Spielers — die Schicht-Wolke
+            // seines Worts (die Achse `WOLKEN_SCHICHT.deckung`: klar 0,12 — blauer Himmel mit verstreuten Spitzen —, Regen 0,9,
+            // transition-aware) und darüber die Haufenwolke des Tags aus Feuchte, Hebung und der Sonne, die heizt (`_wolkenAmOrt`) —
+            // am Ort des Blicks; vor dem ersten Blick (die Kamera entsteht nach dem Himmel) malt kein Bild, also liest keiner.
+            // Der FBM-Wolken-Layer liest sie als Schwellen-Senker. Bis hier trug die Kuppel nur die Achse des Worts: unter „sunny“
+            // stand der Himmel um 3 Uhr wie um 15 Uhr (0,12), keine Gattung, kein Tagesgang (Station wolken#3: 0 Gattungen).
             const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
-            u.cloudCover.value = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            const S = this.state,
+                p = blick.position;
+            const schicht = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            u.cloudCover.value = this._wolkenAmOrt(p.x, p.z, S.spielZeit, schicht).deckung;
         }
         if (u.zug) {
             // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
@@ -2304,6 +2312,7 @@ class AnazhRealm_bild_himmel {
             this._tonSonneE = achse.e; // die Sonnenhöhe der Stufen hinter dem Fuß der Kurve (unten, `tonStufenSetzen`)
             const k = this._belichtungAusLicht(achse.e);
             this._raumBlendeTakt();
+            this._lichterBlendeTakt();
             if (k == null) return;
             this._belichtungGesetz = k;
             // die Belichtung steht erst mit der Sicht des Bildes (`_bildSichtSteht`, laub-messer): der Messer misst die Schatten der
@@ -2378,11 +2387,65 @@ class AnazhRealm_bild_himmel {
         // (dieselbe Lesung ohne `_belichtungSonne`, dasselbe Gesetz), und die Blende des Raums öffnet ihn um `_raumBlendeStufen`
         // (welt-licht `belichtungRaum`: das Auge steht auf dem Raum). Beide Zahlen führt `_raumBlendeTakt`.
         const [u, a] = [this._raumAnteil || 0, this._raumBlendeStufen || 0];
-        if (!(u > 0) && !(a > 0)) return k;
+        if (!(u > 0) && !(a > 0)) return this._lichterAn(k);
         const so = this._belichtungSonne;
         const ws = this._belichtungOhneSonne || (this._belichtungOhneSonne = [0, 0, 0]);
         for (let i = 0; i < 3; i++) ws[i] = Math.max(0, wp[i] - so[i]);
-        return k * 2 ** (u * Math.log2(gesetz(ws) / k) + a);
+        return this._lichterAn(k * 2 ** (u * Math.log2(gesetz(ws) / k) + a));
+    }
+
+    // DIE LICHTER-BLENDE (himmel-buch-1, Dorf Uhr 0,34, Radeon 35f73044: der Hang brennt aus). Der Messer ist die waagrechte Karte
+    // (M1): sie liest die Sonne mit dem Sinus ihrer Höhe. Am Morgen trägt ein der Sonne zugewandter Hang das ≈ 1,8-Fache der
+    // Karte — er lag über Bild-Weiß, 23,0 % seines Ausschnitts ≥ 250 (am Mittag 0 %, wuerfel-1-wip 1858daf0). Die Kamera der
+    // Profis misst darum auch die Lichter des Bilds (Unreal, Histogramm der Auto-Belichtung: über HighPercent 98,3 steuert nichts,
+    // darunter alles): wo mehr als `LICHTER.anteil` des Bilds über Zone VIII liegt (Adams, „The Negative“: die hellste Fläche mit
+    // Zeichnung, drei Blenden über der Karte der Zone V — hier `zielKarte` × 2³), schließt sie, bis der Anteil steht. Sie öffnet
+    // NIE über das Gesetz: die Wiese, deren Flächen alle Zeichnung tragen, steht Zahl für Zahl unter dem Gesetz (die REF der
+    // Tag-Achse bleibt die waagrechte Karte). Gezählt werden reflektierende Flächen (der vierte Block des Rückstrahl-Passes,
+    // `bild-schatten.js`): der Himmel und jeder Selbstleuchter über dem weißen Boden der Stunde nie — die Flamme, das Fenster
+    // der Nacht, der Glanz der Sonne im Wasser dürfen weiß brennen. `_belichtungAusLicht` legt die Stufen über das Gesetz
+    // (wie die Blende des Raums), `_lichterBlendeTakt` führt sie.
+    _lichterAn(kGesetz) {
+        this._lichterGesetzK = kGesetz;
+        return kGesetz * 2 ** -(this._lichterStufen || 0);
+    }
+
+    // DIE STUFEN DER LICHTER (rein): aus den Anteilen `f` des Bilds über Zone VIII an den `LICHTER.stufen` (gezählt unter der
+    // Belichtung des Gesetzes `kMess`) die Stufen, um die die Kamera unter dem Gesetz `kG` schließt: die Stufe, an der der Anteil
+    // `anteil` kreuzt (linear zwischen den Stufen), verschoben um das Gesetz seit der Messung; über der letzten Stufe die letzte.
+    // Ohne Lesung, unter dem Anteil an der ersten Stufe: 0 — die Kamera folgt dem Gesetz.
+    static _lichterStufenAus(f, kMess, kG) {
+        const { stufen: S, anteil: a } = AnazhRealm.LICHTER;
+        if (!f || !(kMess > 0) || !(kG > 0) || !(f[0] > a)) return 0;
+        let s = S[S.length - 1];
+        for (let i = 1; i < S.length; i++)
+            if (f[i] <= a) {
+                s = S[i - 1] + ((f[i - 1] - a) / (f[i - 1] - f[i])) * (S[i] - S[i - 1]);
+                break;
+            }
+        return Math.max(0, s + Math.log2(kG / kMess));
+    }
+
+    // DER TAKT DER LICHTER-BLENDE (hinter der Belichtung, wie `_raumBlendeTakt`): das Ziel aus der letzten Lesung des vierten
+    // Blocks; die Blende folgt mit den Zeitkonstanten DES Auges (`RAUM.blendeHellS` schließt, `RAUM.blendeS` öffnet — EIN Tiefpass
+    // erster Ordnung, kein Pumpen), auf der Wanduhr (auf 0,25 s gekappt). Ein Sprung des Auges über `RAUM.sprungM` nimmt das Ziel
+    // sofort. Ohne Pass oder mit gebrochenem Pass misst niemand: das Ziel ist 0, die Kamera folgt dem Gesetz.
+    _lichterBlendeTakt() {
+        const st = this.state;
+        const R = AnazhRealm.RAUM;
+        const jetzt = performance.now();
+        const dt = Math.min(0.25, Math.max(0, (jetzt - (this._lichterZeit ?? jetzt)) / 1000));
+        this._lichterZeit = jetzt;
+        const L = st.rueckstrahlLeser;
+        const misst = !!(L && L.lichter && st.scenePass && !st.rueckstrahlBruch && st.postProcessingFailed !== true);
+        const ziel = misst ? AnazhRealm._lichterStufenAus(L.lichter.f, L.lichter.kMess, this._lichterGesetzK) : 0;
+        const p = st.camera && st.camera.position;
+        const o = this._lichterOrt || (this._lichterOrt = new THREE.Vector3(NaN, NaN, NaN));
+        const sprung = !p || !(o.distanceTo(p) <= R.sprungM);
+        if (p) o.copy(p);
+        const ist = this._lichterStufen || 0;
+        const n = sprung ? ziel : ist + (ziel - ist) * (1 - Math.exp(-dt / (ziel > ist ? R.blendeHellS : R.blendeS)));
+        this._lichterStufen = Math.abs(n - ziel) < 1e-3 ? ziel : n;
     }
 
     // DIE BLENDE DES RAUMS (je Takt, hinter der Belichtung): unter einer Decke (`_raumAmAuge`, null unter offenem Himmel) sind
@@ -3248,6 +3311,49 @@ class AnazhRealm_bild_himmel {
         if (!wort)
             throw new Error("_wetterAmOrt: die Zeile „" + zeile + "“ hat kein Wort der Welt (ihre Wetter-Tafel)");
         return wort;
+    }
+
+    // DIE WOLKE AM ORT (planet.wetter.wolken, wolken-core `wolkeAm` — der EINE Leser des Buchs): über (x, z) zur Welt-Uhr t die
+    // Gattung (WMO), ihr Stockwerk, Basis und Gipfel und die Deckung. Der Wirt reicht dem Buch, was die Welt schon weiß, je aus
+    // seiner EINEN Quelle: die Front, ihre Feuchte und den Block (phyto-core `wetterAt` mit den Stufen `WIND_FELD.front.stufen`),
+    // den Regen des Felds (`_wetterFeldAm`), die Temperatur am Boden jetzt und am Minimum des Tags (gelaende-core `temperaturAus`
+    // samt der Wärme der Luftmasse — dieselbe Funktion, die `_temperaturAt` ruft) und die Bahn der Sonne (`_sonnenBahn`: Breite,
+    // Deklination). Die Stunde ist die der SONNE, die heizt: die Uhr der Sicht (`worldMeta.tag` + `timeOfDay`, dieselbe, mit der
+    // `_temperaturAt` den Tagesgang liest) zur Welt-Uhr t fortgeschrieben. `schicht`: die Deckung der Schicht-Wolke — am Spieler
+    // die Achse seines Worts (`_weatherBlendedValue`), sonst die Achse des Worts der Welt am Ort (`_wetterAmOrt`). Leser: die
+    // Kuppel (`cloudCover`, `_dayNightApplySkybox`) und die Station wolken#3.
+    _wolkenAmOrt(x, z, t = this.state.spielZeit, schicht) {
+        const st = this.state,
+            wm = st.worldMeta || {},
+            P = globalThis.__phytoCore,
+            G = globalThis.__gelaendeCore;
+        if (schicht === undefined) {
+            const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
+            schicht = Math.min(1, klar + (regen - klar) * AnazhRealm.WEATHER_INTENSITY[this._wetterAmOrt(x, z, t)]);
+        }
+        const sicht = (wm.tag || 0) + st.timeOfDay + ((t || 0) - (st.spielZeit || 0)) / this._kalender().tagS;
+        const uhr = sicht - Math.floor(sicht);
+        const w = P.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter);
+        const feld = this._wetterFeldAm(x, z, t);
+        const F = this._temperaturFeld(this._terrainMacroSurfaceY(x, z));
+        const waerme = this._luftmasseWaerme(x, z);
+        const T = (u) => G.temperaturAus(F, st.seasonPhase, u, feld, waerme);
+        const bahn = this._sonnenBahn();
+        const S = P.WIND_FELD.front.stufen;
+        return AnazhRealm.Gesetz("wolken:wolkeAm")({
+            tC: T(uhr),
+            tMinC: T(F.tag.gipfel + F.tag.spaet / (2 * Math.PI) + 0.5),
+            feuchte: w.feuchte,
+            nebel: S.nebel,
+            front: w.front,
+            stufen: S,
+            block: w.block,
+            regen: feld.rain,
+            stunde: 24 * uhr,
+            breite: bahn.breite,
+            dekl: bahn.dekl,
+            schicht,
+        });
     }
 
     // DAS WETTER-FELD AM ORT (wetter-am-ort): die fünf Kanäle {fog, sun, grey, wind, rain} über (x, z) zur Welt-Uhr t — der Kern

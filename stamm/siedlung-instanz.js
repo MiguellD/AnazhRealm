@@ -637,13 +637,6 @@ class AnazhRealm_siedlung_instanz {
         ) {
             return;
         }
-        // EINE MARKE JE STUFEN-SATZ: wer einen Eintrag platziert, der noch Slots hält, platziert ihn NEU — die alten Marken gehen
-        // zuerst frei (Primär + Band, wie der Stufen-Wechsel; das Band nur seine eigenen). Bis hier überschrieb die Platzierung
-        // `entry.instSlots`, und die alten Slots zeichneten als Waisen weiter, die kein Abbau mehr fand — ein Eintrag stand
-        // doppelt, nach dem Abbau als Geist (gate:foundry-crossfade SLOT-BILANZ {"slotEntry":2,"gruppen":["impostor#fimp:atlas",
-        // "impostor#fimp:atlas#S"]}: die Wärme-Pumpe platzierte den Proben-Baum vor, die Probe ein zweites Mal).
-        if (opts && opts.band ? entry.instSlotsBand : entry.instSlots)
-            this._archInstanceRemove(entry, { bandOnly: !!(opts && opts.band) });
         const ew = this._archEntryWorldMatrix(
             entry,
             this._archTmpEntryM || (this._archTmpEntryM = new THREE.Matrix4())

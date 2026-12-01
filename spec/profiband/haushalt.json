@@ -416,16 +416,6 @@
             ]
         },
         {
-            "id": "stadt-gross",
-            "titel": "Die große Stadt (stadt-groesse-1, der Stadt-Gipfel): die größte Stadt des Rang-Gesetzes um die Ankunft der Standard-Welt (`_rangStadtGross`: vier Blöcke der obersten Stufe, ±18 km) — 8 409 Häuser, sechs Ringe von Vierteln um ihre Kern-Kachel, 15,6 km südlich der Ankunft. Kein Wort gründet sie, die Welt trägt sie: der Spieler steht am Anlauf auf ihrer Mitte, die Stadt erwacht, dann steht er auf dem Platz der Kern-Kachel (`ortPose` „platz“, `_ortPose`); im Bild Bauten und die Menge. Der Anker prüft den Ort: wandert die Stadt mit dem Gesetz, bricht `umstellen` laut.",
-            "ortPose": "platz",
-            "anlauf": [2132.58, -15433.04],
-            "anker": "_rangStadtGross",
-            "imBild": { "bauSatz": 0.02, "bewohner": 0.01 },
-            "dorfZug": true,
-            "ortTakt": []
-        },
-        {
             "id": "hochhaus-dach",
             "titel": "Das Hochhaus-Dach (der Stadt-Gipfel): die Metropole der Epoche moderne aus dem Rang-Gesetz (Zelle 2,−14, 216 Häuser, Türme bis 23 Geschosse); der Spieler schwingt am Platz ein und steht dann auf dem Dach des höchsten Turms (Klinker, 21 Geschosse), der Blick über die Türme zum Platz.",
             "spieler": [
