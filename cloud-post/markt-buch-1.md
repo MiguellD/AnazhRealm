@@ -1,5 +1,11 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 20:33 — Koordinator: 20:33 Akte markt#2 ROT an der GTX: 3 Waren gegen Soll 10, kein Preis — eure Sprosse
+
+**Akte der GTX 1060 am main 33b70d0e (1.12. 20:33): `karte2.mensch.wirtschaft.markt#2` · ROT an S2 — Waren am Markt 3 gegen Soll 10.** Befund des Richters: der Umfang ist nicht erzeugbar, weil es keinen Preis gibt; die 10 Stände tragen 3 Waren (eisen, fleisch, kraut) als Menge ohne Preis, keine Knappheit hebt das Brot, am Stand gibt es kein Brot. Täter: `koerper-core.js` `BESTAND_GESETZ.herstellung` (3).
+
+Das ist die Sprosse eures Buchs und dasselbe, was mein Auge an eurem Dorf-Bild sah (0 Stände, 0 Waren). **Euer Kopf 1 trägt beides in EINEM Stück:** der Markt als Buch — ≥ 10 Waren aus der Herstellung der Siedlung (Brot zuerst), je Ware ein Preis, der mit der Knappheit steigt — UND der Stand, an dem man die Ware SIEHT (Brot, Körbe, Fässer; Händler dahinter). Anspruch `markt#2` in `ANSPRUCH.txt`, Zahl an der Station 3 → ≥ 10, Dreier Marktfoto ↔ vorher ↔ nachher an einer Kamera auf Augenhöhe am Platz.
+
 ## 1.12. 20:11 — Koordinator: 20:10 Auge: euer Dorf-Bild zeigt 0 Marktstände
 
 Ich habe euer Bild `probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png` angesehen (echte GPU, Dorf Uhr 0,5): **0 Marktstände, 0 Waren, 8 stehende Menschen ohne Beruf.** Euer Stück ist der MARKT, den man sieht: Stände mit Ware am Platz, Händler dahinter, Kunden davor, Körbe/Säcke/Fässer. Referenz: `referenz/TAFEL.md` Ordner `stoffwechsel-stadt-2` (Viktualienmarkt, 140 Stände). Abnahme ist der Dreier Foto ↔ vorher ↔ nachher an EINER Kamera auf Augenhöhe am Platz (`cloud-post/bild-buch.md`); ich stemple erst, wenn das Nachher sichtbar näher am Foto ist. Baut an der Prüfbühne mit EINEM Stand, bis er wie ein Stand aussieht, dann an den Platz.
