@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T16:07:02.601Z",
+ "zeit": "2026-12-01T18:38:41.057Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1490,6 +1490,143 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.preis.ankunft#2": {
+   "gruen": false,
+   "zahl": "4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.28 s von außen (Eigenmeldung 11.99 s), Bild 2.26 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 2: t(Kontrolle) kalt 11.79 s von außen (Eigenmeldung 11.53 s), Bild 2.28 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 3: t(Kontrolle) kalt 12.90 s von außen (Eigenmeldung 12.46 s), Bild 2.31 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 4: t(Kontrolle) kalt 13.08 s von außen (Eigenmeldung 12.70 s), Bild 2.30 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.77,
+   "grund": "ROT: 4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.28 s von außen (Eigenmeldung 11.99 s), Bild 2.26 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 2: t(Kontrolle) kalt 11.79 s von außen (Eigenmeldung 11.53 s), Bild 2.28 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 3: t(Kontrolle) kalt 12.90 s von außen (Eigenmeldung 12.46 s), Bild 2.31 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 4: t(Kontrolle) kalt 13.08 s von außen (Eigenmeldung 12.70 s), Bild 2.30 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht · [linse-gpu] nvidia/pascal",
+   "mass": [],
+   "gpu": "nvidia/pascal",
+   "konsum": "ke98dcff7d8ca",
+   "konsumN": 31,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 4
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 105.7,
+   "fremd": {
+    "s": 121.7,
+    "takte": 52,
+    "fremdS": 59.8,
+    "kerne": 0.491,
+    "fensterKerne": 1.047,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.98
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      6.34
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.53
+     ]
+    ],
+    "dienerS": 63.25,
+    "diener": [
+     [
+      "dwm.exe",
+      22.97
+     ],
+     [
+      "WmiPrvSE.exe",
+      19.8
+     ]
+    ],
+    "geraetS": 73.3,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.97
+     ],
+     [
+      "svchost.exe",
+      31.59
+     ],
+     [
+      "SearchIndexer.exe",
+      1.39
+     ]
+    ],
+    "eigenS": 703.52,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.349,
+     "nach": 0.222,
+     "station": 1.509
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 97.9,
+     "alle": 209.9,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.56,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       8.21,
+       5.24,
+       4.88,
+       3.5,
+       3.27,
+       0.83
+      ]
+     },
+     "spanne": [
+      1796141316384,
+      1796141316803
+     ]
+    },
+    "nach": {
+     "ein": 91.2,
+     "alle": 231.5,
+     "cpuEin": 78,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.48,
+      "s": 8,
+      "soll": 3,
+      "reihe": [
+       3.19,
+       4.89,
+       6.55,
+       3.14,
+       0.83,
+       0.41
+      ]
+     },
+     "spanne": [
+      1796141430784,
+      1796141431225
+     ]
+    },
+    "ruhe": {
+     "ein": 87.3,
+     "alle": 210.7,
+     "n": 948,
+     "von": "2026-11-29"
+    },
+    "f": 1.121,
+    "fEin": 1.121,
+    "fAlle": 1.099,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-01T16:08:32.360Z",
+   "abdruck": "624782505670",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1514,7 +1651,8 @@
   "k18469ed5619d": "bVXRjqJAEPwXH++ObXFAYJJ9GJdN1suZeMn9QA/0AIpgZkA2Xu7fLyCowPar1VPV1dX4d3HG6IgJvRxMWSz44tvix8LghSxD+kL65WAWfBFE9ooYb3+KdHauDOSZBJQFpieyal1Rlr9EHVQFsROsOTTvQuwBAA7w0Yh7bcXr6/SZXFJcWhUqGh5ZEnN9mvHVJkFJFtaqI+7BSIGDaw5d+aHYhdBXAuALsQ1hAwcQIhRpM2OXWMTjCWw7wLXHb3p/T/FxhlRZeVaYgd+OvUAt+UAKzW7Wo7GxrkhpTrpvIt+2HTmI3rRUyR5g0qjy2pgRmc9id+VzgGCKTchkUVpZZ11KKnq4DFaejXwznzs515Z6VoRSoi+nnqdIRUJ6pGHJIrW2OXz600ePeCKNVoHpMKaL3jp+eAMAH3MteSe8oxiEO8xf+faosV0uXFqDYzGq/bDsW6l73KI7JJnHzkRppk9ju5RDqyXjv+YSTYoxaetYmuqOZuQ5S3kLyjaEmxZ/M+18DDfsEBH9p8CAD+Jj5qUpVdWgJis514ObDrmey4XYzsAVnk53WczH2bGaqg36s4xVoFzX4QDfbwczH/p2FtaVspzuuY08FvC30JmCLxpPFspEZ0r14EC6kQq+CmtDeWXJsqx6ZBTbjCkOHhSjjbdfkc3zrt8E+3TMe5aKaTlidncdS6mrQbxEyRyHqyT0AXw1RWe6shqM0gHuMUnEeJu7CfRKOqeERnYq28ZVzKHpUxe2afD6MdT30VjX2bavGbVGF6Y2g9MROtLlX6ymIX2UWByHqRjzlM1/CiE2O7Efu/KWt+fQnc2kRCNE+KcBkTzQu43oiM4UwVmXKmu/jpBibVLMq8dfxL//",
   "kf3425c62f8ce": "bVTRjqJAEPwXH2+PbXFAhkn2YVw3cZPbxP2EHugBFMHMgGy83L9fQFEB+4mE6u7q6pr+OztitMeEXne2LGZi9mv2e2bxRI4lcyLzurMzMQsjd0FMyEuAlPK9hUUmO1YW8kwBqgLTAzm1qSjLX6MuTYexFy4FNB9SbgEAdrBp3t7GqbmiuHQq1NQnzon5nMQYWNsEFTlY667ZFYwUergU0AVfy681XCMB4FJ+rmEFOxgVU1jEQ7auG+IyuA75PWYZZ0iVk2eF7fu6cRDqueibQfM1yTHYOGekNCdzTSLuup7qya7aVskWxuR0Xls7aMZZ7C+4AAjH2IRsFqWVczSlouIKV+EicFGspmonx9rRj4xQKeRqrHWKVCRkBhzmLNJLV8APHxfd44EMOgWm/Zg+Bsv4rg3As83nHfGuRU/cY3zB3UFiu1Q4tQLHchDbfsmX0E3/I7pBEjlpaqM0M4ehXNqjxZyJP1OKNsWYjLMvbXVDMwq8uboY5XMNFy58Nc68D9fvEBH5g2GAg9xMtLSlrho05CTHulfTIz/whZSfE3CFh8ONFuPIxou0VWv0RxqLUPu+JwBeLg9lOvTlWThnynK6+TYKWDgufjJ4cFAlJtP6CgyVH+nwmVEbyitHlWV1RUaxy5gWcIbicdmn9lqshpve/JT2QyZjnl3F0lQ9SYWKeZ7QyZoDcD1GZ6ZyGozSHh4wRcSe+flMJqeEBrJp18VFLKC5u0uuvf7jZWDY87RiRq2gha1tr2iEnvLFkxU0ZPYKi30/FWOBdju7rb7kdqjMe3K3/WOstfzu7linwpEiOJpSZ+3VgxRrm2Je3U/+v/8=",
   "kb017adeb20bf": "bVXRbqMwEPyXPF6PbsAQjKU+OE2lVrrq0k9YwxpICEQ2hFNO9+8nSEgCdN+AWe/szK75uzhivMeUnne2Khdi8WPxc2HxRI4lcyLzvLMLsYhi1yMm5JfsYiulfO1gscmPtYUiV4CqxOxATmNqyovnuE/TUeJHKwHtm5RbAIAdvLcvL9PUQlFSOTVqGhKXxAJOYgpsbIqKHGx0X+wKRop8XAnog2/k5waukfbPHxtYww4mhykskzFb141wFYq+Rfk1ZZnkSLVT5KUd6rpJGOmlGIpB+znLMdg6Z6SsIHNNIu66vhrIrrtS6Ram5HTRWDsqxlkSeFwARFNsSjaPs9o5mkpReYWryAtdFOu52umxcfQjI1QKuZpqnSGVKZkRhyWL9coV8IdPD93jgQw6JWZDmwGGq+SuDcB3zhc98b7EQNxn3OPuKLEzEU6dwIkcxXYw+RK6HT7EN0gqZ0VtnOXmMJZL++Qtmfg1p2gzTMg4+8rWNzSj0F+qy6B8bODCha+nmffmBg8RkT8MDHCQ7zMtbaXrFg056bEZ1PQpCAMh5ccMXOPhcKPFOLKpkbbuBv2RhhfpIPAFwNNlUeZNX9bCOVNe0G1u45BF08NPBg8OqtTkWl+BkQpiHX03qC0VtaOqqr4i48RlTAs4Q/lo9qm7LdZjp9/dyv5u0ynP/sTK1ANJhYr5vtDphgNwPUXnpnZajLMBHjJFxES3hxPomUxBKY1k066LXiKg1ReeOy7lNryuvn4aDex55uo5p07Q0jZ2UDRGXwXiGwtaMnuF5X7oirFQu/24rT/7y/ceb6/pfewfY6Mvl/UXyLR/8VvKTQvtW1/oSDEcTaXz7haEDBubYVHffwH//gM=",
-  "k67cc00b5a694": "bVXRbqMwEPyXPN4d3RBDMJb64DSVktNVSj9hDWsgIRDZEKqc7t9PEEgLdB94YdYzOzuGv4sLRidM6Oloy2IhFj8WvxYWr+RYMlcyT0e7EIswclfERPsqMtmlspBnClAVmJ7JqU1FWf4UdVAdxl64FtC8SnkAADjCrpGP2svn5+kxuaK4dCrUNByyJOZzmvHVNkFFDta6I+7BSKGHawFd8a1820JfCQCXcr+FDRyho3+fsSss4vEErhviOhCy2XcNE3ycIVVOnhV24HfjINRLMZBC8zbrMdg4N6Q0J9M3EXddTw2iN6225AAwadR5be2IjLPYX3EBEE6xCdksSivnYkpFRQ9X4SpwUWya2dzJpXb0V0WoFHI19TxFKhIyIw1LFum1K+CDTw894ZkMOgWmw5g+Buv40xsA2M215J3wjmIQ7jG+4u6osV0uXFuDYzmqw7Dse+lH3KIHJJnHzkZpZs5ju7RHqyUTf+YSbYoxGedU2uqBZhR4SyXuud7eA3bgm2nn53DDDhGRfwkMcJC7mZe21FWDhpzkUg9ueuQHvpByPwNXeD4/ZDGOs8tqqzboX2WsQu37ngD4eb8w86Hv18K5UZbTI7dRwMLp4VeDZwdVYjKte2Co/EiH3wW1obxyVFlWPTKKXcZ0a0cx2nb7BdmMN737KO2rTOSkXr9jKE01iFaomOcJnWw5ANdTdGYqp8EoHeABU0RMtHmbQG9kckpoZKN2XVzFApo+bds2BUE/gv45Guk22/Ito9bgwtZ2cDhCT/nim5U0ZE4Ki9MwFWOBdsVvKeXmTR7Glrwk7TXorsu4tHyXcvvyDr2Nb/fHnehCEVxMqbP2qwgp1jbFvPr8Nfz7Dw=="
+  "k67cc00b5a694": "bVXRbqMwEPyXPN4d3RBDMJb64DSVktNVSj9hDWsgIRDZEKqc7t9PEEgLdB94YdYzOzuGv4sLRidM6Oloy2IhFj8WvxYWr+RYMlcyT0e7EIswclfERPsqMtmlspBnClAVmJ7JqU1FWf4UdVAdxl64FtC8SnkAADjCrpGP2svn5+kxuaK4dCrUNByyJOZzmvHVNkFFDta6I+7BSKGHawFd8a1820JfCQCXcr+FDRyho3+fsSss4vEErhviOhCy2XcNE3ycIVVOnhV24HfjINRLMZBC8zbrMdg4N6Q0J9M3EXddTw2iN6225AAwadR5be2IjLPYX3EBEE6xCdksSivnYkpFRQ9X4SpwUWya2dzJpXb0V0WoFHI19TxFKhIyIw1LFum1K+CDTw894ZkMOgWmw5g+Buv40xsA2M215J3wjmIQ7jG+4u6osV0uXFuDYzmqw7Dse+lH3KIHJJnHzkZpZs5ju7RHqyUTf+YSbYoxGedU2uqBZhR4SyXuud7eA3bgm2nn53DDDhGRfwkMcJC7mZe21FWDhpzkUg9ueuQHvpByPwNXeD4/ZDGOs8tqqzboX2WsQu37ngD4eb8w86Hv18K5UZbTI7dRwMLp4VeDZwdVYjKte2Co/EiH3wW1obxyVFlWPTKKXcZ0a0cx2nb7BdmMN737KO2rTOSkXr9jKE01iFaomOcJnWw5ANdTdGYqp8EoHeABU0RMtHmbQG9kckpoZKN2XVzFApo+bds2BUE/gv45Guk22/Ito9bgwtZ2cDhCT/nim5U0ZE4Ki9MwFWOBdsVvKeXmTR7Glrwk7TXorsu4tHyXcvvyDr2Nb/fHnehCEVxMqbP2qwgp1jbFvPr8Nfz7Dw==",
+  "ke98dcff7d8ca": "bVXRjqJAEPwXH/dutsUBgUn2YVwvp8mZuJ/QAz2AIpgZlI2X+/cLKApoPxGo7qqu7hn+TqLSkH0/YJFpstX7zpbFREzeJj8nR4z2mFD/lcUzMUvmTOZ9ZydiEkbOjLiQ1wAp5WcDi0x2rCzEGSZMlWXFbNVUitqctx4izxSgKjA9EDuZirL8BtJh7IZzAfVGyi0AwA5W9cfHODVXFJesQk1d4pS4F5AYA082QUUMT7olu4GRQhfnAtoIlnKzhFskAIGU6yUsYAejYgqLeKjWcUKc+zcbvsYq4wypYnlW2I7Xif1QT0VHBvXmKcdgzS5IaU7mlkSB47iqE7toqJItjMXp/GTtgCzgsTcLBEA4xiZksyit2NGUioobXIUz30GxeHY7OZ6Y7itCpTBQY69TpCIhM9Aw5ZGeOwK+g3HRPR7IICsw7dr00J/HD28AXk0+b4W3FJ1wlwezwBkkNkOFc2NwLAex7YZ8DV13H6I7JJFPpDZKM3MY2qVdmk25+PMs0aYYk2H70lZ3NCffnarroqyXcNUSLMaZj+a6GSJi0FsYCECunry0pa5qNMSS46lz0yXP94SU6ydwhYfDXRYPkI8Haatm0fsyZqH2PFcA/LgelOemr8eCXSjL6b63kc9D8bl0x+CzwQNDlZhM6xs4VF6kw1fLWlNetZfJDRnFDudawAWKwcTrX19yMZz26ru0v2UiR7F+xVCaqhOuUHHXFTpZBgCBHqMzU7Eao7SD+1wR8Vc7fiGTU0IDK7Xj4CwWUD82Ti7d7uHHoKXLc8WMGpMLe7KdyxG6yhMvxlKT2Sss9l1XnPvaaVdwsZHbnh+JlLvj4yj0Y6nll1xJ+aUHrxeyJTpSBEdT6qy5GSHFk00x7/1L/v0H"
  },
  "ungemessen": {
   "karte2.mensch.kultur.sprache#5": {
@@ -2722,21 +2860,6 @@
    "bahn": "sitzung",
    "modus": "session"
   },
-  "karte2.same.preis.ankunft#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T16:07:02.494Z",
-   "abdruck": "624782505670",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "15056@mx4vgbri"
-  },
   "karte2.erleben.spieler.gemeinsam#1": {
    "gruen": false,
    "zahl": "Last: Referenz f 1,557 (Faden 1,441 · alle Kerne 1,557; vor 125,7/269,4 ms, nach 125,8/328 ms, Ruhe 87,3/210,7 ms seit 2026-11-30) · fremd: SrTasks.exe 4,2 CPU-s · powershell -NoProfile -File hp/cpu-takt.ps1 1,0 CPU-s · Explorer.EXE 0,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 3,0 CPU-s · svchost.exe 1,4 CPU-s · SearchIndexer.exe 0,2 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1))",
@@ -2983,18 +3106,82 @@
    "modus": "session",
    "offen": 1,
    "fahrt": "15056@mx4vgbri"
+  },
+  "karte2.mensch.wirtschaft.handel#2": {
+   "gruen": false,
+   "zahl": "Frist der Probe 291 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 291 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 4.87,
+   "grund": "Frist der Probe 291 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 291 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 291.1,
+   "fremd": {
+    "s": 293,
+    "takte": 132,
+    "fremdS": 79.73,
+    "kerne": 0.272,
+    "fensterKerne": 0.418,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      11.34
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      10.44
+     ],
+     [
+      "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand JABFAHIA",
+      10.09
+     ]
+    ],
+    "dienerS": 56.5,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      35.08
+     ],
+     [
+      "System",
+      13.66
+     ]
+    ],
+    "geraetS": 69.47,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      47.11
+     ],
+     [
+      "svchost.exe",
+      19.89
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      1.03
+     ]
+    ],
+    "eigenS": 325.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T18:38:41.057Z",
+   "abdruck": "06fe69b88136",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "sitzung": {
-  "start": "2026-12-01T14:59:09.335Z",
-  "ordner": "sitzung-20261201-155909",
+  "start": "2026-12-01T15:48:46.469Z",
+  "ordner": "sitzung-20261201-164846",
   "port": 7804,
-  "warten": 0.03,
-  "bootS": 6.9,
+  "warten": 0.02,
+  "bootS": 7,
   "grundstellungS": [
-   0.2
+   5.6
   ],
-  "proben": 2,
+  "proben": 4,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
@@ -3002,140 +3189,173 @@
    "preis": true
   },
   "offen": [
-   "karte2.same.kopplung.aufwaerts#2",
-   "karte2.same.kopplung.ereignis#2",
-   "karte2.same.kopplung.gewalt#1",
-   "karte2.same.kopplung.kohaerenz#1",
-   "karte2.same.kopplung.terraform#1",
-   "karte2.same.entfaltung.abwesenheit#1"
+   "karte2.same.preis.ankunft#2",
+   "karte2.erleben.spieler.hand#1",
+   "karte2.same.preis.eingabe#2",
+   "karte2.same.entfaltung.schirm#1",
+   "karte2.leben.wasser.bild#1"
   ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.same.massstab.sprung#1",
-    "s": 26.1,
-    "takte": 564,
+    "vor": "karte2.same.preis.zugang#2",
+    "s": 25.8,
+    "takte": 540,
     "chunks": 81,
     "nach": null
    },
    {
-    "ort": null,
-    "vor": "karte2.leben.kopplung.leben-formt-planet#2",
-    "s": 14.2,
-    "takte": 380,
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.fahrzeug.gestalt#1",
+    "s": 189.9,
+    "takte": 1353,
     "chunks": 81,
-    "nach": "der Grundstellung"
+    "nach": null
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.nahrung.hand#3",
+    "s": 70.8,
+    "takte": 1864,
+    "chunks": 95,
+    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [],
+  "wegeTueren": [
+   {
+    "vor": "karte2.mensch.nahrung.hand#3",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 5.6
+   }
+  ],
   "felder": [
    {
-    "probe": "karte2.same.massstab.sprung#1",
+    "probe": "karte2.same.preis.zugang#2",
     "weg": [
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr"
+     "__imSchuss"
     ]
+   },
+   {
+    "probe": "karte2.mensch.fahrzeug.gestalt#1",
+    "weg": [
+     "__k2Reihe",
+     "__nahSpeicher",
+     "__imSchuss",
+     "__letzteSpiegel"
+    ]
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.same.preis.zugang#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.same.preis.zugang#2",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.fahrzeug.gestalt#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.same.massstab.sprung#1",
+    "probe": "karte2.erleben.spieler.gemeinsam#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
      "r._weltaktGehalten",
      "r._setWeather",
-     "r.state.weather",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
+     "r.state.weather"
     ],
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny"
+    },
+    "haelt": [],
+    "heap": [
+     236.5,
+     236.5
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.fahrzeug.gestalt#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     202.9,
-     287.9
+     583.6,
+     607
     ],
     "ungemessen": null
    }
   ],
-  "messHalt": [
-   {
-    "probe": "karte2.same.massstab.sprung#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.same.massstab.sprung#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   }
-  ],
   "felderBlind": [
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "probe": "karte2.mensch.nahrung.hand#3",
     "wann": "nach",
-    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
+    "fehler": "/eval ohne Antwort binnen 30 s"
    }
   ],
   "wirtBlind": [
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "probe": "karte2.mensch.nahrung.hand#3",
     "wann": "nach",
-    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
+    "fehler": "/wirt ohne Antwort binnen 120 s"
    }
   ],
-  "zeichnerBlind": [
+  "wanderung": [
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
+    "probe": "karte2.mensch.nahrung.hand#3",
+    "ort": "dorf",
+    "m": null,
+    "dreh": 0
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.kopplung.aufwaerts#2: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c — offen: karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.entfaltung.abwesenheit#1",
-  "ciBlicke": 3,
+  "grund": "die Welt trägt nicht mehr vor karte2.same.preis.ankunft#2: /eval ohne Antwort binnen 60 s — offen: karte2.same.preis.ankunft#2, karte2.erleben.spieler.hand#1, karte2.same.preis.eingabe#2, karte2.same.entfaltung.schirm#1, karte2.leben.wasser.bild#1",
+  "ciBlicke": 6,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 2381,
-   "frameP95": 33.38,
-   "taktP95": 26.99,
-   "vramMax": 138.7,
-   "seiten": 1,
+   "bilder": 4706,
+   "frameP95": 33.59,
+   "taktP95": 30.9,
+   "vramMax": 246.9,
+   "seiten": 2,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [
-    {
-     "probe": "karte2.same.massstab.sprung#1",
-     "m": 28730,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-     "m": 340,
-     "ringVor": 4,
-     "ringMin": 0
-    }
-   ],
-   "zapfen": 336,
-   "luecken": 95,
-   "letzteLuecke": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
+   "ortImDeckel": [],
+   "zapfen": 520,
+   "luecken": 48,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 680.8,
-  "minuten": 11.52
+  "fahrtS": 1100.5,
+  "minuten": 19.16
  }
 }
