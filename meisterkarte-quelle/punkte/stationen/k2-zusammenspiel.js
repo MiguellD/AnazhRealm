@@ -3524,7 +3524,9 @@ L.perspektive("mensch", (() => {
                         if (!an || !Number.isFinite(an.breite)) return { fehlt: "planet-anker antwortet ohne Breite (voxel-worker.js planet-anker)" };
                         let dunkel = 0, ton = null;
                         for (const p of mit.personen) {
-                            const g = r._rollHumanoidGenome(a.saat + ":" + p);
+                            // DIE HERKUNFT DER SAAT (saaten-sitzung): das Genom liest die Breite seines Ankers (`{ breite }`, rad) — ohne sie trüge jeder
+                            // Mensch der 200 Saaten die Breite der geladenen Welt (`_herkunftBreite`), und die Probe fragte die Heimat 200-mal
+                            const g = r._rollHumanoidGenome(a.saat + ":" + p, { breite: an.breite });
                             const t = kc.SKIN_TONES[g.skinTone];
                             if (!t) return { fehlt: "der Hautton " + g.skinTone + " steht nicht in SKIN_TONES (koerper-core.js:757)" };
                             const c = t.hex;
@@ -6415,11 +6417,11 @@ L.perspektive("erleben", (() => {
             // die Zeugen der Siedlung (das Gedächtnis „gewalt“, die Akten der Zelle) und ob die Welt eine Legende kennt. Ohne zweiten
             // Spieler ist jede Sprosse „Umfang nicht erzeugbar“ — gemessen wird, was die Welt dafür trägt.
             [GS]: {
-                sek: 8,
+                sek: 60,
                 faecher: true,
                 dorf: true,
                 pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/feld-dsl.js", "stamm/siedlung-bewohner.js"],
-                ungefahren: "zwei Geräte an einer Saat (die Fahrt hat eines)",
+                ungefahren: "das Bildpaar A ↔ B am Ort der Tat schießt nur das Gerät (M.auge); die Spur bei B liest die zweite Gegenstelle der Sitzung (scripts/lib/gegenstelle.cjs)",
                 mess: async function (H, U, M) {
                     const S = (fn, a) => H.seite("return await (" + String(fn) + ")(r, T, " + JSON.stringify(a || {}) + ");");
                     const kurz = (e) => String((e && e.message) || e).slice(0, 220);
@@ -6452,9 +6454,29 @@ L.perspektive("erleben", (() => {
                     }
                     const roh = {};
                     const z = { spieler: w.spieler || 0, peers: w.peers || 0, legenden: w.legenden || 0, zeugen: w.zeugen || 0, bewohner: w.bewohner || 0, akten: w.akten || 0, aktenMitWer: w.aktenMitWer || 0, tatReist: w.tatReist ? 1 : 0, p2pFelder: w.p2pFelder, fehler: w.fehler };
-                    const allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
+                    let allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
                     for (const nr of Object.keys(U)) roh[nr] = { werte: { spieler: z.spieler, legenden: z.legenden }, zeuge: z };
                     if (U[1]) {
+                        // DIE ZWEITE GEGENSTELLE (scripts/lib/gegenstelle.cjs `oeffne`): B mit frischem Profil tritt über den Weg des Spiels bei
+                        // (A teilt die Welt, B gibt den Code in den Chat); A gräbt im Gespräch („voxel carve“, dslRun → Netz), B trägt
+                        // dieselbe Spur — die Edits und der Boden an jedem Edit (`tatSpur`); spurGleich = 1 nur, wenn beide Seiten byte-gleich
+                        let spur = null;
+                        try {
+                            const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
+                            const page = await H.cdp();
+                            const G = await GS.oeffne(H.browser, page);
+                            H.ende.push(() => G.abbau());
+                            z.peers = G.a.peers;
+                            z.spieler = 1 + G.a.peers;
+                            allein = z.spieler + " Spieler in der Sitzung (" + G.a.peers + " Gegenstelle über den Weg des Spiels, scripts/lib/gegenstelle.cjs)";
+                            spur = await GS.tatSpur(page, G.B);
+                            z.spurMs = spur.ms;
+                            z.gesteMs = G.gesteMs;
+                        } catch (e) {
+                            z.gegenstelle = kurz(e);
+                        }
+                        roh[1].werte.spieler = z.spieler;
+                        roh[1].zeuge = z;
                         // S1 AM FÄCHER (M4): jede Tat der Welt (die Effekte der DSL, stamm/feld-dsl.js:946) × Spieler A und B. A: reist die Tat ins
                         // Netz (sie steht nicht in NON_BROADCASTABLE_OPS, stamm/speicher-laden.js:1322 — derselbe Leser wie das Laden)? B: die
                         // Spur am Ort bei einer Gegenstelle — ohne Gegenstelle nennt die Adresse ihr Fehlen
@@ -6479,9 +6501,14 @@ L.perspektive("erleben", (() => {
                             z.taten = R1g.werte.taten;
                             z.reisenAnteil = R1g.werte.reisenAnteil;
                             z.akte = R1g.akte;
-                            roh[1].nicht = (R1g.fehlt || allein) + " — an " + R1g.fehltAn.length + " Taten; bei A reisen " + Math.round(100 * (R1g.werte.reisenAnteil || 0)) + " % von " + (R1g.werte.taten || 0) + " Taten ins Netz";
+                            if (!spur) roh[1].nicht = (R1g.fehlt || allein) + (z.gegenstelle ? " (B öffnet nicht: " + z.gegenstelle + ")" : "") + " — an " + R1g.fehltAn.length + " Taten; bei A reisen " + Math.round(100 * (R1g.werte.reisenAnteil || 0)) + " % von " + (R1g.werte.taten || 0) + " Taten ins Netz";
                         } catch (e) {
-                            roh[1].nicht = allein + "; der Fächer der Taten warf: " + kurz(e);
+                            if (!spur) roh[1].nicht = allein + "; der Fächer der Taten warf: " + kurz(e);
+                        }
+                        if (spur) {
+                            roh[1].werte.spurGleich = spur.gleich;
+                            roh[1].werte.taten = spur.taten;
+                            if (!spur.gleich) roh[1].taeter = "die Spur bei B weicht ab (Edits A " + spur.edits[0] + " / B " + spur.edits[1] + ")";
                         }
                         roh[1].auge = await M.auge("erleben-geteilt-s1", { ort: "wiese" });
                     }

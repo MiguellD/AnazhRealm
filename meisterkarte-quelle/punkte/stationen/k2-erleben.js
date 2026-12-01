@@ -796,13 +796,15 @@ const LANDMARKE_AN = async (r, T, a) => {
     );
 
     // ─────────── erleben.spieler.gemeinsam — Viele Menschen, EINE Welt ───────────
-    // Zählt die Spieler der Sitzung: der eigene Leib + die Peers der EINEN Netz-Tafel (`state.p2p.peers`, stamm/dirigent-kern.js:541). Jede
-    // Sprosse verlangt eine Menge echter Spieler (2 · 10 · 10² · … · 10⁶); unter ihr `L.umfang` mit der gezählten Zahl, über ihr fehlt der
-    // Leser der Latenz Taste an A → Bild bei B (`L.leser`).
+    // Zählt die Spieler der Sitzung: der eigene Leib + die Peers der EINEN Netz-Tafel (`state.p2p.peers`, stamm/dirigent-kern.js:541). Die
+    // Sitzung stellt B über den Weg des Spiels (scripts/lib/gegenstelle.cjs `oeffne`: der Broker des Spiels, A teilt die Welt, B mit
+    // frischem Profil gibt den Code in den Chat — ein zweiter echter Client im Browser der Sitzung). S1 misst an A ↔ B: Taste an A →
+    // Leib im Bild von B (`leibLatenz`, p95; Band ITU-T G.114 2003, Einweg ≤ 150 ms) und das Welt-Bild an gleicher Pose, Leiber
+    // verborgen (`bildPaar`). Jede weitere Sprosse verlangt eine Menge echter Spieler (10 · 10² · … · 10⁶): `L.umfang` mit der Zahl.
     LEITERN.push(
         leiter({
             leiter: "erleben.spieler.gemeinsam",
-            sek: 20,
+            sek: 60,
             pfad: ["scripts/werkbank.cjs", "stamm/dirigent-kern.js", "stamm/netz-p2p.js"],
             welt: [{ wort: "peer_bilder", ab: 1, was: "Bilder, in denen ein Peer-Leib der Sitzung stand" }],
             sprossen: {
@@ -852,14 +854,34 @@ const LANDMARKE_AN = async (r, T, a) => {
             },
             lauf: async function gemeinsamLauf(H, P, L) {
                 const z = await L.ev("const p2p = r.state.p2p || {}; return { peers: p2p.peers instanceof Map ? p2p.peers.size : 0, an: !!p2p.enabled, verbunden: !!p2p.connected, raum: p2p.room || null };");
-                L.zeile("Netz der Sitzung: " + JSON.stringify(z));
-                const n = 1 + z.peers;
-                for (const nr of [1, 2, 3, 4, 5, 6, 7])
-                    await L.je(nr, async () => {
-                        const v = P.sprossen[nr].umfang.verlangt;
-                        if (n < v) return L.umfang(nr, n, "die Sitzung trägt " + n + " Spieler: den eigenen Leib und " + z.peers + " Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an " + z.an + ", verbunden " + z.verbunden + ")");
-                        L.leser(nr, "Latenz und Welt-Bild über das Netz: kein Leser, der die Taste an A gegen das Bild bei B hält (stamm/netz-p2p.js:566 `_p2pHandleChannelMessage`)", n);
+                L.zeile("Netz der Sitzung allein: " + JSON.stringify(z));
+                const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
+                const { browser, page } = await H.verbinde();
+                let G = null;
+                let grund = "";
+                try {
+                    G = await GS.oeffne(browser, page);
+                    H.beimAbbau(() => G.abbau());
+                    L.zeile("B über den Weg des Spiels: Gast nach " + G.gesteMs + " ms · A " + G.a.peers + " Peers · B " + G.b.peers + " Peers · Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN"));
+                } catch (e) {
+                    grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
+                }
+                const peers = G ? G.a.peers : z.peers;
+                const n = 1 + peers;
+                const satz = "die Sitzung trägt " + n + " Spieler: den eigenen Leib und " + peers + " Peers (state.p2p.peers, stamm/dirigent-kern.js:541)" + grund;
+                await L.je(1, async () => {
+                    if (n < P.sprossen[1].umfang.verlangt) return L.umfang(1, n, satz);
+                    const lat = await GS.leibLatenz(page, G.B, { proben: 15 });
+                    const bild = await GS.bildPaar(page, G.B);
+                    L.zeile("Taste an A → Leib bei B: " + JSON.stringify(lat).slice(0, 240) + " · Bildpaar " + JSON.stringify(bild).slice(0, 160));
+                    L.gemessen(1, { pose_latenz_p95_ms: lat.p95, pixel_abweichung_pct: bild.abweichungPct }, {
+                        erzeugt: n,
+                        welt: { peer_bilder: lat.proben.length },
+                        taeter: lat.fehl.length ? "Leib bei B: " + lat.fehl.slice(0, 2).join(" · ") : bild.fehler || null,
+                        beleg: { latenz: lat, bild, gesteMs: G.gesteMs },
                     });
+                });
+                for (const nr of [2, 3, 4, 5, 6, 7]) await L.je(nr, async () => L.umfang(nr, n, satz));
             },
         })
     );
@@ -1705,13 +1727,15 @@ const LANDMARKE_AN = async (r, T, a) => {
     );
 
     // ─────────── erleben.schoepfen.teilen — Teilen und offene Bibliothek ───────────
-    // S1 trägt g4 (PAAR_PROBE). Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
+    // S1 trägt g4 (PAAR_PROBE). S2 stellt das fremde Gerät über den Weg des Spiels (scripts/lib/gegenstelle.cjs `oeffne`: B mit frischem
+    // Profil tritt über den Welt-Code bei) und misst `werkBeiB`: B an der Pose von A, A baut im Gespräch, die Sekunden von der Geste bis
+    // zum Takt von B, in dem das Werk im Kegel seiner Kamera steht; das Bildpaar A ↔ B ist Beleg. Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
     // stamm/netz-identitaet.js:789) und die Welten des Speichers (`worldsIndexLoad`, stamm/speicher-welten.js:231); die Bibliothek
     // findet und forkt (netz-identitaet.js:879/909), doch kein Weg des Spiels ruft sie — S3 urteilt `leser`.
     LEITERN.push(
         leiter({
             leiter: "erleben.schoepfen.teilen",
-            sek: 15,
+            sek: 60,
             bestehend: [1],
             pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/speicher-welten.js", "stamm/speicher-laden.js", "stamm/werkstatt-vorschau.js", "spec/abnahme/*"],
             welt: [{ wort: "gelesen", ab: 1, was: "Leser der Welt, die die Probe las (Peers, Bibliothek, Welten)" }],
@@ -1745,8 +1769,27 @@ const LANDMARKE_AN = async (r, T, a) => {
                 L.zeile("teilen Welt " + JSON.stringify(t));
                 const such = require("fs").readdirSync("spec/abnahme").filter((f) => /such/i.test(f)).length;
                 await L.je(2, async () => {
-                    if (t.peers < 1) return L.umfang(2, t.peers, "kein fremdes Gerät in der Sitzung (state.p2p.peers " + t.peers + ") — B mit leerem Speicher fehlt");
-                    L.leser(2, "Bildpaar A ↔ B: kein Leser des Bilds bei B an A — der Haken säße am Empfang des Werks (stamm/netz-p2p.js:1895)", t.peers);
+                    const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
+                    const { browser, page } = await H.verbinde();
+                    let G = null;
+                    let grund = "";
+                    try {
+                        G = await GS.oeffne(browser, page);
+                        H.beimAbbau(() => G.abbau());
+                    } catch (e) {
+                        grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
+                    }
+                    const peers = G ? G.a.peers : t.peers;
+                    if (peers < 1) return L.umfang(2, peers, "kein fremdes Gerät in der Sitzung (state.p2p.peers " + peers + ") — B mit leerem Speicher fehlt" + grund);
+                    const w = await GS.werkBeiB(page, G.B);
+                    const bild = await GS.bildPaar(page, G.B);
+                    L.zeile("Werk von A → Bild bei B (frisches Profil, Gast nach " + G.gesteMs + " ms): " + JSON.stringify(w) + " · Bildpaar " + JSON.stringify(bild).slice(0, 160));
+                    L.gemessen(2, { geste_bild_b_s: w.s }, {
+                        erzeugt: w.beiB && w.imKegel ? peers : 0,
+                        welt: { gelesen: (w.beiB ? 1 : 0) + (w.imKegel ? 1 : 0) },
+                        taeter: !w.beiB ? "das Werk von A steht nicht bei B" : !w.imKegel ? "das Werk steht bei B, nie im Kegel seiner Kamera" : null,
+                        beleg: { werk: w, bild, gesteMs: G.gesteMs },
+                    });
                 });
                 await L.je(3, async () =>
                     L.leser(3, "Zufallseintrag → Bild und Herkunft des Forks im Spiel: kein Weg des Spiels ruft `bibliothekFinde`/`bibliothekForke` (stamm/netz-identitaet.js:879, :909) — die Bibliothek der Sitzung trägt " + t.bibliothek + " Einträge, keiner kommt ins Bild")
@@ -4175,7 +4218,8 @@ const LANDMARKE_AN = async (r, T, a) => {
     // S1 trägt bestehend g3.js (karte2.erleben.bild.flaeche#1). S2 ist ein Bildpaar: das Dorf im Regen an fester Pose (Third, Uhr 0,35) gegen
     // ein Foto, sobald die gezählte Dorffläche 10⁴ m² trägt. Gezählt in der Welt: die Fläche der größten Siedlung (Hüllrechteck der Slots
     // ihres Plans, `_bewohnerSiedlungen`, stamm/siedlung-bewohner.js:277), die Zeilen des Stoff-Gesetzes (schmiede STOFF_GESETZ.ZEILEN, schmiede-core.js:2860),
-    // die glühende Lava (stamm/feld-leben.js:2648). Tageslichtquotient, Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
+    // die glühende Lava (stamm/feld-leben.js:2648). S3 GEMESSEN: der Tageslicht-Quotient im Bild (`__tageslichtQuotient`) am Dorf gegen den
+    // mittleren Tageslicht-Quotienten gleicher Öffnung. Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
     LEITERN.push(
         leiter({
             leiter: "erleben.bild.flaeche",
@@ -4240,9 +4284,31 @@ const LANDMARKE_AN = async (r, T, a) => {
                     30
                 );
                 L.zeile("Fläche der Sitzung: " + JSON.stringify(z));
-                await L.je(3, async () =>
-                    L.leser(3, "Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:2398 `_raumBlendeTakt`), keine Messung der Beleuchtungsstärke im Raum; das Licht trägt seine Einheit (welt-licht.js:77 EINHEIT_LX = 16 090 lx je Welt-Einheit) — der Leser misst E an zwei Punkten im Maß der Welt, ein Stations-Kandidat")
-                );
+                // S3 · der Tageslicht-Quotient im Bild (`__tageslichtQuotient`, scripts/lib/licht-linsen.cjs): je Raum des Gesetzbuchs im
+                // Dach-Pool am Dorf die 18-%-Karte auf der Arbeitsebene ohne Sonne, E innen ÷ E außen gegen den mittleren
+                // Tageslicht-Quotienten gleicher Öffnung (Littlefair 1988, BRE; das Urteil des Spiels `tlqUrteil`)
+                await L.je(3, async () => {
+                    await L.ort("dorf", "ego");
+                    let m;
+                    try {
+                        m = await L.ev("return await __tageslichtQuotient({ uhr: 0.5 });", Math.max(10, Math.min(30, Math.floor(L.rest()) - 4)));
+                    } finally {
+                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
+                    }
+                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
+                    const u = LL.tlqUrteil(m);
+                    if (!(u.abwPct >= 0)) throw new Error(u.befunde.join(" · "));
+                    const R = m.raeume;
+                    L.gemessen(
+                        3,
+                        { tlq_abw_pct: u.abwPct },
+                        {
+                            welt: { gezaehlt: R.length },
+                            taeter: u.befunde.join(" · ") || "jeder Raum im Band (±" + LL.TLQ_SOLL.abw * 100 + " %)",
+                            beleg: R.map((x) => [x.name, x.D, x.boden, x.innenLx, x.aussenLx, x.tlq]),
+                        }
+                    );
+                });
                 await L.je(4, async () => {
                     if (!z.siedlung) throw new Error("keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)");
                     const was = "die größte von " + z.siedlungen + " Siedlungen deckt mit " + z.bauten + " Plätzen " + z.flaeche + " m² (Hüllrechteck der Slots ihres Plans, stamm/siedlung-bewohner.js:277)";
@@ -4285,7 +4351,8 @@ const LANDMARKE_AN = async (r, T, a) => {
     // S2 GEMESSEN: die Tag-Achse des Spiels im Ausgabe-Bild (`__tagKurve`, scripts/lib/licht-linsen.cjs:1078) an der Mess-Wiese, Ego, über
     // 24 Uhren (stündlich), REF wie tagKurveUrteil (scripts/lib/licht-linsen.cjs:1177): die Stufen der Szene gegen die Referenzkurve
     // spec/farbe/tag-ref.json (USNO-Beleuchtungsstärke durch die Kamera BELICHTUNG), max |Abweichung| ≤ 0,3 EV; Zeugen: 24 Uhren, die
-    // Spanne der Sonnenhöhe. Die übrigen Achsen (Klarhimmel in cd/m², Wetter-Sicht je Wort, Breite × Tag, Aerosol, Zeitalter, Planet) leser.
+    // Spanne der Sonnenhöhe. S1 GEMESSEN aus demselben Lauf: der Zenit je Uhr mit Sonne 10–60° in cd/m² (das Photometer der Tag-Achse)
+    // gegen den gemessenen Klarhimmel, ±0,3 EV. Die übrigen Achsen (Wetter-Sicht je Wort, Breite × Tag, Aerosol, Zeitalter, Planet) leser.
     LEITERN.push(
         leiter({
             leiter: "erleben.bild.himmel",
@@ -4334,9 +4401,44 @@ const LANDMARKE_AN = async (r, T, a) => {
                     30
                 );
                 L.zeile("Himmel der Sitzung: " + JSON.stringify(z));
-                await L.je(1, async () =>
-                    L.leser(1, "Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Welt trägt den Wert (die Himmels-Sicht `himmelTexel` auf der GPU-Tafel rtSV, welt-licht.js:751, × das Licht E0 × EINHEIT_LX 16 090 cd/m² je Einheit, welt-licht.js:77), doch kein Leser liest ihn an Zenit und Sonnen-Abstand zurück, und kein Band des Klarhimmels (CIE S 011) steht in spec/farbe; die Tag-Achse (scripts/lib/licht-linsen.cjs:1121 `tagKurve`) liest die untere Bildhälfte, nicht den Himmel")
-                );
+                // DIE KURVE DER UHREN (S1 und S2 lesen denselben Lauf): die Tag-Achse über 24 Uhren an der Mess-Wiese, Ego — sie trägt je Uhr
+                // mit Sonne 10–60° den Zenit in cd/m² (das Photometer, scripts/lib/licht-linsen.cjs `photometer`) und mittags die Eichung
+                let kurve = null;
+                const kurveLauf = async () => {
+                    if (kurve) return kurve;
+                    await L.ort("wiese", "ego");
+                    if (L.rest() < 22) throw new Error("die Frist trägt die 24 Uhren nicht mehr (Rest " + Math.round(L.rest()) + " s)");
+                    const uhren = Array.from({ length: 24 }, (_, i) => i / 24);
+                    try {
+                        kurve = await L.ev("return await __tagKurve(" + JSON.stringify({ uhren, png: false }) + ");", Math.max(10, Math.floor(L.rest()) - 4));
+                    } finally {
+                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
+                    }
+                    return kurve;
+                };
+                // S1 · der Himmel im Zenit gegen den gemessenen Klarhimmel (Preetham, Shirley, Smits 1999 nach Karayel u. a. 1984) bei der
+                // Trübung des Mediums jetzt — gilt nur mit geeichtem Photometer (die Karte mittags gegen das Gesetz des Messers)
+                await L.je(1, async () => {
+                    const m = await kurveLauf();
+                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
+                    const zeilen = (m && m.zeilen) || [];
+                    const E = m && m.eichung;
+                    const eich = E ? Math.log2(E.karteLx / E.messerLx) : NaN;
+                    if (!(Math.abs(eich) <= LL.TAG_SOLL.eichung))
+                        throw new Error("das Photometer ist nicht geeicht: " + (E ? "Karte " + E.karteLx + " lx gegen den Messer " + E.messerLx + " lx (" + eich.toFixed(2) + " EV)" : "ohne Karte mittags"));
+                    const [ev, uhr, cd, soll] = LL.tagHimmel(zeilen);
+                    if (uhr == null) throw new Error("keine Uhr mit Sonne 10–60° trägt den Zenit (" + zeilen.length + " Uhren)");
+                    const mit = zeilen.filter((x) => x.himmel);
+                    L.gemessen(
+                        1,
+                        { himmel_ev_abw: +Math.abs(ev).toFixed(3) },
+                        {
+                            welt: { uhren: zeilen.length, sonne_spanne_grad: +(Math.max(...zeilen.map((x) => x.sonne)) - Math.min(...zeilen.map((x) => x.sonne))).toFixed(2) },
+                            taeter: "Uhr " + uhr + " der Zenit " + cd + " cd/m² gegen den Klarhimmel " + soll + " cd/m² (" + ev.toFixed(2) + " EV; Eichung " + eich.toFixed(2) + " EV)",
+                            beleg: mit.map((x) => [+x.uhr.toFixed(4), x.sonne, x.himmel.cd, x.himmel.trueb, Math.round(LL.klarZenitCd(x.himmel.trueb, x.sonne))]),
+                        }
+                    );
+                });
                 await L.je(3, async () =>
                     L.leser(
                         3,
@@ -4360,15 +4462,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 );
                 // S2 · die Tag-Achse über 24 Uhren an der Mess-Wiese, Ego (die Kamera des Spiels, die Bühne der Werkbank)
                 await L.je(2, async () => {
-                    await L.ort("wiese", "ego");
-                    if (L.rest() < 22) throw new Error("die Frist trägt die 24 Uhren nicht mehr (Rest " + Math.round(L.rest()) + " s)");
-                    const uhren = Array.from({ length: 24 }, (_, i) => i / 24);
-                    let m;
-                    try {
-                        m = await L.ev("return await __tagKurve(" + JSON.stringify({ uhren, png: false }) + ");", Math.max(10, Math.floor(L.rest()) - 4));
-                    } finally {
-                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
-                    }
+                    const m = await kurveLauf();
                     const R = require(require("path").resolve("spec/farbe/tag-ref.json")).zeilen;
                     const stufen = (h) => {
                         const i = R.findIndex((x) => x[0] <= h);
