@@ -1819,6 +1819,18 @@ class AnazhRealm_siedlung_ort {
         const [w, g] = [this._staedte(), this._rangStaedte(cx, cz, r)];
         return !g.length ? w : !w.length ? g : w.concat(g);
     }
+    // DIE GROSSE STADT DER WELT (Messort stadt-gross, stadt-groesse-1): die größte Stadt des Rangs um die Ankunft der Welt
+    // (`_genesisMitte`; `_rangStaedte` über vier Blöcke der obersten Stufe, ±18 km) — {x, z, nH, key, ringe, …}; ihre Mitte ist
+    // ihre Kachel (0, 0). Eine reine Funktion der Welt-Saat: kein Wort, keine Zahl der Spec — die Spec nennt den Ort, der Anker
+    // prüft ihn (`anker`, Werkbank `umstellen`: mehr als 1 m daneben bricht laut). Ohne Genesis-Ort oder Stadt über der Wand null.
+    _rangStadtGross() {
+        const [g, S] = [this._genesisMitte(), AnazhRealm._siedlungGesetz()];
+        if (!g || !S) return null;
+        let gross = null;
+        for (const s of this._rangStaedte(Math.floor(g.x / S.cellM), Math.floor(g.z / S.cellM), 4))
+            if (!gross || s.nH > gross.nH) gross = s;
+        return gross;
+    }
     // So viel weiter als das größte Dorf reicht ein Ort mit nH Häusern (fachwerk `siedlungsReich`; 0 für jedes Dorf): um so viel
     // früher erwacht er, um so viel weiter hält er sich vom Genesis-Ort, um so viel weiter baut der Reload seine Schichten.
     _siedlungMehrM(nH) {
