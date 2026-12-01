@@ -43,6 +43,13 @@ Waren als eigene Quelle in `koerper-core.js` und die „eine Ware der Reihe nach
   Missernte 7/10: Brot 1.328 → 2.02 (+52,1 % in 3 Tagen), nach der Ernte −4,2 %; 12 Tafeln im Tagebuch.
 - Dorf „start“ (89 Köpfe, 0 Stände): Waren im Strom über 7 Tage **1 (kraut) → 11**, hinein 3418.352 · hinaus 3370.352 (bilanz +0,0071).
 
+**Vor-Schub (17:35 UTC, Tafel vom 1.12. 13:40, 16 Befehle):** 14 grün; ROT auch auf main abb95ad5 in derselben Zeile (nicht dieser Kopf):
+`gate:chunk-satz` (URTEIL AWAIT nach 314 s — die Seite unter swiftshader, main 317 s) · `gate:takt` T18 „die Rückkehr zeigt denselben
+Bestand: … anders 53 … Täter _saatGeht (die Saat)“ (main: dieselben 53).
+
+**Die WIP-Rufe 16:21 und 17:22 liefen nie:** `[skip ci]` in der Message hält JEDEN Push-Lauf an, auch die GPU-Probe (gpu-probe.yml
+`on: push`) — 0 Läufe am Zweig markt-buch-1-wip. Der Ruf geht ab jetzt ohne `[skip ci]`.
+
 **Offen mit Adresse:**
 - Der Lauf der Station an der echten GPU (Station nicht gefahren: swiftshader-Absturz des GPU-Prozesses) — Vor-Richter.
 - Das Bild-Dreier (vorher/nachher von der echten GPU, probe-post) — nach dem nächsten WIP-Ruf.
