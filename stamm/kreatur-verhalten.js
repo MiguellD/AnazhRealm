@@ -1505,6 +1505,35 @@ class AnazhRealm_kreatur_verhalten {
             }
             ud._wanderHeading = this._kreaturWanderKurs(creature, kurs, blick, leash, Z);
         }
+        // DER WEG UM DIE WAND (Koordinator 1.12. 17:24, gate:kreatur-takt `tagesbudget`: „der Weg dorthin trägt“): steht der Leib
+        // an einer Wand (`_wandHalt` des Schritts, `_creatureGroundY`) und zeigt sein Kurs in sie, geht er längs der Wand — sofort,
+        // nicht erst im nächsten Slot (er dauert über eine Spielstunde): die Tangente auf der Seite, zu der der Kurs neigt (genau
+        // hinein: die linke), trägt das Revier ihr Ende einen Raum weit, sonst die andere. Die Ebene der Wand nimmt nur den Anteil
+        // in sie (`_kreaturHuellenKontakt`); ein Kurs senkrecht auf ihr behielt keinen. Vorher stand der erste Bär der Probe 72
+        // Spielstunden am Rand der Höhlen-Mündung (−238, −202,7; hoehlen-core `netzAusgang`, der Graben unter dem Überhang), sein
+        // Kurs zum Anker 2,2 km nördlich genau in die Wand: ruhen 0,303 · nahrung 0,266 · ziehen 0,431, 0 Trünke (Soll 0,45 ·
+        // 0,40 · 0,15) — der Wolf ebenso an der Mündung (−2035, 1870).
+        if (neu) {
+            ud._wanderKurs = ud._wanderHeading;
+            ud._umweg = null;
+        }
+        const wh = ud._wandHalt;
+        const U = ud._umweg;
+        if (wh && Math.cos(ud._wanderHeading) * wh.nx + Math.sin(ud._wanderHeading) * wh.nz > 0) {
+            const n = Math.atan2(wh.nz, wh.nx);
+            const s = U ? U.s : Math.sin(ud._wanderHeading - n) >= 0 ? 1 : -1;
+            const h0 = n + (s * Math.PI) / 2;
+            let r0 = s * (h0 - ud._wanderKurs);
+            r0 -= 2 * Math.PI * Math.floor(r0 / (2 * Math.PI));
+            ud._wanderHeading = h0;
+            ud._umweg = { s, h0, r0, x: p.x, z: p.z };
+        } else if (U) {
+            const schwenk = ((Math.hypot(p.x - U.x, p.z - U.z) / this._kreaturRaum(creature)) * Math.PI) / 16;
+            if (schwenk >= U.r0) {
+                ud._wanderHeading = ud._wanderKurs;
+                ud._umweg = null;
+            } else ud._wanderHeading = U.h0 - U.s * schwenk;
+        }
         direction.set(Math.cos(ud._wanderHeading) * mag, 0, Math.sin(ud._wanderHeading) * mag);
         if (d > leash) {
             const pull = K.anchorPull * speed * Math.min(1, (d - leash) / Math.max(1, leash));

@@ -13,13 +13,18 @@ class AnazhRealm_wasser_hydro {
         return vorn - heck > 2 * hl * Math.tan(AnazhRealm.GANG_DECKEL_RAD);
     }
 
-    // UNTER FELS steht ein Leib auf dem Grund g bei (x, z), wenn über ihm Fels hängt — in 2,5 bis 13 m Höhe (fünf
-    // Dichte-Proben: die Höhle trägt ≥ 2,4 m Luft, `STAND_SICHT_BAND`; ein Überhang ebenso). Ein Spalt im Gesetz, den das
-    // 1,8-m-Netz nicht zeichnet, ist offen zum Himmel: dort nicht (gate:kreatur-takt, der Wolf jagte den Sprinter durch
-    // einen 2,7 m tiefen Spalt und blieb sonst darin). Leser: die Kletterwand des Tier-Schritts (`_creatureGroundY`).
+    // UNTER FELS steht ein Leib auf dem Grund g bei (x, z), wenn über ihm Fels hängt — in 2,5 bis 13 m Höhe (die Höhle trägt
+    // ≥ 2,4 m Luft, `STAND_SICHT_BAND`; ein Überhang ebenso). Ein Spalt im Gesetz, den das 1,8-m-Netz nicht zeichnet, ist offen
+    // zum Himmel: dort nicht (gate:kreatur-takt, der Wolf jagte den Sprinter durch einen 2,7 m tiefen Spalt und blieb sonst
+    // darin). Die Proben stehen im Schritt des Säulen-Scans (1,2 m, `_voxelSurfaceY`): jedes Dach, das der Scan sieht, trifft
+    // eine. Bis gelaende-kern-1 Kopf 7 waren es fünf (2,5 · 4 · 6 · 9 · 13 m) — das 2,5 m dicke Dach über dem Ausgang der Höhle
+    // bei (−238, −200) (hoehlen-core `netzAusgang`, Dach 46,0–48,6 über dem Grund 39,7) lag zwischen 6 und 9 m: der Bär der
+    // Probe tagesbudget hielt die Zelle für Himmel, trat aus dem offenen Schlitz darunter und stand dort, rundum „unter Fels“,
+    // 82 Spielstunden (gate:kreatur-takt `tagesbudget` ROT: Bär ruhen 0,303 · ziehen 0,431). Leser: die Kletterwand des
+    // Tier-Schritts und der Gang aus dem Himmel unter Fels (`_creatureGroundY`).
     _kreaturUnterFels(x, g, z) {
         if (!Number.isFinite(g)) return false;
-        for (const h of [2.5, 4, 6, 9, 13]) if (this._fieldSolid(x, g + h, z)) return true;
+        for (let h = 2.5; h <= 13.3; h += 1.2) if (this._fieldSolid(x, g + h, z)) return true;
         return false;
     }
 
@@ -674,12 +679,22 @@ class AnazhRealm_wasser_hydro {
                 const nx = (cx - x0) / n;
                 const nz = (cz - z0) / n;
                 const gang = !!(ud._steuer && ud._steuer.v > 0);
+                const unter = gang && this._kreaturUnterFels(x0, g0, z0);
+                // DER LEIB BLEIBT UNTER DEM HIMMEL (Koordinator 1.12. 17:24, gate:kreatur-takt `tagesbudget`: „der Hohlraum ist kein
+                // Ruhe-Ort, solange ihn kein Leib erreichen kann“): das Tier zieht über die FLÄCHE — Revier, Lebensraum, Wasser und
+                // Ziel liest es an (x, z) der Fläche (`_kreaturRevier`, `_kreaturWanderZiel`, `_findNearestWaterPoint`), der Weg unter
+                // Fels trägt keins davon. Der Gang aus dem freien Himmel unter Fels ist darum Wand; wer unter Fels steht (gerufen,
+                // gestoßen, in der Höhle geboren), geht dort wie bisher. Vorher ging der erste Bär der Probe, einmal vom Rand der
+                // Mündung gelöst (`_creatureCharacterWander`, der Weg um die Wand), die Rampe des Ausgangs (hoehlen-core
+                // `netzAusgang`, (−238, −210)) hinab in die Röhre und stand an ihrer Wand (−236,4, −163,4) bis zum Ende des Tags.
                 const w =
                     gY === null
                         ? { t: 0, g: g0 }
-                        : gang && this._kreaturUnterFels(x0, g0, z0)
+                        : unter
                           ? this._kreaturGangBis(x0, z0, g0, cx, cz, gY, nx, nz, hl)
-                          : { t: 1, g: gY };
+                          : gang && this._kreaturUnterFels(cx, gY, cz)
+                            ? { t: 0, g: g0 }
+                            : { t: 1, g: gY };
                 if (w.t < 1) {
                     // die Wand: der Leib steht, wo seine Stirn sie erreicht (oder wo er zuletzt Boden las), sein Lauf hält
                     const hx = x0 + (cx - x0) * w.t;
