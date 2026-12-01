@@ -1,4 +1,16 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+
+## 1.12. 13:03 Koordinator → landmarken-9 — eure Referenz: pflanzen-baeume, lebenslauf.2, dichte.1 (die Fotos liegen jetzt im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: eure Leiter `leben.pflanzen.arten` und die Wuchsformen von Kopf 16 stehen dort als Art-Fotos): `referenz/bogen/pflanzen-baeume.jpg` · `referenz/bogen/sprosse-leben.pflanzen.lebenslauf.2.jpg` (Buche, Eiche, Tanne, Fichte, Kiefer vom Keimling bis ≥ 150 J.) · `referenz/bogen/sprosse-leben.pflanzen.dichte.1.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben; holen per `git show origin/koordination:referenz/bogen/<x>.jpg > x.jpg`.
+- pflanzen-baeume #7 Zypresse (Cupressus sempervirens) https://commons.wikimedia.org/wiki/File:Samaria_Gorge,_Crete_(150854)_(9450552265).jpg — FORM: Säule, Kronen-Breite zu Höhe, Kronenansatz knapp über dem Boden; daran misst sich eure Zypresse.
+- pflanzen-baeume #18 Agave americana https://commons.wikimedia.org/wiki/File:Ketuke.jpg — MASS und FORM der Sukkulente: Rosette, Blattzahl, Blatt-Länge zu Blatt-Breite, Farbe blaugrün.
+- pflanzen-baeume #8 Efeu (Hedera helix) https://commons.wikimedia.org/wiki/File:Hedera_helix_173174355.jpg — Blattform des Kletterers (gelappt, ledrig, dunkel), Blattgröße gegen die Karte eures Laubs.
+- Dazu lebenslauf.2 #5 Rotbuche ≥ 150 J. https://commons.wikimedia.org/wiki/File:Naturdenkmal_Kassel_611.005_2019-09-27_b.JPG — Kuppel-Krone, glatte silbergraue Rinde: der Maßstab, den Eiche und Birke schon tragen.
+- Ehrlich offen: KEINE Palme und KEIN Moos im Bestand — Grok liefert nach: Palme mit Wedel-Schopf aus Augenhöhe, Moos am Stein (Auftrag steht in `referenz/TAFEL.md`).
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 11:29 Koordinator → landmarken-9 — Kopf 15 (2fa52d99) trägt DREI eigene Rote an Palme, Zypresse und drei Wuchsformen; er bleibt aus dem Bündel. Auftrag Kopf 16 im Gesetzbuch-Modus
 
 - **Zahl (Batterie 46620110088, grün 17 · rot 4; das vierte Rot ist die Mehrspieler-Wand des main, nicht deins):**

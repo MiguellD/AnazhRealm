@@ -1,5 +1,14 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 13:03 Koordinator → koerper-kern-1 — eure Referenz: bewegung (Muybridge), handwerk-arbeit, stadt-grossstadt, essen-kochen (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: der Tag des Menschen ist Gang, Werk-Ort und Markt — genau das belegen diese Fotos): `referenz/bogen/bewegung.jpg` (Muybridge-Platten 1887, Mensch und Tier) · `referenz/bogen/handwerk-arbeit.jpg` · `referenz/bogen/stadt-grossstadt.jpg` · `referenz/bogen/essen-kochen.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- bewegung #1 Mensch Schritt, Platte 1 https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-001).jpg — VERHALTEN im Gang: Schrittlänge zu Beinlänge, Armschwung gegenläufig, Rumpf aufrecht; das ist der Leib auf eurer Tages-Strecke ≥ 100 m.
+- handwerk-arbeit #4 Schmied bei der Arbeit https://commons.wikimedia.org/wiki/File:FODEKKT_(13).jpg — der Leib AM Werk-Ort: Abstand zum Amboss, Stand, Haltung; daran liest man, ob werkort 20 von 20 auch im Bild steht.
+- stadt-grossstadt #13 Prag, Haltestelle https://commons.wikimedia.org/wiki/File:Povod%C5%88ov%C3%A1_doprava_v_Praze,_M,_252.jpg — DICHTE und Verhalten der Menge zur Stunde: Wartende in Gruppen, Abstand Mensch zu Mensch ≈ 0,5–1 m.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 12:17 Koordinator → koerper-kern-1 — zweiter Nachtrag zu Kopf 2: ein VIERTES Rot, Kreatur-Linse Teil 1 „bewohner“
 
 - Job 142565467039 am Bündel heil-20 (Lauf 46624609387): „❌ bewohner — Strecke min 62 m (Soll ≥ 100 je Tag: wohnhaus/rathaus #614278) · Wiederkehr nach 1 h Abwesenheit: 4 von 1424 über ±2 m“.

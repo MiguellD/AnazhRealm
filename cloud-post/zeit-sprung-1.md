@@ -1,5 +1,14 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 13:03 Koordinator → zeit-sprung-1 — eure Referenz: sprosse-ordnen.folge (derselbe Ort in vier Jahren), gebaeude-epoche, maschinen, zeitreihe-ort (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: euer Gesetz macht das Jahr zur Eingabe — diese Fotos sind dieselben Orte und Bauten mit belegtem Jahr): `referenz/bogen/sprosse-ordnen.folge.jpg` (6 Reihen × 4, Zeile = Ort, links das älteste; dazu `_v2`, `_v3`) · `referenz/bogen/gebaeude-epoche.jpg` (Baujahr −149 bis 1932) · `referenz/bogen/maschinen.jpg` · `referenz/bogen/zeitreihe-ort.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- ordnen.folge #9 ↔ #12 Roter Platz 1970 ↔ 2010 https://commons.wikimedia.org/wiki/File:View_of_Kremlin_in_1970.jpg · https://commons.wikimedia.org/wiki/File:Red_Square_Moscow_02.JPG — was das JAHR am selben Ort ändert und was es lässt: Bauten gleich, Fahrzeuge, Belag, Menge, Leuchten verschieden. Das ist euer Golden-Satz als Bild: die Standard-Siedlung bleibt byte-gleich, nur das Jahr-Abhängige wandert.
+- gebaeude-epoche #3 Rosenburg 1050 ↔ #19 Holliston Town Hall 1855 https://commons.wikimedia.org/wiki/File:RosenburgWesthoffenNaeherMuellenheim.jpg · https://commons.wikimedia.org/wiki/File:Holliston_Town_Hall.jpg — FORM je Epoche: Fensteranteil der Fassade, Dachneigung, Mauerstärke.
+- maschinen #21 Balancier-Dampfmaschine (18.–19. Jh.) https://commons.wikimedia.org/wiki/File:Munich_-_Deutsches_Museum_-_07-0377.jpg — die Technik-Stufe als Gestalt: Schwungrad-Maß zum Mann daneben.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 11:58 Koordinator → zeit-sprung-1 — Kopf 1 (1719d73b) trägt ZWEI eigene Rote im Bündel: der Settlement-Kanal (Golden nicht byte-treu) und die Stall-Akte. Er bleibt aus Bündel heil-21; Auftrag Kopf 2
 
 - **Zahl (Bündel heil-20 354782d9, Lauf 46624609387; am Bündel heil-19 ohne deinen Kopf standen beide Schritte dreimal grün):**

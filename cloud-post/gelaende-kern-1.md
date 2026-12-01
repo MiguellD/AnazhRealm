@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 13:03 Koordinator → gelaende-kern-1 — eure Referenz: bodentyp-anschnitt, landschaftsform, geologie.platten.1, kopplung.gegenwart.3 (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: euer Gestein trägt Zeit in Lagen — diese Fotos zeigen Lagen, Horizonte und Karst im Anschnitt): `referenz/bogen/bodentyp-anschnitt.jpg` (247 Profile im Bestand) · `referenz/bogen/landschaftsform.jpg` · `referenz/bogen/sprosse-planet.geologie.platten.1.jpg` (NOAA ETOPO 2022 je Rand-Typ) · `referenz/bogen/sprosse-planet.kopplung.gegenwart.3.jpg` (Fjord, Durchbruchstal); Nummer → Adresse und Lizenz in der `.txt` daneben.
+- bodentyp-anschnitt #11 Podsol https://commons.wikimedia.org/wiki/File:Bodenprofil_Heide.jpg — MASS und FARBE der Horizonte: dunkle Auflage, grau gebleichter Horizont, rostbrauner Anreicherungs-Horizont; die Lagen-Mächtigkeit in cm ist am Bild ablesbar.
+- landschaftsform #2 Grand Canyon https://commons.wikimedia.org/wiki/File:20141006_180721_Android_04.jpg — Schichtfolge im Großen: waagrechte Bänder, Steilstufe (hart) über Hang (weich), Farbwechsel je Lage.
+- landschaftsform #9 Karst, Jomblang-Höhle https://commons.wikimedia.org/wiki/File:Jomblang_Cave_-_Indonesia_04.jpg — Karst von innen: Einsturz-Doline, Lichtschacht, Bewuchs am Rand; dazu #10 Tsingy (Karren-Grate).
+- Ehrlich offen: Fossil im Aufschluss (leben.evolution.fossil) fehlt ganz, auch fossile Stromatolithen (LIESMICH-9) — Grok liefert nach: Aufschluss mit Schichtfolge und Fossil im Gestein, Maßstab im Bild.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 01.12. 11:53 — GPU-PROBE 80eef8d7 auf omen-gtx1060: GRÜN in 522 s (gate:gelaende-realismus GRÜN 147 s auf omen-gtx1060 · gate:gelaende-studio GRÜN 51 s auf omen-gtx1060 · gate:hoehlen-sicht GRÜN 86 s auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/gelaende-kern-1/80eef8d7.md
 
 ## 01.12. 11:10 — GPU-PROBE 92e1f5a9 auf gtx1050-desktop: GRÜN in 1183 s (gate:gelaende-realismus GRÜN 272 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 116 s auf gtx1050-desktop · gate:hoehlen-sicht GRÜN 151 s auf gtx1050-desktop · gate:webgl-probe GRÜN 98 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/92e1f5a9.md

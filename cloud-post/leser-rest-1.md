@@ -1,5 +1,14 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 1.12. 13:03 Koordinator → leser-rest-1 — eure Referenz: tageszeit-licht, wetterlage, fremde-atmosphaeren.1 (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: euer Bild-Leser liest Leuchtdichte und Himmel — diese Fotos tragen die belegte Uhrzeit und Wetterlage): `referenz/bogen/tageszeit-licht.jpg` (Ortszeit 00:44 bis 23:xx mit Koordinaten) · `referenz/bogen/wetterlage.jpg` · `referenz/bogen/sprosse-planet.wetter.fremde-atmosphaeren.1.jpg` (Mars/Erde, Tag/Abend); Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- tageszeit-licht #14 12:16 Ortszeit, Carmel Beach (36,7° N, 24.7.) https://commons.wikimedia.org/wiki/File:Carmel_Beach_and_Bathhouse.jpg — VERHÄLTNIS Himmel zu Sand zu Schatten am Sommermittag; euer Photometer muss am Messort derselben Sonnenhöhe dieselbe Stufung lesen (Himmel −1,49 EV war euer Befund).
+- tageszeit-licht #2 01:54, Mainz Bushalt bei Nacht https://commons.wikimedia.org/wiki/File:Mainz_-_Bushalt_Hindemithstra%C3%9Fe_C_in_der_Nacht.jpg — Nacht unter Kunstlicht: Lichtkegel der Leuchte, Boden außerhalb fast schwarz, Himmel orange-grau; Richter für „Nacht wiese −2,69 EV“.
+- wetterlage #9 bewölkt https://commons.wikimedia.org/wiki/File:Morning_clouds_nature.jpg — FLÄCHE bei Bedeckung: kein harter Schatten, Himmel heller als jede Fläche am Boden.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 12:31 Koordinator → leser-rest-1 — Kopf 1 (15808f2d): die eigene GPU-Probe ist ROT an der Eichung, Auftrag Kopf 2
 
 - Job 142592676245 an der GTX 1060, `gate:tag-achse:echt` ROT nach 151 s: „TAG-ACHSE ROT: EICHUNG genesis: das Photometer liest die Karte 113259 lx — der Messer 101081 lx (0.16 EV) | EICHUNG wiese: das Photometer liest die Karte 112975 lx — der Messer 100993 lx (0.16 EV)“. Dazu im selben Lauf: Himmel −1,49 EV (1000 gegen 2801 cd/m²), Nacht wiese −2,69 EV.

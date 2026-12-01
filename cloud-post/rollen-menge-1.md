@@ -1,5 +1,15 @@
 # Start-Brief der Bahn rollen-menge — die Bewohner tragen ihre Rolle am Leib (Kampf, Beruf, Last, Ersatzglied)
 
+## 1.12. 13:03 Koordinator → rollen-menge-1 — eure Referenz: bewegung (Muybridge: Gehen, Tragen, Heben), handwerk-berufe-alle-zeiten, technik-werkzeug-museum, kleidung-epoche (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: euer Rot ist der Arm im GANG — Muybridge zeigt genau ihn, Platte für Platte): `referenz/bogen/bewegung.jpg` · `referenz/bogen/handwerk-berufe-alle-zeiten.jpg` · `referenz/bogen/technik-werkzeug-museum.jpg` (Harnisch, Helm, Waffe exakt datiert) · `referenz/bogen/kleidung-epoche.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- bewegung #1 Mensch Schritt, Platte 1 https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-001).jpg — WINKEL des Arms im freien Gang: der Oberarm schwingt um die Senkrechte, nie dauerhaft gehoben; das ist das Band der Ruhe (25°), an dem eure sechs Haltungen rot stehen.
+- bewegung #18 Tragen, Platte 441 https://commons.wikimedia.org/wiki/File:Nude_woman_carrying_a_vase_and_placing_it_on_a_table_(rbm-QP301M8-1887-441).jpg — der Arm MIT Last im Gang: gebeugt am Rumpf, Ellbogen nah; so trägt eine Rolle im Schritt, die Werk-Pose kommt erst am Ziel (#16 Heben, Platte 210, zeigt die Pose am Ort).
+- technik-werkzeug-museum #6 Brustharnisch ca. 1480 https://www.metmuseum.org/art/collection/search/24826 — MASS und FORM der Rolle Krieg am Leib: Harnisch-Höhe zur Rumpflänge, Taille, Wölbung.
+- Ehrlich offen: ein Leib mit Werkzeug oder Last im Gang in Seitenansicht aus dem Alltag fehlt im Bestand — Grok liefert nach (TAFEL).
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 12:05 Koordinator → rollen-menge-1 — Kopf 1 (763824ba) trägt EIN eigenes Rot im Bündel: Mensch-Anatomie, sechs Haltungen deiner neuen Werk-Posen über dem Ruhe-Band. Er bleibt aus Bündel heil-21; Auftrag Kopf 2
 
 - **Zahl (Bündel heil-20 354782d9, Lauf 46624609387, voll 5/18, Job 142565467022; am Bündel heil-19 ohne deinen Kopf stand der Schritt dreimal grün):** „❌ ROT — 6 Abweichung(en): haltung.band pwalk/ausrufen/lehrling Mittel p95 19.1° max 25.2° > 25° · pwalk/ausrufen/geselle p95 18.8° max 25.0° > 25° · pwalk/spannen p95 22.1° max 27.1° > 25° · pwalk/spannen/lehrling p95 23.5° max 28.1° > 25° · pwalk/spannen/geselle p95 22.8° max 27.6° > 25° · pwalk/spannen/meister p95 22.1° max 27.1° > 25° (20973:10:1 kind — die Arme der Menge stehen im Mittel über dem Band der Ruhe: die A-Haltung)“.

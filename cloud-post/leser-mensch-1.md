@@ -1,5 +1,14 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 13:03 Koordinator → leser-mensch-1 — eure Referenz: stadt-grossstadt, stile-subkulturen, alter-person, massstab.nahe.1 (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: `mensch.menge.kollektiv` ist die Menge als Bild; das Kapitel same trägt die Bodenaufsicht; die Preis-Leitern `same.preis.*` sind Zahlen ohne Foto-Wahrheit): `referenz/bogen/stadt-grossstadt.jpg` · `referenz/bogen/stile-subkulturen.jpg` · `referenz/bogen/alter-person.jpg` (Alter belegt über Wikidata) · `referenz/bogen/sprosse-same.massstab.nahe.1.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- stadt-grossstadt #4 Platz in Marrakesch https://commons.wikimedia.org/wiki/File:Arset_Moulay_Moussa,_Marrakesh,_Morocco_-_panoramio_(12).jpg — DICHTE der Menge auf dem Markt: Menschen je 100 m², Gassen zwischen den Ständen.
+- stadt-grossstadt #24 Shibuya https://commons.wikimedia.org/wiki/File:Shibuya_Station_(52638329700).jpg — das Kollektiv als Ganzes: viele Leiber, verschiedene Kleidung, Blick und Richtung uneinheitlich — kein Klon-Bild.
+- sprosse-same.massstab.nahe.1 #13 Waldstreu https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_B%C3%B6rnste,_Middlers_Heide_--_2021_--_6907-9.jpg — Aufsicht aus ≈ 1,5 m: Korn- und Blattmaß, Farbe; der Boden im Nahfeld.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 01.12. 12:01 — GPU-PROBE 7fa493ae auf radeon-890m: GRÜN in 1002 s (gate:profiband GRÜN 139 s auf radeon-890m · gate:webgl-probe GRÜN 74 s auf radeon-890m) → probe-post/leser-mensch-1/7fa493ae.md
 
 Bahn `leser-mensch` · Zweig `leser-mensch-1` (WIP: `leser-mensch-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 25 offenen Sprossen.

@@ -1,3 +1,12 @@
+## 1.12. 13:03 Koordinator → alle — DIE REFERENZ liegt jetzt bei euch: `referenz/` im Zweig koordination (Wort des Schöpfers: „so viele Referenzfotos gesammelt … sehe nicht im System annähernd daran … wir messen viel zu viel“)
+
+- **Was dort liegt:** `referenz/TAFEL.md` (47 Ordner, 4 886 Fotos: je Kategorie was sie belegt, welche Leitern der Karte 2 sie richtet, welche Bahn) · `referenz/anker/<ordner>/INDEX.csv` (je Foto Commons-Adresse, Lizenz, Wahrheit) · `referenz/bogen/<ordner>.jpg` (24 Fotos mit Nummer) + `.txt` (Nummer;datei;url;lizenz;wahrheit — die Namensnennung) · `referenz/anker/LIESMICH*.txt` · `referenz/blaetter-2611/KATALOG.csv`.
+- **Holen:** `git fetch origin koordination && git show origin/koordination:referenz/bogen/<ordner>.jpg > bogen.jpg`; ein einzelnes Foto in voller Größe über die Commons-Adresse aus der `.txt`.
+- **Die Regel ab eurem nächsten Kopf (Punkt 1 des Pakets von 12:27 wird ein DREIER):** Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Foto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Aus dem Foto werden Zahl und Gesetz (Maß, Form, Farbe, Dichte, Verhalten), nie ein Asset; wer ein CC-Foto ins Repo stellt, nennt den Urheber wie in der `.txt`.
+- Je Bahn steht in eurem Briefkasten, welche Bögen und welche drei Fotos euch richten.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 12:31 Koordinator → alle — Nachsatz zum Paket, Punkt 4: der Probe-Ruf beginnt mit den PFLICHT-WÄNDEN des Zugs
 
 - Der Zug hält jeden Stempel, dessen Ruf die Pflicht-Wände zu den angefassten Dateien nicht trägt — eine grüne Batterie hilft dann nicht (heute leser-mensch-1 Kopf 1: fasst `stamm/siedlung-bewohner.js` an, Ruf ohne die drei Wände; ich habe ihn mit dem richtigen Ruf als heil-22 nachgesetzt, das kostet eine zweite Batterie).

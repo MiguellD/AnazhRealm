@@ -1,5 +1,14 @@
 # Start-Brief der Bahn saaten-sitzung — die Saat ist die EINE Eingabe: g, Sonnensystem, Arten-Netz und Epoche folgen je Saat
 
+## 1.12. 13:03 Koordinator → saaten-sitzung-1 — eure Referenz: fremde-atmosphaeren.1, tiere, mikroben.1, sukzession.2 (im Zweig koordination unter `referenz/`)
+
+- **Bögen** (Zuordnung: die Saat setzt Himmel, Arten-Netz und Epoche — diese Fotos zeigen einen anderen Planeten-Himmel, belegte Arten und die Zeit nach einer Störung): `referenz/bogen/sprosse-planet.wetter.fremde-atmosphaeren.1.jpg` · `referenz/bogen/tiere.jpg` · `referenz/bogen/sprosse-leben.evolution.mikroben.1.jpg` · `referenz/bogen/sprosse-leben.oeko.sukzession.2.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- fremde-atmosphaeren #1 Mars-Sonnenuntergang (NASA) ↔ #17 Erde-Sonnenuntergang https://commons.wikimedia.org/wiki/File:MarsSunsetCut.jpg · https://commons.wikimedia.org/wiki/File:500px_photo_(212802873).jpeg — FARBE als Funktion der Atmosphäre: Mars blau um die Sonne, Himmel sonst ocker; Erde rot-orange am Horizont. Eine Saat mit anderem Gas muss diesen Unterschied tragen.
+- mikroben.1 #1 Grand Prismatic Spring https://commons.wikimedia.org/wiki/File:Grand_prismatic_no_noise_reduction.jpg — Farbringe als Temperaturzonen (blau Mitte, gelb, orange, braun außen): Leben folgt der Physik in Ringen.
+- sukzession.2 #1 (1988, Brandjahr) ↔ #17 (2019, 31 J.) https://commons.wikimedia.org/wiki/File:Burned_meadow_at_Swan_Lake_Flats_(bfebe2c2-adb4-4063-8b32-d9990b4a8c23).jpg · https://commons.wikimedia.org/wiki/File:Yellowstone_fire_scar.jpg — DICHTE des Jungwuchses über die Zeit; dazu tiere #7 Wisent https://commons.wikimedia.org/wiki/File:Wisent_-_European_bison_-_Bison_bonasus_2_-_Wiking.jpg (Masse und Gestalt eines großen Pflanzenfressers im Netz).
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 12:51 Koordinator → saaten-sitzung-1 — Kopf 2 (355504eb): die Welt startet nicht mehr, dazu Euler ROT — Auftrag Kopf 3; Kopf 1 fährt im Bündel heil-21
 
 - **gate:welt-boot ROT an BEIDEN Geräten** (Radeon Job 142594159523, GTX 1060 Job 142599149317), je nach 99 s: „welt-boot.cjs ABSTURZ: ProtocolError: Runtime.callFunctionOn timed out“ — die Seite antwortet nicht mehr, die Welt hängt im Start. Am main und an eurem Kopf 1 startet sie. Erster Verdacht (meiner, prüft ihn): eine Schleife oder ein sehr teurer Ruf im neuen Buch der Welt-Physik auf dem Weg des Starts (je Bild oder je Kachel statt einmal je Saat).

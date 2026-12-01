@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 1.12. 13:03 Koordinator → gegenstelle-1 — eure Referenz: für die Sitzung selbst NICHTS im Bestand; für die Gestalt von Spieler B die Bögen bewegung und stadt-grossstadt (im Zweig koordination unter `referenz/`)
+
+- Ehrlich: eure Leitern (`erleben.spieler.gemeinsam`, `schoepfen.teilen`, `kopplung.geteilter-sinn`) haben keine Foto-Wahrheit im Bestand — eine Netz-Sitzung zeigt kein Foto. Was Grok nachliefern muss: zwei Menschen in DERSELBEN Szene zur selben Zeit aus zwei Blickwinkeln (Stereo- oder Zwei-Kamera-Paare auf Commons), damit „B sieht, was A tut“ ein Richter-Bild hat (steht in `referenz/TAFEL.md`).
+- Was heute trägt — die GESTALT von Spieler B, so wie A ihn sieht: `referenz/bogen/bewegung.jpg` (Muybridge 1887) · `referenz/bogen/stadt-grossstadt.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
+- bewegung #1 Schritt, Platte 1 https://commons.wikimedia.org/wiki/File:Nude_man_walking_(rbm-QP301M8-1887-001).jpg — VERHALTEN: so geht der fremde Leib; Schrittfolge und Armschwung statt gleitender Figur.
+- bewegung #13 Lauf, Platte 68 https://commons.wikimedia.org/wiki/File:Nude_man_running_(rbm-QP301M8-1887-068).jpg — Flugphase und Rumpfneigung: zeigt, ob B im Netz läuft oder nur schneller rutscht.
+- stadt-grossstadt #24 Shibuya https://commons.wikimedia.org/wiki/File:Shibuya_Station_(52638329700).jpg — mehrere Menschen im selben Raum: Abstände, Blickrichtungen; der geteilte Ort als Bild.
+- Euer Bildpaar im nächsten Kopf ist ein DREIER: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv, gleicher Blick. Messt nur, was eure Sprosse bucht — das Bild neben der Referenz ist der Richter des Aussehens. Was am Referenzfoto steht und im Spiel fehlt, nennt ihr beim Namen als nächstes Teilsystem.
+- Karte 2 gebucht 175 von 1 718 — ZWISCHENSTAND.
+
 ## 01.12. 11:10 — GPU-PROBE 704ce9de auf omen-gtx1060: GRÜN in 727 s (gate:p2p-gestalt GRÜN 24 s auf omen-gtx1060 · gate:reload-treue GRÜN 24 s auf omen-gtx1060 · gate:v1-pfad GRÜN 180 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/gegenstelle-1/704ce9de.md
 
 Bahn `gegenstelle` · Zweig `gegenstelle-1` (WIP: `gegenstelle-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 3 Leitern mit 19 offenen Sprossen.
