@@ -368,8 +368,13 @@ function richter(root, trocken) {
 // DIE EINE ZAHL (21.11.): die Decke je Datei gilt für den Stamm UND für scripts/ aus DIESER Konstante (diag-betriebsgesetz liest sie
 // von hier). Bis dahin trug der Stamm die alte 4 000, während scripts/ seit 15.11. bei 6 000 stand — der Zwilling blieb stehen, und
 // am Tier-Leser zog ein Methoden-Block um, nur damit stamm/kreatur-leben.js von 4 034 auf 4 000 kam (Arbeit ohne Leser im Spiel).
+// EIN ORT, 9 000 (01.12.): die Zahl steht in spec/stamm/ratsche.json (`decke_zeilen`) — bis dahin trug sie die Ratsche des Atlas UND diese
+// Konstante, zwei Zahlen für eine Regel. Die Decke fängt den nachgewachsenen Monolithen; das Gesetz der Ordnung ist R7 (jedes Glied in
+// der Datei seines Moduls). An der 6 000 stand stamm/siedlung-bewohner.js bei 5 999: jede Sprosse am Bewohner hätte einen Umzug ohne
+// Leser im Spiel verlangt (Schöpfer 01.12.: der Nutzwert entscheidet, nicht die alte Zahl). Offen mit Messnamen: die Teilung von
+// stamm/siedlung-bewohner.js nach Domäne über die Karte (Zeilen siedlung-bewohner.js).
 // Die Decke des Richters (DECKE, oben) teilt das Werkzeug selbst, ohne Hand — sie bleibt.
-const DATEI_DECKE = 6000;
+const DATEI_DECKE = require("../spec/stamm/ratsche.json").decke_zeilen;
 const KANTE = 15;
 const tsd = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 function deckenUrteil(S) {
