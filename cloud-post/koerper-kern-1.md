@@ -135,6 +135,18 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   R6 0). Täter beim Namen durch Teilung der WIP-Köpfe an der Fahr-Linse (`diag-fahr-leben --verkehr --stunde 10`): WIP 12 und 14
   stehen, WIP 15 bricht (Wagen 12 und 14 ohne Fahrer am Steuer) — der Fahrer von Wagen 14 saß 5 min am Tisch und ging 1,8 h hin
   und zurück, seine Kette kippte mit dem geladenen Wege-Netz zwischen Tisch und Werk. Nachher VK-V GRÜN (main ff161c95 + Kopf 2).
+- DIE ROLLE HÄLT DAS MITTAG (`tagesKette`): der Tisch daheim gilt nur der Brotzeit des Zugs, nie der Rolle mit dem Mittag am
+  Werk (Fahrer, Händler, Wache — derselbe Satz wie der Tisch des Heimwerkers in `_tagesWendenOrt`). Täter beim Namen an der
+  vollen Fahr-Linse (`gate:fahr-leben`, 10 Uhr, 600 s): der Fahrer von Wagen 13 fuhr um 11:42 heim, parkte, ging an den Tisch,
+  der Wagen stand bis nach 12:42, Wagen 6 lief auf 0,04 m an ihn heran — VK ROT (am Steuer 20 von 21, fahrend je Minute 0 m)
+  → GRÜN (10 und 23 Uhr; main abb95ad5 ohne Kopf GRÜN). node 400 Samen × 7 Tage: Fahrer · Nachtfahrer · Händler · Wache
+  0 von 2 800 Tagen unter 4 Wegen, vor und nach dem Schnitt gleich.
+- DER BESUCH KOMMT ZU IHM (`tagesKette`, zuege `empfaengt` wie der Häusliche in `tagesBindung`): wessen Tag auch mit dem Tisch
+  unter wegeMin Wegen bliebe, empfängt den Besuch des Abends daheim und geht dann zum Treff. Täter beim Namen an der Linse
+  bewohner nach dem Schnitt der Rolle (Kette ausgegeben an der Stadt der Sonde): der Wächter #91693 ging nach 14 h Schicht
+  (Runden 6–20 Uhr, Mittag am Posten) 1,45 h zum Besuch und heim, der Treff fiel am Schluss des Tags — Stadt Wege 3–10, ROT →
+  Stadt 4–10 (Strecke min 152 m) · Dorf 4–10 (126 m) · Wiederkehr 0 von 1 424 über ±2 m, GRÜN. node 400 Samen × 7 Tage (0,4 h
+  je Gang): Wache · Nachtwache · Fahrer · Händler · Wirt 0 von 2 800 Tagen unter 4 Wegen, wohnhaus 1 (gleich vor dem Schnitt).
 - Die Wände des Kopfs: der Mischer des Buchs liest den EINEN Generator (samen-core `samenHash` + `mulberry32`, byte-gleich: 0
   Abweichungen in 142 860 Zügen; Ein-Schreiber-Wand tageslauf-core:199), die Erklärung §9 nennt `RUHESTAND` · `ruhestandJ`,
   die Kern-Linse reicht dem Mutanten das geladene Buch statt eines zweiten Quelltexts (Quelltext-Wand).
@@ -157,16 +169,29 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
 
 ## Bild-Dreier (`cloud-post/koerper-kern-1-bild/`)
 
-- Referenz: Prag, Haltestelle (Michal Jasný, CC BY-SA 3.0, Quelle in `QUELLE.txt`) — die Menge wartet in Gruppen, Abstand
-  Mensch zu Mensch ≈ 0,5–1 m, der Wagen hält an der Kante.
-- Vorher/nachher: `bild:stadt-voll@0.8` der echten GPU — nachher am WIP-Kopf 5927f2b5 (main abb95ad5 + Kopf 2, mit
-  gate:koerper-kern), vorher am WIP-Kopf mit dem Baum von main abb95ad5; die Bilder aus `probe-post/koerper-kern-1-wip/` (Zweig
-  `koordination`). Die Rufe f9072164 · 2d649e77 · 26f66d68 · 0386d5f5 weckten kein Gerät: ihre Message trug die Marke des
-  Überspringens.
-- Das fehlende Teilsystem beim Namen: DAS WARTEN AN DER HALTESTELLE — die Stadt trägt Wagen mit Fahrern (`stamm/siedlung-verkehr.js`),
-  aber keinen Halt, an dem Bewohner zusteigen: kein Bewohner wartet auf einen Wagen, keine Gruppe bildet sich an einer Kante.
+- Referenz (Bild-Buch 1.12. 19:59, Szene Stadtplatz zur Uhr 0,8, Bögen `bewegung` · `umzug-prozession-menge` · `leib-last-gang`):
+  `referenz-basel-cortege-gasse.png`, Feld 17 des Bogens `referenz/bogen/umzug-prozession-menge.jpg` (Zweig `koordination`;
+  Sparrow, Cortège 2024 Basler Fasnacht, CC0) — Augenhöhe, die Gasse voller Menschen: die meisten gehen, zu zweit und zu dritt,
+  Arme am Leib, jeder in anderer Kleidung. Die frühere Referenz (Prag, Haltestelle) fiel: sie zeigte nicht die Szene des Buchs.
+- Vorher/nachher: `bild:stadt-voll@0.8` der echten GPU — vorher am WIP-Kopf b6c45ebc (Baum von main abb95ad5, radeon-890m),
+  nachher am WIP-Kopf 747b7495 (main abb95ad5 + Kopf 2 samt dem Mittag der Rolle, gtx1050, ABNAHME GRÜN, bewohner 5,9 % des
+  Bilds); davor 5927f2b5 ohne den Schnitt der Rolle (3,1 % der Pixel anders, dieselben Leiber); die Bilder aus
+  `probe-post/koerper-kern-1-wip/` (Zweig `koordination`).
+- Das Auge des Koordinators am Vorher (Post 1.12. 19:50): Schaufensterpuppen — Arme abgespreizt, niemand geht, keine Gruppe,
+  der Stand ein Quader ohne Ware. Mein Auge am Nachher 747b7495: dasselbe Bild — rund 35 Leiber stehen je einzeln 3–6 m
+  auseinander, gehend 0 · in Gruppen 0 · am Stand 0 (hinter dem Stand mit Körben vorn links steht keiner). Kopf 2 schneidet die
+  Funktion des Tags (wann wer wo), nicht das Bild — KEIN Stempel aus diesem Dreier (Bild-Buch Regel 1); das sichtbare Leben ist
+  der Auftrag des nächsten Kopfs. Die Rufe f9072164 · 2d649e77 · 26f66d68 · 0386d5f5 weckten kein Gerät: ihre Message trug die
+  Marke des Überspringens.
 
 ## Offen (mit Adresse; Karte 2 gebucht 176 von 1 718 — keine Sprosse dieser Bahn beansprucht)
+
+- Der nächste Kopf (Aufteilung des Koordinators 1.12. 20:01): DAS SICHTBARE LEBEN am Stadtplatz zur Uhr 0,8 — wer geht, wer zu
+  zweit/dritt steht, wer hinter und wer vor dem Stand steht (Tagesplan sichtbar). Messname: von den Leibern im Bild
+  `bild:stadt-voll@0.8` gehend n · in Gruppen n · am Stand n (vorher 0 · 0 · 0); dazu im Dorf der Anteil der Bewohner, deren Ort
+  sich zwischen Uhr 0,34 und 0,5 um > 5 m ändert (Post 20:11, vorher 0 von 8). Die Ruhe-Haltung (Arme, Standbein, Rig) baut
+  leib-ruhe-1 — die Haltungs-/Pose-Funktionen des Rigs in `koerper-core.js` fasst diese Bahn nicht an; Rolle und Beruf hinter
+  dem Stand hält rollen-menge-2.
 
 - karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
   3,32 h (0,80), 12 Muße 6,34 ↔ 4,63 h (0,37) gegen Soll ≤ 0,2 — Täter koerper-core.js TAGES_GESETZ: die Erwerbsquote (BLS 60,3 %)

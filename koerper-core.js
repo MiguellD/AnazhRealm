@@ -6441,6 +6441,8 @@
         if (orte && T.mittagAmWerk && !(TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk && _amHeim(orte.werk, orte.heim)) T = Object.assign({}, T, { mittagAmWerk: false });
         // (wessen Kette unter wegeMin Wegen bliebe, isst am Tisch daheim — `tagesKette` reicht `orte.mittagTisch`)
         if (orte && orte.mittagTisch && T.mittagAmWerk) T = Object.assign({}, T, { mittagAmWerk: false });
+        // (wessen Kette auch so unter wegeMin Wegen bliebe, empfängt den Besuch des Abends daheim — `tagesKette` reicht `orte.empfaengt`)
+        if (orte && orte.empfaengt && !T.Z.empfaengt) T = Object.assign({}, T, { Z: Object.assign({}, T.Z, { empfaengt: true }) });
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
         if (orte && orte.hilft) {
@@ -6590,13 +6592,27 @@
     }
     function tagesKette(same, rolle, orte, nass, krank, geh, tag) {
         var K = _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag);
-        if (krank || orte.mittagTisch || _ketteWege(K) >= TAGES_GESETZ.wegeMin || !_tagesTag(same, rolle, orte, tag).T.mittagAmWerk) return K;
+        if (krank || orte.mittagTisch || orte.empfaengt || _ketteWege(K) >= TAGES_GESETZ.wegeMin) return K;
+        var B = _tagesTisch(K, same, rolle, orte, nass, krank, geh, tag);
+        if (_ketteWege(B.K) >= TAGES_GESETZ.wegeMin || !orte.besuch) return B.K;
+        // DER BESUCH KOMMT ZU IHM (zuege `empfaengt`, derselbe Satz wie der Häusliche in `tagesBindung`): wessen Tag auch mit
+        // dem Tisch unter wegeMin Wegen bliebe, weil der Gang zum Besuch, zum Treff und heim nicht in den Abend passt — der Weg
+        // heim schließt den Tag, der Treff fiel —, empfängt den Besuch des Abends daheim und geht dann zum Treff. Bis hier blieb
+        // die Wache, die das Mittag hält, auf 3 Wegen: an der Stadt der Sonde (diag-kreatur-takt bewohner) ging #91693 nach
+        // 14 h Schicht (Runden 6–20 Uhr) 1,45 h zum Besuch und heim, der Treff fiel (Heim → Runde → Besuch → Heim, Soll 4–10)
+        var KB = _tagesKetteBau(same, rolle, Object.assign({}, B.orte, { besuch: null, empfaengt: true }), nass, krank, geh, tag);
+        return _ketteWege(KB) > _ketteWege(B.K) ? KB : B.K;
+    }
+    // DER TISCH DAHEIM (`tagesKette`): die Kette K oder die mit dem Mittag am Tisch daheim, wenn sie mehr Wege trägt — mit den
+    // Orten, die sie las
+    function _tagesTisch(K, same, rolle, orte, nass, krank, geh, tag) {
+        if (!_tagesTag(same, rolle, orte, tag).T.mittagAmWerk) return { K: K, orte: orte };
         // DIE ROLLE HÄLT DAS MITTAG (TAGES_GESETZ.rollen `mittagAmWerk`: der Fahrer fährt es durch, Händler und Wache halten es,
         // derselbe Satz wie der Tisch des Heimwerkers in `_tagesWendenOrt`) — der Tisch daheim gilt nur der Brotzeit des Zugs. Bis
         // hier gab die Kette auch dem Fahrer den Tisch: an der Stadt der Fahr-Linse (diag-fahr-leben --verkehr, 10 Uhr) fuhr der
         // Fahrer von Wagen 13 um 11:42 heim, parkte und ging an den Tisch, der Wagen stand bis nach 12:42, Wagen 6 lief auf 0,04 m
         // an ihn heran (VK am Steuer 20 von 21, fahrend je Minute 0 m)
-        if ((TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk) return K;
+        if ((TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk) return { K: K, orte: orte };
         // DER GANG FRISST DAS MAHL NICHT: daheim isst nur, wer im Fenster des Mittags (TAGES_GESETZ.mittag) wenigstens so lange
         // am Tisch sitzt, wie der Gang vom Werk heim und zurück dauert (4 · Gang ≤ Fenster) — gemessen am Gang Werk ↔ Heim, eine
         // Größe seiner Orte, nie an der Stelle, an der die Runde ihn zur Stunde hält (koerper-kern R6); wessen Heim weiter liegt,
@@ -6606,9 +6622,10 @@
         // Steuer zu sitzen, und die Stadt stand (VK-V ungezählt)
         var M = TAGES_GESETZ.mittag,
             gang = geh("werk", "heim", { ort: orte.werk, wo: "werk", akt: "arbeit", drinnen: false }, { ort: orte.heim, wo: "heim", akt: "mittag", drinnen: true }) || 0; // prettier-ignore
-        if (4 * gang > M[1] - M[0]) return K;
-        var K2 = _tagesKetteBau(same, rolle, Object.assign({}, orte, { mittagTisch: true }), nass, krank, geh, tag);
-        return _ketteWege(K2) > _ketteWege(K) ? K2 : K;
+        if (4 * gang > M[1] - M[0]) return { K: K, orte: orte };
+        var O2 = Object.assign({}, orte, { mittagTisch: true }),
+            K2 = _tagesKetteBau(same, rolle, O2, nass, krank, geh, tag);
+        return _ketteWege(K2) > _ketteWege(K) ? { K: K2, orte: O2 } : { K: K, orte: orte };
     }
     function _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag) {
         _tagPflicht("tagesKette", tag);
