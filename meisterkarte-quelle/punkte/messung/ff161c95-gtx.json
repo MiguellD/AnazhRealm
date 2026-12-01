@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T11:44:41.196Z",
+ "zeit": "2026-12-01T11:48:42.933Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -357,6 +357,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.macht.megastadt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (2 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.23,
+   "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (2 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kd3fdf8385637",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 13.5,
+   "fremd": {
+    "s": 15.4,
+    "takte": 7,
+    "fremdS": 6.7,
+    "kerne": 0.436,
+    "fensterKerne": 0.491,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.28
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.06
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.55
+     ]
+    ],
+    "dienerS": 3.52,
+    "diener": [
+     [
+      "dwm.exe",
+      1.59
+     ],
+     [
+      "System",
+      0.89
+     ]
+    ],
+    "geraetS": 5.22,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.41
+     ],
+     [
+      "svchost.exe",
+      1.41
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.16
+     ]
+    ],
+    "eigenS": 33.19,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T11:48:42.933Z",
+   "abdruck": "ff636cfdbfc5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -364,7 +434,8 @@
   "k71eaa560b20d": "jZXBcpswEIbfxcemZI0FRmgmBzlkGh/SOo+wghVgY2AkbDru9N07tsE2kEP3xOFf7a9vf+DPrMZ4hyk9b21VzsTs2+z7zOKRHEvmSOZ5a2diFsbugpiQ1wIp5Y+zLDZ53VgocgWoSsz25BxMQ3nxHF/adJh44VJA+yblBgBgC++tvNWbfHkZH1MoSiqnQU39IXNiPicxFh5sioocPOjL4E6MFHq4FHApHsmPCLpKAbiU6whWsIXRYQrLZOjcdUNcBkK2aynl59hlkiM1TpGXtp/rJkGo56IfBu3HpMdg65yQsoJM10TcdT3Vm12dkaQbGJvTxcHawTDOEn/BBUA41qZk8zhrnNpUispOrsJF4KJYtRPaaX1w9KMjVAq5GrPOkMqUzMDDnMV66Qr4zceH7nBPBp0Ss/6aPgbL5M4GAN6nXoqL8cuI3rjH+IK7g8bzUq+AEzmoTb/ka+lbzOKbJJ3GzcZZbvZDXNqjxZyNGdgMEzLOrrLNTcko8Obq+lasI7j64Ktx5/1i/f4QkT+EBTjI9wlHW+mmRUNOWh96kh75gS9kOkmXbXC/v9liHKcXaM4hf7SxCLXvewLgqUM6wXN9JZwT5QXdMhsHLBSvkTcWHw3uHVSpybXuxKHyYx1+FdSWisZRVdV0yjhxGdMCGJSPyz62b59ylT4uut64lf3V7t6H+1/9/GpCZZreuELFPE/oNuIAXI/VuWmcFuOslwdMEU0gnsgUlNIAo3ZdXCQC2nvSZOT1D0+D8J4mWz7ldAZc2oPtCcfoKf+aji7F62FyWzI7heWuvxljgXaFlFEqP+TmAcovKbe1buX/16tcnwfVFENtKp2fv4yQ4cFmWDT3X8Tffw==",
   "k9b8697bd14d7": "bVXRjqIwFP0XH3eXuWJBSpN5qMNkx2RNnE+4hVtAEUyLMnGz/75BwBH0PijRc3tPzzktf2dHjPeY0svOVuVMzH7Mfs0snsmxZM5kXnZ2JmZh7C6ICdkVSCnfWlhs8mNtocgVoCoxO5BzMjXlxUt8bdNh4oVLAc27lFsAgB18NK+v09ZCUVI5NWoaGufEfE5iCjzZFBU5eNLXYT0YKfRwKeBaPJKbCPpKAbiU6whWsIPJYgrLZMzWdUNcBkI2aynl55RlkiPVTpGXdpjrJkGo52IYBs3mocdg41yQsoJM30TcdT01kF21cqZbmJLTxcna0TDOEn/BBUA4xaZk8zirnaOpFJU9XIWLwEWxelQ7PZ4cfc8IlUKuplpnSGVKZsRhzmK9dAV88emiezyQQafEbNimj8Ey+dYG4JnzxZX4dcRA3GN8wd1RY2tqJ3AiR7UdTO5KN8Mf8Q2S3p6iDtc8cLdxlpvDWD7t0WLOxJ9HyjbDhIyzr2x9QzMKvLnqTsc6go4bX007vzc7eIqI/C5AwEF+PPKrdN2gISc9ngZ1PfIDX0i5fgDXeDjcaDGObGqsrdvg39NYhNr3PQHws5f5YdPdMXEulBd0y3EcsFC8Rd4UfDZ4cFClJte6B4fKj3X4LLwNFbWjqqrukXHiMqYFMCjvA3Bub5DV2P2Pr8r+vjO4r/dnEypTD8QVKuZ5QqcRB+B6is5N7TQYZwM8YIqIiTaDE+iFTEEpjaTUrouLREDTJzBqkxD014P+OQr15cHpS06tyKU92UHlGD3liye2NGT2Csv9sCvGAu1eI7jayO1Ykt2xPRpw5jD+PdLys/3+hF7GTffRDTpSDEdT6by9KSHDk82wqL9fE//+Aw==",
   "k2ff1feceff81": "bVXRbqMwEPyXPF6PboghGEt9cEqlVrrq0k9YwxpICCAbwimn+/cTJKSBZF8QYtY7O7Nr/i5qjPeY0vPOVuVCLH4sfi4sHsmxZI5knnd2IRZh7K6ICXkOkFK+9rDY5HVjocgVoCoxO5DTmoby4jke0nSYeOFaQPcm5RYAYAfv3cvLPLVQlFROg5rGxCUxn5OYA1uboiIHWz0Uu4CRQg/XAobgkfyM4BLp8P4RwQZ2MDtMYZlM2bpuiOtAyO5DSvk1Z5nkSI1T5KUd67pJEOqlGItB93mXY7BzTkhZQeaSRNx1PTWS3fRypluYk9NFa+2kGGeJv+ICIJxjU7J5nDVObSpF5QWuwlXgotjcq53WraNvGaFSyNVc6wypTMlMOCxZrNeugD98fugeD2TQKTEb2/QxWCff2gA8cr4YiA8lRuIe4yvuThJ7E+HYC5zISWxHk8+hu/FDfIWk8q6ojbPcHKZyaY9WSyZ+3VO0GSZknH1lmyuaUeAt1XkbPiI4c+GbeeZ3c6OHiMhvBgY4yPc7LW2lmw4NOWndjmp65Ae+kPLjDtzg4XClxTiyuZG26Qf9lsYq1L7vCYCn86LcN31eC+dEeUHXuY0DForXSM7BR4MHB1Vqcq0v4FD5sQ4fDWtHReOoqmouyDhxGdMCGJS3hh/7G2MzdfvdrezvLpWzeHtUoTLNSFyhYp4ndBpxAK7n6Nw0TodxNsIDpoiY6GduBj2RKSiliZTadXGVCOj0mfeOS7kNLteBfpoM8enO6VNOvcilbe2ocoye8sUDWzoye4XlfuyKsUC7wwhuPuV2qsiu7lcBjhymUkVafvXPL5BnGX9LGXXQvQ2FaoqhNpXO+5sRMmxthkXz/Vv49x8=",
-  "kcbac0e1ba7b0": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+pJRfU5ZxhlQ5eVbYoa4bB6FeiqEYNJ+zHIONc0FKczLXJOKu66mB7KaVM9nBlJzOa2tHxTiL/RUXAOEUm5DNorRyTqZUVFzhKlwFLorNXO3kVDv6nhEqhVxNtU6RioTMiMOSRXrtCvjDp4ce8EgGnQLToU0fg3X8rQ3AI+fzjnhXYiDuMb7i7iixNRHOrcCxHMVuMLkP3QwfohskkbOiNkozcxzLpT1aLZn4NadoU4zJOIfSVjc0o8Bbqn4bPrbQc+GbaeZ3c4OHiMjvBgY4yPeZlrbUVYOGnORUD2p65Ae+kPJjBq7weLzRYhzZ1EhbtYN+T2MVat/3BMBTvyjzpvu1cC6U5XSb2yhg4fTws8GjgyoxmdZXYKj8SIePBrWhvHJUWVZXZBS7jGkBDIp7s8/tbbEZO/3ulvZ3k8hJvD2qUJpqIK1QMc8TOtlyAK6n6MxUToNROsADpoiYaOdtAr2QySmhkYzadXEVC2h0z3vPpdwF16tAP40G+DJz+ZJRK3BhazsoHKGnfPHAkobMQWFxGLpiLNBuN36bT7kbK/KatGsAZw5jqbZafrXPL5C9jL+l3DbQvHWFThTByZQ6a29FSLG2KebV9y/h338="
+  "kcbac0e1ba7b0": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+pJRfU5ZxhlQ5eVbYoa4bB6FeiqEYNJ+zHIONc0FKczLXJOKu66mB7KaVM9nBlJzOa2tHxTiL/RUXAOEUm5DNorRyTqZUVFzhKlwFLorNXO3kVDv6nhEqhVxNtU6RioTMiMOSRXrtCvjDp4ce8EgGnQLToU0fg3X8rQ3AI+fzjnhXYiDuMb7i7iixNRHOrcCxHMVuMLkP3QwfohskkbOiNkozcxzLpT1aLZn4NadoU4zJOIfSVjc0o8Bbqn4bPrbQc+GbaeZ3c4OHiMjvBgY4yPeZlrbUVYOGnORUD2p65Ae+kPJjBq7weLzRYhzZ1EhbtYN+T2MVat/3BMBTvyjzpvu1cC6U5XSb2yhg4fTws8GjgyoxmdZXYKj8SIePBrWhvHJUWVZXZBS7jGkBDIp7s8/tbbEZO/3ulvZ3k8hJvD2qUJpqIK1QMc8TOtlyAK6n6MxUToNROsADpoiYaOdtAr2QySmhkYzadXEVC2h0z3vPpdwF16tAP40G+DJz+ZJRK3BhazsoHKGnfPHAkobMQWFxGLpiLNBuN36bT7kbK/KatGsAZw5jqbZafrXPL5C9jL+l3DbQvHWFThTByZQ6a29FSLG2KebV9y/h338=",
+  "kd3fdf8385637": "bVXRjqIwFP0XH3eWuWJBSpN5qOMkY7Imzifcwi2gCKYFmbjZf9+g4Ah4HyCRc3tOzz2tf2cnjA6Y0OvelsVMzH7Nfs8snsmxZM5kXvd2JmZh5C6IifZTZLJTZSHPFKAqMD2SU5uKsvw1ukJ1GHvhUkDzIeUOAGAPn83b27g1VxSXToWa+sY5MZ/ThKO2CSpysNZXsg6MFHq4FHAtvpbbNXSVAHApN2tYwR5Giyks4qFa1w1xGQjZbN6l/BqrjDOkysmzwva8bhyEei56Mmi2kx6DjXNBSnMyXRNx1/VUL3YlpZTJDsbidF5bOyDjLPYXXACEY2xCNovSyjmZUlHRwVW4CFwUq6nbyal29KMiVAq5GnudIhUJmYGGOYv00hXwzceLHvBIBp0C036bPgbL+McbgGeTz6/CrxS9cI/xBXcHje1Q4dwaHMtB7foh30o3/YfoDknkhNRGaWaOQ7u0R4s5E3+mEm2KMRnnUNrqjmYUeHMlrgSbNdy08NW482dz/QwRkT8EBjjIz4mXttRVg4ac5FT3bnrkB76QcjMBV3g83mUxjpODaas26I8yFqH2fU8AvNwOynTTt2PhXCjL6Z7bKGDhePGzwaODKjGZ1h0wVH6kw2dBbSivHFWWVYeMYpcxLYBB8Tjsc3tbrIaT/vwu7YdM5Kg+njGUpupFK1TM84RO1hyA6zE6M5XTYJT28IApIibavI2gFzI5JTSwUbsuLmIBTZe2dZuCoLsK9MsgwJfJlC8ZtQYXtra9wxF6yhdPRtKQOSgsDv2uGAu0e43fait3Q0vek/YYwJnD8Pe1ll/t+ws6G7e3x43oRBGcTKmz9laEFGubYl79/A38+w8="
  },
  "ungemessen": {
   "profiband.K4#2": {
