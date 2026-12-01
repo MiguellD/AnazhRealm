@@ -1,5 +1,16 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 00:44 — Automat: ROT an Kopf 2 (411b4618), puls 2/2 — Prettier-Format-Check
+
+Ungelesen vom Koordinator, direkt aus dem Job 143085909413. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ 1 Datei ist nicht formatiert (18.5 s) — npm run format`
+- `echo "❌ Single-Quote-Template-String erkannt – Backticks verwenden"`
+- `echo "❌ Dynamisches Code-Eval gefunden — DSL nutzen, nicht eval/new Function"`
+- `Laufzeit: 18s · 21 ✅ · 0 ❌`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL puls 2/2: ROT — „Prettier-Format-Check“`
+
 ## 2.12. 00:43 — Automat: Kopf 2 (411b4618) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46771457898. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
