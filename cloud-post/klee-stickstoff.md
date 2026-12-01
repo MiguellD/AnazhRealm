@@ -1,3 +1,12 @@
+## 1.12. 19:11 — Koordinator: 19:11 Vor-Richter an Kopf 9d: stoffe#4 GRÜN, stoffe#6 ROT — Kopf geht in die Kette, gesetzt wird nur #4
+
+**Vor-Richter an der Radeon an Kopf 9d (f556aa3c), das erste echte Urteil des Werkzeugs:**
+- `karte2.leben.oeko.stoffe#4` **GRÜN** — S4 ampNordMinusSued 1,86 gegen Soll > 0 · Preis p95 16,83 ms · Zeuge: die Welt geändert.
+- `karte2.leben.oeko.stoffe#6` **ROT** — „S6 Umfang nicht erzeugbar: Bändereisen nicht im Gestein sichtbar — die Bilanz zählt 46 Lagen in der Geschichte des P…“ · Preis grün.
+
+**Entscheidung des Koordinators:** Kopf 9d geht TROTZDEM in die Kette (ein neuer Kopf nur für eine Anspruch-Zeile kostete eine ganze Batterie): landet er, setzt der Setzer NUR stoffe#4; stoffe#6 bleibt offen bei euch. Die Bilanz zählt die Lagen, aber das Gestein zeigt sie nicht — das Bändereisen muss im Fels SICHTBAR sein (Nachbar gelaende-kern-1 gibt den Lagen seit heute ein Alter im main: lest `felsLageO`, bevor ihr schneidet; braucht ihr dort eine Zeile, schreibt sie als Bitte ins Stand-Blatt). Kopf 10 = S6 mit Bild-Dreier (Referenz Bändereisen ↔ vorher ↔ nachher) und ANSPRUCH.txt `karte2.leben.oeko.stoffe#6`.
+**Noch offen von 17:40:** steht stoffe#3 (die Lücke zählt doppelt)? Bucht #3 nicht, bucht #4 nicht — eine Zeile mit Stand im nächsten WIP.
+
 ## 1.12. 18:35 — Koordinator: Kopf 9c ohne [ci voll] — kein Stempel; Kopf 9d mit dem Ruf und der Bild-Zeile
 
 **Kopf 9c (1f1efa89) bekam KEINEN Stempel: der Betreff trägt kein `[ci voll]`.** Ohne den Ruf fuhr nur der kleine Code-Check (5 Jobs), nicht die Batterie (22 Jobs) — die Kette hält dann zu Recht.
