@@ -138,11 +138,17 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
 - Die Wände des Kopfs: der Mischer des Buchs liest den EINEN Generator (samen-core `samenHash` + `mulberry32`, byte-gleich: 0
   Abweichungen in 142 860 Zügen; Ein-Schreiber-Wand tageslauf-core:199), die Erklärung §9 nennt `RUHESTAND` · `ruhestandJ`,
   die Kern-Linse reicht dem Mutanten das geladene Buch statt eines zweiten Quelltexts (Quelltext-Wand).
-- Gemessen auf main ff161c95 + Kopf 2 (Endfassung): bewohner Stadt Wege 4–10, Strecke min 152 m · Dorf 4–10, 126 m · Wiederkehr
+- Gemessen auf main ff161c95 + Kopf 2 und gleich auf main abb95ad5 + Kopf 2 (Endfassung; check:statik GRÜN, VK-V GRÜN): bewohner Stadt Wege 4–10, Strecke min 152 m · Dorf 4–10, 126 m · Wiederkehr
   0 von 1 424 über ±2 m; werkort angetroffen 20 von 20, am Punkt 80 von 81; seuche 217 von 217 daheim (R0 2,04); VK-V GRÜN;
   gate:mensch-zuege 0,95/0,91; gate:koerper-kern GRÜN (Selbsttest 83 Täter); node 400 Samen × 7 Tage bei 0,15–0,4 h je Gang:
   Wächter · Händler · Fahrer 0 Tage unter 4 Wegen (bei 1 h je Gang isst der Ferne am Werk: Wächter 1 407 von 2 800 Tagen unter 4,
   das Gesetz, kein Rest).
+
+- Die Richter-Zahl des Buchs IM SPIEL (Dorf Same 7, nH 8, 7 Tage der Welt-Uhr, je Bewohner ab 15 J die Kette des Wirts je
+  Viertelstunde → ATUS-Hauptkategorie, gegen ATUS 2023 je Kopf): Σ|Δ| 12,2 → 9,5 h, belegte Hauptkategorien 5 → 13 von 16,
+  größte Abweichung 1,86 → 1,58 (05 Arbeit: 9,5 → 8,55 h je Kopf ↔ 3,32) — das Soll der Station geist.tag#2 (≤ 0,2) bleibt offen:
+  das Dorf des Jahrs 1238 arbeitet am Werktag 9,2 h, die Erwerbsquote der Gegenwart (60,3 %) trägt es nicht (Messname: die Tafel
+  der Epoche, `tageslauf-core` OFFEN.epochenTafel).
 
 ## Bild-Dreier (`cloud-post/koerper-kern-1-bild/`)
 
