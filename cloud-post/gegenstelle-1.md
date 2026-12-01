@@ -196,4 +196,17 @@ Zahl (Zeugen, Furcht des Leibs vor B). Berichtigt: der Raum „0,5 → 2,38 m“
 Spiel 0,71 m bei stehendem B und 1,21 → 3,09 m bei gehendem. Der Code-Check an ed83508b fiel an der Zitat-Wand dieses Blatts
 (Pfade, die der Baum nicht trägt) — hier berichtigt, `node scripts/diag-betriebsgesetz.cjs` lokal GRÜN.
 
+## Die Bild-Probe am Gerät (1.12., bis 16:40 UTC = 17:40 MEZ)
+
+Drei Rufe `[gpu-probe: gate:kunde-bild:echt]`, je vorher (das Spiel von Kopf 1) und nachher (mit der Kunde). bd1c685c und f9978195
+(GTX 1060, Pascal): ROT — B trat über den Code nicht bei, binnen 60 s, dann binnen 240 s; die Szene der Kunde lief nie, kein Bild. Die
+Wurzel ist noch nicht benannt: kein Leser hat bisher zwei Seiten am Gerät verbunden (gate:p2p-gestalt fährt eine Seite und spritzt den
+Peer ein). 37a4069b trägt drei Schnitte (B tippt den Code erst am ersten Weltbild, A hinter B ungedrosselt, ein Beitritt ohne Antwort
+nennt Netz, Feld, Fokus und Konsole von B) — sein Lauf fiel am Checkout des Läufers (GTX 1050, „fetch-pack: early EOF“), das Gate fuhr
+nicht. Die Nachher-Läufe 67f0e0a7, d14f9bad und 3152a23b habe ich abgebrochen (ihr Urteil wäre dasselbe, und die Regel 17:07 erlaubt
+einen Ruf je Stunde — mit zwei Rufen je Paar habe ich sie um 16:28 UTC (17:28 MEZ) überschritten). Der nächste Ruf frühestens 17:30 UTC (18:30 MEZ), EINER.
+Der Anspruch steht maschinenlesbar in cloud-post/gegenstelle-1-station/ANSPRUCH.txt (Regel 17:35): geteilter-sinn#2 und #4.
+Kopf 2 liegt lokal auf main abb95ad5 (die zwei Konflikte an menge-core, beide Einträge behalten; stamm-umzug Abweichungen 0) und
+geht erst nach grüner eigener Probe; Kopf 1 ist kein Vorfahr des neuen main, darum braucht Kopf 2 einen Zweig, den kein Zwang schiebt.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
