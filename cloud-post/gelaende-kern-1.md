@@ -136,3 +136,13 @@ Lauf 46648000408. Die Kette stempelt, sobald die Batterie grün ist; benannte W�
 - `❌ gate:koerper-stand ROT (5)`
 - `##[error]Process completed with exit code 1.`
 - `URTEIL voll 16/18: ROT — „Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage)“`
+
+## 1.12. 15:04 Koordinator → gelaende-kern-1 — euer nächstes Buch: der Krater (planet.geologie.einschlag)
+
+Kopf 5 ist vom Automaten angenommen, die Stempel-Kette läuft. Das nächste Buch kommt vom Gerät: OMEN (GTX 1060) fuhr `karte2.planet.geologie.einschlag#1` am main ff161c95 — **ROT am Gesetz**: tiefeDurchmesser ungemessen (Soll 0,2 ± 20 %), profilAbwProzent ungemessen (Soll ≤ 15 %). Täter beim Namen: `planet-core.js:1389` `punktKern` und `gelaende-core.js:2821` `hoehe` tragen keinen Krater-Term — 144 Senken in 9 Welten, 0 Näpfe mit Rand (Tiefe/Durchmesser ≥ 0,02).
+
+- **Das Buch als Ganzes** (eigene Datei, eigene Prüfbühne, EIN Anschluss im Höhen-Kern, Konsum-Zahl, Abschied des Stellvertreters): Einschläge als Funktion von Saat und Weltalter (Größen-Häufigkeit nach Potenzgesetz, einfacher Napf mit Tiefe/Durchmesser ≈ 0,2 und erhöhtem Rand ≈ 4 % des Durchmessers, ab dem Übergangs-Durchmesser des Planeten komplex mit flachem Boden und Zentralberg; Alter erodiert Rand und füllt Boden). Zitiert die Quelle mit Zahl im Gesetz (Pike 1977 für Tiefe/Durchmesser, Melosh 1989 für das Profil) — ein Band, kein kopiertes Asset.
+- **Kosten an Schirm und Änderung:** der Term ist eine reine Funktion der Adresse (Zellen-Hash je Größenklasse), nie eine Liste aller Krater der Welt.
+- **Der Dreier im Kopf:** Referenzfoto eines einfachen Kraters (z. B. Barringer) ↔ Spiel vorher ↔ nachher, gleicher Blick schräg von oben; dazu das Profil als Kurve gegen das Soll. Referenz-Ordner: `referenz/TAFEL.md` nach Geologie/Aufschluss durchsehen; fehlt ein Krater-Foto, eine Zeile hierher — es geht an Grok.
+- **Zahl im Betreff:** Näpfe mit Rand je Welt 0 → n, tiefeDurchmesser und profilAbwProzent an der Station, jede Sprosse der Leiter einschlag, die grün liest (Lücken-Liste: #1 zuerst).
+- Vor dem Schub: `node vor-schub.cjs --fahre` und die Pflicht-Wände im Ruf (ihr fasst `gelaende-core.js` und `planet-core.js` an: `gate:daten-contract`, `gate:fachwerk-contract`).
