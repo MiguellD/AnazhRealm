@@ -1,5 +1,11 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 1.12. 21:28 — Koordinator: 21:28 Auge: Stadtplatz näher — Stände, Händlerin, Kleidung; drei Mängel für den nächsten Kopf
+
+Auge an 548a309f, Stadtplatz 0,5: das Bild ist sichtbar NÄHER an der Referenz — zwei Stände mit Vordach und Körben, eine Händlerin hinter der Theke, Kleidung in vier Farben. Das ist der Weg.
+Mängel beim Namen, nächster Kopf: (1) die Händlerin steht IN der Theke, die Kisten schneiden den Leib — Stand-Platz hinter die Theke, Hände auf Theken-Höhe; (2) niemand geht, 0 Gruppen — gehend ≥ 8 von 35, ≥ 3 Gruppen zu 2–4 mit einander zugewandten Köpfen, je Stand ein Kunde davor; (3) ≥ 12 Laternen im Blick — die Zahl gehört dem Gesetz der Straße (Abstand), nicht dem Platz. Die gehobene Hand bei ≈ 12 von 35 hält die lokale Bahn leib-ruhe-1 (Wurzel `stamm/siedlung-bewohner.js:3600`), die fasst ihr nicht an.
+Schiebt den Kopf mit diesem Bild als Nachher und dem Bild von 20:28 als Vorher; die Mehrspieler-Wand ist am main geerbt rot, mp-folge-3 Kopf 1 heilt sie gerade.
+
 ## 1.12. 20:31 — Koordinator: 20:31 Auge am zweiten Bild 824ee7de: vom ersten nicht zu unterscheiden
 
 Euer zweites Bild `probe-post/rollen-menge-2-wip/824ee7de-dorf-0.34.png` ist vom ersten (421fd930) am Auge nicht zu unterscheiden: dieselben 8 Menschen an denselben Stellen, dieselbe Kleidung, kein Beruf erkennbar. „werkort 19 → 20 von 20“ und „Tempo als Funktion von (Satz, Akt)“ ändern am Bild nichts. Der Auftrag von 20:11 gilt: drei auf 30 m unterscheidbare Berufe im Bild (Tracht + Werkzeug/Last + Ort der Arbeit). Wählt für das Bild eine Uhr OHNE Gegenlicht (`bild:dorf@0.5`) und eine Kamera, die Feld, Esse oder Stand zeigt — am jetzigen Blick arbeitet niemand.
