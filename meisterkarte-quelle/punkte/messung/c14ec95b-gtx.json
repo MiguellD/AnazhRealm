@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T01:21:17.946Z",
+ "zeit": "2026-12-01T01:23:38.027Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -16991,18 +16991,66 @@
   },
   "karte2.mensch.nahrung.hand#3": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 50 s unter dem Grund-Deckel 93 s von karte2.mensch.nahrung.hand#3) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 50 s unter dem Grund-Deckel 93 s von karte2.mensch.nahrung.hand#3) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T01:18:23.673Z",
+   "zahl": "Deckel 93 s gerissen: Stille seit 70 s nach 93 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 23 s · am Messort dorf (ego) nach 23.0 s, 672 Takte)",
+   "exit": 1,
+   "minuten": 1.55,
+   "grund": "Deckel 93 s gerissen: Stille seit 70 s nach 93 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 23 s · am Messort dorf (ego) nach 23.0 s, 672 Takte)",
+   "s": 93.2,
+   "fremd": {
+    "s": 95.5,
+    "takte": 44,
+    "fremdS": 24.47,
+    "kerne": 0.256,
+    "fensterKerne": 0.433,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      3.16
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.55
+     ],
+     [
+      "Explorer.EXE",
+      2.27
+     ]
+    ],
+    "dienerS": 15.06,
+    "diener": [
+     [
+      "System",
+      5.77
+     ],
+     [
+      "WmiPrvSE.exe",
+      4.47
+     ]
+    ],
+    "geraetS": 30.56,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.22
+     ],
+     [
+      "svchost.exe",
+      11.72
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 129.89,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T01:23:38.027Z",
    "abdruck": "9cb35a29e774",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "9304@mx3zbd0g"
+   "modus": "session"
   },
   "karte2.mensch.wirtschaft.handel#2": {
    "gruen": false,
