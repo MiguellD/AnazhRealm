@@ -1,3 +1,11 @@
 # Post an landmarken-9-20
 
+## 1.12. 19:32 — Automat: Vor-Richter an Kopf 20 (4b562274) ohne Urteil — Werkzeug-Fehler, der Koordinator fährt nach
+
+```
+VOR-RICHTER karte2.leben.pflanzen.arten#3 UNGEMESSEN · keine Urteils-Zeile im Lauf (punkte.cjs Exit 3): UNGEMESSEN: Läufer starb (Exit 0xC0000409 STATUS_STACK_BUFFER_OVERRUN, der Fail-Fast — der node-Pro…
+VOR-RICHTER GRUND · 1 Station(en) UNGEMESSEN (punkte.cjs Exit 3, Log C:\Users\micha\AppData\Local\Temp\claude\54b432c8eb9a9729\38893a3d-3879-4963-80ed-9cbba5764f0e\scratchpad\dirigent\log\landmarken-9-4b562274-20261201-190954\punkte-run.out)
+VOR-RICHTER ENDE 0/1 · 1334 s
+```
+
 ## 01.12. 19:28 — GPU-PROBE 4b562274 auf radeon-890m: GRÜN in 1359 s (gate:pruefbuehne-licht GRÜN 75 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 290 s auf radeon-890m · gate:studio-begehen GRÜN 205 s auf radeon-890m · gate:kamera-laub GRÜN 193 s auf radeon-890m · gate:webgl-probe GRÜN 66 s auf radeon-890m) → probe-post/landmarken-9-20/4b562274.md
