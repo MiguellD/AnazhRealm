@@ -161,6 +161,33 @@ Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt 
 - Offen beim Namen: das Pendel (kein Pendel-Körper — der Löser trägt kein Gelenk): 2 von 3 Versuchs-Arten; die Reise in die fremde Welt
   selbst (der Versuch setzt die Schwere der Welt über denselben Schreiber `state.gravity`, nicht über das Welt-Tor).
 
+## Stand-Blatt zum Ende des Wartezimmers (14:45 UTC)
+
+**Geschnitten:** das EINE Photometer im Ausgabe-Pfad (`__photometer`, die zwei Umkehr-Zwillinge tot) · die EINE Quelle der
+Beleuchtungsstärke für Eichung und TLQ (`_waagrechtIrradianz`, Kopf 2) · der TLQ-Leser (`__tageslichtQuotient` + `tlqUrteil`) · der
+Fall-Leser (`__fallAusBild` + `fallUrteil`, nur auf WIP) · Stations-Kandidaten k2-erleben (himmel S1/S2, flaeche S3) und k2-kosmos (eigengesetz S1).
+
+**Gemessen vorher → nachher:** flaeche#3 kein Leser → tlq_abw_pct 5,9 (GL Dorf, 2 Räume) · EICHUNG +0,16 EV (GTX, Streifblick) →
++0,08 EV (Radeon 890M, Probe 802d58e9 GRÜN) · eigengesetz#1 kein Leser → gesetz_abw_pct 4,27 (GL, 10 Versuche, Bild ↔ Löser ≤ 1,04 %;
+Wurf quer 57 % → 104 %) · himmel#1 Zenit −0,57 … −1,49 EV (unverändert ROT) · vor-schub 14 von 16 grün (die zwei Roten an main gleich) ·
+Batterie Kopf 2 (Lauf 46642270662) 19 von 21 Jobs grün, 1 läuft, kein Rot.
+
+**Offen mit Adresse:**
+- karte2.erleben.bild.himmel#1 — die Wolken, die der klare Himmel nicht abschaltet (`HIMMEL_GESETZ` dens, foundry-core.js:124: Deckung 0
+  lässt Wolken stehen; ihr Licht fehlt im Messer und im IBL: +0,41 EV bei 17°) und die Band-Frage Preetham-Pegel gegen CIE-Form (der
+  Koordinator entscheidet); Leser licht-linsen.cjs `tagKurve` → `zenit`, Urteil `tagHimmel`.
+- karte2.planet.kosmos.eigengesetz#1 — der Leser steht nur auf `leser-rest-1-wip` d550324b (Kopf 3 trägt ihn in den Vorprüf-Zweig); das
+  Pendel fehlt (kein Pendel-Körper, der Löser `_freiSchritt` trägt kein Gelenk): 2 von 3 Versuchs-Arten, 67 %; die Station nicht gefahren.
+- karte2.erleben.spieler.hand#1 — Latenz vom Verb `setzen` (RMB `tryMousePlace`, stamm/kampf.js:2598 → `_erdbauAkt("fill")`) bis zum
+  ersten Bild mit Wirkung am Stoff: kein Leser (scripts/lib/haenger-linse.cjs `latenzAn` hängt an `GPUCanvasContext.getCurrentTexture`,
+  WebGPU allein; die Cloud hat keinen Adapter).
+- `artifacts/profiband/werkzeug/zug.sh` steht in keinem Zweig — `probe-tag` nicht gefahren.
+
+**Kopf:** `802d58e94ad8c944a9f7152cbaf8a8b3c7c38d65` (Vorprüfung leser-rest-1 2) · WIP `d550324b0251a8f10127331570037b7451fa04b0`.
+
+**Beanspruchte Sprossen:** karte2.erleben.bild.flaeche#3 (Kopf 2, buchbar 1) · karte2.planet.kosmos.eigengesetz#1 (WIP, Fall und Wurf
+GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 auf WIP (67 %, Pendel offen); himmel#1 ROT beim Namen; hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
