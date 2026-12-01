@@ -123,4 +123,10 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Kopfs 4 GRÜN (Ebene 23.9 · 25.7 · 26.3 und 24 · 25.8 · 26.3, 75 s). Der Kopf 4 ändert kein Gelände (Diff gegen main: nur
   cloud-post/, package.json, scripts/diag-zug-bild.cjs, spec/ci/tor-klassen.json). Ehrlich benannt: die Ebene steht lokal bis 26.3
   unter dem Deckel 26.4 — die Linse würfelt an einer Kante ohne Rand, das ist der Befund für die Gelände-Bahn, nicht unser Schnitt.
+- Kopf 4 d65dcaf1, voll 15/18 Wasser-Wand ROT (Job 142969774651) — gewürfelt: WASSER-LEBEN ABBRUCH „DIE WELT HÄNGT: der Ring am
+  Wasser nach 19373 Takten — offen wald 6802“, alle anderen Ringe 0; die Stall-Akte desselben Jobs urteilt „NATIV — der
+  Haupt-Thread rechnet in einem nativen Aufruf (125 %, kein JS-Stapel)“, der Puls kehrt erst nach 192.7 s und 208.4 s zurück (ein
+  stehender Läufer, kein JS-Täter). Die Zeile „KERN-PFLICHT phyto:lod.budget (gras) unlesbar“ steht am main gleich oft (3 ×).
+  Gegen-Lauf am main: Code-Check 46726747105 an main 1b51aec4, voll 15/18 Wasser-Wand GRÜN („WASSER-LEBEN GRÜN“). Der Kopf 4 ändert
+  weder Wasser noch Wald (Diff wie oben).
 - Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
