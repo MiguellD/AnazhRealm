@@ -20,4 +20,9 @@ CI-Befund: 300 rote Läufe „Code-Check“ seit 20.11., rote Zeile nur aus dem 
 | Kreatur-Linse Teil 2 | 10 | – | offen | – | offen |
 | Kamera-Laub | 9 | – | offen | – | offen |
 
+Fremder Würfel am vor-schub (nicht in diesem Brief, Befund mit Adresse): `gate:gelaende-realismus` fällt am nackten main 33b70d0e
+rot 1 von 2 und an Kopf 2 rot 1 von 2 an derselben Zeile `kosten: die Spalte kostet 25,4–27,2 noise2D (Ebene 26,6–28,2) gegen das
+Budget 52.9 (Ebene 26.4)` — die Zahl ist ein Verhältnis zweier Wanduhr-Messungen (µs je Spalte durch µs je noise2D,
+scripts/diag-worker-dichte.cjs:1470–1511, Budget :1450) und streut unter Last über das Budget; Kopf 2 fasst kein Gelände an.
+
 Karte 2 gebucht 179 von 1 718 · beanspruchte Sprossen: keine (buchbar 0 Sprossen) · Status ZWISCHENSTAND.
