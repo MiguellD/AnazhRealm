@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T12:43:37.650Z",
+ "zeit": "2026-12-01T12:43:56.539Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -854,6 +854,135 @@
    },
    "zeit": "2026-12-01T12:43:37.650Z",
    "abdruck": "fac7626389cb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.himmelsmechanik#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 53.0 s · 636.1 s)",
+   "exit": 1,
+   "minuten": 11.3,
+   "grund": "Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 53.0 s · 636.1 s)",
+   "s": 678.1,
+   "fremd": {
+    "s": 683.3,
+    "takte": 310,
+    "fremdS": 165.23,
+    "kerne": 0.242,
+    "fensterKerne": 0.943,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      27.09
+     ],
+     [
+      "Explorer.EXE",
+      14.41
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      11.42
+     ]
+    ],
+    "dienerS": 137.94,
+    "diener": [
+     [
+      "System",
+      83.39
+     ],
+     [
+      "WmiPrvSE.exe",
+      36.81
+     ]
+    ],
+    "geraetS": 243.2,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      144.3
+     ],
+     [
+      "svchost.exe",
+      86.69
+     ],
+     [
+      "SearchIndexer.exe",
+      5.58
+     ]
+    ],
+    "eigenS": 1106.86,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.313,
+     "nach": 0.187,
+     "station": 1.493
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 85.7,
+     "alle": 214.2,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.83,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       5.15,
+       3.38,
+       3.1,
+       2.85,
+       3.22,
+       2.44
+      ]
+     },
+     "spanne": [
+      1796129038544,
+      1796129038951
+     ]
+    },
+    "nach": {
+     "ein": 125.9,
+     "alle": 322.7,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.07,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       0.82,
+       0.87,
+       1.17,
+       0.96,
+       1.16,
+       1.08
+      ]
+     },
+     "spanne": [
+      1796129717094,
+      1796129717694
+     ]
+    },
+    "ruhe": {
+     "ein": 87.3,
+     "alle": 211.3,
+     "n": 992,
+     "von": "2026-11-18"
+    },
+    "f": 1.527,
+    "fEin": 1.442,
+    "fAlle": 1.527,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-01T12:43:56.539Z",
+   "abdruck": "c2532e791c76",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
