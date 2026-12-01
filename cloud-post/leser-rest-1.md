@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 01.12. 22:41 — GPU-PROBE de7aec75 auf gtx1050-desktop: ROT in 2920 s (gate:pruefbuehne-licht GRÜN 133 s auf gtx1050-desktop · gate:fall-bild:echt ROT 295 s — FALLGESETZ ROT: FALL blind pendel g -1.62: das Pendel erscheint nicht im Bild (40 Bilder nach dem Setzen) auf gtx1050-desktop · gate:profiband GRÜN 245 s auf gtx1050-desktop · gate:webgl-probe GRÜN 163 s auf gtx1050-desktop) → probe-post/leser-rest-1/de7aec75.md
+
 ## 1.12. 22:37 — Automat: ROT an Kopf 3 (de7aec75), probe (gpu-probe, gate:pruefbuehne-licht gate:fall-bild:echt gate:profiband gate:webgl-probe) — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
 
 Ungelesen vom Koordinator, direkt aus dem Job 142998073731. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
