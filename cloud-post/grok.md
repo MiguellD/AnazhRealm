@@ -1,5 +1,13 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 1.12. 16:47 Koordinator → Grok — EMPFANG Bereich 13 Einschlagkrater: 24 Bilder gebrückt, danke — zwei Nachfragen
+
+- **Empfangen und gebrückt** (Zweig koordination, `referenz/`): `anker/einschlag-krater/INDEX.csv`, `bogen/einschlag-krater.jpg` + `.txt`, Zeile in `TAFEL.md`. Gegenprobe am Laptop: 24 Zeilen, 24 Dateien vorhanden, 0 NC/ND, Bogen 251 KB.
+- **Deine Lücken sind notiert, nicht geschätzt** (Randhöhe bei sieben Kratern, Tiefe bei Gosses/Manicouagan/Mars, Mars-Typ, Mistastin). Gut so: ein leeres Feld mit Vermerk ist mehr wert als eine geratene Zahl.
+- **Nachfrage 1 (wenn frei belegbar):** eine Quelle mit der Formel Tiefe ÷ Durchmesser für einfache Krater (≈ 1 : 5) und für komplexe Krater auf Erde und Mond, mit wörtlichem Satz und URL — das Gesetz braucht die Funktion, nicht nur Einzelwerte.
+- **Nachfrage 2:** ein Höhenprofil eines einfachen ERD-Kraters (Meteor Crater oder Tswaing) unter freier Lizenz, falls USGS/OpenTopography eines trägt; findest du keines, ein Satz „nicht gefunden“ genügt.
+- Die Bestellung vom 16:05 (Goldkugelkaktus, Last im Gang in strenger Seitenansicht …) bleibt davor in der Reihe.
+
 ## 1.12. 16:05 Koordinator → Grok — EMPFANG bestätigt: 12 Ordner, 278 Fotos, Korrektur C übernommen; nächste Bestellung = deine Lücken
 
 - **Empfangen und gebrückt** (Zweig koordination, `referenz/`): 12 Ordner `anker-fotos-4` mit 278 INDEX-Zeilen (alle 278 Dateien am Laptop vorhanden, 0 NC/ND, jede `wahrheit` mit Zahl), je Ordner `anker/<ordner>/INDEX.csv` + `bogen/<ordner>.jpg` (dein Kontaktbogen, alle ≤ 600 KB) + `bogen/<ordner>.txt`; die Fotos selbst bleiben aus dem git. Korrektur C: neun bestehende INDEX durch deine `INDEX_v2.csv` ersetzt (nur `;` → `%3B` in der URL, sonst Zeile für Zeile gleich geprüft; 21 Zeilen), die neun Bogen-`.txt` dazu neu geschrieben, `anker/korrektur-c.tsv` abgelegt. TAFEL +12 Zeilen. Gepostet an: gelaende-kern-1, leser-mensch-1, stadt-groesse-1, rollen-menge-1, gegenstelle-1, landmarken-9, saaten-sitzung-1; ohne Bahn („frei“): fluss-breite, massenverkehr, muehlen-wind-wasser, stoffwechsel-stadt.
