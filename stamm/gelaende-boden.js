@@ -139,7 +139,9 @@ class AnazhRealm_gelaende_boden {
         for (let j = -1; j <= 2; j++)
             for (let i = -1; i <= 2; i++) {
                 const y =
-                    i >= 0 && i <= 1 && j >= 0 && j <= 1 ? ecken[i + 2 * j] : this._bodenFlaeche(n, gx + i, gz + j, lod);
+                    i >= 0 && i <= 1 && j >= 0 && j <= 1
+                        ? ecken[i + 2 * j]
+                        : this._bodenFlaeche(n, gx + i, gz + j, lod);
                 if (!(y > -Infinity)) continue;
                 [s, su, sv, suu, svv, suv, sy, suy, svy] = [s + 1, su + i, sv + j, suu + i * i, svv + j * j, suv + i * j, sy + y, suy + i * y, svy + j * y]; // prettier-ignore
             }
