@@ -2905,7 +2905,7 @@ const LANDMARKE_AN = async (r, T, a) => {
     // S1 misst im Fenster der Sitzung den Gegenlauf der Karte am ECHTEN Kreatur-Takt (die Folge von `_gameLoopTick`: Stoß-Schritt,
     // Leib-Kontakte, updateCreatures; Bühne wie kreatur-proben): ein Wolf 40 m windab eines Rehs (Größe 0,6), die Suchzeit bis 8 m
     // (der Ring der Hetze + 2 m) — dann dasselbe mit Witterung aus (`_scentAt` → 0) und mit gedrehtem Wind (`_windAt` −x, −z); die
-    // Gegenläufe enden am Deckel 3,2 × die Suchzeit (darüber gilt ≥ 3,2). S2–S4 urteilen „Leser fehlt“, S5/S6 zählen Bewohner und Saaten.
+    // Gegenläufe enden am Deckel 3,2 × die Suchzeit (darüber gilt ≥ 3,2). S2–S4 urteilen „nicht gebaut“, S5/S6 zählen Bewohner und Saaten.
     LEITERN.push(
         leiter({
             leiter: "erleben.sinne.geruch",
@@ -2930,8 +2930,8 @@ const LANDMARKE_AN = async (r, T, a) => {
                         { wort: "faktor_nase_aus", richtung: "≥", wert: 3, wortlaut: "Nase aus ≥ 3× die Zeit", feld: "richter" },
                     ],
                 },
-                3: { soll: [{ wort: "intermittenz_abweichung_pct", richtung: "≤", wert: 30, wortlaut: "Intermittenz-Faktor ±30 % gegen Rauch-/Tracer-Aufnahme", feld: "richter" }] },
-                4: { soll: [{ wort: "abweichung_m", richtung: "≤", wert: 5, wortlaut: "1 h alte Fährte 500 m durch eine Stadt, Abweichung ≤ 5 m", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "intermittenz_abweichung_pct", richtung: "≤", wert: 30, wortlaut: "Intermittenz-Faktor ±30 % gegen Rauch-/Tracer-Aufnahme", feld: "richter" }] },
+                4: { nichtGebaut: true, soll: [{ wort: "abweichung_m", richtung: "≤", wert: 5, wortlaut: "1 h alte Fährte 500 m durch eine Stadt, Abweichung ≤ 5 m", feld: "richter" }] },
                 5: {
                     soll: [{ wort: "treffer", richtung: "≥", wert: 0.8, wortlaut: "Treffer ≥ 0,8 über 20 Proben", feld: "richter" }],
                     umfang: { verlangt: 1e7, einheit: "Personen der Megastadt", wortlaut: "Megastadt ≥ 10⁷ Personen", feld: "umfang" },
@@ -3088,8 +3088,8 @@ const LANDMARKE_AN = async (r, T, a) => {
                 };
                 // die billigen Sprossen zuerst (reißt die Frist im Gegenlauf, stehen sie schon in der Ausgabe)
                 await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: die Nase des Spielers — das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1628) lesen nur die Tiere: die Jagd (stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`), das Aas (:276 `_kreaturAasZug`) und die Beute (stamm/kreatur-furcht.js:44 `_creatureWarinessEigen`), kein Glied des Spielers")));
-                await L.je(3, async () => (neu(3), L.leser(3, "keine Fahne mit Turbulenz und Alter: `_scentAt` ist ein Augenblicks-Feld exp(−d/rangeM) × Wind ohne Filamente, Intermittenz und Spur-Gedächtnis (stamm/koerper-seele.js:1614)")));
-                await L.je(4, async () => (neu(4), L.leser(4, "keine Duftklassen und keine Fährte: Quellen des Felds sind nur Leiber und Fleisch (stamm/kreatur-verhalten.js:221, :282) — keine Blüte, kein Rauch, kein Mensch, kein Pheromon, keine Spur über eine Stunde")));
+                await L.je(3, async () => (neu(3), L.leser(3, "nicht gebaut: die Intermittenz — die Fahne ist ein MITTLERES Feld (stamm/koerper-seele.js:1628 `_scentAt`: Turbulenz-Kegel σ = √(σ0² + (i·u)²) × e^(−d/ℓ·σ/v), dazu die Laufzeit der Front `_scentSpur` :1683), keine Filamente und keine Böe: in der Fahne trägt jeder Augenblick, außerhalb keiner (Intermittenz-Faktor 1 bzw. 0)")));
+                await L.je(4, async () => (neu(4), L.leser(4, "nicht gebaut: Duftklassen und die Fährte über eine Stunde — Quellen des Felds sind Leib und Fleisch (stamm/kreatur-verhalten.js:227 die Beute, :301 das Aas); die Spur eines Leibs trägt 128 s (SCENT.spurN × spurTaktS, stamm/koerper-seele.js:1944) und nur der Jäger für die Beute (stamm/kreatur-furcht.js:115); keine Blüte, kein Rauch, kein Mensch, kein Pheromon")));
                 await L.je(5, async () => {
                     if (z.bew < 1e7) return L.umfang(5, z.bew, "die Sitzung trägt " + z.bew + " Bewohner in " + z.sied + " Siedlungen, keine Megastadt mit 10⁷ Personen, und keine Person emittiert Geruch");
                     L.leser(5, "keine Person emittiert Geruch (stamm/kreatur-verhalten.js:221)", z.bew);
@@ -4792,7 +4792,8 @@ const LANDMARKE_AN = async (r, T, a) => {
 
     // ─────────── erleben.klang.ereignis — Ereignis-Klang: Stoß, Bruch, Kaskade ───────────
     // S1 und S2 trägt bestehend klang.K4#2 (Tafel „gleich“, gebuchte Akten; Richter-Falte 19.11.: der Zwilling dieser Probe —
-    // Schritt je Stoff und Körper-Teil der Klang-Linse — fiel). S3–S6 urteilen „Leser fehlt“ bzw. zählen Bauten, S7 die Saaten.
+    // Schritt je Stoff und Körper-Teil der Klang-Linse — fiel). S3–S6 urteilen „nicht gebaut“ bzw. zählen Bauten (S4), S7 die Saaten;
+    // S5: der Donner klingt seit klang-leib, die Brandung aus der Wellenhöhe nicht — die Sprosse verlangt beide.
     LEITERN.push(
         leiter({
             leiter: "erleben.klang.ereignis",
@@ -4811,6 +4812,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     umfang: { verlangt: 100, einheit: "Zufallsbauten", wortlaut: "100 Zufallsbauten", feld: "umfang" },
                 },
                 5: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "donner_abweichung_pct", richtung: "≤", wert: 25, wortlaut: "Donner-Spektrum und -Dauer ±25 %", feld: "richter" },
                         { wort: "brandung_r", richtung: "≥", wert: 0.9, wortlaut: "Brandungspegel ∝ Wellenhöhe im Bild r ≥ 0,9", feld: "richter" },
@@ -4836,7 +4838,9 @@ const LANDMARKE_AN = async (r, T, a) => {
                         gesetze: ["SCHRITT", "TREFFER_PAAR", "FAHRT", "SUBSTANZ"].filter((n) => K[n]).concat(sti.filter((n) => n === "glut")),
                         kontakt: k.filter((n) => /kratz|gleit|bruch|truemmer|reib/i.test(n)),
                         modal: k.filter((n) => /eigenfreq|modal|platte|balken/i.test(n)),
-                        elementar: sti.concat(k).filter((n) => /donner|brandung|lawine|hagel/i.test(n)),
+                        // der Donner klingt (klang-core.js:1974 DONNER, :2046 donnerPuffer) — S5 nennt ihn; die Wache sieht, was fehlt
+                        elementar: sti.concat(k).filter((n) => /brandung|lawine|hagel/i.test(n)),
+                        donner: K.donnerPuffer ? (({ f0, sek, strahler }) => ({ f0: Math.round(f0), sek: Math.round(sek * 10) / 10, strahler }))(K.donnerPuffer({ blitz: true, d: 1000, saat: 7, temperatur: 20 })) : null,
                         geologie: sti.concat(k).filter((n) => /vulkan|eruption|beben|geysir|kalben|infraschall/i.test(n)),
                     };
                 }
@@ -4852,7 +4856,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                         return L.umfang(4, z.bauten, "die Sitzung trägt " + z.bauten + " Bauten — 100 Zufallsbauten verlangt; und kein Ding klingt nach Größe oder Hohlraum (SUBSTANZ klang-core.js:1310 klingt nach Tags)");
                     L.leser(4, "nicht gebaut: die Eigenfrequenz aus Größe und Hohlraum und der Trümmer-Klang — ein Ding klingt nach den Tags seiner Substanz (klang-core.js:2114 SUBSTANZ), nie nach Platten-/Balkenformel", z.bauten);
                 });
-                await L.je(5, async () => (neu(5, "elementar"), L.leser(5, "kein Donner, keine Lawine, kein Hagel: UMWELT trägt die Stimmen " + z.stimmen.join(" · ") + " (klang-core.js:443); das Ufer schlägt aus dem Wind (ufer.wellenDb klang-core.js:451), nie aus der Wellenhöhe im Bild")));
+                await L.je(5, async () => (neu(5, "elementar"), L.leser(5, "nicht gebaut: die Brandung aus der Wellenhöhe — das Ufer schlägt aus dem Wind (klang-core.js:913 ufer: wellenDb × windFeld, :460), nie aus der Wellenhöhe im Bild; keine Lawine, kein Hagel. Der Donner klingt (klang-core.js:2046 donnerPuffer, Few 1969" + (z.donner ? ": in 1 km f0 " + z.donner.f0 + " Hz, " + z.donner.sek + " s, " + z.donner.strahler + " Strahler" : "") + "), sein Band gegen die Erde (Spektrum und Dauer ±25 %) steht nicht in spec")));
                 await L.je(6, async () => (neu(6, "geologie"), L.leser(6, "nicht gebaut: der Klang von Vulkan, Beben und Geysir und der Infraschall — keine Stimme der Geologie in UMWELT (klang-core.js:451 stimmen); das weiteste Ohr der Welt ist der Donner (klang-core.js:1976 DONNER.hoerweiteM 16 km), ein Ereignis des Wetters, nicht der Geologie")));
                 await L.je(7, async () => L.umfang(7, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 10⁶ Saaten verlangt; kein fremder Stoff, kein fremdes Medium"));
                 // die Pose des Preises (R3): die Wiese, Ego
