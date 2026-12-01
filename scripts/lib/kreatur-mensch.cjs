@@ -390,9 +390,10 @@ async function menschBuehnen() {
                 // ihm vorbei. Gemessen am vereinten Baum: mit dem Gesetz 0,44 Spielminuten, mit dem alten 4,96. Die Begegnung
                 // selbst kommt nur am Tag des Grunds (`_weltTag` folgt der Welt-Uhr): als Fenster des Täters von 5 bis 9 Uhr an
                 // einem anderen Tag 0 Steckenbleiber; in der offenen Gasse ohne die Ruhenden ging er mit beiden Gesetzen vorbei.
-                // Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz
+                // Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz; gedeckt ERST, wenn die Szene steht (unten):
+                // die Vorgeschichte bis 8,5 Uhr ist die des Grunds — bis hier lief der Täter ab 4,5 Uhr mit, die Wege der Stadt kamen
+                // anders, und am Schnitt rollen-menge-2 fand die Szene keinen Gehenden (0 von 0: der Täter unsichtbar, nicht geheilt)
                 const [ab3, pm0, belegt] = [[], pm.clone(), new Set()];
-                if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
                 await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
                 const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
                 const geher = S.liste.filter((b) => b.leib && !b.drinnen && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null); // prettier-ignore
@@ -424,6 +425,7 @@ async function menschBuehnen() {
                     pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
                     break;
                 }
+                if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
                 const vorbei = () => z.a.weg !== z.wegA || (z.a.leib.position.x - z.p.x) * z.d[0] + (z.a.leib.position.z - z.p.z) * z.d[1] >= vorM + 1; // prettier-ignore
                 for (let i = 0; z && i < takte; i++) {
                     takt(DT, { messen: () => {} });
