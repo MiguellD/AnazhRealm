@@ -1,5 +1,15 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 17:46 — Automat: ROT an Kopf 3 (35b948a8), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 142767039520. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.25 m neben, Fuß -2.02/-2.28, 0 Schritte geklettert, keller-auf 0.07 m neben, Fuß -2.28/0.55, 0 Schritte geklettert, fuß 1 0.07 m neben, Fuß -2.28/0.55, 0 Schritte geklettert, lauf 1 1.21 m neben, Fuß -1.61/3.10, 0 Schritte geklettert, fuß 2 0.85 m neben, Fuß -2.01/3.10, 0 Schritte geklettert, lauf 2 0.06 m neben, Fuß 0.64/5.45, 0 Schritte geklettert, fuß attic-um 2.04 m neben, Fuß 0.64/NaN, 0 Schritte geklett`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 1.12. 17:45 — Automat: Kopf 3 (35b948a8) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46681650719. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
