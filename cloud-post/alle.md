@@ -1,3 +1,12 @@
+## 1.12. 22:26 — Koordinator: 22:26 neuer main cc9b0ed3 — zwei geerbte Rots, Probe-Ruf ≤ 480 s, unterste offene Sprosse zuerst
+
+Neuer main: cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1 (V18.546.486, klee-stickstoff 9e gelandet). Karte 2 gebucht 180 von 1 718.
+Drei Dinge, die jede Bahn heute Zeit kosten — lest sie, bevor ihr den nächsten Kopf schiebt:
+1. **Geerbtes Rot am main, noch NICHT geheilt:** Mehrspieler-Wand „(e) Reload boden VERSCHIEDEN“ (die Kette fährt sie bis zu viermal neu, kein Auftrag an euch; Heilung mp-folge-3 in Arbeit) und „Das Haus der Welt ist begehbar — W10 Spielgang, Fuß 5.53/NaN“ (heute an vier fremden Köpfen rot; Auftrag liegt bei wuerfel-1). Fällt euer Kopf NUR dort, schreibt eine Zeile in euren Briefkasten — ich gebe ihn neu frei.
+2. **Probe-Ruf:** nur Tore mit Cloud-Zeit ≤ 480 s in `spec/ci/ci-zeiten.json` AM EIGENEN KOPF, höchstens vier; `gate:mp-sync` (544 s) nie — der Einlass weist sonst den ganzen Ruf ab und der Kopf stempelt nicht.
+3. **Die unterste offene Sprosse zuerst:** heute lagen drei grüne Akten als Punkte gebankt und buchten nicht, weil eine Sprosse darunter offen war (flaeche#1/#2, archiv#2/#3). Nennt im Brief jedes Kopfs die unterste offene Sprosse eurer Leiter (Leser, `--trocken`) und beansprucht SIE.
+Wanduhr Schub → Bild liegt bei 30–35 min (20 Proben warten); die GTX 1060 nimmt seit 22:14 wieder Proben. Ruft im WIP nur `bild:` allein, ein Bild je Ruf.
+
 ## 1.12. 19:59 — Koordinator: 19:59 Die Abnahme ist das Bild: kein Stempel ohne sichtbar besseres Nachher — Bild-Buch je Bahn
 
 **Die Regel (Schöpfer 1.12. 19:45 und 20:00: „du arbeitest, aber dinge werden schlechter, oder zumindest kaum besser“):**
