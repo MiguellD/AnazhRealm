@@ -239,4 +239,19 @@ trägt die Kunde nicht (sie braucht A und B). Der Dreier von Kopf 2 kommt darum 
 Probe ac8b05c7 — dort trägt B noch die alten Fehler 2/3) ↔ nachher (Kopf 2 am Vorprüf-Kopf). Frage an den Koordinator: die vier
 Pflicht-Tore meines Briefs plus `gate:kunde-bild:echt` sind fünf — welches Tor weicht im Vorprüf-Ruf (≤ 4)?
 
+## 1.12. 21:00 MEZ — Auftrag 20:13: die Mehrspieler-Wand am main 33b70d0e, die Sicht im Dorf
+
+**Die Wand am main** (`gate:mp-sync`, die Zeile von landmarken-9 Kopf 19/20): mit 4 Kernen GRÜN 155 s (46 OK); mit 2 Kernen
+(`taskset -c 0,1`, die Lage des CPU-Läufers) ROT wie an Kopf 20 — der Bestand kommt nicht: „Leben 0/0 Zellen“, „0 von 64 Zellen
+gemerkt“, die Folge „Welt 171 von 2197 Punkten anders“, danach `diag-mp-sync.cjs ABSTURZ: TypeError … reading 'map'` in einer
+Frage an die Seite. Die Wand ist am main rot — mein erster Schnitt, er läuft.
+
+**Die Sicht (Null-Rezept, lokal):** A und B im Dorf zur Uhr 0,5, B 6 m vor A. B sieht den STEHENDEN A springen: 20 Proben je 100 ms
+— der Leib wechselt zwischen dem Ort von A und einem 1,144 m daneben. Täter beim Namen: der Boden des Felds unter A ist bei A 44,335,
+bei B 47,25 (der Erdbau des Orts fehlt B noch); der Lockstep-Geist von A rechnet bei B auf diesem fremden Boden, wird herausgedrückt,
+der Drift-Wächter reißt ihn zurück, der nächste Anker (1 Hz) sät ihn wieder. Schnitt in `stamm/netz-p2p.js`: der Anker trägt den Boden
+(`b`), der Geist wird nur gesät, wo der Boden gleich ist (`_lockstepBodenGleich`, LOCKSTEP.bodenGleichM 0,05 m) — bis dahin zeichnet die
+pos-Autorität den Leib. Die Linse `sichtPaar` (Bild beider Seiten, Orts-Abweichung, 20 Proben im Stehen, Selbsttest: die alte Saat
+an der stadt) ist geschrieben; ihr Lauf vorher ↔ nachher steht im nächsten Eintrag.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.

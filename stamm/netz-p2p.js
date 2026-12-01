@@ -2310,6 +2310,20 @@ class AnazhRealm_netz_p2p {
 
     // Die EINE Frische-Frage: treibt der Lockstep-Ghost diesen Peer gerade (geseedet + frisch
     // gesteppt)? Leser: _p2pMsgPos (Autoritäts-Umleitung) und _p2pSampleSnapBuf (Sampler tritt zurück).
+    // DER GEIST RECHNET NUR AUF DEMSELBEN BODEN: der Anker trägt den Boden des Felds unter dem Leib (`b`, `_voxelSurfaceY` beim
+    // Sender); weicht der Boden hier um mehr als LOCKSTEP.bodenGleichM ab (der Erdbau eines Orts, ein Edit, das hier noch fehlt),
+    // rechnete der Geist die Schritte auf einer anderen Welt — er wurde aus dem Boden gedrückt (im Dorf 1,14 m neben dem stehenden
+    // Leib), der Drift-Wächter riss ihn zurück, der nächste Anker säte ihn wieder: der Leib sprang je Sekunde (gegenstelle sichtPaar).
+    // Bis der Boden gleich ist, zeichnet die pos-Autorität den Leib. Je Anker EIN Urteil (der Anker kommt je Sekunde neu).
+    _lockstepBodenGleich(a) {
+        if (a.bodenGleich === undefined) {
+            const [dort, hier] = [a.b, this._voxelSurfaceY(a.x, a.z)];
+            const ohne = !Number.isFinite(dort) && !Number.isFinite(hier); // kein fester Boden auf beiden Seiten: dieselbe Welt
+            a.bodenGleich = ohne || Math.abs(hier - dort) <= AnazhRealm.LOCKSTEP.bodenGleichM;
+        }
+        return a.bodenGleich;
+    }
+
     _p2pLockstepDrives(entry, nowMs) {
         const ls = entry.lockstep;
         return !!(ls && ls.seeded && nowMs - ls.lastStepAt < 1200);
@@ -2811,6 +2825,7 @@ class AnazhRealm_netz_p2p {
                 ssp: st.sprintSpeed,
                 jp: st.jumpPower,
                 kg: this._leibMasse(m), // die Masse des Leibs: der Abdruck des Geists rechnet mit ihr (`_sprungAbdruck`)
+                b: this._voxelSurfaceY(m.position.x, m.position.z), // der Boden des Felds unter dem Anker (`_lockstepBodenGleich`)
             };
             if (Number.isFinite(st._groundedCachedAt)) a.gt = st._groundedCachedAt;
             if (Number.isFinite(st.lastGroundedTime)) a.lg = st.lastGroundedTime;
@@ -3030,7 +3045,7 @@ class AnazhRealm_netz_p2p {
             // Die pos-Autorität wird zurückgesetzt — eine stale authX darf den frischen Seed nicht ent-seeden.
             const a = ls.anchor;
             if (a && (!ls.seeded || ls.bufStart > ls.doneSeq + 1)) {
-                if (a.s >= ls.bufStart - 1 && a.s < ls.bufStart + ls.buf.length) {
+                if (a.s >= ls.bufStart - 1 && a.s < ls.bufStart + ls.buf.length && this._lockstepBodenGleich(a)) {
                     const fin = (v, d) => (Number.isFinite(v) ? v : d);
                     ls.x = a.x;
                     ls.y = a.y;
@@ -3372,7 +3387,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_netz_p2p]);
 // ≈ 33 ms Anzeige-Latenz des Fremd-Charakters), `aufholJeSchritt` = Aufhol-Burst-Kappe je Fix-Schritt WANDUHR (ein Takt
 // von dt Sekunden verbraucht höchstens aufholJeSchritt × dt/FIXED_DT, mindestens aufholJeSchritt — `_lockstepTickPeers`),
 // `driftMax` (m) = Ghost-vs-pos-Schwelle fürs Ent-Seeden (der 1-Hz-Anker heilt danach).
-AnazhRealm.LOCKSTEP = Object.freeze({ jitterReserve: 2, aufholJeSchritt: 10, driftMax: 2.5 });
+// `bodenGleichM` (m) = so nah muss der Boden des Felds unter dem Anker auf beiden Seiten liegen, ehe der Geist rechnet
+// (`_lockstepBodenGleich`; gemessen im Dorf: 47,25 bei B ↔ 44,335 bei A, solange der Erdbau des Orts bei B fehlt).
+AnazhRealm.LOCKSTEP = Object.freeze({ jitterReserve: 2, aufholJeSchritt: 10, driftMax: 2.5, bodenGleichM: 0.05 });
 
 // Welt-Snapshot übers Mesh: ein Guest holt die Host-Welt in Stücken über den RTCDataChannel (WS hatte
 // ein 1-MiB-Limit). 16 KiB ist die interop-sichere DataChannel-Nachrichtengröße; Backpressure über
