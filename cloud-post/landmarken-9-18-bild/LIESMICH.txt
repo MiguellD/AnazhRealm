@@ -6,12 +6,24 @@ Mess-Wiese, `bild:wiese@0.5`, Sommer, Mittag), echte GPU.
 | Datei | Quelle |
 |---|---|
 | `referenz-waldrand-merfeld.txt` (die Adresse; das Foto liegt nicht im git, Kopf 22) | dichte.1, Bestandestyp Waldrand (anker INDEX 022): „Merfeld, Wildpferdebahn, Weg am Waldrand — 2014 — 0454“, Foto Dietmar Rabich, CC BY-SA 4.0, Wikimedia Commons |
-| `wiese-vorher.jpg` · `auge-vorher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/145a37d3.md` (Baum von main ff161c95, ohne arten#3), Radeon 890M, GRÜN |
-| `wiese-nachher.jpg` · `auge-nachher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/2ea321d6.md` (Baum von Kopf 17 8edd858d, arten#3), GTX 1050, GRÜN |
+| `wiese-vorher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/3e633ccb.md` (Baum von Kopf 21 e35eb06d), GRÜN |
+| `wiese-nachher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/47020000.md` (Kopf-Baum Kopf 22, der Waldrand Kiefer), GTX 1060, GRÜN |
+| `auge-vorher.jpg` · `auge-nachher.jpg` | Kopf 18: Probe 145a37d3 (main ff161c95) ↔ 2ea321d6 (Kopf 17), für die Zahlen der Post 16:37 unten |
 
 Die zwei Läufer sind verschiedene Geräte (die Probe nimmt den freien); die Szene ist dieselbe Funktion von Ort, Uhr und Saat.
 
-## Was das Bild zeigt
+## Was das Bild zeigt (Kopf 22, der Dreier: Referenz ↔ Kopf 21 ↔ Kopf 22)
+Die Merkmale des Koordinators (22:33) an der rechten Tafel, ehrlich gezählt:
+- Stangen über dem Kronendach: 3 → 0 (die Säulen-Gestalt fällt aus den Nadel-Arten des Orts; zwei Nadelbäume ragen noch als Baum,
+  mit Krone, über das Dach).
+- Stämme am Waldrand im Abstand ≤ 3 m: NICHT erreicht — am Gesetz Median 3,44 m (Kopf 21 4,0 m; Linse `randAbstandMax` 3,7 m),
+  dichter bricht den Wiesen-Ring (Krone im Ring 0,096 von erlaubt 0,12).
+- Krone nur im oberen Drittel, Stamm frei und rötlich: an den hohen Kiefern ja (Schaft rotbraun, Ansatz hoch); die Saum-Bäume vorn
+  (junge Laub-Arten, Mischbestand) tragen die Krone tief — offen.
+- Kein Himmel zwischen den Stämmen bis 10 m: hinter dem Saum rechts ja (Stämme vor Boden, nicht vor Himmel); links an der Lichtung nein.
+- Neu sichtbar und beim Namen offen: oben rechts SCHMIEREN die nahen Kronen (durchscheinende, gerasterte Flecken vor dem Himmel).
+
+## Was das Bild zeigte (Kopf 18)
 - Nachher stehen an der Waldkante die Arten aus der Saat: höhere Nadelbäume mit eigener Kronen-Gestalt und dunklem Schaft, wo vorher
   die Pappel-Säulen und die runden Kronen der benannten Typen standen. Die Wiese bleibt frei (nächster Stamm 17,5 m).
 - Gegen die Referenz fehlt der ALTE BESTAND: das Foto trägt dicht stehende Starkstämme mit hohem Kronenansatz, das Spiel schlanke Stämme

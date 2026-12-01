@@ -527,12 +527,31 @@
             "serie": {
                 "offen": "die Ratschen-Serie je Gerät × Sicht steht aus — der Ort zeigt das gehobene Auge; seine Kosten je Höhe (2 000 · 700 · 70 · 7 · 0 m gegen den Leib) misst gate:kamera-laub K7, auf echter GPU ungemessen (Lehre 17)"
             }
+        },
+        {
+            "id": "waldrand",
+            "titel": "Der Waldrand vor der Mess-Wiese (leben.pflanzen.arten#3, der Bestandestyp Waldrand Kiefer; Koordinator 1.12. 23:55): der Spieler steht auf der Wiese 15 m vor der Linie, an der der Wald geboren wird (der Stand des Bestands `_placementStandAt` steigt hier 0,0123 je m nach Süden, Stand am Spieler −0,19, die Geburt ab 0), der Blick quer in den Bestand nach Süden — das Bild des Referenzfotos Merfeld (Stamm an Stamm, Schirm über Schaft, der Bestand in der Tiefe). Am Gesetz (Wirt `wirtAmGesetz`, 1.12.) stehen im Keil ±45° um den Blick der Mess-Wiese 300–470 Stämme je ha von 30 bis 110 m und bis 150 m alle gezeichnet, jenseits ~35 m als Karte (L2). Das Bild urteilt, ob die Tiefe ankommt.",
+            "spieler": [
+                -294.04,
+                -1043.11
+            ],
+            "blick": [
+                -295.73,
+                -1088.08
+            ],
+            "imBild": { "f(imp)?:(baum_[a-z]+|saat:\\d+)": 0.25 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts lief in der Cloud ohne GPU; das Bild des Orts fährt die GPU-Probe (bild:waldrand)"
+            }
         }
     ],
     "inhaltBand": {
         "zweck": "DAS BAND DER FARBE je Klasse eines imBild (w28-linse-wahr, D der Augen-Karte: Gras in Magenta, Türkis und Violett stand GRÜN, P50 0136ab62): am Tag (Uhr 0,25–0,75) liegt das Mittel ihrer Pixel im Band — `farbton` h = atan2(b*, a*) in Grad (CIELAB D65, ab Buntheit 5), `luma` Rec. 709 0–255. Leser: werkbank bild --ort (scripts/lib/ausgabe-aufnahme.cjs `inhaltUrteil`); eine Klasse ohne Band ist ROT.",
         "nahWiese": { "farbton": [70, 160], "luma": [30, 200] },
         "siedlung-frucht": { "farbton": [70, 130], "luma": [40, 230] },
+        "f(imp)?:(baum_[a-z]+|saat:\\d+)": { "luma": [5, 250] },
         "bodenSatz": { "luma": [25, 235] },
         "bauSatz": { "luma": [15, 240] },
         "bewohner": { "luma": [10, 245] },

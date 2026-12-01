@@ -465,7 +465,8 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
 
 // DER LEBENSLAUF DES BESTANDS (Bahn mischwald, karte2.leben.pflanzen.lebenslauf#1; phyto-core FOREST_ERTRAG): der Plan
 // (`planForestCell`) und das EINE Urteil (`forestStehende`) — dieselben Rufe wie Haupt-Faden (`_forestCellDarts`), Wald-Faden
-// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand 0,15: ohne Lichtung, voller Schluss):
+// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand `bestand.schluss[1]`: ohne Lichtung, der Schluss geschlossen — Reineke gilt
+//   dem voll bestockten Bestand; bis Kopf 22 die Zahl 0,15, die unter dem Mantel des Rands halb offen stand):
 //   die Tafel: je Art die Höhe der Größe 1 = foundry PRESETS hoeheM, r streng steigend, Größe groesse[0] bei u = 0, nie über groesse[1];
 //   die Höhe: jeder Baum des Dachs trägt die Größe seiner Tafel in der Phase seines Flecks (byte-genau);
 //   die Selbst-Ausdünnung: log N gegen log Dq über die Phasen der Flecken (10 Klassen, N je ha Fleck-Fläche, das Dach — der
@@ -501,7 +502,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     }
     ok("Ertragstafel: je Art die Höhe der Größe 1 aus foundry PRESETS, r steigt, die Größe in groesse", tafel.length === 0, tafel[0] || `${Object.keys(FE.kurven).length} Tafeln`);
     const bestand = (fc, stehende) => {
-        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => 0.15, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => PK.FOREST_PACK.bestand.schluss[1], schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
             surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3, ortFrei: () => true }; // prettier-ignore
         const K = new Map();
         const geboren = (cx, cz) => K.get(cx + "," + cz) || K.set(cx + "," + cz, PK.planForestCell(cx, cz, SAMEN, ctx)).get(cx + "," + cz);
