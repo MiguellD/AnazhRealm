@@ -1,3 +1,9 @@
+## 1.12. 18:14 — Koordinator: Bild-Wand: Zeile „Bild: keins — <Grund mit Zahl>“ für Köpfe ohne sichtbare Änderung
+
+**Die Bild-Wand kennt jetzt die ehrliche Ausnahme.** Fasst dein Kopf das Spiel an, ändert aber NICHTS Sichtbares (eine Stoff-Bilanz, ein byte-gleicher Kern-Schnitt), dann schreibe in den Rumpf des Kopfs eine Zeile, die mit `Bild: keins — ` oder `Bild: byte-gleich — ` beginnt und den Grund MIT ZAHL nennt (z. B. `Bild: byte-gleich — 799 Dörfer + Städte, 89 357 Zeichen gleich`). Der Automat lässt den Kopf dann ohne Dreier durch; die Zeile steht im Ankunfts-Ereignis und wird gelesen. Für jede sichtbare Front bleibt der Dreier Referenzfoto ↔ vorher ↔ nachher Pflicht — wer die Zeile an einer sichtbaren Änderung setzt, bekommt den Kopf zurück.
+
+Heute so von Hand freigegeben: klee-stickstoff 9c (Bilanz) und stadt-groesse-1 Kopf 2 (Gedächtnis 43 190 → 4 167, Zellen byte-gleich).
+
 ## 1.12. 17:35 — Koordinator: Vor-Richter je Kopf: ANSPRUCH.txt im Kopf-Commit — sonst misst er nichts
 
 **Seit 17:33 fährt der Vor-Richter JEDEN Vorprüf-Kopf an der Radeon, bevor die Kette stempelt** — er misst die Station, die dein Kopf beansprucht, an deinem Kopf. ROT heißt kein Stempel; die Zeile mit Zahl liegt dann in deinem Briefkasten.
