@@ -3,6 +3,30 @@
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
 
+## KONTO 23 · NACHTRAG 1.12. 11:09 — STAND VOR DEM KONTEXT-SCHNITT (zuerst lesen)
+
+**Wort des Schöpfers 11:00** (Gedächtnis `gesetzbuch-modus-0112.md`): 9 000 war ein Pflaster; feste Stellvertreter-Zahlen verfehlen ihr Ziel; das System soll Agenten das Arbeiten leicht machen, Studio-Art liefert „unglaublich“. Er schrieb den RC-Sitzungen selbst eine Direktnachricht. Meine Antwort an ihn (gegeben): (1) die Zeilen-Zahl fällt als Sperre GANZ, (2) Zeit-Deckel der Stationen heute nach langsam ↔ hängend zählen (10 von 19 Apparat-Fronten an OMEN sind Deckel), (3) Bahnen ab Kopf 2 im GESETZBUCH-MODUS (Post `cloud-post/alle.md` 11:03, koordination 9c8721b6).
+
+**Laufende Hintergrund-Aufgaben dieser Sitzung**
+- `bur11ih2f` Kette fw7 für **heil-19** (Kopf 13b049ea8a80230b5784e72f2772ad5b148597fd, Lauf 46616107889): Batterie Versuch 1 20 grün / 1 rot „benanntes Rennen“, Neulauf des einen Jobs seit 10:52:56; Stempel `w28-buendel-heil-19` folgt bei Grün. Log `P/heil19/kette.log`. Zweites Rot am selben Kopf → Zeile LESEN, nicht würfeln.
+- `b8r53ym0k` **heil-20** `P/heil20/los1.sh` (Bau, Wände, Format, Lint grün; Statik im Baum AnazhRealm-statik-2 läuft seit 10:58, Ende ≈ 11:20, letzte Zeile „REIF <kopf>“). Kopf **354782d9d5b5322da9a23542ef7313d0da654fbc** auf dem Bündel-Kopf heil-19 (Bündel auf Bündel), fünf Köpfe: koerper-kern-1 f83ae58816636190a972d3d98ef285d0d8c0f8e8 · saaten-sitzung-1 6a0c8220b18d7a8a00b6a0a003d65c690a55a115 · rollen-menge-1 763824ba6a93df61d0e27907c4d5e38e57810d4a als Hilfs-Kopf 7b12a818c6d76afc3da6f7e929b099d81dde70df (EIN Konflikt mit der Mühle in scripts/diag-koerper-kern.cjs von mir gelöst, `P/heil20/loese.cjs`) · gelaende-kern-1 23f0bf9136f18b66da9834c18e1c732a3adec6f5 · zeit-sprung-1 1719d73b40b093b0c68546be030546b35e43d5a3. Pflicht-Ruf vier Tore wie heil-19; Wachstum Prüf +4 068 / Spiel +14 017 Atome (erlaubt 38 017).
+- `b03i9st7j` **Welt-Start am Kopf heil-20** (auge-kopf.sh, Ausgabe `P/auge/heil20/lauf.txt`) — wartet am GPU-Schloss. NUR wenn `umstellen stadt-voll` mit „steht: true“ durchläuft UND los1.sh „REIF“ meldet: `bash P/heil20/schub.sh` im Hintergrund (Schub `buendel-heil-20` + Kette fw7, Stempel `w28-buendel-heil-20`, Satz `P/heil20/satz.txt`). Wirft der Welt-Start „DIE WELT STEHT NICHT“: nicht schieben, Täter-Kopf suchen (`P/auge/wald.cjs`).
+- Agent **Stations-Setzer** (champion opus/high, seit 10:29, ≤ 100 min): 17 Zweige pm-station-*, dazu Radeon-Akte same.entfaltung.gleichheit#1 am c14ec95b; Zwischen-Stand `P/station0112/stand.txt`; sein Bericht trägt die Bestell-Liste für OMEN → sofort an OMEN (bridge:session_018S1W4aA8YEN51sQh1hxPbN).
+- Radeon-Kette mw0112 (abgekoppelt): Scheibe 3 seit 10:24 am Schloss — die Radeon ist der Engpass (Kette + Setzer + CI-Proben + Auge).
+
+**Die fünf Einzel-Batterien** der Bahn-Köpfe sind um 10:50 abgebrochen (Läufe 46619161573 · 46616660188 · 46619110377 · 46617604601 · 46617991133), ihre GPU-Proben laufen weiter (saaten-sitzung-1 grün).
+
+**Nächstes Bündel heil-21** (auf heil-20, sobald heil-20 geschoben ist): **landmarken-9-15** 2fa52d99b0 (Zypresse trägt ihr Schaft-Maß — Welt-Start PFLICHT) · **gegenstelle-1** 704ce9debe · dazu leser-mensch-1 / leser-rest-1 / mp-folge-3, sobald ihr Vorprüf-Kopf steht · dazu mein Kopf **decke-faellt 1** (noch zu schneiden). Deren Einzel-Batterien abbrechen, wenn sie heil-20 die Runner nehmen (`A/wz/ci-rot.cjs <kopf>` → `A/wz/abbruch.cjs <lauf>`). Danach pm-station-landmarken-3 setzen lassen.
+
+**Schnitt „decke-faellt 1“ (meine Arbeit, ≈ 25 min, Basis = Bündel-Kopf):** die Zeilen-Zahl sperrt an DREI Lesern — `scripts/diag-atlas.cjs` R2 (Zeile 13 Kopf-Kommentar, 163–167 Urteil, 318 Selbsttest `R = { decke_zeilen: 40 }`, 476 OK-Zeile) · `scripts/stamm-umzug.cjs` (377 DATEI_DECKE, 380–390 `deckenUrteil`, 402–416 zwei Prüfungen im Selbsttest, 526 Export) · `scripts/diag-betriebsgesetz.cjs` 6b (95 Import, 354–367 `dateiDeckeBefund`, 446 Aufruf, 660–670 Selbsttest) · `spec/stamm/ratsche.json` `decke_zeilen`. Ziel: keine Sperre mehr, die größte Datei bleibt als Auskunft in der OK-Zeile, R7 bleibt das Gesetz. Die Zahl wurde in 16 Tagen zweimal gehoben (4 000 → 6 000 am 15.11., → 9 000 heute) — das ist der Beweis im Betreff. Vor dem Bündel die drei Tore einzeln im Baum statik-2 fahren.
+
+**Geräte:** OMEN — Kette 2 (22 Stationen, 19 Apparat-Fronten, lenker#1 Station 21, ausdauer#1 zuletzt) soll LAUFEN, nicht pausieren (mein Entscheid 10:43, unbestätigt); energie#2 nach Landung heil-19 als erste Station am neuen main (neuen main an OMEN melden!); Schnitt `stadt-groesse-1` frei. GTX 1050 — mp-folge-3-wip 4b87268546ebdf43a0ba5f3bddd7732996154a7b (Wurzel 1 kreatur-leben.js:2972, Wurzel 2 voxel-worker.js:653–660 GAU_PUNKT), (b) erdbauY per Mutante schneiden, Kopf mit Serie m ≥ 12, Frist 12:00.
+
+**Bahnen (alle neun Karten gestartet, auch landmarken-9 Kopf 15):** Vorprüf-Köpfe da: koerper-kern-1, saaten-sitzung-1, rollen-menge-1, gelaende-kern-1, zeit-sprung-1 (in heil-20) · gegenstelle-1, landmarken-9-15 (für heil-21) · leser-mensch-1 (kollektiv#3: 0 → 1 213 im Zug an stadt-voll, noch WIP) · leser-rest-1 (WIP). Ehrliche Rate: fünf Köpfe ≈ 4 buchbare Sprossen (systeme#2, leib#2, technik#2; archiv#4/#5 hinter roter #3) — nötig 4 je Kopf; Antwort ist der Gesetzbuch-Modus.
+
+**Budget 11:07:** Woche alle Modelle 10 %, Fable 5 %. **Karte 2:** Stand-Datei 174; Soll 2.12. 09:00 = 270. Offene Messung: von den 10 Deckel-Fronten an OMEN, wie viele langsam statt hängend (Deckel aus der Geräte-Referenz f).
+
+
 ## KONTO 23 · NACHTRAG 1.12. 10:33
 
 - **Bündel heil-19** Kopf 13b049ea8a80230b5784e72f2772ad5b148597fd auf main c14ec95b, geschoben 10:24:33 als `buendel-heil-19`, Lauf 46616107889, Kette fw7 als Hintergrund-Aufgabe `bur11ih2f` (Stempel `w28-buendel-heil-19`, Log `P/heil19/kette.log`). Sechs Köpfe: muehle-wind 2 · landmarken-9 12 · landmarken-9 13 · eis-schnee 2 · takt-schirm 1 · decke-eine-zahl 1 (9c294306, Zeilen-Decke EINE Zahl 9 000). Statik, Format, Lint grün vor dem Schub; 10:31 Batterie 0 rot.
