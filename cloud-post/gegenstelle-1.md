@@ -49,10 +49,24 @@ Selbstlauf headless (Null-Rezept, 4 Kerne, beide Seiten gepumpt — Mechanik, ni
 | Werk von A bei B | 1,12 s |
 | Selbsttest: B ohne erreichbare Seite | ROT beim Namen ✅ |
 
-## Offen (Stand jetzt)
+Jüngster Selbstlauf (37,0 s): B Gast nach 4 967 ms · Leib p95 1 438 / Median 432 ms (6 Proben, Null-Rezept) · Spur gleich 1 (486 ms) ·
+Werk von A → im Kegel der Kamera von B nach 0,85 s (Geste → Bild) · GRÜN.
 
-- Der Stations-Kandidat (B stellen) — im Bau.
-- Die Leser über B je Sprosse (Spur bei B, Leib-Latenz Taste → Bild, Werk bei B) — im Bau, je Sprosse mit Wortlaut der Station.
-- Sprossen ab 10² Spielern (geteilter-sinn #3–#7, gemeinsam #3–#7) und teilen #3–#6: Stand folgt mit Grund und Messname.
+## Der Stations-Kandidat — `cloud-post/gegenstelle-1-station/`
+
+`zweite-gegenstelle.diff` (gegen punkte-maschine 3eaddede, `patch -p4` im Ordner stationen) + `BEGRUENDUNG.txt`: die drei Leitern
+öffnen B über `GS.oeffne` am Browser der Sitzung und lesen über B. Wand `node punkte.cjs liste`: Basis „1976 Stationen · 420 Kriterien ·
+fehlt 15 · Fehler 2" = Kandidat (nur die zwei bekannten HAKEN von gelaende.K2).
+
+## Je Sprosse (Station nicht gefahren: keine GPU in der Cloud — die Zahl am Gerät misst der Vor-Richter)
+
+| Sprosse | Stand | Messname · Grund |
+|---|---|---|
+| geteilter-sinn#1 | offen bis Lauf am Gerät | `spurGleich` über tatSpur — headless gleich 1 |
+| gemeinsam#1 | offen bis Lauf am Gerät | `pose_latenz_p95_ms`, `pixel_abweichung_pct` — headless gemessen, Gerätezahl fehlt |
+| teilen#2 | offen bis Lauf am Gerät | `geste_bild_b_s` — headless 0,85 s |
+| geteilter-sinn#2 | offen | Akten mit Wer/Wo in stamm/siedlung-bewohner.js (Datei an der Zeilen-Decke, eigenes Modul nötig) |
+| geteilter-sinn#3–#7, gemeinsam#2–#7 | offen | `L.umfang` — verlangt 10 … 10⁶ Spieler; die Sitzung trägt 2 |
+| teilen#3–#6 | offen | eigene Wortlaute der Station (Gabe/Fortsetzung/Verbreitung) — Leser über B nicht gebaut |
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.

@@ -22,6 +22,9 @@ Je Leiter:
 Selbstlauf der Linse headless (Null-Rezept, Mechanik): A allein 0 Peers · B frisch → Gast 4 967–6 420 ms · Spur gleich 1 (379–486 ms) ·
 Werk von A → im Bild bei B 0,85 s · Leib-Latenz gemessen (Null-Rezept gepumpt, keine Gerätezahl) · Selbsttest B ohne Seite → ROT beim Namen ✅.
 
-Wände: `node punkte.cjs liste` NICHT gefahren (der blob-lose Baum von punkte-maschine zöge in der Cloud Gigabytes) — der Vor-Richter
-fährt sie. Deckel: jede Leiter ≤ 60 s (B bootet am Gerät warm im Browser der Sitzung). Kein Fächer in node: die Leser laufen in den
-echten Seiten A und B.
+Wände: `node punkte.cjs liste` gefahren (Baum meisterkarte-quelle aus 3eaddede, Kandidat eingespielt): Basis „1976 Stationen · 420
+Kriterien · fehlt 15 · Fehler 2" = Kandidat, dieselben zwei Fehler (die bekannten HAKEN der Wand gelaende.K2); der Unterschied der
+Listen trägt nur die gewollten Zeilen (gemeinsam „Sitzung ≤ 60 s · 1 min", der neue Lauf-Text). Deckel: jede Leiter ≤ 60 s (B bootet
+am Gerät warm im Browser der Sitzung). Kein Fächer in node: die Leser laufen in den echten Seiten A und B.
+
+Station nicht gefahren: keine GPU in der Cloud (die Zahlen oben sind Mechanik im Null-Rezept, nie Gerätezeit; Richter ist OMEN/Radeon).

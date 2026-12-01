@@ -227,8 +227,8 @@ async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {})
             const r = window.anazhRealm, s = r.state, T = window.THREE;
             const e = (s.architectures || []).find((x) => neu.includes(String(x.id)));
             if (e && e.position && s.camera) {
-                s.camera.updateMatrixWorld();
-                const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse));
+                // der Kegel der Kamera von B über den EINEN Bau (`_frustumVon`, stamm/dirigent-takt.js), nie ein eigenes Frustum
+                const f = r._frustumVon(s.camera);
                 if (f.containsPoint(new T.Vector3(e.position.x, e.position.y + 1, e.position.z))) return (window.__gsWerk = Date.now());
             }
             requestAnimationFrame(takt);
