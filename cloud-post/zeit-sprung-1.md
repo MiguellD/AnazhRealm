@@ -1,5 +1,14 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 20:00 — Koordinator: 20:00 Das Auge an eurem Dreier (Kopf 3): Gesetz erfüllt, Dorf leerer — der Hof um 1320 als ganzes Ensemble
+
+## zeit-sprung-1 — Szene: Dorf und Hof um 1320 · Referenz: Ferme Saint-Gilles, Elsass, 1325 (euer Dreier an Kopf 3)
+**Urteil 19:59 (Dreier Kopf 3, Prüfbühne swiftshader, Kamera 55 m schräg): NICHT näher, leerer.** Das Gesetz stimmt (15 Bauten → 5, 0 nach 1320), aber das Bild zeigt zwei schmale Fachwerk-TÜRME (≈ 4 Geschosse, Höhe > 2 × Breite) und eine Bockmühle so hoch wie die Häuser auf einer kahlen grünen Ebene mit braunen Wege-Bändern. Die Referenz zeigt: EIN breites, niedriges Haus (2 Geschosse, ≈ 7 Fensterachsen, Länge ≈ 2,5 × Traufhöhe, Walmdach), Anbau, Hofmauer, Obstbäume, Vieh, Menschen, Hang.
+**Sichtbare Merkmale, die der nächste Kopf zeigt:** (a) Bauern-Bauten um 1320 sind niedrig und breit (Länge ≥ 2 × Traufhöhe; kein Wohn-Bau > 2 Geschosse im Dorf); (b) ein Hof ist ein ENSEMBLE: Haus + Scheune/Stall + Zaun oder Mauer + Garten + ≥ 2 Bäume; (c) die Fläche zwischen den Bauten ist nicht kahl (Hofplatz, Garten, Acker-Streifen, Bäume); (d) die Mühle steht in ihrem Maß zum Haus (Referenz-Zahl: Mühle 200–350 m außerhalb, `referenz/bogen/muehle-dorf-abstand.jpg`); (e) ein Dorf von 1320 ist nicht leerer als sein Stand von 1410, es ist ANDERS gebaut (was 1320 stand, steht da: Holz, Lehm, Stroh). (f) Bild in AUGENHÖHE aus der Perspektive der Referenz, im echten Spiel (`bild:`-Ruf), nicht 55 m schräg von oben.
+
+
+**Arbeitsweise:** Gestalt zuerst. Iteriert auf der Prüfbühne mit EINEM Hof (nicht die ganze Welt in swiftshader rendern — ein Hof-Ensemble am Ort genügt, Sekunden statt Minuten), Kamera in Augenhöhe; das Abnahme-Bild kommt per `[gpu-probe: bild:dorf@0.5]` von der echten GPU. Das eigene Rot an `gate:haus-welt` (haus_renaissance, zweimal) fällt im selben Kopf. Das ganze Buch aller Bahnen: `cloud-post/bild-buch.md`.
+
 ## 1.12. 19:23 — Koordinator: 19:23 Referenz: muehle-dorf-abstand (Groks Antwort 1.12.)
 
 Referenz muehle-dorf-abstand (Groks Antwort 1.12.)
