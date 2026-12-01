@@ -1,5 +1,5 @@
-Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen origin/punkte-maschine 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
-Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
+Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
+Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main abb95ad5953307d60c442740d59257d74d3b62dc (Kopf 3) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
 
 DATEIEN: meisterkarte-quelle/punkte/stationen/{g5.js, g6.js, k2-mensch-menge.js, k2-same.js}
 Kein Soll- und kein Richter-Text ändert sich (umfang und masse jeder Sprosse stehen Wort für Wort; kollektiv#3 verliert nur die
@@ -60,3 +60,20 @@ Die übrigen drei Leser (reise, bytes, zugang): nicht gefahren — swiftshader v
 
 EHRLICH OFFEN: kollektiv#4–#7 (Räumung 10⁵, Flucht 10⁶, Volk 10⁷, Besiedlung 10⁸ — die Welt trägt keine Stadt dieser Größe) ·
 reise#3–#8 · bytes#3–#7 · zugang#3–#7 · die Prüfbühne worlds/menge/ mit Bild (das Gesetz prüft heute der Selbsttest im Gate).
+
+KOPF 3 — NEU GESCHNITTEN GEGEN DIE PM-SPITZE 6cc03e10 (Zweig `punkte-maschine`; der Vor-Richter fand an Kopf 2 KONFLIKT in k2-same.js)
+Drei-Weg je Datei (Basis 3eaddede · Kandidat · pm-Spitze, je Datei einzeln über die rohe Adresse geholt): g5.js und k2-mensch-menge.js
+glatt, g6.js an der Spitze unverändert, k2-same.js zwei Stellen — beide in der Leiter same.preis.zugang, von Hand entschieden:
+(a) `sek` 30 ↔ 45 samt `pfad`: 45 und der pfad mit stamm/klang.js und klang-core.js. Der S2-Leser des Kandidaten fährt vier Strom-Zellen
+    (aus · deuteranopie · aus · deuteranopie, je 2 s Loop) für kosten_ms und liest `_klangZensus` (stamm/klang.js) für die Klang-Zeilen —
+    30 s trägt die vier Zellen samt Ort und Bild nicht, und ein Leser, der klang liest, nennt klang in seinem pfad.
+(b) der S2-Leser der Mess-Welle 30.11. gegen den des Kandidaten: EIN S2-Leser, der des Kandidaten. Beide lesen dieselbe Quelle
+    (g5.js `zugangFarbe` in der Seite, `zugangGrenzen` unter MACHADO_DEUTAN in node, ZUGANG_GRENZE_N); der der Spitze setzt
+    `kosten_ms: null` — die Sprosse verlangt „≤ 0,1 ms je Bild“, sie könnte nie GRÜN werden, und zwei Leser derselben Sprosse sind
+    der Zwilling. Mit ihm fallen sein `seite`-Schlüssel (das Objekt trug danach einen zweiten `seite`, der ihn überschrieb) und das dann
+    tote `const ZUGANG` der Kopfzeile; die Kopfzeile steht wie an der Basis.
+Wände am Kandidaten auf 6cc03e10 (Arbeitsbaum am WIP 6c8fea60, lokal, kein fetch): `node punkte.cjs liste` lädt 1976 Stationen ·
+420 Kriterien · fehlt 15 · Fehler 2 (die zwei HAKEN-Rote gelaende.K2 wie ohne Kandidat; kein „doppelt“ mehr) · `run --trocken --nur`
+radeon je eine Welle: kollektiv#3 45 s, reise#1 58 s, reise#2 58 s, zugang#2 45 s, bytes#2 330 s · `git apply --check` auf 6cc03e10 glatt.
+ANSPRUCH.txt: karte2.mensch.menge.kollektiv#3 (reise#1/#2 nicht beansprucht: ihre Lücken-Zahl trägt nur eine GPU, unter swiftshader
+schafft die Bahn 0,5 m je Fenster).

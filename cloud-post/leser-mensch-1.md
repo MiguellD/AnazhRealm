@@ -81,4 +81,15 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     ≥ 80 %. Lokal (swiftshader, WebGL2-Rückfall) steht die Szene: Fest-Tag 6, 17,32 Uhr, 1 213 gerufen, 163 Leiber ≤ 40 m im
     Blickfeld; der Schuss liest die Tiefe über einen Compute-Pass, den der Rückfall nicht trägt — das Urteil trägt die GPU-Probe.
     Selbsttest in check:statik, Tor-Klasse AUSSEHEN (spec/ci/tor-klassen.json). Die Welt-Uhr geht über `_weltUhrNimm` vor.
+  - Probe ee6f3ed0 (GTX 1050, 753 s): ROT nah 2 von 16, tief 6 von 147 — die Linse nennt den Täter: beide Bilder dieselbe leere
+    Gasse, denn `werkbank bild` ohne `--uhr` stellt die Bühne auf Mittag (`buehne`, scripts/lib/ausgabe-aufnahme.cjs:369). Gegenprobe
+    lokal am Zensus (ohne Bild): Bühne zur Marsch-Stunde 17,3 h → 163 → 175 Leiber ≤ 40 m, der Zug gilt; Bühne Mittag → 175 → 41,
+    der Zug gilt nicht. Schnitt: der Schuss trägt die Stunde der Szene aus der EINEN Konstante `UHR_H`.
+  - gate:wasser-leben (vor-schub) ROT „K10 LEER (wagen 8 Proben, nass 0)“ — am main abb95ad5 byte-gleich ROT (vorbestehend).
+  - Anspruch des Kopfs 3 (`cloud-post/leser-mensch-1-station/ANSPRUCH.txt`): karte2.mensch.menge.kollektiv#3 (Auftrag 17:36; reise#1/#2
+    nicht beansprucht — ihre Lücken-Zahl trägt nur eine GPU).
+  - Kandidat neu gegen die Spitze des Zweigs `punkte-maschine` 6cc03e10 geschnitten (Konflikt k2-same.js, zwei Stellen in
+    same.preis.zugang, je Stelle entschieden in BEGRUENDUNG.txt: sek 45 mit klang im pfad; EIN S2-Leser, der mit kosten_ms).
+    `punkte.cjs liste` lädt 1976 Stationen (fehlt 15 · Fehler 2 wie ohne Kandidat, kein „doppelt“); `run --trocken --nur` radeon:
+    kollektiv#3 45 s · reise#1 58 s · reise#2 58 s · zugang#2 45 s · bytes#2 330 s — jede Station lädt.
 - Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.

@@ -1,10 +1,10 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/g5.js b/meisterkarte-quelle/punkte/stationen/g5.js
-index 015030a..61766e1 100644
+index 7552ea5..4010bf2 100644
 --- a/meisterkarte-quelle/punkte/stationen/g5.js
 +++ b/meisterkarte-quelle/punkte/stationen/g5.js
-@@ -6627,6 +6627,9 @@ function toreK1Proben() {
- 
+@@ -6628,6 +6628,9 @@ function toreK1Proben() {
  module.exports = stationen;
+ module.exports.zugang = { zugangFarbe, zugangGrenzen, ZUGANG_KLASSEN, MACHADO_DEUTAN, ZUGANG_GRENZE_N }; // die Farbsicht-Messung, die k2-same.js same.preis.zugang S2 in der Sitzung ruft
  module.exports.spurAufnahme = spurAufnahme; // die Aufnahme der Spur von Hand (spielgang.K1#1)
 +// DIE FARBSICHT ALS GLIED (leser-mensch-1, karte2.same.preis.zugang#2): derselbe Leser des Ausgabe-Bilds und dasselbe Urteil der
 +// Grenzen unter Machado, die spielgang.K4#2 headless fährt — die Sitzung an echter GPU liest sie, nie ein Zwilling
@@ -205,7 +205,7 @@ index a52c251..c29d88f 100644
      // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
      // Spiels 50 km/h → bremsV im Fahr-Schritt `_wagenSchritt`, μ der Reibkreis des Kerns) — fehlt eine Hälfte, ROT beim Namen
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
-index 9521d39..feeae8a 100644
+index f747a0a..70a95d0 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
 @@ -327,6 +327,106 @@ const SCHRECK = async (r, T, arg, HILF) => {
@@ -315,7 +315,7 @@ index 9521d39..feeae8a 100644
  // DIE GESUNDHEIT (seuche S1, S2): wessen Satz oder Leib ein Feld der Krankheit trägt (krank, Infekt, Seuche, Erreger, Fieber, gesund)
  // DER KRANKE (seuche S1, bewohner-satz): die Krankheit ist ein Feld des Lebenslaufs — ein GETTER der Tafel `BEWOHNER_SATZ`
  // (`b.krank` → `_bewohnerLauf` „krank“, am Tag der Prozesse), kein eigener Schlüssel des Satzes: `Object.keys(b)` sieht ihn nicht,
-@@ -748,7 +848,7 @@ module.exports = (F) => [
+@@ -800,7 +900,7 @@ module.exports = (F) => [
          },
      }),
  
@@ -324,7 +324,7 @@ index 9521d39..feeae8a 100644
      F.leiter("mensch.menge.kollektiv", {
          sek: 45,
          mutiert: true,
-@@ -756,13 +856,13 @@ module.exports = (F) => [
+@@ -808,13 +908,13 @@ module.exports = (F) => [
          bestehend: { 1: "karte2.mensch.menge.kollektiv#1" },
          sprossen: {
              2: { umfang: um(100, "Zeugen der Tat"), masse: [band("front", "Schreck-Front in m je s", 3, 8), ge("flucht", "Anteil Zeugen auf der Flucht weg", 0.9)] },
@@ -340,7 +340,7 @@ index 9521d39..feeae8a 100644
          messe: async (H, K) => {
              await K.messort("stadt-voll");
              const welt = (name, arg) =>
-@@ -777,9 +877,16 @@ module.exports = (F) => [
+@@ -829,9 +929,16 @@ module.exports = (F) => [
              };
              let zen = null;
              const zensus = async () => zen || (zen = pruef(await welt("ZENSUS"), "der Zensus der Stadt"));
@@ -359,7 +359,7 @@ index 9521d39..feeae8a 100644
              });
              for (const [n, fehlt] of [[4, "10⁵ Bewohner einer Stadt in der Räumung"], [5, "10⁶ Menschen auf der Flucht über Land"], [6, "10⁷ Menschen über Jahrzehnte"], [7, "10⁸–10⁹ Menschen über Jahrtausende"]])
                  await K.schritt(n, async () => {
-@@ -799,6 +906,12 @@ module.exports = (F) => [
+@@ -851,6 +958,12 @@ module.exports = (F) => [
              });
          },
          proben: {
@@ -373,10 +373,20 @@ index 9521d39..feeae8a 100644
                  { name: "die Kunde im selben Takt (Front 999 m/s) — ROT an der Front", j: mut("mensch.menge.kollektiv", 2, 140, { front: 999, flucht: 0.95 }), gruen: false, zahl: /ROT an Schreck-Front in m je s 999 verfehlt 3–8/ },
                  { name: "Attrappe: die Zeugen bleiben stehen (Flucht 0,4) — ROT an der Flucht", j: mut("mensch.menge.kollektiv", 2, 140, { front: 5, flucht: 0.4 }), gruen: false, zahl: /ROT an Anteil Zeugen auf der Flucht weg 0\.4 verfehlt ≥ 0\.9/ },
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
-index 8846812..b5415e7 100644
+index 666d6c6..2b12bda 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-same.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
-@@ -2703,21 +2703,34 @@ LEITERN.push(
+@@ -28,8 +28,7 @@ const fs = require("fs");
+ const path = require("path");
+ const crypto = require("crypto");
+ const { probeBefehl, SAATEN } = require("./sitzung-seite.js");
+-const { netzMitschnitt } = require("./g6.js");
+-const ZUGANG = require("./g5.js").zugang; // die EINE Farbsicht-Messung (g5.js zugangFarbe · zugangGrenzen) — same.preis.zugang S2 an echter GPU // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
++const { netzMitschnitt } = require("./g6.js"); // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
+ const AUGE = require("./auge-klasse.cjs");
+ const { FAECHER } = require("./faecher.js"); // der Fächer (M4: der Richter ist selbst eine Adresse) — same.massstab.spanne S1–S4
+ 
+@@ -2732,21 +2731,34 @@ LEITERN.push(
      );
  
      // ─────────── same.entfaltung.reise — Reise ohne Bruch ───────────
@@ -416,7 +426,7 @@ index 8846812..b5415e7 100644
                  },
                  3: {
                      soll: [
-@@ -2764,10 +2777,30 @@ LEITERN.push(
+@@ -2793,10 +2805,30 @@ LEITERN.push(
                  );
                  const kmh = Math.round(v.kmh);
                  L.zeile("Gesetz: schnellstes Fahrzeug " + v.wer + " " + kmh + " km/h · Planet R " + R + " km, 2πR " + Math.round(U) + " km, Höhen-Abstand dort ↔ hier " + zu.dh.toFixed(2) + " m");
@@ -451,7 +461,7 @@ index 8846812..b5415e7 100644
                  await L.je(4, async () =>
                      kmh >= 1000 ? L.leser(4, luecke, kmh) : L.umfang(4, kmh, "kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (" + v.wer + ", vehicle-core exportDrive) fährt " + kmh + " km/h")
                  );
-@@ -4249,7 +4282,8 @@ LEITERN.push(
+@@ -4291,7 +4323,8 @@ LEITERN.push(
      );
  
      // ─────────── same.preis.bytes — Null Download ───────────
@@ -461,7 +471,7 @@ index 8846812..b5415e7 100644
      // kein eigener Zähler hier. Die Leiter-Minute bootet nie kalt; gezählt in der Welt: die Service-Worker der Herkunft (der zweite
      // Besuch offline), Planet und Epoche der Sitzung (`_planetSamen` gelaende-chunks.js:672, `zeitMa` feld-leben.js:1277). S7 springt
      // über die Saaten der Sitzung (H.seite.SAATEN, der EINE Wechsel am Ort) zu neuen Planeten, derselbe Mitschnitt zählt jedes Byte.
-@@ -4259,9 +4293,8 @@ LEITERN.push(
+@@ -4301,9 +4334,8 @@ LEITERN.push(
              sek: 45,
              pfad: ["scripts/werkbank.cjs", "save-server.js", "index.html", "stamm/gelaende-chunks.js", "stamm/feld-leben.js", "stamm/speicher-laden.js"],
              welt: [{ wort: "anfragen", ab: 1, was: "Anfragen im Netz-Mitschnitt" }],
@@ -472,7 +482,7 @@ index 8846812..b5415e7 100644
                  3: { soll: [{ wort: "draht_mb_bis_kontrolle", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert bis zur Kontrolle", feld: "preis" }] },
                  4: {
                      soll: [
-@@ -4291,9 +4324,6 @@ LEITERN.push(
+@@ -4333,9 +4365,6 @@ LEITERN.push(
                          " const teil = r._gelaende().ort.teil; return { sw, planet: r._planetSamen(), saat: r.state.worldMeta && r.state.worldMeta.seed, zeitMa: teil && Number.isFinite(teil.zeitMa) ? teil.zeitMa : 0 };"
                  );
                  L.zeile("Welt der Sitzung: " + JSON.stringify(w));
@@ -482,7 +492,7 @@ index 8846812..b5415e7 100644
                  await L.je(3, async () =>
                      L.leser(3, "der Draht bis zur Kontrolle am Dorf: netzMitschnitt zählt bis zur Kontrolle nur roh (bisK = Σ dataReceived, g6.js:1327), und der Kalt-Boot landet am Spawn, nie am Dorf (stamm/speicher-laden.js:296)")
                  );
-@@ -4510,13 +4540,23 @@ LEITERN.push(
+@@ -4553,22 +4582,37 @@ LEITERN.push(
      // ─────────── same.preis.zugang — Zugang mit fehlendem Sinn ───────────
      // Gezählt in der Welt: die Wahl der Farbsicht (FARBSICHT.arten bild-kosten.js:3043, `state.zugang` dirigent-kern.js:796), die
      // Untertitel-Tafel (UNTERTITEL werkstatt-hud.js:3160, `state.untertitel` dirigent-kern.js:793), die Belegung (DEFAULT_KEYBINDINGS
@@ -503,14 +513,16 @@ index 8846812..b5415e7 100644
      LEITERN.push(
          leiter({
              leiter: "same.preis.zugang",
--            sek: 15,
+-            sek: 30,
 -            pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
 +            sek: 45,
 +            pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "stamm/klang.js", "klang-core.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
              welt: [{ wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" }],
              bestehend: [1],
+-            seite: { ZUGANG_FARBE: ZUGANG.zugangFarbe, ZUGANG_GRENZEN: ZUGANG.zugangGrenzen, ZUGANG_TAFEL: JSON.stringify({ klassen: ZUGANG.ZUGANG_KLASSEN, sim: ZUGANG.MACHADO_DEUTAN, n: ZUGANG.ZUGANG_GRENZE_N }) },
              sprossen: {
-@@ -4525,6 +4565,12 @@ LEITERN.push(
+                 2: {
+                     soll: [
                          { wort: "delta_e_min", richtung: "≥", wert: 10, wortlaut: "Klassen-Grenzen ΔE ≥ 10 unter Deuteranopie", feld: "tiefe" },
                          { wort: "kosten_ms", richtung: "≤", wert: 0.1, wortlaut: "≤ 0,1 ms je Bild", feld: "preis" },
                      ],
@@ -523,7 +535,7 @@ index 8846812..b5415e7 100644
                  },
                  3: { soll: [{ wort: "bild_kosten_ms", richtung: "≤", wert: 0, wortlaut: "0 Bild-Kosten", feld: "preis" }] },
                  4: {
-@@ -4548,6 +4594,13 @@ LEITERN.push(
+@@ -4592,6 +4636,13 @@ LEITERN.push(
                      umfang: { verlangt: 5, einheit: "Sinn-Profile der Welt", wortlaut: "20 Aufgaben × 5 Sinn-Profile", feld: "tiefe" },
                  },
              },
@@ -537,7 +549,7 @@ index 8846812..b5415e7 100644
              lauf: async function zugangLauf(H, P, L) {
                  const w = await L.ev(
                      "const st = r.state, K = r.constructor, arten = K.FARBSICHT && K.FARBSICHT.arten ? [...K.FARBSICHT.arten] : [], U = K.UNTERTITEL || {};" +
-@@ -4557,6 +4610,65 @@ LEITERN.push(
+@@ -4601,6 +4652,65 @@ LEITERN.push(
                  );
                  L.zeile("Zugang der Welt: " + JSON.stringify(w));
                  const z = w.zugang || [];
@@ -603,13 +615,27 @@ index 8846812..b5415e7 100644
                  const profile = {
                      taub: w.zeilen > 0 ? 1 : 0,
                      farbschwach: w.arten.includes("deuteranopie") ? 1 : 0,
-@@ -4565,9 +4677,6 @@ LEITERN.push(
+@@ -4609,23 +4719,6 @@ LEITERN.push(
                      blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                  };
                  const n = Object.values(profile).reduce((s, x) => s + x, 0);
--                await L.je(2, async () =>
--                    L.leser(2, "ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (" + w.arten.join(" · ") + ") und " + w.zeilen + " Zeilen der Untertitel-Tafel")
--                );
+-                // S2 DER LESER (Mess-Welle 30.11.): dieselbe Messung wie spielgang.K4#2 (g5.js zugangFarbe in der Seite, zugangGrenzen in node —
+-                // EINE Quelle, hier an der echten GPU der Sitzung): das Ausgabe-Bild unter der Wahl „deuteranopie“, durch die Machado-Simulation
+-                // gesehen, min ΔE der Klassen-Grenzen mit ≥ ZUGANG_GRENZE_N Pixeln je Seite; die Kosten der Wahl je Bild misst die Probe nicht
+-                await L.je(2, async () => {
+-                    if (!w.zugang) return L.leser(2, "kein state.zugang in der Sitzung (stamm/dirigent-kern.js:796) — die Wahl der Farbsicht fehlt dem Stand");
+-                    const Z = H.seite.ZUGANG_TAFEL;
+-                    const f = await L.ev("return await (" + H.seite.ZUGANG_FARBE + ")(r, T, " + JSON.stringify(Z.klassen) + ");", 25);
+-                    const G = Object.fromEntries(f.gruppen.map((k) => [k, "^" + k + "$"]));
+-                    const g = H.seite.ZUGANG_GRENZEN(new Uint8Array(Buffer.from(f.deutan, "base64")), Buffer.from(f.teil, "base64"), f.gruppen, f.W, f.H, G, Z.sim).filter((x) => x.n >= Z.n);
+-                    L.zeile("zugang S2 Grenzen unter Deuteranopie: " + JSON.stringify(g) + " · Objekte " + JSON.stringify(f.objekte));
+-                    if (!g.length) return L.leser(2, "keine Klassen-Grenze mit ≥ " + Z.n + " Pixeln im Ausgabe-Bild " + f.W + "×" + f.H + " (Gruppen " + f.gruppen.join("/") + ", Objekte " + f.objekte.join("/") + ")");
+-                    const min = g.reduce((m, x) => (x.dE < m.dE ? x : m));
+-                    L.gemessen(2, { delta_e_min: min.dE, kosten_ms: null }, {
+-                        welt: { grenzen: g.length },
+-                        taeter: "ΔE min " + min.dE + " an " + min.grenze + " (" + g.length + " Grenzen, " + f.W + "×" + f.H + ", Wahl deuteranopie unter Machado) — die Farbsicht stamm/bild-kosten.js; die Kosten der Wahl je Bild ungemessen · Wahl " + w.arten.join(" · ") + " · " + w.zeilen + " Zeilen der Untertitel-Tafel",
+-                    });
+-                });
                  await L.je(3, async () =>
                      L.leser(3, "Ein-Hand: die Belegung trägt " + w.tasten + " Tasten für " + w.aktionen + " Aktionen (stamm/werkstatt-bauen.js:3615), die Zugangs-Wahl (" + z.join(" · ") + ", stamm/dirigent-kern.js:796) kennt kein Ein-Hand-Profil und keine Hilfe des Ziels; kein Läufer des v1-Pfads mit halbierter Tastenmenge (scripts/diag-v1-pfad.cjs:1 headless)")
                  );
