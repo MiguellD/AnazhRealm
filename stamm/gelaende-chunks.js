@@ -697,6 +697,59 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
+    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
+    // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
+    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
+    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
+    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
+    _schichtfolgeDerWelt(leser) {
+        const L = this._gelaende();
+        const teil = L.ort.teil;
+        const samen = this._planetSamen();
+        const lage = teil
+            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+            : this._planetAnker(leser).then((a) => ({
+                  breite: (a.breite * 180) / Math.PI,
+                  laenge: (a.laenge * 180) / Math.PI,
+                  zeitMa: 0,
+              }));
+        return lage.then((o) => {
+            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
+            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
+            if (!je.has(key)) {
+                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
+                je.set(
+                    key,
+                    Promise.all(
+                        globalThis.__gelaendeCore
+                            .schichtZeiten(o.zeitMa)
+                            .map((z) =>
+                                this._planetAuftrag(
+                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                                    leser
+                                )
+                            )
+                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                );
+            }
+            return je.get(key);
+        });
+    }
+    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
+    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen.
+    _schichtfolgeWort(S, x, y, z) {
+        const G = globalThis.__gelaendeCore;
+        const a = G.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => Math.round(Math.abs(t)).toLocaleString("de-DE");
+        const MILIEU = { meer: "Meer", wueste: "Wüste", land: "Sumpf" };
+        if (a.lage < 0) return `Die Grube steht im ${a.gestein} — älter als ${ma(a.alterMa)} Ma.`;
+        const l = S.lagen[a.lage];
+        const luecke = l.lueckeUnten
+            ? `; darunter fehlen ${ma(l.lueckeUnten.vonMa)}–${ma(l.lueckeUnten.bisMa)} Ma (${l.lueckeUnten.phasen.length} Phasen Abtrag)`
+            : "";
+        return `Die Grube steht im ${a.gestein} (${MILIEU[a.milieu]}), ${ma(a.alterMa)} Ma alt${luecke}.`;
+    }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
     // Geburts-Stand) → [{ name, offen, seitMs }]. Der Fund (GTX 1050, kalt, Kopf bf2b1a2f): ein spät geborener Faden (der
@@ -2151,8 +2204,7 @@ class AnazhRealm_gelaende_chunks {
 
     // Oberflächen-Höhe an (x,z): scannt von oben durchs Oberflächen-Band bis zur ersten Luft→Fest-
     // Grenze (Dichte > 0) — so sitzt Gras auch auf Überhängen auf der Kuppe. null ohne festes Terrain.
-    // `gewachsen`: dieselbe Säule ohne die Edits (der Leser ist `_gewachsenY`).
-    _voxelSurfaceY(x, z, gewachsen) {
+    _voxelSurfaceY(x, z) {
         const base = this.state.terrainBaseHeight || 0;
         // Scan-Bereich aus `_voxelChunkConfig` (eine Quelle): von knapp unter der Chunk-Decke bis knapp über
         // den Chunk-Boden; `-8`/`+12` sind die Marge, in der nie Terrain liegt.
@@ -2178,14 +2230,14 @@ class AnazhRealm_gelaende_chunks {
         let prevD = null; // Dichte der Luft-Probe 1.2 m darüber (null = Garantie-Luft, nicht gemessen)
         for (let y = top; y >= bottom; y -= 1.2) {
             if (y > skipAbove) continue; // Garantie-Luft — Probe gespart, Gitter unverändert
-            const d = this._fieldDensityAt(x, y, z, colCtx, gewachsen);
+            const d = this._fieldDensityAt(x, y, z, colCtx);
             const solid = d > 0;
             if (solid && prevAir) {
                 // DER NULLDURCHGANG statt des Gitterpunkts: die Oberfläche liegt zwischen der Fels-Probe y und
                 // der Luft-Probe y+1.2 — linear interpoliert wie die Marching-Cubes-Kante des Meshs. Der erste
                 // Fels-Gitterpunkt lag bis 1,2 m UNTER dem gezeichneten Boden (gemessen 01.10.: Haus, Tiere,
                 // Sonden-Kameras eingesunken; Kamera 0,5 m über dem Wert stand im Gelände).
-                const dLuft = prevD != null ? prevD : this._fieldDensityAt(x, y + 1.2, z, colCtx, gewachsen);
+                const dLuft = prevD != null ? prevD : this._fieldDensityAt(x, y + 1.2, z, colCtx);
                 // ÜBER EINEM KELLER (S4, `erdbauHohl`) ist die Dichte im Schritt nicht linear: der Boden des Hohlraums ist ein Knick
                 // (unter ihm die Dichte des Grunds, über ihm der Abstand zur nächsten Wand) — die Gerade durch die beiden Proben lag
                 // in der Sohle des Grabens 0,41 m über dem Boden, den das Feld trägt (49,956 statt 49,548). Dort halbiert die Suche den
@@ -2194,7 +2246,7 @@ class AnazhRealm_gelaende_chunks {
                     let [lo, hi, dLo, dHi] = [y, y + 1.2, d, dLuft];
                     for (let i = 0; i < 10; i++) {
                         const m = (lo + hi) / 2;
-                        const dm = this._fieldDensityAt(x, m, z, colCtx, gewachsen);
+                        const dm = this._fieldDensityAt(x, m, z, colCtx);
                         if (dm > 0) [lo, dLo] = [m, dm];
                         else [hi, dHi] = [m, dm];
                     }
@@ -2209,20 +2261,6 @@ class AnazhRealm_gelaende_chunks {
         return null;
     }
 
-    // DER GEWACHSENE BODEN (karte2.planet.zeit.archiv#5): die Oberfläche der Säule OHNE die Edits — die Tiefe einer Grube misst
-    // gegen ihn, nie gegen ihre eigene Sohle. Bis hier lasen Graben und Strata `_voxelSurfaceY` NACH dem Hieb: die Sohle war die
-    // Oberfläche (Heimat, Werkbank: eine Grube 17,5 m tief gab „glut“ statt Stein und nannte keine Lage der Schichtfolge). Ohne
-    // Edit an der Säule ist er die Oberfläche selbst (`jetzt`, kein zweiter Marsch).
-    _gewachsenY(x, z, jetzt) {
-        const meta = this.state.worldMeta;
-        const edits = meta && meta.voxelEdits;
-        if (!edits || !edits.length) return jetzt;
-        const G = globalThis.__gelaendeCore;
-        const k = G.editKarteSteht(this._editKarte, edits) ? this._editKarte : this._voxelEditKarte();
-        const am = G.editsAm(k, x, z);
-        return am && am.length ? this._voxelSurfaceY(x, z, true) : jetzt;
-    }
-
     // ===== FELD-NATIVE KOLLISION =====
     // Die Kollision LIEST das Dichtefeld direkt statt eine Dreiecks-BVH abzuleiten (reine Helfer; der
     // Kapsel-Controller `_stepCharacter` baut darauf). Das Feld ist KEIN SDF → Dichte nur als geklammerter
@@ -2232,9 +2270,9 @@ class AnazhRealm_gelaende_chunks {
     // Die kanonische Feld-Dichte für die Kollision: base (optional gehoistet) mit den Edits (`_mitEdits`, die Form des Kerns).
     // > 0 solide, ≤ 0 Luft/Wasser. Liest die Edits → ein gecarvter Tunnel ist SOFORT
     // begehbar (kein BVH-Rebuild, der heute teure Edit-Pfad).
-    _fieldDensityAt(x, y, z, ctx, gewachsen) {
+    _fieldDensityAt(x, y, z, ctx) {
         const base = ctx ? globalThis.__gelaendeCore.dichteBasis(x, y, z, ctx) : this._terrainBaseDensityAt(x, y, z);
-        const d = gewachsen ? base : this._mitEdits(base, x, y, z);
+        const d = this._mitEdits(base, x, y, z);
         // der Keller ist hohl (S4, `erdbauHohl`) — dieselbe Dichte wie `_terrainDensityAt`; ob die Spalte über einem Keller
         // steht, trägt ihr Kontext (`keller`, EINMAL je Spalte gefragt): die Probe des Heiß-Pfads `_voxelSurfaceY` zahlt einen
         // Blick (gemessen: getTerrainHeightAt 1,40 → 2,10 µs, als jede Probe die Lage des Erdbaus fragte)
@@ -3534,13 +3572,7 @@ AnazhRealm.FERN_FARBE = Object.freeze({
 // Der Samen-Baum (samen-core.js, Welle SAMEN) lädt vor jedem Kern: Wald, Wiese und das späte Fachwerk ziehen aus ihm.
 AnazhRealm.FADEN_QUELLE = Object.freeze({
     faden: "voxel-worker.js",
-    kerne: Object.freeze([
-        "vendor/simplex-noise.js",
-        "samen-core.js",
-        "phyto-core.js",
-        "hoehlen-core.js",
-        "gelaende-core.js",
-    ]),
+    kerne: Object.freeze(["vendor/simplex-noise.js", "samen-core.js", "phyto-core.js", "gelaende-core.js"]),
     // (leben · tetrapoda: der Gau-Faden, `_gauFrage` — das Gesetz der Zeit und der Jagd am Feld des Gaus)
     spaet: Object.freeze({
         // die Stoff-Zeile vor dem Fachwerk: sein Technik-Gesetz (TECHNIK) liest T_schmelz beim Namen (schmiede-core `STOFF_GESETZ`)

@@ -21,18 +21,15 @@ Bahn `gelaende-kern` · Zweig `gelaende-kern-1` · Basis main c14ec95b995856778d
 Chokepoint `felsLageO` → die Säule als Funktion der bereisten Geschichte (Episode → Lage mit Alter in Ma und Fazies, Lücke wo Land
 abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie Bank als einzige Wahrheit der Tiefe.
 
-## Geschnitten (Abgabe-Schub 1, Vorprüfung auf main c14ec95b)
+## Geschnitten (WIP, nicht abgegeben)
 
 - gelaende-core.js `schichtfolge(geschichte, teil)`: die bereiste Geschichte (planet-ort je 10 Ma ab −540 Ma) → Lagen mit Alter (Ma),
   Fazies, Gestein, Milieu; Abtrag frisst von oben, die Diskordanz trägt ihre Phasen. `schichtfolgeAn` (Tiefe → Lage) und
   `schichtfolgeBei` (die Bank-Fläche `s` des Fels-Gesetzes → Lage: Falte und Tal schneiden in die Zeit).
-- `schichtZeiten`/`schichtfolgeAus`: der Zeitplan der planet-ort-Fragen und ihr Abbild (Niederschlag aus `ortGesetz`, arid
-  < 250 mm nach Meigs 1953) — Spiel-Leser und Station rechnen über dieselbe Kern-Funktion.
-- Leser im Spiel: `_schichtfolgeDerWelt` (stamm/gelaende-chunks.js, Planet-Leser „Bohrung“; ein Bruch bleibt laut im Gedächtnis) und
-  das Graben unter 12 m (stamm/kampf.js) nennt Gestein, Alter und Lücke der Grube.
-- `hoehe()` nicht berührt: Heimat und Messorte byte-gleich.
+- Leser im Spiel: `_schichtfolgeDerWelt` (stamm/gelaende-chunks.js, Planet-Leser „Bohrung“) und das Graben unter 12 m
+  (stamm/kampf.js) nennt Gestein, Alter und Lücke der Grube.
 
-## Gemessen (Kopf 1, node, Samen anazh-standard — nicht die Heimat des Spiels; die Heimat liest `anazh-realm-seed`)
+## Gemessen (node, Samen anazh-standard)
 
 - Heimat-Anker 47,18° N / 41,46° O: 5 Lagen bis 181,9 Spiel-m (Dünensand −50…−32 Ma, Evaporit −60…−50 Ma, …), 3 Diskordanzen mit 18
   Abtragsphasen, darunter Grundgebirge 2 740 Ma.
@@ -41,221 +38,24 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 
 ## Gemessen (Spiel, Werkbank swiftshader, Heimat, Arbeitsbaum)
 
-- Leser `_schichtfolgeDerWelt("Bohrung")`: 55 planet-ort-Fragen im Planet-Arbeiter — kalt 9 421 ms (Arbeiter frisch), warm 374 ms,
-  danach 0 ms (Gedächtnis je Samen·Ort·Zeit). Heimat: Dünensandstein −40…−32 Ma über einer Lücke 540–40 Ma (29 Abtragsphasen), darunter Grundgebirge 2 616 Ma.
-- Was der Spieler sieht (der echte Grabe-Pfad `tryMouseBreak`, Blick senkrecht in die Grube, Heimat): ab 14 m Tiefe liest er im Chat
-  und im Feed über der Welt „Die Grube steht im Dünensandstein (Wüste), 32 Ma alt; darunter fehlen 540–40 Ma (29 Phasen Abtrag).“
-  (Sprach-Tafel `welt.grube.*`, de + en). Vorher (Kopf 23f0bf91): dieselbe Grube 17,5 m tief gab „glut“ und kein Wort — das Graben
-  maß die Tiefe gegen die eigene Sohle (`_voxelSurfaceY` nach dem Hieb); jetzt misst es gegen den gewachsenen Boden (`_gewachsenY`),
-  der Ertrag wird ab 14 m Stein. Das Bild ist im Container nicht schießbar (der GPU-Prozess stürzt bei jedem Werkbank-Start).
+- Leser `_schichtfolgeDerWelt("Bohrung")`: erster Lauf 9 421 ms (55 planet-ort-Fragen im Planet-Arbeiter), danach 0 ms (Gedächtnis je
+  Samen·Ort·Zeit). Heimat: Dünensandstein −40…−32 Ma über einer Lücke 540–40 Ma (29 Abtragsphasen), darunter Grundgebirge 2 616 Ma.
+- Was der Spieler sieht: wer unter 12 m gräbt, liest im Protokoll „Die Grube steht im Dünensandstein (Wüste), 32 Ma alt; darunter
+  fehlen 40–540 Ma (29 Phasen Abtrag).“ (Messort Heimat, Blick die Grube, Uhr gleich).
 - Stations-Kandidat (`cloud-post/gelaende-kern-1-station/`, Diff gegen Zweig `punkte-maschine` a8fa6792, Mess-Seite wörtlich, 22 410 ms):
   archiv#3 lagen3m 3 gegen episoden3m 1 → ROT · archiv#4 1 000 Säulen, 495 Lücken, 495 einer Phase zugeordnet (100 %) · archiv#5 152 von
   153 vergleichbaren Altern (99,3 %), 47 abgetragen beim Namen, 609 ms je Ort.
 
-## Geschnitten (Kopf 2 — das Buch der Schichten und Fossilien, GESETZBUCH-MODUS)
-
-- Eigener Gesetz-Kern schicht-core.js (`__schichtCore`, cores.manifest.json `schicht`, Vertrag docs/studio-vertrag.md): die Schichtfolge
-  zog aus gelaende-core.js aus (227 Zeilen → 0; Absenz-Grep `schichtfolge|SCHICHT_FAZIES` in gelaende-core.js = 0). Die Episode ist die
-  Bank in ihrer Lage (`schichtfolgeBei`: `lage:paket/bank`, Dauer `bankMa`, Band Vail et al. 1991 0,01–3 Ma).
-- DAS BUCH DER FOSSILIEN im selben Kern: `FOSSIL` (12 Kladen mit Reichweite nach ICS 2023 / Benton 1993, Artdauer nach Raup 1991 und
-  Stanley 1979, Fazies-Bindung nach Allison & Briggs 1991), `formenBaum(samen)` (der Baum der Formen des Planeten-Samens: je Klade drei
-  Linien aufeinander folgender Arten mit Vorfahr und Namen), `fossilBei(baum, lage, x, y, z)` (der Fund der Zelle: nur eine Art, die zum
-  Alter der Lage in ihrer Fazies lebte).
-- EIN Anschluss im Stamm: das Modul Gelaende/grube (stamm/gelaende-grube.js: `_schichtfolgeDerWelt`, `_schichtfolgeWort`, `_fossilAn`,
-  `_fossilWort`); das Graben (stamm/kampf.js) sagt nach dem Gestein den Fund in den Chat des Spielers (Sprach-Tafel `welt.grube.fund*`,
-  12 Kladen, de + en).
-- Prüfbühne worlds/schicht (eigenes Document, strikte CSP) mit Bild und Richter `npm run probe:schicht-buehne` (sieben Lehren, zwei
-  Selbsttests: die Episode ohne Bank, der gewürfelte Fund).
-
-## Gemessen (Kopf 2)
-
-- IM SPIEL (Werkbank swiftshader, frische Welt, Heimat `anazh-realm-seed`, der echte Grabe-Pfad `tryMouseBreak`): Messort X −38,5,
-  Z −68,5, Sohle 14 m — der Spieler liest „Fund im Dünensandstein: Trithetherium gormiensis (Säugetier), lebte vor 32.1–30.8 Ma,
-  ausgestorben.“ Vorher (Kopf 92e1f5a9): 0 Funde, 0 Gesetze.
-- Mess-Seite des Fossil-Kandidaten (12 963 ms kalt): S1 100 Funde, 100 im Baum (100 %), alle ausgestorben; S2 100 Aufschlüsse,
-  495 von 495 Paaren in der Folge (100 %), Erstauftreten je Klade 96,8 %.
-- Prüfbühne (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen); 328 438 Paare in 235 Aufschlüssen ohne umgekehrte
-  Reichweite; ROT ehrlich: Bank-Dauer im Vail-Band 74,6 % (Tiefsee außerhalb), 872 Fels-Bänke im Grundgebirge in 141 Grabungen
-  (Täter `felsLageO`).
-
-## Gemessen (Kopf 3 im Bau — die Erhaltung je Bauplan, fossil#5)
-
-- Das Buch trägt den Bauplan je Klade (schicht-core.js `FOSSIL`: hart · weich · pflanze; Qualle und Ringelwurm als Weichkörper der
-  Meere, Erhaltungs-Potential 0,02–0,03 gegen 0,4–0,95 der Hartteile; Band Allison & Briggs 1991, Schopf 1978).
-- IM SPIEL (Werkbank, Mess-Seite des Kandidaten S5, 13 896 ms die ganze Seite): 12 Land-Orte, 1 813 Funde über den Leser `_fossilAn`
-  — Erhaltung hart 1,676, weich 0,0555 → hart : weich 30,2 (Soll > 1, Band ≥ 10). Vorher: 0 (kein Bauplan im Buch).
-- Der Satz im Chat (#chat-output, de + en): „Seltener Fund im Tonstein: der Abdruck von Gorsulannelis ramiensis (Ringelwurm), lebte vor
-  207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts 62,69° / −159,94°).
-- Prüfbühne: hart : weich 27,8; Selbsttest „jede lebende Art gleich“ fällt auf 1,11.
-
-## Geschnitten und gemessen (Kopf 4 — das Buch der Höhlen, unterwelt#3)
-
-- hoehlen-core.js (`__hoehlenCore`, eigener Gesetz-Kern, Manifest, Vertrag): je Zelle 160 m ein Knoten unter der Basis; das Potential
-  des Wassers legt den Abfluss zum tiefsten Nachbarn fest (sonst die Quelle), Röhren 4,4–9 m stromauf → stromab, Hallen an Kreuzungen,
-  8 % Schleifen; unter weniger als 6 m Fels schließt der Gang. Bänder: Palmer 1991, Horton 1945/Strahler 1957, Ford & Williams 2007.
-- EIN Anschluss: gelaende-core `dichteSpalte` → `out.netz`, `dichteBasis` nimmt das Minimum mit dem Abstand zur Wand — Main
-  (index.html) und Boden-Faden (`FADEN_QUELLE.kerne`) rechnen dieselbe Funktion; ohne das Buch bricht die Dichte beim Namen.
-- Der Zugang: jede Quelle ist ein Ausgang — die Röhre steigt mit Steigung 0,5 (26,6°) in der besten von 8 Richtungen zur Fläche
-  (hoehlen-core `netzAusgang`, Radius 3 m, frei von der Decken-Regel); das Netz der Welt liest gelaende-core `hoehlenNetzDer` (die Fläche
-  ohne Erdbau, unter Wasser kein Ausgang) — dasselbe Netz schneidet die Dichte und misst die Station.
-- Gemessen im Spiel (Werkbank, Heimat, Spiel-Dichte `_fieldDensityAt`, je 2 m entlang jedes Gangs und Ausgangs: Fels bis 12 m unter
-  der Achse, Luft in 0,3 · 1,0 · 1,8 m): das System am Spawn plant 101,5 km (593 Knoten), **begehbar am Stück und von der Fläche
-  erreichbar 0 → 100,97 km** (607 von 610 Gängen offen, 43 von 54 Ausgängen begehbar, 179 Hallen, Durchmesser-Median 6,25 m, 54 227
-  Proben, 800 ms; Soll ≥ 10 km). Der Satz des Spielers: am Ausgang (1451, −112) an der Fläche 20 m steigt die Röhre 82 m hinab ins
-  System, das 101 km am Stück trägt. Der Schnitt der Spiel-Dichte zeigt Gang und Halle 80 m unter dem Hügel.
-- Prüfbühne worlds/hoehlen (node, 30 Saaten): System ≥ 10 km in 27 von 30 · Horton Rb 4,33 · Gefälle p95 0,62 % · Durchmesser
-  Median 6,1 m · Schleifen 8,4 % — alle GRÜN; Selbsttests (kein Abfluss, wilde Höhe, feste Röhre) fallen beim Namen.
-- Stations-Kandidat unterwelt S3 im Ordner cloud-post/gelaende-kern-1-station (Diff am Zweig `punkte-maschine` Kopf 98e0b61f: apply OK).
-
-## Geschnitten und gemessen (Kopf 4 — die Fährte, fossil#3)
-
-- Das Buch der Fossilien tritt die Fährte (schicht-core.js `faehrteVon`, `faehrteLesen`): Säuger (4 Füße, Hüfte 0,1–1,2 m) und
-  Dinosaurier (2 Füße, 0,5–3,5 m) hinterlassen im Dünensandstein in der Hälfte der Funde eine Fährte statt Knochen, gelegt vom EINEN
-  Gang-Gesetz der lebenden Tiere (tetrapoda-core `gangSchritt` bei Fr 0,25 in der Schwere der Welt); Bänder Alexander 1976, Lockley
-  1991, Thulborn 1990. Der Anschluss: stamm `_fossilAn` reicht `_gangZeile(false)`, das Wort der Grube liest den Schritt an den Siegeln.
-- IM SPIEL (Werkbank, Mess-Seite des Kandidaten S3 wörtlich, 7 119 ms die ganze Seite): 100 Fährten um die Heimat (Säugetier im
-  Dünensandstein 40–32 Ma), Abweichung gegen den lebenden Gang p95 **0 → 4,33 %** (Soll ≤ 10 %; vorher keine Fährte). Der Satz
-  (#chat-output, de + en) am Messort X 85, Y 90, Z −35: „Fährte im Dünensandstein: 24 Trittsiegel von Trithetherium gormiensis
-  (Säugetier), lebte vor 32.1–30.8 Ma — Schritt 0.79 m an den Siegeln gemessen, Hüfte 0.58 m, im Schritt.“
-- Prüfbühne worlds/schicht: 990 Fährten (740 Säuger, 250 Dinosaurier), 95 % ≤ 4,20 %; Selbsttest „fester Schritt“ fällt auf 357,8 %.
-
-## Das Paket zu Kopf 4 (Kopf 5, nach dem Wort des Koordinators 12:27 und 13:03)
-
-- **Bild, Höhle (Dreier):** cloud-post/gelaende-kern-1-bild/hoehle-dreier.png — Referenz Jomblang-Höhle (landschaftsform #9, Thomas
-  Fuhrmann, CC BY-SA 4.0) ↔ Spiel vorher (main ff161c95) ↔ Spiel nachher (Kopf 4): derselbe senkrechte Schnitt der Spiel-Dichte
-  `_fieldDensityAt` von der Quelle (1393, −21, −54) zum Ausgang (1451, 20, −112), 162 m × 85 m, Raster 0,5 m, in zwei Werkbänken.
-  Vorher nur die Rausch-Höhle (Luft unter Fels 422 m²), nachher steigt die Röhre von der Quelle zur Fläche (906 m²).
-- **Bild, Fährte (Paar):** cloud-post/gelaende-kern-1-bild/faehrte-paar.png — Grabungsfeld 60 m × 60 m um den Messort, je Säule der
-  erste Fund bis 10 m: vorher 0 (main kennt `_fossilAn` nicht), nachher 647 Fährten · 603 Knochen; dazu die 24 Siegel der Fährte am
-  Messort (X 85, Z −35, 4 m tief) und der Satz im Chat. Kein Dreier: im Bestand fehlt das Foto der Fährte im Aufschluss.
-- **Die Richter-Zahl (Mess-Seite der Kandidaten wörtlich, Werkbank am Kopf):** unterwelt#3 systemKm ungemessen („kein
-  Höhlensystem“) → 100,97 (Soll ≥ 10) · fossil#3 faehrteAbwProzent ungemessen („keine Fährte“) → 4,33 (Soll ≤ 10).
-- **Was am Foto steht und im Spiel fehlt — das nächste Teilsystem beim Namen:** die Einsturz-Doline mit senkrechtem Lichtschacht
-  (heute ist der Ausgang eine gerade Rampe mit 26,6°), der Höhlenbach am Grund des Gangs, Tropfstein; an der Fährte das Trittsiegel
-  als Relief in der Bank-Fläche (heute liest der Spieler die Fährte als Wort beim Graben).
-- **Befund am Apparat (eine Zeile):** kein `:bild`- oder `:echt`-Tor zeigt Höhle oder Fossil am echten Gerät (die vorhandenen: Wasser,
-  Tag-Achse, Frost, Kamera, Tier-Gang, Licht) — Ziel: ein Echt-Tor der Höhlen-Sicht (noch ohne Namen in package.json: der Blick durch den Ausgang ins System an der GPU);
-  bis dahin trägt der Ruf gate:hoehlen-sicht (Null-Renderer, Spiegel Main ↔ Faden) und das Bild hier.
-
-## Die Heilung zu Kopf 5 (Kopf 6, nach dem Rot des Automaten 14:59)
-
-K8 (gate:koerper-stand) fiel an Kopf 5: die Hang-Suche `__weltOrt` (scripts/lib/welt-orte.cjs) fand bei (−355, −1236) eine
-Höhlen-Mündung (das Netz bricht durch die Fläche, hoehlen-core `netzAusgang`, Rampe 26,6°) — das Gesetz sagt dort 3,1°, der Boden
-26,1°, der Fuß fand keinen Hang, sondern den Mund. Die Wurzel: das Prädikat `hang` verlangt jetzt, dass der Boden der fünf Proben das
-Gesetz IST (`_voxelSurfaceY` = `_terrainMacroSurfaceY` auf 5 cm) — eine Mündung ist Höhle wie der Fels darüber, nie ein Hang. Gemessen:
-K8 Hang fein p95 15,2 → 4,7 cm (Ort jetzt (−526, −853)); gate:kamera-laub, gate:werk-im-wasser, gate:welt-boot, playtest grün am Kopf;
-gate:chunk-satz (AWAIT 300 s) und gate:takt T18 rot wie auf main ff161c95 (byte-gleich, im Container).
-
-## Die Wurzel von archiv#3 und dem Höhlen-Netz nach Gestein (unterwelt#4–#6)
-
-Beide brauchen die Schichtfolge der Welt im Boden, bevor der erste Chunk steht: archiv#3 die Oberkante des Grundgebirges im
-Fels-Gesetz (`felsLageO`, gelaende-core.js, Vertex im Arbeiter und Fein-Term im Shader), das Höhlen-Netz das Gestein im Höhlen-Band
-(Karst nur in Karbonat und Evaporit). Heute kennt die Welt ihre Schichtfolge erst über den Planet-Faden (`_schichtfolgeDerWelt`,
-kalt 9,4 s, warm 374 ms), und der Stand des Boden-Arbeiters trägt kein Feld dafür: `applyStateSnapshot` in voxel-worker.js kopiert
-Feld für Feld (seed, ort, erbgut, …) — die Datei führt die Bahn saaten-sitzung-1. Ohne dieses Feld wären Main und Arbeiter
-ungleich (der Spiegel von gate:hoehlen-sicht (a) fiele). Der Schnitt: die Schichtfolge der Welt als Teil des Welt-Stands (ein Feld im
-Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Netz nach Gestein.
-
-## Kopf 7 — die Heilung von Kopf 6 (Koordinator 17:24: „Kopf 7 heilt das an der Wurzel, VOR dem Buch der Krater")
-
-Die Kreatur-Linse Teil 2, Probe `tagesbudget` (`node scripts/diag-kreatur-takt.cjs --proben tagesbudget`, node, nacheinander):
-
-| Stand | Bär ruhen · nahrung · ziehen | Wolf ruhen · ziehen |
-|---|---|---|
-| main ff161c95 (Basis von Kopf 6, GRÜN) | 0,457 · 0,396 · 0,147 | 0,595 · 0,405 |
-| Kopf 6 9d37fa51 (ROT, zweimal gleich im Automaten) | 0,303 · 0,266 · 0,431 | 0,412 · 0,588 |
-| Kopf 7 (Kopf 6 + Heilung, auf main abb95ad5) | 0,457 · 0,396 · 0,147 | 0,595 · 0,405 |
-
-Der Täter (gelesen, nicht geraten): der erste Bär (Fluss bei (−228,8, −254,5)) zieht zum Anker 2,2 km nördlich; sein Kurs führt
-genau auf den Ausgang der Höhle bei (−238, −202) (hoehlen-core `netzAusgang`). Dort trug die Röhre ein 2,5 m dickes Dach (46,0–48,6 m
-über dem Grund 39,7) — zwischen den Proben 6 und 9 m von `_kreaturUnterFels` (stamm/wasser-hydro.js): der Bär hielt die Zelle für
-Himmel, trat unter das Dach, stand rundum „unter Fels“ und kam 72–82 Spielstunden weder vor noch seitlich hinaus. Ohne das Netz
-(`out.netz = null`) liest Kopf 6 grün — der Täter ist das Netz an der Mündung, nicht der Bär.
-
-Das EINE Gesetz, drei Leser derselben Wurzel:
-- DER LEIB BLEIBT UNTER DEM HIMMEL (stamm/wasser-hydro.js `_creatureGroundY`, `_kreaturBlickVoraus`): Revier, Wasser und Ziel liest
-  das Tier an der Fläche; der Schritt aus freiem Himmel unter Fels ist Wand. `_kreaturUnterFels` probt jetzt im Schritt des
-  Säulen-Scans (2,5 … 13,3 m je 1,2 m statt fünf Proben): jedes Dach, das der Scan sieht, trifft eine. Die Ebene der Wand steht quer zur
-  Richtung in das Dach (`_kreaturDachRichtung`, die Außen-Normale des Felds) — der Leib gleitet längs des Dach-Rands, nie darunter.
-- DER WEG UM DIE WAND (stamm/kreatur-verhalten.js `_creatureCharacterWander`): das Wandern liest das EINE Umweg-Gesetz des Ziels
-  (`_kreaturUmwegSeite`, tetrapoda `UMWEG_GESETZ`/`umwegSeite`) — kein Zwilling; vorher hielt das Wandern keinen Umweg.
-- DER WEG DORTHIN TRÄGT (hoehlen-core.js `netzSpalte`/`netzDichte`): trägt über dem Ausgang weniger als `decke` (6 m) Fels, ist sein
-  Dach eingebrochen — eine offene Kluft mit senkrechten Wänden bis zum Portal (Einsturz-Eingang, Ford & Williams 2007). Vorher stand
-  die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängender Brücke.
-- DAS REVIER LIEST STEHENDE WAHRHEIT (stamm/kreatur-leben.js `_kreaturRevierSteht`, wie `_bestandBereit`): die Heilung des Eingangs
-  verschob den Takt des Fadens, und der Playtest (G) fiel (2 Invarianten ROT) — sein Bär (−120 m vor dem Spieler, Leine 939 m) legte
-  den Anker nach (1289, −2) statt (350, 811): an 5 von 26 Revier-Proben las `_bodenKlasseAt` „kein Fluss“, weil die Hydro-Kacheln
-  östlich noch im Faden standen (gelaende-core `hydroRegion` antwortet dann aus der Heimat). Gemessen: mit dem alten hoehlen-core
-  ankert er bei (350, 811), mit dem neuen bei (1289, −2) — der Unterschied ist die Bereitschaft der Kacheln, nicht der Fels. Schnitt:
-  der Anker legt sich erst, wenn die Kacheln bis 2,4 Leinen stehen — bis dahin ist er FREI (das Tier zieht in der Leine und liest
-  keine Klasse); jeder Slot hält sie danach über 1,2 Leinen (wasser-halter), fiel eine, steht das Tier, bis sie wieder steht
-  (`AnazhRealm.REVIER_WAHRHEIT` legen 2,4 · halten 1,2). Ein Stillstand schon beim Warten aufs Legen fiel in gate:kreatur-takt
-  `windwahl` (die Jagden rechnen ohne Pause: das Kitz stand eingefroren, die Nase roch 0 statt 28 Witterungen; mit dem freien Anker 19, Soll > 0). Nachher: Anker (350, 811) wie main, Playtest 0 Invarianten
-  ROT. Dieselbe Reichweite liest die Probe `tagesbudget` für ihre Kacheln vor dem ersten Takt (vorher Abstand + 1 Leine: der Tag
-  rechnet ohne Pause, die Kacheln dahinter kamen nie, der Anker legte sich auch dort über „kein Fluss“) — das Soll unberührt;
-  mit dem Wartegesetz und der alten Reichweite stand der Bär bei 0,304 · 0,265 · 0,431 und Fuchs und Wolf „ziehen 1“ (die
-  Tiere standen den Tag lang), mit der Reichweite des Gesetzes bei 0,457 · 0,396 · 0,147 und Wolf 0,595 · 0,405.
-- Bild (Dreier): cloud-post/gelaende-kern-1-bild/eingang-dreier.png — Referenz Škocjan-Höhlen (Bogen fossil-aufschluss-hoehle #17,
-  Kanal 10–60 m breit, > 140 m hoch, xiquinhosilva, CC BY 2.0) ↔ Schnitt der Spiel-Dichte (`_terrainDensityAt`, Raster 0,5 m,
-  60 m × 45 m) an der Mündung (−238, −202) vorher (Kopf 6) ↔ nachher: die Brücke 1 m unter der Fläche fällt, die Kluft steht offen.
-- Der Satz des Spielers am Messort: an der Mündung (−238, −202) steht die Höhle als offene Kluft im Hang; der Bär vom Fluss geht an
-  ihrem Rand vorbei nach Norden und ruht am Abend, statt unter ihrem Dach zu stehen.
-- `hoehe()` nicht berührt (gelaende-core.js byte-gleich zu Kopf 6): Heimat und Messorte auf vier Dezimalen gleich.
-
-## Kopf 8 im Bau — der Hang und der Gipfel (Koordinator 20:13 und 20:28)
-
-- **Der Stein liegt im Raum (der Hang am Dorf, 20:13: „Fels-Textur in Fallrichtung gezogen“):** `schuttKornO` (gelaende-core.js,
-  der Detail-Term des Schutts im Boden-Shader) legte die Zellen der Steine in die Waagerechte (x, z) — der Hang zog jeden Stein um
-  1/cos θ in die Falllinie. Jetzt 27 Raum-Zellen (x, y, z), die Fläche schneidet sie. Gemessen (Halbwerts-Länge der
-  Autokorrelation längs : quer): 42° 1,356 → 1,012 · 60° 2,021 → 1,03 · 75° 3,94 → 1,013; die Ebene hält Mittel 0,465 → 0,464,
-  σ/Mittel (2 m) 0,789 → 0,749, Halbwert 0,210 → 0,213 m. Linse: gate:gelaende-realismus „Korn am Hang“, Selbsttest „der Stein in
-  der Waagerechten“ fällt ROT (1,326 / 1,982). WIP a318add3 ruft `bild:dorf@0.5`.
-- **Der Gipfel ist ein Schnee-Schleier (20:28: „EINE hellgraue Rausch-Fläche“):** gemessen am Gesetz (node, Heimat): der Gipfel
-  (−433,6, −3146,4) steht 172,2 m über dem Meer, im Band der Schneegrenze 140 … 185 m (gelaende-core `SCHNEE`); `schnee()` gibt dort
-  den ANTEIL 0,20 · 0,26 · 0,36 · 0,48 · 0,76 an fünf Punkten des Gipfels, und die Boden-Farbe mischt ihn als Schleier über die
-  Wiese (voxel-worker.js:3882 `mix(P.schnee, G.schnee(…))`, Stamm `_bodenFarbeAt` gelaende-boden.js:3045). Die Natur legt den Anteil
-  als FLECKEN (die Lehre des Schutts am Steilen, `hangSchutt`: „nie als grauer Schleier“) — Schnee in Mulden und am Nordhang, dazwischen
-  Rasen, Schutt und Fels. Der Schnitt braucht ZWEI Fragen an den Kern: den Anteil (die Waldgrenze liest ihn, voxel-worker.js:1954
-  `waldSchnee` → phyto-core `forestWaldgrenze`, Schwelle 0,1) und den Fleck (die Farbe). Beide Leser im Faden rufen heute dieselbe
-  Funktion `G.schnee`; voxel-worker.js gehört der Bahn saaten-sitzung-1 (für mich nur lesen). Bitte an den Koordinator: die Zeile
-  voxel-worker.js:3882 liest `G.schneeFleck` — der Kern-Teil (`schneeFleck`, die Flecken nach dem Quantil wie `hangSchutt`, und der
-  Spiegel `_bodenFarbeAt`) kommt in DEMSELBEN Kopf, sobald die Zeile freigegeben ist; ohne sie wäre der Stamm ein Zwilling des Fadens.
-
-## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
-
-Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
-(25 Welten: d/D 0,172, Rand 85,7 %, fünf Mutanten fallen beim Namen), der Station-Kandidat einschlag S1 (Näpfe mit Rand 0 → 43
-in 9 Welten) und das Dreierbild stehen im Stand `krater-stand`; sie ziehen nach archiv#3 als eigener Kopf ein.
-
-archiv#3 in node (Koordinator 16:55, ≤ 10 min): die Grabung 3 m an der Heimat-Stufe (−7833, −6968) liegt im Grundgebirge (2 616 Ma,
-Tiefe 659 m unter dem Datum; die Schichtfolge der Heimat trägt 1 Lage, 9,4 m): Lagen 3 gegen Episoden 1 → liest NICHT. Zeit: die
-Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s (Deckel 25 s). archiv#3 ist der nächste Kopf.
-
 ## Offen (mit Adresse)
 
-- archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
-  Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
-  Der nächste Kopf (Koordinator 16:55): das Grundgebirge massig im Fels-Gesetz über die Schichtfolge als Teil des Welt-Stands (Wurzel oben).
-- Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
-  fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
-  planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
-  (1120, −419) nicht zum Bild (Umstellen > 400 s) — kein Messort sieht einen Napf (buehne sieht D 215 m in 921 m, 27° seitlich).
+- archiv#3: die Bank des Fels-Gesetzes ist noch keine Episode (gelaende-core.js `felsLageO`, auch WGSL) — 3 Lagen je Episode in 3 m.
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
-- fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
+- fossil#1–#6: kein Stammbaum im Kern (`leben.evolution.stammbaum`); die Station sucht Szenen-Objekte namens „fossil“.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
-- unterwelt#4–#6: der Höhlen-Typ je Gestein und Lösungsmittel (#4, #6) braucht die Schichtfolge im Arbeiter-Stand (siehe Wurzel);
-  #5 (System ≥ 100 km in ≥ 20 % der Karst-Saaten) braucht Karst-Saaten — die Heimat plant 101,5 km, ohne Gestein ist keine Saat Karst.
-- fossil#4: die Leitart an getrennten Küsten braucht die Paläo-Lage des Orts (planet-core `planetOrtDerZeit`); die Antwort des
-  Planet-Fadens (voxel-worker.js `planetOrtAuftrag`, Bahn saaten-sitzung-1) trägt sie nicht.
+- unterwelt#3–#6: das Höhlen-Netz 10 km ist nicht gebaut (die Höhle bleibt das Rausch-Band in `dichte`).
 - Station nicht gefahren: der Läufer der Liste im Zweig `punkte-maschine` verlangt den Spiel-Klon (im Container 115 s ohne Urteil).
 
 ## Status
 
-Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte, Zugang an den Quellen) und die Fährte im Buch der
-Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
-von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
-Vorprüfung 7 im Zweig `gelaende-kern-1` (die Heilung von Kopf 6 an `tagesbudget`; auf main abb95ad5953307d60c442740d59257d74d3b62dc) ·
-als nächstes: archiv#3 (das Grundgebirge massig, ein Leser der Lagen als Funktion), danach das Buch der Krater aus `krater-stand` · buchbar: planet.geologie.unterwelt#3,
-leben.evolution.fossil#3 (Vorprüfung 4 und 5); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
-fossil#4 · Karte 2 gebucht 179 von 1 718 · ZWISCHENSTAND.
+ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: keine.

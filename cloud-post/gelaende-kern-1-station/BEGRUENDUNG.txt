@@ -7,12 +7,9 @@ Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (gi
    die der Boden der Welt zeichnet. Kein Soll und kein Richter-Text geändert.
 
 2. S3–S5 urteilten mit festen „nicht"-Sätzen, gleich was die Welt trug. Sie lesen jetzt die Schichtfolge über den EINEN Leser des
-   Spiels (stamm `_schichtfolgeDerWelt` → schicht-core `schichtfolgeAus`, das Buch der Schichten `__schichtCore`; für fremde Orte dieselbe Kern-Funktion an denselben
+   Spiels (stamm `_schichtfolgeDerWelt` → gelaende-core `schichtfolgeAus`; für fremde Orte dieselbe Kern-Funktion an denselben
    planet-ort-Antworten — kein zweiter Rechenweg):
    - S3: Lagen (felsLage Paket/Bank) gegen Episoden der Schichtfolge in der Grabung 3 m an der Heimat-Stufe → lagenJeEpisoden.
-     Die Episode ist seit Kopf 2 die Bank in ihrer Lage (schicht-core `schichtfolgeBei`: `lage:paket/bank`, Dauer `bankMa` =
-     Mächtigkeit ÷ Stauchung ÷ Rate der Fazies); die Prüfbühne worlds/schicht urteilt, dass die Dauer eine Sequenz 3.–5. Ordnung ist
-     (Vail et al. 1991: 0,01–3 Ma; node 92,5 % von 3 854 Proben, Median 0,5 Ma, außerhalb nur Tiefsee) — Bild schicht-buehne.png.
    - S4: 1 000 Zufallssäulen (±10 km) bis ins Grundgebirge; jede Diskordanz (`lueckeUnten`) gegen die Geschichte des Ankers, die
      die Station SELBST fragt (planet-ort an `_planetAnker`): jede Phase liegt in der Lücke, der Planet trug zu ihrem Beginn Land, und
      „hebung" ↔ orogenAktiv → lueckenTrefferProzent.
@@ -24,7 +21,7 @@ Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (gi
      Die Klasse „meer/wueste/land" bleibt.
    - archiv `sek` 32 → 45 (die Seite misst S1–S5 in 22,4 s auf swiftshader in der Cloud).
 
-3. Wände: der Läufer der Liste (Zweig `punkte-maschine`) NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
+3. Wände: `node punkte.cjs liste` NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
    nach 115 s ohne Urteil ab) — der Vor-Richter fährt sie. Deckel ≤ 60 s: die Mess-Seite der Leiter (Seite `w`) 22 410 ms in der
    Werkbank am Arbeitsbaum (swiftshader). Kein Fächer im Kern.
 
@@ -33,78 +30,3 @@ Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidat
    S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
    S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
 Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).
-
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Stations-Kandidat gelaende-kern-1 — leben.evolution.fossil S1, S2, S3, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-leben.js,
-Basis 3b87aa27968b; die Datei ist dort seit a8fa6792 unverändert). Diff: k2-leben.fossil.diff (git apply --check: OK).
-
-1. S1/S2/S5 zählten Szene-Objekte namens „fossil“ und urteilten mit „keine Fossilien“. Sie lesen jetzt den EINEN Leser des Spiels:
-   stamm/gelaende-grube.js `_fossilAn` (schicht-core `fossilBei` an der Lage der Schichtfolge der Welt `_schichtfolgeDerWelt`),
-   denselben, den das Graben ruft (stamm/kampf.js → `_fossilWort`, der Satz im Chat des Spielers). Kein Soll, kein Richter-Text geändert;
-   `taeter` und `leser` nennen die neue Quelle. Ohne `_fossilAn` (alter Kopf) bleibt der alte Weg mit „nicht“.
-   - S1: Säulen ±2 km um den Spieler, je 1 m von 12 bis 40 m, bis 100 Funde; jeder Fund gegen den Baum der Formen des Planeten-Samens
-     (schicht-core `formenBaum(_planetSamen()).art(id)`: die Art steht im Baum und lebte zum Alter der Stelle) → imBaumProzent;
-     der Zeuge nennt Proben, Kladen und wie viele ausgestorben sind.
-   - S2: ein Aufschluss = eine Säule mit ≥ 2 Funden verschiedenen Alters (je 0,5 m von 1 bis 40 m), bis 100; je Paar (oben, unten)
-     bricht die Folge, wo die tiefere Form erst erscheint, nachdem die obere ausstarb (umgekehrte Reichweite, Shaw 1964) →
-     superpositionProzent; die strengere Folge des Erstauftretens je Klade steht im Zeugen (erstauftretenProzent).
-   - S5: Land-Orte des Planeten (die Lage-Punkte der Kugel wie archiv S5, planet-ort), je Ort die Schichtfolge über dieselbe
-     Kern-Funktion wie die Welt (schicht-core `schichtfolgeAus` an den Antworten von `schichtZeiten`), 10 Säulen bis ins Grundgebirge,
-     je 0,5 m der EINE Leser `_fossilAn`; je Fund die lebende Gemeinschaft an seiner Stelle (`formenBaum().artenBei` zum Alter in der
-     Fazies, je Art gleich): erwartet je Bauplan ihr Anteil, gefunden der Fund → Erhaltungs-Anteil = gefunden ÷ erwartet,
-     hartZuWeich = hart ÷ weich. Bis 12 Orte oder 12 s. Der Bauplan ist Gesetz des Buchs (schicht-core `FOSSIL.kladen[].bauplan`:
-     hart · weich · pflanze; Qualle und Ringelwurm als Weichkörper der Meere).
-   - S3 (Kopf 4): Säulen ±2 km um den Spieler, je 0,5 m bis 40 m, der EINE Leser `_fossilAn`, bis 100 Fährten (schicht-core
-     `fossilBei` → `faehrteVon`: das Tier mit Füßen — Säuger und Dinosaurier, `FOSSIL.kladen[].fuesse`/`huefteM` — tritt in der Düne
-     seine Spur mit dem Gang der Welt, tetrapoda-core `gangSchritt` an `_gangZeile(false)`). Die Station misst an den SIEGELN: der
-     Schritt = je Fuß der mittlere Abstand seiner Siegel, der Fußfall = der Versatz je Fuß gegen Fuß 0 in Anteilen des Zyklus; beides
-     gegen den LEBENDEN Gang derselben Hüfte bei der Froude-Zahl des Gehens (Alexander 1976: Fr ≈ 0,25; die Folge seiner Gangart, der
-     Zweibeiner wechselt die Füße) → je Fährte die größere Abweichung, faehrteAbwProzent = p95. Der Zeuge: Zahl der Fährten, Spanne der
-     Hüften (m), Schritt- und Fußfall-p95, Kladen. Ohne Fährte bleibt der alte Satz mit „nicht“.
-   - fossil `sek` 10 → 40 (kalt fragt `_schichtfolgeDerWelt` 55 planet-ort-Antworten: 13,0 s in der frischen Werkbank; S5 bis 12 s).
-
-Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, frische Welt, Mess-Seite des Kandidaten wörtlich, 12 963 ms kalt):
-   S1 funde 100 · imBaum 100 → imBaumProzent 100 · Proben 5 148 · 1 Klade (Säugetier im Dünensandstein 40–32 Ma) · ausgestorben 100.
-   S2 aufschluesse 100 · paare 495 · Folge 495 → superpositionProzent 100 · erstauftretenProzent 96,8.
-   S5 (Lauf 3, frische Werkbank, ganze Seite 13 896 ms) 12 Orte · 1 813 Funde · hart 1 771 auf 1 057 erwartet (1,676) · weich 42 auf
-      756 erwartet (0,0555) → hartZuWeich 30,17 (Soll > 1; das Band Allison & Briggs 1991 ≥ 10). Der Satz des Spielers am Leser
-      (`_fossilWort` → `_spielerSagt`, #chat-output): „Seltener Fund im Tonstein: der Abdruck von Gorsulannelis ramiensis (Ringelwurm),
-      lebte vor 207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts
-      62,69° / −159,94°, X −1 500, Z −1 500, 15 m).
-   S3 (Kopf 4, Werkbank swiftshader, ganze Seite des Kandidaten wörtlich 7 119 ms warm) 100 Fährten (Säugetier, Hüften 0,10–1,11 m)
-      → faehrteAbwProzent 4,33 (Soll ≤ 10) · Schritt p95 0,84 % · Fußfall p95 4,33 %; dieselbe Seite S1 100/100 · S2 495/495 ·
-      S5 30,2. Vorher: 0 Fährten („keine Fährte“). Der Satz des Spielers am Leser (`_fossilWort`, Messort X 85, Y 90, Z −35 am Spawn):
-      „Fährte im Dünensandstein: 24 Trittsiegel von Trithetherium gormiensis (Säugetier), lebte vor 32.1–30.8 Ma — Schritt 0.79 m an
-      den Siegeln gemessen, Hüfte 0.58 m, im Schritt.“
-Prüfbühne worlds/schicht (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen, 10 345 ausgestorben); 100 % von 328 438
-Paaren in 235 Aufschlüssen (Erstauftreten je Klade 99,09 %); Erhaltung hart : weich 27,8 (11 492 harte Funde auf 7 045 erwartet,
-277 weiche auf 4 724). Selbsttests: der gewürfelte Fund fällt auf 71,3 %; der Fund ohne Erhaltung (jede lebende Art gleich) fällt auf
-1,11 — über dem Soll > 1 der Station, darum urteilt die Bühne am Band ≥ 10.
-Prüfbühne, die Fährte (Kopf 4): 990 Fährten (740 Säuger, 250 Dinosaurier) — 95 % ≤ 4,20 % (Schritt im Mittel 0,37 %, Fußfall 2,07 %);
-Selbsttest: der feste Schritt (die Spur ohne Hüfte) fällt auf 357,8 %.
-
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Stations-Kandidat gelaende-kern-1 — planet.geologie.unterwelt S3 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
-Basis 5ec900380d6a29c758da0bf8d9a0db04abe9be15). Diff: k2-planet.unterwelt.diff (git apply --check am pm-Kopf: OK; unabhängig von
-k2-planet.archiv.diff, beide gelten nebeneinander).
-
-1. S3 urteilte mit dem festen Satz „kein Höhlensystem“. Die Welt trägt jetzt das Buch der Höhlen (hoehlen-core.js `__hoehlenCore`):
-   je Zelle 160 m ein Knoten unter der Basis, der Abfluss zum tiefsten Nachbarn im Potential des Wassers (sonst die Quelle), Röhren
-   4,4–9 m, Hallen an Kreuzungen, Ausgänge an den Quellen (die Röhre steigt mit 26,6° zur Fläche). Die Dichte des Bodens liest es an
-   EINER Stelle (gelaende-core `dichteSpalte` → `dichteBasis`), in Main und Boden-Faden dieselbe Funktion.
-2. S3 misst jetzt am Spiel: das Netz der Welt über gelaende-core `hoehlenNetzDer` (dasselbe, das die Dichte schneidet), das längste
-   System in ±8 Zellen um den Spieler; je 2 m entlang jedes Gangs und jedes Ausgangs die Dichte, die das Spiel meshet
-   (stamm/gelaende-chunks.js `_fieldDensityAt`): Fels unter dem Boden (≤ 12 m unter der Achse — die Halle), Luft 0,3 · 1,0 · 1,8 m
-   darüber. Begehbare Gänge vereinen sich zu Stücken; `systemKm` ist das längste Stück, das ein begehbarer Ausgang mit der Fläche
-   verbindet. Ohne `hoehlenNetzDer` (alter Kopf) bleibt der alte Satz mit „nicht“. Kein Soll, kein Richter-Text geändert; `taeter`
-   und `leser` nennen die neue Quelle; unterwelt `sek` 28 → 34 (S3 0,8 s in der Werkbank).
-3. „unklar“ (Höhlenplan-Statistik im Band realer Systeme): die Prüfbühne worlds/hoehlen urteilt sie an 30 Saaten — Verzweigungs-
-   Verhältnis nach Strahler Median 4,33 (Horton 1945 3–5), Durchmesser Median 6,1 m (Palmer 1991 1–10 m), Gefälle p95 0,62 %
-   (Ford & Williams 2007 ≤ 1 %), Schleifen 8,4 % (Verästelungs-Höhle); im Zeugen der Station der Durchmesser-Median des Systems.
-
-Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, Spieler am Spawn, S3-Code des Kandidaten wörtlich, 800 ms):
-   systemKm 100,97 (Soll ≥ 10) · Plan 101,47 km · 593 Knoten · 610 Gänge, 607 begehbar · 54 Quellen, 54 Ausgänge, 43 begehbar ·
-   179 Hallen · Durchmesser-Median 6,25 m · 54 227 Proben. Bild: der Schnitt der Spiel-Dichte (hoehlen-schnitt-spiel.png: Gänge und
-   Halle in y = −20 m, Längsschnitt 80 m unter dem Hügel) und die Prüfbühne (hoehlen-buehne.png, 5 von 5 Lehren GRÜN).
-Der Satz des Spielers am Messort: am Ausgang (1451, −112) an der Fläche 20 m steigt die Röhre 82 m hinab ins System, das 101 km
-   am Stück trägt.

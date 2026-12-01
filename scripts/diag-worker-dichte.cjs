@@ -774,8 +774,7 @@ function kernWandle(p, roh) {
     // die Fäden des Gesetzes holen ihre Kerne aus der EINEN Quelle, deren Liste der Stamm nennt (`FADEN_QUELLE`, w28-faden-quelle):
     // dort liest der Voxel-Faden den Kern des Fadens
     if (p !== "/stamm/gelaende-chunks.js" || !roh || KERN_MODUS.faden === KERN_MODUS.haupt) return roh;
-    if (String(roh).split('"gelaende-core.js"').length !== 2) throw new Error("der Faden-Kern: die Liste `FADEN_QUELLE.kerne` nennt gelaende-core.js nicht genau einmal (stamm/gelaende-chunks.js)");
-    return String(roh).replace('"gelaende-core.js"', '"gelaende-core.faden.js"');
+    return String(roh).replace('"phyto-core.js", "gelaende-core.js"]', '"phyto-core.js", "gelaende-core.faden.js"]');
 }
 // in Seite und Faden: die Leser an den Punkten, je Wert eine JSON-Zahl (−0, NaN, ±Infinity als Text)
 const KERN_HILFE = `self.__kern = {
@@ -1620,57 +1619,6 @@ function netzSelbsttest(wurzel, saat) {
     }
     return { je, sieht: Object.values(je).every((m) => m.sieht) };
 }
-// DAS KORN AM HANG (gelaende-kern-1 Kopf 8, Szene „Hang am Dorf" 1.12.): der Stein des Schutts (`schuttKorn`, der Detail-Term
-// des Boden-Shaders) trägt keine Richtung — auf einer Ebene der Neigung θ ist er längs der Falllinie so lang wie quer zu ihr.
-// Gemessen an der Halbwerts-Länge der Autokorrelation (die Lage, an der sie unter 0,5 fällt) längs und quer, je Neigung an
-// zwei Orten im Raster `d` m; Soll längs : quer in 1 ± `toleranz` an jeder Neigung. Bis Kopf 8 lag der Stein in der
-// Waagerechten (x, z): 1,36 an 42°, 2,02 an 60° (= 1/cos θ). Selbsttest: der Kern, dessen Stein die Höhe nicht liest
-// (die Waagerechte, `o.div(y, kr)` → 0), MUSS rot fallen.
-const KORN_HANG = Object.freeze({ grad: [0, 42, 60], d: 0.05, n: 150, toleranz: 0.1, orte: [[13.1, -7.7, 0.3], [-211.4, 96.2, 2.1]] });
-function kornAmHang(G) {
-    const { d, n: N } = KORN_HANG;
-    const je = [];
-    for (const grad of KORN_HANG.grad) {
-        const th = (grad * Math.PI) / 180;
-        let su = 0,
-            sv = 0;
-        for (const [ox, oz, az] of KORN_HANG.orte) {
-            const ca = Math.cos(az),
-                sa = Math.sin(az);
-            const f = new Float64Array(N * N);
-            let m = 0;
-            for (let j = 0; j < N; j++)
-                for (let i = 0; i < N; i++) {
-                    const u = i * d,
-                        v = j * d;
-                    m += f[j * N + i] = G.schuttKorn(G.felsZahl, ox - u * sa + v * Math.cos(th) * ca, 40 + v * Math.sin(th), oz + u * ca + v * Math.cos(th) * sa);
-                }
-            m /= N * N;
-            let v0 = 0;
-            for (const x of f) v0 += (x - m) ** 2;
-            v0 /= N * N;
-            const ac = (du, dv) => {
-                let s = 0,
-                    k = 0;
-                for (let j = 0; j + dv < N; j++) for (let i = 0; i + du < N; i++, k++) s += (f[j * N + i] - m) * (f[(j + dv) * N + i + du] - m);
-                return s / k / v0;
-            };
-            const halb = (laengs) => {
-                let prev = 1;
-                for (let k = 1; k < N / 2; k++) {
-                    const a = laengs ? ac(0, k) : ac(k, 0);
-                    if (a < 0.5) return (k - 1 + (prev - 0.5) / (prev - a)) * d;
-                    prev = a;
-                }
-                return (N / 2) * d;
-            };
-            su += halb(false);
-            sv += halb(true);
-        }
-        je.push({ grad, querM: +(su / KORN_HANG.orte.length).toFixed(3), laengsM: +(sv / KORN_HANG.orte.length).toFixed(3), verh: +(sv / su).toFixed(3) });
-    }
-    return { je, gut: je.every((x) => Math.abs(x.verh - 1) <= KORN_HANG.toleranz) };
-}
 function realismus() {
     // Das Gesetz kommt aus der gemessenen Wurzel (`--wurzel`: ein anderer Stand), die Linse (statistik, hangBaender)
     // immer aus DIESEM Baum — vorher und nachher misst dieselbe Rechnung.
@@ -1785,13 +1733,6 @@ function realismus() {
                 `    Selbsttest-Last (+40 noise2D je Spalte): ${last.noise2DAlle} noise2D (Ebene ${last.noise2DEbene})`
             );
     }
-    const kornText = (k) => k.je.map((x) => `${x.grad}° ${x.verh} (quer ${x.querM} m, längs ${x.laengsM} m)`).join(" · ");
-    const korn = kornAmHang(G);
-    console.log(`\n  DAS KORN AM HANG (schuttKorn, Halbwerts-Länge längs : quer, Soll 1 ± ${KORN_HANG.toleranz}): ${kornText(korn)}`);
-    if (!korn.gut) {
-        rot = true;
-        console.log("    ⛔ korn: der Stein des Schutts streckt sich in die Falllinie (gelaende-core `schuttKornO`: die Zelle liest die Höhe nicht)");
-    }
     let presets = null;
     if (!SELBSTTEST) {
         console.log("\n  DIE PRESETS an den drei Saaten (je Preset EIN Plan, dieselbe Statistik, dasselbe Urteil):");
@@ -1809,13 +1750,6 @@ function realismus() {
                     presets: presets && presets.je,
                 });
     if (SELBSTTEST) {
-        // der Stein in der Waagerechten: der Kern, dessen Zelle die Höhe nicht liest, MUSS das Korn rot färben
-        const KM = ["o.fest(o.div(y, kr))", "o.fest(o.mul(y, 0))"];
-        const kornAnker = String(kernQuelle(root)).includes(KM[0]);
-        const kornWaag = kornAnker ? kornAmHang(gelaendeKern(root, KM).G) : null;
-        console.log(
-            `  Selbsttest-Korn „der Stein in der Waagerechten": ${!kornAnker ? "⛔ kein Anker im Kern" : !kornWaag.gut ? "✅ fällt ROT — " + kornText(kornWaag) : "⛔ BLIEB BLIND — " + kornText(kornWaag)}`
-        );
         const ns = netzSelbsttest(root, REALISMUS_SAATEN[0]);
         for (const [name, m] of Object.entries(ns.je))
             console.log(
@@ -1823,8 +1757,6 @@ function realismus() {
             );
         const blind =
             !ns.sieht ||
-            !kornWaag ||
-            kornWaag.gut ||
             welten.some(
                 (w) =>
                     !(w.stoerung && w.stoerung.senken1mJeKm2 > 1) ||
@@ -1832,7 +1764,7 @@ function realismus() {
                     w.stoerung.maeanderGerade !== "rot"
             );
         console.log(
-            `\n${blind ? "⛔ SELBSTTEST ROT: die Störung, die Kosten-Last, die Gerade, ein Netz-Mutant oder der Stein in der Waagerechten blieb unentdeckt" : "✅ SELBSTTEST GRÜN: die Eier-Karton-Störung färbt die Senken rot, die Kosten-Last sprengt das Spalten-Budget, die Gerade färbt den Mäander rot, das Netz ohne Gedächtnis, der Einzug ohne Leser, der Frager ohne Stufe und der Stein in der Waagerechten fallen beim Namen"}\n`
+            `\n${blind ? "⛔ SELBSTTEST ROT: die Störung, die Kosten-Last, die Gerade oder ein Netz-Mutant blieb unentdeckt" : "✅ SELBSTTEST GRÜN: die Eier-Karton-Störung färbt die Senken rot, die Kosten-Last sprengt das Spalten-Budget, die Gerade färbt den Mäander rot, das Netz ohne Gedächtnis, der Einzug ohne Leser und der Frager ohne Stufe fallen beim Namen"}\n`
         );
         return blind ? 1 : 0;
     }

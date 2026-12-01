@@ -193,6 +193,13 @@ function messortePruefen(h) {
         // DAS GEHOBENE AUGE (`auge` m, same.massstab.spanne#1): der Ort steht über dem Leib — `werkbank umstellen` hebt das Auge über
         // das Verb `steigen` (`augeHoehe`) und bricht laut, steht es in der Welt nicht auf dieser Höhe über dem Grund
         if (o.auge !== undefined && !(Number.isFinite(o.auge) && o.auge > 0)) f.push(`${o.id}: auge ist keine Höhe über dem Grund (m > 0)`);
+        // DER BODEN UNTER DER DECKE (`boden` m, planet.geologie.unterwelt): der Ort steht in der Höhle — der Spieler tritt auf diese Höhe
+        // statt auf die oberste Fläche der Säule (`_voxelSurfaceY` läse das Dach über dem Gang); `werkbank umstellen` bricht laut, steht
+        // er dort nicht. DER NICK (`nickGrad`, Grad, + hebt den Blick): die Neigung des Auges am Ort, sonst waagrecht
+        if (o.boden !== undefined && !(Number.isFinite(o.boden) && o.anlauf === undefined && !o.ortPose))
+            f.push(`${o.id}: boden ist keine Höhe (m) eines Orts ohne Anlauf und Plan-Pose`);
+        if (o.nickGrad !== undefined && !(Number.isFinite(o.nickGrad) && Math.abs(o.nickGrad) < 89))
+            f.push(`${o.id}: nickGrad ist kein Winkel (|°| < 89)`);
         if (g !== undefined && (!g || !/^dorf \d+ \d+$/.test(g.wort) || !xz(g.anker)))
             f.push(`${o.id}: gruendung ohne wort „dorf <same> <häuser>" oder anker [x, z]`);
         if (g !== undefined && !(Array.isArray(o.bahn) && o.bahn.length > 1 && o.bahn.every(xz) && (o.ortPose || `${o.bahn[0]}` === `${o.spieler}`)))

@@ -46,10 +46,6 @@
             "zweck": "Messung: führt vehicle-core im vm mit eingeschmuggelten Tätern aus (G9 die Zeit-Achse: Lasur, Antrieb der Stufe, Schnitt der Flanke)",
             "datei": 1
         },
-        "scripts/diag-hoehlen-buehne.cjs": {
-            "zweck": "Messung: führt hoehlen-core im vm aus (die Prüfbühne des Buchs der Höhlen), dazu mit den drei Mutanten des Netzes (kein Abfluss · wilde Höhe · feste Röhre), die beim Namen an ihren Lehren fallen",
-            "datei": 1
-        },
         "scripts/diag-kamera-laub.cjs": {
             "zweck": "Struktur: A/B an einem anderen Stamm (KAMERA_LAUB_STAMM)",
             "stamm": 1

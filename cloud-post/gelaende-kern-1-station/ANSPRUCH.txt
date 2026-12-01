@@ -1,2 +1,0 @@
-karte2.planet.geologie.unterwelt#3
-karte2.leben.evolution.fossil#3

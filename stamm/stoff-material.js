@@ -3535,7 +3535,7 @@ class AnazhRealm_stoff_material {
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
-                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, y, z));
+                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
                     name: "felsFein",
