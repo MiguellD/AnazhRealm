@@ -10870,7 +10870,7 @@
   },
   "karte2.leben.evolution.bauplan": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.bauplan#1 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.bauplan#2 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#2 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#3 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#3 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#4 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#4 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#5 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#5 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#6 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.bauplan#1 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#1 gtx: ROT: S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 95 % gegen Soll ≥ 95 % ✓ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täter: stamm/koerper-leib.js _buildCreatureGroup (5 Dials — der Raum der Genome) an c14ec95b · karte2.leben.evolution.bauplan#2 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#2 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#3 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#3 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#4 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#4 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#5 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#5 gtx: ungemessen (R10) · karte2.leben.evolution.bauplan#6 radeon: ungemessen (R10) · karte2.leben.evolution.bauplan#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.bauplan#1",
@@ -10886,10 +10886,10 @@
      "id": "karte2.leben.evolution.bauplan#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 95 % gegen Soll ≥ 95 % ✓ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täter: stamm/koerper-leib.js _buildCreatureGroup (5 Dials — der Raum der Genome)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 95 % gegen Soll ≥ 95 % ✓ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täter: stamm/koerper-leib.js _buildCreatureGroup (5 Dials — der Raum der Genome)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -10986,7 +10986,7 @@
   },
   "karte2.leben.evolution.erbe": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 ekRegression 0,54 gegen Soll 0,2–0,8 ✓ · generationen 13 gegen Soll ≥ 10 ✓ · Zeuge: Geburten im Zeitraffer, Kind mit Eltern; Mutante „Erbe aus“ → ≈ 0 an 2d6a0447 gtx — offen: karte2.leben.evolution.erbe#1 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#2 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.erbe#3 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#3 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#4 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#4 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#5 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#5 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#6 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 ekRegression 0,54 gegen Soll 0,2–0,8 ✓ · generationen 13 gegen Soll ≥ 10 ✓ · Zeuge: Geburten im Zeitraffer, Kind mit Eltern; Mutante „Erbe aus“ → ≈ 0 an 2d6a0447 gtx — offen: karte2.leben.evolution.erbe#1 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#2 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#2 gtx: ROT: S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spieltage 1 gegen Soll ≥ 1 ✓ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herde 3–7) / stamm/kreatur-leben.js (ein Tier trägt nur bs) an c14ec95b · karte2.leben.evolution.erbe#3 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#3 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#4 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#4 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#5 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#5 gtx: ungemessen (R10) · karte2.leben.evolution.erbe#6 radeon: ungemessen (R10) · karte2.leben.evolution.erbe#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.erbe#1",
@@ -11021,10 +11021,10 @@
      "id": "karte2.leben.evolution.erbe#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spieltage 1 gegen Soll ≥ 1 ✓ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herde 3–7) / stamm/kreatur-leben.js (ein Tier trägt nur bs)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spieltage 1 gegen Soll ≥ 1 ✓ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herde 3–7) / stamm/kreatur-leben.js (ein Tier trägt nur bs)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.leben.evolution.erbe#3",
@@ -11102,7 +11102,7 @@
   },
   "karte2.leben.evolution.fossil": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.fossil#1 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.fossil#2 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#2 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#3 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#3 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#4 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#4 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#5 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#5 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#6 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.fossil#1 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein) an c14ec95b · karte2.leben.evolution.fossil#2 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#2 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#3 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#3 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#4 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#4 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#5 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#5 gtx: ungemessen (R10) · karte2.leben.evolution.fossil#6 radeon: ungemessen (R10) · karte2.leben.evolution.fossil#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.fossil#1",
@@ -11118,10 +11118,10 @@
      "id": "karte2.leben.evolution.fossil#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -11469,7 +11469,7 @@
   },
   "karte2.leben.evolution.muster": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.muster#1 radeon: ungemessen (R10) · karte2.leben.evolution.muster#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.muster#2 radeon: ungemessen (R10) · karte2.leben.evolution.muster#2 gtx: ungemessen (R10) · karte2.leben.evolution.muster#3 radeon: ungemessen (R10) · karte2.leben.evolution.muster#3 gtx: ungemessen (R10) · karte2.leben.evolution.muster#4 radeon: ungemessen (R10) · karte2.leben.evolution.muster#4 gtx: ungemessen (R10) · karte2.leben.evolution.muster#5 radeon: ungemessen (R10) · karte2.leben.evolution.muster#5 gtx: ungemessen (R10) · karte2.leben.evolution.muster#6 radeon: ungemessen (R10) · karte2.leben.evolution.muster#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.muster#1 radeon: ungemessen (R10) · karte2.leben.evolution.muster#1 gtx: ROT: S1 Umfang nicht erzeugbar: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generationen trägt der Takt nicht: die Probe rafft ≈ 25 je Lauf · dGroesseMit -0,07 gegen Soll < 0 ✓ · gegenlauf 0,034 gegen Soll > 0 ✓ · generationen 20 gegen Soll ≥ 1000 ✗ · Täter: stamm/kreatur-leben.js _creatureNaturalBirth (kein Erbe der Größe) an c14ec95b · karte2.leben.evolution.muster#2 radeon: ungemessen (R10) · karte2.leben.evolution.muster#2 gtx: ungemessen (R10) · karte2.leben.evolution.muster#3 radeon: ungemessen (R10) · karte2.leben.evolution.muster#3 gtx: ungemessen (R10) · karte2.leben.evolution.muster#4 radeon: ungemessen (R10) · karte2.leben.evolution.muster#4 gtx: ungemessen (R10) · karte2.leben.evolution.muster#5 radeon: ungemessen (R10) · karte2.leben.evolution.muster#5 gtx: ungemessen (R10) · karte2.leben.evolution.muster#6 radeon: ungemessen (R10) · karte2.leben.evolution.muster#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.muster#1",
@@ -11485,10 +11485,10 @@
      "id": "karte2.leben.evolution.muster#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generationen trägt der Takt nicht: die Probe rafft ≈ 25 je Lauf · dGroesseMit -0,07 gegen Soll < 0 ✓ · gegenlauf 0,034 gegen Soll > 0 ✓ · generationen 20 gegen Soll ≥ 1000 ✗ · Täter: stamm/kreatur-leben.js _creatureNaturalBirth (kein Erbe der Größe)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generationen trägt der Takt nicht: die Probe rafft ≈ 25 je Lauf · dGroesseMit -0,07 gegen Soll < 0 ✓ · gegenlauf 0,034 gegen Soll > 0 ✓ · generationen 20 gegen Soll ≥ 1000 ✗ · Täter: stamm/kreatur-leben.js _creatureNaturalBirth (kein Erbe der Größe)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -11585,7 +11585,7 @@
   },
   "karte2.leben.evolution.stammbaum": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.stammbaum#1 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.stammbaum#2 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#2 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#3 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#3 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#4 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#4 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#5 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#5 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#6 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#6 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#7 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.stammbaum#1 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#1 gtx: ROT: S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tetrapoda-core.js GATTUNGEN (kein Baum des Samens) an c14ec95b · karte2.leben.evolution.stammbaum#2 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#2 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#3 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#3 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#4 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#4 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#5 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#5 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#6 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#6 gtx: ungemessen (R10) · karte2.leben.evolution.stammbaum#7 radeon: ungemessen (R10) · karte2.leben.evolution.stammbaum#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.stammbaum#1",
@@ -11601,10 +11601,10 @@
      "id": "karte2.leben.evolution.stammbaum#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tetrapoda-core.js GATTUNGEN (kein Baum des Samens)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tetrapoda-core.js GATTUNGEN (kein Baum des Samens)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -11871,7 +11871,7 @@
   },
   "karte2.leben.evolution.zivilisation": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 rEltern 0,212 gegen Soll > 0 ✓ · scheuDelta 19,84 gegen Soll > 0 ✓ · Zeuge: Tiere mit ihrer Fluchtdistanz an 2d6a0447 gtx — offen: karte2.leben.evolution.zivilisation#1 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#2 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.evolution.zivilisation#3 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#3 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#4 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#4 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#5 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#5 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#6 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#6 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#7 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 rEltern 0,212 gegen Soll > 0 ✓ · scheuDelta 19,84 gegen Soll > 0 ✓ · Zeuge: Tiere mit ihrer Fluchtdistanz an 2d6a0447 gtx — offen: karte2.leben.evolution.zivilisation#1 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#2 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#2 gtx: ROT: S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herdengröße fest) an c14ec95b · karte2.leben.evolution.zivilisation#3 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#3 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#4 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#4 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#5 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#5 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#6 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#6 gtx: ungemessen (R10) · karte2.leben.evolution.zivilisation#7 radeon: ungemessen (R10) · karte2.leben.evolution.zivilisation#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.zivilisation#1",
@@ -11906,10 +11906,10 @@
      "id": "karte2.leben.evolution.zivilisation#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herdengröße fest)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herdengröße fest)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.leben.evolution.zivilisation#3",
@@ -37459,7 +37459,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 414,
+  "konsum": 420,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37591,10 +37591,10 @@
    "karte2.same.kopplung.zeitreise#3 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3244
+  "ohne": 3238
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-12-01T00:09:14.199Z",
+ "zeit": "2026-12-01T00:15:34.264Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
