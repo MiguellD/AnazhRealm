@@ -35,6 +35,12 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
   Jahren — das Bild kommt vom Gerät (GPU-Probe), Messname `dreier welt`.
 - Offen als nächstes Buch: die Technik als DING in der Welt (Werkzeug, Maschine, Bau, Verfahren je Technik, Funktion von Jahr und
   Saat) — heute trägt die Welt die Technik nur als Stand des Plans und als Bauweise der Häuser (8 Techniken im Bild), Messname `technik.S3 dinge`.
+- Täter-Zahl des Buchs (node, Kopf a46efcdd): **9 von 157 Techniken** zeigen auf ein Ding der Welt — alle über das Haus (`kulturTechnik`
+  der 32 Kulturen: zimmerei, kalkmoertel, ziegelei, lehmbau, stahlbeton, stahlbau, kupfer; `TECHNIK.rolle`: eisen → schmiede, stahl → halle).
+  Die Welt baut schon 199 Dinge in 18 Arten (174 `PRESETS` = spec/asset-contract/v1/golden/recipes.json, dazu 25 Pflanzen und Steine) —
+  ungebunden an eine Technik: das Fahrzeug (8 Rezepte, die Epoche 0–5 von schlitten −5000 bis zukunft 2150, `vehicle-core.js:5962`), die
+  Schmiede (23 Waffen und Werkzeuge), die Werkstatt-Stationen (esse, webstuhl, drehbank … `stamm/bau-vorlagen.js:1415`), die Ausstattung
+  (brunnen, laterne …). Der Schnitt gehört an EINE Quelle: je Technik ihr Ding als Rezept eines Studios (Art + Rezept), nie ein neues Asset.
 
 ## Ehrlich offen (Grund · Messname)
 - **Der Stand je Baujahr** (T6): 24 Bauten an Orten von 1950 tragen eine Technik, die am Ort erst nach ihrem Baujahr ankam. Grund: solange der Ort ohne Jahr die Gegenwart trägt (GOLDEN), bricht der Stand je Baujahr die Stetigkeit des Wachstums (W1 0,57); er fällt erst, wenn der Ort ohne Jahr ebenfalls je Baujahr baut — ein Vertrags-Akt am Golden mit Los-Versatz, nicht in diesem Kopf. Messname `T6 baujahr`.
