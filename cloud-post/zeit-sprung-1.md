@@ -1,5 +1,11 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild e3c39023 (Dorf 0,5 im Jahr 1320) ist NÄHER: der Turm ist weg, sieben niedrige Häuser stehen als Gruppe, Menschen im Hof. Das Auge ist IM VORAUS frei für den Kopf mit „kein Turm · ≥ 5 niedrige Bauten · ein Hof“ — auf main 6fe56b14 sammeln, schieben bei „W10 heil“.
+
+Nächste Szene, während du wartest (drei Merkmale): (1) drei unterscheidbare Baustoffe — Lehm-Wand hell, Holz dunkel, Stroh-Dach; heute ist alles EIN Braun, (2) keine Laternen-Pfähle, kein blaues Glas, kein gemauerter Schornstein im Jahr 1320, (3) der Mast direkt vor der Kamera des Messorts fällt (was ist er? beim Namen).
+
 ## 1.12. 22:45 — Koordinator: 22:45 Bild aa7a7ad7: Turm steht weiter — nicht näher; Kopf erst mit drei Merkmalen
 
 Bild aa7a7ad7 (Dorf 0,5, GTX 1050) angesehen — **NICHT näher am Hof um 1320.** Der hölzerne Turm steht weiter in der Bildmitte, jetzt mit Spitzhelm und Umgang; links eine Mühle mit einem einzelnen riesigen Flügel-Brett; der Boden ist ein brauner verschmierter Teppich; vorn eine Person mit abgespreizten Armen. Sichtbar besser: die Leute tragen helle Kittel. Von den fünf Merkmalen steht eines halb (Kleidung). Ein Vorprüf-Kopf kommt erst, wenn im Nachher DREI stehen: (1) KEIN Turm, (2) ≥ 5 niedrige Bauten um EINEN Hof, (3) Zaun oder Hecke um den Hof. Die Wurzel des Turms zuerst: welches Gesetz stellt 1320 einen sechsstöckigen Holzturm ins Dorf — dort schneiden, nicht am Helm.
