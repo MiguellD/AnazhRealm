@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- DIE PRÜFBÜHNE DES BUCHS DES GEFECHTS (gefecht-core.js, rollen-menge — Meisterkarte 2 mensch.macht.krieg): die Draufsicht
+             eines Gefechts, wie der Kern es schreitet (`gefechtAufstellung` → `gefechtSchritt`), und die Lehre über viele Gefechte
+             (`gefechtLauf` → `gefechtLinse`). Kein eigenes Gesetz: die Bühne liest NUR den Kern. Die Szene in der Adresse:
+             ?szene=zehn|hang|flanke&same=n&t=s (t: die Uhr, bis zu der die Bühne schreitet und hält — das Beweisbild). -->
+        <title>Prüfbühne Gefecht</title>
+        <style>
+            :root {
+                --grund: #f4f1ea;
+                --tinte: #222;
+                --a: #2f5d8a;
+                --b: #a63d2f;
+                --matt: #8a8a8a;
+            }
+            body {
+                margin: 0;
+                background: var(--grund);
+                color: var(--tinte);
+                font: 14px/1.4 system-ui, sans-serif;
+            }
+            header {
+                padding: 10px 16px;
+                display: flex;
+                gap: 12px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            canvas {
+                display: block;
+                width: 100%;
+                max-width: 900px;
+                margin: 0 auto;
+                background: #fff;
+            }
+            #lehre {
+                padding: 8px 16px;
+                max-width: 900px;
+                margin: 0 auto;
+                white-space: pre-wrap;
+                font-family: ui-monospace, monospace;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <strong>Das Buch des Gefechts</strong>
+            <select id="szene">
+                <option value="zehn">krieg#2 — zehn gegen zehn (Moral, Flucht)</option>
+                <option value="hang">krieg#3 — je 50, die Seite 0 hält den Hang</option>
+                <option value="flanke">krieg#4 — je 50, fünf in der Flanke der Seite 0</option>
+            </select>
+            <label>Same <input id="same" type="number" value="1" min="1" style="width: 5em" /></label>
+            <button id="neu">neu</button>
+            <span id="uhr"></span>
+        </header>
+        <canvas id="c" width="900" height="560"></canvas>
+        <div id="lehre"></div>
+        <script src="../../samen-core.js?v=18.546.480"></script>
+        <script src="../../gefecht-core.js?v=18.546.480"></script>
+        <script>
+            "use strict";
+            const GC = globalThis.__gefechtCore;
+            const JE = { n: 50, kraft: 1, rolle: "angreifer" };
+            const SZENEN = {
+                zehn: { seiten: [{ n: 10, kraft: 1, rolle: "angreifer" }, { n: 10, kraft: 1, rolle: "verteidiger" }], opt: {} }, // prettier-ignore
+                hang: { seiten: [Object.assign({ haelt: true }, JE), JE], opt: { hoehe: (x, z) => -0.3 * z } },
+                flanke: { seiten: [JE, Object.assign({ flanke: 5 }, JE)], opt: {} },
+            };
+            const q = new URLSearchParams(location.search);
+            const $ = (id) => document.getElementById(id);
+            $("szene").value = SZENEN[q.get("szene")] ? q.get("szene") : "zehn";
+            $("same").value = q.get("same") || 1;
+            const halt = q.has("t") ? Number(q.get("t")) : null;
+            const cv = $("c"),
+                g = cv.getContext("2d");
+            const FARBE = ["#2f5d8a", "#a63d2f"];
+            let G = null,
+                S = null,
+                m = 10;
+
+            function zeichne() {
+                const W = cv.width,
+                    H = cv.height;
+                g.fillStyle = "#fff";
+                g.fillRect(0, 0, W, H);
+                // das Gelände: der Hang als Höhenlinien (je 1 m)
+                if (S.opt.hoehe) {
+                    g.strokeStyle = "#e3dccb";
+                    for (let z = -60; z <= 60; z += 1 / 0.3) {
+                        const y = H / 2 + z * m;
+                        g.beginPath();
+                        g.moveTo(0, y);
+                        g.lineTo(W, y);
+                        g.stroke();
+                    }
+                }
+                for (const k of G.k) {
+                    const x = W / 2 + k.x * m,
+                        y = H / 2 + k.z * m,
+                        z = GC.ZUSTAND[k.zustand];
+                    g.globalAlpha = z === "entkommen" ? 0.25 : 1;
+                    if (z === "tot") {
+                        g.strokeStyle = "#111";
+                        g.lineWidth = 2;
+                        g.beginPath();
+                        g.moveTo(x - 4, y - 4);
+                        g.lineTo(x + 4, y + 4);
+                        g.moveTo(x + 4, y - 4);
+                        g.lineTo(x - 4, y + 4);
+                        g.stroke();
+                        continue;
+                    }
+                    g.fillStyle = z === "wund" ? "#8a8a8a" : FARBE[k.seite];
+                    g.beginPath();
+                    g.arc(x, y, Math.max(3, m * 0.35), 0, 2 * Math.PI);
+                    if (z === "flieht") {
+                        g.lineWidth = 2;
+                        g.strokeStyle = FARBE[k.seite];
+                        g.stroke();
+                    } else g.fill();
+                    if (z === "steht") {
+                        g.strokeStyle = "#000";
+                        g.lineWidth = 1;
+                        g.beginPath();
+                        g.moveTo(x, y);
+                        g.lineTo(x + k.blick[0] * m * 0.8, y + k.blick[1] * m * 0.8);
+                        g.stroke();
+                    }
+                }
+                g.globalAlpha = 1;
+                const A = GC.gefechtAkte(G);
+                $("uhr").textContent =
+                    "Uhr " + G.t.toFixed(1) + " s · " + A.seiten.map((s, i) => `Seite ${i}: steht ${s.steht} · flieht ${s.flieht} · wund ${s.wund} · tot ${s.tot} · entkommen ${s.entkommen}`).join(" — ") + (G.ende ? " · Ende: " + (A.sieger >= 0 ? "Seite " + A.sieger + " siegt" : "beide weichen") : ""); // prettier-ignore
+            }
+
+            function neu() {
+                S = SZENEN[$("szene").value];
+                G = GC.gefechtAufstellung(Number($("same").value) >>> 0, S.seiten, S.opt);
+                // der Maßstab aus der Aufstellung: die Linien und der Anfang der Flucht im Bild
+                const x = Math.max(...G.k.map((k) => Math.abs(k.x))) + 4,
+                    z = GC.GEFECHT_GESETZ.formation.fernM / 2 + 8;
+                m = Math.min(cv.width / (2 * x), cv.height / (2 * z));
+                if (halt != null) {
+                    while (!G.ende && G.t < halt) GC.gefechtSchritt(G, GC.GEFECHT_GESETZ.ende.dt);
+                    zeichne();
+                    document.body.dataset.bereit = "1";
+                }
+            }
+            function takt() {
+                if (G && !G.ende && halt == null) GC.gefechtSchritt(G, GC.GEFECHT_GESETZ.ende.dt);
+                if (G) zeichne();
+                requestAnimationFrame(takt);
+            }
+            // die Lehre über viele Gefechte (wie gate:gefecht, mit weniger Gefechten): die Toten des Siegers und des Besiegten
+            function lehre() {
+                const akten = [];
+                for (let s = 1; s <= 100; s++) akten.push(GC.gefechtLauf(s, SZENEN.zehn.seiten));
+                const L = GC.gefechtLinse(akten),
+                    z = L.zahlen,
+                    p = (v) => (100 * v).toFixed(1) + " %";
+                $("lehre").textContent = `Die Lehre (zehn gegen zehn, 100 Gefechte): Tote des Siegers ${p(z.sieger)} · des Besiegten ${p(z.besiegter)} (Krentz 1985: ≈ 5 % ↔ ≈ 14 %) · Überlebende je Toter des Besiegten ${z.fluchtStattTod.toFixed(1)} · ${L.rot.length ? "ROT: " + L.rot.join(" | ") : "im Band"}`; // prettier-ignore
+            }
+            $("neu").onclick = neu;
+            $("szene").onchange = neu;
+            neu();
+            lehre();
+            requestAnimationFrame(takt);
+        </script>
+    </body>
+</html>
