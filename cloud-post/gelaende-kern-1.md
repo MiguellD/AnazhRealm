@@ -202,6 +202,25 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   ihrem Rand vorbei nach Norden und ruht am Abend, statt unter ihrem Dach zu stehen.
 - `hoehe()` nicht berührt (gelaende-core.js byte-gleich zu Kopf 6): Heimat und Messorte auf vier Dezimalen gleich.
 
+## Kopf 8 im Bau — der Hang und der Gipfel (Koordinator 20:13 und 20:28)
+
+- **Der Stein liegt im Raum (der Hang am Dorf, 20:13: „Fels-Textur in Fallrichtung gezogen“):** `schuttKornO` (gelaende-core.js,
+  der Detail-Term des Schutts im Boden-Shader) legte die Zellen der Steine in die Waagerechte (x, z) — der Hang zog jeden Stein um
+  1/cos θ in die Falllinie. Jetzt 27 Raum-Zellen (x, y, z), die Fläche schneidet sie. Gemessen (Halbwerts-Länge der
+  Autokorrelation längs : quer): 42° 1,356 → 1,012 · 60° 2,021 → 1,03 · 75° 3,94 → 1,013; die Ebene hält Mittel 0,465 → 0,464,
+  σ/Mittel (2 m) 0,789 → 0,749, Halbwert 0,210 → 0,213 m. Linse: gate:gelaende-realismus „Korn am Hang“, Selbsttest „der Stein in
+  der Waagerechten“ fällt ROT (1,326 / 1,982). WIP a318add3 ruft `bild:dorf@0.5`.
+- **Der Gipfel ist ein Schnee-Schleier (20:28: „EINE hellgraue Rausch-Fläche“):** gemessen am Gesetz (node, Heimat): der Gipfel
+  (−433,6, −3146,4) steht 172,2 m über dem Meer, im Band der Schneegrenze 140 … 185 m (gelaende-core `SCHNEE`); `schnee()` gibt dort
+  den ANTEIL 0,20 · 0,26 · 0,36 · 0,48 · 0,76 an fünf Punkten des Gipfels, und die Boden-Farbe mischt ihn als Schleier über die
+  Wiese (voxel-worker.js:3882 `mix(P.schnee, G.schnee(…))`, Stamm `_bodenFarbeAt` gelaende-boden.js:3045). Die Natur legt den Anteil
+  als FLECKEN (die Lehre des Schutts am Steilen, `hangSchutt`: „nie als grauer Schleier“) — Schnee in Mulden und am Nordhang, dazwischen
+  Rasen, Schutt und Fels. Der Schnitt braucht ZWEI Fragen an den Kern: den Anteil (die Waldgrenze liest ihn, voxel-worker.js:1954
+  `waldSchnee` → phyto-core `forestWaldgrenze`, Schwelle 0,1) und den Fleck (die Farbe). Beide Leser im Faden rufen heute dieselbe
+  Funktion `G.schnee`; voxel-worker.js gehört der Bahn saaten-sitzung-1 (für mich nur lesen). Bitte an den Koordinator: die Zeile
+  voxel-worker.js:3882 liest `G.schneeFleck` — der Kern-Teil (`schneeFleck`, die Flecken nach dem Quantil wie `hangSchutt`, und der
+  Spiegel `_bodenFarbeAt`) kommt in DEMSELBEN Kopf, sobald die Zeile freigegeben ist; ohne sie wäre der Stamm ein Zwilling des Fadens.
+
 ## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
 
 Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
