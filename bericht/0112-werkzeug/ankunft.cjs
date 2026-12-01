@@ -16,7 +16,7 @@ const ZUSTAND = D + "/zustand.json";
 const arg = process.argv.slice(2);
 const TROCKEN = arg.includes("--trocken"), SAAT = arg.includes("--saat");
 const AUS = /^(main|integ-probe|koordination|punkte-maschine|gh-pages)$|-wip$|-alt$|^w28-|^buendel-|^dependabot/;
-const WUERFEL = /Mehrspieler-Wand/; // am main benannt (würfelt bis mp-folge 3) — Post ohne Auftrag
+const WUERFEL = /Mehrspieler-Wand|Kampf und Maus|Kamera-Laub|Fall-Waechter|Studio-Dither-Blende|Der Körper steht|Settlement-Kanal|Persistenz-Härtung Teil 1|Stand-Takt|Die Klang-Linse/; // am main benannt (würfelt bis mp-folge 3) — Post ohne Auftrag
 const SIEGEL = /(^|[^\wäöüß])(fertig|vollendet|vollzogen|schluss|SCOPE ZU)([^\wäöüß]|$)/i;
 const SPIEL = /^(stamm\/|worlds\/|index\.html$|[^/]+\.js$)/, BILD = /^cloud-post\/.+\.(png|jpe?g|webp)$/i;
 for (const d of ["ketten", "post", "logs"]) fs.mkdirSync(D + "/" + d, { recursive: true });
@@ -127,7 +127,7 @@ function starteKette(z, sha, remote) {
     if (TROCKEN) { console.log("  [trocken] KETTE " + k.bahn + " " + sha.slice(0, 10) + " Lauf " + b.lauf + " Stempel " + name + "\n    Satz: " + satzText.slice(0, 200)); return; }
     const log = D + "/ketten/" + k.bahn + "-" + sha.slice(0, 10) + ".log";
     const fd = fs.openSync(log, "a");
-    const kind = cp.spawn(BASH, [S + "/bd/kette-vorfahr-fw7.sh", k.bahn, sha, b.lauf, name, satz], { cwd: R, stdio: ["ignore", fd, fd], env: { ...process.env, MSYS_NO_PATHCONV: "1" }, windowsHide: true });
+    const kind = cp.spawn(BASH, [D + "/kette.sh", k.bahn, sha, b.lauf, name, satz], { cwd: R, stdio: ["ignore", fd, fd], env: { ...process.env, MSYS_NO_PATHCONV: "1" }, windowsHide: true });
     k.pid = kind.pid; kinder.set(sha, kind);
     kind.on("exit", (rc) => {
         const z2 = lies(), k2 = z2.koepfe[sha]; if (!k2 || k2.kette === "überholt") return;
@@ -152,7 +152,7 @@ function rotLesen(z, sha) {
         const wuerfel = WUERFEL.test(r.schritt);
         const zeilen = TROCKEN ? ["(trocken: Log nicht geholt)"] : roteZeilen(r.job);
         const ok = post(k.bahn, "ROT an Kopf " + k.n + " (" + sha.slice(0, 8) + "), " + r.gruppe + " — " + r.schritt.slice(0, 90),
-            (wuerfel ? "**Bekannter Würfel am main — kein Auftrag für euch**, die Kette fährt ihn neu.\n\n" : "Ungelesen vom Koordinator, direkt aus dem Job " + r.job + ". Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf " + (+k.n + 1) + " heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.\n\n") + zeilen.map((x) => "- `" + x.replace(/`/g, "'") + "`").join("\n"));
+            (wuerfel ? "**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.\n\n" : "Ungelesen vom Koordinator, direkt aus dem Job " + r.job + ". Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf " + (+k.n + 1) + " heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.\n\n") + zeilen.map((x) => "- `" + x.replace(/`/g, "'") + "`").join("\n"));
         if (ok) { k.gepostet.push(r.job); if (!wuerfel) melde("ROT GEPOSTET", k.bahn, "Kopf", k.n, r.gruppe, "—", r.schritt.slice(0, 80), "·", (zeilen[0] || "").slice(0, 140)); }
     }
     if (k.kette === "halt" && b.fertig) k.kette = b.erfolg ? "halt-grün" : "halt-rot";

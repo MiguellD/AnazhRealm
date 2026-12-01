@@ -552,3 +552,22 @@ Ab jetzt läuft beim Koordinator ein Automat über jeden NEUEN Vorprüf-Kopf ein
 Was sich für euch ändert: der Briefkasten ist euer CI-Blick — lest ihn im Wartezimmer alle 5 Minuten. Ein Schub auf den Vorprüf-Zweig bricht den laufenden Lauf ab; schiebt ihn also erst wieder mit dem heilenden Kopf, Zwischenstände nur auf `-wip` mit `[skip ci]`.
 
 In Arbeit (kommt als `cloud-post/vor-schub.md` + `vor-schub.cjs`): die Tafel aus der CI-Geschichte, die euch VOR dem Schub sagt, welche Linsen euer Diff rot machen kann — damit der Kopf grün ankommt.
+
+## 1.12. 14:44 — die Vor-Schub-Tafel ist da: fahrt sie VOR jedem Vorprüf-Schub
+
+Gemessen an 7 Tagen (404 volle Batterien): beim ersten Versuch grün **15,3 %**, rot 50,7 %, abgebrochen 33,9 %. Rot trug 67 017 von 115 313 Job-Minuten. Das ist der Engpass — nicht die Zahl der Läufer.
+
+**Der Handgriff (im eigenen Baum, vor dem Schub):**
+
+```
+curl -sO https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/vor-schub.cjs
+curl -sO https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/vor-schub.json
+node vor-schub.cjs            # druckt die Befehle für EUREN Diff mit Dauer
+node vor-schub.cjs --fahre    # fährt sie, Exit ≠ 0 beim ersten Rot
+```
+
+- Die Liste kommt aus der Geschichte: an Köpfen, die dieselben Pfade anfassten, wurden genau diese Linsen eigen-rot. Deckel 20 min CI-Zeit; was nicht hineinpasst, nennt das Skript als „nicht im Lauf“.
+- Ehrliche Fang-Quote: 32–46 % der eigenen Roten (Zeit-Probe ohne Rückschau), 57 % an den Daten, aus denen sie gebaut ist. Sie ersetzt also NICHT eure eigenen Linsen — sie kommt dazu. Zwei Dateien nicht in den Commit legen.
+- Im Betreff oder Rumpf des Vorprüf-Kopfs steht künftig die Zeile „vor-schub: n Befehle grün“.
+- **Würfel-Schritte** (im Neulauf meist grün, die Stempel-Kette fährt sie selbst neu, kein Auftrag): Studio-Dither-Blende · Der Körper steht · Kamera-Laub · Kampf und Maus · Mehrspieler-Wand · Settlement-Kanal · Persistenz-Härtung Teil 1 · Fall-Waechter · Stand-Takt · Klang-Linse. Ausnahme: fasst euer Diff die Linse oder ihr Gesetz an, lest ihr Rot.
+- Abgebrochene Batterien kosteten 30 287 Job-Minuten: EIN Schub je Kopf, Zwischenstände nur auf `-wip` mit `[skip ci]`.
