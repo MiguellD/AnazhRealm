@@ -1,0 +1,60 @@
+ERTRAGS-TAFEL · Fronten 239 · offene Sprossen in diesen Leitern 984 (der Leser listet 1163 Sprossen in 249 Leitern)
+
+== je Klasse an der GTX 1060
+   96 Fronten ·  384 offene Sprossen · R:Umfang nicht erzeugbar
+   67 Fronten ·  283 offene Sprossen · R:gemessen ROT
+   52 Fronten ·  263 offene Sprossen · R:Leser fehlt
+    4 Fronten ·   14 offene Sprossen · A:ENAMETOOLONG
+    5 Fronten ·   14 offene Sprossen · A:nicht gemessen (Abbruch davor)
+   10 Fronten ·   10 offene Sprossen · A:Frist/Deckel gerissen
+    4 Fronten ·   10 offene Sprossen · keine Akte
+    1 Fronten ·    6 offene Sprossen · R:nicht gebaut
+
+== „Umfang nicht erzeugbar“ je Unter-Klasse (105 Fronten, gtx- oder radeon-Wort)
+   33 Fronten ·  123 offene Sprossen · sonst
+   24 Fronten ·   95 offene Sprossen · Stadt-Größe (Häuser)
+   17 Fronten ·   90 offene Sprossen · Menschen/Rollen
+   17 Fronten ·   52 offene Sprossen · Planet/Region/Saaten
+    8 Fronten ·   26 offene Sprossen · Zeit-Spanne
+    6 Fronten ·   14 offene Sprossen · Leben-Zahl
+
+== was die Umfang-Fronten verlangen (ein Wort kann mehrfach zählen)
+    3 Fronten ·   13 offene Sprossen · Menschen (Neulinge, Panel, R11)
+    5 Fronten ·   24 offene Sprossen · zweite Gegenstelle (Spieler B, Peers, fremdes Gerät)
+    1 Fronten ·    2 offene Sprossen · LLM-Lauf mit Schlüssel
+   13 Fronten ·   40 offene Sprossen · mehrere Saaten
+   11 Fronten ·   34 offene Sprossen · Zeit-Sprung (Jahre, Generationen, Spieltage, Stunden)
+
+== „Umfang nicht erzeugbar“ je Täter-Datei (erste im Wort)
+   68 Fronten ·  264 offene Sprossen · (kein Täter-Pfad im Wort) — same.kopplung.aufwaerts#2 · same.kopplung.gewalt#1 · same.kopplung.kaskade#3 · erleben.klang.raum#2 · erleben.kopplung.wahrnehmung#3 …
+    2 Fronten ·   13 offene Sprossen · stamm/feld-dsl.js — erleben.spieler.zeit#2 · mensch.kopplung.leben#2
+    4 Fronten ·   12 offene Sprossen · gelaende-core.js — same.kopplung.kohaerenz#1 · leben.evolution.fossil#1 · planet.geologie.unterwelt#3 · planet.kopplung.gegenwart#4
+    3 Fronten ·   11 offene Sprossen · stamm/bild-himmel.js — planet.wetter.wolken#3 · planet.kosmos.sternhimmel#2 · planet.wasser.gezeiten#2
+    2 Fronten ·   11 offene Sprossen · stamm/dirigent-kern.js — erleben.bild.kamera#1 · erleben.spieler.gemeinsam#1
+    5 Fronten ·    9 offene Sprossen · tetrapoda-core.js — leben.evolution.erbe#2 · leben.evolution.zivilisation#2 · leben.oeko.netz#2 · leben.tiere.bewegung#2 · leben.tiere.wanderung#3
+    2 Fronten ·    9 offene Sprossen · koerper-core.js — mensch.kopplung.kultur#3 · mensch.nahrung.tier#2
+    3 Fronten ·    8 offene Sprossen · voxel-worker.js — planet.wetter.lagen#4 · leben.evolution.fremde-physik#1 · planet.geologie.platten#4
+    1 Fronten ·    7 offene Sprossen · stamm/siedlung-verkehr.js — erleben.klang.landschaft#2
+    1 Fronten ·    7 offene Sprossen · stamm/netz-p2p.js — erleben.kopplung.geteilter-sinn#1
+    1 Fronten ·    7 offene Sprossen · stamm/feld-leben.js — same.physik.feuer#2
+    1 Fronten ·    6 offene Sprossen · stamm/klang.js — erleben.kopplung.klang#1
+    1 Fronten ·    6 offene Sprossen · stamm/feld-brand.js — planet.kopplung.ereignis-spur#1
+    1 Fronten ·    6 offene Sprossen · stamm/bau-teile.js — same.physik.tragen#2
+    1 Fronten ·    5 offene Sprossen · spec/abnahme/ki-feind-korpus.js — erleben.schoepfen.schutz#2
+    1 Fronten ·    5 offene Sprossen · stamm/koerper-leib.js — mensch.fahrzeug.maschine#2
+
+== gemessen ROT je Täter-Datei (erste im Wort)
+   34 Fronten ·  162 offene Sprossen · (kein Täter-Pfad im Wort) — erleben.bild.auge#1 · erleben.bild.nacht#2 · erleben.klang.getuemmel#1 · erleben.klang.stimme#1 · erleben.kopplung.bild#1 …
+    6 Fronten ·   33 offene Sprossen · koerper-core.js — mensch.geist.tag#2 · mensch.kopplung.kreislauf#1 · mensch.kopplung.sport#1 · mensch.leib.gesicht#1 · mensch.leib.stoff#1 …
+    5 Fronten ·   15 offene Sprossen · gelaende-core.js — planet.relief.formschatz#4 · planet.relief.grossform#2 · planet.wasser.kreislauf#2 · planet.wetter.klimazonen#2 · planet.zeit.archiv#3
+    4 Fronten ·   14 offene Sprossen · stamm/siedlung-bewohner.js — mensch.kultur.verstaendigung#1 · mensch.leib.verschieden#2 · mensch.macht.megastadt#1 · mensch.macht.recht#1
+    3 Fronten ·    7 offene Sprossen · stamm/kreatur-leben.js — leben.kopplung.evolution-planet#1 · leben.oeko.dynamik#2 · leben.tiere.arten#1
+    1 Fronten ·    7 offene Sprossen · fachwerk-core.js — mensch.zeit.palimpsest#2
+    2 Fronten ·    7 offene Sprossen · stamm/vegetation-wiese.js — planet.relief.boden#3 · same.gedaechtnis.schicht#1
+    1 Fronten ·    6 offene Sprossen · stamm/feld-nexus.js — mensch.geist.gespraech#2
+    2 Fronten ·    6 offene Sprossen · stamm/wasser-hydro.js — planet.kopplung.siedlungslage#1 · planet.wasser.seegang#1
+    1 Fronten ·    5 offene Sprossen · 7804/koerper-core.js — mensch.kopplung.antwort#2
+    1 Fronten ·    5 offene Sprossen · stamm/gelaende-chunks.js — planet.relief.wandel#1
+    1 Fronten ·    4 offene Sprossen · stamm/klang.js — erleben.kopplung.ein-ereignis#2
+    2 Fronten ·    4 offene Sprossen · stamm/bild-himmel.js — leben.pflanzen.jahreslauf#5 · planet.kopplung.bahn-klima#4
+    1 Fronten ·    4 offene Sprossen · planet-core.js — planet.kopplung.land-meer-luft#1
