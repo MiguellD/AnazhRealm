@@ -4186,7 +4186,6 @@
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
             lichtung: [-0.1, 0.15],
-            schluss: [0.15, 0.6],
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
@@ -4201,7 +4200,7 @@
     }
     function forestSchluss(st) {
         const B = FOREST_PACK.bestand;
-        let t = (st - B.schluss[0]) / (B.schluss[1] - B.schluss[0]);
+        let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return 1 - (1 - B.min) * t * t * (3 - 2 * t);
     }
