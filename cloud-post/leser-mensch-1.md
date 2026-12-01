@@ -129,8 +129,8 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   stehender Läufer, kein JS-Täter). Die Zeile „KERN-PFLICHT phyto:lod.budget (gras) unlesbar“ steht am main gleich oft (3 ×).
   Gegen-Lauf am main: Code-Check 46726747105 an main 1b51aec4, voll 15/18 Wasser-Wand GRÜN („WASSER-LEBEN GRÜN“). Der Kopf 4 ändert
   weder Wasser noch Wald (Diff wie oben).
-- GPU-Probe d65dcaf1 (Kopf 4) GRÜN auf omen-gtx1060 (Adapter nvidia/pascal, probe-post/leser-mensch-1/d65dcaf1.md im Zweig
-  `koordination`): „zug-bild GRÜN der Zug steht im Bild bis in die Tiefe — nah 14/14 · tief 138/138 (Anteil 1)“, 282 s; vorher an
+- GPU-Probe d65dcaf1 (Kopf 4) GRÜN auf omen-gtx1060 (Adapter nvidia/pascal; Zweig `koordination`, probe-post/leser-mensch-1/d65dcaf1.md):
+  „zug-bild GRÜN der Zug steht im Bild bis in die Tiefe — nah 14/14 · tief 138/138 (Anteil 1)“, 282 s; vorher an
   der Augenhöhe (Radeon 3d7ea013) tief 0 von 147, an b2c863e5 10/128 (Boxen vor dem Schuss). Damit ist der Satz der Gestalt im Bild
   auf zwei Karten (Radeon, GTX 1060) gemessen. Eigenes Auge auf beiden Schüssen: mit Zug zieht die Säule zu viert in Reihen vom
   Vordergrund bis ans Ende der Gasse; ohne Zug stehen an derselben Stelle ein Auto und einzelne Gänger. Was das Bild noch zeigt: die
