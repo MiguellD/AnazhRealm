@@ -1,0 +1,32 @@
+Stations-Kandidat gelaende-kern-1 — planet.zeit.archiv S3, S4, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (git apply --check am pm-Kopf: OK).
+
+1. APPARAT-ROT der Radeon („Cannot read properties of undefined (reading 'cs')", @c14ec95b 11-30T18:50): die Station rief
+   `K.felsLage(x, y, z, 0, q)` mit fünf Argumenten; das Gesetz verlangt seit 3e475de die Geologie der Lage als sechstes
+   (gelaende-core.js `felsLageO(o, x, y, z, welle, aus, G)`). Jeder der fünf Rufe reicht jetzt `K.felsGeologie(L)` — dieselbe Lage,
+   die der Boden der Welt zeichnet. Kein Soll und kein Richter-Text geändert.
+
+2. S3–S5 urteilten mit festen „nicht"-Sätzen, gleich was die Welt trug. Sie lesen jetzt die Schichtfolge über den EINEN Leser des
+   Spiels (stamm `_schichtfolgeDerWelt` → gelaende-core `schichtfolgeAus`; für fremde Orte dieselbe Kern-Funktion an denselben
+   planet-ort-Antworten — kein zweiter Rechenweg):
+   - S3: Lagen (felsLage Paket/Bank) gegen Episoden der Schichtfolge in der Grabung 3 m an der Heimat-Stufe → lagenJeEpisoden.
+   - S4: 1 000 Zufallssäulen (±10 km) bis ins Grundgebirge; jede Diskordanz (`lueckeUnten`) gegen die Geschichte des Ankers, die
+     die Station SELBST fragt (planet-ort an `_planetAnker`): jede Phase liegt in der Lücke, der Planet trug zu ihrem Beginn Land, und
+     „hebung" ↔ orogenAktiv → lueckenTrefferProzent.
+   - S5: 20 Land-Orte × 10 Zeiten (0 … −90 Ma): das Milieu der Zeitreise gegen das Milieu der Lage jenes Alters in der Schichtfolge
+     des Orts (t = 0: die Oberfläche); abgetragene Alter zählen nicht als Treffer und stehen als `abgetragen` beim Namen →
+     trefferProzent; `bohrungMs` = die langsamste Schichtfolge eines Orts (Preis „Ergebnis ≤ 1 s").
+   - Die Wüste der Zeitreise: Niederschlag < 250 mm (`ortGesetz(teil).klimaHeute.niederschlagMm`; arid nach Meigs 1953) statt
+     `spendeMm` < 250 — `spendeMm` ist der Abfluss des Pegels (gelaende-core PEGEL.spende, 330 mm in der Heimat), kein Regen.
+     Die Klasse „meer/wueste/land" bleibt.
+   - archiv `sek` 32 → 45 (die Seite misst S1–S5 in 22,4 s auf swiftshader in der Cloud).
+
+3. Wände: `node punkte.cjs liste` NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
+   nach 115 s ohne Urteil ab) — der Vor-Richter fährt sie. Deckel ≤ 60 s: die Mess-Seite der Leiter (Seite `w`) 22 410 ms in der
+   Werkbank am Arbeitsbaum (swiftshader). Kein Fächer im Kern.
+
+Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidaten wörtlich):
+   S3 lagen3m 3 · episoden3m 1 → lagenJeEpisoden 3 (Soll 1 ± 10 %) → ROT; stetigM 100 (9 von 10).
+   S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
+   S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
+Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).

@@ -1122,6 +1122,14 @@ function validateManifest(m, kern) {
                 fv.join(" · ")
             );
         })();
+        (function mengeBaender() {
+            // kollektiv#3 — DAS GESETZ DER MENGE (menge-core.js) steht in seinen Bändern (Weidmann 1993, Fruin 1971): sein
+            // Selbsttest ist leer; ein gebogenes Fundamental-Diagramm (v0 2,34 statt 1,34 m/s) MUSS ihn beim Namen rot machen.
+            check("menge-core.js: das Gesetz der Menge steht in seinen Bändern (selbsttest leer)", KERNE.__mengeCore.selbsttest().length === 0, KERNE.__mengeCore.selbsttest().join(" · ")); // prettier-ignore
+            const M = KERNE.__mengeCore;
+            const rot = M.selbsttest({ ...M.ZUG, weidmann: { ...M.ZUG.weidmann, v0: 2.34 } });
+            check("SELBST-TEST: ein gebogenes Tempo des Zugs (v0 2,34) feuert das Band tempo beim Namen", rot.some((t) => t.startsWith("tempo:")), rot.join(" · ")); // prettier-ignore
+        })();
     })();
 
     // SELBST-TEST — das Gate ist nicht vakuös: eine injizierte Verletzung

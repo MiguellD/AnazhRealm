@@ -1,0 +1,176 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-erleben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+@@ -788,13 +788,15 @@
+     );
+ 
+     // ─────────── erleben.spieler.gemeinsam — Viele Menschen, EINE Welt ───────────
+-    // Zählt die Spieler der Sitzung: der eigene Leib + die Peers der EINEN Netz-Tafel (`state.p2p.peers`, stamm/dirigent-kern.js:541). Jede
+-    // Sprosse verlangt eine Menge echter Spieler (2 · 10 · 10² · … · 10⁶); unter ihr `L.umfang` mit der gezählten Zahl, über ihr fehlt der
+-    // Leser der Latenz Taste an A → Bild bei B (`L.leser`).
++    // Zählt die Spieler der Sitzung: der eigene Leib + die Peers der EINEN Netz-Tafel (`state.p2p.peers`, stamm/dirigent-kern.js:541). Die
++    // Sitzung stellt B über den Weg des Spiels (scripts/lib/gegenstelle.cjs `oeffne`: der Broker des Spiels, A teilt die Welt, B mit
++    // frischem Profil gibt den Code in den Chat — ein zweiter echter Client im Browser der Sitzung). S1 misst an A ↔ B: Taste an A →
++    // Leib im Bild von B (`leibLatenz`, p95; Band ITU-T G.114 2003, Einweg ≤ 150 ms) und das Welt-Bild an gleicher Pose, Leiber
++    // verborgen (`bildPaar`). Jede weitere Sprosse verlangt eine Menge echter Spieler (10 · 10² · … · 10⁶): `L.umfang` mit der Zahl.
+     LEITERN.push(
+         leiter({
+             leiter: "erleben.spieler.gemeinsam",
+-            sek: 20,
++            sek: 60,
+             pfad: ["scripts/werkbank.cjs", "stamm/dirigent-kern.js", "stamm/netz-p2p.js"],
+             welt: [{ wort: "peer_bilder", ab: 1, was: "Bilder, in denen ein Peer-Leib der Sitzung stand" }],
+             sprossen: {
+@@ -844,14 +846,34 @@
+             },
+             lauf: async function gemeinsamLauf(H, P, L) {
+                 const z = await L.ev("const p2p = r.state.p2p || {}; return { peers: p2p.peers instanceof Map ? p2p.peers.size : 0, an: !!p2p.enabled, verbunden: !!p2p.connected, raum: p2p.room || null };");
+-                L.zeile("Netz der Sitzung: " + JSON.stringify(z));
+-                const n = 1 + z.peers;
+-                for (const nr of [1, 2, 3, 4, 5, 6, 7])
+-                    await L.je(nr, async () => {
+-                        const v = P.sprossen[nr].umfang.verlangt;
+-                        if (n < v) return L.umfang(nr, n, "die Sitzung trägt " + n + " Spieler: den eigenen Leib und " + z.peers + " Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an " + z.an + ", verbunden " + z.verbunden + ")");
+-                        L.leser(nr, "Latenz und Welt-Bild über das Netz: kein Leser, der die Taste an A gegen das Bild bei B hält (stamm/netz-p2p.js:566 `_p2pHandleChannelMessage`)", n);
++                L.zeile("Netz der Sitzung allein: " + JSON.stringify(z));
++                const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
++                const { browser, page } = await H.verbinde();
++                let G = null;
++                let grund = "";
++                try {
++                    G = await GS.oeffne(browser, page);
++                    H.beimAbbau(() => G.abbau());
++                    L.zeile("B über den Weg des Spiels: Gast nach " + G.gesteMs + " ms · A " + G.a.peers + " Peers · B " + G.b.peers + " Peers · Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN"));
++                } catch (e) {
++                    grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
++                }
++                const peers = G ? G.a.peers : z.peers;
++                const n = 1 + peers;
++                const satz = "die Sitzung trägt " + n + " Spieler: den eigenen Leib und " + peers + " Peers (state.p2p.peers, stamm/dirigent-kern.js:541)" + grund;
++                await L.je(1, async () => {
++                    if (n < P.sprossen[1].umfang.verlangt) return L.umfang(1, n, satz);
++                    const lat = await GS.leibLatenz(page, G.B, { proben: 15 });
++                    const bild = await GS.bildPaar(page, G.B);
++                    L.zeile("Taste an A → Leib bei B: " + JSON.stringify(lat).slice(0, 240) + " · Bildpaar " + JSON.stringify(bild).slice(0, 160));
++                    L.gemessen(1, { pose_latenz_p95_ms: lat.p95, pixel_abweichung_pct: bild.abweichungPct }, {
++                        erzeugt: n,
++                        welt: { peer_bilder: lat.proben.length },
++                        taeter: lat.fehl.length ? "Leib bei B: " + lat.fehl.slice(0, 2).join(" · ") : bild.fehler || null,
++                        beleg: { latenz: lat, bild, gesteMs: G.gesteMs },
+                     });
++                });
++                for (const nr of [2, 3, 4, 5, 6, 7]) await L.je(nr, async () => L.umfang(nr, n, satz));
+             },
+         })
+     );
+@@ -1697,13 +1719,15 @@
+     );
+ 
+     // ─────────── erleben.schoepfen.teilen — Teilen und offene Bibliothek ───────────
+-    // S1 trägt g4 (PAAR_PROBE). Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
++    // S1 trägt g4 (PAAR_PROBE). S2 stellt das fremde Gerät über den Weg des Spiels (scripts/lib/gegenstelle.cjs `oeffne`: B mit frischem
++    // Profil tritt über den Welt-Code bei) und misst `werkBeiB`: B an der Pose von A, A baut im Gespräch, die Sekunden von der Geste bis
++    // zum Takt von B, in dem das Werk im Kegel seiner Kamera steht; das Bildpaar A ↔ B ist Beleg. Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
+     // stamm/netz-identitaet.js:789) und die Welten des Speichers (`worldsIndexLoad`, stamm/speicher-welten.js:231); die Bibliothek
+     // findet und forkt (netz-identitaet.js:879/909), doch kein Weg des Spiels ruft sie — S3 urteilt `leser`.
+     LEITERN.push(
+         leiter({
+             leiter: "erleben.schoepfen.teilen",
+-            sek: 15,
++            sek: 60,
+             bestehend: [1],
+             pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/speicher-welten.js", "stamm/speicher-laden.js", "stamm/werkstatt-vorschau.js", "spec/abnahme/*"],
+             welt: [{ wort: "gelesen", ab: 1, was: "Leser der Welt, die die Probe las (Peers, Bibliothek, Welten)" }],
+@@ -1737,8 +1761,27 @@
+                 L.zeile("teilen Welt " + JSON.stringify(t));
+                 const such = require("fs").readdirSync("spec/abnahme").filter((f) => /such/i.test(f)).length;
+                 await L.je(2, async () => {
+-                    if (t.peers < 1) return L.umfang(2, t.peers, "kein fremdes Gerät in der Sitzung (state.p2p.peers " + t.peers + ") — B mit leerem Speicher fehlt");
+-                    L.leser(2, "Bildpaar A ↔ B: kein Leser des Bilds bei B an A — der Haken säße am Empfang des Werks (stamm/netz-p2p.js:1895)", t.peers);
++                    const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
++                    const { browser, page } = await H.verbinde();
++                    let G = null;
++                    let grund = "";
++                    try {
++                        G = await GS.oeffne(browser, page);
++                        H.beimAbbau(() => G.abbau());
++                    } catch (e) {
++                        grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
++                    }
++                    const peers = G ? G.a.peers : t.peers;
++                    if (peers < 1) return L.umfang(2, peers, "kein fremdes Gerät in der Sitzung (state.p2p.peers " + peers + ") — B mit leerem Speicher fehlt" + grund);
++                    const w = await GS.werkBeiB(page, G.B);
++                    const bild = await GS.bildPaar(page, G.B);
++                    L.zeile("Werk von A → Bild bei B (frisches Profil, Gast nach " + G.gesteMs + " ms): " + JSON.stringify(w) + " · Bildpaar " + JSON.stringify(bild).slice(0, 160));
++                    L.gemessen(2, { geste_bild_b_s: w.s }, {
++                        erzeugt: w.beiB && w.imKegel ? peers : 0,
++                        welt: { gelesen: (w.beiB ? 1 : 0) + (w.imKegel ? 1 : 0) },
++                        taeter: !w.beiB ? "das Werk von A steht nicht bei B" : !w.imKegel ? "das Werk steht bei B, nie im Kegel seiner Kamera" : null,
++                        beleg: { werk: w, bild, gesteMs: G.gesteMs },
++                    });
+                 });
+                 await L.je(3, async () =>
+                     L.leser(3, "Zufallseintrag → Bild und Herkunft des Forks im Spiel: kein Weg des Spiels ruft `bibliothekFinde`/`bibliothekForke` (stamm/netz-identitaet.js:879, :909) — die Bibliothek der Sitzung trägt " + t.bibliothek + " Einträge, keiner kommt ins Bild")
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+@@ -6415,11 +6415,11 @@
+             // die Zeugen der Siedlung (das Gedächtnis „gewalt“, die Akten der Zelle) und ob die Welt eine Legende kennt. Ohne zweiten
+             // Spieler ist jede Sprosse „Umfang nicht erzeugbar“ — gemessen wird, was die Welt dafür trägt.
+             [GS]: {
+-                sek: 8,
++                sek: 60,
+                 faecher: true,
+                 dorf: true,
+                 pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/feld-dsl.js", "stamm/siedlung-bewohner.js"],
+-                ungefahren: "zwei Geräte an einer Saat (die Fahrt hat eines)",
++                ungefahren: "das Bildpaar A ↔ B am Ort der Tat schießt nur das Gerät (M.auge); die Spur bei B liest die zweite Gegenstelle der Sitzung (scripts/lib/gegenstelle.cjs)",
+                 mess: async function (H, U, M) {
+                     const S = (fn, a) => H.seite("return await (" + String(fn) + ")(r, T, " + JSON.stringify(a || {}) + ");");
+                     const kurz = (e) => String((e && e.message) || e).slice(0, 220);
+@@ -6452,9 +6452,29 @@
+                     }
+                     const roh = {};
+                     const z = { spieler: w.spieler || 0, peers: w.peers || 0, legenden: w.legenden || 0, zeugen: w.zeugen || 0, bewohner: w.bewohner || 0, akten: w.akten || 0, aktenMitWer: w.aktenMitWer || 0, tatReist: w.tatReist ? 1 : 0, p2pFelder: w.p2pFelder, fehler: w.fehler };
+-                    const allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
++                    let allein = "kein zweiter Spieler in der Sitzung (" + (w.peers || 0) + " Gegenstellen im Netz der Welt)";
+                     for (const nr of Object.keys(U)) roh[nr] = { werte: { spieler: z.spieler, legenden: z.legenden }, zeuge: z };
+                     if (U[1]) {
++                        // DIE ZWEITE GEGENSTELLE (scripts/lib/gegenstelle.cjs `oeffne`): B mit frischem Profil tritt über den Weg des Spiels bei
++                        // (A teilt die Welt, B gibt den Code in den Chat); A gräbt im Gespräch („voxel carve“, dslRun → Netz), B trägt
++                        // dieselbe Spur — die Edits und der Boden an jedem Edit (`tatSpur`); spurGleich = 1 nur, wenn beide Seiten byte-gleich
++                        let spur = null;
++                        try {
++                            const GS = require(require("path").resolve("scripts/lib/gegenstelle.cjs"));
++                            const page = await H.cdp();
++                            const G = await GS.oeffne(H.browser, page);
++                            H.ende.push(() => G.abbau());
++                            z.peers = G.a.peers;
++                            z.spieler = 1 + G.a.peers;
++                            allein = z.spieler + " Spieler in der Sitzung (" + G.a.peers + " Gegenstelle über den Weg des Spiels, scripts/lib/gegenstelle.cjs)";
++                            spur = await GS.tatSpur(page, G.B);
++                            z.spurMs = spur.ms;
++                            z.gesteMs = G.gesteMs;
++                        } catch (e) {
++                            z.gegenstelle = kurz(e);
++                        }
++                        roh[1].werte.spieler = z.spieler;
++                        roh[1].zeuge = z;
+                         // S1 AM FÄCHER (M4): jede Tat der Welt (die Effekte der DSL, stamm/feld-dsl.js:946) × Spieler A und B. A: reist die Tat ins
+                         // Netz (sie steht nicht in NON_BROADCASTABLE_OPS, stamm/speicher-laden.js:1322 — derselbe Leser wie das Laden)? B: die
+                         // Spur am Ort bei einer Gegenstelle — ohne Gegenstelle nennt die Adresse ihr Fehlen
+@@ -6479,9 +6499,14 @@
+                             z.taten = R1g.werte.taten;
+                             z.reisenAnteil = R1g.werte.reisenAnteil;
+                             z.akte = R1g.akte;
+-                            roh[1].nicht = (R1g.fehlt || allein) + " — an " + R1g.fehltAn.length + " Taten; bei A reisen " + Math.round(100 * (R1g.werte.reisenAnteil || 0)) + " % von " + (R1g.werte.taten || 0) + " Taten ins Netz";
++                            if (!spur) roh[1].nicht = (R1g.fehlt || allein) + (z.gegenstelle ? " (B öffnet nicht: " + z.gegenstelle + ")" : "") + " — an " + R1g.fehltAn.length + " Taten; bei A reisen " + Math.round(100 * (R1g.werte.reisenAnteil || 0)) + " % von " + (R1g.werte.taten || 0) + " Taten ins Netz";
+                         } catch (e) {
+-                            roh[1].nicht = allein + "; der Fächer der Taten warf: " + kurz(e);
++                            if (!spur) roh[1].nicht = allein + "; der Fächer der Taten warf: " + kurz(e);
++                        }
++                        if (spur) {
++                            roh[1].werte.spurGleich = spur.gleich;
++                            roh[1].werte.taten = spur.taten;
++                            if (!spur.gleich) roh[1].taeter = "die Spur bei B weicht ab (Edits A " + spur.edits[0] + " / B " + spur.edits[1] + ")";
+                         }
+                         roh[1].auge = await M.auge("erleben-geteilt-s1", { ort: "wiese" });
+                     }
