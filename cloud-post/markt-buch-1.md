@@ -108,3 +108,20 @@ Selbsttest). gate:markt-buch B1–B8 grün, sieben Täter. Bild f0b4feda (stadt-
 
 Kopf: (folgt, W10) · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2` · tiefste offene Sprosse:
 markt → markt#2, stoffstrom → stoffstrom#1 (Preis beim Setzer) · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~01:30 UTC+1 — ZWISCHENSTAND: die Kisten als Stücke (Bilder 0ec78fe5 · 50faf759 · 8b51d802, stadt-voll 0,5, Radeon)
+
+**Geschnitten:** der Stand zeigt seine sechs Kisten offen in EINER Lage (`BESTAND_BILD.lagen.stand` 1; die Scheune lagert weiter in
+zwei, die zweite Lage jetzt auf der Kistenhöhe statt dem Abstand), 10 cm Fuge je Kiste (`fugeM`, nur im Fuß — die Ladung des Wagens
+liest `kisteM` unverändert); die Kisten eines Stands suchen ihren Ort als GANZES Muster am nächsten freien Versatz, erst dann je Kiste
+(`_bestandFuesse`); die Keule trägt ihren Knochen ⌀ 8,5 cm.
+
+**Gemessen (Bild):** a0df53c2 ein 1,9 × 1,2 m dunkler Quader, einer darin → 0ec78fe5 zwei 1,2 m hohe Säulen, niemand darin →
+50faf759 / 8b51d802 sechs offene Kisten, jede mit drei Keulen und zwei quer obenauf, niemand darin. Linse bewohner `--selftest`
+27 von 27 Täter rot beim Namen, Grund grün (900 s); gate:markt-buch B1–B8 grün.
+
+**Merkmale des Urteils 22:45 im Bild 8b51d802:** 1 von 3 — „0 Leute in Kiste oder Theke“ ✔ · „≥ 3 Stände mit ≥ 2 Waren-Arten“ 2 von 3
+im Blick (Stand-Lage und Kamera nicht diese Bahn) · „Kunde zugewandt“ 0 (leib-ruhe-1; der Einkauf des Haushalts liegt um 8 Uhr,
+koerper `TAGES_GESETZ.einkauf` — um 12.30 kauft niemand).
+
+Kopf: (nach „W10 heil“) · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
