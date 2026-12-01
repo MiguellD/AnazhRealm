@@ -429,6 +429,13 @@ function erdbauFolgeProbe() {
 // der Räumung), der Pegel (die Tafel `_pegelGilt`) und der Brand je Zelle
 function abdruck(bauten, nahe) {
     const st = r.state;
+    // (f) DER BEFUND DES WETTERS (mp-folge 3): das Wort des Spielers (es hält jeden Zug, `_setWeather`), jedes Gesetz, dessen Wirkung
+    // das Wetter schreibt (Quelle · Feuer · zuletzt), und die letzten Wünsche der Welt — ein Wort nur auf einer Seite nennt den Schreiber
+    const wetterBefund = () => {
+        const g = (st.worldRules || []).filter((x) => JSON.stringify(x.effect).includes('"weather"'));
+        const ws = (st.wetterWuensche || []).slice(-2).map((x) => `${x.wort}@${Math.round(x.w)} ${x.quelle}`);
+        return ` · Wort ${st.wetterWort || "keins"} · Gesetze des Wetters ${g.map((x) => `${x.source} ${x.fires}× zuletzt ${Math.round(x.lastFired)}`).join(", ") || "keins"} · Wünsche ${ws.join(", ") || "keine"} · Zug ${r._wetterZug}`;
+    };
     const edits = (st.worldMeta.voxelEdits || []).map((e) => [e.mode, e.r, e.x, e.y, e.z]);
     const B = (st.architectures || [])
         .filter((e) => bauten.includes(String(e.id)))
@@ -530,7 +537,7 @@ function abdruck(bauten, nahe) {
         h = Math.imul(h ^ u[1], 16777619) >>> 0;
     }
     const welt = P.size + ":" + h.toString(16);
-    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, hoehen, erdbau, erdbauFolge, flaechen, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, hoehen, erdbau, erdbauFolge, flaechen, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber + wetterBefund(), leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
