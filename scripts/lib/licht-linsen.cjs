@@ -1367,9 +1367,14 @@ function fallAusBild(o = {}) {
                 const gelenk = new THREE.Vector3(0, 0, 0).applyMatrix4(M);
                 const ball = new THREE.Vector3(0, -z.d, 0).applyMatrix4(M);
                 spur = [0, (ball.y - py - hc) / (tn * d)];
-                await schuss();
-                const ruhe = ortImBild(await schuss(), leer, spur);
-                if (ruhe.best) spur = [ruhe.best.x, ruhe.best.y];
+                // das ERSTE Pendel der Sitzung zeichnet erst, wenn die Pipeline seines Stoffs steht (die Übersetzung läuft neben dem
+                // Bild; Radeon e53b3c8b: der erste Versuch 0 Bilder mit dem Pendel, die folgenden alle) — der Leser wartet, bis es im
+                // Bild steht (höchstens 40 Bilder, 20 s), und nimmt dieses Bild als das der Ruhe
+                let ruhe = { best: null };
+                for (let n = 0, t0 = performance.now(); n < 40 && performance.now() - t0 < 20000 && !(ruhe.best && ruhe.best.n >= 4); n++)
+                    ruhe = ortImBild(await schuss(), leer, spur);
+                if (!ruhe.best) return Object.assign(aus, { fehler: "das Pendel erscheint nicht im Bild (40 Bilder, 20 s nach dem Setzen)" });
+                spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
                 // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
                 aus.J = r._geraetStoss(entry, { x: ball.x, y: ball.y, z: ball.z }, { x: 0, y: 0, z: 1 }, { p: 22 * Math.sqrt(Math.abs(G) / 9.81), m: 5 });
