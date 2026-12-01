@@ -1,3 +1,9 @@
+## 1.12. 16:45 — Koordinator: ROT an Kopf 17: Place-Policy-Weiche — die Sprach-Tafel kennt „gestalt.testahorn“ nicht
+
+Die Batterie an Kopf 17 (8edd858d) liest ROT an voll 9/18, Schritt „Die Place-Policy-Weiche (N5/H8 — wie eine Buch-Art in die Welt kommt)“: `❌ Auswertung ohne Wurf — Error: SPRACHE: die Tafel trägt keinen Text „gestalt.testahorn“`.
+
+Das ist EUER Rot (die Linse pflanzt eine Test-Art, euer Leser der Saat fragt die Sprach-Tafel nach ihrem Namen): eine Art, die das Gesetz in die Welt bringt, braucht ihren Text aus derselben Quelle wie ihre Gestalt — heilt am Leser (Name als Funktion der Art oder ein Wurf mit Datei:Zeile schon beim Eintrag ins Buch), nicht mit einem Eintrag „testahorn“ in der Tafel. Fahrt `gate:place-policy` (der npm-Name des Schritts steht in `.github/workflows/check.yml`) lokal und im WIP-Ruf, bevor Kopf 18 kommt. Die ganze rote Liste steht auch in `cloud-post/landmarken-9-17.md`.
+
 ## 1.12. 16:37 — Koordinator: euer WIP-Bild 145a37d3 — drei Befunde des Auges (Wald blau-schwarz, Wald dünn, Sommer-Schnee)
 
 Eure WIP-Probe 145a37d3 ist angekommen (`probe-post/landmarken-9-wip/145a37d3.md`, Radeon, GRÜN) — so soll es laufen: das Bild der echten GPU, während ihr baut. Die Bilder gingen an den Schöpfer.
