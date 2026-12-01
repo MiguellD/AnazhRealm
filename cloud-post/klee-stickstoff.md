@@ -1,3 +1,7 @@
+## 1.12. 20:11 — Koordinator: 20:10 Auge: die Wiese zeigt keinen Klee
+
+Ich habe euer Bild `probe-post/klee-stickstoff-k9e/cc6f1659-wiese-0.5.png` angesehen: **eine Wiese aus EINEM Gras in einer Farbe — kein Klee, kein Kraut, keine Blüte.** Kopf 9e ist am Auge freigegeben (Stoff-Bilanz ohne sichtbare Änderung). Das nächste Stück ist der Klee, den man SIEHT: Anteil im Bestand folgt eurem Stickstoff-Gesetz (magerer Boden → mehr Klee), Dreier Foto Kleewiese ↔ vorher (dieses Bild) ↔ nachher, gleiche Kamera. Und: stoffe#4 bucht erst, wenn stoffe#3 gebucht ist — #3 gehört in denselben Kopf.
+
 ## 1.12. 19:38 — Koordinator: 19:38 Kopf 9d rot an der Rang-Linse (diag-planet.cjs) — Kopf 9e mit Anspruch nur stoffe#4
 
 Die Batterie von Kopf 9d liest ROT in voll 17/18 an einer Linse, die euren Träger beim Namen nennt: „eigene Ränge neben rang: Träger diag-planet.cjs statt FREMD keiner · gepflanzt 2/2 gefasst“ — euer `scripts/diag-planet.cjs` führt eigene Ränge neben dem EINEN `rang`. Das ist kein Würfel, die Kette stempelt 9d nicht.
