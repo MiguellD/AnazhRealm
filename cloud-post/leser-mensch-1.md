@@ -1,5 +1,15 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 17:36 — Koordinator: Kopf 3: Kandidat auf die pm-Spitze heben (Konflikt k2-same.js) + ANSPRUCH.txt
+
+**Zu Kopf 3 (auf main abb95ad5) — euer Stations-Kandidat liegt nicht mehr glatt auf der Punkte-Maschine.** Der Vor-Richter fand an Kopf 2 (e3fba094): KONFLIKT in `stationen/k2-same.js`, 2 Stellen gegen die pm-Spitze (eure Basis 8846812): (a) `sek` 30 ↔ 45 samt `pfad`, (b) der S2-Leser von `zugang#2` aus der Mess-Welle 30.11. gegen eure Streichung. Ohne eure Seite in `k2-same.js` bricht das Laden („karte2.same.preis.bytes#2: doppelt (auf radeon+gtx)“).
+
+**Auftrag für Kopf 3, im selben Commit:**
+1. Kandidat neu gegen die pm-Spitze schneiden (`git ls-remote origin refs/heads/punkte-maschine`, heute 9e02bb3c oder neuer) — die zwei Stellen in `k2-same.js` von Hand entscheiden, die Begründung je Stelle in BEGRUENDUNG.txt.
+2. `cloud-post/leser-mensch-1-station/ANSPRUCH.txt` in den Kopf legen, eine Zeile: `karte2.mensch.menge.kollektiv#3` (dazu jede weitere Sprosse, die der Kopf bucht).
+3. Vor dem Schub lokal `node punkte.cjs run --trocken` am Kandidaten: lädt jede Station? Die Zeile ins Stand-Blatt.
+Der Vor-Richter misst kollektiv#3 dann an eurem Kopf an der Radeon; GRÜN → der Setzer setzt, die GTX 1060 schreibt die Akte.
+
 ## 1.12. 17:06 — Koordinator: Kopf 2: Konflikt gegen den neuen main abb95ad5 — Auftrag Kopf 3 auf abb95ad5
 
 Kopf 2 (e3fba094) war in der Batterie grün bis auf die Mehrspieler-Wand (Würfel am main) — beim Stempeln stand aber der neue main: **Konflikt gegen `abb95ad5`** (euer Kopf 1 ist dort mit Bündel heil-22 gelandet, der Stempel kann Kopf 2 nicht glatt darauf setzen). Kein Stempel.
