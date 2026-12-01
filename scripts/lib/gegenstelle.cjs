@@ -25,6 +25,7 @@
 // `node scripts/lib/gegenstelle.cjs [--selbsttest]` (eigener save-server, Null-Rezept: Mechanik, nie Bild oder Zeit eines Geräts).
 "use strict";
 const path = require("path");
+const fs = require("fs");
 const { startProc, eigenePorte, frageJa, sleep, halteBis } = require("./welt-boot.cjs");
 
 const SCHWELLE = 24; // die Pixel-Schwelle des Bildpaars (wie g4 PAAR_SOLL.schwelle, abnahme-urteil bildRauschen)
@@ -307,9 +308,11 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
             // DIE BEGEGNUNG (mensch.K5, `_bewohnerSpielerAbstand`): der persönliche Raum eines Bewohners zum Spieler weitet sich um die
             // erinnerte Furcht seines Leibs (`_kreaturFurchtErinnert`) — die gehörte Kunde der Gewalt weitet ihn auch vor B
             furchtAnteil: bew.filter((b) => b.leib).length ? bew.filter((b) => b.leib && r._kreaturFurchtErinnert(b.leib) > 0).length / bew.filter((b) => b.leib).length : 0,
+            // der Raum, den das Spiel selbst liest (`_bewohnerSpielerAbstand`, sein EINER Leser): geweitet nur, solange der Spieler geht
+            // (`_bewohnerSpieler.weg`) — B steht hier, also tragen alle die Kapseln; die Weitung trägt `furchtAnteil`
             raumM: (() => {
-                const L = bew.filter((b) => b.leib), F = r.constructor._furchtGesetz().F.fluchtJeFurcht, R = r.constructor.BEWOHNER.spielerRaumM;
-                return L.length ? +(L.reduce((s, b) => s + R * (1 + Math.max(0, r._kreaturFurchtErinnert(b.leib)) * F), 0) / L.length).toFixed(2) : null;
+                const L = bew.filter((b) => b.leib);
+                return L.length ? +(L.reduce((s, b) => s + r._bewohnerSpielerAbstand(b), 0) / L.length).toFixed(2) : null;
             })(),
             raumRuheM: r.constructor.BEWOHNER.spielerRaumM,
             furchtVorher: Number.isFinite(furchtVorher) ? furchtVorher : null,
@@ -319,6 +322,55 @@ async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
     // S4 (rufPunkte): wie viele Prozentpunkte der Bewohner am Ort B weiter meiden als vor den Taten von A
     if (Number.isFinite(KB.furchtVorher)) KB.rufPunkte = Math.round(100 * (KB.furchtAnteil - KB.furchtVorher));
     return KB;
+}
+
+// DER BLICK DER KUNDE (der Dreier): B an der Pose von A, Mittag, 2,5 m vor dem nächsten Bewohner draußen, das Gesicht zu ihm — das
+// Bild von B nach `aus`, dazu die Furcht seines Leibs und sein Raum zum Spieler (`_bewohnerSpielerAbstand`). Der Raum wirkt in der
+// LENKUNG der Gehenden (ein Stehender weicht nicht, Dorf am Mittag: 0 von 16 gehen); das Standbild zeigt Ort und Leib, die Zahl den Raum
+async function kundeBlick(B, pose, aus) {
+    await stellePose(B, pose);
+    const ziel = await B.evaluate(() => {
+        const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
+        for (const e of s.p2p.peers.values()) if (e.avatar) e.avatar.visible = false;
+        r.setTimeOfDay(0.5, "spieler");
+        const bew = [...r._bewohnerSiedlungen.values()].flatMap((x) => x.liste || []).filter((b) => b.leib && !b.drinnen);
+        const d = (b) => Math.hypot(b.leib.position.x - p.x, b.leib.position.z - p.z);
+        const o = bew.sort((a, b) => d(a) - d(b))[0];
+        if (!o) return null;
+        const z = o.leib.position, startM = d(o), n = startM || 1;
+        const x = z.x + ((p.x - z.x) / n) * 2.5, zz = z.z + ((p.z - z.z) / n) * 2.5;
+        p.set(x, r._voxelSurfaceY(x, zz) + 1, zz);
+        window.__kundeZiel = o;
+        return { startM: +startM.toFixed(2), furcht: +Math.max(0, r._kreaturFurchtErinnert(o.leib)).toFixed(3), raumM: +r._bewohnerSpielerAbstand(o).toFixed(2) };
+    });
+    // das Gesicht zum Bewohner: die Gier der Kamera gesetzt und an ihrer Blickrichtung nach einem Takt geprüft (die Achse des Spiels)
+    const zielen = async () => {
+        const dm = await B.evaluate(() => {
+            const s = window.anazhRealm.state, p = s.playerMesh.position, b = window.__kundeZiel;
+            if (!b || !b.leib) return null;
+            const z = b.leib.position;
+            s.cameraYaw = Math.atan2(-(z.x - p.x), -(z.z - p.z));
+            s.cameraPitch = -0.12;
+            return +Math.hypot(z.x - p.x, z.z - p.z).toFixed(2);
+        });
+        await sleep(120); // ein Takt, ehe die Kamera die Gier trägt
+        await B.evaluate(() => {
+            const s = window.anazhRealm.state, p = s.playerMesh.position, b = window.__kundeZiel;
+            if (!b || !b.leib) return;
+            const v = s.camera.getWorldDirection(s.camera.position.clone());
+            if (v.x * (b.leib.position.x - p.x) + v.z * (b.leib.position.z - p.z) < 0) s.cameraYaw += Math.PI;
+        });
+        return dm;
+    };
+    await B.bringToFront();
+    await zielen();
+    await sleep(1000);
+    const abstandM = await zielen();
+    await sleep(300);
+    const buf = await ((await B.$("canvas")) || B).screenshot({ type: "png" });
+    fs.mkdirSync(path.dirname(aus), { recursive: true });
+    fs.writeFileSync(aus, buf);
+    return { bild: path.basename(aus), bytes: buf.length, ziel, abstandM };
 }
 
 const poseVon = (A) =>
@@ -360,7 +412,7 @@ async function bildPaar(A, B) {
     return { abweichungPct: pct(a1, b1), rauschenPct: pct(a1, a2), w: a1.W, h: a1.H, pose };
 }
 
-module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, kundeTaten, kundeBeiB, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
+module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, kundeTaten, kundeBeiB, kundeBlick, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
 
 // ── DER SELBSTLAUF: eigener save-server, Null-Rezept (die Mechanik des Wegs; Bild und Zeit misst nur das Gerät) ──
 if (require.main === module) {
@@ -369,7 +421,10 @@ if (require.main === module) {
         const t0 = Date.now();
         const [PORT] = await eigenePorte("GEGENSTELLE_PORT");
         const save = await startProc(path.join(__dirname, "..", "..", "save-server.js"), /läuft/, { PORT: String(PORT) });
-        const browser = await starteBrowser({ art: "null", frist: 180000 });
+        // `--bild` (gate:kunde-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
+        // des Dreiers (Post 13:03/15:52) unter artifacts/, der Post des Dienstes nimmt es auf; ohne `--bild` das Null-Rezept
+        const BILD = process.argv.includes("--bild");
+        const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 180000 });
         let G = null;
         const rot = [];
         try {
@@ -391,7 +446,14 @@ if (require.main === module) {
             await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
             const kunde = await kundeTaten(A);
             console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
-            G = await oeffne(browser, A, { url, nullRenderer, viewport: { width: 640, height: 400 }, vorSeite: [pumpe] });
+            G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe] }); // prettier-ignore
+            if (BILD) {
+                const KB = await kundeBeiB(G.B, kunde);
+                const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"));
+                console.log("GEGENSTELLE Kunde-Bild bei B (dorf, Mittag, 2,5 m vor dem nächsten Bewohner): " + JSON.stringify(blick) + " · Zeugen " + KB.zeugen + " von " + KB.bewohner + " · Taten richtig " + KB.richtig + " von " + KB.taten + (KB.fehlt ? " · " + KB.fehlt : "")); // prettier-ignore
+                if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1)) rot.push("Kunde" + (KB.fehlt ? " (" + KB.fehlt + ")" : ""));
+                if (!(blick.bytes > 0 && Number.isFinite(blick.abstandM))) rot.push("Bild");
+            } else {
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) → Geste → Gast in " + G.gesteMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
             const L = await leibLatenz(A, G.B, { proben: Number(process.env.GEGENSTELLE_PROBEN) || LATENZ_PROBEN });
@@ -420,6 +482,7 @@ if (require.main === module) {
                 const sk = falsch.richtig === 0 ? "GEGENSTELLE Selbsttest Kunde: ein anderer Täter → 0 von " + falsch.taten + " genannt ✅" : "GEGENSTELLE Selbsttest Kunde: der falsche Täter wurde " + falsch.richtig + "× genannt ✗";
                 console.log(sk);
                 if (sk.includes("✗")) rot.push("Selbsttest Kunde");
+            }
             }
         } finally {
             if (G) await G.abbau();

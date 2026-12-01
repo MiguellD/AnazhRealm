@@ -115,7 +115,7 @@ Konsum im Spiel (headless, dieselbe Probe vorher ↔ nachher, scripts der Probe 
 **Zeugen bei B (Bewohner mit Gedächtnis „gewalt“) 0 von 22 → 32 von 42 · Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt
 (`nenntRichtig`, der Wert `richtigAnteil` von S2) 0 → 10 von 10 · Augenzeugen bei A mit Wer/Was 0 von 8 → 71 von 89 mit 678
 Erzählungen · die Begegnung mit B (`_bewohnerSpielerAbstand`, mensch.K5: der persönliche Raum weitet sich um die erinnerte
-Furcht des Leibs, `_kreaturFurchtErinnert`): Bewohner bei B mit geweitetem Raum 0 % → 100 % (6 von 6), Raum im Mittel 0,5 → 2,38 m.** Linse `scripts/lib/gegenstelle.cjs` `kundeTaten` · `kundeBeiB`, Selbstlauf zweimal GRÜN (119,7 s / 121,3 s), Mutante
+Furcht des Leibs, `_kreaturFurchtErinnert`): Bewohner bei B mit geweitetem Raum 0 % → 100 % (6 von 6).** Berichtigt 1.12. 15:20: die „Raum im Mittel 0,5 → 2,38 m“ rechnete die Linse selbst nach (nur der Raum-Term, ohne Kapseln und ohne die Geh-Bedingung) — gelesen trägt den Raum, den das Spiel liest (`_bewohnerSpielerAbstand`): 0,71 m (die Kapseln) bei stehendem B, mit oder ohne Kunde; bei gehendem B 1,21 m ohne Furcht → 3,09 m mit der gehörten Kunde (aus der Formel des Spiels mit der gemessenen Furcht, in der Lenkung noch nicht beobachtet). Linse `scripts/lib/gegenstelle.cjs` `kundeTaten` · `kundeBeiB`, Selbstlauf zweimal GRÜN (119,7 s / 121,3 s), Mutante
 „anderer Täter“ → 0 von 10 ✅. Der Werk-Leser liest seither das Werk AUS EINEM AKT (`werk` ohne `_ausGesetz`, siedlung-satz.js) —
 vorher zählte er die lebende Siedlung mit (108 „neue Werke“, ROT). Tore am Schnitt: gate:kreatur-leben GRÜN · gate:fachwerk-contract
 GRÜN · gate:settlement GRÜN („DER SETTLEMENT-KANAL N5.7 STEHT“).
@@ -127,7 +127,7 @@ Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: eine Tat von 
 binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js
 NON_BROADCASTABLE_OPS — der Weg wäre ein Welt-Akt der Kunde über `p2pBroadcastDsl`) · der Ruf in der Begegnung (`rufBegegnungPp`,
 #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild (`worlds/kunde/`) · das Bildpaar vorher ↔ nachher am Messort
-(Paket 12:27: das Bild zeigt die Kunde über den geweiteten Raum der Hörenden zu B — `kundeFurchtM`, gemessen 0,5 → 2,38 m, das
+(Paket 12:27: das Bild zeigt die Kunde über den geweiteten Raum der Hörenden zu B — `kundeFurchtM`, siehe die Berichtigung oben, das
 Bild selbst noch nicht geschossen). Der Ruf nach Wer (`ruf`, `meidet`, Nowak & Sigmund) hat keinen Leser: die Furcht des Stamms
 liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A säte. S4 `rufPunkte` liest genau das: Anteil mit geweitetem Raum an A vor den Taten 0 % → bei B 100 %
 = 100 pp (Soll ≥ 20), Kandidat im selben Lauf wie S2 (`kundeTaten.furchtVorher`, `kundeBeiB.rufPunkte`).
@@ -143,7 +143,7 @@ ff161c95 (Kopf 2 als Kind von Kopf 1).
 Geschnitten: DIE KUNDE im Stamm über das eigene Modul `stamm/siedlung-kunde.js` (Siedlung/kunde: `_kundeAkte` · `_kundeGesehen` ·
 `_kundeHoert`) — die Akte mit Wer · Was · Wo, der Augenzeuge im Gedächtnis, die gehörte Kunde der Geborenen bei B; der alte Zwilling
 fiel im selben Kopf (Absenz-Grep 0). Gemessen (Null-Renderer, Lauf der Linse gegenstelle.cjs, GRÜN 126,6 s): Zeugen bei B 0 → 6 von 6,
-Taten richtig genannt 0 → 10 von 10, Akten mit Wer/Wo 0 → 10, Begegnungs-Scheu 0 % → 100 % (= 100 pp), Raum der Hörenden 0,5 → 2,38 m.
+Taten richtig genannt 0 → 10 von 10, Akten mit Wer/Wo 0 → 10, Begegnungs-Scheu 0 % → 100 % (= 100 pp), Raum der Hörenden (gelesen, B geht) 1,21 → 3,09 m, B steht 0,71 m gleich.
 Offen mit Adresse: `kundeVerzugMs` (stamm/feld-dsl.js NON_BROADCASTABLE_OPS; Weg: ein Welt-Akt der Kunde über `p2pBroadcastDsl`) ·
 `rufBegegnungPp` nach Wer (`ruf`, `meidet` ohne Leser) · Legende #5–#7 · `worlds/kunde/` · das Bildpaar `kundeFurchtM` unter
 cloud-post/gegenstelle-1-bild/ und der Probe-Ruf mit den Pflicht-Wänden (gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
@@ -166,7 +166,7 @@ binnen 400 s bei). Der Dreier wird am Gerät geschossen: Messort dorf, B an der 
 auf den nächsten Bewohner. Das Skript des Schusses: cloud-post/gegenstelle-1-bild/kunde-bild.cjs (Linse aus dem Baum, ROOT_DIR für vorher/nachher).
 Was das Foto trägt und das Spiel nicht (das nächste Teilsystem, beim Namen): die BLICKRICHTUNG der Menschen im geteilten Raum —
 auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den Abstand (Hall 1966: persönlich 0,45–1,2 m, sozial
-1,2–3,6 m; die Scheu bei B liegt mit 2,38 m im sozialen Ring, ohne Kunde mit 0,5 m im persönlichen). Messname `kundeBlickAbwendung`:
+1,2–3,6 m; die Scheu bei gehendem B liegt mit 3,09 m im sozialen Ring, ohne Kunde mit 1,21 m an seiner Grenze). Messname `kundeBlickAbwendung`:
 der Anteil hörender Bewohner, deren Kopf sich bei Annäherung von B abwendet.
 
 Wartezimmer 13:01 UTC: seit der Post 13:03 keine neue Post im Briefkasten und in alle.md (rohe Adresse, alle 5 min); `gegenstelle-1` steht

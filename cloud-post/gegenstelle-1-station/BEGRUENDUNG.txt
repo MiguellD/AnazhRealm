@@ -33,7 +33,7 @@ Der Wert, den der Richter von S2 liest (node-Lauf der Leser, die die Station ruf
 vorher (WIP ba0327b3, ohne stamm/siedlung-kunde.js) Zeugen bei B 0 von 22 Bewohnern, richtigAnteil 0 (0 von 10) · nachher Zeugen bei B
 32 von 42 (Probe am Ort) bzw. 5–6 von 6 (Selbstlauf), richtigAnteil 1 (10 von 10), Akten mit Wer und Wo 10 · Mutante „anderer Täter“ → 0 von 10 ✅.
 S4 aus demselben Lauf: Bewohner mit geweitetem Raum vor den Taten (an A) 0 % → bei B 100 % (6 von 6) = rufPunkte 100 pp (Soll ≥ 20),
-der Raum im Mittel 0,5 → 2,38 m.
+der Raum zum Spieler, wie das Spiel ihn liest (`_bewohnerSpielerAbstand`): 0,71 m bei stehendem B, bei gehendem B 1,21 → 3,09 m (berichtigt 1.12.: 0,5 → 2,38 m war der Raum-Term, von der Linse selbst gerechnet).
 Selbstlauf der Linse headless (Null-Rezept, Mechanik): A allein 0 Peers · B frisch → Gast 4 945–6 420 ms · Spur gleich 1 (379–543 ms) ·
 Werk von A → im Bild bei B 0,85–1,65 s · Leib-Latenz p95 603 / Median 137 ms (20 Proben, Null-Rezept gepumpt, keine Gerätezahl) · Selbsttest B ohne Seite → ROT beim Namen ✅.
 
