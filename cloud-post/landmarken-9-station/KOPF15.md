@@ -61,4 +61,10 @@ Die Wurzel aller fünf: die Welt pflanzt aus einer Tafel (phyto-core FOREST_SPEC
 → Art-Saat), die Tafel fällt. Kosten: jede gezogene Art ist eine eigene Gestalt im Cache des Wirts — die Bindung an Schirm und
 Änderung (Arten im Bild, nicht Arten der Welt) ist die erste Bedingung. Stand: nicht begonnen, 0 %.
 
+Gemessen 1.12. 09:50 (scratchpad hist.cjs, 1 000 Saaten `artAusSaat`, 20 Klassen log10 je Merkmal gegen das Díaz-Band
+`ART_RAUM.merkmal` als zweiseitige Log-Normale, Totalvariation): H 0,185 · SSD 0,046 · LA 0,036 · LMA 0,041 · N 0,036 ·
+SM 0,106 (297 ohne Samen: farn 164 + moos 133 — Sporen, richtig). Das GESETZ hält das #3-Band ≤ 0,2 schon (H knapp); was #3 fehlt,
+ist der KONSUM: die Welt pflanzt 6 Tafel-Arten, 0 aus dem Gesetz. Formen über 1 000 Saaten: baum 133 · strauch 150 · gras 145 ·
+sukkulente 145 · kletterer 130 · farn 164 · moos 133.
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
