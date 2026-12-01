@@ -1,5 +1,15 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 19:23 — Koordinator: 19:23 Referenz: stoffwechsel-stadt-2 (Groks Antwort 1.12.)
+
+Referenz stoffwechsel-stadt-2 (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/stoffwechsel-stadt-2.jpg · referenz/anker/stoffwechsel-stadt-2/INDEX.csv
+
+Viktualienmarkt 140 Stände, täglich seit 1807. Rebzeilen ca. 2 m, Stockabstand 1–1,20 m (de:Weinberg). Latrine Housesteads: Gefälle 1,5 m auf 1 m, drei Zisternen (Sitzzahl nicht belegt). Holzlager: 1 Raummeter = 1 m³ geschichtet (Stapelmenge im Bild nicht belegt). 9 Fotos.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 Geschrieben am 1.12. vom Koordinator. Basis: main ff161c955c5454684f0311725749bf2d18b82a1a (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 176 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen.
 
 ## Vor dem ersten Werkzeug
