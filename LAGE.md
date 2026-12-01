@@ -2,6 +2,27 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+
+## KONTO 23 · NACHTRAG 1.12. 14:09 — ein Kopf statt zwei Bündel, die Schlange ist die Grenze
+
+**Stand der Zahl:** Karte 2 gebucht 175 von 1 718 (Kopfzeile des Lesers, pm ca9bd739). Soll 2.12. = 270, Abstand 95. Seit dem Morgen 0 Buchungen.
+
+**Ursache in Zahlen:** sieben Stationen am Gerät gefahren, zwei Richter GRÜN mit Preis (wissen#1 an der Radeon am main, seuche#2 Richter GRÜN), drei Fehler im Kandidaten selbst (geistspiel#2 „ELO is not defined“, wissen#1 „wissenStand is not defined“, energie#2 misst im ruhenden Bild), zwei echte ROT (wasser.bild#1: breitester Lauf 23,9 m < 27,8 m; gleichheit#1: 27 von 128 Spalten, größte Abweichung 65,78 px), ein Deckel-Riss (tier#2), ein Preis FEHLT (stoffstrom#1: /puffer ohne Antwort nach 7 Tagen Zeitraffer). Dazu die CI: 20 gleichzeitige Jobs ist die Grenze des GitHub-Plans (13:12: 20 laufen, 57 warten, einzelne Jobs warten bis 53 min), 40 % der Batterie-Minuten des Tages (2 099 von 5 202) lagen in abgebrochenen Läufen.
+
+**Was ich daran geändert habe:**
+- Bündel heil-21 fiel an EINER Zeile (Rang-Wand der Boot-Lib, `scripts/lib/gegenstelle.cjs:187–188`); geheilt als Kopf 0760f1c0 auf `buendel-heil-22`, der heil-21 (vier Köpfe) UND leser-mensch-1 trägt — eine Batterie statt zwei (Lauf 46651976446), Stempel `w28-buendel-heil-22`, Kette Aufgabe bxy1iooyv (`P/heil23/`). Die alten Läufe 46636452890 und 46637368607 sind abgebrochen, ihre Ketten beendet.
+- Einzel-Ketten laufen: stadt-groesse-1 2711e494 (Lauf 46640005462, `P/sg1/`), batterie-nach-diff ee325efa (Lauf 46649937877, `P/batterie0112/`: die Nachwache am main erbt die Batterie ihres Vorprüf-Kopfs, 22 → 3 Jobs an 9 von 30 Landungen).
+- OMEN: die Runden-Liste fällt von 229 auf 35 Stationen je Landung (pm 3913f24d „misst 35 von 229“), Buchungen vor Runden.
+- Regel an alle Bahnen (alle.md): EIN Vorprüf-Schub je Kopf, Zwischenstände mit `[skip ci]`; `npm run gate:welt-boot` vor jedem Schub an `scripts/lib`.
+
+**Rot beim Namen:**
+- main ff161c95, voll 16/18 `gate:koerper-stand` „K6 Leser an der Stufen-Naht: 5 von 22 597 Punkten antworten null (Stufen 0110)“ — am Vorprüf-Kopf mit gleichem Baum grün; Neulauf des einen Jobs angestoßen (Versuch 2). Zweites Rot → lesen (`_bodenSichtAt`, `_bodenKarteEcke`).
+- rollen-menge-1 Kopf 2 (2f40f8cf): `werkort` (19 von 20) und VK-V „die Stunde ohne Vorgeschichte“ — Auftrag Kopf 3 mit Gegen-Lauf am main (rollen-menge-1.md). Dieselben zwei hatte ich in heil-20 der Bahn koerper-kern-1 zugeschrieben: zurückgenommen (koerper-kern-1.md).
+- geistspiel#2 echt ROT am main: 4 Tische < 10, ρ Rang ↔ Übung 0,536 < 0,6 (Täter `SPIEL_GESETZ.arten.brett.tische`) — ohne Bahn.
+- GTX 1050 (mp-folge 3): Wurzel der Feld-Frist gefunden (der Gau-Faden rechnet nach dem Reload alles ab 0, erste Antwort 119–245 s), Schnitt = Memo unter dem Schlüssel der Eingaben; Kopf 1 kommt mit 5 vollen Läufen. Am main rot: „(e) Erdbau-Folge“ 7 und 22 von 2 170, Täter `_erdbauRoh`.
+
+**Offen beim Namen:** Stations-Setzer a6214c69836a5e614 läuft (Heil-Diffs fisch-1h/5h/3h, energie#2, Deckel-Schnitt; nach dem Setzen wissen#1 und stoffstrom#1 sofort an OMEN) · Grok-Nachlieferung bestellt 13:22 (zwölf Bereiche), noch keine Datei · `scripts/diag-apparat.cjs:688` 15-s-Wand · die Plan-Frage (20 gleichzeitige Jobs) liegt beim Schöpfer.
+
 ## KONTO 23 · NACHTRAG 1.12. 12:47 — NEUE ARBEITSWEISE (zwei Worte des Schöpfers 12:25 + 12:40), heil-21 und heil-22 in der Batterie (ZWISCHENSTAND)
 
 - **Seine Worte:** „sollten nicht die Arbeiter die richtigen Bilder liefern, und du arbeitest damit … so erreichen wir das Ziel nicht“ · „so viele Referenzfotos gesammelt, sehe nicht im System annähernd daran … wir messen viel zu viel“. Memory: `bild-vom-arbeiter-0112.md`, Fach 1 Zeile AUGE.
