@@ -572,8 +572,7 @@ class AnazhRealm_gelaende_boden {
         if (!E || !Array.isArray(E[key])) return false;
         const ohne = [];
         let i = 0;
-        for (const k of Object.keys(E)) {
-            if (!Array.isArray(E[k])) continue;
+        for (const k of this._erdbauReihe(E)) {
             if (k === key) for (let j = 0; j < E[k].length; j++) ohne.push(i + j);
             i += E[k].length;
         }
@@ -1252,8 +1251,18 @@ class AnazhRealm_gelaende_boden {
         const E = wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
         const out = [];
         if (!E) return out;
-        for (const k of Object.keys(E)) if (Array.isArray(E[k])) for (const p of E[k]) out.push(p);
+        for (const k of this._erdbauReihe(E)) for (const p of E[k]) out.push(p);
         return out;
+    }
+    // DIE REIHE DER ORTE IM ERDBAU (mp-folge 3): die Schlüssel mit Splats in der Folge des Gesetzes (gelaende-core `erdbauFolge`:
+    // die Orte des Gesetzes, dann die Akte, je Rang nach dem Schlüssel), nie in der Folge des Legens — derselbe Boden aus dem Stand
+    // und aus dem Neu-Legen. Jeder Leser der Reihe liest sie hier: die Splats (`_erdbauRoh`), die Stelle eines Falls und eines neuen
+    // Orts im Faden, die Ränder, die Fremd-Slots.
+    _erdbauReihe(E) {
+        if (!E || typeof E !== "object") return [];
+        return Object.keys(E)
+            .filter((k) => Array.isArray(E[k]))
+            .sort(globalThis.__gelaendeCore.erdbauFolge);
     }
     // Die Normalform des Erdbaus (gemerkt je Stand; null = kein Ort) — die Gelände-Lage liest sie je Höhe.
     _erdbauLage() {
@@ -1290,9 +1299,14 @@ class AnazhRealm_gelaende_boden {
         // gefragt VOR dem Eintrag: ändert dieser Erdbau den Grund an gezeichnetem Wasser? (`_erdbauAmWasser`)
         const amWasser = nass === undefined ? this._erdbauAmWasser(G.erdbauNormal(splats)) : nass;
         wm.erdbau[key] = splats;
+        let an = 0; // seine Stelle in der Reihe (`_erdbauReihe`): der Faden legt ihn dorthin, nie ans Ende der Ankunft
+        for (const k of this._erdbauReihe(wm.erdbau)) {
+            if (k === key) break;
+            an += wm.erdbau[k].length;
+        }
         if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(splats);
         this._ortRandSetzen(key); // eine Siedlung legt mit ihrem Grund ihren Rand (die Waldgrenze am Siedlungsrand)
-        this._erdbauWirkt(splats, amWasser, { erdbauDazu: splats });
+        this._erdbauWirkt(splats, amWasser, { erdbauDazu: splats, erdbauAn: an });
         this._ortFremdPruefen(key, splats); // ein gesetztes Haus im Ortsradius: die Gasse weicht ihm (bauen.K2 Staffel 2)
         return true;
     }
@@ -1325,8 +1339,8 @@ class AnazhRealm_gelaende_boden {
         const liste = [];
         const M = this._ortRandVon;
         if (E && M)
-            for (const k of Object.keys(E)) {
-                const r = Array.isArray(E[k]) ? M.get(k) : null;
+            for (const k of this._erdbauReihe(E)) {
+                const r = M.get(k);
                 if (r) liste.push(r);
             }
         this._ortRandListe = { stand: this._erdbauStand | 0, von: E, liste };
@@ -1347,9 +1361,8 @@ class AnazhRealm_gelaende_boden {
         const ohne = []; // ihre Stellen in der Reihe des Erdbaus (`_erdbauRoh`) vor dem Fall
         const haus = []; // die Schlüssel gesetzter Häuser, die ganz fallen (die Gasse ihres Orts liegt wieder, wie sie lag)
         let i = 0;
-        for (const k of Object.keys(wm.erdbau)) {
+        for (const k of this._erdbauReihe(wm.erdbau)) {
             const liste = wm.erdbau[k];
-            if (!Array.isArray(liste)) continue;
             if (!liste.some(sein)) {
                 i += liste.length;
                 continue;

@@ -337,6 +337,91 @@ function kenntMitGestalt(id, rechnet) {
                 : "";
     return !__marke;
 }
+// (e) DIE FOLGE DES ERDBAUS (mp-folge 3; Seite): wo zwei Flächen sich decken, gilt die spätere (gelaende-core `erdbauY`) — die
+// Reihe der Orte muss Gesetz sein, nie die Folge des Legens (der Stand trägt das Haus, das Ort-Gesetz legt seine Orte nach dem
+// Laden neu). Die PROVOKATION: der Erdbau der Seite samt einer Probe (ein Akt `haus:linse`, eine Platte 1 m über der ersten
+// Platte eines Orts des Gesetzes) in zwei Einfüge-Folgen, gelesen über den Leser des Spiels (`_erdbauRoh`, die Reihe der Splats
+// für `erdbauNormal`; der Stand der Seite steht dafür einen synchronen Augenblick lang auf der Folge) — derselbe Boden an jeder
+// Fläche, sonst ROT. Selbsttest: die Folge des Legens (`Object.keys`, der Leser bis mp-folge 3) kippt den Boden an der Probe.
+// Die ZAHL des Gesetzes: an jedem Punkt, an dem zwei Orte eine Fläche tragen (2-m-Raster im Schnitt ihrer Kästen), der Boden
+// in der Folge des Legens gegen den in der Reihe des Spiels — wie viele Orte der Welt die Regel bewegt.
+function erdbauFolgeProbe() {
+    const GK = globalThis.__gelaendeCore;
+    const wm = st.worldMeta;
+    const E = wm.erdbau || {};
+    const keys = Object.keys(E).filter((k) => Array.isArray(E[k]) && E[k].length);
+    const gesetz = keys.find((k) => /^(genesis|ort):/.test(k) && E[k].some((p) => p.art === "platte"));
+    if (!gesetz) return { fehler: `kein Ort des Gesetzes mit Platte im Erdbau (${keys.length} Orte)` };
+    const p0 = E[gesetz].find((p) => p.art === "platte");
+    const probe = [{ art: "platte", cx: p0.cx, cz: p0.cz, phi: p0.phi, ex: Math.min(4, p0.ex), ez: Math.min(4, p0.ez), y: p0.y + 1 }];
+    const vor = Object.assign(Object.fromEntries(keys.map((k) => [k, E[k]])), { "haus:linse": probe });
+    const rueck = Object.assign({ "haus:linse": probe }, Object.fromEntries([...keys].reverse().map((k) => [k, E[k]])));
+    const spiel = (X) => {
+        const alt = wm.erdbau;
+        wm.erdbau = X;
+        try {
+            return r._erdbauRoh();
+        } finally {
+            wm.erdbau = alt;
+        }
+    };
+    const legen = (X) => Object.keys(X).filter((k) => Array.isArray(X[k])).flatMap((k) => X[k]); // die Folge des Legens (der Leser bis mp-folge 3)
+    const L0 = Object.create(r._gelaende(), { erdbau: { value: null } });
+    const natur = (x, z) => GK.hoehe(L0, x, z, true);
+    const mitte = (p) => (p.art === "trasse" ? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2] : [p.cx, p.cz]);
+    const punkte = [[p0.cx, p0.cz], ...keys.flatMap((k) => E[k].map(mitte))];
+    const boden = (N, P) => P.map(([x, z]) => GK.erdbauY(N, x, z, natur(x, z)));
+    const [Nv, Nr, Lv, Lr] = [spiel(vor), spiel(rueck), legen(vor), legen(rueck)].map((L) => GK.erdbauNormal(L));
+    const [bv, br] = [boden(Nv, punkte), boden(Nr, punkte)];
+    const anders = punkte.filter((_, i) => bv[i] !== br[i]).length;
+    const erst = punkte.findIndex((_, i) => bv[i] !== br[i]);
+    const [sv, sr] = [boden(Lv, punkte.slice(0, 1)), boden(Lr, punkte.slice(0, 1))];
+    // die Zahl des Gesetzes am Erdbau der Seite (ohne Probe): je Paar von Orten mit sich schneidenden Kästen das 2-m-Raster im
+    // Schnitt, an jedem Punkt mit einer Fläche beider der Boden in der Folge des Legens gegen den in der Reihe des Spiels
+    const kasten = (k) => {
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const p of E[k]) {
+            const [ax, bx, az, bz] =
+                p.art === "trasse"
+                    ? [Math.min(p.x0, p.x1) - p.w, Math.max(p.x0, p.x1) + p.w, Math.min(p.z0, p.z1) - p.w, Math.max(p.z0, p.z1) + p.w]
+                    : [p.cx - p.ex - p.ez, p.cx + p.ex + p.ez, p.cz - p.ex - p.ez, p.cz + p.ex + p.ez];
+            [x0, x1, z0, z1] = [Math.min(x0, ax), Math.max(x1, bx), Math.min(z0, az), Math.max(z1, bz)];
+        }
+        return [x0, x1, z0, z1];
+    };
+    const je = keys.map((k) => [k, kasten(k), GK.erdbauNormal(E[k])]);
+    const [Nalt, Nneu] = [GK.erdbauNormal(legen(E)), GK.erdbauNormal(r._erdbauRoh())];
+    const bewegt = new Set();
+    let [deck, bewegtPunkte] = [0, 0];
+    for (let a = 0; a < je.length; a++)
+        for (let b = a + 1; b < je.length; b++) {
+            const [A, B] = [je[a][1], je[b][1]];
+            const [x0, x1, z0, z1] = [Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[2], B[2]), Math.min(A[3], B[3])];
+            if (!(x0 <= x1 && z0 <= z1)) continue;
+            for (let x = x0; x <= x1; x += 2)
+                for (let z = z0; z <= z1; z += 2) {
+                    const [ya, yb] = [GK.erdbauY(je[a][2], x, z, NaN), GK.erdbauY(je[b][2], x, z, NaN)];
+                    if (!(ya === ya && yb === yb)) continue;
+                    deck++;
+                    const h = natur(x, z);
+                    if (GK.erdbauY(Nalt, x, z, h) === GK.erdbauY(Nneu, x, z, h)) continue;
+                    bewegtPunkte++;
+                    bewegt.add(je[a][0]).add(je[b][0]);
+                }
+        }
+    return {
+        orte: keys.length,
+        punkte: punkte.length,
+        anders,
+        erst: erst < 0 ? null : { punkt: punkte[erst], vor: bv[erst], rueck: br[erst] },
+        selbst: sv[0] !== sr[0],
+        selbstWerte: [sv[0], sr[0]],
+        deck,
+        bewegtPunkte,
+        bewegt: [...bewegt].map((k) => k.slice(0, 48)),
+        gesetz: gesetz.slice(0, 48),
+    };
+}
 // Der Abdruck der Welt aus den Schreib-Akten (Seite): die Edits, die Bauten der Akte (`bauten`, je eine Kennung), der Boden an
 // jedem Edit und (f) der Zug der Welt-Uhr — als JSON-Text, byte-gleich oder nicht; dazu (f) das Wetter (Wort, Übergang) mit seinem
 // Schreiber (`wer`, der Täter beim Namen — auch der Wunsch der Welt, den der Zug zog, ohne das Wort zu ändern),
@@ -1508,6 +1593,17 @@ hauptLauf(async () => {
                 (g.gleich("zug") ? "" : " — Täter: die Welt-Uhr reist nicht (pos.w)")
         );
         teilSim("Peers", g.A, g.B);
+        // (e) DIE FOLGE DES ERDBAUS (mp-folge 3, `erdbauFolgeProbe`): die Reihe der Orte ist Gesetz, nie die Folge des Legens
+        const fo = await pageA.evaluate(erdbauFolgeProbe);
+        check(
+            "(e) Erdbau-Folge: derselbe Satz Orte (samt einem Akt auf der Platte eines Orts des Gesetzes) in zwei Einfüge-Folgen trägt denselben Boden",
+            !fo.fehler && fo.selbst && fo.anders === 0,
+            fo.fehler ||
+                `${fo.anders} von ${fo.punkte} Flächen-Punkten anders (${fo.orte} Orte, Probe auf ${fo.gesetz})` +
+                    (fo.erst ? ` — erste ${JSON.stringify(fo.erst)} — Täter _erdbauRoh: die Reihe der Splats folgt Object.keys (der Folge des Legens), nicht gelaende-core erdbauFolge` : "") +
+                    ` · Selbsttest: die Folge des Legens kippt den Boden an der Probe ${fo.selbst} (${fo.selbstWerte.join(" ↔ ")})${fo.selbst ? "" : " — die Linse ist blind"}` +
+                    ` · die Regel bewegt am Erdbau der Seite ${fo.bewegt.length} von ${fo.orte} Orten (${fo.bewegtPunkte} von ${fo.deck} Punkten, an denen zwei Orte eine Fläche tragen)${fo.bewegt.length ? ": " + fo.bewegt.join(", ") : ""}`
+        );
         // (e) DIE EINE FOLGE (mp-folge): beide Seiten schreiben am selben Ort im selben Augenblick — A schüttet, B gräbt in seine
         // Füllung (ein Wort jedes Spielers, `dslRun` „human", es reist). Die Provokation: jede Seite hält die fremde Akt-Nachricht,
         // bis sie selbst schrieb (`_p2pMsgDsl` gepuffert) — die Ankunft liegt so auf jeder Seite NACH der eigenen Tat, wie unter

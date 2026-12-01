@@ -2327,9 +2327,8 @@ class AnazhRealm_siedlung_ort {
         if (!Array.isArray(splats)) return false;
         const ohne = [];
         let i = 0;
-        for (const k of Object.keys(wm.erdbau)) {
+        for (const k of this._erdbauReihe(wm.erdbau)) {
             const l = wm.erdbau[k];
-            if (!Array.isArray(l)) continue;
             if (k === ort) for (let j = 0; j < l.length; j++) ohne.push(i + j);
             i += l.length;
         }
@@ -3077,7 +3076,7 @@ class AnazhRealm_siedlung_ort {
                     const E = this.state.worldMeta.erdbau || {};
                     const ort =
                         c.ort ||
-                        Object.keys(E).find((e) => e.startsWith(`ort:${c.seed >>> 0}:`)) ||
+                        this._erdbauReihe(E).find((e) => e.startsWith(`ort:${c.seed >>> 0}:`)) ||
                         AnazhRealm._ortSchluessel(plan2, anker);
                     const so = { autonomous: !!c.autonomous };
                     if (this._autoSettlementQueue || this._autoSettlementPendingKey) return;

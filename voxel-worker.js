@@ -2200,10 +2200,23 @@ function applyStateDelta(delta) {
     if (delta.orte !== undefined) state.orte = delta.orte;
     // DER ERDBAU ALS ÄNDERUNG (stadt-erwachen, `_erdbauWirkt`): die Splats eines neuen Orts hängen an, die Stellen gefallener
     // (in der Reihe vor dem Fall) fallen — dieselbe Liste wie `_erdbauRoh` im Main, ohne ihren Klon je Haus
+    // Ein neuer Ort liegt an SEINER Stelle in der Reihe (`erdbauAn`, die Folge des Gesetzes `erdbauFolge` — `_erdbauReihe` des
+    // Mains), nie am Ende der Ankunft: bis mp-folge 3 hing er an, und die Reihe des Fadens war die Folge des Legens
     if (delta.erdbauDazu || delta.erdbauOhne) {
         const roh = state.erdbauRoh || [];
         const ohne = new Set(delta.erdbauOhne);
-        state.erdbauRoh = delta.erdbauDazu ? roh.concat(delta.erdbauDazu) : roh.filter((_p, i) => !ohne.has(i));
+        const an = delta.erdbauAn;
+        if (delta.erdbauDazu && !(Number.isInteger(an) && an >= 0 && an <= roh.length))
+            throw new Error(
+                "voxel-worker: ein neuer Erdbau ohne seine Stelle in der Reihe (erdbauAn " +
+                    an +
+                    " von " +
+                    roh.length +
+                    ")"
+            );
+        state.erdbauRoh = delta.erdbauDazu
+            ? roh.slice(0, an).concat(delta.erdbauDazu, roh.slice(an))
+            : roh.filter((_p, i) => !ohne.has(i));
         state.erdbau = G.erdbauNormal(state.erdbauRoh);
         return;
     }

@@ -382,7 +382,7 @@ class AnazhRealm_gelaende_kollision {
     _ortFest(o, R) {
         const E = (this.state.worldMeta && this.state.worldMeta.erdbau) || {};
         const out = [];
-        for (const k of Object.keys(E)) {
+        for (const k of this._erdbauReihe(E)) {
             const p =
                 k.startsWith("haus:") &&
                 Array.isArray(E[k]) &&
@@ -477,9 +477,9 @@ class AnazhRealm_gelaende_kollision {
         const plan = wuchs || ohne(Object.assign({}, alt), ["version", "erdbau", "fest", "wasserSlots"]);
         if (!wuchs) plan.roads = alt.roads.map((rd) => ohne(Object.assign({}, rd), ["ys", "bruecken"]));
         let ab = 0; // die Stelle seines Erdbaus in der Reihe (`_erdbauRoh`)
-        for (const k of Object.keys(wm.erdbau)) {
+        for (const k of this._erdbauReihe(wm.erdbau)) {
             if (k === key) break;
-            if (Array.isArray(wm.erdbau[k])) ab += wm.erdbau[k].length;
+            ab += wm.erdbau[k].length;
         }
         const neu = await this._ortWahlImFaden(plan, { x: alt.ort.x, z: alt.ort.z }, null, true, [
             ab,
