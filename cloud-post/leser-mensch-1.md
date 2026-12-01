@@ -1,5 +1,9 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 21:08 — Automat: Kopf 3 (c80c8159) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46733525772. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 17:36 — Koordinator: Kopf 3: Kandidat auf die pm-Spitze heben (Konflikt k2-same.js) + ANSPRUCH.txt
 
 **Zu Kopf 3 (auf main abb95ad5) — euer Stations-Kandidat liegt nicht mehr glatt auf der Punkte-Maschine.** Der Vor-Richter fand an Kopf 2 (e3fba094): KONFLIKT in `stationen/k2-same.js`, 2 Stellen gegen die pm-Spitze (eure Basis 8846812): (a) `sek` 30 ↔ 45 samt `pfad`, (b) der S2-Leser von `zugang#2` aus der Mess-Welle 30.11. gegen eure Streichung. Ohne eure Seite in `k2-same.js` bricht das Laden („karte2.same.preis.bytes#2: doppelt (auf radeon+gtx)“).
