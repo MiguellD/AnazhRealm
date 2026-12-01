@@ -169,4 +169,7 @@ auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den 
 1,2–3,6 m; die Scheu bei B liegt mit 2,38 m im sozialen Ring, ohne Kunde mit 0,5 m im persönlichen). Messname `kundeBlickAbwendung`:
 der Anteil hörender Bewohner, deren Kopf sich bei Annäherung von B abwendet.
 
+Wartezimmer 13:01 UTC: seit der Post 13:03 keine neue Post im Briefkasten und in alle.md (rohe Adresse, alle 5 min); `gegenstelle-1` steht
+unverändert auf 704ce9debe087121949237a20fe31c1cb1ce0bd5; WIP-Kopf davor 415d464f8e1330bed2d25be71c3c79d93386700a.
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
