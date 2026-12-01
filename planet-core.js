@@ -2464,17 +2464,18 @@
     const trapp = (t) => { let a = 0; for (let e = 0; e < nE; e++) { const x = (t - E[6 * e + 4]) / B.trappSigmaMa; if (x * x < 30) a += ((E[6 * e + 5] % 1000) / 0.5) * kexpS(-x * x); } return a; };
     let mA = 0, n = 0; for (let t = T_START; t <= 0; t += d) { mA += akt(t); n++; } mA /= n;
     const photo = B.photoMa[0] + (B.photoMa[1] - B.photoMa[0]) * planetZufall(plan.k, 0x6f32, 1, 0);
-    let sprung = null, noe = null, lagen = 0, bifVon = null, bifBis = null;
+    let sprung = null, noe = null, lagen = 0, bifVon = null, bifBis = null; const lagenMa = [];
     for (let t = T_START; t <= 0; t += d) {
       const a = akt(t), tr = trapp(t);
       const senke = (1 / B.kHeute) * kexpS(-t / B.tauMa) * (1 + B.hotspotAnteil * (a / mA - 1) + B.trappAnteil * tr);
       const quelle = t < photo ? 0 : Math.min(1, (t - photo) / B.rampeMa);
       if (sprung === null) {
         if (quelle >= senke) sprung = t;
-        else if (quelle > 0) { if (bifVon === null) bifVon = t; bifBis = t; if (a > mA || tr > 0.2) lagen++; }
+        else if (quelle > 0) { if (bifVon === null) bifVon = t; bifBis = t; if (a > mA || tr > 0.2) { lagen++; lagenMa.push(t); } }
       } else if (noe === null && quelle >= B.kNoe * senke) noe = t;
     }
-    g = Object.freeze({ photoMa: photo, sprungMa: sprung, noeMa: noe, baendereisenLagen: lagen, baendereisenVonMa: bifVon, baendereisenBisMa: bifBis });
+    g = Object.freeze({ photoMa: photo, sprungMa: sprung, noeMa: noe, baendereisenLagen: lagen, baendereisenVonMa: bifVon, baendereisenBisMa: bifBis,
+      baendereisenMa: Object.freeze(lagenMa) });
     O2_MEMO.set(plan, g); return g;
   }
   // die Luft der Zeit in PAL (present atmospheric level) — derselbe Plan, dieselbe Bilanz
@@ -3311,8 +3312,13 @@
     o.klima = { sommer: warmHoch ? tHoch : tTief, winter: warmHoch ? tTief : tHoch,
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
     o.auftrieb = K.auftrieb;
-    // die Luft der Zeit (stoffe#6, `sauerstoffGeschichte`): O₂ in PAL, der Sprung und die Bändereisen des Plans
-    { const g = sauerstoffGeschichte(plan); o.atmo = { o2Pal: sauerstoffPal(plan, S.zeitMa), sprungMa: g.sprungMa, baendereisenLagen: g.baendereisenLagen }; }
+    // die Luft der Zeit (stoffe#6, `sauerstoffGeschichte`): O₂ in PAL, der Sprung und die Bändereisen des Plans — und die Bändereisen IM GESTEIN
+    // des Orts (`baendereisenImGrund`): die Lagen, die auf dieser Scholle lagerten, also nach ihrer Bildung (t ≥ −Alter der Scholle) und
+    // bis zur Zeit der Frage; eine jüngere Kruste trägt keine (Bändereisen stehen nur in Kratonen > 1,8 Ga — Klein 2005, Am. Mineral. 90;
+    // Hamersley, Pilbara 2,6–2,45 Ga). Der Leser: die Schichtfolge stellt sie ins Grundgebirge (gelaende-core, Bitte an gelaende-kern-1).
+    { const g = sauerstoffGeschichte(plan), M = g.baendereisenMa; let imGrund = 0;
+      for (let i = 0; i < M.length; i++) if (M[i] >= -schAlter && M[i] <= S.zeitMa) imGrund++;
+      o.atmo = { o2Pal: sauerstoffPal(plan, S.zeitMa), sprungMa: g.sprungMa, baendereisenLagen: g.baendereisenLagen, baendereisenImGrund: imGrund }; }
     o.regenMm = K.niederschlagMm;   // der Niederschlag des Orts in Erd-mm im Jahr (stoffe#5: das Lee einer Rodung gegen den Gegenlauf)
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);

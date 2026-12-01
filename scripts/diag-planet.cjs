@@ -1650,8 +1650,11 @@ function sauerstoffZeile(Q, og) {
   const plan = planQ(Q, 'anazh-realm-seed'), g = Q.sauerstoffGeschichte(plan), RAD = Math.PI / 180;
   const luft = (t) => { const o = Q.planetOrt(Q.planetScheibe(plan, t), 20 * RAD, 10 * RAD, og, undefined, plan); return o.atmo ? o.atmo.o2Pal : NaN; };
   const vor = luft(-2500), heute = luft(0), p = (100 * im) / L.length;
-  return { ok: p >= 70 && sd >= 50 && g.sprungMa !== null && g.sprungMa >= -2500 && g.sprungMa <= -2000 && g.baendereisenLagen > 0 && vor <= 1e-5 && heute === 1,
-    wert: 'Sprung im Fenster 2,5–2,0 Ga: ' + p.toFixed(1) + ' % von 200 Saaten (σ ' + Math.round(sd) + ' Ma, Mittel ' + (mw / 1000).toFixed(2) + ' Ga) · Heimat ' + (g.sprungMa === null ? '—' : (g.sprungMa / 1000).toFixed(2) + ' Ga') + ', ' + g.baendereisenLagen + ' Bändereisen-Lagen · Luft −2,5 Ga ' + vor + ' PAL, heute ' + heute + ' — planet-core.js sauerstoffGeschichte' };
+  // die Bändereisen im Gestein des Heimat-Ankers: die Lagen auf seiner Scholle (planetOrt `atmo.baendereisenImGrund`, 0 < n ≤ Lagen des Plans)
+  const A = Q.planetAnker(plan, 0, og), oA = Q.planetOrt(Q.planetScheibe(plan, 0), A.breite, A.laenge, og, undefined, plan);
+  const imGrund = oA.atmo && Number.isFinite(oA.atmo.baendereisenImGrund) ? oA.atmo.baendereisenImGrund : -1;
+  return { ok: p >= 70 && sd >= 50 && g.sprungMa !== null && g.sprungMa >= -2500 && g.sprungMa <= -2000 && g.baendereisenLagen > 0 && imGrund > 0 && imGrund <= g.baendereisenLagen && vor <= 1e-5 && heute === 1,
+    wert: 'Sprung im Fenster 2,5–2,0 Ga: ' + p.toFixed(1) + ' % von 200 Saaten (σ ' + Math.round(sd) + ' Ma, Mittel ' + (mw / 1000).toFixed(2) + ' Ga) · Heimat ' + (g.sprungMa === null ? '—' : (g.sprungMa / 1000).toFixed(2) + ' Ga') + ', ' + g.baendereisenLagen + ' Bändereisen-Lagen, ' + imGrund + ' im Grund des Ankers (Kruste ' + Math.round(oA.krusteAlterMa) + ' Ma) · Luft −2,5 Ga ' + vor + ' PAL, heute ' + heute + ' — planet-core.js sauerstoffGeschichte' };
 }
 function milankovicZeile(Q) {
   const I = Q._intern || {};
@@ -1776,7 +1779,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const BN = bergNppZeile(P); zeile('ort.berg-npp', BN.ok, BN.wert, 'die Säge = Nachrechnung aus der NPP des Kohlenstoffs am Ort (rel. ≤ 1e-9) · je Band 1/2/3 km ≥ 5 Bergorte, NPP Ort < Meer (Gebot 4, Z3)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
-    const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0 · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
+    const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0, im Grund des Ankers 0 < n ≤ Lagen · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
   // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)

@@ -1,0 +1,5 @@
+s47 (gegen punkte-maschine c54f301a, ersetzt s46): stoffe#6 liest die Bändereisen aus dem GESTEIN des Orts, nicht aus der Geschichte des Plans.
+- Seite `luft`: dazu die Antwort von planet-ort am Anker der Welt (`atmo.baendereisenImGrund`: die Lagen auf der Scholle des Ankers, Heimat 35 von 46, Kruste 2 616 Ma) und die Schichtfolge der Welt (`_schichtfolgeDerWelt`, `grund.baendereisen`).
+- Soll `baendereisen` (> 0) = die Lagen, die die Schichtfolge ins Grundgebirge stellt (`imFels`), nie die Zahl der Bilanz. Solange 0: `nicht` nennt Kruste, Lagen im Grund und die 0 im Fels — ehrlich ROT.
+- Leser-Satz: planetOrt `atmo.baendereisenImGrund` → gelaende-core schichtfolgeAus `grund.baendereisen` (Bohrung `_schichtfolgeWort`, Fels `felsFein`).
+Wand: punkte.cjs liste an Basis und Kandidat gleich „1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“.
