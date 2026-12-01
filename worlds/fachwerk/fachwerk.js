@@ -474,7 +474,7 @@ function buildDorf(dp){
   if(lay.laternen.length){                                                                    /*DIE LATERNE aus dem Gesetzbuch (K10 x K11, fachwerk AUSSTATTUNG laterne): Lab = Welt - derselbe Leib (Eisenmast, Glas-Kopf, Haube), dasselbe Licht-Datum LICHT_GESETZ.laterne; die Elektro-Bauart des Saums fiel mit dem Zwilling*/
     const mtx=new THREE.Matrix4(), maste=lay.laternen.filter(la=>!la.wand);                  /*je Gestalt und Rolle EIN InstancedMesh (metall, glas): der Mast und die Wandlaterne (K66-2) je zwei Draws fuer alle*/
     for(const [rz,name,liste] of [['laterne','inst_laternen_',maste],['wandlaterne','inst_wandlaternen_',lay.laternen.filter(la=>la.wand)]]){ if(!liste.length) continue;
-      const lg=FC.buildInstance(rz, 1, 0);
+      const lg=FC.buildInstance(rz, FC.laterneGestalt((plan.schnitt||plan).jahr), 0);   /*DIE GESTALT IHRES JAHRS (LATERNE_FORM): vor 1667 der Holzpfahl mit der Hornlaterne - Lab = Welt*/
       lg.traverse(o=>{ if(!o.isMesh) return; const im=new THREE.InstancedMesh(o.geometry, o.material, liste.length); im.name=name+((o.material.userData&&o.material.userData.__seh)||'teil');
         liste.forEach((la,i)=>im.setMatrixAt(i, mtx.makeRotationY(-(la.th||0)).setPosition(la.x,0,la.z)));
         im.instanceMatrix.needsUpdate=true; im.castShadow=o.castShadow; im.receiveShadow=true; dorfGroup.add(im); }); }

@@ -5133,7 +5133,7 @@
     // prettier-ignore
     const EPOCHEN={   // Legacy-Wahl → fixiert Region+Zeit (Pool-Override); 'gewuerfelt' überlässt ALLES dem Samen. `technik`: was der Stand der Saat tragen muss, damit die Epoche steht (TECHNIK unten)
   antike:      {region:'antik',        jahr:80,   spanne:70,  groesse:'markt', technik:['kalkmoertel','eisen'], tracht:{top:'poncho',bottom:'shorts',shoes:'none',farben:['white','sand','burgundy','red']}},
-  mittelalter: {region:'mitteleuropa', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen'], tracht:{top:'poncho',bottom:'pants',shoes:'boot',farben:['sand','olive','grey','mustard','burgundy']}},
+  mittelalter: {region:'mitteleuropa', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen'], tracht:{top:'kittel',bottom:'pants',shoes:'boot',farben:['sand','olive','grey','mustard','burgundy']}},
   hanse:       {region:'mitteleuropa', jahr:1560, spanne:140, groesse:'markt', technik:['ziegelei','eisen'], pool:['hanseatisch','hollaendisch','niedersaechsisch'], mark:{k:'hanseatisch',set:{turm:1,storeys:4}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['black','navy','burgundy','sand','white']}},
   barock:      {region:'mitteleuropa', jahr:1700, spanne:80,  groesse:'markt', technik:['kalkmoertel','glas','kupfer'], pool:['barock','renaissance','franzoesisch'], mark:{k:'barock',set:{kuppel:1,W:14,D:11}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['burgundy','navy','red','mustard','white']}},
   gruenderzeit:{region:'mitteleuropa', jahr:1860, spanne:60,  groesse:'markt', technik:['ziegelei','glas','stahl'], pool:['viktorianisch','georgian','hanseatisch'], mark:{k:'viktorianisch',set:{turm:1,storeys:3}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['black','charcoal','grey','navy','white']}},
@@ -6504,6 +6504,8 @@
     // sein Jahr t liegt (der Schnitt am Ende seiner Epoche: sie selbst, `eT`); liegt t zwischen den Epochen der Achse, die der
     // nächsten — bis hier trug das Dorf von 1193 die Tracht der Antike (Poncho und kurze Hose), weil seine letzte VOLLENDETE
     // Epoche die von 80–150 war (`epocheBei` urteilt den Stand der Gestalt, nie das Gewand der Leute)
+    // Traegt der Stand die Epoche des Schnitts (`technik.epoche`), ist ihre Tracht die seine (Richter J2 EPOCHE); das Jahr entscheidet,
+    // wo kein Stand sie traegt
     function trachtBei(region, t, d, eT) {
         var lage = function (k) {
             var a = EPOCHEN[k].jahr + d,
@@ -6943,7 +6945,7 @@
     if(v.baujahr>T) for(const f of za[a].fr) if(f.ab<=T) v=f.v;
     houses.push(v); lose.push(v===alle[a]?null:alle[a]); }
   const nS=houses.filter(h=>h.parent==null).length, gS=chronik?groesseVon(nS):groesse;
-  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[trachtBei(region,T,d,eT)].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
+  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[traegt(stand,EPOCHEN[eT].technik)?eT:trachtBei(region,T,d,eT)].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
   // DIE CHRONIK DER GESTALT (Staffel 2, der Leser ist `wachstum`): je Los sein Gruendungsjahr und die Leute und der Wohlstand seines
   // ersten Baus (`leuteVon`, `wohl`); das Ende ist die Gegenwart — ohne Chronik (keine Zeitachse) waechst der Ort nicht
   const C=chronik?{gr0, ende:jahr+spanne, jahre:[], leute:[], wohl:[]}:null;
@@ -8584,7 +8586,7 @@
         let ok=true;
         if(Rw){ const rc=Math.hypot(ccx,ccz), rq=Math.hypot(exS,ezS), rp=Math.hypot(P0.obb.cx,P0.obb.cz);
           if(rp<Rw&&rc>Rw-2.2-rq) ok=false; if(rp>Rw&&rc<Rw+1.2+rq) ok=false; if(Math.abs(rc-Rw)<2.0+rq) ok=false; }
-        if(ok) for(const q2 of obbs){ if(q2.i===j||(st!=null&&plan.houses[q2.i].parent===j)){ if(obbSep(o,q2.o)<0.9)ok=false; }   /*der Hof steht zusammen: Haus und Geschwister 0,9 m, der Nachbar die Brandgasse*/
+        if(ok) for(const q2 of obbs){ if(q2.i===j||(st!=null&&(plan.houses[q2.i]||{}).parent===j)){ if(obbSep(o,q2.o)<0.9)ok=false; }   /*der Hof steht zusammen: Haus und Geschwister 0,9 m, der Nachbar die Brandgasse*/
           else if(obbSep(o,q2.o)<gap-1e-6)ok=false; if(!ok)break; }
         if(ok&&platzObb&&obbSep(o,platzObb)<0.5)ok=false;
         if(ok&&stadt&&nassAm(ccx,ccz,Math.hypot(exS,ezS)+SD.wasserM))ok=false;
@@ -8656,7 +8658,7 @@
   if(!staedt) for(let i=0;i<n;i++){ const sb=pl[i]; if(plan.houses[i].rolle!=='scheune'||!sb||sb.parent==null||Math.abs(sb.obb.cz)>5000) continue;
     const j=sb.parent, H0=pl[j]&&pl[j].obb; if(!H0||Math.abs(H0.cz)>5000) continue;
     const c=Math.cos(H0.phi), s2=Math.sin(H0.phi), lok=(x,z)=>[(x-H0.cx)*c-(z-H0.cz)*s2, (x-H0.cx)*s2+(z-H0.cz)*c], welt=(u,v)=>({x:H0.cx+u*c+v*s2, z:H0.cz-u*s2+v*c});
-    let u0=-H0.ex, u1=H0.ex, vB=H0.ez; const glied=k=>k===i||(plan.houses[k].parent===j&&pl[k]&&Math.abs(pl[k].obb.cz)<=5000);   /*der Toft umfasst JEDEN Bau des Hofs (Scheune, Stall, Speicher, Backhaus — HOF_GESETZ.bauten)*/
+    let u0=-H0.ex, u1=H0.ex, vB=H0.ez; const glied=k=>k===i||((plan.houses[k]||{}).parent===j&&pl[k]&&Math.abs(pl[k].obb.cz)<=5000);   /*der Toft umfasst JEDEN Bau des Hofs (Scheune, Stall, Speicher, Backhaus — HOF_GESETZ.bauten)*/
     for(let k=0;k<n;k++){ if(!glied(k)) continue; const B0=pl[k].obb, cb=Math.cos(B0.phi), sbb=Math.sin(B0.phi);
       for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const [u,v]=lok(B0.cx+a*B0.ex*cb+b*B0.ez*sbb, B0.cz-a*B0.ex*sbb+b*B0.ez*cb); u0=Math.min(u0,u); u1=Math.max(u1,u); vB=Math.max(vB,v); } }
     u0-=HG.randM; u1+=HG.randM;
@@ -9749,10 +9751,11 @@
         marktstand: { lab: "Marktstand · Plane und Waren", gestalten: 3, siteTag: "platz", salz: 0x2b51, tritt: { typ: "kasten", ex: 1.45, ez: 1.05 } },
         brunnen: { lab: "Ziehbrunnen · Steinkranz, Haspel, Schindeldach", gestalten: 2, siteTag: "platz", salz: 0x3c77, tritt: { typ: "kreis", r: 1.75 } },
         // DIE LATERNE (K10 × K11, rein additiv): die Leuchte der Gasse als Gestalt — ihr Licht ist das Datum ihres Rezepts
-        laterne: { lab: "Laterne · Eisenmast, Glas-Kopf, Haube", gestalten: 1, siteTag: "weg", salz: 0x4d93, tritt: { typ: "kreis", r: 0.45 }, licht: "laterne" },
+        // je zwei Gestalten: 1 die heutige, 2 der Holzpfahl mit der Hornlaterne vor der Öllaterne (LATERNE_FORM, `laterneGestalt`)
+        laterne: { lab: "Laterne · Eisenmast, Glas-Kopf, Haube", gestalten: 2, siteTag: "weg", salz: 0x4d93, tritt: { typ: "kreis", r: 0.45 }, licht: "laterne" },
         // DIE WANDLATERNE (K66-2): derselbe Kopf am Arm vor der Hauswand — die Leuchte der dichten Gasse und der Tür von Gasthaus
         // und Schmiede; ihr Licht LICHT_GESETZ.wandlaterne. Der Tritt ist der Kopf (sie hängt, kein Fuß steht im Weg).
-        wandlaterne: { lab: "Wandlaterne · Arm, Glas-Kopf, Haube", gestalten: 1, siteTag: "wand", salz: 0x5ea7, tritt: { typ: "kreis", r: 0.15 }, licht: "wandlaterne" },
+        wandlaterne: { lab: "Wandlaterne · Arm, Glas-Kopf, Haube", gestalten: 2, siteTag: "wand", salz: 0x5ea7, tritt: { typ: "kreis", r: 0.15 }, licht: "wandlaterne" },
         // DER GRABSTEIN (STADT_GRAMMATIK, das Viertel kirchhof — rein additiv): das Grab des Friedhofs hinter der Kirche, je Same
         // eine von drei Gestalten (die Tafel mit Giebel, das Steinkreuz, die Tafel mit Kopf); die Schrift-Seite ist −z
         grabstein: { lab: "Grabstein · Sockel, Tafel, Kreuz", gestalten: 3, siteTag: "friedhof", salz: 0x6c1d, tritt: { typ: "kasten", ex: 0.36, ez: 0.16 } },
@@ -10927,6 +10930,64 @@
     // eine Seh-Klasse): metall und laternenglas — der Kopf ist Glas der Seh-Klasse glas mit dem Datum der Laterne (`__licht` laterne): sein
     // Glühen und das Licht auf Boden und Wand tragen EIN Datum (fx.licht = LICHT_GESETZ.laterne, 1900 K, Zeitplan) — der Kopf
     // im Stoff, das Licht im EINEN Licht-Pool der Welt. Stufe 1: dieselbe Silhouette, vier Seiten, ohne Rahmen und Knauf.
+    // ── DIE GESTALT DES LICHTS HAT EIN JAHR (zeit-sprung-1): vor der öffentlichen Öllaterne trägt der Ort sein Licht in der Form
+    //    seiner Zeit — der Holzpfahl, roh, ohne Gussfuß in den Grund gegraben, mit der Hornlaterne im Holzrahmen auf seinem Kopf
+    //    (kein Eisen am Pfahl); an der Wand der geschmiedete Arm mit ihr im Eisenblech. Ab `oelAb` die heutige Gestalt Byte für Byte. Stand, Zahl und Licht-Datum (LICHT_GESETZ.laterne,
+    //    .wandlaterne) bleiben; nur der Leib wechselt — der Kopf in derselben Höhe kh um dieselbe Licht-Mitte yL, schmaler.
+    //    Band: Paris 1667 (La Reynie: 2 736 Laternen in 912 Straßen, die erste öffentliche Beleuchtung) · die Hornlaterne Ø 0,13 m,
+    //    H 0,32 m (Pitt Rivers, Eisenblech und drei Horn-Scheiben) bis Ø 0,15 m, H 0,41 m (LWL Westfalen, Eisen und Horn) · der
+    //    Pfahl Ø 0,14 m, 0,5 m im Grund. Die Gestalt reist im Samen (1 heute, 2 der Pfahl): `laterneGestalt` → exportSettlement
+    //    `laternenGestalt` → der Wirt (`__gestalt`) → `laterneForm` hier, im Wurf und in der Hülle. ──
+    var LATERNE_FORM = { oelAb: 1667, heute: 1, pfahl: 2, pfahlR: 0.07, pfahlTief: 0.5, hornB: 0.15, hornBWand: 0.13, haubeH: 0.12, horn: [1.192, 0.978, 0.656] };
+    // die Gestalt der Laterne im Jahr des Schnitts eines Plans (`(plan.schnitt || plan).jahr`)
+    function laterneGestalt(jahr) {
+        return jahr < LATERNE_FORM.oelAb ? LATERNE_FORM.pfahl : LATERNE_FORM.heute;
+    }
+    // die Gestalt aus dem gesalzenen Samen des Baus (`buildAusstattung`: sd = gestalt ^ salz) — true: der Pfahl
+    function laterneForm(rezeptId, sd) {
+        return ((sd >>> 0) ^ AUSSTATTUNG[rezeptId].salz) >>> 0 === LATERNE_FORM.pfahl;
+    }
+    // die Maße des Horn-Kopfs aus den Maßen der Gestalt `m` (dieselbe Licht-Mitte, derselbe Boden und Deckel des Kopfs): die Breite
+    // `b` des Bands, die Haube ein flacher Kegel (`haubeH`) über dem Rand der Scheiben
+    function laterneHorn(m, b, G) {
+        var kb = b * G;
+        return Object.assign({}, m, { kb: kb, hb: kb / 2 + 0.03 * G, yT: m.yK1 + LATERNE_FORM.haubeH * G, pr: LATERNE_FORM.pfahlR * G });
+    }
+    // DER HORN-KOPF (Pfahl und Wand tragen denselben): Boden und Deckel, die vier Horn-Scheiben um die Licht-Mitte (dieselbe
+    // Seh-Klasse und dasselbe Datum wie das Glas, `laternenglas`, der Ton der Flamme `laterneGlasTon` in der Farbe des Horns — die
+    // Luma des Tons bleibt: die Glut der Welt liest sie), nah die Eck-Stäbe und das Band um die Mitte, der Kegel der Haube und
+    // (`ring`) der Ring, an dem sie hängt. Der Rahmen (`eisen`) ist der Stoff seines Trägers: am Arm Eisenblech, auf dem Pfahl Holz
+    // — so trägt jede Gestalt zwei Seh-Klassen (das Budget der Ausstattung: 2 Draws), der Pfahl nie ein Eisen.
+    function ausHornKopf(g, m, eisen, fein, ring) {
+        var F = LATERNE_FORM.horn;
+        eisen(ausSetze(ausKiste(m.kb + 0.02, 0.025, m.kb + 0.02, fein ? 0.005 : 0), 0, m.yK0 + 0.0125, 0));
+        var horn = ausSetze(ausKisteFaecher(m.kb, m.kh - 0.03, m.kb), 0, m.yL + 0.015, 0);
+        ausFaerbe(horn, "laternenglas", 0, function (x, y, z, nx, ny, nz) {
+            var t = laterneGlasTon(x, y - m.yL, z, nx, ny, nz);
+            return { ton: [t * F[0], t * F[1], t * F[2]] };
+        });
+        ausTeil(g, horn, "laternenglas");
+        eisen(ausSetze(ausKiste(m.kb + 0.02, 0.02, m.kb + 0.02, fein ? 0.005 : 0), 0, m.yK1 + 0.01, 0));
+        if (fein) {
+            for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) eisen(ausSetze(ausKiste(0.016, m.kh, 0.016, 0), (i * m.kb) / 2, m.yL, (j * m.kb) / 2));
+            eisen(ausSetze(ausKiste(m.kb + 0.012, 0.014, m.kb + 0.012, 0), 0, m.yL, 0));
+            if (ring) eisen(ausSetze(ausKiste(0.012, 0.06, 0.05, 0), 0, m.yT + 0.03, 0));
+        }
+        eisen(ausDreh([[m.hb, m.yK1 + 0.02], [0.02, m.yT - 0.015], [0.02, m.yT], [0, m.yT]], fein ? 8 : 4, false, false));
+    }
+    // DER PFAHL: ein roher Holzpfahl Ø 2·pr, `pfahlTief` im Grund, oben verjüngt zum Zapfen unter dem Boden des Kopfs; die
+    // Hornlaterne im Holzrahmen sitzt auf ihm (EIN Stoff, holz, und die Scheiben)
+    function ausLaternePfahl(g, m, W, ton, fein) {
+        var r = m.pr,
+            holz = function (geo) {
+                ausFaerbe(geo, "holz", W, function () {
+                    return { ton: ton };
+                });
+                ausTeil(g, geo, "holz");
+            };
+        holz(ausDreh([[r * 1.05, -LATERNE_FORM.pfahlTief], [r, 0.3], [r * 0.9, m.yK0 - 0.07], [r * 0.55, m.yK0 - 0.02], [r * 0.55, m.yK0], [0, m.yK0]], fein ? 8 : 4, false, false));
+        ausHornKopf(g, m, holz, fein, false);
+    }
     function ausLaterne(g, p, seed, stufe) {
         var m = AUS_MASS.laterne(p.groesse),
             W = p.verwitterung,
@@ -10938,6 +10999,7 @@
             });
             ausTeil(g, geo, "metall");
         };
+        if (laterneForm("laterne", seed)) return ausLaternePfahl(g, laterneHorn(m, LATERNE_FORM.hornB, p.groesse), W, ton, fein);
         // der Fuß und der Mast als EIN Drehkörper (nah acht Seiten mit Wulst und Kragen unter dem Kopf)
         var profil = fein
             ? [[m.fr, -0.2], [m.fr, 0.1], [m.fr * 0.82, 0.16], [m.fr * 0.62, m.fh], [m.mr * 1.5, m.fh + 0.1], [m.mr, m.fh + 0.22], [m.mr, m.yKr], [m.mr * 1.7, m.yK0 - 0.04], [m.mr * 1.7, m.yK0], [0, m.yK0]]
@@ -11032,6 +11094,16 @@
             });
             ausTeil(g, geo, "metall");
         };
+        // DER GESCHMIEDETE ARM (vor `oelAb`): der Kloben an der Wand (6 cm breit), der Arm, die Strebe, der Haken, an dem die
+        // Hornlaterne hängt — kein Glas-Kasten im Gussrahmen
+        if (laterneForm("wandlaterne", seed)) {
+            var h = laterneHorn(m, LATERNE_FORM.hornBWand, p.groesse);
+            eisen(ausSetze(ausKiste(0.025, m.pl, 0.06, fein ? 0.004 : 0), m.a - 0.0125, m.yA - m.pl / 2 + 0.06, 0));
+            eisen(ausSetze(ausKiste(m.a, 0.028, 0.028, fein ? 0.004 : 0), m.a / 2, m.yA, 0));
+            eisen(ausSetze(ausKiste(0.014, m.yA - h.yT, 0.014, 0), 0, (m.yA + h.yT) / 2, 0));
+            if (fein) eisen(ausStrecke(ausSetze(ausKiste(0.018, m.st, 0.018, 0), 0, m.st / 2, 0), m.sA, m.sB));
+            return ausHornKopf(g, h, eisen, fein, true);
+        }
         eisen(ausSetze(ausKiste(0.03, m.pl, 0.14, fein ? 0.006 : 0), m.a - 0.015, m.yA - m.pl / 2 + 0.06, 0));
         eisen(ausSetze(ausKiste(m.a, 0.035, 0.035, fein ? 0.006 : 0), m.a / 2, m.yA, 0));
         eisen(ausSetze(ausKiste(0.02, m.yA - m.yT, 0.02, 0), 0, (m.yA + m.yT) / 2, 0));
@@ -12839,6 +12911,7 @@
     function ausWahl(rezeptId, p, sd, kol) {
         if (ORT_STUECK_WURF[rezeptId]) return { gestalt: ((sd >>> 0) ^ AUSSTATTUNG[rezeptId].salz) >>> 0 }; // die Gestalt trägt ihr Wort, ihr Motiv (ort-ausstattung)
         if (rezeptId === "grabstein") return { art: (sd >>> 0) % 3 }; // die Gestalt des Steins (`ausGrabstein`: Giebel · Kreuz · Kopf)
+        if (rezeptId === "laterne" || rezeptId === "wandlaterne") return { pfahl: laterneForm(rezeptId, sd) }; // die Gestalt ihres Jahrs (LATERNE_FORM)
         if (rezeptId !== "marktstand") return {};
         var tmp = new THREE.Group();
         AUS_BAU[rezeptId](tmp, p, sd, 1, kol);
@@ -12903,6 +12976,10 @@
             // als Platte, die vier Eck-Stäbe, darüber die Pyramide der Haube; Fuß und Mast als Vierkant nach dem Profil der
             // L1. Die Vierkante achsparallel wie der Kopf (je Halbweite b der Radius b·√2, um 45° gedreht), 46 Dreiecke.
             // Gekreuzte Flächen warfen den Kopf als Stern und die Haube als Strich (Wurf-IoU 0,587).
+            // Der Pfahl vor der Öllaterne (`wahl.pfahl`, LATERNE_FORM) wirft seinen Pfahl als Vierkant, den Horn-Kopf schmaler, die
+            // Haube als Kegel und am Arm den Kloben statt der Wandplatte.
+            var pf = !!(wahl && wahl.pfahl);
+            if (pf) m = laterneHorn(m, rezeptId === "laterne" ? LATERNE_FORM.hornB : LATERNE_FORM.hornBWand, p.groesse);
             var q = Math.SQRT2,
                 kb = m.kb / 2 + 0.02,
                 vier = function (profil) {
@@ -12910,7 +12987,7 @@
                     geo.rotateY(Math.PI / 4);
                     teil(geo);
                 };
-            if (rezeptId === "laterne") vier([[0.84 * m.fr * q, -0.05], [0.84 * 0.62 * m.fr * q, m.fh], [0.84 * m.mr * q, m.fh + 0.22], [0.84 * m.mr * q, m.yK0]]);
+            if (rezeptId === "laterne") vier(pf ? [[m.pr * q, -0.05], [m.pr * 0.9 * q, m.yK0]] : [[0.84 * m.fr * q, -0.05], [0.84 * 0.62 * m.fr * q, m.fh], [0.84 * m.mr * q, m.fh + 0.22], [0.84 * m.mr * q, m.yK0]]);
             else {
                 // die Wandlaterne (K66-2), gemessen an ihrer L0 (gate:haus-fern W, drei Sonnen): die Platte als Fläche in der Wand,
                 // Arm und Strebe je als Kreuz zweier Flächen; der Kopf trägt statt der Eck-Kreuze je eine Diagonal-Fläche (Stab und
@@ -12923,7 +13000,8 @@
                     sB = m.sB,
                     sx = ((sB[1] - sA[1]) / m.st) * 0.011,
                     sy = (-(sB[0] - sA[0]) / m.st) * 0.011;
-                flaeche([[[xP, yP0, -0.07], [xP, yP0, 0.07], [xP, yP1, 0.07], [xP, yP1, -0.07]]]);
+                var zP = pf ? 0.03 : 0.07;
+                flaeche([[[xP, yP0, -zP], [xP, yP0, zP], [xP, yP1, zP], [xP, yP1, -zP]]]);
                 flaeche([[[0, m.yA - b, 0], [m.a, m.yA - b, 0], [m.a, m.yA + b, 0], [0, m.yA + b, 0]], [[0, m.yA, -b], [m.a, m.yA, -b], [m.a, m.yA, b], [0, m.yA, b]]]);
                 flaeche([[[sA[0] - sx, sA[1] - sy, 0], [sB[0] - sx, sB[1] - sy, 0], [sB[0] + sx, sB[1] + sy, 0], [sA[0] + sx, sA[1] + sy, 0]], [[sA[0], sA[1], -0.011], [sB[0], sB[1], -0.011], [sB[0], sB[1], 0.011], [sA[0], sA[1], 0.011]]]);
             }
@@ -12936,8 +13014,9 @@
                     if (rezeptId === "laterne") pfosten(px, pz, m.yK0, m.yK1, 0.011);
                     else flaeche([[[px - pd * ez, m.yK0, pz + pd * ex], [px + pd * ez, m.yK0, pz - pd * ex], [px + pd * ez, m.yK1, pz - pd * ex], [px - pd * ez, m.yK1, pz + pd * ex]]]);
                 }
-            vier([[m.hb * q, m.yK1], [0, m.yT]]);
-            if (rezeptId === "wandlaterne") {
+            vier([[pf ? m.hb : m.hb * q, m.yK1], [0, m.yT]]);
+            if (rezeptId === "wandlaterne" && pf) teil(ausSetze(ausKiste(0.012, 0.06, 0.05, 0), 0, m.yT + 0.03, 0));
+            else if (rezeptId === "wandlaterne") {
                 var h = m.hb,
                     k0 = m.yK1,
                     k1 = m.yK1 + 0.025;
@@ -13032,17 +13111,21 @@
                 for (var sz = -1; sz <= 1; sz += 2) dazu(huelleTeil("box", sx * m.px - 0.045, sx * m.px + 0.045, 0, sz < 0 ? m.pV : m.pH, sz * m.pz - 0.045, sz * m.pz + 0.045, F("holz")));
             if (wahl && wahl.fass) dazu(huelleTeil("box", wahl.fass[0] - 0.21, wahl.fass[0] + 0.21, 0, 0.6, wahl.fass[1] - 0.21, wahl.fass[1] + 0.21, F("holz")));
         } else if (rezeptId === "laterne" || rezeptId === "wandlaterne") {
-            if (rezeptId === "laterne") {
+            var hp = !!(wahl && wahl.pfahl); // der Pfahl vor der Öllaterne (LATERNE_FORM): Holzpfahl, Horn-Kopf, Kegel-Haube, Kloben
+            if (hp) m = laterneHorn(m, rezeptId === "laterne" ? LATERNE_FORM.hornB : LATERNE_FORM.hornBWand, p.groesse);
+            if (rezeptId === "laterne" && hp) dazu(huelleTeil("box", -m.pr, m.pr, -0.2, m.yK0, -m.pr, m.pr, F("holz")));
+            else if (rezeptId === "laterne") {
                 var fr = m.fr * 0.8;
                 dazu(huelleTeil("box", -fr, fr, -0.2, m.fh, -fr, fr, F("metall")));
                 dazu(huelleTeil("box", -m.mr, m.mr, m.fh, m.yK0, -m.mr, m.mr, F("metall")));
             } else {
-                dazu(huelleTeil("box", m.a - 0.03, m.a, m.yA - m.pl + 0.06, m.yA + 0.06, -0.07, 0.07, F("metall")));
+                dazu(huelleTeil("box", m.a - 0.03, m.a, m.yA - m.pl + 0.06, m.yA + 0.06, hp ? -0.03 : -0.07, hp ? 0.03 : 0.07, F("metall")));
                 dazu(huelleTeil("box", 0, m.a, m.yA - 0.0175, m.yA + 0.0175, -0.0175, 0.0175, F("metall")));
             }
             dazu(huelleTeil("box", -m.kb / 2, m.kb / 2, m.yK0, m.yK1, -m.kb / 2, m.kb / 2, F("glas")));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, -m.hb, 0, F("metall"), { first: "+z", walm: 1 }));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, 0, m.hb, F("metall"), { first: "-z", walm: 1 }));
+            var rF = F(hp && rezeptId === "laterne" ? "holz" : "metall"); // der Rahmen des Kopfs im Stoff seines Trägers
+            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, -m.hb, 0, rF, { first: "+z", walm: 1 }));
+            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, 0, m.hb, rF, { first: "-z", walm: 1 }));
         } else if (rezeptId === "grabstein") {
             dazu(huelleTeil("box", -m.b / 2, m.b / 2, 0, m.sh + m.h, -m.d / 2, m.d / 2, F("stein")));
         } else if (rezeptId === "sitzbank") {
@@ -13101,7 +13184,12 @@
         };
         if (rezeptId === "feuerstelle") return { stein: pick([0x9a958a, 0x928d83, 0xa19a8f]), holz: pick([0x8a745c, 0x84705a]), lehm: 0xb4afa6 };
         if (rezeptId === "marktstand") return { holz: pick([0x8e7860, 0x977f66, 0x84705c]), tuch: pick(AUS_PLANE), lattung: 0x9a8358, stroh: 0xb39b68 };
-        if (rezeptId === "laterne" || rezeptId === "wandlaterne") return { metall: pick([0x6b706a, 0x6e6b66]) }; // gestrichenes Guss-Eisen, das Glas des Fensters
+        if (rezeptId === "laterne" || rezeptId === "wandlaterne") {
+            var lm = pick([0x6b706a, 0x6e6b66]); // gestrichenes Guss-Eisen, das Glas des Fensters
+            // vor der Öllaterne (LATERNE_FORM): ungestrichenes Schmiede-Eisen und das rohe Holz des Pfahls
+            if (!laterneForm(rezeptId, seed)) return { metall: lm };
+            return rezeptId === "laterne" ? { holz: pick([0x7c6650, 0x86705a, 0x8e7860]) } : { metall: pick([0x4d4a46, 0x55504a]) };
+        }
         if (rezeptId === "grabstein") return { stein: pick([0xa8a294, 0x9c9282, 0x8a8a86]) }; // Kalkstein, Sandstein, Granit
         if (ORT_STUECK_FARBE[rezeptId]) return ORT_STUECK_FARBE[rezeptId](pick); // ort-ausstattung: das Holz, das Eisen, der Stein des Orts
         // die Geräte: das vergraute Holz der Werke, das Eisen (verzinkt, gestrichen) und die Griffe der Kletterwand
@@ -14599,7 +14687,9 @@
         // ungeklemmt) bei MAUER_BIS oder darüber, ist die Mauer gefallen, auch wo die Chronik des Orts früher endet (er behält die
         // Häuser seines letzten Schnitts); ohne es urteilt das Jahr des Schnitts. Das Band: vollständig erhalten blieben in
         // Deutschland drei Ringe (Rothenburg, Nördlingen, Dinkelsbühl) von 3 000–5 000 Städten des 15. Jh. — unter 0,1 %, kein Wurf.
-        var mauerSteht = Math.max(kachel ? plan.jahr : plan.schnitt.jahr, isFinite(dp.jahr) ? Number(dp.jahr) : -Infinity) < MAUER_BIS;
+        // Dasselbe Jahr der Welt trägt die Gestalt des Lichts (LATERNE_FORM: die öffentliche Laterne ist ein Werk der Stadt ihrer Zeit).
+        var jahrDerWelt = Math.max(kachel ? plan.jahr : plan.schnitt.jahr, isFinite(dp.jahr) ? Number(dp.jahr) : -Infinity),
+            mauerSteht = jahrDerWelt < MAUER_BIS;
         var kNetz = null,
             kRand = null;
         if (kachel) {
@@ -14810,6 +14900,10 @@
                 .map(function (l) {
                     return l.wand ? { x: l.x, z: l.z, th: l.th, gas: l.gas, wand: true, slot: slotVon[l.haus] } : l;
                 }),
+            // DIE GESTALT IHRES JAHRS (LATERNE_FORM, im Jahr der Welt wie die Mauer: der Schnitt, gewachsen bis `dp.jahr`): jede
+            // Laterne und Wandlaterne des Plans steht in ihr — der Wirt reicht sie als `__gestalt` an die Studio-Gestalt
+            // (`_dorfLaterneSetzen`); die Stände oben bleiben, nur der Leib wechselt mit dem Jahr
+            laternenGestalt: laterneGestalt(jahrDerWelt),
         };
         // DIE STADT DER GRAMMATIK (STADT_GRAMMATIK, `dorfLayout`): ihre Viertel {rolle, x, z, r, lose}, ihre Flächen (`zonen`: der
         // Friedhof mit seinem Belag — der Leser ist der Boden des Wirts, `_stlWegeBuild`) und die Gegenstände ihrer Viertel
@@ -16497,6 +16591,19 @@
                 }
             }
         }
+        // DER BODEN VOR DER TÜR (Szene „Dorf und Hof um 1320“, der volle Hof): wer weder Gasse noch Platte eines Nachbarn vor der
+        // Tür hat, steht auf dem Grund, den sein Gang betritt — der Median des ersten Meters hinter dem Vorplatz. Bis hier fiel er auf
+        // den Median seines Grundrisses: am Hang lag die Schwelle von Scheune, Stall und Speicher 0,42–0,70 m neben dem Boden vor
+        // ihrer Tür (Auto-Dorf, Türen erreichbar 38/50); den Hang unter dem Grundriss tragen Sockel, Hanghaus und Stelzen (`hang`).
+        for (si = 0; si < NS; si++) {
+            if (hy[si] !== null || !hatTuer(ps[si])) continue;
+            var grundVor = [];
+            for (var tv = O.vorplatzM; tv <= O.vorplatzM + 1; tv += 0.25) {
+                var vv = vorne(ps[si], eingang(ps[si]).z - tv);
+                grundVor.push(H(vv[0], vv[1]));
+            }
+            hy[si] = r6(median(grundVor));
+        }
         // NUR DER BODEN (ctx.nurBoden, siedlung.K5): je Haus die Höhe, auf der es stünde — dieselbe Rechnung bis hierher (Platz,
         // Wege-Profile, die Gasse vor der Tür), ohne Platten, Laternen, Feldwege und den Boden des Verkehrs. Leser: die Ort-Wahl
         // im Faden (voxel-worker `ortWahl` → `ortImBau`: die Bau-Wand des Wirts vor dem ganzen Plan); `boden` null, wo das
@@ -17324,6 +17431,7 @@
             baeume: baeume,
             kappe: { baeume: baeume.length },
             ausstattung: ausstattung,
+            laternenGestalt: LATERNE_FORM.heute, // der Ort der Ankunft trägt kein Jahr: seine Laternen stehen in der Gestalt von heute
             haeuser: haeuser,
             formationen: formationen,
             becken: becken,
@@ -18047,6 +18155,8 @@
         lichtFlammeM: lichtFlammeM,
         laterneGlasE: laterneGlasE,
         laterneGlasJeLuma: laterneGlasJeLuma,
+        LATERNE_FORM: LATERNE_FORM, // die Gestalt des Lichts im Jahr (zeit-sprung-1; Leser: das Labor, `laterneGestalt`)
+        laterneGestalt: laterneGestalt,
         laterneGlasTon: laterneGlasTon,
         FEUER_LEUCHTDICHTE: FEUER_LEUCHTDICHTE,
         glutLeuchtdichte: glutLeuchtdichte,

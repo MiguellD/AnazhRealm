@@ -242,12 +242,21 @@
             ]);
             // Ärmel = die GANZE Oberarm-Gruppe (der Deltamuskel und die Kette des Oberarms, LEIB_RELIEF.traeger,
             // hängen alle am arm-Gelenk — eine Teil-Hülle allein ließe Haut ragen).
-            if (top === "tshirt" || top === "pullover" || top === "poncho")
+            if (top === "tshirt" || top === "pullover" || top === "poncho" || top === "kittel")
                 topTeile = topTeile.concat([
                     "deltoid1", "deltoid-1",
                 ]).concat(_kleidKette("oberarm", 0, 3));
             // K45-2 (rein additiv): der Pullover trägt den LANGEN Ärmel des Labors (buildTop: Unterarm und Ellbogen dazu)
-            if (top === "pullover") topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]);
+            if (top === "pullover" || top === "kittel") topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]);
+            // DER KITTEL (zeit-sprung-1, das Dorf um 1320): das knielange Obergewand des Mittelalters, die Cotte aus Wolle — der Mann
+            // des Luttrell-Psalters (um 1325–35) trägt „eine knielange Tunika mit langen, engen Ärmeln über den Beinlingen“, Wolle
+            // (Wikipedia „1300–1400 in European fashion“; Arbeiter knie- bis wadenlang). Langer Ärmel wie der Pullover, dazu die
+            // GANZE Kette des Oberschenkels samt Knie-Kappe: der Stoff deckt den Schenkel bis an die Linie des Saums am Knie (unten).
+            if (top === "kittel") topTeile = topTeile.concat(_kleidKette("oberschenkel"));
+            // die Linie des Saums am KNIE: der Bund zweier Teile ist hier die Knie-Kappe der Kette des Oberschenkels (ihr Glied am
+            // Gelenk, s = 1 — die Mitte des Knie-Gelenks, am Start-Leib y 1,71 E, 1,77 E unter dem Bund des Rumpfs): gemessen am
+            // Leib, nie geraten, und mit jedem Wuchs (Größe, Geschlecht, Alter) an seinem Knie
+            var knie = [1, -1].map(function (sd) { var k = _reliefKette("oberschenkel", sd); return k[k.length - 1].name; }); // prettier-ignore
             // ... und der Kragen des Stoffs aus der Haut sitzt UNTER der Hals-Wurzel (Lab buildTop: neckBase ist ausgenommen —
             // die Haut-Region der Hals-Wurzel liegt als Ring um den Hals: ein Halsband statt eines Kragens; der Poncho hüllt)
             if (top !== "poncho") topTeile = topTeile.filter(function (t) { return t !== "neckBase"; });
@@ -258,8 +267,8 @@
                 schnitt: top,
                 teile: topTeile,
                 hex: farbe(d.topColor, "navy"),
-                rough: top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" ? 0.88 : 0.85,
-                webe: top === "pullover" ? "knit" : top === "poncho" ? "wool" : "cotton",
+                rough: top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" || top === "kittel" ? 0.88 : 0.85,
+                webe: top === "pullover" ? "knit" : top === "poncho" || top === "kittel" ? "wool" : "cotton",
                 // K45-2 (rein additiv): DER STOFF AUS DER HAUT (das Lab-Gesetz `_garmentFromSkin`, buildTop 0.032): die Haut-Region der
                 // Teile, um die Dicke gehoben, mit den Gewichten der Haut — Säume statt Ballon, kein Durchstoß.
                 // DER PONCHO IST STOFF AUS DER HAUT (w28-leib-nah): bis hier war er der letzte Schnitt, der als Hülle über den
@@ -268,13 +277,18 @@
                 // jedes Oberteil — und bleibt ein Poncho durch seine WEITE: der Stoff hebt sich mit dem Abstand von der Hals-Wurzel
                 // (`weite`: ab `ab` Körper-Einheiten linear bis `bis`, dort `mehr` über der Dicke — er hängt von Hals und
                 // Schulter und fällt weit), er ist dicker (Wolle) und länger (`saum.tiefer`).
-                dicke: top === "poncho" ? 0.05 : 0.032,
-                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : null,
-                saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : 0.3 } : null,
+                dicke: top === "poncho" || top === "kittel" ? 0.05 : 0.032,
+                // die Weite des Kittels: eng an Rumpf und Ärmel (die engen Ärmel der Quelle), ab dem Bund (1,66 E von der Hals-Wurzel)
+                // fällt der Rock weit bis ans Knie (3,29 E, beide gemessen am Start-Leib) — `mehr` die des Ponchos
+                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : top === "kittel" ? { um: "neckBase", ab: 1.66, bis: 3.29, mehr: 0.2 } : null, // prettier-ignore
+                saum: bund ? (top === "kittel" ? { bund: knie, tiefer: 0 } : { bund: bund, tiefer: top === "poncho" ? 0.55 : 0.3 }) : null,
+                // (gemessen, Ofen L0, nur die Zone des Oberteils: die Haut des Oberschenkels unter Stoff — Poncho 0,7 %, Kittel 89,6 %
+                // (über der Linie des Knies 94,2 %), die des Unterarms 0,7 % ↔ 100 %; die Mitte zwischen den Beinen von vorn gedeckt
+                // vom Knie bis zum Schritt 0 von 23 ↔ 23 von 23 Höhen — die Weite schließt den Rock)
                 // die Region des Stoffs REICHT in den Ansatz des Oberschenkels (nur der Stoff aus der Haut liest es, nie die Zone der
                 // Menge): die Grenze der Teile stieg sonst an der Hüfte über den Saum (der Beinausschnitt des Bodys) — so schneidet
-                // allein die Linie des Saums, als EIN Ring über dem Schritt
-                reicht: _kleidKette("oberschenkel", 0, 1),
+                // allein die Linie des Saums, als EIN Ring über dem Schritt; der Kittel reicht so in den Ansatz des Unterschenkels
+                reicht: top === "kittel" ? _kleidKette("unterschenkel", 0, 1) : _kleidKette("oberschenkel", 0, 1),
             });
         }
         var bottom = d.bottom || "pants";
@@ -293,8 +307,10 @@
                 // UNTER EINEM OBERTEIL ENDET DIE HOSE `KLEID_UEBERLAPP` ÜBER DESSEN SAUM: was verdeckt liegt, wird nicht gezeichnet — bis
                 // hier lag sie bis zum Bund unter ihm (unter dem Poncho 15 cm hoch), 0,2 cm tiefer als das Hemd, und stach in der Mulde
                 // unter dem ruhenden Arm durch (Ofen L0, Ruhe: 57 Ecken der Hose über dem Hemd, 46 über dem Poncho)
-                // und läuft über diese Höhe zur Haut aus (`unter`): ihr Rand liegt unter dem Oberteil auf der Haut, nie in ihm
-                bund: bund ? (zonen.length && zonen[0].saum ? { bund: bund, tiefer: Math.max(0.06, zonen[0].saum.tiefer - KLEID_UEBERLAPP), unter: KLEID_UEBERLAPP } : { bund: bund, tiefer: 0.06 }) : null,
+                // und läuft über diese Höhe zur Haut aus (`unter`): ihr Rand liegt unter dem Oberteil auf der Haut, nie in ihm. Die Linie
+                // steht an den Teilen des Saums (unter dem Kittel an den Knien: die Beinlinge beginnen KLEID_UEBERLAPP über ihnen);
+                // nur am Bund des Rumpfs endet sie nie über ihm (0,06)
+                bund: bund ? (zonen.length && zonen[0].saum ? { bund: zonen[0].saum.bund, tiefer: zonen[0].saum.bund === bund ? Math.max(0.06, zonen[0].saum.tiefer - KLEID_UEBERLAPP) : zonen[0].saum.tiefer - KLEID_UEBERLAPP, unter: KLEID_UEBERLAPP } : { bund: bund, tiefer: 0.06 }) : null, // prettier-ignore
             });
         } else {
             // K45-2 (rein additiv): ohne Hose trägt der Leib die Unterhose — die Haut-Region von Becken und Gesäß im Ton der
@@ -5711,18 +5727,22 @@
         // DIE TRACHT DES TAGS — das Soll der Kleidung aus der Luft um 6 Uhr (Schiavon & Lee 2013, Building and Environment 59:250–260,
         // Gl. 10: < −5 °C 1,00 clo · −5 … 5 °C 0,818 − 0,0364·t · 5 … 26 °C 10^(−0,1635 − 0,0066·t) · ab 26 °C 0,46); die Isolation
         // des Kleids ist die Summe seiner Teile (ASHRAE 55, Tafel der Kleidungsstücke: T-Shirt 0,08 · ärmellose Bluse 0,12 · Langarm-Sweatshirt 0,34 · dicker
-        // Einreiher 0,44 — der Poncho, ANGENOMMEN · dicke Hose 0,24 · Walking-Shorts 0,08 · Stiefel 0,10 + Wadensocken 0,03 · Schuhe
-        // 0,02 + Knöchelsocken 0,02 · Unterwäsche 0,04); die nasse Lage verliert im Stand 9 % (Bröde et al. 2008, Eur J Appl Physiol)
+        // Einreiher 0,44 — der Poncho, ANGENOMMEN · langärmliges Hemdkleid, dick 0,47 — der Kittel, die knielange Woll-Cotte (die
+        // Zeile der ASHRAE-Tafel im Abdruck Wikipedia „Clothing insulation“) · dicke Hose 0,24 · Walking-Shorts 0,08 · Stiefel 0,10
+        // + Wadensocken 0,03 · Schuhe 0,02 + Knöchelsocken 0,02 · Unterwäsche 0,04); die nasse Lage verliert im Stand 9 % (Bröde et al. 2008, Eur J Appl Physiol)
         // ab dem Regen, der den Tag nach drinnen schickt (TAGES_GESETZ.regen.ab). Der leichte Schnitt (T-Shirt, Bein und Schuh der
         // Epoche) nimmt je `lagen` die nächste Lage, solange ihre halbe Isolation das Soll nicht überschreitet — das Kleid, das das
-        // Soll am nächsten trifft.
+        // Soll am nächsten trifft. Ein Oberteil der Epoche, das ihr Kleid IST (`kleid`: der Kittel, die knielange Cotte über dem Leinenhemd —
+        // Luttrell-Psalter um 1325–35: der Schnitter trägt sie in der Ernte), steht jeden Tag; bis hier begann jede Epoche im T-Shirt und
+        // nahm ihr Oberteil erst bei ≤ 3 °C um 6 Uhr — der Bauer von 1320 stand am Mittag im T-Shirt.
         tracht: Object.freeze({
             uhr: 0.25,
-            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, unter: 0.04 }), // prettier-ignore
+            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, kittel: 0.47, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, unter: 0.04 }), // prettier-ignore
             soll: Object.freeze({ kalt: -5, kaltClo: 1, mild: 5, a: 0.818, b: -0.0364, warm: 26, warmClo: 0.46, c: -0.1635, d: -0.0066 }), // prettier-ignore
             nass: 0.91,
             leicht: "tshirt",
-            warm: Object.freeze(["pullover", "poncho"]),
+            warm: Object.freeze(["pullover", "poncho", "kittel"]),
+            kleid: Object.freeze(["kittel"]), // das Oberteil, das das Kleid selbst ist (die Cotte über dem Leinenhemd): keine Lage, es steht jeden Tag
             lagen: Object.freeze([
                 Object.freeze({ feld: "top", von: null, zu: null }), // die warme Lage: das Oberteil der Epoche, ist es warm, sonst der Pullover
                 Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
@@ -5881,7 +5901,7 @@
         if (!Number.isFinite(regen)) throw new Error("koerper trachtDesTags: der Regen am Ort fehlt — fail-closed");
         var soll = trachtSoll(grad),
             f = regen >= TAGES_GESETZ.regen.ab ? L.nass : 1,
-            k = { top: L.leicht, bottom: T.bottom, shoes: T.shoes },
+            k = { top: L.kleid.indexOf(T.top) >= 0 ? T.top : L.leicht, bottom: T.bottom, shoes: T.shoes },
             n = 0;
         for (var i = 0; i < L.lagen.length; i++) {
             var la = L.lagen[i],

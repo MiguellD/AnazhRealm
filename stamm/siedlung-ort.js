@@ -589,7 +589,7 @@ class AnazhRealm_siedlung_ort {
             : this._bauFreiRund(typ, wx, wz, wy);
         return frei ? { typ, x: wx, y: wy + 0.5, z: wz } : null; // die Bau-Wand: nie in einem Bau
     }
-    // Die Laterne des Plans steht: Same je Siedlung und Nummer `k`, gedreht nach ihrem Plan (`th`).
+    // Die Laterne des Plans steht: Same je Siedlung und Nummer `k`, gedreht nach ihrem Plan (`th`), in der Gestalt seines Jahrs.
     _dorfLaterneSetzen(plan, l, ort, k, so) {
         return this.spawnArchitecture(
             ort.typ,
@@ -597,11 +597,20 @@ class AnazhRealm_siedlung_ort {
             {
                 seed: this._ausstattungSame(plan, "laterne", k),
                 rotationY: Number.isFinite(l.th) ? -l.th : 0,
+                studioOv: this._laterneGestaltOv(plan),
                 silent: true,
                 autonomous: !!(so && so.autonomous),
                 ausGesetz: true,
             }
         );
+    }
+    // DIE GESTALT DER LATERNEN EINES PLANS (zeit-sprung-1, fachwerk LATERNE_FORM): der Plan trägt die Gestalt seines Jahrs
+    // (`laternenGestalt`: 1 heute, 2 der Holzpfahl mit der Hornlaterne vor der Öllaterne 1667) — Mast und Wandlaterne stehen in
+    // ihr (`__gestalt`). Ein Plan ohne sie ist alt: laut, nie die Gestalt, die der Same würfelt.
+    _laterneGestaltOv(plan) {
+        const g = plan && plan.laternenGestalt;
+        if (!Number.isInteger(g)) return AnazhRealm._kernPflichtBruch("fachwerk:exportSettlement.laternenGestalt");
+        return { __gestalt: g };
     }
     // DER SAME EINES STÜCKS DER AUSSTATTUNG (Laterne · Brunnen · Stand · Hof-Baum): je Siedlung, Art und Nummer `k` im Plan
     // (`ORT_AUSSTATTUNG`) — der Leser ist das Erlebnis (`_dorfErlebnis`, `_dorfLaterneSetzen`) und sein Abbau
@@ -680,7 +689,12 @@ class AnazhRealm_siedlung_ort {
             if (!p || p.x < o.x + w.x0 || p.x > o.x + w.x1 || p.z < o.z + w.z0 || p.z > o.z + w.z1) continue;
             const amHaus = haus.has(e.type);
             const bleibt = amHaus && !weg.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= h.r);
-            const gleich = e.type === "wandlaterne_dorf" || !neu || traegt.has(steht.get(e.seed >>> 0));
+            // die Wandlaterne bleibt an ihrem Haus — außer das neue Jahr trägt eine andere Gestalt des Lichts (LATERNE_FORM)
+            const gleich =
+                !neu ||
+                (e.type === "wandlaterne_dorf"
+                    ? neu.laternenGestalt === plan.laternenGestalt
+                    : traegt.has(steht.get(e.seed >>> 0)));
             if (!bleibt || !gleich) this.removeArchitecture(e, { still: true });
         }
     }
@@ -905,6 +919,18 @@ class AnazhRealm_siedlung_ort {
                 const ort = belegt ? null : this._dorfLaterneOrt(l, origin);
                 if (belegt) k++;
                 else if (ort) this._dorfLaterneSetzen(plan, l, ort, k++, so);
+                if (++j % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt === 0) yield;
+            }
+            // DIE WANDLATERNE AM STEHENDEN HAUS (zeit-sprung-1): wechselte das Jahr die Gestalt des Lichts, fiel sie mit dem alten
+            // Plan (`_ortAusstattungFaellt`) — sie hängt sich in der Gestalt des neuen an das Haus, das steht; am kommenden Haus
+            // setzt sie der Slot (`_spawnSettlementSlot`)
+            for (let n = 0; n < plan.laternen.length; n++) {
+                const l = plan.laternen[n];
+                const sl = l && l.wand ? (plan.slots || [])[l.slot] : null;
+                if (!sl || !this._dorfSteht(origin.x + sl.x, origin.z + sl.z, sl.seed >>> 0)) continue;
+                if (this._dorfSteht(origin.x + l.x, origin.z + l.z, this._ausstattungSame(plan, "laterne", n))) continue;
+                const ort = this._dorfLaterneOrt(l, origin);
+                if (ort) this._dorfLaterneSetzen(plan, l, ort, n, so);
                 if (++j % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt === 0) yield;
             }
             if (j % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt) yield;
@@ -2776,7 +2802,13 @@ class AnazhRealm_siedlung_ort {
             const stuecke = [];
             let mast = 0;
             (plan.laternen || []).forEach((l, k) => {
-                if (l) stuecke.push([l.wand ? "wandlaterne_dorf" : "laterne_dorf", l, l.wand ? k : mast++, "laterne"]);
+                if (l)
+                    stuecke.push([
+                        l.wand ? "wandlaterne_dorf" : "laterne_dorf",
+                        { x: l.x, z: l.z, gestalt: this._laterneGestaltOv(plan).__gestalt },
+                        l.wand ? k : mast++,
+                        "laterne",
+                    ]);
             });
             for (const Z of this._ortStuecke(plan)) {
                 Z.liste.slice(0, Z.kappe).forEach((q, k) => stuecke.push([Z.bauplan, q, k, Z.art]));
@@ -3056,7 +3088,7 @@ class AnazhRealm_siedlung_ort {
         }
         const PHASE = { kern: "S1", wache: "S1", terrasse: "S2", wiese: "S2", zoo: "zoo" };
         plan.ausstattung.forEach((q, i) => {
-            if (q.art === "laterne") w("laterne", PHASE[q.rolle], "laterne_dorf", q, i);
+            if (q.art === "laterne") w("laterne", PHASE[q.rolle], "laterne_dorf", q, i, { ov: this._laterneGestaltOv(plan) });
             else if (q.art === "bank") w("bank", "S1", "bank_sitzbank", q, i);
             else if (q.art === "brunnen") w("brunnen", "S2", "brunnen_dorf", q, i);
         });
