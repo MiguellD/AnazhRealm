@@ -8,7 +8,7 @@ name: Code-Check
 # Nachwache nach jeder Landung), auf einem PR nach main und auf Abruf — NIE im Zug (der Kopf-Richter sagt dort voll=nein); die
 # Gruppen nach dem p90 ihrer Schritte verteilt (spec/ci/ci-zeiten.json, `node scripts/ci-zeiten.cjs` misst und verteilt; die
 # Klasse cpu), jede ≤ dem Mittel + 0,5 min, hinter dem Kopf-Richter (Job `kopf`: ein Kopf, der die volle Batterie schon grün
-# trug, fährt sie nicht noch einmal). DIE KARTEN (Job `echt`, drei Beine: omen · radeon · gtx1050): jede Wand der GPU-Klasse an
+# trug, fährt sie nicht noch einmal — auf main auch kein Baum, den sein Vorprüf-Kopf unter der Versions-Stufe grün trug). DIE KARTEN (Job `echt`, drei Beine: omen · radeon · gtx1050): jede Wand der GPU-Klasse an
 # GENAU einer Stelle, auf der echten Karte — nie swiftshader (w27-swift-raus); sie fährt nur auf Abruf, den GPU-Beweis eines
 # Kopfs trägt die GPU-Probe seiner Vorprüfung.
 # LANDUNG ≤ 10 MIN (23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig, nicht wie möglich“;
@@ -254,7 +254,8 @@ jobs:
         # demselben Kopf (SHA): trug einer die volle Batterie grün, läuft sie nicht noch einmal (voll=nein); läuft ein älterer noch,
         # wartet er bis 30 min auf sein Urteil (grün steht, rot ist ROT, abgebrochen fährt selbst). Im Zug (push auf integ-probe,
         # zug-a, zug-b) sagt er ohne Frage voll=nein — die Batterie erbt vom Zweig-Kopf (LANDUNG ≤ 10 MIN); auf main fährt sie als
-        # Nachwache, auf Abruf läuft alles, auf einem PR auch — außer er kommt aus einem eigenen Zweig, den der push schon richtet
+        # Nachwache, außer main ist nur die Versions-Stufe über dem baum-gleichen Merge eines Stempels, dessen Vorprüf-Kopf sie grün
+        # trug (EIN URTEIL JE BAUM, 1.12.: 9 von 30 Landungen, je 18 Jobs; gate:ci-deckung selbsttestBaum), auf Abruf läuft alles, auf einem PR auch — außer er kommt aus einem eigenen Zweig, den der push schon richtet
         # (der Zwilling, `prZwilling`); ein Fehler der API ist rot. gate:ci-deckung (V) KOPF hält die Form.
         # DER STEMPEL FÄHRT HIER NICHT (zug-erbt-baum, 26.11.): ein w2*-Kopf „Abgabe …“ startet keinen Job (die Bedingung STEMPEL wie
         # am Puls) — die Kette der leeren Vorfahren (`kopfKette`, 18.11.) fiel mit ihm, das Erbe über den Baum liest der Zug-Dienst.
@@ -270,6 +271,11 @@ jobs:
         steps:
             - uses: actions/checkout@v4
               with:
+                  # EIN URTEIL JE BAUM (batterie-nach-diff, 1.12.): auf main liest der Richter die Ahnen gleichen Baums (der Stempel,
+                  # der Vorprüf-Kopf unter der Versions-Stufe, ci-kopf.cjs `baumAhnen`) — die Geschichte ohne Blobs wie im Puls,
+                  # die Blobs des Stufen-Diffs holt git nach
+                  fetch-depth: 0
+                  filter: blob:none
                   # jede Datei, die der Richter lädt, steht hier (gate:ci-deckung (V) KOPF liest die require-Kette nach)
                   sparse-checkout: |
                       scripts/ci-kopf.cjs

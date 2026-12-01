@@ -2,7 +2,8 @@
 // DER STEMPEL FÄHRT HIER NICHT (zug-erbt-baum, 26.11.): ein w2*-Kopf „Abgabe …" startet den Job `kopf` gar nicht (check.yml
 // STEMPEL, gate:ci-deckung (V) STEMPEL) — sein Urteil erbt der Zug-Dienst über den Baum (zug.cjs `erbe`). Die Kette der leeren
 // Vorfahren (`kopfKette`, 18.11.) und das Erbe der GPU-Probe (`probeErbeLesen`, 22.11.) fielen mit ihm: ein Weg, kein Zwilling.
-// Trug ein anderer Lauf, der den Kopf selbst prüfte (push · schedule · workflow_dispatch), die volle Batterie grün: `voll=nein`.
+// Trug ein anderer Lauf, der den Kopf selbst prüfte (push · schedule · workflow_dispatch), die volle Batterie grün: `voll=nein` —
+// auf main auch ein Lauf an einem Ahn gleichen Baums unter der Versions-Stufe (EIN URTEIL JE BAUM, `baumAhnen`, unten).
 // Läuft ein ÄLTERER noch, wartet der Richter (je 30 s, höchstens 30 min): grün steht, rot
 // ist ROT, abgebrochen fährt selbst; ein jüngerer wartet nie auf ihn zurück. Auf Abruf läuft alles, auf einem PR auch — außer er
 // kommt aus einem eigenen Zweig, den der push schon richtet (`prZwilling`); ein Fehler der API ist ROT. gate:ci-deckung (V) KOPF
@@ -33,6 +34,45 @@ const ZUG_GRUND = "der Zug fährt die volle Batterie nie — sie erbt vom grüne
 const PUSH_FAEHRT_NIE = /^claude\//;
 const prZwilling = ({ ereignis, kopfZweig, eigen }) =>
     ereignis === "pull_request" && eigen === true && !!kopfZweig && !PUSH_FAEHRT_NIE.test(kopfZweig);
+
+// EIN URTEIL JE BAUM (batterie-nach-diff, 1.12., der Schöpfer: „wir messen viel zu viel, nicht so viel wie nötig“): die Nachwache auf
+// main richtete den Baum, den der Vorprüf-Kopf schon grün durch die volle Batterie trug, ein zweites Mal — gemessen an main ff161c95:
+// main^ (Merge heil-19) trägt Baum b1b68617 = Baum des Vorprüf-Kopfs 13b049ea (voll 18/18 grün, Lauf 46616107889), main darüber nur die
+// Versions-Stufe (18 Dateien, 178 Zeilen ?v=), und doch 22 Jobs, 2 h in der Schlange der 20 Läufer-Plätze; an 2 von 6 Landungen
+// stand der Baum so gleich. Die Ahnen, deren Lauf auch dieses Haupt richtet: ist main eine Versions-Stufe (EIN Elter, jede Zeile gleich
+// bis auf ihre Versions-Nummern) über einem Merge, dessen Baum der seines zweiten Elters (des Stempels) ist, dann der Stempel und jeder
+// erste Ahn mit demselben Baum (der Vorprüf-Kopf, zug.cjs `erbe` über den Baum). Mischt der Merge main-Neues ein (Baum ≠ Stempel), trägt
+// die Stufe ein anderes Byte oder bricht git: keine Ahnen — die Nachwache fährt voll, nie leer.
+const VERSION_RE = /\d+\.\d+\.\d+/g;
+// trägt ein `git diff -U0` nur Versions-Nummern? Jeder Hunk ersetzt n Zeilen durch n Zeilen, die bis auf ihre Versions-Nummern gleich sind
+function nurVersion(diff) {
+    const [weg, neu] = [[], []];
+    let zeilen = 0;
+    for (const z of String(diff).split("\n").concat("@@")) {
+        if (z.startsWith("@@")) {
+            if (weg.length !== neu.length || weg.some((w, i) => w.replace(VERSION_RE, "V") !== neu[i].replace(VERSION_RE, "V")))
+                return false;
+            zeilen += weg.length;
+            weg.length = neu.length = 0;
+        } else if (/^-(?!-- )/.test(z)) weg.push(z.slice(1));
+        else if (/^\+(?!\+\+ )/.test(z)) neu.push(z.slice(1));
+    }
+    return zeilen > 0;
+}
+// die Ahnen gleichen Baums (git: (...args) → stdout), neueste zuerst; [] wenn keine
+// (`stufe` ist die Lesart der Versions-Stufe — der Selbsttest in gate:ci-deckung (V) KOPF setzt dort den Mutanten ein)
+function baumAhnen(git, kopf = "HEAD", stufe = nurVersion) {
+    const eltern = (c) => git("rev-list", "--parents", "-n", "1", c).trim().split(/\s+/).slice(1);
+    const baum = (c) => git("rev-parse", c + "^{tree}").trim();
+    let m = kopf;
+    const e = eltern(m);
+    if (e.length === 1 && stufe(git("diff", "-U0", "--no-renames", e[0], m))) m = e[0];
+    const me = eltern(m);
+    if (me.length !== 2 || baum(m) !== baum(me[1])) return [];
+    const [t, out] = [baum(m), []];
+    for (let c = me[1]; c && out.length < 8 && baum(c) === t; c = eltern(c)[0]) out.push(git("rev-parse", c).trim());
+    return out;
+}
 
 // → { voll, grund } · { warte: lauf } · { rot: grund }
 function kopfUrteil({ ereignis, ref, eigenerLauf, laeufe, jobsJe, gewartet = [], kopfZweig, eigen }) {
@@ -99,7 +139,7 @@ function apiMit(basis, token) {
     return api;
 }
 
-module.exports = { kopfUrteil, ZUG_REFS, alleLaeufe, apiMit };
+module.exports = { kopfUrteil, ZUG_REFS, alleLaeufe, apiMit, nurVersion, baumAhnen };
 
 if (require.main === module) {
     const env = process.env;
@@ -116,11 +156,22 @@ if (require.main === module) {
         const [kopfZweig, eigen] = pr ? [pr.head.ref, !!pr.head.repo && pr.head.repo.full_name === env.GITHUB_REPOSITORY] : [];
         // im Zug fragt der Richter nichts: voll=nein (ZUG_REFS)
         const ohneFrage = IMMER.includes(ereignis) || imZug(ereignis, ref);
+        // auf main fragt der Richter auch nach den Ahnen gleichen Baums (EIN URTEIL JE BAUM); ein Fehler von git heißt: keine Ahnen
+        let ahnen = [];
+        if (!ohneFrage && ref === "refs/heads/main")
+            try {
+                const git = (...a) => require("child_process").execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 << 28 });
+                ahnen = baumAhnen(git).filter((s) => s !== env.GITHUB_SHA);
+                console.log(`Kopf ${String(env.GITHUB_SHA).slice(0, 8)}: Ahnen gleichen Baums ${ahnen.map((s) => s.slice(0, 8)).join(" · ") || "keine"}`);
+            } catch (e) {
+                console.log(`Kopf ${String(env.GITHUB_SHA).slice(0, 8)}: Ahnen nicht lesbar (${e.message.split("\n")[0]}) — die Nachwache fährt voll`);
+            }
+        const shas = [env.GITHUB_SHA, ...ahnen];
         let u;
         for (let gang = 0; ; gang++) {
             // der eigene Lauf steht immer in der Liste — fehlt er, war die Seite leer
             const traegt = (rs) => rs.some((r) => String(r.id) === String(env.GITHUB_RUN_ID));
-            const [nimm, seit] = [(r) => r.head_sha === env.GITHUB_SHA, Date.now() - 3 * 864e5];
+            const [nimm, seit] = [(r) => shas.includes(r.head_sha), Date.now() - 3 * 864e5];
             const laeufe = ohneFrage ? [] : await alleLaeufe(api, `/actions/workflows/${wf}/runs`, { nimm, seit, traegt });
             const jobsJe = {};
             for (const r of laeufe)

@@ -12,7 +12,7 @@ const yaml = require("js-yaml");
 const R6 = require("./lib/ci-klasse.cjs");
 const { klasseDesLaufs, GROSS_S, LAEUFER_PLAETZE, PULS_S, ueber, R6_SHELL } = R6;
 const { schluessel } = require("./ci-schluessel.cjs");
-const { kopfUrteil } = require("./ci-kopf.cjs");
+const { kopfUrteil, baumAhnen } = require("./ci-kopf.cjs");
 const { messe, pulsFristIn } = require("./ci-zeiten.cjs");
 const {
     taeterFaelle,
@@ -1624,9 +1624,59 @@ function selbsttest() {
         selbsttestKlasse(),
         selbsttestSchluessel(),
         selbsttestKopf(),
+        selbsttestBaum(),
         selbsttestEinlass(),
         selbsttestZug()
     );
+}
+// (V) KOPF · EIN URTEIL JE BAUM (batterie-nach-diff, 1.12.): die Ahnen, deren grüne volle Batterie die Nachwache auf main erbt
+// (scripts/ci-kopf.cjs `baumAhnen`, ihr Leser ist der Job `kopf` der check.yml), gegen eine Geschichte aus Commits und Bäumen:
+// main = Versions-Stufe über dem Merge des Stempels S (Baum T), S über dem Vorprüf-Kopf P (Baum T) über Q (Baum T2). Der
+// gepflanzte Täter ist eine Stufe, die neben ?v= ein Byte der Welt trägt — sie erbt nie; der Mutant „die Stufe liest nur die
+// Zeilen-Zahl“ fällt an ihm.
+function selbsttestBaum() {
+    const stufe = "@@ -3 +3 @@\n-<script src=\"a.js?v=18.546.480\"></script>\n+<script src=\"a.js?v=18.546.481\"></script>\n";
+    const taeter = stufe + "@@ -9 +9 @@\n-const SCHRITT = 0.5;\n+const SCHRITT = 0.7;\n";
+    const geschichte = (diff, baumM = "T", extra = {}) => {
+        const c = { V: ["M"], M: ["A", "S"], S: ["P"], P: ["Q"], Q: [], A: [], ...extra.eltern };
+        const b = { V: "TV", M: baumM, S: "T", P: "T", Q: "T2", A: "TA", ...extra.baeume };
+        return (...a) =>
+            a[0] === "rev-list"
+                ? [a[4], ...c[a[4]]].join(" ")
+                : a[0] === "rev-parse"
+                  ? a[1].endsWith("^{tree}")
+                      ? b[a[1].slice(0, -7)]
+                      : a[1]
+                  : a[0] === "diff"
+                    ? diff
+                    : "";
+    };
+    const faelle = [
+        ["Versions-Stufe über dem baum-gleichen Merge des Stempels → S · P", geschichte(stufe), "S P"],
+        ["der Merge selbst (ohne Stufe) baum-gleich mit dem Stempel → S · P", geschichte(stufe), "S P", "M"],
+        ["der gepflanzte Täter: die Stufe trägt ein Byte der Welt → keine Ahnen (voll)", geschichte(taeter), ""],
+        ["die Stufe trägt eine Zeile mehr → keine Ahnen", geschichte(stufe + "@@ -20,0 +21 @@\n+neu\n"), ""],
+        ["der Merge mischt main-Neues ein (Baum ≠ Stempel) → keine Ahnen", geschichte(stufe, "T3"), ""],
+        ["main ist kein Merge und keine Stufe → keine Ahnen", geschichte(taeter, "T", { eltern: { M: ["A"] } }), ""],
+    ];
+    const f = [];
+    const pruefe = (stufeLesart) =>
+        faelle.filter(([, g, soll, k = "V"]) => baumAhnen(g, k, stufeLesart).join(" ") !== soll).map(([n]) => n);
+    const rot = pruefe(undefined);
+    for (const [n, g, , k = "V"] of faelle) {
+        const [r, a] = [rot.includes(n), baumAhnen(g, k).join(" · ") || "keine"];
+        console.log(`  ${r ? "❌" : "✅"} Selbsttest Baum „${n}" → ${a}`);
+        if (r) f.push(`Baum „${n}": ${a}`);
+    }
+    // DER MUTANT: die Stufe liest nur die Zahl der Zeilen je Hunk (jede gleich lange Änderung erbte) — er fällt am Täter
+    const zahl = (d) => /^@@/m.test(d) && !/^@@ -\d+(,\d+)? \+\d+,0 @@|^@@ -\d+,0 /m.test(d);
+    const mut = pruefe(zahl);
+    const trifft = mut.some((n) => n.startsWith("der gepflanzte Täter"));
+    console.log(
+        `  ${trifft ? "✅" : "❌"} Selbsttest Baum, Mutant „die Stufe liest nur die Zeilen-Zahl" → ${mut.length ? "ROT an „" + mut.join("“ · „") + '"' : "bleibt grün"}`
+    );
+    if (!trifft) f.push("Baum: der Mutant „die Stufe liest nur die Zeilen-Zahl“ fällt nicht am gepflanzten Täter — die Fälle sind vakuös");
+    return f;
 }
 // (Z) gegen die echte check.yml: je Mutante der R6-Shell der Täter beim Namen
 // (V) STEMPEL am Einlass der GPU-Probe: die echten Workflows sind grün; ein Einlass, den der Stempel weckt (der Stand bis
