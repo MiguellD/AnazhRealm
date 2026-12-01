@@ -242,8 +242,10 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   (schicht-core `schichtFolgeS` → `erbgut.schicht {grundS, folge}`, stamm `_schichtGrundSetzen`), `felsGeologie` trägt sie, und
   `felsFarbe` färbt jede Lage aus dem Stoff ihres Milieus (gelaende-core `GESTEIN` → `gesteinAn` an `felsBankFlaeche` →
   `gesteinBasis`): Karbonat 10YR 8/2 · Klastika 5YR 5/4 · Tiefsee 5GY 6/1 · Evaporit N 9 · Äolisch 10YR 7/4 · Kohle N 2 ·
-  Grundgebirge 5YR 3/1 (McKee, Beus & Morales 2003; Newhall 1943). Derselbe Ton im Fern-Shader (stoff-material `_gesteinTonFern`,
-  1 024 Texel längs der Bank-Fläche) — vorher der Mittelton der Palette. Gemessen (node, Spiel-Schichtfolge): Gesteinsarten an der
+  Grundgebirge 5YR 3/1 (McKee, Beus & Morales 2003; Newhall 1943). Derselbe Ton im Fern-Shader (stoff-material `_gesteinTonFern`:
+  EINE Uniform-Reihe (Unterkante s, Ton) je Lage, 55 Zeilen aus `schichtZeiten`, die Schleife läuft so oft, wie die Welt Lagen
+  trägt — an der Heimat 2) — vorher der Mittelton der Palette. Die erste Fassung (eine Tafel als Textur) war der 17. Sampler des
+  Fern-Rings: gate:webgl-probe W5 „fern-ring LINKT NICHT“ (GTX 1060, WIP 2ef946e2); die Reihe trägt keinen Sampler. Gemessen (node, Spiel-Schichtfolge): Gesteinsarten an der
   Fläche 0 → 2 (Grundgebirge 50,2 %, äolisch 49,8 %); steile Zellen ±4 km mit ≥ 2 Gesteinsarten in 30 m 0 → 124 von 3 707;
   Heimat-Wand 0 (Palette) → 1 (Grundgebirge); Lagen je Episode 3 → 1. Die freie Wand der Station: 105,0 / −250,9 (44°,
   äolisch + Grundgebirge), das Auge 45 m hangab. Offen: Bank-Dicke und Härte je Gestein (Stufe/Hang verlangt hoehe()),
@@ -253,7 +255,10 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   30 m vor dem Auge — über der größten Krone (`KRONE_MAX_M` 36 m) läuft. Vorher die Zahl −433,6 / −3146,4 (172,2 m): die Kuppe
   71 m vor dem Auge 0,9 m über dem Strahl. Nachher (Werkbank-eval am Stamm, Reichweite 295 m): −213,6 / −3206,4, 133,15 m, Nick
   −1,07°, 416 ms — 39 m unter dem alten Gipfel, unter der Schneegrenze (140 … 185 m). Der Boden dort ist Grundgebirge (5YR 3/1,
-  Y 0,023) statt der hellen Palette. Bild: WIP 2ef946e2 ruft `bild:gipfel-blick@0.62`.
+  Y 0,023) statt der hellen Palette. Bild: WIP 2ef946e2 rief `bild:gipfel-blick@0.62` —
+  ROT „kein Punkt … um den Platz −356,1 −3238,6 der Siedlung -2,-13 (Reichweite 105 m)“: der zweite Gang der Werkbank fragte die
+  Siedlung vom Stand des ersten (dem Gipfel, 1,1 km vor der Metropole) und fand das Dorf daneben. Geschnitten: die Siedlung fragt der
+  Anlauf/Anker, einmal je Ort (scripts/werkbank.cjs `nahe`).
 
 - **Die zwei Spiel-Bilder von Kopf 7 (GPU-Probe ef103198, radeon-890m, 23:28):** beide stehen, beide Abnahmen ROT an der Pose
   („Ziel Blickziel verdeckt von Gelände“ in 19,14 m und 13,65 m; Vordergrund Gelände 29,9 % und 83,5 %). Mein Auge: der Mund

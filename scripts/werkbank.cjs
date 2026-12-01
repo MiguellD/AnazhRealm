@@ -1187,6 +1187,10 @@ async function starte() {
                     // Welt um den Platz (`_blockerUmPlatz`) ist erst gebaut, wenn der Spieler dort steht — der zweite Gang
                     // fragt den Blick am Platz neu (nur noch den Blick: die Spur steht seit dem Warten oben schon im ersten, der
                     // Stand beider Gänge ist derselbe). Ohne Siedlung, Platz, Verkehr oder freien Bau bricht der Stamm beim Namen
+                    // DIE SIEDLUNG FRAGT DER ANLAUF, NIE DER STAND DES ERSTEN GANGS (gelaende-kern-1 Kopf 8): der erste Gang stellt
+                    // [x, z] auf die Pose; der zweite fragte von dort — am Platz dieselbe Siedlung, am Gipfel (`gipfel`, 1,1 km vor
+                    // der Metropole) das nächste Dorf („Siedlung -2,-13 … Reichweite 105 m“, GTX 1060 an WIP 2ef946e2)
+                    const nahe = g ? g.anker : [x, z];
                     for (let gang = o?.ortPose ? 2 : 1; gang--; ) {
                         // DIE POSE WARTET AUF IHREN STAND (w28-stadt-grammatik): das Gesetz der Pose sagt selbst, welcher Bruch mit dem
                         // Takt der Welt vergeht (`_ortPose` wirft ihn mit der Marke `warten`: der Verkehr steht noch nicht · an der
@@ -1200,7 +1204,7 @@ async function starte() {
                             takte += await __gebautNach(`Messort ${o.ort}: der Stand der Pose`, {
                                 fertig: () => {
                                     try {
-                                        r._ortPose(g ? g.anker : [x, z], o.ortPose);
+                                        r._ortPose(nahe, o.ortPose);
                                         return true;
                                     } catch (e) {
                                         if (!e.warten) throw e;
@@ -1213,7 +1217,7 @@ async function starte() {
                                 warum: () => grund,
                             });
                         }
-                        var P = o?.ortPose && r._ortPose(g ? g.anker : [x, z], o.ortPose);
+                        var P = o?.ortPose && r._ortPose(nahe, o.ortPose);
                         if (P) [x, z, r.state.yaw, r.state.pitch] = [P.x, P.z, P.gier, P.nick || 0]; // der Nick der Pose (trasse: über die Dächer der Wagen, die dem Auge entgegenfahren)
                         if (o?.anlauf || P) {
                             r.state.playerMesh.position.set(x, o.dach ? o.dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
