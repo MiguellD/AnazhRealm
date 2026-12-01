@@ -1,5 +1,13 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 00:04 — Automat: ROT an Kopf 1 (fbfb0a5c), voll 5/18 — Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt gan
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ (D) 1.0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 89.2 kB, Platte 178.5 kB, am stärksten worldMeta.erdbau 88.4 kB · gesamt roh 119.8 kB, Platte 239.7 kB · Leben leben 23.8 kB, creatures 3.4 kB, worldJournal 1.8 kB, dslHistory 0.9 kB, dslAbilities 0.5 kB, knowledgeBase 0.3 kB, dslPatternMemory 0.0 kB`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 5/18: ROT — „Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt ganz)“`
+
 ## 1.12. 23:53 — Automat: ROT an Kopf 1 (fbfb0a5c), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 143026440567. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 2 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
