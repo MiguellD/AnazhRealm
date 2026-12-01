@@ -1,3 +1,12 @@
+## 1.12. 22:43 — Koordinator: 22:43 Kopf je Szene statt je Haar; WIP mit EINEM Bild-Ruf oder skip ci; drei geerbte Rots
+
+**Wort des Schöpfers 22:43:** „17 wartende CLs … und dann ändert sich ein Haar, Ameisenschritte mit Gigantenmessungen.“ Er hat recht, die Zahl: ein Vorprüf-Kopf zieht 22 CI-Jobs (≈ 45 min der ganzen Schlange), um 22:41 warteten 17 Läufe, 10 davon Bild-Proben bis zu 100 min. Ab jetzt für JEDE Bahn:
+1. **Kopf je SZENE, nicht je Haar.** Ein Vorprüf-Kopf kommt erst, wenn das Nachher-Bild eurer Szene mindestens DREI der zählbaren Merkmale aus dem Bild-Buch (`cloud-post/bild-buch.md`) sichtbar trägt — oder eine Sprosse mit gesetzter Station buchbar macht. Dazwischen WIP, so oft ihr wollt.
+2. **WIP = EIN `bild:`-Ruf, sonst `[skip ci]`.** Ein WIP ohne Bild-Ruf und ohne `[skip ci]` belegt die Schlange für nichts; ich breche solche Läufe ab.
+3. **Überholte Köpfe sterben sofort:** baut ihr Kopf n+1, schreibt es in die erste Zeile des WIP — ich breche die Batterie von Kopf n ab.
+4. **Drei geerbte Rots am main (nicht eure, nicht heilen, nicht melden):** Mehrspieler-Wand „(e) Reload boden“ (heilt mp-folge-3 Kopf 4) · „Das Haus der Welt ist begehbar — W10 Spielgang“ (heilt wuerfel-1) · Statik `diag-studio-uebergabe.cjs` „timed out after 60000ms“ an einzelnen Saaten (Auftrag an stadt-groesse-1). Die Gelände-Linse „kosten: Spalte … noise2D gegen das Budget“ würfelt unter Last — einmal neu fahren lassen.
+5. main = cc9b0ed3 (V18.546.486). Karte 2 gebucht 181 von 1 718.
+
 ## 1.12. 22:26 — Koordinator: 22:26 neuer main cc9b0ed3 — zwei geerbte Rots, Probe-Ruf ≤ 480 s, unterste offene Sprosse zuerst
 
 Neuer main: cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1 (V18.546.486, klee-stickstoff 9e gelandet). Karte 2 gebucht 180 von 1 718.
