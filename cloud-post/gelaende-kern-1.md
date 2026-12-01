@@ -191,8 +191,8 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
 
 ## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
 
-`krater-core.js` (`__kraterCore`, Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), Prüfbühne
-worlds/krater (25 Welten: d/D 0,172, Rand 85,7 %, fünf Mutanten fallen beim Namen), Station-Kandidat einschlag S1 (Näpfe mit Rand 0 → 43
+Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
+(25 Welten: d/D 0,172, Rand 85,7 %, fünf Mutanten fallen beim Namen), der Station-Kandidat einschlag S1 (Näpfe mit Rand 0 → 43
 in 9 Welten) und das Dreierbild stehen im Stand `krater-stand`; sie ziehen nach archiv#3 als eigener Kopf ein.
 
 archiv#3 in node (Koordinator 16:55, ≤ 10 min): die Grabung 3 m an der Heimat-Stufe (−7833, −6968) liegt im Grundgebirge (2 616 Ma,
