@@ -222,10 +222,18 @@ const verbKlassen = (P, H, stunde = 12, O = { heim: {}, werk: {}, platz: {}, mah
 //   L6 die Tat der Rolle liest den Satz (rollen-des-tages, mensch.nahrung.tier 2): je Rolle mit Tat (TAGES_GESETZ.rollen `tat`: der
 //      Jäger, der Fischer) zur ersten Stunde ihrer Tat (`tagesPlan`, Akt = `tat`) stehen Meister (1,05) und Lehrling (0,3) ihres
 //      Werks über `_bewohnerGemuet` in verschiedenen Namen und Profilen, der Kranke anders als der Gesunde — Soll: jede Rolle mit Tat.
+//   L8 der Leib trägt seinen Zustand (rollen-menge — mensch.leib.ausdruck 2, mensch.zukunft.leib 1): 6 000 Sätze des Wirts
+//      (BEWOHNER_SATZ, je Beruf der Handlung und der Hof) — die verheilte Wunde am Hof und am Werk und das Ersatzglied im Band des
+//      Lebenslaufs (LEIB_LAUF, ±3σ binomial), die Last genau beim Einkauf; jeder Leib mit Zustand geht im Band seines Zustands
+//      (`leibSatzBand`), langsamer als gesund (`leibSatzTempo`) und steht unterwegs in seinem Namen (`tagesHaltung`).
+//   L9 die Hand am Werk (rollen-menge — mensch.wirtschaft.beruf 2): je Beruf der Handlung (LEIB_SATZ.handlung) am Werk über
+//      `_bewohnerGemuet` sein Name — Soll: ≥ 10 Namen (die Station) und je Wort der Handlung ein eigenes Profil (`leibSatzProfil`).
 // Täter (Selbsttest, je beim Namen): „alt“ (die Haltung aus Akt und Rolle, vor leib-liest-satz) → ROT an L1 · „ohneStufe“ (der
 // Satz ohne Übung) → ROT an L2 · „einmalRate“ (die Rate liest das Können einmal beim Anlegen, vor leib-liest-satz) → ROT an L3 ·
 // „ohneWetter“ (der Schnitt der Epoche, vor leib-liest-satz) → ROT an L4 · „ohneZeile“ (der Satz ohne die Namen) → ROT an L5 ·
-// „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6.
+// „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6 · „ohneZustand“ (der Lebenslauf
+// ohne Last, Wunde und Ersatzglied, vor rollen-menge) → ROT an L8 · „werkGleich“ (der Leib am Werk ohne seinen Beruf, vor rollen-menge)
+// → ROT an L9.
 const SATZ_LAGEN = ["pullover", "poncho", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
 function satzUrteil(mutante = null) {
     const path = require("path");
@@ -242,6 +250,8 @@ function satzUrteil(mutante = null) {
         if (mutante === "leibOhneKunst") { const stufen = K.LEIB_SATZ.stufe.map((s) => s.wort), ohne = (nm) => nm.split(K.LEIB_SATZ.trenner).filter((w) => !stufen.includes(w)).join(K.LEIB_SATZ.trenner), tun = K.leibStandTun, pr = K.leibSatzProfil; K.leibStandTun = (nm) => tun(typeof nm === "string" ? ohne(nm) : nm); K.leibSatzProfil = (M, nm) => pr(M, typeof nm === "string" ? ohne(nm) : nm); } // prettier-ignore
         // (kunst-am-leib 3) das Brett im Leib des Werks: der Spieler am Brett steht wie der Handwerker (der Stand von Kopf 2)
         if (mutante === "standbildWieMeister") { const pr = K.leibSatzProfil, keys = Object.keys(K.LEIB_SATZ.koennen.pose), merk = new Map(); K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); if (typeof nm !== "string" || !p || !/lehrling|geselle/.test(nm)) return p; if (!merk.has(p)) { const q = pr(M, nm.replace(/lehrling|geselle/, "meister")); merk.set(p, Object.freeze(Object.assign({}, p, Object.fromEntries(keys.map((k) => [k, q[k]]))))); } return merk.get(p); }; } // prettier-ignore
+        if (mutante === "ohneZustand") { const ll = P._bewohnerLeibLauf; P._bewohnerLeibLauf = function (S, b, f) { return f === "waffe" ? ll.call(this, S, b, f) : null; }; } // prettier-ignore
+        if (mutante === "werkGleich") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt, ro, satz && Object.assign({}, satz, { beruf: null })); } // prettier-ignore
         if (mutante === "brettWieWerk") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt === "brett" ? "arbeit" : akt, ro, satz); } // prettier-ignore
         // (kunst-am-leib 2) die Kunst hängt am Tor der Rolle: die Rolle ohne Haltung steht in jedem Akt neutral, auch im Zweikampf (der Stand vor Kopf 2)
         if (mutante === "kunstAmTor") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => { const R = K.TAGES_GESETZ.rollen[ro]; return R && R.haltung === false ? (satz && satz.krank === true ? "idle" + K.LEIB_SATZ.trenner + "krank" : null) : th(akt, ro, satz); }; } // prettier-ignore
@@ -456,6 +466,40 @@ function satzUrteil(mutante = null) {
     if (!tor.length || posten.length) rot.push(`L7 der Leib zeigt sein Können nicht, wo er soll: die Rolle ohne Haltung steht am Werk nicht neutral — ${posten.slice(0, 3).join(" · ") || "keine Rolle ohne Haltung"} — Täter: koerper tagesHaltung`); // prettier-ignore
     if (!gleich) rot.push("L7 der Leib zeigt sein Können nicht im Gegenlauf gleich: dieselbe Uhr, derselbe Name, eine andere Spur — Täter: koerper leibTunKunst (Math.random?)"); // prettier-ignore
     aus.kunst = kunst;
+    // L8 der Leib trägt seinen Zustand
+    const LL = A.LEIB_LAUF, BE = ["hof", ...Object.keys(K.LEIB_SATZ.handlung)]; // prettier-ignore
+    const S8 = { plan: { seed: 4711, slots: [], name: "leib", jahr: 1500 }, liste: [], wirt: r };
+    const z8 = { hof: [0, 0], werk: [0, 0], erw: 0, ersatz: 0, last: 0, einkauf: 0, zustand: 0, liest: 0, fehl: [] };
+    for (let i = 0; i < 6000; i++) {
+        const beruf = BE[i % BE.length], akt = i % 5 === 0 ? "einkauf" : "weg"; // prettier-ignore
+        const b8 = { seed: `4711:${i}:0`, same: Math.imul(i + 1, 2654435761) >>> 0, rolle: beruf, beruf, heim: i, orte: {}, epoche: { jahr: 1500, n: 2, rang: 0, name: "mittelalter" }, sied: S8, akt }; // prettier-ignore
+        Object.defineProperties(b8, A.BEWOHNER_SATZ);
+        z8.einkauf += akt === "einkauf";
+        z8.last += !!b8.last;
+        if (b8.alter >= LL.erwachsenJ) {
+            const k = beruf === "hof" ? "hof" : "werk";
+            [z8.erw, z8[k][0], z8[k][1], z8.ersatz] = [z8.erw + 1, z8[k][0] + 1, z8[k][1] + !!b8.wunde, z8.ersatz + !!b8.ersatzglied]; // prettier-ignore
+        }
+        const w = b8.ersatzglied ? "prothese" : b8.wunde && b8.wunde.glied === "bein" ? "hinkt" : b8.last ? "last" : null;
+        if (!w || b8.krank) continue;
+        z8.zustand++;
+        const nm = K.tagesHaltung(akt, null, b8), sauber = { last: null, wunde: null, ersatzglied: null, krank: false }; // prettier-ignore
+        if (K.LEIB_SATZ.baender[K.leibSatzBand(b8)] === w && K.leibSatzTempo(1.3, b8) < K.leibSatzTempo(1.3, sauber) && String(nm).split(K.LEIB_SATZ.trenner).includes(w)) z8.liest++; // prettier-ignore
+        else if (z8.fehl.length < 3) z8.fehl.push(`${w}: ${nm}`);
+    }
+    const band = (n, k, p) => Math.abs(k / Math.max(1, n) - p) <= 3 * Math.sqrt((p * (1 - p)) / Math.max(1, n));
+    aus.leib = { ...z8, wHof: z8.hof[1] / Math.max(1, z8.hof[0]), wWerk: z8.werk[1] / Math.max(1, z8.werk[0]), e: z8.ersatz / Math.max(1, z8.erw) }; // prettier-ignore
+    if (!band(z8.hof[0], z8.hof[1], LL.wunde.anteil.hof) || !band(z8.werk[0], z8.werk[1], LL.wunde.anteil.werk) || !band(z8.erw, z8.ersatz, LL.ersatzglied.anteil) || z8.last !== z8.einkauf) rot.push(`L8 der Leib trägt seinen Zustand nicht: Wunde am Hof ${(100 * aus.leib.wHof).toFixed(1)} % (Band ${100 * LL.wunde.anteil.hof} %), am Werk ${(100 * aus.leib.wWerk).toFixed(1)} % (Band ${100 * LL.wunde.anteil.werk} %), Ersatzglied ${(100 * aus.leib.e).toFixed(2)} % (Band ${(100 * LL.ersatzglied.anteil).toFixed(2)} %), Last ${z8.last} bei ${z8.einkauf} Einkäufen — Täter: stamm _bewohnerLeibLauf · LEIB_LAUF · BEWOHNER_SATZ`); // prettier-ignore
+    else if (!z8.zustand || z8.liest < z8.zustand) rot.push(`L8 der Leib trägt seinen Zustand nicht im Gang: ${z8.liest} von ${z8.zustand} Leibern mit Zustand gehen in seinem Band, langsamer und in seinem Namen [${z8.fehl.join(" · ")}] — Täter: koerper leibSatzBand · leibSatzTempo · tagesHaltung`); // prettier-ignore
+    // L9 die Hand am Werk
+    const werkN = new Map();
+    for (const beruf of Object.keys(K.LEIB_SATZ.handlung)) {
+        const nm = r._bewohnerGemuet({ akt: "arbeit", rolle: beruf, beruf, krank: false, uebung: gut(1.05), leib: null }).haltung;
+        werkN.set(nm, JSON.stringify(profil(nm)));
+    }
+    const worte = new Set(Object.values(K.LEIB_SATZ.handlung)).size;
+    aus.werk = { namen: werkN.size, profile: new Set(werkN.values()).size, worte };
+    if (werkN.size < 10 || aus.werk.profile < worte) rot.push(`L9 die Hand am Werk folgt dem Beruf nicht: ${werkN.size} Namen und ${aus.werk.profile} Profile am Werk über ${Object.keys(K.LEIB_SATZ.handlung).length} Berufe (Soll ≥ 10 Namen, je Wort der Handlung ein Profil: ${worte}) — Täter: koerper LEIB_SATZ.handlung · werk · tagesHaltung(satz.beruf) · leibSatzProfil`); // prettier-ignore
     return { rot, ...aus };
 }
 
@@ -1687,7 +1731,7 @@ if (SELBSTTEST) {
     const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
     // der Satz des Leibs: das Gesetz hält, jeder Täter fällt ROT beim Namen (leib-liest-satz)
     const saGut = !satzUrteil().rot.length;
-    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["ohneZustand", "L8 der Leib trägt seinen Zustand nicht"], ["werkGleich", "L9 die Hand am Werk folgt dem Beruf nicht"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     const ankGut = ankunftUrteil(core, 0.4), ankWende = ankunftUrteil(core, 0.4, "zurWende");
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
@@ -1699,7 +1743,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle neunundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle einundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zwölf Täter des Satzes des Leibs).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1710,7 +1754,7 @@ if (verb.length < 2) st.rot.push(`VERB die Stadt um 12 Uhr steht in ${verb.lengt
 console.log(`  VERB die Stadt um 12 Uhr: ${verb.join(" · ")}`);
 const sa = satzUrteil();
 for (const z of sa.rot) st.rot.push("SATZ " + z);
-console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")}`);
+console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")} · L8 Wunde Hof ${(100 * sa.leib.wHof).toFixed(1)} % · Werk ${(100 * sa.leib.wWerk).toFixed(1)} % · Ersatzglied ${(100 * sa.leib.e).toFixed(2)} % · Last ${sa.leib.last}/${sa.leib.einkauf} · ${sa.leib.liest} von ${sa.leib.zustand} Leibern gehen ihren Zustand · L9 ${sa.werk.namen} Namen, ${sa.werk.profile} Profile am Werk (${sa.werk.worte} Worte)`);
 const be = bestandUrteil(core);
 for (const z of be.rot) st.rot.push("BESTAND " + z + " — Täter: koerper BESTAND_GESETZ");
 const ak = typeof core.scheuneFassen === "function" && typeof globalThis.__phytoCore.ackerStand === "function"

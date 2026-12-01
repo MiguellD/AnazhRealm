@@ -417,10 +417,7 @@ class AnazhRealm_siedlung_bewohner {
             h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
             return ((h ^ (h >>> 16)) >>> 0) / 4294967296 < L.krank.anteil || this._bewohnerSeucheKrank(S, b, d);
         }
-        if (feld === "waffe") {
-            if (!L.wache.rollen.includes(b.rolle)) return null;
-            return L.wache.waffe.find((w) => b.epoche.jahr < w.bis).art;
-        }
+        if (AnazhRealm.LEIB_LAUF.felder.includes(feld)) return this._bewohnerLeibLauf(S, b, feld); // der Leib: Siedlung/leib
         const plan = S.plan;
         const ps = plan.seed >>> 0;
         if (feld === "vorname" || feld === "familie" || feld === "name") {
@@ -5836,7 +5833,7 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
 // Prototyp gäbe dem Satz eine zweite Form (die Rückkehr-Wand), die EINE Tafel geteilter Getter hält alle Sätze in EINER Klasse.
 AnazhRealm.BEWOHNER_SATZ = Object.freeze(
     Object.fromEntries(
-        ["vorname", "familie", "name", "freunde", "alter", "uebung", "absicht", "krank", "waffe"].map((f) => [
+        ["vorname", "familie", "name", "freunde", "alter", "uebung", "absicht", "krank", ...AnazhRealm.LEIB_LAUF.felder].map((f) => [
             f,
             Object.freeze({
                 get() {

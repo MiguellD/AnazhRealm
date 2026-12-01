@@ -5676,12 +5676,13 @@
         baender: Object.freeze([null, "krank", "last", "hinkt", "prothese"]),
         vorrang: Object.freeze(["prothese", "hinkt", "krank", "last"]),
         // DIE HANDLUNG DES BERUFS (rollen-menge — mensch.wirtschaft.beruf 2): am Werk steht der Leib im Tun SEINES Werks, nicht im
-        // Profil des Akts allein — je Rolle (das Haus seines Werks, die Tat) das Wort ihrer Handlung, je Wort die Pose über dem Grund
+        // Profil des Akts allein — je Beruf (`satz.beruf`: das Haus seines Werks, der Markt, das Feld, das Revier, das Ufer, die Rolle
+        // der Tat — nie das Haus, in dem er wohnt) das Wort seiner Handlung, je Wort die Pose über dem Grund
         // (rad, Achsen wie MOTION: armLX/RX − hebt den Arm vor, elbow + beugt, spineX + beugt vor, headX + senkt) und der Takt des Tuns
         // (`freq` Hz, der Rhythmus des Stands; das Können teilt ihn, `stufe`). Der Takt des Hammers: Schmiede schlagen 1–2 Schläge je
         // Sekunde (ANGENOMMEN, kein Band hier); jeder andere Takt ANGENOMMEN. Bis hier stand jeder am Werk in „pwalk“ (gemessen an der
         // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie).
-        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln" }), // prettier-ignore
+        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "ausrufen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
         werk: Object.freeze({
             hammer: Object.freeze({ pose: Object.freeze({ armRX: -1.1, elbowR: 1.2, armR: 0.25, armLX: -0.5, elbowL: 0.7, spineX: 0.12, hipLZ: -0.06, hipRZ: 0.06 }), freq: 1.5 }), // prettier-ignore
             kneten: Object.freeze({ pose: Object.freeze({ armLX: -0.7, armRX: -0.7, elbowL: 0.9, elbowR: 0.9, spineX: 0.3, headX: 0.2 }), freq: 1.1 }), // prettier-ignore
@@ -5698,6 +5699,7 @@
             schleifen: Object.freeze({ pose: Object.freeze({ armLX: -0.6, armRX: -0.75, elbowL: 0.8, elbowR: 0.6, spineX: 0.28, headX: 0.18 }), freq: 1.4 }), // prettier-ignore
             spannen: Object.freeze({ pose: Object.freeze({ armL: 1.1, armLX: -0.2, elbowL: 0.05, armR: 1.0, elbowR: 1.5, headY: 0.2, spineY: 0.15 }), freq: 0.5 }), // prettier-ignore
             angeln: Object.freeze({ pose: Object.freeze({ armRX: -0.9, elbowR: 0.4, armLX: -0.6, elbowL: 0.6, spineX: 0.1, headX: 0.18 }), freq: 0.3 }), // prettier-ignore
+            hacken: Object.freeze({ pose: Object.freeze({ armLX: -0.8, armRX: -1.0, elbowL: 0.45, elbowR: 0.3, spineX: 0.4, headX: 0.2, kneeL: 0.1, kneeR: 0.14 }), freq: 0.8 }), // prettier-ignore
         }),
         // DAS KÖNNEN — die Kunst, die ein Akt übt (`kunst`: „haupt“ die Kunst seines Werks, LEBENSLAUF.uebung), und seine Stufe auf
         // der Skala des Könnens (1 = das Band der Guten): der Lehrling unter 0,5 geht im Takt seines Könnens — die Zeit je Akt ist
@@ -5779,7 +5781,7 @@
         // den Kranken wie bisher; sonst trägt er das Band seines Zustands (der Kranke, die Last, das Hinken, das Ersatzglied). Der
         // Wortschatz bleibt eine Summe, kein Produkt: jede Kombination wäre eine gebackene Zeile mehr je Satz (`leibSatzNamen`).
         var z = [],
-            tu = h && art === "haupt" ? LEIB_SATZ.handlung[rolle] : null,
+            tu = h && art === "haupt" ? LEIB_SATZ.handlung[satz.beruf] : null,
             band = LEIB_SATZ.baender[leibSatzBand(satz)];
         if (tu) z.push(tu);
         else if (h && art) {
