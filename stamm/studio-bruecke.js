@@ -110,37 +110,206 @@ class AnazhRealm_studio_bruecke {
                 ].join(",") +
                 ");"; // die Brücke startet sich selbst (Foundry-Modus, Kanal-Hörer, ready)
             f.bootUrl = URL.createObjectURL(new Blob([boot], { type: "text/javascript" }));
-            // DER FADEN WARTET NIE AUF DEN HAUPT-FADEN (K60-2, B3a): die Buch-Frage reist IN der Geburt — der Faden
-            // heißt „buch" und antwortet, sobald sein Studio steht (die Brücke, Worker-Start). Eine Nachricht vor dem
-            // Ende seines Start-Skripts reicht Chrome erst weiter, wenn der Haupt-Faden die Meldung „Skript gelaufen"
-            // liest: bis B3a ruhte der Buch-Faden so 0,73–1,26 s (Radeon kalt). die Helfer kommen mit ihm
-            // (`_foundryHelfer`).
-            const worker = new Worker(f.bootUrl, { name: "buch" });
-            f.worker = worker;
-            this._foundryHelfer(f);
-            this._foundryQuelleSenden(f, start); // jede Datei, die ein Studio-Faden liest, kommt aus der EINEN Quelle
-            // Ein Boot-/Laufzeit-Fehler des Studio-Fadens bricht LAUT (K22): ohne Faden kein Studio-Mesh, und es
-            // gibt keinen Alt-Pfad (`_foundryEnabled`: ein nicht gebackenes Asset heißt KEIN Mesh)
-            worker.onerror = (ev) =>
-                this._stoffBruch("der Foundry-Faden fällt — " + ((ev && ev.message) || "Boot-/Laufzeit-Fehler"));
-            worker.onmessage = (ev) => {
-                const m = ev.data;
-                if (!m || typeof m !== "object") return;
-                if (m.type === "ready" && m.world === "terrain") {
-                    f.ready = true; // der Stand-Stempel liest die Antwort selbst (`_standStempel`)
-                    this._foundryVorraete();
-                } else if (m.type === "book") {
-                    // das Buch geht in die Welt, sobald der Wirt steht (nach dem Spielstand, `_foundryWirtSteht`)
-                    if (f.wirt) this._foundryIngestBook(m);
-                    else f.buch = m;
-                } else if (m.type === "blatt-atlas") this._foundryBlattAtlas(f, m);
-                else this._foundryAntwort(f, m);
-                this._foundryPumpe(f); // ein Platz im Worker wurde frei → der nächste Wartende (nah zuerst)
-            };
+            f.start = start;
+            this._foundryFaedenGebaeren(f);
         } catch (_e) {
             this._stoffBruch("die Foundry bootet nicht", _e);
         }
         return f;
+    }
+    // DIE GEBURT DER STUDIO-FÄDEN aus dem EINEN Boot-Blob (`f.bootUrl`): der Buch-Faden, seine Helfer, ihre Quelle und ihre Hörer —
+    // mit der Foundry (`_ensureAssetFoundry`) und nach dem heißen Tausch eines Kerns (`_studioFaedenTausch`).
+    // DER FADEN WARTET NIE AUF DEN HAUPT-FADEN (K60-2, B3a): die Buch-Frage reist IN der Geburt — der Faden
+    // heißt „buch" und antwortet, sobald sein Studio steht (die Brücke, Worker-Start). Eine Nachricht vor dem
+    // Ende seines Start-Skripts reicht Chrome erst weiter, wenn der Haupt-Faden die Meldung „Skript gelaufen"
+    // liest: bis B3a ruhte der Buch-Faden so 0,73–1,26 s (Radeon kalt). die Helfer kommen mit ihm
+    // (`_foundryHelfer`).
+    _foundryFaedenGebaeren(f) {
+        const worker = new Worker(f.bootUrl, { name: "buch" });
+        f.worker = worker;
+        this._foundryHelfer(f);
+        this._foundryQuelleSenden(f, f.start); // jede Datei, die ein Studio-Faden liest, kommt aus der EINEN Quelle
+        // Ein Boot-/Laufzeit-Fehler des Studio-Fadens bricht LAUT (K22): ohne Faden kein Studio-Mesh, und es
+        // gibt keinen Alt-Pfad (`_foundryEnabled`: ein nicht gebackenes Asset heißt KEIN Mesh)
+        worker.onerror = (ev) =>
+            this._stoffBruch("der Foundry-Faden fällt — " + ((ev && ev.message) || "Boot-/Laufzeit-Fehler"));
+        worker.onmessage = (ev) => {
+            const m = ev.data;
+            if (!m || typeof m !== "object") return;
+            if (m.type === "ready" && m.world === "terrain") {
+                f.ready = true; // der Stand-Stempel liest die Antwort selbst (`_standStempel`)
+                this._foundryVorraete();
+            } else if (m.type === "book") {
+                // das Buch geht in die Welt, sobald der Wirt steht (nach dem Spielstand, `_foundryWirtSteht`)
+                if (f.wirt) this._foundryIngestBook(m);
+                else f.buch = m;
+            } else if (m.type === "blatt-atlas") this._foundryBlattAtlas(f, m);
+            else this._foundryAntwort(f, m);
+            this._foundryPumpe(f); // ein Platz im Worker wurde frei → der nächste Wartende (nah zuerst)
+        };
+    }
+    // DER TAUSCH DER STUDIO-FÄDEN (heiss-tausch-1): die Fäden gehen (`terminate`), jeder Auftrag, den sie im Flug hielten
+    // (`f.flug`, die Pumpe merkt ihn beim Senden), geht zurück in die EINE Schlange — kein Besteller verliert seine Zusage —, und neue
+    // Fäden entstehen aus demselben Boot-Blob mit der Quelle von jetzt (`_foundryFaedenGebaeren`; ihr Buch geht wieder in die Welt,
+    // `_foundryIngestBook`). Die Platte urteilt am Gesetz-SHA jedes Kerns: was der getauschte Kern baute, baut der neue Faden neu, alles
+    // andere trifft sie.
+    _studioFaedenTausch(f) {
+        for (const w of [f.worker, ...(f.helfer || []).map((h) => h.w)]) if (w) w.terminate();
+        const q = f.warte || (f.warte = []);
+        for (const [reqId, a] of f.flug || []) if (f.pending.get(reqId) === a.resolve) q.push(a);
+        for (const [reqId, p] of f.pending) {
+            const fr = f.fristen && f.fristen.get(reqId);
+            if (fr && fr.uhr !== null) clearTimeout(fr.uhr);
+            if (f.fristen) f.fristen.delete(reqId);
+            if (f.gesendet) f.gesendet.delete(reqId);
+            if (!(f.flug && f.flug.get(reqId) && f.flug.get(reqId).resolve === p)) p(null); // ein Geist löst ins Leere
+        }
+        f.pending.clear();
+        if (f.flug) f.flug.clear();
+        if (f.koepfe) f.koepfe.clear();
+        [f.worker, f.helfer] = [null, null];
+        this._foundryFaedenGebaeren(f);
+        this._foundryPumpe(f);
+    }
+    // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, Wort des Schöpfers 1.12.: „eine Art Hotupgrades … die Bremsen lösen“): in der
+    // laufenden Sitzung liest die Seite das Gesetzbuch `id` neu — die Datei, wie der Server sie JETZT trägt —, ersetzt seinen
+    // Namensraum und leitet ab, was die Welt aus ihm erzeugt (`AnazhRealm.KERN_TAUSCH`). Bis hier kostete jeder Blick eines Machers auf
+    // seine Änderung eine neue Sitzung (Radeon ≈ 110 s bis zum ersten Bild, leib-ruhe-1). FAIL-CLOSED: ein Kern ohne Zeile, ein Text,
+    // der beim Laden wirft (Syntax, Laufzeit), ein Namensraum, der nicht neu steht oder einen Schlüssel des alten verliert — das alte
+    // Buch bleibt ganz, der Grund steht beim Namen (der EINE Melder und das rote Banner), das Versprechen bricht. Die Folge: lesen →
+    // prüfen am Haupt-Faden → die Quelle der Fäden trägt den neuen Text → die Studio-Fäden entstehen neu → die Gedächtnisse des Kerns
+    // fallen, die Zahlen beim Laden (`_kernKopie`) lesen neu → seine Erzeugnisse entstehen neu. Am Ende DIE LINSE DES ALTEN BUCHS: hält
+    // ein Feld am Wirt noch den alten Namensraum oder einen seiner Blöcke, steht es beim Namen (`alt`) — dort spielte die Welt still alt.
+    async kernTausch(id) {
+        const bruch = (grund) => {
+            const text = "KERN-TAUSCH " + id + ": " + grund + " — das alte Buch bleibt";
+            this._bruchMelden(text);
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: id, grund }));
+            return new Error(text);
+        };
+        const ns = AnazhRealm.GESETZ_KERNE[id];
+        const T = AnazhRealm.KERN_TAUSCH[id];
+        if (!ns || !T)
+            throw bruch(
+                "nicht tauschbar — " +
+                    (!ns
+                        ? "kein Kern dieses Namens in GESETZ_KERNE"
+                        : "KERN_TAUSCH nennt nicht, was die Welt aus ihm ableitet")
+            );
+        const adresse = (p) => new URL(p + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const hole = async (u) => {
+            const r = await fetch(u, { cache: "no-cache" }); // die Datei von jetzt (der Server trägt ETag und no-cache)
+            if (!r.ok) throw bruch(u + " antwortet " + r.status);
+            return r.text();
+        };
+        const zeile = JSON.parse(await hole(adresse("cores.manifest.json"))).find(
+            (c) => c && c.id === id && c.ns === ns
+        );
+        if (!zeile) throw bruch("das Kern-Manifest trägt keine Zeile " + id + " mit " + ns);
+        const urls = zeile.scripts.map(adresse);
+        const texte = [];
+        for (const u of urls) texte.push(await hole(u));
+        const alt = globalThis[ns];
+        try {
+            for (let i = 0; i < urls.length; i++) await AnazhRealm._skriptLaden(texte[i], urls[i]);
+        } catch (e) {
+            globalThis[ns] = alt;
+            throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
+        }
+        const neu = globalThis[ns];
+        const fehlt =
+            neu && neu !== alt && typeof neu === "object" ? Object.keys(alt).filter((k) => !(k in neu)) : null;
+        if (!fehlt || fehlt.length) {
+            globalThis[ns] = alt;
+            throw bruch(
+                !fehlt ? "der Text setzt " + ns + " nicht neu" : "Pflicht-Schlüssel fehlen: " + fehlt.join(", ")
+            );
+        }
+        this._kernBanner("kern-tausch-banner", null);
+        for (let i = 0; i < urls.length; i++)
+            await this._quelleFrage({
+                type: "ersetze",
+                url: urls[i],
+                blob: new Blob([texte[i]], { type: "text/javascript" }),
+            });
+        const f = this._foundry;
+        if (f && f.worker) this._studioFaedenTausch(f);
+        const GM = AnazhRealm._gesetzStromMemo;
+        if (GM) for (const k of [...GM.keys()]) if (k.startsWith(id + ":")) GM.delete(k);
+        for (const k of T.memo) AnazhRealm[k] = null;
+        for (const k of AnazhRealm._kernKopien) if (k.kern === id) AnazhRealm[k.name] = k.lies(neu);
+        this._ofenKernFaellt(T.ofen);
+        for (const weg of T.ableiten) this[weg]();
+        const halter = this._kernAltHalter(alt);
+        if (halter.length)
+            this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
+        this.log(`KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu, ${T.ableiten.join(" · ")}`, "INFO");
+        return { kern: id, dateien: urls, alt: halter };
+    }
+    // EIN SKRIPT AUS TEXT im Haupt-Faden (`kernTausch`): als Blob-Skript (die CSP der Seite trägt blob:, kein eval) — sein Wurf beim
+    // Laden (Syntax, Laufzeit) kommt als Fehler-Ereignis der Seite mit Datei, Zeile und Spalte; er bricht das Versprechen beim Namen
+    static _skriptLaden(text, u) {
+        return new Promise((ja, nein) => {
+            const b = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+            const name = u.replace(/\?.*$/, "").replace(/^.*\//, "");
+            let wurf = null;
+            const hoer = (ev) => {
+                if (ev.filename !== b) return;
+                wurf = `${name}:${ev.lineno}:${ev.colno} ${ev.message}`;
+            };
+            const s = document.createElement("script");
+            const ende = (fehler) => {
+                window.removeEventListener("error", hoer);
+                s.remove();
+                URL.revokeObjectURL(b);
+                if (fehler) nein(new Error(fehler));
+                else ja();
+            };
+            window.addEventListener("error", hoer);
+            s.onload = () => ende(wurf);
+            s.onerror = () => ende(name + " lädt nicht als Skript");
+            s.src = b;
+            document.head.appendChild(s);
+        });
+    }
+    // DIE LINSE DES ALTEN BUCHS (`kernTausch`): jedes Feld am Wirt (die statischen Felder der Klasse, die Felder der Welt und ihres
+    // Zustands), das den alten Namensraum `alt` oder einen seiner Blöcke (Objekt, Funktion) hält — beim Namen
+    _kernAltHalter(alt) {
+        const bloecke = new Set([alt]);
+        for (const v of Object.values(alt)) if (v && (typeof v === "object" || typeof v === "function")) bloecke.add(v);
+        const aus = [];
+        for (const [wo, o] of [
+            ["AnazhRealm", AnazhRealm],
+            ["Welt", this],
+            ["state", this.state],
+        ])
+            for (const k of Object.keys(o)) if (bloecke.has(o[k])) aus.push(wo + "." + k);
+        return aus;
+    }
+    // DIE VORLAGEN EINES GETAUSCHTEN KERNS FALLEN (`kernTausch`, `KERN_TAUSCH[id].ofen`): jeder Eintrag des Ofen-Memos und jeder
+    // Rohguss, dessen Schlüssel so beginnt, verlässt das Memo in die Liste der Gefallenen (`_ofenGefallen`); ihre Geometrie gibt der
+    // EINE Besitzer frei (`_ofenMemoRaeumen`): sofort ohne Leib, sonst sobald der letzte Leib, der sie hält, geht (`_ofenVorlageLoesen`)
+    _ofenKernFaellt(anfaenge) {
+        const hat = (k) => anfaenge.some((a) => String(k).startsWith(a));
+        const R = AnazhRealm._ofenRohMemo;
+        if (R) for (const k of [...R.keys()]) if (hat(k)) R.delete(k);
+        const memo = AnazhRealm._tierOfenMemo;
+        if (!memo) return;
+        const G = AnazhRealm._ofenGefallen || (AnazhRealm._ofenGefallen = new Set());
+        for (const [k, v] of [...memo])
+            if (hat(k)) {
+                memo.delete(k);
+                if (v.__ofen) G.add(v);
+            }
+        this._ofenMemoRaeumen();
+    }
+    // DER LEIB DES SPIELERS ENTSTEHT NEU (`kernTausch`): seine Vorlagen bestellt der Faden neu (`_ofenSpielerVorlagen`), der Loop
+    // gießt ihn, sobald sie im Memo liegen — derselbe Weg wie beim Boot (`_deferredAvatarSoul` → `applyPlayerSoul`)
+    _spielerLeibNeu() {
+        this._spielerVorlagen = null;
+        const st = this.state;
+        if (!st.playerMesh || !st.player) return;
+        st._deferredAvatarSoul = st.player.soul && this.playerSoulDefs[st.player.soul] ? st.player.soul : "human";
     }
     // DIE VORRÄTE DER SEITE (EIN Starter): der Vorrat der Bibliothek — EIN Umschlag, das komplette Studio-Buch (Rezepte, B4-Tabellen,
     // Welt-Palette, Wahrnehmung) ist mit der Geburt gefragt, DANN wärmen die Assets vor; er wartet ohne Frist auf das Buch
@@ -163,6 +332,7 @@ class AnazhRealm_studio_bruecke {
     // sind disjunkt.
     _foundryAntwort(f, m) {
         if (m.reqId != null) this._foundryDienst(f, m.reqId);
+        if (m.reqId != null && f.flug) f.flug.delete(m.reqId);
         // ein Gesetzbuch der Bibliothek fällt im Faden beim Namen (Signatur, Auspacken, Namensraum, Laden) — laut, je Faden
         if (m.type === "buch-abgewiesen")
             this.log(`GESETZBUCH ${String(m.code).slice(0, 16)} abgewiesen: ${m.grund}`, "ERROR");
@@ -1806,6 +1976,7 @@ class AnazhRealm_studio_bruecke {
         setTimeout(() => {
             if (f.pending.get(reqId) === geist) {
                 f.pending.delete(reqId);
+                if (f.flug) f.flug.delete(reqId);
                 this._foundryPumpe(f);
                 this._foundryUhren(f); // der Geist fällt: die Uhr des nächsten seines Fadens läuft an
             }
@@ -2155,6 +2326,7 @@ class AnazhRealm_studio_bruecke {
                 a.resolve(null);
                 continue;
             }
+            (f.flug || (f.flug = new Map())).set(reqId, a); // der Auftrag im Flug (der Tausch der Fäden stellt ihn neu, `_studioFaedenTausch`)
             this._foundryFrist(f, reqId, a.fristMs, () => {
                 this.log(a.ablaufWort, "WARN");
                 a.resolve(null);

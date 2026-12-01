@@ -2271,6 +2271,30 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
 });
+// DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, `kernTausch`; Profi-Band: Frykholm 2012, GDC „Cutting the Pipe“ — Änderung → Bild
+// unter 1 s): je tauschbarem Kern, was die Welt aus ihm ABLEITET und nach dem Tausch neu ableitet — `memo` die Gedächtnisse am Wirt,
+// die seinen Namensraum oder seine Zahlen halten (sie fallen), `ofen` die Anfänge der Schlüssel seiner Vorlagen im Ofen-Memo
+// (`_tierOfenMemo`, `_ofenRohMemo`: sie fallen, ein Leib, der eine hält, behält sie bis zu seinem Abschied), `ableiten` die Wege der
+// Welt, die seine Erzeugnisse neu entstehen lassen — dieselben, die sie beim Gehen und Wiederkommen nimmt (die Leute gehen und
+// kommen, `_bewohnerFortAlle`; der Leib des Spielers wird neu gegossen, `_spielerLeibNeu`). Ein Kern ohne Zeile ist NICHT tauschbar:
+// der Tausch bricht beim Namen, bevor er etwas anfasst (fail-closed). Die Studio-Fäden (Buch und Werk) entstehen mit jedem Tausch neu
+// (`_studioFaedenTausch`: die Kerne eines Fadens wechseln nach seinem Start nie, foundry-bruecke `__ZWEIT_KERNE`).
+AnazhRealm.KERN_TAUSCH = Object.freeze({
+    koerper: Object.freeze({
+        memo: Object.freeze(["_leibTaktMemo", "_bewegungsBlockMemo", "_schwimmGesetzMemo", "_schwimmBrustMemo"]),
+        ofen: Object.freeze(["mensch|"]),
+        ableiten: Object.freeze(["_bewohnerFortAlle", "_spielerLeibNeu"]),
+    }),
+});
+// DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
+// sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch
+// des Kerns liest sie neu (`kernTausch`) — nie bleibt die Zahl des alten Buchs am Wirt. Bis hier lasen sechs Zeilen des Stamms die
+// Kapsel, die Kopf-Einheit und die Rig-Karte des Körper-Kerns einmal beim Laden.
+AnazhRealm._kernKopien = [];
+AnazhRealm._kernKopie = function (kern, name, lies) {
+    AnazhRealm._kernKopien.push({ kern, name, lies });
+    return lies(globalThis[AnazhRealm.GESETZ_KERNE[kern]]);
+};
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;
     const welt = typeof globalThis !== "undefined" ? globalThis.anazhRealm : null;
