@@ -23,6 +23,14 @@ verbindet in < 12 s). Der Mangel liegt in der STATION: ihr Lauf öffnet eine Sei
 (`scripts/diag-mp-sync.cjs`: save-server + signaling-server, zweite Seite), B mit frischem Kontext. Kein zweiter Kanal: alles, was
 zu B reist, reist über `stamm/netz-p2p.js`.
 
+## Zweite Messung — der Weg des Spiels für ein FRISCHES B (das Teilen der Welt)
+
+A teilt die Welt (`teileWelt`, stamm/netz-identitaet.js:635 → Code, 515 Zeichen; A Host, verbunden am eigenen Broker), B (frischer
+Kontext, leerer Speicher) gibt den Code in den Chat (`#chat-input` + Enter → `empfangeWerk` → `_empfangeWelt` → `_weltBeitritt`,
+stamm/netz-p2p.js:61): **nach 60 s steht B `solo`, 0 Peers, nicht verbunden; A 0 Peers.** Der Weg, über den ein fremdes Gerät mit
+frischem Profil in die Welt kommt, trägt B heute nicht — Täter wird gelesen. Das ist die Wurzel für `erleben.schoepfen.teilen#2`
+(„B mit leerem Speicher fehlt“) und der Eingang für die anderen zwei Leitern.
+
 ## Offen (Stand jetzt)
 
 - Der Stations-Kandidat (B stellen) — im Bau.
