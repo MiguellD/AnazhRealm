@@ -351,13 +351,25 @@ async function menschBuehnen() {
         // KEIN STAND IN EINEM STÜCK DES PLATZES (w28-stadt-grammatik, fachwerk `imPlatzStueck`): kein Stand der Liste liegt im Tritt
         // eines Marktstands oder im Kreis eines Brunnens des Plans — bis hier kannte der Wurf des Wirts die Stücke nicht (sie
         // stehen erst mit dem Erlebnis des Dorfs): an stadt-voll lagen 30 Stände in einem, 3 Leiber standen um 12 Uhr darin
-        const standImStueck = (liste, S) =>
-            [...new Set(liste.flatMap((b) => Object.values(b.orte)))]
+        // — und in KEINER KISTE eines Händlers (Bild a0df53c2: „der Händler vorn steht IN der Kiste"; die Füße aus EINER Wurzel,
+        // stamm `_bestandFuesse`, die auch `_bestandKisten` stellt, Kreis = halbe Diagonale der Kiste)
+        const kistenFuesse = (S, BG = globalThis.__koerperCore.BESTAND_GESETZ) =>
+            globalThis.__fachwerkCore
+                .platzAnziehung(S.plan)
+                .punkte.filter((P) => P.art === "haendler")
+                .flatMap((P) => r._bestandFuesse({ x: S.ox + P.x, z: S.oz + P.z, blick: Math.atan2(P.fx, P.fz) }, Math.ceil(BG.lager.stand / BG.kiste))); // prettier-ignore
+        const standImStueck = (liste, S) => {
+            const FC = globalThis.__fachwerkCore;
+            const kR = A.BESTAND_BILD.kisteM * Math.SQRT1_2;
+            const fuesse = kistenFuesse(S);
+            return [...new Set(liste.flatMap((b) => Object.values(b.orte)))]
                 .filter((o) => o?.ur)
                 .flatMap((o) => {
-                    const n = globalThis.__fachwerkCore.imPlatzStueck(S.plan, o.x - S.ox, o.z - S.oz, 0, false);
-                    return n ? [`${q3(o.x)}/${q3(o.z)} im ${n}`] : [];
+                    const n = FC.imPlatzStueck(S.plan, o.x - S.ox, o.z - S.oz, 0, false);
+                    const k = fuesse.some(([x, z]) => (x - o.x) ** 2 + (z - o.z) ** 2 < kR * kR);
+                    return n || k ? [`${q3(o.x)}/${q3(o.z)} im ${n || "Kiste eines Händlers"}`] : [];
                 });
+        };
         // JEDER STAND TRÄGT SEINEN HÄNDLER (w28-stadt-grammatik, `_bewohnerListe`; koerper TAGES_GESETZ.rollen.haendler): je Stand des
         // Plans (fachwerk `platzAnziehung` „haendler") trägt EIN Bewohner die Rolle, sein Werk ist der Punkt hinter der Theke, und
         // mittags steht er dort — `leibhaftig`: sein Leib binnen 1,5 m des Punkts (das Start-Dorf um 12:30, mitten im Mittag der
@@ -1230,6 +1242,9 @@ async function menschBuehnen() {
         // Täter (Selbsttest), gezählt und zurück: derselbe Stand im Tritt des ersten Marktstands des Plans (ohne Stand: im ersten Brunnen)
         const stk = (S.plan.staende || [])[0] || (S.plan.brunnen || [])[0];
         if (hat("bewohner-im-stand") && stk) [s1.x, s1.z] = [S.ox + stk.x, S.oz + stk.z];
+        // Täter (Selbsttest): derselbe Stand auf dem Fuß der ersten Kiste des ersten Händlers (Bild a0df53c2)
+        const kf = hat("bewohner-in-kiste") && kistenFuesse(S)[0];
+        if (kf) [s1.x, s1.z] = kf;
         const imStueck = standImStueck(liste, S);
         [s1.x, s1.z] = alt;
         const unter = liste.filter((b) => !(treffer.get(b) >= 0.9));
@@ -2684,6 +2699,7 @@ module.exports = {
             ["bewohner-stapel", /Stände gestapelt: [1-9]/],
             ["bewohner-platz-wartet", /Stadt: die Rückkehr an einen gehaltenen Punkt: [1-9]\d* von \d+ warten beiseite \(\S+ #\d+ [\d.]+ m vor seinem Stand/],
             ["bewohner-im-stand", /Stände in einem Stück des Platzes: [1-9]/],
+            ["bewohner-in-kiste", /Stände in einem Stück des Platzes: [1-9]/],
             ["bewohner-stand-leer", /Stadt: Stände ohne Händler: [1-9]/],
             ["bewohner-wiederkehr", /Wiederkehr nach 1 h Abwesenheit: [1-9]/],
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],

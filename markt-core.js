@@ -407,14 +407,15 @@
     // DIE OFFENE KISTE (markt#2, Referenz stoffwechsel-stadt-2 Nr. 6: die Kisten der Händler stehen offen, die Ware gehäuft
     // obenauf): die Waren des Handwerks (`HERSTELLUNG`: Kraut vom Acker, Fleisch vom Hof, Eisen vom Ofen) liegen in der Kiste des
     // Bestands (0,6 m, der Stamm `_bestandKisten`), die Ware zeigt sich in ihren Stücken — je Ware das Stück, wie es gehandelt
-    // wird: der Kohlkopf ⌀ 0,2–0,25 m (Weißkohl 1–2 kg), die Fleischseite (das Stück vom Hof, ANGENOMMEN 0,5 × 0,16 m), der
-    // Barren (die Luppe geschmiedet, ANGENOMMEN 0,45 × 0,08 m). `kisteFuellung(ware)` gibt die Teile des Bauplans (Kiste-lokal,
+    // wird: der Kohlkopf ⌀ 0,2–0,25 m (Weißkohl 1–2 kg), die Keule (der Schinken vom Hof, ANGENOMMEN 0,42 m lang, ⌀ 0,16 m am
+    // dicken, 0,07 m am Knochen-Ende — kegelig, damit das Auge das Stück liest: die Seite als Platte las es als Mauer, Bild
+    // a0df53c2), der Barren (die Luppe geschmiedet, ANGENOMMEN 0,45 × 0,08 m). `kisteFuellung(ware)` gibt die Teile des Bauplans (Kiste-lokal,
     // Deckel bei 0,6 m), der Stoff der Teile ist die Ware selbst (ihr Stoff der Welt); der Kopf mit 7 Segmenten (≈ 100 Ecken —
     // die Kiste steht zu Dutzenden vor Scheune und Stand, 12 Segmente trugen 432 Ecken je Kopf).
     const KISTE_OBEN = 0.6;
     const KISTE = Object.freeze({
         kraut: Object.freeze({ stueck: "kopf", d: 0.24 }),
-        fleisch: Object.freeze({ stueck: "seite", l: 0.5, b: 0.16, h: 0.08 }),
+        fleisch: Object.freeze({ stueck: "keule", l: 0.42, dick: 0.16, duenn: 0.07 }),
         eisen: Object.freeze({ stueck: "barren", l: 0.45, b: 0.1, h: 0.07 }),
     });
     function kisteFuellung(ware) {
@@ -425,6 +426,10 @@
         if (K.stueck === "kopf") {
             for (const [x, z] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) P.push(Object.assign(teil("sphere", K.d, K.d, K.d, x, K.d * 0.3, z), { segments: 7 })); // prettier-ignore
             P.push(Object.assign(teil("sphere", K.d, K.d, K.d, 0, K.d * 0.75, 0), { segments: 7 }));
+        } else if (K.stueck === "keule") {
+            // drei Keulen liegend, wechselnd zur Seite, zwei obenauf quer (der Zylinder: oben dick, unten dünn, `l` lang)
+            for (let j = 0; j < 3; j++) P.push(Object.assign(teil("cylinder", K.dick, K.l, K.duenn, 0, K.dick * 0.4, (j - 1) * 0.17), { segments: 7, rotation: { x: 0, y: 0, z: (j % 2 ? 1 : -1) * Math.PI / 2 } })); // prettier-ignore
+            for (let j = 0; j < 2; j++) P.push(Object.assign(teil("cylinder", K.dick, K.l, K.duenn, (j - 0.5) * 0.2, K.dick * 1.1, 0), { segments: 7, rotation: { x: (j ? 1 : -1) * Math.PI / 2, y: 0, z: 0 } })); // prettier-ignore
         } else
             for (let lg = 0; lg < 2; lg++)
                 for (let j = 0; j < 3 - lg; j++)

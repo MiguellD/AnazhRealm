@@ -1255,7 +1255,7 @@ der Bestand eines Stands `marktStand`, der Tausch `marktNimm`/`marktGib`, die Bi
 `probeMissernte` und der Selbsttest `selbsttest`; DIE AUSLAGE: die Waren der Stände `BUCH_WAREN`, das Sortiment des Stands i von n
 `standSortiment`, die Gebinde des Handels `GEBINDE` (Zentner-Sack, Firkin, Laib, Stein Wolle, Raummeter) und je Ware Gebinde und
 Farbe `AUSLAGE`, die Gestalt des Stands `auslageGestalt` und ihr Sortiment `auslageWaren` (Leser: stamm `ORT_AUSSTATTUNG.stand` und
-fachwerk `ausMarktstand`), DIE OFFENE KISTE: je Ware des Handwerks ihr Stück `KISTE` (Kohlkopf, Fleischseite, Barren) und die
+fachwerk `ausMarktstand`), DIE OFFENE KISTE: je Ware des Handwerks ihr Stück `KISTE` (Kohlkopf, Keule — die Seite als Platte las sich als Mauer, Bild a0df53c2 —, Barren) und die
 Teile der Füllung `kisteFuellung` (Leser: stamm `_bestandKisten`). Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
 `menge-core.js`); der EINE Anschluss ist stamm/siedlung-bewohner.js (`_bestandAnlegen` legt den Markt an, `_marktLesen` liest Bestand
 und Preis, der Tausch nennt ihn). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.

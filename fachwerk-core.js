@@ -10294,7 +10294,15 @@
         for (i = 0; i < nHinten; i++) plaetze.push({ wo: "tisch", x: (-0.65 + (1.3 * (i + 0.5)) / nHinten) * G, y: hT, z: 0.18 });
         for (i = 0; i < 3; i++) plaetze.push({ wo: "ablage", x: (-0.6 + 0.6 * i) * G, y: 0.3, z: 0 });
         for (sx = -1; sx <= 1; sx += 2) plaetze.push({ wo: "boden", x: sx * (bx + 0.36), y: -0.02, z: -0.05 });
-        var nPlatz = nVorn + Math.round(Math.min(1, F * 1.6) * (plaetze.length - nVorn)); // ab der halben Fülle steht jeder Platz
+        // DIE MITTE ZEIGT JEDE WARE EINMAL (Budget ausstattung L1 ≤ 620 Dreiecke, der Stand ohne Ware 294): nah legt die Fülle die
+        // Plätze zu (ab der halben Fülle steht jeder Platz), in der Mitte trägt der Stand je Ware seines Sortiments einen Platz (der
+        // vordere Tisch immer), jedes Gebinde in seiner groben Form (≤ 30 Dreiecke, das Fass mit dem Krug 48) — alle
+        // Sortimente des Buchs (1 023 gemessen, jede Fülle) kosten so höchstens 580, der volle Stand der Nähe in der Mitte kostete bis 1158
+        // (die Plätze am Boden stehen in beiden Stufen gleich — die Hülle der Mitte liegt auf der der Nähe, ± 8 cm)
+        var nNah = 8 - Math.round(Math.min(1, F * 1.6) * 8); // die Plätze, die die Nähe NICHT trägt (12 Plätze, 4 vorn immer)
+        var wahl = [];
+        for (i = 0; i < plaetze.length; i++) if (fein ? i < plaetze.length - nNah : i < nVorn || (plaetze[i].wo === "boden" && plaetze.length - i > nNah)) wahl.push(i); // prettier-ignore
+        for (i = nVorn; !fein && wahl.length < sortiment.length && i < plaetze.length; i++) if (wahl.indexOf(i) < 0) wahl.push(i);
         // die Farbe der Ware (sRGB des Buchs → linear) auf der Rolle „ware“ ohne Wetter: der Vertex trägt sie genau (`ausAuf`)
         var tonWare = function (w) {
             var t = MK.AUSLAGE[w].ton;
@@ -10303,12 +10311,21 @@
         // der Korb (Weide, offen) mit seiner Füllung als Kuppe aus Stücken der Ware
         var korbProfil = [[0, 0], [0.15, 0], [0.185, 0.13], [0.172, 0.135], [0.142, 0.022], [0, 0.022]];
         var korb = function (P, ton, k) {
-            var kl = fein ? ausDreh(korbProfil, 10, false, false) : ausDreh([[0.16, 0], [0.18, 0.15], [0, 0.17]], 6, true, false);
+            var kl = fein ? ausDreh(korbProfil, 10, false, false) : ausDreh([[0.16, 0], [0.18, 0.15]], 5, true, false);
             ausSetze(kl, P.x, P.y, P.z, 0, 0, 0);
             ausFaerbe(kl, "lattung", W, function (x, y) {
                 return { ton: [1.04 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 1.0 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 0.92] };
             });
             ausTeil(g, kl, "lattung");
+            if (!fein) {
+                // die Mitte: die Füllung als flache Kuppe über dem Rand
+                var deckW = ausDreh([[0.18, 0], [0, 0.025]], 7, false, false);
+                ausSetze(deckW, P.x, P.y + 0.15, P.z, 0, 0, 0);
+                ausFaerbe(deckW, "ware", 0, function () {
+                    return { ton: ton };
+                });
+                return ausTeil(g, deckW, "ware");
+            }
             var kuppe = ausFeldstein(ausZufall(seed + k * 31, 0x66), false, 0.3, 0.12, 0.3, false);
             ausSetze(kuppe, P.x, P.y + 0.1, P.z, 0, zW() * 6.28, 0);
             ausFaerbe(kuppe, "ware", 0, function () {
@@ -10325,21 +10342,26 @@
             ausSetze(bauch, P.x, P.y + hS / 2, P.z, 0, zW() * 6.28, 0);
             ausFaerbe(bauch, "stroh", W * 0.5, null);
             ausTeil(g, bauch, "stroh");
-            var rand = ausDreh([[rS * 0.86, -0.03], [rS * 0.98, 0], [rS * 0.86, 0.03]], fein ? 10 : 6, false, false);
-            ausSetze(rand, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
-            ausFaerbe(rand, "stroh", W * 0.5, null);
-            ausTeil(g, rand, "stroh");
-            var mund = ausDreh([[rS * 0.9, 0], [rS * 0.55, 0.06 * s], [0, 0.08 * s]], fein ? 10 : 6, false, false);
+            if (fein) {
+                var rand = ausDreh([[rS * 0.86, -0.03], [rS * 0.98, 0], [rS * 0.86, 0.03]], 10, false, false);
+                ausSetze(rand, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
+                ausFaerbe(rand, "stroh", W * 0.5, null);
+                ausTeil(g, rand, "stroh");
+            }
+            var mund = fein ? ausDreh([[rS * 0.9, 0], [rS * 0.55, 0.06 * s], [0, 0.08 * s]], 10, false, false) : ausDreh([[rS * 0.9, 0], [0, 0.03 * s]], 7, false, false); // prettier-ignore
             ausSetze(mund, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
             ausFaerbe(mund, "ware", 0, function () {
-                return { ton: ton };
+                // der Mund der Mitte ist flach: der Schatten des Sacks über der Ware (nah zeichnet ihn der Hang des Munds) — derselbe Farbton
+                return { ton: fein ? ton : [ton[0] * 0.9, ton[1] * 0.9, ton[2] * 0.9] };
             });
             ausTeil(g, mund, "ware");
         };
         // das Fass (Dauben-Bauch, Reifen aus Eisen nah): am Boden das Firkin, auf Tisch und Ablage das kleine Fass
         var fass = function (P, ton) {
             var s = P.wo === "boden" ? 1 : 0.62;
-            var fa2 = ausDreh([[0.2 * s, 0], [0.235 * s, 0.16 * s], [0.245 * s, 0.31 * s], [0.235 * s, 0.46 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], fein ? 12 : 7, true, false);
+            var fa2 = fein
+                ? ausDreh([[0.2 * s, 0], [0.235 * s, 0.16 * s], [0.245 * s, 0.31 * s], [0.235 * s, 0.46 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], 12, true, false) // prettier-ignore
+                : ausDreh([[0.2 * s, 0], [0.245 * s, 0.31 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], 4, true, false);
             ausSetze(fa2, P.x, P.y, P.z, 0, 0, 0);
             ausFaerbe(fa2, "holz", W, function (x, y, zz, nx, ny) {
                 var dauben = (Math.floor((Math.atan2(zz - P.z, x - P.x) + Math.PI) * 2.6) % 2) * 0.08;
@@ -10348,7 +10370,7 @@
             ausTeil(g, fa2, "holz");
             if (P.wo === "boden" && !g.userData.fass) g.userData.fass = [P.x, P.z]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
             // der Krug auf dem Deckel (der Kunde kostet): Ton, gefüllt bis unter den Rand mit der Ware des Fasses
-            var krug = ausDreh([[0.045, 0], [0.05, 0.1], [0, 0.1]], fein ? 8 : 5, true, false);
+            var krug = ausDreh([[0.045, 0], [0.05, 0.1], [0, 0.1]], fein ? 8 : 7, true, false);
             ausSetze(krug, P.x + 0.06 * s, P.y + 0.62 * s, P.z - 0.05 * s, 0, 0, 0);
             var tonKrug = ausAuf([_lin(0.62), _lin(0.4), _lin(0.28)], "ware", kol); // gebrannter Ton
             ausFaerbe(krug, "ware", 0, function (x, y) {
@@ -10381,14 +10403,14 @@
         };
         // der Ballen (Wolle im Stein, Tuch im Stück): ein Quader mit gerundeter Kante in der Farbe der Ware, das Stück gerollt
         var ballen = function (P, ton, rund) {
-            var geo = rund ? ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 6, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
+            var geo = rund ? ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 5, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
             if (rund) ausSetze(geo, P.x, P.y + 0.11, P.z, 0, 0, Math.PI / 2);
             else ausSetze(geo, P.x, P.y + 0.1, P.z, 0, zW() * 0.6 - 0.3, 0);
             ausFaerbe(geo, "ware", 0, function () {
                 return { ton: ton };
             });
             ausTeil(g, geo, "ware");
-            if (rund && P.wo !== "boden") {
+            if (rund && fein && P.wo !== "boden") {
                 var zweit = ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 6, true, true);
                 ausSetze(zweit, P.x, P.y + 0.11, P.z + (P.z < 0 ? 0.23 : -0.23), 0, 0, Math.PI / 2);
                 ausFaerbe(zweit, "ware", 0, function () {
@@ -10401,6 +10423,15 @@
         var stapel = function (P, ton) {
             var L = P.wo === "boden" ? 0.5 : 0.36,
                 lagen = P.wo === "boden" ? 4 : 2;
+            if (!fein) {
+                // die Mitte: das Bündel als ein Block, die Hirnholz-Seiten heller
+                var block = ausKiste(L, lagen * 0.082 + 0.008, 0.27, 0);
+                ausSetze(block, P.x, P.y + (lagen * 0.082 + 0.008) / 2, P.z, 0, Math.PI / 2, 0);
+                ausFaerbe(block, "ware", 0, function (x, y, zz, nx, ny, nz) {
+                    return { ton: Math.abs(nz) > 0.9 ? [ton[0] * 1.5, ton[1] * 1.5, ton[2] * 1.4] : ton };
+                });
+                return ausTeil(g, block, "ware");
+            }
             for (var lg = 0; lg < lagen; lg++)
                 for (var j = 0; j < 3; j++) {
                     var scheit = ausDreh([[0.045, -L / 2], [0.045, L / 2]], fein ? 6 : 4, true, true);
@@ -10411,9 +10442,10 @@
                     ausTeil(g, scheit, "ware");
                 }
         };
-        for (i = 0; i < nPlatz; i++) {
+        for (var q = 0; q < wahl.length; q++) {
+            i = wahl[q];
             var P = plaetze[i],
-                w = sortiment[i % sortiment.length],
+                w = sortiment[q % sortiment.length],
                 geb = MK.AUSLAGE[w].gebinde,
                 ton = tonWare(w);
             if (geb === "sack") sackW(P, ton, i);
