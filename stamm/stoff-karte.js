@@ -1400,8 +1400,8 @@ class AnazhRealm_stoff_karte {
     // des Tensor-Kerns — die Gänge der eigenen Deckung (`saumEigen`) liest der Plan (`_karteRechenPlan`).
     _karteSaumVon(at, z, fr, laub) {
         const pc = globalThis.__phytoCore;
-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
-        const rec = tab && tab[z.preset];
+        const tc = globalThis.__terrainCore;
+        const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(z.preset) : null; // der EINE Leser der Art (Buch oder Saat)
         const s =
             rec && rec.s && (rec.kind === "tree" || rec.kind === "shrub") && !laub.isEmpty()
                 ? pc.karteSaumRinge(
@@ -1799,8 +1799,8 @@ class AnazhRealm_stoff_karte {
     // Eine Schicht jenseits der Reihen bricht laut (`_bruchMelden`), nie still.
     _karteNadel(T, z) {
         const at = this._impostorAtlas();
-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
-        if (!tab) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
+        const artVon = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_ART;
+        if (!artVon) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
         // DER FESTE NAME (w4-b-knoten, Lehre 23): ohne ihn schreibt r184 `NodeBuffer_<Knoten-id>` ins WGSL — die Bytes der
         // Karten-Arena wanderten mit jeder Änderung der Bau-Reihenfolge (headless kalt 01.11.: NodeBuffer_189313 → _198261)
         if (!at.nadelU) {
@@ -1824,7 +1824,7 @@ class AnazhRealm_stoff_karte {
                 `KARTE: Schicht ${z.idx} (${z.key}) jenseits der Reihen — der Atlas trägt ${at.nadelU.array.length} Schichten (KARTEN_ATLAS_SCHICHTEN)`
             );
         else if (z) {
-            const rec = tab[z.preset];
+            const rec = artVon(z.preset);
             // Die Nadel-Art ist der Phänotyp der Art (K24: phyto-core artPhaenotyp, dieselbe Quelle wie der Baum).
             const pc = globalThis.__phytoCore;
             at.nadelU.array[z.idx] =
