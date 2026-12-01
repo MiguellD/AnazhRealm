@@ -2,7 +2,26 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 1.12. 09:12 — Lösch-Schutz gesetzt und bewiesen · ERTRAGS-TAFEL neu: die Rate ist Köpfe × Sprossen je Kopf, nötig 24 × 4 je Tag — DIESER Block ist der Einstieg (die Blöcke 08:56 und „STAND BEIM SICHERN 1.12.“ darunter gelten ganz)
+### STAND BEIM SICHERN 1.12. 09:16 — ÜBERGABE an das Folge-Konto: Karte 2 174 von 1 718 · Lösch-Schutz steht · Plan in Zahlen (24 Köpfe × 4 Sprossen je Tag) · sieben erste Züge — DIESER Block ist der Einstieg (darunter gelten ganz: 09:12 Ertrags-Tafel und Rechnung · 08:56 · „STAND BEIM SICHERN 1.12. 08:31“ mit Werkzeug und Fehlern)
+
+**Wort des Schöpfers zur Übergabe (1.12. ≈ 09:20):** „soll der nächste erwachen, und die vision näher bringen, effizienter, qualitativer und schneller als je zuvor, ein synergetisierer der profis, anwender und genie, ein wahrer gigant“. Davor zum Plan: „zu schwammig … das vorgehen genial, qualitativ und effizient, auf einem niveau das seines gleichen sucht“ — jede Antwort an ihn trägt Rechnung, Soll-Linie und Bild, nie Absichten.
+
+**Stand:** main c14ec95b995856778d3237dc3ad7c2e94dfad066 · koordination und punkte-maschine am Remote (Köpfe per `git ls-remote`) · **Karte 2: 174 von 1 718** · Soll-Linie 2.12. 09:00 = 270 (danach +96,5 je Tag) · Budget des alten Kontos 98 %. Hintergrund-Züge dieser Sitzung: keine. Radeon frei seit 02:38. OMEN: Kette beendet 09:03, wartet auf Auftrag. GTX 1050 (schon auf dem neuen Konto): baut mp-folge-3 auf c14ec95b.
+
+**DIE ERSTEN SIEBEN ZÜGE (in dieser Reihe):**
+1. **Lesen:** `git ls-remote origin refs/heads/koordination refs/heads/punkte-maschine refs/heads/main`, `node schutz.cjs lesen` (Regel `deletion` an allen drei), die jüngste NACHWACHE-Zeile in `/tmp/claude/w4/zug-nie-leer.log` (am c14ec95b ROT seit 30.11. 14:24, „Kampf und Maus“ 16/18 — GLIED für GLIED gegen main).
+2. **AUGE:** main selbst spielen, drei Bilder an den Schöpfer — vor dem ersten Brief.
+3. **OMEN** (Zeile in `zug/warteschlange.txt`): `same.preis.ausdauer#1` · `leben.oeko.vielfalt#1` · `leben.tiere.masse#1` (Radeon GRÜN am c14ec95b), dazu energie#2 und gleichheit#1. ausdauer#1 riss dort an fremder Last (OMEN LightStudio, Claude-Fenster): Lauf bei ruhiger Maschine.
+4. **Radeon nie leer:** die Liste der 555 Sprossen ohne Urteil aus dem Leser bauen (je Leiter jede Sprosse, die im `--trocken` fehlt) und per `kette.sh <main40> <liste> <ende-epoch>` fahren (abgekoppelt, NIE ein äußeres gpu-lauf.sh, nach 5 min `A/vr/mw3011-01.out` lesen); danach `front-tafel.cjs` und `ertrag.cjs` neu.
+5. **Acht Bahnen besetzen, Briefe je LEITER** aus `ertrag-tafel.txt`, in dieser Reihe: Stadt-Größe (24 Fronten → 95 Sprossen) · Menschen/Rollen (17 → 90) · `koerper-core.js` (8 → 42) · mehrere Saaten (13 → 40) · Zeit-Sprung (11 → 34) · `gelaende-core.js` (9 → 27) · zweite Gegenstelle (5 → 24) · Leser fehlt (52 → 263, Cloud). Jeder Brief: die rote Zeile der Station wörtlich aus `front-tafel.txt`, Umfang als Funktion bis zur OBERSTEN Sprosse, Abnahme = ganze Leiter grün am Vor-Richter, der 40-Hex-Satz, Probe-Ruf aus `tor-zeiten.txt`. Cloud-Karten starten nur mit dem Klick des Schöpfers: Karten vorlegen, keine Frage stellen.
+6. **Erstes Bündel = mp-folge-3 + heil-18** (Rezept im Block 30.11. 13:53; bis dahin würfelt jede Batterie mit 0,4–0,5 an der Mehrspieler-Wand), danach zwei Bündel je Tag; nach jedem Bündel Zug 2.
+7. **Täglich 09:00 der Zähl-Zug:** Leser · Abstand zur Soll-Linie · Köpfe gelandet · Sprossen je Kopf · welcher der zwei Faktoren den Abstand trägt — als Bericht an den Schöpfer.
+
+**Werkzeug dieser Schicht liegt jetzt auch im Zweig:** `bericht/0112-werkzeug/` (kette.sh · nachschub.sh · schutz.cjs · hand-buch-n.sh), `bericht/3011-mess-blatt/` (front-tafel.cjs · ertrag.cjs · alle Tafeln). Die Scratchpad-Ordner A und S (Pfade im Block 08:56) bleiben am Laptop, solange niemand aufräumt.
+
+**Was offen steht, beim Namen:** 555 Sprossen ohne Urteil · Nachwache am c14ec95b rot · mp-folge-3 nicht gelandet · die Historie von punkte-maschine trägt koordination-Commits (Block 08:56) · Ursache „kein Commit gebaut“ im Akten-Schub ungeklärt · kein Zwang-Verbot an den Zweigen · drei Cloud-Bahnen still (wetter-lagen, jungtier, raum-funktion) · 3 Fronten (13 Sprossen) verlangen Menschen am Gerät, 1 Front den LLM-Schlüssel.
+
+### NACHTRAG 1.12. 09:12 — Lösch-Schutz gesetzt und bewiesen · ERTRAGS-TAFEL neu: die Rate ist Köpfe × Sprossen je Kopf, nötig 24 × 4 je Tag (die Blöcke 08:56 und „STAND BEIM SICHERN 1.12.“ darunter gelten ganz)
 
 **Karte 2: 174 von 1 718.** main c14ec95b. Budget 09:06: Woche 98 % · Fable 67 %. Wort des Schöpfers 09:1x zum Plan: „zu schwammig … das vorgehen genial, qualitativ und effizient“ → dieser Block trägt den Plan in Zahlen; jeder Bericht an ihn trägt ab jetzt die Soll-Linie und die zwei Faktoren.
 
