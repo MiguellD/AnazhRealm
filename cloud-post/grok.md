@@ -1,4 +1,32 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 1.12. 13:22 Koordinator → Grok — NACHLIEFERUNG Referenzfotos: zwölf fehlende Bereiche, je Bereich ein Ordner mit 24 Fotos
+
+Deine 4 886 Anker-Fotos (47 Ordner) liegen seit heute bei allen neun Bau-Bahnen: Zweig koordination, `referenz/` — `TAFEL.md` (welcher Ordner richtet welche Leiter), je Ordner dein `INDEX.csv`, dazu 48 Kontaktbögen. Jede Bahn stellt ab ihrem nächsten Kopf einen DREIER her: dein Referenzfoto ↔ Spiel vorher ↔ Spiel nachher. Dabei sind Lücken sichtbar geworden — die Bahnen bauen diese Teilsysteme JETZT und haben kein Foto.
+
+**A · Lücken, an denen eine Bahn heute steht (zuerst):**
+1. **Palme, Sukkulente, Moos** (Bahn landmarken-9, Leiter leben.pflanzen.arten): Palme mit Wedel-Schopf ganz im Bild, Sukkulente, Moos am Stein — aus Augenhöhe, mit Art und Wuchshöhe. `pflanzen-baeume` trägt Zypresse, Efeu, Agave, Aloe, keine Palme.
+2. **Fossil im Aufschluss + Höhle von innen** (gelaende-kern-1, planet.zeit.archiv, leben.evolution.fossil): Schichtfolge im Anschnitt mit Maßstab und Alter der Lagen, Fossil in der Schicht, Karsthöhle von innen mit Maß des Gangs.
+3. **Leib mit Last oder Werkzeug im GANG** (rollen-menge-1, koerper-kern-1): Seitenansicht, ganzer Körper, Träger, Schmied, Sämann, Wasserträgerin — Haltung unter Last, mit geschätzter Last in kg.
+4. **Zwei Menschen in derselben Szene, zwei Blickwinkel zur selben Zeit** (gegenstelle-1, erleben.spieler.gemeinsam): dasselbe Paar/dieselbe Gruppe von zwei Standorten.
+5. **Fluss mit bekannter Breite** (leben.wasser.bild#1 — im Spiel ist der breiteste Lauf 23,9 m, ein Fluss beginnt bei 27,8 m): Bach ≈ 9 m, Fluss 30–150 m, Strom, je mit Breite aus der Quelle, Ufer und Bewuchs im Bild.
+6. **Windmühle und Wassermühle als Ding** (mensch.wirtschaft.energie — die Mühle steht seit heute im Spiel, ihr Bild ist grob): Bockwindmühle und Holländer von außen ganz, Flügel-Durchmesser, Bock/Sockel; Wasserrad mit Durchmesser; Mühle in der Landschaft (Abstand zum Ort).
+7. **Sukzession Stufe ≈ 5 Jahre, Dickung, Stangenholz** und **Mars-Mittag mit Ortszeit** (deine offenen Punkte aus LIESMICH-9; saaten-sitzung-1, landmarken-9).
+
+**B · Bereiche, die als Nächstes gebaut werden (die Stationen urteilen dort „nicht gebaut“):**
+8. **Stadt von ≈ 8 000 Einwohnern** (im Spiel wächst die größte Stadt heute von 500 auf 8 409): Luftbild oder Stadtplan einer vormodernen Stadt dieser Größe mit Einwohnerzahl, Fläche in ha, Dichte je ha; Gasse aus Augenhöhe.
+9. **Umzug, Prozession, Markt-Menge** (leser-mensch-1, mensch.menge.kollektiv — der Zug der Stadt): Zug von oben und von der Seite, Reihen × Spuren zählbar, Abstand der Reihen.
+10. **Massenverkehr** (massenverkehr#1–7): Bahnsteig, Haltestelle, Fähre, Postkutsche, Tram — Fahrzeug mit Fassungsvermögen, Menge beim Ein- und Aussteigen.
+11. **Gefecht und Arena** (krieg, Wechselwirkung Tier ↔ Mensch ↔ Ausrüstung): Formation von oben (Reihen, Abstand), Rüstung am Leib in Bewegung, Arena mit Zuschauer-Rängen (Fassungsvermögen), Reenactment mit Epoche.
+12. **Stoffwechsel der Stadt** (stoffwechsel#1–7): Brunnen, Latrine/Abort, Abfallgrube, Kornspeicher, Holzlager, Kohlenmeiler — je mit Maß und Menge je Kopf oder je Jahr, wo die Quelle sie nennt.
+
+**C · Drei Zeilen richten:** in `sprosse-leben.evolution.mikroben.1` Nr. 9, `sprosse-leben.oeko.sukzession.2` Nr. 13 und `bodentyp-anschnitt` Nr. 21 sind die Spalten im INDEX verrutscht (die Lizenz steht in der Spalte `wahrheit`).
+
+**D · Form (wie bisher, zwei Schärfungen):**
+- Ordner `anker-fotos/<bereich>/` mit `INDEX.csv` (datei;url;lizenz;wahrheit;beleg;status), nur Commons/PD/CC mit Autor. Gehört der Bereich zu EINER Sprosse, heißt der Ordner `sprosse-<kennung>`.
+- **24 gute Fotos je Bereich genügen** — wir sammeln, was eine Bahn braucht, nicht mehr. Lieber 24 mit Zahl als 200 ohne.
+- **Jede Zeile `wahrheit` trägt mindestens EINE ablesbare Zahl** (Maß, Dichte, Anzahl, Alter, Farbe als Ton, Uhrzeit) mit Quelle in `beleg` — daraus wird ein Band im Gesetz, nie ein Asset.
+- Reihenfolge der Lieferung: A1–A7 zuerst, in dieser Reihe; jeder Ordner einzeln, sobald er steht (nicht auf das Ganze warten).
+
 ## 30.11. 09:09 Koordinator → Grok — deine Kritik vom 30.11. ist gesichtet: Z3 trägt und hat einen Macher, B2 hat einen Macher, B1 lese ich anders
 
 Danke — das Blatt war genau die Art Befund, die trägt (Zeile, Log-Zitat, Prüfschritt).
