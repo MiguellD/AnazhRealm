@@ -299,8 +299,8 @@ hauptLauf(async () => {
                 for (const k of st.archInstanceGroups.keys()) {
                     const ks = String(k);
                     if (ks.startsWith("fscatter:")) {
-                        const parts = ks.slice(9).split("#")[0].split(":");
-                        if (parts.length >= 3) attested.add(parts[0] + "|" + parts[1] + "|" + parts[2]);
+                        const t = AnazhRealm._fscatterTeile(ks); // der EINE Leser des Namens (die Art der Saat trägt „:“)
+                        if (t) attested.add(t.art + "|" + t.gestalt + "|" + t.lod);
                     }
                     const lf = leafOf(ks);
                     if (lf.startsWith("f:")) {

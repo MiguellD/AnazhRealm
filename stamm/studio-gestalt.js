@@ -949,16 +949,11 @@ class AnazhRealm_studio_gestalt {
             if (entry._dockNein === stand || entry._platzNein === stand) continue;
             const preset = this._foundryPresetForEntry(entry);
             const cold = !entry.instanced && !entry.mesh;
-            const classic = !cold && !entry.instFoundry;
             const ready = this._foundryEntryReady(entry, preset);
             if (ready) {
                 // GEDOCKT → billiger deterministischer WebGPU-Instance (viele/Tick im Leerlauf).
                 if (placeBudget <= 0) continue;
-                if (classic) {
-                    if (entry.instanced) this._archInstanceRemove(entry);
-                    else if (entry.mesh) this._cullArchitectureMesh(entry);
-                }
-                this._rebuildArchitectureMesh(entry);
+                this._rebuildArchitectureMesh(entry); // der Neubau ersetzt den klassischen Stand (er räumt ihn selbst)
                 this._bauRegt(); // die Gestalt dockte an: Stufen-Wahl und Cull gehen
                 placeBudget--;
             } else if (cold) {

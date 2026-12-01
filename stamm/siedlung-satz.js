@@ -1232,8 +1232,7 @@ class AnazhRealm_siedlung_satz {
             if (!e.instanced) {
                 offen.delete(e);
                 if (!e.mesh || !this.state.architectures.includes(e)) continue;
-                this._cullArchitectureMesh(e);
-                this._rebuildArchitectureMesh(e);
+                this._rebuildArchitectureMesh(e); // der Neubau ersetzt das Mesh (er räumt es selbst)
                 continue;
             }
             const preset = e.instanced && this.state.architectures.includes(e) ? this._foundryPresetForEntry(e) : null;

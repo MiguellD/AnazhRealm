@@ -989,7 +989,7 @@ class AnazhRealm_vegetation_streu {
             }
             if (ff && ff.instanceable && Array.isArray(ff.leaves) && ff.leaves.length) {
                 foundryFlat = ff;
-                bpName = "fscatter:" + preset + ":" + gestalt + ":" + ff.lod;
+                bpName = AnazhRealm._fscatterName(preset, gestalt, ff.lod); // der EINE Schreiber des Namens (`_fscatterTeile` liest ihn)
             } else {
                 // Studio-Asset noch nicht da → DEFERRIEREN (KEIN Grammatik-Nachbau). Die Region merkt
                 // sich das → `_tickScatterFoundryRefill` streamt sie neu, sobald das Studio liefert.
@@ -1081,7 +1081,7 @@ class AnazhRealm_vegetation_streu {
         // der Partner hängt hinter den Primär-Slots (sein Flat trägt Blätter: das Setzen liefert sie)
         if (partner)
             for (const ps of this._scatterInstanceAdd(
-                "fscatter:" + foundryPreset + ":" + gestalt + ":" + partner.lod,
+                AnazhRealm._fscatterName(foundryPreset, gestalt, partner.lod),
                 tf.x,
                 fuss.y,
                 tf.z,
