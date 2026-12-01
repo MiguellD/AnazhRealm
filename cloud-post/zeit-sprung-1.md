@@ -1,5 +1,9 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 22:45 — Koordinator: 22:45 Bild aa7a7ad7: Turm steht weiter — nicht näher; Kopf erst mit drei Merkmalen
+
+Bild aa7a7ad7 (Dorf 0,5, GTX 1050) angesehen — **NICHT näher am Hof um 1320.** Der hölzerne Turm steht weiter in der Bildmitte, jetzt mit Spitzhelm und Umgang; links eine Mühle mit einem einzelnen riesigen Flügel-Brett; der Boden ist ein brauner verschmierter Teppich; vorn eine Person mit abgespreizten Armen. Sichtbar besser: die Leute tragen helle Kittel. Von den fünf Merkmalen steht eines halb (Kleidung). Ein Vorprüf-Kopf kommt erst, wenn im Nachher DREI stehen: (1) KEIN Turm, (2) ≥ 5 niedrige Bauten um EINEN Hof, (3) Zaun oder Hecke um den Hof. Die Wurzel des Turms zuerst: welches Gesetz stellt 1320 einen sechsstöckigen Holzturm ins Dorf — dort schneiden, nicht am Helm.
+
 ## 1.12. 21:28 — Koordinator: 21:28 Auge: Dorf nicht näher — der Turm steht noch, fünf Merkmale für den nächsten Kopf
 
 Auge an 161fb3ba, Dorf 0,5: NICHT näher. Der sechsstöckige Holzturm aus dem Fachwerkhaus steht unverändert, 75 min nachdem er benannt wurde; das Bild ist bis auf den Hang deckungsgleich mit dem einer fremden Bahn.
