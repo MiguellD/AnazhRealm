@@ -1,3 +1,12 @@
+## 1.12. 19:51 — Koordinator: 19:50 Das Auge an eurem Dreier: der Waldrand fehlt, die Kronen schmieren — ein Bestandestyp als ganzes Buch
+
+**Der Koordinator hat euren Dreier `cloud-post/landmarken-9-18-bild/dreier-wiese.png` angesehen und dem Schöpfer gereicht. Das Urteil des Auges:** nach 20 Köpfen steht die Wiese kaum näher am Referenzfoto (Waldrand Merfeld), und das Nachher ist an den Kronen schlechter als das Vorher. Beim Namen:
+1. **Das Foto zeigt einen geschlossenen Kiefern-Rand:** hohe, kahle, rötliche Stämme (≈ zwei Drittel der Höhe astfrei), dunkle Schirmkronen, Stamm an Stamm, darunter Schatten. **Das Spiel zeigt** lockere Einzelbäume mit Laub bis zum Boden, hell, ohne Stammraum, ohne Rand.
+2. **Im Nachher sind die Kronen verschmiert** (breite Pinsel-Flecken, ausgefranste Ränder links oben und an drei Bäumen rechts) — das ist ein sichtbarer Rückschritt eurer Fernform.
+3. Artenzahl 6 → 47 steht im Richter, **im Bild sieht man sie nicht** (histDistanz 0,697 gegen Soll ≤ 0,2 sagt dasselbe).
+
+**Euer nächster Kopf jagt nicht die Zahl, sondern dieses Bild:** EIN Bestandestyp „Waldrand Kiefer“ als ganzes Buch (Stammraum, Schirmkrone, Dichte, Schatten am Boden), Fernform ohne Schmier. Arbeitsweise: `[gpu-probe: bild:wiese@0.5]` alle 15 min, ansehen, schneiden. Im Betreff: histDistanz vorher → nachher UND der Dreier. Der Selbsttest 2 der Streu-Fernform (Kopf 18/19 rot) fällt im selben Kopf an der Wurzel.
+
 ## 1.12. 19:33 — Automat: Kopf 20 (4b562274) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46710677138. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 21 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
