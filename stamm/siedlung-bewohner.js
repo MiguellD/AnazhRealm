@@ -2168,6 +2168,7 @@ class AnazhRealm_siedlung_bewohner {
         // überspringt ihn; was ihn bewegt (Atem, Gang, Schritt — `_tickBewohner`), zieht sie selbst nach (`_leibMatrix`)
         this._leibMatrix(g);
         g.updateMatrixWorld = AnazhRealm._ruhendeWurzel;
+        this._kundeHoert(S, b); // wer am Ort geboren wird, hört die lebende Kunde seines Orts (`_kundeHoert`)
         // DAS TEMPO DES GANGS (mensch.K2): das Gehen des Leibs an seiner Beinlänge (koerper `leibGehen`, Fr 0,25 wie der Spieler —
         // bis nerv-schwung ein Zwilling: tempoEinheit × TAGES_GESETZ.gang, Fr 0,195) × `lauf`
         // seines Könnens (mensch-zahlen, koerper `leibKoennen`: die Kraft seiner Beine über seinem Gewicht — bis hier ging der
@@ -2981,9 +2982,7 @@ class AnazhRealm_siedlung_bewohner {
             };
             if (!sah) continue;
             const c = cells[S.key];
-            if (!c || !c.wachs) continue;
-            c.akten = (c.akten || []).concat([{ t: this.state.spielZeit, type: "gewalt" }]);
-            c.akten.splice(0, c.akten.length - globalThis.__fachwerkCore.WACHSTUM.aktenMax);
+            if (c) this._kundeAkte(c, o); // DIE KUNDE (kunde-core.js): jeder Ort mit Zeugen erinnert die Tat mit Wer · Was · Wo
         }
     }
     // die Distanz, in der einer die Gefahr sieht — die Tat und jeden, der sichtbar vor ihr flieht (koerper SCHRECK_GESETZ.gefahrM)
@@ -3044,7 +3043,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
             }
             K.erschrak.set(b, { x: px, z: pz, ab: K.uhr, gefahr: false, wache: !!b.waffe, fort });
-            this._creatureRemember(b.leib, "gewalt", { von: "spieler" });
+            this._creatureRemember(b.leib, "gewalt", this._kundeGesehen(K.o));
             if (b.waffe) {
                 this._bewohnerNahen(S, b, o, stunde); // die Wache flieht nicht, sie naht
                 continue;
@@ -3135,7 +3134,7 @@ class AnazhRealm_siedlung_bewohner {
                 F.treffer[z.an]++;
                 if (z.an === 0)
                     this.damagePlayer(this._kampfRohSchaden(null, z.lage, this._kampfStats().damage * b.koennen.kraft), "hieb"); // prettier-ignore
-                else if (L) this._creatureRemember(L, "gewalt", { von: "spieler" });
+                else if (L) this._creatureRemember(L, "gewalt", this._kundeGesehen(L.position));
             }
             if (F.i < F.K.zuege.length) continue;
             const Z = F.K.zuege;
