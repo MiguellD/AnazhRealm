@@ -33,6 +33,7 @@ const {
     gassenGefaelle,
     erdbauMedian,
     dorfZugAmOrt,
+    dorfZelleTaeter,
     belagUrteil,
     lokal,
     kasten,
@@ -2472,6 +2473,10 @@ hauptLauf(async () => {
         // V-C2: der Ort hält den Zug — die Ruhe am Null-Renderer (vor w12-dorf-probe) und ein Takt, der unter dem Haken bestellt,
         // fallen beim Namen
         check("Selbst-Test C2", !dorfZugAmOrt({ still: 1 }) && dorfZugAmOrt({ ohne: 1, still: 1 }));
+        // C3: die erzwungene Dorf-Zelle — grün ohne fremden Bau, der fremde Typ (die Mühle von buendel-heil-17) fällt beim Namen
+        const c3 = { planOk: true, reserved: true, placed: 64, fremd: [] };
+        const c3Taeter = dorfZelleTaeter({ ...c3, fremd: ["muehle_bock×1"] });
+        check("Selbst-Test C3: ein fremder Bau fällt beim Namen", !dorfZelleTaeter(c3).length && c3Taeter.length === 1 && /muehle_bock×1/.test(c3Taeter[0]) && dorfZelleTaeter({ ...c3, fremd: undefined }).length === 1, c3Taeter.join(" · ")); // prettier-ignore
         errs.push(...breiteSelbsttest(taeterFaelle, breiteRollen)); // die Breite der Stadt: der grüne Gang und seine Täter
         errs.push(...standSelbsttest(taeterFaelle)); // der Stand der Stadt: die Kachel mit Plan, an deren Losen nichts steht
         errs.push(...planSelbsttest(taeterFaelle)); // der Plan im Faden: die Kachel über dem Budget beim Namen dessen, was sie trägt
@@ -3952,20 +3957,21 @@ hauptLauf(async () => {
             // (eine Zeile mit mehreren Bauplänen nennt sie in `bauplaene`: die Mühlen, je Form des Gesetzes einer)
             const stueckTyp = new Set(Object.values(AnazhRealm.ORT_AUSSTATTUNG).flatMap((Z) => [Z.bauplan, ...(Z.bauplaene || [])]).filter(Boolean)); // prettier-ignore
             const anleger = AnazhRealm.ANLEGER ? [AnazhRealm.ANLEGER.steg, AnazhRealm.ANLEGER.boot] : [];
-            res.c.allHaus = st.architectures
-                .slice(archBefore)
-                .every(
-                    (e) =>
-                        typeof e.type === "string" &&
-                        (e.type.indexOf("haus_") === 0 ||
-                            e.type === "brunnen_dorf" ||
-                            e.type === "marktstand_dorf" ||
-                            e.type === "laterne_dorf" ||
-                            e.type === "wandlaterne_dorf" ||
-                            stueckTyp.has(e.type) ||
-                            anleger.includes(e.type) ||
-                            e.type.indexOf("baum_") === 0)
-                );
+            const fremd = {};
+            for (const e of st.architectures.slice(archBefore)) {
+                const ok =
+                    typeof e.type === "string" &&
+                    (e.type.indexOf("haus_") === 0 ||
+                        e.type === "brunnen_dorf" ||
+                        e.type === "marktstand_dorf" ||
+                        e.type === "laterne_dorf" ||
+                        e.type === "wandlaterne_dorf" ||
+                        stueckTyp.has(e.type) ||
+                        anleger.includes(e.type) ||
+                        e.type.indexOf("baum_") === 0);
+                if (!ok) fremd[String(e.type)] = (fremd[String(e.type)] || 0) + 1;
+            }
+            res.c.fremd = Object.entries(fremd).map(([t, n]) => `${t}×${n}`);
             // C4 — IDEMPOTENZ: dieselbe Zelle nochmal -> 0 neue (Reservierung traegt).
             const again = await r._autoSettlementSpawnCell(kx, kz, cand);
             for (let t2 = 0; t2 < 5; t2++) r._tickAutoSettlement({ x: cand.x, z: cand.z });
@@ -5588,8 +5594,8 @@ hauptLauf(async () => {
     check(
         // Export → Reservierung → Häuser
         "C3: die erzwungene Dorf-Zelle materialisiert",
-        c.planOk === true && c.reserved === true && c.placed >= 1 && c.allHaus === true,
-        `placed=${c.placed} ticks=${c.ticks}`
+        !dorfZelleTaeter(c).length,
+        `placed=${c.placed} ticks=${c.ticks}${dorfZelleTaeter(c).length ? " — Täter: " + dorfZelleTaeter(c).join(" · ") : ""}`
     );
     check(
         // echter Pfad des Takts (Jobs, dann der Bauer „dorf“ am Tor): Slots in Frames, nie 0, jeder Gang des Zugs ein Pflicht-Stück
