@@ -1106,6 +1106,26 @@ class AnazhRealm_bau_vorlagen {
                 studioGestalt: "feuerstelle",
                 parts: glutbrunnenParts,
             },
+            // DIE MÜHLEN DES ORTS (Meisterkarte 2 mensch.wirtschaft.energie#2): die Substanz baut das Gesetzbuch (fachwerk
+            // `muehleSubstanz`: die Bockwindmühle des offenen Lands, der Galerieholländer des dichten Orts, die Wassermühle mit dem
+            // unterschlächtigen Rad); Teil 0 ist das Kreuz bzw. das Rad an EINER Verbindung — sein Gelenk dreht der Trieb aus Wind
+            // oder Abfluss (`_muehleWinkel`). Ohne Instanz-Gestalt: jedes Teil ist ein Kind des Leibs, das Gelenk greift. Die Form
+            // je Bauplan nennt das Gesetzbuch (`MUEHLE_BAUPLAENE`), und `gesetzbuch` hängt den Bauplan im Stammbaum unter sein Buch.
+            muehle_wind: Object.assign(
+                { name: "muehle_wind", etikett: ["bau.windmuehle"], builtIn: true },
+                { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
+                globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_wind.form)
+            ),
+            muehle_turm: Object.assign(
+                { name: "muehle_turm", etikett: ["bau.turmmuehle"], builtIn: true },
+                { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
+                globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_turm.form)
+            ),
+            muehle_wasser: Object.assign(
+                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true },
+                { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
+                globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_wasser.form)
+            ),
             // DORF-BRUNNEN: Welt-Körper der brunnen-Schicht aus fachwerk exportSettlement, gehoben über den EINEN
             // Chokepoint `_spawnSettlementErlebnis` → `spawnArchitecture`. Die GESTALT baut das Gesetzbuch (fachwerk
             // `brunnen`, Architektur-Welle 05.10.); die Parts sind ihre unsichtbare Substanz in ihren Maßen (Kranz außen
@@ -2261,7 +2281,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_bau_vorlagen]);
 // ALT_DOPPEL — Schlüssel = Alt-Blueprint, Wert = sein Studio-Pendant (Provenienz). Sie bleiben
 // ladefähig und funktional (Saves · Scatter · Hotbar · embody-Aliase); _defaultBlueprints stempelt
 // sie donorOnly (das EINE W-A1-Versteck-Flag) + _altDoppel. fels_var* und kristall_var* stempeln an
-// ihrer Bau-Schleife. Nicht hier: baum_eiche/birke/tanne — sie SIND die Katalog-Träger.
+// ihrer Bau-Schleife. Nicht hier: baum_eiche/birke/tanne/kiefer/erle — sie SIND die Katalog-Träger (Kiefer und Erle tragen
+// seit landmarken-9 ihre eigene Studio-Art, kein Doppel der Fichte und der Weide).
 AnazhRealm.ALT_DOPPEL = Object.freeze({
     stein_block: "basalt",
     kiesel: "geroell",
@@ -2269,8 +2290,6 @@ AnazhRealm.ALT_DOPPEL = Object.freeze({
     felsbogen: "zacken",
     felsturm: "zacken",
     kristall_geode: "kristalle",
-    baum_kiefer: "fichte",
-    baum_erle: "weide",
     reittier_holzross: "garage (fahrzeug_*, drive)",
     koerper_human: "mensch (koerperstudio)",
     koerper_wesen: "deer (tetrapoda)",

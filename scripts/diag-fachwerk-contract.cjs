@@ -553,11 +553,11 @@ const STUMM_PLAENE = [
     ["Dorf 1 · 60", { seed: 1, nH: 60 }],
 ];
 function stummFelder(p, tafel) {
-    const B = FC.massBau(Object.assign({}, p, { __stumm: tafel }));
+    const B = FC.massBau(Object.assign({}, p, { __stumm: tafel }), true); // gebaut wie der Plan der Kachel: auch die Einträge `@plan` gelten
     return STUMM_FELDER.map((k) => JSON.stringify(B[k]));
 }
 const stummEintraege = (t) => Object.keys(t).flatMap((g) => (t[g] === "*" ? [[g, "*"]] : Object.keys(t[g]).map((r) => [g, r])));
-const stummTafel = (e) => (e[1] === "*" ? { [e[0]]: "*" } : { [e[0]]: { [e[1]]: 1 } });
+const stummTafel = (e, t) => (e[1] === "*" ? { [e[0]]: "*" } : { [e[0]]: { [e[1]]: t[e[0]][e[1]] } });
 function stummBefunde(tafel, faelle) {
     const je = new Map();
     const trag = (n, felder, fall) => {
@@ -573,7 +573,7 @@ function stummBefunde(tafel, faelle) {
         if (!mit.length) continue;
         let einer = false;
         for (const e of stummEintraege(tafel)) {
-            const k = welche(voll, stummFelder(p, stummTafel(e)));
+            const k = welche(voll, stummFelder(p, stummTafel(e, tafel)));
             if (k.length) (einer = true), trag(e.join("/"), k, name);
         }
         if (!einer) trag("(die Summe der Tafel)", mit, name);

@@ -1,0 +1,124 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-erleben.js b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+index e71c177..a39f35a 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-erleben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+@@ -4161,7 +4161,8 @@ const LANDMARKE_AN = async (r, T, a) => {
+     // S1 trägt bestehend g3.js (karte2.erleben.bild.flaeche#1). S2 ist ein Bildpaar: das Dorf im Regen an fester Pose (Third, Uhr 0,35) gegen
+     // ein Foto, sobald die gezählte Dorffläche 10⁴ m² trägt. Gezählt in der Welt: die Fläche der größten Siedlung (Hüllrechteck der Slots
+     // ihres Plans, `_bewohnerSiedlungen`, stamm/siedlung-bewohner.js:277), die Zeilen des Stoff-Gesetzes (schmiede STOFF_GESETZ.ZEILEN, schmiede-core.js:2860),
+-    // die glühende Lava (stamm/feld-leben.js:2648). Tageslichtquotient, Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
++    // die glühende Lava (stamm/feld-leben.js:2648). S3 GEMESSEN: der Tageslicht-Quotient im Bild (`__tageslichtQuotient`) am Dorf gegen den
++    // mittleren Tageslicht-Quotienten gleicher Öffnung. Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
+     LEITERN.push(
+         leiter({
+             leiter: "erleben.bild.flaeche",
+@@ -4226,9 +4227,31 @@ const LANDMARKE_AN = async (r, T, a) => {
+                     30
+                 );
+                 L.zeile("Fläche der Sitzung: " + JSON.stringify(z));
+-                await L.je(3, async () =>
+-                    L.leser(3, "Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:1968 _raumBlendeTakt), keine Messung der Beleuchtungsstärke im Raum")
+-                );
++                // S3 · der Tageslicht-Quotient im Bild (`__tageslichtQuotient`, scripts/lib/licht-linsen.cjs): je Raum des Gesetzbuchs im
++                // Dach-Pool am Dorf die 18-%-Karte auf der Arbeitsebene ohne Sonne, E innen ÷ E außen gegen den mittleren
++                // Tageslicht-Quotienten gleicher Öffnung (Littlefair 1988, BRE; das Urteil des Spiels `tlqUrteil`)
++                await L.je(3, async () => {
++                    await L.ort("dorf", "ego");
++                    let m;
++                    try {
++                        m = await L.ev("return await __tageslichtQuotient({ uhr: 0.5 });", Math.max(10, Math.min(30, Math.floor(L.rest()) - 4)));
++                    } finally {
++                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
++                    }
++                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
++                    const u = LL.tlqUrteil(m);
++                    if (!(u.abwPct >= 0)) throw new Error(u.befunde.join(" · "));
++                    const R = m.raeume;
++                    L.gemessen(
++                        3,
++                        { tlq_abw_pct: u.abwPct },
++                        {
++                            welt: { gezaehlt: R.length },
++                            taeter: u.befunde.join(" · ") || "jeder Raum im Band (±" + LL.TLQ_SOLL.abw * 100 + " %)",
++                            beleg: R.map((x) => [x.name, x.D, x.boden, x.innenLx, x.aussenLx, x.tlq]),
++                        }
++                    );
++                });
+                 await L.je(4, async () => {
+                     if (!z.siedlung) throw new Error("keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)");
+                     const was = "die größte von " + z.siedlungen + " Siedlungen deckt mit " + z.bauten + " Plätzen " + z.flaeche + " m² (Hüllrechteck der Slots ihres Plans, stamm/siedlung-bewohner.js:277)";
+@@ -4271,7 +4294,8 @@ const LANDMARKE_AN = async (r, T, a) => {
+     // S2 GEMESSEN: die Tag-Achse des Spiels im Ausgabe-Bild (`__tagKurve`, scripts/lib/licht-linsen.cjs:1078) an der Mess-Wiese, Ego, über
+     // 24 Uhren (stündlich), REF wie tagKurveUrteil (scripts/lib/licht-linsen.cjs:1177): die Stufen der Szene gegen die Referenzkurve
+     // spec/farbe/tag-ref.json (USNO-Beleuchtungsstärke durch die Kamera BELICHTUNG), max |Abweichung| ≤ 0,3 EV; Zeugen: 24 Uhren, die
+-    // Spanne der Sonnenhöhe. Die übrigen Achsen (Klarhimmel in cd/m², Wetter-Sicht je Wort, Breite × Tag, Aerosol, Zeitalter, Planet) leser.
++    // Spanne der Sonnenhöhe. S1 GEMESSEN aus demselben Lauf: der Zenit je Uhr mit Sonne 10–60° in cd/m² (das Photometer der Tag-Achse)
++    // gegen den gemessenen Klarhimmel, ±0,3 EV. Die übrigen Achsen (Wetter-Sicht je Wort, Breite × Tag, Aerosol, Zeitalter, Planet) leser.
+     LEITERN.push(
+         leiter({
+             leiter: "erleben.bild.himmel",
+@@ -4320,9 +4344,44 @@ const LANDMARKE_AN = async (r, T, a) => {
+                     30
+                 );
+                 L.zeile("Himmel der Sitzung: " + JSON.stringify(z));
+-                await L.je(1, async () =>
+-                    L.leser(1, "Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Bild-Maße tragen kein geeichtes k; die Tag-Achse (scripts/lib/licht-linsen.cjs:1078 tagKurve) liest die untere Bildhälfte, nicht den Himmel")
+-                );
++                // DIE KURVE DER UHREN (S1 und S2 lesen denselben Lauf): die Tag-Achse über 24 Uhren an der Mess-Wiese, Ego — sie trägt je Uhr
++                // mit Sonne 10–60° den Zenit in cd/m² (das Photometer, scripts/lib/licht-linsen.cjs `photometer`) und mittags die Eichung
++                let kurve = null;
++                const kurveLauf = async () => {
++                    if (kurve) return kurve;
++                    await L.ort("wiese", "ego");
++                    if (L.rest() < 22) throw new Error("die Frist trägt die 24 Uhren nicht mehr (Rest " + Math.round(L.rest()) + " s)");
++                    const uhren = Array.from({ length: 24 }, (_, i) => i / 24);
++                    try {
++                        kurve = await L.ev("return await __tagKurve(" + JSON.stringify({ uhren, png: false }) + ");", Math.max(10, Math.floor(L.rest()) - 4));
++                    } finally {
++                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
++                    }
++                    return kurve;
++                };
++                // S1 · der Himmel im Zenit gegen den gemessenen Klarhimmel (Preetham, Shirley, Smits 1999 nach Karayel u. a. 1984) bei der
++                // Trübung des Mediums jetzt — gilt nur mit geeichtem Photometer (die Karte mittags gegen das Gesetz des Messers)
++                await L.je(1, async () => {
++                    const m = await kurveLauf();
++                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
++                    const zeilen = (m && m.zeilen) || [];
++                    const E = m && m.eichung;
++                    const eich = E ? Math.log2(E.karteLx / E.messerLx) : NaN;
++                    if (!(Math.abs(eich) <= LL.TAG_SOLL.eichung))
++                        throw new Error("das Photometer ist nicht geeicht: " + (E ? "Karte " + E.karteLx + " lx gegen den Messer " + E.messerLx + " lx (" + eich.toFixed(2) + " EV)" : "ohne Karte mittags"));
++                    const [ev, uhr, cd, soll] = LL.tagHimmel(zeilen);
++                    if (uhr == null) throw new Error("keine Uhr mit Sonne 10–60° trägt den Zenit (" + zeilen.length + " Uhren)");
++                    const mit = zeilen.filter((x) => x.himmel);
++                    L.gemessen(
++                        1,
++                        { himmel_ev_abw: +Math.abs(ev).toFixed(3) },
++                        {
++                            welt: { uhren: zeilen.length, sonne_spanne_grad: +(Math.max(...zeilen.map((x) => x.sonne)) - Math.min(...zeilen.map((x) => x.sonne))).toFixed(2) },
++                            taeter: "Uhr " + uhr + " der Zenit " + cd + " cd/m² gegen den Klarhimmel " + soll + " cd/m² (" + ev.toFixed(2) + " EV; Eichung " + eich.toFixed(2) + " EV)",
++                            beleg: mit.map((x) => [+x.uhr.toFixed(4), x.sonne, x.himmel.cd, x.himmel.trueb, Math.round(LL.klarZenitCd(x.himmel.trueb, x.sonne))]),
++                        }
++                    );
++                });
+                 await L.je(3, async () =>
+                     L.leser(
+                         3,
+@@ -4346,15 +4405,7 @@ const LANDMARKE_AN = async (r, T, a) => {
+                 );
+                 // S2 · die Tag-Achse über 24 Uhren an der Mess-Wiese, Ego (die Kamera des Spiels, die Bühne der Werkbank)
+                 await L.je(2, async () => {
+-                    await L.ort("wiese", "ego");
+-                    if (L.rest() < 22) throw new Error("die Frist trägt die 24 Uhren nicht mehr (Rest " + Math.round(L.rest()) + " s)");
+-                    const uhren = Array.from({ length: 24 }, (_, i) => i / 24);
+-                    let m;
+-                    try {
+-                        m = await L.ev("return await __tagKurve(" + JSON.stringify({ uhren, png: false }) + ");", Math.max(10, Math.floor(L.rest()) - 4));
+-                    } finally {
+-                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
+-                    }
++                    const m = await kurveLauf();
+                     const R = require(require("path").resolve("spec/farbe/tag-ref.json")).zeilen;
+                     const stufen = (h) => {
+                         const i = R.findIndex((x) => x[0] <= h);

@@ -1090,7 +1090,12 @@ des Felsens `FELS` mit seiner Saat `FELS_SAAT` — `felsStoff` (der Welt-Boden j
 `felsBasis`, `felsFarbe`, `felsKruemmung`, `felsLage`, `felsMittel`/`felsMittelWerte` (die Ferne), `felsFein` (der
 Detail-Term des Shaders) mit seiner Welle `felsWelle` (K17-3: der Shader liest sie EINMAL im Rausch-Atlas und reicht sie
 in die Fels-Funktion), die Geologie der Lage `felsGeologie` (Karte 2 planet.geologie.gebirge#1: Streichen und `FALTUNG` der Bänke aus den
-Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), der Schutt
+Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), DIE SCHICHTFOLGE
+(Karte 2 planet.zeit.archiv: das Gestein trägt Zeit) `SCHICHTFOLGE` mit `SCHICHT_FAZIES` — `schichtMilieu` (die bereiste Geschichte
+eines Orts zu einer Zeit → Fazies), `schichtfolge` (die Phasen ab −540 Ma → Lagen mit Alter, Gestein, Milieu; der Abtrag frisst von
+oben, die Diskordanz trägt ihre Phasen), `schichtZeiten`/`schichtfolgeAus` (der Zeitplan der planet-ort-Fragen und ihr Abbild — der
+Leser `_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage) und `schichtfolgeBei`
+(die Bank-Fläche des Fels-Gesetzes → Lage), der Schutt
 `schuttKorn`/`schuttMittel`, die Decke des Bodens nach Steile, Feuchte, Licht und Klima (karte2.planet.relief.boden#1): der Schutt
 am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
 liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
@@ -1133,7 +1138,7 @@ Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und v
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
-`editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
+`editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); die EINE Folge der Edit-Liste (mp-folge) — die Ordnung `editVor` (Stempel w, dann Schlüssel k; ungestempelt vor jedem gestempelten), die Stelle `editStelle` (binäre Suche), der Einschub `editEinreihen` (Hauptfaden und Worker, die Karte nur in den berührten Chunks) und der Ab-Punkt der inkrementellen Leser `editsNeuAb`; der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
 die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, der Stau der Werke im Spiegel des Atlas (die Felder
 `L.stau`, gelaende.K2) — Stamm-Leser und Worker-Feld rufen sie, die
 Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Überlauf `stauUeberlauf`, der Spiegel am Werk
@@ -1198,12 +1203,18 @@ der Punkt `planetPunkt`/`planetPunktR` (Kruste `KRUSTE` → Platte → Rand `RAN
 Richtung `planetRichtung`/`planetBreiteLaenge`, die Hülle `planetHuelle`, das Meer der Zeit `planetMeer`, die Vulkane
 `planetVulkane`, die Karte `planetKarte`/`planetKarteAusschnitt` mit ihren Schichten `SCHICHT` und Bild-Arten `BILD_ART`; das
 Klima `KLIMA` (`planetKlimaGlobal`, `planetKlima`, `planetKlimaR`) mit den Klassen `KOEPPEN` und dem Biom `planetBiom` nach
-`WHITTAKER`; die EINE Verdunstung `planetPet` (Wuchs und Wasser lesen sie); der Kohlenstoff der Pflanzen `pflanzenKohlenstoff`
-(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn); die CO₂-Säge `co2Saege`
+`WHITTAKER`; die EINE Verdunstung `planetPet` (Wuchs und Wasser lesen sie); die EINE NPP `pflanzenNpp` (Miami an der Luft des Orts in
+seiner Höhe — Kohlenstoff und Säge lesen sie); der Kohlenstoff der Pflanzen `pflanzenKohlenstoff`
+(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn) als
+Bilanz mit dem Boden (`BODEN_C_GESETZ`: Eintrag ÷ Abbau, Q10, die Vernässung bremst — das Moor speichert; der Brand gibt die Biomasse
+frei, `kohlenstoffNachBrand` wächst mit der Verweilzeit zurück); die CO₂-Säge `co2Saege`
 (`CO2_SAEGE_GESETZ`: dasselbe Miami-Modell am Sommer und Winter je Land-Ort, das Flächen-Mittel je Halbkugel, ppm von Spitze zu Spitze, EINE
 Rechnung je Plan und Zeit; `planetOrt` trägt die Säge seiner Halbkugel als `co2.saegePpm`); das Wasser auf EINEM Gitter je Scheibe
 `planetWasserGitter` (`PLANET_WASSER_N` Zellen, fest, nie die Weltgröße: Einzugsgebiet, Seen, Überlauf gegen die PET) und an der
-Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
+Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE RODUNG `planetRodung` (`RODUNG_GESETZ`: dieselbe Scheibe, deren
+Rückführung der Feuchte über dem gerodeten Wald fällt — das Lee trocknet, die Scheibe ohne Rodung ist der Gegenlauf; `planetOrt` trägt
+`regenMm`). DER SAUERSTOFF `sauerstoffGeschichte`/`sauerstoffPal` (`SAUERSTOFF_GESETZ`: die Quelle der Photosynthese gegen die Senke
+aus Mantel, Methan und Eisen je Plan — der Sprung, die Bändereisen-Lagen davor, O₂ in PAL der Zeit; `planetOrt` trägt `atmo`). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
 `ortGesetz`; JEDE Saat des Spiels trägt ihn: die Suche steigt eine Treppe 512 · 2 048 · 8 192 · 32 768 Proben, je nur wenn die Stufe
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre
@@ -1228,6 +1239,14 @@ byte-gleich, Bestand und Wirt rufen dieselbe Regel); der Bestand als reine Funkt
 Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bestand`; sein Selbsttest
 `selbsttest`. Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
 vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
+(Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
+Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`
+(Fundamental-Diagramm, Weidmann 1993), der Kalender des Fests `fenster`, die Aufstellung `form` und der Platz des i-ten Gerufenen
+`platzImZug`, die Spitze als Funktion der Uhr `kopf`, die Stelle hinter ihr `stelle`, die halbe Breite samt Kordon `halbBreite`, die
+Posten längs der Route `posten`, der Gleichschritt auf den Platz `gleichschritt` und der Selbsttest an den Bändern `selbsttest`.
+Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben `leben-core.js`); der EINE Anschluss ist stamm/siedlung-zug.js
+(Siedlung/zug) über `Gesetz("menge:…")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `samen-core.js` (`__samenCore`) — DER SAMEN-BAUM (Welle SAMEN): der EINE Generator `mulberry32` (32-bit-Zustand, Schritt
 γ = 0x6d2b79f5), sein Schritt auf einem Zustand des Wirts `mulberrySchritt` (die Harmonie der Lofi-Musik, der Strauch des
 Waldes), der EINE Text-Hash `samenHash` (FNV-1a über die UTF-16-Einheiten: Bau-Same, Strom eines Namens, Same des Walds), der

@@ -697,6 +697,59 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
+    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
+    // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
+    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
+    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
+    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
+    _schichtfolgeDerWelt(leser) {
+        const L = this._gelaende();
+        const teil = L.ort.teil;
+        const samen = this._planetSamen();
+        const lage = teil
+            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+            : this._planetAnker(leser).then((a) => ({
+                  breite: (a.breite * 180) / Math.PI,
+                  laenge: (a.laenge * 180) / Math.PI,
+                  zeitMa: 0,
+              }));
+        return lage.then((o) => {
+            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
+            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
+            if (!je.has(key)) {
+                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
+                je.set(
+                    key,
+                    Promise.all(
+                        globalThis.__gelaendeCore
+                            .schichtZeiten(o.zeitMa)
+                            .map((z) =>
+                                this._planetAuftrag(
+                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                                    leser
+                                )
+                            )
+                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                );
+            }
+            return je.get(key);
+        });
+    }
+    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
+    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen.
+    _schichtfolgeWort(S, x, y, z) {
+        const G = globalThis.__gelaendeCore;
+        const a = G.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => Math.round(Math.abs(t)).toLocaleString("de-DE");
+        const MILIEU = { meer: "Meer", wueste: "Wüste", land: "Sumpf" };
+        if (a.lage < 0) return `Die Grube steht im ${a.gestein} — älter als ${ma(a.alterMa)} Ma.`;
+        const l = S.lagen[a.lage];
+        const luecke = l.lueckeUnten
+            ? `; darunter fehlen ${ma(l.lueckeUnten.vonMa)}–${ma(l.lueckeUnten.bisMa)} Ma (${l.lueckeUnten.phasen.length} Phasen Abtrag)`
+            : "";
+        return `Die Grube steht im ${a.gestein} (${MILIEU[a.milieu]}), ${ma(a.alterMa)} Ma alt${luecke}.`;
+    }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
     // Geburts-Stand) → [{ name, offen, seitMs }]. Der Fund (GTX 1050, kalt, Kopf bf2b1a2f): ein spät geborener Faden (der
@@ -1259,7 +1312,7 @@ class AnazhRealm_gelaende_chunks {
             this._voxelZustandPost({
                 type: "state-update",
                 delta: {
-                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode },
+                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode, w: ed.w, k: ed.k },
                 },
             });
         } catch (e) {
@@ -3030,7 +3083,9 @@ class AnazhRealm_gelaende_chunks {
     // `editForm`: Radius r, halbe Höhe r, oben und unten eben) — beide über `_addVoxelEdit`. Der Edit landet in
     // worldMeta.voxelEdits (persistiert), `_terrainDensityAt` trägt ihn (Grube/Schacht/Turm); die betroffenen Chunks werden neu
     // gemesht.
-    _addVoxelEdit(x, y, z, r, mode) {
+    // `folge` {w, von, n}: der Stempel des Akts, sein Urheber und die Nummer des Edits im Akt (`_editFolge`, die Rutschung
+    // `_hangRutscht`) — ohne ihn der Spieler dieser Seite zur Welt-Uhr
+    _addVoxelEdit(x, y, z, r, mode, folge = null) {
         if (!this.state.worldMeta) return false;
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
         if (!Array.isArray(this.state.worldMeta.voxelEdits)) this.state.worldMeta.voxelEdits = [];
@@ -3047,10 +3102,15 @@ class AnazhRealm_gelaende_chunks {
         const Y_MAX = ceilY + radius + 8;
         if (y < Y_MIN || y > Y_MAX) return false;
         const yClamped = Math.max(floorY - radius, Math.min(ceilY + radius, y));
-        const newEdit = { x, y: yClamped, z, r: radius, mode: mode === "fill" ? "fill" : "carve" };
+        const art = mode === "fill" ? "fill" : "carve";
+        // DIE STELLE IN DER EINEN FOLGE (mp-folge, gelaende-core `editEinreihen`): der Edit trägt seinen Stempel und Schlüssel und
+        // tritt an seine Stelle — auf jeder Seite dieselbe, gleich, wann er ankam
+        const F = folge || this._editFolge(null);
+        const k = `${F.von}|${String(F.n | 0).padStart(4, "0")}|${art}|${radius}|${x}|${yClamped}|${z}`;
+        const newEdit = { x, y: yClamped, z, r: radius, mode: art, w: F.w, k };
         // Kein Deckel (K23): jeder Edit bleibt, Main und Worker tragen dieselbe Liste; die Leser fragen je Chunk (die
         // Karte, `_voxelEditKarte`). Bis K23 verdrängte ein FIFO-Deckel (256) still den ersten — nur im Main.
-        edits.push(newEdit);
+        globalThis.__gelaendeCore.editEinreihen(edits, newEdit, this._voxelEditKarte(), this._editGen);
         this._editWirkt(newEdit, true);
         // Fill unter sich darf den Spieler nicht begraben (sonst steckt er Meter unter der neuen
         // Oberfläche im Fels) → Rettung. Nur fill schließt ein; carve öffnet.
@@ -3059,6 +3119,17 @@ class AnazhRealm_gelaende_chunks {
         // Anhang. Der Edit liegt schon in `worldMeta.voxelEdits`; jeder andere Save nimmt ihn sofort mit.
         this._scheduleEditSave();
         return true;
+    }
+
+    // DIE FOLGE EINES EDITS IM AKT `ctx` (mp-folge): sein Stempel ist die Welt-Uhr des Akts (der Mitspieler: die beim Absender,
+    // `ctx.akt.w`; der Spieler: der Beginn seines Programms, `ctx.startTime` — derselbe Takt, zu dem es reist, `dslRun`), sein
+    // Urheber die Kennung des Spielers, der ihn schrieb, `n` die Nummer des Edits im Akt — auf jeder Seite dieselben drei
+    _editFolge(ctx) {
+        const st = this.state;
+        const a = ctx && ctx.akt;
+        if (ctx) ctx.editN = (ctx.editN | 0) + 1;
+        const w = a ? a.w : ctx ? ctx.startTime : st.spielZeit;
+        return { w, von: a ? a.von : (st.p2p && st.p2p.peerId) || "", n: ctx ? ctx.editN : 0 };
     }
 
     // DIE WIRKUNG EINES EDITS (der EINE Reaktiv-Pfad): Faden, Stau, Gras, Neubau, Wasser — für den neuen Edit (`neu`: der Faden
@@ -3111,12 +3182,12 @@ class AnazhRealm_gelaende_chunks {
         }
     }
 
-    carveVoxel(x, y, z, r) {
-        return this._addVoxelEdit(x, y, z, r, "carve");
+    carveVoxel(x, y, z, r, folge = null) {
+        return this._addVoxelEdit(x, y, z, r, "carve", folge);
     }
 
-    fillVoxel(x, y, z, r) {
-        return this._addVoxelEdit(x, y, z, r, "fill");
+    fillVoxel(x, y, z, r, folge = null) {
+        return this._addVoxelEdit(x, y, z, r, "fill", folge);
     }
 
     // DER ERDBAU DES SPIELERS (erdbau#1, 27.11.): EIN Weg für Graben und Aufschütten aus Hand und Wort — der DSL-Op (er reist zu
@@ -3515,7 +3586,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 });
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
-AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne"]);
+AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;

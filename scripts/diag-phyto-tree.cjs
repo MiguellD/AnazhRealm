@@ -52,6 +52,7 @@ const tanne = () => ({
     crownBase: 0.12,
     coniferDroop: 0.22,
     kroneAnteil: mainCore.FOREST_PACK.crown.tanne / 26.9, // die Zeile der Tanne in der Kronen-Tafel (foundry PRESETS hoeheM 26,9)
+    kronenForm: mainCore.FOREST_PACK.kronenForm.tanne, // die Form ihres Kronen-Mantels (der Kegel, landmarken-9)
 });
 
 const { errs, check: ok, wandEnde } = pruefer();
@@ -465,7 +466,16 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const NZ = 60;
     const BAND = [-1.605 * 1.1, -1.605 * 0.9];
     const presets = vm.runInContext("(() => { const o = {}; for (const k in PRESETS) o[k] = PRESETS[k].ph && PRESETS[k].ph.hoeheM; return o; })()", fsb);
-    const tafel = [];
+    // DIE GATTUNG WÄCHST AUF IHRER TAFEL (landmarken-9): eine Art des Walds `baum_<g>`, deren Gattung eine eigene Studio-Art mit
+    // Höhe trägt (foundry PRESETS g, ph.hoeheM), wächst auf der Kurve `g` — nie auf der einer fremden Gattung (bis V18.546 wuchs die
+    // Kiefer auf der Fichten-Tafel bis 33,5 m, die Erle auf der der Weide). Selbsttest: die alte Zuordnung fällt beim Namen.
+    const fremdeTafel = (art) =>
+        Object.entries(art)
+            .filter(([sp, name]) => /^baum_/.test(sp) && presets[sp.slice(5)] > 0 && name !== sp.slice(5))
+            .map(([sp, name]) => `FOREST_ERTRAG.art: ${sp} wächst auf der Tafel „${name}“ — die Gattung trägt ihre eigene Studio-Art (foundry PRESETS ${sp.slice(5)}), ihre Tafel fehlt`);
+    const tafel = fremdeTafel(FE.art);
+    const altZuordnung = fremdeTafel(Object.assign({}, FE.art, { baum_kiefer: "fichte", baum_erle: "weide" })).join(" | ");
+    ok("Ertragstafel Selbsttest: die Kiefer auf der Fichten-Tafel, die Erle auf der der Weide fallen an FOREST_ERTRAG.art", /baum_kiefer wächst auf der Tafel „fichte“.*baum_erle wächst auf der Tafel „weide“/.test(altZuordnung), altZuordnung || "die Mutante blieb grün");
     for (const [art, k] of Object.entries(FE.kurven)) {
         if (presets[art] !== k.hoeheM) tafel.push(`${art}: hoeheM ${k.hoeheM} ≠ foundry PRESETS ${presets[art]}`);
         for (let i = 1; i < k.r.length; i++) if (!(k.r[i] > k.r[i - 1])) tafel.push(`${art}: r[${i}] ${k.r[i]} steigt nicht`);

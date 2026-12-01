@@ -1,6 +1,6 @@
 // diag-settlement.cjs (gate:settlement) — Teil J (`--nur-j` allein): die Jahresringe der Chronik (`jahresringe`, siedlung.K4) ·
 // Teil Z (`--nur-z` allein): das Rang-Gesetz (`rangZensus`) · K (`--nur-k` nach Z): die Kreuzung als EINE Fläche
-// (`kreuzungsUrteil`) · G (`--nur-g` nach K): die Gründung ist flach (`gruendungFlach`, Operationen je Stand) · N: der Export
+// (`kreuzungsUrteil`) · ZW (`--nur-zw` nach K): der Zwickel gehört zum Platz (`zwickelUrteil`) · G (`--nur-g` nach ZW): die Gründung ist flach (`gruendungFlach`, Operationen je Stand) · N: der Export
 // deterministisch und eingefroren (spec/asset-contract/v6/golden/siedlung.json, gemintet nur ohne Datei) · B (Browser): Worker,
 // Slots am Anker, Wasser- und fail-closed-Wand, Erlebnis-Schichten · C: die Auto-Zellen · O: der Ort auf dem Gelände ·
 // `--breite [--ort stadt-voll]` allein: die Breite der Stadt im Gang durch ihre Gassen (lib/stadt-proben.cjs, die Zeile `BREITE {…}`) ·
@@ -1769,6 +1769,131 @@ const FIXTURES = [
     { seed: 12345, nH: 6 },
 ];
 
+// ===== TEIL ZW (markt-planum 3, Leiter mensch.netz.verkehr): DER ZWICKEL GEHÖRT ZUM PLATZ — je Stadt der Plan v2 (fachwerk `ortPlan`),
+// sein Erdbau wie die Welt ihn liest (gelaende-core `hoehe` über `erdbauNormal`): jede Zelle des Gitters (ZWICKEL.schrittM) bis
+// STADT_DICHTE.platzFassM vor dem Platz, die zwischen zwei Gassen am Platz liegt (die nächste und die nächste jenseits des Punkts,
+// die Quere frei von Grundriss samt Saum, dritter Gasse und dem Platz) und keinem anderen Gesetz gehört (Weg samt Saum, Platte),
+// trägt die Höhe der Gassen am Platz nach der Nähe ihrer Strecken (1 / Abstand²) — Soll |Boden − Gesetz| ≤ 0,1 m. Bis ZW lag
+// dort der rohe Hang: am main a14fef7d standen 1 003 von 1 105 Zellen der drei Städte darüber, bis 3,53 m (stadt), in stadt-voll
+// der Erdbuckel vor dem Markt zwischen den Gassen 3 und 54 bis 2,61 m (nach dem Saum von markt-planum 1), die Laternen steckten in
+// ihm. Der Täter (der Kern ohne Zwickel) fällt beim Namen; das Gitter der Zellen ist das des Gesetzes, die Linse trägt es selbst.
+const ZW = {
+    zelleM: 0.75, // fachwerk ZWICKEL.schrittM
+    toleranzM: 0.1,
+    orte: [
+        ["stadt-voll", 7, 300, 836.0867207453832, 438.24283067541955],
+        ["stadt", 7, 120, 662.719987919775, 422.3098660579351],
+        ["dorf 11 200", 11, 200, 1100, 700],
+    ],
+};
+function zwickelUrteil(FC, GC, o = {}) {
+    const SNm = require(path.join(root, "vendor/simplex-noise.js"));
+    const SN = SNm.SimplexNoise || SNm;
+    const S = globalThis.__samenCore || studioKern("samen-core.js", "__samenCore");
+    const L = GC.lageGrund(S.EINGANG, SN);
+    const aus = { je: [], zellen: 0, ueber: 0, max: 0, wo: "", gruen: true, ohneStoff: 0, stoffWo: "", stoff: [] };
+    const [tief, saumM, g] = [FC.STADT_DICHTE.platzFassM, 0.6, ZW.zelleM];
+    for (const [name, seed, nH, ax, az] of o.orte || ZW.orte) {
+        const plan = FC.exportSettlement({ seed, nH, hoehe: GC.hoehenRaster(L, ax, az, FC.trasseRahmen(nH)) });
+        const v2 = FC.ortPlan(plan, { x: ax, z: az }, GC.ortCtx(L)); // BÜHNE: die Stadt des Messorts auf der Lage der Eingangs-Welt
+        const E = GC.erdbauNormal(v2.erdbau);
+        const Le = Object.assign({}, L, { erdbau: E });
+        const [ox, oz, pz] = [v2.ort.x, v2.ort.z, v2.platz];
+        if (!pz) {
+            aus.je.push(`${name}: kein Platz`);
+            aus.gruen = false;
+            continue;
+        }
+        const ab = (q, x, z) => {
+            const [c, s, dx, dz] = [Math.cos(q.phi || 0), Math.sin(q.phi || 0), x - q.cx, z - q.cz];
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q.ex), Math.max(0, Math.abs(dx * s + dz * c) - q.ez));
+        };
+        const saum = (v2.zonen || []).filter((q) => q.name === "platzsaum" && q.form === "kasten");
+        const lot = (a, b, x, z) => {
+            const [dx, dz] = [b.x - a.x, b.z - a.z];
+            const l = dx * dx + dz * dz;
+            const t = l > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
+            return [a.x + dx * t, a.z + dz * t, t];
+        };
+        const weit = Math.max(pz.ex, pz.ez) + 2 * tief;
+        const wege = (v2.roads || [])
+            .map((w, i) => ({ i, p: w.pts || [], y: w.ys || [], hw: (w.w || 0) / 2 }))
+            .filter((w) => w.p.some((q) => Math.hypot(q.x - pz.cx, q.z - pz.cz) < weit));
+        // am Platz: der Weg berührt den Platz samt Saum (die halbe Breite und der Saum, mindestens 1 m: der Pin des Plans)
+        const amPlatz = wege.filter(
+            (w) => w.y.every(Number.isFinite) && w.p.some((q) => [pz, ...saum].some((k) => ab(k, q.x, q.z) <= Math.max(1, w.hw + saumM)))
+        );
+        const obbs = (v2.slots || []).map((s) => s && s.obb).filter((q) => q && Math.hypot(q.cx - pz.cx, q.cz - pz.cz) < weit + q.ex + q.ez);
+        const naechst = (w, x, z) => {
+            let best = null;
+            for (let k = 1; k < w.p.length; k++) {
+                const f = lot(w.p[k - 1], w.p[k], x, z);
+                const d = Math.hypot(x - f[0], z - f[1]);
+                if (!best || d < best.d) best = { d, x: f[0], z: f[1], i: w.i };
+            }
+            return best;
+        };
+        const aufWeg = (x, z, a, b, rand = 0) =>
+            wege.some((w) => w.i !== a && w.i !== b && w.p.some((q, k) => k && ((f) => Math.hypot(x - f[0], z - f[1]) < w.hw + rand)(lot(w.p[k - 1], q, x, z))));
+        // der Boden, den ein anderes Gesetz trägt: jede Platte des Plans (Haus, Grund, Torplatz, Vorplatz)
+        const aufPlatte = (wx, wz) =>
+            (E.zellen.get((Math.floor(wx / 16) + 32768) * 65536 + (Math.floor(wz / 16) + 32768)) || []).some((k) => {
+                const p = E.splats[k];
+                if (!p.platte) return false;
+                const [dx, dz] = [wx - p.cx, wz - p.cz];
+                return Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez;
+            });
+        const imHaus = (x, z) => obbs.some((q) => FC.distPunktOBB(x, z, q) < saumM);
+        const R = Math.max(pz.ex, pz.ez) + tief;
+        // DER STOFF (markt-planum 5): die Zelle liegt in einer Fläche des Plans im Belag des Platzes (`platzBelag`) — dieselbe
+        // Geometrie, die der Boden des Wirts malt (fachwerk `genesisZoneRand` ≤ 0, `_wegeFormAbstand`)
+        const pb = FC.platzBelag(v2);
+        const stoffZonen = (v2.zonen || []).filter((q) => q.belag === pb && q.huelle && q.huelle[0] < pz.cx + R && q.huelle[2] > pz.cx - R && q.huelle[1] < pz.cz + R && q.huelle[3] > pz.cz - R);
+        let [n, ueber, max, wo, ohne, ohneWo] = [0, 0, 0, "", 0, ""];
+        for (let x = pz.cx - R; x <= pz.cx + R; x += g)
+            for (let z = pz.cz - R; z <= pz.cz + R; z += g) {
+                if (ab(pz, x, z) > tief || [pz, ...saum].some((k) => ab(k, x, z) === 0) || imHaus(x, z) || aufWeg(x, z, -1, -1, saumM) || aufPlatte(ox + x, oz + z))
+                    continue;
+                const q = amPlatz.map((w) => naechst(w, x, z)).sort((u, v) => u.d - v.d || u.i - v.i);
+                const a = q[0];
+                const b = a && q.slice(1).find((v) => (v.x - x) * (a.x - x) + (v.z - z) * (a.z - z) < 0);
+                if (!b || Math.hypot(a.x - b.x, a.z - b.z) > tief || ab(pz, a.x, a.z) > tief || ab(pz, b.x, b.z) > tief) continue;
+                const Lq = Math.hypot(b.x - a.x, b.z - a.z);
+                let frei = true;
+                for (let u = 0.25; frei && u < Lq; u += 0.5) {
+                    const [px, pz2] = [a.x + ((b.x - a.x) * u) / Lq, a.z + ((b.z - a.z) * u) / Lq];
+                    if (imHaus(px, pz2) || aufWeg(px, pz2, a.i, b.i) || ab(pz, px, pz2) === 0) frei = false;
+                }
+                if (!frei) continue;
+                let [sw, sy] = [0, 0];
+                for (const w of amPlatz)
+                    for (let k = 1; k < w.p.length; k++) {
+                        const f = lot(w.p[k - 1], w.p[k], x, z);
+                        const gw = 1 / Math.max(0.25, (x - f[0]) ** 2 + (z - f[1]) ** 2);
+                        [sw, sy] = [sw + gw, sy + gw * (w.y[k - 1] + (w.y[k] - w.y[k - 1]) * f[2])];
+                    }
+                const dh = Math.abs(GC.hoehe(Le, ox + x, oz + z) - sy / sw);
+                n++;
+                if (!stoffZonen.some((q) => FC.genesisZoneRand(q, x, z) <= 0)) {
+                    ohne++;
+                    ohneWo = ohneWo || `bei ${(ox + x).toFixed(1)}/${(oz + z).toFixed(1)} zwischen Gasse ${a.i} und ${b.i}`;
+                }
+                if (dh > ZW.toleranzM) ueber++;
+                if (dh > max) [max, wo] = [dh, `bei ${(ox + x).toFixed(1)}/${(oz + z).toFixed(1)} zwischen Gasse ${a.i} und ${b.i}`];
+            }
+        aus.je.push(`${name}: ${ueber} von ${n} Zellen über ${ZW.toleranzM} m, bis ${max.toFixed(2)} m ${wo}`);
+        aus.stoff.push(`${name}: ${ohne} von ${n} Zellen ohne den Stoff des Platzes (${pb})${ohne ? " — die erste " + ohneWo : ""}`);
+        aus.ohneStoff += ohne;
+        if (ohne && !aus.stoffWo) aus.stoffWo = `${name} ${ohneWo}`;
+        [aus.zellen, aus.ueber] = [aus.zellen + n, aus.ueber + ueber];
+        if (max > aus.max) [aus.max, aus.wo] = [max, `${name} ${wo}`];
+        if (!n) aus.gruen = false;
+    }
+    aus.stoffGruen = aus.gruen && aus.zellen > 0 && aus.ohneStoff === 0; // ohne Zellen trägt kein Stoff ein Urteil
+    aus.gruen = aus.gruen && aus.ueber === 0;
+    return aus;
+}
+
 // ===== TEIL G (w28-gruendung-flach): DIE GRÜNDUNG IST FLACH — die Wandlaterne (`wandLaternen`) fragt je Stand ihres Kopfs nur
 // die Grundrisse ihrer Zelle (`GRUENDUNG_RASTER`); gezählt werden OPERATIONEN (`GRUENDUNG_OPS`: Stände und ihre Grundriss-Proben),
 // nie die Uhr. Je Saat die Proben je Stand bei N und 2N verlangten Häusern: das Verhältnis ≤ G_SCHRANKE (die Proben eines
@@ -2221,6 +2346,27 @@ hauptLauf(async () => {
                 `Gesetz ${k0.max.toFixed(3)} · Mutante ${k1.max.toFixed(3)} (${k1.wo})`
             );
         }
+        // V-ZW (markt-planum 3): der Zwickel gehört zum Platz — das Gesetz GRÜN an stadt-voll, der Kern ohne Zwickel (`zwickelPlanum`
+        // legt keine Kachel: der Boden bis markt-planum 3) ROT beim Namen
+        {
+            const orte = [ZW.orte[0]];
+            const zw = zwickelUrteil(FC, gelaende(), { orte });
+            const m = kernMutante(kernText(), [["        if (!P || !P.pz) return aus;", "        if (P || !P) return aus;"]]);
+            const u = m.text ? zwickelUrteil(kernAusText(m.text, "ohne-zwickel"), gelaende(), { orte }) : null;
+            check(
+                "Selbst-Test ZW ZWICKEL: das Gesetz GRÜN · der Kern ohne Zwickel ROT beim Namen",
+                zw.gruen && !!u && !u.gruen && /zwischen Gasse \d+ und \d+/.test(u.wo),
+                `Gesetz: ${zw.je.join(" · ")} · Mutante: ${u ? u.je.join(" · ") : m.fehlt}`
+            );
+            // der Stoff (markt-planum 5): der Kern, dessen Zwickel keine Fläche im Belag des Platzes trägt, ROT beim Namen
+            const ms = kernMutante(kernText(), [["        if (zwickelZonen.length) v2.zonen =", "        if (false) v2.zonen ="]]);
+            const us = ms.text ? zwickelUrteil(kernAusText(ms.text, "zwickel-ohne-stoff"), gelaende(), { orte }) : null;
+            check(
+                "Selbst-Test ZW2 STOFF: der Zwickel im Belag des Platzes GRÜN · der Kern ohne seine Fläche ROT beim Namen",
+                zw.stoffGruen && !!us && !us.stoffGruen && /zwischen Gasse \d+ und \d+/.test(us.stoffWo),
+                `Gesetz: ${zw.stoff.join(" · ")} · Mutante: ${us ? us.stoff.join(" · ") : ms.fehlt}`
+            );
+        }
         // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
         // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
         {
@@ -2596,6 +2742,21 @@ hauptLauf(async () => {
             K.gruen
         );
         if (process.argv.includes("--nur-k")) process.exit(errs.length ? 1 : 0);
+
+        console.log("=== TEIL ZW: DER ZWICKEL GEHÖRT ZUM PLATZ (markt-planum 3, Leiter mensch.netz.verkehr) ===");
+        const ZWu = zwickelUrteil(FC, gelaende());
+        console.log("ZWICKEL " + JSON.stringify({ zellen: ZWu.zellen, ueber: ZWu.ueber, max: +ZWu.max.toFixed(3), je: ZWu.je }));
+        check(
+            `ZW1 ZWICKEL: ${ZWu.ueber} von ${ZWu.zellen} Zellen zwischen zwei Gassen am Platz über 0,1 m neben dem Gesetz, die größte ${ZWu.max.toFixed(2)} m (Soll 0) — ${ZWu.wo}`,
+            ZWu.gruen,
+            ZWu.je
+        );
+        check(
+            `ZW2 STOFF: ${ZWu.ohneStoff} von ${ZWu.zellen} Zellen des Zwickels ohne den Stoff des Platzes (Soll 0)${ZWu.stoffWo ? " — " + ZWu.stoffWo : ""}`,
+            ZWu.stoffGruen,
+            ZWu.stoff
+        );
+        if (process.argv.includes("--nur-zw")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL G: DIE GRÜNDUNG IST FLACH (w28-gruendung-flach) ===");
         const G = gruendungFlach(FC);
@@ -3437,6 +3598,84 @@ hauptLauf(async () => {
             wirft: st.chunkSaetze.get("siedlung-einfriedung").mesh.castShadow,
             natur: r._aufWeg(o1.x + (g.x0 + g.x1) / 2, o1.z + (g.z0 + g.z1) / 2, 0.5),
         });
+        // DER BELAG SCHLÄGT DEN ACKER (markt-planum 5, Gebot 10): der Acker eines Nachbar-Orts, der über dem Platz einer Stadt liegt
+        // (der Fall an stadt-voll nach dem Weg über stadt: die Äcker des Plans „dorf 7 120“ reichen 180 m bis auf den Markt), trägt
+        // auf dem Belag weder gemalten Acker (`_ackerGrund`, je Meter des Platzes) noch einen Halm der Frucht (`_ackerKoerperTakt`,
+        // Pool `siedlung-frucht`), gleich welcher Plan zuerst malte. `mutante` (der Selbsttest): der Maler, in dem im Kanal 1 das
+        // Positive das Negative schlägt (bis markt-planum 5) — er legt den Acker über das Pflaster, die Linse fällt ROT
+        res.ackerBelag = (() => {
+            const pz = vS.platz;
+            if (!pz || !(pz.ex > 4) || !(pz.ez > 3)) return { fehlt: "die Stadt (Same 9, 36 Häuser) trägt keinen Platz" };
+            const wk = r._wegeKarteEnsure();
+            if (!wk.siedlungen.some((b) => b.plan === vS)) r._stlWegeBuild(vS, o1, "__stadtPlatz");
+            const [c, s] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0)];
+            const mitte = { x: o1.x + pz.cx, y: 0, z: o1.z + pz.cz };
+            r._tickWegeKarte(mitte); // die Karte steht um den Platz
+            const A = {
+                felder: [-1, 1].map((i) => ({ cx: pz.cx + (i * pz.ex * c) / 2, cz: pz.cz - (i * pz.ex * s) / 2, phi: pz.phi || 0, ex: pz.ex / 2 - 1, ez: pz.ez - 1 })),
+            };
+            const neuMalen = () => {
+                for (const stufe of wk.stufen) if (stufe.zentriert) r._wegeStufeMalen(stufe);
+            };
+            // je Messung der Platz je Meter (`_ackerGrund`) und der Körper des Ackers um ihn (Kämme `n`, Halme `halme`), neu gebaut
+            // (der Schlüssel des Körpers kennt die Bytes der Karte nicht); die Äcker der Stadt selbst stehen in der Basis
+            const messen = () => {
+                let zellen = 0;
+                for (let u = -pz.ex + 0.5; u < pz.ex; u += 1)
+                    for (let v = -pz.ez + 0.5; v < pz.ez; v += 1) if (r._ackerGrund(o1.x + pz.cx + u * c + v * s, o1.z + pz.cz - u * s + v * c)) zellen++;
+                if (st.ackerKoerper) Object.assign(st.ackerKoerper, { takt: null, schluessel: null }); // die Uhr bleibt, der Körper baut neu
+                r._ackerKoerperTakt(mitte);
+                // die Strecken des Körpers (`K.je` je Acker): auf Acker angenommen (Kamm, Halm, oder wartend auf den gezeichneten
+                // Boden `fehlt` — der Null-Renderer zeichnet keinen) und auf dem Belag verweigert (`belag`)
+                const K = st.ackerKoerper || {};
+                let [strecken, belag] = [K.fehlt | 0, 0];
+                for (const z of K.je ? K.je.values() : []) [strecken, belag] = [strecken + z.kaemme + z.frucht, belag + (z.belag | 0)];
+                return { zellen, strecken, belag, halme: K.halme | 0, kaemme: K.n | 0, aecker: [...r._aecker()].length };
+            };
+            neuMalen();
+            const basis = messen();
+            r._stlWegeBuild(A, o1, "__acker");
+            neuMalen(); // die Reihenfolge des Malens trägt nichts: die Stadt nach dem Acker wie davor
+            const gesetz = messen();
+            // die Mutante ohne Text-Eval (die Seite verbietet `unsafe-eval`): um den Maler des Gesetzes gelegt, malt sie den Kanal 1
+            // wie bis markt-planum 5 — der Acker sieht kein Pflaster unter sich (wo er malt, bleibt er), das Pflaster lässt den
+            // gemalten Acker stehen
+            const maler = r._wegeKarteMale;
+            const nul = r.constructor.WEGE_KARTE.null;
+            r._wegeKarteMale = function (stufe, f, c) {
+                const d = stufe.daten;
+                const wert = f.wert || 1;
+                const [acker, deckt] = [f.kanal === 1 && wert > 0, (f.kanal === 1 && wert < 0) || (f.kanal === 0 && wert > 0)];
+                if (!acker && !deckt) return maler.call(this, stufe, f, c);
+                // die Texel um die Form (Radius + 8 m Rand), wie der Maler sie wählt
+                const [S, N] = [stufe.S, stufe.N];
+                const w = r.constructor._wegeFormRadius(f) + (f.saum || 0) + 8;
+                const [x0, z0] = [stufe.mitteX - S.fensterM / 2, stufe.mitteZ - S.fensterM / 2];
+                const zelle = (v, o) => Math.max(0, Math.min(N - 1, Math.floor((v - o) / S.texelM)));
+                const [i0, i1, j0, j1] = [zelle(Math.min(f.ax, f.bx) - w, x0), zelle(Math.max(f.ax, f.bx) + w, x0), zelle(Math.min(f.az, f.bz) - w, z0), zelle(Math.max(f.az, f.bz) + w, z0)];
+                const ks = [];
+                for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) ks.push((j * N + i) * 2);
+                const vor = ks.map((k) => [d[k], d[k + 1]]);
+                if (acker) for (const k of ks) [d[k], d[k + 1]] = [nul, Math.max(nul, d[k + 1])]; // weder Erde noch Pflaster
+                maler.call(this, stufe, f, c);
+                ks.forEach((k, q) => {
+                    if (acker) [d[k], d[k + 1]] = [vor[q][0], d[k + 1] === nul ? vor[q][1] : d[k + 1]];
+                    else if (vor[q][1] > nul) d[k + 1] = vor[q][1]; // der gemalte Acker bleibt stehen
+                });
+            };
+            let mutante;
+            try {
+                neuMalen();
+                mutante = messen();
+            } finally {
+                delete r._wegeKarteMale;
+            }
+            wk.siedlungen.splice(wk.siedlungen.findIndex((x) => x.plan === A) >>> 0, 1); // der Acker der Probe geht
+            r._stlWegeKeys.delete("__acker");
+            neuMalen();
+            messen(); // der Körper leert sich
+            return { basis, gesetz, mutante, platz: [pz.ex, pz.ez].map((x) => +(2 * x).toFixed(1)).join(" × ") };
+        })();
         // DIE MAUER IM STOFF DER WELT (mauer-im-stoff, Gebot 10): was die Mauer ZEICHNET, gelesen am Puffer ihres Satzes — nie am
         // Quelltext. (a) Kein Instanz-Pool der Kiste zeichnet Mauer oder Zaun (der Täter beim Namen: `siedlung-mauer inst×n`, der
         // weiße Stoff mit Instanz-Farbe, ohne Verband); (b) ihr Satz zeichnet im Bau-Stoff der Häuser: derselbe Stoff, den der
@@ -3710,7 +3949,8 @@ hauptLauf(async () => {
             // trees-Schicht), dazu jedes Stück ihrer Ausstattung (die Bauplan-Zeilen der Tafel `ORT_AUSSTATTUNG`: Stand, Grab,
             // Schild): das Band wandert mit dem Gesetz. Liegt Wasser am Ort, legt sie den Anleger — Steg und Boot, die Werke, die
             // das Gesetz des Anlegers nennt (`AnazhRealm.ANLEGER`, fahrzeug-gattung), nie eine Liste der Linse.
-            const stueckTyp = new Set([...Object.values(AnazhRealm.ORT_AUSSTATTUNG).map((Z) => Z.bauplan).filter(Boolean)]);
+            // (eine Zeile mit mehreren Bauplänen nennt sie in `bauplaene`: die Mühlen, je Form des Gesetzes einer)
+            const stueckTyp = new Set(Object.values(AnazhRealm.ORT_AUSSTATTUNG).flatMap((Z) => [Z.bauplan, ...(Z.bauplaene || [])]).filter(Boolean)); // prettier-ignore
             const anleger = AnazhRealm.ANLEGER ? [AnazhRealm.ANLEGER.steg, AnazhRealm.ANLEGER.boot] : [];
             res.c.allHaus = st.architectures
                 .slice(archBefore)
@@ -4127,6 +4367,7 @@ hauptLauf(async () => {
                         }
                     };
                     const takte = [];
+                    const warte = { n: 0 }; // der Zug, der auf den Spieler wartet (unten)
                     r._wegeRaeumen(); // die Flächen der Läufe davor
                     // je Takt die abgelaufene EINE Frist (der Null-Renderer baut sonst am Stück): der Schritt des Zugs trägt dann
                     // genau sein Pflicht-Stück — EINE Rate des Gangs oder EIN Haus (`_dorfZugSchritt`)
@@ -4148,9 +4389,49 @@ hauptLauf(async () => {
                                 for (pm.position.x += 2000; r._autoSettlementQueue;) r._tickAutoSettlement(pw);
                             r._wegeRaeumen();
                             takte.push({ ms: +(performance.now() - t0).toFixed(1), s });
-                            // steht der Spieler im Grund jedes offenen Slots (`_dorfZugSchritt`), geht er
                             const q = r._autoSettlementQueue;
-                            if (t && q && !q.gang && !s.haeuser) pm.position.x += 2000;
+                            // DER ZUG, DER AUF DEN SPIELER WARTET (ankunft-ruhe): nach dem ersten Takt des Zugs tritt der Spieler in
+                            // den Grund des letzten Slots der Reihe, der einen Grundriss trägt — der Zug hebt jedes andere Haus,
+                            // dann wartet er (`q.spielerSperrt`, `_dorfZugSchritt`)
+                            if (!voll && t === 1 && q && q.plan)
+                                for (let i = q.reihe.length - 1; i >= q.idx; i--) {
+                                    const sl = q.plan.slots[q.reihe[i]];
+                                    if (!sl || !r._grundrissVon(sl)) continue;
+                                    pm.position.set(q.origin.x + sl.x, pm.position.y, q.origin.z + sl.z);
+                                    Object.assign(warte, { slot: q.reihe[i], slots: q.plan.slots.length });
+                                    break;
+                                }
+                            // im Takt, in dem er wartet, liest die Linse die Leser der Ruhe: die Welt (`_weltOffen().dorf`, das
+                            // Warten jeder Linse und des Abdrucks) und den Term „dorf" des Rundblicks (`_weltbildLuecken`) — und
+                            // dieselbe Welt mit dem Zähler vor ankunft-ruhe (`stumm`: jeder Slot ab `q.idx` baut). Dann tritt der
+                            // Spieler aus dem Grund (die Sperre + 1 m), und das Haus hebt sich
+                            if (t && q && q.spielerSperrt) {
+                                const lies = () => {
+                                    let [luecke, satz] = [null, null];
+                                    try {
+                                        // der Häuser-Term (`ankunft.dorf-haeuser`); jede andere Lücke „dorf" (ein Akt hinter dem Zug) beim Namen
+                                        const L = r._weltbildLuecken(true).filter((l) => l.term === "dorf");
+                                        luecke = L.filter((l) => l.zeile[0] === "ankunft.dorf-haeuser").length;
+                                        satz = L.map((l) => l.satz).join(" · ");
+                                    } catch (e) {
+                                        luecke = `wirft: ${e.message}`;
+                                    }
+                                    return { dorf: r._weltOffen().dorf, luecke, satz };
+                                };
+                                if (!warte.n++) {
+                                    Object.assign(warte, lies(), { rest: q.plan.slots.length - q.idx, gang: !!q.gang });
+                                    const zurueck = leihe(r, { _dorfZugBaut: (z) => Math.max(0, z.plan.slots.length - z.idx) });
+                                    try {
+                                        warte.stumm = lies();
+                                    } finally {
+                                        zurueck();
+                                    }
+                                }
+                                const sl = q.plan.slots[q.reihe[q.idx]];
+                                const fp = r._grundrissVon(sl);
+                                const M = AnazhRealm.STRUCTURE_PLAYER_CLEAR_MARGIN;
+                                pm.position.set(q.origin.x + sl.x + (fp ? Math.hypot(fp.ex, fp.ez) : 0) + M + 1, pm.position.y, q.origin.z + sl.z); // prettier-ignore
+                            }
                         }
                     } finally {
                         for (const n of [...Object.keys(HAKEN), "_spawnSettlementSlot"]) delete r[n];
@@ -4162,8 +4443,10 @@ hauptLauf(async () => {
                             .map(([k, n]) => `${k} ${n}`)
                             .join(" · ")}`;
                     const lang = takte.map((_t, i) => i).sort((a, b) => takte[b].ms - takte[a].ms);
+                    warte.gebaut = takte.reduce((n, t) => n + (t.s.haeuser || 0), 0);
                     return {
                         takte: takte.length,
+                        warte,
                         haus: takte.findIndex((t) => t.s.haeuser),
                         mehr: takte
                             .map(zeile)
@@ -5072,6 +5355,22 @@ hauptLauf(async () => {
         sm.mauer >= 0.8 * sm.soll && sm.wirft && sm.natur && !eh.mauer,
         sm
     );
+    // DER BELAG SCHLÄGT DEN ACKER (markt-planum 5): Zellen des Platzes mit gemaltem Acker und Halme der Frucht dort (Soll 0); der
+    // Selbsttest: der Maler, in dem der Acker das Pflaster schlägt, fällt ROT
+    const ab = out.ackerBelag || {};
+    const [abb, abg, abm] = [ab.basis || {}, ab.gesetz || {}, ab.mutante || {}];
+    const mehr = (x) =>
+        `Zellen mit Acker ${x.zellen}, Strecken des Körpers auf Acker +${x.strecken - abb.strecken} (Halme +${x.halme - abb.halme}, Kämme +${x.kaemme - abb.kaemme}), auf dem Belag verweigert ${x.belag - abb.belag}`;
+    check(
+        `B: DER BELAG SCHLÄGT DEN ACKER — Platz ${ab.platz || "?"} m unter zwei Äckern eines Nachbar-Plans: ${mehr(abg)} gegen den Platz ohne sie (Soll 0)`,
+        abg.aecker > abb.aecker && abg.zellen === 0 && abg.strecken === abb.strecken && abg.belag > abb.belag,
+        ab
+    );
+    check(
+        "Selbst-Test B ACKER: der Maler, in dem der Acker das Pflaster schlägt, legt Acker und Körper auf den Platz — ROT beim Namen",
+        abm.zellen > 0 && abm.strecken > abb.strecken,
+        `Mutante: ${ab.fehlt || mehr(abm)}`
+    );
     // DIE MAUER IM STOFF DER WELT und DER LESER GEGEN DEN PUFFER (mauer-im-stoff): beide Zeilen mit ihrer Mutante
     const ms = out.mauerStoff || {};
     const mm = out.mauerMutant || {};
@@ -5427,6 +5726,23 @@ hauptLauf(async () => {
         "C-K5d Selbsttest: der Voll-Bau im Takt des Erwachens ist ROT",
         !!voll.mehr && voll.mehr.length > 0,
         (voll.mehr || []).join(" | ")
+    );
+    // DER ZUG, DER AUF DEN SPIELER WARTET (ankunft-ruhe): steht der Spieler im Grund seines letzten Slots, baut der Zug nicht — die
+    // Welt (`_weltOffen().dorf`) und der Häuser-Term des Rundblicks zählen ihn nicht; geht der Spieler, hebt sich das Haus. Eine
+    // andere Lücke „dorf" in diesem Takt ist ein Akt hinter dem wartenden Zug (er hält den EINEN Zug-Platz): sie steht beim Namen
+    const W = wach.warte || {};
+    const wz = (w) => `Welt dorf ${w.dorf} · Rundblick Häuser ${w.luecke}${w.satz ? ` (die Lücken „dorf“: ${w.satz})` : ""}`;
+    check(
+        "C-K5d: DER ZUG, DER AUF DEN SPIELER WARTET, BAUT NICHT — die Welt steht, das Haus hebt sich, wenn er geht",
+        W.n > 0 && W.dorf === 0 && W.luecke === 0 && W.gebaut === W.slots,
+        W.n > 0
+            ? `der Spieler im Grund von Slot ${W.slot} (${W.rest} offen, Gang ${W.gang}): ${wz(W)} · gehoben ${W.gebaut} von ${W.slots}`
+            : `LEER: der Zug wartete nie auf den Spieler (Slot ${W.slot}) — die Probe sähe den Täter nicht`
+    );
+    check(
+        "C-K5d Selbsttest: der Zähler, der jeden Slot ab q.idx zählt, hält die Welt offen (ROT)",
+        !!W.stumm && W.stumm.dorf > 0 && W.stumm.luecke > 0,
+        W.stumm ? `stumm: ${wz(W.stumm)}` : "der Zug wartete nie"
     );
     const mehrfach = (e) =>
         Object.entries(e.exporte)

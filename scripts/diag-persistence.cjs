@@ -589,6 +589,32 @@ const korpusEdits = (s) => {
     const b = Buffer.from(k.xyzr, "base64");
     return Array.from({ length: k.n }, (_, i) => [b.readDoubleLE(i * 32), b.readDoubleLE(i * 32 + 16)]);
 };
+// … und je Edit seine Bytes (x, y, z, r Float64 little-endian, Modus), in der Folge der Liste: ein Stand trägt keinen Stempel
+// (w, k), seine Liste IST die Folge (mp-folge, `editEinreihen` reiht Ungestempelte vor jeden gestempelten Edit)
+const korpusEditBytes = (s, ohneY) => {
+    const k = s.voxelEdits;
+    if (!k) {
+        return (s.worldMeta.voxelEdits || []).map((e) => {
+            const b = Buffer.alloc(32);
+            [e.x, ohneY ? 0 : e.y, e.z, e.r].forEach((v, j) => b.writeDoubleLE(v, j * 8));
+            return b.toString("hex") + (e.mode === "fill" ? 1 : 0);
+        });
+    }
+    const [b, m] = [Buffer.from(k.xyzr, "base64"), Buffer.from(k.modus, "base64")];
+    return Array.from({ length: k.n }, (_, i) => {
+        const e = Buffer.from(b.subarray(i * 32, i * 32 + 32));
+        if (ohneY) e.writeDoubleLE(0, 8);
+        return e.toString("hex") + ((m[i >> 3] >> (i & 7)) & 1);
+    });
+};
+// Schreibt der Kopf die Edits des alten Stands byte-gleich in ihrer Folge wieder? `dazu`: Edits, die der Kopf beim Laden setzte.
+// `umzug`: ein Stand eines alten Bodens — der Umzug (`_bodenUmzug`) setzt jedes y auf den neuen Grund (das Gesetz), x, z, r und
+// Modus bleiben Byte für Byte in derselben Folge (bis mp-folge 2 verglich die Linse das umgezogene y: 7 Stände ROT „ab Edit 0“)
+function korpusFolge(alt, kopf, umzug) {
+    const [a, b] = [korpusEditBytes(alt, umzug), korpusEditBytes(kopf, umzug)];
+    const i = a.findIndex((x, j) => x !== b[j]);
+    return { gleich: a.length > 0 && i < 0, n: a.length, erst: i, dazu: b.length - a.length };
+}
 function korpusSoll(k) {
     const s = korpusSave(k.ls);
     return {
@@ -684,6 +710,7 @@ async function korpusLauf(selbst, index = korpusIndex()) {
         ];
         z.soll = [s.bauten.length, s.edits.length, s.inventar.length];
         z.ganz = z.soll.every((x, j) => x > 0 && z.n[j] === x);
+        z.folge = korpusFolge(korpusSave(k.ls), kopf, ist.umzug);
         if (!k.kopf && !selbst && z.ganz && k.version === index.at(-1)) {
             const datei = path.join(KORPUS, ist.neu.version + ".json.br");
             const neu = { ...ist.neu, bauten: bauten.map((a) => a.id) };
@@ -722,6 +749,13 @@ function korpusUrteil(z, selbst, index) {
             name: `(V) Versions-Stufe ${STUFE}: ihr Stand steht im Korpus (bump-version.cjs)${ANTEIL && stufeIn >= 0 ? ` — er lädt im Anteil ${(stufeIn % ANTEIL.n) + 1}/${ANTEIL.n}` : ""}`,
             pass: stufeIn >= 0,
         },
+        zeile(
+            `(V) Korpus: der Kopf schreibt die Edits jedes Stands byte-gleich in ihrer Folge wieder (ohne Stempel w/k ist die Liste die Folge; ein Boden-Umzug setzt nur y) — ${z.reduce((s2, x) => s2 + x.folge.n, 0)} Edits, dazu ${z.reduce((s2, x) => s2 + x.folge.dazu, 0)}${z
+                .filter((x) => !x.folge.gleich)
+                .map((x) => ` · ${x.version} ab Edit ${x.folge.erst}`)
+                .join("")}, Stände`,
+            (x) => x.folge.gleich
+        ),
         zeile("(U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen", (x) => x.ganz && x.umzug, alt),
         zeile("(U) Gegenprobe: Stände desselben Bodens ziehen nicht um", (x) => !x.umzug, gleich),
         zeile("(W) Werke auf der Lichtung nach dem Reload, Stände", licht),
@@ -733,6 +767,11 @@ function korpusUrteil(z, selbst, index) {
                       `(V) SELBSTTEST: eine Migration ohne ${VERLUST.slice(0, 3).join(" · ")} wird ROT`,
                       (x) => !x.ganz,
                       selbst.slice(0, 3)
+                  ),
+                  zeile(
+                      "(V) SELBSTTEST: ohne worldMeta.voxelEdits schreibt der Kopf die Edits des Stands nicht wieder",
+                      (x) => !x.folge.gleich,
+                      selbst.slice(1, 2)
                   ),
                   zeile(
                       "(W) SELBSTTEST: der Räumer nach Stoff nimmt sie, Stände ohne die Werke",

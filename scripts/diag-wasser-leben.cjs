@@ -12,9 +12,13 @@
 //                   die nur ein Zweig rechnet (B7, das TSL-Leck); die offene See trägt Weißkappen nach dem Wind (B8: in der Flaute
 //                   keine, bei Wind 0,8 der Anteil des Gesetzes, Monahan) — die Kurve des Gesetzes trifft den Anteil an der Dünung
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
-//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit). Ohne Browser:
+//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit); am Mess-Ort
+//                   `ufer` ist der Fluss um 12:30 dunkler als der Himmel über ihm (B16, `wasserHimmel`, Luma 709 — im Holz
+//                   kienspan der Wand und im Holz des Geräts, Sommer und Frühling), sein Eis trägt nur den Schnee des Gesetzes
+//                   (B16 EIS: ohne Decke dunkler als unter Neuschnee). Ohne Browser:
 //                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
-//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster.
+//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster, B15 das Größenspektrum vom Plankton
+//                   bis zum Wal fällt mit −1 ±0,2 (Sheldon, 72 Säulen), der Faden und der Satz der Reise lesen es.
 //   U (Q7-Gestalt)  die Ufer-Farbe quer zum Fluss springt nie, Worker und Main färben gleich; der Schilf-Bezug springt nie (U3).
 //   K10 · K11 · W2  die Decke über trockenen Höhlen (Spieler, Kamera, Tier, Wagen lesen dort kein Wasser); der Wagen watet,
 //                   das Boot treibt ohne Nicken mit dem Grund, auch im Rand-Streifen des Sees.
@@ -33,6 +37,8 @@
 //                   dem Spiegel, in Ruhe auf ihm; der Automat ruht binnen Takten; die Wiese daneben fällt nie.
 //   G6 · G7 · G8    der Damm aus dem Verb (gelaende.K2 (b), (d)): stromauf steht der Stausee auf der Überlaufhöhe (±0,1 m),
 //                   stromab fließt der Fluss auf seinem Spiegel; der Fern-Ring trägt den Edit aus dem Faden und am neuen Anker (--bild).
+//   G9              der Halter der Hydro-Kacheln (wasser-halter): solange ein Wartender fragt (± 2 048 m, 150 m neben dem Fluss),
+//                   wirft der Räum-Gang keine Kachel seines Kastens, keine kommt zweimal, keine Frage findet eine Lücke.
 //   R (leben-formt-planet#2) der Hang unter dem Regen (--selftest, der Wirt in node): 12 h Sturm reißen den offenen Hang —
 //                   Abriss und Fuß in der EINEN Edit-Karte, `_rutschung` > 0 —, kein Wald geht, trocken geht nichts.
 //   R2              die Rutschung reist (gate:mp-sync (e)): je Rutschung EIN Feld-Akt „hang“, die Seite, die ihn empfängt,
@@ -47,7 +53,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 "use strict";
 const { fehlerText, statikServer, starteBrowser, nullRenderer, taeterFaelle, selbsttestEnde, pngDatei, argOpt, jsonKlon, stammLib, SELBSTTEST } = require("./lib/welt-boot.cjs");
-const { quellTeileVereinen, QUELL_KACHELN, WASSER_INSTALL } = require("./lib/wasser-linse.cjs");
+const { quellTeileVereinen, QUELL_KACHELN, WASSER_INSTALL, wasserHimmelMass } = require("./lib/wasser-linse.cjs");
 const { tslLecks } = require("./lib/shader-kosten.cjs");
 
 const SCHWELLE = {
@@ -72,6 +78,13 @@ const SCHWELLE = {
     sonneGrat: 0.2,
     // B10 DER SPIEGEL OHNE FELD: der Anteil der See-Texel im mittleren Drittel, die der Spiegel-Pass ohne stehendes Feld deckt
     spiegelDeckt: 0.9,
+    // B16 DAS WASSER UNTER DEM HIMMEL: so viele Pixel trägt jede Maske mindestens (640 × 360), sonst prüfte die Probe nichts
+    himmelPx: 500,
+    // B16 DAS EIS UNTER DEM GESETZ DES SCHNEES: unter diesem Anteil der Decke am Spiegel (das Band der Grenze, `_eisSchneeBand`)
+    // ist das Eis blank, und blankes Eis (Albedo 0,255 der Palette `eis` gegen 0,86 des Schnees) steht im Bild höchstens bei
+    // diesem Teil der Luma desselben Eises unter Neuschnee
+    eisSchnee: 0.5,
+    eisBlank: 0.9,
     schlieren: 50, // senkrechte Läufe ≥ 4 lit Pixel des Sturm-Regens allein auf Schwarz (640 × 360)
     neigung: 0.2, // (rechts − links) / (rechts + links) der diagonalen Lauf-Nachbarn quer zum Wind
     bankFels: 0.1, // Anteil der Bank-Profile (6 m ab der Wasserlinie), die steiler als der Fels des Boden-Gesetzes sind
@@ -656,6 +669,26 @@ function urteil(b) {
             const sp = g.spiegel;
             if (!(sp && sp.texel > 0)) rot("B10 LEER", sp || null);
             else if (!(sp.deckt >= S.spiegelDeckt)) rot("B10 OHNE FELD", sp);
+            // B16 DAS WASSER UNTER DEM HIMMEL (leben.wasser.bild#1): am Ufer bei Tag ist das Wasser im Bild dunkler als der Himmel
+            // über ihm — Fresnel wirft nur einen Teil des Himmels zurück, der Rest ist die Körper-Farbe; heller ist der weiße Spiegel
+            // — je Lage (`bei`: das Holz der Seite und die Jahreszeit); 10eafeca an der GTX 1060: kienspan Sommer 81 < 105 grün, das
+            // Bild des Spiels (Holz des Geräts, Frühling) trug den Wasser-Satz mit Luma 212
+            // — über tragendem Eis (`eis.tragend`, das Gesetz am Ort) zeigt das Bild kein Wasser: die Lage urteilt B16 nicht, sie
+            // steht in der Zeile; offenes Wasser muss mindestens eine Lage tragen
+            const lagen = Array.isArray(g.himmel) ? g.himmel : [];
+            const offen = lagen.filter((hi) => !(hi && hi.eis && hi.eis.tragend));
+            if (!offen.length) rot("B16 LEER", g.himmel || null);
+            for (const hi of offen)
+                if (!(hi && hi.wasserPx >= S.himmelPx && hi.himmelPx >= S.himmelPx)) rot("B16 LEER", hi || null);
+                else if (!(hi.wasser.luma < hi.himmel.luma)) rot(`B16 WASSER HELLER ALS HIMMEL (${hi.bei})`, hi);
+            // — über tragendem Eis trägt das Eis den Schnee, den das Gesetz am Spiegel hält (`eis.schnee`); hält es keinen, steht das
+            // Eis dunkler als sein Neuschnee (`neuschnee`, derselbe Schuss mit dem Schnee auf jedem Eis). fa543eef an der GTX 1060:
+            // das Ufer im Frühling, die Grenze 33,6 m über dem Meer, das Eis Luma 199,7 — der Neuschnee der Palette auf grünem Land
+            for (const hi of lagen.filter((x) => x && x.eis && x.eis.tragend))
+                if (!(Number.isFinite(hi.eis.schnee) && hi.wasser && hi.neuschnee && hi.wasserPx >= S.himmelPx))
+                    rot("B16 EIS LEER", hi);
+                else if (hi.eis.schnee < S.eisSchnee && !(hi.wasser.luma < S.eisBlank * hi.neuschnee.luma))
+                    rot(`B16 EIS TRÄGT DEN NEUSCHNEE (${hi.bei})`, hi);
             // B7 DAS TSL-LECK (scripts/lib/shader-kosten.cjs `tslLecks`): das Wasser-Programm liest keine Variable, die nur
             // ein Zweig rechnet; BLIND: kein Programm des Bogens gelesen
             if (!(g.fragmente > 0)) rot("B7 BLIND", g.fragmente);
@@ -691,6 +724,13 @@ function urteil(b) {
     else if (fehlt.length) v.push(`G8 FERNE: das Feld ${fehlt.map((k) => "ferne.ring." + k).join(", ")} fehlt`);
     else if (b.ferne && !(f.punkte >= 3 && f.anders === f.punkte && f.hubM >= 1 && f.faden === f.punkte))
         rot("G8 FERNE", f);
+    // G9 — DER HALTER DER HYDRO-KACHELN (wasser-halter): solange ein Wartender fragt, fällt keine Kachel seines Kastens, keine
+    // wird zweimal bestellt, keine Frage nach dem Strom findet eine Lücke
+    const h = b.halter;
+    if (h && (h.fehler || !(h.kasten >= 1))) v.push(`G9: ${h.fehler || "der Kasten trägt keine Kachel"}`);
+    else if (h && h.geworfen > 0) rot("G9 GEWORFEN", h);
+    else if (h && h.bestelltMax > 1) rot("G9 NEU BESTELLT", h);
+    else if (h && h.luecken > 0) rot("G9 LÜCKE", h);
     return v;
 }
 
@@ -821,6 +861,22 @@ function planktonUrteil(quelle, kern) {
     return { v, aus };
 }
 
+// DER PLANET-FADEN IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js mit denselben Kernen —
+// der EINE Leser seiner Quelle für B13 und B15; `quelle` wandelt den Text (die Mutante des Fadens), `kern` den tetrapoda-Kern.
+// → der Scope mit `planktonAmOrt`, oder null ohne die Funktion
+function planktonFaden(quelle, kern) {
+    const WB = require("./lib/welt-boot.cjs");
+    const vw = (quelle || ((x) => x))(WB.ausDatei("voxel-worker.js"));
+    const i = vw.indexOf("function planktonAmOrt(");
+    if (i < 0) return null;
+    const sb = WB.fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    sb.G = sb.__gelaendeCore;
+    sb.importScripts = () => {};
+    if (kern) sb.__tetrapodaCore = kern(sb.__tetrapodaCore);
+    require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+    return sb;
+}
+
 // B13 DAS NETZ (karte2.leben.wasser.netz#3, ohne Browser): der Fisch folgt der Primärproduktion — gelaende-core `planktonJahr`
 // trägt die Produktion der Säule (`pp`, gC m⁻² a⁻¹), tetrapoda `fischNetz` führt sie über die Stufen der Provinz (Ryther 1969:
 // 50 · 100 · 300 gC → 5 · 3 · 1,5 Stufen zu 10 · 15 · 20 %) zum Schwarm und zum Räuber; über 72 Säulen (8 Breiten × 3 Tiefen ×
@@ -865,14 +921,9 @@ function netzUrteil(quelle, kern) {
     if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
     // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
     // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
-    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
-    const i = vw.indexOf("function planktonAmOrt(");
-    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    const sb = planktonFaden(quelle);
+    if (!sb) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
     else {
-        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
-        sb.G = sb.__gelaendeCore;
-        sb.importScripts = () => {};
-        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
         const K = { neigungRad: 0.4091, g: 9.80665 };
         const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
         const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
@@ -881,6 +932,69 @@ function netzUrteil(quelle, kern) {
         if (!(nah(o) && nah(a) && a.fisch.schwarmG >= 100 * o.fisch.schwarmG))
             v.push(`der Planet-Faden ohne Netz: \`planktonAmOrt\` sagt Schwarm ${aus.faden.offen} (offen) / ${aus.faden.auf} g/m² (Auftrieb) — nicht das Netz seiner Produktion ${o.ppGC} / ${a.ppGC} gC`);
     }
+    return { v, aus };
+}
+
+// B15 DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, ohne Browser): tetrapoda `fischSpektrum` trägt jede Säule mit Produktion
+// in Klassen vom Phytoplankton der Mischschicht (gelaende-core `planktonJahr` .phytoC) bis zum Wal; das normalisierte Biomasse-
+// Spektrum (Biomasse ÷ Breite der Klasse über der Masse, log-log) fällt an jeder der 72 Säulen mit −1 ±0,2 (Sheldon et al. 1972),
+// an der Stufe des Schwarms trägt es dessen Biomasse (`fischNetz` schwarmG); der Planet-Faden (`planktonAmOrt` → `spektrum`, im vm)
+// antwortet mit demselben Spektrum, der Satz der Reise auf das Meer liest es. `quelle` (ein Wandel von Stamm und Faden) die
+// Mutanten „der Faden ohne Spektrum“ und „der Satz ohne Spektrum“, `kern` „eine Größenklasse“ und „die Kette ohne Verlust“.
+// → die Abweichungen beim Namen
+function nbssSteigung(S) {
+    const q = Math.sqrt(S.ppmr);
+    const X = S.klassen.map(([m]) => Math.log10(m));
+    const Y = S.klassen.map(([m, b]) => Math.log10(b / (m * (q - 1 / q))));
+    const mx = X.reduce((a, x) => a + x, 0) / X.length;
+    const my = Y.reduce((a, x) => a + x, 0) / Y.length;
+    let [sxy, sxx] = [0, 0];
+    X.forEach((x, k) => ((sxy += (x - mx) * (Y[k] - my)), (sxx += (x - mx) ** 2)));
+    return sxx > 0 ? sxy / sxx : NaN;
+}
+function spektrumUrteil(quelle, kern) {
+    const K0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    const G = K0.__gelaendeCore;
+    const T = kern ? kern(K0.__tetrapodaCore) : K0.__tetrapodaCore;
+    const v = [];
+    const F = T.FISCH_GESETZ;
+    if (typeof T.fischSpektrum !== "function" || !(F && F.spektrum))
+        return { v: ["tetrapoda-core trägt kein Spektrum (fischSpektrum / FISCH_GESETZ.spektrum fehlt) — eine Größenklasse im Wasser"] };
+    const RAD = Math.PI / 180;
+    const st = [];
+    let kurz = null;
+    for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
+        for (const t of [100, 1000, 3682])
+            for (const z of [0, 0.5 / 30, 1 / 30]) {
+                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const S = J.pp > 0 ? T.fischSpektrum(J.pp, J.phytoC, F) : null;
+                if (!S) continue;
+                const k = S.klassen;
+                if (!kurz && !(k.length >= 4 && k[0][0] <= 1e-6 && k[k.length - 1][0] * Math.sqrt(S.ppmr) >= F.spektrum.walG)) kurz = { b, t, z, n: k.length, von: k[0][0], bis: k[k.length - 1][0] };
+                st.push(nbssSteigung(S));
+            }
+    const aus = { saeulen: st.length, min: Math.min(...st), max: Math.max(...st), median: rang(st.slice().sort(aufsteigend)) };
+    if (st.length < 50) v.push(`das Spektrum steht an ${st.length} von 72 Säulen (Soll ≥ 50)`);
+    if (kurz) v.push(`das Spektrum reicht nicht vom Plankton bis zum Wal: ${kurz.n} Klassen von ${kurz.von.toPrecision(2)} bis ${kurz.bis.toPrecision(2)} g (Breite ${kurz.b}°, Säule ${kurz.t} m)`);
+    const raus = st.filter((x) => !(Math.abs(x + 1) <= 0.2));
+    if (raus.length) v.push(`das Spektrum fällt nicht mit −1 ±0,2: an ${raus.length} von ${st.length} Säulen, Steigung ${aus.min.toFixed(3)} … ${aus.max.toFixed(3)} (Sheldon 1972)`);
+    // an der Stufe des Schwarms (der offene Ozean: 5 Stufen) trägt das Spektrum die Biomasse des Netzes
+    const J5 = G.planktonJahr(0, 0.4091, 100, 0, 9.80665);
+    const S5 = T.fischSpektrum(J5.pp, J5.phytoC, F);
+    const N5 = T.fischNetz(J5.pp, F);
+    if (S5 && Number.isInteger(N5.stufen) && S5.klassen[N5.stufen] && !(Math.abs(S5.klassen[N5.stufen][1] - N5.schwarmG) <= 0.01 * N5.schwarmG))
+        v.push(`das Spektrum ohne den Schwarm: Klasse ${N5.stufen} trägt ${S5.klassen[N5.stufen][1].toPrecision(3)} g/m², das Netz ${N5.schwarmG.toPrecision(3)}`);
+    // der Planet-Faden IM FADEN (vm, wie B13): `planktonAmOrt` antwortet mit dem Spektrum seiner Säule
+    const sb = planktonFaden(quelle, kern);
+    if (sb) {
+        const o = sb.planktonAmOrt(0.7, { neigungRad: 0.4091, g: 9.80665 }, 3682, 0);
+        const J = G.planktonJahr(0.7, 0.4091, 3682, 0, 9.80665);
+        const S = T.fischSpektrum(J.pp, J.phytoC, F);
+        const gleich = o.spektrum && S && o.spektrum.klassen.length === S.klassen.length && o.spektrum.klassen.every(([m, b], k) => Math.abs(m / S.klassen[k][0] - 1) < 1e-3 && Math.abs(b / S.klassen[k][1] - 1) < 1e-3);
+        aus.faden = o.spektrum ? o.spektrum.klassen.length : 0;
+        if (!gleich) v.push(`der Planet-Faden ohne Spektrum: \`planktonAmOrt\` antwortet mit ${o.spektrum ? o.spektrum.klassen.length + " Klassen" : "keinem"} (das Gesetz: ${S ? S.klassen.length : 0})`);
+    } else v.push("der Planet-Faden ohne Spektrum: voxel-worker trägt kein `planktonAmOrt`");
+    if (stammLib.fehlt("chatSystemPatterns", /pl\.spektrum\b/, quelle)) v.push("der Satz ohne Spektrum: die Reise auf das Meer liest `spektrum` nicht");
     return { v, aus };
 }
 
@@ -1055,6 +1169,8 @@ function selbsttest() {
             stromab: [6, 12].map((d) => ({ d, wasser: 24.63, fluss: 24.63 })),
         },
         ferne: { saeulen: 21, ring: { punkte: 5, anders: 5, hubM: 2.84, faden: 5 } },
+        // am Fluss −258 | −1133 mit dem Halter (main 9551b2fb + wasser-halter): 20 s gefragt, nichts fiel
+        halter: { kasten: 8, reichweiteM: 1280, stromS: 7.05, luecken: 0, geworfen: 0, bestelltMax: 1 },
         koerper: {
             hinein: { tiefGeerdet: 0, augenUnterGeerdet: 0, maxTiefeGeerdetM: 0, schwimmFrames: 400 },
             lage: { fussUnterSpiegelP50: 1.2, sollFussUnterSpiegel: 1.224, augenUnter: 0 },
@@ -1115,6 +1231,13 @@ function selbsttest() {
             kamm: { ruhig: { hellAnteil: 0, pixel: 147456 }, sturm: { hellAnteil: 0.024, pixel: 147456 } },
             sonne: { frei: 40, grat: 1 },
             spiegel: { deckt: 1, texel: 30000 },
+            himmel: ["kienspan sommer", "geraet sommer", "geraet fruehling"].map((bei, i) =>
+                Object.assign(
+                    { bei, wasserPx: 9000, himmelPx: 20000, wasser: { luma: 80, satt: 0.2 }, himmel: { luma: 160, satt: 0.3 } },
+                    // der Frühling am Ufer: tragendes Eis ohne Schnee des Gesetzes, das blanke Eis unter seinem Neuschnee
+                    i === 2 ? { eis: { tragend: true, schnee: 0 }, wasser: { luma: 120, satt: 0.1 }, neuschnee: { luma: 200, satt: 0.1 } } : {}
+                )
+            ),
         },
     };
     gut.ueberall = [1, 2, 3, 4, 5].map((i) => ({ ort: [i * 900, i * 700], ...gut.mutation }));
@@ -1306,6 +1429,21 @@ function selbsttest() {
         // B10 an main 7e73426e: der Pass erkannte Wasser nur im Feld — ohne Feld deckte er die See zu 0, die Bucht las den Himmel
         ["B10 OHNE FELD", ["bild.spiegel.deckt=", 0]],
         ["B10 LEER", ["bild.spiegel=", null]],
+        // B16 der Täter des Briefs (ufer, WebGPU, 12:30): der Fluss ein weißer Spiegel über dem blauen Himmel
+        ["B16 WASSER HELLER ALS HIMMEL (geraet sommer)", ["bild.himmel.1.wasser.luma=", 212]],
+        // B16 an fa543eef (GTX 1060): das Ufer im Frühling trug den Neuschnee der Palette, wo das Gesetz keinen Schnee hält
+        ["B16 EIS TRÄGT DEN NEUSCHNEE (geraet fruehling)", ["bild.himmel.2.wasser.luma=", 199.7]],
+        // vor dem Schnitt: kein Band des Schnees (`_eisSchneeBand`), kein Schuss unter Neuschnee
+        ["B16 EIS LEER", ["bild.himmel.2.neuschnee=", null]],
+        ["B16 EIS LEER", ["bild.himmel.2.eis.schnee=", null]],
+        ["B16 LEER", ["bild.himmel=", null]],
+        ["B16 LEER", ["bild.himmel=", []]],
+        ["B16 LEER", ["bild.himmel.1.himmelPx=", 0]],
+        // nur Eis im Blick: keine Lage trägt offenes Wasser — die Linse prüfte nichts
+        [
+            "B16 LEER",
+            ["bild.himmel=", ["kienspan", "geraet"].map((bei) => ({ bei, wasserPx: 9000, himmelPx: 9000, eis: { tragend: true } }))],
+        ],
         // F3 an der Basis 25f53923: 720 Punkte über dem Spiegel bis 0,76 m, in Ruhe 397 daneben, Ruhe nach 620 Takten
         ["G2 ÜBER DEM SPIEGEL", ["graben.graeben.0", { ueber: 720, ueberM: 0.76 }]],
         ["G3 ZWEITE FLÄCHE", ["graben.graeben.1", { abseits: 397, abseitsM: 0.79 }]],
@@ -1320,6 +1458,12 @@ function selbsttest() {
         ["G8 FERNE", ["ferne.ring", { anders: 0, hubM: 0, faden: 0 }]],
         // z43/z44: der Ferne-Teil lieferte Felder, die es nicht gab — die Wand nennt das fehlende beim Namen
         ["G8 FERNE: das Feld ferne.ring.faden fehlt", ["ferne.ring.faden"]],
+        // der Täter am main 9551b2fb ohne den Halter: der Räum-Gang warf die Reihe z = −2 dreimal, jede kam zweimal, fünf Fragen
+        // fanden die Lücke (20 s; in 60 s neunmal, 4 · 3 · 5-mal bestellt)
+        ["G9 GEWORFEN", ["halter", { geworfen: 3, bestelltMax: 2, luecken: 5 }]],
+        ["G9 NEU BESTELLT", ["halter", { bestelltMax: 2 }]],
+        ["G9 LÜCKE", ["halter.luecken=", 5]],
+        ["G9: der Kasten trägt keine Kachel", ["halter.kasten=", 0]],
         ["B6 HASH", ["hashSin=", hashSin(HASH_ALT)]],
         // DIE TEILE: die Quell-Probe in Seiten nebeneinander — ein Teil mit anderen Kacheln bricht beim Namen, ein
         // trockener Ursprung in nur EINEM Teil bleibt rot im Ganzen
@@ -1374,6 +1518,38 @@ function selbsttest() {
         console.log(`  ${ok ? "✅" : "❌"} B8 KURVE an der Quelle: ${k.join(" · ") || "q(W) trägt W"} · Mutante fest 0,3 → ${m[0] || "blieb grün"}`);
         if (!ok) fehler.push("B8 KURVE: " + (k[0] || "die Mutante fiel nicht"));
     }
+    // B16 DIE MASKE (ohne Browser): drei gestellte Schüsse 8 × 8 — oben Himmel, links davor ein Baum, unten Boden (B), darin der Fluss
+    // (A ≠ B); D ohne die Kuppel (der Himmel schwarz). Die Maske zählt den Fluss und nur den freien Himmel; der weiße Spiegel fällt;
+    // der Schuss unter Neuschnee (N) zählt über DERSELBEN Maske des Flusses
+    {
+        const [W, H] = [8, 8];
+        const bild = (f) => Uint8Array.from({ length: W * H * 4 }, (_, i) => (i % 4 === 3 ? 255 : f((i >> 2) % W, Math.floor((i >> 2) / W), i % 4))); // prettier-ignore
+        const himmelRgb = [110, 150, 220],
+            boden = [90, 80, 60],
+            baum = [30, 60, 30];
+        const grund = (x, y, k) => (y < 4 ? (x === 0 ? baum[k] : himmelRgb[k]) : boden[k]);
+        const B = bild(grund);
+        const D = bild((x, y, k) => (y < 4 && x !== 0 ? 0 : grund(x, y, k)));
+        const mit = (wf) => bild((x, y, k) => (y >= 5 ? wf[k] : grund(x, y, k)));
+        const dunkel = wasserHimmelMass(mit([40, 60, 70]), B, D, W, H);
+        const weiss = wasserHimmelMass(mit([235, 235, 235]), B, D, W, H);
+        const eis = wasserHimmelMass(mit([120, 120, 120]), B, D, W, H, mit([235, 235, 235]));
+        const ok =
+            eis.wasserPx === 24 &&
+            eis.wasser.luma === 120 &&
+            eis.neuschnee.luma === 235 &&
+            !("neuschnee" in dunkel) &&
+            dunkel.wasserPx === 24 &&
+            dunkel.himmelPx === 28 &&
+            dunkel.himmel.rgb.join() === himmelRgb.join() &&
+            dunkel.wasser.luma < dunkel.himmel.luma &&
+            !(weiss.wasser.luma < weiss.himmel.luma) &&
+            weiss.wasser.satt === 0;
+        console.log(
+            `  ${ok ? "✅" : "❌"} B16 DIE MASKE: Fluss ${dunkel.wasserPx} Pixel · freier Himmel ${dunkel.himmelPx} (der Baum fällt heraus) · dunkler Fluss Luma ${dunkel.wasser.luma} < Himmel ${dunkel.himmel.luma} · der weiße Spiegel ${weiss.wasser.luma} fällt · das blanke Eis ${eis.wasser.luma} unter Neuschnee ${eis.neuschnee.luma} auf ${eis.wasserPx} Pixeln`
+        );
+        if (!ok) fehler.push("B16 DIE MASKE: " + JSON.stringify({ dunkel, weiss, eis }));
+    }
     // B11 STREICHLÄNGE an der Quelle (ohne Browser): der Kern misst die Streichlänge, der Stoff trägt ihr Band, beide Blätter lesen
     // sie — die Mutante „Fetch ohne Wirkung" (der Seegang mit der Wind-Zeile allein, `.mul(windF)`) fällt beim Namen
     {
@@ -1416,6 +1592,20 @@ function selbsttest() {
         const ok = !p.v.length && m.v.some((x) => x.startsWith("der Lauf ohne Zug")) && f.v.some((x) => x.startsWith("kein Zug in seinem Monat")); // prettier-ignore
         console.log(`  ${ok ? "✅" : "❌"} B14 ZUG an der Quelle: ${p.v.join(" · ") || `Lachs im Monat ${p.aus.lachs} (Feld 6,7), Wal am Futtergrund ${p.aus.walPol} (3,3), in den Tropen ${p.aus.walTropen} (10,8)`} · Mutante Lauf ohne Zug → ${m.v.find((x) => x.startsWith("der Lauf ohne")) ? "ist ROT" : "blieb grün"} · Mutante Zug ohne Jahreszeit → ${f.v.find((x) => x.startsWith("kein Zug")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B14 ZUG: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B15 SPEKTRUM an der Quelle (ohne Browser): vom Plankton bis zum Wal, Steigung −1 ±0,2 an 72 Säulen, der Faden und der Satz
+    // lesen es — die Mutanten „eine Größenklasse“, „die Kette ohne Verlust“, „der Faden ohne Spektrum“, „der Satz ohne Spektrum“
+    {
+        const p = spektrumUrteil();
+        const eine = spektrumUrteil(null, (T) => Object.assign({}, T, { fischSpektrum: () => ({ klassen: [[300, 1]], ppmr: 10, zelleUm: 0 }) }));
+        const verlust = spektrumUrteil(null, (T) => Object.assign({}, T, { FISCH_GESETZ: Object.assign({}, T.FISCH_GESETZ, { netz: Object.assign({}, T.FISCH_GESETZ.netz, { provinzen: ((T.FISCH_GESETZ.netz || {}).provinzen || []).map((q) => [q[0], q[1], 1, q[3]]) }) }) })); // prettier-ignore
+        const faden = spektrumUrteil((t) => t.replace(/spektrum: S &&/g, "spektrum: null &&"));
+        const satz = spektrumUrteil((t) => t.replace(/pl\.spektrum\b/g, "pl.spektrumNie"));
+        const fiel = (u, w) => u.v.some((x) => x.startsWith(w));
+        const ok = !p.v.length && fiel(eine, "das Spektrum reicht nicht") && fiel(verlust, "das Spektrum fällt nicht") && fiel(faden, "der Planet-Faden ohne Spektrum") && fiel(satz, "der Satz ohne Spektrum"); // prettier-ignore
+        const m = (u, w) => (fiel(u, w) ? "ist ROT" : "blieb grün");
+        console.log(`  ${ok ? "✅" : "❌"} B15 SPEKTRUM an der Quelle: ${p.v.join(" · ") || `Steigung ${p.aus.min.toFixed(3)} … ${p.aus.max.toFixed(3)} (Median ${p.aus.median.toFixed(3)}) über ${p.aus.saeulen} Säulen, der Faden ${p.aus.faden} Klassen`} · Mutante eine Größenklasse → ${m(eine, "das Spektrum reicht nicht")} · Mutante Kette ohne Verlust → ${m(verlust, "das Spektrum fällt nicht")} · Mutante Faden ohne Spektrum → ${m(faden, "der Planet-Faden ohne Spektrum")} · Mutante Satz ohne Spektrum → ${m(satz, "der Satz ohne Spektrum")}`); // prettier-ignore
+        if (!ok) fehler.push("B15 SPEKTRUM: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
     // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)
@@ -1461,8 +1651,24 @@ function selbsttest() {
             },
         });
         const mr2 = reist ? null : hangReistUrteil(sturm, trocken, ohneGrund);
-        const okR2 = !reist && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "");
-        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte; jeder Akt zweimal: nichts"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
+        // R2 DIE LAGE DER SEITE (heil-mp-akte, gate:mp-sync (e) „edits VERSCHIEDEN“ bei gleicher Zahl): B trägt eine andere Lage als
+        // A — die Fläche 0,5 m höher, wie unter einem Erdbau eines Orts oder einer Hydro-Kachel, die nur B schon trägt — und
+        // empfängt dieselben Akte; die Rutschung misst auf Saat, Gesetz und Edit-Karte, B trägt A's Edit-Karte Byte für Byte.
+        // Die Mutante: die Rutschung misst auf der Lage der Seite (`_voxelSurfaceY`, main bis heil-mp-akte) → ZWEI WELTEN
+        const lageB = (w) => Object.assign(Object.create(w), { _voxelSurfaceY: (x, z) => w._voxelSurfaceY(x, z) + 0.5 });
+        const anders = hangLauf({ regen: 0, fremd: sturm.gesandt, mutiere: lageB });
+        const lage0 = reist ? null : hangReistUrteil(sturm, anders);
+        const lage = lage0 && "LAGE DER SEITE: B mit 0,5 m anderer Fläche — " + lage0 + " — Täter `_hangRutscht`: die Rutschung misst auf der Lage der Seite (`_voxelSurfaceY`), nie auf Saat und Edit-Karte"; // prettier-ignore
+        const flaecheSeite = (w) => {
+            const m = lageB(w);
+            m._terrainSaatY = function (x, z, d, aus) {
+                return aus ? w._terrainSaatY(x, z, d, aus) : this._voxelSurfaceY(x, z);
+            };
+            return m;
+        };
+        const mr3 = reist ? null : hangReistUrteil(sturm, hangLauf({ regen: 0, fremd: sturm.gesandt, mutiere: flaecheSeite }));
+        const okR2 = !reist && !lage && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "") && /^ZWEI WELTEN/.test(mr3 || "");
+        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || lage || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte, auch mit 0,5 m anderer Lage; jeder Akt zweimal: nichts"} · Mutante Fläche der Seite → ${mr3 || "blieb grün"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
         if (!okR2) fehler.push("R2 HANG reist (_hangTakt · _feldAkt „hang“ · _hangWirkt): " + (reist || "die Mutante fiel nicht"));
         const m1 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangDeckung: () => 0 }), deckel: 12 }), null);
         const m2 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangTakt: () => false }) }), null);
@@ -1590,6 +1796,33 @@ async function lauf() {
             befund.ferne = await page.evaluate(
                 async () => window.__wasserDamm({ fluss: (await window.__wasserOrte({})).fluss, ferne: true })
             );
+            // B16: der Fluss am Mess-Ort `ufer` gegen den Himmel über ihm, 12:30, Auge 1,7 m (`__wasserHimmel`) — zuletzt (die
+            // Bühne hält Uhr, Wetter und Saison bis zum Ende der Seite). Erst im Holz kienspan dieser Seite, dann in einer Seite mit
+            // dem Holz des Geräts (ohne Wort, wie das Spiel startet; 960 × 540 wie `werkbank bild`) im Sommer und im Frühling: an
+            // 10eafeca maß kienspan das Wasser grün, das Bild des Spiels am selben Ort (`bild:ufer@0.52`) trug es weiß
+            const UFER = require("../spec/profiband/haushalt.json").messorte.find((m) => m.id === "ufer");
+            const AUSGABE = require("./lib/ausgabe-aufnahme.cjs").AUSGABE_INSTALL;
+            const amUfer = (pg, saison) =>
+                pg.evaluate((o) => window.__wasserHimmel(o), {
+                    spieler: UFER.spieler,
+                    blick: UFER.blick,
+                    spiegel: UFER.beleg.spiegel,
+                    uhr: 0.52,
+                    saison,
+                });
+            await page.evaluate(AUSGABE);
+            befund.bild.himmel = [Object.assign(await amUfer(page, "sommer"), { bei: "kienspan sommer" })];
+            const geraet = await browser.newPage();
+            try {
+                await geraet.setViewport({ width: 960, height: 540 });
+                await server.zeige(geraet, 120000, "index.html");
+                await wasserDa(geraet, true);
+                await geraet.evaluate(AUSGABE);
+                for (const saison of ["sommer", "fruehling"])
+                    befund.bild.himmel.push(Object.assign(await amUfer(geraet, saison), { bei: "geraet " + saison }));
+            } finally {
+                await geraet.close();
+            }
             for (const k of ["png60", "png3600", "pngKammRuhig", "pngKammSturm"]) {
                 if (ordner && befund.bild[k]) {
                     fs.mkdirSync(ordner, { recursive: true });
@@ -1672,6 +1905,9 @@ async function lauf() {
                         }),
                     ORTE
                 );
+            // G9 nach den Proben am Meer (sie taktet die Welt 400-mal, die Gezeit der Küste liefe sonst vor E5 und K5 weiter — dort
+            // stand das Meer trocken): der Halter der Hydro-Kacheln am Fluss des Damms
+            if (soll("halter")) befund.halter = await page.evaluate((f) => window.__wasserHalter({ fluss: f }), ORTE.fluss);
             // ganz zuletzt (sie schneiden und schütten die Welt): der Graben am Fluss (F3), 60 m stromab der Damm (gelaende.K2)
             if (soll("graben")) {
                 await page.evaluate((f) => window.__wasserStrom([f.x, f.z], 0.6), ORTE.fluss);
@@ -1698,11 +1934,20 @@ async function lauf() {
         console.log(JSON.stringify(befund, null, 1));
         // die Zahlen von B8 und B9 vor dem Urteil (der Probe-Post trägt die letzten Zeilen, nie das JSON)
         const [k, so, sp] = [befund.bild && befund.bild.kamm, befund.bild && befund.bild.sonne, befund.bild && befund.bild.spiegel];
+        const lagen = (befund.bild && Array.isArray(befund.bild.himmel) && befund.bild.himmel) || [];
         if (k || so || sp)
             console.log(
-                `\n  ${v.some((x) => /^B(8|9|10)/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
+                `\n  ${v.some((x) => /^B(8|9|10|16)/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
                     ` · B9 Glanz der Zenit-Sonne: frei ${so ? so.frei : "–"} · hinter dem Grat ${so ? so.grat : "–"} (Luma-Mittel der Mitte)` +
-                    ` · B10 Spiegel ohne Feld: deckt ${sp ? sp.deckt : "–"} der See`
+                    ` · B10 Spiegel ohne Feld: deckt ${sp ? sp.deckt : "–"} der See` +
+                    lagen
+                        .map(
+                            (hi) =>
+                                ` · B16 Ufer 12:30 ${hi.bei} (Holz ${hi.holz || "–"}${hi.eis && hi.eis.tragend ? `, EIS trägt ab ${hi.eis.traegtAbM} m, Schnee des Gesetzes ${hi.eis.schnee ?? "–"} ab ${hi.eis.schneeAbM ?? "–"} m, unter Neuschnee Luma ${hi.neuschnee ? hi.neuschnee.luma : "–"}` : ""}): Wasser Luma ${hi.wasser ? hi.wasser.luma : "–"} · Sättigung ${hi.wasser ? hi.wasser.satt : "–"}` +
+                                ` gegen Himmel ${hi.himmel ? hi.himmel.luma : "–"} · ${hi.himmel ? hi.himmel.satt : "–"}` +
+                                ` (${hi.wasserPx ?? "–"} · ${hi.himmelPx ?? "–"} Pixel${hi.fehler ? ", " + hi.fehler : ""})`
+                        )
+                        .join("")
             );
         // in der CI auch als Annotation (die Check-Run-API trägt sie ohne Log-Rechte): K16 — das Bild war dort rot
         // und lokal grün, der Täter stand nur im Log

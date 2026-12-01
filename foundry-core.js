@@ -89,6 +89,9 @@ const SEASON = {
 //   wueste   der kahle Grund des heißen, trockenen Orts, Ocker-Sand (0,40; Wüsten-Albedo 0,35-0,45) — die Reise liest ihn
 //            (gelaende-core `kahlGrund`); die Wiesen-Wache (g − (r+b)/2) liest ihn als nicht-grün (−0,026), anders als den
 //            Strand-Sand (+0,040): auf ihm steht kein Halm
+//   eis      das blanke Eis des Sees ohne Schnee (0,255): im Band des gemessenen Seeeises (Bolsenga 1969, Große Seen: klares
+//            Eis 0,10, Schnee-Eis 0,46) — der Körper des tragenden Eises, wo das Gesetz des Schnees (`schnee` am Versatz der
+//            Welt) keine Decke hält; die Decke selbst ist `schnee` (stamm `_wasserBlick`)
 const PORTAL_GROUND = {
     lit: 0x735a3c,
     mead: 0x55632f,
@@ -108,6 +111,7 @@ const PORTAL_GROUND = {
     // die erstarrte Lava (stoffe.K3-2, die Kruste im Boden-Stoff der Welt): Basaltglas der Pahoehoe-Kruste, fast neutral,
     // linear Y 0,055 (frische Basalt-Ströme 0,05–0,08) — `basalt` oben ist das Glut-Gestein des Felds (rotbraun, Y 0,04)
     kruste: 0x45423f,
+    eis: 0x7f8c96,
 };
 
 const PORTAL_SKY = {
@@ -644,12 +648,19 @@ const PORTAL_RENDER_CONFIG = {
             // Der Waldboden (04.10.): die Nah-Streu zeichnet je Gestalt × Stufe × Stoff EINEN Befehl — zwei Gestalten
             // tragen die Massen-Arten (Farn · Schilf · Blume, der Klon fiele im Teppich auf), eine die amorphen und
             // seltenen (Gestrüpp · Totholz · Stumpf · Geröll · Karst); '*' = 16 hätte jede Art 16-fach gezeichnet.
-            // buche 2 wie die Laubbäume, die sie ersetzt.
+            // buche 2 wie die Laubbäume, die sie ersetzt. Die Erle 1 (landmarken-9 8): sie steht in der Nische, die bis
+            // landmarken-9 7 die Weide für sie trug (der nasse Saum, `_waldDart` baum_erle), und erbt deren Zahl — mit 2 trug sie
+            // 2 Bestand-Gestalten und den Solitär (`_solitaerVon`), drei Körper je Stufe, die der Cache ohne Leser räumt und der
+            // Faden neu baut (Fall-Wächter, 2 Kerne allein: 77 Aufträge · 232 s Worker gegen 1 · 12 s der Weide; die Probe
+            // 610 s → 772 s, mit 1 Gestalt 631 s). Die Gattung trennt ihre Gestalt (Höhe, Schaft, Eikegel), nicht die Zahl
+            // ihrer Individuen; die Krone (FOREST_PACK.crown erle 3,65 m statt der Weide 5,65 m) trägt ihr Maß und ihren Bestand.
             gestalten: {
                 eiche: 2,
                 fichte: 2,
                 birke: 2,
                 tanne: 2,
+                kiefer: 2,
+                erle: 1,
                 weide: 1,
                 mammut: 1,
                 strauch: 1,
@@ -706,6 +717,8 @@ const PORTAL_RENDER_CONFIG = {
             weide: 2.75,
             tanne: 4.26,
             fichte: 4.85,
+            kiefer: 4.85,
+            erle: 4.03,
             mammut: 4.31,
             buche: 4.0,
             karst: 2.4,
@@ -4769,6 +4782,49 @@ const PRESETS = {
         s: { api: 0.9, delta: 2.1, slim: 0.74, trop: 0.05, leaf: 0.78 },
         ph: { hoeheM: 26.9, krone: "tanne" }, // Welt-Maß (K20): Weißtanne im Bestand (30–50 m)
     },
+    // DIE GATTUNG TRÄGT IHRE GESTALT (landmarken-9, leben.pflanzen.arten#1): bis hier zeichnete die Welt ihre Kiefer als Fichte und
+    // ihre Erle als Trauerweide (stamm STREU_NAMEN) — im Blind-Test der Gattung (Radeon, main 0318bc05) las man 4 von 7 Kiefern als
+    // Tanne, 4 von 7 Erlen als Hasel. Je Gattung das trennende Merkmal als Maß mit Quelle — das Band des Koordinators
+    // (leben.pflanzen.arten#1, 29.11.: European Atlas of Forest Tree Species 2016 [ATL],
+    // Tallo-Datenbank Jucker et al. 2022 [TALLO, Europa, Q25·Median·Q75], Gort et al. 2010 Tab. IV [GORT]); Pretzsch 2009 für die
+    // Form des Kronen-Mantels (die Exponenten UNGEPRÜFT).
+    // Die Waldkiefer (Pinus sylvestris): die Lichtbaumart astet sich früh ab — kahler Schaft, oben rot-orange, unten braun-grau
+    // tief rissig [ATL]; der Kronenansatz bei 0,57–0,62 der Höhe, die Kronenlänge 0,38–0,43 (`kroneBestand` 0,4) [GORT]; die
+    // Kronenbreite ÷ Höhe 0,16 · 0,21 · 0,29 [TALLO] (Krone 3,2 m auf 23,4 m: 0,27), h ÷ d 55 · 74 · 93 [TALLO] (schlank 70);
+    // gewölbt statt spitz (`krone: "kiefer"`, der Mantel ein Paraboloid: FOREST_PACK.kronenForm), Äste 36–44° ab der Senkrechten
+    // [GORT] (trop < 0, kaum hängend), Nadeln paarig 5–7 cm, blau- bis graugrün [ATL]. Höhe im Mittel 23–27 m [ATL].
+    kiefer: {
+        kind: "tree",
+        panel: "plant",
+        s: { api: 0.8, delta: 2.15, slim: 0.62, trop: -0.12, leaf: 0.58 },
+        ph: {
+            hoeheM: 23.4,
+            krone: "kiefer",
+            kroneBestand: 0.4,
+            barkA: 0x5a4434,
+            barkB: 0xb0663a,
+            leafCol: 0x41603e,
+        },
+    },
+    // Die Schwarzerle (Alnus glutinosa): der Baum, einstämmig 10–25 m [ATL] — die Hasel ist Strauch 4–8 m, mehrstämmig, Krone
+    // breit wie halb so hoch (Kronenbreite ÷ Höhe 0,53) [ATL, TALLO]: Höhe und Stammzahl trennen sie, nicht das Blatt. Der Stamm
+    // geht durch bis in den Wipfel (monopodial: api über der Schwelle des Leittriebs 0,62, unter der Konifere 0,72), die Krone
+    // schmal eiförmig (Kronenbreite ÷ Höhe 0,20 · 0,27 · 0,36 [TALLO, n 13]; gewachsen 0,37 am Rand, h ÷ d 65 gegen
+    // 67 · 86 · 113), die Äste aufsteigend (trop ≈ 0, nie hängend wie die Weide), das Blatt verkehrt-eiförmig 4–10 cm,
+    // dunkelgrün [ATL], die Borke jung braun-glatt, alt dunkel-rissig [ATL].
+    erle: {
+        kind: "tree",
+        panel: "plant",
+        s: { api: 0.68, delta: 2.25, slim: 0.6, trop: 0.04, leaf: 0.66 },
+        ph: {
+            hoeheM: 19.5,
+            barkType: "oak",
+            barkA: 0x34302c,
+            barkB: 0x504a42,
+            leafCol: 0x2f5626,
+            leafShape: { m: 2, n1: 1.0, n2: 1.0, n3: 1.0, a: 1, b: 1, wsc: 0.5 }, // das rundliche Blatt (breiter als die Eiform 0,4)
+        },
+    },
     strauch: {
         kind: "shrub",
         panel: "plant",
@@ -5052,9 +5108,13 @@ const PRESETS = {
     totholz: {
         kind: "tree",
         panel: "plant",
-        s: { api: 0.3, delta: 2.3, slim: 0.45, trop: -0.15, leaf: 0.6 },
+        // DIE STANGE (landmarken-9, leben.pflanzen.arten#1): der Dürrständer ist ein Schaft-Baum, der im Bestand starb — der
+        // durchgehende Stamm (api über der Leittrieb-Schwelle 0,62, schlank) mit kurzen Ast-Stummeln unter dem Bruch; bis hier trug
+        // er die Regler der Eiche (api 0,3, gegabelte Kuppel), sein Rest nach dem Bruch stand gedrungen und knorrig wie der
+        // Karst-Baum (Blind-Test der Gattung: 5 von 9 als Karst-Baum gelesen).
+        s: { api: 0.68, delta: 2.3, slim: 0.72, trop: -0.15, leaf: 0.6 },
         fx: { place: { mode: "none" } }, // die Pflanz-Regel; Rinde, Laub, Nadel und Krone sind der Phänotyp (phyto-core artPhaenotyp)
-        ph: { tot: 1, barkA: 0x46423a, barkB: 0x6e685c },
+        ph: { tot: 1, barkType: "oak", barkA: 0x46423a, barkB: 0x6e685c }, // die Borke des Laubholzes (schlank > 0,66 trüge die der Birke)
     },
 };
 

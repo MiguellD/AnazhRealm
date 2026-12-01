@@ -153,6 +153,11 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 17:20 klee-stickstoff — Kopf 9 auf main abb95ad5 (nach heil-22), WIP-Probe vor dem Vorprüf-Kopf
+- Kopf 9 fuhr in keinem Bündel (heil-19 · 20 · 21 · 22); Cherry-Pick auf abb95ad5 glatt. Format 0 · Lint 0 · check:statik GANZ 0 · Wachstum --grund Prüf +3636 / Spiel +1176 · erlaubt 25176.
+- Eigene Linse `diag-planet --anker` + Selbsttest: 0 ROT — ort.kohlenstoff Af 177,0 · BS 6,0 t C/ha · ort.kohlenstoff.bilanz Boden-C Tropenwald 118/123 · Moor 891/643 · ort.co2 Säge 3,33/1,47 ppm · ort.sauerstoff 72,0 %. Die Linse läuft nur in gate:worker-dichte (mir als Probe verboten) — die WIP-Probe trägt darum nur `bild:wiese@0.5` (Pose: Kopf 9 ändert Zahlen des Planeten, kein erwartetes Bild-Delta an der Wiese).
+- Nach grüner Probe: Vorprüf-Kopf = derselbe Commit ohne Blatt auf Zweig klee-stickstoff-k9b, Betreff „Probe grün <sha8>“, buchbar: leben.oeko.stoffe#3 (+ #6).
+
 ## 1.12. 10:45 klee-stickstoff — Kopf 9 gegen heil-19 gelesen
 - Kopf 9 = 6f0ce496acc67506b96a7714c3608b0238ff7bc7 (Zweig klee-stickstoff-k9, auf main 6c9c5979) steht nicht in heil-19 (13b049ea): `git merge-tree --write-tree 13b049ea 6f0ce496` → glatt, 0 Konflikte (6 Dateien, +211/−16, keine geteilte Datei der Reihe koerper-kern → saaten-sitzung → rollen-menge).
 - 11:40: heil-19 gelandet, main ff161c955c5454684f0311725749bf2d18b82a1a — `git merge-tree --write-tree ff161c95 6f0ce496` glatt: Kopf 9 fährt unverändert (kein Umsetzen nötig).

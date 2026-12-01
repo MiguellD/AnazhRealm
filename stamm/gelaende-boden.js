@@ -681,6 +681,11 @@ class AnazhRealm_gelaende_boden {
     // Chunk baut vor seiner Wasser/Erosions-Wahrheit (keine Kachel-Naht durch Build-Reihenfolge). → die Zahl der Kacheln, die
     // noch fehlen (0 = alle da). Bis zur Karte hydro-faden rechnete der Haupt-Faden jede neue Kachel hier synchron (235 ms
     // headless) und klonte danach den ganzen Zustand samt aller Kacheln in jeden Faden (0,82 MB je Faden und Kachel).
+    // DER FRAGENDE HÄLT (wasser-halter): jede Kachel des Kastens trägt den Halter dieses Rufs (`_hydroHalter`, die Zeit der
+    // letzten Frage), und der Räum-Gang lässt eine gehaltene Kachel stehen (`_hydroGehalten`), auch jenseits der Reichweite
+    // ihrer Leser um den Spieler. Bis hier bestellte die Frage ± 2 048 m (`wasserStrom`) Kacheln, die der Räum-Gang
+    // jenseits von 1 280 m (`_hydroReichweite`) warf, und die Frage bestellte sie neu: am Fluss −258 | −1133 in 60 s neunmal
+    // geworfen, 4 · 3 · 5-mal bestellt, die Wasser-Wand der Nachwache 900 s in `__wasserDamm`.
     _ensureHydroTilesAround(x, z, r) {
         const h = this.state.hydrosphere;
         if (!h || !h.ready) return 0; // vor dem Worldgen gibt es keine Wahrheit zu kacheln
@@ -691,17 +696,45 @@ class AnazhRealm_gelaende_boden {
         const r0z = Math.floor((z - r + half) / size);
         const r1z = Math.floor((z + r + half) / size);
         if (!this.state.hydroTiles) this._hydroKacheln();
+        const H = this._hydroHalter || (this._hydroHalter = new Map());
+        const jetzt = performance.now();
         let fehlt = 0;
         for (let rx = r0x; rx <= r1x; rx++) {
             for (let rz = r0z; rz <= r1z; rz++) {
                 if (rx === 0 && rz === 0) continue;
                 const key = `${rx},${rz}`;
+                H.set(key, jetzt);
                 if (this.state.hydroTiles.has(key)) continue;
                 fehlt++;
                 this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
             }
         }
+        if (H.size > AnazhRealm.HYDRO_HALTER.decke) this._hydroHalterDecke(jetzt);
         return fehlt;
+    }
+
+    // DER HALTER EINER KACHEL (Leser: der Räum-Gang der Zell-Gedächtnisse, `lebt` der Einträge `_hydroBestellt` und
+    // `hydroTiles`): gehalten, solange die letzte Frage nach ihr nicht länger als `HYDRO_HALTER.fristMs` zurückliegt. Danach
+    // fällt der Halter, und die Kachel geht wie jede andere mit der Reichweite. → das Ende des Halts (ms, `performance.now`;
+    // der Gang kommt dann wieder) oder false.
+    _hydroGehalten(key) {
+        const t = this._hydroHalter && this._hydroHalter.get(key);
+        if (t === undefined) return false;
+        const bis = t + AnazhRealm.HYDRO_HALTER.fristMs;
+        if (performance.now() <= bis) return bis;
+        this._hydroHalter.delete(key);
+        return false;
+    }
+    // DIE DECKE DER HALTER: über `HYDRO_HALTER.decke` fallen zuerst die Halter jenseits der Frist; halten danach noch mehr
+    // Kacheln, bricht es laut beim Namen (kein Leck still: ein Fragender, der jenseits jeder Reichweite um mehr Kacheln fragt,
+    // als die Decke trägt).
+    _hydroHalterDecke(jetzt) {
+        const { fristMs, decke } = AnazhRealm.HYDRO_HALTER;
+        for (const [k, t] of this._hydroHalter) if (jetzt - t > fristMs) this._hydroHalter.delete(k);
+        if (this._hydroHalter.size > decke)
+            this._bruchMelden(
+                `HYDRO-HALTER: mehr als ${decke} Kacheln binnen ${fristMs} ms gefragt (die Decke der Halter)`
+            );
     }
 
     // DIE KACHELN FOLGEN DEM BLICK (w28-speicher-ring; Koordinator 16.11.: `state.hydroTiles` 4,4 → 48,5 MB in der Dreier-Fahrt,
@@ -712,6 +745,7 @@ class AnazhRealm_gelaende_boden {
     // aus jedem Faden und rechnet das Band neu. Der nächste Bau bestellt sie neu. Geleert wird beides mit jeder Welt.
     _hydroKacheln() {
         this._hydroBestellt = new Map();
+        this._hydroHalter = new Map();
         this.state.hydroTiles = new Map();
         return { bestellt: this._hydroBestellt, kacheln: this.state.hydroTiles };
     }
@@ -912,7 +946,8 @@ class AnazhRealm_gelaende_boden {
     // DER GRUND DER ZELLE (cx, cz): ihre Mitte, der Hang der Saat und das Korn mit seinem Boden (`hangBoden`) — der Boden ist `null`,
     // wo nichts abgehen kann: ein Graben (ein Edit „carve" über der Mitte: ein Abriss, ein Spaten) nahm ihn schon, oder der Hang
     // hält auch gesättigt ohne jede Wurzel (`hangFest`). Eine Funktion von Saat, Gesetz und Edit-Karte — auf jeder Seite dieselbe.
-    _hangGrund(cx, cz) {
+    // `vor` (mp-folge): der Schlüssel des Akts, der ihn fragt — es zählen nur die Edits vor ihm in der EINEN Folge (`editVor`)
+    _hangGrund(cx, cz, vor = null) {
         const G = globalThis.__gelaendeCore;
         const H = G.HANG;
         const [x, z] = [(cx + 0.5) * H.zelleM, (cz + 0.5) * H.zelleM];
@@ -922,7 +957,12 @@ class AnazhRealm_gelaende_boden {
         const wm = this.state.worldMeta;
         if (wm.voxelEdits && wm.voxelEdits.length) {
             const eds = G.editsAm(this._voxelEditKarte(), x, z) || [];
-            if (eds.some((e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r)) return g;
+            if (
+                eds.some(
+                    (e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r && (!vor || G.editVor(e, vor))
+                )
+            )
+                return g;
         }
         const boden = G.hangBoden(G.korn(this._gelaende(), x, z));
         if (!G.hangFest(g.tan, boden, this.state.gravity)) g.boden = boden;
@@ -1027,7 +1067,19 @@ class AnazhRealm_gelaende_boden {
         const gz = this._terrainSaatY(c.x, c.z + e) - this._terrainSaatY(c.x, c.z - e);
         const gl = Math.hypot(gx, gz) || 1;
         const [fx, fz] = [-gx / gl, -gz / gl];
-        const flaeche = (x, z) => this._voxelSurfaceY(x, z);
+        // DIE FLÄCHE DER RUTSCHUNG ist eine Funktion von Saat, Gesetz und Edit-Karte (die Höhe der Saat `_terrainSaatY` unter den
+        // Edits am Ort, gelaende-core `editHoehe`) — auf jeder Seite und nach jedem Reload dieselbe, gleich, welchen Erdbau eines
+        // Orts und welche Hydro-Kachel die Seite beim Wirken schon trug. Bis heil-mp-akte las sie die Lage der Seite
+        // (`_voxelSurfaceY`): gate:mp-sync (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ bei gleicher Zahl der Edits (CI 2 von 3
+        // Läufen um main da8e1e70); eine Seite mit anderer Lage schrieb denselben Akt mit anderer Höhe (gate:wasser-leben R2)
+        // … UND DER FOLGE (mp-folge): sie liest nur die Edits VOR ihrem Schlüssel (`vor`: ihr Stempel `w`, ihr Urheber die Zelle) —
+        // ein Spieler-Edit, der später gestempelt ist, steht nach ihr, auch wenn ihn diese Seite schon trägt (der Gräber sieht seinen
+        // Graben sofort, sein Mitspieler erst bei Ankunft: bis hier rechnete A die Rutschung über dem Graben, B ohne ihn)
+        const K = this._voxelEditKarte();
+        const von = `hang:${Math.floor(c.x / H.zelleM)},${Math.floor(c.z / H.zelleM)}`;
+        const vor = { w, k: von + "|" };
+        const davor = (L) => (L ? L.filter((e) => G.editVor(e, vor)) : []);
+        const flaeche = (x, z) => G.editHoehe(this._terrainSaatY(x, z), x, z, davor(G.editsAm(K, x, z)));
         const abriss = [];
         const q = H.rutschSchritt;
         for (let i = -1; i <= 1; i++)
@@ -1073,7 +1125,7 @@ class AnazhRealm_gelaende_boden {
         const edits = abriss.slice();
         if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
         // die Rutschung trägt, was die Edit-Karte nahm (`_addVoxelEdit` verwirft außerhalb des Höhen-Bands)
-        const gelegt = edits.filter((ed) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode));
+        const gelegt = edits.filter((ed, n) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode, { w, von, n }));
         const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits: gelegt, t: w };
         Z.rutsche.push(rutsch);
         c.fest = true;
@@ -1093,7 +1145,9 @@ class AnazhRealm_gelaende_boden {
         const [cx, cz] = [Math.floor(x / H.zelleM), Math.floor(z / H.zelleM)];
         const c = this._hangStandJetzt().zellen.get(cx * 65536 + cz);
         if (c) c.fest = true;
-        const g = this._hangGrund(cx, cz);
+        // die Grenze schließt die EIGENEN Edits des Akts ein (`hang:cx,cz|n|…` mit seinem w): wirkt derselbe Akt ein zweites Mal
+        // (gate:wasser-leben R2 „jeder Akt zweimal: nichts“), nahm sein eigener Abriss den Grund schon — beim ersten Wirken gibt es sie nicht
+        const g = this._hangGrund(cx, cz, { w, k: `hang:${cx},${cz}|\uffff` });
         return g.boden ? this._hangRutscht(g, w) : false;
     }
 
@@ -3746,3 +3800,7 @@ AnazhRealm.EXPLORE = Object.freeze({
     maxRegions: 4000, // die visitedRegions-Map bounded halten
     pruneRegions: 1000, // beim Überlauf die ältesten Regionen vergessen
 });
+// DER HALTER DER HYDRO-KACHELN (`_ensureHydroTilesAround` → `_hydroGehalten`): eine Kachel bleibt `fristMs` nach der letzten
+// Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
+// mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
+AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });

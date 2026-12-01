@@ -988,6 +988,13 @@ async function probeLeben(expected) {
                 r._uhrSetzen((h % 24) / 24, "regler");
                 frame(i++);
             }
+            // WER NOCH ANKOMMT, TRÄGT KEINEN ORT (stunde-funktion, `_tickBewohner`): nach dem Sprung hat der Kopf vor seiner Ankunft weder
+            // Ziel noch Weg noch Stand — sonst liest ihn, wer Platz macht (`_bewohnerPlatz`), als Stand von VOR dem Sprung. Bis hier
+            // trug er sie durch die 170 Bilder der Ankunft (stadt-voll 10 Uhr: patrizierhaus #3783414130 trat in Bild 28 der Ankunft
+            // anders beiseite als sein Zwilling, VK-V Bild 0 in 7 von 7 Läufen). Ein Name = er trug einen Ort; ungezählt (null) ist ROT
+            const ortAlt = S.liste.filter((b) => b.ankunft && (b.ziel || b.weg || b.stand));
+            if (ortAlt.length) Z.ankunftOrt ||= `${ortAlt.length} von ${S.liste.filter((b) => b.ankunft).length}: ${ortAlt.slice(0, 3).map((b) => `${b.rolle}#${b.same >>> 0}${b.ziel ? ` ziel ${b.ziel.x.toFixed(2)}/${b.ziel.z.toFixed(2)}` : ""}${b.weg ? ` weg ${b.weg.length}` : ""}${b.stand ? " stand" : ""}`).join(" · ")}`; // prettier-ignore
+            else if (S.liste.some((b) => b.ankunft)) Z.ankunftOrt ??= false;
             // DIE SPUR DES ANFANGS (fahrzeug-medium): das Rad sinkt in die Rinne, die Räder und Füße vor ihm traten (`_fahrRad` liest
             // `_trittZahl`) — der Boden trägt die Vorgeschichte (das Gesetz: ein gegangener Weg bleibt über den Sprung der Uhr), die
             // Lage nicht. Jeder Lauf beginnt darum auf dem Feld der Tritte des ersten (der Stand `worldMeta.tritt` und das flüchtige
@@ -1457,7 +1464,7 @@ async function probeLeben(expected) {
             }
             if (Z.abdruck && !nr) {
                 const erst = Z.abdruck.findIndex((x, j) => x !== abdruck[j]);
-                aus.vorgeschichte = { stunde, bilder: [Z.abdruck.length, abdruck.length], erst, einAnkunft: Z.einAnkunft ?? null, wer: Z.wer || [], zustand: Object.values(Z.zst) };
+                aus.vorgeschichte = { stunde, bilder: [Z.abdruck.length, abdruck.length], erst, einAnkunft: Z.einAnkunft ?? null, ankunftOrt: Z.ankunftOrt ?? null, wer: Z.wer || [], zustand: Object.values(Z.zst) };
             }
             // DIE ANKUNFT SIEHT DIE HÜLLE DES WAGENS (`_bewohnerNaechster`: die Frage der Ankunft nach dem Sprung der Uhr und des
             // Platz-Machens, ob ein Leib den Punkt hält): ein Punkt in der Hülle eines fahrenden Wagens, zwischen den Mitten seiner

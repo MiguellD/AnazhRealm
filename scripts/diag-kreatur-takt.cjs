@@ -61,6 +61,7 @@ const DAUER_S = {
     todlage: 1,
     bewohner: 1013,
     begegnung: 42,
+    sohle: 149,
     tiersatz: 8,
     furcht: 33,
     lebensraum: 22,
@@ -70,7 +71,7 @@ const DAUER_S = {
     zielplan: 386,
     werkort: 480,
     mengebild: 458,
-    schreck: 332,
+    schreck: 664, // kollektiv-preis-1: der vierte Lauf (Täter ausweg-512) zum Preis eines der drei — 498 × 4/3 (flucht-anschluss: OMEN 453 s)
     seuche: 344,
     gehege: 67,
     erbe: 83,

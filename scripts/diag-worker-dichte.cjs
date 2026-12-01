@@ -271,7 +271,10 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
             }
             r._addVoxelEdit(tx + 6, y0, tz - 2, 2.5, "carve");
             const alle = s.worldMeta.voxelEdits;
+            // der STEHENDE Ring (`stehtGanz`): die Edit-Wache geht mit dem ganzen Ring — rollt er, bestellt der Refresh die Ecken
+            // um die Edits selbst (`_fernRingUmEdits`), und die Wache schreibt keinen Edit-Stand (fall-waechter-zeit)
             const fr = {
+                stehtGanz: true,
                 zoneVerts: 640,
                 teilung: { randV: new Uint8Array(640).fill(1) },
                 feldY: new Float32Array(640),
@@ -1916,11 +1919,76 @@ function boeschungZeile(z) {
     const wo = M.s > 0 ? ` an ${M.x}/${M.z}, ${f(M.d)} m neben der Fläche: Höhe ${f(M.ha)} → ${f(M.hb)} m (Natur ${f(M.na)} → ${f(M.nb)} m)` : "";
     return `${z.name}: größte Stufe ${f(M.s)} m je ${String(BOESCHUNG.schrittM).replace(".", ",")} m${wo} · ${z.ueber}/${z.kanten} Kanten über ${String(BOESCHUNG.schwelleM).replace(".", ",")} m · ${z.splats} Splats · ${z.ms} ms`;
 }
+// ── DAS PLANUM DES PLATZES (markt-planum, Teil der Böschungs-Linse): der Saum des Platzes (die Zonen `platzsaum`, fachwerk
+// `platzSaum`: Pflaster bis an die Bauflucht) liegt auf der Höhe des Platzes. Band (ZTV Pflaster-StB / DIN 18318): ein
+// gepflasterter Platz trägt Gefälle um 2,5 %, Unebenheit unter der 4-m-Latte ≤ 1 cm — gemessen wird die Abweichung jeder
+// 0,5-m-Zelle des Saums von der Ebene des Platzes, erlaubt das Gefälle 2,5 % über ihren Abstand zur Platte plus 1 cm; die Zelle
+// in einem Grundriss samt Saum (0,6 m) ist Stufe des Hauses, nie Pflaster. Soll: 0 Zellen darüber. Konsum-Leser: hoehe über
+// der Lage mit erdbau — der Chunk-Boden des Fadens (voxel-worker state.erdbau), der Belag des Wirts (`_stlWegeBuild`) malt
+// dieselbe Fläche. Der Täter bis markt-planum: der Saum war nur Belag (stadt-voll: 4 487 von 10 264 Zellen über 10 cm neben
+// dem Platz, bis +4,30 m — die gepflasterte Böschung im Markt).
+const PLANUM = Object.freeze({ schrittM: 0.5, gefaelle: 0.025, latteM: 0.01, hausSaumM: 0.6, mutante: ['q && q.name === "platzsaum" && q.form', 'false && q.name === "platzsaum" && q.form'] }); // prettier-ignore
+function planumMessung(G, L, FC) {
+    const g = require("./lib/band-urteil.cjs").ladeSpec("stadt-voll").ort.gruendung;
+    const [same, nH] = g.wort.split(" ").slice(1).map(Number);
+    const anker = { x: g.anker[0], z: g.anker[1] };
+    const plan = FC.exportSettlement({ seed: same, nH, hoehe: G.hoehenRaster(L, anker.x, anker.z, FC.trasseRahmen(nH)) });
+    const v2 = FC.ortPlan(plan, anker, G.ortCtx(L));
+    const Le = Object.assign({}, L, { erdbau: G.erdbauNormal(v2.erdbau) });
+    const [pz, ox, oz] = [v2.platz, v2.ort.x, v2.ort.z];
+    const lok = (q, x, z) => {
+        const [c, s, dx, dz] = [Math.cos(q.phi || 0), Math.sin(q.phi || 0), x - q.cx, z - q.cz];
+        return [Math.max(0, Math.abs(dx * c - dz * s) - q.ex), Math.max(0, Math.abs(dx * s + dz * c) - q.ez)];
+    };
+    const platz = { cx: ox + pz.cx, cz: oz + pz.cz, phi: pz.phi, ex: pz.ex, ez: pz.ez };
+    const haeuser = (v2.slots || []).filter((s) => s && s.obb).map((s) => ({ cx: ox + s.obb.cx, cz: oz + s.obb.cz, phi: s.obb.phi, ex: s.obb.ex + PLANUM.hausSaumM, ez: s.obb.ez + PLANUM.hausSaumM })); // prettier-ignore
+    const saum = (v2.zonen || []).filter((q) => q.name === "platzsaum");
+    let [n, ab, max] = [0, 0, { d: 0 }];
+    for (const q of saum) {
+        const [c, s] = [Math.cos(q.phi || 0), Math.sin(q.phi || 0)];
+        for (let u = -q.ex; u <= q.ex + 1e-9; u += PLANUM.schrittM)
+            for (let v = -q.ez; v <= q.ez + 1e-9; v += PLANUM.schrittM) {
+                const [x, z] = [ox + q.cx + u * c + v * s, oz + q.cz - u * s + v * c];
+                if (haeuser.some((o) => Math.hypot(...lok(o, x, z)) === 0)) continue;
+                n++;
+                const d = G.hoehe(Le, x, z) - pz.y;
+                if (Math.abs(d) > PLANUM.gefaelle * Math.hypot(...lok(platz, x, z)) + PLANUM.latteM) {
+                    ab++;
+                    if (Math.abs(d) > Math.abs(max.d)) max = { d, x: x.toFixed(1), z: z.toFixed(1) };
+                }
+            }
+    }
+    return { n, ab, max, flaechen: saum.length };
+}
+function planumZeile(m) {
+    const f = (v) => v.toFixed(2).replace(".", ",");
+    const wo = m.ab ? `, die schlimmste ${f(m.max.d)} m an ${m.max.x}/${m.max.z}` : "";
+    return `stadt-voll: ${m.ab} von ${m.n} Zellen des Saums (${m.flaechen} Flächen) neben der Ebene des Platzes über 2,5 % Gefälle + 1 cm${wo}`;
+}
+function planum(K) {
+    let rot = false;
+    console.log("\n  DAS PLANUM DES PLATZES (ZTV Pflaster-StB / DIN 18318: Gefälle 2,5 %, Latte 4 m ≤ 1 cm; Täter beim Namen: der Saum nur Belag)");
+    const L = K.G.lageGrund(K.EINGANG, K.SimplexNoise);
+    const m = planumMessung(K.G, L, K.FC);
+    rot = m.ab > 0 || m.n === 0;
+    console.log(`  ${rot ? "⛔ PFLASTER AM HANG" : "✅"} ${planumZeile(m)}`);
+    if (SELBSTTEST) {
+        const { kernMutante, kernAusText } = require("./lib/los-proben.cjs");
+        const mu = kernMutante(String(ausDatei(path.join(root, "fachwerk-core.js"))), [PLANUM.mutante]);
+        const FM = mu.text && kernAusText(mu.text, "planum-mutante");
+        const mm = FM && planumMessung(K.G, L, FM);
+        const sieht = !!mm && mm.ab > 0;
+        console.log(`  ${sieht ? "✅" : "⛔"} SELBSTTEST (der Saum nur Belag eingepflanzt): ${sieht ? "ROT beim Namen — " + planumZeile(mm) : mu.fehlt || "BLIEB UNSICHTBAR"}`);
+        rot = rot || !sieht;
+    }
+    return rot;
+}
 function boeschung() {
     console.log(`\n========= DIE BÖSCHUNGS-LINSE — der Erdbau läuft stetig in die Natur aus (Ring ${BOESCHUNG.ring.join("–")} m, 0,5-m-Raster) =========`);
     console.log("  Konsum-Leser: hoehe über der Lage mit erdbau — voxel-worker state.erdbau (der Chunk-Boden) · Stamm _erdbauNorm (der Fuß)");
     let rot = false;
-    const { je, tPlan } = boeschungLauf(boeschungKerne(root, false), false);
+    const K0 = boeschungKerne(root, false);
+    const { je, tPlan } = boeschungLauf(K0, false);
     console.log(`  (Pläne ${tPlan} ms)`);
     for (const z of je) {
         const r = z.max.s > BOESCHUNG.schwelleM;
@@ -1939,6 +2007,7 @@ function boeschung() {
             rot = rot || !sieht;
         }
     }
+    rot = planum(K0) || rot;
     console.log(`\n${rot ? "⛔ BÖSCHUNGS-LINSE ROT" : `✅ BÖSCHUNGS-LINSE GRÜN: ${je.length} Erdbauten ohne Stufe über ${String(BOESCHUNG.schwelleM).replace(".", ",")} m je 0,5 m`}\n`);
     return rot ? 1 : 0;
 }
@@ -2996,8 +3065,9 @@ function planetSoll(wurzel, samen) {
         lage: [`${grad(A.breite)}° ${A.breite < 0 ? "S" : "N"}`, `${grad(A.laenge)}° ${A.laenge < 0 ? "W" : "O"}`, `${A.kuesteKm.toFixed(0)} km`],
     };
 }
-// die Leser des Planeten beim Namen (stamm `PLANET_LESER`): der Satz „reise“ · die Frage der Sonne (`_sonnenAnkerFragen`)
-const PLANET_LESER = ["Satz", "Sonne"];
+// die Leser des Planeten beim Namen (stamm `PLANET_LESER`): der Satz „reise“ · die Frage der Sonne (`_sonnenAnkerFragen`) · die
+// Bohrung (das Graben fragt die Schichtfolge der Welt, `_schichtfolgeDerWelt`)
+const PLANET_LESER = ["Satz", "Sonne", "Bohrung"];
 function planetUrteil(spiel, soll) {
     if (!spiel || spiel.fehlt) return ["die Welt kennt ihren Ort nicht — der Wirt trägt keinen Leser des Planeten (`_planetAnker` fehlt)"];
     const rot = [];
@@ -3178,9 +3248,17 @@ async function siedlungSeite(leer, wueste, mutant) {
     const gepflanzt = (f) => {
         if (!mutant) return f();
         const [roh, H] = [r._gelaende, G.ortGesetz(null)];
+        // die gepflanzte Lage trägt die FORM der echten (jedes Feld ihr eigenes, EINE je Lage des Wirts): der Hang der Stelle
+        // liest die Höhe der Saat (`_terrainSaatY`, markt-planum 3), und die baut ihre Lage aus den EIGENEN Feldern der
+        // Basis — an einer Lage, die ihre Felder nur erbt (`Object.create(L)`), fehlte ihr das Erbgut (ABSTURZ „reading 'terme'“).
+        let merk = null;
         r._gelaende = function () {
             const L = roh.call(this);
-            return Object.defineProperty(Object.create(L), "ort", { value: Object.assign({}, L.ort, { wuchs: H.wuchs, siedlung: H.siedlung }) });
+            if (!merk || merk.L !== L) {
+                const ort = { value: Object.assign({}, L.ort, { wuchs: H.wuchs, siedlung: H.siedlung }), enumerable: true };
+                merk = { L, lage: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(L), ort }) };
+            }
+            return merk.lage;
         };
         try {
             return f();

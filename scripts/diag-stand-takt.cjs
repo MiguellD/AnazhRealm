@@ -2646,8 +2646,8 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                 // eine echte Eingabe der Wache (er weckt sie, Phase W prüft es), aber kein Stand.
                 st.perfRegulator = false;
                 // Das Jahr hält (wie die Sim-Ruhe unten): die Jahres-Uhr ist eine Eingabe — sie treibt die Schneegrenze, und ihr
-                // Schritt um 2 m (`_schneeTakt`) bestellt den Fern-Ring neu (`_fernRingNeuBestellen`: der Saum ruht, bis der Faden
-                // ihn ganz neu legte). Er fällt zu fester Spielzeit nach der Bühne (Sommer-Mitte 0,375 → 0,3807, ~820 Takte, dann
+                // Schritt um 2 m (`_schneeTakt`) färbt den Fern-Ring in ihrem Band neu (`_fernRingSchnee`; bis fall-waechter-zeit
+                // bestellte er ihn ganz neu, `_fernRingNeuBestellen`: der Saum ruhte, bis der Faden ihn ganz neu legte). Er fällt zu fester Spielzeit nach der Bühne (Sommer-Mitte 0,375 → 0,3807, ~820 Takte, dann
                 // alle ~1 850), in welche Phase, hängt an den Takten der Fäden: z154 (CI 41387513274, beide Versuche) traf er die
                 // Täter-Phase, der neue Ring überschrieb den verstellten Saum-Punkt, ehe die Wache ihn ging (TREUE-TÄTER deckWache,
                 // 216/248 statt 51 Frames). Ihr Wecken prüft die Sim-Phase (WS saison, das Wort).

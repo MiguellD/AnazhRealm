@@ -392,6 +392,18 @@ function nachricht(e) {
             self.postMessage(
                 Object.assign({ type: "planet-anker-result", requestId: msg.requestId }, planetAnker(msg))
             );
+        } else if (msg.type === "planet-luft") {
+            // DIE LUFT DES PLANETEN ÜBER DIE ÄONEN (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): nur der Plan des
+            // Samens (kein Anker, keine Scheibe) — der Sprung, die Bändereisen und O₂ in PAL zur Zeit der Frage
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            self.postMessage(
+                Object.assign(
+                    { type: "planet-luft-result", requestId: msg.requestId, samen: msg.samen, zeitMa: msg.zeitMa },
+                    P.sauerstoffGeschichte(plan),
+                    { o2Pal: P.sauerstoffPal(plan, msg.zeitMa) }
+                )
+            );
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -1531,7 +1543,16 @@ function planetOrtAuftrag(msg) {
     const plan = planetPlanVon(msg.samen, msg.koerper);
     const P = self.__planetCore;
     const RAD = Math.PI / 180;
-    const S = P.planetScheibe(plan, msg.zeitMa);
+    // DIE RODUNG (karte2.leben.oeko.stoffe#5, planet-core `planetRodung`): die Frage trägt Rodungen [{ breite, laenge (Grad), radiusKm }] —
+    // dieselbe Scheibe, deren Rückführung über dem gerodeten Wald fällt; ohne sie die Scheibe selbst (der Gegenlauf)
+    const S0 = P.planetScheibe(plan, msg.zeitMa);
+    const S =
+        Array.isArray(msg.rodung) && msg.rodung.length
+            ? P.planetRodung(
+                  S0,
+                  msg.rodung.map((r) => ({ breite: r.breite * RAD, laenge: r.laenge * RAD, radiusKm: r.radiusKm }))
+              )
+            : S0;
     // das Δ misst gegen den Anker der HEIMAT (der Plan der Erde am selben Samen) — ein fremder Körper ändert den Ort, nie die Heimat
     const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, planetPlanVon(msg.samen));
     const p = {};
@@ -1546,6 +1567,12 @@ function planetOrtAuftrag(msg) {
         land: p.hoeheM > 0,
         hoeheM: p.hoeheM,
         kuesteKm: p.kont,
+        // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
+        // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
+        // DIE LUFT DER ZEIT (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): O₂ in PAL zur Zeit der Frage, der Sprung
+        // des Plans (Ma) und die Lagen der Bändereisen davor
+        atmo: Object.assign({}, o.atmo),
+        regen: { mm: o.regenMm, wald: o.wuchs.wald, windX: o.wetter.windX, windZ: o.wetter.windZ },
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
@@ -1607,6 +1634,10 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
     if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
     const T = self.__tetrapodaCore;
     const N = T.fischNetz(J.pp, T.FISCH_GESETZ);
+    // DAS GRÖSSENSPEKTRUM DER SÄULE (karte2.leben.wasser.netz#4): vom Phytoplankton der Mischschicht bis zum Wal (tetrapoda
+    // `fischSpektrum`) — [Masse g, Biomasse g/m²] je Stufe; der Satz der Reise nennt seine Klassen
+    const S = T.fischSpektrum(J.pp, J.phytoC, T.FISCH_GESETZ);
+    const sig = (v) => Number(v.toPrecision(4));
     return {
         bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
         chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
@@ -1621,6 +1652,11 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
             transfer: Math.round(N.transfer * 1000) / 1000,
             schwarmG: Number(N.schwarmG.toPrecision(4)),
             raeuberG: Number(N.raeuberG.toPrecision(4)),
+        },
+        spektrum: S && {
+            klassen: S.klassen.map(([m, bm]) => [sig(m), sig(bm)]),
+            ppmr: sig(S.ppmr),
+            zelleUm: Math.round(S.zelleUm * 10) / 10,
         },
     };
 }
@@ -2130,10 +2166,11 @@ function applyStateSnapshot(snap) {
 function applyStateDelta(delta) {
     if (!delta) return;
     // Delta-Update: nur explizit gesetzte Felder werden ersetzt. voxelEdits wird
-    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit (append) — ohne Deckel, wie im Main.
+    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit — ohne Deckel, wie im Main, an SEINER Stelle der EINEN
+    // Folge (mp-folge, gelaende-core `editEinreihen`: Stempel und Schlüssel reisen mit) — dieselbe Liste wie im Haupt-Faden
     if (delta.voxelEditAppend) {
         if (!Array.isArray(state.voxelEdits)) state.voxelEdits = [];
-        state.voxelEdits.push(delta.voxelEditAppend);
+        G.editEinreihen(state.voxelEdits, delta.voxelEditAppend, editKarte, null);
         return;
     }
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die

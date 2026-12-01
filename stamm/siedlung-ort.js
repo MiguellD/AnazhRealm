@@ -684,6 +684,171 @@ class AnazhRealm_siedlung_ort {
             if (!bleibt || !gleich) this.removeArchitecture(e, { still: true });
         }
     }
+    // ═══ DIE MÜHLEN DES ORTS (Meisterkarte 2 mensch.wirtschaft.energie#2) ═══
+    // Je Ort mit Bedarf an Mehl so viele Windmühlen, wie fachwerk `muehlenFuer` aus seinen Köpfen fordert (koerper `MEHL_GESETZ`,
+    // mindestens eine), und am Lauf dazu die Wassermühle. Die Windmühle steht im Ring 30–130 m um den Ort auf dem Land, das am
+    // freiesten im EINEN Wind liegt (`_windForm`: die Kuppe vor der Senke), eben unter dem Sockel; ihr Fuß (fachwerk `muehleSubstanz`
+    // · fuss) liegt in keinem Haus und keinem Platz des Plans (`_rechteckeSchneiden` gegen ihre obb — auch die noch nicht gebauten)
+    // und in keinem stehenden Bau (`_bauFrei`), ihr Sockel (`bodenM`) 2 m neben der Gasse. Zuerst die Bockwindmühle (ihr Kreuz streicht
+    // über den Grund: sie braucht die Spanne der Flügel frei); trägt der Ort keinen solchen Platz — die dichte Stadt —, der
+    // Galerieholländer: der Turm braucht nur seinen Sockel, das Kreuz kreist über den Dächern. Das Kreuz zeigt in den Wind von heute,
+    // so nah, wie der Ort es zulässt (acht Richtungen, die nächste zuerst). Die Wassermühle
+    // steht am Ufer, das Rad im Strom (`_hydroRiverAt` 6 m vor ihr). Der Same je Mühle hält sie: was steht, bleibt. Die Suche
+    // geht in Raten des Gangs (je Ring der Plätze, je Gestalt ein Schritt: an der Stadt 65 ms in einem Zug).
+    *_muehlenSetzen(plan, origin, so) {
+        const [FC, KC, bps] = [globalThis.__fachwerkCore, globalThis.__koerperCore, this.state.blueprints];
+        if (!FC || typeof FC.muehlenFuer !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:muehlenFuer");
+        if (!KC || !KC.MEHL_GESETZ) return AnazhRealm._kernPflichtBruch("koerper:MEHL_GESETZ");
+        const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(so.key);
+        if (!S || !bps || !bps.muehle_wind || !bps.muehle_turm || !bps.muehle_wasser || !Array.isArray(plan.slots))
+            return;
+        const koepfe = S.liste ? S.liste.length : plan.slots.length;
+        const soll = FC.muehlenFuer(koepfe * KC.MEHL_GESETZ.kgJeKopfTag);
+        const same = (k) => this._ausstattungSame(plan, "muehle", k);
+        S.muehlen = this.state.architectures.filter((e) => e && e._muehleOrt === so.key);
+        if (S.muehlen.length >= soll + 1) return;
+        // die Flächen des Plans (plan-lokal): die obb jedes Hauses und der Platz
+        const flaechen = [...plan.slots.map((sl) => sl && sl.obb), plan.platz]
+            .filter((o) => o && Number.isFinite(o.cx) && o.ex > 0 && o.ez > 0)
+            .map((o) => ({ cx: o.cx, cz: o.cz, hx: o.ex, hz: o.ez, c: Math.cos(o.phi || 0), s: Math.sin(o.phi || 0) }));
+        const gasseM = (x, z) => {
+            let m = Infinity;
+            for (const rd of plan.roads || [])
+                for (let i = 0, P = rd.pts || []; i + 1 < P.length; i++) {
+                    const [p, q] = [P[i], P[i + 1]];
+                    const [ux, uz] = [q.x - p.x, q.z - p.z];
+                    const t = Math.max(0, Math.min(1, ((x - p.x) * ux + (z - p.z) * uz) / (ux * ux + uz * uz || 1)));
+                    m = Math.min(m, Math.hypot(x - p.x - t * ux, z - p.z - t * uz));
+                }
+            return m;
+        };
+        // steht der Fuß `f` der Mühle mit der Gier ry am Ort p frei — im Plan und in der Welt?
+        const frei = (typ, p, ry) => {
+            const f = bps[typ].fuss;
+            if (!(p.gasse >= bps[typ].bodenM + 2)) return false;
+            const [c, s] = [Math.cos(ry), Math.sin(ry)];
+            const a = { cx: p.lx + f.ox * c + f.oz * s, cz: p.lz - f.ox * s + f.oz * c, hx: f.ex, hz: f.ez, c, s };
+            const R = Math.hypot(f.ex, f.ez) + Math.hypot(f.ox, f.oz);
+            for (const b of flaechen)
+                if (Math.abs(b.cx - a.cx) < R + b.hx + b.hz && Math.abs(b.cz - a.cz) < R + b.hx + b.hz)
+                    if (this._rechteckeSchneiden(a, b)) return false;
+            // die Wasser-Wand jedes Werks (`_werkImWasser`: das Fundament `grund` des Gesetzbuchs ganz auf dem Land), dieselbe, die
+            // die Wurzel `spawnArchitecture` fragt — die Windmühle des Ufer-Dorfs stand mit 35 von 44 Punkten 0,65 m im Wasser
+            if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
+            return !this._tatSperrt(p.x, p.z) && this._bauFrei(p.x, p.z, ry, f, null, p.y);
+        };
+        const plaetze = [];
+        const a0 = ((plan.seed >>> 0) % 360) * (Math.PI / 180);
+        for (let r = 30; r <= 130; r += 6, yield)
+            for (let i = 0; i < 48; i++) {
+                const a = a0 + (i / 48) * 2 * Math.PI;
+                const [lx, lz] = [r * Math.cos(a), r * Math.sin(a)];
+                const [x, z] = [origin.x + lx, origin.z + lz];
+                const gasse = gasseM(lx, lz);
+                if (gasse < 5) continue; // der kleinste Sockel (3 m) und 2 m Abstand
+                const y = this.getTerrainHeightAt(x, z);
+                if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+                const eben = [4, 0, -4, 0, 0, 4, 0, -4].every((u, j, U) =>
+                    j % 2 ? true : Math.abs(this.getTerrainHeightAt(x + u, z + U[j + 1]) - y) <= 1.2
+                );
+                if (eben) plaetze.push({ x, z, y, r, lx, lz, gasse });
+            }
+        const d = this._windDirAt(this._bildZeit || 0);
+        for (const p of plaetze) p.wind = this._windForm(p.x, p.z, d);
+        plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
+        const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
+        const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
+        // der Lauf im Ring: der Platz, dessen Ufer (6 m) im Strom liegt — sein Rad zeigt zum Wasser
+        let ufer = null;
+        for (const p of plaetze) {
+            for (let k = 0; k < 8 && !ufer; k++) {
+                const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
+                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
+            }
+            if (ufer) break;
+        }
+        // den Wind trägt jeder Ort (die Windmühlen nach dem Bedarf), das Wasser nur der am Lauf: er mahlt dazu am Rad
+        const reihe = Array.from({ length: soll }, () => ({ typ: "muehle_wind" }));
+        if (ufer) reihe.push({ typ: "muehle_wasser", p: ufer.p, ry: ufer.ry });
+        for (let k = S.muehlen.length; k < reihe.length; k++) {
+            const R = reihe[k];
+            // sie steht schon (der Stand trug sie, ihr Same): sie bleibt die k-te
+            const typen = R.typ === "muehle_wind" ? ["muehle_wind", "muehle_turm"] : [R.typ];
+            const steht = this.state.architectures.find((e) => e && typen.includes(e.type) && e.seed === same(k));
+            if (steht) {
+                steht._muehleOrt = so.key;
+                S.muehlen.push(steht);
+                continue;
+            }
+            let wahl = null;
+            for (const typ of typen) {
+                for (const p of R.p ? [R.p] : plaetze) {
+                    const ry = (R.p ? [R.ry] : gieren).find((g) => frei(typ, p, g));
+                    if (ry !== undefined) {
+                        wahl = { typ, p, ry };
+                        break;
+                    }
+                }
+                if (wahl) break;
+                yield;
+            }
+            if (!wahl) continue;
+            const e = this.spawnArchitecture(
+                wahl.typ,
+                { x: wahl.p.x, y: wahl.p.y + 0.5, z: wahl.p.z },
+                { seed: same(k), rotationY: wahl.ry, silent: true, autonomous: !!so.autonomous, ausGesetz: true }
+            );
+            if (!e) continue;
+            e._muehleOrt = so.key;
+            S.muehlen.push(e);
+        }
+    }
+    // DER TRIEB DER MÜHLE (fachwerk `muehleTrieb`): die Form trägt ihr Bauplan (`muehle`), ein anderes Werk mit Rad dreht im Strom
+    // als Wasserrad, sonst im Wind; der Wind am Ort (`_windAt` · ms, der EINE Wind samt Böe und Gasse), der Abfluss des Laufs am Rad
+    // (gelaende `gewaesserAm` · abfluss, Q/Q̄ — ohne Lauf am Rad steht es)
+    _muehleTrieb(entry, t) {
+        const bp = this.state.blueprints && this.state.blueprints[entry.type];
+        const p = entry.position;
+        const ry = entry.rotationY || 0;
+        const radX = bp && bp.muehle === "wasser" ? 4.3 : 0;
+        const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
+        const imStrom = !!this._hydroRiverAt(wx, wz);
+        const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
+        const x =
+            form === "wind"
+                ? this._windAt(p.x, p.z, t).ms
+                : imStrom
+                  ? globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), wx, wz).abfluss
+                  : 0;
+        return globalThis.__fachwerkCore.muehleTrieb(form, x, -this.state.gravity);
+    }
+    // DER WINKEL DES RADS (tickArchitectures): die Drehung ω des Triebs über die Bild-Uhr (je Bild höchstens 0,25 s) — die
+    // Mühle steht in der Flaute; die erste Mühle eines Orts trägt den Mahlgang ihres Orts zur Welt-Stunde (`_mehlImOrt`)
+    _muehleWinkel(entry, idle, t) {
+        if (!idle.some((r) => r && r.role === "rad")) return 0;
+        const dt = Number.isFinite(entry._muehleT) ? Math.min(0.25, Math.max(0, t - entry._muehleT)) : 0;
+        const T = this._muehleTrieb(entry, t);
+        entry._muehleT = t;
+        entry._muehleW = ((entry._muehleW || 0) + T.omega * dt) % (2 * Math.PI);
+        const S = entry._muehleOrt && this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(entry._muehleOrt);
+        if (S && S.muehlen && S.muehlen[0] === entry) this._mehlImOrt(entry._muehleOrt);
+        return entry._muehleW;
+    }
+    // DAS MEHL DES ORTS (koerper `mehlbodenHalter` · `mehlbodenMahlen`, ein Halter des Bestands): bis zur Welt-Stunde h mahlen
+    // die Mühlen des Orts mit ihrem Trieb von jetzt, seine Leute essen am Mittag. Liefert den Halter (n.mehl in kg) oder null.
+    _mehlImOrt(key, h = this._weltStunde()) {
+        const KC = globalThis.__koerperCore;
+        if (!KC || typeof KC.mehlbodenMahlen !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:mehlbodenMahlen");
+        const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(key);
+        if (!S || !S.muehlen || !S.muehlen.length) return null;
+        const esser = S.liste ? S.liste.length : 0;
+        if (!S.mehl) S.mehl = KC.mehlbodenHalter(h, esser);
+        let kgH = 0;
+        for (const e of S.muehlen) kgH += this._muehleTrieb(e, this._bildZeit || 0).mehlKgH;
+        KC.mehlbodenMahlen(S.mehl, h, kgH, esser);
+        return S.mehl;
+    }
     // ═══ DORF-ERLEBNIS: der EINE Hebe-Chokepoint für die Nicht-Haus-Schichten des Exports ═══
     // Wege/Feldwege/Platz → Wege-Pool (`_stlWegeBuild`, dieselbe Höhen-Quelle wie die Häuser); Brunnen
     // über `spawnArchitecture` (Bauplan `brunnen_dorf`). Aufrufer: `spawnSettlement` ·
@@ -739,6 +904,7 @@ class AnazhRealm_siedlung_ort {
             }
             if (j % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt) yield;
         }
+        if (so && so.key) yield* this._muehlenSetzen(plan, origin, so); // die Mühlen des Orts (energie#2)
         if (!Array.isArray(plan.brunnen) || !this.state.blueprints || !this.state.blueprints.brunnen_dorf) return;
         const AU = AnazhRealm.ORT_AUSSTATTUNG;
         // DIE STÜCKE DES PLANS (`_ortStuecke`, ORT_AUSSTATTUNG): der Brunnen, der Marktstand und die Gegenstände der Viertel
@@ -1298,8 +1464,7 @@ class AnazhRealm_siedlung_ort {
     _dorfOffen() {
         const lebt = this._dorfTaktLebt();
         const [q, H] = [lebt && this._autoSettlementQueue, lebt && this._ortWachsHaeuser];
-        const zug =
-            q && q.plan && Array.isArray(q.plan.slots) ? Math.max(0, q.plan.slots.length - q.idx) + !!q.gang : 0;
+        const zug = q && q.plan && Array.isArray(q.plan.slots) ? this._dorfZugBaut(q) + !!q.gang : 0;
         return (
             (this._dorfImFlug | 0) +
             zug +
@@ -1307,6 +1472,16 @@ class AnazhRealm_siedlung_ort {
             (this._ortWachsFlug ? 1 : 0) +
             (H ? H.size : 0)
         );
+    }
+    // DIE HÄUSER, DIE DER ZUG NOCH BAUT (die EINE Frage für `_dorfOffen` und den Term „dorf" des Weltbilds, `_weltbildLuecken`):
+    // seine offenen Slots — keiner, solange jeder auf den Spieler in seinem Grund wartet (`q.spielerSperrt`, `_dorfZugSchritt`).
+    // Der Zug, der wartet, baut nicht: er ist kein Versprechen (wie der Akt, los-huelle), und sein Haus hebt sich, sobald der
+    // Spieler geht — der Schritt, der es hebt, ist eine Bau-Regung. Bis ankunft-ruhe zählten beide Leser jeden Slot ab `q.idx`,
+    // und ein Spieler, der im Grund eines Hauses stand, hielt die Welt ewig offen (GTX 1050, Abdruck an stadt-voll, Anlauf
+    // 400/400: Zelle 1,1, Slot 5 wohnhaus, 10,16 m von seiner Mitte unter der Sperre 10,87 m — „Dorf offen 1" über 68 500 Takte,
+    // jedes andere Feld der Welt ab Takt 1 000 leer; OMEN: der Abdruck riss nach 600 s).
+    _dorfZugBaut(q) {
+        return q.spielerSperrt ? 0 : Math.max(0, q.plan.slots.length - q.idx);
     }
     // DIE WELT DES AKTS: ein Dorf gehört der Welt, in der es geworfen wurde. Der Welt-Wechsel tauscht den Zustand in der Seite
     // (`_weltAbschied`: `this.state` ist danach die Ziel-Welt) — ein Akt, der über ihn hinweg wartet (Buch, Export, Ort-Wahl,
@@ -1909,7 +2084,14 @@ class AnazhRealm_siedlung_ort {
         }
         if (!this._landAt(x, z, 0.2)) return false; // die Wasser-Wand (EINE Quelle)
         const SG = AnazhRealm._siedlungGesetz();
-        if (!SG || this._slopeAt(x, z) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
+        // DER HANG DER STELLE IST DER DER SAAT (markt-planum 3, Lehre 7): die Stelle einer Zelle ist eine Funktion von
+        // Saat und Gesetz (`_zellOrt`) — Platte, Keller und Böschung eines anderen Orts sind nie ihr Baugrund: der
+        // Hang liest die Höhe der Saat (`_terrainSaatY`). Bis hier las er den Boden samt Erdbau (`_voxelSurfaceY`):
+        // gate:settlement C-K5 strecke13 fand am Wunsch, wo ein Ort der Läufe davor steht, Hang 5,53 (die Saat 0,025),
+        // und die Probe 77 m daneben trug auf einer Platte 4,93 m über der Saat — der Vorrat stand 325,7 m vor dem
+        // Spieler im Ring der Sicht (420 m) statt am Wunsch (460 m).
+        const saat = (px, pz) => this._terrainSaatY(px, pz);
+        if (!SG || this._slopeAt(x, z, saat) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
         return this._ortNaehrt(x, z, SG, mehrM);
     }
     // DER HOF-BAUM WÄCHST, WO DAS KLIMA DES ORTS IHN TRÄGT (Reise, w28-reise-ort: gelaende-core `ortBaum`, die Heimat 1): sein Rang
@@ -4189,6 +4371,19 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
         bauplan: "relief_dorf",
         schicht: "gegenstaende",
         gier: (q) => (Number.isFinite(q.th) ? -q.th : 0),
+    }),
+    // DIE MÜHLEN (energie#2, `_muehlenSetzen`): ein Stück der Ausstattung ohne Schicht des Plans — ihr Ort ist der Wind am Rand
+    // (die Suche des Wirts), ihr Same diese Zeile; die Kappe trägt das Gesetz (fachwerk `MUEHLE_GESETZ` · mahl.hoechstens
+    // Windmühlen und das Rad am Lauf), die Baupläne nennt das Gesetzbuch (`MUEHLE_BAUPLAENE`). Der Abbau (`_ortAusstattungFaellt`)
+    // und die Linse des Kanals (gate:settlement C3) lesen sie von hier
+    muehle: Object.freeze({
+        ab: 0x6d75,
+        get kappe() {
+            return globalThis.__fachwerkCore.MUEHLE_GESETZ.mahl.hoechstens + 1;
+        },
+        get bauplaene() {
+            return Object.keys(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE);
+        },
     }),
     // DAS MARKTKREUZ (ort-ausstattung, fachwerk `ortAusstattung`): der Markt trägt EINES ab dem Jahr seines Rechts, frei am Platz
     denkmal: Object.freeze({
