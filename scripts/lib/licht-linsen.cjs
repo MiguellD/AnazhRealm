@@ -1258,6 +1258,335 @@ function tlqSelbsttest() {
         [String(tlqUrteil(raum(0.0365)).abwPct), "1.4"],
     ];
 }
+// DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1, leser-rest-1): ein Versuch des Spielers unter der Schwere der Welt (gesetzt
+// über das Wort `gravity`, `dslEffects`) — `art` "fall": die freie Kiste (bau-vorlagen `kiste`, der EINE Löser `_freiSchritt`) fällt
+// aus 18 m Höhe, mit `vz` geworfen quer zum Blick; `art` "pendel": das Pendel der Arena (`arena_pendelball`, das Gesetz des Geräts
+// im Schmiede-Kern über den Takt der Werk-Gesetze `_tickWerkGesetz`) hängt 5 m über dem Spieler und nimmt den EINEN Stoß der Welt
+// (`_geraetStoss`) quer zum Blick. Die Kamera steht waagrecht daneben (fov 40°, die Bild-Ebene durch den Ort des Versuchs, Meter je
+// Bild-Einheit aus der Projektion des Schusses). Je Bild der Ort aus dem BILD, nie aus dem Zustand: der Unterschied zum leeren Bild
+// (ohne den Körper), seine zusammenhängenden Teile, das der Spur nächste (der Schatten ist ein eigenes Teil) — dessen Schwerpunkt in
+// Metern. Die Kiste: der Ausgleich y = a + b t + c t² gibt g = 2 c, z = a + v t das Tempo des Wurfs. Das Pendel: der Winkel um das
+// Gelenk aus dem Bild, das Gesetz (m, d, I, τ aus `geraetZustand`) urteilt `pendelAusgleich`. `yZ`, `zZ`, `aZ` (der Ort des
+// Lösers) reisen nur zur Auskunft mit. Danach die Schwere und die Kamera wie vorher, der Körper fort.
+function fallAusBild(o = {}) {
+    return (async () => {
+        const r = window.anazhRealm;
+        const st = r.state;
+        const { renderer: rend, camera: cam } = st;
+        const G = o.g;
+        const VZ = o.vz || 0;
+        const pendel = o.art === "pendel";
+        const [N, fov, dt] = [o.n || 256, 40, 1 / 60];
+        const bilder = o.bilder || (pendel ? 12 : 8);
+        // die Kiste: 18 m hoch, die Kamera 30 m daneben; das Pendel: das Gelenk 5 m über dem Spieler, die Kamera 6 m daneben
+        const [h0, hc, d] = pendel ? [5, 4.2, 6] : [18, 9, 30];
+        const tn = Math.tan((fov * Math.PI) / 360);
+        // die Bilder auf 90 % der Fallzeit bis 1 m über dem Grund verteilt; am Pendel auf 3 s nach dem Stoß
+        const je = Math.max(2, Math.round((pendel ? 3 : 0.9 * Math.sqrt((2 * (h0 - 1)) / Math.abs(G))) / (bilder - 1) / dt));
+        rend.setAnimationLoop(null);
+        const pl = st.playerMesh ? st.playerMesh.position : cam.position; // der Ort des Spielers (in seiner Nähe baut die Welt das Bild des Werks)
+        const [px, py, pz] = [pl.x, pl.y, pl.z];
+        const [p0, q0, f0, a0, g0] = [cam.position.clone(), cam.quaternion.clone(), cam.fov, cam.aspect, st.gravity];
+        const gl = !!(rend.backend && rend.backend.isWebGLBackend);
+        const punkte = [];
+        const aus = { art: pendel ? "pendel" : "fall", g: G, vz: VZ, punkte };
+        let entry = null;
+        // der Ort des Körpers im Bild: der Unterschied zum leeren Bild, das der Spur nächste zusammenhängende Teil (Meter)
+        const ortImBild = (u8, leer, spur) => {
+            const w = new Float32Array(N * N);
+            for (let y = 0; y < N; y++)
+                for (let x = 0; x < N; x++) {
+                    const j = (y * N + x) * 4;
+                    const dd = Math.abs(u8[j] - leer[j]) + Math.abs(u8[j + 1] - leer[j + 1]) + Math.abs(u8[j + 2] - leer[j + 2]);
+                    // die GL-Lesung liefert die Zeilen von unten
+                    if (dd >= 24) w[(gl ? N - 1 - y : y) * N + x] = dd;
+                }
+            const gesehen = new Uint8Array(N * N);
+            let best = null;
+            let teile = 0;
+            for (let i = 0; i < N * N; i++)
+                if (w[i] && !gesehen[i]) {
+                    const q = [i];
+                    gesehen[i] = 1;
+                    let [sw, sx, sy, n] = [0, 0, 0, 0];
+                    while (q.length) {
+                        const c = q.pop();
+                        const [cx, cy] = [c % N, (c / N) | 0];
+                        sw += w[c];
+                        sx += w[c] * (cx + 0.5);
+                        sy += w[c] * (cy + 0.5);
+                        n++;
+                        for (let oy = -1; oy <= 1; oy++)
+                            for (let ox = -1; ox <= 1; ox++) {
+                                const [nx, ny] = [cx + ox, cy + oy];
+                                const k = ny * N + nx;
+                                if (nx >= 0 && ny >= 0 && nx < N && ny < N && w[k] && !gesehen[k]) {
+                                    gesehen[k] = 1;
+                                    q.push(k);
+                                }
+                            }
+                    }
+                    teile++;
+                    const t = { n, x: (sx / sw / N) * 2 - 1, y: 1 - (sy / sw / N) * 2 };
+                    t.ab = Math.hypot(t.x - spur[0], t.y - spur[1]);
+                    if (n >= 4 && (!best || t.ab < best.ab)) best = t;
+                }
+            // Bild → Meter über die Projektion, mit der der Schuss zeichnete: die Aufnahme stellt das Seitenverhältnis auf den
+            // Zeichen-Puffer (640 × 360) und lässt es stehen — quer las der Leser mit tan 20° sonst 56 % des Wurfs
+            const Pm = cam.projectionMatrix.elements;
+            return {
+                best,
+                teile,
+                y: best ? py + hc + (best.y * d) / Pm[5] : NaN,
+                z: best ? pz + (best.x * d) / Pm[0] : NaN, // die Kamera blickt +x, oben +y: Bild-x nach rechts ist +z
+            };
+        };
+        const schuss = async () => (await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" })).u8;
+        try {
+            for (const e of [...(r._freiImTakt || [])]) r.removeArchitecture(e, { still: true });
+            cam.position.set(px - d, py + hc, pz);
+            [cam.fov, cam.aspect] = [fov, 1];
+            cam.updateProjectionMatrix();
+            cam.lookAt(px, py + hc, pz);
+            cam.updateMatrixWorld(true);
+            let spur = [0, (h0 - hc) / (tn * d)]; // der Ort der Hand (des Gelenks) im Bild
+            let schritt;
+            if (pendel) {
+                await schuss();
+                const leer = (await schuss()).slice();
+                r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
+                entry = r.spawnArchitecture("arena_pendelball", { x: px, y: py + h0, z: pz }, {});
+                const gz = entry && r._geraetGesetz(entry);
+                if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
+                Object.assign(entry.position, { x: px, y: py + h0, z: pz });
+                r._werkPoseZeigen(entry);
+                const z = gz.geraet;
+                // das Gesetz des Geräts aus dem Kern, frisch (nicht der laufende Zustand): Masse, Abstand des Schwerpunkts, Trägheit um die Achse x
+                const K = globalThis.__schmiedeCore.geraetZustand("pendelball", entry.studioOv || null, entry.seed || 1);
+                const M = r._archEntryWorldMatrix(entry, new THREE.Matrix4());
+                const gelenk = new THREE.Vector3(0, 0, 0).applyMatrix4(M);
+                const ball = new THREE.Vector3(0, -z.d, 0).applyMatrix4(M);
+                spur = [0, (ball.y - py - hc) / (tn * d)];
+                // DAS ERSTE PENDEL DER SITZUNG münzt seine Instanz-Gruppe neu, und der Satz der Bauten legt sie ohne Deckel in Raten:
+                // je Bild (`_loopRender` → `_tickBauSatz`) außerhalb des Takts ein Stück (Radeon e53b3c8b und GTX 1050 5df6f682: der
+                // erste Pendel-Versuch 0 von 40 Bildern mit dem Pendel, jeder folgende im ersten Bild — seine Gruppe stand). Vor jedem
+                // Schuss legt die Linse den Satz auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js `_tickBauSatz`: die
+                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist
+                // in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
+                let ruhe = { best: null };
+                let n = 0;
+                for (; n < 40 && !(ruhe.best && ruhe.best.n >= 4); n++) {
+                    r._tickBauSatz(Infinity);
+                    ruhe = ortImBild(await schuss(), leer, spur);
+                }
+                aus.bisBild = n; // die Bilder bis zum ersten mit dem Pendel (1: es stand im ersten)
+                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen)` });
+                spur = [ruhe.best.x, ruhe.best.y];
+                Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
+                // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
+                aus.J = r._geraetStoss(entry, { x: ball.x, y: ball.y, z: ball.z }, { x: 0, y: 0, z: 1 }, { p: 22 * Math.sqrt(Math.abs(G) / 9.81), m: 5 });
+                schritt = () => r._tickWerkGesetz(dt);
+                for (let b = 0; b < bilder; b++) {
+                    const o2 = ortImBild(await schuss(), leer, spur);
+                    if (o2.best) spur = [o2.best.x, o2.best.y];
+                    punkte.push({ t: b * je * dt, px: o2.best ? o2.best.n : 0, teile: o2.teile, y: o2.y, z: o2.z, aZ: z.a[0] });
+                    for (let k = 0; k < je; k++) schritt();
+                }
+                return aus;
+            }
+            entry = r.spawnArchitecture("kiste", { x: px, y: py + h0, z: pz }, {});
+            const K = entry && entry._frei;
+            if (!K) return Object.assign(aus, { fehler: "keine freie Kiste (bau-vorlagen `kiste` ohne `_frei`)" });
+            K.p[1] = py - 60;
+            K.v.fill(0);
+            r._freiLage(K);
+            r._freiZeigen(K);
+            await schuss();
+            const leer = (await schuss()).slice();
+            r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
+            K.p[1] = py + h0;
+            K.v.fill(0);
+            K.v[2] = VZ;
+            K.w.fill(0);
+            K.schlaf = false;
+            r._freiLage(K);
+            r._freiZeigen(K);
+            for (let b = 0; b < bilder; b++) {
+                const o2 = ortImBild(await schuss(), leer, spur);
+                if (o2.best) spur = [o2.best.x, o2.best.y];
+                punkte.push({ t: b * je * dt, px: o2.best ? o2.best.n : 0, teile: o2.teile, y: o2.y, z: o2.z, yZ: K.p[1], zZ: K.p[2] });
+                for (let k = 0; k < je; k++) r._freiSchritt(dt);
+            }
+        } finally {
+            r.dslEffects.gravity([g0]);
+            if (entry) r.removeArchitecture(entry, { still: true });
+            cam.position.copy(p0);
+            cam.quaternion.copy(q0);
+            [cam.fov, cam.aspect] = [f0, a0];
+            cam.updateProjectionMatrix();
+            cam.updateMatrixWorld(true);
+        }
+        return aus;
+    })();
+}
+// der Ausgleich nach kleinsten Quadraten y = a + b t + c t² (rein; Cramer über die Normalgleichungen)
+function fallAusgleich(P, key) {
+    const S = [0, 0, 0, 0, 0];
+    const Y = [0, 0, 0];
+    for (const p of P) {
+        const [t, v] = [p.t, p[key]];
+        for (let i = 0; i < 5; i++) S[i] += t ** i;
+        for (let i = 0; i < 3; i++) Y[i] += t ** i * v;
+    }
+    const A = [0, 1, 2].map((i) => [S[i], S[i + 1], S[i + 2]]);
+    const det = (M) =>
+        M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) -
+        M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) +
+        M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+    const D = det(A);
+    return [0, 1, 2].map((c) => det(A.map((z, i) => z.map((u, j) => (j === c ? Y[i] : u)))) / D);
+}
+// DAS PENDEL IM BILD gegen das Gesetz (rein): der Winkel um das Gelenk je Bild (a = atan2(z − z Ruhe, y Gelenk − y), der Schwerpunkt
+// von Kugel und Seil liegt auf der Linie zum Gelenk), das Gesetz des Geräts a'' = −(m d g ÷ I) sin a − (2 ÷ τ) a' (schmiede-core
+// `geraetSchritt`, die Konstanten aus `geraetZustand`) mit RK4 aus dem Winkel des ersten Bilds; frei sind g und das Tempo des Stoßes
+// w0 — die Schwere, die das Bild trägt, ist die, deren Bahn ihm am nächsten liegt (Raster 0,2 … 80 m/s², dann der goldene Schnitt).
+function pendelBahn(L, g, a0, w0, T) {
+    const K = (L.m * L.d * g) / L.I;
+    const c = 2 / L.tau;
+    const f = (a, w) => -K * Math.sin(a) - c * w;
+    const h = 1 / 240;
+    let [a, w, t] = [a0, w0, 0];
+    return T.map((tz) => {
+        while (t < tz - 1e-9) {
+            const s = Math.min(h, tz - t);
+            const [k1a, k1w] = [w, f(a, w)];
+            const [k2a, k2w] = [w + (s / 2) * k1w, f(a + (s / 2) * k1a, w + (s / 2) * k1w)];
+            const [k3a, k3w] = [w + (s / 2) * k2w, f(a + (s / 2) * k2a, w + (s / 2) * k2w)];
+            const [k4a, k4w] = [w + s * k3w, f(a + s * k3a, w + s * k3w)];
+            a += (s / 6) * (k1a + 2 * k2a + 2 * k3a + k4a);
+            w += (s / 6) * (k1w + 2 * k2w + 2 * k3w + k4w);
+            t += s;
+        }
+        return a;
+    });
+}
+function pendelAusgleich(v) {
+    const L = v.gesetz;
+    const P = (v.punkte || []).filter((p) => p.px > 0 && p.y === p.y && p.z === p.z);
+    if (!L || !v.gelenk || !v.ruhe || P.length < 2) return { g: NaN, rms: NaN };
+    const T = P.map((p) => p.t);
+    const A = P.map((p) => Math.atan2(p.z - v.ruhe.z, v.gelenk.y - p.y));
+    const fehler = (g, w0) => pendelBahn(L, g, A[0], w0, T).reduce((s, a, i) => s + (a - A[i]) ** 2, 0);
+    // je g das beste w0 (Gauss-Newton, die Bahn ist in w0 fast linear)
+    const bestW = (g) => {
+        let w = (A.reduce((m, a) => (Math.abs(a) > Math.abs(m) ? a : m), 0) * Math.sqrt((L.m * L.d * g) / L.I)) || 1;
+        for (let it = 0; it < 6; it++) {
+            const b = pendelBahn(L, g, A[0], w, T);
+            const b2 = pendelBahn(L, g, A[0], w + 1e-4, T);
+            let [num, den] = [0, 0];
+            for (let i = 0; i < T.length; i++) {
+                const j = (b2[i] - b[i]) / 1e-4;
+                num += j * (A[i] - b[i]);
+                den += j * j;
+            }
+            if (!(den > 0)) break;
+            w += num / den;
+        }
+        return w;
+    };
+    const F = (lg) => fehler(Math.exp(lg), bestW(Math.exp(lg)));
+    const [lo, hi, n] = [Math.log(0.2), Math.log(80), 96];
+    let k = 0;
+    let fk = Infinity;
+    for (let i = 0; i <= n; i++) {
+        const fi = F(lo + ((hi - lo) * i) / n);
+        if (fi < fk) [k, fk] = [i, fi];
+    }
+    let [x0, x1] = [lo + ((hi - lo) * Math.max(0, k - 1)) / n, lo + ((hi - lo) * Math.min(n, k + 1)) / n];
+    const q = (Math.sqrt(5) - 1) / 2;
+    for (let it = 0; it < 40; it++) {
+        const [u, w] = [x1 - q * (x1 - x0), x0 + q * (x1 - x0)];
+        if (F(u) < F(w)) x1 = w;
+        else x0 = u;
+    }
+    const g = Math.exp((x0 + x1) / 2);
+    return { g, w0: bestW(g), rms: Math.sqrt(fehler(g, bestW(g)) / T.length), bilder: P.length, ausschlag: Math.max(...A.map(Math.abs)) };
+}
+// Band (Brief leser-rest-1, Richter eigengesetz#1): die Messung folgt dem Gesetz der Welt ±5 % und weicht vom Erd-Gesetz ab (mehr als
+// das Band); das Erd-Gesetz 9,81 m/s² (WELT_GESETZ_ERDE.schwere). Wenigstens 5 Bilder mit der Kiste, 8 mit dem Pendel im Bild je Versuch.
+const FALL_SOLL = { abw: 0.05, erde: 9.81, bilder: 5, pendelBilder: 8 };
+function fallUrteil(versuche) {
+    if (!Array.isArray(versuche) || !versuche.length) return { urteil: "ROT", befunde: ["FALL blind: kein Versuch gemessen"], abwPct: NaN, zeilen: [] };
+    const befunde = [];
+    const zeilen = [];
+    let abw = 0;
+    for (const v of versuche) {
+        const P = (v.punkte || []).filter((p) => p.px > 0 && p.y === p.y);
+        const pendel = v.art === "pendel";
+        const name = pendel ? `pendel g ${v.g}` : `g ${v.g} vz ${v.vz || 0}`;
+        const soll0 = pendel ? FALL_SOLL.pendelBilder : FALL_SOLL.bilder;
+        if (v.fehler || P.length < soll0 || (pendel && !v.gesetz)) {
+            const was = pendel ? (v.gesetz ? "dem Pendel" : "dem Pendel, ohne das Gesetz des Geräts") : "der Kiste";
+            befunde.push(`FALL blind ${name}: ${v.fehler || `${P.length} Bilder mit ${was} (Soll ≥ ${soll0})`}`);
+            abw = NaN;
+            continue;
+        }
+        const pa = pendel ? pendelAusgleich(v) : null;
+        const gBild = pendel ? pa.g : -2 * fallAusgleich(P, "y")[2];
+        const soll = Math.abs(v.g);
+        const a = gBild / soll - 1;
+        const erde = gBild / FALL_SOLL.erde - 1;
+        if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
+        // der Wurf: das Tempo quer zum Blick aus dem Bild (z = a + v t), zur Auskunft
+        const wurf = pendel
+            ? `, Ausschlag ${pa.ausschlag.toFixed(2)} rad, Rest ${pa.rms.toFixed(4)} rad, im Bild ab Bild ${v.bisBild}`
+            : v.vz
+              ? `, Wurf ${fallAusgleich(P, "z")[1].toFixed(2)} m/s im Bild`
+              : "";
+        zeilen.push(`${name}: im Bild ${gBild.toFixed(3)} m/s² gegen das Gesetz ${soll} (${a >= 0 ? "+" : ""}${(a * 100).toFixed(2)} %; Erde ${(erde * 100).toFixed(1)} %${wurf})`);
+        if (!(Math.abs(a) <= FALL_SOLL.abw)) befunde.push(`FALL ${zeilen[zeilen.length - 1]} — außerhalb ±${FALL_SOLL.abw * 100} %`);
+        else if (!(Math.abs(erde) > FALL_SOLL.abw)) befunde.push(`FALL ${name}: das Bild folgt der Erde (${gBild.toFixed(3)} m/s²) — kein eigenes Gesetz`);
+    }
+    return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, abwPct: +(Math.abs(abw) * 100).toFixed(2), zeilen };
+}
+// der Selbsttest: ein Fall nach ½ g t² auf dem Gesetz GRÜN; das Bild, das der Erde folgt, während die Welt Mars-Schwere trägt (der
+// Leser, der das Gesetz nicht sieht) ROT beim Namen; die Welt mit Erd-Schwere ROT (kein eigenes Gesetz); ohne Kiste im Bild blind
+function fallSelbsttest() {
+    const L = { m: 14.34, d: 1.238, I: 22.66, tau: 1 };
+    const pendelVersuch = (gWelt, gBild, px = 60) => {
+        const T = Array.from({ length: 12 }, (_, i) => i * (16 / 60));
+        const A = pendelBahn(L, gBild, 0, -2.0 * Math.sqrt(gBild / 9.81), T);
+        return {
+            art: "pendel",
+            g: gWelt,
+            gesetz: L,
+            gelenk: { y: 45, z: 3 },
+            ruhe: { y: 43.9, z: 3 },
+            punkte: T.map((t, i) => ({ t, px, y: 45 - 1.1 * Math.cos(A[i]), z: 3 + 1.1 * Math.sin(A[i]) })),
+        };
+    };
+    const versuch = (gWelt, gBild, vz = 0, px = 40) => ({
+        g: gWelt,
+        vz,
+        punkte: Array.from({ length: 8 }, (_, i) => ({ t: i * 0.25, px, y: 110 - 0.5 * gBild * (i * 0.25) ** 2, z: vz * i * 0.25 })),
+    });
+    return [
+        [fallUrteil([versuch(-3.71, 3.71), versuch(-1.62, 1.62, 2)]).urteil, "GRUEN"],
+        [String(fallUrteil([versuch(-3.71, 3.75)]).abwPct), "1.08"],
+        [fallUrteil([versuch(-3.71, 9.81)]).befunde.join(), /^FALL g -3\.71 vz 0: im Bild 9\.810 m\/s² gegen das Gesetz 3\.71 \(\+164\.42 %/],
+        [fallUrteil([versuch(-9.81, 9.81)]).befunde.join(), /das Bild folgt der Erde \(9\.810 m\/s²\) — kein eigenes Gesetz/],
+        [fallUrteil([versuch(-3.71, 3.71, 0, 0)]).befunde.join(), /^FALL blind g -3\.71 vz 0: 0 Bilder mit der Kiste/],
+        [fallUrteil([]).urteil, "ROT"],
+        [fallUrteil([{ g: -3.71, fehler: "keine freie Kiste" }]).urteil, "ROT"],
+        // das Pendel: die Bahn des Gesetzes (die Konstanten des Arena-Pendels) auf dem Band GRÜN; das Bild, das unter Mars-Schwere
+        // wie auf der Erde schwingt, ROT beim Namen; ohne Pendel im Bild und ohne das Gesetz des Geräts blind
+        [fallUrteil([pendelVersuch(-3.71, 3.71), pendelVersuch(-24.79, 24.79)]).urteil, "GRUEN"],
+        [Number(fallUrteil([pendelVersuch(-3.71, 3.71)]).abwPct) < 0.5, true],
+        [fallUrteil([pendelVersuch(-3.71, 9.81)]).befunde.join(), /^FALL pendel g -3\.71: im Bild 9\.8\d\d m\/s² gegen das Gesetz 3\.71 \(\+16\d\.\d\d %/],
+        [fallUrteil([pendelVersuch(-3.71, 3.71, 0)]).befunde.join(), /^FALL blind pendel g -3\.71: 0 Bilder mit dem Pendel/],
+        [fallUrteil([Object.assign(pendelVersuch(-3.71, 3.71), { gesetz: null })]).befunde.join(), /ohne das Gesetz des Geräts/],
+    ];
+}
 // DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über
 // Farben des Tags und der Nacht (Stufen −2,17), das Photometer zurück — die Luma der Szene auf 0,1 %, die Leuchtdichte in cd/m²,
 // Bild-Weiß ohne Maß. Die zwei Umkehr-Zwillinge, die in ihm starben, beim Namen: die Tag-Achse am Grau der Luma (das Gras im Fuß
@@ -4463,6 +4792,7 @@ function nachtSelbsttest() {
 }
 
 module.exports = {
+    pendelAusgleich,
     nachtSicht,
     nachtUrteil,
     nachtKelvin,
@@ -4497,6 +4827,10 @@ module.exports = {
     tlqUrteil,
     tlqSelbsttest,
     TLQ_SOLL,
+    fallAusBild,
+    fallUrteil,
+    fallSelbsttest,
+    FALL_SOLL,
     tagFeinUhren,
     tagTaeter,
     tagTaeterUhren,
@@ -4517,6 +4851,7 @@ module.exports = {
         `window.__lichtBilanz = ${lichtBilanz.toString()};` +
         `window.__photometer = ${photometer.toString()};` +
         `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
+        `window.__fallAusBild = ${fallAusBild.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +
         `window.__tafelGanz = ${tafelGanz.toString()};` +
         `window.__lichtWeg = ${lichtWeg.toString()};` +

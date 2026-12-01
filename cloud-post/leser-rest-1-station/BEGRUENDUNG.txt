@@ -45,3 +45,22 @@ DIE DREI WÄNDE
    Zenit-Aufnahmen ohne Lesung), flaeche `sek: 50` (S3: je Raum ein Takt und eine Aufnahme, höchstens 4 Räume); der Vor-Richter (GTX 1050)
    fährt sie.
 3. Fächern im Kern: keiner (beide Sprossen lesen die Seite des Spiels selbst, kein worker_threads).
+
+STATIONS-KANDIDAT planet.kosmos.eigengesetz#1 (S1) — `kandidat-kosmos.diff`, meisterkarte-quelle/punkte/stationen/k2-kosmos.js im Zweig
+`punkte-maschine` 0f47d14cb112731b349fd1985059a7c4623c8210 (Blob d8ee94b1)
+
+- S1 war `L.leser(1, "kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel) …")`. Der Kandidat fährt bis zu 20 Versuche (Fall,
+  Wurf mit vz 1 … 4 m/s und Pendel im Wechsel) unter der Schwere jeder fremden Welt des Ultiversums (`ULTIVERSUM.ferne` −3,71), so viele die
+  Frist trägt, über `__fallAusBild` (scripts/lib/licht-linsen.cjs) und urteilt mit `fallUrteil` → `gesetz_abw_pct`. Das Pendel ist das Gerät
+  der Arena (`arena_pendelball`, schmiede-core `geraetSchritt` im Takt der Werk-Gesetze), angestoßen über den EINEN Stoß der Welt
+  (`_geraetStoss`); sein Winkel je Bild gibt g über das Gesetz des Geräts (m, d, I, τ aus `geraetZustand`).
+- Richtigstellung: der frühere Kandidat (WIP d550324b) schrieb „kein Pendel-Körper im Spiel“ — falsch, das Pendel der Arena steht im Spiel.
+- Der Leser in der GL-Welt (Cloud, Werkbank): 10 Versuche, 1,62 … 24,79 m/s² → gesetz_abw_pct 4,27 GRÜN; Bild ↔ Löser ≤ 1,04 %.
+
+DIE DREI WÄNDE (kosmos)
+1. `node punkte.cjs liste`: nicht gefahren — der Baum der Punkte-Maschine wird nicht geholt (Zweig > 15 GiB); der Kandidat ändert nur den
+   Lauf von S1 (keine Leiter, kein Soll, kein Wortlaut), `node --check` der Station grün.
+2. Eine Leiter misst in ≤ 60 s: Station nicht gefahren (kein WebGPU-Adapter); in der GL-Welt kostet ein Versuch 86 s (10 Aufnahmen 256²
+   unter swiftshader) — die Frist der Leiter (`sek: 40`) trägt in der Cloud einen Versuch; die Schleife bricht an `L.rest() < 20` (wenigstens
+   ein Versuch). Am Vor-Richter (GTX 1050) kostet die Aufnahme Millisekunden.
+3. Fächern im Kern: keiner (die Station liest die Seite des Spiels selbst).
