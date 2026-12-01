@@ -1004,7 +1004,7 @@ const TECHNIK_TAETER = {
     ],
     "Technik ohne Vorgänger im Bild": [
         [
-            "alle.forEach((b,ai)=>{ technikBau(b,standBei(b.baujahr),region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,standBei(f.v.baujahr),region); schreibe(f.v,b); } });",
+            "alle.forEach((b,ai)=>{ technikBau(b,stand,region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region); schreibe(f.v,b); } });",
             "alle.forEach((b,ai)=>{ schreibe(b,null); for(const f of za[ai].fr){ schreibe(f.v,b); } });",
         ],
     ],
@@ -1014,8 +1014,6 @@ const TECHNIK_TAETER = {
 const TECHNIK_JAHR_TAETER = {
     // das Jahr ohne Übernahme: jede Saat lebt an der Front (bis zeit-sprung-1 trug keine Technik ein Jahr am Ort)
     "jede Saat lebt an der Front": [["if(samen==null) return 0;", "return 0;"]],
-    // der Bau liest den Stand ohne sein Baujahr (bis zeit-sprung-1: das Haus von 1300 trug die Technik der Gegenwart)
-    "der Bau ohne Baujahr": [["standBei=y=>{ if(!mitJahr||!isFinite(y)) return stand;", "standBei=y=>{ return stand;"]],
 };
 // DAS JAHR DER TECHNIK (zeit-sprung-1, Leitern mensch.wirtschaft.technik#2 · mensch.zeit.spanne#2): die 50 Saaten der Station, die
 // Front je Technik (`jahr`), ihr Pfad, ihr Jahr am Ort (technikStand `jahre`: Front + Übernahme, Comin & Hobijn 2008 Mittel 47 J,
@@ -1055,11 +1053,12 @@ function technikJahrGang(FC, o = {}) {
         for (let i = 0; i < 60; i++) {
             const j = -1000 + 50 * i, D = FC.exportSettlement({ seed: 7, nH: 12, epoche: FC.epocheImJahr(j, 7), jahr: j });
             orte.add(sig(D));
-            // jeder Bau trägt die Technik seines Baujahrs (der Stand des Orts in seinem Jahr, TECHNIK `jahre`)
+            // OFFEN gemessen (zeit-sprung-1 Kopf 2): Bauten, deren Technik am Ort nach ihrem Baujahr ankam — der Bau trägt den Stand
+            // des Orts der Gegenwart, nicht den seines Baujahrs (der Stand je Baujahr bräche die Stetigkeit des Wachstums aus der
+            // Gegenwart, gate:settlement W1 Ringe 0,884 → 0,57, solange der Ort ohne Jahr die Gegenwart trägt: GOLDEN)
             for (const q of D.slots) for (const t of FC.bauTechnik(q.ov || q)) if (!(D.technik.jahre[t] <= q.baujahr)) J.baujahr++, (J.je[t] = (J.je[t] || 0) + 1);
         }
-        // dazu die Orte von 60 Häusern im Jahr 1950, deren Bauten ein Jahr vor der Ankunft ihrer Technik trügen (Abdruck c14ec95b →
-        // zeit-sprung-1); ohne Jahr ist der Ort die Gegenwart (der Plan von heute, Byte für Byte: GOLDEN)
+        // dazu die Orte von 60 Häusern im Jahr 1950 (offen gemessen wie oben; ohne Jahr ist der Ort die Gegenwart: GOLDEN)
         for (const seed of BAUJAHR_SAATEN) {
             const D = FC.exportSettlement({ seed, nH: 60, epoche: FC.epocheImJahr(1950, seed), jahr: 1950 });
             for (const q of D.slots) for (const t of FC.bauTechnik(q.ov || q)) if (!(D.technik.jahre[t] <= q.baujahr)) J.baujahr++, (J.je[t] = (J.je[t] || 0) + 1);
@@ -1069,7 +1068,7 @@ function technikJahrGang(FC, o = {}) {
     return J;
 }
 // T4 der Graph (≥ 10² Techniken in ≥ 5 Pfaden, jede mit Front), T5 die Übernahme (das Band CHAT, die Pfadfolgen, die Streuung),
-// T6 der Ort des Jahrs (die Halte; kein Bau vor dem Jahr seiner Technik am Ort)
+// T6 der Ort des Jahrs (die Halte tragen verschiedene Orte; die Bauten vor ihrer Technik am Ort stehen als Zahl offen)
 function technikJahrUrteil(J, check) {
     check(`T4 GRAPH: ${J.techniken} Techniken in ${J.pfade} Pfaden, ${J.fehl.length} Brüche der Jahre (Soll ≥ 100 · ≥ 5 · 0)`, J.techniken >= 100 && J.pfade >= 5 && !J.fehl.length, J.fehl.slice(0, 4).join(" · "));
     check(
@@ -1077,7 +1076,7 @@ function technikJahrUrteil(J, check) {
         J.lagMittel >= 35 && J.lagMittel <= 80 && J.pfadfolgen.size >= 5 && J.streuung >= 0.1
     );
     if (J.halte)
-        check(`T6 DAS JAHR AM ORT: 60 Halte tragen ${J.orte} Orte (Soll ≥ 13, vor zeit-sprung-1: 3), ${J.baujahr} Bauten vor ihrer Technik am Ort (Soll 0)`, J.orte >= 13 && !J.baujahr, JSON.stringify(J.je));
+        check(`T6 DAS JAHR AM ORT: 60 Halte tragen ${J.orte} Orte (Soll ≥ 13, vor zeit-sprung-1: 3), offen ${J.baujahr} Bauten vor ihrer Technik am Ort (der Stand je Baujahr)`, J.orte >= 13, JSON.stringify(J.je));
 }
 function technikGang(FC, o = {}) {
     const S = globalThis.__schmiedeCore.STOFF_GESETZ, G = FC.TECHNIK.graph, tS = (x) => S.zeile(x).tSchmelz;
@@ -2557,8 +2556,8 @@ hauptLauf(async () => {
             }
             check(`Selbst-Test T: „${name}“ fällt in ${tSoll[name]} beim Namen`, rot.some((w) => w.startsWith(tSoll[name])), m.fehlt || rot.join(" · "));
         }
-        // V-T (zeit-sprung-1): die Mutanten des Jahrs fallen beim Namen — ohne Übernahme in T5, der Bau ohne Baujahr in T6
-        for (const [name, soll] of [["jede Saat lebt an der Front", "T5"], ["der Bau ohne Baujahr", "T6"]]) {
+        // V-T (zeit-sprung-1): die Mutante des Jahrs fällt beim Namen — ohne Übernahme in T5
+        for (const [name, soll] of [["jede Saat lebt an der Front", "T5"]]) {
             const m = kernMutante(kernText(), TECHNIK_JAHR_TAETER[name]), rot = [];
             if (m.text) technikJahrUrteil(technikJahrGang(kernAusText(m.text, "technik-" + name), { halte: soll === "T6" }), (w, ok, d) => ok || rot.push(`${w} — ${d || ""}`.slice(0, 220)));
             check(`Selbst-Test T: „${name}“ fällt in ${soll} beim Namen (→ ROT)`, rot.some((w) => w.startsWith(soll)), m.fehlt || rot.join(" · "));

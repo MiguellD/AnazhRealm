@@ -1359,7 +1359,7 @@ class AnazhRealm_siedlung_ort {
         }
         // DAS JAHR DES AKTS (siedlung.K4, „dorf 7 300 jahr 1560", `spawn_village` mit Jahr): es wählt die Epoche, deren Technik
         // der Stand der Saat in diesem Jahr trägt (fachwerk `epocheImJahr`, TECHNIK `jahre`), und reist im Auftrag — der Plan schneidet
-        // seine Chronik am Jahr (DORF `DP.jahr`), jeder Bau trägt den Stand seines Baujahrs; die Zahl ist die Größe seiner Gegenwart
+        // seine Chronik am Jahr (DORF `DP.jahr`) und meldet die Ankunft je Technik am Ort (`technik.jahre`); die Zahl ist die Größe seiner Gegenwart
         if (Number.isFinite(o.jahr)) o.epoche = AnazhRealm.Gesetz("fachwerk:epocheImJahr")(o.jahr, seed);
         // eine verlangte Epoche ohne Zahl nimmt die Größe ihrer Klasse (fachwerk DORF, EPOCHEN.groesse), nie die des Dorfs
         if (o.nHAusGesetz && nH === undefined && !o.epoche) {

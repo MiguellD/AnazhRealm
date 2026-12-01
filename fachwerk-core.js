@@ -6748,7 +6748,8 @@
   const groesse=groesseVon(n);
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
-  const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
+  const mitJahr=isFinite(DP.jahr);   /*DAS JAHR DES AKTS (zeit-sprung-1 Kopf 2): das Jahr waehlt die Epoche (`epocheImJahr`, TECHNIK `jahre`) und schneidet die Chronik; der Plan meldet es mit den Jahren der Ankunft je Technik am Ort (`technik.jahr`, `technik.jahre`). Die Bauten tragen den Stand des Orts der Gegenwart — ohne Jahr ist der Plan Byte fuer Byte der von heute (gate:settlement GOLDEN); den Stand je Baujahr traegt der Bau NICHT (er braeche die Stetigkeit des Wachstums aus der Gegenwart, W1 Ringe 0,884 → 0,57; offen gemessen in T6)*/
+  const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
   const geb=[];
   const anker=ringe? chronikAnker(vor, d, gr0, jahr+spanne, n, leg?leg.groesse:groesse) : null;   /*die Ring-Stadt waechst laengs der Zeitachse (chronikJahr) — Kern=Gruendung, Rand=Gegenwart*/
   const gr=[], fr=[];                                                                         /*je Los: das Gruendungsjahr und die frueheren Bauten [{ab, v}] (der Schnitt der Chronik liest sie)*/
@@ -6819,8 +6820,7 @@
   const schreibe=(b,deckel)=>{ const rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch};
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
     bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
-  const mitJahr=isFinite(DP.jahr), standJ=new Map(), standBei=y=>{ if(!mitJahr||!isFinite(y)) return stand; if(!standJ.has(y)) standJ.set(y, stand.filter(k=>TS.jahre[k]<=y)); return standJ.get(y); };   /*DER STAND IM JAHR (TECHNIK `jahre`): ein Bau traegt die Technik, die bis zu seinem Baujahr am Ort angekommen ist — sobald der Auftrag ein Jahr nennt (`DP.jahr`, der Akt mit Jahr); ohne Jahr ist der Ort die Gegenwart der Welt, jede Technik seiner Stoffe ist da und der Plan bleibt Byte fuer Byte der von heute (gate:settlement GOLDEN, zeit-sprung-1 Kopf 2)*/
-  alle.forEach((b,ai)=>{ technikBau(b,standBei(b.baujahr),region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,standBei(f.v.baujahr),region); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand im Baujahr nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
+  alle.forEach((b,ai)=>{ technikBau(b,stand,region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
   const zugHandwerk=rv()*Math.PI*2;                                                         /*die Seite der Stadt, an der ihr Handwerk liegt (dorfLayout `zug`)*/
   /*DER GRUNDRISS WAECHST MIT DEN GESCHOSSEN (STADT_FORM, nach allen Rollen: Kirche, Burg und die Bau-Typen der Viertel setzen ihre Masse selbst — ihr Fuss folgt ihrer Hoehe wie der jedes Hauses): Breite und Tiefe tragen die Traufe / `schlank`, die Breite bis `breitMax` (das Raster der Plaetze), die Tiefe bis `tiefMax` (der Block hinter der Strasse); der Turm der Moderne bleibt ein Turm. Bis hier wuchs im Viertel nur die Hoehe: der Kern stand als Staebe (Traufe / Tiefe 2,6 im Median, 156 von 205 Haeusern ueber 2)*/
   if(DP.erbe&&DP.erbe.hoch>0) for(const v of alle){ if(v.turmbau||!(v.W>0)||!(v.D>0)) continue;
@@ -6838,7 +6838,7 @@
     if(v.baujahr>T) for(const f of za[a].fr) if(f.ab<=T) v=f.v;
     houses.push(v); lose.push(v===alle[a]?null:alle[a]); }
   const nS=houses.filter(h=>h.rolle!=='scheune').length, gS=chronik?groesseVon(nS):groesse;
-  const standT=standBei(T), eT=epocheBei(region,T,d,standT), tracht=EPOCHEN[eT].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
+  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[eT].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
   // DIE CHRONIK DER GESTALT (Staffel 2, der Leser ist `wachstum`): je Los sein Gruendungsjahr und die Leute und der Wohlstand seines
   // ersten Baus (`leuteVon`, `wohl`); das Ende ist die Gegenwart — ohne Chronik (keine Zeitachse) waechst der Ort nicht
   const C=chronik?{gr0, ende:jahr+spanne, jahre:[], leute:[], wohl:[]}:null;
@@ -6858,7 +6858,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
-          technik:Object.assign({stand:standT.slice(), fehlt:Object.keys(TS.fehlt).concat(stand.filter(k=>standT.indexOf(k)<0)), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(standT,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
+          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore

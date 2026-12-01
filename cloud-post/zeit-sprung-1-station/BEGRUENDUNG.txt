@@ -3,8 +3,9 @@ Stations-Kandidat zeit-sprung-1 — Diff `stationen.diff` gegen Zweig `punkte-ma
 
 1. mensch.wirtschaft.technik S2 — vorher `K.nicht(2, { n: 0 })` ohne Leser: die Sprosse konnte nie grün lesen, gleich was die Welt trug.
    Jetzt der Leser TECHNIK_JAHR: ruft das Gesetz des Kerns beim Namen (fachwerk-core `TECHNIK.graph` jahr/pfad, `technikStand(saat,
-   "mitteleuropa").jahre`) an 50 Saaten, rechnet nichts nach; dazu die Stadt am Messort mit dem Stand ihres Plans im Jahr ihres Schnitts
-   (`plan.technik.jahr` / `.stand`, der Export der Welt). Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl"; die Masse
+   "mitteleuropa").jahre`) an 50 Saaten, rechnet nichts nach; dazu die Stadt am Messort mit dem Stand ihres Plans
+   (`plan.technik.stand`, mit `plan.technik.jahr`, wenn der Akt ein Jahr nannte;
+   ohne Jahr ist die Stadt die Gegenwart der Welt, ihr Plan Byte für Byte der von heute). Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl"; die Masse
    tragen ihre Herkunft (Streuung: Comin & Hobijn 2008, CHAT, 39 J ÷ 47 J = 0,83).
    Vorhersage am Kopf zeit-sprung-1 (node, derselbe Leser ohne Welt, 25 ms): techniken 157 · pfadZahl 7 · pfade 50 (0 unplausibel) ·
    streuung 0,693 → GRÜN gegen Umfang ≥ 100, pfade ≥ 5, streuung ≥ 0,1; am main c14ec95b: `fehlt` (kein Jahr je Technik) → nicht.
@@ -15,6 +16,15 @@ Stations-Kandidat zeit-sprung-1 — Diff `stationen.diff` gegen Zweig `punkte-ma
    (Chronik gr0 ≈ 1150–1400) trägt der Kern keine Vorgeschichte. S3–S7 (5 000 Halte ≈ 40 ms je Export) bleiben am Epochen-Auftrag
    bis EIN Export je Same den Ort jedes Jahrs schneidet (Deckel 60 s) — im Kommentar der Station benannt.
 
+3. mensch.wirtschaft.technik S5 — vorher `K.nicht(5, { n: 0 })` ohne Leser. Jetzt liest TECHNIK_JAHR dazu die Ketten des Graphen
+   (fachwerk-core `TECHNIK.graph`, Pfade nach den Sektoren der CHAT-Tafel, Comin & Hobijn 2009): je Pfad die Ahnen seiner jüngsten
+   Technik bis zum Gestein (jeder Vorgänger im Graph, kein Glied jünger als sein Nachfolger, eine Wurzel aus Stoff) und Sand → Chip
+   IM Pfad elektronik (der Weg über Glas zählt nicht). Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl".
+   Vorhersage (node, 25 ms) am Kopf 2 (7 Pfade, wie der Koordinator ihn bestellt): n 7 · kette 7 · Sand → Chip lückenlos → ROT gegen
+   ≥ 10; mit den 11 Pfaden nach den Sektoren der CHAT-Tafel (WIP d77b96fbef73da3183c90f3caf922359978ba130, gate:settlement T7 GRÜN)
+   11 · 11 → GRÜN; an main c14ec95b `fehlt` → nicht.
+   Attrappen: „der Chip ohne Silizium“ (n 0) und „7 Pfade“ (Kopf 1 von zeit-sprung-1) fallen ROT.
+
 Wände: `node punkte.cjs liste` an a8fa6792 mit dem Kandidaten: „1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“ (die zwei
-gelaende.K2 „Wand HAKEN“, wie an der Basis), 26,5 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
+gelaende.K2 „Wand HAKEN“, wie an der Basis), 26,9 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
 (beide Leitern).
