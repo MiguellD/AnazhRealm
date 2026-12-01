@@ -4175,7 +4175,8 @@ const LANDMARKE_AN = async (r, T, a) => {
     // S1 trägt bestehend g3.js (karte2.erleben.bild.flaeche#1). S2 ist ein Bildpaar: das Dorf im Regen an fester Pose (Third, Uhr 0,35) gegen
     // ein Foto, sobald die gezählte Dorffläche 10⁴ m² trägt. Gezählt in der Welt: die Fläche der größten Siedlung (Hüllrechteck der Slots
     // ihres Plans, `_bewohnerSiedlungen`, stamm/siedlung-bewohner.js:277), die Zeilen des Stoff-Gesetzes (schmiede STOFF_GESETZ.ZEILEN, schmiede-core.js:2860),
-    // die glühende Lava (stamm/feld-leben.js:2648). Tageslichtquotient, Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
+    // die glühende Lava (stamm/feld-leben.js:2648). S3 GEMESSEN: der Tageslicht-Quotient im Bild (`__tageslichtQuotient`) am Dorf gegen den
+    // mittleren Tageslicht-Quotienten gleicher Öffnung. Glutfarbe gegen Planck und Fotosätze haben keinen Leser.
     LEITERN.push(
         leiter({
             leiter: "erleben.bild.flaeche",
@@ -4240,9 +4241,31 @@ const LANDMARKE_AN = async (r, T, a) => {
                     30
                 );
                 L.zeile("Fläche der Sitzung: " + JSON.stringify(z));
-                await L.je(3, async () =>
-                    L.leser(3, "Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:2398 `_raumBlendeTakt`), keine Messung der Beleuchtungsstärke im Raum; das Licht trägt seine Einheit (welt-licht.js:77 EINHEIT_LX = 16 090 lx je Welt-Einheit) — der Leser misst E an zwei Punkten im Maß der Welt, ein Stations-Kandidat")
-                );
+                // S3 · der Tageslicht-Quotient im Bild (`__tageslichtQuotient`, scripts/lib/licht-linsen.cjs): je Raum des Gesetzbuchs im
+                // Dach-Pool am Dorf die 18-%-Karte auf der Arbeitsebene ohne Sonne, E innen ÷ E außen gegen den mittleren
+                // Tageslicht-Quotienten gleicher Öffnung (Littlefair 1988, BRE; das Urteil des Spiels `tlqUrteil`)
+                await L.je(3, async () => {
+                    await L.ort("dorf", "ego");
+                    let m;
+                    try {
+                        m = await L.ev("return await __tageslichtQuotient({ uhr: 0.5 });", Math.max(10, Math.min(30, Math.floor(L.rest()) - 4)));
+                    } finally {
+                        await L.ev("r.setTimeOfDay(0.5, 'human'); return true;", 20).catch(() => null);
+                    }
+                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
+                    const u = LL.tlqUrteil(m);
+                    if (!(u.abwPct >= 0)) throw new Error(u.befunde.join(" · "));
+                    const R = m.raeume;
+                    L.gemessen(
+                        3,
+                        { tlq_abw_pct: u.abwPct },
+                        {
+                            welt: { gezaehlt: R.length },
+                            taeter: u.befunde.join(" · ") || "jeder Raum im Band (±" + LL.TLQ_SOLL.abw * 100 + " %)",
+                            beleg: R.map((x) => [x.name, x.D, x.boden, x.innenLx, x.aussenLx, x.tlq]),
+                        }
+                    );
+                });
                 await L.je(4, async () => {
                     if (!z.siedlung) throw new Error("keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)");
                     const was = "die größte von " + z.siedlungen + " Siedlungen deckt mit " + z.bauten + " Plätzen " + z.flaeche + " m² (Hüllrechteck der Slots ihres Plans, stamm/siedlung-bewohner.js:277)";
