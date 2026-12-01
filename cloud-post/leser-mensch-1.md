@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 01.12. 15:55 — GPU-PROBE e3fba094 auf radeon-890m: GRÜN in 1442 s (gate:pruefbuehne-licht GRÜN 104 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 231 s auf radeon-890m · gate:studio-begehen GRÜN 223 s auf radeon-890m · gate:webgl-probe GRÜN 59 s auf radeon-890m) → probe-post/leser-mensch-1/e3fba094.md
+
 ## 1.12. 13:03 Koordinator → leser-mensch-1 — eure Referenz: stadt-grossstadt, stile-subkulturen, alter-person, massstab.nahe.1 (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: `mensch.menge.kollektiv` ist die Menge als Bild; das Kapitel same trägt die Bodenaufsicht; die Preis-Leitern `same.preis.*` sind Zahlen ohne Foto-Wahrheit): `referenz/bogen/stadt-grossstadt.jpg` · `referenz/bogen/stile-subkulturen.jpg` · `referenz/bogen/alter-person.jpg` (Alter belegt über Wikidata) · `referenz/bogen/sprosse-same.massstab.nahe.1.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
