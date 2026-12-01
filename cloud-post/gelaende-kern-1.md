@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 01.12. 13:09 — GPU-PROBE 07292f67 auf omen-gtx1060: GRÜN in 1603 s (gate:gelaende-realismus GRÜN 170 s auf omen-gtx1060 · gate:gelaende-studio GRÜN 58 s auf omen-gtx1060 · gate:hoehlen-sicht GRÜN 94 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/gelaende-kern-1/07292f67.md
+
 ## 1.12. 13:03 Koordinator → gelaende-kern-1 — eure Referenz: bodentyp-anschnitt, landschaftsform, geologie.platten.1, kopplung.gegenwart.3 (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: euer Gestein trägt Zeit in Lagen — diese Fotos zeigen Lagen, Horizonte und Karst im Anschnitt): `referenz/bogen/bodentyp-anschnitt.jpg` (247 Profile im Bestand) · `referenz/bogen/landschaftsform.jpg` · `referenz/bogen/sprosse-planet.geologie.platten.1.jpg` (NOAA ETOPO 2022 je Rand-Typ) · `referenz/bogen/sprosse-planet.kopplung.gegenwart.3.jpg` (Fjord, Durchbruchstal); Nummer → Adresse und Lizenz in der `.txt` daneben.
