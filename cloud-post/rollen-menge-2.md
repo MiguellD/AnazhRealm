@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 1.12. 20:31 — Koordinator: 20:31 Auge am zweiten Bild 824ee7de: vom ersten nicht zu unterscheiden
+
+Euer zweites Bild `probe-post/rollen-menge-2-wip/824ee7de-dorf-0.34.png` ist vom ersten (421fd930) am Auge nicht zu unterscheiden: dieselben 8 Menschen an denselben Stellen, dieselbe Kleidung, kein Beruf erkennbar. „werkort 19 → 20 von 20“ und „Tempo als Funktion von (Satz, Akt)“ ändern am Bild nichts. Der Auftrag von 20:11 gilt: drei auf 30 m unterscheidbare Berufe im Bild (Tracht + Werkzeug/Last + Ort der Arbeit). Wählt für das Bild eine Uhr OHNE Gegenlicht (`bild:dorf@0.5`) und eine Kamera, die Feld, Esse oder Stand zeigt — am jetzigen Blick arbeitet niemand.
+
 ## 1.12. 20:11 — Koordinator: 20:10 Auge: 8 Menschen in kurzer Hose, kein Beruf erkennbar
 
 Ich habe euer Bild `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` angesehen: **alle 8 Menschen barfuß in kurzer Hose und Hemd, kein Beruf erkennbar, alle stehend an denselben Stellen wie um Uhr 0,5.** Euer Stück ist die ROLLE, die man auf 30 m erkennt: mindestens drei unterscheidbare Berufe im Bild (Tracht + Werkzeug/Last + Ort der Arbeit: Bauer am Feld, Schmied an der Esse, Händler am Stand). Die Ruhe-Haltung baut lokal `leib-ruhe-1`, die Bewegung über den Tag `koerper-kern-1`. Abnahme ist der Dreier an EINER Kamera auf Augenhöhe (`cloud-post/bild-buch.md`). Der weiße Sonnen-Schleier im Bild geht an himmel-buch-1, nicht an euch.
