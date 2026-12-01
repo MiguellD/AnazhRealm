@@ -76,5 +76,12 @@
         "vertrag": "planet-core.js",
         "ns": "__planetCore",
         "funktion": true
+    },
+    {
+        "id": "gefecht",
+        "scripts": ["gefecht-core.js"],
+        "vertrag": "gefecht-core.js",
+        "ns": "__gefechtCore",
+        "funktion": true
     }
 ]

@@ -141,6 +141,7 @@
         "gate:verkehr-takt": "node scripts/diag-fahr-leben.cjs --verkehr --zeit --stunde 10 --sek 300",
         "gate:studio-blick": "node scripts/diag-blick.cjs --selftest",
         "gate:garage-labor": "node scripts/diag-garage-labor.cjs --selftest && node scripts/diag-garage-labor.cjs",
+        "gate:gefecht": "node scripts/diag-gefecht.cjs --selftest && node scripts/diag-gefecht.cjs",
         "gate:studio-vertrag": "node scripts/diag-studio-vertrag.cjs",
         "gate:studio-huelle": "node scripts/diag-studio-huelle.cjs --selftest && node scripts/diag-studio-huelle.cjs && node scripts/diag-studio-huelle.cjs --engine",
         "gate:portal-konformanz": "node scripts/diag-portal-konformanz.cjs --selftest && node scripts/diag-portal-konformanz.cjs",

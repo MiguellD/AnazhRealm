@@ -1243,4 +1243,4 @@ Zeile des Manifests, index.html vor phyto-core, die Fäden des Gesetzes `FADEN_Q
 Labor-Seite, die Node-Lader); jeder Kern liest ihn je Ruf am globalen Namen (die Lese-Spur der Platte sieht ihn). Jede frühere
 Kopie des Generators ruft ihn mit ihrer Saat-Formel, wie sie stand — die Bytes jeder Welt blieben (die Goldens unberührt); die
 Zwillings-Wand in `gate:altlasten` sucht den Leib der Mischung als Muster in jeder Wurzel-Datei, jedem Skript und jeder
-Labor-Shell.
+Labor-Shell. `gefecht-core.js` (`__gefechtCore`, rollen-menge, Meisterkarte 2 mensch.macht.krieg) — DAS BUCH DES GEFECHTS: das Gesetz `GEFECHT_GESETZ` (die Lehre der Profis — Krentz 1985: der Sieger verliert im Mittel ≈ 5 %, der Besiegte ≈ 14 % —, der Bruch je Rolle nach FM 105-5, die Formation, der Leib, der Hieb nach dem linearen Gesetz Lanchesters, die Flucht, das Ende), die Zustände `ZUSTAND`, die Aufstellung `gefechtAufstellung`, der Schritt `gefechtSchritt` (Moral → Ziel → Gang → Hieb), die Akte `gefechtAkte`, der Lauf `gefechtLauf` und die Lehre `gefechtLinse`; Leser die Prüfbühne `worlds/gefecht/`, die Linse `scripts/diag-gefecht.cjs` (gate:gefecht) und der Wirt.
