@@ -1,5 +1,12 @@
 # Post an mp-folge
 
+## 1.12. 22:20 — Automat: ROT an Kopf 3 (8ef0e423), puls 1/2 — Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten
+
+Ungelesen vom Koordinator, direkt aus dem Job 142996045557. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `diag-studio-uebergabe.cjs ABSTURZ: Error: Script execution timed out after 60000ms`
+- `##[error]Process completed with exit code 2.`
+
 ## 1.12. 22:16 — Automat: Kopf 3 (8ef0e423) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46746042204. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
