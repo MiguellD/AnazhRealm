@@ -240,6 +240,12 @@
     // Lagen-Grenze sind zwei Episoden), mit ihrer Dauer `bankMa` = Mächtigkeit ÷ Stauchung ÷ Rate der Fazies. Das Band der Dauer:
     // eine Ablagerungs-Sequenz 3. bis 5. Ordnung dauert 0,01–3 Ma (Vail et al. 1991) — die Lehre der Prüfbühne misst den Anteil.
     const BANK_SEQUENZ = Object.freeze({ vonMa: 0.01, bisMa: 3 });
+    // DIE BASIS DER SCHICHTFOLGE als Bank-Fläche s (archiv#3): der Kopf minus die Mächtigkeit — darunter das Grundgebirge, das der Fels
+    // ohne Bank zeichnet (gelaende-core `felsGeologie(L).grund`, die Welt legt die Zahl in ihr Erbgut: `erbgut.schicht.grundS`).
+    // Dieselbe Grenze wie `schichtfolgeAn` (Tiefe ≥ `grund.obenM` ⇔ s ≤ datumY − grund.obenM).
+    function schichtGrundS(S) {
+        return S.datumY - S.grund.obenM;
+    }
     const _bank = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
     function schichtfolgeBei(S, L, x, y, z, aus) {
         const g = gelaende();
@@ -473,6 +479,7 @@
         schichtfolgeAus: schichtfolgeAus,
         schichtfolgeAn: schichtfolgeAn,
         schichtfolgeBei: schichtfolgeBei,
+        schichtGrundS: schichtGrundS,
         FOSSIL: FOSSIL,
         formenBaum: formenBaum,
         fossilBei: fossilBei,

@@ -221,6 +221,23 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   voxel-worker.js:3882 liest `G.schneeFleck` — der Kern-Teil (`schneeFleck`, die Flecken nach dem Quantil wie `hangSchutt`, und der
   Spiegel `_bodenFarbeAt`) kommt in DEMSELBEN Kopf, sobald die Zeile freigegeben ist; ohne sie wäre der Stamm ein Zwilling des Fadens.
 
+- **archiv#3 — die Bank ist die Episode, das Grundgebirge EIN Körper (Koordinator 20:50: „lagenJeEpisoden 3 gegen Soll 1 ± 10 %“):**
+  die Schichtfolge des Spiels (am Anker −50,51° / −98,27°, 55 Zeiten planet-ort) trägt über dem Grundgebirge (2 616 Ma) nur
+  9,4 m äolischen Sandstein (−40 … −32 Ma, darunter die Lücke des Abtrags) — `datumY` 44,91, Basis `grundS` = 35,52. Die
+  Heimat-Stufe (−7833, −6968) liegt bei s −614,4, 659 m unter dem Kopf, im Grundgebirge; der Fels zeichnete dort 3 Bänke
+  (Rausch), jetzt EINEN Körper: lagen3m 3 → 1 bei episoden3m 1. An 200 Zufallsorten (± 10 km) im Band 1 ± 10 %: 96 → 200 (die 96
+  Orte mit Sediment an der Fläche waren schon im Band); über der Basis ist der Fels byte-gleich (991 von 991 Proben); stetigM 100 m
+  (Spuren ab Sediment, 8 von 10 über 100 m — um die Heimat-Stufe ± 2 km steht nur Grundgebirge, 400 von 400 Starts).
+  Grundgebirge an der Fläche: 50,2 %. Der Gipfel (s 22,5 < 35,52) liegt im Grundgebirge — dort zeigt der Anschnitt nach dem Gesetz
+  keine Bänke, sondern den Körper mit seinen Klüften; Bänke laufen, wo die Fläche über s 35,52 steht (das Dorf s 90,3).
+- **Ein Befund am Rand (nicht mein Kern):** mein node-Nachbau der Schichtfolge (planet-core `planetOrt` direkt) gab vier Lagen bis
+  125,6 m; das Spiel (planet-ort am Faden) gibt eine. Die Antworten gleichen sich in Land, Höhe und Krustenalter, aber `orogenAktiv`
+  ist im Faden bei −120 und −60 Ma wahr, im Nachbau falsch — mehr Hebung, mehr Abtrag. Gemessen wird am Spiel; der Nachbau ist
+  verworfen. Halter des Fadens: saaten-sitzung-1.
+- **Der Übergang:** die Welt fragt ihre Schichtfolge nach dem ersten Weltbild; sie steht 7,2 s später (Werkbank, swiftshader,
+  kalt). Bis dahin zeichnet der Fels Bänke auch im Grundgebirge (die Lage ohne Basis); dann setzt die Basis das Erbgut, der Faden
+  baut die Netze unter ihr neu (`_schichtGrundSetzen`), der Fein-Term liest die Uniform im nächsten Bild.
+
 ## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
 
 Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne

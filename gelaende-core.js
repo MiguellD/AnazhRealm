@@ -4672,17 +4672,33 @@
     // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
     const FALTUNG = Object.freeze({ grad: 60, lambda: 400 });
-    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0 });
+    // DAS GRUNDGEBIRGE (karte2.planet.zeit.archiv#3: „Lagen = Ablagerungs-Episoden der bereisten Geschichte“): unter der Basis der
+    // Schichtfolge liegt kristallines Gestein (Gneis, Granit), das keine Ablagerung trägt — eine Bank dort wäre eine Lage ohne
+    // Episode (gemessen am Heimat-Anker: die Grabung 3 m an der Heimat-Stufe liegt 659 m unter dem Kopf der Schichtfolge, im
+    // Grundgebirge von 2 616 Ma, und der Fels zeichnete dort 3 Bänke). `grund` ist die Bank-Fläche s der Diskordanz: der Kopf der
+    // Schichtfolge der Welt (schicht-core `datumY`) minus ihre Mächtigkeit (`grund.obenM`) — die Welt legt sie in ihr Erbgut
+    // (`erbgut.schicht.grundS`, stamm `_schichtGrundSetzen`), sobald der Planet ihre Geschichte erzählt hat; die Schichtfolge zieht
+    // sie aus 55 Zeiten am Anker (planet-ort am Faden). Ohne erzählte Geschichte kennt die Lage keine Basis (`FELS_OHNE_GRUND`):
+    // die Fels-Gestalten der Foundry und das Gelände-Studio, die keine Welt haben. Leser: `felsLageO` (Vertex `felsStoff` und der
+    // Fein-Term des Shaders, dieselbe Uniform je Bild), schicht-core `schichtfolgeBei` (dieselbe Fläche).
+    const FELS_OHNE_GRUND = -1e9;
+    const FELS_GRUND_PAKET = -7919; // das Paket des Grundgebirges: EIN Körper, seine Ziehungen (Helligkeit, Klüfte) gelten überall gleich
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, grund: FELS_OHNE_GRUND });
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
         if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
-        let G = _felsGeoMemo.get(L.erbgut);
-        if (G) return G;
+        const sch = L.erbgut.schicht;
+        const M = _felsGeoMemo.get(L.erbgut);
+        if (M && M.sch === sch) return M.G;
+        let G;
         const P = landformRegler(L);
         const t0 = L.erbgut.terme && L.erbgut.terme[0];
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
+        if (sch != null && !Number.isFinite(sch.grundS))
+            throw new Error("felsGeologie: das Erbgut trägt die Schichtfolge ohne Basis (schicht.grundS, archiv#3)");
+        const grund = sch != null ? sch.grundS : FELS_OHNE_GRUND;
         const m = Math.hypot(P.streichC, P.streichS);
-        if (!(faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
+        if (!(faltung > 0) && !(m > 0)) G = sch == null ? FELS_GEO_HEIMAT : Object.freeze(Object.assign({}, FELS_GEO_HEIMAT, { grund }));
         else {
             const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
             const k = TAU / FALTUNG.lambda;
@@ -4692,9 +4708,10 @@
                 sn: Math.sin(fall),
                 amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
                 k,
+                grund,
             });
         }
-        _felsGeoMemo.set(L.erbgut, G);
+        _felsGeoMemo.set(L.erbgut, { sch, G });
         return G;
     }
     // Die Bank-Höhe über der Lage (y) an h1 — die Heimat ohne Falte rechnet genau die alte Summe.
@@ -4900,6 +4917,7 @@
     // Bank hier und der Abstand zur Fuge unten und oben (m). Die Bank zwischen den Grenzen j − 1 … j + 2 (die Grenzen wandern
     // um weniger als 0,65 Bänke): die oberste darunter, die unterste darüber — wo sich zwei Fugen kreuzen, keilt die Bank aus.
     function felsLageO(o, x, y, z, welle, aus, G) {
+        if (G.grund === undefined) throw new Error("felsLage: die Geologie trägt keine Basis der Schichtfolge (felsGeologie(L).grund, archiv#3)");
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
@@ -4927,15 +4945,20 @@
             ];
         });
         const hi = o.fest(o.min(hiB, top));
+        // unter der Basis der Schichtfolge (`G.grund`) das Grundgebirge: EIN Körper ohne Fuge — seine Oberkante ist die Diskordanz,
+        // und die unterste Bank darüber endet an ihr (die Fuge unten ist höchstens `s − grund` entfernt)
+        const g = o.fest(o.sub(1, o.step(G.grund, s)));
+        const unten = o.fest(o.wahl(g, 1e4, o.min(o.mul(o.sub(u, lo), d), o.sub(s, G.grund))));
+        const oben = o.fest(o.wahl(g, o.sub(G.grund, s), o.mul(o.sub(hi, u), d)));
         aus.s = s;
         aus.h1 = h1;
         aus.h2 = h2;
-        aus.paket = p;
-        aus.bank = o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1)));
+        aus.paket = o.wahl(g, FELS_GRUND_PAKET, p);
+        aus.bank = o.wahl(g, 0, o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1))));
         aus.d = d;
-        aus.dicke = o.mul(o.sub(hi, lo), d);
-        aus.unten = o.fest(o.mul(o.sub(u, lo), d));
-        aus.oben = o.fest(o.mul(o.sub(hi, u), d));
+        aus.dicke = o.wahl(g, 1e4, o.add(unten, oben));
+        aus.unten = unten;
+        aus.oben = oben;
         return aus;
     }
     const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);

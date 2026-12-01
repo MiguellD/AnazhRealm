@@ -526,6 +526,27 @@
             "serie": {
                 "offen": "die Ratschen-Serie je Gerät × Sicht steht aus — der Ort zeigt das gehobene Auge; seine Kosten je Höhe (2 000 · 700 · 70 · 7 · 0 m gegen den Leib) misst gate:kamera-laub K7, auf echter GPU ungemessen (Lehre 17)"
             }
+        },
+        {
+            "id": "hoehle-muendung",
+            "titel": "Die Mündung der Höhle (planet.geologie.unterwelt): der Ausgangs-Gang der Netz-Zelle bei (−238, −202) tritt am Hang aus — der Spieler steht 14 m vor der Mündung auf dem Hang, das Auge auf Spieler-Höhe, der Blick hangauf in die Kluft (Nick +8°). Das Bild zeigt, was der Spieler sieht, wenn er die Höhle findet: eine offene Kluft mit Wänden, die in den Berg führt — kein Loch im Hang.",
+            "spieler": [-238.4, -216],
+            "blick": [-238.4, -190],
+            "nickGrad": 8,
+            "imBild": { "bodenSatz": 0.2 },
+            "dorfZug": false,
+            "ortTakt": []
+        },
+        {
+            "id": "hoehle-gang",
+            "titel": "Im Gang der Höhle (planet.geologie.unterwelt): 10 m hinter der Mündung (−238, −202) steht der Spieler auf der Sohle des Ausgangs-Gangs (`boden` 33,9 m: die Sohle der Achse 48 − 0,5 · (z + 210,2) − r 3 bei z −188), der Blick zurück hangauf zum Licht (Nick +20°, der Gang steigt 26,6°). Das Bild zeigt den Raum um den Spieler und die helle Öffnung, durch die er kam.",
+            "spieler": [-238.4, -188],
+            "blick": [-238.4, -230],
+            "boden": 33.9,
+            "nickGrad": 20,
+            "imBild": { "bodenSatz": 0.4 },
+            "dorfZug": false,
+            "ortTakt": []
         }
     ],
     "inhaltBand": {
