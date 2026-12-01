@@ -52,3 +52,17 @@ Sukkulente, Moos trugen die flache Normale des Blatts — `__bandAdd` legt die N
 ansagt (`karten`). Die drei Bauer sagen sie an (`[]`), Farn und Schilf bleiben Band ohne Krone. Nahbilder neu (`nah16/`, saat-*).
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
+
+## Stufe 2 — arten#3 auf Kopf 16 (WIP, nicht abgegeben)
+
+- Der Patch liegt auf Kopf 16; EIN Leser der Saat (`saatVon`, `forestSaatVon` fällt), EINE Tür `_artDerSaat` (Bauplan-Geburt aus arten#3,
+  Leser nun auch `_foundryRecipeFor`); der Mutanten-Leser der Selbsttests EINER (`phytoMutante`, die Quelltext-Wand); der Umschlag
+  trägt `gestalten.saat:* 1` (MINT_NUR_DATEN).
+- ROT gefunden: Mess-Wiese H1 (gate profiband) — ein Baum im Blick binnen 15 m. Wurzel: der Vorrat zog Saat-Arten nach dem Typ, nie
+  nach dem Dach des Standorts — Median 7,4 m gegen 13–27 m der Tafeln; der Kleinbaum schloss die Lücken (Dach Laub 85 → 318/ha,
+  Nadel 129 → 551/ha). Schnitt: `FOREST_ARTEN.dach` 1,4 (die Glieder des Vorrats binnen Faktor 1,4 um die Höhe der Tafel-Art ihres
+  Typs) → Dach 109 / 165 je ha, Wiese frei (nächster Stamm 17,5 m, Krone 3,47 m). `artMerkmale` (die erste Stufe von `artAusSaat`,
+  byte-gleich über 20 000 Saaten) prüft Typ und Dach für 1,45 µs statt 6 µs je Saat: Gang 200 Zellen 862 ms (ohne Band 155), Scheibe
+  600 m 541 ms (457) — ≈ 3,5 ms je neuer Region.
+- Gemessen: Gang 1 261 Arten (1 255 aus der Saat) · Scheibe 600 m 206 · je Hektar 19–36 · Reineke Laub −1,762 · Nadel −1,740.
+- Offen: das Bild im Spiel (Wald-Blick), die Batterie (statik läuft), der Kosten-Blick am Gerät. Stand ≈ 70 % der Sprosse #3.
