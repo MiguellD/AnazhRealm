@@ -8,6 +8,7 @@
 // --selftest: die Täter feuern beim Namen — „bisZumTod“ (kein Kämpfer bricht: GEFECHT_GESETZ.bruch), „todesFront“ (jeder
 // Treffer in der Front tötet: GEFECHT_GESETZ.hieb.todFront), „blutJagd“ (der Verfolger tötet jeden: GEFECHT_GESETZ.hieb.todFlucht).
 "use strict";
+require("./lib/urteil-zeile.cjs").wache();
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
