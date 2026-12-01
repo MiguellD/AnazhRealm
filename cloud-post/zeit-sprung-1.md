@@ -1,6 +1,25 @@
 # Stand-Blatt zeit-sprung-1 — ZWISCHENSTAND
 
-Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · Karte 2 gebucht 174 von 1 718 (diese Bahn bucht 0, bis eine Station am Gerät grün liest).
+Basis main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (WIP; Start an c14ec95b 1.12. 08:54 UTC) · Karte 2 gebucht 177 von 1 718 (diese Bahn bucht 0, bis eine Station am Gerät grün liest).
+
+## Die Szene (Bild-Buch 1.12. 19:59/20:00): Dorf und Hof um 1320 — Referenz Ferme Saint-Gilles, Elsass 1325
+Urteil am Dreier von Kopf 3: das Gesetz stimmt (15 → 5 Bauten, 0 nach 1320), das Bild ist LEERER — schmale Fachwerk-Türme, die
+Bockmühle so hoch wie die Häuser zwischen ihnen, kahle Ebene. Dazu im Spiel-Dorf (`bild:dorf@0.5`, markt-buch-1 a4b46692): ein
+Holz-Turm von ≈ 6 Geschossen aus dem Fachwerkhaus, zwei gusseiserne Laternen und ein blaues Schild. Kopf 3 bekommt so keinen Stempel;
+der nächste Kopf trägt die Merkmale (a) niedrig und breit, (b) Hof als Ensemble, (c) keine kahle Fläche, (d) Mühle 200–350 m außerhalb,
+(e) nicht leerer als 1410, (f) Bild in Augenhöhe im echten Spiel. In Arbeit: die Messung je Merkmal am Gesetz (fachwerk DORF), dann der
+Schnitt an der Wurzel; das Bild je 15 min über `[gpu-probe: bild:…]` im WIP.
+
+## Kopf 4 (Auftrag 1.12. 18:14: Kopf 3 zweimal ROT an `gate:haus-welt`) — die eine Messung zuerst
+- `npm run gate:haus-welt` am blanken main abb95ad5 (1 209 s): **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 3.10 → 3.64 m` ·
+  `W10 Spielgang: haus_renaissance@125° keller 0.43 m neben … lauf 1 1.21 m neben … fuß attic 1.82 m neben`.
+- `npm run gate:haus-welt` an Kopf 3 35b948a8 (948 s, allein; der erste Lauf neben zwei Browsern starb „Page crashed“, Code 9):
+  **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m` · `W10 Spielgang: haus_renaissance@125° keller 1.03 m
+  neben … lauf 1 1.28 m neben … fuß attic-um 1.98 m neben`.
+- Urteil: ROT an beiden, dasselbe Haus (haus_renaissance@125°), dieselben zwei Zeilen, die Zahlen wandern von Lauf zu Lauf (der
+  Spielgang an der Automaten-Batterie: `lauf attic 0.54 → 1.10`, keller 1.25 m) — **geerbt und umgebungsabhängig**, nicht von Kopf 3.
+  Nicht nebenbei geheilt. Kopf 3 liegt glatt auf main 1b51aec4 (Golden byte-genau, `gate:asset-contract` GRÜN 320 s) samt `ANSPRUCH.txt`; der Kopf kommt erst mit der Szene.
+
 
 ## Täter-Zahl (node, Kopf c14ec95b, 0,9 s)
 - `fachwerk-core.js:6280 epocheImJahr` über 60 Halte (−1000 … 1950, Schritt 50 J): 5 Epochen (mittelalter, hanse, barock, gruenderzeit, moderne), daraus `exportSettlement({seed 7, nH 12, epoche})` **3 verschiedene Orte** (die Radeon las am selben Kopf 3, die GTX @31ea3847 5). Alle 20 Halte vor 1320 tragen denselben Ort des Mittelalters.
@@ -26,7 +45,7 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
-## Kopf 4 (Auftrag 1.12. 16:44: `mensch.wirtschaft.technik#3`) — die Zahl vor dem Schnitt (node, Kopf 3 auf main 3b5b53e0, 35 s)
+## Auf WIP, NICHT in Kopf 4 (Auftrag 1.12. 16:44: `mensch.wirtschaft.technik#3`) — die Zahl vor dem Schnitt (node, Kopf 3 auf main 3b5b53e0, 35 s)
 
 Je Klasse, wie viele der 157 Techniken heute ein sichtbares Ding in der Welt tragen (der Leser beim Namen):
 - **Bau 9** (kupfer · zimmerei · kalkmoertel · ziegelei · stahlbeton · stahlbau · lehmbau · eisen · stahl): `fachwerk-core.js:5383 bauTechnik`
@@ -48,7 +67,7 @@ Der Schnitt dieses Kopfs: die Klasse Fahrzeug an derselben Quelle (TECHNIK.graph
 gebucht (Stand `punkte-maschine` 850b37d5: radeon und gtx „ungemessen (R10)“) — nach diesem Kopf kommt darum `spanne#1` vor `spanne#2`.
 
 Zwischenstand 18:30 UTC (WIP 1d020f18, echte GPU): `bild:stadt-voll@0.5` GRÜN vorher (radeon) und nachher (gtx) — auf dem Platz von Lusi
-1290 steht statt Limousine und Transporter die Kutsche ihres Jahrs (Dreier `cloud-post/zeit-sprung-1-bild/dreier-kopf4-stadt-voll-1290.png`;
+1290 steht statt Limousine und Transporter die Kutsche ihres Jahrs (der Dreier liegt im Bildsatz von WIP 5434adac, Datei „dreier-kopf4-stadt-voll-1290.png“;
 im Foto Pferd und Geschirr, im Spiel fehlt das Zugtier: offen „zugtier leib“). `zeit:gate:verkehr-takt` ROT nachher (radeon), lokal
 bitgleich, vorher GRÜN bis auf die Band-Geräte-Zeilen: 33 308 Stöße Wagen an Wagen, 1 statt 51 Ankünfte. Täter: die Deichsel — die
 gezeichnete Gestalt (`gestaltMass`) trägt sie 2,4 m vor dem Bug, `exportDrive.huelle.noseX` nicht, der Verkehr plant mit dem Kasten.
@@ -56,6 +75,18 @@ Erster Schnitt (Gesetz = Gestalt: `DEICHSEL_VOR`, `huelle.noseX` des Gespanns, `
 der Verkehr rechnet jeden Wagen symmetrisch um den Ursprung (hl = max(Bug, −Heck), 36 Leser in `stamm/siedlung-verkehr.js`) — die
 Kutsche wird so vorn UND hinten 3,9 m lang, Warte-Kreis an der Kreuzung 836/438, 1 Ankunft. Offen in diesem Kopf: der Wagen als
 Rechteck Bug–Heck (nicht ±hl). Dazu der Auftrag 18:14: `gate:haus-welt` an main abb95ad5 ↔ Kopf 3 läuft.
+
+Zwischenstand 19:10 UTC (WIP 5434adac580a7052a2600aa066fb35f5f16217e5): der Wagen hat ein Vorn und ein Hinten (`_verkehrMass`
+`W.vorn` = Bug samt Deichsel, `W.hinten` = Kasten/Heck; Wagen von heute vorn = hinten = hl, byte-gleich; die Linse `lage` mit Mitte,
+der Mass-Zwilling nennt ein falsches Heck) — `gate:verkehr-takt` lokal: Stöße 0, ineinander 0, aber **Warte-Kreis „4>11“ ab Probe
+2520, 2 von 21 Ankünften** (vorher 51). Die Linse nennt jetzt Gattung und Reichweite im Kreis: `kompakt_fwd:3.87/1.65` am Zulauf der
+Wende 674/452 gegen `suv:3.96/1.84`, der aus ihr kommt — beide reichen mit der Deichsel in die Bahn des anderen (`eng`), der Rang
+nimmt nur den Rand. Die Klasse: die gezeichnete Deichsel ist starr (vehicle `buildDeichsel` am Kasten) und schert im Bogen kurveR 5,5 m
+um ≈ 1,6 m aus; das Stadt-Gesetz (`fachwerk-core.js` VERKEHR_GESETZ parkL 5,4, die Begegnung `engen` mit (parkL/2)²/(2R) = 0,66 m)
+legt Engen und Plätze für den Wagen von heute. Die Gegenprobe (der Verkehr liest quer nur den Kasten, wie ein Gespann am
+Drehschemel): 25 Ankünfte, kein Kreis, aber `Ausscheren über dem Band 0,757 m` (limousine 687/444) — die Linse sieht die starre
+Deichsel richtig, die Gegenprobe ist verworfen. Offen, Messname `gespann bogen`: entweder dreht die Deichsel am Drehschemel (Bild,
+Instanz-Rad-Blatt und Verkehr EIN Maß) oder das Stadt-Gesetz legt Engen und Plätze mit dem Wagen seiner Zeit.
 
 ## Kopf 3 (auf main ff161c95) — die zwei Wände des Automaten 1.12. 14:57
 - Basis: der ganze Diff von Kopf 2 (c14ec95b..a46efcdd) drei-weg auf main ff161c95 (die Mühle aus heil-19 ohne Konflikt); Plan ohne
@@ -94,8 +125,9 @@ Rechteck Bug–Heck (nicht ±hl). Dazu der Auftrag 18:14: `gate:haus-welt` an ma
 - **WW1** (gate:settlement Teil WW): an main ROT (Tracht „tshirt“ am Ort von 1320, der Ort von 1935 „markt“ ohne Turm — `stamm/siedlung-bewohner.js`, das diese Bahn nur liest); am Kopf zusätzlich „weiler“ statt „dorf“ für 1320: der Ort ist am Jahr geschnitten (5 Häuser seit der Gründung), nicht mehr am Ende der Spanne (1412). Same 7 trägt keinen Kalk → in 1935 Gründerzeit, nie Moderne (`epocheImJahr(1935, 7)`).
 - **mensch.zeit.spanne#2** zu 25 % (15 von 60 Halten verschieden): vor der Gründung des Orts (Chronik gr0 ≈ 1150–1400) trägt der Kern keine Vorgeschichte (Lager, Dorf ohne Metall) — Messname `spanne.S2 orte`. #3–#7: Station S3–S7 bleibt am Epochen-Auftrag (5 000 Halte ≈ 40 ms je Export über dem Deckel 60 s).
 - **mensch.wirtschaft.technik#2**: Gesetz steht, Stations-Kandidat unter `cloud-post/zeit-sprung-1-station/` (Zweig `punkte-maschine`); Station nicht gefahren — Vorhersage node 157 Techniken · 7 Pfade · 50 Pfadfolgen · Streuung 0,693 → GRÜN. #3 (10³ sichtbare Dinge), #4 (Ausbreitung ↔ Handel), #5 (≥ 10 Pfade: heute 7), #6, #7 offen — Messname `technik.S3…S7`.
+- **Die Flotte der Zeit** (technik#3, WIP 5434adac): die Kutsche des Jahrs fährt (Bild GRÜN an beiden Geräten), der Verkehr der Stadt steht im Kreis (`gate:verkehr-takt` 2 von 21 Ankünften) — Grund: die starre Deichsel schert im Bogen 1,6 m, Stadt-Gesetz und Engen rechnen 0,66 m. Messname `gespann bogen`.
 - **mensch.zukunft.technik#1–#7**: der Graph trägt keine Technik jenseits der Gegenwart, die Stadt keine Bauart der Epoche „zukunft“ — Messname `zukunft.S1 dinge` (0).
 - **leben.evolution.muster#1–#6**: kein Generations-Sprung — das Individuen-Gau rafft ≈ 25 Generationen in 24 s (≈ 1 200 s für 10³); das Gesetz gehört in leben-/tetrapoda-core, das saaten-sitzung-1 hält — Messname `muster.S1 generationen`.
 
 ## Status
-ZWISCHENSTAND — kein Anspruch; keine Station am Gerät gefahren.
+ZWISCHENSTAND — Anspruch `karte2.mensch.wirtschaft.technik#2` (`cloud-post/zeit-sprung-1-station/ANSPRUCH.txt`); keine Station am Gerät gefahren.

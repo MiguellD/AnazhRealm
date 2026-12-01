@@ -198,20 +198,8 @@ class AnazhRealm_siedlung_verkehr {
         // (`_verkehrPlatzBogen`): je Wagen seiner (`_verkehrZugPunkte`), im Boden und im Raster der weiteste; und das
         // Ausscheren der Bahn im Raster (unten, je Gattung im Wendekreis des Gesetzes)
         const vc = globalThis.__vehicleCore;
-        // DIE ZEIT DER FLOTTE (zeit-sprung-1 Kopf 4, Karte 2 mensch.wirtschaft.technik#3): der Wagen des Orts ist die Stufe seines
-        // Jahrs, die die Technik seiner Saat trägt (vehicle `epocheDerZeit` über `technik.jahr` und `technik.jahre` des Plans, EIN
-        // Graph: fachwerk TECHNIK) — jeder Wagen des Orts trägt sie als Stempel `epoche`, Bau, Fahr-Satz, Hülle und Wendekreis
-        // lesen ihn (exportDrive formt durch die Zeit wie der Bau). Die Stufe „heute" formt nichts: ihr Wagen bleibt ohne Stempel.
-        // Bis hier fuhr jede Stadt die Flotte von heute: stadt-voll (Lusi, Jahr 1290) 21 Wagen von heute, 28 von 280 Wagen an
-        // 40 Orten passten zum Pfad ihrer Saat
-        const TJ = S.plan.technik;
-        if (!TJ || !Number.isFinite(TJ.jahr) || !TJ.jahre || typeof vc.epocheDerZeit !== "function")
-            return AnazhRealm._kernPflichtBruch("fachwerk:technik.jahr · vehicle:epocheDerZeit");
-        const ep = vc.epocheDerZeit(TJ.jahr, TJ.jahre);
-        VK.epoche = ep;
-        VK.ov = vc.EPOCHE_GESETZ[ep] && vc.EPOCHE_GESETZ[ep].id === "heute" ? null : Object.freeze({ epoche: ep });
         // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
-        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx, VK.ov), g)]); // prettier-ignore
+        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
         const ST = AnazhRealm.VERKEHR.stil;
         VK.wendeR = new Map(
             gattungen.map(([g, d]) => {
@@ -722,7 +710,7 @@ class AnazhRealm_siedlung_verkehr {
             // den Ort, den er hält
             let bahn = 0;
             if (W.leibS >= V.vorrangWarteS) bahn = V.vorrangM;
-            for (const y of W.zonen) if (y.hat && !y.weg) bahn = Math.max(bahn, y.aus - F.s - W.hinten);
+            for (const y of W.zonen) if (y.hat && !y.weg) bahn = Math.max(bahn, y.aus - F.s - W.hl);
             const r0 = W.hw + R + V.seitM;
             // so weit fährt er, während einer eine Breite der Fahrbahn samt seiner Bahn quert
             const H = Math.min(V.folgeM, Math.max(bahn, (v * (2 * r0 + VG.breiteM)) / sp + v * V.querRandS));
@@ -730,7 +718,7 @@ class AnazhRealm_siedlung_verkehr {
                 continue;
             // sein Ort an der Linie voraus (der Fußpunkt, `_verkehrFolge`): quer (rechts +) und längs, je Stück der Linie
             let [bq, bi, bs, bQ, bt] = [Infinity, -1, 0, 0, 0];
-            for (let i = F.i; i + 1 < F.pts.length && F.bogen[i] <= F.s + W.vorn + H; i++) {
+            for (let i = F.i; i + 1 < F.pts.length && F.bogen[i] <= F.s + W.hl + H; i++) {
                 const [a, c] = [F.pts[i], F.pts[i + 1]];
                 const [dx, dz] = [c.x - a.x, c.z - a.z];
                 const l = Math.hypot(dx, dz) || 1;
@@ -739,7 +727,7 @@ class AnazhRealm_siedlung_verkehr {
                 if (q2 < bq)
                     [bq, bi, bs, bQ, bt] = [q2, i, F.bogen[i] + t * l, ((x - a.x) * -dz + (z - a.z) * dx) / l, t];
             }
-            const d = bs - F.s - W.vorn - R;
+            const d = bs - F.s - W.hl - R;
             if (bi < 0 || d < -R) continue;
             const [a, c] = [F.pts[bi], F.pts[bi + 1]];
             const l = Math.hypot(c.x - a.x, c.z - a.z) || 1;
@@ -754,7 +742,7 @@ class AnazhRealm_siedlung_verkehr {
             const belegt =
                 W.wer === b ||
                 Math.max(0, d) <= bahn ||
-                (v * (Q[1] + V.querRandS) > d && d + W.vorn + W.hinten + 2 * R > v * Q[0]);
+                (v * (Q[1] + V.querRandS) > d && d + 2 * (W.hl + R) > v * Q[0]);
             if (!belegt) continue;
             if (Math.abs(bQ) <= B) {
                 // er steht schon in der Bahn, die einer beansprucht: verlässt er sie in der Dauer einer Querung, geht er hinüber —
@@ -807,8 +795,6 @@ class AnazhRealm_siedlung_verkehr {
                 silent: true,
                 precise: true,
                 ausGesetz: true,
-                // die Stufe der Zeit des Orts (`_verkehrAnlegen` VK.ov): der Wagen von 1290 ist die Kutsche seiner Saat
-                ...(W.S.verkehr.ov ? { studioOv: W.S.verkehr.ov } : null),
             }
         );
         if (!e) return false;
@@ -845,14 +831,7 @@ class AnazhRealm_siedlung_verkehr {
         if (!h || !(h.noseX > h.tailX) || !(h.bw > 0))
             return AnazhRealm._kernPflichtBruch("vehicle:exportDrive.huelle (" + e.type + ")");
         const sc = Number.isFinite(e.scale) ? e.scale : 1;
-        if (!(h.kastenX > h.tailX) || !(h.kastenX <= h.noseX)) return AnazhRealm._kernPflichtBruch("vehicle:exportDrive.huelle.kastenX (" + e.type + ")"); // prettier-ignore
         [W.hl, W.hw, W.bug, W.heck] = [Math.max(h.noseX, -h.tailX) * sc, h.bw * sc, h.noseX * sc, h.tailX * sc];
-        // VORN UND HINTEN (zeit-sprung-1 Kopf 4): das Rechteck reicht vor dem Ursprung bis `vorn`, hinter ihm bis `hinten` — der Wagen
-        // von heute steht symmetrisch (vorn = hinten = hl, byte-gleich), das Gespann trägt vorn seine Deichsel (`noseX`, vehicle
-        // DEICHSEL_VOR 2,4 m), hinten seinen Kasten (`kastenX`). Jeder Leser fragt, welches Ende er meint: der Bug (Folge, Fenster,
-        // Haltelinie) `vorn`, das Heck (aus dem Ort, an der Wende) `hinten`, die Länge `vorn + hinten`, der Radius `hl`. Bis hier
-        // ±hl: die Kutsche stand 3,9 m nach vorn UND nach hinten, und stadt-voll 10 Uhr (Lusi 1290) fuhr in den Warte-Kreis
-        [W.vorn, W.hinten] = [W.hl, Math.max(h.kastenX, -h.tailX) * sc];
         // die Hinterachse hinter dem Schwerpunkt (exportDrive.zweispur.c, der Fahr-Satz rechnet mit ihr): um sie dreht der Leib im
         // Bogen (`_verkehrAusscheren`)
         const c = fzg.drive.zweispur && fzg.drive.zweispur.c;
@@ -1163,7 +1142,7 @@ class AnazhRealm_siedlung_verkehr {
                 (b.leib && !b.drinnen && !b.amSteuer && !b.ankunft && nah(b.leib.position)) ||
                 AnazhRealm.BEWOHNER.staende.some((k) => nah(b.orte[k]));
             if (S.liste.some(unter)) continue;
-            if (W.zonen.some((z) => s + W.vorn >= z.ein - 2 && s - W.hinten <= z.aus + 2)) continue;
+            if (W.zonen.some((z) => s + W.hl >= z.ein - 2 && s - W.hl <= z.aus + 2)) continue;
             const fahrt = Math.atan2(r.x - q.x, r.z - q.z);
             Object.assign(fz, { x: q.x, z: q.z, yaw: fahrt - Math.PI / 2, ...AnazhRealm.VERKEHR_STEHT, y: NaN });
             e._rideYaw = fahrt;
@@ -1180,7 +1159,7 @@ class AnazhRealm_siedlung_verkehr {
             }
             [F.i, F.s] = [i, F.bogen[i]];
             W.ankunftOrt = { x: q.x, z: q.z, s: Math.round(s) };
-            for (const z of W.zonen) if (z.aus + W.hinten < s) z.weg = true;
+            for (const z of W.zonen) if (z.aus + W.hl < s) z.weg = true;
             this._verkehrBild(e);
             return;
         }
@@ -1607,8 +1586,8 @@ class AnazhRealm_siedlung_verkehr {
         const kR = globalThis.__fachwerkCore.VERKEHR_GESETZ.kurveR;
         F.rund = F.k.map((_, i) => {
             let k = 0;
-            for (let j = i; j >= 0 && F.bogen[i] - F.bogen[j] <= W.hinten; j--) if (F.k[j] > k) k = F.k[j];
-            for (let j = i + 1; j < F.k.length && F.bogen[j] - F.bogen[i] <= W.vorn; j++) if (F.k[j] > k) k = F.k[j];
+            for (let j = i; j >= 0 && F.bogen[i] - F.bogen[j] <= W.hl; j--) if (F.k[j] > k) k = F.k[j];
+            for (let j = i + 1; j < F.k.length && F.bogen[j] - F.bogen[i] <= W.hl; j++) if (F.k[j] > k) k = F.k[j];
             return this._verkehrAusscheren(W, Math.min(2 * k, 1 / kR));
         });
         // DER LEIB AUS SEINER LAGE (fahrzeug-gattungen 2): die neue Linie beginnt am Wagen, sein Leib aber steht, wie er stand.
@@ -1628,7 +1607,7 @@ class AnazhRealm_siedlung_verkehr {
             let [hx, hz] = [e.position.x - Math.sin(g0) * W.c, e.position.z - Math.cos(g0) * W.c];
             const n = F.pts.length;
             const fuss = AnazhRealm._verkehrEcken.map(() => null);
-            for (let i = 0; i < n && F.bogen[i] - F.bogen[0] <= 5 * W.c + W.vorn; i++) {
+            for (let i = 0; i < n && F.bogen[i] - F.bogen[0] <= 5 * W.c + W.hl; i++) {
                 const P = F.pts[i];
                 const l = Math.hypot(P.x - hx, P.z - hz) || 1;
                 const [fx, fz] = [(P.x - hx) / l, (P.z - hz) / l];
@@ -1639,8 +1618,7 @@ class AnazhRealm_siedlung_verkehr {
                 for (let ek = 0; ek < AnazhRealm._verkehrEcken.length; ek++) {
                     const [u, w] = AnazhRealm._verkehrEcken[ek];
                     if (!u || !w) continue;
-                    const lu = (u > 0 ? W.vorn : W.hinten) * u; // die Ecke am Bug (samt Deichsel) oder am Heck
-                    const [x, z] = [P.x + fx * lu + fz * W.hw * w, P.z + fz * lu - fx * W.hw * w];
+                    const [x, z] = [P.x + fx * W.hl * u + fz * W.hw * w, P.z + fz * W.hl * u - fx * W.hw * w];
                     let [bq, bj] = [Infinity, -1];
                     for (let j = j0; j < j1; j++) {
                         const [p, q] = [F.pts[j], F.pts[j + 1]];
@@ -2020,8 +1998,8 @@ class AnazhRealm_siedlung_verkehr {
             for (let ek = 0; ek < 5; ek++) {
                 const [u, w] = AnazhRealm._verkehrEcken[ek];
                 const q = auf(
-                    o.position.x + fx * (u > 0 ? O.vorn : O.hinten) * u + fzz * O.hw * w,
-                    o.position.z + fzz * (u > 0 ? O.vorn : O.hinten) * u - fx * O.hw * w,
+                    o.position.x + fx * O.hl * u + fzz * O.hw * w,
+                    o.position.z + fzz * O.hl * u - fx * O.hw * w,
                     bis,
                     von
                 );
@@ -2036,7 +2014,7 @@ class AnazhRealm_siedlung_verkehr {
             if (!a) continue;
             const of = o._fahr;
             const vO = of && O.zustand === "faehrt" ? Math.max(0, of.vlong * Math.cos(ry - lt)) : 0;
-            const gap = a.s - F.s - W.vorn;
+            const gap = a.s - F.s - W.hl;
             const d = { gap, v: vO, s: a.s, O, quer: a.quer, rund: rundAn(a), eng };
             if (!W.vorne || gap < W.vorne.gap) W.vorne = d;
             // DER VORDERE IN SEINER RICHTUNG (`vorder`: sein Weg liegt längs der Linie, wie die Begegnung entgegen cos < −0,5): der
@@ -2055,8 +2033,8 @@ class AnazhRealm_siedlung_verkehr {
         // kommt, vor dem hält er
         const pruefe = (x, z, leib, vx, vz) => {
             const a = auf(x, z, jL);
-            if (!a || a.s <= F.s + W.vorn - R) return;
-            const gap = a.s - F.s - W.vorn - R;
+            if (!a || a.s <= F.s + W.hl - R) return;
+            const gap = a.s - F.s - W.hl - R;
             const [p, b] = [F.pts[a.i], F.pts[Math.min(F.pts.length - 1, a.i + 1)]];
             const l = Math.hypot(b.x - p.x, b.z - p.z) || 1;
             const [tx, tz] = [(b.x - p.x) / l, (b.z - p.z) / l];
@@ -2104,7 +2082,7 @@ class AnazhRealm_siedlung_verkehr {
         // des ganzen Fensters — bis hier fragte er das Rechteck: in der Gasse am Markt der Löwenanteil seines Sim-Takts
         const BW = AnazhRealm.BEWOHNER;
         const RS = S.raster;
-        const bis = F.s + W.vorn + (v * v) / (2 * V.bremsMs2) + V.abstandM + V.leuteRandM;
+        const bis = F.s + W.hl + (v * v) / (2 * V.bremsMs2) + V.abstandM + V.leuteRandM;
         let jL = F.i;
         while (jL < j1 && F.bogen[jL] <= bis) jL++;
         if (RS && j1 > F.i) {
@@ -2244,16 +2222,12 @@ class AnazhRealm_siedlung_verkehr {
             )
                 erster = X;
         if (erster !== W || !W.wer) return null;
-        return {
-            O: W.wer,
-            F: W.F,
-            bis: W.F.s + W.vorn + W.hinten + W.wer.vorn + W.wer.hinten + AnazhRealm.VERKEHR.abstandM,
-        };
+        return { O: W.wer, F: W.F, bis: W.F.s + 2 * (W.hl + W.wer.hl) + AnazhRealm.VERKEHR.abstandM };
     }
     _verkehrZonen(S, W, v) {
         const V = AnazhRealm.VERKEHR;
         const F = W.F;
-        const vor = F.s + W.vorn;
+        const vor = F.s + W.hl;
         // DER WARTE-GRAPH (w28-verkehr-graph; Coffman 1971: ein Stau ist ein Kreis im Graphen „wer wartet auf wen“): steht er
         // (unter 0,5 m/s), sucht er den Kreis durch sich — seine Kanten aus dem letzten Schritt (`wartet`), die der anderen, wie sie
         // zuletzt fragten (`_verkehrKreis`). Im Kreis gibt EINER nach, immer derselbe: der kleinste, der einen Ort hält, gibt seine
@@ -2280,7 +2254,7 @@ class AnazhRealm_siedlung_verkehr {
         const gibtAb = !rein && halter.length > 0 && Math.min(...halter) === W.nr;
         W.gesperrt = !halter.length && koepfe.length > 0 && Math.min(...koepfe) === W.nr;
         for (const z of W.zonen)
-            if (!z.weg && F.s - W.hinten > z.aus) {
+            if (!z.weg && F.s - W.hl > z.aus) {
                 [z.weg, z.hat] = [true, false];
                 if (!W.zonen.some((y) => y.hat && y.Z === z.Z)) AnazhRealm._verkehrLos(z.Z, W);
                 if (z.ziel) {
@@ -2300,7 +2274,7 @@ class AnazhRealm_siedlung_verkehr {
             const z = W.zonen[k];
             if (z.weg) continue;
             if (
-                z.ein - voll[voll.length - 1].aus < W.vorn + W.hinten + V.abstandM &&
+                z.ein - voll[voll.length - 1].aus < 2 * W.hl + V.abstandM &&
                 !voll.some((y) => y.Z === z.Z && y.dir === z.dir)
             )
                 voll.push(z);
@@ -2314,7 +2288,7 @@ class AnazhRealm_siedlung_verkehr {
             W.weicht = kreis[n - 1][0];
         }
         if (W.weicht && !W.zonen.some((z) => !z.weg && W.weicht.reihe.has(z.Z))) W.weicht = null;
-        const rand = W.vorn + W.hinten + V.abstandM + globalThis.__fachwerkCore.VERKEHR_GESETZ.parkL;
+        const rand = 2 * W.hl + V.abstandM + globalThis.__fachwerkCore.VERKEHR_GESETZ.parkL;
         if (W.letzter && W.letzter.art !== "ein" && F.lang < voll[voll.length - 1].aus + rand) W.kurz = true;
         // DER STAURAUM (jede Kette bleibt frei — wer in sie fährt, muss aus ihr hinaus können; SUMO „keep clear“): hinter ihrem Ende
         // braucht er Platz, wo die Reihe vor ihm STEHEN WIRD, nicht wo sie fährt — jeder vor ihm hält, wo er steht (unter 1 m/s), an
@@ -2330,14 +2304,14 @@ class AnazhRealm_siedlung_verkehr {
             for (const war = new Set(); O && !war.has(O) && war.size < 20;) {
                 war.add(O);
                 const z = O.F && O.zonen.find((y) => !y.weg && !y.hat);
-                const eigen = vO <= 1 || !O.F ? s : z ? s + Math.max(0, z.ein - V.vorM - O.F.s - O.vorn) : Infinity;
+                const eigen = vO <= 1 || !O.F ? s : z ? s + Math.max(0, z.ein - V.vorM - O.F.s - O.hl) : Infinity;
                 reihe.push([O, eigen]);
                 if (!O.vorder || eigen === s) break;
-                [s, vO, O] = [s + O.vorn + O.hinten + O.vorder.gap, O.vorder.v, O.vorder.O];
+                [s, vO, O] = [s + 2 * O.hl + O.vorder.gap, O.vorder.v, O.vorder.O];
             }
             for (let k = reihe.length - 1; k >= 0; k--)
-                stopp = Math.min(reihe[k][1], stopp - V.abstandM - reihe[k][0].vorn - reihe[k][0].hinten);
-            return stopp > ende + W.vorn + W.hinten + V.abstandM;
+                stopp = Math.min(reihe[k][1], stopp - V.abstandM - 2 * reihe[k][0].hl);
+            return stopp > ende + 2 * W.hl + V.abstandM;
         };
         // DER STAURAUM GILT BIS ZUR EINFAHRT: wer seine Kette hält, aber noch vor ihr halten kann, prüft ihn bis dorthin — füllt sich
         // der Raum hinter ihr, seit er sie bekam (ein Wagen bog vor ihm ein, die Reihe vor der nächsten Enge wuchs), gibt er sie

@@ -730,7 +730,7 @@ async function probeLeben(expected) {
         // im Ort, den er allein hält (er ist eingefahren, sein Schlüssel hält ihn): dort begegnet ihm keiner — weder „neben der
         // Spur“ noch das Ausscheren über dem Band zählen ihn (der Transporter parkt mit dem Wendekreis seiner Lenkung aus, 6,0 m
         // am Schwerpunkt gegen den Bogen des Stadt-Gesetzes 5,5 m: 0,5–0,8 m neben der Linie, allein in der Wende)
-        const haeltAllein = (W) => W.zonen.some((z) => !z.weg && z.Z.halter.includes(W) && z.ein <= W.F.s + W.vorn);
+        const haeltAllein = (W) => W.zonen.some((z) => !z.weg && z.Z.halter.includes(W) && z.ein <= W.F.s + W.hl);
         const lage = (W) => {
             const f = W.entry._rideYaw || 0;
             return {
@@ -738,10 +738,7 @@ async function probeLeben(expected) {
                 z: W.entry.position.z,
                 fx: Math.sin(f),
                 fz: Math.cos(f),
-                // das Rechteck des Verkehrs (`_verkehrMass`): von `hinten` hinter dem Ursprung bis `vorn` vor ihm — seine Mitte liegt
-                // `mitte` vor dem Ursprung (das Gespann trägt vorn die Deichsel), seine halbe Länge `hl` (der Wagen von heute: 0 und hl)
-                mitte: (W.vorn - W.hinten) / 2,
-                hl: (W.vorn + W.hinten) / 2,
+                hl: W.hl,
                 hw: W.hw,
             };
         };
@@ -750,7 +747,7 @@ async function probeLeben(expected) {
         // „berührt“ 0,105 m tief); zwei Karosserien (`_fahrUmriss`): ihr Abstand über die vier Achsen beider (negativ: so tief
         // stecken sie ineinander)
         const drin = (L, x, z) => {
-            const a = Math.abs((x - L.x) * L.fx + (z - L.z) * L.fz - L.mitte) - L.hl;
+            const a = Math.abs((x - L.x) * L.fx + (z - L.z) * L.fz) - L.hl;
             const q = Math.abs((x - L.x) * L.fz - (z - L.z) * L.fx) - L.hw;
             return Math.hypot(Math.max(0, a), Math.max(0, q)) < R - 0.1;
         };
@@ -759,7 +756,7 @@ async function probeLeben(expected) {
                 ...[a, a, b, b].map((Q, k) => {
                     const [ux, uz] = k & 1 ? [Q.fz, -Q.fx] : [Q.fx, Q.fz];
                     const p = (L) => Math.abs(L.fx * ux + L.fz * uz) * L.hl + Math.abs(L.fz * ux - L.fx * uz) * L.hw;
-                    return Math.abs((b.x + b.fx * b.mitte - a.x - a.fx * a.mitte) * ux + (b.z + b.fz * b.mitte - a.z - a.fz * a.mitte) * uz) - p(a) - p(b); // prettier-ignore
+                    return Math.abs((b.x - a.x) * ux + (b.z - a.z) * uz) - p(a) - p(b);
                 })
             );
         const aus = {};
@@ -1272,7 +1269,7 @@ async function probeLeben(expected) {
                         const e = W && W.entry;
                         if (!e) return [nr];
                         const z1 = (v) => +v.toFixed(1);
-                        return [nr, z1(e.position.x), z1(e.position.z), Math.round(((e._rideYaw || 0) * 180) / Math.PI), e._fahr ? +e._fahr.vlong.toFixed(2) : null, W.vorne ? [+W.vorne.gap.toFixed(2), +W.vorne.quer.toFixed(2), W.vorne.O.nr] : null, W.zonen.filter((q) => !q.weg).slice(0, 3).map((q) => `${q.Z.art}${q.hat ? "*" : ""}@${Math.round(q.Z.x)}/${Math.round(q.Z.z)}`).join(","), W.F ? `${z1(W.F.s)}/${z1(W.F.lang)}` : null, W.letzter ? W.letzter.art : null, `${W.typ}:${+W.vorn.toFixed(2)}/${+W.hinten.toFixed(2)}`]; // prettier-ignore
+                        return [nr, z1(e.position.x), z1(e.position.z), Math.round(((e._rideYaw || 0) * 180) / Math.PI), e._fahr ? +e._fahr.vlong.toFixed(2) : null, W.vorne ? [+W.vorne.gap.toFixed(2), +W.vorne.quer.toFixed(2), W.vorne.O.nr] : null, W.zonen.filter((q) => !q.weg).slice(0, 3).map((q) => `${q.Z.art}${q.hat ? "*" : ""}@${Math.round(q.Z.x)}/${Math.round(q.Z.z)}`).join(","), W.F ? `${z1(W.F.s)}/${z1(W.F.lang)}` : null, W.letzter ? W.letzter.art : null]; // prettier-ignore
                     };
                     for (const W of VK.wagen) {
                         if (W.zustand !== "faehrt" || !W.entry || !W.entry._fahr || !(W.entry._fahr.vlong < 0.5)) continue;
@@ -1408,7 +1405,7 @@ async function probeLeben(expected) {
                         const B = G ? { x: G.x, y: G.y, z: G.z, fx: Math.sin(G.g), fz: Math.cos(G.g) } : { ...L[n], y: e.position.y }; // prettier-ignore
                         const h = V1.addVectors(rig.legL.hip.getWorldPosition(V1), rig.legR.hip.getWorldPosition(V2));
                         const [x, y, z] = [h.x / 2 - B.x, h.y / 2 - B.y + 0.5 + (o.taeter && !SZ[0] ? 1.3 : 0), h.z / 2 - B.z]; // prettier-ignore
-                        const innen = y > so.bauch && y < so.dach && x * B.fx + z * B.fz < W.vorn && x * B.fx + z * B.fz > -W.hinten && Math.abs(x * B.fz - z * B.fx) < W.hw; // prettier-ignore
+                        const innen = y > so.bauch && y < so.dach && Math.abs(x * B.fx + z * B.fz) < W.hl && Math.abs(x * B.fz - z * B.fx) < W.hw; // prettier-ignore
                         if (++SZ[0] && !innen && ++SZ[1] <= 6) SZ.push([W.nr, k, +y.toFixed(2), +so.dach.toFixed(2)]);
                     }
                 }
@@ -1437,11 +1434,10 @@ async function probeLeben(expected) {
                     const F = W.F;
                     if (!F || !F.rund || !(W.entry._fahr && W.entry._fahr.speed > 0.5) || haeltAllein(W)) continue;
                     let [i0, i1] = [F.i, F.i];
-                    while (i0 > 0 && F.bogen[i0] > F.s - W.hinten - 2) i0--;
-                    while (i1 < F.pts.length - 1 && F.bogen[i1] < F.s + W.vorn + 2) i1++;
+                    while (i0 > 0 && F.bogen[i0] > F.s - W.hl - 2) i0--;
+                    while (i1 < F.pts.length - 1 && F.bogen[i1] < F.s + W.hl + 2) i1++;
                     for (const [u, w] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-                        const lu = (u > 0 ? W.vorn : W.hinten) * u;
-                        const [x, z] = [L.x + L.fx * lu + L.fz * W.hw * w, L.z + L.fz * lu - L.fx * W.hw * w];
+                        const [x, z] = [L.x + L.fx * W.hl * u + L.fz * W.hw * w, L.z + L.fz * W.hl * u - L.fx * W.hw * w];
                         let [bq, bi, bt, rand] = [Infinity, -1, 0, false];
                         for (let i = i0; i < i1; i++) {
                             const [p, q] = [F.pts[i], F.pts[i + 1]];
@@ -1494,11 +1490,10 @@ async function probeLeben(expected) {
                 .map((X) => {
                     const h = r._fahrzeugGesetzFor(X.entry).drive.huelle;
                     const sc = Number.isFinite(X.entry.scale) ? X.entry.scale : 1;
-                    // dazu das Heck (zeit-sprung-1 Kopf 4): `hinten` = max(Kasten, −Heck) — das Gespann trägt vorn die Deichsel, hinten nie
-                    const soll = [Math.max(h.noseX, -h.tailX) * sc, h.bw * sc, Math.max(h.kastenX, -h.tailX) * sc];
-                    return [X.nr, X.typ, +X.hl.toFixed(3), +soll[0].toFixed(3), +X.hw.toFixed(3), +soll[1].toFixed(3), +X.hinten.toFixed(3), +soll[2].toFixed(3)]; // prettier-ignore
+                    const soll = [Math.max(h.noseX, -h.tailX) * sc, h.bw * sc];
+                    return [X.nr, X.typ, +X.hl.toFixed(3), +soll[0].toFixed(3), +X.hw.toFixed(3), +soll[1].toFixed(3)];
                 })
-                .filter(([, , hl, soll, hw, sollW, hi, sollH]) => Math.abs(hl - soll) > 0.001 || Math.abs(hw - sollW) > 0.001 || Math.abs(hi - sollH) > 0.001); // prettier-ignore
+                .filter(([, , hl, soll, hw, sollW]) => Math.abs(hl - soll) > 0.001 || Math.abs(hw - sollW) > 0.001);
             // der Täter der längsten Fahrt beim Namen: sein Grund, sein Ort, wer vor ihm steht (Wagen oder Leib)
             const W = m.fahrtWer;
             const wer = W && [W.nr, W.grund, ...ort2(lage(W)), W.vorne ? W.vorne.O.nr : W.wer && W.wer.seed];

@@ -26,18 +26,6 @@ Stations-Kandidat zeit-sprung-1 — Diff `stationen.diff` gegen Zweig `punkte-ma
    11 · 11 → GRÜN; an main c14ec95b `fehlt` → nicht.
    Attrappen: „der Chip ohne Silizium“ (n 0) und „7 Pfade“ (Kopf 1 von zeit-sprung-1) fallen ROT.
 
-4. mensch.wirtschaft.technik S3 (zeit-sprung-1 Kopf 4) — vorher `K.nicht(3, { n: Bauformen der Häuser })` ohne Leser. Jetzt der Leser
-   DINGE: zählt, was die Welt am Messort stadt GEBAUT hat, und fragt je Ding den Kern nach seiner Technik — je Haus fachwerk
-   `bauTechnik` (Stil, Kultur, Kuppel, Rolle), je Wagen der Stadt `vehicle EPOCHE_GESETZ[Stufe].technik` (die Stufe aus dem Stempel
-   `epoche` des Wagens, ohne Stempel „heute“); passt = jede Technik des Dings am Ort bis zum Jahr des Orts angekommen
-   (`plan.technik.jahre` ≤ `plan.technik.jahr`); n = verschiedene Techniken als Ding im Bild; H = tiefste Ahnenkette im Graphen.
-   Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl".
-   Vorhersage am Messort stadt (Lusi, „dorf 7 120“, Jahr 1290; node, derselbe Zähler über Plan und Flotte aus dem Gesetz):
-   an Kopf 3: n 5 · passt 0,935 (die 9 Wagen von heute ohne Automobil und Asphalt am Ort) · H 11 →
-   an Kopf 4: n 5 · passt 1,000 · H 4 (die Kutsche: Speichenrad, Kummet) — ROT gegen Umfang ≥ 1 000 und H ≥ 10. Die Tiefe 11 an
-   Kopf 3 war die des Automobils, das der Ort nicht trägt; ehrlich ist 4.
-   Attrappen: „die Wagen von heute im Jahr 1290“ (Kopf 3) und „der Leser ohne Jahr am Plan“ fallen ROT/nicht.
-
 Wände: `node punkte.cjs liste` an 850b37d5 ohne und mit dem Kandidaten: „1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“ (die
 zwei gelaende.K2 „Wand HAKEN“, wie an der Basis), 36,5 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
 (beide Leitern). Der Richter vom 1.12. 13:45 (technik#2 ROT an main ff161c95, gemessen 0 von 100) las die Station OHNE diesen

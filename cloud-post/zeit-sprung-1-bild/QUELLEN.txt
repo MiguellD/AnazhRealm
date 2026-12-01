@@ -6,20 +6,3 @@ Referenz: referenz/bogen/gebaeude-epoche.jpg Nummer 8 (Ausschnitt aus dem Bogen 
 Spiel: die Prüfbühne (spec/pruefbuehne/welt.json, keine Wildnis), `spawnSettlement({ seed: 7, jahr: 1320, position: (40, 0, 40) })`,
   Kamera 55 m schräg (Blick auf den Ort, Höhe 33 m), Uhr 10:30, echter Renderer über `__ausgabeAufnahme` (google/swiftshader, 640×360).
   vorher = main ff161c955c5454684f0311725749bf2d18b82a1a · nachher = Kopf 3 (derselbe Baum, nur der Diff dieses Kopfs).
-
-Dreier zeit-sprung-1 Kopf 4 — Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv (ein Wagen auf dem Platz einer Stadt im Jahr 1290), gleicher Blick.
-
-Referenz: referenz/bogen/fahrzeuge-alle-zeiten.jpg (Ausschnitt aus dem Bogen des Koordinators)
-  Nummer 12: 041_wittlebachstrasse-vienna-tram-1-dec-2014-1.jpg — https://commons.wikimedia.org/wiki/File:Wittlebachstrasse_Vienna_Tram_1_-_Dec_2014_-_1.jpg
-    Lizenz: CC BY-SA 2.0, Andrew Nash · im Bild: Kutsche mit Zweispänner (Pferde, Geschirr, Deichsel) neben der Straßenbahn.
-  Nummer 1: 002_greenville-taking-a-rest.jpg — https://commons.wikimedia.org/wiki/File:Greenville_-_taking_a_rest.jpg
-    Lizenz: Public domain, Raphael Tuck & Sons · im Bild: Ochsenkarren (Ochsen im Joch, Planwagen), 1905.
-Spiel: Messort `stadt-voll` („dorf 7 300“, scripts/lib/raum-proben.cjs) — Lusi, mediterran, Gegenwart 1290, Uhr 0,5; echte GPU,
-  Probe-Post probe-post/zeit-sprung-1-wip/ (Zweig koordination):
-  vorher = WIP 6b9ac8eb (Kopf 3 + Stand-Blatt), radeon-890m, 17:21 · nachher = WIP 1d020f18 (Kopf 4), gtx1050-desktop, 18:03.
-  Dateien: dreier-kopf4-stadt-voll-1290.png (oben ganz, unten Ausschnitt x 0–560, y 470–730 des 1920×1080-Bilds),
-  vorher-wip-6b9ac8eb-stadt-voll-0.5.png, nachher-wip-1d020f18-stadt-voll-0.5.png (verkleinert 960×540).
-Was im Foto ist und im Spiel fehlt: das ZUGTIER — Pferd bzw. Ochse, Geschirr (Kummet, Joch), Zugstränge. Die Kutsche des Spiels
-  trägt Speichenräder und Deichsel, aber keinen Leib davor (vehicle-core: „der Leib des Tiers ist ein Wesen des Kreatur-Gesetzes,
-  nicht dieses Buchs“) — offen als „zugtier leib“. Ebenso: im Jahr 1290 wäre der Karren (Referenz 1) wahrer als die gefederte
-  Kutsche; die Stufe folgt der Ankunft von Speichenrad und Kummet am Ort (Graph: kummet 900), nicht der Federung.

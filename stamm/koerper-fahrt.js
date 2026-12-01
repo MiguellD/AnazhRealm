@@ -1120,7 +1120,7 @@ class AnazhRealm_koerper_fahrt {
             if (p.rumpf)
                 linie = p.rumpf.linie * sc; // der Rumpf des Kerns: seine Wasserlinie (Archimedes mit seiner Last)
             else if (h) {
-                const a1 = (h.kastenX - h.tailX) * 2 * h.bw; // der Kasten, nie die Deichsel des Gespanns (noseX)
+                const a1 = (h.noseX - h.tailX) * 2 * h.bw;
                 const a2 = Math.max(0.4, h.cowlX - h.backX) * 2 * h.cw;
                 const v1 = a1 * (h.yBelt - h.yFloor);
                 const m = rel * (v1 + a2 * (h.yRoof - h.yBelt));

@@ -5954,18 +5954,37 @@
         x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
         return (x ^ (x >>> 16)) >>> 0;
     }
+    // DIE FASSUNG DER OBERSTEN STUFE (stadt-groesse-1, Karte 2 Klasse „Stadt-Größe“): ihr Schwanz endet nicht an der Wand des
+    // Plans (`GROESSE_WAND`) — eine Stadt darüber ist ein Netz von Kacheln (`viertelWort`, die Kosten je Kachel am Schirm, nie an
+    // ihrer Zahl) und steht bis dorthin, wo ihre Ringe (`stadtRinge`) die Seite des obersten Rasters erreichen: so liegt jede ihrer
+    // Kacheln in den 3 × 3 Blöcken um den Block ihrer Mitte (`siedlungsStaedte`). Bis hier stand jede Stadt der Welt an der Wand
+    // (Rang-Gesetz in node, 64 × 64 km je Saat: 36–57 Städte AN ihr, keine darüber) — 10³ … 10⁴ Häuser trug nur ein Wort.
+    var RANG_WAND = {};
+    function rangWand(S) {
+        var n = S.rang[S.rang.length - 1].zellen;
+        if (RANG_WAND[n]) return RANG_WAND[n];
+        var lo = GROESSE_WAND,
+            hi = 2 * GROESSE_WAND;
+        while (stadtRinge(hi) < n) (lo = hi), (hi *= 2);
+        while (hi - lo > 1) {
+            var m = (lo + hi) >> 1;
+            if (stadtRinge(m) < n) lo = m;
+            else hi = m;
+        }
+        return (RANG_WAND[n] = lo);
+    }
     // DIE EINE GRÖSSE einer Siedlung aus ihrem Zell-Hash h und ihrer Stufe (die Auto-Zelle, das Start-Dorf, der Akt ohne Zahl)
     function siedlungsGroesse(S, h, stufe) {
         var L = stufe | 0;
         if (L <= 0) return S.nHMin + ((h >>> 24) % S.nHSpan);
         var u = (rangSchluessel((h ^ 0x9e3779b9) >>> 0) >>> 8) / 16777216;
         var a = S.rang[L - 1].nH;
-        var k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1; // die oberste ist offen: was über der Wand läge, steht an ihr
-        return Math.min(GROESSE_WAND, Math.floor(a / (1 - k * u)));
+        var k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1; // die oberste ist offen bis zur Fassung ihres Rasters
+        return Math.min(rangWand(S), Math.floor(a / (1 - k * u)));
     }
-    // die größte Größe der Stufe L: wo die nächste beginnt, über der obersten die Wand
+    // die größte Größe der Stufe L: wo die nächste beginnt, über der obersten die Fassung ihres Rasters
     function stufeBis(S, L) {
-        return L < S.rang.length ? S.rang[L].nH : GROESSE_WAND;
+        return L < S.rang.length ? S.rang[L].nH : rangWand(S);
     }
     // die Reichweite eines Orts mit nH Häusern um seinen Anker (m)
     function siedlungsReich(S, nH) {
@@ -5985,8 +6004,46 @@
     // und die Verdrängung. `memo` (eine Map je Welt-Same) hält Orte, Sieger und Urteile. Rückgabe {seed, nH, stufe, x, z, reichM}
     // oder null (kein Dorf, verdrängt).
     function siedlungsZelle(S, cx, cz, zellHash, memo) {
+        var R = rangWelt(S, zellHash, memo);
+        var o = R.ort(cx, cz);
+        if (!o || !R.steht(o)) return null;
+        var nH = R.groesse(o);
+        return { seed: o.h || 1, nH: nH, stufe: R.stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+    }
+    // DIE STÄDTE ÜBER DER WAND um die Zelle (cx, cz) (stadt-groesse-1): die Sieger der obersten Stufe in den 3 × 3 Blöcken um
+    // ihren Block, die stehen und mehr Häuser tragen, als EIN Plan fasst (`STADT_FUNKTION.voll`) — [{cx, cz, seed, nH, x, z}];
+    // die Zelle des Siegers ist die Mitte (Kachel 0, 0) seiner Stadt, ihre Ringe reichen nie über die Nachbar-Blöcke
+    // (`rangWand`). `r` (1): so viele Blöcke um den eigenen fragt die Ferne (die Sicht reicht weiter als eine Kachel). Eine reine
+    // Funktion der Welt-Saat (`memo` teilt sich mit `siedlungsZelle`). Leser: der Wirt (`_rangStaedte`).
+    function siedlungsStaedte(S, cx, cz, zellHash, memo, r) {
+        var R = rangWelt(S, zellHash, memo),
+            L = S.rang.length,
+            n = S.rang[L - 1].zellen,
+            bx0 = Math.floor(cx / n),
+            bz0 = Math.floor(cz / n),
+            b = Math.max(1, r | 0),
+            aus = [];
+        for (var bx = bx0 - b; bx <= bx0 + b; bx++)
+            for (var bz = bz0 - b; bz <= bz0 + b; bz++) {
+                var o = R.sieger(L, bx, bz);
+                if (!o || R.stufeVon(o) !== L || !R.steht(o)) continue;
+                var nH = R.groesse(o);
+                if (nH > STADT_FUNKTION.voll) aus.push({ cx: o.cx, cz: o.cz, seed: o.h || 1, nH: nH, x: o.x, z: o.z });
+            }
+        return aus;
+    }
+    // DIE RANG-WELT EINER SAAT: Ort, Sieger je Block und Stufe, Stufe, Größe und Stand eines Orts (die Verdrängung) — die
+    // Fragen von `siedlungsZelle` und `siedlungsStaedte` an EIN Gedächtnis `memo` (die Schlüssel o/s/t/l wie bisher)
+    function rangWelt(S, zellHash, memo) {
         var M = memo || new Map();
-        var ort = function (x, z) {
+        // DER ORT EINER ZELLE OHNE GEDÄCHTNIS (stadt-groesse-2): die Suche der Sieger liest je Block n² Zellen — über der Wand der
+        // obersten Stufe reicht die Frage `steht` so weit, dass Tausende ferne Orte je gefragter Zelle im Gedächtnis standen (an der
+        // Mess-Wiese 17 383 statt 1 104 Einträge), der Gang des Registers räumte sie und kam nie zu den Gedächtnissen davor
+        // (gate:takt T16). Gemerkt wird nur der gefragte Ort (`ort`); der Sieger gleicht ihm über seine Zelle (`gleich`)
+        var gleich = function (a, b) {
+            return a === b || (!!a && !!b && a.cx === b.cx && a.cz === b.cz);
+        };
+        var roh = function (x, z) {
             var k = "o" + x + "," + z;
             if (M.has(k)) return M.get(k);
             var h = zellHash(x, z) >>> 0;
@@ -5996,6 +6053,12 @@
                 var jz = (((h >>> 16) & 0xff) / 255 - 0.5) * S.cellM * 0.5;
                 o = { cx: x, cz: z, h: h, rang: rangSchluessel(h), x: (x + 0.5) * S.cellM + jx, z: (z + 0.5) * S.cellM + jz };
             }
+            return o;
+        };
+        var ort = function (x, z) {
+            var k = "o" + x + "," + z;
+            if (M.has(k)) return M.get(k);
+            var o = roh(x, z);
             M.set(k, o);
             return o;
         };
@@ -6006,7 +6069,7 @@
             var best = null;
             for (var i = 0; i < n; i++)
                 for (var j = 0; j < n; j++) {
-                    var o = ort(bx * n + i, bz * n + j);
+                    var o = roh(bx * n + i, bz * n + j);
                     if (o && (!best || o.rang > best.rang)) best = o;
                 }
             M.set(k, best);
@@ -6018,7 +6081,7 @@
             var st = 0;
             for (var L = S.rang.length; L >= 1 && !st; L--) {
                 var n = S.rang[L - 1].zellen;
-                if (sieger(L, Math.floor(o.cx / n), Math.floor(o.cz / n)) === o) st = L;
+                if (gleich(sieger(L, Math.floor(o.cx / n), Math.floor(o.cz / n)), o)) st = L;
             }
             M.set(k, st);
             return st;
@@ -6045,17 +6108,14 @@
                 for (var bx = Math.floor((o.x - D) / B); bx <= Math.floor((o.x + D) / B) && ja; bx++)
                     for (var bz = Math.floor((o.z - D) / B); bz <= Math.floor((o.z + D) / B) && ja; bz++) {
                         var w = sieger(L, bx, bz);
-                        if (!w || w === o || stufeVon(w) !== L || !hoeher(w, o)) continue;
+                        if (!w || gleich(w, o) || stufeVon(w) !== L || !hoeher(w, o)) continue;
                         if (Math.hypot(w.x - o.x, w.z - o.z) < ro + siedlungsReich(S, groesse(w)) && steht(w)) ja = false;
                     }
             }
             M.set(k, ja);
             return ja;
         };
-        var o = ort(cx, cz);
-        if (!o || !steht(o)) return null;
-        var nH = groesse(o);
-        return { seed: o.h || 1, nH: nH, stufe: stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+        return { ort: ort, sieger: sieger, stufeVon: stufeVon, groesse: groesse, steht: steht };
     }
     // ── DIE STADT IST EIN NETZ VON KACHELN (w28-stadt-funktion · w28-stadt-netz): ein Wort bis zur Wand `voll` gründet EINEN Plan
     // wie bisher — ein Dorf ist ein Dorf. Eine Stadt über der Wand ist ein Gewebe aus KACHELN im Raster der Welt-Zellen
@@ -6748,7 +6808,7 @@
   const groesse=groesseVon(n);
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
-  /*DAS JAHR DES AKTS (zeit-sprung-1 Kopf 2): das Jahr waehlt die Epoche (`epocheImJahr`, TECHNIK `jahre`) und schneidet die Chronik; jeder Plan meldet sein Jahr und die Jahre der Ankunft je Technik am Ort (`technik.jahr`, `technik.jahre`; zeit-sprung-1 Kopf 4: ohne Jahr ist es die Gegenwart T — der Wagen des Orts liest beide). Die Bauten tragen den Stand des Orts der Gegenwart — ohne Jahr tragen Bauten und Chronik Byte fuer Byte die von heute (gate:settlement GOLDEN: der Vertrags-Akt von Kopf 4 nimmt `technik.jahr`/`jahre` in den Fingerabdruck); den Stand je Baujahr traegt der Bau NICHT (er braeche die Stetigkeit des Wachstums aus der Gegenwart, W1 Ringe 0,884 → 0,57; offen gemessen in T6)*/
+  const mitJahr=isFinite(DP.jahr);   /*DAS JAHR DES AKTS (zeit-sprung-1 Kopf 2): das Jahr waehlt die Epoche (`epocheImJahr`, TECHNIK `jahre`) und schneidet die Chronik; der Plan meldet es mit den Jahren der Ankunft je Technik am Ort (`technik.jahr`, `technik.jahre`). Die Bauten tragen den Stand des Orts der Gegenwart — ohne Jahr ist der Plan Byte fuer Byte der von heute (gate:settlement GOLDEN); den Stand je Baujahr traegt der Bau NICHT (er braeche die Stetigkeit des Wachstums aus der Gegenwart, W1 Ringe 0,884 → 0,57; offen gemessen in T6)*/
   const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
   const geb=[];
   const anker=ringe? chronikAnker(vor, d, gr0, jahr+spanne, n, leg?leg.groesse:groesse) : null;   /*die Ring-Stadt waechst laengs der Zeitachse (chronikJahr) — Kern=Gruendung, Rand=Gegenwart*/
@@ -6858,7 +6918,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
-          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null, jahr:T, jahre:Object.assign({},TS.jahre)}),   /*der Stand der Saat, das Jahr des Orts (T: das Jahr des Akts oder die Gegenwart) und die Ankunft je Technik am Ort (TECHNIK `jahre`; Leser: der Export, die Station, gate:settlement T, der Wagen des Orts `_verkehrAnlegen` → vehicle `epocheDerZeit`)*/
+          technik:Object.assign({stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null}, mitJahr?{jahr:T, jahre:Object.assign({},TS.jahre)}:null),   /*der Stand der Saat im Jahr des Orts (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore
@@ -17957,6 +18017,8 @@
         SIEDLUNG: SIEDLUNG,
         // siedlung.K2 — das Rang-Gesetz (die Zelle, die Größe, die Reichweite), die Größe je Klasse und die Mauer der Stadt
         siedlungsZelle: siedlungsZelle,
+        siedlungsStaedte: siedlungsStaedte,
+        rangWand: rangWand,
         // w28-stadt-funktion — die Stadt als Funktion über Vierteln (Wand je Viertel, Raster, das Wort eines Viertels)
         STADT_FUNKTION: STADT_FUNKTION,
         stadtRinge: stadtRinge,
