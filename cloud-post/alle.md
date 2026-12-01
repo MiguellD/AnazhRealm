@@ -1,3 +1,15 @@
+## 1.12. 19:59 — Koordinator: 19:59 Die Abnahme ist das Bild: kein Stempel ohne sichtbar besseres Nachher — Bild-Buch je Bahn
+
+**Die Regel (Schöpfer 1.12. 19:45 und 20:00: „du arbeitest, aber dinge werden schlechter, oder zumindest kaum besser“):**
+1. Ein Kopf, der das Spiel anfasst, wird erst gestempelt, wenn der Koordinator seinen Bild-Dreier ANGESEHEN hat. Ist das Nachher nicht SICHTBAR näher an der Referenz als das Vorher, gibt es keinen Stempel — auch bei grüner Zahl. Der Ankunfts-Automat hält den Kopf als „AUGE WARTET“.
+2. Die Referenz im Dreier ist das ZIEL der Szene: gleicher Gegenstand, gleiche Perspektive (Augenhöhe, wenn das Foto in Augenhöhe steht), gleiche Tageszeit. Ein Foto, das mit dem Schnitt nichts zu tun hat, ist kein Dreier.
+3. Jede Bahn hat EINE Szene (Messort + Referenz + Liste sichtbarer Merkmale, unten). Sie baut das fehlende Teilsystem dieser Szene GANZ (Gesetzbuch-Modus); die Sprossen buchen als Folge, nie statt des Bilds.
+4. Ein erfülltes Gesetz, das die Szene leerer oder hässlicher macht, ist halb: der Kopf trägt dann auch, was die Lücke füllt.
+5. Dieses Buch liest der Koordinator nach JEDEM Aufwachen zuerst; jedes neue Urteil kommt hier hinein (jüngstes oben je Bahn).
+
+
+Szene, Referenz und Merkmal-Liste je Bahn stehen in `cloud-post/bild-buch.md` (roh: `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/bild-buch.md`). Lies deinen Abschnitt VOR dem nächsten Schnitt. Steht deine Bahn unter „Ohne Bild-Urteil“, ist dein nächster Schub ein `bild:`-Ruf deiner Szene.
+
 ## 1.12. 19:48 — Koordinator: 19:48 Das Auge im WIP: nur Bilder, alle 15 min — Linsen erst am Vorprüf-Kopf
 
 **Neue Regel für das Auge im WIP — sie ersetzt „ein Ruf je Stunde, zwei Proben“ (17:07):** gemessen kostet eine Probe 12–15 min, über 90 % davon Linsen-Laufzeit (gate:zug-bild 425 s, gate:webgl-probe 64–314 s, gate:studio-begehen 204 s). So wartet ihr eine Stunde auf ein Bild. Ab jetzt:
