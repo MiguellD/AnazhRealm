@@ -1846,7 +1846,9 @@ class AnazhRealm_siedlung_bewohner {
         if (!art) return;
         const bp = this._stoffstromBauplan(art);
         if (!bp) return;
-        const m = this._geraetInHand(g, bp, "right") || null;
+        // trägt die Hand noch den Part-Bau (die Gestalt des Studios im Ofen), weckt ihre Ankunft GENAU diese Hand (`_heldFoundryGroup`)
+        const wecker = { wer: "bewohner " + b.seed, neu: () => g.userData.werkzeugMesh === m && m && ((m.userData.handArt = null), this._stoffstromHand(b)) }; // prettier-ignore
+        const m = this._geraetInHand(g, bp, "right", wecker) || null;
         if (m) m.userData.handArt = art;
         g.userData.werkzeugMesh = m;
     }
@@ -2350,7 +2352,7 @@ class AnazhRealm_siedlung_bewohner {
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
             this._bewohnerVorlagen(S, p);
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
-            if (S.satz && S.satz.geraetWartet && performance.now() > S.satz.geraetWartet) anders = true; // (die Gestalt eines Geräts im Satz kommt: `_bewohnerSatzGeraet`)
+            if (S.satz && S.satz.geraetDa) anders = true; // (die Gestalt eines Geräts im Satz kam an: `_bewohnerSatzGeraet`)
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
             koepfe.sort((a, c) => a.nr - c.nr);
             if (S.verkehr) this._verkehrImRaster(S); // der fahrende Wagen ist ein Leib mit Vorrang im Gedränge

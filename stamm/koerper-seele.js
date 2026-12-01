@@ -767,7 +767,7 @@ class AnazhRealm_koerper_seele {
     // sonst an seiner Wurzel; `side` "right" | "left" (Spiegel: links negiert die x-Offsets). Leser: die Hand des Spielers
     // (`_refreshHeldMesh`) und das Werkzeug der Stoffstrom-Kette in der Hand eines Bewohners (`_stoffstromHand`). Liefert das
     // Mesh (am Anker gehängt) oder null.
-    _geraetInHand(koerper, bpName, side) {
+    _geraetInHand(koerper, bpName, side, wecker) {
         const parts = koerper.userData && koerper.userData.parts;
         const cfg = AnazhRealm.HELD_MESH;
         const bp = this.state.blueprints && this.state.blueprints[bpName];
@@ -793,7 +793,7 @@ class AnazhRealm_koerper_seele {
             !(handMitte && handMitte[anchor.name]) &&
             !!koerper.userData._gelenk &&
             koerper.userData._gelenk.nahStufe === 1;
-        const studio = grobOhneMitte ? "pending" : this._heldFoundryGroup(bpName);
+        const studio = grobOhneMitte ? "pending" : this._heldFoundryGroup(bpName, wecker);
         const isStudio = !!(studio && studio !== "pending");
         const mesh = isStudio ? studio : this._buildFromBlueprint({ name: `held_${bpName}`, parts: bp.parts });
         // das Gerät in der Hand ist keine Haut: die Ich-Regel (_applyEgoSicht) lässt es sichtbar
@@ -964,7 +964,17 @@ class AnazhRealm_koerper_seele {
     // (Part-Pfad byte-alt). Cache-Schlüssel == Werkstatt/Welt (`_foundryKoerperKey`, Stufe 0) → ein Werkstatt-
     // Asset dient der Hand instant. Miss → GENAU EINE Anfrage + EIN _refreshHeldMesh bei Ankunft. Der
     // Wrapper zählt _liveRefs (LRU disposed nie Gehaltenes); _disposeSoulGroup gibt den Ref zurück.
-    _heldFoundryGroup(bpName) {
+    // der Wartende wird geweckt: ohne Wecker die Hand des Spielers (der Neubau seiner Hand), sonst sein eigener Neubau
+    _handWecken(wecker) {
+        if (!wecker) return this._refreshHeldMesh();
+        wecker.neu();
+    }
+
+    // DER WARTENDE (rollen-menge-2): die Ankunft der Gestalt weckt, wer sie verlangte — `wecker` { wer, neu } (die Hand eines
+    // Bewohners, die Senke des Geräts im Satz der Menge), ohne ihn die Hand des Spielers. Bis hier weckte jede Lieferung nur die
+    // Hand des Spielers: der Bewohner behielt den Part-Bau, bis sein Gerät wechselte, und der Satz fragte nach der Wanduhr neu
+    _heldFoundryGroup(bpName, wecker) {
+        const wer = wecker ? wecker.wer : "hand";
         const preset =
             typeof this._foundryPresetForEntry === "function" ? this._foundryPresetForEntry({ type: bpName }) : null;
         const f = this._ensureAssetFoundry(); // der Chokepoint prüft das Regime selbst (N7.4-Muster)
@@ -972,9 +982,9 @@ class AnazhRealm_koerper_seele {
         if (!f.ready || !f.recipes) {
             // Worker bootet / Buch kalt: die Hand hängt sich an die EINE Buch-Zusage und baut GENAU EINMAL neu, sobald das
             // Buch steht — bis dahin trägt der Part-Bau (die Hand ist nie leer).
-            this._foundryWecker(f.buchDa, "hand", () => {
+            this._foundryWecker(f.buchDa, wer, () => {
                 try {
-                    this._refreshHeldMesh();
+                    this._handWecken(wecker);
                 } catch (_e) {
                     this._stoffBruch("die Hand (Neubau nach dem Buch)", _e);
                 }
@@ -995,10 +1005,10 @@ class AnazhRealm_koerper_seele {
         if (group === undefined) {
             // Der EINE Zug des Schlüssels (zog ihn schon die Werkstatt oder die Welt, hängt sich die Hand an): bei Ankunft
             // die Hand GENAU EINMAL neu (Cache-Treffer, kein Loop); nach Ablauf fragt der nächste Equip neu.
-            this._foundryWecker(this._foundryZug(key, preset, variant, 0, heldOv, 0), "hand", (ok) => {
+            this._foundryWecker(this._foundryZug(key, preset, variant, 0, heldOv, 0), wer, (ok) => {
                 if (!ok) return;
                 try {
-                    this._refreshHeldMesh();
+                    this._handWecken(wecker);
                 } catch (_e) {
                     this._stoffBruch("die Hand (Neubau nach der Lieferung)", _e);
                 }

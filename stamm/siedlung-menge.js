@@ -539,7 +539,7 @@ class AnazhRealm_siedlung_menge {
             zahl.set(k, i + 1);
             return i;
         };
-        if (Z) Z.geraetWartet = 0;
+        if (Z) Z.geraetDa = false;
         for (const b of S.liste) {
             const g = b.leib;
             if (!g) continue;
@@ -570,8 +570,8 @@ class AnazhRealm_siedlung_menge {
     // Knochen des Handgelenks der Vorlage gebunden — den Platz, den der Satz schon trägt (`_gangSatzQuelle`): jede gebackene Zeile
     // führt das Gerät mit der Hand, im Gang wie im Stand. Ihre Ecken tragen den Ton „fest" (die Palette trägt dort die Eins: die
     // Farbe der Gestalt) und kein Formziel (EINE Zeile aus Nullen, `starr`). Die Gestalt ist die des Studios: der Part-Bau des Bauplans
-    // ist nur der Spender der Substanz (Schwert, Spitzhacke) und zeigte jede Gattung gleich — steht sie noch im Ofen, fragt der
-    // nächste Schrieb neu (`geraetWartet`, höchstens je Sekunde). Maß: das Gerät steht im Maß des Leibs, an dem es gestellt
+    // ist nur der Spender der Substanz (Schwert, Spitzhacke) und zeigte jede Gattung gleich — steht sie noch im Ofen, weckt ihre
+    // Ankunft den Satz (der Wecker der Gießerei, `_heldFoundryGroup`: `geraetDa`, der nächste Takt schreibt neu — keine Uhr). Maß: das Gerät steht im Maß des Leibs, an dem es gestellt
     // wurde, × der Skala jeder Instanz. Bis hier zeichnete der Satz keinen Gegenstand: jenseits von 8 m hielt kein Bewohner
     // etwas, der Schmied glich dem Knecht. Trägt die Siedlung keinen Leib mit Handgelenk, ebenso; ohne Bauplan bricht es laut (`_stoffstromBauplan`). Liefert den Teil der Senke oder null.
     _bewohnerSatzGeraet(S, b) {
@@ -585,13 +585,13 @@ class AnazhRealm_siedlung_menge {
         const vor = (x) => x.leib && x.leib.userData.rig && x.leib.userData.rig.armR && x.leib.userData._tierBaum;
         const h = vor(b) ? b : S.liste.find(vor);
         if (!h) {
-            Z.geraetWartet = performance.now() + 1000; // (kein Leib mit Handgelenk in der Siedlung: der nächste Schrieb fragt neu)
-            return null;
+            return null; // (kein Leib mit Handgelenk in der Siedlung: der nächste Schrieb fragt neu)
         }
         const g = h.leib;
         const hand = g.userData.rig.armR.wrist;
         g.updateMatrixWorld(true);
-        const mesh = this._geraetInHand(g, bp, "right");
+        const wecker = { wer: `satz ${S.ox},${S.oz}`, neu: () => S.satz && (S.satz.geraetDa = true) };
+        const mesh = this._geraetInHand(g, bp, "right", wecker);
         const ab = () => {
             if (mesh && mesh.parent) mesh.parent.remove(mesh);
             if (mesh) this._disposeSoulGroup(mesh);
@@ -600,7 +600,6 @@ class AnazhRealm_siedlung_menge {
         // Gattung: steht die Gestalt des Studios noch im Ofen, nimmt der Satz ihn nicht und fragt neu)
         if (!mesh || (!!this._ensureAssetFoundry() && !mesh.userData.foundryHeld)) {
             ab();
-            Z.geraetWartet = performance.now() + 1000;
             return null;
         }
         const q0 = Z.quellen.find((q) => q.raum && q.m.userData.__skinJoints.includes(hand.name));
