@@ -272,7 +272,8 @@ function kernMitTaeter(stelle, ersatz) {
     const src = fs.readFileSync(path.join(__dirname, "..", "koerper-core.js"), "utf8");
     const mut = src.replace(stelle, ersatz);
     if (mut === src) return null;
-    const ctx = vm.createContext({ console });
+    // (das Buch des Tages reist mit: der Kern liest es am Tag, `_tagesFrei` — ohne es bräche jeder Täter beim Namen)
+    const ctx = vm.createContext({ console, __tageslaufCore: globalThis.__tageslaufCore });
     vm.runInContext(mut, ctx);
     return ctx.__koerperCore;
 }
