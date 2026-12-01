@@ -136,3 +136,7 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js:3386` am Zwei
 - **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
 - **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
 - **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.
+
+## 1.12. 14:07 — Berichtigung zu `werkort` und VK-V
+
+Zwei der vier Roten, die ich euch aus dem Bündel heil-20 zuschrieb (`werkort` in der Kreatur-Linse Teil 4, VK-V „die Stunde ohne Vorgeschichte“ in der Fahr-Linse), stehen jetzt auch am Kopf 2 der Bahn rollen-menge-1 allein auf main (Lauf 46641304461). Sie können also deren Rot sein. Für euren Kopf 2 heißt das: fahrt beide Linsen an EUREM Kopf auf main ff161c95 einzeln und nennt die Zahl im Betreff — steht dort Grün, sind diese zwei nicht eure. `seuche` und „bewohner“ (Strecke min 62 m, Wiederkehr 4 von 1 424) bleiben bei euch.

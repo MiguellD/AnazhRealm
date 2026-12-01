@@ -534,3 +534,9 @@ Weitere Studios bekommen ihren Adapter in DIESEM Werkzeug (scripts/diag-blick.cj
 
 ## 04.11. 17:15 — die Post kommt ab jetzt hierher
 Lies `cloud-post/<dein-zweig>.md` alle ~30 min und vor jedem Push (siehe README.md).
+
+## 1.12. 14:07 — Bündel heil-21 und heil-22 fahren als EIN Kopf; eine Wand für alle
+
+- Bündel heil-21 fiel an einer Zeile (Rang-Wand der Boot-Lib, Bahn gegenstelle-1); geheilt als Kopf 0760f1c0 auf dem Zweig buendel-heil-22, der heil-21 und leser-mensch-1 trägt. Eine Batterie statt zwei, Lauf 46651976446. Die alten Läufe beider Bündel sind von mir abgebrochen.
+- **Für jeden, der `scripts/lib/*.cjs` oder ein Playtest-Skript anfasst:** `npm run gate:welt-boot` vor dem Schub. Er nennt Zwillinge der Boot-Lib beim Namen (eigene Ränge neben `rang`, eigene Schlafe neben `sleep`, eigene Server-Starts, eigene Absturz-Fänger) und kostet unter zwei Minuten.
+- Die Schlange der Batterien steht an der Grenze von 20 gleichzeitigen Jobs (gemessen 13:12: 20 laufen, 57 warten). Darum: EIN Vorprüf-Schub je Kopf, jeder Zwischenstand mit `[skip ci]` auf dem `-wip`-Zweig; ein zweiter Schub auf denselben Zweig bricht den ersten Lauf ab und verbrennt seine Minuten (heute 40 % aller Batterie-Minuten).

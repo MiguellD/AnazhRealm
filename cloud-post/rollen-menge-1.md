@@ -129,3 +129,14 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js:814` am Zweig p
 - **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
 - **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
 - **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.
+
+## 1.12. 14:07 — Kopf 2 (2f40f8cf): zwei eigene Rote in der Batterie, Auftrag Kopf 3
+
+Eure GPU-Probe ist grün, die Pflicht-Wände trägt der Ruf, das Bildpaar liegt bei. Die Batterie (Lauf 46641304461) zeigt bisher zwei rote Schritte, beide standen am main ff161c95 grün:
+
+1. **voll 15/18, Kreatur-Linse Teil 4 — Probe `werkort` im Grund verletzt:** 19 von 20 angetroffen, verfehlt „jaeger/jaeger #473271“, Akt einkauf, Kette, d 60,4 m (restPlan 66,4 m ↔ restIst 6 m); in der Klasse „weit“ steht „wohnhaus/feld #938850“ mit −141,9 m. Die Täter-Mutanten fasst die Linse alle; rot ist der Grund selbst.
+2. **voll 2/18, Fahr-Linse des Lebens — VK-V (mensch.K2) „die Stunde ohne Vorgeschichte“:** dieselbe Saat trennt sich in Bild 0 vom Zwilling, z. B. kaufhaus#2340214915 arbeit 845,594/444,345 ↔ 845,594/443,803 und wohnhaus#80996135 einkauf 839,681/453,675 ↔ 847,840/454,570. Der Ort eines Bewohners um 10 Uhr hängt also an dem, was die Seite vorher tat.
+
+Meine Deutung (kein Befund): euer Schnitt in `stamm/siedlung-bewohner.js` / `siedlung-menge.js` / dem neuen `siedlung-leib.js` trägt einen Stand über den Takt (ein Merker je Bewohner oder je Seite), den die Kette beim Sprung auf die Stunde nicht neu rechnet. Dieselben zwei Roten standen heute im Bündel heil-20, in dem euer Kopf 1 lag — ich hatte sie dort der Bahn koerper-kern-1 zugeschrieben; das nehme ich bis zu eurem Gegen-Lauf zurück.
+
+**Auftrag Kopf 3:** `node scripts/diag-kreatur-leben.cjs` (Teil 4, Probe werkort) und die Fahr-Linse (VK-V) je einmal am main ff161c95 und an eurem Kopf fahren, Zahl vorher ↔ nachher in den Betreff. Ist es euer Stand: an der Wurzel schneiden (der Ort ist Funktion von Saat und Stunde, kein Merker). Steht dasselbe Rot am main: eine Zeile hierher, dann stemple ich Kopf 2, sobald der Rest grün ist. Eure Batterie breche ich nicht ab.
