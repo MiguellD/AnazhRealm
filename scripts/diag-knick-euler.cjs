@@ -18,6 +18,8 @@ const { studioKern } = require("./lib/welt-boot.cjs");
 const ROOT = path.join(__dirname, "..");
 const SC = studioKern("schmiede-core.js", "__schmiedeCore");
 const SG = SC.STOFF_GESETZ;
+// die Standard-Welt: die Schwere liest der Richter aus dem Buch der Welt-Physik (`_weltPhysik().g`), ihr Fixpunkt ist die Erde
+const WP = studioKern("welt-physik-core.js", "__weltPhysikCore");
 const qi = process.argv.indexOf("--quelle");
 const QUELLE = fs.readFileSync(qi > 0 ? process.argv[qi + 1] : path.join(ROOT, "stamm/bau-buch.js"), "utf8");
 
@@ -44,7 +46,8 @@ function richter(quelle, zeilen) {
     vm.createContext(sb);
     vm.runInContext(quelle + "\n;globalThis.__BB = AnazhRealm_bau_buch;", sb, { filename: "bau-buch.js" });
     const r = Object.create(sb.__BB.prototype);
-    r.state = { materials: zeilen, gravity: -9.81 };
+    r.state = { materials: zeilen };
+    r._weltPhysik = () => WP.erde(9.81);
     r._bruchMelden = (m) => {
         throw new Error(m);
     };
