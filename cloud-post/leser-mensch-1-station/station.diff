@@ -204,6 +204,172 @@ index a52c251..c29d88f 100644
      // KARTE 2 same.massstab.physik S1 (Umfang „0,5–5 m: Mensch, Wagen, Kiste“, Tiefe „Fall, Stoß, Fahrt plausibel“): der Fall des Spielers
      // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
      // Spiels 50 km/h → bremsV im Fahr-Schritt `_wagenSchritt`, μ der Reibkreis des Kerns) — fehlt eine Hälfte, ROT beim Namen
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
+index 9521d39..bf4827f 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js
+@@ -327,6 +327,104 @@ const SCHRECK = async (r, T, arg, HILF) => {
+     return { zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, jenseits: fern, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, furcht: [med(furcht0), med(furcht1)], tat: !!(tat && tat.ok), zeugeM: ZM };
+ };
+ 
++// DER ZUG DER STADT (kollektiv S3, „10³ Menschen im Zug": das Tempo des Kopfs, Länge × Dichte gegen die Teilnehmer): am Fest-Tag
++// (der Null-Punkt des Tags der Prozesse rückt auf den nächsten, menge-core `ZUG.festTag`) springt die Uhr in den Marsch, jeder kommt an,
++// dann `sek` Spiel-Sekunden im Takt des Spiels. Gemessen werden die LEIBER (nie die Zahl des Gesetzes): je Gerufenem im Zug die Lage
++// seines Leibs auf der Route (Fußpunkt s, Abstand quer); im Zug ist, wer draußen ist und quer binnen der halben Breite des Zugs
++// und `querAusM` steht. Der Kopf: der Median der Leiber der ersten Reihe, sein Tempo (Δs ÷ Δt der Welt-Uhr); die Länge: größtes − kleinstes s;
++// die Dichte: Leiber je Meter im Fenster der Mitte (`fensterM`); dazu die Rufe des Ausrufers und die besetzten Posten des Kordons.
++const ZUG = async (r, T, arg, HILF) => {
++    const { s, A, S, L } = HILF;
++    if (!L.length) return { fehler: "keine Bewohner am Messort" };
++    const G = globalThis.__mengeCore && globalThis.__mengeCore.ZUG;
++    if (!G || typeof r._zugZensus !== "function") return { fehler: "die Welt trägt keinen Zug (menge-core.js oder Siedlung/zug fehlt)" };
++    s.renderer.setAnimationLoop(null);
++    const wm = s.worldMeta;
++    const null0 = wm.tagNull;
++    const tag = Math.floor(r._weltTag());
++    wm.tagNull = (+null0 || 0) + ((((G.festTag - tag) % G.jeTage) + G.jeTage) % G.jeTage);
++    try {
++        // gewiss ein Sprung in den Marsch: erst die Gegen-Stunde (kein Zug), dann die Stunde des Marschs — jeder kommt an seinem Platz an
++        HILF.uhrAuf((arg.uhr + 12) % 24);
++        HILF.uhrAuf(arg.uhr);
++        await HILF.takt(Math.round(2 / A.TAKT_DECKEL_S));
++        const z = r._zugZensus(S);
++        if (!z || !z.gilt) return { fehler: "kein Zug am Fest-Tag (" + ((z && z.ohne) || "ohne Zensus") + ")", fest: Math.floor(r._weltTag()) };
++        const Z = S.zug;
++        const P = Z.route;
++        const auf = (x, y) => {
++            let best = null;
++            for (let i = 1, s0 = 0; i < P.length; i++) {
++                const [a, e] = [P[i - 1], P[i]];
++                const [ux, uz] = [e.x - a.x, e.z - a.z];
++                const l2 = ux * ux + uz * uz || 1;
++                const k = Math.max(0, Math.min(1, ((x - a.x) * ux + (y - a.z) * uz) / l2));
++                const d = Math.hypot(a.x + ux * k - x, a.z + uz * k - y);
++                if (!best || d < best.q) best = { s: s0 + k * Math.sqrt(l2), q: d };
++                s0 += Math.sqrt(l2);
++            }
++            return best;
++        };
++        const breit = ((G.spuren - 1) / 2) * G.querM + arg.querAusM;
++        const lage = () => {
++            const je = [];
++            je.kopf = [];
++            for (const b of Z.zug) {
++                const g = b.leib;
++                if (!g || b.drinnen || (g.userData && g.userData._drinnen)) continue;
++                const o = auf(g.position.x, g.position.z);
++                if (o.q <= breit) je.push(o.s);
++                if (o.q <= breit && b.zug.reihe === 0) je.kopf.push(o.s);
++            }
++            je.sort((a, c) => a - c);
++            je.kopf.sort((a, c) => a - c);
++            je.kopfS = je.kopf.length ? je.kopf[je.kopf.length >> 1] : NaN;
++            return je;
++        };
++        const a = lage();
++        const tA = s.spielZeit;
++        await HILF.takt(Math.round(arg.sek / A.TAKT_DECKEL_S));
++        const e = lage();
++        const dt = s.spielZeit - tA;
++        if (!e.length || !a.length || !(dt > 0)) return { fehler: "kein Leib im Zug (" + e.length + " nach, " + a.length + " vor) über " + dt + " s" };
++        const kopf = (e.kopfS - a.kopfS) / dt;
++        if (!Number.isFinite(kopf)) return { fehler: "keine Spitze im Zug (Reihe 0: " + a.kopf.length + " vor, " + e.kopf.length + " nach)" };
++        const laenge = e[e.length - 1] - e[0];
++        const mitte = (e[e.length - 1] + e[0]) / 2;
++        const w = Math.min(arg.fensterM, laenge);
++        const imFenster = e.filter((x) => Math.abs(x - mitte) <= w / 2).length;
++        const dichte = w > 0 ? imFenster / w : 0;
++        const n = e.length;
++        const teilnehmer = n > 0 ? Math.abs(laenge * dichte - n) / n : 1;
++        let besetzt = 0;
++        for (const b of Z.kordon) {
++            const g = b.leib;
++            if (g && !b.drinnen && b.zug && b.zug.post && Math.hypot(g.position.x - b.zug.post.x, g.position.z - b.zug.post.z) <= arg.postenM) besetzt++;
++        }
++        const q2 = (v) => +v.toFixed(2);
++        return {
++            n,
++            gerufen: z.gerufen,
++            kopf: q2(kopf),
++            kopfS: [q2(a.kopfS), q2(e.kopfS)],
++            laenge: q2(laenge),
++            dichte: +dichte.toFixed(3),
++            teilnehmer: +teilnehmer.toFixed(3),
++            dt: q2(dt),
++            route: q2(z.R),
++            soll: { v: q2(z.v), L0: q2(z.L0), reiheM: +z.reiheM.toFixed(3) },
++            rufe: r._zugZensus(S).rufe,
++            kordon: z.kordon,
++            posten: z.posten,
++            besetzt,
++            stadt: L.length,
++            uhr: +HILF.stunde().toFixed(2),
++        };
++    } finally {
++        wm.tagNull = null0;
++    }
++};
++
+ // DIE GESUNDHEIT (seuche S1, S2): wessen Satz oder Leib ein Feld der Krankheit trägt (krank, Infekt, Seuche, Erreger, Fieber, gesund)
+ // DER KRANKE (seuche S1, bewohner-satz): die Krankheit ist ein Feld des Lebenslaufs — ein GETTER der Tafel `BEWOHNER_SATZ`
+ // (`b.krank` → `_bewohnerLauf` „krank“, am Tag der Prozesse), kein eigener Schlüssel des Satzes: `Object.keys(b)` sieht ihn nicht,
+@@ -748,7 +846,7 @@ module.exports = (F) => [
+         },
+     }),
+ 
+-    // ── mensch.menge.kollektiv ── S2 die Schreck-Front am Markt (der Leser von S1 größer); S3 ohne Leser; S4–S7 jenseits der Stadt
++    // ── mensch.menge.kollektiv ── S2 die Schreck-Front am Markt (der Leser von S1 größer); S3 der Zug der Stadt am Fest-Tag; S4–S7 jenseits der Stadt
+     F.leiter("mensch.menge.kollektiv", {
+         sek: 45,
+         mutiert: true,
+@@ -756,13 +854,13 @@ module.exports = (F) => [
+         bestehend: { 1: "karte2.mensch.menge.kollektiv#1" },
+         sprossen: {
+             2: { umfang: um(100, "Zeugen der Tat"), masse: [band("front", "Schreck-Front in m je s", 3, 8), ge("flucht", "Anteil Zeugen auf der Flucht weg", 0.9)] },
+-            3: leser(um(1000, "Menschen im Zug"), [band("kopf", "Tempo des Kopfs in m je s", 0.5, 1), le("teilnehmer", "Abweichung Länge × Dichte gegen Teilnehmer", 0.1)], "kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen", "koerper-core.js:5326"),
++            3: { umfang: um(1000, "Menschen im Zug"), masse: [band("kopf", "Tempo des Kopfs in m je s", 0.5, 1), le("teilnehmer", "Abweichung Länge × Dichte gegen Teilnehmer", 0.1)] },
+             4: nicht(um(100000, "Bewohner einer Stadt"), [le("raeumung", "Abweichung der Räumungszeit", 0.25), ge("stau", "Anteil Stau an Engstellen", 0.8)], "10⁵ Bewohner einer Stadt in der Räumung"),
+             5: nicht(um(1000000, "Menschen auf der Flucht"), [band("km", "Tagesstrecke in km", 10, 30), ge("lager", "Lagerdichte im Band des Luftbilds (1 = ja)", 1)], "10⁶ Menschen auf der Flucht über Land"),
+             6: nicht(um(10000000, "Menschen eines Volks"), [ge("route", "Anteil Siedlungen entlang der Route", 0.6), ge("mangel", "Anteil ungesetzter Wanderungen aus Mangel", 0.8)], "10⁷ Menschen über Jahrzehnte"),
+             7: nicht(um(100000000, "Menschen über Jahrtausende"), [le("logFehler", "log-Fehler der Besiedlungsfront je Jahrtausend", 0.3)], "10⁸–10⁹ Menschen über Jahrtausende"),
+         },
+-        seite: { STADT, ZENSUS, SCHRECK },
++        seite: { STADT, ZENSUS, SCHRECK, ZUG },
+         messe: async (H, K) => {
+             await K.messort("stadt-voll");
+             const welt = (name, arg) =>
+@@ -777,9 +875,16 @@ module.exports = (F) => [
+             };
+             let zen = null;
+             const zensus = async () => zen || (zen = pruef(await welt("ZENSUS"), "der Zensus der Stadt"));
++            // S3 der Zug der Stadt am Fest-Tag um 17 Uhr (im Marsch): 10 Spiel-s im Takt des Spiels, gemessen an den Leibern
+             await K.schritt(3, async () => {
+-                const z = await zensus();
+-                K.leser(3, { fehlt: "kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (" + z.stadt + " Bewohner der Stadt, keiner im Zug)", wo: "koerper-core.js:5326", n: z.stadt });
++                const z = pruef(await welt("ZUG", { uhr: 17, sek: 10, querAusM: 0.75, fensterM: 20, postenM: 1.5 }), "der Zug der Stadt");
++                H.zeile("S3 im Zug " + z.n + " von " + z.gerufen + " Gerufenen, Kopf " + z.kopf + " m/s (Soll des Gesetzes " + z.soll.v + "), Länge " + z.laenge + " m × Dichte " + z.dichte + "/m, Kordon " + z.besetzt + " von " + z.kordon + ", Rufe " + z.rufe);
++                K.zahl(3, {
++                    n: z.n,
++                    werte: { kopf: z.kopf, teilnehmer: z.teilnehmer },
++                    beleg: "Fest-Tag " + z.uhr + " Uhr, " + z.stadt + " Bewohner der Stadt, " + z.gerufen + " gerufen, Route " + z.route + " m, Länge " + z.laenge + " m (Aufstellung " + z.soll.L0 + "), Dichte " + z.dichte + " Leiber je m, Kopf " + JSON.stringify(z.kopfS) + " über " + z.dt + " s, Rufe des Ausrufers " + z.rufe + ", Kordon " + z.besetzt + " von " + z.kordon + " am Posten (" + z.posten + " Posten)",
++                    taeter: z.kopf > 1 || z.kopf < 0.5 ? "stamm/siedlung-zug.js _zugLenk: der Gleichschritt (menge-core `gleichschritt`) trägt die Spitze nicht im Tempo des Gesetzes (" + z.soll.v + " m/s)" : z.teilnehmer > 0.1 ? "stamm/siedlung-zug.js _zugTakt: der Antritt — Gerufene stehen nicht an ihrem Platz der Aufstellung (Länge × Dichte ≠ Teilnehmer)" : null,
++                });
+             });
+             for (const [n, fehlt] of [[4, "10⁵ Bewohner einer Stadt in der Räumung"], [5, "10⁶ Menschen auf der Flucht über Land"], [6, "10⁷ Menschen über Jahrzehnte"], [7, "10⁸–10⁹ Menschen über Jahrtausende"]])
+                 await K.schritt(n, async () => {
+@@ -799,6 +904,12 @@ module.exports = (F) => [
+             });
+         },
+         proben: {
++            3: [
++                { name: "der Stand von c14ec95b: 1 357 Bewohner, keiner im Zug — ROT am Umfang", j: mut("mensch.menge.kollektiv", 3, 0, { kopf: 0, teilnehmer: 1 }), gruen: false, zahl: /ROT an Umfang 0 < 1000 Menschen im Zug/ },
++                { name: "Attrappe: der Zug steht (Kopf 0 m/s) — ROT am Kopf", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0, teilnehmer: 0.02 }), gruen: false, zahl: /ROT an Tempo des Kopfs in m je s 0 verfehlt 0\.5–1/ },
++                { name: "ein Haufen statt Reihen (Länge × Dichte 50 % neben den Teilnehmern) — ROT an den Teilnehmern", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0.85, teilnehmer: 0.5 }), gruen: false, zahl: /ROT an Abweichung Länge × Dichte gegen Teilnehmer 0\.5 verfehlt ≤ 0\.1/ },
++                { name: "der Zug der Stadt wie gemessen (1 213 im Zug, Kopf 0,85 m/s, Abweichung 0,02) — GRÜN", j: mut("mensch.menge.kollektiv", 3, 1213, { kopf: 0.85, teilnehmer: 0.02 }), gruen: true },
++            ],
+             2: [
+                 { name: "die Kunde im selben Takt (Front 999 m/s) — ROT an der Front", j: mut("mensch.menge.kollektiv", 2, 140, { front: 999, flucht: 0.95 }), gruen: false, zahl: /ROT an Schreck-Front in m je s 999 verfehlt 3–8/ },
+                 { name: "Attrappe: die Zeugen bleiben stehen (Flucht 0,4) — ROT an der Flucht", j: mut("mensch.menge.kollektiv", 2, 140, { front: 5, flucht: 0.4 }), gruen: false, zahl: /ROT an Anteil Zeugen auf der Flucht weg 0\.4 verfehlt ≥ 0\.9/ },
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
 index 8846812..b5415e7 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-same.js

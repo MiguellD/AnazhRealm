@@ -585,11 +585,10 @@ function lauf(k) {
             }
         };
         const lueckeSchuss = async () => (await __ausgabeAufnahme(lueckeBahn.W, lueckeBahn.H, 1, { satz: "messung" })).u8.slice(0, lueckeBahn.W * lueckeBahn.H * 4);
+        // je `luecke` Sekunden des Gangs ein Schuss, gezählt (nie an einer Frist der Wanduhr): sek ÷ luecke Bilder der Bahn
         const lueckeGang = async () => {
-            const ende = performance.now() + k.sek * 1000;
-            for (let n = 1; performance.now() < ende; n++) {
-                await sleep(Math.max(0, Math.min(k.luecke * 1000, ende - performance.now())));
-                if (performance.now() >= ende) break;
+            for (let n = 1; n <= Math.floor(k.sek / k.luecke + 1e-9); n++) {
+                await sleep(k.luecke * 1000);
                 rend.setAnimationLoop(null);
                 try {
                     const cam = st.camera, p = st.playerMesh.position;

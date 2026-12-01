@@ -33,11 +33,20 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     `__lueckeKacheln`); die Station liest `bahnLuecke` (S1 Gang-Bahn 8 s, S2 Fahrt 6 s, Leiter sek 25 → 58). Blick am Werkbank-Fenster
     (Xvfb, swiftshader): Bahn und Fahrt schießen, ruhen, urteilen (0,02 % bzw. 0,65 % Lücke); der Takt unter swiftshader schafft
     0,5 m je Fenster — die Zahl der Bahn trägt nur eine GPU.
+- kollektiv#3 (Gesetzbuch-Modus): die SACHE im Spiel — der Zug der Stadt. Das Gesetz lebt als Buch `menge-core.js` (`__mengeCore`,
+  studio-vertrag §9: Fest-Kalender `fenster`, Tempo `tempo` nach Weidmann 1993, Aufstellung `form`/`platzImZug` bei 1,5 P/m² — Fruin
+  1971 Stufe E —, Spitze `kopf`, Stelle `stelle`, Kordon `posten`/`halbBreite`, Gleichschritt `gleichschritt`, Bänder `LEHREN`,
+  `selbsttest` in gate:studio-vertrag samt Mutant v0 2,34 ROT am Band tempo); der EINE Anschluss im Stamm ist `stamm/siedlung-zug.js`
+  (Siedlung/zug über `Gesetz("menge:…")`, Ruf über `_bewohnerLaut`, Untertitel `zug`); Absenz: `ZUG_GESETZ`/`_zugTempo` 0 Treffer.
+  Leser: die Seite ZUG im Kandidaten (k2-mensch-menge.js, S3 jetzt `K.zahl`, 4 Mutanten). Gemessen an den LEIBERN (Werkbank,
+  Xvfb swiftshader, stadt-voll, 29 s): vorher 1 357 Bewohner, 0 im Zug → nachher 1 213 von 1 213 Gerufenen im Zug, Kopf 0,85 m/s
+  (Soll 0,5–1), Länge 270,04 m × Dichte 4,4/m, Abweichung 0,02 (Soll ≤ 0,1), Kordon 50 von 56 am Posten, Ruf 1 — GRÜN erwartet.
 - Cloud-Grenze: headless bricht jeder Schuss an „A valid external Instance reference no longer exists“ (onSubmittedWorkDone,
   swiftshader); die zugang-Station kam am 1. Lauf bis S2 und brach dort am selben Satz (UNGEMESSEN) — Station nicht gefahren.
 - Gemessen (Cloud, swiftshader, c14ec95b): bytes#2 vorher 0 von 16 Studios mitgeschnitten → Kalt-Boot 26,07 MB + Studio fluid
   1,00 MB = 27,07 MB roh (Soll ≤ 20) — ROT erwartet; Täter die doppelten Kerne 6,34 MB (Seiten-`<script>` + Faden der Quelle,
   gelaende-chunks.js:224).
 - Wand `node punkte.cjs liste` mit dem Kandidaten: genau 2 ROT (gelaende.K2#1/#2 Wand HAKEN), Fehler 2.
-- Offen: reise#3–#8 (Umfang: kein Fahrzeug ≥ 120 km/h, kein Flug, kein Mond) · bytes#3–#7 · zugang#3–#7 · kollektiv#3–#7 (die Sache fehlt).
+- Offen: reise#3–#8 (Umfang: kein Fahrzeug ≥ 120 km/h, kein Flug, kein Mond) · bytes#3–#7 · zugang#3–#7 · kollektiv#4–#7 (die Welt
+  trägt keine Stadt von 10⁵ und mehr) · die Prüfbühne worlds/menge/ mit Bild (heute prüft der Selbsttest im Gate das Buch).
 - Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.
