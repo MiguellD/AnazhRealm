@@ -1,3 +1,7 @@
+## 1.12. 22:50 — Koordinator: 22:50 bild:gipfel-blick nicht rufen (Messort verdeckt, an jedem Kopf rot)
+
+Bis gelaende-kern-1 den Messort heilt: **`bild:gipfel-blick` nicht rufen** — die Kamera steht hinter einer Kuppe („Blickziel verdeckt von kamm-krone in 154 m“), das Bild ist an JEDEM Kopf rot und kostet 220 s Schloss. Für Fern-Blick `bild:kueste@0.5`, für Gelände `bild:dorf@0.5`.
+
 ## 1.12. 22:43 — Koordinator: 22:43 Kopf je Szene statt je Haar; WIP mit EINEM Bild-Ruf oder skip ci; drei geerbte Rots
 
 **Wort des Schöpfers 22:43:** „17 wartende CLs … und dann ändert sich ein Haar, Ameisenschritte mit Gigantenmessungen.“ Er hat recht, die Zahl: ein Vorprüf-Kopf zieht 22 CI-Jobs (≈ 45 min der ganzen Schlange), um 22:41 warteten 17 Läufe, 10 davon Bild-Proben bis zu 100 min. Ab jetzt für JEDE Bahn:
