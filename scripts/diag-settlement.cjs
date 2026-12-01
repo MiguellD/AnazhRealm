@@ -54,6 +54,18 @@ const {
 // (`_bewohnerSiedlungen`) mit Plan, Name und Region. Rückgabe: die fehlenden beim Namen (leer: GRÜN).
 const nachbarLuecke = (n) =>
     !n || !Array.isArray(n.gesetz) ? ["kein Zensus der Nachbarn"] : n.gesetz.filter((k) => !n.register.some((e) => e.k === k && e.name && e.region)); // prettier-ignore
+// C3m DIE MÜHLE VOR DEM ORT (Szene „Dorf und Hof um 1320“ (d), fachwerk MUEHLE_GESETZ · lage): jede Mühle der Zelle steht im Ring
+// ihres Gesetzes um die Mitte des Orts — die Windmühle in `windM`, die Wassermühle in `wasserM` (ein Schritt `schrittM` Spiel).
+// `m`: [{typ, r}] (r: Abstand zur Mitte), `lage`: das Gesetz. Rückgabe: die Täter beim Namen (leer: GRÜN; ohne Mühle ROT).
+const muehlenRingLuecke = (m, lage) =>
+    !Array.isArray(m) || !m.some((e) => e.typ !== "muehle_wasser")
+        ? ["keine Windmühle der Zelle"]
+        : m
+              .filter((e) => {
+                  const [r0, r1] = e.typ === "muehle_wasser" ? lage.wasserM : lage.windM;
+                  return !(e.r >= r0 - lage.schrittM && e.r <= r1 + lage.schrittM);
+              })
+              .map((e) => `${e.typ} ${e.r} m von der Mitte`);
 // C-K5 DER FEHLENDE LAUF BEIM NAMEN (stadt-zehntausend): ein Lauf der Probe, der nicht zurückkehrte (die Marke brach: der Zug hing,
 // `bruch` trägt seinen Zustand „DER ZUG {…}") oder ohne erstes Haus endete (`lauf` → null), fehlt im Urteil — es nennt ihn samt dem
 // Zug, statt an seinem Feld abzustürzen. Bis hier fiel das Urteil nach dem ROT an `k5.strecke13.vorrat` (TypeError, CI 140623402917).
@@ -2079,6 +2091,14 @@ hauptLauf(async () => {
         check("Selbst-Test 11o: jeder Nachbar mit Name und Region → GRÜN", nachbarLuecke(voll).length === 0);
         const ohneName = { gesetz: ["3,2"], register: [{ k: "3,2", name: null, region: "nordisch" }] };
         check("Selbst-Test 11p: ein Nachbar ohne Namen ist ROT", nachbarLuecke(ohneName).join() === "3,2");
+        // C3m: der Täter des Bilds aa7a7ad7 — die Bockmühle des alten Gesetzes 30 m von der Mitte (ihr Same hielt sie) → ROT beim Namen
+        const lageT = { windM: [200, 350], wasserM: [30, 130], schrittM: 6 };
+        check(
+            "Selbst-Test 11r: die Windmühle 30 m von der Mitte (das alte Gesetz) → ROT beim Namen; im Ring 224 m mit dem Rad 54 m → GRÜN",
+            muehlenRingLuecke([{ typ: "muehle_wind", r: 30 }, { typ: "muehle_wasser", r: 54 }], lageT).join() === "muehle_wind 30 m von der Mitte" &&
+                muehlenRingLuecke([{ typ: "muehle_wind", r: 224 }, { typ: "muehle_wasser", r: 54 }], lageT).length === 0 &&
+                muehlenRingLuecke([{ typ: "muehle_wasser", r: 54 }], lageT).join() === "keine Windmühle der Zelle"
+        ); // prettier-ignore
         // C-K5: der Zug, der hing — das Urteil nennt den fehlenden Lauf samt dem Zug, nie ein TypeError
         const zugHing = 'C-K5: Error: DER ZUG {"pending":"-6,-6"}';
         check(
@@ -3972,6 +3992,11 @@ hauptLauf(async () => {
             const wm = st.worldMeta;
             const key = cand ? cand.key : null;
             const [kx, kz] = key ? key.split(",").map(Number) : [];
+            // C3m DER TÄTER DES ALTEN GESETZES: eine Windmühle mit dem Samen der ersten Mühle der Zelle 30 m vor ihrer Mitte (die Lage
+            // bis zur Szene „Dorf und Hof um 1320“) — der Ort stellt sie in den Ring seines Gesetzes, nie hält ihr Same sie
+            const altMuehle = cand
+                ? r.spawnArchitecture("muehle_wind", { x: cand.x + 30, y: r.getTerrainHeightAt(cand.x + 30, cand.z) + 0.5, z: cand.z }, { seed: r._ausstattungSame({ seed: cand.seed }, "muehle", 0), silent: true, ausGesetz: true }) // prettier-ignore
+                : null;
             const archBefore = st.architectures.length;
             const plan = cand ? await r._autoSettlementSpawnCell(kx, kz, cand) : null;
             res.c.planOk = !!(plan && Array.isArray(plan.slots));
@@ -4068,6 +4093,15 @@ hauptLauf(async () => {
                             anleger.includes(e.type) ||
                             e.type.indexOf("baum_") === 0)
                 );
+            {
+                const z0 = wm.settlementCells && wm.settlementCells[key];
+                const o = z0 && Number.isFinite(z0.x) ? z0 : cand;
+                res.c.muehlen = st.architectures
+                    .filter((e) => e && /^muehle_/.test(e.type) && (e._muehleOrt === key || e === altMuehle))
+                    .map((e) => ({ typ: e.type, r: Math.round(Math.hypot(e.position.x - o.x, e.position.z - o.z)) }));
+                res.c.altMuehleSteht = !!altMuehle && st.architectures.includes(altMuehle);
+                res.c.muehleLage = globalThis.__fachwerkCore.MUEHLE_GESETZ.lage;
+            }
             // C4 — IDEMPOTENZ: dieselbe Zelle nochmal -> 0 neue (Reservierung traegt).
             const again = await r._autoSettlementSpawnCell(kx, kz, cand);
             for (let t2 = 0; t2 < 5; t2++) r._tickAutoSettlement({ x: cand.x, z: cand.z });
@@ -5751,6 +5785,14 @@ hauptLauf(async () => {
         ring.radiusOk === true && ring.idempotent === true,
         `radiusOk=${ring.radiusOk} idem=${ring.idempotent}`
     );
+    {
+        const fehlt = c.muehleLage ? muehlenRingLuecke(c.muehlen, c.muehleLage) : ["die Probe maß keine Mühle"];
+        check(
+            `C3m: DIE MÜHLE VOR DEM ORT — jede Mühle der Zelle im Ring ihres Gesetzes (${(c.muehlen || []).map((m) => m.typ + " " + m.r + " m").join(", ")}), die des alten Gesetzes 30 m von der Mitte fiel`,
+            !fehlt.length && c.altMuehleSteht === false,
+            fehlt.length ? "Täter: " + fehlt.join(", ") : c.altMuehleSteht ? "Täter: die Mühle des alten Gesetzes steht (ihr Same hielt sie)" : ""
+        );
+    }
     check(
         // worldMeta.settlementCells trägt über den Reload
         "C4: IDEMPOTENT — dieselbe Zelle nochmal: 0 neue Häuser",

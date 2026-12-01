@@ -2,15 +2,69 @@
 
 Basis main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (WIP; Start an c14ec95b 1.12. 08:54 UTC) · Karte 2 gebucht 177 von 1 718 (diese Bahn bucht 0, bis eine Station am Gerät grün liest).
 
-## Die Szene (Bild-Buch 1.12. 19:59/20:00): Dorf und Hof um 1320 — Referenz Ferme Saint-Gilles, Elsass 1325
-Urteil am Dreier von Kopf 3: das Gesetz stimmt (15 → 5 Bauten, 0 nach 1320), das Bild ist LEERER — schmale Fachwerk-Türme, die
-Bockmühle so hoch wie die Häuser zwischen ihnen, kahle Ebene. Dazu im Spiel-Dorf (`bild:dorf@0.5`, markt-buch-1 a4b46692): ein
-Holz-Turm von ≈ 6 Geschossen aus dem Fachwerkhaus, zwei gusseiserne Laternen und ein blaues Schild. Kopf 3 bekommt so keinen Stempel;
-der nächste Kopf trägt die Merkmale (a) niedrig und breit, (b) Hof als Ensemble, (c) keine kahle Fläche, (d) Mühle 200–350 m außerhalb,
-(e) nicht leerer als 1410, (f) Bild in Augenhöhe im echten Spiel. In Arbeit: die Messung je Merkmal am Gesetz (fachwerk DORF), dann der
-Schnitt an der Wurzel; das Bild je 15 min über `[gpu-probe: bild:…]` im WIP.
-Das Vorher (20:00 UTC): `bild:dorf@0.5` am WIP-Baum = Kopf 3 auf main 1b51aec4 (ohne Jahr byte-gleich zu main) — der Messort
-`dorf` (Zelle −4,−4, Same 4291161376, 13 Häuser) in Augenhöhe am Platz.
+## Kopf 4 — die Szene „Dorf und Hof um 1320“ (Bild-Buch 1.12. 19:59/20:00, Referenz Ferme Saint-Gilles, Elsass 1325)
+Vorher (WIP 161fb3ba, `bild:dorf@0.5` Radeon 890M, Augenhöhe am Platz des Messorts `dorf`, Same 4291161376, 13 Häuser, Mittag): ein
+schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gusseiserne Laternen am Weg, dreigeschossige Häuser, kahler Boden.
+
+### Geschnitten (je Merkmal an der Wurzel)
+- **(a) niedrig und breit** — `fachwerk-core.js` LAND_BAU + `traufeVon` (GESCHOSS_MASS, die EINE Traufe des HAUS): ein Wohnbau des Lands vor
+  1500 trägt ≤ 2 Geschosse und Länge ≥ 2 × Traufe (Hound Tor 14,2 × 4,3 m; Ferme Saint-Gilles); `bauProgramm` wählt Grundriss und Geschosse
+  im Band, `bauRezept`-Deckel und PASSUNG halten es (`_bauFlach`), der Flügel weicht vor dem Splitter (PASSUNG_MIN 4 m). Kirche/Kapelle außen vor.
+- **(b)+(c) der Hof als Ensemble** — HOF_GESETZ (Historic England toft/croft, Wharram Percy 16–22 m): je Dorf-Haus mit Scheune Zaun an drei
+  Seiten, Garten (Schicht `felder`), zwei Hof-Bäume; Hof-Gesetz der Scheune: jedes Wohnlos ≥ 6,5 m im Dorf trägt sie (der Strom `rnd` bleibt);
+  `zaunVorBau` schneidet jeden Zaun 0,25 m vor dem endgültigen Grundriss.
+- **Der volle Hof (Auge 21:28: ≥ 5 Bauten um einen Hof-Platz)** — `HOF_GESETZ.bauten` + `hofVoll` (DORF): je Dorf-Hof vor 1500 hinter dem
+  Hof-Platz (12 m: Saum, längster Seitenbau samt Traufe, Luft) die Scheune, an seinen Seiten quer Stall und Kornspeicher, neben dem Haus das
+  Backhaus — jeder ein Los mit `parent`, gemessen wie die Scheune; die Zeilen `hof:stall` · `hof:speicher` in BAU_NUTZUNG, die Scheune trägt
+  Tenne 30 m² + zwei Bansen je 30 m² (Quereinfahrtscheune, 15 × 8,5 m statt 4,5 × 4 m). Geschwister stehen 0,9 m wie Haus und Scheune, der
+  Nachbar hält die Brandgasse. Der Zaun (Toft) umfasst jeden Bau des Hofs. Der Speicher bleibt eingeschossig: `LAND_BAU.lang` trägt bei 5 m
+  Länge kein zweites (Merkmal a).
+- **Das Dorf-Gotteshaus ohne Turm** — `kirche` in DORF: auf dem Land vor `LAND_BAU.bis` trägt es `turm 0` (die Dorfkirche um 1320 trägt
+  höchstens einen Dachreiter); der sechsstöckige Holzturm am Messort fällt an der Wurzel.
+- **Die Tracht ihres Jahrs** — `trachtBei`: liegt das Jahr des Orts außerhalb der Epoche, die der Stand wählte, trägt der Mensch die Tracht der
+  Epoche seines Jahrs auf der Zeitachse der Region (Rückfall mitteleuropa) — nur wo kein Stand die Epoche trägt (Richter J2 EPOCHE).
+- **Der Kittel** — `koerper-core.js` `kleidZonen` Schnitt `kittel` (knielange Woll-Cotte mit langen Ärmeln, Saum an der Knie-Kappe jedes
+  Körpers; Luttrell-Psalter um 1325–35; clo 0,47 ASHRAE 55 „long-sleeve shirtdress, thick“), `EPOCHEN.mittelalter.tracht.top`. Wurzel
+  `trachtDesTags`: jede Epoche begann im T-Shirt und nahm ihr Oberteil erst bei ≤ 3 °C um 6 Uhr — ein Oberteil, das das Kleid IST
+  (`LEIB_SATZ.tracht.kleid`), steht jeden Tag. Oberschenkel unter Stoff 0,7 % → 89,6 %, Unterarm 0,7 % → 100 % (Ofen L0).
+- **Die Laterne ihres Jahrs** — `LATERNE_FORM` / `laterneGestalt(jahrDerWelt)`: vor 1667 (Paris, La Reynie: 2 736 Laternen) Holzpfahl
+  Ø 0,14 m mit Hornlaterne 0,15 × 0,40 m (Pitt Rivers · LWL Westfalen) und geschmiedeter Wandarm; ab 1667 die heutige Laterne byte-gleich.
+  Stände, Zahl und Licht bleiben (K10, Mast-Probe); der Plan trägt `laternenGestalt`, der Wirt reicht sie als `__gestalt` in den Leib.
+- **Der Boden vor der Tür** — `ortPlan`: ein Bau ohne Gasse und ohne Platte eines Nachbarn vor der Tür steht auf dem Grund, den sein Gang
+  betritt (Median des ersten Meters hinter dem Vorplatz), nicht mehr auf dem Median seines Grundrisses — am Hang lag die Schwelle von
+  Scheune, Stall und Speicher 0,42–0,70 m neben dem Boden vor der Tür (Auto-Dorf: Türen erreichbar 38/50).
+- **(d) die Mühle 200–350 m außerhalb** — MUEHLE_GESETZ.lage (windM 200–350, wasserM 30–130; Serooskerke 200 m · IJsbrechtum 300 m · Itens
+  350 m), Leser `stamm/siedlung-ort.js` `_muehlenSetzen`.
+- **Der Glockenturm öffnet nur im obersten Band** (`turm()` `_lv` mit `mark`): der Holzturm trägt keine Fensterreihe je Geschoss mehr.
+- **haus-welt (das eigene Rot, haus_renaissance)** — `stamm/gelaende-kollision.js` `_blockerComputePartAABB`: das gekippte Teil (um x/z gedreht)
+  trägt das Umrechteck seiner Ecken im Rahmen der Gier als `obb` (OBBTree, Gottschalk/Lin/Manocha 1996). Vorher stand das Flügelkreuz der
+  Bockmühle (19 × 0,35 × 19 m, Gier 207°) als Welt-AABB 154 m² statt 6,65 m² — 5,8 m im Treppenhaus von haus_renaissance; die Gier folgt dem
+  Wind zur Bildzeit, daher wanderte das Rot von Lauf zu Lauf.
+
+### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
+- (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
+  49/49 → 0/49 · 40 Heimat-Pläne vor 1500 295/352 → 0/352 · Splitter < 3,5 m 4 → 0. Städte 7/300 · 11/120 · 3/600 · 5/80@1890 · 9/200@1400
+  byte-gleich (SHA der Slots).
+- (b) Hof-Ensembles (Scheune + Zaun + Garten + ≥ 2 Bäume ≤ 25 m): Spiel-Dorf **0/12 → 11/12** · dorf7 0/11 → 6/11 · 12345/6 0/6 → 3/6; Zaun im
+  Bau 0, Baum im Bau 0, Feld im Bau 0.
+- Der volle Hof (Wohnhaus + Scheune + Stall + Speicher + Backhaus ≤ 30 m, Zaun ≤ 20 m): Spiel-Dorf **0/10 → 8/10** (davon 6 mit Garten und
+  2 Hof-Bäumen) · dorf7 0/9 → 7/9 · 12345/6 0/6 → 2/6; Zaun im Bau 0; Slots Spiel-Dorf 17 → 49.
+- Turm am Spiel-Dorf: Kirche `turm` 1 → 0.
+- gate:haus-welt Hauptlauf Phasen haus+start lokal **GRÜN** in 92 s (25 Häuser, Start-Dorf 17/17).
+- gate:settlement: GATE_SETTLEMENT · gate:asset-contract: GATE_ASSET.
+
+### Ehrlich offen in Kopf 4 (Grund · Messname)
+- **(e) 1320 nicht leerer als 1410**: ROT — dorf7 5 Slots @1320 gegen 14 @1410 (12345/6 3 ↔ 7, 3/9 1 ↔ 9). Die Chronik wächst monoton von der
+  Gründung zur Gegenwart, Pest und Wüstung kennt sie nicht. Gemessen und verworfen: die Uhr der Gründung auf den Leuten Europas (McEvedy &
+  Jones 1978, mit Wüstung am Schnitt) hob dorf7@1320 5 → 12 und hielt (e) an 9 von 9 Orten, aber leerte die Mittelalter-Epochen aller 8 Saaten
+  von 12–16 auf 1–3 Slots (das Wachstum des 20. Jh. verschlingt die Uhr; Teil J stürzte am Plan mit einem Slot). Das Gesetz braucht die
+  Gründung als Planform (die Hufe zu 10–20 Höfen auf einmal), nicht ein Haus je Jahr. Messname `chronik leer 1320/1410`.
+- **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
+  packt die Lose der Gegenwart. Messname `hof chronik`.
+- **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab
+  1530). Der Schnitt ab 1558 nähme ihn dem Spiel-Dorf (3 → 0) — und dem Richter `ort-zeichen` (Profiband, „dorf 7 300“, Akt 1290: `f:relief`
+  ≥ 0,0005). Der Richter-Text bleibt; der Weg ist das Hauszeichen der Epoche (geschnitztes Holz statt bemalter Stein) als eigene Gestalt.
+  Messname `hauszeichen epoche`.
 
 ## Kopf 4 (Auftrag 1.12. 18:14: Kopf 3 zweimal ROT an `gate:haus-welt`) — die eine Messung zuerst
 - `npm run gate:haus-welt` am blanken main abb95ad5 (1 209 s): **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 3.10 → 3.64 m` ·

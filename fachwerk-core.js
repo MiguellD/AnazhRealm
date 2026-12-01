@@ -8571,7 +8571,7 @@
     const g=plan.houses[i], wurf=losWurf(i);                                                 /*der Wuerfel des Loses (Scheunen-Stand, Zeiger-Wahl)*/
     if(g.parent!=null){   /*DER BAU DES HOFS: die Scheune hinter dem Haus; im vollen Hof (`hofStelle`) die Scheune hinter dem Hof-Platz, Stall und Kornspeicher an seinen Seiten (quer: ihr First laeuft in die Tiefe des Hofs), das Backhaus neben dem Haus*/
       const j=g.parent, P0=pl[j]; if(!P0||Math.abs(P0.obb.cz)>5000){ pl[i]={x:0,z:-9999-i*20,phi:0,obb:{cx:0,cz:-9999-i*20,phi:0,ex:1,ez:1}}; continue; }
-      const e=ext[i], exS=(e.x1-e.x0)/2, ezS=(e.z1-e.z0)/2, st=g.hofStelle, phi=P0.phi+(st===1||st===2?Math.PI/2:0);
+      const e=ext[i], exS=(e.x1-e.x0)/2, ezS=(e.z1-e.z0)/2, st=g.hofStelle, phi=P0.phi+(st===1?-Math.PI/2:st===2?Math.PI/2:0);   /*Stall und Kornspeicher schauen mit dem Tor IN den Hof: bis hier drehten beide +90° — der Stall (Stelle 1, links) schaute hinaus in den Hang (Auto-Dorf: Türen erreichbar 42/50, der Absatz 0,43–0,58 m 2 m vor dem Tor)*/
       wurf();   /*DIE SCHEUNE ÖFFNET ZUM HOF (w28-bau-rezept): ihr Tor schaut auf die Rückseite ihres Hauses, der Gang läuft über den Hof. Quer gestellt (der Wurf hier, 55 %) schaute es ins Gelände ohne Gasse — am Hang vor eine Terrassen-Wand (Akt 7/18: 10,5 m bei 1,8 m vor dem Tor, Auto-Dorf: 3,4 m tiefer); der Wurf bleibt im Strom, die Lose danach stehen, wo sie standen*/
       const c=Math.cos(P0.phi), s2=Math.sin(P0.phi), ox=s2, oz=c;
       let done=false;
@@ -14845,6 +14845,11 @@
             var lv = losVorn(q);
             if (lv !== null) slots[slots.length - 1].losVorn = lv;
         }
+        // DER HOF DES SLOTS (Szene „Dorf und Hof um 1320“, der Hof steht auf EINEM Boden): jeder Bau eines Hofs (`parent`) trägt die
+        // Nummer des Slots seines Hauses (`hof`) — der Leser ist `ortPlan` (der Boden des Hofs und sein Platz)
+        for (i = 0; i < plan.houses.length; i++)
+            if (slotVon[i] !== undefined && plan.houses[i].parent != null && slotVon[plan.houses[i].parent] !== undefined)
+                slots[slotVon[i]].hof = slotVon[plan.houses[i].parent];
         // DER ZAUN STEHT VOR DEM BAU, WIE ER STEHT (zeit-sprung-1 Kopf 4): das Layout zog jeden Zaun (Gassen-Lücke, Hof) vor den Bauten
         // seiner Lage; `reihenSnap` und die Passung rücken sie danach — hier fällt jeder Zaun-Punkt, der näher als `zaunLuftM` an der
         // obb eines Slots steht, und der Zaun teilt sich dort (bis hier stand an 12345/6 ein Gassen-Zaun 0,15 m vor der Wand eines Hauses)
@@ -16576,15 +16581,29 @@
             var dz = z - ob.cz;
             return Math.abs(dx * c - dz * s) <= ob.ex + O.saumM && Math.abs(dx * s + dz * c) <= ob.ez + O.saumM;
         };
+        // DER HOF STEHT AUF EINEM BODEN (Szene „Dorf und Hof um 1320“, der volle Hof): ein Bau des Hofs (`hof`: der Slot seines
+        // Hauses) ohne Gasse vor der Tür steht auf der Höhe seines Hauses — sein Tor öffnet auf den Hof-Platz (die Platte `hofPlatz`
+        // unten), über ihn und die Platte des Hauses führt der Gang an die Gasse. Bis hier stand jeder auf dem Grund vor seinem Tor:
+        // am Hang 12 m hinter dem Haus lag zwischen Vorplatz und Hang ein Absatz von 0,43–0,58 m (Auto-Dorf, Türen erreichbar 42/50)
+        var hofVon = ps.map(function (q) {
+            return Number.isInteger(q.hof) && neuSi[q.hof] >= 0 ? neuSi[q.hof] : null;
+        });
         for (var neu = true; neu; ) {
             neu = false;
             for (si = 0; si < NS; si++) {
                 if (hy[si] !== null || !hatTuer(ps[si])) continue;
+                if (hofVon[si] !== null && hy[hofVon[si]] !== null) {
+                    hy[si] = hy[hofVon[si]];
+                    gasseAb[si] = O.vorplatzM;
+                    neu = true;
+                    continue;
+                }
                 for (var t = O.vorplatzM; t <= O.vorplatzM + O.gasseM + losHof(ps[si], eingang(ps[si]).z) && hy[si] === null; t += 0.5) {
                     var v1 = vorne(ps[si], eingang(ps[si]).z - t);
                     for (var sj = 0; sj < NS; sj++)
                         if (sj !== si && hy[sj] !== null && ps[sj].obb && inPlatte(v1[0], v1[1], ps[sj].obb)) {
                             hy[si] = hy[sj];
+                            gasseAb[si] = t; // der Vorplatz reicht bis an die Platte des Nachbarn (K10-6, wie bis zur Gasse): bis hier blieb er 1,6 m tief, dazwischen der Hang — im vollen Hof die Stufe vor Stall und Speicher (Auto-Dorf 42/50)
                             neu = true;
                             break;
                         }
@@ -16641,6 +16660,38 @@
                     ez: r6(ob.ez + O.saumM),
                     y: y,
                 });
+            // DER HOF-PLATZ (der Hof steht auf EINEM Boden): hinter dem Haus bis an die Front des fernsten Baus seines Hofs (der Scheune),
+            // so breit wie das Haus — eine Platte auf der Höhe des Hauses, auf die jedes Tor des Hofs tritt (`hofVon`)
+            var hofTief = 0;
+            if (ob)
+                for (k = 0; k < NS; k++) {
+                    var qb = hofVon[k] === si && ps[k].obb;
+                    if (!qb) continue;
+                    var cq = Math.cos(qb.phi || 0);
+                    var sq = Math.sin(qb.phi || 0);
+                    var vMin = Infinity;
+                    for (var ek = 0; ek < 4; ek++) {
+                        var ax = qb.cx + (ek & 1 ? 1 : -1) * qb.ex * cq + (ek & 2 ? 1 : -1) * qb.ez * sq;
+                        var az = qb.cz - (ek & 1 ? 1 : -1) * qb.ex * sq + (ek & 2 ? 1 : -1) * qb.ez * cq;
+                        vMin = Math.min(vMin, (ax - ob.cx) * Math.sin(ob.phi || 0) + (az - ob.cz) * Math.cos(ob.phi || 0) - ob.ez);
+                    }
+                    if (vMin > 0 && vMin < 40) hofTief = Math.max(hofTief, vMin);
+                }
+            if (hofTief > 0) {
+                var hs0 = Math.sin(ob.phi || 0);
+                var hc0 = Math.cos(ob.phi || 0);
+                var hv0 = ob.ez + hofTief / 2;
+                hausPlatten.push({
+                    art: "platte",
+                    hofPlatz: true,
+                    cx: r6(ox + ob.cx + hs0 * hv0),
+                    cz: r6(oz + ob.cz + hc0 * hv0),
+                    phi: r6(ob.phi || 0),
+                    ex: r6(ob.ex),
+                    ez: r6(hofTief / 2 + O.saumM),
+                    y: y,
+                });
+            }
             // DER GRUND DES HAUSES (S4): die Platten aus ALLEN Boxen seines Körper-Satzes samt Keller (`grundVon` im Slot), im
             // Rahmen des Hauses, auf derselben Höhe — der Erdbau `grund` (gelaende-core) schneidet den gezeichneten Boden, wo das
             // Haus seinen Boden zeichnet, hält den Keller hohl und nennt der Wiese den Grund; die Höhe trägt er unter der obb nur

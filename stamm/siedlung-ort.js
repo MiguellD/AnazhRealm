@@ -720,6 +720,21 @@ class AnazhRealm_siedlung_ort {
         const koepfe = S.liste ? S.liste.length : plan.slots.length;
         const soll = FC.muehlenFuer(koepfe * KC.MEHL_GESETZ.kgJeKopfTag);
         const same = (k) => this._ausstattungSame(plan, "muehle", k);
+        const LG = FC.MUEHLE_GESETZ.lage;
+        // WAS STEHT, BLEIBT — IN SEINEM RING (Szene „Dorf und Hof um 1320“ (d)): eine Mühle des Orts (ihr Ort, ihr Same) zählt nur,
+        // wo das Gesetz sie heute sucht — die Windmühle im Ring `windM`, die Wassermühle in `wasserM` um die Mitte (ein Schritt
+        // `schrittM` Spiel); jede andere stand nach einem alten Gesetz (bis zur Lage 27–34 m von der Mitte im Dorf: im Bild
+        // aa7a7ad7 eine Bockmühle 15 m vor dem Platz) oder um eine alte Mitte und fällt — der Same allein hielt sie byte-alt
+        const imRing = (e) => {
+            const [r0, r1] = e.type === "muehle_wasser" ? LG.wasserM : LG.windM;
+            const r = Math.hypot(e.position.x - origin.x, e.position.z - origin.z);
+            return r >= r0 - LG.schrittM && r <= r1 + LG.schrittM;
+        };
+        const muehleSame = new Set(Array.from({ length: AnazhRealm.ORT_AUSSTATTUNG.muehle.kappe }, (_, k) => same(k)));
+        const typen0 = new Set(Object.keys(FC.MUEHLE_BAUPLAENE));
+        for (const e of this.state.architectures.slice())
+            if (e && typen0.has(e.type) && (e._muehleOrt === so.key || muehleSame.has(e.seed >>> 0)) && !imRing(e))
+                this.removeArchitecture(e, { still: true });
         S.muehlen = this.state.architectures.filter((e) => e && e._muehleOrt === so.key);
         if (S.muehlen.length >= soll + 1) return;
         // die Flächen des Plans (plan-lokal): die obb jedes Hauses und der Platz
@@ -752,7 +767,7 @@ class AnazhRealm_siedlung_ort {
             if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
             return !this._tatSperrt(p.x, p.z) && this._bauFrei(p.x, p.z, ry, f, null, p.y);
         };
-        const [plaetze, nah, LG] = [[], [], FC.MUEHLE_GESETZ.lage];
+        const [plaetze, nah] = [[], []];
         const a0 = ((plan.seed >>> 0) % 360) * (Math.PI / 180);
         for (const [[r0, r1], aus] of [
             [LG.windM, plaetze],
