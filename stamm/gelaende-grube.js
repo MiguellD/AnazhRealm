@@ -57,11 +57,12 @@ class AnazhRealm_gelaende_grube {
     }
     // DER FUND an (x, y, z) der Schichtfolge `S` (karte2.leben.evolution.fossil): die Lage an der Bank (schicht-core
     // `schichtfolgeBei`) und ihr Fossil aus dem Baum der Formen des Planeten-Samens (`formenBaum(_planetSamen())`, `fossilBei`)
-    // → { art, alterMa, fazies } oder null. Der EINE Leser des Funds: das Wort der Grube (`_fossilWort`) und die Station.
+    // → { art, alterMa, fazies, faehrte? } oder null; die Fährte tritt der Gang der Tiere DIESER Welt (`_gangZeile(false)`: ihre Schwere).
+    // Der EINE Leser des Funds: das Wort der Grube (`_fossilWort`) und die Station.
     _fossilAn(S, x, y, z) {
         const K = globalThis.__schichtCore;
         const lage = K.schichtfolgeBei(S, this._gelaende(), x, y, z);
-        return K.fossilBei(K.formenBaum(this._planetSamen()), lage, x, y, z);
+        return K.fossilBei(K.formenBaum(this._planetSamen()), lage, x, y, z, this._gangZeile(false));
     }
     // DAS WORT DES FUNDS: Name der Art, ihre Klade (Tafel `welt.grube.klade.*`), ihre Zeit und ob sie heute noch lebt → eine
     // Zeile der Tafel (`welt.grube.fund`, `welt.grube.fund-lebt`) oder null ohne Fund.
@@ -79,6 +80,21 @@ class AnazhRealm_gelaende_grube {
             von: ma(a.vonMa),
             bis: ma(a.bisMa),
         };
+        // DIE FÄHRTE (fossil#3): der Spieler liest den Schritt an den Siegeln (schicht-core `faehrteLesen`), nicht aus einer Zahl der Art
+        if (f.faehrte) {
+            const L = globalThis.__schichtCore.faehrteLesen(f.faehrte, this._gangZeile(false));
+            if (!AnazhRealm.GRUBE_GANGART[L.gangart])
+                throw new Error("_fossilWort: die Gangart " + L.gangart + " hat keine Zeile der Tafel (GRUBE_GANGART)");
+            return [
+                "welt.grube.fund-faehrte",
+                Object.assign(werte, {
+                    siegel: String(f.faehrte.tritte.length),
+                    schritt: String(Math.round(L.schritt * 100) / 100),
+                    huefte: String(Math.round(f.faehrte.huefteM * 100) / 100),
+                    gangart: [AnazhRealm.GRUBE_GANGART[L.gangart]],
+                }),
+            ];
+        }
         // der Weichkörper (schicht-core `bauplan` weich) ist der seltene Fund: der Abdruck, den das Gestein schnell versiegelte
         return [
             a.bauplan === "weich" ? "welt.grube.fund-weich" : a.lebt ? "welt.grube.fund-lebt" : "welt.grube.fund",
@@ -120,4 +136,10 @@ AnazhRealm.GRUBE_KLADE = Object.freeze({
     qualle: "welt.grube.klade.qualle",
     ringelwurm: "welt.grube.klade.ringelwurm",
     saeuger: "welt.grube.klade.saeuger",
+});
+// die Zeilen der Tafel je Gangart des Gang-Gesetzes (tetrapoda-core `GANG_FOLGE`): das Wort der Fährte (`_fossilWort`)
+AnazhRealm.GRUBE_GANGART = Object.freeze({
+    schritt: "welt.grube.gangart.schritt",
+    trab: "welt.grube.gangart.trab",
+    galopp: "welt.grube.gangart.galopp",
 });

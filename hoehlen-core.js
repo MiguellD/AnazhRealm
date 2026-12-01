@@ -11,7 +11,9 @@
 // dem Gedächtnis je Zelle (eine reine Funktion der Saat), keine Uhr, kein Zufall außer dem Hash der Saat. Leser: die Dichte des
 // Bodens (gelaende-core `dichteSpalte` → `dichteBasis`, in Main und Boden-Faden dieselbe Funktion), die Prüfbühne worlds/hoehlen.
 //
-//   netzVon(saat, basis)                 → N          das Netz einer Welt (Gedächtnis je Saat und Basis)
+//   netzVon(saat, basis, flaeche, lage)  → N          das Netz einer Welt (Gedächtnis je Saat, Basis und Lage); `flaeche(x, z)` die
+//                                                     Höhe des Bodens (NaN unter Wasser) für die Ausgänge — ohne sie kein Ausgang
+//   netzAusgang(N, K)                    → [x,y,z]    das Ende des Ausgangs der Quelle K an der Fläche — oder null
 //   netzKnoten(N, i, j)                  → Knoten     { i, j, x, y, z, r, phi, ab, schleife, grad, quelle, halle }
 //   netzZelle(N, x, z)                   → Liste      die Stücke (Gang, Halle), die die Zelle von (x, z) berühren (unveränderlich)
 //   netzSpalte(liste, x, z, surf)        → Spalte     je Röhre über (x, z) [Achse y, Radius, Abstand²] — oder null
@@ -43,6 +45,9 @@
         schleife: 0.12,
         decke: 6,
         streu: 0.32,
+        // DER AUSGANG an der Quelle: die Röhre steigt mit `steigung` (26,6°) in die Richtung, in der sie die Fläche am nächsten
+        // erreicht (8 Richtungen, je `schritt` m bis `max` m), und öffnet `ueber` m über ihr; unter Wasser kein Ausgang
+        ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3 }),
     });
     const R_GRENZE = HOEHLE.rMax * HOEHLE.halle + 1;
 
@@ -65,12 +70,12 @@
     const glatt = (t) => t * t * (3 - 2 * t);
 
     const _netze = new Map();
-    function netzVon(saat, basis) {
-        const key = String(saat) + "|" + basis;
+    function netzVon(saat, basis, flaeche, lage) {
+        const key = String(saat) + "|" + basis + "|" + (flaeche ? String(lage) : "-");
         let N = _netze.get(key);
         if (N) return N;
         if (_netze.size > 16) _netze.clear();
-        N = { saat: saatZahl("hoehle:" + saat), basis, phi: new Map(), knoten: new Map(), zellen: new Map() };
+        N = { saat: saatZahl("hoehle:" + saat), basis, flaeche: flaeche || null, phi: new Map(), knoten: new Map(), zellen: new Map(), ausgaenge: new Map() };
         _netze.set(key, N);
         return N;
     }
@@ -154,8 +159,32 @@
         N.knoten.set(k, K);
         return K;
     }
+    // DER AUSGANG der Quelle K: je Richtung der Weg der steigenden Röhre, bis ihre Achse (+ halber Radius) die Fläche erreicht; die
+    // kürzeste Richtung gewinnt (Gleichstand: die erste). Ein Weg über Wasser (Fläche NaN) oder länger als `max` zählt nicht.
+    const RICHTUNG = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
+    function netzAusgang(N, K) {
+        if (!N.flaeche || !K.quelle) return null;
+        const k = K.i * 65536 + K.j;
+        if (N.ausgaenge.has(k)) return N.ausgaenge.get(k);
+        const A = HOEHLE.ausgang;
+        let best = null, bestS = Infinity;
+        for (const [dx, dz] of RICHTUNG)
+            for (let s = A.schritt; s <= A.max && s < bestS; s += A.schritt) {
+                const h = N.flaeche(K.x + dx * s, K.z + dz * s);
+                if (!Number.isFinite(h)) break;
+                if (K.y + A.steigung * s + A.r * 0.5 < h) continue;
+                const e = s + A.ueber;
+                bestS = s;
+                best = Object.freeze([K.x + dx * e, K.y + A.steigung * e, K.z + dz * e]);
+                break;
+            }
+        if (N.ausgaenge.size > 20000) N.ausgaenge.clear();
+        N.ausgaenge.set(k, best);
+        return best;
+    }
     // DIE STÜCKE einer Zelle: jeder Gang (A → B) und jede Halle, deren Hülle (+ R_GRENZE) die Zelle berührt — eine unveränderliche
-    // Liste (der Leser darf sie per Verweis merken). Gang: [0, ax, ay, az, bx, by, bz, ra, rb]; Halle: [1, x, y, z, r].
+    // Liste (der Leser darf sie per Verweis merken). Gang: [0, ax, ay, az, bx, by, bz, ra, rb, frei]; Halle: [1, x, y, z, r]. `frei` 1
+    // trägt der Ausgang: er bricht durch die Decke (die Regel der Decke gilt ihm nicht).
     function netzZelle(N, x, z) {
         const Z = HOEHLE.zelle;
         const ci = Math.floor(x / Z), cj = Math.floor(z / Z);
@@ -175,8 +204,11 @@
                     if (!ziel) continue;
                     const B = netzKnoten(N, ziel[0], ziel[1]);
                     if (Math.max(A.x, B.x) < x0 || Math.min(A.x, B.x) > x1 || Math.max(A.z, B.z) < z0 || Math.min(A.z, B.z) > z1) continue;
-                    liste.push(Object.freeze([0, A.x, A.y, A.z, B.x, B.y, B.z, A.r, Math.max(A.r, B.r)]));
+                    liste.push(Object.freeze([0, A.x, A.y, A.z, B.x, B.y, B.z, A.r, Math.max(A.r, B.r), 0]));
                 }
+                const E = netzAusgang(N, A);
+                if (E && !(Math.max(A.x, E[0]) < x0 || Math.min(A.x, E[0]) > x1 || Math.max(A.z, E[2]) < z0 || Math.min(A.z, E[2]) > z1))
+                    liste.push(Object.freeze([0, A.x, A.y, A.z, E[0], E[1], E[2], HOEHLE.ausgang.r, HOEHLE.ausgang.r, 1]));
             }
         L = Object.freeze(liste);
         if (N.zellen.size > 20000) N.zellen.clear();
@@ -208,7 +240,7 @@
             }
             if (dh2 >= r * r) continue;
             const deck = surf - (cy + r);
-            if (deck < 2 * HOEHLE.decke) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
+            if (deck < 2 * HOEHLE.decke && !(s[0] === 0 && s[9] === 1)) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
             if (dh2 >= r * r) continue;
             (aus || (aus = [])).push(cy, r, dh2);
         }
@@ -225,7 +257,7 @@
         return d;
     }
     // DAS SYSTEM, das (i, j) trägt: Breitensuche über Abfluss, Zufluss und Schleife bis `maxKnoten` → { knoten: [K], gaenge: [[A, B]],
-    // laengeM, quellen, hallen, voll } (voll: das System ist ganz umgangen, nicht am Deckel abgeschnitten)
+    // laengeM, quellen, hallen, ausgaenge: [[Quelle, Ende]], voll } (voll: das System ist ganz umgangen, nicht am Deckel abgeschnitten)
     function netzSystem(N, i, j, maxKnoten) {
         const seen = new Set();
         const key = (a, b) => a * 65536 + b;
@@ -233,11 +265,16 @@
         const q = [[i, j]];
         seen.add(key(i, j));
         let laengeM = 0, quellen = 0, hallen = 0;
+        const ausgaenge = [];
         while (q.length && knoten.length < maxKnoten) {
             const [a, b] = q.shift();
             const K = netzKnoten(N, a, b);
             knoten.push(K);
-            if (K.quelle) quellen++;
+            if (K.quelle) {
+                quellen++;
+                const E = netzAusgang(N, K);
+                if (E) ausgaenge.push([K, E]);
+            }
             if (K.halle) hallen++;
             const nachbarn = [];
             if (K.ab) nachbarn.push([K.ab, true]);
@@ -259,7 +296,7 @@
                 q.push(z);
             }
         }
-        return { knoten, gaenge, laengeM, quellen, hallen, voll: q.length === 0 };
+        return { knoten, gaenge, laengeM, quellen, hallen, ausgaenge, voll: q.length === 0 };
     }
 
     const api = Object.freeze({
@@ -268,6 +305,7 @@
         HOEHLE: HOEHLE,
         netzVon: netzVon,
         netzKnoten: netzKnoten,
+        netzAusgang: netzAusgang,
         netzZelle: netzZelle,
         netzSpalte: netzSpalte,
         netzDichte: netzDichte,

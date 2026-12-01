@@ -57,6 +57,7 @@
         // DIE ERHALTUNG JE BAUPLAN (fossil#5): je Fund die lebende Gemeinschaft an seiner Stelle (die Arten zum Alter in der Fazies,
         // je Art gleich) — erwartet je Bauplan ihr Anteil, gefunden der Fund; Erhaltungs-Anteil = gefunden ÷ erwartet
         const bpFund = { hart: 0, weich: 0, pflanze: 0 }, bpErw = { hart: 0, weich: 0, pflanze: 0 };
+        const faehrten = [];
         for (let k = 0; orte.length < o.orte && k < 400; k++) {
             const p = lagePunkt(k);
             if (!antwort(p[0], p[1], 0).land) continue;
@@ -80,6 +81,7 @@
                     const leben = baum.artenBei(fu.alterMa, fu.fazies);
                     for (const x of leben) bpErw[x.bauplan] += 1 / leben.length;
                     bpFund[fu.art.bauplan]++;
+                    if (fu.faehrte) faehrten.push(Object.assign({ klade: fu.art.klade }, B.faehrteLesen(fu.faehrte, null)));
                     const a = baum.art(fu.art.id);
                     if (a && a.vonMa <= fu.alterMa + 1e-9 && fu.alterMa <= a.bisMa + 1e-9) imBaum++;
                     if (a && !a.lebt) ausgestorben++;
@@ -136,6 +138,8 @@
         const jeEp = episoden ? lagen / episoden : NaN;
         const erh = (b) => (bpErw[b] > 0 ? bpFund[b] / bpErw[b] : NaN);
         const hartZuWeich = erh("hart") / erh("weich");
+        const abw = faehrten.map((f) => Math.max(f.schrittAbw, f.phaseAbw)).sort((a, b) => a - b);
+        const abw95 = abw.length ? abw[Math.floor(0.95 * (abw.length - 1))] : NaN;
         const lehren = [
             {
                 name: "Funde sind Arten des Baums der Formen des Samens (karte2.leben.evolution.fossil#1)",
@@ -157,6 +161,14 @@
                     " (hart " + bpFund.hart + " Funde auf " + r3(bpErw.hart) + " erwartet, weich " + bpFund.weich + " auf " + r3(bpErw.weich) +
                     ", Pflanze " + bpFund.pflanze + " auf " + r3(bpErw.pflanze) + ")",
                 gruen: bpErw.weich > 0 && hartZuWeich >= 10,
+            },
+            {
+                name: "Die Fährte geht wie das lebende Tier — Schritt und Fußfall gegen den Gang derselben Hüfte (karte2.leben.evolution.fossil#3; Alexander 1976)",
+                soll: "95 % der Fährten ≤ 10 %",
+                ist: faehrten.length
+                    ? r3(abw95) + " % (" + faehrten.length + " Fährten: " + faehrten.filter((f) => f.klade === "saeuger").length + " Säuger, " + faehrten.filter((f) => f.klade === "dinosaurier").length + " Dinosaurier; Schritt im Mittel " + r3(faehrten.reduce((a, f) => a + f.schrittAbw, 0) / faehrten.length) + " %, Fußfall " + r3(faehrten.reduce((a, f) => a + f.phaseAbw, 0) / faehrten.length) + " %)"
+                    : "keine Fährte",
+                gruen: faehrten.length >= 20 && abw95 <= 10,
             },
             {
                 name: "Lagen = Ablagerungs-Episoden im Abgelagerten (archiv#3; die Heimat-Stufe der Station liegt im Grundgebirge, letzte Lehre)",
@@ -199,7 +211,7 @@
                 gruen: grundBaenke === 0,
             },
         ];
-        return { heimat, orte, lehren, hartZuWeich, lageFlach, lageFalte, gruen: lehren.every((l) => l.gruen) };
+        return { heimat, orte, lehren, hartZuWeich, faehrten, lageFlach, lageFalte, gruen: lehren.every((l) => l.gruen) };
     }
 
     // DAS BILD: links die Säule der Heimat bis ins Grundgebirge (Lagen, Alter, Lücken mit Phasen), rechts zwei Wände (flach und
