@@ -1,0 +1,36 @@
+Anker-Fotos 2: neue Klassen zum Durchblättern
+=============================================
+
+Diese Ordner ergänzen die zehn Klassen aus LIESMICH.txt um sieben neue
+Bereiche. Zusammen 761 frei lizenzierte Echtfotos von Wikimedia Commons,
+jeweils auf höchstens 1024 Pixel Kantenlänge verkleinert (JPEG, Qualität 80),
+zusammen rund 120 MB. Die bestehenden Ordner und LIESMICH.txt wurden nicht verändert.
+
+Lizenz und Urheber stehen in der Datei INDEX.csv im jeweiligen Ordner
+(Spalten: datei;url;lizenz;wahrheit;beleg;status), dazu die Commons-Seite des
+Bildes. Lizenzmix: CC BY-SA 487, CC BY 123, Public domain 106, CC0 45.
+Bei CC BY und CC BY-SA bitte den Urheber nennen, wie in INDEX.csv angegeben.
+Keine NC- und keine ND-Lizenzen.
+
+Ordner:
+  maschinen             148 Bilder  Maschinen (Wasserräder, Windmühlen, Dampfmaschinen, Webstühle, Druckerpressen, Industrie); Wahrheit: Maschinentyp + Typ-Epoche
+  technik-werkzeug       92 Bilder  Technik und Werkzeug (Messgeräte, Uhren, Waffen, Rüstungen, Handwerkzeug); Wahrheit: Gerätetyp + Typ-Epoche
+  innenraum-epoche      116 Bilder  Innenräume nach Epoche (Kirchen, Schlösser, Burgen, Bibliotheken, Industriehallen, Moderne); Wahrheit: Raumtyp + Epoche + Gebäude
+  fahrzeuge-transport    85 Bilder  Fahrzeuge und Transport (Kutschen, Schiffe, Boote, frühe Bahnen, Fahrräder); Wahrheit: Fahrzeugtyp + Typ-Epoche
+  handwerk-arbeit        77 Bilder  Handwerk und Arbeit in Aktion (Schmied, Weber, Köhler, Flößer, Landarbeit, auch historische Fotos); Wahrheit: Tätigkeit + Aufnahmejahr (falls bekannt)
+  tiere                 119 Bilder  Tiere (Säuger, Vögel, Reptilien, Fische, Insekten, Wirbellose); Wahrheit: Art (Taxon, Wikidata)
+  landschaftsform       124 Bilder  Landschaftsformen (Vulkane, Gletscher, Canyons, Deltas, Karst, Dünen, Fjorde, Wasserfälle); Wahrheit: Landformtyp + Ort
+
+Hinweise zur Wahrheit:
+  - Tiere: Art laut Commons-Taxonkategorie und Wikidata (belegt).
+  - Maschinen, Technik, Fahrzeuge, Innenräume, Landformen: Typ bzw. Gebäude
+    stammt aus der Commons-Kategorie, in der das Foto liegt. Die Epoche ist die
+    Typ-Epoche nach Wikipedia-Gedächtniswissen und wurde nicht pro Foto geprüft.
+    Bei Gebäuden steht, falls vorhanden, das Baujahr laut Wikidata (P571).
+  - Handwerk: das Aufnahmejahr steht nur, wenn die Dateibeschreibung es nennt.
+  - Die Bilder wurden mit einem automatischen Bildfilter und einer Sichtprüfung
+    von Zeichnungen, Karten, Schildern und Detailaufnahmen befreit; ein paar
+    unpassende Treffer können trotzdem übrig sein.
+
+Die Bilder sind nur zum eigenen Durchblättern und als Referenz gedacht.
+Stand: 28.11.2026.

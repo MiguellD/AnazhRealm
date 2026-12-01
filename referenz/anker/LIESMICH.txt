@@ -1,0 +1,28 @@
+Anker-Fotos zum Durchblättern
+=============================
+
+Diese Ordner enthalten 1872 frei lizenzierte Echtfotos aus den Ankerlisten
+(Paket 2611). Jede Datei ist auf höchstens 1024 Pixel Kantenlänge verkleinert
+(JPEG, Qualität 80), damit der Ordner wenig Speicher braucht. Die Bilder
+zusammen belegen rund 231 MB.
+
+Lizenz und Urheber stehen in der Datei INDEX.csv im jeweiligen Ordner,
+zusammen mit der belegten Wahrheit, der Original-URL und dem Status.
+Bitte die Lizenz beachten, wenn du ein Bild weitergibst: typischerweise
+Public Domain, CC0, CC-BY oder CC-BY-SA. Bei CC-BY und CC-BY-SA den
+Urheber nennen, wie in INDEX.csv angegeben.
+
+Ordner:
+  alter-person         Alter einer fotografierten Person
+  alter-werk           Entstehungszeit eines Werks
+  bewegung             Bewegung / Gangart
+  bodentyp-anschnitt   Bodentyp im Anschnitt
+  gebaeude-epoche      Gebäudeepoche
+  kleidung-epoche      Kleidungsepoche
+  zeitreihe-ort        Gleicher Ort zu verschiedenen Zeiten
+  tageszeit-licht      Tageszeit und Licht
+  jahreszeit           Jahreszeit
+  wetterlage           Wetterlage
+
+Die Bilder sind nur zum eigenen Durchblättern und als Referenz gedacht.
+Stand: 28.11.2026.

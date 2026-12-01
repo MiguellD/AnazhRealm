@@ -1,0 +1,105 @@
+﻿LIESMICH-9 - Auftrag 4 (Referenzen je Front-Sprosse), Lieferungen von Grok
+Stand: 29.11.2026 00:20 (Zuercher Zeit). Wird je Lieferung fortgeschrieben.
+
+1) sprosse-planet.geologie.platten.1  - 52 Schummerungen (PNG 1280x853, Status gerechnet)
+   Gilt zugleich fuer same.kopplung.erdsaat#1 (gleiche Kacheln, nicht doppelt abgelegt).
+   Quelle: NOAA ETOPO 2022 v1, 15 Bogensekunden, Oberflaechenhoehe (gemeinfrei).
+   Rezept: Horn-Verfahren, Licht 315 Grad, Sonnenhoehe 45 Grad, z-Faktor 1, Graustufen.
+   Rand-Typen: Subduktion 10, Kollision 8, Riff 9, Transform 8, Schild 8, Hotspot-Kette 9.
+   Hinweis: Ohne Ueberhoehung sind Schilde und Tiefsee fast strukturlos - das ist echt, kein Fehler.
+   Liegen geblieben: nichts.
+
+2) sprosse-ordnen.folge  (A, Teil 1)  - 21 Reihen zu je 4 Fotos = 84 Bilder
+   Spalten reihe;platz (1 = aeltestes). Derselbe Ort in vier Jahren, Wahrheit = Jahr laut
+   Commons-Kategorie '<Ort> in <Jahr>' (+ Aufnahmedatum der Dateiseite, wo vorhanden).
+   Innerhalb einer Reihe nur Farbe oder nur SW (Colorfulness-Mass), alle auf 3:2 1280x853 zugeschnitten.
+   Dateinummern innerhalb einer Reihe gemischt, damit die Reihenfolge nicht aus dem Namen folgt.
+   Bestand markiert: zeitreihe-ort hat 20 Ortsgruppen, aber gemischt aus Stich/Gemaelde/SW - keine
+   Gruppe erfuellt 4 Fotos gleicher Bildart; alter-person hoechstens 3 Bilder je Person; alter-werk und
+   jahreszeit bilden keine Reihen (je Bild anderes Objekt bzw. anderer Ort). Deshalb neu geholt.
+   Liegen geblieben: 36 Reihen verworfen (Innen/Aussen gemischt, Nacht, Detail, Untersicht,
+   Farbstich). Weitere Teile (mehr Orte, Personen in vier Altern) folgen als sprosse-ordnen.folge_v2 ff.
+
+3) sprosse-leben.oeko.sukzession.2  (B1, Teil 1)  - 20 Fotos, Yellowstone nach dem Brand 1988
+   Wahrheit = Aufnahmejahr (Jahre nach dem Brand), Beleg = NPS-Beschreibung bzw. Commons-Dateiseite.
+   Verteilung: 1988 (Brandjahr) 4, 1990 (2 J.) 4, 1998-2001 (10-13 J.) 5, 2009 (21 J.) 3, 2019 (31 J.) 4.
+   Liegen geblieben: Ziel 45 nicht erreicht. Die Stufe ~5 Jahre (1992-1995) fehlt auf Commons ganz;
+   viele NPS-Fotos tragen dort kein oder nur das Hochladedatum (dann verworfen). Fotos anderer Braende
+   (Maple 2016, Buffalo 2016, Arnica 2009) und Nahaufnahmen von Holzkohle bewusst weggelassen.
+   Quelle fuer mehr: NPGallery / Yellowstone-Flickr (Jim Peaco, 1989-1995) - Jahr je Foto von Hand lesen.
+   2 Beinahe-Dubletten (Gibbon River 2019) auf der Box nach verworfen/.
+
+4) sprosse-leben.pflanzen.lebenslauf.2  (B2)  - 60 Fotos, >=1280 px breit
+   Rotbuche, Stieleiche, Weisstanne, Fichte, Waldkiefer; Wahrheit = Art + Altersstufe.
+   Keimling 0-2 J.: 26 (Commons-Kategorien '<Art> (seedlings)'), ca. 10 J.: 13, ca. 50 J.: 1, >=150 J.: 20.
+   Beleg: Keimlinge ueber Kategorie; 10 J. und Altbaum ueber Kategorie bzw. Titel/Beschreibung
+   (Naturdenkmal, Altersangabe) - Alter dort NICHT exakt datiert, nur Groessen-/Altersklasse.
+   Liegen geblieben: Stufe ~50 Jahre (Stangen-/Baumholz) fast leer - auf Commons kaum Fotos mit
+   belegbarem Bestandesalter; Weisstanne und Fichte duenn. 24 Bilder verworfen (Blatt-Nahaufnahmen,
+   Waldinneres ohne Altersbeleg, Moos, Bildschirmfoto, Weg/Landschaft).
+
+5) sprosse-leben.evolution.mikroben.1  (B3)  - 58 Fotos, >=1280 px breit
+   Wahrheit = Ort + Zonentyp. Heisse Quellen mit Farbringen (Grand Prismatic, Morning Glory,
+   Excelsior, Black Pool, Mammoth, Champagne Pool NZ, Fly Geyser NV) 34; Mikrobenmatten allgemein 5;
+   Salzpfannen/Salinen (halophil) 5 + Dallol 4; Stromatolithen lebend: Hamelin Pool 7, Lake Thetis 4.
+   Liegen geblieben: Watt-Mikrobenmatten 0 (auf Commons keine Fotos >=1280 px mit Beleg gefunden);
+   fossile Stromatolithen 0 (Filter zu streng/zu klein). 6 verworfen (Menschen im Bild, Steg,
+   Sonnenuntergang ohne Zonen, Streifenformat).
+
+6) sprosse-planet.wetter.fremde-atmosphaeren.1  (B4)  - 46 Bilder, >=1280 px breit
+   Mars Abend (Sonnenuntergang, NASA/JPL gemeinfrei) 12, Mars Tag 12, Erde Mittag 10, Erde Abend 12.
+   Erde Mittag: nur Fotos mit EXIF-Aufnahmezeit 11-14 Uhr (Kamerazeit). Mars Tag: Rover-Tagaufnahmen mit
+   Horizont; die Ortszeit (Mittag) steht in den Commons-Beschreibungen meist NICHT - daher 'Tag'.
+   Liegen geblieben: Mars-Mittag mit belegter Ortszeit (Quelle dafuer: NASA Raw Images mit LMST je Bild).
+   11 verworfen (Mosaike mit schwarzen Luecken, Streifenformat, Menschen/Hochhaeuser, Nacht, Wolken).
+
+7) sprosse-planet.kopplung.gegenwart.3  (B5)  - 50 Fotos aus Bodenhoehe, >=1280 px breit
+   Wahrheit = Form + Ort. Fjord 27 (Geiranger, Naeroy, Lyse, Sogne, Hardanger, Milford Sound);
+   Durchbruchstal 23 (Oberes Mittelrheintal, Donaudurchbruch Weltenburg, Eisernes Tor, Columbia
+   River Gorge, Delaware Water Gap, Drei Schluchten).
+   Liegen geblieben: Doubtful Sound 0 (keine Treffer >=1280 px ohne Luftbild); 11 verworfen
+   (Wasserfaelle ohne Talform, Strasse/Bruecke, Baustelle, falsches Motiv).
+
+8) sprosse-ordnen.folge_v2  (A, Teil 2)  - 22 Reihen = 88 Bilder, gleiches Format wie Teil 1
+   (Reihen-Kennungen laufen weiter, keine Ueberschneidung mit Teil 1). Neu u. a. Morteratschgletscher
+   (Gletscherzunge), Neuschwanstein, Sydney Harbour Bridge/Opera House, Taj Mahal, Koeln Hbf, Piccadilly.
+   Liegen geblieben: 11 Reihen verworfen (Untersicht, Nacht, gemischte Motive).
+   Stand A gesamt: 43 Reihen von 200. Altjahr-Reihen (SW, 1855-1949) und Personen folgen.
+
+9) sprosse-same.massstab.nahe.1  (B6)  - 42 Fotos Bodenaufsicht, >=1280 px breit
+   Kies 11, Waldstreu 10, Wiese 9, Sand 6, Lehm trocken/rissig 4, Fels-Schutt 2. Wahrheit = Klasse.
+   Liegen geblieben: Ziel 20 je Klasse NICHT erreicht. Von 107 geholten Bildern 65 verworfen, weil
+   nicht senkrecht von oben (Horizont, Landschaft, Waldansicht), Tiere/Menschen/Gegenstaende im Bild.
+   Commons hat kaum echte Aufsichten aus ~1,5 m mit Beleg; Fels-Schutt fast nur als Landschaft.
+
+10) sprosse-ordnen.folge_v3  (A, Teil 3)  - 9 Reihen = 36 Bilder
+   6 Ortsreihen (Tower Bridge 3, Tower of London 2, Morteratschgletscher SW 1908-1925) und
+   3 Personenreihen (Kofi Annan 2002-2018, Bill Gates 2005-2025 zweimal; Personen 720x960, 3:4,
+   Wahrheit Jahr + Alter, Beleg Kategorie '<Person> in <Jahr>' + Geburtsdatum Wikidata P569).
+   Liegen geblieben: Personenreihen fast alle verworfen (Gruppenbilder, falsche Person im Bild,
+   Gegenstaende). A-Stand gesamt: 52 Reihen von 200 - Ziel verfehlt, Grund: Commons-Jahreskategorien
+   gibt es nur fuer ~46 Orte, und nur ein Bruchteil ergibt 4 gleichartige Aussenansichten.
+
+11) sprosse-leben.pflanzen.dichte.1  (B8, Teil 1)  - 13 Fotos aus Augenhoehe
+   Altbestand 9, Waldrand 4. Wahrheit = Bestandestyp laut Titel/Beschreibung.
+   Liegen geblieben: Dickung 0 (Suche lieferte Sumpfwald, Tiere, Brandeinsatz - alles verworfen),
+   Stangenholz 0 (keine Treffer >=1280 px mit Beleg), Waldrand-Treffer meist Blumen-Nahaufnahmen.
+   Ziel 45 klar verfehlt; deutschsprachige Forstfotos mit Bestandesangabe sind auf Commons selten.
+   B7 (12-Wochen-Reihe fester Kamera) nicht geliefert: auf Commons keine solche Reihe gefunden;
+   Quelle: PhenoCam-Netz (phenocam.nau.edu, feste Kameras, Tagesbilder) - Lizenz vor Nutzung pruefen.
+
+12) sprosse-mensch.zeit.erde.1  (B10)  - 8 Rekonstruktionen, Status erzeugt (keine Fotos im Ordner)
+   Jura 4 (Morrison-Wandbild NPS, 3 Museumsdioramen CC0), Kreide 1 (NPS), Oligozaen/Miozaen 3
+   (John-Day-Wandbilder BLM/NPS). Wahrheit = Zeitalter laut Titel/Beschreibung.
+   Liegen geblieben: USGS-Reihe 'Trek Through Time' (alle Zeitalter, gemeinfrei) verworfen, weil die
+   Plakate den Zeitalternamen als Text und eine Karte enthalten; ohne Beschnitt nicht blind tauglich.
+   Einzeltiere auf Weiss und Strichzeichnungen ebenfalls verworfen.
+
+C) Quellenhinweise (nichts geliefert, nur Quellen zum Pruefen):
+   - Schichtwolken als Einzelbild-Reihen: Commons 'Time-lapse videos of clouds' (269 Dateien) und
+     'Time-lapse animations of clouds' - Einzelbilder waeren aus den Videos zu ziehen; Fotos realer
+     Schichtwolken: 'Stratus clouds' (310), 'Stratocumulus clouds' (1073). Lizenz je Datei pruefen.
+   - Reale Roboter in Bewegung: Commons 'Robonaut 2' (31), 'Valkyrie (robot)' (7), 'ASIMO' (16 + 5
+     Unterkategorien), 'Boston Dynamics robots', 'Atlas (robot)', 'Spot (robot)'; NASA-Bilder sind
+     gemeinfrei, Herstellerbilder meist nicht. Bewegungsreihen echter Robotik selten.
+   - B7 Jahreslauf fester Kamera: PhenoCam-Netz; B1 Stufe ~5 Jahre: NPGallery/Yellowstone-Flickr.

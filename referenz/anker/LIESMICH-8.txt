@@ -1,0 +1,34 @@
+Anker-Fotos Runde 4 (Fahrzeuge, Berufe, Stadt, Gebäudedetails, Grossbauten, Infrastruktur, Subkulturen)
+=======================================================================================================
+
+Diese Ordner ergänzen die Klassen aus LIESMICH.txt bis LIESMICH-7.txt (bestehende
+Ordner und Dateien wurden nicht verändert). Zusammen 660 frei lizenzierte
+Bilder, höchstens 1024 Pixel Kantenlänge (Museumsbilder meist ca. 640 px; JPEG, Qualität 80), rund 103 MB.
+
+Lizenz und Urheber stehen in INDEX.csv im jeweiligen Ordner
+(Spalten: datei;url;lizenz;wahrheit;beleg;status). Lizenzmix: CC BY-SA 404, CC BY 140, CC0 60, Public domain 56.
+Bei CC BY und CC BY-SA bitte den Urheber nennen, wie in INDEX.csv angegeben.
+Keine NC- und keine ND-Lizenzen. Quellen: Wikimedia Commons, Wikidata sowie die
+Open-Access-Schnittstellen des Metropolitan Museum of Art (Public Domain) und des
+Cleveland Museum of Art (CC0). Die Bilder der Runde 4 stammen aus Wikimedia Commons (1024 px).
+
+Ordner:
+  fahrzeuge-alle-zeiten          84 Bilder  Fahrzeuge aller Zeiten (Kutschen, Bahn, Tram, Autos, Lkw, Schiffe, Flugzeuge); Wahrheit: Fahrzeugtyp + Epoche laut Commons-Kategorie; Aufnahmejahr falls angegeben
+  handwerk-berufe-alle-zeiten    86 Bilder  Handwerk und Berufe, historisch und modern (Schmied, Zimmermann, Schweisser, Bäcker, Fabrik ...); Wahrheit: Beruf laut Commons-Kategorie; Aufnahmejahr falls angegeben
+  stadt-grossstadt              110 Bilder  Stadt und Grossstadt (Skylines, Strassen, Plätze, Altstädte, Slums, Märkte); Wahrheit: Stadt/Ort laut Commons-Kategorie + Epoche
+  gebaeudedetails                92 Bilder  Gebäudedetails (Portale, Fenster, Kapitelle, Dächer, Treppen, Fassaden, Ornamente); Wahrheit: Bauteil + Stil/Epoche laut Commons-Kategorie
+  grossbauten                    86 Bilder  Grossbauten (Theater, Opernhäuser, Stadien, Kathedralen, Bahnhöfe, Paläste, Parlamente, Brücken, Türme); Wahrheit: Typ + Bauwerk; Baujahr laut Wikidata P571 wo vorhanden
+  infrastruktur-leitungen-lampen   93 Bilder  Infrastruktur, Leitungen und Lampen (Strommasten, Strassenlaternen, Kabel, Rohre, Wassertürme, Staumauern, Kronleuchter); Wahrheit: Objektart + Epoche laut Commons-Kategorie
+  stile-subkulturen             109 Bilder  Stile und Subkulturen (Heavy Metal, Rock, Punk, Gothic, Hippie, Cosplay, Hip-Hop, Konzerte, Fans); Wahrheit: Szene/Stil laut Commons-Kategorie; Aufnahmejahr/Jahrzehnt falls angegeben
+
+Hinweise zur Wahrheit:
+  - Pflanzen: Art laut Commons-Taxonkategorie und Wikidata.
+  - Museumsklassen: Objektart, Datierung und Herkunft stammen direkt aus den
+    Museumsdaten (Beleg: Museum und Objekt-ID). Das sind die genauesten Angaben.
+  - Essen, Küche und Märkte: Gericht bzw. Art stammen aus der Commons-Kategorie;
+    die Herkunft ist Allgemeinwissen und nicht pro Foto geprüft.
+  - Bilder wurden automatisch und per Sichtprüfung auf Zeichnungen, Schilder und
+    Detailaufnahmen gefiltert; vereinzelt können unpassende Treffer bleiben.
+
+Die Bilder sind nur zum eigenen Durchblättern und als Referenz gedacht.
+Stand: 28.11.2026.
