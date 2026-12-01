@@ -75,6 +75,30 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   Eichung und des TLQ ist symmetrisch und trägt das nicht.
 - Himmel an der GTX (Bahn, Auskunft): genesis Uhr 0,76 1 000 gegen 2 801 cd/m² (−1,49 EV), wiese Uhr 0,24 1 125 gegen 2 801 (−1,32 EV).
 
+## Kopf 2 (12:05 UTC) — die EINE Quelle der Beleuchtungsstärke
+
+- Die Quelle: `_waagrechtIrradianz` (stamm/bild-himmel.js; Sonne × Sinus × Sicht des Bilds + Himmel), die Belichtung des Spiels liest sie.
+  In die Quelle fallen der Nachbau des Messers in der EICHUNG und der Cache-Griff `_himmelE` im E außen des TLQ
+  (`grep -c "luma709(r._himmelE"` 3 → 1; der Rest ist `rref` des Kontakt-Schattens, ein Verhältnis ohne Schatten).
+- EICHUNG von vorn: GTX +0,16 EV (Streifblick, genesis und wiese) ↔ GL Dorf +0,07 EV (106 401 gegen 101 080 lx, Sicht 1).
+  Das Bildpaar liegt in `cloud-post/leser-rest-1-bild/` (eichung-vorher.png / eichung-nachher.png).
+- TLQ aus der Quelle (GL Dorf, 74 s): haus_norwegisch #0 3,93 % gegen ADF 3,88 %, #1 2,33 % gegen 2,48 % → tlq_abw_pct 5,9, GRÜN.
+- Eigene Wände: check:statik RC 0 (88/88), format ✅, lint 0 Fehler, gate:webgl-probe probeUrteil GRÜN.
+
+## Wartezimmer (WIP, 12:22 UTC) — himmel#1 beim Täter: der Himmel des Bilds gegen seine EINE Quelle
+
+- Halbkugel-Integral des Himmels im Bild: 5 Würfelseiten 96 × 96, Photometer je Pixel, L · cos θ · dΩ, 40 m über dem Dorf, Bloom aus.
+  Gegen E Himmel der Quelle (`_waagrechtIrradianz` bei Richtlicht 0), GL-Werkbank:
+  - Mittag (Sonne 55,8°): 20 963 lx gegen 20 068 lx (+0,06 EV).
+  - Uhr 0,27 (Sonne 17,1°): 14 354 lx gegen 10 822 lx (+0,41 EV). Dasselbe ohne jede Geometrie (nur `himmel*` sichtbar) und ohne
+    Wolke (14 631 lx): der Messer liest bei tiefer Sonne ein Viertel des gezeigten Himmels zu wenig.
+- Zenit: mit Wolke ↔ ohne Wolke 6 558 ↔ 6 690 cd/m² (Mittag) und 1 724 ↔ 1 772 cd/m² (17°): die Wolke ist nicht der Täter.
+- Gestalt: Dv/Lz im Bild 3,13 (Mittag) gegen Preetham T 2,84 3,37 und CIE-Klarhimmel 3,63 — die Gestalt stimmt. Das Niveau liegt
+  unter Preetham: Zenit −0,39 EV (Mittag) und −1,11 EV (17°, Preetham 3 720 cd/m²). Preetham bei T 2,84 verlangt Dv 29 663 lx
+  mittags; IES RP-21 (Klarhimmel, 0,8 + 15,5 · sin^0,5 α klx) misst 14 900 lx, das Bild trägt 20 963 lx.
+- Offen beim Namen: (1) der Messer bei tiefer Sonne (Bestrahlungs-Tafel `__weltLicht.bestrahlung` gegen den gezeigten Himmel, +0,41 EV);
+  (2) ob das Soll „gemessener Klarhimmel“ die Preetham-Anpassung bleibt — der Koordinator entscheidet, die Quellen stehen im Kopf.
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).

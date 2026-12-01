@@ -1148,7 +1148,7 @@ function photometer(WL, k, n = 0) {
 // Sonne (das Richtlicht 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Blende beim
 // Licht des Raums bestellt (k draußen × 0,25 ÷ Raum-Licht: die Karte in der Mitte der Kurve, das Photometer teilt k). Gelesen der
 // Median der 5 × 5 Pixel der Mitte durch das Photometer: E innen = π · L ÷ 0,18 — gegen E außen, den Himmel auf der waagrechten
-// Karte (`_himmelE`, das Gesetz des Messers; die Eichung der Tag-Achse hält Bild und Messer gleich). Dazu je Raum die Zahl des
+// Karte aus der EINEN Quelle der Beleuchtungsstärke (`_waagrechtIrradianz` bei Richtlicht 0; die Eichung der Tag-Achse liest dieselbe). Dazu je Raum die Zahl des
 // Gesetzbuchs (fachwerk `raumLicht`, D) und der Boden vor dem Haus (`raumBoden`, g). Danach das Licht der Stunde wieder ganz.
 function tageslichtQuotient(o = {}) {
     return (async () => {
@@ -1205,7 +1205,9 @@ function tageslichtQuotient(o = {}) {
                     for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(Ph.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
                 L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
                 const innen = (Math.PI * L[12]) / 0.18;
-                const aussen = luma709(r._himmelE || [0, 0, 0]) * WL.EINHEIT_LX;
+                // E außen aus der EINEN Quelle (`_waagrechtIrradianz`, Richtlicht hier 0 → der Himmel waagrecht), kein Griff in den Cache
+                const Ea = r._waagrechtIrradianz([0, 0, 0]);
+                const aussen = Ea ? luma709(Ea) * WL.EINHEIT_LX : NaN;
                 aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), hoehe: +(d.y - fuss[d.name]).toFixed(2), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
                 dl.intensity = I0;
             }
@@ -1614,7 +1616,7 @@ function tagKurve(o) {
                     // DIE EICHUNG DES PHOTOMETERS (EICHUNG): die Karte VON VORN (wie ein Belichtungsmesser die Graukarte liest) —
                     // 3 m zur Sonne hin (aus dem Schatten des Spielers), das Auge 0,75 m über ihr senkrecht nach unten, der Median
                     // 5 × 5 der Mitte in cd/m², E = π · L ÷ 0,18 (Lambert) gegen das Gesetz des Messers für eine Karte ohne Schatten
-                    // (`_waagrechtIrradianz` mit der Sicht 1: die Sonne × Sinus ihrer Höhe und der Himmel `_himmelE`) — bricht die
+                    // (`_waagrechtIrradianz`: die Sonne × Sinus ihrer Höhe × die Sicht des Bilds und der Himmel `_himmelE`) — bricht die
                     // Kette (k, die Kurve zurück, `EINHEIT_LX`), liest der Himmel falsch. Bis hier las sie die Karte des ANKERS im
                     // Streifblick (14° über ihrer Ebene): der Fresnel-Glanz des Himmels lag darin, GTX 1060 113 259 gegen 101 081 lx
                     // (+0,16 EV); von vorn trägt er F0 0,04 (GL, dieselbe Uhr: 112 890 → 106 406 lx gegen 101 087, +0,16 → +0,07 EV).
@@ -1643,8 +1645,13 @@ function tagKurve(o) {
                     for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
                         for (let x = W / 2 - 2, j; x <= W / 2 + 2; x++) L.push(P.cd(lin[qv[(j = (y * W + x) * 4)]], lin[qv[j + 1]], lin[qv[j + 2]]));
                     L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
-                    const messer = (luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, zs.y) + luma709(r._himmelE || [0, 0, 0])) * WL.EINHEIT_LX;
-                    eichung = { karteLx: Math.round((Math.PI * L[12]) / 0.18), messerLx: Math.round(messer) };
+                    // der Messer ist die EINE Quelle der Welt (`_waagrechtIrradianz`, die Belichtung liest dieselbe) — kein Nachbau hier
+                    const E = r._waagrechtIrradianz([0, 0, 0]);
+                    eichung = {
+                        karteLx: Math.round((Math.PI * L[12]) / 0.18),
+                        messerLx: E ? Math.round(luma709(E) * WL.EINHEIT_LX) : null,
+                        sicht: +r._bildSonnenSicht().toFixed(3),
+                    };
                     km.geometry.dispose();
                     km.material.dispose();
                 }
@@ -1828,7 +1835,7 @@ function tagKurveUrteil(welt) {
         // das Photometer liest die Karte, wie der Messer sie beleuchtet (die Kette k · Kurve zurück · EINHEIT_LX)
         const eich = m.eichung ? ev(m.eichung.karteLx, m.eichung.messerLx) : NaN;
         if (!(Math.abs(eich) <= S.eichung))
-            rot("EICHUNG", m.eichung ? `das Photometer liest die Karte ${m.eichung.karteLx} lx — der Messer ${m.eichung.messerLx} lx (${r2(eich)} EV)` : "ohne Messung der Karte");
+            rot("EICHUNG", m.eichung ? `das Photometer liest die Karte ${m.eichung.karteLx} lx — der Messer ${m.eichung.messerLx} lx (${r2(eich)} EV${m.eichung.sicht != null ? ` · Sicht ${m.eichung.sicht}` : ""})` : "ohne Messung der Karte");
         // der Himmel im Zenit (himmel#1, die ganze Bahn): die Uhren mit Sonne 10–60° gegen den gemessenen Klarhimmel
         const himmel = tagHimmel(alle);
         const mitHimmel = alle.some((x) => x.sonne >= 10 && x.sonne <= 60);
