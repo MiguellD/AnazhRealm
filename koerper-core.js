@@ -6583,8 +6583,11 @@
     function tagesKette(same, rolle, orte, nass, krank, geh, tag) {
         var K = _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag);
         if (krank || orte.mittagTisch || _ketteWege(K) >= TAGES_GESETZ.wegeMin || !_tagesTag(same, rolle, orte, tag).T.mittagAmWerk) return K;
+        // (nur wo der Gang zum Tisch und zurück das Mahl nicht frisst — die Kette mit dem Tisch trägt keinen engeren Abschnitt
+        // als ohne ihn; wessen Heim weiter liegt, isst am Werk, wie die Rolle es hält: an der Stadt der Fahr-Linse (diag-fahr-leben
+        // --verkehr, 10 Uhr) brach der Fahrer sonst vor 10 Uhr zum Mittag auf, und sein Wagen stand)
         var K2 = _tagesKetteBau(same, rolle, Object.assign({}, orte, { mittagTisch: true }), nass, krank, geh, tag);
-        return _ketteWege(K2) > _ketteWege(K) ? K2 : K;
+        return _ketteWege(K2) > _ketteWege(K) && K2.eng <= K.eng ? K2 : K;
     }
     function _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag) {
         _tagPflicht("tagesKette", tag);
