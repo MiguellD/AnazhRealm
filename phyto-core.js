@@ -2871,7 +2871,9 @@
         const m = /^(?:baum_)?saat:(\d+)$/.exec(String(id));
         return m ? Number(m[1]) : -1;
     }
-    function artAusSaat(saat) {
+    // DIE MERKMALE DER SAAT (die erste Stufe von `artAusSaat`, ihr EINER Weg): Form, die sechs Merkmale, die Reste der Gestalt —
+    // ohne Phänotyp. Der Wald fragt sie, bevor er eine Art zieht (`forestArtDesOrts`: Typ und Dach), der Phänotyp folgt nur dem Treffer.
+    function artMerkmale(saat) {
         const n = Math.floor(Number(saat));
         if (!Number.isFinite(n) || n < 0)
             throw new Error("[phyto] die Saat einer Art ist eine ganze Zahl ≥ 0 (" + saat + ")");
@@ -2897,6 +2899,15 @@
         const m = {};
         for (const k of Object.keys(z)) m[k] = artWert(k, z[k]);
         if (form === "farn" || form === "moos") m.SM = 0; // die Spore: kein Same
+        // der Baum des Walds: verzweigt (nie die Palme des Corner-Modells), Nadel ab ART_RAUM.nadelLMA
+        const nadel = form === "baum" && m.LMA >= ART_RAUM.nadelLMA;
+        const waldBaum = form === "baum" && (nadel || g[1] >= ART_RAUM.unverzweigt);
+        return { n, form, uH, zB, z, g, m, nadel, waldBaum };
+    }
+    function artAusSaat(saat) {
+        const { n, form, uH, zB, z, g, m, nadel } = artMerkmale(saat);
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const lerp = (a, b, t) => a + (b - a) * t;
         // die Lage im Band (0 unten, 1 oben) und die Perzentile der Achsen — die Regler lesen sie
         const hT = clamp(uH, 0, 1),
             pB = artPhi(zB),
@@ -2917,7 +2928,6 @@
                 0.07 * (pN - 0.5) - 0.05 * (pLMA - 0.5)
             );
         if (form === "baum") {
-            const nadel = m.LMA >= ART_RAUM.nadelLMA;
             if (!nadel && g[1] < ART_RAUM.unverzweigt) {
                 // das Corner-Modell: die unverzweigte Achse, die Rosette der Wedel am Scheitel (die Palme)
                 // — ein Baum der EINEN Ableitung (`treeParams`), die Regler lesen anders: api die Dichte der Rosette, slim die
@@ -3877,7 +3887,15 @@
         // am nächsten liegt (log) — Nadel auf den Nadel-Tafeln, Laub auf den Laub-Tafeln des Bestands (Solitäre ausgenommen)
         tafelNadel: Object.freeze(["kiefer", "tanne", "fichte"]),
         tafelLaub: Object.freeze(["eiche", "birke", "erle", "buche"]),
-        versuche: 4096,
+        // DAS DACH DES STANDORTS: ein Glied des Vorrats erreicht das Dach der benannten Art seines Typs — seine Höhe der Größe 1 liegt
+        // binnen des Faktors `dach` um die Höhe ihrer Ertragstafel (die Bäume eines Bestands-Dachs teilen die Oberhöhe ihres Standorts;
+        // ohne das Band zog der Vorrat den Median des Merkmalsraums, 7,4 m gegen 13–27 m der Tafeln, und der Kleinbaum schloss die
+        // Lücken: Mess-Wiese H1, ein Baum im Blick binnen 15 m). GEWÄHLT, UNGEPRÜFT: die Oberhöhen der Hauptbaumarten an einem
+        // Standort liegen in den Ertragstafeln Mitteleuropas binnen ≈ Faktor 1,4 (Schober 1975, Bonität I, Alter 100)
+        dach: 1.4,
+        // die Versuche des Zugs: ein Nadelbaum am Dach der Tanne (26,9 m ± Faktor 1,4) trägt 1 von ≈ 740 Saaten (54 in 40 000), ein Zug
+        // ≈ 3,6 µs — 32 768 Versuche fehlen mit e^−44, die Erwartung ≈ 2,7 ms je Glied und Region (gemerkt)
+        versuche: 32768,
     });
     const _forestSaatMemo = new Map();
     const _forestVorratMemo = new Map();
@@ -3967,13 +3985,17 @@
                 Math.imul(j, 40503)) >>>
                 0
         );
+        const K = FOREST_ERTRAG.kurven;
+        const dach = K[sp.slice(5)].hoeheM; // die Oberhöhe der benannten Art des Typs („baum_tanne“ → tanne)
         for (let t = 0; t < FA.versuche && name === undefined; t++) {
-            const A = forestSaatArt(Math.floor(h() * 2147483647));
-            if (A && A.nadel === nadel) name = A.sp;
+            // die Merkmale prüfen Typ und Dach (der Phänotyp nur am Treffer)
+            const M = artMerkmale(Math.floor(h() * 2147483647));
+            if (M.waldBaum && M.nadel === nadel && Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach))
+                name = forestSaatArt(M.n).sp;
         }
         if (name === undefined)
             throw new Error(
-                `phyto-core forestArtDesOrts: kein Baum des Typs ${nadel ? "Nadel" : "Laub"} in ${FA.versuche} Saaten`
+                `phyto-core forestArtDesOrts: kein Baum des Typs ${nadel ? "Nadel" : "Laub"} am Dach ${dach} m in ${FA.versuche} Saaten`
             );
         if (_forestVorratMemo.size > 8192) _forestVorratMemo.clear();
         _forestVorratMemo.set(key, name);
@@ -9203,6 +9225,7 @@
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
         ART_RAUM: ART_RAUM, // arten#2 — der Merkmalsraum der Arten (Díaz 2016/2022: zwei Achsen, die Baupläne)
         saatVon: saatVon, // Kopf 16 — die Saat einer ID (die Zeile des Buchs „saat:<n>“, der Wirts-Name „baum_saat:<n>“)
+        artMerkmale: artMerkmale, // die erste Stufe der Art aus der Saat (Form, Merkmale) — der Wald prüft Typ und Dach an ihr
         artAusSaat: artAusSaat, // arten#2 — DIE Art aus der Saat: Bauplan, Merkmale, die Studio-Art (foundry-core „saat:<n>“)
         stufenRezept: stufenRezept, // K24 — das Rezept einer Bau-Stufe (foundry-core emitTree delegiert)
         hexOffsetHSL: hexOffsetHSL, // K24 — der Farb-Wurf im HSL-Raum (r128-Arithmetik, renderer-frei)
