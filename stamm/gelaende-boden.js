@@ -1299,7 +1299,8 @@ class AnazhRealm_gelaende_boden {
     // DER RAND EINER SIEDLUNG (w20-wald-kosten, die Waldgrenze am Siedlungsrand — phyto-core `forestOrt`): legt ein Ort des
     // Ort-Gesetzes seinen Erdbau (Schlüssel `ort:`, `_ortSchluessel`; jeder Weg dorthin trägt seinen Plan v2 in `_ortPlaene`:
     // der Akt, der Vorlauf, das Erwachen, die Wiederkehr nach dem Reload), legt er [x, z, rand] — die Mitte seines Plans (`ort`)
-    // und seine Reichweite nach dem Ort-Gesetz (fachwerk `siedlungsReich` über die Häuser des Plans, `slots`). Der Genesis-Ort
+    // und seine Reichweite nach dem Ort-Gesetz (fachwerk `siedlungsReich` über die Bauten des Plans, `slots`, samt den Bauten der
+    // Höfe: das Land des Orts trägt jeden Bau; die Häuser `siedlungsHaeuser` misst der Rang). Der Genesis-Ort
     // (der Prüfplatz mit seinem Wald, `genesis:`) und das gesetzte Haus (`haus:`) tragen keinen Rand. Ein Ort ohne Plan oder
     // ohne Gesetz ist ein Bruch beim Namen, nie still ein Ort ohne Rand.
     _ortRandSetzen(key) {

@@ -49,6 +49,18 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   trägt das Umrechteck seiner Ecken im Rahmen der Gier als `obb` (OBBTree, Gottschalk/Lin/Manocha 1996). Vorher stand das Flügelkreuz der
   Bockmühle (19 × 0,35 × 19 m, Gier 207°) als Welt-AABB 154 m² statt 6,65 m² — 5,8 m im Treppenhaus von haus_renaissance; die Gier folgt dem
   Wind zur Bildzeit, daher wanderte das Rot von Lauf zu Lauf.
+- **Der Stand des Auges neben den Stücken des Plans** — `stamm/siedlung-ort.js` `_ortPose`: der Stand am Platz hält 1,5 m zu jedem Baum,
+  Stand, Brunnen und jeder Laterne; die Laterne ist im Sicht-Test ein Pfahl (r 0,5 m). Bild e34897be ROT „Sicht verdeckt 10,4 %: Bau nah
+  0,407 m“ (der Holzpfahl stand vor dem Auge) → der Stand steht 1,5 m neben der Laterne.
+- **Der Nebenbau hält den Ort nicht** — `fachwerk-core.js` `ortImWasser` und voxel-worker `ortTraegt`: ein Bau des Hofs im Wasser fällt mit
+  seinem Slot (`neuSi`), statt das ganze Dorf zu verschieben. Vorher rückte die Ort-Wahl das Hangdorf −3,−12 um 32 m auf Hang 1,21 (Gassen
+  p95 12,3 %, gate:settlement C-K3 ROT); nachher steht es am Wunsch auf Hang 0,51, p95 11,4 %, 32 von 33 Slots.
+- **Die Häuser eines Plans** — `fachwerk-core.js` `siedlungsHaeuser` (Slots ohne `hof`), Leser jedes Reichs des Rangs und des Gebiets
+  (`_wortOrtVerdraengt`, `_viertelInfo`, Grenze am Weg, Grenze im Land); das Land des Orts (Rand des Walds, Ort in Arbeit, Ferne der
+  Bewohner) misst weiter über alle Bauten — gemessen: mit den Häusern auch am Waldrand wuchsen 15 Kronen in die Grundrisse der Höfe. Bis hier
+  zählte `slots.length` Scheune, Stall, Speicher und Backhaus als Häuser (Spiel-Dorf 17 → 49 Slots): das Reich eines Wort-Dorfs wuchs um
+  √(Slots/Häuser), es verdrängte die Zelle −6,−6 im Vorlauf (`_autoSettlementZelle`, Stapel gemessen), und gate:settlement C-K5 lief in die
+  Frist.
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320

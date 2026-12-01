@@ -517,7 +517,7 @@ class AnazhRealm_gelaende_kollision {
         if (!liegt) return false;
         // der Plan ohne seine Ausgabe: ohne Erdbau und Fremd-Slots, die Wege ohne Profil (die Wahl rechnet sie neu)
         const ohne = (o, weg) => (weg.forEach((k) => delete o[k]), o);
-        const plan = wuchs || ohne(Object.assign({}, alt), ["version", "erdbau", "fest", "wasserSlots"]);
+        const plan = wuchs || ohne(Object.assign({}, alt), ["version", "erdbau", "fest", "wasserSlots", "neuSi"]);
         if (!wuchs) plan.roads = alt.roads.map((rd) => ohne(Object.assign({}, rd), ["ys", "bruecken"]));
         let ab = 0; // die Stelle seines Erdbaus in der Reihe (`_erdbauRoh`)
         for (const k of Object.keys(wm.erdbau)) {

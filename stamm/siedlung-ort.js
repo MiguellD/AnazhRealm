@@ -1632,7 +1632,7 @@ class AnazhRealm_siedlung_ort {
                 this._viertelInfo(Math.floor(anchor.x / SGa.cellM), Math.floor(anchor.z / SGa.cellM), {
                     x: anchor.x,
                     z: anchor.z,
-                    nH: stadt || nH || plan.slots.length,
+                    nH: stadt || nH || AnazhRealm.Gesetz("fachwerk:siedlungsHaeuser")(plan.slots),
                 }) === null;
             if (imReich) {
                 this.log(
@@ -3816,7 +3816,7 @@ class AnazhRealm_siedlung_ort {
     _wortOrtVerdraengt(info) {
         const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
         for (const q of (this._bewohnerSiedlungen || new Map()).values()) {
-            const n = q.plan.slots.length;
+            const n = AnazhRealm.Gesetz("fachwerk:siedlungsHaeuser")(q.plan.slots);
             if ((q.gemeldet && !q.schlaeft) || !String(q.key).startsWith("d:") || n <= info.nH || info.stadt === q.key)
                 continue; // das Viertel steht im Reich SEINES Kerns
             if (Math.hypot(q.ox - info.x, q.oz - info.z) < reich(S, info.nH) + reich(S, n)) return true;
@@ -4176,7 +4176,11 @@ class AnazhRealm_siedlung_ort {
         if (K.has(paar)) return null;
         K.add(paar);
         const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
-        const ort = (S) => ({ x: S.ox, z: S.oz, r: reich(SG, S.plan.slots.length) });
+        const ort = (S) => ({
+            x: S.ox,
+            z: S.oz,
+            r: reich(SG, AnazhRealm.Gesetz("fachwerk:siedlungsHaeuser")(S.plan.slots)),
+        });
         const seed = Math.floor(this._rollGenome("grenze:" + paar, "markstein").axis("stein") * 4294967296) >>> 0;
         const halbM = AnazhRealm.WEGENETZ.breiteM / 2;
         const wege = [{ pts, halbM, nass }];
@@ -4227,7 +4231,7 @@ class AnazhRealm_siedlung_ort {
         if (!key || !plan || !Array.isArray(plan.slots) || !plan.slots.some((s) => s && s.rolle === "burg")) return;
         if (!this.state.blueprints || !this.state.blueprints[typ]) return;
         const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
-        const nH = plan.slots.length;
+        const nH = AnazhRealm.Gesetz("fachwerk:siedlungsHaeuser")(plan.slots);
         const L = this._grenzeImLandOrte || (this._grenzeImLandOrte = new Map());
         const alt = L.get(key);
         if (alt && alt.nH === nH) return;

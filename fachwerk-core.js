@@ -6006,6 +6006,17 @@
     function siedlungsReich(S, nH) {
         return S.reichM.kern + S.reichM.jeWurzel * Math.sqrt(nH);
     }
+    // DIE HÄUSER EINES PLANS (Szene „Dorf und Hof um 1320“): seine Slots ohne die Bauten der Höfe (`hof`: Scheune, Stall,
+    // Kornspeicher, Backhaus tragen den Slot ihres Hauses) — die Zahl, in der DORF `nH` würfelt: Leser ist jedes Reich des RANGS
+    // und des Gebiets (die Verdrängung `_wortOrtVerdraengt`, das Viertel, die Grenze am Weg und im Land). Das LAND des Orts (der
+    // Rand des Walds, der Ort in Arbeit, die Ferne der Bewohner) misst weiter über `slots.length`: es trägt jeden Bau. Bis hier
+    // zählte auch der Rang `slots.length`: der volle Hof hob das Spiel-Dorf von 17 auf 49 Slots, das Wort-Dorf verdrängte die
+    // Zelle −6,−6 im Vorlauf (gate:settlement C-K5)
+    function siedlungsHaeuser(slots) {
+        var n = 0;
+        for (var i = 0; i < slots.length; i++) if (!Number.isInteger(slots[i].hof)) n++;
+        return n;
+    }
     // DIE EPOCHEN-LEGENDE einer Siedlung aus ihrem Samen: jede dritte trägt eine Epoche der Tafel (DP.epoche fixiert Region und
     // Zeit), die übrigen würfelt der Same (undefined). Bis siedlung.K2 rechnete sie der Wirt (`_siedlungEpoche`), byte-gleich.
     function siedlungsEpoche(seed) {
@@ -15219,8 +15230,13 @@
         var am = function (x, z) {
             return !!(ctx.wasserAt && ctx.wasserAt(ox + x, oz + z));
         };
+        // DER NEBENBAU HÄLT DEN ORT NICHT (Szene „Dorf und Hof um 1320“): Scheune, Stall, Speicher und Backhaus eines Hofs (`hof`, die
+        // Nummer seines Wohnhauses) stellt der Bauer, wo der Grund trocken ist — der nasse fällt im Ortplan beim Namen
+        // (`wasserSlots`), der Ort bleibt. Bis hier rückte ein Nebenbau am Bach das ganze Dorf: Hangdorf −3,−12 32 m vom Wunsch
+        // auf Hang 1,21, Gassen p95 12,3 % (gate:settlement C-K3; am Wunsch Hang 0,51, 11,4 %)
         for (var m = 1; m >= 0; m--)
-            for (var i = 0; i < plan.slots.length; i++) if (slotImWasser(plan.slots[i], am, eingangVon, m)) return i;
+            for (var i = 0; i < plan.slots.length; i++)
+                if (!Number.isInteger(plan.slots[i].hof) && slotImWasser(plan.slots[i], am, eingangVon, m)) return i;
         // DER PLATZ LIEGT NIE IM WASSER (w28-stadt-grammatik, `platzImWasser`): was der Plan nicht rücken kann — sein Platz ist die
         // Mitte seines Gerippes —, weist die Ort-Wahl ab wie das nasse Haus (Rückgabe: die Zahl der Slots, kein Haus)
         return platzImWasser(plan, origin, ctx) ? plan.slots.length : -1;
@@ -16802,7 +16818,9 @@
                     return q && Number.isInteger(q.slot) ? Object.assign({}, q, { slot: neuSi[q.slot] }) : q;
                 });
         // die Slots, die das Wasser nahm (der Leser zählt das Dorf ehrlich: geplant = stehend + im Wasser gefallen)
-        if (wasserSlots) v2.wasserSlots = wasserSlots;
+        // die Slots, die das Wasser nahm, beim Namen ihrer Nummer im Export (`neuSi`: Export → Ortplan, −1 gefallen) — die Ort-Wahl
+        // (voxel-worker `ortTraegt`) liest, ob nur Nebenbauten fielen
+        if (wasserSlots) (v2.wasserSlots = wasserSlots), (v2.neuSi = neuSi);
         // die Äcker, die am Steilhang keinen Grund fanden (der Leser zählt das Feld ehrlich: geplant = gelegt + gefallen)
         if (felder !== plan.felder) v2.felder = felder;
         if (felderGefallen) v2.felderGefallen = felderGefallen;
@@ -18347,6 +18365,7 @@
         MARKTKREUZ_GESETZ: MARKTKREUZ_GESETZ, // ort-ausstattung — das Marktkreuz (Höhe, Stufen, Säule, Kapitell, Kreuz, Jahr des Rechts, Epochen)
         siedlungsGroesse: siedlungsGroesse,
         siedlungsReich: siedlungsReich,
+        siedlungsHaeuser: siedlungsHaeuser, // zeit-sprung-1 — die Häuser eines Plans ohne die Bauten der Höfe (Leser: jedes `siedlungsReich` über einen Plan)
         siedlungsEpoche: siedlungsEpoche,
         GROESSE_N: GROESSE_N,
         STADTMAUER: STADTMAUER,

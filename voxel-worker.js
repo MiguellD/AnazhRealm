@@ -1338,20 +1338,29 @@ function ortWahl(msg) {
 // Spieler. Die Bauten (`_bauFrei`) urteilt der Wirt am Sieger.
 function ortTraegt(msg, k, grob, faellt = {}) {
     const plan = msg.plan;
-    if (!k || !Array.isArray(k.slots) || k.slots.length !== plan.slots.length) return false;
+    if (!k || !Array.isArray(k.slots)) return false;
+    // DER NEBENBAU HÄLT DEN ORT NICHT (fachwerk `ortImWasser`): fiel im Ortplan ein Slot ins Wasser (`neuSi` −1), trägt der Ort nur,
+    // wenn jeder gefallene ein Nebenbau seines Hofs ist (`hof`); jedes Wohnhaus, jeder Bau ohne Hof steht
+    const neu = k.neuSi;
+    if (
+        neu
+            ? neu.length !== plan.slots.length || neu.some((j, si) => j < 0 && !Number.isInteger(plan.slots[si].hof))
+            : k.slots.length !== plan.slots.length
+    )
+        return false;
     const E = G.erdbauNormal(k.erdbau);
     const nass = (x, z) => ortNass(msg, E, x, z);
     for (const l of k.laternen || []) if (l && nass(k.ort.x + l.x, k.ort.z + l.z)) return (faellt.laterne++, false);
     const R = msg.raster;
     const sp = msg.spieler;
     let p = 0;
-    for (let si = 0; si < k.slots.length; si++) {
-        const sl = k.slots[si];
+    for (let si = 0; si < plan.slots.length; si++) {
+        const sl = k.slots[neu ? neu[si] : si];
         const nG = R.grobN[si];
         const nW = R.wandN[si];
         const p0 = p;
         p += nG + nW;
-        if (!(R.radius[si] >= 0)) continue;
+        if (!sl || !(R.radius[si] >= 0)) continue;
         const wx = k.ort.x + sl.x;
         const wz = k.ort.z + sl.z;
         if (sp && Math.hypot(sp.x - wx, sp.z - wz) < R.radius[si] + sp.frei) return (faellt.spieler++, false);
