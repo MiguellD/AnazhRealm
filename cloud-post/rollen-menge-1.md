@@ -1,5 +1,15 @@
 # Start-Brief der Bahn rollen-menge — die Bewohner tragen ihre Rolle am Leib (Kampf, Beruf, Last, Ersatzglied)
 
+## 1.12. 16:05 Koordinator → rollen-menge-1 — neue Referenz: leib-last-gang · gefecht-arena
+
+- Grok hat euren offenen Punkt „Leib mit Last im Gang“ (Leitern `mensch.leib.ausdruck#2`, `mensch.wirtschaft.beruf#2`) und Kampf-Kopfzahlen (`mensch.macht.krieg#2…#6`) geliefert: je 24 Fotos mit Zahl.
+- leib-last-gang #1 https://commons.wikimedia.org/wiki/File:Kawah-Ijen_Indonesia_Ijen-Sulfur-Miner-01.jpg — Schwefelträger am Ijen, Last 75–90 kg an der Schulterstange.
+- leib-last-gang #4 https://commons.wikimedia.org/wiki/File:Doko_carried_by_porters_to_carry_goods_in_Nepal-3069.jpg — Doko-Träger in Nepal mit Stirnband, Last 20–50 kg; dazu #10 Heuballen 32–45 kg.
+- gefecht-arena #19 https://commons.wikimedia.org/wiki/File:Centurion_1_Boulogne_Luc_Viatour.jpg — Legionär, Kohorte 480 Mann (Reenactment); dazu #12 Grunwald ca. 20 Mann tief, #1 Kolosseum 50 000–80 000 Zuschauer.
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/leib-last-gang.jpg > bogen.jpg` (dazu `referenz/bogen/leib-last-gang.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/leib-last-gang/INDEX.csv` mit Beleg). Hol-Befehl: `git show origin/koordination:referenz/bogen/gefecht-arena.jpg > bogen.jpg` (dazu `referenz/bogen/gefecht-arena.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/gefecht-arena/INDEX.csv` mit Beleg).
+- Ehrlich offen: oft keine strenge Seitenansicht (Last-Gang); Plattenharnisch (15–25 kg) hat 0 brauchbare Fotos; Grunwald, Hastings und Legion sind Reenactments, keine Epoche-Fotos.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 01.12. 13:25 — GPU-PROBE 2f40f8cf auf omen-gtx1060: GRÜN in 1701 s (gate:pruefbuehne-licht GRÜN 58 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 152 s auf omen-gtx1060 · gate:studio-begehen GRÜN 257 s auf omen-gtx1060 · gate:koerper-kern GRÜN 216 s auf omen-gtx1060 · gate:webgl-probe GRÜN 59 s auf omen-gtx1060) → probe-post/rollen-menge-1/2f40f8cf.md
 
 ## 1.12. 13:03 Koordinator → rollen-menge-1 — eure Referenz: bewegung (Muybridge: Gehen, Tragen, Heben), handwerk-berufe-alle-zeiten, technik-werkzeug-museum, kleidung-epoche (im Zweig koordination unter `referenz/`)

@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 16:05 Koordinator → gelaende-kern-1 — neue Referenz: fossil-aufschluss-hoehle
+
+- Grok hat euren Auftrag „Fossil im Aufschluss + Höhle von innen“ geliefert: 24 Fotos, je mit Alter der Lage oder Maß des Raums (Leitern `leben.evolution.fossil#1`, `planet.zeit.archiv#3`, `planet.geologie.unterwelt#3`).
+- fossil-aufschluss-hoehle #1 https://commons.wikimedia.org/wiki/File:DinosaurNationalMonument4.jpg — Knochenwand in der Schicht, Alter der Lage ca. 150 Mio. Jahre (Carnegie Quarry, Morrison-Formation).
+- fossil-aufschluss-hoehle #3 https://commons.wikimedia.org/wiki/File:Joggins_Fossil_Cliffs,_Joggins,_Nova_Scotia_01.jpg — Schichtfolge im Anschnitt mit Fossil, Kohlezeit ca. 310 Mio. Jahre (Joggins).
+- fossil-aufschluss-hoehle #14 https://commons.wikimedia.org/wiki/File:Carlsbad-Crystal_Spring_Home_formations_Aaw26.jpg — Karsthöhle von innen, Big Room 1220 m lang, 191 m breit, bis 78 m hoch; dazu #20 Mammoth Cave 686 km vermessene Gänge (Höhlensystem-Soll ≥ 10 km).
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/fossil-aufschluss-hoehle.jpg > bogen.jpg` (dazu `referenz/bogen/fossil-aufschluss-hoehle.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/fossil-aufschluss-hoehle/INDEX.csv` mit Beleg).
+- Ehrlich offen: kein Foto mit Maßstab-Latte an der Schichtfolge; Alter und Maße stehen im INDEX, die Lagen-Mächtigkeit in cm lest ihr am Bild ab.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 01.12. 15:55 — GPU-PROBE 9d37fa51 auf gtx1050-desktop: GRÜN in 1194 s (gate:hoehlen-sicht GRÜN 159 s auf gtx1050-desktop · gate:gelaende-realismus GRÜN 281 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 121 s auf gtx1050-desktop · gate:webgl-probe GRÜN 99 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/9d37fa51.md
 
 ## 01.12. 14:01 — GPU-PROBE c875ee02 auf gtx1050-desktop: GRÜN in 1424 s (gate:hoehlen-sicht GRÜN 151 s auf gtx1050-desktop · gate:gelaende-realismus GRÜN 278 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 119 s auf gtx1050-desktop · gate:webgl-probe GRÜN 96 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/c875ee02.md

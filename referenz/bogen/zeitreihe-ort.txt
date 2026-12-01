@@ -8,7 +8,7 @@ nummer;datei;url;lizenz;wahrheit
 7;034_women-s-march-london-10-32293120902.jpg;https://commons.wikimedia.org/wiki/File:Women%27s_March_London_-_10_(32293120902).jpg;CC0;g06 Trafalgar Square Jahr 2017
 8;039_001-ein-kaiserheim-vordere-seite-des-palais.jpg;https://commons.wikimedia.org/wiki/File:001_-_Ein_Kaiserheim_-_Vordere_Seite_des_Palais.jpg;Public domain;g08 Unter den Linden Jahr 1890
 9;044_19041113-berlin-unter-den-linden-ecke-der-friedric.jpg;https://commons.wikimedia.org/wiki/File:19041113_berlin_unter_den_linden_ecke_der_friedrichstrasse.jpg;Public domain;g08 Unter den Linden Jahr 1904
-10;049_interior-of-the-house-of-representatives-washingto.jpg;https://commons.wikimedia.org/wiki/File:Interior_of_the_House_of_Representatives,_Washington_-_drawn_by_W._Goodacre,_Junr.,_N.Y._;_engraved_%26_printed_by_Fenner_Sears_%26_Co._LCCN2014648348.jpg;Public domain;g09 United States Capitol Jahr 1831
+10;049_interior-of-the-house-of-representatives-washingto.jpg;https://commons.wikimedia.org/wiki/File:Interior_of_the_House_of_Representatives,_Washington_-_drawn_by_W._Goodacre,_Junr.,_N.Y._%3B_engraved_%26_printed_by_Fenner_Sears_%26_Co._LCCN2014648348.jpg;Public domain;g09 United States Capitol Jahr 1831
 11;054_rear-of-president-s-stables-grounds-lccn2011660267.jpg;https://commons.wikimedia.org/wiki/File:Rear_of_President%27s_stables_%26_grounds_LCCN2011660267.jpg;Public domain;g10 White House Jahr 1857
 12;059_statue-of-liberty-new-york-city-lccn2002716416.jpg;https://commons.wikimedia.org/wiki/File:Statue_of_Liberty,_New_York_City_LCCN2002716416.jpg;Public domain;g11 Statue of Liberty Jahr 1911
 13;064_amazed-unsplash.jpg;https://commons.wikimedia.org/wiki/File:Amazed_(Unsplash).jpg;CC0;g12 Empire State Building Jahr 2016

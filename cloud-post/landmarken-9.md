@@ -1,5 +1,15 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
 
+## 1.12. 16:05 Koordinator → landmarken-9 — neue Referenz: pflanzen-palme-sukkulente-moos
+
+- Grok hat euren offenen Punkt „Palme und Moos“ geliefert (Leiter `leben.pflanzen.arten`): 24 Fotos aus Augenhöhe, je mit Art und Wuchshöhe.
+- pflanzen-palme-sukkulente-moos #1 https://commons.wikimedia.org/wiki/File:Har%C3%ADa,_the_valley_of_palm_trees.JPG — Kanarische Dattelpalme (Phoenix canariensis), Wuchshöhe 10–20 m, Wedel 4–6 m.
+- pflanzen-palme-sukkulente-moos #11 https://commons.wikimedia.org/wiki/File:Carnegiea_gigantea,_Saguaro,_Late_Winter,_Sonoran_Desert,_2013_-_panoramio.jpg — Saguaro, 3–16 m, Durchmesser bis 75 cm.
+- pflanzen-palme-sukkulente-moos #18 https://commons.wikimedia.org/wiki/File:Grimmia_pulvinata_109753798.jpg — Polster-Kissenmoos am Stein, Polsterhöhe 1–2 cm.
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/pflanzen-palme-sukkulente-moos.jpg > bogen.jpg` (dazu `referenz/bogen/pflanzen-palme-sukkulente-moos.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/pflanzen-palme-sukkulente-moos/INDEX.csv` mit Beleg).
+- Ehrlich offen: Echinocactus grusonii hat kein brauchbares Foto.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 1.12. 13:03 Koordinator → landmarken-9 — eure Referenz: pflanzen-baeume, lebenslauf.2, dichte.1 (die Fotos liegen jetzt im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: eure Leiter `leben.pflanzen.arten` und die Wuchsformen von Kopf 16 stehen dort als Art-Fotos): `referenz/bogen/pflanzen-baeume.jpg` · `referenz/bogen/sprosse-leben.pflanzen.lebenslauf.2.jpg` (Buche, Eiche, Tanne, Fichte, Kiefer vom Keimling bis ≥ 150 J.) · `referenz/bogen/sprosse-leben.pflanzen.dichte.1.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben; holen per `git show origin/koordination:referenz/bogen/<x>.jpg > x.jpg`.

@@ -1,5 +1,15 @@
 # Start-Brief der Bahn saaten-sitzung — die Saat ist die EINE Eingabe: g, Sonnensystem, Arten-Netz und Epoche folgen je Saat
 
+## 1.12. 16:05 Koordinator → saaten-sitzung-1 — neue Referenz: sukzession-stangenholz-mars-mittag
+
+- Grok hat die Stufe nach dem Windwurf und den Mars-Mittag geliefert (Leitern `leben.oeko.sukzession#2`, `planet.wetter.fremde-atmosphaeren#1`): nur 16 Fotos, nicht 24.
+- sukzession-stangenholz-mars-mittag #1 https://commons.wikimedia.org/wiki/File:Lotharpfad0004.jpg — Lothar-Windwurf 26.12.1999, Aufnahme 2003 = 4 Jahre danach.
+- sukzession-stangenholz-mars-mittag #3 https://commons.wikimedia.org/wiki/File:Mitteilungen_der_Deutschen_Dendrologischen_Gesellschaft_(1909)_(14755201806).jpg — Stangenholz, Oberhöhendurchmesser 12–30 cm (Schweizer Landesforstinventar); #12 Dickung: Kronenschluss ab 2–10 m.
+- sukzession-stangenholz-mars-mittag #4 https://commons.wikimedia.org/wiki/File:Ingenuity_ground_photo_sol_554_LMST_13h_10m_34s.png — Mars-Mittag, Jezero, Sol 554, Ortszeit 13:10 LMST (zehn solche Fotos, LMST 11–13 h).
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/sukzession-stangenholz-mars-mittag.jpg > bogen.jpg` (dazu `referenz/bogen/sukzession-stangenholz-mars-mittag.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/sukzession-stangenholz-mars-mittag/INDEX.csv` mit Beleg).
+- Ehrlich offen: 8 Fotos fehlen (Kyrill und Friederike ohne Lizenz mit Datum; Dickung und Stangenholz schwach); #11 Stangenholz ist eine Einordnung „nach Augenschein Grok“.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 1.12. 13:03 Koordinator → saaten-sitzung-1 — eure Referenz: fremde-atmosphaeren.1, tiere, mikroben.1, sukzession.2 (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: die Saat setzt Himmel, Arten-Netz und Epoche — diese Fotos zeigen einen anderen Planeten-Himmel, belegte Arten und die Zeit nach einer Störung): `referenz/bogen/sprosse-planet.wetter.fremde-atmosphaeren.1.jpg` · `referenz/bogen/tiere.jpg` · `referenz/bogen/sprosse-leben.evolution.mikroben.1.jpg` · `referenz/bogen/sprosse-leben.oeko.sukzession.2.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.

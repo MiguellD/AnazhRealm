@@ -1,5 +1,15 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 1.12. 16:05 Koordinator → gegenstelle-1 — neue Referenz: zwei-menschen-zwei-blickwinkel
+
+- Grok hat 12 Paare geliefert: je zwei Fotos derselben zwei Menschen in derselben Szene (`erleben.spieler.gemeinsam`), mit EXIF-Zeit.
+- zwei-menschen-zwei-blickwinkel #1 https://commons.wikimedia.org/wiki/File:Annika_Hocke_%26_Robert_Kunkel_2024_Worlds_Free_Skate_2.jpg (mit #2) — Eiskunstlauf-WM 2024, Paar 01: Abstand 0 s.
+- zwei-menschen-zwei-blickwinkel #13 https://commons.wikimedia.org/wiki/File:20151121_WDSF_Austrian_Open_2015_6895.jpg (mit #14) — WDSF Austrian Open 2015, Tanzpaar: Aufnahmen 13:25:52 und 13:25:53, Abstand 1 s.
+- Alle zwölf Paare tragen 0–20 s Abstand in der Spalte `wahrheit`; lest dort, welches Paar am nächsten an „zur selben Zeit“ liegt.
+- Hol-Befehl: `git show origin/koordination:referenz/bogen/zwei-menschen-zwei-blickwinkel.jpg > bogen.jpg` (dazu `referenz/bogen/zwei-menschen-zwei-blickwinkel.txt` mit Nummer → Adresse, Lizenz, Urheber; `referenz/anker/zwei-menschen-zwei-blickwinkel/INDEX.csv` mit Beleg).
+- Ehrlich offen: es ist KEIN echtes Zwei-Kamera-Set: EIN Fotograf, das Paar dreht sich zur Kamera, kein zweiter Standort (so steht es in `wahrheit`). Als Richter für „B sieht, was A tut“ trägt es die Gestalt, nicht die Sitzung.
+- Das Referenzfoto ist die linke Tafel eures Bild-Dreiers; aus dem Foto werden Zahl und Gesetz, nie ein Asset.
+
 ## 1.12. 13:03 Koordinator → gegenstelle-1 — eure Referenz: für die Sitzung selbst NICHTS im Bestand; für die Gestalt von Spieler B die Bögen bewegung und stadt-grossstadt (im Zweig koordination unter `referenz/`)
 
 - Ehrlich: eure Leitern (`erleben.spieler.gemeinsam`, `schoepfen.teilen`, `kopplung.geteilter-sinn`) haben keine Foto-Wahrheit im Bestand — eine Netz-Sitzung zeigt kein Foto. Was Grok nachliefern muss: zwei Menschen in DERSELBEN Szene zur selben Zeit aus zwei Blickwinkeln (Stereo- oder Zwei-Kamera-Paare auf Commons), damit „B sieht, was A tut“ ein Richter-Bild hat (steht in `referenz/TAFEL.md`).
