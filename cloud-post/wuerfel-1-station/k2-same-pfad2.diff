@@ -1,0 +1,51 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-same.js	2026-12-01 19:48:53.507479287 +0000
++++ b/meisterkarte-quelle/punkte/stationen/k2-same.js	2026-12-01 19:48:53.523820520 +0000
+@@ -3938,7 +3938,9 @@
+     // S1 trägt die Station g1 (bestehend). S2 an der vollen Stadt: die Zellen des Trampelpfads (`worldMeta.tritt`, die Stufe der Zelle heute
+     // > 0: `_trittStufe`, der Pfad, den der Boden zeigt und Wiese und Streu lesen) binnen 400 m der Siedlung, und je Zelle, ob sie auf einer
+     // Kürzesten-Weg-Linie zwischen den Zielen eines Bewohners liegt (die Gerade zwischen Tür, Werk, Mahl, Abend, Platz — `b.orte`), binnen
+-    // der Halbbreite der Spur + Zelle + `BEWOHNER.spurM`. Die Spieltage sind die Welt-Uhr der Prozesse seit dem Anfang der Welt.
++    // der Halbbreite der Spur + Zelle + `BEWOHNER.spurM`. Die Spieltage sind der Gang, den der Boden trägt: die Welt-Uhr der Prozesse
++    // seit dem Anfang der Welt plus das Gedächtnis des Gangs (`TRITT.gedaechtnisTage`: die Tage, die der Boden eines Orts vor dem
++    // Betreten trägt — `_trittGewohnt` integriert den Tag jedes Bewohners über sie, dieselbe Erholung wie der Schritt).
+     LEITERN.push(
+         leiter({
+             leiter: "same.gedaechtnis.pfad",
+@@ -4005,12 +4007,14 @@
+                         return Math.hypot(x - ax - t * vx, z - az - t * vz);
+                     };
+                     const [cx, cz] = S ? [S.ox, S.oz] : [p.x, p.z];
+-                    const jetzt = r._trittJetzt(), F = wm.tritt || {};
++                    // die Zellen des Felds: der Stand (`worldMeta.tritt`, die eigenen Tritte) und das Gedächtnis des Gangs der Orte
++                    // (`S.gang`, `_trittGewohnt`) — gezählt in der Stufe, die der Boden zeichnet (`_trittZahl`: die Summe)
++                    const F = new Set(Object.keys(wm.tritt || {}));
++                    for (const X of (r._bewohnerSiedlungen || new Map()).values()) for (const key of (X.gang && X.gangListe === X.liste ? X.gang.keys() : [])) F.add(key);
+                     let zellen = 0, auf = 0;
+-                    for (const key in F) {
+-                        const [n, t] = F[key];
+-                        if (!(A._trittStufe(n * Math.exp(-(jetzt - t) / TR.erholTage)) > 0)) continue;
++                    for (const key of F) {
+                         const [i, j] = key.split(",").map(Number);
++                        if (!(A._trittStufe(r._trittZahl((i + 0.5) * TR.zelleM, (j + 0.5) * TR.zelleM)) > 0)) continue;
+                         const x = (i + 0.5) * TR.zelleM, z = (j + 0.5) * TR.zelleM;
+                         if (Math.hypot(x - cx, z - cz) > o.R) continue;
+                         zellen++;
+@@ -4023,7 +4027,8 @@
+                     const wagen = (s.architectures || []).filter((e) => e && /^fahrzeug_/.test(e.type)).length;
+                     return {
+                         siedlung: S && S.key, abstand: Math.round(dS), leiber: S ? zahl(S) : 0, leiberAlle, wagen, linien: linien.length, nah,
+-                        zellen, auf, pct: zellen ? Math.round((1000 * auf) / zellen) / 10 : null, tage: Math.round((100 * (s.spielZeit || 0)) / r._kalender().tagS) / 100, saat: wm.seed,
++                        zellen, auf, pct: zellen ? Math.round((1000 * auf) / zellen) / 10 : null, uhr: Math.round((100 * (s.spielZeit || 0)) / r._kalender().tagS) / 100, gedaechtnis: TR.gedaechtnisTage || 0,
++                        tage: Math.round((100 * (s.spielZeit || 0)) / r._kalender().tagS + 100 * (TR.gedaechtnisTage || 0)) / 100, saat: wm.seed,
+                     };
+                 }
+                 await L.ort("stadt-voll", "third");
+@@ -4034,7 +4039,7 @@
+                     L.gemessen(2, { pfad_pct: z.pct, leiber: z.leiber }, {
+                         erzeugt: z.tage,
+                         welt: { pfad_zellen: z.zellen },
+-                        taeter: z.auf + " von " + z.zellen + " Pfad-Zellen binnen 400 m der Siedlung " + z.siedlung + " auf " + z.linien + " Geraden zwischen den Zielen ihrer " + z.leiber + " Bewohner (± " + z.nah + " m) · Welt-Uhr " + z.tage + " Spieltage",
++                        taeter: z.auf + " von " + z.zellen + " Pfad-Zellen binnen 400 m der Siedlung " + z.siedlung + " auf " + z.linien + " Geraden zwischen den Zielen ihrer " + z.leiber + " Bewohner (± " + z.nah + " m) · Gang der Leiber " + z.tage + " Spieltage (Welt-Uhr " + z.uhr + " + Gedächtnis des Gangs " + z.gedaechtnis + ", stamm/siedlung-wege.js `_trittGewohnt`)",
+                     })
+                 );
+                 const alle = z.leiberAlle + z.wagen;

@@ -74,7 +74,9 @@ class AnazhRealm_gelaende_boden {
         // der Zelle nicht, liest die Zelle die Ebene ihrer drei tragenden Ecken; vorher fiel die ganze Zelle (3,2 m² in Stufe 2).
         // Tragen ZWEI Ecken EINER Kante nicht (der Riss läuft längs der Raster-Linie — gate:koerper-stand K6b: 59 Punkte in zwei
         // Zellen an einem 30-cm-Riss), setzt die Zelle die Ebene der Nachbar-Zelle hinter ihrer tragenden Kante fort (je Ecke
-        // 2 · Kante − Nachbar); trägt auch die nicht, fehlt die Diagonale oder fehlen drei, bleibt die Zelle leer.
+        // 2 · Kante − Nachbar). Trägt auch die nicht, fehlt die Diagonale oder fehlen drei oder vier, liest die Zelle die Ebene der
+        // tragenden Punkte ihres Fensters (`_bodenZelleEbene`) — bis hier blieb sie leer, und der Leser antwortete null, wo das Netz
+        // zeichnet (gate:koerper-stand K6 in der CI: 5 von 22 597 Punkten der Stufen-Naht 0110, 1122, 2121).
         const luecken =
             (a > -Infinity ? 0 : 1) + (b > -Infinity ? 0 : 1) + (c > -Infinity ? 0 : 1) + (d > -Infinity ? 0 : 1);
         let traegt = luecken <= 1;
@@ -102,6 +104,10 @@ class AnazhRealm_gelaende_boden {
                 traegt = true;
             }
         }
+        if (!traegt && n > 0) {
+            const E = this._bodenZelleEbene(n, gx, gz, lod, [a, b, c, d]);
+            if (E) [a, b, c, d, traegt] = [E[0], E[1], E[2], E[3], true];
+        }
         const fu = x / h - gx;
         const fv = z / h - gz;
         let y = traegt ? (a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv : -Infinity;
@@ -121,6 +127,29 @@ class AnazhRealm_gelaende_boden {
                 traegt ? Math.hypot((b - a) * (1 - fv) + (d - c) * fv, (c - a) * (1 - fu) + (d - b) * fu) / h : 0
             );
         return y;
+    }
+    // DIE ZELLE OHNE TRAGENDE KANTE (wuerfel-1, der Leser des gezeichneten Bodens antwortet, wo das Netz zeichnet): fehlt der
+    // Zelle (gx, gz) der Stufe `lod` die Diagonale, fehlen drei oder vier Ecken oder fehlt der Nachbar hinter ihrer tragenden Kante,
+    // trägt die Ebene der kleinsten Quadrate über ALLEN tragenden Rasterpunkten ihres Fensters (4 × 4 um die Zelle, dieselben Karten
+    // der Lesung, `_bodenFlaeche`) die fehlenden Ecken; die tragenden bleiben, wie die Karte sie zeichnet. `ecken` = [a, b, c, d]
+    // (−Infinity ohne Karte) → die vier Ecken, oder null, wenn weniger als drei Punkte nicht auf einer Linie tragen (dort zeichnet
+    // kein Netz: der Leser bleibt null). Kosten: 16 Punkte, nur an der Zelle im Riss der Netze.
+    _bodenZelleEbene(n, gx, gz, lod, ecken) {
+        let [s, su, sv, suu, svv, suv, sy, suy, svy] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        for (let j = -1; j <= 2; j++)
+            for (let i = -1; i <= 2; i++) {
+                const y =
+                    i >= 0 && i <= 1 && j >= 0 && j <= 1 ? ecken[i + 2 * j] : this._bodenFlaeche(n, gx + i, gz + j, lod);
+                if (!(y > -Infinity)) continue;
+                [s, su, sv, suu, svv, suv, sy, suy, svy] = [s + 1, su + i, sv + j, suu + i * i, svv + j * j, suv + i * j, sy + y, suy + i * y, svy + j * y]; // prettier-ignore
+            }
+        // die Normal-Gleichungen der Ebene y = p + q·i + r·j (Cramer)
+        const det = s * (suu * svv - suv * suv) - su * (su * svv - suv * sv) + sv * (su * suv - suu * sv);
+        if (!(s >= 3) || !(Math.abs(det) > 1e-9)) return null;
+        const p = (sy * (suu * svv - suv * suv) - su * (suy * svv - suv * svy) + sv * (suy * suv - suu * svy)) / det;
+        const q = (s * (suy * svv - svy * suv) - sy * (su * svv - suv * sv) + sv * (su * svy - suy * sv)) / det;
+        const r = (s * (suu * svy - suv * suy) - su * (su * svy - suy * sv) + sy * (su * suv - suu * sv)) / det;
+        return ecken.map((y, k) => (y > -Infinity ? y : p + q * (k & 1) + r * (k >> 1)));
     }
     // DIE FLÄCHE AM RASTERPUNKT (w28-pop-treue): die oberste Fläche, die eine der `n` Karten der Lesung (`_bodenKarten`) am
     // Rasterpunkt (G, J) des Rasters der Stufe `c` trägt (Welt-Punkt G · Schritt/Teilung); −Infinity, wo keine trägt. Eine Karte
