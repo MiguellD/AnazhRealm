@@ -184,8 +184,8 @@ async function latenzProben(A, B, idA, { proben, taste, frist }) {
         await sleep(700); // der Leib kommt bei B zur Ruhe (Lockstep-Reserve), ehe die nächste Probe ihren Stand nimmt
     }
     const s = ms.slice().sort((a, b) => a - b);
-    const p95 = s.length ? s[Math.min(s.length - 1, Math.floor(0.95 * s.length))] : null;
-    return { proben: ms.map((x) => Math.round(x)), p95: p95 === null ? null : Math.round(p95), median: s.length ? Math.round(s[s.length >> 1]) : null, fehl };
+    const p95 = s.length ? rang(s, 0.95) : null;
+    return { proben: ms.map((x) => Math.round(x)), p95: p95 === null ? null : Math.round(p95), median: s.length ? Math.round(rang(s)) : null, fehl };
 }
 
 // die Spur der Welt aus den Schreib-Akten: je Edit Art, Radius, Ort und der Boden dort (wie diag-mp-sync `abdruck` (e))
