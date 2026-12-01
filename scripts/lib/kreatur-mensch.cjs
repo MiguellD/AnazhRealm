@@ -378,68 +378,6 @@ async function menschBuehnen() {
             const G = await stadtAm(ort, "bewohner");
             if (G.fehler) return G;
             const { S, da, nH, voll } = G;
-            let wartende = null;
-            if (!voll) {
-                // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): vor dem Tag, um 8,5 Uhr, baut die Probe die Enge
-                // nach, in der das alte Gesetz stand (Stadt, main e80f9c5d: kind #304883 um 8,76 Uhr 0,8 m vor wohnhaus #651003,
-                // Weg 33/40, Wahl 0/0; kind #619833 ruhte 1,2 m daneben — 2 Steckenbleiber). Der dem Auge nächste Gehende mit
-                // einem Bein ≥ 4 m, frei von jeder Wand 1 m beiderseits, liegt 60 s hinter seinem Tag (sein Vorrang); knapp zwei
-                // Kapseln vor ihm auf dem Bein (`vorM`) wartet ein anderer Gehender in seiner Frist (Weg, Tempo 0/0, `halte`, ohne
-                // Rückstand), daneben ruhen zwei ohne Weg — rechts 1,2 m, links 1,6 m quer (der Umweg links trägt, `umRandM`);
-                // das Auge steht 6 m neben dem Bein (der feinste Takt, `_creatureAnimDiv`). Soll: binnen 1 Spielminute ist er an
-                // ihm vorbei. Gemessen am vereinten Baum: mit dem Gesetz 0,44 Spielminuten, mit dem alten 4,96. Die Begegnung
-                // selbst kommt nur am Tag des Grunds (`_weltTag` folgt der Welt-Uhr): als Fenster des Täters von 5 bis 9 Uhr an
-                // einem anderen Tag 0 Steckenbleiber; in der offenen Gasse ohne die Ruhenden ging er mit beiden Gesetzen vorbei.
-                // Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz; gedeckt ERST, wenn die Szene steht (unten):
-                // die Vorgeschichte bis 8,5 Uhr ist die des Grunds — bis hier lief der Täter ab 4,5 Uhr mit, die Wege der Stadt kamen
-                // anders, und am Schnitt rollen-menge-2 fand die Szene keinen Gehenden (0 von 0: der Täter unsichtbar, nicht geheilt)
-                const [ab3, pm0, belegt] = [[], pm.clone(), new Set()];
-                await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
-                const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
-                const geher = S.liste.filter((b) => b.leib && !b.drinnen && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null); // prettier-ignore
-                const ruhend = S.liste.filter((o) => o.leib && !o.drinnen && !o.weg && o.da && o.ziel && !o.amSteuer && !o.kR && o.wagen == null && !o.platz); // prettier-ignore
-                geher.sort((u, v) => (u.dA2 ?? Infinity) - (v.dA2 ?? Infinity));
-                let z = null;
-                for (const a of ruhend.length >= 2 ? geher : []) {
-                    const [p, q] = [{ x: a.leib.position.x, z: a.leib.position.z }, a.weg[a.wi]];
-                    const L = Math.hypot(q.x - p.x, q.z - p.z);
-                    if (!(L >= 4) || r._bewohnerWand(p, q)) continue;
-                    const [dx, dz] = [(q.x - p.x) / L, (q.z - p.z) / L];
-                    const um = [0, 1, 2, 3].flatMap((s) => [-1, 1].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
-                    if (!um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue;
-                    const W = { x: p.x + dx * vorM, z: p.z + dz * vorM };
-                    const R = [1.2, -1.6].map((k) => ({ x: W.x + dz * k, z: W.z - dx * k }));
-                    const E = [6, -6, 8, -8].map((k) => ({ x: W.x - dz * k, z: W.z + dx * k })).find((P) => frei(P) && !r._bewohnerWand(W, P)); // prettier-ignore
-                    const w = geher.find((o) => o !== a && S.liste.every((x) => x === a || x === o || x.drinnen || !x.leib || ab(x.leib.position, W) > 3)); // prettier-ignore
-                    if (!w || !E || !R.every(frei)) continue;
-                    z = { a, w, p, d: [dx, dz], wegA: a.weg, zielUhr: [a.zielUhr, w.zielUhr], ruhen: ruhend.slice(0, 2).map((o) => [o, o.ziel.x, o.ziel.z]) }; // prettier-ignore
-                    w.leib.position.set(W.x, w.leib.position.y, W.z);
-                    Object.assign(w, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: w.weg[w.wi], bis: w.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
-                    a.zielUhr -= 60;
-                    z.ruhen.forEach(([o], i) => {
-                        [o.ziel.x, o.ziel.z, o.vx, o.vz] = [R[i].x, R[i].z, 0, 0];
-                        o.leib.position.set(R[i].x, o.leib.position.y, R[i].z);
-                        r._bewohnerRasterLage(S, o);
-                    });
-                    r._bewohnerRasterLage(S, w);
-                    pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
-                    break;
-                }
-                if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
-                const vorbei = () => z.a.weg !== z.wegA || (z.a.leib.position.x - z.p.x) * z.d[0] + (z.a.leib.position.z - z.p.z) * z.d[1] >= vorM + 1; // prettier-ignore
-                for (let i = 0; z && i < takte; i++) {
-                    takt(DT, { messen: () => {} });
-                    if (z.nach === undefined && vorbei()) z.nach = ((i + 1) * 6) / takte;
-                }
-                wartende = {
-                    n: z ? 1 : 0,
-                    stehen: z && !(z.nach <= 1) ? [`${wer(z.a)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : [], // prettier-ignore
-                };
-                if (z) [z.a.zielUhr, z.w.zielUhr, z.w.frist] = [...z.zielUhr, null];
-                if (z) for (const [o, x, zz] of z.ruhen) [o.ziel.x, o.ziel.z] = [x, zz];
-                for (const f of ab3) f();
-                pm.copy(pm0);
-            }
             const T = voll
                 ? [
                       ["bewohner-voll-starr", "_gaitTick", (alt) => (g, h, v, d, q) => alt.call(r, g, h, 0, 0, q)],
@@ -532,8 +470,6 @@ async function menschBuehnen() {
                 for (const f of ab2) f();
                 if (!taeter) sicht[undefined].stadt.rueckkehr = rueckkehr;
                 else if (hat("bewohner-platz-wartet")) sicht["bewohner-platz-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, rueckkehr } }; // prettier-ignore
-                if (!taeter) sicht[undefined].stadt.wartende = wartende;
-                else if (hat("bewohner-stadt-wartet")) sicht["bewohner-stadt-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, wartende } }; // prettier-ignore
                 // DIE WAHL AN DER FASSADE (`_bewohnerWahl`: erst die Wand, dann die Besten): nach dem Tag, um 9 Uhr, baut die Probe die
                 // Enge nach, in der das alte Gesetz stand (Stadt, main e80f9c5d: wohnhaus #431015 um 15,68 Uhr 0,3 m vor der Fassade von
                 // haus_italienisch #91693, die sechs Besten in der Wand — 2 Steckenbleiber). Am Haus, das dem Auge am nächsten liegt,
@@ -619,6 +555,73 @@ async function menschBuehnen() {
                 const fassade = await fassadeSzene();
                 if (!taeter) sicht[undefined].stadt.fassade = fassade;
                 else if (hat("bewohner-stadt-wandwahl")) sicht["bewohner-stadt-wandwahl"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, fassade } }; // prettier-ignore
+                // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): nach dem Tag, um 8,5 Uhr, baut die Probe die Enge nach,
+                // in der das alte Gesetz stand (Stadt, main e80f9c5d: kind #304883 um 8,76 Uhr 0,8 m vor wohnhaus #651003, Weg 33/40,
+                // Wahl 0/0; kind #619833 ruhte 1,2 m daneben — 2 Steckenbleiber). Die Szene trägt, wer bis 8,8 Uhr dasselbe Ziel hat
+                // und keine Runde geht (`_bewohnerSoll`, wie an der Fassade), der dem Auge nächste zuerst: von seinem Stand führt sein
+                // Bein 6 m in die erste der acht Richtungen (die seines Wegs zuerst), deren Gasse 2 m beiderseits frei von jeder Wand
+                // ist und in der binnen 4 m kein anderer steht; er liegt 60 s hinter seinem Tag (sein Vorrang, gedeckelt vom Rest des
+                // Beins). Knapp zwei Kapseln vor ihm auf dem Bein (`vorM`) wartet ein zweiter Gehender in seiner Frist (Weg, Tempo 0/0,
+                // `halte`, ohne Rückstand), zwei weitere ruhen ohne Weg daneben — rechts 1,2 m, links 1,6 m quer (der Umweg links
+                // trägt, `umRandM`); das Auge steht 6 m neben dem Bein (der feinste Takt, `_creatureAnimDiv`). Soll: binnen 1
+                // Spielminute (2,5 s) ist er 1 m an ihm vorbei — der Umweg misst ~2,3 m, frei gegangen bei 0,97–1,65 m/s (Weidmann
+                // 1993) 1,4–2,4 s. Bis hier stand die Szene vor dem Tag und baute auf zwei, die gerade ruhten, und einen Gehenden mit
+                // freiem Bein: im Lauf der Täter (alle in EINEM Lauf, die Stadt ist eine andere) fand sie am Schnitt rollen-menge-2
+                // keinen — 0 von 0, der Täter unsichtbar, nicht geheilt. Am Grund dort: mit dem Gesetz 0,44 Spielminuten, mit dem
+                // alten 4,96. Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz; gedeckt, wenn die Szene steht
+                const wartetSzene = async () => {
+                    const [ab3, pm0, wegM] = [[], pm.clone(), 6];
+                    await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
+                    const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
+                    const h0 = s.timeOfDay * 24;
+                    const bleibt = (b) => b.akt !== "streife" && b.ziel && [0.15, 0.3].every((d) => ((q) => q && ab(q, b.ziel) < 0.01)(r._bewohnerSoll(b, (h0 + d) % 24).ziel)); // prettier-ignore
+                    const geher = S.liste.filter((b) => b.leib && !b.drinnen && !b.drinnenSoll && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null && bleibt(b)); // prettier-ignore
+                    geher.sort((u, v) => (u.dA2 ?? Infinity) - (v.dA2 ?? Infinity));
+                    let z = null;
+                    for (const a of geher.length >= 4 ? geher : []) {
+                        const p = { x: a.leib.position.x, z: a.leib.position.z };
+                        const w0 = ((q) => Math.atan2(q.z - p.z, q.x - p.x))(a.weg[a.wi]);
+                        for (let k = 0; !z && k < 8; k++) {
+                            const [dx, dz] = [Math.cos(w0 + (k * Math.PI) / 4), Math.sin(w0 + (k * Math.PI) / 4)];
+                            const Q = { x: p.x + dx * wegM, z: p.z + dz * wegM };
+                            const um = [0, 1, 2, 3, 4, 5, 6].flatMap((s) => [-2, -1, 1, 2].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
+                            if (!frei(Q) || r._bewohnerWand(p, Q) || !um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue; // prettier-ignore
+                            const W = { x: p.x + dx * vorM, z: p.z + dz * vorM };
+                            const R = [1.2, -1.6].map((k) => ({ x: W.x + dz * k, z: W.z - dx * k }));
+                            const E = [6, -6, 8, -8].map((k) => ({ x: W.x - dz * k, z: W.z + dx * k })).find((P) => frei(P) && !r._bewohnerWand(W, P)); // prettier-ignore
+                            const [w, r1, r2] = geher.filter((o) => o !== a);
+                            const leer = S.liste.every((x) => [a, w, r1, r2].includes(x) || x.drinnen || !x.leib || ab(x.leib.position, W) > 4); // prettier-ignore
+                            if (!E || !leer) continue;
+                            const halt = ["weg", "wi", "linie", "wegRest", "wegRestAb", "zielUhr", "frist", "da", "gegangen", "tempoJetzt", "vx", "vz"]; // prettier-ignore
+                            z = { a, w, p, d: [dx, dz], alt: [a, w, r1, r2].map((x) => [x, Object.fromEntries(halt.map((k) => [k, x[k]]))]) }; // prettier-ignore
+                            a.leib.position.set(p.x, a.leib.position.y, p.z);
+                            Object.assign(a, { weg: [Q], wi: 0, linie: { ...p }, wegRestAb: new Float64Array(1), wegRest: wegM, zielUhr: a.uhr - 60, gegangen: 0, frist: null, da: false, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                            w.leib.position.set(W.x, w.leib.position.y, W.z);
+                            Object.assign(w, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: w.weg[w.wi], bis: w.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
+                            [r1, r2].forEach((o, i) => {
+                                o.leib.position.set(R[i].x, o.leib.position.y, R[i].z);
+                                Object.assign(o, { weg: null, wi: null, wegRestAb: null, wegRest: null, frist: null, da: true, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                            });
+                            [a, w, r1, r2].forEach((x) => r._bewohnerRasterLage(S, x));
+                            pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
+                        }
+                        if (z) break;
+                    }
+                    if (z && hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
+                    const vor = () => (z.a.leib.position.x - z.p.x) * z.d[0] + (z.a.leib.position.z - z.p.z) * z.d[1];
+                    for (let i = 0; z && i < takte; i++) {
+                        takt(DT, { messen: () => {} });
+                        if (z.nach === undefined && vor() >= vorM + 1) z.nach = ((i + 1) * 6) / takte;
+                    }
+                    const stehen = z && !(z.nach <= 1) ? [`${wer(z.a)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : []; // prettier-ignore
+                    if (z) for (const [x, alt] of z.alt) Object.assign(x, alt);
+                    for (const f of ab3) f();
+                    pm.copy(pm0);
+                    return { n: z ? 1 : 0, stehen };
+                };
+                const wartende = await wartetSzene();
+                if (!taeter) sicht[undefined].stadt.wartende = wartende;
+                else if (hat("bewohner-stadt-wartet")) sicht["bewohner-stadt-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, wartende } }; // prettier-ignore
             }
             return taeter ? null : sicht[undefined].stadt;
         };
