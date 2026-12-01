@@ -28,7 +28,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { probeBefehl, SAATEN } = require("./sitzung-seite.js");
-const { netzMitschnitt } = require("./g6.js"); // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
+const { netzMitschnitt } = require("./g6.js");
+const ZUGANG = require("./g5.js").zugang; // die EINE Farbsicht-Messung (g5.js zugangFarbe · zugangGrenzen) — same.preis.zugang S2 an echter GPU // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
 const AUGE = require("./auge-klasse.cjs");
 const { FAECHER } = require("./faecher.js"); // der Fächer (M4: der Richter ist selbst eine Adresse) — same.massstab.spanne S1–S4
 
@@ -1388,7 +1389,8 @@ LEITERN.push(
                 });
                 await L.je(2, async () => {
                     if (v.vol < P.sprossen[2].umfang.verlangt) return L.umfang(2, v.vol, "binnen 128 m liegt " + v.vol + " m³ gezeichnetes Wasser");
-                    L.leser(2, "Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`)", v.vol);
+                    // BEFUND (Mess-Welle 30.11.): das Spiel führt Front und Tempo eines Schwalls nicht — nicht gebaut, der Täter beim Namen
+                    L.leser(2, "nicht gebaut: Täter stamm/wasser-zellen.js `_tickWaterCA` — das Zellen-Wasser trägt keinen Impuls, weder Front noch Tempo eines Schwalls (stamm/wasser-zellen.js:1641)", v.vol);
                 });
                 await L.je(3, async () => {
                     if (v.vol < P.sprossen[3].umfang.verlangt) return L.umfang(3, v.vol, "binnen 128 m liegt " + v.vol + " m³ gezeichnetes Wasser");
@@ -1691,7 +1693,8 @@ LEITERN.push(
                 const z = await L.ev("return (" + zaehlen + ")(r);", 30);
                 L.zeile("was sich in der Welt verformen könnte: " + JSON.stringify(z));
                 L.preisPose("wiese", "ego");
-                await L.je(2, async () => L.leser(2, "Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält " + z.fahnen + " Pläne mit Tuch und " + z.bruecken + " Brücken, kein Leser einer Phase oder eines Durchhangs"));
+                // S2 BEFUND (Mess-Welle 30.11.): das Spiel führt weder eine Fahne im Wind noch eine Brücke — der Umfang ist nicht erzeugbar
+                await L.je(2, async () => L.leser(2, "Umfang nicht erzeugbar (der Umfang „Tuch und Hängebrücke“ trägt keine Zahl): Täter stamm/koerper-fahrt.js `_tuchTakt` — der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160), die Welt hält " + z.fahnen + " Pläne mit Tuch und " + z.bruecken + " Brücken: keine Phase im Wind, kein Durchhang"));
                 await L.je(3, async () => L.leser(3, "Knautschen: der Stoß ändert nur das Tempo des Wagens, keine bleibende Form (stamm/koerper-fahrt.js:1575 `_wagenSchritt`) — " + z.wagen + " Wagen in der Welt"));
                 await L.je(4, async () => L.leser(4, "Spur im Boden: der Tritt der Leiber mindert nur Büschel, kein Rad und kein Fuß drückt den Boden ein (stamm/siedlung-wege.js:1638 `_trittDerLeiber`)"));
                 await L.je(5, async () => L.umfang(5, z.schuett, "die Welt trägt " + z.schuett + " m³ Schüttgut (Erde, Sand, Kies, Schnee) als freien Körper — das Feld ist starr"));
@@ -2085,7 +2088,8 @@ LEITERN.push(
                     if (d.gemessen < v) return L.umfang(2, d.gemessen, "nur " + d.gemessen + " von " + v + " Ladungen verschiedener Energie tragen einen Schadensradius (" + je + ")");
                     L.gemessen(2, { radius_abw_pct: d.radius_abw_pct }, { erzeugt: d.gemessen, welt: { gebrochen: d.gebrochen }, taeter: "SCHADENSRADIUS gegen ∛W (die Welt: R ∝ W^" + d.hoch + "): " + je });
                 });
-                await L.je(3, async () => L.leser(3, "Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage " + z.nassTage + ") — kein Leser der Nässe am See gegen die Wüste"));
+                // S3 BEFUND (Mess-Welle 30.11.): das Spiel führt die Nässe nicht je Ort — nicht gebaut, der Täter beim Namen
+                await L.je(3, async () => L.leser(3, "nicht gebaut: Täter stamm/bild-himmel.js `_naesseTakt` — die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060, worldMeta.nassTage " + z.nassTage + "), keine Nässe je Ort: der See rostet wie die Wüste"));
                 await L.je(4, async () => L.leser(4, "Verhüttung: kein Ofen-Gesetz liest eine erreichte Temperatur, die Stoff-Tafel trägt " + z.erz.length + " Erz-Zeilen von " + z.zeilen + " (stamm/bau-vorlagen.js:1619)"));
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält einen Planeten (" + z.saat + ")"));
                 // S5 DIE SAATEN (H.seite.SAATEN, sitzung-seite.js): je Saat der Satz „neue welt saat <s>“, die Welt wechselt am Ort; je Saat
@@ -2454,7 +2458,8 @@ LEITERN.push(
                     if (t.fehler) throw new Error(t.fehler);
                     L.gemessen(3, { tauch_abw_pct: t.tauch_abw_pct }, { welt: { tauch_m: t.holz.tiefe }, taeter: "Holz " + t.holz.tiefe + " m gegen " + t.holz.soll + " m, Eis " + t.eis.tiefe + " m gegen " + t.eis.soll + " m am See " + t.ort.x + "/" + t.ort.z + " (Säule " + t.ort.saeule + " m) — der Auftrieb des Lösers (stamm/koerper-frei.js `_freiAuftrieb`, `_freiWasserPacken`)" });
                 });
-                await L.je(4, async () => L.leser(4, "Auftrieb am Flügel: kein Gesetz des Auftriebs — " + ohneLuft));
+                // S4 BEFUND (Mess-Welle 30.11.): das Spiel führt keinen Auftrieb am Flügel — nicht gebaut, der Täter beim Namen
+                await L.je(4, async () => L.leser(4, "nicht gebaut: Täter stamm/koerper-frei.js `_freiSchritt` — kein Gesetz des Auftriebs am Flügel, keine Mindestfahrt, kein Abriss; " + ohneLuft));
                 await L.je(5, async () => L.leser(5, "Wind am Körper: der Löser liest das EINE Wind-Feld nicht (stamm/stoff-material.js:233 `_windAt`) — " + ohneLuft));
                 const saat = await L.ev("return r.state.worldMeta && r.state.worldMeta.seed;", 20);
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält einen Planeten (Saat " + saat + ")"));
@@ -3280,7 +3285,19 @@ LEITERN.push(
                     3: "Horizont-Absenkung aus 10 km: " + flug + ", nicht auf 10 km — und die Welt ist eben: das Fern-Gelände trägt keine Krümmung (FERN_RING, stamm/gelaende-fern.js:460)",
                     4: "Flug Boden → Orbit → Boden: kein Orbit — " + flug + ", das Gelände ist eben (FERN_RING, stamm/gelaende-fern.js:460), der Planet hat keine andere Seite",
                 };
-                for (const nr of [2, 3, 4]) await L.je(nr, async () => L.leser(nr, grund[nr] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen));
+                // S2 DER LESER (Mess-Welle 30.11.): die kleinste Bildbreite, die die Welt-Kamera zeigt — ihre nahe Ebene (state.camera.near,
+                // die Kamera des Bilds, stamm/dirigent-ankunft.js:468) mal 2·tan(hfov/2) des Schusses — gegen das Soll „Spanne 1 cm → 1 km“
+                await L.je(2, async () => {
+                    if (!(nahe > 0) || F.fehlt) return L.leser(2, grund[2] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen);
+                    const nahCm = Math.round(100000 * nahe * 2 * Math.tan(hfov / 2)) / 1000;
+                    L.gemessen(2, { nah_cm: nahCm }, {
+                        erzeugt: R.gemessen,
+                        welt: { auge_m: F.auge_m },
+                        taeter: "die kleinste Bildbreite der Welt-Kamera " + nahCm + " cm — Täter stamm/dirigent-ankunft.js:468 state.camera.near " + nahe + " m (1 cm verlangt " + cm.toExponential(2) + " m Abstand) · " + in20,
+                        beleg: R.akte.slice(0, 300),
+                    });
+                });
+                for (const nr of [3, 4]) await L.je(nr, async () => L.leser(nr, grund[nr] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen));
             },
         })
     );
@@ -3371,7 +3388,8 @@ LEITERN.push(
                 await L.je(2, async () => nahe(2, 0.5, "50 cm") || (await schuss(2, 0.5, { erzeugt: 1 })));
                 await L.je(3, async () => nahe(3, 0.1, "10 cm") || (await schuss(3, 0.1)));
                 await L.je(4, async () => nahe(4, 0.01, "1 cm") || (await schuss(4, 0.01)));
-                await L.je(5, async () => L.leser(5, "Korngröße am Ufer: die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, Tafel SI stamm/bau-vorlagen.js:1619), kein Leser sortiert Korn nach dem Fluss"));
+                // S5 BEFUND (Mess-Welle 30.11.): das Spiel führt keine Korngröße je Ort — nicht gebaut, der Täter beim Namen
+                await L.je(5, async () => L.leser(5, "nicht gebaut: Täter stamm/bau-vorlagen.js Tafel SI — die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, stamm/bau-vorlagen.js:1619), der Fluss sortiert kein Korn: jedes Ufer trägt dieselbe Klasse"));
                 await L.je(7, async () => nahe(7, 1e-5, "10 µm") || (await schuss(7, 1e-5)));
                 // S6 DIE SAATEN (H.seite.SAATEN, sitzung-seite.js): je Planeten-Saat der Satz „neue welt saat <s>“, die Welt wechselt am Ort;
                 // je Saat die nahe Ebene der Welt-Kamera — der Makro-Vergleich verlangt 0,1 mm Bildbreite. Zuletzt, der Heimweg samt dem
@@ -4462,7 +4480,8 @@ LEITERN.push(
                 const n = Object.values(arten).reduce((s, x) => s + x, 0);
                 L.zeile("Eingabe der Seite: Hörer " + (hoerer ? JSON.stringify(hoerer) : hoererFehlt) + " · " + JSON.stringify(w) + " · Arten " + JSON.stringify(arten));
                 await L.je(2, async () =>
-                    L.leser(2, "INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe; die Belegung trägt " + w.padAktionen + " von " + w.aktionen + " Aktionen am Pad")
+                    // BEFUND (Mess-Welle 30.11.): das Spiel führt die Zeit einer Pad-Eingabe nicht — nicht gebaut, der Täter beim Namen
+                    L.leser(2, "nicht gebaut: Täter stamm/koerper-bewegung.js `_eingabeTakt` — die Knopf-Kante des Pads (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe, also kein INP über das Gamepad (die Latenz-Linse hört keydown · keyup · mousedown, scripts/lib/haenger-linse.cjs:1225); die Belegung trägt " + w.padAktionen + " von " + w.aktionen + " Aktionen am Pad")
                 );
                 await L.je(3, async () =>
                     L.leser(
@@ -4539,10 +4558,11 @@ LEITERN.push(
     LEITERN.push(
         leiter({
             leiter: "same.preis.zugang",
-            sek: 15,
+            sek: 30,
             pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
             welt: [{ wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" }],
             bestehend: [1],
+            seite: { ZUGANG_FARBE: ZUGANG.zugangFarbe, ZUGANG_GRENZEN: ZUGANG.zugangGrenzen, ZUGANG_TAFEL: JSON.stringify({ klassen: ZUGANG.ZUGANG_KLASSEN, sim: ZUGANG.MACHADO_DEUTAN, n: ZUGANG.ZUGANG_GRENZE_N }) },
             sprossen: {
                 2: {
                     soll: [
@@ -4589,9 +4609,23 @@ LEITERN.push(
                     blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                 };
                 const n = Object.values(profile).reduce((s, x) => s + x, 0);
-                await L.je(2, async () =>
-                    L.leser(2, "ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (" + w.arten.join(" · ") + ") und " + w.zeilen + " Zeilen der Untertitel-Tafel")
-                );
+                // S2 DER LESER (Mess-Welle 30.11.): dieselbe Messung wie spielgang.K4#2 (g5.js zugangFarbe in der Seite, zugangGrenzen in node —
+                // EINE Quelle, hier an der echten GPU der Sitzung): das Ausgabe-Bild unter der Wahl „deuteranopie“, durch die Machado-Simulation
+                // gesehen, min ΔE der Klassen-Grenzen mit ≥ ZUGANG_GRENZE_N Pixeln je Seite; die Kosten der Wahl je Bild misst die Probe nicht
+                await L.je(2, async () => {
+                    if (!w.zugang) return L.leser(2, "kein state.zugang in der Sitzung (stamm/dirigent-kern.js:796) — die Wahl der Farbsicht fehlt dem Stand");
+                    const Z = H.seite.ZUGANG_TAFEL;
+                    const f = await L.ev("return await (" + H.seite.ZUGANG_FARBE + ")(r, T, " + JSON.stringify(Z.klassen) + ");", 25);
+                    const G = Object.fromEntries(f.gruppen.map((k) => [k, "^" + k + "$"]));
+                    const g = H.seite.ZUGANG_GRENZEN(new Uint8Array(Buffer.from(f.deutan, "base64")), Buffer.from(f.teil, "base64"), f.gruppen, f.W, f.H, G, Z.sim).filter((x) => x.n >= Z.n);
+                    L.zeile("zugang S2 Grenzen unter Deuteranopie: " + JSON.stringify(g) + " · Objekte " + JSON.stringify(f.objekte));
+                    if (!g.length) return L.leser(2, "keine Klassen-Grenze mit ≥ " + Z.n + " Pixeln im Ausgabe-Bild " + f.W + "×" + f.H + " (Gruppen " + f.gruppen.join("/") + ", Objekte " + f.objekte.join("/") + ")");
+                    const min = g.reduce((m, x) => (x.dE < m.dE ? x : m));
+                    L.gemessen(2, { delta_e_min: min.dE, kosten_ms: null }, {
+                        welt: { grenzen: g.length },
+                        taeter: "ΔE min " + min.dE + " an " + min.grenze + " (" + g.length + " Grenzen, " + f.W + "×" + f.H + ", Wahl deuteranopie unter Machado) — die Farbsicht stamm/bild-kosten.js; die Kosten der Wahl je Bild ungemessen · Wahl " + w.arten.join(" · ") + " · " + w.zeilen + " Zeilen der Untertitel-Tafel",
+                    });
+                });
                 await L.je(3, async () =>
                     L.leser(3, "Ein-Hand: die Belegung trägt " + w.tasten + " Tasten für " + w.aktionen + " Aktionen (stamm/werkstatt-bauen.js:3615), die Zugangs-Wahl (" + z.join(" · ") + ", stamm/dirigent-kern.js:796) kennt kein Ein-Hand-Profil und keine Hilfe des Ziels; kein Läufer des v1-Pfads mit halbierter Tastenmenge (scripts/diag-v1-pfad.cjs:1 headless)")
                 );
