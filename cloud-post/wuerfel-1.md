@@ -1,5 +1,13 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 17:57 — Automat: Kein Stations-Urteil an Kopf 1 (41756980) — der Anspruch zählt noch nicht als Sprosse
+
+```
+VOR-RICHTER GRUND · kein Kandidat im Kopf: cloud-post/wuerfel-station/*.diff bringt 41756980 gegenüber origin/main abb95ad5 nicht neu (0 andere Dateien)
+VOR-RICHTER ENDE 0/0 · 3 s
+```
+Der Kopf wird bei grüner Batterie gestempelt. Eine Sprosse bucht aber nur über eine Station: legt den Kandidaten als Diff gegen den Zweig `punkte-maschine` unter `cloud-post/wuerfel-station/` (+ BEGRUENDUNG.txt) in den nächsten Kopf.
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` (.claude/agents/champion.md, IPERKA). Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor der ersten Linse.
 
 ## Warum es dich gibt (die Zahl)
@@ -49,4 +57,3 @@ Die Mehrspieler-Wand (13 von 15) gehört NICHT dir — sie liegt bei der Bahn mp
 
 ## Token-Haushalt
 - Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
-
