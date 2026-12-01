@@ -159,3 +159,12 @@ Ungelesen vom Koordinator, direkt aus dem Job 142631335463. Stand der Schritt am
 - `❌ gate:haus-welt ROT (2)`
 - `##[error]Process completed with exit code 1.`
 - `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
+## 1.12. 14:52 — Automat: ROT an Kopf 2 (2f40f8cf), voll 14/18 — Die Kreatur-Linse Teil 1
+
+Ungelesen vom Koordinator, direkt aus dem Job 142631335557. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ bewohner  {"alsLeib":5,"schmiede10":1,"schmiede2":0,"tagTakt":0,"haeuser":17,"sollSumme":89,"leiber":89,"quote":1,"leer":[],"leerN":0,"imBlick":{"ego":16,"third":16},"nahLeiber":20,"planGleich":true,"trefferMin":0.992,"unter":[],"unterN":0,"stationen":1,"satzGang":{"schlupf":0.043,"wegLeib":584.5},"koennen":{"bezug":0.992,"bezugN":54,"bezugTol":0.054,"n":89,"ohne":0,"wer":[],"geher":25,"rho":0.943,"haelften":1.316,"cv":0.151},"daheimWerk":{"n":27,"falsch`
+- `❌ SELBST-TEST ROT — 0 Täter unsichtbar oder nicht beim Namen genannt, 1 Probe(n) im Grund verletzt.`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 14/18: ROT — „Die Kreatur-Linse Teil 1“`
