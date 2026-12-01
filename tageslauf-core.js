@@ -21,7 +21,7 @@
 
     // DIE QUELLEN (jede Zahl unten zitiert eine von ihnen beim Schlüssel)
     const QUELLEN = Object.freeze({
-        atus2025: "U.S. Bureau of Labor Statistics, American Time Use Survey 2025, Table A-2A (Menschen ab 15 J, Werktage ↔ Wochenenden und Feiertage: Stunden je Kopf, Anteil der Ausübenden je Tag, Stunden je Ausübendem)", // prettier-ignore
+        atus2025: "U.S. Bureau of Labor Statistics, American Time Use Survey 2025, Table A-2A und Table 4 (Erwerbstätige an Tagen mit Arbeit) (Menschen ab 15 J, Werktage ↔ Wochenenden und Feiertage: Stunden je Kopf, Anteil der Ausübenden je Tag, Stunden je Ausübendem)", // prettier-ignore
         hm2007: "M. Huberman, C. Minns, The times they are not changin': Days and hours of work in Old and New Worlds, 1870–2000, Explorations in Economic History 44 (2007) 538–567: Table 1 (Wochenstunden), Table 2 (Urlaub und Feiertage), Table 3 (Jahresstunden)", // prettier-ignore
         voth2001: "H.-J. Voth, The Longest Years: New Estimates of Labor Input in England, 1760–1830, Journal of Economic History 61 (2001), Table 5 (Jahresstunden 1760 2 576 · 1800 3 328 · 1830 3 356)", // prettier-ignore
         ilo1919: "ILO Hours of Work (Industry) Convention 1919 (C001): 8 Stunden am Tag, 48 in der Woche — die Woche aus 6 Werktagen", // prettier-ignore
@@ -56,6 +56,9 @@
         }),
         // der Weg (18) je Kopf: Σ der Wege aller Kategorien der Tafel (Werktag 1,01 h, Ruhetag 0,98 h)
         wegH: Object.freeze([1.01, 0.98]),
+        // DER TAG DES ERWERBSTÄTIGEN (ATUS 2025 Table 4, Erwerbstätige ab 15 J, Tage mit Arbeit): an einem Werktag arbeiten 80,5 %
+        // von ihnen (8,02 h), an einem Ruhetag 30,3 % (5,41 h) — wer nicht arbeitet, hat Urlaub, ist krank, arbeitet Teilzeit
+        erwerb: Object.freeze({ anteil: Object.freeze([0.805, 0.303]), h: Object.freeze([8.02, 5.41]) }),
     });
 
     // DIE WOCHE DER ARBEIT JE REGION (Huberman–Minns 2007, Table 1 · 2 · 3 — die Vollzeit der Arbeiter der Produktion): je Land die
@@ -96,7 +99,7 @@
         antikFernost: "antik und fernost tragen keine Reihe: sie lesen die Vorindustrie Englands 1760 (Voth) — ANGENOMMEN, mensch.geist.tag#7", // prettier-ignore
         epochenTafel: "die Anteile und Stunden außer der Arbeit sind die Gegenwart (ATUS 2025) in jedem Jahr — mensch.geist.tag#5",
         tageslaenge: "der Rhythmus über die Länge des Tags fremder Welten — mensch.geist.tag#8",
-        erwerb: "wer am Werktag arbeitet: ATUS 2025 Table 4 — 80,5 % der Erwerbstätigen an einem Werktag (8,02 h), 30,3 % an einem Ruhetag (5,41 h); der Tag liest es noch nicht (jeder Erwerbstätige arbeitet jeden Werktag) — mensch.geist.tag#2 `05`", // prettier-ignore
+        erwerb: "die Erwerbsquote (wer überhaupt einen Erwerb hat): die Welt kennt keinen Erwachsenen ohne Werk außer im Ruhestand; der Ruhetag-Erwerb (30,3 %) trägt bis dahin die Rolle (`regenfest`, `tat`, `durch`) — mensch.geist.tag#2 `05`", // prettier-ignore
         bildung: "die Schule und das Lernen der Erwachsenen (06): kein Akt des Tags trägt sie — mensch.geist.tag#2 `06`",
     });
 
@@ -200,7 +203,7 @@
                 h: Object.freeze(k === "05" ? [A.tagH, h[1] * (A.tagH / G["05"].h[0])] : h.slice()),
             });
         }
-        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat) });
+        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat), erwerb: GEGENWART.erwerb });
         _tafeln.set(schl, T);
         return T;
     }
