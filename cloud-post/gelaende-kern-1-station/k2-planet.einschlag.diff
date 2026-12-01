@@ -1,0 +1,91 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+@@ -2342,24 +2342,77 @@
+                     if (!b) break;
+                     [x, z, h0] = b;
+                 }
++                // DIE SENKEN DES FENSTERS (Kandidat gelaende-kern-1, 1.12.): der Abstieg in Schritten von 80 m springt über jeden Napf unter
++                // ~160 m und endet in der Talsohle der Entwässerung (Heimat, Kandidat ohne Fenster: 144 Senken, 1 Napf). Dazu jede
++                // geschlossene Senke im Fenster ±1 500 m um den Ort (Raster 40 m: tiefer als die 8 Nachbarn und als der Ring 80 m um sie);
++                // geprüft wird die Senke des Abstiegs und die 6 am tiefsten geschlossenen des Fensters, gewählt der erste Napf nach Schluss-Tiefe
++                const sk = [], N = 76, G = 40, roh = new Float64Array(N * N);
++                for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) roh[i + N * j] = h(x0 + (i - (N - 1) / 2) * G, z0 + (j - (N - 1) / 2) * G);
++                for (let j = 1; j < N - 1; j++)
++                    for (let i = 1; i < N - 1; i++) {
++                        const v = roh[i + N * j];
++                        let tief = true;
++                        for (let dj = -1; dj <= 1 && tief; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && roh[i + di + N * (j + dj)] <= v) { tief = false; break; }
++                        if (!tief) continue;
++                        const sx = x0 + (i - (N - 1) / 2) * G, sz = z0 + (j - (N - 1) / 2) * G;
++                        let schluss = Infinity;
++                        for (let q = 0; q < 16; q++) schluss = Math.min(schluss, h(sx + 80 * Math.cos((q * Math.PI) / 8), sz + 80 * Math.sin((q * Math.PI) / 8)) - v);
++                        if (schluss > 0 && v >= W.wl) sk.push([sx, sz, v, schluss]);
++                    }
++                sk.sort((p, q) => q[3] - p[3]);
++                const senken = [[x, z, h0, Infinity]].concat(sk.slice(0, 6));
++                // DER KAMM (Kandidat gelaende-kern-1, 1.12.): der Rand steht, wo die Ring-Mitte über R ihr Maximum hat — gesucht auf
++                // Sechzehntel-Oktaven zwischen dem kleinsten und dem größten Radius der Tafel; je Richtung der Kamm selbst (das Maximum
++                // der Höhe auf dem Strahl 0,5–1,5 R, Schritt R/32), Tiefe = Kamm-Mitte − Senke, Durchmesser = 2 × Kamm-Radius. Bis hier
++                // lagen die Ringe nur auf den sechs Oktaven der Tafel: ein Napf zwischen zwei Oktaven wurde innen am Hang (Tiefe zu
++                // klein) oder außen im Auswurf (kein Rand) gemessen — d/D fiel systematisch um 15–30 % zu tief
++                const pruefe = (x, z, h0) => {
++                const ringAn = (R) => {
++                    const ring = [];
++                    for (let q = 0; q < 16; q++) ring.push(h(x + R * Math.cos((q * Math.PI) / 8), z + R * Math.sin((q * Math.PI) / 8)));
++                    return { R, ring, m: ring.reduce((u, v) => u + v, 0) / 16 };
++                };
++                const rMin = Math.min(...mit.radien), rMax = Math.max(...mit.radien), mitte = [];
++                for (let R = rMin; R <= rMax * 1.0001; R *= Math.pow(2, 1 / 16)) mitte.push(ringAn(R));
+                 let best = null;
+-                for (const R of mit.radien) {
+-                    const ring = [], aussen = [], prof = [[], [], []];
++                for (let j = 1; j < mitte.length - 1; j++) {
++                    const A = mitte[j];
++                    if (!(A.m >= mitte[j - 1].m && A.m >= mitte[j + 1].m)) continue;
++                    const R = A.R, aussen = [], kamm = [];
+                     for (let q = 0; q < 16; q++) {
+-                        const w = (q * Math.PI) / 8, c = Math.cos(w), s = Math.sin(w);
+-                        ring.push(h(x + R * c, z + R * s));
++                        const c = Math.cos((q * Math.PI) / 8), s = Math.sin((q * Math.PI) / 8);
+                         aussen.push(h(x + 1.6 * R * c, z + 1.6 * R * s));
+-                        [0.25, 0.5, 0.75].forEach((f, j) => prof[j].push(h(x + f * R * c, z + f * R * s)));
++                        let bh = -Infinity, br = R;
++                        for (let rr = 0.5 * R; rr <= 1.5 * R; rr += R / 32) {
++                            const v = h(x + rr * c, z + rr * s);
++                            if (v > bh) [bh, br] = [v, rr];
++                        }
++                        kamm.push([bh, br, c, s]);
+                     }
+-                    const d = ring.reduce((u, v) => u + v, 0) / 16 - h0;
+-                    const rand = ring.every((v, q) => v > h0 && v > aussen[q]);
+-                    const dD = d / (2 * R);
++                    const kH = kamm.reduce((u, v) => u + v[0], 0) / 16, kR = kamm.reduce((u, v) => u + v[1], 0) / 16;
++                    const d = kH - h0;
++                    const rand = A.ring.every((v, q) => v > h0 && v > aussen[q]);
++                    const dD = d / (2 * kR);
+                     if (rand && dD >= mit.dDmin && (!best || dD > best.dD)) {
+-                        const abw = [0.25, 0.5, 0.75].map((f, j) => Math.abs((prof[j].reduce((u, v) => u + v, 0) / 16 - h0) / d - f * f));
+-                        best = { R, dD, profilAbw: (100 * abw.reduce((u, v) => u + v, 0)) / 3 };
++                        const abw = [0.25, 0.5, 0.75].map((f) => {
++                            let m = 0;
++                            for (const [, , c, s] of kamm) m += h(x + f * kR * c, z + f * kR * s);
++                            return Math.abs((m / 16 - h0) / d - f * f);
++                        });
++                        best = { R: kR, dD, profilAbw: (100 * abw.reduce((u, v) => u + v, 0)) / 3 };
++                    }
++                }
++                return best;
++                };
++                let best = null;
++                for (const [sx, sz, sh] of senken) {
++                    best = pruefe(sx, sz, sh);
++                    if (best) {
++                        [x, z, h0] = [sx, sz, sh];
++                        break;
+                     }
+                 }
+-                return { saat: W.saat, senke: true, napf: !!best, dD: best ? best.dD : null, profilAbw: best ? best.profilAbw : null, radiusM: best ? best.R : null, x: Math.round(x), z: Math.round(z), hM: Math.round(h0 * 10) / 10, unterWasser: h0 < W.wl, rufe };
++                return { saat: W.saat, senke: true, senkenFenster: sk.length, napf: !!best, dD: best ? best.dD : null, profilAbw: best ? best.profilAbw : null, radiusM: best ? best.R : null, x: Math.round(x), z: Math.round(z), hM: Math.round(h0 * 10) / 10, unterWasser: h0 < W.wl, rufe };
+             };
+             const RF = await FAECHER((c) => H.seite(c), {
+                 gesetz: { fn: NAPF_AN, export: "gelaende-core.js:2821 hoehe (Reise-Welt aus gelaende-core.js:6069 lageAus)", leser: "stamm/gelaende-boden.js:810 _terrainMacroSurfaceY" },

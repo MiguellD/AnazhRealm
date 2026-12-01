@@ -74,7 +74,8 @@ const ARGV = process.argv.slice(2);
 // Die Kontrolle von außen (ankunft K1): die Taste trägt den Leib ≥ 0,1 m; nach 1500 Atemzügen ohne Weg hat er sie nie.
 // Das ganze Bild (ankunft K2 Staffel 1): in KEINER Kachel (8 × 6) weichen mehr als 2 % der Pixel gegen dieselbe Pose nach 60 s Ruhe
 // um mehr als ein Achtel ab (`lueckeKacheln`).
-const [ANKUNFT_SOLL_MS, KONTROLLE_M, KONTROLLE_DRUECKE, RUHE_MS, LUECKE_SOLL] = [5000, 0.1, 1500, 60000, 0.02];
+const [ANKUNFT_SOLL_MS, KONTROLLE_M, KONTROLLE_DRUECKE, RUHE_MS] = [5000, 0.1, 1500, 60000];
+const { lueckeKacheln, LUECKE_SOLL } = require("./lib/zerlege-linse.cjs");
 const KERN = require("../cores.manifest.json").find((k) => k.id === OPT("--kern-wechsel"));
 // der Tausch im Gesetz des Kerns (`--kern-text`): ein Text, den keine seiner Dateien trägt, bricht beim Namen
 const TAUSCH = KERN && OPT("--kern-text") ? OPT("--kern-text").split("=>") : null;
@@ -111,23 +112,8 @@ async function SCHUSS(W, H, mut, r = window.anazhRealm, cam = r.state.camera) {
     }
     return { dc: auf.info.drawCalls, dreiecke: auf.info.triangles, png: __png(auf.u8.slice(0, W * H * 4), W, H) };
 }
-// DIE LÜCKE (rein; ankunft K2, w28-linse-wahr F der Augen-Karte): je Kachel eines nx × ny-Rasters der Anteil der Pixel, die in einem
-// Kanal um mehr als 32 abweichen — das Urteil liest das MAXIMUM, die Zeile nennt Kachel und Bildmittel. Bis hier mittelte sie über das
-// ganze Bild: am Dorf fehlten bei Kontrolle die Büsche, GRÜN „1,07 % Lücke“ (P29), ein Loch in der Bildmitte verschwand im Mittel (P27).
-function lueckeKacheln(A, B, [nx, ny] = [8, 6]) {
-    const n = new Array(nx * ny).fill(0);
-    let summe = 0;
-    for (let y = 0; y < A.H; y++)
-        for (let x = 0; x < A.W; x++) {
-            const i = (y * A.W + x) * 4;
-            if (![0, 1, 2].some((k) => Math.abs(A.u8[i + k] - B.u8[i + k]) > 32)) continue;
-            summe++;
-            n[Math.floor((y * ny) / A.H) * nx + Math.floor((x * nx) / A.W)]++;
-        }
-    const je = n.map((k, j) => k / ((Math.floor(((j % nx) + 1) * A.W / nx) - Math.floor(((j % nx) * A.W) / nx)) * (Math.floor((Math.floor(j / nx) + 1) * A.H / ny) - Math.floor((Math.floor(j / nx) * A.H) / ny)))); // prettier-ignore
-    const j = je.indexOf(Math.max(...je));
-    return { luecke: je[j], kachel: `${j % nx}/${Math.floor(j / nx)}`, mittel: summe / (A.W * A.H) };
-}
+// DIE LÜCKE (rein; ankunft K2): `lueckeKacheln` und ihr Soll `LUECKE_SOLL` leben in scripts/lib/zerlege-linse.cjs — EINE Quelle für die
+// Ankunft (hier) und die Bahn von /lauf (`k.luecke`, same.entfaltung.reise), die sie in der Seite rechnet (`__lueckeKacheln`)
 // die Seite wartet Takt um Takt (`__gebautNach`), bis die Foundry nichts mehr offen hat (`_weltOffen`) und der Vorrat durch ist —
 // dann gilt ihre Liefer-Marke
 const RUHE = (r = window.anazhRealm) =>
