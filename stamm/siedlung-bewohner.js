@@ -2760,6 +2760,14 @@ class AnazhRealm_siedlung_bewohner {
             S.planStunde = null;
             S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
         }
+        // DAS WERK DES ZUGS (`_trittGangBuendel`, das Gedächtnis des Gangs): mit dem Rest derselben Frist, je Ort mindestens ein Gang
+        for (const S of alle.values()) {
+            if (!S.gangWerk) continue;
+            let w;
+            do w = S.gangWerk.next();
+            while (!w.done && performance.now() < bis);
+            if (w.done) S.gangWerk = null;
+        }
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -3469,6 +3477,20 @@ class AnazhRealm_siedlung_bewohner {
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
         if (v > 0) b.kette = { K, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        // DAS GEDÄCHTNIS DES GANGS (`_trittGang`): der trockene Tag des Gesunden geht in den Boden seines Orts — an einem nassen
+        // oder kranken Tag sein trockener, solange sein Ort noch keinen von ihm kennt (danach gilt der letzte trockene)
+        if (v > 0 && !(regen > 0) && !b.krank) this._trittGang(b, pfade);
+        else if (v > 0 && !b.gangZellen) {
+            const trocken = [];
+            KC.tagesKette(b.same, b.rolle, o, 0, false, (von, nach, P0, P1) => {
+                const [a, e] = [stand(P0), stand(P1)];
+                if (!a || !e || a === e) return 0;
+                const w = this._bewohnerPfadM(S, b, a, e);
+                trocken.push(w);
+                return Number.isFinite(w.m) ? w.m / (v * sek) : 0;
+            });
+            this._trittGang(b, trocken);
+        }
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in
@@ -4282,7 +4304,8 @@ class AnazhRealm_siedlung_bewohner {
         const unten = Number.isFinite(bild) ? bild : this._standSicht(x, z, grund, false);
         g.position.set(x, (b.sohleG > grund ? b.sohleG : unten) + fuss, z);
         b.sohleY = g.position.y;
-        this._tritt(g, x, z, true, false); // sein Gang tritt den Pfad (stoffe.K4)
+        // sein Gang tritt den Pfad (stoffe.K4) als das Gedächtnis seines Tags (`_trittGang` aus `_bewohnerKette`): derselbe Weg,
+        // den dieser Schritt geht, im Gleichgewicht der Uhr — kein zweiter Zähler im Schritt (er zählte den Gang doppelt)
         if (rx || rz) {
             const TC = globalThis.__tetrapodaCore;
             const om = TC.STEUER_GESETZ.wende * Math.sqrt(TC.GANG_GESETZ.g / b.beinL) * dt;

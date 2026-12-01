@@ -522,18 +522,6 @@
      "...(RP?"
     ]
    ]
-  ],
-  "kippteil": [
-   [
-    "haus",
-    "W10 Kippteil"
-   ],
-   [
-    [
-     "        } else if (Math.abs(Math.sin(2 * ry)) > 1e-9) {",
-     "        } else if (false) {"
-    ]
-   ]
   ]
  }
 }

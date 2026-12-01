@@ -71,11 +71,7 @@ class AnazhRealm_gelaende_kollision {
             minZ = Infinity,
             maxZ = -Infinity,
             topY = -Infinity,
-            botY = Infinity,
-            lx0 = Infinity,
-            lx1 = -Infinity,
-            lz0 = Infinity,
-            lz1 = -Infinity;
+            botY = Infinity;
         for (let k = 0; k < 8; k++) {
             const lx = k & 1 ? hx : -hx;
             const ly = k & 2 ? hy : -hy;
@@ -87,10 +83,6 @@ class AnazhRealm_gelaende_kollision {
             const wx = ox + qx * rc + qz * rs;
             const wz = oz - qx * rs + qz * rc;
             const wy = oy + qy;
-            if (qx < lx0) lx0 = qx;
-            if (qx > lx1) lx1 = qx;
-            if (qz < lz0) lz0 = qz;
-            if (qz > lz1) lz1 = qz;
             if (wx < minX) minX = wx;
             if (wx > maxX) maxX = wx;
             if (wz < minZ) minZ = wz;
@@ -125,32 +117,6 @@ class AnazhRealm_gelaende_kollision {
                     },
                 };
             }
-        } else if (Math.abs(Math.sin(2 * ry)) > 1e-9) {
-            // DAS GEKIPPTE TEIL IM GEDREHTEN WERK (wuerfel-1 W10): ein Teil, das um eine waagrechte Achse dreht (das Kreuz der
-            // Windmühle: ein Speichen-Rad 19 × 0,35 m, um z gekippt, in der Ebene quer zur Welle), steht im Rahmen seines Werks als
-            // Rechteck seiner Ecken — die Box trägt die Gier des Werks (`obb`), die Welt-AABB bleibt Vorfilter. Bis hier stand es
-            // als seine Welt-AABB: das Kreuz der Bockwindmühle mit der Gier 208° (der Wind des Tages, `_muehlenSetzen`) als
-            // 9,1 × 17,0-m-Kasten von −1,7 bis 17,3 m statt 0,35 × 19 m — er ragte 13 m von der Mühle ins Haus der Renaissance des
-            // Start-Dorfs, und der Spielgang stand an seiner Treppe (gate:haus-welt W10, rot je nach Wind der Uhr).
-            const cx = (lx0 + lx1) / 2;
-            const cz = (lz0 + lz1) / 2;
-            return {
-                minX,
-                maxX,
-                minZ,
-                maxZ,
-                topY,
-                botY,
-                stoff: part.material,
-                obb: {
-                    cx: ox + cx * rc + cz * rs,
-                    cz: oz - cx * rs + cz * rc,
-                    c: rc,
-                    s: rs,
-                    hx: (lx1 - lx0) / 2,
-                    hz: (lz1 - lz0) / 2,
-                },
-            };
         }
         return { minX, maxX, minZ, maxZ, topY, botY, stoff: part.material };
     }
