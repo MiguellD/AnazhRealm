@@ -3526,11 +3526,13 @@ class AnazhRealm_kreatur_leben {
     // 1½ Leinen), dessen Leine (die Mitte und das Sechseck bei 0,7 Leinen) der Lebensraum am vollsten trägt, der nächste bei
     // Gleichstand; trägt er sie ganz, bleibt der Anker (darum legt ein zweiter Lauf, nach dem Speicherstand, nicht um). Ein Anker
     // außerhalb (ein Akt, der anderswo setzt — wie der Wurf, `_kreaturWurf`) bleibt und ist FREI: sein Tier zieht in der Leine,
-    // wohin es will. Liefert den gelegten Anker { x, z, revier, frei? }.
+    // wohin es will. Liefert den gelegten Anker { x, z, revier, frei? } — oder `a` selbst, solange die Wahrheit seiner Proben nicht
+    // steht (`_kreaturRevierSteht` bis 2,4 Leinen: Ring 3 und die Leine darum): der Anker legt sich nur über stehendem Wasser.
     _kreaturRevier(creature, a, leash) {
         // das Revier des Gehege-Tiers ist sein Gehege, der Anker sein Ruhe-Platz (`_gehegeRevierTraegt`, `_gehegeLeine`)
         const t = creature.userData._bestand;
         if (t && t.gehege) return { x: a.x, z: a.z, revier: true, gehege: t.gehege };
+        if (!this._kreaturRevierSteht(a, 2.4 * leash)) return a;
         const LG = AnazhRealm._lebensraumGesetz();
         const g = this._kreaturGattung(creature);
         const traegt = (x, z) => LG.lebensraum(g, this._bodenKlasseAt(x, z), LG.L) > 0 && !this._nassAt(x, z);
@@ -3633,6 +3635,21 @@ class AnazhRealm_kreatur_leben {
             if (this._kreaturRevierTraegt(creature, x, z, wN !== null)) return w;
         }
         return kurs;
+    }
+
+    // DAS REVIER LIEST STEHENDE WAHRHEIT (feld.K2#2 wie `_bestandBereit`): die Klasse des Bodens (`_bodenKlasseAt`) liest den Rand
+    // des nächsten Flusses (`_hydroDistAt`) und `_nassAt` den Körper des Wassers — beide in der Hydro-Region des Orts (gelaende-core
+    // `hydroRegion`); fehlt deren Kachel noch (sie entsteht im Faden), antwortet der Kern „kein Fluss“. Steht die Heimat und jede
+    // Kachel im Kreis `r` um den Anker `a`, ist sie wahr — sonst ist sie bestellt (`_ensureHydroTilesAround`; die Frage HÄLT die
+    // Kacheln, wasser-halter) und das Revier wartet. Ein freier Anker und ein Gehege lesen keine. Leser: das Legen des Ankers
+    // (`_kreaturRevier`, 2,4 Leinen) und jeder Slot des Wanderns (`_creatureCharacterWander`, 1,2 Leinen: Netz, Ziel, Kurs).
+    // Bis gelaende-kern-1 Kopf 7 legte sich der Anker über fehlenden Kacheln: die Probe (G) des Playtests (der Bär −120 m vor dem
+    // Spieler, Leine 939 m) las an 5 von 26 Revier-Proben „fluss“ oder keinen, je nachdem, ob der Faden die Kacheln östlich
+    // schon gerechnet hatte — der Anker sprang von (350, 811) nach (1289, −2), und der Bär zog 1 km statt zu äsen.
+    _kreaturRevierSteht(a, r) {
+        if (a.frei || a.gehege) return true;
+        const h = this.state.hydrosphere;
+        return !!(h && h.ready) && this._ensureHydroTilesAround(a.x, a.z, r) === 0;
     }
 
     // trägt das Revier des Tiers den Ort (x, z): sein Lebensraum auf trockenem Grund — auf dem Weg (`weg`) auch sein Wasser —,

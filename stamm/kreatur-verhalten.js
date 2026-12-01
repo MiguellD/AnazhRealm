@@ -1480,6 +1480,16 @@ class AnazhRealm_kreatur_verhalten {
         if (LU && LU.wanderAnchor && LU.wanderAnchor.revier) ud.wanderAnchor = LU.wanderAnchor;
         if (!ud.wanderAnchor) ud.wanderAnchor = { x: creature.position.x, z: creature.position.z };
         if (!ud.wanderAnchor.revier) ud.wanderAnchor = this._kreaturRevier(creature, ud.wanderAnchor, leash);
+        // DAS REVIER WARTET AUF SEINE WAHRHEIT (`_kreaturRevierSteht`): bis der Anker liegt und je neuem Slot, bis die Kacheln über
+        // seiner Leine stehen, steht das Tier — es zieht nie über eine Welt, die der Faden noch nicht gerechnet hat
+        if (
+            !ud.wanderAnchor.revier ||
+            (ud._wanderSlot !== slot && !this._kreaturRevierSteht(ud.wanderAnchor, 1.2 * leash))
+        ) {
+            direction.set(0, 0, 0);
+            ud._gezeigt = null;
+            return;
+        }
         const dx = ud.wanderAnchor.x - creature.position.x;
         const dz = ud.wanderAnchor.z - creature.position.z;
         const d = Math.hypot(dx, dz);
