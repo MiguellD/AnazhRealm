@@ -1,0 +1,65 @@
+# Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
+
+Geschrieben am 1.12. vom Koordinator. Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (prüfe `git ls-remote origin refs/heads/main`; ist main weiter, baue darauf). Karte 2 gebucht 177 von 1 718, Ziel 1 718 am 17.12. — jeder Kopf dieser Bahn bucht benannte Sprossen. Die Klasse „Menschen/Rollen“ trägt 17 Fronten mit 90 offenen Sprossen: die größte Gruppe der Karte, und von dieser Bahn ist noch NICHTS gelandet.
+
+## Vor dem ersten Werkzeug
+- Lies das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann deinen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/rollen-menge-2.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte).
+- Die Station jeder Leiter holst du als einzelne Datei über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/meisterkarte-quelle/punkte/stationen/<datei>` (Zeile unten), die jüngste Akte je Gerät über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/vision/richter/<leiter>.<n>.<sha8>-gtx.json` — nie den Zweig punkte-maschine auschecken (15 GB). Die Tafel-Zeilen unten sind bei 380 Zeichen gekappt; das ganze Wort steht in der Akte.
+- Lies DIE GOLDENE DEFINITION und DAS BETRIEBSGESETZ in `CLAUDE.md` zuerst — sie sind bindend; arbeite nach `.claude/agents/champion.md` (IPERKA).
+- Die echte GPU gehört in deine Arbeit (Regel `alle.md` 15:52 und 17:07): am WIP höchstens ZWEI Proben je Ruf (`[gpu-probe: gate:<deine Linse>, bild:dorf@0.5]`) und höchstens ein Ruf je Stunde; Urteil und Bild liegen 5–20 min später unter `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/probe-post/rollen-menge-2-wip/<sha8>.md`. Das Nachher-Bild des Dreiers ist das Bild der echten GPU. Der Vorprüf-Kopf kommt erst, wenn deine eigene Probe am WIP grün war.
+- Vor jedem Vorprüf-Schub die Vor-Schub-Tafel: `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/vor-schub.cjs` und `vor-schub.json` holen, `node vor-schub.cjs --fahre`, die Zeile „vor-schub: n Befehle grün“ in den Rumpf.
+
+## Du bist die Nachfolge — was du erbst
+- Die Sitzung rollen-menge-1 schweigt seit 1.12. 13:25 (über drei Stunden, Wartezimmer zu Ende). Ihr Start-Brief gilt weiter und ist dein Gesetzbuch der Bahn: lies ihn GANZ über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/rollen-menge-1.md` (Abschnitte „Die Wurzel der Klasse“, „Die Leitern in Reihenfolge des Ertrags“, „Weitere Fronten“, dazu alle Post-Abschnitte darüber: Referenz-Bögen `bewegung`, `handwerk-berufe-alle-zeiten`, `technik-werkzeug-museum`, `kleidung-epoche`, `leib-last-gang`, `gefecht-arena`).
+- Ihr Stand: Zweig `rollen-menge-1` Kopf 2 `2f40f8cf20afd120865632d118aae3b9966f6670` (auf main ff161c95; trägt Kopf 1 `763824ba` und die Heilung „EINE Regel in koerper leibSatzProfil — kein Wort hebt die Schulter über das Band der Ruhe“; GPU-Probe an der GTX 1060 GRÜN, fünf Tore) und das Stand-Blatt im Zweig `rollen-menge-1-wip` (`6d6bd199`). Lies das Stand-Blatt zuerst.
+- Deine Zweige: `rollen-menge-2` und `rollen-menge-2-wip`, dein Briefkasten `cloud-post/rollen-menge-2.md`. Bewegt sich `rollen-menge-1` ohne dich, lebt die alte Sitzung doch: dann schiebe deinen Stand als `rollen-menge-2-alt` und höre auf.
+
+## Erster Auftrag — Kopf 1: der Diff von Kopf 2 drei-weg auf den neuen main, und sein Rot fällt an der Wurzel
+Die Batterie an 2f40f8cf (Lauf 46641304461) las 16 grün, 5 rot. Die roten Zeilen beim Namen:
+1. **Kreatur-Linse Teil 4, Probe `werkort`:** 19 von 20 Stichproben angetroffen, verfehlt „jaeger/jaeger #473271, Akt einkauf, wie kette, 60,4 m vom Ziel platz“ — ein Bewohner mit Rolle kommt am Werk-Ort nicht an.
+2. **Kreatur-Linse Teil 1, Probe `bewohner`:** `alsLeib 5 · schmiede10 1 · schmiede2 0 · tagTakt 0` — der Schmied steht bei 2 m nicht als Leib an seinem Werk.
+3. **Fahr-Linse des Lebens, VK-V (mensch.K2) „die Stunde ohne Vorgeschichte“:** dieselbe Saat, dasselbe Bild — die Stunde 10 Uhr hängt an der Vorgeschichte der Seite (kaufhaus#2340214915, Ziel arbeit): dein Rollen-Zustand trägt Gedächtnis, das nicht Funktion von (Saat, Uhr) ist.
+4. **gate:haus-welt W10:** „Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0,54 → 1,10 m“ und „Spielgang: haus_renaissance@125° … 0 Schritte geklettert“. ACHTUNG: dieselbe Zeile `haus_renaissance@125°` las auch ein fremder Kopf mit reinem CI-Diff rot (batterie-nach-diff, dreimal) — fahre `npm run gate:haus-welt` ZUERST am blanken main abb95ad5: ist sie dort rot, ist sie geerbt (melde es als erste Zeile deines Stand-Blatts, heile sie nicht nebenbei); ist sie dort grün, hebt dein Leib den Fuß falsch.
+5. **Mehrspieler-Wand:** würfelt am main (die Heilung fährt als mp-folge 3) — kein Auftrag für dich.
+Die Punkte 1–3 haben EINE vermutete Wurzel: die Rolle am Leib ändert Gang und Tagesplan, aber nicht als reine Funktion von (Saat, Bewohner, Uhr). Lies `leibSatzProfil` und den Weg Rolle → `tagesPlan` → Ort, bevor du schneidest; die Zahl (wie viele Bewohner mit Rolle stehen zur Uhr 10 an ihrem Werk-Ort, n von m) steht im Stand-Blatt, BEVOR du schneidest. Kein Pflaster an der Probe, keine höhere Toleranz.
+
+## Danach — die Leitern (aus dem Start-Brief der Bahn, Reihenfolge des Ertrags)
+- Kopf 1 nennt im Betreff die Sprosse, die er bucht (Kennung mit Nummer aus dem Start-Brief, unterste ungebuchte zuerst) und legt den Stations-Kandidaten unter `cloud-post/rollen-menge-2-station/` (Diff gegen den Zweig `punkte-maschine` + BEGRUENDUNG.txt mit Vorhersage in node).
+- `mensch.geist.spiel#2` las an der Radeon ROT „4 von 10 Tischen“ — sie gehört zu dieser Bahn (Abschnitt im Start-Brief). `mensch.wirtschaft.beruf#2` ebenso.
+
+## Nachbarn (zwei Schreiber fassen nie dieselben Zeilen an)
+- koerper-kern-1 hält in `koerper-core.js` `tagesPlan`, `TAGES_GESETZ`, `tagesBindung` (Tisch, Mahl) — du liest dort und änderst nur die Zeilen von Rolle/Beruf und `SPIEL_GESETZ`; brauchst du eine Zeile im Tagesplan, schreibe sie als Bitte in dein Stand-Blatt. leser-mensch-1 hält `menge-core.js` und `stamm/siedlung-zug.js` (seit heute im main). zeit-sprung-1 hält `fachwerk-core.js` und `stamm/siedlung-*`. markt-buch-1 (falls gestartet) hält `markt-core.js`.
+
+## Erster Schritt
+1. Stand-Blatt der Vorgängerin lesen (`git show origin/rollen-menge-1-wip:` + Pfad aus ihrem jüngsten Commit), dann `git merge-tree` von 2f40f8cf gegen main abb95ad5.
+2. `npm run gate:haus-welt` am blanken main (Punkt 4) — die eine Zeile entscheidet, wem das Rot gehört.
+3. Die Zahl zu Punkt 1–3 in node (≤ 15 min), dann der Schnitt an der einen Wurzel, dann die vier Linsen lokal, dann die Probe am WIP, dann der Vorprüf-Kopf.
+
+## Abnahme
+- Jede benannte Leiter steht GRÜN bis zur obersten Sprosse am eigenen Lauf ihrer Station (im pm-Leser-Baum `node punkte.cjs run --sha <dein Kopf, 40 Zeichen> --geraet gtx --nur <leiter>`; der Commit muss auf origin liegen). Kannst du sie in der Cloud nicht fahren (GPU, Zeit), steht wörtlich „Station nicht gefahren: <Grund>“ im Rumpf — dann fährt sie der Vor-Richter (GTX 1050) und legt das Urteil in deinen Briefkasten.
+- Je Sprosse eine Rumpf-Zeile `karte2.<leiter>#n · GRÜN|ROT · <Wortlaut der Station>`; in Betreff und Stempel nur, was grün liest. Rot steht unter „offen:“ mit Wortlaut und Adresse (Sprosse, Wand oder FUND-REGISTER).
+- Die Zahl vorher ↔ nachher (gleiche Bedingung, gleicher Messort) steht im Commit; jedes neue Gesetz zitiert sein Band mit äußerer Quelle und Zahl.
+- Du änderst NIE ein Soll und nie den Richter-Text; hältst du ein Soll für falsch, steht es mit Quelle im Bericht — der Koordinator entscheidet.
+- Ein Satz im Commit sagt, was der Spieler sieht oder hört, und nennt Messort, Blick und Uhr, an denen dein Gesetz am deutlichsten liest.
+
+## Abgabe
+- EIN glatter Commit auf dem `origin/main` des Moments (main per Rebase UNTER den einen Commit, nie die Versions-Stufe im eigenen Commit, kein PR). Betreff GENAU: `Vorprüfung rollen-menge-2 <n> (auf main <kopf8>): <ein Satz vorher → nachher mit Zahl> [gpu-probe: gate:koerper-kern, gate:mensch-zuege, gate:sippen-wirt, gate:studio-begehen] [ci voll]`.
+- Vor dem Push GANZ: `npm run check:statik` · `npm run format:check` · `npm run lint` · nach neuen Stamm-Methoden `node scripts/stamm-umzug.cjs --nach-karte` · `git fetch origin main` und `git merge-tree --write-tree origin/main HEAD` mit Exit 0. Wächst eine Kreatur-Linse (`scripts/lib/kreatur-*.cjs`, `scripts/diag-kreatur-*.cjs`): jeden Teil `--selftest --teil=k/n` mit Stoppuhr, je Teil ≤ 1 150 s, die Zahlen im Commit.
+- Der Rumpf trägt den 40-Hex-Satz: Basis-Kopf und eigener Vorgänger je mit 40 Zeichen, nie gekürzt. Nennt dein Stand-Blatt einen Pfad aus einem anderen Zweig (`vision/…`, `meisterkarte-quelle/…`), steht im SELBEN Satz wörtlich „Zweig `punkte-maschine`“.
+- Keine Siegel-Wörter in Betreff, Rumpf, WIP und Stand-Blatt, auch nicht als Sach-Wort: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU. Kein fail-soft, kein Zwilling, kein Flag. Stations-Änderungen nie im Spiel-Commit, sondern als Kandidat unter `cloud-post/rollen-menge-2-station/` (Diff gegen `origin/punkte-maschine` + BEGRUENDUNG.txt; drei Wände wie im Regel-Blatt §2).
+
+## Post
+- Briefkasten NUR über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/rollen-menge-2.md`, dazu `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md` und das Regel-Blatt `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md` — alle ≈ 30 min und vor JEDEM Push; nie per `git fetch` des Zweigs koordination.
+- Stand-Blatt `cloud-post/rollen-menge-2.md` in DEINEM Zweig, früh geschoben (nach der Täter-Zahl). WIP-Schub (`rollen-menge-2-wip`, `[skip ci]`, Betreff `WIP rollen-menge-2: <Täter-Zahl jetzt, was steht, was fehlt>`) spätestens alle 45 min — er ist dein einziges Lebenszeichen; 60 min still heißt für den Koordinator „neue Sitzung“.
+- Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `rollen-menge-2-alt` schieben, aufhören.
+- WARTEZIMMER nach der Abgabe: NICHT enden — bis zu 3 h, je Schritt ≤ 9 min, alle 5 min den Briefkasten und `alle.md` über die rohe Adresse lesen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag (neuer glatter Kopf n+1). Zwischen den Schritten beginnst du die nächste Leiter dieses Briefs. Ende erst bei „GELANDET“ oder „ENDE“ im Briefkasten oder nach 3 h ohne Post; vorher der letzte Stand im Blatt (Geschnitten · Gemessen vorher → nachher · Offen mit Adresse · Kopf 40 Zeichen · beanspruchte Sprossen · Karte 2 gebucht n von 1 718 · Status ZWISCHENSTAND).
+
+## Token-Haushalt
+- Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
+
+
+## Das Paket je Vorprüf-Kopf (ohne es hält der Ankunfts-Automat den Kopf)
+- Probe-Ruf dieser Bahn: `[gpu-probe: gate:koerper-kern, gate:mensch-zuege, gate:sippen-wirt, gate:studio-begehen]` — `gate:webgl-probe` hängt der Einlass selbst an, zähle es nicht mit. Fasst dein Diff `stamm/siedlung-*` an, gehört `gate:weltbild-frost:echt` hinein. Im Zweifel entscheidet `zug.sh probe-tag`.
+- Bild-DREIER unter `cloud-post/rollen-menge-2-bild/`: Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (beide Spiel-Bilder von der echten GPU aus `probe-post/`, gleicher Ort, gleiche Uhr).
+- Richter-Zahl der Station vorher → nachher im Betreff; Stations-Kandidat unter `cloud-post/rollen-menge-2-station/` — der Vor-Richter fährt ihn an deinem Kopf, ROT heißt kein Stempel.
+- Eigene Linse mit Selbsttest, „vor-schub: n Befehle grün“ und „Probe grün <sha8>“ im Rumpf.
