@@ -5548,8 +5548,9 @@
         // (die Tat der Rolle: der Jäger geht gespannt, der Fischer steht über dem Wasser — die Wache trägt keine Haltung, `haltung:
         // false`, am Posten und auf ihrer Runde; im Hieb ficht sie in der Haltung des Kampfs und der Stufe ihres Könnens wie jeder
         // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
-        // im Zweikampf neutral, 0 Züge)
-        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        // im Zweikampf neutral, 0 Züge). WER ZUSCHAUT, STEHT RUHIG (leib-ruhe 2): der Akt „zuschauen“ trägt kein Profil — bis hier
+        // „joy“, die Arme zum Jubel gehoben über den ganzen Abend am Rand des Felds (stadt-voll um 0,8: 8 von 35 mit einem Arm oben)
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
         // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
         // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
         // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
@@ -7035,10 +7036,54 @@
         }
         return wahl;
     }
+    // DIE TRAUBE (leib-ruhe 2): RUHENDE SAMMELN SICH AM ANLASS UND WENDEN SICH IHM ZU. Wer steht und schaut, steht nicht allein und
+    // nicht in der Reihe: n Leute (2–4) stehen auf einem Kreis mit n + 1 Plätzen, je `abstandM` vom Nachbarn, jeder zur Mitte
+    // gewandt — der eine Platz, der frei bleibt, öffnet die Traube zu ihrem Anlass (das Feld; am Brett steht der Spieler selbst im
+    // freien Platz, die zwei schauen ihm über die Schulter). `groesse` = die Anteile der Größen (im Mittel 2,4), `lueckeM` = so weit
+    // steht die nächste Traube und jeder fremde Stand: jenseits der nahen sozialen Distanz (Hall 1966: 1,2–2,1 m).
+    // (James 1953, Am. Sociol. Rev. 18:569: 7 405 frei gebildete Gruppen im öffentlichen Raum, im Mittel 2,4 Menschen; Dunbar et al. 1995, Human Nature 6:67: ein Gespräch trägt höchstens 4)
+    var TRAUBE = Object.freeze({ groesse: Object.freeze([Object.freeze([2, 0.68]), Object.freeze([3, 0.24]), Object.freeze([4, 0.08])]), lueckeM: 2.1 }); // prettier-ignore
+    // der Radius der Traube von n Leuten: die Sehne zwischen zwei Nachbarn ist `abstandM`
+    function traubeRadius(n, abstandM) {
+        return abstandM / (2 * Math.sin(Math.PI / (n + 1)));
+    }
+    // die n Stände der Traube um die Mitte (cx, cz), ihr freier Platz in der Richtung `offen` (ein Blick: atan2(x, z)) → [{x, z, blick}]
+    function traubeStaende(n, cx, cz, offen, abstandM) {
+        var a = (2 * Math.PI) / (n + 1),
+            R = traubeRadius(n, abstandM),
+            out = [];
+        for (var k = 1; k <= n; k++) {
+            var x = cx + R * Math.sin(offen + k * a),
+                z = cz + R * Math.cos(offen + k * a);
+            out.push({ x: x, z: z, blick: Math.atan2(cx - x, cz - z) });
+        }
+        return out;
+    }
+    // die Größen der Trauben für m Leute, u(i) ∈ [0, 1) das Los der i-ten Traube: keiner bleibt allein — ein Rest von einem tritt
+    // zur letzten Traube, ist sie voll, gibt sie ihm einen ab (4 + 1 → 3 + 2)
+    function traubeGroessen(m, u) {
+        var G = TRAUBE.groesse,
+            voll = G[G.length - 1][0],
+            out = [];
+        for (var rest = m; rest > 0; ) {
+            var x = u(out.length),
+                n = voll;
+            for (var i = 0, a = 0; i < G.length; i++) if (x < (a += G[i][1])) { n = G[i][0]; break; } // prettier-ignore
+            out.push((n = Math.min(n, rest)));
+            rest -= n;
+        }
+        var l = out.length - 1;
+        if (l >= 1 && out[l] === 1) {
+            if (out[l - 1] < voll) (out[l - 1]++, out.pop());
+            else (out[l - 1]--, out[l]++);
+        }
+        return out;
+    }
     // DAS PROGRAMM DES ABENDS an einem Platz: same = der Same des Platzes, tag = der Tag der Welt (ganzzahlig), gaeste = die Gäste
     // seines Treffs [{same, rolle, mann, alterJ, masse, beinM, kraft, kampf, brett, orte}] (der Wirt: wer seinen Abend am Platz hat;
     // orte = seine Orte des Tags ohne spiel — der Abend trägt den Weg, `tagesGaenge`),
-    // feld = {L, B} das Feld in Metern (die lange Achse +x, die Mitte im Ursprung), stundeSek = die Sekunden einer Stunde der Uhr.
+    // feld = {L, B, frei?} das Feld in Metern (die lange Achse +x, die Mitte im Ursprung; frei(x, z) = der Grund trägt dort einen
+    // Stand — die Frage der Trauben, ohne sie trägt er überall), stundeSek = die Sekunden einer Stunde der Uhr.
     // Liefert {gaenge, auftritte, ring, tische} — gaenge [{art, von, start, bis, teil: [Gast], ...}] in Stunden der Uhr (der Lauf:
     // zeiten, rang; der Zweikampf: kampf; das Brett: partien), auftritte[gi] = die Auftritte des Gasts gi [{von, bis, akt, x, z, blick,
     // tempo?}] in Koordinaten des Felds; null, wo der Treff zu klein ist oder das Feld keinen Lauf trägt.
@@ -7192,32 +7237,26 @@
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
         }
-        // DER RING DER ZUSCHAUER um das Feld (ringM vor seinem Rand, zur Mitte gewandt): jeder Gast steht dort, solange er frei ist
-        // und keinen Gang trägt — der Stand des Rings in der Folge des Loses. Je Seite des Rechtecks so viele Stände, wie standM
-        // trägt, je standM auseinander und mittig; vor jeder Ecke bleibt standM/√2 frei, so halten auch die zwei Stände um die Ecke
-        // standM (bis sport-regeln 3 lief der Ring je 0,9 m über den Umfang, um die Ecke bis 0,64 m)
+        // DIE TRAUBEN DER ZUSCHAUER (`TRAUBE`, leib-ruhe 2): jeder Gast schaut zu, solange er frei ist und keinen Gang trägt — in
+        // Trauben von 2–4 (ihre Größen das Los des Abends, `traubeGroessen`), EIN Stand je Gast für den ganzen Abend. Ein Paar tritt
+        // zuerst an ein Brett (je Tisch eines: der Spieler zur Seite des Felds steht im freien Platz der Traube), jede andere Traube
+        // an den Rand des Felds: ihre Vordersten auf der Linie ringM vor seinem Rand, ihr freier Platz zum Feld. Zur nächsten Traube
+        // und zu jedem Tisch bleibt `lueckeM`; wo der Grund einen ihrer Stände nicht trägt (`feld.frei(x, z)`, der Wirt: Bau, Stück
+        // des Platzes, Laterne), rückt die GANZE Traube die Linie entlang. Bis hier stand jeder für sich in EINER Reihe um das Feld,
+        // je standM, alle zur Mitte gewandt: an stadt-voll um 0,8 Uhr 35 Einzelne wie Figuren auf einem Brett.
         var ring = [],
             rx = L / 2 + S.feld.ringM,
             rz = feld.B / 2 + S.feld.ringM,
             sM = S.feld.standM,
+            lM = TRAUBE.lueckeM,
             eck = sM / Math.SQRT2,
+            trag = typeof feld.frei === "function" ? feld.frei : null,
             seiten = [[-rx, rz, 1, 0, 2 * rx], [rx, rz, 0, -1, 2 * rz], [rx, -rz, -1, 0, 2 * rx], [-rx, -rz, 0, 1, 2 * rz]];
-        for (var q2 = 0; q2 < 4; q2++) {
-            var sd = seiten[q2],
-                laengeS = sd[4] - 2 * eck;
-            if (laengeS < 0) continue;
-            var nS = Math.floor(laengeS / sM + 1e-9) + 1,
-                o0 = eck + (laengeS - (nS - 1) * sM) / 2;
-            for (var k2 = 0; k2 < nS; k2++) {
-                var px = sd[0] + sd[2] * (o0 + k2 * sM),
-                    pz = sd[1] + sd[3] * (o0 + k2 * sM);
-                ring.push({ x: px, z: pz, blick: Math.atan2(-px, -pz) });
-            }
-        }
-        var rk = 0;
+        // wer zuschaut (in der Folge des Loses), mit den Stücken seines Abends
+        var schauer = [];
         los.forEach(function (e) {
             var gi = e[1];
-            if (rk >= ring.length || !(frei[gi][0] < ende)) return;
+            if (!(frei[gi][0] < ende)) return;
             var a0 = Math.max(P.ab, frei[gi][0]),
                 b0 = Math.min(ende, frei[gi][1]),
                 B0 = belegt[gi].slice().sort(function (x, y) {
@@ -7229,14 +7268,70 @@
                 if (e0 > a0) stuecke.push({ von: a0, bis: e0 });
                 if (m < B0.length) a0 = Math.max(a0, B0[m][1]);
             }
-            // (der Ring nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
+            // (nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
             while (stuecke.length && !traegt(gi, stuecke)) stuecke.shift();
-            if (!stuecke.length) return;
-            var R0 = ring[rk++];
-            stuecke.forEach(function (st) {
-                auftritte[gi].push({ von: st.von, bis: st.bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true });
-            });
+            if (stuecke.length) schauer.push({ gi: gi, stuecke: stuecke, los: schauer.length });
         });
+        // (wer dieselben Stunden schaut, steht zusammen: die Folge nach Beginn und Ende des Zuschauens, darin das Los — eine Traube
+        // steht ganz, solange sie steht; nach dem Los allein standen an stadt-voll um 19,2 Uhr 6 von 43 nicht bei ihrer Traube)
+        schauer.sort(function (a, b) {
+            return a.stuecke[0].von - b.stuecke[0].von || a.stuecke[a.stuecke.length - 1].bis - b.stuecke[b.stuecke.length - 1].bis || a.los - b.los;
+        });
+        // (fest = die Stände, zu denen eine Traube am Rand `lueckeM` hält: die Spieler der Tische, die Trauben vor ihr)
+        var fest = [],
+            amBrett = [],
+            R2 = traubeRadius(2, sM);
+        var grund = function (St) {
+            for (var i = 0; trag && i < St.length; i++) if (!trag(St[i].x, St[i].z)) return false;
+            return true;
+        };
+        tische.forEach(function (T) {
+            fest.push({ x: T.x, z: T.z - sM / 2 }, { x: T.x, z: T.z + sM / 2 });
+        });
+        tische.forEach(function (T) {
+            var St = traubeStaende(2, T.x, T.z + sM / 2 + R2, Math.PI, sM);
+            if (!grund(St)) return;
+            amBrett.push(St);
+            fest.push(St[0], St[1]);
+        });
+        var qi = 0,
+            ab = eck;
+        var amRand = function (n) {
+            var R = traubeRadius(n, sM),
+                w = (2 * Math.PI) / (n + 1),
+                vor = R * Math.cos(w),
+                hb = 0;
+            for (var k = 1; k <= n; k++) hb = Math.max(hb, R * Math.abs(Math.sin(k * w)));
+            for (; qi < 4; qi++, ab = eck) {
+                var sd = seiten[qi],
+                    ix = sd[3],
+                    iz = -sd[2];
+                for (var s = ab + hb; s + hb <= sd[4] - eck + 1e-9; s += sM / 4) {
+                    var St = traubeStaende(n, sd[0] + sd[2] * s - ix * vor, sd[1] + sd[3] * s - iz * vor, Math.atan2(ix, iz), sM);
+                    var nah = !grund(St);
+                    for (var i = 0; !nah && i < St.length; i++) for (var j = 0; !nah && j < fest.length; j++) nah = Math.hypot(St[i].x - fest[j].x, St[i].z - fest[j].z) < lM - 1e-9; // prettier-ignore
+                    if (nah) continue;
+                    ab = s + hb + lM;
+                    for (var f = 0; f < St.length; f++) fest.push(St[f]);
+                    return St;
+                }
+            }
+            return null;
+        };
+        var groessen = traubeGroessen(schauer.length, function (i) {
+            return _tagZahl(s0, "traube:" + i);
+        });
+        for (var gr = 0, sk = 0; gr < groessen.length; gr++) {
+            var nT = groessen[gr],
+                StT = nT === 2 && amBrett.length ? amBrett.shift() : amRand(nT);
+            if (!StT) break;
+            for (var mt = 0; mt < nT; mt++, sk++) {
+                var R0 = StT[mt],
+                    gT = schauer[sk];
+                ring.push(R0);
+                for (var su = 0; su < gT.stuecke.length; su++) auftritte[gT.gi].push({ von: gT.stuecke[su].von, bis: gT.stuecke[su].bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true, traube: gr }); // prettier-ignore
+            }
+        }
         auftritte.forEach(function (A) {
             A.sort(function (x, y) {
                 return x.von - y.von;

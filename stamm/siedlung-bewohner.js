@@ -3228,13 +3228,21 @@ class AnazhRealm_siedlung_bewohner {
             gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, orte: b.orte }); // prettier-ignore
             wer.push(b);
         }
-        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B }, sek);
-        if (!programm) return null;
+        // DER GRUND TRÄGT DEN STAND (leib-ruhe 2): Land, kein Stück des Platzes, kein Bau — und keine Wand am Leib (die EINE Frage
+        // jedes Stands, `_bewohnerWand` mit `stand`: der Mast der Laterne, die Theke, die Kiste) noch der Tritt einer Laterne des
+        // Plans (fachwerk AUSSTATTUNG.laterne, sie steht erst mit dem Erlebnis des Dorfs). Die Trauben der Zuschauer fragt der Kern
+        // selbst (`feld.frei`): sie rücken ganz, statt dass einer fällt. Bis hier stand der Ring auch im Mast der Laterne.
         const FC = window.__fachwerkCore;
+        const mast = FC.AUSSTATTUNG.laterne.tritt.r + AnazhRealm.BEWOHNER.saumM;
+        const masten = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z));
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
-            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
+            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) &&
+            !masten.some((l) => Math.hypot(q.x - S.ox - l.x, q.z - S.oz - l.z) < mast) &&
+            !this._bewohnerWand(q, q, true);
+        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei: (u, w) => traegt(welt(u, w)) }, sek);
+        if (!programm) return null;
         programm.auftritte.forEach((A, i) => {
             const auf = [];
             for (const e of A) {
