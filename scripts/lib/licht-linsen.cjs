@@ -1284,7 +1284,7 @@ function fallAusBild(o = {}) {
         // die Bilder auf 90 % der Fallzeit bis 1 m über dem Grund verteilt; am Pendel auf 3 s nach dem Stoß
         const je = Math.max(2, Math.round((pendel ? 3 : 0.9 * Math.sqrt((2 * (h0 - 1)) / Math.abs(G))) / (bilder - 1) / dt));
         rend.setAnimationLoop(null);
-        const pl = st.player && st.player.mesh ? st.player.mesh.position : cam.position;
+        const pl = st.playerMesh ? st.playerMesh.position : cam.position; // der Ort des Spielers (in seiner Nähe baut die Welt das Bild des Werks)
         const [px, py, pz] = [pl.x, pl.y, pl.z];
         const [p0, q0, f0, a0, g0] = [cam.position.clone(), cam.quaternion.clone(), cam.fov, cam.aspect, st.gravity];
         const gl = !!(rend.backend && rend.backend.isWebGLBackend);
