@@ -1,0 +1,52 @@
+# Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
+
+Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` (.claude/agents/champion.md, IPERKA). Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor der ersten Linse.
+
+## Warum es dich gibt (die Zahl)
+In 7 Tagen (404 volle Batterien) war der erste Versuch nur zu 15,3 % grün. Von 206 roten Batterien trugen 96 KEIN eigenes Rot — nur Geerbtes oder Würfel. Von 439 roten Schritten waren 155 Würfel oder Würfel-Verdacht. Jede Sprosse der Karte 2 landet durch diese Batterie; ein Würfel kostet je Kopf einen Neulauf und 20–50 min. Quelle und Bau: `cloud-post/vor-schub.md` (Abschnitt „Die Würfel“) und `bericht/0112-werkzeug/vor-schub-bau/` im Zweig koordination.
+
+## Dein Buch: zehn Linsen, die ohne Täter rot fallen (Neulauf am selben Kopf grün)
+| Schritt der Batterie | Neulauf grün |
+|---|---|
+| Die Studio-Dither-Blende (W5.3+W5.4) | 6 von 6 |
+| Der Körper steht, wo das Auge ihn sieht (`gate:koerper-stand`, zuletzt „K6 Leser an der Stufen-Naht: 5 von 22 597 Punkten antworten null, Stufen 0110“) | 3 von 3 |
+| Die Kamera-Laub-Linse (K06) | 2 von 2 |
+| Kampf und Maus (Welle L) | 10 von 11 |
+| Der Settlement-Kanal N5.7 | 5 von 6 |
+| Persistenz-Härtung Teil 1 | 4 von 5 |
+| Fall-Waechter (Leben-Schau 2) | 4 von 5 |
+| Stand-Takt (Welle K) | 4 von 6 |
+| Die Klang-Linse (Welle 5) | 2 von 3 |
+| Die Kreatur-Linse Teil 2 | 5 von 8 |
+
+Die Mehrspieler-Wand (13 von 15) gehört NICHT dir — sie liegt bei der Bahn mp-folge 3 (GTX 1050).
+
+## Wie (Wurzel, nicht Pflaster)
+- Je Linse zuerst MESSEN: den Schritt aus `.github/workflows/check.yml` lokal n-mal fahren (mindestens 8, mit der Last eines zweiten Prozesses daneben — die CI-Läufer sind 2-Kern-Maschinen), Quote „rot k von n“ und die rote Zeile aufschreiben. Die roten Zeilen der CI stehen in `bericht/0112-werkzeug/vor-schub-bau/`.
+- Dann die WURZEL lesen: fast immer wartet die Linse auf ZEIT statt auf einen ZUSTAND (fester Schlaf, feste Bild-Zahl, eine Frist in Wanduhr-Sekunden), liest einen Wert vor seinem Stempel, oder hängt an der Reihenfolge zweier Fäden. Geschnitten wird dort: die Linse wartet auf den Zustand, den das Spiel beim Namen stempelt (die Boot-Lib `scripts/lib/welt-boot.cjs` trägt `halteBis`, `sleep`, `rang` — keine Zwillinge daneben, `npm run gate:welt-boot` nennt sie).
+- VERBOTEN: ein Wiederholen bis grün in der Linse, ein gelockertes Soll, ein übersprungener Fall, eine längere feste Frist. Zeigt die Messung einen ECHTEN Fehler im Spiel (der Körper steht wirklich an 5 Punkten im Nichts), ist das der Befund: Täter mit Datei und Zeile ins Stand-Blatt, die Linse bleibt rot und scharf — das Spiel heilt eine andere Bahn oder du, wenn es eine Zeile ist.
+- Jede Linse behält ihren Selbsttest (Mutanten fallen weiter rot) und bleibt ≤ 3 min je Teil.
+- Reihenfolge nach Kosten: Kampf und Maus → Der Körper steht → Dither-Blende → Settlement-Kanal → der Rest. EIN Vorprüf-Kopf je zwei bis drei geheilte Linsen, nicht zehn in einem.
+
+## Das Paket je Kopf (ohne es geht der Kopf zurück)
+- Zahl im Betreff: je geheilter Linse „rot k von n → 0 von n“ (n ≥ 8, unter Last) und die Wurzel in fünf Wörtern.
+- Vor dem Schub: `node vor-schub.cjs --fahre` (aus koordination, siehe `alle.md`), Zeile „vor-schub: n Befehle grün“ im Rumpf.
+- Fasst du nur `scripts/` an: kein Probe-Ruf, kein Bild. Fasst du das Spiel an (stamm/, worlds/, *.js der Wurzel): Bild-Dreier und Pflicht-Wände wie im Regel-Blatt.
+- Buchbar: 0 Sprossen — sag das im Betreff („buchbar 0 Sprossen“). Deine Zahl ist die Erst-Durchlauf-Quote der Batterie.
+
+## Abgabe
+- EIN glatter Commit auf dem `origin/main` des Moments (main per Rebase UNTER den einen Commit, nie die Versions-Stufe im eigenen Commit, kein PR). Betreff GENAU: `Vorprüfung wuerfel-1 <n> (auf main <kopf8>): <ein Satz vorher → nachher mit Zahl> [gpu-probe: gate:profiband, gate:webgl-probe] [ci voll]`.
+- Probe-Ruf: nur, wenn dein Zweig stamm/, worlds/, index.html oder eine *.js der Wurzel berührt (dann hält der Zug ohne Ruf den Stempel); ein Zweig, der nur `cloud-post/wuerfel-1-station/` und scripts/ trägt, ruft keine Probe. Aus tor-zeiten.txt (GTX 1050, main 92425427, GRÜN): gate:profiband 106 s, gate:webgl-probe 84 s. Höchstens VIER Proben, mit Komma getrennt, nur Tore mit Cloud-Zeit ≤ 480 s (`spec/ci/ci-zeiten.json`) — EIN zu langes Tor weist den ganzen Ruf ab. `sh artifacts/profiband/werkzeug/zug.sh probe-tag wuerfel-1@<sha>` muss OK antworten; vor dem Kopf `probeUrteil` (`scripts/lib/urteil-zeile.cjs`, wie `.github/workflows/gpu-probe.yml` ihn ruft) über das Log des lokalen Laufs jedes genannten Tors → GRÜN mit 0 roten Zeilen. Selbsttest-Zeilen nennen ihre Mutante mit „→ ROT“ / „ist ROT“ oder ✅, nie ein bloßes „ROT“.
+- Vor dem Push GANZ: `npm run check:statik` · `npm run format:check` · `npm run lint` · nach neuen Stamm-Methoden `node scripts/stamm-umzug.cjs --nach-karte` · `git fetch origin main` und `git merge-tree --write-tree origin/main HEAD` mit Exit 0. Wächst eine Kreatur-Linse (`scripts/lib/kreatur-*.cjs`, `scripts/diag-kreatur-*.cjs`): jeden Teil `--selftest --teil=k/n` mit Stoppuhr, je Teil ≤ 1 150 s, die Zahlen im Commit.
+- Der Rumpf trägt den 40-Hex-Satz: Basis-Kopf und eigener Vorgänger je mit 40 Zeichen, nie gekürzt. Nennt dein Stand-Blatt einen Pfad aus einem anderen Zweig (`vision/…`, `meisterkarte-quelle/…`), steht im SELBEN Satz wörtlich „Zweig `punkte-maschine`“.
+- Keine Siegel-Wörter in Betreff, Rumpf, WIP und Stand-Blatt, auch nicht als Sach-Wort: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU. Kein fail-soft, kein Zwilling, kein Flag. Stations-Änderungen nie im Spiel-Commit, sondern als Kandidat unter `cloud-post/wuerfel-1-station/` (Diff gegen `origin/punkte-maschine` + BEGRUENDUNG.txt; drei Wände wie im Regel-Blatt §2).
+
+## Post
+- Briefkasten NUR über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/wuerfel-1.md`, dazu `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md` und das Regel-Blatt `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md` — alle ≈ 30 min und vor JEDEM Push; nie per `git fetch` des Zweigs koordination.
+- Stand-Blatt `cloud-post/wuerfel-1.md` in DEINEM Zweig, früh geschoben (nach der Täter-Zahl). WIP-Schub (`wuerfel-1-wip`, `[skip ci]`, Betreff `WIP wuerfel-1: <Täter-Zahl jetzt, was steht, was fehlt>`) spätestens alle 45 min — er ist dein einziges Lebenszeichen; 60 min still heißt für den Koordinator „neue Sitzung“.
+- Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `wuerfel-1-alt` schieben, aufhören.
+- WARTEZIMMER nach der Abgabe: NICHT enden — bis zu 3 h, je Schritt ≤ 9 min, alle 5 min den Briefkasten und `alle.md` über die rohe Adresse lesen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag (neuer glatter Kopf n+1). Zwischen den Schritten beginnst du die nächste Leiter dieses Briefs. Ende erst bei „GELANDET“ oder „ENDE“ im Briefkasten oder nach 3 h ohne Post; vorher der letzte Stand im Blatt (Geschnitten · Gemessen vorher → nachher · Offen mit Adresse · Kopf 40 Zeichen · beanspruchte Sprossen · Karte 2 gebucht n von 1 718 · Status ZWISCHENSTAND).
+
+## Token-Haushalt
+- Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
+
