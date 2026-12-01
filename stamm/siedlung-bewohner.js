@@ -2981,8 +2981,8 @@ class AnazhRealm_siedlung_bewohner {
             };
             if (!sah) continue;
             const c = cells[S.key];
-            if (!c || !c.wachs) continue;
-            c.akten = (c.akten || []).concat([{ t: this.state.spielZeit, type: "gewalt" }]);
+            if (!c) continue; // DIE KUNDE (kunde-core.js): jeder Ort mit Zeugen erinnert die Tat mit Wer · Was · Wo
+            c.akten = globalThis.__kundeCore.akteAn(c.akten, this.state, o, "ui.schoepfer-2");
             c.akten.splice(0, c.akten.length - globalThis.__fachwerkCore.WACHSTUM.aktenMax);
         }
     }

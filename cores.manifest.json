@@ -76,5 +76,12 @@
         "vertrag": "planet-core.js",
         "ns": "__planetCore",
         "funktion": true
+    },
+    {
+        "id": "kunde",
+        "scripts": ["kunde-core.js"],
+        "vertrag": "kunde-core.js",
+        "ns": "__kundeCore",
+        "funktion": true
     }
 ]

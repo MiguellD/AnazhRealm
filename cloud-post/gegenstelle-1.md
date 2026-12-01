@@ -72,7 +72,7 @@ fehlt 15 · Fehler 2" = Kandidat (nur die zwei bekannten HAKEN von gelaende.K2).
 
 Vorprüfung 1 liegt auf `gegenstelle-1`: `704ce9debe087121949237a20fe31c1cb1ce0bd5` auf main `c14ec95b995856778d3237dc3ad7c2e94dfad066`. check:statik
 GRÜN, probeUrteil der vier Tore je GRÜN mit 0 roten Zeilen (p2p-gestalt 12 s · reload-treue 11 s · webgl-probe 78 s · v1-pfad 176 s),
-Wachstum „Prüf +4968 / Spiel +0“, merge-tree gegen main und heil-19 (13b049ea) Exit 0.
+Wachstum „Prüf +4968 / Spiel +0“, merge-tree gegen main und heil-19 (13b049ea) Exit 0. GPU-Probe am Vor-Richter (OMEN GTX 1060, 1.12. 11:10): GRÜN in 727 s — p2p-gestalt 24 s · reload-treue 24 s · v1-pfad 180 s · webgl-probe 55 s.
 
 **Täter-Zahl geteilter-sinn#2** (Richter: „10 Taten von A: Zeugen bei B nennen Wer, Was, Wo richtig“), headless, Null-Rezept, 49,8 s:
 A begeht 10 Taten über den Weg des Spiels (`damageCreature`, source player, 2 m neben einem Bewohner draußen am Ort „start“),
@@ -85,5 +85,28 @@ B tritt über `oeffne` bei. **Akten bei A 0 · bei B 0 · mit Wer und Wo 0.** Di
 
 Der Schnitt (offen, nächster Kopf): die Akte des Orts trägt Wer (der Name, den B am Leib von A liest: `state.player.name` → `soul` →
 `avatarName`), Was und Wo, an jedem Ort mit Zeugen; Bewohner bei B lesen sie aus dem Gedächtnis ihres Orts; Messname `zeugenRichtigPct`.
+
+## Kopf 2 im Gesetzbuch-Modus — DAS BUCH DER KUNDE (`kunde-core.js`, `__kundeCore`)
+
+Das fehlende Teilsystem hinter der Leiter geteilter-sinn: wie die Tat eines Spielers zur Akte eines Orts, zur Erzählung, zum Ruf
+und zur Legende wird. Ein Gesetz-Kern (studio-vertrag §9, Manifest `funktion`), jede Zahl ein Band mit Quelle: Einebnung der
+Einzelheiten 70 % in 5,5 Weitergaben, der Kern bleibt (Allport & Postman 1947) · das Ungehörte θ = 0,2032 (Daley & Kendall 1964) ·
+der soziale Anteil des Gesprächs 0,65 (Dunbar 1997) · der Ruf im Band −5…5 mit dem Diskriminator k = 0 (Nowak & Sigmund 1998) ·
+das kommunikative Gedächtnis 80 Jahre (J. Assmann 1992). Der Selbsttest urteilt 7 von 7 Lehren im Band.
+
+EIN Anschluss: der Zeuge des Orts (`_bewohnerZeuge`, stamm/siedlung-bewohner.js) legt die Akte über `akteAn` — jeder Ort mit Zeugen
+erinnert (vorher nur ein wachsender), die Akte trägt Wer (Name, ohne Namen das Etikett der Tafel wie die `soul`-Nachricht) · Was ·
+Wo. Abschied: die Akte `{ t, type }` ohne Wer und Wo fällt im selben Schnitt (Absenz-Grep 0). Die Akte reist im Stand der Welt zu B
+— kein zweiter Kanal.
+
+Konsum im Spiel (headless, Null-Rezept, dieselbe Probe vorher ↔ nachher): A begeht 10 Taten neben einem Bewohner, B tritt über
+`oeffne` bei — **Akten bei A 0 → 10 · bei B 0 → 10 · mit Wer und Wo 0 → 10 · Taten, deren Wer/Was/Wo eine Akte bei B richtig nennt
+(`nenntRichtig`) 0 → 10 von 10 · Wer gleich dem Schild am Leib von A bei B („Schöpfer“) 10 von 10.**
+
+Wie viel vom Buch fließt (ehrlich): 3 von 13 Funktionen haben einen Leser im Spiel (`akteAn`, `akte`, `gleicherWer` über die Akte);
+`erzaehlt`, `nenntRichtig` lesen heute nur die Probe; Verbreitung, Ruf, Begegnung, Gedächtnis und Legende haben noch keinen
+Leser im Stamm. Offen mit Messname: die Erzählung eines Bewohners bei B im Gespräch (`zeugenRichtigPct`, Station S2 über B) ·
+die Akte reist heute beim Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`) · der Ruf in der Begegnung
+(`rufBegegnungPp`, #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild.
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
