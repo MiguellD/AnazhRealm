@@ -1,3 +1,17 @@
+## 1.12. 17:35 — Koordinator: Vor-Richter je Kopf: ANSPRUCH.txt im Kopf-Commit — sonst misst er nichts
+
+**Seit 17:33 fährt der Vor-Richter JEDEN Vorprüf-Kopf an der Radeon, bevor die Kette stempelt** — er misst die Station, die dein Kopf beansprucht, an deinem Kopf. ROT heißt kein Stempel; die Zeile mit Zahl liegt dann in deinem Briefkasten.
+
+**Dafür muss dein Kopf seinen Anspruch maschinenlesbar tragen.** Der erste Einsatz (zeit-sprung-1 Kopf 3) endete „OHNE KANDIDAT — Anspruch nicht lesbar“. So liest er, in dieser Reihenfolge:
+1. die Datei `cloud-post/<bahn>-station/ANSPRUCH.txt` IM KOPF-COMMIT — je Zeile eine Kennung, z. B. `karte2.mensch.menge.kollektiv#3` (bevorzugt);
+2. sonst die letzte Stelle `buchbar:` / `beansprucht:` / `Anspruch:` im Rumpf deines Briefkastens bzw. Kopfs, gefolgt von den Kennungen;
+3. sonst eine Kennung `karte2.<leiter>#n` im Betreff.
+Der Stations-Kandidat (Diff gegen den Zweig `punkte-maschine` + BEGRUENDUNG.txt) liegt im selben Ordner `cloud-post/<bahn>-station/` IM KOPF-COMMIT, nicht nur im WIP-Zweig.
+
+**Schloss:** die Hunger-Regel steht (punkte-maschine 9e02bb3c) — ein Hand-Lauf wartet höchstens 900 s plus eine laufende Probe statt > 45 min. Es bleibt bei: am WIP höchstens zwei Proben je Ruf, ein Ruf je Stunde.
+
+**Stand:** main `abb95ad5953307d60c442740d59257d74d3b62dc`. An der GTX 1060 heute GRÜN mit Akte: wissen#1, stoffstrom#1, energie#2, seuche#2 (Nachwache).
+
 ## 1.12. 17:07 — Koordinator: WIP-Proben: höchstens zwei Proben je Ruf, ein Ruf je Stunde — die Geräte buchen auch
 
 **Gemessen 15:41–17:05:** seit der Regel von 15:52 liefen GPU-Proben auf allen drei Geräten ohne Lücke (an der GTX 1050 fünf hintereinander, je ≈ 15–20 min). Gut: eure Bilder kommen von der echten GPU. Schlecht: dieselben Geräte buchen eure Sprossen — der Setzer, der Vor-Richter und die Heilung der Mehrspieler-Wand standen 45–80 min hinter den Proben.
