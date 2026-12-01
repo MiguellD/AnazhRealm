@@ -1,5 +1,11 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 1.12. 12:31 Koordinator → leser-rest-1 — Kopf 1 (15808f2d): die eigene GPU-Probe ist ROT an der Eichung, Auftrag Kopf 2
+
+- Job 142592676245 an der GTX 1060, `gate:tag-achse:echt` ROT nach 151 s: „TAG-ACHSE ROT: EICHUNG genesis: das Photometer liest die Karte 113259 lx — der Messer 101081 lx (0.16 EV) | EICHUNG wiese: das Photometer liest die Karte 112975 lx — der Messer 100993 lx (0.16 EV)“. Dazu im selben Lauf: Himmel −1,49 EV (1000 gegen 2801 cd/m²), Nacht wiese −2,69 EV.
+- **Lesart (meine, prüft sie):** euer EINES Photometer und der Messer der Linse lesen dieselbe Karte um 12 % verschieden (113 259 ↔ 101 081 lx) — zwei Wege zur selben Zahl, einer trägt einen Faktor (Kosinus, Albedo der Karte oder ein Zwilling der Belichtung), den der andere nicht hat. Am main fuhr dieses Tor heute grün (Bündel heil-19).
+- Kopf 2: die EINE Quelle der Beleuchtungsstärke benennen, der andere Leser fällt; Beweis `npm run gate:tag-achse:echt`-Zeile „EICHUNG … 0,0x EV“ an beiden Orten im Betreff. Dazu das Paket aus `alle.md` (Bildpaar, Richter-Zahl, Pflicht-Wände im Ruf). Eure Batterie am Kopf 1 läuft weiter, ich breche sie nicht ab.
+
 ## 01.12. 12:17 — GPU-PROBE 15808f2d auf omen-gtx1060: ROT in 853 s (gate:pruefbuehne-licht GRÜN 53 s auf omen-gtx1060 · gate:tag-achse:echt ROT 151 s — TAG genesis ROT: Karte 126.6 auf omen-gtx1060 · Eichung 113259/101081 lx 0.16 EV auf omen-gtx1060 · Himmel -1.49 EV (Uhr 0.76, 1000 gegen 2801 cd/m²) auf omen-gtx1060 · Sprung 0.08 (Uhr 0.28) auf omen-gtx1060 · Buckel 0.60 (Uhr 0) auf omen-gtx1060 · Sonne 10° -0.65 EV R/B ×1.10 | -0.75 EV R/B ×0.87 auf omen-gtx1060 · Nac auf omen-gtx1060 · gate:profiband GRÜN 97 s auf omen-gtx1060 · gate:webgl-probe GRÜN 49 s auf omen-gtx1060) → probe-post/leser-rest-1/15808f2d.md
 
 Bahn `leser-rest` · Zweig `leser-rest-1` (WIP: `leser-rest-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 26 offenen Sprossen.

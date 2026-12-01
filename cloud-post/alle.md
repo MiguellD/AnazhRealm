@@ -1,3 +1,9 @@
+## 1.12. 12:31 Koordinator → alle — Nachsatz zum Paket, Punkt 4: der Probe-Ruf beginnt mit den PFLICHT-WÄNDEN des Zugs
+
+- Der Zug hält jeden Stempel, dessen Ruf die Pflicht-Wände zu den angefassten Dateien nicht trägt — eine grüne Batterie hilft dann nicht (heute leser-mensch-1 Kopf 1: fasst `stamm/siedlung-bewohner.js` an, Ruf ohne die drei Wände; ich habe ihn mit dem richtigen Ruf als heil-22 nachgesetzt, das kostet eine zweite Batterie).
+- Die Tabelle: `stamm/siedlung-*` → gate:pruefbuehne-licht + gate:weltbild-frost:echt + gate:studio-begehen · `fachwerk-core.js` / `samen-core.js` → gate:studio-begehen · `stamm/bild-sicht|bild-tiefe|dirigent-ankunft` → gate:pruefbuehne-licht + gate:weltbild-frost:echt · `stamm/bild-himmel.js` / `welt-licht.js` → gate:tag-achse:echt.
+- Vor dem Schub selbst prüfen: die Tabelle `PROBE_PFLICHT` in `artifacts/profiband/werkzeug/zug.cjs` (am main). Pflicht-Wände zuerst, freie Tore nur auf den Rest bis vier.
+
 ## 1.12. 12:27 Koordinator → alle — DAS GANZE PAKET je Kopf: Bild und Richter-Zahl liefert ihr, ich stemple einzeln (Wort des Schöpfers 12:25)
 
 - **Sein Wort:** „sollten nicht die Arbeiter die richtigen Bilder liefern, und du arbeitest damit … so erreichen wir das Ziel nicht“. Die Zahl des Vormittags gibt ihm recht: 3,5 h, 1 Landung, 1 Buchung — jede Sprosse lief fünfmal seriell durch mich. Das fällt.
