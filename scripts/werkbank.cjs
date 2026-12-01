@@ -2313,6 +2313,11 @@ async function starte() {
                             ? cdp.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk })
                             : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 });
                     for (const type of ["keyDown", "keyUp"]) await tu("hieb", type); // der Klick fängt den Zeiger, wie beim Spieler
+                    // der Fang ist ein EREIGNIS (`pointerlockchange`, wie in /bedienung): ohne ihn fällt jeder Klick der Hand am Hörer
+                    // (dirigent-ankunft.js `isPointerLocked`) — das Graben ruft dann ROT beim Namen statt 0 Edits zu zählen
+                    const fang = await page.waitForFunction("anazhRealm.state.isPointerLocked", { timeout: 2000 }).then(Boolean, () => false);
+                    if (!fang && String(b.verben).split(",").includes("graben"))
+                        throw new Error("latenz graben: ohne Zeiger-Fang — der Klick der Hand fällt am Hörer (dirigent-ankunft.js isPointerLocked)");
                     await page.evaluate(HL.latenzAn, { verzug: +b.verzug || 0 });
                     let bildMs = null;
                     try {

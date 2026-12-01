@@ -265,6 +265,16 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Messplatz: `gate:hand-wirkung:echt` (werkbank latenz --verb graben --ort wiese --eigen, 20 Klicks) — der Richter ist die GPU-Probe.
   Stations-Kandidat hand S1 (`cloud-post/leser-rest-1-station/kandidat-hand.diff`, Station k2-erleben.js Blob 02f576cf im Zweig
   `punkte-maschine`): S1 ruft `/latenz` mit dem Verb graben und liest `wirkung_p95_ms` und `treffer_zellen`.
+- Der Zeiger-Fang (GL-Lauf 19:00 UTC: 6 Klicks, 0 Edits, Verb „kein“ — headless fängt der Klick keinen Zeiger, der Hörer
+  dirigent-ankunft.js `isPointerLocked` lässt ihn fallen): `/latenz` wartet nach dem ersten Klick auf `pointerlockchange` (bis 2 s, wie
+  `/bedienung`); fehlt der Fang, ruft das Graben ROT beim Namen statt 0 Edits zu zählen.
+- Die Frist des Pendel-Warm-ups steht nur in Bildern (≤ 40) — die Warte-Wand (welt-boot.cjs `scanWarteWand`) nannte die 20 s der Wanduhr.
+
+## Das Bild (alle.md 19:48 und 19:59 — leser-rest-1 stand „ohne Bild-Urteil“)
+
+- Dieser Schub ruft die Szene: `bild:wiese@0.21` (Sonne ≈ 11°, wo der Himmel +0,49 EV über dem gemessenen Klarhimmel liegt — der Ort von
+  himmel#1) und `bild:wiese@0.5` (Mittag, das Vorher der Wiese). Die Referenz für den Dreier ist der CIE-Normklarhimmel (Typ 12) zur
+  gleichen Sonnenhöhe.
 
 ## Stand
 

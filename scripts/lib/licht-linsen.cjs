@@ -1371,16 +1371,16 @@ function fallAusBild(o = {}) {
                 // je Bild (`_loopRender` → `_tickBauSatz`) außerhalb des Takts ein Stück (Radeon e53b3c8b und GTX 1050 5df6f682: der
                 // erste Pendel-Versuch 0 von 40 Bildern mit dem Pendel, jeder folgende im ersten Bild — seine Gruppe stand). Vor jedem
                 // Schuss legt die Linse den Satz auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js `_tickBauSatz`: die
-                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder, 20 s),
-                // und nimmt dieses Bild als das der Ruhe
+                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist
+                // in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
                 let ruhe = { best: null };
                 let n = 0;
-                for (const t0 = performance.now(); n < 40 && performance.now() - t0 < 20000 && !(ruhe.best && ruhe.best.n >= 4); n++) {
+                for (; n < 40 && !(ruhe.best && ruhe.best.n >= 4); n++) {
                     r._tickBauSatz(Infinity);
                     ruhe = ortImBild(await schuss(), leer, spur);
                 }
                 aus.bisBild = n; // die Bilder bis zum ersten mit dem Pendel (1: es stand im ersten)
-                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder, 20 s nach dem Setzen)` });
+                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen)` });
                 spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
                 // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
