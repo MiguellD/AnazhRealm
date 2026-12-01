@@ -2378,9 +2378,11 @@ async function lebenBuehnen() {
     //   G3  zwei Fäden (der zweite frisch geboren: Feld und Lauf ab der Saat) geben denselben Stand, Byte für Byte; EIN Akt
     //       „aus“ am Takt 100 ändert ihn; derselbe Akt wieder gibt denselben
     //   G4  der Stand am Takt 100 reist heraus, herein und rechnet bis 160 weiter = der Lauf geradeaus, Byte für Byte
+    //   G6  die Platte des Gaus: ein neuer Faden setzt am Punkt der Platte an (Feld und Lauf nicht ab der Saat), byte-gleich, die
+    //       Spur vom Punkt vor ihr; ein geändertes Gesetz trifft keinen Eintrag
     // Täter (alle in EINEM Lauf, je einer an seiner Sicht): gau-feld (ein Formel-Zwilling: die Änderung am Kern erreicht nur die Seite) · gau-akt (der Wirt
     // verliert den Akt) · gau-stand (der Stand verliert die Fraß-Schicht auf der Reise) · gau-reihe (das Leben des Stands
-    // verliert die Akte der Gaue). `opts.gau.jahre` (nur `--gau`): das
+    // verliert die Akte der Gaue) · gau-platte (der Schlüssel der Platte ohne das Gesetz). `opts.gau.jahre` (nur `--gau`): das
     // Aufholen eines Gaus ohne Akte über n Jahre, im Faden gemessen (G5); `haupt`: die längste Arbeit des Haupt-Fadens (G2).
     await buehne("gau", async () => {
         const O = (opts && opts.gau) || {};
@@ -2584,8 +2586,15 @@ async function lebenBuehnen() {
             if (r._gauFadenStand) r._gauFadenStand.worker.terminate();
             r._gauFadenStand = null;
         };
-        // G3 — Faden A: ohne Akt, mit Akt; Faden B (frisch geboren): mit Akt, ohne Akt
-        const [a0, a1] = [await stand([]), await stand(AKT)];
+        // G3 — Faden A: ohne Akt, mit Akt; Faden B (frisch geboren): mit Akt, ohne Akt. Der Akt am Takt T1 kommt bei A NACH dem
+        // Lauf bis T2 (ein Akt nach seinem Takt, mp-folge 3): A rechnet ab dem Punkt des Laufs vor T1 (voxel-worker `GAU_PUNKT`,
+        // `zeit.abPunkt`), B ab Takt 0 — derselbe Gau, Byte für Byte. G3 und G4 messen den Lauf AB DER SAAT: die Platte des Gaus
+        // (voxel-worker `gauPlatteVorrat`) ist für sie aus, G6 misst sie
+        window.__anazhGauIdb = false;
+        neuerFaden();
+        const a0 = await stand([]);
+        const h1 = await frage(T2, AKT, { packen: true });
+        const a1 = h1.stand;
         neuerFaden();
         const [b1, b0] = [await stand(AKT), await stand([])];
         z.g3 = {
@@ -2594,6 +2603,12 @@ async function lebenBuehnen() {
             bytes: a0.length,
             hash: fnv(a0),
             hashAkt: fnv(a1),
+            punkt: h1.zeit.abPunkt ?? null,
+            abNull: !!h1.zeit.abNull,
+            takte: h1.zeit.takte,
+            punktMs: h1.zeit.punktMs ?? null,
+            t1: T1,
+            t2: T2,
         };
         if (TT.includes("gau-akt")) {
             const c1 = await unter(
@@ -2665,6 +2680,100 @@ async function lebenBuehnen() {
         for (const [k, l] of haltAlt) halt.set(k, l);
         [s.lifeField, s.feldAkte, s.faunaBestand, r._lebenStand, r._lebenWecker, r._annahmeOffen, r._feldAktGewirkt] =
             merk;
+        // G6 — DIE PLATTE DES GAUS (mp-folge 3, Gebot 7): Faden C rechnet bis T2 (er legt Feld und Punkte) und weiter bis T3; Faden D,
+        // frisch geboren wie nach einem Reload, liest Feld und Punkt T2 von der Platte und rechnet nur T3 − T2 Takte — derselbe Stand,
+        // Byte für Byte; Faden D′ liest die Spur ab T2 − 10 und setzt am Punkt VOR ihr an — dieselbe Spur; Faden E lädt den
+        // Leben-Kern mit EINER Zeile mehr (ein geändertes Gesetz, dieselben Zahlen) und trifft keinen Eintrag.
+        // Täter gau-platte: der Schlüssel ohne das Gesetz — ein geändertes Gesetz liest den Memo des alten (byte-alt).
+        const fadenAus = async ({ leben, rumpf }, fn) => {
+            const Q = r._quelleStand();
+            await r._fadenQuelle();
+            const FQ = A.FADEN_QUELLE;
+            const u = (p) => new URL(p + "?v=" + A.VERSION, location.href).href;
+            const blob = (t) => URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
+            const lies = async (p) => (await fetch(u(p))).text();
+            const lebenText = leben ? (await lies(FQ.spaet.leben)) + "\n" + leben + "\n" : null;
+            const lebenUrl = lebenText ? blob(lebenText) : null;
+            let text = await lies(FQ.faden);
+            if (rumpf) {
+                if (text.split(rumpf[0]).length !== 2) throw new Error("der Rumpf des Fadens trägt die Stelle nicht: " + rumpf[0]);
+                text = text.replace(rumpf[0], () => rumpf[1]);
+            }
+            // das Gesetz der Tafel, wie die Quelle es stempelt (`_quelleFaden`): SHA-256 über Kerne, späte nach Namen, Rumpf — je Teil
+            // ein Null-Byte dahinter
+            const namen = Object.keys(FQ.spaet).sort();
+            const texte = [
+                ...(await Promise.all(FQ.kerne.map(lies))),
+                ...(await Promise.all(namen.map((k) => (k === "leben" && lebenText ? lebenText : lies(FQ.spaet[k]))))),
+                text,
+            ].map((t) => new TextEncoder().encode(t));
+            const alle = new Uint8Array(texte.reduce((n, b) => n + b.length + 1, 0));
+            let o = 0;
+            for (const b of texte) (alle.set(b, o), (o += b.length + 1));
+            const sha = new Uint8Array(await crypto.subtle.digest("SHA-256", alle));
+            const tafel = {
+                kerne: FQ.kerne.map(u),
+                spaet: Object.fromEntries(Object.entries(FQ.spaet).map(([k, p]) => [k, k === "leben" && lebenUrl ? lebenUrl : u(p)])), // prettier-ignore
+                gesetz: Array.from(sha, (x) => x.toString(16).padStart(2, "0")).join(""),
+            };
+            const alt = Q.url;
+            Q.url = blob("self.__anazhQuelle = " + JSON.stringify(tafel) + ";\n" + text);
+            try {
+                neuerFaden();
+                return await fn();
+            } finally {
+                Q.url = alt;
+                neuerFaden();
+            }
+        };
+        const T3 = T2 + 8;
+        const SPUR_AB = T2 - 10;
+        const spurZeile = (h) => JSON.stringify(h.spur && [h.spur.von, Array.from(h.spur.beute), Array.from(h.spur.frass), Array.from(h.spur.tod)]); // prettier-ignore
+        const MUT_LEBEN = "// G6: ein geändertes Gesetz (dieselben Zahlen)";
+        window.__anazhGauIdb = undefined;
+        neuerFaden();
+        const c0 = await frage(T2, AKT, {});
+        const ref = await frage(T3, AKT, { packen: true });
+        const refSpur = await frage(T3, AKT, { lesen: zeile, spurAb: SPUR_AB });
+        neuerFaden();
+        const d = await frage(T3, AKT, { packen: true });
+        neuerFaden();
+        const ds = await frage(T3, AKT, { lesen: zeile, spurAb: SPUR_AB });
+        // derselbe Inhalt, von der Linse gestempelt, trifft den Eintrag (das Rezept der Quelle) — erst dann sagt der Fehl-Treffer des
+        // geänderten Gesetzes etwas
+        const g = await fadenAus({}, () => frage(T3, AKT, { packen: true }));
+        const e = await fadenAus({ leben: MUT_LEBEN }, () => frage(T3, AKT, { packen: true }));
+        const P = (h) => h.zeit.platte || {};
+        z.g6 = {
+            an: !!P(d).an,
+            tot: P(d).tot || P(c0).tot || null,
+            feldC: P(c0).feld,
+            feld: !!P(d).feld,
+            feldMs: [Math.round(c0.zeit.feldMs), Math.round(d.zeit.feldMs)],
+            punkt: d.zeit.abPlatte ?? null,
+            takte: d.zeit.takte,
+            gleich: gleich(d.stand, ref.stand),
+            spurPunkt: ds.zeit.abPlatte ?? null,
+            spurGleich: spurZeile(ds) === spurZeile(refSpur) && !!ds.spur,
+            selbePunkt: P(g).punkt ?? null,
+            selbeGleich: gleich(g.stand, ref.stand),
+            mutPunkt: P(e).punkt ?? null,
+            mutFeld: !!P(e).feld,
+            mutTakte: e.zeit.takte,
+            mutGleich: gleich(e.stand, ref.stand),
+            t2: T2,
+            t3: T3,
+            spurAb: SPUR_AB,
+        };
+        if (TT.includes("gau-platte")) {
+            const ohne = ['gauPlatte.gesetz + "|" + state.gauStand', '"ohne-gesetz|" + state.gauStand'];
+            await fadenAus({ rumpf: ohne }, () => frage(T2, AKT, {}));
+            const m = await fadenAus({ rumpf: ohne, leben: MUT_LEBEN }, () => frage(T3, AKT, { packen: true }));
+            z.sicht["gau-platte"] = {
+                g6: Object.assign({}, z.g6, { mutPunkt: P(m).punkt ?? null, mutFeld: !!P(m).feld, mutTakte: m.zeit.takte, mutGleich: gleich(m.stand, ref.stand) }), // prettier-ignore
+            };
+        }
+        neuerFaden();
         // DER WEG DES SPIELS (E6): der Wirt mit der Masse des GUSSES und der Saat des Gaus — die Geburt des Wirts (der Guss
         // zweier Leiber, einmal je Sitzung) und der Gau am Takt 1
         const w0 = performance.now();
@@ -2910,6 +3019,23 @@ function lebenUrteil(name, z, soll) {
             `zwei Fäden geben nicht denselben Gau (Stand ${z.g3.hash} · mit Akt ${z.g3.hashAkt}, ${z.g3.bytes} Bytes)`
         );
         soll(z.g3.akt, `der Akt ändert den Gau nicht: der Stand mit EINEM Akt „aus“ ist der ohne (${z.g3.hash})`);
+        soll(
+            !z.g3.abNull && z.g3.punkt != null && z.g3.punkt <= z.g3.t1 && z.g3.takte === z.g3.t2 - z.g3.punkt && z.g3.takte < z.g3.t2,
+            `der Akt nach seinem Takt rechnet den Gau ab Takt 0 (ab Null ${z.g3.abNull}, ab Punkt ${z.g3.punkt}, ${z.g3.takte} Takte bis ${z.g3.t2}) — Täter gauAuftrag (voxel-worker): ein Akt vor dem Stand kostet das Alter der Welt statt der Änderung`
+        );
+        const g6 = z.g6;
+        soll(
+            g6.an && !g6.tot && g6.feld && g6.punkt === g6.t2 && g6.takte === g6.t3 - g6.t2 && g6.gleich,
+            `der neue Faden (ein Reload) rechnet den Gau ab der Saat statt ab der Platte: Platte ${g6.an ? "an" : "aus"}${g6.tot ? ` (tot: ${g6.tot})` : ""}, Feld von der Platte ${g6.feld} (Feld ${g6.feldMs[0]} → ${g6.feldMs[1]} ms), ab Punkt ${g6.punkt} (Soll ${g6.t2}), ${g6.takte} Takte bis ${g6.t3} (Soll ${g6.t3 - g6.t2}), Stand gleich ${g6.gleich} — Täter gauAuftrag (voxel-worker): ein neuer Faden kostet das Alter der Welt statt der Änderung`
+        );
+        soll(
+            g6.spurPunkt != null && g6.spurPunkt < g6.spurAb && g6.spurGleich,
+            `die Spur ab ${g6.spurAb} vom Punkt der Platte ist nicht die des Laufs: ab Punkt ${g6.spurPunkt} (Soll vor ${g6.spurAb}), Spur gleich ${g6.spurGleich} — Täter gauPlatteVorrat: ein Punkt nach der Spur, die der Auftrag liest`
+        );
+        soll(
+            g6.selbePunkt === g6.t2 && g6.selbeGleich && g6.mutPunkt == null && !g6.mutFeld && g6.mutTakte === g6.t3 && g6.mutGleich,
+            `ein geändertes Gesetz liest den Memo der Platte: dasselbe Gesetz trifft ab Punkt ${g6.selbePunkt} (Soll ${g6.t2}, gleich ${g6.selbeGleich}) · EINE Zeile mehr im Leben-Kern: Punkt ${g6.mutPunkt}, Feld ${g6.mutFeld}, ${g6.mutTakte} Takte (Soll ${g6.t3} ab der Saat), Stand gleich ${g6.mutGleich} — Täter gauPlatteSchluessel: der Schlüssel trägt das Gesetz nicht (die Platte spielte byte-alt)`
+        );
         soll(
             z.g4.gleich && z.g4.geradeaus && z.g4.takte === z.g4.soll,
             `der Stand des Gaus reist nicht: heraus, herein, weiter ≠ geradeaus (gleich ${z.g4.gleich}, geradeaus = erster Lauf ${z.g4.geradeaus}, ${z.g4.takte} von ${z.g4.soll} Takten ab dem Stand, ${z.g4.bytes} Bytes)`
@@ -3310,6 +3436,7 @@ module.exports = {
             ["gau-akt", /der Akt ändert den Gau nicht/],
             ["gau-stand", /der Stand des Gaus reist nicht/],
             ["gau-reihe", /der Stand der Seite trägt die Akte des Gaus nicht/],
+            ["gau-platte", /ein geändertes Gesetz liest den Memo der Platte/],
         ],
         erbe: [
             ["erbe-kind", /das Erbe reist nicht von den Eltern zum Kind \(kind\)/],
@@ -4038,7 +4165,7 @@ if (process.argv.includes("--gau")) {
             `C2a — der Gau im Faden · Gau (0, 0) der Heimat, 48 × 48 Regionen · zwei Boote`,
             `${farbe(uA.ok && uB.ok)} G1 der B4-Lauf aus dem Faden: Wolf je 4 Jahre ${A.wolf.join(" ")} · Beute ${A.reh.join(" ")} · Land ${A.feld.land} · Zellen ${A.feld.zellen} · Σ K ${A.feld.kSumme}${uA.ok ? "" : " — " + uA.grund}`,
             `${farbe(Math.max(A.haupt.maxMs, B.haupt.maxMs) <= 1)} G2 Haupt-Faden je Ruf des Wirts: längste Arbeit ${A.haupt.maxMs} ms (${A.haupt.wo}, ${A.haupt.rufe} Rufe) · zweites Boot ${B.haupt.maxMs} ms (${B.haupt.wo}, ${B.haupt.rufe} Rufe) — Soll ≤ 1 ms; die Geburt des Wirts (Masse des Gusses) ${A.spiel.wirtMs} · ${B.spiel.wirtMs} ms`,
-            `${farbe(boote && A.g3.gleich && A.g3.akt && B.g3.gleich && B.g3.akt)} G3 Determinismus: Boot 1 ${A.g3.hash} · Boot 2 ${B.g3.hash} (ohne Akt) · mit EINEM Akt „aus“ am Takt 100 ${A.g3.hashAkt} · ${B.g3.hashAkt} · je Boot zwei Fäden gleich ${A.g3.gleich} · ${B.g3.gleich} · ${A.g3.bytes} Bytes am Takt 160`,
+            `${farbe(boote && A.g3.gleich && A.g3.akt && B.g3.gleich && B.g3.akt)} G3 Determinismus: Boot 1 ${A.g3.hash} · Boot 2 ${B.g3.hash} (ohne Akt) · mit EINEM Akt „aus“ am Takt 100 ${A.g3.hashAkt} · ${B.g3.hashAkt} · je Boot zwei Fäden gleich ${A.g3.gleich} · ${B.g3.gleich} · ${A.g3.bytes} Bytes am Takt 160 · der Akt nach seinem Takt ab Punkt ${A.g3.punkt} (${A.g3.takte} Takte, Punkte ${A.g3.punktMs != null ? A.g3.punktMs.toFixed(1) : "?"} ms)`,
             `${farbe(A.g4.gleich && B.g4.gleich)} G4 Stand-Rundreise: heraus am Takt 100 (${A.g4.bytes} Bytes), herein, ${A.g4.takte} Takte weiter = geradeaus ${A.g4.gleich} · ${B.g4.gleich} · am Stand der Seite (die Akte im Leben des Stands, ${A.stand.zeichen} Zeichen je Akt-Reihe): speichern, laden, ab der Saat weiter = geradeaus ${A.stand.gleich} · ${B.stand.gleich}`,
             `G5 Kosten im Faden: Feld des Gaus ${A.zeit.feldS} s (davon ${A.zeit.kacheln} Hydro-Kacheln ${A.zeit.hydroS} s) · zweites Boot ${B.zeit.feldS} s · ${A.zeit.msJeJahr} · ${B.zeit.msJeJahr} ms je Jahres-Schritt über die ersten 36 Jahre`,
             ...(A.aufholen || []).map(

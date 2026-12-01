@@ -158,8 +158,11 @@ class AnazhRealm_kreatur_erbe {
     // Ein GAU ist `GAU.n` × `GAU.n` Regionen an festen Welt-Koordinaten (`_gauOrt`); sein Bestand (leben-core `bestand`: Beute und
     // Jäger, `GAU.beute` · `GAU.jaeger`) ist eine Funktion von (Samen der Welt, Gau, Takt, Akte der Seite) und wird im Gau-Faden
     // gerechnet (voxel-worker `gauAuftrag`) — der Haupt-Faden schickt nur den Auftrag und liest die Antwort. Der Zustand eines
-    // Gaus ist STAND, nie Cache: er reist als Bytes (leben-core `gauPack`, per Transfer) in den Spielstand und zum Mitspieler;
-    // ein Gau ohne Akte ist reine Funktion und wird im Faden ab Takt 0 gerechnet.
+    // Gaus ist FUNKTION, kein Stand: in den Spielstand und zum Mitspieler reisen nur seine Akte (`_gauImStand`), jeder neue
+    // Faden (ein Boot, ein Reload, ein Beitritt) rechnet ihn ab Takt 0 aus Saat und Akten (die Antwort nennt `zeit.abNull` und
+    // `zeit.takte`; `gauPack` trägt ihn als Bytes nur für die Linse „Bestand = Gesetz“). Ehrlich offen: diese Rechnung wächst
+    // mit dem Alter der Welt (Takte seit 0), nicht mit dem Schirm — Messname `zeit.takte` der ersten Antwort nach dem Reload,
+    // gate:mp-sync (der Spion `gauSpion`).
     // DER GAU-FADEN: ein schlanker Faden aus der EINEN Quelle (`_fadenQuelle`, wie der Planet-Faden) — sein Stand trägt NUR die
     // Saat der Welt (`_gauSaatStand`: kein Erdbau, keine Edits, kein Pegel — das Feld eines Gaus liest nur die Saat), seine
     // Hydro-Kacheln rechnet er selbst über dem Gau und lässt sie nach dem Feld fallen. Geboren mit der ersten Frage; eine andere
@@ -210,6 +213,12 @@ class AnazhRealm_kreatur_erbe {
             genVersion: typeof this._genVersion === "function" ? this._genVersion() : 1,
             erbgut: this._erbgut(),
             hydroWelt: this._hydroWelt | 0,
+            // DIE PLATTE DES GAUS (mp-folge 3, voxel-worker `gauPlatteVorrat`): der Faden merkt Feld und Punkte jedes Gaus unter dem
+            // Schlüssel ihrer Eingaben (Gesetz-SHA seiner Quellen · dieser Stand · der Gau); ein Reload setzt am letzten Punkt an,
+            // der den Auftrag trägt, statt ab der Saat. Aus nur über `window.__anazhGauIdb = false` (eine Linse, die den Lauf ab
+            // der Saat misst) oder ohne IndexedDB.
+            gauPlatte:
+                typeof indexedDB !== "undefined" && !(typeof window !== "undefined" && window.__anazhGauIdb === false),
         };
     }
     // DER WIRT DES BESTAND-KERNS (leben-core `bestand(wirt)`) als reine Zahlen aus den Quellen des Stamms: der Takt und das Revier
