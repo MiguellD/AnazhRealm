@@ -2,6 +2,33 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 16:32 — Vor-Richter im Automaten, zweite Landung, heil-22 gestempelt
+
+**Stand in Zahlen:** Karte 2 gebucht 176 von 1 718 (Kopfzeile des Lesers 16:14, am main 3b5b53e0) · heute gebucht 1 · Soll 2.12. = 270, Abstand 94. Ursache: zwei Landungen bis 16:30 (kuesten-kontrast, leser-rest-1); Buchungen entstehen nur über Landung → gesetzte Station → OMEN-Akte. Was ich daran geändert habe, steht unten.
+
+**Gelandet:** leser-rest-1 Kopf 2 (Zug z841, 16:11) → main `3b5b53e0f923e4f910eff110e63a51a9cbe0f881` (V18.546.482). Kandidat flaeche#3 liegt beim Setzer (Lauf an der Radeon am neuen main seit 16:18).
+
+**Gestempelt, wartet auf den Zug:** `w28-buendel-heil-22` a551b69a (16:27:57) — fünf Köpfe + Rang-Heilung: saaten-sitzung-1 1, gelaende-kern-1 1, gegenstelle-1 1, decke-faellt 1, leser-mensch-1 1. Kandidaten im Bündel (Reihe an den Setzer bestellt, 16:29): gelaende-kern-1 `k2-planet.archiv.diff` (archiv#4, #5 — Front archiv#3 ist Lücken-Sprosse, zuerst lesen) · leser-mensch-1 `station.diff` (kollektiv#3) · saaten-sitzung-1 `k2-kosmos.diff`, `k2-zusammenspiel.diff` · gegenstelle-1 `zweite-gegenstelle.diff`.
+
+**Bei OMEN (Bestell-Kette 5, seit 16:16 am main 3b5b53e0):** wissen#1 → energie#2 → stoffstrom#1, danach hängt OMEN jede neu gesetzte „Station …“ selbst an. OMEN meldet 16:2x: Runden-Schnitt bringt 229 → 229 (eine Landung an `stamm/siedlung-bewohner.js` trifft die Gesetz-Globs von 882 Stationen) — die Runde bleibt hinter den Buchungen. stadt-groesse-1 Kopf 2: T19 grün, T16 ROT (`_zellGedaechtnisGeht`, Verdacht geteiltes Gedächtnis M in `_siedlungRang`), OMEN heilt selbst, EIN Push danach.
+
+**Der Vor-Richter (Wort des Schöpfers 15:37, Fach-1-Regel wieder in Kraft):**
+- `P/dirigent/vor-richter.sh <bahn> <kopf40>` → `vor-richter.cjs` (Arbeiter ad0dbbe4, opus/high; Exit 0 grün · 1 rot · 2 kein Kandidat · 3 Werkzeug/Deckel/UNGEMESSEN). Fährt den Kandidaten `cloud-post/<bahn>-station/*.diff` über dem Stand von punkte-maschine AM KOPF an der Radeon, bucht nie, setzt nie; eigener Baum `P/dirigent/pm` (nie pm-kand, nie pm-pruefland).
+- Im Automaten `P/dirigent/ankunft.cjs` eingehängt (16:20, Syntax grün, NOCH NICHT live — der Neustart folgt, sobald der Arbeiter sein erstes echtes Urteil gezeigt hat): je Ankunft mit grünen Wänden startet `starteVorRichter`, die Stempel-Kette startet erst mit dem Urteil; ROT → `k.kette = "vr-rot"`, kein Stempel, rote Zeilen in den Briefkasten der Bahn; kein Kandidat → Stempel erlaubt, Post „der Anspruch zählt noch nicht als Sprosse“; Logs `P/dirigent/vr/<bahn>-<sha10>.log`.
+- Mit demselben Neustart wird `post()` live: jüngster Abschnitt OBEN, ein nummerierter Kopf-Zweig (z. B. `landmarken-9-17`) schreibt auch in den Briefkasten der Bahn.
+
+**In der Batterie:** gelaende-kern-1 Kopf 6 `9d37fa51` (Lauf 46669130403; ROT an voll 13/18 Kreatur-Linse Teil 2, Grund-Probe `tagesbudget` Bär ruhen 0,303 gegen Soll 0,45 — die Kette würfelt, der Bahn gepostet) · leser-mensch-1 Kopf 2 `e3fba094` (ROT voll 17/18 Mehrspieler-Wand, würfelt am main bis mp-folge 3) · batterie-nach-diff `ee325efa` (Lauf 46649937877 Versuch 3; zweimal ROT an `gate:haus-welt` W10 „haus_renaissance@125° fuß attic 1,39 m neben, 0 Schritte geklettert“, Basis ff161c95 dort grün, Diff nur CI-Dateien — beim dritten Rot liest man `scripts/ci-kopf.cjs` gegen die Scherben-Verteilung, nicht weiter würfeln) · Nachwache main 3b5b53e0 (Lauf 46676005006, 18 Teile in der Schlange). Die CI-Schlange stand 16:26 mit Wartezeiten ≈ 35 min je Job.
+
+**Gehalten:** landmarken-9 Kopf 17 `8edd858d` (Paket + Pflicht-Wände; Post 16:07 in `landmarken-9.md`) · zeit-sprung-1 Kopf 2 (Kopf 3 erwartet).
+
+**Neu vorgeschlagen (Karte, sein Klick):** Bahn markt-buch-1 (task_104ee945) — EIN Buch „Markt und Waren“ für markt#2 + stoffstrom#2; Brief `cloud-post/markt-buch-1.md` (4d478989). Steht ihr erster Schub: Karte zurückziehen.
+
+**Referenz-Brücke:** Grok-Lieferung eingebunden (d1a15c57): 12 neue Ordner unter `referenz/anker/` + `referenz/bogen/`, TAFEL 72 → 86 Zeilen, sieben Bahnen im Briefkasten bedient; ohne Bahn: fluss-breite, massenverkehr, muehlen-wind-wasser, stoffwechsel-stadt (letzter speist markt-buch-1). Offen: Bereich 13 Einschlagkrater nicht geliefert.
+
+**Eigene Hintergrund-Läufe 16:25 gezählt:** Automat (bldxpq5ve) · Monitor · Kette batterie-nach-diff (bmrava2iw) · zwei Automaten-Ketten (gelaende-kern-1, leser-mensch-1) · Setzer (a6214c69) · Vor-Richter-Arbeiter (ad0dbbe4). Keine Mess-Schleife am alten main mehr; die Akte „seegang#2 am c14ec95b“ von 16:19 war das letzte Paar der um 15:49 beendeten Kette.
+
+**Offen beim Namen:** der ERSTE „GESTEMPELT“ einer Automaten-Kette steht noch aus (heil-22 stempelte die Hand-Kette) · `scripts/diag-apparat.cjs:688` 15-s-Wanduhr-Probe · Vor-Schub-Tafel täglich neu bauen · Preis-Urteil stoffstrom#1 (49,94 ms an der Radeon) wartet auf OMENs Zahl.
+
 ## KONTO 23 · NACHTRAG 1.12. 15:58 — Geräte für Köpfe: Nebenlast gemessen und geschnitten (Wort des Schöpfers 15:37)
 
 **Sein Wort 15:37:** „die cloudagenten arbeiten nicht mit gpu proben, und wir messen unglaublich viel nebenlast, noch immer nicht den fortschritt … alte learnings die vergessen gehen … champ sei selbstständig“. Gedächtnis: `geraete-fuer-koepfe-0112.md`.
