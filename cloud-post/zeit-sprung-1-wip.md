@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 01.12. 22:20 — GPU-PROBE aa7a7ad7 auf gtx1050-desktop: GRÜN in 4694 s (bild:dorf@0.5 GRÜN 292 s auf gtx1050-desktop · gate:webgl-probe GRÜN 222 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/aa7a7ad7.md
+
 ## 01.12. 21:08 — GPU-PROBE 161fb3ba auf radeon-890m: GRÜN in 1800 s (bild:dorf@0.5 GRÜN 96 s auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/zeit-sprung-1-wip/161fb3ba.md
 
 ## 01.12. 18:03 — GPU-PROBE 1d020f18 auf gtx1050-desktop + radeon-890m (Band-Gerät): ROT in 3441 s (bild:stadt@0.5 ROT 249 s — "fehler": "ABNAHME ROT [Vordergrund 39.4 % näher als 8 m (der halbe Ziel-Abstand): bauSatz 39.4 % auf gtx1050-desktop · kein f:(kompakt_fwd|limousine|suv|transporter|gt|supersport) im Bild: 0.2 % < 0.5 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blick auf gtx1050-desktop · bild:stadt-voll@0.5 GRÜN 425 s auf gtx1050-desktop · gate:fachwerk-contract GRÜN 346 s auf gtx1050-desktop · gate:webgl-probe GRÜN 114 s auf gtx1050-desktop · zeit:gate:verkehr-takt ROT 454 s — ❌ VK (Leiter mensch.netz.verkehr) der Verkehr der Stadt um 10 Uhr — fahrend je Minute [0,0,5,2,null] auf radeon-890m (Band-Gerät) · ohne Ziel erreicht: Wagen 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 (1 Ankünfte) auf radeon-890m (Band-Gerät) · Fahrt  auf radeon-890m (Band-Gerät)) → probe-post/zeit-sprung-1-wip/1d020f18.md
