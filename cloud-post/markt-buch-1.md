@@ -57,4 +57,25 @@ im Satz („ohne [skip ci]“), und GitHub liest sie überall in der Message —
 - Die doppelte Zählung des Mehlbodens (koerper MEHL_GESETZ ↔ Buch) — `karte2.mensch.wirtschaft.energie#2`.
 - Die Kiste der Stadt ohne eigenes Feld und ohne Schmiede trägt kein Kraut und kein Eisen (der Wagen fährt nur im Ort) — `karte2.mensch.wirtschaft.handel#2` (Routen zwischen Orten).
 
+## 1.12. ~21:30 UTC — ZWISCHENSTAND: der Markt, den man sieht
+
+**Geschnitten:**
+- Der Stand zeichnet das Buch: fachwerk `ausMarktstand` liest das Sortiment beim Namen (markt-core `auslageWaren` aus dem Samen
+  des Stands) und legt je Ware ihr Gebinde auf feste Plätze (Tisch vorn und hinten, Ablage, Boden seitlich): Sack (Korn, Mehl,
+  Gerste, Salz — offen, die Ware im Mund), Laibe, Firkin mit Krug (Bier), Raummeter-Scheite, Korb Kohle, Ballen Wolle, Tuchrollen.
+  Bis hier würfelte der Same Obst, Rüben und Brot, die kein Buch kannte. Ohne das Buch steht kein Stand (laut, kein Fallback).
+- Die Welt stempelt das Sortiment (`ORT_AUSSTATTUNG.stand.gestalt` → `__gestalt`, in `_ortStuecke` — der Leser `_dorfErlebnis` reicht
+  es jetzt wie der Vorrat); das Buch zählt die Stände des Plans (`standI` = `orte.werk.stand`): Stand k am Platz = Stand k im Buch.
+- Linse `gate:markt-buch` B7: der Stand k, gebaut wie die Welt ihn stellt (nah und mittel), zeigt genau die Waren des Buchs —
+  gemessen am Farbton jeder Ware in den Feldern der Auslage; Mutant „Auslage aus dem Würfel“ ROT beim Namen.
+- Hinweis an zeit-sprung-1: `fachwerk-core.js` nur in `ausMarktstand` (Waren-Abschnitt) und im Schatten-Wurf des Stands,
+  `stamm/siedlung-ort.js` nur `_ortStuecke`, `ORT_AUSSTATTUNG.stand` und die Stand-Zeile in `_dorfErlebnis`.
+
+**Gemessen:** Waren an einem Stand (Werk-Blick, Same 585 = Stand 0 von 3): vorher 2 Körbe + 1 Fass (Zufall) → nachher 4 Waren
+des Buchs in 12 Gebinden (Korn, Brot, Holz, Tuch); Albedo des Stands über alle 1 023 Sortimente × 2 Stufen 0,093–0,443 (Band 0,08–0,45);
+Asset-Vertrag v6a: 9 Fälle marktstand neu gemünzt, die übrigen byte-gleich.
+
+**Offen mit Adresse:** das Bild-Dreier an der Kamera des Platzes (`bild:stadt-voll@0.5`: vorher main 0c7c6e84 · nachher 0425123a,
+Rufe 1.12. ~21:20 UTC) — danach der Kopf.
+
 Kopf: (folgt) · Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND
