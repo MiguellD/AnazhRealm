@@ -1,5 +1,11 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 00:35 — Automat: Kopf 2 (53b5c8fc) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 3
+
+1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (5 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-bewohner.js · Haus: stamm/siedlung-bewohner.js · Tag: bild:stadt-voll@0.8 (1 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 00:16 — Automat: Kopf 1 (fbfb0a5c) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46752523755. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 2 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
