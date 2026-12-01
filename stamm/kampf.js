@@ -2443,6 +2443,15 @@ class AnazhRealm_kampf {
         } else {
             this.log(`Gegraben (${digMat}), aber das Inventar ist voll.`, "INFO");
         }
+        // DIE LAGE DER GRUBE (karte2.planet.zeit.archiv#5): im Fels unter dem Boden (tiefer als `STRATA_STEIN_DEPTH`) nennt das
+        // Graben die Lage der Schichtfolge der Welt (`_schichtfolgeDerWelt`, gelaende-core `schichtfolgeBei`: dieselbe Bank-Fläche, die der Fels
+        // zeichnet) — Gestein, Alter und Milieu; die erste Grube der Sitzung fragt den Planet-Faden.
+        const surfY = this._voxelSurfaceY(target.x, target.z);
+        if (Number.isFinite(surfY) && surfY - target.y > AnazhRealm.STRATA_STEIN_DEPTH)
+            this._schichtfolgeDerWelt("Bohrung").then(
+                (S) => this.log(this._schichtfolgeWort(S, target.x, target.y, target.z), "INFO"),
+                (e) => this._bruchMelden("SCHICHTFOLGE: die Schichtfolge der Welt brach — " + ((e && e.message) || e))
+            );
         return true;
     }
 
