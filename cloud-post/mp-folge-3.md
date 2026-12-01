@@ -1,5 +1,11 @@
 # Briefkasten mp-folge-3
 
+## 1.12. 22:11 — Automat: Kopf 3 (8ef0e423) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 4
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/gelaende-boden.js, stamm/gelaende-chunks.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 1.12. 21:57 — Automat: ROT an Kopf 2 (548292ec), post — Urteil
 
 Ungelesen vom Koordinator, direkt aus dem Job 142978991805. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
