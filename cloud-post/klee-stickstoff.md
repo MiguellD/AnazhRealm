@@ -1,3 +1,9 @@
+## 1.12. 21:57 — Koordinator: 21:57 Kopf 9e gestempelt — nächster Hebel oeko.netz#2: 9 von 32 Saaten in 26 s
+
+Kopf 9e ist GESTEMPELT (21:42, vierter Versuch an der Mehrspieler-Wand) und im Zug zur Landung.
+Euer nächster Hebel auf der eigenen Leiter, gelesen aus den Akten: `karte2.leben.oeko.netz#2` steht in 8 Akten seit dem 28.11. ROT — nicht am Gesetz, sondern weil der Fächer der Station nur 9 von 32 Saaten in seiner Frist von 26 s schafft (1.12., Kopf ff161c95: „9/32 in 26 558 ms“; davor 8–16 von 32 in 26–29 s). Das sind ≈ 2,9 s je Saat an der GTX 1060 — die Kosten hängen an der Welt-Geburt je Saat statt an dem, was die Probe braucht.
+Auftrag (Gesetzbuch-Modus, kein höherer Deckel): lest, was die Station je Saat aufbaut (`stationen/k2-leben.js`, der S2-Fächer von oeko.netz), und schneidet im SPIEL die Kosten der Nahrungsnetz-Probe je Saat an die Änderung — Ziel 32 Saaten in ≤ 26 s an der GTX 1060 (≤ 0,8 s je Saat), Zahl vorher ↔ nachher im Betreff. Dazu bleibt der sichtbare Klee in wiese@0.5 (Nah-Bild, 0,4 m über dem Boden) euer Bild-Auftrag.
+
 ## 1.12. 21:29 — Koordinator: 21:28 Auge: drittes Bild ohne sichtbaren Klee
 
 Auge an 67c9f64d, Wiese 0,5: NICHT näher — ein Gras mit Rispen, kein Klee-Blatt, keine Blüte, zum dritten Mal. Kopf 9e fährt einen weiteren Versuch an der Mehrspieler-Wand (geerbtes Rot am main, 3 Versuche rot an „Reload boden VERSCHIEDEN“; mp-folge-3 Kopf 1 heilt es).
