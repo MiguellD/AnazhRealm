@@ -1356,7 +1356,17 @@ class AnazhRealm_gelaende_boden {
         const wm = this.state.worldMeta;
         const p = entry && entry.position;
         if (!p || !wm || !wm.erdbau || typeof wm.erdbau !== "object") return false;
-        const sein = (q) => q && q.art === "grund" && Math.abs(q.cx - p.x) < 0.05 && Math.abs(q.cz - p.z) < 0.05;
+        const amOrt = (q) => Math.abs(q.x - p.x) < 0.05 && Math.abs(q.z - p.z) < 0.05;
+        // DER GRUND GEHÖRT DEM ORT, NIE DEM EINEN HAUS (mp-folge 3): ein Ort trägt EINEN Grund (`_hausGrundSetzen` legt keinen
+        // zweiten, wo einer liegt) — steht ein anderes Haus auf ihm, fällt er nicht. Bis hier nahm der Abriss des einen den Grund
+        // des stehenden mit (mp-sync k7-schnitt-1: A riss das Werk 1gfxlog an 0,23.68 ab, der Grund haus:0,2368 des Hauses
+        // 1i3v7ua am selben Ort fiel, B trug ihn weiter — die Welt am Haus geteilt).
+        const traegt = (e) => {
+            const art = e !== entry && e.position && amOrt(e.position) ? this._grundrissGesetz(e.type) : null;
+            return !!art && art.rec.kind === "haus";
+        };
+        if ((this.state.architectures || []).some(traegt)) return false;
+        const sein = (q) => q && q.art === "grund" && amOrt({ x: q.cx, z: q.cz });
         const weg = [];
         const ohne = []; // ihre Stellen in der Reihe des Erdbaus (`_erdbauRoh`) vor dem Fall
         const haus = []; // die Schlüssel gesetzter Häuser, die ganz fallen (die Gasse ihres Orts liegt wieder, wie sie lag)
