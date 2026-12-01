@@ -202,7 +202,7 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   ihrem Rand vorbei nach Norden und ruht am Abend, statt unter ihrem Dach zu stehen.
 - `hoehe()` nicht berührt (gelaende-core.js byte-gleich zu Kopf 6): Heimat und Messorte auf vier Dezimalen gleich.
 
-## Kopf 8 im Bau — der Hang und der Gipfel (Koordinator 20:13 und 20:28)
+## Kopf 8 — der Hang, der Gipfel, die Gesteinsart je Lage (Koordinator 20:13, 20:28, 20:50, 22:06, 22:50)
 
 - **Der Stein liegt im Raum (der Hang am Dorf, 20:13: „Fels-Textur in Fallrichtung gezogen“):** `schuttKornO` (gelaende-core.js,
   der Detail-Term des Schutts im Boden-Shader) legte die Zellen der Steine in die Waagerechte (x, z) — der Hang zog jeden Stein um
@@ -238,6 +238,23 @@ Das EINE Gesetz, drei Leser derselben Wurzel:
   kalt). Bis dahin zeichnet der Fels Bänke auch im Grundgebirge (die Lage ohne Basis); dann setzt die Basis das Erbgut, der Faden
   baut die Netze unter ihr neu (`_schichtGrundSetzen`), der Fein-Term liest die Uniform im nächsten Bild.
 
+- **Die Gesteinsart je Lage (22:06, archiv#2 + #3 an einer Wurzel):** die Schichtfolge der Welt steht als Folge im Erbgut
+  (schicht-core `schichtFolgeS` → `erbgut.schicht {grundS, folge}`, stamm `_schichtGrundSetzen`), `felsGeologie` trägt sie, und
+  `felsFarbe` färbt jede Lage aus dem Stoff ihres Milieus (gelaende-core `GESTEIN` → `gesteinAn` an `felsBankFlaeche` →
+  `gesteinBasis`): Karbonat 10YR 8/2 · Klastika 5YR 5/4 · Tiefsee 5GY 6/1 · Evaporit N 9 · Äolisch 10YR 7/4 · Kohle N 2 ·
+  Grundgebirge 5YR 3/1 (McKee, Beus & Morales 2003; Newhall 1943). Derselbe Ton im Fern-Shader (stoff-material `_gesteinTonFern`,
+  1 024 Texel längs der Bank-Fläche) — vorher der Mittelton der Palette. Gemessen (node, Spiel-Schichtfolge): Gesteinsarten an der
+  Fläche 0 → 2 (Grundgebirge 50,2 %, äolisch 49,8 %); steile Zellen ±4 km mit ≥ 2 Gesteinsarten in 30 m 0 → 124 von 3 707;
+  Heimat-Wand 0 (Palette) → 1 (Grundgebirge); Lagen je Episode 3 → 1. Die freie Wand der Station: 105,0 / −250,9 (44°,
+  äolisch + Grundgebirge), das Auge 45 m hangab. Offen: Bank-Dicke und Härte je Gestein (Stufe/Hang verlangt hoehe()),
+  Fluss → Konglomerat (schicht-core trägt keine fluviatile Fazies), das 2AFC-Panel am Gerät.
+- **Der Messort gipfel-blick aus dem Gesetz (22:50):** `_ortPose` „gipfel" (`_gipfelPose`, stamm/siedlung-ort.js): der höchste
+  Punkt binnen 3 km um den Platz der Stadt, dessen Sichtlinie zum Platz frei über dem Gelände und — außerhalb der Stadt, jenseits
+  30 m vor dem Auge — über der größten Krone (`KRONE_MAX_M` 36 m) läuft. Vorher die Zahl −433,6 / −3146,4 (172,2 m): die Kuppe
+  71 m vor dem Auge 0,9 m über dem Strahl. Nachher (Werkbank-eval am Stamm, Reichweite 295 m): −213,6 / −3206,4, 133,15 m, Nick
+  −1,07°, 416 ms — 39 m unter dem alten Gipfel, unter der Schneegrenze (140 … 185 m). Der Boden dort ist Grundgebirge (5YR 3/1,
+  Y 0,023) statt der hellen Palette. Bild: WIP 2ef946e2 ruft `bild:gipfel-blick@0.62`.
+
 ## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
 
 Der Kern des Buchs der Krater (Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), seine Prüfbühne
@@ -250,9 +267,7 @@ Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s 
 
 ## Offen (mit Adresse)
 
-- archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
-  Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
-  Der nächste Kopf (Koordinator 16:55): das Grundgebirge massig im Fels-Gesetz über die Schichtfolge als Teil des Welt-Stands (Wurzel oben).
+- archiv#2: das Soll „2AFC ≤ 80 %“ misst das Panel am Gerät; Bank-Dicke und Härte je Gestein und das Konglomerat stehen offen (oben).
 - Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
   fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
   planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
@@ -273,6 +288,6 @@ Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte,
 Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
 von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
 Vorprüfung 7 im Zweig `gelaende-kern-1` (die Heilung von Kopf 6 an `tagesbudget`; auf main abb95ad5953307d60c442740d59257d74d3b62dc) ·
-als nächstes: archiv#3 (das Grundgebirge massig, ein Leser der Lagen als Funktion), danach das Buch der Krater aus `krater-stand` · buchbar: planet.geologie.unterwelt#3,
+als nächstes: Kopf 8 (Gesteinsart je Lage, archiv#2 + #3; der Messort gipfel-blick aus dem Gesetz), danach das Buch der Krater aus `krater-stand` · buchbar: planet.geologie.unterwelt#3,
 leben.evolution.fossil#3 (Vorprüfung 4 und 5); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
 fossil#4 · Karte 2 gebucht 179 von 1 718 · ZWISCHENSTAND.

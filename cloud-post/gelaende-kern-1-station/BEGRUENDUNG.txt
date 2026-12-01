@@ -1,3 +1,27 @@
+Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S2 (dieselbe Datei, derselbe Diff k2-planet.archiv.diff, `patch --dry-run`
+gegen den pm-Kopf: OK). Kein Soll und kein Richter-Text geändert; das Soll „2AFC ≤ 80 %“ (afcProzent) misst das Panel am Gerät.
+
+1. WAND_AN rief felsFarbe ohne Geologie (der 14. Arg fehlte — gelaende-core wirft seit K10 „die Geologie fehlt“: S2 maß am pm-Kopf
+   nichts). Jetzt: die Heimat liest zuerst ihre Schichtfolge und deren Basis (`_schichtfolgeDerWelt` → `_schichtGrundFragen` →
+   erbgut.schicht {grundS, folge}); felsLage und felsFarbe lesen `felsGeologie(L)`, und je Adresse zählt die Gesteinsart der Lage
+   (gelaende-core `gesteinAn` an der Bank-Fläche `felsBankFlaeche`) — die Maße `gesteine` (verschiedene an allen Wänden) und
+   `gesteineJeWand` (das Maximum je Wand). Eine Saat des Planeten ohne eigene Schichtfolge trägt keine Gesteinsart (null, nicht gezählt).
+2. DIE FREIE WAND (die Pose des Auges): vom Ursprung ringweise je 16 m die erste Wand ≥ 40°, deren Säule 0–30 m ≥ 2 Gesteinsarten
+   schneidet; das Auge 45 m hangab, 2 m über dem Grund, der Blick 10 m unter die Kante. Am Kopf 8: 105,0 / −250,9 (68,5 m, 44°,
+   äolisch + Grundgebirge), das Auge 140,2 / 43,1 / −278,9 — nach 950 Punkten, 0,5 s. Bis hier stand das Auge 150 m vor der
+   Heimat-Stufe (GTX 1060: Sicht verdeckt 79,9 %), und die Heimat-Stufe steht im Grundgebirge (EINE Gesteinsart).
+
+Gemessen (node, die Schichtfolge des Spiels wie unten, das Gesetz am Kopf 8): Gesteinsarten an der Fläche (±10 km) 0 → 2 (Grundgebirge
+50,2 %, äolisch 49,8 %); steile Zellen (≥ 40°, ±4 km, 16 m) mit ≥ 2 Gesteinsarten in 30 m 0 → 124 von 3 707; Gesteinsarten an der
+Heimat-Wand 0 (Palette) → 1 (Grundgebirge 5YR 3/1); Lagen je Episode (S3) 3 → 1. Die Farbe je Gesteinsart (Munsell → sRGB, linear,
+auf den hellsten Grundton der Welt geeicht): Karbonat 10YR 8/2 · Klastika 5YR 5/4 · Tiefsee 5GY 6/1 · Evaporit N 9 · Äolisch 10YR 7/4 ·
+Kohle N 2 · Grundgebirge 5YR 3/1 (McKee, Beus & Morales 2003, Grand Canyon; Newhall 1943).
+Offen: die Bank-Dicke je Gesteinsart und die Härte (harte Lage = Stufe, weiche = Hang) — sie verlangen eine Änderung an hoehe(),
+die in diesem Kopf nicht fällt; Fluss → Konglomerat — schicht-core trägt keine fluviatile Fazies. Die Heimat trägt EINE Lage (9,4 m
+äolisch): das Colorado-Bild der vielen Bänder liegt in den Säulen des Planeten (bis 8 Lagen, 379 m), nicht an der Heimat.
+Station nicht gefahren: die Werkbank des Cloud-Containers schwingt auf swiftshader nicht ein (der GPU-Prozess stürzt beim Start).
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S3 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
 Basis fe5f0a6da070423e435bb9b8ee8ae9bfa424b062: dort tragen S4 und der sechste Arg der Geologie den Kandidaten von Kopf 7 schon). Diff: k2-planet.archiv.diff
 (gegen die Datei am pm-Kopf erzeugt; `patch --dry-run`: OK). Kein Soll und kein Richter-Text geändert (taeter/leser bleiben wörtlich).

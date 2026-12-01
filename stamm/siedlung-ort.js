@@ -1332,7 +1332,7 @@ class AnazhRealm_siedlung_ort {
             }
         kand.sort((a, b) => b.y - a.y);
         const frei = (k) => {
-            const a = k.y + GP.augeM;
+            const a = k.y + AnazhRealm.EGO_AUGE_M;
             for (
                 let w = AnazhRealm.SICHT_SCHRITT_M;
                 w < k.d;
@@ -1351,7 +1351,7 @@ class AnazhRealm_siedlung_ort {
                 `_ortPose „gipfel“: kein Punkt binnen ${GP.radiusM} m um den Platz ${Z.x.toFixed(1)} ${Z.z.toFixed(1)} der Siedlung ${S.key || "?"} ` +
                     `mit freier Sichtlinie über Gelände und Krone (${kand.length} Punkte, Reichweite ${reich.toFixed(0)} m)`
             );
-        const a = k.y + GP.augeM;
+        const a = k.y + AnazhRealm.EGO_AUGE_M;
         return {
             x: k.x,
             z: k.z,
@@ -4627,13 +4627,12 @@ AnazhRealm.SICHT_GELAENDE_M = 0.25;
 // DER STAND VOR DEM SCHILD (`_ortPose` „zeichen"): die Abstände vor der Wand, der erste freie gilt — 8 m zuerst (näher als 8 m
 // füllte eine Fassade 24–36 % des Bilds als Vordergrund, die Regel „trasse"), dann nach und nach weiter weg und wieder näher
 AnazhRealm.ZEICHEN_POSE = Object.freeze({ abstandM: Object.freeze([8, 7, 9, 6, 10, 5, 11, 12]) });
-// DER STAND AUF DEM GIPFEL (`_ortPose` „gipfel"): der Umkreis um den Platz (3 km, der Titel des Messorts), das Raster der Suche, das
-// Auge über dem Grund, das Ziel über dem Platz, die Nähe vor dem Auge ohne Kronen-Rand (dort steht der Spieler selbst) und der Teil
+// DER STAND AUF DEM GIPFEL (`_ortPose` „gipfel"): der Umkreis um den Platz (3 km, der Titel des Messorts), das Raster der Suche (das
+// Auge steht `EGO_AUGE_M` über dem Grund), das Ziel über dem Platz, die Nähe vor dem Auge ohne Kronen-Rand (dort steht der Spieler selbst) und der Teil
 // der Strecke, um den der Schritt des Strahls in der Ferne wächst (0,4 %: 4 m auf 1 km — die Kuppe mit 25 m Raster bleibt gefasst)
 AnazhRealm.GIPFEL_POSE = Object.freeze({
     radiusM: 3000,
     schrittM: 25,
-    augeM: 1.8,
     zielUeberM: 6,
     nahM: 30,
     strahlTeil: 0.004,
