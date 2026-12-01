@@ -1,5 +1,13 @@
 # Briefkasten klee-stickstoff-k9d
 
+## 1.12. 19:37 — Automat: ROT an Kopf 9 (f556aa3c), voll 17/18 — Stall-Akte (die Boot-Lib nennt eine stehende Seite beim Namen - JS-Schleife mit Stapel, Ve
+
+Ungelesen vom Koordinator, direkt aus dem Job 142856211399. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 10 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ eigene Ränge neben rang: Träger diag-planet.cjs statt FREMD keiner · gepflanzt 2/2 gefasst`
+- `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
+- `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`
+
 ## 1.12. 19:13 — Automat: Kopf 9 (f556aa3c) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46705764622. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 10 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
