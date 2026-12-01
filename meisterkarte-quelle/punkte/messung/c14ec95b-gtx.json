@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:26:30.736Z",
+ "zeit": "2026-12-01T00:28:37.344Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -12929,6 +12929,76 @@
    },
    "zeit": "2026-12-01T00:26:30.736Z",
    "abdruck": "e5fbca3c98d1",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.zukunft.technik#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: EINE Stadt +50 Jahre mit 10 neuen Dingen: die Stadt trägt 0 Dinge der Zukunft (Wagen der Epoche „zukunft“ 0) (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.13,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EINE Stadt +50 Jahre mit 10 neuen Dingen: die Stadt trägt 0 Dinge der Zukunft (Wagen der Epoche „zukunft“ 0) (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 7.6,
+   "fremd": {
+    "s": 11,
+    "takte": 5,
+    "fremdS": 7.36,
+    "kerne": 0.668,
+    "fensterKerne": 0.668,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.81
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.25
+     ],
+     [
+      "git.exe",
+      0.73
+     ]
+    ],
+    "dienerS": 3.22,
+    "diener": [
+     [
+      "System",
+      1.44
+     ],
+     [
+      "dwm.exe",
+      0.8
+     ]
+    ],
+    "geraetS": 7.39,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      5.06
+     ],
+     [
+      "svchost.exe",
+      1.91
+     ],
+     [
+      "SearchIndexer.exe",
+      0.27
+     ]
+    ],
+    "eigenS": 20.17,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:28:37.344Z",
+   "abdruck": "fd9cc1458114",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
