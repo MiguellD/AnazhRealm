@@ -2,7 +2,34 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 1.12. 08:56 — vor dem Konto-Wechsel: OMEN beendet die Nacht-Kette jetzt, das Messen ist durch, ab hier wird GEBAUT — DIESER Block ist der Einstieg (der Block „STAND BEIM SICHERN 1.12.“ darunter gilt ganz, mit seinen sechs ersten Zügen)
+### NACHTRAG 1.12. 09:12 — Lösch-Schutz gesetzt und bewiesen · ERTRAGS-TAFEL neu: die Rate ist Köpfe × Sprossen je Kopf, nötig 24 × 4 je Tag — DIESER Block ist der Einstieg (die Blöcke 08:56 und „STAND BEIM SICHERN 1.12.“ darunter gelten ganz)
+
+**Karte 2: 174 von 1 718.** main c14ec95b. Budget 09:06: Woche 98 % · Fable 67 %. Wort des Schöpfers 09:1x zum Plan: „zu schwammig … das vorgehen genial, qualitativ und effizient“ → dieser Block trägt den Plan in Zahlen; jeder Bericht an ihn trägt ab jetzt die Soll-Linie und die zwei Faktoren.
+
+**Lösch-Schutz** (sein Wort: „du bist der koordinator, das musst du entscheiden“): Regelsatz `zweige-nie-loeschen` (id 28457667, aktiv, keine Umgehung), EINE Regel `deletion` an main · koordination · punkte-maschine · schutz-probe. Beweis 09:07: `git push origin :refs/heads/schutz-probe` → „GH013 … Cannot delete this branch“, Exit 1; alle Zweige stehen. `schutz-probe` (b3bdf53b, leerer Baum, kein Workflow) bleibt als Probe-Zweig der Wache. Werkzeug `S/schutz/schutz.cjs lesen|setzen`. Nicht gesetzt: ein Zwang-Verbot (Wirkung auf den Zug ungeprüft). Ein leerer `$C` im Schub scheitert jetzt laut; der 40-Hex-Satz bleibt in jedem Brief.
+
+**OMEN End-Blatt** (`bericht/3011-mess-blatt/nacht-gtx.txt`, d98c8a4f): Kette 28 Stationen, 0 GRÜN · 28 ROT, 26 Täter-Worte gleich. Die 28 Ungemessenen der Runde 62: 9 Last-Referenz (fremde Last: Claude.exe gpu-process und OMEN LightStudio) · 8 Deckel · 8 Probe warf (u. a. `FC.sprachKerne is not a function`) · 2 Frist · 1 Renderer-OOM. pm-Spitze 3eaddede.
+
+**ERTRAGS-TAFEL** (`bericht/3011-mess-blatt/ertrag-tafel.txt`; Werkzeug `ertrag.cjs <leser-aus> <front-tafel.txt>`): je Klasse und je Täter-Datei die Fronten UND die offenen Sprossen ihrer Leitern.
+- Der Leser listet 1 163 von 1 718 Sprossen (249 Leitern); **555 Sprossen tragen noch gar kein Urteil** (z. B. `erleben.bild.auge` S 4). In den Leitern der 239 Fronten stehen 984 offene gelistete Sprossen, Ø 4,0 je Leiter; 121 Leitern haben keine einzige Buchung.
+- GTX 1060 je Klasse: Umfang nicht erzeugbar 96 Fronten → 384 Sprossen · gemessen ROT 67 → 283 · Leser fehlt 52 → 263 · Apparat 19 → 38 · ohne Akte 4 → 10.
+- Umfang je Forderung: Stadt-Größe 24 → 95 · Menschen/Rollen 17 → 90 · Planet/Saaten 17 → 52 (mehrere Saaten 13 → 40) · Zeit-Sprung 11 → 34 · zweite Gegenstelle 5 → 24 · Menschen am Gerät (R11) 3 → 13 · LLM-Schlüssel 1 → 2.
+- Täter-Dateien mit dem größten Ertrag: `koerper-core.js` 8 Fronten → 42 Sprossen · `gelaende-core.js` 9 → 27 · `stamm/siedlung-bewohner.js` 4 → 14 · `tetrapoda-core.js` 5 → 9.
+
+**DIE RECHNUNG.** Rate = gelandete Köpfe je Tag × gebuchte Sprossen je Kopf. Bester Tag (25.11.): 11 × 2,1 = 23. Seit 26.11.: 44 Buchungen in 4,7 Tagen = 9,4 je Tag. Nötig: 1 544 in 16 Tagen = 96,5 je Tag = **24 Köpfe × 4 Sprossen**. Beide Faktoren müssen sich gegen den besten Tag verdoppeln. Soll-Linie (gebucht um 09:00): 2.12. 270 · 3.12. 367 · 5.12. 560 · 10.12. 1 042 · 17.12. 1 718.
+
+**VORGEHEN (jeder Punkt mit Messnamen):**
+1. **Die Einheit ist die LEITER, nicht die Sprosse** (Faktor „Sprossen je Kopf“, Soll 4). Ein Brief nennt eine Leiter und baut ihren Umfang als Funktion bis zur OBERSTEN Sprosse (10¹ … 10⁴ aus EINEM Gesetz, Kosten am Schirm). Abnahme: die ganze Leiter grün am Vor-Richter (GTX 1050), vorher kein Vorprüf-Kopf. Reihenfolge NUR aus `ertrag-tafel.txt`: Stadt-Größe (95) → Menschen/Rollen (90) → `koerper-core.js` (42) → mehrere Saaten (40) → Zeit-Sprung (34) → `gelaende-core.js` (27) → zweite Gegenstelle (24).
+2. **Acht Bahnen statt drei** (Faktor „Köpfe je Tag“, Soll 24 = 8 Bahnen × 3 Köpfe). Cloud-Bahnen starten nur mit dem Klick des Schöpfers; lokal höchstens zwei Arbeiter.
+3. **Die Würfel-Wand zuerst:** bis mp-folge-3 landet, steht jede Batterie mit 0,4–0,5 rot an der Mehrspieler-Wand (Würfel-Tafel GTX 1050) — das halbiert den Faktor „Köpfe“. Erstes Bündel = mp-folge-3 + heil-18.
+4. **Zwei Bündel je Tag** (mittags, abends), je bis acht Köpfe, die sich nicht berühren; nach jedem Bündel spielt der Koordinator selbst und schickt drei Bilder.
+5. **Nachts buchen die Geräte:** OMEN und Radeon fahren je gelandeter Leiter ALLE Sprossen in einer Hand-Sitzung, danach die 555 ohne Urteil (Radeon-Takt der Nacht: 96 Stationen in 8,2 h). Morgens 09:00 Leser + `front-tafel` + `ertrag-tafel` neu.
+6. **Ohne Macher buchbar, heute:** die drei Radeon-GRÜN bei OMEN (`same.preis.ausdauer#1` steht dort an fremder Last), 19 Apparat-Fronten (38 Sprossen), `FC.sprachKerne` als Einzeiler.
+7. **Leser fehlt (52 → 263):** Stations-Arbeit ohne Eingriff ins Spiel, an die Cloud-Bahnen; ohne Urteil kann keine dieser 263 je buchen.
+
+**PRÜFSTEIN:** 3.12. 09:00 steht die Soll-Linie bei 367. Der Bericht trägt je Tag: gebucht · Abstand zur Linie · Köpfe gelandet · Sprossen je Kopf — und welcher der zwei Faktoren den Abstand trägt.
+
+### NACHTRAG 1.12. 08:56 — vor dem Konto-Wechsel: OMEN beendet die Nacht-Kette jetzt, das Messen ist durch, ab hier wird GEBAUT (der Block „STAND BEIM SICHERN 1.12.“ darunter gilt ganz, mit seinen sechs ersten Zügen)
 
 **Karte 2: 174 von 1 718.** main c14ec95b. Die GTX 1050 läuft schon auf dem neuen Konto.
 
