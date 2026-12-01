@@ -3125,12 +3125,14 @@ class AnazhRealm_siedlung_ort {
         // um `vorlaufM` und außer der doppelten Zeit seines Vorlaufs, `_autoSettlementZelle` — die Trasse rückt den Anker bis
         // 128 m), fällt; kehrt er zurück, bereitet er sich neu vor
         const V = this._dorfVorraete || (this._dorfVorraete = new Map());
+        const amEdit = this._dorfEditZellen(); // die Zellen, deren Ort eine Schreib-Stelle trägt: ihr Grund fällt nie
         let rate = 1; // je Takt EINE Rate des Wasser-Urteils eines bereiten Vorrats (`_dorfWasserUrteil`)
         for (const [k, w] of V) {
             const [qx, qz, nah] = this._ortAmSchirm(k, w.x, w.z, w.mehrM, playerPos);
             const sicht = nah + A.vorlaufM;
             if (
                 w.da &&
+                !amEdit.keys.has(k) &&
                 (qx - playerPos.x) ** 2 + (qz - playerPos.z) ** 2 > (sicht + A.vorlaufM) ** 2 &&
                 !(this._bedarfZeit(qx, qz, sicht) <= 2 * (A.bereitS + (this._dorfRate ? A.bauZeitMaxS : 0)))
             ) {
@@ -3178,9 +3180,59 @@ class AnazhRealm_siedlung_ort {
         let vor = this._dorfBauZeit(0); // der Rest des offenen Zugs
         for (const w of V.values())
             vor += Math.max(AnazhRealm.BEDARF.vorlaufS, Math.min(A.bauZeitMaxS, R ? (w.nH || 0) / R : 0));
+        // DER GRUND AM EDIT IST GESETZ, NIE WEG (mp-folge 3): eine Zelle, deren Ort eine Schreib-Stelle in seinem Ring der Sicht
+        // trägt (`_dorfEditZellen`), ist fällig, wo immer der Spieler steht — gemessen an der Stelle, nicht am Spieler —, und ihr
+        // Vorrat fällt nie (oben): der Boden an jedem Edit ist f(Saat, Ort-Schlüssel, Edits) auf JEDER Seite. Bis hier legte jede
+        // Seite nur die Orte um ihren eigenen Spieler (mp-sync k5-nach-2: B fehlten zwei Orte des Gesetzes, die A legte — „boden 7
+        // von 98 Edit-Stellen anders", die erste Stelle 3 m unter der Fläche von ort:2227501775:-186,196).
         if (vor <= A.bereitS + (R ? A.bauZeitMaxS : 0))
-            for (const [, cx, cz] of reihe) if (this._autoSettlementZelle(cx, cz, playerPos, cells, false)) break; // EIN Vorrat je Takt
+            if (!reihe.some(([, cx, cz]) => this._autoSettlementZelle(cx, cz, playerPos, cells, false)))
+                for (const [key, cx, cz, s] of amEdit.liste)
+                    if (!V.has(key) && this._autoSettlementZelle(cx, cz, s, cells, false)) break; // EIN Vorrat je Takt
         return reihe;
+    }
+    // DIE ZELLEN AM EDIT (mp-folge 3, `_dorfVorlauf`): je Schreib-Stelle (`worldMeta.voxelEdits`, EINE je Zelle des Erdbau-Rasters
+    // `ERDBAU.zelleM`) die Zellen, deren Ort sie in seinem Ring der Sicht trägt (`nah` + `vorlaufM` + die Probe-Ringe der Stelle,
+    // derselbe Ring wie `_autoSettlementZelle`) — gemerkt je Stand der Edits: die Kosten zählen die EDITS, nie die Zellen der
+    // Welt. → { liste: [[key, cx, cz, stelle]], keys }.
+    _dorfEditZellen() {
+        const wm = this.state.worldMeta || {};
+        const E = Array.isArray(wm.voxelEdits) ? wm.voxelEdits : null;
+        const n = E ? E.length : 0;
+        const SG = AnazhRealm._siedlungGesetz();
+        const m = this._dorfEditMemo;
+        if (m && m.von === E && m.n === n && m.gesetz === SG) return m;
+        const memo = { von: E, n, gesetz: SG, liste: [], keys: new Set() };
+        this._dorfEditMemo = memo;
+        if (!n || !SG) return memo;
+        const A = AnazhRealm.AUTO_SETTLEMENT;
+        const cellM = SG.cellM;
+        const Z = globalThis.__gelaendeCore.ERDBAU.zelleM;
+        const um = Math.max(...A.siteProbeR) * cellM;
+        const weit = Math.max(A.nearM, AnazhRealm.STADT_FERNE.nahM) + A.vorlaufM + um;
+        const ringe = Math.ceil(weit / cellM) + 1;
+        const raster = new Set();
+        for (const e of E) {
+            if (!e || !Number.isFinite(e.x) || !Number.isFinite(e.z)) continue;
+            const r = Math.floor(e.x / Z) + "," + Math.floor(e.z / Z);
+            if (raster.has(r)) continue;
+            raster.add(r);
+            const s = { x: e.x, y: 0, z: e.z };
+            const [pcx, pcz] = [Math.floor(e.x / cellM), Math.floor(e.z / cellM)];
+            for (let dz = -ringe; dz <= ringe; dz++)
+                for (let dx = -ringe; dx <= ringe; dx++) {
+                    const [cx, cz] = [pcx + dx, pcz + dz];
+                    const key = cx + "," + cz;
+                    if (memo.keys.has(key)) continue;
+                    const info = this._autoSettlementCellInfo(cx, cz);
+                    if (!info) continue;
+                    const [qx, qz, nah] = this._ortAmSchirm(key, info.x, info.z, info.mehrM, s);
+                    if ((qx - s.x) ** 2 + (qz - s.z) ** 2 > (nah + A.vorlaufM + um) ** 2) continue;
+                    memo.keys.add(key);
+                    memo.liste.push([key, cx, cz, s]);
+                }
+        }
+        return memo;
     }
     // DIE KACHEL SCHLÄFT (stadt-am-schirm, Gebot 7: die Welt ist eine FUNKTION des Blicks, kein Sack): eine wache Kachel einer Stadt
     // (ihre Siedlung steht in dieser Sitzung — ihre Wege, `_stlWegeKeys` —, ungemeldet, kein Zug und keine Wiederkehr im Gang), deren

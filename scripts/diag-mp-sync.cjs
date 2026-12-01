@@ -951,7 +951,32 @@ async function seite(browser, name, alteTuer) {
         !!st.playerMesh;
     await waitFor(page, da, `Seite ${name} bereit`);
     await page.evaluate(installiere, alteTuer);
+    await page.evaluate(vorlaufSpion);
     return page;
+}
+// DIE KOSTEN DES VORLAUFS (mp-folge 3, der Grund am Edit): je Takt die ms des Vorlaufs (`_dorfVorlauf`), nach der Zahl der Edits der
+// Seite — 0 · 1–99 · ab 100 — [Takte, Summe ms, längster ms]; die Fälligkeit am Edit zählt die EDITS, nie die Zellen der Welt
+function vorlaufSpion() {
+    const f = Object.getPrototypeOf(r)._dorfVorlauf;
+    const L = (window.__vorlauf = { 0: [0, 0, 0], 1: [0, 0, 0], 100: [0, 0, 0] });
+    r._dorfVorlauf = function (p) {
+        const t = performance.now();
+        const aus = f.call(this, p);
+        const d = performance.now() - t;
+        const n = ((st.worldMeta || {}).voxelEdits || []).length;
+        const b = L[n >= 100 ? 100 : n ? 1 : 0];
+        b[0]++;
+        b[1] += d;
+        b[2] = Math.max(b[2], d);
+        return aus;
+    };
+}
+function vorlaufSatz(L) {
+    return [0, 1, 100]
+        .map((k) => [k, (L || {})[k]])
+        .filter(([, b]) => b && b[0])
+        .map(([k, b]) => `${k === 100 ? "ab 100" : k ? "1–99" : "0"} Edits: ${b[0]} Takte Ø ${(b[1] / b[0]).toFixed(3)} ms, längster ${b[2].toFixed(1)} ms`)
+        .join(" · ");
 }
 
 function bericht(p) {
@@ -2076,6 +2101,8 @@ hauptLauf(async () => {
         const [gauA, gauB] = await Promise.all([pageA, pageB].map((p) => p.evaluate(() => window.__gauSpion || []).catch(() => [])));
         console.log(`  GAU B nach dem Reload (${gauB.length} Nachrichten): ${gauSatz(gauB.slice(0, 6))}`);
         console.log(`  GAU A seit dem Boot (${gauA.length} Nachrichten): ${gauSatz(gauA.slice(0, 4))}`);
+        const [vlA, vlB] = await Promise.all([pageA, pageB].map((p) => p.evaluate(() => window.__vorlauf).catch(() => null)));
+        console.log(`  VORLAUF je Takt — A: ${vorlaufSatz(vlA)} | B nach dem Reload: ${vorlaufSatz(vlB)}`);
         const rg = R && gleichIn(R, jetztA);
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
