@@ -251,6 +251,14 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   DORF 0,34 → 0,5 — NÄHER: von 4 nahen Leuten sind 2 fort (> 5 m), 2 stehen, ein Kind kam an; vorher (421fd930 · a4b46692) standen
   dieselben 4 an denselben Stellen (0 von 4). Zahl der Post 20:11: **0 von 4 → 2 von 4 nah über 5 m versetzt.**
 - Ab der Regel 22:43 EIN `bild:` je WIP-Ruf, sonst `[skip ci]` (der Ruf c00cc067 trug drei, 21:36, vor der Regel).
+- GESAMMELT, NICHT GESCHOBEN (Post 23:48/23:52): der Kopf steht im WIP 4cbd1b7 auf main cc9b0ed3 (check:statik · format:check · lint
+  rc=0, Dreier und ANSPRUCH im Baum) und kommt erst nach „W10 heil“.
+- DER NÄCHSTE SCHRITT DER SZENE (gehend nah < 20 m, jetzt 1 von 12): der Abend am Platz als GANG ÜBER DEN PLATZ — derselbe Bau wie
+  der Gang über den Markt (`tagesKette`, `orte.einkaufRunde`: Punkte am Platz, je Punkt ein Abschnitt), gelesen für den Treff am
+  Platz statt EINES Stands für abendTreffH. OFFEN, weil das Band fehlt: der Anteil der Anwesenden eines Platzes am Abend, die gehen
+  statt verweilen (Gehl & Svarre 2013 „How to Study Public Life“, Zählung Gehen ↔ Verweilen je Stunde; Vancouver „Places for People
+  Downtown“, Seattle „Public Spaces Public Life“ — beide PDFs verweigern den Abruf aus der Cloud, 403). Ohne Zahl kein Gesetz;
+  Messname „gehend nah < 20 m" und der Anteil gehend am Platz um 19,2.
 
 ## Offen (mit Adresse; Karte 2 gebucht 181 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
