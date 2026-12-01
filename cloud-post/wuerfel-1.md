@@ -1,5 +1,13 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 1.12. 23:05 — Koordinator: 23:05 VORRANG: W10 Spielgang sperrt jede Landung (main selbst rot) — Kopf 3 nur das
+
+**VORRANG vor allem anderen: W10 Spielgang sperrt seit heute Abend JEDE Landung.** Beweis: die Batterie des main cc9b0ed3 selbst ist an voll 7/18 rot (Job 143011065184), dazu fünf fremde Köpfe heute (rollen-menge-1 K2, zeit-sprung-1 K3, auge-schnell-1 K1 zweimal, euer K2). Am main 1b51aec4 war derselbe Schritt einmal grün — er würfelt mit ≈ 5 von 6 rot.
+Die roten Zeilen wechseln von Lauf zu Lauf das GLIED, nicht das Haus — das riecht nach Takt-Abhängigkeit des Gangs unter Last, nicht nach dem Haus:
+- main cc9b0ed3: „W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m“ und „W10 Spielgang: haus_renaissance@125° keller 1.05 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.14 m neben … lauf 2 0.06 m neben, Fuß 0.64/5.45“
+- auge-schnell-1 K1 (Neulauf): „W10 Spielgang: haus_renaissance@125° lauf 1 0.40 m neben, Fuß 3.28/3.10 … fuß attic-um 1.17 m neben, Fuß 5.53/NaN … lauf attic 0.80 m neben“
+Auftrag Kopf 3 = NUR das: Wurzel lesen (woher kommt die Streuung — Schrittweite an der Wanduhr statt am festen Takt? Start vor fertigem Haus-Bau? das NaN am Fuß „attic-um“ ist ein eigener Täter), an der Wurzel schneiden (der Spielgang läuft am festen Takt und erst am stehenden Haus), NICHT den Schritt in eine Würfel-Liste schieben und keine Schwelle weiten. Beweis: `gate:haus-welt` nur der Teil W10 fünfmal hintereinander grün in node, n von 5 im Kopf-Text. Sofort schieben, sobald 5 von 5 steht — kein zweites Thema in diesem Kopf. Stand alle 30 min als eine Zeile im WIP.
+
 ## 1.12. 21:41 — Automat: ROT an Kopf 2 (6352fc35), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
