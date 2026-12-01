@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T15:10:36.470Z",
+ "zeit": "2026-12-01T15:19:17.288Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2439,6 +2439,70 @@
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "profiband.K4#1",
+   "modus": "session"
+  },
+  "karte2.same.gedaechtnis.alter#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.alter) · Täter: @@ 237.4 s · same.gedaechtnis.alter S1 warf: /lauf ohne Antwort binnen 61 s",
+   "exit": 0,
+   "minuten": 8.47,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.alter) · Täter: @@ 237.4 s · same.gedaechtnis.alter S1 warf: /lauf ohne Antwort binnen 61 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 507.6,
+   "fremd": {
+    "s": 511.7,
+    "takte": 232,
+    "fremdS": 163.41,
+    "kerne": 0.319,
+    "fensterKerne": 1.087,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      33.91
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      28.03
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      20.03
+     ]
+    ],
+    "dienerS": 79.77,
+    "diener": [
+     [
+      "System",
+      28.77
+     ],
+     [
+      "WmiPrvSE.exe",
+      25.14
+     ]
+    ],
+    "geraetS": 159.03,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      98.92
+     ],
+     [
+      "svchost.exe",
+      54.2
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      1.83
+     ]
+    ],
+    "eigenS": 983.23,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T15:19:17.288Z",
+   "abdruck": "c727e42b3f0d",
+   "port": 7804,
+   "bahn": "sitzung",
    "modus": "session"
   }
  },
