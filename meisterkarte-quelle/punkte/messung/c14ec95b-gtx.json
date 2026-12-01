@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T01:18:24.164Z",
+ "zeit": "2026-12-01T01:19:36.236Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -14474,6 +14474,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.entfaltung.akte#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf3425c62f8ce",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 0.2,
+   "fremd": {
+    "s": 2.2,
+    "takte": 1,
+    "fremdS": 0.75,
+    "kerne": 0.338,
+    "fensterKerne": 0.338,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.3
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.14
+     ],
+     [
+      "git remote-https origin MiguellD/AnazhRealm.git",
+      0.09
+     ]
+    ],
+    "dienerS": 0.27,
+    "diener": [
+     [
+      "System",
+      0.11
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.11
+     ]
+    ],
+    "geraetS": 0.55,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      0.41
+     ],
+     [
+      "svchost.exe",
+      0.09
+     ],
+     [
+      "SearchIndexer.exe",
+      0.05
+     ]
+    ],
+    "eigenS": 5.81,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T01:19:36.236Z",
+   "abdruck": "60f3e706d2bd",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -14576,7 +14646,8 @@
   "k18090b54b4db": "bVXRjqJAEPwXH2+PbXFAhkn2YVw30cttTnNf0AM9gCKYGZSLl/v3CwjuAttvJtVd1dU1+Hd2xuiICT0fbFnMxOzb7PvM4pUcS+ZK5vlgZ2IWRu6CmJD3AinlawOLTHauLOSZAlQFpidyLqaiLH+O2jYdxl64FFC/SbkDADjAppaP2sqXl/GYXFFcOhVq6ofMifmcxBh4sQkqcvCiW+IOjBR6uBTQFl/L9zV0lbS/t2tYwQFa+v2EXWERDzdw3RCXQbf4foyPM6TKybPC9vxuHIR6LnpSqN8nPQZr54aU5mS6JuKu66le9KqhSnYAo0adX6wdkHEW+wsuAMIxNiGbRWnlnE2pqOjgKlwELopVPdk7OV8c/VkRKoVcjT1PkYqEzEDDnEV66Qr4w8dDj3gig06Bab+mj8Ey/vAGADZTLXkrvKXohXuML7g7aGyOCdfG4FgOatcf+176EbfoAUmmsbNRmpnT0C7t0WLOxM+pRJtiTMY5lrZ6oBkF3lzdg7Jd3wO246tx58dy/Q0RkX8KDHCQm4mXttRVjYac5Hzp3fTID3wh5XYCrvB0eshiHNn4kLZqgv5ZxiLUvu8JgKf7g5kufX8Wzo2ynB65jQIWjodfDZ4cVInJtO6AofIjHX4V1JryylFlWXXIKHYZ0wICKAbXbr4gq+GlN25pf9XJWGc7sTRVL1KhYp4ndLLmAFyP0ZmpnBqjtIcHTBEx0bzDEfRGJqeEBrZp18VFLKDWd5k3LuUu6CTrp8EKt8lVbxk1hhb2YntHI/SUL744QU3mqLA49lsxFmhX/JBSrt7lbmDM26tsYg87GJeWeynXv/cgkxb5S8p1DfVbS3SmCM6m1FnzFYQULzbFvPr4W/j3Hw==",
   "kf242838be13f": "bVXRbptAEPwXPzYla3xgjpPycI4j2VWjOuoX7MEeYGOw7iBUrvrvFWCcANk3pNmd2dnd4+/igtEJE3o82rJYiMW3xfeFxXdyLJl3Mo9HuxCLMHJXxITsA6SUzy0sMtmlspBnClAVmJ7JqU1FWf4YdWk6jL1wLaB5kfIAAHCEXSPvsZdPT9MyuaK4dCrUNBRZEvM5iSmwtgkqcrDWHfENjBR6uBbQBd/K1y3cIum+91vYwBE6+rcZu8IiHnfguiGuAyGb/XObMMHHGVLl5FlhB343DkK9FAMpNK+zHIONc0VKczK3JOKu66lB9KbVlhwAJok6r60dkXEW+ysuAMIpNiGbRWnlXEypqLjBVbgKXBSbZtZ3cqkd/VkRKoVcTT1PkYqEzEjDkkV67Qr4w6dFT3gmg06B6dCmj8E6/vAGAHZzLXknvKMYhHuMr7g7SmyHCe+twbEcxWEYdh/6vm7RHZLM185GaWbOY7u0R6slEz/nEm2KMRnnVNrqjmYUeEvVX8h+2y/YgW+mmR/NDTNERP5pYYCD3M28tKWuGjTkJJd6cNMjP/CFlPsZuMLz+S6LcWTTQdqqXfTPMlah9n1PADz0BzNvuj8L50pZTve9jQIWTou/Gzw7qBKTaX0DhsqPdPjVojaUV44qy+qGjGKXMd3aUYym3b4gm/Gkd25pfzWJnMTLVwylqQbRChXzPKGTLQfgeorOTOU0GKUDPGCKiIn2LifQK5mcEhrZqF0XV7GARveyr1zKQ3BrQT+MWrrOpnzNqDW4sLUdHI7QU774YiQNmZPC4jR0xVigXfFDSrl5lYexI89JewbduYxDyzcpt7/fQPY2/pJy20Dz0hFdKIKLKXXWvoqQYm1TzKuP38S//w==",
   "kfe706b954e72": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXRVU90XrGENJAQiG8Ipp/v3EwTSAN03xKxndmYNfxcnjA6Y0OPelsVCLH4sfi4snsmxZM5kHvd2IRZh5K6ICXktkFI+t7DIZKfKQp4pQFVgeiSnNhVl+WPUtekw9sK1gOZFyh0AwB5em6enaWuuKC6dCjUNjUtiPicxBdY2QUUO1roj68FIoYdrAV3xrXzfQl9J9/y2hQ3sYXKYwiIeq3XdENdBP+TnVGWcIVVOnhV24HXjINRLMZBB8z7rMdg4F6Q0J9M3EXddTw1iNy1VsoOpOJ3X1o7IOIv9FRcA4RSbkM2itHJOplRU9HAVrgIXxWbudnKqHX2vCJVCrqZep0hFQmakYckivXYF/OHTQw94JINOgekwpo/BOv7yBuC75PNOeEcxCPcYX3F31NiGCOfW4FiOajeEfC3dDC+iGySRM1IbpZk5ju3SHq2WTPyaS7QpxmScQ2mrG5pR4C3VdVHetnDVwjfTzq/hhgwRkd8tDHCQrzMvbamrBg05yake3PTID3wh5dsMXOHxeJPFOLJpkLZqF/1exirUvu8JgIfrRZkPfb0WzoWynG57GwUsnB5+Nnh0UCUm07oHhsqPdPjdojaUV44qy6pHRrHLmBZwgeI+7HP7tdiMk351S/vRJFOd3YmlqQaRChXzPKGTLQfgeorOTOU0GKUDPGCKiIl2vybQC5mcEhrZpl0XV7GARl91XriUu6C/+vphtLCXWaqXjFpDC1vbwdEIPeWLbyJoyBwUFodhKsYC7XbrtnmXu5ExL8+yXXvYjfnb2yA/pXz+/Qky6ZAfUm4baF46ohNFcDKlztqvIKRY2xTz6usX8O8/",
-  "ka6aeee395fbf": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvKLOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXAinluoVFJjtWFvJMAaoC0wM5takoy5+jrk2HsRcuBTSvUm4BAHbw1ry8jFtzRXHpVKipb5wT8zmJMbC2CSpysNYd2RWMFHq4FNAV38iPDVwr6b7fN7CCHYwOU1jEQ7WuG+IyELJ5X0v5NVYZZ0iVk2eF7XndOAj1XPRk0HxMegw2zhkpzclcm4i7rqd6savWzmQLY3E6r60dkHEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdvJsXb0vSJUCrkae50iFQmZgYY5i/TSFfCHjw/d44EMOgWm/TV9DJbxtzcAj5LPO+EdRS/cY3zB3UFjGyKcWoNjOahtH/KldNP/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gnd+X67PEBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYwjGwdpq3bQ72UsQu37ngB4uizK9NKXtXDOlOV0m9soYOH48JPBg4MqMZnWV2Co/EiHjwa1obxyVFlWV2QUu4xpAQyK+7BP7WuxGib95pb2s0nkqF4fMZSm6kUrVMzzhE42HIDrMTozldNglPbwgCkiJtq9HEHPZHJKaGCjdl1cxAIafdG941Jug+tToJ8GA3yepHzOqDW4sLXtHY7QU754EElDZq+w2Pe3YizQbjd+qw+5HTqyTto1gNOQv90O+SXl+vcXyIuNn1JuGmheO6IjRXA0pc7aVxFSrG2KefX9l/DvPw=="
+  "ka6aeee395fbf": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvKLOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXAinluoVFJjtWFvJMAaoC0wM5takoy5+jrk2HsRcuBTSvUm4BAHbw1ry8jFtzRXHpVKipb5wT8zmJMbC2CSpysNYd2RWMFHq4FNAV38iPDVwr6b7fN7CCHYwOU1jEQ7WuG+IyELJ5X0v5NVYZZ0iVk2eF7XndOAj1XPRk0HxMegw2zhkpzclcm4i7rqd6savWzmQLY3E6r60dkHEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdvJsXb0vSJUCrkae50iFQmZgYY5i/TSFfCHjw/d44EMOgWm/TV9DJbxtzcAj5LPO+EdRS/cY3zB3UFjGyKcWoNjOahtH/KldNP/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gnd+X67PEBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYwjGwdpq3bQ72UsQu37ngB4uizK9NKXtXDOlOV0m9soYOH48JPBg4MqMZnWV2Co/EiHjwa1obxyVFlWV2QUu4xpAQyK+7BP7WuxGib95pb2s0nkqF4fMZSm6kUrVMzzhE42HIDrMTozldNglPbwgCkiJtq9HEHPZHJKaGCjdl1cxAIafdG941Jug+tToJ8GA3yepHzOqDW4sLXtHY7QU754EElDZq+w2Pe3YizQbjd+qw+5HTqyTto1gNOQv90O+SXl+vcXyIuNn1JuGmheO6IjRXA0pc7aVxFSrG2KefX9l/DvPw==",
+  "kf3425c62f8ce": "bVTRjqJAEPwXH2+PbXFAhkn2YVw3cZPbxP2EHugBFMHMgGy83L9fQFEB+4mE6u7q6pr+OztitMeEXne2LGZi9mv2e2bxRI4lcyLzurMzMQsjd0FMyEuAlPK9hUUmO1YW8kwBqgLTAzm1qSjLX6MuTYexFy4FNB9SbgEAdrBp3t7GqbmiuHQq1NQnzon5nMQYWNsEFTlY667ZFYwUergU0AVfy681XCMB4FJ+rmEFOxgVU1jEQ7auG+IyuA75PWYZZ0iVk2eF7fu6cRDqueibQfM1yTHYOGekNCdzTSLuup7qya7aVskWxuR0Xls7aMZZ7C+4AAjH2IRsFqWVczSlouIKV+EicFGspmonx9rRj4xQKeRqrHWKVCRkBhzmLNJLV8APHxfd44EMOgWm/Zg+Bsv4rg3As83nHfGuRU/cY3zB3UFiu1Q4tQLHchDbfsmX0E3/I7pBEjlpaqM0M4ehXNqjxZyJP1OKNsWYjLMvbXVDMwq8uboY5XMNFy58Nc68D9fvEBH5g2GAg9xMtLSlrho05CTHulfTIz/whZSfE3CFh8ONFuPIxou0VWv0RxqLUPu+JwBeLg9lOvTlWThnynK6+TYKWDgufjJ4cFAlJtP6CgyVH+nwmVEbyitHlWV1RUaxy5gWcIbicdmn9lqshpve/JT2QyZjnl3F0lQ9SYWKeZ7QyZoDcD1GZ6ZyGozSHh4wRcSe+flMJqeEBrJp18VFLKC5u0uuvf7jZWDY87RiRq2gha1tr2iEnvLFkxU0ZPYKi30/FWOBdju7rb7kdqjMe3K3/WOstfzu7linwpEiOJpSZ+3VgxRrm2Je3U/+v/8="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -16846,21 +16917,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.entfaltung.akte#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 50 s unter dem Grund-Deckel 93 s von karte2.same.entfaltung.akte#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 50 s unter dem Grund-Deckel 93 s von karte2.same.entfaltung.akte#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T01:18:23.529Z",
-   "abdruck": "60f3e706d2bd",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "9304@mx3zbd0g"
   },
   "karte2.erleben.sinn.legenden#1": {
    "gruen": false,
