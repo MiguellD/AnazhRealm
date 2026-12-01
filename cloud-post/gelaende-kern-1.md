@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 01.12. 10:50 — GPU-PROBE 23f0bf91 auf omen-gtx1060: GRÜN in 1041 s (gate:gelaende-realismus GRÜN 154 s auf omen-gtx1060 · gate:gelaende-studio GRÜN 53 s auf omen-gtx1060 · gate:hoehlen-sicht GRÜN 92 s auf omen-gtx1060 · gate:webgl-probe GRÜN 50 s auf omen-gtx1060) → probe-post/gelaende-kern-1/23f0bf91.md
+
 Bahn `gelaende-kern` · Zweig `gelaende-kern-1` (WIP: `gelaende-kern-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 22 offenen Sprossen.
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (`.claude/agents/champion.md`): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz (Autor, Jahr, Zahl in EINER Kommentar-Zeile), nie eine Faustzahl, nie ein kopiertes Asset. Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor Kern- oder Stamm-Code.
