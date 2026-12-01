@@ -917,13 +917,7 @@ class AnazhRealm_siedlung_bewohner {
         // KEIN STAND IN EINEM STÜCK DES PLATZES, AUCH DER GERÜCKTE NICHT (w28-stadt-grammatik, fachwerk `imPlatzStueck`): die
         // Regel gehört zur Art jedes Stands. Bis hier trug sie nur die Hülle des gebauten Stücks: an stadt-voll lagen 14
         // gerückte Stände im Tritt eines Brunnens und einer in dem eines Marktstands, 3 Leiber standen um 12 Uhr darin
-        // KEIN STAND IN DEN KISTEN EINES HÄNDLERS (markt-buch-1, Bild a0df53c2: „Händler IN der Kiste“): die Füße der Kisten jedes
-        // Stands (`_bestandFuesse` am Punkt hinter seiner Theke, so viele, wie sein Lager trägt — dieselbe Lage, an die
-        // `_bestandKisten` sie stellt) sind ein Stück des Platzes wie sein Tritt; bis hier kannte der Raum der Leute sie nicht
-        let kisten = [];
-        const kR = AnazhRealm.BESTAND_BILD.kisteM * Math.SQRT1_2 + BW.saumM;
-        const ohneKiste = (x, z) => !kisten.some(([kx, kz]) => (kx - x) ** 2 + (kz - z) ** 2 < kR * kR);
-        const ohneStueck = (x, z) => !FC.imPlatzStueck(plan, x - S.ox, z - S.oz, BW.saumM, false) && ohneKiste(x, z);
+        const ohneStueck = (x, z) => !FC.imPlatzStueck(plan, x - S.ox, z - S.oz, BW.saumM, false);
         const nimm = (o, amRand = true) => {
             if (!o) return o;
             legen(o.x, o.z);
@@ -953,13 +947,6 @@ class AnazhRealm_siedlung_bewohner {
         if (!AZ) return AnazhRealm._kernPflichtBruch("fachwerk:platzAnziehung");
         // (der Punkt hinter jeder Theke gehört ihrem Händler: er liegt im Raster des Raums, bevor ein Stand gewürfelt wird)
         for (const P of AZ.punkte) if (P.art === "haendler") legen(S.ox + P.x, S.oz + P.z);
-        const BG = window.__koerperCore.BESTAND_GESETZ;
-        const mKiste = Math.ceil(BG.lager.stand / BG.kiste);
-        kisten = AZ.punkte
-            .filter((P) => P.art === "haendler")
-            .flatMap((P) =>
-                realm._bestandFuesse({ x: S.ox + P.x, z: S.oz + P.z, blick: Math.atan2(P.fx, P.fz) }, mKiste)
-            );
         // DER PUNKT EINER RUNDE (`gang`, die Runde des Einkaufs unten): vor einer Bude wie der Stand, aber er nimmt keinen Raum —
         // die Front der Buden ist der Raum, den die Gäste teilen (das Ausweichen der Leiber hält jede Kapsel frei,
         // `_bewohnerAusweichen`), zu jedem vergebenen Stand hält er zwei Kapseln (`frei`); je Punkt seine Bude (`budeVon`), die
@@ -2038,38 +2025,35 @@ class AnazhRealm_siedlung_bewohner {
         G.visible = k > 0;
     }
 
-    // DER FUSS EINER KISTE (Spalte c quer zum Blick, Reihe r nach hinten) am Werk w — EINE Lage für das Bild (`_bestandKisten`) und
-    // den Raum der Leute (`_bewohnerListe`, `ohneStueck`: kein Stand in den Kisten eines Händlers)
+    // DER FUSS EINER KISTE (Spalte c quer zum Blick, Reihe r nach hinten) am Werk w
     _bestandFuss(w, c, r) {
         const [kM, fx, fz] = [AnazhRealm.BESTAND_BILD.kisteM, Math.sin(w.blick), Math.cos(w.blick)];
         const [a, d] = [AnazhRealm.BESTAND_BILD.seiteM + c * kM, r * kM];
         return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
     }
-    // die Füße der m Kisten am Werk w, wo nichts im Weg steht (die bisherigen Reihen: drei breit, nach hinten)
-    _bestandFuesse(w, m) {
-        const n = m > 0 ? AnazhRealm._kisteFuss(m - 1) + 1 : 0;
-        return Array.from({ length: n }, (_, q) => this._bestandFuss(w, q % 3, -Math.floor(q / 3)));
+    // die Stände der Leute seiner Siedlung (wer einen Ursprung trägt) — keine Kiste steht auf ihnen
+    _bestandStaende(b) {
+        const L = b.sied && b.sied.liste;
+        if (!L) throw new Error(`_bestandStaende: der Halter ${b.seed} gehört keiner Siedlung (b.sied)`);
+        return [...new Set(L.flatMap((q) => Object.values(q.orte)))].filter((o) => o && o.ur);
     }
-
-    // die Gruppe der Kisten eines Stands (einmal gebaut, an seinem Ort): seitlich des Händlers, quer zu seinem Blick, in zwei Lagen;
-    // trägt ein Halter mehr als sechs Kisten (die Scheune), stehen die weiteren in Reihen dahinter (je Reihe wieder drei in zwei Lagen)
-    _bestandKisten(b, m) {
-        if (b.bestandBild) return b.bestandBild;
-        const bp = this.state.blueprints && this.state.blueprints.kiste;
-        if (!bp || !this.state.scene) return null;
+    // DIE FÜSSE DER m KISTEN DES HALTERS b — EINE Lage für das Bild (`_bestandKisten`) und die Linse der Leute (kreatur-mensch
+    // `standImStueck`). DIE KISTEN STEHEN NIE IM HAUS (strom S1, acker-kette 2): die Reihen wachsen vom Werk-Ort fort, seitlich
+    // des Blicks — am Start-Dorf lag die vierte Reihe zweier von drei Scheunen in der Wand des Nachbarn (6 bzw. 4 von 24 Plätzen
+    // im Grundriss „haus“, dort trägt kein gezeichneter Boden), `_bodenSichtAt` antwortete null und das Bild des Vorrats kam
+    // NIE (die Scheune voll 62 Einheiten, vor dem Tor keine Kiste; keine der vier Seiten war ganz frei, die Reihen dahinter
+    // liefen bis 7 m tief durch das Nachbarhaus). Nun nimmt jede Kiste den nächsten FREIEN Fuß: zuerst die bisherigen
+    // Reihen (drei breit, nach hinten), danach das Feld daneben (seitlich bis 8 Füße, 4 nach hinten, 2 zum Tor) nach
+    // Abstand vom ersten Fuß (beide Seiten des Händlers, sein Fuß bleibt frei); ein Fuß im Grundriss eines Hauses oder Baus
+    // (mit dem Rand einer halben Kiste) fällt aus — auch dort, wo Boden gezeichnet ist (am Start-Dorf standen so 12 von 24
+    // Kisten des dritten Hofs in einer Wand). Wo nichts im Weg steht, ist die Lage die bisherige.
+    // KEINE KISTE AUF DEM STAND EINES MENSCHEN (markt-buch-1, Bild a0df53c2: „der Händler vorn steht IN der Kiste“): ein Fuß,
+    // dessen Kiste (halbe Diagonale samt Saum `BEWOHNER.saumM`) einen Stand der Siedlung deckt, fällt ebenso aus — die Kiste
+    // weicht dem Menschen, nie der Mensch der Kiste: der Wurf der Leute bleibt der des Plans (an stadt-voll lag ein Stand
+    // in der Kiste eines Händlers, 657.0/443.0; wich er ihr, zog der Wurf alle späteren Stände mit — ein Knäuel am Abend)
+    _bestandFuesse(b, m, staende = this._bestandStaende(b)) {
         const w = b.orte.werk;
-        const [fx, fz] = [Math.sin(w.blick), Math.cos(w.blick)];
         const kM = AnazhRealm.BESTAND_BILD.kisteM;
-        // DIE KISTEN STEHEN NIE IM HAUS (strom S1, acker-kette 2): die Reihen wachsen vom Werk-Ort fort, seitlich des Blicks —
-        // am Start-Dorf lag die vierte Reihe zweier von drei Scheunen in der Wand des Nachbarn (6 bzw. 4 von 24 Plätzen im
-        // Grundriss „haus“, dort trägt kein gezeichneter Boden), `_bodenSichtAt` antwortete null und das Bild des Vorrats kam
-        // NIE (die Scheune voll 62 Einheiten, vor dem Tor keine Kiste; keine der vier Seiten war ganz frei, die Reihen dahinter
-        // liefen bis 7 m tief durch das Nachbarhaus). Nun nimmt jede Kiste den nächsten FREIEN Fuß: zuerst die bisherigen
-        // Reihen (drei breit, nach hinten), danach das Feld daneben (seitlich bis 8 Füße, 4 nach hinten, 2 zum Tor) nach
-        // Abstand vom ersten Fuß (beide Seiten des Händlers, sein Fuß bleibt frei); ein Fuß im Grundriss eines Hauses oder Baus
-        // (mit dem Rand einer halben Kiste) fällt aus — auch dort, wo Boden gezeichnet ist (am Start-Dorf standen so 12 von 24
-        // Kisten des dritten Hofs in einer Wand). Wo nichts im Weg steht, ist die Lage die bisherige
-        const fussLage = ([c, r]) => this._bestandFuss(w, c, r);
         const fuss = AnazhRealm._kisteFuss;
         const n = m > 0 ? fuss(m - 1) + 1 : 0;
         const plaetze = [];
@@ -2079,16 +2063,34 @@ class AnazhRealm_siedlung_bewohner {
         for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
         feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
         for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
-        // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
+        const kR = kM * Math.SQRT1_2 + AnazhRealm.BEWOHNER.saumM;
         const fuesse = [];
-        const y = [];
         for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
-            const p = fussLage(plaetze[q]);
+            const p = this._bestandFuss(w, ...plaetze[q]);
             const g = this._imGrundriss(...p, kM / 2);
             if (g === "haus" || g === "bau") continue;
+            if (staende.some((o) => o !== w && (o.x - p[0]) ** 2 + (o.z - p[1]) ** 2 < kR * kR)) continue;
+            fuesse.push(p);
+        }
+        return fuesse;
+    }
+
+    // die Gruppe der Kisten eines Stands (einmal gebaut, an seinem Ort): seitlich des Händlers, quer zu seinem Blick, in zwei Lagen;
+    // trägt ein Halter mehr als sechs Kisten (die Scheune), stehen die weiteren in Reihen dahinter (je Reihe wieder drei in zwei Lagen)
+    _bestandKisten(b, m) {
+        if (b.bestandBild) return b.bestandBild;
+        const bp = this.state.blueprints && this.state.blueprints.kiste;
+        if (!bp || !this.state.scene) return null;
+        const w = b.orte.werk;
+        const kM = AnazhRealm.BESTAND_BILD.kisteM;
+        const fuss = AnazhRealm._kisteFuss;
+        const n = m > 0 ? fuss(m - 1) + 1 : 0;
+        // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
+        const fuesse = this._bestandFuesse(b, m);
+        const y = [];
+        for (const p of fuesse) {
             const h = this._bodenSichtAt(...p);
             if (h == null) return null;
-            fuesse.push(p);
             y.push(h);
         }
         if (fuesse.length < n) return null;

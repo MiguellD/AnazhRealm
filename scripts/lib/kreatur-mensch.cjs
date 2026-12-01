@@ -351,24 +351,30 @@ async function menschBuehnen() {
         // KEIN STAND IN EINEM STÜCK DES PLATZES (w28-stadt-grammatik, fachwerk `imPlatzStueck`): kein Stand der Liste liegt im Tritt
         // eines Marktstands oder im Kreis eines Brunnens des Plans — bis hier kannte der Wurf des Wirts die Stücke nicht (sie
         // stehen erst mit dem Erlebnis des Dorfs): an stadt-voll lagen 30 Stände in einem, 3 Leiber standen um 12 Uhr darin
-        // — und in KEINER KISTE eines Händlers (Bild a0df53c2: „der Händler vorn steht IN der Kiste"; die Füße aus EINER Wurzel,
-        // stamm `_bestandFuesse`, die auch `_bestandKisten` stellt, Kreis = halbe Diagonale der Kiste)
-        const kistenFuesse = (S, BG = globalThis.__koerperCore.BESTAND_GESETZ) =>
-            globalThis.__fachwerkCore
-                .platzAnziehung(S.plan)
-                .punkte.filter((P) => P.art === "haendler")
-                .flatMap((P) => r._bestandFuesse({ x: S.ox + P.x, z: S.oz + P.z, blick: Math.atan2(P.fx, P.fz) }, Math.ceil(BG.lager.stand / BG.kiste))); // prettier-ignore
-        const standImStueck = (liste, S) => {
+        // — und in KEINER KISTE eines Halters (Bild a0df53c2: „der Händler vorn steht IN der Kiste"): die Füße, an die der Wirt die
+        // Kisten jedes Halters mit Bild stellt (stamm `_bestandFuesse`, dieselbe Lage wie `_bestandKisten`; Stand, Scheune, Ofen),
+        // Kreis = halbe Diagonale der Kiste. `staende` [] ist der Täter: die Kiste, die den Stand der Leute nicht kennt
+        const kistenFuesse = (S, staende) => {
+            const KC = globalThis.__koerperCore;
+            return (S.liste || [])
+                .filter((b) => b.bestand && (b.bestand.art === "stand" || b.bestand.art === "scheune" || r._stoffstromOfen(b.bestand))) // prettier-ignore
+                .map((b) => ({ b, n: Math.ceil(b.bestand.cap / KC.BESTAND_GESETZ.kiste) }))
+                .map(({ b, n }) => ({ b, n, f: r._bestandFuesse(b, n, staende) }));
+        };
+        const standImStueck = (liste, S, staende) => {
             const FC = globalThis.__fachwerkCore;
             const kR = A.BESTAND_BILD.kisteM * Math.SQRT1_2;
-            const fuesse = kistenFuesse(S);
+            const K = kistenFuesse(S, staende);
+            const fuesse = K.flatMap((k) => k.f);
+            const ohneFuss = K.filter((k) => k.f.length < A._kisteFuss(k.n - 1) + 1).map((k) => `Kisten ohne Fuß am ${k.b.rolle} #${k.b.same >>> 0}`); // prettier-ignore
             return [...new Set(liste.flatMap((b) => Object.values(b.orte)))]
                 .filter((o) => o?.ur)
                 .flatMap((o) => {
                     const n = FC.imPlatzStueck(S.plan, o.x - S.ox, o.z - S.oz, 0, false);
                     const k = fuesse.some(([x, z]) => (x - o.x) ** 2 + (z - o.z) ** 2 < kR * kR);
-                    return n || k ? [`${q3(o.x)}/${q3(o.z)} im ${n || "Kiste eines Händlers"}`] : [];
-                });
+                    return n || k ? [`${q3(o.x)}/${q3(o.z)} im ${n || "Kiste eines Halters"}`] : [];
+                })
+                .concat(ohneFuss);
         };
         // JEDER STAND TRÄGT SEINEN HÄNDLER (w28-stadt-grammatik, `_bewohnerListe`; koerper TAGES_GESETZ.rollen.haendler): je Stand des
         // Plans (fachwerk `platzAnziehung` „haendler") trägt EIN Bewohner die Rolle, sein Werk ist der Punkt hinter der Theke, und
@@ -1242,10 +1248,11 @@ async function menschBuehnen() {
         // Täter (Selbsttest), gezählt und zurück: derselbe Stand im Tritt des ersten Marktstands des Plans (ohne Stand: im ersten Brunnen)
         const stk = (S.plan.staende || [])[0] || (S.plan.brunnen || [])[0];
         if (hat("bewohner-im-stand") && stk) [s1.x, s1.z] = [S.ox + stk.x, S.oz + stk.z];
-        // Täter (Selbsttest): derselbe Stand auf dem Fuß der ersten Kiste des ersten Händlers (Bild a0df53c2)
-        const kf = hat("bewohner-in-kiste") && kistenFuesse(S)[0];
+        // Täter (Selbsttest): die Kiste, die den Stand der Leute nicht kennt (Bild a0df53c2) — und derselbe Stand auf ihrem
+        // ersten Fuß, wo die Stadt keinen dort trägt
+        const kf = hat("bewohner-in-kiste") && kistenFuesse(S, []).find((k) => k.f.length)?.f[0];
         if (kf) [s1.x, s1.z] = kf;
-        const imStueck = standImStueck(liste, S);
+        const imStueck = standImStueck(liste, S, hat("bewohner-in-kiste") ? [] : undefined);
         [s1.x, s1.z] = alt;
         const unter = liste.filter((b) => !(treffer.get(b) >= 0.9));
         // der Heimkehrer geht 1 h vor jeder Prüf-Stunde fort und findet die neu Geborenen (Takt 0). Täter: geboren am Ziel
