@@ -698,8 +698,8 @@ class AnazhRealm_gelaende_chunks {
         return p;
     }
     // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
-    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
-    // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (schicht-core
+    // `schichtZeiten`, planet-ort), das Buch der Schichten stapelt sie (schicht-core `schichtfolgeAus`): je Lage
     // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
     // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
     // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
@@ -722,7 +722,7 @@ class AnazhRealm_gelaende_chunks {
                 je.set(
                     key,
                     Promise.all(
-                        globalThis.__gelaendeCore
+                        globalThis.__schichtCore
                             .schichtZeiten(o.zeitMa)
                             .map((z) =>
                                 this._planetAuftrag(
@@ -730,17 +730,17 @@ class AnazhRealm_gelaende_chunks {
                                     leser
                                 )
                             )
-                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                    ).then((A) => globalThis.__schichtCore.schichtfolgeAus(A, L.waterLevel))
                 );
             }
             return je.get(key);
         });
     }
     // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
-    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
+    // an der Bank des Orts (schicht-core `schichtfolgeBei`: die Bank ist die Episode); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
     // (`welt.grube.*`, Gestein je Fazies, Milieu): der Spieler liest sie in seiner Sprache (`_spielerSagt`).
     _schichtfolgeWort(S, x, y, z) {
-        const a = globalThis.__gelaendeCore.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const a = globalThis.__schichtCore.schichtfolgeBei(S, this._gelaende(), x, y, z);
         const ma = (t) => String(Math.round(Math.abs(t)));
         const gestein = [AnazhRealm.GRUBE_GESTEIN[a.fazies]];
         if (a.lage < 0) return ["welt.grube.grund", { gestein, alter: ma(a.alterMa) }];
@@ -3604,7 +3604,7 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
 AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
-// die Zeilen der Tafel je Fazies und Milieu der Schichtfolge (gelaende-core `SCHICHT_FAZIES`): das Wort der Grube (`_schichtfolgeWort`)
+// die Zeilen der Tafel je Fazies und Milieu der Schichtfolge (schicht-core `SCHICHT_FAZIES`): das Wort der Grube (`_schichtfolgeWort`)
 AnazhRealm.GRUBE_GESTEIN = Object.freeze({
     karbonat: "welt.grube.gestein.karbonat",
     klastisch: "welt.grube.gestein.klastisch",

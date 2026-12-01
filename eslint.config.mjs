@@ -115,7 +115,7 @@ export default [
           ]
         : []),
     {
-        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-core.js", "gelaende-core.js"],
+        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-core.js", "gelaende-core.js", "schicht-core.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "script",
@@ -140,8 +140,8 @@ export default [
         },
     },
     {
-        // DAS GELÄNDE-STUDIO (K16b): das Panel im Browser (studio.js) und sein Makro-Worker (makro-worker.js).
-        files: ["worlds/gelaende/*.js"],
+        // DAS GELÄNDE-STUDIO (K16b): das Panel im Browser (studio.js) und sein Makro-Worker (makro-worker.js); die Prüfbühne des Buchs der Schichten (worlds/schicht).
+        files: ["worlds/gelaende/*.js", "worlds/schicht/*.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "script",

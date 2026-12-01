@@ -76,5 +76,12 @@
         "vertrag": "planet-core.js",
         "ns": "__planetCore",
         "funktion": true
+    },
+    {
+        "id": "schicht",
+        "scripts": ["schicht-core.js"],
+        "vertrag": "schicht-core.js",
+        "ns": "__schichtCore",
+        "funktion": true
     }
 ]
