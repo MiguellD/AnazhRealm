@@ -32,12 +32,13 @@ Die EINE Wurzel der Punkte 1–3 (werkort · bewohner · VK-V): **das Tempo des 
 - stamm/siedlung-bewohner.js `_bewohnerTempoAm(b, akt)`: das Tempo des Gangs ist EINE Funktion von (Satz, Akt) — Gehen des Beins × `lauf` mit dem Delta des Satzes (koerper `leibSatzTempo`), die Last aus dem Akt (Siedlung/leib `_leibLast`), Krankheit, Wunde, Ersatzglied aus dem Lebenslauf.
 - `_bewohnerZiel` (die Kante des Akts, JEDER Bewohner, gezeichnet oder nicht) ruft `_bewohnerGang` — der EINE Schreiber des Tempos; `_bewohnerGemuet` (der Blick) schreibt nichts anderes mehr als dasselbe Gesetz.
 - `_bewohnerKette`: jeder Abschnitt rechnet seine Gehzeit mit dem Tempo des Akts, zu dem er geht (`_bewohnerTempoAm(b, P1.akt)`); der Schlüssel der Kette ist das Gehen des Beins × `lauf`, nicht mehr das zufällig zuletzt geschriebene Tempo.
-- Linse (Familie `koennen` der Kreatur-Probe `bewohner`, scripts/lib/kreatur-mensch.cjs): je Schritt des Tags (240) zählt sie, wer das Tempo eines ANDEREN Akts geht (mit Korb ↔ ohne) — „das Tempo folgt nicht dem Akt“; Täter `bewohner-akt-tempo` (die Kante des Akts schreibt kein Tempo: der Stand vor dem Schnitt).
+- Linse (Familie `koennen`, an der KANTE des Akts gemessen: wer den Akt wechselt und dessen Gesetz ein anderes Tempo trägt, muss es im selben Schritt gehen — im EIN_LAUF des Selbsttests sieht sie den Täter, der Blick-Schnitt sah ihn nicht) der Kreatur-Probe `bewohner`, scripts/lib/kreatur-mensch.cjs): je Schritt des Tags (240) zählt sie, wer das Tempo eines ANDEREN Akts geht (mit Korb ↔ ohne) — „das Tempo folgt nicht dem Akt“; Täter `bewohner-akt-tempo` (die Kante des Akts schreibt kein Tempo: der Stand vor dem Schnitt).
 
 ## VK-V „die Stunde ohne Vorgeschichte“ (`node scripts/diag-fahr-leben.cjs --verkehr`, Cloud, 22 min 21 s)
 
 - WIP (Kopf 2 gehoben, vor dem Schnitt): ❌ VK-V — die Stunde 10 Uhr trennt sich in Bild 0 von ihrem Zwilling: `wohnhaus#80996135 einkauf geht` 839,681/453,675 ↔ 847,840/454,570 · `patrizierhaus#1388029833 einkauf` 838,190/451,527 ↔ 844,665/444,015 · `wohnhaus#2791109906 einkauf geht` · `kaufhaus#82518974 arbeit` — jeder Getrennte steht im Akt einkauf (die Last) oder an seiner Kante. VK 10 Uhr und VK 23 Uhr ✅.
-- Schnitt: läuft (dieselbe Linse am Schnitt-Baum); die Zahl folgt im nächsten Schub.
+- Schnitt: ✅ VK-V — die Stunde 10 Uhr an Bild 0 gleich ihrem Zwilling (die Kette rechnet je Abschnitt mit dem Tempo des Akts, kein gezeichneter Leib schreibt mehr ein eigenes `v`). VK 23 Uhr ✅.
+- NEU ROT am Schnitt, VK 10 Uhr: „berührt Bewohner 32×“ — Wagen 8 hält mit Grund `leib`, der Gehende `7:73:2` steht in seinem Umriss (833/447); am Kopf 2 vor dem Schnitt grün. Zweiter Lauf am selben Baum rechnet (Determinismus); Wurzel gesucht in stamm/siedlung-verkehr.js `pruefe` (2040–2085: der Halt vor dem Leib) und `_verkehrImRaster` (2471: der Wagen als drei Leiber im Gedränge).
 
 ## Bild (Dreier, `cloud-post/rollen-menge-2-bild/`)
 
@@ -45,5 +46,9 @@ Die EINE Wurzel der Punkte 1–3 (werkort · bewohner · VK-V): **das Tempo des 
 - Spiel vorher: `spiel-vorher-dorf-0.34-421fd930.png` — GPU-Probe 421fd930 GRÜN (Radeon 890M, `bild:dorf@0.34`, gate:koerper-kern GRÜN 184 s). Mein Blick: das Dorf um 8 Uhr, Bewohner im Mittelgrund, keiner trägt im Vordergrund; eine helle durchscheinende Säule vor dem Turm (nicht diese Domäne, notiert).
 - Spiel nachher: Ruf B am Schnitt (`bild:dorf@0.34`, gleicher Ort, gleiche Uhr) nach 19:38 UTC.
 - Offen (eigenes Auge gegen die Referenz): die Haltung der Last — Muybridge trägt den Rumpf aufrecht bis leicht zurück, die Arme gestreckt zum Korb; das Spiel neigt den Rumpf vor (spineX +0,14) und beugt die Ellbogen 0,5. Nicht in Kopf 1 geschnitten.
+
+## Post 20:11 — die Szene der Bahn: die ROLLE auf 30 m
+
+Gelesen (Briefkasten 20:11, alle.md 19:48 und 19:59, bild-buch.md): mindestens drei unterscheidbare Berufe im Bild (Tracht + Werkzeug/Last + Ort der Arbeit). Mein Blick auf 421fd930: Hemd und helle Unterhose an jedem, kein Werkzeug in einer Hand, die Last unsichtbar auf 30 m. Gelesen, wo das Kleid entsteht: stamm/siedlung-bewohner.js `_bewohnerGenome` (die Farben des Kleids aus dem Samen, in die Farben der Epoche gefaltet), koerper `trachtDesTags` (Schnitt aus Luft und Regen), `_stoffstromHand` (die Hand kennt nur das Werkzeug der Kette und die Waffe der Wache). Die Rolle schreibt am Kleid heute NICHTS. Das ist der nächste Schnitt dieser Bahn; die Linsen laufen im WIP nur lokal, an die GPU gehen nur Bilder.
 
 Karte 2 gebucht 177 von 1 718 · Status ZWISCHENSTAND.

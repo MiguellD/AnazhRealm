@@ -652,7 +652,12 @@ async function menschBuehnen() {
                     r._bewohnerGang = g;
                 }
             });
-        const aktTempo = { n: 0, max: 0, wer: [] };
+        // (gemessen an der KANTE des Akts, nie am Betrag: der Stand je Bewohner vom letzten Schritt — wechselt sein Akt, und das
+        // Gesetz verlangt ein anderes Tempo, als es am alten Akt trug, so muss sein Tempo sich mit ihm ändern; wer das Tempo des
+        // alten Akts weitergeht, zählt. Der Betrag trüge jede fremde Basis — der Täter `bewohner-koennen` im selben Lauf schreibt
+        // das Tempo des Beins ohne Satz, und der Betrag hätte keinen der beiden Akte getroffen)
+        const aktTempo = { n: 0, max: 0, kanten: 0, wer: [] };
+        const aktVorher = new Map();
         const aktTempoMessen = () => {
             const LL = A.LEIB_LAUF;
             const gesetz = (b, d, akt) => {
@@ -664,11 +669,15 @@ async function menschBuehnen() {
             for (const b of liste) {
                 const v = b.gangTempo != null ? b.gangTempo : b.tempo;
                 if (!b.koennen || !(v > 0) || !b.genom) continue;
+                const alt = aktVorher.get(b);
+                aktVorher.set(b, { akt: b.akt, v });
+                if (!alt || alt.akt === b.akt) continue;
                 const d = Object.assign({}, r._dialsAusGenom(b.genom), { age: b.genom.alter });
-                const anders = b.akt === "einkauf" ? "arbeit" : "einkauf";
-                if (Math.abs(v - gesetz(b, d, b.akt)) <= 1e-9 || Math.abs(v - gesetz(b, d, anders)) > 1e-9) continue;
+                if (Math.abs(gesetz(b, d, b.akt) - gesetz(b, d, alt.akt)) <= 1e-9) continue;
+                aktTempo.kanten++;
+                if (Math.abs(v - alt.v) > 1e-9) continue;
                 n++;
-                if (aktTempo.wer.length < 3) aktTempo.wer.push(`${wer(b)} im Akt ${b.akt} ${q3(v)} m/s ↔ ${q3(gesetz(b, d, b.akt))}`);
+                if (aktTempo.wer.length < 3) aktTempo.wer.push(`${wer(b)} ${alt.akt} → ${b.akt} ${q3(v)} m/s, Gesetz ${q3(gesetz(b, d, b.akt))}`);
             }
             aktTempo.n++;
             aktTempo.max = Math.max(aktTempo.max, n);
@@ -2619,10 +2628,11 @@ function menschUrteil(name, z, soll) {
             kn.bezugN >= 10 && Math.abs(kn.bezug - 1) <= kn.bezugTol,
             `der Bezugs-Leib des Gangs ist nicht der erwachsene Median: ${kn.bezugN} Erwachsene der Liste laufen mit 30 J im Median ${kn.bezug} des Bezugs (Soll 1 ± ${kn.bezugTol}; koerper KOENNEN_BEZUG)`
         );
-        const at = z.aktTempo || { n: 0, max: "ungemessen", wer: [] };
+        // (die Kanten, an denen das Gesetz ein anderes Tempo verlangt, sind der Konsum der Linse: ohne sie misst sie nichts)
+        const at = z.aktTempo || { n: 0, max: "ungemessen", kanten: 0, wer: [] };
         soll(
-            at.n >= 100 && at.max === 0,
-            `das Tempo folgt nicht dem Akt: bis ${at.max} Bewohner je Schritt gehen das Tempo eines anderen Akts über ${at.n} Schritte des Tags (${at.wer.join(" · ")}) — die Kante des Akts schreibt es, nicht der Blick`
+            at.n >= 100 && at.kanten >= 5 && at.max === 0,
+            `das Tempo folgt nicht dem Akt: bis ${at.max} Bewohner je Schritt gehen das Tempo ihres vorigen Akts über ${at.n} Schritte des Tags, ${at.kanten} Kanten mit anderem Gesetz (Soll ≥ 5; ${at.wer.join(" · ")}) — die Kante des Akts schreibt es, nicht der Blick`
         );
         const dw = z.daheimWerk || { n: 0, falsch: "ungemessen", wer: [] };
         soll(
