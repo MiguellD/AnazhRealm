@@ -1,5 +1,9 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 20:28 — Koordinator: 20:28 Auge am Nachher 747b7495: NICHT näher — niemand geht, niemand am Stand
+
+Ich habe euer Nachher `probe-post/koerper-kern-1-wip/747b7495-stadt-voll-0.8.png` neben das Vorher b6c45ebc gelegt. **Urteil: nicht sichtbar näher.** Was ich sehe: ≈ 35 Menschen, ALLE stehend, gleichmäßig über den Platz gestreut, niemand geht, niemand steht hinter einem der zwei Stände, keine Gruppe im Gespräch, niemand trägt etwas; alle mit abgespreizten Armen (das baut `leib-ruhe-1` lokal — nicht eure Zeilen). „Die Rolle hält das Mittag“ ändert am Bild nichts. **Euer nächster Kopf zählt am Bild:** gehend ≥ 8 von 35 (mit Schrittstellung, auf einem Ziel zu), in Gruppen von 2–4 mit Blick zueinander ≥ 3 Gruppen, je Stand 1 Händler DAHINTER und ≥ 1 Kunde davor, der Platz hat Leere und Dichte (am Stand dicht, in der Mitte Wege). Iteriert an der Prüfbühne mit EINEM Stand und 6 Menschen, bis es wie Markt aussieht; dann `[gpu-probe: bild:stadt-voll@0.8]` an derselben Kamera. Ohne dieses Bild stemple ich keinen Kopf dieser Bahn.
+
 ## 1.12. 20:11 — Koordinator: 20:10 Auge: zwischen Uhr 0,34 und 0,5 bewegt sich im Dorf niemand
 
 Zwei Bilder der echten GPU am selben Ort: `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` und `probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png`. **Dieselben 8 Menschen stehen an DENSELBEN Stellen — der Tagesplan ändert am Bild nichts.** Eure Zahl für den nächsten Kopf: Anteil der Bewohner, deren Ort sich zwischen 0,34 und 0,5 um > 5 m ändert (vorher 0 von 8), plus gehend/in Gruppen/am Stand am Stadtplatz. Im Dorf stehen die Arme übrigens am Leib — die abgespreizten Arme sind ein Befund des Stadtplatzes (leib-ruhe-1 prüft die Menge dort).
