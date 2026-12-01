@@ -1,5 +1,7 @@
 # Briefkasten mp-folge-3
 
+## 01.12. 22:30 — GPU-PROBE 8ef0e423 auf omen-gtx1060: GRÜN in 1150 s (gate:pruefbuehne-licht GRÜN 63 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 158 s auf omen-gtx1060 · gate:studio-begehen GRÜN 260 s auf omen-gtx1060 · gate:webgl-probe GRÜN 59 s auf omen-gtx1060) → probe-post/mp-folge-3/8ef0e423.md
+
 ## 1.12. 22:20 — Automat: ROT an Kopf 3 (8ef0e423), puls 1/2 — Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten
 
 Ungelesen vom Koordinator, direkt aus dem Job 142996045557. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
