@@ -441,6 +441,26 @@ function stempelWache() {
     return stand();
 }
 
+// DIE LÜCKE (rein; ankunft K2 in scripts/diag-boot-stage.cjs, die Bahn von `lauf` mit `k.luecke`; w28-linse-wahr F der Augen-Karte): je Kachel eines nx × ny-Rasters der Anteil der Pixel, die in einem
+// Kanal um mehr als 32 abweichen — das Urteil liest das MAXIMUM, die Zeile nennt Kachel und Bildmittel. Bis hier mittelte sie über das
+// ganze Bild: am Dorf fehlten bei Kontrolle die Büsche, GRÜN „1,07 % Lücke“ (P29), ein Loch in der Bildmitte verschwand im Mittel (P27).
+function lueckeKacheln(A, B, [nx, ny] = [8, 6]) {
+    const n = new Array(nx * ny).fill(0);
+    let summe = 0;
+    for (let y = 0; y < A.H; y++)
+        for (let x = 0; x < A.W; x++) {
+            const i = (y * A.W + x) * 4;
+            if (![0, 1, 2].some((k) => Math.abs(A.u8[i + k] - B.u8[i + k]) > 32)) continue;
+            summe++;
+            n[Math.floor((y * ny) / A.H) * nx + Math.floor((x * nx) / A.W)]++;
+        }
+    const je = n.map((k, j) => k / ((Math.floor(((j % nx) + 1) * A.W / nx) - Math.floor(((j % nx) * A.W) / nx)) * (Math.floor((Math.floor(j / nx) + 1) * A.H / ny) - Math.floor((Math.floor(j / nx) * A.H) / ny)))); // prettier-ignore
+    const j = je.indexOf(Math.max(...je));
+    return { luecke: je[j], kachel: `${j % nx}/${Math.floor(j / nx)}`, mittel: summe / (A.W * A.H) };
+}
+// ganz ist ein Bild, dessen Lücke je Kachel ≤ 2 % bleibt (ankunft K2 Staffel 1; die Karte 2 same.entfaltung.reise „Lücke ≤ 2 % gegen dieselbe Pose in Ruhe“)
+const LUECKE_SOLL = 0.02;
+
 // DER ECHTE LAUF (Seiten-Kontext): der Spiel-Loop läuft über rAF wie im Spiel; nach dem Einschwingen
 // zählt jeder Frame — Intervall (rAF-Zeitstempel = was der Spieler sieht), CPU-Takt, GPU-Zeit des Frames
 // (r184-Pool löst den LETZTEN Frame auf, Summe aller Pässe), Befehle/Dreiecke je gerendertem Frame und je Pass
@@ -496,6 +516,12 @@ function lauf(k) {
         // Gesetzes (der Loop übernimmt den Teleport, `_loopFixedStep`); gemessen wird die Kadenz, während die Welt dort neu
         // entsteht, dazu nach wie vielen s sie steht (A9 `_weltSteht`) und jeder Bau im Haupt-Faden (`_syncBauten`).
         const sprung = k.wandern === "sprung" && { m: 1000, stehtS: null };
+        // DIE LÜCKE JE BILD DER BAHN (`k.luecke` s, same.entfaltung.reise „Gang-Bahn: Anteil ganzer Bilder ≥ 98 %“, leser-mensch-1): auf
+        // der Bahn (und der Fahrt) steht alle `k.luecke` s die Schleife (`wieder`, wie die Sichtung — die Lücke ist kein Frame) und der
+        // Ausgabe-Pfad schießt das Bild, das der Spieler eben sieht (Satz „messung“, ohne auf die Welt zu warten); nach dem Fenster
+        // steht der Spieler an jeder Pose, bis die Welt dort ruht (`ruheWarten`), und derselbe Schuss an derselben Kamera ist die
+        // Referenz in Ruhe. Je Paar die Lücke je Kachel (`__lueckeKacheln`, das Maß der Ankunft K2) — der Rufer urteilt (LUECKE_SOLL)
+        const lueckeBahn = (k.wandern === "bahn" || k.wandern === "fahrt") && k.luecke > 0 ? { je: [], W: 640, H: 360 } : null;
         const kette = window.__ortBahn || [[ort.x, ort.z], [ort.x, ort.z - 60]];
         const laenge = kette.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - kette[i][0], q[1] - kette[i][1]), 0);
         // DER WEG des Spielers im Mess-Fenster (die Bahn oder ein Geher von außen) — „Weg 0 m" nennt eine stehende Zerlegung
@@ -557,6 +583,52 @@ function lauf(k) {
             } finally {
                 taste("keyup");
             }
+        };
+        const lueckeSchuss = async () => (await __ausgabeAufnahme(lueckeBahn.W, lueckeBahn.H, 1, { satz: "messung" })).u8.slice(0, lueckeBahn.W * lueckeBahn.H * 4);
+        // je `luecke` Sekunden des Gangs ein Schuss, gezählt (nie an einer Frist der Wanduhr): sek ÷ luecke Bilder der Bahn
+        const lueckeGang = async () => {
+            for (let n = 1; n <= Math.floor(k.sek / k.luecke + 1e-9); n++) {
+                await sleep(k.luecke * 1000);
+                rend.setAnimationLoop(null);
+                try {
+                    const cam = st.camera, p = st.playerMesh.position;
+                    lueckeBahn.je.push({ n, weg: bahn ? +bahn.weg.toFixed(1) : null, p: [p.x, p.y, p.z], c: cam.position.toArray(), q: cam.quaternion.toArray(), a: await lueckeSchuss() });
+                } finally {
+                    await wieder();
+                }
+            }
+        };
+        // die Referenz in Ruhe: die Schleife dreht nur das Spiel (kein Geher, keine Messung), der Spieler steht an der Pose
+        const lueckeRuhe = async (ruheWarten) => {
+            const halt = (t) => (__wetterHalten(), r._gameLoopTick(t));
+            const cam = st.camera, aus = { je: [], ruhe: null };
+            try {
+                for (const [i, x] of lueckeBahn.je.entries()) {
+                    st.playerMesh.position.fromArray(x.p);
+                    // die Fahrt: der Wagen an die Pose (Leib und Fahr-Zustand, wie der Takt der Fahrt ihn legt), stehend
+                    if (fahrt?.e) {
+                        const fz = fahrt.e._fahr;
+                        if (fz) [fz.x, fz.vlong, fz.vlat] = [x.p[0], 0, 0];
+                        fahrt.e.position.x = x.p[0];
+                    }
+                    rend.setAnimationLoop(halt);
+                    // die erste Pose wartet die Ruhe der Welt (≤ 6 s, 2 s still), jede weitere nur ihren Nachbau (≤ 1 s, 0,4 s still) —
+                    // die Bahn ist kurz (eine Leiter-Minute), die Welt um sie steht schon
+                    const ru = await ruheWarten(i ? 1 : 6, i ? 0.4 : 2);
+                    if (!i) aus.ruhe = ru;
+                    rend.setAnimationLoop(null);
+                    await sleep(50);
+                    cam.position.fromArray(x.c);
+                    cam.quaternion.fromArray(x.q);
+                    cam.updateMatrixWorld(true);
+                    const L = __lueckeKacheln({ W: lueckeBahn.W, H: lueckeBahn.H, u8: x.a }, { W: lueckeBahn.W, H: lueckeBahn.H, u8: await lueckeSchuss() });
+                    x.a = null;
+                    aus.je.push({ n: x.n, weg: x.weg, luecke: +L.luecke.toFixed(4), kachel: L.kachel, mittel: +L.mittel.toFixed(4), ruhig: ru.ruhig });
+                }
+            } finally {
+                rend.setAnimationLoop(null);
+            }
+            return aus;
         };
         const takt = (t) => {
             // DIE BELEGUNG: zwei Marken je Takt nennen den Rückruf, der ihn trägt (`belegungAuswerten`: der Takt ist seine Hülle).
@@ -665,25 +737,26 @@ function lauf(k) {
                     karten: (r._impostorBakeQueue || []).length + (z.wartend || 0), meshOffen: __ungebaut(),
                 };
             };
-            let ruhe = null;
-            if (k.ruhe > 0) {
+            // `still`: so lange muss alles stehen (3 s vor dem Fenster; die Pose der Lücke nach der Ruhe der Bahn kürzer)
+            const ruheWarten = async (maxS, still = 3) => {
                 const t0 = performance.now();
                 let vor = ruheZustand(), ruhigSeit = performance.now(), offenSeit = performance.now(), ruhig = false;
-                while (performance.now() - t0 < k.ruhe * 1000) {
-                    await sleep(250);
+                while (performance.now() - t0 < maxS * 1000) {
+                    await sleep(still >= 3 ? 250 : 100);
                     const z = ruheZustand();
                     if (z.meshOffen !== vor.meshOffen) offenSeit = performance.now();
-                    const still = z.chunks === vor.chunks && z.foundry === 0 && z.karten === 0 &&
+                    const steht = z.chunks === vor.chunks && z.foundry === 0 && z.karten === 0 &&
                         (z.meshOffen === 0 || performance.now() - offenSeit > 10000);
-                    if (!still) ruhigSeit = performance.now();
+                    if (!steht) ruhigSeit = performance.now();
                     vor = z;
-                    if (performance.now() - ruhigSeit >= 3000) {
+                    if (performance.now() - ruhigSeit >= still * 1000) {
                         ruhig = true;
                         break;
                     }
                 }
-                ruhe = Object.assign({ ruhig, sek: +((performance.now() - t0) / 1000).toFixed(1) }, vor);
-            }
+                return Object.assign({ ruhig, sek: +((performance.now() - t0) / 1000).toFixed(1) }, vor);
+            };
+            const ruhe = k.ruhe > 0 ? await ruheWarten(k.ruhe) : null;
             const v0 = Object.assign({}, window.__vram);
             // DER PREIS NENNT SEINE SKALA (w28-bild-preis): die Szenen-Skala bei Beginn und Ende des Fensters (`stellgroessen`) — sie
             // misst sich am Gerät ein (`_szeneSkalaMessen`); eine Ersparnis an der GPU zeigt sich als steigende Skala, nie unsichtbar
@@ -729,7 +802,7 @@ function lauf(k) {
                     sprung.offen ||= !r._weltSteht();
                 sprung.stehtS = performance.now();
             }
-            await (kreis ? kreisGang() : sleep(sprung ? 1000 : k.sek * 1000));
+            await (kreis ? kreisGang() : lueckeBahn ? lueckeGang() : sleep(sprung ? 1000 : k.sek * 1000));
             messen = uhr.messen = false;
             if (H) H.an = false;
             const haenger = H && {
@@ -747,6 +820,8 @@ function lauf(k) {
             await rend.backend.device.queue.onSubmittedWorkDone();
             await sleep(50);
             const jePassFrame = (await uhr.lesen()) || {};
+            // die Lücke der Bahn nach dem Fenster (die Zahlen des Fensters stehen schon): je Pose die Referenz in Ruhe
+            const bahnLuecke = lueckeBahn ? await lueckeRuhe(ruheWarten) : null;
             const quant = (arr, q) => {
                 const a = arr.filter(Number.isFinite).sort(aufsteigend);
                 return a.length ? +rang(a, q).toFixed(2) : null;
@@ -834,6 +909,7 @@ function lauf(k) {
                 },
                 saison: st.season,
                 bahnM: Math.round(weg),
+                bahnLuecke: bahnLuecke && { sek: k.luecke, bild: [lueckeBahn.W, lueckeBahn.H], ruhe: bahnLuecke.ruhe, je: bahnLuecke.je },
                 kreis: kreis && { ...kreis, sicht: st.cameraMode, spielS: Math.round(st.spielZeit - kreis.z0), gesehen: [...kreis.gesehen.values()] },
                 buehnenTiere: st.creatures.filter((c) => c.userData.buehne).length,
                 haenger,
@@ -2212,9 +2288,12 @@ module.exports = {
     belegungSelbsttest,
     lauf,
     gpuBank,
+    lueckeKacheln,
+    LUECKE_SOLL,
     ZERLEGE_INSTALL:
         `window.__passUhr = (function(){ const haken = ${haken.toString()}; return ${passUhr.toString()}; })();` +
         `window.__zweiGipfel = ${zweiGipfel.toString()};` +
+        `window.__lueckeKacheln = ${lueckeKacheln.toString()};` +
         `window.__bankRunde = ${bankRunde.toString()};` +
         `window.__stempelWache = ${stempelWache.toString()};` +
         `window.__frameAnatomie = (function(){ const haken = ${haken.toString()}; return ${frameAnatomie.toString()}; })();` +
