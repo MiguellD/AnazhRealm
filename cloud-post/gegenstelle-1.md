@@ -336,4 +336,15 @@ die Stall-Akte: Puls lebt, ein Versprechen kehrt nie zurück), Selbsttest GRÜN;
 und keins der drei geerbten aus 22:43 — **Zeile an den Koordinator:** die Satz-Wand hängt hier auch am main. Die Gelände-Linse fiel einmal
 an „kosten … noise2D gegen das Budget“ und lief allein neu GRÜN (22:43 Punkt 4). Die Bild-Linse 5cb89d48 wartet am Gerät.
 
+**00:05 — Probe 5cb89d48 (GTX 1060): die Linse GRÜN, das eigene Auge sagt NEIN.** Die Zahlen: B geht — A sieht B 0,413 m neben seinem
+Ort, B sieht A 0 m; B steht — beide 0 m in 20 Proben; Kunde 41 Zeugen von 51, Taten richtig 10 von 10; 214 s. Das Bildpaar liegt in
+`cloud-post/gegenstelle-1-bild/`. Das Bild von A zeigt den Leib von B, das Bild von B zeigt nur das SCHILD von A, der Leib fehlt — die
+Linse urteilte am Ort des Mesh, nie am Bild. Geschnitten (am Kopf, noch nicht gerufen): (1) die Linse liest, WO der fremde Leib im Bild
+steht (NDC der Leibesmitte, unverdeckt laut Strahl des Fadenkreuzes `_raycastWorldHit`) und fällt ROT außerhalb des mittleren Fünftels;
+Selbsttest: B um 0,6 rad abgewandt → (0,56 | 0) ROT beim Namen, gerichtet → (0 | 0) ✅. (2) jeder Schuss richtet den Blick (Gier +
+Neigung von der Kamera auf die Leibesmitte, zweimal, die Kamera muss folgen: Richtung · `_blickVorn` ≥ 0,999) — im Stehen steht A bei B
+jetzt in (0 | 0), unverdeckt. (3) Gemessen, warum B im Gehen A nicht sieht: die Taste D trägt B gegen das Fachwerkhaus, er steigt an ihm
+(bei A auf y 51,1) und fällt (46,9 → 45,0 in 0,3 s); jeder Blick zielt von einer Stelle, die gleich danach 1,9 m tiefer liegt. Die Mutante
+„alte Saat“ würfelte (30 Proben in 3 s): jetzt 80 Proben, 8 Anker. OFFEN: die Gang-Richtung der Szene, die nicht ins Haus führt.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

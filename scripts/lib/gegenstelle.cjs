@@ -431,6 +431,48 @@ const sichtLies = () => {
     };
 };
 
+// DER BLICK AUF DEN FREMDEN LEIB (Probe 5cb89d48, eigenes Auge): beide Seiten waren einmal waagrecht zueinander gerichtet — dann ging
+// B 3 m quer, A stand tiefer am Hang: im Bild von B stand nur das Schild von A, der Leib darunter außerhalb des Bilds, die Linse
+// GRÜN. Vor jedem Moment richtet jede Seite Gier und Neigung von IHRER Kamera auf die Mitte des gezeichneten fremden Leibs — die EINE
+// Blick-Wahrheit des Spiels (`state.yaw`/`state.pitch`, `_blickGierZu`, `_blickVorn`: Neigung = Höhe über der Waagrechten).
+const zielen = (P) =>
+    P.evaluate(() => {
+        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], m = e && e.mesh;
+        if (!m || !s.camera) return false;
+        const t = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), c = s.camera.position;
+        s.yaw = r._blickGierZu(t.x - c.x, t.z - c.z);
+        s.pitch = Math.atan2(t.y - c.y, Math.hypot(t.x - c.x, t.z - c.z));
+        return true;
+    });
+// WO DER FREMDE LEIB IM BILD STAND, gelesen gleich nach dem Schuss an derselben Kamera: die Mitte seines Mesh in Bild-Koordinaten
+// (NDC, −1…1, die Mitte 0) und ob der Strahl des Fadenkreuzes (`_raycastWorldHit`) vor dem Leib die Welt trifft (verdeckt)
+// die Kamera folgt dem Blick erst im nächsten Bild der Seite (eine Seite im Hintergrund zeichnet nicht): vor Schuss und Lage nach vorn
+// holen und warten, bis ihre Richtung die des Blicks ist (`_blickVorn`, Skalarprodukt ≥ 0,999 ≈ 2,6°) — das Ereignis, keine feste Frist
+async function kameraFolgt(P, was) {
+    await P.bringToFront();
+    const folgt = () => {
+        const r = window.anazhRealm, s = r.state, c = s.camera;
+        if (!c) return false;
+        const d = c.getWorldDirection(new THREE.Vector3()), v = r._blickVorn(s.yaw, s.pitch);
+        return d.x * v.x + d.y * v.y + d.z * v.z >= 0.999;
+    };
+    await waitForFrist(10000)(P, folgt, was + ": die Kamera folgt dem Blick (Richtung · _blickVorn ≥ 0,999)");
+}
+const MITTE_NDC = 0.2; // der Leib steht im mittleren Fünftel je Achse — weit weg von Konsole (x < −0,26) und Leiste (y < −0,6)
+const bildLage = (P) =>
+    P.evaluate(() => {
+        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], m = e && e.mesh;
+        if (!m || !s.camera) return null;
+        const t = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), c = s.camera.position;
+        const dist = t.distanceTo(c);
+        const h = r._raycastWorldHit(dist + 2);
+        const vor = h && h.hit ? Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) : Infinity;
+        const n = t.clone().project(s.camera);
+        const p = s.playerMesh.position;
+        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), verdeckt: vor < dist - 1, vorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), kamNebenLeibM: +Math.hypot(c.x - p.x, c.z - p.z).toFixed(2) }; // prettier-ignore
+    });
+const inMitte = (l, mitte = MITTE_NDC) => !!l && l.vorn && !l.verdeckt && Math.abs(l.x) <= mitte && Math.abs(l.y) <= mitte;
+
 // IM STEHEN: n Proben je 100 ms, wo X den Leib von Y zeichnet ↔ wo Y steht (im Raum: ein Geist, den der Boden hebt, springt auch
 // senkrecht); das Größte samt Boden unter dem Leib auf beiden
 // Seiten — der Leser der Sicht (sichtPaar) und ihres Selbsttests
@@ -476,12 +518,21 @@ async function sichtPaar(A, B, aus) {
     // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib: 150 Schritte der Gegenstelle je Seite (2½ Anker)
     await Promise.all([fremdeSchritte(A, 150, "die Szene: A trägt B"), fremdeSchritte(B, 150, "die Szene: B trägt A")]);
     const schuss = async (P, datei) => {
-        await P.bringToFront();
+        // zweimal: der erste Blick zielt von der Kamera, die die Seite zuletzt zeichnete (im Hintergrund: vor dem Versetzen), der zweite
+        // von der Kamera am Ort — B geht dabei weiter, das Bild fällt am Blick des Schusses
+        for (let i = 0; i < 2; i++) {
+            await zielen(P);
+            await kameraFolgt(P, "die Szene: " + path.basename(datei));
+        }
         await sleep(150);
+        // die Lage am Moment des Bilds: VOR dem Schuss gelesen (der Schuss des Null-Rezepts dauert über 1 s, B geht weiter — danach
+        // gelesen stand A gehend bei (0,35 | 0,69), an derselben Stelle stehend bei (0 | 0))
+        const lage = await bildLage(P);
         const buf = await ((await P.$("canvas")) || P).screenshot({ type: "png" });
+        const t = Date.now();
         fs.mkdirSync(path.dirname(datei), { recursive: true });
         fs.writeFileSync(datei, buf);
-        return { bild: path.basename(datei), bytes: buf.length, t: Date.now() };
+        return { bild: path.basename(datei), bytes: buf.length, t, lage };
     };
     const moment = async (name) => {
         const [la, lb] = await Promise.all([A.evaluate(lies), B.evaluate(lies)]);
@@ -490,8 +541,8 @@ async function sichtPaar(A, B, aus) {
         const bb = await schuss(B, aus.replace("%s", name + "-B"));
         return {
             name,
-            aSiehtB: { abweichungM: ab(la.fremd, lb.selbst), sichtbar: !!(la.fremd && la.fremd.sichtbar) },
-            bSiehtA: { abweichungM: ab(lb.fremd, la.selbst), sichtbar: !!(lb.fremd && lb.fremd.sichtbar) },
+            aSiehtB: { abweichungM: ab(la.fremd, lb.selbst), sichtbar: !!(la.fremd && la.fremd.sichtbar), imBild: ba.lage },
+            bSiehtA: { abweichungM: ab(lb.fremd, la.selbst), sichtbar: !!(lb.fremd && lb.fremd.sichtbar), imBild: bb.lage },
             uhr: [la.uhr, lb.uhr],
             leibM: la.leib,
             bilder: [ba.bild, bb.bild],
@@ -563,8 +614,10 @@ async function bildPaar(A, B) {
 // DAS URTEIL DER SICHT (eine Zeile je Moment): im Gehen sichtbar, im Stehen dazu am Größten der Proben ≤ eine Leibesbreite
 function sichtUrteil(m, wo) {
     const stehtGut = (x) => Math.max(x.abweichungM, Number.isFinite(x.maxM) ? x.maxM : 0) <= m.leibM; // der Moment des Bilds UND die Proben
-    const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA)));
-    const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m" + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
+    // das Bild ist der Beweis: der fremde Leib steht in der Mitte des Bilds jeder Seite, unverdeckt (bildLage, gelesen am Schuss)
+    const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && inMitte(m.aSiehtB.imBild) && inMitte(m.bSiehtA.imBild) && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA))); // prettier-ignore
+    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + (l.verdeckt ? ", VERDECKT in " + l.vorM + " m" : "") + " [" + l.modus + ", Kamera " + l.kamUeberLeibM + " m über / " + l.kamNebenLeibM + " m neben dem Leib]" + (l.vorn ? "" : ", HINTER DER KAMERA")); // prettier-ignore
+    const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m, " + lage(x.imBild) + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
     return gut;
 }
@@ -622,6 +675,19 @@ if (require.main === module) {
             // DIE SICHT (Koordinator 20:13) im Null-Rezept: dieselbe Szene, B frisch im Dorf — die Zahl ohne Bild
             const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-null-%s.png"));
             for (const m of [SP.geht, SP.steht]) if (!sichtUrteil(m, "im Dorf")) rot.push("Sicht " + m.name);
+            if (process.argv.includes("--selbsttest")) {
+                // DER BLICK NEBEN DEM LEIB (Probe 5cb89d48: das Schild von A im Bild von B, der Leib hinter der Konsole): B wendet sich um
+                // 0,6 rad ab — die Lage im Bild muss aus der Mitte fallen; nach `zielen` steht der Leib wieder in ihr
+                await G.B.evaluate(() => (window.anazhRealm.state.yaw += 0.6));
+                await kameraFolgt(G.B, "der abgewandte Blick");
+                const weg = await bildLage(G.B);
+                await zielen(G.B);
+                await kameraFolgt(G.B, "der gerichtete Blick");
+                const hin = await bildLage(G.B);
+                const sb = !inMitte(weg) && inMitte(hin);
+                console.log("GEGENSTELLE Selbsttest Blick: abgewandt (" + (weg ? weg.x + ", " + weg.y : "—") + ") " + (inMitte(weg) ? "galt als Mitte ✗" : "→ ROT beim Namen") + " · gerichtet (" + (hin ? hin.x + ", " + hin.y : "—") + ") " + (inMitte(hin) ? "in der Mitte" : "NICHT in der Mitte ✗") + (sb ? " ✅" : "")); // prettier-ignore
+                if (!sb) rot.push("Selbsttest Blick");
+            }
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) bootet in " + G.bootMs + " ms → Geste → Gast in " + G.gesteMs + " ms, sieht nach " + G.sichtMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
             const L = await leibLatenz(A, G.B, { proben: Number(process.env.GEGENSTELLE_PROBEN) || LATENZ_PROBEN });
@@ -661,15 +727,17 @@ if (require.main === module) {
                 // eines Orts, der B noch fehlt). Mit dem Schnitt zeichnet B den Leib an seinem Ort (der Geist wartet auf gleichen Boden); die
                 // Mutante (die alte Saat auf jedem Boden) muss ihn springen lassen und beim Namen fallen
                 await stellePose(A, null);
-                await G.B.evaluate(() => {
-                    const r = window.anazhRealm, e = [...r.state.p2p.peers.values()][0];
-                    r._addVoxelEdit(e.x, r._voxelSurfaceY(e.x, e.z) + 1, e.z, 3, "fill");
+                const boden0 = await G.B.evaluate(() => {
+                    const r = window.anazhRealm, e = [...r.state.p2p.peers.values()][0], y = r._voxelSurfaceY(e.x, e.z);
+                    return { y, ok: r._addVoxelEdit(e.x, y + 1, e.z, 3, "fill"), x: e.x, z: e.z };
                 });
                 await fremdeSchritte(G.B, 150, "der fremde Boden: B trägt A (2½ Anker)");
+                const boden1 = await G.B.evaluate((o) => window.anazhRealm._voxelSurfaceY(o.x, o.z), boden0);
+                console.log("GEGENSTELLE der fremde Boden bei B unter A: Aufschütten " + (boden0.ok ? "eingereiht" : "VERWORFEN") + ", " + boden0.y.toFixed(2) + " → " + boden1.toFixed(2) + " m"); // prettier-ignore
                 const neu = await stehProben(G.B, A, 30);
                 await G.B.evaluate(() => (window.anazhRealm._lockstepBodenGleich = () => true));
                 await fremdeSchritte(G.B, 90, "die alte Saat: B trägt A (1½ Anker)");
-                const alt = await stehProben(G.B, A, 30);
+                const alt = await stehProben(G.B, A, 80); // 8 s, 8 Anker: der Geist sät je Anker neu und springt
                 const leib = await A.evaluate(() => 2 * window.anazhRealm.constructor.PLAYER_WALL_RADIUS);
                 const satz = (x) => "bis " + x.maxM + " m" + (x.boden ? " (Boden unter A " + x.boden.beimLeib + " ↔ bei B " + x.boden.beimSeher + ")" : "");
                 const sw = neu.maxM <= leib ? "✅" : "❌";
