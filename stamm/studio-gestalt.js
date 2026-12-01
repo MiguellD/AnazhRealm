@@ -9,10 +9,9 @@ class AnazhRealm_studio_gestalt {
     _baumGestaltTeile(entry) {
         if (!entry || typeof entry.type !== "string" || !this._foundryEnabled()) return false;
         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-        const tab = tc && tc.PHYTO_PRESETS;
-        if (!tab) return false;
+        if (!tc || !tc.PHYTO_ART) return false;
         const preset = this._foundryPresetForEntry(entry);
-        const rec = preset ? tab[preset] : null;
+        const rec = preset ? tc.PHYTO_ART(preset) : null; // der EINE Leser der Art (Buch oder Saat, foundry-core `__artVon`)
         if (!rec || rec.panel !== "plant") return false;
         // HOLZ IST HART (w28-strauch-gestalt, die EINE Regel jeder Pflanzen-Art, `HOLZ_IST_HART`): der Baum fühlt sich an seinem
         // Skelett aus Stamm und Ästen, Strauch und Gestrüpp am Horst ihrer Triebe (dünne Ruten tragen nicht), das Totholz an seinem
@@ -1028,7 +1027,7 @@ class AnazhRealm_studio_gestalt {
         if (Number.isInteger(werk) && werk >= 0) return werk;
         const p = entry && entry.position;
         if (!p) return this._foundryVariantFor(entry ? entry.seed : 0, preset, Vk);
-        const krone = AnazhRealm.FOREST.crown[entry._lodSpecies || entry.type];
+        const krone = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, entry._lodSpecies || entry.type);
         const T = krone > 0 ? krone * (entry.scale || 1) : 0;
         // DER ORT DER ANTWORT AM EINTRAG (Lehre 25, w4-ankunft): der Eintrag trägt, wo seine Antwort im EINEN Gedächtnis liegt
         // (Eimer und Schlüssel, `_ortGestaltSame` mit `merk`), nie die Antwort selbst — solange der Eimer in der Karte des
@@ -1070,7 +1069,7 @@ class AnazhRealm_studio_gestalt {
         let T = M.je.get(preset);
         if (T !== undefined) return T;
         const G = cfg && cfg.lod && cfg.lod.budget ? cfg.lod.budget.gestalten : null;
-        const V = !G ? 0 : Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
+        const V = !G ? 0 : AnazhRealm._gestaltenZeile(G, preset);
         T = !(Number.isInteger(V) && V >= 1) ? 0 : AnazhRealm._solitaerVon(preset, V) || V;
         M.je.set(preset, T);
         return T;
@@ -1631,12 +1630,18 @@ AnazhRealm.FOUNDRY_BAKE_REQ_PER_TICK = 3; // NEUE Studio-Bake-Anfragen je Frame 
 // Die Gestalten-Zahl einer Art aus dem Kern (`PORTAL_RENDER_CONFIG.lod.budget.gestalten`, synchron): die Budget-Zeile der
 // Art, sonst '*' — dieselbe Regel wie `_foundryGestalten` am Buch (das Buch mischt die Zeilen der Zweit-Kerne hinzu, die
 // Fels-Arten tragen nur die Zeilen dieses Kerns). Leser: der Fels-Blocker (`_felsBlockerParts`).
+// Die Zeile der Gestalten einer Art in der Tafel `G` (lod.budget.gestalten): ihre eigene, die Art aus der Saat `saat:*`, sonst '*'
+// — dieselbe Wahl wie foundry-core `__gestaltenArt` im Faden
+AnazhRealm._gestaltenZeile = function (G, preset) {
+    if (Number.isInteger(G[preset]) && G[preset] >= 1) return G[preset];
+    return globalThis.__phytoCore.saatVon(preset) >= 0 ? G["saat:*"] : G["*"];
+};
 AnazhRealm._studioGestaltenKern = function (preset) {
     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
     const rc = tc ? tc.PORTAL_RENDER_CONFIG : null;
     const G = rc && rc.lod && rc.lod.budget ? rc.lod.budget.gestalten : null;
     if (!G) return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.lod.budget.gestalten");
-    const V = Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
+    const V = AnazhRealm._gestaltenZeile(G, preset);
     if (!(Number.isInteger(V) && V >= 1)) return AnazhRealm._kernPflichtBruch("terrain:lod.budget.gestalten['*']");
     return AnazhRealm._solitaerVon(preset, V) || V;
 };
@@ -1661,7 +1666,7 @@ AnazhRealm._ortWaehlt = function (preset) {
 // V ≥ FREISTAND.ab), 0 = die Art trägt keinen. Leser: `_foundryGestalten`, `_studioGestaltenKern`, `_ortWaehlt`.
 AnazhRealm._solitaerVon = function (preset, V) {
     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-    const rec = tc && tc.PHYTO_PRESETS ? tc.PHYTO_PRESETS[preset] : null;
+    const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(preset) : null;
     if (!rec || rec.kind !== "tree") return 0;
     const PC = globalThis.__phytoCore;
     if (!PC || typeof PC.solitaerGestalt !== "function") return AnazhRealm._kernPflichtBruch("phyto:solitaerGestalt");
