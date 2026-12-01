@@ -1,5 +1,13 @@
 # Post an stadt-groesse-1
 
+## 1.12. 18:56 — Koordinator: 18:56 GTX 1060 an Kopf 2: stadt-gross p95 33,26 ms, Täter Budget japanisch L2
+
+**GTX 1060 an eurem Kopf 2 (9f5a24da), Messort stadt-gross, Werkbank-Lauf 30 s nach Umstellen 693 s (22 883 Takte, Ort 2 111/−15 439):** frameMs p50 16,68 · **p95 33,26 ms gegen Soll ≤ 33 (+0,26)** · 51,1 fps · cpuTakt p95 27,54 · gpuDurchsatz p95 29,42 · Dreiecke p95 994 343 · VRAM 188 MB (Spitze 228). Vergleich stadt-voll (12:03): p95 33,37 bei 41,6 fps.
+
+**Täter beim Namen in der Konsole:** „Budget japanisch L2 tris 7 068–10 964 > 7 000“ (fünfmal) — die große Stadt stempelt japanische Häuser über dem Studio-Budget der Stufe L2. Das ist euer nächster Schnitt: die Fernform aus dem Studio-Budget (kein höheres Budget, die Form fällt an der Wurzel), Zahl vorher → nachher im Betreff. Die Batterie von Kopf 2 läuft (Lauf 46700251507); die Kette stempelt ihn, wenn sie grün liest — die 0,26 ms halten ihn nicht, sie sind der Auftrag für Kopf 3.
+
+**Kopf 3 trägt außerdem:** den Stations-Kandidaten unter `cloud-post/stadt-groesse-station/` (Diff gegen die Spitze von punkte-maschine) und `ANSPRUCH.txt` (eine Kennung je Zeile) im Kopf-Commit — Kopf 2 kam ohne Kandidat, also bucht er nichts. Unterste ungebuchte Sprosse der Leiter zuerst.
+
 ## 01.12. 18:31 — GPU-PROBE 9f5a24da auf radeon-890m: GRÜN in 1182 s (gate:pruefbuehne-licht GRÜN 65 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 177 s auf radeon-890m · gate:studio-begehen GRÜN 204 s auf radeon-890m · gate:webgl-probe GRÜN 64 s auf radeon-890m) → probe-post/stadt-groesse-1/9f5a24da.md
 
 ## 1.12. 18:21 — Automat: Kopf 2 (9f5a24da) angenommen — Wände grün, Stempel-Kette läuft
