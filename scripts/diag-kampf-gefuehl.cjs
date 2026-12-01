@@ -357,12 +357,16 @@ function bissGesteVerdict(B) {
 }
 // (T23 Gegen-Posten, kampf-wind) der Wolf 6 m im LUV des Spielers: die Nase findet gegen den Wind nichts, sobald u > σ
 // (koerper-seele `_scentAt`) — dort ist „kein Zustand der Jagd, kein Ansprung, kein Biss“ das Soll; in Windstille (u ≤ σ) trägt
-// die Fahne rundum, dort jagt er. Ein Urteil in beide Richtungen, aus dem Gesetz der Fahne.
+// die Fahne rundum, dort jagt er. Ein Urteil in beide Richtungen, aus dem Gesetz der Fahne — und nur an seinem Posten: ein Wolf,
+// der nach einem Takt weiter als LUV_DRIFT_M von seinem Posten steht, ist nicht mehr im Luv (`luv-lage`, die Probe brach ihre Lage, nicht das Gesetz).
+const LUV_DRIFT_M = 0.5;
 function luvVerdict(V) {
     if (!V) return ["luv keine Probe"];
     const [u, sigma] = V.wind;
     const jagte = Object.keys(V.zustaende).some((z) => z === "jagd" || z === "hetzen") || V.anspruenge > 0 || V.bisse > 0;
     const lage = `Wind ${u} m/s gegen σ ${sigma}, Zustände ${JSON.stringify(V.zustaende)}, Ansprünge ${V.anspruenge}, Bisse ${V.bisse} in ${V.takte} Takten`;
+    if (!(V.drift <= LUV_DRIFT_M))
+        return [`luv-lage: der Wolf verließ seinen Posten im Luv (${V.drift} m von ihm nach einem Takt, Deckel ${LUV_DRIFT_M} m; ${lage}) — das Urteil der Fahne gilt nur dort`]; // prettier-ignore
     if (u > sigma && jagte)
         return [`luv-witterung: der Wolf im Luv fand den Spieler gegen den Wind (${lage}) — die Witterung trägt ohne Wind-Fahne`];
     if (!(u > sigma) && !jagte) return [`luv-still: in Windstille (u ≤ σ) jagte der Wolf im Luv nicht (${lage}) — die Fahne trägt rundum`];
@@ -384,12 +388,15 @@ function wundeVerdict(W) {
 }
 // (T24) der Biss kostet, was in Reichweite steht (keine Gestalt jenseits des Grob-Tors), und springt nie über seinen Sprung
 // (Sims, Gegenprobe waagrecht); das stehende Reh: ≥ 5 von 6 Ansprüngen beißen; der Kopf zielt aus der gezeigten Pose (zehn
-// Takte ohne Fortschritt ≤ 1e-6 rad).
-const REH_SOLL = { bisse: 5, kopfDrift: 1e-6, kopfRest: 0.05 };
+// Takte ohne Fortschritt ≤ 1e-6 rad) — und nur an der Flanke: ein Reh, das sich nach einem Takt weiter als `gier` rad von ihr
+// wandte, stand nicht, wo das Soll es nennt (`reh-lage`, die Probe brach ihre Lage, nicht der Biss).
+const REH_SOLL = { bisse: 5, kopfDrift: 1e-6, kopfRest: 0.05, gier: 0.1 };
 function bissReichVerdict(R, reh) {
     if (!R) return ["biss-reich keine Probe"];
     const v = [];
     if (!reh || !reh.boden) v.push("biss-reh keine Probe (kein trockener, ebener Ort)");
+    else if (!(reh.gier <= REH_SOLL.gier))
+        v.push(`reh-lage: das Reh wandte sich ${+reh.gier.toFixed(2)} rad von der Flanke nach einem Takt (Deckel ${REH_SOLL.gier} rad) — die Bisse zählen nur dort`); // prettier-ignore
     else if (!(reh.anspruenge >= reh.versuche && reh.bisse >= REH_SOLL.bisse))
         v.push(
             `biss-reh: ${reh.bisse} Bisse aus ${reh.anspruenge} Ansprüngen auf ein stehendes Reh (Soll ≥ ${REH_SOLL.bisse} von ${reh.versuche}) — ${JSON.stringify(reh.je)}`
@@ -1765,14 +1772,19 @@ async function k1Ende(browser, K) {
         check(luvV.length === 0, "LF Posten 5 Gegen-Posten: im Luv wittert der Wolf den Spieler nur in Windstille" + (luvV.length ? " — " + luvV.join(" · ") : ""));
         // "Selbst-Test T23 Luv: die Mutante „Witterung ohne Wind-Fahne“ (der Luv-Wolf jagt bei 3 m/s) wird ROT beim Namen, der
         // stille Luv-Wolf bei 3 m/s und der jagende in Windstille bleiben grün"
-        const luvRot = luvVerdict({ wind: [3, 0.51], zustaende: { hetzen: 40, "–": 560 }, anspruenge: 2, bisse: 1, takte: 600 });
+        const luvRot = luvVerdict({ wind: [3, 0.51], zustaende: { hetzen: 40, "–": 560 }, anspruenge: 2, bisse: 1, takte: 600, drift: 0.03 }); // prettier-ignore
+        // der Befund vom 30.11. (der frei wandernde Wolf, 8,6 m in 221 Takten in die Fahne windab) fällt als `luv-lage`, nie als Gesetz
+        const luvGang = luvVerdict({ wind: [1.16, 0.54], zustaende: { "–": 221, hetzen: 379 }, anspruenge: 4, bisse: 4, takte: 600, drift: 8.6 }); // prettier-ignore
         check(
             luvRot.length === 1 &&
                 luvRot[0].startsWith("luv-witterung") &&
-                luvVerdict({ wind: [3, 0.51], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600 }).length === 0 &&
-                luvVerdict({ wind: [0, 0.5], zustaende: { jagd: 300, hetzen: 300 }, anspruenge: 1, bisse: 1, takte: 600 }).length === 0 &&
-                luvVerdict({ wind: [0, 0.5], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600 })[0].startsWith("luv-still"),
-            "Selbst-Test T23 Luv: die Mutante „Witterung ohne Wind-Fahne“ wird ROT beim Namen"
+                luvGang.length === 1 &&
+                luvGang[0].startsWith("luv-lage") &&
+                luvVerdict({ wind: [3, 0.51], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600, drift: 0.03 }).length === 0 &&
+                luvVerdict({ wind: [0, 0.5], zustaende: { jagd: 300, hetzen: 300 }, anspruenge: 1, bisse: 1, takte: 600, drift: 0.03 }).length === 0 &&
+                luvVerdict({ wind: [0, 0.5], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600, drift: 0.03 })[0].startsWith("luv-still"),
+            "Selbst-Test T23 Luv: die Mutante „Witterung ohne Wind-Fahne“ wird ROT beim Namen, der Wolf außerhalb seines Postens als luv-lage" +
+                (luvGang.length ? "" : " — der Gang aus dem Luv blieb grün")
         );
         const befundBiss = [
             { geste: "keine", spalt: 1.02, xz: 2.39 },
@@ -1858,6 +1870,7 @@ async function k1Ende(browser, K) {
                 klemme: 14,
                 kopfSumme: { takte: 10, rest: 0.31, drift: 0.69, reihe: [0.31, 0.62, 0.93, 1], klemme: [-0.6, 1] },
                 boden: {},
+                gier: 0.07,
                 je: { 1.3: { anspruenge: 3, bisse: 0 } },
             }
         );
@@ -1879,9 +1892,12 @@ async function k1Ende(browser, K) {
                 klemme: 8,
                 kopfSumme: { takte: 10, rest: 0.31, drift: 0, reihe: [0.31, 0.31, 0.31, 0.31], klemme: [-0.6, 1] },
                 boden: {},
+                gier: 0.07,
                 je: {},
             }
         );
+        // der Befund vom 30.11. (landmarken-9): das Reh wandte sich frei, 1 Biss aus 3 Ansprüngen aus 1,6 m
+        const brvDreh = bissReichVerdict({ gestaltenJeTakt: 0, msJeTakt: 0, simsAnspruenge: 0 }, { versuche: 6, anspruenge: 6, bisse: 4, boden: {}, gier: 2.13, je: {} }); // prettier-ignore
         // der Befund Gegenprüfung 3: der erste Rest an der Klemme 1,0 — die alte Summe zeigte dort 1 → 1 → 1 (drift 0)
         const brvKlemme = bissReichVerdict(
             { gestaltenJeTakt: 0, msJeTakt: 0, simsAnspruenge: 0 },
@@ -1891,14 +1907,17 @@ async function k1Ende(browser, K) {
                 bisse: 6,
                 kopfSumme: { takte: 10, rest: 1, drift: 0, reihe: [1, 1, 1, 1], klemme: [-0.6, 1] },
                 boden: {},
+                gier: 0.07,
                 je: {},
             }
         );
         // "Selbst-Test T24: die Befunde (15 Gestalten je Takt, 6 Ansprünge unter dem Sims, 0 Bisse am Reh, ein Kopf-Ziel,
         // das ohne Pose-Fortschritt 0,69 rad wandert) nennen Kosten, Sims, Reh und Kopf; ein erster Rest an der Klemme
-        // (1,0) heißt vakuös; ein Biss nur in Reichweite, der trifft, bleibt grün"
+        // (1,0) heißt vakuös; ein Reh, das sich frei wendet (2,13 rad), heißt reh-lage; ein Biss nur in Reichweite, der trifft,
+        // bleibt grün"
         check(
             brvGut.length === 0 &&
+                brvDreh[0].startsWith("reh-lage:") &&
                 brvKlemme.some((x) => x.startsWith("biss-kopf-probe:") && /Klemme/.test(x)) &&
                 ["biss-kosten:", "biss-sims:", "biss-reh:", "biss-kopf:"].every((t) =>
                     brvAlt.some((x) => x.startsWith(t))

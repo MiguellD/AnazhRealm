@@ -89,6 +89,9 @@ const SEASON = {
 //   wueste   der kahle Grund des heißen, trockenen Orts, Ocker-Sand (0,40; Wüsten-Albedo 0,35-0,45) — die Reise liest ihn
 //            (gelaende-core `kahlGrund`); die Wiesen-Wache (g − (r+b)/2) liest ihn als nicht-grün (−0,026), anders als den
 //            Strand-Sand (+0,040): auf ihm steht kein Halm
+//   eis      das blanke Eis des Sees ohne Schnee (0,255): im Band des gemessenen Seeeises (Bolsenga 1969, Große Seen: klares
+//            Eis 0,10, Schnee-Eis 0,46) — der Körper des tragenden Eises, wo das Gesetz des Schnees (`schnee` am Versatz der
+//            Welt) keine Decke hält; die Decke selbst ist `schnee` (stamm `_wasserBlick`)
 const PORTAL_GROUND = {
     lit: 0x735a3c,
     mead: 0x55632f,
@@ -108,6 +111,7 @@ const PORTAL_GROUND = {
     // die erstarrte Lava (stoffe.K3-2, die Kruste im Boden-Stoff der Welt): Basaltglas der Pahoehoe-Kruste, fast neutral,
     // linear Y 0,055 (frische Basalt-Ströme 0,05–0,08) — `basalt` oben ist das Glut-Gestein des Felds (rotbraun, Y 0,04)
     kruste: 0x45423f,
+    eis: 0x7f8c96,
 };
 
 const PORTAL_SKY = {
