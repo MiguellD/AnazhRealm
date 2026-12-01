@@ -1,0 +1,489 @@
+// AnazhRealm — markt-core.js: DAS BUCH DES MARKTS (Meisterkarte 2 mensch.wirtschaft.markt#2 · stoffstrom#2, 1.12.2026).
+//
+// Die Ware als Gesetz: elf Waren einer vorindustriellen Siedlung, je Ware ihre Herkunft (der Beruf, der sie herstellt, oder ihr
+// Rezept aus anderen Waren), ihr Tagesbedarf je Kopf, ihr Bestand am Markt und ihr PREIS als Funktion der Knappheit. Das Buch ist
+// reine Funktion, ohne Welt-Zugriff: `marktOrt` legt den Markt einer Siedlung aus dem an, was sie trägt (die Köpfe je Beruf, die
+// Esser, die Stände, der Mahlgang ihrer Mühlen), `marktFassen` führt ihn auf dem Raster eines Tags bis zur Stunde der Welt (der Markt
+// ist eine FUNKTION der Zeit, gelesen beim Zugriff — kein Takt über die Welt, Gebot 7), `marktPreis` nennt den Preis jeder Ware zur
+// Stunde, `marktErnte` legt die Missernte als EINGANG an (Ertrag × Faktor über n Tage — kein Sonderfall), `marktNimm` · `marktGib`
+// sind der Tausch an einem Stand. Die Mengen erhalten sich: je Rezept hinein (Zutaten + Beigabe der Welt) = hinaus (Ware + benannter
+// Schwund), je Tag Bestand neu = Bestand alt + Herstellung + Einfuhr − Verbrauch − Zutat; die Bücher `buch` tragen jeden Fluss.
+//
+// DREI WAREN SIND KÖRPER DER WELT (physisch): Kraut, Eisen und Fleisch gehen als Kisten vom Werk über den Wagen an den Stand (koerper
+// `bestandHalter` · `bestandAnkunft`, Meisterkarte 2 markt#1 · handel#1). Ihr Gesetz der Herstellung steht HIER (`HERSTELLUNG`, bis
+// markt-buch-1 koerper `BESTAND_GESETZ.herstellung`), ihre Menge trägt der Halter des Stands — das Buch liest sie (`marktPhysisch`) und
+// gibt ihr denselben Preis wie jeder anderen Ware. Die übrigen acht trägt das Buch selbst, verteilt auf die Stände (`staende`).
+//
+// DIE BÄNDER (LEHREN, Quelle je Zahl):
+//  · PREIS AUS KNAPPHEIT: die Tafel von King/Davenant (Davenant 1699, „An Essay upon the Probable Methods of Making a People Gainers
+//    in the Balance of Trade“, nach Gregory King): fehlt 1/10 der Ernte, steigt der Preis um 3/10; 2/10 → 8/10; 3/10 → 1,6; 4/10 →
+//    2,8; 5/10 → 4,5. Jevons 1871 (Theory of Political Economy, Kap. IV) fittete sie als p = 0,824 / (x − 0,12)² — das Buch liest die
+//    Tafel selbst (stückweise linear zwischen ihren Punkten), darunter und darüber die Form von Jevons, normiert auf die Tafel.
+//  · KOSTEN TRAGEN DEN PREIS DES REZEPTS: die Assize of Bread (England, 1266 bis ins 19. Jh.): das Brot folgt dem Preis des Weizens
+//    (der Laib zum festen Preis wog umso weniger, je teurer das Korn) — hier der Preis je kg Brot = Zutaten zum Preis des Tags + Lohn.
+//  · KORN → MEHL: Ausbeute 0,80 (Rom: 80 % die häufigste Siebung; vorindustriell 78–87 % je Scheffel) — die Kleie 0,20 ist der Schwund.
+//    Der Mahllohn 1/16 (die Multur der englischen Mühlen 1/16–1/24 des Korns).
+//  · MEHL → BROT: 1 kg Mehl + 0,6 kg Wasser + 0,02 kg Salz = 1,62 kg Teig → 1,35 kg Brot; Backverlust 16,7 % des Teigs (Band 10–25 %,
+//    Bäcker-Rechnung: kleine Bäckereien 15–20 %).
+//  · HOLZ → KOHLE: Ausbeute 0,20 je kg lufttrockenes Holz (FAO 1983, Simple Technologies for Charcoal Making: Erdmeiler 15 %,
+//    Ziegelofen 20 %; FAO Unasylva: gute Praxis 1 kg Kohle aus 4–5 kg Holz) — der Rauch 0,80 ist der Schwund.
+//  · KORN JE KOPF: 0,4 kg Mehl am Tag (~150 kg Getreide je Kopf und Jahr, koerper MEHL_GESETZ) — als Brot 0,54 kg; ein Bauer nährt
+//    vier Köpfe (Bairoch: rund 80 % der Menschen auf dem Feld, koerper BESTAND_GESETZ.mahl).
+//  · FLEISCH: 72 lb ≈ 33 kg je Kopf und Jahr (Gregory King 1696, England) = 0,09 kg am Tag.
+//  · SALZ: ≈ 20 g je Kopf und Tag im Mittelalter (Kurlansky 2002 nennt 40–70 g samt Pökeln: Band 0,02–0,07 kg).
+// ANGENOMMEN (ohne äußere Zahl, benannt): der Horizont der Erwartung 14 Tage, die Reichweite des Markts 3 Tage, die Grundpreise
+// relativ zum Korn, Brennholz 3 kg je Kopf und Tag (≈ 1,1 t im Jahr), Tuch 2 kg je Kopf und Jahr, Wolle → Tuch 0,8.
+//
+// GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte der Gestalt, keine Gestalt, kein Welt-Zustand.
+(function (root) {
+    "use strict";
+
+    const VERSION = 1;
+
+    // DIE TAFEL VON KING/DAVENANT: [Anteil der Ernte, Preis relativ zur vollen Ernte]
+    const KING = Object.freeze([
+        Object.freeze([1, 1]),
+        Object.freeze([0.9, 1.3]),
+        Object.freeze([0.8, 1.8]),
+        Object.freeze([0.7, 2.6]),
+        Object.freeze([0.6, 3.8]),
+        Object.freeze([0.5, 5.5]),
+    ]);
+
+    // DAS GESETZ DES PREISES: b die Asymptote von Jevons (x − b)², horizontTage die Tage, über die der Markt die Zufuhr erwartet,
+    // reichweiteTage der Bestand, den er hält (seine Soll-Reichweite), lagerTage so viele Tage Bedarf fasst er (darüber ruht die
+    // Herstellung), min/max der Rahmen des Faktors
+    const PREIS = Object.freeze({ b: 0.12, horizontTage: 14, reichweiteTage: 3, lagerTage: 4, min: 0.4, max: 8, fernUeber: 1.1 });
+
+    // DIE WAREN (kg). Je Ware: bedarf = kg je Kopf und Tag (der Verzehr der Esser; 0 = nur als Zutat gebraucht), basis = Grundpreis
+    // relativ zum kg Korn (Rohwaren; ein Rezept trägt seine Kosten, `lohn`), herkunft = { Beruf: kg je Kopf des Berufs und Tag } oder
+    // rezept = { Zutat: kg je kg Ware }, beigabe = Zutaten der Welt (Wasser), schwund = der benannte Verlust je kg Ware, feld = der
+    // Ertrag folgt der Ernte (die Missernte trifft sie), physisch = der Körper der Welt (koerper Halter), fern = der Fernhandel führt
+    // sie ein (der Händler), stand = sie liegt am Stand.
+    const WAREN = Object.freeze({
+        korn: Object.freeze({ bedarf: 0, basis: 1, feld: true, herkunft: Object.freeze({ kopf: 0.55 }) }),
+        mehl: Object.freeze({ bedarf: 0, lohn: 0.0833, rezept: Object.freeze({ korn: 1.25 }), schwund: Object.freeze({ kleie: 0.25 }), muehle: true }), // prettier-ignore
+        brot: Object.freeze({
+            bedarf: 0.54,
+            lohn: 0.3,
+            rezept: Object.freeze({ mehl: 1 / 1.35, salz: 0.02 / 1.35 }),
+            beigabe: Object.freeze({ wasser: 0.6 / 1.35 }),
+            schwund: Object.freeze({ backverlust: 0.27 / 1.35 }),
+            herkunft: Object.freeze({ kopf: 0.6 }),
+        }),
+        kraut: Object.freeze({ bedarf: 0, basis: 0.6, feld: true, physisch: true }),
+        fleisch: Object.freeze({ bedarf: 0.09, basis: 4, physisch: true }),
+        eisen: Object.freeze({ bedarf: 0, basis: 12, physisch: true }),
+        salz: Object.freeze({ bedarf: 0.005, basis: 3, fern: true }),
+        holz: Object.freeze({ bedarf: 3, basis: 0.15, herkunft: Object.freeze({ kopf: 3.6 }) }),
+        kohle: Object.freeze({ bedarf: 0.05, lohn: 0.3, rezept: Object.freeze({ holz: 5 }), schwund: Object.freeze({ rauch: 4 }), herkunft: Object.freeze({ kopf: 0.055 }) }), // prettier-ignore
+        wolle: Object.freeze({ bedarf: 0, basis: 2.5, herkunft: Object.freeze({ kopf: 0.0075 }) }),
+        tuch: Object.freeze({ bedarf: 0.0055, lohn: 6, rezept: Object.freeze({ wolle: 1.25 }), schwund: Object.freeze({ abfall: 0.25 }), herkunft: Object.freeze({ kopf: 0.006 }) }), // prettier-ignore
+    });
+    const NAMEN = Object.freeze(Object.keys(WAREN));
+
+    // DIE HERSTELLUNG DER WERKE (die physischen Waren; bis markt-buch-1 koerper BESTAND_GESETZ.herstellung): je Beruf seine Ware und
+    // die Einheiten je Stunde der Arbeit, mit `aus` der Stoff, aus dem er sie macht (der Ofen der Schmiede nimmt das Erz der Halde,
+    // koerper `stoffstromHalter`: jeStunde 0, nichts entsteht aus dem Nichts); der Jäger stellt nichts her (seine Beute legt der Wirt
+    // in seinen Halter, koerper `tagesBeute`)
+    const HERSTELLUNG = Object.freeze({
+        feld: Object.freeze({ ware: "kraut", jeStunde: 2 }),
+        schmiede: Object.freeze({ ware: "eisen", jeStunde: 0, aus: "erz" }),
+        jaeger: Object.freeze({ ware: "fleisch", jeStunde: 0 }),
+    });
+
+    // DIE FOLGE DER HERSTELLUNG: jede Zutat vor der Ware, die sie braucht (Rohwaren zuerst)
+    const FOLGE = (function () {
+        const aus = [];
+        const besuche = (w, pfad) => {
+            if (aus.indexOf(w) >= 0) return;
+            if (pfad.indexOf(w) >= 0) throw new Error("MARKT: das Rezept von " + w + " läuft im Kreis (" + pfad.join(" → ") + ")");
+            const R = WAREN[w].rezept || {};
+            for (const z of Object.keys(R)) besuche(z, pfad.concat([w]));
+            aus.push(w);
+        };
+        NAMEN.forEach((w) => besuche(w, []));
+        return Object.freeze(aus);
+    })();
+
+    // DIE BÄNDER: je Lehre die äußere Zahl, ihr Band und die Quelle — der Selbsttest prüft das Buch an ihnen
+    const LEHREN = Object.freeze([
+        Object.freeze({ lehre: "king", was: "Preis bei 1/10 Ernte-Defekt (relativ)", min: 1.25, max: 1.35, quelle: "King/Davenant 1699: +3/10" }), // prettier-ignore
+        Object.freeze({ lehre: "king2", was: "Preis bei 2/10 Ernte-Defekt (relativ)", min: 1.7, max: 1.9, quelle: "King/Davenant 1699: +8/10" }), // prettier-ignore
+        Object.freeze({ lehre: "mehl", was: "Ausbeute Korn → Mehl", min: 0.78, max: 0.87, quelle: "vorindustriell 78–87 % je Scheffel; Rom ≈ 80 %" }), // prettier-ignore
+        Object.freeze({ lehre: "brot", was: "Brot je kg Mehl (kg)", min: 1.3, max: 1.4, quelle: "60 % Wasser, Backverlust 15–20 % des Teigs" }), // prettier-ignore
+        Object.freeze({ lehre: "backverlust", was: "Backverlust je Teig", min: 0.1, max: 0.25, quelle: "Bäcker-Rechnung 10–25 %" }),
+        Object.freeze({ lehre: "kohle", was: "Ausbeute Holz → Kohle", min: 0.12, max: 0.25, quelle: "FAO 1983: Erdmeiler 15 %, Ziegelofen 20 %; Unasylva 1:4–1:8" }), // prettier-ignore
+        Object.freeze({ lehre: "fleisch", was: "Fleisch je Kopf und Jahr (kg)", min: 25, max: 40, quelle: "Gregory King 1696: 72 lb" }), // prettier-ignore
+        Object.freeze({ lehre: "salz", was: "Salz je Kopf und Tag (kg)", min: 0.004, max: 0.07, quelle: "Mittelalter ≈ 20 g, Kurlansky 2002 bis 70 g mit Pökeln; Brot trägt 1,5 %" }), // prettier-ignore
+        Object.freeze({ lehre: "korn", was: "Korn je Kopf und Jahr als Brot (kg)", min: 130, max: 200, quelle: "≈ 150 kg Getreide je Kopf und Jahr (koerper MEHL_GESETZ)" }), // prettier-ignore
+    ]);
+
+    // ── DAS GESETZ DES PREISES ──────────────────────────────────────────────────────────────────────────────────────────
+    // DER FAKTOR DER KNAPPHEIT bei der Versorgung v (1 = die volle Ernte, das Soll des Markts): zwischen 0,5 und 1 die Tafel von
+    // King/Davenant (stückweise linear), darunter und darüber die Form von Jevons ((1 − b)/(v − b))², an den Rändern der Tafel auf
+    // sie normiert; im Rahmen [min, max]
+    function knappheit(v, P = PREIS, T = KING) {
+        if (!(v >= 0)) throw new Error("MARKT: die Versorgung " + v + " ist keine Zahl ≥ 0");
+        const jev = (x) => ((1 - P.b) / Math.max(1e-6, x - P.b)) ** 2;
+        let f;
+        if (v >= T[0][0]) f = (jev(v) / jev(T[0][0])) * T[0][1];
+        else if (v <= T[T.length - 1][0]) f = (jev(v) / jev(T[T.length - 1][0])) * T[T.length - 1][1];
+        else
+            for (let i = 1; i < T.length; i++)
+                if (v >= T[i][0]) {
+                    const u = (v - T[i][0]) / (T[i - 1][0] - T[i][0]);
+                    f = T[i][1] + u * (T[i - 1][1] - T[i][1]);
+                    break;
+                }
+        return Math.min(P.max, Math.max(P.min, f));
+    }
+
+    // die Kosten je kg einer Ware zu den Preisen `preis` der Zutaten: Rohware ihr Grundpreis, Rezept Zutaten + Lohn (Assize of Bread)
+    function kosten(w, preis) {
+        const W = WAREN[w];
+        if (!W.rezept) return W.basis;
+        let k = W.lohn || 0;
+        for (const z of Object.keys(W.rezept)) k += W.rezept[z] * preis[z];
+        return k;
+    }
+
+    // ── DER MARKT EINER SIEDLUNG ────────────────────────────────────────────────────────────────────────────────────────
+    // DER TAGESBEDARF des Markts je Ware (kg/Tag): der Verzehr der Esser und, rückwärts durch die Rezepte, die Zutaten, die er braucht
+    function tagesBedarf(esser) {
+        const b = {};
+        NAMEN.forEach((w) => (b[w] = WAREN[w].bedarf * esser));
+        for (let i = FOLGE.length - 1; i >= 0; i--) {
+            const w = FOLGE[i];
+            const R = WAREN[w].rezept;
+            if (R) for (const z of Object.keys(R)) b[z] += b[w] * R[z];
+        }
+        return b;
+    }
+
+    // DIE KAPAZITÄT je Ware (kg/Tag) aus dem, was die Siedlung trägt: je Beruf seine Köpfe × kg je Kopf (`herkunft`), die Mühle ihr
+    // Mahlgang (`muehleKgTag`, ohne Mühle mahlt niemand), der Händler führt die Ware der Ferne ein, so viel der Markt braucht
+    function kapazitaet(spec, bedarf) {
+        const k = {};
+        const B = spec.berufe || {};
+        NAMEN.forEach((w) => {
+            const W = WAREN[w];
+            let x = 0;
+            if (W.herkunft)
+                for (const beruf of Object.keys(W.herkunft)) x += (beruf === "kopf" ? spec.esser : B[beruf] || 0) * W.herkunft[beruf];
+            if (W.muehle) x += Math.max(0, spec.muehleKgTag || 0);
+            if (W.fern) x += (B.haendler || 0) + (B.markt || 0) > 0 ? PREIS.fernUeber * bedarf[w] : 0;
+            k[w] = x;
+        });
+        return k;
+    }
+
+    // DER MARKT EINER SIEDLUNG zur Stunde h: spec = { esser, berufe: { Beruf: Köpfe }, staende (Zahl der Stände), muehleKgTag }.
+    // Der Bestand beginnt auf der Soll-Reichweite (`reichweiteTage` × Tagesbedarf) — der Markt steht im Gleichgewicht, bis ein
+    // Eingang (Missernte, Tausch, fehlender Beruf) ihn verschiebt. Die Waren der Stände: Stand i trägt die Waren des Buchs der Reihe
+    // nach (`i`, `i + n`, … in der Folge der Namen), dazu die physische seines Halters
+    function marktOrt(spec, h) {
+        if (!(spec && spec.esser > 0)) throw new Error("MARKT: ein Markt ohne Esser (" + (spec && spec.esser) + ")");
+        if (!(spec.staende >= 1)) throw new Error("MARKT: ein Markt ohne Stand");
+        const bedarf = tagesBedarf(spec.esser);
+        const kap = kapazitaet(spec, bedarf);
+        const buchWaren = NAMEN.filter((w) => !WAREN[w].physisch);
+        const M = {
+            art: "markt",
+            esser: spec.esser,
+            tag: Math.floor(h / 24),
+            bedarf,
+            kap,
+            bestand: {},
+            ernte: [],
+            staende: [],
+            buch: { her: {}, ein: {}, zutat: {}, ver: {}, fehl: {}, beigabe: {}, schwund: {}, tausch: {} },
+            physisch: {},
+            tage: [],
+        };
+        NAMEN.forEach((w) => {
+            M.bestand[w] = WAREN[w].physisch ? 0 : PREIS.reichweiteTage * bedarf[w];
+            for (const k of Object.keys(M.buch)) M.buch[k][w] = 0;
+        });
+        for (let i = 0; i < spec.staende; i++) M.staende.push({ waren: buchWaren.filter((w, j) => j % spec.staende === i % buchWaren.length) }); // prettier-ignore
+        // (mehr Waren als Stände: Stand i trägt i, i + n, …; mehr Stände als Waren: die Waren gehen reihum)
+        if (spec.staende > buchWaren.length) M.staende.forEach((S, i) => (S.waren = [buchWaren[i % buchWaren.length]]));
+        else M.staende.forEach((S, i) => (S.waren = buchWaren.filter((w, j) => j % spec.staende === i)));
+        M.tage.push({ tag: M.tag, bestand: Object.assign({}, M.bestand) });
+        return M;
+    }
+
+    // DIE MISSERNTE (oder die gute Ernte) als EINGANG: ab Tag `abTag` (Tag der Welt) über `tage` Tage trägt jedes Feld `faktor` seines
+    // Ertrags. Sie ist bekannt, sobald sie gelegt ist — der Markt erwartet sie über seinen Horizont (der Preis steigt, bevor das Korn fehlt)
+    function marktErnte(M, faktor, abTag, tage) {
+        if (!(faktor >= 0) || !(tage > 0)) throw new Error("MARKT: die Ernte braucht einen Faktor ≥ 0 und Tage > 0");
+        M.ernte.push({ faktor, abTag: Math.floor(abTag), tage: Math.floor(tage) });
+        return M;
+    }
+    // der Faktor des Felds am Tag d (das Produkt der Eingänge, die ihn treffen)
+    function ernteFaktor(M, d) {
+        let f = 1;
+        for (const E of M.ernte) if (d >= E.abTag && d < E.abTag + E.tage) f *= E.faktor;
+        return f;
+    }
+
+    // EIN TAG des Markts (Tag d): die Herstellung in der Folge der Rezepte (Rohware, dann jede Ware aus ihren Zutaten, nur, was die
+    // Zutaten tragen, nur, was das Lager fasst), die Einfuhr der Ferne, dann der Verzehr der Esser (nur, was da ist — der Rest fehlt)
+    function _tag(M, d) {
+        const B = M.bestand;
+        const buch = M.buch;
+        for (const w of FOLGE) {
+            const W = WAREN[w];
+            if (W.physisch) continue;
+            const platz = Math.max(0, PREIS.lagerTage * M.bedarf[w] - B[w]);
+            if (W.fern) {
+                const e = Math.min(M.kap[w], platz);
+                B[w] += e;
+                buch.ein[w] += e;
+                continue;
+            }
+            let x = Math.min(M.kap[w] * (W.feld ? ernteFaktor(M, d) : 1), platz);
+            const R = W.rezept;
+            if (R) for (const z of Object.keys(R)) x = Math.min(x, B[z] / R[z]);
+            if (!(x > 0)) continue;
+            if (R)
+                for (const z of Object.keys(R)) {
+                    B[z] = Math.max(0, B[z] - x * R[z]);
+                    buch.zutat[z] += x * R[z];
+                }
+            for (const z of Object.keys(W.beigabe || {})) buch.beigabe[w] += x * W.beigabe[z];
+            for (const z of Object.keys(W.schwund || {})) buch.schwund[w] += x * W.schwund[z];
+            B[w] += x;
+            buch.her[w] += x;
+        }
+        for (const w of NAMEN) {
+            if (WAREN[w].physisch) continue;
+            const soll = WAREN[w].bedarf * M.esser;
+            const v = Math.min(B[w], soll);
+            B[w] -= v;
+            buch.ver[w] += v;
+            buch.fehl[w] += soll - v;
+        }
+    }
+
+    // DER MARKT BIS ZUR STUNDE h: jeder volle Tag seit seiner Uhr (der Tag der Welt, an dem er steht, ist sein letzter), gleich in wie
+    // vielen Rufen. Liefert die Zahl der gegangenen Tage
+    function marktFassen(M, h) {
+        const bis = Math.floor(h / 24);
+        let n = 0;
+        while (M.tag < bis) {
+            _tag(M, M.tag);
+            M.tag++;
+            M.tage.push({ tag: M.tag, bestand: Object.assign({}, M.bestand) });
+            if (M.tage.length > 64) M.tage.shift();
+            n++;
+        }
+        return n;
+    }
+
+    // DIE PHYSISCHEN WAREN zur Stunde: der Wirt nennt je Ware ihren Bestand an den Ständen und ihren Tagesbedarf (koerper: ein voller
+    // Stand ist nach einem offenen Tag leer — sein Lager ist ein Tag Bedarf) — das Buch rechnet ihren Preis wie jeden
+    function marktPhysisch(M, w, bestand, tagesBedarf) {
+        if (!WAREN[w] || !WAREN[w].physisch) throw new Error("MARKT: " + w + " ist keine physische Ware des Buchs");
+        M.physisch[w] = { bestand: Math.max(0, bestand), bedarf: Math.max(0, tagesBedarf) };
+        return M;
+    }
+
+    // DIE VERSORGUNG v je Ware zur Stunde (1 = Soll): (Bestand + erwartete Zufuhr über den Horizont) ÷ ((Reichweite + Horizont) ×
+    // Bedarf). Die erwartete Zufuhr: Rohware ihre Kapazität × Faktor der bekannten Ernte je Tag des Horizonts (nie mehr, als der Markt
+    // braucht), Rezept seine Kapazität, die physische Ware ihr Bedarf × Faktor der Ernte (der Wagen liefert, was das Werk trägt)
+    function versorgung(M, w) {
+        const W = WAREN[w];
+        const H = PREIS.horizontTage;
+        const phys = W.physisch ? M.physisch[w] : null;
+        if (W.physisch && !phys) throw new Error("MARKT: der Wirt nannte den Bestand der physischen Ware " + w + " nicht (marktPhysisch)");
+        const bedarf = phys ? phys.bedarf : M.bedarf[w];
+        const bestand = phys ? phys.bestand : M.bestand[w];
+        if (!(bedarf > 0)) return 1;
+        let zu = 0;
+        for (let k = 0; k < H; k++) {
+            const f = W.feld ? ernteFaktor(M, M.tag + k) : 1;
+            zu += phys ? bedarf * f : Math.min(bedarf, M.kap[w] * f);
+        }
+        const R = phys ? 1 : PREIS.reichweiteTage;
+        return (bestand + zu) / ((R + H) * bedarf);
+    }
+
+    // DER PREIS JEDER WARE zur Stunde h (nach `marktFassen`): Kosten (Rohware Grundpreis, Rezept Zutaten zum Preis des Tags + Lohn) ×
+    // Faktor der Knappheit ihrer Versorgung. Liefert { Ware: { preis, v, kosten } }
+    function marktPreis(M, h) {
+        if (h != null) marktFassen(M, h);
+        const aus = {};
+        const preis = {};
+        for (const w of FOLGE) {
+            const v = versorgung(M, w);
+            const k = kosten(w, preis);
+            preis[w] = k * knappheit(v);
+            aus[w] = { preis: preis[w], v, kosten: k };
+        }
+        return aus;
+    }
+
+    // DER BESTAND EINES STANDS (Stand i) zur Stunde h: seine Waren des Buchs, je Ware sein Anteil am Bestand des Markts (die Stände, die
+    // sie tragen, teilen ihn gleich)
+    function marktStand(M, i, h) {
+        if (h != null) marktFassen(M, h);
+        const S = M.staende[i];
+        if (!S) throw new Error("MARKT: kein Stand " + i);
+        const n = {};
+        for (const w of S.waren) n[w] = M.bestand[w] / M.staende.filter((T) => T.waren.indexOf(w) >= 0).length;
+        return n;
+    }
+
+    // DER TAUSCH AM STAND: nimm (ganze kg, nur, was der Stand trägt) und gib (die Gabe des Spielers geht in das Buch des Tauschs, sie
+    // bleibt im Markt — eine Ware des Buchs geht in seinen Bestand, jede andere zählt nur das Buch). Liefert die bewegte Zahl
+    function marktNimm(M, i, w, menge, h) {
+        const n = marktStand(M, i, h)[w] || 0;
+        const k = Math.max(0, Math.min(Math.floor(menge), Math.floor(n + 1e-9)));
+        if (k) {
+            M.bestand[w] -= k;
+            M.buch.tausch[w] -= k;
+        }
+        return k;
+    }
+    function marktGib(M, w, menge, h) {
+        if (h != null) marktFassen(M, h);
+        const k = Math.max(0, Math.floor(menge));
+        if (WAREN[w] && !WAREN[w].physisch) {
+            M.bestand[w] += k;
+            M.buch.tausch[w] += k;
+        }
+        return k;
+    }
+
+    // DIE BILANZ DES STROMS über die Bücher seit der Anlage: hinein (Herstellung aus Feld, Wald und Hof, Einfuhr, Beigabe der Welt) und
+    // hinaus (Verzehr, Schwund) je kg; die Rezepte wandeln innen (Zutat hinaus, Ware hinein). Die Erhaltung: Σ Bestand jetzt − Σ Bestand
+    // der Anlage = hinein − hinaus + Tausch (der Rest, `rest`, ist 0 bis auf das Runden)
+    function marktBilanz(M) {
+        let hinein = 0;
+        let hinaus = 0;
+        let tausch = 0;
+        let jetzt = 0;
+        let anfang = 0;
+        const imStrom = [];
+        const b = M.buch;
+        for (const w of NAMEN) {
+            if (WAREN[w].physisch) continue;
+            const roh = WAREN[w].rezept ? 0 : b.her[w];
+            hinein += roh + b.ein[w] + b.beigabe[w];
+            hinaus += b.ver[w] + b.schwund[w];
+            tausch += b.tausch[w];
+            jetzt += M.bestand[w];
+            anfang += M.tage.length ? 0 : 0;
+            if (b.her[w] + b.ein[w] + b.ver[w] + b.zutat[w] > 1e-9) imStrom.push(w);
+        }
+        return { hinein, hinaus, tausch, jetzt, imStrom };
+    }
+
+    // ── DER SELBSTTEST an den Bändern und an den Gesetzen: die Liste der Brüche (leer = das Buch steht). Mit `G` = { knappheit,
+    //    WAREN, tag } prüft er ein fremdes Gesetz — so beweist die Wand, dass ein gebogenes Gesetz ROT wird
+    function selbsttest(G) {
+        G = G || {};
+        const kn = G.knappheit || knappheit;
+        const WA = G.WAREN || WAREN;
+        const bruch = [];
+        const band = (lehre, x) => {
+            const L = LEHREN.find((l) => l.lehre === lehre);
+            if (!(x >= L.min && x <= L.max)) bruch.push(lehre + ": " + x + " außerhalb [" + L.min + ", " + L.max + "] (" + L.quelle + ")");
+        };
+        band("king", kn(0.9));
+        band("king2", kn(0.8));
+        band("mehl", 1 / WA.mehl.rezept.korn);
+        band("brot", 1 / WA.brot.rezept.mehl);
+        const teig = WA.brot.rezept.mehl + WA.brot.rezept.salz + WA.brot.beigabe.wasser;
+        band("backverlust", WA.brot.schwund.backverlust / teig);
+        band("kohle", 1 / WA.kohle.rezept.holz);
+        band("fleisch", WA.fleisch.bedarf * 365);
+        band("salz", WA.salz.bedarf + WA.brot.bedarf * WA.brot.rezept.salz);
+        band("korn", WA.brot.bedarf * WA.brot.rezept.mehl * WA.mehl.rezept.korn * 365);
+        // PREIS OHNE KNAPPHEIT → ROT: der Faktor fällt mit der Versorgung, die Tafel steht an ihren Punkten
+        if (!(kn(0.5) > kn(0.8) && kn(0.8) > kn(1) && kn(1) > kn(1.2))) bruch.push("knappheit: der Preis fällt nicht mit der Versorgung (Preis ohne Knappheit)"); // prettier-ignore
+        for (const [x, y] of KING) if (Math.abs(kn(x) - y) > 1e-9) bruch.push("knappheit: die Tafel King/Davenant trägt " + x + " → " + y + ", das Gesetz " + kn(x)); // prettier-ignore
+        // MENGE OHNE ERHALTUNG → ROT: je Rezept hinein (Zutaten + Beigabe) = hinaus (1 kg Ware + Schwund)
+        for (const w of Object.keys(WA)) {
+            const W = WA[w];
+            if (!W.rezept) continue;
+            const sum = (o) => Object.keys(o || {}).reduce((a, k) => a + o[k], 0);
+            const d = sum(W.rezept) + sum(W.beigabe) - 1 - sum(W.schwund);
+            if (Math.abs(d) > 1e-9) bruch.push("erhaltung: das Rezept " + w + " trägt hinein − hinaus = " + d.toFixed(4) + " kg je kg (Menge ohne Erhaltung)"); // prettier-ignore
+        }
+        // DER MARKT IM GLEICHGEWICHT, DIE MISSERNTE ALS EINGANG: ein Dorf von 120 Köpfen; die Erhaltung über 30 Tage (der Strom
+        // schließt sich bis auf das Runden), 10 Waren im Markt, die Missernte (Faktor 0,7 über 14 Tage ab Tag 2, drei Zehntel Defekt der Tafel) hebt das Brot binnen
+        // 3 Tagen um ≥ 30 %, nach der Ernte fällt es
+        const spec = { esser: 120, berufe: { feld: 30, hof: 60, haendler: 3, schmiede: 2, jaeger: 2 }, staende: 3, muehleKgTag: 90 };
+        const R = probeMissernte(spec, 0.7, G.tag || _tag);
+        if (!(R.brotPlus >= 0.3)) bruch.push("missernte: das Brot steigt in 3 Tagen um " + (100 * R.brotPlus).toFixed(1) + " % (Soll ≥ 30 %; Missernte ohne Wirkung)"); // prettier-ignore
+        if (!(R.nachErnte < 0)) bruch.push("missernte: das Brot fällt nach der Ernte nicht (Änderung " + R.nachErnte.toFixed(3) + ")");
+        if (Math.abs(R.rest) > 1e-6) bruch.push("erhaltung: der Markt trägt nach 30 Tagen einen Rest von " + R.rest.toFixed(6) + " kg (Menge ohne Erhaltung)"); // prettier-ignore
+        if (R.waren < 10) bruch.push("umfang: der Markt trägt " + R.waren + " Waren (Soll 10)");
+        return bruch;
+    }
+
+    // DIE PROBE DER MISSERNTE (der Richter markt#2): ein Markt nach `spec` zur Stunde 0, die Missernte `faktor` über den Horizont ab Tag
+    // 2; der Brotpreis am Tag 2 (vorher) und am Tag 5 (drei Tage danach), am letzten Tag der Missernte und drei Tage nach der Ernte.
+    // Dazu die Erhaltung des Markts über die ganze Zeit (Rest) und die Zahl der Waren am Markt. `tagFn` nur für die Mutante des Selbsttests
+    function probeMissernte(spec, faktor, tagFn) {
+        const M = marktOrt(spec, 0);
+        const H = PREIS.horizontTage;
+        const ab = 2;
+        const fassen = (d) => {
+            while (M.tag < d) {
+                (tagFn || _tag)(M, M.tag);
+                M.tag++;
+            }
+        };
+        const anfang = NAMEN.reduce((a, w) => a + (WAREN[w].physisch ? 0 : M.bestand[w]), 0);
+        // die physischen Waren: jeder Stand voll (ein Tag Bedarf, koerper `lager.stand`)
+        for (const w of NAMEN) if (WAREN[w].physisch) marktPhysisch(M, w, M.bedarf[w] || 1, M.bedarf[w] || 1);
+        fassen(ab);
+        const p0 = marktPreis(M).brot.preis;
+        marktErnte(M, faktor, ab, H);
+        fassen(ab + 3);
+        const p3 = marktPreis(M).brot.preis;
+        fassen(ab + H);
+        const pEnde = marktPreis(M).brot.preis;
+        fassen(ab + H + 3);
+        const pNach = marktPreis(M).brot.preis;
+        fassen(30);
+        const B = marktBilanz(M);
+        const jetzt = NAMEN.reduce((a, w) => a + (WAREN[w].physisch ? 0 : M.bestand[w]), 0);
+        const waren = NAMEN.filter((w) => WAREN[w].physisch || M.bestand[w] > 0 || M.buch.her[w] > 0).length;
+        return { p0, p3, pEnde, pNach, brotPlus: p3 / p0 - 1, nachErnte: pNach / pEnde - 1, rest: jetzt - anfang - (B.hinein - B.hinaus + B.tausch), waren, bilanz: B }; // prettier-ignore
+    }
+
+    root.__marktCore = Object.freeze({
+        KING,
+        PREIS,
+        WAREN,
+        NAMEN,
+        FOLGE,
+        HERSTELLUNG,
+        LEHREN,
+        knappheit,
+        kosten,
+        tagesBedarf,
+        kapazitaet,
+        marktOrt,
+        marktErnte,
+        ernteFaktor,
+        marktFassen,
+        marktPhysisch,
+        versorgung,
+        marktPreis,
+        marktStand,
+        marktNimm,
+        marktGib,
+        marktBilanz,
+        probeMissernte,
+        selbsttest,
+        _tag,
+        VERSION,
+        STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
+        FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Gestalt
+    });
+})(typeof self !== "undefined" ? self : globalThis);
