@@ -54,3 +54,5 @@ Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; 
 **gelaende-kern-1, Gipfel-Blick Uhr 0,5 (111d6b99)** — Urteil: das schlechteste Bild des Abends, Szene der Bahn. Der Hügel ist EINE hellgraue Rausch-Fläche; grüne Stäbe mit vier Zinken als Pflanzen; Sägezahn an der Flusskante; Stadtmauer flach gekachelt. Merkmale: Fels/Schutt/Rasen nach Neigung und Höhe · Schichtung am Anschnitt · Uferkante glatt · Kraut statt Stäbe.
 
 **gelaende-kern-1, Ufer Uhr 0,5 (111d6b99)** — brauchbar. Mängel: Schilf-Blätter als braune Papier-Dreiecke · Spiegelung grob gerastert · Baum-Gerippe mit frei schwebenden Blatt-Punkten · weiße Flecken hinter dem Wald. Halter Schilf/Gerippe: landmarken-9.
+
+**Nachtrag 20:31:** rollen-menge-2 Bild 824ee7de (Dorf 0,34) = am Auge gleich dem ersten 421fd930, kein Beruf erkennbar — nicht näher. leser-rest-1 Wiese 0,21 und 0,5 (f75e9454): Morgenlicht stimmig; kahle Stangen über den Kronen wie bei klee/landmarken. Neue Bahn als Karte vorgeschlagen: akte-rot-1 (spanne#2 Nah-Ebene, geistspiel#2 Tische; Briefkasten `cloud-post/akte-rot-1.md`).
