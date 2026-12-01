@@ -44,3 +44,5 @@ Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; 
 **Wiese, Uhr 0,5** (`probe-post/klee-stickstoff-k9e/cc6f1659-wiese-0.5.png`) — Urteil: das beste der drei, aber:
 - Kahle gestreifte Stangen ragen oben aus mehreren Kronen (Stamm länger als die Krone). Kronen verschmiert. Halter: landmarken-9.
 - Die Wiese ist EIN Gras in einer Farbe, kein Klee, kein Kraut, keine Blüte sichtbar — das Stickstoff-Gesetz von klee-stickstoff ändert am Bild nichts. Halter: klee-stickstoff (nächstes Stück: der Klee, den man SIEHT, als Anteil im Bestand).
+
+**Szenen gesetzt 20:13:** gelaende-kern-1 = der Hang am Dorf (Fels-Textur gezogen, harte Gras-Kante, kein Schuttfuß; vorher = die zwei Dorf-Bilder oben) · gegenstelle-1 = zwei Spieler sehen sich im Dorf (Bildpaar beider Seiten im selben Moment) · leib-ruhe-1 (lokal, Radeon) = Menschen am Stadtplatz, Merkmale: keine abgespreizten Arme, Standbein, ≥ 3 Ruhe-Haltungen, keine Durchdringung. Ohne Szene bleiben die Leser-Bahnen leser-mensch-1 und leser-rest-1 (sie bauen Leser, kein Bild) und stadt-groesse-1 (erstes Bild `bild:stadt-voll@0.5` nach der Landung von Kopf 2).
