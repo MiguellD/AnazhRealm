@@ -1,5 +1,16 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 00:36 — Automat: ROT an Kopf 2 (53b5c8fc), puls 2/2 — Prettier-Format-Check
+
+Ungelesen vom Koordinator, direkt aus dem Job 143083115096. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ 1 Datei ist nicht formatiert (10.1 s) — npm run format`
+- `echo "❌ Single-Quote-Template-String erkannt – Backticks verwenden"`
+- `echo "❌ Dynamisches Code-Eval gefunden — DSL nutzen, nicht eval/new Function"`
+- `Laufzeit: 16s · 21 ✅ · 0 ❌`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL puls 2/2: ROT — „Prettier-Format-Check“`
+
 ## 2.12. 00:35 — Automat: Kopf 2 (53b5c8fc) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 3
 
 1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (5 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-bewohner.js · Haus: stamm/siedlung-bewohner.js · Tag: bild:stadt-voll@0.8 (1 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
