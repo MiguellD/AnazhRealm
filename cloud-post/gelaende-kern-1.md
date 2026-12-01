@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 01.12. 15:55 — GPU-PROBE 9d37fa51 auf gtx1050-desktop: GRÜN in 1194 s (gate:hoehlen-sicht GRÜN 159 s auf gtx1050-desktop · gate:gelaende-realismus GRÜN 281 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 121 s auf gtx1050-desktop · gate:webgl-probe GRÜN 99 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/9d37fa51.md
+
 ## 01.12. 14:01 — GPU-PROBE c875ee02 auf gtx1050-desktop: GRÜN in 1424 s (gate:hoehlen-sicht GRÜN 151 s auf gtx1050-desktop · gate:gelaende-realismus GRÜN 278 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 119 s auf gtx1050-desktop · gate:webgl-probe GRÜN 96 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/c875ee02.md
 
 ## 01.12. 13:09 — GPU-PROBE 07292f67 auf omen-gtx1060: GRÜN in 1603 s (gate:gelaende-realismus GRÜN 170 s auf omen-gtx1060 · gate:gelaende-studio GRÜN 58 s auf omen-gtx1060 · gate:hoehlen-sicht GRÜN 94 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/gelaende-kern-1/07292f67.md
