@@ -1,0 +1,23 @@
+k2-leben-s5.diff — leben.oeko.stoffe#5 „Wald macht Regen, Rodung trocknet das Lee“, gegen pm a633874f. Gesetz am Kopf 7 (8cfe610b auf main 9551b2fb, Zweig klee-stickstoff-k7).
+
+RICHTER (unverändert): Niederschlag im Lee eines gerodeten Großwalds sinkt gegen den Gegenlauf, Intervall ohne 0.
+SOLL (unverändert): kiOben < 0 — die obere Grenze des 95-%-Intervalls des mittleren relativen Lee-Regens (mit − ohne) / ohne.
+ZEUGE (unverändert zeugeWelt(8, true)): antworten = Lee-Orte auf Land, streuung = Standardabweichung der relativen Änderung, vor/nach = mittlerer Lee-Regen ohne/mit Rodung (mm).
+
+Die Seite `rodung` (neu, im Diff): fragt den Planet-Faden (`planet-ort`) auf einem Gitter 5° × 10° (792 Orte, |Breite| ≥ 10°), wählt den Großwald
+(Land, ≥ 400 km landein, Wald > 0,8 am Ort und im Mittel des Umkreises 0,7·600 km, ≥ 12 Land-Orte im Lee; am weitesten landein), rodet 600 km
+(die Frage `rodung`, planet-core `planetRodung`) und liest `regen.mm` an 15 Lee-Orten (100 … 900 km hinter dem Rand längs des Winds, quer ±250 km)
+und an 2 Luv-Orten (Gegenprobe), dazu die Mitte.
+
+GEMESSEN (Werkbank, Kopf 7, Welt-Saat der Werkbank, 1,1 s): Großwald −55°/−100° (Wald 0,835, 561 km landein, 26 Wald-Orte im Gitter),
+n 15, Lee-Mittel −0,73 %, kiOben ≈ −0,18 % (sd 1,08 %), Lee-Regen 236 → 233 mm, Luv Δ 0 mm, Mitte −3,3 %. Dieselben Zahlen in der Linse
+diag-planet --anker ort.rodung (Kern-Seite): −0,7 % / −0,2 %. Mutanten (etVerlust 0; ferner Knoten mit Vorzeichen +) ROT.
+Andere Saaten (Node, derselbe Wähler ohne die 12-Orte-Schranke): −2 … −19 % (welt-2 −11 %, oeko-fremd-1 −19 %).
+
+EHRLICH OFFEN: An der Heimat-Saat sitzt der einzige Großwald mit Lee in der Sturmbahn nahe dem Meer — die Wirbel laden die Luft vom Meer nach,
+die Rückführung trägt wenig: das Intervall schließt die 0 aus, die Wirkung ist klein (Band Spracklen 2012 für den Amazonas −12 … −21 %).
+Am Äquator trägt das Gesetz keinen Wind (der Wind des Kerns ist 0 an der ITCZ) — dort kein Lee. Der Wald des Heimat-Klimas ist im mLand
+implizit; nur die Rodung liest den Wald (je Rodung der Wald am Mittelpunkt). Keine Tat des Spiels rodet den Planeten — die Rodung ist die
+Frage der Station (Gegenlauf). Die CO₂-Säge (co2Saege, Kopf 6) sieht die Rodung nicht.
+POSE-VORSCHLAG (Pose ungesehen): die Atlas-Schicht `niederschlag` (SCHICHT.niederschlag) um −55°/−100° mit und ohne Rodung, Ausschnitt
+3 000 km — kein Bild in der Cloud gesehen, keine Prozent-Vorhersage.

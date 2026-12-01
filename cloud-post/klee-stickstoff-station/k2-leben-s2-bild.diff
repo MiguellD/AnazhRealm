@@ -1,0 +1,73 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -6852,6 +6852,49 @@
+                         }
+                         return { paare, kanaele, jahrS, wieder: wm.taten === alt.L0 && s.spielZeit === alt.sz, spieler: [pm.x, pm.z], zelle: cs };
+                     };
++                    // DAS BILD IM SANDKASTEN (S2, Koordinator 30.11. 03:46: „im Bild steht kein Klee“ — `klee` stellt Taten und Uhr zurück,
++                    // BEVOR das Auge schießt): `kleeBild` sät den Klee in die Zelle A des Paars der Pose, stellt die Uhr um `jahre` Spieljahre
++                    // weiter und lässt die Nah-Wiese über A und ihrer Nachbarin B neu wachsen (`_nahRingNeuIn`); das Auge schießt in DIESEM
++                    // Stand, `kleeZurueck` stellt danach Taten, Uhr und Wiese zurück. Gespeichert wird nichts (`_scheduleEditSave` ruht)
++                    const kleeBild = async (r, T, a) => {
++                        const s = r.state;
++                        const wm = s.worldMeta;
++                        const cs = r.constructor.LIFE_FIELD.cell;
++                        const K = r._kalender();
++                        const alt = { L0: wm.taten, nf: r._nachwuchsFaellig, sn: r._sukzessionNeu, idx: r._tatIdx, sz: s.spielZeit, st: r._sukzStand, ses: [Object.prototype.hasOwnProperty.call(r, "_scheduleEditSave"), r._scheduleEditSave], rect: [a.ax, a.az, a.ax + 2 * cs, a.az + cs] };
++                        globalThis.__kleeBild = alt;
++                        r._scheduleEditSave = () => 0;
++                        wm.taten = Array.isArray(alt.L0) ? alt.L0.slice() : [];
++                        r._kleeSaeen(a.ax + cs / 2, a.az + cs / 2);
++                        s.spielZeit = alt.sz + (a.jahre * K.jahrK * K.tagS) / K.normS;
++                        r._tatIdx = null;
++                        const neu = r._nahRingNeuIn(...alt.rect);
++                        const mass = (x0) => {
++                            let n = 0;
++                            let h = 0;
++                            const KW = r.constructor.NAH_WIESE.kachel;
++                            for (let tx = Math.floor(x0 / KW); tx * KW < x0 + cs; tx++)
++                                for (let tz = Math.floor(a.az / KW); tz * KW < a.az + cs; tz++) for (const q of r._nahWieseKachelBueschel(tx, tz) || []) if (q.x >= x0 && q.x < x0 + cs && q.z >= a.az && q.z < a.az + cs) (n++, (h += q.s));
++                            return { n, s: n ? Math.round((h / n) * 1000) / 1000 : 0 };
++                        };
++                        return { neu, A: mass(a.ax), B: mass(a.ax + cs), klee: wm.taten.length - (Array.isArray(alt.L0) ? alt.L0.length : 0) };
++                    };
++                    const kleeZurueck = async (r) => {
++                        const alt = globalThis.__kleeBild;
++                        if (!alt) return { wieder: false };
++                        const s = r.state;
++                        s.worldMeta.taten = alt.L0;
++                        s.spielZeit = alt.sz;
++                        r._nachwuchsFaellig = alt.nf;
++                        r._sukzessionNeu = alt.sn;
++                        r._tatIdx = alt.idx;
++                        r._sukzStand = alt.st;
++                        if (alt.ses[0]) r._scheduleEditSave = alt.ses[1];
++                        else delete r._scheduleEditSave;
++                        r._nahRingNeuIn(...alt.rect);
++                        delete globalThis.__kleeBild;
++                        return { wieder: s.worldMeta.taten === alt.L0 && s.spielZeit === alt.sz };
++                    };
+                     const E = await seite(ernte, { orte: 8, abstand: 45, ernten: 15 });
+                     const KL = await seite(klee, { paare: 8, abstand: 40, jahre: 5 });
+                     const P = await seite(faden, { breiten: [-60, -45, -20, 0, 20, 45, 60], zeiten: [-2500, -2000], fremd: 32, budgetMs: 14000 });
+@@ -6886,7 +6929,19 @@
+                     const naht = kz ? [kz.bx, kz.az + h] : null;
+                     const seite2 = naht && KL.spieler[1] < naht[1] ? -1 : 1;
+                     const pose2 = naht ? Object.assign({ ort: "wiese" }, M.amGrund(naht[0], naht[1] + seite2 * 10, 1.7, naht[0], naht[1], 0)) : { ort: "wiese" };
+-                    aus[2] = { werte: { naehrKanaele: KL.kanaele, jahre: KL.wieder ? 5 : 0, wuchsUnterschied: r4(unt) }, zeuge: { antworten: KP.length, streuung: r4(Math.max(...wv) - Math.min(...wv)), vor: r4(Math.min(...vor2)), nach: r4(unt), wiesen }, auge: await M.auge("oeko-stoffe-s2", pose2) };
++                    // die Masse der Wiese (Büschel × Höhe, `gA` des Zeugen) mit Klee gegen ohne nach den Jahren — die Größe, die das Bild
++                    // zeigt und die das Feld misst (Jena: 708 ↔ 236 g/m², das 3,0-fache; Weisser & Weigelt 2015, PANGAEA 846582)
++                    const mw = (g) => g.n * g.s;
++                    const masse = KP.length ? Math.min(...KP.map((p) => mw(p.nach.gA) / Math.max(1e-9, mw(p.ohne5.gA)))) : 0;
++                    // das Auge IM Sandkasten (oben): säen, die Jahre, das Bild, zurück — auch wenn das Auge bricht
++                    const KB = naht ? await seite(kleeBild, { ax: kz.ax, az: kz.az, jahre: 5 }) : null;
++                    let auge2;
++                    try {
++                        auge2 = await M.auge("oeko-stoffe-s2", pose2);
++                    } finally {
++                        if (KB) KB.zurueck = (await seite(kleeZurueck, {})).wieder;
++                    }
++                    aus[2] = { werte: { naehrKanaele: KL.kanaele, jahre: KL.wieder ? 5 : 0, wuchsUnterschied: r4(unt), masseFaktor: r4(masse) }, zeuge: { antworten: KP.length, streuung: r4(Math.max(...wv) - Math.min(...wv)), vor: r4(Math.min(...vor2)), nach: r4(unt), wiesen, bild: KB }, auge: auge2 };
+                     if (KL.kanaele < 2) aus[2].nicht = "N und P nicht getrennt — der Boden trägt " + KL.kanaele + " Kanal (`_bodenStoffeAt`)";
+                     const zg = { antworten: P.n, streuung: Math.round((Math.max(...P.hoehen) - Math.min(...P.hoehen)) * 10) / 10, gas: P.gas, schluessel: P.schluessel };
+                     aus[3] = { werte: { cKanaele: P.gas.length }, zeuge: zg, nicht: "kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (" + P.schluessel + " Schlüssel der Antwort, davon Stoff: " + (P.gas.join(", ") || "keiner") + ")" };

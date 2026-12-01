@@ -1,0 +1,28 @@
+Kandidat der Station leben.oeko.stoffe (meisterkarte-quelle/punkte/stationen/k2-leben.js), Sprosse #3 — Bahn klee-stickstoff
+
+Warum die Station sich ändern muss: sie trägt für #3 nur `cKanaele` (die Zahl der Stoff-Schlüssel der Antwort) und ein festes
+`nicht: "kein Kohlenstoff"`; sie misst keinen Kohlenstoff je Hektar, weil der Planet-Faden keinen trug.
+
+Was der Kandidat tut (Diff: k2-leben-s3.diff gegen punkte-maschine, Datei als Einzeldatei über die rohe Adresse geholt):
+1. Eine Seiten-Funktion `kohle`: der Planet-Faden (`planet-ort`, heute) an den Orten eines Gitters 2,5° × 7,5° zwischen 60° S und
+   60° N am Samen der Welt; je Land-Ort liest sie `kohlenstoff.pflanzeTHa` (planet-core `pflanzenKohlenstoff`) und `biom.koeppenName`
+   (der Name des Klimas kommt aus dem Faden — die Seite trägt den Planeten nicht). Tropenwald = Köppen Af, Steppe = Köppen BS
+   (BSh ∪ BSk): die Wörter der Karte als Klima-Klassen, nicht als Biom-Schwelle des Kerns.
+2. `aus[3]` liefert `werte: { cTropenwald, cSteppe }` (der Median je Klasse, t C/ha), Zeuge: antworten (Af + BS), streuung, land,
+   ms. Fehlt der Kohlenstoff an einem Land-Ort oder eine der Klassen, steht `nicht` mit der Zahl.
+3. Die Sprossen-Definition #3: `soll` als Band (rel "band") — Tropenwald [90, 250], Steppe [5,4; 12,5] t C/ha: von der Vegetation
+   der IPCC (2000, LULUCF Tafel 1 nach WBGU 1998: Tropenwald 212 Gt C auf 1,76·10⁹ ha = 120; gemäßigtes Grasland 9 Gt C auf
+   1,25·10⁹ ha = 7,2) − 25 % bis zum Wort der Karte (~200 · ~10) + 25 % — das ist die Antwort auf das `unklar` der Station („~“ ohne
+   Toleranz). `taeter`/`leser` zeigen auf planet-core `pflanzenKohlenstoff`, voxel-worker `planetOrtAuftrag` und den Satz der Reise;
+   das feste `nicht` fiel.
+
+Gemessen am Kern (Samen anazh-realm-seed, Gitter 2,5° × 7,5°, diag-planet --anker Zeile ort.kohlenstoff): Tropenwald (Af) 177,0 t C/ha
+an 50 Orten · Steppe (BS) 6,0 an 112 Orten. Der Kern vor dem Schnitt: ROT „planetOrt trägt keinen Kohlenstoff an 759 Land-Orten“.
+Die Seiten-Funktion `kohle` selbst, gefahren in der echten Seite (Werkbank, Faden `planet-ort`): land 759 · ohne 0 · Af 50 · BS 112 ·
+cTropenwald 177,01 · cSteppe 5,99 t C/ha · 1,0 s — bit-gleich mit der Linse, beide Werte im Band.
+
+Ehrlich offen: Savanne (Aw) liegt bei 70–104 t C/ha gegen IPCC 29, Tundra (ET) bei 19–38 gegen 6,3 — der Anteil des Walds
+(`pflanzenDeckung`) liest den Jahres-Niederschlag gegen die PET, nicht die Trockenzeit; der Boden-Kohlenstoff ist nicht gerechnet.
+
+VORHERSAGE AM GELANDETEN KOPF (Regel 29.11. 22:17): mit Kopf 4 (2b64af5e auf main a14fef7d) cTropenwald 177,0 · cSteppe 6,0
+t C/ha (antworten Af 50 + BS 112, land 759, ohne 0); am main a14fef7d ohne Kopf 4: `nicht` „planetOrt trägt keinen Kohlenstoff“.

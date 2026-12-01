@@ -1,0 +1,24 @@
+STATIONS-KANDIDAT leben.oeko.stoffe#2 — das Bild IM Sandkasten (Bahn klee-stickstoff, 30.11., auf Wort 03:46)
+Diff: k2-leben-s2-bild.diff gegen pm a633874f (meisterkarte-quelle/punkte/stationen/k2-leben.js, die gesetzte Station).
+Pose ungesehen: die gesetzte Pose des Machers (Naht, 10 m, 1,7 m) bleibt Byte für Byte; ich fasse sie nicht an.
+
+(a) DAS BILD NACH DEN 5 JAHREN. Täter: `klee` stellt Taten und Uhr in `finally` zurück, das Auge schoss danach — im Bild kein Klee.
+Schnitt: zwei Seiten neben `klee` (die Messung bleibt unverändert): `kleeBild` sät den Klee in Zelle A des Paars der Pose, stellt die
+Uhr um 5 Spieljahre weiter (dieselbe Rechnung wie `klee`), lässt die Nah-Wiese über A und ihrer Nachbarin B neu wachsen
+(`_nahRingNeuIn` über A ∪ B) und hält den Stand in `globalThis.__kleeBild`; `_scheduleEditSave` ruht, gespeichert wird nichts. Das
+Auge schießt in diesem Stand (A links/rechts der Naht mit Klee, B ohne: das Bildpaar in EINEM Bild an derselben Pose); `kleeZurueck`
+stellt in `finally` Taten, Uhr, Sukzession und Wiese zurück — auch wenn das Auge bricht. Der Zeuge trägt `bild` (A, B, neu, zurueck).
+Gemessen in der Werkbank (Kopf 6 38f3ddee, Mess-Wiese, Paar der Pose ax −336 / az −1056, die Seiten als Kopie): im Sandkasten
+A 485 Büschel, Höhe 3,138 · B 486 Büschel, Höhe 1,038 (das 3,02-fache), 22 Kacheln neu gewachsen; danach Taten und Uhr wieder
+(`wieder` true, dieselbe Liste, dieselbe Uhr). Das Bild selbst ungesehen (Cloud: der GPU-Prozess stürzt).
+
+(b) DIE ZAHL, DIE DAS AUGE TRÄGT. Feld: Jena-Wiese im 5. Jahr ungedüngt mit Leguminosen 708 g/m²·a gegen 236 ohne — das 3,0-fache
+(Weisser & Weigelt 2015, PANGAEA doi:10.1594/PANGAEA.846582), Band über die Pflanzungen 1,6–3,3. Die Station liest mit
+`wuchsUnterschied` (0,05 am main, 0,124 mit Kopf 6) die RATE der Narbe (`_wuchsAt`), nicht die Masse, die steht: eine zu schwache
+Größe. Neu im Diff: `masseFaktor` = min über die Paare von (Büschel × Höhe) mit Klee ÷ ohne aus dem schon gelieferten Zeugen `wiesen`.
+Vorhersage: am main 9551b2fb (ohne Kopf 5/6) ≈ 1,4 (Kopf 3: Höhe 1,06 → 1,48); mit Kopf 6 2,65 (Paare 2,65–3,25, Median 2,97).
+Vorschlag eines Solls (dein Akt, nicht im Diff): masseFaktor ≥ 1,6 (unterer Rand des Jena-Bands).
+Sehschwelle: eine Quelle für die eben merkliche Höhe einer Wiese im Bild fand ich nicht (die Weber-Brüche der Länge hängen an der
+Aufgabe); der Unterschied der Höhe im Sandkasten ist das 3,02-fache, kein Schwellen-Fall. Ehrlich: das Gesetz legt die ganze
+Mehr-Masse in die Höhe (die geschlossene Wiese wird nicht dichter) — die Wiese mit Klee steht dreimal so hoch; ob das Feld die
+Masse in Höhe oder Dichte trägt, ist ungemessen.
