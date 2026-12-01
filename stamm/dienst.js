@@ -2268,6 +2268,9 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     gelaende: "__gelaendeCore",
     // leben-erbe — das Gesetz des Lebens (leben-core.js): Erbe, Leib über das Alter, Auslese nach dem Leib, Adresse.
     leben: "__lebenCore",
+    // koerper-kern-1 Kopf 2 — das Buch des Tages (tageslauf-core.js): die Tafel des Tags je Jahr und Region (der Wirt reicht sie
+    // als `orte.tag` an koerper `_tagesFrei`).
+    tageslauf: "__tageslaufCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

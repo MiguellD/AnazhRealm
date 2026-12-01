@@ -98,6 +98,22 @@ EIN SATZ AN DEN KOORDINATOR: geist.tag#2 misst die Stadt eines Jahrs zwischen 88
 trägt jede Stadt die Arbeit ihres Jahrs (mitteleuropa 1870: 4,96 h je Kopf ↔ ATUS 3,32); grün liest die Sprosse nur an einer
 Referenz der Epoche (wie S5) oder einer Stadt der Gegenwart.
 
+WIP 9 — der Anschluss und der Abschied: der Wirt reicht jedem Bewohner die Tafel seiner Siedlung (`_bewohnerListe`:
+`AnazhRealm.Gesetz("tageslauf:tafel")(plan.jahr, plan.region)` → `orte.tag`, `GESETZ_KERNE.tageslauf`); koerper `_tagesFrei` liest
+daraus den Ruhetag (`ruhetag`) und je Tätigkeit Anteil und Stunden (`kat`); ohne Tafel bricht der Tag beim Namen. Abschied: in
+`TAGES_GESETZ` fallen `woche.tage`/`woche.ruhe` und jede Zahl `anteil`/`h` der Tafel `frei` (Absenz:
+in der Tafel `TAGES_GESETZ.frei` 0 Felder `anteil`/`h` — vorher 10 + 10; sie trägt nur noch Kategorie, Stunde, Akt, Ort). Konsum IM SPIEL
+(Dorf der Probe, Same 7, nH 8 → Jahr 1238, mediterran, 15 Menschen ab 15 J, 7 Tage der Welt-Uhr, `_bewohnerKette` je
+Viertelstunde, ohne Weg): Tafel am Bewohner — → „1238 mediterran"; die Woche 5 + 2 → 6 + 1 (ILO C001), Werk je Kopf und Tag
+7,93 → 8,72 h; 02 Haushalt 0,41 → 1,07 h · 03 Pflege 0,08 → 0,32 · 16 Post 0 → 0,10 · 08 Dienste 0 → 0,06; belegt 11 → 13 von 17;
+Σ|Δ| gegen ATUS 2023 10,22 → 9,89 h. Vom Buch fließen 10 der 17 Zeilen (02 03 04 08 09 11 13 14 15 16) und der Ruhetag; nicht
+`arbeit.tagH` (die Länge des Werks trägt die Rolle), 05 als Anteil (OFFEN `erwerb`: ATUS 2025 Table 4, 80,5 % der Erwerbstätigen
+am Werktag), 06 (kein Akt, OFFEN `bildung`). Linsen: gate:koerper-kern GRÜN (+ Selbsttest), gate:sippen-wirt GRÜN, gate:webgl-probe
+GRÜN, gate:studio-vertrag GRÜN, Prüfbühne GRÜN; gate:mensch-zuege ROT 0,95/0,92 → 0,90/0,79.
+EIN SATZ AN DEN KOORDINATOR (fester Apparat): gate:mensch-zuege liest den Zug am Abend des Tags 0 ohne Pflicht (Soll 0,95/0,92) —
+mit den Pflichten des Werktags aus dem Buch (ATUS 2025 A-2A; Erwerbstätige tragen sie ebenso, Table 8B: Haushalt 1,62–1,71 h je
+Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse liest 0,90/0,79 — sie misst den Zug in der Muße.
+
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔

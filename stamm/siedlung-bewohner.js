@@ -1283,6 +1283,9 @@ class AnazhRealm_siedlung_bewohner {
         for (const P of zuerst) P.platz = yield* platzStand(P.g);
         for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzStand(P.g);
         yield* anschliessen();
+        // DAS BUCH DES TAGES (tageslauf-core `tafel`, koerper-kern-1 Kopf 2): die Tafel des Jahrs und der Region der Siedlung —
+        // jeder ihrer Bewohner trägt sie als `orte.tag`, koerper `_tagesFrei` liest daraus Ruhetag, Anteil und Stunden des Tags
+        const tafel = AnazhRealm.Gesetz("tageslauf:tafel")(plan.jahr, plan.region);
         for (const { sl, si, k, g, rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
             yield;
             const same = Math.floor(g.axis("tag") * 4294967296) >>> 0;
@@ -1322,7 +1325,7 @@ class AnazhRealm_siedlung_bewohner {
             const satz = {
                     sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, rente: !!bind.rente, kost: bind.kost >= 0 ? orte[bind.kost].slot : null, streife: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, rente: !!bind.rente, kost: bind.kost >= 0 ? orte[bind.kost].slot : null, streife: null, tag: tafel },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
