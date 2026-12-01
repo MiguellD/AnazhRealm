@@ -23,6 +23,7 @@ Gemessen: die Akten der Stationen am c14ec95b (GTX 1060, Zweig `punkte-maschine`
 ## Gemessen (vorher → nachher)
 
 - Namen am Werk über die Berufe der Handlung (L9, `_bewohnerGemuet` um „arbeit“): 1 → 16 Namen, 16 Profile; an der Station c14ec95b 7 Haltungen.
+- GPU-Probe am Vorprüf-Kopf 1 (763824ba, gtx1050-desktop, 1.12. 10:55): GRÜN in 815 s — gate:koerper-kern 349 s · gate:mensch-zuege 54 s · gate:sippen-wirt 145 s · gate:webgl-probe 111 s.
 - Lebenslauf über 6 000 Sätze (L8): Wunde Hof 0 → 23,0 % (n 300, Band 19,4 ± 6,9 %), Werk 0 → 5,1 %, Ersatzglied 0 → 0,53 % (Band 0,53 %), Last 0 → 1 200 von 1 200 Einkäufen; 1 286 von 1 286 Leibern mit Zustand gehen in ihrem Band, langsamer und in ihrem Namen.
 - Tempo bei 1,30 m/s gesund: krank 1,11 · Last 0,90 · Hinken 1,14 · Ersatzglied 1,20 m/s.
 
