@@ -1,5 +1,14 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 1.12. 23:09 — Automat: ROT an Kopf 3 (de7aec75), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ K6 Leser an der Stufen-Naht: 5 von 21541 Punkten, an denen ein Netz zeichnet, antworten null (je Stufen Eigner·x·z·Diagonale {"0110":5}, zuerst -41.95|-42.6 (Stufen 0110, 1.25 m quer, 0.6 m längs)) — Täter: der Leser nimmt die Ecke nicht von der Karte, die sie trägt, oder führt die Zelle nicht über den Riss der Netze (_bodenSichtAt, _bodenKarteEcke)`
+- `❌ gate:koerper-stand ROT (1)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 13/18: ROT — „Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage)“`
+
 ## 1.12. 22:49 — Automat: ROT an Kopf 3 (de7aec75), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 142985018978. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
