@@ -3149,7 +3149,9 @@ function schlossNehmen(o, nr) {
         fs.rmSync(los, { force: true });
         const warte = 'const fs = require("fs"); const [los, p] = process.argv.slice(1); setInterval(() => { let da = true; ' +
             'try { process.kill(Number(p), 0); } catch (e) { da = e.code === "EPERM"; } if (fs.existsSync(los) || !da) process.exit(0); }, 500);';
-        const env = { ...process.env, GPU_LAUF_ART: "zeit", GPU_LAUF_PLAETZE: "1", GPU_LAUF_MAX_S: String(SITZUNG_MAX_S) };
+        // GPU_HUNGER_HALT_S (gpu-schloss.sh, die Hunger-Regel): die Sitzung hält das Schloss gegen einen wartenden CI-Job höchstens bis zur
+        // nächsten Proben-Grenze (ciWartetJetzt gibt es dort ab), nie SITZUNG_MAX_S — so wird auch sie nach GPU_HUNGER_S hungrig
+        const env = { ...process.env, GPU_LAUF_ART: "zeit", GPU_LAUF_PLAETZE: "1", GPU_LAUF_MAX_S: String(SITZUNG_MAX_S), GPU_HUNGER_HALT_S: "1080" };
         delete env.NODE_OPTIONS;
         const kind = spawn(o.bash, [o.gpuLauf, o.name || schlossName(o.geraet + "-sitzung"), process.execPath, "-e", warte, los, String(process.pid)],
             { cwd: o.baum, env, windowsHide: true, detached: process.platform !== "win32" });
@@ -7738,7 +7740,17 @@ async function selbsttest(o = {}) {
                 new RegExp("VERWAIST: Halter 'probe-tot' \\(Halter pid=" + tot + " lebt nicht\\) tot — Schloss übernommen von 'probe-T'").test(w.err),
                 "Exit " + c + " nach " + ms + " ms · " + vl(w)];
         })();
-        for (const [name, ok, was] of await Promise.all([planFall, zeitFall, einFall, ciFall, vertreterFall, nachtFall, vorrangFall, waiseCiFall, haeltCiFall, totFall])) pruef(name, ok, was);
+        // (k) DIE HUNGER-REGEL (1.12.: Hand-Läufe mit Vorrang-Eintrag warteten > 45 min hinter lückenlosen CI-Proben): der Selbsttest von
+        // gpu-schloss.sh neben GPU_LAUF (zehn Fälle a–f an eigenem Schloss, die Mutanten „Hunger ohne Grenze“ und „Hunger wirkungslos“ ROT)
+        const hungerFall = new Promise((ok) => {
+            const k = spawn(findeBash(), [fw(path.join(path.dirname(wz), "gpu-schloss.sh")), "--selbsttest"], { windowsHide: true });
+            let err = "";
+            k.stderr.setEncoding("utf8");
+            k.stderr.on("data", (d) => (err += d));
+            k.on("close", (c) => ok(["SCHLOSS DIE HUNGER-REGEL: wer GPU_HUNGER_S am Vorrang wartet, nimmt die Lücke vor dem CI-Job — nie in der Nachtruhe, nur der Älteste, Wechsel 1 : 1 mit der CI",
+                c === 0 && /HUNGER-REGEL GRÜN/.test(err), "Exit " + c + " · " + err.trim().split(/\r?\n/).filter((z) => /ROT|HUNGER-REGEL/.test(z)).join(" | ")]));
+        });
+        for (const [name, ok, was] of await Promise.all([planFall, zeitFall, einFall, ciFall, vertreterFall, nachtFall, vorrangFall, waiseCiFall, haeltCiFall, totFall, hungerFall])) pruef(name, ok, was);
     } else pruef("BAHNEN Platz-Schloss", false, "keine Git-bash");
     // (4) Glob
     const gl = [["stamm/kreatur-leben.js", ["stamm/kreatur-*.js"], true], ["stamm/x/kreatur-a.js", ["stamm/kreatur-*.js"], false],
