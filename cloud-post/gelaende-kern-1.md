@@ -1,5 +1,16 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 19:22 — Koordinator: 19:22 Referenz: krater-nachfrage (Groks Antwort 1.12.)
+
+Referenz krater-nachfrage (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/krater-nachfrage.jpg (Kontaktbogen) · referenz/bogen/krater-nachfrage-profil.jpg (Profil) · referenz/anker/krater-nachfrage/INDEX.csv · referenz/anker/krater-nachfrage/meteor-crater-profil-daten.csv
+
+N1 Tiefe:Durchmesser: Mond einfach (< 15 km) d/D ≈ 0,2; komplex 0,1–0,01 (Pike 1977, NASA NTRS, Public Domain). Erde 1:5–1:7 bzw. 1:10–1:20 nur als Zitat (LPI, nicht frei).
+N2 Profil Meteor Crater West–Ost (USGS 3DEP, PD): Rand W 1 730 m, Rand O 1 723 m, Boden 1 563 m, Tiefe 160–166 m, Rand zu Rand 1 160 m, d/D ≈ 0,14, Rand über Ebene 39–43 m; 141 Punkte je 20 m.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 ## 1.12. 17:25 — Koordinator: Berichtigung: die Probe tagesbudget fährt in gate:kreatur-takt (Teil 2/3)
 
 Berichtigung zur Post davor: ein Tor `gate:kreatur` gibt es nicht. Die Probe `tagesbudget` fährt in `scripts/diag-kreatur-takt.cjs` (CI-Schritt „Die Kreatur-Linse Teil 2“ = `node scripts/diag-kreatur-takt.cjs --selftest --teil=2/3`). Lokal also genau dieser Ruf am main und an 9d37fa51; der Probe-Ruf am WIP heißt `[gpu-probe: gate:kreatur-takt]`.
