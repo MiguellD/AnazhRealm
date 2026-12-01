@@ -61,8 +61,6 @@ const { hauptLauf, wandEnde, stammLib, ROOT } = require("./lib/welt-boot.cjs");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
 const PC = globalThis.__phytoCore;
-// die Wuchsformen, die nur der Merkmalsraum trägt (phyto-core `artAusSaat`) — (W) baut je Form ihre erste Saat
-const FORMEN_DER_SAAT = ["climber", "succulent", "moss"];
 // die Oktave der Blatt-Farbe, wie die Welt sie trägt (die Klasse geladen, nie ihr Text; D3c)
 const OKTAVE = stammLib.ladeKlasse(ROOT).AnazhRealm.BLATT_FARBE_OKTAVE;
 const PORT = Number(process.env.PFLANZEN_PORT || 4548);
@@ -476,7 +474,7 @@ const KRONE_WEG_MAX = 0.05;
 // jede Ecke über ihren Anker (aCenter, ±1e-3) Blatt und Partie zu und peilt gegen die Kasten-Mitte IHRER Partie.
 function partienDerKrone(f, pre, sk) {
     const P = pre && pre.kind === "tree" ? Object.assign(PC.treeParams(pre.s, f.seed, f.lod, pre, sk), f.ov) : null;
-    if (!PC.kronenPartienTraeger(P)) return null; // das EINE Prädikat des Bauers (phyto-core): wer verzweigt, trägt Partien
+    if (!P || P.conifer || (P.trop || 0) >= 0.55) return null;
     const n = PC.growSkeleton({ ...P, leafBudget: 20000 }, PC.mulberry32(Math.floor(f.seed) >>> 0));
     const partie = PC.kronenPartien(n.runMeta), L = n.leaves.slice().sort((a, b) => a.pos[0] - b.pos[0]); // prettier-ignore
     const suche = (c, i) => {
@@ -1186,15 +1184,6 @@ hauptLauf(async () => {
         // (T) jede gelieferte Gras-Stufe, beide Gestalten der Nah-Wiese
         for (const p of Object.keys(buch).filter((x) => art(x) === "grass"))
             for (const l of rc.lod.kindStages.grass) for (const s of [1, 2]) await fall(p, l, s);
-        // (W) DIE WUCHSFORMEN AUS DER SAAT (Kopf 16): Kletterer · Sukkulente · Moos leben nur im Merkmalsraum — je Form die erste
-        // Saat ihrer Art (dieselbe Wahl wie gate:sippen-wirt), jede gelieferte Stufe; ihr Laub geht durch dieselbe Naht der Krone
-        for (const kind of FORMEN_DER_SAAT) {
-            let n = 0;
-            while (n < 4096 && PC.artAusSaat(n).pre.kind !== kind) n++;
-            if (n === 4096) throw new Error(`(W) keine Saat unter 4096 trägt die Form ${kind}`);
-            buch["saat:" + n] = PC.artAusSaat(n).pre;
-            for (const l of rc.lod.kindStages[kind].filter((x) => x <= 1)) await fall("saat:" + n, l, 1);
-        }
     });
     const pl = rc.placement || {};
     // Die Welt-Skala der Art: placement.scale, der Wald-Zusatzfaktor treeScaleMul NUR für Bäume (foundry-core).
@@ -1234,7 +1223,7 @@ hauptLauf(async () => {
             u.v.push(...halmUrteil(k, f.T.find((x) => x.kind === "grass"), rc, f.lod, skala(f.presetId)));
             if (f.lod === 1) narbeL1.push(Math.max(...f.T.find((x) => x.kind === "grass").uv.filter((_, i) => i % 2)));
         }
-        if (kind === "tree" || kind === "shrub" || FORMEN_DER_SAAT.includes(kind)) {
+        if (kind === "tree" || kind === "shrub") {
             const kv = kroneUrteil(k, f.T, true, partienDerKrone(f, buch[f.presetId], skala(f.presetId)));
             u.v.push(...kv.v);
             Object.assign(u.m, kv.m);

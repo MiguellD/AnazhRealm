@@ -2068,10 +2068,10 @@ class AnazhRealm_vegetation_baum {
     _istNatur(e) {
         if (!e || typeof e.type !== "string") return false;
         if (this._naturArt(e)) return true;
-        const artVon =
-            AnazhRealm.Gesetz("terrain:PHYTO_ART", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+        const tab =
+            AnazhRealm.Gesetz("terrain:PHYTO_PRESETS", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
         const pr = this._foundryPresetForEntry(e);
-        return !!(pr && artVon(pr));
+        return !!(pr && Object.prototype.hasOwnProperty.call(tab, pr));
     }
 
     // DER EINE GRUNDRISS-LESER (siedlung.K3): die Fläche, auf der ein Bau steht — halbe Maße und Mitte, bau-lokal {ex, ez, ox,
@@ -2176,6 +2176,13 @@ class AnazhRealm_vegetation_baum {
             }
         }
         if (art !== undefined) {
+            // DAS FUNDAMENT AUS DEM GESETZBUCH DES BAUPLANS (`gesetzbuch` · `grund`, die Mühle: fachwerk `muehleSubstanz`) — die
+            // Teile am Grund, nie was im Bett des Laufs steht (das Rad); ohne Rezept im Buch spricht der Bauplan selbst
+            const bpA = this.state.blueprints && this.state.blueprints[art];
+            if (bpA && bpA.gesetzbuch && bpA.grund) {
+                const [G, k] = [bpA.grund, Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1];
+                return { ex: G.ex * k, ez: G.ez * k, ox: G.ox * k, oz: G.oz * k, tuer: null };
+            }
             const g = this._grundrissGesetz(art);
             if (!g) return null;
             const { preset, pre, rec } = g;
@@ -2813,8 +2820,17 @@ class AnazhRealm_vegetation_baum {
             }
             // die Leerlauf-Bewegung in Sekunden der Bild-Uhr (w28-welt-uhr): bis hier las sie den rAF-Stempel ÷ 1000 — Rad, Segel und
             // Wirbel drehten sich tausendfach verlangsamt, sie standen
+            // DAS RAD DER ARCHITEKTUR DREHT SEIN TRIEB (energie#2): der Winkel aus Wind oder Abfluss am Ort (`_muehleWinkel`; die
+            // Rad-Rolle liest die Phase × 1,6) — die Mühle steht in der Flaute
             if (entry.mesh.userData._idleMotion) {
-                this._animateCompoundMotion(entry.mesh, entry.mesh.userData._idleMotion, currentTime, 0, false);
+                const winkel = this._muehleWinkel(entry, entry.mesh.userData._idleMotion, currentTime);
+                this._animateCompoundMotion(
+                    entry.mesh,
+                    entry.mesh.userData._idleMotion,
+                    currentTime,
+                    winkel / 1.6,
+                    false
+                );
             }
         }
     }

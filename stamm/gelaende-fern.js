@@ -861,15 +861,16 @@ class AnazhRealm_gelaende_fern {
     // und ob sie eine Nadel-Krone ist. Eine Art ohne Welt-Maß trägt keine Kamm-Krone (sie fehlt der Tafel).
     _kammKroneArten() {
         const pc = globalThis.__phytoCore;
+        const B = pc.BESTAND;
         const out = {};
         const arten = new Set(Object.keys(AnazhRealm.FOREST.crown));
-        // die Auto-Arten unter ihrem Wirts-Namen (`species`; bis landmarken-9 las der Leser `name`, das die Liste nicht trägt —
-        // jede Auto-Art fehlte dem fernen Wald); die Arten aus der Saat zeichnet der Faden aus ihrem Gesetz (`forestKammArtVon`)
-        for (const x of this._forestExtraSpecies() || []) if (x && x.species) arten.add(x.species);
+        for (const x of this._forestExtraSpecies() || []) if (x && x.name) arten.add(x.name);
         for (const sp of arten) {
             const a = this._phytoArt(sp);
-            const k = a && pc.forestKammArt(a.rec);
-            if (k) out[sp] = k;
+            const d = a && pc.artPhaenotyp(a.rec.s, a.rec);
+            if (!d || !(d.hoeheM > 0) || d.kind !== "tree") continue;
+            const bestand = pc.bestandArt(d);
+            out[sp] = { h: d.hoeheM, ansatz: bestand ? 1 - B.krone : d.crownBase || 0, nadel: !!d.conifer };
         }
         return out;
     }
@@ -1760,7 +1761,7 @@ class AnazhRealm_gelaende_fern {
     _fernWasserBlickNode(_T) {
         this._ensureHydroSurfaceMaterial();
         const U = this.state.hydroSurfaceUniforms;
-        if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll)
+        if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll || !U.eisSchnee)
             throw new Error("Fern-Ring: der Blick des Wassers braucht den Wasser-Stoff (hydroSurfaceUniforms)");
         const WG =
             AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
@@ -1779,6 +1780,7 @@ class AnazhRealm_gelaende_fern {
             sunDir: U.sunDir,
             light: U.light,
             eis: this._eisDeckung(_T, U, _T.positionWorld.y, _T.float(AnazhRealm.FAR_WATER.depth)),
+            eisSchnee: this._eisSchneeDeckung(_T, U, _T.positionWorld.y),
         }).eigen;
     }
     // Der Wasser-Körper R∞ des Gesetzes für die CPU-Leser der Ferne (`_wasserKoerper`, EINE Formel mit dem Wasser-Stoff): das

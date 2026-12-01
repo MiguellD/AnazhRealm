@@ -255,7 +255,7 @@ class AnazhRealm_siedlung_wege {
         if (!st.voxelChunks) return false;
         const wk = st.wegeKarte;
         let krone = wk ? wk.kronenRandMax / AnazhRealm.LAUB_STREU.rand : 0;
-        krone = Math.max(krone, globalThis.__phytoCore.forestKroneMax(AnazhRealm.FOREST)); // die größte Krone des Walds (Tafel und Saat)
+        for (const r of Object.values(AnazhRealm.FOREST.crown)) if (r > krone) krone = r;
         const a = AnazhRealm._kronenReich(krone);
         const { span } = this._voxelChunkConfig();
         for (let cz = Math.floor((z0 - a) / span); cz <= Math.floor((z1 + a) / span); cz++)
@@ -280,7 +280,7 @@ class AnazhRealm_siedlung_wege {
     // Skala`, eine Auto-Art des Buchs ohne Kronen-Eintrag 4 m × Skala; null für alles, was kein Wald-Baum ist.
     _kronenRadiusFuer(type, scale) {
         const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-        const kc = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, type); // die Krone der Art (Tafel oder Saat)
+        const kc = AnazhRealm.FOREST.crown[type];
         if (kc) return kc * s;
         for (const e of this._forestExtraSpecies()) if (e.species === type) return 4.0 * s;
         return null;

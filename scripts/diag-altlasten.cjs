@@ -888,9 +888,11 @@ function checkAliasArten(core) {
 // AnazhRealm.STREU_NAMEN, stamm/studio-bruecke.js) zeichnet die Studio-Art ihres Namens — keine Gattung leiht die Gestalt einer
 // fremden (bis landmarken-9 Kiefer → fichte, Erle → weide, Zypresse → tanne: im Blind-Test 4 von 7 Kiefern als Tanne). Die
 // Wand nennt die Art und die geliehene Gestalt; OFFEN steht nur, was hier mit Grund steht — und fällt, sobald es heilt.
-// (landmarken-9, leben.pflanzen.arten#2: die Zypresse wächst als fastigiate Konifere, foundry-core `emitSaeule`, die Palme als
-// Monokotyle, `emitPalme` — beide Gesetze der Wuchsform im EINEN Merkmalsraum, phyto-core `artAusSaat`; keine Zeile steht offen.)
-const GATTUNG_OFFEN = Object.freeze({});
+const GATTUNG_OFFEN = Object.freeze({
+    zypresse:
+        "tanne — die Säule (Krone 1,35 m auf 18 m, Mantel t^0,18) wuchs als eigene Art, ihre L1 deckte 0,61–0,64 der L0 (Band 0,8): die Wedel-Karte misst ihre Breite zur Mitte des Stücks (foundry-core __wedelBreiten), das lange L1-Stück am kurzen Säulen-Ast wird zum Strich; der Schnitt an der Spanne hebt alle Koniferen (Fichte L1 1,21 ihres Bilds, Kiefer 19 Lagen > 16) — eine Eichung aller Koniferen",
+    palme: "weide — der Wuchs der Monokotyle (Stamm ohne Verzweigung, Wedel-Rosette) hat kein Gesetz in phyto-core growSkeleton",
+});
 // `gestalten`: je Art `baum_<g>` die Gestalt, die der EINE Leser des Platzier-Pfads zeichnet (`_foundryPresetFor`, die Klasse im vm) —
 // die Wand liest das Spiel, nie seinen Text (gate:source-probes); der Selbsttest reicht die Täter-Tafel.
 function gattungsGestalten() {
@@ -902,14 +904,14 @@ function gattungsGestalten() {
             .map((k) => [k.slice(5), leser(k)])
     );
 }
-function checkGattungGestalt(gestalten, offen = GATTUNG_OFFEN) {
+function checkGattungGestalt(gestalten) {
     const e = [];
     for (const [g, gestalt] of Object.entries(gestalten)) {
-        if (offen[g]) {
+        if (GATTUNG_OFFEN[g]) {
             if (gestalt === g) e.push(`Gattungs-Wand: baum_${g} trägt seine Gestalt — die OFFEN-Zeile „${g}“ fällt (GATTUNG_OFFEN)`);
         } else if (gestalt !== g) e.push(`Gattungs-Wand: baum_${g} zeichnet die Gestalt „${gestalt}“ — die Gattung leiht eine fremde (STREU_NAMEN)`);
     }
-    for (const g of Object.keys(offen))
+    for (const g of Object.keys(GATTUNG_OFFEN))
         if (!(g in gestalten)) e.push(`Gattungs-Wand: die OFFEN-Zeile „${g}“ hat keine Art baum_${g} in STREU_NAMEN (GATTUNG_OFFEN)`);
     if (!Object.keys(gestalten).length) e.push("Gattungs-Wand: keine Art baum_<g> in AnazhRealm.STREU_NAMEN (die Wand sieht nichts)");
     return e;
@@ -3987,25 +3989,21 @@ function main() {
                 ? "✅ SELBST-TEST: die Alias-Wand feuert (der Mammut als Buche erkannt)"
                 : "❌ SELBST-TEST: die Alias-Wand feuert nicht"
         );
-        // Die Gattungs-Wand muss feuern: die Kiefer wieder als Fichte und die Palme als Weide (der Stand vor arten#2) beim Namen,
-        // eine OFFEN-Zeile über einer geheilten Gattung als stale.
+        // Die Gattungs-Wand muss feuern: die Kiefer wieder als Fichte (beim Namen), die geheilte Palme als stale OFFEN-Zeile.
         const gestalten = gattungsGestalten();
         const gattungHeil = checkGattungGestalt(gestalten);
         const kieferFichte = checkGattungGestalt({ ...gestalten, kiefer: "fichte" });
-        const palmeWeide = checkGattungGestalt({ ...gestalten, palme: "weide" });
-        const palmeHeil = checkGattungGestalt(gestalten, { palme: "weide — die Mutante der Wand" });
+        const palmeHeil = checkGattungGestalt({ ...gestalten, palme: "palme" });
         const gattungFeuert =
             gattungHeil.length === 0 &&
             kieferFichte.length === 1 &&
             /baum_kiefer zeichnet die Gestalt „fichte“/.test(kieferFichte[0]) &&
-            palmeWeide.length === 1 &&
-            /baum_palme zeichnet die Gestalt „weide“/.test(palmeWeide[0]) &&
             palmeHeil.length === 1 &&
             /OFFEN-Zeile „palme“ fällt/.test(palmeHeil[0]);
         console.log(
             gattungFeuert
-                ? "✅ SELBST-TEST: die Gattungs-Wand feuert (die Kiefer als Fichte, die Palme als Weide beim Namen, eine OFFEN-Zeile über der geheilten Palme als stale)"
-                : "❌ SELBST-TEST: die Gattungs-Wand feuert nicht " + JSON.stringify({ gattungHeil, kieferFichte, palmeWeide, palmeHeil })
+                ? "✅ SELBST-TEST: die Gattungs-Wand feuert (die Kiefer als Fichte beim Namen, die geheilte Palme als stale OFFEN-Zeile)"
+                : "❌ SELBST-TEST: die Gattungs-Wand feuert nicht " + JSON.stringify({ gattungHeil, kieferFichte, palmeHeil })
         );
         // Die Zwillings-Wand muss feuern (K09a, Prüfung 1): die kontinentale Basis in der Schreibweise der Farb-Pfade
         // (`(x + _wpX) * 0.00014 + 7.2`), die Massiv-Maske im Stamm und eine Linse mit eigener Tarn-Mulde — je beim Namen

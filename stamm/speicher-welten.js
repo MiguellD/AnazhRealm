@@ -757,8 +757,7 @@ class AnazhRealm_speicher_welten {
         const id = bp && bp._foundryAutoSpecies;
         const rec = typeof id === "string" && this._foundry && this._foundry.recipes ? this._foundry.recipes[id] : null;
         const pol = rec && AnazhRealm.KIND_POLICY[rec.kind];
-        // die gewachsene Art trägt ihren Namen in `_grownSpecies` (der Name des Bauplans bleibt der des Spenders, `_autoArtGeburt`)
-        if (!pol || pol.prefix + id !== (pol.grown ? bp._grownSpecies : bp.name)) return null;
+        if (!pol || pol.grown || pol.prefix + id !== bp.name) return null;
         return bauen ? this._autoArtGeburt(id, rec, pol) : true;
     }
 

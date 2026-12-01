@@ -1387,9 +1387,10 @@ class AnazhRealm_gelaende_kollision {
     _felsBlockerParts(entry) {
         if (!entry || typeof entry.type !== "string" || !this._foundryEnabled()) return null;
         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-        if (!tc || !tc.PHYTO_ART) return null;
+        const tab = tc && tc.PHYTO_PRESETS;
+        if (!tab) return null;
         const preset = this._foundryPresetForEntry(entry);
-        const rec = preset ? tc.PHYTO_ART(preset) : null;
+        const rec = preset ? tab[preset] : null;
         if (!rec || rec.kind !== "rock") return null;
         // DIE HÜLLE SEINER GESTALT (Leben-Schau 2): das Studio zeichnet je Samen EINE von V Gestalten (`_foundryVariantFor`),
         // die Tafel trägt je Gestalt ihre gemessene Hülle [x0, x1, y1, z0, z1] im Vorlagen-Raum. V liest der Blocker aus dem

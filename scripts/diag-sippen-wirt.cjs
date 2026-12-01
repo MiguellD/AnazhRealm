@@ -34,17 +34,6 @@ hauptLauf(async () => {
         res.kinds = Object.keys(L.budget).filter((k) => k !== "gestalten");
         const tris = (geo) => (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3);
         const ofenArten = { kreatur: true, koerper: true };
-        // DIE WUCHSFORMEN AUS DER SAAT (Kopf 16): eine Art mit Budget-Zeile, die keine Zeile des Buchs trägt (Kletterer, Sukkulente,
-        // Moos leben nur im Merkmalsraum), fragt das Buch nach ihrer ersten Art aus der Saat — die Tür des Wirts (`_artDerSaat`)
-        // trägt sie ein, gemessen wird sie wie jede Art
-        for (const kind of res.kinds) {
-            if (ofenArten[kind] || Object.values(f.recipes).some((x) => x && x.kind === kind)) continue;
-            for (let n = 0; n < 4096; n++)
-                if (PC.artAusSaat(n).pre.kind === kind) {
-                    r._artDerSaat("saat:" + n);
-                    break;
-                }
-        }
 
         // ===== F: der Flatten — Gesetz gegen die Leaves des Wirts =====
         const flatMessen = async (preset, lod) => {

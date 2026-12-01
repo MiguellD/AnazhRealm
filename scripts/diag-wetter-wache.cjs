@@ -392,8 +392,7 @@ function kalenderProbe(o) {
 // die Laub-Fläche (Stoff foliage · foliageTex) je Typ des Jahrs, gewogen mit der Präsenz, die die Welt im Winter ihres Kalenders
 // trägt (`uLaubPraesenz` nach `_tickSeason`: x Laub, y Blüte, jede andere Ecke steht ganz): die Deckung des Winters = Σ Fläche ×
 // Präsenz² ÷ Fläche des Sommers. Eine Laub-Art über `JAHR_LAUB_DECKUNG` ist ROT beim Namen („Laubkrone sommergrün bei Jahr im
-// Winter"); die immergrüne Art (der Phänotyp der Art, phyto-core `artImmergruen`: Nadel und Monokotyle)
-// steht und tönt nicht — fällt sie, ist sie ROT. Bis
+// Winter"); die Nadel (der Phänotyp der Art, `artPhaenotyp().conifer`) steht und tönt nicht — fällt sie, ist sie ROT. Bis
 // saison-am-laub stand die Blume ROT: ihre L2 (die Kugel der Blütenfarbe, Typ 0) deckte im Winter 100 %, L0/L1 7–9 % (der Korb).
 const JAHR_LAUB_DECKUNG = 0.05;
 function jahrLaubRot(J) {
@@ -536,7 +535,7 @@ async function jahrLaubArten(praesenz) {
         const out = [];
         for (const [id, rec] of Object.entries(T)) {
             if (!(rec && ["tree", "shrub", "flower", "fern"].includes(rec.kind))) continue;
-            const nadel = !!(rec.s && PC.artImmergruen(PC.artPhaenotyp(rec.s, rec))); // das Jahr der Art: der EINE Leser (Nadel, Monokotyle)
+            const nadel = !!(rec.s && PC.artPhaenotyp(rec.s, rec).conifer);
             for (const lod of [0, 1, 2]) {
                 const a = { id, lod, nadel, flaeche: 0, winter: 0, typen: {} };
                 for (const m of (await build({ presetId: id, seed: 1, lod })).meshes) {

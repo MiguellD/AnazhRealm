@@ -850,13 +850,6 @@ function urteilFaelle() {
     }
     if (U.probeUrteil({ text: "lod.K1#1 ROT", rc: 0 }).u !== "ROT")
         v.push("Klinge 9: die ROTE Zeile einer Station gilt als bekannt");
-    // heil-16 (GTX 1060, gate:kamera-laub „14 von 14 Klassen ROT“ über der grünen Linse): die Soll-Tafel ist BERICHT — ihr EINER
-    // Drucker (abnahme-urteil `sollTafelBericht`) nennt die Klasse unter ihrem Soll nie ROT, die Probe urteilt über ihr GRÜN
-    const AU = require("./lib/abnahme-urteil.cjs");
-    const klasse = { rang: 1, urteil: "ROT", id: "tor-ziel", mass: "frei", ist: null, band: [0.9, null], bandArt: "eigen", grund: "frei ungemessen", veraltet: true, stufen: null, stand: null }; // prettier-ignore
-    const bericht = AU.sollTafelBericht({ rot: 1, zeilen: [klasse] }).join("\n");
-    if (U.probeUrteil({ text: bericht, rc: 0 }).u !== "GRÜN")
-        v.push(`Klinge 9: der Bericht der Soll-Tafel liest als Rot der Probe (abnahme-urteil sollTafelBericht: ${bericht.slice(0, 160)})`);
     // der Aufruf, den gpu-probe.yml fährt (w28-tor-bruch c7d0aad4 strich den CLI-Block: der Leser schwieg, jede Probe wäre ROT
     // „antwortete nicht“): ein Log mit ❌ → `ROT\t…`, die Meldung des Maßes allein → `GRÜN\t`
     const cli = (z) => {

@@ -89,6 +89,9 @@ const SEASON = {
 //   wueste   der kahle Grund des heißen, trockenen Orts, Ocker-Sand (0,40; Wüsten-Albedo 0,35-0,45) — die Reise liest ihn
 //            (gelaende-core `kahlGrund`); die Wiesen-Wache (g − (r+b)/2) liest ihn als nicht-grün (−0,026), anders als den
 //            Strand-Sand (+0,040): auf ihm steht kein Halm
+//   eis      das blanke Eis des Sees ohne Schnee (0,255): im Band des gemessenen Seeeises (Bolsenga 1969, Große Seen: klares
+//            Eis 0,10, Schnee-Eis 0,46) — der Körper des tragenden Eises, wo das Gesetz des Schnees (`schnee` am Versatz der
+//            Welt) keine Decke hält; die Decke selbst ist `schnee` (stamm `_wasserBlick`)
 const PORTAL_GROUND = {
     lit: 0x735a3c,
     mead: 0x55632f,
@@ -108,6 +111,7 @@ const PORTAL_GROUND = {
     // die erstarrte Lava (stoffe.K3-2, die Kruste im Boden-Stoff der Welt): Basaltglas der Pahoehoe-Kruste, fast neutral,
     // linear Y 0,055 (frische Basalt-Ströme 0,05–0,08) — `basalt` oben ist das Glut-Gestein des Felds (rotbraun, Y 0,04)
     kruste: 0x45423f,
+    eis: 0x7f8c96,
 };
 
 const PORTAL_SKY = {
@@ -459,9 +463,6 @@ const PORTAL_RENDER_CONFIG = {
             reed: [0, 1],
             brush: [0, 1],
             deadwood: [0, 1],
-            climber: [0, 1],
-            succulent: [0, 1],
-            moss: [0, 1],
         },
         // DAS BUDGET je Art × Stufe (Studio-Vertrag B2c, 04.10.): was eine GELIEFERTE Stufe kosten darf, als
         // DATEN neben ihrer Stufen-Wahrheit — fuer JEDE deklarierte Stufe JEDER Art eine Zeile:
@@ -639,23 +640,6 @@ const PORTAL_RENDER_CONFIG = {
                 1: { tris: 640, draws: 1, schatten: false },
                 fernform: "boden",
             },
-            // die Wuchsformen aus der Saat (leben.pflanzen.arten#2), gemessen über 100 Arten je Form × Samen 7/12345 (Maximum):
-            // Kletterer 7 076 / 406 (Ranke + Blatt), Sukkulente 13 662 / 2 286, Moos 1 924 / 100
-            climber: {
-                0: { tris: 7200, draws: 2, schatten: false },
-                1: { tris: 420, draws: 2, schatten: false },
-                fernform: "boden",
-            },
-            succulent: {
-                0: { tris: 13800, draws: 1, schatten: false },
-                1: { tris: 2300, draws: 1, schatten: false },
-                fernform: "boden",
-            },
-            moss: {
-                0: { tris: 2000, draws: 1, schatten: false },
-                1: { tris: 110, draws: 1, schatten: false },
-                fernform: "boden",
-            },
             // DIE GESTALTEN je Art (04.10.): wie viele verschiedene Individuen (Samen) eine Art in der Welt traegt —
             // die Zahlen, mit denen der Studio-Wald pflanzt (buildForest liest sie, Welt-Varianten-Wahl ebenso);
             // jede Gestalt ist ein Satz Koerper L0/L1 + EINE Karte. '*' = jede Art ohne eigene Zeile. Eine
@@ -677,8 +661,6 @@ const PORTAL_RENDER_CONFIG = {
                 tanne: 2,
                 kiefer: 2,
                 erle: 1,
-                palme: 1,
-                zypresse: 1,
                 weide: 1,
                 mammut: 1,
                 strauch: 1,
@@ -693,9 +675,6 @@ const PORTAL_RENDER_CONFIG = {
                 stumpf: 1,
                 blume: 2,
                 geroell: 1,
-                // die Art aus der Saat (`saat:<n>`, landmarken-9 arten#3): EINE Gestalt — die Art IST die Variation (der Wald zieht
-                // aus dem Vorrat der Region bis 174 Arten in 600 m); mit '*' trüge jede 16 und der Atlas (256 Schichten) liefe über
-                "saat:*": 1,
                 "*": 16,
             },
         },
@@ -740,8 +719,6 @@ const PORTAL_RENDER_CONFIG = {
             fichte: 4.85,
             kiefer: 4.85,
             erle: 4.03,
-            palme: 4.0,
-            zypresse: 4.26,
             mammut: 4.31,
             buche: 4.0,
             karst: 2.4,
@@ -2078,8 +2055,6 @@ function stufenRezept(kind, stufe) {
 // Der Baum- und Strauch-Bau: die Bau-Stufe `__lod` wird fuer den ganzen Bau zum Rezept (Wuchs, Wurzeln und Rinde lesen
 // `__lod`), die Stufe selbst reist als Zeile mit; danach steht `__lod` wieder auf der Stufe (der Labor-Knopf bleibt).
 function emitTree(P) {
-    if (P.monokotyl) return emitPalme(P); // das Corner-Modell: die unverzweigte Achse, die Rosette der Wedel (`artAusSaat`)
-    if (P.saeule) return emitSaeule(P); // die fastigiate Konifere: der Spindel-Körper der Schuppenzweige (`artAusSaat`)
     const stufe = __lod;
     __lod = stufenRezept(P.kind, stufe);
     try {
@@ -2660,7 +2635,7 @@ function emitTreeRezept(P, stufe) {
     };
     // DIE PARTIEN DER KRONE (T2): die Laubkrone (Baum, keine Konifere, kein Trauer-Vorhang) lichtet je Ast-Partie — jede
     // Laub-Geometrie traegt die Partie ihres Blatts (phyto-core kronenPartien) in die Normale der Krone (unten).
-    const _partieVon = _atl.kronenPartienTraeger(P) ? _atl.kronenPartien(nodes.runMeta) : null;
+    const _partieVon = P.kind === "tree" && !P.conifer && !_trauer ? _atl.kronenPartien(nodes.runMeta) : null;
     const _partie = new Map();
     // Die Trauer-L0 und -L1 tragen keine Klinge: ihre Blaetter reisen in den Straehnen (unten).
     for (const l of (_L0 || _trauerL1) && _trauer ? [] : nodes.leaves) {
@@ -3593,25 +3568,13 @@ function __rohr(S, pts, rad, rf, colf, swayf, typ) {
         vor = idx;
     }
 }
-function __bandAdd(S, mat, karten) {
-    if (!S.n) {
-        // die Krone ohne Band (die L1 der Säule und der Fieder-Palme: nur Karten) lichtet über ihre Karten — dieselbe Normale der Krone
-        if (karten && karten.length)
-            self.__phytoCore.kronenNormalen(karten.map((x) => ({ pos: x.attributes.position.array, nor: x.attributes.normal.array })));
-        return;
-    }
+function __bandAdd(S, mat) {
+    if (!S.n) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(S.p, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
     g.setIndex(S.i);
     g.computeVertexNormals();
-    // DIE NORMALE DER KRONE (K68) über Band UND Karten einer Krone (`karten`: die Wedel-Karten der L1, `__wedelKrone`; `[]`: die
-    // Krone ohne Karten — Kletterer, Sukkulente, Moos; ohne `karten` ist das Band keine Krone: Farn, Schilf) — L0, L1
-    // und die gebackene Karte tragen dieselbe Licht- und Schattenseite, wie die Krone des Baums (emitTree)
-    if (karten)
-        self.__phytoCore.kronenNormalen(
-            [g, ...karten].map((x) => ({ pos: x.attributes.position.array, nor: x.attributes.normal.array }))
-        );
     g.setAttribute("aWind", new THREE.Float32BufferAttribute(S.w, 3));
     g.setAttribute("aCenter", new THREE.Float32BufferAttribute(S.ct, 3));
     g.setAttribute("aType", new THREE.Float32BufferAttribute(S.t, 1));
@@ -4223,667 +4186,8 @@ function emitTotholz(P) {
     return { height: r * 2 };
 }
 
-// ── DIE BAUPLÄNE DER ARTEN AUS DER SAAT (landmarken-9, leben.pflanzen.arten#2; phyto-core `artAusSaat`) ─────────────────────────
-// Vier Wuchsformen, die das Buch bis hier nicht wachsen konnte. DIE PALME: der Baum des Corner-Modells (Hallé, Oldeman & Tomlinson
-// 1978) — die unverzweigte Achse, am Scheitel die Rosette der Wedel; die jungen stehen in der Mitte steil, die alten neigen sich und
-// hängen, der Fächer der Fächerpalme trägt den Rock der toten Wedel. DER KLETTERER: ohne eigene Stütze — der Trieb windet sich um einen
-// toten Stamm (Winder) oder hält sich mit Ranken an ihm (Ranker), am Scheitel fällt er in Bögen über. DIE SUKKULENTE: das Wasser im
-// Blatt (die Rosette dicker, gekielter Blätter) oder im Stamm (die gerippte Kugel, die Säule, der Kandelaber mit Armen), die Areolen
-// mit Dornen, oben die Blüte. DAS MOOS: das Polster des Gametophyten ohne Gefäß (Kissen, Rasen oder Decke), darüber die Kapseln der
-// Sporophyten auf ihren Seten. Jeder Bau liest nur seine Regler (P) und den Strom des Individuums (`rnd`); die L1 aggregiert wie Farn
-// und Schilf (Wahrnehmung ~ n·s²).
-
-// Der Stamm der Palme als Polylinie — die EINE Quelle für ihren Bau und das Skelett des gefühlten Baums (`skelettDerGestalt`): die
-// Höhe im Welt-Maß, die Neigung aus dem Gravitropismus (der Stamm sucht das Licht schräg), die Schlankheit H/D aus `slim` (25–70;
-// UNGEPRÜFT), der Fuß verdickt (der Wurzelteller der Monokotylen). Kein Wurf: die Richtung der Neigung ist die Phase des Individuums.
-function __palmStamm(P) {
-    // DER STAMM TRÄGT SEINE HELFER SELBST (wie `__totholzSchnitt`): er läuft auch im Haupt-Thread (`skelettDerGestalt`), wo keine
-    // Shell lerp/clamp stellt — dieselbe Mathematik, im Worker bit-gleich
-    const lerp = (a, b, t) => a + (b - a) * t,
-        clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-    const h = P.hoeheM > 0 && P.weltSkala > 0 ? P.hoeheM / P.weltSkala : P.height;
-    const r = h / lerp(25, 70, clamp(P.slim, 0, 1)) / 2,
-        neig = clamp(0.04 + 0.42 * (P.trop + 0.1), 0, 0.45),
-        az = P._bphase,
-        M = 12,
-        pts = [],
-        rs = [];
-    for (let i = 0; i <= M; i++) {
-        const f = i / M,
-            b = neig * h * f * f;
-        pts.push([Math.cos(az) * b, h * f, Math.sin(az) * b]);
-        rs.push(r * (0.8 + 0.2 * (1 - f)) * (1 + 0.6 * Math.exp(-f / 0.04)));
-    }
-    return { h, r, pts, rs };
-}
-// DER SCHATTEN-TEIL DER L1 eines Schafts mit Band-Krone (das EINE Wurf-Gesetz, tree[1].wurf — Palme und Säule): der Stamm als
-// Dreikant (`buildTubeGesetz` Stufe 3) und die Krone als ihr Band — beide decken (aDeckt 1: die Krone ist Gestalt, keine Karte
-// mit Atlas), EIN Gitter, EIN Stoff
-function __schattenSchaft(P, st, rings, vok, S, wurf) {
-    if (__lod !== 1) return;
-    const teile = [];
-    __rindenGesetz().buildTubeGesetz(vok, teile, rings, Object.assign({}, P, { height: st.h, maxDepth: 1 }), new THREE.Color(P.barkA), new THREE.Color(P.barkB), st.r, true, undefined, 3);
-    if (S.n) {
-        const w = new THREE.BufferGeometry();
-        w.setAttribute("position", new THREE.Float32BufferAttribute(S.p, 3));
-        w.setIndex(S.i);
-        w.computeVertexNormals();
-        teile.push(w);
-    }
-    // Stamm und Band decken (aDeckt 1), die Schatten-Karten der Krone (die flache je Stück, `__wedelKrone`) decken mit der
-    // Alpha des Atlas (aDeckt 0, ihre uv) — wie der Schatten-Teil des Baums
-    const nDeckt = teile.length;
-    const nur = teile.concat(wurf || []).map((g, i) => {
-        const h = new THREE.BufferGeometry();
-        h.setAttribute("position", g.attributes.position);
-        h.setAttribute("normal", g.attributes.normal);
-        if (g.index) h.setIndex(g.index);
-        h.setAttribute("aDeckt", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(i < nDeckt ? 1 : 0), 1));
-        h.setAttribute("uv", i < nDeckt ? new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2) : g.attributes.uv);
-        return h;
-    });
-    const ws = addMerged(nur, schattenMat);
-    if (ws) {
-        ws.userData.__teil = "schatten";
-        ws.castShadow = true;
-        ws.receiveShadow = false;
-    }
-}
-// DIE KRONE ALS KARTEN (L1; die Karten-Wand der Kronen, gate:asset-contract: jede L1-Krone ist Karte — die Palme und die Säule wie
-// die Konifere): je Bahn (`pts` Ansatz → Spitze, `breite(s)` die halbe Reichweite des Laubs am Bogen-Anteil s, `farbe(s)`,
-// `sway(s)`, `winkel` das Kreuz aus der Lotrechten, sonst das der Konifere) EINE Kette aus der Wedel-Zelle des Atlas
-// (`pushStraehne` mit der Zeile tree[1].wedel: das Kreuz, die Spalten; die Zeichnung der Zelle reicht bis an ihren Rand, Kern 1 —
-// die halbe Karte IST die Reichweite), je Stück `stueck` lang (Vorlagen-Einheiten: das Maß, in dem die Zeichnung ihr Laub trägt;
-// eine Bahn mit eigenem `stueck` trägt ihres). Rückgabe: { karten, wurf } — die Karten der Krone und die flachen des Schatten-Teils.
-function __wedelKrone(bahnen, stueck) {
-    const W = PORTAL_RENDER_CONFIG.lod.budget.tree[1].wedel,
-        atl = self.__phytoCore,
-        karten = [],
-        wurf = [];
-    if (!_leafAtlas && globalThis.__PHYTO_FOUNDRY !== true) bakeLeafAtlas();
-    const form = (h, b) => ({ breiten: h, winkel: b.winkel != null ? b.winkel : (W.winkel * Math.PI) / 180, spalte: W.spalte });
-    for (const b of bahnen) {
-        let L = 0;
-        for (let i = 1; i < b.pts.length; i++) L += vlen(vsub(b.pts[i], b.pts[i - 1]));
-        const K = Math.max(W.teile, Math.ceil(L / (b.stueck || stueck))),
-            s = Array.from({ length: K }, (_, k) => (k + 0.5) / K),
-            h = s.map((x) => b.breite(x)),
-            blaetter = s.map((x) => {
-                const sw = b.sway(x);
-                return { sway: sw, phase: sw * 1.5 + b.pts[0][0] * 0.6 + b.pts[0][2] * 0.6, omega: clamp(2.6 - sw * 1.6, 0.5, 2.6) };
-            }),
-            farben = s.map((x) => b.farbe(x));
-        pushStraehne(karten, b.pts, 0, form(h, b), blaetter, farben, 0, K, atl.BLATT_ATLAS_WEDEL.zelle, atl.BLATT_ATLAS_WEDEL.kern, false);
-        pushStraehne(wurf, b.pts, 0, form(h, b), blaetter, farben, 0, K, atl.BLATT_ATLAS_WEDEL.zelle, atl.BLATT_ATLAS_WEDEL.kern, true);
-    }
-    return { karten, wurf };
-}
-// der gefühlte Baum eines Schafts (`skelettDerGestalt`): sein Stamm, die EINE Quelle seines Baus (`__palmStamm`, `__saeuleStamm`)
-// DAS MASS DES SCHAFTS (K20) aus dem EINEN Gesetz jeder Art (phyto-core `schaftHub`, wie `growSkeleton` es für den Wuchs ruft): der
-// Schaft steht schon in seiner Höhe `st.h` (das Ziel), kein Lauf setzt an ihm an — das Gesetz misst den Hub, den er trägt. Der Bau
-// (`emitPalme`, `emitSaeule` → `P._schaftHub` → Beipack `__mass`) und der gefühlte Baum lesen DIESELBE Zahl; ohne sie las der Wirt
-// die Zypresse als KERN-PFLICHT-Bruch (`_foundryGruppenHoehe`, heil-18: 995 Fehler der Welt).
-// DAS RING-GITTER DES SCHAFTS (Kopf 16, gate:pflanzen-nah G): die Röhre des Schafts trägt an der Nah-Stufe einen Ring je Periode
-// der Plattenrisse ihrer Rinde (phyto-core barkProfile hFreq — das Gitter, auf dem das Rinden-Gesetz malt, wie der gewachsene Stamm
-// es trägt: die Fichte 0,25 Vorlagen-m, 3,0 je m); der Stamm (`st.pts`, das Skelett) bleibt, die Ringe liegen auf ihm. Befund: die
-// Zypresse stand auf 8 Ringen in 0,76 m — Furchen-Warp und Flechte sprangen je Ring (Ringel 0,404 > 0,25). Ab der L1 der Stamm.
-// DIE TEILUNG DER STUFE (Kopf 16, gate:regler-wirkt): steht ein Baum über der Zeile seiner Stufe, baut buildInstance ihn neu mit
-// dem Detail `P._roehreDetail` (< 1). Der gewachsene Baum gibt es an die Seiten seiner Röhren (phyto-core buildTubeGesetz); der
-// Schaft mit Band-Krone (Palme, Säule) trägt seine Dreiecke in der Krone — die Teilung seiner Wedel und Fächer folgt demselben
-// Detail. Befund: die Palme bei leafD 1 stand mit 12 892 Dreiecken über der Zeile 12 000, die Röhre allein hält sie nie.
-function __stufenTeilung(P) {
-    return P._roehreDetail > 0 && P._roehreDetail < 1 ? P._roehreDetail : 1;
-}
-function __schaftRinge(st, P, swayK) {
-    const n = st.pts.length - 1,
-        K = __lod === 0 ? Math.max(n, Math.ceil(st.h * __rindenGesetz().barkProfile(P).hFreq)) : n,
-        rings = [];
-    for (let k = 0; k <= K; k++) {
-        const x = (k / K) * n,
-            i = Math.min(n - 1, Math.floor(x)),
-            f = x - i;
-        rings.push({ c: vlerp(st.pts[i], st.pts[i + 1], f), r: lerp(st.rs[i], st.rs[i + 1], f), sway: Math.pow(k / K, 2) * swayK * P.windGain, depth: 0 });
-    }
-    return rings;
-}
-function __schaftSkelett(st) {
-    const segs = [],
-        runMeta = [{ parentRun: -1 }];
-    for (let i = 0; i + 1 < st.pts.length; i++)
-        segs.push({ p0: st.pts[i], p1: st.pts[i + 1], r0: st.rs[i], r1: st.rs[i + 1], depth: 0, sway0: 0, sway1: 0, phase: 0, omega: 0, runId: 0 });
-    return { segs, leaves: [], trunkR: st.r, height: st.h, runMeta, schaftHub: globalThis.__phytoCore.schaftHub(segs, [], runMeta, st.h, 0, false) };
-}
-// DIE SÄULE (fastigiat, `ph.saeule`, `artAusSaat`; P.saeule = ihr Kronen-Radius ÷ Höhe): die Konifere, deren Äste alle steil am Schaft stehen — die Säulen-Zypresse
-// (Cupressus sempervirens 'Stricta': 20–30 m hoch, die Krone 1–3 m breit, das Schuppenblatt in dichten, aufrechten
-// Zweig-Fächern; Farjon 2005, A Monograph of Cupressaceae and Sciadopitys), der Säulen-Wacholder. Die Krone ist eine Spindel vom
-// Grund bis zur Spitze, am breitesten im unteren Drittel: ein dichter Kern (die Masse der Zweige, die kein Licht durchlässt) und
-// auf ihm die Fächer der Schuppenzweige, steil nach oben; die L1 trägt denselben Kern und weniger, größere Fächer — sie deckt
-// das Bild der L0 (lod.budget.tree[1].deckung), wo die Wedel-Karte der Kegel-Konifere am kurzen Säulen-Ast zum Strich wurde.
-function __saeuleStamm(P) {
-    const lerp = (a, b, t) => a + (b - a) * t,
-        clamp = (x, a, b) => Math.max(a, Math.min(b, x)); // die Helfer selbst, wie `__palmStamm` (Haupt-Thread ohne Shell)
-    const h = P.hoeheM > 0 && P.weltSkala > 0 ? P.hoeheM / P.weltSkala : P.height;
-    const r = h / lerp(40, 80, clamp(P.slim, 0, 1)) / 2,
-        neig = 0.012 * clamp(0.5 + P.trop, 0, 1),
-        az = P._bphase,
-        M = 8,
-        pts = [],
-        rs = [];
-    for (let i = 0; i <= M; i++) {
-        const f = i / M,
-            b = neig * h * f * f;
-        pts.push([Math.cos(az) * b, h * f, Math.sin(az) * b]);
-        rs.push(r * (1 - 0.85 * f) * (1 + 0.5 * Math.exp(-f / 0.04)));
-    }
-    return { h, r, pts, rs };
-}
-function emitSaeule(P) {
-    const st = __saeuleStamm(P),
-        L0 = __lod === 0,
-        geos = [],
-        vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE };
-    P._schaftHub = __schaftSkelett(st).schaftHub; // das Maß des Schafts (K20): der Beipack `__mass` trägt es zum Wirt
-    const rings = __schaftRinge(st, P, 0.04);
-    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Object.assign({}, P, { height: st.h, maxDepth: 1 }), new THREE.Color(P.barkA), new THREE.Color(P.barkB), st.r, true, undefined, L0 ? 0 : 2);
-    addMerged(geos, barkMat);
-    // die Spindel: der Radius über der Höhe u ∈ [0, 1] des Kronen-Körpers (Fuß f0 … Spitze), am breitesten bei u ≈ 0,3
-    const R = P.saeule * st.h,
-        f0 = lerp(0.02, 0.08, rnd()),
-        rk = (u) => R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.6))), 0.75),
-        achse = (u) => __polyBei(st.pts, f0 + (1 - f0) * u).p;
-    const S = __bandSammler(),
-        c1 = vegFarbe(P.leafCol),
-        c0 = c1.clone().multiplyScalar(0.5),
-        c2 = c1.clone().lerp(vegFarbe(0xa8b870), 0.18),
-        sw = (u) => Math.pow(u, 1.5) * P.windGain * 0.35;
-    // der Kern: ein Drehkörper mit Buckeln (die Masse der Zweige), oben spitz
-    const nR = L0 ? 18 : 12,
-        nS = L0 ? 12 : 8,
-        buckel = [];
-    for (let i = 0; i < nR * nS; i++) buckel.push(rrange(-1, 1));
-    const reihen = [];
-    for (let i = 0; i < nR; i++) {
-        const u = 0.02 + (0.98 * i) / nR,
-            c = achse(u),
-            pts = [];
-        for (let j = 0; j <= nS; j++) {
-            const a = (2 * Math.PI * j) / nS + P._bphase,
-                rr = rk(u) * (0.8 + 0.1 * buckel[i * nS + (j % nS)]);
-            pts.push([c[0] + Math.cos(a) * rr, c[1], c[2] + Math.sin(a) * rr]);
-        }
-        reihen.push({ pts, col: c0.clone().lerp(c1, 0.3 + 0.5 * u), v: u, sway: sw(u) });
-    }
-    reihen.push({ pts: [achse(1)], col: c1, v: 1, sway: sw(1) });
-    // die L1 zeichnet den Kern nicht als Band: die Masse der Zweige trägt die innere Lage der Karten (Laub EIN Draw, tree[1].draws)
-    if (L0) __band(S, reihen, achse(0.35), 2);
-    // die Fächer der Schuppenzweige auf dem Kern: steil nach oben, quer zum Umfang, der Grund im Kern; die L1 trägt sie als Karten
-    // der Wedel-Zelle (die Zweig-Zeichnung der Konifere, je Stück im Nadel-Maß tree[1].wedel.nadel wie der Nadel-Ast)
-    const nF = Math.round((L0 ? lerp(170, 260, P.leafD) : lerp(80, 120, P.leafD)) * __stufenTeilung(P)),
-        up = [0, 1, 0],
-        bahnen = [];
-    for (let k = 0; k < nF; k++) {
-        const u = clamp((k + rnd()) / nF, 0.03, 0.97),
-            az = k * GOLDEN + P._bphase,
-            out = [Math.cos(az), 0, Math.sin(az)],
-            c = achse(u),
-            r = rk(u),
-            p = vadd(c, vscl(out, r * (L0 ? 0.72 : 0.45))),
-            d = vnorm(vadd(vscl(up, 0.92), vscl(out, 0.4))),
-            q = vnorm(vcross(d, out)),
-            nn = vnorm(vcross(q, d)),
-            ls = (L0 ? 1 : 1.7) * st.h * lerp(0.06, 0.1, P.leafD) * (0.45 + 0.55 * Math.min(1, r / Math.max(1e-6, R))),
-            ton = rnd(),
-            breite = (t) => ls * 0.38 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.1)),
-            farbe = (t) => c0.clone().lerp(c1, 0.55 + 0.45 * t).lerp(c2, t * ton * 0.6),
-            swF = (t) => sw(u) + t * 0.05;
-        if (L0) __klinge(S, p, d, q, nn, ls, breite, 0.2, farbe, swF, c, 3, 2);
-        else bahnen.push({ pts: [p, vadd(p, vscl(d, ls))], breite: (t) => 0.42 * breite(t), farbe, sway: swF });
-    }
-    const W = PORTAL_RENDER_CONFIG.lod.budget.tree[1].wedel,
-        atl = self.__phytoCore,
-        krone = L0 ? { karten: [], wurf: [] } : __wedelKrone(bahnen, ((W.nadel / __weltSkalaArt(CURRENT)) * atl.BLATT_ATLAS_ZELLE) / (atl.WEDEL_ZWEIG.nadel * atl.BLATT_ATLAS_WEDEL.kern)); // prettier-ignore
-    __bandAdd(S, foliageMat, krone.karten);
-    if (krone.karten.length) addMerged(krone.karten, foliageMatTex);
-    __schattenSchaft(P, st, rings, vok, S, krone.wurf);
-    return { height: st.h };
-}
-function __palmSkelett(P) {
-    return __schaftSkelett(__palmStamm(P));
-}
-// Ein Blatt als Klinge entlang einer Achse: `R` Reihen (Grund → Spitze) mit der Breite `breite(s)` quer zu `quer`, gewölbt um
-// `wölb` entlang `n` (die Mittelrippe hebt sich: eine Reihe mit drei Punkten). Die Spitze ist ein Punkt.
-function __klinge(S, a, d, quer, n, L, breite, wolb, colf, swayf, ctr, R, typ = 1) {
-    const reihen = [];
-    for (let q = 0; q <= R; q++) {
-        const s = q / R,
-            c = vadd(a, vscl(d, L * s)),
-            hw = 0.5 * breite(s),
-            col = colf(s),
-            sw = swayf(s);
-        if (q === R) reihen.push({ pts: [c], col, v: 1, sway: sw });
-        else
-            reihen.push({
-                pts: [vsub(c, vscl(quer, hw)), vadd(c, vscl(n, wolb * hw)), vadd(c, vscl(quer, hw))],
-                col,
-                v: s,
-                sway: sw,
-            });
-    }
-    __band(S, reihen, ctr, typ);
-}
-function emitPalme(P) {
-    const st = __palmStamm(P),
-        L0 = __lod === 0,
-        geos = [],
-        vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE };
-    P._schaftHub = __schaftSkelett(st).schaftHub; // das Maß des Schafts (K20): der Beipack `__mass` trägt es zum Wirt
-    const n = st.pts.length - 1;
-    const rings = __schaftRinge(st, P, 0.1);
-    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Object.assign({}, P, { height: st.h, maxDepth: 1 }), new THREE.Color(P.barkA), new THREE.Color(P.barkB), st.r, true, undefined, L0 ? 0 : 2);
-    addMerged(geos, barkMat);
-    const S = __bandSammler(),
-        top = st.pts[n],
-        achse = vnorm(vsub(st.pts[n], st.pts[n - 1]));
-    const nW = Math.max(7, Math.round(P.wedel)),
-        L = st.h * lerp(0.15, 0.32, P.leafD),
-        fan = P.faecher,
-        c1 = vegFarbe(P.leafCol),
-        c0 = c1.clone().multiplyScalar(0.55),
-        c2 = c1.clone().lerp(vegFarbe(0xb8c070), 0.25),
-        welk = vegFarbe(0x8a7048),
-        stiel = vegFarbe(0x6e6a40);
-    const wedelAuf = (k, alt, tot) => {
-        // die Richtung des Wedels: jung steil in der Mitte, alt geneigt, tot hängend; der Bogen sinkt mit dem Gravitropismus
-        const az = k * GOLDEN + P._bphase,
-            el = tot ? -1.35 + 0.2 * rnd() : lerp(1.25, -0.25 - 0.45 * clamp(P.trop, 0, 1), alt) + rrange(-0.12, 0.12),
-            out = [Math.cos(az), 0, Math.sin(az)];
-        let d = vnorm(vadd(vscl(out, Math.cos(el)), vscl(achse, Math.sin(el))));
-        let p = vadd(top, vscl(out, st.r * 0.6)),
-            Lw = (tot ? 0.7 : 1) * L * rrange(0.82, 1.12) * (alt < 0.15 ? 0.55 + 3 * alt : 1);
-        const NS = 9,
-            pts = [p.slice()];
-        for (let i = 1; i <= NS; i++) {
-            const f = i / NS;
-            d = vnorm(vadd(d, [0, -(tot ? 0.05 : (0.08 + 0.22 * alt) * (0.5 + clamp(P.trop + 0.2, 0, 1))) * f, 0]));
-            p = vadd(p, vscl(d, Lw / NS));
-            pts.push(p.slice());
-        }
-        return { pts, Lw, out };
-    };
-    const farbe = (s, alt, tot) => {
-        const c = tot ? welk.clone().multiplyScalar(0.8 + 0.3 * s) : c0.clone().lerp(c1, 0.45 + 0.55 * s).lerp(c2, s * s * 0.4);
-        if (!tot && alt > 0.85) c.lerp(welk, (alt - 0.85) * 3);
-        return c;
-    };
-    const roeckle = fan && P.apical < 0.55 ? Math.round(lerp(10, 4, P.apical / 0.55)) : 0;
-    const bahnen = [], // die L1: je Wedel seine Karten-Kette (`__wedelKrone`)
-        kiel = Math.PI / 2 - Math.atan2(0.25, 0.85); // ihr Kreuz: der Kiel der Fiedern (`fieder`, quer 0,85 · hoch 0,25) um die Wedel-Ebene
-    for (let k = 0; k < nW + roeckle; k++) {
-        const tot = k >= nW,
-            alt = tot ? 1 : k / Math.max(1, nW - 1),
-            w = wedelAuf(k, alt, tot),
-            up = [0, 1, 0];
-        const sideAt = (t) => {
-            const e = __polyBei(w.pts, t);
-            const s = vnorm(vcross(e.d, up));
-            return { p: e.p, d: e.d, s, n: vnorm(vcross(s, e.d)) };
-        };
-        const sw = (t) => Math.pow(t, 1.3) * P.windGain * 0.9;
-        if (!fan) {
-            // DER FIEDER-WEDEL: die Rhachis trägt die Fiedern beidseits, am längsten in der Mitte, steil zur Spitze; sie stehen
-            // gekielt (V) über der Rhachis — der Wedel liest von oben UND von der Seite
-            const nP = Math.max(4, Math.round(lerp(16, 26, P.leafD) * __stufenTeilung(P)));
-            const fieder = (t) => {
-                const prof = Math.sin(Math.PI * Math.pow((t - 0.14) / 0.86, 0.7)),
-                    e = sideAt(t),
-                    dir = (sgn) => vnorm(vadd(vadd(vscl(e.s, sgn * 0.85), vscl(e.d, 0.45)), vscl(e.n, 0.25 - (tot ? 0.6 : 0))));
-                return { e, lp: w.Lw * lerp(0.07, 0.3, prof), dir };
-            };
-            if (!L0) {
-                // DIE L1: der Wedel als Karten-Kette der Wedel-Zelle entlang seiner Rhachis — die Zeichnung des gefiederten Zweigs
-                // ist die Fiederung (ihre Seitenzweige die Fiedern: ein Stück so lang, dass sie die längste Fieder misst), die
-                // Breite die Reichweite der Fiedern quer zur Rhachis (lod.budget.tree[1].deckung)
-                bahnen.push({ pts: w.pts, winkel: kiel, stueck: (w.Lw * 0.3) / self.__phytoCore.WEDEL_ZWEIG.unterLaenge, breite: (t) => (t < 0.14 ? 0 : 0.65 * fieder(t).lp), farbe: (t) => farbe(t, alt, tot), sway: sw }); // prettier-ignore
-                continue;
-            }
-            __rohr(S, w.pts, 3, (f) => w.Lw * lerp(0.012, 0.003, f), () => stiel, sw, 2);
-            for (let j = 0; j < nP; j++) {
-                const t = 0.14 + 0.86 * ((j + 0.5) / nP),
-                    { e, lp, dir: richtung } = fieder(t);
-                for (const sgn of [-1, 1]) {
-                    const dir = richtung(sgn);
-                    const q = vnorm(vcross(e.n, dir));
-                    __klinge(S, e.p, dir, q, e.n, lp, (s) => lp * 0.11 * Math.sin(Math.PI * Math.min(1, s * 1.15 + 0.08)), 0.25, (s) => farbe(s, alt, tot), (s) => sw(t) + s * 0.2, e.p, 3, 2);
-                }
-            }
-        } else {
-            // DER FÄCHER: der Blattstiel trägt die Spreite, die Segmente strahlen aus der Hastula über 200°, gefaltet (Grat und Tal
-            // im Wechsel), die Spitzen gespalten
-            const t0 = 0.45,
-                e = sideAt(t0),
-                rS = w.Lw * 0.62,
-                nS = L0 ? Math.max(8, Math.round(26 * __stufenTeilung(P))) : 9,
-                aussen = [],
-                mitte = [];
-            if (L0) __rohr(S, w.pts.slice(0, 5), 3, (f) => w.Lw * lerp(0.014, 0.008, f), () => stiel, sw, 2);
-            else {
-                // die L1: der Stiel als Klinge, die Spreite als Karten-Kette von der Hastula nach außen — ihre Reichweite quer ist der
-                // Kreis der Segmente (über 200° gespreizt: am Grund der ganze Radius)
-                __klinge(S, w.pts[0], vnorm(vsub(e.p, w.pts[0])), e.s, e.n, vlen(vsub(e.p, w.pts[0])), () => w.Lw * 0.03, 0, () => stiel, sw, w.pts[0], 1, 2);
-                bahnen.push({ pts: [e.p, vadd(e.p, vscl(e.d, rS))], winkel: kiel, stueck: rS / 2, breite: (t) => rS * Math.sqrt(Math.max(0, 1 - t * t)), farbe: (t) => farbe(0.6 + 0.4 * t, alt, tot), sway: (t) => sw(t0 + (1 - t0) * t) }); // prettier-ignore
-                continue;
-            }
-            for (let i = 0; i <= nS; i++) {
-                const a = lerp(-1.75, 1.75, i / nS),
-                    dir = vnorm(vadd(vadd(vscl(e.d, Math.cos(a)), vscl(e.s, Math.sin(a))), vscl(e.n, -0.25 * Math.abs(a)))),
-                    falt = (i % 2 ? 1 : -1) * rS * 0.04,
-                    spalt = i % 2 ? 1 : 0.8;
-                aussen.push(vadd(vadd(e.p, vscl(dir, rS * spalt)), vscl(e.n, falt - (tot ? 0 : rS * 0.12 * Math.abs(a)))));
-                mitte.push(vadd(vadd(e.p, vscl(dir, rS * 0.45)), vscl(e.n, falt * 0.5)));
-            }
-            __band(S, [{ pts: aussen, col: farbe(1, alt, tot), v: 1, sway: sw(1) }, { pts: mitte, col: farbe(0.6, alt, tot), v: 0.5, sway: sw(0.7) }, { pts: [e.p], col: farbe(0.3, alt, tot), v: 0, sway: sw(t0) }], e.p, 2);
-        }
-    }
-    const krone = L0 ? { karten: [], wurf: [] } : __wedelKrone(bahnen, Infinity);
-    __bandAdd(S, foliageMat, krone.karten);
-    if (krone.karten.length) addMerged(krone.karten, foliageMatTex);
-    __schattenSchaft(P, st, rings, vok, S, krone.wurf);
-    return { height: st.h };
-}
-
-// DER KLETTERER: ohne eigene Stütze — der tote Stamm trägt ihn (grau, ohne Krone, die Höhe der Art), zwei bis vier Triebe winden
-// sich in der Ganghöhe ihrer Art um ihn (Rechts- oder Links-Winder) oder steigen im Zickzack und halten sich mit Ranken; je Knoten
-// ein Blatt an kurzem Stiel, herzförmig bis gelappt, so dicht, dass die Säule aus Laub den Stamm deckt (der Efeu am Baumstumpf); am
-// Scheitel fallen Triebe in Bögen über (die Kaskade), dort blüht er. Die Blätter sind gezählt, nie aus der Länge: ihre Größe folgt
-// dem Knoten-Abstand (Wahrnehmung ~ n·s², die L1 trägt ein Viertel, doppelt so groß).
-function emitKletterer(P) {
-    const L0 = __lod === 0,
-        h = P.hoehe,
-        geos = [],
-        vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE },
-        rS = 0.02 + h * 0.008,
-        az0 = P._ph;
-    const neig = [0, 1, 0]; // der tote Stamm steht lotrecht: die Gestalt ist der Kletterer, nie der Wurf seiner Stütze
-    const ringe = [];
-    for (let i = 0; i <= 6; i++) ringe.push({ c: vscl(neig, (h * i) / 6), r: rS * (1.15 - 0.5 * (i / 6)), sway: 0, depth: 0 });
-    __rindenGesetz().buildTubeGesetz(vok, geos, ringe, Object.assign({}, P, { height: h, maxDepth: 1, barkType: "smooth" }), new THREE.Color(0x6a655c), new THREE.Color(0x8a857a), rS, true, undefined, L0 ? 0 : 2);
-    addMerged(geos, barkMat);
-    const S = __bandSammler(),
-        holz = vegFarbe(P.barkA),
-        holzB = vegFarbe(P.barkB),
-        c1 = vegFarbe(P.leafCol),
-        c0 = c1.clone().multiplyScalar(0.6),
-        bl = P.blueteCol ? vegFarbe(P.blueteCol) : null;
-    // die Triebe: Helix (Winder) oder Zickzack mit Ranken (Ranker) um den Stamm, je Trieb versetzt um den Umfang
-    const nT = 2 + Math.round(2 * P.leafD),
-        gang = h * lerp(0.08, 0.3, P.gang),
-        triebe = [];
-    for (let t = 0; t < nT; t++) {
-        const tr = [],
-            N = Math.max(16, Math.round((h / gang) * 10)),
-            a0 = az0 + (t * 6.2831853) / nT,
-            hT = h * P.reich * (0.82 + 0.18 * ((t * 0.618) % 1));
-        for (let i = 0; i <= N; i++) {
-            const f = i / N,
-                y = hT * f,
-                a = a0 + (P.winden ? P.dreh * (y / gang) * 6.2831853 : P.dreh * 0.9 * Math.sin((y / gang) * 3.1416)),
-                rr = rS * (P.winden ? 1.6 : 2.2) * (1 + 0.15 * Math.sin(i * 1.7 + t));
-            tr.push(vadd(vscl(neig, y), [Math.cos(a) * rr, 0, Math.sin(a) * rr]));
-        }
-        triebe.push(tr);
-    }
-    // die Kaskade: am Scheitel Triebe, die nach außen fallen
-    const nK = Math.round(lerp(2, 11, P.ueber));
-    for (let k = 0; k < nK; k++) {
-        const az = k * GOLDEN + az0,
-            out = [Math.cos(az), 0, Math.sin(az)],
-            Lk = h * lerp(0.06, 0.5, P.ueber) * rrange(0.85, 1.15),
-            pts = [vscl(neig, h * P.reich * rrange(0.9, 1))];
-        let d = vnorm(vadd(out, [0, lerp(0.9, 0.3, P.ueber), 0]));
-        for (let i = 1; i <= 7; i++) {
-            d = vnorm(vadd(d, [0, -lerp(0.35, 0.18, P.ueber), 0]));
-            pts.push(vadd(pts[i - 1], vscl(d, Lk / 7)));
-        }
-        triebe.push(pts);
-    }
-    const rT = rS * 0.2;
-    if (L0)
-        for (const pts of triebe) __rohr(S, pts, 3, (f) => rT * lerp(1, 0.5, f), (f) => holz.clone().lerp(holzB, f), (f) => f * 0.4, 1);
-    // die Blätter an den Knoten, gezählt: L0 ~180, L1 ~45 (doppelt so groß); herzförmig (breit) bis gelappt
-    // die Weite der Laub-Säule ist die Blattfläche der Art (LA): das kleine Blatt liegt an (der Efeu), das große steht ab
-    // (die Pfeifenwinde) — weniger, größere Blätter, dieselben Dreiecke
-    const nBl = Math.round(lerp(240, 90, P.leafD) * (L0 ? 1 : 0.25)),
-        laengen = triebe.map((pts) => pts.reduce((s, p, i) => (i ? s + vlen(vsub(p, pts[i - 1])) : 0), 0)),
-        Lges = laengen.reduce((a, b) => a + b, 0),
-        lb = (lerp(1.2, 3.2, P.leafD) * Lges) / nBl / (L0 ? 1 : 2),
-        knoten = [];
-    triebe.forEach((pts, ti) => {
-        const nb = Math.max(2, Math.round((nBl * laengen[ti]) / Lges));
-        for (let j = 0; j < nb; j++) knoten.push(__polyBei(pts, (j + 0.5) / nb));
-    });
-    for (let j = 0; j < knoten.length; j++) {
-        const e = knoten[j],
-            radial = vnorm([e.p[0] - neig[0] * e.p[1], 0, e.p[2] - neig[2] * e.p[1]]),
-            az = j * GOLDEN + az0,
-            out = vnorm(vadd(vscl(radial, 0.8), [Math.cos(az) * 0.5, rrange(-0.2, 0.4), Math.sin(az) * 0.5])),
-            d = vnorm(vadd(out, vscl([0, -1, 0], rrange(0.1, 0.5)))),
-            q = vnorm(vcross(d, [0, 1, 0])),
-            n = vnorm(vcross(q, d)),
-            Lb = lb * rrange(0.75, 1.2),
-            col = c0.clone().lerp(c1, rrange(0.4, 1));
-        const breit =
-            P.lappen > 0.5
-                ? (s) => Lb * 0.95 * Math.sin(Math.PI * Math.min(1, s * 1.1 + 0.05)) * (1 - 0.35 * Math.abs(Math.sin(s * 9.4)))
-                : (s) => Lb * 0.95 * Math.sin(Math.PI * Math.min(1, Math.pow(s, 0.75) + 0.12));
-        __klinge(S, e.p, d, q, n, Lb, breit, L0 ? 0.15 : 0, () => col, (s) => 0.4 + s * 0.4, e.p, L0 ? 4 : 2);
-        if (bl && j % 7 === 3)
-            __klinge(S, vadd(e.p, vscl(d, Lb * 0.2)), vnorm(vadd(d, [0, 0.8, 0])), q, n, Lb * 0.5, (s) => Lb * 0.5 * Math.sin(Math.PI * s), L0 ? 0.6 : 0, () => bl, () => 0.5, e.p, L0 ? 2 : 1);
-    }
-    // Ranken (Ranker, L0): an jedem fünften Knoten ein Fädchen, das sich korkenzieherartig einrollt
-    if (!P.winden && L0)
-        for (let j = 2; j < knoten.length; j += 5) {
-            const e = knoten[j],
-                pts = [];
-            for (let i = 0; i <= 8; i++) {
-                const a = i * 0.9;
-                pts.push(vadd(e.p, [Math.cos(a + j) * lb * 0.15, (i / 8) * lb * 0.6, Math.sin(a + j) * lb * 0.15]));
-            }
-            __rohr(S, pts, 3, () => rT * 0.3, () => c0, () => 0.5, 1);
-        }
-    __bandAdd(S, foliageMat, []); // die Säule aus Laub ist EINE Krone: ihre Normale (K68), wie Eiche und Birke
-    return { height: h };
-}
-
-// DIE SUKKULENTE: der Speicher im Stamm (`stamm`: die gerippte Kugel der kleinen, die Säule der hohen Art, die Arme des Kandelabers)
-// oder im Blatt (die Rosette dicker, gekielter Blätter nach dem Goldenen Winkel; der Blütenschaft der Agave und Aloe).
-function emitSukkulente(P) {
-    const L0 = __lod === 0,
-        S = __bandSammler(),
-        h = P.hoehe,
-        c1 = vegFarbe(P.leafCol),
-        c0 = c1.clone().multiplyScalar(0.55),
-        dorn = vegFarbe(P.dornCol),
-        bl = P.blueteCol ? vegFarbe(P.blueteCol) : null;
-    // der gerippte Körper: Ringe entlang einer Achse, je Ring `nR` Rippen (Grat und Tal), der Radius aus dem Profil `rf(f)`
-    const koerper = (a, d, Lk, rf, nR, tief) => {
-        const M = L0 ? 14 : 6,
-            K = L0 ? nR * 2 : Math.max(6, nR),
-            q = perp(d),
-            w = vcross(d, q),
-            reihen = [];
-        for (let i = 0; i <= M; i++) {
-            const f = i / M,
-                c = vadd(a, vscl(d, Lk * f)),
-                r = rf(f),
-                pts = [];
-            if (r <= 1e-4) {
-                reihen.push({ pts: [c], col: c1, v: 1, sway: 0.05 });
-                break;
-            }
-            for (let j = 0; j <= K; j++) {
-                const th = (j / K) * 6.2831853,
-                    rr = r * (1 - (L0 ? tief : tief * 0.5) * (0.5 - 0.5 * Math.cos(th * nR)));
-                pts.push(vadd(c, vadd(vscl(q, Math.cos(th) * rr), vscl(w, Math.sin(th) * rr))));
-            }
-            reihen.push({ pts, col: c0.clone().lerp(c1, 0.5 + 0.5 * f), v: f, sway: 0.03 * f });
-        }
-        __band(S, reihen, a, 1);
-        // die Areolen (L0): je Rippe in Abständen ein Dornen-Büschel
-        if (L0)
-            for (let j = 0; j < nR; j++)
-                for (let i = 1; i < M; i += 2) {
-                    const f = i / M,
-                        th = ((j + 0) / nR) * 6.2831853,
-                        r = rf(f),
-                        o = vadd(vscl(q, Math.cos(th)), vscl(w, Math.sin(th))),
-                        p = vadd(vadd(a, vscl(d, Lk * f)), vscl(o, r));
-                    __klinge(S, p, vnorm(vadd(o, vscl(d, 0.3))), vnorm(vcross(o, d)), d, r * 0.35 + 0.01, () => r * 0.03 + 0.002, 0, () => dorn, () => 0, p, 1);
-                }
-    };
-    if (P.stamm) {
-        const kugel = P.kugel === 1,
-            R = h * (kugel ? lerp(0.45, 0.6, P.dick) : lerp(0.05, 0.11, P.dick)),
-            nR = Math.round(lerp(8, 22, P.rippen));
-        const rf = kugel ? (f) => R * Math.sqrt(Math.max(0, 1 - Math.pow(f, 2.2))) * (f < 0.1 ? 0.85 + 1.5 * f : 1) : (f) => R * (f < 0.9 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((f - 0.9) / 0.1, 2))));
-        koerper([0, -h * 0.02, 0], [0, 1, 0], h, rf, nR, 0.16);
-        // die Arme des Kandelabers: aus der Säule waagrecht hinaus, im Ellbogen aufwärts
-        const nA = kugel ? 0 : Math.round(lerp(0, 5, Math.max(0, P.arme - 0.3) / 0.7));
-        for (let k = 0; k < nA; k++) {
-            const az = k * GOLDEN + P._ph,
-                out = [Math.cos(az), 0, Math.sin(az)],
-                y0 = h * rrange(0.3, 0.6),
-                ra = R * rrange(0.6, 0.8),
-                ell = vadd([0, y0, 0], vscl(out, R + ra * 2.2));
-            koerper(vadd([0, y0, 0], vscl(out, R * 0.6)), out, R * 0.6 + ra * 1.6, () => ra, nR, 0.16);
-            koerper(vsub(ell, [0, ra * 0.6, 0]), [0, 1, 0], (h - y0) * rrange(0.45, 0.8), (f) => (f < 0.88 ? ra : ra * Math.sqrt(Math.max(0, 1 - Math.pow((f - 0.88) / 0.12, 2)))), nR, 0.16);
-        }
-        if (bl) {
-            const nB = kugel ? 5 : 3;
-            for (let b = 0; b < nB; b++) {
-                const az = b * GOLDEN,
-                    p = [Math.cos(az) * R * 0.35, h * (kugel ? 0.97 : 1), Math.sin(az) * R * 0.35],
-                    d = vnorm([Math.cos(az) * 0.4, 1, Math.sin(az) * 0.4]);
-                __klinge(S, p, d, perp(d), vcross(d, perp(d)), R * 0.4, (s) => R * 0.35 * Math.sin(Math.PI * Math.min(1, s * 0.8 + 0.2)), 0.8, () => bl, () => 0.1, p, 2);
-            }
-        }
-    } else {
-        // DIE ROSETTE: die Blätter im Goldenen Winkel, innen kürzer und steiler, außen lang und offen; jedes Blatt ein dicker Keil
-        // (Oberseite gekielt, Unterseite gewölbt), zur Spitze schmal — die Agave lang und steif, die Echeverie kurz und breit
-        const nB = Math.round(lerp(14, 42, P.dichte)),
-            Lmax = h * lerp(0.7, 1.1, P.offen),
-            breit = lerp(0.12, 0.32, P.breite);
-        for (let k = 0; k < nB; k++) {
-            const t = 1 - k / nB,
-                az = k * GOLDEN + P._ph,
-                el = lerp(1.35, lerp(0.95, 0.15, P.offen), t),
-                out = [Math.cos(az), 0, Math.sin(az)],
-                d = vnorm(vadd(vscl(out, Math.cos(el)), [0, Math.sin(el), 0])),
-                q = vnorm(vcross(d, [0, 1, 0])),
-                n = vnorm(vcross(q, d)),
-                Lb = Lmax * (0.35 + 0.65 * Math.sqrt(t)),
-                a = vscl(out, h * 0.04 * t);
-            const b = (s) => Lb * breit * (s < 0.15 ? 0.7 + 2 * s : 1 - Math.pow((s - 0.15) / 0.85, 1.4));
-            const col = (s) => c0.clone().lerp(c1, 0.45 + 0.55 * s * t);
-            __klinge(S, a, d, q, n, Lb, b, 0.35, col, () => 0.04, a, L0 ? 5 : 2);
-            if (L0) __klinge(S, vsub(a, vscl(n, 0.002)), d, vscl(q, -1), vscl(n, -1), Lb, b, 0.5, () => c0, () => 0.04, a, 4);
-            // die Zähne am Rand und der Enddorn der Agave (L0)
-            if (L0 && P.dichte < 0.5) __klinge(S, vadd(a, vscl(d, Lb * 0.98)), d, q, n, Lb * 0.08, () => Lb * 0.01, 0, () => dorn, () => 0, a, 1);
-        }
-        if (bl) {
-            // der Blütenschaft: aus der Mitte, 1,5–3 Rosetten hoch, oben die Traube
-            const Hs = Math.max(P.schaft, h * lerp(1.5, 3, P.offen)),
-                pts = [];
-            for (let i = 0; i <= 6; i++) pts.push([Math.sin(i * 0.5) * 0.02 * Hs, (Hs * i) / 6, 0]);
-            if (L0) __rohr(S, pts, 4, (f) => Hs * lerp(0.012, 0.005, f), () => c0, (f) => f * 0.2, 1);
-            else __klinge(S, pts[0], [0, 1, 0], [1, 0, 0], [0, 0, 1], Hs, () => Hs * 0.03, 0, () => c0, () => 0.1, pts[0], 1);
-            const nT = L0 ? 18 : 6;
-            for (let b = 0; b < nT; b++) {
-                const f = 0.55 + 0.45 * (b / nT),
-                    az = b * GOLDEN,
-                    p = [0, Hs * f, 0],
-                    d = vnorm([Math.cos(az), -0.5, Math.sin(az)]);
-                __klinge(S, p, d, perp(d), vcross(d, perp(d)), Hs * 0.06, (s) => Hs * 0.02, 0.6, () => bl, () => 0.2, p, 1);
-            }
-        }
-    }
-    __bandAdd(S, foliageMat, []); // die Rosette ist EINE Krone: ihre Normale (K68)
-    return { height: h };
-}
-
-// DAS MOOS: das Polster des Gametophyten — das Kissen (gewölbt), der Rasen (aufrechte Stämmchen mit Blattsternen, Polytrichum) oder
-// die Decke (flach, wellig); die Oberfläche körnig im Ton der Spitzen; darüber die Sporophyten: die Seta, oben die nickende Kapsel.
-function emitMoos(P) {
-    const L0 = __lod === 0,
-        S = __bandSammler(),
-        h = P.hoehe,
-        D = h * (P.wuchs === "kissen" ? lerp(1.8, 3, P.breite) : P.wuchs === "rasen" ? lerp(3, 6, P.breite) : lerp(6, 12, P.breite)),
-        c1 = vegFarbe(P.leafCol),
-        c0 = c1.clone().multiplyScalar(0.45),
-        c2 = vegFarbe(P.tipCol),
-        seta = vegFarbe(P.setaCol),
-        wuchs = P.wuchs;
-    const hoch = wuchs === "decke" ? h * 0.35 : h;
-    // die Haut des Polsters: Ringe um die Mitte, das Profil gewölbt (Kissen), steil (Rasen) oder flach (Decke), höckerig
-    const M = L0 ? 9 : 4,
-        K = L0 ? 28 : 10,
-        reihen = [],
-        ph1 = P._ph;
-    for (let i = 0; i <= M; i++) {
-        const f = i / M,
-            pts = [];
-        for (let j = 0; j <= K; j++) {
-            const th = (j / K) * 6.2831853,
-                hoeck = 1 + 0.12 * Math.sin(th * 5 + ph1) * Math.sin(f * 7 + ph1 * 2) + (wuchs === "decke" ? 0.25 * Math.sin(th * 3 + ph1) : 0),
-                rr = 0.5 * D * (1 - f) * hoeck,
-                y = hoch * (wuchs === "rasen" ? Math.min(1, Math.sqrt(f) * 1.15) : Math.sin((f * Math.PI) / 2)) * (0.92 + 0.08 * Math.cos(th * 4 + ph1));
-            pts.push([Math.cos(th) * rr, y, Math.sin(th) * rr]);
-        }
-        if (i === M) {
-            reihen.push({ pts: [[0, hoch, 0]], col: c2, v: 1, sway: 0.02 });
-            break;
-        }
-        reihen.push({ pts, col: c0.clone().lerp(c1, f).lerp(c2, f * f * 0.6), v: f, sway: 0.01 });
-    }
-    __band(S, reihen.reverse(), [0, 0, 0], 1);
-    // die Stämmchen des Rasens (L0): aufrecht aus der Haut, oben der Blattstern
-    if (wuchs === "rasen" && L0) {
-        const nS = Math.round(lerp(40, 110, P.dichte));
-        for (let k = 0; k < nS; k++) {
-            const az = k * GOLDEN + ph1,
-                rr = 0.5 * D * Math.sqrt((k + 0.5) / nS) * 0.92,
-                f = rr / (0.5 * D),
-                y0 = hoch * Math.min(1, Math.sqrt(1 - f) * 1.15) * 0.9,
-                p = [Math.cos(az) * rr, y0, Math.sin(az) * rr],
-                Ls = h * rrange(0.15, 0.3);
-            for (let b = 0; b < 4; b++) {
-                const a = (b / 4) * 6.2831853 + az,
-                    d = vnorm([Math.cos(a), 1.1, Math.sin(a)]);
-                __klinge(S, vadd(p, [0, Ls * 0.5, 0]), d, vnorm(vcross(d, [0, 1, 0])), [0, 1, 0], Ls, (s) => Ls * 0.18 * (1 - s), 0, () => c2, () => 0.03, p, 1);
-            }
-        }
-    }
-    // die Sporophyten: die Seta steigt über das Polster, die Kapsel nickt
-    const nK = Math.round(lerp(0, L0 ? 36 : 10, P.kapseln));
-    for (let k = 0; k < nK; k++) {
-        const az = k * GOLDEN + ph1 * 1.7,
-            rr = 0.5 * D * Math.sqrt((k + 0.5) / Math.max(1, nK)) * 0.8,
-            f = rr / (0.5 * D),
-            y0 = hoch * (wuchs === "rasen" ? Math.min(1, Math.sqrt(1 - f) * 1.15) : Math.sin(((1 - f) * Math.PI) / 2)) * 0.95,
-            Ls = h * lerp(0.35, 1, P.seta) * rrange(0.8, 1.15),
-            p = [Math.cos(az) * rr, y0, Math.sin(az) * rr],
-            kopf = vadd(p, [Math.cos(az) * Ls * 0.12, Ls, Math.sin(az) * Ls * 0.12]),
-            nick = vnorm([Math.cos(az) * 0.8, -0.3, Math.sin(az) * 0.8]);
-        if (L0) {
-            __rohr(S, [p, vadd(p, [0, Ls * 0.5, 0]), kopf], 3, () => Ls * 0.012, () => seta, (q) => 0.1 + q * 0.4, 1);
-            __rohr(S, [kopf, vadd(kopf, vscl(nick, Ls * 0.16))], 4, (q) => Ls * 0.035 * Math.sin(Math.PI * Math.min(1, q * 0.85 + 0.15)), () => seta.clone().multiplyScalar(0.7), () => 0.5, 1);
-        } else __klinge(S, p, vnorm(vsub(kopf, p)), perp(vnorm(vsub(kopf, p))), [0, 1, 0], Ls * 1.1, (s) => Ls * (s > 0.85 ? 0.07 : 0.02), 0, () => seta, () => 0.3, p, 1);
-    }
-    __bandAdd(S, foliageMat, []); // das Polster ist EINE Krone: ihre Normale (K68)
-    return { height: hoch };
-}
-
 // DIE GESTALT-TAFEL DES WALDBODENS: kind → Emitter. buildInstance UND das Labor (`build`) lesen dieselbe Tafel.
-const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz, climber: emitKletterer, succulent: emitSukkulente, moss: emitMoos };
+const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz };
 
 // Das Totholz eines stehenden Baums (P.tot): die Krone ist gebrochen (der Stamm endet in der Bruch-Höhe in einem
 // Splitterkranz), das Feinreisig ist abgefallen, kein Laub. Läuft NACH dem Wuchs — das Skelett und der rnd()-Strom
@@ -5493,7 +4797,6 @@ const PRESETS = {
         kind: "tree",
         panel: "plant",
         s: { api: 0.8, delta: 2.15, slim: 0.62, trop: -0.12, leaf: 0.58 },
-        fx: { place: { mode: "none" } }, // die Pflanz-Regel: die Nische des Walds bzw. die Streu der warmen Orte, nie ein Auto-Hain
         ph: {
             hoeheM: 23.4,
             krone: "kiefer",
@@ -5513,7 +4816,6 @@ const PRESETS = {
         kind: "tree",
         panel: "plant",
         s: { api: 0.68, delta: 2.25, slim: 0.6, trop: 0.04, leaf: 0.66 },
-        fx: { place: { mode: "none" } }, // die Pflanz-Regel: die Nische des Walds bzw. die Streu der warmen Orte, nie ein Auto-Hain
         ph: {
             hoeheM: 19.5,
             barkType: "oak",
@@ -5521,46 +4823,6 @@ const PRESETS = {
             barkB: 0x504a42,
             leafCol: 0x2f5626,
             leafShape: { m: 2, n1: 1.0, n2: 1.0, n3: 1.0, a: 1, b: 1, wsc: 0.5 }, // das rundliche Blatt (breiter als die Eiform 0,4)
-        },
-    },
-    // Die Dattelpalme (Phoenix dactylifera) der warmen Orte: die Monokotyle verzweigt nie — EIN Schaft 15–25 m, Ø 30–40 cm (h ÷ d
-    // ≈ 50: `slim` 0,56 im Palmen-Gesetz `__palmStamm`), leicht geneigt, die Krone eine Rosette aus 20–30 gefiederten Wedeln
-    // 4–6 m, graugrün, die äußeren hängend (`trop`); die alten Wedelbasen schuppen den Schaft (Zohary & Hopf 2012; Barrow 1998,
-    // Kew Bull. 53: 513). Der Wuchs ist Gesetz der Monokotyle (`emitPalme`), dasselbe, das jede Palme aus der Saat zieht.
-    palme: {
-        kind: "tree",
-        panel: "plant",
-        s: { api: 0.55, delta: 2.3, slim: 0.56, trop: 0.12, leaf: 0.6 },
-        fx: { place: { mode: "none" } }, // die Pflanz-Regel: die Nische des Walds bzw. die Streu der warmen Orte, nie ein Auto-Hain
-        ph: {
-            hoeheM: 18,
-            monokotyl: 1,
-            wedel: 22,
-            faecher: 0,
-            barkType: "smooth",
-            barkA: 0x6a5e4c,
-            barkB: 0x8a7c66,
-            leafCol: 0x5c7a4e,
-        },
-    },
-    // Die Säulen-Zypresse (Cupressus sempervirens 'Stricta') der armen, warmen Hänge: 20–30 m, die Krone 1–3 m breit vom Grund bis
-    // zur Spitze (Radius ÷ Höhe 1,2 m ÷ 22 m = 0,055), das Schuppenblatt dunkel-graugrün in dichten aufrechten Fächern, die Borke
-    // grau-braun, faserig längsrissig (Farjon 2005). Der Wuchs ist das Gesetz der fastigiaten Konifere (`emitSaeule`), dasselbe,
-    // das jede Säule aus der Saat zieht.
-    zypresse: {
-        kind: "tree",
-        panel: "plant",
-        s: { api: 0.86, delta: 2.1, slim: 0.7, trop: -0.1, leaf: 0.7 },
-        fx: { place: { mode: "none" } }, // die Pflanz-Regel: die Streu der armen Hänge (T1), nie ein Auto-Hain
-        ph: {
-            hoeheM: 22,
-            saeule: 0.055, // die Säule: ihr Kronen-Radius ÷ Höhe (1,2 m auf 22 m)
-            kronenForm: 1,
-            hdKonifere: 70,
-            barkType: "conifer",
-            barkA: 0x4e443a,
-            barkB: 0x7a6c5c,
-            leafCol: 0x2b4528,
         },
     },
     strauch: {
@@ -5881,27 +5143,10 @@ function __ausRaster(g) {
     });
 }
 
-// DIE ART EINER ID — EIN Leser für jeden Bau (buildInstance · skelettDerGestalt · die Brücke): die Art des Buchs (PRESETS) oder
-// die Art aus der Saat „saat:<n>“, gezogen aus dem EINEN Merkmalsraum (phyto-core `artAusSaat`, leben.pflanzen.arten#2) — keine
-// Tafel je Saat. Fail-closed: ohne Gesetzbuch keine Art aus der Saat.
-function __saatVon(id) {
-    return self.__phytoCore.saatVon(id); // der EINE Leser der Saat (phyto-core)
-}
-function __artVon(id) {
-    if (Object.prototype.hasOwnProperty.call(PRESETS, id)) return PRESETS[id];
-    const n = __saatVon(id);
-    if (n < 0) return undefined;
-    const core = typeof self !== "undefined" && self.__phytoCore;
-    if (!core || typeof core.artAusSaat !== "function")
-        throw new Error("phyto-core fehlt — die Art aus der Saat wohnt im Gesetzbuch (Ladereihenfolge)");
-    return core.artAusSaat(n).pre;
-}
-
 // DIE WELT-SKALA EINER ART (wie der Wald pflanzt, placement): Meter je Vorlagen-Einheit — Skala 1 baut in Welt-Metern,
 // unter 1 bleibt sie (Gras, Fels), darüber trägt der Baum den Wald-Faktor treeScaleMul. Die EINE Formel für jeden Leser
 // im Kern (Wedel-Nadel, Schatten-Teil, das Welt-Maß des Wuchses).
 function __weltSkalaArt(id) {
-    if (__saatVon(id) >= 0) return 1; // die Art aus der Saat trägt ihr Merkmal H in Metern: sie baut im Welt-Maß
     const sc = PORTAL_RENDER_CONFIG.placement.scale[id];
     return sc === 1 ? 1 : sc < 1 ? sc : sc * PORTAL_RENDER_CONFIG.placement.treeScaleMul;
 }
@@ -5909,7 +5154,7 @@ function __weltSkalaArt(id) {
 // liest daraus ihren Solitär (phyto-core `treeParams`, `solitaerGestalt`: der Same V+1 wächst frei).
 function __gestaltenArt(id) {
     const G = PORTAL_RENDER_CONFIG.lod.budget.gestalten;
-    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : __saatVon(id) >= 0 ? G["saat:*"] : G["*"];
+    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
 }
 
 function deriveParamsPlant(pre, alter) {
@@ -6018,64 +5263,6 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             barkB: fx.barkB,
             leafCol: fx.leafCol,
             windGain: 0.6,
-        };
-    // DIE ARTEN AUS DER SAAT (phyto-core `artAusSaat`): die Höhe ist ihr Merkmal H (`fx.hoeheM`, Meter), die Gestalt lesen die
-    // Regler der Art; das Individuum trägt den Wurf seiner Saat (J, O) wie jede Pflanze.
-    if (pre.kind === "climber")
-        return {
-            kind: "climber",
-            hoehe: fx.hoeheM * J(0.12), // die Höhe der Stütze, die er erklimmt
-            gang: d.api, // die Ganghöhe der Windung (eng → weit)
-            winden: fx.winden, // Winder (1) oder Ranker (0)
-            dreh: fx.dreh, // rechts (1) oder links (−1)
-            ueber: clamp(d.trop + O(0.05), 0, 1), // der Schirm am Scheitel: wenige kurze Triebe → die Liane, die ihre Stütze überwölbt
-            reich: fx.reich, // wie hoch er die Stütze erklimmt (darüber steht sie kahl)
-            leafD: d.leaf, // die Blattfläche (LA)
-            lappen: fx.lappen, // herzförmig (< 0,5) oder gelappt
-            barkA: fx.barkA,
-            barkB: fx.barkB,
-            leafCol: fx.leafCol,
-            blueteCol: fx.blueteCol,
-            windGain: 0.5,
-            _ph: IR() * 6.2831,
-        };
-    if (pre.kind === "succulent") {
-        // die Rosette trägt ihre Blätter bis 2 m (Agave americana), die Höhe darüber ist ihr Blütenschaft; der Stamm-Speicher ist
-        // die ganze Höhe (Kugel unter 0,7 m, darüber Säule und Kandelaber)
-        const H = fx.hoeheM * J(0.12);
-        return {
-            kind: "succulent",
-            stamm: fx.stamm,
-            kugel: fx.hoeheM < 0.7 ? 1 : 0, // die Gestalt des Stamm-Speichers ist die der Art (ihr H), nie die des Individuums
-            hoehe: fx.stamm ? H : Math.min(H, 2),
-            schaft: H,
-            dick: d.api, // der Radius des Körpers in seiner Höhe
-            rippen: d.leaf, // die Zahl der Rippen
-            arme: d.trop, // die Arme des Kandelabers (die Zahl ist die der Art)
-            dichte: d.leaf, // die Blätter der Rosette
-            offen: clamp(d.trop + O(0.05), 0, 1), // die Rosette geschlossen (Echeverie) → offen (Agave)
-            breite: d.api, // die Breite des Blatts
-            leafCol: fx.leafCol,
-            dornCol: fx.dornCol,
-            blueteCol: fx.blueteCol,
-            windGain: 0.05,
-            _ph: IR() * 6.2831,
-        };
-    }
-    if (pre.kind === "moss")
-        return {
-            kind: "moss",
-            hoehe: fx.hoeheM * J(0.12), // die Höhe des Polsters
-            breite: clamp(d.api + O(0.1), 0, 1), // die Weite des Polsters in seiner Höhe
-            wuchs: d.leaf < 0.34 ? "kissen" : d.leaf < 0.67 ? "rasen" : "decke",
-            dichte: d.slim, // die Stämmchen des Rasens
-            kapseln: d.trop, // die Sporophyten
-            seta: fx.seta, // die Länge der Seta in der Höhe des Polsters
-            leafCol: fx.leafCol,
-            tipCol: fx.tipCol,
-            setaCol: fx.setaCol,
-            windGain: 0.02,
-            _ph: IR() * 6.2831,
         };
     // deadwood: liegender Stamm oder Stumpf (fx.form), Zersetzung aus trop (Feuchte-Zeiger) + Individuum
     return {
@@ -6333,11 +5520,13 @@ function buildInstance(presetId, seed, lod, ov) {
     SEED = seed;
     CURRENT = presetId;
     RNG = mulberry32(Math.floor(seed) >>> 0);
-    const pre = __artVon(presetId);
-    __dials = (pre && pre.s) || null; /* Wald baut IMMER aus kanonischen Preset-Dials -- nicht aus dem, was das Studio-Panel zufaellig zeigt */
+    __dials =
+        (PRESETS[presetId] && PRESETS[presetId].s) ||
+        null; /* Wald baut IMMER aus kanonischen Preset-Dials -- nicht aus dem, was das Studio-Panel zufaellig zeigt */
     const g = new THREE.Group();
     subject = g;
     try {
+        const pre = PRESETS[presetId];
         if (pre.panel === "rock") {
             const P = __praegeP(deriveParamsRock(pre), ov);
             __rockKind = P.kind;
@@ -6428,7 +5617,7 @@ function buildInstance(presetId, seed, lod, ov) {
 // Der Stamm liest es für den gefühlten Baum (Kollision): er IST der gezeichnete, nie ein zweites Individuum.
 // Rückgabe { P, nodes } (nodes = growTreeNodes: segs · leaves · trunkR · runMeta · schaftHub), null für jede andere Art.
 function skelettDerGestalt(presetId, seed, lod, ov) {
-    const pre = __artVon(presetId);
+    const pre = PRESETS[presetId];
     if (!pre || (pre.kind !== "tree" && pre.kind !== "shrub")) return null;
     const core = typeof self !== "undefined" && self.__phytoCore;
     if (!core || typeof core.treeParams !== "function" || typeof core.stufenRezept !== "function")
@@ -6444,8 +5633,6 @@ function skelettDerGestalt(presetId, seed, lod, ov) {
         __gestaltenArt(presetId)
     );
     __praegeP(P, ov);
-    if (P.monokotyl) return { P, nodes: __palmSkelett(P) }; // die Palme: ihr Stamm, die EINE Quelle ihres Baus (`__palmStamm`)
-    if (P.saeule) return { P, nodes: __schaftSkelett(__saeuleStamm(P)) }; // die Säule: ihr Stamm (`__saeuleStamm`)
     const nodes = __wuchsDerStufe(P, core.stufenRezept(P.kind, lod), mulberry32(Math.floor(seed) >>> 0));
     if (P.tot) __totholzSchnitt(nodes, P, seed);
     return { P, nodes };
@@ -12143,9 +11330,6 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
 // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
 __terrainCore.PHYTO_PRESETS = PRESETS;
-// DER EINE LESER DER ART im Stamm (landmarken-9, arten#3): dieselbe Funktion wie im Faden (`__artVon`) — die Zeile des Buchs
-// oder die Art aus der Saat `saat:<n>` aus ihrem Gesetz; jeder synchrone Stamm-Leser einer Pflanzen-Art fragt sie, nie die Tafel.
-__terrainCore.PHYTO_ART = __artVon;
 // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
 // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
 // der async Buch-Umschlag (get-book) kam zu spaet und trug nur vier ihrer Werte.

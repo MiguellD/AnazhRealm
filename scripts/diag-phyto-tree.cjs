@@ -265,10 +265,6 @@ const uferStamm = (mutiere) => {
     const quelle = (mutiere || ((s) => s))(g("_scatterSpeciesForCell") + ",\n" + g("_scatterSpeciesForLayer"));
     return new Function("AnazhRealm", `return ({ ${quelle} });`)(AR);
 };
-const SAAT_BENANNT = (() => {
-    for (let s = 1; s < 1e6; s++) if (Math.floor(mainCore.forestFleck(0, 0, s).w * mainCore.FOREST_ARTEN.k) === 0) return s;
-    throw new Error("diag-phyto-tree: keine Saat trägt am Ursprung die benannte Art");
-})();
 function uferWaermeBefunde(nische, artVon) {
     const P = mainCore.FOREST_PACK;
     const out = [];
@@ -293,9 +289,6 @@ function uferWaermeBefunde(nische, artVon) {
     for (const [ort, warm] of [[heimat, false], [warmOrt, true]]) {
         const L = { waterLevel: 0, baseHeight: 0, ort };
         const wirt = artVon();
-        // die Art des Orts (`forestArtDesOrts`): die Linse fragt den TYP der Nische — eine Saat der Welt, deren Fleck am Ursprung
-        // die benannte Art trägt (Glied 0 des Vorrats); die Arten des Vorrats misst „Die Arten des Orts“
-        wirt._forestSeedInt = () => SAAT_BENANNT;
         wirt._gelaende = () => L;
         wirt._terrainMacroSurfaceY = () => 2;
         for (const m of [0.1, 0.3, 0.5, P.ufer - 0.01, P.ufer + 0.05, 0.9])
@@ -403,15 +396,6 @@ function feldWurfBau(r, liste) {
     const bau = liste.filter((t) => !r._istNatur({ type: t }));
     return bau.length ? [`FELD_WURF: das Feld wirft ${bau.join(", ")} — ein Bau ohne Menschen`] : [];
 }
-
-// DIE MUTANTE DES KERNS (der EINE Quelltext-Leser der Selbsttests): phyto-core mit EINER ersetzten Stelle in einem eigenen Faden
-function phytoMutante(wo, von, nach) {
-    const text = ausDatei("phyto-core.js");
-    if (!text.includes(von)) throw new Error(`diag-phyto-tree ${wo}: die Mutanten-Stelle fehlt — ${von}`);
-    const sb = fadenScope(["phyto-core.js"]);
-    vm.runInContext(text.replace(von, nach), sb, { filename: "phyto-core.mutant.js" });
-    return sb.__phytoCore;
-}
 function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const { r, A, ctx } = stammLib.grundWirt(ROOT, taeter);
     const K = vm.runInContext("globalThis.__gelaendeCore", ctx);
@@ -509,7 +493,6 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
         const fl = new Float64Array(NB);
         const n = new Float64Array(NB);
         const d2 = new Float64Array(NB);
-        const c = new Float64Array(NB);
         const klasse = (x, z) => Math.min(NB - 1, Math.floor(PK.forestFleckPhase(x, z, SAMEN) * NB));
         for (let x = 1; x < NZ * FOREST.cell; x += 2) for (let z = 1; z < NZ * FOREST.cell; z += 2) fl[klasse(x, z)] += 4;
         let tot = 0;
@@ -523,22 +506,18 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
                     if (d.sp === "baum_totholz" || d.alter < 1) continue;
                     const soll = PK.forestErtragKurve(d.sp) ? PK.forestErtragGroesse(d.sp, PK.forestFleckPhase(d.x, d.z, SAMEN)) : d.s;
                     if (d.s !== soll && !falsch) falsch = `${d.sp} (${d.x.toFixed(1)}, ${d.z.toFixed(1)}): s ${d.s} ≠ Tafel ${soll}`;
-                    // Reineke gilt je Art (die Dichte-Decke trägt ihre Krone): der Fleck trägt EINE Art aus dem Vorrat der Region
-                    // (`forestArtDesOrts`), ihr Platz ist ihre Kronen-Fläche — der Stamm zählt mit der Fläche seiner Krone
-                    const w = PK.forestKrone(FOREST, d.sp, 4.0) ** 2;
                     const k = klasse(d.x, d.z);
-                    n[k] += w;
-                    c[k]++;
-                    d2[k] += w * d.s * d.s;
+                    n[k]++;
+                    d2[k] += d.s * d.s;
                 }
         const P = [];
-        for (let k = 0; k < NB; k++) if (c[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
+        for (let k = 0; k < NB; k++) if (n[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
         const mx = P.reduce((s, p) => s + p[0], 0) / P.length;
         const my = P.reduce((s, p) => s + p[1], 0) / P.length;
         let sxy = 0;
         let sxx = 0;
         for (const p of P) (sxy += (p[0] - mx) * (p[1] - my)), (sxx += (p[0] - mx) ** 2);
-        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: c.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
+        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: n.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
     };
     const urteil = (fc, stehende) => {
         const B = bestand(fc, stehende);
@@ -594,7 +573,13 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     };
     const H = stufenBefunde(mainCore);
     ok("Höhenstufen: die Art folgt der Stufe (Rang steigt, kollin Laub, subalpin Kiefer, Ökoton statt Kante)", H.out.length === 0, H.out[0] || `Rang ${H.rang[0].r.toFixed(2)} → ${H.rang[60].r.toFixed(2)} · größter Schritt ${H.sprung.toFixed(3)}`);
-    const mutant = (von, nach) => stufenBefunde(phytoMutante("Höhenstufen", von, nach)).out.join(" | ");
+    const mutant = (von, nach) => {
+        const text = ausDatei("phyto-core.js");
+        if (!text.includes(von)) throw new Error("diag-phyto-tree Höhenstufen: die Mutanten-Stelle fehlt — " + von);
+        const sb = fadenScope(["phyto-core.js"]);
+        vm.runInContext(text.replace(von, nach), sb, { filename: "phyto-core.mutant.js" });
+        return stufenBefunde(sb.__phytoCore).out.join(" | ");
+    };
     const ohne = mutant("const SF = forestStufe(ctx.stufe(x, z, surfaceY));", "const SF = { laub: 1, tanne: 1, kiefer: 1 };");
     ok("Höhenstufen Selbsttest: ohne Stufe fällt „steigt“ an forestStufe", /der Rang steigt nicht/.test(ohne), ohne || "die Mutante blieb grün");
     const kante = mutant("kollin: 0.25, montan: 0.83, oekoton: 0.125,", "kollin: 0.25, montan: 0.83, oekoton: 0.001,");
@@ -711,60 +696,6 @@ self.postMessage = (m) => (self.__post = m);
     ok("Kasse im Faden: Wald und Kamm-Krone halten je Zelle ein Zahlen-Feld, die Krone aus der Kasse byte-gleich", K.out.length === 0, K.out[0] || `wald ${K.wB.toFixed(0)} B je Zelle (${K.nW}) · kamm ${K.kB.toFixed(0)} B je Zelle (${K.nK})`); // prettier-ignore
     const M = kassenBefunde(true).out.join(" | ");
     ok("Kasse im Faden Selbsttest: die Kasse, die die Quelle hält, fällt an wald und kamm", /wald: die Kasse hält/.test(M) && /kamm: die Kasse hält/.test(M), M || "die Mutante blieb grün"); // prettier-ignore
-}
-
-// DIE ARTEN DES ORTS (landmarken-9, Karte 2 leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“): der Wald pflanzt aus dem
-// Merkmalsraum (`artAusSaat`), nie aus einer Tafel. Die Nische wählt den Typ, der Vorrat der Region (`forestArtDesOrts`, k je Typ)
-// die Art, der Mischbestand mischt je Stamm. Bühne wie die Station: der Gang 200 Zellen über ±20 km (Soll ≥ 10³ Arten), die
-// Scheibe 600 m um den Ursprung (Soll ≥ 50), 12 Hektar je 100 m (Median im Band der gemäßigten α-Vielfalt 5–30, Gentry 1988); jede
-// gezogene Art trägt ihr Gesetz: Krone > 0 (`forestKrone`), eine Ertragstafel, die Art der Kamm-Krone (`forestKammArtVon`). Die
-// Absenz: kein Leser des Stamms fragt die Tafel des Buchs (`PHYTO_PRESETS[`) oder die Kronen-Zeile (`FOREST.crown[`) neben dem
-// EINEN Leser (PHYTO_ART, forestKrone). Selbsttest: der Fleck ohne Vorrat (Glied 0, die Tafel) fällt an forestArtDesOrts.
-{
-    const FOREST = stammLib.ladeKlasse(ROOT).AnazhRealm.FOREST;
-    const SAMEN = 1129275025;
-    const C = FOREST.cell;
-    const fbm = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + Math.cos(z * 1.3)) * Math.cos(z * 0.9 + 0.3 * Math.sin(x * 2.1));
-    const ctx = { F: FOREST, baseH: 0, extras: [], fbm, stand: () => 0.15, schnee: () => 0, stufe: () => 0.4, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
-        surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: (x, z) => fbm(x * 0.03, z * 0.03), ortFrei: () => true }; // prettier-ignore
-    const artenBefunde = (PK) => {
-        const welt = new Set();
-        let h = 12345;
-        const q = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
-        for (let i = 0; i < 200; i++) {
-            const [cx, cz] = [q(), q()].map((v) => Math.floor(((v * 2 - 1) * 20000) / C));
-            for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) welt.add(d.sp);
-        }
-        const bild = new Set();
-        for (let cx = -600 / C; cx < 600 / C; cx++)
-            for (let cz = -600 / C; cz < 600 / C; cz++)
-                for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (Math.hypot(d.x, d.z) <= 600 && !d.gelichtet) bild.add(d.sp);
-        const ha = [];
-        for (let t = 0; t < 12; t++) {
-            const s = new Set();
-            for (let cx = Math.floor((t * 3137) / C); cx < Math.floor((t * 3137 + 100) / C); cx++)
-                for (let cz = Math.floor((-t * 2311) / C); cz < Math.floor((-t * 2311 + 100) / C); cz++)
-                    for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (!d.gelichtet && d.sp !== "baum_totholz") s.add(d.sp);
-            ha.push(s.size);
-        }
-        const haMed = ha.slice().sort((a, b) => a - b)[6];
-        const out = [];
-        if (!(welt.size >= 1000)) out.push(`forestArtDesOrts: ${welt.size} Arten der Welt im Gang (Soll ≥ 10³)`);
-        if (!(bild.size >= 50)) out.push(`forestArtDesOrts: ${bild.size} Arten in der Scheibe 600 m (Soll ≥ 50)`);
-        if (!(haMed >= 5 && haMed <= 30)) out.push(`forestArtDesOrts: ${haMed} Arten je Hektar im Median (Band 5–30)`);
-        for (const sp of new Set([...welt, ...bild])) {
-            if (!(PK.forestKrone(FOREST, sp, 0) > 0) && sp !== "baum_totholz") out.push(`forestKrone: ${sp} trägt keine Krone`);
-            else if (PK.saatVon(sp) >= 0 && !(PK.forestErtragKurve(sp) && PK.forestKammArtVon({}, sp))) out.push(`${sp}: ohne Ertragstafel oder Kamm-Art`);
-            if (out.length > 4) break;
-        }
-        return { out, welt: welt.size, saat: [...welt].filter((s) => PK.saatVon(s) >= 0).length, bild: bild.size, ha };
-    };
-    const A = artenBefunde(mainCore);
-    ok("Die Arten des Orts: der Wald pflanzt aus dem Merkmalsraum (Gang ≥ 10³, Scheibe ≥ 50, je Hektar 5–30), jede Art mit Krone, Tafel und Kamm", A.out.length === 0, A.out[0] || `Gang ${A.welt} Arten (${A.saat} aus der Saat) · Scheibe 600 m ${A.bild} · je Hektar ${A.ha.join("/")}`); // prettier-ignore
-    const M = artenBefunde(phytoMutante("Arten des Orts", "const j = Math.min(FA.k - 1, Math.floor(q * FA.k));", "const j = 0;")).out.join(" | ");
-    ok("Die Arten des Orts Selbsttest: der Fleck ohne Vorrat (die Tafel) fällt an forestArtDesOrts", /^forestArtDesOrts: \d Arten der Welt/.test(M), M || "die Mutante blieb grün");
-    const tafel = [/PHYTO_PRESETS\[/, /FOREST\.crown\[/].filter((re) => !stammLib.fehlt(null, re));
-    ok("Die Arten des Orts: kein Leser des Stamms fragt PHYTO_PRESETS[…] oder FOREST.crown[…] (der EINE Leser: PHYTO_ART, forestKrone)", tafel.length === 0, tafel.length ? stammLib.fehlt.wo : "0 Leser");
 }
 
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");

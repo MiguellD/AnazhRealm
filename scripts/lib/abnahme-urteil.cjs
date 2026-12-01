@@ -2193,15 +2193,6 @@ function sollTafelUrteil(tafel, q) {
     zeilen.forEach((z, i) => (z.rang = i + 1));
     return { ok: fehler.length === 0, fehler, zeilen, rot: zeilen.filter((z) => z.urteil === "ROT").length };
 }
-// DER DRUCK DER SOLL-TAFEL (der EINE Drucker, heil-16): die Tafel ist ein BERICHT — wie weit jede Klasse von ihrem Soll steht —,
-// nie das Urteil des Tors, das sie zeigt. Die Klasse unter ihrem Soll heißt im Druck „unter Soll“, nie ROT/❌: der EINE Leser des
-// Probe-Urteils (scripts/lib/urteil-zeile.cjs `istRotZeile`) las jede ihrer Zeilen als Rot der Probe (heil-16, GTX 1060: „14 von 14
-// Klassen ROT“ über der grünen Linse K1–K7). Das Urteil der Klasse bleibt Datum (`z.urteil`), die Tafel urteilt in ihrem Werkzeug.
-function sollTafelBericht(u) {
-    return [`SOLL-TAFEL (Bericht, kein Urteil des Tors): ${u.rot} von ${u.zeilen.length} Klassen unter Soll (nach Wirkung):`].concat(
-        u.zeilen.map((z) => "  " + sollTafelZeile(z))
-    );
-}
 function sollTafelZeile(z) {
     const b = z.band ? `[${z.band[0] == null ? "−∞" : z.band[0]}, ${z.band[1] == null ? "∞" : z.band[1]}]` : "?";
     const s = z.stufen;
@@ -2215,7 +2206,7 @@ function sollTafelZeile(z) {
               ? " · Wirkung ungemessen (der Bildanteil fehlt)"
               : "";
     return (
-        `${z.rang}. ${z.urteil === "ROT" ? "unter Soll" : "im Soll"} ${z.id}: ${z.mass} ${z.ist == null ? "—" : z.ist} Soll ${b} (${z.bandArt || "?"})${w}` +
+        `${z.rang}. ${z.urteil === "ROT" ? "ROT " : "GRÜN"} ${z.id}: ${z.mass} ${z.ist == null ? "—" : z.ist} Soll ${b} (${z.bandArt || "?"})${w}` +
         `${z.urteil === "ROT" ? ` — ${z.grund}${z.taeter ? ` · Täter ${z.taeter}` : ""}` : ""}` +
         `${z.teile ? ` · ${z.teile}` : ""} · Budget ${bud}${z.stand ? ` · gemessen ${z.stand}` : ""}`
     );
@@ -3365,7 +3356,6 @@ module.exports = {
     ABDRUCK,
     messStand,
     sollTafelZeile,
-    sollTafelBericht,
     sollTafelSelbsttest,
     sollIstAbweisung,
     laubKanteGang,
