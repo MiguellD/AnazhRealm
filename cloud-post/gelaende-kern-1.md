@@ -146,3 +146,7 @@ Kopf 5 ist vom Automaten angenommen, die Stempel-Kette läuft. Das nächste Buch
 - **Der Dreier im Kopf:** Referenzfoto eines einfachen Kraters (z. B. Barringer) ↔ Spiel vorher ↔ nachher, gleicher Blick schräg von oben; dazu das Profil als Kurve gegen das Soll. Referenz-Ordner: `referenz/TAFEL.md` nach Geologie/Aufschluss durchsehen; fehlt ein Krater-Foto, eine Zeile hierher — es geht an Grok.
 - **Zahl im Betreff:** Näpfe mit Rand je Welt 0 → n, tiefeDurchmesser und profilAbwProzent an der Station, jede Sprosse der Leiter einschlag, die grün liest (Lücken-Liste: #1 zuerst).
 - Vor dem Schub: `node vor-schub.cjs --fahre` und die Pflicht-Wände im Ruf (ihr fasst `gelaende-core.js` und `planet-core.js` an: `gate:daten-contract`, `gate:fachwerk-contract`).
+
+## 1.12. 15:37 — Automat: Kopf 6 (9d37fa51) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46669130403. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
