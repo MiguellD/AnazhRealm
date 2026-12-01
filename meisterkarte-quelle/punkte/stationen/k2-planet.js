@@ -7299,7 +7299,7 @@ return aus;
 
     // ════════════════════════════════════════ ARCHIV (S1–S8) ════════════════════════════════════════
     const archiv = {
-        sek: 32,
+        sek: 45,
         faecher: true,
         pfad: PFAD,
         ungefahren: "die Bilder (Kliff und Schutthang, Wand aus 2 km, Ego-Bilder der Jury) schießt die Probe nur am Gerät",
@@ -7321,23 +7321,31 @@ const lagePunkt = (k) => [Math.round((Math.asin(((k * 0.6180339887) % 1) * 2 - 1
 const t0 = performance.now();
 const wand = (L, so) => { const n = 61, g = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) g.push(K.hoehe(L, so.x - 60 + 2 * i, so.z - 60 + 2 * j, true)); const kl = [], sch = []; let mn = Infinity, mx = -Infinity; for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = i + n * j; const a = (Math.atan(Math.hypot((g[k + 1] - g[k - 1]) / 4, (g[k + n] - g[k - n]) / 4)) * 180) / Math.PI; if (a >= 45) kl.push(a); if (a >= 30 && a <= 40) sch.push(a); if (g[k] < mn) mn = g[k]; if (g[k] > mx) mx = g[k]; } kl.sort((p, q) => p - q); return [kl.length, R3(kl[kl.length >> 1]), R3(kl[Math.floor(kl.length * 0.9)]), sch.length, R3(mx - mn)]; };
 const tafel = [];
-const L0 = r._gelaende(), so0 = K.schichtOrt(L0, -8000, -8000, 8000, 8000);
+const L0 = r._gelaende(), so0 = K.schichtOrt(L0, -8000, -8000, 8000, 8000), GH = K.felsGeologie(L0);
 if (so0) tafel.push(["heim", so0.x, so0.z].concat(wand(L0, so0), [K.schichtMessung(L0).baender, null]));
 for (let k = 0; tafel.length < 6 && k < 400 && performance.now() - t0 < 12000; k++) { const p = lagePunkt(k); const o = await r._planetAuftrag({ type: "planet-ort", samen, breite: p[0], laenge: p[1], zeitMa: 0 }); if (!o.land) continue; const x = lage(o); const so = K.schichtOrt(x.L, -8000, -8000, 8000, 8000); if (!so) continue; tafel.push([x.saat, so.x, so.z].concat(wand(x.L, so), [K.schichtMessung(x.L).baender, p])); }
 const x0 = so0 ? so0.x : 0, z0 = so0 ? so0.z : 0, y0 = K.hoehe(L0, x0, z0, true);
-const lg = new Set(); for (let d = 0; d <= 3; d += 0.05) { const q = {}; K.felsLage(x0, y0 - d, z0, 0, q); lg.add(q.paket + "/" + q.bank); }
+const lg = new Set(); for (let d = 0; d <= 3; d += 0.05) { const q = {}; K.felsLage(x0, y0 - d, z0, 0, q, GH); lg.add(q.paket + "/" + q.bank); }
 let s = 4242; const zf = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-const verfolge = (xs, ys, zs, rx, rz) => { const q0 = {}; K.felsLage(xs, ys, zs, 0, q0); let yb = ys - q0.unten, weit = 0, sp = 0; for (let st = 1; st <= 100; st++) { const q = {}; K.felsLage(xs + rx * st, yb, zs + rz * st, 0, q); const c = Math.abs(q.unten) <= Math.abs(q.oben) ? yb - q.unten : yb + q.oben; const j = Math.abs(c - yb); if (j > sp) sp = j; if (j > 0.3) break; weit = st; yb = c; } return [weit, R3(sp)]; };
+const verfolge = (xs, ys, zs, rx, rz) => { const q0 = {}; K.felsLage(xs, ys, zs, 0, q0, GH); let yb = ys - q0.unten, weit = 0, sp = 0; for (let st = 1; st <= 100; st++) { const q = {}; K.felsLage(xs + rx * st, yb, zs + rz * st, 0, q, GH); const c = Math.abs(q.unten) <= Math.abs(q.oben) ? yb - q.unten : yb + q.oben; const j = Math.abs(c - yb); if (j > sp) sp = j; if (j > 0.3) break; weit = st; yb = c; } return [weit, R3(sp)]; };
 const grenzen = [];
 for (let n = 0; n < 10; n++) { const x = n === 0 ? x0 : x0 + (zf() - 0.5) * 4000, z = n === 0 ? z0 : z0 + (zf() - 0.5) * 4000, w = zf() * 2 * Math.PI; grenzen.push(verfolge(x, K.hoehe(L0, x, z, true) - 1 - zf() * 4, z, Math.cos(w), Math.sin(w))); }
 const weiten = grenzen.map((g) => g[0]).sort((p, q) => p - q);
 const stetig = weiten[weiten.length >> 1], stetigVoll = grenzen.filter((g) => g[0] >= 100).length, sprung = Math.max(...grenzen.map((g) => g[1]));
 let luecken = 0, saeulen = 0;
-for (let n = 0; n < 1000; n++) { const x = (zf() - 0.5) * 20000, z = (zf() - 0.5) * 20000, y = K.hoehe(L0, x, z, true); let pv = null; for (let d = 0; d <= 30; d += 0.25) { const q = {}; K.felsLage(x, y - d, z, 0, q); if (pv !== null && Math.abs(q.paket - pv) > 1) luecken++; pv = q.paket; } saeulen++; }
+for (let n = 0; n < 1000; n++) { const x = (zf() - 0.5) * 20000, z = (zf() - 0.5) * 20000, y = K.hoehe(L0, x, z, true); let pv = null; for (let d = 0; d <= 30; d += 0.25) { const q = {}; K.felsLage(x, y - d, z, 0, q, GH); if (pv !== null && Math.abs(q.paket - pv) > 1) luecken++; pv = q.paket; } saeulen++; }
+// DIE SCHICHTFOLGE (S4): die Welt liest sie über ihren EINEN Leser (stamm _schichtfolgeDerWelt → gelaende-core schichtfolgeAus);
+// S4 1 000 Säulen bis ins Grundgebirge (jede Lücke gegen die Geschichte des Ankers, eigens gefragt)
+const SF = await r._schichtfolgeDerWelt("Bohrung");
+const an = await r._planetAnker("Bohrung"), ab = (an.breite * 180) / Math.PI, al = (an.laenge * 180) / Math.PI;
+const gesch = await Promise.all(K.schichtZeiten(0).map((z) => r._planetAuftrag({ type: "planet-ort", samen, breite: ab, laenge: al, zeitMa: z })));
+const anZeit = (t) => gesch.find((o) => o.zeitMa === t);
+let sLuecken = 0, sTreffer = 0; const sPhasen = new Set(), sTiefe = [];
+for (let n = 0; n < 1000; n++) { const x = (zf() - 0.5) * 20000, z = (zf() - 0.5) * 20000, y = K.hoehe(L0, x, z, true); const q = K.schichtfolgeBei(SF, L0, x, y, z); sTiefe.push(SF.grund.obenM - q.tiefeM); if (q.lage < 0) continue; for (let k = q.lage; k < SF.lagen.length; k++) { const lu = SF.lagen[k].lueckeUnten; if (!lu) continue; sLuecken++; let ok = lu.phasen.length > 0; for (const i of lu.phasen) { const ph = SF.phasen[i], o = anZeit(ph.vonMa); sPhasen.add(i); if (!o || !o.land || ph.vonMa < lu.vonMa - 1e-6 || ph.bisMa > lu.bisMa + 1e-6 || (ph.art === "hebung") !== !!o.orogenAktiv) ok = false; } if (ok) sTreffer++; } }
 const mil = [];
 for (let k = 0; mil.length < 20 && k < 200; k++) { const p = lagePunkt(k); const a = await Promise.all([0, -10, -20, -30, -40, -50, -60, -70, -80, -90].map((z) => r._planetAuftrag({ type: "planet-ort", samen, breite: p[0], laenge: p[1], zeitMa: z }))); if (!a[0].land) continue; mil.push(a.map((o) => (o.land ? (K.ortGesetz(ortVon(o)).klimaHeute.spendeMm < 250 ? "wueste" : "land") : "meer"))); }
 const gestein = new Set(); for (let n = 0; n < 40; n++) { const x = (zf() - 0.5) * 2000, z = (zf() - 0.5) * 2000; const y = r._voxelSurfaceY(x, z); if (y === null) continue; for (const d of [15, 30, 60, 120]) gestein.add(r._terrainMaterialAt(x, z, y - d)); }
-return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, grenzen, sprungM: R3(sprung), luecken, saeulen, milieu: mil, gestein: [...gestein], ms: Math.round(performance.now() - t0) };
+return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, grenzen, sprungM: R3(sprung), luecken, saeulen, sLuecken, sTreffer, sPhasen: sPhasen.size, sTiefeMedianM: R3(sTiefe.sort((p, q) => p - q)[500]), sfLagen: SF.lagen.length, milieu: mil, gestein: [...gestein], ms: Math.round(performance.now() - t0) };
 `);
             // die Tafelland-Saaten mit Kliff im Raster (tf); die Mediane laufen über ALLE Tafelland-Saaten — eine Treppe ohne Kliff zählt 0°
             const alle = w.tafel || [];
@@ -7378,7 +7386,7 @@ return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, gr
                     }
                     const FS = r.constructor.FELS_STOFF, R4 = (v) => Math.round(v * 10000) / 10000;
                     const y = K.hoehe(L, W.x, W.z, true) - a.ort, q = {};
-                    K.felsLage(W.x, y, W.z, 0, q);
+                    K.felsLage(W.x, y, W.z, 0, q, K.felsGeologie(L));
                     const c = K.felsFarbe(FS.basis, W.x, y, W.z, 1, 0, 0, 0, 1, 0, FS.netz.fuss, [0, 0, 0]);
                     return { d: a.ort, lage: q.paket + "/" + q.bank, dicke: R4(q.dicke), Y: R4(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), rgb: c.map(R4), basis: FS.basis.basis.map(R4).join(",") };
                 };
@@ -7417,7 +7425,8 @@ return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, gr
                 zeuge: { episoden: 0, lagen: w.lagen3m, sprungM: w.sprungM, grenzen: w.grenzen },
                 nicht: "die Lagen sind keine Ablagerungs-Episoden: die bereiste Geschichte schreibt nichts in den Fels (gelaende-core.js:3605 felsLageO: Bänke aus Rausch und Neigung, ohne Alter) — " + w.lagen3m + " Lagen in 3 m, die Grenzen im Median stetig über " + w.stetigM + " m (" + w.stetigVoll + " von 10 über 100 m)",
             };
-            aus[4] = { werte: { saeulen: w.saeulen, luecken: w.luecken }, zeuge: { saeulen: w.saeulen, luecken: w.luecken, phasen: 0 }, nicht: "keine Diskordanz, keine Faltung, keine Verwerfung: " + w.saeulen + " Säulen à 30 m tragen " + w.luecken + " Lücken — die Pakete folgen lückenlos (gelaende-core.js:3605 felsLageO), keine Hebungs- oder Abtragsphase der Geschichte schreibt sich ein" };
+            aus[4] = { werte: { saeulen: w.saeulen, luecken: w.sLuecken }, zeuge: { saeulen: w.saeulen, luecken: w.sLuecken, phasen: w.sPhasen, tiefeMedianM: w.sTiefeMedianM, lagen: w.sfLagen } };
+            if (w.sLuecken) aus[4].werte.lueckenTrefferProzent = R3((100 * w.sTreffer) / w.sLuecken);
             aus[5] = { werte: { orte: mil.length, milieuWechsel: wechsel, milieuArten: arten.size, gesteinsArten: (w.gestein || []).length }, zeuge: { orte: mil.length, wechsel, gestein: w.gestein }, nicht: "das Gestein kennt kein Milieu: die Zeitreise trägt " + arten.size + " Milieus (" + [...arten].join(", ") + ", " + wechsel + " Wechsel an " + mil.length + " Orten über 90 Ma), die Bohrung findet " + (w.gestein || []).join(", ") + " — kein mariner Kalk, kein Evaporit, keine Kohle (stamm/vegetation-wiese.js:2362 _terrainMaterialAt)" };
             aus[6] = { werte: Object.assign({ wandHoeheM: tf.length ? Math.max(...tf.map((x) => x[7])) : null }, k0 ? { abstandM: 2 } : {}), zeuge: { tafelSaaten: tf.length }, auge: await M.auge("zeit-archiv-s6", pose(2000)), nicht: "keine Kilometer-Wand: die höchste Wand der Tafelland-Saaten misst " + (tf.length ? Math.max(...tf.map((x) => x[7])) : "?") + " m im 120-m-Fenster (gelaende-core.js:397 Schicht-Gesetz, schichtDicke ≤ 60 m), keine Milieu-Lagen" };
             aus[7] = { werte: { bilder: 0, tafelSaaten: tf.length }, zeuge: {}, auge: await M.auge("zeit-archiv-s7", { ort: "wiese" }), nicht: "Agens, Abfolge und Alter nicht lesbar: Wand und Landform tragen keine Geschichte (gelaende-core.js:5802 ortSaat würfelt jede Epoche neu)" };
@@ -7468,9 +7477,9 @@ return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, gr
                 soll: [K.soll(AR, 4, "1 000 Zufallssäulen", { key: "saeulen", rel: "≥" }), K.soll(AR, 4, "jede Lücke = eine Hebungs- oder Abtragsphase der Geschichte (100 %)", { key: "lueckenTrefferProzent", rel: "≥", zahl: 100, einheit: "%" })],
                 zeuge: zMin({ saeulen: 1000, luecken: 1, phasen: 1 }),
                 zeugeText: "1 000 Säulen, Lücken gefunden, jede einer Phase zugeordnet",
-                taeter: "gelaende-core.js felsLageO (lückenlose Pakete)",
+                taeter: "gelaende-core.js schichtfolge (Lücke ohne Phase)",
                 nicht: "keine Diskordanz, Faltung, Verwerfung",
-                leser: "gelaende-core.js:3605 felsLageO — die Pakete folgen lückenlos; kein Leser frisst eine Lücke aus Hebung oder Abtrag der Geschichte",
+                leser: "gelaende-core.js schichtfolge — der Abtrag der Geschichte frisst von oben, die Diskordanz trägt ihre Phasen (lueckeUnten); die Station prüft jede Phase am Planeten (planet-ort des Ankers: Land, Hebung = Orogen)",
                 gruen: gut({ saeulen: 1000, lueckenTrefferProzent: 100 }, { saeulen: 1000, luecken: 140, phasen: 12 }),
                 attrappen: [{ name: "100 % von 0 Lücken", roh: gut({ saeulen: 1000, lueckenTrefferProzent: 100 }, { saeulen: 1000, luecken: 0, phasen: 0 }) }],
             },
