@@ -277,15 +277,27 @@
             { id: "schuppenbaum", bauplan: "pflanze", vonMa: -385, bisMa: -252, dauerMa: 4, hart: 0.6, fazies: ["kohle"], endung: "dendron" },
             { id: "farn", bauplan: "pflanze", vonMa: -360, bisMa: 0, dauerMa: 5, hart: 0.5, fazies: ["kohle"], endung: "pteris" },
             { id: "insekt", bauplan: "weich", vonMa: -400, bisMa: 0, dauerMa: 3, hart: 0.2, fazies: ["kohle"], endung: "ptera" },
-            { id: "dinosaurier", bauplan: "hart", vonMa: -233, bisMa: -66, dauerMa: 2.5, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "saurus" },
-            { id: "saeuger", bauplan: "hart", vonMa: -200, bisMa: 0, dauerMa: 1, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "therium" },
+            { id: "dinosaurier", bauplan: "hart", vonMa: -233, bisMa: -66, dauerMa: 2.5, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "saurus", fuesse: 2, huefteM: [0.5, 3.5] },
+            { id: "saeuger", bauplan: "hart", vonMa: -200, bisMa: 0, dauerMa: 1, hart: 0.4, fazies: ["aeolisch", "kohle"], endung: "therium", fuesse: 4, huefteM: [0.1, 1.2] },
             { id: "qualle", bauplan: "weich", vonMa: -560, bisMa: 0, dauerMa: 4, hart: 0.02, fazies: ["klastisch", "karbonat", "tiefsee"], endung: "medusa" },
             { id: "ringelwurm", bauplan: "weich", vonMa: -541, bisMa: 0, dauerMa: 4, hart: 0.03, fazies: ["klastisch", "karbonat", "tiefsee"], endung: "annelis" },
         ].map(Object.freeze)),
         linien: 3,
         dichte: Object.freeze({ karbonat: 0.4, klastisch: 0.25, tiefsee: 0.3, kohle: 0.3, aeolisch: 0.04, evaporit: 0.01 }),
         silben: Object.freeze(["ka", "lo", "mi", "ra", "the", "vo", "dra", "ne", "sul", "tri", "pa", "gor", "eu", "lith", "ha", "zo"]),
+        // DIE FÄHRTE (karte2.leben.evolution.fossil#3): der Vierbeiner und der Zweibeiner (`fuesse`, Hüfthöhe `huefteM` je Klade, je Art
+        // aus dem Samen) treten im Sand der Düne ihre Spur — je Fund in `anteil` der Fazies eine Fährte statt Knochen. Gelegt vom EINEN
+        // Gang-Gesetz der lebenden Tiere (tetrapoda-core `gangSchritt` bei der Froude-Zahl des Gehens `froude`, in der Schwere der Welt):
+        // `tritte` Zyklen, je Fuß das Trittsiegel an seiner Phase der Gangart (`folge`), quer ± `breite` × Hüfte, längs gestreut um
+        // `streu` × Schritt (der Sand verwischt den Rand).
+        // Band: Alexander 1976 (Nature 261: Hüfte ≈ 4 × Fußlänge, Tiere gehen bei Fr ≈ 0,25); Lockley 1991 (Tracking Dinosaurs: in äolischem Sandstein sind die Fährten die Fossilien); Thulborn 1990 (Dinosaur Tracks: Zweibeiner überwiegen).
+        faehrte: Object.freeze({ anteil: Object.freeze({ aeolisch: 0.5 }), froude: 0.25, tritte: 6, breite: 0.3, streu: 0.03 }),
     });
+    const tetrapodaKern = () => {
+        const t = root.__tetrapodaCore;
+        if (!t) throw new Error("schicht-core: tetrapoda-core.js ist nicht geladen (die Fährte tritt das Gang-Gesetz der lebenden Tiere)");
+        return t;
+    };
     const samenKern = () => {
         const s = root.__samenCore;
         if (!s) throw new Error("schicht-core: samen-core.js ist nicht geladen (der Baum der Formen braucht den Samen-Baum)");
@@ -331,6 +343,8 @@
                 lebt: kl.bisMa === 0 && bis >= 0,
                 hart: kl.hart,
                 bauplan: kl.bauplan,
+                fuesse: kl.fuesse || 0,
+                huefteM: kl.fuesse ? kl.huefteM[0] + (kl.huefteM[1] - kl.huefteM[0]) * sb("huefte:" + id)() : 0,
                 name: name(id, kl),
                 vorfahr: k > 0 && von > kl.vonMa ? kl.id + ":" + j + ":" + (k - 1) : kl.id,
             });
@@ -368,23 +382,85 @@
     }
     // DER FUND an (x, y, z) in der Lage `lage` (die Auskunft von `schichtfolgeBei`): die Zelle von 1 m³ trägt ein Fossil mit der
     // Dichte ihrer Fazies; welche Art, wiegt die Erhaltung (`hart`) unter den Arten, die zum Alter der Stelle in dieser Fazies lebten.
-    // Das Grundgebirge und das Abgetragene tragen nichts. → { art, alterMa, fazies } oder null.
-    function fossilBei(baum, lage, x, y, z) {
+    // Das Grundgebirge und das Abgetragene tragen nichts. Ein Tier mit Füßen hinterlässt in `FOSSIL.faehrte.anteil` seiner Fazies die
+    // Fährte (`faehrte`, gelegt vom Gang der Zeile `gang` — der Wirt reicht die Zeile seiner Welt, tetrapoda-core `gangSchritt`).
+    // → { art, alterMa, fazies, faehrte? } oder null.
+    function fossilBei(baum, lage, x, y, z, gang) {
         if (!lage || lage.lage < 0) return null;
         const d = FOSSIL.dichte[lage.fazies];
         if (!(d > 0)) return null;
         const s = samenKern();
-        const zz = s.mulberry32(s.samenSaat(baum.samen, Math.floor(x) + "|" + Math.floor(y) + "|" + Math.floor(z)));
+        const ort = Math.floor(x) + "|" + Math.floor(y) + "|" + Math.floor(z);
+        const zz = s.mulberry32(s.samenSaat(baum.samen, ort));
         if (zz() >= d) return null;
         const arten = baum.artenBei(lage.alterMa, lage.fazies);
         if (!arten.length) return null;
         let summe = 0;
         for (const a of arten) summe += a.hart;
         let u = zz() * summe;
-        for (const a of arten) if ((u -= a.hart) <= 0) return { art: a, alterMa: lage.alterMa, fazies: lage.fazies };
-        return { art: arten[arten.length - 1], alterMa: lage.alterMa, fazies: lage.fazies };
+        let art = arten[arten.length - 1];
+        for (const a of arten)
+            if ((u -= a.hart) <= 0) {
+                art = a;
+                break;
+            }
+        const f = { art, alterMa: lage.alterMa, fazies: lage.fazies };
+        const anteil = FOSSIL.faehrte.anteil[lage.fazies] || 0;
+        if (art.fuesse && anteil > 0) {
+            const zs = s.mulberry32(s.samenSaat(baum.samen, "faehrte|" + ort));
+            if (zs() < anteil) f.faehrte = faehrteVon(art, gang, zs);
+        }
+        return f;
     }
-
+    // DIE FÄHRTE der Art `art` im Gang der Zeile `gang` (die Schwere `gang.g`, ohne Zeile die des Gesetzes): die Hüfte der Art, das
+    // Tempo des Gehens v = √(Fr · g · h), Schritt und Gangart aus `gangSchritt`, je Zyklus und Fuß ein Trittsiegel [Fuß, längs, quer]
+    // (Fuß 0 vorn links, 1 vorn rechts, 2 hinten links, 3 hinten rechts; der Zweibeiner 0 links, 1 rechts). Der Schritt steht NICHT in der
+    // Fährte: wer sie liest, misst ihn an den Siegeln.
+    function faehrteVon(art, gang, zz) {
+        const T = tetrapodaKern();
+        const F = FOSSIL.faehrte;
+        const g = gang && gang.g > 0 ? gang.g : T.GANG_GESETZ.g;
+        const h = art.huefteM;
+        const gs = T.gangSchritt(Math.sqrt(F.froude * g * h), h, gang || null);
+        const phasen = art.fuesse === 2 ? [0, Math.PI] : gs.folge;
+        const tritte = [];
+        for (let n = 0; n < F.tritte; n++)
+            for (let k = 0; k < art.fuesse; k++) {
+                const quer = (k % 2 === 0 ? -0.5 : 0.5) * F.breite * h;
+                const streu = (zz() + zz() + zz() - 1.5) * 2 * F.streu * gs.schritt;
+                tritte.push(Object.freeze([k, (n + phasen[k] / (2 * Math.PI)) * gs.schritt + streu, quer]));
+            }
+        return Object.freeze({ huefteM: h, fuesse: art.fuesse, gangart: gs.art, tritte: Object.freeze(tritte) });
+    }
+    // DIE FÄHRTE LESEN (fossil#3): der Schritt = je Fuß der mittlere Abstand seiner Siegel, gemittelt über die Füße; die Phase je Fuß =
+    // sein Versatz gegen Fuß 0 in Schritten (mod 1). Gegen den lebenden Gang derselben Hüfte (tetrapoda-core `gangSchritt` bei der
+    // Froude-Zahl des Gehens `FOSSIL.faehrte.froude`, die Folge seiner Gangart; der Zweibeiner wechselt die Füße) → die Abweichung in % (der Schritt relativ,
+    // die Phase in Anteilen des Zyklus).
+    function faehrteLesen(f, gang) {
+        const T = tetrapodaKern();
+        const froude = FOSSIL.faehrte.froude;
+        const je = [];
+        for (let k = 0; k < f.fuesse; k++) je.push(f.tritte.filter((t) => t[0] === k).map((t) => t[1]).sort((a, b) => a - b));
+        let summe = 0, n = 0;
+        for (const xs of je)
+            for (let i = 1; i < xs.length; i++) {
+                summe += xs[i] - xs[i - 1];
+                n++;
+            }
+        const schritt = summe / Math.max(1, n);
+        const g = gang && gang.g > 0 ? gang.g : T.GANG_GESETZ.g;
+        const leb = T.gangSchritt(Math.sqrt(froude * g * f.huefteM), f.huefteM, gang || null);
+        const soll = f.fuesse === 2 ? [0, 0.5] : leb.folge.map((p) => p / (2 * Math.PI));
+        let phaseAbw = 0;
+        for (let k = 1; k < f.fuesse; k++) {
+            let m = 0;
+            for (let i = 0; i < je[k].length && i < je[0].length; i++) m += (je[k][i] - je[0][i]) / schritt;
+            const ph = (((m / Math.min(je[k].length, je[0].length)) % 1) + 1) % 1;
+            const d = Math.abs(ph - soll[k]) % 1;
+            phaseAbw = Math.max(phaseAbw, Math.min(d, 1 - d));
+        }
+        return { schritt, schrittLeb: leb.schritt, schrittAbw: (100 * Math.abs(schritt - leb.schritt)) / leb.schritt, phaseAbw: 100 * phaseAbw, gangart: leb.art };
+    }
     const api = Object.freeze({
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
@@ -400,6 +476,8 @@
         FOSSIL: FOSSIL,
         formenBaum: formenBaum,
         fossilBei: fossilBei,
+        faehrteVon: faehrteVon,
+        faehrteLesen: faehrteLesen,
     });
     root.__schichtCore = api;
 })(typeof self !== "undefined" ? self : globalThis);

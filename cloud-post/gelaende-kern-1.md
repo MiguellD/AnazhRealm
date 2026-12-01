@@ -95,13 +95,29 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
   8 % Schleifen; unter weniger als 6 m Fels schließt der Gang. Bänder: Palmer 1991, Horton 1945/Strahler 1957, Ford & Williams 2007.
 - EIN Anschluss: gelaende-core `dichteSpalte` → `out.netz`, `dichteBasis` nimmt das Minimum mit dem Abstand zur Wand — Main
   (index.html) und Boden-Faden (`FADEN_QUELLE.kerne`) rechnen dieselbe Funktion; ohne das Buch bricht die Dichte beim Namen.
-- Gemessen im Spiel (Werkbank, Heimat, Spiel-Dichte `_fieldDensityAt`, je 2 m entlang jedes Gangs: Fels unter dem Boden, Luft in
-  0,3 · 1,0 · 1,8 m): das System am Spawn plant 101,5 km (593 Knoten), begehbar am Stück **0 → 37,3 km** (531 von 610 Gängen offen,
-  49 226 Proben, 644 ms; Soll ≥ 10 km). Der Schnitt der Spiel-Dichte zeigt Gang und Halle 80 m unter dem Hügel.
+- Der Zugang: jede Quelle ist ein Ausgang — die Röhre steigt mit Steigung 0,5 (26,6°) in der besten von 8 Richtungen zur Fläche
+  (hoehlen-core `netzAusgang`, Radius 3 m, frei von der Decken-Regel); das Netz der Welt liest gelaende-core `hoehlenNetzDer` (die Fläche
+  ohne Erdbau, unter Wasser kein Ausgang) — dasselbe Netz schneidet die Dichte und misst die Station.
+- Gemessen im Spiel (Werkbank, Heimat, Spiel-Dichte `_fieldDensityAt`, je 2 m entlang jedes Gangs und Ausgangs: Fels bis 12 m unter
+  der Achse, Luft in 0,3 · 1,0 · 1,8 m): das System am Spawn plant 101,5 km (593 Knoten), **begehbar am Stück und von der Fläche
+  erreichbar 0 → 100,97 km** (607 von 610 Gängen offen, 43 von 54 Ausgängen begehbar, 179 Hallen, Durchmesser-Median 6,25 m, 54 227
+  Proben, 800 ms; Soll ≥ 10 km). Der Satz des Spielers: am Ausgang (1451, −112) an der Fläche 20 m steigt die Röhre 82 m hinab ins
+  System, das 101 km am Stück trägt. Der Schnitt der Spiel-Dichte zeigt Gang und Halle 80 m unter dem Hügel.
 - Prüfbühne worlds/hoehlen (node, 30 Saaten): System ≥ 10 km in 27 von 30 · Horton Rb 4,33 · Gefälle p95 0,62 % · Durchmesser
   Median 6,1 m · Schleifen 8,4 % — alle GRÜN; Selbsttests (kein Abfluss, wilde Höhe, feste Röhre) fallen beim Namen.
-- offen in Kopf 4: der Zugang (die Quelle als Ausgang an der Fläche) — heute erreicht der Spieler das Netz nur, wo die Rausch-Höhle
-  es schneidet.
+- Stations-Kandidat unterwelt S3 im Ordner cloud-post/gelaende-kern-1-station (Diff am Zweig `punkte-maschine` Kopf 98e0b61f: apply OK).
+
+## Geschnitten und gemessen (Kopf 4 im Bau — die Fährte, fossil#3)
+
+- Das Buch der Fossilien tritt die Fährte (schicht-core.js `faehrteVon`, `faehrteLesen`): Säuger (4 Füße, Hüfte 0,1–1,2 m) und
+  Dinosaurier (2 Füße, 0,5–3,5 m) hinterlassen im Dünensandstein in der Hälfte der Funde eine Fährte statt Knochen, gelegt vom EINEN
+  Gang-Gesetz der lebenden Tiere (tetrapoda-core `gangSchritt` bei Fr 0,25 in der Schwere der Welt); Bänder Alexander 1976, Lockley
+  1991, Thulborn 1990. Der Anschluss: stamm `_fossilAn` reicht `_gangZeile(false)`, das Wort der Grube liest den Schritt an den Siegeln.
+- IM SPIEL (Werkbank, Mess-Seite des Kandidaten S3 wörtlich, 7 119 ms die ganze Seite): 100 Fährten um die Heimat (Säugetier im
+  Dünensandstein 40–32 Ma), Abweichung gegen den lebenden Gang p95 **0 → 4,33 %** (Soll ≤ 10 %; vorher keine Fährte). Der Satz
+  (#chat-output, de + en) am Messort X 85, Y 90, Z −35: „Fährte im Dünensandstein: 24 Trittsiegel von Trithetherium gormiensis
+  (Säugetier), lebte vor 32.1–30.8 Ma — Schritt 0.79 m an den Siegeln gemessen, Hüfte 0.58 m, im Schritt.“
+- Prüfbühne worlds/schicht: 990 Fährten (740 Säuger, 250 Dinosaurier), 95 % ≤ 4,20 %; Selbsttest „fester Schritt“ fällt auf 357,8 %.
 
 ## Die Wurzel von archiv#3 und dem Höhlen-Netz nach Gestein (unterwelt#4–#6)
 
@@ -118,8 +134,7 @@ Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Net
 - archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
   Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
-- fossil#3 (Fährte aus dem Gang der Tiere, stamm/koerper-leib.js), fossil#4 (Leitart an getrennten Küsten: das Buch kennt noch keine
-  Endemie je Platte), fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
+- fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
   0,0065 K/m setzen nimmt der Heimat jeden Schnee (Berge ≈ 250 Spiel-m) — Entscheid des Koordinators.
 - unterwelt#4–#6: der Höhlen-Typ je Gestein und Lösungsmittel (#4, #6) braucht die Schichtfolge im Arbeiter-Stand (siehe Wurzel);

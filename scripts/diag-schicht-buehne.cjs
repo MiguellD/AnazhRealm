@@ -2,7 +2,7 @@
 // DER RICHTER DER PRÜFBÜHNE worlds/schicht (das Buch der Schichten, schicht-core.js): dieselbe Funktion `schichtBuehne`, die das
 // Bild zeichnet, urteilt hier mit ihren Lehren über die echte Schichtfolge des Planeten (Samen anazh-realm-seed, die Heimat des Spiels). Selbsttest: ein
 // Leser, der die Bank vergisst (Episode = Lage), fällt ROT an der Lehre „Lagen = Ablagerungs-Episoden“, der gewürfelte Fund an der
-// Faunenfolge und der Fund ohne Erhaltung an der Erhaltung je Bauplan — beim Namen
+// Faunenfolge, der Fund ohne Erhaltung an der Erhaltung je Bauplan und die Fährte mit festem Schritt an der Fährte — beim Namen
 // `schichtfolgeBei`. Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
 "use strict";
 require("./lib/urteil-zeile.cjs").wache();
@@ -11,6 +11,7 @@ const root = path.join(__dirname, "..");
 require(path.join(root, "samen-core.js"));
 require(path.join(root, "planet-core.js"));
 require(path.join(root, "gelaende-core.js"));
+require(path.join(root, "tetrapoda-core.js"));
 require(path.join(root, "schicht-core.js"));
 require(path.join(root, "worlds/schicht/schicht.js"));
 const P = globalThis.__planetCore, G = globalThis.__gelaendeCore, B = globalThis.__schichtCore;
@@ -67,6 +68,19 @@ const E = schichtBuehne(P, G, gleich, { orte: 3, saeulen: 8 });
 const ef = E.lehren.find((l) => /Erhaltung je Bauplan/.test(l.name));
 if (ef.gruen) rot++;
 console.log(`  ${!ef.gruen ? "✅" : "❌"} Selbsttest: der Fund ohne Erhaltung (jede lebende Art gleich) fällt an fossilBei — Ist ${ef.ist}`);
+// SELBSTTEST der Fährte: der feste Schritt (die Spur kennt die Hüfte nicht — jedes Tier tritt gleich weit) fällt an fossilBei
+const fest = Object.assign({}, B, {
+    fossilBei: (baum, lage, x, y, z, gang) => {
+        const f = B.fossilBei(baum, lage, x, y, z, gang);
+        if (!f || !f.faehrte) return f;
+        const h = f.faehrte.huefteM;
+        return Object.assign({}, f, { faehrte: Object.assign({}, f.faehrte, { tritte: f.faehrte.tritte.map((t) => [t[0], t[1] / h, t[2]]) }) });
+    },
+});
+const F = schichtBuehne(P, G, fest, { orte: 3, saeulen: 8 });
+const ff = F.lehren.find((l) => /Die Fährte/.test(l.name));
+if (ff.gruen) rot++;
+console.log(`  ${!ff.gruen ? "✅" : "❌"} Selbsttest: der feste Schritt (die Spur ohne Hüfte) fällt an fossilBei — Ist ${ff.ist}`);
 const faellt = !T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).gruen;
 if (!faellt) rot++;
 console.log(`  ${faellt ? "✅" : "❌"} Selbsttest: die Episode ohne Bank fällt an schichtfolgeBei — Ist ${T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).ist}`);

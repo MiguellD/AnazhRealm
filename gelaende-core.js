@@ -9121,12 +9121,29 @@
     // DAS HÖHLEN-NETZ der Spalte (das Buch der Höhlen, hoehlen-core.js `__hoehlenCore`; karte2.planet.geologie.unterwelt#3): die
     // Röhren der Gänge und Hallen über (x, z) aus dem Netz der Saat — das Gerüst des Systems, in das Wurm, Kaverne und Halle des
     // Rauschs münden. Ohne das Buch bricht die Dichte beim Namen (in Main, Faden und Prüfbühne lädt es vor dem ersten Chunk).
-    function hoehlenNetz(L, x, z, surf, base) {
+    function hoehlenNetz(L, x, z, surf) {
+        return globalThis.__hoehlenCore.netzSpalte(globalThis.__hoehlenCore.netzZelle(hoehlenNetzDer(L), x, z), x, z, surf);
+    }
+    // DAS NETZ DER LAGE L (Leser: die Spalte der Dichte und jede Messung, die die Höhle der Welt geht — derselbe Ausgang, dieselben Röhren)
+    function hoehlenNetzDer(L) {
         const H = globalThis.__hoehlenCore;
         if (!H) throw new Error("gelaende-core: das Buch der Höhlen (hoehlen-core.js, __hoehlenCore) ist nicht geladen — die Dichte trägt kein Höhlen-Netz");
-        const N = H.netzVon(L.seed, base);
-        return H.netzSpalte(H.netzZelle(N, x, z), x, z, surf);
+        const base = L.baseHeight || 0;
+        const wl = typeof L.waterLevel === "number" ? L.waterLevel : base + 4;
+        const hash = L.erbgut && L.erbgut.hash;
+        let M = _hoehlenLage.get(L);
+        if (!M || M.seed !== L.seed || M.base !== base || M.wl !== wl || M.hash !== hash) {
+            // die Fläche der Ausgänge: der Boden ohne Erdbau (die Lage des Erbguts, kein Ort), unter dem Wasser kein Ausgang
+            const flaeche = (fx, fz) => {
+                const h = hoeheGrund(L, fx, fz, true);
+                return h < wl + 1 ? NaN : h;
+            };
+            M = { seed: L.seed, base, wl, hash, N: H.netzVon(L.seed, base, flaeche, wl + "|" + hash) };
+            _hoehlenLage.set(L, M);
+        }
+        return M.N;
     }
+    const _hoehlenLage = new WeakMap();
     function dichteSpalte(L, x, z, out) {
         const base = L.baseHeight || 0;
         const surf = hoehe(L, x, z, true, SPALTE_HANG);
@@ -9143,7 +9160,7 @@
         out.surf = surf;
         out.wild = wild;
         out.ceilOffset = ceilOffset;
-        out.netz = wild > 0 ? hoehlenNetz(L, x, z, surf, base) : null;
+        out.netz = wild > 0 ? hoehlenNetz(L, x, z, surf) : null;
         out.hydroActive = aktiv;
         out.hydroCarve = aktiv ? flussKanal(L, x, z) : null;
         out.lake = aktiv ? seeBecken(L, x, z) : null;
@@ -10350,6 +10367,7 @@
         WIND_FORM: WIND_FORM,
         windForm: windForm,
         HOEHLEN_MUND: HOEHLEN_MUND,
+        hoehlenNetzDer: hoehlenNetzDer,
         hoehlenMund: hoehlenMund,
         BODEN_GENERATION: BODEN_GENERATION,
         erbgutNormal: erbgutNormal,
