@@ -2285,7 +2285,7 @@ class AnazhRealm_siedlung_bewohner {
                 S.liste.forEach((b, i) => Object.assign(b, { nr: i, ruht: false, rk: undefined, uhr: 0, uhrAb: 0 }));
                 for (const b of S.liste) this._bewohnerRasterLage(S, b);
             }
-            this._spielTag(S, stunde); // das Spiel des Abends: das Programm des Tags, der Punkt des Geschehens dieser Stunde
+            this._festTakt(S, stunde); // das Fest: das Spiel des Abends (das Programm des Tags) und der Zug der Stadt (`_zugTakt`)
             const koepfe = (S.koepfe = this._bewohnerKoepfe || (this._bewohnerKoepfe = []));
             koepfe.length = 0;
             for (const b of S.aktiv) koepfe.push(b);
@@ -3526,7 +3526,7 @@ class AnazhRealm_siedlung_bewohner {
         const W = b.weichen;
         if (W && ziel === W.plan && (((stunde - W.ab) % 24) + 24) % 24 < W.dauer)
             return { ziel: W.ort, drinnen: false, akt: W.akt || soll.akt }; // (die nahende Wache: der Akt ihres Hiebs)
-        return { ziel, drinnen: soll.drinnen, akt: soll.akt };
+        return this._zugSoll(b, stunde) || { ziel, drinnen: soll.drinnen, akt: soll.akt }; // DER ZUG DER STADT (`_zugSoll`)
     }
 
     // DAS GEMÜT DES BEWOHNERS (w28-mensch-menge — der Leser von `b.akt`): die Haltung seines Akts aus dem Gesetz des Tags (koerper
@@ -4379,7 +4379,7 @@ class AnazhRealm_siedlung_bewohner {
         b.tempoTag = Math.max(b.tempo / 2, Math.min(b.tempo * (1 + BW.aufholen), soll));
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
-        let lenk = b.drinnen || !(dt > 0) ? null : this._bewohnerAusweichen(S, b, dtW);
+        let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore
         // DER VORRANG DER FAHRBAHN (Leiter mensch.netz.verkehr, das EINE Gesetz der Straße): wer neben der Bahn eines Wagens steht und mit dem
         // Tempo seines Wegs in sie träte, wartet am Rand, solange ein Wagen seine Querung beansprucht (`_verkehrVorrang`) — wer
         // schon in ihr geht, geht hinüber, und der Wagen wartet die Dauer seiner Querung. Bis hier nahm der
@@ -4390,7 +4390,7 @@ class AnazhRealm_siedlung_bewohner {
         // vor einem Leib neben der Fahrbahn).
         // DIE QUERUNG IST EINE RAUM-ZEIT-RESERVIERUNG (w27-verkehr-leib, `_verkehrVorrang`): am Rand prüft er seine ganze Querung
         // gegen die Zeit der Wagen, nie nur den nächsten Schritt — wer die Fahrbahn betritt, hat sie bis hinter die letzte Bahn.
-        if (S.verkehr && b.weg && !b.drinnen && dt > 0) {
+        if (S.verkehr && b.weg && !b.drinnen && dt > 0 && !b.zugIn) {
             const e = lenk ? null : this._bewohnerLinie(b, x0, z0);
             // (sein Wunsch zum nächsten Punkt seines Plans: tetrapoda `zielWunsch`, die Ziel-Kette — kein Halt voraus)
             const w = e && TC.zielWunsch(e.x - x0, e.z - z0, Infinity, b.tempo);

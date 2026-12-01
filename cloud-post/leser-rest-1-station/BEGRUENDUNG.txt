@@ -1,0 +1,47 @@
+STATIONS-KANDIDAT leser-rest-1 — erleben.bild.himmel#1 (S1) und erleben.bild.flaeche#3 (S3), meisterkarte-quelle/punkte/stationen/k2-erleben.js im Zweig `punkte-maschine`
+
+BASIS
+- kandidat.diff gilt gegen punkte-maschine ef4303a4c990c03658425bd684fdd2dae02aeb7f, Blob e71c1770 der Station (unverändert seit 3eaddede;
+  derselbe Blob, auf dem der Kandidat landmarken-9 aufsetzt). Die Hunks liegen allein in den Leitern flaeche (S3, Kopf-Kommentar) und himmel
+  (S1, S2, Kopf-Kommentar) — keine Zeile der Leitern schoepfen.gesetz, sinne.geruch oder wegfindung (LANDMARKE_AN Z. 48–237): die Kandidaten
+  pm-station-landmarken-2/-4 und landmarken-9 setzen ohne Konflikt darüber (ihre Diffs berühren andere Zeilen).
+- Gesetzt wird NACH der Landung des Vorprüf-Kopfs leser-rest-1: die Station ruft `__tageslichtQuotient` und liest `m.eichung`,
+  `x.himmel` der Tag-Achse und `tlqUrteil` / `tagHimmel` / `klarZenitCd` / `TAG_SOLL` / `TLQ_SOLL` aus scripts/lib/licht-linsen.cjs —
+  am Kopf c14ec95b steht nichts davon. Kopf und Station gehören zusammen.
+
+DIE ZEILEN UND IHR GRUND
+1. himmel S1 (bisher `L.leser(1, …)`): GEMESSEN aus demselben Lauf der Tag-Achse wie S2 (`kurveLauf`, einmal je Station: Mess-Wiese, Ego,
+   24 Uhren stündlich). Das Spiel trägt jetzt je Uhr mit Sonne 10–60° den Zenit in cd/m² (`photometer`: Pixel → Tonkurve zurück → ÷ k ×
+   EINHEIT_LX, Median 5 × 5 der Bildmitte, Blick senkrecht, Bloom aus) und die Trübung des Mediums (T = (τR + τM) ÷ τR bei 550 nm).
+   himmel_ev_abw = max |log2(Zenit ÷ Klarhimmel)| über diese Uhren; der Klarhimmel ist die Anpassung an Messungen
+   (Preetham, Shirley, Smits 1999 nach Karayel, Navvab, Ne'eman, Selkowitz 1984: Yz = (4,0453 T − 4,9710) tan χ − 0,2155 T + 2,4192 kcd/m²;
+   T = 3, Sonne 28,6°: 4 968 cd/m²). Die Zahl gilt nur mit geeichtem Photometer: liest die 18-%-Karte mittags im Bild über ±0,15 EV neben
+   dem Gesetz des Messers (Sonne × Sinus + Himmel `_himmelE`), bricht S1 beim Namen („das Photometer ist nicht geeicht“).
+2. himmel S2: unverändert im Urteil (REF wie vorher), liest denselben Lauf (`kurveLauf`) — kein zweiter Lauf der 24 Uhren.
+3. flaeche S3 (bisher `L.leser(3, …)`): GEMESSEN am Dorf (Ego): `__tageslichtQuotient({ uhr: 0.5 })` — je Raum des Gesetzbuchs im Dach-Pool
+   (Haus-Hülle, Erdgeschoss) die 18-%-Karte auf der Arbeitsebene 0,85 m, OHNE Sonne (Richtlicht 0 und der Rückstrahl der Sonne im Raum 0 über
+   den EINEN Schreiber `_raumSonneTakt(0, …)`), Belichtung gehalten, E innen = π · L ÷ 0,18 gegen E außen = Himmel auf der waagrechten
+   Karte. tlq_abw_pct = max |Bild ÷ ADF − 1| · 100 je Raum, ADF der mittlere Tageslicht-Quotient gleicher Öffnung (Littlefair 1988,
+   BRE IP 15/88 / BR 209: T · A_Öffnung · θ ÷ (A · (1 − R²)), θ = 90° frei) aus der Zahl des Gesetzbuchs: D ÷ RAUM_LICHT.himmel × 0,9
+   (fachwerk `raumLicht` trägt dieselben Öffnungen, Durchlass, Oberfläche und R; nur θ steht dort als 0,5). Welt: die Zahl der Räume.
+   Ohne Raum im Pool, ohne Messung oder mit Bild-Weiß (NaN) bricht S3 beim Namen.
+
+GEFAHREN IN DER CLOUD (Mechanik, WebGL2/swiftshader — die Werkbank `umstellen --ort dorf`, 748 Takte, 8 Plätze; nicht das Gerät des
+Richters): flaeche#3 — `__tageslichtQuotient({ uhr: 0.5 })` liest 2 Räume des Dorfs (Höhe 2,30 / 2,62 m) in 80 s: haus_russisch@-719,-946
+Bild 1,76 % gegen ADF 1,74 % (+1,4 %), haus_russisch@-744,-944 Bild 7,03 % gegen ADF 7,41 % (−5,1 %) → tlq_abw_pct 5,1 (Soll ≤ 30) GRÜN.
+Vorprüf-Kopf 2 (E außen aus der EINEN Quelle `_waagrechtIrradianz`, Richtlicht 0): haus_norwegisch@-699,-918 #0 Bild 3,93 % gegen ADF 3,88 %,
+#1 2,33 % gegen 2,48 % → tlq_abw_pct 5,9 GRÜN in 74 s (der Dach-Pool des Dorfs wählte nach dem Umstellen andere Räume).
+Vorher (der Leser mit Takt der Seite und dem Fuß der Hülle) las dieselbe Probe 3 Räume als den Blick des Spielers (5 376 lx, +262 … +409 %):
+der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — die Tag-Achse am Dorf, Uhr 0,33 (273 s): Sonne 30,73°,
+T 2,84, Zenit im Bild 3 354 cd/m² gegen den Klarhimmel 4 967 cd/m² → himmel_ev_abw 0,57 (Soll ≤ 0,3) ROT beim Täter: der Himmel des Bilds
+ist im Zenit 0,57 EV dunkler als der gemessene klare Himmel gleicher Trübung. Die Eichung (GTX 1060, Probe 15808f2d): im Streifblick +0,16 EV
+(113 259 gegen 101 081 lx) — Glanz des Himmels auf der Karte; von vorn gelesen (Vorprüf-Kopf 2) GL +0,07 EV (106 406 gegen 101 087 lx).
+
+DIE DREI WÄNDE
+1. `node punkte.cjs liste` (Baum aus Einzel-Dateien von punkte-maschine ef4303a4, origin/main = Kopf eeec1848 mit dem Leser): genau zwei
+   ROT gelaende.K2#1/#2 „Wand HAKEN“, sonst nichts — 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (die Basis liest dasselbe).
+2. Eine Leiter misst in ≤ 60 s: Station nicht gefahren: der GPU-Prozess stürzt in der Cloud unter WebGPU/swiftshader ab (kein Adapter,
+   welt-boot ABSTURZ 0xffffffff); unter WebGL/swiftshader (Software) las S3 2 Räume in 80 s — die Frist von himmel bleibt `sek: 60` (die Tag-Achse über 24 Uhren wie vorher, dazu höchstens 8
+   Zenit-Aufnahmen ohne Lesung), flaeche `sek: 50` (S3: je Raum ein Takt und eine Aufnahme, höchstens 4 Räume); der Vor-Richter (GTX 1050)
+   fährt sie.
+3. Fächern im Kern: keiner (beide Sprossen lesen die Seite des Spiels selbst, kein worker_threads).

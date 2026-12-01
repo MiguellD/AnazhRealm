@@ -13,6 +13,7 @@
 "use strict";
 const path = require("path");
 const fs = require("fs");
+require(path.join(__dirname, "..", "..", "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require(path.join(__dirname, "..", "..", "tageslauf-core.js"));
 const B = globalThis.__tageslaufCore;
 

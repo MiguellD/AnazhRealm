@@ -1,4 +1,4 @@
-# Bild-Dreier koerper-kern-1 Kopf 2 — Referenz ↔ Spiel vorher ↔ Spiel nachher
+Bild-Dreier koerper-kern-1 Kopf 2 — Referenz ↔ Spiel vorher ↔ Spiel nachher
 
 - `referenz-prag-haltestelle.jpg`: Ausschnitt (Feld 13) des Bogens `referenz/bogen/stadt-grossstadt.jpg` im Zweig `koordination`.
   Foto: Michal Jasný, „Povodňová doprava v Praze, M, 252", Wikimedia Commons

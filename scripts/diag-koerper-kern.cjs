@@ -1535,8 +1535,7 @@ function kernVorDemPosten() {
     const src = fs.readFileSync(path.join(__dirname, "..", "koerper-core.js"), "utf8");
     const a = 'if (j && j < n && e.p.akt === "streife"';
     if (src.split(a).length !== 2) return null;
-    const ctx = {};
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "tageslauf-core.js"), "utf8"), ctx); // das Buch des Tages, das der Tag liest
+    const ctx = { __tageslaufCore: globalThis.__tageslaufCore }; // das Buch des Tages, das der Tag liest (geladen, kein zweiter Quelltext)
     vm.runInNewContext(src.replace(a, 'if (false && j < n && e.p.akt === "streife"'), ctx);
     return ctx.__koerperCore || null;
 }

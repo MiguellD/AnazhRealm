@@ -191,15 +191,13 @@
         return _zahl(d >>> 0, "fest") < fest ? { ruht: true, art: "fest" } : { ruht: false, art: null };
     }
 
-    // die Mischung eines Samens mit einem Namen → [0, 1) (FNV-1a über den Namen, die Mischung von mulberry32)
+    // die Mischung eines Samens mit einem Namen → [0, 1): der erste Zug des EINEN Generators (samen-core.js `__samenCore`, Welle
+    // SAMEN: `samenHash` über den Namen, `mulberry32` auf Same ⊕ Hash), gelesen je Ruf am globalen Namen — fehlt er, bricht der
+    // Ruf beim Namen. Bis hier rechnete der Kern beide byte-gleich selbst nach (gate:statik Ein-Schreiber-Wand, tageslauf-core:199)
     function _zahl(same, name) {
-        let h = 0x811c9dc5;
-        for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
-        let t = (same ^ h) >>> 0;
-        t = (t + 0x6d2b79f5) | 0;
-        t = Math.imul(t ^ (t >>> 15), 1 | t);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        const S = root.__samenCore;
+        if (!S) throw new Error("tageslauf-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+        return S.mulberry32((same ^ S.samenHash(name)) >>> 0)();
     }
 
     // DIE TAFEL DES TAGS (der Leser: koerper `_tagesFrei` über `orte.tag`): je Kategorie [Werktag, Ruhetag] Anteil und Stunden je

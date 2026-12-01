@@ -130,7 +130,30 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   nahmen dem Geselligen den Treff, dem Häuslichen die Muße) → GRÜN 0,95/0,91 (main c14ec95b 0,95/0,92); die Linse reicht dem Kern
   ihres Täters das Buch des Tages mit (sein Selbsttest brach am Kopf 1 beim Namen `_tagesFrei`).
 
-## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
+- DER GANG FRISST DAS MAHL NICHT (`tagesKette`): daheim isst nur, wessen Gang Werk ↔ Heim im Fenster des Mittags die Zeit am
+  Tisch nicht übersteigt (4 · Gang ≤ 1 h) — gemessen an seinen Orten, nie an der Stelle, an der die Runde ihn hält (koerper-kern
+  R6 0). Täter beim Namen durch Teilung der WIP-Köpfe an der Fahr-Linse (`diag-fahr-leben --verkehr --stunde 10`): WIP 12 und 14
+  stehen, WIP 15 bricht (Wagen 12 und 14 ohne Fahrer am Steuer) — der Fahrer von Wagen 14 saß 5 min am Tisch und ging 1,8 h hin
+  und zurück, seine Kette kippte mit dem geladenen Wege-Netz zwischen Tisch und Werk. Nachher VK-V GRÜN (main ff161c95 + Kopf 2).
+- Die Wände des Kopfs: der Mischer des Buchs liest den EINEN Generator (samen-core `samenHash` + `mulberry32`, byte-gleich: 0
+  Abweichungen in 142 860 Zügen; Ein-Schreiber-Wand tageslauf-core:199), die Erklärung §9 nennt `RUHESTAND` · `ruhestandJ`,
+  die Kern-Linse reicht dem Mutanten das geladene Buch statt eines zweiten Quelltexts (Quelltext-Wand).
+- Gemessen auf main ff161c95 + Kopf 2 (Endfassung): bewohner Stadt Wege 4–10, Strecke min 152 m · Dorf 4–10, 126 m · Wiederkehr
+  0 von 1 424 über ±2 m; werkort angetroffen 20 von 20, am Punkt 80 von 81; seuche 217 von 217 daheim (R0 2,04); VK-V GRÜN;
+  gate:mensch-zuege 0,95/0,91; gate:koerper-kern GRÜN (Selbsttest 83 Täter); node 400 Samen × 7 Tage bei 0,15–0,4 h je Gang:
+  Wächter · Händler · Fahrer 0 Tage unter 4 Wegen (bei 1 h je Gang isst der Ferne am Werk: Wächter 1 407 von 2 800 Tagen unter 4,
+  das Gesetz, kein Rest).
+
+## Bild-Dreier (`cloud-post/koerper-kern-1-bild/`)
+
+- Referenz: Prag, Haltestelle (Michal Jasný, CC BY-SA 3.0, Quelle in `QUELLE.txt`) — die Menge wartet in Gruppen, Abstand
+  Mensch zu Mensch ≈ 0,5–1 m, der Wagen hält an der Kante.
+- Vorher/nachher: die Bild-Rufe der echten GPU an den WIP-Köpfen f9072164 (Baum = main ff161c95) und 2d649e77 (Kopf 2),
+  `stadt-voll@0.52 · stadt-voll@0.8 · dorf@0.8`; die Bilder folgen aus `probe-post/koerper-kern-1-wip/` (Zweig `koordination`).
+- Das fehlende Teilsystem beim Namen: DAS WARTEN AN DER HALTESTELLE — die Stadt trägt Wagen mit Fahrern (`stamm/siedlung-verkehr.js`),
+  aber keinen Halt, an dem Bewohner zusteigen: kein Bewohner wartet auf einen Wagen, keine Gruppe bildet sich an einer Kante.
+
+## Offen (mit Adresse; Karte 2 gebucht 176 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - karte2.mensch.geist.tag#2 ROT (erwartet): größte Abweichung je Hauptkategorie 1,0 (06 Bildung leer), dann 05 Arbeit 5,99 ↔
   3,32 h (0,80), 12 Muße 6,34 ↔ 4,63 h (0,37) gegen Soll ≤ 0,2 — Täter koerper-core.js TAGES_GESETZ: die Erwerbsquote (BLS 60,3 %)

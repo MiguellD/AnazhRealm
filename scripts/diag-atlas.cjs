@@ -9,9 +9,12 @@
 //   node scripts/diag-atlas.cjs --check      → die RATSCHE (exit 1 = rot; in npm run check:statik)
 //   node scripts/diag-atlas.cjs --selftest   → je Regel ein Fixture, das ROT wird
 //
-// DIE RATSCHE (spec/stamm/ratsche.json):
-//   R2 DECKE   keine Datei über `decke_zeilen` Zeilen; der Weg: die Karte teilt das Modul (Modul/teil), dann der Umzug.
-//   R3 LISTE   Tags in index.html = Dateien unter stamm/ = S(Stamm) Byte für Byte (S∘S⁻¹ = id: Marker, Klassen, Naht-Rufe).
+// DIE RATSCHE:
+//   R2 GEFALLEN (01.12.) — die Zeilen-Decke je Datei (4 000 → 6 000 am 15.11. → 9 000 am 01.12.: in sechzehn Tagen zweimal
+//              gehoben) stand als Stellvertreter für die Ordnung und traf den Zweig mit der letzten Zeile. Die Ordnung
+//              prüft R7 direkt; die größte Datei steht beim Namen in der OK-Zeile als Auskunft, sie sperrt nicht
+//              (Schöpfer 01.12.: ein fester Wert, der sein Ziel verfehlt, wird nicht gehoben — er fällt).
+//   R3 LISTE  Tags in index.html = Dateien unter stamm/ = S(Stamm) Byte für Byte (S∘S⁻¹ = id: Marker, Klassen, Naht-Rufe).
 //   R4 ZWILLING AST über alle Dateien: jeder Glied-Schlüssel (Prototyp/statisch) und jedes `AnazhRealm.X =`-Ziel ist
 //              eindeutig, kein statisches Glied ist zugleich Ziel einer Außen-Zuweisung (die Zuweisung auf einen Getter
 //              schluckte still), keine Außen-Anweisung liest beim Laden eine Konstante oder ein statisches Glied, das erst
@@ -27,7 +30,6 @@ const { loesche, tempNeu, ausDatei, path, fs, stammLib, vm, SELBSTTEST, jsonLese
 /* global process, console */
 const acorn = require("acorn");
 
-const RATSCHE = "spec/stamm/ratsche.json";
 const UMZUG = "node scripts/stamm-umzug.cjs --nach-karte";
 
 // ── die Teile eines Baums: je Datei Text, Zeilen und Marker (mit Zeile) ──────────────────────────────────────────
@@ -104,7 +106,6 @@ function ladeLeser(knoten, aus) {
 // ── die Ratsche ──────────────────────────────────────────────────────────────────────────────────────────────────
 function pruefe(root, opt = {}) {
     const fehler = [];
-    const R = opt.ratsche || jsonLesen(path.join(root, RATSCHE));
     const info = {};
     // R5 der Name ist tot
     if (fs.existsSync(path.join(root, stammLib.ALT)))
@@ -159,12 +160,6 @@ function pruefe(root, opt = {}) {
     for (const tag of stammLib.tagsVon(ausDatei(path.join(root, "index.html"))))
         if (tag.v !== `?v=${version}`)
             fehler.push(`R6 CACHE: ${tag.pfad}${tag.v || " (ohne ?v=)"} statt ?v=${version}`);
-    // R2 die Decke
-    for (const t of teile)
-        if (t.zeilen > R.decke_zeilen)
-            fehler.push(
-                `R2 DECKE: ${t.pfad} trägt ${t.zeilen} Zeilen > ${R.decke_zeilen} — die Karte teilt ihr Modul (Modul/teil, ein Name der Domäne), dann ${UMZUG}`
-            );
     // R4 über den AST
     const glieder = new Map(); // "P|name" → [ort]
     const statisch = new Map(); // name → { ort, d } (statische Glieder: Methoden, Getter, Felder; d = Datei-Index)
@@ -315,7 +310,6 @@ function finde(root, rx) {
 // ── Selbsttest: je Regel ein Fixture, das ROT wird ──────────────────────────────────────────────────────────────
 function selbsttest() {
     const tmp = tempNeu("atlas-ratsche");
-    const R = { decke_zeilen: 40 };
     const karte = {
         ordnung: [
             ["Kern", "a"],
@@ -372,7 +366,7 @@ function selbsttest() {
     };
     let rot = 0;
     const fall = (name, rx, mut, k = karte) => {
-        const { fehler } = pruefe(baum(mut), { ratsche: R, karte: k });
+        const { fehler } = pruefe(baum(mut), { karte: k });
         const ok = rx ? fehler.some((f) => rx.test(f)) : fehler.length === 0;
         console.log(`${ok ? "  ok " : "  ROT"} ${name}${ok ? "" : " — " + (fehler.join(" | ") || "kein Fehler")}`);
         if (!ok) rot++;
@@ -383,13 +377,18 @@ function selbsttest() {
         fall("SYNTAX: ein Bruch in einer Zone nennt die Datei", /^SYNTAX stamm\/zwei-teil\.js/, {
             teile: (S) => (S[2].text = S[2].text.replace("zweiB() {}", "zweiB() { return ) }")),
         });
-        fall("R2 DECKE: eine Datei über der Decke nennt den Weg", /^R2 DECKE: stamm\/drei\.js .*Modul\/teil.*--nach-karte/, {
-            fx: (t) =>
-                t.replace(
-                    "    drei() {}",
-                    Array.from({ length: 30 }, (_, i) => `    drei${i}() {\n        return ${i};\n    }`).join("\n")
-                ),
-        }, mit(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`drei${i}`, "Drei"]))));
+        fall(
+            "R2 gefallen: eine Datei mit dem Vielfachen der anderen ist kein Befund — die Zeilen-Zahl sperrt nicht",
+            null,
+            {
+                fx: (t) =>
+                    t.replace(
+                        "    drei() {}",
+                        "    drei() {}\n" + Array.from({ length: 30 }, (_, i) => `    drei${i}() {\n        return ${i};\n    }`).join("\n")
+                    ),
+            },
+            mit(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`drei${i}`, "Drei"])))
+        );
         fall("R3 LISTE: ein Tag fehlt", /^R3 LISTE: .*ohne Tag: stamm\/drei\.js/, {
             pfade: (p) => p.filter((x) => x !== "stamm/drei.js"),
         });
@@ -470,10 +469,10 @@ if (argv.includes("--check")) {
         if (fehler.length > 60) console.error(`  … und ${fehler.length - 60} weitere`);
         process.exit(1);
     }
-    const R = jsonLesen(path.join(ROOT, RATSCHE));
     const teile = lies(ROOT);
+    const gross = teile.reduce((a, t) => (t.zeilen > a.zeilen ? t : a), teile[0]);
     console.log(
-        `Atlas-Ratsche OK — ${teile.length} Dateien (größte ${Math.max(...teile.map((t) => t.zeilen))} ≤ ${R.decke_zeilen} Z.), ` +
+        `Atlas-Ratsche OK — ${teile.length} Dateien (größte ${gross.pfad} ${gross.zeilen} Z., Auskunft ohne Sperre), ` +
             `${info.karte} Namen je in der Datei ihres Moduls (Fixpunkt der Karte), ${info.glieder} Glied-Schlüssel und ` +
             `${info.ziele} Außen-Ziele ohne Zwilling, ${info.lese} Lade-Leser nach ihrem Ziel, Liste = Tags = Platte = S, ` +
             `?v= je Tag (${Date.now() - t0} ms)`
