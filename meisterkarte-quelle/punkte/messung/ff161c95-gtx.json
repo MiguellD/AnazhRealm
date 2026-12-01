@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T13:45:51.508Z",
+ "zeit": "2026-12-01T13:48:42.478Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1434,18 +1434,67 @@
   },
   "karte2.mensch.fahrzeug.lenker#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 47.6 von 2500000000000 s in 8695 Takten, 167.3 s Wand (19.2 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.02,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 47.6 von 2500000000000 s in 8695 Takten, 167.3 s Wand (19.2 ms je Takt)",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:27.940Z",
+   "s": 181.2,
+   "fremd": {
+    "s": 182.3,
+    "takte": 83,
+    "fremdS": 46.06,
+    "kerne": 0.253,
+    "fensterKerne": 0.485,
+    "namen": [
+     [
+      "bash.exe fr/slot4.sh",
+      6.41
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.33
+     ],
+     [
+      "Explorer.EXE",
+      3.13
+     ]
+    ],
+    "dienerS": 32.95,
+    "diener": [
+     [
+      "System",
+      17.02
+     ],
+     [
+      "WmiPrvSE.exe",
+      9.3
+     ]
+    ],
+    "geraetS": 81.03,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      50.36
+     ],
+     [
+      "svchost.exe",
+      28.22
+     ],
+     [
+      "SearchIndexer.exe",
+      1.19
+     ]
+    ],
+    "eigenS": 271.72,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T13:48:42.478Z",
    "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "modus": "session"
   },
   "karte2.mensch.geist.tag#2": {
    "gruen": false,

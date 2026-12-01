@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 13.7 s · am Messort stadt-voll (ego) nach 13.7 s, 383 Takte, Anlauf stand
+@@ 181.1 s · Verkehr: {"n":21,"wagen":21,"fahrer":42,"kollisionen":0,"stillstand":0,"reisetempo":0.16736021314465016,"zeitluecke":3.044117563386592,"luecken":670,"stunden":0,"stundeS":2500000000000,"verkehrS":47.6,"spielS":869.5,"wandS":167.3,"msJeTakt":19.2,"takte":8695,"fehler":0,"wegM":1389}
+@@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 47.6 von 2500000000000 s in 8695 Takten, 167.3 s Wand (19.2 ms je Takt)
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
