@@ -1,0 +1,102 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+index bc10590..021c436 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+@@ -3496,6 +3496,8 @@ L.perspektive("mensch", (() => {
+                         await H.seite("const st = r.state, a = window.__kmJahrAlt; if (a) { if (a.season) r.setSeason(a.season); st.seasonPhase = a.phase; r._saisonAnker = a.anker; window.__wetterSetzen(a.w); } delete window.__kmJahrAlt; return 1;");
+                     }
+                     const w1 = R1.werte;
++                    const G = await S(GEGEN, { saat: dk[0], n: 20 });
++                    const gegen = G.n >= 1 && G.mit / G.n >= 0.9 && G.ohne / G.n <= 0.1;
+                     const amGeraet = async (name, code) => {
+                         if (M.swift) return M.auge(name, d.pose, {});
+                         await H.seite("const st = r.state; window.__kmAugeAlt = { w: st.weather, tod: st.timeOfDay, g: st.gravity, halt: st.weatherEffectTime, season: st.season, phase: st.seasonPhase, anker: r._saisonAnker }; " + code + " return 1;");
+@@ -4623,30 +4625,65 @@ L.perspektive("mensch", (() => {
+                     const P = (x) => (100 * x) / Math.max(1, m.personen);
+                     const ware = "keine Ware mit Herkunft: das Mahl ist ein Ort der Bindung (koerper-core.js:5530 tagesBindung), nie ein Bissen aus der Flur — " + m.herkunft + " von " + m.personen + " tragen eine Herkunft";
+                     const aus = M.teil || {};
+-                    // ── S1 ÜBER DEN FÄCHER: 20 Personen des Dorfs × die Stunden des Mittags. Je Adresse ruft der Richter den Leser des Spiels
+-                    // (`_bewohnerSoll`, stamm/siedlung-bewohner.js:2237 → koerper `tagesPlan`) und folgt dem Mahl die Kette hinab, die der Wirt
+-                    // trägt: der Ort des Mahls (`b.orte.mahl`, koerper `tagesBindung`) → ein Halter des Bestands dort (`b.bestand`, koerper-core.js:5758
+-                    // bestandHalter: Stand · Scheune · Werk) → seine Ware → das Werk, das sie herstellt (`BESTAND_GESETZ.herstellung`: das Feld trägt
+-                    // kraut) → der Bissen der Person (ein Verzehr am Leib). Die Kette ganz = Mahl bis Feld; jedes fehlende Glied steht beim Namen
++                    // ── S1 ÜBER DEN FÄCHER: 20 Personen des Dorfs × die Stunden des Mittags, an EINEM Tag der Welt-Uhr (die Uhr der Welt
++                    // rückt auf den Mittag des nächsten Tags, `_weltUhrNimm` — der Regler bewegt die Scheune nicht). Je Adresse folgt der
++                    // Richter dem Mahl die Kette hinab, die das Spiel trägt: der Plan der Stunde (`_bewohnerSoll` → koerper `tagesPlan`,
++                    // der Akt „mittag") → die Scheune, die die Bindung seines Mahls nennt (`b.orte.kost`, koerper `tagesBindung` `kost`;
++                    // der Halter im Wirt, `S.scheunen`, `_scheuneAnlegen`) → ihre Ware ist die des Ackers (`BESTAND_GESETZ.herstellung.feld`)
++                    // und ein Acker trägt in sie (`werke`, `scheuneFassen`) → der Bissen der Person zur Stunde (der Verbrauch der Scheune am
++                    // Mittag, `bestandAm`, solange sie trägt). Die Kette ganz = Mahl bis Feld; jedes fehlende Glied steht beim Namen
+                     const MAHL_AN = async (r, T, a) => {
+                         const KC = window.__koerperCore;
++                        if (!KC || typeof KC.bestandAm !== "function") return { fehlt: "der Kern trägt keinen Bestand der Scheune (koerper-core bestandAm)" };
++                        // der Bissen: in den Stunden des Mittags (TAGES_GESETZ.mittag) isst der Hof aus seiner Scheune, solange sie trägt (`bestandAm`)
++                        const isst = (S, h) => { const M = KC.TAGES_GESETZ.mittag, u = ((h % 24) + 24) % 24; return u >= M[0] && u < M[1] && KC.bestandAm(S, h) > 0; };
+                         const D = r._bewohnerSiedlungen.get(a.saat);
+                         if (!D || !D.liste || !D.liste[a.ort]) return { fehlt: "die Person " + a.ort + " fehlt im Dorf (_bewohnerSiedlungen)" };
+-                        const b = D.liste[a.ort];
++                        if (!Number.isFinite(window.__kreisTagH)) return { fehlt: "der Tag der Welt-Uhr fehlt (die Station setzt ihn vor dem Fächer)" };
++                        const b = D.liste[a.ort], h = window.__kreisTagH + a.zeit;
+                         const z = r._bewohnerSoll(b, a.zeit);
+                         const o = b.orte || {};
+-                        const HG = (KC.BESTAND_GESETZ || {}).herstellung || {};
+-                        const feldWare = HG.feld && HG.feld.ware;
+-                        const halter = D.liste.filter((h) => h.bestand && h.orte && o.mahl && h.orte.werk === o.mahl);
+-                        const waren = [...new Set(halter.map((h) => h.bestand.ware))];
+-                        const bissen = Object.keys(b).some((k) => /bissen|verzehr|mahlzeit|gegessen|vorrat|satt/i.test(k));
+-                        const glied = z.akt !== "mittag" ? "kein Mahl zur Stunde (" + z.akt + ")" : !o.mahl ? "kein Ort des Mahls (tagesBindung)" : !halter.length ? "kein Halter einer Ware am Ort des Mahls" : !waren.includes(feldWare) ? "die Ware am Ort des Mahls ist nicht vom Feld (" + waren.join("+") + ")" : !bissen ? "kein Bissen am Leib (der Stand leert sich über die Stunden seines Händlers, nie durch die Person)" : null;
+-                        return { mahl: z.akt === "mittag" ? 1 : 0, ort: o.mahl ? 1 : 0, halter: halter.length ? 1 : 0, feld: waren.includes(feldWare) ? 1 : 0, bissen: bissen ? 1 : 0, kette: glied ? 0 : 1, glied: { [glied || "ganz"]: 1 }, heim: o.heim ? 1 : 0, werk: o.werk && o.werk !== o.heim ? 1 : 0 };
++                        const feldWare = KC.BESTAND_GESETZ.herstellung.feld.ware;
++                        const hof = (D.scheunen || []).find((H) => H.slot === o.kost);
++                        if (hof) r._scheuneFassen(hof, h);
++                        const S = hof && hof.bestand;
++                        const vomFeld = !!(S && S.ware === feldWare && hof.werke.length);
++                        const bissen = vomFeld && isst(S, h) ? 1 : 0;
++                        const glied = z.akt !== "mittag" ? "kein Mahl zur Stunde (" + z.akt + ")" : o.kost == null ? "keine Scheune gebunden (tagesBindung kost)" : !S ? "die Scheune der Bindung steht nicht im Wirt (_scheuneAnlegen)" : !vomFeld ? "kein Acker trägt in die Scheune (" + S.ware + ", " + hof.werke.length + " Werke)" : !(bissen > 0) ? "die Scheune ist leer zur Stunde (Ernten " + S.ernten + ")" : null;
++                        return { mahl: z.akt === "mittag" ? 1 : 0, ort: o.kost != null ? 1 : 0, halter: S ? 1 : 0, feld: vomFeld ? 1 : 0, bissen: bissen > 0 ? 1 : 0, kette: glied ? 0 : 1, glied: { [glied || "ganz"]: 1 }, heim: o.heim ? 1 : 0, werk: o.werk && o.werk !== o.heim ? 1 : 0 };
++                    };
++                    // DER GEGENLAUF (der Zeuge: das Feld genommen, und das Mahl bleibt nicht): die Scheune ist eine FUNKTION der Zeit
++                    // (`scheuneFassen`) — je Hof der 20 Personen eine Abschrift ihres Halters, ohne ihre Äcker (`werke` leer) und mit ihnen,
++                    // bis zum Mittag des Tags, an dem die Scheune ohne Ernte leer gegessen ist (ihr Bestand ÷ das Mahl des Hofs je Tag, + 1);
++                    // dort der Bissen jeder Person (die Scheune trägt am Mittag, `bestandAm`). Die Welt bleibt, wie sie ist
++                    const GEGEN = async (r, a) => {
++                        const KC = window.__koerperCore;
++                        const D = r._bewohnerSiedlungen.get(a.saat);
++                        const M = KC.TAGES_GESETZ.mittag, B = KC.BESTAND_GESETZ;
++                        const isst = (S, h) => { const u = ((h % 24) + 24) % 24; return u >= M[0] && u < M[1] && KC.bestandAm(S, h) > 0; };
++                        const abschrift = (S) => Object.assign({}, S, { n: Object.assign({}, S.n) });
++                        let mit = 0, ohne = 0, n = 0, tage = 0;
++                        for (const b of D.liste.slice(0, a.n)) {
++                            const hof = (D.scheunen || []).find((H) => H.slot === (b.orte || {}).kost);
++                            if (!hof || !hof.bestand || !hof.werke.length) continue;
++                            n++;
++                            const S = hof.bestand, k = Math.min(30, Math.ceil((S.n[S.ware] || 0) / Math.max(1e-9, S.rate * (M[1] - M[0]))) + 1);
++                            const h = window.__kreisTagH + 24 * k + (M[0] + M[1]) / 2;
++                            const A = abschrift(S), O = abschrift(S);
++                            KC.scheuneFassen(A, hof.werke.map(abschrift), h);
++                            KC.scheuneFassen(O, [], h);
++                            if (isst(A, h)) mit++;
++                            if (isst(O, h)) ohne++;
++                            tage = Math.max(tage, k);
++                        }
++                        return { n, mit, ohne, tage, jeKopf: B.mahl.jeKopfTag };
+                     };
+                     const dk = await H.seite("const D = window.__dorfDerProbe && r._bewohnerSiedlungen.get(window.__dorfDerProbe); return D && D.liste ? [window.__dorfDerProbe, D.liste.length] : null;");
+                     if (!dk) throw new Error("der Kreislauf: das Dorf der Probe fehlt");
++                    // der Mittag des nächsten Tags der Welt-Uhr (der EINE Weg vorwärts des Spiels): Stunde 0 dieses Tags als Anker der Adressen
++                    await H.seite("const s = r.state, h0 = r._weltStunde(), d = Math.floor(h0 / 24) + 1; r._weltUhrNimm(s.spielZeit + ((d * 24 + 11.5 - h0) / 24) * r._kalender().tagS); window.__kreisTagH = d * 24; return true;");
+                     const R1 = await FAECHER((c) => H.seite(c), {
+-                        gesetz: { fn: MAHL_AN, export: "koerper-core.js:5630 tagesPlan · tagesBindung (orte.mahl) · :5758 bestandHalter · BESTAND_GESETZ.herstellung", leser: "stamm/siedlung-bewohner.js:2237 _bewohnerSoll" },
++                        gesetz: { fn: MAHL_AN, export: "koerper-core.js tagesPlan · tagesBindung (orte.kost) · bestandAm · scheuneFassen · BESTAND_GESETZ.herstellung.feld", leser: "stamm/siedlung-bewohner.js _bewohnerSoll · _scheuneAnlegen · _scheuneFassen" },
+                         adressen: { saaten: [dk[0]], orte: Array.from({ length: Math.min(20, dk[1]) }, (_, i) => i), zeiten: [12, 12.5] },
+                         ms: 5000,
+                         masse: { personen: { wie: "verschieden", feld: "a.ort" }, kette: { wie: "mittel", feld: "kette" }, mahl: { wie: "mittel", feld: "mahl" }, ort: { wie: "mittel", feld: "ort" }, halter: { wie: "mittel", feld: "halter" }, feld: { wie: "mittel", feld: "feld" }, bissen: { wie: "mittel", feld: "bissen" }, glieder: { wie: "zaehle", feld: "glied" }, heim: { wie: "mittel", feld: "heim" }, werk: { wie: "mittel", feld: "werk" } },
+@@ -4658,7 +4695,7 @@ L.perspektive("mensch", (() => {
+                     const pz = (v) => (Number.isFinite(v) ? Math.round(1000 * v) / 10 : null);
+                     aus[1] = {
+                         werte: { personen: w1.personen, mahlFeldProzent: pz(w1.kette), wohnungProzent: pz(w1.heim), werkProzent: pz(w1.werk) },
+-                        zeuge: { personen: w1.personen, felder: m.felder, gegen: false, glieder: Object.entries(w1.glieder || {}).map(([k, v]) => k + " " + v).join(" · "), mahlProzent: pz(w1.mahl), ortProzent: pz(w1.ort), halterProzent: pz(w1.halter), feldProzent: pz(w1.feld), bissenProzent: pz(w1.bissen), akte: R1.akte },
++                        zeuge: { personen: w1.personen, felder: m.felder, gegen, gegenlauf: "nach " + G.tage + " Tagen ohne Acker isst " + G.ohne + " von " + G.n + ", mit Acker " + G.mit, glieder: Object.entries(w1.glieder || {}).map(([k, v]) => k + " " + v).join(" · "), mahlProzent: pz(w1.mahl), ortProzent: pz(w1.ort), halterProzent: pz(w1.halter), feldProzent: pz(w1.feld), bissenProzent: pz(w1.bissen), akte: R1.akte },
+                         ...(R1.gemessen ? {} : { nicht: ware + " · " + R1.akte }),
+                     };
+                     aus[2] = { werte: { staende: m.staende, gueter: 0 }, zeuge: { gueter: 0 }, nicht: "kein Gut mit Bilanz: " + m.staende + " Stände ohne Ware, kein Brennholz, kein Werkzeug im Fluss" };

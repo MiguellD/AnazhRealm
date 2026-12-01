@@ -366,20 +366,25 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         const L = S.liste || [];
         let c = S.seuche;
-        if (!c || c.n !== L.length) c = S.seuche = { n: L.length, K: this._bewohnerSeucheKontakte(S), wer: new Map(L.map((b, i) => [b, i])), aus: new Map() }; // prettier-ignore
-        if (!c.aus.has(k)) c.aus.set(k, KC.seucheAusbruch(c.K, S.plan.seed >>> 0, k));
+        if (!c || c.n !== L.length) c = S.seuche = { n: L.length, wer: new Map(L.map((b, i) => [b, i])), netz: new Map(), aus: new Map() }; // prettier-ignore
+        // (das Netz des Ausbruchs k ist der Tag seines Beginns, koerper `seucheBeginn` — eine Funktion von Same und k, nie des Tags,
+        // an dem ein Leser zuerst fragt; bis hier las es still den Tag 0)
+        if (!c.aus.has(k)) {
+            c.netz.set(k, this._bewohnerSeucheKontakte(S, KC.seucheBeginn(S.plan.seed >>> 0, k)));
+            c.aus.set(k, KC.seucheAusbruch(c.netz.get(k), S.plan.seed >>> 0, k));
+        }
         return c.aus.get(k);
     }
     // DIE KONTAKTE AUS DER KETTE (seuche#2): je Bewohner, gezeichnet oder nicht, sein gesunder und sein kranker Tag (koerper
     // `tagesKette` ohne Regen, die Wege ohne Zeit) je Viertelstunde als Ort — drinnen das Haus, draußen die Zelle `zellM` seines
     // Stands (bis hier je Stunde ein Augenblick: an stadt-voll 3,79 Kontakte je Bewohner, β an der Decke)
-    _bewohnerSeucheKontakte(S) {
+    _bewohnerSeucheKontakte(S, d) {
         const KC = window.__koerperCore;
         const zM = KC.SEUCHE_GESETZ.zellM;
         const zelle = (z) =>
             z && z.ort ? (z.drinnen ? "d" : "o") + Math.round(z.ort.x / zM) + "/" + Math.round(z.ort.z / zM) : null;
         const tag = (b, krank) => {
-            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0);
+            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0, d);
             const je = [];
             for (let q = 0; q < 96; q++) je.push(zelle(KC.tagesZiel(K, (q + 0.5) / 4)));
             return je;
@@ -1283,6 +1288,9 @@ class AnazhRealm_siedlung_bewohner {
         for (const P of zuerst) P.platz = yield* platzStand(P.g);
         for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzStand(P.g);
         yield* anschliessen();
+        // DAS BUCH DES TAGES (tageslauf-core `tafel`, koerper-kern-1 Kopf 2): die Tafel des Jahrs und der Region der Siedlung —
+        // jeder ihrer Bewohner trägt sie als `orte.tag`, koerper `_tagesFrei` liest daraus Ruhetag, Anteil und Stunden des Tags
+        const tafel = AnazhRealm.Gesetz("tageslauf:tafel")(plan.jahr, plan.region);
         for (const { sl, si, k, g, rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
             yield;
             const same = Math.floor(g.axis("tag") * 4294967296) >>> 0;
@@ -1322,7 +1330,7 @@ class AnazhRealm_siedlung_bewohner {
             const satz = {
                     sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, rente: tafel.ruhestandJ != null && jahre >= tafel.ruhestandJ, kost: bind.kost >= 0 ? orte[bind.kost].slot : null, streife: null, tag: tafel },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
@@ -1623,7 +1631,8 @@ class AnazhRealm_siedlung_bewohner {
 
     // DIE SCHEUNE DES HOFS (koerper `scheuneHalter` · `scheuneFassen`, Meisterkarte 2 mensch.nahrung.strom S1): je stehende Scheune
     // des Plans EIN Halter des Bestands mit der Ware des Ackers (BESTAND_GESETZ.herstellung.feld) — leer zur Stunde der Liste. Ihr
-    // Hof sind die Leute, deren Tür ihr näher liegt als jeder anderen Scheune des Plans: sie essen aus ihr (`esser`), und wer von
+    // Hof sind die Leute, deren Mahl sie bindet (koerper `tagesBindung` `kost`, die nächste auf ihrem Weg; bis kreislauf#1 die
+    // Luftlinie der Tür hier neben der Bindung): sie essen aus ihr (`esser`), und wer von
     // ihnen am Acker arbeitet (sein Werk stellt die Ware her), trägt am Ende seiner Arbeit die Ernte in sie (`werke`). Ein Plan ohne
     // Scheune lagert nichts. Die Kisten vor ihrem Tor zeigen den Vorrat (`_bestandBild`, dasselbe Kistenmaß wie am Stand).
     _scheuneAnlegen(S, liste, tueren) {
@@ -1645,17 +1654,13 @@ class AnazhRealm_siedlung_bewohner {
                 bestandBild: null,
             }));
         const von = this._scheuneVon || (this._scheuneVon = new WeakMap());
-        if (hoefe.length)
-            for (const b of liste) {
-                const t = b.orte.tuer;
-                let best = null;
-                for (const H of hoefe) {
-                    const d = Math.hypot(H.orte.werk.x - t.x, H.orte.werk.z - t.z);
-                    if (!best || d < best.d) best = { H, d };
-                }
-                best.H.leute.push(b);
-                if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) best.H.werke.push(b.bestand);
-            }
+        const hof = new Map(hoefe.map((H) => [H.slot, H]));
+        for (const b of liste) {
+            const H = hof.get(b.orte.kost);
+            if (!H) continue;
+            H.leute.push(b);
+            if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) H.werke.push(b.bestand);
+        }
         for (const H of hoefe) {
             H.bestand = KC.scheuneHalter(ware, h, 0, H.leute.length);
             for (const W of H.werke) von.set(W, H);
@@ -3446,9 +3451,9 @@ class AnazhRealm_siedlung_bewohner {
         const o = b.orte;
         const k = b.kette;
         const v = b.gangTempo ?? b.tempo;
-        const S = b.sied;
+        const [S, tag] = [b.sied, Math.floor(this._weltTag())]; // (der Tag der Welt: die Woche und die freie Zeit, koerper `_tagesFrei`)
         // prettier-ignore
-        if (k && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
+        if (k && k.tag === tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
         const sek = this._bewohnerStundeSek();
         // DER WEG OHNE PFAD ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Abschnitt ohne Stand (`ohne.ort`) oder ohne Weg
         // (`_bewohnerPfadM` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
@@ -3466,9 +3471,9 @@ class AnazhRealm_siedlung_bewohner {
             if (!Number.isFinite(w.m)) return (ohne.netz++, ohne.wo.push(von + ">" + nach), 0);
             return v > 0 ? w.m / (v * sek) : 0;
         };
-        const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
+        const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh, tag);
         K.ohne = ohne;
-        if (v > 0) b.kette = { K, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        if (v > 0) b.kette = { K, tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in
