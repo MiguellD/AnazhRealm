@@ -1,5 +1,9 @@
 # Briefkasten klee-stickstoff-k9d
 
+## 1.12. 19:13 — Automat: Kopf 9 (f556aa3c) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46705764622. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 10 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 19:10 — Automat: Vor-Richter ROT an Kopf 9 (f556aa3c) — kein Stempel, Auftrag Kopf 10
 
 ```
