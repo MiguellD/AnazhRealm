@@ -5409,6 +5409,9 @@
         // wegeMax = so viele Wege trägt ein Tag höchstens (mensch.K3: 4–10 Wege je Tag) — der Abend des Spiels
         // (`spielProgramm`) vergibt nur Stände, die der Tag noch trägt (`tagesGaenge`)
         wegeMax: 10,
+        // wegeMin = so viele Wege trägt ein Tag wenigstens (mensch.K3: 4–10) — wessen Kette darunter bliebe, isst am Tisch daheim
+        // statt am Werk (`tagesKette`)
+        wegeMin: 4,
         // wegTagM = so weit geht ein Mensch an einem Tag wenigstens (mensch.K3 Staffel 2: ≥ 100 m je Bewohner und Tag) — der
         // Häusliche empfängt nur, wessen Gang zum Werk und zurück so weit trägt (`tagesBindung`)
         wegTagM: 100,
@@ -5597,17 +5600,21 @@
         // liegen hintereinander), ihr Akt, ihr Ort (`wo`; ohne ihn übt keiner sie aus) und ob drinnen. Das Abendbrot trägt von 11,
         // was der Mittag des Tags nicht trägt (`mittag`: die Stunden je Ausübendem − die Dauer des Mittags). Die Stunde des Sports
         // ANGENOMMEN (der Abend des Platzes, SPIEL_GESETZ.programm ab 18 Uhr, eine halbe Stunde früher, an jedem Tag)
+        // (DER ABEND ENDET DAHEIM: die gereihten Fenster legt `_tagesFrei` vom Ende des Abends rückwärts in dieser Ordnung — die
+        // Pflichten des Hauses zuletzt, die außer Haus davor, am Treff und am festen Fenster; bis Kopf 2 lagen Hilfe und Dienst
+        // zuletzt, und der Abend pendelte Haus ↔ Platz ↔ Besuch: node 400 Samen × 7 Tage, wohnhaus 6 von 2 800 Tagen über 10
+        // Wegen → 1)
         frei: Object.freeze({
             andacht: Object.freeze({ kat: "14", ab: Object.freeze([19.5, 10]), akt: "andacht", wo: "heim", drinnen: true }), // prettier-ignore
             sport: Object.freeze({ kat: "13", ab: Object.freeze([17.5, 17.5]), akt: "spiel", wo: "platz", drinnen: false }), // prettier-ignore
             abendbrot: Object.freeze({ kat: "11", mittag: true, ab: Object.freeze([18.5, 18.5]), akt: "abendbrot", wo: "heim", drinnen: true }), // prettier-ignore
             ehrenamt: Object.freeze({ kat: "15", ab: Object.freeze([19, 10]), akt: "ehrenamt", wo: "abend", drinnen: false }), // prettier-ignore
-            hilfe: Object.freeze({ kat: "04", ab: Object.freeze([null, null]), akt: "hilfe", wo: "besuch", drinnen: false }), // prettier-ignore
-            dienst: Object.freeze({ kat: "08", ab: Object.freeze([null, null]), akt: "dienst", wo: "platz", drinnen: false }), // prettier-ignore
             post: Object.freeze({ kat: "16", ab: Object.freeze([null, null]), akt: "post", wo: "heim", drinnen: true }), // prettier-ignore
             pflege: Object.freeze({ kat: "03", ab: Object.freeze([null, null]), akt: "pflege", wo: "heim", drinnen: true }), // prettier-ignore
             hausdienst: Object.freeze({ kat: "09", ab: Object.freeze([null, null]), akt: "hausdienst", wo: "heim", drinnen: true }), // prettier-ignore
             haushalt: Object.freeze({ kat: "02", ab: Object.freeze([null, null]), akt: "haushalt", wo: "heim", drinnen: true }), // prettier-ignore
+            hilfe: Object.freeze({ kat: "04", ab: Object.freeze([null, null]), akt: "hilfe", wo: "besuch", drinnen: false }), // prettier-ignore
+            dienst: Object.freeze({ kat: "08", ab: Object.freeze([null, null]), akt: "dienst", wo: "platz", drinnen: false }), // prettier-ignore
         }),
         // DAS LEXIKON DER ZEITVERWENDUNG (ATUS Activity Lexicon, die 17 Hauptkategorien 01–16 und 18): je Akt des Tags seine
         // Hauptkategorie — 01 Körperpflege und Schlaf · 02 Haushalt · 03 Pflege im Haushalt · 04 Hilfe außer Haus · 05 Arbeit · 06
@@ -6340,7 +6347,11 @@
             // Pflichten des Hauses nehmen die Muße daheim, nicht den Treff (ATUS 2023 Table A-1: Geselligkeit 0,57 h von 4,63 h Muße
             // je Kopf; der Gesellige geht früher heim, der Ausgeglichene nach seinen abendTreffH, der Häusliche bleibt daheim)
             var rueck = F.ab[k] == null && !ruht,
-                von = F.ab[k] == null ? (ruht ? lauf : ende - hF) : Math.max(F.ab[k], ruht ? T.wach : nachW);
+                // (DAS FENSTER SPALTET DEN TREFF NICHT: am Werktag beginnt ein Fenster mit fester Stunde — Andacht, Sport, Abendbrot,
+                // Ehrenamt — frühestens, wenn der Treff endet (treffBis), wie die gereihten; bis Kopf 2 lag es mitten im Treff, und der
+                // Mensch ging zweimal hin: an der Stadt der Sonde (diag-kreatur-takt bewohner) Treff · Andacht · Sport · Treff · heim,
+                // wohnhaus/patrizierhaus 11 Wege, Soll 4–10)
+                von = F.ab[k] == null ? (ruht ? lauf : ende - hF) : Math.max(F.ab[k], ruht ? T.wach : treffBis);
             // die Fenster liegen hintereinander: ein belegtes schiebt den Beginn hinter (rückwärts: vor) sich
             for (var f = 0; f < fenster.length; f++)
                 if (von < fenster[f].bis && von + hF > fenster[f].von) {
@@ -6376,6 +6387,10 @@
     function _tagesTag(same, rolle, orte, tag) {
         var T = _tagesWendenOrt(same, rolle, orte),
             F = _tagesFrei(T, same, rolle, tag, orte);
+        // (AM FREIEN TAG ISST KEINER AM WERK: die Brotzeit am Werk — rollen und zuege `mittagAmWerk` — gilt dem Tag, an dem er
+        // arbeitet; ruht sein Werk, isst er am Tisch seiner Bindung wie jeder. Bis Kopf 2 blieb der Fleißige am Ruhetag ohne den
+        // Gang des Mittags: node 400 Samen × 7 Tage, wohnhaus 69 · schmiede 75 · pfarrhaus 69 Tage unter 4 Wegen, alle am Ruhetag)
+        if (F.ruht && T.mittagAmWerk) T = Object.assign({}, T, { mittagAmWerk: false });
         return { T: T, F: F };
     }
     // die Wenden eines Tags (der EINE Satz, den `tagesGaenge` und `tagesKette` zu Abschnitten legen), in Stunden 0–24 der Uhr ohne
@@ -6410,6 +6425,8 @@
         // Fleißige im Rathaus (rathaus #952) 3 Wege (Station mensch.K2#2, gate:kreatur-takt bewohner); an der Stadt liegt das Werk
         // bei 29 von 1 356 keinen Gang vom Heim
         if (orte && T.mittagAmWerk && !(TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk && _amHeim(orte.werk, orte.heim)) T = Object.assign({}, T, { mittagAmWerk: false });
+        // (wessen Kette unter wegeMin Wegen bliebe, isst am Tisch daheim — `tagesKette` reicht `orte.mittagTisch`)
+        if (orte && orte.mittagTisch && T.mittagAmWerk) T = Object.assign({}, T, { mittagAmWerk: false });
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
         if (orte && orte.hilft) {
@@ -6539,7 +6556,31 @@
     // oder an dem er steht — der EINE Leser der Ziel-Kette im Wirt (`_bewohnerSoll`, und darüber die Wende und die Ankunft). Bis
     // hier brach jeder zur Wende auf: der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz an stadt-voll bis 300 m (≈ 214 s)
     // — um 8 Uhr sah der Plan 287 Menschen am Markt, 93 standen dort, 193 gingen noch (131 davon ≥ 50 m fort).
+    // DER TAG TRÄGT WENIGSTENS wegeMin WEGE (mensch.K3: 4–10 Wege je Tag; der Zug und die Rolle nehmen dem Tag keinen Weg): bleibt
+    // die Kette eines Gesunden darunter und isst er am Werk (rollen/zuege `mittagAmWerk`), isst er am Tisch daheim — der Gang des
+    // Mittags ist der Weg, den der Tag trägt, nie ein Rest, der ihn über den Schluss trägt. Zwei Täter bis Kopf 2 an der Stadt der
+    // Sonde (diag-kreatur-takt bewohner, Stadt Wege 2–11): der häusliche Händler (Heim → Stand → Heim, der Besuch bei ihm: 2) und
+    // der Wächter, dessen Treff fiel, weil der Weg heim den Tag schließt (Heim → Runde → Besuch → Heim: 3). Ein Weg zählt wie an
+    // der Probe: ein Wechsel des Orts, nie die Runde der Wache, nie Einkauf auf Einkauf
+    function _ketteWege(K) {
+        var n = 0,
+            L = K.kette;
+        for (var i = 1; i < L.length; i++) {
+            var a = L[i - 1].p,
+                b = L[i].p;
+            if (a.ort === b.ort) continue;
+            if (b.akt === "streife" ? a.akt === "streife" || a.akt === "arbeit" : (a.akt === "streife" && b.akt === "arbeit") || (a.akt === "einkauf" && b.akt === "einkauf")) continue; // prettier-ignore
+            n++;
+        }
+        return n;
+    }
     function tagesKette(same, rolle, orte, nass, krank, geh, tag) {
+        var K = _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag);
+        if (krank || orte.mittagTisch || _ketteWege(K) >= TAGES_GESETZ.wegeMin || !_tagesTag(same, rolle, orte, tag).T.mittagAmWerk) return K;
+        var K2 = _tagesKetteBau(same, rolle, Object.assign({}, orte, { mittagTisch: true }), nass, krank, geh, tag);
+        return _ketteWege(K2) > _ketteWege(K) ? K2 : K;
+    }
+    function _tagesKetteBau(same, rolle, orte, nass, krank, geh, tag) {
         _tagPflicht("tagesKette", tag);
         var G = TAGES_GESETZ,
             D = _tagesTag(same, rolle, orte, tag),
@@ -6722,7 +6763,8 @@
         if (bM && h < M[1] + G.besuchH) return aus("besuch", "besuch", false);
         if (h < w0) return aus("heim", "morgen", true);
         // der Mittag: am Tisch seiner Bindung — ohne einen isst er daheim (drinnen)
-        if (h >= m0 && h < m1 && !mittagAmWerk) return aus("mahl", "mittag", !orte.mahl);
+        // (DER TISCH DAHEIM, `orte.mittagTisch` aus `tagesKette`: wessen Tag unter wegeMin Wegen bliebe, isst an seinem Tisch)
+        if (h >= m0 && h < m1 && !mittagAmWerk) return orte.mittagTisch ? aus("heim", "mittag", true) : aus("mahl", "mittag", !orte.mahl);
         // die Pause des Teildiensts (rollen `teildienst`): der Zug füllt sie wie seinen Abend — der Gesellige am Treff, der
         // Häusliche daheim, der Ausgeglichene abendTreffH am Treff und dann daheim
         if (T.p0 != null && h >= T.p0 && h < T.p1) {
@@ -6757,6 +6799,10 @@
         // Wende der Bank (`_bankWende`) drinnen; wessen Abend daheim ist (ohne Treff oder die eigene Tür als Treff), ebenso
         var drin = h >= _bankWende(T, same, orte);
         if (T.abendTreffH != null && h >= (bA ? w1 + G.besuchH : w1) + T.abendTreffH) return aus("heim", "abend", drin);
+        // (WER DEN TREFF VERLIESS, KEHRT NICHT ZURÜCK: nach einem Fenster seines Abends — Andacht, Sport, die Pflichten — bleibt
+        // auch der Gesellige daheim; bis Kopf 2 ging er nach dem Sport zurück an den Treff und dann heim: an der Stadt der Sonde
+        // (diag-kreatur-takt bewohner) wohnhaus/patrizierhaus Treff · Andacht · Sport · Treff · heim, 11 Wege, Soll 4–10)
+        for (fi = 0; fi < F.fenster.length; fi++) if (F.fenster[fi].von >= w1 && F.fenster[fi].bis <= h) return aus("heim", "abend", drin);
         return aus("abend", "abend", (!orte.abend || orte.abend === heim) && drin);
     }
 
