@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T14:06:54.899Z",
+ "zeit": "2026-12-01T14:27:53.397Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1498,18 +1498,67 @@
   },
   "karte2.mensch.geist.tag#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s",
+   "exit": 0,
+   "minuten": 1.67,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.105Z",
+   "s": 99.4,
+   "fremd": {
+    "s": 102.4,
+    "takte": 46,
+    "fremdS": 16.36,
+    "kerne": 0.16,
+    "fensterKerne": 0.3,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.78
+     ],
+     [
+      "Explorer.EXE",
+      1.42
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-ff161c95-w152358 x listen/kandidat-gtx-ff161c95-w152358.txt",
+      1.02
+     ]
+    ],
+    "dienerS": 11.06,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      4.88
+     ],
+     [
+      "System",
+      4.38
+     ]
+    ],
+    "geraetS": 29.14,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      16.47
+     ],
+     [
+      "svchost.exe",
+      11.55
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.45
+     ]
+    ],
+    "eigenS": 142.91,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T14:27:53.397Z",
    "abdruck": "8014547aa618",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "modus": "session"
   },
   "karte2.mensch.leib.stoff#1": {
    "gruen": false,
