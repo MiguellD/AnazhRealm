@@ -6599,12 +6599,44 @@
         }
         return A[A.length - 1][0];
     }
+    // DIE GRÜNDUNG DES LOSES (Szene „Dorf und Hof um 1320“, Merkmal e: ein Dorf von 1320 ist nicht leerer als sein Stand von
+    // 1410). Zwei Gesetze am Jahr, in dem ein Los gegründet ist — nie am Baujahr des Baus, der heute darauf steht (`chronikJahr`):
+    // (1) DIE PLANFORM: der Ort wird mit seinen Hufen auf einmal gegründet — der Lokator der Ostsiedlung teilte das Land eines
+    //     neuen Dorfs in 10–20 Hufen (Pommern, Norden; im Süden 50–60), Haus und Hof je Hufe; `hufen` würfelt der Same des Orts
+    //     im Band, höchstens der Anteil `bauern` der Gegenwart: die unterbäuerlichen Häuser (Kossäten 2–9 ha, Büdner bis 3 ha,
+    //     Tagelöhner) waren vor dem Dreißigjährigen Krieg „vielfach unbedeutend“ und machten Mitte des 18. Jh. in Brandenburg
+    //     „meist > 60 % aller Haushalte“ aus (Uni Münster, Agrarverfassung III, nach Melton 1988) — sie wachsen nach der Kurve.
+    //     Bis hier gründete die Chronik EIN Haus und ließ den Ort Jahr um Jahr wachsen; mit dem Band allein (ohne `bauern`)
+    //     stand die ganze Gegenwart im Gründungsjahr und der Ort las sein Jahr nicht mehr (T6: 9 Orte in 60 Halten statt 15).
+    // (2) DER STILLSTAND: in Europa (`regionen`) wird zwischen dem Ende des Landesausbaus (die Große Hungersnot 1315) und dem
+    //     Ende der Wüstungsperiode (um 1500 erreichten die Leute Europas den Stand vor der Pest wieder) kein Los gegründet — ein
+    //     Los, das die Kurve in die Krise legt, stand vor ihr. Gemessen an 12 Saaten: 1320 trug 1–4 Häuser, 1410 4–41.
+    // Der Bau der Gegenwart bleibt (sein Baujahr `chronikJahr`); wo das Los älter ist, steht davor der Bau seiner Gründung (`fr`).
+    var CHRONIK_GESETZ = {
+        hufen: [10, 20],
+        bauern: 0.4,
+        stillstand: [1315, 1500],
+        regionen: { mitteleuropa: 1, alpin: 1, nordisch: 1, mediterran: 1 },
+    };
+    function losJahr(A, i, hufen, region) {
+        if (i < hufen) return A[0][0];
+        var y = chronikJahr(A, i),
+            S = CHRONIK_GESETZ.stillstand;
+        return CHRONIK_GESETZ.regionen[region] && y > S[0] && y < S[1] ? Math.max(A[0][0], S[0]) : y;
+    }
+    // die Hufen der Gründung eines Orts mit dem Samen `seed` und `n` Häusern der Gegenwart (der Strom des Orts bleibt, wie er
+    // war: ein eigenes Salz)
+    function hufenVon(seed, n) {
+        var H = CHRONIK_GESETZ.hufen;
+        var h = H[0] + Math.floor(samenKern().salzStrom(seed >>> 0 || 1, 0x48554645)() * (H[1] - H[0] + 1));
+        return Math.min(h, Math.max(1, Math.floor(CHRONIK_GESETZ.bauern * n)));
+    }
     // DIE GESTALT EINER ZAHL (siedlung.K4): die kleinste Gegenwart nE (bis GROESSE_WAND), deren Schnitt am Jahr t mindestens nH
-    // Häuser trägt (die Häuser i mit chronikJahr(A, i) ≤ t) — die Anker wachsen mit nE, die Suche halbiert
-    function gestaltFuer(nH, vor, d, gr0, tEnde, klasse, t) {
+    // Häuser trägt (die Lose i mit losJahr(A, i) ≤ t) — die Anker wachsen mit nE, die Suche halbiert
+    function gestaltFuer(nH, vor, d, gr0, tEnde, klasse, t, hufen, region) {
         var zaehl = function (nE) {
             var A = chronikAnker(vor, d, gr0, tEnde, nE, klasse);
-            for (var k = 0; k < nE && chronikJahr(A, k) <= t; ) k++;
+            for (var k = 0; k < nE && losJahr(A, k, hufen, region) <= t; ) k++;
             return k;
         };
         var a = nH,
@@ -6852,7 +6884,8 @@
   const ringe=(staedtischVon(groesseVon(nZiel))&&jahr>1700)||chronik;                                  /*JAHRESRING-GESETZ: die Stadt ist geronnene ZEIT — der Radius wird zur Zeitachse. Kern=Gruendung (Altstadt), Rand=Gegenwart; Kultur+Baujahr je PARZELLE aus ihrem Ring; die Regions-HISTORIE (poolAt) liefert die Architektur jener Zeit*/
   const gr0=ringe? Math.min(jahr-150, 1150+((rnd()*260)|0)) : jahr; globalThis.__ring={gr0:gr0, ringe:ringe};   /*Zeitachse global — DORF wuerfelt, dorfLayout liest (getrennte Funktionen)*/
   /*DIE ZAHL STEHT IM JAHR IHRER EPOCHE (siedlung.K4): mit Chronik traegt der Schnitt der verlangten Epoche die Zahl, die Gestalt ist die kleinste Gegenwart, deren Schnitt sie traegt (`gestaltFuer`) — die Zelle des Rang-Gesetzes zeigt ihre Groesse, „dorf 7 18 gruenderzeit" steht mit 18 Haeusern*/
-  const n=chronik&&DP.nH&&leg0!==leg?gestaltFuer(nZiel, vor, d, gr0, jahr+spanne, leg.groesse, leg0.jahr+d+leg0.spanne):nZiel;
+  const hufen=hufenVon(DP.seed||1, nZiel);   /*DIE GRÜNDUNG DES LOSES (`losJahr`): die Hufen der Planform*/
+  const n=chronik&&DP.nH&&leg0!==leg?gestaltFuer(nZiel, vor, d, gr0, jahr+spanne, leg.groesse, leg0.jahr+d+leg0.spanne, hufen, region):nZiel;
   const groesse=groesseVon(n);
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
@@ -6867,7 +6900,7 @@
       if(rnd()<0.12) by=Math.round(by+(jahr+spanne-by)*(0.45+0.5*rnd()));                       /*ERSATZBAU: das Los wird spaeter neu bebaut — der fruehere Bau bleibt in fr*/
       by=Math.max(gr0, Math.min(jahr+spanne, by)); }
     else by=jahr+Math.round(spanne*t9r*(0.55+0.45*rnd()));
-    gr.push(ringe?chronikJahr(anker,i):by); fr.push([]);
+    gr.push(ringe?losJahr(anker,i,hufen,region):by); fr.push([]);   /*das Los ist gegruendet, wie das Gesetz es gruendet (`losJahr`); der Bau traegt sein Baujahr*/
     const pool=poolAt(by, ringe), kn=pool[(rnd()*pool.length)|0], hs=1+((rnd()*1e6)|0);
     const p=bauRezept({bauweise:kn},null,hs); p.seed=hs; p.kultur=kn; p.terrain=0; p.baujahr=by; p.rolle='wohnhaus';
     if(ringe) p.W=Math.max(4.5, Math.min(15, Math.round(p.W*(0.80+0.38*t9r)*2)/2));         /*PARZELLEN-GEDAECHTNIS: schmale Buergerhaeuser im Kern, breite Lose am Saum*/
@@ -6912,7 +6945,7 @@
     (ihr Mass gibt ihre Zeile `hof:scheune`), an den Seiten des Platzes Stall und Kornspeicher, neben dem Haus das Backhaus; jeder Bau ein Los mit `parent` (wie die Scheune) und
     seiner Stelle im Hof (`hofStelle`, der Leser ist dorfLayout). Die Masse wuerfelt ein Strom aus dem Samen der Scheune (der Strom des Plans `rnd` bleibt, wie er war).
     Bis hier trug der Hof des Spiel-Dorfs ein Haus und einen Schuppen von 4,5 × 4,5 m*/
-  const hofVoll=(p,pi,sch)=>{ let hs=(sch.seed*2654435761)>>>0; const hr=()=>{ hs=(hs*1664525+1013904223)>>>0; return hs/4294967296; }, HB=HOF_GESETZ.bauten;
+  const hofVoll=(p,pi,sch)=>{ const hr=samenKern().samenStrom((sch.seed*2654435761)>>>0), HB=HOF_GESETZ.bauten;   /*der Strom des Hofs: das LCG der Welt (samen-core `samenStrom`) aus dem Samen der Scheune*/
     sch.W=HB.scheune.W; sch.D=HB.scheune.D; sch.hofStelle=0;
     for(const [k,rolle] of [[1,'stall'],[2,'kornspeicher'],[3,'backhaus']]){ const B=HB[rolle];
       alle.push(Object.assign({}, sch, {W:B.W[0]+Math.round(hr()*(B.W[1]-B.W[0])*2)/2, D:B.D, storeys:B.storeys, seed:1+((hr()*1e6)|0), rolle, hofStelle:k}));

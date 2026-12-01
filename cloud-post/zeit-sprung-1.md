@@ -72,14 +72,17 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   2 Hof-Bäumen) · dorf7 0/9 → 7/9 · 12345/6 0/6 → 2/6; Zaun im Bau 0; Slots Spiel-Dorf 17 → 49.
 - Turm am Spiel-Dorf: Kirche `turm` 1 → 0.
 - gate:haus-welt Hauptlauf Phasen haus+start lokal **GRÜN** in 92 s (25 Häuser, Start-Dorf 17/17).
-- gate:settlement: GATE_SETTLEMENT · gate:asset-contract: GATE_ASSET.
+- npm run gate:settlement (Selbsttest + voll) **GRÜN** Exit 0 in 999 s (C-K3, C-K5, C3m, O Auto-Dorf, GOLDEN byte-treu 7/12 und 12345/6) ·
+  npm run gate:asset-contract **GRÜN** Exit 0 in 336 s (byte-genau, cv:1).
 
 ### Ehrlich offen in Kopf 4 (Grund · Messname)
-- **(e) 1320 nicht leerer als 1410**: ROT — dorf7 5 Slots @1320 gegen 14 @1410 (12345/6 3 ↔ 7, 3/9 1 ↔ 9). Die Chronik wächst monoton von der
-  Gründung zur Gegenwart, Pest und Wüstung kennt sie nicht. Gemessen und verworfen: die Uhr der Gründung auf den Leuten Europas (McEvedy &
-  Jones 1978, mit Wüstung am Schnitt) hob dorf7@1320 5 → 12 und hielt (e) an 9 von 9 Orten, aber leerte die Mittelalter-Epochen aller 8 Saaten
-  von 12–16 auf 1–3 Slots (das Wachstum des 20. Jh. verschlingt die Uhr; Teil J stürzte am Plan mit einem Slot). Das Gesetz braucht die
-  Gründung als Planform (die Hufe zu 10–20 Höfen auf einmal), nicht ein Haus je Jahr. Messname `chronik leer 1320/1410`.
+- **(e) 1320 nicht leerer als 1410** (WIP nach e3c39023): an 12 von 12 Saaten GRÜN (`mess leer2`: 7/12 13 ↔ 13 Slots, 12345/6 6 ↔ 6,
+  3/9 9 ↔ 9, 11/40 40 ↔ 40; vorher 1–4 Häuser @1320 gegen 4–41 @1410). Geschnitten am Jahr der Gründung des Loses (`losJahr`,
+  `CHRONIK_GESETZ` in fachwerk-core.js), nie am Baujahr: (1) die Planform — die Hufen (Band 10–20, Pommern) auf einmal, höchstens 40 % der
+  Gegenwart (die unterbäuerlichen Häuser > 60 % der Haushalte Mitte 18. Jh., Brandenburg, nach Melton 1988); (2) der Stillstand 1315–1500
+  (Große Hungersnot bis zur Erholung um 1500): kein Los wird in der Krise gegründet. ROT dabei T6 (gate:settlement): 60 Halte tragen
+  **11** Orte (Soll ≥ 13; ohne das Gesetz 15, mit dem Band ohne den Anteil 9) — im Stillstand 1350–1550 liest der Ort sein Jahr nicht.
+  Die Wurzel in Arbeit: die Wüstung am Hof (die Krise leerte Höfe, die Erholung besetzte sie neu). Messname `T6 chronik`.
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
 - **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab

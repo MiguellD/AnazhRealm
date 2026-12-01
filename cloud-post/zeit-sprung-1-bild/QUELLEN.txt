@@ -6,3 +6,10 @@ Referenz: referenz/bogen/gebaeude-epoche.jpg Nummer 8 (Ausschnitt aus dem Bogen 
 Spiel: die Prüfbühne (spec/pruefbuehne/welt.json, keine Wildnis), `spawnSettlement({ seed: 7, jahr: 1320, position: (40, 0, 40) })`,
   Kamera 55 m schräg (Blick auf den Ort, Höhe 33 m), Uhr 10:30, echter Renderer über `__ausgabeAufnahme` (google/swiftshader, 640×360).
   vorher = main ff161c955c5454684f0311725749bf2d18b82a1a · nachher = Kopf 3 (derselbe Baum, nur der Diff dieses Kopfs).
+
+Dreier zeit-sprung-1 Kopf 4 — Szene „Dorf und Hof um 1320“ (Bild-Buch 1.12. 19:59/20:00): dreier-dorf-hof-1320.png.
+Referenz: dieselbe Nummer 8 (Ferme Saint-Gilles, Baujahr 1325, gemeinfrei), Ausschnitt aus dem Dreier von Kopf 3.
+Spiel: die GPU-Probe `bild:dorf@0.5` (Radeon 890M, Augenhöhe am Platz des Messorts `dorf`, Mittag, Sommer) über probe-post/zeit-sprung-1-wip/:
+  vorher = WIP 161fb3ba68cf0830a69a4aa37baeb71ff5bbc7db (Stand Kopf 3: Holzturm, gusseiserne Laternen, T-Shirt, drei Geschosse) — GRÜN,
+  nachher = WIP 334faeaa0f2b591dd36893e6373df5e68beef4c0 (Kopf 4: kein Turm, der Hof mit Scheune, Stall, Backhaus und Zaun, Holzpfahl-Laterne,
+  Kittel) — GRÜN 141 s. Beide auf 640×360 verkleinert: vorher-wip161fb3ba-dorf-hof-1320.png · nachher-wip334faeaa-dorf-hof-1320.png.
