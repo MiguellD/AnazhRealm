@@ -45,6 +45,13 @@
         "ns": "__klangCore"
     },
     {
+        "id": "tageslauf",
+        "scripts": ["tageslauf-core.js"],
+        "vertrag": "tageslauf-core.js",
+        "ns": "__tageslaufCore",
+        "funktion": true
+    },
+    {
         "id": "koerper",
         "scripts": ["koerper-core.js"],
         "vertrag": "koerper-core.js",
