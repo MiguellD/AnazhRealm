@@ -34,6 +34,21 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   des Messers, ±0,15 EV). Selbsttest 82/82 (Mutanten: ohne ÷k → EICHUNG ROT 0,96 EV, ohne Zenit → HIMMEL blind ROT, ×2 → ROT 1,00 EV).
 - Offen in der Reihe: der TLQ-Leser (flaeche#3), die Stations-Kandidaten, eigengesetz#1 / hand#1.
 
+## Geschnitten (WIP, 10:05 UTC)
+
+- `tageslichtQuotient` (`window.__tageslichtQuotient`): je Raum des Dach-Pools (Haus-Hülle, Erdgeschoss, höchstens 4) die
+  18-%-Karte auf 0,85 m ohne Sonne (Richtlicht 0, `_raumSonneTakt(0, …)`), k gehalten → E innen = π·L/0,18 gegen E außen
+  (Himmel waagrecht); Urteil `tlqUrteil` gegen ADF = D ÷ RAUM_LICHT.himmel × 0,9 (Littlefair 1988, BRE IP 15/88), Band ±30 %.
+  Selbsttest 6/6 (Mutant „D allein“ −44 % → ROT, ohne Raum → TLQ blind ROT). Werkbank-Selbsttest licht 88/88.
+- Stations-Kandidat `cloud-post/leser-rest-1-station/` (kandidat.diff + BEGRUENDUNG.txt): himmel S1 und flaeche S3 gemessen,
+  S2 auf demselben Lauf. Wand 1: die Liste der Punkte-Maschine (Zweig punkte-maschine) genau zwei ROT gelaende.K2#1/#2 „Wand HAKEN“ (1976 Stationen).
+- Cloud: WebGPU ohne Adapter (Absturz); die GL-Welt (WebGL2/swiftshader, gate:webgl-probe GRÜN) trägt die Mechanik — am Anlauf
+  ohne Haus liest der TLQ-Leser beim Namen „kein Raum des Gesetzbuchs im Dach-Pool (0 Plätze)“. Am Dorf (Werkbank `umstellen --ort dorf`
+  unter WebGL, 748 Takte, 8 Plätze) liest er 3 Räume in 129 s: Bild 25–27 % gegen ADF 5–7 % (+262 … +409 %) — die Probe zeigt, dass die
+  Karte nicht im Bild steht (Mitten-Pixel braun 21/13/1, gleich bei w 0 / Gesetz / 1; `_raumAmAuge` null): der Fuß aus `_deckenMerk.y − 0,5`
+  ist nicht der Boden des Raums. Offen beim Namen: der Boden des Raums aus dem Gesetzbuch statt der Hülle.
+- `zug.sh` (artifacts/profiband/werkzeug) steht in keinem lesbaren Zweig — `probe-tag` offen, beim Namen.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: noch keine Sprosse (keine Station gefahren).

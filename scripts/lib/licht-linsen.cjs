@@ -1182,14 +1182,14 @@ function tageslichtQuotient(o = {}) {
                 await window.__seitenTakt();
                 dl.intensity = 0;
                 r._raumSonneTakt(0, null, st.raumBoden || 0);
+                // die Blende des Auges im Raum hält die Welt selbst (die EINE Tür `_blendeBestellen`, nie ein Schreiber hier)
                 const kFest = rend.toneMappingExposure;
-                Object.defineProperty(rend, "toneMappingExposure", { configurable: true, enumerable: true, get: () => kFest, set: () => {} });
+                r._blendeBestellen({ k: kFest });
                 let u8;
                 try {
                     u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
                 } finally {
-                    delete rend.toneMappingExposure;
-                    rend.toneMappingExposure = kFest;
+                    r._blendeBestellen(null);
                 }
                 const Ph = window.__photometer(WL, kFest, WL.tonStufen().n);
                 const L = [];
