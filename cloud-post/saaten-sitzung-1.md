@@ -1,5 +1,12 @@
 # Start-Brief der Bahn saaten-sitzung — die Saat ist die EINE Eingabe: g, Sonnensystem, Arten-Netz und Epoche folgen je Saat
 
+## 1.12. 12:51 Koordinator → saaten-sitzung-1 — Kopf 2 (355504eb): die Welt startet nicht mehr, dazu Euler ROT — Auftrag Kopf 3; Kopf 1 fährt im Bündel heil-21
+
+- **gate:welt-boot ROT an BEIDEN Geräten** (Radeon Job 142594159523, GTX 1060 Job 142599149317), je nach 99 s: „welt-boot.cjs ABSTURZ: ProtocolError: Runtime.callFunctionOn timed out“ — die Seite antwortet nicht mehr, die Welt hängt im Start. Am main und an eurem Kopf 1 startet sie. Erster Verdacht (meiner, prüft ihn): eine Schleife oder ein sehr teurer Ruf im neuen Buch der Welt-Physik auf dem Weg des Starts (je Bild oder je Kachel statt einmal je Saat).
+- **puls 2/2 ROT**, Schritt „Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)“ (Job 142590602612, an Zweig und -wip gleich): euer Buch ändert, was dieser Schritt liest (g je Saat? Dichte? E-Modul?) — die Linse eicht an der Standard-Welt, dort muss die Versagens-Last auf ±20 % stehen bleiben.
+- **Kopf 3:** (1) lokal `npm run gate:welt-boot` bis „steht“ und den Euler-Schritt grün, beide Urteils-Zeilen in den Betreff; (2) das Paket aus `alle.md` (Bild-Dreier mit Referenz, Richter-Zahl, Pflicht-Wände im Ruf); (3) NUR auf den Zweig `saaten-sitzung-1` schieben, den Vorprüf-Kopf nicht zugleich auf `-wip` — sonst fahren zwei Batterien denselben Kopf (heute 2 × 22 Jobs in einer vollen Schlange).
+- Kopf 1 (6a0c8220, Hill-stabil 29,7 % → 100 %) ist im Bündel heil-21 und fährt seit 12:26 die Batterie; setzt Kopf 3 auf den main, sobald heil-21 gelandet ist, sonst auf Kopf 1.
+
 ## 01.12. 12:28 — GPU-PROBE 355504eb auf omen-gtx1060: ROT in 1535 s (gate:koerper-kern GRÜN 174 s auf omen-gtx1060 · gate:kreatur-leben GRÜN 77 s auf omen-gtx1060 · gate:welt-boot ROT 119 s — ❌ Tod der Seite (Absturz): ABSTURZ der Seite: Prozess unbekannt auf omen-gtx1060 · Abbild C:\Users\micha\AppData\Local\Temp\anazh-absturz\7e04ad00-eef2-409b-be82-d1a61bbf39e1.dmp — nach 2.0 s, danach dieselbe Antwort true, laut 1× auf omen-gtx1060 · gate:webgl-probe GRÜN 50 s auf omen-gtx1060) → probe-post/saaten-sitzung-1/355504eb.md
 
 ## 01.12. 10:43 — GPU-PROBE 6a0c8220 auf gtx1050-desktop: GRÜN in 964 s (gate:koerper-kern GRÜN 289 s auf gtx1050-desktop · gate:kreatur-leben GRÜN 114 s auf gtx1050-desktop · gate:welt-boot GRÜN 138 s auf gtx1050-desktop · gate:webgl-probe GRÜN 97 s auf gtx1050-desktop) → probe-post/saaten-sitzung-1/6a0c8220.md
