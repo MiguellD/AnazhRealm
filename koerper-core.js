@@ -6335,7 +6335,13 @@
             // Tage: Nachtfahrer 38 → 858 von 2 800 Tagen unter 4 Wegen
             // (wer den ganzen Abend am Treff bleibt — der Gesellige, der Fleißige —, behält mindestens den geteilten Abend des
             // Ausgeglichenen, zuege `ausgeglichen.abendTreffH`)
-            treffBis = nachW + (T.Z.treffMal === 0 ? 0 : T.abendTreffH != null ? T.abendTreffH : G.zuege.ausgeglichen.abendTreffH),
+            // (der Gesellige behält dazu die Stunde, um die seine Ruhe später liegt — zuege `ruheNachH`: sein Abend am Treff ist
+            // länger, nie gleich dem des Ausgeglichenen; bis Kopf 2 nahmen die Pflichten ihm alles über 1,5 h, und gate:mensch-zuege
+            // las den geselligen Schmied 7 von 19 als ausgeglichen)
+            // (DIE MUSSE DES HÄUSLICHEN BLEIBT wie der Treff: er behält den geteilten Abend des Ausgeglichenen daheim — das Band des
+            // Häuslichen, ≥ 2 h frei daheim; bis Kopf 2 füllten die Pflichten seinen Abend ab dem Besuch, und gate:mensch-zuege las
+            // den häuslichen Wächter 9 von 33, den Händler 17 von 34 häuslich)
+            treffBis = nachW + (T.abendTreffH != null ? T.abendTreffH : G.zuege.ausgeglichen.abendTreffH + (T.Z.ruheNachH || 0)),
             ende = T.ruhe,
             fenster = [];
         for (var name in G.frei) {

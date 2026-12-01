@@ -125,6 +125,10 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   der häusliche Händler (Heim → Stand → Heim, 2), der Wächter (der Treff fiel am Schluss des Tags, 3), das Patrizierhaus (Treff ·
   Andacht · Sport · Treff · heim, 11). node 400 Samen × 7 Tage, Tage unter 4 Wegen: Wächter 516 → 0, Händler 230 → 0,
   Nachtfahrer 321 → 0, wohnhaus 71 → 1, schmiede 78 → 0 (Kopf 1: 133 · 30 · 38 · 81 · 87); über 10: wohnhaus 6 → 1 (Kopf 1: 1).
+- Der Zug behält seinen Abend (`_tagesFrei` treffBis): der Gesellige die Stunde seiner späteren Ruhe dazu (zuege `ruheNachH`), der
+  Häusliche den geteilten Abend des Ausgeglichenen daheim — gate:mensch-zuege ROT 0,90/0,79 (Kopf 1, die Pflichten des Buchs
+  nahmen dem Geselligen den Treff, dem Häuslichen die Muße) → GRÜN 0,95/0,91 (main c14ec95b 0,95/0,92); die Linse reicht dem Kern
+  ihres Täters das Buch des Tages mit (sein Selbsttest brach am Kopf 1 beim Namen `_tagesFrei`).
 
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
