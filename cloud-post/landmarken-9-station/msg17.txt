@@ -1,0 +1,45 @@
+Vorprüfung landmarken-9 17 (auf main ff161c95): leben.pflanzen.arten#3 — der Wald pflanzt die Arten des Merkmalsraums am Dach seines Standorts, EIN Leser der Saat, EINE Tür des Buchs — Arten am Wald-Ort −520/−1066 (25 m) 5 → 14, Gang 1 261 Arten (1 255 aus der Saat), Dach Laub 109 · Nadel 165 je ha, Mess-Wiese nächster Stamm 17,5 m (ohne Dach-Band 11,7 m ROT) [gpu-probe: gate:kamera-laub, gate:pruefbuehne-licht, gate:studio-begehen, gate:webgl-probe] [ci voll]
+
+Trägt Kopf 16 (d394488477be451a634ec9132b96ff7b42478bb5, die neuen Wuchsformen durch die EINE Naht) in sich, flach auf main ff161c95
+(heil-19), ohne Konflikt angewandt.
+
+DIE WURZELN (an der Quelle gelesen) UND DIE SCHNITTE:
+- Der Wald-Faden zog nur die benannten Typen (tanne · eiche · birke · kiefer · erle); die Arten aus der Saat lebten im Merkmalsraum und
+  im Buch der Studios, nie im Bestand. phyto-core `forestArtDesOrts`: je Fleck eine führende Art (0,6), der Rest aus dem Vorrat der
+  Region (400 m, k 4 je Typ) — jedes Glied eine Art aus der Saat, die ihr Typ trägt (Baum, verzweigt; Nadel ab LMA). Das Band der
+  α-Vielfalt gemäßigter Wälder 5–30 Arten je ha (Gentry 1988) hält k.
+- EIN Leser der Saat-Id: `saatVon` (der Zwilling `forestSaatVon` fällt; studio-gestalt, diag-phyto-tree lesen ihn). EINE Tür des Buchs:
+  `_artDerSaat` (stamm/studio-bruecke.js) gebiert die Art der Saat mit ihrem Bauplan (`_autoArtGeburt`); `_foundryRecipeFor` liest
+  durch sie. Der Umschlag trägt `gestalten.saat:* 1`.
+- ROT am Richter, profiband H1 Mess-Wiese (ein Baum im Blick binnen 15 m, nächster Stamm 11,7 m): der Vorrat zog den Median des
+  Merkmalsraums, 7,4 m gegen 13–27 m der Ertragstafeln, und der Kleinbaum schloss die Lücken (Dach Laub 85 → 318 je ha, Nadel 129 → 551).
+  Schnitt: DAS DACH DES STANDORTS (`FOREST_ARTEN.dach` 1,4, Schober 1975): ein Glied erreicht die Oberhöhe der benannten Art seines Typs
+  binnen Faktor 1,4 → Dach 109 / 165 je ha, Wiese frei (nächster Stamm 17,5 m, Krone 3,47 m).
+- Die Kosten des Zugs: `artMerkmale(saat)` ist die erste Stufe von `artAusSaat` (byte-gleich über 20 000 Saaten) und prüft Typ und Dach
+  für 1,45 µs statt 6 µs je Saat; 32 768 Versuche (ein Nadelbaum am Dach der Tanne trägt 1 von ≈ 740 Saaten, Ausfall e^−44), gemerkt je
+  Glied und Region. Gang 200 Zellen 862 ms (ohne Band 155) · Scheibe 600 m 541 ms (457) — ≈ 3,5 ms je neuer Region.
+- Der Mutanten-Leser der Selbsttests ist EINER (`phytoMutante`, diag-phyto-tree; die Quelltext-Wand).
+
+GEMESSEN (gleiche Bedingungen, Kopf 16 ↔ Kopf 17):
+- Wald-Ort −520,4/−1065,6, 25 m Umkreis (Gesetz, ohne Browser): 111 Stämme 5 Arten (tanne 41 · birke 39 · eiche 22 · totholz 7 · kiefer 2)
+  → 109 Stämme 14 Arten (10 aus der Saat, führend saat:2033532631 16 · saat:236446726 15 · saat:1966273403 14; tanne 6 · birke 5 · eiche 2)
+- Gang 1 261 Arten (1 255 aus der Saat) · Scheibe 600 m 206 · je ha 19–36 · Reineke-Steigung Laub −1,762 · Nadel −1,740
+- Das Bild: die Arten-Reihe des Wald-Orts (Referenz dichte.1 #1 ↔ vorher ↔ nachher, Werkstatt-Bühne, gleicher Blick, L0, früh) im
+  Kandidaten cloud-post/landmarken-9-station/bild/ (WIP-Zweig), nicht in diesem Commit.
+
+Lokal GRÜN (Endstand, auf ff161c95): check:statik 616 s · format:check · lint (0 Fehler, 4 alte Warnungen) · gate:asset-contract 338 s (Goldens byte-genau) · gate:pflanzen-nah 45 Fälle · gate:sippen-wirt 468 Stufen ·
+gate:scatter-lod 48 s · gate:fernwald 102 s (1 832 Bäume als Karte) · gate:regler-wirkt 615 s.
+Probe-Ruf lokal (swiftshader), probeUrteil je Log: gate:kamera-laub GRÜN 132 s (Wald-Boot, 0 pageerror) · gate:webgl-probe GRÜN 185 s ·
+gate:studio-begehen GRÜN 251 s · gate:pruefbuehne-licht ROT 68 s mit „S0 Himmel … Umgebung 1.16e-7, der Himmel des Orts 1.07e-7“ und
+„S0 BILD ROT · Nacht luma 44.4“ — byte-gleich am nackten main ff161c95 (geerbt, die Linse unberührt).
+Grund: main ff161c955c5454684f0311725749bf2d18b82a1a · Kopf 16: d394488477be451a634ec9132b96ff7b42478bb5
+Wachstum --grund ff161c95: Prüf +15865 / Spiel +17252 Atome · erlaubt 41252
+
+Offen beim Namen: der Wald-Blick am Ort (Spiel vorher ↔ nachher) — hier nicht zu sehen: WebGPU unter swiftshader verliert das Gerät,
+WebGL2 bootet, doch am Ort steht in 40 min kein Baum (Pflanz-Schlange 2 041 Würfe am nackten Kopf 16, ≤ 4 je Bild); er braucht die
+Karte · die Kosten je Gerät (Karten-Backs je Saat-Art) · Sprosse #3 nicht gebucht, bis der Blick steht · das nächste Teilsystem aus der
+Referenz: das Alter des Bestands (dichte.1: Altbestand mit Starkstämmen und hohem Kronenansatz; die Saat-Arten des Orts stehen 12–13 m,
+schlank) · die Bereifung der Sukkulente · die Laub-Decke des Kletterers · zug.sh probe-tag hier nicht erreichbar (koordination).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018S1W4aZ9tX8UYqiLaqqyPX
