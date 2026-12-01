@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 01.12. 11:10 — GPU-PROBE 92e1f5a9 auf gtx1050-desktop: GRÜN in 1183 s (gate:gelaende-realismus GRÜN 272 s auf gtx1050-desktop · gate:gelaende-studio GRÜN 116 s auf gtx1050-desktop · gate:hoehlen-sicht GRÜN 151 s auf gtx1050-desktop · gate:webgl-probe GRÜN 98 s auf gtx1050-desktop) → probe-post/gelaende-kern-1/92e1f5a9.md
+
 ## 01.12. 10:50 — GPU-PROBE 23f0bf91 auf omen-gtx1060: GRÜN in 1041 s (gate:gelaende-realismus GRÜN 154 s auf omen-gtx1060 · gate:gelaende-studio GRÜN 53 s auf omen-gtx1060 · gate:hoehlen-sicht GRÜN 92 s auf omen-gtx1060 · gate:webgl-probe GRÜN 50 s auf omen-gtx1060) → probe-post/gelaende-kern-1/23f0bf91.md
 
 Bahn `gelaende-kern` · Zweig `gelaende-kern-1` (WIP: `gelaende-kern-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 22 offenen Sprossen.
