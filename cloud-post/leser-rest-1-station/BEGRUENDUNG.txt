@@ -29,11 +29,13 @@ DIE ZEILEN UND IHR GRUND
 GEFAHREN IN DER CLOUD (Mechanik, WebGL2/swiftshader — die Werkbank `umstellen --ort dorf`, 748 Takte, 8 Plätze; nicht das Gerät des
 Richters): flaeche#3 — `__tageslichtQuotient({ uhr: 0.5 })` liest 2 Räume des Dorfs (Höhe 2,30 / 2,62 m) in 80 s: haus_russisch@-719,-946
 Bild 1,76 % gegen ADF 1,74 % (+1,4 %), haus_russisch@-744,-944 Bild 7,03 % gegen ADF 7,41 % (−5,1 %) → tlq_abw_pct 5,1 (Soll ≤ 30) GRÜN.
+Vorprüf-Kopf 2 (E außen aus der EINEN Quelle `_waagrechtIrradianz`, Richtlicht 0): haus_norwegisch@-699,-918 #0 Bild 3,93 % gegen ADF 3,88 %,
+#1 2,33 % gegen 2,48 % → tlq_abw_pct 5,9 GRÜN in 74 s (der Dach-Pool des Dorfs wählte nach dem Umstellen andere Räume).
 Vorher (der Leser mit Takt der Seite und dem Fuß der Hülle) las dieselbe Probe 3 Räume als den Blick des Spielers (5 376 lx, +262 … +409 %):
 der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — die Tag-Achse am Dorf, Uhr 0,33 (273 s): Sonne 30,73°,
 T 2,84, Zenit im Bild 3 354 cd/m² gegen den Klarhimmel 4 967 cd/m² → himmel_ev_abw 0,57 (Soll ≤ 0,3) ROT beim Täter: der Himmel des Bilds
-ist im Zenit 0,57 EV dunkler als der gemessene klare Himmel gleicher Trübung. Mittag (Uhr 0,5, 756 s): die Eichung bricht (Karte 85 880 lx
-gegen den Messer 101 080 lx, −0,24 EV über ±0,15) — S1 wirft beim Namen „das Photometer ist nicht geeicht“, wie gebaut.
+ist im Zenit 0,57 EV dunkler als der gemessene klare Himmel gleicher Trübung. Die Eichung (GTX 1060, Probe 15808f2d): im Streifblick +0,16 EV
+(113 259 gegen 101 081 lx) — Glanz des Himmels auf der Karte; von vorn gelesen (Vorprüf-Kopf 2) GL +0,07 EV (106 406 gegen 101 087 lx).
 
 DIE DREI WÄNDE
 1. `node punkte.cjs liste` (Baum aus Einzel-Dateien von punkte-maschine ef4303a4, origin/main = Kopf eeec1848 mit dem Leser): genau zwei

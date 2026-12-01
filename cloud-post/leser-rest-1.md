@@ -63,6 +63,28 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   Bild ↔ Messer (`_waagrechtIrradianz`), dann die Leuchtdichte der Atmosphäre im Zenit.
 - `zug.sh` (artifacts/profiband/werkzeug) steht in keinem lesbaren Zweig — `probe-tag` offen, beim Namen.
 
+## Probe 15808f2d (GTX 1060, 12:17) — EICHUNG beim Namen, der Schnitt (WIP, 11:40 UTC)
+
+- gate:pruefbuehne-licht GRÜN 53 s · gate:profiband GRÜN 97 s · gate:webgl-probe GRÜN 49 s · gate:tag-achse:echt ROT 151 s allein an
+  der neuen Wand EICHUNG: genesis Karte 113 259 gegen den Messer 101 081 lx (+0,16 EV), wiese 112 975 gegen 100 993 lx (+0,16 EV).
+- Täter: die Eichung las die Karte des ANKERS im Streifblick (2,5 m vor dem Auge, 0,6 m tiefer, 14° über ihrer Ebene) — dort trägt
+  der Fresnel-Glanz den Himmel mit. GL, dieselbe Uhr 0,5: Streifblick 112 890 lx (+0,16 EV, wie die GTX) → von vorn (3 m zur Sonne,
+  das Auge 0,75 m über der Karte senkrecht) 106 406 lx gegen 101 087 (+0,07 EV, im Band ±0,15; der Rest ist F0 0,04).
+- Richtigstellung: die Cloud-Zahl „Eichung −0,24 EV“ (10:52) war die Zeilen-Folge der GL-Lesung (`readRenderTargetPixelsAsync` liefert
+  unter WebGL die Zeilen von unten): der Pixel lag im Himmel (82/106/131, mit und ohne Karte gleich). Die Mitte 5 × 5 der neuen
+  Eichung und des TLQ ist symmetrisch und trägt das nicht.
+- Himmel an der GTX (Bahn, Auskunft): genesis Uhr 0,76 1 000 gegen 2 801 cd/m² (−1,49 EV), wiese Uhr 0,24 1 125 gegen 2 801 (−1,32 EV).
+
+## Kopf 2 (12:05 UTC) — die EINE Quelle der Beleuchtungsstärke
+
+- Die Quelle: `_waagrechtIrradianz` (stamm/bild-himmel.js; Sonne × Sinus × Sicht des Bilds + Himmel), die Belichtung des Spiels liest sie.
+  In die Quelle fallen der Nachbau des Messers in der EICHUNG und der Cache-Griff `_himmelE` im E außen des TLQ
+  (`grep -c "luma709(r._himmelE"` 3 → 1; der Rest ist `rref` des Kontakt-Schattens, ein Verhältnis ohne Schatten).
+- EICHUNG von vorn: GTX +0,16 EV (Streifblick, genesis und wiese) ↔ GL Dorf +0,07 EV (106 401 gegen 101 080 lx, Sicht 1).
+  Das Bildpaar liegt in `cloud-post/leser-rest-1-bild/` (eichung-vorher.png / eichung-nachher.png).
+- TLQ aus der Quelle (GL Dorf, 74 s): haus_norwegisch #0 3,93 % gegen ADF 3,88 %, #1 2,33 % gegen 2,48 % → tlq_abw_pct 5,9, GRÜN.
+- Eigene Wände: check:statik RC 0 (88/88), format ✅, lint 0 Fehler, gate:webgl-probe probeUrteil GRÜN.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
