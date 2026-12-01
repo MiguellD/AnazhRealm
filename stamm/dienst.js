@@ -2270,6 +2270,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     leben: "__lebenCore",
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
+    // planet.wetter.wolken — das Gesetz der Wolke (wolken-core.js): Taupunkt, LCL, Grenzschicht, Haufenwolke des Tags, Gattung (WMO).
+    wolken: "__wolkenCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

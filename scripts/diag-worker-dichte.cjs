@@ -706,6 +706,9 @@ const KERN_MUTATIONEN = {
     "Spiegel steht": ["return k * GEZEIT.stufe;", "return 0;"],
     // die Gezeit (`--gezeit`): der Spiegel des Lands (`landSpiegel`) trägt die Uhr — die Ebbe gäbe das Watt dem Wald und dem Ort
     "Land mit Uhr": ["if (!L.gezeit) return L;", "return L;"],
+    // die Gezeit (`--gezeit`): der alte Zwilling — der Mond der Flut läuft auf eigener Uhr ab der Geburt (synodisch 29,53 d, Neumond
+    // zur Stunde 0), nie mit dem Mond des Kosmos: die Springflut liegt auf der Geburt, 2,6 d vor dem ersten Neumond der Saat
+    "Gezeit ohne Mond": ["const H = { sonne: hS, mond: hS - mond };", "const H = { sonne: hS, mond: hS - (2 * Math.PI * t) / (24 * 29.53) };"],
 };
 const KERN_MODUS = { haupt: null, faden: null, probe: null, wald: false, blind: false }; // `blind`: das Bild des Stamms ohne Korn-Leser; je Boot die Mutation im Haupt-Faden, im Voxel-Faden, in der Probe; `wald`: der Faden ohne „die Reihe zuerst“
 // TEIL R: die Abstände (m) der vier Aufträge in der Reihe des Sendens — und die Zeile des Fadens, die seiner Wahl die Wahl gibt
@@ -1020,16 +1023,19 @@ async function kernProbe(page, url) {
 // Cuxhaven: Tidenhub Spring 3,48 m · Nipp 2,54 m; Periode M2 12,4206 h, Schwebung 14,765 d), über 30 Tage der Spring-Nipp-Takt.
 // DAS LAND steht zeitlos: der Spiegel des Lands (Stamm `_landSpiegelAt`, Faden `landWaterLevelAt` — gelaende-core `landSpiegel`,
 // der Leser jedes Werks, das gesetzt wird: Wald, Genesis-Ort, `_landAt`) liegt in jeder Viertelstunde Wort für Wort gleich.
-// DIE GEBURT: zur Welt-Uhr 0 steht das Meer im Mittel (`_weltUhrNeu(0)`).
+// DER MOND (gezeiten #2, EINE Uhr): die Springflut folgt dem Neu- und Vollmond des Kosmos (`_gezeitMond`: die Elongation D von
+// `kosmosZeit` am Tag der Prozesse) um das ALTER DER GEZEIT — gemessen als Phase der Hülle gegen 2D über die 31 Tage (die Hülle
+// ist am größten, wo 2D = g_S2 − g_M2), in Stunden 0,984 h je Grad (NOAA Tide and Current Glossary „age of the tide“, AHO
+// Glossary: „usually 1 to 2 days“ → Soll 24–48 h).
 // DER RING: der Fern-Ring an diesem Ort legt die Punkte der Gezeit zu jeder Stufe neu (`gezeitRing`, Leser `_fernRingY`).
 // DER KÖRPER (gezeiten-2): der Spieler am Ende des Profils im Meer, die Chunks um ihn gezeichnet — der Leib liest dort das
 // GEZEICHNETE Sheet (`_koerperWasser` → `_wasserBildAt`), nie das Gesetz; je Viertelstunde der Uhr ohne Neubau (das Sheet steht
 // in der Stufe seines Baus) muss er den Spiegel des Gesetzes tragen (`gezeitKoerper`). Am Gerät stand er: Hub 0, −3 m.
-// Das Urteil nennt den Täter: STEHT (der Hub fiel) · HUB · PERIODE · SCHWEBUNG · SPIEGEL (Stamm ≠ Faden) · WATT · LAND · GEBURT · RING · KÖRPER · TRÄGER.
+// Das Urteil nennt den Täter: STEHT (der Hub fiel) · HUB · PERIODE · SCHWEBUNG · SPIEGEL (Stamm ≠ Faden) · WATT · LAND · MOND · RING · KÖRPER · TRÄGER.
 // Selbsttest: „Spiegel steht“ in Wirt und Faden MUSS STEHT nennen, nur im Faden MUSS SPIEGEL nennen, „Land mit Uhr“ MUSS LAND nennen,
-// „der Ring steht“ MUSS RING nennen, „der Körper ohne Hub“ (`_gezeitHubBild` 0: das Sheet trägt die Stufe seines Baus) MUSS KÖRPER nennen.
+// „der Ring steht“ MUSS RING nennen, „Gezeit ohne Mond“ (der alte Zwilling: eigene Mond-Uhr ab Geburt) MUSS MOND nennen, „der Körper ohne Hub“ (`_gezeitHubBild` 0: das Sheet trägt die Stufe seines Baus) MUSS KÖRPER nennen.
 const GEZEIT_ORT = Object.freeze({ x: 0, z0: 10430, dz: 40, n: 11, name: "Nordsee-Watt (Zensus Rang 6)" });
-const GEZEIT_SOLL = Object.freeze({ periodeH: 12.4206, periodeTol: 0.01, spring: 3.48, nipp: 2.54, hubTol: 0.05, schwebungD: 14.765, schwebungTol: 0.02, fensterH: 24.84, schrittH: 0.25, tage: 31 });
+const GEZEIT_SOLL = Object.freeze({ periodeH: 12.4206, periodeTol: 0.01, spring: 3.48, nipp: 2.54, hubTol: 0.05, schwebungD: 14.765, schwebungTol: 0.02, fensterH: 24.84, schrittH: 0.25, tage: 31, alterH: [24, 48], hJeGrad: 0.984 });
 // DER KÖRPER AM GEZEICHNETEN MEER: der Spieler am Meer-Ende des Profils, der Ring baut synchron um ihn (wie `wasserStrom`), dann
 // je Viertelstunde über das Fenster die Uhr mit dem Takt des Pegels (der Chunk wird schmutzig, nie neu gebaut): der Leib
 // (`_koerperWasser`) gegen das Gesetz (`_atlasWaterLevelAt`). `ohneHub` ist die Mutante des Selbsttests.
@@ -1110,20 +1116,16 @@ async function gezeitLesen(page, ring, koerper) {
         if (!L0.gezeit) return { traeger: false };
         const normS = r._kalender().normS;
         const basis = st.spielZeit;
-        // die Geburt: zur Welt-Uhr 0 steht das Meer im Mittel (die Uhr einer neuen Welt, `_weltUhrNeu` — die Probe bestellt sie bei
-        // der Welt, die Ein-Schreiber-Wand; den Null-Tag eines Stands liest die Uhr der Gezeit nicht, sie ist Kalender-Zeit)
-        r._weltUhrNeu(0);
-        const geburt = { k: r._gezeitStand().k, stunde: r._gezeitStand().stunde };
-        r._weltUhrNeu(basis);
         // die Uhr der Probe: die Stunde h nach dem Anfang (die Welt-Uhr über `_weltUhrNeu`: die Messung kehrt zu ihrem Anfang
         // zurück), der Takt des Pegels trägt die Stufe
         window.__gezeitUhr = (h, takt) => (r._weltUhrNeu(basis + (h * normS) / 24), takt && r._pegelTakt(), r._gelaende().gezeit);
         window.__gezeitBasis = basis;
-        // der Spring-Nipp-Takt: die Stufe des Trägers über `tage` Tage, je Viertelstunde (`_gezeitStand`, ohne Takt)
-        const ks = [];
-        for (let h = 0; h <= S.tage * 24 + 1e-9; h += S.schrittH) ks.push((__gezeitUhr(h, false), r._gezeitStand().k));
+        // der Spring-Nipp-Takt: die Stufe des Trägers über `tage` Tage, je Viertelstunde (`_gezeitStand`, ohne Takt), dazu der Mond
+        // derselben Uhr (`_gezeitMond`, die Elongation D des Kosmos) — die Linse liest ihn, das Gesetz bekommt ihn vom Wirt
+        const [ks, mond] = [[], []];
+        for (let h = 0; h <= S.tage * 24 + 1e-9; h += S.schrittH) (__gezeitUhr(h, false), ks.push(r._gezeitStand().k), mond.push(r._gezeitMond()));
         __gezeitUhr(0, true);
-        return { traeger: true, h0: L0.gezeit.stunde, stufe: globalThis.__gelaendeCore.GEZEIT.stufe, punkte, ks, geburt };
+        return { traeger: true, h0: L0.gezeit.stunde, stufe: globalThis.__gelaendeCore.GEZEIT.stufe, punkte, ks, mond };
     }, GEZEIT_ORT, GEZEIT_SOLL);
     if (!seite.traeger) return seite;
     const faeden = [];
@@ -1142,9 +1144,9 @@ async function gezeitLesen(page, ring, koerper) {
                 const G = globalThis.__gelaendeCore;
                 const land = () => P.map(([x, z, y]) => r._landSpiegelAt(x, z, y));
                 const p = { h, k: g.k, stamm: P.map(([x, z, y]) => r._atlasWaterLevelAt(x, z, y)), land: land(), nass: P.map(([x, z, y]) => (r._nassAt(x, z, -0.05, y) ? 1 : 0)).join("") };
-                // die Gegen-Tide: derselbe Augenblick unter dem Träger eine halbe M2 später (der Pegel der Seen und Flüsse geht weiter
-                // an der Uhr — das Land fragt ihn; die Gezeit nie)
-                r._gezeitTraeger = G.gezeitStand(g.stunde + G.GEZEIT.teile[0].stunden / 2);
+                // die Gegen-Tide: derselbe Augenblick unter dem Träger einen Viertel-Tag später beim selben Mond (beide Teile drehen um
+                // π, η → −η; der Pegel der Seen und Flüsse geht weiter an der Uhr — das Land fragt ihn; die Gezeit nie)
+                r._gezeitTraeger = G.gezeitStand(g.stunde + 6, g.mond);
                 [p.kGegen, p.landGegen] = [r._gezeitTraeger.k, land()];
                 r._gezeitTraeger = g;
                 return p;
@@ -1311,6 +1313,16 @@ function gezeitUrteil(s) {
         }
     }
     const schwebung = steigt.length >= 2 ? (steigt[steigt.length - 1] - steigt[0]) / (steigt.length - 1) : NaN;
+    // der Mond: die Phase der Hülle gegen 2D (D die Elongation des Kosmos-Monds zur Mitte des Fensters) — arg Σ (Hub − Mittel)·e^(−i·2D)
+    // ist 2D am Maximum der Hülle = g_S2 − g_M2, in Stunden das Alter der Gezeit
+    const hubMittel = hubJe.reduce((a, v) => a + v, 0) / hubJe.length;
+    let [re, im] = [0, 0];
+    hubJe.forEach((v, i) => {
+        const w = 2 * s.mond[i + Math.floor(fenster / 2)];
+        [re, im] = [re + (v - hubMittel) * Math.cos(w), im + (v - hubMittel) * Math.sin(w)];
+    });
+    const alterGrad = (((Math.atan2(im, re) * 180) / Math.PI) % 360 + 360) % 360;
+    const alterH = (alterGrad > 180 ? alterGrad - 360 : alterGrad) * S.hJeGrad;
     // der Spiegel: jeder Faden gegen den Stamm-Leser, Wort für Wort
     let ab = 0;
     let maxDiff = 0;
@@ -1344,7 +1356,7 @@ function gezeitUrteil(s) {
     const hoch = s.proben.reduce((a, p) => (p.k > a.k ? p : a));
     // das Watt ist nie Land: jeder Punkt, den das Hochwasser deckt, liegt unter dem Spiegel des Lands (dieselbe Marge −5 cm)
     const wattLand = s.punkte.filter(([, , y], i) => hoch.nass[i] === "1" && !(land0[i] > y - 0.05)).length;
-    const z = { geburt: s.geburt, hub, periode, durchgaenge: d.length, springM, nippM, schwebung, nippe: steigt.length, spiegel: { werte, ab, maxDiff, faeden: s.faden.length }, land: { werte: s.proben.length * land0.length, gegen, zieht: landZieht, ab: landAb, meer: land0[land0.length - 1], erst: landErst, wattLand, nass: s.punkte.map(([, , y], i) => (land0[i] > y - 0.05 ? 1 : 0)).join("") }, watt: { tief: tief.nass, hoch: hoch.nass, kTief: tief.k, kHoch: hoch.k, nassTief: nassZahl(tief), nassHoch: nassZahl(hoch) } };
+    const z = { alterH, hub, periode, durchgaenge: d.length, springM, nippM, schwebung, nippe: steigt.length, spiegel: { werte, ab, maxDiff, faeden: s.faden.length }, land: { werte: s.proben.length * land0.length, gegen, zieht: landZieht, ab: landAb, meer: land0[land0.length - 1], erst: landErst, wattLand, nass: s.punkte.map(([, , y], i) => (land0[i] > y - 0.05 ? 1 : 0)).join("") }, watt: { tief: tief.nass, hoch: hoch.nass, kTief: tief.k, kHoch: hoch.k, nassTief: nassZahl(tief), nassHoch: nassZahl(hoch) } };
     const [ox, oz] = s.punkte[s.punkte.length - 1];
     const ort = `am Meer (${ox}|${oz})`;
     if (!(hub >= 0.5)) rot.push(["STEHT", `DER SPIEGEL STEHT: Hub ${hub.toFixed(2)} m ${ort} über ${S.fensterH} h — gelaende-core \`gezeitHub\` (Soll ${S.nipp}–${S.spring} m, Pegel Cuxhaven)`]);
@@ -1355,7 +1367,7 @@ function gezeitUrteil(s) {
     if (!s.faden.length) rot.push(["SPIEGEL", "SPIEGEL: kein Voxel-Faden antwortete"]);
     else if (ab) rot.push(["SPIEGEL", `SPIEGEL: ${ab} von ${werte} Werten Stamm-Leser \`_atlasWaterLevelAt\` ≠ Faden \`atlasWaterLevelAt\` (maxDiff ${maxDiff.toFixed(3)} m)`]);
     if (!(z.watt.nassHoch - z.watt.nassTief >= 2)) rot.push(["WATT", `WATT: das Profil ${GEZEIT_ORT.name} trägt bei Niedrigwasser ${z.watt.nassTief} und bei Hochwasser ${z.watt.nassHoch} nasse Punkte (\`_nassAt\`) — das Watt fällt nicht trocken`]);
-    if (s.geburt.k !== 0) rot.push(["GEBURT", `GEBURT: zur Welt-Uhr 0 (\`_weltUhrNeu(0)\`) steht das Meer auf Stufe ${s.geburt.k} (Stunde ${s.geburt.stunde}) — die Uhr der Gezeit (\`_gezeitStunde\`) beginnt nicht mit der Welt`]);
+    if (!(alterH >= S.alterH[0] && alterH <= S.alterH[1])) rot.push(["MOND", `MOND: die Springflut folgt dem Neu- und Vollmond des Kosmos um ${alterH.toFixed(1)} h (Alter der Gezeit, Phase der Hülle gegen 2D über ${S.tage} d; Soll ${S.alterH[0]}–${S.alterH[1]} h, NOAA/AHO) — die Gezeit läuft nicht mit dem Mond des Himmels (\`_gezeitMond\`)`]);
     if ((z.ring = s.ring)) rot.push(...gezeitRingUrteil(s.ring));
     if (s.koerper) {
         const k = s.koerper;
@@ -1384,7 +1396,7 @@ async function gezeitProbe(page, url) {
         console.log(`  Spring-Nipp über ${GEZEIT_SOLL.tage} d: Schwebung ${z.schwebung.toFixed(3)} d aus ${z.nippe} Durchgängen der Hülle (Soll ${GEZEIT_SOLL.schwebungD} d) · Hub Spring ${z.springM.toFixed(2)} m · Nipp ${z.nippM.toFixed(2)} m`);
         console.log(`  Spiegel Stamm ↔ Faden: ${z.spiegel.werte} Werte in ${z.spiegel.faeden} Fäden, abweichend ${z.spiegel.ab} (maxDiff ${z.spiegel.maxDiff})`);
         console.log(`  Land (\`_landSpiegelAt\` = Faden \`landWaterLevelAt\`): ${z.land.werte} Werte, unter der Gegen-Tide (${z.land.gegen} Proben mit anderer Stufe) anders ${z.land.zieht} · Faden ≠ Stamm ${z.land.ab} · am Meer ${z.land.meer} m · Profil ${z.land.nass} (Hochwasser ${z.watt.hoch}, Watt als Land ${z.land.wattLand})`);
-        console.log(`  Geburt (Welt-Uhr 0): Stufe ${z.geburt.k} zur Stunde ${z.geburt.stunde}`);
+        console.log(`  Mond (EINE Uhr): die Springflut folgt Neu- und Vollmond des Kosmos um ${z.alterH.toFixed(1)} h (Alter der Gezeit, Soll ${GEZEIT_SOLL.alterH.join("–")} h)`);
         console.log(`  Watt (z ${GEZEIT_ORT.z0}–${GEZEIT_ORT.z0 + GEZEIT_ORT.dz * (GEZEIT_ORT.n - 1)}, je ${GEZEIT_ORT.dz} m): Niedrigwasser k ${z.watt.kTief} ${z.watt.tief} (${z.watt.nassTief} nass) · Hochwasser k ${z.watt.kHoch} ${z.watt.hoch} (${z.watt.nassHoch} nass)`);
         const R = z.ring;
         if (R && R.gebaut)
@@ -1395,7 +1407,7 @@ async function gezeitProbe(page, url) {
     for (const b of u.rot) console.log("  ⛔", b);
     let rot = u.rot.length > 0;
     if (SELBSTTEST) {
-        for (const [wer, haupt, faden, soll] of [["WIRT UND FADEN", "Spiegel steht", "Spiegel steht", "STEHT"], ["NUR DER FADEN", null, "Spiegel steht", "SPIEGEL"], ["DAS LAND MIT UHR", "Land mit Uhr", "Land mit Uhr", "LAND"]]) {
+        for (const [wer, haupt, faden, soll] of [["WIRT UND FADEN", "Spiegel steht", "Spiegel steht", "STEHT"], ["NUR DER FADEN", null, "Spiegel steht", "SPIEGEL"], ["DAS LAND MIT UHR", "Land mit Uhr", "Land mit Uhr", "LAND"], ["WIRT UND FADEN", "Gezeit ohne Mond", "Gezeit ohne Mond", "MOND"]]) {
             const m = await lauf(haupt, faden);
             const nennt = m.namen.includes(soll);
             console.log(`  ${nennt ? "✅" : "⛔"} SELBSTTEST (${haupt || faden} — ${wer}): ${m.namen.join(" · ") || "nichts"} → ${nennt ? `${soll} beim Namen ROT` : `${soll} BLIEB BLIND`}`);

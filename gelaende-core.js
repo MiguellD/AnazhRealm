@@ -9998,30 +9998,42 @@
         return k === 2 ? y + pegelHub(L, y, h.water.waterLauf[i]) : k === 1 ? y + gezeitHub(L) : y;
     }
 
-    // DIE GEZEIT (karte2.planet.wasser.gezeiten #1/#2, Zensus Rang 6 „Nordsee-Watt“): der Spiegel des MEERS schwingt an der Welt-Uhr —
-    // die Summe der zwei halbtägigen Partialtiden der harmonischen Analyse (Doodson 1921): M2 (der Mond, 12,4206012 h) und S2 (die
-    // Sonne, 12,0000 h), η(t) = −Σ A · sin(2π t / T), t die Stunden der Welt-Uhr (`L.gezeit.stunde`: der Wirt reicht
-    // `_gezeitStunde`, die Kalender-Zeit seit der Welt-Uhr 0; der Faden bekommt sie im Stand). Die Schwebung der zwei ist der Spring-Nipp-Takt T_M2·T_S2 / (T_M2 − T_S2) =
-    // 14,765 d (der halbe synodische Monat). DIE AMPLITUDEN der Pegel Cuxhaven (Deutsche Bucht; de.wikipedia „Gezeiten“, Tidenhub
-    // Nipp 2,54 m · Spring 3,48 m): A_M2 = (Spring + Nipp) / 4 = 1,505 m, A_S2 = (Spring − Nipp) / 4 = 0,235 m — der mittlere Hub
-    // 3,01 m. Die Welt beginnt im Mittel, die Ebbe läuft, zur Springtide (t = 0: η = 0 — die Geburt jeder Welt rechnet byte-gleich wie
-    // vor der Gezeit; das erste Niedrigwasser nach 3,1 h, der erste steigende Durchgang durchs Mittel nach 6,2 h). DIE STUFE (`stufe`): der Spiegel geht in Schritten von 5 cm — die gezeichneten Chunks am Meer bauen nur
-    // neu, wenn er eine Stufe wechselt (`_pegelTakt` mit der Marke `_gezeitMarke`: der Preis folgt dem Schirm, nie der Welt). `hoch` das höchste Hochwasser
-    // (die Flut-Schwelle des Watts, `hydroWatt`). Ohne Träger (`L.gezeit`: jede Lage ohne Uhr — der Export, die Saat einer
-    // fremden Welt, jede Linse ohne Zeit) steht der Spiegel: η = 0. Nur das Meer trägt sie — See und Fluss gehen ihren Pegel.
+    // DIE GEZEIT (karte2.planet.wasser.gezeiten #1/#2, Zensus Rang 6 „Nordsee-Watt“): der Spiegel des MEERS folgt dem MOND UND DER
+    // SONNE AM HIMMEL — EINE Uhr (himmel-buch-1): die zwei halbtägigen Partialtiden der harmonischen Analyse (Doodson 1921) hängen an
+    // den Stundenwinkeln ihrer Gestirne, M2 an dem des Monds H☾, S2 an dem der Sonne H☉: η = A_M2 · cos(2 H☾ − g_M2) +
+    // A_S2 · cos(2 H☉ − g_S2). H☉ = 2π · (Stunde ÷ 24 − ½) (der Tag der Prozesse, Mittag ½: `L.gezeit.stunde`, der Wirt reicht
+    // `_gezeitStunde`), H☾ = H☉ − D, D die Elongation des Monds (`L.gezeit.mond`: der Abstand der Längen Mond − Sonne der EINEN
+    // Kosmos-Funktion, welt-licht `kosmosZeit(...).mond.dLaenge` am selben Tag — derselbe Mond, den der Himmel zeichnet). Die
+    // Perioden sind darum keine Zahlen des Gesetzes mehr: M2 ist der halbe Mondtag (am Mond der Erde 12,42 h), der Spring-Nipp-Takt
+    // der halbe synodische Monat des Monds der Saat (29,54 d / 2 an der Standard-Saat). DAS ALTER DER GEZEIT (`alterH`): die
+    // Springtide folgt Neu- und Vollmond um 0,984 · (g_S2 − g_M2) Stunden (NOAA Tide and Current Glossary / Australian Hydrographic
+    // Office, „age of the tide“; an europäischen Küsten 1–2 Tage) — gewählt 36 h, also g_S2 − g_M2 = 36,6°. Bis himmel-buch-1
+    // rechnete die Gezeit η = −Σ A · sin(2π t / T) mit festen Perioden aus den Stunden der Welt-Uhr: ZWEI Uhren für eine Sache —
+    // die Springtide stand an der Standard-Saat 2,6 d VOR dem Neumond am Himmel, unter einem anderen Mond liefe sie frei.
+    // DIE AMPLITUDEN der Pegel Cuxhaven (Deutsche Bucht; de.wikipedia „Gezeiten“, Tidenhub Nipp 2,54 m · Spring 3,48 m):
+    // A_M2 = (Spring + Nipp) / 4 = 1,505 m, A_S2 = (Spring − Nipp) / 4 = 0,235 m — der mittlere Hub 3,01 m. DIE STUFE (`stufe`): der
+    // Spiegel geht in Schritten von 5 cm — die gezeichneten Chunks am Meer bauen nur neu, wenn er eine Stufe wechselt (`_pegelTakt`
+    // mit der Marke `_gezeitMarke`: der Preis folgt dem Schirm, nie der Welt). `hoch` das höchste Hochwasser (A_M2 + A_S2 = 1,74 m,
+    // die Flut-Schwelle des Watts, `hydroWatt`). Ohne Träger (`L.gezeit`: jede Lage ohne Uhr — der Export, die Saat einer fremden
+    // Welt, jede Linse ohne Zeit) steht der Spiegel: η = 0. Nur das Meer trägt sie — See und Fluss gehen ihren Pegel.
     const GEZEIT = Object.freeze({
         teile: Object.freeze([
-            Object.freeze({ name: "M2", stunden: 12.4206012, amp: 1.505 }),
-            Object.freeze({ name: "S2", stunden: 12, amp: 0.235 }),
+            Object.freeze({ name: "M2", gestirn: "mond", amp: 1.505, gGrad: 0 }),
+            Object.freeze({ name: "S2", gestirn: "sonne", amp: 0.235, gGrad: 36 / 0.984 }),
         ]),
+        alterH: 36,
         stufe: 0.05,
         hoch: 1.74,
     });
-    // der Hub η des Meers in Stufen (ganze Zahl) zur Stunde `t` (die Stunden der Welt-Uhr)
-    function gezeitStufe(t) {
+    // der Hub η des Meers in Stufen (ganze Zahl) zur Stunde `t` des Tags der Prozesse unter dem Mond der Elongation `mond` (rad)
+    function gezeitStufe(t, mond) {
         if (!Number.isFinite(t)) throw new Error("gelaende-core gezeitStufe: die Stunde der Welt-Uhr fehlt");
+        if (!Number.isFinite(mond))
+            throw new Error("gelaende-core gezeitStufe: DER MOND fehlt — die Gezeit folgt der Elongation des Monds (`kosmosZeit(...).mond.dLaenge`)");
+        const hS = 2 * Math.PI * (t / 24 - 0.5);
+        const H = { sonne: hS, mond: hS - mond };
         let eta = 0;
-        for (const p of GEZEIT.teile) eta -= p.amp * Math.sin((2 * Math.PI * t) / p.stunden);
+        for (const p of GEZEIT.teile) eta += p.amp * Math.cos(2 * H[p.gestirn] - (p.gGrad * Math.PI) / 180);
         return Math.round(eta / GEZEIT.stufe);
     }
     // der Hub des Meers über seinem Ruhe-Spiegel (m) zur Stufe k — der EINE Term (die Zelle des Meers `koerperY`, der Spiegel
@@ -10033,9 +10045,10 @@
         const g = L.gezeit;
         return g ? gezeitHubStufe(g.k) : 0;
     }
-    // der Träger der Gezeit zur Stunde `t`: { stunde, k } — der Wirt legt ihn in die Lage, der Faden bekommt ihn im Stand
-    function gezeitStand(t) {
-        return Object.freeze({ stunde: t, k: gezeitStufe(t) });
+    // der Träger der Gezeit zur Stunde `t` unter dem Mond `mond`: { stunde, mond, k } — der Wirt legt ihn in die Lage, der Faden
+    // bekommt ihn im Stand
+    function gezeitStand(t, mond) {
+        return Object.freeze({ stunde: t, mond, k: gezeitStufe(t, mond) });
     }
     // DAS WATT IM BILD (der Bezug der Ufer-Bänder): der Anteil der Zeit, die der Grund `a` Meter über dem Ruhe-Spiegel unter Wasser
     // liegt (die Überflutungs-Dauer der Küsten-Ökologie) — unter dem Sinus der mittleren Tide A_M2: acos(a / A) / π, 1 unter dem
@@ -10225,7 +10238,9 @@
     // stünde sonst auf dem Grund des Meers, bei Flut fehlte er — je nach der Stunde, in der ein Chunk gebaut wird. Ohne Träger
     // (die Lage ohne Uhr) steht das Meer, ihr Land ist das der Lage. Der Pegel der Seen bleibt in der Lage (er ist ihr Wetter).
     // Leser: `_landAt` und der Wald im Stamm, im Faden der Wald, der Genesis-Ort und das Wasser des Orts (`ortNass`).
-    const GEZEIT_HOCH = Object.freeze({ stunde: null, k: Math.round(GEZEIT.hoch / GEZEIT.stufe) });
+    const GEZEIT_HOCH = Object.freeze({ stunde: null, mond: null, k: Math.round(GEZEIT.hoch / GEZEIT.stufe) });
+    // das TIEFSTE Niedrigwasser (Springebbe, −`hoch`): der Träger, an dem eine Probe das trockene Watt liest
+    const GEZEIT_TIEF = Object.freeze({ stunde: null, mond: null, k: -Math.round(GEZEIT.hoch / GEZEIT.stufe) });
     const LAGE_HOCHWASSER = new WeakMap();
     function lageHochwasser(L) {
         if (!L.gezeit) return L;
@@ -10238,7 +10253,7 @@
     }
     // DIE LAGE IN RUHE (planet.wasser.gezeiten #1): der Träger der Stufe 0 — das Meer auf seinem Ruhe-Spiegel, die Lage trägt die
     // Gezeit weiter (das Watt im Bild, `aus.watt`). Leser: der Bezug der Ufer-Bänder (`uferSpiegel`).
-    const GEZEIT_RUHE = Object.freeze({ stunde: null, k: 0 });
+    const GEZEIT_RUHE = Object.freeze({ stunde: null, mond: null, k: 0 });
     const LAGE_RUHE = new WeakMap();
     function lageRuhe(L) {
         if (!L.gezeit) return L;
@@ -10246,10 +10261,11 @@
         if (!v) LAGE_RUHE.set(L, (v = Object.create(L, { gezeit: { value: GEZEIT_RUHE } })));
         return v;
     }
-    // DIE LAGE ZUR STUNDE `t` der Welt-Uhr (h): der Träger, den der Wirt seiner Lage gibt (`gezeitStand`), für eine Lage ohne Uhr —
-    // die Saat einer fremden Welt (`lageAus`), der Export, jede Linse, die die Gezeit an einer Stunde liest
-    function lageZurStunde(L, t) {
-        return Object.create(L, { gezeit: { value: gezeitStand(t) } });
+    // DIE LAGE ZUR STUNDE `t` der Welt-Uhr (h) unter dem Mond `mond` (die Elongation, rad — der Rufer liest sie aus der Kosmos-
+    // Funktion seiner Saat am selben Tag): der Träger, den der Wirt seiner Lage gibt (`gezeitStand`), für eine Lage ohne Uhr — die
+    // Saat einer fremden Welt (`lageAus`), der Export, jede Linse, die die Gezeit an einer Stunde liest. Ohne Mond wirft sie beim Namen.
+    function lageZurStunde(L, t, mond) {
+        return Object.create(L, { gezeit: { value: gezeitStand(t, mond) } });
     }
     // DER BEZUG DER UFER-BÄNDER (Strand, Schlick, Pfad, Höhen-Feuchte; die Boden-Farbe in Wirt und Faden, das Blatt der Ferne):
     // der Spiegel der Gewässer in Ruhe (`wasserSpiegel` an `lageRuhe`)
@@ -10684,6 +10700,7 @@
         wattSchlick: wattSchlick,
         hydroWatt: hydroWatt,
         GEZEIT_HOCH: GEZEIT_HOCH,
+        GEZEIT_TIEF: GEZEIT_TIEF,
         lageHochwasser: lageHochwasser,
         landSpiegel: landSpiegel,
         lageRuhe: lageRuhe,

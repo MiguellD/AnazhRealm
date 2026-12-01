@@ -34,6 +34,14 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Linse `gate:worker-dichte --gezeit`: neue Prüfung MOND, Mutante „Gezeit ohne Mond“ (der alte Zwilling) → MOND beim Namen ROT; GRÜN 82 s.
    Station-Kandidat `k2-planet.diff`: S2 misst den Pegel des Spiels (`_koerperWasser`) 745 Stunden über 31 d → springNippTage 14,708
    (Soll 14,77 ±2 %), tage 31, phasenSpanne 174° — GRÜN am Kandidaten; S1 reicht fremden Saaten den Mond (`lageZurStunde(L, h, mond)`).
-3. `wolken-core.js` + `worlds/wolken/` + Anschluss an `cloudCover` — als Nächstes.
+3. wolken#3 — geschnitten (WIP): `wolken-core.js` (`__wolkenCore`, Gesetz-Kern §9, im Manifest, `Gesetz("wolken:wolkeAm")`) — Basis Espy
+   125 m/K über dem Magnus-Taupunkt (Alduchov & Eskridge 1996), Grenzschicht nach Tennekes 1973 aus dem Fluss der Sonne (geschlossenes
+   Integral über Breite und Deklination), Haufenwolke bis 0,4 (Berg & Kassianov 2008), Schatten der Decke (Kasten & Czeplak 1980), zehn
+   WMO-Gattungen; `selbsttest()` leer, zwei Mutanten beim Namen (espy, gipfelStunde) in `gate:studio-vertrag`. Prüfstand 50° N:
+   Feuchte 0,5 → erster Cu 14,25 h, Gipfel 16,25 h (Band 14–17, Warren 1986); 0,8 → Gipfel 14,75 h, Cu 0,31; 0,2 → kein Cu.
+   Der EINE Anschluss: `cloudCover` liest `_wolkenAmOrt` (stamm/bild-himmel.js) am Ort des Blicks — headless genesis 0,076 ms je Ruf,
+   Tagesgang am Spieler: 0–12 h Front (Ns/Cb, Deckung 0,9), 12,5–17 h Cu (Deckung 0,65–0,67, cu 0,33–0,38), 17,5–19 h St, 19,5–24 h Ci 0,12.
+   Vorher: 0,12 zu jeder Stunde unter „sunny“, 0 Gattungen. Offen: Linse am Spiel mit Mutante, Absenz-Grep, `worlds/wolken/`, Station S3,
+   Bild-Dreier (gipfel-blick@0,62).
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 177 von 1 718

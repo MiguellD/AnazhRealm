@@ -2106,11 +2106,19 @@ class AnazhRealm_bild_himmel {
                 A.U.grau.value = tint.grau;
             }
         }
-        if (u.cloudCover) {
-            // Wolken-Deckung: klar 0.12 (thr~0.62 = blauer Himmel mit verstreuten Spitzen; 0.32 las schon als
-            // bewölkt), Regen 0.9 (Overcast) — `WOLKEN_SCHICHT.deckung`. Der FBM-Wolken-Layer liest sie als Schwellen-Senker.
+        const blick = this.state.playerMesh || this.state.camera;
+        if (u.cloudCover && blick) {
+            // DIE DECKUNG DER WOLKE (planet.wetter.wolken, wolken-core `wolkeAm`): die Wolke am Ort des Spielers — die Schicht-Wolke
+            // seines Worts (die Achse `WOLKEN_SCHICHT.deckung`: klar 0,12 — blauer Himmel mit verstreuten Spitzen —, Regen 0,9,
+            // transition-aware) und darüber die Haufenwolke des Tags aus Feuchte, Hebung und der Sonne, die heizt (`_wolkenAmOrt`) —
+            // am Ort des Blicks; vor dem ersten Blick (die Kamera entsteht nach dem Himmel) malt kein Bild, also liest keiner.
+            // Der FBM-Wolken-Layer liest sie als Schwellen-Senker. Bis hier trug die Kuppel nur die Achse des Worts: unter „sunny“
+            // stand der Himmel um 3 Uhr wie um 15 Uhr (0,12), keine Gattung, kein Tagesgang (Station wolken#3: 0 Gattungen).
             const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
-            u.cloudCover.value = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            const S = this.state,
+                p = blick.position;
+            const schicht = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            u.cloudCover.value = this._wolkenAmOrt(p.x, p.z, S.spielZeit, schicht).deckung;
         }
         if (u.zug) {
             // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
@@ -3248,6 +3256,49 @@ class AnazhRealm_bild_himmel {
         if (!wort)
             throw new Error("_wetterAmOrt: die Zeile „" + zeile + "“ hat kein Wort der Welt (ihre Wetter-Tafel)");
         return wort;
+    }
+
+    // DIE WOLKE AM ORT (planet.wetter.wolken, wolken-core `wolkeAm` — der EINE Leser des Buchs): über (x, z) zur Welt-Uhr t die
+    // Gattung (WMO), ihr Stockwerk, Basis und Gipfel und die Deckung. Der Wirt reicht dem Buch, was die Welt schon weiß, je aus
+    // seiner EINEN Quelle: die Front, ihre Feuchte und den Block (phyto-core `wetterAt` mit den Stufen `WIND_FELD.front.stufen`),
+    // den Regen des Felds (`_wetterFeldAm`), die Temperatur am Boden jetzt und am Minimum des Tags (gelaende-core `temperaturAus`
+    // samt der Wärme der Luftmasse — dieselbe Funktion, die `_temperaturAt` ruft) und die Bahn der Sonne (`_sonnenBahn`: Breite,
+    // Deklination). Die Stunde ist die der SONNE, die heizt: die Uhr der Sicht (`worldMeta.tag` + `timeOfDay`, dieselbe, mit der
+    // `_temperaturAt` den Tagesgang liest) zur Welt-Uhr t fortgeschrieben. `schicht`: die Deckung der Schicht-Wolke — am Spieler
+    // die Achse seines Worts (`_weatherBlendedValue`), sonst die Achse des Worts der Welt am Ort (`_wetterAmOrt`). Leser: die
+    // Kuppel (`cloudCover`, `_dayNightApplySkybox`) und die Station wolken#3.
+    _wolkenAmOrt(x, z, t = this.state.spielZeit, schicht) {
+        const st = this.state,
+            wm = st.worldMeta || {},
+            P = globalThis.__phytoCore,
+            G = globalThis.__gelaendeCore;
+        if (schicht === undefined) {
+            const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
+            schicht = Math.min(1, klar + (regen - klar) * AnazhRealm.WEATHER_INTENSITY[this._wetterAmOrt(x, z, t)]);
+        }
+        const sicht = (wm.tag || 0) + st.timeOfDay + ((t || 0) - (st.spielZeit || 0)) / this._kalender().tagS;
+        const uhr = sicht - Math.floor(sicht);
+        const w = P.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter);
+        const feld = this._wetterFeldAm(x, z, t);
+        const F = this._temperaturFeld(this._terrainMacroSurfaceY(x, z));
+        const waerme = this._luftmasseWaerme(x, z);
+        const T = (u) => G.temperaturAus(F, st.seasonPhase, u, feld, waerme);
+        const bahn = this._sonnenBahn();
+        const S = P.WIND_FELD.front.stufen;
+        return AnazhRealm.Gesetz("wolken:wolkeAm")({
+            tC: T(uhr),
+            tMinC: T(F.tag.gipfel + F.tag.spaet / (2 * Math.PI) + 0.5),
+            feuchte: w.feuchte,
+            nebel: S.nebel,
+            front: w.front,
+            stufen: S,
+            block: w.block,
+            regen: feld.rain,
+            stunde: 24 * uhr,
+            breite: bahn.breite,
+            dekl: bahn.dekl,
+            schicht,
+        });
     }
 
     // DAS WETTER-FELD AM ORT (wetter-am-ort): die fünf Kanäle {fog, sun, grey, wind, rain} über (x, z) zur Welt-Uhr t — der Kern
