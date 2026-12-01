@@ -674,8 +674,17 @@ async function probe(A) {
                     zensus.imWasser.push({ typ: e.type, id: e.id, x: e.position.x, z: e.position.z, ...lage, quelle: w.quelle });
                 continue;
             }
+            // DIE MÜHLE AM LAUF (energie#2, fachwerk `muehleSubstanz` · grund): nennt das Gesetzbuch des Bauplans sein Fundament
+            // (`grund`, lokal), zählen nur die Boxen darin — Rad und Gerinne der Wassermühle stehen nach dem Gesetz im Bett des Laufs
+            const gr = st.blueprints?.[e.type]?.gesetzbuch ? st.blueprints[e.type].grund : null;
+            const imGrund = (b) => {
+                if (!gr) return true;
+                const o = rahmen(b);
+                const [dx, dz, c, s] = [o.cx - e.position.x, o.cz - e.position.z, Math.cos(e.rotationY || 0), Math.sin(e.rotationY || 0)]; // prettier-ignore
+                return Math.abs(dx * c - dz * s - gr.ox) <= gr.ex + 0.25 && Math.abs(dx * s + dz * c - gr.oz) <= gr.ez + 0.25;
+            };
             const boxen = (e.blockerAABBs || []).filter(
-                (b) => b && Number.isFinite(b.botY) && b.botY <= e.position.y - 0.5 + 0.6
+                (b) => b && Number.isFinite(b.botY) && b.botY <= e.position.y - 0.5 + 0.6 && imGrund(b)
             );
             if (!boxen.length || (/^haus_/.test(e.type) && !e._hausHuelle)) {
                 zensus.ohneHuelle.push({ typ: e.type, id: e.id, quelle: w.quelle });

@@ -2420,16 +2420,23 @@ async function WELLE_L(ort, windab) {
                 // (a2) DER GEGEN-POSTEN (kampf-wind): derselbe Wolf 6 m im LUV des Spielers, 10 s — die Nase findet gegen den Wind
                 // nichts, sobald u > σ: dort ist „kein Zustand, kein Ansprung“ das Soll; in Windstille (u ≤ σ) trägt die Fahne
                 // rundum, er jagt. Das Gesetz in beide Richtungen: eine Witterung ohne Wind-Fahne macht diesen Posten ROT.
+                // DER WOLF STEHT, WO DAS SOLL IHN NENNT (landmarken-9): wie der Spieler (`halte`) hält die Probe ihn je Takt auf
+                // seinem Posten im Luv; `drift` ist seine weiteste Lage von ihm nach einem Takt. Bis hier wanderte er frei, dem Spieler
+                // zugewandt: am 30.11. ging er in 221 Takten 8,6 m am Spieler vorbei in die Fahne windab und fand ihn dort, wie
+                // das Gesetz es will (Witterung 0,575 ≥ 0,535, 2,6 m windab) — der Posten fiel 1 von 3 Läufen, je nach Gang.
                 const LW = windab(P, 6, 0.4, true);
                 const wolfL = neu("wolf", LW.x, LW.z, 1);
                 if (wolfL) {
                     wolfL.rotation.set(0, LW.gier, 0);
                     mitBiss.spieler = wolfL;
                     const n0 = bisse.jagd.length;
-                    const V = (bisse.luv = { wind: [LW.ms, LW.sigma], zustaende: {}, anspruenge: 0, bisse: 0, takte: 0 });
+                    const V = (bisse.luv = { wind: [LW.ms, LW.sigma], zustaende: {}, anspruenge: 0, bisse: 0, takte: 0, drift: 0 });
+                    const yL = wolfL.position.y;
                     let letzteL = null;
                     for (let k = 0; k < 600; k++) {
+                        wolfL.position.set(LW.x, yL, LW.z);
                         tickT23();
+                        V.drift = Math.max(V.drift, Math.hypot(wolfL.position.x - LW.x, wolfL.position.z - LW.z));
                         const z0 = wolfL.userData._motionZustand || "–";
                         V.zustaende[z0] = (V.zustaende[z0] || 0) + 1;
                         const VA = wolfL.userData._verhaltenAktion;
@@ -2437,6 +2444,7 @@ async function WELLE_L(ort, windab) {
                         V.takte = k + 1;
                     }
                     V.bisse = bisse.jagd.splice(n0).length; // die Bisse des Luv-Wolfs zählen nicht zur Jagd von (a)
+                    V.drift = +V.drift.toFixed(2);
                     mitBiss.spieler = null;
                     r.removeCreature(wolfL);
                 }
@@ -2451,7 +2459,8 @@ async function WELLE_L(ort, windab) {
                     const K0 = { x: kitz.position.x, y: kitz.position.y, z: kitz.position.z };
                     const J0 = { x: jaeger.position.x, y: jaeger.position.y, z: jaeger.position.z };
                     // je Versuch: der Wolf steht wieder 1,5 m vor dem Kitz (ruhend, ihm zugewandt), seine Biss-Uhr ist frei;
-                    // der Takt läuft, bis der Ansprung endet (das Kitz hält still)
+                    // der Takt läuft, bis der Ansprung endet (das Kitz hält still: Ort UND Gier je Takt, die Flanke zum Wolf wie
+                    // das Reh unten; gebissen wendet es sich im selben Takt zur Flucht, der nächste stellt es zurück)
                     for (let a = 0; a < 6 && bisse.beute.length < 2; a++) {
                         jaeger.position.set(J0.x, J0.y, J0.z);
                         jaeger.rotation.set(0, 0, 0);
@@ -2463,6 +2472,7 @@ async function WELLE_L(ort, windab) {
                         jaeger.userData._hopV = 0;
                         for (let k = 0; k < 90; k++) {
                             kitz.position.set(K0.x, kitz.position.y, K0.z);
+                            kitz.rotation.set(0, Math.PI / 2, 0);
                             kitz.userData._stossV = null;
                             kitz.userData.hp = 1e6;
                             kitz.userData.fearUntil = 0;
@@ -2475,9 +2485,12 @@ async function WELLE_L(ort, windab) {
                 if (jaeger) r.removeCreature(jaeger);
                 if (kitz) r.removeCreature(kitz);
                 // (b2) das stehende Reh (0,8): sechs Ansprünge aus 1,6 und 1,3 m je 90 Takte; gezählt Ansprünge, Bisse und
-                // Takte an der Klemme BISS.kopfNeigung
+                // Takte an der Klemme BISS.kopfNeigung. DAS REH STEHT, WO DAS SOLL ES NENNT (landmarken-9): die Probe hält Ort UND
+                // Gier je Takt (die Flanke zum Wolf, π/2); `gier` ist seine weiteste Wendung nach einem Takt. Bis hier hielt sie
+                // nur den Ort, das Reh wandte sich frei: am 30.11. stand es zu Versuchsbeginn mit Gier −2,13 … 1,71 rad, je nach
+                // Lauf, und ein Lauf von 21 fiel mit 1 Biss aus 3 Ansprüngen aus 1,6 m.
                 await teil("T24 Reh", async () => {
-                    const reh = { versuche: 6, anspruenge: 0, bisse: 0, takte: 0, klemme: 0, je: {} };
+                    const reh = { versuche: 6, anspruenge: 0, bisse: 0, takte: 0, klemme: 0, je: {}, gier: 0 };
                     const j2 = neu("wolf", P.x - 40, P.z + 40, 1);
                     const r2 = neu("wesen", P.x - 40, P.z + 41.6, 0.8);
                     // der Ort: trockener Boden für beide (im Wasser schwämme das Reh mit der Wasserlinie an der Schulter), auf dem
@@ -2527,6 +2540,7 @@ async function WELLE_L(ort, windab) {
                         for (let k = 0; k < 30; k++) {
                             r2.position.x = R0.x;
                             r2.position.z = R0.z;
+                            r2.rotation.set(0, Math.PI / 2, 0);
                             tickT23();
                         }
                         reh.boden = {
@@ -2566,9 +2580,11 @@ async function WELLE_L(ort, windab) {
                                 let letzte = null;
                                 for (let k = 0; k < 90; k++) {
                                     r2.position.set(R0.x, r2.position.y, R0.z);
+                                    r2.rotation.set(0, Math.PI / 2, 0);
                                     Object.assign(r2.userData, { _stossV: null, _steuer: null, hp: 1e6, fearUntil: 0 });
                                     if (k === 0) r._tickCreatureScentStrike(j2);
                                     tickT23();
+                                    reh.gier = Math.max(reh.gier, Math.abs(r2.rotation.y - Math.PI / 2));
                                     const VA = j2.userData._verhaltenAktion;
                                     if (!(VA?.bissAkt && s.creatureAnimationTime < VA.bis)) continue;
                                     if (VA !== letzte) {
