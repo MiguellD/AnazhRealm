@@ -137,4 +137,8 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   rechte Flanke der Säule geht auf dem Grasstreifen neben dem Pflaster (die Zeile des Koordinators 21:09: koerper-kern-1,
   leib-ruhe-1, rollen-menge-2). Die Probe c80c8159 (Kopf 3, abgelöst) fiel ohne Urteil: „The self-hosted runner lost
   communication with the server“ nach 10 min — die Karte, nicht der Kopf.
+- Kopf 4 d65dcaf1 fällt NUR am geerbten Rot (Regel des Koordinators 22:26, Punkt 1 — bitte neu freigeben): Lauf 46735596292,
+  Versuch 2 — voll 10/18 Gelände-Linse und voll 15/18 Wasser-Wand im Neulauf GRÜN (beide gewürfelt, oben), allein voll 16/18
+  Mehrspieler-Wand ROT an „(e) Reload: … boden VERSCHIEDEN … Boden: 12 von 76 Edit-Stellen anders“ (Job 143031727786), dem
+  benannten geerbten Rot am main (Heilung mp-folge-3). GPU-Probe d65dcaf1 GRÜN (oben).
 - Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
