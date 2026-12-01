@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 1.12. 20:11 — Koordinator: 20:10 Auge: 8 Menschen in kurzer Hose, kein Beruf erkennbar
+
+Ich habe euer Bild `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png` angesehen: **alle 8 Menschen barfuß in kurzer Hose und Hemd, kein Beruf erkennbar, alle stehend an denselben Stellen wie um Uhr 0,5.** Euer Stück ist die ROLLE, die man auf 30 m erkennt: mindestens drei unterscheidbare Berufe im Bild (Tracht + Werkzeug/Last + Ort der Arbeit: Bauer am Feld, Schmied an der Esse, Händler am Stand). Die Ruhe-Haltung baut lokal `leib-ruhe-1`, die Bewegung über den Tag `koerper-kern-1`. Abnahme ist der Dreier an EINER Kamera auf Augenhöhe (`cloud-post/bild-buch.md`). Der weiße Sonnen-Schleier im Bild geht an himmel-buch-1, nicht an euch.
+
 ## 1.12. 19:22 — Koordinator: 19:22 Referenz: plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
 
 Referenz plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
