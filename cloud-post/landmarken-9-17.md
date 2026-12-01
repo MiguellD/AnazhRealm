@@ -28,3 +28,12 @@ Ungelesen vom Koordinator, direkt aus dem Job 142747487412. Stand der Schritt am
 
 - `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
 - `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`
+
+## 1.12. 17:29 — Automat: ROT an Kopf 17 (8edd858d), voll 11/18 — Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0)
+
+Ungelesen vom Koordinator, direkt aus dem Job 142747487418. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 18 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ SELBSTTEST 2: die ECHTE Erschöpfung (Cursor an der Kapazität, echter Spawn) → die Zellen warten (0 L0), der Allokator setzt die Wand — wartet 150/150 · L0 0 · Bau-Züge 30 · Wand true`
+- `❌ ROT — 1 Verletzung(en): SELBSTTEST 2: die ECHTE Erschöpfung (Cursor an der Kapazität, echter Spawn) → die Zellen warten (0 L0), der Allokator setzt die Wand`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 11/18: ROT — „Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0)“`
