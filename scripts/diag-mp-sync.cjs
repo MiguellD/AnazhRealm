@@ -1683,21 +1683,41 @@ hauptLauf(async () => {
                 for (let i = 1; i < E.length; i++) if (G.editVor(E[i], E[i - 1])) quer++;
                 const folge = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).map((e) => e.mode);
                 const welt = [];
+                const basis = []; // der Grund ohne Edits (Höhe, Höhle, Erdbau): trennt den Term, der kippt, vom Edit-Term
                 for (let i = Math.floor(o[0] - 6); i <= o[0] + 6; i++)
                     for (let j = Math.floor(o[1] - 6); j <= o[1] + 6; j++)
-                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) welt.push(r._terrainDensityAt(i, j, k));
+                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) {
+                            welt.push(r._terrainDensityAt(i, j, k));
+                            basis.push(r._terrainBaseDensityAt(i, j, k));
+                        }
+                // die Edits im Umkreis der Probe (Reichweite eines Edits samt Radius) und die Reihe des Erdbaus, als Zeile je Seite
+                const nah = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 16).map((e) =>
+                    [e.mode, e.x, e.y, e.z, e.r, e.w, e.von, e.n].map((v) => (typeof v === "number" ? +v.toFixed(3) : v)).join(":")
+                );
+                const erdbau = (r._erdbauReihe ? r._erdbauReihe(st.worldMeta.erdbau || {}) : Object.keys(st.worldMeta.erdbau || {})).map((key) => key + "#" + st.worldMeta.erdbau[key].length);
                 // die Einschübe der Liste über den ganzen Lauf (`einLog`, jeder ein Leser-Ab-Punkt für `editsNeuAb`) und ihre Länge
-                return { quer, folge, welt, ein: [(E.einLog || []).length, E.length, Math.round(st.spielZeit)] };
+                return { quer, folge, welt, basis, nah, erdbau, ein: [(E.einLog || []).length, E.length, Math.round(st.spielZeit)] };
             };
             const [A, B] = await Promise.all(seiten.map((p) => p.evaluate(lies, ort)));
             await Promise.all(seiten.map((p) => p.evaluate(() => (delete r._p2pMsgDsl, delete r._addVoxelEdit))));
             const anders = A.welt.filter((v, i) => v !== B.welt[i]).length;
             const gleich = A.folge.length >= 2 && A.folge.join() === B.folge.join() && anders === 0;
+            // DER TERM BEIM NAMEN (mp-folge 3, 2 Kerne: Welt 91 von 2197 anders bei derselben Folge): kippt der Grund (Höhe, Erdbau)
+            // oder nur der Edit-Term — und welche Edits, welche Orte des Erdbaus trägt nur eine Seite
+            const grund = A.basis.filter((v, i) => v !== B.basis[i]).length;
+            const nurA = A.nah.filter((x) => !B.nah.includes(x));
+            const nurB = B.nah.filter((x) => !A.nah.includes(x));
+            const ebA = A.erdbau.filter((x) => !B.erdbau.includes(x));
+            const ebB = B.erdbau.filter((x) => !A.erdbau.includes(x));
+            const reihe = (a, b, x, y) => (a.join() !== b.join() && !x.length && !y.length ? " (dieselben in anderer Reihe)" : "");
+            const term = anders
+                ? ` · Term: Grund ohne Edits anders an ${grund}, nur der Edit-Term an ${anders - Math.min(grund, anders)} · Edits im Umkreis 16 m A ${A.nah.length}, B ${B.nah.length}, nur A [${nurA.slice(0, 4).join(" ; ")}], nur B [${nurB.slice(0, 4).join(" ; ")}]${reihe(A.nah, B.nah, nurA, nurB)} · Erdbau A ${A.erdbau.length}, B ${B.erdbau.length} Orte, nur A [${ebA.join(" ")}], nur B [${ebB.join(" ")}]${reihe(A.erdbau, B.erdbau, ebA, ebB)}`
+                : "";
             return {
                 tat,
                 gleich,
                 anders,
-                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer} · Einschübe A ${A.ein[0]}, B ${B.ein[0]} von ${A.ein[1]}/${B.ein[1]} Edits in ${A.ein[2]} s Welt-Zeit · Feld-Moment längstes Warten ${(MOMENT.max / 1000).toFixed(1)} s (${MOMENT.n}×) · vor dem Lesen ${angleich.length ? "angeglichen: " + angleich.join(", ") : "im selben Moment"}`,
+                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer} · Einschübe A ${A.ein[0]}, B ${B.ein[0]} von ${A.ein[1]}/${B.ein[1]} Edits in ${A.ein[2]} s Welt-Zeit · Feld-Moment längstes Warten ${(MOMENT.max / 1000).toFixed(1)} s (${MOMENT.n}×) · vor dem Lesen ${angleich.length ? "angeglichen: " + angleich.join(", ") : "im selben Moment"}${term}`,
             };
         };
         spurMarke("folge an");
