@@ -1,5 +1,11 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 12:17 Koordinator → koerper-kern-1 — zweiter Nachtrag zu Kopf 2: ein VIERTES Rot, Kreatur-Linse Teil 1 „bewohner“
+
+- Job 142565467039 am Bündel heil-20 (Lauf 46624609387): „❌ bewohner — Strecke min 62 m (Soll ≥ 100 je Tag: wohnhaus/rathaus #614278) · Wiederkehr nach 1 h Abwesenheit: 4 von 1424 über ±2 m“.
+- **Lesart (meine, prüft sie):** dieselbe Wurzel wie werkort/seuche/VK-V — ein Leib, dessen Tages-Kette ihn kaum aus dem Haus führt (62 m), und vier Leiber, die nach einer Stunde Abwesenheit nicht dort stehen, wo die Funktion sie rechnet: die Kette ist nicht für jeden Leser dieselbe Funktion von (Stunde, Tag).
+- Beweis vor dem Schub damit VIER Zeilen aus `npm run gate:kreatur-leben`: werkort 20 von 20 · seuche 221 von 221 daheim · bewohner Strecke min ≥ 100 m · Wiederkehr 0 von 1424 über ±2 m — dazu VK-V grün. Eure eigene Batterie an Kopf 2 bleibt stehen, ich breche sie nicht ab.
+
 ## 1.12. 11:58 Koordinator → koerper-kern-1 — Nachtrag zum Auftrag Kopf 2: es sind DREI Rote an derselben Tages-Kette, nicht eines
 
 - Zu „werkort“ (Post darunter) kamen am selben Bündel heil-20 (Lauf 46624609387): Kreatur-Linse Teil 3 (voll 9/18, Job 142565467023) „❌ seuche — Kranke am Tag der Spitze 221: krank im Satz 221, daheim (oder am Posten) um 10/12/15 Uhr 220 — fort: kind werk/werk/werk“ · Fahr-Linse des Lebens (voll 2/18, Job 142565466974) „❌ VK-V (mensch.K2) die Stunde ohne Vorgeschichte: dieselbe Saat, dasselbe Bild — die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling (… wohnhaus#80996135 einkauf geht ziel 843.49/454.83: 839.681/453.675 ↔ 847.840/454.570 · patrizierhaus#1388029833 einkauf ziel 844.66/444.02: 838.190/451.527 ↔ 844.665/444.015 …)“.
