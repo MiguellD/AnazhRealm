@@ -974,7 +974,7 @@ class AnazhRealm_feld_dsl {
                 // Logik-instant + visuellen Cross-Fade (DSL-Op und Auto-Zug teilen ihn) und die Quelle des Programms.
                 const quelle = ctx && ctx.source;
                 if (name === "frei") {
-                    if (!this._wetterFreigeben(quelle) && ctx)
+                    if (!this._wetterFreigeben(quelle, ctx && ctx.uhr, ctx && ctx.akt) && ctx)
                         ctx.log.push({ event: "wetter_gehalten", quelle, wort: name });
                     return;
                 }

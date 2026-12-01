@@ -259,10 +259,12 @@ const SCHREIBER_TAETER = {
     gesetz: [
         [
             "_setWeather",
-            '        if (wer === "spieler" || wer === "gesetz") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        }\n',
-            '        if (wer === "spieler") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        } else if (wer === "gesetz" && this.state.wetterWort) this.state.wetterWort = name;\n',
+            '        if (wer === "spieler" || wer === "gesetz") {\n',
+            '        if (wer === "spieler" || (wer === "gesetz" && this.state.wetterWort)) {\n',
         ],
     ],
+    // (GZ Rückkehr) das Wort reist nicht: jede Seite schreibt es selbst (bis mp-folge 3)
+    rueckkehr: [["_wortNimm", "if (senden) this._aktSenden(", "if (false) this._aktSenden("]],
     zug: [
         [
             "_loopWeatherAndGrowth",
@@ -271,7 +273,7 @@ const SCHREIBER_TAETER = {
         ],
     ],
 };
-function zweiSchreiber(taeter) {
+function zweiSchreiber(taeter, rueckkehr) {
     const R = require("path").join(__dirname, "..");
     const seite = (id) => {
         const w = require("./lib/stamm.cjs").grundWirt(R, taeter);
@@ -303,7 +305,14 @@ function zweiSchreiber(taeter) {
     zieht(k);
     for (let t = k * Z + 0.5; t <= k * Z + 7; t += 0.5) {
         uhr(t);
-        [a, b].forEach((x) => x.r._tickWorldRules(t));
+        (rueckkehr ? [a] : [a, b]).forEach((x) => x.r._tickWorldRules(t));
+    }
+    // (GZ Rückkehr) B lud neu, während das Gesetz bei A feuerte: was A sandte, erreichte ihn nicht — B kehrt zurück
+    // (`_p2pMsgPeerJoin`), A sendet seine Akte erneut (`_akteNachholen`)
+    if (rueckkehr) {
+        a.draht.length = 0;
+        a.r._akteNachholen();
+        spaet.push(...a.draht.splice(0));
     }
     for (const m of spaet) b.r._p2pMsgDsl(Object.assign({ peerId: "A" }, m), { peerId: "B" });
     const lies = ({ st }) => {
@@ -322,7 +331,8 @@ function zweiSchreiber(taeter) {
     return { a: la, b: lb, k, zug: [a, b].map((x) => x.r._wetterZug), wort: [a, b].map((x) => x.st.wetterWort), regeln: [a, b].map((x) => x.st.worldRules.length) }; // prettier-ignore
 }
 function zweiSchreiberSelbsttest() {
-    const [h, mg, mz] = [null, SCHREIBER_TAETER.gesetz, SCHREIBER_TAETER.zug].map(zweiSchreiber);
+    const [h, mg, mz] = [null, SCHREIBER_TAETER.gesetz, SCHREIBER_TAETER.zug].map((m) => zweiSchreiber(m));
+    const [hr, mr] = [null, SCHREIBER_TAETER.rueckkehr].map((m) => zweiSchreiber(m, true));
     const kern = (s) => s.replace(/ von .*$/, "");
     const rot = [];
     if (h.regeln[0] !== h.regeln[1] || h.regeln[0] < 1) rot.push(`(GZ) B trägt das Gesetz von A nicht (Regeln ${h.regeln.join(" · ")}) — die Probe ist blind`); // prettier-ignore
@@ -334,7 +344,13 @@ function zweiSchreiberSelbsttest() {
         rot.push(`(GZ) Selbsttest: der alte Zweig (das Gesetz schreibt neben dem Wort) fällt nicht rot (A ${mg.a} · B ${mg.b})`);
     if (mz.zug.every((z) => z === mz.k + 2))
         rot.push(`(GZ) Selbsttest: der alte Takt (das Wort hält den Zähler) fällt nicht rot (Zug ${mz.zug.join(" · ")})`);
-    return { rot, zahl: { k: h.k, a: h.a, b: h.b, zug: h.zug.join("·"), ma: mg.a, mb: mg.b, mzug: mz.zug.join("·") } };
+    // (GZ Rückkehr) DAS WORT IST EIN AKT (mp-folge 3): das Gesetz feuerte nur bei A (B lud neu) — B trägt nach seiner Rückkehr
+    // dasselbe Wort und dasselbe Wetter; sonst hält A sein Wort für immer, und B zieht weiter die Züge der Welt (gate:mp-sync (f))
+    const gleichR = (x) => kern(x.a) === kern(x.b) && x.wort[0] === x.wort[1] && x.wort[0] === "sunny";
+    if (!gleichR(hr))
+        rot.push(`(GZ Rückkehr) DAS WORT NUR AUF EINER SEITE: A ${hr.a} · B ${hr.b}, Wort ${hr.wort.join(" · ")} — Täter stamm/bild-himmel.js _wortNimm (das Wort reist nicht als Akt, _akteNachholen trägt es nicht)`); // prettier-ignore
+    if (gleichR(mr)) rot.push(`(GZ Rückkehr) Selbsttest: das Wort ohne Akt fällt nicht rot (Wort ${mr.wort.join(" · ")})`);
+    return { rot, zahl: { k: h.k, a: h.a, b: h.b, zug: h.zug.join("·"), ma: mg.a, mb: mg.b, mzug: mz.zug.join("·"), rwort: hr.wort.join("·"), rb: hr.b, mrwort: mr.wort.map(String).join("·") } }; // prettier-ignore
 }
 // (K) die Probe im Seiten-Kontext (eine frische Welt, der echte Takt `_gameLoopTick`): je Tag-Länge `o.minuten` ein Fenster von
 // `o.sek` Sekunden Welt-Uhr; gelesen die Tage des Lichts (`worldMeta.tag` + `timeOfDay`), des Tags der Prozesse (`_weltTag`), des
@@ -1665,7 +1681,7 @@ if (SELBSTTEST) {
     v.push(...zs.rot);
     const Zs = zs.zahl;
     console.log(
-        `  (GZ) Ein Schreiber, zwei Seiten, Zug ${Zs.k}, später Akt bei B · A ${Zs.a} · B ${Zs.b} · Zug unter dem Wort ${Zs.zug} (gepflanzt Gesetz neben dem Wort: A ${Zs.ma} · B ${Zs.mb}; Wort hält den Zähler: ${Zs.mzug})`
+        `  (GZ) Ein Schreiber, zwei Seiten, Zug ${Zs.k}, später Akt bei B · A ${Zs.a} · B ${Zs.b} · Zug unter dem Wort ${Zs.zug} (gepflanzt Gesetz neben dem Wort: A ${Zs.ma} · B ${Zs.mb}; Wort hält den Zähler: ${Zs.mzug}) · Rückkehr: Wort ${Zs.rwort}, B ${Zs.rb} (gepflanzt Wort ohne Akt: ${Zs.mrwort})`
     );
     const U = (b, n, ohne) => {
         const vor = { himmel: 2, wind: 2, böe: 1.1, wasser: ohne === "T" ? 3 : 2 };

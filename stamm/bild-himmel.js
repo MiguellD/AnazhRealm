@@ -3644,9 +3644,11 @@ class AnazhRealm_bild_himmel {
         // DAS GESETZ DES SPIELERS SCHREIBT WIE ER (wetter-ein-schreiber): sein Wort steht, bis der Spieler es freigibt. Bis dahin
         // schrieb ein Gesetz ohne stehendes Wort `state.weather` neben dem Zug — zog eine Seite den Zug für einen späten Wunsch neu
         // (`_wunschNimm`, nach einem Reload `_akteNachholen`), überschrieb er das Gesetz nur dort (CI 140255711447, gate:mp-sync (f)
-        // „A sunny von rule:human · B rainy von rule:emotion:sorrow“; die Linse gate:wetter-wache (GZ)).
+        // „A sunny von rule:human · B rainy von rule:emotion:sorrow“; die Linse gate:wetter-wache (GZ)). Das Wort ist ein Schreib-Akt
+        // mit dem Stempel seines Akts (`_wortNimm`): ein älteres Wort als das stehende schreibt nicht.
         if (wer === "spieler" || wer === "gesetz") {
-            this.state.wetterWort = name;
+            const w = akt ? akt.w : zug && Number.isFinite(zug.beginn) ? zug.beginn : this.state.spielZeit;
+            if (!this._wortNimm(name, w, !akt)) return false;
             this.state.wetterWuensche = [];
         }
         const oldWeather = this.state.weather;
@@ -3669,12 +3671,34 @@ class AnazhRealm_bild_himmel {
 
     // DER SPIELER GIBT DAS WETTER FREI („setze wetter frei"): sein Wort fällt, ein alter Wunsch der Welt mit ihm; das Wetter
     // steht bis zum nächsten Zug der Welt-Uhr, dann zieht es wieder.
-    _wetterFreigeben(quelle) {
+    _wetterFreigeben(quelle, uhr, akt) {
         const wer = this._himmelSchreiber(quelle, "wetter");
         if (wer !== "spieler" && wer !== "gesetz") return false;
-        this.state.wetterWort = null;
+        if (!this._wortNimm(null, akt ? akt.w : Number.isFinite(uhr) ? uhr : this.state.spielZeit, !akt)) return false;
         this.state.wetterWuensche = [];
         this._wetterZug = Math.floor(this.state.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
+        return true;
+    }
+
+    // DAS WORT DES SPIELERS IST EIN SCHREIB-AKT (mp-folge 3, feld.K2: Saat + Schreib-Akte = Welt): es klebt — solange es steht, hält
+    // es jeden Zug der Welt (`_setWeather`) —, und wer es schreibt (sein Satz, sein Gesetz, „frei"), schreibt es mit dem Stempel seines
+    // Akts `w` (`wetterWortW`). Es gilt das Wort des spätesten Stempels, bei gleichem Stempel das größere Wort — gleich, in welcher
+    // Folge die Akte ankamen; das eigene Wort reist als Akt (`_aktSenden`) und reist der Seite nach, die zurückkehrt (`_akteNachholen`).
+    // Bis hier schrieb jede Seite ihr Wort selbst: feuerte das Gesetz des Spielers („wann immer es regnet, dann setze wetter sunny“),
+    // während B neu lud, trug nur A das Wort — für immer (gate:mp-sync (f) „A sunny von rule:human · B rainy von
+    // rule:emotion:sorrow“ in jedem Lauf von k5 bis k7; die Linse gate:wetter-wache (GZ Rückkehr)). `wort` null = frei.
+    // → ob das Wort neu ist
+    _wortNimm(wort, w, senden) {
+        const st = this.state;
+        const v = (x) => (x == null ? "frei" : x);
+        if (
+            Number.isFinite(st.wetterWortW) &&
+            (w < st.wetterWortW || (w === st.wetterWortW && v(wort) <= v(st.wetterWort)))
+        )
+            return false;
+        st.wetterWort = wort;
+        st.wetterWortW = w;
+        if (senden) this._aktSenden({ type: "dsl", program: ["weather", v(wort)], w });
         return true;
     }
 

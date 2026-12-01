@@ -1348,6 +1348,7 @@ class AnazhRealm_speicher_welten {
             // Das Wort des Spielers über das Wetter reist mit (es steht, bis er es freigibt), die Wünsche der Welt mit ihren Stempeln
             // ebenso (feld.K2#2: ein Reload mitten im Zug zieht denselben Wunsch wie der Mitspieler)
             ["wetterWort", () => st().wetterWort || null],
+            ["wetterWortW", () => (Number.isFinite(st().wetterWortW) ? st().wetterWortW : null)], // sein Stempel (`_wortNimm`)
             ["wetterWuensche", () => st().wetterWuensche || []],
             // der Zug, der schon zog, und der Übergang, der gilt (feld.K2#2): nach dem Zug schreiben das Wort des Spielers und sein
             // Gesetz das Wetter — ein Reload im selben Zug zieht ihn nicht neu (bis feld.K2#2 tat er es, und das Gesetz, das den Zug

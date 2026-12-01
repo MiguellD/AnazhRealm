@@ -348,6 +348,7 @@ class AnazhRealm_speicher_laden {
             typeof state.wetterWort === "string" && state.wetterWort in AnazhRealm.WEATHER_INTENSITY
                 ? state.wetterWort
                 : null;
+        this.state.wetterWortW = Number.isFinite(state.wetterWortW) ? state.wetterWortW : null; // der Stempel des Worts (`_wortNimm`)
         // die Wünsche der Welt reisen (feld.K2#2): der Zug, den der Stand mitten in seinem Fenster lädt, zieht denselben Wunsch
         this.state.wetterWuensche = (Array.isArray(state.wetterWuensche) ? state.wetterWuensche : [])
             .filter((x) => x && x.wort in AnazhRealm.WEATHER_INTENSITY && Number.isFinite(x.w))
