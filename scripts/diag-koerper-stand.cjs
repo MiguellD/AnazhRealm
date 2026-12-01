@@ -839,6 +839,7 @@ async function proben(mitWiese) {
         // `ab`: die Abweichung des Lesers vom gezeichneten Netz an den Naht-Punkten unter 1 m (darüber steht der Strahl an einem
         // Überhang): ihre Summe, die Zahl, und wie viele über 5 und über 25 cm liegen
         const naht = { paare: 0, n: 0, null: 0, abMax: 0, ab: { n: 0, summeCm: 0, ueber5: 0, ueber25: 0 }, wo: null, arten: {}, zellen: {}, orte: [] }; // prettier-ignore
+        const kanteProbe = []; // die Punkte der Probe K6c: [x, z, gezeichnet, Stufe des Eigners]
         const netz = (x, z) => {
             const E = s.voxelChunks.get(`${x},${z}`);
             return E && !E.empty && E.mesh ? E : null;
@@ -865,6 +866,7 @@ async function proben(mitWiese) {
                         if (y !== null) {
                             const ab = Math.abs(y - g);
                             naht.abMax = Math.max(naht.abMax, ab);
+                            if (ab < 0.05 && kanteProbe.length < 240 && naht.n % 7 === 0) kanteProbe.push([x, z, g, E.lod || 0]); // der Leser trifft dort selbst
                             if (ab < 1) (naht.ab.n++, (naht.ab.summeCm += ab * 100), ab > 0.05 && naht.ab.ueber5++, ab > 0.25 && naht.ab.ueber25++); // prettier-ignore
                             continue;
                         }
@@ -894,6 +896,45 @@ async function proben(mitWiese) {
             }
         }
         o.k6naht = { ...naht, abMaxCm: Math.round(naht.abMax * 1000) / 10 };
+        // K6c DIE ZELLE OHNE TRAGENDE KANTE (wuerfel-1): der Riss der Netze nimmt einer Zelle die Diagonale, drei oder vier Ecken
+        // (die CI: 5 von 22 597 Punkten der Stufen-Naht null) — die Probe stellt ihn an gezeichneten Naht-Punkten selbst: die
+        // Ecken fehlen der Lesung (`_bodenFlaeche` −Infinity an ihren Rasterpunkten), der Leser trägt den Punkt trotzdem auf 25 cm
+        // an das Netz. Selbsttest am Ort: ohne die Ebene des Fensters (`_bodenZelleEbene` geliehen → null) antwortet er null.
+        const kante = (ohneEbene) => {
+            const proto = Object.getPrototypeOf(r);
+            const muster = { diagonale: [1, 2], gegendiagonale: [0, 3], drei: [1, 2, 3], vier: [0, 1, 2, 3] };
+            const je = {};
+            for (const [name, fehlt] of Object.entries(muster)) {
+                const w = (je[name] = { n: 0, null: 0, ueber25: 0, maxCm: 0, wo: null });
+                for (const [x, z, g, el] of kanteProbe) {
+                    const hh = r._voxelChunkConfig(el).step / A.BODEN_KARTE_TEILUNG;
+                    const [gx, gz] = [Math.floor(x / hh), Math.floor(z / hh)];
+                    const aus = new Set(fehlt.map((q) => `${gx + (q & 1)},${gz + (q >> 1)}`));
+                    r._bodenFlaeche = function (n, G, J, c) {
+                        return c === el && aus.has(`${G},${J}`) ? -Infinity : proto._bodenFlaeche.call(this, n, G, J, c);
+                    };
+                    if (ohneEbene) r._bodenZelleEbene = () => null;
+                    let y;
+                    try {
+                        y = r._bodenSichtAt(x, z);
+                    } finally {
+                        delete r._bodenFlaeche;
+                        delete r._bodenZelleEbene;
+                    }
+                    w.n++;
+                    if (y === null) {
+                        w.null++;
+                        if (!w.wo) w.wo = `${x.toFixed(2)}|${z.toFixed(2)} Stufe ${el}`;
+                        continue;
+                    }
+                    const cm = Math.abs(y - g) * 100;
+                    w.maxCm = Math.max(w.maxCm, Math.round(cm * 10) / 10);
+                    if (cm > 25) (w.ueber25++, w.wo || (w.wo = `${x.toFixed(2)}|${z.toFixed(2)} Stufe ${el} ${cm.toFixed(1)} cm`)); // prettier-ignore
+                }
+            }
+            return je;
+        };
+        o.k6kante = { leser: kante(false), mutante: kante(true) };
     }
     pm.position.set(start.x, start.y, start.z);
     kapsel(30);
@@ -1347,6 +1388,17 @@ function urteil(o) {
         f.push(
             `K6 Leser an der Stufen-Naht: ${N6.null} von ${N6.n} Punkten, an denen ein Netz zeichnet, antworten null (je Stufen Eigner·x·z·Diagonale ${JSON.stringify(N6.arten)}, zuerst ${N6.wo}) — Täter: der Leser nimmt die Ecke nicht von der Karte, die sie trägt, oder führt die Zelle nicht über den Riss der Netze (_bodenSichtAt, _bodenKarteEcke)`
         );
+    const K6c = o.k6kante;
+    if (K6c) {
+        const rot = Object.entries(K6c.leser).filter(([, w]) => !(w.n >= 50) || w.null > 0 || w.ueber25 > 0);
+        if (rot.length)
+            f.push(
+                `K6c Leser in der Zelle ohne tragende Kante: ${rot.map(([k, w]) => `${k} ${w.null} null + ${w.ueber25} über 25 cm von ${w.n} (max ${w.maxCm} cm, zuerst ${w.wo})`).join(" · ")} — Täter: _bodenSichtAt liest nicht die Ebene des Fensters (_bodenZelleEbene)` // prettier-ignore
+            );
+        const blind = Object.entries(K6c.mutante).filter(([, w]) => !(w.null > 0));
+        if (blind.length)
+            f.push(`K6c Selbsttest blind: ohne die Ebene des Fensters antwortet der Leser nicht null (${blind.map(([k]) => k).join(", ")})`); // prettier-ignore
+    }
     // K7 dort, wo gemessen (der Lauf ohne Defekt und der Defekt „wiese“): Wiese und Streu im Band ±10 % oder drei Unschärfen,
     // was weiter ist — EINE Regel; die Unschärfe ist seit w27-k7-l2-rand der Jackknife über die Chunks (`zaehle`). Die Wiese hielt
     // ±10 % fest, gerechnet auf ≈ 3 % Unschärfe bei 1 000 Büscheln (Poisson); in der Aue
