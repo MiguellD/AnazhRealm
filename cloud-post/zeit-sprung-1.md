@@ -39,7 +39,8 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Lokal an Kopf 3: gate:settlement 253 ✅ · 0 ❌ (906 s) · gate:fachwerk-contract GRÜN (143 s) · gate:studio-begehen GRÜN (271 s) ·
   gate:kreatur-leben GRÜN (45 s) · check:statik GRÜN (671 s). gate:pruefbuehne-licht ROT an S0 Himmel/Nacht — an main ff161c95
   dieselben Zahlen (swiftshader); gate:weltbild-frost:echt verlangt die echte GPU (unter swiftshader Boot 1097 s, Hänger) — beide
-  richtet die Radeon. gate:chunk-satz (vor-schub) AWAIT nach 300 s an Kopf 3 UND an main (unter Last) — Neulauf allein läuft.
+  richtet die Radeon. vor-schub 14 von 16 grün; rot an Kopf 3 UND an main ff161c95 allein mit
+  denselben Zeilen: gate:chunk-satz (AWAIT nach 314–316 s) und gate:takt T18 (53 anders nach dem Pendeln, Täter _saatGeht).
 
 ## Nach Kopf 2 (Post 1.12. 13:03 und 13:45)
 - Der Richter technik#2 (main ff161c95, GTX 1060: 0 von 100) las die Station ohne Leser (`K.nicht(2, { n: 0 })`, Zweig `punkte-maschine`
