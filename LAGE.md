@@ -2,6 +2,22 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+### KONTO 23 · NACHTRAG 1.12. 10:14 — acht Bahnen LEBEN, heil-18 fiel an der Zypresse, heil-19 in der Statik
+
+**Cloud-Welle:** der Schöpfer startete alle acht Karten (≈ 09:55); jede Bahn schob ihren ersten WIP bis 10:10 (`<zweig>-wip`: koerper-kern-1 10:04 · rollen-menge-1 10:10 · leser-rest-1 10:08 · saaten-sitzung-1 10:04 · zeit-sprung-1 10:05 · gelaende-kern-1 10:05 · gegenstelle-1 10:07 · leser-mensch-1 09:57). Die acht Karten sind verbraucht (dismiss_task: „no longer pending“). NEUNTE Karte liegt vor, noch nicht gestartet: **landmarken-9 Kopf 15** (task_cc9f9c8c, Zweig `landmarken-9-15`, Auftrag im Briefkasten `cloud-post/landmarken-9.md`, koordination 1d00865b) — nach ihrem ersten Schub zurückziehen.
+
+**Bündel heil-18 FIEL (10:00, Lauf 46610408093 abgebrochen, Kette per TaskStop gehalten, kein Stempel):** drei Jobs rot an EINER Wurzel — „KERN-PFLICHT verletzt: phyto:__mass (zypresse) ist unlesbar“ (`stamm/studio-gestalt.js:468` `_foundryGruppenHoehe`). Täter: landmarken-9 Kopf 14 bbca45557bcd3346955a9e9662dfcaa6062827e7 (auf main 92425427, `[skip ci]`, nie eine eigene Batterie). Radeon-Probe bestätigt: stadt-voll 8 von 11 Streu-Regionen „Scheibe offen“ nach 3 958 Takten. Lehre: Merk-Karte `buendel-weltboot-vor-schub`.
+
+**Bündel heil-19** — Kopf `13b049ea8a80230b5784e72f2772ad5b148597fd` auf main c14ec95b: muehle-wind-1 Kopf 2 · landmarken-9-12 · -13 · eis-schnee-2 · takt-schirm-1 · **decke-eine-zahl 1** (`9c294306f1a00bc922a349fb2beff19bfa1f07c4`: Zeilen-Decke EINE Zahl in `spec/stamm/ratsche.json`, 6000 → 9000). Start-Skript `P/heil19/los.sh` (Hintergrund): Format + Lint grün, Statik läuft im neuen Baum `C:/Users/micha/AnazhRealm-statik-2` (geteilter Klon, node_modules als Junction), danach Schub `buendel-heil-19` + Kette fw7 (Log `P/heil19/kette.log`, Satz `P/heil19/satz.txt`, Stempel `w28-buendel-heil-19`). Nach dem Schub: Augen-Runde am Kopf (`A/auge-kopf.sh 13b049ea… P/auge/runde19.cjs P/auge/heil19 stadt-voll` unter gpu-lauf.sh, Baum auge-main) — steht die Welt nicht, Kette halten.
+
+**Radeon-Kette mw0112** (abgekoppelt, PID in `P/kette0112/pid.txt`, Ende 2.12. 08:30): 324 Stationen mit Tafel-Zeile „gleich“ aus 554 Sprossen ohne Urteil, ≈ 6,3 min je Station, reicht für ≈ 214; erste Akte erleben.bild.ferne#2 ROT „Leser fehlt“ (pm a8fa6792). 230 Sprossen ohne Tafel-Zeile oder mit „fehlt“ sind Stations-Arbeit der Bahnen. Blatt am Ende: `bericht/3011-mess-blatt/tag-radeon-0112.txt`.
+
+**Geräte:** OMEN nahm 09:30 die fünf Hand-Läufe am c14ec95b (same.preis.ausdauer#1 · leben.oeko.vielfalt#1 · leben.tiere.masse#1 · energie#2 · gleichheit#1) — noch keine Buchungs-Meldung. GTX 1050: mp-folge-3 noch ohne Kopf (WIP 54cca292 vom 30.11.).
+
+**Budget 10:10:** Woche alle Modelle 5 %, Fable 3 %; Kontext dieser Sitzung 83 %.
+
+**Nächste Züge:** (1) Statik heil-19 → Schub → Kette lesen · (2) Augen-Runde heil-19, Bilder an den Schöpfer (das Kontroll-Bein am main läuft: `P/auge/wald-main/`) · (3) je Stunde `stunde.sh`: Vorprüf-Köpfe der acht Bahnen sammeln, ab drei Köpfen EIN Bündel (Reihe am Körper-Kern: koerper-kern-1 → saaten-sitzung-1 → rollen-menge-1), vor jedem Schub welt-boot am Bündel-Kopf · (4) Stations-Kandidaten der Bahnen und die 15 `pm-station-*` wanden und setzen · (5) OMEN-Buchungen einholen, danach Stadt-Größe (24 Fronten → 95 Sprossen) als OMEN-Bahn.
+
 ### KONTO 23 · NACHTRAG 1.12. 09:55 — Cloud-Welle vorgelegt, Bündel heil-18 in der Batterie, Wald-Frage offen
 
 **Cloud-Welle 1.12. — acht KARTEN liegen vor (noch NICHT gestartet; jede startet erst mit dem Klick des Schöpfers; sein Wort 09:53: „kannst sie alle vorschlagen und ichs starte sie“).** Briefe: `cloud-post/<zweig>.md` (koordination 84b6bdee), Übersicht `bericht/0112-welle/UEBERSICHT.txt`. Sobald der ERSTE Schub einer Bahn steht: ihre Karte per `dismiss_task` zurückziehen.
