@@ -50,16 +50,24 @@ function ciBlick(sha) {
 }
 
 // Post in den Briefkasten der Bahn (cloud-post/<bahn>.md im Zweig koordination) — ein Abschnitt, per Plumbing
-function post(bahn, titel, rumpf) {
-    const kopf = "\n\n## " + tag() + " " + uhr() + " — Automat: " + titel + "\n\n" + rumpf.trim() + "\n";
+function post(bahn, titel, rumpf, wer = "Automat") {
+    const kopf = "\n\n## " + tag() + " " + uhr() + " — " + wer + ": " + titel + "\n\n" + rumpf.trim() + "\n";
     if (TROCKEN) { console.log("  [trocken] POST an " + bahn + ": " + titel + "\n" + rumpf.trim().split("\n").map((x) => "    " + x.slice(0, 200)).join("\n")); return true; }
     try { git(["fetch", "-q", "origin", "koordination"]); } catch { /* der nächste Umlauf holt nach */ }
-    let alt = "";
-    try { alt = git(["show", "origin/koordination:cloud-post/" + bahn + ".md"]) + "\n"; } catch { alt = "# Briefkasten " + bahn + "\n"; }
-    const f = D + "/post/" + bahn + ".md", b = D + "/post/" + bahn + ".betreff";
-    fs.writeFileSync(f, alt.replace(/\s+$/, "") + kopf);
-    fs.writeFileSync(b, "Automat " + uhr() + ": " + bahn + " — " + titel.slice(0, 110) + "\n");
-    const r = lauf("node", [A + "/wz/ko-dateien.cjs", b, f + "=cloud-post/" + bahn + ".md"], 90000);
+    // 1.12. 16:08: NEUESTES OBEN (so liest die Bahn, so schreibt die GPU-Probe), und ein nummerierter Kopf-Zweig (landmarken-9-17)
+    // bekommt die Post AUCH im Briefkasten seiner Bahn (landmarken-9.md), den die Sitzung im Wartezimmer liest.
+    const ziele = [bahn], basis = bahn.replace(/-\d+$/, "");
+    if (basis !== bahn) { try { git(["cat-file", "-e", "origin/koordination:cloud-post/" + basis + ".md"]); ziele.push(basis); } catch { /* kein Bahn-Briefkasten */ } }
+    const paare = [], b = D + "/post/" + bahn + ".betreff";
+    for (const z of ziele) {
+        let alt = "";
+        try { alt = git(["show", "origin/koordination:cloud-post/" + z + ".md"]) + "\n"; } catch { alt = "# Briefkasten " + z + "\n"; }
+        const f = D + "/post/" + z + ".md", m = /^# [^\n]*\n/.exec(alt);
+        fs.writeFileSync(f, m ? m[0] + kopf.replace(/^\n+/, "\n") + "\n" + alt.slice(m[0].length).replace(/^\n+/, "") : kopf.replace(/^\n+/, "") + "\n" + alt);
+        paare.push(f + "=cloud-post/" + z + ".md");
+    }
+    fs.writeFileSync(b, wer + " " + uhr() + ": " + bahn + " — " + titel.slice(0, 110) + "\n");
+    const r = lauf("node", [A + "/wz/ko-dateien.cjs", b, ...paare], 90000);
     const ok = /GEBUCHT/.test(r.aus);
     if (!ok) melde("POST SCHEITERT", bahn, r.aus.trim().split("\n").pop().slice(0, 160));
     return ok;
@@ -111,6 +119,36 @@ function ankunft(z, bahn, sha, main) {
     melde("ANKUNFT", bahn, "Kopf", n, sha.slice(0, 10), "· Wände grün ·", dateien.length, "Dateien,", bilder.length, "Bilder ·", betreff.replace(/^Vorprüfung \S+ \d+ \([^)]*\): /, "").slice(0, 150));
 }
 
+// DER VOR-RICHTER (1.12., Wort des Schöpfers 15:37; Fach 1 „jeder Vorprüf-Kopf zuerst an den Vor-Richter, gestempelt wird nur Grünes“):
+// `vor-richter.sh <bahn> <kopf40>` fährt den Stations-Kandidaten des Kopfs an der Radeon, bucht nie. Exit 0 grün · 1 rot · 2 kein
+// Kandidat · 3 Werkzeug. ROT hält den Stempel; ohne Kandidat wird gestempelt, der Anspruch zählt aber nicht als Sprosse.
+const VR = D + "/vor-richter.sh";
+const vrKinder = new Map(); // sha → ChildProcess des Vor-Richters
+function starteVorRichter(z, sha) {
+    const k = z.koepfe[sha];
+    if (TROCKEN || !fs.existsSync(VR)) { k.vr = "ohne-werkzeug"; return; }
+    fs.mkdirSync(D + "/vr", { recursive: true });
+    const log = D + "/vr/" + k.bahn + "-" + sha.slice(0, 10) + ".log";
+    k.vr = "läuft";
+    const kind = cp.spawn(BASH, ["-c", 'bash "$0" "$@" >> "$KETTEN_LOG" 2>&1', VR, k.bahn, sha], { cwd: R, stdio: "ignore", env: { ...process.env, MSYS_NO_PATHCONV: "1", KETTEN_LOG: log }, windowsHide: true });
+    vrKinder.set(sha, kind);
+    melde("VOR-RICHTER START", k.bahn, "Kopf", k.n, sha.slice(0, 10));
+    kind.on("exit", (rc) => {
+        vrKinder.delete(sha);
+        const z2 = lies(), k2 = z2.koepfe[sha]; if (!k2) return;
+        let zeilen = []; try { zeilen = fs.readFileSync(log, "utf8").split("\n").filter((x) => /^VOR-RICHTER /.test(x)).slice(-12); } catch { /* ohne Log */ }
+        k2.vr = rc === 0 ? "grün" : rc === 1 ? "rot" : rc === 2 ? "ohne-kandidat" : "fehler"; k2.vrZeilen = zeilen;
+        if (rc === 1) { beende(sha); if (k2.kette !== "gestempelt") k2.kette = "vr-rot"; }
+        schreib(z2);
+        melde("VOR-RICHTER " + k2.vr.toUpperCase(), k2.bahn, "Kopf", k2.n, sha.slice(0, 10), "—", zeilen.slice(0, 3).join(" | ").slice(0, 300));
+        const tafel = zeilen.length ? "```\n" + zeilen.join("\n") + "\n```\n" : "(keine Urteils-Zeile im Log)\n";
+        if (rc === 0) post(k2.bahn, "Vor-Richter GRÜN an Kopf " + k2.n + " (" + sha.slice(0, 8) + ") — eure Station liest an der Radeon grün", tafel + "Der Anspruch steht. Gebucht wird nach Landung + Setzen an der GTX 1060.");
+        else if (rc === 1) post(k2.bahn, "Vor-Richter ROT an Kopf " + k2.n + " (" + sha.slice(0, 8) + ") — kein Stempel, Auftrag Kopf " + (+k2.n + 1), tafel + "Die Station eurer Sprosse liest an der ECHTEN GPU rot. Die rote Zeile ist die Spur zur Wurzel: heilt am Gesetz, nie an der Station oder am Soll. Fahrt vor dem nächsten Vorprüf-Kopf die eigene Linse am WIP mit `[gpu-probe: …]` (alle.md 15:52).");
+        else if (rc === 2) post(k2.bahn, "Kein Stations-Urteil an Kopf " + k2.n + " (" + sha.slice(0, 8) + ") — der Anspruch zählt noch nicht als Sprosse", tafel + "Der Kopf wird bei grüner Batterie gestempelt. Eine Sprosse bucht aber nur über eine Station: legt den Kandidaten als Diff gegen den Zweig `punkte-maschine` unter `cloud-post/" + k2.bahn.replace(/-\d+$/, "") + "-station/` (+ BEGRUENDUNG.txt) in den nächsten Kopf.");
+        else post(k2.bahn, "Vor-Richter an Kopf " + k2.n + " (" + sha.slice(0, 8) + ") ohne Urteil — Werkzeug-Fehler, der Koordinator fährt nach", tafel);
+    });
+}
+
 function starteKette(z, sha, remote) {
     const k = z.koepfe[sha];
     const b = ciBlick(sha);
@@ -126,8 +164,9 @@ function starteKette(z, sha, remote) {
     k.stempel = name; k.kette = "läuft";
     if (TROCKEN) { console.log("  [trocken] KETTE " + k.bahn + " " + sha.slice(0, 10) + " Lauf " + b.lauf + " Stempel " + name + "\n    Satz: " + satzText.slice(0, 200)); return; }
     const log = D + "/ketten/" + k.bahn + "-" + sha.slice(0, 10) + ".log";
-    const fd = fs.openSync(log, "a");
-    const kind = cp.spawn(BASH, [D + "/kette.sh", k.bahn, sha, b.lauf, name, satz], { cwd: R, stdio: ["ignore", fd, fd], env: { ...process.env, MSYS_NO_PATHCONV: "1" }, windowsHide: true });
+    // 1.12. 15:47: ein vererbter Datei-Griff kam in der MSYS-Schale tot an (Log 0 Byte, `| cut` fiel, Exit 4 am GRÜNEN Kopf leser-rest-1) —
+    // die Schale öffnet ihr Log jetzt selbst.
+    const kind = cp.spawn(BASH, ["-c", 'bash "$0" "$@" >> "$KETTEN_LOG" 2>&1', D + "/kette.sh", k.bahn, sha, b.lauf, name, satz], { cwd: R, stdio: "ignore", env: { ...process.env, MSYS_NO_PATHCONV: "1", KETTEN_LOG: log }, windowsHide: true });
     k.pid = kind.pid; kinder.set(sha, kind);
     kind.on("exit", (rc) => {
         const z2 = lies(), k2 = z2.koepfe[sha]; if (!k2 || k2.kette === "überholt") return;
@@ -169,14 +208,19 @@ function umlauf() {
     }
     for (const [sha, k] of Object.entries(z.koepfe)) {
         try {
-            if (k.kette === "bereit") starteKette(z, sha, remote);
-            if (k.kette === "läuft" && !TROCKEN && !kinder.has(sha) && !k.waise) { k.waise = true; melde("KETTE OHNE KIND", k.bahn, sha.slice(0, 10), "— der Automat wurde neu gestartet; Kette von Hand prüfen oder --frei"); }
+            // nach einem Neustart des Automaten fährt die Kette eines offenen Kopfs neu an (sie wartet nur und stempelt, ein zweiter Start schadet nicht)
+            if (k.kette === "läuft" && !TROCKEN && !kinder.has(sha)) { melde("KETTE NEU", k.bahn, sha.slice(0, 10), "— Automat neu gestartet, die Kette fährt wieder an"); k.kette = "bereit"; }
+            if (k.vr === "läuft" && !vrKinder.has(sha)) delete k.vr; // der Vor-Richter starb mit dem alten Automaten
+            if (k.kette === "bereit" && k.vr === undefined) starteVorRichter(z, sha);
+            if (k.kette === "bereit" && k.vr !== "läuft") starteKette(z, sha, remote); // gestempelt wird erst mit dem Urteil des Vor-Richters
             if (k.kette === "läuft" || k.kette === "halt" || k.kette === "prüft") rotLesen(z, sha);
         } catch (e) { melde("FEHLER", k.bahn, String(e.message).split("\n")[0].slice(0, 160)); }
     }
     schreib(z);
 }
 
+// Hand-Post des Koordinators über denselben Weg (neuestes oben, Kopf-Zweig → Bahn-Briefkasten): node ankunft.cjs --post <bahn> "<titel>" <rumpf-datei>
+if (arg[0] === "--post") { const ok = post(arg[1], arg[2], fs.readFileSync(arg[3], "utf8"), "Koordinator"); console.log(ok ? "POST GEBUCHT " + arg[1] + " " + uhr() : "POST SCHEITERT"); process.exit(ok ? 0 : 1); }
 if (arg[0] === "--frei") { const z = lies(), k = z.koepfe[arg[1]]; if (!k) { console.log("unbekannter Kopf"); process.exit(1); } k.kette = "bereit"; delete k.waise; schreib(z); console.log("frei: " + k.bahn + " " + arg[1].slice(0, 10)); process.exit(0); }
 umlauf();
 if (!TROCKEN && !SAAT) { console.log("AUTOMAT läuft seit " + uhr() + " · Umlauf alle 240 s"); setInterval(() => { try { umlauf(); } catch (e) { melde("FEHLER umlauf", String(e.message).split("\n")[0].slice(0, 160)); } }, 240000); }
