@@ -1523,9 +1523,10 @@ class AnazhRealm_siedlung_ort {
                 return null;
             }
         }
-        // DAS JAHR DES AKTS (siedlung.K4, „dorf 7 300 jahr 1560", `spawn_village` mit Jahr): es wählt die Epoche seiner
-        // Zeitachse (fachwerk `epocheImJahr`) — der Ort steht am Ende ihrer Spanne, die Zahl ist die Größe seiner Gegenwart
-        if (Number.isFinite(o.jahr)) o.epoche = AnazhRealm.Gesetz("fachwerk:epocheImJahr")(o.jahr);
+        // DAS JAHR DES AKTS (siedlung.K4, „dorf 7 300 jahr 1560", `spawn_village` mit Jahr): es wählt die Epoche, deren Technik
+        // der Stand der Saat in diesem Jahr trägt (fachwerk `epocheImJahr`, TECHNIK `jahre`), und reist im Auftrag — der Plan schneidet
+        // seine Chronik am Jahr (DORF `DP.jahr`) und meldet die Ankunft je Technik am Ort (`technik.jahre`); die Zahl ist die Größe seiner Gegenwart
+        if (Number.isFinite(o.jahr)) o.epoche = AnazhRealm.Gesetz("fachwerk:epocheImJahr")(o.jahr, seed);
         // eine verlangte Epoche ohne Zahl nimmt die Größe ihrer Klasse (fachwerk DORF, EPOCHEN.groesse), nie die des Dorfs
         if (o.nHAusGesetz && nH === undefined && !o.epoche) {
             const SG = AnazhRealm._siedlungGesetz();
@@ -1545,7 +1546,14 @@ class AnazhRealm_siedlung_ort {
         const stadt = SF && nH > SF.voll ? nH : undefined;
         const kachel = stadt ? { samen: seed, nH: stadt, i: 0, k: 0 } : undefined;
         if (stadt) nH = AnazhRealm.Gesetz("fachwerk:viertelWort")(seed, stadt, 0, 0, o.epoche).nH;
-        const dp = { seed, nH, epoche: o.epoche, budget: o.budget, ...(kachel ? { kachel } : null) };
+        const dp = {
+            seed,
+            nH,
+            epoche: o.epoche,
+            budget: o.budget,
+            ...(Number.isFinite(o.jahr) ? { jahr: o.jahr } : null),
+            ...(kachel ? { kachel } : null),
+        };
         return this._foundryRequestSettlement(dp).then(async (plan) => {
             if (this._dorfWeltGing(welt, "Export")) return null;
             if (!plan) {
