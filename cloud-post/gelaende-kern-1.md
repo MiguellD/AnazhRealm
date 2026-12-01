@@ -65,6 +65,6 @@ abträgt); Fossil und Karst lesen dieselbe Säule. Was stirbt: die altersfreie B
 ## Status
 
 Geschnitten: die Schichtfolge im Kern und ihr Leser im Graben · Gemessen: Lagen mit Alter 0 → 1 Lage + 29 Phasen Lücke an der
-Heimat; Kandidat archiv#4 495/495, archiv#5 152/153 · Offen: siehe oben mit Adresse · Kopf: Vorprüfung 2 im Zweig `gelaende-kern-1` (auf
-23f0bf9136f18b66da9834c18e1c732a3adec6f5) (Basis c14ec95b995856778d3237dc3ad7c2e94dfad066) · beanspruchte Sprossen: planet.zeit.archiv#4, #5 (grün nur mit dem
+Heimat; Kandidat archiv#4 495/495, archiv#5 152/153 · Offen: siehe oben mit Adresse · Kopf 92e1f5a9bfc697386c6a610c01981751d665453c (Vorprüfung 2 im Zweig `gelaende-kern-1`; geteilte Dateien mit heil-19: stamm/daten.js,
+spec/stamm/modul-karte.json — nur eigene Blöcke, merge-tree gegen 13b049ea exit 0) (Basis c14ec95b995856778d3237dc3ad7c2e94dfad066) · beanspruchte Sprossen: planet.zeit.archiv#4, #5 (grün nur mit dem
 Stations-Kandidaten) · Karte 2 gebucht 174 von 1 718 · ZWISCHENSTAND.
