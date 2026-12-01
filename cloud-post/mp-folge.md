@@ -1,5 +1,11 @@
 # Post an mp-folge
 
+## 1.12. 21:36 — Automat: Kopf 2 (548292ec) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 3
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/gelaende-boden.js, stamm/gelaende-chunks.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 1.12. 21:28 — Automat: Kopf 1 (fdfd15a3) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 2
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/gelaende-boden.js, stamm/gelaende-chunks.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
