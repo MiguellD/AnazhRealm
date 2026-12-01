@@ -46,7 +46,7 @@ class AnazhRealm_koerper_leib {
             // Achsen — gehäuft um die Mitte wie die Größen einer Menge, nie über den Rand (bis mensch.K4 0,195–0,235 gleich verteilt,
             // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
             kh: 0.215 * (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
-            skinTone: g.pick("skin", Object.keys(core.SKIN_TONES)),
+            skinTone: this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2")),
             hairColor: g.pick("hair", natur),
             topColor: g.pick("top", Object.keys(core.CLOTH_COLORS)),
             bottomColor: g.pick("bottom", Object.keys(core.CLOTH_COLORS)),
@@ -82,11 +82,42 @@ class AnazhRealm_koerper_leib {
     }
     // DIE JAHRE EINES MENSCHEN (koerper `epochenAlter`) aus dem Strom „alter" seines Genoms g und seiner Epoche — die EINE Rechnung,
     // die sein Genom (`_rollHumanoidGenome`) und seine Rolle (`_bewohnerListe`: das Kind) lesen
+    // Nennt die Herkunft kein Jahr (ohne Epoche, oder `{ breite }` allein: ein Mensch ohne Siedlung), trägt sein Samen es (koerper
+    // `epochenAlter`, der Strom „epoche“); ein genanntes Feld `jahr` ohne Zahl bricht laut (die Siedlung reicht `plan.jahr`).
     _bewohnerJahre(g, epoche) {
         const core = window.__koerperCore;
         const E = epoche || {};
+        if (!("jahr" in E))
+            return core.epochenAlter(undefined, g.axis("alter"), undefined, undefined, g.axis("epoche"));
         if (E.gestalt != null) return core.epochenAlter(E.jahr, (E.gestalt + 0.5) / E.von);
         return core.epochenAlter(E.jahr, g.axis("alter"), E.rang, E.n);
+    }
+    // DIE HAUT FOLGT DER SONNE DER HERKUNFT (saaten-sitzung, Karte 2 mensch.kopplung.leib#2): der Hautton eines Menschen ist der Ort
+    // seiner Herkunft unter der UV-Last seiner Breite φ, nicht ein Wurf aus der Palette. UV(φ) = cos(φ)^H.uvExp relativ zum Äquator
+    // (Jablonski & Chaplin 2000, J Hum Evol 39:57 — die jährliche UVMED fällt von 1 am Äquator auf ≈ 0,5 bei 40° und ≈ 0,2 bei 60°;
+    // Hautreflexion gegen UVMED r = −0,93) legt die Mitte auf die Töne der Palette, geordnet nach ihrer Helligkeit (die Palette selbst,
+    // koerper SKIN_TONES — kein Zahlensatz daneben); die Streuung im Volk H.sigma Stufen (Relethford 1997, Am J Phys Anthropol 104:449
+    // — innerhalb eines Volks ≈ 3 Einheiten Reflexion gegen ≈ 45 zwischen den Völkern: 0,067 der Spanne × 7 Stufen). u1, u2: die Ströme
+    // „skin“ und „haut2“ des Genoms (Box-Muller). Leser: `_rollHumanoidGenome` (jedes Genom: Bewohner, Gestalten, Gäste).
+    _hautTon(TONE, breite, u1, u2) {
+        if (!Number.isFinite(breite)) throw new Error("HAUT: die Herkunft ohne Breite (fail-closed)");
+        const H = { uvExp: 2.5, sigma: 0.47 }; // HAUT: der Exponent der UV-Last über die Breite · die Streuung im Volk (Stufen)
+        const hell = (k) => {
+            const c = TONE[k].hex;
+            return 0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255);
+        };
+        const reihe = Object.keys(TONE).sort((a, b) => hell(b) - hell(a));
+        const uv = Math.pow(Math.max(0, Math.cos(breite)), H.uvExp);
+        const z = Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u1))) * Math.cos(2 * Math.PI * u2);
+        const i = Math.round(uv * (reihe.length - 1) + H.sigma * z);
+        return reihe[Math.max(0, Math.min(reihe.length - 1, i))];
+    }
+    // DIE BREITE DER HERKUNFT (rad): die Epoche nennt sie (`breite`, die Probe einer fremden Planeten-Saat am Anker ihres Planeten), sonst
+    // ist es die Breite dieser Welt — derselbe Leser wie die Sonne (`_sonnenBahn`: der Anker des Planeten, bis er antwortet der Ort der
+    // Bühne). Ein Mensch dieser Welt steht unter ihrer Sonne.
+    _herkunftBreite(epoche) {
+        if (epoche && epoche.breite !== undefined) return epoche.breite;
+        return this._sonnenAnker ? this._sonnenAnker.breite : __weltLicht.BUEHNE_BAHN.breite;
     }
     // Genom→Dial-Brücke: der EINE Bau-Pfad ist bauMensch(dials); die Brücke invertiert die
     // KOERPER_DIAL_MAP-Zeilen (EINE Quelle, kein zweiter Zahlensatz). height = kh/PLAYER-Einheit; die Paletten-Schlüssel des
@@ -2892,7 +2923,13 @@ class AnazhRealm_koerper_leib {
                     jointRole = "wirbel";
                     jointAxis = "y";
                     phase = chainIdx.get(movIdx) * 0.9;
-                } else if (isCyl && longAxis !== connAxis && mf.lowAnchor > 0.4) {
+                } else if (
+                    isCyl &&
+                    longAxis !== connAxis &&
+                    // das Flügelkreuz (ein Speichen-Rad mit Segeln, energie#2) ist ein Rad, wie hoch es sitzt — der Galerieholländer
+                    // trägt es auf 22,5 m; sonst rollt nur das tiefe Rad (der Wagen)
+                    (mf.lowAnchor > 0.4 || (parts[movIdx] && parts[movIdx].segel === true))
+                ) {
                     jointRole = "rad";
                     // Das Rad rollt um seine ZYLINDER-EIGEN-Achse (_cylinderWorldAxis), NICHT um die Verbindungs-
                     // Richtung — die ist am Wagen die Fahrt-Richtung (das Rad drehte wie ein Propeller).
@@ -3256,9 +3293,10 @@ class AnazhRealm_koerper_leib {
             if (r.joint) {
                 // C1 — die Gelenk-Rollen (Verbindungs-Vorrang)
                 if (r.role === "rad") {
-                    // das Rad ROLLT: mit Fahrt ∝ walkPhase, im Idle (Architektur:
-                    // Mühle/Wasserrad) eine ruhige Dauer-Drehung.
-                    applyJoint(c, b, r, moving ? walkPhase * 1.6 : t * 0.7);
+                    // das Rad dreht NUR mit seinem Trieb: die Fahrt rollt es ∝ walkPhase (steht der Leib, hält es seinen Winkel), die
+                    // Architektur reicht den Winkel ihres Triebs aus Wind oder Abfluss (`_muehleWinkel`, tickArchitectures). Bis
+                    // energie#2 drehte jedes ruhende Rad im Leerlauf t·0,7 — das Kreuz der Mühle in der Flaute wie im Sturm.
+                    applyJoint(c, b, r, walkPhase * 1.6);
                     // V18.491.120 — Lab hub.rotation.y = car.steer. Roll is typically x/z; compose yaw on Y from captured base.
                     if (r.front && Number.isFinite(steerYaw) && r.axis !== "y") {
                         c.rotation.y = b.ry + steerYaw;

@@ -1796,7 +1796,15 @@
     // DAS ALTER EINES MENSCHEN (Jahre) aus seiner Epoche und einem Strom u (0…1): ohne Rang das Quantil der Pyramide (die Gestalten
     // einer Siedlung: geschichtet); mit Rang im Haushalt (`rang` 0 … n − 1) die erste Person erwachsen, die übrigen Kinder mit dem
     // Anteil, der den der Siedlung hält (K · n ÷ (n − 1), höchstens `kinderMax`)
-    function epochenAlter(jahr, u, rang, n) {
+    // DAS JAHR AUS DER SAAT (saaten-sitzung, Karte 2 mensch.kopplung.leib#2): nennt der Rufer keine Epoche (ein Mensch ohne Siedlung — die
+    // Probe einer fremden Planeten-Saat, „q:Haus:Person“), trägt sein Samen sie selbst: `uJahr` (der Strom „epoche“ des Genoms) legt das
+    // Jahr auf die Zeitachse der Tafel (`pyramide`, 1300 → 2000) — eine Funktion der Saat, gleich auf jedem Peer. Eine Epoche, die genannt
+    // ist und kein Jahr trägt, und ein Rufer ohne beides brechen weiter laut (alterPyramide, fail-closed). Bis hier warf jeder Ruf ohne
+    // Epoche: 200 von 200 Saaten der Station (GTX 197 von 200, c14ec95b).
+    function epochenAlter(jahr, u, rang, n, uJahr) {
+        var P0 = ALTER_GESETZ.pyramide;
+        if (jahr === undefined && typeof uJahr === "number" && uJahr >= 0 && uJahr < 1)
+            jahr = P0[0].jahr + uJahr * (P0[P0.length - 1].jahr - P0[0].jahr);
         var A = ALTER_GESETZ, W = alterPyramide(jahr);
         if (rang == null) return _alterQuantil(W, u, A.gehtJ, A.maxJ);
         if (rang === 0 || !(n > 1)) return _alterQuantil(W, u, A.erwachsenJ, A.maxJ);
@@ -7509,6 +7517,40 @@
         bestandFassen(S, h);
         return n;
     }
+    // ── DER MEHLBODEN DER MÜHLE (Meisterkarte 2 mensch.wirtschaft.energie#2, rein additiv): das Mehl ist eine Ware des Bestands —
+    //    ein HALTER art „scheune" mit der Ware „mehl" (die Einheit das Kilogramm), kein zweiter Vorrat. Zwei Wege, sonst keiner:
+    //    DAS MAHL — die Leute des Orts (`esser`) essen in den Stunden des Mittags des Gesetzes `MEHL_GESETZ.kgJeKopfTag` (der
+    //    Verbrauch des Halters, `bestandAm`, wie an der Scheune); DER MAHLGANG — die Mühle gibt, was sie mahlt (`mehlKgH`: fachwerk
+    //    `muehleTrieb` aus dem Wind oder dem Abfluss am Ort, der Wirt reicht es), nur, was der Boden fasst (`bestandGib` in ganzen
+    //    kg; den Rest unter einem kg trägt `gemahlen`). Band: ~150 kg Getreide je Kopf und Jahr der vorindustriellen Kost, das
+    //    sind 0,4 kg Mehl am Tag; der Boden der Mühle fasst 2 t. Leser: der Wirt (`_mehlImOrt`) und gate:koerper-kern MÜHLE.
+    var MEHL_GESETZ = Object.freeze({ kgJeKopfTag: 0.4, lagerKg: 2000, startAnteil: 0.5 });
+    function mehlbodenEsser(H, esser) {
+        var M = TAGES_GESETZ.mittag;
+        H.esser = Math.max(0, esser || 0);
+        H.rate = (H.esser * MEHL_GESETZ.kgJeKopfTag) / (M[1] - M[0]);
+        return H;
+    }
+    function mehlbodenHalter(h, esser) {
+        var H = scheuneHalter("mehl", h, 0, 0);
+        H.cap = MEHL_GESETZ.lagerKg;
+        H.n.mehl = H.cap * MEHL_GESETZ.startAnteil;
+        H.gemahlen = 0;
+        return mehlbodenEsser(H, esser);
+    }
+    // DER MAHLGANG BIS ZUR STUNDE h: erst das Mahl bis h (`bestandFassen`, mit den Essern seiner Uhr), dann gibt die Mühle, was
+    // sie seit der Uhr des Bodens mit `mehlKgH` mahlte; der volle Boden nimmt nichts (der Mahlgang ruht). Ab h essen `esser`
+    // Köpfe (ohne: dieselben). Liefert die gegebenen kg.
+    function mehlbodenMahlen(H, h, mehlKgH, esser) {
+        if (!(h > H.h)) return 0;
+        var roh = (H.gemahlen || 0) + Math.max(0, mehlKgH || 0) * (h - H.h);
+        bestandFassen(H, h);
+        var g = bestandGib(H, "mehl", roh, h);
+        H.her += g;
+        H.gemahlen = g < Math.floor(roh) ? 0 : roh - g;
+        if (esser != null && esser !== H.esser) mehlbodenEsser(H, esser);
+        return g;
+    }
     // ── DIE STOFFSTROM-KETTE (Meisterkarte 2 mensch.wirtschaft.stoffstrom#1, rein additiv): Erz → Barren → Werkzeug, die Ware
     //    hat eine Herkunft. Je Ort EINE Halde am Abbau (kg Erz: `haldeTage` Tage der Arbeit seiner Öfen, ein Wurf aus dem Samen
     //    des Orts), je Schmiede ihr Werk als OFEN — ein Halter des Bestands mit der Ware Eisen, der nichts aus dem Nichts herstellt
@@ -12562,6 +12604,10 @@
         bestandZiel: bestandZiel,
         scheuneHalter: scheuneHalter,
         scheuneFassen: scheuneFassen,
+        // mensch.wirtschaft.energie#2 — DER MEHLBODEN DER MÜHLE (Leser: _mehlImOrt)
+        MEHL_GESETZ: MEHL_GESETZ,
+        mehlbodenHalter: mehlbodenHalter,
+        mehlbodenMahlen: mehlbodenMahlen,
         // mensch.wirtschaft.stoffstrom#1 — DIE STOFFSTROM-KETTE (Erz → Barren → Werkzeug; Leser: _stoffstromAnlegen, _stoffstromFassen, _stoffstromZensus)
         stoffstromHalter: stoffstromHalter,
         stoffstromFassen: stoffstromFassen,

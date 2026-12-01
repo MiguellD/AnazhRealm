@@ -2762,6 +2762,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_nebenFaeden",
         "_planetFadenStand", // der Planet-Faden (Reise): ohne Stand der Welt, er merkt Plan und Scheiben je Samen
         "_planetAnkerJe", // der Anker je Samen (`_planetAnker`): eine reine Funktion des Samens, das zweite Boot liest ihn
+        "_schichtfolgeJe", // die Schichtfolge je Ort (`_schichtfolgeDerWelt`): eine reine Funktion von Samen, Lage und Zeit
         "_quelle",
         "_bodenFaden",
         "_hydroWelt",

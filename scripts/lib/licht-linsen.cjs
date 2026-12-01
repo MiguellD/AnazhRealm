@@ -1166,6 +1166,216 @@ function tafelGanzSelbsttest() {
     return fehl;
 }
 
+// DAS PHOTOMETER DES AUSGABE-PFADS (leser-rest-1, die EINE Umkehr der Tonkurve — jede Linse, die ein Pixel in Licht zurückliest,
+// liest sie): ein Pixel der Ausgabe (sRGB linear, je Kanal) → die Farbe der Szene vor der Kurve (× k) → ÷ k × `EINHEIT_LX` =
+// cd/m². `tonKurve` (welt-licht.js) Schritt für Schritt zurück, an ihren Zahlen (`BELICHTUNG.schulter`, `.weiss`, die Stufen n
+// hinter dem Fuß): der Weg zu Weiß (der größte Kanal bleibt, sein Gewicht w liest sich aus ihm), die Schulter am größten Kanal,
+// der Fuß am kleinsten. Ein Kanal auf Bild-Weiß (Byte 255) trägt kein Maß: NaN, nie geklemmt. Bis hier stand die Umkehr zweimal
+// (die Tag-Achse am Grau der Luma, ohne Stufen und Weg zu Weiß; der Kontakt-Schatten auf 0,9995 geklemmt) und kein Leser trug
+// je ein Pixel in cd/m² (0 von 8 Aufnahmen der Licht-Linsen).
+function photometer(WL, k, n = 0) {
+    const B = WL.BELICHTUNG;
+    const S = B.schulter;
+    const d = 1 - S;
+    const [mal, teil] = [2 ** n, 2 ** -n];
+    const decke = ((254.5 / 255 + 0.055) / 1.055) ** 2.4;
+    const zurueck = (r, g, b) => {
+        const hi = Math.max(r, g, b);
+        if (!(hi < decke)) return null;
+        const p = hi >= S ? S - d + (d * d) / (1 - hi) : hi;
+        if (p > 1) {
+            const s = Math.log2(p) / B.weiss.stufen;
+            const w = B.weiss.kappe * (1 - 2 ** -(s * s));
+            [r, g, b] = [(r - w * hi) / (1 - w), (g - w * hi) / (1 - w), (b - w * hi) / (1 - w)];
+        }
+        const f = hi > 0 ? p / hi : 1;
+        const y = Math.max(0, Math.min(r, g, b) * f * teil);
+        const x = y < 0.04 ? Math.sqrt(y / 6.25) : y + 0.04;
+        const ab = (x < 0.08 ? x - 6.25 * x * x : 0.04) * mal;
+        return [r * f + ab, g * f + ab, b * f + ab];
+    };
+    // die Luma der Szene im Maß k · L (die Stufen der Tag-Achse), die Leuchtdichte in cd/m²
+    const szene = (r, g, b) => {
+        const c = zurueck(r, g, b);
+        return c ? 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] : NaN;
+    };
+    return { zurueck, szene, cd: (r, g, b) => (szene(r, g, b) / k) * WL.EINHEIT_LX };
+}
+// DER TAGESLICHT-QUOTIENT IM BILD (erleben.bild.flaeche#3, leser-rest-1): je Raum des Gesetzbuchs im Dach-Pool (eine Haus-Hülle;
+// der Boden ist die erste Fläche nach oben unter der Decke — der Strahl in die gebaute Welt, nie der Fuß der Hülle: am Dorf lag er
+// 5 m unter dem Boden des Raums —, die Decke höchstens 4,5 m darüber) die 18-%-Karte waagrecht in der Mitte auf der Arbeitsebene
+// (0,85 m über dem Boden), das Auge 0,75 m darüber senkrecht nach unten — OHNE Takt der Seite (er stellt die Kamera auf das Auge
+// des Spielers zurück: am Dorf las die Linse sonst 3 Räume als denselben Blick, 5 376 lx) — unter dem bedeckten Gesetz: OHNE die
+// Sonne (das Richtlicht 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Blende beim
+// Licht des Raums bestellt (k draußen × 0,25 ÷ Raum-Licht: die Karte in der Mitte der Kurve, das Photometer teilt k). Gelesen der
+// Median der 5 × 5 Pixel der Mitte durch das Photometer: E innen = π · L ÷ 0,18 — gegen E außen, den Himmel auf der waagrechten
+// Karte aus der EINEN Quelle der Beleuchtungsstärke (`_waagrechtIrradianz` bei Richtlicht 0; die Eichung der Tag-Achse liest dieselbe). Dazu je Raum die Zahl des
+// Gesetzbuchs (fachwerk `raumLicht`, D) und der Boden vor dem Haus (`raumBoden`, g). Danach das Licht der Stunde wieder ganz.
+function tageslichtQuotient(o = {}) {
+    return (async () => {
+        const [r, T] = [window.anazhRealm, window.THREE];
+        const st = r.state;
+        const { renderer: rend, camera: cam, scene: sc, directionalLight: dl } = st;
+        const WL = window.__weltLicht;
+        const lin = Array.from({ length: 256 }, (_, i) => srgbLin(i));
+        rend.setAnimationLoop(null);
+        window.__buehne({ uhr: o.uhr ?? 0.5 });
+        r._dachTakt();
+        const strahl = new T.Raycaster();
+        const boden = (d) => {
+            strahl.set(new T.Vector3(d.x, d.y - 0.3, d.z), new T.Vector3(0, -1, 0));
+            strahl.far = 6;
+            const h = strahl.intersectObjects(sc.children, true).find((t) => t.face && t.face.normal.y > 0.5);
+            return h ? h.point.y : NaN;
+        };
+        const P = (r._dachWahl && r._dachWahl.platz) || [];
+        const fuss = {};
+        for (const d of P) if (d.sonne) fuss[d.name] = boden(d);
+        const raeume = P.filter((d) => d.sonne && d.y - fuss[d.name] <= 4.5).slice(0, o.raeume || 4);
+        if (!raeume.length) return { fehler: `kein Raum des Gesetzbuchs im Dach-Pool (${P.length} Plätze)` };
+        const PU = st.postProcessingUniforms;
+        const [I0, bloom0, kam0] = [dl.intensity, PU ? PU.bloomStrength.value : null, cam.matrix.clone()];
+        const W = 480,
+            H = 270;
+        const karte = new T.Mesh(new T.PlaneGeometry(0.6, 0.6), new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1 }));
+        karte.rotation.x = -Math.PI / 2;
+        sc.add(karte);
+        const aus = { uhr: o.uhr ?? 0.5, himmelRaum: globalThis.__fachwerkCore.RAUM_LICHT.himmel, raeume: [] };
+        try {
+            if (PU) PU.bloomStrength.value = 0;
+            for (const d of raeume) {
+                const y0 = fuss[d.name];
+                karte.position.set(d.x, y0 + 0.85, d.z);
+                cam.position.set(d.x, y0 + 1.6, d.z);
+                cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
+                cam.updateMatrixWorld(true);
+                dl.intensity = 0;
+                r._raumSonneTakt(0, null, st.raumBoden || 0);
+                // die Blende des Auges im Raum bestellt bei der Welt (die EINE Tür `_blendeBestellen`, nie ein Schreiber hier)
+                const kFest = (rend.toneMappingExposure * 0.25) / Math.max(0.005, d.licht);
+                r._blendeBestellen({ k: kFest });
+                let u8;
+                try {
+                    u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
+                } finally {
+                    r._blendeBestellen(null);
+                }
+                const Ph = window.__photometer(WL, kFest, WL.tonStufen().n);
+                const L = [];
+                for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                    for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(Ph.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
+                L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
+                const innen = (Math.PI * L[12]) / 0.18;
+                // E außen aus der EINEN Quelle (`_waagrechtIrradianz`, Richtlicht hier 0 → der Himmel waagrecht), kein Griff in den Cache
+                const Ea = r._waagrechtIrradianz([0, 0, 0]);
+                const aussen = Ea ? luma709(Ea) * WL.EINHEIT_LX : NaN;
+                aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), hoehe: +(d.y - fuss[d.name]).toFixed(2), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
+                dl.intensity = I0;
+            }
+        } finally {
+            sc.remove(karte);
+            karte.geometry.dispose();
+            karte.material.dispose();
+            dl.intensity = I0;
+            if (PU) PU.bloomStrength.value = bloom0;
+            kam0.decompose(cam.position, cam.quaternion, cam.scale);
+            cam.updateMatrixWorld(true);
+            r._raumBlendeTakt();
+            r._himmelSprung = true;
+            r._applyDayNightToScene();
+        }
+        return aus;
+    })();
+}
+// DAS URTEIL DES TAGESLICHT-QUOTIENTEN (rein, flaeche#3): je Raum der Quotient im Bild gegen den mittleren Tageslicht-Quotienten
+// gleicher Öffnung, wie ihn die Praxis misst und rechnet — Littlefair 1988 (BRE IP 15/88; BR 209): ADF = Σ T · A_Öffnung · θ ÷
+// (A_Oberfläche · (1 − R²)) %, θ der Himmels-Winkel in Grad, frei 90° → 0,9 je m² Öffnung. Hier aus der Zahl des Gesetzbuchs
+// (fachwerk `raumLicht`: dieselben Öffnungen, Durchlass, Oberfläche und R, nur θ als `RAUM_LICHT.himmel`): D ÷ himmel × 0,9.
+// ROT über `TLQ_SOLL.abw` (±30 %), ohne Raum blind.
+const TLQ_SOLL = { abw: 0.3, theta: 0.9 };
+function tlqUrteil(m) {
+    if (!m || m.fehler || !m.raeume?.length) return { urteil: "ROT", befunde: [`TLQ blind: ${(m && m.fehler) || "kein Raum gemessen"}`], abwPct: NaN };
+    const befunde = [];
+    let abw = 0;
+    for (const z of m.raeume) {
+        const soll = (z.D / m.himmelRaum) * TLQ_SOLL.theta;
+        const a = z.tlq / soll - 1;
+        if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
+        if (!(Math.abs(a) <= TLQ_SOLL.abw))
+            befunde.push(`TLQ ${z.name}: im Bild ${(z.tlq * 100).toFixed(2)} % gegen gemessen ${(soll * 100).toFixed(2)} % (${a >= 0 ? "+" : ""}${(a * 100).toFixed(0)} %; Gesetz D ${(z.D * 100).toFixed(2)} %, Boden ${z.boden})`);
+    }
+    return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, abwPct: +(Math.abs(abw) * 100).toFixed(1) };
+}
+// der Selbsttest: das Bild auf dem Band GRÜN; das Gesetz ohne den Boden vor dem Haus (D allein, θ 0,5 statt 0,9: −44 %) ROT beim
+// Namen; der Leser ohne Raum (der Stand vor leser-rest-1) blind; ein Pixel auf Bild-Weiß (NaN) ROT
+function tlqSelbsttest() {
+    const raum = (tlq) => ({ himmelRaum: 0.5, raeume: [{ name: "haus@0,0#0", D: 0.02, boden: 0.6, innenLx: 1, aussenLx: 1, tlq }] });
+    return [
+        [tlqUrteil(raum(0.0365)).urteil, "GRUEN"],
+        [tlqUrteil(raum(0.02)).befunde.join(), "TLQ haus@0,0#0: im Bild 2.00 % gegen gemessen 3.60 % (-44 %; Gesetz D 2.00 %, Boden 0.6)"],
+        [tlqUrteil({ fehler: "kein Raum des Gesetzbuchs im Dach-Pool (0 Plätze)" }).befunde.join(), /^TLQ blind: kein Raum/],
+        [tlqUrteil(undefined).urteil, "ROT"],
+        [tlqUrteil(raum(NaN)).urteil, "ROT"],
+        [String(tlqUrteil(raum(0.0365)).abwPct), "1.4"],
+    ];
+}
+// DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über
+// Farben des Tags und der Nacht (Stufen −2,17), das Photometer zurück — die Luma der Szene auf 0,1 %, die Leuchtdichte in cd/m²,
+// Bild-Weiß ohne Maß. Die zwei Umkehr-Zwillinge, die in ihm starben, beim Namen: die Tag-Achse am Grau der Luma (das Gras im Fuß
+// und jede Farbe unter den Stufen der Nacht) und der Kontakt-Schatten ohne den Weg zu Weiß (geklemmt auf 0,9995).
+function photometerSelbsttest() {
+    const root = __dirname + "/../..";
+    const K = raumWirt && raumWirt.root === root ? raumWirt : (raumWirt = Object.assign(require("./stamm.cjs").ladeKlasse(root), { root }));
+    const WL = K.WL || (K.WL = require("vm").runInContext("__weltLicht", K.ctx));
+    const B = WL.BELICHTUNG;
+    const [S, d] = [B.schulter, 1 - B.schulter];
+    const Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const vorwaerts = (c, n) => {
+        const x = Math.min(...c) * 2 ** -n;
+        const ab = (x < 0.08 ? x - 6.25 * x * x : 0.04) * 2 ** n;
+        const f = c.map((v) => v - ab);
+        const p = Math.max(...f);
+        const a = f.map((v) => v * (p >= S ? (1 - (d * d) / (p + d - S)) / p : 1));
+        const s = Math.log2(Math.max(p, 1)) / B.weiss.stufen;
+        const w = B.weiss.kappe * (1 - 2 ** -(s * s));
+        return a.map((v) => v + (Math.max(...a) - v) * w);
+    };
+    const farben = { grau: [0.3, 0.3, 0.3], himmel: [0.15, 0.25, 0.45], gras: [0.05, 0.09, 0.01], schulter: [0.9, 0.6, 0.3], weiss: [2, 1, 0.5] };
+    const fehler = (lesen, n = 0) =>
+        Object.entries(farben)
+            .map(([name, c]) => [name, lesen(vorwaerts(c, n), n) / Y(c) - 1])
+            .filter(([, e]) => !(Math.abs(e) <= 0.001))
+            .map(([name, e]) => `${name} ${e >= 0 ? "+" : ""}${(e * 100).toFixed(1)} %`)
+            .join(" · ");
+    const P = (o, n) => photometer(WL, 1, n).szene(...o);
+    const grau = (o) => ((l) => (l < 0.04 ? Math.sqrt(l / 6.25) : l <= 0.76 ? l + 0.04 : 0.52 + 0.0576 / Math.max(1 - l, 1e-3)))(Y(o));
+    const klemme = (o) => {
+        const hi = Math.min(Math.max(...o), 0.9995);
+        const k = hi >= 0.76 ? (0.0576 / (1 - hi) + 0.52) / hi : 1;
+        const m = Math.min(...o) * k;
+        const x = Math.sqrt(m / 6.25);
+        return Y(o.map((v) => v * k + (m < 0.04 ? x - 6.25 * x * x : 0.04)));
+    };
+    // die Leuchtdichte: die graue Fläche 0,3 Welt-Einheiten unter k = 0,5 liest 0,3 × EINHEIT_LX cd/m²
+    const cd = photometer(WL, 0.5, 0).cd(...vorwaerts([0.15, 0.15, 0.15], 0));
+    return [
+        [fehler(P), ""],
+        [fehler(P, -2.17), ""],
+        [`${Math.round(cd)} cd/m²`, `${Math.round(0.3 * WL.EINHEIT_LX)} cd/m²`],
+        [String(photometer(WL, 1, 0).szene(1, 1, 1)), "NaN"],
+        [fehler(grau), "gras +40.4 % · schulter -3.2 % · weiss -48.6 %"],
+        [fehler(grau, -2.17), /gras/],
+        [fehler(klemme), /^weiss [-+][\d.]+ %$/],
+    ];
+}
+// DER GEMESSENE KLARHIMMEL IM ZENIT [cd/m²] bei der Trübung T und der Sonnenhöhe h [°]: Preetham, Shirley, Smits 1999 (Anpassung
+// an die Messungen Karayel, Navvab, Ne'eman, Selkowitz 1984): Yz = (4,0453 T − 4,9710) tan χ − 0,2155 T + 2,4192 kcd/m²,
+// χ = (4/9 − T/120)(π − 2 θs) — T = 3, Sonne 28,6°: 4,97 kcd/m², Sonne 10°: 2,83 kcd/m².
+function klarZenitCd(T, h) {
+    const chi = (4 / 9 - T / 120) * (Math.PI - 2 * (Math.PI / 2 - (h * Math.PI) / 180));
+    return ((4.0453 * T - 4.971) * Math.tan(chi) - 0.2155 * T + 2.4192) * 1000;
+}
+
 // DIE TAG-ACHSE IM BILD (licht.K1, `werkbank licht --tag`): am Messort in Ego je Uhr (über den Pfad des Spielers) der Schuss aus dem
 // Ausgabe-Pfad: Sonnenhöhe, Belichtung vor jedem Bild (`sofort`), am ersten Bild nach der Lesung des Messers (`nach`, nach
 // `lesung` Bildern) und des stehenden Himmels (`frisch`), an den Uhren der Wand mit Sonne die Sicht des Messers neben dem
@@ -1200,12 +1410,14 @@ function tagKurve(o) {
         });
         let haltK = false;
         const lin = Array.from({ length: 256 }, (_, i) => srgbLin(i));
-        // die Tonkurve zurück (Khronos PBR Neutral, BELICHTUNG.kurve): Fuß 6,25·x², darüber x − 0,04, die Schulter
-        const vor = (d) => (d < 0.04 ? Math.sqrt(d / 6.25) : d <= 0.76 ? d + 0.04 : 0.52 + 0.0576 / Math.max(1 - d, 1e-3));
+        // die Tonkurve zurück: das EINE Photometer (`__photometer`) im Maß k · L, an den Stufen der Uhr (je Schuss gelesen)
+        const WL = window.__weltLicht;
+        const roh = () => window.__photometer(WL, 1, WL.tonStufen().n).szene;
         const W = 480,
             H = 270;
         const zeilen = [];
         let karte = null;
+        let eichung = null;
         let mutant = null;
         let geschichte = null;
         const bild = () => new Promise((ok) => requestAnimationFrame(ok));
@@ -1247,7 +1459,8 @@ function tagKurve(o) {
         const SICHT_UHREN = [0.27, 0.28, 0.33, 0.5, 0.72, 0.73];
         const szene = (u8) => {
             const a = new Float32Array((W * H) / 2);
-            for (let i = (H / 2) * W * 4, j = 0; i < W * H * 4; i += 4) a[j++] = vor(luma709([lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]]]));
+            const vor = roh();
+            for (let i = (H / 2) * W * 4, j = 0; i < W * H * 4; i += 4) a[j++] = vor(lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]]);
             return a;
         };
         // der Schuss unter der gehaltenen Kamera und dem stehenden Rückstrahl (Szenen-Luma je Pixel der unteren Hälfte) und der
@@ -1314,7 +1527,11 @@ function tagKurve(o) {
         // Luft). Sonne = frei − aus, Wurf = an − frei, Lampen und Sterne je an − ohne, Himmel ohne die Sterne; der Rest ist, was keiner
         // trägt (der stehende Rückstrahl, Glut ohne Pool). Das Urteil zerlegt damit jede reißende Stufe (`tagTaeter`).
         const teile = async (kAn) => {
-            const mittel = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+            const mittel = (a) => {
+                let [s, z] = [0, 0];
+                for (const v of a) if (v === v) (s += v), z++;
+                return s / z;
+            };
             const dl = st.directionalLight;
             const csm = st.csmNode;
             const A = st.atmoLut;
@@ -1371,6 +1588,36 @@ function tagKurve(o) {
             T.rest = T.an - T.sonne - T.wurf - T.lampen - T.sterne - T.himmel;
             return Object.fromEntries(Object.entries(T).map(([n, v]) => [n, +v.toPrecision(5)]));
         };
+        // DER HIMMEL IM ZENIT (himmel#1, leser-rest-1): unter der Kamera und dem Rückstrahl des Schusses der Zeile (`haltK`) der
+        // Blick senkrecht nach oben, ohne Bloom (der Schein der Sonne ist kein Himmel), der Median der 5 × 5 Pixel der Bildmitte
+        // durch das Photometer in cd/m² — dazu die Trübung des Mediums jetzt (Preetham: T = (τR + τM) ÷ τR bei 550 nm), gegen die
+        // das Urteil den gemessenen Klarhimmel legt (`klarZenitCd`). Die Sonne steht dabei 30° und mehr neben der Mitte.
+        const zenit = async (kAn) => {
+            const cam = st.camera;
+            const PU = st.postProcessingUniforms;
+            const [q0, b0] = [cam.quaternion.clone(), PU ? PU.bloomStrength.value : null];
+            k = kAn;
+            haltK = true;
+            try {
+                cam.quaternion.setFromEuler(new T.Euler(Math.PI / 2, 0, 0));
+                cam.updateMatrixWorld(true);
+                if (PU) PU.bloomStrength.value = 0;
+                const u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung", rueckstrahl: "halten" })).u8;
+                const P = window.__photometer(WL, kAn, WL.tonStufen().n);
+                const L = [];
+                for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                    for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(P.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
+                L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
+                const M = r._atmoMediumJetzt();
+                const [tR, tM] = [M.betaR[1] * M.HR, M.mieExt[1] * M.HM];
+                return { cd: +L[12].toPrecision(4), trueb: +((tR + tM) / tR).toFixed(3) };
+            } finally {
+                cam.quaternion.copy(q0);
+                cam.updateMatrixWorld(true);
+                if (PU) PU.bloomStrength.value = b0;
+                haltK = false;
+            }
+        };
         try {
             for (const u of o.uhren) {
                 if (r.setTimeOfDay(u, "human") !== true) throw new Error(`die Uhr nimmt den Spieler nicht (${u})`);
@@ -1386,11 +1633,15 @@ function tagKurve(o) {
                 const u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
                 const [kAn, sichtAn] = [k, r._bildSonnenSicht()]; // die Kamera und die Sicht DIESES Schusses (vor der Karte des Ankers)
                 const s = [0, 0, 0, 0, 0];
-                let n = 0;
+                let [n, weiss] = [0, 0];
+                const vor = roh();
                 for (let i = (H / 2) * W * 4; i < W * H * 4; i += 4, n++) {
                     s[0] += luma709(u8, i);
                     for (let c = 0; c < 3; c++) s[c + 1] += lin[u8[i + c]];
-                    s[4] += vor(luma709([lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]]]));
+                    // ein Pixel auf Bild-Weiß trägt kein Maß der Szene: es fällt aus dem Mittel der Stufen und steht gezählt (`weiss`)
+                    const x = vor(lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]]);
+                    if (x === x) s[4] += x;
+                    else weiss++;
                 }
                 const z = {
                     uhr: u,
@@ -1401,12 +1652,14 @@ function tagKurve(o) {
                     frisch: +k.toFixed(4),
                     hell: +(s[0] / n).toFixed(1),
                     Y: +(luma709(s.slice(1)) / n).toPrecision(4),
-                    X: +(s[4] / n).toPrecision(4),
+                    X: +(s[4] / Math.max(1, n - weiss)).toPrecision(4),
+                    weiss: +(weiss / n).toFixed(4),
                     warm: +(s[1] / Math.max(s[3], 1e-9)).toFixed(3),
                 };
                 if (o.png) z.png = __png(u8, W, H);
                 zeilen.push(z);
                 if (o.taeter) z.teile = await teile(kAn);
+                if (z.sonne >= 10 && z.sonne <= 60) z.himmel = await zenit(kAn);
                 if (u === 0.5) {
                     // DER ANKER: die 18-%-Karte waagrecht, 2,5 m vor dem Auge, 0,6 m unter ihm, ohne Schatten — das Licht der Welt
                     // durch die Belichtung und die Tonkurve, gezählt 3 Pixel in ihrer Mitte
@@ -1415,11 +1668,51 @@ function tagKurve(o) {
                     km.position.copy(cam.position).addScaledVector(cam.getWorldDirection(new T.Vector3()).setY(0).normalize(), 2.5).y -= 0.6;
                     km.rotation.x = -Math.PI / 2;
                     st.scene.add(km);
+                    const kq = k;
                     const q = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
                     st.scene.remove(km);
                     const m = km.position.project(cam);
                     const i0 = (Math.round(((1 - m.y) / 2) * H) * W + Math.round(((m.x + 1) / 2) * W)) * 4;
                     karte = +((luma709(q, i0 - 4) + luma709(q, i0) + luma709(q, i0 + 4)) / 3).toFixed(1);
+                    // DIE EICHUNG DES PHOTOMETERS (EICHUNG): die Karte VON VORN (wie ein Belichtungsmesser die Graukarte liest) —
+                    // 3 m zur Sonne hin (aus dem Schatten des Spielers), das Auge 0,75 m über ihr senkrecht nach unten, der Median
+                    // 5 × 5 der Mitte in cd/m², E = π · L ÷ 0,18 (Lambert) gegen das Gesetz des Messers für eine Karte ohne Schatten
+                    // (`_waagrechtIrradianz`: die Sonne × Sinus ihrer Höhe × die Sicht des Bilds und der Himmel `_himmelE`) — bricht die
+                    // Kette (k, die Kurve zurück, `EINHEIT_LX`), liest der Himmel falsch. Bis hier las sie die Karte des ANKERS im
+                    // Streifblick (14° über ihrer Ebene): der Fresnel-Glanz des Himmels lag darin, GTX 1060 113 259 gegen 101 081 lx
+                    // (+0,16 EV); von vorn trägt er F0 0,04 (GL, dieselbe Uhr: 112 890 → 106 406 lx gegen 101 087, +0,16 → +0,07 EV).
+                    const dl = st.directionalLight;
+                    const zs = dl.position.clone().sub(dl.target.position).normalize();
+                    const [q0, p0] = [cam.quaternion.clone(), cam.position.clone()];
+                    km.position.copy(cam.position).addScaledVector(new T.Vector3(zs.x, 0, zs.z).normalize(), 3).y -= 0.6;
+                    st.scene.add(km);
+                    k = kq;
+                    haltK = true;
+                    let qv;
+                    try {
+                        cam.position.copy(km.position).y += 0.75;
+                        cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
+                        cam.updateMatrixWorld(true);
+                        qv = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
+                    } finally {
+                        st.scene.remove(km);
+                        cam.position.copy(p0);
+                        cam.quaternion.copy(q0);
+                        cam.updateMatrixWorld(true);
+                        haltK = false;
+                    }
+                    const P = window.__photometer(WL, kq, WL.tonStufen().n);
+                    const L = [];
+                    for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                        for (let x = W / 2 - 2, j; x <= W / 2 + 2; x++) L.push(P.cd(lin[qv[(j = (y * W + x) * 4)]], lin[qv[j + 1]], lin[qv[j + 2]]));
+                    L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
+                    // der Messer ist die EINE Quelle der Welt (`_waagrechtIrradianz`, die Belichtung liest dieselbe) — kein Nachbau hier
+                    const E = r._waagrechtIrradianz([0, 0, 0]);
+                    eichung = {
+                        karteLx: Math.round((Math.PI * L[12]) / 0.18),
+                        messerLx: E ? Math.round(luma709(E) * WL.EINHEIT_LX) : null,
+                        sicht: +r._bildSonnenSicht().toFixed(3),
+                    };
                     km.geometry.dispose();
                     km.material.dispose();
                 }
@@ -1493,7 +1786,7 @@ function tagKurve(o) {
             delete rend.toneMappingExposure;
             r._blendeBestellen(null);
         }
-        return { zeilen, schreiber, karte, mutant, geschichte, bahn: o.uhren.length === 100 };
+        return { zeilen, schreiber, karte, eichung, mutant, geschichte, bahn: o.uhren.length === 100 };
     })();
 }
 
@@ -1515,8 +1808,22 @@ function tagKurve(o) {
 //   Mittag (aus der Nacht) mittelt über kein Bild davor (`geschichte.nach` 0); lief sie vor dem Wort nicht an (unter
 //   `TAG_GESCHICHTE_VOR` Bildern), ist die Probe blind. Bis hier trug sie die Nacht in den Tag (genesis, Radeon, a7b7a4b1, Holz
 //   voll: 54 von 60 Bildern nach dem Wort über 0,5 Stufen zu dunkel, das Bild stieg 1,1 % je Bild).
-const TAG_SOLL = { karte: [110, 130], sprung: 0.1, buckel: 0.15, gold: [-1, -0.5], warm: 1.3, nacht: [-5, -3], nachtLuma: 22, ref: 0.3, async: 0.05, lesung: 3, sicht: 0.1 };
-const TAG_WAND = /^(ANKER|SPRUNG|ASYNC|SICHT|SCHREIBER|BLIND|GESCHICHTE) /;
+const TAG_SOLL = { karte: [110, 130], sprung: 0.1, buckel: 0.15, gold: [-1, -0.5], warm: 1.3, nacht: [-5, -3], nachtLuma: 22, ref: 0.3, async: 0.05, lesung: 3, sicht: 0.1, eichung: 0.15, himmel: 0.3 };
+const TAG_WAND = /^(ANKER|EICHUNG|SPRUNG|ASYNC|SICHT|SCHREIBER|BLIND|GESCHICHTE) /;
+// DER HIMMEL IM ZENIT gegen den gemessenen Klarhimmel (`klarZenitCd`, die Zeilen mit `himmel`): die größte Abweichung
+// [EV, Uhr, cd/m² im Bild, cd/m² gemessen] — ohne Zeile [NaN, null]
+function tagHimmel(alle) {
+    const z = alle.filter((x) => x.himmel);
+    if (!z.length) return [NaN, null, null, null];
+    return z.reduce(
+        (m, x) => {
+            const soll = klarZenitCd(x.himmel.trueb, x.sonne);
+            const e = Math.log2(x.himmel.cd / soll);
+            return !(Math.abs(e) <= Math.abs(m[0])) ? [e, x.uhr, Math.round(x.himmel.cd), Math.round(soll)] : m;
+        },
+        [0, null, null, null]
+    );
+}
 const TAG_GESCHICHTE_VOR = 8; // so viele Bilder trägt die Geschichte mindestens, ehe die Uhr springt
 // DER MESSER DES KOPFS 6113b27e (vor laub-messer: Ellipsen der Karten, Ebene unter dem Auge, 32-m-Gitter) neben dem Flächen-Mittel
 // des Bild-Schattens — GEMESSEN (Radeon 890M, Mess-Wiese Ego, 1920 × 1080, Uhr 0,27, Gier 0): der Mutant „Ellipse zurück“ des Selbsttests.
@@ -1586,6 +1893,15 @@ function tagKurveUrteil(welt) {
         const ref = (x) => ev(x.X, mittag.X) - stufen(x.sonne) + stufen(mittag.sonne);
         kurven[ort] = `Karte ${m.karte} · ` + alle.map((x) => `${x.uhr}:${r2(e(x))}/${r2(ref(x))}`).join(" ");
         if (!(m.karte >= S.karte[0] && m.karte <= S.karte[1])) rot("ANKER", `die 18-%-Karte mittags Luma ${m.karte}`);
+        // das Photometer liest die Karte, wie der Messer sie beleuchtet (die Kette k · Kurve zurück · EINHEIT_LX)
+        const eich = m.eichung ? ev(m.eichung.karteLx, m.eichung.messerLx) : NaN;
+        if (!(Math.abs(eich) <= S.eichung))
+            rot("EICHUNG", m.eichung ? `das Photometer liest die Karte ${m.eichung.karteLx} lx — der Messer ${m.eichung.messerLx} lx (${r2(eich)} EV${m.eichung.sicht != null ? ` · Sicht ${m.eichung.sicht}` : ""})` : "ohne Messung der Karte");
+        // der Himmel im Zenit (himmel#1, die ganze Bahn): die Uhren mit Sonne 10–60° gegen den gemessenen Klarhimmel
+        const himmel = tagHimmel(alle);
+        const mitHimmel = alle.some((x) => x.sonne >= 10 && x.sonne <= 60);
+        if (mitHimmel && !(Math.abs(himmel[0]) <= S.himmel))
+            rot("HIMMEL", himmel[1] == null ? "blind: keine Uhr mit Sonne 10–60° trägt den Zenit" : `Uhr ${himmel[1]} der Zenit ${himmel[2]} cd/m² gegen den Klarhimmel ${himmel[3]} cd/m² (${r2(himmel[0])} EV)`);
         // der Schritt zur Zeile davor (0 über eine Lücke) und die Spitze eines Maßes [Wert, Uhr]: der größte Betrag
         const schritt = (x, a) => (a && x.uhr - a.uhr < 0.0105 ? e(x) - e(a) : 0);
         const spitze = (f) => alle.reduce((m, x, i) => (Math.abs(f(x, alle[i - 1])) > Math.abs(m[0]) ? [f(x, alle[i - 1]), x.uhr] : m), [0, 0]);
@@ -1642,7 +1958,8 @@ function tagKurveUrteil(welt) {
         if (m.mutant && !mitSicht) rot("SICHT", "blind: der Messer misst, keine Zeile trägt seine Sicht neben dem Bild");
         const lesung = Math.max(...alle.map((x) => x.lesung));
         zahlen[ort] =
-            `Karte ${m.karte} · Sprung ${mit(spitze(schritt))} · Buckel ${mit(spitze((x) => Math.max(e(x), 0)))} · Sonne 10° ${gold.join(" | ")} · ` +
+            `Karte ${m.karte} · Eichung ${m.eichung ? `${m.eichung.karteLx}/${m.eichung.messerLx} lx ${r2(eich)} EV` : "ohne Messung"} · ` +
+            `Himmel ${himmel[1] == null ? "ohne Zenit" : `${r2(himmel[0])} EV (Uhr ${himmel[1]}, ${himmel[2]} gegen ${himmel[3]} cd/m²)`} · Sprung ${mit(spitze(schritt))} · Buckel ${mit(spitze((x) => Math.max(e(x), 0)))} · Sonne 10° ${gold.join(" | ")} · ` +
             `Nacht ${r2(e(nacht))} EV Luma ${nacht.hell} · REF ${mit(spitze(ref))} · ` +
             `Sicht ${mitSicht ? mit(spitze((x) => (x.sicht != null && x.flaeche != null ? x.sicht - x.flaeche : 0))) : "ohne Messung"} · ` +
             `ASYNC ${mit(spitze((x) => ev(x.nach, x.frisch)))} nach ${lesung} Bildern${m.mutant ? ` (Mutant ${m.mutant.lesung})` : ""} · ` +
@@ -1698,6 +2015,15 @@ function tagKurveSelbsttest() {
         if (fall === "SICHT") Object.assign(z(0.27), TAG_SICHT_KOPF);
         if (fall === "SICHT-BILD") Object.assign(z(0.27), { sicht: 0.303, flaeche: 0.346 });
         const m = { zeilen: alle, schreiber: { _dayNightApplyBelichtung: 1 }, karte: fall === "ANKER" ? 170 : q.karte, bahn: fall !== "WAND" };
+        // DAS PHOTOMETER (leser-rest-1): die Kurve des Kopfs trägt die Karte im Maß des Messers und den Zenit jeder Uhr mit Sonne
+        // 10–60° auf dem gemessenen Klarhimmel (T = 3). Der Leser ohne ÷ k (die Karte × 1 ÷ k mittags) ist EICHUNG beim Namen, auch
+        // an der Wand; der Vorher-Stand c14ec95b (kein Leser trägt den Zenit) ist HIMMEL blind; der Himmel 1 EV zu hell ROT,
+        // 0,2 EV daneben GRÜN
+        m.eichung = fall === "EICHUNG-OHNE" ? undefined : { karteLx: 98000, messerLx: 98000 };
+        if (/^EICHUNG-OHNE-K/.test(fall)) m.eichung.karteLx = Math.round(98000 / z(0.5).frisch);
+        if (fall === "EICHUNG-OHNE-K-WAND") m.bahn = false;
+        const himmelMal = { "HIMMEL-HELL": 2, "HIMMEL-NAH": 2 ** 0.2 }[fall] || 1;
+        if (fall !== "HIMMEL-OHNE") for (const x of alle) if (x.sonne >= 10 && x.sonne <= 60) x.himmel = { cd: klarZenitCd(3, x.sonne) * himmelMal, trueb: 3 };
         // der Mutant der Lesung (live): gesehen (10 Bilder) ist kein Befund, übersehen (2 Bilder) ist ASYNC blind
         if (fall === "MUTANT") m.mutant = { lesung: 10 };
         if (fall === "MUTANT-BLIND") m.mutant = { lesung: 2 };
@@ -1766,6 +2092,15 @@ function tagKurveSelbsttest() {
         // DER TÄTER (licht-stetig): jeder Beitrag mit Schalter trägt die Stufe beim Namen, die Wand ohne Täter-Pass sagt es
         ...Object.entries(TAG_BEITRAEGE).map(([n, w]) => [nur(kurve(T.kopf, `TAETER-${n}`), /SPRUNG/), new RegExp(`^SPRUNG wiese: Uhr 0\\.274 → 0\\.276 0\\.\\d\\d EV — trägt ${w} \\+0\\.\\d\\d \\(Täter-Pass \\+0\\.26 EV: `)]),
         [nur(kurve(T.kopf, "TAETER"), /SPRUNG/), /^SPRUNG wiese: Uhr 0\.274 → 0\.276 0\.\d\d EV — ohne Täter-Pass,/],
+        // DAS PHOTOMETER: die Kette k · Kurve zurück · EINHEIT_LX an der Karte (EICHUNG, Wand und Bahn), der Zenit (HIMMEL, Bahn)
+        [nur(kurve(T.kopf, "EICHUNG-OHNE-K"), /EICHUNG/), /^EICHUNG wiese: das Photometer liest die Karte 190810 lx — der Messer 98000 lx \(0\.96 EV\)$/],
+        [kurve(T.kopf, "EICHUNG-OHNE-K-WAND"), /^EICHUNG wiese: das Photometer liest die Karte 190810 lx/],
+        [kurve(T.kopf, "EICHUNG-OHNE"), /(^|,)EICHUNG wiese: ohne Messung der Karte/],
+        [nur(kurve(T.kopf, "HIMMEL-OHNE"), /HIMMEL/), /^HIMMEL wiese: blind: keine Uhr mit Sonne 10–60° trägt den Zenit$/],
+        [nur(kurve(T.kopf, "HIMMEL-HELL"), /HIMMEL/), /^HIMMEL wiese: Uhr [\d.]+ der Zenit \d+ cd\/m² gegen den Klarhimmel \d+ cd\/m² \(1\.00 EV\)$/],
+        [nur(kurve(T.kopf, "HIMMEL-NAH"), /HIMMEL/), ""],
+        [nur(kurve(T.kopf, "WAND"), /HIMMEL/), ""],
+        ...photometerSelbsttest(),
         [gesetz(), ""],
         [gesetz({ steigung: 1, stufen: [[10, 0], [-20, 0]] }), /GESETZ Sonne 10°/],
         ...raumBlendeSelbsttest(),
@@ -3717,14 +4052,8 @@ function kontaktSicht(o) {
         st.playerMesh.visible = false;
         PU.bloomStrength.value = 0;
         const { x: W, y: H } = rend.getDrawingBufferSize(new T.Vector2());
-        // PBR Neutral zurück (Versatz am kleinsten, Schulter am größten Kanal)
-        const zurueck = (c) => {
-            const hi = Math.min(Math.max(...c), 0.9995);
-            const k = hi >= 0.76 ? (0.0576 / (1 - hi) + 0.52) / hi : 1;
-            const m = Math.min(...c) * k;
-            const x = Math.sqrt(m / 6.25);
-            return c.map((v) => v * k + (m < 0.04 ? x - 6.25 * x * x : 0.04));
-        };
+        // die Tonkurve zurück: das EINE Photometer (`__photometer`), an den Stufen der Uhr; ein Pixel auf Bild-Weiß trägt kein Maß
+        const WL = window.__weltLicht;
         // EINE Aufnahme je Schuss, die Treue einmal je Uhr: der Schuss nach dem ersten Bild ohne Sonne (Kamera, Sonne und
         // Pfosten gewechselt) ein zweites Mal — die zwei Bilder sind Byte für Byte gleich, oder die Linse bricht beim Namen (bis
         // w12-kontakt-zuwachs zwei Aufnahmen je Schuss: 84 Aufnahmen 42,5 s an der Radeon); L nur an den abgetasteten Pixeln
@@ -3733,7 +4062,8 @@ function kontaktSicht(o) {
         const schuss = async () => {
             const u8 = await aufnahme();
             if (++zahl === 4 && (aus.treueBytes = (await aufnahme()).reduce((n, x, i) => n + (x !== u8[i]), 0))) throw new Error(`die Treue: ${aus.treueBytes} Bytes`);
-            return (i) => luma709(zurueck([srgbLin(u8[4 * i]), srgbLin(u8[4 * i + 1]), srgbLin(u8[4 * i + 2])])) / rend.toneMappingExposure;
+            const P = window.__photometer(WL, 1, WL.tonStufen().n);
+            return (i) => P.szene(srgbLin(u8[4 * i]), srgbLin(u8[4 * i + 1]), srgbLin(u8[4 * i + 2])) / rend.toneMappingExposure;
         };
         const v = new T.Vector3();
         const probe = (L) => {
@@ -4225,6 +4555,14 @@ module.exports = {
     laubLichtUrteil,
     tagKurveUrteil,
     tagKurveSelbsttest,
+    photometer,
+    klarZenitCd,
+    tagHimmel,
+    TAG_SOLL,
+    tageslichtQuotient,
+    tlqUrteil,
+    tlqSelbsttest,
+    TLQ_SOLL,
     tagFeinUhren,
     tagTaeter,
     tagTaeterUhren,
@@ -4243,6 +4581,8 @@ module.exports = {
         `window.__albedoSicht = ${albedoSicht.toString()};` +
         `window.__nahFernSicht = ${nahFernSicht.toString()};` +
         `window.__lichtBilanz = ${lichtBilanz.toString()};` +
+        `window.__photometer = ${photometer.toString()};` +
+        `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +
         `window.__tafelGanz = ${tafelGanz.toString()};` +
         `window.__lichtWeg = ${lichtWeg.toString()};` +

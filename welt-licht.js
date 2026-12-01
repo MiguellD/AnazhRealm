@@ -1815,7 +1815,11 @@ var __weltLicht = (function () {
         ),
         bedeckung: Object.freeze(["bedeckung", 0.01, 1, 12, 0.2, 1.5]),
         // DAS SYSTEM: Planeten innen/außen um den Anker, Abstand der Bahnen als Perioden-Verhältnis, die Schneegrenze (AE · √L)
-        system: Object.freeze({ innen: [0, 3], aussen: [2, 7], verhaeltnis: [1.35, 2.65], schnee: 2.7, aMin: 0.03, aMax: 60 }),
+        // DIE STABILITÄT (saaten-sitzung, Karte 2 planet.kosmos.systeme#2): Nachbarn stehen mindestens `hillMin` gegenseitige Hill-Radien
+        // auseinander — darunter streuen sie einander binnen 10⁹ Umläufen (Chambers, Wetherill & Boss 1996, Icarus 119:261: log t wächst
+        // linear mit Δ, Δ ≈ 10 für ≈ 10⁹ Umläufe; Kepler-Mehrfachsysteme liegen bei Δ ≳ 10, Pu & Wu 2015, ApJ 807:44). `erdeMasse` die
+        // Masse der Erde in Sonnenmassen (die Massen der Planeten stehen in Erdmassen).
+        system: Object.freeze({ innen: [0, 3], aussen: [2, 7], verhaeltnis: [1.35, 2.65], schnee: 2.7, aMin: 0.03, aMax: 60, hillMin: 10, erdeMasse: 3.003e-6 }), // prettier-ignore
         // DER MOND DER HEIMAT (Karte 2 planet.kosmos.systeme#1): der Körper der Heimat ist der der Erde (planet-core `PLANET_ERDE`),
         // sein Mond der der Erde — die Halbachse 384 400 km und die siderische Periode 27,3217 d (NASA NSSDC, Moon Fact Sheet; die
         // synodische folgt aus dem Jahr: 1/(1/27,3217 − 1/365) = 29,53 d); Exzentrizität und Neigung zur Ekliptik aus dem Samen in
@@ -2247,7 +2251,34 @@ var __weltLicht = (function () {
         const ebene = kDrehung(w(), w(), w());
         // DER MOND DER HEIMAT auf seiner Bahn um sie (`KOSMOS.mond`), gewürfelt NACH der Ebene: jede Zahl davor bleibt bitgleich
         const mond = heimat ? kMond(w) : null;
-        return { stern: st, L, masse: st.masse, schnee, planeten, heim: planeten.findIndex((p) => p.heim), ebene, mond };
+        // DIE STABILITÄT DER BAHNEN (`SY.hillMin`): vom Anker aus (seine Bahn bleibt — die Heimat trägt das Jahr des Ort-Gesetzes)
+        // rückt jeder Nachbar so weit, dass er `hillMin` gegenseitige Hill-Radien entfernt steht, außen nach außen, innen nach innen;
+        // wer dabei unter `aMin` fiele, ist in den Stern gestürzt und fehlt; ein äußerer Nachbar, den kein Abstand hält (Δ·μ ≥ 2: die
+        // Massen zu groß für den Stern), ist ausgeworfen und mit ihm jeder weitere. Kein Wurf ändert sich (die Würfe oben bleiben, die Lage
+        // folgt ihnen). Bis hier stand das Gesetz der Abstände allein im Perioden-Verhältnis: 1 000 Saaten, Heim-System stabil 29,7 %,
+        // das kleinste Δ 1,64 (zwei Riesen im Verhältnis 1,35).
+        // Δ = (a₂ − a₁) / R_H, R_H = ∛((m₁ + m₂) / 3M) · (a₁ + a₂)/2 → a₂ = a₁ · (2 + Δμ) / (2 − Δμ)
+        const dmu = (p, q) => SY.hillMin * KM.cbrt(((p.masse + q.masse) * SY.erdeMasse) / (3 * st.masse));
+        const ia = planeten.findIndex((p) => p.a === aAnker);
+        let aussen = planeten.length;
+        for (let j = ia + 1; j < aussen; j++) {
+            const x = dmu(planeten[j - 1], planeten[j]);
+            if (x >= 2) aussen = j;
+            else planeten[j].a = KM.max(planeten[j].a, (planeten[j - 1].a * (2 + x)) / (2 - x));
+        }
+        let innen = 0;
+        for (let j = ia - 1; j >= 0 && !innen; j--) {
+            const x = dmu(planeten[j], planeten[j + 1]);
+            const aMax = (planeten[j + 1].a * (2 - x)) / (2 + x);
+            if (aMax < SY.aMin) innen = j + 1;
+            else planeten[j].a = KM.min(planeten[j].a, aMax);
+        }
+        const stabil = planeten.slice(innen, aussen);
+        for (let j = 0; j < stabil.length; j++) {
+            stabil[j].j = j;
+            stabil[j].P = K.heim.jahrTage * KM.pow(stabil[j].a / aAnker, 1.5);
+        }
+        return { stern: st, L, masse: st.masse, schnee, planeten: stabil, heim: stabil.findIndex((p) => p.heim), ebene, mond };
     }
     // die Kepler-Elemente des Monds der Heimat (Halbachse in AE, Periode in Tagen, Winkel rad; dieselbe Gestalt wie ein Planet: `kBahn`
     // legt ihn um die Heimat in denselben Rahmen der Ekliptik)
