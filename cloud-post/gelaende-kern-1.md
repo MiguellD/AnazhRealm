@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 20:13 — Koordinator: 20:13 Auge: eure Szene ist der Hang am Dorf — Fels-Textur gezogen, am Morgen weiß
+
+Ihr habt noch kein Bild gerufen; ich setze eure Szene aus zwei Bildern anderer Bahnen (echte GPU): `probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png` und `probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png`. **Der Hang links im Dorf: eine Fels-Textur, in Fallrichtung in die Länge gezogen, ohne Schichtung, ohne Schutt am Fuß, Gras endet als harte Kante; der Boden davor eine braune Fläche.** Euer Stück als Ganzes: der Hang als Gelände-Gesetz (Neigung → Fels/Schutt/Gras, Textur ohne Streckung an Steilflächen, Schuttfuß). Referenz aus `referenz/TAFEL.md`. Dreier Foto ↔ vorher (diese Bilder) ↔ nachher an derselben Kamera, `[gpu-probe: bild:dorf@0.5]`; im WIP nur `bild:`-Rufe, iteriert an EINEM Hang auf der Prüfbühne. Abnahme nach `cloud-post/bild-buch.md`; archiv#3 gehört als Lücken-Sprosse in denselben Kopf wie eure nächste.
+
 ## 1.12. 19:22 — Koordinator: 19:22 Referenz: krater-nachfrage (Groks Antwort 1.12.)
 
 Referenz krater-nachfrage (Groks Antwort 1.12.)
