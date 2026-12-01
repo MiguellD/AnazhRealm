@@ -122,3 +122,7 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-erleben.js:4167` am Zweig punk
 - **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
 - **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
 - **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.
+
+## 1.12. 14:59 — Automat: Kopf 2 (802d58e9) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46642270662. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
