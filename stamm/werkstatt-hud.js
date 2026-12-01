@@ -1723,9 +1723,7 @@ class AnazhRealm_werkstatt_hud {
         if (a)
             for (const k of AnazhRealm.GERAET_GRENZEN)
                 if (Number.isFinite(a.limits[k])) requiredLimits[k] = a.limits[k];
-        // DIE TIEFE (spanne#2, `_tiefeUm`): jeder Renderer zeichnet in umgekehrte Gleitkomma-Tiefe — die Ferne flimmert nicht,
-        // wie nah die Nah-Ebene auch liegt (Reed 2015); WebGL2 trägt sie über EXT_clip_control, sonst meldet r184 den Rückfall
-        return { forceWebGL: AnazhRealm._forceWebGL(), requiredLimits, reversedDepthBuffer: true };
+        return { forceWebGL: AnazhRealm._forceWebGL(), requiredLimits };
     }
 
     // Welle 6.X.4 D2 (Audit 17.05.2026) — Drei Schieber: Master-Volume,

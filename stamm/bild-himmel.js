@@ -43,14 +43,11 @@ class AnazhRealm_bild_himmel {
     // der Kamera in endlichem Abstand — mit Tiefentest überschrieb die Kuppel jeden Fern-Ring-Vertex jenseits 500 m (aus 300 m
     // Höhe lag die Welt unter einem „Meer“ aus Horizont-Blau). Der EINE Knoten setzt ihr Clip-z auf w: Tiefe 1,0, sie zeichnen
     // nur, wo die Welt (Mesh, Ring, Feld, Panorama) nichts zeichnete — in jeder Reihenfolge (`gate:himmel-tag` 7 UNENDLICH).
-    // In umgekehrter Tiefe (`_tiefeUm`, der Renderer, der den Stoff baut) liegt die Ferne auf 0: Clip-z 0.
     static _himmelImUnendlichen(mat) {
         if (!AnazhRealm._unendlichKnoten) {
             const T = THREE.TSL;
             const p = T.modelViewProjection;
-            AnazhRealm._unendlichKnoten = T.Fn((builder) =>
-                T.vec4(p.xy, AnazhRealm._tiefeUm(builder.renderer) ? T.float(0) : p.w, p.w)
-            )();
+            AnazhRealm._unendlichKnoten = T.vec4(p.xy, p.w, p.w);
         }
         mat.vertexNode = AnazhRealm._unendlichKnoten;
         return mat;
@@ -3900,13 +3897,10 @@ AnazhRealm.HIMMEL = Object.freeze({
     // als blasser Schleier im Blau, 2 500 gegen ≈ 5 000–8 000 cd/m², nachts als die hellste Fläche des Bilds)
     mondCd: 2500,
     // DIE SONNE (Integration 05.10.): der Körper steht `koerperAbstandM` vor der Kamera (Sonne und Mond, vor der Skybox
-    // bei 500 m); die Scheibe trägt den echten Winkel `sonneWinkelGrad` und die Leuchtdichte `sonneCd` ×
+    // bei 500 m); die Scheibe trägt den echten Winkel `sonneWinkelGrad` (0,53°) und die Leuchtdichte `sonneCd` ×
     // ihre Farbe — über dem HDR-Hof der Skybox (Scheibe + Halo ≈ 2,6 linear), sonst deckte das Mesh die Mitte grau.
-    // DER WINKEL DER SONNE ist EINE Zahl (flaeche#1): der mittlere scheinbare Durchmesser 0,533° (1 919″, NASA Sun Fact Sheet:
-    // 31,6′–32,7′ über das Jahr) — die Scheibe am Himmel UND der Halbschatten jedes Wurfs (`SCHATTEN_KASKADE.sonneTan` ist
-    // 2·tan(Winkel/2), bis hier eine Hand-Zahl 0,00925 neben der Scheibe 0,53°)
     koerperAbstandM: 380,
-    sonneWinkelGrad: 0.533,
+    sonneWinkelGrad: 0.53,
     sonneCd: 1.6e9,
 });
 // DER HALBMESSER DER SCHEIBE eines Punkts der Größenklasse m in Grad (`_sternPunkt`): θ0 · 10^(0,2·(G − m)) — der ferne Saum des

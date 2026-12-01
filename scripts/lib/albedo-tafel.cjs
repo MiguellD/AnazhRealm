@@ -130,11 +130,7 @@ function tafelPruefen(t) {
         ids.add(z.id);
         if (!PFLICHT_GRUPPEN.includes(z.gruppe)) fz(`gruppe ${z.gruppe} ist keine der acht Klassen`);
         const L = z.labor || {};
-        // DIE FLÄCHE DER WELT OHNE LABOR (flaeche#1): eine Zeile ohne Studio-Zwilling nennt ihren Grund (`welt.ohneLabor`) — die
-        // getretene Erde und die Wiese des Orts gibt es nur in der Welt; still fehlt kein Labor
-        const ohneLabor = typeof z.welt?.ohneLabor === "string" && z.welt.ohneLabor.length > 8;
-        if (ohneLabor && z.labor) fz(`welt.ohneLabor neben einem Labor`);
-        if (!STUDIOS[L.studio] !== (!!z.welt.stufeVon || ohneLabor)) fz(`labor.studio ${L.studio}`);
+        if (!STUDIOS[L.studio] !== !!z.welt.stufeVon) fz(`labor.studio ${L.studio}`);
         const W = z.welt || {};
         try {
             new RegExp(W.klasse);
@@ -147,13 +143,8 @@ function tafelPruefen(t) {
         if (!["architektur", "tier", "mensch", "boden"].includes(ex.typ))
             fz(`welt.exemplar.typ unbekannt`);
         if ((ex.typ === "architektur" || ex.typ === "tier") && !ex.name) fz(`welt.exemplar.name fehlt`);
-        // der Boden misst an EINER festen Stelle (`stelle`) oder an der Fläche, die das Register des Spiels trägt (`suche`: die
-        // Linse sucht sie auf dem Ring um den Spieler, flaeche#1) — nie beides, nie keins
-        const suche = ["wiese", "erde"].includes(ex.suche);
-        if (ex.typ === "boden" && suche === (Array.isArray(ex.stelle) && ex.stelle.length === 2 && ex.stelle.every(zahl)))
-            fz(`welt.exemplar trägt weder eine stelle [x, z] noch eine suche (wiese|erde) — oder beides`);
-        if (ex.hoeheM !== undefined && !(zahl(ex.hoeheM) && ex.hoeheM >= 1 && ex.hoeheM <= 40))
-            fz(`welt.exemplar.hoeheM ist keine Zahl in 1–40 m`);
+        if (ex.typ === "boden" && !(Array.isArray(ex.stelle) && ex.stelle.length === 2 && ex.stelle.every(zahl)))
+            fz(`welt.exemplar.stelle ist kein [x, z] — der Boden misst an EINER festen Stelle`);
         if (ex.radius !== undefined && !(zahl(ex.radius) && ex.radius > 0))
             fz(`welt.exemplar.radius ist keine Zahl > 0`);
         for (const sel of [L.stoff, W.stoff])

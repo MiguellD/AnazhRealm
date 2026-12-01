@@ -1372,44 +1372,5 @@
                 "organ": "_lichtWurf (WurfSchatten.setupRenderTarget: die Würfel-Tiefe, die er auf 16 Bit stellt)"
             }
         ]
-    },
-    {
-        "warum": "Die umgekehrte Tiefe (same.massstab.spanne#2): die Nah-Ebene fern/Spanne trägt nur, wo r184 jede Kamera beim ersten Render umgekehrt projiziert und die Tiefe auf 0 leert; das Frustum der Kaskaden rechnet der Stamm selbst, weil das Addon Nah und Fern an NDC 0/1 bindet",
-        "anker": [
-            {
-                "sub": "if(!0===this.reversedDepthBuffer&&!0!==t.reversedDepth){if(t._reversedDepth=!0",
-                "organ": "_nahEbeneBinden / _tiefeUm (die Kamera dreht ihre Projektion beim ersten Render; stoff-karte liest uVP danach)"
-            },
-            {
-                "sub": "getClearDepth(){return!0===this.reversedDepthBuffer?1-this._clearDepth",
-                "organ": "_istWelt (umgekehrt leert die Tiefe auf 0 — der Himmel steht auf 0)"
-            },
-            {
-                "file": "vendor/CSMFrustum.js",
-                "sub": "this.vertices.far[ 0 ].set( 1, 1, 1 );",
-                "organ": "_kaskadenFrustum (das Addon setzt die Ferne an NDC 1 — umgekehrt die Nah-Ebene; der Stamm ersetzt _initCascades)"
-            }
-        ]
-    },
-    {
-        "warum": "Die Kosten der Farbsicht-Wahl (same.preis.zugang#2): die GPU-Zeit des Ausgabe-Quads je Art aus den Zeitstempeln des Renderers",
-        "anker": [
-            {
-                "sub": "this.inspector.beginRender(this.backend.getTimestampUID(",
-                "organ": "_ausgabeZeitHaken (der Renderer reicht dem Inspektor die uid jedes Render-Aufrufs mit seiner Szene)"
-            },
-            {
-                "sub": "t.timestampUID=s+\":\"+e.id+\":f\"+r",
-                "organ": "_ausgabeZeitLesen (die uid je Aufruf und Bild)"
-            },
-            {
-                "sub": "this.timestamps.set(t,l),a[s]+=l",
-                "organ": "_ausgabeZeitLesen (die Dauer je uid in der Karte des Pools, vor dem Leeren gelesen)"
-            },
-            {
-                "sub": "_quadMesh.render(e),e.xr.enabled=s",
-                "organ": "_ausgabeZeitHaken (die Ausgabe der Kette zeichnet ihr Quad als eigene Szene)"
-            }
-        ]
     }
 ]

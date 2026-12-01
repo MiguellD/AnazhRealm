@@ -469,15 +469,11 @@ class AnazhRealm_dirigent_ankunft {
             this._applyDayNightToScene();
         }
 
-        // die Nah-Ebene ist keine Zahl dieser Stelle: sie folgt der Ferne und der Tiefe des Renderers (`_nahEbeneBinden`, spanne#2)
-        const camera = AnazhRealm._nahEbeneBinden(
-            new THREE.PerspectiveCamera(
-                AnazhRealm.KAM_FOV_GRAD,
-                window.innerWidth / window.innerHeight,
-                undefined,
-                1000
-            ),
-            () => this.state.renderer
+        const camera = new THREE.PerspectiveCamera(
+            AnazhRealm.KAM_FOV_GRAD,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
         );
         this.state.camera = camera;
         this.log("Kamera initialisiert", "INFO");

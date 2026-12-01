@@ -160,9 +160,7 @@ class AnazhRealm_bild_schatten {
         const KYS = KY >> 1; // die Kachel-Zeilen der unteren Bildhälfte
         const tiefe = T.texture(st.scenePass.getTextureNode("depth").value);
         const farbe = T.texture(st.scenePass.getTextureNode().value);
-        // die Form der Tiefe (`_tiefeUm`): umgekehrt trägt auch WebGL2 NDC z [0, 1] (EXT_clip_control), der Himmel liegt auf 0
-        const um = AnazhRealm._tiefeUm(st.renderer);
-        const webgpuRaum = um || st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
         const U = this._uniformHeimatTeilen({
             invVP: uniform(new THREE.Matrix4()),
             auge: uniform(new THREE.Vector3()),
@@ -222,7 +220,7 @@ class AnazhRealm_bild_schatten {
                             .add(1)
                     );
                     const p = welt(px).toVar();
-                    If(AnazhRealm._istWelt(p.w, um), () => {
+                    If(p.w.lessThan(0.99999), () => {
                         const ax = welt(px.add(ivec2(1, 0))).xyz.sub(p.xyz);
                         const ay = welt(px.add(ivec2(0, 1))).xyz.sub(p.xyz);
                         const bx = p.xyz.sub(welt(px.sub(ivec2(1, 0))).xyz);
@@ -286,7 +284,7 @@ class AnazhRealm_bild_schatten {
                                 .add(1)
                         );
                         const p = welt(px).toVar();
-                        If(AnazhRealm._istWelt(p.w, um), () => {
+                        If(p.w.lessThan(0.99999), () => {
                             const ax = welt(px.add(ivec2(1, 0))).xyz.sub(p.xyz);
                             const ay = welt(px.add(ivec2(0, 1))).xyz.sub(p.xyz);
                             const rel = p.xyz.sub(U.auge).toVar();
@@ -344,7 +342,7 @@ class AnazhRealm_bild_schatten {
                         .add(1)
                 );
                 const p = welt(px).toVar();
-                If(AnazhRealm._istWelt(p.w, um), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
+                If(p.w.lessThan(0.99999), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
             });
             // je Kachel das Mittel ihres Bodens und die Zahl seiner Proben (die Lesung wiegt die Kacheln nach ihr; eine Kachel
             // ohne Boden trägt 0) — das Mittel, nie die Summe: 64 Proben einer hellen Sonne sprengten den Halb-Float. Die Kachel
@@ -1369,30 +1367,7 @@ class AnazhRealm_bild_schatten {
     // Ziele, setzt der Host Größe und Format. Nichts wird später umgebaut: eine Karte, die nach dem ersten Frame
     // wechselt, risse jedes aufgezeichnete Render-Bundle (seine Bind-Gruppe hält die alte Textur — gemessen 04.10.:
     // „Destroyed texture used in a submit").
-    // DAS FRUSTUM DER KASKADEN ohne die Form der Tiefe (spanne#2): r184 `CSMFrustum.setFromProjectionMatrix` setzt die nahen
-    // Ecken auf NDC z = 0 (−1 in WebGL) und die fernen auf 1 — in umgekehrter Tiefe (`_tiefeUm`) liegt dort die Ferne und die
-    // Nah-Ebene vertauscht, jede Scheibe (`_kaskadenScheibe`) liefe von 16 km zum Auge. Die Ecken stehen hier aus den Grenzen
-    // des Blicks (`getViewBounds`, Zoom und Film-Versatz eingeschlossen) an nah und min(fern, maxFar) — dieselben Ecken, die das
-    // Addon in gerader Tiefe rechnet, in jeder Form.
-    _kaskadenFrustum(csm) {
-        const cam = csm.camera;
-        cam.updateProjectionMatrix();
-        const lo = new THREE.Vector2();
-        const hi = new THREE.Vector2();
-        const setze = (ecken, d) => {
-            cam.getViewBounds(d, lo, hi);
-            ecken[0].set(hi.x, hi.y, -d);
-            ecken[1].set(hi.x, lo.y, -d);
-            ecken[2].set(lo.x, lo.y, -d);
-            ecken[3].set(lo.x, hi.y, -d);
-        };
-        setze(csm.mainFrustum.vertices.near, cam.near);
-        setze(csm.mainFrustum.vertices.far, Math.min(cam.far, csm.maxFar));
-        csm.mainFrustum.split(csm.breaks, csm.frustums);
-    }
-
     _kaskadenGeburt(csm, builder) {
-        csm._initCascades = () => this._kaskadenFrustum(csm);
         THREE.CSMShadowNode.prototype._init.call(csm, builder);
         csm.lights.forEach((lw, i) => {
             const sh = lw.shadow;
@@ -1406,7 +1381,7 @@ class AnazhRealm_bild_schatten {
 
     // DAS SCHATTEN-GESETZ DER SONNEN-SCHEIBE (schatten.K1, die Kontakt-Härtung) — der EINE Filter jeder Kaskade
     // (`shadow.filterNode`: r184 `ShadowNode.setupShadow` nimmt ihn vor dem Filter des Karten-Typs, gate:vendor-anker). Der
-    // Halbschatten ist so breit, wie die Sonne (`sonneTan`, 0,533°) ihn über den Abstand Werfer → Empfänger zieht, auf dem Boden
+    // Halbschatten ist so breit, wie die Sonne (`sonneTan`, 0,53°) ihn über den Abstand Werfer → Empfänger zieht, auf dem Boden
     // von `filterTexel` Texeln der Karte: die Werfer sucht er IM KEGEL DER SONNE über dem Empfänger (5 Vogel-Punkte, Karten-Tiefen
     // ohne Vergleich) — ein Werfer verdunkelt ihn nur, wo er in seinem halben Halbschatten liegt, und der fernste liegt `luftM` unter
     // der nahen Ebene der Kaskade (`_kaskadeFit`): der Radius ist (Tiefe des Empfängers unter ihr − `luftM`) · sonneTan/2, höchstens
@@ -1816,9 +1791,7 @@ class AnazhRealm_bild_schatten {
         const K = AnazhRealm.KONTAKT;
         const L = this._kontaktLeser();
         const tiefe = texture(st.scenePass.getTextureNode("depth").value);
-        // die Form der Tiefe (`_tiefeUm`): umgekehrt trägt auch WebGL2 NDC z [0, 1] (EXT_clip_control), der Himmel liegt auf 0
-        const um = AnazhRealm._tiefeUm(st.renderer);
-        const webgpuRaum = um || st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
+        const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
         const U = {
             invP: uniform(new THREE.Matrix4()),
             p11: uniform(1),
@@ -1843,7 +1816,7 @@ class AnazhRealm_bild_schatten {
             };
             const aus = vec4(1, 0, 0, 1).toVar();
             const q = floor(screenUV.mul(gr));
-            If(AnazhRealm._istWelt(tiefe.load(ivec2(q)).r, um), () => {
+            If(tiefe.load(ivec2(q)).r.lessThan(0.99999), () => {
                 const P = sicht(q).toVar();
                 const naeher = (a, b) => select(length(a).lessThan(length(b)), a, b);
                 const dx = naeher(sicht(q.add(vec2(1, 0))).sub(P), P.sub(sicht(q.sub(vec2(1, 0)))));
@@ -2101,7 +2074,7 @@ AnazhRealm.LICHT_WURF = Object.freeze({
 // Karte vor sie (`_laubStoffNormale`, w14-lod-sprung — die Karte ist ihr eigener Werfer).
 // DIE KONTAKT-KASKADE (schatten.K1): die ersten `kontaktM` Meter tragen eine eigene Kaskade bei `texelM[0]` (≤ 5 cm, 1024²);
 // DER FILTER jeder Kaskade ist das EINE Gesetz der Sonnen-Scheibe (`_schattenFilter`): Halbschatten = Abstand Werfer →
-// Empfänger längs des Lichts × `sonneTan` (2·tan 0,2665° aus `HIMMEL.sonneWinkelGrad`), die Werfer gesucht im Kegel der Sonne über dem Empfänger (höchstens `sucheM`
+// Empfänger längs des Lichts × `sonneTan` (0,53°), die Werfer gesucht im Kegel der Sonne über dem Empfänger (höchstens `sucheM`
 // je Kaskade; der Saum `luftM` über dem höchsten Werfer ist sein Scheitel), die Breite der Sonne auf der des Bodens: `filterTexel`
 // Texel und die Rampe des bilinearen Vergleichs `rampeTexel` (k0 und k1: 1 Texel ohne Suche, der r184-PCF bis K1 — ihr Texel trägt
 // den Halbschatten der Sonne nie).
@@ -2110,11 +2083,7 @@ AnazhRealm.SCHATTEN_KASKADE = Object.freeze({
     texelM: Object.freeze([0.045, 0.17, 0.47]),
     filterTexel: Object.freeze([0.25, 1, 1]),
     rampeTexel: 0.6,
-    // der Halbschatten je Meter Abstand Werfer → Empfänger: 2·tan(½ Winkel der Sonne) — Funktion der EINEN Scheibe
-    // (`HIMMEL.sonneWinkelGrad` 0,533° → 0,009303), nie eine zweite Zahl
-    get sonneTan() {
-        return 2 * Math.tan(((AnazhRealm.HIMMEL.sonneWinkelGrad / 2) * Math.PI) / 180);
-    },
+    sonneTan: 0.00925,
     sucheM: Object.freeze([0.25, 0, 0]),
     bezugAspekt: 16 / 9,
     karteMax: 2048,

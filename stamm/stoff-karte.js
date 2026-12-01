@@ -897,9 +897,6 @@ class AnazhRealm_stoff_karte {
         // DER BIAS DER SONNEN-KACHELN ist das EINE Gesetz der Kaskaden (`_schattenBias`, 0710-12): je Bake aus der Texel-Kante
         // seiner Kacheln (Normale, Tiefe 0..1 — `_karteWeltBacken` schreibt ihn), nie ein Meter-Wert für alle Kronen
         B.uBias = S.uniform(new T.Vector2(0, 0));
-        // die Form der Tiefe (`_tiefeUm`): umgekehrt liegt NDC z in [0, 1] auch in WebGL2, das Nähere trägt die GRÖSSERE Tiefe —
-        // der Bias zieht zum Licht hin nach oben, sichtbar ist, was nicht unter der Karte liegt (die leere Kachel trägt 0)
-        const um = AnazhRealm._tiefeUm(this.state.renderer);
         const gpuKoord = this.state.renderer.coordinateSystem === T.WebGPUCoordinateSystem;
         const sicht = S.Fn(() => {
             const nB = S.normalize(B.uBaum.mul(S.vec4(S.normalWorld, 0.0)).xyz).toVar();
@@ -909,17 +906,14 @@ class AnazhRealm_stoff_karte {
                 const q = B.uVP[j].mul(S.vec4(pB, 1.0));
                 const u = q.x.mul(0.5).add(0.5);
                 const v = gpuKoord ? S.float(0.5).sub(q.y.mul(0.5)) : q.y.mul(0.5).add(0.5);
-                const ref = um ? q.z.sub(B.uBias.y) : (gpuKoord ? q.z : q.z.mul(0.5).add(0.5)).add(B.uBias.y);
+                const ref = (gpuKoord ? q.z : q.z.mul(0.5).add(0.5)).add(B.uBias.y);
                 const px = S.ivec2(
                     S.clamp(u.mul(K).floor(), 1.0, K - 2).add(j * K),
                     S.clamp(v.mul(K).floor(), 1.0, K - 2)
                 );
                 let vis = S.float(0.0);
                 for (let dy = -1; dy <= 1; dy++)
-                    for (let dx = -1; dx <= 1; dx++) {
-                        const t = B.tiefe.load(px.add(S.ivec2(dx, dy)));
-                        vis = vis.add(um ? S.step(t, ref) : S.step(ref, t));
-                    }
+                    for (let dx = -1; dx <= 1; dx++) vis = vis.add(S.step(ref, B.tiefe.load(px.add(S.ivec2(dx, dy)))));
                 const sj = vis.div(9.0).toVar();
                 c.forEach((ck, k) => ck.addAssign(sj.mul(B.fit[j][k])));
             });
@@ -1216,13 +1210,11 @@ class AnazhRealm_stoff_karte {
                     L.lookAt(B.mitte);
                     L.updateMatrixWorld(true);
                     L.updateProjectionMatrix();
+                    B.uVP[j].value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse);
                     B.schatten.viewport.set(j * K, 0, K, K);
                     rend.autoClear = j === 0;
                     rend.setRenderTarget(B.schatten);
                     this._buehneRender(rend, B.szene, L, "Karten-Sonne");
-                    // die Projektion, mit der die Kachel GEZEICHNET wurde: r184 dreht die Tiefe einer Kamera beim ersten Render
-                    // (`_reversedDepth`, `_tiefeUm`) — davor gelesen trüge die erste Kachel die gerade
-                    B.uVP[j].value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse);
                 } else if (v < 0) {
                     // DIE LEERE (`B.leere`): gezeichnet über das ganze Ziel, der Pass leert nur die Tiefe
                     for (const t of B.ziel.textures) t.generateMipmaps = false;

@@ -223,7 +223,6 @@ function messungZumTest(t, faktor) {
 }
 
 async function selbsttest() {
-    const ohneLabor = (id) => !!(T0.zeilen.find((z) => z.id === id) || { welt: {} }).welt.ohneLabor;
     const { t, ende } = selbstTafel();
     const T0 = tafelZumTest();
     const hatRot = (u, art) => u.rot.some((r) => r.art === art);
@@ -288,25 +287,7 @@ async function selbsttest() {
     const u1 = AT.tafelUrteil(T0, messungZumTest(T0));
     t(
         "Labor = Welt auf jeder Zeile → GRÜN, jede Zeile und Karte im Soll",
-        u1.urteil === "GRUEN" && u1.zeilen.every((z) => z.imSoll || z.stufeTon || (ohneLabor(z.id) && z.welt.Y > 0))
-    );
-    // S1f — DIE FLÄCHE OHNE LABOR (flaeche#1, `welt.ohneLabor`: Gras, Erde): ihr Urteil ist allein ihre Welt-Messung — stumm ROT beim
-    // Namen, nie still grün; ein Labor neben `ohneLabor` und eine Boden-Zeile ohne Stelle und Suche brechen das Schema
-    const fl = T0.zeilen.filter((z) => ohneLabor(z.id)).map((z) => z.id);
-    const m1f = messungZumTest(T0);
-    delete m1f.welt[fl[0]];
-    const u1f = AT.tafelUrteil(T0, m1f);
-    const s1f = JSON.parse(JSON.stringify(T0));
-    const zf1 = s1f.zeilen.find((z) => z.id === fl[0]);
-    zf1.labor = { studio: "terrain" };
-    delete s1f.zeilen.find((z) => z.id === fl[1]).welt.exemplar.suche;
-    const f1f = AT.tafelPruefen(s1f);
-    t(
-        `Fläche ohne Labor (${fl.join(", ")}): ohne Welt-Messung → ROT stumm beim Namen; Labor daneben und Boden ohne Stelle/Suche → Schema rot`,
-        fl.length >= 2 &&
-            u1f.rot.some((r) => r.art === "stumm" && r.text.startsWith(fl[0] + ": die Welt maß nichts")) &&
-            f1f.some((f) => f === `${fl[0]}: welt.ohneLabor neben einem Labor`) &&
-            f1f.some((f) => f.startsWith(`${fl[1]}: welt.exemplar trägt weder`))
+        u1.urteil === "GRUEN" && u1.zeilen.every((z) => z.imSoll || z.stufeTon)
     );
     // S2 — das Labor liest das Hex roh (Faktor 2,3 auf einer Zeile): über der Ratsche ROT und außerhalb des Solls; ein
     // Schritt Richtung 1 innerhalb von Ratsche + Rand bleibt grün.
