@@ -188,6 +188,25 @@ Batterie Kopf 2 (Lauf 46642270662) 19 von 21 Jobs grün, 1 läuft, kein Rot.
 **Beanspruchte Sprossen:** karte2.erleben.bild.flaeche#3 (Kopf 2, buchbar 1) · karte2.planet.kosmos.eigengesetz#1 (WIP, Fall und Wurf
 GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 
+## Kopf 3 (17:05 UTC) — das Pendel der Arena im Fallgesetz-Leser
+
+- Richtigstellung: „kein Pendel-Körper im Spiel“ (WIP d550324b, Stand-Blatt 14:45) war falsch. Das Pendel steht im Spiel: das Gerät der
+  Arena `arena_pendelball` (schmiede-core `pendelball`, Gelenk `pendel`, τ 1 s), es schwingt nach dem EINEN Stoß der Welt (`_geraetStoss`) im
+  Takt der Werk-Gesetze (`_tickWerkGesetz` → `geraetSchritt`) unter der Schwere der Welt.
+- `__fallAusBild({ art: "pendel" })`: das Pendel 5 m über dem Spieler, die Kamera 6 m daneben, der Stoß quer zum Blick, 12 Bilder über 3 s; der
+  Winkel um das Gelenk je Bild aus dem Bild, `pendelAusgleich` passt g (und das Tempo des Stoßes) an das Gesetz des Geräts
+  a'' = −(m d g ÷ I) sin a − (2 ÷ τ) a' (m 14,34 kg, d 1,238 m, I 22,66 kg·m², RK4). Selbsttest Fall+Pendel 12 von 12 (Mutant „schwingt unter
+  Mars wie auf der Erde“ +164 % ROT, ohne Pendel im Bild blind, ohne Gesetz des Geräts blind).
+- Täter beim Namen auf dem Weg: der Leser las `state.player.mesh` (das Feld gibt es nicht) und setzte den Versuch an die Kamera, auf der Wiese
+  > 150 m vom Spieler — das Pendel blieb ein kalter Eintrag ohne Bild. Schnitt: der Ort des Spielers (`state.playerMesh`). Fall danach (GL,
+  Wiese, g −3,71, vz 3): 3,573 m/s² (−3,69 %), Wurf 3,05 m/s.
+- Unter WebGL (Cloud) zeichnet das Pendel nicht: seine Instanz-Gruppe hängt unter `@gpuWahl` (die Wahl je Instanz ist GPU-Compute,
+  stamm/bild-wahl.js `_instanzWahlArt`) — die Probe an der echten GPU (`gate:fall-bild:echt`) ist der Richter des Pendels.
+- Wände am Kopf-Baum (main abb95ad5 + Kopf 3): check:statik RC 0 · format RC 0 · lint RC 0 · gate:welt-boot RC 0 · vor-schub 14 von 16 grün,
+  die zwei Roten (gate:chunk-satz: die Seite stockt nach 300 s; gate:takt T18 Boot 1 164 · Pendeln 1 217) am sauberen main abb95ad5 gleich.
+- Der Anspruch des Kopfs: `cloud-post/leser-rest-1-station/ANSPRUCH.txt` (karte2.planet.kosmos.eigengesetz#1), der Kandidat
+  `kandidat-kosmos.diff` gegen die Station im Zweig `punkte-maschine` (S1: 20 Versuche Fall, Wurf, Pendel im Wechsel).
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 auf WIP (67 %, Pendel offen); himmel#1 ROT beim Namen; hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL, das Pendel wartet auf die Probe der GPU); himmel#1 ROT beim Namen; hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
