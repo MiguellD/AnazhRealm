@@ -8107,6 +8107,57 @@ async function selbsttest(o = {}) {
                         /^der Stand der Sitzung: der Spieler stand 9387 m daneben und kam nicht zurück \(DIE WELT STEHT NICHT/.test(bruch.j.leitern["c.d"].warf || "") && !bruch.j.leitern["c.d"].sprossen[1] && /^der Stand der Sitzung/.test(bruch.wurf || ""),
                     JSON.stringify([heil.j.leitern["c.d"], heil.j.heim, heil.rufe, heil.wurf, bruch.j.leitern["c.d"], bruch.wurf]));
             }
+            // (i) DER STAND DER AUGEN (30.11., leben.wasser an der GTX 1060, main 92425427: „/bild auge-wasser-lr-s2.png steht seit 55,3 s“, der
+            // Deckel der Leiter lebensraeume riss nach 54 s, der der Probe nach 116 s): die Augen am Bach 82 m von der Wiese trugen den Spieler
+            // je Auge hin (werkbank /bild stellt um, sobald die Kamera mehr als einen Chunk neben ihm steht) und je Leiter zurück — vier
+            // Ankünfte, die erste im Ruf des Auges ohne Frist. Eine Perspektive mit `stand` stellt ihn EINMAL vor der ersten Leiter an den
+            // Ort ihrer Augen (`aus.stand`), jede Leiter beginnt dort; kommt er nicht an (die Welt steht nicht, der Deckel des Stands reißt
+            // und bricht den Ruf ab), steht der Grund in `aus.stand.fehler`, und kein Auge trägt ihn mehr fort (`M.ohneReise`). Ein Auge ohne
+            // eigene Frist gibt am Deckel seiner Leiter auf und bricht seinen Ruf ab (`M.deckelBis`). Der Sandkasten: Spieler, Chunk-Spanne,
+            // die Werkbank mit /bild (`fern` → umstellen), /umstellen und /eval; das Auge ist das echte M.auge (probeHilfen)
+            {
+                const KP = require("./stationen/k2-planet.js").kern;
+                const augen = async (art) => {
+                    const datei = path.join(tmp, "augen-" + art + ".json"), win = {}, R = { state: { playerMesh: { position: { x: -280.4, z: -1045.6 } } }, _voxelChunkConfig: () => ({ span: 43.2 }) }, rufe = [];
+                    let abgebrochen = 0;
+                    const haengt = (signal) => new Promise((_, nein) => signal && signal.addEventListener("abort", () => (abgebrochen++, nein(new Error("abgebrochen")))));
+                    const geh = (x, z) => ((R.state.playerMesh.position = { x, z }), Promise.resolve({}));
+                    const H = { aus: datei, frist: async () => 0, schritt: () => {}, seite: async (code) => new Function("window", "r", code)(win, R),
+                        ruf: (weg, b, signal) => {
+                            const p = R.state.playerMesh.position;
+                            if (weg === "/eval") return (rufe.push("/eval"), Promise.resolve({ ergebnis: [p.x, p.z, 43.2] }));
+                            if (weg === "/bild") {
+                                const fern = Math.hypot(b.px - p.x, b.pz - p.z) > 43.2;
+                                rufe.push("/bild" + (fern ? " fern" : ""));
+                                if (art === "steht") return haengt(signal);
+                                return fern ? geh(b.px, b.pz) : Promise.resolve({});
+                            }
+                            rufe.push(weg + " " + Math.round(b.x) + "/" + Math.round(b.z));
+                            if (art === "bruch") return Promise.reject(new Error("DIE WELT STEHT NICHT nach 1800 Takten"));
+                            if (art === "haengt" && signal) return haengt(signal);
+                            return geh(b.x, b.z);
+                        } };
+                    const M = KP.probeHilfen(H);
+                    const pose = { px: -252.6, py: 30, pz: -1137, lx: -248.6, ly: 26, lz: -1141.4 };
+                    const LEITERN = { "a.b": { sek: art === "steht" ? 2 : 18, mess: async (H2, U, M2) => ({ sprossen: { 1: { werte: { n: 1 }, auge: await M2.auge("a", pose) } } }) },
+                        "c.d": { sek: art === "steht" ? 2 : 18, mess: async (H2, U, M2) => ({ sprossen: { 1: { werte: { n: 1 }, auge: await M2.auge("c", pose) } } }) } };
+                    const STAND = art === "ohne" || art === "steht" ? null : { sek: 1, ort: "wiese", mitte: () => [-280.4, -1045.6], ziel: async () => ({ x: -268.1, z: -1126.3, warum: "das trockene Ufer am Bach" }) };
+                    const t0 = Date.now();
+                    let wirft = null;
+                    await eval("(" + KP.knapp(KP.probeRumpf) + ")")(H, M, LEITERN, null, STAND).catch((e) => (wirft = String((e && e.message) || e).slice(0, 200)));
+                    return { j: fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, "utf8")) : {}, rufe, abgebrochen, wirft, s: (Date.now() - t0) / 1000 };
+                };
+                const ohne = await augen("ohne"), mit = await augen("mit"), bruch = await augen("bruch"), haengt = await augen("haengt"), steht = await augen("steht");
+                const grund = (x, id) => (((x.j.leitern[id] || {}).sprossen || {})[1] || {}).auge || {};
+                pruef("KEIN URTEIL (i) DER STAND DER AUGEN: ohne Stand tragen die Augen am Bach den Spieler viermal (Auge a.b, zurück vor c.d, Auge c.d, zurück am Ende); mit Stand EIN Ruf /umstellen −268/−1126 vor der ersten Leiter (82 m), kein Rückweg, kein fernes Auge; steht die Welt am Ufer nicht oder reißt der Deckel des Stands (sein Ruf bricht ab), steht der Grund in aus.stand.fehler, und kein Auge trägt ihn fort; ein Auge ohne Frist gibt am Deckel seiner Leiter auf und bricht seinen Ruf ab",
+                    [ohne, mit, bruch, haengt, steht].every((x) => !x.wirft && x.j.leitern) &&
+                        ohne.rufe.join() === "/bild fern,/umstellen -280/-1046,/bild fern,/umstellen -280/-1046" && ohne.j.heim.length === 2 && !ohne.j.stand &&
+                        mit.rufe.join() === "/umstellen -268/-1126,/bild,/bild" && mit.j.stand.m === 82 && !mit.j.stand.fehler && !mit.j.heim && /auge-c\.png$/.test(grund(mit, "c.d").bild || "") &&
+                        /^DIE WELT STEHT NICHT/.test(bruch.j.stand.fehler || "") && bruch.rufe.join() === "/umstellen -268/-1126,/eval,/eval" && /^die Pose steht 96 m neben dem Spieler, und der Stand der Augen kam nicht an \(DIE WELT STEHT NICHT/.test(grund(bruch, "a.b").grund || "") &&
+                        /^der Deckel des Stands 1 s$/.test(haengt.j.stand.fehler || "") && haengt.abgebrochen === 1 && haengt.rufe.join() === "/umstellen -268/-1126,/eval,/eval" &&
+                        steht.abgebrochen === 2 && steht.s < 7 && /der Deckel der Leiter 2 s/.test(JSON.stringify(steht.j.leitern)),
+                    JSON.stringify([[ohne, mit, bruch, haengt, steht].map((x) => x.wirft), ohne.rufe, ohne.j.heim, mit.rufe, mit.j.stand, grund(mit, "c.d"), bruch.rufe, grund(bruch, "a.b"), haengt.j.stand, haengt.rufe, steht.abgebrochen, steht.s, steht.j.leitern]));
+            }
         }
         const id = schluessel(at);
         const lauf = (sha, e) => {
