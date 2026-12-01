@@ -1,3 +1,9 @@
+## 1.12. 19:05 — Automat: ROT an Kopf 19 (e3e20388), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 142863138241. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 20 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `(Job-Log nicht lesbar — der Koordinator liest nach)`
+
 ## 1.12. 18:57 — Automat: ROT an Kopf 19 (e3e20388), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:kamera... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
 
 Ungelesen vom Koordinator, direkt aus dem Job 142827061728. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 20 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.

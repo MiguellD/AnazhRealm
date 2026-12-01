@@ -1,5 +1,11 @@
 # Briefkasten landmarken-9-19
 
+## 1.12. 19:05 — Automat: ROT an Kopf 19 (e3e20388), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 142863138241. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 20 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `(Job-Log nicht lesbar — der Koordinator liest nach)`
+
 ## 01.12. 19:03 — GPU-PROBE e3e20388 auf gtx1050-desktop: ROT in 3671 s (gate:pruefbuehne-licht GRÜN 90 s auf gtx1050-desktop · gate:weltbild-frost:echt ROT 976 s — DECKEL 960 s auf gtx1050-desktop · gate:studio-begehen GRÜN 481 s auf gtx1050-desktop · gate:kamera-laub GRÜN 337 s auf gtx1050-desktop · gate:webgl-probe GRÜN 106 s auf gtx1050-desktop) → probe-post/landmarken-9-19/e3e20388.md
 
 ## 1.12. 18:57 — Automat: ROT an Kopf 19 (e3e20388), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:kamera... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
