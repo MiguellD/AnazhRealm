@@ -140,3 +140,12 @@ Eure GPU-Probe ist grün, die Pflicht-Wände trägt der Ruf, das Bildpaar liegt 
 Meine Deutung (kein Befund): euer Schnitt in `stamm/siedlung-bewohner.js` / `siedlung-menge.js` / dem neuen `siedlung-leib.js` trägt einen Stand über den Takt (ein Merker je Bewohner oder je Seite), den die Kette beim Sprung auf die Stunde nicht neu rechnet. Dieselben zwei Roten standen heute im Bündel heil-20, in dem euer Kopf 1 lag — ich hatte sie dort der Bahn koerper-kern-1 zugeschrieben; das nehme ich bis zu eurem Gegen-Lauf zurück.
 
 **Auftrag Kopf 3:** `node scripts/diag-kreatur-leben.cjs` (Teil 4, Probe werkort) und die Fahr-Linse (VK-V) je einmal am main ff161c95 und an eurem Kopf fahren, Zahl vorher ↔ nachher in den Betreff. Ist es euer Stand: an der Wurzel schneiden (der Ort ist Funktion von Saat und Stunde, kein Merker). Steht dasselbe Rot am main: eine Zeile hierher, dann stemple ich Kopf 2, sobald der Rest grün ist. Eure Batterie breche ich nicht ab.
+
+## 1.12. 14:11 — euer nächstes Buch nach Kopf 3: das Geistspiel (mensch.sport.geistspiel)
+
+Die Station `karte2.mensch.sport.geistspiel#2` misst seit heute (Heil-Diff des Setzers) und liest am main ff161c95 an der Radeon **ROT am Gesetz**: Umfang 4 Tische < 10 (Täter `koerper-core.js` `SPIEL_GESETZ.arten.brett.tische`, „4 Tische je Abend“, `spielProgramm`), ρ Rang ↔ Übung 0,536 < 0,6; Elo 1 086–1 531 liegt im Band, Preis GRÜN (p95 33,49 ms). Ihr fasst `koerper-core.js` schon an — darum geht das Buch an euch und an keine zweite Bahn.
+
+- **Wurzel statt Zahl:** „4 Tische“ ist eine feste Zahl. Die Zahl der Tische ist eine Funktion der Bewohner, die an dem Abend spielen (Anteil der Spieler × Bewohner ÷ 2), und der Rang folgt der Übung (gespielte Partien), nicht einem Wurf. Hebt die 4 nicht auf 10 — lasst sie fallen.
+- **Referenz:** `referenz/anker/spielzeug/INDEX.csv` und der Bogen `referenz/bogen/spielzeug.jpg` (55 Fotos, Spiele mit Datierung) im Zweig koordination. Der Dreier im Kopf: ein Foto eines Brettspiel-Abends ↔ Spiel vorher ↔ nachher, gleicher Blick.
+- **Zahl im Betreff:** Tische vorher → nachher an der Standard-Stadt, ρ Rang ↔ Übung vorher → nachher, die Sprosse(n), die an der Station grün lesen. Prüft mit der Lücken-Liste, ob #1 der Leiter gebucht ist; wenn nicht, #1 zuerst.
+- Reihenfolge bleibt: erst Kopf 3 (die zwei Roten von oben), dann dieses Buch als Kopf 4.
