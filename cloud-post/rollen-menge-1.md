@@ -1,12 +1,22 @@
 # Stand-Blatt rollen-menge-1 — ZWISCHENSTAND
 
-Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · WIP-Kopf 553dfeaee837c3a334e732fa561d9b81d3f79a68 (Zweig `rollen-menge-1-wip`) · Vorprüf-Kopf 1 = 763824ba6a93df61d0e27907c4d5e38e57810d4a (Zweig `rollen-menge-1`, Vorgänger WIP 1fcd75a7a7e92805049990ea7176139c26d4b484) · beanspruchte Sprossen: keine grün am Code (beruf#2 und ausdruck#2 urteilen am Auge, `K.auge`) · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
+Kopf 40: Vorprüf-Kopf 2 = 2f40f8cf20afd120865632d118aae3b9966f6670 (Zweig `rollen-menge-1`, auf main ff161c955c5454684f0311725749bf2d18b82a1a, Vorgänger Kopf 1 763824ba6a93df61d0e27907c4d5e38e57810d4a) · WIP-Linie Zweig `rollen-menge-1-wip` (Vorgänger 606f178529a66fa93f274a7d2ce67acca256198f, trägt Kopf 2 im Merge) · beanspruchte Sprossen: keine (beruf#2 und ausdruck#2 urteilen am Auge, `K.auge`; krieg#3–#9 fest `K.nicht`) · Leitern mensch.macht.krieg#2 · mensch.zukunft.leib#1 · mensch.wirtschaft.beruf#2 · mensch.leib.ausdruck#2 (26 offene Sprossen).
 
 ## An den Koordinator (1.12., heil-20)
 
-- **Kopf 1 (763824ba) ist an gate:mensch-anatomie ROT** (6 Zeilen haltung.band, „pwalk/spannen“ und „pwalk/ausrufen“, Kind max 28,1° > 25°) — das Tor stand nicht im Probe-Ruf des Briefs. **Heiler:** cce3df22341c5ba6c36dfbc5b51fe0eb6eddc7de, ein Commit als Kind von 763824ba (im Zweig `rollen-menge-1-wip`): gate:mensch-anatomie GRÜN, gate:koerper-kern GRÜN (Selbsttest zweiundachtzig). Er trägt dazu die Standzeit je Bein (zukunft.leib#1) und L9 mit Täter werkSpreizt. buchbar 0 Sprossen — darum WIP, kein Vorprüf-Kopf.
-- Kopf 2 im Gesetzbuch-Modus: das Buch des Gefechts (mensch.macht.krieg#2–#9) als Gesetz-Kern `gefecht-core.js` (`__gefechtCore`, Manifest `funktion: true`), Prüfbühne `worlds/gefecht/`, Linse gate:gefecht, EIN Anschluss im Stamm (`stamm/siedlung-gefecht.js`, Eingang `_gefechtStellen` aus `_bewohnerNahen`); WIP-Kopf im Zweig `rollen-menge-1-wip`. buchbar 0 — die Station urteilt krieg#2 am Auge, krieg#3–#9 fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js:893–899).
-- Feste Apparat-Zahlen: siedlung-bewohner.js steht mit dem Anschluss auf 6 000 von 6 000 Zeilen (bis heil-19 landet) · gate:gefecht Selbsttest 44 s + Lauf 45 s.
+- **Kopf 1 (763824ba) war an gate:mensch-anatomie ROT** (haltung.band 6 Zeilen) — der Heiler cce3df22 und die EINE Regel stehen in Vorprüf-Kopf 2 (2f40f8cf, Abschnitt unten): haltung.band 6 → 0.
+- Der Gesetzbuch-Modus (WIP, kein Vorprüf-Kopf): das Buch des Gefechts (mensch.macht.krieg#2–#9) als Gesetz-Kern `gefecht-core.js` (`__gefechtCore`, Manifest `funktion: true`), Prüfbühne `worlds/gefecht/`, Linse gate:gefecht, EIN Anschluss im Stamm (`stamm/siedlung-gefecht.js`, Eingang `_gefechtStellen` aus `_bewohnerNahen`); WIP-Kopf im Zweig `rollen-menge-1-wip`. buchbar 0 — die Station urteilt krieg#2 am Auge, krieg#3–#9 fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js:893–899).
+- Feste Apparat-Zahlen: die Zeilen-Decke steht seit heil-19 auf 9 000 (spec/stamm/ratsche.json) · gate:gefecht Selbsttest 44 s + Lauf 45 s.
+
+## Kopf 2 (Koordinator 1.12. 12:05 · 12:27 · 12:31) — die Ruhe ist das Band jedes Worts
+
+Basis main ff161c955c5454684f0311725749bf2d18b82a1a · Vorgänger Kopf 1 763824ba6a93df61d0e27907c4d5e38e57810d4a (der Kopf trägt ihn, Merge auf main).
+
+- Geschnitten: EINE Regel am EINEN Chokepoint koerper-core.js `leibSatzProfil` — kein Wort hebt die Abspreizung der Schulter (armL/armR gegen `MOTION.idle`) über das Band der Ruhe (`ARM_RUHE.spreizGrad` 25°), außer der Grund selbst hebt sie (die Geste); kein Sonder-Fall für ausrufen und spannen. Dazu der Heiler aus heil-19 (scripts/diag-koerper-kern.cjs Täter „werkSpreizt“ → ROT an L9; die Werk-Posen ausrufen und spannen beugen vor dem Leib).
+- Gemessen: gate:mensch-anatomie haltung.band 6 Abweichungen → 0 (GRÜN, Lauf 15 min 48 s); gate:koerper-kern GRÜN (128 s, L8 1 286 von 1 286, L9 16 Namen · 16 Profile am Werk unverändert); gate:kreatur-leben GRÜN (44 s); gate:fachwerk-contract GRÜN; gate:settlement GRÜN (15 min 34 s); check:statik · format:check · lint grün. Abspreizung aus der Sagittal-Ebene am Knochen des Labor-Gusses (worlds/koerperstudio, `arm1→elbow1`): ausrufen 45,8° → 18,9°, spannen 57,0°/54,8° → 16,6°/18,0° (Band 0–25°).
+- Bildpaar: `cloud-post/rollen-menge-1-bild/k2-{ausrufen,spannen}-{vorher,nachher}.png` (koerperstudio, dieselbe Kamera ¾ vorn, derselbe Guss, vorher = das Profil, das Kopf 1 schrieb) und `k2-front-spannen-{vorher,nachher}.png` (frontal). Selbst gesehen: vorher die A-Haltung, nachher die Hand vor dem Leib.
+- Richter-Zahl mensch.wirtschaft.beruf#2 (Station BERUF im Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js:654, `haltungen.filter(h ≠ "keine")`, Soll ≥ 10): Akte c14ec95b 7 → Kopf 1 16 → Kopf 2 16, gezählt über dasselbe Feld `_bewohnerGemuet(…).haltung` (L9), nicht über eine gebootete Welt; über 10 urteilt die Station am Auge (`K.auge`) — buchbar 0 Sprossen.
+- Beanspruchte Sprossen: keine.
 
 ## Täter-Zahl (vor dem Schnitt, 1.12. 09:00 UTC)
 
@@ -40,7 +50,7 @@ Gemessen: die Akten der Stationen am c14ec95b (GTX 1060, Zweig `punkte-maschine`
 
 ## Offen (mit Adresse)
 
-- ROT am Vorprüf-Kopf 1 (763824ba), gefunden im Wartezimmer: gate:mensch-anatomie (nicht im Probe-Ruf des Briefs) mit 6 Zeilen haltung.band — „pwalk/spannen“ (4 Stufen) und „pwalk/ausrufen“ (Lehrling, Geselle), Kind 20973:10:1 max 25,2–28,1° > 25° (die A-Haltung). Täter: koerper-core.js LEIB_SATZ.werk `ausrufen` (armR 0,9 rad) und `spannen` (armL 1,1 · armR 1,0) — seit die Berufe `markt` und `revier` sie tragen, stehen sie in der Menge. Schnitt auf dem WIP (Zweig `rollen-menge-1-wip`): die Hand am Mund, die Sehne vor dem Rumpf; er fährt mit dem nächsten Vorprüf-Kopf.
+- Kopf 1 ROT an gate:mensch-anatomie haltung.band (6 Zeilen) ist in Vorprüf-Kopf 2 (2f40f8cf) geheilt: 6 → 0 lokal; die GPU-Probe des Zugs (gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:koerper-kern) urteilt am Kopf.
 - krieg#2 „Flucht statt Tod im Band; menschlich ≥ 60 %“: das Band steht im Buch (oben); offen der Leser der Station — sie zählt `b.waffe` am stadt-voll (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js), die Bewaffneten des Aufgebots tragen die Waffe nur nach dem Ruf einer Tat; kein Kandidat gestellt, solange die Station am Auge urteilt. „menschlich ≥ 60 %“ misst das Auge (kein Leser am Code).
 - krieg#3 und krieg#4 im Buch gemessen (Hang 86,6 %, Flanke 81,6 %), im Spiel ohne Leser: das Dorf stellt keine zwei Heere (kein Gelände-Bezug im Anschluss — `opt.hoehe` bleibt leer). krieg#5–#9 nicht im Buch. Die Station urteilt krieg#3–#9 fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js:893–899).
 - 40 gegen 40: Tote des Besiegten 8,3 % (unter dem Band 10–20 %) — die Formation in der Größe trägt das Buch noch nicht (genannt, nicht geurteilt; gate:gefecht).
@@ -51,5 +61,6 @@ Gemessen: die Akten der Stationen am c14ec95b (GTX 1060, Zweig `punkte-maschine`
 - beruf#3–#7 und ausdruck#3–#6 urteilen fest `K.nicht` (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js und meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js).
 - Die Wunde am Arm (zwei Drittel der Wunden) trägt keine Pose (ANGENOMMEN: der verheilte Bruch des Arms ist im Gang unsichtbar).
 - Station nicht gefahren: keine GPU und kein stadt-voll in der Cloud — beruf#2 und ausdruck#2 urteilen am Auge (`K.auge`), der Vor-Richter fährt sie.
+- Das Bildpaar von Kopf 2 steht im Labor-Guss (worlds/koerperstudio), nicht im Spiel: der Welt-Render fällt unter swiftshader in der Cloud (GPU-Prozess), die stadt-Siedlungen der Werkbank trugen 0 Bewohner — das Nahbild am Werk im Spiel fährt die Station an beruf#2 (`K.bild`, Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js:657).
 
 Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.
