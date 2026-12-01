@@ -1252,7 +1252,10 @@ Herstellung der drei physischen Waren je Beruf `HERSTELLUNG` (bis hier koerper `
 Siedlung, der Markt eines Orts `marktOrt`, die Ernte als Eingang `marktErnte`/`ernteFaktor`, der Markt bis zur Stunde `marktFassen`
 mit seinem Tag `_tag`, die physischen Waren des Wirts `marktPhysisch`, die Versorgung `versorgung`, der Preis jeder Ware `marktPreis`,
 der Bestand eines Stands `marktStand`, der Tausch `marktNimm`/`marktGib`, die Bilanz des Stroms `marktBilanz`, die Probe der Missernte
-`probeMissernte` und der Selbsttest `selbsttest`. Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
+`probeMissernte` und der Selbsttest `selbsttest`; DIE AUSLAGE: die Waren der Stände `BUCH_WAREN`, das Sortiment des Stands i von n
+`standSortiment`, die Gebinde des Handels `GEBINDE` (Zentner-Sack, Firkin, Laib, Stein Wolle, Raummeter) und je Ware Gebinde und
+Farbe `AUSLAGE`, die Gestalt des Stands `auslageGestalt` und ihr Sortiment `auslageWaren` (Leser: stamm `ORT_AUSSTATTUNG.stand` und
+fachwerk `ausMarktstand`). Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
 `menge-core.js`); der EINE Anschluss ist stamm/siedlung-bewohner.js (`_bestandAnlegen` legt den Markt an, `_marktLesen` liest Bestand
 und Preis, der Tausch nennt ihn). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `samen-core.js` (`__samenCore`) — DER SAMEN-BAUM (Welle SAMEN): der EINE Generator `mulberry32` (32-bit-Zustand, Schritt

@@ -10218,96 +10218,152 @@
             });
             ausTeil(g, vol, "tuch");
         }
-        // DIE WAREN (nah) — Körbe mit Obst und Rüben, Brote, eine Kiste auf der Ablage, ein Fass, ein Sack.
-        var nKorb = 1 + Math.round(F * 2),
-            sorten = [[[0.55, 0.09, 0.06], [0.62, 0.14, 0.07], [0.45, 0.55, 0.12]], [[0.76, 0.62, 0.42], [0.7, 0.55, 0.36], [0.58, 0.2, 0.32]], [[0.38, 0.56, 0.24], [0.33, 0.5, 0.2], [0.42, 0.6, 0.28]]];
+        // DIE AUSLAGE DES BUCHS (markt-core `AUSLAGE`, Meisterkarte 2 markt#2 — Referenz stoffwechsel-stadt-2 Nr. 6: die Ware liegt
+        // offen in ihren Gebinden, Kiste an Kiste über den ganzen Tisch): der Same des Stands IST sein Sortiment (`auslageWaren`,
+        // die Welt stempelt ihn als `__gestalt` aus dem Buch, `standSortiment`) — je Ware ihr Gebinde und ihre Farbe. Die Plätze:
+        // vorn auf dem Tisch eine Reihe, dahinter eine zweite, die Ablage, der Boden zu beiden Seiten; die Waren gehen reihum über
+        // sie, die Fülle legt Plätze zu (leer bleibt kein Stand: der vordere Tisch trägt immer, ab halber Fülle jeder Platz). Das Buch liest der Bau beim Namen
+        // — ohne das Buch steht kein Stand (bis markt-buch-1 würfelte der Same Obst, Rüben und Brot, die kein Buch kannte).
+        var MK = (typeof self !== "undefined" ? self : globalThis).__marktCore;
+        if (!MK || typeof MK.auslageWaren !== "function") throw new Error("MARKTSTAND: das Buch des Markts (markt-core) fehlt — die Auslage liest es");
+        var sortiment = MK.auslageWaren(((seed >>> 0) ^ AUSSTATTUNG.marktstand.salz) >>> 0);
+        var plaetze = [];
+        var nVorn = fein ? 4 : 3,
+            nHinten = fein ? 3 : 2;
+        for (i = 0; i < nVorn; i++) plaetze.push({ wo: "tisch", x: (-0.75 + (1.5 * (i + 0.5)) / nVorn) * G, y: hT, z: -0.2 });
+        for (i = 0; i < nHinten; i++) plaetze.push({ wo: "tisch", x: (-0.65 + (1.3 * (i + 0.5)) / nHinten) * G, y: hT, z: 0.18 });
+        for (i = 0; i < 3; i++) plaetze.push({ wo: "ablage", x: (-0.6 + 0.6 * i) * G, y: 0.3, z: 0 });
+        for (sx = -1; sx <= 1; sx += 2) plaetze.push({ wo: "boden", x: sx * (bx + 0.36), y: -0.02, z: -0.05 });
+        var nPlatz = nVorn + Math.round(Math.min(1, F * 1.6) * (plaetze.length - nVorn)); // ab der halben Fülle steht jeder Platz
+        // die Farbe der Ware (sRGB des Buchs → linear) auf der Rolle „ware“ ohne Wetter: der Vertex trägt sie genau (`ausAuf`)
+        var tonWare = function (w) {
+            var t = MK.AUSLAGE[w].ton;
+            return ausAuf([_lin(t[0]), _lin(t[1]), _lin(t[2])], "ware", kol);
+        };
+        // der Korb (Weide, offen) mit seiner Füllung als Kuppe aus Stücken der Ware
         var korbProfil = [[0, 0], [0.15, 0], [0.185, 0.13], [0.172, 0.135], [0.142, 0.022], [0, 0.022]];
-        for (i = 0; i < nKorb; i++) {
-            var kx = (-0.62 + (1.24 * (i + 0.5)) / nKorb) * G + (zW() - 0.5) * 0.1,
-                kz = -0.08 + (zW() - 0.5) * 0.1,
-                sorte = sorten[Math.floor(zW() * 3) % 3],
-                nObst = 6 + Math.floor(zW() * 4);
-            var obst = [];
-            for (var o = 0; o < nObst; o++) obst.push([zW() * Math.PI * 2, zW() * 0.1, zW(), zW()]);
-            if (!fein) {
-                // fern: der Korb als Kegelstumpf, seine Füllung als Farbe der Kuppe (Ware ÷ Korb-Ton)
-                var kl = ausDreh([[0.16, 0], [0.18, 0.15], [0, 0.17]], 6, true, false);
-                ausSetze(kl, kx, hT, kz, 0, 0, 0);
-                var kuppe = ausAuf(sorte[0], "lattung", kol);
-                ausFaerbe(kl, "lattung", W, function (x, y) {
-                    return { ton: y > hT + 0.13 ? kuppe : [1, 1, 1] };
-                });
-                ausTeil(g, kl, "lattung");
-                continue;
-            }
-            var korb = ausDreh(korbProfil, 10, false, false);
-            ausSetze(korb, kx, hT, kz, 0, 0, 0);
-            ausFaerbe(korb, "lattung", W, function (x, y) {
-                return { ton: [1.04 - (Math.floor((y - hT) * 60) % 2) * 0.12, 1.0 - (Math.floor((y - hT) * 60) % 2) * 0.12, 0.92] };
+        var korb = function (P, ton, k) {
+            var kl = fein ? ausDreh(korbProfil, 10, false, false) : ausDreh([[0.16, 0], [0.18, 0.15], [0, 0.17]], 6, true, false);
+            ausSetze(kl, P.x, P.y, P.z, 0, 0, 0);
+            ausFaerbe(kl, "lattung", W, function (x, y) {
+                return { ton: [1.04 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 1.0 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 0.92] };
             });
-            ausTeil(g, korb, "lattung");
-            for (o = 0; o < obst.length; o++) {
-                var ob = obst[o],
-                    rr2 = 0.034 + ob[2] * 0.012,
-                    farbe = sorte[Math.floor(ob[3] * 3) % 3];
-                var frucht = ausFeldstein(ausZufall(seed + o * 31 + i * 7, 0x66), false, rr2 * 2, rr2 * 1.8, rr2 * 2, true);
-                ausSetze(frucht, kx + Math.cos(ob[0]) * ob[1], hT + 0.1 + (o % 3) * 0.035, kz + Math.sin(ob[0]) * ob[1], 0, ob[0], 0);
-                ausFaerbe(frucht, "ware", 0, function () {
-                    return { ton: farbe };
-                });
-                ausTeil(g, frucht, "ware");
-            }
-        }
-        // die Kiste auf der Ablage (Latten) und Brote darin
-        var kiX = (zW() - 0.5) * 0.9,
-            hatFass = zW() < 0.7,
-            fassSeite = zW() < 0.5 ? -1 : 1,
-            hatSack = zW() < 0.6;
-        if (fein) {
-            for (i = 0; i < 4; i++) {
-                var lat = i < 2 ? ausKiste(0.56, 0.07, 0.02, 0.004) : ausKiste(0.02, 0.07, 0.34, 0.004);
-                var lp = i === 0 ? [0, -0.16] : i === 1 ? [0, 0.16] : i === 2 ? [-0.27, 0] : [0.27, 0];
-                for (var lagN = 0; lagN < 2; lagN++) holz(ausSetze(lat.clone(), kiX + lp[0], 0.33 + lagN * 0.085, lp[1], 0, 0, 0), ausTon(zW, 0.06, 0.03), "lattung");
-                lat.dispose();
-            }
-            for (i = 0; i < 3; i++) {
-                var brot = ausFeldstein(ausZufall(seed + i * 13, 0x67), false, 0.2, 0.09, 0.11, true);
-                ausSetze(brot, kiX - 0.16 + i * 0.16, 0.33, 0, 0, 0.2 + i * 0.4, 0);
-                ausFaerbe(brot, "ware", 0, function (x, y) {
-                    return { ton: y > 0.36 ? [0.58, 0.36, 0.17] : [0.72, 0.52, 0.3] };
-                });
-                ausTeil(g, brot, "ware");
-            }
-            if (hatSack) {
-                var sk = ausFeldstein(ausZufall(seed, 0x68), true, 0.36, 0.42, 0.3, true);
-                ausSetze(sk, -kiX * 0.6 + (kiX > 0 ? -0.35 : 0.35), 0.29 + 0.2, 0.05, 0, 0.5, 0);
-                ausFaerbe(sk, "stroh", W * 0.5, null);
-                ausTeil(g, sk, "stroh");
-            }
-        }
-        // das Fass neben dem Tisch (Dauben-Bauch, Reifen aus Eisen nah, Holz fern)
-        if (hatFass) {
-            var fx = fassSeite * (bx + 0.36),
-                fz = -0.05;
-            g.userData.fass = [fx, fz]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
-            var fass = ausDreh([[0.2, 0], [0.235, 0.16], [0.245, 0.31], [0.235, 0.46], [0.2, 0.62], [0, 0.62]], fein ? 12 : 7, true, false);
-            ausSetze(fass, fx, -0.02, fz, 0, 0, 0);
-            ausFaerbe(fass, "holz", W, function (x, y, zz, nx, ny, nz) {
-                var dauben = (Math.floor((Math.atan2(zz - fz, x - fx) + Math.PI) * 2.6) % 2) * 0.08;
+            ausTeil(g, kl, "lattung");
+            var kuppe = ausFeldstein(ausZufall(seed + k * 31, 0x66), false, 0.3, 0.12, 0.3, false);
+            ausSetze(kuppe, P.x, P.y + 0.1, P.z, 0, zW() * 6.28, 0);
+            ausFaerbe(kuppe, "ware", 0, function () {
+                return { ton: ton };
+            });
+            ausTeil(g, kuppe, "ware");
+        };
+        // der Sack (Leinen, oben umgeschlagen und offen): sein Bauch, im offenen Mund die Ware
+        var sackW = function (P, ton, k) {
+            var s = P.wo === "tisch" ? 0.78 : 1,
+                hS = 0.5 * s,
+                rS = 0.2 * s;
+            var bauch = ausFeldstein(ausZufall(seed + k * 37, 0x68), fein, 2 * rS, hS, 1.7 * rS, true);
+            ausSetze(bauch, P.x, P.y + hS / 2, P.z, 0, zW() * 6.28, 0);
+            ausFaerbe(bauch, "stroh", W * 0.5, null);
+            ausTeil(g, bauch, "stroh");
+            var rand = ausDreh([[rS * 0.86, -0.03], [rS * 0.98, 0], [rS * 0.86, 0.03]], fein ? 10 : 6, false, false);
+            ausSetze(rand, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
+            ausFaerbe(rand, "stroh", W * 0.5, null);
+            ausTeil(g, rand, "stroh");
+            var mund = ausDreh([[rS * 0.9, 0], [rS * 0.55, 0.06 * s], [0, 0.08 * s]], fein ? 10 : 6, false, false);
+            ausSetze(mund, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
+            ausFaerbe(mund, "ware", 0, function () {
+                return { ton: ton };
+            });
+            ausTeil(g, mund, "ware");
+        };
+        // das Fass (Dauben-Bauch, Reifen aus Eisen nah): am Boden das Firkin, auf Tisch und Ablage das kleine Fass
+        var fass = function (P, ton) {
+            var s = P.wo === "boden" ? 1 : 0.62;
+            var fa2 = ausDreh([[0.2 * s, 0], [0.235 * s, 0.16 * s], [0.245 * s, 0.31 * s], [0.235 * s, 0.46 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], fein ? 12 : 7, true, false);
+            ausSetze(fa2, P.x, P.y, P.z, 0, 0, 0);
+            ausFaerbe(fa2, "holz", W, function (x, y, zz, nx, ny) {
+                var dauben = (Math.floor((Math.atan2(zz - P.z, x - P.x) + Math.PI) * 2.6) % 2) * 0.08;
                 return { ton: ny > 0.9 ? [1.18, 1.08, 0.92] : [1.02 - dauben, 0.98 - dauben, 0.94 - dauben] };
             });
-            ausTeil(g, fass, "holz");
+            ausTeil(g, fa2, "holz");
+            if (P.wo === "boden" && !g.userData.fass) g.userData.fass = [P.x, P.z]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
+            // der Krug auf dem Deckel (der Kunde kostet): Ton, gefüllt bis unter den Rand mit der Ware des Fasses
+            var krug = ausDreh([[0.045, 0], [0.05, 0.1], [0, 0.1]], fein ? 8 : 5, true, false);
+            ausSetze(krug, P.x + 0.06 * s, P.y + 0.62 * s, P.z - 0.05 * s, 0, 0, 0);
+            var tonKrug = ausAuf([_lin(0.62), _lin(0.4), _lin(0.28)], "ware", kol); // gebrannter Ton
+            ausFaerbe(krug, "ware", 0, function (x, y) {
+                return { ton: y > P.y + 0.62 * s + 0.095 ? ton : tonKrug };
+            });
+            ausTeil(g, krug, "ware");
             if (fein)
-                for (i = 0; i < 2; i++) {
-                    var yr = i ? 0.47 : 0.12;
-                    var reif = ausDreh([[0.236, -0.018], [0.241, 0], [0.236, 0.018]], 12, false, false);
-                    ausSetze(reif, fx, yr - 0.02, fz, 0, 0, 0);
+                for (var r = 0; r < 2; r++) {
+                    var reif = ausDreh([[0.236 * s, -0.018], [0.241 * s, 0], [0.236 * s, 0.018]], 12, false, false);
+                    ausSetze(reif, P.x, P.y + (r ? 0.47 : 0.12) * s, P.z, 0, 0, 0);
                     // der Stoff des Reifs ist Eisen (das Alter des Holzes vergraut ihn nie), sein Draw der des Fasses
                     ausFaerbe(reif, "metall", 0, function () {
                         return { ton: [0.42, 0.4, 0.38] }; // geschmiedetes Band, dunkel angelaufen
                     });
                     ausTeil(g, reif, "holz");
                 }
+        };
+        // die Laibe (auf dem Tisch in zwei Lagen, auf der Ablage in der Lattenkiste): Kruste oben dunkler
+        var laibe = function (P, ton, k) {
+            var n = P.wo === "boden" ? 0 : fein ? 5 : 3;
+            if (P.wo === "boden") return korb(P, ton, k);
+            for (var j = 0; j < n; j++) {
+                var brot = ausFeldstein(ausZufall(seed + k * 13 + j * 7, 0x67), false, 0.2, 0.09, 0.11, true);
+                ausSetze(brot, P.x - 0.17 + (j % 3) * 0.17, P.y + 0.045 + Math.floor(j / 3) * 0.08, P.z + (j < 3 ? -0.04 : 0.04), 0, 0.2 + j * 0.4, 0);
+                ausFaerbe(brot, "ware", 0, function (x, y) {
+                    return { ton: y > P.y + 0.08 + Math.floor(j / 3) * 0.08 ? ton : [ton[0] * 1.3, ton[1] * 1.4, ton[2] * 1.6] };
+                });
+                ausTeil(g, brot, "ware");
+            }
+        };
+        // der Ballen (Wolle im Stein, Tuch im Stück): ein Quader mit gerundeter Kante in der Farbe der Ware, das Stück gerollt
+        var ballen = function (P, ton, rund) {
+            var geo = rund ? ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 6, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
+            if (rund) ausSetze(geo, P.x, P.y + 0.11, P.z, 0, 0, Math.PI / 2);
+            else ausSetze(geo, P.x, P.y + 0.1, P.z, 0, zW() * 0.6 - 0.3, 0);
+            ausFaerbe(geo, "ware", 0, function () {
+                return { ton: ton };
+            });
+            ausTeil(g, geo, "ware");
+            if (rund && P.wo !== "boden") {
+                var zweit = ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 6, true, true);
+                ausSetze(zweit, P.x, P.y + 0.11, P.z + (P.z < 0 ? 0.23 : -0.23), 0, 0, Math.PI / 2);
+                ausFaerbe(zweit, "ware", 0, function () {
+                    return { ton: [ton[0] * 0.7, ton[1] * 1.6, ton[2] * 2.2] };
+                });
+                ausTeil(g, zweit, "ware");
+            }
+        };
+        // der Stapel Scheite (1 m lang am Boden, gebündelt auf dem Tisch): Lagen über Kreuz nie — parallel geschichtet, wie der Raummeter
+        var stapel = function (P, ton) {
+            var L = P.wo === "boden" ? 0.5 : 0.36,
+                lagen = P.wo === "boden" ? 4 : 2;
+            for (var lg = 0; lg < lagen; lg++)
+                for (var j = 0; j < 3; j++) {
+                    var scheit = ausDreh([[0.045, -L / 2], [0.045, L / 2]], fein ? 6 : 4, true, true);
+                    ausSetze(scheit, P.x, P.y + 0.045 + lg * 0.082, P.z - 0.09 + j * 0.09 + (lg % 2) * 0.045, Math.PI / 2, 0, 0);
+                    ausFaerbe(scheit, "ware", 0, function (x, y, zz, nx, ny, nz) {
+                        return { ton: Math.abs(nz) > 0.9 ? [ton[0] * 1.5, ton[1] * 1.5, ton[2] * 1.4] : ton };
+                    });
+                    ausTeil(g, scheit, "ware");
+                }
+        };
+        for (i = 0; i < nPlatz; i++) {
+            var P = plaetze[i],
+                w = sortiment[i % sortiment.length],
+                geb = MK.AUSLAGE[w].gebinde,
+                ton = tonWare(w);
+            if (geb === "sack") sackW(P, ton, i);
+            else if (geb === "fass") fass(P, ton);
+            else if (geb === "laib") laibe(P, ton, i);
+            else if (geb === "korb") korb(P, ton, i);
+            else if (geb === "ballen") ballen(P, ton, false);
+            else if (geb === "stueck") ballen(P, ton, true);
+            else if (geb === "stapel") stapel(P, ton);
+            else throw new Error("MARKTSTAND: das Gebinde " + geb + " der Ware " + w + " hat keine Gestalt");
         }
     }
 
@@ -12564,10 +12620,14 @@
             teil(ausDreh([[m.ra, -0.05], [m.rt, m.hR], [0, m.hS]], 8, false, false));
         } else if (rezeptId === "marktstand") {
             platte(-m.bx - 0.06, m.bx + 0.06, m.hT, -m.bz - 0.03, m.bz + 0.03); // der Tisch
-            // die Zargen vorn und hinten (bis 0,135 unter die Platte) und die Waren-Reihe (Körbe auf 0,17 m, z ≈ −0,08)
+            // die Zargen vorn und hinten (bis 0,135 unter die Platte) und die zwei Reihen der Auslage (`ausMarktstand`: die Gebinde
+            // des Buchs vorn auf z −0,2 und hinten auf z 0,18, bis 0,3 m hoch — der Sack auf dem Tisch 0,39 m, der Laib 0,13 m)
             for (var zs = -1; zs <= 1; zs += 2)
                 flaeche([[[-m.bx + 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT, zs * (m.bz - 0.07)], [-m.bx + 0.07, m.hT, zs * (m.bz - 0.07)]]]);
-            flaeche([[[-0.72 * m.bx, m.hT, -0.08], [0.72 * m.bx, m.hT, -0.08], [0.72 * m.bx, m.hT + 0.17, -0.08], [-0.72 * m.bx, m.hT + 0.17, -0.08]]]);
+            for (var zr = 0; zr < 2; zr++) {
+                var zW3 = zr ? 0.18 : -0.2;
+                flaeche([[[-0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT + 0.3, zW3], [-0.75 * m.bx, m.hT + 0.3, zW3]]]);
+            }
             platte(-m.bx + 0.03, m.bx - 0.03, 0.29, -0.405, 0.405); // die Ablage
             // die Plane (die Ebene der Bahnen, 6 cm über den Sparren) und der Volant an ihrer Vorderkante
             flaeche([[[-m.hx, m.yV, m.zV], [m.hx, m.yV, m.zV], [m.hx, m.yH, m.zH], [-m.hx, m.yH, m.zH]]]);

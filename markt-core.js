@@ -220,13 +220,7 @@
             for (const k of Object.keys(M.buch)) M.buch[k][w] = 0;
         });
         // (mehr Waren als Stände: Stand i trägt i, i + n, …; mehr Stände als Waren: die Waren gehen reihum)
-        for (let i = 0; i < spec.staende; i++)
-            M.staende.push({
-                waren:
-                    spec.staende > buchWaren.length
-                        ? [buchWaren[i % buchWaren.length]]
-                        : buchWaren.filter((w, j) => j % spec.staende === i),
-            });
+        for (let i = 0; i < spec.staende; i++) M.staende.push({ waren: standSortiment(i, spec.staende) });
         M.tage.push({ tag: M.tag, bestand: Object.assign({}, M.bestand) });
         return M;
     }
@@ -353,6 +347,64 @@
         return n;
     }
 
+    // DAS SORTIMENT DES STANDS i von n (die EINE Regel, `marktOrt` und die Gestalt des Stands lesen sie): die Waren des Buchs (ohne
+    // die drei physischen, sie trägt die Kiste des Halters) der Reihe nach — mehr Waren als Stände: Stand i trägt i, i + n, …; mehr
+    // Stände als Waren: die Waren gehen reihum
+    const BUCH_WAREN = Object.freeze(FOLGE.filter((w) => !WAREN[w].physisch));
+    function standSortiment(i, n) {
+        if (!(n >= 1) || !(i >= 0 && i < n)) throw new Error("MARKT: kein Stand " + i + " von " + n);
+        return n > BUCH_WAREN.length ? [BUCH_WAREN[i % BUCH_WAREN.length]] : BUCH_WAREN.filter((w, j) => j % n === i);
+    }
+
+    // DIE AUSLAGE (Meisterkarte 2 markt#2, das Bild des Markts — Referenz stoffwechsel-stadt-2 Nr. 6: der Stand trägt seine Ware
+    // offen in ihren Gebinden, Kiste an Kiste): je Ware ihr Gebinde, seine Menge und die Farbe der Ware, wie das Auge sie sieht.
+    // Die Gestalt des Stands zeichnet daraus (fachwerk `ausMarktstand`); die Zahl je Gebinde ist das Maß des Handels.
+    //  · SACK: der Zentner, 100 Pfund — das Pfund der Städte 0,46–0,56 kg (Köln 0,468, Nürnberg 0,51, Wien 0,56): Band 46–56 kg,
+    //    das Buch 50 kg (Korn, Gerste, Mehl, Salz).
+    //  · FASS: das Firkin, ein Viertel des Bierfasses — 9 Gallonen Bier (8 Gallonen Ale) ≈ 41 l (das Fass des Schankstands;
+    //    das ganze Fass, 36 Gallonen ≈ 164 l, liegt beim Brauer).
+    //  · LAIB: 1,35 kg — das Brot aus 1 kg Mehl (das Rezept dieses Buchs: Teig 1,62 kg, Backverlust 16,7 %).
+    //  · BALLEN (Wolle): der Stein, 14 Pfund englisch = 6,35 kg — das Maß des Wollhandels (der Sack Wolle sind 26 Steine, 165 kg).
+    //  · STAPEL (Holz): 1 Raummeter = 1 m³ geschichtetes Holz (Referenz stoffwechsel-stadt-2 Nr. 3–5); am Stand ein Viertel
+    //    (ANGENOMMEN), lufttrocken ≈ 450 kg je Raummeter (ANGENOMMEN, Buche und Eiche 0,4–0,5 t).
+    // ANGENOMMEN (ohne äußere Zahl, benannt): der Korb Kohle 25 kg, das Stück Tuch 15 kg; die Farben aus dem Bild der Ware —
+    // die hellen Waren (Mehl, Salz, rohe Wolle) gebrochen auf linear ≤ 0,53: der Stoff des Stands hält das Band der Natur
+    // (Asset-Vertrag v6a, mittlere Albedo je Stoff 0,08–0,45); reines Weiß (0,9 sRGB) hob den Stand auf 0,69 — und die Kohle
+    // angehoben auf linear ≥ 0,08 (dunkles Grau, 0,37 sRGB): der Stand nur mit Kohle lag mit 0,09 sRGB bei 0,007, nur mit
+    // Tuch (Krapprot 0,50) bei 0,055.
+    const GEBINDE = Object.freeze({
+        sack: Object.freeze({ kg: 50 }),
+        fass: Object.freeze({ kg: 41 }),
+        laib: Object.freeze({ kg: 1.35 }),
+        ballen: Object.freeze({ kg: 6.35 }),
+        stapel: Object.freeze({ kg: 112 }),
+        korb: Object.freeze({ kg: 25 }),
+        stueck: Object.freeze({ kg: 15 }),
+    });
+    const AUSLAGE = Object.freeze({
+        korn: Object.freeze({ gebinde: "sack", ton: Object.freeze([0.78, 0.6, 0.28]) }),
+        mehl: Object.freeze({ gebinde: "sack", ton: Object.freeze([0.76, 0.74, 0.68]) }),
+        salz: Object.freeze({ gebinde: "sack", ton: Object.freeze([0.74, 0.74, 0.72]) }),
+        brot: Object.freeze({ gebinde: "laib", ton: Object.freeze([0.58, 0.36, 0.17]) }),
+        gerste: Object.freeze({ gebinde: "sack", ton: Object.freeze([0.84, 0.74, 0.46]) }),
+        bier: Object.freeze({ gebinde: "fass", ton: Object.freeze([0.62, 0.42, 0.16]) }),
+        holz: Object.freeze({ gebinde: "stapel", ton: Object.freeze([0.62, 0.46, 0.3]) }),
+        kohle: Object.freeze({ gebinde: "korb", ton: Object.freeze([0.37, 0.37, 0.39]) }),
+        wolle: Object.freeze({ gebinde: "ballen", ton: Object.freeze([0.72, 0.67, 0.56]) }),
+        tuch: Object.freeze({ gebinde: "stueck", ton: Object.freeze([0.62, 0.25, 0.2]) }),
+    });
+    // DIE GESTALT DES STANDS (der Same, den die Welt als `__gestalt` stempelt): das Sortiment als Maske über die Waren des Buchs
+    // (Bit j = BUCH_WAREN[j], 1 … 1023) — `auslageGestalt` aus dem Stand i von n, `auslageWaren` zurück. Jeder Same ist ein
+    // Sortiment: über der Maske geht er reihum (der Same der Werkstatt, 0 = alle Waren des Buchs).
+    const AUSLAGE_MASKE = (1 << BUCH_WAREN.length) - 1;
+    function auslageGestalt(i, n) {
+        return standSortiment(i, n).reduce((m, w) => m | (1 << BUCH_WAREN.indexOf(w)), 0);
+    }
+    function auslageWaren(gestalt) {
+        const m = (gestalt >>> 0) % AUSLAGE_MASKE || AUSLAGE_MASKE;
+        return BUCH_WAREN.filter((w, j) => m & (1 << j));
+    }
+
     // DER TAUSCH AM STAND: nimm (ganze kg, nur, was der Stand trägt) und gib (die Gabe des Spielers geht in das Buch des Tauschs, sie
     // bleibt im Markt — eine Ware des Buchs geht in seinen Bestand, jede andere zählt nur das Buch). Liefert die bewegte Zahl
     function marktNimm(M, i, w, menge, h) {
@@ -439,6 +491,11 @@
         if (!(R.nachErnte < 0)) bruch.push("missernte: das Brot fällt nach der Ernte nicht (Änderung " + R.nachErnte.toFixed(3) + ")");
         if (Math.abs(R.rest) > 1e-6) bruch.push("erhaltung: der Markt trägt nach 30 Tagen einen Rest von " + R.rest.toFixed(6) + " kg (Menge ohne Erhaltung)"); // prettier-ignore
         if (R.waren < 10) bruch.push("umfang: der Markt trägt " + R.waren + " Waren (Soll 10)");
+        // DIE AUSLAGE: jede Ware des Buchs trägt ihr Gebinde; die Gestalt jedes Stands (1 … 14 Stände) trägt genau sein Sortiment
+        for (const w of BUCH_WAREN) if (!AUSLAGE[w] || !GEBINDE[AUSLAGE[w].gebinde]) bruch.push("auslage: die Ware " + w + " trägt kein Gebinde"); // prettier-ignore
+        for (let n = 1; n <= 14; n++)
+            for (let i = 0; i < n; i++)
+                if (auslageWaren(auslageGestalt(i, n)).join() !== standSortiment(i, n).join()) bruch.push("auslage: Stand " + i + " von " + n + " zeigt nicht sein Sortiment"); // prettier-ignore
         return bruch;
     }
 
@@ -494,6 +551,12 @@
         versorgung,
         marktPreis,
         marktStand,
+        BUCH_WAREN,
+        GEBINDE,
+        AUSLAGE,
+        standSortiment,
+        auslageGestalt,
+        auslageWaren,
         marktNimm,
         marktGib,
         marktBilanz,

@@ -1620,19 +1620,24 @@ class AnazhRealm_siedlung_bewohner {
             });
             waren.add(P.ware);
         }
+        // DIE STÄNDE DES BUCHS SIND DIE DES PLANS (`plan.staende`): Stand k des Buchs ist der Stand k am Platz — seine Auslage zeigt
+        // sein Sortiment (`ORT_AUSSTATTUNG.stand.gestalt`), sein Händler hält ihn (`orte.werk.stand`, `platzAnziehung`)
         const W = [...waren].sort();
-        let i = 0;
+        const N = ((S.plan && S.plan.staende) || []).length;
         for (const b of liste)
             if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length) {
-                b.bestand = KC.bestandHalter("stand", W[i % W.length], h, B.lager.stand, b.same, b.rolle, null);
-                b.bestand.standI = i++;
+                const k = b.orte.werk.stand;
+                if (!(k >= 0 && k < N))
+                    throw new Error(`MARKT: ${b.seed} hält den Stand ${k}, der Plan trägt ${N} Stände`);
+                b.bestand = KC.bestandHalter("stand", W[k % W.length], h, B.lager.stand, b.same, b.rolle, null);
+                b.bestand.standI = k;
             }
         // DAS BUCH GEHT IN JEDEM ORT (stoffstrom#2): auch das Dorf ohne Stand backt, braut und brennt — sein Markt hat nur keine Tafel
         S.markt = null;
         if (!liste.length) return;
         const berufe = {};
         for (const b of liste) berufe[b.beruf] = (berufe[b.beruf] || 0) + 1;
-        S.markt = MC.marktOrt({ esser: liste.length, berufe, staende: i }, h);
+        S.markt = MC.marktOrt({ esser: liste.length, berufe, staende: N }, h);
     }
 
     // BESTAND UND PREIS DES MARKTS zur Stunde h (markt-core, Meisterkarte 2 markt#2): das Buch führt den Markt bis zur Stunde

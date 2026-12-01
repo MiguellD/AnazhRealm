@@ -16,13 +16,17 @@
 //                          jedes Werks ist die des Buchs mal dem Können seines Menschen
 //   B6 DAS DORF OHNE STAND  ein Ort ohne Händler (Feld, Kirche, Gasthaus) trägt sein Buch wie jeder (stoffstrom#2): sieben Tage weit
 //                          (an einer Kopie) bewegen sich ≥ 10 Waren, hinein − hinaus relativ im Band ±0,1 — ohne eine Tafel
+//   B7 DIE AUSLAGE IST DAS BUCH  der Stand k, wie ihn die Welt stellt (`_ortStuecke` → `gestalt` → fachwerk `buildInstance`, nah und
+//                          mittel), zeigt genau die Waren des Buchs `M.staende[k]`: gemessen an der Farbe jeder Ware (ihr Farbton,
+//                          markt-core `AUSLAGE`) in den Feldern der Auslage (Tisch, Ablage, Boden seitlich) — keine fehlt, keine fremd
 // --selftest: je ein Täter beim Namen — der Ort ohne Markt, der Preis ohne Knappheit, die stumme Tafel, der Zwilling der Herstellung
-// im koerper-Kern, das Dorf ohne Buch — jeder MUSS seine Zeile rot machen (kein vakuöses Grün).
+// im koerper-Kern, das Dorf ohne Buch, die Auslage aus dem Würfel (die Gestalt 1–3 des alten Stands) — jeder MUSS seine Zeile rot
+// machen (kein vakuöses Grün).
 //   node scripts/diag-markt-buch.cjs [--selftest]
 // ============================================================================
 "use strict";
 const path = require("path");
-const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
+const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
 const stamm = require("./lib/stamm.cjs");
 
 function urteil(mutante) {
@@ -64,6 +68,11 @@ function urteil(mutante) {
                 if (S.markt && !S.markt.staende.length) S.markt = null;
             };
         }
+        if (mutante === "auslageZufall") {
+            // der alte Stand: seine Gestalt ist eine der drei des Würfels, nicht das Sortiment des Buchs
+            const O = A.ORT_AUSSTATTUNG;
+            A.ORT_AUSSTATTUNG = Object.freeze({ ...O, stand: Object.freeze({ ...O.stand, gestalt: (k) => 1 + (k % 3) }) });
+        }
         if (mutante === "zwilling") {
             const KC = ctx.__koerperCore;
             const B = Object.assign({}, KC.BESTAND_GESETZ, { herstellung: { feld: { ware: "kraut", jeStunde: 2 } } });
@@ -79,7 +88,9 @@ function urteil(mutante) {
     const epoche = { jahr: 1500, n: 2, rang: 0, name: "mittelalter" };
     // eine Siedlung des Wirts: je Beruf seine Köpfe, der Händler mit seinem Stand am Platz
     const siedlung = (seed, berufe) => {
-        const S = { plan: { seed, slots: [], name: "markt", jahr: 1500 }, liste: [], wirt: r, ox: 0, oz: 0 };
+        const nStand = berufe.filter(([b]) => b === "markt").reduce((a, [, n]) => a + n, 0);
+        const staende = Array.from({ length: nStand }, (_, k) => ({ x: k, z: 0 }));
+        const S = { plan: { seed, slots: [], name: "markt", jahr: 1500, staende }, liste: [], wirt: r, ox: 0, oz: 0 };
         let i = 0;
         for (const [beruf, n] of berufe)
             for (let k = 0; k < n; k++, i++) {
@@ -165,7 +176,41 @@ function urteil(mutante) {
         if (D.markt.staende.length || tafeln.length !== tafelnVor) rot.push(`B6 das Dorf ohne Händler trägt ${D.markt.staende.length} Stände im Buch — Täter: markt-core marktOrt`); // prettier-ignore
         if (imStrom.length < 10 || !(Math.abs(aus.dorf.bilanz) <= 0.1))
             rot.push(`B6 im Dorf ohne Stand bewegen sich über 7 Tage ${imStrom.length} Waren (${imStrom.join(", ")}; Soll ≥ 10), hinein − hinaus relativ ${aus.dorf.bilanz.toFixed(4)} (Band ±0,1) — Täter: markt-core _tag · kapazitaet`); // prettier-ignore
-    }    return { rot, aus };
+    }
+    // B7
+    if (S.markt) {
+        const FC = studioKern("fachwerk-core.js", "__fachwerkCore"); // mit dem Buch, das es beim Namen liest (welt-boot KERN_LIEST)
+        const Z = r._ortStuecke(S.plan).find((z) => z.art === "stand");
+        const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const chroma = (c) => [c[0] / (c[0] + c[1] + c[2]), c[1] / (c[0] + c[1] + c[2]), (c[0] + c[1] + c[2]) / 3];
+        // die Felder der Auslage am Stand (fachwerk `ausMarktstand`: Tisch hT 0,86 m, Ablage 0,30 m, der Boden neben dem Tisch)
+        const imFeld = (x, y) => (y > 0.87 && y < 1.5 && Math.abs(x) < 0.97) || (y > 0.305 && y < 0.8 && Math.abs(x) < 0.97) || (Math.abs(x) > 1.1 && y < 0.9); // prettier-ignore
+        const gezeigt = (g) => {
+            const F = [];
+            g.traverse((o) => {
+                if (!o.isMesh) return;
+                const [C, Pp] = [o.geometry.attributes.color, o.geometry.attributes.position];
+                for (let i = 0; i < C.count; i++) if (imFeld(Pp.getX(i), Pp.getY(i))) F.push(chroma([C.getX(i), C.getY(i), C.getZ(i)]));
+            });
+            return MC.BUCH_WAREN.filter((w) => {
+                const z = chroma(MC.AUSLAGE[w].ton.map(lin));
+                return F.filter((c) => Math.abs(c[0] - z[0]) < 0.012 && Math.abs(c[1] - z[1]) < 0.012 && c[2] / z[2] > 0.35 && c[2] / z[2] < 1.25).length >= 8; // prettier-ignore
+            });
+        };
+        const falsch = [];
+        aus.auslage = [];
+        for (let k = 0; Z && k < S.markt.staende.length; k++) {
+            const soll = [...S.markt.staende[k].waren].sort();
+            for (const lod of [0, 1]) {
+                const g = FC.buildInstance("marktstand", Z.liste[k].gestalt, lod, null);
+                const ist = gezeigt(g).sort();
+                if (ist.join() !== soll.join()) falsch.push(`Stand ${k} L${lod}: Buch ${soll.join(",")} ↔ gezeigt ${ist.join(",") || "nichts"}`); // prettier-ignore
+                if (!lod) aus.auslage.push(ist.join("+"));
+            }
+        }
+        if (!Z || falsch.length) rot.push(`B7 die Auslage ist nicht das Buch: ${Z ? falsch.join(" · ") : "der Plan trägt keinen Stand (_ortStuecke)"} — Täter: stamm ORT_AUSSTATTUNG.stand.gestalt · fachwerk ausMarktstand (markt-core auslageWaren)`); // prettier-ignore
+    }
+    return { rot, aus };
 }
 
 if (SELBSTTEST) {
@@ -175,19 +220,20 @@ if (SELBSTTEST) {
         ["tafelStumm", "B3"],
         ["zwilling", "B5"],
         ["dorfOhneBuch", "B6"],
+        ["auslageZufall", "B7"],
     ];
     const blind = [];
     for (const [m, zeile] of faelle) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: fünf Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: sechs Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);
     urteilEnde(
         rot.length,
         `❌ ROT — ${rot.join(" · ")}`,
-        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} (${Date.now() - t0} ms)` // prettier-ignore
+        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} (${Date.now() - t0} ms)` // prettier-ignore
     );
 }

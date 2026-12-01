@@ -33,49 +33,49 @@
       "sha256": "24c0d702de4185ea8b3ad2cf97b38ae5bb692bd042d93a29111666045e6db783"
     },
     "marktstand-s1-L0": {
-      "objects": 4,
-      "vertices": 3506,
-      "sha256": "14ac39dd22eaa31352eb62a4aa19dbfcc6404b20433a211a43b84841ee30b6e6"
+      "objects": 5,
+      "vertices": 3408,
+      "sha256": "301f969aba1075da8179b04141a6a609add2438481c48ba107930ac039cd8fbc"
     },
     "marktstand-s1-L1": {
-      "objects": 3,
-      "vertices": 666,
-      "sha256": "59c831794fed80a44d3f8395e0b6508a3c979a5d2e7f772afb89b4543c4b4ead"
+      "objects": 5,
+      "vertices": 862,
+      "sha256": "ea4da2d334e17ce8b05911e5671d55d52990671a86c3448d753ce55726398e74"
     },
     "marktstand-s1-L3": {
       "objects": 1,
-      "vertices": 78,
-      "sha256": "0b298c3675a029ab7fccd9b363998cf523621fcd3b6522879d8bb0dc606fd470"
+      "vertices": 64,
+      "sha256": "ca541061a8c71cbcf0221a026f20b3bb622cc3b0606bc798138d9f63239ff6a5"
     },
     "marktstand-s2-L0": {
-      "objects": 4,
-      "vertices": 3336,
-      "sha256": "46b385dd2bbe129b1c32fbc6d36bb151b302ddff22d0977ca4907671f5a70aad"
+      "objects": 5,
+      "vertices": 3408,
+      "sha256": "9e8528c44a70d92e978bcbf908c3bfffe51e4ccb1d284379d945724fdcd3fc50"
     },
     "marktstand-s2-L1": {
-      "objects": 3,
-      "vertices": 622,
-      "sha256": "3d4dab43a558542b87ea3c1c47a098bd41dcf6e4a284e4e06d2a3e30a182b269"
+      "objects": 5,
+      "vertices": 862,
+      "sha256": "0f04977329b1295606c9beeaa1f244224e880b2562a618c7465140d5d1700fea"
     },
     "marktstand-s2-L3": {
       "objects": 1,
-      "vertices": 60,
-      "sha256": "935ccf0213521b60355cbf29c21c58c126de37c60af91fb44fcad1899c8b7351"
+      "vertices": 64,
+      "sha256": "e3f0b6087a9af695406eda0db193df49e9077d0e6a262b44e09b0c2c7058c771"
     },
     "marktstand-s3-L0": {
-      "objects": 4,
-      "vertices": 3348,
-      "sha256": "feba75afff9d765a7531437089f3c930a3b9833dce6f7341b1cf5b53f3e1b3d3"
+      "objects": 5,
+      "vertices": 3408,
+      "sha256": "ce3ed832bc76cfca6812f0bed9afa3f3eb26862c70ea05454aeb3cc4a48a7419"
     },
     "marktstand-s3-L1": {
-      "objects": 3,
-      "vertices": 622,
-      "sha256": "421eef4f02b1385a27dfc8a5e0979b3c8341d84e4ea8923ed7951f311662bb59"
+      "objects": 5,
+      "vertices": 862,
+      "sha256": "02231780256f7c1ba83ecf1810363bc41323729fce67459154ba5c34afa275b7"
     },
     "marktstand-s3-L3": {
       "objects": 1,
-      "vertices": 60,
-      "sha256": "d60b8bbf06da7b9d544b6eccb78f738bedf7a8d2a697a5fc5a760d8a5ce31a43"
+      "vertices": 64,
+      "sha256": "523f2fc0d865b34153913c7f14bb8a2757178bfa88ade89696a9427e8a1fb95a"
     },
     "brunnen-s1-L0": {
       "objects": 8,

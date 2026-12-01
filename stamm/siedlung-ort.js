@@ -623,7 +623,10 @@ class AnazhRealm_siedlung_ort {
                 const alle = Array.isArray(plan[Z.schicht]) ? plan[Z.schicht] : [];
                 const eigen = Z.schicht === "gegenstaende" ? alle.filter((q) => q && q.art === art) : alle;
                 const amHaus = eigen.map((q, k) => [q, k]).filter(([q]) => q && Number.isInteger(q.slot));
-                const liste = amHaus.length ? eigen.filter((q) => !q || !Number.isInteger(q.slot)) : eigen;
+                const frei = amHaus.length ? eigen.filter((q) => !q || !Number.isInteger(q.slot)) : eigen;
+                // die Gestalt aus ihrem Buch (`Z.gestalt(k, n)`: der Stand k von n zeigt sein Sortiment, markt-core): je Stück an
+                // seiner Nummer im Plan — derselben, die sein Händler hält (`platzAnziehung` · `orte.werk.stand`)
+                const liste = Z.gestalt ? frei.map((q, k, L) => q && { ...q, gestalt: Z.gestalt(k, L.length) }) : frei;
                 return { art, bauplan: Z.bauplan, kappe: Z.kappe, gier: Z.gier, liste, amHaus };
             });
     }
@@ -932,6 +935,7 @@ class AnazhRealm_siedlung_ort {
                     {
                         seed: same,
                         ...(Z.gier ? { rotationY: Z.gier(q, plan) } : null),
+                        ...(Number.isInteger(q.gestalt) ? { studioOv: { __gestalt: q.gestalt } } : null),
                         silent: true,
                         autonomous: !!(so && so.autonomous),
                         ausGesetz: true,
@@ -4334,6 +4338,8 @@ AnazhRealm.WERK_LAND_M = 0.2;
 // `gegenstaende` die Einträge ihrer Art), gedreht nach `gier(q, plan)` — der Stand nach seinem Plan (`th`: die Reihen des
 // Markts der Stadt), sonst zur Mitte des Platzes (die Front −z des Gesetzbuch-Stands, dieselbe Regel wie das Labor-Dorf); das
 // Grab in der Flucht seines Friedhofs. Kappen: der Markt der Stadt trägt bis 12 Stände (das Dorf 2–3), der Friedhof 36 Gräber.
+// DIE AUSLAGE DES STANDS (markt-buch-1, Meisterkarte 2 markt#2): `gestalt(k, n)` — der Stand k von n zeigt die Waren, die das
+// Buch ihm gibt (markt-core `auslageGestalt` → fachwerk `ausMarktstand` liest `auslageWaren`); ohne das Buch steht kein Stand.
 AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
     laterne: Object.freeze({ ab: 97 }),
     brunnen: Object.freeze({ ab: 0, kappe: 5, bauplan: "brunnen_dorf", schicht: "brunnen" }),
@@ -4342,6 +4348,14 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
         kappe: 12,
         bauplan: "marktstand_dorf",
         schicht: "staende",
+        gestalt: (k, n) => {
+            const MC = globalThis.__marktCore;
+            if (!MC || typeof MC.auslageGestalt !== "function")
+                throw new Error(
+                    "STAND: die Auslage liest das Buch des Markts (markt-core auslageGestalt) — es ist nicht geladen"
+                );
+            return MC.auslageGestalt(k, n);
+        },
         gier: (st, plan) => {
             const pz = plan.platz;
             if (Number.isFinite(st.th)) return st.th;
