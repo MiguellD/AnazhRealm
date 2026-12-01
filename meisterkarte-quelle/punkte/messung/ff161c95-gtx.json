@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T11:42:49.831Z",
+ "zeit": "2026-12-01T11:44:41.196Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -515,6 +515,70 @@
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "profiband.K4#1",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "exit": 2,
+   "minuten": 0.23,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 13.3,
+   "fremd": {
+    "s": 17.7,
+    "takte": 8,
+    "fremdS": 18.55,
+    "kerne": 1.051,
+    "fensterKerne": 1.306,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.5
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.53
+     ],
+     [
+      "Explorer.EXE",
+      2.13
+     ]
+    ],
+    "dienerS": 5.02,
+    "diener": [
+     [
+      "dwm.exe",
+      1.98
+     ],
+     [
+      "System",
+      1.7
+     ]
+    ],
+    "geraetS": 6.61,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.17
+     ],
+     [
+      "svchost.exe",
+      2.09
+     ],
+     [
+      "SearchIndexer.exe",
+      0.16
+     ]
+    ],
+    "eigenS": 37.8,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T11:44:41.196Z",
+   "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
    "modus": "session"
   }
  }
