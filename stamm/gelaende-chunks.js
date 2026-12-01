@@ -697,6 +697,82 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
+    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit von `SCHICHTFOLGE_ZEIT.anfangMa`
+    // bis zur Zeit der Welt in Schritten `schrittMa` (planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolge`): je Lage
+    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
+    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
+    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
+    _schichtfolgeDerWelt(leser) {
+        const L = this._gelaende();
+        const teil = L.ort.teil;
+        const samen = this._planetSamen();
+        const lage = teil
+            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+            : this._planetAnker(leser).then((a) => ({
+                  breite: (a.breite * 180) / Math.PI,
+                  laenge: (a.laenge * 180) / Math.PI,
+                  zeitMa: 0,
+              }));
+        return lage.then((o) => {
+            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
+            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
+            if (!je.has(key)) {
+                const Z = AnazhRealm.SCHICHTFOLGE_ZEIT;
+                const zeiten = [];
+                for (let z = Z.anfangMa; z < o.zeitMa; z += Z.schrittMa) zeiten.push(z);
+                zeiten.push(o.zeitMa);
+                const p = Promise.all(
+                    zeiten.map((z) =>
+                        this._planetAuftrag(
+                            { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                            leser
+                        )
+                    )
+                ).then((A) => {
+                    const G = globalThis.__gelaendeCore;
+                    const jetzt = A[A.length - 1];
+                    const geschichte = A.map((a) => ({
+                        zeitMa: a.zeitMa,
+                        land: a.land,
+                        hoeheM: a.hoeheM,
+                        kuesteKm: a.kuesteKm,
+                        niederschlagMm: G.ortGesetz({
+                            samen: a.samen,
+                            version: a.version,
+                            breite: a.breite,
+                            laenge: a.laenge,
+                            zeitMa: a.zeitMa,
+                            delta: a.delta,
+                        }).klimaHeute.niederschlagMm,
+                        orogenAktiv: a.orogenAktiv,
+                    }));
+                    return G.schichtfolge(geschichte, {
+                        stauchung: jetzt.stauchung,
+                        datumY: L.waterLevel + Math.max(0, jetzt.hoeheM) * jetzt.stauchung,
+                        krusteAlterMa: jetzt.krusteAlterMa,
+                    });
+                });
+                je.set(key, p);
+                p.catch(() => je.get(key) === p && je.delete(key));
+            }
+            return je.get(key);
+        });
+    }
+    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
+    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen.
+    _schichtfolgeWort(S, x, y, z) {
+        const G = globalThis.__gelaendeCore;
+        const a = G.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => Math.round(Math.abs(t)).toLocaleString("de-DE");
+        const MILIEU = { meer: "Meer", wueste: "Wüste", land: "Sumpf" };
+        if (a.lage < 0) return `Die Grube steht im ${a.gestein} — älter als ${ma(a.alterMa)} Ma.`;
+        const l = S.lagen[a.lage];
+        const luecke = l.lueckeUnten
+            ? `; darunter fehlen ${ma(l.lueckeUnten.vonMa)}–${ma(l.lueckeUnten.bisMa)} Ma (${l.lueckeUnten.phasen.length} Phasen Abtrag)`
+            : "";
+        return `Die Grube steht im ${a.gestein} (${MILIEU[a.milieu]}), ${ma(a.alterMa)} Ma alt${luecke}.`;
+    }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
     // Geburts-Stand) → [{ name, offen, seitMs }]. Der Fund (GTX 1050, kalt, Kopf bf2b1a2f): ein spät geborener Faden (der
@@ -3533,7 +3609,10 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 });
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
-AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne"]);
+AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung"]);
+// DIE ZEIT DER SCHICHTFOLGE (`_schichtfolgeDerWelt`): ab dem Beginn des Phanerozoikums (ICS-Tafel 2023: Basis Kambrium 538,8 Ma) in Schritten
+// von 10 Ma bis zur Zeit der Welt — 55 Fragen an den Planet-Faden je Ort, einmal je Sitzung.
+AnazhRealm.SCHICHTFOLGE_ZEIT = Object.freeze({ anfangMa: -540, schrittMa: 10 });
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
