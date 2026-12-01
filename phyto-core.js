@@ -4193,6 +4193,7 @@
         bestand: {
             lichtung: [-0.1, 0.15],
             schluss: [0.1, 0.3],
+            kern: 0.6,
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
@@ -4204,6 +4205,16 @@
         let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return t * t * (3 - 2 * t);
+    }
+    // DER KERN DES BESTANDS (`forestKern`, Kopf 23, der Waldrand Kiefer): der Riese (die Mammut-Nische, `forestMammutRoll`) steht im
+    // Kern, nie im Mantel — wo der Stand `kern` erreicht. Der Mantel eines Bestands ist geschlossen und gleich hoch (Merfeld: Schirm
+    // an Schirm, kein Überhälter über dem Dach); ein Riese von 34–50 m über einem Dach von 23–27 m (Kiefer, Tanne) steht nur, wo der
+    // Bestand ihn rundum birgt. `kern` GEWÄHLT = das Innere des Bestands (Stand ≥ 0,6, das Band der Messung oben): an der Mess-Wiese
+    // (der Stand steigt 0,0123 je m) 49 m hinter der Geburt — die Höhe eines Riesen. Bis Kopf 23 las die Nische nur die Dichte des
+    // Flecks (`sd`, das fbm-Feld der Geburt), nie den Stand: 77 von 101 Mammuten auf 4 km² um die Mess-Wiese standen im Mantel
+    // (Stand 0,1–0,6), der Mammut 48 m im Blick der Wiese 32 m hinter der Geburt — die Stange über dem Dach des Rands.
+    function forestKern(st) {
+        return st >= FOREST_PACK.bestand.kern;
     }
     function forestSchluss(st) {
         const B = FOREST_PACK.bestand;
@@ -4926,10 +4937,11 @@
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
             let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
             let T = forestKrone(F, sp, 4.0) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
-            // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
+            // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen — der Kern ist der des Bestands
+            // (`forestKern`, Kopf 23): der Wurf bleibt im Strom, im Mantel bleibt die Art des Orts.
             if (typ !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
-                if (m.promote) {
+                if (m.promote && forestKern(st)) {
                     sp = "baum_mammut";
                     s = m.s;
                     T = F.crown.baum_mammut * s;
@@ -9245,6 +9257,7 @@
         FOREST_URTEIL_REIHE: FOREST_URTEIL_REIHE, // w4-b-pflanzen — die Reihe des Urteils: die eigene Zelle, Ring 1, Ring 2
         forestSteht: forestSteht, // w4-b-pflanzen — DAS EINE Urteil der Kronen-Schüchternheit (Wald-Faden und Wirt)
         forestStehende: forestStehende, // w4-b-pflanzen — der Bestand einer Zelle: ihre geborenen Darts, die stehen
+        forestKern: forestKern, // Kopf 23 — der Kern des Bestands aus dem Stand: der Riese steht nur dort
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)
         forestWaldgrenze: forestWaldgrenze, // w16-wald-innen-pm — die Geburt im Schnee des Sommers (gelaende-core `schnee`)

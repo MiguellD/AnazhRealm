@@ -557,6 +557,35 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const ohneTod = (gx, gz, geboren) => geboren(gx, gz).filter((d) => !d.gelichtet);
     const M = urteil(0.6, ohneTod).out.join(" | ");
     ok("Bestand Selbsttest: ohne den Tod (jeder Geborene steht) fällt die Steigung an forestStehende", /^forestStehende: Reineke-Steigung -?\d/.test(M), M || "die Mutante blieb grün");
+
+    // DER RIESE STEHT IM KERN (Kopf 23, der Waldrand Kiefer; phyto-core `forestKern`): derselbe Plan (`planForestCell`) auf einem
+    // dichten, trockenen Bestand (Nadel, die Nische des Mammuts) einmal im Mantel (Stand knapp unter `bestand.kern`) und einmal im
+    // Kern (Stand 0,8) — im Mantel steht kein Mammut (der Täter beim Ort), im Kern steht er (sonst wäre die Linse vakuös).
+    // Selbsttest: die Nische ohne den Kern (bis Kopf 23) stellt den Riesen in den Mantel und fällt beim Namen.
+    const riesen = (P, stand) => {
+        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => 0.9, stand: () => stand, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+            surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3, ortFrei: () => true }; // prettier-ignore
+        const out = [];
+        for (let a = 0; a < 40; a++) for (let b = 0; b < 40; b++) for (const d of P.planForestCell(a, b, SAMEN, ctx)) if (d.sp === "baum_mammut") out.push(d);
+        return out;
+    };
+    const kernRiesen = (P) => {
+        const st = P.FOREST_PACK.bestand.kern - 0.05;
+        const mantel = riesen(P, st);
+        const kern = riesen(P, 0.8);
+        const t = mantel[0];
+        return {
+            kern: kern.length,
+            out: [
+                ...(t ? [`planForestCell: ${mantel.length} Mammute im Mantel (Stand ${st.toFixed(2)}), der erste bei (${t.x.toFixed(1)}, ${t.z.toFixed(1)}) Größe ${t.s.toFixed(2)} — der Riese steht über dem Dach des Rands`] : []),
+                ...(kern.length ? [] : ["planForestCell: kein Mammut im Kern (Stand 0,8) — die Linse wäre vakuös"]),
+            ],
+        };
+    };
+    const KR = kernRiesen(PK);
+    ok("Bestand: der Riese steht im Kern, nie im Mantel (forestKern)", KR.out.length === 0, KR.out[0] || `Mantel 0 · Kern ${KR.kern} Mammute auf ${(40 * 40 * FOREST.cell * FOREST.cell) / 1e4} ha`);
+    const KRM = kernRiesen(phytoMutante("Riese im Kern", "if (m.promote && forestKern(st)) {", "if (m.promote) {")).out.join(" | ");
+    ok("Bestand Selbsttest: die Nische ohne den Kern stellt den Riesen in den Mantel und fällt an planForestCell", /^planForestCell: \d+ Mammute im Mantel/.test(KRM), KRM || "die Mutante blieb grün");
 }
 
 // ── DIE HÖHENSTUFEN (biome-hoehenstufen) ── die Art folgt der Stufe des Orts (phyto-core `forestStufe`, Band DAV
