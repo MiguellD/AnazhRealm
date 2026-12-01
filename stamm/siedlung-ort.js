@@ -686,7 +686,8 @@ class AnazhRealm_siedlung_ort {
     }
     // ═══ DIE MÜHLEN DES ORTS (Meisterkarte 2 mensch.wirtschaft.energie#2) ═══
     // Je Ort mit Bedarf an Mehl so viele Windmühlen, wie fachwerk `muehlenFuer` aus seinen Köpfen fordert (koerper `MEHL_GESETZ`,
-    // mindestens eine), und am Lauf dazu die Wassermühle. Die Windmühle steht im Ring 30–130 m um den Ort auf dem Land, das am
+    // mindestens eine), und am Lauf dazu die Wassermühle. Die Windmühle steht vor dem Ort im Ring `MUEHLE_GESETZ.lage.windM` (200–350 m)
+    // um seine Mitte, die Wassermühle am Lauf im Ring `lage.wasserM` (30–130 m), je auf dem Land, das am
     // freiesten im EINEN Wind liegt (`_windForm`: die Kuppe vor der Senke), eben unter dem Sockel; ihr Fuß (fachwerk `muehleSubstanz`
     // · fuss) liegt in keinem Haus und keinem Platz des Plans (`_rechteckeSchneiden` gegen ihre obb — auch die noch nicht gebauten)
     // und in keinem stehenden Bau (`_bauFrei`), ihr Sockel (`bodenM`) 2 m neben der Gasse. Zuerst die Bockwindmühle (ihr Kreuz streicht
@@ -737,30 +738,34 @@ class AnazhRealm_siedlung_ort {
             if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
             return !this._tatSperrt(p.x, p.z) && this._bauFrei(p.x, p.z, ry, f, null, p.y);
         };
-        const plaetze = [];
+        const [plaetze, nah, LG] = [[], [], FC.MUEHLE_GESETZ.lage];
         const a0 = ((plan.seed >>> 0) % 360) * (Math.PI / 180);
-        for (let r = 30; r <= 130; r += 6, yield)
-            for (let i = 0; i < 48; i++) {
-                const a = a0 + (i / 48) * 2 * Math.PI;
-                const [lx, lz] = [r * Math.cos(a), r * Math.sin(a)];
-                const [x, z] = [origin.x + lx, origin.z + lz];
-                const gasse = gasseM(lx, lz);
-                if (gasse < 5) continue; // der kleinste Sockel (3 m) und 2 m Abstand
-                const y = this.getTerrainHeightAt(x, z);
-                if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
-                const eben = [4, 0, -4, 0, 0, 4, 0, -4].every((u, j, U) =>
-                    j % 2 ? true : Math.abs(this.getTerrainHeightAt(x + u, z + U[j + 1]) - y) <= 1.2
-                );
-                if (eben) plaetze.push({ x, z, y, r, lx, lz, gasse });
-            }
+        for (const [[r0, r1], aus] of [
+            [LG.windM, plaetze],
+            [LG.wasserM, nah],
+        ])
+            for (let r = r0; r <= r1; r += LG.schrittM, yield)
+                for (let i = 0; i < 48; i++) {
+                    const a = a0 + (i / 48) * 2 * Math.PI;
+                    const [lx, lz] = [r * Math.cos(a), r * Math.sin(a)];
+                    const [x, z] = [origin.x + lx, origin.z + lz];
+                    const gasse = gasseM(lx, lz);
+                    if (gasse < 5) continue; // der kleinste Sockel (3 m) und 2 m Abstand
+                    const y = this.getTerrainHeightAt(x, z);
+                    if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+                    const eben = [4, 0, -4, 0, 0, 4, 0, -4].every((u, j, U) =>
+                        j % 2 ? true : Math.abs(this.getTerrainHeightAt(x + u, z + U[j + 1]) - y) <= 1.2
+                    );
+                    if (eben) aus.push({ x, z, y, r, lx, lz, gasse });
+                }
         const d = this._windDirAt(this._bildZeit || 0);
         for (const p of plaetze) p.wind = this._windForm(p.x, p.z, d);
         plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
-        // der Lauf im Ring: der Platz, dessen Ufer (6 m) im Strom liegt — sein Rad zeigt zum Wasser
+        // der Lauf im nahen Ring: der Platz, dessen Ufer (6 m) im Strom liegt — sein Rad zeigt zum Wasser
         let ufer = null;
-        for (const p of plaetze) {
+        for (const p of nah) {
             for (let k = 0; k < 8 && !ufer; k++) {
                 const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
                 if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
@@ -950,7 +955,7 @@ class AnazhRealm_siedlung_ort {
             }
         }
         // Hof-Bäume der Siedlung: die Export-Plätze ({x,z,h}) heben als Studio-Bäume durch spawnArchitecture;
-        // h skaliert auf die Export-Höhe (eiche fx.height 6.2). Kappe 12 (Architektur-LOD/Instanzen-Budget),
+        // h skaliert auf die Export-Höhe (eiche fx.height 6.2). Kappe 30 = die des Plans (bis zeit-sprung-1 Kopf 4: 12 — die Hof-Bäume fielen ab dem sechsten Hof),
         // Wasser-Wand, deterministisch je Siedlung + Platz.
         const baumArten = ["baum_eiche", "baum_birke"];
         let t = 0;
@@ -4416,7 +4421,7 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
             return pz && Number.isFinite(pz.cx) ? Math.atan2(-(pz.cx - st.x), -(pz.cz - st.z)) : 0;
         },
     }),
-    baum: Object.freeze({ ab: 31, kappe: 12 }),
+    baum: Object.freeze({ ab: 31, kappe: 30 }), // die Kappe des Plans (fachwerk dorfLayout: höchstens 30 Bäume, je Hof zwei zuerst)
     grabstein: Object.freeze({
         ab: 71,
         kappe: 36,

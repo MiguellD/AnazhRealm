@@ -72,6 +72,15 @@ class AnazhRealm_gelaende_kollision {
             maxZ = -Infinity,
             topY = -Infinity,
             botY = Infinity;
+        // das gekippte Teil (um x oder z gedreht): seine Ecken auch im Rahmen der Gier (Eintrag + Teil), für sein Umrechteck unten
+        const kipp = ax !== 0 || az !== 0,
+            gk = ry + ay,
+            gc = Math.cos(gk),
+            gs = Math.sin(gk);
+        let u0 = Infinity,
+            u1 = -Infinity,
+            v0 = Infinity,
+            v1 = -Infinity;
         for (let k = 0; k < 8; k++) {
             const lx = k & 1 ? hx : -hx;
             const ly = k & 2 ? hy : -hy;
@@ -89,6 +98,14 @@ class AnazhRealm_gelaende_kollision {
             if (wz > maxZ) maxZ = wz;
             if (wy > topY) topY = wy;
             if (wy < botY) botY = wy;
+            if (kipp) {
+                const u = (wx - ox) * gc - (wz - oz) * gs,
+                    v = (wx - ox) * gs + (wz - oz) * gc;
+                if (u < u0) u0 = u;
+                if (u > u1) u1 = u;
+                if (v < v0) v0 = v;
+                if (v > v1) v1 = v;
+            }
         }
         // DIE GEDREHTE BOX (D5, Welle L — dieselbe Form wie die Haus-Hülle `HausBox`): ein Teil, das nur um die Hoch-Achse
         // dreht, ist in der Ebene ein Rechteck mit der Gier Eintrag + Teil; quer zu den Welt-Achsen trägt es seine `obb`, und
@@ -117,6 +134,32 @@ class AnazhRealm_gelaende_kollision {
                     },
                 };
             }
+        }
+        // DAS GEKIPPTE TEIL (haus-welt W10, zeit-sprung-1 Kopf 4): um x oder z gedreht trägt es das Umrechteck seiner acht Ecken im
+        // Rahmen der Gier als `obb` — nie kleiner als sein Fuß, die Welt-AABB bleibt Vorfilter. Vorher stand es als Welt-AABB: das
+        // Flügelkreuz der Bockwindmühle (19 × 0,35 × 19 m, z um π/2) bei Gier 207° als 9,07 × 17,03 m (154 m² statt 6,65 m², 23-mal),
+        // 5,8 m über das Kreuz hinaus im Treppenhaus von haus_renaissance — die Gier folgt dem Wind zur Bildzeit, daher wanderte der Fuß
+        // (Band: Gottschalk, Lin, Manocha, OBBTree, SIGGRAPH '96 — gedrehte Körper eng im OBB)
+        if (kipp && Math.abs(Math.sin(2 * gk)) > 1e-9) {
+            const uc = (u0 + u1) / 2,
+                vc = (v0 + v1) / 2;
+            return {
+                minX,
+                maxX,
+                minZ,
+                maxZ,
+                topY,
+                botY,
+                stoff: part.material,
+                obb: {
+                    cx: ox + uc * gc + vc * gs,
+                    cz: oz - uc * gs + vc * gc,
+                    c: gc,
+                    s: gs,
+                    hx: (u1 - u0) / 2,
+                    hz: (v1 - v0) / 2,
+                },
+            };
         }
         return { minX, maxX, minZ, maxZ, topY, botY, stoff: part.material };
     }
