@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:25:00.257Z",
+ "zeit": "2026-12-01T00:26:30.736Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -12859,6 +12859,76 @@
    },
    "zeit": "2026-12-01T00:25:00.257Z",
    "abdruck": "31f3bdb67480",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.medium#3": {
+   "gruen": false,
+   "zahl": "S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.75,
+   "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 44.9,
+   "fremd": {
+    "s": 48,
+    "takte": 22,
+    "fremdS": 18.13,
+    "kerne": 0.378,
+    "fensterKerne": 0.751,
+    "namen": [
+     [
+      "Explorer.EXE",
+      3.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.09
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.81
+     ]
+    ],
+    "dienerS": 7.7,
+    "diener": [
+     [
+      "System",
+      3.3
+     ],
+     [
+      "WmiPrvSE.exe",
+      2.16
+     ]
+    ],
+    "geraetS": 18.59,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.95
+     ],
+     [
+      "svchost.exe",
+      5.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.78
+     ]
+    ],
+    "eigenS": 62.58,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:26:30.736Z",
+   "abdruck": "e5fbca3c98d1",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
