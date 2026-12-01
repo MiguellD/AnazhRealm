@@ -51,12 +51,17 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
 - Offen: reise#3–#8 (Umfang: kein Fahrzeug ≥ 120 km/h, kein Flug, kein Mond) · bytes#3–#7 · zugang#3–#7 · kollektiv#4–#7 (die Welt
   trägt keine Stadt von 10⁵ und mehr) · eine eigene Prüfbühne der Menge unter worlds mit Bild (heute prüft der Selbsttest im Gate das Buch) · das Bild
   des Zugs: swiftshader verliert die WebGPU-Instanz bei jeder Puffer-Lesung (Ausgabe-Aufnahme wie bild) — der Blick braucht eine GPU.
-- Kopf 2 (auf main ff161c95, 1.12. 12:3x UTC): das Bild läuft jetzt — swiftshader stürzt den GPU-Prozess am Start (WebGPU
-  präsentiert schwarz), der EINE forceWebGL-Hook (wie gate:webgl-probe) fährt den echten Renderer auf WebGL2 im Xvfb-Fenster;
-  Schuss vom X-Schirm. Befund am Blick (stadt-voll, Fest-Tag 17:19, Spieler 766/447 Richtung Zug): 41 Gerufene im Nah-Kreis,
-  0 davon mit Leib (`nah`), 46 im Satz der Gestalt — im Bild steht KEIN Leib des Zugs. Die Ursache (Satz unter WebGL2 oder die
-  Nah-Wahl) wird geprüft, bevor das Paar in den Kopf geht.
-- Eigene Linsen am Kopf (lokal, Baum e303966 → mitten im Lauf auf main gelegt): gate:fachwerk-contract GRÜN (129 s),
-  gate:kreatur-leben GRÜN (37 s), gate:settlement ROT C3 „die erzwungene Dorf-Zelle materialisiert — placed=64“ (CI voll am Kopf 1
-  grün; Wiederholung ohne Parallel-Last steht aus).
-- Karte 2 gebucht 174 von 1 718 · Status ZWISCHENSTAND.
+- Kopf 2 (auf main ff161c95, 1.12. 12:3x–13:xx UTC):
+  - Das Bild läuft: swiftshader stürzt den GPU-Prozess am Start (WebGPU präsentiert schwarz); der EINE forceWebGL-Hook (wie
+    gate:webgl-probe) fährt den echten Renderer auf WebGL2 im Xvfb-Fenster, Schuss vom X-Schirm. Dreier unter
+    `cloud-post/leser-mensch-1-bild/` (Referenz Shibuya CC BY 2.0 Dick Thomas Johnson, Bogen stadt-grossstadt #24 im Zweig
+    `koordination` ↔ vorher ↔ nachher, stadt-voll, Fest-Tag 17:21, Spieler 762/445,5 Blick 740/443): vorher drei einzelne Gänger,
+    nachher die Spitze des Zugs in Reihen zu viert (18 Leiber der Nah-Wahl). Was das Foto trägt und das Spiel nicht, ist in
+    BLICK.txt benannt (Dichte dahinter: der Satz der Gestalt zeichnet unter WebGL2 nichts · Schilder/Fahnen · Kleidung · Zuschauer).
+  - Richter kollektiv#3 aus dem eigenen Stations-Lauf (Kandidat, Zweig `punkte-maschine` 3eaddede als Basis, gtx-Hülle, swiftshader):
+    vorher ff161c95 ROT „an Umfang 0 < 1000 Menschen im Zug — 1357 Bewohner der Stadt, 0 im Zug“ → nachher ea43926e Umfang 1213,
+    Kopf 0,85 m/s, Abweichung 0,02 (alle drei Maße im Band), Richter ROT allein an der Wand GPU (swiftshader, R2), Preis FEHLT.
+  - Schnitt im Leser: eine Welt ohne Zug war UNGEMESSEN (Fehler „die Welt trägt keinen Zug“) — jetzt gemessen 0 im Zug, ROT am Umfang
+    mit dem Täter. Selbsttest des Kandidaten: 0 ROT-Proben (Basis 5); die Kopfzeile „BEFEHL TRÄGT“ ROT wie an der Basis (Windows-Zeile).
+  - Eigene Linsen und Probe-Tore am Baum des Kopfs 2 (lokal, nacheinander, ohne Parallel-Last): TORE
+- Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.
