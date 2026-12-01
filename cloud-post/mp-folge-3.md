@@ -1,5 +1,11 @@
 # Briefkasten mp-folge-3
 
+## 1.12. 21:57 — Automat: ROT an Kopf 2 (548292ec), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 142978991805. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+
 ## 01.12. 21:54 — GPU-PROBE 548292ec auf keinem Läufer: ABGEWIESEN in 1272 s („gate:mp-sync“: misst in der Cloud 544 s (spec/ci/ci-zeiten.json), der Deckel je Probe ist 480 s — kein Läufer hält es, sein Richter ist die Cloud-Batterie (check.yml, [ci voll])) → probe-post/mp-folge-3/548292ec.md
 
 ## 01.12. 21:45 — GPU-PROBE fdfd15a3 auf keinem Läufer: ABGEWIESEN in 1225 s („gate:mp-sync“: misst in der Cloud 544 s (spec/ci/ci-zeiten.json), der Deckel je Probe ist 480 s — kein Läufer hält es, sein Richter ist die Cloud-Batterie (check.yml, [ci voll])) → probe-post/mp-folge-3/fdfd15a3.md
