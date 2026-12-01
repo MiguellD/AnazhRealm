@@ -1,40 +1,40 @@
-Fronten mit Leser-Zeile 238 · mit Akte an gtx 231 · „Umfang nicht erzeugbar“ 93
-Stadt-Größe (Häuser) 27 · sonst 20 · Menschen/Rollen 17 · Planet/Region/Saaten 16 · Zeit-Spanne 8 · Leben-Zahl 5
-== Stadt-Größe (Häuser) (27)
+Fronten mit Leser-Zeile 240 · mit Akte an gtx 236 · „Umfang nicht erzeugbar“ 98
+Stadt-Größe (Häuser) 26 · sonst 22 · Planet/Region/Saaten 18 · Menschen/Rollen 17 · Zeit-Spanne 10 · Leben-Zahl 5
+== Stadt-Größe (Häuser) (26)
   erleben.klang.landschaft#2: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nac
   leben.tiere.mensch#2: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · fin
   mensch.bau.innen#4: 10⁴ Bauten: die vollste Stadt trägt 309 Häuser (gemessen 309, Soll 10000 Bauten) · [linse-gpu] nvidia/pascal
   mensch.geist.absicht#3: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein
   mensch.geist.netz#3: 10⁴ Bewohner mit Bekannten, die eine Tat meiden: die Welt trägt 1213 Bewohner in 1 Siedlungen (die Stadt 1213) (gemessen
   mensch.kultur.gestalt#1: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal
-== sonst (20)
+== sonst (22)
   erleben.kopplung.klang#1: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung
+  erleben.kopplung.wahrnehmung#3: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Sa
   erleben.schoepfen.satz#1: der LLM-Lauf fehlt: llm.fehler.aus (Anbieter anthropic, an false, Schlüssel false; stamm/dienst.js:93–96) — 0 von 41 Sät
   erleben.schoepfen.schutz#2: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothe
   erleben.schoepfen.teilen#2: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremde
-  erleben.sinn.takt#2: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 181 s) (verlangt 1 h Spielgang, die Welt erzeug
-  leben.evolution.bauplan#1: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtPro
+  erleben.sinn.takt#2: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeug
+== Planet/Region/Saaten (18)
+  erleben.sinne.gesehen#4: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 
+  leben.evolution.fremde-physik#1: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_
+  leben.evolution.zivilisation#2: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gel
+  leben.oeko.netz#2: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, te
+  leben.oeko.stoffe#3: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (104 Schlüssel der Antwort, davon St
+  leben.pflanzen.biome#4: keine Orbit-Pose (scripts/werkbank.cjs /bild); der Wuchs des Planeten trägt nur Decke und Wald — keine Mangrove, kein Mo
 == Menschen/Rollen (17)
   erleben.bild.kamera#1: keine freie Kamera des Spielers: die Welt nimmt keine Sicht außer Ego und Third (gefragt: frei, foto, kino, karte, zusch
   erleben.kopplung.geteilter-sinn#1: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60
   erleben.schoepfen.gespraech#1: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20
   erleben.sinn.sog#1: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blind
-  erleben.sinn.staunen#1: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 9 verschiedene Dinge 
+  erleben.sinn.staunen#1: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge
   erleben.spieler.gemeinsam#1: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, ve
-== Planet/Region/Saaten (16)
-  erleben.sinne.gesehen#4: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 
-  leben.evolution.fremde-physik#1: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_
-  leben.evolution.muster#1: kein Erbe: 0 Geburten im Zeitraffer (Region mit 2 Räubern), 0 mit Eltern — die Auslese verschiebt, wer lebt, nie was geb
-  leben.evolution.zivilisation#2: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gel
-  leben.oeko.netz#2: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, te
-  leben.pflanzen.biome#4: keine Orbit-Pose (scripts/werkbank.cjs /bild); der Wuchs des Planeten trägt nur Decke und Wald — keine Mangrove, kein Mo
-== Zeit-Spanne (8)
-  erleben.sinn.legenden#1: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\
+== Zeit-Spanne (10)
+  erleben.sinn.legenden#1: das Tagebuch der Sitzung trägt 7 Zeilen (Deckel 200, {\
+  leben.evolution.muster#1: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generati
   leben.pflanzen.lebenslauf#3: der Bestand ist keine Funktion der Zeit: 1412 Bäume an 20 Orten blieben über 500 Jahre der Prozess-Uhr byte-gleich (phyt
-  leben.tiere.wanderung#3: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 104,474 gegen Soll ≤ 2 ✗ · spieltage 1 Sp
+  leben.tiere.wanderung#3: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 57,259 gegen Soll ≤ 2 ✗ · spieltage 1 Spi
+  leben.wasser.rhythmen#4: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 F
   mensch.kopplung.kultur#3: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-co
-  mensch.kopplung.leben#2: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld
-  mensch.zeit.spanne#2: das Jahr wählt nur die Epoche (fachwerk epocheImJahr): 60 Halte über 3 000 J, Schritt 50 J, tragen 5 verschiedene Orte (
 == Leben-Zahl (5)
   erleben.klang.raum#2: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen d
   leben.evolution.erbe#2: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine

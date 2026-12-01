@@ -1,54 +1,48 @@
-MESS-BLATT der Fronten · 2026-11-30T11:44Z · KARTE 2: 173 von 1718 gebucht (9,2 %), 1 im Kern · an beiden Geräten 79 · Nachwache offen 94
-Fronten 238 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… = echtes ROT.
+MESS-BLATT der Fronten · 2026-12-01T07:29Z · KARTE 2: 174 von 1718 gebucht (9,3 %), 1 im Kern · an beiden Geräten 79 · Nachwache offen 95
+Fronten 240 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… = echtes ROT.
 
-   1  gtx · A:Bild-Abnahme (Wert grün)
    4  gtx · A:ENAMETOOLONG
-   8  gtx · A:Frist/Deckel gerissen
-   6  gtx · A:nicht gemessen (Abbruch davor)
+  10  gtx · A:Frist/Deckel gerissen
+   5  gtx · A:nicht gemessen (Abbruch davor)
    1  gtx · GRÜN
-  51  gtx · R:Leser fehlt
-  95  gtx · R:Umfang nicht erzeugbar
-  64  gtx · R:gemessen ROT
+  52  gtx · R:Leser fehlt
+  96  gtx · R:Umfang nicht erzeugbar
+  67  gtx · R:gemessen ROT
    1  gtx · R:nicht gebaut
-   7  gtx · keine Akte
-  19  radeon · A:ENAMETOOLONG
-   7  radeon · A:Frist/Deckel gerissen
-   2  radeon · A:nicht gemessen (Abbruch davor)
-   1  radeon · GRÜN
-  12  radeon · R:Leser fehlt
-  28  radeon · R:Umfang nicht erzeugbar
-  25  radeon · R:gemessen ROT
- 144  radeon · keine Akte
-
-== GTX 1060: A:Bild-Abnahme (Wert grün) (1)
-  leben.oeko.partner#1
-    gtx    A:Bild-Abnahme (Wert grün) · @e80f9c5d 11-28T09:05 · Preis GRÜN · 5 Orte im Bild, Bestäuber (im Kegel) 8/8/22/4/10 (Pixel 14/5/29/8/9), Blüten (Pixel) 396/190/969/1961/593, r -0.155 (Soll ≥ 0,5) · ROT 5 Bilder (Soll ≥ 6 Orte): ABNAHME ROT [Sicht verdeckt 55.6 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Lau
-    radeon R:gemessen ROT · @f68dbf09 11-19T05:38 · Preis ROT · 7 Orte im Bild, Bestäuber (Objekte) 0/1/1/0/0/1/1, Blüten (Pixel) 1106/422/2230/867/3243/1262/606, r -0.324 (Soll ≥ 0,5) · ROT r -0.324 < 0,5
+   4  gtx · keine Akte
+   3  radeon · A:ENAMETOOLONG
+   8  radeon · A:Frist/Deckel gerissen
+   3  radeon · A:nicht gemessen (Abbruch davor)
+   3  radeon · GRÜN
+  14  radeon · R:Leser fehlt
+  57  radeon · R:Umfang nicht erzeugbar
+  29  radeon · R:gemessen ROT
+ 123  radeon · keine Akte
 
 == GTX 1060: A:ENAMETOOLONG (4)
   planet.wetter.fremde-atmosphaeren#2
     gtx    A:ENAMETOOLONG · @f68dbf09 11-19T21:10 · Preis GRÜN · Start: spawn ENAMETOOLONG
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:37 · Preis GRÜN · Start: spawn ENAMETOOLONG
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:09 · Preis GRÜN · S2 Umfang nicht erzeugbar: der Himmel folgt nicht aus Gas, Druck und Stern: die Atmosphäre trägt keinen dieser Parameter (foundry-core.js:290 ATMO_GESETZ), die Ferne setzt nur die Rayleigh-Tiefe [0.13,0.085,0.05] (stamm/daten.js:89) — keine Mars- und keine Tit
   planet.wetter.lagen#4
     gtx    A:ENAMETOOLONG · @f68dbf09 11-19T21:10 · Preis FEHLT · Start: spawn ENAMETOOLONG
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:37 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:09 · Preis GRÜN · S4 Umfang nicht erzeugbar: der Wind des Planeten erreicht die Welt nicht: der Faden trägt nur regenQuote und sturmQuote (voxel-worker.js:1202), die Richtung des Passats (planet-core.js:2336 windX/windZ) liest kein Leser — gemessen ist nur die Zone der Heimat (
   planet.wetter.vorhersage#3
     gtx    A:ENAMETOOLONG · @f68dbf09 11-19T21:10 · Preis GRÜN · Start: spawn ENAMETOOLONG
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:37 · Preis GRÜN · Start: spawn ENAMETOOLONG
+    radeon R:gemessen ROT · @c14ec95b 11-30T16:15 · Preis GRÜN · S3 skill3 0,197 gegen Soll ≥ 0,2 ✗ · Täter: phyto-core.js wetterAt
   planet.wetter.wolken#3
     gtx    A:ENAMETOOLONG · @f68dbf09 11-19T21:10 · Preis FEHLT · Start: spawn ENAMETOOLONG
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:37 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:15 · Preis GRÜN · S3 Umfang nicht erzeugbar: keine Gattung: die Wolke folgt keiner Feuchte, Hebung oder Stabilität — die Kuppel liest nur die Deckung des Worts (stamm/bild-himmel.js:1765 cloudCover), das Wort hängt nicht an der Uhr (phyto-core.js:4423 wetterAt) · gattungProzent
 
-== GTX 1060: A:Frist/Deckel gerissen (8)
+== GTX 1060: A:Frist/Deckel gerissen (10)
   erleben.bild.ferne#1
-    gtx    A:Frist/Deckel gerissen · @e80f9c5d 11-28T17:51 · Preis GRÜN · S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_so
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T21:49 · Preis GRÜN · S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_so
     radeon keine Akte
-  erleben.spieler.nichtleib#1
-    gtx    A:Frist/Deckel gerissen · @6a96e908 11-29T04:38 · Preis GRÜN · S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gela
-    radeon keine Akte
-  planet.zeit.klimageschichte#1
-    gtx    A:Frist/Deckel gerissen · @e80f9c5d 11-28T07:32 · Preis FEHLT · S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3
-    radeon R:gemessen ROT · @27d2f60e 11-28T02:21 · Preis GRÜN · S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3
+  leben.wasser.netz#5
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T22:48 · Preis GRÜN · S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld · gemessen vor dem Abbruch: Deckel 116 s geriss
+    radeon R:Umfang nicht erzeugbar · @92425427 11-30T12:58 · Preis GRÜN · S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld
+  leben.wasser.rhythmen#4
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T22:48 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff
+    radeon R:Umfang nicht erzeugbar · @92425427 11-30T12:58 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff
   same.gedaechtnis.alter#1
     gtx    A:Frist/Deckel gerissen · @6a96e908 11-29T04:58 · Preis UNGEMESSEN unter Last ×1,22 · S1 · ROT ✅ albedo_delta 0,0272 (Soll ≥ 0,02) · ❌ seiten_de 0,93 (Soll ≥ 2,3) · ✅ Umfang verlangt 3 alternde Stoffe in einem Werk, die Welt erzeugte 3 — Täter: größtes Δ satz:bauSatz nord Δ 0.0272 (Rauschen 0) · Seiten satz:bauSatz ΔE nur-Nord 2.02 · nur-Wetter
     radeon keine Akte
@@ -56,89 +50,95 @@ Fronten 238 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… 
     gtx    A:Frist/Deckel gerissen · @6a96e908 11-29T02:53 · Preis UNGEMESSEN unter Last ×1,64 · S2 Umfang nicht erzeugbar: kein Dorf rodet: r._staedte() trägt 0 Städte, der Wald im Umkreis 5 km steht nach der Tat bei 0.739 (vor 0.739) — phyto-core forestStandDensity liest keine Bevölkerung · rWaldBevoelkerung ungemessen gegen Soll ≥ 0,6 ✗ · deltaETat ung
     radeon keine Akte
   same.kopplung.ereignis#2
-    gtx    A:Frist/Deckel gerissen · @da8e1e70 11-29T23:01 · Preis FEHLT · S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 48.205 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (
-    radeon A:Frist/Deckel gerissen · @da8e1e70 11-29T22:57 · Preis FEHLT · S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 34 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T16:20 · Preis FEHLT · S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 107.15 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (
+    radeon A:Frist/Deckel gerissen · @92425427 11-30T13:47 · Preis FEHLT · S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 33 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js
   same.kopplung.gewalt#1
-    gtx    A:Frist/Deckel gerissen · @da8e1e70 11-29T23:01 · Preis FEHLT · S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fä
-    radeon A:Frist/Deckel gerissen · @da8e1e70 11-29T22:57 · Preis FEHLT · S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fä
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T16:20 · Preis FEHLT · S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fä
+    radeon A:Frist/Deckel gerissen · @92425427 11-30T13:47 · Preis FEHLT · S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fä
+  same.kopplung.kaskade#3
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T22:26 · Preis FEHLT · S3 Umfang nicht erzeugbar: kein Damm, kein Bruch, keine Trümmer im Fluid: die Welt kennt kein Beben und keinen Bruch: die Feld-Akte tragen leben · brand · aus · annahme, die Lava ist EIN Guss auf EINE Zelle; das Wasser bricht nur aus einem Graben (`_flutSaat`)
+    radeon keine Akte
   same.kopplung.kohaerenz#1
-    gtx    A:Frist/Deckel gerissen · @da8e1e70 11-29T23:01 · Preis FEHLT · S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke 
-    radeon A:Frist/Deckel gerissen · @da8e1e70 11-29T22:57 · Preis FEHLT · S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke 
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T16:20 · Preis FEHLT · S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke 
+    radeon A:Frist/Deckel gerissen · @92425427 11-30T13:47 · Preis FEHLT · S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke 
+  same.kopplung.stoerung#3
+    gtx    A:Frist/Deckel gerissen · @c14ec95b 11-30T22:26 · Preis FEHLT · S3 tierdichteSofortProzent -56,8 % gegen Soll ≤ -50 % ✓ · rueckkehrJahre 7 a gegen Soll 3–10 a ✓ · pegelSpitzeFaktor 1 × gegen Soll ≥ 1,3 × ✗ · Täter: stamm/wasser-hydro.js `_pegelZustand` (Pegel ×1: der Abfluss liest keine Brandfläche) · stamm/kreatur-leben.j
+    radeon keine Akte
 
-== GTX 1060: A:nicht gemessen (Abbruch davor) (6)
+== GTX 1060: A:nicht gemessen (Abbruch davor) (5)
+  leben.wasser.bild#1
+    gtx    A:nicht gemessen (Abbruch davor) · @92425427 11-30T13:14 · Preis GRÜN · S1 die Leiter leben.wasser.bild ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es s
+    radeon keine Akte
   planet.geologie.einschlag#1
-    gtx    A:nicht gemessen (Abbruch davor) · @e80f9c5d 11-28T23:48 · Preis UNGEMESSEN unter Last ×1,50 · S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen
+    gtx    A:nicht gemessen (Abbruch davor) · @c14ec95b 11-30T20:25 · Preis ROT · S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen
     radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis GRÜN · Start: spawn ENAMETOOLONG
   planet.geologie.inneres#1
-    gtx    A:nicht gemessen (Abbruch davor) · @e80f9c5d 11-28T23:48 · Preis UNGEMESSEN unter Last ×1,50 · S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen
+    gtx    A:nicht gemessen (Abbruch davor) · @c14ec95b 11-30T20:25 · Preis ROT · S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen
     radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis GRÜN · Start: spawn ENAMETOOLONG
-  same.kopplung.kaskade#3
-    gtx    A:nicht gemessen (Abbruch davor) · @6a96e908 11-29T02:53 · Preis UNGEMESSEN unter Last ×1,64 · S3 die Leiter same.kopplung.kaskade ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen
-    radeon keine Akte
-  same.kopplung.stoerung#3
-    gtx    A:nicht gemessen (Abbruch davor) · @6a96e908 11-29T02:53 · Preis UNGEMESSEN unter Last ×1,64 · S3 die Leiter same.kopplung.stoerung ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen
-    radeon keine Akte
   same.kopplung.terraform#1
-    gtx    A:nicht gemessen (Abbruch davor) · @da8e1e70 11-29T23:01 · Preis FEHLT · S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 430.9 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)
-    radeon A:nicht gemessen (Abbruch davor) · @da8e1e70 11-29T22:57 · Preis FEHLT · S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)
+    gtx    A:nicht gemessen (Abbruch davor) · @c14ec95b 11-30T16:20 · Preis FEHLT · S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 404.4 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)
+    radeon A:nicht gemessen (Abbruch davor) · @92425427 11-30T13:47 · Preis FEHLT · S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)
   same.kopplung.zeitreise#3
-    gtx    A:nicht gemessen (Abbruch davor) · @6a96e908 11-29T02:53 · Preis UNGEMESSEN unter Last ×1,64 · S3 die Leiter same.kopplung.zeitreise ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen
+    gtx    A:nicht gemessen (Abbruch davor) · @c14ec95b 11-30T22:26 · Preis FEHLT · S3 die Leiter same.kopplung.zeitreise ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen
     radeon keine Akte
 
 == GTX 1060: GRÜN (1)
   leben.kopplung.leben-formt-planet#2 (KERN)
-    gtx    GRÜN · @9551b2fb 11-30T05:03 · Preis FEHLT · S2 erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\9551b2fb-gtx\auge-leben-hang-s2.png
+    gtx    GRÜN · @c14ec95b 11-30T20:12 · Preis FEHLT · S2 erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (der Deckel der Leiter: kein Schuss nach 24 s)
     radeon keine Akte
 
-== GTX 1060: R:Leser fehlt (51)
+== GTX 1060: R:Leser fehlt (52)
   erleben.bild.flaeche#3
     gtx    R:Leser fehlt · @31ea3847 11-20T18:48 · Preis GRÜN · S3 · ROT Leser fehlt: Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:1968 _raumBlendeTakt), keine Messung der Beleuchtungsstärke im Raum
     radeon keine Akte
   erleben.bild.himmel#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:47 · Preis GRÜN · S1 · ROT Leser fehlt: Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Bild-Maße tragen kein geeichtes k; die Tag-Achse (scripts/lib/licht-linsen.cjs:1078 tagKurve) liest die untere Bildhälfte, nicht den Himmel
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:19 · Preis GRÜN · S1 · ROT Leser fehlt: Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Bild-Maße tragen kein geeichtes k; die Tag-Achse (scripts/lib/licht-linsen.cjs:1078 tagKurve) liest die untere Bildhälfte, nicht den Himmel
     radeon keine Akte
   erleben.klang.ereignis#3
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T18:11 · Preis GRÜN · S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleit
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:54 · Preis GRÜN · S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleit
     radeon keine Akte
   erleben.klang.musik#2
     gtx    R:Leser fehlt · @31ea3847 11-20T18:02 · Preis GRÜN · S2 · ROT Leser fehlt: kein Instrument in der Welt: die Musik spielt am Master aus 22 Genre-Tafeln (klang-core.js:95 PRESETS) mit 4 Instrument-Stimmen (klang-core.js:74 INSTRUMENTS) — keine Quelle mit Saite oder Röhre im Raum
     radeon keine Akte
   erleben.schoepfen.gesetz#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T18:41 · Preis GRÜN · S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wet
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:11 · Preis GRÜN · S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wet
     radeon keine Akte
   erleben.sinn.entdeckung#3
     gtx    R:Leser fehlt · @31ea3847 11-20T17:35 · Preis GRÜN · S3 · ROT Leser fehlt: Funde mit Ursache: kein Ereignis-Graph — die Seltenheit eines Funds emergiert aus dem Rauschen des Welt-Felds (`worldFieldAt`, stamm/feld-leben.js:1793), kein Fund trägt eine Geschichte; im Umkreis 50 m 3 Funde
     radeon keine Akte
   erleben.sinn.tod#3
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:07 · Preis GRÜN · S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:12 · Preis GRÜN · S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)
     radeon keine Akte
   erleben.sinn.ziele#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T17:22 · Preis GRÜN · S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:44 · Preis GRÜN · S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner
     radeon R:Leser fehlt · @31ea3847 11-20T04:00 · Preis UNGEMESSEN unter Last ×3,47 · S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner
   erleben.sinne.feld#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T17:38 · Preis GRÜN · S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:47 · Preis GRÜN · S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)
     radeon keine Akte
   erleben.sinne.geruch#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:08 · Preis GRÜN · S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:14 · Preis GRÜN · S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers
     radeon keine Akte
   erleben.sinne.hoeren#1
     gtx    R:Leser fehlt · @31ea3847 11-20T17:42 · Preis GRÜN · S1 · ROT Leser fehlt: kein Echo-Sinn: der Klang rechnet keine Laufzeit gegen die Geometrie, kein Blind-Lauf (stamm/klang.js:2, Atlas Klang — nur das Ohr des Spielers)
     radeon keine Akte
   erleben.sinne.signale#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:34 · Preis GRÜN · S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:17 · Preis GRÜN · S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)
     radeon keine Akte
   erleben.spieler.forscher#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T17:20 · Preis GRÜN · S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:42 · Preis GRÜN · S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.
     radeon R:Leser fehlt · @31ea3847 11-20T03:42 · Preis FEHLT · S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] ohne Karte und Farbknoten (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stam
   erleben.spieler.hand#1
     gtx    R:Leser fehlt · @6a96e908 11-29T06:46 · Preis GRÜN · S1 · ROT Leser fehlt: Eingabe → erstes Bild mit Wirkung: die Latenz-Linse kennt kein Verb setzen (scripts/werkbank.cjs:1894) und misst an Kamera, Leib und Hand, nie die Wirkung am Stoff (scripts/lib/haenger-linse.cjs:1181); Trefferpunkt ↔ Zielpunkt: kein Leser
+    radeon keine Akte
+  erleben.spieler.nichtleib#1
+    gtx    R:Leser fehlt · @c14ec95b 11-30T23:10 · Preis GRÜN · S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gela
     radeon keine Akte
   erleben.spieler.rolle#2
     gtx    R:Leser fehlt · @e80f9c5d 11-28T20:08 · Preis GRÜN · S2 · ROT Leser fehlt: Übernahme: kein Haken, der einen Bewohner zum Leib des Spielers macht — der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:875), der Spieler wechselt nur die Seele (stamm/koerper-fahrt.js:2744 `applyPlayerSoul`) (verlangt 100 Bew
     radeon keine Akte
   erleben.spieler.wegfindung#1
-    gtx    R:Leser fehlt · @639c9ddc 11-30T06:56 · Preis GRÜN · S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene 
-    radeon R:Leser fehlt · @9551b2fb 11-30T04:29 · Preis GRÜN · S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene 
+    gtx    R:Leser fehlt · @c14ec95b 11-30T15:33 · Preis GRÜN · S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene 
+    radeon R:Leser fehlt · @92425427 11-30T11:53 · Preis GRÜN · S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene 
   mensch.geist.generationen#3
     gtx    R:Leser fehlt · @31ea3847 11-20T07:59 · Preis ROT · S3 ROT: fehlender Leser: keine Geburt und kein Tod: jede Person ist f(Plan-Same, Haus, Index), ohne Lebensjahr (1213 Bewohner, Alter 22.3–48.7 J, Epoche 1238) (stamm/siedlung-bewohner.js:848) · gemessen 1213 · [linse-gpu] nvidia/pascal
     radeon keine Akte
@@ -146,97 +146,97 @@ Fronten 238 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… 
     gtx    R:Leser fehlt · @b56b51f0 11-28T02:29 · Preis GRÜN · S2 ROT: fehlender Leser: kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust (1356 Bewohner der Stadt, keiner stirbt) (stamm/siedlung-bewohner.js:2219) · gemessen 1356 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.kultur.erzaehlkunst#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T09:49 · Preis GRÜN · S1 ROT: fehlender Leser: keine Bühne, kein Erzähler: der Abend trifft sich im Gasthaus (treff), kein Stück, kein Publikum (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T04:55 · Preis GRÜN · S1 ROT: fehlender Leser: keine Bühne, kein Erzähler: der Abend trifft sich im Gasthaus (treff), kein Stück, kein Publikum (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.kultur.wissen#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T10:22 · Preis GRÜN · S1 ROT: fehlender Leser: kein Technikstand je Ort: die Epoche eines Jahrs (epocheBei) setzt den Bau, kein Stand wächst aus Bevölkerung und Vernetzung (fachwerk-core.js:4168) · gemessen 5 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T05:34 · Preis GRÜN · S1 ROT: fehlender Leser: kein Technikstand je Ort: die Epoche eines Jahrs (epocheBei) setzt den Bau, kein Stand wächst aus Bevölkerung und Vernetzung (fachwerk-core.js:4168) · gemessen 5 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.macht.grenze#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:44 · Preis GRÜN · S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T03:40 · Preis GRÜN · S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal
     radeon keine Akte
+  mensch.menge.kollektiv#3
+    gtx    R:Leser fehlt · @c14ec95b 11-30T16:44 · Preis GRÜN · S3 ROT: fehlender Leser: kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (1357 Bewohner der Stadt, keiner im Zug) (koerper-core.js:5326) · gemessen 1357 · [linse-gpu] nvidia/pascal
+    radeon R:Leser fehlt · @c14ec95b 11-30T16:44 · Preis GRÜN · S3 ROT: fehlender Leser: kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (1357 Bewohner der Stadt, keiner im Zug) (koerper-core.js:5326) · gemessen 1357 · [linse-gpu] amd/rdna-3
   mensch.menge.seuche#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:50 · Preis ROT · S2 ROT: fehlender Leser: kein Erreger und keine Ansteckung: 43 von 1357 Bewohnern heute krank (ein Wurf je Woche aus ihrem Samen, LEBENSLAUF.krank), keiner steckt einen anderen an (stamm/siedlung-bewohner.js _bewohnerLauf (krank)) · gemessen 43 · [linse-gpu] n
+    gtx    R:Leser fehlt · @c14ec95b 12-01T03:53 · Preis GRÜN · S2 ROT: fehlender Leser: kein Erreger und keine Ansteckung: 43 von 1357 Bewohnern heute krank (ein Wurf je Woche aus ihrem Samen, LEBENSLAUF.krank), keiner steckt einen anderen an (stamm/siedlung-bewohner.js _bewohnerLauf (krank)) · gemessen 43 · [linse-gpu] n
     radeon keine Akte
   mensch.netz.massenverkehr#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T10:35 · Preis UNGEMESSEN unter Last ×1,21 · S1 ROT: fehlender Leser: keine Linie, kein Halt, kein Fahrzeug des Massenverkehrs: der Verkehr einer Siedlung legt nur Wagen an Wenden an (stamm/siedlung-verkehr.js:27) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T05:47 · Preis GRÜN · S1 ROT: fehlender Leser: keine Linie, kein Halt, kein Fahrzeug des Massenverkehrs: der Verkehr einer Siedlung legt nur Wagen an Wenden an (stamm/siedlung-verkehr.js:27) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @30e01e75 11-22T22:38 · Preis ROT · S1 ROT: fehlender Leser: keine Linie, kein Halt, kein Fahrzeug des Massenverkehrs: der Verkehr einer Siedlung legt nur Wagen an Wenden an (stamm/siedlung-verkehr.js:27) · gemessen 0 · [linse-gpu] amd/rdna-3
   mensch.netz.stoffwechsel#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T10:51 · Preis GRÜN · S1 ROT: fehlender Leser: die Laterne brennt ohne Leitung: keine Trennung, von der ein Licht abhinge (1228 Laternen in der Szene, 0 Leitungen) (stamm/siedlung-ort.js:562) · gemessen 1228 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 11-30T18:04 · Preis GRÜN · S1 ROT: fehlender Leser: die Laterne brennt ohne Leitung: keine Trennung, von der ein Licht abhinge (1228 Laternen in der Szene, 0 Leitungen) (stamm/siedlung-ort.js:562) · gemessen 1228 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @ddaf883d 11-23T03:54 · Preis ROT · S1 ROT: fehlender Leser: die Laterne brennt ohne Leitung: keine Trennung, von der ein Licht abhinge (451 Laternen in der Szene, 0 Leitungen) (stamm/siedlung-ort.js:562) · gemessen 451 · [linse-gpu] amd/rdna-3
   mensch.sport.arena#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T15:18 · Preis GRÜN · S2 ROT: fehlender Leser: kein Jubel: das Gemüt der Bewohner liest Akt und Furcht, keinen Spielstand, keine Stimme (stamm/siedlung-bewohner.js:2283) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:09 · Preis GRÜN · S2 ROT: fehlender Leser: kein Jubel: das Gemüt der Bewohner liest Akt und Furcht, keinen Spielstand, keine Stimme (stamm/siedlung-bewohner.js:2283) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.sport.geistspiel#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:42 · Preis GRÜN · S2 ROT: fehlender Leser: keine Spielstärke, keine Übung, kein Elo: kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (0 Bewohner im Akt treff) (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T03:27 · Preis GRÜN · S2 ROT: fehlender Leser: keine Spielstärke, keine Übung, kein Elo: kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (0 Bewohner im Akt treff) (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.sport.koennen#3
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:30 · Preis UNGEMESSEN unter Last ×1,23 · S3 ROT: fehlender Leser: kein Wettkampf, kein Bestwert (477 Bewohner, 134 im Sport-Akt) (koerper-core.js:5126) · gemessen 134 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T02:31 · Preis ROT · S3 ROT: fehlender Leser: kein Wettkampf, kein Bestwert (477 Bewohner, 131 im Sport-Akt) (koerper-core.js:5126) · gemessen 131 · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.sport.kunst#1
-    gtx    R:Leser fehlt · @92425427 11-30T11:32 · Preis GRÜN · S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {"handwerk":427,"tanz":8,"kampf":6,"brett":8} · Anfänger {"handwerk":576,"tanz":746,"kampf":1089,"brett":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.
+    gtx    R:Leser fehlt · @c14ec95b 11-30T15:25 · Preis GRÜN · S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {"handwerk":427,"tanz":8,"kampf":6,"brett":8} · Anfänger {"handwerk":576,"tanz":746,"kampf":1089,"brett":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.
     radeon R:gemessen ROT · @6c9c5979 11-30T10:28 · Preis GRÜN · S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {"handwerk":427,"tanz":8,"kampf":6,"brett":8} · Anfänger {
   mensch.sport.mannschaft#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T15:38 · Preis GRÜN · S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:13 · Preis GRÜN · S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @31ea3847 11-20T06:03 · Preis UNGEMESSEN unter Last ×2,56 · S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] amd/rdna-3
   mensch.sport.medium#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:32 · Preis GRÜN · S1 ROT: fehlender Leser: kein Ski, keine Kante, kein Schwung auf Schnee: der Leib kennt 11 Verben (Gehen, Sprint, Sprung, Rutsch, Klettern + schaukeln, rutschen, klettern, hangeln, balancieren, wippen) (koerper-core.js:5789) · gemessen 0 · [linse-gpu] nvidia/p
+    gtx    R:Leser fehlt · @c14ec95b 12-01T02:43 · Preis GRÜN · S1 ROT: fehlender Leser: kein Ski, keine Kante, kein Schwung auf Schnee: der Leib kennt 11 Verben (Gehen, Sprint, Sprung, Rutsch, Klettern + schaukeln, rutschen, klettern, hangeln, balancieren, wippen) (koerper-core.js:5789) · gemessen 0 · [linse-gpu] nvidia/p
     radeon keine Akte
   mensch.sport.regeln#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T15:13 · Preis GRÜN · S2 ROT: fehlender Leser: kein Ballspiel, kein Gegner, keine Rolle Schiedsrichter (TAGES_GESETZ rollen) (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:05 · Preis GRÜN · S2 ROT: fehlender Leser: kein Ballspiel, kein Gegner, keine Rolle Schiedsrichter (TAGES_GESETZ rollen) (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @31ea3847 11-20T06:01 · Preis UNGEMESSEN unter Last ×2,63 · S2 ROT: fehlender Leser: kein Ballspiel, kein Gegner, keine Rolle Schiedsrichter (TAGES_GESETZ rollen) (koerper-core.js:5135) · gemessen 0 · [linse-gpu] amd/rdna-3
   mensch.wirtschaft.markt#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T14:24 · Preis ROT · S2 ROT: fehlender Leser: kein Preis: der Stand ist Gestalt (Plane und Waren als Teile), er trägt weder Preis noch Bestand — keine Missernte hebt das Brot (19 Stände) (stamm/bau-vorlagen.js:1128) · gemessen 19 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:26 · Preis GRÜN · S2 ROT: fehlender Leser: kein Preis: der Stand ist Gestalt (Plane und Waren als Teile), er trägt weder Preis noch Bestand — keine Missernte hebt das Brot (17 Stände) (stamm/bau-vorlagen.js:1128) · gemessen 17 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @486a6685 11-25T07:17 · Preis UNGEMESSEN unter Last ×1,48 · S2 ROT: fehlender Leser: kein Preis: der Stand ist Gestalt (Plane und Waren als Teile), er trägt weder Preis noch Bestand — keine Missernte hebt das Brot (10 Stände) (stamm/bau-vorlagen.js:1128) · gemessen 10 · [linse-gpu] amd/rdna-3
   mensch.wirtschaft.stoffstrom#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T16:05 · Preis GRÜN · S1 ROT: fehlender Leser: keine Kette Erz → Barren → Werkzeug: die Esse wärmt den gehaltenen Stahl, sie schmilzt kein Erz und gibt keinen Barren — keine Halde, kein Barren am Ofen (4 Schmieden in der Stadt) (stamm/feld-leben.js:2499) · gemessen 4 · [linse-gpu] 
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:37 · Preis FEHLT · S1 ROT: fehlender Leser: keine Kette Erz → Barren → Werkzeug: die Esse wärmt den gehaltenen Stahl, sie schmilzt kein Erz und gibt keinen Barren — keine Halde, kein Barren am Ofen (4 Schmieden in der Stadt) (stamm/feld-leben.js:2499) · gemessen 4 · [linse-gpu] 
     radeon keine Akte
   mensch.zeit.kausal#3
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T08:36 · Preis GRÜN · S3 ROT: fehlender Leser: keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (0 von 1 Orten mit Akten, 0 Akten) (stamm/siedlung-bewohner.js:2169) · gemessen 0 · [linse-gpu] nvidia/pascal
+    gtx    R:Leser fehlt · @c14ec95b 12-01T03:04 · Preis GRÜN · S3 ROT: fehlender Leser: keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (0 von 0 Orten mit Akten, 0 Akten) (stamm/siedlung-bewohner.js:2169) · gemessen 0 · [linse-gpu] nvidia/pascal
     radeon R:Leser fehlt · @31ea3847 11-20T11:41 · Preis GRÜN · S3 ROT: fehlender Leser: keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (0 von 0 Orten mit Akten, 0 Akten) (stamm/siedlung-bewohner.js:2169) · gemessen 0 · [linse-gpu] amd/rdna-3
   planet.kopplung.wetter-welt#4
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T12:51 · Preis GRÜN · S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":3255,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T19:54 · Preis ROT · S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":2936,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)
     radeon keine Akte
   planet.kosmos.eigengesetz#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:22 · Preis GRÜN · S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nir
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:01 · Preis GRÜN · S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nir
     radeon keine Akte
   planet.kosmos.ereignisse#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T22:17 · Preis GRÜN · S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 
+    gtx    R:Leser fehlt · @c14ec95b 11-30T23:03 · Preis GRÜN · S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 
     radeon keine Akte
   planet.kosmos.galaxien#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T22:22 · Preis GRÜN · S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adres
+    gtx    R:Leser fehlt · @c14ec95b 11-30T23:08 · Preis GRÜN · S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adres
     radeon keine Akte
   planet.kosmos.kunstwelten#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T22:20 · Preis GRÜN · S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/
+    gtx    R:Leser fehlt · @c14ec95b 11-30T23:05 · Preis GRÜN · S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/
     radeon keine Akte
   planet.kosmos.sterne#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T21:30 · Preis GRÜN · S1 · ROT Leser fehlt: die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)
-    radeon keine Akte
-  same.entfaltung.gleichheit#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T18:13 · Preis GRÜN · S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck d
+    gtx    R:Leser fehlt · @c14ec95b 12-01T00:12 · Preis GRÜN · S1 · ROT Leser fehlt: die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)
     radeon keine Akte
   same.entfaltung.reise#1
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T18:39 · Preis GRÜN · S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKachel
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:58 · Preis GRÜN · S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKachel
     radeon keine Akte
   same.massstab.nahe#5
     gtx    R:Leser fehlt · @31ea3847 11-20T09:17 · Preis GRÜN · S5 · ROT Leser fehlt: Korngröße am Ufer: die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, Tafel SI stamm/bau-vorlagen.js:1619), kein Leser sortiert Korn nach dem Fluss
     radeon R:Leser fehlt · @31ea3847 11-20T14:30 · Preis GRÜN · S5 · ROT Leser fehlt: Korngröße am Ufer: die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, Tafel SI stamm/bau-vorlagen.js:1619), kein Leser sortiert Korn nach dem Fluss
   same.massstab.spanne#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T20:44 · Preis GRÜN · S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 2
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T14:29 · Preis FEHLT · S2 · ROT Umfang nicht erzeugbar: die Sitzung hält 1 Saat (anazh-realm-seed), ein Start je Saat braucht eine neue Welt (verlangt 20 Saaten, die Welt erzeugte 1)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:08 · Preis GRÜN · S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 2
+    radeon R:Leser fehlt · @c14ec95b 11-30T20:58 · Preis GRÜN · S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 2
   same.physik.flug#4
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T21:27 · Preis GRÜN · S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:24 · Preis GRÜN · S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)
     radeon keine Akte
   same.physik.fluid#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:50 · Preis GRÜN · S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:21 · Preis GRÜN · S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)
     radeon keine Akte
   same.physik.reaktion#3
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T16:51 · Preis GRÜN · S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:38 · Preis GRÜN · S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste
     radeon R:Leser fehlt · @31ea3847 11-20T14:17 · Preis GRÜN · S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste
   same.physik.verformung#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T16:33 · Preis GRÜN · S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs
+    gtx    R:Leser fehlt · @c14ec95b 11-30T21:41 · Preis GRÜN · S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs
     radeon R:Leser fehlt · @31ea3847 11-20T14:15 · Preis GRÜN · S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs
   same.preis.bytes#2
-    gtx    R:Leser fehlt · @e80f9c5d 11-28T19:24 · Preis GRÜN · S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot
+    gtx    R:Leser fehlt · @c14ec95b 11-30T22:02 · Preis GRÜN · S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot
     radeon keine Akte
   same.preis.eingabe#2
     gtx    R:Leser fehlt · @91d79ae2 11-29T12:45 · Preis GRÜN · S2 · ROT Leser fehlt: INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe; die Belegung trägt 
@@ -245,341 +245,341 @@ Fronten 238 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… 
     gtx    R:Leser fehlt · @639c9ddc 11-30T08:21 · Preis GRÜN · S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit e
     radeon keine Akte
 
-== GTX 1060: R:Umfang nicht erzeugbar (95)
+== GTX 1060: R:Umfang nicht erzeugbar (96)
   erleben.bild.kamera#1
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T18:54 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: keine freie Kamera des Spielers: die Welt nimmt keine Sicht außer Ego und Third (gefragt: frei, foto, kino, karte, zuschauen, wiederholung — genommen: keine; stamm/dirigent-kern.js:1237 setCameraMode); die Kamera-Führung (kamer
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:50 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: keine freie Kamera des Spielers: die Welt nimmt keine Sicht außer Ego und Third (gefragt: frei, foto, kino, karte, zuschauen, wiederholung — genommen: keine; stamm/dirigent-kern.js:1237 setCameraMode); die Kamera-Führung (kamer
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:45 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: keine freie Kamera des Spielers: die Welt nimmt keine Sicht außer Ego und Third (gefragt: frei, foto, kino, karte, zuschauen, wiederholung — genommen: keine; stamm/dirigent-kern.js:1237 setCameraMode); die Kamera-Führung (kamer
   erleben.klang.landschaft#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:05 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:15 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:40 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)
   erleben.klang.raum#2
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T18:56 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumk
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:54 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumk
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:55 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumk
   erleben.kopplung.geteilter-sinn#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T14:55 · Preis GRÜN · S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/b
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T20:02 · Preis GRÜN · S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/b
     radeon keine Akte
   erleben.kopplung.klang#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T14:55 · Preis GRÜN · S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:18
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T20:02 · Preis GRÜN · S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:18
+    radeon keine Akte
+  erleben.kopplung.wahrnehmung#3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T20:02 · Preis GRÜN · S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 3
     radeon keine Akte
   erleben.schoepfen.gespraech#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:18 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1)
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T03:44 · Preis UNGEMESSEN unter Last ×3,60 · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:00 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T20:57 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1)
   erleben.schoepfen.satz#1
     gtx    R:Umfang nicht erzeugbar · @2da17e2e 11-26T01:16 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: der LLM-Lauf fehlt: llm.fehler.aus (Anbieter anthropic, an false, Schlüssel false; stamm/dienst.js:93–96) — 0 von 41 Sätzen des Korpus (spec/abnahme/ki-korpus.json) erreichen das Modell (verlangt 40 Sätze des eingefrorenen Korp
     radeon keine Akte
   erleben.schoepfen.schutz#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:21 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T03:59 · Preis UNGEMESSEN unter Last ×3,19 · S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:06 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:04 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die
   erleben.schoepfen.teilen#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:20 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0)
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T03:57 · Preis UNGEMESSEN unter Last ×2,93 · S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:02 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:03 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0)
   erleben.sinn.legenden#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-29T00:07 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {"genesis":1,"ritual":2,"architecture":1,"creatures":1,"growth":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:21 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 7 Zeilen (Deckel 200, {"genesis":1,"ritual":2,"architecture":1,"creatures":1,"growth":1,"loss":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erze
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:03 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {"genesis":1,"ritual":2,"architecture":1,"creatures":1,"growth":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)
   erleben.sinn.sog#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:24 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:09 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:05 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)
   erleben.sinn.staunen#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:26 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 9 verschiedene Dinge (7 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:11 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge (9 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:11 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 10 verschiedene Dinge (8 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)
   erleben.sinn.takt#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:23 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 181 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:08 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:09 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 18 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)
   erleben.sinne.gesehen#4
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:03 · Preis GRÜN · S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:13 · Preis UNGEMESSEN unter Last ×1,21 · S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:17 · Preis ROT · S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)
   erleben.spieler.gemeinsam#1
     gtx    R:Umfang nicht erzeugbar · @54b89949 11-26T15:43 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1)
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:19 · Preis GRÜN · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1)
   erleben.spieler.zeit#2
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T18:18 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: kein Verb des Spielers dehnt die Zeit: 69 DSL-Ops (stamm/feld-dsl.js:926) und 29 Sätze der Konsole (stamm/feld-leben.js:1004) tragen keine Zeitlupe — die Welt läuft im Takt 1× (verlangt 10 × Zeitlupe als Verb des Spielers, die 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:47 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: kein Verb des Spielers dehnt die Zeit: 70 DSL-Ops (stamm/feld-dsl.js:926) und 29 Sätze der Konsole (stamm/feld-leben.js:1004) tragen keine Zeitlupe — die Welt läuft im Takt 1× (verlangt 10 × Zeitlupe als Verb des Spielers, die 
     radeon keine Akte
   leben.evolution.bauplan#1
-    gtx    R:Umfang nicht erzeugbar · @5b36f69a 11-23T13:33 · Preis GRÜN · S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 85 % gegen Soll ≥ 95 % ✗ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 95 % gegen Soll ≥ 95 % ✓ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täte
     radeon keine Akte
   leben.evolution.erbe#2
-    gtx    R:Umfang nicht erzeugbar · @b1f0de0e 11-25T01:14 · Preis GRÜN · S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spi
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spi
     radeon keine Akte
   leben.evolution.fossil#1
-    gtx    R:Umfang nicht erzeugbar · @5b36f69a 11-23T13:33 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 866 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:34 · Preis GRÜN · Start: spawn ENAMETOOLONG
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:36 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1684 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)
   leben.evolution.fremde-physik#1
-    gtx    R:Umfang nicht erzeugbar · @639c9ddc 11-30T09:05 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter 
-    radeon A:Frist/Deckel gerissen · @639c9ddc 11-30T09:10 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:13 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter 
+    radeon R:Umfang nicht erzeugbar · @92425427 11-30T13:33 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter 
   leben.evolution.mikroben#4
     gtx    R:Umfang nicht erzeugbar · @b56b51f0 11-28T02:22 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1760 Objekten der Szene; das Feld des Lebens zerfällt mit einer Konstante (0.008/s) — keine Mutante „Mikroben aus“ · abbauVerh ungemessen gegen Soll < 0,5 ✗ · mikrobenArten 0 gegen Soll ≥ 1,00
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:34 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:36 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1684 Objekten der Szene; das Feld des Lebens zerfällt mit einer Konstante (0.008/s) — keine Mutante „Mikroben aus“ · abbauVerh ungemessen gegen Soll < 0,5 ✗ · mikrobenArten 0 gegen Soll ≥ 1,00
   leben.evolution.muster#1
-    gtx    R:Umfang nicht erzeugbar · @5b36f69a 11-23T13:33 · Preis GRÜN · S1 Umfang nicht erzeugbar: kein Erbe: 0 Geburten im Zeitraffer (Region mit 2 Räubern), 0 mit Eltern — die Auslese verschiebt, wer lebt, nie was geboren wird · dGroesseMit ungemessen gegen Soll < 0 ✗ · gegenlauf 0 gegen Soll > 0 ✗ · generationen ungemessen gege
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S1 Umfang nicht erzeugbar: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generationen trägt der Takt nicht: die Probe rafft ≈ 25 je Lauf · dGroesseMit -0,07 gegen Soll < 0 ✓ · gegenlauf 0,034 ge
     radeon keine Akte
   leben.evolution.stammbaum#1
-    gtx    R:Umfang nicht erzeugbar · @5b36f69a 11-23T13:33 · Preis GRÜN · S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tet
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tet
     radeon keine Akte
   leben.evolution.zivilisation#2
-    gtx    R:Umfang nicht erzeugbar · @b1f0de0e 11-25T01:14 · Preis GRÜN · S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.w
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:34 · Preis GRÜN · Start: spawn ENAMETOOLONG
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.w
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:57 · Preis GRÜN · S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.w
   leben.oeko.netz#2
-    gtx    R:Umfang nicht erzeugbar · @639c9ddc 11-30T07:43 · Preis GRÜN · S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 16 von 32 Saaten × 100 Spieljahre · Fächer 16/32 Adressen (32 Saaten) in 26131 m
-    radeon R:Umfang nicht erzeugbar · @da8e1e70 11-29T20:48 · Preis GRÜN · S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 32 von 32 Saaten × 100 Spieljahre · Fächer 32/32 Adressen (32 Saaten) in 19991 m
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:08 · Preis GRÜN · S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 15 von 32 Saaten × 100 Spieljahre · Fächer 15/32 Adressen (32 Saaten) in 26093 m
+    radeon R:Umfang nicht erzeugbar · @92425427 11-30T13:04 · Preis FEHLT · S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 32 von 32 Saaten × 100 Spieljahre · Fächer 32/32 Adressen (32 Saaten) in 19996 m
+  leben.oeko.stoffe#3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T20:08 · Preis GRÜN · S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (104 Schlüssel der Antwort, davon Stoff: kohlenstoff, kohlenstoff.nppG, kohlenstoff.verweilJahre, kohlenstoff.pflanzeTHa, co2, co2.saegePpm, biom, bi
+    radeon keine Akte
   leben.pflanzen.biome#4
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:57 · Preis FEHLT · S4 Umfang nicht erzeugbar: keine Orbit-Pose (scripts/werkbank.cjs /bild); der Wuchs des Planeten trägt nur Decke und Wald — keine Mangrove, kein Moor, keine Küstenwüste (voxel-worker.js planetOrtAuftrag delta.wuchs) · passtProzent 83,761 % gegen Soll ≥ 90 % ✗ 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:16 · Preis GRÜN · S4 Umfang nicht erzeugbar: keine Orbit-Pose (scripts/werkbank.cjs /bild); der Wuchs des Planeten trägt nur Decke und Wald — keine Mangrove, kein Moor, keine Küstenwüste (voxel-worker.js planetOrtAuftrag delta.wuchs) · passtProzent 76,923 % gegen Soll ≥ 90 % ✗ 
     radeon keine Akte
   leben.pflanzen.lebenslauf#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:57 · Preis GRÜN · S3 Umfang nicht erzeugbar: der Bestand ist keine Funktion der Zeit: 1412 Bäume an 20 Orten blieben über 500 Jahre der Prozess-Uhr byte-gleich (phyto-core planForestCell liest keine Uhr; _baumAlter altert nur Taten) · staemmeVerh 1 gegen Soll 0,3 ± 20 % ✗ · bas
     radeon keine Akte
   leben.tiere.bewegung#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:38 · Preis GRÜN · S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FI
-    radeon R:Umfang nicht erzeugbar · @b1f0de0e 11-25T02:12 · Preis GRÜN · S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FI
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:10 · Preis GRÜN · S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FI
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:10 · Preis FEHLT · S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FI
   leben.tiere.mensch#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:38 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · findeQuote 0 gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-wege.js _trittStufe (ein Gang tritt keine Fährte)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:10 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · findeQuote 0 gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-wege.js _trittStufe (ein Gang tritt keine Fährte)
     radeon keine Akte
   leben.tiere.verhalten#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:38 · Preis GRÜN · S2 Umfang nicht erzeugbar: der Hirsch trägt 3 Akte statt ≥ 30 (kein Alarmruf, kein Komfort, kein Markieren, kein Drohen) · rang 0,316 gegen Soll ≥ 0,7 ✗ · alarmS 0,05 s gegen Soll ≤ 1 s ✓ · akte 3 Akte gegen Soll ≥ 30 Akte ✗ · spielStunden 1 Spielstunden gegen
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:10 · Preis GRÜN · S2 Umfang nicht erzeugbar: der Hirsch trägt 3 Akte statt ≥ 30 (kein Alarmruf, kein Komfort, kein Markieren, kein Drohen) · rang 0,316 gegen Soll ≥ 0,7 ✗ · alarmS 0,05 s gegen Soll ≤ 1 s ✓ · akte 3 Akte gegen Soll ≥ 30 Akte ✗ · spielStunden 1 Spielstunden gegen
     radeon keine Akte
   leben.tiere.wanderung#3
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:38 · Preis GRÜN · S3 Umfang nicht erzeugbar: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 104,474 gegen Soll ≤ 2 ✗ · spieltage 1 Spieltage gegen Soll ≥ 7 Spieltage ✗ · Täter: tetrapoda-core.js wandern.leashBaseM 18 m (die Leine um den Geburtsor
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:10 · Preis GRÜN · S3 Umfang nicht erzeugbar: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 57,259 gegen Soll ≤ 2 ✗ · spieltage 1 Spieltage gegen Soll ≥ 7 Spieltage ✗ · Täter: tetrapoda-core.js wandern.leashBaseM 18 m (die Leine um den Geburtsort
     radeon keine Akte
   mensch.bau.innen#4
     gtx    R:Umfang nicht erzeugbar · @f68dbf09 11-19T16:37 · Preis FEHLT · S4 ROT: Umfang nicht erzeugbar: 10⁴ Bauten: die vollste Stadt trägt 309 Häuser (gemessen 309, Soll 10000 Bauten) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.fahrzeug.form#3
-    gtx    R:Umfang nicht erzeugbar · @b3740dd5 11-27T20:57 · Preis ROT · S3 ROT: Umfang nicht erzeugbar: Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt (gemessen 0, Soll 2 Werke mit gebauter Hülle (Floß, Gleiter)) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @b3740dd5 11-27T20:49 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt (gemessen 0, Soll 2 Werke mit gebauter Hülle (Floß, Gleiter)) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T02:07 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt (gemessen 0, Soll 2 Werke mit gebauter Hülle (Floß, Gleiter)) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:08 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt (gemessen 0, Soll 2 Werke mit gebauter Hülle (Floß, Gleiter)) · [linse-gpu] amd/rdna-3
   mensch.fahrzeug.gestalt#1
     gtx    R:Umfang nicht erzeugbar · @30e01e75 11-22T21:13 · Preis ROT · S1 ROT: Umfang nicht erzeugbar: 5 Gattungen: die Welt trägt 3 Fahrzeug-Typen (fahrzeug_suv, fahrzeug_kompakt_fwd, fahrzeug_limousine) (gemessen 3) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:gemessen ROT · @c14ec95b 12-01T00:29 · Preis GRÜN · S1 auge: Bild karte2.mensch.fahrzeug.gestalt_1-S1.png an Pose stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund gegen Vorbild Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattun
   mensch.fahrzeug.maschine#2
-    gtx    R:Umfang nicht erzeugbar · @486a6685 11-25T07:57 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)
-    radeon A:Frist/Deckel gerissen · @486a6685 11-25T08:04 · Preis UNGEMESSEN unter Last ×1,23 · S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:42 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T17:49 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)
   mensch.fahrzeug.medium#3
-    gtx    R:Umfang nicht erzeugbar · @27d2f60e 11-28T01:32 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @27d2f60e 11-28T01:47 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 1, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:26 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:21 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] amd/rdna-3
   mensch.geist.absicht#3
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:01 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:31 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:26 · Preis UNGEMESSEN unter Last ×1,26 · S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] amd/rdna-3
   mensch.geist.netz#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T04:56 · Preis FEHLT · S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner mit Bekannten, die eine Tat meiden: die Welt trägt 1213 Bewohner in 1 Siedlungen (die Stadt 1213) (gemessen 1213, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:39 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner mit Bekannten, die eine Tat meiden: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357) (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] amd/rdna-3
   mensch.kopplung.kultur#3
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T14:50 · Preis GRÜN · S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:58 · Preis GRÜN · S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 
     radeon keine Akte
   mensch.kopplung.leben#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T14:50 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest we
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:58 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest we
     radeon keine Akte
   mensch.kopplung.leib#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T14:50 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 181 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30119 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:58 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 197 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30112 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome 
     radeon keine Akte
   mensch.kultur.bildkunst#2
-    gtx    R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:43 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:27 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:21 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:19 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] amd/rdna-3
   mensch.kultur.gestalt#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T23:44 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:44 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:38 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] amd/rdna-3
   mensch.kultur.schrift#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T23:05 · Preis UNGEMESSEN unter Last ×1,33 · S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:24 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:43 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:27 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] amd/rdna-3
   mensch.kultur.strassenleben#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:41 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:41 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:47 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] amd/rdna-3
   mensch.leib.ausdruck#2
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T04:06 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: 10² Gänge nach Alter, Bau, Last, Verletzung: 0 Bewohner unter Last oder verletzt (von 1213), Alter nur 21–49 J. (gemessen 0) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:56 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10² Gänge nach Alter, Bau, Last, Verletzung: 0 Bewohner unter Last oder verletzt (von 1357), Alter nur 2–90 J. (gemessen 0) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.leib.tracht#2
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T03:41 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: 10 Silhouetten-Familien: die Welt zeigt 1 Schnitt(e) (poncho/pants/boot), je Siedlung EINER (gemessen 1) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:45 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10 Silhouetten-Familien: die Welt zeigt 2 Schnitt(e) (poncho/pants/boot · pullover/pants/boot), je Siedlung EINER (gemessen 2) · [linse-gpu] amd/rdna-3
   mensch.macht.krieg#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T20:24 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: der Spieler (die leere Hand) und 6 von 1357 Bewohnern bewaffnet (die Wache), 0 im Kampf, keine zehn Kämpfer, keine Moral, keine Flucht (gemessen 7) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T02:04 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: der Spieler (die leere Hand) und 6 von 1357 Bewohnern bewaffnet (die Wache), 0 im Kampf, keine zehn Kämpfer, keine Moral, keine Flucht (gemessen 7) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:52 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: der Spieler (die leere Hand) und 6 von 1357 Bewohnern bewaffnet (die Wache), 0 im Kampf, keine zehn Kämpfer, keine Moral, keine Flucht (gemessen 7) · [linse-gpu] amd/rdna-3
   mensch.macht.stand#4
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T06:06 · Preis FEHLT · S4 ROT: Umfang nicht erzeugbar: die Welt trägt 1213 Bewohner, keinen Lebenslauf und keine Lebensdauer nach Stand (gemessen 1213, Soll 1000000 Bewohner mit Stand und Lebenslauf) · [linse-gpu] nvidia/pascal
-    radeon A:Frist/Deckel gerissen · @31ea3847 11-20T10:12 · Preis FEHLT · S4 ROT: Umfang nicht erzeugbar: die Welt trägt 1213 Bewohner, keinen Lebenslauf und keine Lebensdauer nach Stand (gemessen 1213, Soll 1000000 Bewohner mit Stand und Lebenslauf) · [linse-gpu] amd/rdna-3 · gemessen vor dem Abbruch: Frist der Probe 44 s gerissen
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T18:04 · Preis ROT · S4 ROT: Umfang nicht erzeugbar: die Welt trägt 1357 Bewohner, keinen Lebenslauf und keine Lebensdauer nach Stand (gemessen 1357, Soll 1000000 Bewohner mit Stand und Lebenslauf) · [linse-gpu] amd/rdna-3
   mensch.macht.wehrbau#4
-    gtx    R:Umfang nicht erzeugbar · @64fcf12e 11-26T07:27 · Preis GRÜN · S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @64fcf12e 11-26T06:48 · Preis GRÜN · S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 2 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 2, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:23 · Preis GRÜN · S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:29 · Preis GRÜN · S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] amd/rdna-3
   mensch.menge.rhythmus#3
     gtx    R:Umfang nicht erzeugbar · @54b89949 11-26T15:46 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 10⁴ Wege je Stunde: die Stadt trägt 880 Wege je Stunde an der Spitze (1356 Bewohner) (gemessen 880, Soll 10000 Wege je Stunde) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.nahrung.erdbau#3
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T07:27 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @e80f9c5d 11-28T06:16 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:50 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:34 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] amd/rdna-3
   mensch.nahrung.flur#2
-    gtx    R:Umfang nicht erzeugbar · @486a6685 11-25T08:00 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: die Flur eines Dorfs ≈ 1 km²: 5 gemalte Äcker decken 0.00091 km² (fachwerk-core dorfLayout: 1–2 Äcker je Feldweg-Ende, 12–21 × 8–15 m) (gemessen 0.00091) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @486a6685 11-25T08:07 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: die Flur eines Dorfs ≈ 1 km²: 5 gemalte Äcker decken 0.00091 km² (fachwerk-core dorfLayout: 1–2 Äcker je Feldweg-Ende, 12–21 × 8–15 m) (gemessen 0.00091) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:45 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: die Flur eines Dorfs ≈ 1 km²: 2 gemalte Äcker decken 0.00034 km² (fachwerk-core dorfLayout: 1–2 Äcker je Feldweg-Ende, 12–21 × 8–15 m) (gemessen 0.000342) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:35 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: die Flur eines Dorfs ≈ 1 km²: 2 gemalte Äcker decken 0.00034 km² (fachwerk-core dorfLayout: 1–2 Äcker je Feldweg-Ende, 12–21 × 8–15 m) (gemessen 0.000342) · [linse-gpu] amd/rdna-3
   mensch.nahrung.hand#3
     gtx    R:Umfang nicht erzeugbar · @486a6685 11-25T08:03 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 50 Bewohner sichtbar bei der Feldarbeit: um 10 Uhr 2 am Acker (89 Bewohner) (gemessen 2) · [linse-gpu] nvidia/pascal
     radeon R:Umfang nicht erzeugbar · @b1f0de0e 11-25T01:22 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: 50 Bewohner sichtbar bei der Feldarbeit: um 10 Uhr 2 am Acker (89 Bewohner) (gemessen 2) · [linse-gpu] amd/rdna-3
   mensch.nahrung.jenseits#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:51 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Gewächshaus und Garten im Ort: keiner unter 247 Häusern (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:52 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: Gewächshaus und Garten im Ort: keiner unter 247 Häusern (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.nahrung.strom#2
-    gtx    R:Umfang nicht erzeugbar · @5b36f69a 11-23T12:25 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 35 draußen (101 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 35) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @5b36f69a 11-23T12:28 · Preis UNGEMESSEN unter Last ×1,48 · S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 35 draußen (101 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 35) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:30 · Preis FEHLT · S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 15 draußen (89 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 15) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:40 · Preis FEHLT · S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 15 draußen (89 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 15) · [linse-gpu] amd/rdna-3
   mensch.nahrung.tier#2
-    gtx    R:Umfang nicht erzeugbar · @0cff336f 11-29T15:55 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/1
-    radeon R:Umfang nicht erzeugbar · @639c9ddc 11-30T07:13 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/1
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T15:55 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/1
+    radeon R:Umfang nicht erzeugbar · @92425427 11-30T12:08 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/1
   mensch.netz.verkehr#3
     gtx    R:Umfang nicht erzeugbar · @f68dbf09 11-19T16:10 · Preis ROT · S3 ROT: Umfang nicht erzeugbar: 10² Teilnehmer an Ampel und Übergang: die Szene trägt 0 Ampeln und Übergänge, an ihnen 0 Teilnehmer; die Stadt hat 5 Kreuzungen und 21 Wagen (gemessen 0, Soll 100 Teilnehmer an Ampel und Übergang) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.stadt.breite#2
     gtx    R:Umfang nicht erzeugbar · @f68dbf09 11-19T17:25 · Preis FEHLT · S2 ROT: Umfang nicht erzeugbar: 10 Netzformen aus Ursache (organisch, Raster, radial, Wasser, Terrasse, Burg) an 50 Saaten: die Sitzung trägt 1 Kernform(en) (markt) in 1 Saaten (gemessen 1) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:05 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10 Netzformen aus Ursache (organisch, Raster, radial, Wasser, Terrasse, Burg) an 50 Saaten: die Sitzung trägt 1 Kernform(en) (markt) in 1 Saaten (gemessen 1) · [linse-gpu] amd/rdna-3
   mensch.stadt.form#2
-    gtx    R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:54 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Großstadt 10⁴ Häuser mit Vierteln aus dem Bodenwert: die Stadt trägt 307 stehende Häuser in 7 Vierteln; dorf 7 9310 steht erst nach ~154 s, über dem Deckel von 60 s (gemessen 307) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:46 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Großstadt 10⁴ Häuser mit Vierteln aus dem Bodenwert: die Stadt trägt 307 stehende Häuser in 7 Vierteln; dorf 7 9310 steht erst nach ~154 s, über dem Deckel von 60 s (gemessen 307) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:50 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: Großstadt 10⁴ Häuser binnen 40 s: „dorf 9 10000“ steht mit 9072 Häusern (149 gebaut, 8923 Hülle) nach 40.4 s und 846 Takten (gemessen 9072) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:11 · Preis UNGEMESSEN unter Last ×1,34 · S2 ROT: Umfang nicht erzeugbar: Großstadt 10⁴ Häuser binnen 40 s: „dorf 9 10000“ steht mit 9437 Häusern (148 gebaut, 9289 Hülle) nach 40.2 s und 765 Takten (gemessen 9437) · [linse-gpu] amd/rdna-3
   mensch.stadt.habitat#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:39 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:39 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.stadt.messlatte#3
     gtx    R:Umfang nicht erzeugbar · @f68dbf09 11-19T17:30 · Preis ROT · S3 ROT: Umfang nicht erzeugbar: ein Viertel von 1 km² an 20 Zufallsstraßen: die Stadt bedeckt 0.453 km² (Rechteck der stehenden Häuser) (gemessen 0.453) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:17 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: ein Viertel von 1 km² an 20 Zufallsstraßen: die Stadt bedeckt 0.454 km² (Rechteck der stehenden Häuser) (gemessen 0.454) · [linse-gpu] amd/rdna-3
   mensch.stadt.siedlungsnetz#2
-    gtx    R:Umfang nicht erzeugbar · @c3631992 11-26T11:05 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.01 km vom Spieler (1 Siedlungen) (gemessen 0.01) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @a954d698 11-26T08:41 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.18 km vom Spieler (2 Siedlungen) (gemessen 0.18) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:25 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.69 km vom Spieler (5 Siedlungen) (gemessen 0.69) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:07 · Preis UNGEMESSEN unter Last ×1,35 · S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.69 km vom Spieler (5 Siedlungen) (gemessen 0.69) · [linse-gpu] amd/rdna-3
   mensch.stadt.vertikal#2
-    gtx    R:Umfang nicht erzeugbar · @c2c7ed12 11-24T07:21 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @9d4319c0 11-24T05:25 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:02 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:25 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] amd/rdna-3
   mensch.wirtschaft.beruf#2
-    gtx    R:Umfang nicht erzeugbar · @f0a89f7e 11-23T07:04 · Preis ROT · S2 ROT: Umfang nicht erzeugbar: 10 Berufe mit Handlung: am Werk tragen 1323 Bewohner aus 17 Rollen 1 Handlung(en) (pwalk/keine) — die Haltung folgt dem Akt des Tags, nicht dem Beruf (koerper tagesHaltung) (gemessen 1) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:27 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10 Berufe mit Handlung: am Werk tragen 1107 Bewohner aus 19 Rollen 7 Handlung(en) (pwalk/geselle/pwalk/meister/joy/pwalk/pwalk/lehrling/pwalk/krank/meister/pwalk/krank/geselle) — die Haltung folgt dem Akt des Tags, nicht dem Ber
     radeon keine Akte
   mensch.wirtschaft.energie#2
-    gtx    R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:50 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: eine Mühle im Ort: keine Architektur mit Rad oder Segel in der Stadt (338 Häuser, Rollen 20) — kein Mehl (gemessen 0, Soll 1 Mühle im Ort) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @2da17e2e 11-25T22:49 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: eine Mühle im Ort: keine Architektur mit Rad oder Segel in der Stadt (307 Häuser, Rollen 20) — kein Mehl (gemessen 0, Soll 1 Mühle im Ort) · [linse-gpu] amd/rdna-3
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:45 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: eine Mühle im Ort: keine Architektur mit Rad oder Segel in der Stadt (366 Häuser, Rollen 20) — kein Mehl (gemessen 0, Soll 1 Mühle im Ort) · [linse-gpu] nvidia/pascal
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:28 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: eine Mühle im Ort: keine Architektur mit Rad oder Segel in der Stadt (606 Häuser, Rollen 21) — kein Mehl (gemessen 0, Soll 1 Mühle im Ort) · [linse-gpu] amd/rdna-3
   mensch.wirtschaft.handel#2
     gtx    R:Umfang nicht erzeugbar · @e1a54023 11-25T17:01 · Preis UNGEMESSEN unter Last ×1,43 · S2 ROT: Umfang nicht erzeugbar: 10 Routen zwischen Orten: 0 der 21 Wagen außerhalb ihres Plans — die Wagen fahren zwischen den Wenden EINER Stadt (1 Siedlung(en)) (gemessen 0, Soll 10 Routen zwischen Orten) · [linse-gpu] nvidia/pascal
     radeon R:Umfang nicht erzeugbar · @e1a54023 11-25T17:10 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10 Routen zwischen Orten: 0 der 21 Wagen außerhalb ihres Plans — die Wagen fahren zwischen den Wenden EINER Stadt (1 Siedlung(en)) (gemessen 0, Soll 10 Routen zwischen Orten) · [linse-gpu] amd/rdna-3
   mensch.wirtschaft.technik#2
     gtx    R:Umfang nicht erzeugbar · @c3631992 11-26T11:08 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans (1238/1238) (gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden) · [linse-gpu] nvidia/pascal
-    radeon R:Umfang nicht erzeugbar · @a954d698 11-26T08:35 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans (1238) (gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden) · [linse-gpu] amd/rdna-3
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:33 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans (1238/1329/1560/944/1258/1552/1479/966) (gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden) · [linse-gpu] amd/rdna-3
   mensch.zeit.erde#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T20:20 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkis
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T11:43 · Preis FEHLT · S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Steinstadt“ (mitteleuropa, mittelalter, gotisch/mittelalterlich/alemannisch/fraenkisch) · Köln 1300 → „Steinstadt“ (mitteleuropa, mittelalter, gotisch/mittelalterlich/alemannisch/f
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:54 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkis
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:48 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkis
   mensch.zeit.erleben#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T16:28 · Preis GRÜN · S3 ROT: Umfang nicht erzeugbar: die Welt trägt 1 Ereignisarten (brand), keine Flut, keine Belagerung, kein Beben (gemessen 1, Soll 10 Ereignisarten) · [linse-gpu] nvidia/pascal
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:22 · Preis ROT · S3 ROT: Umfang nicht erzeugbar: die Welt trägt 1 Ereignisarten (brand), keine Flut, keine Belagerung, kein Beben (gemessen 1, Soll 10 Ereignisarten) · [linse-gpu] amd/rdna-3
   mensch.zeit.spanne#2
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:54 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: das Jahr wählt nur die Epoche (fachwerk epocheImJahr): 60 Halte über 3 000 J, Schritt 50 J, tragen 5 verschiedene Orte (mittelalter, hanse, barock, gruenderzeit, moderne; der Ort ist eine Funktion seines Auftrags: derselbe Auftr
-    radeon keine Akte
+    radeon A:Frist/Deckel gerissen · @c14ec95b 12-01T01:28 · Preis GRÜN · S2 ROT: Umfang nicht erzeugbar: das Jahr wählt nur die Epoche (fachwerk epocheImJahr): 60 Halte über 3 000 J, Schritt 50 J, tragen 3 verschiedene Orte (mittelalter, hanse, barock, gruenderzeit, moderne; der Ort ist eine Funktion seines Auftrags: derselbe Auftr
   mensch.zukunft.leib#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:00 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:37 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.zukunft.maschinenwesen#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:57 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:35 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.zukunft.medien#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:56 · Preis UNGEMESSEN unter Last ×1,44 · S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:33 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   mensch.zukunft.technik#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T20:42 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EINE Stadt +50 Jahre mit 10 neuen Dingen: die Stadt trägt 0 Dinge der Zukunft (Wagen der Epoche „zukunft“ 0) (gemessen 0) · [linse-gpu] nvidia/pascal
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:28 · Preis GRÜN · S1 ROT: Umfang nicht erzeugbar: EINE Stadt +50 Jahre mit 10 neuen Dingen: die Stadt trägt 0 Dinge der Zukunft (Wagen der Epoche „zukunft“ 0) (gemessen 0) · [linse-gpu] nvidia/pascal
     radeon keine Akte
   planet.erde.gestalt#2
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T05:47 · Preis FEHLT · S2 Umfang nicht erzeugbar: keine Erd-Saat mit Schlüssel (R4) — der Planet liest nur den Samen (planet-core planetPlan); die 100 größten Formen eines Kontinents und die Köppen-Klasse an 1 000 Punkten — kein Leser der Erd-Formen · lagefehlerKm ungemessen gegen S
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:27 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Erd-Saat mit Schlüssel (R4) — der Planet liest nur den Samen (planet-core planetPlan); die 100 größten Formen eines Kontinents und die Köppen-Klasse an 1 000 Punkten — kein Leser der Erd-Formen · lagefehlerKm ungemessen gegen S
   planet.geologie.gebirge#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S3 Umfang nicht erzeugbar: kein Beben in der Welt: 0 Leser eines Bebens, einer Verwerfung oder eines Versatzes — Stand 0 (keine Verwerfung im Gelände-Kern, kein Herd am Faden) · bWert ungemessen gegen Soll 0,8–1,2 ✗ · epiProzent ungemessen gegen Soll ≥ 90 % ✗ 
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:52 · Preis GRÜN · S3 Umfang nicht erzeugbar: kein Beben in der Welt: 0 Leser eines Bebens, einer Verwerfung oder eines Versatzes — Stand 0 (keine Verwerfung im Gelände-Kern, kein Herd am Faden) · bWert ungemessen gegen Soll 0,8–1,2 ✗ · epiProzent ungemessen gegen Soll ≥ 90 % ✗ 
   planet.geologie.lagerstaette#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S3 Umfang nicht erzeugbar: keine Lagerstätte: die Stoff-Tafel trägt 21 Stoffe, Gestein: stein, Roh-Stoffe: eisen, quarz (Bau-Stoffe ohne Fundort); 0 Leser einer Lagerstätte, einer Bohrung, eines Abbaus oder eines Funds · saaten ungemessen gegen Soll ≥ 30 ✗ · f
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon A:Frist/Deckel gerissen · @c14ec95b 11-30T17:03 · Preis ROT · S3 Umfang nicht erzeugbar: keine Lagerstätte: die Stoff-Tafel trägt 22 Stoffe, Gestein: stein, Roh-Stoffe: eisen, quarz (Bau-Stoffe ohne Fundort); 0 Leser einer Lagerstätte, einer Bohrung, eines Abbaus oder eines Funds · saaten ungemessen gegen Soll ≥ 30 ✗ · f
   planet.geologie.platten#4
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S4 Umfang nicht erzeugbar: das Rücken-Netz: der Faden trägt keine Rand-Art je Lage (die Antwort trägt h, kueste, delta, nie rand/platte — voxel-worker.js:1175 planetOrtAuftrag) · saaten 100 gegen Soll ≥ 100 ✓ · ksP80 0,148 gegen Soll ≤ 0,1 ✗ · rueckenProzent u
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon A:Frist/Deckel gerissen · @c14ec95b 11-30T17:03 · Preis ROT · S4 Umfang nicht erzeugbar: das Rücken-Netz: der Faden trägt keine Rand-Art je Lage (die Antwort trägt h, kueste, delta, nie rand/platte — voxel-worker.js:1175 planetOrtAuftrag) · saaten 100 gegen Soll ≥ 100 ✓ · ksP80 0,144 gegen Soll ≤ 0,1 ✗ · rueckenProzent u
   planet.geologie.unterwelt#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S3 Umfang nicht erzeugbar: kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichte
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon A:Frist/Deckel gerissen · @c14ec95b 11-30T17:16 · Preis ROT · S3 Umfang nicht erzeugbar: kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichte
   planet.geologie.vulkan#3
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S3 Umfang nicht erzeugbar: der Planet-Faden trägt keinen Vulkan (Antwort: breite,delta,hoeheM,kuesteKm,laenge,land,requestId,samen,type,version,zeitMa · delta klima,meer,wetter,wildnis,wuchs), die Welt keinen Leser eines Ausbruchs (0 Methoden); keine Zähigkeit
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:31 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon A:Frist/Deckel gerissen · @c14ec95b 11-30T17:16 · Preis ROT · S3 Umfang nicht erzeugbar: der Planet-Faden trägt keinen Vulkan (Antwort: biom,breite,co2,delta,hoeheM,kohlenstoff,krusteAlterMa,kuesteKm,laenge,land,orogenAktiv,orogenAlterMa,orogenStaerke,plankton,regen,requestId,samen,stauchung,type,version,zeitMa · delta e
   planet.kopplung.ereignis-spur#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T12:51 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuf
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:54 · Preis ROT · S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuf
     radeon keine Akte
   planet.kopplung.gegenwart#4
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T12:51 · Preis GRÜN · S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Za
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:54 · Preis ROT · S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Za
     radeon keine Akte
   planet.kopplung.kaskade#1
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T12:51 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) —
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:54 · Preis ROT · S1 Umfang nicht erzeugbar: das Glied _rutschung ist da, die Station kennt seine Form nicht — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {"ms":2794,"fehler":"AB
     radeon keine Akte
   planet.kopplung.stadtklima#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T12:51 · Preis GRÜN · S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K 
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T19:54 · Preis ROT · S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K 
     radeon keine Akte
   planet.kosmos.sternhimmel#2
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-21T10:30 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt er
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:01 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt er
     radeon keine Akte
   planet.kosmos.systeme#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:14 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne ["fels","fels","fels","fels","gasriese","gasriese","gasriese","gasriese"] sind Punkte des Stern
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:16 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne ["fels","fels","fels","fels","gasriese","gasriese","gasriese","gasriese"] sind Punkte des Stern
     radeon keine Akte
-  planet.relief.wandel#1
-    gtx    R:Umfang nicht erzeugbar · @c1236fa8 11-23T01:10 · Preis ROT · S1 Umfang nicht erzeugbar: das Wasser gräbt nicht: die Sohle an 40 nassen Punkten und ein Hektar am Lauf ändern sich in 10 min Spielzeit um 0 m (stamm/gelaende-chunks.js:2144 _voxelSurfaceY liest Gesetz + Erdbau, kein Abtrag) · ablagerungJeAbtrag ungemessen ge
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:36 · Preis GRÜN · Start: spawn ENAMETOOLONG
   planet.wasser.gezeiten#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:42 · Preis GRÜN · S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen S
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T21:13 · Preis GRÜN · S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen S
     radeon keine Akte
   planet.wetter.extreme#4
-    gtx    R:Umfang nicht erzeugbar · @6a96e908 11-29T02:49 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (k
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:37 · Preis FEHLT · Start: spawn ENAMETOOLONG
-  planet.wetter.klimazonen#2
-    gtx    R:Umfang nicht erzeugbar · @f0a89f7e 11-23T07:29 · Preis FEHLT · S2 Umfang nicht erzeugbar: kein Gebirge in Erd-Höhe: die Höhe ist gestaucht (gelaende-core TEMPERATUR 0,11 K/m statt 0,0065 K/m), der höchste Grund binnen 6 km liegt 192.264 m über dem Meer · schneegrenzeM 165,601 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 151,912
-    radeon keine Akte
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:03 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (k
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T17:35 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (k
   same.entfaltung.akte#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T22:26 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:19 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)
     radeon keine Akte
   same.massstab.physik#2
-    gtx    R:Umfang nicht erzeugbar · @e80f9c5d 11-28T21:03 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: 1228 Werke binnen 120 m spannen 0.72 Größenordnungen (2.3 m baum_birke bis 12.2 m baum_mammut) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,72)
-    radeon R:Umfang nicht erzeugbar · @31ea3847 11-20T14:32 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: 971 Werke binnen 120 m spannen 1.08 Größenordnungen (1.4 m glutbrunnen bis 16.8 m felsturm) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 1,08)
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:58 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: 1211 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59)
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 11-30T22:49 · Preis ROT · S2 · ROT Umfang nicht erzeugbar: 1221 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59)
+  same.physik.feuer#2
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T17:05 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)
+    radeon R:Umfang nicht erzeugbar · @4c9e6aab 11-26T05:16 · Preis UNGEMESSEN unter Last ×1,30 · S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)
   same.physik.stoffe#2
     gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T23:13 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: die Stoff-Tafel trägt 30 Zeilen (schmiede-core STOFF_GESETZ.ZEILEN) (verlangt 100 Zeilen der Stoff-Tafel, die Welt erzeugte 30)
-    radeon keine Akte
+    radeon R:Umfang nicht erzeugbar · @c14ec95b 12-01T01:34 · Preis ROT · S2 · ROT Umfang nicht erzeugbar: die Stoff-Tafel trägt 33 Zeilen (schmiede-core STOFF_GESETZ.ZEILEN) (verlangt 100 Zeilen der Stoff-Tafel, die Welt erzeugte 33)
   same.physik.tragen#2
-    gtx    R:Umfang nicht erzeugbar · @31ea3847 11-20T23:04 · Preis ROT · S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 115 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0
+    gtx    R:Umfang nicht erzeugbar · @c14ec95b 11-30T23:56 · Preis GRÜN · S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 95 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0)
     radeon keine Akte
 
-== GTX 1060: R:gemessen ROT (64)
+== GTX 1060: R:gemessen ROT (67)
   erleben.bild.auge#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T08:34 · Preis GRÜN · ❌ über Schwelle (Spanne > 18 Luma) 2.95 % der ruhenden Fläche (44218 px, Soll ≤ 1 %) · ruhend 72.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal
+    gtx    R:gemessen ROT · @c14ec95b 12-01T02:54 · Preis GRÜN · ❌ über Schwelle (Spanne > 18 Luma) 3.78 % der ruhenden Fläche (58193 px, Soll ≤ 1 %) · ruhend 74.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal
     radeon R:gemessen ROT · @31ea3847 11-20T13:27 · Preis GRÜN · ❌ über Schwelle (Spanne > 18 Luma) 3.20 % der ruhenden Fläche (41442 px, Soll ≤ 1 %) · ruhend 62.5 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] amd/rdna-3
   erleben.bild.nacht#2
-    gtx    R:gemessen ROT · @92425427 11-30T11:12 · Preis GRÜN · S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 
+    gtx    R:gemessen ROT · @c14ec95b 11-30T15:17 · Preis ROT · S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,33 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1546 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 
     radeon R:gemessen ROT · @6c9c5979 11-30T10:33 · Preis GRÜN · S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,3 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0
   erleben.klang.getuemmel#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T11:37 · Preis GRÜN · S1 · ROT ✅ spitze_dbfs -12,82 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 11,45 (Soll ≥ 8) · ✅ duck_db_bis 11,45 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, reg
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:52 · Preis GRÜN · S1 · ROT ✅ spitze_dbfs -11,7 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 10,18 (Soll ≥ 8) · ✅ duck_db_bis 10,18 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, rege
     radeon keine Akte
   erleben.klang.stimme#1
-    gtx    R:gemessen ROT · @da8e1e70 11-29T21:10 · Preis GRÜN · S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das S
-    radeon R:gemessen ROT · @639c9ddc 11-30T08:27 · Preis GRÜN · S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das S
+    gtx    R:gemessen ROT · @c14ec95b 11-30T16:06 · Preis GRÜN · S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das S
+    radeon R:gemessen ROT · @92425427 11-30T13:09 · Preis FEHLT · S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das S
   erleben.kopplung.bild#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T08:59 · Preis UNGEMESSEN unter Last ×1,30 · ❌ größter Sprung an markierten Stufenwechseln 2.9 % (1 Wechsel) · an den übrigen Schritten 6.4 % (Soll an jedem ≤ 5 %) · der größte bei 850 m · 4/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 36 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 195
-    radeon R:gemessen ROT · @602607bb 11-17T16:21 · Preis GRÜN · ❌ größter Sprung an markierten Stufenwechseln 89.4 % (6 Wechsel) · an den übrigen Schritten 732.3 % (Soll an jedem ≤ 5 %) · der größte bei 1250 m · 40/40 Schritte mit Fenster · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · [linse-gpu] amd/rdna-3
+    gtx    R:gemessen ROT · @c14ec95b 12-01T04:04 · Preis UNGEMESSEN unter Last ×1,29 · ❌ größter Sprung an markierten Stufenwechseln 8.7 % (1 Wechsel) · an den übrigen Schritten — (Soll an jedem ≤ 5 %) · der größte bei 50 m · 3/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 37 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m N
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:19 · Preis GRÜN · ❌ größter Sprung an markierten Stufenwechseln 7.9 % (1 Wechsel) · an den übrigen Schritten — (Soll an jedem ≤ 5 %) · der größte bei 50 m · 3/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 37 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m N
   erleben.kopplung.ein-ereignis#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T14:55 · Preis GRÜN · S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:02 · Preis GRÜN · S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)
     radeon keine Akte
   erleben.kopplung.emergenz#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T14:55 · Preis GRÜN · S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":9931,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: sta
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:02 · Preis GRÜN · S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":10265,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: sta
     radeon keine Akte
-  erleben.kopplung.wahrnehmung#2
-    gtx    R:gemessen ROT · @da8e1e70 11-29T21:25 · Preis GRÜN · S2 ueberlebenFaktor 1,44 × gegen Soll ≥ 1,5 × ✗ · Täter: stamm/kreatur-furcht.js _creatureWarinessSpieler (die Witterung der Beute ohne Wind)
-    radeon R:Umfang nicht erzeugbar · @639c9ddc 11-30T08:31 · Preis GRÜN · S2 Umfang nicht erzeugbar: die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in 15 × 300 Schritten an 5 Orten 30×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel 0.00 m anders, im Rauschen zweier gleicher Läufe 0.00 m (stamm/kreatu
   erleben.schoepfen.hebel#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T11:24 · Preis GRÜN · S1 · ROT ❌ wille_bild_s 25,153 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 25.153 s, 2 Eingaben · wille_bild_s 25,153 statt ≤ 1
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:50 · Preis GRÜN · S1 · ROT ❌ wille_bild_s 24,219 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 24.219 s, 2 Eingaben · wille_bild_s 24,219 statt ≤ 1
     radeon keine Akte
   erleben.sinne.genom#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T17:49 · Preis GRÜN · S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blin
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:22 · Preis GRÜN · S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blin
     radeon keine Akte
   erleben.sinne.sicht#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T17:36 · Preis GRÜN · S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang),
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:19 · Preis GRÜN · S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang),
     radeon keine Akte
   erleben.spieler.praesenz#1
-    gtx    R:gemessen ROT · @6a96e908 11-29T05:30 · Preis GRÜN · ❌ Taste→Bild p95 ego/gehen 46.1 ms (n 15) · third/gehen 68.1 ms (n 15) · Bild 25.93 ms · ✅ Fuß p95 wiese fuss 1.1 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5844 Bilde
-    radeon R:gemessen ROT · @f68dbf09 11-19T07:16 · Preis — · ❌ Taste→Bild p95 ego/gehen 66.1 ms (n 15) · third/gehen 75.8 ms (n 15) · Bild 25.43 ms · ✅ Fuß p95 wiese fuss 0.9 (n 200) · wiese falllinie 0.4 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ✅ Kamera im Fels: Third 0 von 7577 Bil
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:52 · Preis GRÜN · ❌ Taste→Bild p95 ego/gehen 70.6 ms (n 15) · third/gehen 71.1 ms (n 15) · Bild 25.59 ms · ✅ Fuß p95 wiese fuss 1.1 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5861 Bilde
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:22 · Preis GRÜN · ❌ Taste→Bild p95 ego/gehen 73.6 ms (n 15) · third/gehen 65.3 ms (n 15) · Bild 31.42 ms · ✅ Fuß p95 wiese fuss 1.2 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5868 Bilde
   leben.kopplung.evolution-planet#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T21:32 · Preis FEHLT · S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der B
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:12 · Preis FEHLT · S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) fehlt (/bild: {"ms":20348,"fehler":"ABNAHME ROT [Ziel Blickziel verdeckt von Natur baum) · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)
     radeon R:gemessen ROT · @031f4700 11-27T07:36 · Preis FEHLT · S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) fehlt (/bild: {"ms":17254,"fehler":"ABNAHME ROT [Ziel Blickziel verdeckt von Natur baum) · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)
   leben.oeko.dynamik#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T16:35 · Preis GRÜN · S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-oeko-dynamik-s2.png · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Her
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:08 · Preis GRÜN · S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":3012,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)
     radeon keine Akte
-  leben.oeko.stoffe#3
-    gtx    R:gemessen ROT · @639c9ddc 11-30T07:43 · Preis GRÜN · S3 die Messung der Leiter warf nach 9,702 s: /eval: {"ms":386,"fehler":"Cannot read properties of undefined (reading 'wald')","stapel":["eval (werkbank/eval/ruf-62.js:28:54)","at #evaluate (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\node_modu
-    radeon keine Akte
+  leben.oeko.partner#1
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:27 · Preis GRÜN · 7 Orte im Bild, Bestäuber (im Kegel) 22/0/12/16/0/8/10 (Pixel 11/0/0/22/0/10/0), Blüten (Pixel) 775/89/218/1243/136/1959/717, r 0.379 (Soll ≥ 0,5) · ROT r 0.379 < 0,5
+    radeon R:gemessen ROT · @f68dbf09 11-19T05:38 · Preis ROT · 7 Orte im Bild, Bestäuber (Objekte) 0/1/1/0/0/1/1, Blüten (Pixel) 1106/422/2230/867/3243/1262/606, r -0.324 (Soll ≥ 0,5) · ROT r -0.324 < 0,5
   leben.oeko.vielfalt#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T09:30 · Preis GRÜN · ego (first) 0 Sichtungen in 601 Spiel-s (), 613 Prüfungen, 25 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 5 Sichtungen in 600 Spiel-s (baer 359 px 34 m 143 s · baer 328 px 33 m 146 s · fuchs 290 px 21 m 419 s · wesen 220 px 39 m 586 s · wesen
+    gtx    R:gemessen ROT · @c14ec95b 11-30T17:42 · Preis GRÜN · ego (first) 1 Sichtungen in 601 Spiel-s (baer 655 px 63 m 349 s), 611 Prüfungen, 21 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 2 Sichtungen in 601 Spiel-s (baer 234 px 37 m 139 s · baer 367 px 33 m 146 s), 615 Prüfungen, 29 Masken, Bestand b
     radeon GRÜN · @31ea3847 11-20T13:28 · Preis UNGEMESSEN unter Last ×1,51 · ego (first) 10 Sichtungen in 600 Spiel-s (wesen 376 px 45 m 67 s · wesen 398 px 32 m 268 s · wesen 422 px 34 m 268 s · wolf 248 px 20 m 436 s · wolf 322 px 20 m 438 s · wolf 238 px 19 m 438 s · wolf 633 px 17 m 439 s · wesen 207 px 50 m 480 s · wesen 226 px 37
   leben.pflanzen.dichte#5
     gtx    R:gemessen ROT · @31ea3847 11-21T09:57 · Preis FEHLT · S5 die Messung der Leiter warf nach 20,011 s: der Deckel der Leiter 20 s · Täter: stamm/gelaende-fern.js (Kronen-Mittel statt adressierter Pflanze) + scripts/werkbank.cjs (kein Anflug)
@@ -591,165 +591,168 @@ Fronten 238 (je Leiter die unterste ungebuchte Sprosse). A:… = Apparat, R:… 
     gtx    R:gemessen ROT · @31ea3847 11-21T09:57 · Preis FEHLT · S6 die Messung der Leiter warf nach 12,013 s: der Deckel der Leiter 12 s · Täter: stamm/stoff-material.js _windWiegen (Biegung ∝ v, ohne Schwere und Luftdichte)
     radeon keine Akte
   leben.tiere.arten#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T21:38 · Preis GRÜN · S1 arten 2 Arten gegen Soll ≥ 5 Arten ✗ · minPx 200 px gegen Soll ≥ 200 px ✓ · spielStunden 0,013 Spielstunden gegen Soll ≥ 1 Spielstunden ✗ · biome 3 Biome gegen Soll ≥ 3 Biome ✓ · Täter: stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Was
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:10 · Preis GRÜN · S1 arten 3 Arten gegen Soll ≥ 5 Arten ✗ · minPx 200 px gegen Soll ≥ 200 px ✓ · spielStunden 0,013 Spielstunden gegen Soll ≥ 1 Spielstunden ✗ · biome 3 Biome gegen Soll ≥ 3 Biome ✓ · Täter: stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Was
     radeon keine Akte
   leben.tiere.masse#1
-    gtx    R:gemessen ROT · @639c9ddc 11-30T07:39 · Preis GRÜN · (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 209 ms), F
-    radeon R:gemessen ROT · @639c9ddc 11-30T07:37 · Preis GRÜN · (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 124 ms), F
+    gtx    R:gemessen ROT · @c14ec95b 11-30T15:49 · Preis GRÜN · (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 204 ms), F
+    radeon GRÜN · @92425427 11-30T12:21 · Preis UNGEMESSEN unter Last ×1,55 · (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 106 ms), 
   mensch.bau.bauen#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T11:56 · Preis GRÜN · fachwerk Labor ↔ Welt an derselben Kamera: 45.2 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4519 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:54 · Preis GRÜN · fachwerk Labor ↔ Welt an derselben Kamera: 44.5 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4454 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal
     radeon keine Akte
   mensch.geist.gespraech#2
-    gtx    R:gemessen ROT · @92425427 11-30T11:30 · Preis ROT · S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die v
+    gtx    R:gemessen ROT · @c14ec95b 11-30T15:23 · Preis GRÜN · S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die v
     radeon R:gemessen ROT · @e6ac79b7 11-30T10:13 · Preis GRÜN · S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die v
   mensch.geist.tag#2
     gtx    R:gemessen ROT · @6a96e908 11-29T04:01 · Preis GRÜN · S2 ROT an größte Abweichung je ATUS-Hauptkategorie 1 verfehlt ≤ 0.2 — Täter: koerper-core.js tagesPlan: 12 Akte aus der Stunde allein (kein Wochentag: 1 der Personen-Stunden wie am ersten Tag, kein Alter), 12 von 17 Hauptkategorien leer · größte Abweichung je 
     radeon keine Akte
   mensch.kopplung.antwort#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T14:50 · Preis GRÜN · S2 die Messung der Leiter warf nach 23,621 s: /eval: {"ms":23617,"fehler":"ALTER: die Epoche ohne Jahr (fail-closed)","stapel":["alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.466:1757:64)","Object.epochenAlter (http://localhost:7804/koerper-cor
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:58 · Preis GRÜN · S2 die Messung der Leiter warf nach 8,364 s: /eval: {"ms":8357,"fehler":"ALTER: die Epoche ohne Jahr (fail-closed)","stapel":["alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)","Object.epochenAlter (http://localhost:7804/koerper-core.
     radeon keine Akte
   mensch.kopplung.kreislauf#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T14:50 · Preis GRÜN · S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:58 · Preis GRÜN · S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)
     radeon keine Akte
   mensch.kopplung.sport#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T14:50 · Preis GRÜN · S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:58 · Preis GRÜN · S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)
     radeon keine Akte
   mensch.kultur.diffusion#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T23:04 · Preis GRÜN · S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer G
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:24 · Preis GRÜN · S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer G
     radeon keine Akte
   mensch.kultur.glaube#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T11:22 · Preis GRÜN · S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.125 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit 
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:24 · Preis UNGEMESSEN unter Last ×1,25 · S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.0357 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit
     radeon keine Akte
   mensch.kultur.verstaendigung#1
-    gtx    R:gemessen ROT · @da8e1e70 11-29T20:37 · Preis GRÜN · S1 ROT an Gruß-Form trennbar 0.13043 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.13043 (Soll ≥ 0.8) · Umfang
-    radeon R:gemessen ROT · @da8e1e70 11-29T20:31 · Preis GRÜN · S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:07 · Preis GRÜN · S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:34 · Preis ROT · S1 ROT an Gruß-Form trennbar 0.30435 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.30435 (Soll ≥ 0.8) · Umfang
   mensch.leib.gesicht#1
     gtx    R:gemessen ROT · @5b36f69a 11-23T13:51 · Preis GRÜN · S1 ROT an Samen mit einem Zug außerhalb KOPF_SOLL 9 verfehlt ≤ 0 — Täter: der Kopf des Mensch-Gusses (koerper-core.js KOPF_SOLL, foundry-core.js Gesicht) · Samen mit einem Zug außerhalb KOPF_SOLL 9 (Soll ≤ 0) · Umfang 10 (Soll ≥ 10 Samen am Kopf gemessen, je e
     radeon R:gemessen ROT · @f0a89f7e 11-23T07:02 · Preis UNGEMESSEN unter Last ×5,42 · S1 ROT an Umfang 0 < 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m) · Samen mit einem Zug außerhalb KOPF_SOLL 0 (Soll ≤ 0) · Umfang 0 (Soll ≥ 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m)) · 0 Köpfe gemessen, 
   mensch.leib.spur#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T20:06 · Preis UNGEMESSEN unter Last ×1,25 · S1 auge: Bild karte2.mensch.leib.spur_1-S1.png an Pose stadt-voll: 3 m vor dem nächsten Bewohner gegen Vorbild Porträts 18–80 J. (Prüfer-Altersschätzung, Fehler ≤ 15 J.) · Alter 2–90 J. — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pasca
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:18 · Preis GRÜN · S1 auge: Bild karte2.mensch.leib.spur_1-S1.png an Pose stadt-voll: 3 m vor dem nächsten Bewohner gegen Vorbild Porträts 18–80 J. (Prüfer-Altersschätzung, Fehler ≤ 15 J.) · Alter 2–90 J. — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pasca
     radeon keine Akte
   mensch.leib.stoff#1
     gtx    R:gemessen ROT · @c445936d 11-22T10:36 · Preis GRÜN · S1 ROT an Durchstiche der Haut durch den Stoff 3151 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3151 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemes
     radeon keine Akte
   mensch.leib.verschieden#2
     gtx    R:gemessen ROT · @31ea3847 11-20T03:28 · Preis ROT · S2 ROT an Paare unter 1 px Gestalt-Distanz 57 verfehlt ≤ 0 — Täter: die Gestalten der Siedlung (stamm/siedlung-bewohner.js _bewohnerGenome: 8 je Siedlung, Rest ±restMax) · Paare unter 1 px Gestalt-Distanz 57 (Soll ≤ 0) · Umfang 100 (Soll ≥ 100 Bewohner im Thir
-    radeon keine Akte
+    radeon R:gemessen ROT · @c14ec95b 11-30T23:10 · Preis UNGEMESSEN unter Last ×1,34 · S2 ROT an Paare unter 1 px Gestalt-Distanz 15 verfehlt ≤ 0 — Täter: die Gestalten der Siedlung (stamm/siedlung-bewohner.js _bewohnerGenome: 8 je Siedlung, Rest ±restMax) · Paare unter 1 px Gestalt-Distanz 15 (Soll ≤ 0) · Umfang 100 (Soll ≥ 100 Bewohner im Thir
   mensch.macht.megastadt#1
-    gtx    R:gemessen ROT · @6c9c5979 11-30T11:02 · Preis GRÜN · S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne
-    radeon R:gemessen ROT · @639c9ddc 11-30T06:01 · Preis GRÜN · S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne
+    gtx    R:gemessen ROT · @c14ec95b 11-30T15:31 · Preis GRÜN · S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne
+    radeon R:gemessen ROT · @92425427 11-30T11:38 · Preis GRÜN · S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne
   mensch.macht.recht#1
-    gtx    R:gemessen ROT · @639c9ddc 11-30T07:22 · Preis UNGEMESSEN unter Last ×1,26 · S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Ta
+    gtx    R:gemessen ROT · @c14ec95b 11-30T16:04 · Preis ROT · S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Ta
     radeon R:gemessen ROT · @da8e1e70 11-29T20:21 · Preis GRÜN · S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Ta
   mensch.menge.bevoelkerung#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T15:43 · Preis GRÜN · S2 ROT an Stichproben-Personen ± 2 m angetroffen 17 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 59.9 m, kind spiel 3.5 m, wohnhaus arbeit 394.4 m · Stichproben-Personen ± 2 m angetroffen 17 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 
-    radeon R:gemessen ROT · @64fcf12e 11-26T08:06 · Preis UNGEMESSEN unter Last ×1,73 · S2 ROT an Stichproben-Personen ± 2 m angetroffen 18 verfehlt ≥ 20 — Täter: nicht angetroffen: wohnhaus einkauf 28.2 m, wohnhaus arbeit 396.0 m · Stichproben-Personen ± 2 m angetroffen 18 (Soll ≥ 20) · Umfang 1356 (Soll ≥ 1000 Bewohner der Stadt) · 20 Personen 
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:31 · Preis ROT · S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 P
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:43 · Preis GRÜN · S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 P
   mensch.menge.bild#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T09:50 · Preis UNGEMESSEN unter Last ×1,29 · S2 ROT an Umfang 57 < 100 Menschen im Bild — Täter: im Bild 57 (drinnen 544, außer Bild 573, verdeckt 173) · Gehende im Bild 10 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 57 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {"drinnen":544
+    gtx    R:gemessen ROT · @c14ec95b 12-01T05:08 · Preis GRÜN · S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {"drinnen":546
     radeon keine Akte
   mensch.menge.dichte#3
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T10:37 · Preis ROT · S3 ROT an Umfang 60 < 1000 Gehende gemessen — Täter: größte Dichte 0.71 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.146 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 6
+    gtx    R:gemessen ROT · @c14ec95b 12-01T06:00 · Preis ROT · S3 ROT an Umfang 104 < 1000 Gehende gemessen — Täter: größte Dichte 1.41 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.122 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 
     radeon keine Akte
   mensch.nahrung.frucht#1
-    gtx    R:gemessen ROT · @91d79ae2 11-29T09:56 · Preis GRÜN · S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65
-    radeon R:gemessen ROT · @639c9ddc 11-30T07:18 · Preis UNGEMESSEN unter Last ×1,37 · S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65
+    gtx    R:gemessen ROT · @c14ec95b 11-30T16:53 · Preis GRÜN · S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65
+    radeon R:gemessen ROT · @92425427 11-30T12:13 · Preis UNGEMESSEN unter Last ×1,44 · S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65
   mensch.netz.gestalt#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T10:20 · Preis UNGEMESSEN unter Last ×1,42 · S1 ROT an Umfang 1 < 8 Saaten (Orte mit stehendem Plan) — Täter: Gefälle 30 % an d:7@836,438 (fachwerk STRASSENGRAPH) · Wand im Korridor: ortsdurchfahrt 39 (haus_marokkanisch bei 803.8,485.0 (d:7@836,438)); wohnstrasse 183 (haus_italienisch bei 844.4,474.5 (d:
+    gtx    R:gemessen ROT · @c14ec95b 12-01T05:22 · Preis GRÜN · S1 ROT an Umfang 1 < 8 Saaten (Orte mit stehendem Plan) — Täter: Gefälle 30 % an d:7@836,438 (fachwerk STRASSENGRAPH) · Wand im Korridor: ortsdurchfahrt 39 (haus_marokkanisch bei 803.8,485.0 (d:7@836,438)); wohnstrasse 192 (haus_italienisch bei 844.4,474.5 (d:
     radeon keine Akte
   mensch.sport.koerper#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T09:09 · Preis GRÜN · S2 ROT an Umfang 0 < 3 Untergründe gemessen (Stufe · Hang · Gerät) — Täter: der Fuß im Stand (koerper-core.js leibPlan, Gang-Gesetz) · Fuß-Gleiten im Stand (cm, größtes) 2.46 (Soll ≤ 2) · Umfang 0 (Soll ≥ 3 Untergründe gemessen (Stufe · Hang · Gerät)) · Fläche
+    gtx    R:gemessen ROT · @c14ec95b 12-01T04:28 · Preis GRÜN · S2 ROT an Umfang 0 < 3 Untergründe gemessen (Stufe · Hang · Gerät) — Täter: der Fuß im Stand (koerper-core.js leibPlan, Gang-Gesetz) · Fuß-Gleiten im Stand (cm, größtes) 1245.8 (Soll ≤ 2) · Umfang 0 (Soll ≥ 3 Untergründe gemessen (Stufe · Hang · Gerät)) · Fläc
     radeon keine Akte
   mensch.zeit.palimpsest#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T08:38 · Preis GRÜN · S2 ROT an Überdeckung je Slot 1320 → 1935 0.733 verfehlt ≥ 0.9 — Täter: fachwerk-core.js exportSettlement (das Wachstum am Jahr, `_ortWaechst` vorTausch): der neue Plan trägt den alten Slot nicht, das Haus fällt · Überdeckung je Slot 1320 → 1935 0.733 (Soll ≥ 
+    gtx    R:gemessen ROT · @c14ec95b 12-01T03:15 · Preis GRÜN · S2 ROT an Überdeckung je Slot 1320 → 1935 0.733 verfehlt ≥ 0.9 — Täter: fachwerk-core.js exportSettlement (das Wachstum am Jahr, `_ortWaechst` vorTausch): der neue Plan trägt den alten Slot nicht, das Haus fällt · Überdeckung je Slot 1320 → 1935 0.733 (Soll ≥ 
     radeon R:gemessen ROT · @31ea3847 11-20T11:40 · Preis UNGEMESSEN unter Last ×1,52 · S2 ROT an Überdeckung je Slot 1320 → 1935 0.75 verfehlt ≥ 0.9 — Täter: fachwerk-core.js exportSettlement (das Wachstum am Jahr, `_ortWaechst` vorTausch): der neue Plan trägt den alten Slot nicht, das Haus fällt · Überdeckung je Slot 1320 → 1935 0.75 (Soll ≥ 0.
   planet.kopplung.bahn-klima#4
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T12:51 · Preis GRÜN · S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:54 · Preis ROT · S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)
     radeon keine Akte
   planet.kopplung.land-meer-luft#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T12:51 · Preis GRÜN · S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {"ms":3111,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.j
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:54 · Preis ROT · S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {"ms":2928,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.j
     radeon keine Akte
   planet.kopplung.siedlungslage#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T12:51 · Preis GRÜN · S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg un
+    gtx    R:gemessen ROT · @c14ec95b 11-30T19:54 · Preis ROT · S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":17610,"fehler":"ABNAHME ROT [Ziel Blickziel verdeckt von Laub baum_) · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)
     radeon keine Akte
   planet.kosmos.himmelsmechanik#1
     gtx    R:gemessen ROT · @c540c783 11-25T03:20 · Preis GRÜN · genesis: ❌ Sprung 0.369 EV (Uhr 0.226→0.228, 224 Uhren) · ❌ Sterne Tag ≥10° max 1 · ≥−3° max 1 · Nacht ≤−18° min 165 Median 208 · halbe Nacht bei Sonne -14.7° | -15.8° · γ 0.96 (n 53) · wiese: ❌ Sprung 0.172 EV (Uhr 0.214→0.216, 228 Uhren) · ❌ Sterne Tag ≥10° 
     radeon R:gemessen ROT · @fe5b937d 11-19T02:32 · Preis — · genesis: ❌ Sprung 0.348 EV (Uhr 0.31→0.32, 188 Uhren) · ✅ Sterne Tag ≥10° max 0 · ≥−3° max 0 · Nacht ≤−18° min 63 Median 79 · halbe Nacht bei Sonne -15.4° | -15.1° · γ 0.98 (n 53) · wiese: ❌ Sprung 0.454 EV (Uhr 0.1→0.11, 188 Uhren) · ✅ Sterne Tag ≥10° max 0 ·
   planet.kosmos.welten#1
-    gtx    R:gemessen ROT · @6a96e908 11-29T06:25 · Preis GRÜN · Folge: kugel-heim: Exit 1 ANSUhEUgAABKMAAAGDCAYAAAD3btOAAAAQAElEQVR4AWz9B6BlV3nnC/53Ovmcm1PdULlUQTlHhACJLBFFkEAiCiSSBCiARTLZBht7bNPuttvP7X7dPa/bb/qF8bzGbXc7YJMNQjlWrrr5nnvyDmt+375Vwj1vDuc7a+21vvXl9a2wrwr/N798wP3+F89173nnmHvPO0ZfhDup3/H2Uffut43k8K5bR9y73jrsbntb
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:02 · Preis GRÜN · ❌ Heimat Bilanz 4.869 (5–12,5) · Schatten-Anteil 0.2054 · A/B 1.000 · A/C 0.325 · Kappe 1489 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Ferne Bilanz 4.915 (5–12,5) · Schatten-Anteil 0.2034 · A/B 1.001 · A/C 0.312 · Kappe 1500 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Zenit der
     radeon keine Akte
   planet.relief.boden#3
     gtx    R:gemessen ROT · @31ea3847 11-21T10:51 · Preis FEHLT · S3 die Messung der Leiter warf nach 20,015 s: der Deckel der Leiter 20 s · Täter: stamm/vegetation-wiese.js _terrainMaterialAt (zwei Stoffe nach Tiefe)
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:36 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    radeon R:gemessen ROT · @c14ec95b 11-30T17:43 · Preis FEHLT · S3 die Messung der Leiter warf nach 0 s: der Stand der Sitzung: der Spieler stand 10272 m daneben und kam nicht zurück (/umstellen: {"ms":71274,"fehler":"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\
   planet.relief.formschatz#4
     gtx    R:gemessen ROT · @31ea3847 11-21T10:51 · Preis FEHLT · S4 die Messung der Leiter warf nach 30,005 s: der Deckel der Leiter 30 s · Täter: gelaende-core.js (7 Formen statt ~100)
     radeon A:ENAMETOOLONG · @31ea3847 11-20T12:36 · Preis FEHLT · Start: spawn ENAMETOOLONG
   planet.relief.grossform#2
-    gtx    R:gemessen ROT · @31ea3847 11-21T10:51 · Preis FEHLT · S2 anteilProzent 5 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)
-    radeon A:ENAMETOOLONG · @31ea3847 11-20T12:36 · Preis FEHLT · Start: spawn ENAMETOOLONG
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:39 · Preis GRÜN · S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)
+    radeon R:gemessen ROT · @c14ec95b 11-30T17:52 · Preis GRÜN · S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)
+  planet.relief.wandel#1
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:39 · Preis GRÜN · S1 ablagerungJeAbtrag ungemessen gegen Soll 1 ± 10 % ✗ · minuten ungemessen gegen Soll ≤ 10 min ✗ · Täter: das Wasser gräbt nicht: worldMeta.voxelEdits schreibt nur stamm/gelaende-chunks.js:3021 _addVoxelEdit aus dem Verb (stamm/feld-dsl.js:1000), der Automat 
+    radeon A:nicht gemessen (Abbruch davor) · @c14ec95b 11-30T17:30 · Preis GRÜN · S1 die Leiter planet.relief.wandel ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 205 s gerissen: Stille seit 57.8 s nach 205 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — e
   planet.wasser.kreislauf#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T21:42 · Preis GRÜN · S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:13 · Preis GRÜN · S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des
     radeon keine Akte
   planet.wasser.seegang#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T21:42 · Preis GRÜN · S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:13 · Preis GRÜN · S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht
     radeon keine Akte
   planet.wasser.stroemung#2
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T21:42 · Preis GRÜN · S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:13 · Preis GRÜN · S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)
+    radeon keine Akte
+  planet.wetter.klimazonen#2
+    gtx    R:gemessen ROT · @c14ec95b 12-01T00:03 · Preis GRÜN · S2 schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":3138,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gesta
     radeon keine Akte
   planet.zeit.archiv#3
     gtx    R:gemessen ROT · @31ea3847 11-20T06:57 · Preis GRÜN · S3 die Messung der Leiter warf nach 25,001 s: der Deckel der Leiter 25 s · Täter: gelaende-core.js felsLageO (Lagen ohne Alter)
-    radeon R:gemessen ROT · @31ea3847 11-20T12:32 · Preis UNGEMESSEN unter Last ×1,36 · S3 die Messung der Leiter warf nach 25,007 s: der Deckel der Leiter 25 s · Täter: gelaende-core.js felsLageO (Lagen ohne Alter)
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:50 · Preis GRÜN · S3 die Messung der Leiter warf nach 0,617 s: /eval: {"ms":610,"fehler":"Cannot read properties of undefined (reading 'cs')","stapel":["at #evaluate (C:\\Users\\micha\\AnazhRealm-profiband\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\ExecutionContex
+  planet.zeit.klimageschichte#1
+    gtx    R:gemessen ROT · @c14ec95b 12-01T02:19 · Preis GRÜN · S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3
+    radeon R:gemessen ROT · @27d2f60e 11-28T02:21 · Preis GRÜN · S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3
   same.entfaltung.abwesenheit#1
     gtx    R:gemessen ROT · @31ea3847 11-21T10:35 · Preis ROT · S1 · ROT ❌ lage_max_m 1000000000 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 480 — Täter: 8 Lagen fehlen nach der Wiederkehr · wohnhaus/patrizierhaus #946697:3471934731 um 18.5 Uhr 124.70 m neben dem Zuschauer (4 Prüf-Stunden,
-    radeon R:gemessen ROT · @da8e1e70 11-30T00:08 · Preis GRÜN · S1 · ROT ❌ lage_max_m 240,027 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.03 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 2
+    radeon R:gemessen ROT · @c14ec95b 11-30T19:06 · Preis GRÜN · S1 · ROT ❌ lage_max_m 240,03 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.03 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 24
+  same.entfaltung.gleichheit#1
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:57 · Preis GRÜN · S1 · GERÄTE-ABDRUCK horizont_px Pose wiese/ego · 128 von 128 Spalten tragen Boden · Linie 0–293.33 px bei 720 Zeilen (Tiefe 1440×810) — das Urteil (Soll ≤ 2) spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerä
+    radeon keine Akte
   same.gedaechtnis.pfad#2
-    gtx    R:gemessen ROT · @6a96e908 11-29T03:25 · Preis ROT · S2 · ROT ❌ pfad_pct — (Soll ≥ 70) · ✅ leiber 1357 (Soll ≥ 100) · ❌ Umfang verlangt 30 Spieltage Gang der Leiber, die Welt erzeugte 0 — Täter: 0 von 0 Pfad-Zellen binnen 400 m der Siedlung d:7@836,438 auf 2968 Geraden zwischen den Zielen ihrer 1357 Bewohner (± 
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:37 · Preis GRÜN · S2 · ROT ❌ pfad_pct — (Soll ≥ 70) · ✅ leiber 1357 (Soll ≥ 100) · ❌ Umfang verlangt 30 Spieltage Gang der Leiber, die Welt erzeugte 0 — Täter: 0 von 0 Pfad-Zellen binnen 400 m der Siedlung d:7@836,438 auf 2959 Geraden zwischen den Zielen ihrer 1357 Bewohner (± 
     radeon keine Akte
   same.gedaechtnis.schicht#1
-    gtx    R:gemessen ROT · @e80f9c5d 11-28T12:32 · Preis GRÜN · S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrapp
+    gtx    R:gemessen ROT · @c14ec95b 11-30T18:57 · Preis GRÜN · S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrapp
     radeon keine Akte
   same.massstab.sprung#1
     gtx    R:gemessen ROT · @f63a69ef 11-25T20:42 · Preis GRÜN · S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ✅ frame_p95_ms 25,13 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 93.708 s, Loop 30 s), 1773 Bilder · offen {"foundry":0,"chunks":0,"wald":818,"karten":0,"spiegel":0,"f
     radeon keine Akte
   same.physik.koerper#1
-    gtx    R:gemessen ROT · @6a96e908 11-29T07:09 · Preis ROT · S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,697 (Soll ≤ 1) · ✅ spalt_cm 0,374 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0
+    gtx    R:gemessen ROT · @c14ec95b 11-30T21:17 · Preis GRÜN · S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0
     radeon keine Akte
   same.preis.ankunft#2
     gtx    R:gemessen ROT · @639c9ddc 11-30T09:26 · Preis GRÜN · 4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.96 s von außen (Eigenmeldung 12.68 s), Bild 2.43 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nich
     radeon keine Akte
   same.preis.ausdauer#1
-    gtx    R:gemessen ROT · @639c9ddc 11-30T07:58 · Preis GRÜN · Spielgang 4.28 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 241 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 239.2 → 520.4 MB: 65.7 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 4.05 min, 252.9 → 561.6 MB (max 749
-    radeon R:gemessen ROT · @a8dd22b5 11-24T14:21 · Preis UNGEMESSEN unter Last ×1,81 · BLIND, kein Urteil über die Steigung · Spielgang 1 min in 1 Seite(n) · Heap-Kurve 21 Punkte, 358.6 → 350.1 MB (max 408.7), Steigung 56.43 MB/min · nach dem Collector 38.2 MB/min (Soll je ≤ 50) · [linse-gpu] amd/rdna-3 — ROT 1: Heap-Kurve blind (21 Punkte über 
+    gtx    R:gemessen ROT · @92425427 11-30T12:41 · Preis GRÜN · Spielgang 4.39 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 247.2 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 4.14 min, 349.2 → 629.8 MB (max 6
+    radeon GRÜN · @c14ec95b 11-30T19:04 · Preis GRÜN · Spielgang 1.28 min in 1 Seite(n), davon die Station 18.9 s in 1 Fenster(n) auf der Bahn (die Sitzung trug 43.3 s, Ziel 70 s, Deckel 830 s) · nach dem Collector 297.2 → 329.9 MB: 25.5 MB/min (Soll ≤ 50) · Heap-Kurve 26 Punkte über 1.07 min, 307 → 359.6 MB (max 
   same.preis.speicher#1
-    gtx    R:gemessen ROT · @6a96e908 11-29T03:20 · Preis GRÜN · S1 · ROT ❌ heap_mb 440,7 (Soll ≤ 400) · ❌ vram_mb 187,8 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 440.7 MB an dorf · VRAM 187.8 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter
+    gtx    R:gemessen ROT · @c14ec95b 11-30T20:33 · Preis GRÜN · S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter gin
     radeon keine Akte
   same.preis.takt#1
     gtx    R:gemessen ROT · @91d79ae2 11-29T10:11 · Preis GRÜN · S1 · ROT ❌ frame_p95_ms 33,45 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 33.45 ms · frame_p95_ms 33,45 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)
-    radeon A:Frist/Deckel gerissen · @c1236fa8 11-23T02:51 · Preis ROT · S1 · ROT ❌ frame_p95_ms 92,07 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 92.07 ms · frame_p95_ms 92,07 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1) · gemessen 
+    radeon R:gemessen ROT · @c14ec95b 11-30T18:06 · Preis GRÜN · S1 · ROT ❌ frame_p95_ms 50,26 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 50.26 ms · frame_p95_ms 50,26 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)
 
 == GTX 1060: R:nicht gebaut (1)
   erleben.kopplung.epoche-ganz#1
-    gtx    R:nicht gebaut · @e80f9c5d 11-28T14:55 · Preis GRÜN · S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/sied
+    gtx    R:nicht gebaut · @c14ec95b 11-30T20:02 · Preis GRÜN · S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/sied
     radeon keine Akte
 
-== GTX 1060: keine Akte (7)
+== GTX 1060: keine Akte (4)
   leben.kopplung.stadt-im-netz#2
     gtx    keine Akte
-    radeon A:nicht gemessen (Abbruch davor) · @639c9ddc 11-30T09:33 · Preis GRÜN · S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 326 s gerissen
+    radeon A:nicht gemessen (Abbruch davor) · @92425427 11-30T13:20 · Preis FEHLT · S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 166 s gerissen
   leben.pflanzen.arten#1
     gtx    keine Akte
     radeon R:gemessen ROT · @45bad33f  · Preis — · Treffer 17 von 53 = 32,1 % [19,9–46,3] gegen „≥ 80 %“
-  leben.wasser.netz#5
-    gtx    keine Akte
-    radeon R:Umfang nicht erzeugbar · @639c9ddc 11-30T09:55 · Preis GRÜN · S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld
-  leben.wasser.rhythmen#4
-    gtx    keine Akte
-    radeon R:Umfang nicht erzeugbar · @639c9ddc 11-30T09:55 · Preis GRÜN · S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff
   mensch.bau.bedarf#1
     gtx    keine Akte
     radeon R:gemessen ROT · @45bad33f  · Preis — · Treffer 5 von 44 = 11,4 % [3,8–24,6] gegen „≥ 80 %“
   same.entfaltung.schirm#1
     gtx    keine Akte
     radeon R:gemessen ROT · @7de938ab 11-17T10:51 · Preis GRÜN · Bild-p95 ≤ 34: wiese-ego-steht 33.52 · wiese-third-steht ? · genesis-ego-steht 25.12 · genesis-third-steht 25.18 · Gang 85.5 s · [linse-gpu] amd/rdna-3 — ROT 4: wiese-ego-steht: gedrosselt (loadScale 1/0.83), Skala 0.5 < 0,75 | wiese-third-steht: ungemessen (d
-  same.physik.feuer#2
-    gtx    keine Akte
-    radeon R:Umfang nicht erzeugbar · @4c9e6aab 11-26T05:16 · Preis UNGEMESSEN unter Last ×1,30 · S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)
