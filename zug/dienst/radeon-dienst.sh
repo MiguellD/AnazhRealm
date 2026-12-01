@@ -347,7 +347,7 @@ gesetz_der_liste() {
 front_selbst() {
     (cd "$PM" && { rest_behalten; baum_frisch; }) || { liste_rot "Runde $RN am ${RK:0:8}: $GESETZ_ERST ohne Liste, die Front selbst — der Mess-Baum ist nicht frisch (ungepusht oder fetch)"; return 1; }
     [ -f "$PM/vision/richter-tafel.json" ] || { liste_rot "Runde $RN am ${RK:0:8}: $GESETZ_ERST ohne Liste, die Front selbst — die Tafel fehlt im Mess-Baum ($PM/vision/richter-tafel.json am Ursprung punkte-maschine)"; return 1; }
-    front_bauen "$GESETZ_ERST" "$PM/meisterkarte-quelle/punkte/messung" "$RK" || { liste_rot "Runde $RN am ${RK:0:8}: $GESETZ_ERST ohne Liste, die Front selbst: $FRONT_TEXT"; return 1; }
+    front_bauen "$GESETZ_ERST" "$PM/meisterkarte-quelle/punkte/messung" "$RK" "${RV:-}" || { liste_rot "Runde $RN am ${RK:0:8}: $GESETZ_ERST ohne Liste, die Front selbst: $FRONT_TEXT"; return 1; }
     GVORN=${FRONT%%|*} GVON="die Front von $GESETZ_ERST, selbst gebaut"
     log "Gesetz der Liste am ${RK:0:8}: $GESETZ_ERST $GZ ohne Liste — die Radeon baut die Front selbst ($FRONT_TEXT; vorn $(zahl "$GVORN") | Schwanz $(zahl "${FRONT#*|}")) und tritt ein, vom anderen Ende"
 }
@@ -656,6 +656,9 @@ st_lauf() { # $1 = Mutante (leer = echt); druckt je Fall „OK <fall> …“ ode
     git init -q -b koordination "$X/k" && mkdir -p "$X/k/zug" && echo "# erledigt" >"$X/k/zug/erledigt.txt" &&
         git -C "$X/k" add zug && git -C "$X/k" $A commit -qm koord && git -C "$X/k" push -q "$X/spiel.git" koordination
     cat >"$PM/meisterkarte-quelle/punkte/punkte.cjs" <<'STUMMEL'
+// runde.cjs bewegt (front.sh liste_quelle, 1.12.) lädt diese Datei als Modul: dann nur die beiden Glieder, die bewegt liest — der Sandkasten
+// trägt keine Station mit pfad, jede Station der Tafel ohne Urteil ist bewegt
+if (require.main !== module) { module.exports = { trifftPfad: () => false, ladeGeprueft: () => ({ stationen: [] }) }; return; }
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const S = process.env.STUB, a = process.argv.slice(2), arg = (n) => a[a.indexOf(n) + 1];
 const k8 = arg("--sha").slice(0, 8), rel = "meisterkarte-quelle/punkte/messung/" + k8 + "-radeon.json", d = path.join(__dirname, "messung", k8 + "-radeon.json");

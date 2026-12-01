@@ -355,7 +355,7 @@ runde_takt() {
     if [ "$RLISTE" = - ] || [ "$(zahl "$RLISTE")" = 0 ]; then
         local ra
         # die Kette Quelle → ohne /band → Reihe: front_bauen (zug/dienst/front.sh), dieselbe, mit der die Radeon die Front selbst baut
-        front_bauen "$GERAET" "$MESSUNG_DIR" "$RK" || { liste_rot "Runde $RN am ${RK:0:8}: $FRONT_TEXT"; return; }
+        front_bauen "$GERAET" "$MESSUNG_DIR" "$RK" "$RV" || { liste_rot "Runde $RN am ${RK:0:8}: $FRONT_TEXT"; return; }
         RLISTE=$FRONT
         log "Runde $RN am ${RK:0:8} (Abstand zu main $(abstand "$RK")): $QUELLE $FRONT_QUELLE_N, ohne /band $FRONT_BAND_N — die Liste (vorn K1–K3 | Schwanz K4–K6): $(zahl "${RLISTE%%|*}") | $(zahl "${RLISTE#*|}") Stationen ($(grep "^Reihe $GERAET: " "$L" | tail -n 1 | cut -c1-160); zustand/listen/runde.txt)"
         runde stand "$RUNDE_REPO" "$GERAET" "$RK" laeuft --liste "$(liste_datei runde "$RLISTE")" --gesamt "$(zahl "$RLISTE")" --erledigt 0 --getragen 0 >>"$L" ||
@@ -949,6 +949,9 @@ ATTRAPPE
     # kandidat. Kein node-Aufruf trägt mehr als 30 000 Zeichen in argv (die Windows-Grenze 32 767); die Liste ≥ Quelle − gebucht.
     local tf=$X/pmn/vision/richter-tafel.json quelle lz nz f4 f5
     mkdir -p "$X/pmn/vision" "$X/pmn/meisterkarte-quelle/punkte/messung" "$X/messung-n"
+    # runde.cjs bewegt (front.sh liste_quelle, 1.12.) lädt die Stationen der Punkte-Maschine: der Sandkasten trägt keine Messung — jede
+    # Station der Tafel ist ohne Urteil (bewegt), die Attrappe braucht nur die beiden Glieder, die bewegt liest
+    echo "module.exports = { trifftPfad: () => false, ladeGeprueft: () => ({ stationen: [] }) };" >"$X/pmn/meisterkarte-quelle/punkte/punkte.cjs"
     git -C "$D/../.." show HEAD:vision/richter-tafel.json >"$tf" 2>/dev/null
     PM=$X/pmn MESSUNG_DIR=$X/messung-n ST=$D/ort/n0611/stufe
     quelle=$(karte2_nur | tr ',' '\n' | grep -c .)

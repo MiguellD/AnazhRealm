@@ -49,6 +49,8 @@
 //   push-pfade <baum> <zweig> <geraet> <kopf|-> <botschaft>   die eigenen Geräte-Pfade nach <zweig>, OHNE Rebase (commit-tree, Retry)
 //   ungepusht <baum> <zweig> <geraet> <seit-datei>            → "<n> <seit>": Messungen des Geräts, die der Ursprung nicht trägt
 //   bestand <repo> <geraet>                 → der juengste Kopf der main-Linie, an dem das Geraet eine Mess-Datei traegt
+//   bewegt <messung-dir> <geraet> <liste> --kopf <sha> [--vorher <sha>] --spiel <repo> --punkte <dir>   → die Stationen mit neuer Zahl
+//                                           am Kopf: ohne Urteil des Geräts, Gesetz (pfad) im Diff altes main ↔ Kopf, k2-Datei nach dem Urteil (1.12.)
 //   selbsttest                              die Reihe an einer Attrappe der Mess-Dateien (ohne Gerät, ohne git): der WIDERSPRUCH DER
 //                                           GERÄTE steht vorn, die Mutante ohne die Regel stellt ihn in den Schwanz (ROT am Täter); die
 //                                           NACHWACHE-SCHULD bleibt in `offen --anders` und steht vorn (Mutante nachwache-aus: sie fällt)
@@ -70,6 +72,7 @@ const NACHWACHE_AUS = process.env.RUNDE_MUTANTE === "nachwache-aus";
 const TAFEL_AUS = process.env.RUNDE_MUTANTE === "tafel-aus";
 // die Mutante ohne das Erbe der Stelle (Selbsttest „DIE STELLE DER STATION“): eine getragene Station hat wieder keine Stelle, die Reihe wirft
 const STELLE_AUS = process.env.RUNDE_MUTANTE === "stelle-aus";
+const BEWEGT_AUS = process.env.RUNDE_MUTANTE === "bewegt-aus"; // Selbsttest BEWEGT: nur „ohne Urteil“ — die unbewegte Station muss trotzdem fallen
 const WER = { GIT_AUTHOR_NAME: "MiguellD", GIT_AUTHOR_EMAIL: "87209049+MiguellD@users.noreply.github.com",
     GIT_COMMITTER_NAME: "MiguellD", GIT_COMMITTER_EMAIL: "87209049+MiguellD@users.noreply.github.com" };
 const jetzt = () => (process.env.RUNDE_JETZT ? new Date(process.env.RUNDE_JETZT) : new Date());
@@ -803,6 +806,92 @@ if (was === "lies") {
     const k = git(["rev-list", "--first-parent", "-n", "300", "refs/runde/main"]).split(/\s+/).find((c) => da.has(c.slice(0, 8)));
     if (!k) { console.error("bestand: kein Kopf der main-Linie traegt messung/<kopf8>-" + g + ".json"); process.exit(1); }
     console.log(k);
+} else if (was === "bewegt") {
+    // DIE RUNDE MISST, WAS SICH BEWEGT HAT (Koordinator 1.12., Wort des Schöpfers: „wir messen viel zu viel, nicht so viel wie nötig“;
+    // Runde 63 am ff161c95 trug 229 Stationen — jede mit Richter, auch die, deren Gesetz der Zug nicht anfasste: sie messen denselben
+    // Wert noch einmal). bewegt <messung-dir> <geraet> <liste> --kopf <sha> [--vorher <altes main>] --spiel <repo> --punkte <dir> → die Stationen der Liste, an
+    // denen <geraet> am Kopf eine NEUE Zahl messen kann: (b) ohne Urteil dieses Geräts (nie gemessen oder jüngst UNGEMESSEN — die
+    // Front-Sprosse ohne Akte) · (c) der Diff altes main (--vorher; ohne: der Kopf ihres jüngsten Urteils) ↔ Kopf fasst eine Datei ihres Gesetzes an (pfad der
+    // Station, trifftPfad der Punkte-Maschine) · oder ihre k2-Datei (stationen/k2-<kapitel>-<perspektive>.js, sonst k2-<kapitel>.js)
+    // änderte sich im Punkte-Zweig nach diesem Urteil. Was git nicht kennt (Kopf fehlt, Station ohne Definition), bleibt — beim Namen.
+    // git in DREI Prozessen gleich wie viele Köpfe (cat-file --batch-check, diff-tree --stdin, log), nie je Station. Die offenen
+    // Bestellungen (a) legt front.sh dazu. Mutante RUNDE_MUTANTE=bewegt-aus: nur (b) — der Selbsttest „BEWEGT“ muss ROT werden.
+    const [dir, g, l] = arg, K = opt("kopf"), spiel = opt("spiel"), punkte = opt("punkte");
+    if (!K || !spiel || !punkte) { console.error("bewegt: --kopf, --spiel und --punkte fehlen"); process.exit(2); }
+    const ids = [...new Set(liste(l))], drin = new Set(ids), J = {};
+    let dateien = [];
+    try { dateien = fs.readdirSync(dir).filter((f) => /^[0-9a-f]{8}-/.test(f) && f.slice(9, -5) === g && f.endsWith(".json")); } catch { /* ohne Baum: alle ohne Urteil */ }
+    for (const f of dateien) {
+        let m;
+        try { m = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { continue; }
+        for (const [o, ung] of [[m.je || {}, false], [m.ungemessen || {}, true]])
+            for (const [id, e] of Object.entries(o)) {
+                if (!drin.has(id)) continue;
+                const z = String((e && e.zeit) || m.zeit || ""), u = ung || !e || !!e.ungemessen || startFehler(e);
+                if (!J[id] || z > J[id].z || (z === J[id].z && u)) J[id] = { z, u, k: f.slice(0, 8) };
+            }
+    }
+    const lauf = (cwd, a, eingabe) => cp.execFileSync("git", a, { cwd, input: eingabe, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const P = require(path.resolve(punkte, "punkte.cjs"));
+    const def = new Map(P.ladeGeprueft().stationen.map((st) => [st.kriterium + "#" + st.staffel, st]));
+    // DAS ALTE MAIN (--vorher, der Kopf der vorigen Runde aus zug/runde.txt): je Station der Diff altes ↔ neues main, EINER für alle —
+    // gegen den Kopf ihres jüngsten Urteils (ohne --vorher) fasste am ff161c95 der Diff über 37 Köpfe 956 von 974 Stationen an (229 → 228)
+    const Vor = opt("vorher") && opt("vorher") !== "-" ? opt("vorher") : null;
+    const basis = (x) => Vor || x.k;
+    const kopfe = [...new Set(Object.values(J).filter((x) => !x.u).map(basis))];
+    // das alte main fragt git immer mit — auch wenn keine Station der Liste ein Urteil trägt (der Sandkasten von landung n, 1.12.)
+    const voll = new Map(), frag = ["K", ...new Set([...(Vor ? [Vor] : []), ...kopfe])];
+    String(lauf(spiel, ["cat-file", "--batch-check"], frag.map((k) => (k === "K" ? K : k) + "^{commit}").join("\n") + "\n")).split("\n").forEach((z, i) => {
+        const m = /^([0-9a-f]{40}) commit /.exec(z);
+        if (m && i < frag.length) voll.set(frag[i], m[1]);
+    });
+    if (!voll.has("K")) { console.error("bewegt: der Kopf " + K + " fehlt in " + spiel); process.exit(1); }
+    if (Vor && !voll.has(Vor)) { console.error("bewegt: das alte main " + Vor + " fehlt in " + spiel); process.exit(1); }
+    const dif = new Map(), paar = kopfe.filter((k) => voll.has(k));
+    if (paar.length && !BEWEGT_AUS) {
+        const out = lauf(spiel, ["diff-tree", "-r", "--name-only", "--no-renames", "--always", "--stdin"], paar.map((k) => voll.get("K") + " " + voll.get(k)).join("\n") + "\n");
+        let i = -1;
+        for (const z of String(out).split("\n")) {
+            if (/^[0-9a-f]{40}( |$)/.test(z)) { i++; dif.set(paar[i], []); } else if (z.trim() && i >= 0) dif.get(paar[i]).push(z.trim());
+        }
+    }
+    // DIE VERSIONS-STEMPEL ZÄHLEN NICHT (am ff161c95: die Versions-Stufe V18.546.481 fasst jede versionierte Datei an — ?v=, VERSION —, der
+    // Diff c14ec95b ↔ ff161c95 nannte 47 Dateien und traf 909 von 975 Stationen): am alten main fragt bewegt DIESELBE Regel wie die
+    // Buchung (punkte.cjs stempelDateien: nur Dateien, deren Bytes ohne Stempel sich änderten), EIN `git diff -U0` über die Dateien des Diffs
+    let stempel = 0;
+    if (Vor && dif.has(Vor) && dif.get(Vor).length && typeof P.stempelDateien === "function") {
+        const namen = dif.get(Vor), txt = lauf(spiel, ["diff", "--no-renames", "-U0", "--no-color", "--textconv", voll.get(Vor), voll.get("K"), "--"], "");
+        const echt = P.stempelDateien(namen.join("\n"), txt);
+        stempel = namen.length - echt.length;
+        dif.set(Vor, echt);
+    }
+    const k2Zeit = new Map(), ur = Object.values(J).filter((x) => !x.u).map((x) => Date.parse(x.z)).filter((t) => !isNaN(t));
+    if (ur.length && !BEWEGT_AUS) {
+        let t = 0;
+        for (const z of String(lauf(punkte, ["log", "--format=@%ct", "--name-only", "--since=" + Math.floor(Math.min(...ur) / 1000), "HEAD", "--", "stationen"])).split("\n")) {
+            if (z.startsWith("@")) t = Number(z.slice(1)) * 1000;
+            else if (z.trim()) { const b = path.basename(z.trim()); if (!k2Zeit.has(b) || k2Zeit.get(b) < t) k2Zeit.set(b, t); }
+        }
+    }
+    const k2Datei = (id) => { const t = id.replace(/^karte2\./, "").replace(/#.*$/, "").split("."); return ["k2-" + t[0] + "-" + t[1] + ".js", "k2-" + t[0] + ".js"].find((n) => fs.existsSync(path.join(punkte, "stationen", n))); };
+    const je = { nie: [], gesetz: [], k2: [], fremd: [] }, ruht = [];
+    for (const id of ids) {
+        const x = J[id];
+        if (!x || x.u) { je.nie.push(id); continue; }
+        if (BEWEGT_AUS) { ruht.push(id); continue; }
+        if (!voll.has(basis(x))) { je.fremd.push(id); continue; }
+        const st = def.get(id);
+        if (!st) { je.fremd.push(id); continue; }
+        if ((dif.get(basis(x)) || []).some((d) => P.trifftPfad(d, st.pfad || []))) { je.gesetz.push(id); continue; }
+        const k2 = /^karte2\./.test(id) && k2Datei(id);
+        if (k2 && (k2Zeit.get(k2) || 0) > Date.parse(x.z)) { je.k2.push(id); continue; }
+        ruht.push(id);
+    }
+    const raus = new Set([...je.nie, ...je.gesetz, ...je.k2, ...je.fremd]);
+    process.stderr.write("bewegt " + g + " am " + k8(K) + ": " + raus.size + " von " + ids.length + " (ohne Urteil " + je.nie.length + " · Gesetz im Diff " + je.gesetz.length +
+        " · k2-Datei " + je.k2.length + " · unbekannt " + je.fremd.length + (je.fremd.length ? ": " + je.fremd.slice(0, 5).join(" ") : "") + ") · ruhen " + ruht.length +
+        (Vor ? " · Diff altes main " + k8(Vor) + " ↔ " + k8(K) + ": " + (dif.get(Vor) || []).length + " Dateien" + (stempel ? " (+ " + stempel + " nur Versions-Stempel)" : "") : " an " + kopfe.length + " Köpfen") + "\n");
+    console.log(ids.filter((id) => raus.has(id)).join(","));
 } else if (was === "selbsttest") {
     // DER WIDERSPRUCH DER GERÄTE an einer Attrappe: w.a#1 GTX ROT 20.11., Radeon GRÜN 21.11. (der Fall signale#1) → vorn · w.b#1 GTX ROT
     // nach dem GRÜN der Radeon → Schwanz (das jüngere ROT gilt) · w.c#1 ROT an beiden → Schwanz · w.d#1 ROT ohne zweites Gerät → Schwanz.
@@ -896,8 +985,39 @@ if (was === "lies") {
     const sJ = stelleR({ RUNDE_MUTANTE: "" }), sM = stelleR({ RUNDE_MUTANTE: "stelle-aus" });
     const okS = sJ.exit === 0 && sJ.vorn.join(",") === "gelaende.K2#1,karte2.x.zwei#1" && sM.exit !== 0 && !sM.vorn.length;
     console.log((okS ? "GRÜN" : "ROT") + " DIE STELLE DER STATION: vorn " + (sJ.vorn.join(",") || "-") + " (Exit " + sJ.exit + ") · Mutante ohne das Erbe: vorn " + (sM.vorn.join(",") || "-") + " (Exit " + sM.exit + ")");
+    // BEWEGT (1.12., der Schnitt der Runde) an einem echten Baum: A (20.11.) trägt gesetz/x.js, gesetz/y.js und die k2-Dateien, B (21.11.)
+    // ändert gesetz/x.js, C (23.11.) ändert stationen/k2-y.js. Urteile der GTX am A vom 22.11.: x.a (pfad x.js) · x.b (pfad y.js) · y.c
+    // (pfad y.js, ihre k2-Datei kam danach) — x.d ohne Urteil. Am Kopf C bewegt: x.a (Gesetz) · y.c (k2) · x.d (ohne Urteil); x.b ruht.
+    // Die Mutante ohne Diff und k2 (RUNDE_MUTANTE=bewegt-aus) behält nur x.d — die unbewegte fällt heraus, die Front-Sprosse ohne Akte bleibt
+    const sp = path.join(tmp, "sp"), spP = path.join(sp, "punkte");
+    fs.mkdirSync(path.join(spP, "stationen"), { recursive: true }), fs.mkdirSync(path.join(sp, "gesetz"), { recursive: true });
+    const gd = (datum, ...a) => cp.execFileSync("git", a, { cwd: sp, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...WER, GIT_AUTHOR_DATE: datum, GIT_COMMITTER_DATE: datum } });
+    gd("2026-11-20T00:00:00Z", "init", "-q", sp);
+    fs.writeFileSync(path.join(sp, "gesetz", "x.js"), "1\n"), fs.writeFileSync(path.join(sp, "gesetz", "y.js"), "1\n");
+    fs.writeFileSync(path.join(spP, "stationen", "k2-x.js"), "1\n"), fs.writeFileSync(path.join(spP, "stationen", "k2-y.js"), "1\n");
+    fs.writeFileSync(path.join(spP, "punkte.cjs"), "module.exports = { trifftPfad: (d, p) => p.includes(d), ladeGeprueft: () => ({ stationen: [" +
+        "{ kriterium: 'karte2.x.a', staffel: 1, pfad: ['gesetz/x.js'] }, { kriterium: 'karte2.x.b', staffel: 1, pfad: ['gesetz/y.js'] }, { kriterium: 'karte2.y.c', staffel: 1, pfad: ['gesetz/y.js'] }, { kriterium: 'karte2.x.d', staffel: 1, pfad: ['gesetz/x.js'] }] }) };\n");
+    gd("2026-11-20T00:00:00Z", "add", "-A"), gd("2026-11-20T00:00:00Z", "commit", "-qm", "A");
+    const A = gd("2026-11-20T00:00:00Z", "rev-parse", "HEAD").trim();
+    fs.writeFileSync(path.join(sp, "gesetz", "x.js"), "2\n"), gd("2026-11-21T00:00:00Z", "commit", "-qam", "B");
+    const Bk = gd("2026-11-21T00:00:00Z", "rev-parse", "HEAD").trim();
+    fs.writeFileSync(path.join(spP, "stationen", "k2-y.js"), "2\n"), gd("2026-11-23T00:00:00Z", "commit", "-qam", "C");
+    const C = gd("2026-11-23T00:00:00Z", "rev-parse", "HEAD").trim(), bm = path.join(tmp, "bewegt-messung");
+    fs.mkdirSync(bm), fs.writeFileSync(path.join(bm, A.slice(0, 8) + "-gtx.json"), JSON.stringify({ je: { "karte2.x.a#1": e(false, "2026-11-22T00:00:00Z"), "karte2.x.b#1": e(false, "2026-11-22T00:00:00Z"), "karte2.y.c#1": e(true, "2026-11-22T00:00:00Z") } }));
+    const bewegtR = (env, ...mehr) => { const r = cp.spawnSync(process.execPath, [__filename, "bewegt", bm, "gtx", "karte2.x.a#1,karte2.x.b#1,karte2.y.c#1,karte2.x.d#1", "--kopf", C, "--spiel", sp, "--punkte", spP, ...mehr], { encoding: "utf8", env: { ...process.env, ...env }, windowsHide: true }); return { out: String(r.stdout || "").trim(), exit: r.status, err: String(r.stderr || "").trim() }; };
+    const bJ = bewegtR({ RUNDE_MUTANTE: "" }), bM = bewegtR({ RUNDE_MUTANTE: "bewegt-aus" });
+    // DAS ALTE MAIN: die Runde vorher stand am B (--vorher B) — der Diff B ↔ C fasst gesetz/x.js nicht an, x.a ruht nun; ein unbekanntes
+    // altes main ist ROT (Exit 1), nie still der Diff je Urteils-Kopf
+    const bV = bewegtR({ RUNDE_MUTANTE: "" }, "--vorher", Bk), bX = bewegtR({ RUNDE_MUTANTE: "" }, "--vorher", "e".repeat(40));
+    // das alte main ohne ein einziges Urteil in der Messung (der Sandkasten von landung n): jede Station ohne Urteil, Exit 0
+    fs.renameSync(path.join(bm, A.slice(0, 8) + "-gtx.json"), path.join(bm, A.slice(0, 8) + "-gtx.weg"));
+    const bL = bewegtR({ RUNDE_MUTANTE: "" }, "--vorher", Bk);
+    const okB = bJ.exit === 0 && bJ.out === "karte2.x.a#1,karte2.y.c#1,karte2.x.d#1" && bM.out === "karte2.x.d#1" && bV.exit === 0 && bV.out === "karte2.y.c#1,karte2.x.d#1" && bX.exit === 1 &&
+        bL.exit === 0 && bL.out === "karte2.x.a#1,karte2.x.b#1,karte2.y.c#1,karte2.x.d#1";
+    console.log((okB ? "GRÜN" : "ROT") + " BEWEGT: „" + bJ.out + "“ (Soll karte2.x.a#1,karte2.y.c#1,karte2.x.d#1 — x.b ruht; " + bJ.err.split("\n").pop() + ") · Mutante ohne Diff und k2: „" + bM.out + "“ (Soll karte2.x.d#1)" +
+        " · --vorher B: „" + bV.out + "“ (Soll karte2.y.c#1,karte2.x.d#1 — x.a ruht) · unbekanntes altes main Exit " + bX.exit + " (Soll 1) · ohne Urteil mit altem main Exit " + bL.exit + " „" + bL.out + "“ (Soll 0, alle vier)");
     fs.rmSync(tmp, { recursive: true, force: true });
-    process.exit(ok && okF && okZ && ok2 && okS ? 0 : 1);
+    process.exit(ok && okF && okZ && ok2 && okS && okB ? 0 : 1);
 } else {
     console.log("runde.cjs lies|anlegen|stand|durch|weiter|alarm|reihe|offen|faelle|paare|bestand|selbsttest — siehe Kopf der Datei");
     process.exit(2);
