@@ -894,7 +894,6 @@ class AnazhRealm_siedlung_wege {
             this._trittTag = tag;
             this._trittErholen();
         }
-        this._trittGangMalen(); // der Gang der Leute, der sich seit dem letzten Takt änderte (`_trittGang`)
         this._lavaTakt(jetzt); // die Glut der Lava im Boden folgt der Welt-Zeit (`_lavaTakt`)
         const hydroN = this._flussKarteStand();
         for (const stufe of wk.stufen) {
@@ -1691,16 +1690,14 @@ class AnazhRealm_siedlung_wege {
         const schwach = this._trittSchwach || (this._trittSchwach = new Map());
         const key = i + "," + j;
         const jetzt = this._trittJetzt();
-        // der Stand trägt die EIGENEN Tritte (Spieler, Tier, Rad); der Gang der Bewohner ist das Gedächtnis ihres Tags
-        // (`_trittGewohnt`) — er reist nie im Stand, er folgt aus ihren Wegen. Gezeichnet wird die Summe.
-        const n = Math.round((this._trittEigen(key) + last) * T.standN) / T.standN;
+        const n = Math.round((this._trittZahl(x, z) + last) * T.standN) / T.standN;
         const zeile = [n, Math.floor(jetzt * T.standT) / T.standT];
-        if (AnazhRealm._trittStufe(n) > 0) {
+        const stufe = AnazhRealm._trittStufe(n);
+        if (stufe > 0) {
             F[key] = zeile;
             this._trittSchrieb = (this._trittSchrieb || 0) + 1;
             schwach.delete(key);
         } else schwach.set(key, zeile);
-        const stufe = AnazhRealm._trittStufe(n + this._trittGewohnt(key));
         if (!(stufe > 0)) return;
         // DER ERSTE PFAD ZENTRIERT DIE KARTE SOFORT (wie die erste Krone und die erste Siedlung): der Umzug malt jede Zelle des
         // Stands (`_wegeStufeMalen` samt den Tritten, `trittGemalt`), diese eingeschlossen. Bis hier fiel der Tritt vor dem ersten
@@ -1730,193 +1727,10 @@ class AnazhRealm_siedlung_wege {
     _trittZahl(x, z) {
         const T = AnazhRealm.TRITT;
         const key = Math.floor(x / T.zelleM) + "," + Math.floor(z / T.zelleM);
-        return this._trittEigen(key) + this._trittGewohnt(key);
-    }
-    // die eigenen Tritte der Zelle `key` (der Stand, darunter das flüchtige Gedächtnis), erholt auf die Uhr von heute
-    _trittEigen(key) {
-        const T = AnazhRealm.TRITT;
         const wm = this.state.worldMeta;
         const alt = (wm && wm.tritt && wm.tritt[key]) || (this._trittSchwach && this._trittSchwach.get(key));
         const n = alt ? alt[0] * Math.exp(-(this._trittJetzt() - alt[1]) / T.erholTage) : 0;
         return n >= T.vergessen ? n : 0;
-    }
-
-    // DAS GEDÄCHTNIS DES GANGS (same.gedaechtnis.pfad#2, Szene „Dorf, Augenhöhe“: der Boden ohne Weg, ohne Trittspur, ohne
-    // Übergang Gras ↔ Erde): ein Ort ist älter als der Tag, an dem der Spieler ihn betritt — seine Leute gingen ihre Wege schon
-    // vorher. Je Bewohner trägt der Tag seiner Kette (koerper `tagesKette`, `_bewohnerKette`: die Pfade, die sein Leib geht,
-    // `_bewohnerPfadM`) die Zellen, die er betritt — je Gang eine Zählung je Zelle, wie der Schritt (`_tritt`) sie zählt. Über die
-    // Uhr integriert (dieselbe Erholung n · e^(−Δt/erholTage)) trägt ein Weg, der k-mal am Tag gegangen wird, im Gleichgewicht
-    // k · erholTage · (1 − e^(−gedaechtnisTage/erholTage)) Tritte: wer einmal am Tag zu seinem Werk geht und heim, tritt 2 Gänge
-    // (38 Tritte, Stufe 6/8: ein Pfad), ein einzelner Gang bleibt Wiese (19 Tritte, unter dem Pfad) — die Wege entstehen, wo Ziele
-    // sie ziehen, und vereinen sich, wo viele gehen. Der Tag ist der trockene des Gesunden (Regen und Krankheit ändern den Tag,
-    // nie das Gedächtnis der Wege): kommt ein anderer, gilt der letzte trockene. Kosten an der Änderung: ein Bewohner trägt seine
-    // Zellen (`b.gangZellen`), der Ort ihre Summe (`S.gangRoh`: "i,j" → [Gänge je Tag, i, j]) — ein neuer Tag rechnet nur seine
-    // Differenz und malt nur die Zellen, deren Stufe sich änderte (`_trittGangMalen`). Bis hier trug der Boden eines Orts nur, was
-    // in der Sitzung gegangen wurde: das Dorf stand in Stempel-Erde, sein Platz ohne einen Pfad.
-    // DER ZUG DES PFADS (Helbing, Keltsch, Molnár 1997, Nature 388:47, „Modelling the evolution of human trail systems“): wer
-    // geht, tritt auf den getretenen Boden in seiner Nähe — der Pfad zieht mit exp(−|r − r_α|/σ), σ die Sicht des Pfads; erst
-    // dieser Zug bündelt die Geraden vieler Ziele zu WENIGEN Pfaden mit Wiese dazwischen (ohne ihn: ein Fächer je Tür, jede Gerade
-    // ihr eigener Streifen). Der Boden trägt den Fixpunkt (`S.gang`, `_trittGangBuendel`): jeder Gang tritt an jeder Probe quer zu
-    // seiner Richtung (± `zugReichM`) die Zelle, deren Gänge × exp(−|d|/`zugM`) am größten sind (die eigene Linie vor gleichem
-    // Gewicht), bis kein Gang mehr wechselt — 60 Tage Zug, deterministisch und ohne Reihenfolge (der Reload trägt denselben
-    // Boden). σ nennt das Paper nicht als Zahl (es passt sie an Videos an): 1 m, die Sicht über eine Leibesbreite neben die
-    // eigene Linie. Gemessen am Dorf (Messort dorf, 51 Leute, 246 Gänge, Werkbank 1.12.): roh 2 053 Pfad-Zellen binnen 40 m, nach
-    // dem Zug 1 141 — der Hauptweg 1–2 Zellen breit statt 5, Fixpunkt nach 11 Runden. Kosten an der Änderung: das Werk rechnet
-    // unter der EINEN Frist der Bau-Arbeit (`_bewohnerWerkTakt`), bis dahin trägt der Boden den letzten Fixpunkt.
-    static _trittGangFaktor() {
-        const T = AnazhRealm.TRITT;
-        return T.erholTage * (1 - Math.exp(-T.gedaechtnisTage / T.erholTage));
-    }
-    // die Tritte des Gangs der Leute an der Zelle `key` (Summe über die Orte im Register)
-    _trittGewohnt(key) {
-        const B = this._bewohnerSiedlungen;
-        if (!B || !B.size) return 0;
-        let k = 0;
-        for (const S of B.values()) {
-            const z = S.gang && S.gangListe === S.liste && S.gang.get(key);
-            if (z) k += z[0];
-        }
-        return k * AnazhRealm._trittGangFaktor();
-    }
-    // Das rohe Feld des Orts folgt seiner Liste: eine neue Liste (der Ort plante neu) trägt die Zellen ihrer Leute neu; der Boden
-    // (`S.gang`) hält den letzten Fixpunkt, bis das Werk des Zugs den neuen trägt
-    _trittGangFeld(S) {
-        if (S.gangRoh && S.gangListe === S.liste) return S.gangRoh;
-        [S.gangRoh, S.gangListe] = [new Map(), S.liste];
-        if (!S.gang) S.gang = new Map();
-        for (const b of S.liste || AnazhRealm.STAND_LEER)
-            if (b && b.gangZellen) this._trittGangZaehlen(S.gangRoh, b.gangZellen, 1);
-        S.gangWerk = this._trittGangBuendel(S);
-        return S.gangRoh;
-    }
-    _trittGangZaehlen(G, zellen, vz) {
-        for (const [key, c] of zellen) {
-            const z = G.get(key);
-            const v = (z ? z[0] : 0) + vz * c[0];
-            if (v > 1e-9) G.set(key, [v, c[1], c[2]]);
-            else G.delete(key);
-        }
-    }
-    // Die Proben eines Gangs `w` ({ a, pts }): je halbe Zelle der Punkt und die Normale seiner Strecke — `jede(x, z, nx, nz)`
-    static _trittGangProben(w, jede) {
-        const Z = AnazhRealm.TRITT.zelleM / 2;
-        for (let k = 0, p = w.a; k < w.pts.length; p = w.pts[k++]) {
-            const q = w.pts[k];
-            const L = Math.hypot(q.x - p.x, q.z - p.z);
-            const n = Math.max(1, Math.ceil(L / Z));
-            const [nx, nz] = L > 0 ? [-(q.z - p.z) / L, (q.x - p.x) / L] : [0, 0];
-            for (let s = k ? 1 : 0; s <= n; s++) jede(p.x + ((q.x - p.x) * s) / n, p.z + ((q.z - p.z) * s) / n, nx, nz);
-        }
-    }
-    // DAS WERK DES ZUGS (Lehre 14: im Takt-Planer, ein Gang je Schritt): vom rohen Feld zum Fixpunkt — je Runde tritt jeder Gang die
-    // stärkste Zelle quer zu sich (`_trittGangProben`, die eigene Linie zuerst), bis eine Runde das Feld der vorigen trägt (oder
-    // `zugRunden`); dann trägt der Boden das neue Feld, offen sind die Zellen, deren Zahl wechselte (`_trittGangMalen`).
-    // Zahl-Schlüssel ((i + 2^20) · 2^21 + j + 2^20, ± 512 km) — die Zeichen-Schlüssel nur am Ende
-    *_trittGangBuendel(S) {
-        const T = AnazhRealm.TRITT;
-        const [Z, O, M] = [T.zelleM, 2 ** 20, 2 ** 21];
-        const zahl = (x, z) => (Math.floor(x / Z) + O) * M + Math.floor(z / Z) + O;
-        const quer = [0];
-        for (let d = Z / 2; d <= T.zugReichM + 1e-9; d += Z / 2) quer.push(d, -d);
-        const gewicht = quer.map((d) => Math.exp(-Math.abs(d) / T.zugM));
-        let G = new Map();
-        for (const c of S.gangRoh.values()) G.set((c[1] + O) * M + c[2] + O, c[0]);
-        const gaenge = [];
-        for (const b of S.liste || AnazhRealm.STAND_LEER) if (b && b.gangPfade) gaenge.push(...b.gangPfade);
-        const zellen = new Set();
-        for (let runde = 0; runde < T.zugRunden; runde++) {
-            const N = new Map();
-            const Gv = G;
-            for (const w of gaenge) {
-                zellen.clear();
-                AnazhRealm._trittGangProben(w, (x, z, nx, nz) => {
-                    let [beste, g] = [0, -1];
-                    for (let q = 0; q < quer.length; q++) {
-                        const k = zahl(x + nx * quer[q], z + nz * quer[q]);
-                        const v = (Gv.get(k) || 0) * gewicht[q];
-                        if (v > g) [beste, g] = [k, v];
-                    }
-                    zellen.add(beste);
-                });
-                for (const k of zellen) N.set(k, (N.get(k) || 0) + 1);
-                yield;
-            }
-            G = N;
-            if (N.size === Gv.size && [...N].every(([k, v]) => Gv.get(k) === v)) break;
-        }
-        const offen = this._trittGangOffen || (this._trittGangOffen = new Set());
-        const [alt, neu] = [S.gang || new Map(), new Map()];
-        for (const [k, v] of G) {
-            const [i, j] = [Math.floor(k / M) - O, (k % M) - O];
-            const key = i + "," + j;
-            neu.set(key, [v, i, j]);
-            const a = alt.get(key);
-            if (!a || a[0] !== v) offen.add(key);
-        }
-        for (const key of alt.keys()) if (!neu.has(key)) offen.add(key);
-        S.gang = neu;
-    }
-    // Der Tag des Bewohners `b` geht ins Gedächtnis seines Orts: `pfade` die Wege seiner Kette ({ m, pts, a } — `_bewohnerPfadM`)
-    _trittGang(b, pfade) {
-        const S = b && b.sied;
-        if (!S || !Array.isArray(pfade)) return;
-        const T = AnazhRealm.TRITT;
-        const neu = new Map();
-        const gaenge = [];
-        for (const w of pfade) {
-            if (!w || !w.pts || !Number.isFinite(w.m) || !w.a) continue;
-            gaenge.push(w);
-            const zellen = new Set();
-            AnazhRealm._trittGangProben(w, (x, z) =>
-                zellen.add(Math.floor(x / T.zelleM) + "," + Math.floor(z / T.zelleM))
-            );
-            for (const key of zellen) {
-                const c = neu.get(key);
-                if (c) c[0]++;
-                else neu.set(key, [1, ...key.split(",").map(Number)]);
-            }
-        }
-        const alt = b.gangZellen;
-        b.gangPfade = gaenge; // die Gänge selbst (Verweise auf die gemerkten Pfade) — das Werk des Zugs liest ihre Proben
-        if (alt && alt.size === neu.size && [...neu].every(([key, c]) => alt.has(key) && alt.get(key)[0] === c[0]))
-            return;
-        const G = this._trittGangFeld(S);
-        if (alt) this._trittGangZaehlen(G, alt, -1);
-        this._trittGangZaehlen(G, neu, 1);
-        b.gangZellen = neu;
-        S.gangWerk = this._trittGangBuendel(S);
-    }
-    // Die Zellen, deren Gang sich änderte (`_trittGangOffen`), malt die Nah-Stufe in ihrer Stufe von heute: was stieg, malt seine
-    // Form dazu; was fiel, malt sein Kasten neu (`_wegeStufeMalen` mit `kasten`); die Wiese darüber wächst neu — ein Kasten je Takt.
-    _trittGangMalen() {
-        const offen = this._trittGangOffen;
-        const wk = this.state.wegeKarte;
-        const nah = wk && wk.stufen[0];
-        if (!offen || !offen.size || !nah || !nah.zentriert) return;
-        const T = AnazhRealm.TRITT;
-        const h = nah.S.fensterM / 2;
-        const kasten = (K, x, z) =>
-            K ? [Math.min(K[0], x), Math.min(K[1], z), Math.max(K[2], x), Math.max(K[3], z)] : [x, z, x, z];
-        let [fiel, wiese] = [null, null];
-        for (const key of offen) {
-            const [i, j] = key.split(",").map(Number);
-            const [x, z] = [(i + 0.5) * T.zelleM, (j + 0.5) * T.zelleM];
-            if (Math.abs(x - nah.mitteX) > h || Math.abs(z - nah.mitteZ) > h) continue;
-            const st = AnazhRealm._trittStufe(this._trittEigen(key) + this._trittGewohnt(key));
-            const war = wk.trittGemalt.get(key) || 0;
-            if (st === war) continue;
-            if (st > war) {
-                this._wegeKarteMale(nah, this._trittForm(i, j, st));
-                nah.trittHoch = true;
-            } else fiel = kasten(fiel, x, z);
-            if (st > 0) wk.trittGemalt.set(key, st);
-            else wk.trittGemalt.delete(key);
-            wiese = kasten(wiese, x, z);
-        }
-        offen.clear();
-        const r = T.halbM + T.randM;
-        if (fiel) this._wegeStufeMalen(nah, null, null, { x0: fiel[0] - r, z0: fiel[1] - r, x1: fiel[2] + r, z1: fiel[3] + r }); // prettier-ignore
-        if (wiese) this._nahWieseNeuIn(wiese[0] - r, wiese[1] - r, wiese[2] + r, wiese[3] + r, true);
     }
     // DIE DURCHFAHRTEN an (x, z) (fahrzeug-medium-2): das Feld zählt in Tritten des Fußes, das Rad trägt `TRITT.rad` je Durchfahrt
     // (`_fahrRad`) — die Rinne liest die Zahl der Räder, die vor ihm gruben, ein Fuß zählt ein `TRITT.rad`-tel. Leser: `_fahrRad`
@@ -1958,15 +1772,18 @@ class AnazhRealm_siedlung_wege {
         const wm = this.state.worldMeta;
         const wk = this.state.wegeKarte;
         if (!streifen) wk.trittGemalt.clear();
+        if (!wm || !wm.tritt) return;
         const T = AnazhRealm.TRITT;
+        const jetzt = this._trittJetzt();
         const h = stufe.S.fensterM / 2;
         const drin = (x, z, mx, mz) => Math.abs(x - mx) <= h && Math.abs(z - mz) <= h;
-        // die Zelle in ihrer Stufe von heute: die eigenen Tritte samt dem Gang der Leute (`_trittGewohnt`)
-        const male = (key, i, j) => {
+        for (const key in wm.tritt) {
+            const [n, t] = wm.tritt[key];
+            const st = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage));
+            if (!(st > 0)) continue;
+            const [i, j] = key.split(",").map(Number);
             const [x, z] = [(i + 0.5) * T.zelleM, (j + 0.5) * T.zelleM];
-            if (!drin(x, z, stufe.mitteX, stufe.mitteZ)) return;
-            const st = AnazhRealm._trittStufe(this._trittEigen(key) + this._trittGewohnt(key));
-            if (!(st > 0)) return;
+            if (!drin(x, z, stufe.mitteX, stufe.mitteZ)) continue;
             const form = this._trittForm(i, j, st);
             if (!streifen || !drin(x, z, war[0], war[1])) {
                 this._wegeKarteMale(stufe, form);
@@ -1975,15 +1792,7 @@ class AnazhRealm_siedlung_wege {
                 for (const c of streifen) this._wegeKarteMale(stufe, form, c);
                 wk.trittGemalt.set(key, Math.max(st, wk.trittGemalt.get(key) || 0));
             }
-        };
-        if (wm && wm.tritt)
-            for (const key in wm.tritt) {
-                const [i, j] = key.split(",").map(Number);
-                male(key, i, j);
-            }
-        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : AnazhRealm.STAND_LEER)
-            if (S.gang && S.gangListe === S.liste)
-                for (const [key, c] of S.gang) if (!(wm && wm.tritt && wm.tritt[key])) male(key, c[1], c[2]);
+        }
     }
     // DIE ERHOLUNG (je Welt-Tag, `_tickWegeKarte`): eine Zelle, deren Stufe fiel, wächst zu — die Nah-Stufe malt neu, Wiese und
     // Nah-Streu wachsen über ihr nach; eine Zelle unter dem Pfad fällt aus dem Stand in das flüchtige Gedächtnis (ihre Zahl ist eine
@@ -2003,9 +1812,7 @@ class AnazhRealm_siedlung_wege {
                 delete wm.tritt[key];
                 this._trittSchrieb = (this._trittSchrieb || 0) + 1;
             }
-            // gezeichnet ist die Summe mit dem Gang der Leute (`_trittGewohnt`): auf ihrem Weg wächst der eigene Pfad nie zu Wiese
-            const sicht = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage) + this._trittGewohnt(key));
-            if (sicht >= (wk.trittGemalt.get(key) || 0)) continue;
+            if (st >= (wk.trittGemalt.get(key) || 0)) continue;
             neu = true;
             wk.trittOffen.add(key);
         }
@@ -2982,16 +2789,13 @@ class AnazhRealm_siedlung_wege {
         // Der PLATZ (Anger/Markt) — ein gedrehtes Rechteck im Belag seines Gesetzes (fachwerk `platzBelag`: Erde, oder Pflaster
         // ab dem Markt seiner Zeit); ein Gras-Anger bleibt Wiese: er malt keinen Boden-Kanal (`kanal` −1), und die Natur-Wand
         // hält sein Inneres frei wie das Gesetzbuch des Dorfs (fachwerk-core: kein Baum tiefer als 1 m im Anger, `sperr` −1
-        // statt des Stamm-Rands). DIE ERDE DES UNGEPFLASTERTEN PLATZES IST GETRETEN (Belag „weg“): getreten hat sie der Gang seiner
-        // Leute (`_trittGewohnt`, das Gedächtnis des Gangs) — der Platz malt sie nicht als Stempel, sondern trägt die Wiese wie der
-        // Anger, und die Wege über ihn treten sie, wo die Ziele sie ziehen (zur Gasse, zum Brunnen, zur Tür). Bis hier lag der
-        // Platz des Dorfs als EIN Rechteck Erde voller Stärke (Kopf 1, bild:dorf@0,5: die verwaschene braune Fläche ohne Weg).
+        // statt des Stamm-Rands).
         const pz = plan.platz;
         if (pz && Number.isFinite(pz.cx) && Number.isFinite(pz.ex)) {
             const wx = origin.x + pz.cx;
             const wz = origin.z + pz.cz;
             const pb = FC.platzBelag(plan);
-            const anger = pb === "gras" || pb === "weg";
+            const anger = pb === "gras";
             const PB = anger ? null : belagVon(pb, "der Platz");
             if (this._landAt(wx, wz, 0.2))
                 form({
@@ -3810,10 +3614,6 @@ AnazhRealm.TRITT = Object.freeze({
     standN: 8,
     standT: 24,
     rad: 4.5,
-    gedaechtnisTage: 60, // DAS GEDÄCHTNIS DES GANGS (`_trittGewohnt`): so viele Tage Gang trägt der Boden eines Orts — drei Erholungen, 95 %
-    zugM: 1, // DER ZUG DES PFADS (`_trittGangBuendel`, Helbing 1997): die Sicht σ des Pfads, exp(−|d|/σ)
-    zugReichM: 2, // so weit quer zu seiner Linie tritt ein Gang auf den Pfad (2σ: dahinter zieht er unter e^−2)
-    zugRunden: 16, // die Decke der Runden bis zum Fixpunkt (Dorf: 11)
 });
 AnazhRealm.WEGE_KARTE = Object.freeze({
     stufen: Object.freeze([

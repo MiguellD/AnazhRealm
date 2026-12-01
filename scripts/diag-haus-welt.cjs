@@ -109,6 +109,7 @@ const BILD = process.argv.includes("--bild");
 //       der Selbsttest war blind, z397)
 //   zugreload: W9: die Wiederkehr nach dem Reload reiht die offenen Slots nicht ein
 //   verblassen: W9: das Verblassen nimmt nur den Eintrag
+//   kippteil: W10: das gekippte Teil steht als Welt-AABB seines gedrehten Rechtecks (das Kreuz der Windmühle, der Stand vor wuerfel-1)
 //   schacht: W10: das Gesetzbuch trägt das Maß des Schachts nicht (`dims.stairX0/X1/Z0` — ein Kommentar mitten in der Zeile
 //       schluckte die Schlüssel, raum-funktion), der Gang um den Lauf zielte ins NaN
 const DEFEKTE = require("../spec/haus-welt/defekte.json").defekte;
@@ -611,6 +612,35 @@ async function proben(phasen) {
         // DER SCHACHT TRÄGT SEIN MASS (raum-funktion): der Gang um den Lauf liest `dims.stairX0/X1/Z0` des Gesetzbuchs — fehlt
         // eines, zielte er ins NaN und meldete „0,12 m neben“ am Dachboden (ein Kommentar schluckte die Schlüssel der Zeile)
         g.schacht = fls.length ? ["stairX0", "stairX1", "stairZ0"].filter((k) => !Number.isFinite(dm[k])) : [];
+        // DER TÄTER BEIM NAMEN (wuerfel-1 W10): wo der Leib steht (haus-lokal) und woran — jede Box jedes Bauwerks, die seine
+        // Kapsel als Wand berührt (Oberkante über der Stufe-hoch-Linie, die Regel des Kapsel-Lösers), und was ihn trägt
+        const taeter = (w) => {
+            const [x, z, fy] = [pm.position.x, pm.position.z, pm.position.y - FUSS];
+            const rW = (A.PLAYER_WALL_RADIUS || 0.35) + 0.02;
+            const q = lokal(e, x, z);
+            const ql = lokal(e, w.x, w.z);
+            const an = [];
+            for (const a of s.architectures || []) {
+                if (!a || !a.blockerAABBs || !a.position) continue;
+                if (Math.hypot(a.position.x - x, a.position.z - z) > 60 + (a._blockerReach || 0)) continue;
+                a.blockerAABBs.forEach((b, i) => {
+                    if (!(b.topY > fy + A.PLAYER_STEP_UP && b.botY < fy + 2 * FUSS)) return;
+                    if (r._boxAbstand2(b, x, z) > rW * rW) return;
+                    const m = lokal(e, b.obb ? b.obb.cx : (b.minX + b.maxX) / 2, b.obb ? b.obb.cz : (b.minZ + b.maxZ) / 2);
+                    const al = a === e ? null : lokal(e, a.position.x, a.position.z);
+                    an.push(
+                        `${al ? `${a.type}#${a.id} (@${al.x.toFixed(2)}/${al.z.toFixed(2)}, Gier ${Math.round(((a.rotationY || 0) * 180) / Math.PI)}°, Welt-AABB ${(b.maxX - b.minX).toFixed(1)}×${(b.maxZ - b.minZ).toFixed(1)} m) ` : ""}Box ${i} @${m.x.toFixed(2)}/${m.z.toFixed(2)} ` +
+                            `${(b.botY - base).toFixed(2)}–${(b.topY - base).toFixed(2)} m` +
+                            (b.obb ? ` ${(2 * b.obb.hx).toFixed(2)}×${(2 * b.obb.hz).toFixed(2)}` : "")
+                    );
+                });
+            }
+            const tr = Number.isFinite(s._kapselTraegerY) ? (s._kapselTraegerY - base).toFixed(2) : "keiner";
+            return (
+                `Leib @${q.x.toFixed(2)}/${q.z.toFixed(2)} → Ziel @${ql.x.toFixed(2)}/${ql.z.toFixed(2)}, Träger ${tr}` +
+                `${s._kapselStruktur ? " (Bau)" : ""}, Wand ${an.length ? an.slice(0, 4).join(" · ") : "keine"}`
+            );
+        };
         const ziel = (name, lx, lz, soll) => {
             const w = welt(e, lx, lz);
             let kl = 0;
@@ -640,7 +670,7 @@ async function proben(phasen) {
             // wer nie in eine Wand drückt, klettert nie
             if (rest > 0.4 || Math.abs(fuss - soll) > 0.35 || kl)
                 g.fehlt.push(
-                    `${name} ${rest.toFixed(2)} m neben, Fuß ${fuss.toFixed(2)}/${soll.toFixed(2)}, ${kl} Schritte geklettert`
+                    `${name} ${rest.toFixed(2)} m neben, Fuß ${fuss.toFixed(2)}/${soll.toFixed(2)}, ${kl} Schritte geklettert — ${taeter(w)}`
                 );
             [g.x, g.z] = [lx, lz];
         };
@@ -1186,6 +1216,31 @@ async function proben(phasen) {
     // W7 BAU IM BAU: Grundriss (Raster 5 × 5) und Tür-Vorplatz (1,2 m vor der Front, 3 × 2) jedes Dorf-Hauses gegen die
     // Boxen jedes Baus, der vor dem Dorf stand und nicht weicht (Natur und Würfe des Felds weichen, `_weichtDemBau`; das Haus
     // räumt sie) — eine Box zählt über dem Boden des Hauses (+ Stufe)
+    // W10 DAS GEKIPPTE TEIL STEHT IN SEINEM RAHMEN (wuerfel-1): jedes feste Teil jedes Bauplans, das um eine waagrechte Achse dreht
+    // (das Kreuz der Windmühle), trägt in jeder Gier seines Werks (15°-Schritte) die Fläche, die es in dessen Rahmen deckt — nie die
+    // Welt-AABB des gedrehten Rechtecks (`_blockerComputePartAABB`). Bis hier stand das Kreuz der Bockwindmühle mit der Gier des
+    // Winds (208°) als 9,1 × 17,0-m-Kasten 13 m von ihr im Haus der Renaissance, und der Spielgang stand an seiner Treppe.
+    if (P.has("haus")) {
+        const kipp = (o.kipp = { teile: 0, bruch: [] });
+        const flaeche = (b) => (b.obb ? 4 * b.obb.hx * b.obb.hz : (b.maxX - b.minX) * (b.maxZ - b.minZ));
+        for (const [typ, bp] of Object.entries(s.blueprints || {}))
+            (bp && Array.isArray(bp.parts) ? bp.parts : []).forEach((part, i) => {
+                const rot = part && part.rotation;
+                if (!rot || (!rot.x && !rot.z) || !r._isPartSolid(part)) return;
+                const ent = (g) => ({ type: typ, position: { x: 0, y: 0.5, z: 0 }, rotationY: (g * Math.PI) / 180, scale: 1 });
+                const b0 = r._blockerComputePartAABB(ent(0), part);
+                if (!b0) return;
+                kipp.teile++;
+                const a0 = flaeche(b0);
+                for (let g = 15; g < 360; g += 15) {
+                    const a = flaeche(r._blockerComputePartAABB(ent(g), part));
+                    if (a > a0 * 1.001 + 1e-6) {
+                        kipp.bruch.push({ q: a / a0, t: `${typ} Teil ${i} @${g}°: ${a.toFixed(1)} statt ${a0.toFixed(1)} m²` });
+                        break;
+                    }
+                }
+            });
+    }
     if (P.has("haus")) {
         wartet("Phase haus");
         const STEP = A.PLAYER_STEP_UP;
@@ -2135,6 +2190,16 @@ function urteil(o) {
             f.push(
                 `W10 Schacht ohne Maß: ${schacht.map((h) => h.typ + " trägt dims." + h.gang.schacht.join("/") + " nicht").join(" · ")}`
             );
+        if (!(o.kipp && o.kipp.teile >= 1))
+            f.push("W10 Kippteil blind: kein gekipptes festes Teil in den Bauplänen (das Kreuz der Windmühle fehlt)");
+        else if (o.kipp.bruch.length)
+            f.push(
+                `W10 Kippteil: ${o.kipp.bruch.length} von ${o.kipp.teile} gekippten Teilen stehen breiter als im Rahmen ihres Werks — ${o.kipp.bruch
+                    .sort((a, b) => b.q - a.q)
+                    .slice(0, 3)
+                    .map((b) => b.t)
+                    .join(" · ")}`
+            );
         const zu = gang.filter((h) => h.gang.fehlt.length);
         if (zu.length)
             f.push(
@@ -2446,7 +2511,8 @@ function zeile(o) {
         `${hs.filter((h) => h.start).length}/${o.startDorf ? o.startDorf.slots : "–"} · ` +
         (hs.length
             ? `Gier ${je("gierGrad")}° · W1 Vorplatz über der Diele ${je("vorplatzUeberM")} m · W2 Diele ${je("dieleCm")} cm · ` +
-              `W4c Überstand ${je("grundrissUeberM")} m · W5 Optik ${je("optikProzent")} % · `
+              `W4c Überstand ${je("grundrissUeberM")} m · W5 Optik ${je("optikProzent")} % · ` +
+              `W10 Kippteile ${o.kipp ? o.kipp.teile - o.kipp.bruch.length + "/" + o.kipp.teile : "–"} im Rahmen · `
             : "") +
         JSON.stringify(
             {
