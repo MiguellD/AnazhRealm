@@ -4163,9 +4163,15 @@
         // Strauch-Teppich und Boden lesen; der Faden zieht es aus derselben Saat). LICHTUNG: unter `lichtung[0]` wird kein Baum
         // geboren, bis `lichtung[1]` wächst die Geburt an (Wiesen und Blößen als Klasse des Gesetzes, nie ein Loch des Zufalls).
         // SCHLUSS: der Mindestabstand zweier Kronen (Dach und Schichten) ist pack × (Ti + Tj) × min(ci, cj), c = 1 bis
-        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander, die Stammzahl folgt dem
-        // Standort wie in der Ertragstafel (BWI 4). Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei
-        // jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
+        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander. DER MANTEL (Kopf 22, der
+        // Waldrand Kiefer): der Saum der Lichtung bleibt offen (die Geburt unter 0,9: Einzelbäume, frei gewachsen), wo der Wald
+        // voll geboren wird, schließt er binnen `schluss` — der Rand eines Bestands ist sein geschlossener Mantel, Stamm an Stamm
+        // (Merfeld, dichte.1 anker 022; die Breite GEWÄHLT: an der Mess-Wiese rund 10 m). Bis Kopf 22 schloss der Bestand im Band
+        // 0,15–0,6 (an der Mess-Wiese 23 m hinter der vollen Geburt): der Rand war doppelt gedünnt, Himmel zwischen den Kronen.
+        // Gemessen am Wirt des Gesetzes (Mess-Wiese, 200 m um die Kamera): Rand-Zone Stand −0,1–0,35 Nachbar-Abstand Median
+        // 5,4 → 3,5 m, p90 9,0 → 5,9 m; 661 → 829 Stämme, das Innere (Stand ≥ 0,6) gleich; der Ring der Wiese 0,044 → 0,096
+        // (≤ 0,12). Das Band der Lichtung selbst (−0,1–0,15) schloss auch den Saum: Ring 0,151, die Wiese fiel (gate:profiband H1).
+        // Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
         // < −0,1 · −0,1–0,15 · 0,15–0,4 · ≥ 0,4): 1 · 61 · 131 · 349 Stämme/ha; Mess-Wiese Kronen-Deckung 0,108 → 0,116 (≤ 0,12).
         // Das Urteil blieb Matérn II (der Tote nahm dem Nachbarn den Stand): flach, Stand 0,5, Dach 107 + Schicht 58 Stämme/ha,
         // Deckung 0,43. Mit der Selbst-Ausdünnung (`forestSteht`, w28-laub-kante; flach, Stand 0,5 / 0,8): Dach 261 / 296 + Schicht
@@ -4186,6 +4192,7 @@
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
             lichtung: [-0.1, 0.15],
+            schluss: [0.1, 0.3],
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
@@ -4200,7 +4207,7 @@
     }
     function forestSchluss(st) {
         const B = FOREST_PACK.bestand;
-        let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
+        let t = (st - B.schluss[0]) / (B.schluss[1] - B.schluss[0]);
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return 1 - (1 - B.min) * t * t * (3 - 2 * t);
     }

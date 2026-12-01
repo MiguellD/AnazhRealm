@@ -5,7 +5,7 @@ Mess-Wiese, `bild:wiese@0.5`, Sommer, Mittag), echte GPU.
 
 | Datei | Quelle |
 |---|---|
-| `referenz-waldrand-merfeld.jpg` | dichte.1, Bestandestyp Waldrand (anker INDEX 022): „Merfeld, Wildpferdebahn, Weg am Waldrand — 2014 — 0454“, Foto Dietmar Rabich, CC BY-SA 4.0, Wikimedia Commons |
+| `referenz-waldrand-merfeld.txt` (die Adresse; das Foto liegt nicht im git, Kopf 22) | dichte.1, Bestandestyp Waldrand (anker INDEX 022): „Merfeld, Wildpferdebahn, Weg am Waldrand — 2014 — 0454“, Foto Dietmar Rabich, CC BY-SA 4.0, Wikimedia Commons |
 | `wiese-vorher.jpg` · `auge-vorher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/145a37d3.md` (Baum von main ff161c95, ohne arten#3), Radeon 890M, GRÜN |
 | `wiese-nachher.jpg` · `auge-nachher.jpg` | GPU-Probe `probe-post/landmarken-9-wip/2ea321d6.md` (Baum von Kopf 17 8edd858d, arten#3), GTX 1050, GRÜN |
 
