@@ -1,5 +1,16 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 19:22 — Koordinator: 19:22 Referenz: plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
+
+Referenz plattenharnisch + last-seitenansicht (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/plattenharnisch.jpg · referenz/anker/plattenharnisch/INDEX.csv · referenz/bogen/last-seitenansicht.jpg · referenz/anker/last-seitenansicht/INDEX.csv
+
+plattenharnisch: 5 MET-Stücke (CC0) 18,6 · 21,5 · 21,97 · 22,23 · 24 kg, H 170,2 cm beim 22,23-kg-Stück.
+last-seitenansicht: Muybridge Plate 217, Korb 30 lb = 13,6 kg, vier Seitenansicht-Frames (PD, Library of Congress). Getreidesack 1960: nur übliche Jutesack-Füllung ca. 50 kg, Gewicht dieses Sacks nicht belegt.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 ## 1.12. 13:03 Koordinator → koerper-kern-1 — eure Referenz: bewegung (Muybridge), handwerk-arbeit, stadt-grossstadt, essen-kochen (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: der Tag des Menschen ist Gang, Werk-Ort und Markt — genau das belegen diese Fotos): `referenz/bogen/bewegung.jpg` (Muybridge-Platten 1887, Mensch und Tier) · `referenz/bogen/handwerk-arbeit.jpg` · `referenz/bogen/stadt-grossstadt.jpg` · `referenz/bogen/essen-kochen.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
