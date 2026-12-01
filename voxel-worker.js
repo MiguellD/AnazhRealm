@@ -1945,8 +1945,7 @@ function forestFbm(px, pz) {
 // Mirror von `_placementStandAt(x, z, "forest")`: der Stand des Bestands (phyto-core FOREST_PACK.bestand) aus derselben Saat.
 function waldStand(x, z) {
     forestFbm(0, 0);
-    const f = fernK().forest.standFreq;
-    return waldRausch.n.noise2D(x * f, z * f);
+    return self.__phytoCore.forestStand(waldRausch.n, x, z);
 }
 
 // Der Schnee des Sommers am Boden (die Waldgrenze, phyto-core `forestWaldgrenze`): gelaende-core `schnee`, Versatz 0 — wie der Wirt.
@@ -2050,18 +2049,17 @@ const STREU_LESER = {
 // DIE SAAT-FELDER EINES CHUNKS (w15-strom-takt): je Probe des n×n-Rasters des Chunks (cx, cz) — derselbe Ort wie `_tickSaat`
 // — die Fläche (`voxelSurfaceY`, NaN ohne), die Feuchte an ihr und ohne sie (der Rückfall der Probe), die Steilheit am Sampler
 // ±2 m (`bodenHoehe`, die Wand der Art) und ±1 m (`_slopeAt` am Boden, die Ökologie der Platzierung) und den Stand des Walds und
-// der Wiese (Mirror `_placementStandAt`: der Rausch am Same + ":forest" / ":meadow", die Frequenz reist im Auftrag). Dieselben
+// der Wiese (Mirror `_placementStandAt`: der Wald das Feld des Bestands `waldStand` = phyto-core `forestStand`, die Wiese der Rausch
+// am Same + ":meadow", ihre Frequenz reist im Auftrag). Dieselben
 // Leser wie die Streu (`STREU_LESER`, Byte-Wand gate:scatter-slice); der Haupt-Faden liest das Feld in `_vegetationSampleSpawn`.
 const SAAT_FELD_K = 7;
 let standRausch = null;
-function placementStand(x, z, art, freq) {
+function wieseStand(x, z, freq) {
     const seed = saatDesFadens();
-    if (!standRausch || standRausch.seed !== seed) standRausch = { seed };
-    const k = art === "meadow" ? ":meadow" : ":forest";
-    const n = standRausch[k] || (standRausch[k] = new SimplexNoise(seed + k));
-    return n.noise2D(x * freq, z * freq);
+    if (!standRausch || standRausch.seed !== seed) standRausch = { seed, n: new SimplexNoise(seed + ":meadow") };
+    return standRausch.n.noise2D(x * freq, z * freq);
 }
-function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
+function saatFeld({ cx, cz, span, n, freqWiese }) {
     const f = new Float64Array(n * n * SAAT_FELD_K);
     const step = span / n;
     const fl = (x, z) => {
@@ -2088,8 +2086,8 @@ function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
             Number.isFinite(yE) && Number.isFinite(yW) && Number.isFinite(yN) && Number.isFinite(yS)
                 ? Math.hypot((yE - yW) / 2, (yS - yN) / 2)
                 : 0;
-        f[o + 5] = placementStand(x, z, "forest", freqWald);
-        f[o + 6] = placementStand(x, z, "meadow", freqWiese);
+        f[o + 5] = waldStand(x, z);
+        f[o + 6] = wieseStand(x, z, freqWiese);
     }
     return f;
 }

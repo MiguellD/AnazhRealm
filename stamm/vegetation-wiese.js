@@ -2796,17 +2796,19 @@ class AnazhRealm_vegetation_wiese {
         );
     }
 
-    // STAND-Klumpung je Zweck (phytogenesis-standDensity): Γ5-Suffix ':forest' für Bäume λ~170 m,
-    // ':meadow' für Unterwuchs λ~40 m. Main-only Deko, seed-gebunden (alle Peers gleich), tag-neutral
-    // (reiner chance-Skalar, diag-arch-tags wacht).
+    // STAND-Klumpung je Zweck (phytogenesis-standDensity): Γ5-Suffix ':forest' für den Bestand — das Feld des Gesetzes
+    // (phyto-core `forestStand`: Landschaft λ ~670 m + Rand λ ~170 m, Kopf 23) —, ':meadow' für Unterwuchs λ~40 m. Main-only
+    // Deko, seed-gebunden (alle Peers gleich), tag-neutral (reiner chance-Skalar, diag-arch-tags wacht).
     _placementStandAt(x, z, purpose) {
-        const P = AnazhRealm.PLACEMENT_DENSITY;
-        const wiese = purpose === "meadow";
-        const n = wiese
-            ? AnazhRealm._saatJe(this, "wiese.stand:meadow", (s) => new SimplexNoise(s + ":meadow"))
-            : AnazhRealm._saatJe(this, "wiese.stand:forest", (s) => new SimplexNoise(s + ":forest"));
-        const freq = wiese ? P.meadowFreq : P.forestFreq;
-        return n.noise2D(x * freq, z * freq);
+        if (purpose === "meadow") {
+            const f = AnazhRealm.PLACEMENT_DENSITY.meadowFreq;
+            return AnazhRealm._saatJe(this, "wiese.stand:meadow", (s) => new SimplexNoise(s + ":meadow")).noise2D(
+                x * f,
+                z * f
+            );
+        }
+        const n = AnazhRealm._saatJe(this, "wiese.stand:forest", (s) => new SimplexNoise(s + ":forest"));
+        return globalThis.__phytoCore.forestStand(n, x, z);
     }
 
     // DIE EINE Quelle für „wo wächst wie viel": dicht wo feucht + flach + niedrig, licht an Steilhang +
@@ -3544,7 +3546,6 @@ AnazhRealm.IRON_BANDS = Object.freeze({
 // mittelwert-nah (Gesamt-Baumzahl bleibt, die Verteilung wird Ökologie). Gelesen von
 // `_placementStandAt` + `_placementDensityFactor` (EINE Quelle für Bäume + Unterwuchs).
 AnazhRealm.PLACEMENT_DENSITY = Object.freeze({
-    forestFreq: 0.006, // λ~170 m Wald-Stand (wie der Baum-Klump-Leser _clumpAt 0.006)
     meadowFreq: 0.025, // λ~40 m Unterwuchs: Dickicht ↔ magere Stelle
     clumpAmp: 1.6, // Stand-Amplitude (mittelwert-neutral um 1)
     clumpLo: 0.25, // offenes Land (Lichtung)
@@ -3594,7 +3595,6 @@ AnazhRealm.FOREST = Object.freeze({
     slopeLo: 0.35, // ≤ so flach (|∇h|) = voller Grund; die AnazhRealm-Boden-Tauglichkeit
     slopeHi: 1.25, // ab so steil = kahle Felswand (kein Baum)
     dryScale: 40, // Höhen-Trockenheit relH/dryScale (Vorlage e/18 → AnazhRealm-Höhen-Skala)
-    standFreq: AnazhRealm.PLACEMENT_DENSITY.forestFreq, // der Stand des Bestands im Faden (`_placementStandAt`, phyto-core bestand)
     // DIE EINE Kronen-Tafel des Pflanz-Gesetzes (T2): phyto-core FOREST_PACK.crown (die gewachsene Krone je Art) unter den
     // Wirts-Namen (FOREST_SPECIES.labToHost, eine Auto-Art des Buchs unter dem Präfix ihrer Art) — kein zweiter Wert hier.
     crown: (() => {

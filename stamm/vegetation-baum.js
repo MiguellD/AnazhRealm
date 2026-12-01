@@ -2696,7 +2696,6 @@ class AnazhRealm_vegetation_baum {
             cz: c.cz,
             span,
             n,
-            freqWald: P.forestFreq,
             freqWiese: P.meadowFreq,
         }).then(
             (msg) => {

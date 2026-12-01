@@ -584,8 +584,45 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     };
     const KR = kernRiesen(PK);
     ok("Bestand: der Riese steht im Kern, nie im Mantel (forestKern)", KR.out.length === 0, KR.out[0] || `Mantel 0 · Kern ${KR.kern} Mammute auf ${(40 * 40 * FOREST.cell * FOREST.cell) / 1e4} ha`);
-    const KRM = kernRiesen(phytoMutante("Riese im Kern", "if (m.promote && forestKern(st)) {", "if (m.promote) {")).out.join(" | ");
+    const KRM = kernRiesen(phytoMutante("Riese im Kern", "if (m.promote && forestKern(st, x, z, ctx.stand)) {", "if (m.promote) {")).out.join(" | ");
     ok("Bestand Selbsttest: die Nische ohne den Kern stellt den Riesen in den Mantel und fällt an planForestCell", /^planForestCell: \d+ Mammute im Mantel/.test(KRM), KRM || "die Mutante blieb grün");
+
+    // DER WALD STEHT IN DER TIEFE (Kopf 23, Koordinator 23:55 „Merfeld ist TIEF, nicht eng"; phyto-core `forestStand`): das Feld
+    // des Bestands auf 4 × 4 km (Raster 10 m, Saat des Fadens) — der Anteil der Waldfläche (Stand ≥ `lichtung[1]`, die volle
+    // Geburt), der ≥ 100 m hinter dem nächsten Rand liegt (Abstands-Transformation), ist ≥ 0,15 (GEWÄHLT; das Feld trägt 0,29,
+    // die eine Oktave λ 170 m bis Kopf 22 trug 0,000, max 90 m: Haine, kein Bestand). Selbsttest: ohne die Landschaft
+    // (`feld.gain` 0, das Feld bis Kopf 22) fällt die Tiefe an forestStand.
+    const SN = fadenScope(["vendor/simplex-noise.js"]).SimplexNoise;
+    const tiefe = (P) => {
+        const n = new SN("anazh-realm-seed:forest");
+        const G = 10, N = 400, B = P.FOREST_PACK.bestand;
+        const d = new Float32Array(N * N);
+        let wald = 0, tief = 0, mx = 0;
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) d[i * N + j] = P.forestStand(n, (j - N / 2) * G, (i - N / 2) * G) >= B.lichtung[1] ? 1e9 : 0;
+        const q = G * Math.SQRT2;
+        const lauf = (i, j, di) => {
+            const k = i * N + j;
+            if (!d[k]) return;
+            let v = d[k];
+            const ii = i - di;
+            if (j - di >= 0 && j - di < N) v = Math.min(v, d[k - di] + G);
+            if (ii >= 0 && ii < N) {
+                v = Math.min(v, d[ii * N + j] + G);
+                if (j > 0) v = Math.min(v, d[ii * N + j - 1] + q);
+                if (j < N - 1) v = Math.min(v, d[ii * N + j + 1] + q);
+            }
+            d[k] = v;
+        };
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) lauf(i, j, 1);
+        for (let i = N - 1; i >= 0; i--) for (let j = N - 1; j >= 0; j--) lauf(i, j, -1);
+        for (let k = 0; k < N * N; k++) if (d[k]) (wald++, (mx = Math.max(mx, d[k] > 1e8 ? 0 : d[k])), d[k] >= 100 && d[k] < 1e8 && tief++);
+        const a = wald ? tief / wald : 0;
+        return { a, mx, wald: wald / N / N, out: a >= 0.15 ? [] : [`forestStand: ${a.toFixed(3)} der Waldfläche ≥ 100 m hinter dem Rand (< 0,15, max ${mx.toFixed(0)} m) — der Wald ist Hain, kein Bestand`] };
+    };
+    const TF = tiefe(PK);
+    ok("Bestand: der Wald steht in der Tiefe, ≥ 100 m hinter dem Rand (forestStand)", TF.out.length === 0, TF.out[0] || `${TF.a.toFixed(3)} der Waldfläche ≥ 100 m hinter dem Rand · max ${TF.mx.toFixed(0)} m · Wald-Anteil ${TF.wald.toFixed(2)}`);
+    const TFM = tiefe(phytoMutante("Wald in der Tiefe", "feld: { freq: 0.0015, gain: 3,", "feld: { freq: 0.0015, gain: 0,")).out.join(" | ");
+    ok("Bestand Selbsttest: ohne die Landschaft (das Feld bis Kopf 22) fällt die Tiefe an forestStand", /^forestStand: 0\.0\d\d der Waldfläche/.test(TFM), TFM || "die Mutante blieb grün");
 }
 
 // ── DIE HÖHENSTUFEN (biome-hoehenstufen) ── die Art folgt der Stufe des Orts (phyto-core `forestStufe`, Band DAV
@@ -645,7 +682,7 @@ const G = self.__gelaendeCore;
 const FP = self.__phytoCore.FOREST_PACK;
 const crown = {};
 for (const [id, r] of Object.entries(FP.crown)) crown[self.__phytoCore.FOREST_SPECIES.labToHost[id] || "baum_" + id] = r;
-const F = { cell: FP.cell, pack: FP.pack, dartsPerCell: 36, slopeLo: 0.35, slopeHi: 1.25, dryScale: 40, standFreq: 0.006, crown };
+const F = { cell: FP.cell, pack: FP.pack, dartsPerCell: 36, slopeLo: 0.35, slopeHi: 1.25, dryScale: 40, crown };
 const L = G.lageAus({ seed: "anazh-realm-seed", baseHeight: 0, waterLevel: -3, ort: null, erbgut: { terme: G.erbgutNormal(undefined), wildnis: 1 }, regionSize: 2048 }, SimplexNoise);
 const state = Object.assign(L, { fern: { forest: F, geboren: 16384 }, orte: [], erdbau: null });
 const fernK = () => state.fern;
@@ -655,7 +692,7 @@ function forestFbm(px, pz) {
     const n = waldRausch.n;
     return (n.noise2D(px, pz) + 1) * 0.5 * 0.65 + (n.noise2D(px * 2.7 + 11.3, pz * 2.7 - 5.9) + 1) * 0.5 * 0.35;
 }
-const waldStand = (x, z) => (forestFbm(0, 0), waldRausch.n.noise2D(x * F.standFreq, z * F.standFreq));
+const waldStand = (x, z) => (forestFbm(0, 0), self.__phytoCore.forestStand(waldRausch.n, x, z));
 const waldSchnee = (x, z, y) => G.schnee(state, y, x, z, 0);
 const waldStufe = (x, z, y) => G.waldStufe(state, y, x, z);
 const waldOrt = (x, z) => self.__phytoCore.forestOrtAbstand(state.orte, x, z);

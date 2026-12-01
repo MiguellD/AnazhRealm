@@ -4159,7 +4159,7 @@
         // Darts (`forestTreeSize`, ihr Boden und ihre Klemme) und jede Schicht des Bestands (`forestSchicht`) stehen darin.
         groesse: [0.55, 1.95],
         // DER BESTAND AUS DEM STANDORT (vegetation.K3 Nacharbeit, w16-wald-innen): der Stand `st` ∈ [−1, 1] ist das EINE Feld
-        // „Wald ↔ Lichtung" des Wirts (`_placementStandAt(…, "forest")`, λ ~170 m, Saat `:forest` — dasselbe, das Streu,
+        // „Wald ↔ Lichtung" des Wirts (`_placementStandAt(…, "forest")` = `forestStand`, Landschaft λ ~670 m + Rand λ ~170 m, Saat `:forest` — dasselbe, das Streu,
         // Strauch-Teppich und Boden lesen; der Faden zieht es aus derselben Saat). LICHTUNG: unter `lichtung[0]` wird kein Baum
         // geboren, bis `lichtung[1]` wächst die Geburt an (Wiesen und Blößen als Klasse des Gesetzes, nie ein Loch des Zufalls).
         // SCHLUSS: der Mindestabstand zweier Kronen (Dach und Schichten) ist pack × (Ti + Tj) × min(ci, cj), c = 1 bis
@@ -4191,15 +4191,34 @@
         // Direktzahlungsverordnung DZV Art. 43, ab der Ackerbau mit dem Gespann endet; GEWÄHLT innerhalb 0,27–0,36), 0,58 die
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
+            feld: { freq: 0.0015, gain: 3, phase: [91.5, 0], rand: { freq: 0.006, amp: 0.5 } },
             lichtung: [-0.1, 0.15],
             schluss: [0.1, 0.3],
             kern: 0.6,
+            kernWeite: 50,
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
             rodung: [0.36, 0.58],
         },
     };
+    // DAS FELD DES BESTANDS (`forestStand`, Kopf 23, der Bestand hinter dem Saum): der Stand `st` ∈ [−1, 1] aus ZWEI Oktaven
+    // desselben Rauschens (Saat `:forest`) — die LANDSCHAFT (`feld.freq`, λ ~670 m, × `gain`) trägt den Waldkörper, der RAND
+    // (`rand.freq` 0,006, λ ~170 m, das Feld bis Kopf 22) zeichnet die Buchten, Haine und Lichtungen in seine Grenze. Ein
+    // Altbestand ist tief: Merfeld steht ≥ 100 m hinter dem Saum geschlossen (Koordinator 23:55, „TIEF, nicht eng"); der
+    // Wald ist ein Körper über der Perkolations-Schwelle, keine Inselflur. Bis Kopf 22 trug EINE Oktave λ 170 m den Stand —
+    // auf 16 km² um die Mess-Wiese lag 0,000 der Waldfläche ≥ 100 m hinter einem Rand (max 90 m): Haine von ~80 m, dahinter
+    // offenes Land, Himmel zwischen den Stämmen. Mit dem Feld 0,287 (max 279 m), der Wald-Anteil 0,40 → 0,47. `gain` 3 hält
+    // den Gradienten am Rand (Median 0,0191 → 0,0165 je m): der Mantel (`schluss`, Kopf 22) bleibt ~24 m breit statt 65 m
+    // (gain 1). `phase` GEWÄHLT: die Mess-Wiese (−280,4 / −1045,6) bleibt der offene Grund vor dem Bestand, ihr Wald trägt
+    // 426 m nach WSW (bild:wiese) und 414 m nach S (bild:waldrand). `n` ist das Rauschen (noise2D), Wirt und Faden reichen es.
+    function forestStand(n, x, z) {
+        const F = FOREST_PACK.bestand.feld;
+        const v =
+            F.gain * n.noise2D(x * F.freq + F.phase[0], z * F.freq + F.phase[1]) +
+            F.rand.amp * n.noise2D(x * F.rand.freq, z * F.rand.freq);
+        return v < -1 ? -1 : v > 1 ? 1 : v;
+    }
     function forestLichtung(st) {
         const B = FOREST_PACK.bestand;
         let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
@@ -4213,8 +4232,19 @@
     // (der Stand steigt 0,0123 je m) 49 m hinter der Geburt — die Höhe eines Riesen. Bis Kopf 23 las die Nische nur die Dichte des
     // Flecks (`sd`, das fbm-Feld der Geburt), nie den Stand: 77 von 101 Mammuten auf 4 km² um die Mess-Wiese standen im Mantel
     // (Stand 0,1–0,6), der Mammut 48 m im Blick der Wiese 32 m hinter der Geburt — die Stange über dem Dach des Rands.
-    function forestKern(st) {
-        return st >= FOREST_PACK.bestand.kern;
+    // DIE WEITE DES KERNS (`kernWeite`, Kopf 23, das Feld des Bestands `forestStand`): der Kern birgt den Riesen RUNDUM — auf dem
+    // Kreis seiner Höhe (50 m, der Mammut der Größe 1,25) steht an acht Punkten Bestand im Kern. Das Feld der Landschaft sättigt
+    // 25–45 m hinter dem Rand (Stand 1): der Stand am Fuß allein hob zwei Mammute (48 und 29 m) 65 m vor die Mess-Wiese, 35 m
+    // hinter den Rand. `stand` ist das Feld des Orts (Wirt und Faden reichen es); ohne Feld urteilt der Stand am Fuß.
+    function forestKern(st, x, z, stand) {
+        const B = FOREST_PACK.bestand;
+        if (!(st >= B.kern)) return false;
+        if (typeof stand !== "function") return true;
+        for (let k = 0; k < 8; k++) {
+            const a = (k * Math.PI) / 4;
+            if (!(stand(x + B.kernWeite * Math.cos(a), z + B.kernWeite * Math.sin(a)) >= B.kern)) return false;
+        }
+        return true;
     }
     function forestSchluss(st) {
         const B = FOREST_PACK.bestand;
@@ -4941,7 +4971,7 @@
             // (`forestKern`, Kopf 23): der Wurf bleibt im Strom, im Mantel bleibt die Art des Orts.
             if (typ !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
-                if (m.promote && forestKern(st)) {
+                if (m.promote && forestKern(st, x, z, ctx.stand)) {
                     sp = "baum_mammut";
                     s = m.s;
                     T = F.crown.baum_mammut * s;
@@ -9257,6 +9287,7 @@
         FOREST_URTEIL_REIHE: FOREST_URTEIL_REIHE, // w4-b-pflanzen — die Reihe des Urteils: die eigene Zelle, Ring 1, Ring 2
         forestSteht: forestSteht, // w4-b-pflanzen — DAS EINE Urteil der Kronen-Schüchternheit (Wald-Faden und Wirt)
         forestStehende: forestStehende, // w4-b-pflanzen — der Bestand einer Zelle: ihre geborenen Darts, die stehen
+        forestStand: forestStand, // Kopf 23 — das Feld des Bestands (Landschaft + Rand), Wirt `_placementStandAt` und Faden `waldStand`
         forestKern: forestKern, // Kopf 23 — der Kern des Bestands aus dem Stand: der Riese steht nur dort
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)

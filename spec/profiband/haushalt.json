@@ -530,14 +530,14 @@
         },
         {
             "id": "waldrand",
-            "titel": "Der Waldrand vor der Mess-Wiese (leben.pflanzen.arten#3, der Bestandestyp Waldrand Kiefer; Koordinator 1.12. 23:55): der Spieler steht auf der Wiese 15 m vor der Linie, an der der Wald geboren wird (der Stand des Bestands `_placementStandAt` steigt hier 0,0123 je m nach Süden, Stand am Spieler −0,19, die Geburt ab 0), der Blick quer in den Bestand nach Süden — das Bild des Referenzfotos Merfeld (Stamm an Stamm, Schirm über Schaft, der Bestand in der Tiefe). Am Gesetz (Wirt `wirtAmGesetz`, 1.12.) stehen im Keil ±45° um den Blick der Mess-Wiese 300–470 Stämme je ha von 30 bis 110 m und bis 150 m alle gezeichnet, jenseits ~35 m als Karte (L2). Das Bild urteilt, ob die Tiefe ankommt.",
+            "titel": "Der Waldrand vor der Mess-Wiese (leben.pflanzen.arten#3, der Bestandestyp Waldrand Kiefer; Koordinator 1.12. 23:55): der Spieler steht 15 m vor dem Rand des Bestands (Stand 0,15, die volle Geburt; das Feld des Bestands phyto-core `forestStand` steigt hier 0,02 je m nach Süden, Stand am Spieler −0,12), der Blick nach Süden in den Bestand — das Bild des Referenzfotos Merfeld (Stamm an Stamm, Schirm über Schaft, der Bestand in der Tiefe). Am Gesetz (Wirt `wirtAmGesetz`, Kopf 23) trägt der Wald hinter diesem Rand 414 m nach Süden, im Kern 511 Stämme je ha.",
             "spieler": [
-                -294.04,
-                -1043.11
+                -280.4,
+                -1059
             ],
             "blick": [
-                -295.73,
-                -1088.08
+                -280.4,
+                -1071
             ],
             "imBild": { "f(imp)?:(baum_[a-z]+|saat:\\d+)": 0.25 },
             "dorfZug": false,
