@@ -1,0 +1,8 @@
+Dreier zeit-sprung-1 Kopf 3 — Referenzfoto ↔ Spiel vorher ↔ Spiel nachher, gleiches Motiv (ein Dorf im Elsass-Klima um 1320), gleicher Blick.
+
+Referenz: referenz/bogen/gebaeude-epoche.jpg Nummer 8 (Ausschnitt aus dem Bogen des Koordinators):
+  059_saint-gilles-et-flixburg-pres-wintzenheim.jpg — https://commons.wikimedia.org/wiki/File:Saint_Gilles_et_Flixburg_pr%C3%A8s_Wintzenheim.jpg
+  Lizenz: Public domain · Wahrheit: Baujahr 1325, Spätmittelalter (Gotik), Scheune: Ferme Saint-Gilles.
+Spiel: die Prüfbühne (spec/pruefbuehne/welt.json, keine Wildnis), `spawnSettlement({ seed: 7, jahr: 1320, position: (40, 0, 40) })`,
+  Kamera 55 m schräg (Blick auf den Ort, Höhe 33 m), Uhr 10:30, echter Renderer über `__ausgabeAufnahme` (google/swiftshader, 640×360).
+  vorher = main ff161c955c5454684f0311725749bf2d18b82a1a · nachher = Kopf 3 (derselbe Baum, nur der Diff dieses Kopfs).
