@@ -2,7 +2,7 @@ class AnazhRealm_siedlung_leib {
     // ===== ATLAS · Siedlung/leib — Der Leib des Bewohners im Lebenslauf: Waffe · Last · Wunde · Ersatzglied =====
     // DER LEIB IM LEBENSLAUF (rollen-menge — mensch.leib.ausdruck 2 · mensch.zukunft.leib 1 · mensch.macht.krieg 1): was der Leib
     // eines Bewohners trägt, ist eine FUNKTION seines Satzes wie sein Name und seine Krankheit (`_bewohnerLauf`, die Getter
-    // `BEWOHNER_SATZ`) — die Waffe aus Rolle und Epoche, die Last aus dem Akt seiner Stunde, die verheilte Wunde und das Ersatzglied
+    // `BEWOHNER_SATZ`) — die Waffe aus Rolle, Epoche und dem Ruf der Tat, die Last aus dem Akt seiner Stunde, die verheilte Wunde und das Ersatzglied
     // aus seinem Samen, seinem Alter und seinem Werk. KEIN Feld liegt im Satz: es rechnet, wenn ein Leser fragt. Die Bänder und ihre
     // Quellen: `LEIB_LAUF`; Pose, Gang und Tempo jedes Zustands trägt der Kern (koerper LEIB_SATZ: `last`, `hinkt`, `prothese`).
     // Leser: die Hand (`_stoffstromHand`: die Waffe), der Zeuge (`_bewohnerZeuge`: die Wache naht), die Haltung und der Gang
@@ -12,8 +12,14 @@ class AnazhRealm_siedlung_leib {
         if (feld === "waffe") {
             // die Wache trägt die Waffe ihrer Epoche (das Band: LEBENSLAUF.wache — Winchester 1285, Metropolitan Police Act 1829)
             const W = AnazhRealm.LEBENSLAUF.wache;
-            if (!W.rollen.includes(b.rolle)) return null;
-            return W.waffe.find((w) => b.epoche.jahr < w.bis).art;
+            if (W.rollen.includes(b.rolle)) return W.waffe.find((w) => b.epoche.jahr < w.bis).art;
+            // DAS AUFGEBOT (krieg#2, Siedlung/gefecht): wer den Schrei der Tat hört (`S.schreck`: seine Frist, sein Schreck, sein
+            // Blick) oder dem Aufgebot folgt, greift zwischen `abJ` und `bisJ` Jahren zur Waffe seines Hauses
+            const A = L.aufgebot;
+            const K = S.schreck;
+            if (!(b.alter >= A.abJ && b.alter <= A.bisJ)) return null;
+            const ruf = (S.aufgebot && S.aufgebot.glieder.includes(b)) || (K && (K.frist.has(b) || K.erschrak.has(b) || K.schaut.has(b))); // prettier-ignore
+            return ruf ? A.waffe.find((w) => b.epoche.jahr < w.bis).art : null;
         }
         if (feld === "last") {
             // die Last seiner Stunde: wer einkauft, trägt den Korb (der Akt des Tags, koerper `tagesPlan` → `b.akt`)
@@ -48,6 +54,11 @@ AnazhRealm.LEIB_LAUF = Object.freeze({
     felder: Object.freeze(["waffe", "last", "wunde", "ersatzglied"]),
     salz: Object.freeze({ wunde: 0x5754, ersatzglied: 0x4552 }),
     erwachsenJ: 18,
+    // das Aufgebot: Statute of Winchester 1285 (13 Edw. I, c. 6): jeder Mann zwischen 15 und 60 Jahren hält Waffen nach seinem Gut und
+    // folgt dem Ruf („hue and cry“, c. 4); der Ärmste die kleinen Waffen — „falchions, knives and other small arms“ —, bis das Arms Act
+    // 1558 die Ordnung ablöste; danach der Knüppel des Kirchspiel-Aufgebots (ANGENOMMEN). Der Satz trägt kein Geschlecht: es folgt
+    // jeder Erwachsene des Alters (ANGENOMMEN — offen)
+    aufgebot: Object.freeze({ abJ: 15, bisJ: 60, waffe: Object.freeze([Object.freeze({ bis: 1558, art: "messer" }), Object.freeze({ bis: Infinity, art: "keule" })]) }), // prettier-ignore
     // die Last je Akt (kg): der Korb des Einkaufs — ANGENOMMEN 8 kg (über `abKg` 7 der Last im Kern, Chow et al. 2005: kritisch ab
     // ~10 % des Körpergewichts); kein anderer Akt trägt eine Last
     last: Object.freeze({ akt: Object.freeze({ einkauf: 8 }) }),

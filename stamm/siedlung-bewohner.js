@@ -2235,6 +2235,7 @@ class AnazhRealm_siedlung_bewohner {
         SP.weg = spV > 0.2 ? SP.zug || (SP.zug = [SP.voraus]) : null;
         if (this._hiebe && this._hiebe.size) this._bewohnerHiebTakt(); // der Zweikampf der Wache mit dem Täter (rollen-des-tages)
         for (const S of alle.values()) if (S.schreck) this._bewohnerSchreckTakt(S, delta, stunde); // die Tat am Ort (kollektiv#2)
+        for (const S of alle.values()) if (S.aufgebot) this._gefechtTakt(S, delta, stunde); // das Gefecht des Aufgebots (krieg#2)
         const FG = AnazhRealm._furchtGesetz().F;
         const kDeckel =
             2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 + BW.spielerRaumM * (1 + FG.deckel * FG.fluchtJeFurcht);
@@ -3043,7 +3044,7 @@ class AnazhRealm_siedlung_bewohner {
             K.erschrak.set(b, { x: px, z: pz, ab: K.uhr, gefahr: false, wache: !!b.waffe, fort });
             this._creatureRemember(b.leib, "gewalt", { von: "spieler" });
             if (b.waffe) {
-                this._bewohnerNahen(S, b, o, stunde); // die Wache flieht nicht, sie naht
+                this._bewohnerNahen(S, b, o, stunde); // wer bewaffnet ist (die Wache, das Aufgebot), flieht nicht, er naht
                 continue;
             }
             K.belegt = K.belegt || new Set(S.liste.map((x) => x.ziel));
@@ -3094,7 +3095,7 @@ class AnazhRealm_siedlung_bewohner {
         if (soll.drinnen) return false;
         const bis = this._bewohnerWende(b, stunde, stunde + 24);
         b.weichen = { ort: q, plan: soll.ziel, ab: stunde, dauer: bis === null ? 24 : bis - stunde, akt: "hieb" };
-        (this._hiebe || (this._hiebe = new Map())).set(b, { S, K: null, t0: null, i: 0, treffer: [0, 0] });
+        this._gefechtStellen(S, b); // wer naht, ficht: die Wache im Zweikampf, das Aufgebot im Gefecht (Siedlung/gefecht)
         this._bewohnerUhrNach(S, b);
         this._bewohnerZiel(b, stunde, true);
         this._bewohnerWecken(S, b);

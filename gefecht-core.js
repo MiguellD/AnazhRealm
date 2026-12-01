@@ -90,9 +90,11 @@
     const SALZ_AUF = 0x4746,
         SALZ_KAMPF = 0x4b41;
 
-    // DIE AUFSTELLUNG: `seiten` = [{ n, kraft, rolle, haelt, flanke }, { … }] — je Seite die Zahl der Kämpfer, ihre Kraft (1 = das
-    // Band der Guten, ein Wert je Seite oder je Kämpfer), ihre Rolle (der Bruch), ob sie ihre Stellung hält (sie geht nicht an, sie
-    // empfängt) und wie viele ihrer Kämpfer in der Flanke des Feinds stehen (eine Kolonne neben seinem Flügel, der Blick auf ihn).
+    // DIE AUFSTELLUNG: `seiten` = [{ n, kraft, rolle, haelt, flanke, lagen }, { … }] — je Seite die Zahl der Kämpfer, ihre Kraft (1 =
+    // das Band der Guten, ein Wert je Seite oder je Kämpfer), ihre Rolle (der Bruch), ob sie ihre Stellung hält (sie geht nicht an,
+    // sie empfängt) und wie viele ihrer Kämpfer in der Flanke des Feinds stehen (eine Kolonne neben seinem Flügel, der Blick auf ihn).
+    // Stellt die Welt die Kämpfer (der Wirt: die Leiber, wo sie stehen), trägt `lagen` je Kämpfer { x, z } — der Blick dann zur
+    // Mitte der anderen Seite.
     // Die Seite 0 steht bei z = −fernM/2 mit der Front nach +z, die Seite 1 gegenüber; `opt.hoehe(x, z)` ist das Gelände (m).
     function gefechtAufstellung(seed, seiten, opt) {
         if (!Array.isArray(seiten) || seiten.length !== 2) throw new Error("gefechtAufstellung: zwei Seiten (" + seiten + ") — fail-closed");
@@ -108,6 +110,7 @@
                 vorn = n - fl,
                 feind = seiten[1 - s] && seiten[1 - s].n - (seiten[1 - s].flanke || 0);
             if (!(fl >= 0 && fl < n) || fl !== Math.floor(fl)) throw new Error("gefechtAufstellung: die Flanke der Seite " + s + " (" + fl + ") — fail-closed");
+            if (sd.lagen && (sd.lagen.length !== n || fl)) throw new Error("gefechtAufstellung: die Lagen der Seite " + s + " (" + sd.lagen.length + " für " + n + ", Flanke " + fl + ") — fail-closed"); // prettier-ignore
             if (!(mitte > 0)) throw new Error("gefechtAufstellung: die Rolle „" + sd.rolle + "“ trägt keinen Bruch (GEFECHT_GESETZ.bruch) — fail-closed");
             for (let i = 0; i < n; i++) {
                 const kraft = Array.isArray(sd.kraft) ? sd.kraft[i] : sd.kraft;
@@ -115,12 +118,15 @@
                 const z0 = (s === 0 ? -1 : 1) * (G.formation.fernM / 2),
                     inFlanke = i >= vorn,
                     j = i - vorn;
+                const lg = sd.lagen && sd.lagen[i];
+                if (lg && !(Number.isFinite(lg.x) && Number.isFinite(lg.z))) throw new Error("gefechtAufstellung: die Lage des Kämpfers " + s + ":" + i + " — fail-closed"); // prettier-ignore
                 K.push({
                     i: K.length,
                     seite: s,
+                    welt: !!lg,
                     // die Front in Linie; die Flanke als Kolonne neben dem rechten Flügel des Feinds, der Blick auf ihn (−x)
-                    x: inFlanke ? ((feind - 1) / 2) * G.formation.abstandM + 2 * G.leib.reichM : (i - (vorn - 1) / 2) * G.formation.abstandM,
-                    z: inFlanke ? -z0 + (j - (fl - 1) / 2) * G.formation.abstandM : z0,
+                    x: lg ? lg.x : inFlanke ? ((feind - 1) / 2) * G.formation.abstandM + 2 * G.leib.reichM : (i - (vorn - 1) / 2) * G.formation.abstandM, // prettier-ignore
+                    z: lg ? lg.z : inFlanke ? -z0 + (j - (fl - 1) / 2) * G.formation.abstandM : z0,
                     blick: inFlanke ? [-1, 0] : [0, s === 0 ? 1 : -1],
                     haelt: !!sd.haelt,
                     kraft,
@@ -130,6 +136,15 @@
                     ziel: -1,
                 });
             }
+        }
+        // der Blick der gestellten Kämpfer: zur Mitte der anderen Seite
+        for (const k of K) {
+            if (!k.welt) continue;
+            const f = K.filter((x) => x.seite !== k.seite),
+                dx = f.reduce((a, x) => a + x.x, 0) / f.length - k.x,
+                dz = f.reduce((a, x) => a + x.z, 0) / f.length - k.z,
+                d = Math.hypot(dx, dz) || 1;
+            k.blick = [dx / d, dz / d];
         }
         const hoehe = opt && opt.hoehe;
         if (hoehe != null && typeof hoehe !== "function") throw new Error("gefechtAufstellung: das Gelände ist keine Funktion (" + hoehe + ") — fail-closed");
