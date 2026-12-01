@@ -1011,6 +1011,21 @@ class AnazhRealm_wasser_hydro {
         return a.mul(a).mul(float(3.0).sub(a.mul(2.0)));
     }
 
+    // DER SCHNEE AUF DEM EIS (leben.wasser.bild#1): der Anteil 0…1 der Decke an der Welt-Höhe `y` — das Band der Schneegrenze
+    // am Versatz, den die Welt trägt (`U.eisSchnee`: Beginn und volle Decke in Welt-Höhe, Schreiber `_eisSchneeBand`), mit
+    // derselben Glättung wie der Boden (Kern `schnee`); die Zungen des Bands (Rauschen ohne Mittel) trägt die flache Fläche im
+    // Mittel. Bis hier trug jedes Eis den Neuschnee: am Ufer im Frühling (die Grenze 33,6 m über dem Meer, das Ufer 25 m, der
+    // Boden grün) lag ein weißer Spiegel heller als der Himmel (Luma 199,7 gegen 119,4, gpu-probe fa543eef).
+    _eisSchneeDeckung(TSL, U, y) {
+        const { float, clamp, max } = TSL;
+        if (!U.eisSchnee)
+            throw new Error(
+                "Eis: ohne das Band des Schnees (`eisSchnee`, `_eisSchneeBand`) trägt das Eis keinen Schnee"
+            );
+        const a = clamp(y.sub(U.eisSchnee.x).div(max(U.eisSchnee.y.sub(U.eisSchnee.x), float(1e-3))), 0.0, 1.0);
+        return a.mul(a).mul(float(3.0).sub(a.mul(2.0)));
+    }
+
     // Der Spiegel am Körper (die Wahrheit ohne Gestalt) — nur `_koerperWasser` ruft ihn. Wo ein Chunk geladen ist, ist es das
     // GEZEICHNETE Wasser (`_wasserBildAt`: das Sheet, auch der Küsten-Aquifer, das Live-Dach des Automaten, das flache Ufer)
     // unter der DECKE (D11), gelesen an der Zelle des Körpers (die erste nicht-feste über seinem Grund): ist sie geflutet,
@@ -1053,7 +1068,8 @@ class AnazhRealm_wasser_hydro {
     // dem Auge `viewDir` zurückwirft, über dem Grund mit dem Durchlass `T` — der Körper im Licht des Orts (R∞ × E/π), soweit
     // er den Grund deckt (1 − T) und nicht gespiegelt wird (1 − F); der Himmel × F; der Glanz. Liefert { eigen, fres }.
     // DAS EIS (stoffe.K3): die Deckung `o.eis` (`_eisDeckung`) legt über das Wasser die gefrorene Fläche — deckend, ihr Körper
-    // der Schnee der Boden-Palette im Licht des Orts, der Himmel nach dem Fresnel der Zeile eis (n 1,309; Wasser 1,333); wo sie
+    // das blanke Eis der Boden-Palette (`eis`), wo das Gesetz des Schnees eine Decke hält (`o.eisSchnee`, `_eisSchneeDeckung`)
+    // ihr Schnee (`schnee`), im Licht des Orts, der Himmel nach dem Fresnel der Zeile eis (n 1,309; Wasser 1,333); wo sie
     // deckt, trägt dieselbe Fläche den Körper (`_eisAt`).
     // DIE SONNE, DIE DAS WASSER SIEHT (w28-wasser-sicht): `o.sonne` ist die Sonnen-Sicht am Ort (`_sonnenSicht`: Horizont des
     // Gelände-Gesetzes × Wurf der Wolke) — derselbe Knoten, mit dem der Leser sein Licht `o.irr` holt (`_weltLicht().at(n, null,
@@ -1064,6 +1080,8 @@ class AnazhRealm_wasser_hydro {
             throw new Error(
                 "Wasser-Blick: ohne Sonnen-Sicht (`o.sonne`, `_sonnenSicht`) glänzt die Sonne auch im Schatten"
             );
+        if (!o.eisSchnee)
+            throw new Error("Wasser-Blick: ohne den Schnee auf dem Eis (`o.eisSchnee`) trüge jedes Eis den Neuschnee");
         const { float, vec3, vec4, normalize, reflect, max, dot, pow, clamp, texture, step, mix } = TSL;
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
@@ -1120,8 +1138,10 @@ class AnazhRealm_wasser_hydro {
             .add(himmel.mul(fresK))
             .add(glanz);
         const eis = o.eis;
+        const BF = AnazhRealm.BODEN_FARBE;
+        const eisKoerper = mix(vec3(...BF.eis), vec3(...BF.schnee), o.eisSchnee);
         return {
-            eigen: mix(eigen, mix(vec3(...AnazhRealm.BODEN_FARBE.schnee).mul(o.irr), himmel, fresK), eis),
+            eigen: mix(eigen, mix(eisKoerper.mul(o.irr), himmel, fresK), eis),
             fres: mix(fres, float(1.0), eis),
         };
     }

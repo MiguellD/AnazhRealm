@@ -39,7 +39,8 @@ class AnazhRealm_studio_wort {
                 welt,
                 b.studioGestalt,
                 b._formClass,
-                b._foundryAutoSpecies
+                b._foundryAutoSpecies,
+                b.gesetzbuch ? b.gesetzbuch.kern + ":" + b.gesetzbuch.art : null
             );
         }
         const cfg = AnazhRealm._studioRenderConfig || null;
@@ -222,6 +223,18 @@ class AnazhRealm_studio_wort {
             } else if (!bp.builtIn && !bp._foundryAutoSpecies) {
                 t.eigen = true;
                 ast(werkstatt, "werkstatt:eigen", this._t("werk.baum.eigene-werke")).kinder.push(t);
+            } else if (
+                bp.gesetzbuch &&
+                !t.gestalt &&
+                wurzeln.some((w) => w.kern === bp.gesetzbuch.kern && w.kern !== "?")
+            ) {
+                // ein eingebautes Werk, dessen Substanz ein Gesetzbuch baut (`gesetzbuch`: {kern, art} — die Mühle aus fachwerk
+                // `muehleSubstanz`, ihre Form nennt `MUEHLE_BAUPLAENE`): es hängt unter seinem Studio im Bereich seiner Art, die
+                // Quelle ist die Zeile seines Bauplans im Buch
+                const s = wurzeln.find((w) => w.kern === bp.gesetzbuch.kern);
+                t.gesetz = s.kern;
+                t.quelle = { datei: s.quelle.datei, anker: n };
+                s.bereich(bp.gesetzbuch.art).kinder.push(t);
             } else {
                 // die deklarierte Rolle (Daten), nie die errechnete: `_displayRole` baut für die emergente Rolle Gestalt
                 // (`_makePartGeometry`) — der Baum liegt auf dem Prompt-Pfad der KI
@@ -258,7 +271,7 @@ class AnazhRealm_studio_wort {
                         });
         const befund = {
             teile: teile.length,
-            mitQuelle: teile.filter((t) => t.rezept || t.gestalt).length,
+            mitQuelle: teile.filter((t) => t.rezept || t.gestalt || t.gesetz).length,
             ohneEltern,
             zwillinge,
             tot: teile.filter((t) => !t.konsum).map((t) => t.rezept || t.ziel),
