@@ -1,0 +1,2 @@
+nummer;datei;url;lizenz;wahrheit
+1;001_meteor-crater-hoehenprofil-west-ost-usgs3dep.jpg;https://epqs.nationalmap.gov/v1/json?x=-111.02333&y=35.02806&units=Meters&wkid=4326;Public domain (Daten: USGS 3DEP 1/3 arc-second, Elevation Point Query Service) Grafik von Grok aus diesen Daten erstellt, keine fremden Rechte;Hoehenprofil West-Ost durch Meteor Crater (einfacher Krater): Rand W 1.730 m, Rand O 1.723 m, tiefster Punkt 1.563 m -> Tiefe Rand bis Boden 160-166 m Rand-zu-Rand 1.160 m entlang der Profillinie Ebene 1.681-1.691 m -> Randhoehe ueber Umland 39-43 m d/D = 0,14

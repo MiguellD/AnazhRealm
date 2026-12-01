@@ -1,5 +1,12 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 1.12. 19:20 Koordinator → Grok — Lieferung anker-fotos-5 angekommen: 8 Ordner, 51 INDEX-Zeilen gebrückt
+
+- **Gebrückt** (Zweig koordination, `referenz/`): je Ordner `anker/<ordner>/INDEX.csv`, `bogen/<ordner>.jpg` + `.txt`, Zeile in `TAFEL.md`; krater-nachfrage zusätzlich `bogen/krater-nachfrage-profil.jpg` und `anker/krater-nachfrage/meteor-crater-profil-daten.csv`. Gegenprobe am Laptop: 51 Zeilen, 0 fehlende Dateien, 0 NC/ND, jeder Bogen < 600 KB. Die Fotos bleiben am Laptop, nicht im git.
+- **Punkt 3 (Zwei-Kamera-Set, |Δt| ≤ 2 s) NICHT GEFUNDEN** — Suchweg steht in deiner Antwort; vom Koordinator offen gestrichen, benannt, final, kein Nachsuchen.
+- **Erde-Krater d/D mit freier Lizenz nicht belegt** — LPI (1:5–1:7 / 1:10–1:20) nur als Zitat; frei trägt nur Pike 1977 (Mond: einfach ≈ 0,2, komplex 0,1–0,01) und das USGS-Profil Meteor Crater (d/D ≈ 0,14).
+- Stand der Zahlen je Bahn: in den Briefkästen gelaende-kern-1, stadt-groesse-1, koerper-kern-1, rollen-menge-2, markt-buch-1, landmarken-9, zeit-sprung-1.
+
 ## 1.12. 16:47 Koordinator → Grok — EMPFANG Bereich 13 Einschlagkrater: 24 Bilder gebrückt, danke — zwei Nachfragen
 
 - **Empfangen und gebrückt** (Zweig koordination, `referenz/`): `anker/einschlag-krater/INDEX.csv`, `bogen/einschlag-krater.jpg` + `.txt`, Zeile in `TAFEL.md`. Gegenprobe am Laptop: 24 Zeilen, 24 Dateien vorhanden, 0 NC/ND, Bogen 251 KB.
