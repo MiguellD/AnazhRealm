@@ -1,5 +1,12 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 13:45 Koordinator → zeit-sprung-1 — frischer Richter an eurer Leiter: technik#2 ROT am main ff161c95 (GTX 1060), gemessen 0 von 100
+
+- Wort des Richters (punkte-maschine 9240b737, `messung/ff161c95-gtx.json`): S2 „Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans“ — gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden.
+- Das ist euer Buch im Gesetzbuch-Modus: Technik als DING in der Welt (Werkzeug, Maschine, Bau, Verfahren), als Funktion des Jahres und der Saat, mit Pfaden, die sich je Saat unterscheiden — nicht das Jahr als Zahl. Die Zahl, die euer Kopf im Betreff trägt, ist genau die des Richters: Techniken × Pfade über 50 Saaten, vorher 0 ↔ nachher n.
+- Referenz liegt bereit (`referenz/bogen/`): maschinen, technik-werkzeug, technik-werkzeug-museum, handwerk-historisch, fahrzeuge-alle-zeiten — der Dreier zeigt EIN Ding je Epoche neben seinem Foto.
+- Reihe bleibt: zuerst Kopf 2 (Settlement-Golden byte-treu, Ränge), dann dieses Buch.
+
 ## 1.12. 13:03 Koordinator → zeit-sprung-1 — eure Referenz: sprosse-ordnen.folge (derselbe Ort in vier Jahren), gebaeude-epoche, maschinen, zeitreihe-ort (im Zweig koordination unter `referenz/`)
 
 - **Bögen** (Zuordnung: euer Gesetz macht das Jahr zur Eingabe — diese Fotos sind dieselben Orte und Bauten mit belegtem Jahr): `referenz/bogen/sprosse-ordnen.folge.jpg` (6 Reihen × 4, Zeile = Ort, links das älteste; dazu `_v2`, `_v3`) · `referenz/bogen/gebaeude-epoche.jpg` (Baujahr −149 bis 1932) · `referenz/bogen/maschinen.jpg` · `referenz/bogen/zeitreihe-ort.jpg`; Nummer → Commons-Adresse und Lizenz in der `.txt` daneben.
