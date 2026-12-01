@@ -1,0 +1,20 @@
+Stations-Kandidat zeit-sprung-1 — Diff `stationen.diff` gegen Zweig `punkte-maschine` a8fa679203f6e16e8c52e85ea473a31849d82239
+(meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js, k2-mensch-zeit.js im Zweig `punkte-maschine`).
+
+1. mensch.wirtschaft.technik S2 — vorher `K.nicht(2, { n: 0 })` ohne Leser: die Sprosse konnte nie grün lesen, gleich was die Welt trug.
+   Jetzt der Leser TECHNIK_JAHR: ruft das Gesetz des Kerns beim Namen (fachwerk-core `TECHNIK.graph` jahr/pfad, `technikStand(saat,
+   "mitteleuropa").jahre`) an 50 Saaten, rechnet nichts nach; dazu die Stadt am Messort mit dem Stand ihres Plans im Jahr ihres Schnitts
+   (`plan.technik.jahr` / `.stand`, der Export der Welt). Soll und Richter-Text unverändert; `erwartet` "nicht" → "zahl"; die Masse
+   tragen ihre Herkunft (Streuung: Comin & Hobijn 2008, CHAT, 39 J ÷ 47 J = 0,83).
+   Vorhersage am Kopf zeit-sprung-1 (node, derselbe Leser ohne Welt, 25 ms): techniken 157 · pfadZahl 7 · pfade 50 (0 unplausibel) ·
+   streuung 0,693 → GRÜN gegen Umfang ≥ 100, pfade ≥ 5, streuung ≥ 0,1; am main c14ec95b: `fehlt` (kein Jahr je Technik) → nicht.
+   Attrappen: „jede Saat lebt an der Front“ (pfade 1, streuung 0) und „14 Techniken“ (main) fallen ROT.
+2. mensch.zeit.spanne S2 — HALTE reichte dem Export nur `epoche: epocheImJahr(jahr)`; der Akt mit Jahr (stamm/siedlung-ort.js
+   spawnSettlement) reicht seit zeit-sprung-1 `epocheImJahr(jahr, seed)` UND das Jahr. Die Station bestellt für S2 denselben Auftrag.
+   Vorhersage (node, Same 7, 12 Häuser): 3 → 15 verschiedene Orte von 60 — S2 bleibt "nicht" (Soll 60): vor der Gründung des Orts
+   (Chronik gr0 ≈ 1150–1400) trägt der Kern keine Vorgeschichte. S3–S7 (5 000 Halte ≈ 40 ms je Export) bleiben am Epochen-Auftrag
+   bis EIN Export je Same den Ort jedes Jahrs schneidet (Deckel 60 s) — im Kommentar der Station benannt.
+
+Wände: `node punkte.cjs liste` an a8fa6792 mit dem Kandidaten: „1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“ (die zwei
+gelaende.K2 „Wand HAKEN“, wie an der Basis), 26,5 s. Kein Fächer in node/worker_threads. Neu lesen müssen: GTX 1060 und Radeon
+(beide Leitern).
