@@ -275,7 +275,7 @@ function gauSpion() {
             this.addEventListener("message", (e) => {
                 const m = e.data || {};
                 const z = m.zeit;
-                const satz = z ? `feld ${Math.round(z.feldMs)} ms, hydro ${Math.round(z.hydroMs)} ms (${z.kacheln} Kacheln), ${z.takte} Takte ${Math.round(z.rechenMs)} ms${z.abNull ? ", AB NULL" : ""}` : "";
+                const satz = z ? `feld ${Math.round(z.feldMs)} ms, hydro ${Math.round(z.hydroMs)} ms (${z.kacheln} Kacheln), ${z.takte} Takte ${Math.round(z.rechenMs)} ms${z.abNull ? ", AB NULL" : ""}${z.abPunkt != null ? ", ab Punkt " + z.abPunkt : ""}${z.platte ? ", Platte " + (z.platte.tot ? "tot (" + z.platte.tot + ")" : z.platte.an ? (z.platte.feld ? "Feld" : "ohne Feld") + (z.platte.punkt != null ? " + Punkt " + z.platte.punkt : "") : "aus") : ""}` : "";
                 L.push([jetzt(), "ein", m.type, m.requestId | 0, m.takt ?? null, satz]);
                 if (m.type === "gau-result" && S[m.gx + "," + m.gz]) S[m.gx + "," + m.gz].takt = m.takt;
             });

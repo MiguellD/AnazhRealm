@@ -213,6 +213,12 @@ class AnazhRealm_kreatur_erbe {
             genVersion: typeof this._genVersion === "function" ? this._genVersion() : 1,
             erbgut: this._erbgut(),
             hydroWelt: this._hydroWelt | 0,
+            // DIE PLATTE DES GAUS (mp-folge 3, voxel-worker `gauPlatteVorrat`): der Faden merkt Feld und Punkte jedes Gaus unter dem
+            // Schlüssel ihrer Eingaben (Gesetz-SHA seiner Quellen · dieser Stand · der Gau); ein Reload setzt am letzten Punkt an,
+            // der den Auftrag trägt, statt ab der Saat. Aus nur über `window.__anazhGauIdb = false` (eine Linse, die den Lauf ab
+            // der Saat misst) oder ohne IndexedDB.
+            gauPlatte:
+                typeof indexedDB !== "undefined" && !(typeof window !== "undefined" && window.__anazhGauIdb === false),
         };
     }
     // DER WIRT DES BESTAND-KERNS (leben-core `bestand(wirt)`) als reine Zahlen aus den Quellen des Stamms: der Takt und das Revier

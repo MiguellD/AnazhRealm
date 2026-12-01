@@ -447,9 +447,20 @@ function nachricht(e) {
             self.postMessage({ type: "tuch-gitter-result", requestId: msg.requestId, gitter: g }, [...puffer]);
         } else if (msg.type === "gau") {
             // DER GAU IM FADEN (Leben C2a, `gauAuftrag`): der Bestand eines Gaus bis zu einem Takt, mit den Akten der Seite — der
-            // Stand reist per Transfer (Lehre 24)
-            const a = gauAuftrag(msg);
-            self.postMessage(Object.assign({ type: "gau-result", requestId: msg.requestId }, a.antwort), a.transfer);
+            // Stand reist per Transfer (Lehre 24). Braucht er die Platte (`gauPlatteVorrat`), HÄLT die Reihe, bis sie gelesen ist
+            const vorrat = gauPlatteVorrat(msg);
+            const fertig = vorrat ? vorrat.then((v) => gauAntwort(msg, v)) : gauAntwort(msg, null);
+            if (!fertig) return;
+            reiheHaelt = true;
+            fertig
+                .catch(
+                    (err) =>
+                    self.postMessage({ type: "error", op: msg.type, requestId: msg.requestId || null, message: String(err && err.message ? err.message : err), stapel: err && err.stack ? String(err.stack) : null }) // prettier-ignore
+                )
+                .then(() => {
+                    reiheHaelt = false;
+                    if (reihe.length) reiheTakt.port2.postMessage(0);
+                });
         } else if (msg.type === "gau-geht") {
             gauGeht(msg.gx, msg.gz);
         } else if (msg.type === "ping") {
@@ -494,6 +505,140 @@ const GAU_SPUR = 400;
 // nach dem Reload), rechnet ab dem Punkt vor ihm — bis hier rechnete JEDER ab Takt 0: am Gau 0,0 nach dem Reload auf 2 Kernen
 // stand der Faden mit Takt 322 über 200 s ohne Antwort (gate:mp-sync, der Spion des Gau-Fadens: „Akt vor dem Stand: AB NULL“).
 const GAU_PUNKT = Object.freeze({ takte: 16, zahl: 24 });
+// DIE PLATTE DES GAUS (mp-folge 3, Gebot 7: die Welt ist eine Funktion, kein Sack): ein neuer Faden — ein Reload, ein zweites
+// Boot — rechnete Feld und Lauf jedes Gaus ab der Saat (2 Kerne nach dem Reload: Feld 13–77 s mit 25 Hydro-Kacheln, 296–334
+// Takte 19–64 s, die erste Antwort 119–245 s; gate:mp-sync, der Spion des Gau-Fadens). Die Platte MERKT die Funktion unter dem
+// Schlüssel ALL ihrer Eingaben (IndexedDB „anazhGau“): das Gesetz (SHA-256 der Quellen, die dieser Faden lädt — die Kerne,
+// die späten, sein Rumpf; `gauGesetzSha`: ein geändertes Gesetz trifft keinen Eintrag), die Welt des
+// Stands (`gauStand`: der Hash von `_gauSaatStand`) und der Gau (Feld, Saat, Wirt). Je Gau EIN Eintrag: sein Feld und die
+// jüngsten `punkte` Punkte des Laufs; je Auftrag, der ein Feld oder einen Punkt braucht, den der Faden nicht hält, liest er die
+// Platte, bevor die Reihe weitergeht. Ein Punkt trägt, wenn er den Auftrag trägt (`gauTraegt`) UND vor der Spur liegt, die der
+// Auftrag liest (`spurAb`): die Spur danach rechnet der Faden Takt für Takt, byte-gleich. Der Deckel: die `gaue` zuletzt
+// geschriebenen. Fällt die Platte, rechnet der Faden aus der Saat — laut in jeder Antwort (`zeit.platte`), nie byte-alt.
+const GAU_PLATTE = Object.freeze({ punkte: 4, gaue: 8 });
+const gauPlatte = { auf: null, db: null, gesetz: null, tot: false, grund: null };
+// der Name eines Eintrags (FNV-1a über zwei Saaten, 64 Bit); der Eintrag trägt seinen vollen Schlüssel und wird an ihm geprüft
+function gauName(s) {
+    let [a, b] = [2166136261, 0x9e3779b9];
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        a = Math.imul(a ^ c, 16777619);
+        b = Math.imul(b ^ c, 2246822519);
+    }
+    return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+}
+// DAS GESETZ DES FADENS: der SHA-256 der Quellen, die er lädt — die Quelle rechnet ihn aus ihren Blobs und legt ihn in die
+// Tafel vor dem Faden (`_quelleFaden`: `__anazhQuelle.gesetz`); eine Tafel ohne Gesetz öffnet keine Platte (laut)
+function gauGesetzSha() {
+    const g = QUELLE.gesetz;
+    if (typeof g !== "string" || !/^[0-9a-f]{64}$/.test(g))
+        return Promise.reject(new Error("die Tafel der Quelle trägt kein Gesetz (__anazhQuelle.gesetz)"));
+    return Promise.resolve(g);
+}
+function gauPlatteAuf() {
+    if (gauPlatte.auf) return gauPlatte.auf;
+    const tot = (e) => {
+        gauPlatte.tot = true;
+        gauPlatte.grund = String((e && e.message) || e || "die IndexedDB fällt");
+        return null;
+    };
+    gauPlatte.auf = gauGesetzSha()
+        .then((sha) => {
+            gauPlatte.gesetz = sha;
+            return new Promise((ok, fall) => {
+                const req = self.indexedDB.open("anazhGau", 1);
+                req.onupgradeneeded = () => req.result.createObjectStore("gau");
+                req.onerror = () => fall(req.error);
+                req.onsuccess = () => ok((gauPlatte.db = req.result));
+            });
+        })
+        .catch(tot);
+    return gauPlatte.auf;
+}
+// der Schlüssel eines Gaus auf der Platte: Gesetz · Welt des Stands · Gau
+function gauPlatteSchluessel(key) {
+    return gauPlatte.gesetz + "|" + state.gauStand + "|" + key;
+}
+// WAS DER AUFTRAG VON DER PLATTE BRAUCHT (synchron entschieden): null — nichts, der Faden hält Feld und Lauf; sonst das
+// Versprechen von { roh?, punkt?, platte } (der Faden liest, die Reihe hält)
+function gauPlatteVorrat(msg) {
+    if (!state.gauPlatte || msg.stand || gauPlatte.tot || !self.indexedDB) return null;
+    const { feldKey, key } = gauSchluessel(msg);
+    const e = gaue.get(key);
+    const spur = !!msg.lesen && msg.spurAb != null;
+    const feld = !gauFelder.has(feldKey);
+    const punkt = !(e && e.g) || (spur && msg.spurAb < e.spurErst);
+    if (!feld && !punkt) return null;
+    return gauPlatteAuf().then((db) => {
+        const v = { roh: null, punkt: null, platte: { an: !!db, feld: false, punkt: null } };
+        if (!db) return v;
+        const S = gauPlatteSchluessel(key);
+        return new Promise((ok, fall) => {
+            const g = db.transaction("gau", "readonly").objectStore("gau").get(gauName(S));
+            g.onsuccess = () => ok(g.result);
+            g.onerror = () => fall(g.error);
+        }).then((E) => {
+            if (!E || E.k !== S) return v;
+            if (feld && E.fk === feldKey && E.S && E.LR) [v.roh, v.platte.feld] = [{ S: E.S, LR: E.LR }, true];
+            if (!punkt) return v;
+            const zeilen = (msg.akte || []).map((a) => JSON.stringify(a));
+            let P = null;
+            for (const p of E.punkte || [])
+                if (
+                    gauTraegt(msg, zeilen, p.takt, p.aktN, p.akte) &&
+                    (!spur || p.takt < msg.spurAb) &&
+                    (!P || p.takt > P.takt)
+                )
+                    P = p;
+            if (P) [v.punkt, v.punkte, v.platte.punkt] = [P, E.punkte, P.takt];
+            return v;
+        });
+    });
+}
+// DER EINTRAG EINES GAUS vor seiner Antwort: sein Feld und die jüngsten Punkte, wenn sie sich änderten; der Deckel hält die
+// zuletzt geschriebenen `GAU_PLATTE.gaue` (die Liste „__gaue“). → null (nichts zu schreiben) oder das Versprechen der STEHENDEN
+// Transaktion: die Antwort geht erst danach (ein Reload beendet den Faden — ein Eintrag, der dann noch im Flug war, ging verloren:
+// G6, der Faden nach `terminate` fand nur den Punkt 0). Ein Fehler macht die Platte tot (laut in der nächsten Antwort).
+function gauPlatteLege(L) {
+    const db = gauPlatte.db;
+    if (!L || !db || gauPlatte.tot || !state.gauPlatte) return null;
+    const P = L.e.punkte.slice(-GAU_PLATTE.punkte);
+    const marke = L.feldKey + "#" + P.map((p) => p.takt + ":" + p.aktN).join(",");
+    if (L.e.platteMarke === marke) return null;
+    L.e.platteMarke = marke;
+    const S = gauPlatteSchluessel(L.key);
+    const name = gauName(S);
+    const fall = (e) => (
+        (gauPlatte.tot = true),
+        (gauPlatte.grund = String((e && e.message) || e || "der Eintrag fällt"))
+    );
+    return new Promise((fertig) => {
+        let tx;
+        try {
+            tx = db.transaction("gau", "readwrite");
+        } catch (e) {
+            return void (fall(e), fertig());
+        }
+        const st = tx.objectStore("gau");
+        let g;
+        try {
+            st.put({ k: S, fk: L.feldKey, S: L.roh.S, LR: L.roh.LR, punkte: P }, name);
+            g = st.get("__gaue");
+        } catch (e) {
+            fall(e);
+            tx.abort();
+            return void fertig();
+        }
+        g.onsuccess = () => {
+            const liste = (Array.isArray(g.result) ? g.result : []).filter((n) => n !== name);
+            liste.push(name);
+            while (liste.length > GAU_PLATTE.gaue) st.delete(liste.shift());
+            st.put(liste, "__gaue");
+        };
+        tx.oncomplete = () => fertig();
+        tx.onabort = () => (fall(tx.error), fertig());
+    });
+}
 const gaue = new Map();
 const gauFelder = new Map();
 const gauKerne = new Map();
@@ -594,7 +739,34 @@ function gauFeldAm(K, n, roh) {
     for (let i = 0; i < n * n; i++) ((land += F.C[i] > 0 ? 1 : 0), (zellen += F.C[i]), (kSumme += Kap[i]));
     return { F, summe: { land, zellen, kSumme } };
 }
-function gauAuftrag(msg) {
+// der Schlüssel des Felds und des Gaus (dieselben im Faden und auf der Platte)
+function gauSchluessel(msg) {
+    const feldKey = JSON.stringify([msg.gx, msg.gz, msg.x0, msg.z0, msg.n, msg.seite, msg.zn, msg.beute]);
+    return { feldKey, key: [feldKey, msg.saat, JSON.stringify(msg.wirt)].join("|") };
+}
+// EIN STAND TRÄGT DEN AUFTRAG (am Takt `takt`, `aktN` Akte gewirkt, ihre Zeilen `gewirkt`), wenn der Auftrag nicht vor ihm liegt,
+// seine Akte mit den gewirkten beginnen und sein erster neuer Akt nicht vor ihm liegt — dieselbe Regel für den Lauf, jeden Punkt
+// und jeden Punkt der Platte
+function gauTraegt(msg, zeilen, takt, aktN, gewirkt) {
+    const akte = msg.akte || [];
+    return (
+        msg.takt >= takt &&
+        gewirkt.length >= aktN &&
+        zeilen.length >= aktN &&
+        gewirkt.slice(0, aktN).every((s, k) => s === zeilen[k]) &&
+        !(zeilen.length > aktN && akte[aktN].takt < takt)
+    );
+}
+// DIE ANTWORT EINES GAUS: der Auftrag (mit dem Vorrat der Platte), der Eintrag auf der Platte, die Antwort per Transfer
+// → null (beantwortet) oder das Versprechen der Antwort, die nach dem Eintrag auf der Platte geht
+function gauAntwort(msg, vorrat) {
+    const a = gauAuftrag(msg, vorrat);
+    const post = () => self.postMessage(Object.assign({ type: "gau-result", requestId: msg.requestId }, a.antwort), a.transfer); // prettier-ignore
+    const lege = gauPlatteLege(a.lege);
+    if (!lege) return (void post(), null);
+    return lege.then(post);
+}
+function gauAuftrag(msg, vorrat) {
     if (state.seed !== msg.samen)
         throw new Error(
             "voxel-worker: der Gau-Auftrag nennt den Samen „" + msg.samen + "“, der Faden trägt „" + state.seed + "“"
@@ -604,9 +776,13 @@ function gauAuftrag(msg) {
     const welt = state.seed + "|" + state.hydroWelt;
     if (gauWelt !== welt) (gaue.clear(), gauFelder.clear(), (gauWelt = welt));
     const K = gauKern(msg.wirt);
-    const zeit = { neu: false, kacheln: 0, hydroMs: 0, feldMs: 0, abNull: false, abPunkt: null, takte: 0, rechenMs: 0, packMs: 0, punktMs: 0 }; // prettier-ignore
-    const feldKey = JSON.stringify([msg.gx, msg.gz, msg.x0, msg.z0, msg.n, msg.seite, msg.zn, msg.beute]);
+    const zeit = { neu: false, kacheln: 0, hydroMs: 0, feldMs: 0, abNull: false, abPunkt: null, abPlatte: null, takte: 0, rechenMs: 0, packMs: 0, punktMs: 0 }; // prettier-ignore
+    // die Platte in der Antwort (laut: an, was sie trug, warum sie fiel)
+    zeit.platte = vorrat ? vorrat.platte : { an: !!state.gauPlatte && !gauPlatte.tot && !!gauPlatte.db, feld: false, punkt: null }; // prettier-ignore
+    if (gauPlatte.tot) zeit.platte.tot = gauPlatte.grund;
+    const { feldKey, key } = gauSchluessel(msg);
     let roh = gauFelder.get(feldKey);
+    if (!roh && vorrat && vorrat.roh) gauFelder.set(feldKey, (roh = vorrat.roh));
     if (!roh) {
         const f0 = performance.now();
         roh = gauFeldBauen(msg, zeit);
@@ -614,9 +790,8 @@ function gauAuftrag(msg) {
         zeit.neu = true;
         gauFelder.set(feldKey, roh);
     }
-    const key = [feldKey, msg.saat, JSON.stringify(msg.wirt)].join("|");
     let e = gaue.get(key);
-    if (!e) gaue.set(key, (e = Object.assign(gauFeldAm(K, msg.n, roh), { gx: msg.gx, gz: msg.gz, g: null, akte: [] })));
+    if (!e) gaue.set(key, (e = Object.assign(gauFeldAm(K, msg.n, roh), { gx: msg.gx, gz: msg.gz, g: null, akte: [], spurErst: 0 }))); // prettier-ignore
     const N = msg.n * msg.n;
     // die Köpfe der Beute je Takt ab `spurUnten` lückenlos (je Takt und Revier 2 Byte — ein Tag der Welt 69 kB je Gau), der Fraß
     // je Zelle im Ring der letzten GAU_SPUR Takte (den liest nur der gestempelte Leser des Felds, nahe am Jetzt)
@@ -656,20 +831,29 @@ function gauAuftrag(msg) {
         // vor dem Stand kennt der Faden keinen Takt: die Spur beginnt an ihm (ein Leser davor liest seinen ersten), kein Punkt
         e.spurT.fill(-1);
         e.spurUnten = e.g.z.takt;
+        e.spurErst = 0;
         e.punkte.length = 0;
+    } else if (vorrat && vorrat.punkt) {
+        // EIN PUNKT VON DER PLATTE (`gauPlatteVorrat` wählte ihn: er trägt den Auftrag und liegt vor seiner Spur) setzt den Lauf;
+        // die Spur beginnt an ihm, voll ist sie erst nach ihm (`spurErst`: sein eigener Takt trägt keinen Schritt, keine Tode)
+        const P = vorrat.punkt;
+        e.g = K.gauEntpack(P.bytes, e.F);
+        e.akte = P.akte.slice();
+        e.spurT.fill(-1);
+        e.spurUnten = P.takt;
+        e.spurErst = P.takt + 1;
+        // die Punkte des Eintrags bis zu ihm bleiben Punkte des Laufs (der Eintrag danach trägt sie weiter, nie nur den einen)
+        e.punkte = (vorrat.punkte || [P]).filter((p) => p.takt <= P.takt).sort((a, b) => a.takt - b.takt);
+        zeit.abPlatte = P.takt;
     }
-    // EIN STAND TRÄGT DEN AUFTRAG (am Takt `takt`, `aktN` Akte gewirkt, ihre Zeilen `gewirkt`), wenn der Auftrag nicht vor ihm liegt,
-    // seine Akte mit den gewirkten beginnen und sein erster neuer Akt nicht vor ihm liegt — dieselbe Regel für den Lauf und jeden Punkt
-    const traegt = (takt, aktN, gewirkt) =>
-        msg.takt >= takt &&
-        gewirkt.length >= aktN &&
-        zeilen.length >= aktN &&
-        gewirkt.slice(0, aktN).every((s, k) => s === zeilen[k]) &&
-        !(zeilen.length > aktN && akte[aktN].takt < takt);
+    const traegt = (takt, aktN, gewirkt) => gauTraegt(msg, zeilen, takt, aktN, gewirkt);
+    // DIE SPUR, die der Auftrag liest (`spurAb`), trägt nur ein Lauf, der sie Takt für Takt rechnete (ab `spurErst`) — ein Lauf von
+    // einem Punkt der Platte trägt die Spur vor ihm nicht: dann rechnet der Faden ab Takt 0
+    const spurTraegt = !(msg.lesen && msg.spurAb != null) || msg.spurAb >= e.spurErst;
     // derselbe Lauf geht weiter; sonst der jüngste Punkt, der den Auftrag trägt; sonst ab Takt 0
-    if (!(e.g && traegt(e.g.z.takt, e.g.aktN, e.akte))) {
+    if (!(e.g && spurTraegt && traegt(e.g.z.takt, e.g.aktN, e.akte))) {
         const alt = e.g ? e.g.z.takt : -1;
-        let p = e.punkte.length - 1;
+        let p = spurTraegt ? e.punkte.length - 1 : -1;
         while (p >= 0 && !traegt(e.punkte[p].takt, e.punkte[p].aktN, e.punkte[p].akte)) p--;
         if (p >= 0) {
             const P = e.punkte[p];
@@ -682,6 +866,7 @@ function gauAuftrag(msg) {
             zeit.abNull = !!e.g;
             e.g = K.gauAnfang(e.F, msg.saat);
             e.spurUnten = 0;
+            e.spurErst = 0;
             e.spurT.fill(-1);
             e.punkte.length = 0;
         }
@@ -756,7 +941,7 @@ function gauAuftrag(msg) {
         zeit.packMs = performance.now() - p0;
         transfer.push(antwort.stand.buffer);
     }
-    return { antwort, transfer };
+    return { antwort, transfer, lege: { feldKey, key, roh, e } };
 }
 
 // DIE ANTWORT EINES CHUNKS (per Transfer, Lehre 24): die Arrays des Baus; das Morph-Ziel (`morphZiel`, das der Geomorph des
@@ -2166,6 +2351,11 @@ function applyStateSnapshot(snap) {
     if (snap.wiesenGrund) state.wiesenGrund = snap.wiesenGrund;
     if (typeof snap.regionSize === "number") state.regionSize = snap.regionSize;
     if (snap.erbgut !== undefined) state.erbgut = snap.erbgut;
+    // DIE PLATTE DES GAUS (mp-folge 3, `gauPlatteVorrat`): ob sie gilt, und die Welt dieses Stands als Teil ihres Schlüssels
+    if ("gauPlatte" in snap) {
+        state.gauPlatte = snap.gauPlatte === true;
+        state.gauStand = gauName(JSON.stringify(Object.assign({}, snap, { gauPlatte: undefined })));
+    }
     // DER ERDBAU DER ORTE (K10): die Splat-Liste des Mains (`_erdbauRoh`), hier in die Normalform des Gesetzbuchs gelegt
     if (snap.erdbau !== undefined) state.erdbau = G.erdbauNormal((state.erdbauRoh = snap.erdbau));
     // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender` des Mains): dieselbe Liste wie der Wald-Plan des Wirts
