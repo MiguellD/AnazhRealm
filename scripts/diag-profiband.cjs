@@ -87,6 +87,9 @@ const SCHLUESSEL = [
     ["baum_eiche#fimp:fimp:eiche|3|summer@s:0,0", "fimp:eiche:L2"],
     ["fscatter:geroell:3:0#0@12,-7", "fscatter:geroell:L0"],
     ["fscatter:eiche:2:2#1@s:3,4", "fscatter:eiche:L2"],
+    // die Art der Saat trägt selbst „:“ (landmarken-9 Kopf 20): der EINE Leser `_fscatterTeile` liest von rechts — die Hand-Zerlegung
+    // `split(":")` nannte sie „saat“ und die Stufe aus der Gestalt (fscatter:saat:L1)
+    ["fscatter:saat:1861437485:1:2#0@s:3,4", "fscatter:saat:1861437485:L2"],
     ["grown_busch_v3_lod1#2@4,5", "g:grown_busch:L1"],
     ["kristall_var3#0@p:1,1", "g:kristall:L0"],
     ["markt#5", "g:markt:L0"],

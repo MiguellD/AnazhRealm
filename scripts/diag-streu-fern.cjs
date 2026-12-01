@@ -138,8 +138,8 @@ hauptLauf(async () => {
             const groups = st.archInstanceGroups;
             if (!groups) return { n, treffer };
             for (const [key, g] of groups) {
-                const m = /^fscatter:([^:#]+):(\d+):(\d)#/.exec(key);
-                if (!m || r._foundryPresetIsTree(m[1]) || istKarte(m[1])) continue;
+                const m = AR._fscatterTeile(key); // der EINE Leser des Namens (die Art der Saat trägt „:“)
+                if (!m || r._foundryPresetIsTree(m.art) || istKarte(m.art)) continue;
                 if (!g.mesh || !g.mesh.instanceMatrix) continue;
                 // Die Gruppe ist dicht (`_archGroupFree` verdichtet): jeder Slot in [0, count) lebt.
                 const a = g.mesh.instanceMatrix.array;
@@ -429,8 +429,8 @@ hauptLauf(async () => {
                 r._weltBakeHunger = Infinity;
                 r._weltBakeFenster = undefined; // ein frisches Fit-Takt-Fenster: der echte Allokator wird erreicht
                 r._scatterInstanceAdd = function (name) {
-                    const m = /^fscatter:([^:]+):/.exec(String(name));
-                    if (m && !r._foundryPresetIsTree(m[1]) && !istKarte(m[1])) zuege++;
+                    const m = AR._fscatterTeile(name);
+                    if (m && !r._foundryPresetIsTree(m.art) && !istKarte(m.art)) zuege++;
                     return add0.apply(this, arguments);
                 };
                 r._streuGesetzFit = function () {

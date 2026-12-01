@@ -3199,6 +3199,8 @@ AnazhRealm.UNTERTITEL = Object.freeze({
         seufzer: "untertitel.laut.seufzer",
         halten: "untertitel.laut.halten",
     },
+    // der Ausrufer des Zugs der Stadt (Siedlung/zug, `_zugTakt`): sein Ruf zum Sammeln und zum Aufbruch
+    zug: { ruf: "untertitel.zug.ruf", aufbruch: "untertitel.zug.aufbruch" },
     // der Donner eines Blitzes (klang:DONNER, `_blitz`), wenn er am Ohr ankommt
     wetter: { donner: "untertitel.wetter.donner" },
     panSchwelle: 0.35, // |pan| darüber zeigt die Richtung

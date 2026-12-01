@@ -1,0 +1,334 @@
+// gegenstelle.cjs — DIE ZWEITE GEGENSTELLE DER SITZUNG (Karte 2: erleben.spieler.gemeinsam#1, erleben.kopplung.geteilter-sinn#1,
+// erleben.schoepfen.teilen#2). B ist ein zweiter echter Client mit FRISCHEM Profil (eigener Browser-Kontext: leerer Speicher), der
+// über den Weg des Spiels in die Welt von A kommt: A teilt die Welt (`teileWelt`, stamm/netz-identitaet.js — Rolle host, die
+// Adresse signiert), B gibt den Code in den Chat (`empfangeWerk` → `_empfangeWelt` → `_weltBeitritt`, stamm/netz-p2p.js:61 →
+// world-snapshot → Gast im Raum von A, `_p2pMsgPeerJoin`). Der Broker ist der signaling-server des Spiels auf eigenem Port (nie
+// 4313, der Server des Schöpfers). Kein zweiter Kanal: was zu B reist, reist über stamm/netz-p2p.js.
+//
+// Die Leser (je Sprosse, gelesen in den Seiten, nie gerechnet daneben):
+//   oeffne      → B, die Zahl der Gegenstellen je Seite (`state.p2p.peers`) und die Geste → B steht im Raum (ms)
+//   leibLatenz  → Taste an A (keydown im Fenster von A) → der erste Takt von B, in dem der Leib von A bewegt UND sichtbar steht
+//                 (das Bild dieses Takts zeichnet ihn); Proben, p95. Band: ITU-T G.114 (2003), Einweg ≤ 150 ms für Interaktion.
+//   tatSpur     → A gräbt im Gespräch („voxel carve“, der Weg des Spielers → dslRun → Netz); B trägt dieselbe Spur: die Edits
+//                 (Art, Radius, Ort) und der Boden an jedem Edit (`_voxelSurfaceY`) — gleich = 1
+//   werkBeiB    → A baut im Gespräch („bau mir ein haus“); die Sekunden, bis das Werk bei B in der Welt steht, und ob B es im
+//                 Kegel seiner Kamera trägt
+//   bildPaar    → dieselbe Pose an A und B (der Spieler von B an die Pose von A, die Leiber verborgen), je Seite das Bild des
+//                 Spiels (Canvas), Anteil der Pixel über der Schwelle; das Rauschen: zwei Bilder von A hintereinander
+//
+// Rufer: die Stationen (Zweig `punkte-maschine`, über den Browser der Sitzung, `H.verbinde`) und der Selbstlauf
+// `node scripts/lib/gegenstelle.cjs [--selbsttest]` (eigener save-server, Null-Rezept: Mechanik, nie Bild oder Zeit eines Geräts).
+"use strict";
+const path = require("path");
+const { startProc, eigenePorte, frageJa, sleep, halteBis } = require("./welt-boot.cjs");
+
+const SCHWELLE = 24; // die Pixel-Schwelle des Bildpaars (wie g4 PAAR_SOLL.schwelle, abnahme-urteil bildRauschen)
+const LATENZ_PROBEN = 20;
+
+// die Hauptschleife meldet sich selbst („Hauptschleife gestartet“, dirigent-ankunft.js) — erst danach hört der Chat
+function schleifenMarke() {
+    const log = console.log;
+    console.log = function (...a) {
+        if (a.some((x) => typeof x === "string" && x.includes("Hauptschleife gestartet"))) window.__gsSchleife = Date.now();
+        return log.apply(this, a);
+    };
+}
+
+// DIE PUMPE des Selbstlaufs (headless gibt nur der vorderen Seite rAF): ein Zeitgeber treibt den Takt jeder Seite — wie die
+// Mehrspieler-Wand (`seitenPumpe`, scripts/diag-mp-sync.cjs); am Gerät der Station tickt jede Seite in ihrem eigenen Fenster
+function pumpe() {
+    setInterval(() => {
+        const r = window.anazhRealm;
+        if (!r || !r._gameLoopTick || !window.__gsSchleife) return;
+        try {
+            r._gameLoopTick(performance.now());
+        } catch {
+            /* der Loop trägt seine eigene Fehlerwand */
+        }
+    }, 16);
+}
+
+const warte = async (page, fn, ms, was, ...arg) => {
+    try {
+        await page.waitForFunction(fn, { timeout: ms, polling: 100 }, ...arg);
+    } catch (e) {
+        throw new Error(was + " — nicht binnen " + Math.round(ms / 1000) + " s (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
+    }
+};
+
+// der Satz eines Spielers im Gespräch (Feld leeren, tippen, Enter) — wie scripts/diag-mp-sync.cjs `sage`
+async function sage(page, satz) {
+    await page.focus("#chat-input");
+    await page.evaluate(() => (document.getElementById("chat-input").value = ""));
+    await page.keyboard.type(satz);
+    await page.keyboard.press("Enter");
+}
+
+const netzZahl = (p) =>
+    p.evaluate(() => {
+        const s = window.anazhRealm.state, p2p = s.p2p, wm = s.worldMeta || {};
+        return { peers: p2p.peers.size, verbunden: !!p2p.connected, raum: p2p.room, peerId: p2p.peerId, rolle: wm.role || null, welt: wm.worldId || null };
+    });
+
+// B ÖFFNEN: der Broker, die Geste des Senders an A, B frisch, die Geste des Empfängers an B. → { B, ctx, gesteMs, code, abbau }
+async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 60000, viewport = { width: 1280, height: 720 }, vorSeite = [] } = {}) {
+    const [SIG] = await eigenePorte("GEGENSTELLE_SIGNAL_PORT");
+    const signal = await startProc(path.join(__dirname, "..", "..", "signaling-server.js"), /lauscht/, { ANAZH_SIGNALING_PORT: String(SIG) });
+    const broker = "ws://127.0.0.1:" + SIG;
+    // A: was die Probe an A ändert, nimmt der Abbau zurück (Adresse, Rolle, Absicht) — die Welt der Sitzung bleibt, wie sie war
+    const vorA = await A.evaluate((b) => {
+        const r = window.anazhRealm, s = r.state, wm = s.worldMeta || {};
+        const vor = { url: s.p2p.url, rolle: wm.role || "solo", an: !!s.p2p.enabled };
+        const e = document.getElementById("p2p-url");
+        if (e) (e.value = b), e.dispatchEvent(new Event("change"));
+        else s.p2p.url = b;
+        return vor;
+    }, broker);
+    let ctx = null;
+    const abbau = async () => {
+        if (ctx) await ctx.close().catch(() => {});
+        await A.evaluate((vor) => {
+            const r = window.anazhRealm, s = r.state;
+            if (s.p2p.enabled !== vor.an) document.getElementById("p2p-toggle").click();
+            const e = document.getElementById("p2p-url");
+            if (e) (e.value = vor.url), e.dispatchEvent(new Event("change"));
+            if (s.worldMeta) s.worldMeta.role = vor.rolle;
+            s.p2p.role = vor.rolle;
+            r.saveState();
+        }, vorA).catch(() => {});
+        signal.kill();
+    };
+    try {
+        const t = await A.evaluate(async () => {
+            const h = await window.anazhRealm.teileWelt();
+            return h && h.ok ? { code: h.code } : { grund: (h && h.grund) || "kein Code" };
+        });
+        if (!t.code) throw new Error("A teilt die Welt nicht (`teileWelt`: " + t.grund + ")");
+        await warte(A, () => window.anazhRealm.state.p2p.connected === true, frist, "A verbunden am Broker " + broker);
+        ctx = await browser.createBrowserContext();
+        const B = await ctx.newPage();
+        if (viewport) await B.setViewport(viewport);
+        if (nullRenderer) await nullRenderer(B);
+        await B.evaluateOnNewDocument(frageJa);
+        await B.evaluateOnNewDocument(schleifenMarke);
+        for (const f of vorSeite) await B.evaluateOnNewDocument(f);
+        await B.goto(url, { waitUntil: "domcontentloaded", timeout: frist });
+        await warte(B, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 2 * frist, "B bootet (frisches Profil)");
+        const leer = await B.evaluate(() => window.anazhRealm.state.p2p.peers.size);
+        const t0 = Date.now();
+        await B.evaluate((c) => (document.getElementById("chat-input").value = c), t.code);
+        await B.focus("#chat-input");
+        await B.keyboard.press("Enter");
+        await warte(B, () => window.anazhRealm.state.p2p.peers.size >= 1 && window.anazhRealm.state.p2p.connected, frist, "B tritt über den Code bei (empfangeWerk → _weltBeitritt)");
+        const gesteMs = Date.now() - t0;
+        await warte(A, () => window.anazhRealm.state.p2p.peers.size >= 1, frist, "A kennt B");
+        return { B, ctx, broker, code: t.code, gesteMs, leerVorher: leer, a: await netzZahl(A), b: await netzZahl(B), abbau };
+    } catch (e) {
+        await abbau();
+        throw e;
+    }
+}
+
+// TASTE AN A → LEIB IM BILD VON B: je Probe hält A die Taste, B wartet auf den ersten Takt (rAF), in dem der Leib von A
+// sichtbar und ≥ 2 cm vom Stand vor der Taste steht. Die Uhr ist die Wanduhr der Seiten (performance.timeOrigin + now, dieselbe
+// Maschine); die Taste zählt ab ihrem Eingang im Fenster von A (keydown, Capture).
+async function leibLatenz(A, B, { proben = LATENZ_PROBEN, taste = "KeyW", frist = 4000 } = {}) {
+    const idA = (await netzZahl(A)).peerId;
+    await A.evaluate((taste) => {
+        if (window.__gsTaste) return;
+        window.__gsTaste = [];
+        window.addEventListener("keydown", (e) => e.code === taste && !e.repeat && window.__gsTaste.push(performance.timeOrigin + performance.now()), true);
+    }, taste);
+    // A TAKTET: ruht sein Loop (die Werkbank ruht ihn zwischen ihren Befehlen, `_loopRuht`), läuft er für die Probe am Renderer
+    // und ruht danach wieder — ohne Takt sendet A keinen Ort, B sähe nie einen Leib
+    const ruhte = await A.evaluate(() => {
+        const r = window.anazhRealm;
+        const ruht = !!(r._loopRuht && r._loopRuht());
+        if (ruht) r.state.renderer.setAnimationLoop(r._takt);
+        return ruht;
+    });
+    try {
+        // B kennt A mit Ort und sichtbarem Leib (die erste Position kam), ehe eine Probe ihren Stand nimmt
+        await warte(B, (id) => { const e = window.anazhRealm.state.p2p.peers.get(id); return !!e && Number.isFinite(e.x) && !!e.mesh && e.mesh.visible; }, 20000, "B kennt den Leib von A nicht mit Ort (kein pos/Lockstep-Schritt von A)", idA);
+        return await latenzProben(A, B, idA, { proben, taste, frist });
+    } finally {
+        if (ruhte) await A.evaluate(() => window.anazhRealm.state.renderer.setAnimationLoop(null)).catch(() => {});
+    }
+}
+
+async function latenzProben(A, B, idA, { proben, taste, frist }) {
+    const ms = [];
+    const fehl = [];
+    for (let i = 0; i < proben; i++) {
+        await B.evaluate((id) => {
+            const e = window.anazhRealm.state.p2p.peers.get(id);
+            const p = e && e.mesh ? e.mesh.position.clone() : null;
+            window.__gsLeib = { t: null, basis: p };
+            const takt = () => {
+                const g = window.__gsLeib;
+                if (!g || g.t) return;
+                const m = e && e.mesh;
+                if (m && g.basis && m.visible && m.position.distanceTo(g.basis) >= 0.02) g.t = performance.timeOrigin + performance.now();
+                else requestAnimationFrame(takt);
+            };
+            requestAnimationFrame(takt);
+        }, idA);
+        const nA = await A.evaluate(() => window.__gsTaste.length);
+        // die Taste an A gehalten, bis ihr Ereignis bei B eintritt (der Leib von A bewegt sich dort) — nie nach der Wanduhr (halteBis)
+        const h = await halteBis(B, { druck: () => A.keyboard.down(taste), los: () => A.keyboard.up(taste), ziel: () => window.__gsLeib.t, frist });
+        const tB = h.erreicht ? h.wert : null;
+        const tA = await A.evaluate((n) => window.__gsTaste[n] || null, nA);
+        if (tA && tB) ms.push(Math.max(0, tB - tA));
+        else fehl.push(i + ": " + (tA ? "der Leib bei B bewegte sich nicht binnen " + frist + " ms" : "die Taste kam bei A nicht an"));
+        await B.evaluate(() => (window.__gsLeib = null));
+        await sleep(700); // der Leib kommt bei B zur Ruhe (Lockstep-Reserve), ehe die nächste Probe ihren Stand nimmt
+    }
+    const s = ms.slice().sort((a, b) => a - b);
+    const p95 = s.length ? rang(s, 0.95) : null;
+    return { proben: ms.map((x) => Math.round(x)), p95: p95 === null ? null : Math.round(p95), median: s.length ? Math.round(rang(s)) : null, fehl };
+}
+
+// die Spur der Welt aus den Schreib-Akten: je Edit Art, Radius, Ort und der Boden dort (wie diag-mp-sync `abdruck` (e))
+function spurDerSeite() {
+    const r = window.anazhRealm, st = r.state;
+    const edits = (st.worldMeta.voxelEdits || []).map((e) => [e.mode, e.r, e.x, e.y, e.z]);
+    return { edits, boden: edits.map(([, , x, y, z]) => [r._terrainDensityAt(x, y, z), r._voxelSurfaceY(x, z)].map((v) => Math.round(v * 1000) / 1000)) };
+}
+
+// TAT VON A → DIESELBE SPUR BEI B: A gräbt im Gespräch; B trägt dieselben Edits und denselben Boden an ihnen
+async function tatSpur(A, B, { satz = "voxel carve", frist = 8000 } = {}) {
+    const n0 = (await A.evaluate(spurDerSeite)).edits.length;
+    const t0 = Date.now();
+    await sage(A, satz);
+    await warte(A, (n) => (window.anazhRealm.state.worldMeta.voxelEdits || []).length > n, frist, "A gräbt nicht („" + satz + "“)", n0);
+    const nA = (await A.evaluate(spurDerSeite)).edits.length;
+    await warte(B, (n) => (window.anazhRealm.state.worldMeta.voxelEdits || []).length >= n, frist, "die Tat von A steht nicht bei B", nA);
+    const ms = Date.now() - t0;
+    await sleep(300); // eine zweite Anwendung landete danach
+    const [a, b] = [await A.evaluate(spurDerSeite), await B.evaluate(spurDerSeite)];
+    const gleich = JSON.stringify(a) === JSON.stringify(b) ? 1 : 0;
+    return { gleich, taten: nA - n0, edits: [a.edits.length, b.edits.length], ms, ort: a.edits[a.edits.length - 1] || null, a: gleich ? null : a, b: gleich ? null : b };
+}
+
+// WERK VON A → BILD BEI B: B tritt an die Pose von A (Spieler, Blick), A baut im Gespräch; die Sekunden von der Geste bis zum
+// ersten Takt von B, in dem das neue Werk (dieselbe Kennung) in seiner Welt UND im Kegel seiner Kamera steht
+async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {}) {
+    const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).map((e) => String(e.id)));
+    await stellePose(B, await poseVon(A));
+    const vorA = await ids(A);
+    await B.evaluate(() => (window.__gsWerk = null));
+    const t0 = Date.now();
+    await sage(A, satz);
+    await warte(A, (vor) => (window.anazhRealm.state.architectures || []).some((e) => !vor.includes(String(e.id))), frist, "A baut nicht („" + satz + "“)", vorA);
+    const neu = (await ids(A)).filter((id) => !vorA.includes(id));
+    await B.evaluate((neu) => {
+        const takt = () => {
+            const r = window.anazhRealm, s = r.state, T = window.THREE;
+            const e = (s.architectures || []).find((x) => neu.includes(String(x.id)));
+            if (e && e.position && s.camera) {
+                // der Kegel der Kamera von B über den EINEN Bau (`_frustumVon`, stamm/dirigent-takt.js), nie ein eigenes Frustum
+                const f = r._frustumVon(s.camera);
+                if (f.containsPoint(new T.Vector3(e.position.x, e.position.y + 1, e.position.z))) return (window.__gsWerk = Date.now());
+            }
+            requestAnimationFrame(takt);
+        };
+        requestAnimationFrame(takt);
+    }, neu);
+    const steht = await B.waitForFunction(() => window.__gsWerk, { timeout: frist, polling: 50 }).then((h) => h.jsonValue()).catch(() => null);
+    const da = await B.evaluate((neu) => neu.every((id) => (window.anazhRealm.state.architectures || []).some((e) => String(e.id) === id)), neu);
+    return { neu, s: steht ? +((steht - t0) / 1000).toFixed(2) : null, beiB: da, imKegel: !!steht };
+}
+
+const poseVon = (A) =>
+    A.evaluate(() => {
+        const s = window.anazhRealm.state, p = s.playerMesh.position;
+        return { x: p.x, y: p.y, z: p.z, yaw: s.cameraYaw, pitch: s.cameraPitch, rot: s.playerMesh.rotation.y };
+    });
+// den Spieler einer Seite an eine Pose stellen (null: wo er steht), die Leiber der Peers verborgen, drei Takte
+const stellePose = (p, pose) =>
+    p.evaluate(async (pose) => {
+        const s = window.anazhRealm.state;
+        if (pose) {
+            s.playerMesh.position.set(pose.x, pose.y, pose.z);
+            s.playerMesh.rotation.y = pose.rot;
+            if (Number.isFinite(pose.yaw)) s.cameraYaw = pose.yaw;
+            if (Number.isFinite(pose.pitch)) s.cameraPitch = pose.pitch;
+        }
+        for (const e of s.p2p.peers.values()) for (const o of [e.mesh, e.nameLabel]) if (o) o.visible = false;
+        for (let i = 0; i < 3; i++) await new Promise((w) => requestAnimationFrame(w));
+    }, pose);
+
+// DAS BILDPAAR an derselben Pose: B tritt an die Pose von A (Spieler, Blick), die Leiber verborgen, je Seite das Bild des Spiels
+// (Canvas-Schuss nach drei Takten); Anteil der Pixel über SCHWELLE. Das Rauschen: zwei Bilder von A hintereinander.
+async function bildPaar(A, B) {
+    const pose = await poseVon(A);
+    const stelle = stellePose;
+    const schuss = async (p) => {
+        const el = await p.$("canvas");
+        const buf = await (el || p).screenshot({ type: "png" });
+        return require("./abnahme-urteil.cjs").pngLesen(buf);
+    };
+    const AU = require("./abnahme-urteil.cjs");
+    await stelle(B, pose);
+    await stelle(A, null);
+    const [a1, b1] = await Promise.all([schuss(A), schuss(B)]);
+    const a2 = await schuss(A);
+    if (a1.W !== b1.W || a1.H !== b1.H) return { fehler: "verschiedene Bildgrößen A " + a1.W + "×" + a1.H + " ↔ B " + b1.W + "×" + b1.H };
+    const pct = (x, y) => +(100 * AU.bildRauschen(x.u8, y.u8, x.W, x.H, SCHWELLE).anteil).toFixed(3);
+    return { abweichungPct: pct(a1, b1), rauschenPct: pct(a1, a2), w: a1.W, h: a1.H, pose };
+}
+
+module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
+
+// ── DER SELBSTLAUF: eigener save-server, Null-Rezept (die Mechanik des Wegs; Bild und Zeit misst nur das Gerät) ──
+if (require.main === module) {
+    const { starteBrowser, nullRenderer, hauptLauf } = require("./welt-boot.cjs");
+    hauptLauf(async () => {
+        const t0 = Date.now();
+        const [PORT] = await eigenePorte("GEGENSTELLE_PORT");
+        const save = await startProc(path.join(__dirname, "..", "..", "save-server.js"), /läuft/, { PORT: String(PORT) });
+        const browser = await starteBrowser({ art: "null", frist: 180000 });
+        let G = null;
+        const rot = [];
+        try {
+            const url = "http://127.0.0.1:" + PORT + "/index.html";
+            const A = await browser.newPage();
+            await A.setViewport({ width: 640, height: 400 });
+            await nullRenderer(A);
+            await A.evaluateOnNewDocument(frageJa);
+            await A.evaluateOnNewDocument(schleifenMarke);
+            await A.evaluateOnNewDocument(pumpe);
+            await A.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+            await warte(A, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 120000, "A bootet");
+            const allein = await netzZahl(A);
+            console.log("GEGENSTELLE A allein: " + allein.peers + " Peers (die Lage der Station ohne B)");
+            G = await oeffne(browser, A, { url, nullRenderer, viewport: { width: 640, height: 400 }, vorSeite: [pumpe] });
+            console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) → Geste → Gast in " + G.gesteMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
+            if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
+            const L = await leibLatenz(A, G.B, { proben: Number(process.env.GEGENSTELLE_PROBEN) || LATENZ_PROBEN });
+            console.log("GEGENSTELLE Taste an A → Leib bei B: p95 " + L.p95 + " ms · Median " + L.median + " ms · " + L.proben.length + " Proben" + (L.fehl.length ? " · fehlt " + L.fehl.join(" | ") : "") + " (Null-Rezept: Takt der Seite, nicht des Geräts)");
+            if (!(L.proben.length && !L.fehl.length)) rot.push("Leib-Latenz");
+            const S = await tatSpur(A, G.B);
+            console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
+            if (!S.gleich) rot.push("Spur");
+            const W = await werkBeiB(A, G.B);
+            console.log("GEGENSTELLE Werk von A („bau mir ein haus“) → im Bild bei B: " + W.s + " s · " + W.neu.length + " Werke · bei B " + W.beiB + " · im Kegel " + W.imKegel);
+            if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
+            if (process.argv.includes("--selbsttest")) {
+                // die Mutante: B ohne Broker (der alte Lauf der Station, ein Gerät) — oeffne muss beim Namen fallen
+                const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", frist: 5000 }).then(
+                    () => "GEGENSTELLE Selbsttest: B ohne Seite öffnete — die Linse sieht B nicht ✗",
+                    (e) => "GEGENSTELLE Selbsttest: B ohne erreichbare Seite → ROT beim Namen ✅ (" + e.message.slice(0, 100) + ")"
+                );
+                console.log(st);
+                if (st.includes("✗")) rot.push("Selbsttest");
+            }
+        } finally {
+            if (G) await G.abbau();
+            await browser.close().catch(() => {});
+            save.kill();
+        }
+        console.log("GEGENSTELLE " + (rot.length ? "ROT: " + rot.join(", ") : "GRÜN") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
+        process.exit(rot.length ? 1 : 0);
+    });
+}

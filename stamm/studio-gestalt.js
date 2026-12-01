@@ -49,7 +49,7 @@ class AnazhRealm_studio_gestalt {
             // eigener Gestalt ein Skelett (w16-haenger headless: zwei Skelette 95 + 62 ms in EINEM Takt). Ruhender Loop wächst sofort.
             if (
                 !this.state._weltbildDa ||
-                (this._huellenNach && this._huellenNach.size && this._huellenBedarf() !== "alle") ||
+                (this._huellenNach && this._huellenNach.size && this._huellenVorn !== entry) ||
                 (this._skelettTakt === this.state.weltTakt && !this._loopRuht())
             ) {
                 (this._huellenNach || (this._huellenNach = new Set())).add(entry);
@@ -92,10 +92,10 @@ class AnazhRealm_studio_gestalt {
     // (`_baumGestaltTeile`), seine Hülle — nah zuerst, je Takt höchstens EIN neues Skelett und bis zur EINEN Frist der Bau-Arbeit
     // (`_bauFrist`, w19-gang-hitch; bis hier eine eigene Uhr HUELLE_NACH_MS), die übrigen lesen
     // das Gedächtnis ihrer Gestalt; was den Bestand verließ, braucht keine. DER BEDARF IST DER LEIB (w14-ankunft-weg): eine
-    // Hülle wächst, wenn ein Leib sie berühren kann — der Spieler, sobald er geht, an jedem Baum in `HUELLE_BEDARF_M` um ihn
-    // (`_huellenBedarf`); lebt eine Kreatur, jeder Baum (sie streifen überall). Bis dahin stößt keiner an einen Baum, und wer
-    // in die Ankunft tritt, wartet mit. Bis hier wuchsen alle mit dem Bild, im Fenster Weltbild→Kontrolle (Radeon
-    // 124–296 ms, swiftshader 124–216 ms, `_baumGestaltTeile` dort 277–294 ms). → die Zahl der gefühlten Einträge.
+    // Hülle wächst, wenn ein Leib sie berühren kann — an jedem Baum in `HUELLE_BEDARF_M` um einen Leib (`_huellenBedarf`).
+    // Bis dahin stößt keiner an einen Baum, und wer in die Ankunft tritt, wartet mit. Bis hier wuchsen alle mit dem Bild, im
+    // Fenster Weltbild→Kontrolle (Radeon 124–296 ms, swiftshader 124–216 ms, `_baumGestaltTeile` dort 277–294 ms).
+    // → die Zahl der gefühlten Einträge.
     _tickHuellenNach() {
         const S = this._huellenNach;
         if (!S || !S.size || !this.state._weltbildDa) return 0;
@@ -106,7 +106,14 @@ class AnazhRealm_studio_gestalt {
         let n = 0;
         for (let e; (e = this._huellenNaechste(S, bedarf));) {
             S.delete(e);
-            if (e._blockerGen) this._populateBlockerAABBs(e);
+            // DER VORDERE WÄCHST (landmarken-9 Kopf 21): wen die Schlange bedient, der wartet nicht hinter den übrigen
+            // (`_baumGestaltTeile` stellte bis hier JEDEN zurück, solange einer wartete — nur „alle“ verdeckte es)
+            this._huellenVorn = e;
+            try {
+                if (e._blockerGen) this._populateBlockerAABBs(e);
+            } finally {
+                this._huellenVorn = null;
+            }
             // die Uhr der Skelette ging in diesem Takt schon (`_baumGestaltTeile` stellte ihn zurück): er bleibt vorn in der Reihe
             if (S.has(e)) break;
             n++;
@@ -116,27 +123,38 @@ class AnazhRealm_studio_gestalt {
         if (!S.size) this.log("Die Hüllen der Ankunft stehen: jeder Baum und Strauch fühlt seine Gestalt.", "INFO");
         return n;
     }
-    // DER BEDARF DER HÜLLEN (w14-ankunft-weg): null = kein Leib regt sich · "alle" = eine Kreatur lebt · sonst der Kreis um den
-    // Spieler { x, z, r2 }, sobald er waagrecht `HUELLE_LEIB_M` vom Ort ging, an dem er nach dem Bild zuerst stand.
+    // DER BEDARF DER HÜLLEN (w14-ankunft-weg): null = kein Leib regt sich · sonst die Orte der Leiber, die einen Baum berühren
+    // können — der Spieler, sobald er waagrecht `HUELLE_LEIB_M` vom Ort ging, an dem er nach dem Bild zuerst stand, und JEDE
+    // lebende Kreatur an ihrem Ort.
+    // DER BEDARF BLEIBT AM LEIB (landmarken-9 Kopf 21): bis hier hieß „eine Kreatur lebt“ „alle“ — jeder Baum der Welt fragte
+    // seine Hülle, die Kosten wuchsen mit dem Bestand statt mit den Leibern. Seit arten#3 trägt fast jeder Baum seine eigene
+    // Gestalt (kein Gedächtnis-Treffer, je Takt EIN Skelett): 547 offene Hüllen nach der ersten Kreatur, das Plateau ohne Abbau
+    // (gate:weltbild-frost:echt am Deckel 960 s, GTX 1050). Die Kreatur streift — sie fragt den Kreis um IHREN Ort wie der Spieler.
     _huellenBedarf() {
         const st = this.state;
-        if (st.creatures && st.creatures.length) return "alle";
         const pm = st.playerMesh;
         if (!pm || !st._weltbildDa) return null;
         const p = pm.position;
         const o = this._huellenOrt || (this._huellenOrt = { x: p.x, z: p.z });
-        if (!this._huellenGeht && Math.hypot(p.x - o.x, p.z - o.z) < AnazhRealm.HUELLE_LEIB_M) return null;
-        this._huellenGeht = true;
-        return { x: p.x, z: p.z, r2: AnazhRealm.HUELLE_BEDARF_M ** 2 };
+        if (!this._huellenGeht && Math.hypot(p.x - o.x, p.z - o.z) >= AnazhRealm.HUELLE_LEIB_M)
+            this._huellenGeht = true;
+        const orte = this._huellenGeht ? [p] : [];
+        if (st.creatures) for (const c of st.creatures) if (c && c.position) orte.push(c.position);
+        return orte.length ? orte : null;
     }
-    // der nächste Wartende im Bedarf (ohne Ort: zuerst) — null, wenn keiner ihn trifft
-    _huellenNaechste(S, bedarf) {
-        const pm = this.state.playerMesh;
-        const p = bedarf === "alle" ? (pm ? pm.position : { x: 0, z: 0 }) : bedarf;
+    // der Abstand² eines Wartenden zum nächsten Leib des Bedarfs (ohne Ort: −1, er kommt zuerst)
+    _huellenAbstand(e, orte) {
+        if (!e.position) return -1;
+        let d = Infinity;
+        for (const p of orte) d = Math.min(d, (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2);
+        return d;
+    }
+    // der nächste Wartende im Bedarf — null, wenn keiner ihn trifft
+    _huellenNaechste(S, orte) {
         let best = null;
-        let bestD = bedarf === "alle" ? Infinity : bedarf.r2;
+        let bestD = AnazhRealm.HUELLE_BEDARF_M ** 2;
         for (const e of S) {
-            const d = e.position ? (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 : -1;
+            const d = this._huellenAbstand(e, orte);
             if (d <= bestD) [best, bestD] = [e, d];
         }
         return best;
@@ -145,12 +163,11 @@ class AnazhRealm_studio_gestalt {
     _huellenOffen() {
         const S = this._huellenNach;
         if (!S || !S.size) return 0;
-        const bedarf = this._huellenBedarf();
-        if (!bedarf) return 0;
-        if (bedarf === "alle") return S.size;
+        const orte = this._huellenBedarf();
+        if (!orte) return 0;
+        const r2 = AnazhRealm.HUELLE_BEDARF_M ** 2;
         let n = 0;
-        for (const e of S)
-            if (!e.position || (e.position.x - bedarf.x) ** 2 + (e.position.z - bedarf.z) ** 2 <= bedarf.r2) n++;
+        for (const e of S) if (this._huellenAbstand(e, orte) <= r2) n++;
         return n;
     }
 
@@ -949,16 +966,11 @@ class AnazhRealm_studio_gestalt {
             if (entry._dockNein === stand || entry._platzNein === stand) continue;
             const preset = this._foundryPresetForEntry(entry);
             const cold = !entry.instanced && !entry.mesh;
-            const classic = !cold && !entry.instFoundry;
             const ready = this._foundryEntryReady(entry, preset);
             if (ready) {
                 // GEDOCKT → billiger deterministischer WebGPU-Instance (viele/Tick im Leerlauf).
                 if (placeBudget <= 0) continue;
-                if (classic) {
-                    if (entry.instanced) this._archInstanceRemove(entry);
-                    else if (entry.mesh) this._cullArchitectureMesh(entry);
-                }
-                this._rebuildArchitectureMesh(entry);
+                this._rebuildArchitectureMesh(entry); // der Neubau ersetzt den klassischen Stand (er räumt ihn selbst)
                 this._bauRegt(); // die Gestalt dockte an: Stufen-Wahl und Cull gehen
                 placeBudget--;
             } else if (cold) {
