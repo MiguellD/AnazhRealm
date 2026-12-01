@@ -535,7 +535,10 @@
             "nickGrad": 8,
             "imBild": { "bodenSatz": 0.2 },
             "dorfZug": false,
-            "ortTakt": []
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — der Ort ist eine Szene des Auges (der Ruf des Koordinators 20:58: die Höhle auf Augenhöhe, vorher ↔ nachher); seine Kosten misst die echte GPU (Lehre 17), der Arbeiter trug nur swiftshader"
+            }
         },
         {
             "id": "hoehle-gang",
@@ -546,7 +549,10 @@
             "nickGrad": 20,
             "imBild": { "bodenSatz": 0.4 },
             "dorfZug": false,
-            "ortTakt": []
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — der Ort ist eine Szene des Auges (der Ruf des Koordinators 20:58: die Höhle auf Augenhöhe, vorher ↔ nachher); seine Kosten misst die echte GPU (Lehre 17), der Arbeiter trug nur swiftshader"
+            }
         }
     ],
     "inhaltBand": {

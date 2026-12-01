@@ -3,7 +3,7 @@
 // Bild zeichnet, urteilt hier mit ihren Lehren über die echte Schichtfolge des Planeten (Samen anazh-realm-seed, die Heimat des Spiels). Selbsttest: ein
 // Leser, der die Bank vergisst (Episode = Lage), fällt ROT an der Lehre „Lagen = Ablagerungs-Episoden“, der gewürfelte Fund an der
 // Faunenfolge, der Fund ohne Erhaltung an der Erhaltung je Bauplan und die Fährte mit festem Schritt an der Fährte — beim Namen
-// `schichtfolgeBei`. Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
+// `schichtfolgeBei`; der Fels ohne Basis an der Lehre „das Grundgebirge ist massig“ (felsLageO). Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
 "use strict";
 require("./lib/urteil-zeile.cjs").wache();
 const path = require("path");
@@ -84,5 +84,10 @@ console.log(`  ${!ff.gruen ? "✅" : "❌"} Selbsttest: der feste Schritt (die S
 const faellt = !T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).gruen;
 if (!faellt) rot++;
 console.log(`  ${faellt ? "✅" : "❌"} Selbsttest: die Episode ohne Bank fällt an schichtfolgeBei — Ist ${T.lehren.find((l) => /Ablagerungs-Episoden/.test(l.name)).ist}`);
+// der Fels ohne Basis (felsLageO wie main 1b51aec4: das Grundgebirge in Bänken) fällt an der Lehre „das Grundgebirge ist massig“
+const ohneGrund = Object.assign({}, G, { felsGeologie: (L) => Object.assign({}, G.felsGeologie(L), { grund: -1e9 }) });
+const M = schichtBuehne(P, ohneGrund, B, { orte: 3, saeulen: 8 }).lehren.find((l) => /massig/.test(l.name));
+if (M.gruen) rot++;
+console.log(`  ${!M.gruen ? "✅" : "❌"} Selbsttest: der Fels ohne Basis (Bänke im Grundgebirge) fällt an felsLageO — Ist ${M.ist}`);
 console.log(`  ${Date.now() - t0} ms`);
 process.exit(rot ? 1 : 0);

@@ -39,6 +39,51 @@ class AnazhRealm_gelaende_grube {
             return je.get(key);
         });
     }
+    // DIE BASIS DER SCHICHTFOLGE IM FELS (karte2.planet.zeit.archiv#3: „Lagen = Ablagerungs-Episoden der bereisten Geschichte“): der Fels
+    // zeichnet Bänke nur, wo die Geschichte ablegte — unter der Basis der Schichtfolge liegt das Grundgebirge als EIN Körper (gelaende-core
+    // `felsGeologie(L).grund`). Die Welt fragt ihre Schichtfolge EINMAL, im selben Takt wie den Anker der Sonne (`_sonnenAnkerFragen`:
+    // nach dem ersten Weltbild, der Planet-Faden steht dann), und legt die Basis als Bank-Fläche s in ihr Erbgut
+    // (`erbgut.schicht.grundS`, schicht-core `schichtGrundS`), daneben die Folge ihrer Lagen (`folge`, die Gesteinsart je Lage, archiv#2):
+    // der Faden des Bodens bekommt dasselbe Erbgut (`state-update`), der Shader liest es je Bild (die Uniforms der Geologie), die
+    // Station und das Graben lesen dieselbe Fläche. Eine
+    // Antwort nach dem Welt-Wechsel gehört der alten Welt und schreibt nichts (die Frage fällt mit der Welt, `WELT_GRENZE`).
+    _schichtGrundFragen() {
+        if (this._schichtGrundFrage) return this._schichtGrundFrage.p;
+        const frage = (this._schichtGrundFrage = { teil: this._gelaende().ort.teil });
+        return (frage.p = this._schichtfolgeDerWelt("Fels").then(
+            (S) => this._schichtGrundFrage === frage && this._schichtGrundSetzen(S),
+            (e) =>
+                this._schichtGrundFrage === frage &&
+                this._bruchMelden("FELS: die Schichtfolge der Welt antwortet nicht — " + String((e && e.message) || e))
+        ));
+    }
+    // Die Schichtfolge `S` ins Erbgut der Welt: die Basis `grundS` (Bank-Fläche s, darunter das Grundgebirge, archiv#3) und die Folge der
+    // Lagen (`folge`: Unterkante s und Fazies je Lage, die Gesteinsart, archiv#2) — der Faden bekommt es (sein Chunk-Bau malt Pakete
+    // und Gestein in den Vertex, gelaende-core `felsStoff` → `felsGeologie`), und jedes Netz baut neu: der Fels jedes Netzes trägt
+    // nun die Farbe seiner Lage statt des Grundtons der Palette (EINMAL je Welt, die Frage fällt mit ihr); der Fein-Term und der Ton
+    // der Ferne im Shader lesen die Uniforms der Geologie im nächsten Bild.
+    _schichtGrundSetzen(S) {
+        const K = globalThis.__schichtCore;
+        const E = this._erbgut();
+        const grundS = K.schichtGrundS(S),
+            folge = K.schichtFolgeS(S);
+        if (E.schicht && E.schicht.grundS === grundS && JSON.stringify(E.schicht.folge) === JSON.stringify(folge))
+            return;
+        E.schicht = Object.freeze({ grundS, folge: Object.freeze(folge.map((l) => Object.freeze(l))) });
+        this._voxelZustandPost({ type: "state-update", delta: { erbgut: E } });
+        const st = this.state;
+        let n = 0;
+        if (st.voxelChunks && st.voxelChunks.size) {
+            if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
+            for (const [key, ch] of st.voxelChunks)
+                if (ch && ch.mesh && ch.mesh.geometry) {
+                    st.dirtyVoxelChunks.add(key);
+                    n++;
+                }
+        }
+        if (st.voxelMeshCache) st.voxelMeshCache.clear();
+        this._schichtGrundNeu = n;
+    }
     // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
     // an der Bank des Orts (schicht-core `schichtfolgeBei`: die Bank ist die Episode); eine Diskordanz darunter nennt ihre Phasen. Eine Zeile der Tafel
     // (`welt.grube.*`, Gestein je Fazies, Milieu): der Spieler liest sie in seiner Sprache (`_spielerSagt`).

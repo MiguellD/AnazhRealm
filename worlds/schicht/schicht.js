@@ -42,8 +42,11 @@
         const heimat = { breite: an.breite / RAD, laenge: an.laenge / RAD };
         heimat.S = saeule(heimat.breite, heimat.laenge);
         // die flach lagernde Heimat und eine gefaltete Lage (das Feld der Geologie `faltung`): beide Wände liest dasselbe Gesetz
-        const lageFlach = { erbgut: { terme: [], wildnis: 1 } };
-        const lageFalte = { erbgut: { terme: [{ faltung: 0.8 }], wildnis: 1 } };
+        // — beide tragen die Schichtfolge der Heimat im Erbgut (Basis `schicht.grundS` und Folge `schicht.folge`, wie die Welt: stamm `_schichtGrundSetzen`),
+        // darunter ist der Fels das Grundgebirge, EIN Körper (gelaende-core `felsGeologie`)
+        const basis = (T) => ({ grundS: B.schichtGrundS(T), folge: B.schichtFolgeS(T) });
+        const lageFlach = { erbgut: { terme: [], wildnis: 1, schicht: basis(heimat.S) } };
+        const lageFalte = { erbgut: { terme: [{ faltung: 0.8 }], wildnis: 1, schicht: basis(heimat.S) } };
         // DIE GRABUNGEN: je Land-Ort `saeulen` Säulen à `grabM` m; gezählt nur im Abgelagerten (das Grundgebirge trägt keine Episode)
         let grundBaenke = 0, grundGrabungen = 0, lagen = 0, episoden = 0, proben = 0, imBand = 0, luecken = 0, lueckenMitPhase = 0, steigt = 0, saeulenN = 0;
         const dauer = [], ausserhalb = {};
@@ -62,6 +65,8 @@
             const p = lagePunkt(k);
             if (!antwort(p[0], p[1], 0).land) continue;
             const S = saeule(p[0], p[1]);
+            // die Lage des Orts trägt SEINE Basis (jede Säule hat ihr Grundgebirge)
+            const lageOrt = { erbgut: { terme: [], wildnis: 1, schicht: basis(S) } };
             orte.push({ breite: p[0], laenge: p[1], lagen: S.lagen.length });
             for (const l of S.lagen)
                 if (l.lueckeUnten) {
@@ -72,7 +77,7 @@
                 const xf = ((c * 389) % 3000) - 1500, zf = ((c * 211) % 3000) - 1500;
                 const F = [];
                 for (let d = 0; d < S.grund.obenM + 1; d += 0.5) {
-                    B.schichtfolgeBei(S, lageFlach, xf, S.datumY - d, zf, q);
+                    B.schichtfolgeBei(S, lageOrt, xf, S.datumY - d, zf, q);
                     const fu = B.fossilBei(baum, q, xf, S.datumY - d, zf);
                     if (!fu) continue;
                     F.push(fu);
@@ -107,10 +112,11 @@
                 const e = new Set(), bk = new Set(), gb = new Set();
                 let alt = Infinity, mono = true;
                 for (let d = 0; d <= o.grabM + 1e-9; d += o.schrittM) {
-                    B.schichtfolgeBei(S, lageFlach, x, y0 - d, z, q);
-                    G.felsLage(x, y0 - d, z, 0, f, G.felsGeologie(lageFlach));
+                    B.schichtfolgeBei(S, lageOrt, x, y0 - d, z, q);
+                    G.felsLage(x, y0 - d, z, 0, f, G.felsGeologie(lageOrt));
                     if (q.lage < 0) {
-                        gb.add(f.paket + "/" + f.bank);
+                        // das Grundgebirge ist EIN Körper (`FELS_GRUND_PAKET`), keine Bank — jede andere Bank hier ist eine ohne Episode
+                        if (f.paket !== G.FELS_GRUND_PAKET) gb.add(f.paket + "/" + f.bank);
                         continue;
                     }
                     e.add(q.episode);
