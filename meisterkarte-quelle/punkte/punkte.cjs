@@ -2666,6 +2666,10 @@ async function baumSperre(repo, geraet, o = {}) {
 // — 60 s, das Anderthalbfache des Größten je gemessenen (40 s); ein Boot darüber ist ROT beim Namen (der Halter)
 const SITZUNG_BOOT_S = 60;
 const SITZUNG_MAX_S = FAHRT_MAX_S + 600;
+// DIE HUNGRIGE NAHME DER SITZUNG (gpu-schloss.sh, die Hunger-Regel): so lange hält die Sitzung ein hungrig genommenes Schloss gegen
+// einen wartenden CI-Job — die letzte Probe endet spätestens SITZUNG_HUNGER_HALT_S nach der Zeile „gpu-lauf: Schloss“, die CI-Ruhe
+// davor ist ≤ 180 s: 1080 + 180 = 1260 s < 1500 s, die Frist des Start-Hooks (job-start.sh FRIST_S), 240 s für Lösen und Hook-Takt 15 s
+const SITZUNG_HUNGER_HALT_S = 1080;
 // DER ZWISCHENRAUM je Probe (der Anteil der Fahrt, fahreSitzung): Ort und Grundstellung vor ihr (Radeon 78d37554: Ort 17,4–27,8 s,
 // Grundstellung 3,0–5,2 s — höchstens 33 s)
 const ZWISCHEN_S = 35;
@@ -3151,7 +3155,7 @@ function schlossNehmen(o, nr) {
             'try { process.kill(Number(p), 0); } catch (e) { da = e.code === "EPERM"; } if (fs.existsSync(los) || !da) process.exit(0); }, 500);';
         // GPU_HUNGER_HALT_S (gpu-schloss.sh, die Hunger-Regel): die Sitzung hält das Schloss gegen einen wartenden CI-Job höchstens bis zur
         // nächsten Proben-Grenze (ciWartetJetzt gibt es dort ab), nie SITZUNG_MAX_S — so wird auch sie nach GPU_HUNGER_S hungrig
-        const env = { ...process.env, GPU_LAUF_ART: "zeit", GPU_LAUF_PLAETZE: "1", GPU_LAUF_MAX_S: String(SITZUNG_MAX_S), GPU_HUNGER_HALT_S: "1080" };
+        const env = { ...process.env, GPU_LAUF_ART: "zeit", GPU_LAUF_PLAETZE: "1", GPU_LAUF_MAX_S: String(SITZUNG_MAX_S), GPU_HUNGER_HALT_S: String(SITZUNG_HUNGER_HALT_S) };
         delete env.NODE_OPTIONS;
         const kind = spawn(o.bash, [o.gpuLauf, o.name || schlossName(o.geraet + "-sitzung"), process.execPath, "-e", warte, los, String(process.pid)],
             { cwd: o.baum, env, windowsHide: true, detached: process.platform !== "win32" });
@@ -4300,6 +4304,20 @@ async function fahreSitzung(gruppen0, ctx, melde) {
     const anfangLief = ctx.anfangLief || new Set(), messortZweit = ctx.messortZweit || new Set();
     let anfangHier = false, neuNachAnfang = null, seiteFiel = null;
     const ortBrach = new Map(); // der Messort, der in DIESER Sitzung nicht stand (ein Versuch je Ort je Sitzung)
+    // WER NIMMT, MISST (1.12., Radeon 1f1efa89 oeko.stoffe#4/#6: die Sitzung bekam das Schloss nach 21,31 min hungrig, stellte die Welt
+    // hin und gab es VOR der ersten Probe dem wartenden CI-Job — 0 Stationen; hook.log: Probe auf Probe mit ≈ 20 s Lücke): die Weiche an
+    // der Proben-Grenze gibt das Schloss erst ab, wenn seit der Nahme mindestens EINE Probe fuhr. Nach einer HUNGRIGEN Nahme (gpu-lauf.sh
+    // nannte „HUNGER:“) hält sie weiter, solange die nächste Probe mit ihrem Deckel (Grund-Deckel oder Anteil der Fahrt, der größere)
+    // binnen SITZUNG_HUNGER_HALT_S nach der Nahme endet — der Hook, der in der Lücke zu warten begann, reißt seine 25 min nie
+    const hungrigGenommen = (h) => !!h && typeof h.aus === "function" && /^(\S+ )?HUNGER: /m.test(h.aus());
+    const nahme = { t: fahrt0, proben: 0, hungrig: hungrigGenommen(s.schloss) };
+    if (nahme.hungrig) (kopf.hungrig = (kopf.hungrig || 0) + 1), console.log("  SITZUNG das Schloss kam HUNGRIG — sie hält es bis " + SITZUNG_HUNGER_HALT_S + " s nach der Nahme");
+    const darfWeichen = (g) => {
+        if (nahme.proben < 1) return false;
+        if (!nahme.hungrig) return true;
+        const deckel = Math.max(sitzStartGrenze(g[0], ctx.geraet, fahrtMaxS).bedarfS, anteil(gruppen.indexOf(g)));
+        return (Date.now() - nahme.t) / 1000 + deckel > SITZUNG_HUNGER_HALT_S;
+    };
     for (const g of gruppen) {
         // DIE LAUFENDE PROBE in der Akte des Läufers (akteLaeuft): stirbt er, nennt die Wache nur sie, die übrigen fahren neu
         akteLaeuft("sitzung", g.map(schluessel));
@@ -4312,7 +4330,7 @@ async function fahreSitzung(gruppen0, ctx, melde) {
         // an ihn und kommt danach wieder — die Welt bleibt warm, das Warten zählt nie in die Fahrt
         if (!tot && s.schloss && s.schloss.kind.exitCode != null) tot = "das Schloss der Sitzung fiel (gpu-lauf.sh Exit " + s.schloss.kind.exitCode + ")";
         if (tot && !kopf.grund) kopf.grund = "die Sitzung trägt nicht mehr vor " + schluessel(g[0]) + ": " + tot;
-        if (!tot && !gerissen && s.schloss && (await ciWartetJetzt())) {
+        if (!tot && !gerissen && s.schloss && darfWeichen(g) && (await ciWartetJetzt())) {
             const tf = Date.now();
             ruht = true;
             await schlossLoesen(s.schloss);
@@ -4320,6 +4338,8 @@ async function fahreSitzung(gruppen0, ctx, melde) {
             s.schloss = await schlossNehmen({ ...ctx, stop }, kopf.freigaben.length + 1);
             ruht = false;
             ci.seit = Date.now(); // ein Blick von vor der Freigabe sah den CI-Job, dem das Schloss eben gehörte: er zählt nie mehr
+            Object.assign(nahme, { t: Date.now(), proben: 0, hungrig: hungrigGenommen(s.schloss) });
+            if (nahme.hungrig) kopf.hungrig = (kopf.hungrig || 0) + 1;
             const pause = Date.now() - tf;
             fahrt0 += pause;
             kopf.freigaben.push({ vor: schluessel(g[0]), s: +(pause / 1000).toFixed(1) });
@@ -4551,6 +4571,7 @@ async function fahreSitzung(gruppen0, ctx, melde) {
         if (felderVor.fehler) (kopf.felderBlind = kopf.felderBlind || []).push({ probe: schluessel(g[0]), wann: "vor", fehler: felderVor.fehler });
         const zeit = new Date().toISOString();
         aktuell = schluessel(g[0]);
+        nahme.proben++;
         const es = await fahreGruppe(g, { ...ctx, ...aus, sitzung: { log, zeuge, strom, grund, probe: aktuell, restS: restS(), anteilS: anteil(gruppen.indexOf(g)), fahrtMaxS, lebt: () => Math.max(bildZuletzt, schrittZuletzt), schritt: () => Math.max(bildZuletzt, schrittZuletzt), rufPort: rufW && rufW.port, ruf: () => (rufW ? rufW.steht() : null), konsumWelt } });
         if (stellungVon(g) === "anfang") (anfangLief.add(schluessel(g[0])), (anfangHier = true)); // DIE SITZUNG TRÄGT (b): er fuhr in diesem Lauf
         if (es.some((e) => /^Deckel der Fahrt /.test(e.grund || ""))) (gerissen = "in " + aktuell), kopf.offen.push(...g.map(schluessel));
@@ -10047,9 +10068,22 @@ async function selbsttest(o = {}) {
             const r8 = await lauf([[S("a.K1", 1, { befehl: [...ruf, "return 1"], sek: 30 }, warm)], [S("b.K1", 1, { befehl: [...ruf, "return 1"], sek: 30 }, warm)]], "gut", gl);
             fs.writeFileSync(hookLog, "2026-10-29 10:00:00 ende ci-probe 1/1 echt\n");
             const sl = fs.readFileSync(glLog, "utf8").trim().split("\n");
-            pruef("SITZUNG DAS SCHLOSS ZWISCHEN DEN PROBEN: ein wartender CI-Job bekommt es an jeder Proben-Grenze, die Sitzung nimmt es neu, die Welt bleibt (ein Start)",
-                sl.length === 3 && r8.kopf.freigaben.length === 2 && r8.z.filter((l) => l === "start").length === 1 && r8.es["a.K1#1"].gruen && r8.es["b.K1#1"].gruen,
+            pruef("SITZUNG DAS SCHLOSS ZWISCHEN DEN PROBEN: ein wartender CI-Job bekommt es an der Proben-Grenze NACH der ersten Probe der Nahme (WER NIMMT, MISST; vorher ROT: Freigabe vor a.K1#1, 0 Proben), die Sitzung nimmt es neu, die Welt bleibt (ein Start)",
+                sl.length === 2 && r8.kopf.freigaben.length === 1 && r8.kopf.freigaben[0].vor === "b.K1#1" && r8.z.filter((l) => l === "start").length === 1 && r8.es["a.K1#1"].gruen && r8.es["b.K1#1"].gruen,
                 JSON.stringify([sl, r8.kopf.freigaben, r8.z]));
+            // DIE HUNGRIGE NAHME: gpu-lauf.sh nennt „HUNGER:“ — die Sitzung hält das Schloss über die Grenze, solange die nächste Probe binnen
+            // SITZUNG_HUNGER_HALT_S endet (die Fahrt hier 300 s: der Anteil, der Deckel der Probe, trägt die Grenze; in der Fahrt von 1800 s
+            // ist der Anteil der letzten Probe ihr Rest — sie weicht dann nach der ersten): beide Proben messen ohne Freigabe (vorher ROT: zwei
+            // Freigaben, die erste vor a.K1#1)
+            const hungrigGl = path.join(tmp, "sitzung-schloss-hunger.sh");
+            fs.writeFileSync(hungrigGl, fs.readFileSync(gl, "utf8").replace('echo "gpu-lauf: Schloss', 'echo "18:00:00 HUNGER: $N wartete 1276 s — nimmt die Lücke vor dem CI-Job" >&2\necho "gpu-lauf: Schloss'));
+            fs.writeFileSync(glLog, "");
+            fs.appendFileSync(hookLog, "2026-10-29 10:00:05 start ci-probe 1/1 echt: wartet auf Schloss von 'punkte-radeon-sitzung'\n");
+            const r8h = await lauf([[S("a.K1", 1, { befehl: [...ruf, "return 1"], sek: 30 }, warm)], [S("b.K1", 1, { befehl: [...ruf, "return 1"], sek: 30 }, warm)]], "gut", hungrigGl, 300);
+            fs.writeFileSync(hookLog, "2026-10-29 10:00:00 ende ci-probe 1/1 echt\n");
+            pruef("SITZUNG DIE HUNGRIGE NAHME: kam das Schloss hungrig, misst die Sitzung über die Grenze, solange die nächste Probe binnen " + SITZUNG_HUNGER_HALT_S + " s nach der Nahme endet — beide Proben, keine Freigabe",
+                r8h.kopf.hungrig === 1 && r8h.kopf.freigaben.length === 0 && !!r8h.es["a.K1#1"] && r8h.es["a.K1#1"].gruen && !!r8h.es["b.K1#1"] && r8h.es["b.K1#1"].gruen,
+                JSON.stringify([r8h.kopf.hungrig, r8h.kopf.freigaben, r8h.es["a.K1#1"] && r8h.es["a.K1#1"].grund, r8h.es["b.K1#1"] && r8h.es["b.K1#1"].grund]));
             // DER LANGSAME BLICK (Heilung 30.10., Radeon 3ed96b3f: 69 von 69 Proben ungemessen, „read ECONNRESET“ am ersten /fenster):
             // ci_wartet braucht hier 7 s (der Laptop 5,2 s, mit Waisen daneben 20 s) — als spawnSync stand der Läufer so lange, die Werkbank
             // schloss den ruhenden Socket (keepAliveTimeout 5 s), der nächste Ruf nahm ihn: die Welt galt als tot. Der Blick läuft neben
