@@ -216,7 +216,7 @@ class AnazhRealm_siedlung_menge {
             const band = Math.floor(k / Z.n);
             const G = Z.gaenge || (Z.gaenge = []);
             if (!G[band]) {
-                const satz = { krank: KC.LEIB_SATZ.baender[band] === "krank" };
+                const satz = KC.leibSatzVonBand(band); // (rollen-menge: der Kranke, die Last, das Hinken, das Ersatzglied)
                 const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
                 let gang = null;
                 for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
