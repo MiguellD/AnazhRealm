@@ -5,29 +5,55 @@ Sitzung 4, Start 1.12. 09:10 UTC. Post gelesen: landmarken-9.md bis 1.12. 10:09,
 ## Die Wurzel (an der Quelle gelesen)
 
 - Der Wirt `_foundryGruppenHoehe` (stamm/studio-gestalt.js:463) verlangt für jedes Rezept `kind` tree|shrub den Beipack `__mass`
-  mit endlichem `schaftHub`. Die Brücke legt ihn nur an, wenn `P._schaftHub` endlich ist (foundry-core.js `buildInstance`,
-  `if (Number.isFinite(P._schaftHub)) g.userData.__mass = …`).
-- `P._schaftHub` setzt allein `__wuchsDerStufe` aus `growSkeleton` (phyto-core). Die zwei Schaft-Formen des Kopfs 14 wachsen NICHT
+  mit endlichem `schaftHub`. Die Brücke legt ihn nur an, wenn `P._schaftHub` endlich ist (foundry-core.js `buildInstance`).
+- `P._schaftHub` setzte allein `__wuchsDerStufe` aus `growSkeleton` (phyto-core). Die zwei Schaft-Formen des Kopfs 14 wachsen NICHT
   über `growSkeleton`: `emitTree` gibt Palme (`P.monokotyl` → `emitPalme`) und Säule (`P.saeule` → `emitSaeule`) an eigene Bauer —
-  ihr `P._schaftHub` bleibt undefiniert, der Beipack fehlt, der Wirt bricht (heil-18: 995 Fehler der Welt).
+  ihr `P._schaftHub` blieb undefiniert, der Beipack fehlte, der Wirt brach (heil-18: 995 Fehler der Welt).
 
-## Täter-Zahl (node, kanalImVm, echte Brücke, Samen 7, Stufen L0 + L1)
-
-- main c14ec95b + Kopf 14: 100 Saaten → 27 Arten tree|shrub (15 Baum · 12 Strauch); Bauten ohne `__mass`: **4 von 54**
-  (saat:19, saat:63 — die Säule / die Palme der Saat), dazu die Welt-Arten `zypresse` und `palme` an L0 · L1 · L2: **6 von 6**.
-
-## Der Schnitt (WIP)
+## Der Schnitt
 
 - phyto-core exportiert das EINE Gesetz `schaftHub` (K20). foundry-core `__schaftSkelett` misst den Hub des Schafts mit ihm
-  (Ziel = die Höhe des Schafts `st.h`, kein Lauf setzt an: Hub 0 aus dem Gesetz, kein Not-Wert); `emitPalme` und `emitSaeule`
-  setzen `P._schaftHub` aus demselben Skelett, das der gefühlte Baum (`skelettDerGestalt`) liest. Die Wand `_kernPflichtBruch`
-  bleibt, wie sie ist.
-- Nachher: Bauten ohne `__mass` **0 von 54**, `zypresse`/`palme` L0–L2 `schaftHub 0` mit `__krone`.
+  (Ziel = die Höhe des Schafts `st.h`, kein Lauf setzt an); `emitPalme` und `emitSaeule` setzen `P._schaftHub` aus demselben Skelett,
+  das der gefühlte Baum (`skelettDerGestalt`) liest. Die Wand `_kernPflichtBruch` bleibt, wie sie ist.
 
-## Offen (Stand dieses Schubs)
+## Die Linse
 
-- Die Linse der Klasse (arten-linse in gate:asset-contract (A), Konsum-Leser der echte `_foundryGruppenHoehe` aus der geladenen
-  Klasse) — in Arbeit.
-- welt-boot an einem Wald-Ort, check:statik, format:check, lint — nach der Linse.
+- gate:asset-contract (A·M), der Leser scripts/lib/arten-linse.cjs `artenMass`: jede Art tree|shrub (Buch + 100 Saaten) an jeder
+  Stufe über die echte Brücke, ihr Beipack in den ECHTEN `_foundryGruppenHoehe` der geladenen Klasse. Selbsttest: Kopf 14 als
+  Mutante → ROT an der Zypresse, die Brücke ohne `__krone` → ROT an der Tanne. 37 s.
+
+## Gemessen (Kopf 14 auf c14ec95b ↔ Kopf 15)
+
+| Maß | Kopf 14 | Kopf 15 |
+|---|---|---|
+| gate:scatter-lod (Mess-Wiese, Foundry an) | ROT, 553 Fehler der Welt (KERN-PFLICHT phyto:__mass (zypresse)) | GRÜN, 0 |
+| Bauten tree·shrub, die der Wirt bricht (Mass-Wand) | 12 von 123 (zypresse · palme · saat:19 · saat:63 × L0–L2) | 0 von 123 |
+| Goldens | — | byte-gleich |
+| Arten-Wand (A) | 100/100, 98,0 %, Blindtest 95,0 % | unverändert |
+
+Wachstum --grund: Prüf +14185 / Spiel +15072 Atome · erlaubt 39072.
+
+## Offen (mit Grund und Messname)
+
+- `zug.sh probe-tag` nicht gefahren: artifacts/profiband/werkzeug/zug.sh liegt nur in `koordination` (nicht holbar, rohe Adresse 404).
+  Die vier Tore des Rufs liegen nach spec/ci/ci-zeiten.json unter 480 s (kamera-laub 180 · pruefbuehne-licht 43 · studio-begehen 185 ·
+  webgl-probe 79).
+- Station leben.pflanzen.arten#2 nicht gefahren (Werkbank/WebGPU in dieser Wolke nicht vorhanden) — der Vor-Richter.
+- die drei Bilder der Arten im Spiel (WebGPU) · klang-core :2047 `UMWELT.luft.T` · arten#1 zeitMs am Gerät.
+
+## Stufe 2 — die Leiter leben.pflanzen.arten (gelesen an pm, stationen/k2-leben.js)
+
+| Sprosse | Soll | Was die Welt heute trägt (der Leser der Station) |
+|---|---|---|
+| #3 | 10³ Arten, ≥ 50 zugleich im Bild, Histogramm Spiel ↔ Erde ≤ 0,2 | der Wald-Faden zieht aus FOREST_SPECIES (6 Arten); kein Leser `histDistanz` |
+| #4 | 10⁴ Arten, ~300 Baumarten je Tropen-Hektar, Trefferquote ≤ 60 % | kein Artenpool je Biom (planForestCell) |
+| #5 | Chao1 ≥ 10⁵, Schwesterarten ≥ 95 % | keine Gattung mit Schwesterarten |
+| #6 | Chao1 ≥ 10⁶ über die Planeten einer Saat | eine Saat trägt EINEN Planeten |
+| #7 | 1 000 Saaten, Chao1 ≥ 10⁷, Nische ≥ 90 %, Duplikate ≤ 1 % | forestNische sagt die Art des Orts, nie die Nische einer Art |
+
+Die Wurzel aller fünf: die Welt pflanzt aus einer Tafel (phyto-core FOREST_SPECIES, 6 Arten), nicht aus dem Merkmalsraum
+`artAusSaat`. Der Schnitt, der #3–#7 zugleich dreht: der Wald-Faden zieht die Art am Ort aus dem Merkmalsraum (Saat der Welt × Nische
+→ Art-Saat), die Tafel fällt. Kosten: jede gezogene Art ist eine eigene Gestalt im Cache des Wirts — die Bindung an Schirm und
+Änderung (Arten im Bild, nicht Arten der Welt) ist die erste Bedingung. Stand: nicht begonnen, 0 %.
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
