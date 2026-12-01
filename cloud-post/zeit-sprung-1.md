@@ -26,6 +26,27 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
+## Kopf 4 (Auftrag 1.12. 16:44: `mensch.wirtschaft.technik#3`) — die Zahl vor dem Schnitt (node, Kopf 3 auf main 3b5b53e0, 35 s)
+
+Je Klasse, wie viele der 157 Techniken heute ein sichtbares Ding in der Welt tragen (der Leser beim Namen):
+- **Bau 9** (kupfer · zimmerei · kalkmoertel · ziegelei · stahlbeton · stahlbau · lehmbau · eisen · stahl): `fachwerk-core.js:5383 bauTechnik`
+  (TECHNIK.stil · kultur · rolle, die Kuppel = Kupfer), Leser `technikBau` :5390 (die Umlegung am Schreiber-Ende).
+- **Fahrzeug 0**: `vehicle-core.js:5903 FLOTTE` ist ein fester Satz von heute (Kompakt 0,34 · SUV 0,24 · Limousine 0,18 · Transporter 0,12 ·
+  GT 0,07 · Supersport 0,05), `flotte(n, same)` :5904 liest kein Jahr; die Zeit-Achse `EPOCHE_GESETZ` (Schleife −5000 … Zukunft 2150) und
+  `epocheAusJahr` :6082 hat KEINEN Leser in der Welt — der Verkehr der Siedlung (`stamm/siedlung-verkehr.js:790 _verkehrWagenStellen`)
+  stellt jeden Wagen ohne Stempel `epoche`.
+- **Werkzeug 0**: `fachwerk-core.js:3325 RAUM_GERAET.werkzeug` ist ein fester Satz je Raum-Klasse ohne Jahr (die Wache trägt Langschwert,
+  Kriegshammer, Großschwert, Kriegsaxt, Degen — in der Antike wie 1290); die Wache in der Hand `stamm/siedlung-bewohner.js:5831` (bis 1829
+  Langschwert, danach Keule; die Datei ist dieser Bahn nur lesbar).
+
+Im Bild, passend zum Pfad der Saat (20 Saaten × 60/120 Häuser = 40 Orte; passt = die Techniken des Dings sind am Ort bis zu seinem Jahr
+angekommen, `technikStand jahre`): Häuser **3 816 von 3 822** (0,998) · Wagen der Städte **14 von 280 (0,05)** — 224 von 280 fahren in
+Orten, deren Gegenwart vor 1886 liegt. Der Messort stadt-voll (Lusi, „dorf 7 300“) steht im Jahr 1290 (das Automobil kommt an dieser
+Saat 1996 an) und fährt 21 Wagen von heute.
+
+Der Schnitt dieses Kopfs: die Klasse Fahrzeug an derselben Quelle (TECHNIK.graph) — der feste Satz von heute fällt. `spanne#1` ist NICHT
+gebucht (Stand `punkte-maschine` 850b37d5: radeon und gtx „ungemessen (R10)“) — nach diesem Kopf kommt darum `spanne#1` vor `spanne#2`.
+
 ## Kopf 3 (auf main ff161c95) — die zwei Wände des Automaten 1.12. 14:57
 - Basis: der ganze Diff von Kopf 2 (c14ec95b..a46efcdd) drei-weg auf main ff161c95 (die Mühle aus heil-19 ohne Konflikt); Plan ohne
   `technik` an 7 Saaten byte-gleich zu main ff161c95, GOLDEN 2 von 2, TECHNIK.graph 157 / 7.
