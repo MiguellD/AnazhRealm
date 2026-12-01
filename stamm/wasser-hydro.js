@@ -13,14 +13,39 @@ class AnazhRealm_wasser_hydro {
         return vorn - heck > 2 * hl * Math.tan(AnazhRealm.GANG_DECKEL_RAD);
     }
 
-    // UNTER FELS steht ein Leib auf dem Grund g bei (x, z), wenn über ihm Fels hängt — in 2,5 bis 13 m Höhe (fünf
-    // Dichte-Proben: die Höhle trägt ≥ 2,4 m Luft, `STAND_SICHT_BAND`; ein Überhang ebenso). Ein Spalt im Gesetz, den das
-    // 1,8-m-Netz nicht zeichnet, ist offen zum Himmel: dort nicht (gate:kreatur-takt, der Wolf jagte den Sprinter durch
-    // einen 2,7 m tiefen Spalt und blieb sonst darin). Leser: die Kletterwand des Tier-Schritts (`_creatureGroundY`).
+    // UNTER FELS steht ein Leib auf dem Grund g bei (x, z), wenn über ihm Fels hängt — in 2,5 bis 13 m Höhe (die Höhle trägt
+    // ≥ 2,4 m Luft, `STAND_SICHT_BAND`; ein Überhang ebenso). Ein Spalt im Gesetz, den das 1,8-m-Netz nicht zeichnet, ist offen
+    // zum Himmel: dort nicht (gate:kreatur-takt, der Wolf jagte den Sprinter durch einen 2,7 m tiefen Spalt und blieb sonst
+    // darin). Die Proben stehen im Schritt des Säulen-Scans (1,2 m, `_voxelSurfaceY`): jedes Dach, das der Scan sieht, trifft
+    // eine. Bis gelaende-kern-1 Kopf 7 waren es fünf (2,5 · 4 · 6 · 9 · 13 m) — das 2,5 m dicke Dach über dem Ausgang der Höhle
+    // bei (−238, −200) (hoehlen-core `netzAusgang`, Dach 46,0–48,6 über dem Grund 39,7) lag zwischen 6 und 9 m: der Bär der
+    // Probe tagesbudget hielt die Zelle für Himmel, trat aus dem offenen Schlitz darunter und stand dort, rundum „unter Fels“,
+    // 82 Spielstunden (gate:kreatur-takt `tagesbudget` ROT: Bär ruhen 0,303 · ziehen 0,431). Leser: die Kletterwand des
+    // Tier-Schritts und der Gang aus dem Himmel unter Fels (`_creatureGroundY`).
     _kreaturUnterFels(x, g, z) {
         if (!Number.isFinite(g)) return false;
-        for (const h of [2.5, 4, 6, 9, 13]) if (this._fieldSolid(x, g + h, z)) return true;
+        for (let h = 2.5; h <= 13.3; h += 1.2) if (this._fieldSolid(x, g + h, z)) return true;
         return false;
+    }
+
+    // DIE RICHTUNG IN DAS DACH: steht über dem Grund g bei (x, z) Fels (`_kreaturUnterFels`), die waagrechte Richtung in ihn — gegen
+    // die Außen-Normale des Felds an der ersten Probe, die ihn trifft (`_fieldGradient`; am Rand eines Dachs zeigt sie hinaus unter
+    // den Himmel) — oder, wo sie fast senkrecht steht (waagrecht < 0,2: die Mitte eines Dachs), die Richtung (nx, nz) des Schritts.
+    // `out` = [ix, iz]. Leser: der Gang aus dem Himmel unter Fels (`_creatureGroundY`) — seine Ebene hält den Leib unter dem
+    // Himmel, längs des Dach-Rands gleitet er (vorher hielt die Ebene quer zum Schritt, und der Leib glitt längs ihr unter den
+    // Rand eines schrägen Dachs: der Bär der Probe tagesbudget stand 0,4 m unter dem Portal der Höhle und kam von dort nicht
+    // seitlich die Wand hinauf, über ihm Fels).
+    _kreaturDachRichtung(x, g, z, nx, nz, out) {
+        out[0] = nx;
+        out[1] = nz;
+        for (let h = 2.5; h <= 13.3; h += 1.2) {
+            if (!this._fieldSolid(x, g + h, z)) continue;
+            const G = this._fieldGradient(x, g + h, z, this._dachGrad || (this._dachGrad = {}));
+            const w = Math.hypot(G.x, G.z);
+            if (w >= 0.2) [out[0], out[1]] = [-G.x / w, -G.z / w];
+            break;
+        }
+        return out;
     }
 
     // DER GANG BIS ZUR WAND: welcher Teil t ∈ [0, 1] eines Schritts von (x0, z0, g0) nach (x1, z1, g1) trägt die Stirn
@@ -674,17 +699,38 @@ class AnazhRealm_wasser_hydro {
                 const nx = (cx - x0) / n;
                 const nz = (cz - z0) / n;
                 const gang = !!(ud._steuer && ud._steuer.v > 0);
+                const unter = gang && this._kreaturUnterFels(x0, g0, z0);
+                // DER LEIB BLEIBT UNTER DEM HIMMEL (Koordinator 1.12. 17:24, gate:kreatur-takt `tagesbudget`: „der Hohlraum ist kein
+                // Ruhe-Ort, solange ihn kein Leib erreichen kann“): das Tier zieht über die FLÄCHE — Revier, Lebensraum, Wasser und
+                // Ziel liest es an (x, z) der Fläche (`_kreaturRevier`, `_kreaturWanderZiel`, `_findNearestWaterPoint`), der Weg unter
+                // Fels trägt keins davon. Der Gang aus dem freien Himmel unter Fels ist darum Wand; wer unter Fels steht (gerufen,
+                // gestoßen, in der Höhle geboren), geht dort wie bisher. Ohne diese Wand führte der Weg um die Wand
+                // (`_creatureCharacterWander`) den ersten Bären der Probe die Rampe des Ausgangs (hoehlen-core `netzAusgang`,
+                // (−238, −210)) hinab in die Röhre, und er stand an ihrer Wand (−236,4, −163,4) bis zum Ende des Tags.
+                const dach = gY !== null && !unter && gang && this._kreaturUnterFels(cx, gY, cz);
                 const w =
-                    gY === null
+                    gY === null || dach
                         ? { t: 0, g: g0 }
-                        : gang && this._kreaturUnterFels(x0, g0, z0)
+                        : unter
                           ? this._kreaturGangBis(x0, z0, g0, cx, cz, gY, nx, nz, hl)
                           : { t: 1, g: gY };
                 if (w.t < 1) {
-                    // die Wand: der Leib steht, wo seine Stirn sie erreicht (oder wo er zuletzt Boden las), sein Lauf hält
+                    // die Wand: der Leib steht, wo seine Stirn sie erreicht (oder wo er zuletzt Boden las), sein Lauf hält; die
+                    // Ebene steht quer zum Schritt — am Dach quer zur Richtung in das Dach (`_kreaturDachRichtung`)
                     const hx = x0 + (cx - x0) * w.t;
                     const hz = z0 + (cz - z0) * w.t;
-                    ud._wandHalt = { x: hx, z: hz, nx, nz };
+                    const [ix, iz] = dach
+                        ? this._kreaturDachRichtung(
+                              cx,
+                              gY,
+                              cz,
+                              nx,
+                              nz,
+                              this._dachRichtung || (this._dachRichtung = [0, 0])
+                          )
+                        : [nx, nz];
+                    ud._wandHalt = { x: hx, z: hz, nx: ix, nz: iz };
+                    this._kreaturHaltMerken(creature, -ix, -iz, hx - nx, hz - nz); // der Umweg liest die Wand
                     ud._wandBlickGier = creature.rotation.y || 0;
                     ud._wandBlickGang = gang;
                     creature.position.x = hx;
@@ -726,6 +772,22 @@ class AnazhRealm_wasser_hydro {
         const ax = x + vx * 0.5;
         const az = z + vz * 0.5;
         const kletter = gang && this._kreaturUnterFels(x, g, z);
+        // das Dach voraus: aus dem Himmel unter Fels ist Wand (`_creatureGroundY`), ihre Ebene steht quer zur Richtung in das Dach;
+        // gelesen über dem Grund, den der Schritt dort trägt (eine Klippe unter freiem Himmel trägt ihre Oberkante, kein Dach)
+        const gD = gang && !kletter && this._kreaturUnterFels(ax, g, az) ? this._koerperSchritt(x, z, g, ax, az) : null;
+        if (gD !== null && this._kreaturUnterFels(ax, gD, az)) {
+            const [ix, iz] = this._kreaturDachRichtung(
+                ax,
+                gD,
+                az,
+                vx,
+                vz,
+                this._dachRichtung || (this._dachRichtung = [0, 0])
+            );
+            ud._wandHalt = { x, z, nx: ix, nz: iz };
+            this._kreaturHaltMerken(creature, -ix, -iz, x - vx, z - vz); // der Umweg liest die Wand
+            return;
+        }
         if (
             !this._fieldSolid(ax, g + AnazhRealm.PLAYER_STEP_UP, az) &&
             !(kletter && this._kreaturKletterwand(ax, az, g, vx, vz, hl))
@@ -733,7 +795,10 @@ class AnazhRealm_wasser_hydro {
             return;
         const gA = this._koerperSchritt(x, z, g, ax, az);
         const t = gA === null ? 0 : kletter ? this._kreaturGangBis(x, z, g, ax, az, gA, vx, vz, hl).t : 1;
-        if (t < 1) ud._wandHalt = { x: x + vx * 0.5 * t, z: z + vz * 0.5 * t, nx: vx, nz: vz };
+        if (t < 1) {
+            ud._wandHalt = { x: x + vx * 0.5 * t, z: z + vz * 0.5 * t, nx: vx, nz: vz };
+            this._kreaturHaltMerken(creature, -vx, -vz, ud._wandHalt.x - vx, ud._wandHalt.z - vz); // der Umweg liest die Wand
+        }
     }
 
     _creatureWaterContextAt(creature, surfaceY) {

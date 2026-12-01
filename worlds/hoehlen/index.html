@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- Prüfbühne des Buchs der Höhlen (hoehlen-core.js): eigenes Document, strikte CSP, Skript nur same-origin (der Kern + hoehlen.js,
+     kein CDN). Die Bühne zeichnet den Plan des Netzes der Heimat; die Lehren urteilen im Bild und in node
+     (scripts/diag-hoehlen-buehne.cjs). -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buch der Höhlen — Prüfbühne</title>
+<style>
+html,body{margin:0;background:#101216;color:#e8e8e8}
+canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="buehne" width="1600" height="900"></canvas>
+<script src="../../hoehlen-core.js?v=18.546.485"></script>
+<script src="hoehlen.js?v=18.546.485"></script>
+</body>
+</html>

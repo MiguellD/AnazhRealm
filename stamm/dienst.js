@@ -2268,6 +2268,10 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     gelaende: "__gelaendeCore",
     // leben-erbe — das Gesetz des Lebens (leben-core.js): Erbe, Leib über das Alter, Auslese nach dem Leib, Adresse.
     leben: "__lebenCore",
+    // das Buch der Schichten (schicht-core.js): die Schichtfolge der Welt, die Bank als Episode — Leser das Graben (`_schichtfolgeDerWelt`).
+    schicht: "__schichtCore",
+    // das Buch der Höhlen (hoehlen-core.js): das Netz der Gänge und Hallen — Leser die Dichte des Bodens (gelaende-core `dichteSpalte`).
+    hoehlen: "__hoehlenCore",
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
 });
