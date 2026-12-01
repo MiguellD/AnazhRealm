@@ -115,7 +115,7 @@ export default [
           ]
         : []),
     {
-        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-core.js", "gelaende-core.js", "schicht-core.js", "hoehlen-core.js"],
+        files: ["voxel-worker.js", "bake-worker.js", "bake-core.js", "phyto-core.js", "gelaende-core.js", "schicht-core.js", "hoehlen-core.js", "krater-core.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "script",
@@ -140,8 +140,8 @@ export default [
         },
     },
     {
-        // DAS GELÄNDE-STUDIO (K16b): das Panel im Browser (studio.js) und sein Makro-Worker (makro-worker.js); die Prüfbühnen der Bücher der Schichten (worlds/schicht) und der Höhlen (worlds/hoehlen).
-        files: ["worlds/gelaende/*.js", "worlds/schicht/*.js", "worlds/hoehlen/*.js"],
+        // DAS GELÄNDE-STUDIO (K16b): das Panel im Browser (studio.js) und sein Makro-Worker (makro-worker.js); die Prüfbühnen der Bücher der Schichten (worlds/schicht), der Höhlen (worlds/hoehlen) und der Krater (worlds/krater).
+        files: ["worlds/gelaende/*.js", "worlds/schicht/*.js", "worlds/hoehlen/*.js", "worlds/krater/*.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "script",
