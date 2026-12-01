@@ -3020,6 +3020,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         for (const [b, t] of K.frist) {
             if (t > K.uhr) continue;
+            const waffe = b.waffe; // vor dem Fall der Frist: die Waffe des Aufgebots liest sie (Siedlung/leib)
             K.frist.delete(b);
             K.schaut.delete(b);
             if (!b.leib || b.drinnen) continue;
@@ -3027,8 +3028,10 @@ class AnazhRealm_siedlung_bewohner {
             const d = Math.hypot(px - o.x, pz - o.z) || 1;
             // der Fortlauf: gerade von der Tat weg über freies Land, sonst wie das Tier ±0,5, ±1 rad daneben (`_bewohnerWeichen`) —
             // bis hier lief nur, wessen gerade Linie frei war; wem ein Haus im Rücken stand, ging seinen Weg: 0,5–3,5 s bis 0,5 m fort
+            // wer bewaffnet ist (die Wache, das Aufgebot), flieht nicht, er naht — findet er keinen Stand vor dem Täter, weicht er wie jeder
+            const naht = !!waffe && this._bewohnerNahen(S, b, o, stunde);
             let fort = null;
-            for (const w of b.waffe ? [] : [0, 0.5, -0.5, 1, -1]) {
+            for (const w of naht ? [] : [0, 0.5, -0.5, 1, -1]) {
                 const [ux, uz] = [((px - o.x) * Math.cos(w) - (pz - o.z) * Math.sin(w)) / d, ((px - o.x) * Math.sin(w) + (pz - o.z) * Math.cos(w)) / d]; // prettier-ignore
                 const q = { x: px + ux * G.gefahrM, z: pz + uz * G.gefahrM };
                 if (
@@ -3041,12 +3044,9 @@ class AnazhRealm_siedlung_bewohner {
                     break;
                 }
             }
-            K.erschrak.set(b, { x: px, z: pz, ab: K.uhr, gefahr: false, wache: !!b.waffe, fort });
+            K.erschrak.set(b, { x: px, z: pz, ab: K.uhr, gefahr: false, wache: naht, fort });
             this._creatureRemember(b.leib, "gewalt", { von: "spieler" });
-            if (b.waffe) {
-                this._bewohnerNahen(S, b, o, stunde); // wer bewaffnet ist (die Wache, das Aufgebot), flieht nicht, er naht
-                continue;
-            }
+            if (naht) continue;
             K.belegt = K.belegt || new Set(S.liste.map((x) => x.ziel));
             this._bewohnerWeichen(S, b, o, stunde, K.belegt);
             anlauf = true;
