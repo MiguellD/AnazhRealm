@@ -263,19 +263,25 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   Millimeter (6,904 m); die Grube steht im Netz schon im Klick-Hörer (`_editGestaltVorlaeufig`: 6,904 → 10,979 m), der Neubau aus dem
   Faden ein Bild später (10,551 m); Edit-Mitte = Ziel (0,00 Zellen).
 - Messplatz: `gate:hand-wirkung:echt` (werkbank latenz --verb graben --ort wiese --eigen, 20 Klicks) — der Richter ist die GPU-Probe.
-  Stations-Kandidat hand S1 (`cloud-post/leser-rest-1-station/kandidat-hand.diff`, Station k2-erleben.js Blob 02f576cf im Zweig
+  Stations-Kandidat hand S1 (`cloud-post/leser-rest-1-station/kandidat-hand.diff`, Station k2-erleben Blob 02f576cf im Zweig
   `punkte-maschine`): S1 ruft `/latenz` mit dem Verb graben und liest `wirkung_p95_ms` und `treffer_zellen`.
 - Der Zeiger-Fang (GL-Lauf 19:00 UTC: 6 Klicks, 0 Edits, Verb „kein“ — headless fängt der Klick keinen Zeiger, der Hörer
   dirigent-ankunft.js `isPointerLocked` lässt ihn fallen): `/latenz` wartet nach dem ersten Klick auf `pointerlockchange` (bis 2 s, wie
   `/bedienung`); fehlt der Fang, ruft das Graben ROT beim Namen statt 0 Edits zu zählen.
 - Die Frist des Pendel-Warm-ups steht nur in Bildern (≤ 40) — die Warte-Wand (welt-boot.cjs `scanWarteWand`) nannte die 20 s der Wanduhr.
 
-## Das Bild (alle.md 19:48 und 19:59 — leser-rest-1 stand „ohne Bild-Urteil“)
+## Das Bild (die Post an alle 19:48 und 19:59 — leser-rest-1 stand „ohne Bild-Urteil“)
 
 - Dieser Schub ruft die Szene: `bild:wiese@0.21` (Sonne ≈ 11°, wo der Himmel +0,49 EV über dem gemessenen Klarhimmel liegt — der Ort von
   himmel#1) und `bild:wiese@0.5` (Mittag, das Vorher der Wiese). Die Referenz für den Dreier ist der CIE-Normklarhimmel (Typ 12) zur
   gleichen Sonnenhöhe.
+- Probe f75e9454 (Radeon 890M, 20:30 MEZ) GRÜN: wiese@0.21 Luma 92,6 σ 50,1, nahWiese 43,4 % · wiese@0.5 Luma 95,6 σ 37 ·
+  gate:webgl-probe GRÜN. Das eigene Auge auf 0,21: die Bühne heißt „summer sunny“, doch der Himmel steht blass lavendel-grau mit dunklen
+  Wolkenbändern — kein gesättigtes Blau im Zenit, kein heller, warmer Saum zur tiefen Sonne. So sieht +0,49 EV über dem Klarhimmel aus: zu
+  hell und zu grau, und die Wolke, die ein klarer Tag nicht trägt. Mittag: grau-blau, entsättigt, Wolken. Das ist das Vorher von himmel#1.
+- Der Vor-Schub am Kopf 3 (auf main 33b70d0e): 14 grün, 2 rot wie am sauberen main abb95ad5 im selben Wortlaut — gate:chunk-satz (AWAIT,
+  die Seite antwortet nicht) und gate:takt T18 (Boot 1 164 · Pendeln 1 217, 53 anders).
 
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Probe 5df6f682 ROT allein am ersten Pendel: die Raten des Satzes, geschnitten; die nächste Probe richtet); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Probe 5df6f682 ROT allein am ersten Pendel: die Raten des Satzes, geschnitten; die nächste Probe richtet); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
