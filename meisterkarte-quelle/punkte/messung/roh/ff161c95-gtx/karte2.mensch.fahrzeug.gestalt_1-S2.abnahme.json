@@ -1,0 +1,108 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.481",
+  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 7.06,
+   "deckung": 0.0174,
+   "taeter": {
+    "Leib bewohner": 0.0139,
+    "UNBENANNT:Mesh": 0.0035
+   },
+   "leib": {
+    "deckung": 0.0139,
+    "taeter": {
+     "Leib bewohner": 0.0139
+    }
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 14.11,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   840.517,
+   58.169,
+   452.138
+  ],
+  "blick": [
+   0.97701,
+   -0.1273,
+   -0.17101
+  ]
+ },
+ "seitenfehler": 0,
+ "leiber": {
+  "nahM": 6,
+  "n": 4,
+  "halb": 0,
+  "teile": 29,
+  "ganz": true,
+  "fehlt": []
+ },
+ "bild": {
+  "w": 1280,
+  "h": 720,
+  "mittel": 103.7,
+  "sigma": 42.8,
+  "schwarz": 0.0029,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 1,
+  "gewaehlt": 0,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     840.517,
+     58.169,
+     452.138
+    ],
+    "rot": [],
+    "ms": 3692
+   }
+  ],
+  "ms": 3692
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Leib im Vordergrund 1.4 % (Leib bewohner 1.4 %) · Leiber näher als 6 m: 4 von 4 ganz (29 Teile) · Ziel Blickziel im Bild frei 14.11 m · Luma 103.7 σ 42.8 schwarz 0.3 % weiß 0.0 % · Stand 18.546.481 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen",
+ "rot": [],
+ "urteil": "GRÜN"
+}

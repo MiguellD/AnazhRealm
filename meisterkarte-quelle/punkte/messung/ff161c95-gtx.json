@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T15:51:57.364Z",
+ "zeit": "2026-12-01T15:55:14.772Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1420,6 +1420,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.gestalt#1": {
+   "gruen": false,
+   "zahl": "S1 auge: Bild karte2.mensch.fahrzeug.gestalt_1-S1.png an Pose stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund gegen Vorbild Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattung erkannt · 6 Fahrzeug-Typen, 21 Wagen — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.72,
+   "grund": "ROT: S1 auge: Bild karte2.mensch.fahrzeug.gestalt_1-S1.png an Pose stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund gegen Vorbild Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattung erkannt · 6 Fahrzeug-Typen, 21 Wagen — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k67cc00b5a694",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 42.8,
+   "fremd": {
+    "s": 45.3,
+    "takte": 20,
+    "fremdS": 57.34,
+    "kerne": 1.266,
+    "fensterKerne": 2.501,
+    "namen": [
+     [
+      "git.exe -c protocol.ext.allow=never -c core.alternateRefsCommand=f() { git --g… $1 for-eac",
+      20.88
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.09
+     ],
+     [
+      "claude.exe --output-format stream-json --verbose --input-format stream-json --effort=xhigh",
+      4.92
+     ]
+    ],
+    "dienerS": 21.7,
+    "diener": [
+     [
+      "System",
+      10.66
+     ],
+     [
+      "WmiPrvSE.exe",
+      6.44
+     ]
+    ],
+    "geraetS": 33.97,
+    "geraet": [
+     [
+      "svchost.exe",
+      15.09
+     ],
+     [
+      "MsMpEng.exe",
+      13.61
+     ],
+     [
+      "SearchIndexer.exe",
+      4.28
+     ]
+    ],
+    "eigenS": 87.08,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T15:55:14.772Z",
+   "abdruck": "d1afbb781141",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1443,7 +1513,8 @@
   "k6386896623ba": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9htQ3VVd3TP8nZ0wOmBCr3tbFjMx+zH7ObN4JseSOZN53duZmIWRuyAm5E62AVLK9xYWmexUWcgzBagKTI/k1KaiLH+NujQdxl64FNB8SLkFANjDZ/P2Nk7NFcWlU6GmPnFOzOckxsDaJqjIwVp3ZDcwUujhUkAXfC2/1nCLpHverGEFexgVU1jEQ7WuG+IyELLZvEu5G6uMM6TKybPC9rxuHIR6LnoyaL4mOQYb54KU5mRuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyTqZUVNzgKlwELorV1O3kVDv6UREqhVyNvU6RioTMQMOcRXrpCvjDx0UPeCSDToFp36aPwTL+9gbg2eTzTnhH0Qv3GF9wd5DYDhHOrcGxHMS2H/I1dNN/iO6QRE5IbZRm5ji0S3u0mDPxayrRphiTcQ6lre5oRoE3V6Ij2KzhqoWvxpnfzfUzRET+sDDAQX5OvLSlrho05CSnunfTIz/whZSbCbjC4/Eui3Fk40Haql30RxmLUPu+JwBergdl2vT1WDgXynK6720UsHBc/Gzw6KBKTKb1DRgqP9Lhs0VtKK8cVZbVDRnFLmNaAIPicdjn9rZYDSf96Zb2d5PIUXw8YyhN1YtWqJjnCZ2sOQDXY3RmKqfBKO3hAVNE7Nl+X8jklNDARu26uIgFNPqq+8Kl3Aa3q0C/DBb4Mq2YUWtwYWvbOxyhp3zxZCQNmYPC4tB3xVig3W79Vl9yO3TkPWmPAZw5DK1a6+7y3u30w7sGmo+O6EQRnEyps/ZWhBRrm2Jeff8S/v0H",
   "k18469ed5619d": "bVXRjqJAEPwXH++ObXFAYJJ9GJdN1suZeMn9QA/0AIpgZkA2Xu7fLyCowPar1VPV1dX4d3HG6IgJvRxMWSz44tvix8LghSxD+kL65WAWfBFE9ooYb3+KdHauDOSZBJQFpieyal1Rlr9EHVQFsROsOTTvQuwBAA7w0Yh7bcXr6/SZXFJcWhUqGh5ZEnN9mvHVJkFJFtaqI+7BSIGDaw5d+aHYhdBXAuALsQ1hAwcQIhRpM2OXWMTjCWw7wLXHb3p/T/FxhlRZeVaYgd+OvUAt+UAKzW7Wo7GxrkhpTrpvIt+2HTmI3rRUyR5g0qjy2pgRmc9id+VzgGCKTchkUVpZZ11KKnq4DFaejXwznzs515Z6VoRSoi+nnqdIRUJ6pGHJIrW2OXz600ePeCKNVoHpMKaL3jp+eAMAH3MteSe8oxiEO8xf+faosV0uXFqDYzGq/bDsW6l73KI7JJnHzkRppk9ju5RDqyXjv+YSTYoxaetYmuqOZuQ5S3kLyjaEmxZ/M+18DDfsEBH9p8CAD+Jj5qUpVdWgJis514ObDrmey4XYzsAVnk53WczH2bGaqg36s4xVoFzX4QDfbwczH/p2FtaVspzuuY08FvC30JmCLxpPFspEZ0r14EC6kQq+CmtDeWXJsqx6ZBTbjCkOHhSjjbdfkc3zrt8E+3TMe5aKaTlidncdS6mrQbxEyRyHqyT0AXw1RWe6shqM0gHuMUnEeJu7CfRKOqeERnYq28ZVzKHpUxe2afD6MdT30VjX2bavGbVGF6Y2g9MROtLlX6ymIX2UWByHqRjzlM1/CiE2O7Efu/KWt+fQnc2kRCNE+KcBkTzQu43oiM4UwVmXKmu/jpBibVLMq8dfxL//",
   "kf3425c62f8ce": "bVTRjqJAEPwXH2+PbXFAhkn2YVw3cZPbxP2EHugBFMHMgGy83L9fQFEB+4mE6u7q6pr+OztitMeEXne2LGZi9mv2e2bxRI4lcyLzurMzMQsjd0FMyEuAlPK9hUUmO1YW8kwBqgLTAzm1qSjLX6MuTYexFy4FNB9SbgEAdrBp3t7GqbmiuHQq1NQnzon5nMQYWNsEFTlY667ZFYwUergU0AVfy681XCMB4FJ+rmEFOxgVU1jEQ7auG+IyuA75PWYZZ0iVk2eF7fu6cRDqueibQfM1yTHYOGekNCdzTSLuup7qya7aVskWxuR0Xls7aMZZ7C+4AAjH2IRsFqWVczSlouIKV+EicFGspmonx9rRj4xQKeRqrHWKVCRkBhzmLNJLV8APHxfd44EMOgWm/Zg+Bsv4rg3As83nHfGuRU/cY3zB3UFiu1Q4tQLHchDbfsmX0E3/I7pBEjlpaqM0M4ehXNqjxZyJP1OKNsWYjLMvbXVDMwq8uboY5XMNFy58Nc68D9fvEBH5g2GAg9xMtLSlrho05CTHulfTIz/whZSfE3CFh8ONFuPIxou0VWv0RxqLUPu+JwBeLg9lOvTlWThnynK6+TYKWDgufjJ4cFAlJtP6CgyVH+nwmVEbyitHlWV1RUaxy5gWcIbicdmn9lqshpve/JT2QyZjnl3F0lQ9SYWKeZ7QyZoDcD1GZ6ZyGozSHh4wRcSe+flMJqeEBrJp18VFLKC5u0uuvf7jZWDY87RiRq2gha1tr2iEnvLFkxU0ZPYKi30/FWOBdju7rb7kdqjMe3K3/WOstfzu7linwpEiOJpSZ+3VgxRrm2Je3U/+v/8=",
-  "kb017adeb20bf": "bVXRbqMwEPyXPF6PbsAQjKU+OE2lVrrq0k9YwxpICEQ2hFNO9+8nSEgCdN+AWe/szK75uzhivMeUnne2Khdi8WPxc2HxRI4lcyLzvLMLsYhi1yMm5JfsYiulfO1gscmPtYUiV4CqxOxATmNqyovnuE/TUeJHKwHtm5RbAIAdvLcvL9PUQlFSOTVqGhKXxAJOYgpsbIqKHGx0X+wKRop8XAnog2/k5waukfbPHxtYww4mhykskzFb141wFYq+Rfk1ZZnkSLVT5KUd6rpJGOmlGIpB+znLMdg6Z6SsIHNNIu66vhrIrrtS6Ram5HTRWDsqxlkSeFwARFNsSjaPs9o5mkpReYWryAtdFOu52umxcfQjI1QKuZpqnSGVKZkRhyWL9coV8IdPD93jgQw6JWZDmwGGq+SuDcB3zhc98b7EQNxn3OPuKLEzEU6dwIkcxXYw+RK6HT7EN0gqZ0VtnOXmMJZL++Qtmfg1p2gzTMg4+8rWNzSj0F+qy6B8bODCha+nmffmBg8RkT8MDHCQ7zMtbaXrFg056bEZ1PQpCAMh5ccMXOPhcKPFOLKpkbbuBv2RhhfpIPAFwNNlUeZNX9bCOVNe0G1u45BF08NPBg8OqtTkWl+BkQpiHX03qC0VtaOqqr4i48RlTAs4Q/lo9qm7LdZjp9/dyv5u0ynP/sTK1ANJhYr5vtDphgNwPUXnpnZajLMBHjJFxES3hxPomUxBKY1k066LXiKg1ReeOy7lNryuvn4aDex55uo5p07Q0jZ2UDRGXwXiGwtaMnuF5X7oirFQu/24rT/7y/ceb6/pfewfY6Mvl/UXyLR/8VvKTQvtW1/oSDEcTaXz7haEDBubYVHffwH//gM="
+  "kb017adeb20bf": "bVXRbqMwEPyXPF6PbsAQjKU+OE2lVrrq0k9YwxpICEQ2hFNO9+8nSEgCdN+AWe/szK75uzhivMeUnne2Khdi8WPxc2HxRI4lcyLzvLMLsYhi1yMm5JfsYiulfO1gscmPtYUiV4CqxOxATmNqyovnuE/TUeJHKwHtm5RbAIAdvLcvL9PUQlFSOTVqGhKXxAJOYgpsbIqKHGx0X+wKRop8XAnog2/k5waukfbPHxtYww4mhykskzFb141wFYq+Rfk1ZZnkSLVT5KUd6rpJGOmlGIpB+znLMdg6Z6SsIHNNIu66vhrIrrtS6Ram5HTRWDsqxlkSeFwARFNsSjaPs9o5mkpReYWryAtdFOu52umxcfQjI1QKuZpqnSGVKZkRhyWL9coV8IdPD93jgQw6JWZDmwGGq+SuDcB3zhc98b7EQNxn3OPuKLEzEU6dwIkcxXYw+RK6HT7EN0gqZ0VtnOXmMJZL++Qtmfg1p2gzTMg4+8rWNzSj0F+qy6B8bODCha+nmffmBg8RkT8MDHCQ7zMtbaXrFg056bEZ1PQpCAMh5ccMXOPhcKPFOLKpkbbuBv2RhhfpIPAFwNNlUeZNX9bCOVNe0G1u45BF08NPBg8OqtTkWl+BkQpiHX03qC0VtaOqqr4i48RlTAs4Q/lo9qm7LdZjp9/dyv5u0ynP/sTK1ANJhYr5vtDphgNwPUXnpnZajLMBHjJFxES3hxPomUxBKY1k066LXiKg1ReeOy7lNryuvn4aDex55uo5p07Q0jZ2UDRGXwXiGwtaMnuF5X7oirFQu/24rT/7y/ceb6/pfewfY6Mvl/UXyLR/8VvKTQvtW1/oSDEcTaXz7haEDBubYVHffwH//gM=",
+  "k67cc00b5a694": "bVXRbqMwEPyXPN4d3RBDMJb64DSVktNVSj9hDWsgIRDZEKqc7t9PEEgLdB94YdYzOzuGv4sLRidM6Oloy2IhFj8WvxYWr+RYMlcyT0e7EIswclfERPsqMtmlspBnClAVmJ7JqU1FWf4UdVAdxl64FtC8SnkAADjCrpGP2svn5+kxuaK4dCrUNByyJOZzmvHVNkFFDta6I+7BSKGHawFd8a1820JfCQCXcr+FDRyho3+fsSss4vEErhviOhCy2XcNE3ycIVVOnhV24HfjINRLMZBC8zbrMdg4N6Q0J9M3EXddTw2iN6225AAwadR5be2IjLPYX3EBEE6xCdksSivnYkpFRQ9X4SpwUWya2dzJpXb0V0WoFHI19TxFKhIyIw1LFum1K+CDTw894ZkMOgWmw5g+Buv40xsA2M215J3wjmIQ7jG+4u6osV0uXFuDYzmqw7Dse+lH3KIHJJnHzkZpZs5ju7RHqyUTf+YSbYoxGedU2uqBZhR4SyXuud7eA3bgm2nn53DDDhGRfwkMcJC7mZe21FWDhpzkUg9ueuQHvpByPwNXeD4/ZDGOs8tqqzboX2WsQu37ngD4eb8w86Hv18K5UZbTI7dRwMLp4VeDZwdVYjKte2Co/EiH3wW1obxyVFlWPTKKXcZ0a0cx2nb7BdmMN737KO2rTOSkXr9jKE01iFaomOcJnWw5ANdTdGYqp8EoHeABU0RMtHmbQG9kckpoZKN2XVzFApo+bds2BUE/gv45Guk22/Ito9bgwtZ2cDhCT/nim5U0ZE4Ki9MwFWOBdsVvKeXmTR7Glrwk7TXorsu4tHyXcvvyDr2Nb/fHnehCEVxMqbP2qwgp1jbFvPr8Nfz7Dw=="
  },
  "ungemessen": {
   "karte2.mensch.kultur.sprache#5": {
