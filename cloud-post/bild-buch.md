@@ -46,3 +46,11 @@ Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; 
 - Die Wiese ist EIN Gras in einer Farbe, kein Klee, kein Kraut, keine Blüte sichtbar — das Stickstoff-Gesetz von klee-stickstoff ändert am Bild nichts. Halter: klee-stickstoff (nächstes Stück: der Klee, den man SIEHT, als Anteil im Bestand).
 
 **Szenen gesetzt 20:13:** gelaende-kern-1 = der Hang am Dorf (Fels-Textur gezogen, harte Gras-Kante, kein Schuttfuß; vorher = die zwei Dorf-Bilder oben) · gegenstelle-1 = zwei Spieler sehen sich im Dorf (Bildpaar beider Seiten im selben Moment) · leib-ruhe-1 (lokal, Radeon) = Menschen am Stadtplatz, Merkmale: keine abgespreizten Arme, Standbein, ≥ 3 Ruhe-Haltungen, keine Durchdringung. Ohne Szene bleiben die Leser-Bahnen leser-mensch-1 und leser-rest-1 (sie bauen Leser, kein Bild) und stadt-groesse-1 (erstes Bild `bild:stadt-voll@0.5` nach der Landung von Kopf 2).
+
+## Runde 20:28 — drei Bilder (Stadtplatz Nachher · Ufer · Gipfel-Blick)
+
+**koerper-kern-1, Stadtplatz Uhr 0,8, Nachher 747b7495** — Urteil: NICHT näher als das Vorher b6c45ebc. ≈ 35 Menschen, alle stehend, gleich gestreut, 0 gehend, 0 hinter einem Stand, 0 Gruppen, alle mit abgespreizten Armen. Zwei Stände mit Markise und Körben stehen jetzt da, davor weiter der braune Block. Merkmale für den nächsten Kopf: gehend ≥ 8 von 35 · ≥ 3 Gruppen · je Stand Händler dahinter + Kunde davor · Dichte am Stand, Wege in der Mitte. Ohne dieses Bild kein Stempel.
+
+**gelaende-kern-1, Gipfel-Blick Uhr 0,5 (111d6b99)** — Urteil: das schlechteste Bild des Abends, Szene der Bahn. Der Hügel ist EINE hellgraue Rausch-Fläche; grüne Stäbe mit vier Zinken als Pflanzen; Sägezahn an der Flusskante; Stadtmauer flach gekachelt. Merkmale: Fels/Schutt/Rasen nach Neigung und Höhe · Schichtung am Anschnitt · Uferkante glatt · Kraut statt Stäbe.
+
+**gelaende-kern-1, Ufer Uhr 0,5 (111d6b99)** — brauchbar. Mängel: Schilf-Blätter als braune Papier-Dreiecke · Spiegelung grob gerastert · Baum-Gerippe mit frei schwebenden Blatt-Punkten · weiße Flecken hinter dem Wald. Halter Schilf/Gerippe: landmarken-9.
