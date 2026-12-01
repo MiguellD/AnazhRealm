@@ -1,5 +1,5 @@
-Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
-Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main abb95ad5953307d60c442740d59257d74d3b62dc (Kopf 3) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
+Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an der Spitze 1b6448330c909d730c02f49f267c919c050c8072 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
+Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (Kopf 3; geschnitten an abb95ad5) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
 
 DATEIEN: meisterkarte-quelle/punkte/stationen/{g5.js, g6.js, k2-mensch-menge.js, k2-same.js}
 Kein Soll- und kein Richter-Text ändert sich (umfang und masse jeder Sprosse stehen Wort für Wort; kollektiv#3 verliert nur die

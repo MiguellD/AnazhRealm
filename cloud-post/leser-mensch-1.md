@@ -110,5 +110,9 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   - OFFEN beim Namen: die Linse läuft in dieser Wolke nicht in node — `werkbank umstellen --ort stadt-voll` hängt unter
     swiftshader (WebGPU: „DIE WELT HÄNGT: das erste Weltbild fehlt“ nach 16 648 Takten; WebGL2-Rückfall: umstellen über 900 s).
     Die Regel 19:48 (kein `gate:` im WIP, Linsen lokal) und `bild:<ort>` (ohne Fest-Tag, ohne Zug) lassen ihr Urteil darum erst
-    im Probe-Ruf des Vorprüf-Kopfs zu. Bitte an den Koordinator: EIN `gate:zug-bild` im WIP, oder der Kopf 3 mit ihr im Ruf.
-- Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.
+    im Probe-Ruf des Vorprüf-Kopfs zu. Der Kopf 3 trägt sie darum im Probe-Ruf (Regel 19:48, Punkt 2: an die echte GPU EINMAL, im Ruf des Vorprüf-Kopfs).
+- Kopf 3 (1.12. abends UTC): auf main 1b51aec4 gemischt (wuerfel-1, stadt-groesse-1; glatt). Der Kandidat gilt unverändert an der
+  Spitze 1b644833 im Zweig `punkte-maschine` (die vier Stations-Dateien tragen dieselben Blobs wie an 6cc03e10). Bild: der Dreier
+  Rose Parade 2013 ↔ ohne Zug ↔ mit Zug aus den GPU-Schüssen der Probe b2c863e5 (cloud-post/leser-mensch-1-bild/BLICK.txt, mit
+  dem, was das Foto trägt und das Spiel nicht: Perspektive, Weg über die Wiese, Tracht und Gerät, Schritt, Zuschauer).
+- Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
