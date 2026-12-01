@@ -3479,3 +3479,4 @@ omen-gtx-gtx-c14ec95b-w183127-s-6-c14ec95b ROT 0 GRÜN / 6 ROT / 4 UNGEMESSEN ·
 2026-12-01 03:12 landung Runde 62 am c14ec95b: die OMEN ist durch (231 Stationen) — gtx durch am c14ec95b: 231/231 — 203 Urteile · 28 ungemessen ALLE DURCH runde 62 c14ec95b995856778d3237dc3ad7c2e94dfad066 (main nicht weiter)
 2026-12-01 12:17 landung Runde 63 am ff161c95: misst 44 von 229 Stationen (vorn; 0 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-12-01 12:26 RUNDE 63 ALARM radeon: ohne Fortschritt seit 16 min (weicht, 0/45, Station -, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
+2026-12-01 12:28 RUNDE 63 ALARM gtx: PLATTE 14.4 GB frei (< 15 GB) — Warnung: die Platten-Wache hält bei 10 GB, Station karte2.erleben.spieler.wegfindung#1+19 — laeuft 0/229, Station -, Kopf ff161c95; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
