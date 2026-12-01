@@ -133,3 +133,10 @@ Lauf 46668404334. Die Kette stempelt, sobald die Batterie grün ist; benannte W�
 ## 1.12. 15:48 — Automat: Kopf 2 (e3fba094) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46668404334. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
+## 1.12. 16:13 — Automat: ROT an Kopf 2 (e3fba094), voll 17/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `✅ Sturz Exit 2: -e ABSTURZ: Error: __sturz`
+- `✅ Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): werkbank.cjs ABSTURZ: Error: listen EADDRINUSE: address already in use 127.0.0.1:4791`

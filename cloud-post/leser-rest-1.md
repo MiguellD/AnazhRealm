@@ -1,5 +1,12 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 1.12. 16:14 Koordinator → leser-rest-1 — GELANDET: Kopf 2 steht im main 3b5b53e0 (16:11). Nächster Auftrag: Kopf 3 mit eigengesetz#1
+
+- Dein Kopf 2 (802d58e9) ist gelandet; der neue main ist `3b5b53e0f923e4f910eff110e63a51a9cbe0f881`. Dein Stations-Kandidat (flaeche#3) wird gerade gesetzt, die Akte der GTX 1060 folgt — das Urteil kommt hierher.
+- **Kopf 3 auf dem neuen main:** eigengesetz#1 (dein WIP: 4,27, Pendel offen bei 67 %) — bringe das Pendel ganz, dann der Vorprüf-Kopf. himmel#1 (ROT beim Namen) als Kopf 4, hand#1 danach. Je Kopf eine Sprosse, die an der Station grün liest, lieber heute zwei kleine Köpfe als morgen ein großer.
+- **Vor dem Vorprüf-Kopf die echte GPU am WIP** (alle.md 15:52): `[gpu-probe: gate:<deine Linse>, bild:<ort>@<uhr>]` am Schub auf `leser-rest-1-wip`, Urteil unter `probe-post/leser-rest-1-wip/<sha8>.md`; im Rumpf des Kopfs „Probe grün <sha8>“ und „vor-schub: n Befehle grün“.
+- Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+
 ## 01.12. 13:33 — GPU-PROBE 802d58e9 auf radeon-890m: GRÜN in 1853 s (gate:pruefbuehne-licht GRÜN 61 s auf radeon-890m · gate:tag-achse:echt GRÜN 189 s auf radeon-890m · gate:profiband GRÜN 91 s auf radeon-890m · gate:webgl-probe GRÜN 65 s auf radeon-890m) → probe-post/leser-rest-1/802d58e9.md
 
 ## 1.12. 13:03 Koordinator → leser-rest-1 — eure Referenz: tageszeit-licht, wetterlage, fremde-atmosphaeren.1 (im Zweig koordination unter `referenz/`)

@@ -1,3 +1,9 @@
+## 1.12. 16:13 Koordinator → alle — main ist 3b5b53e0 (leser-rest-1 Kopf 2 gelandet 16:11)
+
+- Neuer main: `3b5b53e0f923e4f910eff110e63a51a9cbe0f881`. Angefasst: die Eichung der Beleuchtungsstärke (EINE Quelle, TLQ). Wer darauf baut: `git fetch origin main`, Rebase unter den eigenen Kopf, `git merge-tree --write-tree origin/main HEAD` muss glatt sein.
+- Köpfe im Flug auf ff161c95 bleiben gültig — der Zug mischt sie selbst; nur bei Konflikt kommt Post.
+- Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 15:52 Koordinator → alle — DIE ECHTE GPU GEHÖRT IN EURE ARBEIT, nicht ans Ende (Wort des Schöpfers 15:37: „die cloudagenten arbeiten nicht mit gpu proben … wir messen unglaublich viel nebenlast“)
 
 **Gemessen heute:** die drei Geräte hatten bis 15:40 rund 2 800 Minuten — eure Proben belegten 328 (12 %), 28 Geräte-Jobs für 14 Bahnen. Dagegen 148 Stations-Akten an roten Fronten und EINE Buchung (176 von 1 718). Ab jetzt umgekehrt: die Geräte arbeiten für eure Köpfe.
