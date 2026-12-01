@@ -7,7 +7,7 @@ karte2.mensch.kopplung.kreislauf#1, karte2.mensch.kopplung.sport#1 · Status ZWI
 
 - koerper-core.js:6518 `tagesPlan(same, rolle, stunde, orte, nass, krank)` kennt keinen Tag: derselbe Akt wie am ersten Tag in
   1,0000 der Personen-Viertelstunden (wohnhaus, kind, schmiede, gasthaus) — kein Wochenende, kein Ruhetag, kein Fest.
-- Belegte ATUS-Hauptkategorien (Lexikon der Station k2-mensch-geist.js TAG_TAGE, Zweig `punkte-maschine`): wohnhaus 4 von 17,
+- Belegte ATUS-Hauptkategorien (Lexikon der Station mensch.geist.tag, Seite TAG_TAGE, Zweig `punkte-maschine`): wohnhaus 4 von 17,
   kind 3, schmiede 4, gasthaus 3 (Akte schlaf · morgen · einkauf · arbeit · mittag · besuch · abend; das Kind spiel statt arbeit).
 - Stunden je Tag, wohnhaus (Erwachsener): arbeit 8,52 an JEDEM der 7 Tage · schlaf 7,57 · abend 4,33 · morgen 1,65 ·
   mittag 0,75 · besuch 0,74 · einkauf 0,44 — kein Haushalt, keine Pflege, kein Sport, kein Glaube, kein Ehrenamt.
@@ -55,7 +55,7 @@ Werktag-Abend ebenso (→ 0,90/0,79). Beides steht OFFEN im Gesetz (Kommentar an
   nicht — an der Basis waren sieben Proben-Tage EIN Welt-Tag), Lexikon aus dem Kern (`TAGES_GESETZ.atus`), Referenz ATUS 2023 A-1.
 - tier#2: der Fächer vergibt die Rollen mit Tat wie der Wirt (`tagesJagdWahl`): Jäger je Saat 0 → 4, Jäger-Stunden je Tag 0 →
   25,9 (node, echte Kerne); das Wild liest die warme Welt (`_bestandArt` vor ↔ nach 7 Tagen, `S.jagd`).
-- Wand `punkte.cjs liste`: Fehler 2 (nur gelaende.K2) wie an der Basis. Station nicht gefahren: keine GPU in der Cloud.
+- Wand `liste` der Punkte-Maschine (Zweig `punkte-maschine`): Fehler 2 (nur gelaende.K2) wie an der Basis. Station nicht gefahren: keine GPU in der Cloud.
 
 ## Schnitt (Kopf 1, 1.12.) — die Grundgesamtheit
 
@@ -63,6 +63,19 @@ Die Tafel `frei` ist das Band der Menschen ab 15 J (ATUS zählt keinen Jüngeren
 (`rollen.kind`), ohne die freie Zeit der Erwachsenen. Gemessen am Dorf der Linse Züge (100 Samen × 7 Tage × 8 Abend-Stunden wie
 die Station sport#1): Spiel am Abend Kind 0,078 → 0,015 · Erwachsene 0,063 · Anteil im Spiel 6,9 % → 4,5–5,3 % (je Kinder-Anteil
 38,6 % ↔ 20 %). Linsen: gate:mensch-zuege 0,95/0,92 · gate:koerper-kern GRÜN.
+
+## Abgabe (Vorprüf-Kopf 1, 1.12.)
+
+Kopf `koerper-kern-1` f83ae58816636190a972d3d98ef285d0d8c0f8e8 auf main c14ec95b995856778d3237dc3ad7c2e94dfad066: check:statik rc 0 ·
+format:check rc 0 · lint rc 0 · die vier Linsen des Betreffs GRÜN · Wachstum --grund Prüf +0 / Spiel +1905 Atome. Gegen den Kopf
+des Bündels heil-19 (13b049ea8a80230b5784e72f2772ad5b148597fd) `git merge-tree --write-tree` Exit 0, kein Konflikt.
+
+## In Arbeit (Wartezimmer): kreislauf#1 — das Mahl bindet die Scheune seines Hofs
+
+Der Weg Feld → Scheune → Mahl steht im Kern (`scheuneHalter` · `scheuneFassen`, mensch.nahrung.strom S1); die Bindung des Hofs
+legt der Wirt nach der Luftlinie der Tür, nicht das Gesetz des Tags (`tagesBindung` bindet das Mahl an einen Ort). Schnitt:
+`tagesBindung` bindet `kost`, die Scheune des Hofs nach dem Weg (wie jede Bindung, pendler-anschluss); der Wirt liest sie; der
+Leser der Station folgt Person → Scheune → Acker → Mahl zur Stunde, mit Gegenlauf (der Acker genommen → das Mahl fällt).
 
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
@@ -80,6 +93,6 @@ die Station sport#1): Spiel am Abend Kind 0,078 → 0,015 · Erwachsene 0,063 ·
   `bestandGib` füllt Halter, kein Bewohner nimmt einen Bissen); die Station setzt `gegen: false`.
 - geist.tag#3–8, tier#3–7, kreislauf#2–6, sport#2–6: die Stationen urteilen fest „Umfang nicht erzeugbar" (10⁴–10⁹ Bewohner,
   Herde/Haustier/Fischerei/Wanderhirten, Bilanz je Gut/Stoff, Stadion, 64–200 Saaten, 100 Welten) — offen an den Stationen,
-  Zweig `punkte-maschine` meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js · k2-mensch-nahrung.js · k2-zusammenspiel.js.
+  Zweig `punkte-maschine`, die Stationen mensch.geist · mensch.nahrung · das Zusammenspiel unter meisterkarte-quelle/punkte/stationen/.
 
 Status: ZWISCHENSTAND.
