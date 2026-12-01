@@ -38,3 +38,11 @@ Gemessen (node, systeme-s2-probe.cjs, dieselbe Rechnung, 1 000 Saaten):
   stabil 1 000 = 100,0 %, kleinstes Δ 10,00. 1 000 Systeme in ≈ 0,45 s (node).
 Wände: `node punkte.cjs liste` NICHT gefahren (Leser-Baum des Zweigs `punkte-maschine` nicht in der Cloud); die Leiter bleibt im
 Deckel von 40 s (die 1 000 Systeme kosten < 1 s); die Rechnung liest das Gesetz des Spiels (welt-licht in der Seite), keine zweite.
+
+## k2-zusammenspiel.diff, zweiter Teil — mensch.kopplung.leib S5 (Körpergröße über 4 Epochen)
+Täter in der Station: `hoch()` fragt `_rollHumanoidGenome(b.seed)` ohne Epoche — dieselben Samen tragen in jeder Epoche dasselbe Jahr,
+die Zeitreise fragt nicht nach der Zeit. Der Kandidat reicht `{ jahr: j, rang: 0, n: 1 }` (die Erwachsenen des Dorfs im Jahr j; die
+Kurve der Station ist eine Kurve Erwachsener) und den Gegenlauf mit `hoch(a.jahre[0])`. Soll und Richter-Text unverändert.
+Spiel: `_wuchsDerZeit` (stamm/koerper-leib.js) — 200 Samen: 172,5 cm in jeder Epoche → 171,4 / 167,9 / 167,4 cm (1320 / 1700 / 1860);
+gegen die Kurve der Station 171 / 167 / 167 Abweichung ≤ 0,9 cm. „Epoche ≥ 80 %“ (Tracht je Epoche eindeutig) misst der Plan der
+Siedlung im Faden — nicht emuliert.

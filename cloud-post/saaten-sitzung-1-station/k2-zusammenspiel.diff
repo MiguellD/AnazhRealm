@@ -11,3 +11,26 @@
                              const t = kc.SKIN_TONES[g.skinTone];
                              if (!t) return { fehlt: "der Hautton " + g.skinTone + " steht nicht in SKIN_TONES (koerper-core.js:757)" };
                              const c = t.hex;
+@@ -3628,17 +3630,19 @@
+                         const alt = { w: st.weather, tod: st.timeOfDay, g: st.gravity, halt: st.weatherEffectTime };
+                         const aus = { n };
+                         const E = A.Gesetz("fachwerk:epocheImJahr");
+-                        const hoch = () => Lb.reduce((s, b) => s + r._rollHumanoidGenome(b.seed).kh * 800, 0) / n;
++                        // DER LEIB DER EPOCHE (saaten-sitzung): dieselben Samen als Erwachsene im Jahr j (`{ jahr, rang: 0 }`) — ohne Epoche trüge
++                        // jeder Same sein eigenes Jahr, und die Zeitreise fragte nicht nach der Zeit
++                        const hoch = (j) => Lb.reduce((s, b) => s + r._rollHumanoidGenome(b.seed, { jahr: j, rang: 0, n: 1 }).kh * 800, 0) / n;
+                         const ep = [];
+                         for (const j of a.jahre) {
+                             const e = E(j);
+                             const P = await r._foundryRequestSettlement({ seed: a.same, nH: a.nH, epoche: e });
+                             const T = P && P.kleidung;
+-                            ep.push({ jahr: j, epoche: e, tracht: T ? [T.top, T.bottom, T.shoes, T.farben.join("+")].join("/") : null, cm: hoch() });
++                            ep.push({ jahr: j, epoche: e, tracht: T ? [T.top, T.bottom, T.shoes, T.farben.join("+")].join("/") : null, cm: hoch(j) });
+                         }
+                         const P0 = await r._foundryRequestSettlement({ seed: a.same, nH: a.nH, epoche: E(a.jahre[0]) });
+                         const tr0 = P0 && P0.kleidung ? [P0.kleidung.top, P0.kleidung.bottom, P0.kleidung.shoes, P0.kleidung.farben.join("+")].join("/") : null;
+-                        aus.s5 = { ep, gegenGleich: tr0 === ep[0].tracht && Math.abs(hoch() - ep[0].cm) < 1e-9 };
++                        aus.s5 = { ep, gegenGleich: tr0 === ep[0].tracht && Math.abs(hoch(a.jahre[0]) - ep[0].cm) < 1e-9 };
+                         // S6 misst der Fächer (unten): die Genome des Dorfs × 1 g · 2 g · 1 g zurück am EINEN Welt-Akt gravity
+                         aus.samen = Lb.map((b) => b.seed);
+                         aus.g = alt.g;

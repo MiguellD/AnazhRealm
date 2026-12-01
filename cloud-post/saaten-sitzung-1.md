@@ -9,7 +9,8 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 - L3 `leben.oeko.netz#2`: `LEBENSRAUM_GESETZ.gattung` (tetrapoda-core.js:2072) trägt **4 Gattungen** (deer, fox, wolf, bear).
 
 ## Geschnitten (Kopf folgt)
-- L4: `epochenAlter(jahr, u, rang, n, uJahr)` (koerper-core.js) — ohne genannte Epoche legt der Strom „epoche“ des Genoms das Jahr auf die Zeitachse der Tafel (1300 → 2000); `_bewohnerJahre` (stamm/koerper-leib.js) reicht ihn, wenn die Herkunft kein Feld `jahr` trägt; `jahr: undefined` bricht weiter laut.
+- L4: `_herkunftJahr` (stamm/koerper-leib.js) — nennt die Herkunft kein Feld `jahr`, legt der Strom „epoche“ des Genoms das Jahr auf die Zeitachse des Alters-Gesetzes (koerper ALTER_GESETZ.pyramide, 1300 → 2000); `_bewohnerJahre` und der Wuchs lesen es; `jahr: undefined` bricht weiter laut (koerper-core.js bleibt wie main).
+- L4 S5: `_wuchsDerZeit` (stamm/koerper-leib.js) — die Mitte der Körperhöhe folgt dem Jahr der Herkunft (Koepke & Baten 2005: Mittelalter ≈ 171 cm, Tief des 17./18. Jh. ≈ 167 cm; Hatton & Bray 2010: + 11 cm von 1860 bis 1980); bis hier trug jeder Same 172 cm in jeder Epoche.
 - L4: der Hautton folgt der UV-Last der Herkunfts-Breite (`_hautTon`, `_herkunftBreite` in stamm/koerper-leib.js; Jablonski & Chaplin 2000, Relethford 1997) statt `g.pick("skin")`; ein Mensch ohne genannte Herkunft steht unter der Sonne der Welt (Anker, bis er antwortet die Bühne — derselbe Leser wie `_sonnenBahn`).
 - L2: welt-licht `kosmosSystem` — DIE STABILITÄT DER BAHNEN: vom Anker aus rückt jeder Nachbar auf Δ ≥ `KOSMOS.system.hillMin` = 10 gegenseitige Hill-Radien (Chambers, Wetherill & Boss 1996; Pu & Wu 2015), innen nach innen (unter aMin: in den Stern gestürzt), außen nach außen (Δ·μ ≥ 2: ausgeworfen); kein Wurf ändert sich, der Anker (das Jahr der Heimat) und der Mond bleiben. Heimat anazh-realm-seed: Riesen 2,70 · 3,92 · 6,22 · 11,57 AE → 3,38 · 7,13 · 17,77 · 44,37 AE.
 - Linse gate:mensch-zuege: die Probe der Haut (200 Herkunfts-Breiten 0–70°) und des Jahrs der Saat; Selbsttest „Haut aus der Palette gewürfelt“ → ROT an „Haut ↔ Breite“, „Genom ohne Jahr der Saat“ → ROT an „ohne Epoche warfen“. 11 s.
@@ -17,6 +18,7 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 ## Gemessen (vorher → nachher, gleiche Bedingung)
 - L4 S2, node-Emulation der Station (cloud-post/saaten-sitzung-1-station/leib-s2-probe.cjs): 40 von 40 Würfe → 0 von 200; r 0,146 an der Station von heute → 0,851 mit dem Kandidaten (Soll ≥ 0,7).
 - gate:mensch-zuege: Haut ↔ Breite r 0,948 · 0 Würfe ohne Epoche.
+- L4 S5, gate:mensch-zuege (200 Samen als Erwachsene): Höhe 1320/1700/1860/1980 172,5/172,5/172,5/172,5 → 171,4/167,9/167,4/178,5 cm; gegen die Kurve der Station (171/167/167 in 1320/1700/1860) größte Abweichung 5,5 → 0,9 cm, Spanne über die Epochen 0 → 4,0 cm. Die Station misst mit `hoch()` ohne Epoche — Kandidat k2-zusammenspiel.diff reicht `{ jahr, rang: 0 }`.
 - L2 S2, node (cloud-post/saaten-sitzung-1-station/systeme-s2-probe.cjs), 1 000 Saaten: Hill-stabil 29,7 % → 100,0 % (Soll ≥ 95 %), kleinstes Δ 1,64 → 10,00; 3–11 Planeten je System (Umfang 3–12), Schneegrenze trennt 1 000 von 1 000.
 
 ## Offen (Grund, Messname)

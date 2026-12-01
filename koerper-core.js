@@ -1796,15 +1796,7 @@
     // DAS ALTER EINES MENSCHEN (Jahre) aus seiner Epoche und einem Strom u (0…1): ohne Rang das Quantil der Pyramide (die Gestalten
     // einer Siedlung: geschichtet); mit Rang im Haushalt (`rang` 0 … n − 1) die erste Person erwachsen, die übrigen Kinder mit dem
     // Anteil, der den der Siedlung hält (K · n ÷ (n − 1), höchstens `kinderMax`)
-    // DAS JAHR AUS DER SAAT (saaten-sitzung, Karte 2 mensch.kopplung.leib#2): nennt der Rufer keine Epoche (ein Mensch ohne Siedlung — die
-    // Probe einer fremden Planeten-Saat, „q:Haus:Person“), trägt sein Samen sie selbst: `uJahr` (der Strom „epoche“ des Genoms) legt das
-    // Jahr auf die Zeitachse der Tafel (`pyramide`, 1300 → 2000) — eine Funktion der Saat, gleich auf jedem Peer. Eine Epoche, die genannt
-    // ist und kein Jahr trägt, und ein Rufer ohne beides brechen weiter laut (alterPyramide, fail-closed). Bis hier warf jeder Ruf ohne
-    // Epoche: 200 von 200 Saaten der Station (GTX 197 von 200, c14ec95b).
-    function epochenAlter(jahr, u, rang, n, uJahr) {
-        var P0 = ALTER_GESETZ.pyramide;
-        if (jahr === undefined && typeof uJahr === "number" && uJahr >= 0 && uJahr < 1)
-            jahr = P0[0].jahr + uJahr * (P0[P0.length - 1].jahr - P0[0].jahr);
+    function epochenAlter(jahr, u, rang, n) {
         var A = ALTER_GESETZ, W = alterPyramide(jahr);
         if (rang == null) return _alterQuantil(W, u, A.gehtJ, A.maxJ);
         if (rang === 0 || !(n > 1)) return _alterQuantil(W, u, A.erwachsenJ, A.maxJ);

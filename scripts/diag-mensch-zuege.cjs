@@ -395,7 +395,7 @@ function alterWirt(T, K) {
     // die Probe steht an der Heimat: der Anker der Sonne (−50,5°) ist die Breite der Herkunft, die das Genom liest (`_herkunftBreite`,
     // die Haut `_hautTon`, saaten-sitzung)
     const r = { _sonnenAnker: { breite: (-50.5 * Math.PI) / 180 } };
-    for (const n of ["_rollGenome", "_rollHumanoidGenome", "_bewohnerJahre", "_bewohnerAbstand", "_dialsAusGenom", "_hautTon", "_herkunftBreite"]) {
+    for (const n of ["_rollGenome", "_rollHumanoidGenome", "_bewohnerJahre", "_bewohnerAbstand", "_dialsAusGenom", "_hautTon", "_herkunftBreite", "_herkunftJahr", "_wuchsDerZeit"]) {
         const m = stammLib.methodeAm(T, n);
         r[n] = new Function("window", "AnazhRealm", `return function (${m.args}) {${m.rumpf}};`)(W, A);
     }
@@ -511,9 +511,19 @@ function alterUrteil(T, K) {
         ? NaN
         : haut.reduce((a, p) => a + (p[0] - hx) * (p[1] - hy), 0) /
         Math.sqrt(haut.reduce((a, p) => a + (p[0] - hx) ** 2, 0) * haut.reduce((a, p) => a + (p[1] - hy) ** 2, 0));
+    // DER WUCHS DER ZEIT (saaten-sitzung, Karte 2 mensch.kopplung.leib#5): dieselben 200 Samen als Erwachsene in fünf Epochen — die
+    // mittlere Höhe folgt dem Band des Wuchses (Koepke & Baten 2005: das Tief des 17./18. Jh. unter dem Mittelalter; Hatton & Bray
+    // 2010: + 11 cm von 1860 bis 1980). Soll: 1320 − 1700 ≥ 2 cm · 1980 − 1860 ≥ 8 cm.
+    const wuchsZeit = {};
+    for (const jahr of [1320, 1560, 1700, 1860, 1980]) {
+        let s = 0;
+        for (let i = 0; i < 200; i++) s += r._rollHumanoidGenome(`wuchs-${i}:1:0`, { jahr, rang: 0, n: 1 }).kh * 800;
+        wuchsZeit[jahr] = s / 200;
+    }
     return {
         hautR,
         hautWurf,
+        wuchsZeit,
         bewohner: leute.length,
         anteil: kinder / leute.length,
         eigen: eigenKinder / leute.length,
@@ -543,7 +553,9 @@ function alterRot(u) {
     if (!(u.hautR >= 0.7))
         rot.push(`Haut ↔ Breite der Herkunft r ${u.hautR.toFixed(3)} < 0,7 — Täter: stamm/koerper-leib.js _rollHumanoidGenome, der Hautton ohne die Breite (_hautTon, _herkunftBreite)`); // prettier-ignore
     if (u.hautWurf)
-        rot.push(`${u.hautWurf} von 200 Genomen ohne Epoche warfen — Täter: stamm/koerper-leib.js _bewohnerJahre ohne das Jahr der Saat (koerper epochenAlter uJahr)`); // prettier-ignore
+        rot.push(`${u.hautWurf} von 200 Genomen ohne Epoche warfen — Täter: stamm/koerper-leib.js _herkunftJahr ohne das Jahr der Saat`); // prettier-ignore
+    if (!(u.wuchsZeit[1320] - u.wuchsZeit[1700] >= 2 && u.wuchsZeit[1980] - u.wuchsZeit[1860] >= 8))
+        rot.push(`Wuchs der Zeit 1320/1700/1860/1980 ${[1320, 1700, 1860, 1980].map((j) => u.wuchsZeit[j].toFixed(1)).join("/")} cm — Soll 1320 − 1700 ≥ 2, 1980 − 1860 ≥ 8 — Täter: stamm/koerper-leib.js _rollHumanoidGenome, kh ohne das Jahr (_wuchsDerZeit)`); // prettier-ignore
     const k2 = u.kinder2;
     const kt = "Täter: koerper tagesBindung / tagesPlan rollen.kind, TAGES_GESETZ.kindHilftAbJ · kindArbeitMaxH";
     if (!(u.kindBand[0] > 0 && u.kindBand[1] > 0 && u.kindBand[2] > 0)) rot.push(`das Band des helfenden Kinds fehlt (koerper TAGES_GESETZ.kindHilftAbJ · kindHilftH · kindArbeitMaxH)`); // prettier-ignore
@@ -557,7 +569,7 @@ function alterRot(u) {
 }
 const ALTER_STAMM = stammLib.text(path.join(__dirname, ".."));
 const alterZeile = (u) =>
-    `${u.bewohner} Bewohner der Epoche ${ALTER_JAHR}: unter 15 J ${(u.anteil * 100).toFixed(1)} % an der Gestalt (eigen ${(u.eigen * 100).toFixed(1)} %), Alter ${u.jung.toFixed(1)}–${u.alt.toFixed(1)} J, die Gestalten ${JSON.stringify(u.gestalten)}, Kinder in Erwachsenen-Gestalt ${u.kindInErwachsen}, Kind-Gestalten am Kopf-Rand der Menge ${u.rand}, Kind-Gestalten ohne Reife ${u.reifeRot.length}, Haut ↔ Breite r ${u.hautR.toFixed(3)}, ohne Epoche ${u.hautWurf} Würfe, Wuchs ${u.wuchs.map((w) => `${w.J} J ${w.hoehe}/${w.soll} Kopf ${w.kopf}/${w.kopfSoll}`).join(" · ")} · KINDER ${u.kinder2.n}: ${u.kinder2.hilft} helfen am Werk ihres Hauses (höchstens ${u.kinder2.hilftMaxH} h, Band ${u.kindBand[2]} h; ab ${u.kinder2.hilftAbJ} J, Band ${u.kindBand[0]} J), ${u.kinder2.spielt} spielen um 10 Uhr am Platz, ${u.kinder2.daheim} häusliche daheim`; // prettier-ignore
+    `${u.bewohner} Bewohner der Epoche ${ALTER_JAHR}: unter 15 J ${(u.anteil * 100).toFixed(1)} % an der Gestalt (eigen ${(u.eigen * 100).toFixed(1)} %), Alter ${u.jung.toFixed(1)}–${u.alt.toFixed(1)} J, die Gestalten ${JSON.stringify(u.gestalten)}, Kinder in Erwachsenen-Gestalt ${u.kindInErwachsen}, Kind-Gestalten am Kopf-Rand der Menge ${u.rand}, Kind-Gestalten ohne Reife ${u.reifeRot.length}, Haut ↔ Breite r ${u.hautR.toFixed(3)}, ohne Epoche ${u.hautWurf} Würfe, Wuchs ${u.wuchs.map((w) => `${w.J} J ${w.hoehe}/${w.soll} Kopf ${w.kopf}/${w.kopfSoll}`).join(" · ")} · KINDER ${u.kinder2.n}: ${u.kinder2.hilft} helfen am Werk ihres Hauses (höchstens ${u.kinder2.hilftMaxH} h, Band ${u.kindBand[2]} h; ab ${u.kinder2.hilftAbJ} J, Band ${u.kindBand[0]} J), ${u.kinder2.spielt} spielen um 10 Uhr am Platz, ${u.kinder2.daheim} häusliche daheim · HAUT ↔ Breite r ${u.hautR.toFixed(3)} · WUCHS 1320/1700/1860/1980 ${[1320, 1700, 1860, 1980].map((j) => u.wuchsZeit[j].toFixed(1)).join("/")} cm`; // prettier-ignore
 
 if (SELBSTTEST) {
     let fails = 0;
@@ -572,7 +584,8 @@ if (SELBSTTEST) {
         ["das Kind an fremdem Werk (das Haus ohne Werk)", ALTER_STAMM, kernMit("!(eigen && jahre >= G.kindHilftAbJ)", "!(jahre >= G.kindHilftAbJ)"), /Kinder an fremdem Werk/], // prettier-ignore
         ["das Kind ohne Altersgrenze", ALTER_STAMM, kernMit("!(eigen && jahre >= G.kindHilftAbJ)", "!eigen"), /Kinder helfen unter/],
         ["die Haut aus der Palette gewürfelt (wie vorher)", stammLib.ersetze(ALTER_STAMM, "_rollHumanoidGenome", 'this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2"))', 'g.pick("skin", Object.keys(core.SKIN_TONES))'), KC, /Haut ↔ Breite/], // prettier-ignore
-        ["das Genom ohne Epoche ohne das Jahr der Saat", ALTER_STAMM, kernMit('if (jahr === undefined && typeof uJahr === "number" && uJahr >= 0 && uJahr < 1)', "if (false)"), /ohne Epoche warfen/], // prettier-ignore
+        ["das Genom ohne Epoche ohne das Jahr der Saat", stammLib.ersetze(ALTER_STAMM, "_herkunftJahr", 'if ("jahr" in E) return E.jahr;', "return E.jahr;"), KC, /ohne Epoche warfen/], // prettier-ignore
+        ["die Größe aus dem Samen ohne die Zeit (wie vorher)", stammLib.ersetze(ALTER_STAMM, "_rollHumanoidGenome", "this._wuchsDerZeit(this._herkunftJahr(g, epoche))", "1"), KC, /Wuchs der Zeit/], // prettier-ignore
         ["das Kind im Akt des Meisters", ALTER_STAMM, kernMit('R.spiel ? (orte.hilft ? "hilft" : "spiel")', 'R.spiel ? (orte.hilft ? "arbeit" : "spiel")'), /im Akt des Meisters/], // prettier-ignore
     ];
     for (const [name, T, K, soll] of taeter) {
@@ -602,7 +615,7 @@ if (SELBSTTEST) {
             fails++;
         }
     }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle ${TAETER.length} Täter des Zugs und die ${taeter.length} des Alters (Alter wie vorher, Wahl ohne Lebensphase, Wuchs ohne Höhe, Kind ohne Reife, Spiel vor der Tür, Kind an fremdem Werk, ohne Altersgrenze, Haut aus der Palette, Genom ohne Jahr der Saat, im Akt des Meisters) fallen ROT an ihrer Zeile.`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle ${TAETER.length} Täter des Zugs und die ${taeter.length} des Alters (Alter wie vorher, Wahl ohne Lebensphase, Wuchs ohne Höhe, Kind ohne Reife, Spiel vor der Tür, Kind an fremdem Werk, ohne Altersgrenze, Haut aus der Palette, Genom ohne Jahr der Saat, Größe ohne die Zeit, im Akt des Meisters) fallen ROT an ihrer Zeile.`);
 }
 
 const a = urteil(KC, zugVon);

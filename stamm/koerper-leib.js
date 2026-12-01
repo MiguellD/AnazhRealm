@@ -45,7 +45,12 @@ class AnazhRealm_koerper_leib {
             // DIE KÖRPERHÖHE (mensch.K4, die EINE Quelle der Höhe jedes Bewohners): ±8 % um 0,215 (1,72 m), die Summe zweier
             // Achsen — gehäuft um die Mitte wie die Größen einer Menge, nie über den Rand (bis mensch.K4 0,195–0,235 gleich verteilt,
             // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
-            kh: 0.215 * (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
+            // DIE GRÖSSE FOLGT DER ZEIT (saaten-sitzung, Karte 2 mensch.kopplung.leib#5): der Wuchs der Herkunfts-Epoche (`_wuchsDerZeit`)
+            // skaliert die Mitte — derselbe Samen ist 1700 kleiner als 1320 und 1980 größer als beide
+            kh:
+                0.215 *
+                this._wuchsDerZeit(this._herkunftJahr(g, epoche)) *
+                (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
             skinTone: this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2")),
             hairColor: g.pick("hair", natur),
             topColor: g.pick("top", Object.keys(core.CLOTH_COLORS)),
@@ -82,15 +87,48 @@ class AnazhRealm_koerper_leib {
     }
     // DIE JAHRE EINES MENSCHEN (koerper `epochenAlter`) aus dem Strom „alter" seines Genoms g und seiner Epoche — die EINE Rechnung,
     // die sein Genom (`_rollHumanoidGenome`) und seine Rolle (`_bewohnerListe`: das Kind) lesen
-    // Nennt die Herkunft kein Jahr (ohne Epoche, oder `{ breite }` allein: ein Mensch ohne Siedlung), trägt sein Samen es (koerper
-    // `epochenAlter`, der Strom „epoche“); ein genanntes Feld `jahr` ohne Zahl bricht laut (die Siedlung reicht `plan.jahr`).
+    // Das Jahr ist das der Herkunft (`_herkunftJahr`): ohne genannte Epoche trägt der Samen es.
     _bewohnerJahre(g, epoche) {
         const core = window.__koerperCore;
         const E = epoche || {};
-        if (!("jahr" in E))
-            return core.epochenAlter(undefined, g.axis("alter"), undefined, undefined, g.axis("epoche"));
-        if (E.gestalt != null) return core.epochenAlter(E.jahr, (E.gestalt + 0.5) / E.von);
-        return core.epochenAlter(E.jahr, g.axis("alter"), E.rang, E.n);
+        const jahr = this._herkunftJahr(g, E);
+        if (E.gestalt != null) return core.epochenAlter(jahr, (E.gestalt + 0.5) / E.von);
+        return core.epochenAlter(jahr, g.axis("alter"), E.rang, E.n);
+    }
+    // DAS JAHR DER HERKUNFT (saaten-sitzung, Karte 2 mensch.kopplung.leib#2): nennt die Epoche ein Feld `jahr`, ist es ihres (ohne Zahl
+    // bricht es laut an koerper `alterPyramide`, fail-closed — die Siedlung reicht `plan.jahr`); nennt sie keines (ohne Epoche, oder
+    // `{ breite }` allein: ein Mensch ohne Siedlung, die Probe einer fremden Planeten-Saat „q:Haus:Person“), trägt sein Samen es: der
+    // Strom „epoche“ legt das Jahr auf die Zeitachse des Alters-Gesetzes (koerper ALTER_GESETZ.pyramide, 1300 → 2000) — eine Funktion
+    // der Saat, gleich auf jedem Peer. Bis hier warf jeder Ruf ohne Epoche: 200 von 200 Saaten der Station (GTX 197 von 200, c14ec95b).
+    // Leser: `_bewohnerJahre` (das Alter) und `_rollHumanoidGenome` (der Wuchs der Zeit).
+    _herkunftJahr(g, epoche) {
+        const E = epoche || {};
+        if ("jahr" in E) return E.jahr;
+        const P = window.__koerperCore.ALTER_GESETZ.pyramide;
+        return P[0].jahr + g.axis("epoche") * (P[P.length - 1].jahr - P[0].jahr);
+    }
+    // DER WUCHS DER ZEIT (saaten-sitzung, Karte 2 mensch.kopplung.leib#5): die mittlere Körperhöhe erwachsener Männer Europas je
+    // Geburtsjahr, relativ zur Mitte des Genoms (0,215 = 172 cm). Das Band: Koepke & Baten 2005 (Eur Rev Econ Hist 9:61 — Skelett-Höhen
+    // über zwei Jahrtausende: im Hoch- und Spätmittelalter ≈ 171 cm, im 17./18. Jh. das Tief ≈ 167 cm, „no large-scale progress“ bis
+    // 1800); Hatton & Bray 2010 (Econ Hum Biol 8:405 — Rekruten-Höhen, Geburtsjahrgänge 1850–1980: ≈ 167 cm um 1860, +11 cm bis 1980).
+    // Zwischen den Stützen linear; vor der ersten und nach der letzten hält die Randzeile (wie koerper `alterPyramide`). Ein Jahr ohne
+    // Zahl bricht laut (fail-closed). Leser: `_rollHumanoidGenome` (kh jedes Genoms: Bewohner, Gestalten, Gäste).
+    _wuchsDerZeit(jahr) {
+        if (typeof jahr !== "number" || !Number.isFinite(jahr))
+            throw new Error("WUCHS: die Herkunft ohne Jahr (fail-closed)");
+        // prettier-ignore
+        const W = [[1300, 171], [1500, 170], [1650, 168], [1750, 167], [1860, 167], [1900, 169], [1950, 175], [1980, 178]]; // WUCHS: Jahr, cm
+        const MITTE = 172; // WUCHS: die Mitte des Genoms (0,215 · 800 cm)
+        let cm = W[W.length - 1][1];
+        if (jahr <= W[0][0]) cm = W[0][1];
+        else
+            for (let i = 1; i < W.length; i++)
+                if (jahr <= W[i][0]) {
+                    const t = (jahr - W[i - 1][0]) / (W[i][0] - W[i - 1][0]);
+                    cm = W[i - 1][1] + t * (W[i][1] - W[i - 1][1]);
+                    break;
+                }
+        return cm / MITTE;
     }
     // DIE HAUT FOLGT DER SONNE DER HERKUNFT (saaten-sitzung, Karte 2 mensch.kopplung.leib#2): der Hautton eines Menschen ist der Ort
     // seiner Herkunft unter der UV-Last seiner Breite φ, nicht ein Wurf aus der Palette. UV(φ) = cos(φ)^H.uvExp relativ zum Äquator
