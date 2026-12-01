@@ -974,7 +974,7 @@ class AnazhRealm_gelaende_fern {
         let v = 0;
         for (let b = 0; b < n; b++) {
             const o = b * F;
-            const [x, z, y, hoch, T, ansatz, nadel, ai] = [
+            const [x, z, y, hoch, T, ansatz, form, ai] = [
                 B[o],
                 B[o + 1],
                 B[o + 2],
@@ -1009,18 +1009,16 @@ class AnazhRealm_gelaende_fern {
             setz(0, 0);
             for (let i = 0; i < K.ellipse; i++) {
                 const t = i / K.ellipse;
-                if (nadel) {
-                    // der Kegel: der Umfang des Dreiecks (Wipfel → Ansatz links → Ansatz rechts), gleich geteilt
+                if (form > 0) {
+                    // der Mantel der Konifere (phyto-core `forestKammKronen`, Feld 6): der Umfang Wipfel → Ansatz links → Ansatz
+                    // rechts → Wipfel, gleich geteilt; die Flanke r = T · u^form (u vom Wipfel) — der Kegel bei 1, der Schirm der
+                    // Kiefer bei 0,35 (bis Kopf 22 das Dreieck für jede Nadel)
                     const e = 3 * t;
                     const k = Math.floor(e);
                     const f = e - k;
-                    const P = [
-                        [0, kh / 2],
-                        [-T, -kh / 2],
-                        [T, -kh / 2],
-                        [0, kh / 2],
-                    ];
-                    setz(P[k][0] + (P[k + 1][0] - P[k][0]) * f, P[k][1] + (P[k + 1][1] - P[k][1]) * f);
+                    const u = k === 0 ? f : k === 2 ? 1 - f : 1;
+                    const lq = k === 1 ? -T + 2 * T * f : (k === 0 ? -T : T) * Math.pow(u, form);
+                    setz(lq, kh / 2 - kh * u);
                 } else setz(Math.cos(2 * Math.PI * t) * T, Math.sin(2 * Math.PI * t) * (kh / 2));
             }
             for (let i = 0; i < K.ellipse; i++) idx.push(v0, v0 + 1 + i, v0 + 1 + ((i + 1) % K.ellipse));

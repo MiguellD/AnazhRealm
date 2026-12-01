@@ -2677,7 +2677,7 @@
             // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
             kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
             // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
-            kronenForm: ph.conifer ? (ph.kronenForm > 0 ? ph.kronenForm : FOREST_PACK.kronenForm[ph.krone]) : undefined,
+            kronenForm: ph.conifer ? konifereKronenForm(ph) : undefined,
             kroneBestand: ph.kroneBestand,
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
@@ -3970,7 +3970,15 @@
             h: d.hoeheM,
             ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,
             nadel: !!d.conifer,
+            // die Form des Mantels der Konifere (der Umriss r = T · u^form, u vom Wipfel: 1 der Kegel, 0,35 der Schirm der Kiefer —
+            // bis Kopf 22 zeichnete der ferne Wald jede Konifere als Kegel), 0 der Laubbaum
+            form: d.conifer ? konifereKronenForm(d) : 0,
         };
+    }
+    // die Form des Kronen-Mantels einer Konifere (`ph` Phänotyp): ihre eigene (die Saat), sonst die Zeile ihrer Kronen-Art in
+    // FOREST_PACK.kronenForm — der EINE Leser für den Wuchs (treeParams) und die Kamm-Krone
+    function konifereKronenForm(ph) {
+        return ph.kronenForm > 0 ? ph.kronenForm : FOREST_PACK.kronenForm[ph.krone];
     }
     function forestKammArtVon(arten, sp) {
         if (arten[sp]) return arten[sp];
@@ -4014,10 +4022,22 @@
         );
         const K = FOREST_ERTRAG.kurven;
         const dach = K[sp.slice(5)].hoeheM; // die Oberhöhe der benannten Art des Typs („baum_tanne“ → tanne)
+        // DAS SYNDROM DES TYPS (Kopf 22, der Waldrand Kiefer): die Nadel-Saat des Typs trägt den Mantel ihrer benannten Art — die
+        // Form (ART_RAUM.kronenForm, aus g[5]) liegt in der Hälfte des Bands, in der die Zeile der Art liegt (die Kiefer 0,35: der
+        // Schirm der Lichtbaumart, ART_RAUM.kroneBestandLicht; die Tanne 1: der Kegel des Schattens). Bis hier zog der Kiefern-Typ
+        // jede Nadel der Saat: Kegel-Fichten und Säulen standen am Kiefern-Rand (Referenz Waldrand Merfeld: Stamm an Stamm, Schirm über
+        // Schaft). Die Säule (ART_RAUM.saeule, die Spindel der Zypresse) trägt keinen der zwei Mäntel: sie steht in keinem Nadel-Typ
+        const RF = ART_RAUM.kronenForm;
+        const formTyp = nadel ? (FOREST_PACK.kronenForm[sp.slice(5)] - RF[0]) / (RF[1] - RF[0]) : null;
         for (let t = 0; t < FA.versuche && name === undefined; t++) {
-            // die Merkmale prüfen Typ und Dach (der Phänotyp nur am Treffer)
+            // die Merkmale prüfen Typ, Dach und Syndrom (der Phänotyp nur am Treffer)
             const M = artMerkmale(Math.floor(h() * 2147483647));
-            if (M.waldBaum && M.nadel === nadel && Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach))
+            if (
+                M.waldBaum &&
+                M.nadel === nadel &&
+                Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach) &&
+                (formTyp === null || (M.g[0] >= ART_RAUM.saeule && Math.abs(1 - M.g[5] - formTyp) <= 0.5))
+            )
                 name = forestSaatArt(M.n).sp;
         }
         if (name === undefined)
@@ -4714,8 +4734,8 @@
         const nF = nAz * fein;
         const kand = [];
         const umriss = new Float64Array(nF * nA).fill(-Infinity);
-        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: der Kegel),
-        // als Winkel über dem Auge e
+        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: ihr Mantel
+        // r = T · u^form — der Kegel bei 1, der Schirm darunter), als Winkel über dem Auge e
         const fach = (k, e, f) => {
             const { t, d } = k;
             let a = Math.atan2(t.x - o.ax, t.z - o.az) - azVon;
@@ -4728,7 +4748,9 @@
             for (let j = Math.floor(mitte - halb); j <= Math.floor(mitte + halb); j++) {
                 if (j < 0 || j >= nF) continue;
                 const v = Math.min(1, Math.abs((j + 0.5 - mitte) * b * d) / t.T);
-                const top = k.p.nadel ? y0 + kh * (1 - v) : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
+                const top = k.p.nadel
+                    ? y0 + kh * (1 - Math.pow(v, 1 / k.p.form))
+                    : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
                 f(j * nA + e, (top - o.grundY - augen[e]) / d);
             }
         };
@@ -4783,11 +4805,12 @@
                 arten.push(t.sp);
                 artIdx.set(t.sp, ai);
             }
-            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? 1 : 0, ai);
+            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? p.form : 0, ai);
         }
         return { baeume: new Float64Array(aus), arten, zellen: zellen.size, rufe, kandidaten: kand.length };
     }
-    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`)
+    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`): x, z, Boden, Höhe, Kronen-Radius, Ansatz, die Form des
+    // Nadel-Mantels (0 = Laub), die Art
     const KAMM_FELDER = 8;
 
     // SCATTER_STRATUM — ecology axes only (floor / scaleBase / scaleVar / slopeMax).
