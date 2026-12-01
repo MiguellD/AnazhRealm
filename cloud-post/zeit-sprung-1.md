@@ -9,6 +9,8 @@ Holz-Turm von ≈ 6 Geschossen aus dem Fachwerkhaus, zwei gusseiserne Laternen u
 der nächste Kopf trägt die Merkmale (a) niedrig und breit, (b) Hof als Ensemble, (c) keine kahle Fläche, (d) Mühle 200–350 m außerhalb,
 (e) nicht leerer als 1410, (f) Bild in Augenhöhe im echten Spiel. In Arbeit: die Messung je Merkmal am Gesetz (fachwerk DORF), dann der
 Schnitt an der Wurzel; das Bild je 15 min über `[gpu-probe: bild:…]` im WIP.
+Das Vorher (20:00 UTC): `bild:dorf@0.5` am WIP-Baum = Kopf 3 auf main 1b51aec4 (ohne Jahr byte-gleich zu main) — der Messort
+`dorf` (Zelle −4,−4, Same 4291161376, 13 Häuser) in Augenhöhe am Platz.
 
 ## Kopf 4 (Auftrag 1.12. 18:14: Kopf 3 zweimal ROT an `gate:haus-welt`) — die eine Messung zuerst
 - `npm run gate:haus-welt` am blanken main abb95ad5 (1 209 s): **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 3.10 → 3.64 m` ·
