@@ -68,4 +68,22 @@ fehlt 15 · Fehler 2" = Kandidat (nur die zwei bekannten HAKEN von gelaende.K2).
 | geteilter-sinn#3–#7, gemeinsam#2–#7 | offen | `L.umfang` — verlangt 10 … 10⁶ Spieler; die Sitzung trägt 2 |
 | teilen#3–#6 | offen | eigene Wortlaute der Station (Gabe/Fortsetzung/Verbreitung) — Leser über B nicht gebaut |
 
+## Abgabe 1 und die nächste Sprosse
+
+Vorprüfung 1 liegt auf `gegenstelle-1`: `704ce9debe087121949237a20fe31c1cb1ce0bd5` auf main `c14ec95b995856778d3237dc3ad7c2e94dfad066`. check:statik
+GRÜN, probeUrteil der vier Tore je GRÜN mit 0 roten Zeilen (p2p-gestalt 12 s · reload-treue 11 s · webgl-probe 78 s · v1-pfad 176 s),
+Wachstum „Prüf +4968 / Spiel +0“, merge-tree gegen main und heil-19 (13b049ea) Exit 0.
+
+**Täter-Zahl geteilter-sinn#2** (Richter: „10 Taten von A: Zeugen bei B nennen Wer, Was, Wo richtig“), headless, Null-Rezept, 49,8 s:
+A begeht 10 Taten über den Weg des Spiels (`damageCreature`, source player, 2 m neben einem Bewohner draußen am Ort „start“),
+B tritt über `oeffne` bei. **Akten bei A 0 · bei B 0 · mit Wer und Wo 0.** Die Täter:
+- stamm/siedlung-bewohner.js:2984 `if (!c || !c.wachs) continue;` — nur ein wachsender Ort erinnert; der Ort der Ankunft wächst nicht.
+- stamm/siedlung-bewohner.js:2985 die Akte trägt `{ t, type }`, kein Wer, kein Wo.
+- stamm/feld-dsl.js:178 `damage_creature` steht in NON_BROADCASTABLE_OPS: die Tat reist nicht; was bei B ankommt, ist nur das Gedächtnis
+  des Orts im Stand (`settlementCells`, stamm/speicher-welten.js:1192) — der Weg für Wer/Was/Wo ohne zweiten Kanal.
+- Die Station der Leiter (Zweig `punkte-maschine`) setzt S2 heute ohne Bedingung ROT; ein Leser über B fehlt dort.
+
+Der Schnitt (offen, nächster Kopf): die Akte des Orts trägt Wer (der Name, den B am Leib von A liest: `state.player.name` → `soul` →
+`avatarName`), Was und Wo, an jedem Ort mit Zeugen; Bewohner bei B lesen sie aus dem Gedächtnis ihres Orts; Messname `zeugenRichtigPct`.
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
