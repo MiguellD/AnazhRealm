@@ -157,7 +157,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    nach ihrem eigenen Gesetz nie (Hang 1,04 % < 1,7 %, Schritt 13). Stamm-Umzug 0 Abweichungen, format 0, lint 0 Fehler.
    Ruf dieses WIP: gate:post-kette (die GODRAY-WAND-Linse nach dem Kanten-Schnitt, 128 × 96) und EIN Bild `bild:dorf@0.62` — der Nachmittag
    der Haufen (Gipfel 14–17 h) über dem Dorf, an dem der Schleier lag. Kopf 2 wird nicht geschoben; der nächste Kopf sammelt
-   Gezeit + Wolke + Schleier (drei Merkmale), sobald „W10 heil“ steht.
+   Gezeit + Wolke + Schleier (drei Merkmale), sobald „W10 heil“ steht. `npm run check:statik` auf dem Sammel-Baum: Exit 0.
 
 16. Der Stations-Kandidat S3 der Wolke lag nur in meinem Arbeitsordner: `cloud-post/himmel-buch-1-station/k2-planet.diff` trug bis hier NUR die
    Hunks der Gezeit (GZ S2). Jetzt neu gezogen gegen die frische Station
