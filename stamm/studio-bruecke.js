@@ -506,11 +506,16 @@ class AnazhRealm_studio_bruecke {
     // übersetzt (`gestalt.<id>` · `art.<art>` · `studio.<kern>`) — jedes Buch des Manifests trägt dort jede Zeile (gate:sprache F
     // zählt sie aus dem Kanal get-book). Ein Rezept, das die Tafel nicht kennt (ein neues Rezept im alten Buch, ein neues
     // Gesetzbuch ohne Zeile im Wirt, gate:nervensystem E), nennt sich mit dem Wort seines Buchs (`lab`, `STAMMBAUM`) — Daten
-    // wie ein Name des Spielers; ohne Wort bricht die Zeile laut (`_t`). → `[schlüssel, werte]` für `_t`/`etikett`
+    // wie ein Name des Spielers. OHNE WORT BRICHT DER EINTRAG INS BUCH, nicht erst das Lesen (landmarken-9, Post 1.12. 16:45): bis
+    // hier gab die Tür den Schlüssel weiter und der Wurf fiel beim ersten Leser des Etiketts — seit der Stand die Geburt jeder
+    // gewachsenen Art merkt (`_bauplanMarke` liest jedes Feld), in der Geburt einer fremden Art (gate:place-policy „gestalt.testahorn“).
+    // Das echte Buch trägt jede Zeile (192 von 192 benannt, 212 Etiketten lesbar). → `[schlüssel, werte]` für `_t`/`etikett`
     static _buchWort(schluessel, wort) {
-        return schluessel in AnazhRealm.TEXTE.de || typeof wort !== "string" || !wort
-            ? [schluessel]
-            : ["buch.wort", { wort }];
+        if (schluessel in AnazhRealm.TEXTE.de) return [schluessel];
+        if (typeof wort === "string" && wort) return ["buch.wort", { wort }];
+        throw new Error(
+            `SPRACHE: „${schluessel}“ kommt ohne Namen ins Buch — weder die Tafel noch das Wort seines Buchs (lab)`
+        );
     }
     _foundryAutoRegisterSpecies(book) {
         const bps = this.state && this.state.blueprints;
