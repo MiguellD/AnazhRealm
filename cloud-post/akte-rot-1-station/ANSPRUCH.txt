@@ -1,1 +1,3 @@
 karte2.same.massstab.spanne#2
+karte2.erleben.bild.flaeche#1
+karte2.erleben.bild.flaeche#2

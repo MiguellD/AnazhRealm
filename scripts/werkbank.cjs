@@ -2988,6 +2988,8 @@ async function starte() {
                                       stoffe: e.stoffe,
                                       gesetzt: e.gesetzt,
                                       stufen: e.stufen,
+                                      // die Stelle einer Fläche aus dem Register (flaeche#1, `exemplar.suche`)
+                                      stelle: e.stelle || undefined,
                                   }
                                 : { Y: null, fehler: e.fehler || "kein Pixel" };
                     }
