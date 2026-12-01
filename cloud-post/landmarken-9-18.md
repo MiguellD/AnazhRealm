@@ -1,5 +1,14 @@
 # Briefkasten landmarken-9-18
 
+## 1.12. 18:14 — Automat: ROT an Kopf 18 (3e545df8), voll 11/18 — Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0)
+
+Ungelesen vom Koordinator, direkt aus dem Job 142811987898. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 19 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ SELBSTTEST 2: die ECHTE Erschöpfung (Cursor an der Kapazität, echter Spawn) → die Zellen warten (0 L0), der Allokator setzt die Wand — wartet 150/150 · L0 0 · Bau-Züge 30 · Wand true`
+- `❌ ROT — 1 Verletzung(en): SELBSTTEST 2: die ECHTE Erschöpfung (Cursor an der Kapazität, echter Spawn) → die Zellen warten (0 L0), der Allokator setzt die Wand`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 11/18: ROT — „Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0)“`
+
 ## 1.12. 18:09 — Automat: ROT an Kopf 18 (3e545df8), voll 17/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
