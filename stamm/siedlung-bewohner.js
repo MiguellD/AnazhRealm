@@ -2072,17 +2072,31 @@ class AnazhRealm_siedlung_bewohner {
         for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
         const feld = [];
         const s0 = AnazhRealm.BESTAND_BILD.seiteM / kM; // (der Fuß des Händlers: a = 0 bleibt frei)
-        for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
+        for (let c = -8; c < 8; c++)
+            for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1 && (c || r)) feld.push([c, r]);
         feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
         for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
         const kR = AnazhRealm.BESTAND_BILD.kisteM * Math.SQRT1_2 + AnazhRealm.BEWOHNER.saumM;
+        const frei = ([c, r]) => {
+            if (Math.abs(s0 + c) < 1) return null;
+            const p = this._bestandFuss(w, c, r);
+            const g = this._imGrundriss(...p, kM / 2);
+            if (g === "haus" || g === "bau") return null;
+            if (staende.some((o) => o !== w && (o.x - p[0]) ** 2 + (o.z - p[1]) ** 2 < kR * kR)) return null;
+            return p;
+        };
+        // DIE KISTEN STEHEN BEISAMMEN (Bild 50faf759: je Kiste ihr eigener freier Fuß verstreute die sechs Kisten eines Stands über
+        // den Platz, zwischen die Leute): zuerst das GANZE Muster der Reihen, verschoben um den nächsten Versatz, an dem jeder Fuß
+        // frei ist; erst wo keiner trägt, nimmt jede Kiste ihren nächsten freien Fuß
+        const muster = plaetze.slice(0, n);
+        for (const [dc, dr] of [[0, 0], ...feld]) {
+            const block = muster.map(([c, r]) => frei([c + dc, r + dr]));
+            if (block.every(Boolean)) return block;
+        }
         const fuesse = [];
         for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
-            const p = this._bestandFuss(w, ...plaetze[q]);
-            const g = this._imGrundriss(...p, kM / 2);
-            if (g === "haus" || g === "bau") continue;
-            if (staende.some((o) => o !== w && (o.x - p[0]) ** 2 + (o.z - p[1]) ** 2 < kR * kR)) continue;
-            fuesse.push(p);
+            const p = frei(plaetze[q]);
+            if (p) fuesse.push(p);
         }
         return fuesse;
     }
