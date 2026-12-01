@@ -2397,18 +2397,18 @@ async function menschBuehnen() {
             // daheim — oder am Posten, den der Kranke hält wie im Regen (der Händler, der Fahrer, die Wache: Akt arbeit/streife)
             const amPosten = (z) => z.akt === "arbeit" || z.akt === "streife";
             const daheim = krankHeute.filter((b) => {
-                const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0, d);
+                const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0);
                 return [10, 12, 15].every((h) => KC.tagesZiel(K, h).wo === "heim" || amPosten(KC.tagesZiel(K, h)));
             }).length;
             const q = A.kurve.filter((x, t) => t % 5 === 0).map((x) => x[2]);
             // der Grad des Netzes (nur Befund): Kontakte je Bewohner unterwegs und am Krankenbett, ihre Stunden
-            const KK = S.seuche.netz.get(0);
+            const KK = S.seuche.K;
             const mw = (f) => +(KK.reduce((x, k) => x + f(k), 0) / KK.length).toFixed(2);
             const grad = { geht: mw((k) => k.geht.length), gehtH: mw((k) => k.geht.reduce((x, c) => x + c[1], 0)), liegt: mw((k) => k.liegt.length), ohne: KK.filter((k) => !k.geht.length).length }; // prettier-ignore
             const nichtDaheim = krankHeute.filter((b) => {
-                const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0, d);
+                const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0);
                 return ![10, 12, 15].every((h) => KC.tagesZiel(K, h).wo === "heim" || amPosten(KC.tagesZiel(K, h)));
-            }).slice(0, 4).map((b) => b.rolle + " " + [10, 12, 15].map((h) => KC.tagesZiel(KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0, d), h).wo).join("/")); // prettier-ignore
+            }).slice(0, 4).map((b) => b.rolle + " " + [10, 12, 15].map((h) => KC.tagesZiel(KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0), h).wo).join("/")); // prettier-ignore
             const r0 = A.r0 == null ? null : +A.r0.toFixed(2);
             return { bewohner: L.length, faelle: A.faelle, ungezeichnet: L.filter((b, i) => A.tag[i] >= 0 && !b.leib).length, sir: A.sir, r0, band: SG.r0, imBand: r0 != null && r0 >= SG.r0[0] && r0 <= SG.r0[1], wachstum: A.wachstum == null ? null : +A.wachstum.toFixed(3), spitze: A.spitze, tage: A.kurve.length, beginn, krankHeute: krankHeute.length, imSatz, daheim, kurveI5: q, beta: +A.beta.toFixed(5), ms, grad, nichtDaheim }; // prettier-ignore
         };

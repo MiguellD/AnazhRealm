@@ -1257,14 +1257,3 @@ Labor-Seite, die Node-Lader); jeder Kern liest ihn je Ruf am globalen Namen (die
 Kopie des Generators ruft ihn mit ihrer Saat-Formel, wie sie stand — die Bytes jeder Welt blieben (die Goldens unberührt); die
 Zwillings-Wand in `gate:altlasten` sucht den Leib der Mischung als Muster in jeder Wurzel-Datei, jedem Skript und jeder
 Labor-Shell.
-`tageslauf-core.js` (`__tageslaufCore`) — DAS BUCH DES TAGES (koerper-kern-1, Kopf 2; Meisterkarte 2 mensch.geist.tag): der Tag
-eines Menschen als Funktion von Jahr, Region und Tag-Art — die Quellen `QUELLEN` (ATUS 2025 Table A-2A, Huberman–Minns 2007
-Tables 1–3, Voth 2001 Table 5, ILO C001 und C047), die Gegenwart je ATUS-Hauptkategorie `GEGENWART` (Anteil der Ausübenden und
-Stunden je Ausübendem, Werktag ↔ Ruhetag), die Reihen der Länder `LAENDER` (Wochenstunden, freie Tage, Jahresstunden 1870–2000,
-England ab 1760) und die Zuordnung der Regionen der Welt `REGION` (mitteleuropa ← Deutschland, alpin ← Schweiz, mediterran ←
-Italien), das Offene beim Messnamen `OFFEN`; die Funktionen: das Land einer Region `land`, die Werktage der Woche `werktage`, die
-Arbeit des Vollzeit-Arbeiters eines Jahrs `arbeit` (Woche, freie Tage, Jahr, Stunden des Werktags), der Ruhetag eines Tags der Welt
-`ruhetag` (die Woche und die Feste), der Ruhestand je Land `RUHESTAND` (die Rente des Staats: ab Jahr, ab Alter) und das Alter
-des Ruhestands eines Jahrs `ruhestandJ` (vor dem Gesetz seines Lands keiner), die Tafel des Tags `tafel` (ihr Leser im Spiel: koerper `_tagesFrei` über `orte.tag`, die der
-Wirt `_bewohnerKette` aus dem Jahr der Siedlung reicht), das Budget je Kopf einer Tag-Art `budget` (12 ist der Rest des Tags) und
-über die Woche `budgetWoche`. Die Prüfbühne: worlds/tageslauf/. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
