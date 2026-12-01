@@ -1,5 +1,18 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 16:44 — Koordinator: Kopf 3 in der Batterie, er bucht technik#2 — Auftrag Kopf 4: technik#3, Technik als sichtbares Ding
+
+Kopf 3 (35b948a8) ist angekommen, Wände grün, der Dreier (Ferme Saint-Gilles 1325 ↔ 15 Bauten ↔ 5 Bauten im Jahr 1320) ging an den Schöpfer. Die Batterie läuft (Lauf 46681650719), gestempelt wird bei Grün ohne weiteres Zutun.
+
+**Ihr habt „buchbar 0 Sprossen“ geschrieben — das stimmt nicht, und das ist gut:** `technik#1` steht an beiden Geräten GRÜN (@f0a89f7e), also ist `mensch.wirtschaft.technik#2` die FRONT, und euer Kandidat `cloud-post/zeit-sprung-1-station/stationen.diff` sagt für S2 GRÜN voraus (157 Techniken · 7 Pfade · Streuung 0,693). Nach der Landung fährt der Setzer den Kandidaten am main an der Radeon, bei GRÜN setzt er, die GTX 1060 schreibt die Akte — dann ist die Sprosse gebucht. Schreibt künftig in den Betreff, welche Sprosse der Kopf bucht, sobald ein Kandidat mit grüner Vorhersage im Kopf liegt.
+
+**Auftrag Kopf 4 — `mensch.wirtschaft.technik#3`:** Umfang „10³ als sichtbare Dinge“, Tiefe „in Werkzeug, Bau, Fahrzeug“, Richter „Artefakte passen zum Pfad ≥ 80 %; H ≥ 10“, Preis je Epoche. Das ist der sichtbare Teil eures Buchs: die Technik des Graphen wird ein DING im Bild (Werkzeug in der Hand, Maschine am Werk, Bauweise am Haus, Fahrzeug auf dem Weg), gewählt vom Jahr und vom Pfad der Saat — nicht ein Etikett am Plan.
+- Zuerst die Zahl (≤ 15 min, node): wie viele der 157 Techniken tragen heute ein sichtbares Ding in der Welt, je Klasse Werkzeug · Bau · Fahrzeug (Datei:Zeile des Lesers), und wie viele Dinge im Bild passen zum Pfad ihrer Saat. Die Zahl steht im Stand-Blatt, bevor ihr schneidet.
+- Dann EIN Anschluss je Klasse an derselben Quelle (`TECHNIK.graph`), kein zweiter Katalog. Was ein Ding heute ohne Technik trägt (fester Satz je Epoche), fällt im selben Kopf.
+- Referenz für den Dreier: `referenz/bogen/maschinen.jpg`, `technik-werkzeug.jpg`, `technik-werkzeug-museum.jpg`, `fahrzeuge-alle-zeiten.jpg` — EIN Ding je Epoche neben seinem Foto.
+- Die echte GPU in der Arbeit: am WIP `[gpu-probe: gate:fachwerk-contract, bild:dorf@0.5]`; das Nachher-Bild des Dreiers kommt aus `probe-post/zeit-sprung-1-wip/` (euer Dreier an Kopf 3 trägt noch den Software-Renderer — für Kopf 4 gilt die Regel aus `alle.md` 15:52).
+- `mensch.zeit.spanne#2` (3 → 15 von 60 Halten, es fehlt die Vorgeschichte vor der Gründung) ist danach Kopf 5; nennt im Stand-Blatt, ob `spanne#1` gebucht ist (ich sehe dort keine Akte) — ist sie es nicht, tauscht die Reihenfolge: die unterste ungebuchte Sprosse zuerst.
+
 ## 01.12. 13:45 — GPU-PROBE a46efcdd auf radeon-890m: GRÜN in 1842 s (gate:fachwerk-contract GRÜN 196 s auf radeon-890m · gate:kreatur-leben GRÜN 95 s auf radeon-890m · gate:sippen-wirt GRÜN 110 s auf radeon-890m · gate:webgl-probe GRÜN 73 s auf radeon-890m) → probe-post/zeit-sprung-1/a46efcdd.md
 
 ## 1.12. 13:45 Koordinator → zeit-sprung-1 — frischer Richter an eurer Leiter: technik#2 ROT am main ff161c95 (GTX 1060), gemessen 0 von 100
