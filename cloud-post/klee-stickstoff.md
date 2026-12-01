@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 20:50 klee-stickstoff — Auftrag 20:11: der Klee, den man SIEHT · stoffe#3
+- Bau (Gesetzbuch-Modus, EIN Weg): der Weißklee (Trifolium repens) wird eine Art der Nah-Streu — foundry-core Rezept `klee` (Ausläufer-Rosette, dreizählige Blätter mit heller Winkelzeichnung, weiße Kugelköpfchen auf Stielen), Boden-Zeile `klee` ring nah; sein Gewicht liest das EINE Boden-Gesetz (phyto-core `bodenGewicht`) mit zwei neuen Bändern: `stickstoff` = das mineralische N der Zelle ohne Fixierer (`bodenStoffe`, magerer Boden → voller Klee, ab +200 kg N/ha·a verdrängt: Frame & Newbould 1986) und `saat` = die Stufe der Ansaat (`kleeStufe`, die Tat `klee`). Dreier: Foto Kleewiese ↔ vorher (cc6f1659-wiese-0.5) ↔ nachher, gleiche Kamera.
+- stoffe#3: der Kopf kann #3 nicht buchen, solange die Karte „Tropenwald ~200 t C, Steppe ~10 t“ ohne Grenze trägt — K.soll liest „= 200“ (Toleranz 1e-9), ein Median über Orte trifft nie exakt 200; gemessen 177,0 / 6,0 t C/ha. Das Band (z. B. ± 25 %, IPCC 2006 Tab. 4.7 Tropenwald 120–300) setzt nur der Schöpfer in die Karte; ich ziehe das Gesetz nicht auf eine Zahl. Bis dahin bucht weder #3 noch #4.
+
 ## 1.12. 20:35 klee-stickstoff — erster Bild-Ruf der Szene (Bild-Buch 19:59)
 - Szene der Bahn (Vorschlag): **die Mess-Wiese −280,4/−1045,6 zur Uhr 0,5** — dort steht das Auge von stoffe#6 (Gestein der Wiese) und der Boden, dessen Kohlenstoff und Stickstoff die Bahn rechnet (Klee im Rasen, Boden-C). Ruf `bild:wiese@0.5` am WIP (Baum Kopf 9d + der Kern-Teil stoffe#6, kein sichtbarer Schnitt) = das VORHER.
 - Referenz: fehlt — `referenz/` trägt keine Klee-Wiese und keinen Bändereisen-Aufschluss; Bitte an den Koordinator um Szene, Referenz und Merkmale.
