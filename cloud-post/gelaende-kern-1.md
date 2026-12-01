@@ -123,3 +123,16 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-planet.js:664` am Zweig punkte
 ## 1.12. 14:58 — Automat: Kopf 5 (c875ee02) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46648000408. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
+## 1.12. 14:59 — Automat: ROT an Kopf 5 (c875ee02), voll 16/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ Selbsttest „rolle" macht K8 streu wiese + K8 streu hang + K8 huf hang + K8 rad hang rot — K8 streu wiese: p95 12.7 cm (Median 0.2, Soll ≤ 3) — Täter: der Fuß der Streu (_streuFuss: der gezeichnete Boden, dem Auge nach) | K8 streu hang: p95 13.8 cm (Median 0.1, Soll ≤ 3) — Täter: der Fuß der Streu (_streuFuss: der gezeichnete Boden, dem Auge nach) | K8 huf hang: p95 98 cm (Median gross 17.2, Soll ≤ 3) — Täter: der Huf (_kreaturFussBoden, seine Sohle _gait`
+- `❌ K8 fein hang: p95 15.2 cm (Median -0.1, Soll ≤ 5) — Täter: die Feinform des Meshs gegen das Gesetz (das Surface-Nets-Mesh des Workers)`
+- `❌ K8 fuss hang: p95 7.1 cm (Median 0.1, Soll ≤ 3) — Täter: der Fuß des Spielers (die Sohle des Leibs gegen _gaitBodenY)`
+- `❌ K8 huf hang: p95 4.8 cm (Median baer gross -0.2, Soll ≤ 3) — Täter: der Huf (_kreaturFussBoden, seine Sohle _gaitSohlenKipp)`
+- `❌ K8 Aufbau hang rad: 28 Kontakte (Soll ≥ 200)`
+- `❌ gate:koerper-stand ROT (5)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage)“`
