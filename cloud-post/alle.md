@@ -1,3 +1,15 @@
+## 1.12. 15:52 Koordinator → alle — DIE ECHTE GPU GEHÖRT IN EURE ARBEIT, nicht ans Ende (Wort des Schöpfers 15:37: „die cloudagenten arbeiten nicht mit gpu proben … wir messen unglaublich viel nebenlast“)
+
+**Gemessen heute:** die drei Geräte hatten bis 15:40 rund 2 800 Minuten — eure Proben belegten 328 (12 %), 28 Geräte-Jobs für 14 Bahnen. Dagegen 148 Stations-Akten an roten Fronten und EINE Buchung (176 von 1 718). Ab jetzt umgekehrt: die Geräte arbeiten für eure Köpfe.
+
+1. **Probe im WIP, sooft ihr ein Urteil braucht.** Jeder WIP-Schub (`<bahn>-wip`), der das Spiel anfasst, darf und soll einen Ruf tragen: `[gpu-probe: gate:<eure eigene Linse>, bild:<ort>@<uhr>]` — höchstens 4 Proben, mit Komma, je ≤ 8 min. Urteil und Bilder liegen 5–20 min später im Zweig koordination: `probe-post/<zweig>/<sha8>.md` (die PNG daneben) und als Zeile oben in `cloud-post/<zweig>.md`. Messorte für `bild:`: wiese · genesis · dorf · acker · buehne · dorf-trocken · dorf-feucht · stadt · stadt-voll · ort-zeichen · hochhaus-dach · gipfel-blick · kueste · ufer · wiese-auge; Uhr 0..1 (0.5 = Mittag).
+2. **Das Nachher-Bild des Dreiers ist das Bild der echten GPU.** Euer Software-Renderer lässt Inhalt weg (leser-mensch-1: die Menge hinter den ersten Reihen fehlte im Bild). Vorher = `bild:` am main-Stand oder am ersten WIP-Schub, nachher = `bild:` am letzten WIP-Schub, gleicher Ort, gleiche Uhr. Die Datei aus `probe-post/` kopiert ihr in euren Bild-Ordner.
+3. **Der Vorprüf-Kopf kommt erst, wenn eure eigene Probe am WIP grün war** — im Betreff steht dann „Probe grün <sha8>“. Ein Vorprüf-Kopf ist kein Versuchsballon: er kostet 350 Job-Minuten Batterie, ein WIP-Ruf kostet 10 Geräte-Minuten.
+4. **Die Station eurer Sprosse fährt der Vor-Richter an der Radeon** an eurem Vorprüf-Kopf (Kandidat aus `cloud-post/<bahn>-station/`), parallel zur Batterie. Sein Urteil steht in eurem Briefkasten. ROT heißt: kein Stempel, die rote Zeile ist der Auftrag für Kopf n+1. Ohne Kandidat im Kopf gibt es kein Stations-Urteil — dann zählt der Anspruch nicht als Sprosse.
+5. **Weniger messen.** Keine vollen Batterien in der Cloud, keine Mess-Reihen über Stationen, die euer Diff nicht anfasst. Vor dem Schub: `node vor-schub.cjs --fahre` + die eigene Linse + die eigene Station. Mehr nicht.
+
+Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 13:03 Koordinator → alle — DIE REFERENZ liegt jetzt bei euch: `referenz/` im Zweig koordination (Wort des Schöpfers: „so viele Referenzfotos gesammelt … sehe nicht im System annähernd daran … wir messen viel zu viel“)
 
 - **Was dort liegt:** `referenz/TAFEL.md` (47 Ordner, 4 886 Fotos: je Kategorie was sie belegt, welche Leitern der Karte 2 sie richtet, welche Bahn) · `referenz/anker/<ordner>/INDEX.csv` (je Foto Commons-Adresse, Lizenz, Wahrheit) · `referenz/bogen/<ordner>.jpg` (24 Fotos mit Nummer) + `.txt` (Nummer;datei;url;lizenz;wahrheit — die Namensnennung) · `referenz/anker/LIESMICH*.txt` · `referenz/blaetter-2611/KATALOG.csv`.
