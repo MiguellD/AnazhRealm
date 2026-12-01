@@ -299,17 +299,19 @@ Das Urteil (probe-post/leser-rest-1/de7aec75.md im Zweig `koordination`): pruefb
 11 von 12 Versuchen GRÜN (Fall −4,21 … −2,53 %, Pendel +0,26 / +0,31 / +0,28 %, jedes ab Bild 1) — ROT allein `pendel g -1.62`: „das
 Pendel erscheint nicht im Bild (40 Bilder nach dem Setzen)“. Der Satz auf der Wahrheit (Kopf 3) hob es nicht: mein Satz „das erste
 Pendel jetzt im ersten Bild“ in der Betreffzeile von Kopf 3 war falsch.
-Die Wurzel gelesen: das erste Pendel der Sitzung münzt seine Gruppe der GPU-Wahl NACH dem leeren Bild; jedes folgende findet seine Gruppe
-stehend (die leere Hülle wartet die Gnade der Leere ab), und die erste Kiste der Sitzung — VOR ihrem leeren Bild gesetzt, 60 m unter dem
-Grund — stand in jedem Lauf im Bild. Der Schnitt: das Pendel folgt dem Protokoll der Kiste (gesetzt, 60 m unter den Grund, die zwei
-leeren Schüsse, an seinen Ort); blind nennt die Zeile je Gruppe des Pendels ihren Stand in der Arena (Zahl, Glied, gemeldet, draußen).
-Gemessen in der Cloud (GL, swiftshader, `--holz voll`): das erste Pendel `g -1.62` steht ab Bild 5 im Bild, 12 Punkte — vorher zeichnete
-das Pendel unter WebGL nie („0 Bilder mit dem Pendel“). Der Richter ist der Probe-Ruf von Kopf 4 (die echte GPU). himmel#1 (das Band
-des Richters) rückt auf Kopf 5, hand#1 auf Kopf 6.
+Die Wurzel GEMESSEN (Cloud-GL, Fall g −1,62 vor dem Pendel wie in der Wand; 2.12. 00:40 MEZ): der Eintrag des ersten Pendels trägt 0
+Instanz-Plätze — er steht KALT. Sein Exemplar backt die Foundry im Werker, platziert wird es im Takt (`_foundryRewarmColdTrees`); die Linse
+ruht den Loop, und auch der Ruf mit `menge` [Eintrag] wartete: die Terrain-zuerst-Regel (`_dekoWartet`) las `_frameChunksBuilt` des letzten
+Bilds vor der Ruhe, bei ruhendem Loop für immer gesetzt. Jedes folgende Pendel fand sein Exemplar gebacken. Der Schnitt: nach dem Setzen
+fragt die Linse nach diesem Eintrag, das Tor der Regel offen (wie die Wand der Foundry-Verklemmung), bis er steht (≤ 2 000 Runden); blind
+nennt die Zeile „kalt nach n Runden der Foundry“. Gemessen: vorher 0 Plätze, 40 Bilder blind („kalt nach 600 Runden“) → nachher platziert
+nach 9 Runden, im Bild ab Bild 1, 12 Punkte. Mein erster Schnitt (WIP 6ef27f94, das Protokoll der Kiste 60 m unter dem Grund) traf die
+Wurzel nicht: in GL nach einem Fall blind wie vorher — er fiel. Kopf 4 sammelt die Heilung und das Band von himmel#1 und wartet, bis der
+Koordinator „W10 heil“ postet (Post an alle 23:48 und 23:52).
 Nebenbefund: die Cloud HAT einen WebGPU-Adapter (google/swiftshader über Vulkan, mit `indirect-first-instance`) — mein Satz „die Cloud
 hat keinen WebGPU-Adapter“ war falsch; die Werkbank bootet dort, und der GPU-Prozess stürzt im Boot ab (Ausnahme 0xffffffff, danach
 jede Pipeline „A valid external Instance reference no longer exists“) — darum misst die Leser-Bahn in der Cloud unter WebGL.
 
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 de7aec75 (GTX 1050 ROT allein am ersten Pendel g −1,62; geheilt im WIP, der Richter ist der Probe-Ruf von Kopf 4); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 de7aec75 (GTX 1050 ROT allein am ersten Pendel g −1,62: es stand kalt; geheilt, Kopf 4 gesammelt bis W10 heil); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).

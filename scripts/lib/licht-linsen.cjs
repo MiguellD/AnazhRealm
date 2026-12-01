@@ -1352,20 +1352,28 @@ function fallAusBild(o = {}) {
             let spur = [0, (h0 - hc) / (tn * d)]; // der Ort der Hand (des Gelenks) im Bild
             let schritt;
             if (pendel) {
-                // DER KÖRPER STEHT VOR DEM LEEREN BILD — dasselbe Protokoll wie die Kiste: gesetzt, 60 m unter den Grund gelegt,
-                // die zwei leeren Schüsse, dann an seinen Ort. Befund GTX 1050 de7aec75 (Kopf 3): das erste Pendel der Sitzung, nach
-                // dem leeren Bild gesetzt, stand in 40 Bildern nicht im Bild (auch mit dem Satz auf der Wahrheit), jedes folgende ab
-                // Bild 1 — seine Gruppe stand da schon (die leere Hülle wartet `ARCH_LEER_GNADE_MS`, `_archGroupLeerDispose`); die
-                // erste Kiste der Sitzung, VOR ihrem leeren Bild gesetzt, stand in jedem Lauf im Bild. Die frisch gemünzte Gruppe der
-                // GPU-Wahl (`_instanzWahlArt` "gpu") tritt über die Schüsse vor dem Leeren in die Arena ihres Stoffs (`_arenaKommt`)
-                entry = r.spawnArchitecture("arena_pendelball", { x: px, y: py + h0, z: pz }, {});
-                const gz = entry && r._geraetGesetz(entry);
-                if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
-                Object.assign(entry.position, { x: px, y: py + h0 - 60, z: pz });
-                r._werkPoseZeigen(entry);
                 await schuss();
                 const leer = (await schuss()).slice();
                 r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
+                entry = r.spawnArchitecture("arena_pendelball", { x: px, y: py + h0, z: pz }, {});
+                // DAS ERSTE PENDEL DER SITZUNG STEHT KALT: sein Exemplar backt die Foundry im Werker, platziert wird es im Takt
+                // (`_foundryRewarmColdTrees`, `FOUNDRY_PLACE_PER_TICK`) — die Linse ruht den Loop, und ohne `menge` platziert der
+                // Ruf bei ruhendem Loop nichts (studio-gestalt.js, lod.K5). Befund GTX 1050 de7aec75 (Kopf 3): `pendel g -1.62`
+                // 40 Bilder ohne Pendel, jedes folgende ab Bild 1 (sein Exemplar lag gebacken); Cloud-GL nach einem Fall: der
+                // Eintrag 0 Instanz-Plätze, und der Ruf mit `menge` platzierte in 600 Runden nichts: die Terrain-zuerst-Regel
+                // (`_dekoWartet`) las `_frameChunksBuilt` des letzten Bilds vor der Ruhe — bei ruhendem Loop für immer gesetzt, die
+                // Foundry wartete auf ein Terrain, das niemand baut. Die Linse fragt nach DIESEM Eintrag (`menge` [entry]), das Tor
+                // der Regel offen (in der Ruhe baut kein Chunk; wie scripts/diag-foundry-deadlock.cjs), Runde um Runde mit der
+                // Nachrichten-Runde des Werkers, bis er steht (höchstens 2 000 Runden — die Frist in Runden, nie an der Wanduhr)
+                let runden = 0;
+                for (; runden < 2000 && entry && !entry.instanced && !entry.mesh; runden++) {
+                    st._frameChunksBuilt = false;
+                    r._foundryRewarmColdTrees([entry]);
+                    await new Promise((s) => setTimeout(s, 0));
+                }
+                aus.kaltRunden = runden; // 0: das Exemplar lag gebacken
+                const gz = entry && r._geraetGesetz(entry);
+                if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
                 Object.assign(entry.position, { x: px, y: py + h0, z: pz });
                 r._werkPoseZeigen(entry);
                 const z = gz.geraet;
@@ -1377,8 +1385,8 @@ function fallAusBild(o = {}) {
                 spur = [0, (ball.y - py - hc) / (tn * d)];
                 // Der Satz der Bauten legt eine neue Gruppe ohne Deckel in Raten, je Bild (`_loopRender` → `_tickBauSatz`) ein Stück:
                 // vor jedem Schuss legt die Linse ihn auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js
-                // `_tickBauSatz`) — das allein hob das erste Pendel nicht ins Bild (GTX 1050 de7aec75, oben); sie wartet, bis es im
-                // Bild steht (höchstens 40 Bilder — die Frist in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
+                // `_tickBauSatz`); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist in Bildern, nie an der Wanduhr),
+                // und nimmt dieses Bild als das der Ruhe
                 let ruhe = { best: null };
                 let n = 0;
                 for (; n < 40 && !(ruhe.best && ruhe.best.n >= 4); n++) {
@@ -1395,7 +1403,7 @@ function fallAusBild(o = {}) {
                             const wo = !m ? "ohne Gruppe" : m.__arena ? "Glied der Arena" : A.__arenaKommt && A.__arenaKommt.has(m) ? "gemeldet" : "ohne Arena";
                             return `${String(key).split("|")[0]} n ${m ? m.count : 0} ${wo}`;
                         })
-                        .join(" · ") + (A.__arenaBruch ? " · Arena-Bruch" : A.__arenaOhne ? " · ohne Arena (`__arenaOhne`)" : "");
+                        .join(" · ") + (entry.instanced || entry.mesh ? "" : `kalt nach ${aus.kaltRunden} Runden der Foundry (kein Exemplar)`) + (A.__arenaBruch ? " · Arena-Bruch" : A.__arenaOhne ? " · ohne Arena (`__arenaOhne`)" : "");
                 if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen; ${arenaStand()})` });
                 spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
