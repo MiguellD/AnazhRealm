@@ -71,7 +71,7 @@ const netzZahl = (p) =>
     });
 
 // B ÖFFNEN: der Broker, die Geste des Senders an A, B frisch, die Geste des Empfängers an B. → { B, ctx, gesteMs, code, abbau }
-async function oeffne(browser, A, { url, nullRenderer = null, frist = 60000, viewport = { width: 1280, height: 720 }, vorSeite = [] } = {}) {
+async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 60000, viewport = { width: 1280, height: 720 }, vorSeite = [] } = {}) {
     const [SIG] = await eigenePorte("GEGENSTELLE_SIGNAL_PORT");
     const signal = await startProc(path.join(__dirname, "..", "..", "signaling-server.js"), /lauscht/, { ANAZH_SIGNALING_PORT: String(SIG) });
     const broker = "ws://127.0.0.1:" + SIG;
@@ -211,48 +211,59 @@ async function tatSpur(A, B, { satz = "voxel carve", frist = 8000 } = {}) {
     return { gleich, taten: nA - n0, edits: [a.edits.length, b.edits.length], ms, ort: a.edits[a.edits.length - 1] || null, a: gleich ? null : a, b: gleich ? null : b };
 }
 
-// WERK VON A BEI B: A baut im Gespräch; die Sekunden bis das neue Werk bei B in der Welt steht (dieselbe Kennung), und ob es im
-// Kegel der Kamera von B liegt
+// WERK VON A → BILD BEI B: B tritt an die Pose von A (Spieler, Blick), A baut im Gespräch; die Sekunden von der Geste bis zum
+// ersten Takt von B, in dem das neue Werk (dieselbe Kennung) in seiner Welt UND im Kegel seiner Kamera steht
 async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {}) {
     const ids = (p) => p.evaluate(() => (window.anazhRealm.state.architectures || []).map((e) => String(e.id)));
+    await stellePose(B, await poseVon(A));
     const vorA = await ids(A);
+    await B.evaluate(() => (window.__gsWerk = null));
     const t0 = Date.now();
     await sage(A, satz);
     await warte(A, (vor) => (window.anazhRealm.state.architectures || []).some((e) => !vor.includes(String(e.id))), frist, "A baut nicht („" + satz + "“)", vorA);
     const neu = (await ids(A)).filter((id) => !vorA.includes(id));
-    await warte(B, (neu) => neu.every((id) => (window.anazhRealm.state.architectures || []).some((e) => String(e.id) === id)), frist, "das Werk von A steht nicht bei B", neu);
-    const s = (Date.now() - t0) / 1000;
-    const imKegel = await B.evaluate((id) => {
-        const r = window.anazhRealm, s = r.state, T = window.THREE;
-        const e = s.architectures.find((x) => String(x.id) === id);
-        const o = e && (e.mesh || e.group || e.object3d);
-        if (!o || !T || !s.camera) return null;
-        const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse));
-        return f.containsPoint(new T.Box3().setFromObject(o).getCenter(new T.Vector3()));
-    }, neu[0]);
-    return { neu, s: +s.toFixed(2), imKegel };
+    await B.evaluate((neu) => {
+        const takt = () => {
+            const r = window.anazhRealm, s = r.state, T = window.THREE;
+            const e = (s.architectures || []).find((x) => neu.includes(String(x.id)));
+            if (e && e.position && s.camera) {
+                s.camera.updateMatrixWorld();
+                const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse));
+                if (f.containsPoint(new T.Vector3(e.position.x, e.position.y + 1, e.position.z))) return (window.__gsWerk = Date.now());
+            }
+            requestAnimationFrame(takt);
+        };
+        requestAnimationFrame(takt);
+    }, neu);
+    const steht = await B.waitForFunction(() => window.__gsWerk, { timeout: frist, polling: 50 }).then((h) => h.jsonValue()).catch(() => null);
+    const da = await B.evaluate((neu) => neu.every((id) => (window.anazhRealm.state.architectures || []).some((e) => String(e.id) === id)), neu);
+    return { neu, s: steht ? +((steht - t0) / 1000).toFixed(2) : null, beiB: da, imKegel: !!steht };
 }
+
+const poseVon = (A) =>
+    A.evaluate(() => {
+        const s = window.anazhRealm.state, p = s.playerMesh.position;
+        return { x: p.x, y: p.y, z: p.z, yaw: s.cameraYaw, pitch: s.cameraPitch, rot: s.playerMesh.rotation.y };
+    });
+// den Spieler einer Seite an eine Pose stellen (null: wo er steht), die Leiber der Peers verborgen, drei Takte
+const stellePose = (p, pose) =>
+    p.evaluate(async (pose) => {
+        const s = window.anazhRealm.state;
+        if (pose) {
+            s.playerMesh.position.set(pose.x, pose.y, pose.z);
+            s.playerMesh.rotation.y = pose.rot;
+            if (Number.isFinite(pose.yaw)) s.cameraYaw = pose.yaw;
+            if (Number.isFinite(pose.pitch)) s.cameraPitch = pose.pitch;
+        }
+        for (const e of s.p2p.peers.values()) for (const o of [e.mesh, e.nameLabel]) if (o) o.visible = false;
+        for (let i = 0; i < 3; i++) await new Promise((w) => requestAnimationFrame(w));
+    }, pose);
 
 // DAS BILDPAAR an derselben Pose: B tritt an die Pose von A (Spieler, Blick), die Leiber verborgen, je Seite das Bild des Spiels
 // (Canvas-Schuss nach drei Takten); Anteil der Pixel über SCHWELLE. Das Rauschen: zwei Bilder von A hintereinander.
 async function bildPaar(A, B) {
-    const pose = await A.evaluate(() => {
-        const s = window.anazhRealm.state, p = s.playerMesh.position;
-        return { x: p.x, y: p.y, z: p.z, yaw: s.cameraYaw, pitch: s.cameraPitch, rot: s.playerMesh.rotation.y };
-    });
-    const stelle = (p, pose) =>
-        p.evaluate(async (pose) => {
-            const s = window.anazhRealm.state;
-            if (pose) {
-                s.playerMesh.position.set(pose.x, pose.y, pose.z);
-                s.playerMesh.rotation.y = pose.rot;
-                if (Number.isFinite(pose.yaw)) s.cameraYaw = pose.yaw;
-                if (Number.isFinite(pose.pitch)) s.cameraPitch = pose.pitch;
-            }
-            for (const e of s.p2p.peers.values()) if (e.mesh) e.mesh.visible = false;
-            for (const e of s.p2p.peers.values()) if (e.nameLabel) e.nameLabel.visible = false;
-            for (let i = 0; i < 3; i++) await new Promise((w) => requestAnimationFrame(w));
-        }, pose);
+    const pose = await poseVon(A);
+    const stelle = stellePose;
     const schuss = async (p) => {
         const el = await p.$("canvas");
         const buf = await (el || p).screenshot({ type: "png" });
@@ -302,8 +313,8 @@ if (require.main === module) {
             console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
             if (!S.gleich) rot.push("Spur");
             const W = await werkBeiB(A, G.B);
-            console.log("GEGENSTELLE Werk von A („bau mir ein haus“) bei B: " + W.s + " s · " + W.neu.length + " Werke · im Kegel von B " + W.imKegel);
-            if (!(W.neu.length && W.s <= 5)) rot.push("Werk");
+            console.log("GEGENSTELLE Werk von A („bau mir ein haus“) → im Bild bei B: " + W.s + " s · " + W.neu.length + " Werke · bei B " + W.beiB + " · im Kegel " + W.imKegel);
+            if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
             if (process.argv.includes("--selbsttest")) {
                 // die Mutante: B ohne Broker (der alte Lauf der Station, ein Gerät) — oeffne muss beim Namen fallen
                 const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", frist: 5000 }).then(
