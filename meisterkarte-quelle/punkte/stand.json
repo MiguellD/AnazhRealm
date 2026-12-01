@@ -16498,7 +16498,7 @@
   },
   "karte2.mensch.geist.absicht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.69 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.7, erste 100 0.69 (477 in der Stadt), je Zug {\"haeuslich\":{\"n\":23,\"ok\":12},\"fleissig\":{\"n\":31,\"ok\":20},\"ausgeglichen\":{\"n\":28,\"ok\":20},\"gesellig\":{\"n\":18,\"ok\":17} · [linse-gpu] amd/rdna-3 an f0a89f7e radeon · gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.65 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.65, erste 100 0.75 (1356 in der Stadt), je Zug {\"haeuslich\":{\"n\":29,\"ok\":27},\"fleissig\":{\"n\":29,\"ok\":17},\"ausgeglichen\":{\"n\":27,\"ok\":18},\"gesellig\":{\"n\":15,\"ok\":1 · [linse-gpu] nvidia/pascal an 54b89949 gtx · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] amd/rdna-3 an 2d6a0447 radeon · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.geist.absicht#3 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +18) · karte2.mensch.geist.absicht#4 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#5 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#6 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.69 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.7, erste 100 0.69 (477 in der Stadt), je Zug {\"haeuslich\":{\"n\":23,\"ok\":12},\"fleissig\":{\"n\":31,\"ok\":20},\"ausgeglichen\":{\"n\":28,\"ok\":20},\"gesellig\":{\"n\":18,\"ok\":17} · [linse-gpu] amd/rdna-3 an f0a89f7e radeon · gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.65 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.65, erste 100 0.75 (1356 in der Stadt), je Zug {\"haeuslich\":{\"n\":29,\"ok\":27},\"fleissig\":{\"n\":29,\"ok\":17},\"ausgeglichen\":{\"n\":27,\"ok\":18},\"gesellig\":{\"n\":15,\"ok\":1 · [linse-gpu] nvidia/pascal an 54b89949 gtx · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] amd/rdna-3 an 2d6a0447 radeon · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.geist.absicht#3 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#3 gtx: ROT: S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.geist.absicht#4 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#5 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#6 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.absicht#1",
@@ -16554,10 +16554,9 @@
      "id": "karte2.mensch.geist.absicht#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +18)",
-     "ungemessen": true,
+     "zahl": "S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -24450,7 +24449,7 @@
   },
   "karte2.mensch.stadt.habitat": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.stadt.habitat#1 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#1 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#2 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#2 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#3 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#3 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#4 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#4 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#5 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#5 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#6 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#6 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#7 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.stadt.habitat#1 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.stadt.habitat#2 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#2 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#3 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#3 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#4 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#4 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#5 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#5 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#6 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#6 gtx: Station seit der Messung geändert · karte2.mensch.stadt.habitat#7 radeon: ungemessen (R10) · karte2.mensch.stadt.habitat#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.stadt.habitat#1",
@@ -24466,10 +24465,10 @@
      "id": "karte2.mensch.stadt.habitat#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -26360,7 +26359,7 @@
   },
   "karte2.mensch.zukunft.leib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.leib#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) · karte2.mensch.zukunft.leib#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.leib#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.zukunft.leib#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.leib#1",
@@ -26376,10 +26375,9 @@
      "id": "karte2.mensch.zukunft.leib#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8)",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -26495,7 +26493,7 @@
   },
   "karte2.mensch.zukunft.maschinenwesen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.maschinenwesen#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) · karte2.mensch.zukunft.maschinenwesen#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.maschinenwesen#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.zukunft.maschinenwesen#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.maschinenwesen#1",
@@ -26511,10 +26509,9 @@
      "id": "karte2.mensch.zukunft.maschinenwesen#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8)",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -26630,7 +26627,7 @@
   },
   "karte2.mensch.zukunft.medien": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.medien#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) · karte2.mensch.zukunft.medien#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.medien#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.zukunft.medien#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.medien#1",
@@ -26646,10 +26643,9 @@
      "id": "karte2.mensch.zukunft.medien#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8)",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37454,7 +37450,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 421,
+  "konsum": 422,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37582,10 @@
    "karte2.same.kopplung.zeitreise#3 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3237
+  "ohne": 3236
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-12-01T00:36:00.806Z",
+ "zeit": "2026-12-01T00:42:43.500Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
