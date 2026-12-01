@@ -70,12 +70,20 @@ Kopf `koerper-kern-1` f83ae58816636190a972d3d98ef285d0d8c0f8e8 auf main c14ec95b
 format:check rc 0 · lint rc 0 · die vier Linsen des Betreffs GRÜN · Wachstum --grund Prüf +0 / Spiel +1905 Atome. Gegen den Kopf
 des Bündels heil-19 (13b049ea8a80230b5784e72f2772ad5b148597fd) `git merge-tree --write-tree` Exit 0, kein Konflikt.
 
-## In Arbeit (Wartezimmer): kreislauf#1 — das Mahl bindet die Scheune seines Hofs
+## Schnitt (WIP 7, 1.12.) — kreislauf#1: das Mahl bindet die Scheune des Hofs
 
-Der Weg Feld → Scheune → Mahl steht im Kern (`scheuneHalter` · `scheuneFassen`, mensch.nahrung.strom S1); die Bindung des Hofs
-legt der Wirt nach der Luftlinie der Tür, nicht das Gesetz des Tags (`tagesBindung` bindet das Mahl an einen Ort). Schnitt:
-`tagesBindung` bindet `kost`, die Scheune des Hofs nach dem Weg (wie jede Bindung, pendler-anschluss); der Wirt liest sie; der
-Leser der Station folgt Person → Scheune → Acker → Mahl zur Stunde, mit Gegenlauf (der Acker genommen → das Mahl fällt).
+`tagesBindung` bindet `kost`, die Scheune des Hofs auf dem Weg von der Tür (pendler-anschluss); der Wirt liest sie in
+`_scheuneAnlegen` — sein Zwilling (der Hof nach der Luftlinie der Tür, neben dem Gesetz) fällt (stamm/siedlung-bewohner.js
+5 999 → 5 996 Zeilen). Gemessen headless am Dorf der Probe (Same 7, nH 8, Mittag des nächsten Tags der Welt-Uhr): gebunden
+20 von 20 (vorher 0), Mahl bis Feld 0 % → 0 % — der Hof trägt keinen Acker-Bauern (0 Werke) und 26 von 40 Adressen sind um
+12/12:30 nicht beim Mahl. Der Leser mit Gegenlauf steht als Kandidat (`koerper-kern-1-station/mensch-kopplung-kreislauf-1.diff`).
+Linsen: gate:mensch-zuege 0,95/0,92 · gate:koerper-kern GRÜN.
+
+## Kopf 2 — das Buch des Tages (Post des Koordinators 1.12. 11:02, Gesetzbuch-Modus)
+
+Gewählt wie vorgeschlagen: das Buch des Tages (mensch.geist.tag#2–#8, Zeitbudget je Epoche, Kultur und Tageslänge) als eigener
+Gesetz-Kern mit Prüfbühne und EINEM Anschluss; der vereinfachte Zwilling (die Tafel `frei` im Tag des Körper-Kerns) fällt im
+selben Kopf. Danach die Nahrung vom Tier (nahrung.tier#2–#5).
 
 ## Offen (mit Adresse; Karte 2 gebucht 174 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 

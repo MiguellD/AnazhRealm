@@ -6176,8 +6176,25 @@
                 wW = weg ? weg(H, orte[werk], werk) : Math.hypot(orte[werk].x - H.x, orte[werk].z - H.z);
             if (2 * wW >= G.wegTagM && T.w1 + G.besuchH <= T.ruhe - 0.5) besuch = -1;
         }
+        // DAS MAHL BINDET EINE WARE VOM FELD (Meisterkarte 2 mensch.kopplung.kreislauf#1): wer isst, isst aus der Scheune seines
+        // Hofs, gleich wo er am Mittag sitzt — die nächste Scheune des Plans auf dem Weg, den er von seiner Tür GEHT (`weg`,
+        // pendler-anschluss; ohne ihn die Luftlinie). In sie trägt der Bauer des Hofs die Ernte seines Ackers (`scheuneFassen`,
+        // BESTAND_GESETZ.herstellung.feld), aus ihr isst der Hof am Mittag `mahl.jeKopfTag` je Kopf (`scheuneHalter`; Bairoch: ein
+        // Bauer nährt vier Köpfe). −1: keine Scheune auf seinem Weg — sein Mahl kommt von keinem Feld. Bis kreislauf#1 band der
+        // Wirt den Hof nach der Luftlinie der Tür neben dieser Bindung (`_scheuneAnlegen`); er liest jetzt `kost`
+        var kost = -1,
+            kostD = Infinity;
+        for (var s = 0; s < orte.length; s++) {
+            if (!orte[s] || orte[s].art !== "scheune") continue;
+            var ds = weg ? weg(H, orte[s], s) : Math.hypot(orte[s].x - H.x, orte[s].z - H.z);
+            if (ds < kostD) {
+                kost = s;
+                kostD = ds;
+            }
+        }
         return {
             werk: spielt && kind === "daheim" ? -1 : werk,
+            kost: kost,
             hilft: kind === "hilft",
             // (der Ruhestand, TAGES_GESETZ.renteJ: der Wirt reicht ihn in `orte.rente` an den Tag, `_tagesFrei`)
             rente: jahre >= G.renteJ,

@@ -43,6 +43,14 @@ WÄNDE (Regel-Blatt §2)
    jetzt hinter S2.
    Geräte, die danach neu lesen müssen: GTX 1060 und Radeon 890M (beide Sprossen).
 
-3) mensch.kopplung.kreislauf#1 — Befund ohne Kandidat (offen): die Station setzt `gegen: false`, der Zeuge fällt immer; das
-   Spiel trägt den Weg mahl → Halter mit Feld-Ware → Bissen am Bewohner noch nicht (koerper `bestandGib` füllt den Halter des
-   Jägers, kein Leser nimmt einen Bissen) — erst das Gesetz, dann der Leser.
+3) mensch.kopplung.kreislauf#1 — Kandidat mensch-kopplung-kreislauf-1.diff (Station Zusammenspiel, Zweig `punkte-maschine`
+   566642a9, byte-gleich zur Basis der beiden anderen Kandidaten). Der Leser folgt der Kette, die das Spiel trägt: der Plan der
+   Stunde (Akt „mittag") → die Scheune, die die Bindung seines Mahls nennt (`b.orte.kost`, koerper `tagesBindung` `kost`, im Wirt
+   `S.scheunen`) → ihre Ware ist die des Ackers und ein Acker trägt in sie (`werke`) → die Scheune trägt am Mittag
+   (`bestandAm` > 0). Die Uhr der Welt rückt vorher auf den Mittag des nächsten Tags (`_weltUhrNimm`). Der Gegenlauf, der an
+   der Basis fest `gegen: false` stand: die Scheune ist eine Funktion der Zeit — je Hof eine Abschrift mit und ohne Äcker bis
+   zum Mittag des Tags, an dem sie ohne Ernte leer gegessen ist; gegen = mit Acker isst ≥ 90 %, ohne ≤ 10 %. Die Welt bleibt.
+   Vorhersage (Dorf der Probe, Same 7, nH 8, headless): Mahl bis Feld 0 % (wie an der Basis) — gebunden 20 von 20 (vorher 0:
+   der Wirt band den Hof nach der Luftlinie neben dem Gesetz), aber der Hof trägt keinen Acker-Bauern (0 Werke, 14 von 40
+   Adressen „kein Acker") und 26 von 40 Adressen sind um 12/12:30 nicht beim Mahl (Arbeit 15, Spiel 6, Abend 4, Hilfe 1).
+   Die Sprosse bleibt ROT, der Richter nennt jetzt das Glied beim Namen. Geräte: GTX 1060 und Radeon 890M.
