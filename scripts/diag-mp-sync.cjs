@@ -699,6 +699,16 @@ function gesetzSicht(H, k0) {
 }
 // Byte-gleich je Teil des Abdrucks (JSON-Text)
 const gleichIn = (A, B) => (k) => JSON.stringify(A[k]) === JSON.stringify(B[k]);
+// (e) DER TÄTER „Nexus-Akt blieb lokal“ (mp-folge 3, Kopf 2 schneidet ihn): Bauten von A, die ein Akt des Felds setzte
+// (ohne die Marke des Werks: kein Wort setzte sie — der Nexus und seine Regeln), und die Evolutionen des Nexus bei A — läuft in der Seite A
+function nexusLokal(ids) {
+    const st = anazhRealm.state;
+    const feld = ids.filter((id) => st.architectures.some((e) => String(e.id) === String(id) && e.werk !== true));
+    const evo = (st.dsl.history || []).filter((h) => /^evo_/.test(h.id) && h.ok && h.program[0] !== "rule").map((h) => h.id);
+    return feld.length && evo.length
+        ? ` — Täter _tatReist: Nexus-Akt ${evo.join(",")} blieb lokal (${feld.length} Bauten des Felds nur bei A)`
+        : "";
+}
 // (e) DER BEFUND hinter „edits VERSCHIEDEN“: die erste Stelle, an der die Edit-Karten zweier Seiten auseinandergehen, je Seite der
 // Edit [Art, r, x, y, z] mit seinem Boden — und die Klasse: dieselbe Menge in anderer Folge (ein Edit wirkte auf einer Seite
 // vor, auf der anderen nach einem Akt) oder ein Edit, den nur eine Seite trägt (sein Ort oder seine Höhe ist keine Funktion des
@@ -1569,12 +1579,13 @@ hauptLauf(async () => {
             };
         };
         const g = await akte();
+        const nexusA = await pageA.evaluate(nexusLokal, g.a).catch(() => "");
         const teile = ["edits", "bauten", "boden", "zug"];
         const satz = (gl, t = teile) => t.map((k) => `${k} ${gl(k) ? "gleich" : "VERSCHIEDEN"}`).join(" · ");
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
             g.edits === 2 && g.a.length === 1,
-            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}`
+            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}${nexusA}`
         );
         check(
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
@@ -1589,7 +1600,8 @@ hauptLauf(async () => {
                     : "") +
                 (g.gleich("bauten")
                     ? ""
-                    : ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts${kennungBefund(g.A.bauten, g.B.bauten)}`) +
+                    : nexusA ||
+                      ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts${kennungBefund(g.A.bauten, g.B.bauten)}`) +
                 (g.gleich("zug") ? "" : " — Täter: die Welt-Uhr reist nicht (pos.w)")
         );
         teilSim("Peers", g.A, g.B);
@@ -1968,7 +1980,7 @@ hauptLauf(async () => {
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
             !!R && teile.every(rg),
-            (R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau") +
+            (R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau" + nexusA) +
                 ` · eine Seite ohne Ereignis des Felds (feldLetzt) im Moment: ${MOMENT.leer}× (gewartet ${(MOMENT.leerMs / 1000).toFixed(1)} s; bis mp-folge 2 wartete die Linse dann auf >= NaN)`
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);
