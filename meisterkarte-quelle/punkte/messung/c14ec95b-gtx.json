@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T01:13:16.613Z",
+ "zeit": "2026-12-01T01:15:04.198Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -14334,6 +14334,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.erleben.klang.landschaft#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kfe706b954e72",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k3a8f3a824f81",
+   "s": 0.4,
+   "fremd": {
+    "s": 4.4,
+    "takte": 2,
+    "fremdS": 2.14,
+    "kerne": 0.491,
+    "fensterKerne": 0.491,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.7
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      0.3
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.22
+     ]
+    ],
+    "dienerS": 0.94,
+    "diener": [
+     [
+      "System",
+      0.41
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.19
+     ]
+    ],
+    "geraetS": 2.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.17
+     ],
+     [
+      "svchost.exe",
+      0.52
+     ],
+     [
+      "SearchIndexer.exe",
+      0.13
+     ]
+    ],
+    "eigenS": 6.89,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T01:15:04.198Z",
+   "abdruck": "1b7287797948",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -14434,7 +14504,8 @@
   "k1bec2ff84e5b": "bVXRbqMwEPyXPF5LN8QQjKU+OE2lVrqq6SesYQ0kBCIbwimn+/cTBNIA3Tdg1js7s2v+Lk4YHTChp70ti4VY/Fo8LiyeybFkzmSe9nYhFmHkrogJeQ2QUr60sMhkp8pCnilAVWB6JKc2FWX5U9Sl6TD2wrWA5lXKHQDAHt6a5+dpaq4oLp0KNQ2JS2I+JzEF1jZBRQ7WuivWg5FCD9cCuuBb+bGFPpLu+X0LG9jD5DCFRTxm67ohroO+ya8pyzhDqpw8K+xQ142DUC/FUAyaj1mOwca5IKU5mT6JuOt6aiC7aUslO5iS03lt7agYZ7G/4gIgnGITslmUVs7JlIqKHq7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aAPzkfN4R70oMxD3GV9wdJbYmwrkVOJaj2A0mX0M3w4foBknkrKiN0swcx3Jpj1ZLJn7PKdoUYzLOobTVDc0o8JbqOijvW7hy4Ztp5ndzg4eIyO8GBjjIt5mWttRVg4ac5FQPanrkB76Q8n0GrvB4vNFiHNnUSFu1g35PYxVq3/cEwMN1UeZNX9fCuVCW021uo4CF08PPBo8OqsRkWvfAUPmRDn8a1IbyylFlWfXIKHYZ0wIuUNybfW5vi83Y6Te3tJ9NMuXZnViaaiCpUDHPEzrZcgCup+jMVE6DUTrAA6aImGj3cAK9kMkpoZFs2nVxFQto9JXnnku5C/rV1w+jgb3MXL1k1Apa2NoOikboKV/8YEFD5qCwOAxdMRZotxu3zYfcjYR5fZHt2MOOw1ixrZZf7TX2BTLpXnxKuW2gee0KnSiCkyl11t6CkGJtU8yr71/Av/8=",
   "kd11ddf39f879": "bVXRbqMwEPyXPF5LN8QQjKU+OE2lVrqq6SesYQ0kBCIbwimn+/cTBNIA3Tdg1js7s2v+Lk4YHTChp70ti4VY/Fo8LiyeybFkzmSe9nYhFmHkrogJeQ2QUr60sMhkp8pCnilAVWB6JKc2FWX5U9Sl6TD2wrWA5lXKHQDAHt6a5+dpaq4oLp0KNQ2JS2I+JzEF1jZBRQ7WuivWg5FCD9cCuuBb+bGFPpLu+X0LG9jD5DCFRTxm67ohroO+ya8pyzhDqpw8K+xQ142DUC/FUAyaj1mOwca5IKU5mT6JuOt6aiC7aUslO5iS03lt7agYZ7G/4gIgnGITslmUVs7JlIqKHq7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aAPzkfN4R70oMxD3GV9wdJbYmwrkVOJaj2A0mX0M3w4foBknkrKiN0swcx3Jpj1ZLJn7PKdoUYzLOobTVDc0o8JbqOijvW7hy4Ztp5ndzg4eIyO8GBjjIt5mWttRVg4ac5FQPanrkB76Q8n0GrvB4vNFiHNnUSFu1g35PYxVq3/cEwMN1UeZNX9fCuVCW021uo4CF08PPBo8OqsRkWvfAUPmRDn8a1IbyylFlWfXIKHYZ0wIuUNybfW5vi83Y6Te3tJ9NMuXZnViaaiCpUDHPEzrZcgCup+jMVE6DUTrAA6aImGj3cAK9kMkpoZFs2nVxFQto9JXnhUu5C/rV1w+jgb3MXL1k1Apa2NoOikboKV/8YEFD5qCwOAxdMRZotxu3zYfcjYR5fUnasYcdh7FiWy2/2mvsC2TSvfiUcttA89oVOlEEJ1PqrL0FIcXapphX37+Af/8B",
   "k18090b54b4db": "bVXRjqJAEPwXH2+PbXFAhkn2YVw30cttTnNf0AM9gCKYGZSLl/v3CwjuAttvJtVd1dU1+Hd2xuiICT0fbFnMxOzb7PvM4pUcS+ZK5vlgZ2IWRu6CmJD3AinlawOLTHauLOSZAlQFpidyLqaiLH+O2jYdxl64FFC/SbkDADjAppaP2sqXl/GYXFFcOhVq6ofMifmcxBh4sQkqcvCiW+IOjBR6uBTQFl/L9zV0lbS/t2tYwQFa+v2EXWERDzdw3RCXQbf4foyPM6TKybPC9vxuHIR6LnpSqN8nPQZr54aU5mS6JuKu66le9KqhSnYAo0adX6wdkHEW+wsuAMIxNiGbRWnlnE2pqOjgKlwELopVPdk7OV8c/VkRKoVcjT1PkYqEzEDDnEV66Qr4w8dDj3gig06Bab+mj8Ey/vAGADZTLXkrvKXohXuML7g7aGyOCdfG4FgOatcf+176EbfoAUmmsbNRmpnT0C7t0WLOxM+pRJtiTMY5lrZ6oBkF3lzdg7Jd3wO246tx58dy/Q0RkX8KDHCQm4mXttRVjYac5Hzp3fTID3wh5XYCrvB0eshiHNn4kLZqgv5ZxiLUvu8JgKf7g5kufX8Wzo2ynB65jQIWjodfDZ4cVInJtO6AofIjHX4V1JryylFlWXXIKHYZ0wICKAbXbr4gq+GlN25pf9XJWGc7sTRVL1KhYp4ndLLmAFyP0ZmpnBqjtIcHTBEx0bzDEfRGJqeEBrZp18VFLKDWd5k3LuUu6CTrp8EKt8lVbxk1hhb2YntHI/SUL744QU3mqLA49lsxFmhX/JBSrt7lbmDM26tsYg87GJeWeynXv/cgkxb5S8p1DfVbS3SmCM6m1FnzFYQULzbFvPr4W/j3Hw==",
-  "kf242838be13f": "bVXRbptAEPwXPzYla3xgjpPycI4j2VWjOuoX7MEeYGOw7iBUrvrvFWCcANk3pNmd2dnd4+/igtEJE3o82rJYiMW3xfeFxXdyLJl3Mo9HuxCLMHJXxITsA6SUzy0sMtmlspBnClAVmJ7JqU1FWf4YdWk6jL1wLaB5kfIAAHCEXSPvsZdPT9MyuaK4dCrUNBRZEvM5iSmwtgkqcrDWHfENjBR6uBbQBd/K1y3cIum+91vYwBE6+rcZu8IiHnfguiGuAyGb/XObMMHHGVLl5FlhB343DkK9FAMpNK+zHIONc0VKczK3JOKu66lB9KbVlhwAJok6r60dkXEW+ysuAMIpNiGbRWnlXEypqLjBVbgKXBSbZtZ3cqkd/VkRKoVcTT1PkYqEzEjDkkV67Qr4w6dFT3gmg06B6dCmj8E6/vAGAHZzLXknvKMYhHuMr7g7SmyHCe+twbEcxWEYdh/6vm7RHZLM185GaWbOY7u0R6slEz/nEm2KMRnnVNrqjmYUeEvVX8h+2y/YgW+mmR/NDTNERP5pYYCD3M28tKWuGjTkJJd6cNMjP/CFlPsZuMLz+S6LcWTTQdqqXfTPMlah9n1PADz0BzNvuj8L50pZTve9jQIWTou/Gzw7qBKTaX0DhsqPdPjVojaUV44qy+qGjGKXMd3aUYym3b4gm/Gkd25pfzWJnMTLVwylqQbRChXzPKGTLQfgeorOTOU0GKUDPGCKiIn2LifQK5mcEhrZqF0XV7GARveyr1zKQ3BrQT+MWrrOpnzNqDW4sLUdHI7QU774YiQNmZPC4jR0xVigXfFDSrl5lYexI89JewbduYxDyzcpt7/fQPY2/pJy20Dz0hFdKIKLKXXWvoqQYm1TzKuP38S//w=="
+  "kf242838be13f": "bVXRbptAEPwXPzYla3xgjpPycI4j2VWjOuoX7MEeYGOw7iBUrvrvFWCcANk3pNmd2dnd4+/igtEJE3o82rJYiMW3xfeFxXdyLJl3Mo9HuxCLMHJXxITsA6SUzy0sMtmlspBnClAVmJ7JqU1FWf4YdWk6jL1wLaB5kfIAAHCEXSPvsZdPT9MyuaK4dCrUNBRZEvM5iSmwtgkqcrDWHfENjBR6uBbQBd/K1y3cIum+91vYwBE6+rcZu8IiHnfguiGuAyGb/XObMMHHGVLl5FlhB343DkK9FAMpNK+zHIONc0VKczK3JOKu66lB9KbVlhwAJok6r60dkXEW+ysuAMIpNiGbRWnlXEypqLjBVbgKXBSbZtZ3cqkd/VkRKoVcTT1PkYqEzEjDkkV67Qr4w6dFT3gmg06B6dCmj8E6/vAGAHZzLXknvKMYhHuMr7g7SmyHCe+twbEcxWEYdh/6vm7RHZLM185GaWbOY7u0R6slEz/nEm2KMRnnVNrqjmYUeEvVX8h+2y/YgW+mmR/NDTNERP5pYYCD3M28tKWuGjTkJJd6cNMjP/CFlPsZuMLz+S6LcWTTQdqqXfTPMlah9n1PADz0BzNvuj8L50pZTve9jQIWTou/Gzw7qBKTaX0DhsqPdPjVojaUV44qy+qGjGKXMd3aUYym3b4gm/Gkd25pfzWJnMTLVwylqQbRChXzPKGTLQfgeorOTOU0GKUDPGCKiIn2LifQK5mcEhrZqF0XV7GARveyr1zKQ3BrQT+MWrrOpnzNqDW4sLUdHI7QU774YiQNmZPC4jR0xVigXfFDSrl5lYexI89JewbduYxDyzcpt7/fQPY2/pJy20Dz0hFdKIKLKXXWvoqQYm1TzKuP38S//w==",
+  "kfe706b954e72": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXRVU90XrGENJAQiG8Ipp/v3EwTSAN03xKxndmYNfxcnjA6Y0OPelsVCLH4sfi4snsmxZM5kHvd2IRZh5K6ICXktkFI+t7DIZKfKQp4pQFVgeiSnNhVl+WPUtekw9sK1gOZFyh0AwB5em6enaWuuKC6dCjUNjUtiPicxBdY2QUUO1roj68FIoYdrAV3xrXzfQl9J9/y2hQ3sYXKYwiIeq3XdENdBP+TnVGWcIVVOnhV24HXjINRLMZBB8z7rMdg4F6Q0J9M3EXddTw1iNy1VsoOpOJ3X1o7IOIv9FRcA4RSbkM2itHJOplRU9HAVrgIXxWbudnKqHX2vCJVCrqZep0hFQmakYckivXYF/OHTQw94JINOgekwpo/BOv7yBuC75PNOeEcxCPcYX3F31NiGCOfW4FiOajeEfC3dDC+iGySRM1IbpZk5ju3SHq2WTPyaS7QpxmScQ2mrG5pR4C3VdVHetnDVwjfTzq/hhgwRkd8tDHCQrzMvbamrBg05yake3PTID3wh5dsMXOHxeJPFOLJpkLZqF/1exirUvu8JgIfrRZkPfb0WzoWynG57GwUsnB5+Nnh0UCUm07oHhsqPdPjdojaUV44qy6pHRrHLmBZwgeI+7HP7tdiMk351S/vRJFOd3YmlqQaRChXzPKGTLQfgeorOTOU0GKUDPGCKiIl2vybQC5mcEhrZpl0XV7GARl91XriUu6C/+vphtLCXWaqXjFpDC1vbwdEIPeWLbyJoyBwUFodhKsYC7XbrtnmXu5ExL8+yXXvYjfnb2yA/pXz+/Qky6ZAfUm4baF46ohNFcDKlztqvIKRY2xTz6usX8O8/"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -16704,21 +16775,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.erleben.klang.landschaft#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.nahrung.erdbau#3) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T00:48:33.791Z",
-   "abdruck": "1b7287797948",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17980@mx3y7vfh"
   },
   "karte2.planet.kosmos.systeme#2": {
    "gruen": false,
