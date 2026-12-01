@@ -20,7 +20,7 @@
              pfad: ["scripts/werkbank.cjs", "stamm/dirigent-kern.js", "stamm/netz-p2p.js"],
              welt: [{ wort: "peer_bilder", ab: 1, was: "Bilder, in denen ein Peer-Leib der Sitzung stand" }],
              sprossen: {
-@@ -852,14 +854,34 @@
+@@ -852,14 +854,36 @@
              },
              lauf: async function gemeinsamLauf(H, P, L) {
                  const z = await L.ev("const p2p = r.state.p2p || {}; return { peers: p2p.peers instanceof Map ? p2p.peers.size : 0, an: !!p2p.enabled, verbunden: !!p2p.connected, raum: p2p.room || null };");
@@ -37,9 +37,11 @@
 +                let G = null;
 +                let grund = "";
 +                try {
-+                    G = await GS.oeffne(browser, page);
++                    // B ZEICHNET (S1 misst den Leib im Bild von B und das Welt-Bild): kein Null-Rezept; das Öffnen wartet auf „B ist Gast“
++                    // bis zum Deckel der Station abzüglich 25 s für Latenz (15 Proben) und Bildpaar — nie feste 60 s (Koordinator 1.12. 21:41)
++                    G = await GS.oeffne(browser, page, { bis: Date.now() + (H.rest() - 25) * 1000 });
 +                    H.beimAbbau(() => G.abbau());
-+                    L.zeile("B über den Weg des Spiels: Gast nach " + G.gesteMs + " ms · A " + G.a.peers + " Peers · B " + G.b.peers + " Peers · Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN"));
++                    L.zeile("B über den Weg des Spiels: bootet in " + G.bootMs + " ms, Gast nach " + G.gesteMs + " ms · A " + G.a.peers + " Peers · B " + G.b.peers + " Peers · Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN"));
 +                } catch (e) {
 +                    grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
 +                }
@@ -62,14 +64,14 @@
              },
          })
      );
-@@ -1705,13 +1727,15 @@
+@@ -1705,13 +1729,15 @@
      );
  
      // ─────────── erleben.schoepfen.teilen — Teilen und offene Bibliothek ───────────
 -    // S1 trägt g4 (PAAR_PROBE). Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
 +    // S1 trägt g4 (PAAR_PROBE). S2 stellt das fremde Gerät über den Weg des Spiels (scripts/lib/gegenstelle.cjs `oeffne`: B mit frischem
 +    // Profil tritt über den Welt-Code bei) und misst `werkBeiB`: B an der Pose von A, A baut im Gespräch, die Sekunden von der Geste bis
-+    // zum Takt von B, in dem das Werk im Kegel seiner Kamera steht; das Bildpaar A ↔ B ist Beleg. Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
++    // zum Takt von B, in dem das Werk im Kegel seiner Kamera steht (B im Null-Rezept: gemessen wird der Kegel, kein Pixel). Das Programm zählt fremde Geräte (state.p2p.peers), die Einträge der Bibliothek (`_bibliothek`,
      // stamm/netz-identitaet.js:789) und die Welten des Speichers (`worldsIndexLoad`, stamm/speicher-welten.js:231); die Bibliothek
      // findet und forkt (netz-identitaet.js:879/909), doch kein Weg des Spiels ruft sie — S3 urteilt `leser`.
      LEITERN.push(
@@ -80,7 +82,7 @@
              bestehend: [1],
              pfad: ["stamm/netz-p2p.js", "stamm/netz-identitaet.js", "stamm/speicher-welten.js", "stamm/speicher-laden.js", "stamm/werkstatt-vorschau.js", "spec/abnahme/*"],
              welt: [{ wort: "gelesen", ab: 1, was: "Leser der Welt, die die Probe las (Peers, Bibliothek, Welten)" }],
-@@ -1745,8 +1769,27 @@
+@@ -1745,8 +1771,30 @@
                  L.zeile("teilen Welt " + JSON.stringify(t));
                  const such = require("fs").readdirSync("spec/abnahme").filter((f) => /such/i.test(f)).length;
                  await L.je(2, async () => {
@@ -91,7 +93,11 @@
 +                    let G = null;
 +                    let grund = "";
 +                    try {
-+                        G = await GS.oeffne(browser, page);
++                        // B ZEICHNET NICHT (S2 misst das Werk im Kegel der Kamera von B, kein Pixel): das Null-Rezept des Spiels, das Öffnen
++                        // bis zum Deckel abzüglich 20 s für `werkBeiB` (Koordinator 1.12. 21:41: die zweite echte WebGPU-Welt trat an der
++                        // GTX 1060 nicht binnen fester 60 s bei)
++                        const { nullRenderer } = require(require("path").resolve("scripts/lib/welt-boot.cjs"));
++                        G = await GS.oeffne(browser, page, { nullRenderer, bis: Date.now() + (H.rest() - 20) * 1000 });
 +                        H.beimAbbau(() => G.abbau());
 +                    } catch (e) {
 +                        grund = " — B öffnet nicht: " + String((e && e.message) || e).split("\n")[0].slice(0, 200);
@@ -99,20 +105,19 @@
 +                    const peers = G ? G.a.peers : t.peers;
 +                    if (peers < 1) return L.umfang(2, peers, "kein fremdes Gerät in der Sitzung (state.p2p.peers " + peers + ") — B mit leerem Speicher fehlt" + grund);
 +                    const w = await GS.werkBeiB(page, G.B);
-+                    const bild = await GS.bildPaar(page, G.B);
-+                    L.zeile("Werk von A → Bild bei B (frisches Profil, Gast nach " + G.gesteMs + " ms): " + JSON.stringify(w) + " · Bildpaar " + JSON.stringify(bild).slice(0, 160));
++                    L.zeile("Werk von A → im Kegel der Kamera von B (frisches Profil, Null-Rezept, bootet in " + G.bootMs + " ms, Gast nach " + G.gesteMs + " ms): " + JSON.stringify(w));
 +                    L.gemessen(2, { geste_bild_b_s: w.s }, {
 +                        erzeugt: w.beiB && w.imKegel ? peers : 0,
 +                        welt: { gelesen: (w.beiB ? 1 : 0) + (w.imKegel ? 1 : 0) },
 +                        taeter: !w.beiB ? "das Werk von A steht nicht bei B" : !w.imKegel ? "das Werk steht bei B, nie im Kegel seiner Kamera" : null,
-+                        beleg: { werk: w, bild, gesteMs: G.gesteMs },
++                        beleg: { werk: w, gesteMs: G.gesteMs },
 +                    });
                  });
                  await L.je(3, async () =>
                      L.leser(3, "Zufallseintrag → Bild und Herkunft des Forks im Spiel: kein Weg des Spiels ruft `bibliothekFinde`/`bibliothekForke` (stamm/netz-identitaet.js:879, :909) — die Bibliothek der Sitzung trägt " + t.bibliothek + " Einträge, keiner kommt ins Bild")
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-@@ -6415,11 +6415,11 @@
+@@ -6417,11 +6417,11 @@
              // die Zeugen der Siedlung (das Gedächtnis „gewalt“, die Akten der Zelle) und ob die Welt eine Legende kennt. Ohne zweiten
              // Spieler ist jede Sprosse „Umfang nicht erzeugbar“ — gemessen wird, was die Welt dafür trägt.
              [GS]: {
@@ -126,7 +131,7 @@
                  mess: async function (H, U, M) {
                      const S = (fn, a) => H.seite("return await (" + String(fn) + ")(r, T, " + JSON.stringify(a || {}) + ");");
                      const kurz = (e) => String((e && e.message) || e).slice(0, 220);
-@@ -6452,9 +6452,45 @@
+@@ -6454,9 +6454,49 @@
                      }
                      const roh = {};
                      const z = { spieler: w.spieler || 0, peers: w.peers || 0, legenden: w.legenden || 0, zeugen: w.zeugen || 0, bewohner: w.bewohner || 0, akten: w.akten || 0, aktenMitWer: w.aktenMitWer || 0, tatReist: w.tatReist ? 1 : 0, p2pFelder: w.p2pFelder, fehler: w.fehler };
@@ -140,19 +145,23 @@
 +                    const page = U[1] || U[2] || U[4] ? await H.cdp() : null;
 +                    let G = null;
 +                    let kunde = null;
++                    // DER DECKEL (Koordinator 1.12. 21:41): Taten, Öffnen und Kunde bei B warten auf ihr Ereignis bis zum Deckel des Laufs
++                    // abzüglich 30 s für Spur, Fächer und Auge — nie feste 60/90 s; B im Null-Rezept (gemessen werden Spur und Zeugen, kein Bild von B)
++                    const bis = Date.now() + (H.rest() - 30) * 1000;
 +                    if (U[2] || U[4])
 +                        try {
-+                            kunde = await GSL.kundeTaten(page);
++                            kunde = await GSL.kundeTaten(page, { bis });
 +                        } catch (e) {
 +                            z.kunde = kurz(e);
 +                        }
 +                    if (U[1] || U[2] || U[4])
 +                        try {
-+                            G = await GSL.oeffne(H.browser, page);
++                            G = await GSL.oeffne(H.browser, page, { nullRenderer: H.WB.nullRenderer, bis });
 +                            H.ende.push(() => G.abbau());
 +                            z.peers = G.a.peers;
 +                            z.spieler = 1 + G.a.peers;
 +                            z.gesteMs = G.gesteMs;
++                            z.bootMs = G.bootMs;
 +                            allein = z.spieler + " Spieler in der Sitzung (" + G.a.peers + " Gegenstelle über den Weg des Spiels, scripts/lib/gegenstelle.cjs)";
 +                        } catch (e) {
 +                            z.gegenstelle = kurz(e);
@@ -173,7 +182,7 @@
                          // S1 AM FÄCHER (M4): jede Tat der Welt (die Effekte der DSL, stamm/feld-dsl.js:946) × Spieler A und B. A: reist die Tat ins
                          // Netz (sie steht nicht in NON_BROADCASTABLE_OPS, stamm/speicher-laden.js:1322 — derselbe Leser wie das Laden)? B: die
                          // Spur am Ort bei einer Gegenstelle — ohne Gegenstelle nennt die Adresse ihr Fehlen
-@@ -6479,14 +6515,43 @@
+@@ -6481,14 +6521,43 @@
                              z.taten = R1g.werte.taten;
                              z.reisenAnteil = R1g.werte.reisenAnteil;
                              z.akte = R1g.akte;
@@ -195,7 +204,7 @@
 +                    let KB = null;
 +                    if (G && kunde && (U[2] || U[4]))
 +                        try {
-+                            KB = await GSL.kundeBeiB(G.B, kunde);
++                            KB = await GSL.kundeBeiB(G.B, kunde, { bis });
 +                        } catch (e) {
 +                            z.kundeB = kurz(e);
 +                        }
@@ -221,3 +230,14 @@
                      for (const nr of [5, 6, 7]) if (U[nr]) roh[nr].nicht = allein + "; die Welt kennt keine Legende (" + z.legenden + " Leser)";
                      return { sprossen: roh };
                  },
+--- a/meisterkarte-quelle/punkte/stationen/seite.cjs
++++ b/meisterkarte-quelle/punkte/stationen/seite.cjs
+@@ -37,6 +37,8 @@
+     const uhr = () => ((Date.now() - t0) / 1000).toFixed(1);
+     // der Deckel des Laufs (punkte.cjs PUNKTE_PROBE_DECKEL_S: der EINE Deckel an der Leine, Grund oder Anteil der Fahrt), sonst {SEK}
+     const H = { aus, port: Number(port), W, sek: Number(process.env.PUNKTE_PROBE_DECKEL_S) || Number(sek), WB, ende: [] };
++    // der Rest des Deckels in Sekunden (wie sitzung-seite.js `H.rest`): die Uhr, an der eine Probe ihr Warten enden lässt
++    H.rest = () => H.sek - (Date.now() - t0) / 1000;
+     // `signal` (AbortSignal): bricht den Ruf ab — die Werkbank sieht ihren Rufer gehen und bricht ihre Arbeit ab (x-rufer traegt)
+     H.ruf = async (weg, o, signal) => {
+         const a = await WB.werkbankRuf(W, weg, o || {}, signal);

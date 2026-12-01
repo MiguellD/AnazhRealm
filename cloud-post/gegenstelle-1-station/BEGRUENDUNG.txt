@@ -1,5 +1,34 @@
-Stations-Kandidat gegenstelle-1 — die zweite Gegenstelle der Sitzung (Diff gegen origin/punkte-maschine bcc49f836c19cb2a458e6975c752630bb29db36b, Zweig `punkte-maschine`)
-Neu geschrieben 1.12. an der Spitze bcc49f83 (`git apply --check` sauber); Kopf-1-Teil wie an 3eaddede/566642a9, dazu S2 von geteilter-sinn (unten).
+Stations-Kandidat gegenstelle-1 — die zweite Gegenstelle der Sitzung (Diff gegen origin/punkte-maschine c8477184d, Zweig `punkte-maschine`)
+Neu geschrieben 1.12. 22:30 an der Spitze c8477184 (`git apply --check` sauber); Kopf-1-Teil wie an 3eaddede/566642a9, S2 von geteilter-sinn,
+dazu der Auftrag des Koordinators 21:41 (der Deckel statt fester 60 s, unten zuerst).
+
+DER DECKEL STATT FESTER 60 s (Koordinator 1.12. 21:41, Befund GTX 1060: B trat an drei Aufrufen `GS.oeffne(browser, page)` ohne
+Null-Rezept nicht binnen der Vorgabe-Frist 60 s bei; der Selbstlauf derselben Linse an der GTX GRÜN in 58 s, B Gast nach 6 968 ms).
+Die Wurzel liegt im EINEN Öffnen der Linse (Spiel-Baum, Kopf gegenstelle-1, scripts/lib/gegenstelle.cjs): `oeffne` trägt keine
+Frist mehr, sondern `bis` — die Uhr der Station; jeder Schritt (A am Broker · B lädt · B bootet · B zeichnet · B tritt bei · A kennt
+B) wartet auf sein Ereignis bis dahin, ein Aufruf ohne `bis` fällt ROT beim Namen („ohne Deckel“, Selbsttest der Linse). Dieselbe
+Klasse fällt in `kundeTaten` (fest 90 s) und `kundeBeiB` (fest 60 s). `oeffne` gibt dazu `bootMs` zurück (B lädt, bootet, zeichnet
+sein erstes Weltbild): die Zeile jeder Station nennt Boot und Beitritt des Geräts beim Namen.
+- erleben.spieler.gemeinsam S1 (k2-erleben.js): B ZEICHNET (gemessen werden der Leib im Bild von B und das Welt-Bild) — kein
+  Null-Rezept; `bis` = Deckel der Station − 25 s (Latenz 15 Proben, Bildpaar).
+- erleben.schoepfen.teilen S2 (k2-erleben.js): gemessen wird das Werk im Kegel der Kamera von B, kein Pixel — B im Null-Rezept
+  (`nullRenderer` aus scripts/lib/welt-boot.cjs), `bis` = Deckel − 20 s (`werkBeiB`); das Bildpaar fällt aus dem Beleg (ein Null-B
+  zeichnet nichts, sein Bild wäre eine Attrappe).
+- erleben.kopplung.geteilter-sinn S1/S2/S4 (k2-zusammenspiel.js): gemessen werden Spur und Zeugen bei B, kein Bild von B — Null-Rezept
+  (`H.WB.nullRenderer`), EIN `bis` = Deckel − 30 s (Spur, Fächer, Auge) für Taten, Öffnen und Kunde. Der Seiten-Läufer (seite.cjs)
+  trägt dafür `H.rest()` wie sitzung-seite.js (der Rest des Deckels in Sekunden).
+
+Vorhersage je Station an der GTX 1060 (aus dem Selbstlauf dort: B Null-Rezept Gast nach 6 968 ms, Werk bei B 1,07 s; hier im
+Null-Rezept: B bootet in 6 471 ms und ist nach der Geste Gast in 4 452–4 688 ms, Spur 623 ms, Kunde 10 von 10):
+- geteilter-sinn S1: spurGleich 1 (1 Tat, Edits A 1 / B 1), Dauer ≈ 40–60 s (Taten ≈ 5 s, B ≈ 7 s, Spur ≈ 1 s, Fächer ≤ 4 s, Auge).
+- teilen S2: geste_bild_b_s ≈ 1,1 s (Soll ≤ 5), Umfang 1 Bauplan auf fremdem Gerät, Dauer ≈ 15–25 s.
+- gemeinsam S1: B zeichnet als zweite echte WebGPU-Welt neben A — an der Radeon Gast nach 4,9 s (Probe 5), an der GTX ungemessen.
+  Reicht der Deckel, steht pose_latenz_p95_ms (hier im Null-Rezept 163 ms, Takt der Seite, keine Gerätezahl) und
+  pixel_abweichung_pct; reicht er nicht, nennt die Zeile „der Deckel des Laufs riss davor“ samt `bootMs` — dann trägt die Maschine
+  den Deckel dieser Leiter an Boot + Beitritt des Geräts, die Zahl dafür steht in der Zeile.
+
+Die Sprossen darunter (gelesen in vision/richter, Zweig `punkte-maschine`): teilen S1 GRÜN an beiden Geräten (Radeon d39e0d6e, GTX
+d39e0d6e · 31ea3847 · fa61024d); gemeinsam S1 und geteilter-sinn S1 sind die ersten Sprossen ihrer Leitern.
 
 Wurzel (gemessen, nicht vermutet): die drei Richter lasen „state.p2p.peers 0 — ein Gerät, kein Broker“. Das Spiel trägt B: zwei Seiten
 am save-server, ein signaling-server, B in frischem Browser-Kontext → A 1 Peer (11,6 s Probe); über den Weg des Spielers (A teilt die
@@ -16,7 +45,7 @@ Je Leiter:
   bewegtem, sichtbarem Leib von A) und pixel_abweichung_pct (dieselbe Pose an A und B, Leiber verborgen, Schwelle 24), Zeuge peer_bilder
   = Proben mit Leib; S2–S7 L.umfang mit der gezählten Spieler-Zahl (2 von 10 · 10² · …).
 - erleben.schoepfen.teilen (k2-erleben.js): sek 15 → 60; S2 gemessen geste_bild_b_s (B an der Pose von A, A baut im Gespräch, die
-  Sekunden bis das Werk im Kegel der Kamera von B steht), Bildpaar als Beleg; S3–S6 unverändert.
+  Sekunden bis das Werk im Kegel der Kamera von B steht; B im Null-Rezept, oben); S3–S6 unverändert.
 - erleben.kopplung.geteilter-sinn (k2-zusammenspiel.js): sek 8 → 60; S1 spurGleich aus tatSpur („voxel carve“ an A → Edits und Boden
   bei B byte-gleich), zeuge.spieler = 1 + Peers; der Fächer der Taten (A: reist die Tat) bleibt; S2–S7 nennen die Spieler-Zahl richtig.
   S2 (Kopf 2, das Buch der Kunde): EINE Gegenstelle für S1 und S2 — A tut im Dorf der Station (`dorf`) 10 Taten neben einem Bewohner,

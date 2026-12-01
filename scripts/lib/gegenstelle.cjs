@@ -54,6 +54,15 @@ function pumpe() {
     }, 16);
 }
 
+// DER DECKEL DES LAUFS (Koordinator 1.12. 21:41, GTX 1060: B trat an festen 60 s nicht bei, die Stationen fielen „Umfang nicht
+// erzeugbar“): das Öffnen und die Kunde warten auf ihr Ereignis bis `bis` (die Uhr der Station: ihr Deckel abzüglich der Messung
+// danach), nie auf feste Sekunden — die Frist eines Schritts ist der Rest bis dahin; ohne Deckel ROT beim Namen
+const restBis = (bis, was) => {
+    if (!Number.isFinite(bis)) throw new Error(was + " — ohne Deckel (`bis`: die Uhr der Station, Date.now() + Rest des Laufs)");
+    const ms = bis - Date.now();
+    if (!(ms > 0)) throw new Error(was + " — der Deckel des Laufs riss davor");
+    return ms;
+};
 const warte = async (page, fn, ms, was, ...arg) => {
     try {
         await page.waitForFunction(fn, { timeout: ms, polling: 100 }, ...arg);
@@ -77,7 +86,8 @@ const netzZahl = (p) =>
     });
 
 // B ÖFFNEN: der Broker, die Geste des Senders an A, B frisch, die Geste des Empfängers an B. → { B, ctx, gesteMs, code, abbau }
-async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 60000, viewport = { width: 1280, height: 720 }, vorSeite = [] } = {}) {
+async function oeffne(browser, A, { url = A.url(), nullRenderer = null, bis, viewport = { width: 1280, height: 720 }, vorSeite = [] } = {}) {
+    restBis(bis, "B öffnen");
     const [SIG] = await eigenePorte("GEGENSTELLE_SIGNAL_PORT");
     const signal = await startProc(path.join(__dirname, "..", "..", "signaling-server.js"), /lauscht/, { ANAZH_SIGNALING_PORT: String(SIG) });
     const broker = "ws://127.0.0.1:" + SIG;
@@ -111,7 +121,7 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
             return h && h.ok ? { code: h.code } : { grund: (h && h.grund) || "kein Code" };
         });
         if (!t.code) throw new Error("A teilt die Welt nicht (`teileWelt`: " + t.grund + ")");
-        await warte(A, () => window.anazhRealm.state.p2p.connected === true, frist, "A verbunden am Broker " + broker);
+        await warte(A, () => window.anazhRealm.state.p2p.connected === true, restBis(bis, "A am Broker"), "A verbunden am Broker " + broker);
         ctx = await browser.createBrowserContext();
         const B = await ctx.newPage();
         if (viewport) await B.setViewport(viewport);
@@ -119,18 +129,20 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
         await B.evaluateOnNewDocument(frageJa);
         await B.evaluateOnNewDocument(schleifenMarke);
         for (const f of vorSeite) await B.evaluateOnNewDocument(f);
-        await B.goto(url, { waitUntil: "domcontentloaded", timeout: frist });
+        const tBoot = Date.now();
+        await B.goto(url, { waitUntil: "domcontentloaded", timeout: restBis(bis, "B lädt") });
         const konsole = [];
         B.on("console", (m) => (konsole.push(m.text().slice(0, 160)), konsole.length > 6 && konsole.shift()));
-        await warte(B, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 2 * frist, "B bootet (frisches Profil)");
+        await warte(B, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, restBis(bis, "B bootet"), "B bootet (frisches Profil)");
         // der Mensch tippt den Code, wenn die Welt zu sehen ist: B mit Bild wartet auf sein erstes Weltbild (`_weltbildDa`, der Ladeschirm weicht)
-        if (!nullRenderer) await warte(B, () => !!window.anazhRealm.state._weltbildDa, 2 * frist, "B zeichnet sein erstes Weltbild");
+        if (!nullRenderer) await warte(B, () => !!window.anazhRealm.state._weltbildDa, restBis(bis, "B zeichnet"), "B zeichnet sein erstes Weltbild");
+        const bootMs = Date.now() - tBoot; // B lädt, bootet und zeichnet (mit Bild) sein erstes Weltbild — der Boot des Geräts
         const leer = await B.evaluate(() => window.anazhRealm.state.p2p.peers.size);
         const t0 = Date.now();
         await B.evaluate((c) => (document.getElementById("chat-input").value = c), t.code);
         await B.focus("#chat-input");
         await B.keyboard.press("Enter");
-        await warte(B, () => window.anazhRealm.state.p2p.peers.size >= 1 && window.anazhRealm.state.p2p.connected, frist, "B tritt über den Code bei (empfangeWerk → _weltBeitritt)").catch(async (e) => {
+        await warte(B, () => window.anazhRealm.state.p2p.peers.size >= 1 && window.anazhRealm.state.p2p.connected, restBis(bis, "B tritt bei"), "B tritt über den Code bei (empfangeWerk → _weltBeitritt)").catch(async (e) => {
             // der Täter beim Namen: was B in diesem Moment trägt (Netz, Feld, Fokus) und seine letzten Konsolen-Zeilen
             const z = await B.evaluate(() => {
                 const s = window.anazhRealm.state, f = document.getElementById("chat-input");
@@ -139,8 +151,13 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, frist = 
             throw new Error(e.message + " · B: " + JSON.stringify(z) + " · Konsole B: " + konsole.join(" | "));
         });
         const gesteMs = Date.now() - t0;
-        await warte(A, () => window.anazhRealm.state.p2p.peers.size >= 1, frist, "A kennt B");
-        return { B, ctx, broker, code: t.code, gesteMs, leerVorher: leer, a: await netzZahl(A), b: await netzZahl(B), abbau };
+        // B SIEHT DIE WELT VON A: der Beitritt wechselt die Welt (`_weltWechsel`, stamm/speicher-laden.js) und zeigt den Ladeschirm,
+        // bis die Ankunft am Ort steht — solange frisst das Spiel jede Taste (`_ladeschirmSteht`, stamm/dirigent-ankunft.js). Probe
+        // 401d2a97 (Radeon): B stand im Ladeschirm „das Licht des Orts wird gemessen“, die Taste D trug ihn in 15 s keine 3 m
+        await warte(B, () => !window.anazhRealm._ladeschirmSteht(), restBis(bis, "B sieht die Welt von A"), "B sieht die Welt von A (der Ladeschirm des Welt-Wechsels weicht)");
+        const sichtMs = Date.now() - t0;
+        await warte(A, () => window.anazhRealm.state.p2p.peers.size >= 1, restBis(bis, "A kennt B"), "A kennt B");
+        return { B, ctx, broker, code: t.code, bootMs, gesteMs, sichtMs, leerVorher: leer, a: await netzZahl(A), b: await netzZahl(B), abbau };
     } catch (e) {
         if (ctx) await ctx.close().catch(() => {});
         await abbau();
@@ -265,11 +282,11 @@ async function werkBeiB(A, B, { satz = "bau mir ein haus", frist = 15000 } = {})
 
 // DIE KUNDE (geteilter-sinn#2, kunde-core.js): A tut n Taten am Ort mit Bewohnern, ehe B kommt — der Ort legt die Akte ab
 // (`_kundeAkte`), der Augenzeuge erinnert sie (`_kundeGesehen`); die Taten sind die Wahrheit, gegen die B urteilt
-async function kundeTaten(A, { n = 10, frist = 90000 } = {}) {
+async function kundeTaten(A, { n = 10, bis } = {}) {
     const draussen = () => [...(window.anazhRealm._bewohnerSiedlungen || new Map()).values()].some((S) => (S.liste || []).some((b) => b.leib && !b.drinnen));
-    await warte(A, draussen, frist, "kein Bewohner im Freien bei A (der Ort der Taten)");
+    await warte(A, draussen, restBis(bis, "die Taten"), "kein Bewohner im Freien bei A (der Ort der Taten)");
     const lebt = () => (window.anazhRealm.state.creatures || []).some((c) => c && c.position && !(c.hp <= 0));
-    await warte(A, lebt, frist, "keine Kreatur für die Tat bei A");
+    await warte(A, lebt, restBis(bis, "die Taten"), "keine Kreatur für die Tat bei A");
     const k = await A.evaluate((n) => {
         const r = window.anazhRealm, s = r.state;
         const S = [...r._bewohnerSiedlungen.values()].find((S) => (S.liste || []).some((b) => b.leib && !b.drinnen));
@@ -297,10 +314,10 @@ async function kundeTaten(A, { n = 10, frist = 90000 } = {}) {
 
 // B kommt an den Ort der Taten (die Pose von A dort); gelesen in B: die Zeugen (Bewohner mit Gedächtnis „gewalt“), was sie
 // nennen, und die Akten des Orts mit Wer und Wo — richtigAnteil = Anteil der Taten, die ein Zeuge bei B Wer · Was · Wo richtig nennt
-async function kundeBeiB(B, kunde, { frist = 60000 } = {}) {
+async function kundeBeiB(B, kunde, { bis } = {}) {
     await stellePose(B, kunde.pose);
     const geboren = () => [...(window.anazhRealm._bewohnerSiedlungen || new Map()).values()].some((S) => (S.liste || []).some((b) => b.leib));
-    await warte(B, geboren, frist, "kein Bewohner mit Leib bei B am Ort der Taten");
+    await warte(B, geboren, restBis(bis, "die Kunde bei B"), "kein Bewohner mit Leib bei B am Ort der Taten");
     const KB = await B.evaluate(({ taten, ort, furchtVorher }) => {
         const r = window.anazhRealm, K = window.__kundeCore;
         if (!K) return { fehlt: "B trägt das Buch der Kunde nicht (kunde-core.js)" };
@@ -564,6 +581,8 @@ if (require.main === module) {
         // `--bild` (gate:gegenstelle-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
         // des Dreiers (Post 13:03/15:52) unter artifacts/, der Post des Dienstes nimmt es auf; ohne `--bild` das Null-Rezept
         const BILD = process.argv.includes("--bild");
+        // der Deckel des Selbstlaufs (die Uhr, an der Öffnen und Kunde enden): das Bild auf dem Gerät 15 min, das Null-Rezept 6 min
+        const bis = t0 + (BILD ? 15 : 6) * 60000;
         // zwei Seiten in einem sichtbaren Browser (das Gerät): A liegt hinter B — seine Uhren dürfen nicht gedrosselt werden, A antwortet B
         const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 180000, zusatz: BILD ? ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] : [] }); // prettier-ignore
         let G = null;
@@ -576,8 +595,8 @@ if (require.main === module) {
             await A.evaluateOnNewDocument(frageJa);
             await A.evaluateOnNewDocument(schleifenMarke);
             await A.evaluateOnNewDocument(pumpe);
-            await A.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-            await warte(A, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, 120000, "A bootet");
+            await A.goto(url, { waitUntil: "domcontentloaded", timeout: restBis(bis, "A lädt") });
+            await warte(A, () => !!window.__gsSchleife && !!window.anazhRealm && !!window.anazhRealm.state.playerMesh, restBis(bis, "A bootet"), "A bootet");
             const allein = await netzZahl(A);
             console.log("GEGENSTELLE A allein: " + allein.peers + " Peers (die Lage der Station ohne B)");
             // DIE KUNDE (geteilter-sinn#2): A tut am Messort dorf (scripts/lib/welt-orte.cjs) 10 Taten, ehe B kommt — die Kunde
@@ -585,15 +604,15 @@ if (require.main === module) {
             const start = await poseVon(A);
             const dorf = require("./welt-orte.cjs").messort("dorf");
             await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), dorf);
-            const kunde = await kundeTaten(A);
+            const kunde = await kundeTaten(A, { bis });
             console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
-            G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], frist: BILD ? 240000 : 60000 }); // prettier-ignore — B auf der echten GPU (Pascal, Probe bd1c685c): Beitritt nicht binnen 60 s
+            G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], bis }); // prettier-ignore
             if (BILD) {
                 const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-%s.png"));
                 for (const m of [SP.geht, SP.steht]) {
                     if (!sichtUrteil(m, "im Dorf")) rot.push("Sicht " + m.name);
                 }
-                const KB = await kundeBeiB(G.B, kunde, { frist: 120000 });
+                const KB = await kundeBeiB(G.B, kunde, { bis });
                 const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"), A);
                 const gut = KB.richtigAnteil >= 1 && KB.zeugen >= 1 && blick.bytes > 0 && Number.isFinite(blick.abstandM);
                 console.log((gut ? "✅" : "❌") + " GEGENSTELLE Kunde-Bild bei B (dorf, Mittag, 2,5 m vor dem nächsten Bewohner): " + JSON.stringify(blick) + " · Zeugen " + KB.zeugen + " von " + KB.bewohner + " · Taten richtig " + KB.richtig + " von " + KB.taten + (KB.fehlt ? " · " + KB.fehlt : "")); // prettier-ignore
@@ -603,7 +622,7 @@ if (require.main === module) {
             // DIE SICHT (Koordinator 20:13) im Null-Rezept: dieselbe Szene, B frisch im Dorf — die Zahl ohne Bild
             const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-null-%s.png"));
             for (const m of [SP.geht, SP.steht]) if (!sichtUrteil(m, "im Dorf")) rot.push("Sicht " + m.name);
-            console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) → Geste → Gast in " + G.gesteMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
+            console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) bootet in " + G.bootMs + " ms → Geste → Gast in " + G.gesteMs + " ms, sieht nach " + G.sichtMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
             const L = await leibLatenz(A, G.B, { proben: Number(process.env.GEGENSTELLE_PROBEN) || LATENZ_PROBEN });
             console.log("GEGENSTELLE Taste an A → Leib bei B: p95 " + L.p95 + " ms · Median " + L.median + " ms · " + L.proben.length + " Proben" + (L.fehl.length ? " · fehlt " + L.fehl.join(" | ") : "") + " (Null-Rezept: Takt der Seite, nicht des Geräts)");
@@ -611,7 +630,7 @@ if (require.main === module) {
             const S = await tatSpur(A, G.B);
             console.log("GEGENSTELLE Tat von A („voxel carve“) → Spur bei B: gleich " + S.gleich + " · " + S.taten + " Taten · Edits A " + S.edits[0] + " / B " + S.edits[1] + " · " + S.ms + " ms");
             if (!S.gleich) rot.push("Spur");
-            const KB = await kundeBeiB(G.B, kunde);
+            const KB = await kundeBeiB(G.B, kunde, { bis });
             console.log("GEGENSTELLE Kunde bei B: " + KB.zeugen + " Zeugen von " + KB.bewohner + " Bewohnern · nennen " + KB.richtig + " von " + KB.taten + " Taten Wer · Was · Wo richtig · Akten " + KB.akten + " (mit Wer und Wo " + KB.aktenMitWer + ")" + " · Begegnung: " + Math.round(100 * KB.furchtAnteil) + " % der Bewohner weiten den Raum zu B (vor den Taten " + Math.round(100 * KB.furchtVorher) + " %, rufPunkte " + KB.rufPunkte + " pp), im Mittel " + KB.raumM + " m (ohne Furcht " + KB.raumRuheM + " m)" + (KB.fehlt ? " · " + KB.fehlt : ""));
             if (!(KB.richtigAnteil >= 1 && KB.zeugen >= 1 && KB.aktenMitWer >= 1)) rot.push("Kunde");
             await stellePose(A, start);
@@ -620,14 +639,21 @@ if (require.main === module) {
             if (!(W.neu.length && W.beiB && W.imKegel)) rot.push("Werk");
             if (process.argv.includes("--selbsttest")) {
                 // die Mutante: B ohne Broker (der alte Lauf der Station, ein Gerät) — oeffne muss beim Namen fallen
-                const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", frist: 5000 }).then(
+                const st = await oeffne(browser, A, { url: "http://127.0.0.1:1/index.html", bis: Date.now() + 5000 }).then(
                     () => "GEGENSTELLE Selbsttest: B ohne Seite öffnete — die Linse sieht B nicht ✗",
                     (e) => "GEGENSTELLE Selbsttest: B ohne erreichbare Seite → ROT beim Namen ✅ (" + e.message.slice(0, 100) + ")"
                 );
                 console.log(st);
                 if (st.includes("✗")) rot.push("Selbsttest");
+                // die Mutante der festen Frist: oeffne ohne Deckel (der alte Aufruf `oeffne(browser, page)` der Stationen) fällt beim Namen
+                const ohne = await oeffne(browser, A, { url }).then(
+                    () => "GEGENSTELLE Selbsttest: oeffne ohne Deckel lief — eine feste Frist trüge wieder ✗",
+                    (e) => (/ohne Deckel/.test(e.message) ? "GEGENSTELLE Selbsttest: oeffne ohne Deckel → ROT beim Namen ✅ (" + e.message.slice(0, 90) + ")" : "GEGENSTELLE Selbsttest: oeffne ohne Deckel fiel am falschen Namen ✗ (" + e.message.slice(0, 90) + ")") // prettier-ignore
+                );
+                console.log(ohne);
+                if (ohne.includes("✗")) rot.push("Selbsttest Deckel");
                 // die Mutante der Kunde: dieselben Taten, ein anderer Täter — kein Zeuge bei B darf ihn nennen
-                const falsch = await kundeBeiB(G.B, Object.assign({}, kunde, { taten: kunde.taten.map((t) => Object.assign({}, t, { wer: "Niemand" })) }));
+                const falsch = await kundeBeiB(G.B, Object.assign({}, kunde, { taten: kunde.taten.map((t) => Object.assign({}, t, { wer: "Niemand" })) }), { bis });
                 const sk = falsch.richtig === 0 ? "GEGENSTELLE Selbsttest Kunde: ein anderer Täter → 0 von " + falsch.taten + " genannt ✅" : "GEGENSTELLE Selbsttest Kunde: der falsche Täter wurde " + falsch.richtig + "× genannt ✗";
                 console.log(sk);
                 if (sk.includes("✗")) rot.push("Selbsttest Kunde");

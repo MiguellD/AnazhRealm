@@ -301,4 +301,24 @@ nennt `peers` 0 — der Fehler-Satz der Linse trägt daneben `verbunden`, `feld`
 B; mit ihnen ist zu lesen, ob B den Broker erreicht (verbunden false: Netz des Geräts) oder im Raum keinen Peer findet (verbunden true:
 die Seite A). Die Bild-Linse rufe ich jetzt einmal im WIP, am Baum des Kopfs 2.
 
-Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+**22:30 — Auftrag 21:41 (drei Stations-Aufrufe ohne Null-Rezept, feste 60 s):** geschnitten am EINEN Öffnen der Linse: `oeffne`
+trägt keine Frist mehr, sondern `bis` (die Uhr der Station); jeder Schritt wartet auf sein Ereignis bis dahin, ein Aufruf ohne Deckel fällt
+ROT beim Namen (Selbsttest ✅). Dieselbe Klasse fiel in `kundeTaten` (fest 90 s) und `kundeBeiB` (fest 60 s); `oeffne` nennt dazu
+`bootMs`. Der Stations-Kandidat (Bild-Ordner der Station dieser Bahn, an der Spitze c8477184, `git apply --check` sauber): teilen S2 und
+geteilter-sinn S1/S2/S4 öffnen B im Null-Rezept (gemessen werden Kegel, Spur und Zeugen, kein Pixel von B), gemeinsam S1 lässt B
+zeichnen; alle drei warten bis Deckel − Messung (25 · 20 · 30 s); der Seiten-Läufer trägt `H.rest()`. Selbstlauf GRÜN 132,9 s, B bootet
+in 6 471 ms, Gast nach der Geste in 4 688 ms. Vorhersage an der GTX 1060 (in BEGRUENDUNG.txt je Station): geteilter-sinn S1 spurGleich 1
+in ≈ 40–60 s · teilen S2 ≈ 1,1 s (Soll ≤ 5) in ≈ 15–25 s · gemeinsam S1 hängt am Boot einer zweiten zeichnenden Welt an der GTX
+(ungemessen; die Zeile nennt `bootMs`, reicht der Deckel nicht, steht „der Deckel des Laufs riss davor“ beim Namen). Die Sprossen
+darunter: teilen S1 an beiden Geräten GRÜN; gemeinsam S1 und geteilter-sinn S1 sind die ersten ihrer Leitern. ANSPRUCH trägt die drei
+zuerst, dann geteilter-sinn#2 und #4.
+
+**22:30 — Probe 401d2a97 (der eine Bild-Ruf, Radeon): ❌ ROT an der Linse, nicht am Spiel.** „die Szene: B ging in 15 s keine 3 m“ —
+das Bild von B zeigt den Ladeschirm „das Licht des Orts wird gemessen“, das Bild von A zeigt B als Leib in der Welt. Wurzel: der Beitritt
+wechselt bei B die Welt (`_weltWechsel`, stamm/speicher-laden.js), der Ladeschirm steht wieder, bis die Ankunft am Ort steht, und solange
+frisst das Spiel jede Taste (`_ladeschirmSteht`, stamm/dirigent-ankunft.js); `oeffne` meldete B als Gast, ehe B wieder sah. Geschnitten:
+`oeffne` wartet bis zum Deckel darauf, dass der Ladeschirm von B weicht, und nennt `sichtMs` — im Null-Rezept Gast nach 4 210 ms, sieht
+nach 4 483 ms, Selbsttest GRÜN 142,2 s. Derselbe Schnitt trägt die Stationen (gemeinsam S1 misst die Taste gegen den Leib bei B). Das
+Bildpaar fehlt damit noch; den Bild-Ruf fahre ich ein zweites Mal, sobald der Kopf auf main 1b51aec4 steht — die Ursache war die Linse.
+
+Karte 2 gebucht 179 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

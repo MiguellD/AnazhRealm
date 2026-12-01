@@ -1,2 +1,5 @@
+karte2.erleben.kopplung.geteilter-sinn#1
+karte2.erleben.spieler.gemeinsam#1
+karte2.erleben.schoepfen.teilen#2
 karte2.erleben.kopplung.geteilter-sinn#2
 karte2.erleben.kopplung.geteilter-sinn#4
