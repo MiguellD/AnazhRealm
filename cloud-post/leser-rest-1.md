@@ -11,7 +11,7 @@ Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Zweig `leser-rest-1` (W
 - **Kein Leser nutzt es:** von 8 Aufnahmen des Ausgabe-Pfads in scripts/lib/licht-linsen.cjs wandelt **0** ein Pixel in cd/m²
   oder lx (`EINHEIT_LX` steht dort nur an Tafel-Rechnungen, Zeile 1021–1023, 1731). Die Tag-Achse (`tagKurve`,
   scripts/lib/licht-linsen.cjs:1121, Pixel-Schleife Zeile 1189) liest die Zeilen H/2 … H (Ego waagrecht: 0 Himmels-Pixel) und
-  urteilt Stufen relativ zum Mittag, nie absolut. Die Umkehr der Tonkurve steht zweimal (`vor` Zeile 1150, `zurueck` Zeile 3655).
+  urteilt Stufen relativ zum Mittag, nie absolut. Die Umkehr der Tonkurve steht zweimal (`vor` Zeile 1143, `zurueck` Zeile 3655).
 - **flaeche#3 — die Sache steht:** jedes Haus trägt seinen Tageslicht-Quotienten als Gesetz (fachwerk-core.js:8797 `raumLicht`,
   D = Σ Öffnung × 0,5 × Durchlass ÷ (Oberfläche × (1 − R²)) — die Lynes-Formel), der Wirt legt den Raum in den Himmel × D
   (stamm/stoff-dach.js:200, `_raumAmAuge` :249); gemessen im Bild wird E innen ÷ E außen nirgends (`_raumBlendeTakt`,
@@ -23,6 +23,16 @@ Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Zweig `leser-rest-1` (W
 
 Chokepoint: EIN Photometer im Ausgabe-Pfad (`__photometer` in scripts/lib/licht-linsen.cjs, Familie der Tag-Achse) — die zwei
 Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (Kandidat unter `cloud-post/leser-rest-1-station/`).
+
+## Geschnitten (WIP, 09:20 UTC)
+
+- `photometer` (scripts/lib/licht-linsen.cjs, `window.__photometer`): Tonkurve Schritt für Schritt zurück (Weg zu Weiß, Schulter,
+  Fuß hinter den Stufen n) → ÷ k × EINHEIT_LX = cd/m²; Bild-Weiß NaN. Beide Zwillinge tot (Tag-Achse `vor`, Kontakt `zurueck`).
+  Täter-Zahl des Tag-Zwillings (Selbsttest, rein): Gras im Fuß +40,4 %, nachts (Stufen −2,17) Grau +10,4 %, Himmel +12,8 %, Gras +43,3 %.
+- Tag-Achse: Zenit-Schuss je Uhr mit Sonne 10–60° (Median 5 × 5, Bloom aus, Kamera gehalten) + Trübung des Mediums; Urteil HIMMEL
+  (Bahn, ±0,3 EV gegen Preetham/Shirley/Smits 1999 nach Karayel u. a. 1984) und EICHUNG (Wand, Karte π·L/0,18 gegen das Gesetz
+  des Messers, ±0,15 EV). Selbsttest 82/82 (Mutanten: ohne ÷k → EICHUNG ROT 0,96 EV, ohne Zenit → HIMMEL blind ROT, ×2 → ROT 1,00 EV).
+- Offen in der Reihe: der TLQ-Leser (flaeche#3), die Stations-Kandidaten, eigengesetz#1 / hand#1.
 
 ## Stand
 
