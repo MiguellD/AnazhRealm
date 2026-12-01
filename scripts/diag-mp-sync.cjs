@@ -1721,7 +1721,27 @@ hauptLauf(async () => {
                     () => true,
                     () => false
                 );
-                angleich.push(`Erdbau ${"AB"[Y]} +${fehlt[Y].length} ${da ? "gelegt" : "FEHLT"} nach ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+                // der Täter beim Namen (mp-folge 3): je fehlendem Haus-Schlüssel das Haus an seinem Ort, ob sein Auftrag offen ist
+                // (`_grundOffen`), und welcher Schlüssel dort schon einen Grund trägt (`_hausGrundSetzen` legt dann keinen)
+                const warum = da
+                    ? ""
+                    : await seiten[Y]
+                          .evaluate((ks) => {
+                              const E = st.worldMeta.erdbau || {};
+                              return ks
+                                  .filter((k) => /^haus:/.test(k))
+                                  .map((k) => {
+                                      const [x, z] = k.slice(5).split(",").map((v) => v / 100);
+                                      const an = (p) => p && Math.abs(p.x - x) < 0.05 && Math.abs(p.z - z) < 0.05;
+                                      const h = st.architectures.filter((e) => an(e.position));
+                                      const traeger = Object.keys(E).filter((q) => Array.isArray(E[q]) && E[q].some((p) => p.art === "grund" && Math.abs(p.cx - x) < 0.05 && Math.abs(p.cz - z) < 0.05));
+                                      const offen = h.filter((e) => r._grundOffen && r._grundOffen.has(e)).length;
+                                      return `${k}: Häuser ${h.map((e) => e.id + "/" + e.type).join(",") || "keins"} · offen ${offen} · Grund in [${traeger.join(",")}] · Foundry ${!!(r._foundry && r._foundry.ready)}`;
+                                  })
+                                  .join(" ; ");
+                          }, fehlt[Y])
+                          .catch((e) => "Befund fiel: " + e.message);
+                angleich.push(`Erdbau ${"AB"[Y]} +${fehlt[Y].length} ${da ? "gelegt" : "FEHLT"} nach ${((Date.now() - t0) / 1000).toFixed(1)} s${warum ? " (" + warum + ")" : ""}`);
                 if (!da) break;
             }
             for (let i = 0; i < 8; i++) {
