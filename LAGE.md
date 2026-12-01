@@ -3,6 +3,21 @@
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
 
+## KONTO 23 · NACHTRAG 1.12. 14:48 — der Ausschuss ist der Engpass, nicht die Läufer (Wort des Schöpfers: „bruteforce statt genial“)
+
+**Die Zahl (7 Tage, 404 volle Batterien, `cloud-post/vor-schub.md`):** erster Versuch grün 15,3 % · rot 50,7 % · abgebrochen 33,9 %. Von 206 roten Batterien 96 OHNE eigenes Rot (geerbt oder Würfel); von 439 roten Schritten 155 Würfel oder Würfel-Verdacht, 79 geerbt. Bedarf 24 Köpfe × 350 = 8 400 Job-min je Tag gegen 28 800 Kapazität (29 %) — die Plan-Frage an den Schöpfer ist zurückgezogen.
+
+**Gebaut (nach einem Kontext-Schnitt ZUERST prüfen, ob er läuft):**
+- **Ankunfts-Automat** `P/dirigent/ankunft.cjs` (gesichert `bericht/0112-werkzeug/ankunft.cjs` + `kette-automat.sh`): je neuem Vorprüf-Kopf einer Bahn Wände → Stempel-Kette; je rotem Job die roten Zeilen in den Briefkasten der Bahn. Läuft als Hintergrund-Aufgabe brhwxcqw4 seit 14:44, Ereignisse in `P/dirigent/automat.log` (Zeilen „EREIGNIS“), Zustand `P/dirigent/zustand.json`. Start: `node ankunft.cjs >> automat.log`; ein gehaltener Kopf: `--frei <sha40>`. Die drei Hand-Ketten (heil-22 Kopf 2 0760f1c0, stadt-groesse-1, batterie-nach-diff) führt er NICHT.
+- **Kette mit gemessener Würfel-Liste** (`P/dirigent/kette.sh`): zehn Würfel-Schritte, höchstens zwei Neuläufe; „Die Fahr-Linse des Lebens“ steht NICHT mehr als Würfel darin.
+- **Vor-Schub-Tafel** `cloud-post/vor-schub.md/.json/.cjs` (9030ddde): Fang-Quote ehrlich 32–46 %; täglich neu bauen (`bericht/0112-werkzeug/vor-schub-bau/`).
+- **Bahn wuerfel-1** vorgeschlagen (Karte task_59955ac4, Briefkasten `cloud-post/wuerfel-1.md`): zehn Würfel-Linsen an der Wurzel.
+
+**Stand der Läufe:** main ff161c95 im zweiten Versuch GRÜN (K6 war Würfel). heil-22 Kopf 2 (Lauf 46651976446) 3 grün, 0 rot. stadt-groesse-1 rot an voll 7/18 Takt-Wand (Selbsttest, T19 „WURF … gelaende-fern.js:2647“) — OMEN fährt den Gegen-Lauf und heilt als Kopf 2. rollen-menge-1 Kopf 2: drittes Rot (voll 7/18 „W10 Anti-Clip-Hub: haus_renaissance … Fuß 0,54 → 1,10 m“), vom Automaten gepostet. OMEN: seuche#2 GRÜN, Akte b0057d7c; die Zahl „35 von 229“ im Nachtrag davor war der vordere Teil der alten Runde, nicht der Schnitt.
+
+**Karte 2 gebucht 175 von 1 718** (Kopfzeile pm, seuche#2 noch nicht gezählt).
+
+
 ## KONTO 23 · NACHTRAG 1.12. 14:09 — ein Kopf statt zwei Bündel, die Schlange ist die Grenze
 
 **Stand der Zahl:** Karte 2 gebucht 175 von 1 718 (Kopfzeile des Lesers, pm ca9bd739). Soll 2.12. = 270, Abstand 95. Seit dem Morgen 0 Buchungen.
