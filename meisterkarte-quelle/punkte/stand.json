@@ -3003,7 +3003,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,376 (Faden 1,323 · alle Kerne 1,376; vor 101,8/344,4 ms, nach 132,4/347,8 ms, Ruhe 100,1/252,7 ms seit 2026-11-28) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 28,8 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 22,4 CPU-s · git stash create 10,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 35,3 CPU-s · svchost.exe 27,5 CPU-s · SearchIndexer.exe 13,3 CPU-s — auch entlastet: Fahrt Frame max ms roh 209,3, entlastet ≥ 104,7 (÷ 2, Karte), Schwelle ≤ 100 an ff161c95 · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95",
+   "beleg": "Maschine: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · Gehen 180 Bilder · max 83.29 ms · 13.89 % > 33 ms · Fahrt 122 Bilder · max 158.36 ms · 68.85 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.89 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 158.36), 68.85 % > 33 ms an ff161c95 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,376 (Faden 1,323 · alle Kerne 1,376; vor 101,8/344,4 ms, nach 132,4/347,8 ms, Ruhe 100,1/252,7 ms seit 2026-11-28) · fremd: Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 28,8 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 22,4 CPU-s · git stash create 10,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 35,3 CPU-s · svchost.exe 27,5 CPU-s · SearchIndexer.exe 13,3 CPU-s — auch entlastet: Fahrt Frame max ms roh 209,3, entlastet ≥ 104,7 (÷ 2, Karte), Schwelle ≤ 100 an ff161c95 · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms an ff161c95",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3018,9 +3018,9 @@
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 88 Bilder · max 83.27 ms · 15.91 % > 33 ms · Fahrt 49 Bilder · max 141.67 ms · 79.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.91 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.67), 79.59 % > 33 ms",
+     "zahl": "Gehen 180 Bilder · max 83.29 ms · 13.89 % > 33 ms · Fahrt 122 Bilder · max 158.36 ms · 68.85 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.89 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 158.36), 68.85 % > 33 ms",
      "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
-     "grund": null,
+     "grund": "GRÜN trotz Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsCommand=f() { git --g… $1 for-eac 31,2 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,3 CPU-s · claude.exe --output-format stream-json --verbose --input-format stream-json --effort=xhigh 1,9 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 14,4 CPU-s · svchost.exe 5,4 CPU-s · SearchIndexer.exe 1,0 CPU-s",
      "r6": "konsum"
     },
     {
@@ -10430,7 +10430,7 @@
   },
   "karte2.erleben.spieler.rolle": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.01 s, bauen 0 s, fahren 0.2 s, kaempfen 0.01 s · gehen Änderung Δ 3.32 % (Rauschen 0.05 %) · bauen Änderung Δ 2.12 % (Rauschen 0.00 %) · fahren Änderung Δ 3.55 % (Rauschen 0.04 %) · kaempfen Änderung Δ 0.82 % (Rauschen 0.20 %) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.02 s, bauen 0 s, fahren 0.25 s, kaempfen 0.03 s · gehen Änderung Δ 3.30 % (Rauschen 0.05 %) [Wesen gattung deer, groesse 0.92, temperament scheu, task wander, ruht false, nah true, satz false, sichtbar true, zustand flucht, 13.89 m] · bauen Änderung Δ 2.11 % (Rauschen 0.00 %) · fahren Änderung Δ 3.51 % (Rauschen 0.04 %) · kaempfen Änderung Δ 1.31 % (Rauschen 0.22 %) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.erleben.spieler.rolle#2 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#3 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#4 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#4 gtx: ungemessen (R10) · karte2.erleben.spieler.rolle#5 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#6 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#7 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.01 s, bauen 0 s, fahren 0.2 s, kaempfen 0.01 s · gehen Änderung Δ 3.32 % (Rauschen 0.05 %) · bauen Änderung Δ 2.12 % (Rauschen 0.00 %) · fahren Änderung Δ 3.55 % (Rauschen 0.04 %) · kaempfen Änderung Δ 0.82 % (Rauschen 0.20 %) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.02 s, bauen 0 s, fahren 0.25 s, kaempfen 0.03 s · gehen Änderung Δ 3.30 % (Rauschen 0.05 %) [Wesen gattung deer, groesse 0.92, temperament scheu, task wander, ruht false, nah true, satz false, sichtbar true, zustand flucht, 13.89 m] · bauen Änderung Δ 2.11 % (Rauschen 0.00 %) · fahren Änderung Δ 3.51 % (Rauschen 0.04 %) · kaempfen Änderung Δ 1.31 % (Rauschen 0.22 %) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.erleben.spieler.rolle#2 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#2 gtx: ROT: S2 · ROT nicht gebaut: die Übernahme — kein Haken macht einen Bewohner zum Leib des Spielers: der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:773 `_bewohnerListe`, der Beruf :1309), der Spieler wechselt nur die Seele zwischen den Leibern seiner Arten (stamm/koerper-fahrt.js:2840 `applyPlayerSoul`) an ff161c95 · karte2.erleben.spieler.rolle#3 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#4 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#4 gtx: ungemessen (R10) · karte2.erleben.spieler.rolle#5 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#6 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#7 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.rolle#1",
@@ -10466,10 +10466,10 @@
      "id": "karte2.erleben.spieler.rolle#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT nicht gebaut: die Übernahme — kein Haken macht einen Bewohner zum Leib des Spielers: der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:773 `_bewohnerListe`, der Beruf :1309), der Spieler wechselt nur die Seele zwischen den Leibern seiner Arten (stamm/koerper-fahrt.js:2840 `applyPlayerSoul`)",
+     "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
+     "grund": "ROT: S2 · ROT nicht gebaut: die Übernahme — kein Haken macht einen Bewohner zum Leib des Spielers: der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:773 `_bewohnerListe`, der Beruf :1309), der Spieler wechselt nur die Seele zwischen den Leibern seiner Arten (stamm/koerper-fahrt.js:2840 `applyPlayerSoul`)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.spieler.rolle#3",
@@ -16108,7 +16108,7 @@
   },
   "karte2.mensch.fahrzeug.lenker": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.fahrzeug.lenker#1 radeon: ungemessen (R10) — zuletzt an c14ec95b: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 66.4 von 2500000000000 s in 2265 · karte2.mensch.fahrzeug.lenker#1 gtx: ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[ · karte2.mensch.fahrzeug.lenker#2 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#2 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#3 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#3 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#4 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#4 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#5 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#5 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#6 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.fahrzeug.lenker#1 radeon: ungemessen (R10) — zuletzt an c14ec95b: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 66.4 von 2500000000000 s in 2265 · karte2.mensch.fahrzeug.lenker#1 gtx: ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 47.6 von 2500000000000 s in 869 · karte2.mensch.fahrzeug.lenker#2 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#2 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#3 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#3 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#4 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#4 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#5 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#5 gtx: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#6 radeon: ungemessen (R10) · karte2.mensch.fahrzeug.lenker#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.fahrzeug.lenker#1",
@@ -16126,7 +16126,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[",
+     "grund": "ungemessen (R10) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 47.6 von 2500000000000 s in 869",
      "ungemessen": true,
      "beide": true
     },
@@ -25089,7 +25089,7 @@
   },
   "karte2.mensch.wirtschaft.energie": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, stamm/koerper-leib.js +4) · karte2.mensch.wirtschaft.energie#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.wirtschaft.energie#1",
@@ -25126,9 +25126,8 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, stamm/koerper-leib.js +4)",
-     "ungemessen": true,
-     "r6": "konsum"
+     "grund": "Station seit der Messung geändert",
+     "ungemessen": true
     },
     {
      "id": "karte2.mensch.wirtschaft.energie#3",
@@ -36606,7 +36605,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an c14ec95b: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,293 (Faden 1,282 · alle Kerne 1,293; vor 106,4/329,9 ms, nach 100,6/275,2 ms, Ruhe 83/255,2 m · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +44) — zuletzt an ff161c95: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an c14ec95b: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,293 (Faden 1,282 · alle Kerne 1,293; vor 106,4/329,9 ms, nach 100,6/275,2 ms, Ruhe 83/255,2 m · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +44) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36624,7 +36623,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +44) — zuletzt an ff161c95: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +44) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37562,7 +37561,7 @@
   "ohne": 3407
  },
  "kopfVoll": "ff161c955c5454684f0311725749bf2d18b82a1a",
- "zeit": "2026-12-01T13:46:33.711Z",
+ "zeit": "2026-12-01T13:54:16.646Z",
  "vorher": "ff161c95",
  "bilanz": {
   "gewinn": [],

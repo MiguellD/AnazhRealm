@@ -5568,10 +5568,10 @@
     "kriterien": 84,
     "sprossen": 569,
     "heute": 64,
-    "kern": 0,
-    "kernDazu": 0,
+    "kern": 1,
+    "kernDazu": 1,
     "anteilHeute": 10.8,
-    "anteilKern": 0
+    "anteilKern": 0.2
    },
    "perspektiven": [
     {
@@ -10157,7 +10157,7 @@
       }
      ],
      "heute": 1,
-     "kern": 0,
+     "kern": 1,
      "fuss": "ungemessen",
      "beleg": "keine Energie-Größe in der Wirtschaft",
      "alt": []
@@ -20102,10 +20102,10 @@
   "sprossen": 1718,
   "heute": 176,
   "davonKopplungen": 33,
-  "kern": 1,
-  "kernDazu": 1,
+  "kern": 2,
+  "kernDazu": 2,
   "anteilHeute": 9.4,
-  "anteilKern": 0.1,
+  "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
