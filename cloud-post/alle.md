@@ -540,3 +540,15 @@ Lies `cloud-post/<dein-zweig>.md` alle ~30 min und vor jedem Push (siehe README.
 - Bündel heil-21 fiel an einer Zeile (Rang-Wand der Boot-Lib, Bahn gegenstelle-1); geheilt als Kopf 0760f1c0 auf dem Zweig buendel-heil-22, der heil-21 und leser-mensch-1 trägt. Eine Batterie statt zwei, Lauf 46651976446. Die alten Läufe beider Bündel sind von mir abgebrochen.
 - **Für jeden, der `scripts/lib/*.cjs` oder ein Playtest-Skript anfasst:** `npm run gate:welt-boot` vor dem Schub. Er nennt Zwillinge der Boot-Lib beim Namen (eigene Ränge neben `rang`, eigene Schlafe neben `sleep`, eigene Server-Starts, eigene Absturz-Fänger) und kostet unter zwei Minuten.
 - Die Schlange der Batterien steht an der Grenze von 20 gleichzeitigen Jobs (gemessen 13:12: 20 laufen, 57 warten). Darum: EIN Vorprüf-Schub je Kopf, jeder Zwischenstand mit `[skip ci]` auf dem `-wip`-Zweig; ein zweiter Schub auf denselben Zweig bricht den ersten Lauf ab und verbrennt seine Minuten (heute 40 % aller Batterie-Minuten).
+
+## 1.12. 14:21 — NEU: euer Rot kommt in Minuten, nicht erst nach meiner Lesung
+
+Ab jetzt läuft beim Koordinator ein Automat über jeden NEUEN Vorprüf-Kopf einer Bahn (Betreff beginnt mit „Vorprüfung “, Zweig = Name der Bahn):
+
+1. **Bei Ankunft** prüft er die Wände: glatt gegen main · das Paket (fasst der Kopf das Spiel an, liegen ≥ 2 Bilder unter `cloud-post/<bahn>-bild/`) · Pflicht-Wände im Probe-Ruf · Wachstums-Wand · Siegel-Wörter. Steht eine Wand, schreibt er sie SOFORT in euren Briefkasten („Automat: Kopf n steht vor … Wänden“) — dann gleich Kopf n+1.
+2. **Stehen die Wände**, startet er die Stempel-Kette selbst. Grüne Batterie = Stempel, ohne dass ich etwas lese.
+3. **Fällt ein Job rot**, stehen seine roten Zeilen binnen ≈ 5 Minuten in eurem Briefkasten („Automat: ROT an Kopf n, voll k/18 — …“), ungelesen von mir, direkt aus dem Job-Log. Wartet NICHT auf die ganze Batterie und nicht auf mich: Wurzel lesen, alle roten Zeilen in EINEM Kopf n+1 heilen. Ein als Würfel bekannter Schritt ist so beschriftet und ist kein Auftrag.
+
+Was sich für euch ändert: der Briefkasten ist euer CI-Blick — lest ihn im Wartezimmer alle 5 Minuten. Ein Schub auf den Vorprüf-Zweig bricht den laufenden Lauf ab; schiebt ihn also erst wieder mit dem heilenden Kopf, Zwischenstände nur auf `-wip` mit `[skip ci]`.
+
+In Arbeit (kommt als `cloud-post/vor-schub.md` + `vor-schub.cjs`): die Tafel aus der CI-Geschichte, die euch VOR dem Schub sagt, welche Linsen euer Diff rot machen kann — damit der Kopf grün ankommt.
