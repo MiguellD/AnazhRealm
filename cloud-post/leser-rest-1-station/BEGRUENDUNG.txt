@@ -26,14 +26,17 @@ DIE ZEILEN UND IHR GRUND
    (fachwerk `raumLicht` trägt dieselben Öffnungen, Durchlass, Oberfläche und R; nur θ steht dort als 0,5). Welt: die Zahl der Räume.
    Ohne Raum im Pool, ohne Messung oder mit Bild-Weiß (NaN) bricht S3 beim Namen.
 
-ERWARTUNG (nicht gefahren, Grund unten): flaeche#3 — das Bild trägt D · (1 + g) (der Boden vor dem Haus, GTX mittags g 0,60): gegen ADF
-1,8 · D liest es −11 % (im Band); ohne den Boden (D allein) −44 % → ROT. himmel#1 — offen bis zum ersten Lauf, die Zahl entscheidet.
+GEFAHREN IN DER CLOUD (Mechanik, WebGL2/swiftshader — die Werkbank `umstellen --ort dorf`, 748 Takte, 8 Plätze; nicht das Gerät des
+Richters): flaeche#3 — `__tageslichtQuotient({ uhr: 0.5 })` liest 2 Räume des Dorfs (Höhe 2,30 / 2,62 m) in 80 s: haus_russisch@-719,-946
+Bild 1,76 % gegen ADF 1,74 % (+1,4 %), haus_russisch@-744,-944 Bild 7,03 % gegen ADF 7,41 % (−5,1 %) → tlq_abw_pct 5,1 (Soll ≤ 30) GRÜN.
+Vorher (der Leser mit Takt der Seite und dem Fuß der Hülle) las dieselbe Probe 3 Räume als den Blick des Spielers (5 376 lx, +262 … +409 %):
+der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — siehe die Zeile der Tag-Achse im Vorprüf-Kopf.
 
 DIE DREI WÄNDE
 1. `node punkte.cjs liste` (Baum aus Einzel-Dateien von punkte-maschine ef4303a4, origin/main = Kopf eeec1848 mit dem Leser): genau zwei
    ROT gelaende.K2#1/#2 „Wand HAKEN“, sonst nichts — 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (die Basis liest dasselbe).
 2. Eine Leiter misst in ≤ 60 s: Station nicht gefahren: der GPU-Prozess stürzt in der Cloud unter WebGPU/swiftshader ab (kein Adapter,
-   welt-boot ABSTURZ 0xffffffff) — die Frist von himmel bleibt `sek: 60` (die Tag-Achse über 24 Uhren wie vorher, dazu höchstens 8
+   welt-boot ABSTURZ 0xffffffff); unter WebGL/swiftshader (Software) las S3 2 Räume in 80 s — die Frist von himmel bleibt `sek: 60` (die Tag-Achse über 24 Uhren wie vorher, dazu höchstens 8
    Zenit-Aufnahmen ohne Lesung), flaeche `sek: 50` (S3: je Raum ein Takt und eine Aufnahme, höchstens 4 Räume); der Vor-Richter (GTX 1050)
    fährt sie.
 3. Fächern im Kern: keiner (beide Sprossen lesen die Seite des Spiels selbst, kein worker_threads).

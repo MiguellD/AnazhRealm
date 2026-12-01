@@ -1140,10 +1140,13 @@ function photometer(WL, k, n = 0) {
     };
     return { zurueck, szene, cd: (r, g, b) => (szene(r, g, b) / k) * WL.EINHEIT_LX };
 }
-// DER TAGESLICHT-QUOTIENT IM BILD (erleben.bild.flaeche#3, leser-rest-1): je Raum des Gesetzbuchs im Dach-Pool (eine Haus-Hülle,
-// das Erdgeschoss: die Decke höchstens 4,5 m über dem Fuß des Hauses) die 18-%-Karte waagrecht in der Mitte auf der Arbeitsebene
-// (0,85 m über dem Fuß), das Auge 0,75 m darüber senkrecht nach unten — unter dem bedeckten Gesetz: OHNE die Sonne (das Richtlicht
-// 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Belichtung gehalten. Gelesen der
+// DER TAGESLICHT-QUOTIENT IM BILD (erleben.bild.flaeche#3, leser-rest-1): je Raum des Gesetzbuchs im Dach-Pool (eine Haus-Hülle;
+// der Boden ist die erste Fläche nach oben unter der Decke — der Strahl in die gebaute Welt, nie der Fuß der Hülle: am Dorf lag er
+// 5 m unter dem Boden des Raums —, die Decke höchstens 4,5 m darüber) die 18-%-Karte waagrecht in der Mitte auf der Arbeitsebene
+// (0,85 m über dem Boden), das Auge 0,75 m darüber senkrecht nach unten — OHNE Takt der Seite (er stellt die Kamera auf das Auge
+// des Spielers zurück: am Dorf las die Linse sonst 3 Räume als denselben Blick, 5 376 lx) — unter dem bedeckten Gesetz: OHNE die
+// Sonne (das Richtlicht 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Blende beim
+// Licht des Raums bestellt (k draußen × 0,25 ÷ Raum-Licht: die Karte in der Mitte der Kurve, das Photometer teilt k). Gelesen der
 // Median der 5 × 5 Pixel der Mitte durch das Photometer: E innen = π · L ÷ 0,18 — gegen E außen, den Himmel auf der waagrechten
 // Karte (`_himmelE`, das Gesetz des Messers; die Eichung der Tag-Achse hält Bild und Messer gleich). Dazu je Raum die Zahl des
 // Gesetzbuchs (fachwerk `raumLicht`, D) und der Boden vor dem Haus (`raumBoden`, g). Danach das Licht der Stunde wieder ganz.
@@ -1157,10 +1160,17 @@ function tageslichtQuotient(o = {}) {
         rend.setAnimationLoop(null);
         window.__buehne({ uhr: o.uhr ?? 0.5 });
         r._dachTakt();
-        const fuss = {};
-        for (const e of st.architectures || []) for (const D of e._deckenMerk?.decken || []) fuss[D.name] = e._deckenMerk.y + (e._deckenMerk.hu ? -0.5 : 0);
+        const strahl = new T.Raycaster();
+        const boden = (d) => {
+            strahl.set(new T.Vector3(d.x, d.y - 0.3, d.z), new T.Vector3(0, -1, 0));
+            strahl.far = 6;
+            const h = strahl.intersectObjects(sc.children, true).find((t) => t.face && t.face.normal.y > 0.5);
+            return h ? h.point.y : NaN;
+        };
         const P = (r._dachWahl && r._dachWahl.platz) || [];
-        const raeume = P.filter((d) => d.sonne && Number.isFinite(fuss[d.name]) && d.y - fuss[d.name] <= 4.5).slice(0, o.raeume || 4);
+        const fuss = {};
+        for (const d of P) if (d.sonne) fuss[d.name] = boden(d);
+        const raeume = P.filter((d) => d.sonne && d.y - fuss[d.name] <= 4.5).slice(0, o.raeume || 4);
         if (!raeume.length) return { fehler: `kein Raum des Gesetzbuchs im Dach-Pool (${P.length} Plätze)` };
         const PU = st.postProcessingUniforms;
         const [I0, bloom0, kam0] = [dl.intensity, PU ? PU.bloomStrength.value : null, cam.matrix.clone()];
@@ -1178,12 +1188,10 @@ function tageslichtQuotient(o = {}) {
                 cam.position.set(d.x, y0 + 1.6, d.z);
                 cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
                 cam.updateMatrixWorld(true);
-                // das Auge im Raum: die Blende nimmt sein Ziel (ein Sprung über `RAUM.sprungM`), dann steht die Belichtung des Schusses
-                await window.__seitenTakt();
                 dl.intensity = 0;
                 r._raumSonneTakt(0, null, st.raumBoden || 0);
-                // die Blende des Auges im Raum hält die Welt selbst (die EINE Tür `_blendeBestellen`, nie ein Schreiber hier)
-                const kFest = rend.toneMappingExposure;
+                // die Blende des Auges im Raum bestellt bei der Welt (die EINE Tür `_blendeBestellen`, nie ein Schreiber hier)
+                const kFest = (rend.toneMappingExposure * 0.25) / Math.max(0.005, d.licht);
                 r._blendeBestellen({ k: kFest });
                 let u8;
                 try {
@@ -1198,7 +1206,7 @@ function tageslichtQuotient(o = {}) {
                 L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
                 const innen = (Math.PI * L[12]) / 0.18;
                 const aussen = luma709(r._himmelE || [0, 0, 0]) * WL.EINHEIT_LX;
-                aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
+                aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), hoehe: +(d.y - fuss[d.name]).toFixed(2), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
                 dl.intensity = I0;
             }
         } finally {

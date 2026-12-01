@@ -47,6 +47,15 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   unter WebGL, 748 Takte, 8 Plätze) liest er 3 Räume in 129 s: Bild 25–27 % gegen ADF 5–7 % (+262 … +409 %) — die Probe zeigt, dass die
   Karte nicht im Bild steht (Mitten-Pixel braun 21/13/1, gleich bei w 0 / Gesetz / 1; `_raumAmAuge` null): der Fuß aus `_deckenMerk.y − 0,5`
   ist nicht der Boden des Raums. Offen beim Namen: der Boden des Raums aus dem Gesetzbuch statt der Hülle.
+
+## Geschnitten (WIP, 10:35 UTC) — der TLQ-Leser liest den Raum
+
+- Zwei Täter beim Namen (Probe am Dorf, Bild angesehen): `__seitenTakt` stellt die Kamera auf das Auge des Spielers zurück
+  (−720,31 / 44,15 / −922,46 nach jedem Takt) — und der Fuß der Hülle (`_deckenMerk.y − 0,5`) lag 5,5 m unter dem Boden des Raums
+  (Strahl: Boden 48,39, Decke 50,69). Schnitt: kein Takt im Leser, der Boden ist die erste Fläche nach oben unter der Decke, die Blende
+  beim Licht des Raums bestellt (k × 0,25 ÷ Raum-Licht).
+- Vorher ↔ nachher (dieselbe GL-Welt am Dorf, Mittag): 3 Räume +262 … +409 % (der Blick des Spielers, 5 376 lx) ↔ 2 Räume
+  1,76 % gegen ADF 1,74 % (+1,4 %) und 7,03 % gegen 7,41 % (−5,1 %) → tlq_abw_pct 5,1, GRÜN. Selbsttest licht 88/88.
 - `zug.sh` (artifacts/profiband/werkzeug) steht in keinem lesbaren Zweig — `probe-tag` offen, beim Namen.
 
 ## Stand
