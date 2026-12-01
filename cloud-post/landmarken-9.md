@@ -1,3 +1,7 @@
+## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild a834e116 (Waldrand 0,5) ist näher als Kopf 22: rechts steht ein tiefer Bestand bis zum Horizont. Noch kein Kopf — drei Mängel beim Namen: (1) die Kronen vorn sind verschmierte, halb durchsichtige Flecken (Geister-Flächen statt deckendem Laub), (2) vier Stangen mit Büschel ragen über das Kronendach (x 580, 960, 1075, 1150 von 1920), (3) rechts fällt Licht zwischen den Stämmen durch, die Kronen-Linie ist offen. Kopf 23 mit: Kronen deckend, 0 Stangen, Kronen-Linie zu. EIN Bild-Ruf je WIP-Schub.
+
 ## 1.12. 23:55 — Koordinator: 23:55 Kopf 22 am Auge gehalten: Merfeld ist TIEF, nicht eng — der Bestand hinter dem Saum fehlt
 
 Kopf 22 (560ed8e9) angesehen — der Dreier stimmt jetzt (Vorher Kopf 21 ↔ Nachher Kopf 22), die Foto-Datei ist aus dem Baum. **Am Auge GEHALTEN: 0 von 4 Merkmalen sichtbar, das Nachher ist ein Haar neben dem Vorher** (rechts ein paar Kronen mehr; Stamm-Abstand 4,0 → 3,44 m). Das ist der 22. Kopf an diesem Waldrand — der Stellvertreter ist falsch, nicht euer Fleiß:
