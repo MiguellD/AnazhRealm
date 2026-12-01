@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 01.12. 23:55 — GPU-PROBE 334faeaa auf radeon-890m: GRÜN in 2280 s (bild:dorf@0.5 GRÜN 141 s auf radeon-890m · gate:webgl-probe GRÜN 114 s auf radeon-890m) → probe-post/zeit-sprung-1-wip/334faeaa.md
+
 ## 01.12. 23:38 — GPU-PROBE f23192b5 auf gtx1050-desktop: ROT in 2306 s (bild:dorf@0.5 ROT 401 s — "fehler": "ABNAHME ROT [Sicht verdeckt 8.0 % (Laub auf gtx1050-desktop · Rinde auf gtx1050-desktop · Fels auf gtx1050-desktop · Böschung näher als 2 m, Bau als 1 m): bauSatz 8.0 % auf gtx1050-desktop · Ziel Blickziel verdeckt von bauSatz in 0.41 m] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 8.0 % (bauSatz 8.0 %) auf gtx1050-desktop · Bau nah 0. auf gtx1050-desktop · gate:webgl-probe GRÜN 182 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/f23192b5.md
 
 ## 01.12. 23:02 — GPU-PROBE e34897be auf omen-gtx1060: ROT in 2798 s (bild:dorf@0.5 ROT 102 s — "fehler": "ABNAHME ROT [Sicht verdeckt 10.4 % (Laub auf omen-gtx1060 · Rinde auf omen-gtx1060 · Fels auf omen-gtx1060 · Böschung näher als 2 m, Bau als 1 m): bauSatz 10.4 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 10.4 % (bauSatz 10.4 %) auf omen-gtx1060 · Bau nah 0.407 m (bauSatz) auf omen-gtx1060 · Ziel Blickziel im Bild fre auf omen-gtx1060 · gate:webgl-probe GRÜN 62 s auf omen-gtx1060) → probe-post/zeit-sprung-1-wip/e34897be.md
