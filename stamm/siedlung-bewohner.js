@@ -1060,6 +1060,55 @@ class AnazhRealm_siedlung_bewohner {
             }
             return null;
         };
+        // DIE RUNDE AM PLATZ (koerper-kern-1, Bild stadt-voll 0,8 „in Gruppen von 2–4 mit Blick zueinander"): wer am Platz seinen
+        // Stand nimmt (`P.platz` — der Markt am Morgen, der Platz am Abend), steht dort mit anderen — ein Kreis (die F-Formation,
+        // Kendon 1990 „Conducting Interaction": die Stehenden teilen einen Innenraum und sehen in seine Mitte), sein Rand
+        // `kreis.rM` von der Mitte (Hall 1966, die persönliche Distanz 0,45–1,2 m: zwei stehen 1,3 m, drei 1,13 m, vier 0,92 m
+        // auseinander). Wie viele allein stehen und wie groß eine Runde ist, sagt das Band `kreis` (Moussaïd u. a. 2010, PLoS ONE
+        // 5(4) e10047: bis 70 % der Leute einer Geschäftsstraße sind in Gruppen, Paare zuerst, dann Dreier). Der Erste öffnet die
+        // Runde an seinem Platz-Stand (`platzStand`), wer danach kommt (die Reihe der Türen: die Einkäufer zuerst, dann die
+        // anderen), tritt an ihre freie Stelle; die Ihren stehen zwei Kapseln auseinander (`runde`: der Raum `raumM` gilt dem
+        // Fremden, `_bewohnerStandPruefen`). undefined: er steht allein (der Platz-Stand wie bisher). Bis hier stand jeder allein,
+        // zur Mitte ±69° gewürfelt: am Bild 0,8 standen 35 gleich gestreut, 0 Gruppen.
+        const kreise = [];
+        const kreisStand = function* (g) {
+            const KR = BW.kreis;
+            if (!pz || g.axis("allein:kreis") < KR.allein) return undefined;
+            const R = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
+            for (const K of kreise) {
+                if (K.n >= K.soll) continue;
+                const a = K.a0 + (2 * Math.PI * K.n) / K.soll;
+                const [x, z] = [K.x + Math.sin(a) * KR.rM, K.z + Math.cos(a) * KR.rM];
+                if (amPlatzRand(x, z) && (yield* frei(x, z, true, null, false, R))) {
+                    K.n++;
+                    return nimm({ x, z, blick: Math.atan2(K.x - x, K.z - z), anker: { x: K.x, z: K.z }, gilt: amPlatzRand, runde: K }); // prettier-ignore
+                }
+                K.n = K.soll; // die Stelle ist genommen: die Runde bleibt, wie sie ist
+            }
+            const st = yield* platzStand(g);
+            if (!st) return null;
+            const a0 = g.axis("a0:kreis") * 2 * Math.PI;
+            const K = {
+                x: st.x + Math.sin(a0) * KR.rM,
+                z: st.z + Math.cos(a0) * KR.rM,
+                a0: a0 + Math.PI,
+                n: 1,
+                soll: 2,
+            };
+            // (die Größe je Runde: der Anteil der Leute in Runden der Größe k, durch k — eine Runde zu viert trägt vier)
+            const w = KR.groesse.map((f, i) => f / (i + 2));
+            for (let u = g.axis("groesse:kreis") * w.reduce((a, b) => a + b, 0), i = 0; i < w.length; i++)
+                if ((u -= w[i]) < 0 || i === w.length - 1) {
+                    K.soll = i + 2;
+                    break;
+                }
+            kreise.push(K);
+            return Object.assign(st, {
+                blick: Math.atan2(K.x - st.x, K.z - st.z),
+                anker: { x: K.x, z: K.z },
+                runde: K,
+            });
+        };
         // der Stand im Ring vor der Tür (`wort` trennt den Heim-Stand von der Station des Werks) am Rand der Gasse, sonst in ihr
         // und weiteren Ringen; `gilt` (x, z): was er darüber trägt; `anker`: die Tür, der er gehört (beim Hof-Haus: Ring vor dem Tor)
         const ringStand = function* (g, wort, tx, tz, ux, uz, gilt = null, nurRand = false, anker = { x: tx, z: tz }) {
@@ -1285,8 +1334,12 @@ class AnazhRealm_siedlung_bewohner {
             const w = KC.tagesEinkaeufer(glieder);
             if (w >= 0) zuerst.add(L[w]);
         }
-        for (const P of zuerst) P.platz = yield* platzStand(P.g);
-        for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzStand(P.g);
+        const platzVon = function* (g) {
+            const k = yield* kreisStand(g);
+            return k !== undefined ? k : yield* platzStand(g);
+        };
+        for (const P of zuerst) P.platz = yield* platzVon(P.g);
+        for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzVon(P.g);
         yield* anschliessen();
         // DAS BUCH DES TAGES (tageslauf-core `tafel`, koerper-kern-1 Kopf 2): die Tafel des Jahrs und der Region der Siedlung —
         // jeder ihrer Bewohner trägt sie als `orte.tag`, koerper `_tagesFrei` liest daraus Ruhetag, Anteil und Stunden des Tags
@@ -2275,10 +2328,8 @@ class AnazhRealm_siedlung_bewohner {
             // Raster in der Reihe der Liste, der Plan von vorn —, und unten beginnt jedem Kopf sein Gang neu: der Tag danach ist
             // f(Same, t). Bis heil-wackler trug der Sprung den Takt davor mit (die Uhren, die Staffel, die Reihe der Zellen, den
             // Gang), und der Tag danach hing an der Geschichte der Seite: #724672 steckte um 12,62 Uhr in einem von 8 Läufen.
-            const dU = Math.abs(stunde - S.uhrStunde);
-            S.uhrStunde = stunde;
-            const wu = this._weltUhrSprung | 0; // der Sprung der Welt-Uhr (`_weltUhrNimm`) ist derselbe Sprung (w28-funktion-welt)
-            const sprung = (S.weltUhrSprung ?? wu) !== (S.weltUhrSprung = wu) || Math.min(dU, 24 - dU) >= BW.sprungH;
+            const sprung = this._bewohnerSprung(S, stunde);
+            [S.uhrStunde, S.weltUhrSprung] = [stunde, this._weltUhrSprung | 0];
             if (sprung || S.aktivListe !== S.liste) {
                 [S.aktivListe, S.aktiv, S.ruhend, S.raster, S.taktUhr] = [S.liste, S.liste.slice(), [], new Map(), 0];
                 [S.planI, S.ruhSoll] = [0, 0];
@@ -3756,6 +3807,17 @@ class AnazhRealm_siedlung_bewohner {
     // das Ziel (`_bewohnerZiel`), der Weg (`_bewohnerWeg`) und so viele Sekunden des Gangs (`_bewohnerSchritt`), wie die Uhr
     // bis zur nächsten Wende trägt (`_bewohnerStundeSek`) — derselbe Gang wie im Takt, nur ohne Zuschauer. Wer ankam, schaut
     // auf sein Ziel; drinnen gehört er keinem Feld, draußen trägt ihn sein Feld (`_kzLeib`).
+    // DER SPRUNG DER UHR, EINE Frage (mensch.K2): die Uhr der Siedlung steht um `sprungH` oder mehr neben der Stunde, oder die
+    // Welt-Uhr sprang (`_weltUhrNimm`, w28-funktion-welt). Der Takt der Köpfe liest sie, bevor er die Uhr nachführt, und das
+    // Offene der Welt (`_weltOffen`, die Leute) liest sie zwischen den Takten — bis koerper-kern-1 sah nur der nächste Takt
+    // den Sprung: die Bühne stellte die Uhr (`_uhrSetzen`), die Welt nannte sich ruhig, und das Bild zeigte die Leute zur
+    // Stunde davor (Dorf 0,34 ↔ 0,5: 0 von 8 Leuten um > 5 m versetzt; stadt-voll 0,8: dieselben Stände wie beim Umstellen).
+    _bewohnerSprung(S, stunde) {
+        const dU = S.uhrStunde == null ? 0 : Math.abs(stunde - S.uhrStunde);
+        const wu = this._weltUhrSprung | 0;
+        return (S.weltUhrSprung ?? wu) !== wu || Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH;
+    }
+
     _bewohnerAnkunft(S, b, stunde, echt, p) {
         const BW = AnazhRealm.BEWOHNER;
         const g = b.leib;
@@ -3783,6 +3845,17 @@ class AnazhRealm_siedlung_bewohner {
         if (b.drehen != null) {
             g.rotation.y = b.drehen;
             b.drehen = null;
+        }
+        // WER UNTERWEGS ANKOMMT, KOMMT GEHEND AN (koerper-kern-1, Bild stadt-voll 0,8): sein Gang ist der Gang seit seiner Wende
+        // (`h`, dort begann sein Weg) — derselbe Gang-Schritt wie im Takt (`_bewohnerGangSchritt`), die Phase über die Zeit
+        // seines Wegs, das Gewicht über die letzte Sekunde (`leibGangBlend` glättet je 0,1 s). Bis hier begann jeder
+        // Ankommende mit Phase 0 und Gewicht 0: auf dem Bild nach dem Sprung stand, wer ging (die Bühne 0,8: 0 von 35 mit
+        // Schrittstellung).
+        if (b.weg && b.tempo > 0) {
+            const t = Math.max(0, (stunde - h) * sek);
+            if (t > 1) this._bewohnerGangSchritt(b, b.tempo, t - 1, false, S);
+            for (let r = Math.min(1, t); r > 1e-9; r -= 0.1)
+                this._bewohnerGangSchritt(b, b.tempo, Math.min(0.1, r), false, S);
         }
         // er steht, wo sein Tag ihn jetzt sieht: nichts aufzuholen — und von hier an zählt sein Fortschritt gegen seine Uhr
         // (`_bewohnerGehen`), wer einen Weg geht. Bis werk-am-ort 2 lief er ohne Uhr bis zur nächsten Wende: ein Umweg um einen
@@ -5404,6 +5477,8 @@ class AnazhRealm_siedlung_bewohner {
         // anderen neu und jeder Punkt seines Auswegs ging sie ganz durch: an der Stadt (`dorf 7 120`, 1 300 Stände) trug ein
         // Ausweg bis 15 m 293 ms, die Hälfte der Zeit des Gangs (Radeon, headless)
         const RM = BW.raumM;
+        // (in EINER Runde am Platz, `kreisStand`, stehen die Ihren zwei Kapseln auseinander — der Raum gilt dem Fremden)
+        const RK = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
         const zelle = (kx, kz) => kx * 4194304 + kz;
         let gitter = null;
         // DER VORRANG DER REIHE (mensch.K2): jeder Ursprung sperrt jeden, der gerückte Ort nur Spätere der Reihe — der Ort ist Funktion der
@@ -5435,7 +5510,7 @@ class AnazhRealm_siedlung_bewohner {
                     const L = gitter.get(zelle(a, c));
                     if (L)
                         for (let i = 0; i < L.length; i += 4)
-                            if (L[i + 2] !== o && (L[i + 3] || rang.get(L[i + 2]) < rang.get(o)) && (L[i] - q.x) ** 2 + (L[i + 1] - q.z) ** 2 < RM * RM) return true; // prettier-ignore
+                            if (L[i + 2] !== o && (L[i + 3] || rang.get(L[i + 2]) < rang.get(o)) && (L[i] - q.x) ** 2 + (L[i + 1] - q.z) ** 2 < (o.runde && L[i + 2].runde === o.runde ? RK : RM) ** 2) return true; // prettier-ignore
                 }
             return false;
         };
@@ -5876,6 +5951,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
+    // DIE RUNDE AM PLATZ (`kreisStand`): der Anteil der Leute am Platz, die allein stehen, je Größe 2 · 3 · 4 der Anteil der Leute
+    // in Runden dieser Größe (Moussaïd u. a. 2010: bis 70 % in Gruppen, Paare zuerst), der Rand der Runde von ihrer Mitte
+    kreis: Object.freeze({ allein: 0.3, groesse: Object.freeze([0.4, 0.2, 0.1]), rM: 0.65 }),
     // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
     // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
     gangM: 2,

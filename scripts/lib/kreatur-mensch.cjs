@@ -345,7 +345,9 @@ async function menschBuehnen() {
         const standRaum = (liste) => {
             const staende = [...new Set(liste.flatMap((b) => Object.values(b.orte)))].filter((o) => o?.ur);
             const tueren = [...new Set(liste.map((b) => b.orte.vor))];
-            const nah = (p, q) => (ab(p, q) < A.BEWOHNER.raumM - 1e-6 ? [`${q3(p.x)}/${q3(p.z)}${q.ur ? "" : " vor einer Tür"}`] : []); // prettier-ignore
+            // (die Ihren EINER Runde am Platz, `kreisStand`: zwei Kapseln — der Raum gilt dem Fremden)
+            const raum = (p, q) => (p.runde && p.runde === q.runde ? 2 * A.PLAYER_WALL_RADIUS + 0.01 : A.BEWOHNER.raumM);
+            const nah = (p, q) => (ab(p, q) < raum(p, q) - 1e-6 ? [`${q3(p.x)}/${q3(p.z)}${q.ur ? "" : " vor einer Tür"}`] : []); // prettier-ignore
             return staende.flatMap((p, i) => [...staende.slice(i + 1), ...tueren].flatMap((q) => nah(p, q)));
         };
         // KEIN STAND IN EINEM STÜCK DES PLATZES (w28-stadt-grammatik, fachwerk `imPlatzStueck`): kein Stand der Liste liegt im Tritt

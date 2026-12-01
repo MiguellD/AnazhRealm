@@ -712,11 +712,16 @@ class AnazhRealm_dirigent_takt {
         if (this._bewohnerSiedlungen && st.renderer && !st.renderer._isHeadlessNull && st.playerMesh) {
             const p = st.playerMesh.position;
             const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
+            const tag = Number.isFinite(st.timeOfDay) ? st.timeOfDay : 0.5;
+            const stunde = (((tag % 1) + 1) % 1) * 24;
+            const fern = nah * AnazhRealm.BEWOHNER.fernFaktor;
             for (const S of this._bewohnerSiedlungen.values()) {
-                if (S.listeWerk && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
-                    o.leute += 1 + Math.max(0, S.listeRest | 0);
+                const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+                if (S.listeWerk && d2 <= nah * nah) o.leute += 1 + Math.max(0, S.listeRest | 0);
                 o.leute += S.leibOffen | 0;
-                for (const b of S.liste || []) if (b.leib == null || b.ankunft) o.leute++;
+                // der Sprung, den der Takt noch nicht sah (`_bewohnerSprung`): jeder Leib kommt noch an
+                const sprung = S.liste && !S.gemeldet && d2 <= fern * fern && this._bewohnerSprung(S, stunde);
+                for (const b of S.liste || []) if (b.leib == null || b.ankunft || (sprung && b.leib)) o.leute++;
             }
         }
         return o;

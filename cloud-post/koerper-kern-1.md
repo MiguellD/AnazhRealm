@@ -184,6 +184,23 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   der Auftrag des nächsten Kopfs. Die Rufe f9072164 · 2d649e77 · 26f66d68 · 0386d5f5 weckten kein Gerät: ihre Message trug die
   Marke des Überspringens.
 
+## Kopf 3 — das sichtbare Leben am Stadtplatz (WIP 10, Post des Koordinators 1.12. 20:28)
+
+- DIE BÜHNE SAH DEN SPRUNG DER UHR NICHT (die Wurzel von „dieselben 8 Menschen an DENSELBEN Stellen", Dorf 0,34 ↔ 0,5, und
+  von 0 gehend am Stadtplatz): der `bild:`-Ruf stellt die Uhr (`_uhrSetzen`), die Bewohner sahen den Sprung erst im nächsten
+  Takt, `_weltOffen` nannte die Leute ruhig, und die Bühne schoss ohne Takt — das Bild zeigte die Leute zur Stunde des
+  Umstellens. Geschnitten: EINE Frage `_bewohnerSprung` (siedlung-bewohner), gelesen vom Takt der Köpfe UND vom Offenen der
+  Welt (dirigent-takt `_weltOffen`: jeder Leib einer Siedlung im Ring, deren Uhr gesprungen ist, ist offen, bis er ankam).
+  Gemessen (node, stadt-voll, Uhr auf 19,2): der Sprung offen VOR dem ersten Takt: nein → ja; 169 Takte Ankunft.
+- WER UNTERWEGS ANKOMMT, KOMMT GEHEND AN (`_bewohnerAnkunft`): der Gang seit seiner Wende über denselben Gang-Schritt wie im
+  Takt (`_bewohnerGangSchritt`) — bis hier Phase 0 und Gewicht 0 für jeden Ankommenden: wer ging, stand im Bild. Gemessen:
+  von 628 draußen 216 auf einem Weg; ihre Phasen streuen (1,91 · 2,19 · 5,61 · 2,69 · 0,48 · …), vorher alle 0.
+- DIE RUNDE AM PLATZ (`kreisStand`, Band `BEWOHNER.kreis`: Moussaïd u. a. 2010 bis 70 % in Gruppen, Kendon 1990 F-Formation,
+  Hall 1966 persönliche Distanz): der Platz-Stand öffnet eine Runde von 2–4 oder tritt in eine offene, Blick zur Mitte; die
+  Prüfung der Stände und die Linse `standRaum` lesen den Raum der Runde (zwei Kapseln) statt `raumM`.
+- Der Händler hinter dem Stand um 19,2 Uhr: das Gesetz (`TAGES_GESETZ.rollen.haendler` werk 7–18,5) schließt den Stand vor der
+  Szene; ohne Band mit Zahl (die Feierabend-Glocke im Sommer) rücke ich die Stunde nicht — OFFEN, Messname „am Stand n" im Bild.
+
 ## Offen (mit Adresse; Karte 2 gebucht 176 von 1 718 — keine Sprosse dieser Bahn beansprucht)
 
 - Der nächste Kopf (Aufteilung des Koordinators 1.12. 20:01): DAS SICHTBARE LEBEN am Stadtplatz zur Uhr 0,8 — wer geht, wer zu
