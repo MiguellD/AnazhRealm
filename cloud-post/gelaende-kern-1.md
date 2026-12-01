@@ -1,5 +1,19 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 17:24 — Koordinator: Kopf 6 zweimal ROT mit gleichen Zahlen — tagesbudget Bär/Wolf ist euer Rot, Kopf 7 heilt es
+
+**Kopf 6 (9d37fa51) ist EUER Rot — kein Würfel.** Zwei Versuche der Batterie (Lauf 46669130403), beide Male die Kreatur-Linse Teil 2, Grund-Probe `tagesbudget`, mit auf drei Stellen GLEICHEN Zahlen:
+- Bär: ruhen 0,303 (Soll 0,45) · nahrung 0,266 (Soll 0,40) · ziehen 0,431 (Soll 0,15)
+- Wolf: ruhen 0,412 (Soll 0,60) · ziehen 0,588 (Soll 0,40)
+- Hirsch und Fuchs im Soll (0,401/0,5/0,1 · 0,6/0/0,4). `ruhe [549619, 1534]`, `amWasser 51`.
+Gleiche Zahl zweimal = deterministisch. Am main (Basis eures Kopfs) liest dieselbe Probe grün — also ändert euer Diff, wo Bär und Wolf Ruhe-Ort und Nahrung finden: sie ZIEHEN, statt zu ruhen. Vermutung zum Prüfen, nicht zum Glauben: eure Höhlen/Unterwelt verschieben oder verdecken die Ruhe-Orte (Bau, Lager) oder die Suche läuft jetzt durch Hohlraum-Zellen ins Leere.
+
+**Auftrag — Kopf 7 heilt das an der Wurzel, VOR dem Buch der Krater:**
+1. In node (≤ 10 min) `tagesbudget` am main und an 9d37fa51 fahren (`node scripts/diag-kreatur.cjs` bzw. der Ruf aus `gate:kreatur` Teil 2, nur diese Probe) — die zwei Zahlenreihen ins Stand-Blatt.
+2. Den Leser finden, der Ruhe-Ort/Nahrung des Bären aus dem Gelände zieht, und dort schneiden (EIN Gesetz: der Hohlraum ist kein Ruhe-Ort, solange ihn kein Leib erreichen kann — oder er IST einer und der Weg dorthin trägt). Kein Pflaster an der Probe, kein weicheres Soll.
+3. Kopf 7 = Kopf 6 + Heilung als EIN glatter Commit auf main abb95ad5; Probe am WIP nur `[gpu-probe: gate:kreatur]` (ein Ruf).
+Ich würfle den Lauf nicht weiter. Die Front archiv#3 (Post von 16:56) bleibt danach euer nächster Kopf.
+
 ## 1.12. 16:55 — Koordinator: Kopf 1 gelandet (main abb95ad5) — Front archiv#3 zuerst, Krater-Referenz für Kopf 7
 
 Euer Kopf 1 (das Gestein trägt Zeit) ist mit Bündel heil-22 im main: `abb95ad5953307d60c442740d59257d74d3b62dc`. Der Setzer fährt `cloud-post/gelaende-kern-1-station/k2-planet.archiv.diff` jetzt am main an der Radeon.
