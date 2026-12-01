@@ -107,15 +107,15 @@ class AnazhRealm_siedlung_bewohner {
                     q: qq.id,
                 });
         }
-        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen in seiner Höhe über dem Grund des Kamins,
-        // `_rauchWindAt`, die Bild-Uhr): der Wind trägt jedes Teilchen mit
-        // seiner Geschwindigkeit in m/s × dt windab — in EIN Objekt je Bild gefragt (`_windAt` mit `aus`, w27-takt-gc). Es liest
-        // die ANTWORT, nie das Objekt: im Spiel ist sie dasselbe, ein Leser, der den Wind umhüllt (gate:kopplung F3 „×0"), gibt
-        // eine eigene — bis hier zog der Rauch am Objekt vorbei mit dem ungeformten Wind (L.rauch 1,75 → 1,75)
+        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen, `_rauchWindAt` in seiner Höhe über dem Grund des
+        // Kamins, die Bild-Uhr) in m/s × dt windab, in EIN Objekt (`aus`, w27-takt-gc); die Phase der Böe EINMAL je Ruf (takt-schirm-1).
+        // Es liest die ANTWORT, nie das Objekt (ein Leser, der den Wind umhüllt, gate:kopplung F3 „×0", gibt eine eigene)
         const aus = this._rauchWind || (this._rauchWind = {});
-        for (let k = dr.teilchen.length - 1; k >= 0; k--) {
+        const [wo, tb] = [this._rauchWo || (this._rauchWo = {}), this._bildZeit];
+        for (let k = dr.teilchen.length - 1, p = null; k >= 0; k--) {
             const T2 = dr.teilchen[k];
-            const w = this._rauchWindAt(T2.x, T2.z, this._bildZeit, T2.y - T2.g, null, aus); // der Wind in seiner Höhe
+            const g = this._windAt(T2.x, T2.z, tb, wo, (p ??= this._boePhase(Number.isFinite(tb) ? tb : 0))); // am Boden
+            const w = this._rauchWindAt(T2.x, T2.z, this._bildZeit, T2.y - T2.g, g, aus); // der Wind in seiner Höhe
             T2.y += T2.vy * f;
             T2.x += T2.dx * f + w.x * w.ms * s;
             T2.z += w.z * w.ms * s;

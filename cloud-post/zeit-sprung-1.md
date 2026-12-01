@@ -26,6 +26,38 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC · 
 - Linse: der Median der Streuung aus `rang` (keine zweite Rang-Rechnung); T6 misst die Bauten vor ihrer Technik am Ort OFFEN (24: stahlbau 7, stahlbeton 17 an Orten von 1950, Saaten 2 · 3 · 10 · 16), die Mutante „der Bau ohne Baujahr“ fällt mit dem Stand je Baujahr.
 - TECHNIK.graph 157 Techniken · 7 Pfade unverändert; die 11 Pfade (CHAT-Sektoren, Linse T7) liegen auf WIP d77b96fbef73da3183c90f3caf922359978ba130 für den nächsten Kopf.
 
+## Kopf 3 (auf main ff161c95) — die zwei Wände des Automaten 1.12. 14:57
+- Basis: der ganze Diff von Kopf 2 (c14ec95b..a46efcdd) drei-weg auf main ff161c95 (die Mühle aus heil-19 ohne Konflikt); Plan ohne
+  `technik` an 7 Saaten byte-gleich zu main ff161c95, GOLDEN 2 von 2, TECHNIK.graph 157 / 7.
+- Wand 1 Paket → der Dreier `cloud-post/zeit-sprung-1-bild/dreier-dorf7-1320.png` (QUELLEN.txt): Referenz gebaeude-epoche #8 Ferme
+  Saint-Gilles 1325 ↔ main (dorf 7 jahr 1320: 15 Bauten, 10 nach 1320) ↔ Kopf 3 (5 Bauten, 0 nach 1320); Prüfbühne, echter Renderer.
+  Der Weg im Container: der freie Render-Takt ruht ab dem ersten Skript (wie gate:pruefbuehne-licht), gezeichnet wird nur der Schuss —
+  sonst verliert swiftshader das Gerät (gemessen 3 Abstürze ↔ 0). Am Foto, im Spiel fehlend: die Hofform der Epoche (Langbau aus
+  Bruchstein, 2 Geschosse, Walmdach, Hof und Vieh) — das Spiel baut 1320 schmale Häuser mit 3–4 Geschossen (Messname dreier hofform).
+- Wand 2 Probe-Ruf → `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:fachwerk-contract]`; der
+  Einlass des Workflows (lokal gefahren) nimmt ihn an.
+- Lokal an Kopf 3: gate:settlement 253 ✅ · 0 ❌ (906 s) · gate:fachwerk-contract GRÜN (143 s) · gate:studio-begehen GRÜN (271 s) ·
+  gate:kreatur-leben GRÜN (45 s) · check:statik GRÜN (671 s). gate:pruefbuehne-licht ROT an S0 Himmel/Nacht — an main ff161c95
+  dieselben Zahlen (swiftshader); gate:weltbild-frost:echt verlangt die echte GPU (unter swiftshader Boot 1097 s, Hänger) — beide
+  richtet die Radeon. vor-schub 14 von 16 grün; rot an Kopf 3 UND an main ff161c95 allein mit
+  denselben Zeilen: gate:chunk-satz (AWAIT nach 314–316 s) und gate:takt T18 (53 anders nach dem Pendeln, Täter _saatGeht).
+
+## Nach Kopf 2 (Post 1.12. 13:03 und 13:45)
+- Der Richter technik#2 (main ff161c95, GTX 1060: 0 von 100) las die Station ohne Leser (`K.nicht(2, { n: 0 })`, Zweig `punkte-maschine`
+  850b37d55e909f1baa6708f4bbb0809cc8e18d77 unverändert seit a8fa6792). Der Stations-Kandidat ist auf 850b37d5 umgesetzt (`liste` ohne und
+  mit ihm: Fehler 2, 36,5 s); er liest das Gesetz beim Namen — Vorhersage 157 Techniken · 7 Pfade · 50 Pfadfolgen → GRÜN.
+- Der Dreier (Referenzfoto ↔ Spiel vorher ↔ Spiel nachher) ist in diesem Container nicht schießbar: der Welt-Blick des Repos
+  (`node scripts/diag-blick.cjs`, swiftshader) verliert nach 601 s das WebGPU-Gerät („Device Lost“), ebenso die Sonde mit Same 7 in vier
+  Jahren — das Bild kommt vom Gerät (GPU-Probe), Messname `dreier welt`.
+- Offen als nächstes Buch: die Technik als DING in der Welt (Werkzeug, Maschine, Bau, Verfahren je Technik, Funktion von Jahr und
+  Saat) — heute trägt die Welt die Technik nur als Stand des Plans und als Bauweise der Häuser (8 Techniken im Bild), Messname `technik.S3 dinge`.
+- Täter-Zahl des Buchs (node, Kopf a46efcdd): **9 von 157 Techniken** zeigen auf ein Ding der Welt — alle über das Haus (`kulturTechnik`
+  der 32 Kulturen: zimmerei, kalkmoertel, ziegelei, lehmbau, stahlbeton, stahlbau, kupfer; `TECHNIK.rolle`: eisen → schmiede, stahl → halle).
+  Die Welt baut schon 199 Dinge in 18 Arten (174 `PRESETS` = spec/asset-contract/v1/golden/recipes.json, dazu 25 Pflanzen und Steine) —
+  ungebunden an eine Technik: das Fahrzeug (8 Rezepte, die Epoche 0–5 von schlitten −5000 bis zukunft 2150, `vehicle-core.js:5962`), die
+  Schmiede (23 Waffen und Werkzeuge), die Werkstatt-Stationen (esse, webstuhl, drehbank … `stamm/bau-vorlagen.js:1415`), die Ausstattung
+  (brunnen, laterne …). Der Schnitt gehört an EINE Quelle: je Technik ihr Ding als Rezept eines Studios (Art + Rezept), nie ein neues Asset.
+
 ## Ehrlich offen (Grund · Messname)
 - **Der Stand je Baujahr** (T6): 24 Bauten an Orten von 1950 tragen eine Technik, die am Ort erst nach ihrem Baujahr ankam. Grund: solange der Ort ohne Jahr die Gegenwart trägt (GOLDEN), bricht der Stand je Baujahr die Stetigkeit des Wachstums (W1 0,57); er fällt erst, wenn der Ort ohne Jahr ebenfalls je Baujahr baut — ein Vertrags-Akt am Golden mit Los-Versatz, nicht in diesem Kopf. Messname `T6 baujahr`.
 - **WW1** (gate:settlement Teil WW): an main ROT (Tracht „tshirt“ am Ort von 1320, der Ort von 1935 „markt“ ohne Turm — `stamm/siedlung-bewohner.js`, das diese Bahn nur liest); am Kopf zusätzlich „weiler“ statt „dorf“ für 1320: der Ort ist am Jahr geschnitten (5 Häuser seit der Gründung), nicht mehr am Ende der Spanne (1412). Same 7 trägt keinen Kalk → in 1935 Gründerzeit, nie Moderne (`epocheImJahr(1935, 7)`).

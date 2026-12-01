@@ -1,5 +1,5 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
-index 9792885..7e0444b 100644
+index 9792885d4..7e0444bee 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
 @@ -35,6 +35,46 @@ const TECHNIK_AN = async (r, T, a, mit) => {
@@ -119,7 +119,7 @@ index 9792885..7e0444b 100644
          },
      }),
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-zeit.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-zeit.js
-index 34261ff..6b79db4 100644
+index bdfc50ff2..869f4f4a0 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-mensch-zeit.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-zeit.js
 @@ -30,7 +30,7 @@ module.exports = (F) => [

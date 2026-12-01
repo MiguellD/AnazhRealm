@@ -4025,7 +4025,8 @@ hauptLauf(async () => {
             // trees-Schicht), dazu jedes Stück ihrer Ausstattung (die Bauplan-Zeilen der Tafel `ORT_AUSSTATTUNG`: Stand, Grab,
             // Schild): das Band wandert mit dem Gesetz. Liegt Wasser am Ort, legt sie den Anleger — Steg und Boot, die Werke, die
             // das Gesetz des Anlegers nennt (`AnazhRealm.ANLEGER`, fahrzeug-gattung), nie eine Liste der Linse.
-            const stueckTyp = new Set([...Object.values(AnazhRealm.ORT_AUSSTATTUNG).map((Z) => Z.bauplan).filter(Boolean)]);
+            // (eine Zeile mit mehreren Bauplänen nennt sie in `bauplaene`: die Mühlen, je Form des Gesetzes einer)
+            const stueckTyp = new Set(Object.values(AnazhRealm.ORT_AUSSTATTUNG).flatMap((Z) => [Z.bauplan, ...(Z.bauplaene || [])]).filter(Boolean)); // prettier-ignore
             const anleger = AnazhRealm.ANLEGER ? [AnazhRealm.ANLEGER.steg, AnazhRealm.ANLEGER.boot] : [];
             res.c.allHaus = st.architectures
                 .slice(archBefore)
