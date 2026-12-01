@@ -54,8 +54,8 @@
 //                                                           `kreis` geht eine Runde in [sek] Spiel-s und zählt die Tiere im Bild (`KREIS`, tiere.K5)
 //   node scripts/werkbank.cjs lauf --buehne herde [--art wolf] [--kontakt] [--ordner d] DIE BÜHNE DER HERDE (Probe herde-bild): Kamera H
 //                                                           40 m quer, stehen → äsen → ziehen → flucht, S1–S5; `--kontakt` der Bogen 4 × 3
-//   node scripts/werkbank.cjs latenz [--proben 50] [--sicht ego,third] [--verb gehen,wechsel,springen,einsteigen,hieb] [--json datei] | --selbsttest | --verzugprobe
-//                                                           DIE LATENZ (leib.K1): Taste → erstes Bild mit bewegtem Leib, je Sicht × Verb, ROT über 50 ms
+//   node scripts/werkbank.cjs latenz [--proben 50] [--sicht ego,third] [--verb gehen,wechsel,springen,einsteigen,hieb,graben] [--ort o --eigen] [--json datei] | --selbsttest | --verzugprobe
+//                                                           DIE LATENZ (leib.K1): Taste → erstes Bild mit bewegtem Leib, je Sicht × Verb, ROT über 50 ms; graben: Klick → erstes Bild mit der Grube, Treffer ≤ 1 Zelle (hand S1)
 //   node scripts/werkbank.cjs bedienung [--runden 3]       DIE BEDIENUNG (spielgang.K3): HUD-Deckung im Bild des Spielers, INP über HUD und Menü
 //   node scripts/werkbank.cjs bedienung --staffel 2        K3#2: jeder sichtbare Text von HUD und Menü ≥ 16 px und in seinem Kasten,
 //                                                           die Belegung frei (der Knopf „vor“, KeyO durch den Reload, der Leib
@@ -2307,7 +2307,7 @@ async function starte() {
                 if (req.url === "/stufen") return send(await SP.stufenRoute(page, b));
                 if (req.url === "/latenz") {
                     const cdp = await page.target().createCDPSession(), proben = {}, vp = page.viewport();
-                    const taste = { gehen: ["KeyW", "w", 87], wechsel: ["KeyV", "v", 86], springen: ["Space", " ", 32], einsteigen: ["KeyE", "e", 69] }; // hieb klickt
+                    const taste = { gehen: ["KeyW", "w", 87], wechsel: ["KeyV", "v", 86], springen: ["Space", " ", 32], einsteigen: ["KeyE", "e", 69] }; // hieb und graben klicken
                     const tu = (verb, type, [code, key, vk] = taste[verb] || []) =>
                         code
                             ? cdp.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk })
@@ -2321,14 +2321,14 @@ async function starte() {
                                 const reihe = (proben[`${sicht}/${verb}`] = []);
                                 for (let i = 0; i < +b.proben; i++) {
                                     const s = sicht === "ego" ? "first" : "third";
-                                    if (!taste[verb] && verb !== "hieb") throw new Error(`latenz: kein Verb ${verb}`);
+                                    if (!taste[verb] && verb !== "hieb" && verb !== "graben") throw new Error(`latenz: kein Verb ${verb}`);
                                     if (!(await page.evaluate((s, z, v) => __latenz.bereit(s, z, v), s, verb !== "wechsel", verb))) {
                                         reihe.push({ unruhe: true });
                                         if (reihe.filter((p) => p.unruhe).length < 3) continue;
                                         throw new Error(`latenz ${sicht}/${verb}: keine Ruhe (8 stille in 240 Bildern) — der Leib steht nicht`);
                                     }
                                     await tu(verb, "keyDown");
-                                    if (verb === "hieb") await tu(verb, "keyUp"); // gehalten mahlte der Hieb nach
+                                    if (!taste[verb]) await tu(verb, "keyUp"); // gehalten mahlte der Hieb nach, das Graben grübe weiter
                                     reihe.push(await page.evaluate(() => __latenz.treffer()));
                                     await tu(verb, "keyUp");
                                 }
@@ -4704,8 +4704,16 @@ hauptLauf(async () => {
         // die Verzug-Probe (in der Welt): 3 Bilder Verzug im Eingabe-Pfad sind ROT und heben den Median um mindestens 2 Bilder
         const reihe = { proben: opt("--proben", 50), sichten: opt("--sicht", "ego,third"), verben: opt("--verb", "gehen,wechsel") };
         const selbst = hat("verzugprobe"), klein = { proben: 12, sichten: "ego", verben: "gehen" };
-        o = await rufe("/latenz", selbst ? klein : reihe);
-        const mit = selbst && (await rufe("/latenz", Object.assign({ verzug: 3 }, klein)));
+        // `--eigen --ort o` (gate:hand-wirkung:echt): eine eigene Welt frisch am Messort, wie die Station (erleben.spieler.hand S1)
+        const halt = await eigeneWelt(opt("--ort") ? ["--ort", opt("--ort")] : []);
+        let mit;
+        try {
+            if (opt("--ort")) await umstellen({ ort: opt("--ort"), sicht: "ego" });
+            o = await rufe("/latenz", selbst ? klein : reihe);
+            mit = selbst && (await rufe("/latenz", Object.assign({ verzug: 3 }, klein)));
+        } finally {
+            if (halt) await halt();
+        }
         if (opt("--json")) jsonSchreiben(opt("--json"), selbst ? { ohne: o, mit } : o);
         for (const x of [o, mit].filter(Boolean)) {
             for (const [n, e] of Object.entries(x.reihen || {})) console.log(n, JSON.stringify(e));

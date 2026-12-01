@@ -1,0 +1,29 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-erleben.js b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+index 02f576c..d10d178 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-erleben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+@@ -330,10 +330,22 @@ const LANDMARKE_AN = async (r, T, a) => {
+                 const S = z.stoffe.length;
+                 const paare = z.werkzeuge * S;
+                 const paarText = z.werkzeuge + " Werkzeuge der Hand (die leere Hand + " + z.halt + " Baupläne „hold“, stamm/kampf.js:1843; geprüft " + z.geprueft + " von " + z.bauplaene + ") × " + S + " Stoffe des Bodens (" + z.stoffe.join(", ") + ") = " + paare + " Paare";
+-                // S1 · setzen und brechen: die Tasten trägt die Welt, den Leser der Wirkung nicht
++                // S1 · Eingabe → erstes Bild mit Wirkung am Stoff: der Klick der leeren Hand (CDP, der Zeiger gefangen) auf den Boden der
++                // Wiese, das Verb des Spiels graben (`tryMouseBreak`) — die Latenz-Linse (`/latenz`, Verb `graben`, scripts/lib/haenger-linse.cjs
++                // `latenzAn`) misst vom Zeitstempel des Ereignisses bis zum präsentierten Bild, in dem der GEZEICHNETE Boden auf dem Strahl des
++                // Fadenkreuzes ≥ 1 cm steht (das Netz der Chunks, das der Satz in diesem Bild hochlädt); der Treffer ist die Mitte des Edits
++                // gegen den gezeichneten Punkt unter dem Fadenkreuz vor dem Klick, in Zellen des Felds (`_voxelChunkConfig().step`)
+                 await L.je(1, async () => {
+                     if (!(z.brechen && z.setzen)) throw new Error("die Tasten-Tafel trägt brechen " + z.brechen + " · setzen " + z.setzen + " (stamm/werkstatt-bauen.js:3634)");
+-                    L.leser(1, "Eingabe → erstes Bild mit Wirkung: die Latenz-Linse (scripts/werkbank.cjs:2306 `/latenz` → scripts/lib/haenger-linse.cjs:1176 `latenzAn`) kennt kein Verb setzen und misst an Kamera, Leib und Hand, nie die Wirkung am Stoff; Trefferpunkt ↔ Zielpunkt: kein Leser, der die Zelle des Edits gegen das Ziel des Fadenkreuzes hält (stamm/kampf.js:2242 `tryMouseBreak`, :2598 `tryMousePlace`) — die Welt trägt die Wirkung, der Leser ist ein Stations-Kandidat");
++                    const n = Math.max(5, Math.min(20, Math.floor((L.rest() - 10) / 1.5)));
++                    const o = await L.wb("/latenz", { proben: n, sichten: "ego", verben: "graben" }, Math.max(10, L.rest() - 3));
++                    const e = o.reihen && o.reihen["ego/graben"];
++                    if (!e) throw new Error("die Latenz-Linse lieferte keine Reihe ego/graben: " + (o.fehler || JSON.stringify(o.rot)));
++                    L.zeile("hand S1 graben " + JSON.stringify(e) + " — " + o.urteil + " " + (o.rot || []).join(" · "));
++                    L.gemessen(1, { wirkung_p95_ms: e.fehlt ? null : e.p95, treffer_zellen: e.treffer }, {
++                        welt: { wirkungen: e.n },
++                        taeter: "Klick → Grube im Bild p50 " + e.p50 + " / p95 " + e.p95 + " ms (" + e.n + " Klicks, fehlt " + e.fehlt + ", " + e.takte + " Takte; eingabe " + e.eingabe + " · hörer " + e.hoerer + " · kette " + e.kette + " · kurve " + e.kurve + " ms), Treffer ≤ " + e.treffer + " Zellen",
++                    });
+                 });
+                 await L.je(3, async () => {
+                     if (paare < P.sprossen[3].umfang.verlangt) return L.umfang(3, paare, paarText + " — und Kraft und Winkel sind kein Parameter des Spielers");

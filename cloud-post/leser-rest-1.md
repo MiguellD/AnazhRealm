@@ -216,24 +216,56 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   Ruhe ein Bild nach dem Setzen. Schnitt (WIP 0d9a264c): der Leser wartet, bis das Pendel im Bild steht (≥ 4 Pixel, ≤ 40 Bilder, 20 s),
   sonst blind beim Namen „das Pendel erscheint nicht im Bild (40 Bilder, 20 s nach dem Setzen)“.
 
-## himmel#1 — der Täter ist das Band, nicht der Himmel (WIP, 17:55 UTC)
+## himmel#1 — das Band gelesen, der Täter ist das Streulicht der klaren Luft (WIP, 18:20 UTC; nicht in Kopf 3)
 
-- Gemessen (GL-Welt, Anlauf, Bild gegen die Himmels-Tafel des Mediums, Halbkugel 200 × 400): der klare Himmel der Tafel und der Zenit im
-  Bild sind gleich (Uhr 0,27 … 0,5: Bild ÷ Tafel im Zenit 0,99 … 1,05) — die Atmosphäre trägt das Bild. Gegen Preetham (T 2,84) liegt sie
-  −1,31 EV (Sonne 17°), −1,20 EV (31°), −0,83 EV (56°). Gegenprobe der Physik (Einfach-Streuung des Mediums, Sonne 30°, τR 0,10 + τAerosol
-  0,18 bei 550 nm, Mie g 0,7, Albedo 0,9): ≈ 1 600 cd/m², mit Mehrfach-Streuung ≈ 2 200 — das Spiel 2 162.
-- Die Quelle gelesen: Zotti, Wilkie, Purgathofer 2007 (WSCG, „A Critical Review of the Preetham Skylight Model“, Minolta LS-110 an klaren
-  Himmeln, die CIE-Himmel): Preetham liegt bei T 2,9 über 1,25 × der CIE-Leuchtdichte (Sonnen-Zenitwinkel 15–70°). Der gemessene
-  Klarhimmel ist der CIE-Normklarhimmel Typ 12 mit Darula & Kittler 2002 (eSim, Gl. 13, IDMP Bratislava). Mit Tv ≈ 2,8 (τ 0,28 ÷ 0,1006,
-  Abschätzung): 1 184 / 2 109 / 4 859 cd/m² gegen das Spiel 1 402 / 2 162 / 4 952 → +0,24 / +0,04 / +0,03 EV, im Band ±0,3.
-- Und der Leser selbst: der Median 5 × 5 der Bildmitte las einmal die Wolke im Zenit (Mittag 20 536 gegen den klaren Himmel 13 172 cd/m²,
-  +0,64 EV) — die Wolke im klaren Wetter (`HIMMEL_GESETZ.dens` 0,54 bei Deckung 0) ist Wetter, nicht der Klarhimmel.
-- Schnitt (scripts/lib/licht-linsen.cjs `klarHimmel`, die Seite `__klarHimmel`): das Band Darula & Kittler statt Preetham (EINE Quelle,
-  Preetham fällt), Tv aus dem Durchlass der Sonne des Spiels (`_atmoSonne`), der Zenit als Median im Kegel 20° (je Probe durch den
-  CIE-Klarhimmel auf den Zenit gebracht). Selbsttest licht 108/108 (Mutant „die Mitte allein“ unter der Wolke +1,58 EV → ROT).
-  Die Tag-Achse ganz läuft in der GL-Welt nicht durch (4 Uhren, 1 775 s: „DIE WELT STEHT NICHT nach 2861 Takten“, Spiegel offen) — der
-  Richter des Lesers ist gate:tag-achse:echt an der GPU.
+- Das Band (die Quelle gelesen): Zotti, Wilkie, Purgathofer 2007 (WSCG, „A Critical Review of the Preetham Skylight Model“, Minolta LS-110
+  an klaren Himmeln, die CIE-Himmel) messen Preetham ZU HELL — bei T 2,9 über 1,25 × der CIE-Leuchtdichte (Sonnen-Zenitwinkel 15–70°).
+  Der gemessene Klarhimmel ist der CIE-Normklarhimmel Typ 12 mit der Zenit-Leuchtdichte nach Darula & Kittler 2002 (eSim, Gl. 13, Tafel 2,
+  IDMP Bratislava). Das „−0,57 … −1,49 EV“ gegen Preetham war das Band, nicht der Himmel.
+- Der Leser (scripts/lib/licht-linsen.cjs `klarHimmel`, die Seite `__klarHimmel`, WIP): das Band Darula & Kittler statt Preetham (Preetham
+  fällt), Tv aus dem Durchlass der Sonne des Spiels (`_atmoSonne`, Rec.-709-Y: Tv 2,51 … 2,57), der Zenit als dichtester Haufen (±0,07 EV)
+  der Proben im Kegel 20° um den Zenit, je Probe durch die CIE-Gestalt auf den Zenit gebracht. Die Gestalt trägt: im Kegel liest die klare
+  Luft ±3 % um ihren Zenit (Sonne 17°); der Haufen findet aus dem Bild allein 1 429 gegen die Himmels-Tafel 1 434 cd/m² (17°) und 5 194
+  gegen 5 168 (56°) — die Mitte las 1 788 / 6 552, der Median 1 469 / 5 988 (die Wolke des klaren Wetters, `HIMMEL_GESETZ.dens` 0,54 bei
+  Deckung 0). Selbsttest licht 110/110 (Mutanten „die Mitte allein“ +1,58 EV und „der Median“ unter Schleier +0,35 EV → ROT).
+- Die Zahl (GL-Welt, Anlauf, die klare Luft gegen Darula & Kittler beim Tv des Spiels): Sonne 11,4° +0,49 EV · 13,7° +0,46 · 17,1° +0,39 ·
+  23,9° +0,28 · 30,7° +0,16 · 48,8° +0,09 · 55,8° +0,15 → himmel_ev_abw 0,49, ROT über ±0,3 an jeder Sonne unter ≈ 24°. Ein zweites
+  gemessenes Band sagt dasselbe: IES RP-21 (Klarhimmel Dv = 0,8 + 15,5 · sin^0,5 α klx) 9,2 klx (17°) und 14,9 klx (Mittag) gegen die Luft
+  des Spiels 11,0 / 20,6 klx (+0,26 / +0,47 EV, Wartezimmer 12:22). Der Anteil des Himmels am Licht Dv ÷ Ev: das Spiel 0,28 (17°) und 0,19
+  (Mittag), der CIE-Typ 12 bei Tv 2,5 0,10 (Darula & Kittler Tafel 3).
+- Offen beim Namen: das Streulicht der klaren Luft (foundry-core.js `ATMO_GESETZ`: Dunst aus `sichtKlarM` 20 km → τ Aerosol 0,18 bei 550 nm,
+  `mieAlbedo` 0,9, `mieG` 0,7; welt-licht.js die Tafeln, Mehrfachstreuung Ψ_ms mit der Erde `ATMO_ERDE`) — welcher Term den Himmel bei
+  gleichem Tv doppelt so hell streut, ist nicht gemessen; die Tag-Achse ganz läuft in der GL-Welt nicht durch (4 Uhren, 1 775 s: „DIE WELT
+  STEHT NICHT nach 2861 Takten“, Spiegel offen) — der Richter des Lesers ist gate:tag-achse:echt an der GPU.
+
+## Probe 5df6f682 (GTX 1050, 19:27 MEZ) — das erste Pendel beim Namen, die Wurzel (WIP, 18:45 UTC)
+
+- gate:fall-bild:echt ROT allein am ersten Pendel der Sitzung (g −1,62: 0 von 40 Bildern) — die neun anderen Versuche GRÜN: Fall
+  −4,36 … −4,18 %, Wurf −3,79 … −2,50 % (3,05 … 3,07 m/s im Bild), Pendel +0,26 / +0,31 / +0,28 %. bild:wiese@0.5 GRÜN · gate:webgl-probe GRÜN.
+- Täter (die Quelle gelesen): das erste Pendel münzt seine Instanz-Gruppe neu, und der Satz der Bauten legt sie ohne Deckel in Raten —
+  je Bild (`_loopRender` → `_tickChunkSatz` → `_tickBauSatz()`) außerhalb des Takts EIN Stück von `BAU_SATZ_STUECK` 2 048 Ecken
+  (siedlung-satz.js `_bauSatzRaten`: „mindestens EINES“). Die Warte-Schleife des Warm-ups (40 Bilder) maß die Raten, nicht das Pendel;
+  jedes folgende Pendel fand seine Gruppe im Satz (Radeon e53b3c8b und GTX 5df6f682 gleich). In der GL-Welt zeichnet kein Satz — dort las
+  das erste Pendel sofort.
+- Schnitt: vor jedem Schuss des Warm-ups legt die Linse den Satz auf die Wahrheit seiner Gruppen (`r._tickBauSatz(Infinity)`, der Weg,
+  den der Kern für Linsen nennt); die Zeile trägt „im Bild ab Bild n“. Selbsttest licht 110/110. Der Richter ist die nächste Probe.
+
+## hand#1 — der Leser der Wirkung am Stoff (WIP, 18:45 UTC)
+
+- Die Linse (scripts/lib/haenger-linse.cjs `latenzAn`, Verb `graben`): der Klick der leeren Hand (CDP, `event.timeStamp`) auf den Boden
+  0,3 rad unter dem Horizont (≈ 7 m vor dem Leib, die Grube r 3,5 m reicht nie unter ihn; je Probe 0,55 rad weiter gedreht); Ende das
+  präsentierte Bild, in dem der GEZEICHNETE Boden auf dem festen Strahl des Fadenkreuzes ≥ 1 cm steht (das Netz der Chunks, das der Satz
+  hochlädt — nie das Dichtefeld, das sofort gilt). Treffer: die Mitte des neuen Edits gegen den gezeichneten Punkt unter dem Fadenkreuz vor
+  dem Klick, in Zellen (`step` 1,8 m). Der Halt der Messung weicht nur für den einen Klick. Urteil `latenzUrteil`: p95 ≤ 50 ms, Treffer
+  ≤ 1 Zelle, jeder Klick ein `graben`, sonst ROT beim Namen. Selbsttest latenz GRÜN (Mutanten: Treffer 2,4 Zellen → ROT, kein Edit → ROT,
+  Verb pfluecken → ROT).
+- Mechanik in der GL-Welt (Werkbank, `tryMouseBreak` unter gehobenem Halt): der Strahl auf dem Netz trifft den Feld-Treffer auf den
+  Millimeter (6,904 m); die Grube steht im Netz schon im Klick-Hörer (`_editGestaltVorlaeufig`: 6,904 → 10,979 m), der Neubau aus dem
+  Faden ein Bild später (10,551 m); Edit-Mitte = Ziel (0,00 Zellen).
+- Messplatz: `gate:hand-wirkung:echt` (werkbank latenz --verb graben --ort wiese --eigen, 20 Klicks) — der Richter ist die GPU-Probe.
+  Stations-Kandidat hand S1 (`cloud-post/leser-rest-1-station/kandidat-hand.diff`, Station k2-erleben.js Blob 02f576cf im Zweig
+  `punkte-maschine`): S1 ruft `/latenz` mit dem Verb graben und liest `wirkung_p95_ms` und `treffer_zellen`.
 
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL, das Pendel wartet auf die Probe der GPU); himmel#1 Kopf 4 im Bau (der Klarhimmel nach Darula & Kittler, im GL-Anlauf +0,03 … +0,24 EV); hand#1 offen · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Probe 5df6f682 ROT allein am ersten Pendel: die Raten des Satzes, geschnitten; die nächste Probe richtet); himmel#1 ROT beim Namen (gegen den gemessenen Klarhimmel +0,49 EV bei Sonne 11°, das Streulicht der klaren Luft); hand#1 der Leser gebaut, die GPU richtet · Station nicht gefahren (Cloud ohne WebGPU-Adapter).

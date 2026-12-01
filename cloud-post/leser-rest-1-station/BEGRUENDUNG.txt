@@ -13,7 +13,7 @@ DIE ZEILEN UND IHR GRUND
 1. himmel S1 (bisher `L.leser(1, …)`): GEMESSEN aus demselben Lauf der Tag-Achse wie S2 (`kurveLauf`, einmal je Station: Mess-Wiese, Ego,
    24 Uhren stündlich). Das Spiel trägt jetzt je Uhr mit Sonne 10–60° den Zenit in cd/m² (`photometer`: Pixel → Tonkurve zurück → ÷ k ×
    EINHEIT_LX, Blick senkrecht, Bloom aus; je 6. Pixel im Kegel 20° um den Zenit, jede Probe durch die relative Leuchtdichte des
-   CIE-Klarhimmels auf den Zenit gebracht, der Median — eine Wolke im Kegel trägt das Maß nicht) und den Trübungsfaktor der Leuchtdichte Tv
+   CIE-Klarhimmels auf den Zenit gebracht, der dichteste Haufen ±0,07 EV — eine Wolke im Kegel trägt das Maß nicht) und den Trübungsfaktor der Leuchtdichte Tv
    aus dem Durchlass der Sonne des Spiels (`_atmoSonne`; Tv = −ln τv ÷ (av m), Kasten & Young 1989, av = 1 ÷ (9,9 + 0,043 m)).
    himmel_ev_abw = max |log2(Zenit ÷ Klarhimmel)| über diese Uhren; der Klarhimmel ist der gemessene CIE-Normklarhimmel (CIE S 011/E:2003
    Typ 12) mit der Zenit-Leuchtdichte nach Darula & Kittler 2002 (eSim, Gl. 13, Tafel 2, IDMP Bratislava): Lz = (1,036 Tv + 0,71) sin γs
@@ -36,9 +36,11 @@ Bild 1,76 % gegen ADF 1,74 % (+1,4 %), haus_russisch@-744,-944 Bild 7,03 % gegen
 Vorprüf-Kopf 2 (E außen aus der EINEN Quelle `_waagrechtIrradianz`, Richtlicht 0): haus_norwegisch@-699,-918 #0 Bild 3,93 % gegen ADF 3,88 %,
 #1 2,33 % gegen 2,48 % → tlq_abw_pct 5,9 GRÜN in 74 s (der Dach-Pool des Dorfs wählte nach dem Umstellen andere Räume).
 Vorher (der Leser mit Takt der Seite und dem Fuß der Hülle) las dieselbe Probe 3 Räume als den Blick des Spielers (5 376 lx, +262 … +409 %):
-der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — die Tag-Achse am Dorf, Uhr 0,33 (273 s): Sonne 30,73°,
-T 2,84, Zenit im Bild 3 354 cd/m² gegen den Klarhimmel 4 967 cd/m² → himmel_ev_abw 0,57 (Soll ≤ 0,3) ROT beim Täter: der Himmel des Bilds
-ist im Zenit 0,57 EV dunkler als der gemessene klare Himmel gleicher Trübung. Die Eichung (GTX 1060, Probe 15808f2d): im Streifblick +0,16 EV
+der Takt stellte die Kamera zurück, der Fuß lag 5 m unter dem Boden. himmel#1 — der Zenit der klaren Luft (GL-Welt, Anlauf) gegen
+Darula & Kittler beim Tv des Spiels (2,51 … 2,57): Sonne 11,4° +0,49 EV · 17,1° +0,39 · 23,9° +0,28 · 30,7° +0,16 · 48,8° +0,09 ·
+55,8° +0,15 → himmel_ev_abw 0,49 (Soll ≤ 0,3) ROT beim Täter: die klare Luft des Spiels streut bei tiefer Sonne zu hell (IES RP-21 sagt
+dasselbe: +0,26 EV bei 17°). Das frühere „−0,57 EV“ (3 354 gegen 4 967 cd/m²) maß gegen Preetham — das Band war falsch, nicht der Himmel.
+Die Eichung (GTX 1060, Probe 15808f2d): im Streifblick +0,16 EV
 (113 259 gegen 101 081 lx) — Glanz des Himmels auf der Karte; von vorn gelesen (Vorprüf-Kopf 2) GL +0,07 EV (106 406 gegen 101 087 lx).
 
 DIE DREI WÄNDE
@@ -68,3 +70,21 @@ DIE DREI WÄNDE (kosmos)
    unter swiftshader) — die Frist der Leiter (`sek: 40`) trägt in der Cloud einen Versuch; die Schleife bricht an `L.rest() < 20` (wenigstens
    ein Versuch). Am Vor-Richter (GTX 1050) kostet die Aufnahme Millisekunden.
 3. Fächern im Kern: keiner (die Station liest die Seite des Spiels selbst).
+
+STATIONS-KANDIDAT erleben.spieler.hand#1 (S1) — `kandidat-hand.diff`, meisterkarte-quelle/punkte/stationen/k2-erleben.js im Zweig
+`punkte-maschine` 998b0e3ed77598795068f1a59649afc73ad008cc (Blob 02f576cf; der Zweig steht auf c54f301a, die Station unverändert)
+
+- S1 war `L.leser(1, "Eingabe → erstes Bild mit Wirkung: … kennt kein Verb setzen und misst an Kamera, Leib und Hand, nie die Wirkung am
+  Stoff …")`. Der Kandidat ruft die Latenz-Linse mit dem Verb `graben` (`L.wb("/latenz", { verben: "graben", sichten: "ego" })`, 5 … 20
+  Klicks nach der Frist): der Klick der leeren Hand (CDP, Zeiger gefangen) auf den Boden der Wiese, Ende das präsentierte Bild, in dem der
+  gezeichnete Boden auf dem Strahl des Fadenkreuzes ≥ 1 cm steht; `wirkung_p95_ms` = p95 der Reihe ego/graben, `treffer_zellen` = der
+  größte Abstand Edit-Mitte ↔ gezeichneter Zielpunkt in Zellen des Felds (`step`). Ohne Reihe bricht S1 beim Namen der Linse.
+- Das Verb setzen (`tryMousePlace`) liest der Kandidat nicht: die Sprosse verlangt „Eingabe → erstes Bild mit Wirkung“ und den Treffer;
+  das Graben ist die Wirkung der Hand am Stoff des Bodens (Grube r 3,5 m, `_erdbauAkt`).
+
+DIE DREI WÄNDE (hand)
+1. `node punkte.cjs liste`: nicht gefahren — der Baum der Punkte-Maschine wird nicht geholt (Zweig > 15 GiB); der Kandidat ändert nur den
+   Lauf von S1 (keine Leiter, kein Soll, kein Wortlaut), `node --check` der Station grün, `git apply --check` gegen Blob 02f576cf grün.
+2. Eine Leiter misst in ≤ 60 s: die Frist der Leiter (`sek: 60`) trägt das Zählen (≤ 4 s), dann die Klicks (je Klick 8 ruhige Bilder +
+   die Wirkung, an der GPU unter 1 s); Station nicht gefahren (kein WebGPU-Adapter in der Cloud — die Linse hängt am Present des Canvas).
+3. Fächern im Kern: keiner.

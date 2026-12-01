@@ -1367,13 +1367,20 @@ function fallAusBild(o = {}) {
                 const gelenk = new THREE.Vector3(0, 0, 0).applyMatrix4(M);
                 const ball = new THREE.Vector3(0, -z.d, 0).applyMatrix4(M);
                 spur = [0, (ball.y - py - hc) / (tn * d)];
-                // das ERSTE Pendel der Sitzung zeichnet erst, wenn die Pipeline seines Stoffs steht (die Übersetzung läuft neben dem
-                // Bild; Radeon e53b3c8b: der erste Versuch 0 Bilder mit dem Pendel, die folgenden alle) — der Leser wartet, bis es im
-                // Bild steht (höchstens 40 Bilder, 20 s), und nimmt dieses Bild als das der Ruhe
+                // DAS ERSTE PENDEL DER SITZUNG münzt seine Instanz-Gruppe neu, und der Satz der Bauten legt sie ohne Deckel in Raten:
+                // je Bild (`_loopRender` → `_tickBauSatz`) außerhalb des Takts ein Stück (Radeon e53b3c8b und GTX 1050 5df6f682: der
+                // erste Pendel-Versuch 0 von 40 Bildern mit dem Pendel, jeder folgende im ersten Bild — seine Gruppe stand). Vor jedem
+                // Schuss legt die Linse den Satz auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js `_tickBauSatz`: die
+                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder, 20 s),
+                // und nimmt dieses Bild als das der Ruhe
                 let ruhe = { best: null };
-                for (let n = 0, t0 = performance.now(); n < 40 && performance.now() - t0 < 20000 && !(ruhe.best && ruhe.best.n >= 4); n++)
+                let n = 0;
+                for (const t0 = performance.now(); n < 40 && performance.now() - t0 < 20000 && !(ruhe.best && ruhe.best.n >= 4); n++) {
+                    r._tickBauSatz(Infinity);
                     ruhe = ortImBild(await schuss(), leer, spur);
-                if (!ruhe.best) return Object.assign(aus, { fehler: "das Pendel erscheint nicht im Bild (40 Bilder, 20 s nach dem Setzen)" });
+                }
+                aus.bisBild = n; // die Bilder bis zum ersten mit dem Pendel (1: es stand im ersten)
+                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder, 20 s nach dem Setzen)` });
                 spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
                 // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
@@ -1532,7 +1539,7 @@ function fallUrteil(versuche) {
         if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
         // der Wurf: das Tempo quer zum Blick aus dem Bild (z = a + v t), zur Auskunft
         const wurf = pendel
-            ? `, Ausschlag ${pa.ausschlag.toFixed(2)} rad, Rest ${pa.rms.toFixed(4)} rad`
+            ? `, Ausschlag ${pa.ausschlag.toFixed(2)} rad, Rest ${pa.rms.toFixed(4)} rad, im Bild ab Bild ${v.bisBild}`
             : v.vz
               ? `, Wurf ${fallAusgleich(P, "z")[1].toFixed(2)} m/s im Bild`
               : "";
@@ -1641,8 +1648,9 @@ function photometerSelbsttest() {
 //   trueb(tau, h)           Tv aus dem Durchlass der Sonne τv = Pv ÷ Ev (Gl. 14–17: −ln τv ÷ (av m), m Kasten & Young 1989,
 //                           av = 1 ÷ (9,9 + 0,043 m))
 //   zenitAusFeld(proben, sonne)  der Zenit aus dem Feld: je Probe [dir, L] (L in cd/m², NaN = Bild-Weiß) im Kegel um den Zenit
-//                           durch `relativ` auf den Zenit gebracht, der Median — eine Wolke im Kegel fällt aus dem Median, statt
-//                           als Mitte das Maß zu tragen; `wolke` der Anteil der Proben über ±0,3 EV vom Median
+//                           durch `relativ` auf den Zenit gebracht, der dichteste Haufen (±0,07 EV, sein Mittel im Logarithmus) —
+//                           der klare Himmel ist EINE Leuchtdichte, die Wolke streut; der Median trug Schleier und Rand der Wolke mit
+//                           (GL, Sonne 56°: Median 5 988, Haufen 5 194, die Himmels-Tafel 5 168 cd/m²); `wolke` der Anteil über ±0,3 EV
 function klarHimmel() {
     const K = { A1: 1.036, A2: 0.71, C: 4.43, D: 0.74, a: -1, b: -0.32, c: 10, d: -3, e: 0.45 };
     const rad = Math.PI / 180;
@@ -1662,19 +1670,26 @@ function klarHimmel() {
         return -Math.log(tau) / (m / (9.9 + 0.043 * m));
     };
     const zenitAusFeld = (proben, sonne) => {
-        const z = proben.filter((p) => p[1] === p[1] && p[1] > 0).map((p) => p[1] / relativ(p[0], sonne));
-        z.sort((a, b) => a - b);
+        const z = proben.filter((p) => p[1] === p[1] && p[1] > 0).map((p) => Math.log2(p[1] / relativ(p[0], sonne)));
         if (!z.length) return { cd: NaN, wolke: NaN, n: 0, weiss: proben.length };
-        const cd = z.length % 2 ? z[z.length >> 1] : (z[z.length / 2 - 1] + z[z.length / 2]) / 2;
-        return { cd, wolke: z.filter((x) => Math.abs(Math.log2(x / cd)) > 0.3).length / z.length, n: z.length, weiss: proben.length - z.length };
+        // der dichteste Haufen (±0,07 EV): der klare Himmel ist EINE Leuchtdichte, die Wolke streut über viele
+        let best = [0, 0];
+        for (const a of z) {
+            const n = z.filter((b) => Math.abs(b - a) < 0.07).length;
+            if (n > best[0]) best = [n, a];
+        }
+        const haufen = z.filter((b) => Math.abs(b - best[1]) < 0.07);
+        const cd = 2 ** (haufen.reduce((s, x) => s + x, 0) / haufen.length);
+        return { cd, wolke: z.filter((x) => Math.abs(x - Math.log2(cd)) > 0.3).length / z.length, haufen: haufen.length / z.length, n: z.length, weiss: proben.length - z.length };
     };
     return { zenitCd, relativ, trueb, zenitAusFeld };
 }
 const KLAR = klarHimmel();
 const klarZenitCd = KLAR.zenitCd;
 // der Selbsttest des Klarhimmels (rein): das Band an seiner Quelle (Darula & Kittler 2002 Tafel 3: Typ 12 bei Tv 2,5 trägt A 3,30),
-// der Zenit aus dem Feld eines Klarhimmels genau, unter einer Wolke über der Mitte (30 % des Kegels × 3) GRÜN im Median — der
-// Mutant „die Mitte allein“ (der Leser bis hier) liest die Wolke +1,58 EV → ROT; Tv hin und zurück; ein Feld aus Bild-Weiß ist blind
+// der Zenit aus dem Feld eines Klarhimmels genau, unter einer Wolke über der Mitte (30 % des Kegels × 3) GRÜN, unter Schleier und Wolke
+// (40 % Schleier × 1,2 … 1,5, 20 % Wolke × 3) GRÜN im Haufen — die Mutanten „die Mitte allein“ (+1,58 EV) und „der Median“ (+0,3x EV,
+// der Leser vor dem Haufen) → ROT; Tv hin und zurück; ein Feld aus Bild-Weiß ist blind
 function klarHimmelSelbsttest() {
     const K = klarHimmel();
     const rad = Math.PI / 180;
@@ -1682,16 +1697,24 @@ function klarHimmelSelbsttest() {
     const kegel = [];
     for (let a = 0; a <= 20; a += 2.5)
         for (let p = 0; p < 360; p += a ? 30 : 360) kegel.push({ x: Math.sin(a * rad) * Math.cos(p * rad), y: Math.cos(a * rad), z: Math.sin(a * rad) * Math.sin(p * rad) });
-    const feld = (Lz, wolke) => kegel.map((d, i) => [d, Lz * K.relativ(d, sonne) * (wolke && i < kegel.length * 0.3 ? 3 : 1)]);
-    const ev = (x, soll) => (Math.abs(Math.log2(x / soll)) <= 0.3 ? "GRÜN" : "ROT") + " " + Math.log2(x / soll).toFixed(2) + " EV";
-    const mitte = (f) => f[0][1]; // der Mutant: die Probe im Zenit allein
+    const n = kegel.length;
+    const wolke = (i) => (i < n * 0.3 ? 3 : 1);
+    const schleier = (i) => (i < n * 0.4 ? 1.2 + (0.3 * i) / (n * 0.4) : i < n * 0.6 ? 3 : 1);
+    const feld = (Lz, mal) => kegel.map((d, i) => [d, Lz * K.relativ(d, sonne) * mal(i)]);
+    const ev = (x, soll) => (Math.abs(Math.log2(x / soll)) <= 0.3 ? "GRÜN" : "ROT") + " " + (Math.round(Math.log2(x / soll) * 100) / 100 + 0).toFixed(2) + " EV";
+    const median = (f) => {
+        const z = f.map((p) => p[1] / K.relativ(p[0], sonne)).sort((a, b) => a - b);
+        return z[z.length >> 1];
+    };
     return [
         [(1.036 * 2.5 + 0.71).toFixed(2), "3.30"],
         [`${Math.round(K.zenitCd(2.5, 30.73))} cd/m²`, "1926 cd/m²"],
-        [ev(K.zenitAusFeld(feld(2000, false), sonne).cd, 2000), "GRÜN 0.00 EV"],
-        [ev(K.zenitAusFeld(feld(2000, true), sonne).cd, 2000), "GRÜN 0.00 EV"],
-        [ev(mitte(feld(2000, true)), 2000), "ROT 1.58 EV"],
-        [(K.zenitAusFeld(feld(2000, true), sonne).wolke >= 0.25).toString(), "true"],
+        [ev(K.zenitAusFeld(feld(2000, () => 1), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(K.zenitAusFeld(feld(2000, wolke), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(feld(2000, wolke)[0][1], 2000), "ROT 1.58 EV"],
+        [ev(K.zenitAusFeld(feld(2000, schleier), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(median(feld(2000, schleier)), 2000), /^ROT 0\.3\d EV$/],
+        [(K.zenitAusFeld(feld(2000, wolke), sonne).wolke >= 0.25).toString(), "true"],
         [K.trueb(Math.exp((-2.8 * (1 / (Math.sin(30 * rad) + 0.50572 * 36.07995 ** -1.6364))) / (9.9 + 0.043 / (Math.sin(30 * rad) + 0.50572 * 36.07995 ** -1.6364))), 30).toFixed(3), "2.800"],
         [String(K.zenitAusFeld(kegel.map((d) => [d, NaN]), sonne).cd), "NaN"],
     ];
