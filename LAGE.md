@@ -2,6 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 12:47 — NEUE ARBEITSWEISE (zwei Worte des Schöpfers 12:25 + 12:40), heil-21 und heil-22 in der Batterie (ZWISCHENSTAND)
+
+- **Seine Worte:** „sollten nicht die Arbeiter die richtigen Bilder liefern, und du arbeitest damit … so erreichen wir das Ziel nicht“ · „so viele Referenzfotos gesammelt, sehe nicht im System annähernd daran … wir messen viel zu viel“. Memory: `bild-vom-arbeiter-0112.md`, Fach 1 Zeile AUGE.
+- **Was gilt:** (1) keine eigene Bild-Runde, kein Statik-Lauf am Laptop zwischen Bahn und Zug; (2) jeder Kopf trägt das Paket: Bild-DREIER Referenzfoto ↔ Spiel vorher ↔ nachher, Richter-Zahl der Sprosse, eigene Linsen grün, Probe-Ruf mit den Pflicht-Wänden (Posts in `cloud-post/alle.md` 12:27 + 12:32); (3) grüne Köpfe mit eigener Batterie EINZELN stempeln (`kette-vorfahr-fw7`), Bündel nur für Köpfe mit falschem Ruf oder Konflikt; (4) OMEN: Buchungen vor Runde und vor Macher-Arbeit, die Runde fährt nur angefasste Stationen.
+- **Referenz-Befund:** 5 762 Fotos in `artifacts/grok/anker-fotos/` (56 Ordner, je `INDEX.csv` mit Commons-Adresse/Lizenz/Wahrheit; Ordner je Sprosse `sprosse-<kennung>`; 712 MB), gitignored — 0 in main, 0 in koordination. Agent „Referenz-Brücke“ (champion, opus/high, seit 12:47, Ordner `P/referenz0112/`): Text-Brücke `referenz/` in koordination, Kontaktbögen ≤ 20 MB, je Bahn ein Referenz-Auftrag im Briefkasten. Bericht lesen → Stichprobe von drei Bögen ansehen → dem Schöpfer zeigen.
+- **Im Zug:** heil-21 Kopf 9bda032f (Lauf 46636452890, Kette `P/heil21/kette.log`, Stempel w28-buendel-heil-21) · heil-22 Kopf e9425e07b31e6cc48c3ed409f628e32741059197 = leser-mensch-1 7fa493ae auf heil-21 mit Pflicht-Ruf (Lauf 46637368607, Kette `P/heil22/kette.log`, Stempel w28-buendel-heil-22; trägt kollektiv#3 als Kandidat). Die Schlange ist voll (heil-21 nach 20 min 2 von 22 Jobs grün).
+- **Rot mit Auftrag:** leser-rest-1 Kopf 1 (15808f2d) eigene Probe ROT, `gate:tag-achse:echt` EICHUNG 113 259 ↔ 101 081 lx (0,16 EV) — Auftrag Kopf 2 im Briefkasten. saaten-sitzung-1 Kopf 2 (355504eb) fährt Zwillings-Batterien (Zweig + -wip), je 1 rot noch ungelesen.
+- **OMEN:** Kette 3 (energie#2 → seuche#2 → wasser.bild#1 → gleichheit#1) fährt vor der Runde 63 (stand 12:43 bei 2 von 229, gebucht an der Grenze: mensch.geist.gespraech#2); stadt-groesse-1 ba92cbd7 (sieben Tore grün, p95 33,38 ms) kommt als Vorprüf-Kopf mit Pflicht-Ruf. Offen: wo die Liste der Runde entsteht (Datei:Zeile von OMEN erbeten) — dort schneiden: Runde = angefasste Stationen + Fronten ohne Akte.
+- **Stations-Setzer** (Agent a6214c69…, Folge-Auftrag 12:20): klee-2, drei Einzeiler (fisch-1 ELO, fisch-5 wissenStand, fisch-3 Messort vor dem Deckel), Deckel-Schnitt `P/deckel0112/deckel-aus-messung.diff`, front-ursache.cjs richten.
+- **Offen beim Namen:** Zeit-Selbsttest `scripts/diag-apparat.cjs:688` (T ≤ 15 s Wanduhr, riss am Laptop bei 16 s) → relativ zum Fall ohne Vorfahrt · check:statik-Saat 825747082 (60-s-vm-Frist) · MEMORY.md 20 KB, auf < 17,1 KB kürzen · Karte 2 gebucht 175 von 1 718, Soll 2.12. = 270.
+
 ## KONTO 23 · NACHTRAG 1.12. 12:18 — heil-19 GELANDET (main ff161c95), heil-20 gefallen, heil-21 im Bau (ZWISCHENSTAND)
 
 - **main = integ-probe = ff161c955c5454684f0311725749bf2d18b82a1a** (Zug z840, 12:06:14; Runde 63 an diesem Kopf). Code-Check am main grün, Batterie „voll“ steht noch in der Schlange. Karte 2 gebucht 174 von 1 718; Soll 2.12. = 270.
