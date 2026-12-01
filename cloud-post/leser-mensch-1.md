@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 01.12. 22:58 — GPU-PROBE d65dcaf1 auf omen-gtx1060: GRÜN in 6183 s (gate:zug-bild GRÜN 282 s auf omen-gtx1060 · gate:webgl-probe GRÜN 62 s auf omen-gtx1060) → probe-post/leser-mensch-1/d65dcaf1.md
+
 ## 01.12. 22:42 — GPU-PROBE c80c8159 auf unbekannt [self-hosted, gpu-probe]: ROT in 5909 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/leser-mensch-1/c80c8159.md
 
 ## 1.12. 22:36 — Automat: ROT an Kopf 4 (d65dcaf1), voll 15/18 — Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst)
