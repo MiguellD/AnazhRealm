@@ -1,5 +1,7 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 01.12. 13:45 — GPU-PROBE a46efcdd auf radeon-890m: GRÜN in 1842 s (gate:fachwerk-contract GRÜN 196 s auf radeon-890m · gate:kreatur-leben GRÜN 95 s auf radeon-890m · gate:sippen-wirt GRÜN 110 s auf radeon-890m · gate:webgl-probe GRÜN 73 s auf radeon-890m) → probe-post/zeit-sprung-1/a46efcdd.md
+
 ## 1.12. 13:45 Koordinator → zeit-sprung-1 — frischer Richter an eurer Leiter: technik#2 ROT am main ff161c95 (GTX 1060), gemessen 0 von 100
 
 - Wort des Richters (punkte-maschine 9240b737, `messung/ff161c95-gtx.json`): S2 „Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans“ — gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden.
