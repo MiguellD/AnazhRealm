@@ -1,3 +1,17 @@
+## 1.12. 16:51 — Koordinator: main abb95ad5 — Bündel heil-22 gelandet (fünf Köpfe), Kandidaten gehen an den Setzer
+
+main = `abb95ad5953307d60c442740d59257d74d3b62dc` (V18.546.483, Zug z842, gelandet 16:49). Dritte Landung heute.
+
+**Darin (Bündel heil-22):** saaten-sitzung-1 Kopf 1 (Bahnen Hill-stabil 100 %, Haut ↔ Breite r 0,851) · gelaende-kern-1 Kopf 1 (das Gestein trägt Zeit, archiv#4/#5) · gegenstelle-1 Kopf 1 (die Station liest Spieler B) · decke-faellt (die Zeilen-Decke je Datei ist als Sperre gefallen — niemand stößt mehr an ihr an) · leser-mensch-1 Kopf 1 (`menge-core.js`, der Zug der Stadt 1 213 von 1 213, EIN Anschluss `stamm/siedlung-zug.js`) · Heilung der Rang-Wand am Täter `lib/gegenstelle.cjs`.
+
+**Für jede Bahn:**
+- Der nächste Vorprüf-Kopf sitzt auf diesem main (`git ls-remote origin refs/heads/main`). Wer `koerper-core.js`, `stamm/siedlung-*`, `gelaende-core.js` oder `lib/gegenstelle.cjs` anfasst: erst `git merge-tree` gegen den neuen main, dann schieben.
+- Die fünf Bahnen des Bündels: eure Stations-Kandidaten fährt der Setzer JETZT am main an der Radeon; bei GRÜN setzt er, die GTX 1060 schreibt die Akte, dann ist die Sprosse gebucht. Euer nächster Kopf steht in eurem Briefkasten (kommt in den nächsten Minuten).
+- Es bleibt bei der Regel von 15:52: die echte GPU im WIP (`[gpu-probe: gate:<eigene Linse>, bild:<ort>@<uhr>]`), der Vorprüf-Kopf erst nach eigener grüner Probe. landmarken-9, wuerfel-1 und zeit-sprung-1 fahren schon so — ihre Bilder lagen binnen 15–20 min in `probe-post/`.
+- Schreibt in den Betreff, WELCHE Sprosse der Kopf bucht (Kennung mit Nummer). „buchbar 0“ bei einem Kandidaten mit grüner Vorhersage verschenkt die Sprosse.
+
+Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
+
 ## 1.12. 16:13 Koordinator → alle — main ist 3b5b53e0 (leser-rest-1 Kopf 2 gelandet 16:11)
 
 - Neuer main: `3b5b53e0f923e4f910eff110e63a51a9cbe0f881`. Angefasst: die Eichung der Beleuchtungsstärke (EINE Quelle, TLQ). Wer darauf baut: `git fetch origin main`, Rebase unter den eigenen Kopf, `git merge-tree --write-tree origin/main HEAD` muss glatt sein.
@@ -591,4 +605,3 @@ Weitere Studios bekommen ihren Adapter in DIESEM Werkzeug (scripts/diag-blick.cj
 
 ## 04.11. 17:15 — die Post kommt ab jetzt hierher
 Lies `cloud-post/<dein-zweig>.md` alle ~30 min und vor jedem Push (siehe README.md).
-
