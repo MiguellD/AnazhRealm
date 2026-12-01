@@ -2,6 +2,20 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 18:46 — 179 gebucht, Buch-Dienst liest Akten, Vor-Richter im Automaten, Schloss-Weiche offen
+
+- **Karte 2 gebucht 179 von 1 718** (heute: wissen#1, stoffstrom#1, energie#2; seuche#2 Nachwache GRÜN). main = abb95ad5 (Nachwache-Batterie 20/22 grün, rot nur Mehrspieler-Wand). Wochen-Budget 33 %, Fable 17 %.
+- **Buch-Dienst** (koordination 4632fd47, `zug/dienst/buche-dienst.sh` LIEST Scheibe + Akte): seit 18:03 installiert (`start.sh --stopp buche && start.sh` im Dienst-Baum), erste Zeile „Akte 7ece2d40 …“ 18:05. Akten buchen binnen 300 s.
+- **Automat** `P/dirigent/ankunft.cjs` läuft als Task b4vlrsks9 (Start 17:41, VR_DECKEL_S=2700), Monitor bl4s1xg7g (bis ≈ 19:16). Auf der Platte NEUER als der Prozess: Ausnahme der Bild-Wand („Bild: keins — Grund mit Zahl“ im Rumpf), FREMD-Köpfe ohne merge-base, VR-Bahn-Name namen[0]. Beim nächsten Neustart: TaskStop, dann `export VR_DECKEL_S=2700; node ankunft.cjs >> automat.log` im Hintergrund; vorher verwaiste vor-richter/punkte.cjs-Kinder (eigene PIDs) zählen. `--frei` braucht den 40-Hex-SHA.
+- **Vor-Richter: noch KEIN echtes Urteil.** Befund 18:31: die Sitzung nahm das Schloss nach 21,31 min und gab es VOR der ersten Probe an den wartenden CI-Job („SITZUNG das Schloss geht an den wartenden CI-Job (vor karte2.leben.oeko.stoffe#4)“). Der Hunger-Arbeiter (Agent a632b3bcc840590c9, wieder aufgenommen 18:32) schneidet die Weiche in punkte.cjs (wer nimmt, misst mindestens eine Probe) → auf seinen SHA warten, dann läuft der VR von selbst mit der pm-Spitze. Hunger-Regel Teil 1 = punkte-maschine 9e02bb3c.
+- **OMEN:** Hunger-Regel im eigenen Ort-Gesetz (koordination 282a0619, uninstalliert), Runden-Schnitt 99fe4fa0 (uninstalliert, Runde RUHT; sein radeon-dienst-Selbsttest läuft bei mir im Sandkasten `P/omen-runde2`, Task b6zs3uem7 — erster Lauf war mein Auspack-Fehler). Bestellt: (1) stadt-gross an der GTX am Kopf 9f5a24da, (2) Ort-Dateien per Hand kopieren, (3) Runner ONLINE, solange Kette 5 leer ist (ihr Runner war offline → alle Proben auf Radeon/GTX 1050).
+- **Köpfe:** stadt-groesse-1 K2 9f5a24da (Kette läuft, Lauf 46700251507; Gedächtnis 43 190 → 4 167) · wuerfel-1 K1 41756980 (Kette, Lauf 46697094008) · landmarken-9 K19 e3e20388 (VR wartet; K18 rot/überholt) · klee-stickstoff 9d f556aa3c (frei 18:43, VR an stoffe#4/#6; 9c fiel ohne [ci voll]) · zeit-sprung-1 K3 zweimal ROT gate:haus-welt haus_renaissance (main grün → Bahn misst main ↔ Kopf, Kopf 4 mit ANSPRUCH.txt) · gelaende-kern-1 K6 zweimal ROT tagesbudget Bär/Wolf (Kopf 7 heilt) · leser-mensch-1 Kopf 3 (Kandidat auf pm-Spitze, Konflikt k2-same.js) · batterie-nach-diff ee325efa ungestempelt.
+- **Regeln an alle (alle.md):** 17:07 Probe-Budget · 17:35 ANSPRUCH.txt im Kopf-Commit · 18:15 Bild-Zeile. Gedächtnis: `probe-regel-braucht-budget.md`.
+- **Karten beim Schöpfer:** task_6d283410 rollen-menge-2 · task_b3005435 himmel-buch-1 · task_104ee945 markt-buch-1 (markt-buch-1-wip bewegt sich seit 17:21 → Karte prüfen/zurückziehen). Bereit, zurückgehalten: klang-buch-1, feuer-buch-1 (`node P/post/bau.cjs`).
+- **Setzer** (Agent a6214c69836a5e614) läuft, hat noch nichts gesetzt (Radeon-Stau); Schlange wie 17:16, dazu klee stoffe#4/#6, landmarken arten#3.
+
+Karte 2 gebucht 179 von 1 718 — ZWISCHENSTAND.
+
 ## KONTO 23 · NACHTRAG 1.12. 17:16 — dritte Landung, 177 gebucht, Schloss-Hunger gefunden, zwei Karten
 
 - **main = abb95ad5953307d60c442740d59257d74d3b62dc** (V18.546.483, Bündel heil-22, Zug z842, 16:49). **Karte 2 gebucht 177 von 1 718** (wissen#1 an der GTX 1060, Akte da5d2dfb). Heute: 3 Landungen, 2 Buchungen. Abstand zum Soll 2.12. (270): 93.
