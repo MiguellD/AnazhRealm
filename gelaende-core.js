@@ -4656,8 +4656,9 @@
         // dunkel) — sein Mittel `schuttMittel()` < 1: das Geröll wirft Schatten in sich, nah wie fern (`schuttKornO`). Die
         // Streuung des Gesetzes in 2-m-Fenstern trägt die Geröll-Referenz (real-bergsee.jpg, Geröll vorn σ/Mittel 0,773): K17-2
         // NB1 0,573 → 0,769, sein Mittel 0,631 → 0,514 (Wand : Schutt der Referenz 0,72, das Kliff-Bild trug 0,54 und σ/Mittel
-        // 0,375 < 0,43 — kontrast 0,8 → 0,9, kuppe 0,7 → 0,9, tiefe 0,8 → 0,95, offen 0,25 → 0,45).
-        geroell: Object.freeze({ korn: 0.7, groesse: [0.45, 1.45], kontrast: 0.9, kuppe: 0.9, spalt: 0.06, tiefe: 0.95, offen: 0.45, welle: 0.18 }),
+        // 0,375 < 0,43 — kontrast 0,8 → 0,9, kuppe 0,7 → 0,9, tiefe 0,8 → 0,95, offen 0,25 → 0,45). Seit gelaende-kern-1 Kopf 8
+        // liegt der Stein im Raum (`schuttKornO`, `SCHUTT_RAUM`): kontrast 1,0, kuppe 0,72, offen 0,6 halten Mittel und Streuung.
+        geroell: Object.freeze({ korn: 0.7, groesse: [0.45, 1.45], kontrast: 1.0, kuppe: 0.72, spalt: 0.06, tiefe: 0.95, offen: 0.6, welle: 0.18 }),
     });
     const FELS_SAAT = saatHash("fels-stoff");
     const TAU = 2 * Math.PI;
@@ -4999,41 +5000,62 @@
         const rand = o.div(o.add(1, o.mul(K.rand, rh)), 1 + FM.rand * rh);
         return { bank: o.mul(o.mul(hell, akz), kluft), kante: o.mul(kehle, rand), lage: L };
     }
-    // DER SCHUTT (`FELS.geroell`): Steine der Kante `korn` (Zellen-Rauschen in der Ebene des Hangs, je Zelle ein gezogener
-    // Mittelpunkt), je Stein seine Helligkeit ± `kontrast`, zwischen den Steinen die Fuge (`spalt` der Kante) dunkel um `tiefe`
+    // DER SCHUTT (`FELS.geroell`): Steine der Kante `korn` (Zellen-Rauschen im Raum, die Fläche schneidet es; je Zelle ein
+    // gezogener Mittelpunkt), je Stein seine Helligkeit ± `kontrast`, zwischen den Steinen die Fuge (`spalt` der Kante) dunkel um `tiefe`
     // — sein Mittel ist `schuttMittel()`. Bis zur Nachbesserung 2 lagen achsparallele Würfel (`floor(wp / korn)`) als
     // Pixel-Mosaik auf dem Hang (σ/Mittel 0,127 gegen 0,72 der Geröll-Referenz).
     // Nachbesserung 3: gleich große Zellen mit gleich dunkler Fuge lasen sich als PFLASTER. Die Natur: die Steine streuen in
     // der Größe (je Stein sein Maß `groesse`, das Zellen-Rauschen gewichtet: ein großer Block nimmt den Nachbarn Platz), jeder
     // Stein ist eine Kuppe (zur Kante hin sieht er weniger Himmel: `kuppe`), und nur ein Teil der Fugen klafft (je Stein
     // `offen`) — und das Geröll als Ganzes wirft Schatten in sich: sein Mittel ist `schuttMittel()` < 1, nah wie fern.
-    function schuttKornO(o, x, z) {
+    // DER STEIN IST EIN KÖRPER IM RAUM (Szene „Hang am Dorf", Koordinator 1.12. 20:13): die Zellen der Steine liegen im RAUM
+    // (x, y, z) mit der Kante `korn` × `SCHUTT_RAUM`, die Fläche des Hangs schneidet sie — gleich wie steil sie steht, ihr Schnitt
+    // ist ein Stein ohne Richtung. Bis gelaende-kern-1 Kopf 8 lagen die Zellen in der Waagerechten (x, z) und der Hang zog jeden
+    // Stein um 1/cos(Neigung) in die Falllinie: längs : quer 1,36 am 42°-Hang des Dorfs, 2,02 an 60°, 3,94 an 75° (die Kratz-Probe
+    // der Linse `--realismus` „Korn am Hang", Halbwerts-Länge der Autokorrelation). Das ist die Wurzel, die Profis mit der
+    // Triplanar-Projektion umgehen (Geiss 2007, GPU Gems 3 Kap. 1: drei Projektionen, gemischt nach der Normale): ein Schnitt
+    // durch ein Raum-Gesetz trägt keine Projektion, keine Naht und keine Mischung zweier Muster. Jetzt 1,00 … 1,01 an 0 … 75°.
+    // DIE EICHUNG (Messung in 2-m-Fenstern auf der Ebene, wie NB1 an der Geröll-Referenz σ/Mittel 0,773): im Raum trifft jeder
+    // Punkt mehr Nachbarn — der größere Stein (`groesse`) gewinnt öfter, der Schnitt liegt öfter nah an einer Grenze, die Kuppe
+    // dunkelt mehr. `SCHUTT_RAUM` 0,83 hält die Halbwerts-Länge auf der Ebene (0,210 → 0,213 m), `kuppe` 0,9 → 0,72 · `offen`
+    // 0,45 → 0,6 · `kontrast` 0,9 → 1,0 halten das Mittel (0,465 → 0,464) und die Streuung (σ/Mittel 0,789 → 0,749).
+    const SCHUTT_RAUM = 0.83;
+    const SCHUTT_SAAT = [0, 1, 2, 3, 4, 5].map((c) => (FELS_SAAT ^ 0x5c ^ Math.imul(c + 1, 0x2545f491)) >>> 0);
+    function schuttKornO(o, x, y, z) {
         const S = FELS.geroell;
-        // die Ebene des Hangs leicht gewellt (`welle` Zellen): die Kanten der Steine runden, kein Vieleck-Mosaik
-        const u0 = o.fest(o.div(x, S.korn)),
-            v0 = o.fest(o.div(z, S.korn));
-        const u = o.fest(o.add(u0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(v0, 1.9), 1.1)), o.mul(0.6, o.sin(o.add(o.mul(u0, 0.73), o.mul(v0, 1.31))))))));
-        const v = o.fest(o.add(v0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(u0, 2.1), 0.7)), o.mul(0.6, o.sin(o.sub(o.mul(v0, 0.67), o.mul(u0, 1.23))))))));
+        const kr = S.korn * SCHUTT_RAUM;
+        // der Raum leicht gewellt (`welle` Zellen): die Kanten der Steine runden, kein Vielflach-Mosaik
+        const u0 = o.fest(o.div(x, kr)),
+            v0 = o.fest(o.div(z, kr)),
+            w0 = o.fest(o.div(y, kr));
+        const u = o.fest(o.add(u0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(v0, 1.9), 1.1)), o.mul(0.6, o.sin(o.add(o.mul(w0, 0.73), o.mul(v0, 1.31))))))));
+        const v = o.fest(o.add(v0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(w0, 2.1), 0.7)), o.mul(0.6, o.sin(o.sub(o.mul(u0, 0.67), o.mul(w0, 1.23))))))));
+        const w = o.fest(o.add(w0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(u0, 1.7), 0.4)), o.mul(0.6, o.sin(o.add(o.mul(v0, 0.81), o.mul(u0, 1.13))))))));
         const iu = o.fest(o.floor(u)),
-            iv = o.fest(o.floor(v));
-        // die neun Zellen um (iu, iv) in EINER Falte (q = 0 … 8: a = ⌊q/3⌋ − 1 außen, b = q − 3⌊q/3⌋ − 1 innen); der Zustand ist
-        // der nächste und der zweitnächste Abstand (im Maß des Steins), die Helligkeit und das Klaffen des nächsten
-        const [d1, d2, hb, ho] = o.falte(9, [9, 9, 0.5, 0.5], (q, z) => {
-            const qa = o.floor(o.div(q, 3));
-            const ci = o.fest(o.add(iu, o.sub(qa, 1))),
-                cj = o.fest(o.add(iv, o.sub(o.sub(q, o.mul(3, qa)), 1)));
-            const du = o.fest(o.sub(o.add(ci, o.add(0.15, o.mul(0.7, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 0)))), u));
-            const dv = o.fest(o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 1)))), v));
-            const r = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 3)));
-            const d = o.fest(o.div(o.sqrt(o.add(o.mul(du, du), o.mul(dv, dv))), r));
+            iv = o.fest(o.floor(v)),
+            iw = o.fest(o.floor(w));
+        // die 27 Zellen um (iu, iv, iw) in EINER Falte (q = 0 … 26: c = ⌊q/9⌋ die Lage in y, a = ⌊(q − 9c)/3⌋ in x, b der Rest in
+        // z, je − 1); der Zustand ist der nächste und der zweitnächste Abstand (im Maß des Steins) und die Nummer q des nächsten —
+        // seine Helligkeit und sein Klaffen zieht der Stein EINMAL nach der Falte
+        const zelle = (q) => {
+            const qc = o.floor(o.div(q, 9));
+            const rest = o.sub(q, o.mul(9, qc));
+            const qa = o.floor(o.div(rest, 3));
+            return [o.fest(o.add(iu, o.sub(qa, 1))), o.fest(o.add(iv, o.sub(o.sub(rest, o.mul(3, qa)), 1))), o.fest(o.add(iw, o.sub(qc, 1)))];
+        };
+        const [d1, d2, qn] = o.falte(27, [9, 9, 13, 0], (q, z) => {
+            const [ci, cj, ck] = zelle(q);
+            const du = o.sub(o.add(ci, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[0], ci, cj, ck)))), u);
+            const dv = o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[1], ci, cj, ck)))), v);
+            const dw = o.sub(o.add(ck, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[2], ci, cj, ck)))), w);
+            const r = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall(SCHUTT_SAAT[3], ci, cj, ck)));
+            const d = o.fest(o.div(o.sqrt(o.add(o.add(o.mul(du, du), o.mul(dv, dv)), o.mul(dw, dw))), r));
             const c = o.fest(o.step(d, z[0])); // näher als der bisher nächste (im Maß des Steins)
-            return [
-                o.min(z[0], d),
-                o.wahl(c, z[0], o.min(z[1], d)),
-                o.wahl(c, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 2), z[2]),
-                o.wahl(c, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 4), z[3]),
-            ];
+            return [o.min(z[0], d), o.wahl(c, z[0], o.min(z[1], d)), o.wahl(c, q, z[2]), 0];
         });
+        const [ni, nj, nk] = zelle(qn);
+        const hb = o.zufall(SCHUTT_SAAT[4], ni, nj, nk),
+            ho = o.zufall(SCHUTT_SAAT[5], ni, nj, nk);
         // e: 1 in der Mitte des Steins, 0 an seiner Kante (die gewichtete Grenze liegt bei d1 = d2)
         const e = o.div(o.sub(d2, d1), o.add(d2, d1));
         const ke = o.sub(1, e);
@@ -5046,7 +5068,8 @@
     function schuttMittel() {
         if (_schuttMittelMemo) return _schuttMittelMemo;
         let m = 0;
-        for (let i = 0; i < 96; i++) for (let j = 0; j < 96; j++) m += schuttKornO(ZAHL, i * 0.0731 + j * 0.0137, j * 0.0719 - i * 0.0113);
+        for (let i = 0; i < 96; i++)
+            for (let j = 0; j < 96; j++) m += schuttKornO(ZAHL, i * 0.0731 + j * 0.0137, (i - j) * 0.0533, j * 0.0719 - i * 0.0113);
         _schuttMittelMemo = m / 9216;
         return _schuttMittelMemo;
     }
