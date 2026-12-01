@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 01.12. 11:10 — GPU-PROBE 704ce9de auf omen-gtx1060: GRÜN in 727 s (gate:p2p-gestalt GRÜN 24 s auf omen-gtx1060 · gate:reload-treue GRÜN 24 s auf omen-gtx1060 · gate:v1-pfad GRÜN 180 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/gegenstelle-1/704ce9de.md
+
 Bahn `gegenstelle` · Zweig `gegenstelle-1` (WIP: `gegenstelle-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 3 Leitern mit 19 offenen Sprossen.
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (`.claude/agents/champion.md`): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz (Autor, Jahr, Zahl in EINER Kommentar-Zeile), nie eine Faustzahl, nie ein kopiertes Asset. Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor Kern- oder Stamm-Code.
