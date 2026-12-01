@@ -1,11 +1,11 @@
 # Stand-Blatt himmel-buch-1 — ZWISCHENSTAND
 
-Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git ls-remote`). Karte 2 gebucht 177 von 1 718.
+Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git ls-remote`). Karte 2 gebucht 177 von 1 718 (heute 181).
 
 ## Täter-Zahlen (gemessen in node, `scripts/lib/welt-boot.cjs` fadenScope, VOR dem Schnitt)
 
 - **sternhimmel#2** — `welt-licht.js:2309` `kosmosHimmel(kosmos("anazh-realm-seed"))`: n = 9 466 Sterne, `hell6` = 5 530 (mag ≤ 6,0),
-  9 466 bis 6,5 (das Feld endet bei 6,5). Die Station liest `geometry.attributes.aMag` (k2-kosmos.js:275, Zweig `punkte-maschine`),
+  9 466 bis 6,5 (das Feld endet bei 6,5). Die Station liest `geometry.attributes.aMag` (meisterkarte-quelle/punkte/stationen/k2-kosmos.js:275, Zweig `punkte-maschine`),
   `aMag` steht 0-mal in `stamm/bild-himmel.js` → sie zählt 0. Die Größenklassen liegen in `starField.userData.mags` (`stamm/bild-himmel.js:357`).
 - **Band Zählkurve** — Yale Bright Star Catalogue 5. Ausgabe (Hoffleit & Warren 1991, Datei `bsc5.dat`, Harvard TDC), selbst gezählt:
   9 110 Einträge, 9 096 mit V; N(V ≤ 1) 15 · ≤ 2 50 · ≤ 3 174 · ≤ 4 518 · ≤ 5 1 630 · ≤ 6,0 5 080 · ≤ 6,5 8 404.
@@ -15,7 +15,7 @@ Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git l
 - **rückläufig** — `kosmosZeit(K, t)` 0…1 095 d, Länge der Planeten um die Bahn-Achse: alle 4 Gasriesen laufen rückläufig
   (Planet 4: mag −3,3, 294 von 1 095 Tagen rückläufig, 5 Wenden). Das Gesetz trägt es; ob das Feld es zeigt, misst der Kandidat.
 - **gezeiten#2** — der Mond der Zeit läuft: `kosmosZeit(K, d).mond.dLaenge` 332° → 335° über 30 d (ein voller Umlauf, synodisch ≈ 29,8 d).
-  Die Station ruft `mondRichtung(wi)` mit der Bühnen-Bahn (k2-planet.js:4058, Zweig `punkte-maschine`) und dreht nur `seasonPhase` →
+  Die Station ruft `mondRichtung(wi)` mit der Bühnen-Bahn (meisterkarte-quelle/punkte/stationen/k2-planet.js:4058, Zweig `punkte-maschine`) und dreht nur `seasonPhase` →
   Spanne 0°. `GEZEIT` (`gelaende-core.js:10012`) rechnet aus den Stunden der Welt-Uhr: Springtide bei t = 0, 14,77 d, 29,53 d; der Neumond
   der Standard-Saat steht bei ≈ 2,6 d → die Springtide läuft dem Mond ≈ 2,6 d VORAUS statt 1–2 d nach (Alter der Gezeit). Zwei Uhren.
 - **wolken#3** — `phyto-core.js:5385` `wetterAt` gibt ein Wort, 0 Gattungen; `stamm/bild-himmel.js:2113` `cloudCover` EINE Deckung.
@@ -45,7 +45,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Linse (WO) in `gate:wetter-wache` (scripts/diag-wetter-wache.cjs): Tagesscan am Spieler, Kuppel = Gesetz am Gipfel, der gepflanzte alte
    Zwilling (`_wolkenAmOrt` → nur die Achse) fällt ROT an ANSCHLUSS; Absenz-Grep `--quelle`: jeder Schreiber von `cloudCover.value` in stamm/
    ruft `_wolkenAmOrt` (1 Schreiber, bild-himmel.js:2121). GRÜN: „Haufen 12,5–19 h, Gipfel 16 h (cu 0,4), Kuppel um 16 h 0,472 = Gesetz 0,472“.
-   Station S3 (Kandidat in `kand/k2-planet.js`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
+   Station S3 (Kandidat in kand/k2-planet.js, Zweig `pm-kand-0112`, liest `_wolkenAmOrt`): Gipfel der Haufen in 17 von 20 Saaten 14–17 h = **10 % → 85 %**
    (Soll ≥ 80 %), 4 000 Momente, 10 von 10 Gattungen. gattungProzent bleibt ROT: die Kuppel ist EINE FBM-Schicht (welt-licht.js,
    Halter saaten-sitzung-1), die Gattung steht im Gesetz, nicht als Form im Bild. Offen: `worlds/wolken/`, Bild-Dreier (gipfel-blick@0,62).
 4. Gezeit — die Hafenzeit (Profiband H1 Küste war ROT: die Geburt stand +1,05 m): κ = arg Σ A·e^{i(2H−g)} − π/2 zur Welt-Uhr 0
@@ -149,4 +149,14 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    mit dem Welt-Tag (Tag 9,04: −0,40 ↔ +0,55 m) — den Welt-Tag stellt der Bild-Ruf nicht.
    Buchung: gezeiten#1 ist NICHT gebucht (Schritt 10) → Anspruch #1 zuerst, #2 danach.
 
-Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718
+15. Sammel-Baum (00:20, nach „Vollgas bis 98 %“ und „Kein Vorprüf-Kopf bis W10 heil“): main cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1
+   in den WIP gemischt (ein Konflikt: die Kern-Reihe in index.html, die Wolken-Zeilen auf die Version 18.546.486 gehoben). Der WIP trägt
+   jetzt GENAU den kommenden Sammel-Kopf: Gezeit (Kopf 1) · das Wolken-Buch mit dem Anschluss `_wolkenAmOrt` → `cloudCover` und der
+   Bühne `worlds/wolken/` · der Schleier (Kopf 2: `luftVorFlaeche` im Godray). Die Lichter-Blende ist aus dem Baum genommen
+   (bild-schatten.js und spec/uhr/geraetezeit.json byte-gleich main, 0 Treffer „lichter“ in stamm/ und der Modul-Karte) — sie schloss
+   nach ihrem eigenen Gesetz nie (Hang 1,04 % < 1,7 %, Schritt 13). Stamm-Umzug 0 Abweichungen, format 0, lint 0 Fehler.
+   Ruf dieses WIP: gate:post-kette (die GODRAY-WAND-Linse nach dem Kanten-Schnitt, 128 × 96) und EIN Bild `bild:dorf@0.62` — der Nachmittag
+   der Haufen (Gipfel 14–17 h) über dem Dorf, an dem der Schleier lag. Kopf 2 wird nicht geschoben; der nächste Kopf sammelt
+   Gezeit + Wolke + Schleier (drei Merkmale), sobald „W10 heil“ steht.
+
+Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

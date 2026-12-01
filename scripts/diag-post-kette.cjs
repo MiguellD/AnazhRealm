@@ -113,11 +113,6 @@ const GODRAY_LAGE_MAX = 0.12;
 // (die Luft in 20 m streut 0,4 % — `luft.faktor`); der Himmel gewinnt mindestens 2 von 255 (sonst ist die Probe blind).
 const GODRAY_WAND_MAX = 0.1;
 const GODRAY_WAND_HIMMEL_MIN = 2;
-// Die Lichter-Blende (himmel-buch-1): die Kamera lässt höchstens 1,7 % des Bilds über Zone VIII (`LICHTER.anteil`, Unreal
-// HighPercent 98,3) — Zone VIII liegt unter der Tonkurve bei sRGB 250: mit Blende höchstens 4 % des Bilds bei ≥ 250 (der Anteil
-// und die Stufe zwischen den Schwellen); ohne Blende brennt die Tafel auf mindestens 8 % des Bilds (sonst ist die Probe blind).
-const LICHTER_WEISS_MAX = 4;
-const LICHTER_BLIND_MIN = 8;
 const GODRAY_LAGE_MITTE = 0.08;
 // Das Wasser über dem Grund (unten im Bild, Mittel je Kanal in 8 bit): mit dem Tiefen-Abbild höchstens WASSER_TOL von
 // r184s Viewport-Tiefe entfernt; zweimal das Abbild höchstens WASSER_RAUSCHEN; ohne Grund mindestens WASSER_TIEFE_MIN
@@ -739,7 +734,7 @@ function rauchZeilen(ra) {
 
 function urteil(z) {
     const v = [];
-    // DIE BLICKE DES HIMMELS (himmel-buch-1, Dorf 0,34) zuerst — ihre Zeile steht im Kopf jeder Probe, wenn sie fällt.
+    // DER BLICK DES HIMMELS (himmel-buch-1, Dorf 0,34) zuerst — seine Zeile steht im Kopf jeder Probe, wenn er fällt.
     // DIE WAND VOR DER SONNE: der Schacht endet am Verdecker — an der Wand in 20 m trägt er höchstens GODRAY_WAND_MAX vom Zuwachs
     // am Himmel daneben (die Luft in 20 m: 0,4 %); bis himmel-buch-1 trug jedes Pixel den vollen Schacht
     const gw = (z.godray && z.godray.wand) || {};
@@ -748,15 +743,6 @@ function urteil(z) {
     else if (!(gw.wand <= GODRAY_WAND_MAX * gw.himmel))
         v.push(
             `GODRAY-WAND: die Wand in 20 m gewinnt ${gw.wand} gegen ${gw.himmel} am Himmel (Soll ≤ ${GODRAY_WAND_MAX} ×) — der Schacht liegt ÜBER dem Verdecker, nicht vor ihm (\`luftVorFlaeche\`, stamm/bild-kosten.js)`
-        );
-    // DIE LICHTER-BLENDE: die Tafel der Sonne zugewandt (Albedo 0,15 … 0,85) unter tiefer Sonne — ohne die Blende brennt sie
-    // (sonst ist die Probe blind), mit ihr liegt höchstens LICHTER_WEISS_MAX des Bilds bei ≥ 250
-    const li = z.lichter || {};
-    if (!(li.ohne >= LICHTER_BLIND_MIN))
-        v.push(`LICHTER: ohne die Blende liegen ${li.ohne} % des Bilds bei ≥ 250 (Soll ≥ ${LICHTER_BLIND_MIN} %, die Probe ist blind)`);
-    else if (!(li.mit <= LICHTER_WEISS_MAX))
-        v.push(
-            `LICHTER: die Tafel der Sonne zugewandt brennt — ${li.mit} % des Bilds bei ≥ 250 (ohne Blende ${li.ohne} %, Soll ≤ ${LICHTER_WEISS_MAX} %), die Kamera schloss ${li.stufen} Stufen — stamm/bild-himmel.js \`_lichterBlendeTakt\` (die Lesung: der vierte Block in \`_rueckstrahlPass\`, stamm/bild-schatten.js)`
         );
     const schritte = z.schritte || [];
     if (z.abbruch) v.push(`ABBRUCH: die Bühne brach ab — ${z.abbruch}`);
@@ -1080,7 +1066,6 @@ function selbsttest() {
             schacht: { schritte: 20, laeufeMit: 6, laeufeOhne: 0 },
             wand: { wand: 0.1, himmel: 9.5, sonne: [0.5, 0.33] },
         },
-        lichter: { mit: 1.2, ohne: 22.4, stufen: 1.1 },
         schacht: { einstieg: "main", proben: 20, ladungen: 20 },
         buehne: { boden: 90.3, wasserY: 147.1, eisNull: 157.1 },
         wasser: {
@@ -1195,8 +1180,6 @@ function selbsttest() {
         // himmel-buch-1 (Dorf 0,34, Radeon 421fd930): der Schacht lag als weißer Schleier ÜBER Turm und Haus
         ["Godray über der Wand (Schleier)", ["godray.wand", { wand: 6.1, himmel: 9.5, sonne: [0.5, 0.33] }], /GODRAY-WAND: die Wand in 20 m gewinnt 6\.1/],
         ["Godray-Wand blind", ["godray.wand", { wand: 0, himmel: 0.4, sonne: [0.5, 0.33] }], /GODRAY-WAND: der Himmel .* die Probe ist blind/],
-        ["Lichter brennen (die Kamera misst nur die Waagrechte)", ["lichter", { mit: 21.7, ohne: 22.4, stufen: 0 }], /LICHTER: die Tafel der Sonne zugewandt brennt — 21\.7 % .*`_lichterBlendeTakt`/],
-        ["Lichter blind", ["lichter", { mit: 0, ohne: 1.5, stufen: 0 }], /LICHTER: ohne die Blende .* die Probe ist blind/],
         // w28-lichtschacht: der Marsch als eigener Pass — er läuft nur mit Stärke und liest je Schritt Farbe und Tiefe
         ["Godray-Schacht tastet ohne Stärke", ["godray.schacht.laeufeOhne=", 2], /GODRAY-SCHACHT: ohne Stärke lief der Pass 2×/],
         ["Godray-Schacht steht", ["godray.schacht.laeufeMit=", 0], /GODRAY-SCHACHT: mit der Sonne im Bild lief der Pass 0×/],
@@ -1802,68 +1785,6 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                     wand.material.dispose();
                     if (gateEigen) r._godrayFrameGate = gateEigen;
                     else delete r._godrayFrameGate;
-                }
-            }
-            // DIE LICHTER-BLENDE (himmel-buch-1, Dorf 0,34: der der Sonne zugewandte Hang brennt aus): dieselbe tiefe Sonne im
-            // Rücken, eine Tafel in 20 m quer zum Blick, unten im Bild bis über die Mitte, ihre Albedo von links nach rechts
-            // 0,15 … 0,85 (eine stetige Verteilung wie der Hang, keine Stufe). Die Waagrechte des Messers trägt die Sonne mit dem
-            // Sinus ihrer Höhe, die Tafel fast ganz: ohne Blende brennt ihr heller Teil. Gemessen: der Anteil des Bilds mit einem Kanal
-            // ≥ 250 mit der Blende und mit der gepflanzten Blende 0 (der Messer allein), dazu die Stufen der Kamera.
-            {
-                const fov = (cam.fov * Math.PI) / 180;
-                const halbH = 20 * Math.tan(fov / 2),
-                    halbB = halbH * cam.aspect;
-                const geo = new T.PlaneGeometry(2.4 * halbB, 1.4 * halbH, 32, 1);
-                const pos = geo.attributes.position;
-                const farben = new Float32Array(3 * pos.count);
-                for (let i = 0; i < pos.count; i++) {
-                    const a = 0.15 + (0.7 * (pos.getX(i) + 1.2 * halbB)) / (2.4 * halbB);
-                    farben.set([a, a, a], 3 * i);
-                }
-                geo.setAttribute("color", new T.BufferAttribute(farben, 3));
-                const tafel = new T.Mesh(
-                    geo,
-                    new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 1, metalness: 0 })
-                );
-                tafel.name = "diag:tafel-der-sonne";
-                tafel.frustumCulled = false;
-                const blickWeg = () => {
-                    cam.position.set(x0, y0, z0);
-                    frame();
-                    const s = st.sunMesh.position;
-                    cam.lookAt(2 * x0 - s.x, y0, 2 * z0 - s.z);
-                    cam.updateMatrixWorld(true);
-                    tafel.quaternion.copy(cam.quaternion);
-                    tafel.position.set(0, -0.5 * halbH, -20).applyQuaternion(cam.quaternion).add(cam.position);
-                    tafel.updateMatrixWorld(true);
-                };
-                const weiss = (a) => {
-                    let n = 0;
-                    for (let i = 0; i < a.length; i += 4) if (Math.max(a[i], a[i + 1], a[i + 2]) >= 250) n++;
-                    return +((100 * n) / (a.length / 4)).toFixed(2);
-                };
-                const schuss = async () => {
-                    blickWeg();
-                    blickWeg();
-                    const { u8 } = await window.__ausgabeAufnahme(64, 48, 1, { satz: "messung" });
-                    return u8;
-                };
-                st.scene.add(tafel);
-                try {
-                    await schuss();
-                    const mit = await schuss();
-                    const stufen = r._lichterStufen || 0;
-                    r._lichterBlendeTakt = function () {
-                        this._lichterStufen = 0;
-                    };
-                    await schuss();
-                    const ohne = await schuss();
-                    aus.lichter = { mit: weiss(mit), ohne: weiss(ohne), stufen: +stufen.toFixed(3) };
-                } finally {
-                    delete r._lichterBlendeTakt;
-                    st.scene.remove(tafel);
-                    geo.dispose();
-                    tafel.material.dispose();
                 }
             }
             // (h) DAS DUNKEL: eine flache, unbeleuchtete Fläche ohne Luft füllt das Bild (die Bühne verborgen, Godrays aus),

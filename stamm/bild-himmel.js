@@ -2312,7 +2312,6 @@ class AnazhRealm_bild_himmel {
             this._tonSonneE = achse.e; // die Sonnenhöhe der Stufen hinter dem Fuß der Kurve (unten, `tonStufenSetzen`)
             const k = this._belichtungAusLicht(achse.e);
             this._raumBlendeTakt();
-            this._lichterBlendeTakt();
             if (k == null) return;
             this._belichtungGesetz = k;
             // die Belichtung steht erst mit der Sicht des Bildes (`_bildSichtSteht`, laub-messer): der Messer misst die Schatten der
@@ -2387,65 +2386,11 @@ class AnazhRealm_bild_himmel {
         // (dieselbe Lesung ohne `_belichtungSonne`, dasselbe Gesetz), und die Blende des Raums öffnet ihn um `_raumBlendeStufen`
         // (welt-licht `belichtungRaum`: das Auge steht auf dem Raum). Beide Zahlen führt `_raumBlendeTakt`.
         const [u, a] = [this._raumAnteil || 0, this._raumBlendeStufen || 0];
-        if (!(u > 0) && !(a > 0)) return this._lichterAn(k);
+        if (!(u > 0) && !(a > 0)) return k;
         const so = this._belichtungSonne;
         const ws = this._belichtungOhneSonne || (this._belichtungOhneSonne = [0, 0, 0]);
         for (let i = 0; i < 3; i++) ws[i] = Math.max(0, wp[i] - so[i]);
-        return this._lichterAn(k * 2 ** (u * Math.log2(gesetz(ws) / k) + a));
-    }
-
-    // DIE LICHTER-BLENDE (himmel-buch-1, Dorf Uhr 0,34, Radeon 35f73044: der Hang brennt aus). Der Messer ist die waagrechte Karte
-    // (M1): sie liest die Sonne mit dem Sinus ihrer Höhe. Am Morgen trägt ein der Sonne zugewandter Hang das ≈ 1,8-Fache der
-    // Karte — er lag über Bild-Weiß, 23,0 % seines Ausschnitts ≥ 250 (am Mittag 0 %, wuerfel-1-wip 1858daf0). Die Kamera der
-    // Profis misst darum auch die Lichter des Bilds (Unreal, Histogramm der Auto-Belichtung: über HighPercent 98,3 steuert nichts,
-    // darunter alles): wo mehr als `LICHTER.anteil` des Bilds über Zone VIII liegt (Adams, „The Negative“: die hellste Fläche mit
-    // Zeichnung, drei Blenden über der Karte der Zone V — hier `zielKarte` × 2³), schließt sie, bis der Anteil steht. Sie öffnet
-    // NIE über das Gesetz: die Wiese, deren Flächen alle Zeichnung tragen, steht Zahl für Zahl unter dem Gesetz (die REF der
-    // Tag-Achse bleibt die waagrechte Karte). Gezählt werden reflektierende Flächen (der vierte Block des Rückstrahl-Passes,
-    // `bild-schatten.js`): der Himmel und jeder Selbstleuchter über dem weißen Boden der Stunde nie — die Flamme, das Fenster
-    // der Nacht, der Glanz der Sonne im Wasser dürfen weiß brennen. `_belichtungAusLicht` legt die Stufen über das Gesetz
-    // (wie die Blende des Raums), `_lichterBlendeTakt` führt sie.
-    _lichterAn(kGesetz) {
-        this._lichterGesetzK = kGesetz;
-        return kGesetz * 2 ** -(this._lichterStufen || 0);
-    }
-
-    // DIE STUFEN DER LICHTER (rein): aus den Anteilen `f` des Bilds über Zone VIII an den `LICHTER.stufen` (gezählt unter der
-    // Belichtung des Gesetzes `kMess`) die Stufen, um die die Kamera unter dem Gesetz `kG` schließt: die Stufe, an der der Anteil
-    // `anteil` kreuzt (linear zwischen den Stufen), verschoben um das Gesetz seit der Messung; über der letzten Stufe die letzte.
-    // Ohne Lesung, unter dem Anteil an der ersten Stufe: 0 — die Kamera folgt dem Gesetz.
-    static _lichterStufenAus(f, kMess, kG) {
-        const { stufen: S, anteil: a } = AnazhRealm.LICHTER;
-        if (!f || !(kMess > 0) || !(kG > 0) || !(f[0] > a)) return 0;
-        let s = S[S.length - 1];
-        for (let i = 1; i < S.length; i++)
-            if (f[i] <= a) {
-                s = S[i - 1] + ((f[i - 1] - a) / (f[i - 1] - f[i])) * (S[i] - S[i - 1]);
-                break;
-            }
-        return Math.max(0, s + Math.log2(kG / kMess));
-    }
-
-    // DER TAKT DER LICHTER-BLENDE (hinter der Belichtung, wie `_raumBlendeTakt`): das Ziel aus der letzten Lesung des vierten
-    // Blocks; die Blende folgt mit den Zeitkonstanten DES Auges (`RAUM.blendeHellS` schließt, `RAUM.blendeS` öffnet — EIN Tiefpass
-    // erster Ordnung, kein Pumpen), auf der Wanduhr (auf 0,25 s gekappt). Ein Sprung des Auges über `RAUM.sprungM` nimmt das Ziel
-    // sofort. Ohne Pass oder mit gebrochenem Pass misst niemand: das Ziel ist 0, die Kamera folgt dem Gesetz.
-    _lichterBlendeTakt() {
-        const st = this.state;
-        const R = AnazhRealm.RAUM;
-        const jetzt = performance.now();
-        const dt = Math.min(0.25, Math.max(0, (jetzt - (this._lichterZeit ?? jetzt)) / 1000));
-        this._lichterZeit = jetzt;
-        const L = st.rueckstrahlLeser;
-        const misst = !!(L && L.lichter && st.scenePass && !st.rueckstrahlBruch && st.postProcessingFailed !== true);
-        const ziel = misst ? AnazhRealm._lichterStufenAus(L.lichter.f, L.lichter.kMess, this._lichterGesetzK) : 0;
-        const p = st.camera && st.camera.position;
-        const o = this._lichterOrt || (this._lichterOrt = new THREE.Vector3(NaN, NaN, NaN));
-        const sprung = !p || !(o.distanceTo(p) <= R.sprungM);
-        if (p) o.copy(p);
-        const ist = this._lichterStufen || 0;
-        const n = sprung ? ziel : ist + (ziel - ist) * (1 - Math.exp(-dt / (ziel > ist ? R.blendeHellS : R.blendeS)));
-        this._lichterStufen = Math.abs(n - ziel) < 1e-3 ? ziel : n;
+        return k * 2 ** (u * Math.log2(gesetz(ws) / k) + a);
     }
 
     // DIE BLENDE DES RAUMS (je Takt, hinter der Belichtung): unter einer Decke (`_raumAmAuge`, null unter offenem Himmel) sind
