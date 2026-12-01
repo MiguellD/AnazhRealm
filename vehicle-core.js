@@ -5964,6 +5964,7 @@
             id: "schlitten",
             lab: "Schleife · Schlitten",
             jahr: -5000,
+            technik: [],
             erbe: 0.2,
             koerper: "holz",
             s: { radstand: 2.0, spur: 1.0, ueberhangV: 0.55, ueberhangH: 0.25, taille: 0, radR: 0.2, fahrhoehe: 0.22, guertel: 0.6, dach: 1.0, kabineMitte: -0.1, kabineLaenge: 1.2, tumblehome: 0, windshieldRake: 0.3 },
@@ -5976,6 +5977,7 @@
             id: "ochsenkarren",
             lab: "Ochsenkarren",
             jahr: -3000,
+            technik: ["wagen"],
             erbe: 0.3,
             koerper: "holz",
             s: { radstand: 2.1, spur: 1.2, ueberhangV: 0.5, ueberhangH: 0.4, taille: 0, radR: 0.42, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
@@ -5988,6 +5990,7 @@
             id: "kutsche",
             lab: "Kutsche · Fuhrwerk",
             jahr: 1700,
+            technik: ["speichenrad", "kummet"],
             erbe: 0.4,
             koerper: "lackholz",
             s: { radstand: 2.5, spur: 1.36, ueberhangV: 0.3, ueberhangH: 0.66, taille: 0, radR: 0.66, radVorn: 0.72, fahrhoehe: 0.55, guertel: 1.55, dach: 2.3, kabineMitte: -0.25, kabineLaenge: 1.5, tumblehome: 0, windshieldRake: 0.08, verdeck: 1 },
@@ -6001,6 +6004,7 @@
             id: "motorwagen",
             lab: "früher Motorwagen",
             jahr: 1900,
+            technik: ["automobil"],
             erbe: 0.5,
             koerper: "wagengruen",
             s: { radstand: 2.55, spur: 1.42, ueberhangV: 0.35, ueberhangH: 0.55, taille: 0, radR: 0.41, radVorn: 1, fahrhoehe: 0.34, guertel: 1.12, dach: 1.95, kabineMitte: -0.6, kabineLaenge: 1.7, tumblehome: 0, windshieldRake: 0.05, verdeck: 0 },
@@ -6010,11 +6014,12 @@
             gestalt: ["kuehler", "haube", "kotfluegel", "trittbrett", "scheinwerfer", "windschutz", "lenkrad", "rahmen"],
             stoffe: { rimM: "holz", rimD: "messing" },
         },
-        { id: "heute", lab: "heute", jahr: 2025 },
+        { id: "heute", lab: "heute", jahr: 2025, technik: ["automobil", "asphaltstrasse"] },
         {
             id: "zukunft",
             lab: "Zukunft",
             jahr: 2150,
+            technik: ["elektroauto"],
             erbe: 0.7,
             koerper: "keramik",
             s: { radstand: 3.0, spur: 1.66, ueberhangV: 0.62, ueberhangH: 1.2, taille: 0, radR: 0.35, fahrhoehe: 0.12, guertel: 0.8, dach: 1.22, kabineMitte: 0.35, kabineLaenge: 1.9, tumblehome: 0.2, windshieldRake: 0.9 },
@@ -6084,6 +6089,25 @@
         if (!(jahr > J[0])) return 0;
         for (let i = 1; i < J.length; i++) if (jahr <= J[i]) return i - 1 + (jahr - J[i - 1]) / (J[i] - J[i - 1]);
         return J.length - 1;
+    }
+    // DIE ZEIT EINES ORTS AUF DER ACHSE (zeit-sprung-1 Kopf 4, Karte 2 mensch.wirtschaft.technik#3 „Technik als Ding, im Fahrzeug“):
+    // der Wagen eines Orts ist die Stufe seines Jahrs (`epocheAusJahr`), nie jünger als die jüngste Stufe, deren Technik am Ort
+    // angekommen ist — `technik` je Stufe nennt die Techniken des EINEN Graphen (fachwerk TECHNIK.graph: Wagen −3200, Speichenrad
+    // −2000 und Kummet 900, Automobil 1886, Asphaltstraße 1870, Elektroauto 2008), `jahre` ihr Jahr am Ort (technikStand `jahre`:
+    // die Front plus die Übernahme der Saat; eine Technik, die der Ort nie trägt, fehlt). Die Schleife (`technik` leer) trägt jeder
+    // Ort. So fährt die Stadt des Jahres 1290 die Kutsche ihrer Saat, die Saat ohne Asphalt den Motorwagen, und erst die Saat, an
+    // der das Elektroauto ankam, nach 2025 die Zukunft. Bis hier las kein Wirt die Achse: jede Stadt fuhr die Flotte von heute
+    // (`FLOTTE`), am Messort stadt-voll (Lusi, 1290, das Automobil kommt dort 1996 an) 21 Wagen von heute im Jahr 1290.
+    // Leser: der Verkehr der Siedlung (`_verkehrAnlegen`, der Stempel `epoche` je Wagen).
+    function epocheDerZeit(jahr, jahre) {
+        if (!Number.isFinite(jahr)) throw new Error("vehicle epocheDerZeit: das Jahr des Orts ist keine Zahl (" + jahr + ")");
+        if (!jahre || typeof jahre !== "object") throw new Error("vehicle epocheDerZeit: der Ort trägt keine Jahre seiner Techniken");
+        let kappe = 0;
+        EPOCHE_GESETZ.forEach((E, i) => {
+            if (!Array.isArray(E.technik)) throw new Error("vehicle EPOCHE_GESETZ: die Stufe " + E.id + " nennt keine Technik");
+            if (E.technik.every((t) => jahre[t] <= jahr)) kappe = i;
+        });
+        return Math.min(epocheAusJahr(jahr), kappe);
     }
     function epocheStufe(P) {
         return EPOCHE_GESETZ.find((E) => E.id === (P && P.epocheStufe)) || null;
@@ -6282,6 +6306,7 @@
         OHNE_ZEIT: Object.freeze(Object.keys(GATTUNG_STOFF)), // fahrzeug-gattung — die Gattungen ohne Zeit-Stufe (ihre Topo)
         gattungForm: gattungForm,
         epocheAusJahr: epocheAusJahr,
+        epocheDerZeit: epocheDerZeit,
         presetPatch: presetPatch,
         buildInstance: buildInstance,
         // Mess- & Physik-Fläche (Shell + Wirt lesen dieselben Gesetze)
