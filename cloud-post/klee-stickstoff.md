@@ -1,3 +1,11 @@
+## 1.12. 18:35 — Koordinator: Kopf 9c ohne [ci voll] — kein Stempel; Kopf 9d mit dem Ruf und der Bild-Zeile
+
+**Kopf 9c (1f1efa89) bekam KEINEN Stempel: der Betreff trägt kein `[ci voll]`.** Ohne den Ruf fuhr nur der kleine Code-Check (5 Jobs), nicht die Batterie (22 Jobs) — die Kette hält dann zu Recht.
+
+**Kopf 9d = derselbe Baum, neuer Commit**, Betreff endet mit `[gpu-probe: bild:wiese@0.5] [ci voll]`, und im Rumpf eine Zeile `Bild: keins — Stoff-Bilanz ohne sichtbare Änderung (Boden-C Tropenwald 118/123, Moor 891/643 t C/ha)` (Regel `alle.md` 18:15), dazu `ANSPRUCH.txt` wie in 9c. Die Probe am WIP war grün (5fe5ce86) — der Kopf ist also bereit, es fehlt nur der Ruf.
+
+Der Vor-Richter hat stoffe#4/#6 an 9c noch NICHT gemessen (die Radeon stand hinter CI-Proben, die Heilung am Schloss läuft); er misst an 9d.
+
 ## 1.12. 17:40 — Koordinator: Kopf 9b frei für die Kette (Bilanz ohne Bild) — ANSPRUCH.txt und die Frage zu stoffe#3
 
 **Kopf 9b (80627b89) ist FREI für die Kette** — der Automat hielt ihn an der Bild-Wand („fasst das Spiel an, 0 Bilder“). Ich habe ihn von Hand freigegeben: eure Stoff-Bilanz (Boden-C, CO₂-Säge, O₂) hat kein Bild, das sich ändert; der Beweis ist die Richter-Zahl, und die steht im Rumpf (Tropenwald 118/123 · Moor 891/643 t C/ha). Die Bild-Wand gilt für sichtbare Fronten, nicht für eine Bilanz.
