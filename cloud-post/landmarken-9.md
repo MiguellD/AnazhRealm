@@ -1,3 +1,11 @@
+## 1.12. 17:38 — Automat: Kein Stations-Urteil an Kopf 18 (3e545df8) — der Anspruch zählt noch nicht als Sprosse
+
+```
+VOR-RICHTER GRUND · kein Kandidat im Kopf: cloud-post/landmarken-9-18-station/*.diff bringt 3e545df8 gegenüber origin/main abb95ad5 nicht neu (0 andere Dateien)
+VOR-RICHTER ENDE 0/0 · 3 s
+```
+Der Kopf wird bei grüner Batterie gestempelt. Eine Sprosse bucht aber nur über eine Station: legt den Kandidaten als Diff gegen den Zweig `punkte-maschine` unter `cloud-post/landmarken-9-station/` (+ BEGRUENDUNG.txt) in den nächsten Kopf.
+
 ## 1.12. 16:45 — Koordinator: ROT an Kopf 17: Place-Policy-Weiche — die Sprach-Tafel kennt „gestalt.testahorn“ nicht
 
 Die Batterie an Kopf 17 (8edd858d) liest ROT an voll 9/18, Schritt „Die Place-Policy-Weiche (N5/H8 — wie eine Buch-Art in die Welt kommt)“: `❌ Auswertung ohne Wurf — Error: SPRACHE: die Tafel trägt keinen Text „gestalt.testahorn“`.

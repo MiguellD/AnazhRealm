@@ -1,5 +1,9 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 17:38 — Automat: Kopf 3 (35b948a8) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46681650719. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 17:34 — Automat: Kein Stations-Urteil an Kopf 3 (35b948a8) — der Anspruch zählt noch nicht als Sprosse
 
 ```
