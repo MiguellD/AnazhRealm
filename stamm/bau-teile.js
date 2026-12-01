@@ -2575,7 +2575,7 @@ class AnazhRealm_bau_teile {
     _tickWerkGesetz(dt) {
         const B = this._werkGesetzImTakt;
         if (!B || !B.size) return;
-        const schwere = Number.isFinite(this.state.gravity) ? Math.max(0, -this.state.gravity) : 9.81;
+        const schwere = this._weltPhysik().g; // die Schwere der Welt (das Buch der Welt-Physik), nie ein Rückfall auf die Erde
         const aus = this._werkFeldAus || (this._werkFeldAus = {});
         for (const e of B) {
             const g = e._gesetz;

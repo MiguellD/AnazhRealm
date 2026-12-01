@@ -870,6 +870,7 @@ class AnazhRealm_feld_brand {
     // jede Quelle der Welt: ein Faden, durch den die Krone schien), und keine Flamme stand im Bild — nur der Fleck des Lichts.
     _brandBild(dt) {
         const st = this.state;
+        const P = this._weltPhysik(); // die Schwere der Welt neigt die Flamme (das Buch der Welt-Physik)
         const auge = this._lodAuge(); // das EINE Auge der Stufen
         // die Flammen des Bilds aus dem Vorrat der Instanz (je Bild keine neuen Objekte: der Müll trüge die Spitzen)
         const [fl, vorrat] = [
@@ -964,7 +965,10 @@ class AnazhRealm_feld_brand {
                 f.z = z;
                 const takt = (Math.PI * s) / lang - uhr / Math.sqrt(Math.max(0.05, Rt * b.tr)) + Math.sin(phase);
                 f.lang = lang * (1 + puls * Math.sin(takt));
-                f.kipp = Math.atan(u / Math.sqrt(9.81 * lang));
+                // die Neigung im Wind: tan θ = u/√(g·L) (Froude der Flamme) — unter der Schwere DIESER Welt; ohne Schwere legt
+                // der Wind sie flach
+                const sg = Math.sqrt(P.g * lang);
+                f.kipp = sg > 0 ? Math.atan(u / sg) : Math.sign(u) * Math.PI * 0.5;
                 f.wx = w.x;
                 f.wz = w.z;
                 f.dreh = phase;
@@ -1020,6 +1024,10 @@ class AnazhRealm_feld_brand {
     // verdünnte mit b0 ÷ s: ein dünnes Bett rauchte wie ein dichtes, und im Steigen wuchs der Rauch.
     _brandRauch(dt, qu, wind = (x, z) => this._windAt(x, z, this.state.spielZeit)) {
         const st = this.state;
+        // die Luft der Welt trägt die Fahne: w = (g·I/(ρ·c_p·T))^⅓ mit Schwere, Dichte, Wärmekapazität und Temperatur DIESER
+        // Welt (das Buch der Welt-Physik); bis Kopf 2 rechnete die Fahne jeder Welt mit der Luft der Erde (9,81 · 1,2 · 1 005 · 300)
+        const P = this._weltPhysik();
+        const luft = P.luft.dichte * P.luft.cp * P.temperatur.oberflaecheK;
         const R = AnazhRealm.BRAND.bild.rauch;
         const T = st.brandRauch.teilchen;
         const s = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
@@ -1070,7 +1078,7 @@ class AnazhRealm_feld_brand {
                     g: f.y, // der Fuß seiner Flamme: die Höhe über Grund, in der der Wind ihn trägt (`_rauchWindAt`)
                     b0,
                     s: b0,
-                    w: Math.min(R.wMax, Math.cbrt((9.81 * f.I * 1000) / (1.2 * 1005 * 300))),
+                    w: Math.min(R.wMax, Math.cbrt((P.g * f.I * 1000) / luft)),
                     m,
                     tr2,
                     a,

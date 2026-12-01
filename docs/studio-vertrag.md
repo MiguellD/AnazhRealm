@@ -1245,10 +1245,10 @@ Kopie des Generators ruft ihn mit ihrer Saat-Formel, wie sie stand — die Bytes
 Zwillings-Wand in `gate:altlasten` sucht den Leib der Mischung als Muster in jeder Wurzel-Datei, jedem Skript und jeder
 Labor-Shell.
 `welt-physik-core.js` (`__weltPhysikCore`) — DAS BUCH DER WELT-PHYSIK: die Konstanten einer Welt als Funktion ihrer Schwere und
-ihrer Saat, `weltPhysik({ g, saat })` → Körper (Masse–Radius nach Zeng et al. 2016), Stern (`STERN`: Klasse, T_eff, Leuchtkraft,
+ihrer Saat, `weltPhysik({ g, gErde, saat })` (derselbe Weg aus benannten Eingaben: `physikVon`) → Körper (Masse–Radius nach Zeng et al. 2016), Stern (`STERN`: Klasse, T_eff, Leuchtkraft,
 Spektrum), Bahn (`BAHN`: Einstrahlung, Gezeiten-Bindung nach Kasting et al. 1993), Luft (`LUFT`: die kosmische Küste nach Zahnle &
 Catling 2017, Druck, Dichte, Säule), Temperatur (`WAERME`), Lösungsmittel (`LOESUNG`, `loesungsmittel`: Wasser, Ammoniak, Methan,
 Eis-Ozean) und Tempo des Lebens (`TEMPO`: Arrhenius, E 0,65 eV); dazu `flugGunst`, `statur` (`STATUR`), `koerperAusSchwere`,
-`planetKoerper` (der Körper des Planet-Gesetzes) und der Fixpunkt `ERDE` (die Schwere der Erde IST die Erde, durch dieselben
-Formeln); `G_ERDE`, `VERSION`, `KOERPER`. Sein EINER Anschluss im Stamm ist das Gesetz der Welt (`_weltGesetz`: der Teil
+`planetKoerper` (der Körper des Planet-Gesetzes) und der Fixpunkt `erde` (die Schwere der Erde IST die Erde, durch dieselben
+Formeln; g⊕ ist Eingabe — das Gesetz der Heimat `WELT_GESETZ_ERDE.schwere` —, nie eine Zahl des Buchs); `VERSION`, `KOERPER`. Sein EINER Anschluss im Stamm ist das Gesetz der Welt (`_weltGesetz`: der Teil
 `physik`, aus Schwere und Saat, nie gespeichert als Eingabe).

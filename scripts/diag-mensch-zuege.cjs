@@ -37,6 +37,8 @@ const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
 
 require("../tetrapoda-core.js");
 require("../koerper-core.js");
+require("../samen-core.js");
+require("../welt-physik-core.js");
 const TC = globalThis.__tetrapodaCore;
 const KC = globalThis.__koerperCore;
 const ZUEGE = ["gesellig", "fleissig", "haeuslich", "ausgeglichen"];
@@ -394,7 +396,8 @@ function alterWirt(T, K) {
     };
     // die Probe steht an der Heimat: der Anker der Sonne (−50,5°) ist die Breite der Herkunft, die das Genom liest (`_herkunftBreite`,
     // die Haut `_hautTon`, saaten-sitzung)
-    const r = { _sonnenAnker: { breite: (-50.5 * Math.PI) / 180 } };
+    // die Probe steht an der Heimat (die Schwere der Erde): die Physik der Welt ist der Fixpunkt des Buchs (welt-physik `ERDE`)
+    const r = { _sonnenAnker: { breite: (-50.5 * Math.PI) / 180 }, _weltPhysik: () => globalThis.__weltPhysikCore.erde(9.81) };
     for (const n of ["_rollGenome", "_rollHumanoidGenome", "_bewohnerJahre", "_bewohnerAbstand", "_dialsAusGenom", "_hautTon", "_herkunftBreite", "_herkunftJahr", "_wuchsDerZeit"]) {
         const m = stammLib.methodeAm(T, n);
         r[n] = new Function("window", "AnazhRealm", `return function (${m.args}) {${m.rumpf}};`)(W, A);

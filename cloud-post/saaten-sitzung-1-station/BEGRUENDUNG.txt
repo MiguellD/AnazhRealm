@@ -46,3 +46,19 @@ Kurve der Station ist eine Kurve Erwachsener) und den Gegenlauf mit `hoch(a.jahr
 Spiel: `_wuchsDerZeit` (stamm/koerper-leib.js) — 200 Samen: 172,5 cm in jeder Epoche → 171,4 / 167,9 / 167,4 cm (1320 / 1700 / 1860);
 gegen die Kurve der Station 171 / 167 / 167 Abweichung ≤ 0,9 cm. „Epoche ≥ 80 %“ (Tracht je Epoche eindeutig) misst der Plan der
 Siedlung im Faden — nicht emuliert.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Dritter Kandidat: meisterkarte-quelle/punkte/stationen/k2-leben.js, Leiter leben.evolution.fremde-physik, Sprosse 1 (k2-leben.diff,
+Basis Zweig `punkte-maschine` 3b87aa27).
+
+Was: FP_AN nimmt jede Adresse (saat, ort) als WELT — `C._weltGesetz({ seed: saat, gesetz: { schwere: -9,81·ort } })` — und gießt den
+Wolf unter der Schwere, die dieses Gesetz trägt (`W.schwere`); trägt das Gesetz keine Physik der Saat unter dieser Schwere
+(`W.physik.g`), zählt die Adresse ohne Fähigkeit. Bisher wies FP_AN jede Saat ≠ der Saat der Welt ab — 1 Saat je g statt 51.
+Die Antwort trägt zusätzlich Lösungsmittel und Druck der Welt (Zeuge, kein Soll). Kein Soll, kein Richter-Text geändert.
+
+Warum: der Kopf saaten-sitzung-1 trägt das Buch der Welt-Physik (welt-physik-core.js, Manifest `welt-physik`): `_weltGesetz` rechnet
+für jede Saat und Schwere den Teil `physik` (g, Stern, Bahn, Luft, Temperatur, Lösungsmittel, Tempo, Statur). Der Guss liest g wie
+zuvor (tetrapoda `beinQuer`, A ∝ g^0,8).
+Gemessen (node, gate:welt-physik --spiel): Gesetz der Welt 5 → 6 Teile; dieselbe Saat unter 2 g: Mensch 157,57 → 148,73 cm,
+Flug-Gunst 0,797; Mars-g (luftlos) 0,00. Erwartung der Station: saatenJeG 51 (Soll ≥ 50), Steigung ≈ 0,77 (Band 0,75–1), g 0,3–3.
+Wände: `node punkte.cjs liste` NICHT gefahren (Leser-Baum nicht in der Cloud); 153 Güsse im Deckel 8 s der Adresse.

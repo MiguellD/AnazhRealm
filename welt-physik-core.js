@@ -8,11 +8,14 @@
  * Lösungsmittel des Lebens und das Tempo des Lebens (Arrhenius). Die Zufälle sind Γ5-Ströme der Saat (samen-core
  * `samenHash(saat + ":" + achse)`): eine neue Achse verschiebt keine andere.
  *
- * DER FIXPUNKT ERDE: eine Welt mit der Schwere der Erde (9,81 m/s²) IST die Erde — ihre Eingaben (Stern der Sonne, Einstrahlung
- * 1, 1 atm) gehen durch DIESELBEN Formeln (`ERDE`), keine Konstanten-Tafel daneben. Jede andere Schwere liest die Saat.
+ * DER FIXPUNKT ERDE: die Schwere der Erde ist KEINE Zahl dieses Buchs — sie ist Eingabe (`gErde`, das Gesetz der Heimat:
+ * `WELT_GESETZ_ERDE.schwere`), das Buch rechnet in γ = g/g⊕. Eine Welt mit der Schwere der Erde IST die Erde — ihre Eingaben
+ * (Stern der Sonne, Einstrahlung 1, 1 atm) gehen durch DIESELBEN Formeln (`erde(gErde)`), keine Konstanten-Tafel daneben. Jede
+ * andere Schwere liest die Saat.
  *
  * Die Bänder (je Zahl ihre äußere Quelle):
- *   Masse–Radius   felsige Planeten R/R⊕ = (M/M⊕)^(1/3,7) (Zeng, Sasselov & Jacobsen 2016, ApJ 819:127, Erd-Aufbau 0,1–20 M⊕)
+ *   Masse–Radius   felsige Planeten R/R⊕ = (M/M⊕)^(1/3,7) (Zeng, Sasselov & Jacobsen 2016, ApJ 819:127, Erd-Aufbau 0,1–20 M⊕;
+ *                  darunter fortgesetzt bis zu den Monden — der Mond 0,165 g → 0,020 M⊕, wahr 0,012; g 0 ist der Körper ohne Masse)
  *                  → g ∝ M/R²: M = γ^(1/(1−2/3,7)), R = γ^((1/3,7)/(1−2/3,7)); γ 0,12–3,96 deckt 0,01–20 M⊕.
  *   Sterne         Anteile im Umkreis 10 pc, F–M (RECONS, Henry et al. 2018: M 75 %, K 12 %, G 7 %, F 3 %), renormiert;
  *                  T_eff je Klasse (Pecaut & Mamajek 2013, ApJS 208:9): F 6 000–7 200 K, G 5 300–6 000, K 3 900–5 300, M 2 300–3 900;
@@ -24,7 +27,8 @@
  *                  Barman 2014); der Druck p/p⊕ = γ² (Säule ∝ M/R², Inventar ∝ M) × 10^(0,5·z) (Streuung der Inventare: Venus/Erde
  *                  2 dex, Mars/Erde −2,2 dex), über der Küste weich (glatt 0 … 0,5 dex).
  *   Temperatur     T_gl = 278,6 K · S^¼ · (1 − A)^¼, A 0,3; Treibhaus ΔT = ΔT⊕·(p/p⊕)^0,6 (Erde 33 K, Venus 92 bar ≈ 500 K).
- *   Dichte         ρ = p·μ/(R·T), μ 0,02897 kg/mol (N₂–O₂), über 10 bar 0,044 (CO₂, Venus).
+ *   Dichte         ρ = p·μ/(R·T), μ 0,02897 kg/mol (N₂–O₂), über 10 bar 0,044 (CO₂, Venus); die Wärmekapazität c_p 1 005 bzw.
+ *                  846 J/(kg·K) (NIST WebBook, 300 K) — die Fahne eines Feuers steigt mit (g·I/(ρ·c_p·T))^⅓.
  *   Lösungsmittel  flüssig zwischen Tripelpunkt und Siedepunkt (Clausius–Clapeyron): Wasser 273,15 K / 611 Pa / 40,65 kJ/mol,
  *                  Ammoniak 195,4 K / 6 060 Pa / 23,35 kJ/mol, Methan 90,7 K / 11 700 Pa / 8,19 kJ/mol (NIST WebBook); kälter
  *                  als Wasser ohne flüssiges Lösungsmittel: der Eis-Ozean (Europa, Enceladus — Hussmann et al. 2006).
@@ -33,19 +37,19 @@
  *   Flug           Mindestleistung des Fliegens P ∝ (m·g)^(3/2)/√ρ (Pennycuick 2008, Modelling the Flying Bird): die Gunst
  *                  des Flugs gegen die Erde (ρ/ρ⊕)^½·(g⊕/g)^(3/2).
  *   Statur         Leib unter Dauer-Schwere: Masse ∝ g^(−¼) (Hühner unter 2,5 g −20 %, Smith & Burton 1973, Aviat Space Environ
- *                  Med), Höhe ∝ Masse^(⅓) → g^(−1/12); der Knochen-Querschnitt A ∝ g^0,8 (Biewener 2005, J Exp Biol 208:1665).
+ *                  Med), Höhe ∝ Masse^(⅓) → g^(−1/12), im Band der Daten 0,1–4 g. Den Querschnitt der Glieder trägt das Buch des
+ *                  Bauplans (tetrapoda-core `deriveTierParams` beinQuer, A ∝ g^0,8 nach Biewener 2005) — hier kein zweites Gesetz.
  */
 (function (root) {
     "use strict";
     const VERSION = 1;
-    const G_ERDE = 9.81;
     const K_EV = 8.617333262e-5; // Boltzmann, eV/K
     const R_GAS = 8.314462618; // J/(mol·K)
     const P_ERDE = 101325; // Pa
     const V_ERDE = 11.186; // km/s, Fluchtgeschwindigkeit der Erde
     const R_ERDE_KM = 6371;
 
-    const KOERPER = Object.freeze({ masseRadiusExp: 1 / 3.7, gMin: 0.12, gMax: 3.96 });
+    const KOERPER = Object.freeze({ masseRadiusExp: 1 / 3.7, gMin: 0, gMax: 3.96 });
     const STERN = Object.freeze({
         // Klasse: Anteil (F–M, renormiert), T_eff-Band (K), Röntgen-UV-Last gegen die Sonne
         klassen: Object.freeze([
@@ -59,7 +63,7 @@
         wienNmK: 2.897771955e6,
     });
     const BAHN = Object.freeze({ logSMin: -2, logSMax: 0.3, bindungAE: 0.027 * Math.pow((13.5 * 4.5e9) / 100, 1 / 6) });
-    const LUFT = Object.freeze({ kuesteV0: 6.17, streuDex: 0.5, weichDex: 0.5, maxBar: 100, mu: 0.02897, muDick: 0.044, dickBar: 10 });
+    const LUFT = Object.freeze({ kuesteV0: 6.17, streuDex: 0.5, weichDex: 0.5, maxBar: 100, molMasse: 0.02897, molMasseDick: 0.044, dickBar: 10, cp: 1005, cpDick: 846 });
     const WAERME = Object.freeze({ albedo: 0.3, treibhausExp: 0.6, gleichK: 278.6 });
     const LOESUNG = Object.freeze({
         // Reihenfolge = Vorrang: das erste flüssige Lösungsmittel trägt das Leben
@@ -68,7 +72,7 @@
         methan: Object.freeze({ tripelK: 90.69, tripelPa: 11696, siedeK: 111.67, verdampfJ: 8190 }),
     });
     const TEMPO = Object.freeze({ energieEV: 0.65, eisOzeanK: 273.15 });
-    const STATUR = Object.freeze({ masseExp: -0.25, hoeheExp: -1 / 12, querExp: 0.8 });
+    const STATUR = Object.freeze({ masseExp: -0.25, hoeheExp: -1 / 12, gMin: 0.1, gMax: 4 });
 
     function samenAchse(saat, achse) {
         const S = root.__samenCore;
@@ -87,12 +91,16 @@
         return t * t * (3 - 2 * t);
     }
 
+    function gErdeVon(gErde) {
+        if (!(typeof gErde === "number" && gErde > 0 && Number.isFinite(gErde))) throw new Error("welt-physik: die Schwere der Erde fehlt (gErde " + gErde + ")");
+        return gErde;
+    }
     // DER KÖRPER aus der Schwere (Zeng et al. 2016): γ = g/g⊕ → { masseErde, radiusKm, vFluchtKmS }
-    function koerperAusSchwere(g) {
+    function koerperAusSchwere(g, gErde) {
         if (!(typeof g === "number" && Number.isFinite(g))) throw new Error("welt-physik: g ist keine Zahl (" + g + ")");
-        const gamma = g / G_ERDE;
+        const gamma = g / gErdeVon(gErde);
         if (!(gamma >= KOERPER.gMin && gamma <= KOERPER.gMax))
-            throw new Error("welt-physik: g " + g + " m/s² liegt außerhalb der felsigen Planeten (" + KOERPER.gMin + "–" + KOERPER.gMax + " g⊕)");
+            throw new Error("welt-physik: g " + g + " m/s² liegt außerhalb der felsigen Körper (" + KOERPER.gMin + "–" + KOERPER.gMax + " g⊕)");
         const a = KOERPER.masseRadiusExp;
         const masse = Math.pow(gamma, 1 / (1 - 2 * a));
         const radius = Math.pow(masse, a);
@@ -146,7 +154,8 @@
         const gleichK = WAERME.gleichK * Math.pow(S, 0.25) * Math.pow(1 - WAERME.albedo, 0.25);
         const treibhausK = pRel > 0 ? treibhausErde * Math.pow(pRel, WAERME.treibhausExp) : 0;
         const T = gleichK + treibhausK;
-        const mu = pa > LUFT.dickBar * 1e5 ? LUFT.muDick : LUFT.mu;
+        const dick = pa > LUFT.dickBar * 1e5;
+        const mu = dick ? LUFT.molMasseDick : LUFT.molMasse;
         const dichte = (pa * mu) / (R_GAS * T);
         const loesung = loesungsmittel(T, pa);
         const lebenK = loesung === "eis-ozean" ? TEMPO.eisOzeanK : T;
@@ -157,47 +166,76 @@
             koerper: Object.freeze({ gRel: koerper.gRel, masseErde: koerper.masseErde, radiusKm: koerper.radiusKm, vFluchtKmS: koerper.vFluchtKmS }),
             stern: Object.freeze(stern),
             bahn: Object.freeze({ abstandAE, sternFluss: S, gebunden: abstandAE < bindung, bindungAE: bindung }),
-            luft: Object.freeze({ druckBar: pa / 1e5, druckRel: pRel, dichte, saeule: pRel / koerper.gRel, molMasse: mu }),
+            luft: Object.freeze({ druckBar: pa / 1e5, druckRel: pRel, dichte, saeule: pRel > 0 ? pRel / koerper.gRel : 0, molMasse: mu, cp: dick ? LUFT.cpDick : LUFT.cp }),
             temperatur: Object.freeze({ gleichgewichtK: gleichK, treibhausK, oberflaecheK: T }),
             loesung,
             leben: Object.freeze({ temperaturK: lebenK, tempo: t.tempo, q10: t.q10 }),
+            statur: Object.freeze(statur(koerper.gRel)),
         };
     }
 
     const SONNE = Object.freeze(sternAusTeff("G", STERN.sonneK, 1));
     // der Treibhaus-Anker: die Erde trägt 288,15 K bei S 1 und 1 atm (ΔT⊕ = 288,15 − T_gl(1) ≈ 33 K)
     const TREIBHAUS_ERDE = ERDE_T - WAERME.gleichK * Math.pow(1 - WAERME.albedo, 0.25);
-    const ERDE = Object.freeze(physikAus(koerperAusSchwere(G_ERDE), SONNE, 1, 1, TREIBHAUS_ERDE));
+    // DIE ERDE je Schwere der Heimat (gErde, das Gesetz des Wirts): einmal gerechnet, danach DASSELBE Objekt (der Fixpunkt Bit für Bit)
+    const erdeJe = new Map();
+    function erde(gErde) {
+        let E = erdeJe.get(gErdeVon(gErde));
+        if (!E) erdeJe.set(gErde, (E = Object.freeze(physikAus(koerperAusSchwere(gErde, gErde), SONNE, 1, 1, TREIBHAUS_ERDE))));
+        return E;
+    }
 
-    // DIE PHYSIK EINER WELT: { g (m/s², > 0), saat } → die Physik. Die Schwere der Erde IST die Erde (der Fixpunkt).
+    // DIE PHYSIK AUS IHREN EINGABEN: { g (m/s²), gErde, klasse, teffK, sternFluss, luftZ } — der Stern seiner Klasse und Temperatur, die
+    // Einstrahlung S, die Normale z der Luft-Inventare. Derselbe Weg für jede Saat (`weltPhysik`) und jede benannte Welt (Lehren).
+    function physikVon(e) {
+        if (!e || typeof e !== "object") throw new Error("welt-physik: keine Eingabe");
+        const koerper = koerperAusSchwere(e.g, e.gErde);
+        const K = STERN.klassen.find((k) => k.klasse === e.klasse);
+        if (!K) throw new Error("welt-physik: Sternklasse " + e.klasse + " ist keine der Tafel (M · K · G · F)");
+        if (!(e.teffK >= K.teff[0] && e.teffK <= K.teff[1])) throw new Error("welt-physik: T_eff " + e.teffK + " K liegt nicht in der Klasse " + e.klasse);
+        if (!(e.sternFluss > 0 && Number.isFinite(e.luftZ))) throw new Error("welt-physik: Einstrahlung oder Luft-Normale fehlt");
+        const stern = sternAusTeff(K.klasse, e.teffK, K.xuv);
+        const S = e.sternFluss;
+        const x = Math.log10(Math.pow(koerper.vFluchtKmS / LUFT.kuesteV0, 4) / (S * stern.xuv));
+        const haelt = koerper.vFluchtKmS > 0 ? glatt(0, LUFT.weichDex, x) : 0;
+        const pRel = Math.min(LUFT.maxBar / 1.01325, koerper.gRel * koerper.gRel * Math.pow(10, LUFT.streuDex * e.luftZ) * haelt);
+        return Object.freeze(physikAus(koerper, stern, S, pRel, TREIBHAUS_ERDE));
+    }
+
+    // DIE PHYSIK EINER WELT: { g (m/s², ≥ 0), gErde, saat } → die Physik. Die Schwere der Erde IST die Erde (der Fixpunkt); jede andere
+    // zieht Stern, Einstrahlung und Luft aus den Strömen der Saat.
     function weltPhysik(eingabe) {
         if (!eingabe || typeof eingabe !== "object") throw new Error("welt-physik: keine Eingabe");
         const g = eingabe.g;
-        if (g === G_ERDE) return ERDE;
-        const koerper = koerperAusSchwere(g);
+        if (g === gErdeVon(eingabe.gErde)) return erde(eingabe.gErde);
+        koerperAusSchwere(g, eingabe.gErde);
         const saat = eingabe.saat;
         if (typeof saat !== "string" || !saat) throw new Error("welt-physik: eine fremde Schwere (" + g + " m/s²) ohne Saat");
         const stern = sternDerSaat(saat);
-        const S = Math.pow(10, BAHN.logSMin + samenAchse(saat, "fluss") * (BAHN.logSMax - BAHN.logSMin));
-        const x = Math.log10(Math.pow(koerper.vFluchtKmS / LUFT.kuesteV0, 4) / (S * stern.xuv));
-        const haelt = glatt(0, LUFT.weichDex, x);
-        const pRel = Math.min(LUFT.maxBar / 1.01325, koerper.gRel * koerper.gRel * Math.pow(10, LUFT.streuDex * samenNormale(saat, "luft")) * haelt);
-        return Object.freeze(physikAus(koerper, stern, S, pRel, TREIBHAUS_ERDE));
+        return physikVon({
+            g,
+            gErde: eingabe.gErde,
+            klasse: stern.klasse,
+            teffK: stern.teffK,
+            sternFluss: Math.pow(10, BAHN.logSMin + samenAchse(saat, "fluss") * (BAHN.logSMax - BAHN.logSMin)),
+            luftZ: samenNormale(saat, "luft"),
+        });
     }
 
     // DIE GUNST DES FLUGS gegen die Erde (Pennycuick): (ρ/ρ⊕)^½ · (g⊕/g)^(3/2); ohne Luft 0
     function flugGunst(physik) {
         if (!(physik.luft.dichte > 0)) return 0;
-        return Math.sqrt(physik.luft.dichte / ERDE.luft.dichte) * Math.pow(G_ERDE / physik.g, 1.5);
+        const gamma = physik.koerper.gRel;
+        return Math.sqrt(physik.luft.dichte / erde(physik.g / gamma).luft.dichte) * Math.pow(1 / gamma, 1.5);
     }
-    // DIE STATUR unter der Schwere gegen die Erde: { masse, hoehe, quer } als Faktoren
-    function statur(g) {
-        const gamma = g / G_ERDE;
-        return { masse: Math.pow(gamma, STATUR.masseExp), hoehe: Math.pow(gamma, STATUR.hoeheExp), quer: Math.pow(gamma, STATUR.querExp) };
+    // DIE STATUR unter der Schwere gegen die Erde (γ = g/g⊕): { masse, hoehe } als Faktoren (an der Erde genau 1: pow(1, x) = 1)
+    function statur(gRel) {
+        const gamma = Math.min(STATUR.gMax, Math.max(STATUR.gMin, gRel)); // das Band der Daten (Zentrifuge 1–2,5 g), nie extrapoliert ins Nichts
+        return { masse: Math.pow(gamma, STATUR.masseExp), hoehe: Math.pow(gamma, STATUR.hoeheExp) };
     }
     // DIE STUFE EINER WELT als Körper des Planet-Gesetzes (planet-core `planetPlan`, voxel-worker `KOERPER_FELDER`): null die Erde
     function planetKoerper(physik) {
-        if (physik === ERDE) return null;
+        if (physik.koerper.gRel === 1) return null;
         const k = { radiusKm: physik.koerper.radiusKm, g: physik.g, sternFluss: physik.bahn.sternFluss };
         if (physik.bahn.gebunden) k.gebunden = true;
         return k;
@@ -207,7 +245,6 @@
         STUDIO_VERTRAG: 1,
         FUNKTION: 1,
         VERSION,
-        G_ERDE,
         KOERPER,
         STERN,
         BAHN,
@@ -216,8 +253,9 @@
         LOESUNG,
         TEMPO,
         STATUR,
-        ERDE,
+        erde,
         weltPhysik,
+        physikVon,
         koerperAusSchwere,
         loesungsmittel,
         flugGunst,

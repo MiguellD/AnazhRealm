@@ -47,9 +47,12 @@ class AnazhRealm_koerper_leib {
             // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
             // DIE GRÖSSE FOLGT DER ZEIT (saaten-sitzung, Karte 2 mensch.kopplung.leib#5): der Wuchs der Herkunfts-Epoche (`_wuchsDerZeit`)
             // skaliert die Mitte — derselbe Samen ist 1700 kleiner als 1320 und 1980 größer als beide
+            // DIE GRÖSSE FOLGT DER SCHWERE (Kopf 2, das Buch der Welt-Physik, Karte 2 mensch.kopplung.leib#6): der Leib unter
+            // Dauer-Schwere hat Masse ∝ g^(−¼), Höhe ∝ g^(−1/12) (welt-physik `statur`, Smith & Burton 1973) — unter 2 g −5,6 %
             kh:
                 0.215 *
                 this._wuchsDerZeit(this._herkunftJahr(g, epoche)) *
+                this._weltPhysik().statur.hoehe *
                 (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
             skinTone: this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2")),
             hairColor: g.pick("hair", natur),

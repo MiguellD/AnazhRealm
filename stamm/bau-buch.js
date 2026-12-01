@@ -1874,7 +1874,7 @@ class AnazhRealm_bau_buch {
         if (!bp || !Array.isArray(bp.parts) || !bp.parts.length) return out;
         const P = AnazhRealm.PHYSIS;
         const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
-        const schwere = Number.isFinite(this.state.gravity) ? Math.max(0, -this.state.gravity) : 9.81;
+        const schwere = this._weltPhysik().g; // die Schwere der Welt (das Buch der Welt-Physik), nie ein Rückfall auf die Erde
         const teile = bp.parts.map((p) => {
             const ext = this._partWorldExtents(p);
             const w = Math.max(0.02, Math.min(ext.ex || 0, ext.ez || 0));

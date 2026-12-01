@@ -607,7 +607,7 @@ class AnazhRealm_koerper_frei {
                 K.p0[1] = K.p[1];
                 K.p0[2] = K.p[2];
             }
-        const g = Number.isFinite(this.state.gravity) ? this.state.gravity : -9.81;
+        const g = -this._weltPhysik().g; // die Schwere der Welt (das Buch der Welt-Physik), nie ein Rückfall auf die Erde
         const X = this._freiKoerperPacken(W, Math.abs(g));
         // DIE KONTAKTE des Schritts: der Boden (je Punkt der Abstand zur Ebene des Gesetzes unter ihm), die Bauten, die Paare
         const o = this._freiInnenAus || (this._freiInnenAus = {});

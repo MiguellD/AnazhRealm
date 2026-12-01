@@ -49,13 +49,8 @@
             "worlds/translated/translated.js": ["DirectionalLight", "HemisphereLight"]
         },
         "kraft": {
-            "stamm/bau-buch.js": ["9.81"],
-            "stamm/bau-teile.js": ["9.81"],
-            "stamm/koerper-bewegung.js": ["9.81"],
-            "stamm/koerper-frei.js": ["9.81"],
             "stamm/kreatur-verhalten.js": ["c.position.x += v.x * h", "c.position.z += v.z * h"],
             "stamm/feld-leben.js": ["9.81"],
-            "stamm/feld-brand.js": ["9.81 ×2"],
             "stamm/feld-dsl.js": ["9.81"],
             "stamm/feld-sprache.js": ["9.81"],
             "vehicle-core.js": ["vy -= g * dt ×2", "x += v * dt", "G: 9.8", "9.81"],

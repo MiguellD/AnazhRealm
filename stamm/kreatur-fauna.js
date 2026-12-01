@@ -371,7 +371,10 @@ class AnazhRealm_kreatur_fauna {
         }
         c.frisch = Math.floor(uhr / F + c.u);
         c.deckung = this._kronenStreuAt(c.x, c.z);
-        c.revier = !this._nassAt(c.x, c.z) && VG.revier(c.u, this.auraAt(c.x, c.z).lebendig, c.deckung, VG.V);
+        // DIE LUFT TRÄGT DEN VOGEL (das Buch der Welt-Physik, `flugGunst`): die Dichte der Reviere folgt der Gunst des Flugs DIESER
+        // Welt, (ρ/ρ⊕)^½·(g⊕/g)^(3/2) (Pennycuick) — der Wurf u gegen die Schwelle × Gunst; an der Erde genau 1, ohne Luft kein Vogel
+        const gunst = globalThis.__weltPhysikCore.flugGunst(this._weltPhysik());
+        c.revier = !this._nassAt(c.x, c.z) && VG.revier(c.u / gunst, this.auraAt(c.x, c.z).lebendig, c.deckung, VG.V);
         return c;
     }
     // DER LEIB IM BILD: je Vogel seine Teile und zwei Flügel (am Schultergelenk, um die Längsachse im Schlag; sitzend angelegt) —

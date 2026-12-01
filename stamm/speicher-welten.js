@@ -138,16 +138,27 @@ class AnazhRealm_speicher_welten {
         const gelaende = q.gelaende !== undefined ? q.gelaende : meta.erbgut !== undefined ? meta.erbgut : null;
         globalThis.__gelaendeCore.erbgutNormal(gelaende == null ? undefined : gelaende);
         delete meta.erbgut;
+        // DIE PHYSIK DER WELT (das Buch der Welt-Physik, welt-physik-core `weltPhysik`): aus der Schwere und der Saat — Körper,
+        // Stern, Bahn, Luft, Temperatur, Lösungsmittel, Tempo des Lebens, Statur. Abgeleitet, nie Eingabe: je Normalform neu aus
+        // ihren zwei Wurzeln (ein Wort `gravity` rechnet sie mit); die Schwere der Erde IST die Erde (`erde(gErde)`, Bit für Bit; g⊕ ist `WELT_GESETZ_ERDE.schwere`, nie eine Zahl des Buchs).
+        const WP = globalThis.__weltPhysikCore;
+        if (!WP || typeof WP.weltPhysik !== "function") return AnazhRealm._kernPflichtBruch("welt-physik:weltPhysik");
         const n = {
             schwere,
             himmel: { rayleighTiefe: rt.slice() },
             wetter,
             gelaende: gelaende == null ? null : gelaende,
             ort: q.ort == null ? null : globalThis.__gelaendeCore.ortGesetz(q.ort).teil,
+            physik: WP.weltPhysik({ g: -schwere, gErde: -E.schwere, saat: meta.seed == null ? "" : String(meta.seed) }),
         };
         meta.gesetz = n;
         AnazhRealm._GESETZ_NORMAL.add(n);
         return n;
+    }
+
+    // DIE PHYSIK DIESER WELT (das Buch der Welt-Physik): der Leser jedes Bauplans — der Teil `physik` des Gesetzes der Welt.
+    _weltPhysik() {
+        return AnazhRealm._weltGesetz(this.state.worldMeta).physik;
     }
 
     // Ein Teil des Gesetzes ändert sich (das Wort des Spielers): die neue Normalform durch dieselbe Wand. → das Gesetz

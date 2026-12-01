@@ -212,6 +212,10 @@ jobs:
               if: steps.vorbereitung.outcome == 'success' && !cancelled() && matrix.gruppe == 2
               run: npm run gate:mensch-zuege
 
+            - name: Das Buch der Welt-Physik (leben.evolution.fremde-physik — Erde als Fixpunkt, Mars/Venus/Mond im Band, die Welt trägt ihre Physik im Spiel)
+              if: steps.vorbereitung.outcome == 'success' && !cancelled() && matrix.gruppe == 2
+              run: npm run gate:welt-physik
+
             - name: Knicken nach Euler (same.physik.tragen — Versagens-Last am Gesetz ±20 %, E/2 knickt früher)
               if: steps.vorbereitung.outcome == 'success' && !cancelled() && matrix.gruppe == 2
               run: npm run gate:knick-euler

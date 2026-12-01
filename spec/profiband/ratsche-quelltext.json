@@ -145,6 +145,10 @@
             "zweck": "Messung: führt planktonAmOrt aus voxel-worker.js im Faden (vm) mit gelaende- und tetrapoda-core aus (B13: der Schwarm des Planet-Fadens ist das Netz seiner Produktion; B15: sein Größenspektrum ist das des Gesetzes), mit den Mutanten des Fadens ohne Netz und ohne Spektrum — EIN Lader (planktonFaden)",
             "datei": 1
         },
+        "scripts/diag-welt-physik.cjs": {
+            "zweck": "Mess-Leser: das Buch der Welt-Physik läuft im vm (samen-core + welt-physik-core als Text), die Täter des Selbsttests mutieren seinen Text — gemessen wird die Rechnung, nie die Präsenz",
+            "datei": 2
+        },
         "scripts/diag-werk-im-wasser.cjs": {
             "zweck": "Messung: führt vehicle-core im vm mit eingeschmuggelten Tätern aus (Kern-Linse K), die Leser-Absenzen über den Helfer",
             "datei": 1

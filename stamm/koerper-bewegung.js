@@ -72,7 +72,7 @@ class AnazhRealm_koerper_bewegung {
     // `_loopPlayerMovement` (Tempo, Hang, Ritt, Fahrt, Wasser, Leben, Geräte, Lage). Einmal je Avatar gebaut.
     _leibOrt() {
         if (this._leibOrtMemo) {
-            this._leibOrtMemo.g = Math.abs(this.state.gravity);
+            this._leibOrtMemo.g = this._weltPhysik().g;
             return this._leibOrtMemo;
         }
         const K = (this._leibOrtMemo = {
@@ -92,7 +92,7 @@ class AnazhRealm_koerper_bewegung {
             beinM: 0,
             mass: null,
             masse: 0,
-            g: 9.81,
+            g: this._weltPhysik().g,
             amBoden: () => this.isPlayerGrounded(),
             hangSprung: () => this._canSoulJumpFromSlope(),
             abdruck: () => this._sprungAbdruck(),
