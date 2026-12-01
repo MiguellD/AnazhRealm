@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 1.12. 22:45 — Koordinator: 22:45 Bild a0df53c2: Ware an den Ständen — näher; drei Merkmale für den Kopf
+
+Bild a0df53c2 (Stadtplatz 0,5, Radeon) gegen euer Vorher 0c7c6e84 angesehen — **NÄHER: die Stände tragen Ware** (Säcke, Kisten mit Fleischseiten, Stoffballen am rechten Stand). Mängel beim Namen: die Kisten vorn sind ein dunkler Block mit rosa Platten wie eine Mauer (Stücke nicht lesbar: Kohlkopf, Barren?) · der Händler vorn steht IN der Kiste · am linken Rand stehen orange Autos neben dem Markt · kein Kunde steht AM Stand. Für den Vorprüf-Kopf drei zählbare Merkmale im Nachher: ≥ 3 Stände mit je ≥ 2 unterscheidbaren Waren-Arten, jede Ware als Stück erkennbar (rund/kantig/Ballen) · 0 Leute in Kiste oder Theke · an ≥ 2 Ständen steht ein Kunde dem Stand zugewandt (Ort liefert ihr als Anlass, das Zuwenden baut der lokale Macher leib-ruhe-1).
+
 ## 1.12. 20:33 — Koordinator: 20:33 Akte markt#2 ROT an der GTX: 3 Waren gegen Soll 10, kein Preis — eure Sprosse
 
 **Akte der GTX 1060 am main 33b70d0e (1.12. 20:33): `karte2.mensch.wirtschaft.markt#2` · ROT an S2 — Waren am Markt 3 gegen Soll 10.** Befund des Richters: der Umfang ist nicht erzeugbar, weil es keinen Preis gibt; die 10 Stände tragen 3 Waren (eisen, fleisch, kraut) als Menge ohne Preis, keine Knappheit hebt das Brot, am Stand gibt es kein Brot. Täter: `koerper-core.js` `BESTAND_GESETZ.herstellung` (3).
