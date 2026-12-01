@@ -2274,6 +2274,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     hoehlen: "__hoehlenCore",
     // das Buch der Krater (krater-core.js): Napf, Rand und Auswurf der Einschläge — Leser die Höhe der Welt (gelaende-core `hoeheGrund`).
     krater: "__kraterCore",
+    // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
+    menge: "__mengeCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

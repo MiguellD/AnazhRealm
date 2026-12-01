@@ -697,6 +697,59 @@ class AnazhRealm_gelaende_chunks {
         p.catch(() => je.get(samen) === p && je.delete(samen));
         return p;
     }
+    // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
+    // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
+    // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
+    // Alter, Fazies und Gestein, die Lücken mit ihren Phasen. Der Kopf der Schichtfolge ist die Höhe des Orts heute im Spiel (Meer +
+    // Erd-Höhe × Stauchung des Planeten). EINE je Ort und Sitzung (`_schichtfolgeJe`, eine reine Funktion von Samen, Lage und Zeit).
+    // Leser (`leser`, `PLANET_LESER`): die Bohrung (das Graben nennt die Lage).
+    _schichtfolgeDerWelt(leser) {
+        const L = this._gelaende();
+        const teil = L.ort.teil;
+        const samen = this._planetSamen();
+        const lage = teil
+            ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+            : this._planetAnker(leser).then((a) => ({
+                  breite: (a.breite * 180) / Math.PI,
+                  laenge: (a.laenge * 180) / Math.PI,
+                  zeitMa: 0,
+              }));
+        return lage.then((o) => {
+            const key = samen + "|" + o.breite + "|" + o.laenge + "|" + o.zeitMa;
+            const je = this._schichtfolgeJe || (this._schichtfolgeJe = new Map());
+            if (!je.has(key)) {
+                // ein Bruch bleibt im Gedächtnis stehen: jeder weitere Grabschlag meldet ihn (kein stiller Neuversuch)
+                je.set(
+                    key,
+                    Promise.all(
+                        globalThis.__gelaendeCore
+                            .schichtZeiten(o.zeitMa)
+                            .map((z) =>
+                                this._planetAuftrag(
+                                    { type: "planet-ort", samen, breite: o.breite, laenge: o.laenge, zeitMa: z },
+                                    leser
+                                )
+                            )
+                    ).then((A) => globalThis.__gelaendeCore.schichtfolgeAus(A, L.waterLevel))
+                );
+            }
+            return je.get(key);
+        });
+    }
+    // DAS WORT DER LAGE an (x, y, z): Gestein, Alter (Ma vor der Zeit der Welt) und Milieu der Schichtfolge `S` (`_schichtfolgeDerWelt`)
+    // an der Bank-Fläche des Orts (gelaende-core `schichtfolgeBei`); eine Diskordanz darunter nennt ihre Phasen.
+    _schichtfolgeWort(S, x, y, z) {
+        const G = globalThis.__gelaendeCore;
+        const a = G.schichtfolgeBei(S, this._gelaende(), x, y, z);
+        const ma = (t) => Math.round(Math.abs(t)).toLocaleString("de-DE");
+        const MILIEU = { meer: "Meer", wueste: "Wüste", land: "Sumpf" };
+        if (a.lage < 0) return `Die Grube steht im ${a.gestein} — älter als ${ma(a.alterMa)} Ma.`;
+        const l = S.lagen[a.lage];
+        const luecke = l.lueckeUnten
+            ? `; darunter fehlen ${ma(l.lueckeUnten.vonMa)}–${ma(l.lueckeUnten.bisMa)} Ma (${l.lueckeUnten.phasen.length} Phasen Abtrag)`
+            : "";
+        return `Die Grube steht im ${a.gestein} (${MILIEU[a.milieu]}), ${ma(a.alterMa)} Ma alt${luecke}.`;
+    }
     // DIE STUMMEN FÄDEN (w28-krone-vor-kachel): die Neben-Fäden, die ihre Geburt nie quittierten (`quittiert`: das `ack` ihres
     // Geburts-Stands, die EINE Wahrheit „der Faden lebt“, w28-faden-quelle), während Aufträge bei ihnen offen sind (ohne den
     // Geburts-Stand) → [{ name, offen, seitMs }]. Der Fund (GTX 1050, kalt, Kopf bf2b1a2f): ein spät geborener Faden (der

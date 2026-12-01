@@ -97,5 +97,12 @@
         "vertrag": "krater-core.js",
         "ns": "__kraterCore",
         "funktion": true
+    },
+    {
+        "id": "menge",
+        "scripts": ["menge-core.js"],
+        "vertrag": "menge-core.js",
+        "ns": "__mengeCore",
+        "funktion": true
     }
 ]
