@@ -233,6 +233,17 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   mit meinem Kopf; leib-ruhe-1 baut das Zuwenden am Anlass auf DIESES Gesetz statt daneben. Will der Koordinator die Gruppe bei
   leib-ruhe-1, nehme ich sie benannt aus meinem Kopf (Runde → `raumM` wie vor WIP 10). Mein Kopf kommt erst mit drei sichtbaren
   Merkmalen im Nachher (Regel 22:43): gehend ≥ 8 · ≥ 3 Gruppen · der Zug auf dem Pflaster — das Bild von c00cc067 urteilt.
+- MEIN AUGE AM BILD 75e0d4b8 (stadt-voll 0,8, echte GPU, `probe-post/koerper-kern-1-wip/75e0d4b8-stadt-voll-0.8.png`): NICHT
+  näher am Gang. ≈ 17 Leiber nah, davon 1–2 in Schrittstellung (beide hinten); die Runde vorn (zwei in Rot) steht Schulter an
+  Schulter zum Auge statt einander zu — wer binnen `begegnungM` 3 m am Spieler steht, wendet sich ihm zu (`_bewohnerKopf`);
+  die Einzelnen schauen zur Mitte des Platzes, und dort steht die Kamera. Eine Kundin am violetten Stand greift nach der Ware.
+  (Die Blick-Fragen gehören seit 22:45 leib-ruhe-1 — hier nur benannt, nicht geschnitten.)
+  DIE ZAHL DES GANGS AN DER UHR DES BILDS (node, main 1b51aec4, mengebild-Bühne auf 19,2, je Leib im Bild Weg · Tempo · Abstand
+  zum Auge): im Bild 23, auf einem Weg 7 — davon 6 in 28–66 m (klein im Bild, auf den Straßen hinter dem Platz), 1 nah (der Ringer
+  auf dem Weg ins Feld); nah (< 20 m) 12: 6 Zuschauer im Ring des Abend-Spiels, 2 am Werk, 2 in Runden, 1 eben angekommen
+  (8,5 m gegangen), 1 gehend. Der Platz ist ZIEL, kein DURCHGANG: kein Weg des Abends kreuzt ihn nah am Auge. Messname
+  „gehend nah < 20 m" (jetzt 1 von 12). Der Schnitt dafür
+  liegt im Weg der Menge (welche Wege den Platz queren) — nach dem Bild von c00cc067, nicht davor.
 - Der Ruf c00cc067 (21:36, vor der Regel 22:43) trägt drei Bilder (stadt-voll 0,8 · dorf 0,34 · dorf 0,5): das Dorf-Paar misst
   die Zahl der Post 20:11 (Ort > 5 m zwischen 0,34 und 0,5). Ab jetzt EIN `bild:` je WIP-Ruf, sonst `[skip ci]`.
 
