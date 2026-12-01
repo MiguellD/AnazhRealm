@@ -1,0 +1,227 @@
+// worlds/schicht — DIE PRÜFBÜHNE DES BUCHS DER SCHICHTEN (schicht-core.js, Karte 2 planet.zeit.archiv + leben.evolution.fossil).
+// Die Bühne fragt den Planeten (planet-core) an Land-Orten je 10 Ma ab −540 Ma — die Antwort wie der Planet-Arbeiter sie gibt
+// (voxel-worker.js planetOrtAuftrag: planetOrt + planetPunkt, Fuß 16 km) —, liest daraus die Schichtfolge (schicht-core
+// schichtfolgeAus) und urteilt mit ihren Lehren; im Browser zeichnet sie die Säule der Heimat und die Wand der Bänke.
+// Dieselbe Funktion `schichtBuehne` läuft in node (scripts/diag-schicht-buehne.cjs, der Richter mit Selbsttest) und im Bild.
+(function (root) {
+    const RAD = Math.PI / 180;
+    // die Fibonacci-Kugel der Orte (dieselbe Folge wie die Station planet.zeit.archiv)
+    const lagePunkt = (k) => [
+        Math.round(((Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI) * 100) / 100,
+        Math.round((((k * 137.508) % 360) - 180) * 100) / 100,
+    ];
+    function schichtBuehne(P, G, B, opt) {
+        const o = Object.assign({ samen: "anazh-realm-seed", orte: 12, saeulen: 20, grabM: 3, schrittM: 0.05 }, opt || {});
+        const plan = P.planetPlan(o.samen, P.PLANET_ERDE);
+        const og = G.ortGesetz();
+        const zeiten = B.schichtZeiten(0);
+        const scheiben = new Map(zeiten.map((z) => [z, P.planetScheibe(plan, z)]));
+        const meer = G.GRUND.basis - G.GRUND.meerUnterBasis;
+        const antwort = (b, l, z) => {
+            const S = scheiben.get(z);
+            const ort = P.planetOrt(S, b * RAD, l * RAD, og, undefined, plan);
+            const p = {};
+            P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+            return {
+                samen: o.samen,
+                version: P.VERSION,
+                breite: b,
+                laenge: l,
+                zeitMa: z,
+                delta: ort.delta,
+                land: p.hoeheM > 0,
+                hoeheM: p.hoeheM,
+                kuesteKm: p.kont,
+                orogenAktiv: p.orogenAktiv,
+                stauchung: ort.stauchung,
+                krusteAlterMa: ort.krusteAlterMa,
+            };
+        };
+        const saeule = (b, l) => B.schichtfolgeAus(zeiten.map((z) => antwort(b, l, z)), meer);
+        const an = P.planetAnker(plan, 0, og);
+        const heimat = { breite: an.breite / RAD, laenge: an.laenge / RAD };
+        heimat.S = saeule(heimat.breite, heimat.laenge);
+        // die flach lagernde Heimat und eine gefaltete Lage (das Feld der Geologie `faltung`): beide Wände liest dasselbe Gesetz
+        const lageFlach = { erbgut: { terme: [], wildnis: 1 } };
+        const lageFalte = { erbgut: { terme: [{ faltung: 0.8 }], wildnis: 1 } };
+        // DIE GRABUNGEN: je Land-Ort `saeulen` Säulen à `grabM` m; gezählt nur im Abgelagerten (das Grundgebirge trägt keine Episode)
+        let grundBaenke = 0, grundGrabungen = 0, lagen = 0, episoden = 0, proben = 0, imBand = 0, luecken = 0, lueckenMitPhase = 0, steigt = 0, saeulenN = 0;
+        const dauer = [], ausserhalb = {};
+        const orte = [];
+        const q = {}, f = {};
+        for (let k = 0; orte.length < o.orte && k < 400; k++) {
+            const p = lagePunkt(k);
+            if (!antwort(p[0], p[1], 0).land) continue;
+            const S = saeule(p[0], p[1]);
+            orte.push({ breite: p[0], laenge: p[1], lagen: S.lagen.length });
+            for (const l of S.lagen)
+                if (l.lueckeUnten) {
+                    luecken++;
+                    if (l.lueckeUnten.phasen.length > 0) lueckenMitPhase++;
+                }
+            for (let c = 0; c < o.saeulen; c++) {
+                const x = ((c * 977) % 4000) - 2000, z = ((c * 613) % 4000) - 2000;
+                const y0 = S.datumY - 1 - c * 3;
+                const e = new Set(), bk = new Set(), gb = new Set();
+                let alt = Infinity, mono = true;
+                for (let d = 0; d <= o.grabM + 1e-9; d += o.schrittM) {
+                    B.schichtfolgeBei(S, lageFlach, x, y0 - d, z, q);
+                    G.felsLage(x, y0 - d, z, 0, f, G.felsGeologie(lageFlach));
+                    if (q.lage < 0) {
+                        gb.add(f.paket + "/" + f.bank);
+                        continue;
+                    }
+                    e.add(q.episode);
+                    bk.add(f.paket + "/" + f.bank);
+                    if (q.alterMa > alt + 1e-9) mono = false;
+                    alt = q.alterMa;
+                    proben++;
+                    dauer.push(q.bankMa);
+                    if (q.bankMa >= B.BANK_SEQUENZ.vonMa && q.bankMa <= B.BANK_SEQUENZ.bisMa) imBand++;
+                    else ausserhalb[q.fazies] = (ausserhalb[q.fazies] || 0) + 1;
+                }
+                if (gb.size) {
+                    grundGrabungen++;
+                    grundBaenke += gb.size;
+                }
+                if (!e.size) continue;
+                saeulenN++;
+                if (mono) steigt++;
+                lagen += bk.size;
+                episoden += e.size;
+            }
+        }
+        dauer.sort((a, b) => a - b);
+        const r3 = (v) => Math.round(v * 1000) / 1000;
+        const jeEp = episoden ? lagen / episoden : NaN;
+        const lehren = [
+            {
+                name: "Lagen = Ablagerungs-Episoden im Abgelagerten (archiv#3; die Heimat-Stufe der Station liegt im Grundgebirge, letzte Lehre)",
+                soll: "Bänke je Episode in 3 m = 1 ± 10 %",
+                ist: r3(jeEp) + " (" + lagen + " Bänke, " + episoden + " Episoden in " + saeulenN + " Grabungen)",
+                gruen: Math.abs(jeEp - 1) <= 0.1,
+            },
+            {
+                name: "Die Bank dauert eine Sequenz 3.–5. Ordnung (Vail et al. 1991: 0,01–3 Ma)",
+                soll: "≥ 90 % der Proben im Band",
+                ist:
+                    r3((100 * imBand) / Math.max(1, proben)) +
+                    " % von " +
+                    proben +
+                    " (Median " +
+                    r3(dauer[dauer.length >> 1]) +
+                    " Ma; außerhalb " +
+                    (Object.entries(ausserhalb)
+                        .map((x) => x.join(" "))
+                        .join(", ") || "keine") +
+                    ")",
+                gruen: proben > 0 && imBand / proben >= 0.9,
+            },
+            {
+                name: "Jede Lücke trägt die Phasen ihres Abtrags (karte2.planet.zeit.archiv#4)",
+                soll: "Lücken mit Phase = alle Lücken",
+                ist: lueckenMitPhase + " von " + luecken,
+                gruen: luecken > 0 && lueckenMitPhase === luecken,
+            },
+            {
+                name: "Das Alter wächst mit der Tiefe (das Gesetz der Lagerung, Steno 1669)",
+                soll: "jede Grabung monoton",
+                ist: steigt + " von " + saeulenN,
+                gruen: saeulenN > 0 && steigt === saeulenN,
+            },
+            {
+                name: "Der Fels zeichnet Bänke nur im Abgelagerten — das Grundgebirge ist massig (Täter: gelaende-core.js felsLageO)",
+                soll: "0 Bänke unter der Schichtfolge",
+                ist: grundBaenke + " Bänke ohne Episode in " + grundGrabungen + " Grabungen",
+                gruen: grundBaenke === 0,
+            },
+        ];
+        return { heimat, orte, lehren, lageFlach, lageFalte, gruen: lehren.every((l) => l.gruen) };
+    }
+
+    // DAS BILD: links die Säule der Heimat bis ins Grundgebirge (Lagen, Alter, Lücken mit Phasen), rechts zwei Wände (flach und
+    // gefaltet, 200 m breit, 40 m tief) — jede Bank in der Farbe ihrer Fazies, ihre Episode als Streifen, die Lücke als rote Naht.
+    const FARBE = {
+        karbonat: [214, 206, 178],
+        klastisch: [176, 140, 98],
+        tiefsee: [96, 104, 120],
+        evaporit: [232, 226, 236],
+        kohle: [52, 46, 42],
+        aeolisch: [222, 170, 104],
+        grund: [118, 92, 104],
+    };
+    function zeichne(cv, P, G, B, R) {
+        const g = cv.getContext("2d");
+        const W = cv.width, H = cv.height;
+        g.fillStyle = "#101216";
+        g.fillRect(0, 0, W, H);
+        g.font = "13px system-ui, sans-serif";
+        const S = R.heimat.S;
+        const tief = S.grund.obenM * 1.15 + 5;
+        const sx = 40, sw = 150, sy = 40, sh = H - 260;
+        const py = (m) => sy + (m / tief) * sh;
+        for (const l of S.lagen) {
+            const c = FARBE[l.fazies];
+            g.fillStyle = "rgb(" + c.join(",") + ")";
+            g.fillRect(sx, py(l.obenM), sw, Math.max(1, py(l.untenM) - py(l.obenM)));
+            g.fillStyle = "#e8e8e8";
+            g.fillText(l.gestein + " " + Math.round(-l.vonMa) + "–" + Math.round(-l.bisMa) + " Ma", sx + sw + 8, py(l.obenM) + 14);
+            if (l.lueckeUnten) {
+                g.strokeStyle = "#ff4d4d";
+                g.lineWidth = 3;
+                g.beginPath();
+                g.moveTo(sx - 6, py(l.untenM));
+                g.lineTo(sx + sw + 6, py(l.untenM));
+                g.stroke();
+                g.fillStyle = "#ff8080";
+                const lu = l.lueckeUnten;
+                g.fillText("Lücke " + Math.round(-lu.vonMa) + "–" + Math.round(-lu.bisMa) + " Ma, " + lu.phasen.length + " Phasen Abtrag", sx + sw + 8, py(l.untenM) - 5);
+            }
+        }
+        g.fillStyle = "rgb(" + FARBE.grund.join(",") + ")";
+        g.fillRect(sx, py(S.grund.obenM), sw, sy + sh - py(S.grund.obenM));
+        g.fillStyle = "#e8e8e8";
+        g.fillText("Grundgebirge " + Math.round(-S.grund.alterMa) + " Ma", sx + sw + 8, py(S.grund.obenM) + 14);
+        g.fillText("Säule der Heimat " + R.heimat.breite.toFixed(2) + "° / " + R.heimat.laenge.toFixed(2) + "° — " + tief.toFixed(0) + " Spiel-m", sx, 24);
+        // die Wände: je Pixel die Episode an der Bank-Fläche
+        const wand = (x0, y0, ww, wh, L, titel) => {
+            const img = g.createImageData(ww, wh), q = {};
+            const mx = 200 / ww, my = 40 / wh;
+            for (let j = 0; j < wh; j++)
+                for (let i = 0; i < ww; i++) {
+                    B.schichtfolgeBei(S, L, -100 + i * mx, S.datumY - 2 - j * my, 0, q);
+                    const c = FARBE[q.fazies];
+                    const hell = q.lage < 0 ? 1 : 0.78 + 0.22 * (((q.bank % 2) + 2) % 2) + 0.06 * (((q.paket % 2) + 2) % 2) - 0.06;
+                    const k = 4 * (i + ww * j);
+                    img.data[k] = Math.min(255, c[0] * hell);
+                    img.data[k + 1] = Math.min(255, c[1] * hell);
+                    img.data[k + 2] = Math.min(255, c[2] * hell);
+                    img.data[k + 3] = 255;
+                }
+            g.putImageData(img, x0, y0);
+            g.fillStyle = "#e8e8e8";
+            g.fillText(titel, x0, y0 - 8);
+        };
+        const wx = 560, ww = W - wx - 30, wh = Math.floor((H - 330) / 2);
+        wand(wx, 60, ww, wh, R.lageFlach, "Wand 200 m × 40 m, flach lagernd — jede Bank eine Episode (Streifen)");
+        wand(wx, 100 + wh, ww, wh, R.lageFalte, "dieselbe Säule, gefaltet (faltung 0,8) — die Falte hebt alte Episoden");
+        let y = H - 200;
+        g.font = "14px system-ui, sans-serif";
+        for (const l of R.lehren) {
+            g.fillStyle = l.gruen ? "#5fd38d" : "#ff6b6b";
+            g.fillText((l.gruen ? "GRÜN  " : "ROT  ") + l.name, 40, y);
+            g.fillStyle = "#c8c8c8";
+            g.fillText("Soll " + l.soll + " · Ist " + l.ist, 70, y + 18);
+            y += 44;
+        }
+    }
+
+    root.__schichtBuehne = { schichtBuehne, zeichne, lagePunkt };
+    if (typeof document !== "undefined" && document.getElementById("buehne")) {
+        const cv = document.getElementById("buehne");
+        const P = root.__planetCore, G = root.__gelaendeCore, B = root.__schichtCore;
+        const R = schichtBuehne(P, G, B);
+        zeichne(cv, P, G, B, R);
+        document.body.dataset.urteil = R.gruen ? "gruen" : "rot";
+    }
+})(typeof self !== "undefined" ? self : globalThis);

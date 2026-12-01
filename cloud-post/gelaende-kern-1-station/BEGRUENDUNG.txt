@@ -7,9 +7,12 @@ Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (gi
    die der Boden der Welt zeichnet. Kein Soll und kein Richter-Text geändert.
 
 2. S3–S5 urteilten mit festen „nicht"-Sätzen, gleich was die Welt trug. Sie lesen jetzt die Schichtfolge über den EINEN Leser des
-   Spiels (stamm `_schichtfolgeDerWelt` → gelaende-core `schichtfolgeAus`; für fremde Orte dieselbe Kern-Funktion an denselben
+   Spiels (stamm `_schichtfolgeDerWelt` → schicht-core `schichtfolgeAus`, das Buch der Schichten `__schichtCore`; für fremde Orte dieselbe Kern-Funktion an denselben
    planet-ort-Antworten — kein zweiter Rechenweg):
    - S3: Lagen (felsLage Paket/Bank) gegen Episoden der Schichtfolge in der Grabung 3 m an der Heimat-Stufe → lagenJeEpisoden.
+     Die Episode ist seit Kopf 2 die Bank in ihrer Lage (schicht-core `schichtfolgeBei`: `lage:paket/bank`, Dauer `bankMa` =
+     Mächtigkeit ÷ Stauchung ÷ Rate der Fazies); die Prüfbühne worlds/schicht urteilt, dass die Dauer eine Sequenz 3.–5. Ordnung ist
+     (Vail et al. 1991: 0,01–3 Ma; node 92,5 % von 3 854 Proben, Median 0,5 Ma, außerhalb nur Tiefsee) — Bild schicht-buehne.png.
    - S4: 1 000 Zufallssäulen (±10 km) bis ins Grundgebirge; jede Diskordanz (`lueckeUnten`) gegen die Geschichte des Ankers, die
      die Station SELBST fragt (planet-ort an `_planetAnker`): jede Phase liegt in der Lücke, der Planet trug zu ihrem Beginn Land, und
      „hebung" ↔ orogenAktiv → lueckenTrefferProzent.
@@ -21,7 +24,7 @@ Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (gi
      Die Klasse „meer/wueste/land" bleibt.
    - archiv `sek` 32 → 45 (die Seite misst S1–S5 in 22,4 s auf swiftshader in der Cloud).
 
-3. Wände: `node punkte.cjs liste` NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
+3. Wände: der Läufer der Liste (Zweig `punkte-maschine`) NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
    nach 115 s ohne Urteil ab) — der Vor-Richter fährt sie. Deckel ≤ 60 s: die Mess-Seite der Leiter (Seite `w`) 22 410 ms in der
    Werkbank am Arbeitsbaum (swiftshader). Kein Fächer im Kern.
 

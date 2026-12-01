@@ -2268,6 +2268,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     gelaende: "__gelaendeCore",
     // leben-erbe — das Gesetz des Lebens (leben-core.js): Erbe, Leib über das Alter, Auslese nach dem Leib, Adresse.
     leben: "__lebenCore",
+    // das Buch der Schichten (schicht-core.js): die Schichtfolge der Welt, die Bank als Episode — Leser das Graben (`_schichtfolgeDerWelt`).
+    schicht: "__schichtCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

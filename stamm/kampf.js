@@ -2444,7 +2444,7 @@ class AnazhRealm_kampf {
             this.log(`Gegraben (${digMat}), aber das Inventar ist voll.`, "INFO");
         }
         // DIE LAGE DER GRUBE (karte2.planet.zeit.archiv#5): im Fels unter dem Boden (tiefer als `STRATA_STEIN_DEPTH`) nennt das
-        // Graben die Lage der Schichtfolge der Welt (`_schichtfolgeDerWelt`, gelaende-core `schichtfolgeBei`: dieselbe Bank-Fläche, die der Fels
+        // Graben die Lage der Schichtfolge der Welt (`_schichtfolgeDerWelt`, schicht-core `schichtfolgeBei`: dieselbe Bank-Fläche, die der Fels
         // zeichnet) — Gestein, Alter und Milieu dem Spieler (`_spielerSagt`); die Tiefe misst gegen den gewachsenen Boden (`_gewachsenY`);
         // die erste Grube der Sitzung fragt den Planet-Faden.
         const surfY = this._voxelSurfaceY(target.x, target.z);
