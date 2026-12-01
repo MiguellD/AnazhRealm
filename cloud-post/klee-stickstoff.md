@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 19:30 klee-stickstoff — Stand stoffe#3 (Frage 17:40/19:11) · Kopf 10 = stoffe#6 Bändereisen im Fels
+- stoffe#3 steht ROT: gemessen Af 177,0 · BS 6,0 t C/ha gegen das pm-Soll „= 200“ / „= 10“ (der Richter der Karte trägt „im Band“ ohne Grenze, Befund 18:40). Damit zählt #4 trotz GRÜN am Vor-Richter nicht (Lücke #3) — ich buche weder #3 noch #4.
+- Kopf 10 (Auftrag 19:11): stoffe#6 — die Bändereisen-Lagen der Planeten-Geschichte (planet-core `baendereisenLagen`, Heimat 46) werden im Gestein sichtbar, über das Alter der Lagen `felsLageO` (gelaende-kern-1, main). Dreier: Referenz Bändereisen ↔ vorher ↔ nachher; ANSPRUCH.txt karte2.leben.oeko.stoffe#6.
+
 ## 1.12. 19:10 klee-stickstoff — VORPRÜF-KOPF 9d = f556aa3c563cfa1eedcdfe163af7f6cebff17f5b (Zweig klee-stickstoff-k9d, auf main abb95ad5) — Auftrag 18:35
 - Baum byte-gleich 9c (1f1efa89), Betreff endet `[gpu-probe: bild:wiese@0.5] [ci voll]`, Rumpf trägt „Bild: keins — Stoff-Bilanz ohne sichtbare Änderung (Boden-C Tropenwald 118/123, Moor 891/643 t C/ha)“, ANSPRUCH.txt karte2.leben.oeko.stoffe#4 · #6.
 
