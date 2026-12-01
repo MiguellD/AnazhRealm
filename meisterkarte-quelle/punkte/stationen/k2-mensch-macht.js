@@ -31,7 +31,7 @@ module.exports = (F) => [
                     taeter: "stamm/siedlung-ort.js _markSteinSetzen — der Stein steht nur, wo der Weg eines Paars geladener Orte das Reich verlässt (fachwerk grenzeAmWeg), je Paar einer; der Rand des Reichs zwischen den Wegen trägt kein Zeichen (" + keine + ")",
                 })
             );
-            await K.schritt(2, async () => K.leser(2, { n: w.gemein, fehlt: "keine Grenze aus der Kostenfläche: " + w.gemein + " Gemeinwesen in " + w.zellen + " von " + w.zellenSoll + " Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine", wo: "stamm/siedlung-ort.js:1609" }));
+            await K.schritt(2, async () => K.nicht(2, { n: w.gemein, fehlt: "keine Grenze aus der Kostenfläche: " + w.gemein + " Gemeinwesen in " + w.zellen + " von " + w.zellenSoll + " Zellen (32 × 32 km); das Reich ist ein Kreis Kern + k·√nH (fachwerk-core.js:5808 siedlungsReich, gelesen stamm/siedlung-ort.js:1617), der Stein steht am gewichteten Abstand zweier Orte (grenzeAmWeg) — kein Fluss und kein Kamm verlegt eine Grenze" }));
             await K.schritt(3, async () => K.nicht(3, { n: w.bund, fehlt: "keine zweite Ebene: kein Bund, kein Stadtstaat über den Orten (" + w.gemein + " Gemeinwesen ohne Ordnung über sich)" }));
             await K.schritt(4, async () => K.nicht(4, { n: w.chronikJ, fehlt: "keine Herrschaft über die Zeit: der Ort mit Herrn trägt eine Chronik von " + w.chronikJ + " Jahren, kein Aufstieg, kein Fall, der Hauptort wandert nie" }));
             await K.schritt(5, async () => K.nicht(5, { n: w.reichKm2, fehlt: "kein Reich über den Ort hinaus: das größte Reich misst " + w.reichKm2 + " km², keine Straße, Garnison oder Münze eines Reichs" }));
@@ -142,9 +142,8 @@ module.exports = (F) => [
                     { key: "folgt", wort: "Fluss/Kamm verlegt → Grenze folgt (Anteil von 32 Saaten)", soll: 0.7, richtung: "≥" },
                     { key: "zeichen", wort: "Grenzzeichen", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
-                fehlt: "keine Grenze aus der Kostenfläche: kein Reich trägt eine Grenze, die Fluss oder Kamm folgen könnte",
-                wo: "stamm/siedlung-ort.js:1609",
+                erwartet: "nicht",
+                fehlt: "keine Grenze aus der Kostenfläche: das Reich ist ein Kreis Kern + k·√nH (fachwerk-core.js:5808 siedlungsReich), kein Fluss und kein Kamm verlegt eine Grenze — nicht gebaut",
             },
             3: {
                 umfang: { soll: 100, wort: "Gemeinwesen in 2 Ebenen (Stadtstaat + Bund)" },
