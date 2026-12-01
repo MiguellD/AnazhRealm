@@ -1,5 +1,7 @@
 # Start-Brief der Bahn saaten-sitzung — die Saat ist die EINE Eingabe: g, Sonnensystem, Arten-Netz und Epoche folgen je Saat
 
+## 01.12. 12:28 — GPU-PROBE 355504eb auf omen-gtx1060: ROT in 1535 s (gate:koerper-kern GRÜN 174 s auf omen-gtx1060 · gate:kreatur-leben GRÜN 77 s auf omen-gtx1060 · gate:welt-boot ROT 119 s — ❌ Tod der Seite (Absturz): ABSTURZ der Seite: Prozess unbekannt auf omen-gtx1060 · Abbild C:\Users\micha\AppData\Local\Temp\anazh-absturz\7e04ad00-eef2-409b-be82-d1a61bbf39e1.dmp — nach 2.0 s, danach dieselbe Antwort true, laut 1× auf omen-gtx1060 · gate:webgl-probe GRÜN 50 s auf omen-gtx1060) → probe-post/saaten-sitzung-1/355504eb.md
+
 ## 01.12. 10:43 — GPU-PROBE 6a0c8220 auf gtx1050-desktop: GRÜN in 964 s (gate:koerper-kern GRÜN 289 s auf gtx1050-desktop · gate:kreatur-leben GRÜN 114 s auf gtx1050-desktop · gate:welt-boot GRÜN 138 s auf gtx1050-desktop · gate:webgl-probe GRÜN 97 s auf gtx1050-desktop) → probe-post/saaten-sitzung-1/6a0c8220.md
 
 Bahn `saaten-sitzung` · Zweig `saaten-sitzung-1` (WIP: `saaten-sitzung-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 24 offenen Sprossen.
