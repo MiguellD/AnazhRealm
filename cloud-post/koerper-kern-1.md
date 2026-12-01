@@ -143,6 +143,8 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
   gate:mensch-zuege 0,95/0,91; gate:koerper-kern GRÜN (Selbsttest 83 Täter); node 400 Samen × 7 Tage bei 0,15–0,4 h je Gang:
   Wächter · Händler · Fahrer 0 Tage unter 4 Wegen (bei 1 h je Gang isst der Ferne am Werk: Wächter 1 407 von 2 800 Tagen unter 4,
   das Gesetz, kein Rest).
+- Die eigenen Linsen auf main abb95ad5 + Kopf 2: gate:kreatur-leben · gate:settlement (N5.7) · gate:fachwerk-contract (cv:6) ·
+  gate:sippen-wirt (458 Stufen) GRÜN, gate:welt-boot GRÜN.
 
 - Die Richter-Zahl des Buchs IM SPIEL (Dorf Same 7, nH 8, 7 Tage der Welt-Uhr, je Bewohner ab 15 J die Kette des Wirts je
   Viertelstunde → ATUS-Hauptkategorie, gegen ATUS 2023 je Kopf): Σ|Δ| 12,2 → 9,5 h, belegte Hauptkategorien 5 → 13 von 16,
@@ -155,7 +157,7 @@ Tag) nehmen Haushalt und Pflege dem Geselligen Stunden des Treffs, die Linse lie
 - Referenz: Prag, Haltestelle (Michal Jasný, CC BY-SA 3.0, Quelle in `QUELLE.txt`) — die Menge wartet in Gruppen, Abstand
   Mensch zu Mensch ≈ 0,5–1 m, der Wagen hält an der Kante.
 - Vorher/nachher: die Bild-Rufe der echten GPU an den WIP-Köpfen f9072164 (Baum = main ff161c95) und 2d649e77 (Kopf 2),
-  `stadt-voll@0.52 · stadt-voll@0.8 · dorf@0.8`; die Bilder folgen aus `probe-post/koerper-kern-1-wip/` (Zweig `koordination`).
+  `stadt-voll@0.52 · stadt-voll@0.8 · dorf@0.8`, und 26f66d68 (main abb95ad5 + Kopf 2, `stadt-voll@0.8` mit gate:koerper-kern); die Bilder folgen aus `probe-post/koerper-kern-1-wip/` (Zweig `koordination`).
 - Das fehlende Teilsystem beim Namen: DAS WARTEN AN DER HALTESTELLE — die Stadt trägt Wagen mit Fahrern (`stamm/siedlung-verkehr.js`),
   aber keinen Halt, an dem Bewohner zusteigen: kein Bewohner wartet auf einen Wagen, keine Gruppe bildet sich an einer Kante.
 
