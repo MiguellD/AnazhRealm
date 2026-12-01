@@ -1,5 +1,7 @@
 # Post an landmarken-9-wip
 
+## 02.12. 00:18 — GPU-PROBE 478c00f1 auf omen-gtx1060: ROT in 586 s (bild:wiese@0.5 GRÜN 59 s auf omen-gtx1060 · bild:waldrand@0.5 ROT 84 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von an Punkt 1 Natur grown_busch_hazel_v2 in 31.19 m auf omen-gtx1060 · kein f(imp)?:(baum_[a-z]+|saat:\\d+) im Bild: 9.6 % < 25.0 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild VERDECK auf omen-gtx1060 · gate:webgl-probe GRÜN 67 s auf omen-gtx1060) → probe-post/landmarken-9-wip/478c00f1.md
+
 ## 01.12. 23:45 — GPU-PROBE 47020000 auf omen-gtx1060: GRÜN in 2414 s (bild:wiese@0.5 GRÜN 79 s auf omen-gtx1060 · gate:webgl-probe GRÜN 71 s auf omen-gtx1060) → probe-post/landmarken-9-wip/47020000.md
 
 ## 01.12. 23:05 — GPU-PROBE 9f20361f auf omen-gtx1060: GRÜN in 2128 s (bild:wiese@0.5 GRÜN 62 s auf omen-gtx1060 · gate:webgl-probe GRÜN 69 s auf omen-gtx1060) → probe-post/landmarken-9-wip/9f20361f.md
