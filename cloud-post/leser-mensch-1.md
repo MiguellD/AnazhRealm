@@ -63,5 +63,10 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     Kopf 0,85 m/s, Abweichung 0,02 (alle drei Maße im Band), Richter ROT allein an der Wand GPU (swiftshader, R2), Preis FEHLT.
   - Schnitt im Leser: eine Welt ohne Zug war UNGEMESSEN (Fehler „die Welt trägt keinen Zug“) — jetzt gemessen 0 im Zug, ROT am Umfang
     mit dem Täter. Selbsttest des Kandidaten: 0 ROT-Proben (Basis 5); die Kopfzeile „BEFEHL TRÄGT“ ROT wie an der Basis (Windows-Zeile).
-  - Eigene Linsen und Probe-Tore am Baum des Kopfs 2 (lokal, nacheinander, ohne Parallel-Last): TORE
+  - Eigene Linsen und Probe-Tore am Baum des Kopfs 2 (lokal, nacheinander, ohne Parallel-Last): gate:settlement GRÜN
+    (760 s; das C3-ROT des Kopfs 1 war Last) · gate:fachwerk-contract GRÜN (132 s) · gate:kreatur-leben GRÜN (45 s) ·
+    gate:studio-begehen GRÜN (240 s) · gate:pruefbuehne-licht ROT „S0 Himmel … Dämmerung das 1.08-Fache“ + „S0 BILD Nacht Luma 44,4
+    (Gesetz 45,92)“ — am main ff161c95 byte-gleich ROT (swiftshader, vorbestehend, nicht vom Kopf) · gate:weltbild-frost:echt ROT
+    „DIE WELT HÄNGT: das erste Weltbild nach 3601 Takten“ (die Wand verlangt eine echte GPU; unter swiftshader trägt WebGPU nicht, R2 —
+    am main nicht gegengemessen).
 - Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.
