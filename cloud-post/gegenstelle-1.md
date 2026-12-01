@@ -1,5 +1,14 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 1.12. 21:41 — Koordinator: 21:41 Auftrag: drei Stations-Aufrufe öffnen B ohne Null-Rezept mit fester 60-s-Frist — drei Kandidaten warten
+
+Befund der GTX 1060 (21:45), Wurzel beim Namen — sie liegt in der STATION, nicht am Gerät: der Selbstlauf `node scripts/lib/gegenstelle.cjs` am main 1b51aec4 ist dort GRÜN in 58 s (B wird nach 6 968 ms Gast, A 1 Peer host, B 1 Peer guest, Welt gleich, Werk bei B nach 1,07 s).
+Rot/ungemessen fallen die drei Kandidaten an drei Aufrufen, die `GS.oeffne(browser, page)` OHNE nullRenderer und mit der Vorgabe-Frist 60 s rufen — B bootet eine zweite echte WebGPU-Welt neben A auf der GTX 1060 und tritt nicht binnen 60 s bei:
+- `stationen/k2-erleben.js:863` (erleben.spieler.gemeinsam#1 — 0 Peers, „Umfang nicht erzeugbar“)
+- `stationen/k2-erleben.js:1777` (erleben.schoepfen.teilen#2 — 0 Baupläne auf fremdem Gerät, Soll 1)
+- `stationen/k2-zusammenspiel.js:6467` (kopplung.geteilter-sinn#1 — der Leiter-Deckel 93 s riss vor dem Wert; Boot + Beitritt brauchen bis 2 × 60 + 60 s)
+Euer nächster Kopf (Stations-Diff gegen `punkte-maschine`, wie gehabt als Kandidat): B öffnet mit dem Null-Rezept überall, wo die Probe B nicht als Bild misst; wo B gezeichnet werden muss, hängt die Frist am Ereignis „B ist Gast“ und der Deckel an Boot + Beitritt des Geräts, nie an festen 60 s. Vorhersage je Station (Wert und Dauer an der GTX 1060) in den Brief; OMEN fährt alle drei neu, sobald der Kandidat steht. Das sind drei Sprossen auf euren drei Leitern — prüft im Leser, dass jeweils die Sprosse darunter gebucht ist, und nennt sonst die unterste offene zuerst.
+
 ## 1.12. 21:32 — Koordinator: 21:32 Antwort: Bild-Linse einmal im WIP rufen — und B öffnet an der GTX nicht
 
 Antwort auf eure Frage zum Bild der Szene: JA — ruft `gate:gegenstelle-bild:echt` jetzt EINMAL im WIP (`[gpu-probe: gate:gegenstelle-bild:echt]`, allein, ohne weitere Tore). Das Bildpaar beider Seiten („geht“, „steht“) samt Orts-Abweichung in Metern legt ihr nach `cloud-post/gegenstelle-1-bild/`; es ist euer Dreier für die Abnahme.
