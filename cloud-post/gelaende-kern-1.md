@@ -156,31 +156,44 @@ Feld für Feld (seed, ort, erbgut, …) — die Datei führt die Bahn saaten-sit
 ungleich (der Spiegel von gate:hoehlen-sicht (a) fiele). Der Schnitt: die Schichtfolge der Welt als Teil des Welt-Stands (ein Feld im
 Arbeiter-Stand, gefüllt vor dem ersten Chunk), dann Grundgebirge massig und Netz nach Gestein.
 
-## Kopf 7 — das Buch der Krater (planet.geologie.einschlag, Koordinator 15:04 und 16:55)
+## Kopf 7 — die Heilung von Kopf 6 (Koordinator 17:24: „Kopf 7 heilt das an der Wurzel, VOR dem Buch der Krater")
 
-Geschnitten: `krater-core.js` (`__kraterCore`), EIN Anschluss in der Höhe (`gelaende-core.js hoeheGrund`: die Terme des Erbguts, darauf
-der Einschlag, darauf der Erdbau). Je Größenklasse D = 160 m · 2^k (6 Klassen) eine Zelle der Saat (8 D, 30 % besetzt, Mitte
-gleichverteilt); der Napf räumt die Fläche aus (Parabel, d/D 0,196 frisch, Pike 1977), der Rand 0,036 D (Pike 1977), der Auswurf fällt
-mit r⁻³ bis 3 R (McGetchin 1973); über 3 200 m komplex: flacher Boden und Zentralberg (Pike 1980, Schwelle Erde 2–4 km — die Referenz
-16:47); das Alter q = e^−alter verflacht ihn (Fassett & Thomson 2014). Kosten an Schirm und Änderung: die Klassen unter 2 × Fuß fallen
-im Fernfeld (`kraterStufe`), der Bezug jedes Kraters EINMAL je Lage (`kraterLage`, WeakMap wie `netzFuer`).
-Prüfbühne worlds/krater + `npm run probe:krater-buehne` (node, 25 Welten, 47 s): 884 Näpfe, d/D 0,172, Profil 0 %, Rand 85,7 %,
-Größen-Häufigkeit −2,08, komplex 96 % mit Berg (d/D 0,101); fünf Mutanten fallen beim Namen (Napf ohne Rand 15,9 % · flacher Teller
-0,053 · Kegel 20,8 % · gleiches Maß −0,486 · ohne Übergang 16,7 %).
-Die Station (Werkbank, Kandidat `k2-planet.einschlag.diff`): Näpfe mit Rand 0 → 43 in 9 Welten, tiefeDurchmesser 0,172, profilAbwProzent
-1,07, 8,0 s; die Station wie sie ist findet 0 (ihr Abstieg misst Täler). Bild: `cloud-post/gelaende-kern-1-bild/krater-dreier.png`.
-Die Heimat auf vier Dezimalen gleich (Ursprung 90,3110; genesis, dorf, acker, buehne, hochhaus-dach, gipfel-blick, kueste je 0,0000);
-abweichend: wiese und wiese-auge 27,6125 → 27,1082 (−0,5042 m, Auswurf); ufer am alten Ort 22,2341 → 10,3890 (der Ort liegt im
-Napf D 183 m bei (−96, −897), ein See füllt ihn) — der Messort ufer steht 220 m nördlich an derselben offenen Bank (−76, −622), neu belegt.
-Der Spieler-Satz: „Am Hang östlich der Heimat (1120, −419) liegt ein Napf von 215 m mit erhobenem Rand, 39 m tief — man steht auf dem
-Wall und sieht hinab." Das eigene Auge (Dreierbild): der Napf liest als Krater mit Wall; zu glatt und zu rund gegen Meteor Crater.
+Die Kreatur-Linse Teil 2, Probe `tagesbudget` (`node scripts/diag-kreatur-takt.cjs --proben tagesbudget`, node, nacheinander):
 
-Die Kreatur-Linse Teil 2 (Automat 16:25, `tagesbudget`), Gegen-Lauf nacheinander: main ff161c95 GRÜN (Selbst-Test 51 Täter, Grund 14
-von 14); Kopf 6 ROT, reproduziert (Bär ruhen 0,303 · nahrung 0,266 · ziehen 0,431; Trünke des ersten Bären 0 gegen 3 am main); Kopf 6
-ohne das Höhlen-Netz (`out.netz = null`) GRÜN mit den Trünken des main — EUER Rot, Täter das Höhlen-Netz: der Bär steht 72 Spielstunden
-auf 20 m bei (−241, −184), eine Röhre 0,7 m unter der Wand 6 m unter der Fläche; der Wolf bei (−2035, 1870), wo das Netz die Fläche
-anschneidet (−2,36 m). Kopf 7 GRÜN (Bär 0,44 · 0,396 · 0,165, Wolf 0,596 · 0,404) — das Gelände des Einschlags verlegt den Ort; die
-Klasse (das Tier an der Mündung) bleibt offen, Adresse unten.
+| Stand | Bär ruhen · nahrung · ziehen | Wolf ruhen · ziehen |
+|---|---|---|
+| main ff161c95 (Basis von Kopf 6, GRÜN) | 0,457 · 0,396 · 0,147 | 0,595 · 0,405 |
+| Kopf 6 9d37fa51 (ROT, zweimal gleich im Automaten) | 0,303 · 0,266 · 0,431 | 0,412 · 0,588 |
+| Kopf 7 (Kopf 6 + Heilung, auf main abb95ad5) | 0,457 · 0,396 · 0,147 | 0,595 · 0,405 |
+
+Der Täter (gelesen, nicht geraten): der erste Bär (Fluss bei (−228,8, −254,5)) zieht zum Anker 2,2 km nördlich; sein Kurs führt
+genau auf den Ausgang der Höhle bei (−238, −202) (hoehlen-core `netzAusgang`). Dort trug die Röhre ein 2,5 m dickes Dach (46,0–48,6 m
+über dem Grund 39,7) — zwischen den Proben 6 und 9 m von `_kreaturUnterFels` (stamm/wasser-hydro.js): der Bär hielt die Zelle für
+Himmel, trat unter das Dach, stand rundum „unter Fels“ und kam 72–82 Spielstunden weder vor noch seitlich hinaus. Ohne das Netz
+(`out.netz = null`) liest Kopf 6 grün — der Täter ist das Netz an der Mündung, nicht der Bär.
+
+Das EINE Gesetz, drei Leser derselben Wurzel:
+- DER LEIB BLEIBT UNTER DEM HIMMEL (stamm/wasser-hydro.js `_creatureGroundY`, `_kreaturBlickVoraus`): Revier, Wasser und Ziel liest
+  das Tier an der Fläche; der Schritt aus freiem Himmel unter Fels ist Wand. `_kreaturUnterFels` probt jetzt im Schritt des
+  Säulen-Scans (2,5 … 13,3 m je 1,2 m statt fünf Proben): jedes Dach, das der Scan sieht, trifft eine. Die Ebene der Wand steht quer zur
+  Richtung in das Dach (`_kreaturDachRichtung`, die Außen-Normale des Felds) — der Leib gleitet längs des Dach-Rands, nie darunter.
+- DER WEG UM DIE WAND (stamm/kreatur-verhalten.js `_creatureCharacterWander`): das Wandern liest das EINE Umweg-Gesetz des Ziels
+  (`_kreaturUmwegSeite`, tetrapoda `UMWEG_GESETZ`/`umwegSeite`) — kein Zwilling; vorher hielt das Wandern keinen Umweg.
+- DER WEG DORTHIN TRÄGT (hoehlen-core.js `netzSpalte`/`netzDichte`): trägt über dem Ausgang weniger als `decke` (6 m) Fels, ist sein
+  Dach eingebrochen — eine offene Kluft mit senkrechten Wänden bis zum Portal (Einsturz-Eingang, Ford & Williams 2007). Vorher stand
+  die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängender Brücke.
+- Bild (Dreier): cloud-post/gelaende-kern-1-bild/eingang-dreier.png — Referenz Škocjan-Höhlen (Bogen fossil-aufschluss-hoehle #17,
+  Kanal 10–60 m breit, > 140 m hoch, xiquinhosilva, CC BY 2.0) ↔ Schnitt der Spiel-Dichte (`_terrainDensityAt`, Raster 0,5 m,
+  60 m × 45 m) an der Mündung (−238, −202) vorher (Kopf 6) ↔ nachher: die Brücke 1 m unter der Fläche fällt, die Kluft steht offen.
+- Der Satz des Spielers am Messort: an der Mündung (−238, −202) steht die Höhle als offene Kluft im Hang; der Bär vom Fluss geht an
+  ihrem Rand vorbei nach Norden und ruht am Abend, statt unter ihrem Dach zu stehen.
+- `hoehe()` nicht berührt (gelaende-core.js byte-gleich zu Kopf 6): Heimat und Messorte auf vier Dezimalen gleich.
+
+## Das Buch der Krater wartet (Zweig `krater-stand`, WIP 0be5c60d)
+
+`krater-core.js` (`__kraterCore`, Napf · Rand · Auswurf · komplex ab 3 200 m; Pike 1977, Melosh 1989, McGetchin 1973), Prüfbühne
+worlds/krater (25 Welten: d/D 0,172, Rand 85,7 %, fünf Mutanten fallen beim Namen), Station-Kandidat einschlag S1 (Näpfe mit Rand 0 → 43
+in 9 Welten) und das Dreierbild stehen im Stand `krater-stand`; sie ziehen nach archiv#3 als eigener Kopf ein.
 
 archiv#3 in node (Koordinator 16:55, ≤ 10 min): die Grabung 3 m an der Heimat-Stufe (−7833, −6968) liegt im Grundgebirge (2 616 Ma,
 Tiefe 659 m unter dem Datum; die Schichtfolge der Heimat trägt 1 Lage, 9,4 m): Lagen 3 gegen Episoden 1 → liest NICHT. Zeit: die
@@ -191,8 +204,6 @@ Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s 
 - archiv#3: im Buch ist die Bank die Episode; an der Heimat-Stufe liegt die 3-m-Grabung aber im Grundgebirge (2 616 Ma), wo das
   Fels-Gesetz `felsLageO` (gelaende-core.js, auch WGSL) noch Bänke zeichnet — 3 Lagen gegen 1 Episode, ROT. Die Prüfbühne nennt den Täter.
   Der nächste Kopf (Koordinator 16:55): das Grundgebirge massig im Fels-Gesetz über die Schichtfolge als Teil des Welt-Stands (Wurzel oben).
-- Das Tier an der Mündung (stamm/kreatur-*, hoehlen-core.js `netzAusgang`): wo das Höhlen-Netz die Fläche anschneidet oder knapp
-  unter ihr liegt, bleibt ein Tier hängen (Kopf 6: Bär 72 h auf 20 m). Messname: gate:kreatur-takt `tagesbudget` an Kopf 6.
 - Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
   fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
   planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
@@ -212,7 +223,7 @@ Schichtfolge 6,9 s (kalt, planet-core in node), die Grabung 20 ms, gesamt 8,8 s 
 Geschnitten: das Buch der Höhlen (hoehlen-core.js, EIN Anschluss in der Dichte, Zugang an den Quellen) und die Fährte im Buch der
 Fossilien (schicht-core.js `faehrteVon`/`faehrteLesen`, Anschluss `_fossilAn` mit dem Gang der Welt) · Gemessen im Spiel: Höhlen-System
 von der Fläche begehbar 0 → 100,97 km, Fährten 0 → 100 mit p95 4,33 % gegen den lebenden Gang · Offen: siehe oben mit Adresse · Kopf:
-Vorprüfung 6 im Zweig `gelaende-kern-1` (die Heilung von K8 an Kopf 5; auf main ff161c955c5454684f0311725749bf2d18b82a1a) · im Bau:
-das Buch der Krater (planet.geologie.einschlag, Koordinator 15:04) als Kopf 7 · buchbar: planet.geologie.unterwelt#3,
+Vorprüfung 7 im Zweig `gelaende-kern-1` (die Heilung von Kopf 6 an `tagesbudget`; auf main abb95ad5953307d60c442740d59257d74d3b62dc) ·
+als nächstes: archiv#3 (das Grundgebirge massig, ein Leser der Lagen als Funktion), danach das Buch der Krater aus `krater-stand` · buchbar: planet.geologie.unterwelt#3,
 leben.evolution.fossil#3 (Vorprüfung 4 und 5); fossil#1, #2 (Vorprüfung 3); archiv#4, #5 hinter der roten archiv#3; fossil#5 hinter der roten
 fossil#4 · Karte 2 gebucht 175 von 1 718 · ZWISCHENSTAND.

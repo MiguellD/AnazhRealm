@@ -46,7 +46,11 @@
         decke: 6,
         streu: 0.32,
         // DER AUSGANG an der Quelle: die Röhre steigt mit `steigung` (26,6°) in die Richtung, in der sie die Fläche am nächsten
-        // erreicht (8 Richtungen, je `schritt` m bis `max` m), und öffnet `ueber` m über ihr; unter Wasser kein Ausgang
+        // erreicht (8 Richtungen, je `schritt` m bis `max` m), und öffnet `ueber` m über ihr; unter Wasser kein Ausgang. Wo über ihm
+        // weniger als `decke` m Fels stehen, ist sein Dach eingebrochen (`netzSpalte`): der Eingang ist eine offene Kluft bis zum
+        // Portal unter `decke` m Fels — der Einsturz-Eingang (Ford & Williams 2007: Höhlen öffnen sich zum Tag, wo ihre Decke
+        // einbricht). Vorher stand die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängenden
+        // Wänden: an der Mündung bei (−238, −202) (Bär-Probe tagesbudget) ging ein Leib hinein und kam weder vor noch seitlich hinaus
         ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3 }),
     });
     const R_GRENZE = HOEHLE.rMax * HOEHLE.halle + 1;
@@ -240,18 +244,23 @@
             }
             if (dh2 >= r * r) continue;
             const deck = surf - (cy + r);
-            if (deck < 2 * HOEHLE.decke && !(s[0] === 0 && s[9] === 1)) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
+            const ausgang = s[0] === 0 && s[9] === 1;
+            if (deck < 2 * HOEHLE.decke && !ausgang) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
             if (dh2 >= r * r) continue;
-            (aus || (aus = [])).push(cy, r, dh2);
+            // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — die Röhre steht offen
+            // zum Himmel, eine Kluft mit Wänden auf ihrem Radius (der negative Radius trägt es zu `netzDichte`)
+            (aus || (aus = [])).push(cy, ausgang && deck < HOEHLE.decke ? -r : r, dh2);
         }
         return aus;
     }
-    // DER ABSTAND ZUR HÖHLEN-WAND in der Höhe y über der Spalte `sp` (netzSpalte): < 0 in der Höhle, +Infinity ohne Gang
+    // DER ABSTAND ZUR HÖHLEN-WAND in der Höhe y über der Spalte `sp` (netzSpalte): < 0 in der Höhle, +Infinity ohne Gang. Ein
+    // eingebrochener Eingang (Radius < 0) hat über seiner Achse kein Dach: dort ist die Wand senkrecht (nur der waagrechte Abstand).
     function netzDichte(sp, y) {
         let d = Infinity;
         for (let n = 0; n < sp.length; n += 3) {
             const dy = y - sp[n];
-            const a = Math.sqrt(sp[n + 2] + dy * dy) - sp[n + 1];
+            const r = sp[n + 1];
+            const a = r < 0 && dy > 0 ? Math.sqrt(sp[n + 2]) + r : Math.sqrt(sp[n + 2] + dy * dy) - Math.abs(r);
             if (a < d) d = a;
         }
         return d;
