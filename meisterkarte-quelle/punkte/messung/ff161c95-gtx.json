@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T15:58:55.177Z",
+ "zeit": "2026-12-01T16:07:02.601Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2494,18 +2494,18 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T15:34:08.256Z",
+   "zeit": "2026-12-01T16:07:02.578Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "648@mx4udjct"
+   "offen": 3,
+   "fahrt": "15056@mx4vgbri"
   },
   "profiband.K4#2": {
    "gruen": false,
@@ -2724,18 +2724,18 @@
   },
   "karte2.same.preis.ankunft#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T15:34:08.138Z",
+   "zeit": "2026-12-01T16:07:02.494Z",
    "abdruck": "624782505670",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "648@mx4udjct"
+   "offen": 2,
+   "fahrt": "15056@mx4vgbri"
   },
   "karte2.erleben.spieler.gemeinsam#1": {
    "gruen": false,
@@ -2938,6 +2938,51 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.erleben.spieler.hand#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-12-01T16:07:02.522Z",
+   "abdruck": "273bc551cc88",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15056@mx4vgbri"
+  },
+  "karte2.same.preis.eingabe#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-12-01T16:07:02.550Z",
+   "abdruck": "b5a2e9c61a14",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15056@mx4vgbri"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-12-01T16:07:02.601Z",
+   "abdruck": "36b3f1fe1757",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15056@mx4vgbri"
   }
  },
  "sitzung": {
