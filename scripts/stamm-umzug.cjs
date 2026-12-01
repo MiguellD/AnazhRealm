@@ -9,7 +9,7 @@ const { ausDatei, path, fs, argOpt, SELBSTTEST, ROOT } = require("./lib/welt-boo
 //   --nach-karte [--trocken]
 //        heilt die Karte (ein Name ohne Karte folgt seinem Vorgänger, ein toter fällt — beide benannt), ordnet, schreibt die
 //        Dateien, die Stamm-Tags in index.html und die Karte, zieht die Stamm-Quellen der Tafeln mit (frisch bleibt frisch,
-//        veraltet bleibt veraltet) und beweist wie --beweis. Eine Datei über der Decke teilt die Karte (Modul/teil), nie a/b/c.
+//        veraltet bleibt veraltet) und beweist wie --beweis. Eine Datei, die zwei Domänen trägt, teilt die Karte (Modul/teil), nie a/b/c.
 //   --beweis [--rev HEAD~1]
 //        vm-Fingerabdruck alt (der Stamm an rev als EIN Skript) ↔ neu (die Dateien des Baums): je Glied Deskriptor-Art,
 //        toString-sha, name/length, Datenwert — 0 Abweichungen; die Schlüssel-Ordnung zählt nicht (sie IST der Umzug).
@@ -166,7 +166,7 @@ function nachKarte(root, trocken) {
         `Karte: ${Object.keys(h.karte.mod).length} Namen · neu ${h.neu.length} (je beim Vorgänger) · tot ${h.tot.length}` +
             `\nnach Domäne: ${alt.length} → ${S.length} Dateien, größte ${Math.max(...zeilen)} Z., ${Date.now() - t0} ms`
     );
-    console.log("Decke: " + deckenUrteil(S).text);
+    console.log("Größte (Auskunft, keine Sperre): " + groessteDateien(S));
     for (const n of h.neu) console.log(`  neu  ${n.name} → ${n.soll}`);
     for (const n of h.tot) console.log(`  tot  ${n}`);
     const b = beweise(root, T, S);
@@ -361,32 +361,22 @@ function richter(root, trocken) {
     return 0;
 }
 
-// ── DAS DECKEN-URTEIL ─────────────────────────────────────────────────────────────────────────────────────────────────
-// Rein über die Dateien von S: `ueber` nennt jede Datei über der Decke mit ihrer Zeilenzahl (ROT beim Namen), `kante` jede, die
-// höchstens KANTE Zeilen unter ihr steht — eine Auskunft, kein Urteil: zwei Zweige, je unter der Decke, heben eine Datei an der
-// Kante zusammen darüber (z637: stamm/bild-sicht.js 3 987 + 13 + 9 = 4 009), der nächste Schneider liest ihren Namen hier.
-// DIE EINE ZAHL (21.11.): die Decke je Datei gilt für den Stamm UND für scripts/ aus DIESER Konstante (diag-betriebsgesetz liest sie
-// von hier). Bis dahin trug der Stamm die alte 4 000, während scripts/ seit 15.11. bei 6 000 stand — der Zwilling blieb stehen, und
-// am Tier-Leser zog ein Methoden-Block um, nur damit stamm/kreatur-leben.js von 4 034 auf 4 000 kam (Arbeit ohne Leser im Spiel).
-// EIN ORT, 9 000 (01.12.): die Zahl steht in spec/stamm/ratsche.json (`decke_zeilen`) — bis dahin trug sie die Ratsche des Atlas UND diese
-// Konstante, zwei Zahlen für eine Regel. Die Decke fängt den nachgewachsenen Monolithen; das Gesetz der Ordnung ist R7 (jedes Glied in
-// der Datei seines Moduls). An der 6 000 stand stamm/siedlung-bewohner.js bei 5 999: jede Sprosse am Bewohner hätte einen Umzug ohne
-// Leser im Spiel verlangt (Schöpfer 01.12.: der Nutzwert entscheidet, nicht die alte Zahl). Offen mit Messnamen: die Teilung von
-// stamm/siedlung-bewohner.js nach Domäne über die Karte (Zeilen siedlung-bewohner.js).
-// Die Decke des Richters (DECKE, oben) teilt das Werkzeug selbst, ohne Hand — sie bleibt.
-const DATEI_DECKE = require("../spec/stamm/ratsche.json").decke_zeilen;
-const KANTE = 15;
+// ── DIE GRÖSSTEN DATEIEN — Auskunft, keine Sperre ─────────────────────────────────────────────────────────────────────
+// Die Zeilen-Decke je Datei ist am 01.12. GEFALLEN, an allen drei Lesern zugleich (Atlas R2, dieses Urteil, gate:betriebsgesetz 6b)
+// samt ihrer Zahl in spec/stamm/ratsche.json. Ihre Geschichte ist der Grund: 4 000 → 6 000 (15.11.) → 9 000 (01.12.), in sechzehn
+// Tagen zweimal gehoben, weil sie jedes Mal den Zweig mit der letzten Zeile traf — am Tier-Leser zog ein Methoden-Block um, nur
+// damit stamm/kreatur-leben.js von 4 034 auf 4 000 kam, an stamm/siedlung-bewohner.js (5 999) hätte jede Sprosse einen Umzug ohne
+// Leser im Spiel verlangt. Sie stand als Stellvertreter für die Ordnung; die Ordnung prüft R7 direkt (jedes Glied in der Datei
+// seines Moduls, diag-atlas.cjs). Schöpfer 01.12.: ein fester Wert, der sein Ziel verfehlt, wird nicht gehoben — er fällt.
+// Was bleibt, ist die Auskunft: die drei größten Dateien beim Namen, damit der nächste Schneider sieht, wo eine Domäne zwei trägt.
+// Die Decke des Richters (DECKE, oben) ist keine Sperre: sie ist der Schnitt-Maßstab, nach dem das Werkzeug `--richter` selbst teilt.
 const tsd = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
-function deckenUrteil(S) {
-    const z = S.map((x) => [x.pfad, x.text.split("\n").length - 1]).sort((a, b) => b[1] - a[1]);
-    const ueber = z.filter(([, n]) => n > DATEI_DECKE);
-    const kante = z.filter(([, n]) => n <= DATEI_DECKE && n >= DATEI_DECKE - KANTE);
-    const text = [
-        ueber.length ? "über der Decke: " + ueber.map(([p, n]) => `${p} ${tsd(n)} > ${tsd(DATEI_DECKE)}`).join(", ") : "",
-        kante.length ? `an der Kante (≤ ${KANTE} Z. darunter): ` + kante.map(([p, n]) => `${p} ${tsd(n)}`).join(", ") : "",
-    ];
-    return { ueber, kante, text: text.filter(Boolean).join(" · ") || `größte ${tsd(z.length ? z[0][1] : 0)} Z.` };
-}
+const groessteDateien = (S, n = 3) =>
+    S.map((x) => [x.pfad, x.text.split("\n").length - 1])
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+        .slice(0, n)
+        .map(([p, z]) => `${p} ${tsd(z)} Z.`)
+        .join(" · ");
 
 // ── Selbsttest ────────────────────────────────────────────────────────────────────────────────────────────────────────
 function selbsttest() {
@@ -399,20 +389,11 @@ function selbsttest() {
     // 1) der Umzug ist ein Fixpunkt und trägt sich um — je Bedingung EIN Urteil (bis z637 standen die drei in einem, ohne Datei)
     pruef("ordne: Fixpunkt", stamm.ordne(r.text, K).text === r.text, `${S.length} Dateien, ${Date.now() - t0} ms`);
     pruef("ordne: S∘S⁻¹ = id", stamm.fuege(S) === r.text);
-    const dk = deckenUrteil(S);
-    pruef(`ordne: keine Datei über der Decke ${tsd(DATEI_DECKE)}`, !dk.ueber.length, dk.text);
-    // die Linse der Decke am erfundenen Täter: eine Zeile über der Decke fällt beim Namen, die Decke selbst hält, die Kante steht als Auskunft
+    // die Auskunft der größten Dateien nennt Namen und Zahl in fallender Reihe — und urteilt nicht (die Zeilen-Decke fiel am 01.12.)
     const zeilen = (pfad, n) => ({ pfad, text: "\n".repeat(n) });
-    const D = DATEI_DECKE;
-    const erf = deckenUrteil([zeilen("stamm/erfunden.js", D + 1), zeilen("stamm/voll.js", D), zeilen("stamm/luft.js", D - KANTE - 1)]);
-    pruef(
-        "Decke: eine Datei eine Zeile über der Decke ist ROT beim Namen, die Kante nur Auskunft",
-        erf.ueber.join() === `stamm/erfunden.js,${D + 1}` &&
-            erf.kante.join() === `stamm/voll.js,${D}` &&
-            erf.text === `über der Decke: stamm/erfunden.js ${tsd(D + 1)} > ${tsd(D)} · an der Kante (≤ ${KANTE} Z. darunter): stamm/voll.js ${tsd(D)}` &&
-            !deckenUrteil([zeilen("stamm/voll.js", D)]).ueber.length,
-        erf.text
-    );
+    const auskunft = groessteDateien([zeilen("stamm/luft.js", 12), zeilen("stamm/erfunden.js", 20001), zeilen("stamm/voll.js", 9000)], 2);
+    pruef("Auskunft: die größten Dateien stehen beim Namen in fallender Reihe, ohne Urteil", auskunft === "stamm/erfunden.js 20 001 Z. · stamm/voll.js 9 000 Z.", auskunft);
+    console.log("  größte am Baum: " + groessteDateien(S));
     // 2) dieselbe Klasse (der Rumpf-Hash je Glied)
     const b = beweise(ROOT, T, S);
     pruef("--beweis: der Umzug ist dieselbe Klasse", b.summe === 0 && b.n > 3000, beweisZeile(b));
@@ -523,4 +504,4 @@ function main() {
 }
 
 if (require.main === module) process.exit(main());
-module.exports = { werkzeugVon, TAFELN, DATEI_DECKE };
+module.exports = { werkzeugVon, TAFELN };

@@ -14,7 +14,7 @@ const { wandEnde, argOpt, ausDatei, path, fs, jsonLesen, ROOT: root } = require(
 //   4) ABSENZ-WAND: BETRIEBSGESETZ + Karte 2 in CLAUDE.md, die Schluss-Zeile „Karte 2: …" in champion.md — ein stilles
 //      Streichen ist rot.
 //   6) WACHSTUMS-WAND: scripts/ + spec/ wachsen höchstens um das Spiel + EIN Linsen-Maß, in Code-Atomen ohne Kommentare — sie
-//      urteilt am ZUG (er trägt sich selbst, dazu der Überschuss der Woche), jeder andere Zweig druckt seinen Stand; 6b) DATEI-DECKE je Skript (die Zahl: spec/stamm/ratsche.json);
+//      urteilt am ZUG (er trägt sich selbst, dazu der Überschuss der Woche), jeder andere Zweig druckt seinen Stand; 6b) fiel am 01.12. (die Zeilen-Decke je Skript: Stellvertreter, zweimal gehoben);
 //   7) ZITAT-WAND: jede .md steht in der Karte, nennt nur Lebendes;
 //   8) STRIPPER-WAND: EIN Kommentar-Stripper (scripts/lib/stamm.cjs), EIN __codeOf (scripts/lib/welt-boot.cjs).
 // Selbsttest feuert (Lehre 1: die Linse beweist sich selbst, nie Wachsamkeit).
@@ -92,7 +92,7 @@ const stamm = require("./lib/stamm.cjs");
 //     den das Werkzeug VERALTET schreibt, ist gleich viele Atome). Bis 30.10. maß die Teilung siedlung-satz → satz · instanz ·
 //     wege (88da99be) Prüf +471 (Tafeln 384, Karte 87) bei Spiel 80: jede Modul-Teilung traf die Wand, die Ordnung zahlte.
 //     Der Richter (`--richter`) zählt wie bisher — er rückt geschriebene Bänder um, eine Teilung bewegt ihn atom-neutral.
-const { werkzeugVon, TAFELN, DATEI_DECKE } = require("./stamm-umzug.cjs");
+const { werkzeugVon, TAFELN } = require("./stamm-umzug.cjs");
 const git = (args) => stamm.gitIn(root, args);
 const deckeMass = (text) => (text.match(/[\p{L}\p{N}_$]+|[^\s\p{L}\p{N}_$]/gu) || []).length;
 const atome = (p, t) => deckeMass(/\.(?:[cm]?js|html|css)$/.test(p) ? stamm.ohneKommentare(t) : t);
@@ -351,20 +351,9 @@ function stripperBefund(dateien) {
     return out;
 }
 
-// 6b) DIE DECKE JE DATEI: keine Datei in scripts/ trägt über DATEI_DECKE Zeilen (9 000 seit 01.12., davor 6 000, bis 15.11. 4 000: die Kante traf den Zweig mit der letzten Zeile); ROT beim Namen samt dem Weg, der teilt. Den
-//     Richter (scripts/playtest.cjs + scripts/playtest/<domaene>.cjs) teilt das Werkzeug: `stamm-umzug --richter` gibt
-//     eine Domäne über der Decke nach Modul/teil ab. Jede andere Linse teilt von Hand nach Domäne (scripts/lib/<domaene>-proben.cjs
-//     wie fahr-proben, kampf-proben) — `--nach-karte` teilt nur den Stamm, kein Skript. Die Zahl selbst lebt in spec/stamm/ratsche.json
-//     (`decke_zeilen`; stamm-umzug.cjs reicht sie als DATEI_DECKE weiter, EINE Zahl für Stamm und scripts/) und wird oben von dort gelesen.
-const teilWeg = (pfad) =>
-    /^scripts\/playtest(?:\.cjs|\/)/.test(pfad)
-        ? "teilt: node scripts/stamm-umzug.cjs --richter"
-        : "kein Werkzeug teilt sie — von Hand nach Domäne (scripts/lib/<domaene>-proben.cjs)";
-const dateiDeckeBefund = (dateien) =>
-    dateien
-        .map(({ pfad, text }) => [pfad, (text.match(/\n/g) || []).length])
-        .filter(([, n]) => n > DATEI_DECKE)
-        .map(([pfad, n]) => `DECKE (Datei): ${pfad} trägt ${n} Zeilen — höchstens ${DATEI_DECKE}, ${teilWeg(pfad)}`);
+// 6b) GEFALLEN am 01.12.: die Zeilen-Decke je Skript (4 000 → 6 000 am 15.11. → 9 000 am 01.12.). Sie sperrte den Zweig mit der
+//     letzten Zeile und verlangte Teilungen von Hand ohne Leser; das Wachstum der Prüf-Seite misst die Wachstums-Wand (6) in
+//     Atomen gegen das Spiel, die Ordnung des Stamms prüft der Atlas an R7. Die Geschichte steht in scripts/stamm-umzug.cjs.
 
 function main() {
     const errs = [];
@@ -437,13 +426,12 @@ function main() {
     // 8) STRIPPER-WAND über jede Skript-Datei + die Tafel des EINEN
     let stripperDateien = 0;
     try {
-        const alle = git(["ls-files", "scripts"])
+        const dateien = git(["ls-files", "scripts"])
             .split("\n")
-            .filter(Boolean)
+            .filter((p) => /\.(c|m)?js$/.test(p))
             .map((p) => ({ pfad: p, text: ausDatei(path.join(root, p)) }));
-        const dateien = alle.filter((d) => /\.(c|m)?js$/.test(d.pfad));
         stripperDateien = dateien.length;
-        errs.push(...stripperBefund(dateien), ...dateiDeckeBefund(alle));
+        errs.push(...stripperBefund(dateien));
         errs.push(...stamm.stripperTafel(root).map((b) => `STRIPPER-WAND (Tafel): ${b}`));
     } catch (e) {
         errs.push(`STRIPPER-WAND: scripts/ oder die Tafel nicht lesbar (${String(e.message).split("\n")[0]})`);
@@ -656,18 +644,6 @@ function main() {
     const s6 = sF("scripts/x.cjs", "u.replace(/^https?:" + S + "/" + S + '//, ""); const { ohneKommentare } = L;'); // frei
     if (s1 !== 1 || s2 !== 1 || s3 !== 1 || s4 !== 1 || s5 || s6)
         errs.push(`Selbsttest der Stripper-Wand versagt (s1=${s1} s2=${s2} s3=${s3} s4=${s4} s5=${s5} s6=${s6})`);
-    // die Decke je Datei: eine gepflanzte Datei mit EINER Zeile über der Decke ist ROT beim Namen, die Decke selbst hält
-    const d1 = dateiDeckeBefund([{ pfad: "scripts/x.cjs", text: "x\n".repeat(DATEI_DECKE + 1) }]);
-    const d2 = dateiDeckeBefund([{ pfad: "scripts/y.cjs", text: "y\n".repeat(DATEI_DECKE) }]).length;
-    const d3 = dateiDeckeBefund([{ pfad: "scripts/playtest/x.cjs", text: "x\n".repeat(DATEI_DECKE + 1) }]);
-    if (
-        d1.length !== 1 ||
-        !d1[0].includes(`scripts/x.cjs trägt ${DATEI_DECKE + 1}`) ||
-        !d1[0].includes("von Hand") ||
-        d2 ||
-        !String(d3).includes("--richter")
-    )
-        errs.push(`Selbsttest der Datei-Decke versagt (d1=${d1.length} d2=${d2})`);
 
     wandEnde(
         errs,

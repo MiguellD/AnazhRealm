@@ -3065,8 +3065,9 @@ function planetSoll(wurzel, samen) {
         lage: [`${grad(A.breite)}° ${A.breite < 0 ? "S" : "N"}`, `${grad(A.laenge)}° ${A.laenge < 0 ? "W" : "O"}`, `${A.kuesteKm.toFixed(0)} km`],
     };
 }
-// die Leser des Planeten beim Namen (stamm `PLANET_LESER`): der Satz „reise“ · die Frage der Sonne (`_sonnenAnkerFragen`)
-const PLANET_LESER = ["Satz", "Sonne"];
+// die Leser des Planeten beim Namen (stamm `PLANET_LESER`): der Satz „reise“ · die Frage der Sonne (`_sonnenAnkerFragen`) · die
+// Bohrung (das Graben fragt die Schichtfolge der Welt, `_schichtfolgeDerWelt`)
+const PLANET_LESER = ["Satz", "Sonne", "Bohrung"];
 function planetUrteil(spiel, soll) {
     if (!spiel || spiel.fehlt) return ["die Welt kennt ihren Ort nicht — der Wirt trägt keinen Leser des Planeten (`_planetAnker` fehlt)"];
     const rot = [];

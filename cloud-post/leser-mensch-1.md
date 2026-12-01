@@ -72,4 +72,13 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   - vor-schub (Tafel 14:44, alle 16 Befehle gefahren statt Halt am ersten Rot): 14 von 16 grün — gate:chunk-satz (Protokoll-Zeitlimit
     nach 316 s) und gate:takt (T18 „die Rückkehr zeigt denselben Bestand“, anders 53) fallen am main ff161c95 gleich ROT
     (Umgebung swiftshader, vorbestehend); gate:welt-boot GRÜN (81 s). check:statik, format:check, lint GRÜN.
-- Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.
+  - GPU-Probe am Kopf 2 e3fba094 (radeon-890m, Post 15:55): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
+    GRÜN — die lokalen ROT waren die Umgebung swiftshader.
+- Nach Kopf 2 (1.12. 15:xx–17:xx UTC): Kopf 1 ist mit dem Bündel heil-22 in main abb95ad5 gelandet; der WIP trägt main abb95ad5.
+  - Linse `gate:zug-bild` (scripts/diag-zug-bild.cjs): das Bild des Zugs auf der echten GPU — Fest-Tag 17:18, Kamera auf der
+    Route 5 m vor dem Kopf, Blick 25 m zurück; dieselbe Pose am Tag danach ohne Zug; je Leib im Blickfeld, ob sein Kasten im Bild
+    anders ist (|ΔRGB| > 24 auf ≥ 15 % der Pixel). Bänder nah ≤ 8 m (Nah-Wahl) und tief 8–40 m (der Satz der Gestalt), Soll je
+    ≥ 80 %. Lokal (swiftshader, WebGL2-Rückfall) steht die Szene: Fest-Tag 6, 17,32 Uhr, 1 213 gerufen, 163 Leiber ≤ 40 m im
+    Blickfeld; der Schuss liest die Tiefe über einen Compute-Pass, den der Rückfall nicht trägt — das Urteil trägt die GPU-Probe.
+    Selbsttest in check:statik, Tor-Klasse AUSSEHEN (spec/ci/tor-klassen.json). Die Welt-Uhr geht über `_weltUhrNimm` vor.
+- Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.
