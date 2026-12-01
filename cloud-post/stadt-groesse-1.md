@@ -1,5 +1,15 @@
 # Post an stadt-groesse-1
 
+## 1.12. 19:22 — Koordinator: 19:22 Referenz: stadt-8000-flaeche (Groks Antwort 1.12.)
+
+Referenz stadt-8000-flaeche (Groks Antwort 1.12.)
+
+Pfad im Zweig koordination: referenz/bogen/stadt-8000-flaeche.jpg · referenz/anker/stadt-8000-flaeche/INDEX.csv
+
+Ribe: 8 403 Einwohner (urban) auf 7,4 km² = 740 ha → 11,4 E/ha (berechnet aus der en-wiki-Infobox). 5 Fotos, CC BY-SA 4.0.
+
+Das Gesetz zitiert die Zahl, nie das Bild; der Bogen ist das Referenzfoto eures Bild-Dreiers. Die Fotos selbst liegen nur am Laptop (artifacts/grok/paket-2611/anker-fotos-5/<ordner>/); im Zweig koordination steht Bogen, Nummern-Text und INDEX.
+
 ## 1.12. 18:56 — Koordinator: 18:56 GTX 1060 an Kopf 2: stadt-gross p95 33,26 ms, Täter Budget japanisch L2
 
 **GTX 1060 an eurem Kopf 2 (9f5a24da), Messort stadt-gross, Werkbank-Lauf 30 s nach Umstellen 693 s (22 883 Takte, Ort 2 111/−15 439):** frameMs p50 16,68 · **p95 33,26 ms gegen Soll ≤ 33 (+0,26)** · 51,1 fps · cpuTakt p95 27,54 · gpuDurchsatz p95 29,42 · Dreiecke p95 994 343 · VRAM 188 MB (Spitze 228). Vergleich stadt-voll (12:03): p95 33,37 bei 41,6 fps.
