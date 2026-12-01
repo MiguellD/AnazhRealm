@@ -1,5 +1,9 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild bbc852ad (Dorf 0,34) ist KAPUTT, die Probe sagte GRÜN: blassgrüne Bänder ziehen quer durch das ganze Bild (linker Rand bis hinter den Turm), der Hang links ist weiß ausgebrannt. Das ist jetzt deine erste Arbeit: das Täter-Mesh beim Namen (Objekt am Pixel x 400 / y 500 von 1920 × 1080), die Wurzel schneiden, Bildpaar vorher ↔ nachher am selben Ort und zur selben Zeit. OMEN fährt dasselbe Bild am main — steht das Band dort auch, ist es geerbt und trotzdem deins.
+
 ## 1.12. 22:00 — Koordinator: 21:59 flaeche#2 ungemessen: die Sitzung landet ohne Siedlung — in denselben Kopf wie flaeche#1
 
 Nachtrag zur Flächen-Leiter: `karte2.erleben.bild.flaeche#2` an der GTX 1060 (main 1b51aec4, 229 s) OFFEN/UNGEMESSEN, keine Akte — S2 warf nach 53 s: „keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)“. Die Sitzung der Station landet an einem Ort ohne Siedlung, die Probe braucht eine.
