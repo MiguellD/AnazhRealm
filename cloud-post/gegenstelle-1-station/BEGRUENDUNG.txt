@@ -1,0 +1,31 @@
+Stations-Kandidat gegenstelle-1 — die zweite Gegenstelle der Sitzung (Diff gegen origin/punkte-maschine 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8, Zweig `punkte-maschine`)
+Gilt unverändert an der Spitze 566642a91d0abe5d112f05d0013b28a4a884ea56 (1.12.): k2-erleben.js und k2-zusammenspiel.js dort byte-gleich mit 3eaddede.
+
+Wurzel (gemessen, nicht vermutet): die drei Richter lasen „state.p2p.peers 0 — ein Gerät, kein Broker“. Das Spiel trägt B: zwei Seiten
+am save-server, ein signaling-server, B in frischem Browser-Kontext → A 1 Peer (11,6 s Probe); über den Weg des Spielers (A teilt die
+Welt `teileWelt`, B gibt den Code in den Chat → `empfangeWerk` → `_weltBeitritt`) steht B nach 1 261 ms als Gast mit 1 Peer in der Welt
+von A. Der Mangel lag allein in der Station: ihr Lauf öffnete eine Seite und keinen Broker.
+
+Der EINE Weg: die Linse des Spiels `scripts/lib/gegenstelle.cjs` (Spiel-Baum, Kopf gegenstelle-1) — `oeffne(browser, A)` am Browser
+der Sitzung (H.verbinde · H.cdp), der Broker des Spiels auf eigenem Port (nie 4313), B in eigenem Kontext (leerer Speicher), beide über
+die Gesten des Spiels; der Abbau nimmt Adresse, Rolle und Absicht von A zurück. Kein zweiter Kanal: was zu B reist, reist über
+stamm/netz-p2p.js. Die Leser bleiben im Spiel (wie H.linse): leibLatenz · tatSpur · werkBeiB · bildPaar.
+
+Je Leiter:
+- erleben.spieler.gemeinsam (k2-erleben.js): sek 20 → 60; S1 gemessen pose_latenz_p95_ms (15 Proben, Taste an A → erster Takt von B mit
+  bewegtem, sichtbarem Leib von A) und pixel_abweichung_pct (dieselbe Pose an A und B, Leiber verborgen, Schwelle 24), Zeuge peer_bilder
+  = Proben mit Leib; S2–S7 L.umfang mit der gezählten Spieler-Zahl (2 von 10 · 10² · …).
+- erleben.schoepfen.teilen (k2-erleben.js): sek 15 → 60; S2 gemessen geste_bild_b_s (B an der Pose von A, A baut im Gespräch, die
+  Sekunden bis das Werk im Kegel der Kamera von B steht), Bildpaar als Beleg; S3–S6 unverändert.
+- erleben.kopplung.geteilter-sinn (k2-zusammenspiel.js): sek 8 → 60; S1 spurGleich aus tatSpur („voxel carve“ an A → Edits und Boden
+  bei B byte-gleich), zeuge.spieler = 1 + Peers; der Fächer der Taten (A: reist die Tat) bleibt; S2–S7 nennen die Spieler-Zahl richtig.
+
+Selbstlauf der Linse headless (Null-Rezept, Mechanik): A allein 0 Peers · B frisch → Gast 4 945–6 420 ms · Spur gleich 1 (379–543 ms) ·
+Werk von A → im Bild bei B 0,85–1,65 s · Leib-Latenz p95 603 / Median 137 ms (20 Proben, Null-Rezept gepumpt, keine Gerätezahl) · Selbsttest B ohne Seite → ROT beim Namen ✅.
+
+Wände: `node punkte.cjs liste` gefahren (Baum meisterkarte-quelle aus 3eaddede, Kandidat eingespielt): Basis „1976 Stationen · 420
+Kriterien · fehlt 15 · Fehler 2" = Kandidat, dieselben zwei Fehler (die bekannten HAKEN der Wand gelaende.K2); der Unterschied der
+Listen trägt nur die gewollten Zeilen (gemeinsam „Sitzung ≤ 60 s · 1 min", der neue Lauf-Text). Deckel: jede Leiter ≤ 60 s (B bootet
+am Gerät warm im Browser der Sitzung). Kein Fächer in node: die Leser laufen in den echten Seiten A und B.
+
+Station nicht gefahren: keine GPU in der Cloud (die Zahlen oben sind Mechanik im Null-Rezept, nie Gerätezeit; Richter ist OMEN/Radeon).
