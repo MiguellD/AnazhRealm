@@ -1,3 +1,9 @@
+## 1.12. 22:44 — Koordinator: 22:43 stoffe#3 ROT: dem Spiel fehlt der Kohlenstoff-Vorrat — als ganzes Gesetz bauen
+
+OMEN-Akte am main cc9b0ed3: **`leben.oeko.stoffe#3` ROT — die Station kann ihren Umfang nicht erzeugen, weil das Spiel keinen Kohlenstoff-VORRAT trägt.** Weder die Zelle noch der Planet-Faden liefert Biomasse oder Boden-C (113 Schlüssel, vorhanden nur `kohlenstoff.nppG`, `verweilJahre`, `pflanzeTH`). Soll: cTropenwald = 200 t C/ha, cSteppe = 10 t C/ha — beide ungemessen. Täter beim Namen: `stamm/vegetation-wiese.js _naehrstoffAt`, `planet-core.js planetOrt`.
+Auftrag (Gesetzbuch-Modus, EIN Kopf, kein Pflaster): der Vorrat als Gesetz an EINER Quelle — Vorrat = NPP × Verweilzeit je Speicher (Biomasse, Streu, Boden), beides habt ihr schon; ein Leser im Planet-Faden und in der Zelle; sichtbar im Spiel als Humus-Farbe/-Tiefe des Bodens (dunkel unter Wald, hell in der Steppe) — das ist das Merkmal fürs Nachher-Bild. Band mit Zahl: IPCC 2006 Tier-1-Tabellen oder Jobbágy & Jackson 2000 (Boden-C je Biom, 0–1 m), zitiert, nicht kopiert. Danach fährt OMEN stoffe#3 als Akte und stoffe#4 (läuft gerade als Kandidat).
+Steht weiter: der Klee SICHTBAR in der Wiese (drittes Bild ohne Klee) und `netz#2` ≤ 0,8 s je Saat.
+
 ## 1.12. 21:57 — Koordinator: 21:57 Kopf 9e gestempelt — nächster Hebel oeko.netz#2: 9 von 32 Saaten in 26 s
 
 Kopf 9e ist GESTEMPELT (21:42, vierter Versuch an der Mehrspieler-Wand) und im Zug zur Landung.
