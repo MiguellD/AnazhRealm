@@ -1600,7 +1600,7 @@ function wolkeProbe() {
     const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
     const kandidaten = aus.tag.filter((x) => x.cu > 0).sort((a, b) => b.cu - a.cu);
     for (const k of kandidaten.slice(0, 6)) {
-        st.spielZeit = k.t;
+        r._weltUhrNeu(k.t); // die Welt-Uhr über ihren EINEN Schreiber (eine Probe bestellt sie, zurück zum Anfang wie hin)
         r._uhrSetzen(k.i / 48, "regler");
         const schicht = Math.min(1, r._weatherBlendedValue(klar, regen));
         const soll = r._wolkenAmOrt(p.x, p.z, st.spielZeit, schicht);
@@ -1614,7 +1614,7 @@ function wolkeProbe() {
         aus.kuppel = { stunde: k.stunde, gattung: soll.gattung, soll: soll.deckung, cu: soll.cu, schicht, kuppel, zwilling };
         break;
     }
-    st.spielZeit = s0;
+    r._weltUhrNeu(s0);
     r._uhrSetzen(uhr0, "regler");
     r._dayNightApplySkybox(r._dayNightComputeTint());
     aus.tag = aus.tag.map((x) => [x.stunde, x.gattung, +x.cu.toFixed(3), +x.deckung.toFixed(3), +x.sonne.toFixed(3)]);

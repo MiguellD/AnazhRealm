@@ -79,14 +79,17 @@ class AnazhRealm_bild_schatten {
     // Kacheln der unteren Bildhälfte ein zweites Mal — je Kachel den Sonnen-Schatten, den das Bild an ihren Proben zeichnet, und
     // ihre Zahl (`_rueckstrahlPass`, der zweite Block). DIE PUNKTE DES MESSERS (sonnenbahn 2, abend-brand): ein dritter Block trägt
     // je Kachel des GANZEN Bilds EINEN Punkt des Bilds (die mittlere Probe der Kachel, gegen das Auge der Messung; der Himmel 0) —
-    // dort liest der Lichtmesser den Pool (`_poolAmBild`), über den ganzen Schirm wie das Histogramm der Profis. Das Ziel misst (3 · Kacheln + 1) × Zeilen; die Lesung trägt `sicht` (das
-    // Flächen-Mittel, ohne Lesung 1), `sichtRichtung` (die Richtung des Lichts, unter der sie maß; 0 vor der ersten) und `punkte`.
+    // dort liest der Lichtmesser den Pool (`_poolAmBild`), über den ganzen Schirm wie das Histogramm der Profis. DIE LICHTER DES
+    // BILDES (himmel-buch-1): ein vierter Block trägt je Kachel des ganzen Bilds den Anteil ihrer Proben, deren Fläche über Zone VIII
+    // liegt, an vier Stufen (`LICHTER`, Leser: die Lichter-Blende der Belichtung, `_lichterBlende`). Das Ziel misst
+    // (4 · Kacheln + 1) × Zeilen; die Lesung trägt `sicht` (das Flächen-Mittel, ohne Lesung 1), `sichtRichtung` (die Richtung des
+    // Lichts, unter der sie maß; 0 vor der ersten), `punkte` und `lichter`.
     _rueckstrahlLeser() {
         const st = this.state;
         if (st.rueckstrahlLeser) return st.rueckstrahlLeser;
         const T = THREE.TSL;
         const [kx, ky] = AnazhRealm.RUECKSTRAHL.kacheln;
-        const rt = new THREE.RenderTarget(3 * kx + 1, ky, { type: THREE.HalfFloatType, depthBuffer: false });
+        const rt = new THREE.RenderTarget(4 * kx + 1, ky, { type: THREE.HalfFloatType, depthBuffer: false });
         rt.name = rt.texture.name = "rueckstrahl:boden";
         rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
         rt.texture.generateMipmaps = false;
@@ -108,6 +111,8 @@ class AnazhRealm_bild_schatten {
                 sichtRichtung: new THREE.Vector3(),
                 punkte: null,
                 punkteNr: 0,
+                lichter: null,
+                lichterNr: 0,
             },
             U
         );
@@ -166,6 +171,7 @@ class AnazhRealm_bild_schatten {
             auge: uniform(new THREE.Vector3()),
             vor: uniform(new THREE.Vector3()),
             weissBoden: uniform(0),
+            lichterSchwelle: uniform(0),
         });
         // der Boden der Atmosphäre: dieselbe PMREM-Stufe und dasselbe Licht wie der Himmel jedes Stoffs (`_spiegelUmgebung`)
         const atmoBoden = __weltLicht.himmelDerStoffe(
@@ -195,6 +201,8 @@ class AnazhRealm_bild_schatten {
             const sichtN = float(0).toVar();
             // vor jedem Zweig geboren (Lehre 26: ein Knoten steht, wo er zuerst gebaut wird — beide Blöcke lesen die Größe)
             const gr = vec2(tiefe.size()).toVar();
+            // das Szenen-Ziel hält L × k (`_vorBelichtung`): EIN Teiler für jeden Block, der die Strahldichte des Bilds liest
+            const ausBild = (px) => farbe.load(px).rgb.div(this._vorBelichtung().kBild);
             const welt = (px) => {
                 const d = tiefe.load(px).r;
                 const uv = vec2(px).add(0.5).div(gr);
@@ -243,7 +251,7 @@ class AnazhRealm_bild_schatten {
                                 .and(this._offenerHimmel(T, p.xyz).greaterThan(0.5)),
                             () => {
                                 // das Szenen-Ziel hält L × k (`_vorBelichtung`): der Rückstrahl liest L
-                                const L = farbe.load(px).rgb.div(this._vorBelichtung().kBild);
+                                const L = ausBild(px);
                                 // DER RÜCKSTRAHL LIEST NIE EINEN SELBSTLEUCHTER (licht-eine-skala, P7): kein Boden strahlt das Licht
                                 // von Sonne, Mond und Himmel heller zurück als der weiße Boden unter ihnen (`weissBoden`) — was
                                 // darüber liegt, leuchtet selbst (Flamme, Glut, Lava) oder steht im Licht einer Quelle am Ort (der
@@ -330,7 +338,7 @@ class AnazhRealm_bild_schatten {
             // (`_poolAmBild`). Das ganze Bild, nicht seine untere Hälfte: der Messer der Profis liest den ganzen Schirm (Unreal, das
             // Histogramm der Auto-Belichtung), ein Himmel und ein Boden ohne Pool zählen mit dem Licht des Himmels allein
             const punkt = vec4(0).toVar();
-            If(kachel.x.greaterThan(2 * KX), () => {
+            If(kachel.x.greaterThan(2 * KX).and(kachel.x.lessThanEqual(3 * KX)), () => {
                 const k = kachel.sub(vec2(2 * KX + 1, 0)).toVar();
                 const px = ivec2(
                     k
@@ -344,6 +352,36 @@ class AnazhRealm_bild_schatten {
                 const p = welt(px).toVar();
                 If(p.w.lessThan(0.99999), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
             });
+            // DIE LICHTER DES BILDES (der vierte Block, himmel-buch-1): je Kachel des GANZEN Bilds die `dichte`² Proben im Gitter
+            // des ersten Blocks; je Probe die Strahldichte der Fläche (das Szenen-Ziel hält L × k, `kBild` — die Lesung hängt
+            // nie an der Blende, die sie stellt) gegen die Schwelle der Zone VIII unter der Belichtung des Gesetzes
+            // (`lichterSchwelle`, `_lichterBlende`) an den vier `LICHTER.stufen`. Es zählen Flächen, die reflektieren: der Himmel
+            // (Tiefe am fernen Ende) nie, ein Selbstleuchter (über dem weißen Boden der Stunde, `weissBoden` — Flamme, Glut,
+            // Lava, der Glanz der Sonne im Wasser) nie: er darf weiß brennen. Der Anteil gilt dem ganzen Bild (÷ dichte²).
+            const lichter = vec4(0).toVar();
+            If(kachel.x.greaterThan(3 * KX), () => {
+                const k = kachel.sub(vec2(3 * KX + 1, 0)).toVar();
+                const [s0, s1, s2, s3] = AnazhRealm.LICHTER.stufen.map((s) => float(2 ** s));
+                Loop(R.dichte, R.dichte, ({ i, j }) => {
+                    const px = ivec2(
+                        k
+                            .mul(R.dichte)
+                            .add(vec2(float(i), float(j)))
+                            .add(0.5)
+                            .div(vec2(KX * R.dichte, KY * R.dichte))
+                            .mul(gr.sub(3))
+                            .add(1)
+                    );
+                    If(tiefe.load(px).r.lessThan(0.99999), () => {
+                        const Lf = T.luminance(ausBild(px)).toVar();
+                        If(Lf.lessThanEqual(U.weissBoden), () => {
+                            const q = Lf.div(U.lichterSchwelle.max(1e-30)).toVar();
+                            const ja = (s) => select(q.greaterThan(s), float(1), float(0));
+                            lichter.addAssign(vec4(ja(s0), ja(s1), ja(s2), ja(s3)));
+                        });
+                    });
+                });
+            });
             // je Kachel das Mittel ihres Bodens und die Zahl seiner Proben (die Lesung wiegt die Kacheln nach ihr; eine Kachel
             // ohne Boden trägt 0) — das Mittel, nie die Summe: 64 Proben einer hellen Sonne sprengten den Halb-Float. Die Kachel
             // der Sicht trägt ihr Mittel und die Zahl ihrer Proben ebenso (r, g); die Spalte dazwischen den Boden der Atmosphäre
@@ -351,9 +389,17 @@ class AnazhRealm_bild_schatten {
                 imBild,
                 vec4(summe.div(n.max(1)), n),
                 select(
-                    kachel.x.greaterThan(2 * KX),
-                    punkt,
-                    select(kachel.x.greaterThan(KX), vec4(sicht.div(sichtN.max(1)), sichtN, 0, 1), vec4(atmoBoden, 1))
+                    kachel.x.greaterThan(3 * KX),
+                    lichter.div(R.dichte * R.dichte),
+                    select(
+                        kachel.x.greaterThan(2 * KX),
+                        punkt,
+                        select(
+                            kachel.x.greaterThan(KX),
+                            vec4(sicht.div(sichtN.max(1)), sichtN, 0, 1),
+                            vec4(atmoBoden, 1)
+                        )
+                    )
                 )
             );
         })();
@@ -447,6 +493,11 @@ class AnazhRealm_bild_schatten {
             P.U.auge.value.setFromMatrixPosition(cam.matrixWorld);
             cam.getWorldDirection(P.U.vor.value);
             P.U.weissBoden.value = this._rueckstrahlWeiss();
+            // die Schwelle der Lichter unter der Belichtung des Gesetzes (`_lichterGesetzK`, vor der Lichter-Blende): Zone VIII
+            // als Strahldichte — ohne Gesetz (die erste Messung, der Null-Renderer) 0: dann zählt der Block nichts
+            const kG = this._lichterGesetzK > 0 ? this._lichterGesetzK : 0;
+            P.U.lichterSchwelle.value =
+                kG > 0 ? (__weltLicht.BELICHTUNG.zielKarte * 2 ** AnazhRealm.LICHTER.zone) / kG : 0;
             const rend = st.renderer;
             if (typeof rend.readRenderTargetPixelsAsync !== "function")
                 throw new Error("der Renderer liest kein Ziel zurück (readRenderTargetPixelsAsync fehlt, Vendor)");
@@ -466,11 +517,12 @@ class AnazhRealm_bild_schatten {
             const richtung = new THREE.Vector3().copy(P.lichtDir);
             const auge = P.U.auge.value.clone(); // das Auge dieser Messung: die Punkte des Messers stehen gegen es
             const nr = (L.nr = (L.nr || 0) + 1);
-            const lesung = rend.readRenderTargetPixelsAsync(L.rt, 0, 0, 3 * KX + 1, KY).then(
+            const kMess = kG; // die Belichtung des Gesetzes, unter der die Lichter dieser Messung zählen
+            const lesung = rend.readRenderTargetPixelsAsync(L.rt, 0, 0, 4 * KX + 1, KY).then(
                 (px) => {
                     if (L.lesung === lesung) L.lesung = null;
                     const w = (i) => (px instanceof Uint16Array ? AnazhRealm._halbZuFloat(px[i]) : px[i]);
-                    const zeile = __weltLicht.zeilenSchritt(px, 3 * KX + 1, KY); // die Zeilen liegen ausgerichtet (bytesPerRow)
+                    const zeile = __weltLicht.zeilenSchritt(px, 4 * KX + 1, KY); // die Zeilen liegen ausgerichtet (bytesPerRow)
                     // DIE PUNKTE DES MESSERS (der dritte Block): Geometrie wie die Sicht — sie gelten dem Bild ihrer Messung, ein
                     // Sprung des Himmels im Flug nimmt ihnen nichts; der Himmel (w 0) zählt nicht
                     if (nr > L.punkteNr) {
@@ -487,6 +539,19 @@ class AnazhRealm_bild_schatten {
                                 m++;
                             }
                         L.punkte = { xyz, n: m, kacheln: KX * KY };
+                    }
+                    // DIE LICHTER DES BILDES (der vierte Block): je Stufe der Anteil des ganzen Bilds über ihr — das Mittel der
+                    // Kacheln (jede trägt ihren Anteil an dichte² Proben), mit der Belichtung des Gesetzes, unter der sie zählten.
+                    // Geometrie und Licht des Bilds ihrer Messung wie die Punkte: ein Sprung des Himmels im Flug nimmt ihnen nichts
+                    if (nr > L.lichterNr && kMess > 0) {
+                        L.lichterNr = nr;
+                        const f = [0, 0, 0, 0];
+                        for (let y = 0; y < KY; y++)
+                            for (let x = 3 * KX + 1; x <= 4 * KX; x++) {
+                                const o = y * zeile + 4 * x;
+                                for (let c = 0; c < 4; c++) f[c] += w(o + c) / (KX * KY);
+                            }
+                        L.lichter = { f, kMess };
                     }
                     // DIE SICHT DES BILDES: das Flächen-Mittel über die Kacheln der unteren Bildhälfte, gewogen nach der Zahl
                     // ihrer Proben; ohne eine Fläche im Bild (nur Himmel) hält die letzte Lesung. Sie gilt ohne Folge: die
@@ -2041,6 +2106,11 @@ AnazhRealm.RUECKSTRAHL = Object.freeze({
     ebenRel: 0.5,
     folge: 0.5,
 });
+// DIE LICHTER DES BILDES (himmel-buch-1, die Lichter-Blende `_lichterBlendeTakt`): `zone` die Blenden der Zone VIII über der Karte
+// (Adams: Zone V die 18-%-Karte, Zone VIII die hellste Fläche mit Zeichnung — drei Stufen darüber), `anteil` der Anteil des Bilds,
+// der darüber liegen darf (Unreal, Auto-Belichtung: HighPercent 98,3 — darüber steuert nichts), `stufen` die Stufen über der
+// Zone VIII, an denen der vierte Block des Passes zählt (die Kamera schließt höchstens um die letzte)
+AnazhRealm.LICHTER = Object.freeze({ zone: 3, anteil: 0.017, stufen: Object.freeze([0, 0.75, 1.5, 2.25]) });
 // DER WURF DES FEUERS (schatten.K5, `_lichtWurf` · `_lichtWurfTakt`): EIN Platz des Licht-Pools wirft — die Würfel-Karte je
 // Seite `kartePx` (256: 2,3 cm je Texel in 3 m), die nahe Ebene mindestens `nahM`, sonst `kernAnteil` × der Kern der Quelle (der
 // Leib der Flamme wirft nicht) — eine Leuchte mit Kopf `leibSaum` jenseits seines Leibs (fachwerk `lichtLeib`: die Platte ihres
