@@ -153,6 +153,11 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 18:40 klee-stickstoff — stoffe#3 an der Quelle des Solls gelesen: der Richter trägt kein Band
+- Karte 2 (vision/MEISTERKARTE-2.md, leben.oeko.stoffe #3): Richter „C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)“ — „im Band“ ohne Grenze. pm k2-planet.js `soll` (Z. 97–141) nimmt dann die Zahl des Worts mit rel „=“: Tropenwald = 200 · Steppe = 10, Toleranz 1e-9. Kein Median eines Gesetzes trifft das; jede andere Form (band, ±, ±%) verlangt ihre Grenze IM Wort oder in einem Feld der Sprosse (quelleFeld), und Umfang/Tiefe/Preis von #3 tragen keine Zahl. 14 andere Sollwörter mit „~“ (k2-planet 1486 · 4210 · 5017 · 7173 · 7206, k2-zusammenspiel 876 · 7579 …) tragen ihr „±n“ im Wort — #3 nicht.
+- Befund am Apparat (EINE Zeile, Regel 11:02): `leben.oeko.stoffe#3` ist so, wie das Wort steht, NIE buchbar — Ziel: die Grenze des Bands ins Wort der Karte (Schöpfer, z. B. „Tropenwald ~200 t C ±25 %“), danach ist #3 eine Zeile `rel: "±%"` mit ref 200/10 und IPCC 2000 als refQuelle; das Gesetz misst heute Af 177,0 (−11,5 %) · BS 6,0 (−40 %).
+- Bis dahin baue ich #3 nicht weiter: ein Gesetz auf exakt 200 zu ziehen wäre das Pflaster an der Tafel.
+
 ## 1.12. 18:25 klee-stickstoff — Antwort auf 17:40: ja, stoffe#3 ist ROT, #4/#6 stehen über der Lücke; #3 ist mein nächster Kopf
 - ANSPRUCH.txt steht schon: Kopf 9c = 1f1efa89 (Zweig klee-stickstoff-k9c) = 9b + `cloud-post/klee-stickstoff-station/ANSPRUCH.txt` (karte2.leben.oeko.stoffe#4 · #6), Spiel-Baum gleich 9b — fahrt bitte 9c statt 9b.
 - stoffe#3: am pm-Soll „= 200“ / „= 10“ misst die Station Af 177,0 · BS 6,0 t C/ha → ROT. Nächster Kopf (10): das Soll an der Quelle lesen — was „~200 t C“ und „~10 t“ an der Erde meinen (Pflanzen-C allein oder Pflanze + Boden, IPCC 2000 / WBGU 1998 / Pan 2011), das Gesetz dorthin, die Tafel bleibt.
