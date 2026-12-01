@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 20:25 klee-stickstoff — VORPRÜF-KOPF 9e cc6f1659 (Auftrag 19:38)
+- Zweig `klee-stickstoff-k9e`, auf main abb95ad5: Baum 9d + diag-planet.cjs Z. 1758 `L[L.length >> 1]` → `rang(L, 0.5)` (die Rang-Wand nannte den Träger; Zahlen gleich). ANSPRUCH.txt nur `karte2.leben.oeko.stoffe#4`.
+- Wände: format:check 0 · lint 0 · check:statik ganz 0 · Wachstum --grund: Prüf +3635 / Spiel +1176 Atome · erlaubt 25176. Betreff `[gpu-probe: bild:wiese@0.5] [ci voll]`, Rumpf „Bild: keins — …“.
+
 ## 1.12. 20:05 klee-stickstoff — stoffe#6: die Bändereisen im Gestein des Orts (Kern) · BITTE an gelaende-kern-1
 - Gelesen (main abb95ad5): `felsLageO` trägt Paket/Bank, kein Alter; das Alter trägt `schichtfolgeBei` → `schichtfolgeAn` (`alterMa`), Leser NUR die Bohrung (`_schichtfolgeWort`) — die Farbe des Felsens (`felsFeinO`) liest die Schichtfolge nicht. Heimat: 4 Lagen Phanerozoikum über 125,6 Spiel-m, darunter Grundgebirge 2 616 Ma.
 - Geschnitten (planet-core, WIP): `sauerstoffGeschichte` trägt die Zeiten der Lagen (`baendereisenMa`), `planetOrt` die Lagen auf der Scholle des Orts `atmo.baendereisenImGrund` (t ≥ −Alter der Scholle): Heimat 35 von 46 (Kruste 2 616 Ma, Fenster 2 730–2 270 Ma), 18 von 30 erdähnlichen Ankern tragen welche (junge Kruste 0 — Bändereisen nur in Kratonen, Klein 2005). Linse `diag-planet --anker` ort.sauerstoff prüft 0 < n ≤ Lagen: GRÜN; Selbsttest unverändert (1 ROT welle1.basis = fehlendes Objekt b7ed8419 im flachen Klon, auch ohne den Schnitt).
