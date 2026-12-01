@@ -1365,6 +1365,7 @@ class AnazhRealm_daten {
             "kern.perf-blackbox": ["BLACKBOX schlimmster {ms} ms (GPU-Lücke {luecke} · CPU {cpu}) · {frames}F → anazhRealmPerf.json", "BLACKBOX worst {ms} ms (GPU gap {luecke} · CPU {cpu}) · {frames}F → anazhRealmPerf.json"],
             "kern.perf-chunk": ["chunk SYNC {sync}/f ({syncms} ms)  worker {worker}/f  q{q}", "chunk SYNC {sync}/f ({syncms} ms)  worker {worker}/f  q{q}"],
             "kern.perf-export": ["Export: Einstellungen → Leistung → „Perf-Daten exportieren\"", "Export: Settings → Performance → “Export perf data”"],
+            "kern.perf-farbsicht": ["Farbsicht {art} +{ms} ms je Bild (GPU, Ausgabe)", "Colour vision {art} +{ms} ms per frame (GPU, output)"],
             "kern.perf-fps-leer": ["— fps", "— fps"],
             "kern.perf-frame": ["frame  ø {mittel}  max {max} / soll {soll} ms", "frame  ø {mittel}  max {max} / target {soll} ms"],
             "kern.perf-gc": ["GC", "GC"],
