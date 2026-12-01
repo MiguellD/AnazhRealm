@@ -17,3 +17,4 @@ Basis: main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (V18.546.485; der Brief nan
 - beide Köpfe.
 
 Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND
+- Vorher-Bild gerufen am main-Stand (wiese 0,5 · gipfel-blick 0,5).
