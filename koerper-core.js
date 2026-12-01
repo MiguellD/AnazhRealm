@@ -5695,6 +5695,16 @@
         // Sekunde (ANGENOMMEN, kein Band hier); jeder andere Takt ANGENOMMEN. Bis hier stand jeder am Werk in „pwalk“ (gemessen an der
         // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie).
         handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "ausrufen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
+        // DAS GERÄT DES WERKS (rollen-menge-2 — die Rolle auf 30 m: Tracht + Werkzeug + Ort): wer im Akt seines Werks ist (die Kunst „haupt“:
+        // die Arbeit, die Jagd, der Fischfang — vom Aufbruch bis zum Feierabend), trägt das Gerät seiner Handlung in der rechten Hand — je Wort der Handlung die Gattung der
+        // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
+        // betet, liest oder knetet, hält kein Gerät der Schmiede). Die Zuordnung ist die der Werkzeuge der Gewerke (das Mittelalter-
+        // Handwerk, Jost Amman/Hans Sachs, Ständebuch 1568: der Schmied am Amboss mit dem Hammer, der Zimmermann mit dem Beil, der
+        // Bauer mit dem Spaten, der Drescher mit dem Flegel, der Jäger mit dem Bogen, der Gerber mit dem Schabmesser) — die Gattung
+        // ist die nächste, die die Schmiede baut (ANGENOMMEN: der Schmiede-Hammer ist dort der Vorschlaghammer, die Säge fehlt,
+        // der Zimmermann trägt das Beil). Leser: der Wirt (`_bewohnerZiel`, die Kante des Akts) → die Hand des nahen Leibs und die
+        // Senke des Geräts im Satz (`_bewohnerSatz`).
+        geraet: Object.freeze({ hammer: "vorschlaghammer", saegen: "beil", schaben: "messer", heben: "schaufel", gabeln: "schaufel", hacken: "spaten", spannen: "langbogen", schleifen: "langschwert" }), // prettier-ignore
         werk: Object.freeze({
             hammer: Object.freeze({ pose: Object.freeze({ armRX: -1.1, elbowR: 1.2, armR: 0.25, armLX: -0.5, elbowL: 0.7, spineX: 0.12, hipLZ: -0.06, hipRZ: 0.06 }), freq: 1.5 }), // prettier-ignore
             kneten: Object.freeze({ pose: Object.freeze({ armLX: -0.7, armRX: -0.7, elbowL: 0.9, elbowR: 0.9, spineX: 0.3, headX: 0.2 }), freq: 1.1 }), // prettier-ignore
@@ -5779,6 +5789,30 @@
                 Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
                 Object.freeze({ feld: "shoes", von: "none", zu: "boot" }),
             ]),
+            // DIE TRACHT DES STANDS (rollen-menge-2 — die Rolle auf 30 m, Szene des Bild-Buchs 1.12.): das Tuch, das einer trägt, ist
+            // eine Funktion seines Berufs, nicht des Samens allein — der Stand nennt, welche Farben sein Tuch tragen darf, und
+            // der Same wählt nur in ihnen. Die Quelle der Stufen ist das Kleider-Gesetz Englands von 1363 (37 Edw. III, „de victu
+            // et vestitu“, nach Myers): wer das Vieh hütet, pflügt, fährt oder drischt — „all manner of people of the estate of a
+            // groom attending to husbandry“ — trägt „blanket and russet“ zu 12 d die Elle (das UNGEFÄRBTE Tuch: der Ton der
+            // Wolle, weiß, beige, grau); Handwerker und Freisassen tragen Tuch bis 40 s das ganze Tuch (gefärbt, nie Seide); der
+            // Stand darüber das teure Tuch. Der Preis der Farbe (`preis`, Rang): der Scharlach, mit Kermes gefärbt, war das teuerste
+            // Wolltuch (Munro 1983, „The Medieval Scarlet and the Economics of Sartorial Splendour“; Brügge 1346–50: 15,35 ↔ 8,54
+            // Warenkörbe je Tuch, Scharlach ↔ Breittuch ohne ihn, ×1,8), dann Krapp-Rot und Purpur, dann das Waid-Blau, das Grün
+            // (Waid über Wau), die Gelb- und Olivtöne des Waus; der Ton der Wolle kostet keine Farbe (0). Der Kleriker trägt weder
+            // Rot noch Grün (IV. Laterankonzil 1215, can. 16: „pannis rubeis aut viridibus“ verboten) — das Schwarz und Grau des
+            // Ordens. Das Gesetz gilt, solange Kleiderordnungen galten: `bis` das Jahr, ab dem kein Stand das Tuch mehr bindet
+            // (ANGENOMMEN 1800: die letzten Kleiderordnungen der deutschen Länder im späten 18. Jh.) — ab dort wählt der Same allein.
+            // Die Wache trägt die Farbe ihrer Stadt (die Livree: EINE Farbe je Ort aus dem Samen des Plans, im Gefärbten).
+            // `beruf` je Beruf (der Ort seines Werks, `_bewohnerListe`) die Stufe, ohne Zeile „handwerk“; die Stufe „roh“ und
+            // „geistlich“ nennen ihre Töne (`farben`), „handwerk“ und „reich“ lesen den Preis gegen die Farben der Epoche.
+            stand: Object.freeze({
+                preis: Object.freeze({ red: 5, burgundy: 4, navy: 3, blue: 3, teal: 3, green: 2, olive: 1, mustard: 1, black: 1, charcoal: 1, white: 0, sand: 0, grey: 0 }), // prettier-ignore
+                roh: Object.freeze(["white", "sand", "grey"]),
+                geistlich: Object.freeze(["black", "charcoal", "grey"]),
+                bis: 1800,
+                reichAb: 4, // ab diesem Preis ist das Tuch das des Stands über dem Handwerk
+                beruf: Object.freeze({ hof: "roh", kind: "roh", feld: "roh", scheune: "roh", speicher: "roh", jaeger: "roh", revier: "roh", fischer: "roh", ufer: "roh", kaufhaus: "reich", kontor: "reich", rathaus: "reich", zunfthaus: "reich", patrizierhaus: "reich", kirche: "geistlich", kapelle: "geistlich", pfarrhaus: "geistlich", kloster: "geistlich", waechter: "wehr", nachtwaechter: "wehr" }), // prettier-ignore
+            }),
         }),
     });
     // DIE HALTUNG ZUM AKT (TAGES_GESETZ.haltung): der Name des Profils der Bewegung oder null (neutral) — mit dem Satz `satz` (der
@@ -5910,6 +5944,14 @@
         if (w === "last") return Number(v) >= Z.abKg;
         return !!v && (v === Z.glied || v.glied === Z.glied);
     }
+    // DAS GERÄT IN DER HAND (LEIB_SATZ.geraet): im Akt `akt` mit dem Beruf `beruf` die Gattung der Schmiede oder null — nur im
+    // Akt, der die Kunst seines Werks übt (LEIB_SATZ.kunst „haupt“: die Arbeit, die Jagd, der Fischfang), nur mit einer Handlung
+    // des Berufs, nur mit einer Zeile ihres Geräts.
+    function leibGeraet(akt, beruf) {
+        if (LEIB_SATZ.kunst[akt] !== "haupt") return null;
+        var h = LEIB_SATZ.handlung[beruf];
+        return (h && LEIB_SATZ.geraet[h]) || null;
+    }
     function leibSatzBand(satz) {
         if (!satz) return 0;
         for (var i = 0; i < LEIB_SATZ.vorrang.length; i++)
@@ -6007,6 +6049,37 @@
         k.soll = soll;
         k.lagen = n;
         return k;
+    }
+    // DIE FARBEN DES STANDS (LEIB_SATZ.tracht.stand): der Beruf `beruf`, die Farben der Epoche `farben` (fachwerk `kleidung`), der
+    // Same des Bewohners `same`, der des Plans `ort` (die Livree der Wache) und das Jahr der Epoche `jahr` → {topColor, bottomColor,
+    // stufe}, ab `bis` null (kein Stand bindet das Tuch). Gefärbt wird nur
+    // in den Farben der Epoche: trägt sie keine Farbe der Stufe, trägt der Handwerker den Ton der Wolle (das Gesetz, kein
+    // Rückfall: wer nicht färben kann, trägt ungefärbt), der Reiche die teuerste, die sie trägt.
+    function trachtDesStands(beruf, farben, same, ort, jahr) {
+        var St = LEIB_SATZ.tracht.stand,
+            P = St.preis,
+            stufe = St.beruf[beruf] || "handwerk";
+        if (!Number.isFinite(jahr)) throw new Error("koerper trachtDesStands: das Jahr der Epoche fehlt — fail-closed");
+        if (jahr >= St.bis) return null;
+        if (!Array.isArray(farben) || !farben.length) throw new Error("koerper trachtDesStands: die Farben der Epoche fehlen — fail-closed");
+        for (var i = 0; i < farben.length; i++)
+            if (!(farben[i] in P)) throw new Error("koerper trachtDesStands: die Farbe „" + farben[i] + "“ trägt keinen Preis (LEIB_SATZ.tracht.stand.preis)");
+        var gef = farben.filter(function (f) {
+                return P[f] > 0;
+            }),
+            top = Math.max.apply(null, gef.map(function (f) { return P[f]; }).concat([0])), // prettier-ignore
+            pool;
+        if (stufe === "roh") pool = St.roh;
+        else if (stufe === "geistlich") pool = St.geistlich;
+        else if (stufe === "reich") pool = gef.filter(function (f) { return P[f] >= Math.min(St.reichAb, top); }); // prettier-ignore
+        else if (stufe === "wehr") pool = gef.length ? [gef[Math.floor(_tagZahl(ort >>> 0, "livree") * gef.length)]] : St.roh;
+        else pool = gef.filter(function (f) { return P[f] < St.reichAb; }); // prettier-ignore
+        if (!pool.length) pool = St.roh;
+        return {
+            topColor: pool[Math.floor(_tagZahl(same >>> 0, "stand:top") * pool.length)],
+            bottomColor: pool[Math.floor(_tagZahl(same >>> 0, "stand:bein") * pool.length)],
+            stufe: stufe,
+        };
     }
     // die Zahl des Samens zu einem Wort: [0, 1), rein (der Same ist eine ganze Zahl, das Wort benennt die Wende)
     function _tagZahl(same, wort) {
@@ -12670,10 +12743,12 @@
         leibSatzGang: leibSatzGang,
         leibSatzTempo: leibSatzTempo,
         leibSatzBand: leibSatzBand,
+        leibGeraet: leibGeraet,
         leibSatzVonBand: leibSatzVonBand,
         trachtSoll: trachtSoll,
         trachtClo: trachtClo,
         trachtDesTags: trachtDesTags,
+        trachtDesStands: trachtDesStands,
         // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
         SPIEL_GESETZ: SPIEL_GESETZ,
         spielLeib: spielLeib,

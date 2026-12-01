@@ -708,6 +708,12 @@ class AnazhRealm_siedlung_bewohner {
                 tuch,
                 { x: S.ox, z: S.oz }
             );
+            // DAS TUCH SEINES STANDS (rollen-menge-2, koerper `trachtDesStands`): der Beruf bindet die Farben seines Tuchs — der Knecht
+            // des Hofs und des Felds ungefärbt, der Handwerker im billigen Gefärbten, der Kaufmann im teuren, der Kleriker schwarz,
+            // die Wache in der Farbe ihrer Stadt; der Same wählt nur in ihnen. Bis hier trug jeder die Farbe seines Samens: auf 30 m
+            // war kein Beruf zu sehen (Bild-Buch 1.12., Dorf 0,34: acht Leute, „kein Beruf erkennbar“)
+            const st = kc.trachtDesStands(b.beruf, S.plan.kleidung.farben, b.same, S.plan.seed, S.plan.jahr);
+            if (st) [d.topColor, d.bottomColor] = [st.topColor, st.bottomColor];
             b.farben = { skinTone: d.skinTone, hairColor: d.hairColor, topColor: d.topColor, bottomColor: d.bottomColor, shoeColor: d.shoeColor }; // prettier-ignore
             const f = this._menschGussFarben(d);
             // SEIN BAU (w28-leib-genom): die Achsen seines Skeletts — sein Punkt trägt sie in die Menge, die Geburt auf seine Knochen
@@ -1329,7 +1335,7 @@ class AnazhRealm_siedlung_bewohner {
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
-                    sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
+                    sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, geraet: null, beuteTag: u,
                 };
             liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
             besuche.push(P);
@@ -1823,13 +1829,26 @@ class AnazhRealm_siedlung_bewohner {
     // an die rechte Hand; ohne Leib trägt er es im Zustand (`b.werkzeug`), sein Leib zeigt es, sobald er ihn trägt. DIE WACHE TRÄGT
     // IHRE WAFFE (mensch.macht.krieg#1, bewohner-satz): wer kein Werkzeug der Kette hält, dem hängt dieselbe Hand die Waffe seines
     // Lebenslaufs an (`b.waffe`: die Waffe der Epoche, nur die Wache) — die Klinge der Schmiede, derselbe Bau wie die des Spielers.
+    // DAS GERÄT SEINER HANDLUNG (geraet-satz): wer weder Werkzeug der Kette noch Waffe hält, dem hängt dieselbe Hand das Gerät seines
+    // Gewerks an (`b.geraet`, koerper `leibGeraet` — die Kante des Akts schreibt es); wechselt es, wechselt die Hand (die alte Gestalt
+    // geht über den EINEN Abschied).
     _stoffstromHand(b) {
         const g = b && b.leib;
-        const art = b.werkzeug || b.waffe;
-        if (!art || !g || !g.userData.rig || g.userData.werkzeugMesh) return;
+        if (!g || !g.userData.rig) return;
+        const art = b.werkzeug || b.waffe || b.geraet || null;
+        const alt = g.userData.werkzeugMesh;
+        if (alt && alt.userData.handArt === art) return;
+        if (alt) {
+            if (alt.parent) alt.parent.remove(alt);
+            this._disposeSoulGroup(alt);
+            g.userData.werkzeugMesh = null;
+        }
+        if (!art) return;
         const bp = this._stoffstromBauplan(art);
         if (!bp) return;
-        g.userData.werkzeugMesh = this._geraetInHand(g, bp, "right") || null;
+        const m = this._geraetInHand(g, bp, "right") || null;
+        if (m) m.userData.handArt = art;
+        g.userData.werkzeugMesh = m;
     }
 
     // der Bauplan des Werkzeugs der Kette in der Welt: die Gattung der Schmiede trägt den Präfix ihrer Domäne (die Waffen- und
@@ -2331,6 +2350,7 @@ class AnazhRealm_siedlung_bewohner {
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
             this._bewohnerVorlagen(S, p);
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
+            if (S.satz && S.satz.geraetWartet && performance.now() > S.satz.geraetWartet) anders = true; // (die Gestalt eines Geräts im Satz kommt: `_bewohnerSatzGeraet`)
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
             koepfe.sort((a, c) => a.nr - c.nr);
             if (S.verkehr) this._verkehrImRaster(S); // der fahrende Wagen ist ein Leib mit Vorrang im Gedränge
@@ -3696,6 +3716,15 @@ class AnazhRealm_siedlung_bewohner {
         if (b.akt === "jagd" && soll.akt !== "jagd") this._bewohnerBeute(b, stunde); // der Heimweg trägt die Beute
         b.akt = soll.akt;
         this._bewohnerGang(b); // (das Tempo seines Akts — die Kante des Akts ist sein EINER Schreiber, nicht der Blick)
+        // DAS GERÄT SEINER HANDLUNG (geraet-satz, koerper `leibGeraet`): wer im Hauptakt seines Tags arbeitet, hält das Gerät seines
+        // Gewerks — die Kante des Akts ist sein EINER Schreiber, gezeichnet oder nicht; der nahe Leib hängt es an die Hand
+        // (`_stoffstromHand`), der Satz zeichnet es in der Senke seiner Gattung (`_bewohnerSatzGeraet`). Wechselt es, ändert sich das Bild.
+        const KG = window.__koerperCore;
+        if (typeof KG.leibGeraet !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibGeraet");
+        const geraet = KG.leibGeraet(b.akt, b.beruf);
+        const geraetNeu = geraet !== b.geraet;
+        b.geraet = geraet;
+        if (geraetNeu) this._stoffstromHand(b);
         // DER GEGNER IM ZWEIKAMPF (koerper `spielProgramm`, der Auftritt „zweikampf“ trägt den Index seines Gegners unter den Gästen
         // des Tags): der Leib des anderen aus der Liste des Programms (`S.spiel.wer`) — EIN Akt, zwei Leser (die Siegquote des Sports,
         // der Krieg: wer einen Gegner trägt); jedes andere Ziel nimmt ihn ab
@@ -3710,7 +3739,7 @@ class AnazhRealm_siedlung_bewohner {
         if (lauf && b.gangTempo == null) b.gangTempo = b.tempo;
         if (lauf) b.tempo = ziel.tempo;
         else if (b.gangTempo != null) [b.tempo, b.gangTempo] = [b.gangTempo, null];
-        if (ziel === b.ziel) return false;
+        if (ziel === b.ziel) return geraetNeu;
         // DIE LAGE DES TAGS (mensch.K2 Staffel 2: sein Tag ist f(Same, t)): der neue Weg beginnt, wo ihn die Ankunft begänne
         // (`_bewohnerAnkunft`, derselbe Weg ohne Zuschauer) — an der Wende `w` (der Takt bemerkt sie bis planH später) so weit
         // längs des Wegs seines Tags (`b.tag`, `_bewohnerWeg`), wie sein Tempo ihn seit dessen Wende trüge; trug es ihn ans
@@ -5891,6 +5920,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     geburtenJeTakt: 2,
     fernFaktor: 1.25,
     nahM: 8,
+    // die Dreiecke des Geräts in der Hand der Menge (geraet-satz, `_bewohnerSatzGeraet`): die Mengen-Stufe trägt den Menschen in 946
+    // Ecken (≈ 1 900 Dreiecken, 1,75 m) — das Gerät (0,3–1,1 m, schmal) in ⅒ davon; die Studio-Gestalt trug bis 10 011 Ecken
+    geraetDreiecke: 192,
     nahHystM: 1,
     // DIE SCHWELLE DES LEIBS (Koordinator 26.11., `_tickBewohner`): seine kleinste Regung im Stand trägt am Schirm einen Bildpunkt —
     // die Gewichtsverlagerung des ruhigen Stands 17–35 mm (Duarte & Zatsiorsky 1999), die untere Grenze
