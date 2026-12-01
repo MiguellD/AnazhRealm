@@ -1585,7 +1585,7 @@ function selbsttest() {
     );
     // S20b — DIE WIESE: das Wiesen-Gesetz fehlt der Mess-Wiese, eine Schwelle fehlt, der Kranz beginnt im Ring → rot (Schema);
     // am Gesetz ist der gefallene Messort ein Hang (Hang, Horizont, Blick rot), der Ort des Haushalts eine Wiese; der Mantel des
-    // Rands (Kopf 22; seit dem Feld des Bestands, Kopf 23, 2,86 m) unter einer Wand von 2,5 m steht licht beim Namen.
+    // Rands (Kopf 22) unter einer Wand von 3 m steht licht beim Namen.
     const w20 = (f) => {
         const h = jsonKlon(haushalt);
         f(h.messorte.find((o) => o.id === "wiese"));
@@ -1599,14 +1599,14 @@ function selbsttest() {
         })
     ).befunde;
     t(
-        "Wiese: ohne Gesetz, ohne hangMax, ohne randAbstandMax, Kranz im Ring → rot; am Gesetz der gefallene Ort rot (Hang, Horizont), der Rand unter einer Wand von 2,5 m licht, der Haushalt grün",
+        "Wiese: ohne Gesetz, ohne hangMax, ohne randAbstandMax, Kranz im Ring → rot; am Gesetz der gefallene Ort rot (Hang, Horizont), der Rand unter einer Wand von 3 m licht, der Haushalt grün",
         BAND.messortePruefen(w20((o) => delete o.wiese)).some((x) => /Wiesen-Gesetz \(wiese\) fehlt/.test(x)) &&
             BAND.messortePruefen(w20((o) => delete o.wiese.hangMax)).some((x) => /wiese ohne Zahl hangMax/.test(x)) &&
             BAND.messortePruefen(w20((o) => (o.wiese.rand = [10, 90]))).some((x) => /beginnt im Ring/.test(x)) &&
             wGefallen.some((x) => /Hang [\d.]+° über/.test(x)) &&
             wGefallen.some((x) => /kein Fernblick/.test(x)) &&
             BAND.messortePruefen(w20((o) => delete o.wiese.randAbstandMax)).some((x) => /wiese ohne Zahl randAbstandMax/.test(x)) &&
-            wieseAmGesetz(w20((o) => (o.wiese.randAbstandMax = 2.5))).befunde.some((x) => /der Waldrand steht licht/.test(x)) &&
+            wieseAmGesetz(w20((o) => (o.wiese.randAbstandMax = 3))).befunde.some((x) => /der Waldrand steht licht/.test(x)) &&
             !wieseAmGesetz(haushalt).befunde.length
     );
     // S20c — DER BELEG (messort-zeit): die Küste des Haushalts hält am Gesetz; mit 1 m Höhe zu viel, mit einem kurzen Blick
