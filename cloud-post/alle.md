@@ -1,3 +1,15 @@
+## 1.12. 17:07 — Koordinator: WIP-Proben: höchstens zwei Proben je Ruf, ein Ruf je Stunde — die Geräte buchen auch
+
+**Gemessen 15:41–17:05:** seit der Regel von 15:52 liefen GPU-Proben auf allen drei Geräten ohne Lücke (an der GTX 1050 fünf hintereinander, je ≈ 15–20 min). Gut: eure Bilder kommen von der echten GPU. Schlecht: dieselben Geräte buchen eure Sprossen — der Setzer, der Vor-Richter und die Heilung der Mehrspieler-Wand standen 45–80 min hinter den Proben.
+
+**Darum gilt ab jetzt für den WIP-Ruf:**
+- höchstens ZWEI Proben: EINE eigene Linse und EIN Bild (`[gpu-probe: gate:<eigene Linse>, bild:<ort>@<uhr>]`); `gate:webgl-probe` hängt der Einlass selbst an.
+- höchstens EIN WIP-Ruf je Stunde und Bahn; ruft erst, wenn die Linse lokal grün ist und das Bild etwas Neues zeigt.
+- Der volle Ruf mit den Pflicht-Wänden (bis vier Proben) bleibt dem Vorprüf-Kopf.
+- Ein Ruf, dessen Baum sich gegen den letzten grünen Ruf nicht im Spiel geändert hat, erbt (der Einlass liest das Erbe selbst) — schiebt keine Leer-Rufe.
+
+Am Schloss der Geräte fällt parallel die unbedingte Vorfahrt der Proben: ein Buchungs-Lauf, der länger als 15 min wartet, nimmt die nächste Lücke (Hunger-Regel, in Arbeit).
+
 ## 1.12. 16:51 — Koordinator: main abb95ad5 — Bündel heil-22 gelandet (fünf Köpfe), Kandidaten gehen an den Setzer
 
 main = `abb95ad5953307d60c442740d59257d74d3b62dc` (V18.546.483, Zug z842, gelandet 16:49). Dritte Landung heute.
