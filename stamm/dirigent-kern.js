@@ -15,8 +15,8 @@
 // (`_stammZonen`, am Ende dieses Kerns) trägt ihre Glieder beim Laden auf den EINEN Prototyp — ein Zwilling bricht laut
 // („Stamm-Zwilling"), eine fehlende Zone ist ein ReferenceError. Die Liste ist die der Stamm-Tags in index.html (jeder
 // mit ?v=); Werkzeug liest den Stamm NUR über scripts/lib/stamm.cjs (`text()` ist der virtuelle Stamm). Die Karte druckt
-// `npm run atlas` live; die Ratsche (`node scripts/diag-atlas.cjs --check`): jedes Glied in der Datei seines Moduls, keine
-// Datei über der Decke, kein Glied und keine Außen-Konstante doppelt; der Umzug: `node scripts/stamm-umzug.cjs --nach-karte`.
+// `npm run atlas` live; die Ratsche (`node scripts/diag-atlas.cjs --check`): jedes Glied in der Datei seines Moduls, kein
+// Glied und keine Außen-Konstante doppelt (keine Zeilen-Decke: sie fiel am 01.12.); der Umzug: `node scripts/stamm-umzug.cjs --nach-karte`.
 // F1 (gigant-plan §5 — G2 REKURSION, Schnitt 3): der localStorage-SCHATTEN.
 // Im sandboxed null-origin-iframe (AnazhRealm IN AnazhRealm) wirft schon der
 // GETTER `window.localStorage` SecurityError — 102 Zugriffe im Stamm würden
@@ -2649,7 +2649,7 @@ function _stammZonen(Ziel, zonen) {
 // gelesen. Bei Version-Bumps nur HIER editieren + parallel zu
 // `package.json`/`index.html` mitziehen (Doku-Disziplin).
 // V18.491.88 — vehicle LEHREN Host-Leser/Chat (Spiegel porta-messen); iframe-Crossfade = Redesign later.
-AnazhRealm.VERSION = "18.546.481";
+AnazhRealm.VERSION = "18.546.485";
 // Die Terme des ersten Weltbilds (`_weltbildLuecken`, K60): je Leser des ersten Frames ein Name — gate:ankunft L2a stellt je
 // Term einen Fall her, ein Term ohne Fall ist ROT.
 AnazhRealm.WELTBILD_TERME = Object.freeze([

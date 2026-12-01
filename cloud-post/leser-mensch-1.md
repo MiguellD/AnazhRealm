@@ -72,4 +72,47 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   - vor-schub (Tafel 14:44, alle 16 Befehle gefahren statt Halt am ersten Rot): 14 von 16 grün — gate:chunk-satz (Protokoll-Zeitlimit
     nach 316 s) und gate:takt (T18 „die Rückkehr zeigt denselben Bestand“, anders 53) fallen am main ff161c95 gleich ROT
     (Umgebung swiftshader, vorbestehend); gate:welt-boot GRÜN (81 s). check:statik, format:check, lint GRÜN.
-- Karte 2 gebucht 175 von 1 718 · Status ZWISCHENSTAND.
+  - GPU-Probe am Kopf 2 e3fba094 (radeon-890m, Post 15:55): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
+    GRÜN — die lokalen ROT waren die Umgebung swiftshader.
+- Nach Kopf 2 (1.12. 15:xx–17:xx UTC): Kopf 1 ist mit dem Bündel heil-22 in main abb95ad5 gelandet; der WIP trägt main abb95ad5.
+  - Linse `gate:zug-bild` (scripts/diag-zug-bild.cjs): das Bild des Zugs auf der echten GPU — Fest-Tag 17:18, Kamera auf der
+    Route 5 m vor dem Kopf, Blick 25 m zurück; dieselbe Pose am Tag danach ohne Zug; je Leib im Blickfeld, ob sein Kasten im Bild
+    anders ist (|ΔRGB| > 24 auf ≥ 15 % der Pixel). Bänder nah ≤ 8 m (Nah-Wahl) und tief 8–40 m (der Satz der Gestalt), Soll je
+    ≥ 80 %. Lokal (swiftshader, WebGL2-Rückfall) steht die Szene: Fest-Tag 6, 17,32 Uhr, 1 213 gerufen, 163 Leiber ≤ 40 m im
+    Blickfeld; der Schuss liest die Tiefe über einen Compute-Pass, den der Rückfall nicht trägt — das Urteil trägt die GPU-Probe.
+    Selbsttest in check:statik, Tor-Klasse AUSSEHEN (spec/ci/tor-klassen.json). Die Welt-Uhr geht über `_weltUhrNimm` vor.
+  - Probe ee6f3ed0 (GTX 1050, 753 s): ROT nah 2 von 16, tief 6 von 147 — die Linse nennt den Täter: beide Bilder dieselbe leere
+    Gasse, denn `werkbank bild` ohne `--uhr` stellt die Bühne auf Mittag (`buehne`, scripts/lib/ausgabe-aufnahme.cjs:369). Gegenprobe
+    lokal am Zensus (ohne Bild): Bühne zur Marsch-Stunde 17,3 h → 163 → 175 Leiber ≤ 40 m, der Zug gilt; Bühne Mittag → 175 → 41,
+    der Zug gilt nicht. Schnitt: der Schuss trägt die Stunde der Szene aus der EINEN Konstante `UHR_H`.
+  - gate:wasser-leben (vor-schub) ROT „K10 LEER (wagen 8 Proben, nass 0)“ — am main abb95ad5 byte-gleich ROT (vorbestehend).
+  - Anspruch des Kopfs 3 (`cloud-post/leser-mensch-1-station/ANSPRUCH.txt`): karte2.mensch.menge.kollektiv#3 (Auftrag 17:36; reise#1/#2
+    nicht beansprucht — ihre Lücken-Zahl trägt nur eine GPU).
+  - Kandidat neu gegen die Spitze 6cc03e10 im Zweig `punkte-maschine` geschnitten (Konflikt meisterkarte-quelle/punkte/stationen/k2-same.js, zwei Stellen in
+    same.preis.zugang, je Stelle entschieden in BEGRUENDUNG.txt: sek 45 mit klang im pfad; EIN S2-Leser, der mit kosten_ms).
+    `meisterkarte-quelle/punkte/punkte.cjs liste` (Zweig `punkte-maschine`) lädt 1976 Stationen (fehlt 15 · Fehler 2 wie ohne Kandidat, kein „doppelt“); `run --trocken --nur` radeon:
+    kollektiv#3 45 s · reise#1 58 s · reise#2 58 s · zugang#2 45 s · bytes#2 330 s — jede Station lädt.
+  - Probe 3d7ea013 (Radeon): ROT nah 2 von 16, tief 0 von 147 — die Bilder tragen die Stunde jetzt (der Zug steht im Bild,
+    links auf der Seitengasse), aber die Pose verfehlt ihn: die Route biegt, und auf Augenhöhe vor der Spitze deckt die erste
+    Reihe die Tiefe, der Blick läuft ins Gegenlicht der Abendsonne. Schnitt: die Kamera blickt von oben (18 m) auf die Mitte der
+    Leiber der ersten 30 m des Zugs (ihre Fußpunkte, nie die Route), 14 m zur Sonne hin versetzt (Sonne im Rücken, wie die
+    Referenz Rose Parade 2013 die Kapelle von oben und der Seite zeigt); die Bänder folgen der Wahl des Leibs selbst (`b.nah`)
+    statt einer Meter-Grenze. Lokal (swiftshader) bricht `werkbank umstellen --ort stadt-voll` heute zweimal gleich an
+    `weltStehtNach` (scripts/lib/welt-boot.cjs:1560) vor der Szene — die Pose prüft der Probe-Ruf auf der GPU, die in
+    ee6f3ed0 und 3d7ea013 die Szene trug.
+  - Probe b2c863e5 (Radeon, 352 s): das BILD zeigt den Zug von oben — eine geschlossene Säule in Reihen quer über die Wiese,
+    am Tag danach dieselbe Pose leer (51 254 geänderte Pixel, die Säule um 610/376 px). Die Linse urteilte ROT tief 10 von 128,
+    nah 0 von 0: ihre Boxen lagen neben der Säule — die Kamera zielte mit der Bildmitte 480/270 auf die Mitte der Leiber, die die
+    Linse VOR dem Schuss las; die Bühne des Bilds taktet, bis die Welt steht, und der Zug marschiert in diesen Takten. Schnitt
+    (bec758c): die Boxen kommen NACH dem Schuss, und die Linse druckt die Mitte der Boxen gegen die Mitte der geänderten Pixel
+    (der Täter beim Namen, wenn sie wieder auseinanderliegen). CI b2c863e5 ROT an der Zitat-Wand (zwei Datei-Namen des Zweigs
+    `punkte-maschine` ohne Pfad) — geheilt, gate:betriebsgesetz lokal GRÜN.
+  - OFFEN beim Namen: die Linse läuft in dieser Wolke nicht in node — `werkbank umstellen --ort stadt-voll` hängt unter
+    swiftshader (WebGPU: „DIE WELT HÄNGT: das erste Weltbild fehlt“ nach 16 648 Takten; WebGL2-Rückfall: umstellen über 900 s).
+    Die Regel 19:48 (kein `gate:` im WIP, Linsen lokal) und `bild:<ort>` (ohne Fest-Tag, ohne Zug) lassen ihr Urteil darum erst
+    im Probe-Ruf des Vorprüf-Kopfs zu. Der Kopf 3 trägt sie darum im Probe-Ruf (Regel 19:48, Punkt 2: an die echte GPU EINMAL, im Ruf des Vorprüf-Kopfs).
+- Kopf 3 (1.12. abends UTC): auf main 1b51aec4 gemischt (wuerfel-1, stadt-groesse-1; glatt). Der Kandidat gilt unverändert an der
+  Spitze 1b644833 im Zweig `punkte-maschine` (die vier Stations-Dateien tragen dieselben Blobs wie an 6cc03e10). Bild: der Dreier
+  Rose Parade 2013 ↔ ohne Zug ↔ mit Zug aus den GPU-Schüssen der Probe b2c863e5 (cloud-post/leser-mensch-1-bild/BLICK.txt, mit
+  dem, was das Foto trägt und das Spiel nicht: Perspektive, Weg über die Wiese, Tracht und Gerät, Schritt, Zuschauer).
+- Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
