@@ -981,6 +981,61 @@ async function probe() {
     const qa = JSON.stringify(rauchAlt()),
         qn = JSON.stringify(st.dorfRauch?.quellen || []);
     aus.rauch = { quellen: JSON.parse(qa).length, gleich: qa === qn };
+    // (D) DER WIND DES RAUCHS (takt-schirm-1): die Phase der Böe hängt an der Uhr und am Auge, nie am Ort — der Kamin-Rauch fragt
+    // sie EINMAL je Ruf (`_boePhase`, darin das Feld am Auge) und reicht sie jedem Teilchen in `_windAt` (bis hier je Teilchen,
+    // bis 8 × 26 je Bild). Gezählt am Ruf, nie an der Uhr: die Fragen der Phase je Ruf höchstens 1; dazu der Wind mit gereichter
+    // Phase Bit für Bit gleich dem ganzen Wind am Ort jedes Teilchens — im Sturm (wie gate:kopplung F3), wo die Fahne über die
+    // Zellen der Form und die Gassen treibt. Dazu der größte Weg Teilchen↔Kamin und die Kamine im Kegel gegen die gerechneten.
+    {
+        const q0 = (st.dorfRauch?.quellen || [])[0];
+        if (q0) stelle(q0.x + 6, q0.z);
+        const [echt, uhr, wetter] = [r._boePhase, r._bildZeit, [st.weather, st.weatherTransition]];
+        [st.weather, st.weatherTransition] = ["stormy", null];
+        const w = { rufe: 0, zuViel: 0, fragenMax: 0, kamine: 0, teilchen: 0, wegM: 0, ungleich: 0, verglichen: 0, kegel: null };
+        r._boePhase = function (...a) {
+            w.fragen = (w.fragen || 0) + 1;
+            return echt.apply(this, a);
+        };
+        try {
+            for (let i = 0; i < 240; i++) {
+                r._bildZeit = uhr + i / 60;
+                const f0 = w.fragen || 0;
+                r._updateDorfRauch(1 / 60);
+                const [T, Q] = [st.dorfRauch.teilchen, new Map(st.dorfRauch.quellen.map((q) => [q.id, q]))];
+                const K = new Set(T.map((t) => t.q));
+                const n = (w.fragen || 0) - f0;
+                Object.assign(w, { rufe: w.rufe + 1, fragenMax: Math.max(w.fragenMax, n), kamine: Math.max(w.kamine, K.size) });
+                w.teilchen = Math.max(w.teilchen, T.length);
+                if (n > 1) w.zuViel++;
+                for (const t of T) {
+                    const q = Q.get(t.q);
+                    if (q) w.wegM = Math.max(w.wegM, Math.hypot(t.x - q.x, t.z - q.z));
+                }
+                // die gereichte Phase gegen den ganzen Wind, je Teilchen an seinem Ort (alle Glieder, exakt)
+                if (i % 40 === 39) {
+                    const ph = echt.call(r, r._bildZeit);
+                    for (const t of T) {
+                        const [a, b] = [r._windAt(t.x, t.z, r._bildZeit), r._windAt(t.x, t.z, r._bildZeit, {}, ph)];
+                        w.verglichen++;
+                        if (["x", "z", "staerke", "boe", "form", "ms"].some((k) => a[k] !== b[k])) w.ungleich++;
+                    }
+                }
+                const cam = st.camera;
+                if (i === 239 && cam && cam.projectionMatrix) {
+                    cam.updateMatrixWorld();
+                    const F = r._frustumVon(cam); // das Frustum über den EINEN Bau (beobachter-ein-weg)
+                    const kugel = (q) => new THREE.Sphere(new THREE.Vector3(q.x, q.y + 3, q.z), 4); // die Fahne über dem Kamin
+                    const im = [...K].filter((q) => Q.has(q) && F.intersectsSphere(kugel(Q.get(q))));
+                    w.kegel = [im.length, K.size];
+                }
+            }
+        } finally {
+            delete r._boePhase;
+            r._bildZeit = uhr;
+            [st.weather, st.weatherTransition] = wetter;
+        }
+        aus.rauchWind = w;
+    }
     // (H) DIE HAUS-TÜR: fern von jedem Haus scannt der Tür-Takt (nichts), dann 5 m vor ein Haus mit Tür — 2 s Frames später
     // steht es in der Nähe-Liste und trägt sein Tür-Gedächtnis (`_tuerRec`); die Liste ist der Filter über den Bestand
     const haeuser = st.architectures.filter((e) => e?.tuer && e.position);
@@ -1325,6 +1380,20 @@ function urteil(S, stamm) {
             rot.push(`(H) die Nähe-Liste der Türen ist nicht der Filter über den Bestand (${H.liste} ≠ ${H.soll})`);
     }
     if (!(S.rauch.quellen > 0)) rot.push(`(D) DORF-RAUCH: kein Kamin in der Welt (vakuös)`);
+    const RW = S.rauchWind || {};
+    if (!(RW.teilchen > RW.kamine && RW.kamine > 0))
+        rot.push(`(D) DER WIND DES RAUCHS ist vakuös (mehr Teilchen als Kamine nötig) — ${JSON.stringify(RW)}`);
+    else if (RW.zuViel)
+        rot.push(
+            `(D) DER WIND DES RAUCHS: in ${RW.zuViel} von ${RW.rufe} Rufen fragte der Rauch die Phase der Böe öfter als ` +
+                `einmal — bis ${RW.fragenMax} Fragen (_boePhase) bei ${RW.kamine} Kaminen, ${RW.teilchen} Teilchen — Rufer ` +
+                `_updateDorfRauch › _rauchWindAt › _windAt`
+        );
+    if (!(RW.verglichen > 0) || RW.ungleich)
+        rot.push(
+            `(D) DER WIND DES RAUCHS: ${RW.ungleich} von ${RW.verglichen} Teilchen tragen mit gereichter Phase ` +
+                `einen anderen Wind`
+        );
     const Nn = S.naehe || { fehler: [], arbeit: {}, wirkung: {} };
     if (Nn.abw)
         rot.push(
@@ -1394,6 +1463,12 @@ hauptLauf(async () => {
             `Abweichungen ${S.resonanz.abweichungen}`
     );
     console.log(`  Dorf-Rauch: ${S.rauch.quellen} Quellen, gleich ${S.rauch.gleich}`);
+    const Rw = S.rauchWind || {};
+    console.log(
+        `  Wind des Rauchs (Sturm): ${Rw.rufe} Rufe · Fragen der Böen-Phase je Ruf bis ${Rw.fragenMax} bei bis ${Rw.kamine} ` +
+            `Kaminen, ${Rw.teilchen} Teilchen · zu viel ${Rw.zuViel} · gereicht = ganz ${Rw.verglichen - Rw.ungleich}/${Rw.verglichen} · ` +
+            `größter Weg Teilchen↔Kamin ${(+Rw.wegM).toFixed(2)} m · im Kegel ${Rw.kegel ? Rw.kegel.join(" von ") : "—"}`
+    );
     const Ht = S.tuer || {};
     console.log(
         `  Haus-Tür: ${Ht.haeuser} Häuser mit Tür (${Ht.mitInstanz} mit Instanz) · fern ${Ht.fernListe} in der Liste · 2 s nach der ` +
