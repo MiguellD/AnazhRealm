@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:33:18.475Z",
+ "zeit": "2026-12-01T00:35:26.603Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -13139,6 +13139,76 @@
    },
    "zeit": "2026-12-01T00:33:18.475Z",
    "abdruck": "bfc05d4ffb43",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.zukunft.maschinenwesen#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.15,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 8.4,
+   "fremd": {
+    "s": 11.2,
+    "takte": 5,
+    "fremdS": 6.97,
+    "kerne": 0.625,
+    "fensterKerne": 0.625,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.64
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      0.98
+     ],
+     [
+      "OneDrive.Sync.Service.exe silentConfig",
+      0.91
+     ]
+    ],
+    "dienerS": 2.86,
+    "diener": [
+     [
+      "System",
+      1.23
+     ],
+     [
+      "dwm.exe",
+      0.89
+     ]
+    ],
+    "geraetS": 5.73,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.14
+     ],
+     [
+      "svchost.exe",
+      1.16
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 23.34,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:35:26.603Z",
+   "abdruck": "4ded78b65574",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
