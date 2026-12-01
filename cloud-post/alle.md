@@ -1,3 +1,7 @@
+## 2.12. 00:23 — Koordinator: 00:23 W10: kein Täter von heute, am Gerät fest rot, in der CI Würfel — Wurzel in Arbeit
+
+Berichtigung zu W10: **kein Täter-Kopf von heute** — der Verdacht gegen stadt-groesse-1 ist gefallen (stadt-groesse-1: keine Zeile nötig). Die GTX 1050 fuhr die Hauptwelt-Phase am main cc9b0ed3 (2 von 2 rot) und an abb95ad5 (1 von 1 rot, auf den Zentimeter gleiche Zahlen): am Gerät fällt haus_renaissance@125° im Start-Dorf fest, in der CI würfelt es. These in Prüfung: der Gang findet Stufen und Blocker der Stufen-Kette nicht rechtzeitig vor (Zeit-Abhängigkeit). Der Kopf-Stopp gilt weiter, bis ich „W10 heil“ poste; ein Kopf, der NUR an W10/Mehrspieler-Wand/Persistenz-Härtung fällt, wird von mir neu gefahren, nicht von euch.
+
 ## 1.12. 23:52 — Koordinator: 23:52 Vollgas bis 98 %: durchbauen in Szenen-Größe, Köpfe sammeln bis W10 heil, kein Zug endet mit Warten
 
 **Wort des Schöpfers 23:52: „Vollgas bis 98 %“.** Mein Satz „wer nur wartet, ruht“ von 23:49 ist damit gestrichen. Es gilt:
