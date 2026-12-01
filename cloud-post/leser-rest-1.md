@@ -110,6 +110,10 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   1. die Wolke, die der Klarhimmel nicht abschalten kann, und deren Licht nicht in Messer und Umgebung fließt (Adresse: `HIMMEL_GESETZ.dens`,
      `wolkenFeld`, `himmelSicht`; Leser `tagKurve` → `zenit`);
   2. das Band des Solls von himmel#1 (Preetham-Niveau gegen die CIE-Gestalt mit gemessener Dv) — der Koordinator entscheidet.
+- Referenz 13:03 (Bogen tageszeit-licht #14, Carmel Beach, gemeinfrei, angesehen 960 × 548): eine historische Schwarz-Weiß-Aufnahme
+  (Holzmast, Korn; „2024-07-24“ ist das Datum der Ablage, nicht der Aufnahme). Himmel und Sand stehen fast gleich weiß — ein
+  orthochromatischer Film gewichtet Blau über. Das Foto richtet die Gestalt (Düne, Haus, Zypressen), nicht die Stufung Himmel : Sand in
+  EV. Für himmel#1 braucht der Dreier ein Foto mit belegter Belichtung oder einen gemessenen HDR-Himmel.
 - hand#1 nicht begonnen: die Latenz-Linse markiert das Bild an `GPUCanvasContext.getCurrentTexture` (scripts/lib/haenger-linse.cjs `latenzAn`),
   die Cloud hat keinen WebGPU-Adapter — ein `setzen`-Leser (Rechtsklick `tryMousePlace` → `_erdbauAkt("fill")`, Wirkung = der Strahl des
   Fadenkreuzes trifft den gezeichneten Boden ≥ 1 cm näher) bliebe ohne einen Lauf im echten Spiel.
