@@ -70,7 +70,7 @@ class AnazhRealm_bild_tiefe {
             configurable: true,
             enumerable: true,
             get() {
-                return this.far / (AnazhRealm._tiefeUm(renderer()) ? T.umgekehrt : T.gerade);
+                return Math.max(0.1, this.far / (AnazhRealm._tiefeUm(renderer()) ? T.umgekehrt : T.gerade)); // VERSUCH: Nah-Ebene 0,1 m
             },
             set() {
                 throw new Error(
