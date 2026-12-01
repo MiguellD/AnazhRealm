@@ -2760,6 +2760,14 @@ class AnazhRealm_siedlung_bewohner {
             S.planStunde = null;
             S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
         }
+        // DAS WERK DES ZUGS (`_trittGangBuendel`, das Gedächtnis des Gangs): mit dem Rest derselben Frist, je Ort mindestens ein Gang
+        for (const S of alle.values()) {
+            if (!S.gangWerk) continue;
+            let w;
+            do w = S.gangWerk.next();
+            while (!w.done && performance.now() < bis);
+            if (w.done) S.gangWerk = null;
+        }
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
