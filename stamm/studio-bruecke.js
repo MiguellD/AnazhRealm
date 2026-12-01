@@ -705,7 +705,9 @@ class AnazhRealm_studio_bruecke {
     // Das Rezept eines Presets (aus dem Studio-Buch) — die EINE Rezept-Quelle fuer den Blueprint.
     _foundryRecipeFor(preset) {
         const f = this._foundry;
-        return f && f.recipes ? f.recipes[preset] || null : null;
+        if (!(f && f.recipes)) return null;
+        // das Buch ist eine Funktion: die Art aus der Saat trägt der Leser durch die Tür ein (`_artDerSaat`)
+        return f.recipes[preset] || f.recipes[this._artDerSaat(preset)] || null;
     }
     // DER EINE ABRUF DES STUDIO-FADENS (w28-foundry-frueh): synchron. KEIN ABRUF DES FADENS STEHT HINTER DER SEITE AN — jede
     // ASYNCHRONE Antwort an einen Faden (fetch, import() von http) hält Chrome, bis sein Code-Cache-Faden im Browser-Prozess
@@ -2193,6 +2195,23 @@ class AnazhRealm_studio_bruecke {
         return null;
     }
 
+    // DIE TÜR DER ART AUS DER SAAT (Kopf 16): das Buch des Wirts ist eine FUNKTION — die Frage nach einer Art aus der Saat
+    // („saat:<n>“, „baum_saat:<n>“) trägt ihre Zeile ein, gezogen aus dem EINEN Merkmalsraum (phyto-core `artAusSaat(n).pre`,
+    // dieselbe Zeile, die foundry-core `__artVon` im Faden baut); jeder Leser des Buchs (`f.recipes[preset]`) liest sie danach wie
+    // jede Art. Die Zahl der Zeilen folgt den Arten, nach denen gefragt wurde, nie der Welt. → „saat:<n>“ oder null.
+    _artDerSaat(name) {
+        const pc = globalThis.__phytoCore;
+        const n = pc.saatVon(name);
+        const f = this._foundry;
+        if (n < 0 || !f || !f.recipes) return null;
+        const id = "saat:" + n;
+        if (!f.recipes[id]) {
+            f.recipes[id] = pc.artAusSaat(n).pre;
+            f.recipeCount++;
+        }
+        return id;
+    }
+
     // Foundry-Preset EINES Eintrags — die EINE Auflösung für den Platzier-Pfad. Gewachsene Bäume (Typ
     // `grown_<art>_v<idx>`, nicht im Map) lösen über `entry._lodSpecies` (= `baum_eiche` …); Fels/
     // Kristall/Blume ohne LOD-Spezies über den direkten Typ.
@@ -3374,10 +3393,10 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     baum_erle: "erle",
     baum_buche: "buche",
     baum_karst: "karst",
-    // OFFEN (landmarken-9, leben.pflanzen.arten#1; die Gründe stehen in gate:altlasten GATTUNG_OFFEN): die Säulen-Zypresse der
-    // armen Böden trägt die Gestalt der Tanne, die Palme der warmen Orte die der Weide.
-    baum_zypresse: "tanne",
-    baum_palme: "weide",
+    // Die Säulen-Zypresse der armen Böden und die Palme der warmen Orte (arten#2; bis hier Tanne und Weide): die Gesetze ihrer
+    // Wuchsform (foundry-core `emitSaeule`, `emitPalme`), dieselben, die jede Säule und Palme aus der Saat zieht.
+    baum_zypresse: "zypresse",
+    baum_palme: "palme",
     // Fels: ALLE 6 Vorlagen-Stein-Rezepte (emitRock), nach Charakter verteilt — vorher
     // fielen sediment/zacken/geroell durch (nur findling/basalt genutzt = Rueckzug).
     // findling = runder Findling:
