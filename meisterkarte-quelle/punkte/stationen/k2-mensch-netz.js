@@ -379,6 +379,9 @@ module.exports = (F) => [
                 K.nicht(n, { n: wert, fehlt });
             };
             H.zeile("stadt-voll: Bauten des Massenverkehrs " + (N && !N.fehler ? N.bahn + " · Wagen " + N.verkehr.wagenStadt : (N && N.fehler) || "ohne Antwort"));
+            // NICHT GEBAUT, KEIN FEHLENDER LESER (Mess-Welle 30.11.): am Kern 92425427 trägt kein Gesetz eine Linie, einen Halt oder ein
+            // Fahrzeug des Massenverkehrs (0 Treffer für Haltestelle, Linie, Bahn in stamm/ und den Kernen) — die Station misst die Bauten
+            // (`N.bahn`) und wirft, sobald einer steht; bis dahin ist jede Sprosse „nicht“ mit Datei und Zeile, nie ein Leser ohne Gesetz
             const leser = [
                 [1, "keine Linie, kein Halt, kein Fahrzeug des Massenverkehrs: der Verkehr einer Siedlung legt nur Wagen an Wenden an", "stamm/siedlung-verkehr.js:27"],
                 [2, "keine Korridore und keine Wahl des Modus nach Last: es gibt nur den Wagen", "stamm/siedlung-verkehr.js:27"],
@@ -389,7 +392,7 @@ module.exports = (F) => [
             for (const [n, fehlt, wo] of leser)
                 await K.schritt(n, async () => {
                     da();
-                    K.leser(n, { fehlt, wo, n: N.bahn });
+                    K.nicht(n, { n: N.bahn, fehlt: fehlt + " (" + wo + ")" });
                 });
             await K.schritt(5, async () => nicht(5, da().bahnGaeste, 1e6, "10⁶ Fahrgäste am Tag auf 5+ Ebenen (Shinjuku): die Szene trägt " + N.bahn + " Bauten des Massenverkehrs, an ihnen " + N.bahnGaeste + " Fahrgäste"));
             await K.schritt(7, async () => nicht(7, da().bahn, 45, "5 Bahnhöfe × 3 Saaten × 3 Epochen: die Szene trägt " + N.bahn + " Bahnhöfe in " + N.welten + " Welt"));
@@ -401,9 +404,8 @@ module.exports = (F) => [
                     { key: "fahrgaesteH", wort: "Bewohner je Stunde", soll: 10, richtung: "≥" },
                     { key: "mitfahrt", wort: "der Spieler fährt mit (1 = ja)", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "keine Linie, kein Halt",
-                wo: "stamm/siedlung-verkehr.js:27",
             },
             2: {
                 umfang: { soll: 10, wort: "Korridore" },
@@ -411,12 +413,11 @@ module.exports = (F) => [
                     { key: "modusPasst", wort: "Modus passt zur Last", soll: 0.8, richtung: "≥" },
                     { key: "querA", wort: "Querbeschleunigung m/s²", soll: 1, richtung: "≤" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "keine Korridore, kein Modus",
-                wo: "stamm/siedlung-verkehr.js:27",
             },
-            3: { umfang: { soll: 1000, wort: "Fahrgäste am Tag" }, masse: [{ key: "brueche", wort: "Brüche Straße → Zug → Ziel", soll: 0, richtung: "≤" }], erwartet: "leser", fehlt: "keine Tiefen- und Hochebene", wo: "stamm/gelaende-boden.js:851" },
-            4: { umfang: { soll: 1e5, wort: "Fahrgäste am Tag auf 10 Linien" }, masse: [{ key: "tero", wort: "Kosten, Effizienz, Fehlertoleranz im Band (Tero 2010), Anteil", soll: 0.8, richtung: "≥" }], erwartet: "leser", fehlt: "kein Liniennetz", wo: "stamm/siedlung-verkehr.js:27" },
+            3: { umfang: { soll: 1000, wort: "Fahrgäste am Tag" }, masse: [{ key: "brueche", wort: "Brüche Straße → Zug → Ziel", soll: 0, richtung: "≤" }], erwartet: "nicht", fehlt: "keine Tiefen- und Hochebene" },
+            4: { umfang: { soll: 1e5, wort: "Fahrgäste am Tag auf 10 Linien" }, masse: [{ key: "tero", wort: "Kosten, Effizienz, Fehlertoleranz im Band (Tero 2010), Anteil", soll: 0.8, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Liniennetz" },
             5: { auge: { pose: "Bahnsteig zur Spitzenstunde", vorbild: "Bahnsteige in Shinjuku (Fruin D–E): Bild-Probe" }, erwartet: "nicht", fehlt: "10⁶ Fahrgäste am Tag" },
             6: {
                 umfang: { soll: 1e8, wort: "Fahrgäste am Tag" },
@@ -424,9 +425,8 @@ module.exports = (F) => [
                     { key: "ladebilder", wort: "Ladebilder im Fernzug", soll: 0, richtung: "≤" },
                     { key: "erreichbar", wort: "Punkte erreichbar und belebt", soll: 0.95, richtung: "≥" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "keine Fernbahn",
-                wo: "stamm/siedlung-ort.js:3285",
             },
             7: { auge: { pose: "Bahnhof je Saat und Epoche", vorbild: "reale Bahnhöfe je Epoche: begehbar, belebt, echt" }, erwartet: "nicht", fehlt: "Bahnhöfe über Saaten und Epochen" },
         },
@@ -462,6 +462,9 @@ module.exports = (F) => [
                 K.nicht(n, { n: wert, fehlt });
             };
             H.zeile("stadt-voll: Laternen " + (N && !N.fehler ? N.laternen + " · Brunnen " + N.brunnen + " · Leitungen " + N.leitungen : (N && N.fehler) || "ohne Antwort"));
+            // NICHT GEBAUT, KEIN FEHLENDER LESER (Mess-Welle 30.11.): am Kern 92425427 trägt kein Gesetz eine Leitung hinter Laterne oder
+            // Brunnen (0 Treffer in stamm/siedlung-ort.js, fachwerk-core.js, koerper-core.js) — die Station zählt die Leitungen (`N.leitungen`)
+            // und wirft, sobald eine steht; bis dahin ist jede Sprosse „nicht“ mit Datei und Zeile
             const leser = [
                 [1, "die Laterne brennt ohne Leitung: keine Trennung, von der ein Licht abhinge", "stamm/siedlung-ort.js:562", "laternen"],
                 [2, "der Brunnen ohne Netz: kein Wasser, Strom, Abwasser oder Müll mit Bedarf je Kopf und Bilanz", "stamm/siedlung-ort.js:663", "brunnen"],
@@ -472,7 +475,7 @@ module.exports = (F) => [
                 await K.schritt(n, async () => {
                     da();
                     if (N.leitungen > 0) throw new Error("die Szene trägt " + N.leitungen + " Leitungen — die Messung der Sprosse ist nicht gebaut");
-                    K.leser(n, { fehlt: fehlt + " (" + N[was] + " " + (was === "brunnen" ? "Brunnen" : "Laternen") + " in der Szene, 0 Leitungen)", wo, n: N[was] });
+                    K.nicht(n, { n: N[was], fehlt: fehlt + " (" + N[was] + " " + (was === "brunnen" ? "Brunnen" : "Laternen") + " in der Szene, 0 Leitungen; " + wo + ")" });
                 });
             await K.schritt(3, async () => nicht(3, da().leitungen, 1, "aufschneidbare Leitungen unter den Straßen: die Szene trägt " + N.leitungen + " Leitungen"));
             await K.schritt(5, async () => nicht(5, da().ort.steht, 1e6, "10⁶ Häuser, jedes Fenster ein Verbraucher: der größte Ort trägt " + N.ort.steht + " stehende Häuser"));
@@ -485,9 +488,8 @@ module.exports = (F) => [
                     { key: "dunkelS", wort: "abhängige Lichter dunkel nach s", soll: 1, richtung: "≤" },
                     { key: "restBrennt", wort: "der Rest brennt (Anteil)", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "keine Leitung hinter der Laterne",
-                wo: "stamm/siedlung-ort.js:562",
             },
             2: {
                 umfang: { soll: 1000, wort: "Häuser an Wasser, Strom, Abwasser, Müll" },
@@ -495,9 +497,8 @@ module.exports = (F) => [
                     { key: "bilanz", wort: "Bilanz, Abweichung", soll: 0.05, richtung: "≤" },
                     { key: "netzfolge", wort: "Hähne versiegen in Netzreihenfolge (Anteil)", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "kein Netz hinter dem Brunnen",
-                wo: "stamm/siedlung-ort.js:663",
             },
             3: { auge: { pose: "Schnitt durch die Straße", vorbild: "Rohre in plausibler Tiefe (Prüfer); Gefälle ≥ Norm 100 %" }, erwartet: "nicht", fehlt: "aufschneidbare Leitungen" },
             4: {
@@ -506,9 +507,8 @@ module.exports = (F) => [
                     { key: "topologie", wort: "Dunkel-Reihenfolge folgt der Topologie (Anteil)", soll: 1, richtung: "≥" },
                     { key: "reisezeit", wort: "Reisezeit nach dem Ausfall ÷ vorher", soll: 1, richtung: ">" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "kein Strom, keine Pumpe, keine Ampel",
-                wo: "stamm/siedlung-verkehr.js:27",
             },
             5: { umfang: { soll: 1e6, wort: "Häuser" }, masse: [{ key: "blackMarble", wort: "Nachtbild gegen Black Marble, Abweichung", soll: 0.2, richtung: "≤" }], erwartet: "nicht", fehlt: "10⁶ Häuser" },
             6: {
@@ -517,9 +517,8 @@ module.exports = (F) => [
                     { key: "kennedy", wort: "Steigung gegen die Kennedy-Kurve, Abweichung", soll: 0.3, richtung: "≤" },
                     { key: "fernausfall", wort: "Fernausfall vorhergesagt (Anteil)", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
+                erwartet: "nicht",
                 fehlt: "keine Fernleitung",
-                wo: "stamm/siedlung-ort.js:3285",
             },
             7: { umfang: { soll: 3, wort: "Welten × 32 Saaten" }, masse: [{ key: "wachstumOhneQuelle", wort: "Wachstum ohne Quelle", soll: 0, richtung: "≤" }], erwartet: "nicht", fehlt: "3 Welten mit fremden Stoffen" },
         },

@@ -478,9 +478,9 @@ module.exports = (F) => [
                     taeter: "fachwerk-core.js exportSettlement im Wachstum (`_ortDp`): die Epoche des Plans folgt dem Jahr allein (eine Kalendertafel, Varianz " + g.varianz + ") oder das Jahr des Plans springt rückwärts (" + g.brueche + " Brüche); " + g.n + " von 100 Saaten in der Frist",
                 })
             );
-            await K.schritt(3, async () => K.leser(3, { n: g.orteMitAkten, fehlt: "keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (" + g.orteMitAkten + " von " + g.orte + " Orten mit Akten, " + g.akten + " Akten)", wo: "stamm/siedlung-bewohner.js:2169" }));
-            await K.schritt(4, async () => K.leser(4, { n: g.n, fehlt: "keine Kette über die Saaten: " + g.verlaeufe + " verschiedene Verläufe der Epoche unter " + g.n + " Saaten, kein Glied mit Vorgänger, kein Weg, den die Erde nie ging", wo: "stamm/siedlung-bewohner.js:2169" }));
-            await K.schritt(5, async () => K.leser(5, { fehlt: "keine Zeitreise: das Gedächtnis des Wachstums überschreibt seinen Stand (wachs = {jahr, kraft, uhr}), kein Stand der Vergangenheit ist anspringbar, keine Gabelung", wo: "stamm/siedlung-ort.js:2899" }));
+            await K.schritt(3, async () => K.nicht(3, { n: g.orteMitAkten, fehlt: "keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (" + g.orteMitAkten + " von " + g.orte + " Orten mit Akten, " + g.akten + " Akten)" + " — nicht gebaut (stamm/siedlung-bewohner.js:2985)" }));
+            await K.schritt(4, async () => K.nicht(4, { n: g.n, fehlt: "keine Kette über die Saaten: " + g.verlaeufe + " verschiedene Verläufe der Epoche unter " + g.n + " Saaten, kein Glied mit Vorgänger, kein Weg, den die Erde nie ging" + " — nicht gebaut (stamm/siedlung-bewohner.js:2985)" }));
+            await K.schritt(5, async () => K.nicht(5, { fehlt: "keine Zeitreise: das Gedächtnis des Wachstums überschreibt seinen Stand (wachs = {jahr, kraft, uhr}), kein Stand der Vergangenheit ist anspringbar, keine Gabelung" + " — nicht gebaut (stamm/siedlung-ort.js:3359)" }));
             await K.schritt(6, async () => K.nicht(6, { n: 0, fehlt: "eine Welt, keine Kette über 10⁶ J: die Chronik eines Orts reicht " + g.chronikJ + " Jahre" }));
         },
         seite: {
@@ -554,9 +554,8 @@ module.exports = (F) => [
                     { key: "kette5", wort: "Kette ≥ 5 Glieder bis zum Samen (Anteil)", soll: 0.95, richtung: "≥" },
                     { key: "ohneUrsache", wort: "Brüche ohne Ursache (Anteil)", soll: 0.05, richtung: "≤" },
                 ],
-                erwartet: "leser",
-                fehlt: "keine Kette: die Akte eines Orts trägt Zeit und Art, kein Glied, keinen Vorgänger",
-                wo: "stamm/siedlung-bewohner.js:2169",
+                erwartet: "nicht",
+                fehlt: "keine Kette: die Akte eines Orts trägt Zeit und Art, kein Glied, keinen Vorgänger — nicht gebaut (stamm/siedlung-bewohner.js:2985)",
             },
             4: {
                 umfang: { soll: 10000, wort: "Saaten mit alternativer Geschichte" },
@@ -565,9 +564,8 @@ module.exports = (F) => [
                     { key: "verschieden", wort: "Verläufe paarweise verschieden", soll: 0.9, richtung: "≥" },
                     { key: "ohneErde", wort: "ohne Erd-Vorbild", soll: 0.3, richtung: "≥" },
                 ],
-                erwartet: "leser",
-                fehlt: "keine Kette über die Saaten: kein Glied mit Vorgänger",
-                wo: "stamm/siedlung-bewohner.js:2169",
+                erwartet: "nicht",
+                fehlt: "keine Kette über die Saaten: kein Glied mit Vorgänger — nicht gebaut (stamm/siedlung-bewohner.js:2985)",
             },
             5: {
                 umfang: null,
@@ -575,9 +573,8 @@ module.exports = (F) => [
                     { key: "anders", wort: "Bildpaar nach dem Eingriff anders (1 = ja)", soll: 1, richtung: "≥" },
                     { key: "gleich", wort: "ohne Eingriff byte-gleich (1 = ja)", soll: 1, richtung: "≥" },
                 ],
-                erwartet: "leser",
-                fehlt: "keine Zeitreise: kein Stand der Vergangenheit ist anspringbar, keine Gabelung",
-                wo: "stamm/siedlung-ort.js:2899",
+                erwartet: "nicht",
+                fehlt: "keine Zeitreise: kein Stand der Vergangenheit ist anspringbar, keine Gabelung — nicht gebaut (stamm/siedlung-ort.js:3359)",
             },
             6: {
                 umfang: { soll: 1000, wort: "Stichproben über viele Planeten, je EINE Kette über 10⁶ J" },
@@ -615,7 +612,7 @@ module.exports = (F) => [
             if (!w || w.fehler) throw new Error("der Brand am Dorf: " + ((w && w.fehler) || "ohne Antwort"));
             H.zeile("Brand: " + JSON.stringify(w));
             await K.schritt(3, async () => K.nicht(3, { n: w.arten.length, fehlt: "die Welt trägt " + w.arten.length + " Ereignisarten (" + w.arten.join(", ") + "), keine Flut, keine Belagerung, kein Beben" }));
-            await K.schritt(4, async () => K.leser(4, { n: w.akten, fehlt: "kein Ereignis ist anspringbar: die Akte trägt Zeit und Art ({t, type}), nur die letzten 16 (WACHSTUM.aktenMax), kein Stand des Tags, auf den man springt", wo: "stamm/siedlung-bewohner.js:2169" }));
+            await K.schritt(4, async () => K.nicht(4, { n: w.akten, fehlt: "kein Ereignis ist anspringbar: die Akte trägt Zeit und Art ({t, type}), nur die letzten 16 (WACHSTUM.aktenMax), kein Stand des Tags, auf den man springt" + " — nicht gebaut (stamm/siedlung-bewohner.js:2985)" }));
             await K.schritt(5, async () => K.nicht(5, { n: w.perspektiven, fehlt: "eine Perspektive: der Spieler (Ego/Third), kein Bürger, Soldat, Herrscher oder Tier, dessen Blick derselben Stunde man nimmt" }));
             await K.schritt(6, async () => K.nicht(6, { n: 0, fehlt: "kein Ereignis einer realen Zivilisation: die Welt trägt " + w.arten.join(", ") + ", kein Pompeji, keine Landung" }));
             await K.schritt(2, async () => {
@@ -712,9 +709,8 @@ module.exports = (F) => [
             4: {
                 umfang: { soll: 100, wort: "Ereignisse einer Kette" },
                 masse: [{ key: "anspringbar", wort: "anspringbar und sichtbar", soll: 0.95, richtung: "≥" }],
-                erwartet: "leser",
-                fehlt: "kein Ereignis ist anspringbar: die Akte trägt Zeit und Art, kein Stand des Tags",
-                wo: "stamm/siedlung-bewohner.js:2169",
+                erwartet: "nicht",
+                fehlt: "kein Ereignis ist anspringbar: die Akte trägt Zeit und Art, kein Stand des Tags — nicht gebaut (stamm/siedlung-bewohner.js:2985)",
             },
             5: {
                 umfang: { soll: 5, wort: "Perspektiven derselben Stunde (Bürger, Soldat, Herrscher, Tier)" },
