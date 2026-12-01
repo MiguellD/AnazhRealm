@@ -2270,6 +2270,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     leben: "__lebenCore",
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
+    // markt#2 — das Buch des Markts (markt-core.js): elf Waren, Rezepte mit Erhaltung, Preis aus Knappheit (King/Davenant).
+    markt: "__marktCore",
 });
 AnazhRealm._gesetzBruch = function (pfad, grund) {
     const text = "GESETZ: " + pfad + " ist unlesbar — " + grund;

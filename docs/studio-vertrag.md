@@ -1243,6 +1243,18 @@ Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstan
 Posten längs der Route `posten`, der Gleichschritt auf den Platz `gleichschritt` und der Selbsttest an den Bändern `selbsttest`.
 Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben `leben-core.js`); der EINE Anschluss ist stamm/siedlung-zug.js
 (Siedlung/zug) über `Gesetz("menge:…")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`markt-core.js` (`__marktCore`) — DAS BUCH DES MARKTS (mensch.wirtschaft.markt#2 · stoffstrom#2): die Tafel von King/Davenant `KING`,
+das Gesetz des Preises `PREIS` (Asymptote nach Jevons 1871, Horizont, Reichweite, Lager, Rahmen), die elf Waren `WAREN` (Bedarf je
+Kopf, Grundpreis, Herkunft oder Rezept mit Beigabe und benanntem Schwund), ihre Namen `NAMEN` und die Folge der Rezepte `FOLGE`, die
+Herstellung der drei physischen Waren je Beruf `HERSTELLUNG` (bis hier koerper `BESTAND_GESETZ.herstellung`), die Bänder `LEHREN`
+(King/Davenant, Mehl-Ausbeute, Backverlust, Holzkohle FAO, Fleisch Gregory King, Salz, Korn je Kopf), der Faktor der Knappheit
+`knappheit`, die Kosten eines Rezepts `kosten` (Assize of Bread), der Bedarf `tagesBedarf` und die Kapazität `kapazitaet` einer
+Siedlung, der Markt eines Orts `marktOrt`, die Ernte als Eingang `marktErnte`/`ernteFaktor`, der Markt bis zur Stunde `marktFassen`
+mit seinem Tag `_tag`, die physischen Waren des Wirts `marktPhysisch`, die Versorgung `versorgung`, der Preis jeder Ware `marktPreis`,
+der Bestand eines Stands `marktStand`, der Tausch `marktNimm`/`marktGib`, die Bilanz des Stroms `marktBilanz`, die Probe der Missernte
+`probeMissernte` und der Selbsttest `selbsttest`. Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
+`menge-core.js`); der EINE Anschluss ist stamm/siedlung-bewohner.js (`_bestandAnlegen` legt den Markt an, `_marktLesen` liest Bestand
+und Preis, der Tausch nennt ihn). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `samen-core.js` (`__samenCore`) — DER SAMEN-BAUM (Welle SAMEN): der EINE Generator `mulberry32` (32-bit-Zustand, Schritt
 γ = 0x6d2b79f5), sein Schritt auf einem Zustand des Wirts `mulberrySchritt` (die Harmonie der Lofi-Musik, der Strauch des
 Waldes), der EINE Text-Hash `samenHash` (FNV-1a über die UTF-16-Einheiten: Bau-Same, Strom eines Namens, Same des Walds), der

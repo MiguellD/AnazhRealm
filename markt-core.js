@@ -3,7 +3,7 @@
 // Die Ware als Gesetz: elf Waren einer vorindustriellen Siedlung, je Ware ihre Herkunft (der Beruf, der sie herstellt, oder ihr
 // Rezept aus anderen Waren), ihr Tagesbedarf je Kopf, ihr Bestand am Markt und ihr PREIS als Funktion der Knappheit. Das Buch ist
 // reine Funktion, ohne Welt-Zugriff: `marktOrt` legt den Markt einer Siedlung aus dem an, was sie trägt (die Köpfe je Beruf, die
-// Esser, die Stände, der Mahlgang ihrer Mühlen), `marktFassen` führt ihn auf dem Raster eines Tags bis zur Stunde der Welt (der Markt
+// Esser, die Stände), `marktFassen` führt ihn auf dem Raster eines Tags bis zur Stunde der Welt (der Markt
 // ist eine FUNKTION der Zeit, gelesen beim Zugriff — kein Takt über die Welt, Gebot 7), `marktPreis` nennt den Preis jeder Ware zur
 // Stunde, `marktErnte` legt die Missernte als EINGANG an (Ertrag × Faktor über n Tage — kein Sonderfall), `marktNimm` · `marktGib`
 // sind der Tausch an einem Stand. Die Mengen erhalten sich: je Rezept hinein (Zutaten + Beigabe der Welt) = hinaus (Ware + benannter
@@ -22,7 +22,8 @@
 //  · KOSTEN TRAGEN DEN PREIS DES REZEPTS: die Assize of Bread (England, 1266 bis ins 19. Jh.): das Brot folgt dem Preis des Weizens
 //    (der Laib zum festen Preis wog umso weniger, je teurer das Korn) — hier der Preis je kg Brot = Zutaten zum Preis des Tags + Lohn.
 //  · KORN → MEHL: Ausbeute 0,80 (Rom: 80 % die häufigste Siebung; vorindustriell 78–87 % je Scheffel) — die Kleie 0,20 ist der Schwund.
-//    Der Mahllohn 1/16 (die Multur der englischen Mühlen 1/16–1/24 des Korns).
+//    Der Mahllohn 1/16 (die Multur der englischen Mühlen 1/16–1/24 des Korns); der Mahlgang 0,5 kg Mehl je Kopf und Tag (Hand- und
+//    Wassermühle des Orts, ein Viertel über dem Bedarf des Brots).
 //  · MEHL → BROT: 1 kg Mehl + 0,6 kg Wasser + 0,02 kg Salz = 1,62 kg Teig → 1,35 kg Brot; Backverlust 16,7 % des Teigs (Band 10–25 %,
 //    Bäcker-Rechnung: kleine Bäckereien 15–20 %).
 //  · HOLZ → KOHLE: Ausbeute 0,20 je kg lufttrockenes Holz (FAO 1983, Simple Technologies for Charcoal Making: Erdmeiler 15 %,
@@ -62,7 +63,7 @@
     // sie ein (der Händler), stand = sie liegt am Stand.
     const WAREN = Object.freeze({
         korn: Object.freeze({ bedarf: 0, basis: 1, feld: true, herkunft: Object.freeze({ kopf: 0.55 }) }),
-        mehl: Object.freeze({ bedarf: 0, lohn: 0.0833, rezept: Object.freeze({ korn: 1.25 }), schwund: Object.freeze({ kleie: 0.25 }), muehle: true }), // prettier-ignore
+        mehl: Object.freeze({ bedarf: 0, lohn: 1.25 / 16, rezept: Object.freeze({ korn: 1.25 }), schwund: Object.freeze({ kleie: 0.25 }), herkunft: Object.freeze({ kopf: 0.5 }) }), // prettier-ignore
         brot: Object.freeze({
             bedarf: 0.54,
             lohn: 0.3,
@@ -161,8 +162,8 @@
         return b;
     }
 
-    // DIE KAPAZITÄT je Ware (kg/Tag) aus dem, was die Siedlung trägt: je Beruf seine Köpfe × kg je Kopf (`herkunft`), die Mühle ihr
-    // Mahlgang (`muehleKgTag`, ohne Mühle mahlt niemand), der Händler führt die Ware der Ferne ein, so viel der Markt braucht
+    // DIE KAPAZITÄT je Ware (kg/Tag) aus dem, was die Siedlung trägt: je Beruf seine Köpfe × kg je Kopf (`herkunft`; `kopf` = jeder
+    // Esser — Hof, Garten, Handmühle und Wald liegen beim Haus), der Händler führt die Ware der Ferne ein, so viel der Markt braucht
     function kapazitaet(spec, bedarf) {
         const k = {};
         const B = spec.berufe || {};
@@ -171,14 +172,13 @@
             let x = 0;
             if (W.herkunft)
                 for (const beruf of Object.keys(W.herkunft)) x += (beruf === "kopf" ? spec.esser : B[beruf] || 0) * W.herkunft[beruf];
-            if (W.muehle) x += Math.max(0, spec.muehleKgTag || 0);
             if (W.fern) x += (B.haendler || 0) + (B.markt || 0) > 0 ? PREIS.fernUeber * bedarf[w] : 0;
             k[w] = x;
         });
         return k;
     }
 
-    // DER MARKT EINER SIEDLUNG zur Stunde h: spec = { esser, berufe: { Beruf: Köpfe }, staende (Zahl der Stände), muehleKgTag }.
+    // DER MARKT EINER SIEDLUNG zur Stunde h: spec = { esser, berufe: { Beruf: Köpfe }, staende (Zahl der Stände) }.
     // Der Bestand beginnt auf der Soll-Reichweite (`reichweiteTage` × Tagesbedarf) — der Markt steht im Gleichgewicht, bis ein
     // Eingang (Missernte, Tausch, fehlender Beruf) ihn verschiebt. Die Waren der Stände: Stand i trägt die Waren des Buchs der Reihe
     // nach (`i`, `i + n`, … in der Folge der Namen), dazu die physische seines Halters
@@ -205,10 +205,14 @@
             M.bestand[w] = WAREN[w].physisch ? 0 : PREIS.reichweiteTage * bedarf[w];
             for (const k of Object.keys(M.buch)) M.buch[k][w] = 0;
         });
-        for (let i = 0; i < spec.staende; i++) M.staende.push({ waren: buchWaren.filter((w, j) => j % spec.staende === i % buchWaren.length) }); // prettier-ignore
         // (mehr Waren als Stände: Stand i trägt i, i + n, …; mehr Stände als Waren: die Waren gehen reihum)
-        if (spec.staende > buchWaren.length) M.staende.forEach((S, i) => (S.waren = [buchWaren[i % buchWaren.length]]));
-        else M.staende.forEach((S, i) => (S.waren = buchWaren.filter((w, j) => j % spec.staende === i)));
+        for (let i = 0; i < spec.staende; i++)
+            M.staende.push({
+                waren:
+                    spec.staende > buchWaren.length
+                        ? [buchWaren[i % buchWaren.length]]
+                        : buchWaren.filter((w, j) => j % spec.staende === i),
+            });
         M.tage.push({ tag: M.tag, bestand: Object.assign({}, M.bestand) });
         return M;
     }
@@ -364,7 +368,6 @@
         let hinaus = 0;
         let tausch = 0;
         let jetzt = 0;
-        let anfang = 0;
         const imStrom = [];
         const b = M.buch;
         for (const w of NAMEN) {
@@ -374,7 +377,6 @@
             hinaus += b.ver[w] + b.schwund[w];
             tausch += b.tausch[w];
             jetzt += M.bestand[w];
-            anfang += M.tage.length ? 0 : 0;
             if (b.her[w] + b.ein[w] + b.ver[w] + b.zutat[w] > 1e-9) imStrom.push(w);
         }
         return { hinein, hinaus, tausch, jetzt, imStrom };
@@ -415,7 +417,7 @@
         // DER MARKT IM GLEICHGEWICHT, DIE MISSERNTE ALS EINGANG: ein Dorf von 120 Köpfen; die Erhaltung über 30 Tage (der Strom
         // schließt sich bis auf das Runden), 10 Waren im Markt, die Missernte (Faktor 0,7 über 14 Tage ab Tag 2, drei Zehntel Defekt der Tafel) hebt das Brot binnen
         // 3 Tagen um ≥ 30 %, nach der Ernte fällt es
-        const spec = { esser: 120, berufe: { feld: 30, hof: 60, haendler: 3, schmiede: 2, jaeger: 2 }, staende: 3, muehleKgTag: 90 };
+        const spec = { esser: 120, berufe: { feld: 30, hof: 60, haendler: 3, schmiede: 2, jaeger: 2 }, staende: 3 };
         const R = probeMissernte(spec, 0.7, G.tag || _tag);
         if (!(R.brotPlus >= 0.3)) bruch.push("missernte: das Brot steigt in 3 Tagen um " + (100 * R.brotPlus).toFixed(1) + " % (Soll ≥ 30 %; Missernte ohne Wirkung)"); // prettier-ignore
         if (!(R.nachErnte < 0)) bruch.push("missernte: das Brot fällt nach der Ernte nicht (Änderung " + R.nachErnte.toFixed(3) + ")");

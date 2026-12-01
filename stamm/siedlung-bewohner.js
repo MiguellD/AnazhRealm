@@ -1569,7 +1569,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             for (const b of L) b.orte.einkaufRunde = R;
         }
-        this._bestandAnlegen(liste);
+        this._bestandAnlegen(liste, S);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         S.listeRest = 0;
@@ -1577,24 +1577,30 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DER BESTAND DER STADT (koerper BESTAND_GESETZ, Meisterkarte 2 mensch.wirtschaft markt S1 · handel S1): je Mensch, dessen
-    // Beruf herstellt (`herstellung`: der Acker Kraut, die Schmiede Eisen), sein Werk als Halter — leer zur Stunde seiner Geburt,
-    // es füllt sich in den Stunden seiner Arbeit; je Händler sein Stand — voll zur Geburt der Liste, die Waren der Stadt der Reihe
-    // nach, er leert sich in seinen Stunden. Die Uhr ist der Tag der Prozesse (`_weltStunde`): der Bestand altert an der
-    // Welt-Uhr, nie am Regler des Spielers. Der EINE Schreiber jedes Halters ist der Kern (`bestandNimm`, `bestandGib`,
-    // `bestandAnkunft`), gerufen nur vom Tausch (`_bestandTausch`) und der Lieferung (`_bestandAnkunft`); ein Stoff, den die Welt
-    // nicht kennt, bricht laut.
-    _bestandAnlegen(liste) {
+    // Beruf herstellt (das Buch des Markts `HERSTELLUNG`: der Acker Kraut, die Schmiede Eisen, der Jäger Fleisch), sein Werk als
+    // Halter — leer zur Stunde seiner Geburt, es füllt sich in den Stunden seiner Arbeit; je Händler sein Stand — voll zur Geburt
+    // der Liste, die Waren der Stadt der Reihe nach, er leert sich in seinen Stunden. Die Uhr ist der Tag der Prozesse
+    // (`_weltStunde`): der Bestand altert an der Welt-Uhr, nie am Regler des Spielers. Der EINE Schreiber jedes Halters ist der Kern
+    // (`bestandNimm`, `bestandGib`, `bestandAnkunft`), gerufen nur vom Tausch (`_bestandTausch`) und der Lieferung
+    // (`_bestandAnkunft`); ein Stoff, den die Welt nicht kennt, bricht laut.
+    // DER MARKT DES ORTS (markt-core `marktOrt`, Meisterkarte 2 markt#2): trägt der Ort Stände, legt das Buch seinen Markt aus dem
+    // an, was er trägt — die Esser (die Liste), die Köpfe je Beruf, die Stände (`S.markt`); Stand i trägt neben der Kiste seines
+    // Halters die Waren des Buchs `M.staende[i]` (`standI`). Bestand und Preis jeder Ware liest `_marktLesen`.
+    _bestandAnlegen(liste, S) {
         const KC = window.__koerperCore;
+        const MC = window.__marktCore;
         if (!KC || typeof KC.bestandHalter !== "function") return AnazhRealm._kernPflichtBruch("koerper:bestandHalter");
+        if (!MC || typeof MC.marktOrt !== "function") return AnazhRealm._kernPflichtBruch("markt:marktOrt");
         const B = KC.BESTAND_GESETZ;
+        const HS = MC.HERSTELLUNG;
         const h = this._weltStunde();
         const waren = new Set();
         for (const b of liste) {
-            const P = B.herstellung[b.beruf];
+            const P = HS[b.beruf];
             if (!P || !b.orte.werk) continue;
             if (!this.state.materials || !this.state.materials[P.ware])
                 throw new Error(`BESTAND: die Ware ${P.ware} des Berufs ${b.beruf} ist kein Stoff der Welt`);
-            b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, b.beruf);
+            b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, P);
             // DAS KÖNNEN TRÄGT DAS WERK (mensch.sport.koennen#2, bewohner-satz): die Herstellung je Stunde ist die des Gesetzes mal
             // dem Können seiner Kunst (der Lebenslauf, `uebung.handwerk`: das Potenzgesetz der Übung, 1 = das Band der Guten) — der
             // Meister füllt sein Werk schneller als der Lehrling, und jedes Jahr der Welt hebt es (`absicht`). Bis hier stellte
@@ -1617,19 +1623,49 @@ class AnazhRealm_siedlung_bewohner {
         const W = [...waren].sort();
         let i = 0;
         for (const b of liste)
-            if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length)
-                b.bestand = KC.bestandHalter("stand", W[i++ % W.length], h, B.lager.stand, b.same, b.rolle, b.beruf);
+            if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length) {
+                b.bestand = KC.bestandHalter("stand", W[i % W.length], h, B.lager.stand, b.same, b.rolle, null);
+                b.bestand.standI = i++;
+            }
+        S.markt = null;
+        if (!i) return;
+        const berufe = {};
+        for (const b of liste) berufe[b.beruf] = (berufe[b.beruf] || 0) + 1;
+        S.markt = MC.marktOrt({ esser: liste.length, berufe, staende: i }, h);
+    }
+
+    // BESTAND UND PREIS DES MARKTS zur Stunde h (markt-core, Meisterkarte 2 markt#2): das Buch führt den Markt bis zur Stunde
+    // (`marktFassen`), die physischen Waren nennt der Wirt aus den Haltern der Stände (koerper `bestandAm`; ihr Tagesbedarf ist das
+    // Lager des Stands, er leert sich an einem offenen Tag, `verbrauch.anteil`); das Buch nennt je Ware Preis, Versorgung und Kosten
+    // (`marktPreis`). Ein Ort ohne Stand trägt keinen Markt: null.
+    _marktLesen(S, h = this._weltStunde()) {
+        const M = S && S.markt;
+        if (!M) return null;
+        const KC = window.__koerperCore;
+        const MC = window.__marktCore;
+        const B = KC.BESTAND_GESETZ;
+        MC.marktFassen(M, h);
+        const phys = {};
+        for (const w of MC.NAMEN) if (MC.WAREN[w].physisch) phys[w] = { bestand: 0, bedarf: 0 };
+        for (const b of S.liste)
+            if (b.bestand && b.bestand.art === "stand" && phys[b.bestand.ware]) {
+                const P = phys[b.bestand.ware];
+                P.bestand += KC.bestandAm(b.bestand, h);
+                P.bedarf += b.bestand.cap * B.verbrauch.anteil;
+            }
+        for (const w of Object.keys(phys)) MC.marktPhysisch(M, w, phys[w].bestand, phys[w].bedarf);
+        return MC.marktPreis(M);
     }
 
     // DIE SCHEUNE DES HOFS (koerper `scheuneHalter` · `scheuneFassen`, Meisterkarte 2 mensch.nahrung.strom S1): je stehende Scheune
-    // des Plans EIN Halter des Bestands mit der Ware des Ackers (BESTAND_GESETZ.herstellung.feld) — leer zur Stunde der Liste. Ihr
+    // des Plans EIN Halter des Bestands mit der Ware des Ackers (markt-core `HERSTELLUNG.feld`) — leer zur Stunde der Liste. Ihr
     // Hof sind die Leute, deren Tür ihr näher liegt als jeder anderen Scheune des Plans: sie essen aus ihr (`esser`), und wer von
     // ihnen am Acker arbeitet (sein Werk stellt die Ware her), trägt am Ende seiner Arbeit die Ernte in sie (`werke`). Ein Plan ohne
     // Scheune lagert nichts. Die Kisten vor ihrem Tor zeigen den Vorrat (`_bestandBild`, dasselbe Kistenmaß wie am Stand).
     _scheuneAnlegen(S, liste, tueren) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.scheuneHalter !== "function") return AnazhRealm._kernPflichtBruch("koerper:scheuneHalter");
-        const ware = KC.BESTAND_GESETZ.herstellung.feld.ware;
+        const ware = window.__marktCore.HERSTELLUNG.feld.ware;
         if (!this.state.materials || !this.state.materials[ware])
             throw new Error(`SCHEUNE: die Ware ${ware} des Ackers ist kein Stoff der Welt`);
         const h = this._weltStunde();
@@ -1672,7 +1708,7 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DIE STOFFSTROM-KETTE DES ORTS (koerper `stoffstromHalter`, schmiede `STOFFSTROM`; Meisterkarte 2 mensch.wirtschaft.stoffstrom#1):
-    // Erz → Barren → Werkzeug. Die Öfen sind die Werke der Leute, deren Beruf aus Erz herstellt (BESTAND_GESETZ.herstellung, `aus`:
+    // Erz → Barren → Werkzeug. Die Öfen sind die Werke der Leute, deren Beruf aus Erz herstellt (markt-core `HERSTELLUNG`, `aus`:
     // die Schmiede) — sie stellen nichts aus dem Nichts her. Das Erz liegt, wo die Geologie den Fels legt: der erste Ort der Suche
     // (`stoffstromOrte`, Ringe um den Plan ab seinem Samen), an dem der Hang anstehenden Fels trägt (`_rockGeologyClass`: Aufschluss
     // oder Talus — dieselbe Regel, die den Fels der Streu stellt), trocken und frei von jedem Grundriss; dort liegt die Halde. Die
@@ -1685,7 +1721,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.stoffstromHalter !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:stoffstromHalter");
         if (!SC || !SC.STOFFSTROM) return AnazhRealm._kernPflichtBruch("schmiede:STOFFSTROM");
-        const H = KC.BESTAND_GESETZ.herstellung;
+        const H = window.__marktCore.HERSTELLUNG;
         const ST = SC.STOFFSTROM;
         S.stoffstrom = null;
         const schmiede = liste.filter(
@@ -1902,12 +1938,13 @@ class AnazhRealm_siedlung_bewohner {
         if (st.player.mountedArch != null) return false; // wer reitet, steigt mit der Taste ab
         const R = AnazhRealm.BESTAND_BILD.tauschM;
         let wer = null;
+        let sied = null;
         let dMin = R;
         for (const S of this._bewohnerSiedlungen.values())
             for (const b of S.liste || []) {
                 if (!b.bestand || b.bestand.art !== "stand") continue;
                 const d = Math.hypot(b.orte.werk.x - pm.x, b.orte.werk.z - pm.z);
-                if (d < dMin) [wer, dMin] = [b, d];
+                if (d < dMin) [wer, sied, dMin] = [b, S, d];
             }
         if (!wer) return false;
         const H = wer.bestand;
@@ -1920,6 +1957,7 @@ class AnazhRealm_siedlung_bewohner {
         const i = inv.findIndex((s) => s && s.kind === "material" && s.material !== ware && (s.count || 0) >= 1);
         const vorher = KC.bestandAm(H, h);
         const sag = (k, w) => this.journalAppend("note", [k, w], { ware, bestand: Math.floor(KC.bestandAm(H, h)) });
+        this._marktTafel(sied, wer, h);
         if (!da) return (sag("journal.tausch-zu", { ware }), true);
         if (i < 0) return (sag("journal.tausch-nichts", { ware }), true);
         if (KC.bestandNimm(H, ware, 1, h) < 1) return (sag("journal.tausch-leer", { ware }), true);
@@ -1940,6 +1978,23 @@ class AnazhRealm_siedlung_bewohner {
         this.log(`Tausch: 1 ${gabe} gegen 1 ${ware} — der Stand trägt noch ${n} ${ware}`, "INFO");
         this._bestandBild(wer, true);
         return true;
+    }
+
+    // DIE TAFEL DES STANDS (markt-core, Meisterkarte 2 markt#2): vor dem Tausch nennt der Händler, was sein Stand heute trägt und
+    // was es kostet — seine Kiste (die physische Ware seines Halters) und die Waren des Buchs, die er führt (`marktStand`), je Ware
+    // ihr Preis aus der Knappheit (`_marktLesen`, das kg Korn bei voller Ernte = 1). Die Missernte hebt das Brot auf der Tafel.
+    _marktTafel(S, b, h) {
+        const P = this._marktLesen(S, h);
+        if (!P) return null;
+        const MC = window.__marktCore;
+        const H = b.bestand;
+        const n = MC.marktStand(S.markt, H.standI);
+        const zeile = (w, kg) => `${w} ${Math.floor(kg)} kg · ${P[w].preis.toFixed(2)}`;
+        const waren = [zeile(H.ware, window.__koerperCore.bestandAm(H, h))];
+        for (const w of Object.keys(n)) waren.push(zeile(w, n[w]));
+        const tafel = waren.join(" — ");
+        this.journalAppend("note", ["journal.markt-tafel", { tafel }], { preis: P, stand: H.standI });
+        return tafel;
     }
 
     // DAS BILD DES BESTANDS (das Kistenmaß des Gesetzes, BESTAND_GESETZ.kiste): je angefangene Kiste eine Kiste der Welt (der
@@ -3156,7 +3211,7 @@ class AnazhRealm_siedlung_bewohner {
     // Jagd, nennt der Kern aus Same und Tag, ob er Beute heimbringt — dann LIEST er den Bestand der Beute-Art am Revier
     // (`_bestandArt`, der EINE Leser des Bestands, `GAU.beute`), nimmt einen Kopf, den kein Leib zeichnet, aus ihm (`_bestandAus`, der
     // EINE Ausgang: der Akt „aus“ des Gaus) und legt das Fleisch in den Halter seines Werks (koerper `bestandGib`,
-    // BESTAND_GESETZ.herstellung.jaeger) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
+    // markt-core `HERSTELLUNG.jaeger`) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
     // geantwortet, geht er leer heim; je Tag einmal, gezählt in der Siedlung (`S.jagd`).
     _bewohnerBeute(b, stunde) {
         const KC = window.__koerperCore;
@@ -3173,7 +3228,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!t) return void J.leer++;
         this._bestandAus({ userData: { _bestand: t } });
         J.beute++;
-        if (b.bestand) KC.bestandGib(b.bestand, KC.BESTAND_GESETZ.herstellung.jaeger.ware, 1, stunde);
+        if (b.bestand) KC.bestandGib(b.bestand, window.__marktCore.HERSTELLUNG.jaeger.ware, 1, stunde);
     }
 
     // DAS SPIEL DES ABENDS (koerper SPIEL_GESETZ, Meisterkarte 2 mensch.sport.regeln#1 · mannschaft#1 · arena#1 · geistspiel#1): je

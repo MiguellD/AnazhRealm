@@ -30,6 +30,8 @@ require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTrae
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
 require("../fachwerk-core.js"); // die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)
+require("../markt-core.js"); // das Buch des Markts: die Herstellung je Beruf (HERSTELLUNG, markt#2)
+const HERSTELLUNG = globalThis.__marktCore.HERSTELLUNG;
 const RS = require("./lib/reihen-spektrum.cjs"); // der Leser der Reihen im Bild (C7, die Station frucht S1)
 const core = globalThis.__koerperCore;
 const { mulberry32 } = globalThis.__phytoCore; // der Test-Strom ist der Strom des Kerns
@@ -274,14 +276,14 @@ function satzUrteil(mutante = null) {
     aus.paare = paare;
     if (paare.length < 3) rot.push(`L2 der Lehrling steht wie der Meister: in ${paare.length} von 3 Künsten trennen sich Name und Profil (Werk, Zweikampf, Brett) — Täter: koerper tagesHaltung · leibSatzProfil · stamm _bewohnerGemuet`); // prettier-ignore
     // L3 die Güte folgt der Übung
-    const U = A.LEBENSLAUF.uebung, HS = K.BESTAND_GESETZ.herstellung; // prettier-ignore
+    const U = A.LEBENSLAUF.uebung, HS = HERSTELLUNG; // prettier-ignore
     const beruf = Object.keys(HS).find((k) => HS[k].ware && HS[k].jeStunde > 0);
     st.materials = st.materials || {};
     st.materials[HS[beruf].ware] = st.materials[HS[beruf].ware] || {};
     const S = { plan: { seed: 4711, slots: [], name: "satz", jahr: 1500 }, liste: [], wirt: r };
     const b = { seed: "4711:3:0", same: 4711, rolle: null, beruf, heim: 3, orte: { werk: {} }, epoche: { jahr: 1500, n: 2, rang: 0, name: "mittelalter" }, sied: S }; // prettier-ignore
     Object.defineProperties(b, A.BEWOHNER_SATZ);
-    r._bestandAnlegen([b]);
+    r._bestandAnlegen([b], S);
     const wm = st.worldMeta;
     r._kalenderZeit();
     const hatte = Object.prototype.hasOwnProperty.call(wm, "kalender"), alt = hatte ? wm.kalender : undefined; // prettier-ignore
@@ -731,8 +733,8 @@ function bestandUrteil(C0, mutante = null) {
     if (mutante === "ohneLadung") C.bestandAnkunft = (W, an, h) => (an.art === "werk" ? 0 : C0.bestandAnkunft(W, an, h));
     if (mutante === "erzeugt") C.bestandNimm = (H, w, m, h) => (C0.bestandFassen(H, h), Math.min(m, Math.floor(H.n[w] || 0)));
     const h0 = 3 * 24 + 6;
-    const acker = C.bestandHalter("werk", "kraut", h0, 0, 12345, "wohnhaus", "feld");
-    const stand = C.bestandHalter("stand", "kraut", h0, C.BESTAND_GESETZ.lager.stand, 777, "haendler", "haendler");
+    const acker = C.bestandHalter("werk", "kraut", h0, 0, 12345, "wohnhaus", HERSTELLUNG.feld);
+    const stand = C.bestandHalter("stand", "kraut", h0, C.BESTAND_GESETZ.lager.stand, 777, "haendler", null);
     const wagen = C.bestandHalter("wagen", "kraut", h0, 0);
     const spieler = { kraut: 0, stein: 5 };
     const summe = (w) => [acker, stand, wagen].reduce((a, H) => a + C.bestandAm(H, ht, w), 0) + (spieler[w] || 0);
@@ -809,7 +811,7 @@ function ackerUrteil(C0, P0, mutante = null) {
     if (mutante === "phantom") C.tagesOrte = (plan, steht, wild) => C0.tagesOrte(plan, steht, wild);
     const rot = [];
     const h0 = 3 * 24;
-    const werke = [12345, 4242].map((s) => C.bestandHalter("werk", "kraut", h0, 0, s, "wohnhaus", "feld"));
+    const werke = [12345, 4242].map((s) => C.bestandHalter("werk", "kraut", h0, 0, s, "wohnhaus", HERSTELLUNG.feld));
     const S = C.scheuneHalter("kraut", h0, 0, 6);
     const summe = (h) => werke.reduce((a, W) => a + C.bestandAm(W, h), 0) + C.bestandAm(S, h);
     const anfang = summe(h0);
@@ -1078,13 +1080,13 @@ function stoffstromUrteil(C0, S0, mutante = null) {
     if (mutante === "bilanz" && ST)
         ST.verhuettung = (kg, erz) => Object.assign({}, S0.STOFFSTROM.verhuettung(kg, erz), { eisen: S0.STOFFSTROM.verhuettung(kg, erz).eisen * 1.1 });
     const h0 = 3 * 24 + 6;
-    const ofen = (same) => C.bestandHalter("werk", "eisen", h0, 0, same, "schmiede", "schmiede");
+    const ofen = (same) => C.bestandHalter("werk", "eisen", h0, 0, same, "schmiede", HERSTELLUNG.schmiede);
     // D6 kein Eisen aus dem Nichts: das Werk der Schmiede allein, einen Tag
     const W0 = ofen(4242);
     const leer = C.bestandAm(W0, h0 + 24);
-    if (leer > 1e-9) rot.push(`D6 das Eisen entsteht aus dem Nichts: das Werk der Schmiede trägt nach 24 h ohne Erz ${leer.toFixed(2)} Eisen (BESTAND_GESETZ.herstellung.schmiede.jeStunde ${B.herstellung.schmiede.jeStunde})`);
+    if (leer > 1e-9) rot.push(`D6 das Eisen entsteht aus dem Nichts: das Werk der Schmiede trägt nach 24 h ohne Erz ${leer.toFixed(2)} Eisen (markt-core HERSTELLUNG.schmiede.jeStunde ${HERSTELLUNG.schmiede.jeStunde})`);
     // D0 die Kette steht
-    const P = B.herstellung.schmiede;
+    const P = HERSTELLUNG.schmiede;
     if (typeof C.stoffstromHalter !== "function" || typeof C.stoffstromFassen !== "function" || !ST || !P.aus || !B.stoffstrom) {
         rot.push(`D0 die Esse schmilzt kein Erz: keine Kette Erz → Barren → Werkzeug im Kern (koerper stoffstromHalter ${typeof C.stoffstromHalter}, schmiede STOFFSTROM ${!!ST}, herstellung.schmiede.aus ${P.aus || "—"}) — die Schmiede stellt ${P.jeStunde} Eisen je Stunde aus dem Nichts her, keine Halde, kein Barren`);
         return { rot };

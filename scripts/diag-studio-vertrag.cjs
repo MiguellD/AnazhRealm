@@ -1130,6 +1130,21 @@ function validateManifest(m, kern) {
             const rot = M.selbsttest({ ...M.ZUG, weidmann: { ...M.ZUG.weidmann, v0: 2.34 } });
             check("SELBST-TEST: ein gebogenes Tempo des Zugs (v0 2,34) feuert das Band tempo beim Namen", rot.some((t) => t.startsWith("tempo:")), rot.join(" · ")); // prettier-ignore
         })();
+        (function marktBaender() {
+            // markt#2 — DAS BUCH DES MARKTS (markt-core.js) steht in seinen Bändern (King/Davenant, FAO, Gregory King): sein Selbsttest
+            // ist leer; die drei Mutanten MÜSSEN ihn beim Namen rot machen — Preis ohne Knappheit, Menge ohne Erhaltung, Missernte
+            // ohne Wirkung.
+            const M = KERNE.__marktCore;
+            check("markt-core.js: das Buch des Markts steht in seinen Bändern (selbsttest leer)", M.selbsttest().length === 0, M.selbsttest().join(" · ")); // prettier-ignore
+            const ohneKnappheit = M.selbsttest({ knappheit: () => 1 });
+            check("SELBST-TEST: ein Preis ohne Knappheit feuert knappheit beim Namen", ohneKnappheit.some((t) => t.startsWith("knappheit:")), ohneKnappheit.join(" · ")); // prettier-ignore
+            const W = { ...M.WAREN, kohle: { ...M.WAREN.kohle, rezept: { holz: 4 } } };
+            const ohneErhaltung = M.selbsttest({ WAREN: W });
+            check("SELBST-TEST: ein Rezept ohne Erhaltung (Kohle aus 4 kg Holz, Rauch 4) feuert erhaltung beim Namen", ohneErhaltung.some((t) => t.startsWith("erhaltung:")), ohneErhaltung.join(" · ")); // prettier-ignore
+            const taub = (G, d) => { const e = G.ernte; G.ernte = []; M._tag(G, d); G.ernte = e; }; // prettier-ignore
+            const ohneWirkung = M.selbsttest({ tag: taub });
+            check("SELBST-TEST: eine Missernte ohne Wirkung feuert missernte beim Namen", ohneWirkung.some((t) => t.startsWith("missernte:")), ohneWirkung.join(" · ")); // prettier-ignore
+        })();
     })();
 
     // SELBST-TEST — das Gate ist nicht vakuös: eine injizierte Verletzung
