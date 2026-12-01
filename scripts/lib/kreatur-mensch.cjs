@@ -1951,6 +1951,16 @@ async function menschBuehnen() {
                     }
                     Object.assign(G, { griffM: +griff.toFixed(3), spanneM: +spanne.toFixed(2), ecken: a.position.count });
                 }
+                // DIE HANDLUNG AM WERK (der Leser der Station mensch.wirtschaft.beruf 2, gelesen am Gesetz statt am Gemüt des Blicks):
+                // wer ≤ 1,5 m an seinem Werk steht, trägt die Haltung `tagesHaltung(akt, rolle, satz)` — gezählt die Namen (die Zahl der
+                // Station, Stufe und Kranker eingeschlossen) und die Wörter der Handlung allein (koerper LEIB_SATZ.handlung)
+                const KC = window.__koerperCore;
+                const tun = new Set(Object.values(KC.LEIB_SATZ.handlung));
+                const amWerk = L.filter((b) => b.orte && b.orte.werk && b.leib && !b.drinnen && Math.hypot(b.leib.position.x - b.orte.werk.x, b.leib.position.z - b.orte.werk.z) < 1.5); // prettier-ignore
+                const namen = new Set(amWerk.map((b) => String(KC.tagesHaltung(b.akt, b.rolle, b) || "keine")));
+                rolle.amWerk = amWerk.length;
+                rolle.haltungen = namen.size;
+                rolle.handlungen = [...new Set([...namen].flatMap((h) => h.split(KC.LEIB_SATZ.trenner).filter((w) => tun.has(w))))].sort(); // prettier-ignore
                 // DER REGEN LÄSST NACH (bevoelkerung#2, `_bewohnerRegenBisWende`): die Uhr springt auf 15 Uhr im Regen 0,45 an jeder
                 // Tür, jeder kommt an; dann sinkt er auf 0,05, 2 Spiel-s im Takt. Wen der Regen heim schickte, dessen Soll kehrt nicht
                 // mitten im Abschnitt um — gezählt, wessen Soll drinnen war und jetzt draußen ist, ohne dass sein trockener Tag oder
@@ -2587,7 +2597,7 @@ function menschUrteil(name, z, soll) {
         const R = z.rolle || { halter: 0, gezeichnet: 0, gattungen: {}, ohne: ["ungemessen"] };
         const G = Object.entries(R.gattungen);
         const schief = G.filter(([, g]) => !(g.griffM <= 0.15 && g.ecken <= GERAET_ECKEN));
-        soll(R.halter >= 20 && R.gezeichnet === R.halter && G.length >= 3 && !schief.length, `die Rolle auf 30 m: ${R.gezeichnet} von ${R.halter} Haltern im Satz tragen ihr Gerät, ${G.length} Gattungen (Soll ≥ 3) — ${G.map(([a, g]) => `${a} ${g.n}× Griff ${g.griffM} m Spanne ${g.spanneM} m Ecken ${g.ecken}`).join(" · ") || "—"}; ohne: ${R.ohne.join(" · ") || "—"}`); // prettier-ignore
+        soll(R.halter >= 20 && R.gezeichnet === R.halter && G.length >= 3 && !schief.length, `die Rolle auf 30 m: ${R.gezeichnet} von ${R.halter} Haltern im Satz tragen ihr Gerät, ${G.length} Gattungen (Soll ≥ 3) — ${G.map(([a, g]) => `${a} ${g.n}× Griff ${g.griffM} m Spanne ${g.spanneM} m Ecken ${g.ecken}`).join(" · ") || "—"}; ohne: ${R.ohne.join(" · ") || "—"}; am Werk ${R.amWerk} in ${R.haltungen} Haltungen, Handlungen ${(R.handlungen || []).length} (${(R.handlungen || []).join("/")})`); // prettier-ignore
         soll(k.gehende >= 20 && k.amPunkt >= WERKORT_AM_PUNKT * k.gehende, `der Gehende steht nicht am Punkt seiner Kette: ${k.amPunkt} von ${k.gehende} ± 2 m (Soll ≥ ${100 * WERKORT_AM_PUNKT} %), ${k.hinter} dahinter, ${k.vor} voraus — Abstand zum Punkt der Kette (dahinter +) p10 ${k.restM.p10} · Median ${k.restM.med} · p90 ${k.restM.p90} m (${k.restM.min} … ${k.restM.max})`); // prettier-ignore
         return;
     }

@@ -5700,9 +5700,9 @@
         // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
         // betet, liest oder knetet, hält kein Gerät der Schmiede). Die Zuordnung ist die der Werkzeuge der Gewerke (das Mittelalter-
         // Handwerk, Jost Amman/Hans Sachs, Ständebuch 1568: der Schmied am Amboss mit dem Hammer, der Zimmermann mit dem Beil, der
-        // Bauer mit dem Spaten, der Drescher mit dem Flegel, der Jäger mit dem Bogen, der Gerber mit dem Schabmesser) — die Gattung
-        // ist die nächste, die die Schmiede baut (ANGENOMMEN: der Schmiede-Hammer ist dort der Vorschlaghammer, die Säge fehlt,
-        // der Zimmermann trägt das Beil). Leser: der Wirt (`_bewohnerZiel`, die Kante des Akts) → die Hand des nahen Leibs und die
+        // Bauer mit dem Spaten, der Knecht in der Scheune mit der Gabel, der Jäger mit dem Bogen, der Gerber mit dem Schabmesser) —
+        // die Gattung ist die nächste, die die Schmiede baut (ANGENOMMEN: der Schmiede-Hammer ist dort der Vorschlaghammer; Säge,
+        // Gabel, Flegel und Sichel baut die Schmiede nicht — der Zimmermann trägt das Beil, wer gabelt, die Schaufel). Leser: der Wirt (`_bewohnerZiel`, die Kante des Akts) → die Hand des nahen Leibs und die
         // Senke des Geräts im Satz (`_bewohnerSatz`).
         geraet: Object.freeze({ hammer: "vorschlaghammer", saegen: "beil", schaben: "messer", heben: "schaufel", gabeln: "schaufel", hacken: "spaten", spannen: "langbogen", schleifen: "langschwert" }), // prettier-ignore
         werk: Object.freeze({
