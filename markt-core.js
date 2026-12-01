@@ -37,6 +37,8 @@
 //    35 Gallonen starkes + 60 schwaches Ale = 95 Gallonen (2,5 l je kg): Band 1,5–2,6. Der Trunk je Kopf: Bennett (Ale, Beer and
 //    Brewsters, 1996) nennt für die besseren Bauernhaushalte des 14. Jh. kaum 0,5 l am Tag, das späte 14. Jh. rund drei Pints
 //    (1,7 l): Band 0,5–1,7, das Buch 1 l (≈ 1 kg).
+//  · DER MARKT GEHT JEDEN TAG: der Viktualienmarkt (München) hält 140 Stände, täglich seit 1807 (Referenz stoffwechsel-stadt-2 vom
+//    1.12.) — das Raster des Buchs ist der Tag: Herstellung, Verbrauch und Bestand je Stand rechnen in ganzen Tagen (`marktFassen`).
 // ANGENOMMEN (ohne äußere Zahl, benannt): der Horizont der Erwartung 14 Tage, die Reichweite des Markts 3 Tage, die Grundpreise
 // relativ zum Korn (Gerste 0,7 des Weizens), Brennholz 3 kg je Kopf und Tag (≈ 1,1 t im Jahr), Tuch 2 kg je Kopf und Jahr, Wolle →
 // Tuch 0,8, der nasse Treber 0,4 kg je kg Bier (das Wasser der Würze ist der Rest der Erhaltung), der Lohn des Brauens 0,1.
