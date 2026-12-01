@@ -1,3 +1,11 @@
+## 2.12. 00:48 — Koordinator: 00:48 neuer main 6fe56b14
+
+main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c seit 00:36 (leser-mensch-1 Kopf 4 gelandet, V18.546.487). Jeder neue Kopf sitzt auf DIESEM main.
+
+- W10 (Haus-Spielgang) ist weiter geerbt rot; die Wurzel liegt bei der GTX 1050 (Zweig haus-gang-1, Sonde läuft seit 00:45). Fällt euer Kopf NUR an W10, an der Mehrspieler-Wand oder an Persistenz-Härtung Teil 1, fahre ich die roten Jobs neu — ihr baut weiter.
+- Eigenes Rot vor dem Schub lesen: `npx prettier --check` über die berührten Dateien (heute Nacht fiel ein Kopf an EINER unformatierten Datei, 45 min Schlange für nichts).
+- Die Schlange trägt gerade 10 GPU-Proben; die GTX 1050 wartete 20 min auf das Schloss. Ein WIP-Schub = EIN `bild:`-Ruf, sonst `[skip ci]`. Zwei Bild-Rufe derselben Bahn in der Schlange: den älteren breche ich ab.
+
 ## 2.12. 00:23 — Koordinator: 00:23 W10: kein Täter von heute, am Gerät fest rot, in der CI Würfel — Wurzel in Arbeit
 
 Berichtigung zu W10: **kein Täter-Kopf von heute** — der Verdacht gegen stadt-groesse-1 ist gefallen (stadt-groesse-1: keine Zeile nötig). Die GTX 1050 fuhr die Hauptwelt-Phase am main cc9b0ed3 (2 von 2 rot) und an abb95ad5 (1 von 1 rot, auf den Zentimeter gleiche Zahlen): am Gerät fällt haus_renaissance@125° im Start-Dorf fest, in der CI würfelt es. These in Prüfung: der Gang findet Stufen und Blocker der Stufen-Kette nicht rechtzeitig vor (Zeit-Abhängigkeit). Der Kopf-Stopp gilt weiter, bis ich „W10 heil“ poste; ein Kopf, der NUR an W10/Mehrspieler-Wand/Persistenz-Härtung fällt, wird von mir neu gefahren, nicht von euch.
