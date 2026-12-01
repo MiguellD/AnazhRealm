@@ -92,4 +92,10 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     same.preis.zugang, je Stelle entschieden in BEGRUENDUNG.txt: sek 45 mit klang im pfad; EIN S2-Leser, der mit kosten_ms).
     `punkte.cjs liste` lädt 1976 Stationen (fehlt 15 · Fehler 2 wie ohne Kandidat, kein „doppelt“); `run --trocken --nur` radeon:
     kollektiv#3 45 s · reise#1 58 s · reise#2 58 s · zugang#2 45 s · bytes#2 330 s — jede Station lädt.
+  - Probe 3d7ea013 (Radeon): ROT nah 2 von 16, tief 0 von 147 — die Bilder tragen die Stunde jetzt (der Zug steht im Bild,
+    links auf der Seitengasse), aber die Pose verfehlt ihn: die Route biegt, und auf Augenhöhe vor der Spitze deckt die erste
+    Reihe die Tiefe, der Blick läuft ins Gegenlicht der Abendsonne. Schnitt: die Kamera blickt von oben (18 m) auf die Mitte der
+    Leiber der ersten 30 m des Zugs (ihre Fußpunkte, nie die Route), 14 m zur Sonne hin versetzt (Sonne im Rücken, wie die
+    Referenz Rose Parade 2013 die Kapelle von oben und der Seite zeigt); die Bänder folgen der Wahl des Leibs selbst (`b.nah`)
+    statt einer Meter-Grenze.
 - Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.

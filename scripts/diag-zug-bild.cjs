@@ -1,15 +1,18 @@
 // diag-zug-bild.cjs — DER ZUG IM BILD (mensch.menge.kollektiv#3, gate:zug-bild): steht die Menge, die der Leser zählt, auch im
 // Bild des Spielers — bis in die Tiefe? Der Befund des Kopfs 2 (leser-mensch-1, 1.12.): im Bild des Zugs standen die 18 Leiber
-// der Nah-Wahl, dahinter zeichnete der Satz der Gestalt nichts, und der Leser zählte 1 213 im Zug. Die Referenz (Shibuya,
-// cloud-post/leser-mensch-1-bild/) zeigt die Menge als geschlossene Wand bis in die Tiefe — diese Linse nennt die Lücke beim Namen.
+// der Nah-Wahl, dahinter zeichnete der Satz der Gestalt nichts, und der Leser zählte 1 213 im Zug. Die Referenz (Rose Parade 2013,
+// cloud-post/leser-mensch-1-bild/) zeigt die Kapelle in Reihen bis in die Tiefe, von oben und der Seite — diese Linse nennt die Lücke beim Namen.
 //
 // Der Gang: die Werkbank am Messort stadt-voll, der Tag der Prozesse auf den Fest-Tag des Gesetzes (menge-core `ZUG.festTag`), die
-// Uhr in den Marsch (17,3 Uhr, über die Gegen-Stunde: jeder kommt an), 3 Spiel-s im Takt des Spiels. Die Kamera steht 5 m vor der
-// Spitze auf der Route (Augenhöhe 1,7 m) und blickt 25 m die Route zurück: das Bild MIT dem Zug. Dann derselbe Tag + 1 (kein
-// Fest, kein Zug), dieselbe Uhr, dieselbe Kamera: das Bild OHNE ihn. Je Gerufenem im Blickfeld (≤ `TIEF_M`, im Bild) die Box
-// seines Leibs (Fuß bis Kopf, `BREIT_M` breit) — er steht im Bild, wenn in ihr ≥ `PIXEL_ANTEIL` der Pixel sich zwischen MIT und
-// OHNE um > `PIXEL_DIFF` ändern. Geurteilt je Band: nah (≤ `NAH_M`, die Nah-Wahl der Leiber) und tief (`NAH_M`–`TIEF_M`, der Satz
-// der Gestalt) — je ≥ `SOLL` der Gerufenen sichtbar, tief mindestens `TIEF_MIN` im Blickfeld. ROT beim Namen des Bands.
+// Uhr in den Marsch (17,3 Uhr, über die Gegen-Stunde: jeder kommt an), 3 Spiel-s im Takt des Spiels. Die Kamera blickt von OBEN
+// auf die Mitte der Leiber der ersten `SPITZE_M` des Zugs (ihre Fußpunkte, nie die Route — sie biegt), `HOCH_M` über dem Boden und
+// `SEITE_M` zur Sonne hin: die Sonne steht hinter der Kamera, und keine Reihe deckt die nächste (auf Augenhöhe vor der Spitze
+// verdeckten die ersten Reihen die Tiefe, und der Blick lief ins Gegenlicht: Radeon 3d7ea013 tief 0 von 147). Der Spieler steht
+// unsichtbar in der Mitte (die Nah-Wahl liegt im Bild). Das Bild MIT dem Zug; dann derselbe Tag + 1 (kein Fest, kein Zug), dieselbe
+// Uhr, dieselbe Kamera: das Bild OHNE ihn. Je Gerufenem im Blickfeld (≤ `TIEF_M` von der Kamera, im Bild) die Box seines Leibs (Fuß
+// bis Kopf, `BREIT_M` breit) — er steht im Bild, wenn in ihr ≥ `PIXEL_ANTEIL` der Pixel sich zwischen MIT und OHNE um > `PIXEL_DIFF`
+// ändern. Geurteilt je Band nach der Wahl des Leibs selbst (`b.nah`): nah (die Nah-Wahl) und tief (der Satz der Gestalt) — je
+// ≥ `SOLL` sichtbar, tief mindestens `TIEF_MIN` im Blickfeld. ROT beim Namen des Bands.
 //
 //   node scripts/diag-zug-bild.cjs [--port 4597] [--selbsttest]      Bilder: artifacts/zug-bild/zug-{mit,ohne}.png
 "use strict";
@@ -24,8 +27,10 @@ const PORT = Number(argOpt("--port", process.env.ZUG_BILD_PORT || 4597));
 const W = 960;
 const H = 540;
 // die Maße der Linse (keine Gesetze der Welt): die Bänder des Blicks und die Schwellen des Pixel-Vergleichs
-const NAH_M = 8; // die Nah-Wahl der Leiber (koerper BW.nahM 8 m) — dahinter zeichnet der Satz der Gestalt
-const TIEF_M = 40; // die Tiefe des Blicks längs der Gasse
+const TIEF_M = 40; // die Weite des Blicks von der Kamera
+const SPITZE_M = 30; // die ersten Meter des Zugs, auf deren Mitte die Kamera blickt
+const HOCH_M = 18; // die Kamera über dem Boden der Mitte (über die Traufen der Gasse)
+const SEITE_M = 14; // die Kamera zur Sonne hin versetzt (waagrecht)
 const BREIT_M = 0.5; // die Breite der Box je Leib (Schulter 0,46–0,61 m, Fruin 1971)
 const PIXEL_DIFF = 24; // Summe |ΔR|+|ΔG|+|ΔB| über der Körnung des Bilds
 const PIXEL_ANTEIL = 0.15; // so viel der Box ändert sich, wenn der Leib in ihr steht
@@ -35,21 +40,22 @@ const UHR_H = 17.3;
 const SOLL = 0.8; // der Anteil der Gerufenen je Band, der im Bild steht
 const TIEF_MIN = 20; // so viele Gerufene muss die Tiefe zeigen, sonst verfehlt die Pose den Zug
 
-// DAS URTEIL (rein, im Selbsttest geprüft): glieder [{ d, sicht }] (d Abstand zur Kamera, sicht der geänderte Anteil der Box)
+// DAS URTEIL (rein, im Selbsttest geprüft): glieder [{ d, nah, sicht }] (d Abstand zur Kamera, nah die Wahl des Leibs, sicht der
+// geänderte Anteil der Box)
 function urteil(o) {
     if (!o || o.fehler) return { gruen: false, zeile: "ROT kein Zug im Bild — " + ((o && o.fehler) || "ohne Antwort") };
-    const band = (a, b) => {
-        const g = o.glieder.filter((x) => x.d > a && x.d <= b);
+    const band = (nah) => {
+        const g = o.glieder.filter((x) => !!x.nah === nah);
         const s = g.filter((x) => x.sicht >= PIXEL_ANTEIL).length;
         return { n: g.length, s, anteil: g.length ? +(s / g.length).toFixed(3) : 0 };
     };
-    const nah = band(0, NAH_M);
-    const tief = band(NAH_M, TIEF_M);
+    const nah = band(true);
+    const tief = band(false);
     const rot = [];
-    if (tief.n < TIEF_MIN) rot.push(`die Pose verfehlt den Zug: ${tief.n} Gerufene in ${NAH_M}–${TIEF_M} m im Blickfeld (Soll ≥ ${TIEF_MIN})`);
-    if (nah.n && nah.anteil < SOLL) rot.push(`nah (≤ ${NAH_M} m, die Leiber der Nah-Wahl): ${nah.s} von ${nah.n} im Bild (${nah.anteil}, Soll ≥ ${SOLL})`);
+    if (tief.n < TIEF_MIN) rot.push(`die Pose verfehlt den Zug: ${tief.n} Gerufene des Satzes im Blickfeld (Soll ≥ ${TIEF_MIN})`);
+    if (nah.n && nah.anteil < SOLL) rot.push(`nah (die Leiber der Nah-Wahl): ${nah.s} von ${nah.n} im Bild (${nah.anteil}, Soll ≥ ${SOLL})`);
     if (tief.n >= TIEF_MIN && tief.anteil < SOLL)
-        rot.push(`tief (${NAH_M}–${TIEF_M} m, der Satz der Gestalt): ${tief.s} von ${tief.n} im Bild (${tief.anteil}, Soll ≥ ${SOLL}) — die Menge hinter den ersten Reihen fehlt im Bild`); // prettier-ignore
+        rot.push(`tief (der Satz der Gestalt): ${tief.s} von ${tief.n} im Bild (${tief.anteil}, Soll ≥ ${SOLL}) — die Menge hinter den ersten Reihen fehlt im Bild`); // prettier-ignore
     const zahl = `nah ${nah.s}/${nah.n} · tief ${tief.s}/${tief.n} (Anteil ${tief.anteil})`;
     return { gruen: !rot.length, nah, tief, zeile: rot.length ? "ROT " + rot.join(" · ") + " — " + zahl : "GRÜN der Zug steht im Bild bis in die Tiefe — " + zahl };
 }
@@ -71,15 +77,15 @@ function sichtAnteil(A, B, box) {
 function selbsttest() {
     const f = [];
     const glieder = (nahN, nahS, tiefN, tiefS) => [
-        ...Array.from({ length: nahN }, (_, i) => ({ d: 4, sicht: i < nahS ? 0.6 : 0.02 })),
-        ...Array.from({ length: tiefN }, (_, i) => ({ d: 20, sicht: i < tiefS ? 0.4 : 0.01 })),
+        ...Array.from({ length: nahN }, (_, i) => ({ d: 22, nah: true, sicht: i < nahS ? 0.6 : 0.02 })),
+        ...Array.from({ length: tiefN }, (_, i) => ({ d: 26, nah: false, sicht: i < tiefS ? 0.4 : 0.01 })),
     ];
     const fall = (name, o, gruen, re) => {
         const u = urteil(o);
         if (u.gruen !== gruen || (re && !re.test(u.zeile))) f.push(`${name}: ${u.zeile}`);
     };
     fall("der Zug bis in die Tiefe", { glieder: glieder(18, 18, 120, 110) }, true);
-    fall("der Befund des Kopfs 2 (18 Leiber nah, dahinter nichts)", { glieder: glieder(18, 18, 120, 0) }, false, /tief \(8–40 m, der Satz der Gestalt\): 0 von 120/);
+    fall("der Befund des Kopfs 2 (18 Leiber nah, dahinter nichts)", { glieder: glieder(18, 18, 120, 0) }, false, /tief \(der Satz der Gestalt\): 0 von 120/);
     fall("die Nah-Wahl zeichnet nicht", { glieder: glieder(18, 2, 120, 110) }, false, /nah .*2 von 18/);
     fall("die Pose verfehlt den Zug", { glieder: glieder(3, 3, 5, 5) }, false, /verfehlt den Zug/);
     fall("die Welt trägt keinen Zug (main ohne menge-core)", { fehler: "die Welt trägt keinen Zug" }, false, /kein Zug im Bild/);
@@ -116,19 +122,15 @@ const Z = S.zug, z = r._zugZensus(S);
 let P = ${JSON.stringify(pose || null)};
 if (!P) {
     if (!z || !z.gilt) return { fehler: "kein Zug am Fest-Tag (" + ((z && z.ohne) || "ohne Zensus") + ")" };
-    const R = Z.route, ss = [0];
-    for (let i = 1; i < R.length; i++) ss.push(ss[i - 1] + Math.hypot(R[i].x - R[i - 1].x, R[i].z - R[i - 1].z));
-    const bei = (q) => {
-        q = Math.max(0, Math.min(ss[ss.length - 1], q));
-        let i = 1;
-        while (i < R.length - 1 && ss[i] < q) i++;
-        const k = (q - ss[i - 1]) / (ss[i] - ss[i - 1] || 1);
-        return [R[i - 1].x + (R[i].x - R[i - 1].x) * k, R[i - 1].z + (R[i].z - R[i - 1].z) * k];
-    };
-    const [c, l, h] = [bei(Z.sKopf + 5), bei(Z.sKopf - 25), bei(Z.sKopf + 8)];
-    P = { px: c[0], py: r._voxelSurfaceY(c[0], c[1]) + 1.7, pz: c[1], lx: l[0], ly: r._voxelSurfaceY(l[0], l[1]) + 1.2, lz: l[1], hx: h[0], hz: h[1] };
+    // die Mitte der Leiber an der Spitze (Fußpunkte; Reihe × Abstand der Reihen ≤ SPITZE_M)
+    const spitze = Z.zug.filter((b) => b.leib && !b.drinnen && b.zug && b.zug.reihe * z.reiheM <= ${SPITZE_M});
+    if (spitze.length < ${TIEF_MIN}) return { fehler: "die Spitze des Zugs trägt " + spitze.length + " Leiber (Soll ≥ ${TIEF_MIN})" };
+    const cx = spitze.reduce((a, b) => a + b.leib.position.x, 0) / spitze.length, cz = spitze.reduce((a, b) => a + b.leib.position.z, 0) / spitze.length;
+    const sd = r._sonnenRichtung(), sh = Math.hypot(sd.x, sd.z) || 1, cy = r._voxelSurfaceY(cx, cz);
+    const px = cx + (sd.x / sh) * ${SEITE_M}, pz = cz + (sd.z / sh) * ${SEITE_M};
+    P = { px, py: Math.max(cy + ${HOCH_M}, r._voxelSurfaceY(px, pz) + 3), pz, lx: cx, ly: cy + 1, lz: cz, hx: cx, hz: cz };
 }
-// der Spieler 3 m hinter der Kamera (die Werkbank stellt den Ring an ihm, er steht nicht im Bild)
+// der Spieler in der Mitte (die Werkbank stellt den Ring an ihm; bild ohne --spieler blendet ihn aus)
 s.playerMesh.position.set(P.hx, r._voxelSurfaceY(P.hx, P.hz) + 1.8, P.hz);
 const cam = new THREE.PerspectiveCamera(s.camera.fov, ${W} / ${H}, s.camera.near, s.camera.far);
 cam.position.set(P.px, P.py, P.pz);
@@ -138,7 +140,7 @@ const glieder = [];
 if (Z && Z.zug) for (const b of Z.zug) {
     const g = b.leib;
     if (!g || b.drinnen) continue;
-    const d = Math.hypot(g.position.x - P.px, g.position.z - P.pz);
+    const d = Math.hypot(g.position.x - P.px, g.position.y - P.py, g.position.z - P.pz);
     if (d > ${TIEF_M}) continue;
     const fy = r._voxelSurfaceY(g.position.x, g.position.z);
     const f = new THREE.Vector3(g.position.x, fy, g.position.z).project(cam), k = new THREE.Vector3(g.position.x, fy + 1.7, g.position.z).project(cam);
