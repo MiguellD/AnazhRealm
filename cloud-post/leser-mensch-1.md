@@ -100,4 +100,15 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     statt einer Meter-Grenze. Lokal (swiftshader) bricht `werkbank umstellen --ort stadt-voll` heute zweimal gleich an
     `weltStehtNach` (scripts/lib/welt-boot.cjs:1560) vor der Szene — die Pose prüft der Probe-Ruf auf der GPU, die in
     ee6f3ed0 und 3d7ea013 die Szene trug.
+  - Probe b2c863e5 (Radeon, 352 s): das BILD zeigt den Zug von oben — eine geschlossene Säule in Reihen quer über die Wiese,
+    am Tag danach dieselbe Pose leer (51 254 geänderte Pixel, die Säule um 610/376 px). Die Linse urteilte ROT tief 10 von 128,
+    nah 0 von 0: ihre Boxen lagen neben der Säule — die Kamera zielte mit der Bildmitte 480/270 auf die Mitte der Leiber, die die
+    Linse VOR dem Schuss las; die Bühne des Bilds taktet, bis die Welt steht, und der Zug marschiert in diesen Takten. Schnitt
+    (bec758c): die Boxen kommen NACH dem Schuss, und die Linse druckt die Mitte der Boxen gegen die Mitte der geänderten Pixel
+    (der Täter beim Namen, wenn sie wieder auseinanderliegen). CI b2c863e5 ROT an der Zitat-Wand (zwei Datei-Namen des Zweigs
+    `punkte-maschine` ohne Pfad) — geheilt, gate:betriebsgesetz lokal GRÜN.
+  - OFFEN beim Namen: die Linse läuft in dieser Wolke nicht in node — `werkbank umstellen --ort stadt-voll` hängt unter
+    swiftshader (WebGPU: „DIE WELT HÄNGT: das erste Weltbild fehlt“ nach 16 648 Takten; WebGL2-Rückfall: umstellen über 900 s).
+    Die Regel 19:48 (kein `gate:` im WIP, Linsen lokal) und `bild:<ort>` (ohne Fest-Tag, ohne Zug) lassen ihr Urteil darum erst
+    im Probe-Ruf des Vorprüf-Kopfs zu. Bitte an den Koordinator: EIN `gate:zug-bild` im WIP, oder der Kopf 3 mit ihr im Ruf.
 - Karte 2 gebucht 176 von 1 718 · Status ZWISCHENSTAND.
