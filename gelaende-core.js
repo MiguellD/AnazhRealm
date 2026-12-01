@@ -3146,7 +3146,26 @@
     // gezeichnete Boden fällt in ihr (`erdbauSchnitt`); keller [x0, x1, z0, z1, y0, y1] (y über y) ist hohl (`erdbauHohl`);
     // ex/ez = die Reichweite des Grunds um die Mitte (der Wirt räumt danach seine Caches).
     const GRUND_ZAHL = ["cx", "cz", "phi", "ex", "ez", "saum", "y"];
-    // Die NORMALFORM des Erdbaus: roh = die Splat-Liste (der Wirt fügt die Pläne seiner Orte in ihrer Reihenfolge an) →
+    // DIE FOLGE DER ORTE IM ERDBAU (mp-folge 3): wo zwei Flächen sich decken, gilt die spätere (`erdbauY`: der letzte Splat mit
+    // d = 0) — die Folge der Orte ist darum Gesetz, nie Ankunft: zuerst die Orte des Gesetzes (der Genesis-Ort `genesis:`, die
+    // Orte des Ort-Gesetzes `ort:`), danach jeder Akt (das gesetzte Haus `haus:`, der Boden-Umzug `alt:`, jede Probe) — der Akt
+    // liegt auf der Funktion —, je Rang nach dem Schlüssel; in einem Ort bleibt die Folge seines Plans. Bis mp-folge 3 galt die
+    // Folge des Legens (`Object.keys` der Orte): der Stand trägt das Haus, das Ort-Gesetz legt seine Orte nach dem Laden neu —
+    // auf B lag nach dem Reload das Haus VOR dem Ort, auf A dahinter. Leser: der Wirt (`_erdbauReihe`: die Reihe der Splats für
+    // diese Normalform, die Stellen jedes Falls und jedes neuen Orts im Faden).
+    const ERDBAU_RANG = new Map([
+        ["genesis", 0],
+        ["ort", 1],
+    ]);
+    function erdbauRang(key) {
+        const i = key.indexOf(":");
+        const r = ERDBAU_RANG.get(i < 0 ? key : key.slice(0, i));
+        return r === undefined ? 2 : r;
+    }
+    function erdbauFolge(a, b) {
+        return erdbauRang(a) - erdbauRang(b) || (a < b ? -1 : a > b ? 1 : 0);
+    }
+    // Die NORMALFORM des Erdbaus: roh = die Splat-Liste (der Wirt reiht die Pläne seiner Orte nach `erdbauFolge`) →
     // { n, splats, zellen } mit einem Raster der Kante `zelleM` (je Zelle die Splats, deren Reichweite sie berührt). Fail-
     // closed: eine fremde Art oder eine fehlende Zahl wirft. Leer → null (der Term ruht).
     function erdbauNormal(roh) {
@@ -10538,6 +10557,7 @@
         hoehe: hoehe,
         ERDBAU: ERDBAU,
         erdbauNormal: erdbauNormal,
+        erdbauFolge: erdbauFolge,
         erdbauY: erdbauY,
         erdbauFlaeche: erdbauFlaeche,
         erdbauWand: erdbauWand,
