@@ -394,7 +394,7 @@ function urteilBau2(R) {
 // Land-Komponente am Land (512×256) am versammelten Schlüsselbild nächst t = 0.
 const ZEITEN = [0, -50, -100, -200, 50];
 function ortGesetz() { // das Ort-Gesetz ist die EINE Tafel des Gelände-Kerns (Export `ortGesetz()`): der Richter liest sie wie der Faden des Spiels, kein Nachbau
-  require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore;
+  require(path.join(__dirname, '..', 'krater-core.js')); require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore;
   if (!G || typeof G.ortGesetz !== 'function') throw new Error('gelaende-core: der Export ortGesetz fehlt');
   return G.ortGesetz();
 }
@@ -634,7 +634,7 @@ function urteilOrt(saaten) { const og = ortGesetz(), U = [], zeile = (name, ok, 
 // Ort-Saaten (gelaende-core `ortSaatWahl`) — und das Urteil des Makro-Gesetzes an der Ankunft (`ortLandung`). Küste: |Abstand zur Küste|
 // < 100 km. Daneben die erste Saat allein (die Reihe von vor w28-reise-ort) als Lesewert.
 function landungZeile(zeile) {
-  require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore, RN = require(path.join(__dirname, '..', 'vendor', 'simplex-noise.js'));
+  require(path.join(__dirname, '..', 'krater-core.js')); require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore, RN = require(path.join(__dirname, '..', 'vendor', 'simplex-noise.js'));
   const SN = RN.SimplexNoise || RN.default || RN, samen = 'anazh-realm-seed', og = G.ortGesetz(), S = P.planetScheibe(P.planetPlan(samen, P.PLANET_ERDE), 0), RAD = Math.PI / 180, k = P.planetHash('landung|' + samen), heim = G.erbgutNormal(undefined);
   let n = 0, ja = 0, erste = 0, kN = 0, kJa = 0, kmax = 0;
   for (let i = 0; n < 400 && i < 20000; i++) {
@@ -1829,7 +1829,7 @@ function saatWelle1(Q, samen) { // c3 über 40 000 Adressen, c6 über das Gitter
 }
 const JZ_SAMEN = ['anazh-realm-seed', 'erde-01', '7', '42'], JZ_PLAENE = new Map();
 function jahreszeit(Q, og, ortVon) { // ortVon (Selbsttest): der gepflanzte Täter an der Stelle von planetOrt
-  require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore, RAD = Math.PI / 180, a = ns(), p = {};
+  require(path.join(__dirname, '..', 'krater-core.js')); require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore, RAD = Math.PI / 180, a = ns(), p = {};
   const F = { land: 0, inv: [], schnee: [], bruch: [], spanneMin: Infinity };
   for (const s of JZ_SAMEN) {
     const key = Q.VERSION + '|' + s; if (!JZ_PLAENE.has(key)) JZ_PLAENE.set(key, Q.planetPlan(s, Q.PLANET_ERDE));   // der Plan des Spiels (voxel-worker `planetPlanVon`)

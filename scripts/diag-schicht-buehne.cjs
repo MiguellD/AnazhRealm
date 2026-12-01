@@ -10,7 +10,7 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 require(path.join(root, "samen-core.js"));
 require(path.join(root, "planet-core.js"));
-require(path.join(root, "gelaende-core.js"));
+require(path.join(root, "krater-core.js")); require(path.join(root, "gelaende-core.js"));
 require(path.join(root, "tetrapoda-core.js"));
 require(path.join(root, "schicht-core.js"));
 require(path.join(root, "worlds/schicht/schicht.js"));

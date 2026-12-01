@@ -1381,7 +1381,7 @@ function lmlRot(L) {
 }
 function lmlSelbsttest() {
     require("../phyto-core.js");
-    require("../gelaende-core.js");
+    require("../krater-core.js"); require("../gelaende-core.js");
     const W = globalThis.__phytoCore;
     const og = globalThis.__gelaendeCore.ortGesetz();
     const L = lmlMessung(lmlKern(null), W, og);

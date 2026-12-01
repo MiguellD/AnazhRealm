@@ -250,7 +250,7 @@ ok(`Skelett im Haupt-Thread: skelettDerGestalt wächst jede Baum- und Strauch-Ar
 // Wald-Nische (`forestNische`) über die Feuchte 0 … 1 und die Art der Streu (Stamm `_scatterSpeciesForCell` /
 // `_scatterSpeciesForLayer`, aus dem Stamm gezogen) über 4 096 Hashes × Feuchte × Lebendigkeit an der Heimat und an einem
 // warmen Ort — der Täter steht beim Namen.
-require("../gelaende-core.js");
+require("../krater-core.js"); require("../gelaende-core.js");
 const GC = globalThis.__gelaendeCore;
 const uferStamm = (mutiere) => {
     const t = stammLib.text(ROOT);

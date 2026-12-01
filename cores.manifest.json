@@ -65,7 +65,7 @@
     },
     {
         "id": "gelaende",
-        "scripts": ["gelaende-core.js"],
+        "scripts": ["krater-core.js", "gelaende-core.js"],
         "vertrag": "gelaende-core.js",
         "ns": "__gelaendeCore",
         "funktion": true
@@ -89,6 +89,13 @@
         "scripts": ["hoehlen-core.js"],
         "vertrag": "hoehlen-core.js",
         "ns": "__hoehlenCore",
+        "funktion": true
+    },
+    {
+        "id": "krater",
+        "scripts": ["krater-core.js"],
+        "vertrag": "krater-core.js",
+        "ns": "__kraterCore",
         "funktion": true
     }
 ]

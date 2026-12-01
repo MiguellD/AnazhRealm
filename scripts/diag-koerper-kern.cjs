@@ -26,7 +26,7 @@ const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
 require("../koerper-core.js");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
-require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
+require("../krater-core.js"); require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
 require("../fachwerk-core.js"); // die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)

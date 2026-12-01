@@ -1240,6 +1240,20 @@ Zufluss und Schleife: Knoten, Gänge, Länge, Quellen, Hallen). Rein; liest kein
 `gelaende-core.js`) und Faden (`FADEN_QUELLE.kerne` vor gelaende-core); ohne das Buch bricht die Dichte beim Namen. Die Prüfbühne
 worlds/hoehlen urteilt Länge, Verästelung (Horton/Strahler), Gefälle, Querschnitt und Schleifen (scripts/diag-hoehlen-buehne.cjs mit
 Selbsttest). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
+`krater-core.js` (`__kraterCore`) — DAS BUCH DER KRATER (Karte 2 planet.geologie.einschlag: der Einschlag ist ein Ereignis mit Größe
+und Alter, kein Rausch): `KRATER` (die kleinste Klasse 160 m, sechs Oktaven, Zelle 8 D_k, Wahrscheinlichkeit je Zelle, d/D 0,196 und
+Rand 0,036 D nach Pike 1977, Auswurf (r/R)^−3 nach McGetchin 1973 bis 3 R, Übergang 3,2 km nach Pike 1980, Exponent 0,301 der
+komplexen Tiefe, flacher Boden und Zentralberg, das Fenster des Abtrags), `kraterFeld` (die Saat-Zahl einer Welt), `kraterVon` (der
+Krater einer Zelle: Lage frei in der Zelle, Durchmesser in der Oktave, Alter, Tiefe und Rand nach dem Abtrag), `kraterProfil` (die
+Höhe im Abstand r: Parabel im Napf, komplex flacher Boden und Zentralberg, draußen der Auswurf; der Hang), `kraterAn` (die Höhe nach
+allen Einschlägen: je Klasse die höchstens 2 × 2 Zellen in Reichweite, der Napf räumt die Fläche aus — Bezug das Mittel der Fläche
+davor, je Krater einmal im Gedächtnis der Lage —, der Auswurf gleicht bis 3 R aus), `kraterStufe` (die Klassen, die ein Netz der
+Kante `fuss` nicht trägt) und `kraterImFenster` (die Krater, deren Reichweite ein Fenster berührt). Rein; liest keinen anderen Kern.
+Leser: die Höhe der Welt (gelaende-core `hoeheGrund` — EIN Anschluss; der Erdbau liegt darüber) in Main (Script-Zeile nach
+`hoehlen-core.js`), Boden-Faden (`FADEN_QUELLE.kerne` vor gelaende-core), Foundry-Faden (Manifest: Skript vor gelaende-core),
+Makro-Faden des Studios und Prüfbühnen; ohne das Buch bricht die Höhe beim Namen. Die Prüfbühne worlds/krater urteilt an der Höhe
+der Welt Tiefe/Durchmesser, Profil, Rand, Größen-Häufigkeit (Neukum & Ivanov 1994) und den komplexen Krater
+(scripts/diag-krater-buehne.cjs mit Selbsttest). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
 `leben-core.js` (`__lebenCore`) — DAS GESETZ DES LEBENS: die Konstanten `gesetz` (LEBEN_GESETZ: Erb-Achsen mit h² und sdP,
 Mutation, die Exponenten von Lebensdauer, Wachstum, Fasten und Wurf, die Breite der Nische, Geburts-Anteil, Reife, der Zeit-Anker Wolf), die Normale aus zwei
 Gleichverteilten `normal`, das Erbe nach dem Infinitesimal-Modell — der Gründer `gruender`, das Kind aus Mutter und Vater `kind`,
