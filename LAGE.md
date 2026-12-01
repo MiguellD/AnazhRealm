@@ -2,6 +2,19 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 17:16 — dritte Landung, 177 gebucht, Schloss-Hunger gefunden, zwei Karten
+
+- **main = abb95ad5953307d60c442740d59257d74d3b62dc** (V18.546.483, Bündel heil-22, Zug z842, 16:49). **Karte 2 gebucht 177 von 1 718** (wissen#1 an der GTX 1060, Akte da5d2dfb). Heute: 3 Landungen, 2 Buchungen. Abstand zum Soll 2.12. (270): 93.
+- **Ursache des Abstands in Zahlen:** die Kette Landung → Setzen → Akte stockt an den Geräten. Die Regel „Probe im WIP“ (15:52) füllte alle drei Geräte (≈ 12 Proben je Stunde × 15 min), und `gpu-schloss.sh` gibt CI-Proben unbedingten Vorrang (`gs_vorfahrt`: Runner.Worker lebt ODER hook.log „wartet auf Schloss“). Hand-Läufe für Buchungen verhungerten: Vor-Richter Exit 75 nach 2 721 s, GTX 1050 fünf Läufe seit 15:41 still, OMEN energie#2 ohne Urteil (Frist 1 200 s; dort zusätzlich eigene Nebenlast am ff161c95 durch altes grenze.sh — 17:13 beendet).
+- **Geändert:** (1) `alle.md` 17:07 — am WIP höchstens ZWEI Proben je Ruf, EIN Ruf je Stunde, voller Ruf erst am Vorprüf-Kopf. (2) Hunger-Regel am Schloss in Arbeit (Agent a632b3bc, Zweig punkte-maschine) — nach seinem Commit: Radeon-Bäume ziehen, SHA an OMEN und GTX 1050, DANN den Automaten mit Vor-Richter neu starten (`P/dirigent/ankunft.cjs` trägt `starteVorRichter` schon auf der Platte; der laufende Prozess bldxpq5ve fährt den Code von 15:48). (3) OMEN bucht nur noch: stoffstrom#1 → energie#2 → seuche#2-Nachwache → stadt-groesse-1.
+- **Karten (Vorschlag, er startet):** task_6d283410 **rollen-menge-2** (Nachfolge; rollen-menge-1 still seit 13:25, Kopf 2 2f40f8cf fünf Rot — Brief `cloud-post/rollen-menge-2.md`), task_b3005435 **himmel-buch-1** (`wolken-core.js`, zuerst sternhimmel#2 + gezeiten#2 — Brief `cloud-post/himmel-buch-1.md`), task_104ee945 markt-buch-1 (wartet). Zurückgehalten, Briefe liegen bereit: klang-buch-1 (`P/post/kb-kopf.md`), feuer-buch-1 (`fb-kopf.md`), saaten-sitzung-2 (Bahn still seit 13:25) — erst wenn die Kette fließt (Wochen-Budget ≈ 2,7 % je Stunde). Brief-Bauer: `node P/post/bau.cjs <bahn> <kopf-datei> "<probe-ruf>"`.
+- **Köpfe:** gelaende-kern-1 K6 9d37fa51 Versuch 2 (20 grün, 1 läuft; Rot war Kreatur-Linse `tagesbudget`) · zeit-sprung-1 K3 35b948a8 in Batterie (bucht technik#2; GitHub-Schlange ≈ 30 min) · leser-mensch-1 K2 Konflikt gegen main → Kopf 3 bestellt · landmarken-9 K17 rot (eigen, Place-Policy „gestalt.testahorn“) · batterie-nach-diff ee325efa dreimal rot an `gate:haus-welt` W10 haus_renaissance@125° (Winkel kommt aus rotationY, kein Würfel; dieselbe Zeile an rollen-menge-1 K2 — rollen-menge-2 fährt das Tor zuerst am blanken main) · Nachwache-Batterie am main abb95ad5 steht noch an.
+- **Setzer-Schlange (Agent a6214c69):** flaeche#3 · archiv#4/#5 (Lücke archiv#3 zuerst, ROT „Deckel 25 s“) · kollektiv#3 · saaten kosmos + zusammenspiel · zweite-gegenstelle · nach Landung zeit-sprung technik S2/S5, spanne S2.
+- **Referenz:** Grok Bereich 13 Einschlagkrater gebrückt (aed6a4fa, 24 Bilder, `referenz/bogen/einschlag-krater.jpg`), an gelaende-kern-1 Kopf 7 gereicht.
+- **Lehre:** eine Probe-Regel braucht ein Budget, weil CI-Proben das Geräte-Schloss mit Vorrang halten — sonst misst das Gerät Nebenlast statt Buchungen.
+
+Karte 2 gebucht 177 von 1 718 — ZWISCHENSTAND.
+
 ## KONTO 23 · NACHTRAG 1.12. 16:32 — Vor-Richter im Automaten, zweite Landung, heil-22 gestempelt
 
 **Stand in Zahlen:** Karte 2 gebucht 176 von 1 718 (Kopfzeile des Lesers 16:14, am main 3b5b53e0) · heute gebucht 1 · Soll 2.12. = 270, Abstand 94. Ursache: zwei Landungen bis 16:30 (kuesten-kontrast, leser-rest-1); Buchungen entstehen nur über Landung → gesetzte Station → OMEN-Akte. Was ich daran geändert habe, steht unten.
