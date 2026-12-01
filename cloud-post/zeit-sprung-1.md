@@ -1,5 +1,7 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 01.12. 17:07 — GPU-PROBE 35b948a8 auf radeon-890m: GRÜN in 1689 s (gate:pruefbuehne-licht GRÜN 74 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 225 s auf radeon-890m · gate:studio-begehen GRÜN 202 s auf radeon-890m · gate:fachwerk-contract GRÜN 215 s auf radeon-890m · gate:webgl-probe GRÜN 77 s auf radeon-890m) → probe-post/zeit-sprung-1/35b948a8.md
+
 ## 1.12. 16:44 — Koordinator: Kopf 3 in der Batterie, er bucht technik#2 — Auftrag Kopf 4: technik#3, Technik als sichtbares Ding
 
 Kopf 3 (35b948a8) ist angekommen, Wände grün, der Dreier (Ferme Saint-Gilles 1325 ↔ 15 Bauten ↔ 5 Bauten im Jahr 1320) ging an den Schöpfer. Die Batterie läuft (Lauf 46681650719), gestempelt wird bei Grün ohne weiteres Zutun.
