@@ -138,6 +138,21 @@ Grün: format:check · daten-contract · nervensystem-labs · knick-euler · pfl
 nervensystem · kopplung · weg-boden · gelaende-studio · diag-regler-wirkt Teil 1 · werkstatt-weg · welt-boot · schatten-werfer.
 Die Batterie am Kopf (Lauf 46642270662, Automat 14:59 „angenommen“) urteilt selbst; die zwei Dateien der Tafel liegen nicht im Baum.
 
+## eigengesetz#1 — das Fallgesetz im Bild (WIP, 14:25 UTC)
+
+- Leser `fallAusBild` (scripts/lib/licht-linsen.cjs, `window.__fallAusBild`): die freie Kiste (bau-vorlagen `kiste`, der EINE Löser
+  `_freiSchritt`) fällt aus 18 m unter der Schwere der Welt (`state.gravity`), geworfen mit vz quer zum Blick; Kamera 30 m daneben
+  waagrecht (fov 40°). Je Bild der Ort AUS DEM BILD: Unterschied zum leeren Bild, das der Spur nächste zusammenhängende Teil (der
+  Schatten der Kiste ist ein eigenes Teil — Täter des ersten Versuchs, Bild-Schwerpunkt 2,5 m daneben), Schwerpunkt in Metern;
+  Ausgleich y = a + b t + c t² → g. Urteil `fallUrteil` (±5 % am Gesetz, weg von der Erde), Selbsttest LAUB-LICHT 88 → 95
+  (Mutanten: das Bild folgt der Erde unter Mars-Schwere → ROT +164 %, die Welt mit Erd-Schwere → ROT „kein eigenes Gesetz“, ohne Kiste → blind ROT).
+- GL-Welt (Werkbank, Anlauf): Mars −3,71 → im Bild 3,682 m/s² (−0,75 %, Erde −62,5 %); Mond −1,62 → 1,563 (−3,52 %, Erde −84,1 %).
+  Der Löser selbst bleibt unter dem Gesetz (Mond: Ort des Lösers 1,585 m/s², die Luft bremst) — das Bild folgt dem Löser auf 1,4 %.
+- Stations-Kandidat `cloud-post/leser-rest-1-station/kandidat-kosmos.diff` (gegen punkte-maschine 0f47d14c, k2-kosmos.js Blob d8ee94b1):
+  S1 bis 20 Versuche, Fall und Wurf im Wechsel, unter der Schwere jeder fremden Welt (`ULTIVERSUM.ferne` −3,71), `gesetz_abw_pct`.
+- Offen beim Namen: das Pendel (kein Pendel-Körper — der Löser trägt kein Gelenk): 2 von 3 Versuchs-Arten; die Reise in die fremde Welt
+  selbst (der Versuch setzt die Schwere der Welt über denselben Schreiber `state.gravity`, nicht über das Welt-Tor).
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).

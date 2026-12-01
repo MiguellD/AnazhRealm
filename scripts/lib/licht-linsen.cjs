@@ -1258,6 +1258,181 @@ function tlqSelbsttest() {
         [String(tlqUrteil(raum(0.0365)).abwPct), "1.4"],
     ];
 }
+// DAS FALLGESETZ IM BILD (planet.kosmos.eigengesetz#1, leser-rest-1): ein Versuch des Spielers — die freie Kiste (bau-vorlagen
+// `kiste`, der EINE Löser `_freiSchritt`) fällt aus 18 m Höhe unter der Schwere der Welt (`state.gravity`, das Wort `gravity`),
+// mit `vz` geworfen quer zum Blick. Die Kamera steht 30 m daneben waagrecht (fov 40°, die Bild-Ebene durch den Abwurf-Ort: 1 px =
+// 2 · tan 20° · 30 m ÷ N). Je Bild der Ort aus dem BILD, nie aus dem Zustand: der Unterschied zum leeren Bild (die Kiste unter dem
+// Grund), seine zusammenhängenden Teile, das der Spur nächste (der Schatten der Kiste ist ein eigenes Teil) — dessen Schwerpunkt
+// in Metern. Der Ausgleich y = a + b t + c t² gibt g = 2 c, z = a + v t das Tempo des Wurfs. `yZ` (der Ort des Lösers) reist nur zur
+// Auskunft mit. Danach die Schwere und die Kamera wie vorher, die Kiste fort.
+function fallAusBild(o = {}) {
+    return (async () => {
+        const r = window.anazhRealm;
+        const st = r.state;
+        const { renderer: rend, camera: cam } = st;
+        const G = o.g;
+        const VZ = o.vz || 0;
+        const [N, fov, d, dt, bilder, h0, hc] = [o.n || 256, 40, 30, 1 / 60, o.bilder || 8, 18, 9];
+        const tn = Math.tan((fov * Math.PI) / 360);
+        // die Bilder auf 90 % der Fallzeit bis 1 m über dem Grund verteilt
+        const je = Math.max(2, Math.round((0.9 * Math.sqrt((2 * (h0 - 1)) / Math.abs(G))) / (bilder - 1) / dt));
+        rend.setAnimationLoop(null);
+        const pl = st.player && st.player.mesh ? st.player.mesh.position : cam.position;
+        const [px, py, pz] = [pl.x, pl.y, pl.z];
+        const [p0, q0, f0, a0, g0] = [cam.position.clone(), cam.quaternion.clone(), cam.fov, cam.aspect, st.gravity];
+        const gl = !!(rend.backend && rend.backend.isWebGLBackend);
+        const punkte = [];
+        let entry = null;
+        try {
+            for (const e of [...(r._freiImTakt || [])]) r.removeArchitecture(e, { still: true });
+            cam.position.set(px - d, py + hc, pz);
+            [cam.fov, cam.aspect] = [fov, 1];
+            cam.updateProjectionMatrix();
+            cam.lookAt(px, py + hc, pz);
+            cam.updateMatrixWorld(true);
+            entry = r.spawnArchitecture("kiste", { x: px, y: py + h0, z: pz }, {});
+            const K = entry && entry._frei;
+            if (!K) return { fehler: "keine freie Kiste (bau-vorlagen `kiste` ohne `_frei`)", g: G };
+            K.p[1] = py - 60;
+            K.v.fill(0);
+            r._freiLage(K);
+            r._freiZeigen(K);
+            await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" });
+            const leer = (await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" })).u8.slice();
+            st.gravity = G;
+            K.p[1] = py + h0;
+            K.v.fill(0);
+            K.v[2] = VZ;
+            K.w.fill(0);
+            K.schlaf = false;
+            r._freiLage(K);
+            r._freiZeigen(K);
+            let spur = [0, (h0 - hc) / (tn * d)]; // der Ort der Hand im Bild
+            for (let b = 0; b < bilder; b++) {
+                const u8 = (await window.__ausgabeAufnahme(N, N, 1, { satz: "messung" })).u8;
+                const w = new Float32Array(N * N);
+                for (let y = 0; y < N; y++)
+                    for (let x = 0; x < N; x++) {
+                        const j = (y * N + x) * 4;
+                        const dd = Math.abs(u8[j] - leer[j]) + Math.abs(u8[j + 1] - leer[j + 1]) + Math.abs(u8[j + 2] - leer[j + 2]);
+                        // die GL-Lesung liefert die Zeilen von unten
+                        if (dd >= 24) w[(gl ? N - 1 - y : y) * N + x] = dd;
+                    }
+                const gesehen = new Uint8Array(N * N);
+                let best = null;
+                let teile = 0;
+                for (let i = 0; i < N * N; i++)
+                    if (w[i] && !gesehen[i]) {
+                        const q = [i];
+                        gesehen[i] = 1;
+                        let [sw, sx, sy, n] = [0, 0, 0, 0];
+                        while (q.length) {
+                            const c = q.pop();
+                            const [cx, cy] = [c % N, (c / N) | 0];
+                            sw += w[c];
+                            sx += w[c] * (cx + 0.5);
+                            sy += w[c] * (cy + 0.5);
+                            n++;
+                            for (let oy = -1; oy <= 1; oy++)
+                                for (let ox = -1; ox <= 1; ox++) {
+                                    const [nx, ny] = [cx + ox, cy + oy];
+                                    const k = ny * N + nx;
+                                    if (nx >= 0 && ny >= 0 && nx < N && ny < N && w[k] && !gesehen[k]) {
+                                        gesehen[k] = 1;
+                                        q.push(k);
+                                    }
+                                }
+                        }
+                        teile++;
+                        const t = { n, x: (sx / sw / N) * 2 - 1, y: 1 - (sy / sw / N) * 2 };
+                        t.ab = Math.hypot(t.x - spur[0], t.y - spur[1]);
+                        if (n >= 4 && (!best || t.ab < best.ab)) best = t;
+                    }
+                if (best) spur = [best.x, best.y];
+                punkte.push({
+                    t: b * je * dt,
+                    px: best ? best.n : 0,
+                    teile,
+                    y: best ? py + hc + best.y * tn * d : NaN,
+                    z: best ? pz - best.x * tn * d : NaN, // die Kamera blickt +x: Bild-x nach rechts ist −z
+                    yZ: K.p[1],
+                });
+                for (let k = 0; k < je; k++) r._freiSchritt(dt);
+            }
+        } finally {
+            st.gravity = g0;
+            if (entry) r.removeArchitecture(entry, { still: true });
+            cam.position.copy(p0);
+            cam.quaternion.copy(q0);
+            [cam.fov, cam.aspect] = [f0, a0];
+            cam.updateProjectionMatrix();
+            cam.updateMatrixWorld(true);
+        }
+        return { g: G, vz: VZ, punkte };
+    })();
+}
+// der Ausgleich nach kleinsten Quadraten y = a + b t + c t² (rein; Cramer über die Normalgleichungen)
+function fallAusgleich(P, key) {
+    const S = [0, 0, 0, 0, 0];
+    const Y = [0, 0, 0];
+    for (const p of P) {
+        const [t, v] = [p.t, p[key]];
+        for (let i = 0; i < 5; i++) S[i] += t ** i;
+        for (let i = 0; i < 3; i++) Y[i] += t ** i * v;
+    }
+    const A = [0, 1, 2].map((i) => [S[i], S[i + 1], S[i + 2]]);
+    const det = (M) =>
+        M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) -
+        M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) +
+        M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+    const D = det(A);
+    return [0, 1, 2].map((c) => det(A.map((z, i) => z.map((u, j) => (j === c ? Y[i] : u)))) / D);
+}
+// Band (Brief leser-rest-1, Richter eigengesetz#1): die Messung folgt dem Gesetz der Welt ±5 % und weicht vom Erd-Gesetz ab (mehr als
+// das Band); das Erd-Gesetz 9,81 m/s² (WELT_GESETZ_ERDE.schwere). Wenigstens 5 Bilder mit der Kiste im Bild je Versuch.
+const FALL_SOLL = { abw: 0.05, erde: 9.81, bilder: 5 };
+function fallUrteil(versuche) {
+    if (!Array.isArray(versuche) || !versuche.length) return { urteil: "ROT", befunde: ["FALL blind: kein Versuch gemessen"], abwPct: NaN, zeilen: [] };
+    const befunde = [];
+    const zeilen = [];
+    let abw = 0;
+    for (const v of versuche) {
+        const P = (v.punkte || []).filter((p) => p.px > 0 && p.y === p.y);
+        const name = `g ${v.g} vz ${v.vz || 0}`;
+        if (v.fehler || P.length < FALL_SOLL.bilder) {
+            befunde.push(`FALL blind ${name}: ${v.fehler || `${P.length} Bilder mit der Kiste (Soll ≥ ${FALL_SOLL.bilder})`}`);
+            abw = NaN;
+            continue;
+        }
+        const gBild = -2 * fallAusgleich(P, "y")[2];
+        const soll = Math.abs(v.g);
+        const a = gBild / soll - 1;
+        const erde = gBild / FALL_SOLL.erde - 1;
+        if (!(Math.abs(a) <= Math.abs(abw))) abw = a;
+        zeilen.push(`${name}: im Bild ${gBild.toFixed(3)} m/s² gegen das Gesetz ${soll} (${a >= 0 ? "+" : ""}${(a * 100).toFixed(2)} %; Erde ${(erde * 100).toFixed(1)} %)`);
+        if (!(Math.abs(a) <= FALL_SOLL.abw)) befunde.push(`FALL ${zeilen[zeilen.length - 1]} — außerhalb ±${FALL_SOLL.abw * 100} %`);
+        else if (!(Math.abs(erde) > FALL_SOLL.abw)) befunde.push(`FALL ${name}: das Bild folgt der Erde (${gBild.toFixed(3)} m/s²) — kein eigenes Gesetz`);
+    }
+    return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, abwPct: +(Math.abs(abw) * 100).toFixed(2), zeilen };
+}
+// der Selbsttest: ein Fall nach ½ g t² auf dem Gesetz GRÜN; das Bild, das der Erde folgt, während die Welt Mars-Schwere trägt (der
+// Leser, der das Gesetz nicht sieht) ROT beim Namen; die Welt mit Erd-Schwere ROT (kein eigenes Gesetz); ohne Kiste im Bild blind
+function fallSelbsttest() {
+    const versuch = (gWelt, gBild, vz = 0, px = 40) => ({
+        g: gWelt,
+        vz,
+        punkte: Array.from({ length: 8 }, (_, i) => ({ t: i * 0.25, px, y: 110 - 0.5 * gBild * (i * 0.25) ** 2, z: vz * i * 0.25 })),
+    });
+    return [
+        [fallUrteil([versuch(-3.71, 3.71), versuch(-1.62, 1.62, 2)]).urteil, "GRUEN"],
+        [String(fallUrteil([versuch(-3.71, 3.75)]).abwPct), "1.08"],
+        [fallUrteil([versuch(-3.71, 9.81)]).befunde.join(), /^FALL g -3\.71 vz 0: im Bild 9\.810 m\/s² gegen das Gesetz 3\.71 \(\+164\.42 %/],
+        [fallUrteil([versuch(-9.81, 9.81)]).befunde.join(), /das Bild folgt der Erde \(9\.810 m\/s²\) — kein eigenes Gesetz/],
+        [fallUrteil([versuch(-3.71, 3.71, 0, 0)]).befunde.join(), /^FALL blind g -3\.71 vz 0: 0 Bilder mit der Kiste/],
+        [fallUrteil([]).urteil, "ROT"],
+        [fallUrteil([{ g: -3.71, fehler: "keine freie Kiste" }]).urteil, "ROT"],
+    ];
+}
 // DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über
 // Farben des Tags und der Nacht (Stufen −2,17), das Photometer zurück — die Luma der Szene auf 0,1 %, die Leuchtdichte in cd/m²,
 // Bild-Weiß ohne Maß. Die zwei Umkehr-Zwillinge, die in ihm starben, beim Namen: die Tag-Achse am Grau der Luma (das Gras im Fuß
@@ -4497,6 +4672,10 @@ module.exports = {
     tlqUrteil,
     tlqSelbsttest,
     TLQ_SOLL,
+    fallAusBild,
+    fallUrteil,
+    fallSelbsttest,
+    FALL_SOLL,
     tagFeinUhren,
     tagTaeter,
     tagTaeterUhren,
@@ -4517,6 +4696,7 @@ module.exports = {
         `window.__lichtBilanz = ${lichtBilanz.toString()};` +
         `window.__photometer = ${photometer.toString()};` +
         `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
+        `window.__fallAusBild = ${fallAusBild.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +
         `window.__tafelGanz = ${tafelGanz.toString()};` +
         `window.__lichtWeg = ${lichtWeg.toString()};` +

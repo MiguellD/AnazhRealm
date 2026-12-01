@@ -1,0 +1,56 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
+--- a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
+@@ -775,8 +775,10 @@
+     // ─────────── planet.kosmos.eigengesetz — Welten mit eigenem Gesetz ───────────
+     // Die Probe liest das Gesetz jeder Welt des Ultiversums (stamm/daten.js:84 ULTIVERSUM, Normalform stamm/speicher-welten.js:88) und
+     // zählt je Welt die Konstanten (Zahlen-Felder), die vom Erd-Gesetz abweichen, Felder der Chemie und der Geometrie. Die Schwere wirkt
+-    // (Leser stamm/koerper-bewegung.js:922, stamm/koerper-frei.js:534), aber kein Leser misst ein Gesetz aus dem Bild: S1 leser, die
+-    // Zehnerpotenzen urteilen am Gezählten, die andere Geometrie trägt keine Umfang-Zahl (leser, Richter unklar).
++    // (Leser stamm/koerper-bewegung.js:922, stamm/koerper-frei.js:534). S1 GEMESSEN: das Fallgesetz im Bild (`__fallAusBild`,
++    // scripts/lib/licht-linsen.cjs) — die freie Kiste fällt und fliegt unter der Schwere jeder fremden Welt, der Ort je Bild gibt g,
++    // gegen das Gesetz der Welt ±5 % und weg von der Erde (das Urteil des Spiels `fallUrteil`); das Pendel hat keinen Körper im Spiel
++    // (Auskunft im Täter). Die Zehnerpotenzen urteilen am Gezählten, die andere Geometrie trägt keine Umfang-Zahl (leser, Richter unklar).
+     LEITERN.push(
+         leiter({
+             leiter: "planet.kosmos.eigengesetz",
+@@ -851,9 +853,38 @@
+                 const drei = F.filter((w) => w.konstanten.length >= 3).length;
+                 const chemie = F.filter((w) => w.chemie.length > 0).length;
+                 const was = Object.entries(z.fremd).map(([k, w]) => k + ": " + w.anders.join("/") + " anders (Konstanten " + (w.konstanten.join("/") || "keine") + ")").join("; ");
++                // S1 · 20 Versuche des Spielers, Fall und Wurf im Wechsel (vz 0 … 4 m/s quer zum Blick), unter der Schwere jeder fremden
++                // Welt (das Gesetz der Welt, `state.gravity` — derselbe Schreiber wie das Welt-Tor und das Wort `gravity`), so viele die
++                // Frist trägt; der Ort je Bild aus dem Bild (`__fallAusBild`), das Urteil `fallUrteil` (±5 % am Gesetz, weg von der Erde)
+                 await L.je(1, async () => {
+                     if (eigen < 1) return L.umfang(1, eigen, "keine Welt weicht vom Erd-Gesetz ab (stamm/daten.js:84)");
+-                    L.leser(1, "kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — " + was, eigen);
++                    const G = await L.ev(
++                        "const U = r.constructor.ULTIVERSUM, E = r.constructor.WELT_GESETZ_ERDE.schwere; return Object.keys(U).filter((w) => typeof U[w].schwere === 'number' && U[w].schwere !== E).map((w) => [w, U[w].schwere]);",
++                        10
++                    );
++                    if (!G.length) return L.leser(1, "keine fremde Welt trägt eine andere Schwere (stamm/daten.js:84) — das Fallgesetz hat nichts Eigenes zu messen");
++                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
++                    const V = [];
++                    for (let i = 0; i < 20; i++) {
++                        if (V.length && L.rest() < 20) break;
++                        const [welt, g] = G[i % G.length];
++                        const vz = i % 2 ? 1 + ((i >> 1) % 4) : 0;
++                        const v = await L.ev("return await __fallAusBild({ g: " + g + ", vz: " + vz + " });", Math.max(10, Math.floor(L.rest()) - 4));
++                        V.push(Object.assign(v, { welt }));
++                    }
++                    const u = LL.fallUrteil(V);
++                    if (!(u.abwPct >= 0)) throw new Error(u.befunde.join(" · "));
++                    L.gemessen(
++                        1,
++                        { gesetz_abw_pct: u.abwPct },
++                        {
++                            welt: { gezaehlt: V.length },
++                            taeter:
++                                (u.befunde.join(" · ") || "jeder Versuch im Band (±" + LL.FALL_SOLL.abw * 100 + " %, weg von der Erde)") +
++                                " · Pendel: kein Pendel-Körper im Spiel (der Löser `_freiSchritt` trägt kein Gelenk) — " + V.length + " von 20 Versuchen, Fall und Wurf",
++                            beleg: u.zeilen,
++                        }
++                    );
+                 });
+                 await L.je(2, async () => L.umfang(2, drei, drei + " Welten mit ≥ 3 anderen Konstanten — " + was + " (Felder des Gesetzes: " + z.felder.join(", ") + ", stamm/speicher-welten.js:88)"));
+                 await L.je(3, async () => L.umfang(3, chemie, chemie + " Welten mit eigener Chemie: das Gesetz der Welt trägt kein Feld für Stoffe, Lösungsmittel oder Phasen (stamm/speicher-welten.js:88)"));

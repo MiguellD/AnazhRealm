@@ -4280,6 +4280,7 @@ hauptLauf(async () => {
                 [LL.kronenObenUrteil({}).urteil, "ROT"],
                 ...LL.tagKurveSelbsttest(),
                 ...LL.tlqSelbsttest(),
+                ...LL.fallSelbsttest(),
             ];
             const fehl = istSoll(f);
             endeMit(`LAUB-LICHT Selbsttest: ${f.length - fehl.length}/${f.length}`, !fehl.length);
