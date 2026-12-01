@@ -194,4 +194,75 @@ function artenMessen(o = {}) {
     return artenAuswerten(artenRoh(o));
 }
 
-module.exports = { FORMEN, SAMEN, BAND, umlauf, abstand, quantil, artenAuswerten, artenUrteil, artenRoh, artenMessen };
+// DAS MASS JEDER GEWACHSENEN ART IM WIRT (landmarken-9 15, die Klasse von heil-18: „KERN-PFLICHT verletzt: phyto:__mass (zypresse)“ —
+// 995 Fehler der Welt, die Streu-Regionen offen): JEDE Art des Buchs und JEDE Art, die `artAusSaat` im Band wachsen lässt, mit
+// `kind` tree|shrub baut über die echte Brücke an JEDER Stufe ihrer Art (`lod.kindStages` des Buchs), und ihre Lieferung tritt
+// über die Faden-Grenze (`ueberDieGrenze`: der Transfer des Fadens, Typed Arrays im Reich des Empfängers) in den ECHTEN Leser des
+// Wirts: `_foundryGruppenHoehe` der geladenen Klasse (stamm/studio-gestalt.js) liest den Beipack `__mass` (K20, der Hub des Schafts)
+// und `__krone` (D10) und wirft an seiner Wand `_kernPflichtBruch` — die Linse zählt jeden Wurf beim Namen und jede Höhe, die
+// nicht endlich über 0,1 m steht. `kanal` und die Klasse (`klasse`) reicht der Aufrufer (der Selbsttest: ein Kanal mit der Mutante).
+const GEWACHSEN = /^(tree|shrub)$/;
+function ueberDieGrenze(v, reich) {
+    if (ArrayBuffer.isView(v)) return new (reich(v.constructor.name))(v);
+    if (Array.isArray(v)) return v.map((x) => ueberDieGrenze(x, reich));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ueberDieGrenze(x, reich)]));
+    return v;
+}
+function artenMass({ kanal = null, klasse = null, saaten = BAND.saaten, nurIds = null } = {}) {
+    const k = kanal || kanalImVm();
+    const { AnazhRealm: A, ctx } = klasse || require("./asset-worker-harness.cjs").KLASSE;
+    const vm = require("vm"),
+        reich = (name) => vm.runInContext(name, ctx);
+    const umschlag = k({ type: "get-book" }),
+        stufen = (umschlag.renderConfig && umschlag.renderConfig.lod && umschlag.renderConfig.lod.kindStages) || {};
+    // die Rezepte des Wirts (`_foundryIngestRecipes`: das Buch) und die Arten der Saat über den EINEN Leser jeder Id (`__artVon`)
+    const artVon = k.kern("__artVon");
+    if (typeof artVon !== "function") throw new Error("arten-linse: foundry-core __artVon fehlt im Faden");
+    const rezepte = Object.assign({}, umschlag.book);
+    for (let n = 0; n < saaten; n++) rezepte["saat:" + n] = artVon("saat:" + n);
+    const ids = (nurIds || Object.keys(rezepte)).filter((id) => rezepte[id] && GEWACHSEN.test(rezepte[id].kind));
+    const wirt = { _foundry: { recipes: ueberDieGrenze(rezepte, reich) }, _foundryWorldScaleMatrix: () => null };
+    const brueche = [],
+        jeArt = {};
+    let bauten = 0;
+    for (const id of ids) {
+        const kind = rezepte[id].kind;
+        if (!Array.isArray(stufen[kind]) || !stufen[kind].length) {
+            brueche.push(`${id}: keine Stufe der Art ${kind} im Buch (lod.kindStages)`);
+            continue;
+        }
+        for (const lod of stufen[kind]) {
+            const r = k({ type: "build-asset", presetId: id, seed: SAMEN[0], lod });
+            bauten++;
+            if (!r || r.bruch) {
+                brueche.push(`${id} L${lod}: der Bau bricht — ${(r && r.bruch) || "keine Antwort"}`);
+                continue;
+            }
+            const gruppe = { children: [] };
+            for (const m of r.meshes || []) {
+                if (m && typeof m.kind === "string" && m.kind.startsWith("__")) {
+                    const feld = A.FOUNDRY_BEIPACK[m.kind];
+                    if (feld && m.huelle && typeof m.huelle === "object") gruppe[feld] = ueberDieGrenze(m.huelle, reich);
+                } else if (m && m.position && m.position.array)
+                    gruppe.children.push({ geometry: { attributes: { position: { array: ueberDieGrenze(m.position.array, reich) } } } });
+            }
+            try {
+                const h = A.prototype._foundryGruppenHoehe.call(wirt, gruppe, id);
+                if (!(Number.isFinite(h) && h >= 0.1)) brueche.push(`${id} L${lod}: Sichthöhe ${h} (der Wirt liest keine endliche Höhe ≥ 0,1)`);
+                else jeArt[id] = Math.max(jeArt[id] || 0, gruppe._mass.schaftHub);
+            } catch (e) {
+                brueche.push(`${id} L${lod}: ${String((e && e.message) || e).split(" ist unlesbar")[0]}`);
+            }
+        }
+    }
+    return { arten: ids.length, ausSaat: ids.filter((id) => id.startsWith("saat:")).length, bauten, brueche, jeArt };
+}
+function massUrteil(m) {
+    const e = [];
+    if (!m.arten) e.push("Mass der Arten: keine Art tree|shrub gemessen (Umfang leer)");
+    if (m.brueche.length)
+        e.push(`Mass der Arten: ${m.brueche.length} von ${m.bauten} Bauten bricht der Wirt (_foundryGruppenHoehe): ${m.brueche.slice(0, 6).join(" · ")}`);
+    return e;
+}
+
+module.exports = { FORMEN, SAMEN, BAND, umlauf, abstand, quantil, artenAuswerten, artenUrteil, artenRoh, artenMessen, ueberDieGrenze, artenMass, massUrteil };

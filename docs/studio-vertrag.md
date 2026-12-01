@@ -1252,5 +1252,8 @@ und das Urteil des Jahres `artImmergruen` (Nadel und Monokotyle stehen im Winter
 liest es). foundry-core baut jede Art über den EINEN Weg `build-asset` („saat:<n>“: `__artVon`, `__saatVon`) mit den Gesetzen
 ihrer Wuchsform — `emitPalme` (Fieder- und Fächer-Palme), `emitSaeule` (die Säulen-Zypresse), `emitKletterer`,
 `emitSukkulente`, `emitMoos` — mit der Krone der fernen Stufe als Karten der Wedel-Zelle des EINEN Blatt-Atlas `__wedelKrone`
-(L1: jede Krone ist Karte, nie Klinge) und dem Wurf-Teil `__schattenSchaft` über dem Skelett `__schaftSkelett`. Die
-Linse ist `scripts/lib/arten-linse.cjs` (Wand gate:asset-contract (A), Leser die Station k2-leben S2).
+(L1: jede Krone ist Karte, nie Klinge) und dem Wurf-Teil `__schattenSchaft` über dem Skelett `__schaftSkelett`. Das Maß des
+Schafts (K20, Beipack `__mass`) misst `__schaftSkelett` mit dem EINEN Gesetz `schaftHub` (phyto-core, exportiert wie
+`growSkeleton`) — Palme und Säule tragen es wie jeder gewachsene Baum, der Wirt (`_foundryGruppenHoehe`) liest es. Die
+Linse ist `scripts/lib/arten-linse.cjs` (Wand gate:asset-contract (A) und (A·M): das Maß jeder Art tree|shrub im echten Leser
+des Wirts, Leser die Station k2-leben S2).

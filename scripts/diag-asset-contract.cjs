@@ -11,7 +11,7 @@
 //   npm run gate:asset-contract
 const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile, winterAufSommer, goldenAufloesen, goldenLesen } = require("./lib/asset-worker-harness.cjs"); // prettier-ignore
 const { probeWand } = require("./lib/plattform-probe.cjs");
-const { FORMEN, SAMEN: ARTEN_SAMEN, BAND: ARTEN_BAND, artenMessen, artenAuswerten, artenUrteil } = require("./lib/arten-linse.cjs");
+const { FORMEN, SAMEN: ARTEN_SAMEN, BAND: ARTEN_BAND, artenMessen, artenAuswerten, artenUrteil, artenMass, massUrteil } = require("./lib/arten-linse.cjs"); // prettier-ignore
 const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs } = require("./lib/welt-boot.cjs");
 const {
     dek,
@@ -1012,6 +1012,29 @@ hauptLauf(async () => {
                 `Blindtest ${AM.blindProzent.toFixed(1)} % (${((Date.now() - aT0) / 1000).toFixed(0)} s) · Selbsttest ${aOk0 ? "✅" : "❌"}`
         );
         if (!aOk0) fails.push("Selbsttest der Arten-Wand feuert nicht: " + JSON.stringify({ gleich, leer }));
+        // (A·M) DAS MASS JEDER GEWACHSENEN ART IM WIRT (landmarken-9 15; heil-18: „KERN-PFLICHT verletzt: phyto:__mass (zypresse)“, 995
+        // Fehler der Welt): jede Art tree|shrub des Buchs und des Saat-Bands baut an jeder Stufe ihrer Art, und der ECHTE Leser des Wirts
+        // `_foundryGruppenHoehe` (die geladene Klasse) liest ihren Beipack `__mass` und `__krone` — jeder Wurf seiner Wand ist ROT beim
+        // Namen. Selbsttest an den echten Kernen mit gepflanztem Täter: der Stand von Kopf 14 (die Schaft-Formen ohne `P._schaftHub`)
+        // MUSS an der Zypresse rot werden, die Brücke ohne `__krone` an der Tanne.
+        const mT0 = Date.now();
+        const MM = artenMass({ saaten: ARTEN_BAND.saaten });
+        fails.push(...massUrteil(MM));
+        const mutante = (datei, rx, ids) => {
+            const text = ausDatei(path.join(__dirname, "..", datei)),
+                ohne = text.split("\n").filter((z) => !rx.test(z)).join("\n");
+            return ohne === text ? ["Mutante nicht gepflanzt: " + datei] : massUrteil(artenMass({ kanal: kanalImVm({ [datei]: ohne }), nurIds: ids }));
+        };
+        const mOhneMass = mutante("foundry-core.js", /P\._schaftHub = __schaftSkelett\(st\)\.schaftHub;/, ["zypresse"]);
+        const mOhneKrone = mutante("foundry-bruecke.js", /meshes\.push\(\{ kind: "__krone"/, ["tanne"]);
+        const mOk0 =
+            mOhneMass.some((x) => /3 von 3 Bauten bricht der Wirt .*zypresse L0: KERN-PFLICHT verletzt: phyto:__mass \(zypresse\)/.test(x)) &&
+            mOhneKrone.some((x) => /3 von 3 Bauten bricht der Wirt .*tanne L0: KERN-PFLICHT verletzt: phyto:__krone \(tanne\)/.test(x));
+        console.log(
+            `Mass-Wand (A·M): ${MM.arten} Arten tree|shrub (${MM.ausSaat} aus der Saat), ${MM.bauten} Bauten, ${MM.brueche.length} bricht der Wirt ` +
+                `(_foundryGruppenHoehe) (${((Date.now() - mT0) / 1000).toFixed(0)} s) · Selbsttest ${mOk0 ? "✅" : "❌"} (Kopf 14 ohne Schaft-Maß an der Zypresse → ROT, ohne __krone an der Tanne → ROT)`
+        );
+        if (!mOk0) fails.push("Selbsttest der Mass-Wand feuert nicht: " + JSON.stringify({ mOhneMass, mOhneKrone }));
         // (Ä) DIE ÄHRE AM FUSS und ihr Selbsttest an den gebauten Teilen: die Geburt bis w26 (der Anker auf der Spitze seines
         // Stängels) und die zweite Verlegung im Wirt (`halmAehrenFuss` über den geborenen Ankern, am Gras wie am Schilf) MÜSSEN rot werden
         fails.push(...aehren.filter(Boolean).map((x) => "Ähre: " + x));
