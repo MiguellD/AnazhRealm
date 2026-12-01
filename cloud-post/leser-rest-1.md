@@ -1,0 +1,29 @@
+# Stand-Blatt leser-rest-1 — der geeichte Bild-Leser (Leuchtdichte, Beleuchtungsstärke, Fall, Latenz aus dem Bild)
+
+Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Zweig `leser-rest-1` (WIP `leser-rest-1-wip`) · Start 1.12. 08:53 UTC
+
+## Täter-Zahl (vor dem Schnitt, am Kopf c14ec95b)
+
+- **Das k steht im Spiel:** die EINE Skala `EINHEIT_LX` = 16 090 (welt-licht.js:77: 1 Welt-Einheit = 16 090 lx bzw. cd/m²),
+  das Szenen-Ziel hält L × k mit k = `renderer.toneMappingExposure` (stamm/bild-kosten.js:2290 `_vorBelichtung`), die Tonkurve
+  ist geschlossen umkehrbar (welt-licht.js:120 `tonKurve`, Khronos PBR Neutral, am Tag `tonStufen` n = 0). Pixel → cd/m² =
+  luma709(Tonkurve⁻¹(sRGB⁻¹(px))) ÷ k × 16 090.
+- **Kein Leser nutzt es:** von 8 Aufnahmen des Ausgabe-Pfads in scripts/lib/licht-linsen.cjs wandelt **0** ein Pixel in cd/m²
+  oder lx (`EINHEIT_LX` steht dort nur an Tafel-Rechnungen, Zeile 1021–1023, 1731). Die Tag-Achse (`tagKurve`,
+  scripts/lib/licht-linsen.cjs:1121, Pixel-Schleife Zeile 1189) liest die Zeilen H/2 … H (Ego waagrecht: 0 Himmels-Pixel) und
+  urteilt Stufen relativ zum Mittag, nie absolut. Die Umkehr der Tonkurve steht zweimal (`vor` Zeile 1150, `zurueck` Zeile 3655).
+- **flaeche#3 — die Sache steht:** jedes Haus trägt seinen Tageslicht-Quotienten als Gesetz (fachwerk-core.js:8797 `raumLicht`,
+  D = Σ Öffnung × 0,5 × Durchlass ÷ (Oberfläche × (1 − R²)) — die Lynes-Formel), der Wirt legt den Raum in den Himmel × D
+  (stamm/stoff-dach.js:200, `_raumAmAuge` :249); gemessen im Bild wird E innen ÷ E außen nirgends (`_raumBlendeTakt`,
+  stamm/bild-himmel.js:2398, steuert nur die Blende).
+- **eigengesetz#1, hand#1:** offen in der Reihe nach himmel#1 und flaeche#3 (der Schnitt dort ist derselbe Bild-Leser: Ort im
+  Bild je Bild → Fall-Beschleunigung; erstes Bild mit Wirkung am Stoff → Latenz).
+
+## Plan (eine Zeile)
+
+Chokepoint: EIN Photometer im Ausgabe-Pfad (`__photometer` in scripts/lib/licht-linsen.cjs, Familie der Tag-Achse) — die zwei
+Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (Kandidat unter `cloud-post/leser-rest-1-station/`).
+
+## Stand
+
+ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beansprucht: noch keine Sprosse (keine Station gefahren).
