@@ -1707,4 +1707,5 @@ AnazhRealm.HOLZ_IST_HART = Object.freeze({
     flower: null,
     grass: null,
     reed: null,
+    clover: null,
 });

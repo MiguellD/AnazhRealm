@@ -392,18 +392,6 @@ function nachricht(e) {
             self.postMessage(
                 Object.assign({ type: "planet-anker-result", requestId: msg.requestId }, planetAnker(msg))
             );
-        } else if (msg.type === "planet-luft") {
-            // DIE LUFT DES PLANETEN ÜBER DIE ÄONEN (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): nur der Plan des
-            // Samens (kein Anker, keine Scheibe) — der Sprung, die Bändereisen und O₂ in PAL zur Zeit der Frage
-            const plan = planetPlanVon(msg.samen, msg.koerper);
-            const P = self.__planetCore;
-            self.postMessage(
-                Object.assign(
-                    { type: "planet-luft-result", requestId: msg.requestId, samen: msg.samen, zeitMa: msg.zeitMa },
-                    P.sauerstoffGeschichte(plan),
-                    { o2Pal: P.sauerstoffPal(plan, msg.zeitMa) }
-                )
-            );
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -1569,9 +1557,6 @@ function planetOrtAuftrag(msg) {
         kuesteKm: p.kont,
         // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
         // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
-        // DIE LUFT DER ZEIT (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): O₂ in PAL zur Zeit der Frage, der Sprung
-        // des Plans (Ma) und die Lagen der Bändereisen davor
-        atmo: Object.assign({}, o.atmo),
         regen: { mm: o.regenMm, wald: o.wuchs.wald, windX: o.wetter.windX, windZ: o.wetter.windZ },
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)

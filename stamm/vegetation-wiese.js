@@ -1495,7 +1495,7 @@ class AnazhRealm_vegetation_wiese {
     }
 
     // ═══ DIE NAH-STREU (Waldboden 04.10.) ═══
-    // Nah am Auge wächst der Boden aus dem Pflanzen-Studio: Farn · Gestrüpp · Blume · Schilf · liegendes Totholz ·
+    // Nah am Auge wächst der Boden aus dem Pflanzen-Studio: Farn · Gestrüpp · Blume · Klee · Schilf · liegendes Totholz ·
     // Stumpf · Geröll, gesetzt nach dem EINEN Boden-Gesetz (`placement.boden`, ring "nah"; Auswerter
     // `__phytoCore.bodenGewicht` — derselbe, mit dem der Labor-Wald pflanzt) und gebaut über die Foundry
     // (`_foundryFlattenFor`: kindStages · budget.gestalten). Der Host erzeugt keine Gestalt — der Klein-Vegetations-
@@ -1524,6 +1524,7 @@ class AnazhRealm_vegetation_wiese {
                 grass: "kraut", // die Büschel der Nah-Wiese — sie gibt nur die Mahd (halten.K3), die Hand pflückt kein Gras
                 rock: "stein",
                 deadwood: "holz",
+                clover: "kraut",
             })
         );
     }
@@ -1599,6 +1600,7 @@ class AnazhRealm_vegetation_wiese {
         };
         const licht = this._bodenLichtFeld(tx * K, tz * K, (tx + 1) * K, (tz + 1) * K);
         const [WO, FV] = [this._gelaende().ort.wuchs, AnazhRealm.FEUCHTE];
+        const stoffArt = arten.some((A) => A.zeile.stickstoff || A.zeile.saat);
         for (let gj = tz * n; gj < tz * n + n; gj++) {
             for (let gi = tx * n; gi < tx * n + n; gi++) {
                 const x = (gi + 0.5) * Z;
@@ -1616,6 +1618,9 @@ class AnazhRealm_vegetation_wiese {
                 // Krone sprang der Bezug auf den Meeresspiegel (der Kronen-Sprung, den 463c4fda in der Boden-Farbe heilte).
                 const uf = { see: 0, fluss: null, ufer: 0 };
                 this._waterLevelAt(x, z, uf);
+                // DIE STOFFE DER ZELLE (klee 01.12.) aus dem EINEN Rechner `_bodenStoffeAt`, nur wenn eine Art sie liest: der Klee
+                // folgt dem MINERALISCHEN N ohne die Fixierer (sonst verdrängte die eigene Bindung ihn) und der Stufe seiner Ansaat
+                const st = stoffArt ? this._bodenStoffeAt(x, z) : null;
                 const u = {
                     licht: licht(x, z), // das Licht der stehenden Kronen (Labor: `lightAt` der Bäume)
                     feucht,
@@ -1623,6 +1628,8 @@ class AnazhRealm_vegetation_wiese {
                     fels: feld ? feld.dichte : null,
                     hang: this._slopeAt(x, z, boden),
                     leben: this._lebenStufe(x, z), // das Leben-Overlay am Ort in Stufen (feld.K5: die Pflege lässt blühen)
+                    stickstoff: st ? st.N - st.kleeN - st.erleN : null,
+                    saat: st ? st.kleeStufe : null,
                 };
                 // DER WUCHS DES ORTS (Reise, Welle 3: die Tafel `ortGesetz(teil).wuchs`, die Heimat 1) je Stoff der Art [Kraut,
                 // Holz, Stein]: das Kraut trägt die Krautschicht des Orts — wo der Regen sie nicht trägt, hält die Feuchte des

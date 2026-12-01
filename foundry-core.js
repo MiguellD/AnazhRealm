@@ -463,6 +463,7 @@ const PORTAL_RENDER_CONFIG = {
             reed: [0, 1],
             brush: [0, 1],
             deadwood: [0, 1],
+            clover: [0, 1],
         },
         // DAS BUDGET je Art × Stufe (Studio-Vertrag B2c, 04.10.): was eine GELIEFERTE Stufe kosten darf, als
         // DATEN neben ihrer Stufen-Wahrheit — fuer JEDE deklarierte Stufe JEDER Art eine Zeile:
@@ -640,6 +641,13 @@ const PORTAL_RENDER_CONFIG = {
                 1: { tris: 640, draws: 1, schatten: false },
                 fernform: "boden",
             },
+            // DER KLEE (klee 01.12., additiv): die Zeilen sind die gemessene Hülle über 17 Samen (echte Brücke) wie beim Waldboden;
+            // EIN Stoff (das Laub, ein Befehl je Gestalt), die Nah-Streu wirft nicht, jenseits trägt der Boden.
+            clover: {
+                0: { tris: 620, draws: 1, schatten: false },
+                1: { tris: 80, draws: 1, schatten: false },
+                fernform: "boden",
+            },
             // DIE GESTALTEN je Art (04.10.): wie viele verschiedene Individuen (Samen) eine Art in der Welt traegt —
             // die Zahlen, mit denen der Studio-Wald pflanzt (buildForest liest sie, Welt-Varianten-Wahl ebenso);
             // jede Gestalt ist ein Satz Koerper L0/L1 + EINE Karte. '*' = jede Art ohne eigene Zeile. Eine
@@ -675,6 +683,7 @@ const PORTAL_RENDER_CONFIG = {
                 stumpf: 1,
                 blume: 2,
                 geroell: 1,
+                klee: 2, // die Massen-Art der Wiese: zwei Gestalten wie Farn, Schilf und Blume
                 "*": 16,
             },
         },
@@ -729,6 +738,7 @@ const PORTAL_RENDER_CONFIG = {
             gestruepp: 1,
             totstamm: 1,
             stumpf: 1,
+            klee: 1,
         },
         rarity: { kristalle: 0.05, basalt: 0.3, sediment: 0.35, findling: 0.6, zacken: 0.6 },
         // DAS BODEN-GESETZ (Waldboden 04.10.): wo jede Boden-Art wächst — EINE Zeile je Art, der EINE Auswerter
@@ -802,6 +812,25 @@ const PORTAL_RENDER_CONFIG = {
                 skala: [0.85, 1.15],
                 hang: 0.7,
                 licht: [-1, -0.5, 0.5, 0.85],
+            },
+            // DER WEISSKLEE (klee 01.12.): die Rosette deckt im Mittel 0,098 m² (konvexe Hülle der L0 über 17 Samen × E[s²] der
+            // Skala); 52 je 100 m² decken bei vollem Gewicht 1 − e^(−0,52 · 0,098) = 5,0 % — der Weißklee der ungedüngten
+            // Mähwiese, das untere Ende des Bands 5–15 %. Der Stickstoff (`stickstoff`, das Mineral-N der Zelle ohne Fixierer,
+            // 1 = 80 kg N/ha·a): voll bis zum eigenen Grund, verdrängt bis +200 kg N/ha·a = 3,5 (Frame & Newbould 1986, Adv. Agron.
+            // 40; bis 120 kg N/ha·a sinkt der Klee-Anteil wenig, Enriquez-Hidalgo et al. 2018, J. Agric. Sci. 156: 378–386; ab
+            // 80–100 kg N/ha weicht der Weißklee den Gräsern, LfL/AGGF 2017). Die Ansaat (`saat`, die Stufe der Bindung der Tat klee):
+            // × 9 bei voller Stufe deckt 1 − e^(−0,52 · 9 · 0,098) = 37 % — das Kleegras (Weißklee in ungedüngten Aufwüchsen bis
+            // 50 %, LfL/AGGF 2017). Offenland-Licht wie die Blume, kein Klee im Waldschatten; die Weite 12 m: dort misst ein
+            // Köpfchen (Ø 2 cm) an 1080 Zeilen noch ~1,3 Pixel.
+            klee: {
+                ring: "nah",
+                dichte: 52,
+                skala: [0.8, 1.2],
+                hang: 0.8,
+                weite: 12,
+                licht: [0.4, 0.7, 1.5, 2],
+                stickstoff: [-1, -0.5, 1.0, 3.5],
+                saat: 8,
             },
             geroell: {
                 ring: "nah",
@@ -4186,8 +4215,169 @@ function emitTotholz(P) {
     return { height: r * 2 };
 }
 
+// DER WEISSKLEE (Trifolium repens, klee 01.12., additiv): eine kriechende Ausläufer-Rosette — aus den Knoten der Ausläufer
+// steigen die Blätter auf Stielen (5–15 cm), jedes Blatt DREI verkehrt-herzförmige Fiederblättchen (1–2 cm, an der Spitze
+// eingebuchtet, längs der Mittelrippe leicht gefaltet) mit der hellen Winkelzeichnung; über ihnen auf aufrechten Stielen
+// 1–4 kugelige Köpfchen (Ø ~2 cm) aus cremeweißen Blüten, die älteren am Grund rosa bis braun zurückgeschlagen. Maße nach
+// der Flora (Weißklee: Blättchen 1–2 cm, Köpfchen 1,5–2,5 cm). Die Stiele sind die des HOHEN Bestands: im Schatten der Narbe
+// streckt der Weißklee Blatt- und Blütenstiele (Schattenflucht: das Licht unter der Krone streckt den Blattstiel und hebt die
+// Spreite in den Bestand, Weijschedé et al. 2008, Am. J. Bot. 95: 41; der beschattete Blütenstand streckt seinen Stiel) — die
+// Narbe der Welt steht 0,29–0,58 m (Gras bladeLen 1,72 · Skala 0,24 · Büschel 0,7–1,4): Blattstiele 15–30 cm, die Köpfchen
+// 0,32–0,44 m über dem Grund, in der Höhe der Narbe und über ihr. Das Jahr liest das Laub (Typ Laub)
+// und die Köpfchen samt Stielen (Typ Blüte) wie bei der Blume. L1 aggregiert (n·s²): jedes zweite Blatt, 1,4-fach, je
+// Blättchen EIN Viereck, das Köpfchen ein Oktaeder, ohne Stiele.
+function __kleeKugel(S, c, r, nLat, segs, colf, sway, typ, jit) {
+    const ecke = (th, ph, i, j) => {
+        const k = 1 + jit * (2 * fbm2(c[0] * 41.3 + i * 3.17 + j * 1.31, c[2] * 37.9 + j * 2.71 + i * 0.53) - 1),
+            p = vadd(c, [Math.sin(th) * Math.cos(ph) * r * k, Math.cos(th) * r * k, Math.sin(th) * Math.sin(ph) * r * k]);
+        return __bandVert(S, p, colf(th / Math.PI), 0.5, th / Math.PI, sway, c, typ);
+    };
+    const tri = (a, b, d) => {
+        const P = S.p,
+            A = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]],
+            B = [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]],
+            D = [P[d * 3], P[d * 3 + 1], P[d * 3 + 2]],
+            n = vcross(vsub(B, A), vsub(D, A)),
+            m = vsub(vscl(vadd(vadd(A, B), D), 1 / 3), c);
+        if (vdot(n, m) >= 0) S.i.push(a, b, d);
+        else S.i.push(a, d, b);
+    };
+    const oben = ecke(0, 0, 0, 0),
+        ringe = [];
+    for (let i = 1; i <= nLat; i++) {
+        const R = [];
+        for (let j = 0; j < segs; j++) R.push(ecke((Math.PI * i) / (nLat + 1), ((j + (i % 2) * 0.5) / segs) * 6.2831853, i, j));
+        ringe.push(R);
+    }
+    const unten = ecke(Math.PI, 0, nLat + 1, 0);
+    for (let j = 0; j < segs; j++) {
+        const j1 = (j + 1) % segs;
+        tri(oben, ringe[0][j], ringe[0][j1]);
+        tri(unten, ringe[nLat - 1][j], ringe[nLat - 1][j1]);
+        for (let i = 0; i + 1 < nLat; i++) {
+            const o = ringe[i],
+                u = ringe[i + 1];
+            tri(o[j], o[j1], u[j]);
+            tri(o[j1], u[j1], u[j]);
+        }
+    }
+}
+function emitKlee(P) {
+    const S = __bandSammler();
+    const L0 = __lod === 0,
+        up = [0, 1, 0];
+    // SKELETT (alle Würfe, jede Stufe gleich): die Ausläufer, an ihren Knoten die Blätter und die Köpfchen
+    const A = [];
+    for (let k = 0; k < P.auslaeufer; k++)
+        A.push({ az: k * ((Math.PI * 2) / P.auslaeufer) + P._ph + rrange(-0.35, 0.35), len: P.reich * rrange(0.7, 1.05), bogen: rrange(-0.4, 0.4) });
+    const knoten = (a, f) => {
+        const az = a.az + a.bogen * f;
+        return [Math.cos(az) * a.len * f, 0, Math.sin(az) * a.len * f];
+    };
+    const B = [];
+    for (let k = 0; k < P.blaetter; k++) {
+        const a = A[k % P.auslaeufer],
+            f = rrange(0.05, 1),
+            fuss = vadd(knoten(a, f), [rrange(-0.035, 0.035), 0, rrange(-0.035, 0.035)]),
+            h = P.stielH * rrange(0.6, 1.1) * (1.2 - 0.4 * f), // die Mitte steht höher, die jungen Knoten außen flach
+            lean = rrange(0.1, 0.3),
+            dreh = rnd() * 6.2831853,
+            fl = P.fieder * rrange(0.82, 1.15),
+            fj = [rrange(0.9, 1.1), rrange(0.9, 1.1), rrange(0.9, 1.1)],
+            hebe = [rrange(-0.25, 0.3), rrange(-0.25, 0.3), rrange(-0.25, 0.3)],
+            ton = rrange(0.85, 1.1),
+            marke = rnd() < 0.85 ? rrange(0.55, 1) : 0;
+        const out = vnorm([fuss[0] + 1e-4, 0, fuss[2]]);
+        B.push({ fuss, h, out, lean, dreh, fl, fj, hebe, ton, marke });
+    }
+    const K = [];
+    for (let k = 0; k < P.koepfe; k++) {
+        const a = A[(k * 2 + 1) % P.auslaeufer],
+            fuss = knoten(a, rrange(0.25, 0.75)),
+            h = P.kopfH * rrange(0.8, 1.15),
+            neig = [rrange(-0.12, 0.12), 1, rrange(-0.12, 0.12)],
+            alter = rnd(); // der Anteil der verblühten, zurückgeschlagenen Blüten am Grund des Köpfchens
+        K.push({ fuss, h, neig: vnorm(neig), alter, r: P.kopfR * rrange(0.88, 1.12) });
+    }
+    // TESSELLIERUNG
+    const blatt = vegFarbe(P.farbe),
+        marke = vegFarbe(P.marke),
+        stiel = vegFarbe(P.stiel),
+        weiss = vegFarbe(P.bluete),
+        rosa = vegFarbe(P.grund),
+        welk = vegFarbe(P.welk);
+    // das Fiederblättchen in (quer, längs) seiner Länge: Grund · Winkel · breiteste Stelle · die eingebuchtete Spitze
+    const FORM = [
+        [[-0.05, 0], [0, 0], [0.05, 0]],
+        [[-0.42, 0.62], [0, 0.48], [0.42, 0.62]],
+        [[-0.27, 1], [0, 0.86], [0.27, 1]],
+    ];
+    let hoch = 0;
+    for (let b = 0; b < B.length; b++) {
+        const L = B[b];
+        if (!L0 && b % 2) continue; // L1: jedes zweite Blatt, 1,4-fach (die Fläche bleibt, n·s²)
+        const s1 = L0 ? 1 : 1.4;
+        const top = vadd(L.fuss, [L.out[0] * L.lean * L.h, L.h, L.out[2] * L.lean * L.h]);
+        hoch = Math.max(hoch, top[1]);
+        const sw = P.windGain * Math.min(1.2, L.h / 0.2);
+        const c = blatt.clone().multiplyScalar(L.ton);
+        if (L0) {
+            __rohr(S, [L.fuss, top], 3, () => 0.0011, (f) => stiel.clone().lerp(c, f * 0.6), (f) => f * sw, SAISON_GESETZ.typ.laub);
+        }
+        for (let q = 0; q < 3; q++) {
+            const ph = L.dreh + (q * 6.2831853) / 3,
+                dir = vnorm([Math.cos(ph), L.hebe[q], Math.sin(ph)]),
+                side = vnorm(vcross(up, dir)),
+                n = vnorm(vcross(dir, side)),
+                l = L.fl * L.fj[q] * s1;
+            const pt = (s, d) => vadd(vadd(vadd(top, vscl(dir, d * l)), vscl(side, s * l)), vscl(n, 0.22 * Math.abs(s) * l));
+            const reihen = [];
+            if (L0)
+                for (let r = 0; r < FORM.length; r++) {
+                    // die Winkelzeichnung: hell über die mittlere Reihe, ihre Mitte tiefer als die Flanken — ein V zum Grund
+                    const cols = FORM[r].map((_, k) => {
+                        const hell = r === 1 ? (k === 1 ? 0.6 : 0.42) : 0;
+                        const x = c.clone().multiplyScalar(r === 0 ? 0.8 : 1.04);
+                        return hell && L.marke ? x.lerp(marke, hell * L.marke) : x;
+                    });
+                    reihen.push({ pts: FORM[r].map(([s, d]) => pt(s, d)), col: cols, v: r / 2, sway: sw * (1 + 0.2 * r) });
+                }
+            else {
+                const cm = c.clone().lerp(marke, 0.18 * L.marke);
+                reihen.push({ pts: [pt(-0.05, 0), pt(0.05, 0)], col: cm, v: 0, sway: sw });
+                reihen.push({ pts: [pt(-0.4, 0.92), pt(0.4, 0.92)], col: cm, v: 1, sway: sw * 1.4 });
+            }
+            // je Ecke ihre Farbe (die Zeichnung): __band trägt eine Farbe je Reihe — die Reihen mit Ecken-Farben schreibt der Klee selbst
+            let vor = null;
+            for (const R of reihen) {
+                const idx = R.pts.map((p, k) => __bandVert(S, p, Array.isArray(R.col) ? R.col[k] : R.col, R.pts.length > 1 ? k / (R.pts.length - 1) : 0.5, R.v, R.sway, top, SAISON_GESETZ.typ.laub));
+                if (vor) for (let k = 0; k + 1 < idx.length; k++) S.i.push(vor[k], vor[k + 1], idx[k + 1], vor[k], idx[k + 1], idx[k]);
+                vor = idx;
+            }
+        }
+    }
+    // die Köpfchen: der Blütenstiel aufrecht über das Laub, die Kugel aus Blüten — oben cremeweiß, zum Grund rosa, die
+    // ältesten braun und zurückgeschlagen (der Grund der Kugel sinkt und weitet sich mit `alter`)
+    for (const k of K) {
+        const kopf = vadd(k.fuss, vscl(k.neig, k.h));
+        hoch = Math.max(hoch, kopf[1] + k.r);
+        const sw = P.windGain * 1.3;
+        const colf = (t) => {
+            const g = Math.max(0, (t - 0.45) / 0.55);
+            const x = weiss.clone().lerp(rosa, g * 0.7);
+            return t > 1 - 0.45 * k.alter ? x.lerp(welk, 0.75) : x;
+        };
+        if (L0) {
+            __rohr(S, [k.fuss, vadd(kopf, [0, -k.r * 0.6, 0])], 3, () => 0.0013, (f) => stiel.clone().lerp(rosa, f * f * 0.15), (f) => f * sw, SAISON_GESETZ.typ.bluete);
+            __kleeKugel(S, kopf, k.r, 3, 8, colf, sw, SAISON_GESETZ.typ.bluete, 0.2);
+        } else __kleeKugel(S, kopf, k.r * 1.1, 1, 4, (t) => colf(0.35 + 0.3 * t), sw, SAISON_GESETZ.typ.bluete, 0);
+    }
+    __bandAdd(S, foliageMat);
+    return { height: hoch };
+}
+
 // DIE GESTALT-TAFEL DES WALDBODENS: kind → Emitter. buildInstance UND das Labor (`build`) lesen dieselbe Tafel.
-const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz };
+const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz, clover: emitKlee };
 
 // Das Totholz eines stehenden Baums (P.tot): die Krone ist gebrochen (der Stamm endet in der Bruch-Höhe in einem
 // Splitterkranz), das Feinreisig ist abgefallen, kein Laub. Läuft NACH dem Wuchs — das Skelett und der rnd()-Strom
@@ -5076,6 +5266,14 @@ const PRESETS = {
         s: { api: 0.5, delta: 2.3, slim: 0.4, trop: 0.2, leaf: 0.55 },
         fx: { form: "stumpf", barkA: 0x3a2c1e, barkB: 0x5a4a38 },
     },
+    // Der Weißklee (Trifolium repens, klee 01.12.): das Laub dunkler als das Gras, die Winkelzeichnung hell, die Köpfchen cremeweiß
+    // mit rosa Grund (Gestalt: emitKlee).
+    klee: {
+        kind: "clover",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.3, leaf: 0.55 },
+        fx: { leafCol: 0x29521f, markCol: 0xa3b98a, stielCol: 0x7d9a5a, bluete: 0xf2eee0, grund: 0xe6bfc2, welk: 0x9c8461 },
+    },
     // Die Buche: glatte graue Rinde, ganzrandiges Blatt, breite Kuppel (die Mammut-Nische des Wald-Generators heißt
     // seit 04.10. baum_mammut — baum_buche ist die Buche). Buche · Karst · Totholz tragen place none: Buche und Karst
     // setzt die Welt über ihre bestehenden Nischen (Genese · Streu-Krone), das stehende Totholz nur der Labor-Wald
@@ -5263,6 +5461,26 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             barkB: fx.barkB,
             leafCol: fx.leafCol,
             windGain: 0.6,
+        };
+    if (pre.kind === "clover")
+        return {
+            kind: "clover",
+            auslaeufer: 4 + Math.floor(IR() * 3), // kriechende Ausläufer aus der Mitte
+            reich: lerp(0.2, 0.28, d.slim) * J(0.12), // ihre Reichweite (m): mit den Blättern Ø 0,3–0,5 m
+            blaetter: Math.max(8, Math.round(lerp(11, 16, d.leaf) * J(0.15))), // Blätter aus den Knoten
+            stielH: lerp(0.15, 0.28, d.slim) * J(0.12), // Blattstiel (m): im hohen Bestand gestreckt, die Spreite ins Licht der Narbe
+            fieder: lerp(0.015, 0.021, d.leaf) * J(0.1), // Länge des Fiederblättchens (m): 1–2 cm
+            koepfe: 1 + Math.floor(IR() * 4), // Blütenköpfchen 1–4
+            kopfR: lerp(0.009, 0.012, d.leaf) * J(0.08), // ihr Radius (m): Ø ~2 cm
+            kopfH: lerp(0.32, 0.44, d.slim) * J(0.1), // ihr aufrechter Stiel (m): über dem Laub und der Narbe
+            farbe: fx.leafCol,
+            marke: fx.markCol,
+            stiel: fx.stielCol,
+            bluete: fx.bluete,
+            grund: fx.grund,
+            welk: fx.welk,
+            windGain: 0.5,
+            _ph: IR() * 6.2831,
         };
     // deadwood: liegender Stamm oder Stumpf (fx.form), Zersetzung aus trop (Feuchte-Zeiger) + Individuum
     return {
@@ -5458,6 +5676,7 @@ var STAMMBAUM = {
         reed: "Schilf",
         brush: "Gestrüpp",
         deadwood: "Stämme und Stümpfe",
+        clover: "Klee",
     },
 };
 

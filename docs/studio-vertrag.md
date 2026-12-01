@@ -1203,18 +1203,14 @@ der Punkt `planetPunkt`/`planetPunktR` (Kruste `KRUSTE` → Platte → Rand `RAN
 Richtung `planetRichtung`/`planetBreiteLaenge`, die Hülle `planetHuelle`, das Meer der Zeit `planetMeer`, die Vulkane
 `planetVulkane`, die Karte `planetKarte`/`planetKarteAusschnitt` mit ihren Schichten `SCHICHT` und Bild-Arten `BILD_ART`; das
 Klima `KLIMA` (`planetKlimaGlobal`, `planetKlima`, `planetKlimaR`) mit den Klassen `KOEPPEN` und dem Biom `planetBiom` nach
-`WHITTAKER`; die EINE Verdunstung `planetPet` (Wuchs und Wasser lesen sie); die EINE NPP `pflanzenNpp` (Miami an der Luft des Orts in
-seiner Höhe — Kohlenstoff und Säge lesen sie); der Kohlenstoff der Pflanzen `pflanzenKohlenstoff`
-(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn) als
-Bilanz mit dem Boden (`BODEN_C_GESETZ`: Eintrag ÷ Abbau, Q10, die Vernässung bremst — das Moor speichert; der Brand gibt die Biomasse
-frei, `kohlenstoffNachBrand` wächst mit der Verweilzeit zurück); die CO₂-Säge `co2Saege`
+`WHITTAKER`; die EINE Verdunstung `planetPet` (Wuchs und Wasser lesen sie); der Kohlenstoff der Pflanzen `pflanzenKohlenstoff`
+(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn); die CO₂-Säge `co2Saege`
 (`CO2_SAEGE_GESETZ`: dasselbe Miami-Modell am Sommer und Winter je Land-Ort, das Flächen-Mittel je Halbkugel, ppm von Spitze zu Spitze, EINE
 Rechnung je Plan und Zeit; `planetOrt` trägt die Säge seiner Halbkugel als `co2.saegePpm`); das Wasser auf EINEM Gitter je Scheibe
 `planetWasserGitter` (`PLANET_WASSER_N` Zellen, fest, nie die Weltgröße: Einzugsgebiet, Seen, Überlauf gegen die PET) und an der
 Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE RODUNG `planetRodung` (`RODUNG_GESETZ`: dieselbe Scheibe, deren
 Rückführung der Feuchte über dem gerodeten Wald fällt — das Lee trocknet, die Scheibe ohne Rodung ist der Gegenlauf; `planetOrt` trägt
-`regenMm`). DER SAUERSTOFF `sauerstoffGeschichte`/`sauerstoffPal` (`SAUERSTOFF_GESETZ`: die Quelle der Photosynthese gegen die Senke
-aus Mantel, Methan und Eisen je Plan — der Sprung, die Bändereisen-Lagen davor, O₂ in PAL der Zeit; `planetOrt` trägt `atmo`). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
+`regenMm`). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
 `ortGesetz`; JEDE Saat des Spiels trägt ihn: die Suche steigt eine Treppe 512 · 2 048 · 8 192 · 32 768 Proben, je nur wenn die Stufe
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre

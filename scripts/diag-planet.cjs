@@ -1636,26 +1636,6 @@ function rodungZeile(Q, og) {
   return { ok: rel.length >= 12 && sd > 0 && ki < 0 && luv === 0, ki, mw,
     wert: 'Rodung ' + rk + ' km um ' + best.b + '°/' + best.l + '° (Wald ' + best.w.toFixed(2) + ', ' + Math.round(best.kont) + ' km landein): Lee ' + f(mw) + ', KI oben ' + f(ki) + ' an ' + rel.length + ' Orten · Luv Δ ' + luv.toFixed(3) + ' mm — planet-core.js planetRodung' };
 }
-// DER SAUERSTOFF ÜBER DIE ÄONEN (Karte 2 leben.oeko.stoffe#6): der Sprung (planet-core `sauerstoffGeschichte`) je Plan an 200
-// erdähnlichen Saaten (`saat-1` … `saat-200`, Körper der Erde) — im Fenster 2,5–2,0 Ga in ≥ 70 % (das Wort der Karte), die Sprünge
-// streuen (σ ≥ 50 Ma: der Mantel des Plans wirft sie, nie EIN Datum); an der Heimat-Saat der Sprung im Fenster, Bändereisen-Lagen > 0
-// davor, und planetOrt trägt die Luft der Zeit (−2 500 Ma 10⁻⁵ PAL vor dem Sprung, heute 1 PAL). Band: GOE 2,43–2,33 Ga (Gumsley u. a.
-// 2017), MIF-S < 10⁻⁵ PAL davor (Pavlov & Kasting 2002). Leser im Spiel: die Station stoffe#6 (voxel-worker `planet-ort` → `atmo`).
-function sauerstoffZeile(Q, og) {
-  if (typeof Q.sauerstoffGeschichte !== 'function') return { ok: false, wert: 'kein Sauerstoff über die Äonen: sauerstoffGeschichte fehlt (Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt (keine Atmosphäre über die Zeit)' };
-  const L = [];
-  for (let i = 1; i <= 200; i++) L.push(Q.sauerstoffGeschichte(planQ(Q, 'saat-' + i)).sprungMa);
-  const im = L.filter((t) => t !== null && t >= -2500 && t <= -2000).length, T = L.filter((t) => t !== null);
-  const mw = T.reduce((a, t) => a + t, 0) / Math.max(1, T.length), sd = Math.sqrt(T.reduce((a, t) => a + (t - mw) * (t - mw), 0) / Math.max(1, T.length - 1));
-  const plan = planQ(Q, 'anazh-realm-seed'), g = Q.sauerstoffGeschichte(plan), RAD = Math.PI / 180;
-  const luft = (t) => { const o = Q.planetOrt(Q.planetScheibe(plan, t), 20 * RAD, 10 * RAD, og, undefined, plan); return o.atmo ? o.atmo.o2Pal : NaN; };
-  const vor = luft(-2500), heute = luft(0), p = (100 * im) / L.length;
-  // die Bändereisen im Gestein des Heimat-Ankers: die Lagen auf seiner Scholle (planetOrt `atmo.baendereisenImGrund`, 0 < n ≤ Lagen des Plans)
-  const A = Q.planetAnker(plan, 0, og), oA = Q.planetOrt(Q.planetScheibe(plan, 0), A.breite, A.laenge, og, undefined, plan);
-  const imGrund = oA.atmo && Number.isFinite(oA.atmo.baendereisenImGrund) ? oA.atmo.baendereisenImGrund : -1;
-  return { ok: p >= 70 && sd >= 50 && g.sprungMa !== null && g.sprungMa >= -2500 && g.sprungMa <= -2000 && g.baendereisenLagen > 0 && imGrund > 0 && imGrund <= g.baendereisenLagen && vor <= 1e-5 && heute === 1,
-    wert: 'Sprung im Fenster 2,5–2,0 Ga: ' + p.toFixed(1) + ' % von 200 Saaten (σ ' + Math.round(sd) + ' Ma, Mittel ' + (mw / 1000).toFixed(2) + ' Ga) · Heimat ' + (g.sprungMa === null ? '—' : (g.sprungMa / 1000).toFixed(2) + ' Ga') + ', ' + g.baendereisenLagen + ' Bändereisen-Lagen, ' + imGrund + ' im Grund des Ankers (Kruste ' + Math.round(oA.krusteAlterMa) + ' Ma) · Luft −2,5 Ga ' + vor + ' PAL, heute ' + heute + ' — planet-core.js sauerstoffGeschichte' };
-}
 function milankovicZeile(Q) {
   const I = Q._intern || {};
   if (typeof I.bahnElemente !== 'function') return { ok: false, wert: 'der Kern ' + Q.VERSION + ' trägt keine Bahn (bahnElemente fehlt): kein Milanković' };
@@ -1695,71 +1675,11 @@ function kohlenstoffZeile(Q, og) {
   return { ok: im(t, KOHLE_BAND.Af) && im(g, KOHLE_BAND.BS),
     wert: 'Pflanzen-C Median: Tropenwald (Af) ' + f(t) + ' t C/ha (' + je.Af.length + ' Orte) · Steppe (BS) ' + f(g) + ' (' + je.BS.length + ') — planet-core.js pflanzenKohlenstoff' };
 }
-// DIE BILANZ DES KOHLENSTOFFS (Karte 2 leben.oeko.stoffe#3): planetOrt trägt Pflanze + Boden = Summe je Ort (planet-core
-// `pflanzenKohlenstoff`, `BODEN_C_GESETZ`), gelesen an den Land-Orten von fünf Saaten (Heimat, `saat-1` … `saat-4`; Gitter 2,5° × 5°),
-// der Median des Bodens je Biom gegen IPCC 2000 (LULUCF Tafel 1 nach WBGU 1998, t C/ha bis 1 m) im Faktor 2: Tropenwald (Köppen Af)
-// 123, borealer Wald (D·c, D·d) 344, Steppe (BS) 236, Wüste (BW) 42, Moor (`moor` > 0,5: der vernässte Boden) 643 — das Moor über dem
-// Wald und der Steppe (es speichert). Die Bilanz schließt (Summe = Pflanze + Boden, 0). Der Brand an einem Wald-Ort der Heimat: vorher ↔
-// gleich nachher ↔ nach 3 Verweilzeiten (`kohlenstoffNachBrand`): das Feuer gibt frei (die Summe sinkt), der Wald kehrt zurück (≥ 90 %).
-const BODEN_C_BAND = Object.freeze({ Tropenwald: 123, Boreal: 344, Steppe: 236, Wueste: 42, Moor: 643 });
-function bilanzZeile(Q, og) {
-  if (typeof Q.kohlenstoffNachBrand !== 'function') return { ok: false, wert: 'keine Bilanz des Kohlenstoffs: kohlenstoffNachBrand fehlt (Kern ' + Q.VERSION + ') — Täter: planet-core.js pflanzenKohlenstoff (nur die Pflanze, kein Boden-C, kein Brand)' };
-  const RAD = Math.PI / 180, je = { Tropenwald: [], Boreal: [], Steppe: [], Wueste: [], Moor: [] };
-  let fehl = 0, brand = null;
-  for (const samen of ['anazh-realm-seed', 'saat-1', 'saat-2', 'saat-3', 'saat-4']) {
-    const plan = planQ(Q, samen), S = Q.planetScheibe(plan, 0);
-    for (let b = -70; b <= 70; b += 2.5) for (let l = -180; l < 180; l += 5) {
-      const p = {}; Q.planetPunkt(S, b * RAD, l * RAD, 16, p); if (!(p.hoeheM > 0)) continue;
-      const o = Q.planetOrt(S, b * RAD, l * RAD, og, undefined, plan), k = o.kohlenstoff, nm = Q.KOEPPEN[o.biom.koeppen];
-      if (!k || !Number.isFinite(k.bodenTHa)) { fehl++; continue; }
-      if (Math.abs(k.summeTHa - (k.pflanzeTHa + k.bodenTHa)) > 1e-9) fehl++;
-      if (nm === 'Af') je.Tropenwald.push(k.bodenTHa); else if (/^D.[cd]$/.test(nm)) je.Boreal.push(k.bodenTHa);
-      else if (/^BS/.test(nm)) je.Steppe.push(k.bodenTHa); else if (/^BW/.test(nm)) je.Wueste.push(k.bodenTHa);
-      if (k.moor > 0.5) je.Moor.push(k.bodenTHa);
-      if (!brand && samen === 'anazh-realm-seed' && o.wuchs.wald > 0.8 && k.brandFreiTHa > 0) brand = k;
-    }
-  }
-  const med = (L) => (L.length ? rang(L.slice().sort((a, b) => a - b), 0.5) : NaN), M = {}, aus = [];
-  for (const [n, L] of Object.entries(je)) { M[n] = med(L); if (!(L.length >= 5 && M[n] >= 0.5 * BODEN_C_BAND[n] && M[n] <= 2 * BODEN_C_BAND[n])) aus.push(n); }
-  const v = brand ? brand.summeTHa : NaN, n0 = brand ? Q.kohlenstoffNachBrand(brand, 0).summeTHa : NaN, n3 = brand ? Q.kohlenstoffNachBrand(brand, 3 * brand.verweilJahre).summeTHa : NaN;
-  const zurueck = (n3 - n0) / Math.max(1e-9, v - n0), speichert = M.Moor > M.Tropenwald && M.Moor > M.Steppe;
-  return { ok: !fehl && !aus.length && speichert && n0 < v && zurueck >= 0.9,
-    wert: 'Boden-C Median ' + Object.keys(je).map((n) => n + ' ' + (Number.isFinite(M[n]) ? Math.round(M[n]) : '—') + '/' + BODEN_C_BAND[n] + ' (' + je[n].length + ')').join(' · ') + ' t C/ha' + (aus.length ? ' — außer Band: ' + aus.join(', ') : '') + ' · Bilanz offen an ' + fehl + ' Orten · Brand (Wald der Heimat): ' + (brand ? Math.round(v) + ' → ' + Math.round(n0) + ' → ' + Math.round(n3) + ' t C/ha (' + Math.round(100 * zurueck) + ' % zurück nach ' + Math.round(3 * brand.verweilJahre) + ' a)' : 'kein Wald-Ort') + ' — planet-core.js pflanzenKohlenstoff · BODEN_C_GESETZ' };
-}
 // DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4): planetOrt trägt die Säge der Luft seiner Halbkugel (planet-core `co2Saege`, das Land
 // atmet im Jahr); gelesen an der Heimat-Saat bei ±20° (die Breite von Mauna Loa 19,5° N und Samoa 14° S) über planetOrt — die Säge im
 // Norden über der im Süden (die Heimat trägt im Norden das jahreszeitliche Land), beide im Band der Stationen der NOAA GML (Südpol ~1,
 // Barrow ~16 ppm von Spitze zu Spitze; Keeling 1960, Tellus 12). Leser im Spiel: der Satz der Reise (Feld `saege`).
 const SAEGE_BAND = Object.freeze([0.5, 16]);
-// DIE NPP DES BERGORTS (Z3, Gebot 4): die Säge (planet-core `co2Saege`) und der Kohlenstoff (`pflanzenKohlenstoff`) lesen EINE NPP an
-// der Luft des Orts in seiner Höhe (`planetKlima` tJahrC trägt die Höhe nach KLIMA.lapse). Die Linse rechnet die Säge der Heimat-Saat
-// nach — dasselbe Gitter, je Land-Ort die NPP des Kohlenstoff-Gesetzes am Jahresmittel des Orts, das Wärme-Glied am Sommer und Winter
-// des Orts — und verlangt dieselbe Zahl wie `co2Saege` (rel. ≤ 1e-9). Dazu je Höhenband 1 · 2 · 3 km ≥ 5 Bergorte: ihre NPP am Ort
-// gegen die am Meer (die Höhe kühlt, NPP Ort < Meer). Täter vorher: die Säge rechnete Miami ein zweites Mal mit der Luft am Meer.
-function bergNppZeile(Q) {
-  const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), n = Q.KOHLENSTOFF_GESETZ.npp, Bg = Q.CO2_SAEGE_GESETZ, g = Bg.gitterRad;
-  const nT = (t) => n.max / (1 + Math.exp(n.a - n.b * t)), r = new Float64Array(3), Pp = {}, K = {}, fl = [0, 0], fx = [0, 0];
-  for (let b = -Math.PI / 2 + 0.5 * g; b < Math.PI / 2; b += g) for (let l = -Math.PI + 0.5 * g; l < Math.PI; l += g) {
-    const w = Math.cos(b), h = b < 0 ? 1 : 0; fl[h] += w; Q.planetRichtung(b, l, r);
-    if (!(Q.planetPunktR(S, r[0], r[1], r[2], Bg.fussKm, Pp) > 0)) continue;
-    Q.planetKlimaR(S, r[0], r[1], r[2], -1, K, Pp);
-    const npp = Q.pflanzenKohlenstoff(K.tJahrC, K.niederschlagMm, 0).nppG, tS = nT(K.tSommerC), tW = nT(K.tWinterC);
-    fx[h] += w * npp * (tS - tW) / (tS + tW);
-  }
-  const ppm = (i) => Math.abs((fx[i] / fl[i]) * Q.KOHLENSTOFF_GESETZ.cAnteil / Math.PI) / Bg.saeuleGCm2, soll = [ppm(0), ppm(1)];
-  const ist = Q.co2Saege(S), d = Math.max(Math.abs(ist.nordPpm - soll[0]) / soll[0], Math.abs(ist.suedPpm - soll[1]) / soll[1]);
-  const RAD = Math.PI / 180, band = { 1: [], 2: [], 3: [] }, P1 = {}, K1 = {};
-  for (let b = -60; b <= 60; b += 1.5) for (let l = -180; l < 180; l += 3.7) {
-    Q.planetPunkt(S, b * RAD, l * RAD, 16, P1); const hk = P1.hoeheKm, k = Math.round(hk);
-    if (!(k >= 1 && k <= 3) || Math.abs(hk - k) > 0.25 || band[k].length >= 6) continue;
-    Q.planetKlima(S, b * RAD, l * RAD, -1, K1, P1); if (!(K1.niederschlagMm > 200)) continue;
-    band[k].push([Q.pflanzenKohlenstoff(K1.tJahrC, K1.niederschlagMm, 0).nppG, Q.pflanzenKohlenstoff(K1.tJahrC + Q.KLIMA.lapse * hk, K1.niederschlagMm, 0).nppG]);
-  }
-  const med = (L) => L.slice().sort((x, y) => x - y)[L.length >> 1], je = [1, 2, 3].map((k) => band[k]);
-  const kuehlt = je.every((L) => L.length >= 5 && L.every(([o, m]) => o < m));
-  return { ok: d <= 1e-9 && kuehlt,
-    wert: 'Säge nachgerechnet aus pflanzenKohlenstoff am Ort: Nord ' + soll[0].toFixed(3) + ' · Süd ' + soll[1].toFixed(3) + ' ppm ↔ co2Saege ' + ist.nordPpm.toFixed(3) + ' · ' + ist.suedPpm.toFixed(3) + ' (rel. ' + d.toExponential(1) + ') · Bergorte 1/2/3 km: ' + je.map((L) => L.length + '× NPP Ort ' + (L.length ? Math.round(med(L.map((x) => x[0]))) : '—') + ' ↔ Meer ' + (L.length ? Math.round(med(L.map((x) => x[1]))) : '—')).join(' · ') + ' g/m² — planet-core.js co2Saege · pflanzenNpp' };
-}
 function co2Zeile(Q, og) {
   const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), RAD = Math.PI / 180, f = (v) => (Number.isFinite(v) ? v.toFixed(2) : String(v));
   const am = (b) => { const o = Q.planetOrt(S, b * RAD, 10 * RAD, og, undefined, plan); return o.co2 ? o.co2.saegePpm : NaN; };
@@ -1774,12 +1694,9 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const H = hadleyZeile(P); zeile('klima.hadley', H.ok, H.wert, '45°/23,44° in ×' + HADLEY_BAND[0].toFixed(4) + '…×' + HADLEY_BAND[1] + ' (Guendelman & Kaspi 2019 · Lindzen & Hou 1988), nie schmaler, nie mehr Zellen, Erde bit-gleich');
     const AE = ankerEis(P, og); zeile('anker.eis', AE.ok, AE.wert, '0 unter dem Eis, der Anker des Spiels bit-gleich (B5, die Stufe der Eis-Zeit)');
     const KC = kohlenstoffZeile(P, og); zeile('ort.kohlenstoff', KC.ok, KC.wert, 'Median Tropenwald Af [90, 250] · Steppe BS [5,4; 12,5] t C/ha (IPCC 2000 120 · 7,2 − 25 % … Karte ~200 · ~10 + 25 %)');
-    const BZ = bilanzZeile(P, og); zeile('ort.kohlenstoff.bilanz', BZ.ok, BZ.wert, 'Boden-C je Biom im Faktor 2 von IPCC 2000 (Tropenwald 123 · boreal 344 · Steppe 236 · Wüste 42 · Moor 643 t C/ha), Moor > Wald und Steppe · Bilanz 0 offen · Brand: Summe sinkt, nach 3 Verweilzeiten ≥ 90 % zurück');
     const C2 = co2Zeile(P, og); zeile('ort.co2', C2.ok, C2.wert, 'Nord − Süd > 0 · beide in [0,5; 16] ppm (NOAA GML Südpol ~1 … Barrow ~16; Keeling 1960)');
-    const BN = bergNppZeile(P); zeile('ort.berg-npp', BN.ok, BN.wert, 'die Säge = Nachrechnung aus der NPP des Kohlenstoffs am Ort (rel. ≤ 1e-9) · je Band 1/2/3 km ≥ 5 Bergorte, NPP Ort < Meer (Gebot 4, Z3)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
-    const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0, im Grund des Ankers 0 < n ≤ Lagen · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
   // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)
@@ -1802,15 +1719,6 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     if (!QM) { zeile('klima.milankovic feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const MK = milankovicZeile(QM); zeile('klima.milankovic feuert', !MK.ok, 'gepflanzt: ' + was + (MK.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + MK.wert);
   }
-  // die Täter der Bilanz: das Moor speichert nicht (der vernässte Boden baut ab wie der trockene), der Brand gibt nichts frei
-  for (const [re, ersatz, marke, was] of [
-    [/nass: Object\.freeze\(\[1\.5, 3\]\), nassAbbau: 0\.15,/, 'nass: Object.freeze([1.5, 3]), nassAbbau: 1,', 'c-moor', 'das Moor speichert nicht (nassAbbau 1)'],
-    [/oberirdisch: 0\.75,/, 'oberirdisch: 0,', 'c-brand', 'der Brand gibt nichts frei (oberirdisch 0)'],
-  ]) {
-    const QM = kernMutant(re, ersatz, marke);
-    if (!QM) { zeile('ort.kohlenstoff.bilanz feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
-    const BZ = bilanzZeile(QM, og); zeile('ort.kohlenstoff.bilanz feuert', !BZ.ok, 'gepflanzt: ' + was + (BZ.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + BZ.wert);
-  }
   // die Täter des Kohlenstoffs: der Wald verweilt wie das Gras (2 statt 20 Jahre), die Trockenmasse ist ganz Kohlenstoff (1 statt 0,47)
   for (const [re, ersatz, marke, was] of [
     [/verweilWald: 20,/, 'verweilWald: 2,', 'kohle-verweil', 'der Wald verweilt wie das Gras (2 statt 20 Jahre)'],
@@ -1819,15 +1727,6 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('ort.kohlenstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const KC = kohlenstoffZeile(QM, og); zeile('ort.kohlenstoff feuert', !KC.ok, 'gepflanzt: ' + was + (KC.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + KC.wert);
-  }
-  // die Täter der Bergort-NPP: die Säge liest die Luft am Meer (der Kern vor dem Schnitt, + KLIMA.lapse · Höhe), ihr eigenes Miami-Glied
-  for (const [re, ersatz, marke, was] of [
-    [/const tS = nppWaerme\(_co2K\.tSommerC\), tW = nppWaerme\(_co2K\.tWinterC\);/, 'const dt = KLIMA.lapse * (_co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0), tS = nppWaerme(_co2K.tSommerC + dt), tW = nppWaerme(_co2K.tWinterC + dt);', 'berg-saege', 'die Säge liest Sommer und Winter am Meer'],
-    [/const npp = pflanzenNpp\(_co2K\.tJahrC, _co2K\.niederschlagMm\);/, 'const npp = pflanzenNpp(_co2K.tJahrC + KLIMA.lapse * (_co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0), _co2K.niederschlagMm);', 'berg-npp', 'die NPP der Säge am Jahresmittel des Meers'],
-  ]) {
-    const QM = kernMutant(re, ersatz, marke);
-    if (!QM) { zeile('ort.berg-npp feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
-    const BN = bergNppZeile(QM); zeile('ort.berg-npp feuert', !BN.ok, 'gepflanzt: ' + was + (BN.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + BN.wert);
   }
   // die Täter der Säge: das Land atmet nicht im Jahr (der Fluss 0), die Halbkugeln vertauscht (Süd liest den Norden)
   for (const [re, ersatz, marke, was] of [
@@ -1847,15 +1746,6 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('klima.hadley feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const H = hadleyZeile(QM); zeile('klima.hadley feuert', !H.ok, 'gepflanzt: ' + was + (H.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + H.wert);
-  }
-  // die Täter des Sauerstoffs: die Senke ohne die Wärme des Mantels (kHeute 30: der Sprung folgt der Photosynthese), die Photosynthese zu spät
-  for (const [re, ersatz, marke, was] of [
-    [/kHeute: 3, tauMa: 2180,/, 'kHeute: 30, tauMa: 2180,', 'o2-senke', 'die Senke zu schwach (kHeute 30)'],
-    [/photoMa: Object\.freeze\(\[-3200, -2700\]\)/, 'photoMa: Object.freeze([-1900, -1800])', 'o2-photo', 'die Photosynthese beginnt erst bei 1,9 Ga'],
-  ]) {
-    const QM = kernMutant(re, ersatz, marke);
-    if (!QM) { zeile('ort.sauerstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
-    const O2 = sauerstoffZeile(QM, og); zeile('ort.sauerstoff feuert', !O2.ok, 'gepflanzt: ' + was + (O2.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + O2.wert);
   }
   // die Täter der Rodung: der Wald gibt nicht mehr zurück als die Kahlfläche (etVerlust 0), der gerodete ferne Knoten gibt MEHR zurück
   for (const [re, ersatz, marke, was] of [

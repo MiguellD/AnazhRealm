@@ -153,6 +153,11 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 21:55 klee-stickstoff — der Klee in der Welt: Bild-Ruf (Nachher 1)
+- Baum = main 33b70d0e + Klee 1cf2456b (foundry-core Preset `klee` kind clover, `emitKlee`; phyto-core `bodenGewicht` Bänder `stickstoff`/`saat`; Nah-Streu liest N ohne Fixierer und die Saat-Stufe) + dieses Blatt. Der Kern-Teil stoffe#6 (94b40aa1) ruht bis Kopf 10.
+- Gesetz in node: Klee je 100 m² N = 1 → 52 (Deckung 5,0 %) · N = 2 → 34 (3,2 %) · N = 3,5 → 0 · gesät volle Stufe → 468 (36,7 %) · Waldschatten 0; vorher 0. Dreiecke L0 414–606 · L1 44–74, je 1 Draw. Wände lokal: format · lint · statik ganz · asset-contract · streu-wahrheit · studio-vertrag · pflanzen-nah · trias — Exit 0.
+- Vorher: 67c9f64d-wiese-0.5 (GTX 1050): eine Narbe, ein Gras, kein Klee. Ruf jetzt `bild:wiese@0.5` am Klee.
+
 ## 1.12. 20:50 klee-stickstoff — Auftrag 20:11: der Klee, den man SIEHT · stoffe#3
 - Bau (Gesetzbuch-Modus, EIN Weg): der Weißklee (Trifolium repens) wird eine Art der Nah-Streu — foundry-core Rezept `klee` (Ausläufer-Rosette, dreizählige Blätter mit heller Winkelzeichnung, weiße Kugelköpfchen auf Stielen), Boden-Zeile `klee` ring nah; sein Gewicht liest das EINE Boden-Gesetz (phyto-core `bodenGewicht`) mit zwei neuen Bändern: `stickstoff` = das mineralische N der Zelle ohne Fixierer (`bodenStoffe`, magerer Boden → voller Klee, ab +200 kg N/ha·a verdrängt: Frame & Newbould 1986) und `saat` = die Stufe der Ansaat (`kleeStufe`, die Tat `klee`). Dreier: Foto Kleewiese ↔ vorher (cc6f1659-wiese-0.5) ↔ nachher, gleiche Kamera.
 - stoffe#3: der Kopf kann #3 nicht buchen, solange die Karte „Tropenwald ~200 t C, Steppe ~10 t“ ohne Grenze trägt — K.soll liest „= 200“ (Toleranz 1e-9), ein Median über Orte trifft nie exakt 200; gemessen 177,0 / 6,0 t C/ha. Das Band (z. B. ± 25 %, IPCC 2006 Tab. 4.7 Tropenwald 120–300) setzt nur der Schöpfer in die Karte; ich ziehe das Gesetz nicht auf eine Zahl. Bis dahin bucht weder #3 noch #4.

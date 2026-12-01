@@ -1355,8 +1355,6 @@ class AnazhRealm_feld_leben {
                                     meer: this._reiseZahl(-O.meerUnterBasisM, 1),
                                     // der Kohlenstoff der Pflanzen am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`)
                                     kohle: this._reiseZahl(o.kohlenstoff.pflanzeTHa, 0),
-                                    // der Kohlenstoff des Bodens (stoffe#3, dieselbe Bilanz: Pflanze + Boden; das Moor speichert)
-                                    boden: this._reiseZahl(o.kohlenstoff.bodenTHa, 0),
                                     // die Säge der Luft seiner Halbkugel (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`)
                                     saege: this._reiseZahl(o.co2.saegePpm, 1),
                                 }),

@@ -2443,47 +2443,6 @@
   // Rodung nimmt am gerodeten Knoten den Anteil `etVerlust` × Wald der Rückführung (×2 ⇒ die kahle Fläche gibt die Hälfte zurück);
   // windab heilt die Feuchte mit landKm — das Lee trocknet, das Luv bleibt. Band derselben Quelle: Amazonas-Rodung nach dem Trend
   // bis 2050 −12 % Regen der Regenzeit, −21 % der Trockenzeit. Der Rand der Rodung glatt über `randKm` (gesetzt).
-  // DER SAUERSTOFF ÜBER DIE ÄONEN (Karte 2 leben.oeko.stoffe#6): EINE Bilanz je Plan — die Quelle (das O₂ der Photosynthese, das
-  // Begräbnis organischen Kohlenstoffs, Einheit: die Quelle von heute) gegen die Senke (reduzierende Gase aus Mantel und Vulkanen, Methan,
-  // gelöstes Eisen des Meers). Der Sprung (GOE) ist der erste Zeitpunkt, an dem die Quelle die Senke übersteigt: K_OXY ≥ 1 (Catling &
-  // Claire 2005, EPSL 237; Holland 2002, GCA 66). Die Senke fällt mit der Wärme des Mantels, e-Zeit `tauMa`; geeicht an der Erde:
-  // heute K = `kHeute` ⇒ der Mittel-Plan kreuzt 1 bei τ·ln K = 2,39 Ga (GOE 2,43–2,33 Ga, Gumsley u. a. 2017, PNAS 114). Je Plan
-  // wirft der Mantel des Plans selbst: die aktiven Hotspots (Stärke, `hotspots`) gegen ihr Mittel über die Geschichte tragen den Anteil
-  // `hotspotAnteil` der Senke, die Trapps (`ereignisse`, Puls σ 50 Ma) `trappAnteil` je Einheit ihrer Stärke. Die Photosynthese beginnt
-  // je Plan im Band `photoMa` (Planavsky u. a. 2014, Nat. Geosci. 7: O₂-Hauche ≥ 3,0 Ga; Lyons u. a. 2014, Nature 506), Rampe 100 Ma.
-  // Zwischen Beginn und Sprung titriert das Eisen das O₂: dort lagern Bändereisen, eine Lage je 10 Ma mit Mantel-Puls (Hotspots über dem
-  // Mittel oder Trapp — Isley & Abbott 1999, JGR 104: BIF folgt den Plumes). Die Luft: vor dem Sprung 1e-5 PAL (Pavlov & Kasting 2002:
-  // MIF-S verlangt < 10⁻⁵), danach 10⁻² PAL, ab K ≥ `kNoe` (der zweite Schritt, Neoproterozoikum ~0,6 Ga) 1 PAL.
-  const SAUERSTOFF_GESETZ = Object.freeze({ kHeute: 3, tauMa: 2180, hotspotAnteil: 0.5, trappAnteil: 0.3, trappSigmaMa: 50,
-    photoMa: Object.freeze([-3200, -2700]), rampeMa: 100, schrittMa: 10, kNoe: 2.25, palVor: 1e-5, palMitte: 1e-2 });
-  const O2_MEMO = new WeakMap();
-  function sauerstoffGeschichte(plan) {
-    let g = O2_MEMO.get(plan); if (g) return g;
-    const B = SAUERSTOFF_GESETZ, H = plan.hotspots, nH = plan.nH, E = plan.ereignisse, nE = plan.nE, d = B.schrittMa;
-    const akt = (t) => { let a = 0; for (let h = 0; h < nH; h++) if (H[6 * h + 3] <= t && t < H[6 * h + 4]) a += H[6 * h + 5]; return a; };
-    const trapp = (t) => { let a = 0; for (let e = 0; e < nE; e++) { const x = (t - E[6 * e + 4]) / B.trappSigmaMa; if (x * x < 30) a += ((E[6 * e + 5] % 1000) / 0.5) * kexpS(-x * x); } return a; };
-    let mA = 0, n = 0; for (let t = T_START; t <= 0; t += d) { mA += akt(t); n++; } mA /= n;
-    const photo = B.photoMa[0] + (B.photoMa[1] - B.photoMa[0]) * planetZufall(plan.k, 0x6f32, 1, 0);
-    let sprung = null, noe = null, lagen = 0, bifVon = null, bifBis = null; const lagenMa = [];
-    for (let t = T_START; t <= 0; t += d) {
-      const a = akt(t), tr = trapp(t);
-      const senke = (1 / B.kHeute) * kexpS(-t / B.tauMa) * (1 + B.hotspotAnteil * (a / mA - 1) + B.trappAnteil * tr);
-      const quelle = t < photo ? 0 : Math.min(1, (t - photo) / B.rampeMa);
-      if (sprung === null) {
-        if (quelle >= senke) sprung = t;
-        else if (quelle > 0) { if (bifVon === null) bifVon = t; bifBis = t; if (a > mA || tr > 0.2) { lagen++; lagenMa.push(t); } }
-      } else if (noe === null && quelle >= B.kNoe * senke) noe = t;
-    }
-    g = Object.freeze({ photoMa: photo, sprungMa: sprung, noeMa: noe, baendereisenLagen: lagen, baendereisenVonMa: bifVon, baendereisenBisMa: bifBis,
-      baendereisenMa: Object.freeze(lagenMa) });
-    O2_MEMO.set(plan, g); return g;
-  }
-  // die Luft der Zeit in PAL (present atmospheric level) — derselbe Plan, dieselbe Bilanz
-  function sauerstoffPal(plan, zeitMa) {
-    const g = sauerstoffGeschichte(plan), B = SAUERSTOFF_GESETZ;
-    if (g.sprungMa === null || zeitMa < g.sprungMa) return B.palVor;
-    return g.noeMa !== null && zeitMa >= g.noeMa ? 1 : B.palMitte;
-  }
   const RODUNG_GESETZ = Object.freeze({ etVerlust: 0.5, randKm: 100 });
   // die Rodung am Punkt (Einheitsvektor): der Anteil der Rückführung, den die Rodungen der Scheibe nehmen (0 ohne Rodung, Bit für Bit)
   function rodungAm(ROD, x, y, z) {
@@ -2807,46 +2766,19 @@
   // Ecosystems: Grasland 1–3 Jahre, reifer Wald 20–50): zwischen Gras und Wald nach dem Anteil des Walds (`pflanzenDeckung`, dieselbe
   // Rechnung wie der Wuchs des Orts) — `verweilGras` die Mitte des Graslands, `verweilWald` der untere Rand des reifen Walds (der
   // Tropenwald setzt schnell um). Kohlenstoff ist der Anteil `cAnteil` der Trockenmasse (IPCC 2006, Bd. 4 Kap. 4: 0,47).
-  // Der Boden-Kohlenstoff ist die zweite Hälfte DERSELBEN Bilanz (`BODEN_C_GESETZ`, unten): der Ort trägt Pflanze + Boden = Summe.
+  // Der Boden-Kohlenstoff ist nicht gerechnet (offen).
   const KOHLENSTOFF_GESETZ = Object.freeze({ npp: Object.freeze({ max: 3000, a: 1.315, b: 0.119, c: 0.000664 }), verweilGras: 2, verweilWald: 20, cAnteil: 0.47 });
-  // DIE EINE NPP (Miami): das Wärme-Glied an der Temperatur `t` des Orts — IHRER Höhe (planetKlima trägt die Höhe nach KLIMA.lapse,
-  // `tJahrC` ist die Luft am Ort, nie am Meer) — und das Wasser-Glied am Niederschlag; der Kohlenstoff und die Säge lesen sie hier
-  function nppWaerme(t) { const n = KOHLENSTOFF_GESETZ.npp; return n.max / (1 + Math.exp(n.a - n.b * t)); }
-  function pflanzenNpp(tJ, P) { const n = KOHLENSTOFF_GESETZ.npp; return Math.max(0, Math.min(nppWaerme(tJ), n.max * (1 - Math.exp(-n.c * Math.max(0, P))))); }
-  // DER KOHLENSTOFF DES BODENS UND DIE BILANZ (Karte 2 leben.oeko.stoffe#3, additiv): der Boden ist der Eintrag der Pflanzen (dieselbe
-  // NPP: über das Jahr fällt sie ganz als Streu und Wurzel, im Gleichgewicht = der Abbau) geteilt durch die Rate seines Abbaus k — der
-  // Vorrat C_B = NPP·cAnteil / k (das Ein-Topf-Modell, Jenkinson 1990, Phil. Trans. R. Soc. B 329:361). k folgt der Wärme mit Q10 2
-  // (Davidson & Janssens 2006, Nature 440:165; k = kRef bei 10 °C), dem Wasser (im Trockenen ruhen die Zersetzer, bis auf `trockenMin`)
-  // und DER VERNÄSSUNG: wo der Niederschlag die Verdunstung weit übersteigt (P/PET aus der EINEN Verdunstung `planetPet`, von `nass[0]`
-  // bis `nass[1]`), steht der Boden im Wasser, die Luft fehlt den Zersetzern, der Abbau fällt auf `nassAbbau` — DAS MOOR SPEICHERT
-  // (Gorham 1991, Ecol. Appl. 1:182: Torf 1/3 des Boden-C der Erde auf 3 % des Lands). DER BRAND GIBT FREI: das Feuer nimmt den Anteil
-  // `oberirdisch` der Biomasse (Wurzel : Spross 1 : 3, Mokany u. a. 2006) und verbrennt davon `verbrennt` — Gras 0,9, Wald 0,3 nach dem
-  // Anteil des Walds (van der Werf u. a. 2017, ESSD 9:697, combustion completeness); der Boden bleibt (das Torf-Feuer ist offen). Nach
-  // dem Brand wächst die Pflanze mit IHRER Verweilzeit zurück (`kohlenstoffNachBrand`: kein zweiter Vorrat, dieselbe Bilanz in der Zeit).
-  // Band (t C je ha, Boden bis 1 m · Pflanze; IPCC 2000 LULUCF Tafel 1 nach WBGU 1998): Tropenwald 123 · 120, borealer Wald 344 · 64,
-  // gemäßigtes Grasland 236 · 7, Wüste 42 · 2, Moor (wetlands) 643 · 43 — das Gesetz trifft den Boden je Biom im Faktor 2.
-  const BODEN_C_GESETZ = Object.freeze({ kRef: 0.03, tRef: 10, q10: 2, trockenMin: 0.3, trocken: Object.freeze([0.1, 1]), nass: Object.freeze([1.5, 3]), nassAbbau: 0.15,
-    oberirdisch: 0.75, verbrenntGras: 0.9, verbrenntWald: 0.3 });
   function pflanzenKohlenstoff(tJ, P, wald) {
-    const B = KOHLENSTOFF_GESETZ, BC = BODEN_C_GESETZ;
-    const nppG = pflanzenNpp(tJ, P);
+    const B = KOHLENSTOFF_GESETZ, n = B.npp;
+    const nppG = Math.max(0, Math.min(n.max / (1 + Math.exp(n.a - n.b * tJ)), n.max * (1 - Math.exp(-n.c * Math.max(0, P)))));
     const w = Math.max(0, Math.min(1, wald)), verweil = B.verweilGras + w * (B.verweilWald - B.verweilGras);
     // g/m² → t/ha ist ÷ 100
-    const pflanze = (nppG / 100) * verweil * B.cAnteil, r = P / petMm(tJ), moor = glatt(BC.nass[0], BC.nass[1], r);
-    const abbau = BC.kRef * Math.pow(BC.q10, (tJ - BC.tRef) / 10) * (BC.trockenMin + (1 - BC.trockenMin) * glatt(BC.trocken[0], BC.trocken[1], r)) * (1 - (1 - BC.nassAbbau) * moor);
-    const boden = (nppG / 100) * B.cAnteil / abbau;
-    const frei = pflanze * BC.oberirdisch * (BC.verbrenntGras + w * (BC.verbrenntWald - BC.verbrenntGras));
-    return { nppG, verweilJahre: verweil, pflanzeTHa: pflanze, bodenTHa: boden, summeTHa: pflanze + boden, moor, abbauJe: abbau, brandFreiTHa: frei };
-  }
-  // die Bilanz `jahre` nach einem Brand am Ort: die Pflanze trägt, was das Feuer ließ, und wächst mit ihrer Verweilzeit zurück
-  function kohlenstoffNachBrand(k, jahre) {
-    const pflanze = k.pflanzeTHa - k.brandFreiTHa * Math.exp(-Math.max(0, jahre) / k.verweilJahre);
-    return Object.assign({}, k, { pflanzeTHa: pflanze, summeTHa: pflanze + k.bodenTHa, jahreNachBrand: jahre });
+    return { nppG, verweilJahre: verweil, pflanzeTHa: (nppG / 100) * verweil * B.cAnteil };
   }
   // DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4, additiv): das Land atmet im Jahr — im Sommer der Halbkugel bindet es mehr, als es im
   // Winter bindet; die Luft der Halbkugel trägt den Unterschied als Säge (Keeling 1960, Tellus 12; Mauna Loa). Je Land-Ort dasselbe
   // Miami-Modell wie der Kohlenstoff (`KOHLENSTOFF_GESETZ.npp`), gelesen am Sommer und am Winter des Orts (`planetKlima` tSommerC /
-  // tWinterC — die Luft am Ort in seiner Höhe, wie der Kohlenstoff: `pflanzenNpp`): das Wasser begrenzt die Produktion des JAHRES (NPP am Jahresmittel), die Wärme
+  // tWinterC, die Höhe nach KLIMA.lapse wie `ortRoh`): das Wasser begrenzt die Produktion des JAHRES (NPP am Jahresmittel), die Wärme
   // verteilt sie über das Jahr — die Amplitude des Netto-Flusses ist A = NPP · (n_S − n_W) / (n_S + n_W), n das Wärme-Glied am Sommer
   // und am Winter (die Atmung folgt dem Jahresmittel: über das Jahr bindet das Land netto nichts). Ein Fluss A·sin(2πt) hebt die Luft
   // von Spitze zu Spitze um A/π Jahr; × `cAnteil` in g C/m². Die Halbkugel mischt ihre Luft in Wochen (Zonal-Wind), über den Äquator
@@ -2862,7 +2794,8 @@
     const S = S0.rodung ? Object.getPrototypeOf(S0) : S0;
     const M = memoVon(S.plan); if (!M.co2Saege) M.co2Saege = new Map();
     if (M.co2Saege.has(S.zeitMa)) return M.co2Saege.get(S.zeitMa);
-    const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
+    const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, n = C.npp, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
+    const nT = (t) => n.max / (1 + Math.exp(n.a - n.b * t));
     for (let b = -HALBPI + 0.5 * g; b < HALBPI; b += g) {
       const w = kcos(b), h = b < 0 ? 1 : 0;
       for (let l = -PI + 0.5 * g; l < PI; l += g) {
@@ -2871,8 +2804,9 @@
         const hKm = planetPunktR(S, _co2r[0], _co2r[1], _co2r[2], B.fussKm, _co2P);
         if (!(hKm > 0)) continue;
         planetKlimaR(S, _co2r[0], _co2r[1], _co2r[2], -1, _co2K, _co2P);
-        const npp = pflanzenNpp(_co2K.tJahrC, _co2K.niederschlagMm);
-        const tS = nppWaerme(_co2K.tSommerC), tW = nppWaerme(_co2K.tWinterC);
+        const hk = _co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0, dt = KLIMA.lapse * hk;
+        const npp = Math.min(nT(_co2K.tJahrC + dt), n.max * (1 - Math.exp(-n.c * Math.max(0, _co2K.niederschlagMm))));
+        const tS = nT(_co2K.tSommerC + dt), tW = nT(_co2K.tWinterC + dt);
         fx[h] += w * npp * (tS - tW) / (tS + tW);
       }
     }
@@ -3312,13 +3246,6 @@
     o.klima = { sommer: warmHoch ? tHoch : tTief, winter: warmHoch ? tTief : tHoch,
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
     o.auftrieb = K.auftrieb;
-    // die Luft der Zeit (stoffe#6, `sauerstoffGeschichte`): O₂ in PAL, der Sprung und die Bändereisen des Plans — und die Bändereisen IM GESTEIN
-    // des Orts (`baendereisenImGrund`): die Lagen, die auf dieser Scholle lagerten, also nach ihrer Bildung (t ≥ −Alter der Scholle) und
-    // bis zur Zeit der Frage; eine jüngere Kruste trägt keine (Bändereisen stehen nur in Kratonen > 1,8 Ga — Klein 2005, Am. Mineral. 90;
-    // Hamersley, Pilbara 2,6–2,45 Ga). Der Leser: die Schichtfolge stellt sie ins Grundgebirge (gelaende-core, Bitte an gelaende-kern-1).
-    { const g = sauerstoffGeschichte(plan), M = g.baendereisenMa; let imGrund = 0;
-      for (let i = 0; i < M.length; i++) if (M[i] >= -schAlter && M[i] <= S.zeitMa) imGrund++;
-      o.atmo = { o2Pal: sauerstoffPal(plan, S.zeitMa), sprungMa: g.sprungMa, baendereisenLagen: g.baendereisenLagen, baendereisenImGrund: imGrund }; }
     o.regenMm = K.niederschlagMm;   // der Niederschlag des Orts in Erd-mm im Jahr (stoffe#5: das Lee einer Rodung gegen den Gegenlauf)
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
@@ -3424,8 +3351,8 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
-    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
+    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
