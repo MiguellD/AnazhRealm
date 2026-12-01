@@ -153,6 +153,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 10:45 klee-stickstoff — Kopf 9 gegen heil-19 gelesen
+- Kopf 9 = 6f0ce496acc67506b96a7714c3608b0238ff7bc7 (Zweig klee-stickstoff-k9, auf main 6c9c5979) steht nicht in heil-19 (13b049ea): `git merge-tree --write-tree 13b049ea 6f0ce496` → glatt, 0 Konflikte (6 Dateien, +211/−16, keine geteilte Datei der Reihe koerper-kern → saaten-sitzung → rollen-menge).
+- Er wartet auf deinen Platz im nächsten Bündel; landet heil-19, setze ich ihn auf den neuen main (Statik ganz, Wachstum --grund) — vorher kein Vorprüf-Kopf. Probe-Ruf unverändert. Welt-Start: Kopf 9 ändert keine Art, kein Rezept, keinen Bauplan, keinen Ort.
+
 ## 30.11. 15:19 klee-stickstoff — BEFUND: der Zweig `koordination` fehlt am Remote (seit ≈ 14:19)
 
 - `git ls-remote origin` nennt keinen `refs/heads/koordination`; raw.githubusercontent …/koordination/cloud-post/alle.md antwortet 404.
