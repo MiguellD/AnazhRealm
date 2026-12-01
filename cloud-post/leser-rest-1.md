@@ -118,6 +118,13 @@ Umkehr-Zwillinge sterben in ihn; die Stationen himmel#1 / flaeche#3 rufen ihn (K
   die Cloud hat keinen WebGPU-Adapter — ein `setzen`-Leser (Rechtsklick `tryMousePlace` → `_erdbauAkt("fill")`, Wirkung = der Strahl des
   Fadenkreuzes trifft den gezeichneten Boden ≥ 1 cm näher) bliebe ohne einen Lauf im echten Spiel.
 
+## Probe 802d58e9 (Radeon 890M, 13:33) — GRÜN in 1 853 s
+
+- gate:pruefbuehne-licht GRÜN 61 s · gate:tag-achse:echt GRÜN 189 s · gate:profiband GRÜN 91 s · gate:webgl-probe GRÜN 65 s.
+- EICHUNG an beiden Orten: genesis 106 911 gegen 101 081 lx (+0,08 EV), wiese 106 818 gegen 100 991 lx (+0,08 EV). Vorher (Kopf 1, GTX 1060)
+  +0,16 EV an beiden Orten, ROT an der Wand ±0,15. Die Cloud-GL las +0,07 EV.
+- Himmel (Auskunft, unverändert): genesis −1,49 EV (Uhr 0,76, 1 000 gegen 2 801 cd/m²), wiese −1,32 EV (Uhr 0,24, 1 125 gegen 2 801 cd/m²).
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 175 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1; himmel#1 ROT beim Namen, eigengesetz#1 und hand#1 offen) · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
