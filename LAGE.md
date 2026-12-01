@@ -2,7 +2,36 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 1.12. 00:55 — GTX 1050: Würfel-Tafel und Tor-Zeiten GANZ im Mess-Blatt; Radeon Liste 2 bei Scheibe 17; Nachschub der Akten läuft je 30 min selbst — DIESER Block ist der Einstieg (der Block 30.11. 21:56 darunter gilt sonst ganz)
+### STAND BEIM SICHERN 1.12. 08:31 — MESS-WELLE GEFAHREN: 273 Akten am main c14ec95b (GTX 1060 203 · Radeon 70), Mess-Blatt neu geschrieben; Budget 97 % — DIESER Block ist der Einstieg
+
+**Karte 2: 174 von 1 718** (Leser 08:29; an beiden Geräten 79 · Nachwache offen 95). **main = c14ec95b995856778d3237dc3ad7c2e94dfad066** (V18.546.480, mp-folge-2 gelandet 30.11. 13:56). koordination, punkte-maschine, main stehen am Remote (08:29). Nötig ≈ 96 Sprossen je Tag bis 17.12.; die Welle brachte +1 Buchung — **sie war ein Mess-Auftrag, kein Buchungs-Auftrag: der Ertrag ist das Blatt, aus dem das Folge-Konto Macher-Briefe schreibt, ohne selbst zu messen.**
+
+**WAS DAS MESS-BLATT JETZT TRÄGT** (koordination `bericht/3011-mess-blatt/`, alles am c14ec95b bzw. 92425427):
+- `front-tafel.txt` (neu 1.12. 08:29, 240 Fronten): an der **GTX 1060 tragen 177 Fronten ein Urteil vom c14ec95b** (118 vom 30.11., 59 vom 1.12.), am 30.11. mittags waren es 3. Klassen an der GTX: 96 „Umfang nicht erzeugbar“ · 67 gemessen ROT · 52 „Leser fehlt“ · 19 Apparat (10 Deckel · 5 Abbruch davor · 4 ENAMETOOLONG) · 4 ohne Akte · 1 GRÜN · 1 nicht gebaut. Radeon: 57 Umfang · 29 gemessen ROT · 14 Leser fehlt · 14 Apparat · 3 GRÜN · 123 ohne Akte (dort urteilte die GTX am selben Kopf — die Radeon misst nie, was die GTX am Kopf beurteilt hat).
+- `umfang-klassen.txt` (neu), `nacht-radeon.txt` (jede Zeile des Richters der 96 Radeon-Stationen, auch UNGEMESSEN mit Wort), `wuerfel-tafel.txt` + `tor-zeiten.txt` (GTX 1050: Mehrspieler-Wand 4–5 von 10 rot bis mp-folge-3; 105 Tore grün und ≤ 480 s = taugliche Probe-Rufe).
+- **Die vier ENAMETOOLONG der GTX 1060 stehen NOCH** (planet.wetter.fremde-atmosphaeren#2 · lagen#4 · vorhersage#3 · wolken#3, Akte vom 19.11.): OMENs Kette hat sie nicht neu beurteilt oder der Pfad ist dort weiter zu lang — die Radeon hat lagen#4 und fremde-atmosphaeren#2 am c14ec95b als ROT „Umfang nicht erzeugbar“ mit Täter (planet-core.js:2336 windX/windZ ohne Leser; foundry-core.js:290 ATMO_GESETZ ohne Gas/Druck/Stern). Erste Frage an OMEN am Morgen.
+
+**RADEON, beide Listen DURCH** (Liste 1 16:54–20:26: 37 Stationen · Liste 2 21:56–02:38: 59 gefahren, 75 übersprungen): zusammen **2 GRÜN/GRÜN-Kandidaten + 70 ROT + 22 UNGEMESSEN**, 70 Akten an der pm-Spitze, Nachschub meldet seit 01:26 „nichts fehlt“. Seit 02:38 steht die Radeon LEER (keine dritte Liste — gebrochen: [[radeon-nie-leer]]).
+- **Drei GRÜN an der Radeon ohne Buchung** (die GTX ist dort nicht grün): `same.preis.ausdauer#1` · `leben.oeko.vielfalt#1` · `leben.tiere.masse#1`. Das sind die drei billigsten Sprossen des Tages: je Sprosse das GTX-Wort in `front-tafel.txt` lesen; ist es Apparat oder ein Rennen → EIN Hand-Lauf bei OMEN bucht.
+- UNGEMESSEN nach Ursache steht in `nacht-radeon.txt`; an BEIDEN Geräten reißen `kosmos.himmelsmechanik#1` (Deckel, `/eval` steht) und `pflanzen.arten#1` (Deckel der Leiter) → Station/Gesetz, Auftrag an eine Bahn (arten#1 liegt bei landmarken-9, Post 98).
+
+**GTX 1060 (OMEN):** Runde 62 durch 231/231 um 03:12; die Hand-Kette schob danach weiter (05:01: 10 Akten, 07:08: 18 Akten), Halt 09:30. OMENs End-Meldung steht noch aus.
+
+**GTX 1050:** baut mp-folge-3 auf c14ec95b (zwei Täter: Gau 0,0 nach Reload nicht bestellt · `hydroRegion` antwortet ohne Kachel still mit Heimat); kein Vorprüf-Kopf vor 09:30.
+
+**BUDGET 08:29: Woche 97 % · Fable 66 % · Kontext 83 %.** Ein Punkt bis zur Notbremse. Die Anzeige nennt den Reset am 5.12. 22:00; der Schöpfer nannte frische Tokens am 1.12. 11:00. Hintergrund-Züge dieser Sitzung: keine. Abgekoppelt läuft nur die Nachschub-Schleife (endet 09:15 von selbst).
+
+**DIE ERSTEN ZÜGE DES FOLGE-KONTOS (in dieser Reihe):**
+1. `git ls-remote origin refs/heads/koordination refs/heads/punkte-maschine refs/heads/main` (zweimal an einem Tag fehlte ein Zweig) und die jüngste NACHWACHE-Zeile in `/tmp/claude/w4/zug-nie-leer.log` (am c14ec95b stand 30.11. 14:24 ROT an „Kampf und Maus“ 16/18).
+2. Die drei Radeon-GRÜN oben bei OMEN als erste Stationen (Buchung), dazu energie#2 und gleichheit#1 (gesetzt 30.11. 13:16, nie gefahren).
+3. Macher-Briefe NUR aus `front-tafel.txt`: die Klasse „Umfang nicht erzeugbar“ trägt je Front Täter mit Datei und Zeile — nach Klassen bündeln (`umfang-klassen.txt`), nicht je Sprosse.
+4. Bündel heil-18 erst MIT mp-folge-3 (Rezept im Block 30.11. 13:53; mp-folge-2 ist schon im main und fällt aus der Kopf-Liste).
+5. Stations-Zweige der Bahnen `pm-station-<bahn>-<n>` wanden und setzen (Leser der 52).
+6. Der Radeon sofort eine dritte Liste geben: `bash S/nacht/kette.sh <main40> <liste> <ende-epoch>` (abgekoppelt starten wie im Block 30.11. 21:56; NIE ein äußeres gpu-lauf.sh; nach 5 min `A/vr/mw3011-01.out` lesen).
+
+**MEINE FEHLER DIESER SCHICHT (alle in den Notizen):** „keine Landung“ gemeldet, während mp-folge-2 seit 13:56 gelandet war · „231 Stationen über Nacht“ statt 32 (Runde trägt den Schwanz) · Schub-Auftrag an die GTX 1050 ohne 40-Hex-Satz → koordination 53 min gelöscht · doppeltes GPU-Schloss → Radeon 58 min blockiert · Radeon stand 20:26–21:56 und seit 02:38 leer.
+
+### NACHTRAG 1.12. 00:55 — GTX 1050: Würfel-Tafel und Tor-Zeiten GANZ im Mess-Blatt; Radeon Liste 2 bei Scheibe 17; Nachschub der Akten läuft je 30 min selbst (der Block 30.11. 21:56 darunter gilt sonst ganz)
 
 **Karte 2: 174 von 1 718** (Leser 30.11. 21:56). main c14ec95b. Runde 62: GTX 1060 176 von 231 (00:45), Radeon durch. Budget 96 % (00:47). koordination, punkte-maschine, main stehen am Remote.
 
