@@ -78,6 +78,20 @@
         "funktion": true
     },
     {
+        "id": "schicht",
+        "scripts": ["schicht-core.js"],
+        "vertrag": "schicht-core.js",
+        "ns": "__schichtCore",
+        "funktion": true
+    },
+    {
+        "id": "hoehlen",
+        "scripts": ["hoehlen-core.js"],
+        "vertrag": "hoehlen-core.js",
+        "ns": "__hoehlenCore",
+        "funktion": true
+    },
+    {
         "id": "menge",
         "scripts": ["menge-core.js"],
         "vertrag": "menge-core.js",

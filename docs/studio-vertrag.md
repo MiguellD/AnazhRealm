@@ -1090,12 +1090,7 @@ des Felsens `FELS` mit seiner Saat `FELS_SAAT` — `felsStoff` (der Welt-Boden j
 `felsBasis`, `felsFarbe`, `felsKruemmung`, `felsLage`, `felsMittel`/`felsMittelWerte` (die Ferne), `felsFein` (der
 Detail-Term des Shaders) mit seiner Welle `felsWelle` (K17-3: der Shader liest sie EINMAL im Rausch-Atlas und reicht sie
 in die Fels-Funktion), die Geologie der Lage `felsGeologie` (Karte 2 planet.geologie.gebirge#1: Streichen und `FALTUNG` der Bänke aus den
-Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), DIE SCHICHTFOLGE
-(Karte 2 planet.zeit.archiv: das Gestein trägt Zeit) `SCHICHTFOLGE` mit `SCHICHT_FAZIES` — `schichtMilieu` (die bereiste Geschichte
-eines Orts zu einer Zeit → Fazies), `schichtfolge` (die Phasen ab −540 Ma → Lagen mit Alter, Gestein, Milieu; der Abtrag frisst von
-oben, die Diskordanz trägt ihre Phasen), `schichtZeiten`/`schichtfolgeAus` (der Zeitplan der planet-ort-Fragen und ihr Abbild — der
-Leser `_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage) und `schichtfolgeBei`
-(die Bank-Fläche des Fels-Gesetzes → Lage), der Schutt
+Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke; die Schichtfolge liest sie im Buch der Schichten `schicht-core.js`), der Schutt
 `schuttKorn`/`schuttMittel`, die Decke des Bodens nach Steile, Feuchte, Licht und Klima (karte2.planet.relief.boden#1): der Schutt
 am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
 liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
@@ -1136,7 +1131,7 @@ der Punkt `mitEdits`, das Gitter `editsImGitter`, die Reichweite `editReich` (Ed
 jeden Edit) und das Band des
 Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und voxel-worker rufen dieselben Funktionen.
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
-See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
+See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` (mit den Röhren des Höhlen-Netzes `netz`, das Buch der Höhlen `hoehlen-core.js`, das Netz der Lage `hoehlenNetzDer` mit der Fläche der Ausgänge ohne Erdbau) und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
 `editsAm`, `editsImKasten` und ihr Stand `editKarteSteht` (die Probe fragt die stehende Karte für zwei Vergleiche); die EINE Folge der Edit-Liste (mp-folge) — die Ordnung `editVor` (Stempel w, dann Schlüssel k; ungestempelt vor jedem gestempelten), die Stelle `editStelle` (binäre Suche), der Einschub `editEinreihen` (Hauptfaden und Worker, die Karte nur in den berührten Chunks) und der Ab-Punkt der inkrementellen Leser `editsNeuAb`; der Spiegel des Körpers `wasserSpiegel`, des Atlas `atlasSpiegel`, des Flusses `flussAm`, quer über
 die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, der Stau der Werke im Spiegel des Atlas (die Felder
@@ -1221,6 +1216,30 @@ der Richter (`scripts/diag-planet.cjs --bytes`) hält den SHA je `VERSION`; `_in
 im Faden: die Quelle der Fäden lädt ihn spät (`FADEN_QUELLE.spaet`), der Auftrag `planet-anker` des voxel-worker rechnet nach
 dem ersten Weltbild den Anker der Welt (`_planetAnker`), der Satz „reise“ der Konsole sagt ihn — die Seite trägt keinen
 Skript-Stempel für ihn.
+`schicht-core.js` (`__schichtCore`) — DAS BUCH DER SCHICHTEN (Karte 2 planet.zeit.archiv + leben.evolution.fossil: das Gestein
+trägt Zeit): `SCHICHTFOLGE` mit `SCHICHT_FAZIES` (Rate je Fazies in m/Ma, Gestein, Milieu), `schichtMilieu` (die bereiste Geschichte eines
+Orts zu einer Zeit → Fazies), `schichtfolge` (die Phasen ab −540 Ma → Lagen mit Alter, Gestein, Milieu; der Abtrag frisst von oben, die
+Diskordanz trägt ihre Phasen), `schichtZeiten`/`schichtfolgeAus` (der Zeitplan der planet-ort-Fragen und ihr Abbild — der Leser
+`_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage), `BANK_SEQUENZ` (die Bank ist
+eine Episode der Sequenz-Stratigrafie 3.–5. Ordnung, 0,01–3 Ma) und `schichtfolgeBei` (die Bank-Fläche des Fels-Gesetzes `felsLage`
+→ Lage, Episode `lage:paket/bank`, Bank-Dicke und Bank-Dauer in Ma). DAS BUCH DER FOSSILIEN: `FOSSIL` (die Kladen mit Erst- und
+Letztauftreten, Artdauer, Hartteil-Anteil und Fazies; die Fund-Dichte je Fazies), `formenBaum` (der Baum der Formen eines Samens: je Klade
+Linien, in denen eine Art die nächste ablöst — `art(id)`, `artenBei(t, fazies)`, eine Funktion, kein Sack) und `fossilBei` (der Fund an der
+Lage: Dichte der Fazies, die Art gewogen nach Erhaltung; der Leser `_fossilAn`, das Wort `_fossilWort` beim Graben), `faehrteVon` (die
+Fährte des Tiers mit Füßen in der Düne: die Siegel je Zyklus und Fuß, gelegt vom Gang-Gesetz der lebenden Tiere `gangSchritt` von
+`__tetrapodaCore` in der Schwere der Welt) und `faehrteLesen` (Schritt und Fußfall an den Siegeln gemessen, gegen den lebenden Gang derselben Hüfte). Rein; liest `__gelaendeCore` (Fels-Gesetz, `ortGesetz`), `__samenCore` (der Samen-Baum) und `__tetrapodaCore` (der Gang der Fährte)
+und wirft laut, fehlt einer. Geladen vom Stamm (Script-Zeile nach `gelaende-core.js`, Leser „Bohrung“). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
+`hoehlen-core.js` (`__hoehlenCore`) — DAS BUCH DER HÖHLEN (Karte 2 planet.geologie.unterwelt: die Höhle ist ein System, kein
+Rausch): `HOEHLE` (Zelle 160 m, Becken, Niveau unter der Basis, Gefälle, Radius stromauf → stromab, Halle, Schleifen-Anteil, Decke),
+`netzVon` (das Netz einer Saat und Basis, Gedächtnis je Zelle), `netzKnoten` (je Zelle ein Knoten; das Potential des Wassers legt den
+Abfluss zum tiefsten Nachbarn fest — sonst die Quelle des Systems; Grad, Halle an der Kreuzung, Schleife), `netzZelle` (die Röhren und
+Hallen, die eine Zelle berühren, unveränderlich; der Ausgang jeder Quelle zur Fläche `netzAusgang`, frei von der Decken-Regel), `netzSpalte`/`netzDichte` (je Spalte die Röhren über ihr — unter weniger als
+`HOEHLE.decke` m Fels schließt der Gang — und der Abstand zur Wand in der Höhe y) und `netzSystem` (die Breitensuche über Abfluss,
+Zufluss und Schleife: Knoten, Gänge, Länge, Quellen, Hallen). Rein; liest keinen anderen Kern. Leser: die Dichte des Bodens
+(gelaende-core `dichteSpalte` → `out.netz`, `dichteBasis` nimmt das Minimum mit dem Abstand zur Wand) in Main (Script-Zeile nach
+`gelaende-core.js`) und Faden (`FADEN_QUELLE.kerne` vor gelaende-core); ohne das Buch bricht die Dichte beim Namen. Die Prüfbühne
+worlds/hoehlen urteilt Länge, Verästelung (Horton/Strahler), Gefälle, Querschnitt und Schleifen (scripts/diag-hoehlen-buehne.cjs mit
+Selbsttest). DIE ERKLÄRUNG: `STUDIO_VERTRAG`, `FUNKTION`.
 `leben-core.js` (`__lebenCore`) — DAS GESETZ DES LEBENS: die Konstanten `gesetz` (LEBEN_GESETZ: Erb-Achsen mit h² und sdP,
 Mutation, die Exponenten von Lebensdauer, Wachstum, Fasten und Wurf, die Breite der Nische, Geburts-Anteil, Reife, der Zeit-Anker Wolf), die Normale aus zwei
 Gleichverteilten `normal`, das Erbe nach dem Infinitesimal-Modell — der Gründer `gruender`, das Kind aus Mutter und Vater `kind`,
