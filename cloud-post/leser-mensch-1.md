@@ -1,0 +1,104 @@
+# Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
+
+Bahn `leser-mensch` · Zweig `leser-mensch-1` (WIP: `leser-mensch-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 25 offenen Sprossen.
+
+Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (`.claude/agents/champion.md`): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz (Autor, Jahr, Zahl in EINER Kommentar-Zeile), nie eine Faustzahl, nie ein kopiertes Asset. Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor Kern- oder Stamm-Code.
+
+## Vor dem ersten Werkzeug
+- Lies das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann deinen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/leser-mensch-1.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte).
+- Die Station jeder Leiter holst du als einzelne Datei über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/meisterkarte-quelle/punkte/stationen/<datei>` (Zeile unten), die jüngste Akte je Gerät über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/vision/richter/<leiter>.<n>.<sha8>-gtx.json` — nie den Zweig punkte-maschine auschecken (15 GB). Die Tafel-Zeilen unten sind bei 380 Zeichen gekappt; das ganze Wort steht in der Akte.
+
+## Die Wurzel der Klasse
+**Das Wort der Richter (wörtlich, Täter mit Datei:Zeile, wie die Tafel sie nennt):**
+- `same.entfaltung.reise#1` (GTX @c14ec95b 11-30T21:58): „Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKachel“
+- `same.preis.bytes#2` (GTX @c14ec95b 11-30T22:02): „der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot“
+- `same.preis.zugang#2` (GTX @639c9ddc 11-30T08:21): „ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 …“
+- `mensch.menge.kollektiv#3` (GTX @c14ec95b 11-30T16:44): „fehlender Leser: kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (1357 Bewohner der Stadt, keiner im Zug) (koerper-core.js:5326)“
+
+**Meine Lesart (Brief-Schreiber, nicht Richter — prüfe sie am Code, bevor du schneidest):** Zwanzig der einundzwanzig mensch-Fronten „Leser fehlt“ tragen schon einen Kandidaten (pm-station-fisch-1 … -9, siehe UEBERSICHT); darum trägt diese Bahn den mensch-Rest (kollektiv#3) und das Kapitel same. Drei der vier Leitern haben ihr Maß schon — als Haken einer Linse (zerlege-linse.cjs:488 lueckeKachel), als Zähler an der falschen Stelle (g6.js:1268 nur an ANKUNFT_VIER) oder als headless-Station (g5.js:3518 zugangFarbe). Das Muster: die Station ruft K.leser, statt das vorhandene Maß im echten Spiel an echter GPU zu lesen. kollektiv#3 ist anders: dort fehlt die Sache (kein gemeinsamer Akt) — der Befund heißt ehrlich „nicht gebaut“ mit Täter, wie bei fisch-6/7/9.
+
+**Der EINE Schnitt:** Je Leiter K.leser → K.zahl mit dem Soll wörtlich aus der Karte, gemessen über den EINEN vorhandenen Weg (keine zweite Messung neben der Linse): reise#1 liest lueckeKachel über die Bahn von /lauf; bytes#2 hängt netzMitschnitt an den Kalt-Boot der zweiten Studio-Seite (worlds/); zugang#2 hebt zugangFarbe und die Klang-Zeilen aus der headless-Station in die Sitzung an echter GPU. Alles als Stations-Kandidat gegen punkte-maschine unter `cloud-post/leser-mensch-1-station/`. Profis: Machado, Oliveira & Fernandes 2009 (Simulation der Farbfehlsichtigkeit) für ΔE; WCAG 2.x Kontrast 4,5 : 1 als Band. Kein Flag, kein Zwilling, kein stiller Rückfall; Kosten an Schirm + Änderung, nie an der Weltgröße — Umfang 10¹ … 10⁴ aus EINEM Gesetz. Was halb fällt, heißt halb mit Prozent.
+
+## Die Leitern in Reihenfolge des Ertrags
+
+### L1 `karte2.same.entfaltung.reise#1` — Reise ohne Bruch · Front #1, offen #1 bis #8 (8 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-same.js:2712` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Leser fehlt.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Leser fehlt · @c14ec95b 11-30T21:58 · Preis GRÜN · S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKachel“
+- Radeon: keine Akte
+- #1 Umfang „Gehen 1 km durch die Wiese“ · Tiefe „Bilder ganz, sichtbares Nachwachsen nur fern“ · Preis „P an G2 + G3“ · Richter (Schwelle) „Gang-Bahn: Anteil ganzer Bilder ≥ 98 %“
+- #2 Umfang „Fahrt 30 km/h, 10 km durchs Dorf“ · Tiefe „≥ 90 % der Bilder ganz“ · Preis „P“ · Richter (Schwelle) „Fahrt-Bahn, Bild-Diff je Bild gegen Ruhe-Referenz“
+- #3 Umfang „Fahrt 120 km/h, 100 km am Stück“ · Tiefe „≥ 98 % ganz, kein Aufploppen in 50 m, Zittern ≤ 0,5 px“ · Preis „P“ · Richter (Schwelle) „wie 2 über 100 km“
+- #4 Umfang „Flug 1 000 km/h, 1 000 km (ein Kontinent)“ · Tiefe „Klimazonen wechseln entlang der Bahn, ganz bis 10 km Sicht“ · Preis „P“ · Richter (Schwelle) „Lücken-Bilder ≤ 0,1 %“
+- #5 Umfang „40 000 km: einmal um den Planeten“ · Tiefe „Krümmung wahr: Horizont aus 1,7 m ≈ 4,7 km“ · Preis „P“ · Richter (Schwelle) „Horizont-Distanz ±5 % gegen die Geometrie; die Reise schließt sich ohne Naht“
+- #6 Umfang „Planet → Mond (3,8·10⁵ km), Landung“ · Tiefe „Mond aus der Bahnmechanik des Samens, kein Ladebild“ · Preis „P“ · Richter (Schwelle) „Flug mit Landung: Zittern, Pause, Lücke wie 3“
+- #7 Umfang „ein Sonnensystem, 10¹⁰ km“ · Tiefe „Flug zwischen Planeten, Bahnen nach Kepler“ · Preis „P“ · Richter (Schwelle) „Reise Planet A → B wie 3; Bahnlage gegen die analytische Lösung“
+- #8 Umfang „eine Galaxie, 10⁵ Lj; Sprung zwischen Planeten und Epochen im Flug“ · Tiefe „jeder Stern ein Landeort; Ziel ganz ≤ 1 s, kein schwarzes Bild“ · Preis „P an G0–G7“ · Richter (Schwelle) „100 zufällige Ziele: 100 % ohne Bruch nach den Maßen von 3“
+
+### L2 `karte2.same.preis.bytes#2` — Null Download · Front #2, offen #2 bis #7 (6 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-same.js:4258` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Leser fehlt.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Leser fehlt · @c14ec95b 11-30T22:02 · Preis GRÜN · S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot“
+- Radeon: keine Akte
+- #2 Umfang „Dorf + Studios“ · Tiefe „volles Bild der Auslieferung“ · Preis „≤ 20 MB roh“ · Richter (Schwelle) „Netz-Mitschnitt des Kalt-Boots und des ersten Studio-Besuchs“
+- #3 Umfang „Dorf“ · Tiefe „volles Bild“ · Preis „≤ 5 MB komprimiert bis zur Kontrolle“ · Richter (Schwelle) „Netz-Mitschnitt bis zur Kontrolle“
+- #4 Umfang „Stadt, offline nach Erstbesuch“ · Tiefe „offline gleiches Bild (Diff ≤ 1 %)“ · Preis „≤ 5 MB komprimiert, zweiter Besuch 0 B“ · Richter (Schwelle) „zweiter Besuch im Flugmodus: Netz-Bytes, Bild-Diff“
+- #5 Umfang „Megastadt“ · Tiefe „wie 4“ · Preis „≤ 3 MB bis zur Kontrolle“ · Richter (Schwelle) „Netz-Mitschnitt an der Megastadt“
+- #6 Umfang „Planet, alle Epochen, alle Arten“ · Tiefe „wie 4 an 20 Zufallsorten“ · Preis „Gesamtcode ≤ 50 MB komprimiert, ≤ 1 MB bis zur Kontrolle“ · Richter (Schwelle) „Netz-Mitschnitt an 20 Zufallsorten“
+- #7 Umfang „viele Planeten, Evolutionen, jede Epoche“ · Tiefe „wie 4“ · Preis „neuer Planet, Epoche, Art = 0 B; einzig der Erd-Schlüssel wiegt, und er ist gezählt“ · Richter (Schwelle) „20 neue Planeten: Netz-Bytes je Sprung = 0“
+
+### L3 `karte2.same.preis.zugang#2` — Zugang mit fehlendem Sinn · Front #2, offen #2 bis #7 (6 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-same.js:4517` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Leser fehlt.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Leser fehlt · @639c9ddc 11-30T08:21 · Preis GRÜN · S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit e“
+- Radeon: keine Akte
+- #2 Umfang „taub und farbschwach“ · Tiefe „jedes Klang-Ereignis hat seine Zeile; Klassen-Grenzen ΔE ≥ 10 unter Deuteranopie; Bewegungs-Komfort“ · Preis „≤ 0,1 ms je Bild“ · Richter (Schwelle) „Klang-Ereignisse mit Zeile; ΔE min unter Machado-Simulation am Ausgabe-Bild“
+- #3 Umfang „+ motorisch: Ein-Hand, Assist“ · Tiefe „v1-Pfad mit einer Hand“ · Preis „0 Bild-Kosten“ · Richter (Schwelle) „v1-Pfad mit halbierter Tastenmenge, Anteil Schritte“
+- #4 Umfang „+ sehschwach (20/200)“ · Tiefe „v1-Pfad bei Unschärfe am Ausgabe-Bild“ · Preis „≤ 1 ms je Bild“ · Richter (Schwelle) „Lauf mit unscharfem Bild: Anteil Schritte in ≤ 5 min“
+- #5 Umfang „+ blind (Welt beschreibt sich aus dem Gesetz), + Ein-Schalter“ · Tiefe „v1-Pfad nur per Ton und Ansage bzw. einem Schalter“ · Preis „Beschreibung ≤ 1 s, Abtastung ≤ 3 s je Verb“ · Richter (Schwelle) „Läufe NUR mit Audio/Text bzw. EINEM Schalter: Anteil Schritte, Zeit“
+- #6 Umfang „Stadt und Zufalls-Saaten“ · Tiefe „Beschreibung eines nie gesehenen Dings stimmt (Name, Lage, Gefahr)“ · Preis „wie 5“ · Richter (Schwelle) „20 zufällige Stadt-Aufgaben je Sinn-Profil ≥ 90 %“
+- #7 Umfang „Planet und Epochen: jede Reise, jeder Sport, jedes Erschaffen, auch eben per Satz Entstandenes“ · Tiefe „20 Aufgaben × 5 Sinn-Profile an zufälligen (Same, Planet, Epoche)“ · Preis „wie 5“ · Richter (Schwelle) „Anteil geschafft ≥ 95 % je Sinn-Profil in Kanal-Läufen“
+
+### L4 `karte2.mensch.menge.kollektiv#3` — Kollektiv in Bewegung · Front #3, offen #3 bis #7 (5 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js:752` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Leser fehlt.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Leser fehlt · @c14ec95b 11-30T16:44 · Preis GRÜN · S3 ROT: fehlender Leser: kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (1357 Bewohner der Stadt, keiner im Zug) (koerper-core.js:5326) · gemessen 1357 · [linse-gpu] nvidia/pascal“
+- Radeon, wörtlich aus front-tafel.txt: „R:Leser fehlt · @c14ec95b 11-30T16:44 · Preis GRÜN · S3 ROT: fehlender Leser: kein Zug mit Ziel, Ruf und Kordon: der Plan der Stunde kennt sechs Akte, keinen gemeinsamen (1357 Bewohner der Stadt, keiner im Zug) (koerper-core.js:5326) · gemessen 1357 · [linse-gpu] amd/rdna-3“
+- #3 Umfang „10³–10⁴ (Demonstration)“ · Tiefe „Zug mit Ziel, Ruf, Kordon“ · Preis „P · Demo“ · Richter (Schwelle) „Kopf 0,5–1 m/s, Länge × Dichte = Teilnehmer ± 10 %“
+- #4 Umfang „10⁵ (Räumung einer Stadt)“ · Tiefe „Gefahr ⇒ Räumung über Brücken“ · Preis „P · Stadt“ · Richter (Schwelle) „20 Zufallsgefahren: Räumungszeit ± 25 %, Stau an Engstellen ≥ 0,8“
+- #5 Umfang „10⁶ (Flucht über Land)“ · Tiefe „Lager, Grenzen, Sterblichkeit“ · Preis „P · Lager“ · Richter (Schwelle) „Tagesstrecke 10–30 km; Lagerdichte gegen Luftbild“
+- #6 Umfang „10⁷ über Jahrzehnte (Völkerwanderung)“ · Tiefe „Volk gründet Städte, Sprache wandert mit“ · Preis „P, Zeitreise ≤ 5 s“ · Richter (Schwelle) „Siedlungen entlang der Route ≥ 0,6; ungesetzte Wanderungen aus Mangel ≥ 0,8“
+- #7 Umfang „10⁸–10⁹ über Jahrtausende“ · Tiefe „Ausbreitung einer Art über den Planeten“ · Preis „P, Zeitreise ≤ 5 s“ · Richter (Schwelle) „Besiedlungsfront je Jahrtausend log-Fehler ≤ 0,3“
+
+## Weitere Fronten der Klasse — NICHT in diesem Brief (Grund je Front)
+- `same.preis.eingabe#2` (6 offen, „die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225)“) — dieselbe Form, nimm sie als fünfte NACH leser-rest-1 (Datei).
+- Dem Wort nach „nicht gebaut“ (die Sache fehlt, der Befund mit Täter ist die Arbeit, kein Spiel-Code): `same.massstab.spanne#2` (8, stamm/dirigent-ankunft.js:468 near 0.1 m), `same.physik.fluid#2` (7, stamm/wasser-zellen.js:1641), `same.physik.verformung#2` (6, stamm/koerper-fahrt.js:160), `same.physik.reaktion#3` (4, stamm/bild-himmel.js:3060), `same.massstab.nahe#5` (3, stamm/bau-vorlagen.js:1619), `same.physik.flug#4` (3, stamm/koerper-frei.js:421).
+
+## Erster Schritt
+1. `git log c14ec95b..origin/main -- scripts/lib/zerlege-linse.cjs scripts/diag-klang-zensus.cjs koerper-core.js` — liegt ein Commit dazwischen, lies die Täter-Zeilen neu, bevor du sie zitierst.
+2. Entscheide Station ↔ Spiel mit EINER billigen Messung, bevor du schneidest: fahre am Kopf c14ec95b die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) einmal und lies lueckeKachel — trägt sie eine Zahl, ist reise#1 ein Leser; trägt sie keine, fehlt das Maß im Spiel. Die Akte von zugang#2 ist von @639c9ddc (30.11. 08:21) — älter als die Basis. Die Täter-Zahl steht mit Datei:Zeile im Stand-Blatt, BEVOR du schneidest (≤ 15 min, node oder headless).
+3. Nachbarn: k2-mensch-menge.js (Zweig punkte-maschine) trägt den Kandidaten pm-station-fisch-8 (seuche#2, 75d7c2de) — setze kollektiv#3 auf seinen Diff auf. scripts/lib/haenger-linse.cjs (same.preis.eingabe#2, erleben.spieler.hand#1) hält leser-rest-1; koerper-core.js liest du nur.
+
+## Abnahme
+- Jede benannte Leiter steht GRÜN bis zur obersten Sprosse am eigenen Lauf ihrer Station (im pm-Leser-Baum `node punkte.cjs run --sha <dein Kopf, 40 Zeichen> --geraet gtx --nur <leiter>`; der Commit muss auf origin liegen). Kannst du sie in der Cloud nicht fahren (GPU, Zeit), steht wörtlich „Station nicht gefahren: <Grund>“ im Rumpf — dann fährt sie der Vor-Richter (GTX 1050) und legt das Urteil in deinen Briefkasten.
+- Je Sprosse eine Rumpf-Zeile `karte2.<leiter>#n · GRÜN|ROT · <Wortlaut der Station>`; in Betreff und Stempel nur, was grün liest. Rot steht unter „offen:“ mit Wortlaut und Adresse (Sprosse, Wand oder FUND-REGISTER).
+- Die Zahl vorher ↔ nachher (gleiche Bedingung, gleicher Messort) steht im Commit; jedes neue Gesetz zitiert sein Band mit äußerer Quelle und Zahl.
+- Du änderst NIE ein Soll und nie den Richter-Text; hältst du ein Soll für falsch, steht es mit Quelle im Bericht — der Koordinator entscheidet.
+- Ein Satz im Commit sagt, was der Spieler sieht oder hört, und nennt Messort, Blick und Uhr, an denen dein Gesetz am deutlichsten liest.
+
+## Abgabe
+- EIN glatter Commit auf dem `origin/main` des Moments (main per Rebase UNTER den einen Commit, nie die Versions-Stufe im eigenen Commit, kein PR). Betreff GENAU: `Vorprüfung leser-mensch-1 <n> (auf main <kopf8>): <ein Satz vorher → nachher mit Zahl> [gpu-probe: gate:profiband, gate:webgl-probe] [ci voll]`.
+- Probe-Ruf: nur, wenn dein Zweig stamm/, worlds/, index.html oder eine *.js der Wurzel berührt (dann hält der Zug ohne Ruf den Stempel); ein Zweig, der nur `cloud-post/leser-mensch-1-station/` und scripts/ trägt, ruft keine Probe. Aus tor-zeiten.txt (GTX 1050, main 92425427, GRÜN): gate:profiband 106 s, gate:webgl-probe 84 s. Höchstens VIER Proben, mit Komma getrennt, nur Tore mit Cloud-Zeit ≤ 480 s (`spec/ci/ci-zeiten.json`) — EIN zu langes Tor weist den ganzen Ruf ab. `sh artifacts/profiband/werkzeug/zug.sh probe-tag leser-mensch-1@<sha>` muss OK antworten; vor dem Kopf `probeUrteil` (`scripts/lib/urteil-zeile.cjs`, wie `.github/workflows/gpu-probe.yml` ihn ruft) über das Log des lokalen Laufs jedes genannten Tors → GRÜN mit 0 roten Zeilen. Selbsttest-Zeilen nennen ihre Mutante mit „→ ROT“ / „ist ROT“ oder ✅, nie ein bloßes „ROT“.
+- Vor dem Push GANZ: `npm run check:statik` · `npm run format:check` · `npm run lint` · nach neuen Stamm-Methoden `node scripts/stamm-umzug.cjs --nach-karte` · `git fetch origin main` und `git merge-tree --write-tree origin/main HEAD` mit Exit 0. Wächst eine Kreatur-Linse (`scripts/lib/kreatur-*.cjs`, `scripts/diag-kreatur-*.cjs`): jeden Teil `--selftest --teil=k/n` mit Stoppuhr, je Teil ≤ 1 150 s, die Zahlen im Commit.
+- Der Rumpf trägt den 40-Hex-Satz: Basis-Kopf und eigener Vorgänger je mit 40 Zeichen, nie gekürzt. Nennt dein Stand-Blatt einen Pfad aus einem anderen Zweig (`vision/…`, `meisterkarte-quelle/…`), steht im SELBEN Satz wörtlich „Zweig `punkte-maschine`“.
+- Keine Siegel-Wörter in Betreff, Rumpf, WIP und Stand-Blatt, auch nicht als Sach-Wort: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU. Kein fail-soft, kein Zwilling, kein Flag. Stations-Änderungen nie im Spiel-Commit, sondern als Kandidat unter `cloud-post/leser-mensch-1-station/` (Diff gegen `origin/punkte-maschine` + BEGRUENDUNG.txt; drei Wände wie im Regel-Blatt §2).
+
+## Post
+- Briefkasten NUR über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/leser-mensch-1.md`, dazu `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md` und das Regel-Blatt `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md` — alle ≈ 30 min und vor JEDEM Push; nie per `git fetch` des Zweigs koordination.
+- Stand-Blatt `cloud-post/leser-mensch-1.md` in DEINEM Zweig, früh geschoben (nach der Täter-Zahl). WIP-Schub (`leser-mensch-1-wip`, `[skip ci]`, Betreff `WIP leser-mensch-1: <Täter-Zahl jetzt, was steht, was fehlt>`) spätestens alle 45 min — er ist dein einziges Lebenszeichen; 60 min still heißt für den Koordinator „neue Sitzung“.
+- Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `leser-mensch-1-alt` schieben, aufhören.
+- WARTEZIMMER nach der Abgabe: NICHT enden — bis zu 3 h, je Schritt ≤ 9 min, alle 5 min den Briefkasten und `alle.md` über die rohe Adresse lesen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag (neuer glatter Kopf n+1). Zwischen den Schritten beginnst du die nächste Leiter dieses Briefs. Ende erst bei „GELANDET“ oder „ENDE“ im Briefkasten oder nach 3 h ohne Post; vorher der letzte Stand im Blatt (Geschnitten · Gemessen vorher → nachher · Offen mit Adresse · Kopf 40 Zeichen · beanspruchte Sprossen · Karte 2 gebucht n von 1 718 · Status ZWISCHENSTAND).
+
+## Token-Haushalt
+- Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
+
+## Nachtrag des Koordinators (1.12.)
+- **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
+- **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
+- **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.

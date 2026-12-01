@@ -1,0 +1,101 @@
+# Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
+
+Bahn `gelaende-kern` · Zweig `gelaende-kern-1` (WIP: `gelaende-kern-1-wip`) · Basis main `c14ec95b995856778d3237dc3ad7c2e94dfad066` · Datum 1.12.2026 · Karte 2: 174 von 1 718 gebucht; nötig sind 96,5 Sprossen je Tag bis zum 17.12. = 24 gelandete Köpfe × 4 gebuchte Sprossen je Kopf. Deine Einheit ist die LEITER bis zur obersten Sprosse, nicht die Einzel-Sprosse: dieser Brief trägt 4 Leitern mit 22 offenen Sprossen.
+
+Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (`.claude/agents/champion.md`): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz (Autor, Jahr, Zahl in EINER Kommentar-Zeile), nie eine Faustzahl, nie ein kopiertes Asset. Lade den Skill `.claude/skills/anazh-lehren/SKILL.md` vor Kern- oder Stamm-Code.
+
+## Vor dem ersten Werkzeug
+- Lies das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann deinen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/gelaende-kern-1.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte).
+- Die Station jeder Leiter holst du als einzelne Datei über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/meisterkarte-quelle/punkte/stationen/<datei>` (Zeile unten), die jüngste Akte je Gerät über `https://raw.githubusercontent.com/MiguellD/AnazhRealm/punkte-maschine/vision/richter/<leiter>.<n>.<sha8>-gtx.json` — nie den Zweig punkte-maschine auschecken (15 GB). Die Tafel-Zeilen unten sind bei 380 Zeichen gekappt; das ganze Wort steht in der Akte.
+
+## Die Wurzel der Klasse
+**Das Wort der Richter (wörtlich, Täter mit Datei:Zeile, wie die Tafel sie nennt):**
+- `planet.zeit.archiv#3` (GTX @31ea3847 11-20T06:57): „die Messung der Leiter warf nach 25,001 s: der Deckel der Leiter 25 s · Täter: gelaende-core.js felsLageO (Lagen ohne Alter)“; Radeon @c14ec95b 11-30T18:50: „die Messung der Leiter warf nach 0,617 s: /eval: {… "fehler":"Cannot read properties of undefined (reading 'cs')" …“.
+- `leben.evolution.fossil#1` (GTX @c14ec95b 12-01T00:07): „keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)“
+- `planet.wetter.klimazonen#2` (GTX @c14ec95b 12-01T00:03): „schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · … Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gesta[ltet …]“
+- `planet.geologie.unterwelt#3` (GTX @31ea3847 11-21T09:00): „kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichte[…]“
+
+**Meine Lesart (Brief-Schreiber, nicht Richter — prüfe sie am Code, bevor du schneidest):** Das Gestein trägt keine Zeit: felsLageO legt Lagen ohne Alter — darum trägt keine Lage ein Fossil, keine lösliche Lage einen Karst und keine Wand ein Archiv. EINE Wurzel für L1, L2, L4: die Schichtfolge als Funktion (Ort, Tiefe) → (Gestein, Alter in Ma, Fazies). klimazonen#2 ist eine ZWEITE Wurzel in derselben Datei (die Kühlung je Höhenmeter, :5918) — sie steht hier, weil sie billig ist und die Datei nur eine Bahn verträgt; eigener Absatz im Commit.
+
+**Der EINE Schnitt:** felsLageO wird eine Stratigraphie: jede Lage trägt Alter (Ma) und Fazies aus EINEM Ablagerungsgesetz; das Fossil ist eine Funktion (Lage-Alter, Fazies, Saat) — kein zweites Fossil-Feld; das Höhlensystem folgt aus der löslichen Lage und dem Gefälle zum Vorfluter (Gang, Siphon, Doline), nicht aus dem Rausch-Band. kuehlungKJeM trägt den gemessenen Temperaturgradienten. Profis: Internationale Chronostratigraphische Tafel (ICS) für die Alter; Standardatmosphäre (ICAO, 6,5 K je km) für die Kühlung; Höhlen-Kataloge für Systemlängen — als Band zitieren. Kein Flag, kein Zwilling, kein stiller Rückfall; Kosten an Schirm + Änderung, nie an der Weltgröße — Umfang 10¹ … 10⁴ aus EINEM Gesetz. Was halb fällt, heißt halb mit Prozent.
+
+## Die Leitern in Reihenfolge des Ertrags
+
+### L1 `karte2.planet.zeit.archiv#3` — Die Welt als Archiv — Schicht, Wand, lesbare Geschichte · Front #3, offen #3 bis #8 (6 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-planet.js:6868` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:gemessen ROT.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:gemessen ROT · @31ea3847 11-20T06:57 · Preis GRÜN · S3 die Messung der Leiter warf nach 25,001 s: der Deckel der Leiter 25 s · Täter: gelaende-core.js felsLageO (Lagen ohne Alter)“
+- Radeon, wörtlich aus front-tafel.txt: „R:gemessen ROT · @c14ec95b 11-30T18:50 · Preis GRÜN · S3 die Messung der Leiter warf nach 0,617 s: /eval: {"ms":610,"fehler":"Cannot read properties of undefined (reading 'cs')","stapel":["at #evaluate (C:\\Users\\micha\\AnazhRealm-profiband\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\ExecutionContex“
+- #3 Umfang „Schichten mit Alter, 10⁴ a am Ort“ · Tiefe „Absetzrate, Warven; Grenzen setzen sich stetig fort“ · Preis „P beim Graben“ · Richter (Schwelle) „Grabung 3 m: Lagen = Ablagerungs-Episoden der bereisten Geschichte ±10 %; Grenzen stetig über ≥ 100 m“
+- #4 Umfang „Diskordanz, Faltung, Verwerfung, 10³ Säulen“ · Tiefe „Lücken, wo Erosion fraß“ · Preis „P“ · Richter (Schwelle) „1 000 Zufallssäulen: jede Lücke = eine Hebungs- oder Abtragsphase der Geschichte (100 %)“
+- #5 Umfang „jede Säule bis 10 km, 10⁸ a“ · Tiefe „marin wo Meer war, Evaporit wo Wüste, Kohle wo Sumpf“ · Preis „P beim Bohren, Ergebnis ≤ 1 s“ · Richter (Schwelle) „Zeitreise an den Ort → Milieu; Bohrung → Gestein der Lage jenes Alters stimmt ≥ 95 %“
+- #6 Umfang „Kilometer-Wände aus der Ferne“ · Tiefe „Canyon, Kliffküste: 10⁹ a in einer Wand“ · Preis „P an der Fernsicht-Pose“ · Richter (Schwelle) „Spiel-Wand aus 2 km gegen Grand-Canyon-Fotos: Fachleute ordnen ≥ 80 % der Lagen dem richtigen Milieu zu“
+- #7 Umfang „der Spieler als Geologe, 50 Orte“ · Tiefe „Agens, Abfolge und Alter von Wand UND Landform lesbar“ · Preis „P“ · Richter (Schwelle) „Fachjury bestimmt aus 50 Ego-Bildern das Agens ≥ 70 % (Zufall 25 %), die Abfolge ≥ 60 %, das Alter Rang ≥ 0,6“
+- #8 Umfang „jede Säule jeder Welt über 4,5 Ga“ · Tiefe „ein Gesteinsgedächtnis, das sich liest wie ein Feldbuch“ · Preis „P je Saat“ · Richter (Schwelle) „100 Welten: aus 5 Aufschlüssen die Geschichte (Meer/Land/Eis/Vulkan je Epoche) ≥ 80 % getroffen“
+
+### L2 `karte2.leben.evolution.fossil#1` — Die Spur: das Leben im Gestein lesen · Front #1, offen #1 bis #6 (6 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-leben.js:7274` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Umfang nicht erzeugbar.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Umfang nicht erzeugbar · @c14ec95b 12-01T00:07 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)“
+- Radeon, wörtlich aus front-tafel.txt: „R:Umfang nicht erzeugbar · @c14ec95b 11-30T16:36 · Preis GRÜN · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1684 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)“
+- #1 Umfang „Fossil an der Fundstelle“ · Tiefe „Funde sind ausgestorbene Arten des Baums“ · Preis „P“ · Richter (Schwelle) „100 Funde: Anteil im Baum des Samens = 100 %“
+- #2 Umfang „Schichtfolge“ · Tiefe „tiefere Schicht trägt ältere Formen, Leitfossilien“ · Preis „P“ · Richter (Schwelle) „100 Aufschlüsse: Superposition ≥ 99 %“
+- #3 Umfang „Spurenfossilien: Fährten, Bauten, Koprolithen“ · Tiefe „die Fährte passt zum Gang der Art“ · Preis „P“ · Richter (Schwelle) „Schrittlänge und Fußfall der Fährte ±10 % zum lebenden Gang derselben Art“
+- #4 Umfang „über Kontinente“ · Tiefe „dieselbe Schicht trägt beidseits eines Ozeans dieselben Leitfossilien“ · Preis „P“ · Richter (Schwelle) „Paar-Aufschlüsse an getrennten Küsten“
+- #5 Umfang „lückenhafter Bericht wie die Natur“ · Tiefe „Hartteile über-, Weichkörper unterrepräsentiert“ · Preis „P“ · Richter (Schwelle) „Erhaltungs-Anteile je Bauplan gegen die Natur“
+- #6 Umfang „jeder Ort jedes Planeten“ · Tiefe „was gegraben wird, lebt am Zeitpunkt der Schicht in identischer Gestalt“ · Preis „P · Sprung ≤ 5 s“ · Richter (Schwelle) „100 Funde, dann Sprung an ihren Zeitpunkt: Fossil ↔ lebender Körper deckungsgleich ≥ 95 %“
+
+### L3 `karte2.planet.wetter.klimazonen#2` — Klimazonen und Jahreszeiten · Front #2, offen #2 bis #7 (6 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-planet.js:5802` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:gemessen ROT.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:gemessen ROT · @c14ec95b 12-01T00:03 · Preis GRÜN · S2 schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · Bild (Beleg) fehlt (/bild: {"ms":3138,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gesta“
+- Radeon: keine Akte
+- #2 Umfang „1 Gebirge in Erd-Höhe“ · Tiefe „Höhenstufen wie auf der Erde“ · Preis „P“ · Richter (Schwelle) „Baum- und Schneegrenze im Bild auf Erd-Höhe ihrer Breite ±20 %“
+- #3 Umfang „3 Klimata in einer Welt“ · Tiefe „Kontinentalität: Jahresamplitude wächst mit der Meeresferne“ · Preis „P“ · Richter (Schwelle) „Jahresamplitude gegen Meeresabstand Rang ≥ 0,7 an 30 Orten“
+- #4 Umfang „Jahreszeit-Typen nach Breite“ · Tiefe „Polarnacht, Monsun, Regen- und Trockenzeit“ · Preis „P“ · Richter (Schwelle) „Bildpaar Juli/Januar an 3 Breiten: Tageslänge, Sonnenhöhe, Laub, Eis ändern sich in die richtige Richtung“
+- #5 Umfang „Klimaraum eines Planeten“ · Tiefe „Köppen-Klasse aus Breite, Meer, Höhe“ · Preis „P“ · Richter (Schwelle) „50 Zufallsorte: Klasse aus Spieldaten = Klasse aus Lage ≥ 80 %; Flächenanteile über 100 Saaten ±50 % der Erde“
+- #6 Umfang „ganzer Planet im Orbitbild“ · Tiefe „Farbe des Landes folgt dem Klima“ · Preis „P“ · Richter (Schwelle) „Farbverteilung je Breite r ≥ 0,7 gegen Blue-Marble-Mosaik“
+- #7 Umfang „10⁶ Planeten-Klimata“ · Tiefe „plausibel ohne Erd-Parameter“ · Preis „P je Planet“ · Richter (Schwelle) „1 000 Saaten × 50 Orte: kein sichtbarer Widerspruch in ≥ 95 %“
+
+### L4 `karte2.planet.geologie.unterwelt#3` — Die Unterwelt — Höhle, Karst, Röhre · Front #3, offen #3 bis #6 (4 Sprossen)
+Station: `meisterkarte-quelle/punkte/stationen/k2-planet.js:664` am Zweig punkte-maschine (Stand 3eaddede). Klasse an der GTX 1060: R:Umfang nicht erzeugbar.
+- GTX 1060, wörtlich aus front-tafel.txt: „R:Umfang nicht erzeugbar · @31ea3847 11-21T09:00 · Preis FEHLT · S3 Umfang nicht erzeugbar: kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichte“
+- Radeon, wörtlich aus front-tafel.txt: „A:Frist/Deckel gerissen · @c14ec95b 11-30T17:16 · Preis ROT · S3 Umfang nicht erzeugbar: kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichte“
+- #3 Umfang „System 10 km“ · Tiefe „unterirdischer Fluss, Siphon, Einsturzdoline“ · Preis „P ohne Ladebild“ · Richter (Schwelle) „10 km am Stück begehbar; Höhlenplan-Statistik (Verzweigung, Querschnitt) im Band realer Systeme“
+- #4 Umfang „jede Gesteinsart ihre Unterwelt, 10³ Höhlen“ · Tiefe „Lavaröhre im Basalt, Gletscherhöhle, Brandungshöhle, Gips-Labyrinth“ · Preis „P je Typ“ · Richter (Schwelle) „1 000 Zufallshöhlen aus 30 Saaten: Typ passt zu Gestein und Lösungsmittel in ≥ 90 %“
+- #5 Umfang „Systeme 10² km, Hallen 10⁷ m³“ · Tiefe „Mammoth- und Son-Doong-Klasse, Halle mit Wald und Wolke“ · Preis „P in der Halle“ · Richter (Schwelle) „längstes System ≥ 100 km in ≥ 20 % der Karstsaaten; Blindpaar Halle“
+- #6 Umfang „jede Welt“ · Tiefe „Lavaröhren weiter bei kleiner Schwere, Eishöhlen, Methan-Karst“ · Preis „P je Saat“ · Richter (Schwelle) „1 000 Saaten: Röhrenweite gegen 1/Schwere Rang ≥ 0,7; Höhlentyp folgt Gestein in ≥ 80 %“
+
+## Weitere Fronten der Klasse — NICHT in diesem Brief (Grund je Front)
+- `planet.relief.grossform#2` (6 offen, „anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe“), `planet.wasser.kreislauf#2` (5, „gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3“), `planet.relief.formschatz#4` (5, „gelaende-core.js (7 Formen statt ~100)“, Deckel 30 s), `planet.kopplung.gegenwart#4` (3, Glieder, „gelaende-core.js:5980 meerUnterBasisM“) — dieselbe Datei, andere Wurzeln; nach L1–L4.
+- `same.kopplung.kohaerenz#1` (gelaende-core.js:6107 hydrosphaere) — an der GTX A:Frist/Deckel: Apparat.
+
+## Erster Schritt
+1. `git log c14ec95b..origin/main -- gelaende-core.js` — liegt ein Commit dazwischen, lies die Täter-Zeilen neu, bevor du sie zitierst.
+2. Entscheide Station ↔ Spiel mit EINER billigen Messung, bevor du schneidest: rufe in node am Kopf c14ec95b `kuehlungKJeM` und `felsLageO` an der Heimat: Kühlung je Meter und Alter einer Lage (Tafel: Schneegrenze 242 m gegen 2 900 m, Lagen ohne Alter). Fahre dazu die Station von archiv#3 einmal: wirft sie wieder „reading 'cs'“, ist das ein Apparat-Rot der Station (Befund mit Adresse), nicht dein Täter. Die Täter-Zahl steht mit Datei:Zeile im Stand-Blatt, BEVOR du schneidest (≤ 15 min, node oder headless).
+3. Nachbarn: gelaende-core.js hält in dieser Welle nur du. saaten-sitzung-1 schneidet planet-core.js und voxel-worker.js — lies dort nur.
+
+## Abnahme
+- Jede benannte Leiter steht GRÜN bis zur obersten Sprosse am eigenen Lauf ihrer Station (im pm-Leser-Baum `node punkte.cjs run --sha <dein Kopf, 40 Zeichen> --geraet gtx --nur <leiter>`; der Commit muss auf origin liegen). Kannst du sie in der Cloud nicht fahren (GPU, Zeit), steht wörtlich „Station nicht gefahren: <Grund>“ im Rumpf — dann fährt sie der Vor-Richter (GTX 1050) und legt das Urteil in deinen Briefkasten.
+- Je Sprosse eine Rumpf-Zeile `karte2.<leiter>#n · GRÜN|ROT · <Wortlaut der Station>`; in Betreff und Stempel nur, was grün liest. Rot steht unter „offen:“ mit Wortlaut und Adresse (Sprosse, Wand oder FUND-REGISTER).
+- Die Zahl vorher ↔ nachher (gleiche Bedingung, gleicher Messort) steht im Commit; jedes neue Gesetz zitiert sein Band mit äußerer Quelle und Zahl.
+- Du änderst NIE ein Soll und nie den Richter-Text; hältst du ein Soll für falsch, steht es mit Quelle im Bericht — der Koordinator entscheidet.
+- Ein Satz im Commit sagt, was der Spieler sieht oder hört, und nennt Messort, Blick und Uhr, an denen dein Gesetz am deutlichsten liest.
+
+## Abgabe
+- EIN glatter Commit auf dem `origin/main` des Moments (main per Rebase UNTER den einen Commit, nie die Versions-Stufe im eigenen Commit, kein PR). Betreff GENAU: `Vorprüfung gelaende-kern-1 <n> (auf main <kopf8>): <ein Satz vorher → nachher mit Zahl> [gpu-probe: gate:gelaende-realismus, gate:gelaende-studio, gate:hoehlen-sicht, gate:webgl-probe] [ci voll]`.
+- Probe-Ruf: aus tor-zeiten.txt (GTX 1050, main 92425427, alle GRÜN): gate:gelaende-realismus 223 s, gate:gelaende-studio 93 s, gate:hoehlen-sicht 127 s, gate:webgl-probe 84 s; weicht dein Diff ab, entscheidet probe-tag. Höchstens VIER Proben, mit Komma getrennt, nur Tore mit Cloud-Zeit ≤ 480 s (`spec/ci/ci-zeiten.json`) — EIN zu langes Tor weist den ganzen Ruf ab. `sh artifacts/profiband/werkzeug/zug.sh probe-tag gelaende-kern-1@<sha>` muss OK antworten; vor dem Kopf `probeUrteil` (`scripts/lib/urteil-zeile.cjs`, wie `.github/workflows/gpu-probe.yml` ihn ruft) über das Log des lokalen Laufs jedes genannten Tors → GRÜN mit 0 roten Zeilen. Selbsttest-Zeilen nennen ihre Mutante mit „→ ROT“ / „ist ROT“ oder ✅, nie ein bloßes „ROT“.
+- Vor dem Push GANZ: `npm run check:statik` · `npm run format:check` · `npm run lint` · nach neuen Stamm-Methoden `node scripts/stamm-umzug.cjs --nach-karte` · `git fetch origin main` und `git merge-tree --write-tree origin/main HEAD` mit Exit 0. Wächst eine Kreatur-Linse (`scripts/lib/kreatur-*.cjs`, `scripts/diag-kreatur-*.cjs`): jeden Teil `--selftest --teil=k/n` mit Stoppuhr, je Teil ≤ 1 150 s, die Zahlen im Commit.
+- Der Rumpf trägt den 40-Hex-Satz: Basis-Kopf und eigener Vorgänger je mit 40 Zeichen, nie gekürzt. Nennt dein Stand-Blatt einen Pfad aus einem anderen Zweig (`vision/…`, `meisterkarte-quelle/…`), steht im SELBEN Satz wörtlich „Zweig `punkte-maschine`“.
+- Keine Siegel-Wörter in Betreff, Rumpf, WIP und Stand-Blatt, auch nicht als Sach-Wort: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU. Kein fail-soft, kein Zwilling, kein Flag. Stations-Änderungen nie im Spiel-Commit, sondern als Kandidat unter `cloud-post/gelaende-kern-1-station/` (Diff gegen `origin/punkte-maschine` + BEGRUENDUNG.txt; drei Wände wie im Regel-Blatt §2).
+
+## Post
+- Briefkasten NUR über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/gelaende-kern-1.md`, dazu `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md` und das Regel-Blatt `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md` — alle ≈ 30 min und vor JEDEM Push; nie per `git fetch` des Zweigs koordination.
+- Stand-Blatt `cloud-post/gelaende-kern-1.md` in DEINEM Zweig, früh geschoben (nach der Täter-Zahl). WIP-Schub (`gelaende-kern-1-wip`, `[skip ci]`, Betreff `WIP gelaende-kern-1: <Täter-Zahl jetzt, was steht, was fehlt>`) spätestens alle 45 min — er ist dein einziges Lebenszeichen; 60 min still heißt für den Koordinator „neue Sitzung“.
+- Bewegt sich der Kopf deines Zweigs ohne dich, bist du die ältere Sitzung: Stand als `gelaende-kern-1-alt` schieben, aufhören.
+- WARTEZIMMER nach der Abgabe: NICHT enden — bis zu 3 h, je Schritt ≤ 9 min, alle 5 min den Briefkasten und `alle.md` über die rohe Adresse lesen; ein neuer Abschnitt „## … Koordinator“ ist dein nächster Auftrag (neuer glatter Kopf n+1). Zwischen den Schritten beginnst du die nächste Leiter dieses Briefs. Ende erst bei „GELANDET“ oder „ENDE“ im Briefkasten oder nach 3 h ohne Post; vorher der letzte Stand im Blatt (Geschnitten · Gemessen vorher → nachher · Offen mit Adresse · Kopf 40 Zeichen · beanspruchte Sprossen · Karte 2 gebucht n von 1 718 · Status ZWISCHENSTAND).
+
+## Token-Haushalt
+- Gezielt lesen (Zeilen-Bereich statt Datei, `git grep -n` statt Durchblättern), Befehle bündeln, Ausgaben kappen (`| cut -c1-400 | head -n 40`), kein Pollen außerhalb des Wartezimmers. Messläufe mit Deckel; keine Browser-Batterie, `npm run check` bleibt lokal verboten.
+
+## Nachtrag des Koordinators (1.12.)
+- **Zeilendecke:** `stamm/siedlung-bewohner.js` steht bei 5 999 von 6 000 Zeilen (`DATEI_DECKE`, scripts/stamm-umzug.cjs). Der Koordinator hebt die Zahl im nächsten Bündel auf 9 000; bis `alle.md` diese Landung meldet, wächst keine Stamm-Datei über 6 000. Eine NEUE Domäne geht in ein eigenes Modul nach `spec/stamm/modul-karte.json` (`node scripts/stamm-umzug.cjs --nach-karte`), nie als Anbau an eine Datei an der Kante.
+- **Umfang als Funktion:** die Sprossen-Texte reichen über viele Größenordnungen. Baue den Umfang als Funktion der Adresse (die nächste Größenordnung kostet nicht mehr als die vorige) und beanspruche jede Sprosse, die an der Station grün liest — nie eine, die du nicht gefahren hast.
+- **Dein erster Schub** (Stand-Blatt mit der Täter-Zahl) kommt binnen 45 min nach dem Start; er ist das Zeichen, dass die Bahn lebt.
