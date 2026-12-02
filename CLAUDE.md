@@ -89,14 +89,16 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt:** bauen an der Werkbank im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) → EIN Kopf je Klasse →
-  Prettier über jede berührte Datei + die Linsen des berührten Buchs + Bild-Dreier (vorher · nachher · Referenz) → Vorprüf-Kopf
-  OHNE `[ci voll]`, mit `[gpu-probe: …]` → Landung auf Puls + Probe → die Stationen der BERÜHRTEN Leitern von Hand am main-Kopf
-  (EIN Standardgerät bucht).
+  Prettier über jede berührte Datei + das Bild (vorher · nachher · Referenz) → Vorprüf-Kopf OHNE `[ci voll]` und OHNE
+  `[gpu-probe: …]` → Landung auf dem Puls. Das Bild des Machers am echten Gerät ist die Abnahme; der Zug liest keine Probe.
 - **EIN Urteil am main:** die volle Batterie fährt je Fahrt einmal, am main (die Nachwache hält nie und nennt die Landungen seit
   dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Wer
   `[ci voll]` an den Kopf schreibt, wartet auf ihr Urteil. Fortlaufend schieben; niemand wartet auf die Landung des vorigen Kopfs.
-- **Gemessen wird nur, was eine Sprosse bucht.** Keine Runde über die ganze Stations-Liste, keine Dauer-Schleife, die Geräte
-  beschäftigt; „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
+- **Bauen statt richten** (Schöpfer 2.12.: „wir bauen immer Richter, statt die notwendigen Features, Definitionen und Fäden“ ·
+  „kaum ein paar Stunden drin messen wir nur noch, Dinge, die niemand benötigt, alle Geräte“): ein Kopf baut ein FEATURE, eine
+  DEFINITION (Gesetz im Kern) oder einen FADEN ins Spiel — nie eine Station, eine Linse, einen Leser, ein Prüfer-Fach. Die Karte 2
+  ist die Bau-Liste (ihre Fronten nennen das fehlende Feature mit Datei und Gesetz); kein Gerät fährt Mess-Reihen oder Stationen
+  als Arbeit, eine Zahl fällt beim Bauen ab oder sie fehlt.
 - **Rotes main zuerst:** steht die Nachwache rot, heilt der genannte Täter vorwärts, bevor sein Buch den nächsten Kopf schiebt.
 
 ## Die Karten

@@ -1,7 +1,7 @@
 name: Code-Check
 
 # DIE CI IN ZWEI STUFEN (K14, 11.10.; der Schöpfer: „der war früher unter 2 min, das wäre wieder genial").
-# Merge-Regel (EIN URTEIL AM MAIN, 2.12.; vorher entscheidung.md §2.8 mit der vollen Batterie je Kopf): jeder Kopf braucht den Puls grün und die Pflicht-Proben seines `[gpu-probe: …]` am Gerät; die volle Batterie richtet je Fahrt einmal am main (die Nachwache). Trägt ein Kopf `[ci voll]`, fährt sie dort und muss n/n stehen, bevor der Zug ihn nimmt.
+# Merge-Regel (EIN URTEIL AM MAIN, 2.12.; vorher entscheidung.md §2.8 mit der vollen Batterie je Kopf): jeder Kopf braucht den Puls grün — keine Probe am Einlass, den Beweis am Gerät trägt das Bild des Machers; die volle Batterie richtet je Fahrt einmal am main (die Nachwache). Trägt ein Kopf `[ci voll]`, fährt sie dort und muss n/n stehen, bevor der Zug ihn nimmt.
 # PULS (Job `puls`, je Push auf jedem Zweig, Wanduhr ≤ 2 min): Format (in Teilen auf allen Kernen), Lint, Syntax, die
 # Statik (`npm run check`), der Schnell-Playtest und die Byte-Verträge unter 30 s — zwei Gruppen parallel. VOLL (Job
 # `voll`, die ganze übrige Batterie): am Zweig-Kopf mit `[ci voll]` in der Commit-Message (die Vorprüfung), auf main (die
@@ -1306,8 +1306,8 @@ jobs:
         # für jede GPU-Probe, die ihm nachgibt); nie pull_request (das Repo ist öffentlich).
         # NUR AUF ABRUF (LANDUNG ≤ 10 MIN, 23.11.; der Schöpfer: „wir messen soviel wie nötig, nicht wie möglich“): bis hier fuhren
         # die drei Beine je push auf integ-probe, zug-a und zug-b und nachts — am 23.11. 14 Züge mit 1 186 GPU-min, je Zug 84,7, und
-        # das Bein omen allein 28,9 min der 29,4 min Wand von z695. Den GPU-Beweis eines Kopfs trägt die GPU-Probe seiner Vorprüfung
-        # (`[gpu-probe: gate:…]`, ein Gerät, ≤ 8 min), die Pflicht-Wände je Pfad verlangt zug.cjs (PROBE_PFLICHT); der Zug wartet
+        # das Bein omen allein 28,9 min der 29,4 min Wand von z695. Den Beweis am echten Gerät trägt seit 2.12. das Bild des Machers
+        # im heißen Tausch; eine GPU-Probe (`[gpu-probe: gate:…]`) fährt nur, wer sie ruft, der Einlass liest sie nicht. Der Zug wartet
         # auf kein Bein. Der Job bleibt die EINE Stelle jeder Wand der GPU-Klasse (gate:ci-deckung (E)), ohne Kopf-Richter, und fährt
         # nur, wenn der Abruf die Karten wählt (inputs.karten). Der Start-Hook der Läufer lässt heute nur push und schedule von
         # MiguellD durch — der Abruf wartet auf seine Freigabe dort.
