@@ -327,7 +327,10 @@ jede Pipeline „A valid external Instance reference no longer exists“) — da
 - Gemessen (Cloud-GL, Wiese, 6 Klicks): vorher 0 von 6 mit Fang · dann Treffer 3,42 → 6,1 Zellen, 2 … 4 von 6 ohne Grube im Bild
   → nachher 6 von 6 `graben`, 6 Edits, Treffer ≤ 0,05 Zellen, 0 ohne Bild; ROT allein p95 1 478 ms > 50 (eingabe 1 011 ms: der
   Hauptfaden unter swiftshader) — der Richter der Zeit ist die GPU.
-- Der Kopf wartet lokal (k5 auf de7aec75), bis „W10 heil“; dann EIN Commit auf main 6fe56b14 oder neuer.
+- Kopf 4 steht lokal als EIN Commit 59f5e6f3 (Eltern: eigener Kopf 3 de7aec75 und main 6fe56b14 — schnell-vorwärts, kein Umschreiben).
+  Wände: check:statik 0 · format:check 0 · lint 0 · gate:welt-boot 0 · merge-tree gegen 6fe56b14 Exit 0 · vor-schub 14 von 16 grün
+  (gate:chunk-satz AWAIT und gate:takt T18 „Boot 1 164 · Pendeln 1 217, 53 anders“, am sauberen main abb95ad5 im selben Wortlaut rot).
+  Pendel durch das EINE Warten in GL: 8 Runden, Bild 1, 12 Punkte. Der Schub kommt mit „W10 heil“ (Post an alle 00:23).
 
 ## Stand
 
