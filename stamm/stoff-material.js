@@ -3621,7 +3621,8 @@ class AnazhRealm_stoff_material {
             // die Reihe der Töne (`_gesteinTonFern`: die letzte Lage von unten, deren Unterkante s nicht übersteigt — dasselbe wie
             // `gesteinAn`); ohne Folge der Lagen trägt die Reihe das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
             const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
-            // BISEKTION 2: dieselben schlichten Uniforms wie Bisektion 1, aber mit der ECHTEN Lage am Auge (CPU, je Bild)
+            const _tonFern = this._gesteinLageAn(_T, _sFern).ton;
+            // BISEKTION 3: der Ton der Ferne aus der Reihe je Pixel, die Lage der Fels-Funktion aus der CPU am Auge (je Bild)
             const _lageCPU = () => {
                 const G = GK.felsGeologie(this._gelaende());
                 const c = this.state.camera ? this.state.camera.position : { x: 0, y: 0, z: 0 };
@@ -3641,12 +3642,7 @@ class AnazhRealm_stoff_material {
                 return [-1e9, 1e9, 0, -1];
             };
             const _lU = (i) => _T.uniform(_lageCPU()[i]).onRenderUpdate(() => _lageCPU()[i]);
-            const _lageT = {
-                ton: _T.uniform(new THREE.Vector3(0.2, 0.18, 0.16)),
-                lage: [_lU(0), _lU(1), _lU(2), _lU(3)],
-            };
-            void _sFern;
-            const _tonFern = _lageT.ton;
+            const _lageT = { lage: [_lU(0), _lU(1), _lU(2), _lU(3)] };
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k, grund, lu, lo, lm, lk]) => {
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, {
