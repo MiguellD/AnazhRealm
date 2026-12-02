@@ -77,7 +77,7 @@ const urteil = (b) =>
         b.sonde?.vor === "Gelände" ? [] : `SONDE: Abschnitt der vorigen Kamera, trifft ${b.sonde?.vor}`,
         !N(b).ort ? "LEER: keine Netz-Wache am Bach" : [],
         N(b).wechsel ? `WASSERNETZ OHNE FIXPUNKT: ${N(b).wechsel} Wechsel nach dem Stand, zuletzt ${N(b).wo}` : [],
-        N(b).ort && !(N(b).mutante > 0) ? "BLIND: der Pendel des Pegels wechselt kein Netz" : []
+        N(b).ort && !(N(b).mutante > 0) ? `BLIND: der Pendel des Pegels wechselt kein Netz (Schwünge ${JSON.stringify(N(b).schwung || null)})` : []
     );
 
 function selbsttest() {
@@ -2658,15 +2658,20 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                 await __weltStehtNach(takt);
                 // (WN) DAS WASSERNETZ AM BACH STEHT (wetter.K3): je Takt das Netz jedes Chunks binnen 96 m um den Bach nächst der
                 // Mess-Wiese (`_wasserNetz`, das Wasser, das Körper und Nah-Wiese lesen) — nach dem Stand 600 Takte ohne Wechsel;
-                // die Mutante: der Pegel pendelt je Sekunde der Welt-Uhr (sein Takt, `_pegelUhr`) zwischen Ruhe und Krone
+                // die Mutante: der Pegel pendelt zwischen Ruhe und Krone — er kippt, sobald das Netz geantwortet hat (ein Wechsel), nie
+                // nach der Uhr. Bis hier kippte er je Sekunde der Welt-Uhr (`_pegelUhr`); jeder Kipp wechselt die Marke des Chunks, und
+                // ein Bau-Auftrag, unter dem die Marke wechselt, verfällt (`_pegelTakt`) — unter Last kam so kein Bau an: 0 Wechsel in
+                // 300 Takten, „BLIND: der Pendel des Pegels wechselt kein Netz“ (lokal 1 von 8, 2 Kerne + Brenner, main abb95ad5).
+                // Die Takt-Decke `PENDEL.decke` fällt nur, wenn das Netz nie antwortet.
+                const PENDEL = { schwuenge: 2, decke: 3600 };
                 const Wn = { takte: 600, wechsel: 0 };
                 for (const B of (await window.__seite()).fluss(MESS).slice(0, 1)) {
                     Wn.ort = [Math.round(B.x), Math.round(B.z)];
                     const [vor, K, span] = [new Map(), globalThis.__gelaendeCore, r._voxelChunkConfig(0).span];
                     for (let cz = Math.floor((B.z - 96) / span); cz * span < B.z + 96; cz++)
                         for (let cx = Math.floor((B.x - 96) / span); cx * span < B.x + 96; cx++) vor.set([cx, cz], r._wasserNetz(cx, cz));
-                    const gang = async (n) => {
-                        for (let i = 0; i < n; i++, takt(), i % 5 || (await sleep(10)))
+                    const gang = async (n, bis = () => false) => {
+                        for (let i = 0; i < n && !bis(i); i++, takt(), i % 5 || (await sleep(10)))
                             for (const [c, o] of vor) {
                                 const neu = r._wasserNetz(...c);
                                 if (neu === o) continue;
@@ -2678,9 +2683,20 @@ if (NARBE) process.on("unhandledRejection", absturz).on("uncaughtException", abs
                     };
                     await gang(600);
                     const [w0, wo, hoch] = [Wn.wechsel, Wn.wo, K.pegelTafel(r._gelaende(), r._pegelStand.schmelze, { q: new Float64Array(K.LAUF.n).fill(1) })]; // prettier-ignore
-                    const zurueck = leihe(r, { _pegelTafel: () => (Math.floor(st.spielZeit) % 2 ? hoch : null) });
-                    await gang(300).finally(() => (zurueck(), r._pegelTakt()));
-                    [Wn.mutante, Wn.wechsel, Wn.wo] = [Wn.wechsel - w0, w0, wo];
+                    let [oben, kipp, wKipp] = [true, 0, w0];
+                    Wn.schwung = [];
+                    const zurueck = leihe(r, { _pegelTafel: () => (oben ? hoch : null) });
+                    r._pegelTakt();
+                    // je Schwung: der Pegel steht, bis ein Netz wechselt — dann kippt er (die Takte bis zur Antwort stehen im Befund)
+                    const schwingt = (i) => {
+                        if (Wn.wechsel <= wKipp) return false;
+                        Wn.schwung.push(i - kipp);
+                        [oben, kipp, wKipp] = [!oben, i, Wn.wechsel];
+                        r._pegelTakt();
+                        return Wn.schwung.length >= PENDEL.schwuenge;
+                    };
+                    await gang(PENDEL.decke, schwingt).finally(() => (zurueck(), r._pegelTakt()));
+                    [Wn.mutante, Wn.wechsel, Wn.wo] = [Wn.schwung.length, w0, wo];
                     await __weltStehtNach(takt);
                 }
                 const ring = st.voxelChunks.size;

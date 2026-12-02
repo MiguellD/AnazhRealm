@@ -56,6 +56,16 @@ function erdbauMedian(v2, grund) {
 // w12-dorf-probe ruhte er, sobald nur der Null-Renderer stand: jede headless Probe am Messort dorf urteilte eine leere Welt
 // (0 Häuser nach 9000 Takten, mit Renderer 16).
 const dorfZugAmOrt = (c) => c.ohne && c.still;
+// C3 DIE ERZWUNGENE DORF-ZELLE beim Namen: die Bedingung, die fällt, und je fremdem Bau sein Typ (`c.fremd`: die Typen nach dem
+// Zug, die weder Haus noch Stück des Orts sind). Bis hier las die Zeile nur „placed=64 ticks=2“ — dieselbe Zahl wie grün; das
+// Rot von buendel-heil-17 (8c3f9673, 30.11.: die Mühle kam, die Linse kannte ihren Typ nicht) stand ohne Täter.
+const dorfZelleTaeter = (c) =>
+    [
+        c.planOk !== true && "kein Plan (`_autoSettlementSpawnCell` ohne slots)",
+        c.reserved !== true && "keine Reservierung in worldMeta.settlementCells",
+        !(c.placed >= 1) && `placed=${c.placed}`,
+        !Array.isArray(c.fremd) ? "fremde Bauten ungezählt" : c.fremd.length > 0 && `fremde Bauten: ${c.fremd.join(", ")}`,
+    ].filter(Boolean);
 // DIE HÜLLE EINES SLOTS (Node, am Kern des Gesetzbuchs `FC`): die festen Boxen seines Stufe-0-Baus [x0, y0, z0, x1, y1, z1]
 // haus-lokal (Grade = 0) — die Solids, die das Haus in der Welt als Hülle trägt (Kollision == Optik). `ortUrteil` liest an
 // ihnen den Fuß je Körper (`sl.huelle`). null: der Slot trägt kein Haus des Gesetzbuchs.
@@ -860,6 +870,7 @@ module.exports = {
     gassenGefaelle,
     erdbauMedian,
     dorfZugAmOrt,
+    dorfZelleTaeter,
     belagUrteil,
     lokal,
     kasten,

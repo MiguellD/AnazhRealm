@@ -2215,7 +2215,27 @@ class AnazhRealm_stoff_material {
                         // (1 m über dem Boden, ab 4 m flacher als die 13° des Reliefs) stand der Boden sonst als helle und schwarze
                         // Trapeze, ein Wellen-Muster wie Wasser (Dorf-Wiese, Nacht, 300 s)
                         const _mkS = _steinBelag ? _lod.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lod;
-                        const _mkK = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        const _mkA = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        // DER SCHUTT TRÄGT SEINE STEINE, NIE DIE KLUMPEN DER ERDE (Bild d0bc4cc3 `bild:dorf@0.5`, Urteil 2.12. 00:55:
+                        // „die Stein-Textur am Hang links ist in Streifen gezogen“): das Relief hier ist das der Erde — Klumpen
+                        // (`freq` 1,1/m, 13°) und Kiesel als Höhe über der Waagrechten, darunter die Oktaven am Schirm. Auf dem
+                        // Schutthang liegen Steine der Kante 0,7 m, ihr Relief trägt ihr Korn (`schuttKorn`: Kuppe und Fuge,
+                        // `_terrainGeologyAlbedo`); die Erd-Klumpen darüber kippten das Licht des 30°-Dorfhangs (das Tor `_flatGate`
+                        // steht dort offen) zu waagrechten Schlieren über den Steinen — mit konstanter Albedo blieb das Muster
+                        // stehen (Werkbank 2.12.). Jetzt trägt das Relief der Erde nur ihren Anteil (1 − `aSchutt` ÷ `schutt`, das
+                        // Gewicht, mit dem der Stoff das Korn legt, `_kornW`), Neigung und Korn der Höhe (`_mikroStoff`) zugleich.
+                        const _mkK =
+                            opts.felsImVertex === true
+                                ? _mkA.mul(
+                                      _Tn
+                                          .float(1.0)
+                                          .sub(
+                                              this._bodenStufenKnoten()
+                                                  .schutt.div(AnazhRealm.TERRAIN_GEOLOGY.schutt)
+                                                  .clamp(0.0, 1.0)
+                                          )
+                                  )
+                                : _mkA;
                         _baseN = _baseN.add(_mk.neigung.mul(_mkK));
                         if (_steinBelag && _steinBelag.kipp)
                             _baseN = _baseN.add(_steinBelag.kipp.mul(_steinBelag.deckung));
@@ -3410,8 +3430,8 @@ class AnazhRealm_stoff_material {
             if (objLocal) albedo = albedo.mul(_T.mix(f(0.8), f(1.16), yLow));
             out.albedo = albedo;
             // (6) ROUGHNESS-VARIATION — nur mit Basis vom Aufrufer: das Korn variiert fein (Erhebung rau, Mulde
-            // glänzt), Moos ist matt, eine feuchte kahle Niederung glänzt (`wetDrive`, Terrain). Für Werke sind
-            // mossW/wetDrive ~0/null (kein Effekt).
+            // glänzt), Moos ist matt; die Nässe legt `_naesseImStoff` darüber (das Gesetz der Welt, nie die Farbe). Für Werke
+            // ist mossW ~0 (kein Effekt).
             // DIE RAUHEIT DER ZEILE IST IHR MITTEL (material.K5): Korn, Fläche und Kavität schwanken um die Basis, im Verhältnis zu
             // ihr (die Ausschläge von 0,85 wie bis dahin) — eine polierte Bronze (0,25) bleibt poliert, und die Kavität zählt um
             // ihr Mittel (0,851 = E[(1 − n²)^2,4] über gelaende-core `rauschRaum`, σ 0,266). Bis material.K5 trug sie Absolut-Werte
@@ -3433,7 +3453,6 @@ class AnazhRealm_stoff_material {
                             .add(f(1.0))
                     )
                     .add(mossW.mul(f(0.22)));
-                if (opts.wetDrive != null) _rN = _rN.sub(asNode(opts.wetDrive, 0).mul(f(0.4)));
                 out.roughNode = _rN.clamp(0.05, 1.0);
             }
         } catch (_e) {
@@ -3579,15 +3598,33 @@ class AnazhRealm_stoff_material {
             // DER GRUND TRÄGT DIE WIESE (w28-wiese-schale): der Vertex trägt die Wiese als BESTAND (`WIESEN_GRUND.farbe` = das Mittel
             // des Halms × die Selbstbeschattung `FERN_FARBE.halmSchatten`, × der Tint des Orts) — so liest sie aus Kilometern. Wo
             // die Büschel der Ferne ausdünnen (jenseits der Übergabe bis zum Ende der Ferne `fern.bis`), sieht das Auge die besonnte
-            // Krone des Bestands: der Grund der Wiese trägt dort das Mittel des Halms selbst (÷ halmSchatten), über radius/2 … radius
-            // eingeblendet, über 0,4 … 0,8 × bis zurück zum Bestand (vor dem Ring der Chunks, 172,8 m: der Fern-Ring trägt den
-            // Bestand, keine Naht). Bis hier lag dort der Bestands-Ton (0,4 ×): zwischen den
-            // ausdünnenden Büscheln ein dunkler, nackter Grund.
+            // Krone des Bestands: der Grund der Wiese trägt dort das Mittel des Halms selbst (÷ halmSchatten) — im Maß dessen, was
+            // die Büschel NICHT decken: 1 − anteil · skala² (die Deckung der Ferne, `_wieseFern` an DIESEM Grund-Punkt: sein Abstand
+            // vom Auge der Wiese, sein Fußabdruck `_wieseFuss` über der Normale des Bodens — dasselbe Gesetz, das die Büschel
+            // zieht und verbreitert, `_halmFerne`), über 0,4 … 0,8 × bis zurück zum Bestand (vor dem Ring der Chunks, 172,8 m: der
+            // Fern-Ring trägt den Bestand, keine Naht). Bis hier lag dort der Bestands-Ton (0,4 ×): zwischen den ausdünnenden
+            // Büscheln ein dunkler, nackter Grund. Bis wuerfel-1 Kopf 3 blendete die Krone nach festem Abstand ein (radius/2 …
+            // radius, 5 … 10 m), wo die Nähe noch jeden Halm zeichnet: 2,5-fach heller Halm-Ton unter dichten Horsten — im Bild
+            // d0bc4cc3 (`bild:dorf@0.5`, Urteil 2.12. 00:55) „neongrüne Matten unter den Horsten“.
+            // DIE DECKUNG DER GEZEICHNETEN WIESE an diesem Grund-Punkt (EIN Knoten, zwei Leser: die Krone hier und die Halm-Fläche
+            // des Grunds unten — beide tragen nur, was die Büschel nicht decken)
+            this._halmFerneAuge = this._halmFerneAuge || _T.uniform(new THREE.Vector4());
+            const _deck = (() => {
+                const _auge = this._halmFerneAuge;
+                const _v0 = wp.sub(_auge.xyz);
+                const _nW = _T.normalWorldGeometry;
+                const _A = AnazhRealm._windTsl(_T);
+                const _dW = wp.xz.sub(_auge.xz).length();
+                const _Q = AnazhRealm._wieseFuss(_A, _v0.x, _v0.y, _v0.z, _nW.x, _nW.y, _nW.z, _auge.w);
+                const _GW = AnazhRealm._wieseFern(_A, _dW, _Q);
+                return _GW.anteil.mul(_GW.skala.mul(_GW.skala)).min(1);
+            })();
             {
                 const _NW = AnazhRealm.NAH_WIESE;
                 const _camW = wp.sub(_T.cameraPosition).length();
                 const _kroneW = _T
-                    .smoothstep(_T.float(_NW.radius * 0.5), _T.float(_NW.radius), _camW)
+                    .float(1.0)
+                    .sub(_deck)
                     .mul(
                         _T
                             .float(1.0)
@@ -3604,22 +3641,19 @@ class AnazhRealm_stoff_material {
             }
             const _g2 = _out.y;
             const _rb2 = _out.x.add(_out.z).mul(0.5);
-            const _lum2 = _out.x.mul(0.3).add(_out.y.mul(0.59)).add(_out.z.mul(0.11));
             const _green = _T.smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), _g2.sub(_rb2));
-            const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
             // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
             // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
             // zweites: bis zur Naht-Messung trug die Ferne hier einen Zwilling aus Grün × Dunkel (`geoMoss` · `mossMax`), an 13 von
             // 29 Posen eine Naht des Mooses an der Grenze Chunk ↔ Ring.
             const _mossDrive = _T.float(0);
-            // Feuchte-Glanz: eine nasse, KAHLE Niederung (damp hoch, nicht grün) glänzt (niedrigere Rauheit);
-            // Moos bleibt matt. Aus DEMSELBEN Feld, das das Moos treibt.
-            // DIE ASCHE IST TROCKENES PULVER (w28-brand-bild, `roughOut.asche` aus `_wegeBodenFarbe`): dunkel und nicht grün las
-            // dieser Treiber sie als nasse Niederung (Y 0,052 an `mossDampLo`: Rauheit 0,94 → 0,54, der Brandfleck glänzte wie
-            // nasser Fels) — auf ihrer Decke steht er, die Nässe des Regens legt `_naesseImStoff` weiter darüber
+            // DIE NÄSSE DES BODENS IST GESETZ (wetter.K2, `_naesseImStoff`: der Film der Welt × Himmels-Sicht × Poren, die Pfütze
+            // in der Mulde) — die Farbe sagt nie, ob er nass ist. Bis wuerfel-1 Kopf 3 las hier ein Zwilling jeden dunklen, nicht
+            // grünen Grund als „nasse Niederung“ (Luma unter 0,05 … 0,09 → Rauheit 0,94 → 0,54): die trockene Erde des Hangs am
+            // Dorf glänzte unter der flachen Morgensonne weiß, das Korn brach den Glanz zu schwarzen Ovalen — das Zebra im Bild
+            // e6b0b026 (`bild:dorf@0.34`, Urteil 2.12. 03:14; Werkbank: Hang Luma 183,0 → 140,8, Rauheit 1 zum Vergleich 127,7).
+            // Zuvor hatte schon die Asche (w28-brand-bild) wie nasser Fels geglänzt, ein Sonderfall flickte nur sie.
             const _asche = roughOut && roughOut.asche ? roughOut.asche : null;
-            const _wet0 = _damp.mul(_T.float(1.0).sub(_green)).clamp(0.0, 1.0);
-            const _wetDrive = _asche ? _wet0.mul(_T.float(1.0).sub(_asche.deckung)) : _wet0;
             // (Die „trockenen braun-gelben Flecken" — Albedo × (1,32 · 1,12 · 0,6) auf jedem nicht-grünen, nicht-
             // feuchten Boden — sind gefallen: sie färbten die Laubstreu orange, Farben außerhalb der Palette.)
             // DER WIESEN-GRUND liegt im Gesetz (K53, `_bodenFarbeAt` · `attachFieldColors`, `WIESEN_GRUND`): der Vertex trägt das
@@ -3716,9 +3750,14 @@ class AnazhRealm_stoff_material {
                     ),
                     _relief
                 );
+                // DIE HALM-FLÄCHE TRÄGT NUR, WAS DIE BÜSCHEL NICHT DECKEN (× 1 − `_deck`, wie die Krone oben): bis wuerfel-1 Kopf 3
+                // malte sie unter jeden gezeichneten Horst den hellen Halm-Ton (Krone × 0,7 … Spitze, Gewicht 0,95) — ein Zwilling
+                // der Nah-Wiese, die dort jeden Halm selbst zeichnet: im Bild d0bc4cc3 (`bild:dorf@0.5`, Urteil 2.12. 00:55)
+                // „neongrüne Matten unter den Horsten“, G/R 2,0 über einem Vertex-Grund von G/R 1,2 (Werkbank, Dorf 7–9 m).
                 const _halmW = _green
                     .mul(_flat.mul(_T.float(1.0).sub(_rockW)))
                     .mul(_nah)
+                    .mul(_T.float(1.0).sub(_deck))
                     // Wo die Gewichte Wiese sagen, BESITZT das Gras den Pixel (0.95) — ein niedrigerer Deckel gibt
                     // Büschel-Fleckung; der Kontrast kommt aus _halmCol (Lücke ↔ Spitze), nie aus der Verdünnung.
                     .mul(_T.float(0.95))
@@ -3737,7 +3776,6 @@ class AnazhRealm_stoff_material {
                 flatness: _flat.mul(_T.float(1.0).sub(_rockW)),
                 mossDrive: _mossDrive,
                 roughBase: G.roughBase,
-                wetDrive: _wetDrive,
                 hardDrive: _hardDrive,
             });
             // auf der Asche: die Rauheit ihrer Zeile im Stoff-Gesetz (schmiede `STOFF_GESETZ` asche) und ihre Albedo — Korn und

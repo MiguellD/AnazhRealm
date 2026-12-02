@@ -1240,6 +1240,17 @@ const ZWILLINGE = [
         verboten: STAMM,
         fiel: "getreide-feld 8 — den Hang des Ackers urteilt der Plan (fachwerk ortPlan · ortCtx.ackerLiegt), nie der Wirt",
     },
+    // wuerfel-1 Kopf 3 — DIE NÄSSE DES BODENS IST GESETZ (wetter.K2, `_naesseImStoff`), NIE DIE FARBE: der Substanz-Kern senkte die
+    // Rauheit um einen Treiber aus der Luma des Bodens (dunkel und nicht grün = „nasse Niederung“, 0,94 → 0,54) — die trockene
+    // Erde des Dorf-Hangs glänzte unter der Morgensonne weiß, das Korn brach den Glanz zu schwarzen Ovalen (Bild e6b0b026,
+    // `bild:dorf@0.34`, Werkbank Hang-Luma 183,0 → 140,8). Abdruck: die Rauheit des Kerns zieht einen Treiber ab, oder die
+    // Schwellen der Luma-Nässe stehen wieder im Gesetz des Bodens.
+    {
+        muster: /\b_rN\s*=\s*_rN\.sub\(|\bmossDamp(?:Lo|Hi)\b/,
+        gefallen: true,
+        verboten: STAMM,
+        fiel: "wuerfel-1 Kopf 3 — die Nässe des Bodens legt das Gesetz der Welt (_naesseImStoff), nie die Luma der Farbe",
+    },
 ];
 
 // Die Leser des Samen-Baums (Welle SAMEN): jede Wurzel-Datei samt dem Gesetzbuch (`einmal`), jedes Skript, jede Linse, jedes
@@ -4054,6 +4065,10 @@ function main() {
             feuert(STAMM[0], "const t = this._bildZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;", "Welt-Uhr") &&
             // getreide-feld 8: das zweite Hang-Urteil im Wirt (die Form von `_ackerLiegt` bis Kopf 7) feuert
             feuert(STAMM[0], "const g = KG.ackerGefaelle((x, z) => this.getTerrainHeightAt(x, z), wx, wz, fd.ex, fd.ez, 0); if (!KG.ackerHangTraegt(g)) return false;", "urteilt der Plan") &&
+            // wuerfel-1 Kopf 3: die Luma-Nässe des Bodens (die Form bis Kopf 3, Treiber und Schwellen) feuert, ihr Zitat bleibt still
+            feuert(STAMM[0], "if (opts.wetDrive != null) _rN = _rN.sub(asNode(opts.wetDrive, 0).mul(f(0.4)));", "nie die Luma") &&
+            feuert(STAMM[0], "const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));", "nie die Luma") &&
+            still(STAMM[0], "if (opts.wetDrive != null) _rN = _rN.sub(asNode(opts.wetDrive, 0).mul(f(0.4)));") &&
             !scanZwillinge({ [STAMM[0]]: probe + "const t = this.state.spielZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;\n" }).some((e) => e.includes(STAMM[0] + ":"));
         console.log(
             zwillingFeuert

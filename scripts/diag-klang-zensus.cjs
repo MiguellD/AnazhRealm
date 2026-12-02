@@ -29,10 +29,10 @@
 //  (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib): der Anteil des Sturms im Feld am Ort, exakt im Kern, fern wortfrei.
 //  (Mk) DER MARKT AUS SEINER MENGE (markt-klang): nach dem Zensus auf derselben Seite am Ort stadt-voll (an `marktSeite`; allein:
 //      `--markt [--sek n]`, 600 = die 10 Minuten der Karte): Stimmen zugleich, L_Aeq gegen die Wochenmärkte, Spitze, Duck am
-//      Bus, wer duckt, Lombard; Täter S24–S27.
+//      Bus (an der Audio-Uhr gelesen), wer duckt, Lombard; Täter S24–S27, S33.
 //  (Sp) DIE LAUTUNG DER REDE (sprache#5): je Familie %V der Rede (≤ 0,70; das Band 0,40–0,54 nach Ramus et al. 1999 je Zeile)
 //      und der Gipfel je Frikativ gegen Jongman et al. 2000, ±15 %; Täter S29.
-//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten), Stubs restauriert.
+//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28, S29 und S32 unten), Stubs restauriert.
 //  (T) KLANG-TAKT IN BEWEGUNG: der eigene Lauf `--takt` (an `taktSeite`).
 //  (U) GESEHEN = GEHÖRT am Bach und im Regen: der eigene Lauf `--gesehen` (an `gesehenSeite`, klang.K2 Staffel 2).
 //   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>]] [--json <datei>]
@@ -421,11 +421,20 @@ function werkzeug() {
     // wer verbindet direkt an den Ausgang (am Master vorbei), und wie viele Samples rechnet der Haupt-Thread dafür?
     // Ein Ereignis darf seine Quelle verzögert bauen (der Tier-Ruf kommt aus der Werkstatt): gewartet wird bis zur
     // ersten Quelle, höchstens `warteMs`.
-    W.ereignisse = async () => {
+    // DIE ZEILE GEHÖRT DEM AUFRUF, NIE DEM FENSTER (wuerfel-1, Klang-Linse): jeder Schreiber der Untertitel schreibt im
+    // Stapel seines Ereignisses (`_tierRuf` stamm/klang.js:565, `_substanzKlang` :1112, `_druckTrifft`) — die Zeile des
+    // Ereignisses steht, sobald `fn()` zurückkehrt. Bis hier zählte `ut` alle Zeilen der Welt bis zum Ende des Wartefensters
+    // (4 s Wanduhr am stillen Ruf ohne Leib): ruft in ihm ein Wesen der Welt, fiel das stille Ereignis „tier“ ROT
+    // („Ü tier: Zeile, wo die Welt still ist“, CI 25.–27.11. dreimal), obwohl der Ruf ohne Leib an :539 vor jeder Zeile
+    // umkehrt. Die Zeilen der lebenden Welt im Fenster stehen je Art in `fremd` (die Akte nennt sie, das Urteil nie).
+    // `opt.fenster` ist das alte Maß (die Mutante des Selbsttests S32), `opt.nur` die Ereignisse eines Selbsttests.
+    W.je = () => ({ ...(st._untertitel ? st._untertitel.je : {}) });
+    W.ereignisse = async (opt = {}) => {
         const s = st.symphony;
         const out = [];
         // `still`: ein Ereignis, das die Welt an diesem Ort NICHT hören darf (keine Quelle ist das Soll).
         const fang = async (art, fn, warteMs, still) => {
+            if (opt.nur && !opt.nur.includes(art)) return;
             const a = __klangQuellen.length;
             const b = __klangAusgang.length;
             const [syn0, u0] = [W.synthese(), W.zeilen()];
@@ -435,9 +444,12 @@ function werkzeug() {
                 out.push({ art, fehler: String(e?.message || e) });
                 return;
             }
+            const [u1, je1] = [W.zeilen(), W.je()];
             const neu = () => __klangQuellen.slice(a).filter((e) => e.ctx === s.ctx);
             const dl = performance.now() + (warteMs || 0);
             while (!neu().length && performance.now() < dl) await sleep(25);
+            const je2 = W.je();
+            const fremd = Object.fromEntries(Object.keys(je2).filter((k) => je2[k] > (je1[k] || 0)).map((k) => [k, je2[k] - (je1[k] || 0)]));
             const syn1 = W.synthese();
             out.push({
                 art,
@@ -448,7 +460,8 @@ function werkzeug() {
                     .filter((e) => e.ctx === s.ctx)
                     .map((e) => W.frames(e.stapel)),
                 hauptSynthese: syn1 - syn0,
-                ut: W.zeilen() - u0,
+                ut: (opt.fenster ? W.zeilen() : u1) - u0,
+                fremd,
             });
         };
         await fang("treffer", () => r._trefferPaar("stahl", "stein"));
@@ -456,7 +469,7 @@ function werkzeug() {
         const wp = W.wasserPunkt;
         // die Kachel des Ufers steht beim Fragen (der Ort liegt fern vom Ohr): die Welt hält nur die Kacheln in der Reichweite
         // ihrer Leser (w28-speicher-ring, `ZELL_GEDAECHTNISSE`) — wer fern fragt, bestellt sie, wie die Suche des Ufers oben
-        if (wp) await __weltDa(() => !r._ensureHydroTilesAround(wp.x, wp.z, 32));
+        if (wp && (!opt.nur || opt.nur.includes("wasser"))) await __weltDa(() => !r._ensureHydroTilesAround(wp.x, wp.z, 32));
         await fang("wasser", () => r._playWaterReactionPing(wp ? [{ cx: wp.x, cz: wp.z, r: 1 }] : []));
         const pm0 = st.playerMesh.position;
         await fang("wasserTrocken", () => r._playWaterReactionPing([{ cx: pm0.x, cz: pm0.z, r: 1 }]), 0, true);
@@ -491,6 +504,7 @@ function werkzeug() {
         await fang("knallFern", () => r._druckTrifft({ art: "ohr", w: { dp: 1, dauer: 0.005 } }), 0, true);
         // Ein echtes Tier, 3 m neben dem Ohr: es antwortet auf den Auftrag „folge mir" und steigt eine Stufe auf (danach
         // stehen Ort und Auftrag wie vorher). Antwortet der Weg mit einer Tier-Stimme, kommt sie aus der Werkstatt.
+        if (opt.nur && !opt.nur.includes("auftrag") && !opt.nur.includes("stufe")) return out;
         const tier = (st.creatures || []).find((c) => c?.position && c.userData && !c.userData.dying);
         if (!tier) {
             out.push({ art: "auftrag", fehler: "kein Tier in der Welt" });
@@ -2055,7 +2069,8 @@ async function gesehen(page, erg) {
 // und am Gain des Busses — der Gain ist das Urteil, die Linie die Zeugin. SOLL: ≥ 7 Stimmen zugleich im Median · L_Aeq im Band
 // der Wochenmärkte (MENGE.markt) · Spitze ≤ 0 dBFS · Duck 8–12 dB am Bus · kein Laut der Menge duckt · die Menge spricht (Sprecher
 // in Rede, ihr Lärm über dem Knick hebt die Stimme: Lombard). Selbst-Test: S24 der Duck 13,27 dB (die Zahl der Station) · S25 die
-// Menge stumm · S26 die Menge duckt die Musik · S27 Lombard aus — je beim Namen.
+// Menge stumm · S26 die Menge duckt die Musik · S27 Lombard aus · S33 die Audio-Uhr steht (der Bus an der Uhr des Gesetzes
+// gelesen, nie nach Wanduhr) — je beim Namen.
 const MARKT = argv.includes("--markt");
 const MARKT_SEK = Number(argOpt("--sek")) || 30;
 const FRIST = Math.max(600000, (MARKT_SEK + 400) * 1000); // die Protokoll-Frist trägt den längsten Lauf einer Seite
@@ -2217,8 +2232,18 @@ async function marktSeite(o) {
     requestAnimationFrame(spiel);
     // die Menge tritt aus den Häusern auf den Platz (die Uhr sprang auf o.uhr): gemessen wird, sobald sie in Hörweite steht —
     // über das EINE Warten (`__weltDa`, ohne Frist: hängt es, nennt die Stall-Akte die Bedingung)
+    // DIE PROBE LIEST DIE MENGE ERST, WENN IHR GESETZ NACH DEM TAUSCH RECHNETE (wuerfel-1 Kopf 3): `sy.menge` trägt den Stand des
+    // letzten Takts — stand die Menge schon in Hörweite (die Mutanten-Läufe warten 0 s), las die erste Probe den Lombard-Hub von VOR
+    // dem Tausch, das Maximum über die Proben war > 0 und „Lombard aus“ blieb grün (S27, 2 von 4 unter Last). Gezählt wird der
+    // Takt der Stimmen (`_bewohnerLautTakt`), gewartet über das EINE Warten.
+    let mengeTakte = 0;
+    tausche(r, "_bewohnerLautTakt", ((alt) => function () {
+        const e = alt.apply(this, arguments);
+        mengeTakte++;
+        return e;
+    })(r._bewohnerLautTakt));
     const tW = ctx.currentTime;
-    await window.__weltDa(() => nahBei() > 0);
+    await window.__weltDa(() => nahBei() > 0 && mengeTakte > 0);
     const wartete = +(ctx.currentTime - tW).toFixed(1);
     const tA = ctx.currentTime;
     const probe = () => {
@@ -2279,13 +2304,24 @@ async function marktSeite(o) {
         for (let i = 0; i < 60 && Lf.duckBis > ctx.currentTime; i++) await sleep(50);
         const frei = !(Lf.duckBis > ctx.currentTime);
         const [l0, g0] = [await linie(), Lf.duck.gain.value];
+        if (o.mut === "uhr") await ctx.suspend(); // S33: die Audio-Uhr steht
         r._musikDuck("gespraech", 30);
-        await sleep(300);
+        // DIE PROBE LIEST AN DER UHR DES GESETZES (wuerfel-1 Kopf 3): der Duck plant auf der Audio-Uhr (`ctx.currentTime` +
+        // `angriffSek`, stamm/klang.js `_musikDuck`); bis hier las die Probe nach 300 ms WANDUHR — unter Last trug die Audio-Uhr darin
+        // kein Quantum, der Bus stand bei 1 (k5, eine Last-Bahn: `Mk Duck 0 dB am Bus`, 1 von 3). Sie liest jetzt, sobald die Audio-Uhr
+        // den Angriff und 0,25 s Halt getragen hat; trägt sie es in 250 Schlafen (je 20 ms, ≥ 5 s, unter Last länger — gezählt, nie
+        // an der Wanduhr: die Warte-Wand) nicht so weit, steht die Uhr — das ist ein eigener Befund.
+        const a0 = ctx.currentTime;
+        const soll = DG.angriffSek + 0.25;
+        for (let n = 0; ctx.currentTime - a0 < soll && n < 250; n++) await sleep(20);
+        const audioS = +(ctx.currentTime - a0).toFixed(3);
+        if (o.mut === "uhr") await ctx.resume();
         const [l1, g1] = [await linie(), Lf.duck.gain.value];
         ton.stop();
         tonG.disconnect();
         Lf.duck.disconnect(an2);
-        return { linieDb: +(l0 - l1).toFixed(2), busDb: +(20 * Math.log10(g0 / g1)).toFixed(2), g0: +g0.toFixed(4), frei };
+        const busDb = +(20 * Math.log10(g0 / g1)).toFixed(2);
+        return { linieDb: +(l0 - l1).toFixed(2), busDb, g0: +g0.toFixed(4), frei, audioS, uhrSteht: audioS < soll };
     };
     const duckProben = [];
     try {
@@ -2353,6 +2389,10 @@ async function marktSeite(o) {
         redeAnteilP50: +rang(proben.filter((q) => q.redner > 0).map((q) => q.sprecher / q.redner).sort(aufsteigend))?.toFixed(3),
         redeSoll: +(K.MENGE.rede.sprechSek / (K.MENGE.rede.sprechSek + K.MENGE.rede.pauseSek)).toFixed(3),
         laermDbA: proben.length ? proben[proben.length - 1].laerm : null,
+        // DER LÄRM DES URTEILS ÜBER LOMBARD ist das Maximum über die Proben wie die Stimme (`lombardDb`) — bis wuerfel-1 Kopf 3 las
+        // das Urteil den Lärm der LETZTEN Probe allein: fiel sie unter Last in eine stille Lücke der Menge (zugleich min 2), lag
+        // der Lärm unter dem Knick und die Mutante „Lombard aus“ blieb ungeprüft grün (S27, k6 Lauf 3 von 8 unter Last)
+        laermMaxDbA: Math.max(-Infinity, ...proben.map((q) => (q.laerm == null ? -Infinity : q.laerm))),
         lombardDb: Math.max(...proben.map((q) => q.lombard)),
         anMax: +Math.max(0, ...rufe.filter((q) => q.rede).map((q) => q.an)).toFixed(2),
         restP50: rang(proben.map((q) => q.rest).sort(aufsteigend)),
@@ -2385,13 +2425,15 @@ function marktUrteil(m) {
     if (!(m.lAeqDbA >= lo && m.lAeqDbA <= hi)) rot.push(`Mk L_Aeq ${m.lAeqDbA} dB(A) außerhalb der Wochenmärkte ${lo}–${hi} (MENGE.markt)`);
     if (!(m.spitzeDbfs <= 0)) rot.push(`Mk Spitze ${m.spitzeDbfs} dBFS hinter der Wand`);
     for (const [art, db] of m.duckGesetz) if (db < -12) rot.push(`Mk Duck-Gesetz: MUSIK.duck.${art} senkt ${-db} dB, tiefer als 12`);
-    const bus = m.duckProben.map((d) => d.busDb);
+    for (const d of m.duckProben.filter((x) => x.uhrSteht))
+        rot.push(`Mk Duck: die Audio-Uhr stand — ${d.audioS} s Audio in 250 Schlafen (≥ 5 s) nach \`_musikDuck("gespraech")\`, der Bus ist nicht lesbar`);
+    const bus = m.duckProben.filter((x) => !x.uhrSteht).map((d) => d.busDb);
     for (const d of bus) if (!(d >= 8 && d <= 12)) rot.push(`Mk Duck ${d} dB am Bus bei Stimme (MUSIK.duck.gespraech), Soll 8–12`);
-    if (!bus.length) rot.push("Mk Duck: keine Probe des Busses");
+    if (!m.duckProben.length) rot.push("Mk Duck: keine Probe des Busses");
     const menge = m.ducks.menge || 0;
     if (menge > 0) rot.push(`Mk die Menge duckt die Musik: ${menge}× \`_musikDuck("ruf")\` aus Lauten der Menge in ${m.sek} s (Bus ${Math.round(m.duckAnteil * 100)} % gesenkt)`);
-    if (m.laermDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
-        rot.push(`Mk Lombard aus: Lärm ${m.laermDbA} dB(A) am Sprecher über dem Knick ${K.lombardAb}, die Stimme hebt sich um ${m.lombardDb} dB (Rede bis ${m.anMax} dB)`);
+    if (m.laermMaxDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
+        rot.push(`Mk Lombard aus: Lärm bis ${m.laermMaxDbA} dB(A) am Sprecher über dem Knick ${K.lombardAb}, die Stimme hebt sich um ${m.lombardDb} dB (Rede bis ${m.anMax} dB)`);
     // DER SATZ DER REDE (sprache#2): jede Rede der Menge trägt die Silben eines Satzes, jeder Satz ist der des Wirts in den Vokalen seiner Sprache
     const Z = m.satz;
     if (m.redeOhneSilben > 0 || !(Z.sprecher > 0))
@@ -2424,6 +2466,7 @@ async function markt(page, erg) {
             ["satzlos", /^Mk Rede ohne Satz/, "S29: die Rede spricht Vokale ohne Satz"],
             ["fremd", /^Mk Satz ≠ Wirt/, "S30: die Rede spricht einen fremden Satz"],
             ["handlungslos", /^Mk Satz ↔ Handlung/, "S31: der Satz vergisst seinen Akt"],
+            ["uhr", /^Mk Duck: die Audio-Uhr stand/, "S33: die Audio-Uhr steht während der Duck-Probe"],
         ]) {
             const u = marktUrteil(await lauf(mut, 8, 1));
             const t = u.find((z) => re.test(z));
@@ -2431,7 +2474,7 @@ async function markt(page, erg) {
             else console.log(`   ${was} → ${t}`);
         }
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S24–S27, S29–S31 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S24–S27, S29–S31 und S33 nennen jeden Täter beim Namen");
     }
     console.log("");
     if (rot.length) {
@@ -2513,7 +2556,9 @@ async function zensus(page, browser, ergebnis) {
     console.log(`── (F) DER KÖRPER KLINGT: ${fu.zahl}`);
     const ut = untertitelUrteil(ereig, daten, await kW("luecken"));
     rot.push(...ut.rot);
-    console.log(`── (Ü) UNTERTITEL: ${ut.zahl}`);
+    // die Zeilen der lebenden Welt in den Fenstern der Ereignisse (das alte Maß las sie dem Ereignis zu)
+    const fremdZeilen = ereig.filter((e) => e.fremd && Object.keys(e.fremd).length).map((e) => `${e.art}${e.still ? " (still)" : ""} ${Object.entries(e.fremd).map(([a, n]) => a + "×" + n).join(" ")}`);
+    console.log(`── (Ü) UNTERTITEL: ${ut.zahl} · fremde Zeilen im Fenster: ${fremdZeilen.join(" · ") || "keine"}`);
     // (Ra) der Raum am Ohr: derselbe Ruf und dieselbe Glut links und rechts
     const ra = (ergebnis.raum = await page.evaluate(raumSeite, orte.dorf, false));
     rot.push(...ra.rot);
@@ -2604,9 +2649,9 @@ async function zensus(page, browser, ergebnis) {
         nennt((await kosten(page, { alleBauten: true })).wachsen, /^bauten/, "S4: der Voll-Umlauf über alle Bauten");
         // S5: ein Ereignis-Zwilling (Glocke aus dem Stamm, direkt an den Ausgang).
         // die Ereignis-Tour mit einem Zwilling statt des Glieds `glied` (sein Funktions-Name ist der Täter-Name)
-        const mitZwilling = (glied, zwilling) =>
+        const mitZwilling = (glied, zwilling, opt = {}) =>
             page.evaluate(
-                async (glied, zwilling) => {
+                async (glied, zwilling, opt) => {
                     const P = Object.getPrototypeOf(r);
                     const alt = P[glied];
                     P[glied] = {
@@ -2631,15 +2676,27 @@ async function zensus(page, browser, ergebnis) {
                             this._substanzKlang("wasser", null);
                         },
                         zeileAus: () => false,
+                        // S32: der Ruf ohne Leib kehrt um (wie das Gesetz, stamm/klang.js:539), und ein Wesen der Welt ruft
+                        // 0,1 s später im Fenster — die lebende Welt, nicht das Ereignis
+                        weltRuftImFenster() {
+                            setTimeout(() => this._untertitel("ruf", Object.keys(AnazhRealm.UNTERTITEL.ruf)[0], "Wolf", 0), 100);
+                            return null;
+                        },
+                        // S32: der Ruf ohne Leib schreibt selbst seine Zeile (der Bruch, den Ü an „tier“ nennen muss)
+                        rufOhneLeibSchreibt() {
+                            this._untertitel("ruf", Object.keys(AnazhRealm.UNTERTITEL.ruf)[0], null, 0);
+                            return null;
+                        },
                     }[zwilling];
                     try {
-                        return await __klangW.ereignisse();
+                        return await __klangW.ereignisse(opt);
                     } finally {
                         P[glied] = alt;
                     }
                 },
                 glied,
-                zwilling
+                zwilling,
+                opt
             );
         const u5 = urteile({}, 0, 0, await mitZwilling("_playWaterReactionPing", "zwillingGlocke")).rot;
         nennt(u5, /^E wasser: .*zwillingGlocke.*kein Gesetz/, "S5: der Ereignis-Zwilling");
@@ -2731,8 +2788,17 @@ async function zensus(page, browser, ergebnis) {
         const u16 = untertitelUrteil(e16, { wiese: await messeOrt(page, "wiese", orte.wiese, { ohneZeile: true }) }, []).rot;
         for (const re of [/^Ü treffer: klingt ohne/, /^Ü auftrag: klingt ohne/, /^Ü wiese\/\S+: klingt ohne/])
             nennt(u16, re, `S16: die Untertitel aus (${re})`);
+        // S32: DIE ZEILE GEHÖRT DEM AUFRUF — ein Wesen der Welt ruft im Fenster des stillen Rufs: der Schnitt schweigt und
+        // nennt die fremde Zeile in `fremd`; das alte Maß (die Zeilen bis zum Ende des Fensters) fällt mit dem CI-Rot vom
+        // 25.–27.11.; der Ruf ohne Leib, der selbst schreibt, fällt beim Namen.
+        const e32 = await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"] });
+        const t32 = e32.find((e) => e.art === "tier") || {};
+        if (untertitelUrteil(e32, {}, []).rot.some((t) => /^Ü tier:/.test(t))) fehl.push("S32: die Zeile der lebenden Welt im Fenster fällt dem stillen Ruf zu");
+        if (!(t32.fremd && t32.fremd.ruf >= 1)) fehl.push(`S32: die Zeile der Welt im Fenster bleibt ungezählt (fremd ${JSON.stringify(t32.fremd)}) — der Fall ist vakuös`);
+        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"], fenster: true }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S32: das Maß des Fensters (die Mutante)");
+        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "rufOhneLeibSchreibt", { nur: ["tier"] }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S32: der Ruf ohne Leib schreibt seine Zeile");
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S1–S23, S28 und S29 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S1–S23, S28, S29 und S32 nennen jeden Täter beim Namen");
         selbstOk = !fehl.length;
         ergebnis.selbsttest = fehl;
     }

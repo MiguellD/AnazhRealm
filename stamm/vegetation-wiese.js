@@ -146,6 +146,7 @@ class AnazhRealm_vegetation_wiese {
             AnazhRealm.Gesetz("terrain:groundCover", null) || AnazhRealm._kernPflichtBruch("terrain:groundCover");
         const WT = AnazhRealm.Gesetz("terrain:wiesenTint", null) || AnazhRealm._kernPflichtBruch("terrain:wiesenTint");
         const out = [];
+        const grundAus = { pfad: 1 };
         const Gb = globalThis.__gelaendeCore;
         const E = this._erdbauLage();
         // die gemähten Büschel (halten.K3, `_maehen`) fehlen, bis ihre Tat heilt — Identität ist die Gitter-Zelle gi|gj
@@ -186,7 +187,7 @@ class AnazhRealm_vegetation_wiese {
                 // der Grund der Wiese (`_wieseGrund`: Grün, Pfad, Asche, Wasser) — die Ferne zeichnet dieselben Büschel. Das Grün ist
                 // das des Gesetzes am Fuß (`_bodenGruenAt`), nie das der Boden-Karte einer Stufe (w28-pop-treue: am Wechsel der
                 // Stufe warf die neu gebaute Kachel an derselben Zelle ein anderes Büschel, gate:pop „DER WURF DER STUFE“)
-                const wg = this._wieseGrund(x, z, y, this._bodenGruenAt(x, y, z, hang));
+                const wg = this._wieseGrund(x, z, y, this._bodenGruenAt(x, y, z, hang), grundAus);
                 if (!(wg > 0)) continue;
                 const m = this._feuchteAt ? this._feuchteAt(x, z, y) : 0;
                 // das Licht der STEHENDEN Kronen (dasselbe Register wie die Laub-Streu): in der Mitte einer Krone 0,43, an
@@ -217,7 +218,12 @@ class AnazhRealm_vegetation_wiese {
                     const [V, k] = [AnazhRealm.BRAND.versengt, Math.min(1, av * 2)];
                     for (let c = 0; c < 3; c++) f[c] *= 1 + (V[c] - 1) * k;
                 }
-                out.push({ x, y, z, s: sb, rot, vorlage, o, f, gi, gj, gx: eb.gx, gz: eb.gz });
+                // DER GETRETENE HALM IST KURZ (Kopf 3, bild:dorf@0,5, der Gras-Übergang am Weg): der Tritt nimmt dem Halm dieselbe
+                // Höhe, die er der Wiese an Deckung nimmt — Cole 1995 (USDA INT-RN-425, vier Vegetationstypen, 25–500 Tritte): relative
+                // Höhe 29–34 % ↔ relative Deckung 31–37 % gleich nach dem Tritt, 69–72 % ↔ 67–68 % ein Jahr danach. Die Deckung trägt
+                // der Wurf (`_wieseGrund`), die Höhe hier (`h`, die Achse des Halms im Bau der Kachel, `_nahWieseKachelDaten`). Bis hier
+                // stand jeder Halm, den der Pfad ließ, in voller Höhe: am Rand der Gasse hohe Büschel auf Erde statt getretenem Rasen.
+                out.push({ x, y, z, s: sb, h: grundAus.pfad, rot, vorlage, o, f, gi, gj, gx: eb.gx, gz: eb.gz });
             }
         }
         out.sort((a, b) => a.o - b.o);
@@ -1058,13 +1064,16 @@ class AnazhRealm_vegetation_wiese {
     // eines Brands trägt keinen Halm, bis sie nachgrünt (`_ascheAt`, stoffe.K2#2), die Decke der Lava nie (`_lavaDeckeAt`,
     // stoffe.K3-2: glühend und erstarrt Stein), im Wasser steht nie einer (`_nassAt`, das EINE Urteil wie die Nah-Streu). Der
     // Wurf der Nähe liest es (× das Gesetz der Bodenschicht); die Ferne zeichnet dieselben Büschel — dieselben Masken.
-    _wieseGrund(x, z, y, gruen) {
+    // `aus` (optional): `aus.pfad` = was der Pfad der Wiese lässt (1 − Pfad-Feld × `pfadDuennt`) — die Höhe des Halms (`_nahWieseKachelBueschel`).
+    _wieseGrund(x, z, y, gruen, aus) {
+        if (aus) aus.pfad = 1;
         // wo die Decke der Lava liegt, auch in ihrem dünnen Rand, steht kein Halm (w28-lava-zuendet: bis hier dünnte sie nur —
         // Büschel standen grün im glühenden Rand)
         if (!(gruen > 0) || this._nassAt(x, z, 0.1, y) || this._lavaDeckeAt(x, z) > 0) return 0;
         // DER ACKER TRÄGT KEINE WIESE (acker-kette 2, `_ackerGrund`): auf ihm steht die Frucht, nie ein Halm des Felds
         if (this._ackerGrund(x, z)) return 0;
         const pfad = 1 - this._pfadFeldAt(x, z, y) * AnazhRealm.NAH_WIESE.pfadDuennt;
+        if (aus) aus.pfad = pfad;
         return gruen * pfad * (1 - this._ascheAt(x, z));
     }
 
@@ -1139,7 +1148,7 @@ class AnazhRealm_vegetation_wiese {
             const b = bueschel[i];
             pv.set(b.x, b.y, b.z);
             q.setFromAxisAngle(up, b.rot);
-            sv.set(b.s, b.s, b.s);
+            sv.set(b.s, b.s * (b.h === undefined ? 1 : b.h), b.s);
             const e = m4.compose(pv, q, sv).elements;
             const [gx, gz] = [b.gx || 0, b.gz || 0];
             for (let c = 0; c < 3; c++) e[4 * c + 1] += gx * e[4 * c] + gz * e[4 * c + 2];
