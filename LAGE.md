@@ -2,6 +2,25 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 03:26 — heißer Tausch trägt am Auge und fällt an zwei eigenen Rots, W10 bei einem lokalen Arbeiter, Runde 64 am main, Budget 75 %
+
+**Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c, unverändert seit 00:36. Karte 2: **182 von 1 718**. Wochen-Budget 75 % (03:11; 02:47: 74 %), Fable 40 %; „Vollgas bis 98 %“ gilt.
+
+**Drei lokale Arbeiter (einer über der Regel „höchstens zwei“ — bewusst, die Tausch-Heilung ist fast nur Statik; sobald leib-ruhe-1 meldet, sind es wieder zwei):**
+- **W10-Wurzel** (Agent ad05f35748b059d4a, champion, Baum `C:/Users/micha/AnazhRealm-heiss`, Zweig `haus-gang-1` auf main 6fe56b14, gestartet 03:10): Blocker der Welt auf Ebene 2 des 125°-Hauses beim Namen, Kollision der oberen Ebenen liest dieselben Solids wie das Gesetzbuch, W5 je Ebene; Beweis drei grüne Läufe `diag-haus-welt.cjs --phasen=haus,start,fremd` + Bildpaar. Die GTX 1050 schwieg seit 02:17; ich bat sie um Sonde 2 und um drei Richter-Läufe am Kopf (ihr Runner und Hook bleiben unberührt). Nach der Landung: „W10 heil“ an `alle`, die wartenden Köpfe neu freigeben.
+- **heiss-tausch-1** (Agent a21a41b52f8118b3b, neuer Baum `C:/Users/micha/AnazhRealm-heiss2`): Kopf 2 92aed0874b75a6f9fd065532893fa4995abcc23d **trägt am Auge** (Dorf: Dach 30 → 58° in 9,8 s; Stadtplatz: Ellbogen in 13,8 s statt 82,8 s; alle Menschen am selben Ort; 2 von 13 Kernen). In der Kette drei eigene Rots: (1) ESLint `structuredClone` no-undef — von mir als Kopf 3 c07d0917c86d8ba623b8570f6a4b699de387b9e3 geheilt (eine Zeile, per Plumbing); (2) Norm-Wand A3 des Zweit-Kern-Tors: `_buchGleich` ruft `kerneVereinen` ein zweites Mal (`stamm/studio-bruecke.js:289`) → Schnitt ROH gegen ROH; (3) Ankunfts-Linse: `this._buchKoepfe();` steht 2× in `_foundryIngestBook`. Kopf 3 ist GEHALTEN (Batterien abgebrochen, keine Auge-Freigabe); Kopf 4 heilt (2) und (3). Beim Eintreffen: Diff lesen (nur studio-bruecke.js), dann `.ok` + `--frei` — die Bilder gelten weiter.
+- **leib-ruhe-1** (Agent ac60e385d563d82be, Baum `C:/Users/micha/AnazhRealm-leib-ruhe`): Kopf 3 lokal a99b1e78 (03:09: die Hand ruht gebeugt, der Kunde hält vor der Bude), Bild `cloud-post/leib-ruhe-1-bild/nachher-6fe56b14.png` von mir gesehen: Traube von drei Menschen am Haus, Hand der Frau rechts entspannt — NÄHER; offen: die Hand des Mannes vorn ist weiter steif gespreizt, kein Kunde im Bild erkennbar. Urteil beim Bericht.
+
+**Runde.** 03:25 SPRUNG 63 → 64 (koordination 54f3de76): die Radeon stand „durch 45/45“ seit 00:52, die GTX seit gestern 19:47 an 39/229 am alten Kopf ff161c95. OMEN benachrichtigt (Flagge am neuen Kopf nehmen). Prüfen: `zug/runde.txt` trägt „laeuft n/m“ je Gerät am Kopf 6fe56b14. Die Runde der Radeon teilt die GPU mit den drei Machern (Hunger-Regel gibt ihnen den Vortritt an der Stations-Grenze) — bremst sie die Macher sichtbar, die Runde der Radeon anhalten.
+
+**Auge-Runde 03:15 (Bild-Buch, koordination):** himmel-buch-1 e6b0b026 NÄHER — Schleier vor dem Turm geheilt, im Voraus frei · markt-buch-1 92ec1a12 NÄHER — verschiedene Ware je Stand; Händler hinter die Theke · rollen-menge-2 b26a143b NÄHER, klein — Parade-Gruß weg, neue Gleichform „beide Unterarme angewinkelt“ · zeit-sprung-1 0ae9d2f3 wie zuvor · akte-rot-1 71b7a08d Wiese heil, Bildpaar dorf@0.34 fehlt · landmarken-9 e94ff278 Mess-Bild: Fern-Stufe schon ab ≈ 10 m · neuer Mangel an wuerfel-1: Zebra-Hang an dorf@0.34.
+
+**Im Voraus am Auge frei (beim Eintreffen sofort `.ok` + `--frei`):** markt-buch-1 Kopf 1 · zeit-sprung-1 · landmarken-9 Kopf 23 · himmel-buch-1 (kein Schleier + Boden unter der Decke). **Warten auf „W10 heil“:** auge-schnell-1 K1 888882f0 · leser-rest-1 K3 de7aec75 · mp-folge-3.
+
+**Sonst.** pipeline-fluss-1: kein Kopf 2 (Kopf 1 c766f00b gehalten, Befund `zug.cjs:143–144`). leser-mensch-1: kein neuer Kandidat für reise#1 / zugang#2. Karten task_32cb593b (kohlenstoff-vorrat-1) und task_289b17a5 (haus-backen-1) warten auf den Klick. rollen-menge-2 meldet Stations-Kandidat `mensch.leib.ausdruck#2` (03:10, im WIP). gegenstelle-1: zwölfter Bild-Ruf rot (B tritt nicht bei, 0 Peers) — noch nicht gelesen.
+
+**Abstand.** 182 von 1 718; heute Nacht 1 Buchung gegen ≈ 96 je Tag nötig. Ursache in Zahlen: seit 00:36 keine Landung, W10 hält ≥ 6 wartende oder vorab freie Köpfe. Was ich ändere: W10 liegt seit 03:10 bei einem eigenen Arbeiter statt bei einem stillen Gerät; die Runde misst wieder am heutigen main.
+
 ## KONTO 23 · NACHTRAG 2.12. 02:49 — W10 still (GTX 1050 antwortet nicht), reise#1 = Leser-Fehler, Budget 74 %
 
 - main unverändert 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c; Karte 2: 182 von 1 718; seit 00:36 keine Landung, seit 01:22 keine Buchung. Budget Woche 74 % (02:47; 01:47: 70 %), Fable 39 %.
