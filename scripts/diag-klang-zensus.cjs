@@ -32,7 +32,7 @@
 //      Bus, wer duckt, Lombard; Täter S24–S27.
 //  (Sp) DIE LAUTUNG DER REDE (sprache#5): je Familie %V der Rede (≤ 0,70; das Band 0,40–0,54 nach Ramus et al. 1999 je Zeile)
 //      und der Gipfel je Frikativ gegen Jongman et al. 2000, ±15 %; Täter S29.
-//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten), Stubs restauriert.
+//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28, S29 und S32 unten), Stubs restauriert.
 //  (T) KLANG-TAKT IN BEWEGUNG: der eigene Lauf `--takt` (an `taktSeite`).
 //  (U) GESEHEN = GEHÖRT am Bach und im Regen: der eigene Lauf `--gesehen` (an `gesehenSeite`, klang.K2 Staffel 2).
 //   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>]] [--json <datei>]
@@ -427,7 +427,7 @@ function werkzeug() {
     // (4 s Wanduhr am stillen Ruf ohne Leib): ruft in ihm ein Wesen der Welt, fiel das stille Ereignis „tier“ ROT
     // („Ü tier: Zeile, wo die Welt still ist“, CI 25.–27.11. dreimal), obwohl der Ruf ohne Leib an :539 vor jeder Zeile
     // umkehrt. Die Zeilen der lebenden Welt im Fenster stehen je Art in `fremd` (die Akte nennt sie, das Urteil nie).
-    // `opt.fenster` ist das alte Maß (die Mutante des Selbsttests S30), `opt.nur` die Ereignisse eines Selbsttests.
+    // `opt.fenster` ist das alte Maß (die Mutante des Selbsttests S32), `opt.nur` die Ereignisse eines Selbsttests.
     W.je = () => ({ ...(st._untertitel ? st._untertitel.je : {}) });
     W.ereignisse = async (opt = {}) => {
         const s = st.symphony;
@@ -2647,13 +2647,13 @@ async function zensus(page, browser, ergebnis) {
                             this._substanzKlang("wasser", null);
                         },
                         zeileAus: () => false,
-                        // S30: der Ruf ohne Leib kehrt um (wie das Gesetz, stamm/klang.js:539), und ein Wesen der Welt ruft
+                        // S32: der Ruf ohne Leib kehrt um (wie das Gesetz, stamm/klang.js:539), und ein Wesen der Welt ruft
                         // 0,1 s später im Fenster — die lebende Welt, nicht das Ereignis
                         weltRuftImFenster() {
                             setTimeout(() => this._untertitel("ruf", Object.keys(AnazhRealm.UNTERTITEL.ruf)[0], "Wolf", 0), 100);
                             return null;
                         },
-                        // S30: der Ruf ohne Leib schreibt selbst seine Zeile (der Bruch, den Ü an „tier“ nennen muss)
+                        // S32: der Ruf ohne Leib schreibt selbst seine Zeile (der Bruch, den Ü an „tier“ nennen muss)
                         rufOhneLeibSchreibt() {
                             this._untertitel("ruf", Object.keys(AnazhRealm.UNTERTITEL.ruf)[0], null, 0);
                             return null;
@@ -2759,17 +2759,17 @@ async function zensus(page, browser, ergebnis) {
         const u16 = untertitelUrteil(e16, { wiese: await messeOrt(page, "wiese", orte.wiese, { ohneZeile: true }) }, []).rot;
         for (const re of [/^Ü treffer: klingt ohne/, /^Ü auftrag: klingt ohne/, /^Ü wiese\/\S+: klingt ohne/])
             nennt(u16, re, `S16: die Untertitel aus (${re})`);
-        // S30: DIE ZEILE GEHÖRT DEM AUFRUF — ein Wesen der Welt ruft im Fenster des stillen Rufs: der Schnitt schweigt und
+        // S32: DIE ZEILE GEHÖRT DEM AUFRUF — ein Wesen der Welt ruft im Fenster des stillen Rufs: der Schnitt schweigt und
         // nennt die fremde Zeile in `fremd`; das alte Maß (die Zeilen bis zum Ende des Fensters) fällt mit dem CI-Rot vom
         // 25.–27.11.; der Ruf ohne Leib, der selbst schreibt, fällt beim Namen.
-        const e30 = await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"] });
-        const t30 = e30.find((e) => e.art === "tier") || {};
-        if (untertitelUrteil(e30, {}, []).rot.some((t) => /^Ü tier:/.test(t))) fehl.push("S30: die Zeile der lebenden Welt im Fenster fällt dem stillen Ruf zu");
-        if (!(t30.fremd && t30.fremd.ruf >= 1)) fehl.push(`S30: die Zeile der Welt im Fenster bleibt ungezählt (fremd ${JSON.stringify(t30.fremd)}) — der Fall ist vakuös`);
-        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"], fenster: true }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S30: das Maß des Fensters (die Mutante)");
-        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "rufOhneLeibSchreibt", { nur: ["tier"] }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S30: der Ruf ohne Leib schreibt seine Zeile");
+        const e32 = await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"] });
+        const t32 = e32.find((e) => e.art === "tier") || {};
+        if (untertitelUrteil(e32, {}, []).rot.some((t) => /^Ü tier:/.test(t))) fehl.push("S32: die Zeile der lebenden Welt im Fenster fällt dem stillen Ruf zu");
+        if (!(t32.fremd && t32.fremd.ruf >= 1)) fehl.push(`S32: die Zeile der Welt im Fenster bleibt ungezählt (fremd ${JSON.stringify(t32.fremd)}) — der Fall ist vakuös`);
+        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "weltRuftImFenster", { nur: ["tier"], fenster: true }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S32: das Maß des Fensters (die Mutante)");
+        nennt(untertitelUrteil(await mitZwilling("_tierRuf", "rufOhneLeibSchreibt", { nur: ["tier"] }), {}, []).rot, /^Ü tier: Zeile, wo die Welt still ist/, "S32: der Ruf ohne Leib schreibt seine Zeile");
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S1–S23 und S28–S30 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S1–S23, S28, S29 und S32 nennen jeden Täter beim Namen");
         selbstOk = !fehl.length;
         ergebnis.selbsttest = fehl;
     }
