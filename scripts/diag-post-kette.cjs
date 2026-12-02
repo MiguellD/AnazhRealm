@@ -322,16 +322,17 @@ const nachtAugeZahl = (bild, k, nf) => {
     const d = nf !== 0 ? auge.call(wirt, Z.TSL.vec3(...bild)).v : [0, 0, 0];
     return bild.map((x, i) => x + d[i]);
 };
-const tonKurveZahl = (farbe, k, n) => {
+// `alt`: die Kurve mit dem alten Fuß (MUTANTE-K0F — der Abzug am Bild statt am Schlüssel, ohne das Gewicht des Fußes)
+const tonKurveZahl = (farbe, k, n, alt = false) => {
     const q = (tonKurveZahl.q ||= ((Z) => ({ Z, fn: quelle().W.tonKurve(Z), F: quelle().W.tonStufen(Z) }))(tslZahl()));
-    [q.F.mal.value, q.F.teil.value, q.F.fuss.value] = [2 ** n, 2 ** -n, quelle().W.tonFuss(n)];
+    [q.F.mal.value, q.F.teil.value, q.F.fuss.value] = alt ? [1, 1, 1] : [2 ** n, 2 ** -n, quelle().W.tonFuss(n)];
     return q.fn(q.Z.TSL.vec3(...farbe), q.Z.TSL.float(k)).v;
 };
 // (k0) DIE MITTE DER HELLEN WAND AUS DEM GESETZ: die Wand `RAUCH_PROBE.wand` ÷ k (ihr Stoff in der Probe) durch die EINE Kurve bei
-// k und n der Probe, sRGB 8 Bit, Luma 709 — wie die Ecken des Bilds gemessen werden
-const rauchWandMitte = (k, n, nf) => {
+// k und n der Probe, sRGB 8 Bit, Luma 709 — wie die Ecken des Bilds gemessen werden; `alt` dieselbe Wand unter dem alten Fuß
+const rauchWandMitte = (k, n, nf, alt = false) => {
     const gesehen = nachtAugeZahl([0, 1, 2].map(() => RAUCH_PROBE.wand), k, nf);
-    const c = tonKurveZahl(gesehen.map((x) => x / k), k, n).map(srgb8);
+    const c = tonKurveZahl(gesehen.map((x) => x / k), k, n, alt).map(srgb8);
     return +(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]).toFixed(2);
 };
 const wandMitteZeile = (ra) =>
@@ -1123,6 +1124,14 @@ function selbsttest() {
     };
     const RM = RAUCH_GEMESSEN;
     const ZG = ZUNGE_GEMESSEN;
+    // (k0) DIE WAND IM SELBSTTEST AUS DEM GESETZ (stern-ring 4): Mitte und Band der hellen Wand und der Wert des alten Fußes bei k
+    // und n der gemessenen Probe rechnet die Kurve (`rauchWandMitte`), nie eine Ziffernfolge von gestern — bis hier stand die
+    // Mitte 150,7 fest im Muster, und der Fuß von stern-ring 4 (die Nacht linear, Mitte 152,66) ließ den Selbsttest vakuös reißen
+    // (CI 46963428670); das Ziel bleibt: die Wand nennt den Täter mit Ecke, Luma und Band
+    const wortlich = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const wandM = rauchWandMitte(RM.kopf.k, RM.kopf.n, 1);
+    const wandBand = `${+(wandM - RAUCH_BAND.eckeHellBreite).toFixed(2)}–${+(wandM + RAUCH_BAND.eckeHellBreite).toFixed(2)}`;
+    const wandAlt = rauchWandMitte(RM.kopf.k, RM.kopf.n, 1, true);
     const faelle = [
         // (l) die Zunge: der Täter von main zuerst (seine Zahlen), dann die blinden Proben
         ["die Zunge von main deckt wie ein schwarzer Körper (die Zahl des Täters)", (z) => (z.zunge.z1 = jsonKlon(ZG.taeter.z1)), /ZUNGE: \(l1\) KEIN STRAHLER VERDUNKELT SEINEN GRUND — 2304 von 11529 Pixeln/],
@@ -1256,8 +1265,8 @@ function selbsttest() {
         // (GTX 1050, b7b0f8fe: Ecken-Mittel 16,51 vor Schwarz, 86 vor Hell; der Zug z598 maß 9,69 an der GTX 1060)
         ["Welt im Bild vor der schwarzen Wand (z598)", ["rauch.unten.ecken=", [0, 0, 33.02, 33.01]], /RAUCH: WAND — die Ecke unten links zeigt vor der SCHWARZEN Wand Luma 33.02 .*das nicht zur Probe gehört/],
         ["die Post-Kette hebt das Schwarz der Wand", ["rauch.unten.ecken=", [9.69, 9.69, 9.69, 9.69]], /RAUCH: WAND — die Ecke oben rechts zeigt vor der SCHWARZEN Wand Luma 9.69/],
-        ["Welt im Bild vor der hellen Wand", ["rauch.koerper.ecken=", [150.77, 150.77, 33.02, 33.01]], /RAUCH: WAND — die Ecke unten rechts zeigt vor der HELLEN Wand Luma 33\.01 außerhalb 145\.7–155\.7 \(Mitte 150\.7 = welt-licht `tonKurve` hinter `_nachtAuge` an der Wand 0\.3 bei k 55896\.388, n -2\.17, nightFactor 1/],
-        ["der Kopf mit dem alten Fuß (die Zahl von MUTANTE-K0F)", (z) => (z.rauch.koerper.ecken = jsonKlon(RM.kopf.mutFuss)), /RAUCH: WAND — die Ecke oben links zeigt vor der HELLEN Wand Luma 143\.38 außerhalb 145\.7–155\.7/],        ["MUTANTE-K0F reißt nicht (blind)", (z) => (z.rauch.mutFuss = jsonKlon(RM.kopf.koerper.ecken)), /RAUCH: WAND — MUTANTE-K0F .*urteilt nur sich selbst \(blind\)/],
+        ["Welt im Bild vor der hellen Wand", ["rauch.koerper.ecken=", [150.77, 150.77, 33.02, 33.01]], wortlich(`RAUCH: WAND — die Ecke unten rechts zeigt vor der HELLEN Wand Luma 33.01 außerhalb ${wandBand} (Mitte ${wandM} = welt-licht \`tonKurve\` hinter \`_nachtAuge\` an der Wand 0.3 bei k 55896.388, n -2.17, nightFactor 1`)],
+        ["der Kopf mit dem alten Fuß (MUTANTE-K0F aus dem Gesetz)", (z) => (z.rauch.koerper.ecken = [wandAlt, wandAlt, wandAlt, wandAlt]), wortlich(`RAUCH: WAND — die Ecke oben links zeigt vor der HELLEN Wand Luma ${wandAlt} außerhalb ${wandBand}`)],        ["MUTANTE-K0F reißt nicht (blind)", (z) => (z.rauch.mutFuss = jsonKlon(RM.kopf.koerper.ecken)), /RAUCH: WAND — MUTANTE-K0F .*urteilt nur sich selbst \(blind\)/],
         ["MUTANTE-K0F ungemessen", ["rauch.mutFuss"], /RAUCH: WAND — MUTANTE-K0F .*nicht gemessen/],
         ["die Stufen der Probe ungemessen", ["rauch.n"], /RAUCH: WAND — k 55896\.388 und n undefined der Probe sind nicht gemessen/],
         ["MUTANTE-K0 reißt nicht (blind)", ["rauch.mutWand=", [0, 0, 0, 0]], /RAUCH: WAND — MUTANTE-K0 .*blind/],
