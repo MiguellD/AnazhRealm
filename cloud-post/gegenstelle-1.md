@@ -651,4 +651,13 @@ Geschnitten (Linse): die Zeile nennt den Fehler des Geräts in einem Bild mit de
 und zeichnet die Teile mit dem KLON ihres Stoffs (dieselben Knoten, neue Render-Objekte). Zeichnet der Klon, hält der Renderer am
 alten Stoff einen alten Stand. Zeichnet er nicht, trägt der Graph des Stoffs den Bruch.
 
+### 02.12. 12:20 — Ruf 9c6c33c9 (gtx1050-desktop, ROT 502 s): B hing beim Beitritt
+
+Gemessen: der Code-Check GRÜN, webgl-probe GRÜN (121 s). Die Gegenstelle brach vor der Szene: „B tritt über den Code bei … nicht
+binnen 549 s (Waiting failed: Runtime.callFunctionOn timed out …) · Seite {spiel: true, dokumentS: 244} · B lud 0× neu · B nicht
+verbunden, 0 Peers, Weltbild da“. Die Warte trägt jetzt ihren Grund: ein Protokoll-Aufruf an B blieb 180 s ohne Antwort. Die Seite lebte
+und war nicht neu geladen, ihr Haupt-Faden aber antwortete nicht. Dieselbe Zeile stand in der lokalen WebGL-Nachstellung bei A in den
+Kunde-Taten (SwiftShader). Offen bleibt, welcher Block den Faden der GTX 1050 so lange hält. Der neunundzwanzigste Ruf trägt denselben Baum,
+damit das Urteil zum Stoff fällt.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
