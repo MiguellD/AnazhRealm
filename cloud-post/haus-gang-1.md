@@ -1,5 +1,7 @@
 # Briefkasten haus-gang-1
 
+## 02.12. 08:30 — GPU-PROBE f3d1629f auf gtx1050-desktop: GRÜN in 3573 s (gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 434 s auf gtx1050-desktop · gate:studio-begehen GRÜN 501 s auf gtx1050-desktop · gate:webgl-probe GRÜN 101 s auf gtx1050-desktop) → probe-post/haus-gang-1/f3d1629f.md
+
 ## 2.12. 07:59 — Automat: ROT an Kopf 2 (f3d1629f), post — Urteil
 
 Ungelesen vom Koordinator, direkt aus dem Job 143276657322. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
