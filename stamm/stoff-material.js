@@ -1726,7 +1726,7 @@ class AnazhRealm_stoff_material {
                                     // Saum auf keiner Mip-Stufe. Der Atlas trägt die volle Baumfarbe, vertex-color = weiß. Seit A7
                                     // ist er reine Albedo (linear, ohne Tonkurve): das Licht kommt allein aus der EINEN Licht-Kette —
                                     // die Tag-Licht-Achse, die ein eingebackenes Tageslicht mit der Sonne fallen ließ, fiel mit ihm.
-                                    const _rgbK = _samp.rgb.div(_samp.a.max(_Ta.float(1e-3)));
+                                    const _rgbK = _Ta.vec3(1.0, 0.0, 1.0); // PROBE Falschfarbe: Karte magenta
                                     // DAS JAHR DER KARTE (w21-laub-jahr-fern): sie ist IM JAHR gebacken (`_karteJahr`, ein Eingang
                                     // ihres Bakes) — ihr Laub liegt in Präsenz und Tönung ihrer Stufe, die kahlen Äste des Winters
                                     // stehen in ihr wie an der Gestalt; ihr Stoff trägt kein zweites Jahr. Zwischen zwei Bakes färbt
