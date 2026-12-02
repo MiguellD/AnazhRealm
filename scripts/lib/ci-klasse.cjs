@@ -195,7 +195,15 @@ function r6Kerne(text, lies = liesPlatte) {
 // Linse ist Welt-Tor, wenn ihr eigener Text eine Tür ruft, die sie nicht selbst unter diesem Namen baut.
 const LAUFZEIT_RE = /^(?:stamm\/|worlds\/|index\.html$|cores\.manifest\.json$|[^/]+\.js$)/;
 const TUER_SAAT = ["starteBrowser", "startePuppeteer", "werkbankTor"];
-function weltTueren(lies = liesPlatte) {
+// DIE STAMM-TÜR (pipeline-fluss-1): eine Linse ohne Welt, die die Klasse aus den Stamm-Dateien baut (`ladeKlasse`) oder seinen
+// Text liest (`stammLib.text`, `textAusRev`), liest jedes Byte unter stamm/ — selbst oder über eine Funktion der Boot-Bibliothek,
+// die das tut (dieselbe Ableitung wie die Welt-Tür). Gemessen 01.12.: diag-season-meadow, diag-pflanzen-nah, diag-fachwerk-contract
+// und diag-mensch-anatomie laden den Stamm ohne Welt-Tor — die Regel bis hier sah sie nur über Glied-Namen im Diff.
+const STAMM_LESER = /\bladeKlasse\(|\bstammLib\.text\(|\btextAusRev\(/;
+const weltTueren = (lies = liesPlatte) => tuerenVon(lies, TUER_SAAT);
+const stammTueren = (lies = liesPlatte) => tuerenVon(lies, [], STAMM_LESER);
+// die Türen der Boot-Bibliothek: die Saat, dazu jede ausgeführte Funktion, die (auch über andere) eine Tür ruft oder deren Rumpf `re` trifft
+function tuerenVon(lies, saat, re = null) {
     const t = lies(path.join(ROOT, "scripts/lib/welt-boot.cjs")) || "";
     const koepfe = [...t.matchAll(/^(?:async )?function ([\w$]+)\(/gm)];
     // der Rumpf endet an seiner Klammer in Spalte 0 (prettier), Kommentar-Zeilen zählen nicht: sie dürfen eine Tür zitieren
@@ -207,11 +215,15 @@ function weltTueren(lies = liesPlatte) {
     // Tür wird nur, was die Bibliothek unter dem eigenen Namen ausführt (ein Schlüssel `name: …` ist ein anderes Ding)
     const aus = t.slice(t.lastIndexOf("module.exports = {"));
     const gibtAus = (n) => new RegExp(`^\\s*${n},?\\s*$`, "m").test(aus);
-    const tuer = new Set(TUER_SAAT);
+    const tuer = new Set(saat);
     for (let neu = 1; neu; ) {
         neu = 0;
         for (const [n, r] of rumpf)
-            if (!tuer.has(n) && gibtAus(n) && [...tuer].some((d) => new RegExp(`(?<![\\w$.])${d}\\(`).test(r)))
+            if (
+                !tuer.has(n) &&
+                gibtAus(n) &&
+                ((re && re.test(r)) || [...tuer].some((d) => new RegExp(`(?<![\\w$.])${d}\\(`).test(r)))
+            )
                 neu = tuer.add(n).size;
     }
     return tuer;
@@ -225,8 +237,16 @@ const istWeltTor = (text, tueren) =>
 // DIE ABHÄNGIGKEIT EINER LINSE (die EINE Quelle; das Schulden-Hauptbuch liest sie mit): ihr require-Graph (`code`), dazu die
 // Anker ihres Täters aus ihren EIGENEN Dateien (der Graph der geteilten Boot-Bibliothek welt-boot.cjs trägt keinen): die Datei-
 // Namen, die sie nennt (`text`), die Glieder (`_name`) und die Zeilen (Literal ≥ 24 Zeichen), in die sie ihn einspielt — und
-// die Kerne, durch die sie baut (`kerne`, oben)
-function r6Abhaengig(linse, lies = liesPlatte) {
+// die Kerne, durch die sie baut (`kerne`, oben) — und (pipeline-fluss-1) ob sie den Stamm lädt (`stamm`) und welche Pfade ihr
+// GANZER Code beim Namen nennt (`pfade`, auch die Boot-Bibliothek: ihre Leser lesen für jede Linse)
+// EINMAL JE LINSE auf der Platte: die Wand und die Auswahl fragen dieselbe Linse viele Male (der Leib des Graphen kostet ~0,3 s)
+const R6_MEMO = new Map();
+function r6Abhaengig(linse, lies = liesPlatte, oben) {
+    if (lies === liesPlatte && oben === undefined)
+        return R6_MEMO.get(linse) || R6_MEMO.set(linse, r6AbhaengigVon(linse, lies, obenOrdner())).get(linse);
+    return r6AbhaengigVon(linse, lies, oben || obenOrdner());
+}
+function r6AbhaengigVon(linse, lies, oben) {
     const [code, boot] = [graph(linse, lies), graph("scripts/lib/welt-boot.cjs", lies)];
     const text = [...code]
         .filter(([f]) => !boot.has(f))
@@ -237,9 +257,142 @@ function r6Abhaengig(linse, lies = liesPlatte) {
         text,
         ...r6Kerne(text, lies),
         welt: istWeltTor(text, weltTueren(lies)),
+        stamm: STAMM_LESER.test(text) || istWeltTor(text, stammTueren(lies)),
+        pfade: pfadeIm(code, oben),
         namen: new Set(text.match(NAME_RE)),
         zeilen: [...text.matchAll(LIT_RE)].map((m) => m[2]).filter((l) => !l.includes("${")),
     };
+}
+// DIE PFADE, DIE EIN CODE NENNT: jedes Literal mit „/“ (`"spec/ci/x.json"`, `"../../spec/ci/"`, relativ zur Datei aufgelöst) und
+// jedes gebaute (`spec/ci/${x}.json`, "spec/ci/" + x: der Ordner davor) und jede Folge von Literalen in `join(…)`/`resolve(…)` nach dem ersten Argument (`path.join(ROOT, "spec", "ci", name)` → spec/ci/);
+// ein letztes Glied mit Endung ist eine Datei, sonst ein Ordner, dessen ganzer Inhalt gelesen gilt. Nur was unter einem Ordner der
+// Wurzel beginnt (`oben`), zählt — „text/html“ ist kein Pfad.
+const PFAD_LIT = /["'`]((?:\.{0,2}\/)?(?:[\w@.-]+\/)+[\w@.-]*)["'`]/g;
+const TPL_LIT = /[`"']((?:\.{0,2}\/)?(?:[\w@.-]+\/)+)[^`"'\n]*?(?:\$\{|["']\s*\+)/g; // `spec/ci/${x}` · "spec/ci/" + x → der Ordner
+const JOIN_LIT = /\b(?:join|resolve)\(\s*[\w$.]+\s*,\s*((?:["'][\w@.-]+["']\s*,\s*)*["'][\w@.-]+["'])/g;
+function obenOrdner(root = ROOT) {
+    return new Set(
+        fs.readdirSync(root, { withFileTypes: true })
+            .filter((d) => d.isDirectory() && !/^(node_modules|\.git)$/.test(d.name))
+            .map((d) => d.name)
+    );
+}
+// DER LEIB EINER BIBLIOTHEK, DEN IHR IMPORTEUR FÄHRT: der Hauptblock (`if (require.main === module)`), jeder Export, den kein
+// Importeur beim Namen nennt, und jede Funktion der obersten Ebene, die nur sie erreichen, fallen — welt-boots `selbsttest()` liest
+// ganz scripts/, aber nur unter gate:welt-boot (der Rauchprobe, die immer fährt), `werkbankTor` nennt scripts/werkbank.cjs, aber
+// keine CPU-Linse ruft die GPU-Tür; als Lese-Menge jeder Linse weckten beide die volle Batterie an jeder Skript-Zeile. Erreichbar
+// ist, was der übrige Leib (Konstanten, Pfeil-Funktionen) und die GENUTZTEN Exporte beim Namen rufen, transitiv — ein Schlüssel
+// `selbsttest:` und `x.selbsttest` rufen in der eigenen Datei nicht. `genutzt(name)` fragt die Importeure (null: jeder Export).
+const RUF = (n, fremd) => new RegExp(`(?<![\\w$${fremd ? "" : "."}])${n.replace(/\$/g, "\\$")}(?![\\w$]${fremd ? "" : "|\\s*:(?!:)"})`);
+function exporteVon(z) {
+    const ab = z.findIndex((l) => /^module\.exports = \{/.test(l));
+    if (ab < 0) return null;
+    const bis = z.findIndex((l, i) => i >= ab && /\}\s*;?\s*(\/\/.*)?$/.test(l) && (i > ab || /\{.*\}/.test(l)));
+    const rumpf = z.slice(ab, bis + 1).map((l) => l.replace(/\s\/\/.*$/, "")).join("\n").replace(/^module\.exports = \{/, "").replace(/\}\s*;?\s*(\/\/.*)?$/, "");
+    const teile = [];
+    let [tiefe, von] = [0, 0];
+    for (let i = 0; i <= rumpf.length; i++) {
+        const c = rumpf[i];
+        if ("([{".includes(c || "_")) tiefe++;
+        else if (")]}".includes(c || "_")) tiefe--;
+        else if ((c === "," && !tiefe) || i === rumpf.length) teile.push(rumpf.slice(von, i).trim()) && (von = i + 1);
+    }
+    const ex = new Map();
+    for (const t of teile.filter(Boolean)) {
+        const m = /^([\w$]+)\s*(?::\s*([\s\S]*))?$/.exec(t);
+        if (!m) return null;
+        ex.set(m[1], m[2] == null ? m[1] : m[2]);
+    }
+    return { ab, bis, ex };
+}
+function bibliothekLeib(t, genutzt = null) {
+    const z = t.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").split("\n").filter((l) => !/^\s*\/\//.test(l)); // ein Kommentar ruft nicht
+    const ex = genutzt && exporteVon(z);
+    const [fn, rest] = [new Map(), []];
+    for (let i = 0; i < z.length; i++) {
+        if (ex && i === ex.ab) {
+            for (const [k, v] of ex.ex) if (genutzt(k)) rest.push(v);
+            i = ex.bis;
+            continue;
+        }
+        const m = /^(?:async\s+)?function\*?\s+([\w$]+)/.exec(z[i]);
+        const haupt = /^if \(require\.main === module\)/.test(z[i]);
+        if (!m && !haupt) {
+            rest.push(z[i]);
+            continue;
+        }
+        let j = i;
+        while (j < z.length && z[j] !== "}") j++;
+        if (m) fn.set(m[1], z.slice(i, j + 1).join("\n"));
+        i = j;
+    }
+    const leib = [rest.join("\n")];
+    for (let neu = true; neu; ) {
+        neu = false;
+        for (const [n, b] of fn)
+            if (leib.some((l) => RUF(n).test(l))) {
+                leib.push(b);
+                fn.delete(n);
+                neu = true;
+            }
+    }
+    return leib.join("\n");
+}
+// die Leiber eines require-Graphen (Pfad → Text): der Kopf ganz, jede Bibliothek mit den Exporten, die ein anderer Leib beim
+// Namen nennt (auch `boot.name`) — bis keiner mehr wächst
+function leibDesGraphen(code) {
+    const [kopf] = code.keys();
+    let leib = new Map([...code].map(([f, t]) => [f, f === kopf ? t : ""]));
+    for (let runde = 0; runde < 16; runde++) {
+        const neu = new Map(
+            [...code].map(([f, t]) => {
+                if (f === kopf) return [f, t];
+                const andere = [...leib].filter(([g]) => g !== f).map(([, l]) => l).join("\n");
+                return [f, bibliothekLeib(t, (k) => RUF(k, true).test(andere))];
+            })
+        );
+        if ([...neu].every(([f, l]) => l.length === leib.get(f).length)) return neu;
+        leib = neu;
+    }
+    return new Map(code); // fail-closed: kein Fixpunkt → der ganze Text
+}
+function pfadeIm(code, oben) {
+    const [dateien, ordner] = [new Set(), new Set()];
+    code = leibDesGraphen(code);
+    const nimm = (p, von) => {
+        const rel = /^\.{1,2}\//.test(p) ? path.posix.join(path.posix.dirname(von), p) : p.replace(/^\/+/, "");
+        const r = rel.replace(/\/+$/, "");
+        if (!oben.has(r.split("/")[0])) return;
+        (/\.[A-Za-z0-9]+$/.test(r.split("/").pop()) && !p.endsWith("/") ? dateien : ordner).add(r);
+    };
+    for (const [f, t] of code) {
+        if (/\.json$/.test(f)) continue; // ein geladenes JSON ist Datum: seine Pfade liest kein Code (es selbst steht in `code`)
+        for (const m of t.matchAll(PFAD_LIT)) nimm(m[1], f);
+        for (const m of t.matchAll(TPL_LIT)) nimm(m[1], f);
+        for (const m of t.matchAll(JOIN_LIT)) nimm([...m[1].matchAll(/["']([\w@.-]+)["']/g)].map((x) => x[1]).join("/"), f);
+    }
+    return { dateien, ordner };
+}
+// LIEST DIE LINSE DIESE DATEI? (die EINE Regel für R6 und die Auswahl der vollen Batterie) → der Grund mit der Datei, oder null.
+// Die Laufzeit package-lock und vendor/ liest jede; zz sind die geänderten Zeilen der Datei (die Glieder und Zeilen des Täters).
+function liestDatei(a, f, zz = []) {
+    const pf = a.pfade || { dateien: new Set(), ordner: new Set() }; // eine Abhängigkeit ohne Pfade nennt keine
+    if (/^(package-lock\.json|vendor\/)/.test(f) || a.code.has(f) || a.kerne.has(f) || a.text.includes(f)) return f;
+    if (a.welt && LAUFZEIT_RE.test(f)) return `${f} (Laufzeit-Byte: die Seite der Linse lädt die Welt)`;
+    if (a.stamm && /^stamm\//.test(f)) return `${f} (der Stamm: die Linse baut die Klasse)`;
+    if (pf.dateien.has(f)) return `${f} (ihr Code nennt die Datei)`;
+    const o = [...pf.ordner].find((d) => f.startsWith(d + "/"));
+    if (o) return `${f} (ihr Code liest den Ordner ${o}/)`;
+    // die Glieder und Zeilen des Täters zählen nur in einem Ordner, den die Linse überhaupt liest (ihr Code, ihre Pfade, die
+    // Laufzeit) — eine Kopie des Codes in cloud-post/ liest keine Linse
+    const oben = new Set([...a.code.keys(), ...pf.dateien, ...pf.ordner].map((x) => x.split("/")[0]));
+    const t =
+        !/^(scripts|\.github)\/|\.md$/.test(f) &&
+        (oben.has(f.split("/")[0]) || (a.welt && LAUFZEIT_RE.test(f))) &&
+        zz
+            .map((z) => (z.match(NAME_RE) || []).find((n) => a.namen.has(n)) || a.zeilen.find((l) => z.includes(l)))
+            .find(Boolean);
+    return t ? `${f} ändert „${t.slice(0, 60)}"` : null;
 }
 // läuft der Selbsttest dieses Aufrufs? { laeuft, grund } — der Grund nennt die Datei (die Laufzeit package-lock und vendor/
 // weckt jeden)
@@ -249,14 +402,8 @@ function r6Urteil(b, kx, abh = r6Abhaengig) {
     if (!kx.bekannt(b)) return ja("neuer Aufruf");
     const a = abh((/node\s+([\w./-]+\.c?js)/.exec(b) || [, ""])[1]);
     for (const [f, zz] of kx.diff) {
-        if (/^(package-lock\.json|vendor\/)/.test(f) || a.code.has(f) || a.kerne.has(f) || a.text.includes(f)) return ja(f);
-        if (a.welt && LAUFZEIT_RE.test(f)) return ja(`${f} (Laufzeit-Byte: die Seite der Linse lädt die Welt)`);
-        const t =
-            !/^(scripts|\.github)\/|\.md$/.test(f) &&
-            zz
-                .map((z) => (z.match(NAME_RE) || []).find((n) => a.namen.has(n)) || a.zeilen.find((l) => z.includes(l)))
-                .find(Boolean);
-        if (t) return ja(`${f} ändert „${t.slice(0, 60)}"`);
+        const g = liestDatei(a, f, zz);
+        if (g) return ja(g);
     }
     return { laeuft: false, grund: `${a.code.size} Dateien, ${a.kerne.size} Kerne, ${a.namen.size} Glieder, ${a.zeilen.length} Zeilen` }; // prettier-ignore
 }
@@ -284,12 +431,117 @@ function r6Text(text, skripte, urteil, bericht, tiefe = 0) {
         })
         .join("\n");
 }
+// ── DIE BATTERIE NACH BERÜHRTEM BUCH (pipeline-fluss-1): WELCHER SCHRITT LIEST WELCHE DATEI ──
+// Die EINE Quelle ist der Schritt selbst: sein run-Text über package.json bis auf die Befehle, je `node <linse>` ihr require-Graph,
+// die Kerne, durch die sie baut, ihr Welt-Tor (die Laufzeit-Bytes), ihr Stamm-Tor und die Pfade, die ihr Code nennt — dieselbe
+// Regel `liestDatei`, mit der R6 je Selbsttest urteilt. Kein Schritt steht von Hand in einer Liste.
+// die Schritte der vollen Batterie aus check.yml (der Kopf-Job fährt ohne npm ci: kein js-yaml) → [{ name, gruppe, run }]
+function vollSchritte(yml) {
+    const z = String(yml).replace(/\r/g, "").split("\n");
+    const ab = z.findIndex((l) => /^ {4}voll:\s*$/.test(l));
+    if (ab < 0) throw new Error("check.yml: kein Job voll");
+    const bis = z.findIndex((l, i) => i > ab && /^ {4}[\w-]+:\s*$/.test(l));
+    const out = [];
+    let s = null;
+    const wert = (v) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
+    for (let i = ab + 1; i < (bis < 0 ? z.length : bis); i++) {
+        const m = /^( {12})- (?:(\w+):\s?(.*))?$/.exec(z[i]) || /^( {14})(\w+):\s?(.*)$/.exec(z[i]);
+        if (!m) continue;
+        if (m[0].startsWith("            - ")) out.push((s = {}));
+        if (!s || !m[2]) continue;
+        if (m[2] === "run" && /^[|>][-+]?$/.test(m[3].trim())) {
+            const blk = [];
+            for (; i + 1 < z.length && (/^ {15,}\S/.test(z[i + 1]) || !z[i + 1].trim()); i++) blk.push(z[i + 1]);
+            while (blk.length && !blk[blk.length - 1].trim()) blk.pop();
+            const tief = Math.min(...blk.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+            s.run = blk.map((l) => l.slice(tief)).join("\n") + "\n";
+        } else s[m[2]] = wert(m[3]);
+    }
+    return out
+        .filter((x) => x.run && /matrix\.gruppe == \d+/.test(x.if || ""))
+        .map((x) => ({ name: x.name, gruppe: +/matrix\.gruppe == (\d+)/.exec(x.if)[1], run: x.run, shell: x.shell || null }));
+}
+// DIE WERKZEUGE DER SHELL, die nur lesen, was sie beim Namen tragen (tee schreibt, grep liest sein Log); jeder andere Befehl, der
+// keine node-Linse ist, ist FREMD — sein Schritt fährt immer (fail-closed)
+const SHELL_LEISE = /^(?:tee|grep|echo|test|cat|true|exit|\[)$/;
+// liest der Schritt (run-Text) eine Datei des Diffs? → { liest: [{ datei, grund }], fremd: [befehl] }
+function schrittLiest(run, skripte, diff, abh = r6Abhaengig) {
+    const [liest, fremd] = [[], []];
+    for (const b of befehle(run, skripte).flatMap((x) => x.split(/(?<!\|)\|(?!\|)/).map((y) => y.trim()))) {
+        const roh = b.replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+/, "");
+        const node = /^node\s+(?:--\S+\s+)*([\w./-]+\.c?js)(?:\s+(.*))?$/.exec(roh);
+        const worte = (node ? node[2] || "" : roh).split(/\s+/).filter(Boolean);
+        if (!node && !SHELL_LEISE.test(worte[0] || "")) {
+            fremd.push(b);
+            continue;
+        }
+        const a = node && abh(node[1]);
+        for (const [f, zz] of diff) {
+            const grund = worte.includes(f) ? `${f} (der Befehl nennt sie)` : a && liestDatei(a, f, zz);
+            if (grund) liest.push({ datei: f, grund: `${grund} — ${node ? node[1] : worte[0]}` });
+        }
+    }
+    return { liest, fremd };
+}
+// DIE PIPELINE SELBST und die Bytes, die jede Linse trägt: berührt der Kopf sie, fährt die volle Batterie (Auftrag pipeline-fluss-1:
+// index.html, stamm/dienst.js, die Pipeline) — dazu der require-Graph des Kopf-Richters und der Shell (`graph`, nie eine Liste)
+const IMMER_VOLL = /^(?:index\.html|stamm\/dienst\.js|package(?:-lock)?\.json|\.github\/.*|spec\/ci\/.*)$/;
+// DIE RAUCHPROBE: EIN Welt-Start (welt-boot), der an jedem Kopf fährt
+const RAUCH = "npm run gate:welt-boot";
+// die Auswahl eines Kopfs: { voll, grund, je: [{ name, gruppe, faehrt, grund }], ruhen: [gruppe] }. Eine Datei, die kein Schritt
+// liest, deren Name aber im Code der Batterie steht (ein gebauter Pfad, den die Quelle nicht sieht), ist UNBEKANNT → voll.
+const AUSWAHL_FEST = new WeakMap();
+function auswahl({ schritte, skripte, diff, lies = liesPlatte, oben, memo = new Map() }) {
+    const abh = (l) => memo.get(l) || memo.set(l, r6Abhaengig(l, lies, oben)).get(l);
+    const voll = (grund) => ({ voll: true, grund, je: [], ruhen: [] });
+    if (!diff || !diff.size) return voll("kein Diff");
+    const fest = AUSWAHL_FEST.get(memo) || AUSWAHL_FEST.set(memo, {}).get(memo); // je Memo einmal: der Graph der Pipeline, der Text
+    const rohr = (fest.rohr ||= new Set([...graph("scripts/ci-kopf.cjs", lies).keys(), ...graph("scripts/lib/ci-klasse.cjs", lies).keys()])); // prettier-ignore
+    const hart = [...diff.keys()].find((f) => IMMER_VOLL.test(f) || rohr.has(f));
+    if (hart) return voll(`${hart} (${rohr.has(hart) ? "die Pipeline liest sie" : "jede Linse trägt sie"})`);
+    const je = schritte.map((s) => {
+        const r = schrittLiest(s.run, skripte, diff, abh);
+        // ein Schritt mit eigener Shell (der volle Playtest unter bash) läuft an der Auswahl-Shell vorbei: er fährt mit seiner Gruppe
+        const rauch = s.run.trim() === RAUCH;
+        const grund = rauch ? "die Rauchprobe (EIN Welt-Start)" : r.fremd.length ? `fremder Befehl „${r.fremd[0]}"` : r.liest.map((x) => x.grund)[0]; // prettier-ignore
+        return { name: s.name, gruppe: s.gruppe, faehrt: Boolean(grund), grund: grund || "liest keine Datei des Kopfs", liest: r.liest }; // prettier-ignore
+    });
+    const gelesen = new Set(je.flatMap((x) => x.liest.map((l) => l.datei)));
+    if (fest.n !== memo.size) [fest.text, fest.n] = [[...new Set([...memo.values()].flatMap((a) => [...a.code.values()]))].join("\n"), memo.size]; // prettier-ignore
+    const allerText = fest.text;
+    const unbekannt = [...diff.keys()].find((f) => {
+        if (gelesen.has(f)) return false;
+        const stamm = path.posix.basename(f).replace(/\.[^.]+$/, "");
+        return stamm.length > 2 && new RegExp(`["'\`/]${stamm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(allerText);
+    });
+    if (unbekannt) return voll(`${unbekannt} unbekannt (kein Schritt liest sie, ihr Name steht im Code der Batterie)`);
+    const fahren = new Set(je.filter((x) => x.faehrt).map((x) => x.gruppe));
+    for (const x of je) if (!x.faehrt && schritte.find((s) => s.name === x.name).shell && fahren.has(x.gruppe)) (x.faehrt = true), (x.grund = "eigene Shell: fährt mit ihrer Gruppe"); // prettier-ignore
+    const ruhen = [...new Set(je.map((x) => x.gruppe))].filter((g) => !fahren.has(g)).sort((a, b) => a - b);
+    return { voll: false, grund: `${je.filter((x) => x.faehrt).length}/${je.length} Schritte`, je, ruhen };
+}
 // (SCHNITT B — die Zug-Stelle einer Wand, die der echt-Job auf der Karte UND die volle Batterie auf swiftshader trug — fiel mit
 // w27-swift-raus: die GPU-Klasse fährt nur noch auf der Karte, jede Wand an GENAU einer Stelle, gate:ci-deckung (D) (K) (E).)
 // als Shell: `node scripts/lib/ci-klasse.cjs <skript>` (check.yml `voll`)
 if (require.main === module) {
     const [f, text, e] = [process.argv[2], ausDatei(process.argv[2]), process.env];
     const b = [];
+    // DIE AUSWAHL (pipeline-fluss-1): der Kopf-Richter wählte je Gruppe (ci-kopf.cjs, `auswahl`); in einer fahrenden Gruppe ruht
+    // hier jeder Schritt, der keine Datei des Diffs liest — dieselbe Regel `schrittLiest` über denselben Diff (r6Diff)
+    if (e.CI_AUSWAHL === "an" && text.trim() !== RAUCH) {
+        let r, n;
+        try {
+            const diff = r6Diff().diff;
+            [r, n] = [schrittLiest(text, JSON.parse(ausDatei(path.join(ROOT, "package.json"))).scripts, diff), diff.size];
+        } catch (x) {
+            r = { fremd: [`die Auswahl liest nicht (${x.message.split("\n")[0]}) — der Schritt fährt`], liest: [] }; // fail-closed
+        }
+        if (!r.fremd.length && !r.liest.length) {
+            console.log(`AUSWAHL ruht: der Schritt liest keine der ${n} Dateien des Kopfs gegen main`);
+            process.exit(0);
+        }
+        console.log(`AUSWAHL fährt: ${r.fremd.length ? r.fremd[0] : r.liest[0].grund}`);
+    }
     let kx;
     const kontext = () => {
         try {
@@ -312,6 +564,20 @@ if (require.main === module) {
 }
 
 module.exports = {
+    ROOT,
+    befehle,
+    vollSchritte,
+    schrittLiest,
+    auswahl,
+    IMMER_VOLL,
+    RAUCH,
+    r6Diff,
+    graph,
+    obenOrdner,
+    bibliothekLeib,
+    leibDesGraphen,
+    pfadeIm,
+    liestDatei,
     GROSS_S,
     LAEUFER_PLAETZE,
     PULS_FRIST,

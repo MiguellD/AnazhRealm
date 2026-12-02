@@ -11,7 +11,16 @@
 // nicht wie möglich“): ein push auf einen Zug-Zweig (ZUG_REFS) ist `voll=nein` ohne Frage an die API — die Batterie erbt vom grünen
 // Lauf am Zweig-Kopf, den der Einlass verlangt (zug.cjs bereit); nach der Landung fährt sie auf main (die Nachwache). Die Karten
 // (Job `echt`) fahren nur auf Abruf und fragen keinen Richter.
-//   node scripts/ci-kopf.cjs        (im Job `kopf`: GITHUB_* aus der Umgebung, GH_TOKEN) → `voll=` nach $GITHUB_OUTPUT
+// DIE BATTERIE NACH BERÜHRTEM BUCH (pipeline-fluss-1, 01.12., der Schöpfer: „die Maschine wie geölt, die Bremsen lösen“): fährt die
+// Batterie auf einem push an einen eigenen Zweig, wählt der Richter aus der EINEN Quelle (scripts/lib/ci-klasse.cjs `auswahl`, die
+// Lese-Menge je Schritt aus seiner Linse) die Gruppen, deren Schritte eine Datei des Diffs gegen main lesen, plus die Rauchprobe
+// (gate:welt-boot): `ruhen=` (die Gruppen, die als Job fallen) und `auswahl=an` (in einer fahrenden Gruppe ruht der Schritt, der
+// nichts liest, an der Shell). Voll fahren main (der Richter für geerbtes Rot), Abruf, PR, ein Kopf an index.html, stamm/dienst.js
+// oder der Pipeline, und jeder Kopf mit einer unbekannten Datei; ein Fehler der Auswahl fährt voll (fail-closed).
+// Gemessen an den 10 zuletzt gelandeten Köpfen: siehe den Kopf-Text von pipeline-fluss-1.
+//   node scripts/ci-kopf.cjs        (im Job `kopf`: GITHUB_* aus der Umgebung, GH_TOKEN) → `voll=` `ruhen=` `auswahl=` nach $GITHUB_OUTPUT
+//   node scripts/ci-kopf.cjs --liest --kopf <sha> [--basis origin/main] [--repo <dir>]
+//                                   → je Schritt der vollen Batterie { liest, grund } als JSON (der Zug: geerbtes Rot, zug.cjs `erbe`)
 "use strict";
 require("./lib/urteil-zeile.cjs").wache(); // Lehre 6: eine gedruckte ROTE Zeile bei Exit 0 wird Exit 1
 const fs = require("fs");
@@ -99,9 +108,67 @@ function apiMit(basis, token) {
     return api;
 }
 
-module.exports = { kopfUrteil, ZUG_REFS, alleLaeufe, apiMit };
+// WÄHLT DER RICHTER? nur ein push an einen eigenen Zweig (nie main, nie der Zug, die ohnehin nie fahren)
+const waehlt = ({ ereignis, ref }) =>
+    ereignis === "push" && /^refs\/heads\//.test(ref || "") && ref !== "refs/heads/main" && !ZUG_REFS.includes(ref);
+// die Auswahl im Job: { ruhen: "[...]", auswahl: "an" | "aus", zeilen }
+function kopfAuswahl(u, kx, rechne) {
+    const aus = (grund) => ({ ruhen: "[]", auswahl: "aus", zeilen: [`Auswahl aus: ${grund}`] });
+    if (u.voll !== "ja") return aus("die Batterie fährt nicht");
+    if (!waehlt(kx)) return aus(`${kx.ereignis} ${kx.ref}: die volle Batterie`);
+    let a;
+    try {
+        a = rechne();
+    } catch (e) {
+        return aus(`die Auswahl las nicht (${String(e.message).split("\n")[0]}) — die volle Batterie (fail-closed)`);
+    }
+    if (a.voll) return aus(`die volle Batterie — ${a.grund}`);
+    return {
+        ruhen: JSON.stringify(a.ruhen.map((gruppe) => ({ gruppe }))),
+        auswahl: "an",
+        zeilen: [
+            `Auswahl an: ${a.grund}, ${a.ruhen.length} Gruppen ruhen (${a.ruhen.join(", ") || "keine"})`,
+            ...a.je.filter((x) => x.faehrt).map((x) => `  fährt ${x.gruppe} ${x.name.slice(0, 70)} — ${x.grund}`),
+        ],
+    };
+}
+// die Lese-Mengen an einem Kopf aus seinem Baum (git show), für den Zug: { kopf, basis, voll, grund, schritte: { Name: { liest, grund } } }
+function liestAmKopf({ repo, kopf, basis = "origin/main" }) {
+    const K = require("./lib/ci-klasse.cjs");
+    const path = require("path");
+    const g = (...a) => require("child_process").execFileSync("git", ["-C", repo, ...a], { encoding: "utf8", maxBuffer: 1 << 30 });
+    const baum = new Set(g("ls-tree", "-r", "--name-only", kopf).split("\n").filter(Boolean));
+    const cache = new Map();
+    const lies = (abs) => {
+        const f = path.relative(K.ROOT, abs).replace(/\\/g, "/");
+        if (!cache.has(f)) cache.set(f, baum.has(f) ? g("show", `${kopf}:${f}`) : null);
+        return cache.get(f);
+    };
+    const oben = new Set([...baum].filter((f) => f.includes("/")).map((f) => f.split("/")[0]));
+    const mb = g("merge-base", basis, kopf).trim();
+    const diff = new Map();
+    let f;
+    for (const z of g("diff", "-U0", "--no-renames", mb, kopf).split("\n"))
+        if (z.startsWith("diff --git ")) diff.set((f = z.slice(13, 13 + (z.length - 16) / 2)), []);
+        else if (/^[-+](?!(--|\+\+) )/.test(z)) diff.get(f).push(z.slice(1));
+    const schritte = K.vollSchritte(lies(path.join(K.ROOT, ".github/workflows/check.yml")));
+    const skripte = JSON.parse(lies(path.join(K.ROOT, "package.json"))).scripts;
+    const a = K.auswahl({ schritte, skripte, diff, lies, oben });
+    const je = {};
+    for (const s of schritte) {
+        const x = a.je.find((y) => y.name === s.name);
+        je[s.name] = a.voll || !x ? { liest: true, grund: a.grund } : { liest: x.liest.length > 0, grund: x.liest[0] ? x.liest[0].grund : x.grund }; // prettier-ignore
+    }
+    return { kopf, basis: mb, dateien: diff.size, voll: a.voll, grund: a.grund, schritte: je };
+}
 
-if (require.main === module) {
+module.exports = { kopfUrteil, ZUG_REFS, alleLaeufe, apiMit, waehlt, kopfAuswahl, liestAmKopf };
+
+if (require.main === module && process.argv.includes("--liest")) {
+    const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
+    const r = liestAmKopf({ repo: arg("--repo", process.cwd()), kopf: arg("--kopf", "HEAD"), basis: arg("--basis", "origin/main") });
+    process.stdout.write(JSON.stringify(r) + "\n");
+} else if (require.main === module) {
     const env = process.env;
     const api = apiMit(`${env.GITHUB_API_URL || "https://api.github.com"}/repos/${env.GITHUB_REPOSITORY}`, env.GH_TOKEN);
     const wf =
@@ -145,7 +212,15 @@ if (require.main === module) {
         console.log(
             `Kopf ${String(env.GITHUB_SHA).slice(0, 8)} (${ereignis} ${ref}): voll=${u.voll} — ${u.grund}`
         );
-        if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `voll=${u.voll}\n`);
+        const w = kopfAuswahl(u, { ereignis, ref }, () => {
+            const K = require("./lib/ci-klasse.cjs");
+            const text = (f) => fs.readFileSync(require("path").join(K.ROOT, f), "utf8");
+            const schritte = K.vollSchritte(text(".github/workflows/check.yml"));
+            return K.auswahl({ schritte, skripte: JSON.parse(text("package.json")).scripts, diff: K.r6Diff().diff });
+        });
+        console.log(w.zeilen.join("\n"));
+        if (env.GITHUB_OUTPUT)
+            fs.appendFileSync(env.GITHUB_OUTPUT, `voll=${u.voll}\nruhen=${w.ruhen}\nauswahl=${w.auswahl}\n`);
         if (u.voll === "nein") console.log(`::notice title=Ein Urteil je Kopf::${u.grund}`);
     })().catch((e) => {
         console.error(`❌ ci-kopf: ${e.message}`);

@@ -265,16 +265,20 @@ jobs:
         permissions:
             actions: read
             contents: read
+        # DIE AUSWAHL (pipeline-fluss-1): auf einem push an einen eigenen Zweig wählt der Richter die Gruppen, deren Schritte eine Datei
+        # des Diffs gegen main lesen (scripts/lib/ci-klasse.cjs `auswahl`) — `ruhen` fällt als Job aus der Matrix, `auswahl` sagt der
+        # Shell, dass ein Schritt ohne gelesene Datei ruht; gate:ci-deckung (A) AUSWAHL hält die Form und probt die Quelle
         outputs:
             voll: ${{ steps.kopf.outputs.voll }}
+            ruhen: ${{ steps.kopf.outputs.ruhen }}
+            auswahl: ${{ steps.kopf.outputs.auswahl }}
         steps:
             - uses: actions/checkout@v4
+              # die Auswahl liest den Diff gegen die Merge-Basis mit origin/main und die Linsen jedes Schritts: die Geschichte ohne
+              # Blobs wie in voll, die Blobs holt git nach
               with:
-                  # jede Datei, die der Richter lädt, steht hier (gate:ci-deckung (V) KOPF liest die require-Kette nach)
-                  sparse-checkout: |
-                      scripts/ci-kopf.cjs
-                      scripts/lib/urteil-zeile.cjs
-                  sparse-checkout-cone-mode: false
+                  fetch-depth: 0
+                  filter: blob:none
 
             - name: Ein Urteil je Kopf (trägt ein anderer Lauf diesen Kopf schon grün durch die volle Batterie?)
               id: kopf
@@ -314,13 +318,17 @@ jobs:
             fail-fast: false
             matrix:
                 gruppe: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+                # die Gruppen, deren Schritte keine Datei des Kopfs lesen (der Kopf-Richter, `auswahl`); die Rauchprobe hält eine
+                exclude: ${{ fromJSON(needs.kopf.outputs.ruhen || '[]') }}
         runs-on: ubuntu-latest
         # die Klasse reist an jeden Schritt: die Weiche (scripts/lib/welt-boot.cjs) und `werkbank start` urteilen mit ihr
         # TOR_KLASSE bruch (w28-tor-bruch): am Lande-Tor sperrt nur BRUCH — eine Schwelle auf ZEIT oder AUSSEHEN in einer gemischten
         # Linse meldet (scripts/lib/urteil-zeile.cjs `mass`), ihr Richter steht in spec/ci/tor-klassen.json; gate:ci-deckung (B)
+        # CI_AUSWAHL an: die Shell lässt in einer fahrenden Gruppe den Schritt ruhen, der keine Datei des Kopfs liest
         env:
             CI_KLASSE: cpu
             TOR_KLASSE: bruch
+            CI_AUSWAHL: ${{ needs.kopf.outputs.auswahl }}
         # Die Frist schreibt node scripts/ci-zeiten.cjs: 1,2 × die schwerste Gruppe im p90-Plan ((T) FRIST), gelernt nur aus Läufen, deren
         # Kopf auf main landete; seit dem Urteil der Gruppe fährt ein roter Lauf jeden Schritt wie ein grüner. 25 → 30 → 35 → 40 hob sie
         # von Hand, weil die Tafel rote Täter-Läufe zählte (z188: w6-weiches trug die Kreatur-Linse Teil 1 auf 1826 s, gelandet 652 s).

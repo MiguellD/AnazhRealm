@@ -63,6 +63,10 @@ const istKopfWenn = (x) => normWenn(x) === KOPF_WENN;
 const KOPF_JOB = "kopf";
 const KOPF_LAUF = /^node scripts\/ci-kopf\.cjs$/;
 const VOLL_NACH_KOPF = "needs.kopf.outputs.voll == 'ja'";
+// die Wahl des Richters (pipeline-fluss-1): die ruhenden Gruppen fallen aus der Matrix, die Shell lässt den Schritt ohne Lese-Datei ruhen
+const KOPF_AUSWAHL = ["ruhen", "auswahl"];
+const AUSWAHL_EXCLUDE = "${{ fromJSON(needs.kopf.outputs.ruhen || '[]') }}";
+const AUSWAHL_ENV = "${{ needs.kopf.outputs.auswahl }}";
 const needsVon = (J) => [].concat(J?.needs || []);
 // (E) DIE KARTEN (w27-swift-raus): jede Wand der GPU-Klasse auf einem eigenen Läufer mit der echten Karte (`echt`), nie
 // pull_request — DREI BEINE ZUGLEICH (matrix.karte; der Läufer heißt bis zum ersten Bindestrich wie seine Karte, sein Label
@@ -810,8 +814,12 @@ function kopfForm(doc) {
             v.push(
                 `(V) KOPF: „${KOPF_JOB}" reicht outputs.voll nicht aus dem Richter-Schritt (Soll ${soll || "eine id am Schritt"})`
             );
+        // der Richter urteilt voll und wählt (pipeline-fluss-1) `ruhen` und `auswahl` — jede aus seinem Schritt, keine andere
         for (const aus of Object.keys(K.outputs || {}).filter((a) => a !== "voll"))
-            v.push(`(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} — der Richter urteilt nur voll, der Leser läse leer`);
+            if (!KOPF_AUSWAHL.includes(aus))
+                v.push(`(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} — der Richter urteilt nur voll und wählt ${KOPF_AUSWAHL.join(" · ")}, der Leser läse leer`); // prettier-ignore
+            else if (!r.id || normWenn(K.outputs[aus]) !== `\${{ steps.${r.id}.outputs.${aus} }}`)
+                v.push(`(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} nicht aus dem Richter-Schritt`);
     }
     return v;
 }
@@ -1140,7 +1148,7 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
 const CHECKOUT = { uses: "actions/checkout@v4" };
 const kopfJob = () => ({
     if: KOPF_WENN,
-    outputs: { voll: "${{ steps.kopf.outputs.voll }}" },
+    outputs: { voll: "${{ steps.kopf.outputs.voll }}", ruhen: "${{ steps.kopf.outputs.ruhen }}", auswahl: "${{ steps.kopf.outputs.auswahl }}" }, // prettier-ignore
     steps: [CHECKOUT, { name: "Kopf", id: "kopf", run: "node scripts/ci-kopf.cjs" }],
 });
 const cacheSchritt = (p, key, restore = p.replace(/\W+/g, "") + "-") => ({
@@ -2303,7 +2311,7 @@ async function selbsttestZeiten() {
 async function selbsttestLauf() {
     console.log("=== CI-DECKUNG — Selbsttest (ohne Datei) ===");
     selbsttestEnde(
-        selbsttest().concat(selbsttestTor(), await selbsttestZeiten()),
+        selbsttest().concat(selbsttestTor(), selbsttestLese(), await selbsttestZeiten()),
         "jeder eingeschmuggelte Täter fällt rot und wird beim Namen genannt."
     );
     process.exit(0);
@@ -2365,6 +2373,95 @@ function selbsttestTor() {
     return fehler;
 }
 
+// ── (L) LESE-MENGE: DIE BATTERIE NACH BERÜHRTEM BUCH (pipeline-fluss-1, 01.12.) ── Der Kopf-Richter wählt je Kopf die Gruppen, deren
+// Schritte eine Datei des Diffs lesen (scripts/lib/ci-klasse.cjs `auswahl`, EINE Quelle aus den Linsen). ROT beim Namen: (L1) die
+// Form — der Richter ohne Geschichte (er läse keinen Diff), die Matrix ohne `exclude` aus `ruhen`, die Shell ohne CI_AUSWAHL;
+// (L2) der Leser des Richters (`vollSchritte`, ohne js-yaml) liest einen Schritt anders als die Batterie; (L3) die Rauchprobe fehlt;
+// (L4) DER TÄTER (Linse a): ein Kopf, der eine Datei der Lese-Menge eines Schritts berührt — seine Linse, einen Kern, durch den sie
+// baut, ein Stamm-Byte, ein Welt-Byte, eine Datei, die ihr Code nennt —, und die Auswahl lässt den Schritt aus. Die Probe fährt je
+// Schritt und Lese-Klasse EINEN Kopf mit genau dieser Datei durch die echte Auswahl.
+function leseProben(a, linse) {
+    const nimm = (xs) => [...xs].find((f) => fs.existsSync(path.join(root, f)) && !R6.IMMER_VOLL.test(f));
+    return [
+        ["die Linse", linse],
+        ["ein Kern", nimm(a.kerne)],
+        ["ein Stamm-Byte", a.stamm || a.welt ? "stamm/bild-kosten.js" : null],
+        ["ein Welt-Byte", a.welt ? "worlds/tor-ziele.json" : null],
+        ["eine genannte Datei", nimm([...a.pfade.dateien].filter((f) => !a.code.has(f)))],
+    ].filter(([, f]) => f);
+}
+function leseUrteil(doc, text, skripte, waehle = R6.auswahl, memo = new Map()) {
+    const v = [];
+    const J = jobsVon(doc);
+    const co = ((J[KOPF_JOB] || {}).steps || []).find((s) => String(s.uses).startsWith("actions/checkout@"));
+    const w = (co && co.with) || {};
+    if (String(w["fetch-depth"]) !== "0" || w["sparse-checkout"])
+        v.push(`(L1) FORM: der Kopf-Richter checkt ohne die ganze Geschichte aus (fetch-depth ${w["fetch-depth"] ?? "1"}${w["sparse-checkout"] ? ", Teil-Checkout" : ""}) — er läse keinen Diff gegen main`); // prettier-ignore
+    for (const aus of KOPF_AUSWAHL)
+        if (!((J[KOPF_JOB] || {}).outputs || {})[aus]) v.push(`(L1) FORM: der Kopf-Richter reicht outputs.${aus} nicht`);
+    const V = J[VOLL_JOB] || {};
+    if (normWenn(((V.strategy || {}).matrix || {}).exclude) !== AUSWAHL_EXCLUDE)
+        v.push(`(L1) FORM: die Matrix von „${VOLL_JOB}" nimmt die ruhenden Gruppen nicht aus (Soll exclude: ${AUSWAHL_EXCLUDE})`);
+    if (normWenn((V.env || {}).CI_AUSWAHL) !== AUSWAHL_ENV)
+        v.push(`(L1) FORM: „${VOLL_JOB}" reicht CI_AUSWAHL nicht an die Shell (Soll ${AUSWAHL_ENV})`);
+    let schritte;
+    try {
+        schritte = R6.vollSchritte(text);
+    } catch (e) {
+        return v.concat(`(L2) LESER: ${e.message}`);
+    }
+    const echt = (V.steps || []).filter((s) => s.run && /matrix\.gruppe == \d+/.test(String(s.if || "")));
+    const sig = (s) => `${s.name}\u0000${s.if ? +/matrix\.gruppe == (\d+)/.exec(s.if)[1] : s.gruppe}\u0000${s.run}`;
+    const [ist, soll] = [schritte.map(sig), echt.map(sig)];
+    const anders = soll.find((x, i) => x !== ist[i]) || (ist.length !== soll.length && (soll[ist.length] || ist[soll.length]));
+    if (anders) v.push(`(L2) LESER: der Kopf-Richter liest „${anders.split("\u0000")[0]}" anders als die Batterie (${ist.length} gegen ${soll.length} Schritte)`); // prettier-ignore
+    if (!schritte.some((s) => s.run.trim() === R6.RAUCH)) v.push(`(L3) RAUCH: kein Schritt fährt „${R6.RAUCH}" — der Kopf ohne Welt-Start`);
+    for (const s of schritte) {
+        const linsen = [...new Set(R6.befehle(s.run, skripte).map((b) => (/^(?:[A-Z_]+=\S*\s+)*node\s+(?:--\S+\s+)*([\w./-]+\.c?js)/.exec(b) || [])[1]).filter(Boolean))]; // prettier-ignore
+        for (const l of linsen) {
+            const a = memo.get(l) || memo.set(l, R6.r6Abhaengig(l)).get(l);
+            for (const [klasse, f] of leseProben(a, l)) {
+                const w2 = waehle({ schritte, skripte, diff: new Map([[f, []]]), memo });
+                const x = w2.voll || w2.je.find((y) => y.name === s.name);
+                if (!w2.voll && !(x && x.faehrt))
+                    v.push(`(L4) AUSGELASSEN: „${s.name.slice(0, 80)}" liest ${f} (${klasse} von ${l}), die Auswahl lässt ihn aus`);
+            }
+        }
+    }
+    return v;
+}
+// der Selbsttest (L): die echte check.yml grün; je Form-Bruch ROT beim Namen; DER TÄTER (Linse a): eine Auswahl, die die Kerne und
+// das Welt-Tor nicht liest (die alte Lese-Menge nur aus dem require-Graphen), lässt einen Schritt aus, dessen Datei der Kopf berührt
+function selbsttestLese() {
+    const text = ausDatei(path.join(root, DATEI));
+    const skripte = jsonLesen("package.json").scripts || {};
+    const fehler = [];
+    const memo = new Map();
+    const blind = new Map();
+    const blindWahl = (o) => {
+        for (const [l, a] of o.memo) if (!blind.has(l)) blind.set(l, { ...a, kerne: new Set(), welt: false, stamm: false });
+        return R6.auswahl({ ...o, memo: blind });
+    };
+    const faelle = [
+        ["die echte check.yml", (d, t) => t, R6.auswahl, null],
+        ["der Richter ohne Geschichte", (d, t) => ((jobsVon(d).kopf.steps[0].with = {}), t), R6.auswahl, /\(L1\) FORM: der Kopf-Richter checkt ohne die ganze Geschichte/], // prettier-ignore
+        ["die Matrix ohne exclude", (d, t) => (delete jobsVon(d).voll.strategy.matrix.exclude, t), R6.auswahl, /\(L1\) FORM: die Matrix von „voll" nimmt die ruhenden Gruppen nicht aus/], // prettier-ignore
+        ["die Shell ohne CI_AUSWAHL", (d, t) => (delete jobsVon(d).voll.env.CI_AUSWAHL, t), R6.auswahl, /\(L1\) FORM: „voll" reicht CI_AUSWAHL nicht/], // prettier-ignore
+        ["der Leser verliert einen Schritt", (d, t) => t.replace(/\n {12}- name: Tier-Anatomie/, "\n            - nome: Tier-Anatomie"), R6.auswahl, /\(L2\) LESER: der Kopf-Richter liest/], // prettier-ignore
+        ["die Auswahl blind für Kerne und Welt (Linse a)", (d, t) => t, blindWahl, /\(L4\) AUSGELASSEN: „[^"]+" liest \S+ \((ein Kern|ein Welt-Byte|ein Stamm-Byte) von /], // prettier-ignore
+    ];
+    for (const [name, tat, waehle, muss] of faelle) {
+        const d = yaml.load(text);
+        const t = tat(d, text);
+        const v = leseUrteil(d, t, skripte, waehle, memo);
+        const ok = muss ? v.some((x) => muss.test(x)) : !v.length;
+        if (!ok) fehler.push(`(L) ${name}: ${v.slice(0, 3).join(" · ") || "(nichts)"}`);
+        const zeige = muss ? v.find((x) => muss.test(x)) || v[0] : v[0];
+        console.log(`  ${ok ? "✅" : "❌"} Selbsttest (L) „${name}" → ${zeige || "(nichts)"}${v.length > 1 ? ` (+${v.length - 1})` : ""}`);
+    }
+    return fehler;
+}
+
 function hauptlauf() {
     const doc = yaml.load(ausDatei(path.join(root, DATEI)));
     const skripte = jsonLesen("package.json").scripts || {};
@@ -2380,6 +2477,7 @@ function hauptlauf() {
     v.push(...einlassTeil(alleWorkflows));
     v.push(...playtestUrteil(alleWorkflows, skripte));
     v.push(...korpusAnteilUrteil(doc, skripte));
+    v.push(...leseUrteil(doc, ausDatei(path.join(root, DATEI)), skripte));
     const zeitenDatei = path.join(root, ZEITEN);
     const w = fs.existsSync(zeitenDatei)
         ? waage(doc, jsonLesen(zeitenDatei))
@@ -2412,7 +2510,7 @@ function hauptlauf() {
         );
     wandEnde(
         v,
-        `(G) (V) (D) (W) (A) (R) (F) (S) (K) (E) (T) (P) (O) (Z) (B) halten: jeder Gate-Schritt läuft genau einmal, hält den Merge, liegt im Plan unter seinem Deckel und trägt seine Tor-Klasse`
+        `(G) (V) (D) (W) (A) (R) (F) (S) (K) (E) (T) (P) (O) (Z) (B) (L) halten: jeder Gate-Schritt läuft genau einmal, hält den Merge, liegt im Plan unter seinem Deckel und trägt seine Tor-Klasse`
     );
 }
 if (SELBSTTEST) selbsttestLauf();
