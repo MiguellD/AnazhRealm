@@ -1,0 +1,80 @@
+# PLAN — das EINE Blatt (Koordinator Radeon, Konto 24, 2.12. 14:00; ZWISCHENSTAND, wird fortgeschrieben statt ersetzt)
+
+Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
+Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
+
+## 1 Stand und Abstand
+
+- main = a5bc5088f7 (V18.546.491). Karte 2 gebucht **183 von 1 718**. Bis 17.12. nötig: (1 718 − 183) ÷ 15 = **102 je Tag**.
+  Gemessen in den letzten Tagen: 10–20 je Tag. Abstand Faktor 5–10.
+- **Ursache in Zahlen** (253 Fronten = unterste ungebuchte Sprosse je Leiter, aus den Akten gezählt 2.12., `plan/fronten.json`):
+  Umfang nicht erzeugbar 81 · rot mit Täter im Spiel 51 · Prüfer fehlt (R11) 46 · Leser fehlt 38 · ungemessen 18 ·
+  rot ohne Täter-Namen 14 · Korpus 4 · grün und nur ungebucht **1**. Ohne Bau ist nichts zu holen; jede Buchung braucht Bau UND Landung.
+- **Wo die Zeit hinging:** die volle Batterie (18 Gruppen, ≈ 412 Job-min, belegt alle 20 Läufer-Plätze) fährt je Änderung ZWEIMAL
+  (Vorprüf-Kopf und Nachwache am main, Baum bis auf die Versions-Stufe gleich); ein Folgekopf mit byte-gleichem Baum fährt sie ein
+  drittes Mal. Die Runde maß an der GTX 363 Listen mit 4,5 % grün und 0 Urteils-Wechseln über vier Köpfe. Eine Iteration am Bild
+  kostete eine Batterie (≈ 50 min) statt eines heißen Tauschs (≈ 10 s, heute gemessen an Radeon und GTX 1060).
+- **Was ich daran ändere:** Abschnitte 3–5. Das Ziel bleibt wörtlich 1 718; jeder Bericht nennt den Abstand zu 102 je Tag.
+
+## 2 Das Bild (Abnahme)
+
+Ausgangsbild main, Dorf, Radeon echt, 2.12. 13:44 (drei Bilder, an den Schöpfer gesendet; an der Radeon im Scratchpad des Koordinators). Mängel beim Namen:
+Häuser = einfarbige Ocker-Kästen (Wand = Dach = ein Ton, obwohl „Ziegel, Fuge, Putz aus EINEM Gesetz“ seit 23.11. am main steht) ·
+Menschen = steife Puppen, gleichmäßig auf der Wiese verteilt, keine Gruppe, keine Tätigkeit · Boden = verwaschene braune Kachel,
+harte Masken-Kante zur Wiese · schwebender Kasten auf Stelzen am Dorfrand · Erdbau-Böschung mit gestrecktem Pflaster.
+Jeder Kopf, der das Spiel anfasst, liefert Vorher · Nachher · Referenz vom selben Ort; ich sehe selbst.
+
+## 3 Drei Geräte, je EIN Buch (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer)
+
+| Gerät | Buch | Dateien (Schreibrecht) | Erste Köpfe | Ertrag (Fronten / Sprossen bis oben) |
+|---|---|---|---|---|
+| **OMEN GTX 1060** (bucht) | Siedlung · Stadt · Bewohner-Menge | `stamm/siedlung-bewohner.js`, `siedlung-menge.js`, `siedlung-zug.js`, `menge-core.js`, neu `stadt-core.js` | K1 `stadt-core.js` als reiner Umzug aus fachwerk-core (heiß tauschbar) · K2 Köpfe als FUNKTION der Adresse, Rang-Schwanz ≥ 22 000 Häuser (kollektiv#4 und die Klasse) | Umfang Stadt-Größe 24 / 95 · Menschen/Rollen 17 / 90 |
+| **Radeon 890M** (bucht) | Haus · Stoff (und Koordination, Lande-Bahn) | `fachwerk-core.js` (nach dem Umzug ganz), `stamm/bau-*.js`, `stamm/siedlung-bauten.js`, Haus-Teil von `stamm/stoff-material.js`, `worlds/fachwerk/` | K1 Studio-Haus ↔ Welt-Haus: der Stoff der Wand und des Dachs fließt GANZ ins Dorf (Konsum-Tiefe, kein neues Gesetz daneben) · Rauch folgt dem Kamin im Tausch | Haus+Stadt mit Täter 13 / 80, mit Umfang 16 / 98 |
+| **GTX 1050** (Richter, bucht nicht — ihre Stationen fahren Radeon/OMEN nach der Landung) | Mehrspieler · Gelände-Akt, danach Tier | `gelaende-core.js` erdbauFolge, `stamm/gelaende-boden.js`, `gelaende-kollision.js`, `feld-dsl` `_tatReist`, `speicher-welten.js` Beitritt; danach `tetrapoda-core.js` + `stamm/kreatur-*` | K1 Beitritts-Fenster: der Hausgrund reist mit dem Akt (gleichheit#2 / gemeinsam) · Apparat: Statik parallel auf 4 Kernen | Mehrspieler 2 / 13 · Tier 15 / 91 |
+
+Offen ohne Besitzer, in dieser Reihenfolge für den nächsten freien Macher: **Leib** (`koerper-core.js` + `stamm/koerper-*`, 14 / 83;
+der ungelandete Kopf `leib-ruhe-1` K4 wird fortgesetzt, nicht neu begonnen) · Preis/Takt (9 / 63) · Himmel+Licht (5 / 27).
+Die Klassen „Leser fehlt“ (38) und „Prüfer fehlt“ (46) baut der Besitzer des Buchs für SEINE Leiter mit, wenn sie seine Front ist —
+keine eigene Leser- oder Richter-Bahn.
+
+## 4 Der Takt (für alle drei gleich)
+
+1. **Bauen an der Werkbank:** Kern ändern → `werkbank.cjs tausch <kern>` → `bild` — Haus und Leib ≈ 10 s (gemessen: Radeon 4,2 + 5 s,
+   GTX 1060 9,9 s); alle anderen Kerne heute Kaltstart 85–90 s, nach der Landung von heiss-tausch ≈ 12 s. Hundert Iterationen am Bild,
+   bevor ein Kopf entsteht.
+2. **Ein Kopf trägt eine KLASSE** (ein Gesetz, alle Sprossen, die an ihm hängen), nie das bequemste Beispiel.
+3. **Vor dem Schub:** `check:statik` lokal + EIN Tor des berührten Buchs + das Bild-Dreier. Sonst nichts.
+4. **Eine Batterie je Baum**, Zug, Landung. Rotes main zuerst; höchstens zwei Köpfe zugleich in der CI (eine Batterie = 20 Plätze).
+5. **Buchen:** nach der Landung fährt ein Standardgerät (Radeon oder GTX 1060, EINES genügt seit 18.11.) von Hand die Stationen der
+   BERÜHRTEN Leitern am main-Kopf (`punkte.cjs run --sha <kopf> --geraet <radeon|gtx> --nur <station>`, 3–8 min je Station).
+   „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
+6. **Reden:** direkt per Nachricht, ≤ 5 Zeilen mit Zahl. Niemand wartet auf einen Post; wer nichts hat, nimmt die nächste Sprosse
+   des eigenen Buchs.
+
+## 5 Apparat-Schnitte (alt ↔ neu, mit Zahl; gemeldet statt gefragt)
+
+| Schnitt | alt | neu | Besitzer | Stand |
+|---|---|---|---|---|
+| Runde (ganze Stations-Liste je Gerät am main-Kopf) | 195–211 Stationen je Runde, 4,5 % grün | AUS; gemessen wird nur das berührte Buch | Koordinator | geschnitten 2.12. |
+| Schleifen `radeon` · `puls` · `wache` an der Radeon | liefen dauernd | AUS; es laufen nur `zug` und `buche`, wenn ein Kopf zu landen ist | Koordinator | geschnitten 2.12. |
+| Nachwache am main | volle Batterie am byte-gleichen Baum (≈ 412 Job-min je Landung) | erbt das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) + Versions-Stufe (`scripts/ci-kopf.cjs`) | Radeon | im Bau |
+| Folgekopf mit gleichem Baum | fährt die Batterie neu | erbt (Baum-Kette in `ci-kopf.cjs` zurück) | Radeon | im Bau |
+| `check:statik` | 1 432 s seriell (53 Glieder) | parallel auf 4 Kernen, Ziel ≤ 480 s, gleiches Urteil | GTX 1050 | im Bau |
+| heißer Tausch | 2 von 14 Kernen | alle Kerne laden in ≈ 12 s neu (heiss-tausch-1 Kopf 5, auf a5bc5088 gehoben) | Radeon | zu landen |
+| fachwerk-core.js = Haus UND Stadt | zwei Geräte in einer Datei, Stadt nur per Kaltstart | `stadt-core.js` eigener Kern | OMEN | im Bau |
+
+Für jede neue Wand, Linse, Schleife oder Regel fällt eine alte. Was in 14 Tagen weder eine Fehl-Landung verhinderte noch eine Sprosse
+buchte, fällt — offen, beim Namen.
+
+## 6 Altlasten (jede bekommt Landung oder offenes Ende)
+
+- `heiss-tausch-1` K5 462de563 → glatt gegen main (merge-tree 4691ad6e), wird als Kopf 6 gehoben und gelandet (Radeon).
+- `leib-ruhe-1` K4 (eigenes Rot Fahr-Linse L9) → der Leib-Macher setzt fort.
+- `rollen-menge-2` K3, `markt-buch-1` K2 → berühren das Buch der OMEN: OMEN liest und übernimmt oder beendet mit Grund.
+- `landmarken-9` K26/27, `gelaende-kern-1` K12 → Gelände-Buch der GTX 1050: lesen, übernehmen oder beenden.
+- `leser-rest-1` K5/6, `akte-rot-1` K5 (Stationen) → Koordinator liest nach der ersten Landung.
+- `himmel-buch-1`, `wuerfel-1`, `zeit-sprung-1`, `koerper-kern-1`, `gegenstelle-1` (Cloud, still) → ruhen mit Stand am Zweig, bis ein
+  Gerät das Buch nimmt; keine Cloud-Sitzung wird geweckt.
+- Vier Abgaben „NICHT GELANDET“ (z455, z456, z482, z783; Wochen alt) → offen beendet: kein Macher, kein Brief; ihr Inhalt lebt nur,
+  wenn ein Buch-Besitzer ihn beim Lesen seines Gebiets wiederfindet.
+- 2 648 Zweige am Remote, 515 Arbeitsbäume an der Radeon → kein Aufräum-Projekt; neue Bäume entstehen nur noch je Buch.
