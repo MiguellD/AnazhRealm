@@ -1328,6 +1328,17 @@ class AnazhRealm_bild_schatten {
         for (const liste of [st.creatures || [], st.leichname || []])
             for (const cr of liste)
                 if (cr && cr.visible !== false) frei(cr.position.x, cr.position.y, cr.position.z, 6);
+        // DAS TIER IM SATZ WIRFT WEITER (mp-folge 3): sein Leib zeichnet nicht (`_tierSatzEin` nimmt ihm `visible`), der Wurf
+        // seines Satzes zeichnet es an seiner Lage (`_tierSatzImBild`) — die Box liest die Glieder jedes Satzes (`_tierSaetze`:
+        // die eigenen Tiere und die Sicht-Kopien der Mitspieler). Bis hier fiel jedes Satz-Tier aus der Box (die Zeile darüber
+        // liest `visible`); gate:schatten-werfer W6 nannte die Klasse „tier-satz“, sobald ein Tier im Satz stand.
+        // Quelle: Microsoft 2018, „Common Techniques to Improve Shadow Depth Maps“ — eine zu enge nahe Ebene schneidet Werfer ab;
+        // sie steht am kleinsten z der Szene in den 4 Seiten-Ebenen des Licht-Frustums (Band: 0 Werfer-Klassen außerhalb).
+        if (this._tierSaetze)
+            for (const Z of this._tierSaetze.values())
+                if (Z)
+                    for (const cr of Z.glieder)
+                        if (cr.userData._satz === Z) frei(cr.position.x, cr.position.y, cr.position.z, 6);
         if (st.playerMesh) frei(st.playerMesh.position.x, st.playerMesh.position.y, st.playerMesh.position.z, 4);
         // Bauplan-Bauten, die als eigene Gruppe in der Szene stehen (kein Bundle, kein Instanz-Satz): ihre Welt-Kugel,
         // einmal je Lage gerechnet (gate:schatten-werfer W6 nennt jede Werfer-Klasse, die hier fehlt).

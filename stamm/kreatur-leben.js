@@ -2467,6 +2467,39 @@ class AnazhRealm_kreatur_leben {
         }
         return e.wild;
     }
+    // DIE GESTALT DER GATTUNGEN STEHT (mp-folge 3): das Gesetz liest die Masse des Gusses jeder Gattung (`_gattungKg` ←
+    // `_gattungLeib`: der Wirt des Gaus, das Leben jedes Tiers) — seit seine Uhr vor der Zeichnung geht (`tickFaunaLifecycle`),
+    // las es sie vor dem Ofen-Vorrat, und `_gattungLeib` goss die Vorlage im Haupt-Faden (gate:worker-dichte Teil S: „FADEN-
+    // UMGANGEN: Guss „kreatur“ ohne Vorlage — _buildCreatureGroup“, K60: 0,7–1,1 s unter dem Ladeschirm). Jetzt wartet die Uhr
+    // GEORDNET: jede Gattung, die das Gesetz liest (der Lebensraum, Beute und Jäger des Gaus), ist gemessen oder trägt beide
+    // Stufen ihrer Vorlage im Memo — sonst ist sie im Werk bestellt (`_ofenVorlageBestellen`: derselbe Auftrag, an den der
+    // Vorrat sich hängt, mit dessen Rang) und der Takt des Gesetzes ruht. Ohne Foundry gibt es kein Werk, auf das er wartet.
+    _gesetzGestaltSteht() {
+        if (this._ofenVorratSteht || !this._foundryEnabled()) return true;
+        const f = this._foundry;
+        if (!f || !f.ready) return false;
+        const [map, L, G] = [AnazhRealm.TETRAPODA_SOUL_MAP, AnazhRealm._lebensraumGesetz().L, AnazhRealm.GAU];
+        const [M, memo, flug] = [this._gattungLeibMemo || {}, AnazhRealm._tierOfenMemo, this._ofenBestellt];
+        const gesehen = new Set();
+        let steht = true;
+        for (const s of Object.keys(map)) {
+            const g = map[s];
+            if (!g || gesehen.has(g) || M[g] || !(g in L.gattung || g === G.beute || g === G.jaeger)) continue;
+            gesehen.add(g);
+            const d = this._ofenKreaturDials(g, null);
+            if (!d) continue; // ein Kern ohne die Gattung bricht laut an ihrem Leser (`_gattungLeib`)
+            for (const lod of [0, 1]) {
+                const key = this._ofenKreaturKey(g, d.dials, lod);
+                if (memo && memo.has(key)) continue;
+                steht = false;
+                if (!(flug && flug.has(key)))
+                    this._ofenVorlageBestellen(g, d, lod, undefined, true).catch((e) =>
+                        this._stoffBruch("die Gestalt der Gattung " + g, e)
+                    );
+            }
+        }
+        return steht;
+    }
     // DIE GESTALT EINER GATTUNG bei Größe 1 (`_tierBaum`): ihr Volumen (m³, `leibV` — die Masse liest es) und ihre Hüft-Höhe
     // (m, `beinL` — der Leib, `_kreaturLeib`, und mit ihm die Frage der Geburt an den Blick); einmal je Gattung aus dem Ofen
     // gegossen und gemessen, der Guss danach frei — fail-closed ohne Gestalt.
@@ -2970,6 +3003,8 @@ class AnazhRealm_kreatur_leben {
     // leer bis auf einen Bären). Bis hier stand auch die Uhr des Gesetzes bis zum ersten Weltbild: nach einem Reload bestellte B
     // seinen Gau erst 212 s nach dem Laden (4 Kerne swiftshader, gate:mp-sync am c14ec95b), seine Folge stand, während der Raum
     // rechnete, und die Frist der Linse riss (B 0,00 Welt-s je s, Rückstand −40 → −251 s).
+    // … UND AUF DIE GESTALT IHRER GATTUNGEN (`_gesetzGestaltSteht`): die Masse des Gusses (`_gattungKg`) ist Wahrheit des Gesetzes
+    // wie die Hydro-Kachel — sie kommt aus dem Werk, die Uhr wartet GEORDNET auf sie.
     // Das Aufholen geht NAH zuerst (Lehre 25): die Region des Spielers vor ihren Nachbarn.
     tickFaunaLifecycle() {
         const st = this.state;
@@ -2978,6 +3013,7 @@ class AnazhRealm_kreatur_leben {
         const bereit = this._kreaturenBereit();
         const wu = this._weltUhrSprung | 0; // der Sprung der Welt-Uhr (`_weltUhrNimm`) nimmt die Leiber (`_bestandSprung`)
         if (bereit && (this._faunaUhrSprung ?? wu) !== (this._faunaUhrSprung = wu)) this._bestandSprung();
+        if (!bereit && !this._gesetzGestaltSteht()) return;
         this._gauTakt(); // der Leser des Gaus bestellt das Bild der Gattungen des Gesetzes (Leben C2b)
         this._feldTakt();
         if (!bereit) return;
