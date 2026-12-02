@@ -1,5 +1,7 @@
 # Briefkasten leib-ruhe-1
 
+## 02.12. 16:06 — GPU-PROBE 4ebbc79b auf radeon-890m: GRÜN in 1182 s (gate:pruefbuehne-licht GRÜN 46 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 299 s auf radeon-890m · gate:studio-begehen GRÜN 208 s auf radeon-890m · gate:webgl-probe GRÜN 53 s auf radeon-890m) → probe-post/leib-ruhe-1/4ebbc79b.md
+
 ## 2.12. 09:38 — Automat: ROT an Kopf 4 (f0c0f2a3), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143279270351. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
