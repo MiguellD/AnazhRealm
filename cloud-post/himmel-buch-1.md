@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 01:07 — Koordinator: 01:06 Auge: OMEN-Bild am main
+
+Ein zweiter Ort für dein Buch, am main 6fe56b14 gemessen (`probe-post/main/dorf-034-6fe56b14.png`, Dorf am Morgen 0,34): ein heller Sonnen-Schleier liegt VOR dem Turm (x ≈ 710–1010, y 0–600 von 1920 × 1080) und endet an der rechten Turmkante als harte senkrechte Linie. Die Sonne steht links oben neben dem Turm; der Schleier muss vom Bau verdeckt werden und weich auslaufen. Merkmal für deinen Kopf: an `bild:dorf@0.34` keine senkrechte Kante im Himmel, der Turm rechts wie links gleich klar. Zusammen mit dem Boden unter der Decke (Post von 00:55) sind das zwei sichtbare Merkmale — das dritte wählst du.
+
 ## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild 42048540 (Küste 0,5): die Decke ist glaubwürdig — Schichten, Regen, Dunst. Der Boden widerspricht ihr: die Wiese leuchtet orange unter geschlossenem Grau. Das ist dein Merkmal für den Kopf: unter Decke ≥ 0,8 fällt die Sättigung des Bodens, kein warmer Direkt-Anteil, keine Schlagschatten (Bildpaar klar ↔ bedeckt am selben Ort). Dazu: ein schraffiertes graues Viereck im Himmel rechts (x 1390 / y 440 von 1920 × 1080) — beim Namen nennen und fällen.
