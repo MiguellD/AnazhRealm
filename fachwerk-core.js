@@ -2555,6 +2555,8 @@
   // Die Nutzung des Baus (`P.programm` → BAU_NUTZUNG) setzt ihre Zeile in ROLLEN_ZEICHEN, jede Zeile ihre Teile aus Maßen: EIN Leser,
   // dieses Glied. Die Teile stehen in jeder sichtbaren Stufe (auch der fernen: die Gestalt, nicht ihr Kleinteil), nie im Mass-Bau
   // (SICHT: Plan, Blocker und Hülle lesen den Körper des Hauses). Front = −z, die Tür in ihrer Mitte, der Grund bei y 0.
+  // DER STOFF DES ZEICHENS (haus-huelle-1): jedes Teil reitet im Stoff seines Baus (holz · stein · ziegel · Fach) — die Rolle stamm trug dem Bau
+  // ohne Rundholz einen eigenen Zeichen-Aufruf zu (Zeile haus: 12 · 4 Befehle, der lebende Kanal meldete 13 · 5); der Ton kommt aus `toene`.
   function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?ROLLEN_ZEICHEN[NZ]:null; if(!ZL||!SICHT||ROUND||P.turmbau) return g;
     const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
@@ -2574,14 +2576,14 @@
       // der Backofen im Anbau am Giebel (Herdsohle der Verordnung von 1744, RAUM_GERAET.backofen), sein Schlot über dem First; das Scheitholz an der Front
       ofenbau:m=>{ const sx=BRANDSEITE(S*W/2)?-S:S, xw=sx*W/2, h=m.h; if(P.grundriss==='I'&&!BRANDSEITE(xw)){ B(xw+sx*m.t/2,h/2,0,m.t,h,m.l,'stein'); B(xw+sx*m.t/2,h+0.22,0,m.t*0.74,0.44,m.l*0.8,'stein'); if(!_fz) B(xw+sx*(m.t+0.03),m.sohle+0.2,0,0.06,0.42,0.62,'stein',RUSS); }
         const yS=firstBei(xw)+m.ueber; B(xw+sx*(m.schlot/2+0.04),yS/2,0,m.schlot,yS,m.schlot,'stein'); B(xw+sx*(m.schlot/2+0.04),yS+0.1,0,m.schlot+0.16,0.2,m.schlot+0.16,'stein',RUSS); },
-      holzstoss:m=>{ const x=-S*(dT+0.7+m.l/2), z=F-VOR-0.36; B(x,m.h/2,z,m.l,m.h,0.5,'stamm',HELL); if(!_fz) for(let i=0;i<5;i++) B(x-m.l/2+m.l*(i+0.5)/5,m.h*0.5,z-0.26,0.03,m.h*0.96,0.02,'stamm',[0.5,0.42,0.3]); },
+      holzstoss:m=>{ const x=-S*(dT+0.7+m.l/2), z=F-VOR-0.36; B(x,m.h/2,z,m.l,m.h,0.5,'holz',HELL); if(!_fz) for(let i=0;i<5;i++) B(x-m.l/2+m.l*(i+0.5)/5,m.h*0.5,z-0.26,0.03,m.h*0.96,0.02,'holz',[0.5,0.42,0.3]); },
       // die offene Esse unter dem Vordach (Moxon 1703: der Herd 0,76–0,84 m hoch, ≈ 1 m im Geviert; die Amboss-Bahn 0,61–0,76 m), die Wand dahinter im Ruß
       vordach:m=>{ const wv=Math.min(W-0.3,Math.max(3.4,W*m.anteil)), yT=Math.min(eaveY-0.12,baseY+2.85), fall=0.55, zA=F-m.tief, E=RAUM_GERAET.esse, A=RAUM_GERAET.amboss;
         B(0,yT-fall/2,F-m.tief/2,wv,0.09,Math.hypot(m.tief,fall)+0.25,'ziegel',1,[-Math.atan2(fall,m.tief),0,0]);
         const np=wv>5.5?3:2; for(let i=0;i<np;i++){ const x=-wv/2+0.12+(wv-0.24)*i/(np-1); if(Math.abs(x)<dT+0.1) continue; B(x,(yT-fall)/2,zA+0.12,0.17,yT-fall,0.17,'holz'); } B(0,yT-fall-0.09,zA+0.12,wv,0.16,0.16,'holz');
         const xe=S*Math.min(wv/2-0.75,dT+1.25), ze=F-0.72; B(xe,1.35,F-0.035,Math.min(2.6,wv/2-dT),2.5,0.05,'stein',[0.3,0.28,0.27]);
         B(xe,E.h/2,ze,E.b,E.h,E.t,'stein'); B(xe,E.h+0.03,ze,E.b*0.62,0.06,E.t*0.62,FB,[3.2,0.85,0.12]); B(xe,yT-0.95,ze,E.b*1.15,0.5,E.t*1.1,'stein',RUSS); B(xe,yT-0.4,ze+0.2,0.42,0.7,0.42,'stein',RUSS);
-        const xa=-S*Math.min(wv/2-0.7,dT+1.0), za=F-m.tief*0.55; B(xa,(A.h-0.2)/2,za,0.42,A.h-0.2,0.42,'stamm'); B(xa,A.h-0.1,za,0.66,0.2,0.2,'stein',EISEN); if(!_fz){ B(xa+0.42,A.h-0.06,za,0.22,0.1,0.1,'stein',EISEN); B(xa-0.9,0.3,za+0.5,0.6,0.6,0.45,'holz',[0.6,0.55,0.5]); } },
+        const xa=-S*Math.min(wv/2-0.7,dT+1.0), za=F-m.tief*0.55; B(xa,(A.h-0.2)/2,za,0.42,A.h-0.2,0.42,'holz'); B(xa,A.h-0.1,za,0.66,0.2,0.2,'stein',EISEN); if(!_fz){ B(xa+0.42,A.h-0.06,za,0.22,0.1,0.1,'stein',EISEN); B(xa-0.9,0.3,za+0.5,0.6,0.6,0.45,'holz',[0.6,0.55,0.5]); } },
       schlot:m=>{ const x=-S*W*0.28, yS=firstBei(x)+m.ueber; B(x,(eaveY+yS)/2,0,m.b,yS-eaveY,m.b,'stein'); B(x,yS+0.1,0,m.b+0.16,0.2,m.b+0.16,'stein',RUSS); },
       // die Tafel über der Tür in den Farben des Hauses und der Ausleger quer zur Gasse (SCHILD_GESETZ: Kopfhöhe 2,6 m)
       tafel:m=>{ const y=VOR&&levels.length>1?levels[1].top-m.h/2-0.14:Math.max(yTuer+0.2+m.h/2,SCHILD_GESETZ.kopfM+m.h/2); B(0,y,F-VOR*0-0.07,m.b,m.h,0.07,FB,m.grund); B(0,y,F-0.115,m.b*0.82,m.h*0.36,0.03,FB,m.ton); B(0,y,F-0.1,m.b+0.14,m.h+0.14,0.03,'holz',[0.5,0.42,0.35]); },
@@ -2621,9 +2623,9 @@
           B(x,yt+0.62,F-0.06,b,1.15,0.06,'stein',[0.12,0.11,0.1]); B(x,yt,F-0.34,b+0.1,0.07,0.62,'holz',HELL); B(x,yt+1.42,F-0.5,b+0.14,0.06,1.0,FB,m.ton,[-0.5,0,0]);
           if(!_fz){ const C=[[0.8,0.15,0.12],[0.95,0.75,0.2],[0.2,0.35,0.7],[0.9,0.88,0.8]]; for(let i=0;i<4;i++) B(x-b/2+b*(i+0.5)/4,yt+0.18,F-0.34,b/4-0.12,0.3,0.4,FB,C[i]); [-1,1].forEach(q=>ST([x+q*b/2,yt+0.05,F-0.6],[x+q*b/2,yt+1.2,F-0.92],0.05,'holz')); } } },
       // das Holz vor der Werkstatt: Bretter an der Wand, der Balken auf den Böcken, die Bank im Freien (Roubo 1769: 0,81 m hoch)
-      holzlager:m=>{ const x=S*(dT+1.0), z=F-VOR; for(let i=0;i<m.n;i++) B(x+S*i*0.34,m.h/2-0.03,z-0.42,0.27,m.h,0.045,'stamm',[1.5-0.08*(i%3),1.25-0.06*(i%2),0.85],[-0.27,0,0]);
-        const xb=-S*(dT+1.9), zb=z-1.25; B(xb,0.86,zb,2.6,0.24,0.24,'stamm',HELL); [-1,1].forEach(s=>{ [-1,1].forEach(q=>ST([xb+s*0.9,0.74,zb],[xb+s*0.9,0,zb+q*0.42],0.08,'holz')); });
-        if(!_fz){ const WB=RAUM_GERAET.werkbank, xw=-S*(dT+0.6+WB.l/2); B(xw,WB.h-0.05,z-0.36,WB.l,0.1,WB.t,'holz',HELL); [-1,1].forEach(s=>B(xw+s*(WB.l/2-0.12),(WB.h-0.1)/2,z-0.36,0.1,WB.h-0.1,WB.t-0.1,'holz')); B(xb+0.5,0.06,zb-0.5,0.9,0.12,0.7,'stamm',[1.6,1.4,1.0]); } },
+      holzlager:m=>{ const x=S*(dT+1.0), z=F-VOR; for(let i=0;i<m.n;i++) B(x+S*i*0.34,m.h/2-0.03,z-0.42,0.27,m.h,0.045,'holz',[1.5-0.08*(i%3),1.25-0.06*(i%2),0.85],[-0.27,0,0]);
+        const xb=-S*(dT+1.9), zb=z-1.25; B(xb,0.86,zb,2.6,0.24,0.24,'holz',HELL); [-1,1].forEach(s=>{ [-1,1].forEach(q=>ST([xb+s*0.9,0.74,zb],[xb+s*0.9,0,zb+q*0.42],0.08,'holz')); });
+        if(!_fz){ const WB=RAUM_GERAET.werkbank, xw=-S*(dT+0.6+WB.l/2); B(xw,WB.h-0.05,z-0.36,WB.l,0.1,WB.t,'holz',HELL); [-1,1].forEach(s=>B(xw+s*(WB.l/2-0.12),(WB.h-0.1)/2,z-0.36,0.1,WB.h-0.1,WB.t-0.1,'holz')); B(xb+0.5,0.06,zb-0.5,0.9,0.12,0.7,'holz',[1.6,1.4,1.0]); } },
       // die Banner der Zunft beiderseits der Tür
       banner:m=>{ const y=Math.min(eaveY-0.3,Math.max(baseY+4.4,levels[0].top+1.6)); for(const s of [-1,1]){ const x=s*(dT+1.25); B(x,y,F-0.55,0.07,0.07,1.1,'holz'); B(x,y-m.h/2-0.04,F-1.0,m.b,m.h,0.035,FB,m.ton); B(x,y-m.h*0.42,F-1.03,m.b*0.5,m.b*0.5,0.03,FB,m.zeichen,[0,0,Math.PI/4]); if(!_fz) tri2([x-m.b/2,y-m.h-0.04,F-1.0],[x+m.b/2,y-m.h-0.04,F-1.0],[x,y-m.h-0.5,F-1.0],FB,m.ton); } },
       // der Garten des Pfarrhauses hinter dem Lattenzaun

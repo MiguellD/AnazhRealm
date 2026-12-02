@@ -303,3 +303,29 @@ Vertrags-Akt (Karte 2 `mensch.bau.bedarf` · `mensch.bau.huelle`), auf dem gehei
 - **DIE GESTALT DER MÜHLE** (`MUEHLE_TON` · `muehleForm`): je Teil sein Ton, Tür, Podest, Treppe, Luken, Eckständer, Kranz
   und Gesims (Bockwindmühle 12 → 26 Teile, Turm 13 → 19, Wasser 6 → 9). Fundament und Fuß jeder Form gleich (`grund` · `fuss`
   an den drei Formen verglichen), die Teile des Gelenks (0 und 2) an ihrem Platz.
+
+## Nachtrag DIE HÜLLE (02.12.2026, haus-huelle-1) — Fenster, Glas, Gefach, die Geschosse des Lands, Mühle und Turm
+
+Vertrags-Akt (Karte 2 `mensch.bau.huelle` · `wirtschaft.energie`), auf haus-rolle-1:
+
+- **DAS FENSTER** (`wallSpec`): jedes geeignete Feld trägt sein Fenster (vorher würfelte das alte Haus „jedes“ oder „jedes
+  zweite“; der Wurf bleibt im Strom). Das Maß 1,05 × 1,25 m im Erdgeschoss, 1,05 × 1,20 m darüber (vorher 1,05 × 0,95 und
+  1,05 × 0,92 m), die Brüstung 0,86 m über dem Fuß des Geschosses (vorher 0,66 und 0,50 m). Band: Baukonstruktions-Handbuch
+  1908 (digital.ub.uni-paderborn.de): Brüstung 0,85 m (0,8–0,9), Breite 0,9–1,2 m, Breite zu Höhe bis 1 : 2.
+- **DAS GLAS** (`M.glas` · `M.glasdunkel` · `DEFCOL.glas`): 0x33576a → 0x2a363f, 0x2b4457 → 0x1e2830 — der dunkle Spiegel des
+  Himmels statt des leuchtenden Blaus, nah und fern aus EINER Zahl. Am Bild gestellt, ohne Messung.
+- **DAS GEFACH** (`GEFACH_TAFEL` 0,06 m, vorher 0,09): Ständer, Riegel und Strebe (0,16 m) stehen 5 cm vor der Tafel
+  (vorher 3,5 cm).
+- **DAS WOHNHAUS DES LANDS** (`LAND_GESCHOSSE` 2, Leser `bauProgramm`): ohne dichten Rahmen steigt das Wohnhaus höchstens
+  auf zwei Geschosse (oder die Zahl seiner Kultur, oder was der Ort hob), der Fuß wächst statt der Höhe. Gemessen (acht
+  Saaten nH 9, 48 Wohnhäuser): Geschosse im Mittel 2,63 → 2,06 (vier Geschosse 9 → 0, drei 15 → 6), Breite im Mittel
+  12,06 → 13,03 m; nH 18 und nH 150 gleich (dort hebt der Ort). `siedlung.json` und `siedlung-lose.json` prägen neu.
+- **DER HOLZTURM** (`turm`): Eckständer und Riegel-Kranz im Ton des Helms (die Rolle stamm).
+- **DIE MÜHLE** (`muehleForm` · stamm/bau-teile.js `spokeWheel` segel): der Flügel als Windbrett und offenes Gatter (drei
+  Saumlatten, 19 Scheiden), die Treppe als zwei Wangen mit 14 Stufen; Fundament und Fuß gleich. Kein Golden trägt sie.
+- **DER TÄTER DES KREUZES** (diag-fachwerk-contract „DAS KREUZ VOR DER SCHEIBE SELBST-TEST“): der Täter (die Scheibe 12 mm
+  verschoben) gilt als ROT, wo die Prüfung selbst ihn ROT nennt (unter ihrem Soll 0,3 · 0,8) — vorher eine feste 0,1, die
+  mit jedem Feld im Takt nicht mehr hielt (alemannisch L0 0,157 · tudor L0 0,167). Das Soll der Prüfung ist unberührt.
+- Byte-Beweis (Mint 02.12. gegen die Goldens von haus-rolle-1 05248fd3): `haeuser.json` 6 von 258 byte-gleich (sechs Fälle
+  der Stufe 3), 109 der bewegten mit gleicher Objekt- und Ecken-Zahl; `ausstattung.json` 235 von 241 byte-gleich (es
+  bewegen sich Brunnen 4 · Laterne 1 · Wandlaterne 1: das Glas der Palette); die Plattform-Ratsche v6 bleibt.
