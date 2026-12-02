@@ -1830,7 +1830,12 @@ class AnazhRealm_koerper_leib {
         if (!a.color || !a.aTon || a.aStraehne) return 0;
         const n = a.position.count;
         const je = (b, m) => Float32Array.from({ length: n * m }, (_, j) => b.getComponent((j / m) | 0, j % m));
-        const r = globalThis.__koerperCore.haarAchse(je(a.position, 3), je(a.color, 3), je(a.aTon, 1));
+        const r = globalThis.__koerperCore.haarAchse(
+            je(a.position, 3),
+            je(a.color, 3),
+            je(a.aTon, 1),
+            a.normal ? je(a.normal, 3) : null
+        );
         if (r.bruch) {
             this._bruchMelden(`HAAR-ACHSE: ${r.bruch} Bänder des Haars folgen nicht dem Gesetz der Ecken (__streuGeo)`);
             return 0;

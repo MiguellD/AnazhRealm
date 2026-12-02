@@ -7855,6 +7855,10 @@ function __mengenLeibAusFeld(kern, B, matFuer, skinJoints, prims, hoehlen, zonen
     // Zone liegt, erreicht es nie), geschnitten, mit der Naht kollabiert
     const K = 2 + zonen.length;
     const pa = roh.attributes.position.array;
+    // über der Linie des Haars zählt die Kappe um haarVor ihrer kleinsten Halbachse näher (koerper `kopfHaut.haarVor`, dieselbe
+    // Regel wie die Kopf-Haut der Nah-Stufe)
+    const haarVor = kern.MENSCH_GESTALT.kopfHaut.haarVor;
+    if (!(haarVor >= 0)) throw new Error("MENGEN-LEIB: kopfHaut.haarVor fehlt (fail-closed)");
     const D = new Float32Array((pa.length / 3) * K).fill(Infinity);
     for (let i = 0; i < pa.length / 3; i++) {
         const [x, y, w] = [pa[i * 3], pa[i * 3 + 1], pa[i * 3 + 2]];
@@ -7864,8 +7868,9 @@ function __mengenLeibAusFeld(kern, B, matFuer, skinJoints, prims, hoehlen, zonen
             const ex = x - p.c[0],
                 ey = y - p.c[1],
                 ez = w - p.c[2];
-            if (Math.sqrt(ex * ex + ey * ey + ez * ez) - p.ext > D[o]) continue;
-            const d = __tierAbstand(p, x, y, w);
+            const vor = p.zone === 1 ? haarVor * p.halb : 0;
+            if (Math.sqrt(ex * ex + ey * ey + ez * ez) - p.ext - vor > D[o]) continue;
+            const d = __tierAbstand(p, x, y, w) - vor;
             if (d < D[o]) D[o] = d;
         }
     }
@@ -8358,6 +8363,18 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     new THREE.Matrix4().copy(B.character.matrixWorld).invert().multiply(kopf.matrixWorld).decompose(new THREE.Vector3(), new THREE.Quaternion(), ks);
     const voxK = KH.vox * ks.y * (fein ? KH.voxGrob : 1),
         blendK = KH.blend * ks.y;
+    // DIE VERRUNDUNG JE FORM (koerper `kopfHaut.rund`): vor der Mitte des Kopfs (`vor`) verschmilzt jede Form der Haut um ihren Anteil an der kleinsten Halbachse (`halb`, __tierPrims), höchstens `max` und
+    // höchstens ihr Abstand zur Mitte des nächsten Augapfels über `auge` hinaus (Kopf-Raum: der Rand der Orbita bleibt Knochen, das Auge
+    // steht vor ihm — KOPF_SOLL augenVorstand), nie unter blend — EIN Radius für alle formte den Knet-Klumpen
+    const RK = KH.rund;
+    if (!RK || !(RK.anteil >= 0) || !(RK.max * ks.y >= blendK) || !Number.isFinite(RK.vor) || !(RK.auge >= 0)) throw new Error("LEIB-HAUT: MENSCH_GESTALT.kopfHaut.rund fehlt (fail-closed)");
+    const kopfC = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(B.character.matrixWorld).invert().multiply(kopf.matrixWorld));
+    const augM = augen.map((e) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(B.character.matrixWorld).invert().multiply(e.matrixWorld)));
+    const rundK = (p) => {
+        if (p.node.material.userData.__klasse !== "skin" || !((p.c[2] - kopfC.z) / ks.z > RK.vor)) return blendK;
+        const dA = Math.min(...augM.map((a) => Math.hypot((p.c[0] - a.x) / ks.x, (p.c[1] - a.y) / ks.y, (p.c[2] - a.z) / ks.z)));
+        return Math.max(blendK, Math.min(RK.max * ks.y, RK.anteil * p.halb, (dA - RK.auge) * ks.y));
+    };
     const voxL = LH.vox * (fein ? 1.6 : 1);
     // die Kappe des Haars gießt mit (koerper haarKappe): über der Haarlinie trägt die Haut den Haar-Ton
     const kappen = kern.haarKappe(dials).map((k) => {
@@ -8407,7 +8424,8 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
         const P = __tierPrims(B.character, B.character, nimm, vox, Math.max(LH.blend, blendK), gelenkVon, LEIB_KL.concat(KOPF_KL), true);
         for (const p of P) {
             p.kopf = unter(p.node, kopf);
-            p.blend = p.kopf ? blendK : LH.blend;
+            p.blend = p.kopf ? rundK(p) : LH.blend;
+            p.ext += Math.max(0, p.blend - Math.max(LH.blend, blendK));
             if (!p.kopf) {
                 p.auf += LH.dicke;
                 p.ext += LH.dicke;
@@ -9322,7 +9340,7 @@ function __tierPrims(baum, ref, nimm, vox, blend, gelenkVon, klassen, zylinder) 
         const ext = r * Math.max(sx, sy, sz) + blend + 2 * vox;
         sp.setFromMatrixPosition(M);
         const auf = Math.max(0, TIER_HAUT.minDicke * vox - minHalb);
-        prims.push({ node, r, Mi, c: [sp.x, sp.y, sp.z], ext: ext + auf, auf, j: gelenkVon(node) });
+        prims.push({ node, r, Mi, c: [sp.x, sp.y, sp.z], ext: ext + auf, auf, halb: minHalb, j: gelenkVon(node) });
     });
     __kettenAus(prims, baum, blend, vox);
     prims.sort((a, b) => b.ext - a.ext);
@@ -10832,6 +10850,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         // DER BRAUEN-BOGEN (mensch.K4): die Höhle beginnt unter ihm — so weit um die Braue (Kopf-Raum) trägt die Haut keinen Ton
         // der Höhle (die Haut des Bogens zwischen Brauen-Haar und Lid-Falte)
         if (!(KH.brauBogen >= 0)) throw new Error("MENSCH-HAUT: kopfHaut.brauBogen fehlt (fail-closed)");
+        if (!(KH.haarVor >= 0)) throw new Error("MENSCH-HAUT: kopfHaut.haarVor fehlt (fail-closed)");
         // DIE BRAUE IST EIN TON DER HAUT (mensch.K4 Staffel 1, das Gesicht auf 6 m): unter den Brauen-Haaren (die Gruppen
         // browL/browR des Baums) trägt die Haut den Ton der Braue (koerper `brauTon`: das Haar über der Haut) — die Ellipse um
         // ihre Haare im Kopf-Raum, um `brauSaum` [seitlich, Höhe] weiter (die Braue reicht über die Lidspalte hinaus); von fern
@@ -10875,7 +10894,9 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 // DIE GRENZE DES HAARS (koerper `haarGrenze`, Kopf-Raum): unter ihr zählt die Kappe nicht — die Haut trägt dort den Ton
                 // der Form des Gesichts, nie den des Haars (die Kappe ist ein volles Ellipsoid: ihr Ort im Kopf-Raum aus Lage und Skala)
                 if (p.kappe && __unterHaarGrenze(kern, p, x, y, z)) continue;
-                const d = Math.sqrt(qx * qx + qy * qy + qz * qz) / p.r - 1;
+                // ÜBER DER LINIE WÄCHST DAS HAAR (koerper `kopfHaut.haarVor`): die Kappe zählt dort um haarVor ihres Radius näher — die
+                // Haut über der Linie trägt ihren Ton bis an den Ansatz, auch wo die Stirn vor ihr Ellipsoid tritt (KOPF_SOLL haarDeckung)
+                const d = Math.sqrt(qx * qx + qy * qy + qz * qz) / p.r - 1 - (p.kappe ? KH.haarVor : 0);
                 if (d < bd) {
                     bd = d;
                     best = p;

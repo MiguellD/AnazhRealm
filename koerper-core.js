@@ -896,7 +896,7 @@
     // (gezählt) — außer er ist eine Fläche in einem Ton (die Kappe der Grobstufe). Rückgabe { achse (Float32Array, 2 je Ecke), zahl,
     // bruch }. DIE TANGENTE (w26-haar-arm, Kajiya-Kay): je Ecke `tangente` [x, y, z, Wurf] — die Richtung Wurzel → Spitze (die Mitte der Spitze
     // − die Mitte der Wurzel, Einheit) und der Wurf der Strähne; das Licht des Haars läuft an ihr, nie an der Normale (`_haarLichtModell`).
-    function haarAchse(lage, farbe, ton) {
+    function haarAchse(lage, farbe, ton, normale) {
         var n = ton.length,
             haarTon = menschTon("hair"),
             wz = HAAR_STRICH.wurzel,
@@ -935,10 +935,29 @@
             // der Wurf der Strähne (−1 … 1, ein Hash ihrer Nummer — die Lage der Ecken bleibt): er kippt ihre Glanz-Lappen (HAAR_LOOK)
             var h = Math.sin((i >> 2) * 12.9898 + 78.233) * 43758.5453,
                 wurf = 2 * (h - Math.floor(h)) - 1;
+            // DIE TANGENTE FOLGT DER BIEGUNG (`normale`, die Normalen der Ecken — der Bäcker legt sie je Ende auf die Normale der
+            // Schale, gekippt um ±rund): die Strähne liegt als Bogen auf der Kappe, ihr Band ist seine Sehne; an jedem Ende ist die
+            // Tangente die Sehne ohne den Anteil der Normale dieses Endes (die Sehne eines Kreisbogens liegt in der Ebene aus Tangente
+            // und Normale). Wurzel und Spitze tragen so verschiedene Tangenten (mittel: 3,4 cm auf 9 cm Radius, 22°), der Glanz liegt
+            // als Band quer über benachbarten Strähnen statt jede Strähne ganz zu zünden (Scheuermann 2004: die Glanz-Bänder des
+            // Haars folgen der Tangente längs der Strähne; Marschner 2003: der Lappen R ist 5–10° breit). Ohne Normalen die Sehne.
+            var te = [d, d];
+            if (normale && l > 0)
+                for (var e = 0; e < 2; e++) {
+                    var nn = [0, 0, 0],
+                        q = i + 2 * e;
+                    for (f = 0; f < 3; f++) nn[f] = normale[q * 3 + f] + normale[(q + 1) * 3 + f];
+                    var nq = nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2],
+                        dn = nq > 1e-12 ? (d[0] * nn[0] + d[1] * nn[1] + d[2] * nn[2]) / nq : 0,
+                        t3 = [d[0] - nn[0] * dn, d[1] - nn[1] * dn, d[2] - nn[2] * dn];
+                    if (t3[0] * t3[0] + t3[1] * t3[1] + t3[2] * t3[2] > 1e-4 * l * l) te[e] = t3;
+                }
             for (k = 0; k < 4; k++) {
                 A[(i + k) * 2] = k < 2 ? 0 : l;
                 A[(i + k) * 2 + 1] = l;
-                for (f = 0; f < 3; f++) TA[(i + k) * 4 + f] = l > 0 ? d[f] / l : 0;
+                var tk = te[k < 2 ? 0 : 1],
+                    tl = Math.sqrt(tk[0] * tk[0] + tk[1] * tk[1] + tk[2] * tk[2]);
+                for (f = 0; f < 3; f++) TA[(i + k) * 4 + f] = tl > 0 ? tk[f] / tl : 0;
                 TA[(i + k) * 4 + 3] = wurf;
             }
             zahl++;
@@ -1164,7 +1183,17 @@
     //     2001, Haut: mittlere freie Weglänge R 3,67 · G 1,37 · B 0,68 mm; Anteil = Weglänge G / Weglänge des Kanals, höchstens 1)
     //     — die Falte wird dunkel und rot, nie schwarz; der Überhang (der Strahl nach oben: die Nase über der Oberlippe) wirft
     //     Schatten und nimmt alle Kanäle ganz. Bis w4-mensch-gesicht nahm die Falte alle Kanäle ganz: die Mund-Linie trug Ecken
-    //     (0, 0, 0), im Bild las nur der Saum des Lichts, grau — Rot und Dunkel des Munds tauschten gegeneinander) · handHaut: Raster und
+    //     (0, 0, 0), im Bild las nur der Saum des Lichts, grau — Rot und Dunkel des Munds tauschten gegeneinander) · rund = DIE
+    //     VERRUNDUNG JE FORM (leib-ruhe 8, der Kopf des Menschen; foundry `__leibHaut`): vor der Mitte des Kopfs (`vor`, Kopf-Raum
+    //     z) verschmilzt jede Form der Haut mit dem Gesicht um `anteil` ihrer kleinsten Halbachse, höchstens `max`, nie unter
+    //     `blend` — die weiche Vereinigung (Quilez, polynomielles smin) mit EINEM Radius für alle verband Nase, Wange und Kinn
+    //     zu 12 mm schmalen Kehlen zwischen prallen Kuppen (der Knet-Klumpen); der Bildhauer verschleift jede Form in ihrer
+    //     eigenen Größe. Schädel, Kappe und Hals bleiben bei blend (am Bild: die Haar-Zone schrumpfte, wo sie mitrundeten); höchstens
+    //     um den Abstand ihrer Mitte zum nächsten Augapfel über `auge` hinaus — der Rand der Orbita bleibt Knochen (KOPF_SOLL
+    //     augenVorstand, Hertel: die Hornhaut 16–18 mm vor dem seitlichen Rand; die volle Rundung der Wangen-Kuppe hob die Haut im Ring
+    //     um das Auge, afro an den Rändern des Genoms 0,0075 gegen ≥ 0,01) · haarVor = über der Linie des Haars zählt die Kappe um
+    //     haarVor ihres Radius näher (foundry `naechstes` · `__mengenLeibAusFeld`): die Haut über der Linie ist Kopfhaut, auch wo die
+    //     Stirn vor das Ellipsoid der Kappe tritt (KOPF_SOLL haarDeckung) · handHaut: Raster und
     //     Verrundung im Körper-Raum (1 Einheit ≈ 0,29 m: 4,4 mm, 6 mm; die Welt bewegt die Finger nicht — bis w28-leib-kanon 3,5 mm:
     //     die Zeile der Hand, `haushalt`, trägt 3 000 Dreiecke je Hand, das feinere Raster goss 9 984 und kostete ein Zehntel des Gusses).
     //   K57 (KOPF_SOLL): kopf.mass 0,72 → 0,75 (8,05 → 7,6 Köpfe) · auge.abstand 0,7 → 0,8 (die Lücke eine Augenbreite) ·
@@ -1196,7 +1225,7 @@
     //     60 % des hellen Tons 15,7 % → 0,4 % (hautFleck), die dunkelste Ecke unter dem Kinn 0,00 → 0,42 der Wange (der dunkelrote
     //     Schlitz am Hals), die Höhle im Band (KOPF_TON.hoehle ΔL −8 → −4, Δa 5 → 3: am Guss samt Verdeckung −9,6 / 3,6).
     //     gesicht.lippe 0,55 → 0,4 (das Lippenrot 11,6 + 15,5 mm → 8 + 11 mm) und KOPF_TON.lippe [−7, 13, 2] → [−8, 9, 2] (am Guss
-    //     Δa* 11,9 → 8,8) · gesicht.naseSpitze 0,8 · naseFluegel 1,3 · naseRuecken [oben, unten] — die Nase trägt Wurzel, Rücken,
+    //     Δa* 11,9 → 8,8) · gesicht.naseSpitze 0,8 · naseFluegel 1,3 → 1,05 (leib-ruhe 8, Borman 1999, 1 050 junge Erwachsene: die Nasenbreite al-al ≈ 0,25 der Jochbein-Breite zy-zy, die Mundbreite ch-ch ≈ 1,5 al-al — bei 1,3 las al-al/zy-zy 0,30 und ch-ch/al-al 1,33, die Knollennase; 1,05: 0,242 und 1,64) · naseRuecken [oben, unten] — die Nase trägt Wurzel, Rücken,
     //     Spitze und Flügel statt eines Pfostens mit Kugel. HAAR_GRENZE (`haarGrenze`): die Kappe des Haars zählt nur über der
     //     Linie von Schläfe und Nacken — in der Kopf-Haut der Nah-Stufe, im Leib der Menge und als Netz der Grobstufe (foundry
     //     `__unterHaarGrenze`); bis hier trug der Afro seinen Ton über Wange, Kiefer und Hals (haarHaube 0,40). Am Maß widerlegt:
@@ -1313,7 +1342,7 @@
         ohr: Object.freeze({ mass: 0.755, tiefer: 0.082, ab: 0.02, neig: 0.18 }),
         augeRaster: Object.freeze({ w: 12, h: 8 }),
         lidRaster: Object.freeze({ w: 16, h: 10, um: 1.032, grob: Object.freeze({ w: 8, h: 6, um: 1.121 }) }),
-        gesicht: Object.freeze({ lippe: 0.4, lippeZurueck: 0.03, naseSpitze: 0.8, naseFluegel: 1.3, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, naseTiefer: 0.05,
+        gesicht: Object.freeze({ lippe: 0.4, lippeZurueck: 0.03, naseSpitze: 0.8, naseFluegel: 1.05, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, naseTiefer: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
             // Höhlenrand bis neben den Mund, oben vorgeneigt um `neig`) und die Wange darunter (`wange`, bis zum Kiefer) — je Halbachsen
             // `mass` × Radius `r` an `lage` [x, t, z], die Höhe t zwischen Kiefer (0) und Wangen-Höhe cheekY (1). Bis hier trug die Wange
@@ -1333,7 +1362,8 @@
         leibHaut: Object.freeze({ vox: 0.06, blend: 0.06, dicke: 0.06, reich: 0.6, naht: Object.freeze({ unterKinn: 0.01, neigung: 0.25, band: 0.3, zylinder: 1.4 }) }),
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
-                kanal: Object.freeze([0.373, 1, 1]) }) }),
+                kanal: Object.freeze([0.373, 1, 1]) }), rund: Object.freeze({ anteil: 0.8, max: 0.12, vor: 0.1, auge: 0.17 }),
+                haarVor: 0.1 }),
         handHaut: Object.freeze({ vox: 0.015, blend: 0.02 }),
         fussHaut: Object.freeze({ vox: 0.03, blend: 0.035 }),
         // DER HAUSHALT DER NAHEN STUFE (w28-leib-kanon; Leser: der Ofen, die Zeile der Stufe): der höchste Anteil der Zeile für
@@ -2612,7 +2642,7 @@
         const SCH=MENSCH_GESTALT.schaedel,kalR=skullBaseR*1.03,kalSY=1.12+SH/(2*kalR),kalCY=skullCY+SH/2,kalHB=kalR*SCH.breit,kalSeite=(y,z)=>kalHB*Math.sqrt(Math.max(0,1-Math.pow((y-kalCY)/(kalR*kalSY),2)-Math.pow((z+SCH.hinten)/kalR,2)));   // w28-kopf-kalotte: DIE KOPFBREITE GEHOERT DER KALOTTE -- kalHB = ihre halbe breite (schaedel.breit), kalSeite(y) = die seite des kopfs auf der hoehe y; schlaefe und ohr LESEN sie
         const skull=s(kalR,matSkin,[SCH.breit,kalSY,1.0]);skull.position.set(0,kalCY,-SCH.hinten);headGroup.add(skull);
         [-1,1].forEach(sd=>{const t=s(0.2,matSkin,[0.62,1.05,0.85]);t.position.set(sd*(kalHB*SCH.schlaefe-0.2*0.62),headSeg*0.48,0);headGroup.add(t);});
-        const forehead=s(0.13,matSkin,[1.35,0.95,0.72]);forehead.position.set(0,(browY+hairlineY)/2,0.26);forehead.rotation.x=0.2;headGroup.add(forehead);
+        const forehead=s(0.13,matSkin,[1.35,0.95,0.72]);forehead.position.set(0,(browY+hairlineY)/2,0.33);forehead.rotation.x=0.2;headGroup.add(forehead);   // leib-ruhe 8: DIE STIRN TRAEGT DIE BRAUE -- ihre mitte 0.26 -> 0.33 vor: die stirn stand 0.12 kopf-einheiten (2,5 cm) hinter der front der brauenwulst, die wulst las als balken ueber beiden augen; jetzt laeuft die stirn in zwei brauenboegen aus. Ihre neigung (trichion-glabella gegen die senkrechte) -26 grad -- das band der erwachsenen -12,5 (frau) bis -15,9 (mann), Arch Plast Surg 2016;43:293 (200 erwachsene), Farkas 1985 -5,5; weiter vor (0.37: -21 grad) trat die stirn als kuppe mit kante hervor
         const glabella=s(0.05,matSkin,[0.8,0.6,1.0]);glabella.position.set(0,bY+0.06,0.38);headGroup.add(glabella);
         const browRidge=s(0.15,matSkin,[2.0,0.42,0.72]);browRidge.position.set(0,bY,MENSCH_GESTALT.gesicht.brauWulst);headGroup.add(browRidge);
         const AU=MENSCH_GESTALT.auge,aD=eyeDist*AU.abstand,aS=AU.mass*AU.hoehle;[-1,1].forEach(sd=>{const sock=s(0.145*aS,matSocket,[1.0/HEAD_B,0.88,0.50]);sock.position.set(sd*aD/2,eyeY,0.3+0.145*0.5*(1-aS)-AU.zurueck);headGroup.add(sock);});
@@ -2630,10 +2660,10 @@
         const noseBridge=reg('noseBr',c(GS.naseRuecken[0],GS.naseRuecken[1],(bY-nY)*1.1,matSkin));noseBridge.position.set(0,(bY+nY)/2,0.395);headGroup.add(noseBridge);   // w28-gesicht: der ruecken der nase verjuengt sich zur wurzel (naseRuecken [oben, unten]) -- NIE gedreht: eine ruhe-drehung an diesem registrierten teil aenderte, wie der leib gelesen wird (gate:mensch-anatomie F11 wurde vakuoes)
         const noseTip=reg('noseTip',s(0.055*GS.naseSpitze,matSkin,[1.2,1,1.2]));noseTip.position.set(0,nY,0.45);headGroup.add(noseTip);
         [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[1,0.6,1]));n2.position.set(sd*0.05*GS.naseFluegel,nY-0.035,0.42);headGroup.add(n2);});
-        const upperLip=s(0.12,matLips,[1.22,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,lipY+0.02,0.415-GS.lippeZurueck);headGroup.add(upperLip);upperLipRef=upperLip;
-        const lowerLip=s(0.14,matLips,[1.12,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,0.405-GS.lippeZurueck);headGroup.add(lowerLip);lowerLipRef=lowerLip;
+        const upperLip=s(0.12,matLips,[1.31,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,lipY+0.02,0.415-GS.lippeZurueck);headGroup.add(upperLip);upperLipRef=upperLip;
+        const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,0.405-GS.lippeZurueck);headGroup.add(lowerLip);lowerLipRef=lowerLip;
         const philtrum=s(0.03,matShadow,[0.5,1.0,0.8]);philtrum.position.set(0,lipY+0.08,0.41-GS.lippeZurueck);headGroup.add(philtrum);
-        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.095,lipY-0.01,0.39-GS.lippeZurueck);headGroup.add(mc);});
+        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.15,lipY-0.01,0.39-GS.lippeZurueck);headGroup.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
         [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);e.position.set(sd*(kalSeite(eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03)+MENSCH_GESTALT.ohr.ab),eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03);e.scale.setScalar(MENSCH_GESTALT.ohr.mass);e.rotation.y=sd*-0.45;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
         [-1,1].forEach(sd=>{const g=F.gruppe();for(let i=0;i<5;i++){const b=c(0.012,0.012,0.07,matHair);b.position.set((i-2)*0.032,-Math.abs(i-2)*0.008,0);b.rotation.z=sd*0.2;g.add(b);}g.position.set(sd*aD/2,bY+0.03,0.35);g.rotation.z=sd*-0.1;headGroup.add(g);if(sd<0)browL=g;else browR=g;});
         torsoG.add(headGroup);
