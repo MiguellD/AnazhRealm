@@ -1,12 +1,12 @@
 {
     "{\"seed\":7,\"nH\":12}": {
-        "sha256": "c1da4f53cfe9a6094d313bb33b0bebdc5dce3747dcb6b9ff1ec51189e793a4e3",
+        "sha256": "2a79be0219de8fca6bf8f09946c3aa57fef14fd52426ec1ba3c5e6ab741fd39b",
         "slots": 45,
         "name": "Lusi",
         "groesse": "dorf"
     },
     "{\"seed\":12345,\"nH\":6}": {
-        "sha256": "9ce13ae33743b2f82d3f3359c2c134e90384cca3dd7b30793104505488872376",
+        "sha256": "b210da31055599ff4a7b3d57099519c71a5b3304b648454fbb0bc31df176edb9",
         "slots": 14,
         "name": "Kolenwert",
         "groesse": "weiler"

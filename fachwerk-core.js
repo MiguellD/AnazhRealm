@@ -1355,7 +1355,7 @@
   function herd(){const g=grp(); if(ROUND||P.kuppel){chimney=null;return g;} if(modern){ chimney=null; return g; }
     if(P.land){   // DAS RAUCHHAUS (Szene „Dorf und Hof um 1320“): der Bau des Lands (`land`) hat keinen Schornstein — „der Rauch zog von der Kochstelle durch das ganze Haus und entwich über Öffnungen im Dach“, auf dem Land „bis zum Ende des 19. Jahrhunderts“ (Rauchhaus, Schornstein). Das Feuer brennt am Herd, der Rauch tritt am First aus (die Quelle `chimney` an der Öffnung, kein Stapel aus Stein)
       if(!P.flaechig){ const HK=herdKaesten(); beam(g,...HK.feuer,'stein'); addSolid(...HK.feuer); beam(g,hearthX+hearthNX*(hearthBD/2)-hearthNX*0.16,baseY+0.14,hearthZ,0.30,0.22,0.7,'feuer'); }
-      chimney=aabb(hearthX,ridgeY-0.15,hearthZ,0.3,0.3,0.3); return g; }   // KAMIN-GESETZ (Realität): Rücken an der Giebelwand · Feuerraum mit Wangen+Sturz · SIMS · verjüngter Rauchsammler · VERWAHRUNG am Dachdurchgang · Kopfplatte
+      chimney=Object.assign(aabb(hearthX,ridgeY-0.15,hearthZ,0.3,0.3,0.3),{loch:1}); return g; }   // die Öffnung ist Quelle des Rauchs, kein Körper (`loch`: `masseVon` trägt sie nicht als Kamin)   // KAMIN-GESETZ (Realität): Rücken an der Giebelwand · Feuerraum mit Wangen+Sturz · SIMS · verjüngter Rauchsammler · VERWAHRUNG am Dachdurchgang · Kopfplatte
     const hx=hearthX, hz=hearthZ, nx=hearthNX, bD=hearthBD, bW=hearthBW, bH=1.0, fO=hx+nx*(bD/2);
     if(!P.flaechig){   // FLÄCHEN-STUFE (Stufe 1): der Feuerraum schläft im Innern — es bleibt der Schornstein über Dach
     const HK=herdKaesten(); beam(g,...HK.feuer,'stein'); addSolid(...HK.feuer);
@@ -4461,8 +4461,11 @@
     // Leser der Massen (Welt, Labor-Dorf, LOD-Sonde, Vertrag) trägt ihn, ohne B.chimney zu kennen.
     function masseVon(st) {
         var m = ((st && st.H && st.H.masse) || []).slice();
+        // DAS RAUCHLOCH IST KEIN KAMIN (Szene „Dorf und Hof um 1320“): am Bau des Lands ist `chimney` die Öffnung am First (`herd`,
+        // Rauchhaus, `loch`) — die Quelle des Rauchs, kein Stein. Bis hier baute jede ferne Stufe aus ihr den Kasten des Kamins
+        // (0,3 m, Stoff stein), der neben dem First aus der Dachfläche ragte (Bild b196e9bb, das Gasthaus der Isba rechts).
         var hc = st && st.H && st.H.chimney;
-        if (hc && hc.min && hc.max) m.push({ art: "kamin", x0: hc.min[0], x1: hc.max[0], y0: hc.min[1], y1: hc.max[1], z0: hc.min[2], z1: hc.max[2] });
+        if (hc && hc.min && hc.max && !hc.loch) m.push({ art: "kamin", x0: hc.min[0], x1: hc.max[0], y0: hc.min[1], y1: hc.max[1], z0: hc.min[2], z1: hc.max[2] });
         if (!st || !st.topH) return m;
         var off = st.off || 0;
         var Y = ["y0", "y1", "eY", "rY", "egTop", "yB", "yT", "yLow", "yHigh", "yOut", "base", "springY", "spitze"];
@@ -9889,7 +9892,7 @@
         // Motiv ihres Gewerbes, Amts oder Kults (`HAUSZEICHEN_MOTIV`, je Gestalt EINE Rolle in der Folge von SCHILD_WORT; 1–19 in
         // der Höhe der Tafel, 20–38 neben der Tür unter der Traufe des niedrigen Hauses), gesetzt von `ortAusstattung` an der
         // Tür-Wand des ersten Baus seiner Rolle (+x zur Wand, die Wand in armM wie das Schild)
-        relief: { lab: "Hauszeichen · Rahmen, Grund, Motiv", gestalten: 38, siteTag: "wand", salz: 0x9d61, tritt: { typ: "kreis", r: 0.3 } },
+        relief: { lab: "Hauszeichen · Rahmen, Grund, Motiv", gestalten: 76, siteTag: "wand", salz: 0x9d61, tritt: { typ: "kreis", r: 0.3 } },
         // DAS MARKTKREUZ (ort-ausstattung, rein additiv): das Zeichen des Marktrechts auf dem Platz — drei Stufen, die Säule, das
         // Kapitell, das Kreuz in der Form seiner Epoche (Tatzen · Balken · Kugel), gesetzt von `ortAusstattung` neben der Gasse des Markts
         denkmal: { lab: "Marktkreuz · Stufen, Säule, Kreuz", gestalten: 3, siteTag: "platz", salz: 0xae83, tritt: { typ: "kasten", ex: 1.2, ez: 1.2 } },
@@ -11820,29 +11823,38 @@
     // Oberkante in der Flucht des Sturzes (`tiefM`: die Schwelle 0,55 m, die Tür 2,05 m) —, `d` vor der Wand, sein Rahmen `r`
     // breit und `vor` weiter vor, im Feld das Motiv seiner Rolle erhaben (`md`) im Punkt `px`.
     // Band: Rijksmuseum KOG-ALS-47 Gevelsteen 57,5 × 60 × 16,5 cm (der Stein sitzt im Mauerwerk, vor die Wand tritt sein Rahmen)
-    var HAUSZEICHEN_GESETZ = { breiteM: 0.6, hoeheM: 0.575, tiefeM: 0.04, rahmenM: 0.045, vorM: 0.02, motivM: 0.018, saumM: 0.03, tiefM: 2.025, faseM: 0.006 };
+    // DAS HAUSZEICHEN SEINER EPOCHE (Szene „Dorf und Hof um 1320“): der Stein im Mauerwerk, gefasst in Blau und Gold, kommt mit dem
+    // Gevelsteen — der älteste datierte steht 1558 in Amsterdam (Damrak; van Tussenbroek: die Erneuerung in Stein ab 1530). Davor
+    // trägt der Bau sein Zeichen in Holz: die Eichentafel mit geschnitztem Rahmen und erhabenem Motiv, ungefasst — dasselbe Maß,
+    // dasselbe Bild, der Stoff der Epoche (`steinAb`). Die Gestalt trägt sie: 1 … 2n der Stein, 2n + 1 … 4n das Holz.
+    // Bis hier hing am Spiel-Dorf von 1320 der blau gefasste Gevelsteen von 1558 an drei Bauten (Messname `hauszeichen epoche`).
+    var HAUSZEICHEN_GESETZ = { breiteM: 0.6, hoeheM: 0.575, tiefeM: 0.04, rahmenM: 0.045, vorM: 0.02, motivM: 0.018, saumM: 0.03, tiefM: 2.025, faseM: 0.006, steinAb: 1558 };
     function reliefMass(G, gestalt) {
         var H = HAUSZEICHEN_GESETZ,
             n = SCHILD_WORT.length,
-            k = ((((gestalt | 0) - 1) % (2 * n)) + 2 * n) % (2 * n),
+            k4 = ((((gestalt | 0) - 1) % (4 * n)) + 4 * n) % (4 * n),
+            k = k4 % (2 * n),
             bw = H.breiteM * G,
             bh = H.hoeheM * G;
-        return { rolle: SCHILD_WORT[k % n], motiv: HAUSZEICHEN_MOTIV[k % n], A: LICHT_GESETZ.wandlaterne.armM, bw: bw, bh: bh, d: H.tiefeM * G, r: H.rahmenM * G, vor: H.vorM * G, md: H.motivM * G, px: (Math.min(bw, bh) - 2 * (H.rahmenM + H.saumM) * G) / 9, y0: k < n ? SCHILD_GESETZ.tafelM : H.tiefM, nebenTuer: k >= n, aus: false };
+        return { rolle: SCHILD_WORT[k % n], motiv: HAUSZEICHEN_MOTIV[k % n], A: LICHT_GESETZ.wandlaterne.armM, bw: bw, bh: bh, d: H.tiefeM * G, r: H.rahmenM * G, vor: H.vorM * G, md: H.motivM * G, px: (Math.min(bw, bh) - 2 * (H.rahmenM + H.saumM) * G) / 9, y0: k < n ? SCHILD_GESETZ.tafelM : H.tiefM, nebenTuer: k >= n, stoff: k4 >= 2 * n ? "holz" : "stein", aus: false };
     }
     // DIE TEILE DES HAUSZEICHENS (EINE Form für Bau, Hülle und Wurf): der Rahmen aus hellem Sandstein (nah vier gefaste Leisten,
     // mittel EIN Stein), das Feld gefasst in Blau, das Motiv vergoldet (nah erhaben, mittel EINE Fläche je Rechteck) — EIN Stoff
-    // (stein), EIN Draw. Wer vor der Wand steht, sieht das Bild nach +z (die Folge der Lettern).
+    // (stein), EIN Draw. Wer vor der Wand steht, sieht das Bild nach +z (die Folge der Lettern). Die Tafel vor `steinAb` ist Eiche
+    // (`m.stoff` holz): Rahmen und Motiv im Ton des Holzes im Wetter, das Feld zurückgeschnitten im Schatten — EIN Stoff (holz).
+    var HAUSZEICHEN_TON = { stein: [[0.3, 0.27, 0.22], [0.05, 0.07, 0.13], [0.36, 0.26, 0.08]], holz: [[0.2, 0.14, 0.085], [0.11, 0.075, 0.045], [0.24, 0.17, 0.1]] };
     function reliefTeile(m, fein, kol) {
         var T = [],
             A = m.A,
+            st = m.stoff,
             fa = fein ? HAUSZEICHEN_GESETZ.faseM : 0,
-            rahmen = ausAuf([0.3, 0.27, 0.22], "stein", kol),
-            feld = ausAuf([0.05, 0.07, 0.13], "stein", kol),
-            gold = ausAuf([0.36, 0.26, 0.08], "stein", kol),
+            rahmen = ausAuf(HAUSZEICHEN_TON[st][0], st, kol),
+            feld = ausAuf(HAUSZEICHEN_TON[st][1], st, kol),
+            gold = ausAuf(HAUSZEICHEN_TON[st][2], st, kol),
             ym = m.y0 + m.bh / 2,
             xF = A - m.d;
         var dazu = function (geo, ton) {
-            T.push({ geo: geo, rolle: "stein", ton: ton });
+            T.push({ geo: geo, rolle: st, ton: ton });
         };
         if (fein) {
             var t = m.d + m.vor,
@@ -11890,7 +11902,7 @@
     }
     function reliefHuelle(wahl, p, dazu, F) {
         var m = reliefMass(p.groesse, wahl.gestalt);
-        dazu(huelleTeil("box", m.A - m.d - m.vor, m.A, m.y0, m.y0 + m.bh, -m.bw / 2, m.bw / 2, F("stein")));
+        dazu(huelleTeil("box", m.A - m.d - m.vor, m.A, m.y0, m.y0 + m.bh, -m.bw / 2, m.bw / 2, F(m.stoff)));
     }
     // DAS MARKTKREUZ (Ursprung der Grund in der Mitte, y nach oben, die Arme längs x): drei Stufen im Quadrat (die unterste 0,15 m
     // im Grund), die Säule aus Granit (nah achtkantig), das Kapitell, das Kreuz — je Gestalt seine Epoche: 1 das Tatzenkreuz der
@@ -11987,7 +11999,7 @@
         ORT_STUECK_HUELLE = { schild: schildHuelle, markstein: marksteinHuelle, relief: reliefHuelle, denkmal: denkmalHuelle },
         ORT_STUECK_FARBE = {
             relief: function (pick) {
-                return { stein: pick([0xb4ab9a, 0xa89f8e]) }; // der Grund des Bake: die Töne des Rahmens, des Felds und des Golds sind Ziele
+                return { stein: pick([0xb4ab9a, 0xa89f8e]), holz: pick([0x6e5a44, 0x765f48]) }; // der Grund des Bake: die Töne des Rahmens, des Felds und des Golds sind Ziele
             },
             denkmal: function (pick) {
                 return { stein: pick([0xa8987e, 0x9c9282]) }; // Sandstein (die Säule ihr Ziel im Granit)
@@ -14716,6 +14728,7 @@
             q = pl[i];
             rolle = B && B.p && B.p.rolle;
             var gr = SCHILD_WORT.indexOf(rolle) + 1;
+            if (gr && jahr < HAUSZEICHEN_GESETZ.steinAb) gr += 2 * SCHILD_WORT.length; // die Tafel der Epoche (`steinAb`): vor dem Gevelsteen Holz
             if (!gr || gezeigt[rolle] || !q || slotVon[i] === undefined || !B.dims || !B.dims.tuer || !B.masse) continue;
             var mr = reliefMass(1, gr),
                 tr = B.dims.tuer,

@@ -123,6 +123,21 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   `mess schlot` (Browser, Pose wie die Werkbank) belegt: alle 18 Wohn- und Hofbauten im 60-m-Kreis tragen `land` (die Kirche nicht), der
   Herd baut dort keinen Stein über Dach — der Kasten ist die Gaube.
 - **Bild** df10d507 (`bild:dorf@0.5`, nvidia pascal) **GRÜN**: Ziel frei in 50,6 m, Inhalt bauSatz 13,1 %.
+- **Bild** b196e9bb (`bild:dorf@0.5`, amd rdna-3) **GRÜN**: Ziel frei in 50,6 m, Inhalt bauSatz 13,0 %; die Gaube auf der Isba ist fort
+  (Vergleich df10d507 ↔ b196e9bb, derselbe Ausschnitt).
+- **Das Rauchloch ist kein Kamin** — `masseVon` (fachwerk-core.js): am Bau des Lands ist `chimney` die Öffnung am First (`herd`, `loch`),
+  die Quelle des Rauchs — sie wird keine Masse `kamin` mehr. Täter beim Namen (eigenes Auge im Bild b196e9bb, vergrößert): neben dem First
+  des Gasthauses rechts ein grauer Kasten 0,3 m — die ferne Stufe baute aus der Rauch-Quelle den Stein des Kamins (Hülle `kamin`,
+  Stoff stein), sein Wurf fiel aufs Dach. Messname `rauchloch`: Bau des Lands (russisch · alemannisch, 2 Geschosse) L2 **3 572 → 3 564**
+  und **5 348 → 5 340**, L3 **50 → 42** Dreiecke; L0 und L1 byte-gleich, der Rauch steigt an derselben Spitze.
+- **Das Hauszeichen seiner Epoche** — `reliefMass` / `reliefTeile` (fachwerk-core.js, `HAUSZEICHEN_GESETZ.steinAb` 1558): vor dem
+  ältesten datierten Gevelsteen (Amsterdam, Damrak, 1558) trägt der Bau sein Zeichen als Eichentafel — geschnitzter Rahmen, erhabenes
+  Motiv, ungefasst; dasselbe Maß, dasselbe Bild, der Stoff holz. Die Gestalt trägt die Epoche (1 … 38 Stein, 39 … 76 Holz). Messname
+  `hauszeichen epoche` (node, `mess zeichen2`): Spiel-Dorf **4 Stein → 4 Holz** · dorf7 4 → 4 · dorf7@1320 2 → 2 · 7/300 15 → 15 ·
+  3/600 13 → 13 · 11/120 16 → 16 · 11/40@1700 (Jahr 1539) 1 → 1 Holz; 5/80@1890 3 Stein bleiben. Die Zahl der Zeichen je Ort gleich —
+  der Richter `ort-zeichen` (f:relief) behält seine Tafel. Vertrag: 114 Fälle mehr (244 → 358, die Tafel in Eiche, keiner kippt; die
+  Ratsche v6a gehoben mit Grund), die alten 244 byte-gleich; der Siedlungs-Golden neu (der Plan unterscheidet sich NUR in der Gestalt
+  des Hauszeichens: zurückgerechnet byte-gleich c1da4f53 · 9ce13ae3).
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -141,13 +156,9 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
 - **Geschnitten aus dieser Liste:** `auto-dorf mast` (das Urteil `ortVerdikt` liest das Gesetz des Jahrs: vor der Öllaterne Soll 0 Masten,
   ein Mast dort ROT beim Namen — Selbst-Test 12b) · `golden laterne` (der Siedlungs-Golden neu eingefroren als Vertrags-Akt: der Plan-
   Unterschied ist NUR die Laternen-Liste und ein Schild, der 1,4 m rückt) · `vertrag laterne` (die Goldens des Asset-Vertrags v1 neu gemintet,
-  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben).
+  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben) · `hauszeichen epoche` (die Tafel in Eiche vor 1558, oben).
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
-- **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab
-  1530). Der Schnitt ab 1558 nähme ihn dem Spiel-Dorf (3 → 0) — und dem Richter `ort-zeichen` (Profiband, „dorf 7 300“, Akt 1290: `f:relief`
-  ≥ 0,0005). Der Richter-Text bleibt; der Weg ist das Hauszeichen der Epoche (geschnitztes Holz statt bemalter Stein) als eigene Gestalt.
-  Messname `hauszeichen epoche`.
 - **Die helle Lehm-Wand am Messort**: das Auto-Dorf der Zelle −4,−4 baut in der Kultur des Blockbaus — die drei Stoffe dort sind Holz dunkel
   (0x61452b), Stroh hell (0x6e6242); das helle Lehm-Gefach (0xcac0a4) trägt nur das Fachwerk. Messname `lehm messort`.
 
