@@ -188,8 +188,15 @@ class AnazhRealm_studio_bruecke {
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: id, grund }));
             return new Error(text);
         };
-        const ns = AnazhRealm.GESETZ_KERNE[id];
         const T = AnazhRealm.KERN_TAUSCH[id];
+        // EIN BUCH, DAS DIE SITZUNG NICHT TAUSCHT (`neuLaden`, sein Grund in der Tafel): der Tausch sagt es laut — die Sitzung lädt
+        // neu (der Rufer: die Werkbank), nie ein stiller Rückfall, nie ein halber Tausch
+        if (T && T.neuLaden) {
+            this.log("KERN-TAUSCH " + id + ": lädt neu — " + T.neuLaden, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund: T.neuLaden }));
+            return { kern: id, neuLaden: T.neuLaden, dateien: [], alt: [] };
+        }
+        const ns = AnazhRealm.GESETZ_KERNE[id];
         if (!ns || !T)
             throw bruch(
                 "nicht tauschbar — " +
@@ -238,6 +245,7 @@ class AnazhRealm_studio_bruecke {
             });
         const f = this._foundry;
         if (f && f.worker) this._studioFaedenTausch(f);
+        const faeden = await this._gesetzFaedenTausch(ns, urls, texte);
         const GM = AnazhRealm._gesetzStromMemo;
         if (GM) for (const k of [...GM.keys()]) if (k.startsWith(id + ":")) GM.delete(k);
         for (const k of T.memo) AnazhRealm[k] = null;
@@ -251,7 +259,37 @@ class AnazhRealm_studio_bruecke {
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu, ${T.produkte.map((p) => p.leser).join(" · ")}`,
             "INFO"
         );
-        return { kern: id, dateien: urls, alt: halter };
+        return { kern: id, dateien: urls, faeden, alt: halter };
+    }
+    // DIE FÄDEN DES GESETZES TRAGEN DAS NEUE BUCH (heiss-tausch-1, `kernTausch`): Voxel, Boden, die Neben-Fäden (Wald, Streu, Fern,
+    // Feld, Ort, Kamm), Planet und Gau entstehen aus EINEM Blob der Quelle, vorn die Tafel ihrer Datei-Adressen (`_fadenQuelle`) —
+    // bis hier behielt jeder stehende Faden das Buch, das er lud (der Voxel-Faden das alte Fachwerk für `wegZwischen`, den alten
+    // Körper für `tuchGitter`), und jeder später geborene las die alte Tafel. Jetzt: die Tafel der Geburt steht neu (die Quelle gab
+    // der Datei eine neue Adresse), und jeder lebende Faden lädt den neuen Text, wenn er das Buch trägt (voxel-worker `kern-neu`);
+    // was er erst später lädt, liest er von der neuen Adresse. → die Zahl der Fäden, die es hörten
+    async _gesetzFaedenTausch(ns, urls, texte) {
+        const S = this._quelleStand();
+        if (S.faden) {
+            S.faden = null;
+            await this._fadenQuelle();
+        }
+        const spaet = AnazhRealm.FADEN_QUELLE.spaet;
+        const datei = (u) => u.replace(/\?.*$/, "").replace(/^.*\//, "");
+        const faeden = new Set(
+            [
+                this.state.voxelWorker,
+                this._bodenFaden,
+                ...[...(this._nebenFaeden || new Map()).values()].map((n) => n && n.worker),
+                this._planetFadenStand && this._planetFadenStand.worker,
+                this._gauFadenStand && this._gauFadenStand.worker,
+            ].filter(Boolean)
+        );
+        for (let i = 0; i < urls.length; i++) {
+            const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
+            const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
+            for (const w of faeden) w.postMessage({ type: "kern-neu", ns, name, url });
+        }
+        return faeden.size;
     }
     // EIN SKRIPT AUS TEXT im Haupt-Faden (`kernTausch`): als Blob-Skript (die CSP der Seite trägt blob:, kein eval) — sein Wurf beim
     // Laden (Syntax, Laufzeit) kommt als Fehler-Ereignis der Seite mit Datei, Zeile und Spalte; er bricht das Versprechen beim Namen

@@ -2302,6 +2302,33 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({ was: "die Körper der Bauten seiner Rezepte", leser: "_kernWerkeNeu" }),
         ]),
     }),
+    // DIE BÜCHER DES BODENS (`neuLaden`, ihr Grund beim Namen): was sie erzeugen, ist die Welt selbst — der Tausch sagt es laut, und
+    // die Sitzung lädt neu (die Werkbank `/tausch`); nie tauscht ein halbes Buch still. Jede Ableitung aus ihnen hieße jeden Chunk,
+    // jede Pflanze und jeden Ort neu: der Neubau ist das Neuladen (Radeon, dorf: die Zahl im Kopf heiss-tausch-1 5).
+    samen: Object.freeze({
+        neuLaden:
+            "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
+    }),
+    phyto: Object.freeze({
+        neuLaden:
+            "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu hießen die ganze Pflanzenwelt neu",
+    }),
+    gelaende: Object.freeze({
+        neuLaden:
+            "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
+    }),
+    planet: Object.freeze({
+        neuLaden: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
+    }),
+    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Stoffe, Klang, Leben, Menge), leitet bis hier
+    // kein Leser einzeln neu ab — sie laden laut neu, bis ihre Zeile `produkte` trägt
+    tetrapoda: Object.freeze({ neuLaden: "die Tiere tragen noch keinen Leser des Tauschs" }),
+    vehicle: Object.freeze({ neuLaden: "die Fahrzeuge tragen noch keinen Leser des Tauschs" }),
+    porta: Object.freeze({ neuLaden: "die Tore tragen noch keinen Leser des Tauschs" }),
+    schmiede: Object.freeze({ neuLaden: "die Stoffe und Klingen tragen noch keinen Leser des Tauschs" }),
+    klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
+    leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
+    menge: Object.freeze({ neuLaden: "der Zug der Menge trägt noch keinen Leser des Tauschs" }),
 });
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch

@@ -2960,15 +2960,41 @@ class AnazhRealm_vegetation_wiese {
         return !!(h && h.ready);
     }
 
+    // DER WALD HÄNGT AN SEINEN REZEPTEN, NICHT AM GANZEN BUCH (heiss-tausch-1): vom Buch liest der Wald seine Arten — die Rezepte,
+    // die ihre Art als Baum führt (KIND_POLICY `impostor`) oder in den Wald setzt (`_forestExtraSpecies`). Ein neues Buch, dessen
+    // Wald-Rezepte Zeile für Zeile die alten sind, trägt denselben Stand (`f.waldBuch`); bis hier plante jedes neue Buch den Wald
+    // neu (Radeon, dorf, Tausch von fachwerk-core.js mit einem neuen Dach: 1 895 Zellen).
+    _forestBuchStand() {
+        const f = this._foundry;
+        const book = f ? f.recipes || null : null;
+        if (!book) return null;
+        if (f.waldBuchVon === book) return f.waldBuch;
+        const wald = {};
+        for (const id of Object.keys(book).sort()) {
+            const rec = book[id];
+            const pol = rec && AnazhRealm.KIND_POLICY[rec.kind];
+            if (!pol) continue;
+            if (
+                pol.impostor === true ||
+                (pol.prefix && this._placeDispatch(this._placePolicyFor(rec, pol), { id }) === "forest")
+            )
+                wald[id] = rec;
+        }
+        const text = JSON.stringify(wald);
+        if (!f.waldBuch || f.waldBuch.text !== text) f.waldBuch = { text };
+        f.waldBuchVon = book;
+        return f.waldBuch;
+    }
+
     // DER STAND DES WALD-GESETZES (K20): die Darts sind eine Funktion von Welt-Same, Arten-Satz (die Arten des Buchs,
-    // `_forestExtraSpecies`) und Hydrosphäre. Ein neuer Same, ein neues Buch, eine neue Hydrosphäre (der Welt-Regen) oder neue
+    // `_forestExtraSpecies`) und Hydrosphäre. Ein neuer Same, neue Wald-Rezepte des Buchs (`_forestBuchStand`), eine neue Hydrosphäre (der Welt-Regen) oder neue
     // Arten (`_foundryAutoRegisterSpecies` leert das Gedächtnis) legen ein neues Dart-Gedächtnis an — seine Nummer IST der
     // Stand. Wer eine Antwort des Walds merkt (die Gestalt des Orts `_foundryGestaltFor`, die Streu-Gestalt
     // `_scatterFoundrySeed`), merkt sie an diesem Stand, nie an der Reihenfolge: der Zweit-Boot fragte den gesetzten Baum,
     // bevor die Wasser-Wahrheit seines Orts stand, und seine Gestalt blieb die eines anderen Walds (A1-Eiche bei −740/−1190:
     // Gestalt 1 statt 2; gate:fernwald E).
     _forestDartStand(seedInt) {
-        const buch = this._foundry ? this._foundry.recipes || null : null;
+        const buch = this._forestBuchStand();
         const hydro = this.state.hydrosphere || null;
         if (
             !this._forestDartMemo ||
