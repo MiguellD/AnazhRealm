@@ -538,4 +538,12 @@ Geschnitten: ein Satz, der sein Ding der Szene selbst trägt, ist ein Bündel de
 ohne eigenes Ding; Schein 13 pflanzt jetzt Knoten, Satz und Bündel und verlangt genau `(_knotenSchein, _satzSchein)`. Die Linse des
 Beitritts behält Fehler und Welt-Zeilen ohne die Warnungen von TSL und zählt jede Neuladung von B.
 
+### 02.12. 07:20 — Ruf d717a28a in der Schlange; der Wurf der Masse nach der Neuladung
+
+Gemessen: der neunzehnte Ruf (d717a28a, Code-Check grün) steht seit 06:42 in der Schlange der GPU-Probe ohne Läufer. Gelesen am
+Wurf von 0b5a594d: `_lockstepCaptureFrame` (Zweig `gegenstelle-1-wip`, stamm/netz-p2p.js) wiegt jeden Schritt den eigenen Leib
+(`kg: this._leibMasse(m)`); nach der Neuladung stand B verbunden, bevor sein Avatar eine gemessene Gestalt trug (`userData._leibV`
+schreibt nur der Rig-Bau, stamm/koerper-fahrt.js; der Not-Körper ohne Rig trägt keine) — die Pflicht brach laut, wie sie soll. Er
+entsteht nur hinter einem gebrochenen Tausch; offen beim Namen, bis ein Ruf ihn ohne Neuladung zeigt.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
