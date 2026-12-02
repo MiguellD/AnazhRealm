@@ -1,5 +1,7 @@
 # Briefkasten haus-gang-1
 
+## 02.12. 05:34 — GPU-PROBE 2990d6ed auf gtx1050-desktop: GRÜN in 1339 s (gate:pruefbuehne-licht GRÜN 89 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 471 s auf gtx1050-desktop · gate:studio-begehen GRÜN 490 s auf gtx1050-desktop · gate:webgl-probe GRÜN 107 s auf gtx1050-desktop) → probe-post/haus-gang-1/2990d6ed.md
+
 ## 2.12. 05:32 — Automat: ROT an Kopf 1 (2990d6ed), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
