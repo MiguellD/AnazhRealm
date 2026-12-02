@@ -466,4 +466,15 @@ Offen beim Namen: „Selbsttest Sicht“ (die alte Saat) fällt im Null in 6 von
 nach dem Schnitt, der ihn nicht berührt): der Geist der Mutante springt nicht in jedem Fenster von 80 Proben. Er wackelt; er ist kein
 Würfel des Gesetzes, sondern der Linse, und fällt nach dem Bild.
 
+### 02.12. 04:15 — Ruf e23cb408: ohne Läufer; die Warte-Wand fiel an mir
+
+Gemessen: der Ruf e23cb408 wartete auf omen-gtx1060 25 min ohne Schloss und endete ohne Urteil (kein Log, Wanduhr ab Push 1 839 s);
+die Linse lief nicht. Der Code-Check von e23cb408 (und schon 0abc3843) fiel an der Warte-Wand: `bodenGleich` urteilte in einer eigenen
+Schleife an der Wanduhr (`Date.now() - t0 > frist`).
+
+Geschnitten: `bodenGleich` wartet jetzt am Ereignis auf der Seite von B (`waitForFunction`, Deckel 30 s, die Lesung legt ihr Δ in
+`__gsBodenAb`, der Deckel wirft es beim Namen); Feld und Gesetz der Wiese von A liest die Seite einmal. Null: GRÜN 140,5 s, der Boden
+gleicht nach 8 668 ms, Selbsttest Boden ROT beim Namen ✅, Selbsttest Sicht ✅; `diag-altlasten` grün. Der vierzehnte Ruf trägt die
+halbierende Linse auf das Gerät.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

@@ -723,25 +723,29 @@ async function bodenGleich(A, B, punkte, frist = BODEN_FRIST_MS) {
             return { gesetz: g ? g.length : null, zeichnet: k && !k.satzAlt ? k.bueschel.length : null, streu: ks && ks.items ? ks.items.length : null }; // prettier-ignore
         });
     };
+    // A steht: sein Feld und das Gesetz seiner Wiese einmal gelesen; B wartet am Ereignis (`waitForFunction`, das EINE Warten der
+    // Seite, Warte-Wand) — jede Lesung legt ihr Δ in `__gsBodenAb`, der Deckel nennt das letzte beim Namen
     const soll = await A.evaluate((P) => P.map((p) => window.anazhRealm._voxelSurfaceY(p.x, p.z)), punkte);
-    for (;;) {
-        const [wa, wb] = await Promise.all([A.evaluate(wiese, punkte), B.evaluate(wiese, punkte)]);
-        const ist = await B.evaluate((P) => {
-            // das gezeichnete Gitter: die Chunk-Meshes leben als Einträge von `state.voxelChunks` (ohne Eltern in der Szene)
-            const r = window.anazhRealm, ms = [...(r.state.voxelChunks || new Map()).values()].map((e) => e && e.mesh).filter((m) => m && m.visible); // prettier-ignore
-            ms.forEach((m) => m.updateMatrixWorld(true));
-            return P.map((p) => {
-                const h = ms.length ? new THREE.Raycaster(new THREE.Vector3(p.x, 1000, p.z), new THREE.Vector3(0, -1, 0)).intersectObjects(ms, false)[0] : null; // prettier-ignore
-                return { feld: r._voxelSurfaceY(p.x, p.z), gitter: h ? h.point.y : null };
-            });
-        }, punkte);
-        const ab = ist.map((x, i) => ({ feld: +(x.feld - soll[i]).toFixed(2), gitter: x.gitter === null ? null : +(x.gitter - soll[i]).toFixed(2), wiese: [wa[i].gesetz, wb[i].gesetz, wb[i].zeichnet], streu: [wa[i].streu, wb[i].streu] })); // prettier-ignore
+    const wa = await A.evaluate(wiese, punkte);
+    await B.evaluate((src) => (window.__gsWiese = (0, eval)(src)), "(" + wiese.toString() + ")");
+    const gleich = (P, soll, wa) => {
+        // das gezeichnete Gitter: die Chunk-Meshes leben als Einträge von `state.voxelChunks` (ohne Eltern in der Szene)
+        const r = window.anazhRealm, ms = [...(r.state.voxelChunks || new Map()).values()].map((e) => e && e.mesh).filter((m) => m && m.visible); // prettier-ignore
+        ms.forEach((m) => m.updateMatrixWorld(true));
+        const wb = window.__gsWiese(P);
+        const ab = P.map((p, i) => {
+            const h = ms.length ? new THREE.Raycaster(new THREE.Vector3(p.x, 1000, p.z), new THREE.Vector3(0, -1, 0)).intersectObjects(ms, false)[0] : null; // prettier-ignore
+            return { feld: +(r._voxelSurfaceY(p.x, p.z) - soll[i]).toFixed(2), gitter: h ? +(h.point.y - soll[i]).toFixed(2) : null, wiese: [wa[i].gesetz, wb[i].gesetz, wb[i].zeichnet], streu: [wa[i].streu, wb[i].streu] }; // prettier-ignore
+        });
+        window.__gsBodenAb = ab;
         const wieseGleich = (d) => d.wiese[0] !== null && d.wiese[0] === d.wiese[1] && (d.wiese[2] === null || d.wiese[2] === d.wiese[1]);
-        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && d.gitter !== null && Math.abs(d.gitter) <= 0.5 && wieseGleich(d))) return { ms: Date.now() - t0, ab }; // prettier-ignore
-        if (Date.now() - t0 > frist)
-            throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ, Wiese [Gesetz A, Gesetz B, B zeichnet] " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
-        await sleep(200);
-    }
+        return ab.every((d) => Math.abs(d.feld) <= 0.3 && d.gitter !== null && Math.abs(d.gitter) <= 0.5 && wieseGleich(d));
+    };
+    await B.waitForFunction(gleich, { timeout: frist, polling: 200 }, punkte, soll, wa).catch(async () => {
+        const ab = await B.evaluate(() => window.__gsBodenAb);
+        throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ, Wiese [Gesetz A, Gesetz B, B zeichnet] " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
+    });
+    return { ms: Date.now() - t0, ab: await B.evaluate(() => window.__gsBodenAb) };
 }
 
 // DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 14 m vor A auf
