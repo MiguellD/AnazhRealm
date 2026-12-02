@@ -3164,6 +3164,12 @@ class AnazhRealm_studio_bruecke {
         // einem temporär gebauten Async-Mesh (leer → nach 8 Versuchen ausgebrannt → für immer unsichtbar). „Lädt
         // noch" verbrennt weder Versuch noch Bake-Takt.
         const fPreset = this._archFoundryPreset(entry);
+        // DIE FERNE IST DIE KISTE DER KACHEL (stadt-core-1 K2, Gebot 7): trägt das Los des Hauses eine Kiste im Pool der Ferne
+        // (`state.stadtFerne`, `_stadtFerneBauen` aus fachwerk `kachelMassen` — eine Funktion der Adresse, kein Bau), ist sie seine
+        // Fernform: sie steht, solange das Haus kein eigenes Bild trägt (`_stadtMasseStand`). Bis hier holte der Welt-March daneben
+        // je Haus seine Hülle aus einem eigenen Bau (die Stufe 3, gestempelt je Los) — an stadt-gross ein Auftrag je Haus jenseits
+        // der Mesh-Zone, die Schlange wuchs mit der Stadt. Ein Dorf ohne Kachel-Kisten bleibt beim Fernkörper.
+        if (fPreset && this._stadtLosTraegt(entry)) return false;
         if (fPreset) return this._archFoundryZiegel(entry, fPreset, ovH);
         const key = `aarch:${entry.type}:${entry._lodVariantIndex || 0}${ovH}`;
         if (!(wm && wm.kapselCache.has(key)) && !this._weltBakeErlaubt(this._archZiegelD2(entry))) return false; // Fit-Takt

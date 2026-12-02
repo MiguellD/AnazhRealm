@@ -2096,11 +2096,20 @@ class AnazhRealm_siedlung_bewohner {
     // Stände um es (0,3–2,9 m, 28 während einer Zählung am Start-Dorf — die Station menge.bevoelkerung#1 verlor ihr Soll).
     // Die Ausnahme kam mit w3u-stadt-leben: der Fernkörper trug keine Hülle, die Metropole an stadt-voll (295 Häuser bis 409 m
     // vom Markt, 165 kalt) blieb ohne einen Bewohner.
+    // DER SCHIRM HOLT DIE HÜLLEN (stadt-core-1 K2, Gebot 7): gewartet wird nur auf die Häuser in der Mesh-Zone
+    // (`architectureCullingRadius` um den Spieler) — die Häuser, die der Schirm mit einer gezeigten Stufe braucht; jenseits trägt ein
+    // Haus seine Tür-Zeile, bis es naht (die Wache prüft die Stände, sobald die Hülle kommt). Bis hier wartete die Liste auf JEDES Haus
+    // des Plans: an stadt-gross bestellte sie die Stufe 3 von 766 Häusern einzeln (Median 13,8 s je Auftrag im Worker, 0,4 je s) —
+    // die Schlange der Foundry wuchs mit der Stadt (1 096 wartend nach 240 s), die Welt stand nie.
     _bewohnerHuellenDa(S) {
         const samen = S.hausSamen || (S.hausSamen = new Set(S.plan.slots.map((sl) => sl.seed >>> 0)));
         const offen = [];
+        const p = this.state.playerMesh ? this.state.playerMesh.position : null;
+        const R = this.state.architectureCullingRadius;
+        const imSchirm = (e) =>
+            !p || !(R > 0) || !e.position || (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 <= R * R;
         for (const e of this.state.architectures || [])
-            if (e && e.tuer && !e._hausHuelle && samen.has(e.seed >>> 0)) offen.push(e);
+            if (e && e.tuer && !e._hausHuelle && samen.has(e.seed >>> 0) && imSchirm(e)) offen.push(e);
         if (!offen.length) return true;
         const n = AnazhRealm.BEWOHNER.huellenJeTakt;
         const ab = (S.huellenAb = (S.huellenAb | 0) % offen.length);
