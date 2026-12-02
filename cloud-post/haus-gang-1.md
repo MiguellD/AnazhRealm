@@ -1,5 +1,11 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 07:59 — Automat: ROT an Kopf 2 (f3d1629f), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 143276657322. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+
 ## 02.12. 07:55 — GPU-PROBE f3d1629f auf unbekannt [self-hosted, gpu-probe]: ROT in 1440 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/haus-gang-1/f3d1629f.md
 
 ## 2.12. 07:51 — Automat: ROT an Kopf 2 (f3d1629f), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:webgl-... — keiner
