@@ -1672,12 +1672,12 @@ function scanAbsenzErbe(srcRoh, liste = METHODEN_OHNE) {
 // `_vorBelichtung().k | .kBild` im Teiler — auch über einen Namen dafür: eine Variable, das Vor-Belichtungs-Objekt, den
 // Parameter eines Glieds, das ein Rufer mit der Belichtung füllt), steht in `BELICHTUNG_TEILER` mit seinem Grund; jeder
 // weitere ist ROT. Gelesen am AST (acorn über `stammLib.glieder`, Lehre 6): Kommentare tragen keinen Knoten.
-// (Z1) DIE KLASSE HAT GENAU NEUN NAMEN (Entscheid des Koordinators, licht-eine-skala): die Vereinigung der Namen aller
+// (Z1) DIE KLASSE HAT GENAU ZEHN NAMEN (Entscheid des Koordinators, licht-eine-skala): die Vereinigung der Namen aller
 // Ruf-Stellen ist genau `ERSCHEINUNG_KLASSE`. KORREKTUR (die Daten-Leser): bis hier „genau acht" — das Namensschild eines
 // Mitspielers (netz-p2p `_p2pBuildNameLabel`, eine Canvas-Karte, Bildwert) trug seine Karte roh in die EINE Skala; es ist
-// der neunte Name, kein weiterer. (Z2) DER REST OHNE GESETZ ist genau EINER: das Tierauge (tetrapoda-core
+// der neunte Name. (stern-ring) Der zehnte: die Mond-Scheibe — ihr Datum ist die Leuchtdichte (`mondCd`), ihr BILD die Helligkeit im Maß des an die Scheibe angepassten Auges (CIE L*); die Belichtung der Nacht trug sie über die Schulter, Hochland und Mare standen gleich weiß. (Z2) DER REST OHNE GESETZ ist genau EINER: das Tierauge (tetrapoda-core
 // Seh-Klasse `auge`; physisch Rückstrahl, kein Strahler) — es läuft durch `_erscheinung`, ist aber kein Mitglied.
-const ERSCHEINUNG_KLASSE = ["Membran-Zielbild", "Filigran", "Saum", "Scheibe", "Rahmen-Glut", "Tor-Beschläge", "Kreatur-Aura", "Platzhalter eines Mitspielers", "Namensschild eines Mitspielers"];
+const ERSCHEINUNG_KLASSE = ["Membran-Zielbild", "Filigran", "Saum", "Scheibe", "Rahmen-Glut", "Tor-Beschläge", "Kreatur-Aura", "Platzhalter eines Mitspielers", "Namensschild eines Mitspielers", "Mond-Scheibe"];
 const ERSCHEINUNG_REST = ["Tierauge"];
 // je Ruf-Stelle: [Glied, gerufener Name, Zahl der Rufe, die Stelle, ihre Namen der Klasse, ihr Rest ohne Gesetz] — die Rufe
 // eines Glieds zählen über seine Stellen zusammen
@@ -1690,6 +1690,7 @@ const ERSCHEINUNG_MITGLIEDER = [
     ["_refreshCreatureTaskAura", "_erscheinungStoff", 1, "kreatur-verhalten.js — die Aura der Aufgabe einer Kreatur", ["Kreatur-Aura"], []],
     ["_refreshCreatureCarryingVisual", "_erscheinungStoff", 1, "kreatur-verhalten.js — die Aura der tragenden Kreatur", ["Kreatur-Aura"], []],
     ["_p2pBuildPlaceholderMesh", "_erscheinungStoff", 2, "netz-p2p.js — der Platzhalter eines Mitspielers (Leib, Kopf)", ["Platzhalter eines Mitspielers"], []],
+    ["_mondPhase", "_erscheinung", 1, "bild-himmel.js — die Mond-Scheibe im Maß des an sie angepassten Auges (CIE L*), das Kleinere aus ihr und L × k", ["Mond-Scheibe"], []],
     ["_p2pBuildNameLabel", "_erscheinungStoff", 1, "netz-p2p.js — das Namensschild eines Mitspielers (Canvas-Karte)", ["Namensschild eines Mitspielers"], []],
 ];
 const BELICHTUNG_TEILER = [
