@@ -1,5 +1,15 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 07:42 — Automat: ROT an Kopf 5 (d723a670), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143243998514. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 6 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 0.89 m neben, Fuß -2.01/-2.28, 0 Schritte geklettert, lauf 1 1.19 m neben, Fuß 3.82/3.10, 0 Schritte geklettert, fuß 2 0.66 m neben, Fuß 3.18/3.10, 0 Schritte geklettert, lauf 2 0.05 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, fuß attic-um 1.91 m neben, Fuß 3.18/NaN, 0 Schritte geklettert, fuß attic 2.06 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, lauf attic 0.80 m neben, Fuß 3.18/7.80, 0 Schritte geklett`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 02.12. 07:21 — GPU-PROBE d723a670 auf omen-gtx1060: GRÜN in 2981 s (gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 155 s auf omen-gtx1060 · gate:tag-achse:echt GRÜN 153 s auf omen-gtx1060 · bild:wiese@0.5 GRÜN 51 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/akte-rot-1/d723a670.md
 
 ## 2.12. 07:08 — Automat: ROT an Kopf 5 (d723a670), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
