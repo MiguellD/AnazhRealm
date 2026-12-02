@@ -3540,3 +3540,4 @@ omen-gtx-gtx-ff161c95-w161654-1-ff161c95 UNGEMESSEN 0 GRÜN / 0 ROT / 7 UNGEMESS
 2026-12-02 03:28 RUNDE 64 ALARM gtx: OMEN: 1 Messungen ungepusht seit 19:32 — offen 0/0, Station -, Kopf 6fe56b14; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-02 03:29 landung Runde 64 am 6fe56b14: misst 43 von 228 Stationen (vorn; 0 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-12-02 03:43 RUNDE 64 ALARM radeon: ohne Fortschritt seit 16 min (weicht, 0/43, Station -, Kopf 6fe56b14) — gesehen von radeon (radeon-dienst)
+2026-12-02 04:02 RUNDE 64 ALARM gtx: ohne Fortschritt seit 16 min (laeuft, 3/228, Station karte2.mensch.sport.kunst#1, Kopf 6fe56b14) — gesehen von radeon (radeon-dienst)
