@@ -557,7 +557,7 @@ async function menschBuehnen() {
             seed: sl.seed >>> 0,
             rolle: sl.rolle,
             kultur: sl.kultur,
-            soll: FC.leuteVon(sl.ov),
+            soll: globalThis.__stadtCore.leuteVon(sl.ov),
         }));
         const pz = plan.platz;
         const rand = amPlatz(S.ox, S.oz, pz);

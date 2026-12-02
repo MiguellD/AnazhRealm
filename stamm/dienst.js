@@ -2258,6 +2258,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     schmiede: "__schmiedeCore",
     vehicle: "__vehicleCore",
     porta: "__portaCore",
+    // stadt-core-1 — das Gesetz der Stadt (stadt-core.js): Rang der Orte, die Stadt als Netz von Kacheln, die Leute eines Hauses.
+    stadt: "__stadtCore",
     fachwerk: "__fachwerkCore",
     klang: "__klangCore",
     // ZWILLINGS-ABSCHIED (18.07.): das Terrain-Studio steht im Strom — die
@@ -2329,6 +2331,19 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
     leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
     menge: Object.freeze({ neuLaden: "der Zug der Menge trägt noch keinen Leser des Tauschs" }),
+    // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
+    // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
+    // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben
+    stadt: Object.freeze({
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)",
+                leser: "_bewohnerFortAlle",
+            }),
+        ]),
+    }),
 });
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch

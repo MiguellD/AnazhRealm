@@ -42,9 +42,11 @@ if (!QUELLE || !Array.isArray(QUELLE.kerne) || !QUELLE.spaet)
     throw new Error("voxel-worker: geboren ohne die Quelle des Wirts (`_fadenQuelle`)");
 importScripts(...QUELLE.kerne);
 // DAS FACHWERK SPÄT, mit dem Kern, den es beim Namen liest: sein Technik-Gesetz (TECHNIK) liest T_schmelz der Stoff-Zeile
-// (schmiede-core `STOFF_GESETZ`) — die Schmiede lädt vor ihm (welt-boot `KERN_LIEST` in Node)
+// (schmiede-core `STOFF_GESETZ`) — die Schmiede lädt vor ihm (welt-boot `KERN_LIEST` in Node); die Stadt (stadt-core `stadtKern()`:
+// Rang, Kacheln, die Leute eines Hauses) lädt vor ihm, sein Laden liest sie schon (stadt-core-1)
 function fachwerkLaden() {
     if (!self.__schmiedeCore) importScripts(QUELLE.spaet.schmiede);
+    if (!self.__stadtCore) importScripts(QUELLE.spaet.stadt);
     if (!self.__fachwerkCore) importScripts(QUELLE.spaet.fachwerk);
 }
 

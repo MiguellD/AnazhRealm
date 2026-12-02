@@ -1,0 +1,517 @@
+// AnazhRealm — stadt-core.js: DAS GESETZ DER STADT (stadt-core-1, 2.12.2026; Buch „Siedlung · Stadt · Bewohner-Menge“ der OMEN).
+//
+// Wo und wie groß die Orte der Welt stehen und wie viele Leute ein Haus trägt — als reine Funktionen der Saat und der Adresse:
+// das Siedlungs-Existenz-Gesetz `SIEDLUNG` (Raster, Seltenheit, Dorf-Größe; reist im Buch-Umschlag, Feld `siedlung`), das
+// Rang-Gesetz der Orte (Zipf: `rangSchluessel` · `rangWand` · `siedlungsGroesse` · `siedlungsZelle` · `siedlungsStaedte` ·
+// `rangWelt`), die Größen-Klassen (`GROESSE_N`, `GROESSE_WAND`), die Stadt über der Wand EINES Plans als Netz von Kacheln
+// (`STADT_FUNKTION` · `STADT_NETZ` · `kachelTore` · `kachelNetz` · `stadtRinge` · `STADT_FORM` · `stadtPlan` ·
+// `stadtFormAm` · `stadtTon*` · `stadtKachelZahl` · `viertelWort`) und die Leute eines Hauses (`LEUTE_GESETZ`, `leuteVon`).
+// Bis stadt-core-1 standen diese Zeilen im Haus-Buch (fachwerk-core.js 5745–6177, 13880–13901) — byte-treu umgezogen, kein
+// Verhalten geändert (der Beweis: 542 Prüfsummen über 60 Saaten vorher ↔ nachher gleich). Das Haus-Buch liest die Stadt je Ruf
+// beim Namen (fachwerk `stadtKern()`), die Stadt liest vom Haus-Buch nur, was ein Haus ist (`fachwerkKern()`: die Epochen, die
+// Nutzungen, die Dorf-Norm, den Plan der Mitte einer Kachel). Lädt VOR fachwerk-core.js (der Samen-Kern davor).
+(function (root) {
+    "use strict";
+
+    var VERSION = "1.0.0";
+    // DAS HAUS-BUCH beim Namen (je Ruf am globalen Namen, wie fachwerk den Samen-Kern liest): fehlt es, bricht der Ruf beim Namen
+    function fachwerkKern() {
+        var F = root.__fachwerkCore;
+        if (!F) throw new Error("stadt-core: das Haus-Buch fehlt (fachwerk-core.js)");
+        return F;
+    }
+
+    // ── SPIEGEL-ZENSUS 17.07. — DAS SIEDLUNGS-EXISTENZ-GESETZ (rein additive
+    // DATEN-Zeile): WO/WIEVIEL Doerfer die Welt traegt ist Siedlungs-Wissen
+    // (Praezedenzfall: die Wald-Dichte lebt in phyto-core forestStandDensity).
+    // cellM = Welt-Zellen-Raster (m) · rarity = 1 von N Zellen traegt ein Dorf
+    // (~7 Doerfer/km² effektiv) · nHMin/nHSpan = Dorf-Groesse nHMin..nHMin+
+    // nHSpan-1 Haeuser (deterministisch aus dem Zell-Hash). Die Klippen-Wand je
+    // Haus-Slot fiel mit dem Erdbau des Orts (K10, ortPlan), die Site-Wand slopeMax
+    // 0,35 mit dem Hang: die Steil-Wand ist die Boeschung des Erdbaus (gelaende-core
+    // ERDBAU.boeschung, siedlung.K3). Reist im Buch-Umschlag (get-book, Feld `siedlung`); der Wirt
+    // liest memoisiert + fail-soft byte-gleich (_siedlungGesetz). Seine
+    // Streaming-Regler (nearM/perTick/spawnClearM/siteProbeR/startRadiusM)
+    // bleiben ehrlich Wirts-Infrastruktur (AUTO_SETTLEMENT). ──
+    const SIEDLUNG = { cellM: 256, rarity: 2, nHMin: 8, nHSpan: 10 };
+    // ── DAS RANG-GESETZ (siedlung.K2, additiv): die Größen der Welt folgen dem Rang (Zipf, Exponent 1). Je Stufe L ein Raster
+    // aus `zellen` × `zellen` Welt-Zellen; sein Sieger (die Dorf-Zelle mit dem höchsten Rang-Schlüssel) trägt die Stadt der
+    // Stufe — der Sieger des groben Rasters siegt auch in seinem feinen, er steigt auf. Die Größe der Stufe ist Pareto(α = 1)
+    // ab nH bis dorthin, wo die nächste beginnt (`stufeBis`); die oberste trägt den OFFENEN Schwanz bis zur Wand des DORF
+    // (`GROESSE_WAND`): mit der Rasterseite × 2 je Stufe (Dichte / 4) gilt N(≥ s) ∝ 1/s über alle Stufen bis zur Wand
+    // (`siedlungsGroesse`, gate:settlement Z3 ZIPF). Bis 27.10. endete auch die oberste bei 4·nH — N(≥ s) fiel vor 384 auf 0,
+    // ζ 1,337 über 8 × 32 × 32 km.
+    // Das Dorf (Stufe 0) bleibt nHMin … nHMin+nHSpan−1, byte-gleich. Ein Ort steht nur, wo kein höherer, der steht, in
+    // Reichweite liegt (`reichM`: kern + jeWurzel·√nH m um den Anker — der Rang verdrängt, `siedlungsZelle`); bis K2 würfelte
+    // jede Zelle 8–17 Häuser, die Welt trug nur Dörfer. Ohne Zahl nimmt eine Epoche die Größe ihrer Klasse (`GROESSE_N`,
+    // EPOCHEN.groesse → nZiel im DORF). ──
+    SIEDLUNG.rang = [
+        { zellen: 8, nH: 24 },
+        { zellen: 16, nH: 96 },
+    ];
+    SIEDLUNG.reichM = { kern: 30, jeWurzel: 22 };
+    // je Größen-Klasse des DORF die Häuserzahl, die eine Epoche ohne Zahl verlangt (jede liegt in ihrer Klasse, gate:settlement Z)
+    var GROESSE_N = { weiler: 6, dorf: 12, markt: 21, stadt: 36, grossstadt: 90, metropole: 220 };
+    // die Wand des Ziel-Gesetzes: so viele Häuser verlangt eine Stadt höchstens (DORF nZiel, die oberste Rang-Stufe)
+    var GROESSE_WAND = 500;
+
+// ════ (Grenze des Umzugs) ════
+
+    // der Rang-Schlüssel einer Zelle aus ihrem Hash (fmix32, eine Bijektion: zwei Hashes tragen nie denselben Schlüssel)
+    function rangSchluessel(h) {
+        var x = h >>> 0;
+        x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+        x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+        return (x ^ (x >>> 16)) >>> 0;
+    }
+    // DIE FASSUNG DER OBERSTEN STUFE (stadt-groesse-1, Karte 2 Klasse „Stadt-Größe“): ihr Schwanz endet nicht an der Wand des
+    // Plans (`GROESSE_WAND`) — eine Stadt darüber ist ein Netz von Kacheln (`viertelWort`, die Kosten je Kachel am Schirm, nie an
+    // ihrer Zahl) und steht bis dorthin, wo ihre Ringe (`stadtRinge`) die Seite des obersten Rasters erreichen: so liegt jede ihrer
+    // Kacheln in den 3 × 3 Blöcken um den Block ihrer Mitte (`siedlungsStaedte`). Bis hier stand jede Stadt der Welt an der Wand
+    // (Rang-Gesetz in node, 64 × 64 km je Saat: 36–57 Städte AN ihr, keine darüber) — 10³ … 10⁴ Häuser trug nur ein Wort.
+    var RANG_WAND = {};
+    function rangWand(S) {
+        var n = S.rang[S.rang.length - 1].zellen;
+        if (RANG_WAND[n]) return RANG_WAND[n];
+        var lo = GROESSE_WAND,
+            hi = 2 * GROESSE_WAND;
+        while (stadtRinge(hi) < n) (lo = hi), (hi *= 2);
+        while (hi - lo > 1) {
+            var m = (lo + hi) >> 1;
+            if (stadtRinge(m) < n) lo = m;
+            else hi = m;
+        }
+        return (RANG_WAND[n] = lo);
+    }
+    // DIE EINE GRÖSSE einer Siedlung aus ihrem Zell-Hash h und ihrer Stufe (die Auto-Zelle, das Start-Dorf, der Akt ohne Zahl)
+    function siedlungsGroesse(S, h, stufe) {
+        var L = stufe | 0;
+        if (L <= 0) return S.nHMin + ((h >>> 24) % S.nHSpan);
+        var u = (rangSchluessel((h ^ 0x9e3779b9) >>> 0) >>> 8) / 16777216;
+        var a = S.rang[L - 1].nH;
+        var k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1; // die oberste ist offen bis zur Fassung ihres Rasters
+        return Math.min(rangWand(S), Math.floor(a / (1 - k * u)));
+    }
+    // die größte Größe der Stufe L: wo die nächste beginnt, über der obersten die Fassung ihres Rasters
+    function stufeBis(S, L) {
+        return L < S.rang.length ? S.rang[L].nH : rangWand(S);
+    }
+    // die Reichweite eines Orts mit nH Häusern um seinen Anker (m)
+    function siedlungsReich(S, nH) {
+        return S.reichM.kern + S.reichM.jeWurzel * Math.sqrt(nH);
+    }
+    // DIE EPOCHEN-LEGENDE einer Siedlung aus ihrem Samen: jede dritte trägt eine Epoche der Tafel (DP.epoche fixiert Region und
+    // Zeit), die übrigen würfelt der Same (undefined). Bis siedlung.K2 rechnete sie der Wirt (`_siedlungEpoche`), byte-gleich.
+    function siedlungsEpoche(seed) {
+        var namen = Object.keys(fachwerkKern().EPOCHEN);
+        var h = (Math.imul(seed >>> 0 || 1, 2654435761) + 0x9e3779b9) >>> 0;
+        h = (h ^ (h >>> 16)) >>> 0;
+        if (h % 3 !== 0) return undefined;
+        return namen[(h >>> 4) % namen.length];
+    }
+    // DIE ZELLE DER WELT (siedlung.K2): `zellHash(cx, cz)` reicht der Wirt (FNV-1a über „<Welt-Same>:dorf:cx,cz"), der Kern
+    // entscheidet Existenz (1 von `rarity`), Anker (die Zell-Mitte ± ¼ Zelle aus den Bits >>>8 und >>>16), Stufe, Größe, Reichweite
+    // und die Verdrängung. `memo` (eine Map je Welt-Same) hält Orte, Sieger und Urteile. Rückgabe {seed, nH, stufe, x, z, reichM}
+    // oder null (kein Dorf, verdrängt).
+    function siedlungsZelle(S, cx, cz, zellHash, memo) {
+        var R = rangWelt(S, zellHash, memo);
+        var o = R.ort(cx, cz);
+        if (!o || !R.steht(o)) return null;
+        var nH = R.groesse(o);
+        return { seed: o.h || 1, nH: nH, stufe: R.stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+    }
+    // DIE STÄDTE ÜBER DER WAND um die Zelle (cx, cz) (stadt-groesse-1): die Sieger der obersten Stufe in den 3 × 3 Blöcken um
+    // ihren Block, die stehen und mehr Häuser tragen, als EIN Plan fasst (`STADT_FUNKTION.voll`) — [{cx, cz, seed, nH, x, z}];
+    // die Zelle des Siegers ist die Mitte (Kachel 0, 0) seiner Stadt, ihre Ringe reichen nie über die Nachbar-Blöcke
+    // (`rangWand`). `r` (1): so viele Blöcke um den eigenen fragt die Ferne (die Sicht reicht weiter als eine Kachel). Eine reine
+    // Funktion der Welt-Saat (`memo` teilt sich mit `siedlungsZelle`). Leser: der Wirt (`_rangStaedte`).
+    function siedlungsStaedte(S, cx, cz, zellHash, memo, r) {
+        var R = rangWelt(S, zellHash, memo),
+            L = S.rang.length,
+            n = S.rang[L - 1].zellen,
+            bx0 = Math.floor(cx / n),
+            bz0 = Math.floor(cz / n),
+            b = Math.max(1, r | 0),
+            aus = [];
+        for (var bx = bx0 - b; bx <= bx0 + b; bx++)
+            for (var bz = bz0 - b; bz <= bz0 + b; bz++) {
+                var o = R.sieger(L, bx, bz);
+                if (!o || R.stufeVon(o) !== L || !R.steht(o)) continue;
+                var nH = R.groesse(o);
+                if (nH > STADT_FUNKTION.voll) aus.push({ cx: o.cx, cz: o.cz, seed: o.h || 1, nH: nH, x: o.x, z: o.z });
+            }
+        return aus;
+    }
+    // DIE RANG-WELT EINER SAAT: Ort, Sieger je Block und Stufe, Stufe, Größe und Stand eines Orts (die Verdrängung) — die
+    // Fragen von `siedlungsZelle` und `siedlungsStaedte` an EIN Gedächtnis `memo` (die Schlüssel o/s/t/l wie bisher)
+    function rangWelt(S, zellHash, memo) {
+        var M = memo || new Map();
+        // DER ORT EINER ZELLE OHNE GEDÄCHTNIS (stadt-groesse-2): die Suche der Sieger liest je Block n² Zellen — über der Wand der
+        // obersten Stufe reicht die Frage `steht` so weit, dass Tausende ferne Orte je gefragter Zelle im Gedächtnis standen (an der
+        // Mess-Wiese 17 383 statt 1 104 Einträge), der Gang des Registers räumte sie und kam nie zu den Gedächtnissen davor
+        // (gate:takt T16). Gemerkt wird nur der gefragte Ort (`ort`); der Sieger gleicht ihm über seine Zelle (`gleich`)
+        var gleich = function (a, b) {
+            return a === b || (!!a && !!b && a.cx === b.cx && a.cz === b.cz);
+        };
+        var roh = function (x, z) {
+            var k = "o" + x + "," + z;
+            if (M.has(k)) return M.get(k);
+            var h = zellHash(x, z) >>> 0;
+            var o = null;
+            if (h % S.rarity === 0) {
+                var jx = (((h >>> 8) & 0xff) / 255 - 0.5) * S.cellM * 0.5;
+                var jz = (((h >>> 16) & 0xff) / 255 - 0.5) * S.cellM * 0.5;
+                o = { cx: x, cz: z, h: h, rang: rangSchluessel(h), x: (x + 0.5) * S.cellM + jx, z: (z + 0.5) * S.cellM + jz };
+            }
+            return o;
+        };
+        var ort = function (x, z) {
+            var k = "o" + x + "," + z;
+            if (M.has(k)) return M.get(k);
+            var o = roh(x, z);
+            M.set(k, o);
+            return o;
+        };
+        var sieger = function (L, bx, bz) {
+            var k = "s" + L + ":" + bx + "," + bz;
+            if (M.has(k)) return M.get(k);
+            var n = S.rang[L - 1].zellen;
+            var best = null;
+            for (var i = 0; i < n; i++)
+                for (var j = 0; j < n; j++) {
+                    var o = roh(bx * n + i, bz * n + j);
+                    if (o && (!best || o.rang > best.rang)) best = o;
+                }
+            M.set(k, best);
+            return best;
+        };
+        var stufeVon = function (o) {
+            var k = "t" + o.cx + "," + o.cz;
+            if (M.has(k)) return M.get(k);
+            var st = 0;
+            for (var L = S.rang.length; L >= 1 && !st; L--) {
+                var n = S.rang[L - 1].zellen;
+                if (gleich(sieger(L, Math.floor(o.cx / n), Math.floor(o.cz / n)), o)) st = L;
+            }
+            M.set(k, st);
+            return st;
+        };
+        var groesse = function (o) {
+            return siedlungsGroesse(S, o.h, stufeVon(o));
+        };
+        var hoeher = function (w, o) {
+            var a = stufeVon(w);
+            var b = stufeVon(o);
+            return a > b || (a === b && w.rang > o.rang);
+        };
+        // der Ort steht, wenn kein höherer, der steht, in Reichweite liegt (der Rang steigt in jeder Frage: die Kette endet)
+        var steht = function (o) {
+            var k = "l" + o.cx + "," + o.cz;
+            if (M.has(k)) return M.get(k);
+            var so = stufeVon(o);
+            var ro = siedlungsReich(S, groesse(o));
+            var ja = true;
+            for (var L = S.rang.length; L >= Math.max(1, so) && ja; L--) {
+                var n = S.rang[L - 1].zellen;
+                var B = n * S.cellM;
+                var D = ro + siedlungsReich(S, stufeBis(S, L));
+                for (var bx = Math.floor((o.x - D) / B); bx <= Math.floor((o.x + D) / B) && ja; bx++)
+                    for (var bz = Math.floor((o.z - D) / B); bz <= Math.floor((o.z + D) / B) && ja; bz++) {
+                        var w = sieger(L, bx, bz);
+                        if (!w || gleich(w, o) || stufeVon(w) !== L || !hoeher(w, o)) continue;
+                        if (Math.hypot(w.x - o.x, w.z - o.z) < ro + siedlungsReich(S, groesse(w)) && steht(w)) ja = false;
+                    }
+            }
+            M.set(k, ja);
+            return ja;
+        };
+        return { ort: ort, sieger: sieger, stufeVon: stufeVon, groesse: groesse, steht: steht };
+    }
+    // ── DIE STADT IST EIN NETZ VON KACHELN (w28-stadt-funktion · w28-stadt-netz): ein Wort bis zur Wand `voll` gründet EINEN Plan
+    // wie bisher — ein Dorf ist ein Dorf. Eine Stadt über der Wand ist ein Gewebe aus KACHELN im Raster der Welt-Zellen
+    // (`SIEDLUNG.cellM`): die Kachel füllt ihre Zelle ganz (kein Radius, kein Kreis), ihre Straßen verlassen sie durch TORE an den
+    // Kanten, und die Tore einer Kante kommen aus dem Samen der KANTE (`kachelTore`: Same der Stadt, Achse, Kanten-Id) — beide
+    // Nachbarn lesen dieselbe Funktion, keiner kennt den anderen (wie die Naht der Gelände-Chunks): die Straßen treffen sich an
+    // jeder Kante von selbst. ZWEI STUFEN EINES PLANS: Stufe 1 (`kachelNetz`: Tore, Straßen, Kreuzungen, Blöcke — unter 1 ms,
+    // byte-stabil; die Stadt in der Ferne liest dieselbe Stufe) und Stufe 2 (Lose und Häuser auf diesem Netz: `exportSettlement`
+    // mit `dp.kachel`, `dorfLayout` liest das Netz statt des gewachsenen `strassengraph`). Welche Kachel zur Stadt gehört und wie
+    // viele Häuser sie verlangt, sagt `viertelWort`: Ringe um die Mitte, Ring ρ trägt 8ρ Kacheln, von innen voll (`jeKachel`: so
+    // viele trägt das Netz einer Kachel), der letzte Ring füllt seine Plätze der Reihe nach (die Kanten vor den Ecken) und gibt
+    // dem letzten den Rest — die Summe aller Kacheln ist die Zahl des Worts (ein Rest unter `rest` Häusern trägt keine).
+    // Zustandslos: die Frage nach einer Kachel kostet gleich viel in einer Stadt von 10³ wie von 10⁶ Häusern. Jede Kachel erbt
+    // Region, Jahr und Spanne der Mitte (`erbe`, DORF liest sie). Bis w28-stadt-funktion klemmte der Kern jedes Wort still an
+    // die Wand („dorf 7 1000" stand mit 490 Losen); bis w28-stadt-netz war die Stadt über der Wand ein runder Kern von 500 und
+    // runde Viertel in 1024 m — im Bild ein ummauertes Dorf und Dörfer auf der Wiese (am echten Grund 357 Lose von 490 auf
+    // r 435 m: 6 Häuser je Hektar; die Kachel trägt dort 193–194 auf 6,5 ha: 30 je Hektar, Spike 15.11.).
+    var STADT_FUNKTION = { voll: GROESSE_WAND, schritt: 1, rest: 8 };
+    var STADT_NETZ = { tore: 5, spiel: 0.4, jeKachel: 190, torLueckeM: 3.5, mauerInnenM: 2.4, turmJeM: 42 };
+    // der Hash des Netzes: jede Zahl mischt den Stand (fmix32) — (a, b) und (b, a) tragen verschiedene Werte
+    function netzHash() {
+        var h = 0x9e3779b9;
+        for (var q = 0; q < arguments.length; q++) h = rangSchluessel((h ^ (arguments[q] | 0)) >>> 0);
+        return h;
+    }
+    // DIE TORE EINER KANTE: der Schlüssel ist die KANTE — achse 1 die senkrechte bei x = kx · M (zwischen den Kacheln kx − 1 und
+    // kx der Reihe kz), achse 2 die waagrechte bei z = kz · M —, je Tor sein Ort längs der Kante (m ab ihrem Anfang), geschichtet
+    // mit Spiel. Beide Nachbarn der Kante fragen mit demselben Schlüssel.
+    function kachelTore(samen, achse, kx, kz, mass) {
+        var S = mass || STADT_NETZ, N = S.tore, M = SIEDLUNG.cellM, t = [];
+        for (var j = 0; j < N; j++) t.push(((j + (1 - S.spiel) / 2 + S.spiel * (netzHash(samen, achse, kx, kz, j) / 4294967296)) * M) / N);
+        return t;
+    }
+    // die Straße j einer Reihe (achse 1: Ost–West, die Reihe iz · achse 2: Nord–Süd, die Spalte ix) ist Hauptstraße über ALLE
+    // Kacheln ihrer Reihe: eine je Reihe und Spalte
+    function kachelHaupt(samen, achse, reihe, j, mass) {
+        return netzHash(samen, 7 + achse, reihe) % (mass || STADT_NETZ).tore === j;
+    }
+    // STUFE 1 — DAS NETZ DER KACHEL (ix, iz), lokal um ihre Mitte: die Straße Ost–West j läuft vom Tor j der West-Kante zum Tor j
+    // der Ost-Kante, Nord–Süd ebenso, je als glatte Kurve (an beiden Kanten senkrecht: die Straße läuft im Nachbarn in derselben
+    // Richtung weiter); ihre Kreuzungen sind die Knoten, die Maschen die Blöcke. Der Graph hat die Form des `strassengraph`
+    // ({nodes, edges[{a, b, pts[{x, z, th}], w, gen, len}], gates}); Knoten 0 ist die Kreuzung der beiden Hauptstraßen.
+    // prettier-ignore
+    function kachelNetz(samen, ix, iz, mass) {
+        const S=mass||STADT_NETZ, N=S.tore, M=SIEDLUNG.cellM, h=M/2, DS=3, glatt=t=>t*t*(3-2*t);
+        const zW=kachelTore(samen,1,ix,iz,S), zE=kachelTore(samen,1,ix+1,iz,S), xN=kachelTore(samen,2,ix,iz,S), xS=kachelTore(samen,2,ix,iz+1,S);
+        const Z=(j,x)=>zW[j]-h+(zE[j]-zW[j])*glatt((x+h)/M), X=(i,z)=>xN[i]-h+(xS[i]-xN[i])*glatt((z+h)/M);
+        const kr=[];
+        for(let j=0;j<N;j++){ kr.push([]); for(let i=0;i<N;i++){ let x=xN[i]-h, z=Z(j,x); for(let q=0;q<4;q++){ x=X(i,z); z=Z(j,x); } kr[j].push({x,z}); } }
+        let j0=N>>1, i0=N>>1; for(let q=0;q<N;q++){ if(kachelHaupt(samen,1,iz,q,S)) j0=q; if(kachelHaupt(samen,2,ix,q,S)) i0=q; }
+        const nodes=[kr[j0][i0]], id=new Map([[j0*N+i0,0]]), edges=[], gates=[];
+        const knoten=(j,i)=>{ const k=j*N+i; if(!id.has(k)){ id.set(k,nodes.length); nodes.push(kr[j][i]); } return id.get(k); };
+        const rand=p=>{ nodes.push(p); return nodes.length-1; };
+        const stueck=(a,b,A,B,f,gen)=>{ const n=Math.max(2,Math.round(Math.hypot(B.x-A.x,B.z-A.z)/DS)), pts=[];
+            for(let k=0;k<=n;k++) pts.push(f(k/n));
+            for(let k=0;k<=n;k++){ const p=pts[Math.min(n-1,k)], q=pts[Math.min(n-1,k)+1]; pts[k].th=Math.atan2(q.z-p.z,q.x-p.x); }
+            edges.push({a,b,pts,w:gen===0?fachwerkKern().DORF_NORM.strasseW:fachwerkKern().DORF_NORM.strasseW*0.78,gen,len:n*DS}); };
+        for(let j=0;j<N;j++){ const gen=kachelHaupt(samen,1,iz,j,S)?0:1, P=[{x:-h,z:zW[j]-h}].concat(kr[j],[{x:h,z:zE[j]-h}]), K=[rand(P[0])].concat(kr[j].map((_,i)=>knoten(j,i)),[rand(P[P.length-1])]);
+            for(let s=0;s+1<P.length;s++) stueck(K[s],K[s+1],P[s],P[s+1],t=>{ const x=P[s].x+(P[s+1].x-P[s].x)*t; return {x, z:Z(j,x)}; },gen);
+            gates.push({th:Math.PI},{th:0}); }
+        for(let i=0;i<N;i++){ const gen=kachelHaupt(samen,2,ix,i,S)?0:1, P=[{x:xN[i]-h,z:-h}].concat(kr.map(r=>r[i]),[{x:xS[i]-h,z:h}]), K=[rand(P[0])].concat(kr.map((_,j)=>knoten(j,i)),[rand(P[P.length-1])]);
+            for(let s=0;s+1<P.length;s++) stueck(K[s],K[s+1],P[s],P[s+1],t=>{ const z=P[s].z+(P[s+1].z-P[s].z)*t; return {x:X(i,z), z}; },gen);
+            gates.push({th:-Math.PI/2},{th:Math.PI/2}); }
+        const bloecke=[], ecke=(jj,ii)=>(jj>=0&&jj<N&&ii>=0&&ii<N)?kr[jj][ii]:{x:ii<0?-h:ii>=N?h:kr[Math.max(0,Math.min(N-1,jj))][ii].x, z:jj<0?-h:jj>=N?h:kr[jj][Math.max(0,Math.min(N-1,ii))].z};
+        for(let j=-1;j<N;j++) for(let i=-1;i<N;i++) bloecke.push([ecke(j,i),ecke(j,i+1),ecke(j+1,i+1),ecke(j+1,i)].map(p=>[Math.round(p.x*100)/100,Math.round(p.z*100)/100]));
+        return {nodes, edges, gates, bloecke, tore:{w:zW, o:zE, n:xN, s:xS}, m:M}; }
+    // die Ringe einer Stadt mit nH Häusern (0: sie ist EIN Plan — ein Dorf, oder eine Stadt aus einer Kachel): so weit reicht
+    // ihr Raster um die Mitte (der Radius ihres Profils, abgerundet — welche Kachel darin steht, sagt `stadtKachelZahl`)
+    function stadtRinge(nH) {
+        nH = Math.floor(Number(nH)) || 0;
+        if (!(nH > STADT_FUNKTION.voll)) return 0;
+        return Math.max(1, Math.floor(stadtRadius(stadtLambda(nH))));
+    }
+    // DIE FORM DER STADT (w28-stadt-netz, mensch.stadt.form): die Dichte fällt mit dem ABSTAND von der Mitte (Euklid, in
+    // Kacheln) — voll (`jeKachel`) bis `kern` · λ, dahinter e-fach je λ (Clark), bis sie `randTeil` der Kern-Dichte trägt: dort
+    // endet die Stadt (`stadtRadius`), ihr Umriss ist rund. λ folgt aus der Zahl des Worts (die Summe des Profils über die
+    // Kacheln im Radius ist die Zahl, `stadtLambda`). Je Kachel teilt ihr Gewicht — das Profil an ihrem Abstand mal dem Spiel
+    // ihres Samens (`spiel`) — die Zahl der Stadt: unter dem Deckel `jeKachel` (was darüber läge, fließt an die anderen), ganze
+    // Häuser nach den größten Resten, die Summe ist die Zahl des Worts; eine Kachel unter `kleinTeil` der vollen Zahl steht
+    // nicht (der Rand franst aus; `stadtPlan`). Die Höhe folgt demselben Profil: der Faktor der Geschosse (`erbe.hoch`, DORF
+    // liest ihn) trägt im Kern `hochKern` (in kleinen Städten weniger: λ / `hochAbLam`) und fällt steiler als die Dichte
+    // (Profil hoch `hochPot`: ein hoher Kern, ein weiter niedriger Rand) auf `hochRand`. Der GRUNDRISS wächst mit den
+    // Geschossen (DORF, die EINE Quelle beider Stufen und des Hauses im Nah-Ring): Breite und Tiefe tragen die Traufe /
+    // `schlank`, die Breite bis `breitMax` (das Raster der Plätze), die Tiefe bis `tiefMax` (der Block hinter der Straße);
+    // in Stufe 1 steht ein hohes Haus auf einem Platz, dessen Tiefe es trägt (Traufe / Tiefe ≤ `stab`, `kachelMassen`).
+    // Jedes Haus trägt den Ton seiner LAGE in der Stadt (`stadtTonAn`: Wand und Dach heller oder dunkler, wärmer oder kälter
+    // um höchstens `tonHub`, `stadtTon`; in `tonStufen` Stufen je Richtung — Nachbarn teilen ihre Palette). Die Mauer steht
+    // um den Kern: an der Kante einer Kachel ab `mauerTeil` der vollen Zahl zu einem
+    // Nachbarn darunter — die Vorstadt liegt vor der Mauer (`kachelRand`). Bis hier trug jede Kachel jeder Stadt `jeKachel`
+    // Häuser, der Umriss war das Quadrat der Ringe, jede Kachel stand in der Höhe und im Ton der Mitte (15 × 15, 42 750
+    // Häuser: im Bild aus 1 km ein Quadrat mit EINEM Dach-Ton).
+    var STADT_FORM = { randTeil: 0.1, kern: 0.6, spiel: 0.5, kleinTeil: 0.065, hochKern: 3.3, hochRand: 0.3, hochAbLam: 2, hochPot: 1.6, mauerTeil: 0.55, tonHub: 0.2, tonWeite: 3, tonStufen: 16, schlank: 1.5, stab: 2, breitMax: 7.5, tiefMax: 11 };
+    var stadtFormMemo = { lam: new Map(), plan: new Map() };
+    function stadtProfil(lam, r) {
+        return Math.min(1, Math.exp(STADT_FORM.kern - r / lam));
+    }
+    // der Radius der Stadt in Kacheln: dort trägt das Profil `randTeil`
+    function stadtRadius(lam) {
+        return lam * (STADT_FORM.kern + Math.log(1 / STADT_FORM.randTeil));
+    }
+    // λ der Stadt in Kacheln: die Summe des Profils über die Kacheln im Radius ist die Zahl (Bisektion, gemerkt je Zahl und
+    // `jeKachel`)
+    function stadtLambda(nH) {
+        var V = STADT_NETZ.jeKachel, key = nH + ":" + V, M = stadtFormMemo.lam;
+        if (M.has(key)) return M.get(key);
+        var lo = 0.05, hi = 4000;
+        for (var q = 0; q < 60; q++) {
+            var m = (lo + hi) / 2, R = stadtRadius(m), Rg = Math.floor(R), s = 0;
+            for (var i = -Rg; i <= Rg && s * V < nH; i++)
+                for (var k = -Rg; k <= Rg; k++) {
+                    var d = Math.hypot(i, k);
+                    if (d <= R) s += stadtProfil(m, d);
+                }
+            if (s * V < nH) lo = m;
+            else hi = m;
+        }
+        if (M.size > 256) M.clear();
+        M.set(key, hi);
+        return hi;
+    }
+    // DER PLAN DER STADT: { R, g } — je Kachel (i, k) des Rasters −R … R ihre Häuser (g[(k + R) · (2R + 1) + i + R]; 0: dort
+    // steht keine). Die Mitte trägt `jeKachel`, den Rest der Zahl teilen die Kacheln im Radius nach Gewicht. Gemerkt je Stadt
+    // (die Frage nach einer Kachel kostet den Plan einmal: 42 750 Häuser 2 ms).
+    // prettier-ignore
+    function stadtPlan(samen, nH) {
+        const V = STADT_NETZ.jeKachel, U = STADT_FUNKTION.rest, F = STADT_FORM, key = samen + ":" + nH + ":" + V + ":" + U, M = stadtFormMemo.plan;
+        if (M.has(key)) return M.get(key);
+        const lam = stadtLambda(nH), Rc = stadtRadius(lam), R = stadtRinge(nH), B = 2 * R + 1, g = new Int32Array(B * B), T = [], w = [], klein = Math.max(U, Math.round(F.kleinTeil * V));
+        g[R * B + R] = Math.min(nH, V);
+        for (let k = -R; k <= R; k++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, k); if ((!i && !k) || d > Rc) continue;
+            T.push((k + R) * B + i + R); w.push(stadtProfil(lam, d) * (1 - F.spiel / 2 + F.spiel * (netzHash(samen, 53, i, k) / 4294967296))); }
+        const C = nH - g[R * B + R], P = T.length, ord = Array.from(w.keys()).sort((a, b) => w[b] - w[a] || a - b);
+        // so viele Kacheln (die schwersten zuerst), dass die leichteste noch `klein` Häuser trägt — und alle zusammen die Zahl fassen
+        let m = 0, W = 0;
+        for (let q = 0; q < P; q++) { const W2 = W + w[ord[q]]; if (q && (C * w[ord[q]]) / W2 < klein) break; W = W2; m = q + 1; }
+        while (m < P && m * V < C) W += w[ord[m++]];
+        if (C > 0 && m) {
+            let frei = C, Wf = W, summe = 0; const fest = new Uint8Array(P), aus = new Int32Array(P), br = [];
+            for (let lauf = 0; lauf < m; lauf++) { let neu = false;
+                for (let q = 0; q < m; q++) { const s = ord[q]; if (!fest[s] && (frei * w[s]) / Wf > V) { aus[s] = V; fest[s] = 1; frei -= V; Wf -= w[s]; neu = true; } }
+                if (!neu) break; }
+            for (let q = 0; q < m; q++) { const s = ord[q]; if (fest[s]) { summe += V; continue; } const x = Wf > 0 ? (frei * w[s]) / Wf : 0; aus[s] = Math.floor(x); summe += aus[s]; br.push([x - aus[s], s]); }
+            br.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+            for (let q = 0, leer = 0; summe < C && br.length && leer < br.length; q = (q + 1) % br.length) { if (aus[br[q][1]] < V) { aus[br[q][1]]++; summe++; leer = 0; } else leer++; }
+            for (let s = 0; s < P; s++) g[T[s]] = aus[s];
+        }
+        const plan = { R, g };
+        if (M.size > 16) M.clear();
+        M.set(key, plan);
+        return plan;
+    }
+    // die Form an einer Kachel: { hoch } — der Faktor der Geschosse (der Ton hängt an der Lage des Hauses, `stadtTonAn`)
+    function stadtFormAm(samen, nH, i, k) {
+        var F = STADT_FORM, lam = stadtLambda(nH), mitte = 1 + (F.hochKern - 1) * Math.min(1, lam / F.hochAbLam), e3 = function (v) { return Math.round(v * 1000) / 1000; };
+        return { hoch: e3(F.hochRand + (mitte - F.hochRand) * Math.pow(stadtProfil(lam, Math.hypot(i, k)), F.hochPot)) };
+    }
+    // DER TON DER VIERTEL ALS FELD ÜBER DER STADT: an der Lage (u, v) in Kacheln (stetig; die Mitte der Kachel (i, k) ist (i, k))
+    // der Ton in −1 … 1 — ein Viertel reicht über `tonWeite` Kacheln, Nachbarn gehen ineinander über (Wert-Rauschen auf einem
+    // Gitter, das gegen die Kacheln versetzt liegt, linear gemischt); in der Kachel der Mitte ist das Feld 0 — sie trägt den Ton
+    // ihrer Kultur —, dahinter steigt es über anderthalb Kacheln auf sein Maß. Bis hier trug jede Kachel EINEN Ton: aus 260 m
+    // und aus 1 km las sich die Stadt als die Quadrate ihrer Kacheln.
+    function stadtTonFeld(samen, kanal, u, v) {
+        var q = STADT_FORM.tonWeite, x = (u + 0.37) / q, z = (v + 0.61) / q, x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0;
+        var h = function (a, b) { return (netzHash(samen, kanal, a, b) / 4294967296) * 2 - 1; };
+        var w = (h(x0, z0) * (1 - fx) + h(x0 + 1, z0) * fx) * (1 - fz) + (h(x0, z0 + 1) * (1 - fx) + h(x0 + 1, z0 + 1) * fx) * fz;
+        return Math.max(-1, Math.min(1, w * 1.5)) * Math.max(0, Math.min(1, (Math.hypot(u, v) - 0.75) / 1.5));
+    }
+    // DER TON AM ORT: für die Kachel (i, k) der Stadt `samen` (Kante `m`) die Frage (col, x, z) → die Palette `col` im Ton der
+    // Lage (x, z) (lokal um die Mitte der Kachel, m): das Feld beider Kanäle (Wand 61, Dach 67), gerundet auf `tonStufen` Stufen
+    // — gleiche Stufen derselben Palette sind EIN Objekt (gemerkt je Frage); ohne Ton die Palette selbst.
+    function stadtTonAn(samen, i, k, m) {
+        var Q = STADT_FORM.tonStufen, memo = new Map();
+        return function (col, x, z) {
+            if (!col) return col;
+            var u = i + x / m, v = k + z / m, a = Math.round(stadtTonFeld(samen, 61, u, v) * Q), b = Math.round(stadtTonFeld(samen, 67, u, v) * Q);
+            if (!a && !b) return col;
+            var M = memo.get(col), key = (a + Q) * (2 * Q + 1) + b + Q;
+            if (!M) memo.set(col, (M = new Map()));
+            if (!M.has(key)) M.set(key, stadtTon(col, [a / Q, b / Q]));
+            return M.get(key);
+        };
+    }
+    // DER TON EINES VIERTELS auf einer Palette (`col` einer Kultur, Hex sRGB) → eine neue Palette: die Rollen der Wand um
+    // ton[0], die des Dachs um ton[1] dunkler (bis 1,4 · `tonHub`) oder heller (bis 0,35 ·), dazu um die halbe Weite wärmer oder kälter (die Wand nach
+    // dem Dach-Wert, das Dach nach dem Wand-Wert: zwei Zahlen, vier Richtungen); Holz, Fenster und Ware bleiben
+    var STADT_TON_ROLLEN = { putz: 0, gefach: 0, backstein: 0, stamm: 0, glas: 0, ziegel: 1, ziegel2: 1, dachmod: 1 };
+    function stadtTon(col, ton) {
+        var H = STADT_FORM.tonHub, aus = {}, eng = function (v) { return Math.max(0, Math.min(255, Math.round(v))); };
+        for (var k in col) {
+            var hx = col[k], q = STADT_TON_ROLLEN[k];
+            if (q == null || typeof hx !== "number") { aus[k] = hx; continue; }
+            var t = ton[q], hell = 1 + H * t * (t < 0 ? 1.4 : 0.35), warm = (H / 2) * ton[1 - q]; // heller nur ein Viertel der Weite: eine helle Palette brennt sonst weiß aus
+            aus[k] = (eng(((hx >> 16) & 255) * hell * (1 + warm)) << 16) | (eng(((hx >> 8) & 255) * hell) << 8) | eng((hx & 255) * hell * (1 - warm));
+        }
+        return aus;
+    }
+    // die Häuser der Kachel (i, k) einer Stadt über der Wand (0: dort steht keine)
+    function stadtKachelZahl(samen, nH, i, k) {
+        var p = stadtPlan(samen, nH), R = p.R;
+        return Math.abs(i) > R || Math.abs(k) > R ? 0 : p.g[(k + R) * (2 * R + 1) + i + R];
+    }
+    // DAS WORT EINER KACHEL: Kachel (i, k) der Stadt „<samen> <nH> [<epoche>]" → {seed, nH, epoche, erbe, ring} oder null (dort
+    // steht keine). Bis zur Wand ist (0, 0) das Wort selbst und sonst nichts; darüber ist (0, 0) die Mitte (der Same des Worts,
+    // `jeKachel` Häuser; ihr Erbe trägt nur die Form — ihre Zeit ist die der Stadt), jede andere trägt die Zahl ihres Platzes
+    // im Plan der Stadt (`stadtPlan`) und im Erbe Region, Jahr und Spanne der Mitte samt ihrer Form (`stadtFormAm`: die Höhe).
+    function viertelWort(samen, nH, i, k, epoche, klima) {
+        samen = isFinite(samen) ? Number(samen) : 1;
+        nH = Math.floor(Number(nH)) || 0;
+        if (!(nH > STADT_FUNKTION.voll)) return !i && !k ? { seed: samen, nH: nH, epoche: epoche, ring: 0 } : null;
+        var n = stadtKachelZahl(samen, nH, i, k);
+        if (n < STADT_FUNKTION.rest) return null;
+        if (!i && !k) return { seed: samen, nH: n, epoche: epoche, erbe: stadtFormAm(samen, nH, 0, 0), ring: 0 };
+        var kern = fachwerkKern().DORF({ seed: samen, nH: 4, epoche: epoche, klima: klima }); // die Mitte im Klima des Orts (REGION_KLIMA)
+        return {
+            seed: 1 + (netzHash(samen, 31, i, k) % 1000000),
+            nH: n,
+            epoche: epoche,
+            // der Same der Stadt reist im Erbe: jedes Viertel trägt den Technik-Stand ihrer Mitte (TECHNIK, DORF)
+            erbe: Object.assign({ region: kern.region, jahr: kern.jahr, spanne: kern.spanne, samen: samen }, stadtFormAm(samen, nH, i, k)),
+            ring: Math.max(Math.abs(i), Math.abs(k)),
+        };
+    }
+
+// ════ (Grenze des Umzugs) ════
+
+    // ── DIE LEUTE EINES HAUSES (Meisterkarte mensch.K1, additiv) — das BAU-GESETZ von der anderen Seite: dort (`bauProgramm`) folgt die
+    //    Größe eines Hauses aus Personen und Wohlstand, und das Haus TRÄGT seinen Haushalt (`hp.leute`) — den liest diese Funktion.
+    //    Ein Haus ohne Haushalt (ein Rezept der Kultur, kein Los) bewohnen so viele, wie seine Wohnfläche bei seinem Wohlstand trägt — je Geschoss die Grundfläche W·D, davon `nutz` bewohnbar
+    //    (Wände, Stiege), je Person `flaeche` + `wohlFlaeche`·wohl m² (die Kammer der Armen, die Stube der Reichen), ganzzahlig,
+    //    mindestens 1, höchstens `max`. Ein Haus ohne Haushalt, dessen Rolle eine Zeile mit Leuten hat, trägt die Zahl seiner
+    //    Zeile (BAU_NUTZUNG.personen: die Scheune und die Halle niemanden, die Kirche ihren Pfarrer, die Schmiede Meister und
+    //    Gesellen) — die EINE Quelle; bis w28-bau-rezept hielt eine Rollen-Tafel hier ihren Zwilling. REIN: dieselbe Zeile ⇒
+    //    dieselbe Zahl. Leser: der Wirt (die Bewohner je Haus) und gate:kreatur-takt bewohner.
+    var LEUTE_GESETZ = { nutz: 0.7, flaeche: 20, wohlFlaeche: 20, max: 12 };
+    function leuteVon(hp) {
+        if (!hp || typeof hp !== "object") return 0;
+        var rolle = typeof hp.rolle === "string" ? hp.rolle : "wohnhaus";
+        if (isFinite(hp.leute) && hp.leute !== null) return Math.max(0, Math.min(LEUTE_GESETZ.max, Math.round(Number(hp.leute)))); // der Haushalt des Loses (bauProgramm schreibt ihn)
+        var N = Object.prototype.hasOwnProperty.call(fachwerkKern().BAU_NUTZUNG, rolle) ? fachwerkKern().BAU_NUTZUNG[rolle] : null;
+        if (N && isFinite(N.personen)) return Math.max(0, Math.min(LEUTE_GESETZ.max, N.personen));
+        var W = Number(hp.W), D = Number(hp.D), st = Number(hp.storeys);
+        var wohl = isFinite(hp.wohl) ? Math.max(0, Number(hp.wohl)) : 1;
+        if (!(W > 0 && D > 0)) return 1;
+        var fl = W * D * (st >= 1 ? st : 1) * LEUTE_GESETZ.nutz;
+        var jeP = LEUTE_GESETZ.flaeche + LEUTE_GESETZ.wohlFlaeche * wohl;
+        return Math.max(1, Math.min(LEUTE_GESETZ.max, Math.round(fl / jeP)));
+    }
+
+    root.__stadtCore = Object.freeze({
+        SIEDLUNG,
+        GROESSE_N,
+        GROESSE_WAND,
+        rangSchluessel,
+        RANG_WAND,
+        rangWand,
+        siedlungsGroesse,
+        stufeBis,
+        siedlungsReich,
+        siedlungsEpoche,
+        siedlungsZelle,
+        siedlungsStaedte,
+        rangWelt,
+        STADT_FUNKTION,
+        STADT_NETZ,
+        netzHash,
+        kachelTore,
+        kachelHaupt,
+        kachelNetz,
+        stadtRinge,
+        STADT_FORM,
+        stadtFormMemo,
+        stadtProfil,
+        stadtRadius,
+        stadtLambda,
+        stadtPlan,
+        stadtFormAm,
+        stadtTonFeld,
+        stadtTonAn,
+        STADT_TON_ROLLEN,
+        stadtTon,
+        stadtKachelZahl,
+        viertelWort,
+        LEUTE_GESETZ,
+        leuteVon,
+        VERSION,
+        STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
+        FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
+    });
+})(typeof self !== "undefined" ? self : globalThis);
