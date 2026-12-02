@@ -616,7 +616,7 @@ index f747a0a..70a95d0 100644
                  { name: "die Kunde im selben Takt (Front 999 m/s) — ROT an der Front", j: mut("mensch.menge.kollektiv", 2, 140, { front: 999, flucht: 0.95 }), gruen: false, zahl: /ROT an Schreck-Front in m je s 999 verfehlt 3–8/ },
                  { name: "Attrappe: die Zeugen bleiben stehen (Flucht 0,4) — ROT an der Flucht", j: mut("mensch.menge.kollektiv", 2, 140, { front: 5, flucht: 0.4 }), gruen: false, zahl: /ROT an Anteil Zeugen auf der Flucht weg 0\.4 verfehlt ≥ 0\.9/ },
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
-index 666d6c6..d983002 100644
+index 666d6c6..26fe63b 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-same.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
 @@ -28,8 +28,7 @@ const fs = require("fs");
@@ -797,7 +797,7 @@ index 666d6c6..d983002 100644
              lauf: async function zugangLauf(H, P, L) {
                  const w = await L.ev(
                      "const st = r.state, K = r.constructor, arten = K.FARBSICHT && K.FARBSICHT.arten ? [...K.FARBSICHT.arten] : [], U = K.UNTERTITEL || {};" +
-@@ -4601,6 +4649,65 @@ LEITERN.push(
+@@ -4601,6 +4649,86 @@ LEITERN.push(
                  );
                  L.zeile("Zugang der Welt: " + JSON.stringify(w));
                  const z = w.zugang || [];
@@ -832,17 +832,38 @@ index 666d6c6..d983002 100644
 +                    }
 +                    const kosten = (zs[1].med - zs[0].med + (zs[3].med - zs[2].med)) / 2;
 +                    L.zeile("zugang S2 Preis (GPU-Median je Zelle) " + zs.map((x) => x.name + " " + x.med + " ms (" + x.n + ")").join(" · "));
-+                    // (Ü) die Klang-Zeilen über das Spieler-Wort, der Zensus der Welt an derselben Pose
-+                    const k = await L.ev(
-+                        "const st = r.state, cb = document.getElementById('untertitel-toggle'), vor = st.untertitel === true;" +
-+                            " if (!cb) return { fehlt: 'kein #untertitel-toggle' }; if (!vor) cb.click();" +
-+                            " try { await new Promise((f) => setTimeout(f, 2500)); const z = r._klangZensus(), K = globalThis.__klangCore, U = r.constructor.UNTERTITEL;" +
-+                            " if (!z || !K || !U) return { fehlt: 'kein Zensus der Klang-Welt (' + (!z ? 'symphony.umwelt' : !K ? '__klangCore' : 'UNTERTITEL') + ')' };" +
-+                            " const ut = (document.getElementById('untertitel') || {}).textContent || '';" +
-+                            " const an = z.stimmen.filter((v) => v.an), ohne = an.filter((v) => !ut.includes(r.constructor._t(U.stimme[v.name]))).map((v) => v.name);" +
-+                            " const luecken = [['stimme', K.UMWELT.stimmen], ['ruf', K.UMWELT.tier.rufProMin], ['substanz', K.SUBSTANZ], ['laut', K.STIMME.laute]].flatMap(([a, t]) => Object.keys(t).filter((n) => !U[a][n]).map((n) => a + ':' + n));" +
-+                            " return { an: an.map((v) => v.name), ohne, luecken, zeilen: st._untertitel ? st._untertitel.zeilen : 0 }; } finally { if (!vor && cb.checked) cb.click(); }"
++                    // (Ü) die Klang-Zeilen über das Spieler-Wort, der Zensus der Welt an derselben Pose. DIE KLANG-WELT LEBT NUR MIT KLANG
++                    // (OMEN 2.12. am main 6fe56b14: „kein Zensus der Klang-Welt (symphony.umwelt)“ — `state.symphony.umwelt` baut erst
++                    // initSymphony, stamm/klang.js:35, und die ruft der Knopf des Spielers `#anazh-symphony-toggle`,
++                    // stamm/speicher-laden.js:2646): der Leser schaltet Klang und Untertitel über die Knöpfe des Spielers ein, die Bilder
++                    // laufen über /lauf im Takt des Spiels (ein Warten ohne Takt spielt keine Stimme), dann liest er; danach die
++                    // Grundstellung (Klang aus, wenn er aus war)
++                    const an = await L.ev(
++                        "const st = r.state, sy = st.symphony, kn = document.getElementById('anazh-symphony-toggle'), cb = document.getElementById('untertitel-toggle');" +
++                            " if (!kn) return { fehlt: 'kein #anazh-symphony-toggle' }; if (!cb) return { fehlt: 'kein #untertitel-toggle' };" +
++                            " const klangVor = !!(sy && sy.enabled), utVor = st.untertitel === true; if (!klangVor) kn.click(); if (!utVor) cb.click();" +
++                            " const c = st.symphony.ctx; if (c && c.state !== 'running') await Promise.race([c.resume(), new Promise((f) => setTimeout(f, 1500))]);" +
++                            " return { klangVor, utVor, an: !!st.symphony.enabled, umwelt: !!st.symphony.umwelt, ctx: c ? c.state : null };"
 +                    );
++                    if (!an || an.fehlt) throw new Error("die Klang-Zeilen lesen nicht: " + ((an && an.fehlt) || "ohne Antwort"));
++                    let k;
++                    try {
++                        await L.wb("/lauf", { sek: 3, ein: 1 }, 92);
++                        k = await L.ev(
++                            "const st = r.state, z = r._klangZensus(), K = globalThis.__klangCore, U = r.constructor.UNTERTITEL;" +
++                                " if (!z || !K || !U) return { fehlt: 'kein Zensus der Klang-Welt (' + (!z ? 'symphony.umwelt — Klang ' + (st.symphony && st.symphony.enabled ? 'an' : 'aus') : !K ? '__klangCore' : 'UNTERTITEL') + ')' };" +
++                                " const ut = (document.getElementById('untertitel') || {}).textContent || '';" +
++                                " const an = z.stimmen.filter((v) => v.an), ohne = an.filter((v) => !ut.includes(r.constructor._t(U.stimme[v.name]))).map((v) => v.name);" +
++                                " const luecken = [['stimme', K.UMWELT.stimmen], ['ruf', K.UMWELT.tier.rufProMin], ['substanz', K.SUBSTANZ], ['laut', K.STIMME.laute]].flatMap(([a, t]) => Object.keys(t).filter((n) => !U[a][n]).map((n) => a + ':' + n));" +
++                                " return { an: an.map((v) => v.name), ohne, luecken, zeilen: st._untertitel ? st._untertitel.zeilen : 0 };"
++                        );
++                    } finally {
++                        await L.ev(
++                            "const st = r.state, cb = document.getElementById('untertitel-toggle');" +
++                                " if (!" + an.utVor + " && cb && cb.checked) cb.click(); if (!" + an.klangVor + " && st.symphony.enabled) r.disposeSymphony(); return 1;"
++                        );
++                    }
++                    if (k && !k.fehlt) k.start = an;
 +                    if (!k || k.fehlt) throw new Error("die Klang-Zeilen lesen nicht: " + ((k && k.fehlt) || "ohne Antwort"));
 +                    L.zeile("zugang S2 Klang " + JSON.stringify(k));
 +                    const ganz = k.an.length > 0 && !k.ohne.length && !k.luecken.length ? 1 : 0;
@@ -863,7 +884,7 @@ index 666d6c6..d983002 100644
                  const profile = {
                      taub: w.zeilen > 0 ? 1 : 0,
                      farbschwach: w.arten.includes("deuteranopie") ? 1 : 0,
-@@ -4609,23 +4716,6 @@ LEITERN.push(
+@@ -4609,23 +4737,6 @@ LEITERN.push(
                      blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                  };
                  const n = Object.values(profile).reduce((s, x) => s + x, 0);

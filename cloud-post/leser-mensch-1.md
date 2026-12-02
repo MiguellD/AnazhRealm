@@ -26,7 +26,9 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
     `enterPortal`, zweiter netzMitschnitt bis ready + Netz-Ruhe, Heimkehr `exitPortal`); Urteil g6 Staffel 2 `bytesZweiUrteil`
     (Boot + Studio ≤ 20 MB roh), 12 Mutanten im Selbsttest richtig; Leiter `bestehend: [1, 2]` wie same.preis.ankunft.
   - zugang#2: der Leser misst in der Sitzung (ΔE min unter Machado am Ausgabe-Bild, Kosten aus vier Strom-Zellen A B A B,
-    Klang-Ereignisse ohne Zeile aus `_klangZensus`) — Lauf in der Cloud unter Xvfb steht aus.
+    Klang-Ereignisse ohne Zeile aus `_klangZensus`) — Lauf in der Cloud unter Xvfb steht aus. Heilung 2.12. (OMEN ROT „kein
+    Zensus der Klang-Welt (symphony.umwelt)“): der S2-Leser schaltet Klang und Untertitel über die Knöpfe des Spielers ein, fährt 3 s
+    `/lauf` und liest dann `_klangZensus`; zurück im `finally` (BEGRUENDUNG.txt, station.diff k2-same 666d6c6..26fe63b).
   - reise#1/#2: der Schnitt im Spiel-Baum (scripts/, kein Probe-Ruf) — `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs): die Bahn
     (und die Fahrt) schießt je 0,5 s das Bild des Spielers, nach dem Fenster dieselbe Pose in Ruhe, je Paar `lueckeKacheln`; die
     Lücke und ihr Soll `LUECKE_SOLL` 2 % leben jetzt als EINE Quelle in zerlege-linse (diag-boot-stage importiert sie, die Seite trägt

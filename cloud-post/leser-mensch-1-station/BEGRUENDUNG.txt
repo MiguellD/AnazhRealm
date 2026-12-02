@@ -49,6 +49,12 @@ DIE LESER (Konsum im echten Spiel, nie Existenz)
   Täter „liefereStatisch“; 5,98 MB ROT; Boot ohne bisKDraht, ohne Kontrolle, ohne Worker, kein Boot, swiftshader je ROT.
 - same.preis.zugang#2: der Leser misst in der Sitzung — ΔE min unter Machado 2009 (CVD-Simulation, CIELAB ΔE*ab) am Ausgabe-Bild,
   Kosten aus vier Strom-Zellen A B A B, Klang-Ereignisse ohne Zeile aus `_klangZensus`. Vorher 0 Sitzungs-Leser.
+  HEILUNG 2.12. (OMEN-Lauf ROT „kein Zensus der Klang-Welt (symphony.umwelt)“): die Klang-Welt `state.symphony.umwelt` baut NUR
+  `initSymphony()` (stamm/klang.js), und das ruft allein der Schalter des Spielers `#anazh-symphony-toggle` (stamm/speicher-laden.js) —
+  eine Station mit Klang aus hat keine Klang-Welt, die Zählung lief ins Leere. Der S2-Leser schaltet jetzt Klang und Untertitel über
+  die Knöpfe des Spielers ein (wo sie aus waren), weckt den Audio-Kontext, fährt 3 s `/lauf` (der Takt treibt `symphonyTick` →
+  `_umweltKlangTick`), liest dann `_klangZensus` und stellt im `finally` beide zurück (Untertitel aus, `disposeSymphony()`). Fehlt die
+  Klang-Welt trotzdem, nennt der Satz „symphony.umwelt — Klang an/aus“. Probe im echten Spiel (lokal): Wind AN, Untertitel „Wind weht“.
 - same.entfaltung.reise#1/#2: `bahnLuecke` liest `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit): je 0,5 s das
   Bild des Spielers, nach dem Fenster dieselbe Pose in Ruhe, je Paar `lueckeKacheln`; die Lücke und ihr Soll LUECKE_SOLL 2 % leben als
   EINE Quelle. Vorher 0 Bilder der Bahn mit Lücken-Zahl.
