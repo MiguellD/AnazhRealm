@@ -2205,7 +2205,10 @@ class AnazhRealm_siedlung_bewohner {
         const p = this.state.playerMesh ? this.state.playerMesh.position : null;
         const R = this.state.architectureCullingRadius;
         const imSchirm = (e) =>
-            !p || !(R > 0) || !e.position || (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 <= R * R;
+            !p ||
+            !(R > 0) ||
+            !e.position ||
+            ((e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 <= R * R && !this._stadtAusserKegel(e)); // K3: im Kegel
         for (const e of this.state.architectures || [])
             if (e && e.tuer && !e._hausHuelle && samen.has(e.seed >>> 0) && imSchirm(e)) offen.push(e);
         if (!offen.length) return true;
