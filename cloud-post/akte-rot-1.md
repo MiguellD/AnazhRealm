@@ -1,5 +1,7 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 02.12. 07:21 — GPU-PROBE d723a670 auf omen-gtx1060: GRÜN in 2981 s (gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 155 s auf omen-gtx1060 · gate:tag-achse:echt GRÜN 153 s auf omen-gtx1060 · bild:wiese@0.5 GRÜN 51 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/akte-rot-1/d723a670.md
+
 ## 2.12. 07:08 — Automat: ROT an Kopf 5 (d723a670), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
