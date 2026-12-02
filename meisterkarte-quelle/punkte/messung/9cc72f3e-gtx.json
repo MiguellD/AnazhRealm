@@ -1,0 +1,73 @@
+{
+ "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
+ "geraet": "gtx",
+ "zeit": "2026-12-02T04:47:47.641Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {},
+ "ungemessen": {
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "exit": 2,
+   "minuten": 0.31,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 17.9,
+   "fremd": {
+    "s": 19.7,
+    "takte": 9,
+    "fremdS": 7.52,
+    "kerne": 0.382,
+    "fensterKerne": 0.435,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.52
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.92
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.88
+     ]
+    ],
+    "dienerS": 4.64,
+    "diener": [
+     [
+      "dwm.exe",
+      1.94
+     ],
+     [
+      "System",
+      1.41
+     ]
+    ],
+    "geraetS": 6.08,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.53
+     ],
+     [
+      "svchost.exe",
+      1.81
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.28
+     ]
+    ],
+    "eigenS": 51.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T04:47:47.641Z",
+   "abdruck": "c44908388b03",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ }
+}
