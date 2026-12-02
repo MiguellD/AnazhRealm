@@ -25110,7 +25110,7 @@
   },
   "karte2.mensch.wirtschaft.energie": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, stamm/stoff-material.js) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.wirtschaft.energie#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, stamm/stoff-material.js) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.wirtschaft.energie#3 gtx: ROT: S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] nvidia/pascal an e524140b · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.wirtschaft.energie#1",
@@ -25164,10 +25164,10 @@
      "id": "karte2.mensch.wirtschaft.energie#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] nvidia/pascal",
+     "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
+     "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.wirtschaft.energie#4",
@@ -37466,7 +37466,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 277,
+  "konsum": 278,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37581,10 +37581,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3398
+  "ohne": 3397
  },
  "kopfVoll": "ea518a25cccdc102c2f53a0309bb2a129233794c",
- "zeit": "2026-12-02T11:12:11.828Z",
+ "zeit": "2026-12-02T11:28:54.367Z",
  "vorher": "ea518a25",
  "bilanz": {
   "gewinn": [],
