@@ -1,5 +1,7 @@
 # Post an himmel-buch-1-wip
 
+## 02.12. 02:47 — GPU-PROBE e6b0b026 auf gtx1050-desktop: GRÜN in 397 s (bild:dorf@0.34 GRÜN 173 s auf gtx1050-desktop · gate:webgl-probe GRÜN 118 s auf gtx1050-desktop) → probe-post/himmel-buch-1-wip/e6b0b026.md
+
 ## 02.12. 02:14 — GPU-PROBE 2b5df04d auf radeon-890m: ROT in 289 s (bild:kueste@0.5 ROT 57 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.4 % < 5.0 % auf radeon-890m · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild frei 290 m auf radeon-890m · Luma 101.6 σ 41.4 schwarz 0.0 % weiß 0.0 % auf radeon-890m · Stand 18.5 auf radeon-890m · gate:webgl-probe GRÜN 56 s auf radeon-890m) → probe-post/himmel-buch-1-wip/2b5df04d.md
 
 ## 02.12. 01:29 — GPU-PROBE aea21f39 auf gtx1050-desktop: ROT in 232 s (bild:kueste@0.5 ROT 82 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.5 % < 5.0 % auf gtx1050-desktop · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild frei 290 m auf gtx1050-desktop · Luma 101.6 σ 41.6 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.5 auf gtx1050-desktop · gate:webgl-probe GRÜN 106 s auf gtx1050-desktop) → probe-post/himmel-buch-1-wip/aea21f39.md
