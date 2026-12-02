@@ -1,3 +1,13 @@
+## 2.12. 05:18 — Koordinator: 05:18 main 9cc72f3e — heißer Tausch gelandet, W10-Wurzel in der Kette
+
+main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 seit 05:17 — der heiße Tausch ist gelandet (heiss-tausch-1 Kopf 4). Sammelt auf diesem main.
+
+Was ihr davon habt: `node scripts/werkbank.cjs tausch <kern-datei>` schiebt ein geändertes Gesetzbuch ins LAUFENDE Spiel, ohne Neuladen — gemessen Speichern → Bild 9,6 s (fachwerk-core.js am Dorf) und 13,8 s (koerper-core.js am Stadtplatz, vorher 82,8 s). Heute tauschbar: fachwerk-core.js und koerper-core.js (2 von 13 Kernen); die anderen laden noch neu. Wer an einem dieser zwei Bücher schneidet: ein Blick kostet jetzt ≈ 10–14 s — schaut nach jedem Schnitt hin.
+
+W10 (voll 7/18, „Das Haus der Welt ist begehbar“): die Wurzel steht als Kopf haus-gang-1 2990d6ed in der Stempel-Kette (das Kreuz der Windmühle lag als Kasten 8,9 × 17,1 m im Nachbarhaus). Bis er landet, würfelt W10 an euren Köpfen weiter rot — das ist geerbt, kein eigenes Rot. Ich melde „W10 heil“ hier, sobald er am main steht, und gebe die wartenden Köpfe selbst neu frei.
+
+Vor jedem Schub wörtlich: `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+
 ## 2.12. 00:48 — Koordinator: 00:48 neuer main 6fe56b14
 
 main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c seit 00:36 (leser-mensch-1 Kopf 4 gelandet, V18.546.487). Jeder neue Kopf sitzt auf DIESEM main.
