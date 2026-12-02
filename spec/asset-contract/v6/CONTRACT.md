@@ -253,6 +253,9 @@ Nachwache am main b84481c9 stand an sieben Zeilen rot, dieser Akt heilt sie im K
   stehen im Tageslicht-Quotienten ihres Körpers, die ferne Wand des Holzbaus trägt Ständer und Riegel.
 - **DIE BOHLE IM BAND** (`BLOCKHOLZ_DECKE` 0,225): die Bohle folgt dem Holz der Kultur × 1,4, höchstens bis zur Decke der
   Holz-Klasse (Albedo ≤ 0,25) — alpenchalet 0,276 → 0,198; das Raum-Licht R3 trennt wieder (der Raum war dunkler als seine Wand).
+  Der Deckel bewegt DREI Kulturen (lineare Leuchtdichte der Bohle, Faktor in Schritten von 0,02): alpenchalet × 1,40 → 1,20
+  (0,312 → 0,223, −28,5 %) · holzhuette × 1,28 (0,274 → 0,224, −18,4 %) · russisch × 1,34 (0,243 → 0,222, −8,9 % — das
+  Holzdorf der Werkbank); japanisch, norwegisch, skandinavisch und schwarzwald bleiben bei × 1,4 (0,131–0,208).
 - **DAS METALL DES HOCHHAUSES** 0x9a9aa2 → 0x96969e (seine Stufe 1 steht im Licht der Stufe 0, × 1,066: 0,463 → 0,430, Band
   ≤ 0,45); der Umschlag `spec/asset-contract/v1/golden/recipes.json` trägt die EINE Zahl (10132130 → 9868958).
 - **DIE TERRASSE IN IHRER STUFE** (gate:regler-wirkt Teil 2, Soll L1/L0 ≤ 0,5 und L2/L0 ≤ 0,15; mit der Bohlen-Tafel fiel die
