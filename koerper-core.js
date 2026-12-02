@@ -5676,7 +5676,20 @@
         // Ellbogen 63° hing sie an der Hüfte, 0,50–0,57 — das Bild 01cb1671: „die Arme steif in die Kiste“) (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
         // Pendel der Schulter noch die Beugung des Ellbogens; ANGENOMMEN). Bis hier hielten die Arme nichts: Ellbogen 29°, kein
         // Gegenstand, und der Arm pendelte im Gang durch die Last.
-        last: Object.freeze({ feld: "last", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: 0, tempo: -0.4 }), // prettier-ignore
+        last: Object.freeze({ feld: "last", art: "kiste", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: Object.freeze([0, 0]), tempo: -0.4 }), // prettier-ignore
+        // DIE LAST HAT IHRE HALTUNG (rollen-menge-2, Koordinator 2.12. 05:06 „alle sechs tragen dieselbe braune Kiste in derselben
+        // Haltung — Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch)“): je Art der Last (stamm
+        // LEIB_LAUF.last, `art`) ein Wort mit eigener Pose, eigenem Schwung je Arm (`schwung` [links, rechts]: der Arm, der trägt,
+        // pendelt nicht — der freie schwingt im Gang) und eigenem Tempo. KORB AM ARM: der Henkel liegt auf dem rechten Unterarm —
+        // die Schulter beugt 9°, der Ellbogen 92° (der Unterarm waagrecht vor der Hüfte), der Rumpf neigt sich 2° zur freien Seite
+        // (ANGENOMMEN); das Tempo −0,25 (ANGENOMMEN: die halbe Last der Kiste an EINEM Arm, zwischen Gesund und Kiste). SACK AUF
+        // DER SCHULTER: der Sack liegt der Länge nach über der rechten Schulter, vorn tiefer; die rechte Hand greift sein vorderes
+        // Ende vor der Brust, UNTER der Schulter (eine Hand über der Schulter ist eine Geste, kein Halten — gemessen, Linse
+        // stadtplatz: mit Schulter 69° und Ellbogen 126° stand sie 0,10 m über ihr, neun Sackträger hoben dieselbe Hand) — die
+        // Schulter beugt 30° und spreizt 9°, der Ellbogen 100°, der Kopf neigt sich 6° von der Last fort, der Rumpf 8° vor
+        // (ANGENOMMEN); das Tempo −0,4 wie die Kiste (ANGENOMMEN: das Doppelte ihres Gewichts, nah am Leib getragen).
+        korb: Object.freeze({ feld: "last", art: "korb", abKg: 7, pose: Object.freeze({ spineZ: 0.035, armRX: -0.15, elbowR: 1.6 }), schwung: Object.freeze([1, 0]), tempo: -0.25 }), // prettier-ignore
+        sack: Object.freeze({ feld: "last", art: "sack", abKg: 7, pose: Object.freeze({ spineX: 0.14, headZ: 0.1, armRX: -0.52, armR: 0.15, elbowR: 1.75, kneeL: 0.06, kneeR: 0.06 }), schwung: Object.freeze([1, 0]), tempo: -0.4 }), // prettier-ignore
         // HINKEN (`wunde.glied` „bein“, die verheilte Wunde des Beins): Zeni & Higginson 2009 (Clin Biomech 24:372, 15 Gesunde ↔ 30
         // mit Knie-Arthrose, Schmerz im Bein): das eigene Tempo 1,24 → 1,08 m/s = −0,16; die Pose: das linke Knie geschont (weniger
         // gebeugt), der Rumpf neigt zur gesunden Seite (spineZ) — ANGENOMMEN, die Studie misst das Tempo.
@@ -5691,8 +5704,8 @@
         prothese: Object.freeze({ feld: "ersatzglied", glied: "bein", pose: Object.freeze({ kneeL: -0.2, hipLZ: 0.04, spineZ: -0.04 }), tempo: -0.1, stand: Object.freeze([0.64, 0.67]) }), // prettier-ignore
         // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke,
         // die Last, das Hinken, das Ersatzglied; trägt ein Satz mehrere, trägt ihn das erste in `vorrang` (der Leib geht EINEN Gang)
-        baender: Object.freeze([null, "krank", "last", "hinkt", "prothese"]),
-        vorrang: Object.freeze(["prothese", "hinkt", "krank", "last"]),
+        baender: Object.freeze([null, "krank", "last", "hinkt", "prothese", "korb", "sack"]),
+        vorrang: Object.freeze(["prothese", "hinkt", "krank", "last", "korb", "sack"]),
         // DIE HANDLUNG DES BERUFS (rollen-menge — mensch.wirtschaft.beruf 2): am Werk steht der Leib im Tun SEINES Werks, nicht im
         // Profil des Akts allein — je Beruf (`satz.beruf`: das Haus seines Werks, der Markt, das Feld, das Revier, das Ufer, die Rolle
         // der Tat — nie das Haus, in dem er wohnt) das Wort seiner Handlung, je Wort die Pose über dem Grund
@@ -5848,7 +5861,7 @@
             tu = h && art === "haupt" ? LEIB_SATZ.handlung[satz.beruf] : null,
             band = LEIB_SATZ.baender[leibSatzBand(satz)];
         if (tu) z.push(tu);
-        else if (band === "last") z.push(band);
+        else if (band && LEIB_SATZ[band].feld === "last") z.push(band);
         else if (h && art) {
             if (satz.krank === true) z.push("krank");
         } else if (band) z.push(band);
@@ -5904,6 +5917,9 @@
             for (var j = 0; !d && j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === w) st = LEIB_SATZ.stufe[j];
             if (!d && !st) throw new Error("koerper leibSatzProfil: das Wort „" + w + "“ trägt kein Gesetz (LEIB_SATZ) — fail-closed");
             if (d) for (var key in d) p[key] = (Number(p[key]) || 0) + d[key];
+            // (rollen-menge-2) die Hand, die eine Last hält, ist keine Geste: je Seite, deren Arm im Band der Last nicht pendelt
+            // (`schwung` 0) — `leibGeste`/`leibGesteVor` lesen es, nicht aufzählbar (der Name trägt es, keine Achse der Pose)
+            if (d && LEIB_SATZ[w] && LEIB_SATZ[w].feld === "last") Object.defineProperty(p, "haelt", { value: LEIB_SATZ[w].schwung.map((x) => x === 0) }); // prettier-ignore
             if (tu) p.freq = tu.freq; // (rollen-menge) der Takt des Tuns — die Stufe danach teilt ihn
             if (st) {
                 // (kunst-am-leib) die Stufe liest das Gesetz des Könnens: der Takt des Stands, das Schwanken, die Steife der Haltung
@@ -5946,7 +5962,7 @@
         if (Z) {
             var st = Z.stand,
                 m = st ? (st[0] + st[1]) / 2 : 0;
-            p = Object.assign({}, Z.pose, { standL: st ? st[0] / m - 1 : 0, standR: st ? st[1] / m - 1 : 0, schwung: Number.isFinite(Z.schwung) ? Z.schwung : 1 }); // prettier-ignore
+            p = Object.assign({}, Z.pose, { standL: st ? st[0] / m - 1 : 0, standR: st ? st[1] / m - 1 : 0, schwung: Z.schwung || [1, 1] }); // prettier-ignore
         }
         return (_leibSatzGangMerk[i] = p ? Object.freeze(p) : null);
     }
@@ -5957,7 +5973,7 @@
         if (w === "krank") return satz.krank === true;
         var Z = LEIB_SATZ[w],
             v = satz[Z.feld];
-        if (w === "last") return Number(v) >= Z.abKg;
+        if (Z.feld === "last") return !!v && v.art === Z.art && Number(v.kg) >= Z.abKg; // (die Last: ihre Art nennt das Wort)
         return !!v && (v === Z.glied || v.glied === Z.glied);
     }
     // DAS GERÄT IN DER HAND (LEIB_SATZ.geraet): im Akt `akt` mit dem Beruf `beruf` die Gattung der Schmiede oder null — nur im
@@ -5978,7 +5994,7 @@
         var w = LEIB_SATZ.baender[i],
             s = {};
         if (w === "krank") s.krank = true;
-        else if (w === "last") s.last = LEIB_SATZ.last.abKg;
+        else if (w && LEIB_SATZ[w].feld === "last") s.last = { kg: LEIB_SATZ[w].abKg, art: LEIB_SATZ[w].art };
         else if (w) s[LEIB_SATZ[w].feld] = LEIB_SATZ[w].glied;
         return s;
     }
@@ -6008,7 +6024,7 @@
         var W = LEIB_SATZ.baender.slice(1),
             H = [];
         for (a in LEIB_SATZ.handlung) if (H.indexOf(LEIB_SATZ.handlung[a]) < 0) H.push(LEIB_SATZ.handlung[a]);
-        H.push("last"); // (rollen-menge-2: die Last am Werk ohne Handlung ist sein Tun — `tagesHaltung`)
+        for (j = 1; j < LEIB_SATZ.baender.length; j++) if (LEIB_SATZ[LEIB_SATZ.baender[j]].feld === "last") H.push(LEIB_SATZ.baender[j]); // (rollen-menge-2: die Last am Werk ohne Handlung ist sein Tun — `tagesHaltung`, je Art) // prettier-ignore
         for (i = 0; i < B.length; i++) for (j = 0; j < W.length; j++) out.push(B[i] + T + W[j]);
         for (i = 0; i < K.length; i++)
             for (j = 0; j < LEIB_SATZ.stufe.length; j++) out.push(K[i] + T + LEIB_SATZ.stufe[j].wort, K[i] + T + "krank" + T + LEIB_SATZ.stufe[j].wort); // prettier-ignore
@@ -9994,13 +10010,14 @@
     }
     // die Seite s (0 links, 1 rechts) des Profils mp gegen mref trägt eine Geste: ihre Abspreizung vom Lot über dem Band der Ruhe
     function leibGeste(mp, mref, s) {
-        if (!mp || !mref) return false;
+        if (!mp || !mref || (mp.haelt && mp.haelt[s])) return false;
         var k = s ? "armR" : "armL";
         return (Number(mp[k]) || 0) - (Number(mref[k]) || 0) > (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
     }
-    // (rollen-menge-2) die Seite s des Profils mp gegen mref trägt eine Geste VOR dem Leib: ihre Beugung über `GESTE.vorGrad`
+    // (rollen-menge-2) die Seite s des Profils mp gegen mref trägt eine Geste VOR dem Leib: ihre Beugung über `GESTE.vorGrad` —
+    // die Hand, die eine Last hält (`haelt`, `leibSatzProfil`: der Sack auf der Schulter), hält, sie gestikuliert nicht
     function leibGesteVor(mp, mref, s) {
-        if (!mp || !mref) return false;
+        if (!mp || !mref || (mp.haelt && mp.haelt[s])) return false;
         var k = s ? "armRX" : "armLX";
         return (Number(mref[k]) || 0) - (Number(mp[k]) || 0) > (GESTE.vorGrad * Math.PI) / 180;
     }
@@ -10185,13 +10202,13 @@
             // Der Ellbogen schließt sich vorn und öffnet sich hinten um ± ELLBOGEN_HUB seiner Beugung (Mann & Herman 1985: im Sprint
             // vorn ~115°, hinten ~60° — die Hand kommt hinter die Hüfte); bis hier beugte er sich hinten um 0,2 rad MEHR (die Hand
             // blieb im Sprint auch im Rückschwung 12 cm vor der Hüfte).
-            // (rollen-menge-2) das Band des Gangs hält die Arme (`schwung`, LEIB_SATZ.last: wer mit beiden Händen trägt, pendelt nicht)
-            var hs = satz ? satz.schwung : 1,
-                ell = SW.ellbogen * hs;
-            add(r.armL.shoulder, "x", -SW.arm * sw * w * hs);
-            add(r.armR.shoulder, "x", SW.arm * sw * w * hs);
-            add(r.armL.elbow, "x", -ell * (1 + ELLBOGEN_HUB * sw) * w);
-            add(r.armR.elbow, "x", -ell * (1 - ELLBOGEN_HUB * sw) * w);
+            // (rollen-menge-2) das Band des Gangs hält die Arme, je Seite (`schwung` [links, rechts], LEIB_SATZ: der Arm, der die Last
+            // trägt, pendelt nicht — wer mit beiden Händen trägt, keiner)
+            var hs = satz ? satz.schwung : [1, 1];
+            add(r.armL.shoulder, "x", -SW.arm * sw * w * hs[0]);
+            add(r.armR.shoulder, "x", SW.arm * sw * w * hs[1]);
+            add(r.armL.elbow, "x", -SW.ellbogen * hs[0] * (1 + ELLBOGEN_HUB * sw) * w);
+            add(r.armR.elbow, "x", -SW.ellbogen * hs[1] * (1 - ELLBOGEN_HUB * sw) * w);
             add(r.spine, "x", SW.rumpf * w);
             add(r.spine, "z", 0.05 * sw * wa);
             add(r.spine, "y", 0.07 * sw * wa);

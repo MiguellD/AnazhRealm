@@ -580,14 +580,16 @@ class AnazhRealm_siedlung_menge {
     // Ankunft den Satz (der Wecker der Gießerei, `_heldFoundryGroup`: `geraetDa`, der nächste Takt schreibt neu — keine Uhr). Maß: das Gerät steht im Maß des Leibs, an dem es gestellt
     // wurde, × der Skala jeder Instanz. Bis hier zeichnete der Satz keinen Gegenstand: jenseits von 8 m hielt kein Bewohner
     // etwas, der Schmied glich dem Knecht. Trägt die Siedlung keinen Leib mit Handgelenk, ebenso; ohne Bauplan bricht es laut (`_stoffstromBauplan`). Liefert den Teil der Senke oder null.
-    // DIE LAST IM SATZ (rollen-menge-2): wer im Band „last“ geht (`b.gangBand`), trägt statt eines Geräts die Kiste seiner Last
-    // (Siedlung/leib `_leibLastGestalt`) — dieselbe Senke, gebunden an das rechte Handgelenk: die Vorlage steht dafür EINMAL in der
-    // Zeile ihres Bands (`_bewohnerGangPose`, die Pose, die der Satz für dieses Band backt), die Kiste in der Mitte ihrer Hände
-    // (`_leibLastLage`); die Arme pendeln im Band nicht (koerper LEIB_SATZ.last `schwung` 0), die Hand trägt sie im Gang wie im Stand.
+    // DIE LAST IM SATZ (rollen-menge-2): wer in einem Band der Last geht (`b.gangBand`), trägt statt eines Geräts die Gestalt ihrer
+    // Art (Siedlung/leib `_leibLastGestalt`: Kiste, Korb, Sack; die Senke `geraet:last-<art>`) — dieselbe Senke, gebunden an das
+    // rechte Handgelenk: die Vorlage steht dafür EINMAL in der Zeile ihres Bands (`_bewohnerGangPose`, die Pose, die der Satz für
+    // dieses Band backt), die Last an ihrem Griff (`_leibLastLage`); der rechte Arm pendelt in keinem Band der Last (koerper
+    // LEIB_SATZ `schwung`), die Hand trägt sie im Gang wie im Stand.
     _bewohnerSatzGeraet(S, b) {
         const Z = S.satz;
-        const last = b.gangBand === window.__koerperCore.LEIB_SATZ.baender.indexOf("last");
-        const art = last ? "last" : b.werkzeug || b.waffe || b.geraet;
+        const lastArt = AnazhRealm._leibLastArt(b.gangBand); // (die Art der Last seines Bands: Kiste, Korb, Sack — Siedlung/leib)
+        const last = !!lastArt;
+        const art = last ? "last-" + lastArt : b.werkzeug || b.waffe || b.geraet;
         if (!art || !Z) return null;
         const teil = "geraet:" + art;
         if (Z[teil]) return teil;
@@ -610,7 +612,7 @@ class AnazhRealm_siedlung_menge {
         const wecker = { wer: `satz ${S.ox},${S.oz}`, neu: () => S.satz && (S.satz.geraetDa = true) };
         let mesh = null;
         if (last) {
-            mesh = this._leibLastGestalt();
+            mesh = this._leibLastGestalt(lastArt);
             if (mesh) {
                 g.add(mesh);
                 this._leibLastLage(g, g.userData.rig, mesh);

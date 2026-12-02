@@ -484,7 +484,7 @@ function satzUrteil(mutante = null) {
             const k = beruf === "hof" ? "hof" : "werk";
             [z8.erw, z8[k][0], z8[k][1], z8.ersatz] = [z8.erw + 1, z8[k][0] + 1, z8[k][1] + !!b8.wunde, z8.ersatz + !!b8.ersatzglied]; // prettier-ignore
         }
-        const w = b8.ersatzglied ? "prothese" : b8.wunde && b8.wunde.glied === "bein" ? "hinkt" : b8.last ? "last" : null;
+        const w = b8.ersatzglied ? "prothese" : b8.wunde && b8.wunde.glied === "bein" ? "hinkt" : b8.last ? K.LEIB_SATZ.baender.find((x) => x && K.LEIB_SATZ[x].art === b8.last.art) : null;
         if (!w || b8.krank) continue;
         z8.zustand++;
         const nm = K.tagesHaltung(akt, null, b8), sauber = { last: null, wunde: null, ersatzglied: null, krank: false }; // prettier-ignore

@@ -2052,20 +2052,28 @@ class AnazhRealm_siedlung_bewohner {
         // und der Punkt vor jeder Tür samt Eingang (über sie geht jeder) —, hält die halbe Kiste plus den Leib (`PLAYER_WALL_RADIUS`)
         // frei; der Fuß fällt aus wie im Haus. Bis hier fragte die Kiste nur die Häuser: an stadt-voll um 12 Uhr standen vier
         // Kisten in einem Leib (der Kaufmann auf seinem Werk 0,26 m neben der Kiste des Stands 1, das Kind am Mittag 0,10 m)
-        const freiM = kM / 2 + AnazhRealm.PLAYER_WALL_RADIUS;
-        const weitM = Math.hypot(a0 + 8 * kM, 6 * kM) + freiM;
+        // JEDER ORT, NICHT NUR DIE STÄNDE DES TAGS, UND DIESELBE FRAGE WIE DIE WAND (Koordinator 2.12. 05:06 „der Mann vorn links
+        // steht IN dem Kistenstapel“): jeder Punkt in den Orten eines Bewohners (jeder Wert von `orte`, die Punkte einer Runde und
+        // eines Auftritts `spiel`, je ihr Ursprung) hält seine Kapsel frei — der Abstand zur KANTE der Kiste (im Rahmen ihres Blicks)
+        // ≥ `PLAYER_WALL_RADIUS`, dieselbe Frage, mit der der gebaute Stapel Wand ist (`_bewohnerVorratWand`). Bis hier fragte er nur
+        // die Stände des Tags, Mitte zu Mitte (halbe Kiste plus Kapsel, 0,66 m — an der Ecke 0,22 m Kante): an stadt-voll um 12 Uhr
+        // lagen sechs Orte in einer Kiste (zwei Auftritte des Marktmanns, vier Stände eines Kinds), an 4a589fa0 stand er im Stapel
+        const freiM = AnazhRealm.PLAYER_WALL_RADIUS;
+        const weitM = Math.hypot(a0 + 8 * kM, 6 * kM) + kM + freiM;
         const steht = [];
         const nimm = (o) => {
-            if (o && Math.hypot(o.x - mitte.x, o.z - mitte.z) <= weitM) steht.push(o.x, o.z);
+            if (!o || typeof o !== "object") return;
+            if (Array.isArray(o)) return o.forEach(nimm);
+            if (Number.isFinite(o.x) && Number.isFinite(o.z) && Math.hypot(o.x - mitte.x, o.z - mitte.z) <= weitM) steht.push(o.x, o.z); // prettier-ignore
+            if (o.ur && o.ur !== o) nimm(o.ur);
         };
-        for (const B of S.liste) {
-            for (const k of AnazhRealm.BEWOHNER.staende) if (B.orte[k]) (nimm(B.orte[k]), nimm(B.orte[k].ur));
-            nimm(B.orte.vor);
-            nimm(B.orte.ein);
-        }
+        for (const B of S.liste) for (const k in B.orte) nimm(B.orte[k]);
         const aufStand = ([x, z]) => {
-            for (let i = 0; i < steht.length; i += 2)
-                if ((steht[i] - x) ** 2 + (steht[i + 1] - z) ** 2 < freiM * freiM) return true;
+            for (let i = 0; i < steht.length; i += 2) {
+                const [dx, dz] = [steht[i] - x, steht[i + 1] - z];
+                const [u, v] = [Math.abs(dx * fz - dz * fx) - kM / 2, Math.abs(dx * fx + dz * fz) - kM / 2];
+                if (Math.hypot(Math.max(0, u), Math.max(0, v)) < freiM) return true;
+            }
             return false;
         };
         // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
@@ -2092,7 +2100,29 @@ class AnazhRealm_siedlung_bewohner {
         }
         G.userData.kisten = -1;
         this.state.scene.add(G);
+        // DER VORRAT IST WAND (Koordinator 2.12. 05:06 „kein Leib in einer Kiste“): sein Platz — jeder Fuß, voll oder leer — steht in
+        // der Wand der Bewohner (`_bewohnerVorratWand`, gefragt von `_bewohnerWand`: Stand, Strecke, Auftritt), und die Wache prüft
+        // Stände und Wege um ihn neu (`_blockerWacheMelden`); er geht mit dem Bild (`_bestandFort`)
+        const e = (kM / 2) * (Math.abs(fx) + Math.abs(fz));
+        const boxen = fuesse.map(([x, z], i) => ({ minX: x - e, maxX: x + e, minZ: z - e, maxZ: z + e, botY: y[i], topY: y[i] + 2 * kM })); // prettier-ignore
+        const h = [Math.min(...boxen.map((q) => q.minX)), Math.max(...boxen.map((q) => q.maxX)), Math.min(...boxen.map((q) => q.minZ)), Math.max(...boxen.map((q) => q.maxZ))]; // prettier-ignore
+        G.userData.wand = { vorrat: true, h, blockerAABBs: boxen };
+        (this._vorratWaende || (this._vorratWaende = new Set())).add(G.userData.wand);
+        this._blockerWacheMelden(h, false, G.userData.wand);
         return (b.bestandBild = G);
+    }
+    // DIE WAND DES VORRATS an der Strecke a → e (a = e: der Stand) für die Kapsel des Leibs samt `rand`: der erste Stapel, dessen Fuß
+    // die Kapsel schneidet (sein Eintrag trägt `blockerAABBs` wie ein Bau), sonst null
+    _bewohnerVorratWand(a, e, rand = 0) {
+        const W = this._vorratWaende;
+        if (!W || !W.size) return null;
+        const R = AnazhRealm.PLAYER_WALL_RADIUS + rand;
+        const [x0, x1, z0, z1] = [Math.min(a.x, e.x) - R, Math.max(a.x, e.x) + R, Math.min(a.z, e.z) - R, Math.max(a.z, e.z) + R]; // prettier-ignore
+        for (const w of W)
+            if (w.h[1] >= x0 && w.h[0] <= x1 && w.h[3] >= z0 && w.h[2] <= z1)
+                for (const box of w.blockerAABBs)
+                    if (this._streckeBoxAbstand2(box, a.x, a.z, e.x, e.z) < R * R) return w;
+        return null;
     }
 
     // DER TAKT DES BILDS DER STÄNDE (je `taktS` der Welt-Uhr `spielZeit`, nur die Stände im Kreis `nahM` um das Auge): der Verbrauch
@@ -2128,6 +2158,8 @@ class AnazhRealm_siedlung_bewohner {
     _bestandFort(S) {
         for (const b of [...(S.liste || []), ...(S.scheunen || [])])
             if (b.bestandBild) {
+                const w = b.bestandBild.userData.wand;
+                if (w && this._vorratWaende && this._vorratWaende.delete(w)) this._blockerWacheMelden(w.h, false, w);
                 this.state.scene.remove(b.bestandBild);
                 this._disposeSoulGroup(b.bestandBild);
                 b.bestandBild = null;
@@ -3307,7 +3339,8 @@ class AnazhRealm_siedlung_bewohner {
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
-            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
+            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) &&
+            !this._bewohnerVorratWand(q, q); // (der Auftritt steht nie im Vorrat am Stand)
         programm.auftritte.forEach((A, i) => {
             const auf = [];
             for (const e of A) {
@@ -3761,7 +3794,7 @@ class AnazhRealm_siedlung_bewohner {
         if (typeof KC.leibSatzTempo !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzTempo");
         const satz = {
             krank: b.krank,
-            last: AnazhRealm._leibLast(akt, b.beruf),
+            last: AnazhRealm._leibLast(akt, b.beruf, b.same),
             wunde: b.wunde,
             ersatzglied: b.ersatzglied,
         };
@@ -5118,7 +5151,9 @@ class AnazhRealm_siedlung_bewohner {
                 for (let k = k0 + 1; k < k1; k++) if (traegt(k)) return ent;
             }
         }
-        return null;
+        // der Vorrat am Stand (`_bewohnerVorratWand`): er steht auf dem Boden, jede Höhe der Kapsel trifft ihn — die Frage der Liste
+        // (`bauten`) kennt ihn nicht, sie sagt vor und nach seinem Bild dasselbe
+        return bauten ? null : this._bewohnerVorratWand(a, e, rand);
     }
 
     // DAS WEGE-NETZ einer Siedlung (je Stand der Wache): je Punkt der Straßen und Feldwege des Plans ein Knoten, die Folge
