@@ -1256,9 +1256,12 @@ Namen aus dem Haus-Buch (`fachwerkKern()`); geladen vor `fachwerk-core.js` vom S
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`
 (Fundamental-Diagramm, Weidmann 1993), der Kalender des Fests `fenster`, die Aufstellung `form` und der Platz des i-ten Gerufenen
 `platzImZug`, die Spitze als Funktion der Uhr `kopf`, die Stelle hinter ihr `stelle`, die halbe Breite samt Kordon `halbBreite`, die
-Posten längs der Route `posten`, der Gleichschritt auf den Platz `gleichschritt` und der Selbsttest an den Bändern `selbsttest`.
-Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben `leben-core.js`); der EINE Anschluss ist stamm/siedlung-zug.js
-(Siedlung/zug) über `Gesetz("menge:…")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+Posten längs der Route `posten`, der Gleichschritt auf den Platz `gleichschritt`, DIE GRUPPE AM PLATZ — die Konstanten `GRUPPE`
+(λ = ln 3 der gestutzten Poisson-Verteilung, Coleman & James 1961; Nachbar zu Nachbar 1 m, Hall 1966), ihre Größe aus einem Würfel
+`gruppe`, ihr Kreis um die Mitte (F-Formation, Kendon 1990) `kreis`, die Bänder allein 30–45 % (Moussaïd et al. 2010) und Abstand
+0,76–1,22 m — und der Selbsttest an den Bändern `selbsttest`. Rein: keine Welt, kein Zufall (der Würfel kommt vom Leser).
+Geladen vom Stamm (Script-Zeile neben `leben-core.js`); die Anschlüsse sind stamm/siedlung-zug.js (Siedlung/zug, der Zug) und der
+Stand am Platz in `_bewohnerListe` (stamm/siedlung-bewohner.js, die Gruppe) über `Gesetz("menge:…")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `wolken-core.js` (`__wolkenCore`) — DAS GESETZ DER WOLKE (planet.wetter.wolken): jede Wolke aus Feuchte, Hebung und
 Stabilität. Die Konstanten `WOLKE` (Espy 125 m/K, Magnus nach Alduchov & Eskridge 1996, die Grenzschicht nach Tennekes 1973 mit
 Einmischung 0,2 und γθ 4 K/km, der Fluss je Sonnenhöhe, der Schatten der Decke nach Kasten & Czeplak 1980, die Deckung der

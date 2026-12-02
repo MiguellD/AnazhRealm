@@ -1129,6 +1129,9 @@ function validateManifest(m, kern) {
             const M = KERNE.__mengeCore;
             const rot = M.selbsttest({ ...M.ZUG, weidmann: { ...M.ZUG.weidmann, v0: 2.34 } });
             check("SELBST-TEST: ein gebogenes Tempo des Zugs (v0 2,34) feuert das Band tempo beim Namen", rot.some((t) => t.startsWith("tempo:")), rot.join(" · ")); // prettier-ignore
+            // die Gruppe am Platz (Moussaïd et al. 2010, Coleman & James 1961): ein λ, das neun von zehn allein stehen lässt, MUSS rot werden
+            const allein = M.selbsttest(M.ZUG, { ...M.GRUPPE, lambda: 0.1 });
+            check("SELBST-TEST: eine Menge ohne Gruppen (λ 0,1) feuert das Band allein beim Namen", allein.some((t) => t.startsWith("allein:")), allein.join(" · ")); // prettier-ignore
         })();
         (function wolkenBaender() {
             // planet.wetter.wolken — DAS GESETZ DER WOLKE (wolken-core.js) steht in seinen Bändern (Espy, Magnus/Alduchov & Eskridge

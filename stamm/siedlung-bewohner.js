@@ -995,7 +995,13 @@ class AnazhRealm_siedlung_bewohner {
         // der Stand auf dem Platz (ein gedrehtes Rechteck um seine Mitte, zur Mitte gewandt); ist er voll, der Rand des Platzes
         // (Ringe bis `platzRandM` um das Rechteck, zur Mitte gewandt), dann der Rand seiner Gassen (die Straßen des Plans bis
         // `platzRandM` vom Rand, je Seite neben der Fahrbahn, dem Gegenüber zugewandt) — wem der Tag den Platz gibt, der steht dort
-        const platzStand = function* (g) {
+        // DIE GRUPPE AM PLATZ (mensch.menge, das Gesetz der Menge `menge:gruppe` · `menge:kreis`): wer am Platz einen Stand sucht,
+        // tritt in die offene Gruppe seines Worts (`wort`: der Platz des Tags, das Werk, der Mittag, der Abend, je Rolle — die zur
+        // selben Stunde dort stehen; das Kind spielt mit Kindern) oder öffnet eine: ihre Größe würfelt das Gesetz, ihr Kreis steht
+        // ganz frei (jeder Platz nimmt seinen Raum, `raumM`, gegen jeden fremden Stand), jeder sieht zu ihrer Mitte. Bis hier stand
+        // jeder für sich, gleichverteilt: an der Stadt (dorf 7 120) um 12 Uhr stand keiner der 90 am Platz 1,3 m neben einem anderen.
+        const gruppen = new Map();
+        const platzStand = function* (g, wort = "platz") {
             if (!pz) return null;
             const pc = Math.cos(pz.phi || 0);
             const ps = Math.sin(pz.phi || 0);
@@ -1007,67 +1013,89 @@ class AnazhRealm_siedlung_bewohner {
             const amPlatz = amPlatzRand;
             const mitte = { x: mx, z: mz };
             const stand = (x, z, blick, amRand, anker = mitte) => nimm({ x, z, blick, anker, gilt: amPlatz }, amRand);
-            // erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
-            for (const amRand of [true, false]) {
-                for (let v = 0; v < 64; v++) {
-                    const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
-                    const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
-                    const x = mx + lx * pc + lz * ps;
-                    const z = mz - lx * ps + lz * pc;
-                    if (yield* frei(x, z, amRand)) return stand(x, z, zurMitte(x, z), amRand);
-                    yield;
-                }
-                for (let v = 0; v < 192; v++) {
-                    const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
-                    const ex = pz.ex + rand;
-                    const ez = pz.ez + rand;
-                    let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
-                    let lx;
-                    let lz;
-                    if (u < 2 * ex) [lx, lz] = [u - ex, ez];
-                    else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
-                    else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
-                    else [lx, lz] = [-ex, ez - (u - 2 * ex)];
-                    const x = mx + lx * pc + lz * ps;
-                    const z = mz - lx * ps + lz * pc;
-                    if (yield* frei(x, z, amRand)) return stand(x, z, zurMitte(x, z), amRand);
-                    yield;
-                }
-                for (const rd of plan.roads || [])
-                    for (let i = 1; i < (rd.pts || []).length; i++) {
-                        const a = rd.pts[i - 1];
-                        const e = rd.pts[i];
-                        const l = Math.hypot(e.x - a.x, e.z - a.z);
-                        if (!(l > 0.5)) continue;
-                        const nx = -(e.z - a.z) / l;
-                        const nz = (e.x - a.x) / l;
-                        // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
-                        // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
-                        const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
-                        const [kx, kz] = [0, 1].map((m) =>
-                            ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
-                        );
-                        const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
-                        const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
-                        if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
-                        for (let v = 0; v < 12; v++) {
-                            const t = g.axis(`${i}:${v}:lauf:gasse`);
-                            const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
-                            const qx = S.ox + a.x + (e.x - a.x) * t;
-                            const qz = S.oz + a.z + (e.z - a.z) * t;
-                            const o = (rd.w || 3) / 2 + 0.8;
-                            const x = qx + sd * nx * o;
-                            const z = qz + sd * nz * o;
-                            if (!amPlatz(x, z)) continue;
-                            if (yield* frei(x, z, amRand))
-                                return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
-                                    x: qx - sd * nx * o,
-                                    z: qz - sd * nz * o,
-                                });
-                            yield;
-                        }
-                    }
+            const offen = gruppen.get(wort);
+            while (offen && offen.orte.length) {
+                const o = offen.orte.shift();
+                if (!(seine || []).some((p) => p && (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < BW.gangM * BW.gangM))
+                    return stand(o.x, o.z, o.blick, o.amRand, offen.mitte);
             }
+            const [n0, kreis] = [AnazhRealm.Gesetz("menge:gruppe")(g.axis("gruppe")), AnazhRealm.Gesetz("menge:kreis")];
+            // die Gruppe von n um den Punkt (x, z), im Rechteck wie an seinem Rand — wer allein steht, sieht zur Mitte des Platzes
+            const imKreis = function* (x, z, amRand, n) {
+                const zu = n > 1 ? { x, z } : mitte;
+                const orte = kreis(n, g.axis("kreis")).map((k) => ({ x: x + k.dx, z: z + k.dz, blick: n > 1 ? k.blick : zurMitte(x, z), amRand })); // prettier-ignore
+                for (const o of orte) if (!(amPlatz(o.x, o.z) && (yield* frei(o.x, o.z, amRand)))) return null;
+                const [o, ...rest] = orte;
+                for (const q of rest) legen(q.x, q.z);
+                gruppen.set(wort, { orte: rest, mitte: zu });
+                return stand(o.x, o.z, o.blick, amRand, zu);
+            };
+            // erst die Gruppe ganz, über den Platz und seinen Rand; trägt er sie nirgends, die kleinere — allein auch am Rand der
+            // Gassen. Erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
+            for (let n = n0; n >= 1; n--)
+                for (const amRand of [true, false]) {
+                    for (let v = 0; v < 64; v++) {
+                        const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
+                        const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
+                        const x = mx + lx * pc + lz * ps;
+                        const z = mz - lx * ps + lz * pc;
+                        const st = yield* imKreis(x, z, amRand, n);
+                        if (st) return st;
+                        yield;
+                    }
+                    for (let v = 0; v < 192; v++) {
+                        const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
+                        const ex = pz.ex + rand;
+                        const ez = pz.ez + rand;
+                        let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
+                        let lx;
+                        let lz;
+                        if (u < 2 * ex) [lx, lz] = [u - ex, ez];
+                        else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
+                        else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
+                        else [lx, lz] = [-ex, ez - (u - 2 * ex)];
+                        const x = mx + lx * pc + lz * ps;
+                        const z = mz - lx * ps + lz * pc;
+                        const st = yield* imKreis(x, z, amRand, n);
+                        if (st) return st;
+                        yield;
+                    }
+                    if (n > 1) continue;
+                    for (const rd of plan.roads || [])
+                        for (let i = 1; i < (rd.pts || []).length; i++) {
+                            const a = rd.pts[i - 1];
+                            const e = rd.pts[i];
+                            const l = Math.hypot(e.x - a.x, e.z - a.z);
+                            if (!(l > 0.5)) continue;
+                            const nx = -(e.z - a.z) / l;
+                            const nz = (e.x - a.x) / l;
+                            // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
+                            // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
+                            const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
+                            const [kx, kz] = [0, 1].map((m) =>
+                                ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
+                            );
+                            const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
+                            const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
+                            if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
+                            for (let v = 0; v < 12; v++) {
+                                const t = g.axis(`${i}:${v}:lauf:gasse`);
+                                const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
+                                const qx = S.ox + a.x + (e.x - a.x) * t;
+                                const qz = S.oz + a.z + (e.z - a.z) * t;
+                                const o = (rd.w || 3) / 2 + 0.8;
+                                const x = qx + sd * nx * o;
+                                const z = qz + sd * nz * o;
+                                if (!amPlatz(x, z)) continue;
+                                if (yield* frei(x, z, amRand))
+                                    return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
+                                        x: qx - sd * nx * o,
+                                        z: qz - sd * nz * o,
+                                    });
+                                yield;
+                            }
+                        }
+                }
             return null;
         };
         // der Stand im Ring vor der Tür (`wort` trennt den Heim-Stand von der Station des Werks) am Rand der Gasse, sonst in ihr
@@ -1198,12 +1226,15 @@ class AnazhRealm_siedlung_bewohner {
         // keinen mehr, bleibt er an seinem Stand vom Morgen; ein voller Platz bleibt voll (`platzVoll`: die Liste stellt nur
         // hinzu) — an stadt-voll suchte sonst jedes der 208 Kinder vergebens den ganzen Platz ab (die Liste 6,1 → 8,5 s)
         let platzVoll = false;
-        const standAm = function* (P, i) {
+        const standAm = function* (P, i, wo) {
             const o = orte[i];
             seine = [P.heim, P.platz, ...P.am.values()];
             try {
+                // (das Kind spielt am Platz in der Gruppe seiner Kinder, `platzStand` oben: sein Stand am Platz IST sein Spiel)
+                if (o.art === "platz" && P.rolle === "kind" && P.platz) return P.platz;
                 if (o.art === "platz") {
-                    const st = (yield* marktStand(P.g)) || (platzVoll ? null : yield* platzStand(P.g));
+                    const st =
+                        (yield* marktStand(P.g)) || (platzVoll ? null : yield* platzStand(P.g, wo + "|" + P.rolle));
                     return st || ((platzVoll = true), P.platz);
                 }
                 if (o.art === "feld") return yield* feldStand(P.g, plan.felder[o.feld]);
@@ -1225,7 +1256,7 @@ class AnazhRealm_siedlung_bewohner {
                 for (const wo of namen) {
                     const i = P.bind[wo];
                     if (i < 0 || P.am.has(i) || (i === P.heimI && wo !== "werk")) continue;
-                    const st = i === P.heimI && P.rolle === "wohnhaus" ? null : yield* standAm(P, i);
+                    const st = i === P.heimI && P.rolle === "wohnhaus" ? null : yield* standAm(P, i, wo);
                     P.am.set(i, st);
                     if (i !== P.heimI && (!st || teilVon(st) !== P.heimTeil)) neu = P.voll.add(i);
                 }
@@ -1295,8 +1326,16 @@ class AnazhRealm_siedlung_bewohner {
             const w = KC.tagesEinkaeufer(glieder);
             if (w >= 0) zuerst.add(L[w]);
         }
-        for (const P of zuerst) P.platz = yield* platzStand(P.g);
-        for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzStand(P.g);
+        // DAS KIND STEHT VOR IHM (TAGES_GESETZ.rollen.kind: es spielt den Tag über am Platz, in der Gruppe der Kinder, `platzStand`) —
+        // der Einkäufer steht dort einen Teil des Morgens: bis hier nahmen Einkäufer und Reihe der Türen das Rechteck, und das Kind
+        // spielte am Rand allein (an der Stadt um 12 Uhr 46 der 91 am Platz: Kinder, keines 1,3 m neben einem anderen)
+        const kind = (P) => P.rolle === "kind";
+        for (const P of [
+            ...geboren.filter(kind),
+            ...[...zuerst].filter((P) => !kind(P)),
+            ...geboren.filter((P) => !kind(P) && !zuerst.has(P)),
+        ])
+            P.platz = yield* platzStand(P.g, "platz|" + P.rolle);
         yield* anschliessen();
         for (const { sl, si, k, g, rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
             yield;
