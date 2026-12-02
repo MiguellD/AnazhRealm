@@ -293,3 +293,24 @@ Station an der GPU (Vor-Richter) · der Kunde vor dem Stand (leib-ruhe-1) · han
 Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 (am Auge frei, Kette läuft) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
 
+## 2.12. ~09:45 UTC+1 — ZWISCHENSTAND: das Rot von Kopf 2 beim Namen geheilt (WIP), kein neuer Kopf (ORDNUNG 09:37)
+
+**Letzter Kopf:** 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 (am Auge frei 07:27; GPU-Probe GRÜN; Batterie voll 13/18 ROT, die übrigen bis
+hier grün, offen 1/18 · 2/18 · 7/18 · 11/18). Der heilende Baum liegt auf `markt-buch-1-wip` 5371322 + Golden-WIP danach.
+
+**Offen:** das eigene Rot von Kopf 2 — gate:haus-fern „marktstand/s1–s3: Wurf L1 IoU 0,781/0,786/0,785 < 0,85“ (an main 0,867/0,860/0,860).
+Wurzel: der Werfer der Stufe 3 (`ausWurf` marktstand) zeichnete die Auslage als zwei starre Flächen 0,3 m über dem Tisch und am Boden
+nur das Fass; die Gebinde des Buchs reichen bis 1,30 m, die Boden-Plätze liegen bei x ±1,36. Geschnitten (WIP): `ausMarktstand` legt je
+Platz die Hülle seines Gebindes in `userData.auslage` (ersetzt `userData.fass`, EINE Quelle), `ausWahl` liest sie aus der L0, der Werfer
+wirft je Tisch-Reihe Fläche + Deckel und je Boden-Platz Kreuz + Deckel, die Pfosten-Kreuze liegen auf den Diagonalen des Vierkants
+(≤ 48 Dreiecke, Budget 48). Gemessen: Wurf L1 0,781 → 0,858 · 0,786 → 0,856 · 0,785 → 0,857 (Soll 0,85), gate:haus-fern GRÜN 135 s;
+Golden ausstattung.json: 3 von 243 Fällen kippen (marktstand s1–s3 L3, 64 → 96 Ecken), gate:fachwerk-contract GRÜN 100 s;
+gate:markt-buch GRÜN 27 s. Dazu offen: der rechte Händler im Bild (Kamera der Orts-Tafel) · Station an der GPU · leib-ruhe-1 ·
+handel#2 · energie#2.
+
+**Nächster Schnitt:** lint · format:check · check:statik am WIP (laufen) und die vier offenen Jobs von Kopf 2 lesen; ist jedes Rot geheilt,
+Kopf 3 = derselbe Baum flach auf main, sobald W10 (haus-gang-1 Kopf 2) und mp-folge-3 Kopf 5 am main stehen.
+
+Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
+· unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
