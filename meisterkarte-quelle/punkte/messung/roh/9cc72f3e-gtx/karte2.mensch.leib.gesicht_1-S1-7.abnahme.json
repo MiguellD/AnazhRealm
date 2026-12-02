@@ -1,0 +1,306 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.488",
+  "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 0.35000000000000897,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 0.35,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 0.7,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -279.693,
+   29.258,
+   -1045.479
+  ],
+  "blick": [
+   -0.98577,
+   0,
+   -0.1681
+  ]
+ },
+ "seitenfehler": 0,
+ "leiber": {
+  "nahM": 6,
+  "n": 1,
+  "halb": 0,
+  "teile": 6,
+  "ganz": true,
+  "fehlt": []
+ },
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 90.8,
+  "sigma": 38.7,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Leiber näher als 6 m: 1 von 1 ganz (6 Teile) · Ziel Blickziel im Bild frei 0.7 m · Luma 90.8 σ 38.7 schwarz 0.0 % weiß 0.0 % · Stand 18.546.488 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^spieler:kopf/",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 1964,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1618,
+   "wechsel": 987542
+  },
+  "rinde": null,
+  "toene": [
+   "spieler:kopf/auge=255/80/80",
+   "spieler:kopf/hair=80/255/80",
+   "spieler:kopf/haut=80/120/255",
+   "spieler:kopf/skin=255/220/60"
+  ],
+  "klassen": {
+   "spieler:kopf/auge": {
+    "objekte": 2,
+    "spiegelTreue": null,
+    "spiegelEbene": 29.261,
+    "sp": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "zweiton": 0,
+    "weiss": 0,
+    "wt": 0,
+    "wtZiel": null,
+    "bunt": 12.65,
+    "pixel": 469,
+    "luma": 47.51,
+    "kante": null,
+    "kr": 0,
+    "inseln": 0,
+    "frei": 0,
+    "strich": null,
+    "si": 0,
+    "bloecke": 0,
+    "glatt": null,
+    "glattDunkel": null,
+    "nyquist": null,
+    "beta": null
+   },
+   "spieler:kopf/hair": {
+    "objekte": 1,
+    "spiegelTreue": null,
+    "spiegelEbene": 29.357,
+    "sp": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "zweiton": 0,
+    "weiss": 0.0026,
+    "wt": 17,
+    "wtZiel": null,
+    "bunt": 27.74,
+    "pixel": 6455,
+    "luma": 189.45,
+    "kante": 0.4478,
+    "kr": 472,
+    "inseln": 0,
+    "frei": 0,
+    "strich": null,
+    "si": 0,
+    "bloecke": 16,
+    "glatt": 0.4375,
+    "glattDunkel": 0,
+    "nyquist": 0.1031,
+    "beta": 2.1932
+   },
+   "spieler:kopf/haut": {
+    "objekte": 2,
+    "spiegelTreue": 0.708,
+    "spiegelEbene": 29.247,
+    "sp": [
+     33,
+     0,
+     0,
+     18891.07,
+     18891.07,
+     13374.65
+    ],
+    "zweiton": 0,
+    "weiss": 0,
+    "wt": 1,
+    "wtZiel": null,
+    "bunt": 28.31,
+    "pixel": 32994,
+    "luma": 94.26,
+    "kante": 0.7887,
+    "kr": 472,
+    "inseln": 0,
+    "frei": 0,
+    "strich": 0.7279,
+    "si": 19957,
+    "bloecke": 416,
+    "glatt": 0.637,
+    "glattDunkel": 0,
+    "nyquist": 0.0413,
+    "beta": 3.5221
+   },
+   "spieler:kopf/skin": {
+    "objekte": 1,
+    "spiegelTreue": null,
+    "spiegelEbene": 29.257,
+    "sp": [
+     4,
+     0,
+     0,
+     530.1,
+     530.1,
+     515.83
+    ],
+    "zweiton": 0,
+    "weiss": 0,
+    "wt": 0,
+    "wtZiel": null,
+    "bunt": 26.55,
+    "pixel": 1602,
+    "luma": 59.65,
+    "kante": null,
+    "kr": 0,
+    "inseln": 0,
+    "frei": 0,
+    "strich": null,
+    "si": 0,
+    "bloecke": 8,
+    "glatt": 0.5,
+    "glattDunkel": 0,
+    "nyquist": 0.0199,
+    "beta": 3.7847
+   }
+  },
+  "abstand": null,
+  "gesicht": {
+   "augeFrei": 1,
+   "augeFreiGrund": null,
+   "lidDecke": 0.116,
+   "lippeL": -18.55,
+   "lippeA": 8.69,
+   "hoehleL": -9.79,
+   "hoehleA": 2.34,
+   "haarDeckung": 0.932,
+   "weiss": 0.5602,
+   "proben": {
+    "iris": 104,
+    "irisSicht": 56,
+    "lippe": 41,
+    "hoehle": 21,
+    "wange": 521,
+    "kalotte": 133,
+    "haarPixel": 82934
+   },
+   "zeilen": {
+    "auge": 499.9,
+    "mund": 878.7
+   },
+   "irisDecke": {
+    "spieler:kopf/lid": 81
+   },
+   "fenster": {
+    "k": 4,
+    "mitte": [
+     0.5004,
+     0.5061
+    ],
+    "getragen": 117,
+    "wahl": {
+     "gen": [
+      363,
+      363,
+      363
+     ],
+     "steht": true,
+     "kaskaden": 0
+    }
+   },
+   "ungefenstert": {
+    "augeFrei": 1,
+    "augeFreiGrund": null,
+    "lidDecke": 0.116,
+    "lippeL": -18.58,
+    "lippeA": 9.17,
+    "hoehleL": -9.23,
+    "hoehleA": 2.02,
+    "haarDeckung": 0.912,
+    "weiss": 0.299,
+    "proben": {
+     "iris": 104,
+     "irisSicht": 56,
+     "lippe": 41,
+     "hoehle": 17,
+     "wange": 507,
+     "kalotte": 193,
+     "haarPixel": 6455
+    },
+    "zeilen": {
+     "auge": 536.3,
+     "mund": 630.9
+    }
+   }
+  },
+  "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\9cc72f3e-gtx\\karte2.mensch.leib.gesicht_1-S1-7.maske.png"
+ }
+}
