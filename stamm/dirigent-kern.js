@@ -2261,7 +2261,32 @@ class AnazhRealm {
             return merk;
         });
         const { je, farbig } = M;
-        if (!farbig) return aus;
+        // DAS AUGE IM LICHT DES PLATZES (stern-ring 2): das Auge passt sich an das Licht an, in dem es STEHT, nicht nur an das, was
+        // das Bild zeigt — sein Maß ist die zylindrische Beleuchtungsstärke am Auge (EN 13201-2, das Maß des Fußgängers: E_z =
+        // E_n · sin γ ÷ π, γ der Winkel des Strahls gegen die Senkrechte; eine Quelle unter dem Auge zählt wie eine darüber). Der
+        // Messer liest nie weniger als sie. Bis stern-ring 2 las er nur die Kacheln des Bilds: der Blick in den Himmel unter den
+        // Laternen von Genesis sah den Platz in < 10 % der Kacheln, das Fenster (10.–90. Perzentil) ließ ihn fallen, die Blende
+        // öffnete auf den Boden der Nacht (k 13 394 → 142 559, 3,4 Stufen) — der Vordergrund brannte um Mitternacht orange aus.
+        const cp = cam.position;
+        let eAuge = 0;
+        for (const q of pool.alle) {
+            if (q.quelle === "auge" || q.L.ersatz) continue;
+            const [vx, vy, vz] = [q.x - cp.x, q.y - cp.y, q.z - cp.z];
+            const d = Math.hypot(vx, vy, vz);
+            if (!(d > 0 && d < q.L.reichweiteM)) continue;
+            let lambert = 1;
+            if (q.normale) {
+                const vor = -(q.normale[0] * vx + q.normale[2] * vz);
+                if (!(vor > 0)) continue;
+                lambert = vor / d;
+            }
+            const I = this._leuchtStaerke(q, 0, true);
+            if (!(I > 0)) continue;
+            this._lichtLinear(q.L, c);
+            const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+            eAuge += (lu * FC.lichtAbfall(q.L, d) * (Math.hypot(vx, vz) / d) * lambert) / Math.PI;
+        }
+        if (!farbig && !(eAuge > 0)) return aus;
         // das Fenster: log₂((Himmel + Pool) ÷ Himmel) je Kachel des Bilds, sortiert, gemittelt zwischen den Perzentilen — eine
         // Kachel ohne Punkt (der Himmel) trägt das Licht des Himmels allein: 0 Stufen
         const wl = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], AnazhRealm.BELICHTUNG.nachtRefE);
@@ -2277,7 +2302,7 @@ class AnazhRealm {
         const b = Math.max(a + 1, Math.ceil(hi * N));
         let s = 0;
         for (let i = a; i < b; i++) s += reihe[i];
-        const e = wl * (2 ** (s / (b - a)) - 1);
+        const e = Math.max(wl * (2 ** (s / (b - a)) - 1), eAuge);
         if (!(e > 0)) return aus;
         // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
         aus[0] += e;
@@ -2649,7 +2674,7 @@ function _stammZonen(Ziel, zonen) {
 // gelesen. Bei Version-Bumps nur HIER editieren + parallel zu
 // `package.json`/`index.html` mitziehen (Doku-Disziplin).
 // V18.491.88 — vehicle LEHREN Host-Leser/Chat (Spiegel porta-messen); iframe-Crossfade = Redesign later.
-AnazhRealm.VERSION = "18.546.499";
+AnazhRealm.VERSION = "18.546.502";
 // Die Terme des ersten Weltbilds (`_weltbildLuecken`, K60): je Leser des ersten Frames ein Name — gate:ankunft L2a stellt je
 // Term einen Fall her, ein Term ohne Fall ist ROT.
 AnazhRealm.WELTBILD_TERME = Object.freeze([

@@ -5513,7 +5513,16 @@
         // `mahlH` ± `streuH` (ANGENOMMEN: die gemeinsame Mahlzeit beginnt gemeinsam, `_tagesWendenOrt`); der Platz mit Tafel bietet
         // `angebot` (Mahl und Treff wie der Gasthof, `tagesOrte`). Bis hier aß jeder für sich: die Liste stellte ihn an
         // einen Stand des Platzes, und ab leib-ruhe 9 saß er dort am blanken Boden (ein Fremder las die Stunde am Bild nicht).
-        tafel: Object.freeze({ je: 3, platzM: 0.76, tischT: 0.8, tischH: 0.74, bankH: 0.45, bankT: 0.28, gangM: 1.2, randM: 3, anteil: 0.3, kappe: 8, mahlH: 12, streuH: 0.25, angebot: Object.freeze({ mahl: 8, treff: 8 }) }), // prettier-ignore
+        // DIE RUNDE (`tafelRunde`): die Plätze vergibt der Haushalt — wer zusammen wohnt, sitzt zusammen, je zwei einander gegenüber
+        // (`tafelReihe`); die größte Runde zuerst, an die erste Tafel, die sie ganz fasst — eine Tafel füllt sich, bevor die nächste
+        // öffnet. Bis hier vergab die Liste die Plätze in ihrer Folge: um 12.30 Uhr saßen am Messort 7 Esser verstreut über drei Tafeln.
+        // DAS GEDECK (`gedeck`, `tafelGedeck`; der Wirt `_tafelGedeckTakt`): was der Haushalt im Vorrat trägt, steht auf dem Tisch — je
+        // Esser eine Schüssel mit dem Mus aus der Scheune seines Hofs (`scheuneHalter`) oder dem Brei aus dem Mehlboden des Orts
+        // (`mehlbodenHalter`; leer beide, leer der Platz), je Tafel das
+        // Brot, wenn der Mehlboden des Orts Mehl trägt (`mehlbodenHalter`), der Krug, wenn der Ort einen Brunnen hat. Die Schüssel
+        // `schuesselD` weit, `schuesselH` hoch (gedrechselte Holzschalen, London St Mary Spital spätes 13. Jh.: 171 mm × 40 mm,
+        // die Funde 15–23 cm), `vorM` vor der Kante des Essers; Brot und Krug ANGENOMMEN (der Laib 0,22 m, der Krug 0,24 m hoch).
+        tafel: Object.freeze({ je: 3, platzM: 0.76, tischT: 0.8, tischH: 0.74, bankH: 0.45, bankT: 0.28, gangM: 1.2, randM: 3, anteil: 0.3, kappe: 8, mahlH: 12, streuH: 0.25, angebot: Object.freeze({ mahl: 8, treff: 8 }), gedeck: Object.freeze({ schuesselD: 0.17, schuesselH: 0.045, vorM: 0.2, brotD: 0.22, krugD: 0.12, krugH: 0.24 }) }), // prettier-ignore
         // WER SITZT (der Leser: `tagesHaltung` mit `sitzt` — der Wirt reicht, ob sein Stand ein Platz an der Tafel ist): der Akt am
         // Tisch sitzt in seiner Haltung, wer ohne Tafel isst, steht (`haltung`)
         sitzt: Object.freeze({ mittag: "mahl", abend: "gesellig" }),
@@ -6608,6 +6617,69 @@
     }
     // DIE SUBSTANZ DER TAFEL (der Bauplan der Welt, `tafel_dorf`): die Platte auf zwei Böcken, je Seite die Bank auf zwei Füßen — Holz,
     // in den Maßen der Form (`tafelForm`, Kollision == Optik). Die Bank ist Trittfläche (`tritt`): wer an ihr sitzt, sitzt auf ihr
+    // DIE FOLGE DER PLÄTZE EINER TAFEL (die Runde): je zwei einander gegenüber, von einem Ende zum anderen — Index in tafelForm.plaetze
+    function tafelReihe() {
+        var je = TAGES_GESETZ.tafel.je,
+            aus = [];
+        for (var i = 0; i < je; i++) aus.push(i, je + i);
+        return aus;
+    }
+    // WER AN DER TAFEL ISST (TAGES_GESETZ.tafel): der eigene Plan zur Stunde der Tafel (mahlH + streuH) führt zum Mahl, und der Ort
+    // des Mahls ist ein Platz der Tafel — die Runde fragt den Kern, kein Wirt liest den Plan mit eigener Uhr (Ankunft M4). Rein.
+    function tafelIsst(same, rolle, orte) {
+        var TF = TAGES_GESETZ.tafel;
+        return !!orte && !!orte.mahl && orte.mahl.sitz === true && tagesPlan(same, rolle, TF.mahlH + TF.streuH, orte, 0, false).wo === "mahl";
+    }
+    // DIE RUNDEN AN DEN TAFELN (TAGES_GESETZ.tafel, die Runde): `gruppen` die Größen der Haushalte, `n` Tafeln, `belegt` (Menge der
+    // schon vergebenen Plätze, global t · 2 je + Platz) — je Gruppe die Liste ihrer Plätze. Die größte Gruppe zuerst (bei gleicher die
+    // frühere), an die erste Tafel, die sie ganz fasst; fasst keine sie ganz, füllt sie die Tafeln der Reihe nach (die Runde reißt nur,
+    // wo keine Tafel sie trägt). Rein.
+    function tafelRunde(n, gruppen, belegt) {
+        var je2 = 2 * TAGES_GESETZ.tafel.je,
+            R = tafelReihe(),
+            frei = [],
+            aus = [];
+        for (var t = 0; t < n; t++) {
+            frei.push([]);
+            for (var k = 0; k < je2; k++) if (!(belegt && belegt.has(t * je2 + R[k]))) frei[t].push(t * je2 + R[k]);
+        }
+        var folge = gruppen.map(function (g, i) {
+            return i;
+        });
+        folge.sort(function (a, b) {
+            return gruppen[b] - gruppen[a] || a - b;
+        });
+        for (var q = 0; q < folge.length; q++) {
+            var m = Math.max(0, gruppen[folge[q]] | 0),
+                P = [];
+            for (var u = 0; u < n && !P.length; u++) if (frei[u].length >= m) P = frei[u].splice(0, m);
+            for (var v = 0; v < n && P.length < m; v++) P = P.concat(frei[v].splice(0, m - P.length));
+            aus[folge[q]] = P;
+        }
+        return aus;
+    }
+    // DAS GEDECK EINER TAFEL (TAGES_GESETZ.tafel.gedeck): `schuesseln` die Plätze (Index in tafelForm.plaetze), an denen eine volle
+    // Schüssel steht, `brot` und `krug` — die Teile im Rahmen der Tafel (wie `tafelSubstanz`); ohne ein Ding null
+    function tafelGedeck(schuesseln, brot, krug) {
+        var T = TAGES_GESETZ.tafel,
+            G = T.gedeck,
+            F = tafelForm(),
+            y0 = T.tischH,
+            parts = [];
+        (schuesseln || []).forEach(function (i) {
+            var p = F.plaetze[i];
+            if (!p) return;
+            var z = p.s * (T.tischT / 2 - G.vorM);
+            parts.push({ shape: "cylinder", material: "holz", color: 0x8a5a33, segments: 14, position: { x: p.x, y: y0 + G.schuesselH / 2, z: z }, size: { x: G.schuesselD, y: G.schuesselH, z: G.schuesselD * 0.55 } }); // prettier-ignore
+            parts.push({ shape: "cylinder", material: "kraut", color: 0xc9b07a, segments: 14, position: { x: p.x, y: y0 + G.schuesselH * 0.8, z: z }, size: { x: G.schuesselD * 0.86, y: 0.012, z: G.schuesselD * 0.86 } }); // prettier-ignore
+        });
+        if (brot) parts.push({ shape: "sphere", material: "holz", color: 0xb07a3c, segments: 12, position: { x: -F.L / 6, y: y0 + G.brotD * 0.2, z: 0 }, size: { x: G.brotD } }); // prettier-ignore
+        if (krug) {
+            parts.push({ shape: "cylinder", material: "erde", color: 0xa0522d, segments: 12, position: { x: F.L / 6, y: y0 + G.krugH * 0.4, z: 0 }, size: { x: G.krugD, y: G.krugH * 0.8, z: G.krugD * 1.15 } }); // prettier-ignore
+            parts.push({ shape: "cylinder", material: "erde", color: 0xa0522d, segments: 12, position: { x: F.L / 6, y: y0 + G.krugH * 0.9, z: 0 }, size: { x: G.krugD * 0.6, y: G.krugH * 0.2, z: G.krugD } }); // prettier-ignore
+        }
+        return parts.length ? { parts: parts } : null;
+    }
     function tafelSubstanz() {
         var T = TAGES_GESETZ.tafel,
             F = tafelForm(),
@@ -12947,6 +13019,10 @@
         tafelForm: tafelForm,
         tafelnAmPlatz: tafelnAmPlatz,
         tafelSubstanz: tafelSubstanz,
+        tafelReihe: tafelReihe,
+        tafelRunde: tafelRunde,
+        tafelIsst: tafelIsst,
+        tafelGedeck: tafelGedeck,
         tagesKette: tagesKette,
         tagesEinkaeufer: tagesEinkaeufer,
         tagesEinkaufFuer: tagesEinkaufFuer,

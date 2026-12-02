@@ -1132,6 +1132,9 @@ function validateManifest(m, kern) {
             // die Gruppe am Platz (Moussaïd et al. 2010, Coleman & James 1961): ein λ, das neun von zehn allein stehen lässt, MUSS rot werden
             const allein = M.selbsttest(M.ZUG, { ...M.GRUPPE, lambda: 0.1 });
             check("SELBST-TEST: eine Menge ohne Gruppen (λ 0,1) feuert das Band allein beim Namen", allein.some((t) => t.startsWith("allein:")), allein.join(" · ")); // prettier-ignore
+            // der Blick im Kreis (Levinson & Torreira 2015): ein Wort, das 6 s hält, ist kein Redezug — es MUSS rot werden
+            const stumm = M.selbsttest(M.ZUG, { ...M.GRUPPE, redeS: 6 });
+            check("SELBST-TEST: ein Redezug von 6 s feuert das Band rede beim Namen", stumm.some((t) => t.startsWith("rede:")), stumm.join(" · ")); // prettier-ignore
         })();
         (function wolkenBaender() {
             // planet.wetter.wolken — DAS GESETZ DER WOLKE (wolken-core.js) steht in seinen Bändern (Espy, Magnus/Alduchov & Eskridge
