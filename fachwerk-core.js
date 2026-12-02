@@ -115,9 +115,12 @@
                 // dem Zuschlag; dichter hieße, die Regler-Ränder der Fachwerk-Rezepte zu strecken: W=14, doppel, roofCurve bis 6236).
                 // DER STEIN AUSSER DER ZEILE (E8.1, 19.11.): jede Zeile trägt `ohneVerband` (gesetzt bei VERBAND_GESETZ, unten) — der
                 // Backstein zählt nicht gegen `tris`, sein Maß ist das Verband-Gesetz.
+                // DIE BOHLEN-TAFEL (haus-stoff-1): das Feld des Holzbaus ist in jeder Stufe EINE Tafel — das Höchste der 512 Fälle der Stufe 1
+                // fiel unter die halbe Zeile (japanisch/2 18 720 gegen 44 000, die Wand war nicht mehr dicht); die Zeile auf 37 400: über dem
+                // höchsten Regler-Rand (schwarzwald bend=1 37 370 — kein Rand streckt sich neu), unter dem Doppelten des Gemessenen (37 440).
                 haus: {
                     0: { tris: 132000, band: 40000, draws: 12, schatten: 3 },
-                    1: { tris: 44000, band: 10000, draws: 4, schatten: 3 },
+                    1: { tris: 37400, band: 10000, draws: 4, schatten: 3 },
                     2: { tris: 7000, band: 2000, draws: 4, schatten: 3 },
                     3: { tris: 96, draws: 1, schatten: 3, nurWurf: true },
                     // fernform (B2c, Pflicht je Budget-Art): jenseits der Mesh-Zone zeichnet der Welt-March die Hülle des
@@ -710,21 +713,21 @@
   const NOSHADOW={ziegel:1,ziegel2:1,lattung:1,backstein:1,nagel:1};   // PERF: tausende Deko-Prims werfen redundante Schatten → aus (Unterhaut/Wand trägt den Schatten); Geometrie unverändert
   // ════ EIN VERFORMUNGS-FELD · jeder Punkt jedes Bauteils läuft hindurch (Schwung + Biegung) — kein Subsystem kann vergessen werden ════
   const DEF_bk=(P.bend>0)?P.bend*2.0/Math.max(8,W):0, DEF_R=DEF_bk>0?1/DEF_bk:0;
-  const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0, DEF_cA=DEF_cv*1.35;   // der Schwung ist die Traufe eines geneigten Dachs: das flache trägt keinen (die Wüste, kultur-aus-klima 4)
+  const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0, DEF_fv=ROOFMODE==='stepped'?0:DEF_cv, DEF_cA=DEF_fv*1.35;   // der Schwung ist die Traufe eines geneigten Dachs: das flache trägt keinen (die Wüste, kultur-aus-klima 4), das gestufte auch nicht — die Tiers der Terrasse stehen über der Traufe, das Feld teilte jede ihrer Wände, Platten und Handläufe längs z (haus-stoff-1 Kopf 2: japanisch terrasse=1 L0 32 816 → 26 872, L1 17 148 → 12 360, L2 5 788 → 2 560; L2/L0 0,176 → 0,095)
   function deform(x,y,z){ let X=x,Y=y,Z=z;
-    if(DEF_cv>0 && Y>eaveY){ const f=Math.min(1,Math.abs(Z)/Math.max(0.1,Dp/2)); Y+=DEF_cA*Math.pow(f,2.2); }
+    if(DEF_fv>0 && Y>eaveY){ const f=Math.min(1,Math.abs(Z)/Math.max(0.1,Dp/2)); Y+=DEF_cA*Math.pow(f,2.2); }
     if(DEF_bk>0){ const th=X*DEF_bk, r=DEF_R+Z; X=r*Math.sin(th); Z=-DEF_R+r*Math.cos(th); }
     return [X,Y,Z]; }
   // FELD-ACHSEN-GESETZ (V18.500): das Feld hängt ohne Biegung nur an (Y,Z) — entlang x ist es konstant, unter der Traufe die Identität. Die Segment-Schrittweite misst darum die (Y,Z)-Länge: gleicher maximaler Sehnenfehler (chinesisch 16,5/3,0 mm, japanisch 10,6/1,8 mm), 40 % weniger Dreiecke
   const defYZ=r=>Math.hypot(r[1],r[2]);
   // BIEGE-ACHSEN-GESETZ (pipeline.K3): die Biegung krümmt nur entlang x — für festes x ist das Feld in (y,z) linear (X=r·sin θ, Z=r·cos θ−R, r=R+z), die Teilung misst die x-Länge Lx; der Schwung darüber misst wie ohne Biegung die (Y,Z)-Länge (gleicher Sehnenfehler, die gerade Strebe entlang z bleibt EIN Segment)
-  function defSeg(L,Lyz,min,step,cap,yTop,Lx){ if(P.__sehne>1) step*=P.__sehne; if(DEF_bk>0){ const nb=Lx>min?Math.min(cap,Math.ceil(Lx/step)):1; return (DEF_cv>0&&yTop>eaveY-1e-6&&Lyz>min)?Math.max(nb,Math.min(cap,Math.ceil(Lyz/step))):nb; } if(yTop<=eaveY-1e-6) return 1; return Lyz>min?Math.min(cap,Math.ceil(Lyz/step)):1; }
+  function defSeg(L,Lyz,min,step,cap,yTop,Lx){ if(P.__sehne>1) step*=P.__sehne; if(DEF_bk>0){ const nb=Lx>min?Math.min(cap,Math.ceil(Lx/step)):1; return (DEF_fv>0&&yTop>eaveY-1e-6&&Lyz>min)?Math.max(nb,Math.min(cap,Math.ceil(Lyz/step))):nb; } if(yTop<=eaveY-1e-6) return 1; return Lyz>min?Math.min(cap,Math.ceil(Lyz/step)):1; }
   const drehQ=(m,rx,ry,rz)=>{ const [s1,c1]=sc(rx/2),[s2,c2]=sc(ry/2),[s3,c3]=sc(rz/2); m.quaternion.set(s1*c2*c3+c1*s2*s3, c1*s2*c3-s1*c2*s3, c1*c2*s3+s1*s2*c3, c1*c2*c3-s1*s2*s3); };
   function rotE(vx,vy,vz,rx,ry,rz){ const [b,a]=sc(rx),[d,c]=sc(ry),[f,e]=sc(rz);
     return [ c*e*vx-c*f*vy+d*vz, (a*f+b*e*d)*vx+(a*e-b*f*d)*vy-b*c*vz, (b*f-a*e*d)*vx+(b*e+a*f*d)*vy+a*c*vz ]; }
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
-  const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
+  const _HG=(P.__nurMass&&DEF_bk===0&&DEF_fv===0)?new Map():null;
   let _GR=null;   // das Teilsystem, das gerade baut („MK“)
   const _STUMM=(_HG&&!P.flaechig&&!P.__nahtBasis)?(P.__stumm!==undefined?P.__stumm:MASS_STUMM):null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (wie „_FL“); `__stumm` setzt NUR die Linse (gate:fachwerk-contract 16: voll = null, je Eintrag allein)
   function _stumm(role){ const r=_STUMM[_GR]; if(!r)return null; if(r!=='*'){ const v=r[_roleByMat.get(mat(role))]; if(v!==1&&!(v===2&&P.__planAllein))return null; } const m=MASS_STUMM_M||(MASS_STUMM_M=new THREE.Mesh(massBox(THREE,1,1,1),null)); m.children.length=0; return m; }
@@ -732,7 +735,7 @@
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKisteBox(THREE,lx,ly,lz,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
+    if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const m=_HG?massKisteBox(THREE,lx,ly,lz,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
@@ -742,7 +745,7 @@
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }   // die Strebe fragt die Tafel wie beam (bis Kopf 3 baute das stumme Dachwerk seine Sparren: 24,5 Kisten je Mass-Bau)
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKisteBox(THREE,th,len,th,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+    if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKisteBox(THREE,th,len,th,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
@@ -753,7 +756,7 @@
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
   function tri(g,a,b,c,role){
     if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
+    if((DEF_bk===0 && DEF_fv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
       geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
     const e1=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), e2=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]), e3=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]), em=Math.max(e1,e2,e3);
     const n=defSeg(em, Math.max(Math.hypot(b[1]-a[1],b[2]-a[2]),Math.hypot(c[1]-a[1],c[2]-a[2]),Math.hypot(c[1]-b[1],c[2]-b[2])), 0.9, 0.45, 16, Math.max(a[1],b[1],c[1]), Math.max(Math.abs(b[0]-a[0]),Math.abs(c[0]-a[0]),Math.abs(c[0]-b[0]))), P=[];   // FLÄCHE unterteilt → jeder Punkt durch deform, folgt dem Bogen wie der Frame
@@ -1329,7 +1332,8 @@
         for(let j=0;j<n;j++){ const z=-zw-tw*0.5+ox+tw*0.5+j*tw; if(Math.abs(z)>zw+0.06)continue; beam(g,x,y+lift,z,tl+0.07,tt,tw*0.97,'ziegel',[0,0,-sx*th]); } } };
       layHip(-1); layHip(1); }
     if(DECK.first&&SICHT){ const fb=DECK.first[0], fd=DECK.first[1], fn=0.1+fd/2;   // DER FIRST DES REETS (DECKUNG_GESETZ.first): der Halm biegt nicht über den First — eine Lage Heide oder Sode deckt ihn, `first[0]` m je Seite, `first[1]` m dick, im Ton `firstTon` × Reet
-      [1,-1].forEach(sz3=>toene(beam(g,0,ridgeY-fb/2*Math.sin(th)+fn*Math.cos(th),sz3*(fb/2*Math.cos(th)+fn*Math.sin(th)),2*rH+2*ovX*(1-P.hip)+0.3,fd,fb,'ziegel',[sz3*th,0,0]),DECK.firstTon)); }
+      const _fT=(dY+ovZ*tanP)/eZ, _fC=1/Math.sqrt(1+_fT*_fT), _fS=_fT*_fC;   // Sinus und Kosinus der Neigung aus ihrer Steigung (Wurzel, keine Transzendente: die Plattform-Ratsche v6 hält sin 7)
+      [1,-1].forEach(sz3=>toene(beam(g,0,ridgeY-fb/2*_fS+fn*_fC,sz3*(fb/2*_fC+fn*_fS),2*rH+2*ovX*(1-P.hip)+0.3,fd,fb,'ziegel',[sz3*th,0,0]),DECK.firstTon)); }
     else beam(g,0,ridgeY+0.15,0,2*rH+2*ovX*(1-P.hip)+0.25,0.16,0.24,'ziegel');                            // Firstziegel
     if(P.hip>0.04){ const lift=0.15; const footY2=eaveY-ovZ*tanP;                                        // Gratziegel auf der ECHTEN Faltkante (nicht Traufecke→First)
       [1,-1].forEach(sx=>[1,-1].forEach(sz=>{ const end=[sx*rH, ridgeY+lift, 0];
@@ -1504,7 +1508,7 @@
 
   // DIE FLÄCHEN (Flächen-Stufe): ebene Vierecke als EIN Mesh — je Viereck seine vier Ecken (u, v, w) und die Normale, nach der die Wicklung sich richtet; jede Ecke durch das Verformungs-Feld.
   // Ein Bauteil der Flächen-Stufe zeigt so nur, was das Auge trifft: keine Stirn, die im Nachbarn steckt, keine Laibung von 2 cm. `quer`: die Ebene steht längs z (u ↔ w getauscht).
-  function flaechen(g,role,Qs,quer,tx,ty,tz){ const D=((DEF_bk===0&&DEF_cv===0)||(g&&g.noDeform))?(x,y,z)=>[x,y,z]:deform, P=[];
+  function flaechen(g,role,Qs,quer,tx,ty,tz){ const D=((DEF_bk===0&&DEF_fv===0)||(g&&g.noDeform))?(x,y,z)=>[x,y,z]:deform, P=[];
     for(const [Q,n] of Qs){ const e=Q.map(p=>quer?D(p[2],p[1],p[0]):D(p[0],p[1],p[2])), m=quer?[n[2],n[1],n[0]]:n, a=e[0], b=e[1], c=e[2];
       const x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]), y=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]), z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
       for(const i of (x*m[0]+y*m[1]+z*m[2]>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])) P.push(e[i][0],e[i][1],e[i][2]); }
@@ -2270,14 +2274,20 @@
   // LOCHWAND-GESETZ — EINE Wand-mit-Öffnungen-Quelle: Vollsegmente zwischen den Löchern, Brüstungs- und Sturzband je Loch. Türen UND Fenster sind dieselbe Öffnungs-Art. sol (Welle L, additiv): jedes Segment trägt sein Solid (die Hofmauer); ohne sol bleibt die Wand ohne (die Aufrufer mit eigener Solid-Quelle).
   function lochWand(g,horiz,fix,a0,a1,y0,y1,holes,role,tk,sol){ tk=tk||0.24; const B=(c,cy,len,hh)=>{ if(len<0.03||hh<0.03)return; horiz?beam(g,c,cy,fix,len,hh,tk,role):beam(g,fix,cy,c,tk,hh,len,role); if(sol){ if(horiz)addSolid(c,cy,fix,len,hh,tk); else addSolid(fix,cy,c,tk,hh,len); } };
     const hs=(holes||[]).filter(h=>h.c-h.w/2>a0-0.01&&h.c+h.w/2<a1+0.01).sort((p,q)=>p.c-q.c); let cur=a0;
+    // DIE FLÄCHEN-STUFE (haus-stoff-1 Kopf 2, gate:regler-wirkt haus:L1): tragen alle Löcher einer Wand dieselbe Brüstung und denselben Sturz, liegt je
+    // EIN Band unter und über der Lochreihe und dazwischen die Pfeiler — derselbe Körper in 3 + n statt 1 + 3n Kisten (die Wand eines Tiers mit vier
+    // Fenstern 7 statt 13). Die Stufe 0 behält die Segmente je Loch (ihr Byte bleibt), die Wand mit Solids auch (je Segment ein Solid).
+    if(P.flaechig&&!sol&&hs.length>1&&hs[0].b>y0+0.04&&y1>hs[0].t+0.04&&hs.every(h=>h.b===hs[0].b&&h.t===hs[0].t)){ const hb=hs[0].b, ht=hs[0].t;
+      B((a0+a1)/2,(y0+hb)/2,a1-a0,hb-y0); B((a0+a1)/2,(ht+y1)/2,a1-a0,y1-ht);
+      for(const h of hs){ B((cur+h.c-h.w/2)/2,(hb+ht)/2,h.c-h.w/2-cur,ht-hb); cur=h.c+h.w/2; } B((cur+a1)/2,(hb+ht)/2,a1-cur,ht-hb); return; }
     for(const h of hs){ const Lh=h.c-h.w/2,Rh=h.c+h.w/2; B((cur+Lh)/2,(y0+y1)/2,Lh-cur,y1-y0); if(h.b>y0+0.04)B(h.c,(y0+h.b)/2,h.w,h.b-y0); if(y1>h.t+0.04)B(h.c,(h.t+y1)/2,h.w,y1-h.t); cur=Rh; }
     B((cur+a1)/2,(y0+y1)/2,a1-cur,y1-y0); }
   // ════ BRÜSTUNGS-GESETZ (SIA 358) — EINE Absturzsicherung für ALLE Kanten (Terrassen-Decks, Turm-Galerie): Handlauf-Oberkante ≥1.00m über Deck, vertikale Stäbe lichte Öffnung ≤0.12m, Fußriegel gegen Bodenspalt — hohl statt massiv ════
   function bruestungSeg(g,axis,x0,x1,z0,z1,deckY,role){ const hor=(axis==='z'), a0=hor?x0:z0, a1=hor?x1:z1, fix=hor?z0:x0, len=a1-a0; if(len<0.14)return;
     const hTop=deckY+1.05, B=(c,y,w,h,t2)=>hor?beam(g,c,y,fix,w,h,t2,role):beam(g,fix,y,c,t2,h,w,role);
     B((a0+a1)/2,hTop-0.035,len,0.07,0.09); B((a0+a1)/2,deckY+0.10,len,0.06,0.07);                                    // Handlauf (OK 1.05) + Fußriegel
-    const nP=Math.max(1,Math.round(len/1.5)); for(let i=0;i<=nP;i++)B(a0+len*i/nP,(deckY+hTop)/2,0.07,hTop-deckY,0.07);   // Pfosten
-    const _gf=P.nur&&P.nur.fern?6:P.flaechig?2:1, nS=Math.max(2,Math.ceil(len/(0.16*_gf))); for(let i=1;i<nS;i++){ if(P.flaechig) hor?stab(g,a0+len*i/nS,(deckY+hTop)/2,fix,0.045*_gf,hTop-deckY-0.16,0.045*_gf,role):stab(g,fix,(deckY+hTop)/2,a0+len*i/nS,0.045*_gf,hTop-deckY-0.16,0.045*_gf,role); else B(a0+len*i/nS,(deckY+hTop)/2,0.045*_gf,hTop-deckY-0.16,0.045*_gf); } }   // die Stufen des Stabs: die Flächen-Stufe im Großformat (halb so viele, doppelt so breit — derselbe Anteil Durchblick), die ferne Stufe je sechster sechsfach breit (w25-lod-pop-2: ohne Stäbe lag die Pueblo-Brüstung 1,9 px neben der L0; 27 cm Stab, derselbe Anteil Durchblick)   // Stäbe: Pitch ≤0.16 → licht ≤0.115
+    const _fe=!!(P.nur&&P.nur.fern), nP=_fe?1:Math.max(1,Math.round(len/(P.flaechig?3:1.5))); for(let i=0;i<=nP;i++)B(a0+len*i/nP,(deckY+hTop)/2,0.07,hTop-deckY,0.07);   // Pfosten — die Flächen-Stufe je zweiter (3 m), die ferne nur an den Enden: ihr 27-cm-Stab trägt das Feld (haus-stoff-1 Kopf 2: die Terrasse am Holzbau stand in der L1 bei 0,525 der L0, Soll ≤ 0,5; japanisch L2 0,176, Soll ≤ 0,15)
+    const _gf=_fe?6:P.flaechig?3:1, nS=Math.max(2,Math.ceil(len/(0.16*_gf))); for(let i=1;i<nS;i++){ if(P.flaechig||_fe) hor?stab(g,a0+len*i/nS,(deckY+hTop)/2,fix,0.045*_gf,hTop-deckY-0.16,0.045*_gf,role):stab(g,fix,(deckY+hTop)/2,a0+len*i/nS,0.045*_gf,hTop-deckY-0.16,0.045*_gf,role); else B(a0+len*i/nS,(deckY+hTop)/2,0.045*_gf,hTop-deckY-0.16,0.045*_gf); } }   // die Stufen des Stabs: die Flächen-Stufe im Großformat (je dritter, dreifach breit — derselbe Anteil Durchblick; bis haus-stoff-1 Kopf 2 je zweiter), die ferne Stufe je sechster sechsfach breit, beide als Stab ohne Kopf und Fuß (8 statt 12 Dreiecke) (w25-lod-pop-2: ohne Stäbe lag die Pueblo-Brüstung 1,9 px neben der L0; 27 cm Stab, derselbe Anteil Durchblick)   // Stäbe: Pitch ≤0.16 → licht ≤0.115
   function bruestungRect(g,xa,xb,za,zb,deckY,role){ bruestungSeg(g,'z',xa,xb,za,za,deckY,role); bruestungSeg(g,'z',xa,xb,zb,zb,deckY,role); bruestungSeg(g,'x',xa,xa,za,zb,deckY,role); bruestungSeg(g,'x',xb,xb,za,zb,deckY,role); }
   // MERLON-GESETZ (Burgenbau) — Brustwehr mannshoch (Sims ≥1.0 über Deck, man fällt nicht durchs Crenel), Merlon:Crenel ≈ 3:2 — GETEILT von Ringmauer UND Turm
   function merlonSeg(g,axis,x0,x1,z0,z1,deckY,role,dpt){ const hor=(axis==='z'), a0=hor?x0:z0, a1=hor?x1:z1, fix=hor?z0:x0, len=a1-a0; if(len<0.4)return; dpt=dpt||0.42;
@@ -2539,7 +2549,7 @@
   const annexDoors = GAs.length ? GAs.flatMap(A=>{ const tw=Math.min(2.45,A.gw-0.55), t0=A.xin+A.sx*0.30, tlo=Math.min(t0,t0+A.sx*tw), thi=Math.max(t0,t0+A.sx*tw), p0=A.xin+A.sx*0.35;
     return [ {x0:tlo, x1:thi, y0:0.06, y1:0.06+2.0, z:A.z0, kind:'tor'},
              {x0:Math.min(p0,p0+A.sx*0.85), x1:Math.max(p0,p0+A.sx*0.85), y0:0.06, y1:0.06+2.0, z:A.z1, kind:'personentuer'} ]; }) : [];
-  { const hm={art:'haupt',x0:-W/2,x1:W/2,z0:-Dp/2,z1:Dp/2,y0:P.pilotis?baseY-0.24:0,eY:eaveY,rY:ridgeY,egTop:levels[0].top,dach:ROOFMODE==='alt'?'alt:'+P.dachTyp:ROOFMODE,hip:P.hip,ovZ:P.ovEave,ovX:P.ovRake,curve:DEF_cv,dachRolle:DRM.ziegel||'ziegel',ring:ROUND?0:P.post/2-0.02};   // ring: so weit steht der Ständer-Ring (postsRing, plateRing: Mitte 2 cm innen) vor dem Grundriss — der Umriss der L0
+  { const hm={art:'haupt',x0:-W/2,x1:W/2,z0:-Dp/2,z1:Dp/2,y0:P.pilotis?baseY-0.24:0,eY:eaveY,rY:ridgeY,egTop:levels[0].top,dach:ROOFMODE==='alt'?'alt:'+P.dachTyp:ROOFMODE,hip:P.hip,ovZ:P.ovEave,ovX:P.ovRake,curve:DEF_fv,dachRolle:DRM.ziegel||'ziegel',ring:ROUND?0:P.post/2-0.02};   // ring: so weit steht der Ständer-Ring (postsRing, plateRing: Mitte 2 cm innen) vor dem Grundriss — der Umriss der L0
     addMasse(Object.assign({},hm)); if(P.doppel){ SHIFT=W; addMasse(Object.assign({},hm)); SHIFT=0; }
     if(DORMER) addMasse({art:'gaube',x0:DORMER.gx-DORMER.gW/2,x1:DORMER.gx+DORMER.gW/2,z0:DORMER.zFront,z1:DORMER.zBack,y0:DORMER.baseY2,y1:DORMER.frontTop}); }   // der Hauptkörper (das Doppelhaus: beide Einheiten)
   return { P, subsystems, order, solids, strahl, build, spawn, floors:levels.map(L=>L.y), windows:windowOpenings, annexDoors, licht:LICHT, herdKaesten,
@@ -3269,7 +3279,7 @@
   italienisch:     { label:'Italienisch · Terrakotta',     pitch:23, W:11, D:8,  st:2, brace:'none',    stil:'stein',  col:{putz:0xe9d4ab, ziegel:0xc06a3a, ziegel2:0x9c5430} },                       // warm verputzt, flach+breit, Terrakotta
   modern:          { label:'Modern · Putz',                pitch:16, W:10, D:8,  st:2, brace:'none',    stil:'modern', col:{putz:0xe7e3da, dachmod:0x3b3e44} },
   volle_moderne:   { label:'Volle Moderne · Glas',         pitch:11, W:11, D:9,  st:3, brace:'none',    stil:'glas',   col:{glas:0x9fb8c4, metall:0x8a8a92, dachmod:0x2f3238} },                       // Glasfassade, flach, höher
-  hochhaus:        { label:'Hochhaus · Glasturm',          pitch:8,  W:9,  D:9,  st:7, brace:'none',    stil:'glas',   col:{glas:0x80a1b6, metall:0x9a9aa2, dachmod:0x2f3238} },                       // Glas-Turm, viele Geschosse
+  hochhaus:        { label:'Hochhaus · Glasturm',          pitch:8,  W:9,  D:9,  st:7, brace:'none',    stil:'glas',   col:{glas:0x80a1b6, metall:0x96969e, dachmod:0x2f3238} },                       // Glas-Turm, viele Geschosse (Metall 0x9a9aa2 → 0x96969e: seine Stufe 1 steht seit haus-stoff-1 im Licht der Stufe 0, × 1,066 — die Fassade bleibt im Band ≤ 0,45)
   roemisch:        { label:'Römisch · Domus',              pitch:17, W:13, D:10, st:1, brace:'none',    stil:'stein',  col:{putz:0xe3d3b0, ziegel:0xb5623a, ziegel2:0x8e4a2c} },                       // flach+breit, Stuck, Terrakotta-Ziegel (Antike)
   tudor:           { label:'Tudor · Sichtfachwerk',        pitch:60, W:7,  D:6,  st:2, brace:'mann',    stil:'alt',    col:{holz:0x5a3e26, gefach:0xeae3d2, ziegel:0x6e4636, ziegel2:0x553326} },        // sehr steil, dunkles Holz, weiße Füllung
   alpenchalet:     { label:'Alpenchalet · Holz, breit',    pitch:32, W:11, D:8,  st:2, brace:'k',       stil:'huette', col:{holz:0x8a6638, stamm:0x6e5030, ziegel:0x6e5030} },                       // breit, flacher, weite Dachüberstände, warmes Holz
@@ -3306,9 +3316,10 @@
     // in `tintM`: der Bake der Welt las die Farbe des Stoffs beim Laden (0x8a6a3e) — die Wand JEDES Holzbaus (Stil huette und stroh:
     // sieben Kulturen von holzhuette bis schwarzwald, das Falunrot der skandinavischen eingeschlossen) trug in der Welt denselben Ton.
     // prettier-ignore
-    const BLOCKHOLZ_HELL=1.4;
+    const BLOCKHOLZ_HELL=1.4, BLOCKHOLZ_DECKE=0.225;   // DECKE: die Bohle bleibt im Band des Holzes (Albedo der Holz-Klasse ≤ 0,25, diag-albedo-zensus; 0,225 lässt dem Ton je Feld und dem Alter 10 %) — mit 1,4 allein stand die Wand des hellen Holzes (alpenchalet 0x8a6638) bei 0,31, heller als ihr eigener Innenraum
     // prettier-ignore
-    function _blockholzHex(col){ const c=(col&&col.holz!=null)?col.holz:DEFCOL.holz, f=BLOCKHOLZ_HELL; return (Math.min(255,((c>>16&255)*f)|0)<<16)|(Math.min(255,((c>>8&255)*f)|0)<<8)|Math.min(255,((c&255)*f)|0); }
+    function _blockholzHex(col){ const c=(col&&col.holz!=null)?col.holz:DEFCOL.holz, hx=f=>(Math.min(255,((c>>16&255)*f)|0)<<16)|(Math.min(255,((c>>8&255)*f)|0)<<8)|Math.min(255,((c&255)*f)|0);
+      let h=hx(BLOCKHOLZ_HELL); for(let i=1;i<=20;i++){ const l=_linHex(h); if(0.2126*l[0]+0.7152*l[1]+0.0722*l[2]<=BLOCKHOLZ_DECKE) break; h=hx(BLOCKHOLZ_HELL-i*0.02); } return h; }
     // prettier-ignore
     function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
@@ -3655,7 +3666,9 @@
     // selbst trug die Patina je Teil: GEFUEGE_GESETZ `tonImStoff`.)
     const NOISEAMP={stein:0.08,ziegel:0.045,ziegel2:0.045,stroh:0.08,boden:0.06,holz:0.035,stamm:0.05,blockholz:0.04,lattung:0.03,dachmod:0.025,kupfer:0.02,weg:0.05,gras:0.05,moebel:0.02}; // MATERIAL-ILLUSIONS-GESETZ: rollenklassige Rausch-Amplitude — Mineral atmet, Holz fein, Glas/Metall/dunkel NIE
     // prettier-ignore
-    function _noise01(x,y,z){ const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453; return h-Math.floor(h); }
+    // DER SINUS IM RASTER (haus-stoff-1 Kopf 2, Plattform-Ratsche v6): der Sinus des Rauschens steht auf 1e-9, bevor er mit 43 758 wächst — ein ULP
+    // der Plattform (±1,1e-16) erreichte so das Byte der Ecke (die Probe nannte diese Zeile an alemannisch-L2); das Rauschen selbst rückt um höchstens 2,2e-5.
+    function _noise01(x,y,z){ const h=Math.round(Math.sin(x*12.9898+y*78.233+z*37.719)*1e9)/1e9*43758.5453; return h-Math.floor(h); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
   const hx=(kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_blockholzHex(kol):(_HEX[role]!=null?_HEX[role]:0xffffff)));   // die Bohle folgt dem Holz der Kultur (`_blockholzHex`)
