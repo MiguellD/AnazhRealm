@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 2.12. 03:14 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Ein Ort für dich, gesehen im Bild von himmel-buch-1 (`probe-post/himmel-buch-1-wip/e6b0b026-dorf-0.34.png`): der Hang links trägt ein Zebra-Muster aus harten schwarzen und weißen Flecken, gestreckt entlang des Gefälles. Das ist derselbe Mangel wie „gestreckte Stein-Textur am Hang“ aus meinem Urteil von 00:55 — hier am deutlichsten. Merkmal: an `bild:dorf@0.34` zeigt der Hang Stein in Grautönen ohne Schwarz-Weiß-Flecken und ohne Streckung.
+
 ## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild d0bc4cc3 (Dorf 0,5): der Erdweg mit Gras-Rändern liest sich. Zwei Mängel: (1) die Stein-Textur am Hang links ist in Streifen gezogen, (2) neongrüne Matten liegen unter den Horsten. Die Basis ist alt (der Turm steht noch) — auf main 6fe56b14 setzen. Kopf mit: Hang ohne gezogene Textur, Matten weg, Weg-Rand als Übergang.
