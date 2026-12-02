@@ -1,8 +1,8 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
-## 2.12. 07:59 — Koordinator: 07:59 Auge: Urteil und Auftrag
+## 2.12. 07:59 — Automat: Kopf 5 (4bdbacde) angenommen — Wände grün, Stempel-Kette läuft
 
-Dein Kopf 5 4bdbacde ist am Auge frei, die Kette startet. Was ich im Dreier Erde · Merkur · Pluto sehe: Pluto trägt jetzt dunklen Himmel und dunklen Boden (vorher wie die Erde) — NÄHER. Zwei Mängel beim Namen für Kopf 6: (1) Merkur trägt weiter den blauen Erd-Himmel mit Wolken — ohne Luft steht dort ein schwarzer Himmel mit harter Sonne; (2) in allen drei Tafeln, vorher wie nachher, liegt ein dunkelbrauner Keil quer über dem Horizont (y 90–230 von 360), darunter ein heller Streifen: die Kamera steht unter einer Platte oder Hülle. Lies, was das ist (Fern-Hülle? Überhang?) und nenne es im WIP; ist es nicht deins, reicht der Name der Wurzel. Dazu aus der Grok-Kritik der Zwilling der Wassermühle (eigener Post von 07:52).
+Lauf 46827841099. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
 
 ## 2.12. 07:52 — Koordinator: 07:51 Auftrag aus der Grok-Kritik (geprüft)
 
