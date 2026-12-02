@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 22.7 s · am Messort dorf (ego) nach 22.7 s, 688 Takte
+@@ 22.7 s · Stadt: 89 Bewohner, 247 Häuser, 13 Schmieden, Bestände des Spielers 0 Arten
+@@ 22.8 s · Kette: 2 am Ort, in 7 Tagen Halde 3311.7 → 1461.7 kg, Barren am Ofen 0 → 50, Werkzeug in Händen 0 → 29, 1850 kg Erz, 319.19 kg Eisen
+@@ 22.8 s · sieben Tage (7 gelesen, 23 Halter): 2 Waren bewegt (eisen, fleisch), hinein 0, hinaus 48
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
