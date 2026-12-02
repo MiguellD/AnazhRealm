@@ -89,11 +89,15 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt:** bauen an der Werkbank im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) → EIN Kopf je Klasse →
-  `check:statik` + ein Tor des berührten Buchs + Bild-Dreier (vorher · nachher · Referenz) → eine Batterie je Baum → Landung →
-  die Stationen der BERÜHRTEN Leitern von Hand am main-Kopf (EIN Standardgerät bucht).
+  Prettier über jede berührte Datei + die Linsen des berührten Buchs + Bild-Dreier (vorher · nachher · Referenz) → Vorprüf-Kopf
+  OHNE `[ci voll]`, mit `[gpu-probe: …]` → Landung auf Puls + Probe → die Stationen der BERÜHRTEN Leitern von Hand am main-Kopf
+  (EIN Standardgerät bucht).
+- **EIN Urteil am main:** die volle Batterie fährt je Fahrt einmal, am main (die Nachwache hält nie und nennt die Landungen seit
+  dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Wer
+  `[ci voll]` an den Kopf schreibt, wartet auf ihr Urteil. Fortlaufend schieben; niemand wartet auf die Landung des vorigen Kopfs.
 - **Gemessen wird nur, was eine Sprosse bucht.** Keine Runde über die ganze Stations-Liste, keine Dauer-Schleife, die Geräte
   beschäftigt; „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
-- **Rotes main zuerst;** höchstens zwei Köpfe zugleich in der CI.
+- **Rotes main zuerst:** steht die Nachwache rot, heilt der genannte Täter vorwärts, bevor sein Buch den nächsten Kopf schiebt.
 
 ## Die Karten
 
