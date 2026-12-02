@@ -697,7 +697,42 @@ async function verdecker(P, rahmen) {
 // tragen seine Teile der Kamera-Ebene je Bild einen rohen Grund-Stoff (MeshBasicNodeMaterial, die Haut bleibt am Mesh) — zeichnet er
 // (mit ↔ ohne, `leibPixel`), ist der Stoff der Täter, und die Linse nennt seine Art je Teil (Typ, Deckung, Schwelle, Tiefe, Seite, Knoten);
 // zeichnet auch er nicht, steht die Gestalt auf der GPU nicht, wo die CPU sie rechnet (Haut, Knochen).
+// 8f4910fb (GTX 1060): der Grund-Stoff zeichnet 34 % — der STOFF ist der Täter. Ein Zug, den WebGPU verwirft, färbt kein Pixel, der
+// Schatten-Pass (sein eigener Stoff) zeichnet weiter: die Linse fängt den Fehler des Geräts im Bild mit den eigenen Stoffen
+// (`pushErrorScope` validation, das Wort des Geräts) und zeichnet die Teile mit dem KLON ihres Stoffs (dieselben Knoten, neue
+// Render-Objekte): zeichnet der Klon, hält der Renderer am alten Stoff einen alten Stand, sonst trägt der Graph des Stoffs den Bruch.
+const geraetFehler = (P) =>
+    P.evaluate(async () => {
+        const r = window.anazhRealm.state.renderer, d = r && r.backend && r.backend.device;
+        if (!d || typeof d.pushErrorScope !== "function") return "kein WebGPU-Gerät";
+        d.pushErrorScope("validation");
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const e = await d.popErrorScope();
+        return e ? String(e.message).replace(/\s+/g, " ").slice(0, 260) : "keiner";
+    });
 async function stoffOderGestalt(P, rahmen) {
+    const fehler = await geraetFehler(P);
+    const bild = async () => pngLesen(await ((await P.$("canvas")) || P).screenshot({ type: "png" }));
+    // der Klon: dieselben Knoten an neuen Stoffen (der Leib mit ↔ ohne Klon)
+    await P.evaluate(async () => {
+        const s = window.anazhRealm.state, e = [...s.p2p.peers.values()][0], teile = window.__gsLeibBox(e.mesh).teile.filter((o) => o.layers.test(s.camera.layers)); // prettier-ignore
+        const klon = new Map();
+        const von = (m) => klon.get(m) || klon.set(m, m.clone()).get(m);
+        window.__gsKlon = teile.map((o) => [o, o.material, Array.isArray(o.material) ? o.material.map(von) : von(o.material)]);
+        for (const [o, , k] of window.__gsKlon) o.material = k;
+        for (let i = 0; i < 4; i++) await new Promise((ok) => requestAnimationFrame(ok));
+    });
+    const klonFehler = await geraetFehler(P);
+    const kMit = await bild();
+    await P.evaluate(async () => {
+        for (const [, , k] of window.__gsKlon) for (const m of [].concat(k)) m.visible = false;
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    });
+    const kOhne = await bild();
+    await P.evaluate(() => {
+        for (const [o, m, k] of window.__gsKlon) (o.material = m), [].concat(k).forEach((x) => x.dispose());
+    });
+    const klon = leibPixel(kMit, kOhne, rahmen).anteil;
     const arten = await P.evaluate(async () => {
         const s = window.anazhRealm.state, e = [...s.p2p.peers.values()][0], teile = window.__gsLeibBox(e.mesh).teile.filter((o) => o.layers.test(s.camera.layers)); // prettier-ignore
         const art = (m) => m.type.replace(/Material$/, "") + (m.transparent ? "/t" + (+m.opacity).toFixed(2) : "") + (m.alphaTest ? "/a" + +(+m.alphaTest).toFixed(3) : "") + (m.depthTest ? "" : "/ohneTiefe") + (m.depthWrite ? "" : "/ohneSchreib") + (m.colorWrite === false ? "/ohneFarbe" : "") + (m.visible ? "" : "/aus") + "/s" + m.side + "/" + Object.keys(m).filter((k) => /Node$/.test(k) && m[k]).map((k) => k.slice(0, -4)).join("+"); // prettier-ignore
@@ -707,7 +742,6 @@ async function stoffOderGestalt(P, rahmen) {
         for (let i = 0; i < 4; i++) await new Promise((ok) => requestAnimationFrame(ok));
         return arten;
     });
-    const bild = async () => pngLesen(await ((await P.$("canvas")) || P).screenshot({ type: "png" }));
     const mit = await bild();
     await P.evaluate(async () => {
         for (const [, , g] of window.__gsGrund) g.visible = false;
@@ -717,7 +751,7 @@ async function stoffOderGestalt(P, rahmen) {
     await P.evaluate(() => {
         for (const [o, m, g] of window.__gsGrund) (o.material = m), g.dispose();
     });
-    return { grund: leibPixel(mit, ohne, rahmen).anteil, arten };
+    return { grund: leibPixel(mit, ohne, rahmen).anteil, klon, fehler, klonFehler, arten };
 }
 
 // DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`), der Bestand
@@ -964,7 +998,7 @@ function sichtUrteil(m, wo) {
     for (const [wer, x] of [["A sieht B", m.aSiehtB], ["B sieht A", m.bSiehtA]]) {
         const l = x.imBild;
         if (!l || imBildGut(l)) continue;
-        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.stoff ? "der Grund-Stoff auf den Teilen der Kamera-Ebene zeichnet " + Math.round(100 * l.stoff.grund) + " % → " + (l.stoff.grund >= LEIB_PIXEL_ANTEIL ? "der STOFF ist der Täter " : "die GESTALT steht auf der GPU nicht, wo die CPU sie rechnet ") + JSON.stringify(l.stoff.arten) + " · " : "") + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, " + (l.wieseAuge ? "das Auge der Ferne der Wiese " + l.wieseAuge[0] + " m vom Auge, " + l.wieseAuge[1] + " m über dem Boden" : "ohne Stoff der Ferne") + ", der Pixel des Halms " + l.halmPixel.join("/") + " (m je m, px je m, Szenen-Skala), die Haut " + JSON.stringify(l.haut) + " (Mitte/Größe×Skelett-Träger)" + (l.verdecker ? " · Verdecker (halbiert über " + l.verdecker.gruppen + " Gruppen, " + l.verdecker.schritte.map((x) => x.aus + " aus → " + Math.round(100 * x.anteil) + " %").join(", ") + "): " + l.verdecker.taeter + " · " : " · ") + "Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
+        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.stoff ? "das Gerät im Bild: " + l.stoff.fehler + " · der Grund-Stoff zeichnet " + Math.round(100 * l.stoff.grund) + " %, der Klon des Stoffs " + Math.round(100 * l.stoff.klon) + " % (Gerät: " + l.stoff.klonFehler + ") → " + (l.stoff.grund < LEIB_PIXEL_ANTEIL ? "die GESTALT steht auf der GPU nicht, wo die CPU sie rechnet " : l.stoff.klon >= LEIB_PIXEL_ANTEIL ? "der Renderer hält am STOFF einen alten Stand " : "der GRAPH des Stoffs trägt den Bruch ") + JSON.stringify(l.stoff.arten) + " · " : "") + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, " + (l.wieseAuge ? "das Auge der Ferne der Wiese " + l.wieseAuge[0] + " m vom Auge, " + l.wieseAuge[1] + " m über dem Boden" : "ohne Stoff der Ferne") + ", der Pixel des Halms " + l.halmPixel.join("/") + " (m je m, px je m, Szenen-Skala), die Haut " + JSON.stringify(l.haut) + " (Mitte/Größe×Skelett-Träger)" + (l.verdecker ? " · Verdecker (halbiert über " + l.verdecker.gruppen + " Gruppen, " + l.verdecker.schritte.map((x) => x.aus + " aus → " + Math.round(100 * x.anteil) + " %").join(", ") + "): " + l.verdecker.taeter + " · " : " · ") + "Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -1051,7 +1085,7 @@ if (require.main === module) {
                 if (!vg) rot.push("Selbsttest Verdecker");
                 // DER STOFF ODER DIE GESTALT im Null-Rezept: auch der Grund-Stoff färbt kein Pixel — die Linse nennt die Gestalt und je Teil die Art
                 const sg = await stoffOderGestalt(G.B, hin.rahmen);
-                const sgg = sg.grund < LEIB_PIXEL_ANTEIL && sg.arten.length > 0 && sg.arten.every((a) => /^\w+Node\//.test(a));
+                const sgg = sg.grund < LEIB_PIXEL_ANTEIL && sg.klon < LEIB_PIXEL_ANTEIL && /^kein WebGPU/.test(sg.fehler) && sg.arten.length > 0 && sg.arten.every((a) => /^\w+Node\//.test(a));
                 console.log("GEGENSTELLE Selbsttest Stoff: der Grund-Stoff zeichnet " + Math.round(100 * sg.grund) + " % (die Seite zeichnet nichts) → die GESTALT beim Namen · Arten " + JSON.stringify(sg.arten).slice(0, 300) + (sgg ? " ✅" : " ✗")); // prettier-ignore
                 if (!sgg) rot.push("Selbsttest Stoff");
                 // DAS VERDECKTE PIXEL (f3ec2679: Gras vor dem Auge von B, im Bild nur das Schild von A): ein Rahmen, in dem mit und ohne Leib

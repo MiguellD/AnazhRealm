@@ -633,4 +633,22 @@ seine Art: Typ, Deckung, Schwelle, Tiefe, Seite, Knoten. Zeichnet auch er nicht,
 sie rechnet. Der Satz steht vorn in der Täter-Zeile, damit er den Schnitt der Post bei 1 500 Zeichen überlebt. Selbsttest im Null-Rezept:
 der Grund-Stoff zeichnet dort nichts, die Linse nennt die Gestalt.
 
+### 02.12. 12:05 — Ruf 8f4910fb (omen-gtx1060, ROT 209 s): der STOFF ist der Täter
+
+Gemessen: das Schloss an omen-gtx1060 löste sich nach 25 min als verwaist, der Ruf urteilte. Sicht geht ✅ (31 %), Kunde ✅ (41 von
+51, 10 von 10), webgl-probe GRÜN. Sicht steht ROT: B sieht A in 3 % seines Rahmens. Der Grund-Stoff auf den sechs Teilen der
+Kamera-Ebene zeichnet 34 %: der STOFF ist der Täter, nicht die Gestalt. Die Haut am Mesh trägt also auch auf der GPU. Die Stoffe:
+MeshPhysicalNode mit color, position, emissive und roughness, MeshStandardNode mit color, emissive und roughness, alle einseitig, deckend,
+ohne Schwelle.
+
+Gelesen: die Stoffe des Leibs von A bei B sind DIESELBEN Objekte wie die des eigenen Leibs von B (`_foundryMats`, Schlüssel der
+Material-Identität; in der GL-Nachstellung tragen beide Seiten die ids 69–74). Der Cache reist über den Tausch in `WELT_GRENZE.wirt`.
+Im Bild von B fiel der Schatten mit „ohne“ weg, weil das Ausblenden dieser Stoffe auch den Wurf des eigenen Leibs von B nahm. Am
+Vendor (r184 `RenderObject.getMaterialCacheKey`) trägt der Schlüssel des Programms vom Skelett nur die Zahl der Knochen. In WebGL
+(SwiftShader, Nachstellung mit zwei Seiten) sieht B den A mit 45 %: der Bruch lebt auf WebGPU nach dem Tausch.
+
+Geschnitten (Linse): die Zeile nennt den Fehler des Geräts in einem Bild mit den eigenen Stoffen (`pushErrorScope` validation)
+und zeichnet die Teile mit dem KLON ihres Stoffs (dieselben Knoten, neue Render-Objekte). Zeichnet der Klon, hält der Renderer am
+alten Stoff einen alten Stand. Zeichnet er nicht, trägt der Graph des Stoffs den Bruch.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
