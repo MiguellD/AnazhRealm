@@ -3803,6 +3803,33 @@ function folgeUrteil(vor, nach) {
     const mitlast = zeit && !zeitRot ? " (bei gleicher Arbeit am Schirm: die Mitlast des Geräts, kein Befund)" : "";
     return { rot, tat: `Bildzeit ${vor.ms} → ${nach.ms} ms${mitlast} · ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke` };
 }
+// WAS DIE WELT NEU MELDET (rein): die Zeilen des Bruch-Buchs, die `vor` nicht trug, und ein neuer Wurf des Loops — die EINE Quelle
+// für die Folge (je Landung) UND für den heißen Tausch des Machers (je Iteration): der Macher liest den Bruch seines Schnitts in
+// Sekunden an seiner eigenen offenen Welt, nicht Minuten später aus der CI (2.12.: menge-voll-3 und haus-huelle-1 landeten bzw.
+// warteten mit Brüchen, die keine offene Welt je gefragt wurde)
+function stimmeNeu(vor, nach) {
+    const rot = nach.bruch.filter((b) => !vor.bruch.includes(b)).map((b) => "Bruch-Buch: " + b);
+    if (nach.wurf && nach.wurf !== vor.wurf) rot.push("der Loop wirft: " + nach.wurf);
+    return rot;
+}
+// die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
+const weltStimme = async () => (await evalRuf("return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf || null };")).ergebnis;
+// der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
+// Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
+async function unterStimme(was, tat) {
+    const vor = await weltStimme();
+    const o = await tat();
+    if (o && (o.fehler || (o.alt && o.alt.length))) return o;
+    const rot = stimmeNeu(vor, await weltStimme());
+    await evalRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
+    if (rot.length) {
+        console.log(JSON.stringify(o, null, 1));
+        for (const x of rot) console.log("  ROT: " + x);
+        console.log(`${was}: die Welt meldet ${rot.length} neuen Bruch — sie steht, aber sie ist nicht heil`);
+        process.exit(1);
+    }
+    return o;
+}
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 function folgePlan(dateien, manifest) {
     const kerne = [];
@@ -3897,8 +3924,7 @@ async function folgeSchritt(lebt, von) {
         }
     const nach = await folgeStand(lebt);
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
-    for (const b of nach.bruch) if (!vor.bruch.includes(b) && !o.rot.some((x) => x.includes(b))) o.rot.push("Bruch-Buch: " + b);
-    if (nach.wurf && nach.wurf !== vor.wurf) o.rot.push("der Loop wirft: " + nach.wurf);
+    for (const z of stimmeNeu(vor, nach)) if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
     const u = folgeUrteil(vor, nach);
     o.rot.push(...u.rot);
     o.tat.push(u.tat);
@@ -3920,6 +3946,15 @@ async function folgeBefehl() {
         soll(["phyto-core.js", "foundry-core.js"], "phyto", "");
         soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "stamm/dienst.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
+        // WAS DIE WELT NEU MELDET: eine alte Zeile schweigt, eine neue steht beim Namen, derselbe Wurf zählt nicht zweimal
+        const st = (vor, nach, soll, was) => {
+            const z = stimmeNeu({ bruch: [], wurf: null, ...vor }, { bruch: [], wurf: null, ...nach }).join(" | ");
+            if (z !== soll) f.push(`stimmeNeu ${was}: „${z}“, Soll „${soll}“`);
+        };
+        st({ bruch: ["A"] }, { bruch: ["A"] }, "", "die alte Zeile schweigt");
+        st({ bruch: ["A"] }, { bruch: ["A", "BEWOHNER: kein Weg"] }, "Bruch-Buch: BEWOHNER: kein Weg", "die neue Zeile steht beim Namen");
+        st({ wurf: "x" }, { wurf: "x" }, "", "derselbe Wurf zählt nicht zweimal");
+        st({}, { wurf: "TypeError: y" }, "der Loop wirft: TypeError: y", "der neue Wurf steht beim Namen");
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -4016,7 +4051,7 @@ hauptLauf(async () => {
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
         if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
-        o = await rufe("/tausch", { kern: zeile.id });
+        o = await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
         if (o.fehler || (o.alt && o.alt.length)) {
             console.log(JSON.stringify(o, null, 1));
             process.exit(1);
@@ -4977,7 +5012,7 @@ hauptLauf(async () => {
         if (o.stoff)
             console.log("\n" + o.stoff.tabelle + "\nBudget " + o.stoff.name + " " + JSON.stringify(o.stoff.budget));
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
-    } else if (cmd === "reload") o = await rufe("/reload");
+    } else if (cmd === "reload") o = await unterStimme("reload", () => rufe("/reload"));
     else if (cmd === "stop") o = await rufe("/stop");
     else {
         endeMit(ausDatei(__filename).split('"use strict"')[0].trimEnd());

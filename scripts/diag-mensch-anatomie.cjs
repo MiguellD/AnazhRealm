@@ -1334,7 +1334,7 @@ function pruefeHaltung(W, so) {
 // seines Tags (`_bewohnerGang` auf den Zahlen seiner Geburt: sein Bein `_bewohnerBeinMass` am Rig seiner Gestalt, das Band
 // `leibGehen`), Doppelschritt und Zeit im EINEN Gang-Gesetz (`_gaitGesetz`), der Kopf im Gehen (`_animateHumanoidRig` mit dem Gemüt
 // seines Satzes, koerper `tagesHaltung`) und das Band seines Satzes (`gangBand`); FERN die Zeilen, die seine Gestalt backt
-// (`_bewohnerGangPose` → die Lagen des Felds): der Kopf der kranken Zeile gegen die gesunde im Raum seines Rumpfs, der Weg des Fußes.
+// (`_bewohnerGangPose` → die Pose, die der Satz der Menge liest): der Kopf der kranken Zeile gegen die gesunde im Raum seines Rumpfs, der Weg des Fußes.
 // Die Urteile (GANG_KRANK_SOLL, die 95-%-Intervalle der Studie): tempo je Bewohner · schritt (Doppelschritt) und zeit im Mittel der
 // Erwachsenen (die Menge der Studie: 19 Gesunde ab 18 — das Kind trabt im Tempo seines Gehens, sein Schritt fällt beim Kranken in den
 // Gang), die zeit gemittelt wie die Studie (ANGENOMMEN: der freie Lauf mit zwei am Metronom, feste Kadenz — Δ/3) · kopf nah je
@@ -1387,19 +1387,25 @@ function messeGang(W, nur = W.siedlungen.length) {
             const [g, k] = [lauf(false), lauf(true)];
             aus.je.push({ seed: b.seed, kind: G.gen.jahre < K.ALTER_GESETZ.kindJ, tempo: k.v - g.v, schritt: k.schritt - g.schritt, zeit: k.zeit - g.zeit, kopf: (k.kopf - g.kopf) * grad, band: [g.band, k.band], v: g.v }); // prettier-ignore
         }
-    // FERN: die Zeilen der Bänder, wie die Gestalt sie backt (`_bewohnerGangPose` ohne Satz der Menge: die Lagen des Felds)
+    // FERN: die Zeilen der Bänder im Satz der Menge (`_bewohnerGangPose` mit der Siedlung: die Pose des gestellten Leibs, die
+    // `_bewohnerRaumStellen` auf die Vorlage legt — gelesen am Leib selbst, je Zeile die Lage von Kopf und Knöchel im Raum des Leibs)
     const { S } = W.siedlungen[0], b = S.liste[0], g = leib(S.gestalten[b.gestalt]), rig = g.userData.rig; // prettier-ignore
     rig._beinMass = b.beinMass;
     const Z = { n: A.BEWOHNER.gangPhasen, baender: K.LEIB_SATZ.baender.length, gebacken: 0, fertig: false, tempo: b.tempoBand, gaenge: null }; // prettier-ignore
+    const [M, P] = [new T.Matrix4(), new T.Matrix4()], e = new T.Euler(0, 0, 0, rig.head.rotation.order), zeile = []; // prettier-ignore
+    const roh = { stellen: r._bewohnerRaumStellen, pose: r._gangSatzPose };
+    r._bewohnerRaumStellen = () => ({ teile: g.userData._tierBaum.teile, wurzel: g });
+    r._gangSatzPose = (Z2, k) => { M.copy(g.matrixWorld).invert(); P.copy(rig.head.parent.matrixWorld).invert().multiply(rig.head.matrixWorld); zeile[k] = { kopf: e.setFromRotationMatrix(P, rig.head.rotation.order).x, fuss: M.multiply(rig.legL.ankle.matrixWorld).elements[14] }; }; // prettier-ignore
     const t0 = process.hrtime.bigint();
-    for (let k = 0; k < Z.baender * Z.n; k++) r._bewohnerGangPose(g, Z, k, null);
+    try {
+        for (let k = 0; k < Z.baender * Z.n; k++) r._bewohnerGangPose(g, Z, k, S);
+    } finally {
+        [r._bewohnerRaumStellen, r._gangSatzPose] = [roh.stellen, roh.pose];
+    }
     const msZeile = Number(process.hrtime.bigint() - t0) / 1e6 / (Z.baender * Z.n);
-    const J = Z.lageTeile.length, [M, P] = [new T.Matrix4(), new T.Matrix4()], e = new T.Euler(0, 0, 0, rig.head.rotation.order); // prettier-ignore
-    const lage = (k, nm) => (k * J + Z.lageTeile.indexOf(nm)) * 16;
-    const kopfIn = (k) => (M.fromArray(Z.lagen, lage(k, rig.head.parent.name)).invert(), P.fromArray(Z.lagen, lage(k, rig.head.name)), e.setFromRotationMatrix(M.multiply(P), rig.head.rotation.order).x); // prettier-ignore
-    const fussWeg = (band) => { const z = [...Array(Z.n)].map((_, i) => Z.lagen[lage(band * Z.n + i, rig.legL.ankle.name) + 14]); return Math.max(...z) - Math.min(...z); }; // prettier-ignore
+    const fussWeg = (band) => { const z = [...Array(Z.n)].map((_, i) => zeile[band * Z.n + i].fuss); return Math.max(...z) - Math.min(...z); }; // prettier-ignore
     let kopf = 0;
-    for (let i = 0; i < Z.n; i++) kopf += ((kopfIn(Z.n + i) - kopfIn(i)) * grad) / Z.n;
+    for (let i = 0; i < Z.n; i++) kopf += ((zeile[Z.n + i].kopf - zeile[i].kopf) * grad) / Z.n;
     aus.fern = { kopf, fuss: fussWeg(1) - fussWeg(0), zeilen: Z.baender * Z.n, msZeile, tempo: Z.gaenge.map((x) => x && x.gang && x.gang.S) }; // prettier-ignore
     return aus;
 }

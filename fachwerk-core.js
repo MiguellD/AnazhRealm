@@ -3395,11 +3395,13 @@
   laternenglas: new THREE.MeshStandardMaterial({color:0x33576a,roughness:.15,metalness:0,transparent:true,opacity:.42}),   // DAS GLAS DES LATERNEN-KOPFS: der Stoff des Fensterglases, das Datum der Laterne (__licht laterne)
   glasfern: new THREE.MeshStandardMaterial({color:0x46687e,roughness:.22,metalness:.45}),   // FERN-GLAS-GESETZ: Glas trägt fern als OPAKER Spiegelkörper — Transparenz ohne Innenleben liest sich als Geist
       };
+      for(const _s in LEUCHTEN_SORTE) if(_s!==LEUCHTE_BEZUG){ M["laternenglas_"+_s]=M.laternenglas.clone(); SEH_DER_ROLLE["laternenglas_"+_s]=SEH_DER_ROLLE.laternenglas; }   // DAS GLAS JE SORTE (leuchten-sorte): derselbe Stoff, das Datum seiner Sorte (`leuchteGlas`)
       for(const _k in M) _roleByMat.set(M[_k],_k);
       for(const _k in M) if(SEH_DER_ROLLE[_k]) M[_k].userData.__seh=SEH_DER_ROLLE[_k];
       for(const _k in M) if(verbandReihe(_k)) M[_k].userData.__verband=verbandReihe(_k);   // DAS VERBAND-GESETZ: die Nummer des Verbands reist mit dem Stoff (mat.verband) — die Welt webt ihn als Funktion, wo das Labor seine Karte trägt
       for(const _k in M) if(!M[_k].userData.__verband&&gefuegeReihe(_k)) M[_k].userData.__verband=gefuegeReihe(_k);   // DAS GEFÜGE-GESETZ (haus-gefuege): ein Stoff ohne Verband trägt die Nummer seines Gefüges im selben Kanal (Holz, Gefach, Lehm, Stroh) — die Welt rechnet Korn, Faser und Verwitterung als Funktion
       for(const _k in M){ _HEX[_k]=M[_k].color.getHex(); M[_k].color.convertSRGBToLinear(); _karteEins(M[_k]); }   // FARB-GESETZ (Architektur-Welle 05.10.): das Hex ist eine sRGB-ABSICHT — der Stoff zeigt seinen linearen Wert (r128 läse es roh), _HEX hält die Absicht für den Bake (_colFor)
+      for(const _s in LEUCHTEN_SORTE) if(_s!==LEUCHTE_BEZUG) M['laternenglas_'+_s].userData.__licht='laterne_'+_s;   // das Glas der Sorte glüht nach dem Datum seiner Sorte (`leuchteDatum`)
       M.laternenglas.userData.__licht='laterne';                                               // der Kopf der Laterne glüht nach SEINEM Datum (LICHT_GESETZ.laterne: 1900 K, Zeitplan abends 1) — dasselbe Datum wie ihr Licht-Pool, nie die Fenster-Glut
       M.glas.userData.__licht='fenster';                           // DAS LEUCHTQUELLEN-GESETZ (K11): die wachen Fenster glühen nach dem Zeitplan LICHT_GESETZ.fenster (reist als mat.licht; das Schlaf-Glas bleibt dunkel)
       M.feuer.userData.__leucht=FEUER_LEUCHT_JE_LUMA;                                          // DAS LEUCHT-GESETZ (05.10.; nacht-lichter): die Glut leuchtet in ihrer Vertex-Farbe — heiße Mitte, kühler Rand, gelbe Flammen-Wurzel, rote Spitze (reist als mat.leucht in cd/m² je Luma der Farbe; die Welt webt emissiveNode = Farbe × leucht ÷ EINHEIT_LX)
@@ -9446,14 +9448,36 @@
     var LICHT_GESETZ = {
         feuer: { kelvin: 2000, cd: 10.2, zeit: { mittag: 1.6, morgen: 1.6, abend: 2.2, nacht: 45 }, reichweiteM: 9, abfall: 2, kernM: 0.76, hoeheM: 0.35, flacker: { amp: 0.18, hz: [6.3, 9.7] } },
         fenster: { kelvin: 2800, cdM2: 8, schaltet: true, zeit: { mittag: 0, morgen: 0, abend: 0.42, nacht: 0.85 } },
-        laterne: { kelvin: 1900, lm: 2000, glasStreu: 0.05, schaltet: true, abfall: 2, hoeheM: 3.6, zeit: { mittag: 0, morgen: 0, abend: 1, nacht: 1 } },
     };
+    // DIE SORTEN DER LEUCHTE (leuchten-sorte): der LICHTSTROM je Sorte aus einer Quelle mit Zahl — die EINE Tafel, aus der jede
+    // Leuchte des Orts ihr Datum zieht (`leuchteDatum`: Lichtstärke, Kern, Reichweite, die Leuchtdichte ihres Glases). Der Plan
+    // nennt je Laterne ihre `sorte` (der Haus-Macher, `laternen.push`), die Welt stellt die Gestalt der Sorte (`leuchteGestalt`).
+    //   kienspan     10 lm — Hypothese mit Band 5–15 lm (die Flamme eines Kienspans in der Größe einer Kerze; keine Messung gefunden)
+    //   talglicht    13 lm — die Kerze, ≈ 1 cd × 4π (Nordhaus 1997, „The History of Lighting“: die Kerze rund 13 lm)
+    //   oellampe    100 lm — der Docht-Brenner nach Argand (1780) mit Zylinder, 6–10 Kerzen; die Petroleum-Laterne ≈ 100 lm
+    //   gaslicht    201 lm — der offene Gas-Brenner (Schnitt-/Fledermausbrenner) 16 Kerzen, × 12,57 lm (Bell 1912, „The Art of
+    //                         Illumination“ S. 155; Band 10–30 cd, das Gesetz bis nacht-gasse-licht trug 25,7 cd)
+    //   gluehstrumpf 2000 lm — vier Gasglühkörper (Auer) zu je etwa 500 lm (Marx, mx-electronic MX-IfLi; Bell 1912: der Welsbach-
+    //                         Brenner 60 Kerzen ≈ 754 lm) — der BEZUG: die Laterne, die bis leuchten-sorte jede Leuchte war
+    //   elektrisch  1500 lm — die Glühlampe der Straße um 1920, 100 W bei knapp 15 lm/W (DiLaura 2008, Optics & Photonics News
+    //                         19(9): „near 15 lumens/watt“ um 1920); Band 1 000–2 500 lm
+    // Die Farbe: die Flammen 1 900 K (das Nordstern-Soll); der Glühstrumpf trägt bis zu seiner Messung die Farbe der Flamme (der
+    // Glühkörper der Quelle Marx misst 2 983 K — offen, wie bisher); die Glühlampe 2 700 K. Leser: `leuchteDatum` (LICHT_GESETZ je
+    // Sorte), `leuchteGestalt` (die Gestalt je Sorte), die Welt (`_laterneBauplan`).
+    var LEUCHTEN_SORTE = Object.freeze({
+        kienspan: Object.freeze({ lm: 10, kelvin: 1900 }),
+        talglicht: Object.freeze({ lm: 13, kelvin: 1900 }),
+        oellampe: Object.freeze({ lm: 100, kelvin: 1900 }),
+        gaslicht: Object.freeze({ lm: 201, kelvin: 1900 }),
+        gluehstrumpf: Object.freeze({ lm: 2000, kelvin: 1900 }),
+        elektrisch: Object.freeze({ lm: 1500, kelvin: 2700 }),
+    });
+    var LEUCHTE_BEZUG = "gluehstrumpf";
     // DIE LICHTSTÄRKE AUS DEM LICHTSTROM (nacht-gasse-licht): die Leuchte des Gesetzes strahlt nach allen Seiten gleich (`lichtAbfall`
     // kennt keine Richtung) — ihr Lichtstrom verteilt sich auf die Kugel, cd = lm ÷ 4π, auf ein Zehntel gerundet.
     function lichtStaerkeCd(L) {
         return Math.round((10 * L.lm) / (4 * Math.PI)) / 10;
     }
-    LICHT_GESETZ.laterne.cd = lichtStaerkeCd(LICHT_GESETZ.laterne);
     // DIE FLAMME EINER LEUCHTE (nacht-lichter): ihr leuchtender Leib als Scheibe der Fläche cd ÷ `FEUER_LEUCHTDICHTE` — der Halbmesser ist
     // der Kern ihres Abfalls (`lichtAbfall`). Die Laterne: 159,2 cd ÷ 15 000 cd/m² = 106 cm², Halbmesser 5,8 cm (bis nacht-gasse-licht
     // 25,7 cd, 2,3 cm; bis nacht-lichter stand der Kern als eigene Zahl 0,1 m daneben). Das Herdfeuer trägt sein Glutbett als Kern
@@ -9461,7 +9485,6 @@
     function lichtFlammeM(L) {
         return Math.round(1000 * Math.sqrt(L.cd / (Math.PI * FEUER_LEUCHTDICHTE))) / 1000;
     }
-    LICHT_GESETZ.laterne.kernM = lichtFlammeM(LICHT_GESETZ.laterne);
     // DIE REICHWEITE FOLGT AUS DER LICHTSTÄRKE (nacht-lichter): der Abstand, in dem die Leuchte waagrecht unter ihr noch ein Achtel
     // des Vollmonds trägt (`LICHT_SCHWELLE_LX` 0,0325 lx, der Vollmond im Zenit 0,26 lx) — darunter trägt sie kein Pixel, das der
     // Mond nicht trägt. Die Laterne: √(159,2 · (1 + k²) ÷ 0,0325) = 70,1 m (bis nacht-gasse-licht 28,1 m aus 25,7 cd; bis
@@ -9472,7 +9495,21 @@
     function lichtReichweiteM(L) {
         return Math.round(10 * Math.pow((L.cd * Math.pow(1 + L.kernM * L.kernM, L.abfall / 2)) / LICHT_SCHWELLE_LX, 1 / L.abfall)) / 10;
     }
-    LICHT_GESETZ.laterne.reichweiteM = lichtReichweiteM(LICHT_GESETZ.laterne);
+    // DAS DATUM EINER LEUCHTE DER SORTE (leuchten-sorte): ihr Lichtstrom und ihre Farbe aus `LEUCHTEN_SORTE`, Glas, Schaltplan, Höhe
+    // und Abfall der Laterne — alles andere FOLGT aus dem Strom: die Lichtstärke (`lichtStaerkeCd`), der leuchtende Leib als Kern
+    // (`lichtFlammeM`), die Reichweite (`lichtReichweiteM`) und die Leuchtdichte des Glases (`glasStreu` · E ÷ π, E = cd ÷ (b² + k²),
+    // `laterneGlasJeLuma`): der Glühstrumpf 125 cd/m² in der Mitte der Scheibe, das Talglicht 0,8. Eine Sorte, die die Tafel nicht
+    // kennt, bricht laut.
+    function leuchteDatum(sorte) {
+        var S = LEUCHTEN_SORTE[sorte];
+        if (!S) throw new Error("fachwerk leuchteDatum: die Sorte „" + sorte + "“ fehlt in LEUCHTEN_SORTE");
+        var L = { kelvin: S.kelvin, lm: S.lm, glasStreu: 0.05, schaltet: true, abfall: 2, hoeheM: 3.6, zeit: { mittag: 0, morgen: 0, abend: 1, nacht: 1 } };
+        L.cd = lichtStaerkeCd(L);
+        L.kernM = lichtFlammeM(L);
+        L.reichweiteM = lichtReichweiteM(L);
+        return L;
+    }
+    LICHT_GESETZ.laterne = leuchteDatum(LEUCHTE_BEZUG);
     // DIE WANDLATERNE (K66-2): die Leuchte der dichten Gasse hängt an der Hauswand, wo kein Mast vor der Wand und neben dem Weg
     // steht — DIESELBE Leuchte wie die Laterne (Lichtstärke, Kern, Farbtemperatur, Zeitplan, Reichweite, Abfall, Glas), nur ihr
     // Leib hängt anders: der Kopf `hoeheM` über der Gasse, `armM` vor der Wand. Bis nacht-lichter folgte ihr Kern aus dem
@@ -9480,12 +9517,28 @@
     // in einem Glas von 22 cm: das Licht an der Wand stand gedeckelt, die Gasse trug ein Siebtel einer Laterne. Die Wand trägt
     // jetzt, was eine Flamme in 0,4 m trägt; das Bild trägt es die Belichtung (der Messer liest den Pool) und die EINE Tonkurve.
     // Leser: das Rezept der Wandlaterne (fx.licht), der Licht-Takt der Welt, gate:settlement DORF-LICHT.
-    LICHT_GESETZ.wandlaterne = (function (L, h, a) {
+    function wandDatum(L) {
         var aus = JSON.parse(JSON.stringify(L));
-        aus.hoeheM = h;
-        aus.armM = a;
+        aus.hoeheM = 2.8;
+        aus.armM = 0.4;
         return aus;
-    })(LICHT_GESETZ.laterne, 2.8, 0.4);
+    }
+    LICHT_GESETZ.wandlaterne = wandDatum(LICHT_GESETZ.laterne);
+    // JE SORTE ihr Datum am Mast und an der Wand (`laterne_<sorte>`, `wandlaterne_<sorte>`; der Bezug trägt die Namen `laterne` und
+    // `wandlaterne`, die jeder Spielstand kennt) — die Welt hält je Datum EINE Glut (`lichtGlut`), das Glas der Sorte glüht in ihr.
+    Object.keys(LEUCHTEN_SORTE).forEach(function (s) {
+        if (s === LEUCHTE_BEZUG) return;
+        LICHT_GESETZ["laterne_" + s] = leuchteDatum(s);
+        LICHT_GESETZ["wandlaterne_" + s] = wandDatum(LICHT_GESETZ["laterne_" + s]);
+    });
+    // DIE GESTALT EINER LEUCHTE DER SORTE (leuchten-sorte): die Rezept-Id (AUSSTATTUNG) des Masts bzw. mit `wand` der Wandlaterne —
+    // der Bezug `laterne` / `wandlaterne`, jede andere Sorte `<form>_<sorte>`. Leser: die Welt (`_laterneBauplan`, der Bauplan
+    // `<id>_dorf`), die Erzeugung der Gestalten unten. Eine Sorte, die die Tafel nicht kennt, bricht laut.
+    function leuchteGestalt(sorte, wand) {
+        if (!LEUCHTEN_SORTE[sorte]) throw new Error("fachwerk leuchteGestalt: die Sorte „" + sorte + "“ fehlt in LEUCHTEN_SORTE");
+        var form = wand ? "wandlaterne" : "laterne";
+        return sorte === LEUCHTE_BEZUG ? form : form + "_" + sorte;
+    }
     // DIE BELEUCHTUNGSKLASSE (nacht-licht-klasse): der Abstand der Laternen FOLGT aus dem Licht, das der Weg tragen soll, nie aus
     // einer Zahl je Ort. Das Soll ist die mittlere waagrechte Beleuchtungsstärke Ē der Klasse (EN 13201-2:2015 Tab. 3, Fußgänger und
     // langsamer Verkehr, P1–P6: Ē 15 · 10 · 7,5 · 5 · 3 · 2 lx, dazu E_min 3 · 2 · 1,5 · 1 · 0,6 · 0,4 lx, beides gewartet): Weg und Platz der Stadt P2, der Weg des Dorfs P5. Die Fläche je Leuchte
@@ -9600,6 +9653,23 @@
         { id: "fuelle", lab: "Fülle", min: 0, max: 1, step: 0.05, def: 0.6, law: "wie viel das Ding trägt — Scheite und Flamme · Waren · Seil und Eimer", grp: "AUSSTATTUNG" },
         { id: "verwitterung", lab: "Verwitterung", min: 0, max: 1, step: 0.05, def: 0.5, law: "das Alter der Fläche — Ruß, Erdsaum, Moos, Sonnenbleiche", grp: "MATERIAL" },
     ];
+    // DIE LEUCHTEN JE SORTE (leuchten-sorte): je Sorte außer dem Bezug der Mast und die Wandlaterne als eigene Gestalt — DIESELBE Form
+    // (`LEUCHTE_FORM`: Bau, Maß, Wurf, Hülle, Farben der Form), ihr Glas der Stoff ihrer Sorte (`laternenglas_<sorte>`, das Datum
+    // `laterne_<sorte>`), ihr Licht das Datum der Sorte. Erzeugt aus der EINEN Tafel, nie von Hand.
+    var LEUCHTE_FORM = { laterne: "laterne", wandlaterne: "wandlaterne" };
+    Object.keys(LEUCHTEN_SORTE).forEach(function (s) {
+        if (s === LEUCHTE_BEZUG) return;
+        ["laterne", "wandlaterne"].forEach(function (form) {
+            var id = leuchteGestalt(s, form === "wandlaterne");
+            LEUCHTE_FORM[id] = form;
+            AUSSTATTUNG[id] = Object.assign({}, AUSSTATTUNG[form], { lab: AUSSTATTUNG[form].lab + " · " + s, licht: id, sorte: s });
+        });
+    });
+    // Der Stoff des Glases einer Gestalt: der Bezug `laternenglas`, jede andere Sorte `laternenglas_<sorte>`.
+    function leuchteGlas(id) {
+        var A = AUSSTATTUNG[id];
+        return A && A.sorte ? "laternenglas_" + A.sorte : "laternenglas";
+    }
     for (var _aus in AUSSTATTUNG) {
         PRESETS[_aus] = {
             kind: "ausstattung",
@@ -10748,7 +10818,7 @@
     // eine Seh-Klasse): metall und laternenglas — der Kopf ist Glas der Seh-Klasse glas mit dem Datum der Laterne (`__licht` laterne): sein
     // Glühen und das Licht auf Boden und Wand tragen EIN Datum (fx.licht = LICHT_GESETZ.laterne, 1900 K, Zeitplan) — der Kopf
     // im Stoff, das Licht im EINEN Licht-Pool der Welt. Stufe 1: dieselbe Silhouette, vier Seiten, ohne Rahmen und Knauf.
-    function ausLaterne(g, p, seed, stufe) {
+    function ausLaterne(g, p, seed, stufe, kol, glas) {
         var m = AUS_MASS.laterne(p.groesse),
             W = p.verwitterung,
             fein = stufe === 0,
@@ -10764,21 +10834,21 @@
             ? [[m.fr, -0.2], [m.fr, 0.1], [m.fr * 0.82, 0.16], [m.fr * 0.62, m.fh], [m.mr * 1.5, m.fh + 0.1], [m.mr, m.fh + 0.22], [m.mr, m.yKr], [m.mr * 1.7, m.yK0 - 0.04], [m.mr * 1.7, m.yK0], [0, m.yK0]]
             : [[m.fr, -0.2], [m.fr * 0.62, m.fh], [m.mr, m.fh + 0.22], [m.mr, m.yK0], [0, m.yK0]];
         eisen(ausDreh(profil, fein ? 8 : 4, false, false));
-        ausLaterneKopf(g, m, eisen, fein);
+        ausLaterneKopf(g, m, eisen, fein, glas || "laternenglas");
     }
     // DER KOPF DER LATERNE (Mast und Wand tragen denselben, K66-2): der Boden, das Glas um die Licht-Höhe `yL`, nah die vier
     // Eck-Stäbe des Rahmens, die Haube.
-    function ausLaterneKopf(g, m, eisen, fein) {
+    function ausLaterneKopf(g, m, eisen, fein, glasStoff) {
         eisen(ausSetze(ausKiste(m.kb + 0.04, 0.03, m.kb + 0.04, fein ? 0.008 : 0), 0, m.yK0 + 0.015, 0));
         // DAS GLAS IST EINE SCHEIBE, VON INNEN BELEUCHTET (nacht-lichter): je Fläche ein Fächer um ihre Mitte, je Ecke der Ton
         // = die Bestrahlung der Flamme (0, yL, 0) dort, bezogen auf die Mitte der Scheibe des Masts (`laterneGlasTon`) — die Welt
         // trägt die Leuchtdichte `glasStreu` · E ÷ π (`laterneGlasE`) mal diesen Ton: hell in der Mitte, 3 EV dunkler an der Ecke
         var glas = ausSetze(ausKisteFaecher(m.kb, m.kh - 0.03, m.kb), 0, m.yL + 0.015, 0);
-        ausFaerbe(glas, "laternenglas", 0, function (x, y, z, nx, ny, nz) {
+        ausFaerbe(glas, glasStoff, 0, function (x, y, z, nx, ny, nz) {
             var t = laterneGlasTon(x, y - m.yL, z, nx, ny, nz);
             return { ton: [t, t, t] };
         });
-        ausTeil(g, glas, "laternenglas");
+        ausTeil(g, glas, glasStoff);
         var i, j;
         if (fein) for (i = -1; i <= 1; i += 2) for (j = -1; j <= 1; j += 2) eisen(ausSetze(ausKiste(0.022, m.kh, 0.022, 0), (i * m.kb) / 2, m.yL, (j * m.kb) / 2));
         // die Haube: nah ein Kranz unter der Pyramide und der Knauf auf ihr
@@ -10842,7 +10912,7 @@
     }
     // DIE WANDLATERNE (K66-2): der Ursprung liegt im Boden unter dem Licht, +x zeigt zur Wand (sie steht in x = armM). Die
     // Wandplatte, der Arm über dem Knauf der Haube, der Haken, an dem der Kopf hängt, nah die Strebe von der Platte zum Arm.
-    function ausWandlaterne(g, p, seed, stufe) {
+    function ausWandlaterne(g, p, seed, stufe, kol, glas) {
         var m = AUS_MASS.wandlaterne(p.groesse),
             W = p.verwitterung,
             fein = stufe === 0,
@@ -10857,7 +10927,7 @@
         eisen(ausSetze(ausKiste(m.a, 0.035, 0.035, fein ? 0.006 : 0), m.a / 2, m.yA, 0));
         eisen(ausSetze(ausKiste(0.02, m.yA - m.yT, 0.02, 0), 0, (m.yA + m.yT) / 2, 0));
         if (fein) eisen(ausStrecke(ausSetze(ausKiste(0.022, m.st, 0.022, 0), 0, m.st / 2, 0), m.sA, m.sB));
-        ausLaterneKopf(g, m, eisen, fein);
+        ausLaterneKopf(g, m, eisen, fein, glas || "laternenglas");
     }
 
     // ═══ DIE WERKE DES ZIMMERMANNS (bauen.K5, rein additiv): die Sitzbank und die Podestleiter — eigene Arten (`bank` · `leiter`:
@@ -12053,6 +12123,15 @@
         },
     };
     for (var _gm in GERAET_MASS) AUS_MASS[_gm] = GERAET_MASS[_gm];
+    // DIE LEUCHTEN JE SORTE (leuchten-sorte) bauen und messen sich wie ihre Form, ihr Glas ist der Stoff ihrer Sorte (`leuchteGlas`)
+    Object.keys(LEUCHTE_FORM).forEach(function (id) {
+        var form = LEUCHTE_FORM[id];
+        if (id === form) return;
+        AUS_MASS[id] = AUS_MASS[form];
+        AUS_BAU[id] = function (g, p, seed, stufe, kol) {
+            return AUS_BAU[form](g, p, seed, stufe, kol, leuchteGlas(id));
+        };
+    });
     // die Ton-Ströme eines Geräts (Holz, Eisen) aus dem Samen
     function _gToene(seed) {
         return { z: ausZufall(seed, 0xc1), zE: ausZufall(seed, 0xc2), zN: ausZufall(seed, 0xc3) };
@@ -12719,7 +12798,7 @@
                 for (k = 0; k < 6; k++) deckel.push([fx + Math.cos((k * Math.PI) / 3) * fr, fh, fz + Math.sin((k * Math.PI) / 3) * fr]);
                 flaeche(stern.concat([deckel]));
             }
-        } else if (rezeptId === "laterne" || rezeptId === "wandlaterne") {
+        } else if (LEUCHTE_FORM[rezeptId] === "laterne" || LEUCHTE_FORM[rezeptId] === "wandlaterne") {
             // Was die L0 wirft, wirft die Stufe 3: das Glas wirft nicht (Glut), also der Kopf als sein Eisen — der Boden
             // als Platte, die vier Eck-Stäbe, darüber die Pyramide der Haube; Fuß und Mast als Vierkant nach dem Profil der
             // L1. Die Vierkante achsparallel wie der Kopf (je Halbweite b der Radius b·√2, um 45° gedreht), 46 Dreiecke.
@@ -12731,7 +12810,7 @@
                     geo.rotateY(Math.PI / 4);
                     teil(geo);
                 };
-            if (rezeptId === "laterne") vier([[0.84 * m.fr * q, -0.05], [0.84 * 0.62 * m.fr * q, m.fh], [0.84 * m.mr * q, m.fh + 0.22], [0.84 * m.mr * q, m.yK0]]);
+            if (LEUCHTE_FORM[rezeptId] === "laterne") vier([[0.84 * m.fr * q, -0.05], [0.84 * 0.62 * m.fr * q, m.fh], [0.84 * m.mr * q, m.fh + 0.22], [0.84 * m.mr * q, m.yK0]]);
             else {
                 // die Wandlaterne (K66-2), gemessen an ihrer L0 (gate:haus-fern W, drei Sonnen): die Platte als Fläche in der Wand,
                 // Arm und Strebe je als Kreuz zweier Flächen; der Kopf trägt statt der Eck-Kreuze je eine Diagonal-Fläche (Stab und
@@ -12754,11 +12833,11 @@
                     var px = (ex * m.kb) / 2,
                         pz = (ez * m.kb) / 2,
                         pd = 0.045;
-                    if (rezeptId === "laterne") pfosten(px, pz, m.yK0, m.yK1, 0.011);
+                    if (LEUCHTE_FORM[rezeptId] === "laterne") pfosten(px, pz, m.yK0, m.yK1, 0.011);
                     else flaeche([[[px - pd * ez, m.yK0, pz + pd * ex], [px + pd * ez, m.yK0, pz - pd * ex], [px + pd * ez, m.yK1, pz - pd * ex], [px - pd * ez, m.yK1, pz + pd * ex]]]);
                 }
             vier([[m.hb * q, m.yK1], [0, m.yT]]);
-            if (rezeptId === "wandlaterne") {
+            if (LEUCHTE_FORM[rezeptId] === "wandlaterne") {
                 var h = m.hb,
                     k0 = m.yK1,
                     k1 = m.yK1 + 0.025;
@@ -12852,8 +12931,8 @@
             for (var sx = -1; sx <= 1; sx += 2)
                 for (var sz = -1; sz <= 1; sz += 2) dazu(huelleTeil("box", sx * m.px - 0.045, sx * m.px + 0.045, 0, sz < 0 ? m.pV : m.pH, sz * m.pz - 0.045, sz * m.pz + 0.045, F("holz")));
             if (wahl && wahl.fass) dazu(huelleTeil("box", wahl.fass[0] - 0.21, wahl.fass[0] + 0.21, 0, 0.6, wahl.fass[1] - 0.21, wahl.fass[1] + 0.21, F("holz")));
-        } else if (rezeptId === "laterne" || rezeptId === "wandlaterne") {
-            if (rezeptId === "laterne") {
+        } else if (LEUCHTE_FORM[rezeptId] === "laterne" || LEUCHTE_FORM[rezeptId] === "wandlaterne") {
+            if (LEUCHTE_FORM[rezeptId] === "laterne") {
                 var fr = m.fr * 0.8;
                 dazu(huelleTeil("box", -fr, fr, -0.2, m.fh, -fr, fr, F("metall")));
                 dazu(huelleTeil("box", -m.mr, m.mr, m.fh, m.yK0, -m.mr, m.mr, F("metall")));
@@ -12922,7 +13001,7 @@
         };
         if (rezeptId === "feuerstelle") return { stein: pick([0x9a958a, 0x928d83, 0xa19a8f]), holz: pick([0x8a745c, 0x84705a]), lehm: 0xb4afa6 };
         if (rezeptId === "marktstand") return { holz: pick([0x8e7860, 0x977f66, 0x84705c]), tuch: pick(AUS_PLANE), lattung: 0x9a8358, stroh: 0xb39b68 };
-        if (rezeptId === "laterne" || rezeptId === "wandlaterne") return { metall: pick([0x6b706a, 0x6e6b66]) }; // gestrichenes Guss-Eisen, das Glas des Fensters
+        if (LEUCHTE_FORM[rezeptId] === "laterne" || LEUCHTE_FORM[rezeptId] === "wandlaterne") return { metall: pick([0x6b706a, 0x6e6b66]) }; // gestrichenes Guss-Eisen, das Glas des Fensters
         if (rezeptId === "grabstein") return { stein: pick([0xa8a294, 0x9c9282, 0x8a8a86]) }; // Kalkstein, Sandstein, Granit
         if (ORT_STUECK_FARBE[rezeptId]) return ORT_STUECK_FARBE[rezeptId](pick); // ort-ausstattung: das Holz, das Eisen, der Stein des Orts
         // die Geräte: das vergraute Holz der Werke, das Eisen (verzinkt, gestrichen) und die Griffe der Kletterwand
@@ -17871,6 +17950,12 @@
         ZEIT_VIS: ZEIT_VIS,
         // K11 — das Leuchtquellen-Gesetz (Labor und Welt lesen dasselbe Datum)
         LICHT_GESETZ: LICHT_GESETZ,
+        LEUCHTEN_SORTE: LEUCHTEN_SORTE,
+        LEUCHTE_BEZUG: LEUCHTE_BEZUG,
+        leuchteDatum: leuchteDatum,
+        leuchteGestalt: leuchteGestalt,
+        // die Form jeder Leuchten-Gestalt (Leser: die Stufen-Tafel LOD_SCHIRM.fehler.ausstattung — die Gestalt je Sorte IST ihre Form)
+        LEUCHTE_FORM: Object.freeze(LEUCHTE_FORM),
         // DAS VERBAND-GESETZ (w28-haus-stoff): die Tafel der Maler und ihre Zeilen für die Welt (Leser: der Wirt, `_verbandStoff`)
         VERBAND_GESETZ: VERBAND_GESETZ,
         verbandZeilen: verbandZeilen,
