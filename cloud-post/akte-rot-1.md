@@ -1,7 +1,7 @@
 # Stand-Blatt akte-rot-1 — ZWISCHENSTAND
 
-Basis: main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (V18.546.487; umgesetzt von cc9b0ed3 ohne Konflikt); die Akten der GTX 1060
-lasen main 33b70d0e und 1b51aec4.
+Basis: main 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (V18.546.488; umgesetzt von cc9b0ed3 über 6fe56b14, je ohne Konflikt); die
+Akten der GTX 1060 lasen main 33b70d0e und 1b51aec4.
 Vier Köpfe, je ein glatter Commit, in der Reihenfolge des Briefkastens: spanne#2 · flaeche#1+#2 · geistspiel#2 · zugang#2.
 Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --check` grün) und BEGRUENDUNG in `cloud-post/akte-rot-1-station/`.
 

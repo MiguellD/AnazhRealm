@@ -2176,21 +2176,32 @@ class AnazhRealm_siedlung_bewohner {
         // wahres Bein (`beinMass`, kein Gleiten), das Tempo seines Tags bliebe mit ihm ±1,3 % je σ — und die Ankunft spielt
         // einen Weg nicht tempo-treu nach: am wahren Bein riss die Wiederkehr an 1 von 1296 (2,674 m über ±2 m,
         // gate:kreatur-takt bewohner — derselbe Bewohner, der an der Achse des Kopfs riss). Diese Wurzel steht offen.
+        this._bewohnerLeibZahlen(S, b);
+        this.state.scene.add(g);
+        this._bewohnerSatzLage(S, b);
+    }
+    // DIE ZAHLEN SEINES LEIBS AUS DEM KÖRPER-BUCH (die Geburt; der heiße Tausch von koerper-core, `_bewohnerKoerperNeu`): das Bein
+    // seines Baus, seine Beinlänge, das Tempo seines Tags und sein Gang — je Bewohner Mikrosekunden, kein Leib, keine Geburt
+    _bewohnerLeibZahlen(S, b) {
+        const G = S.gestalten[b.gestalt];
         b.beinMass = this._bewohnerBeinMass(G, b);
-        if (g.userData.rig) g.userData.rig._beinMass = b.beinMass;
+        if (b.leib.userData.rig) b.leib.userData.rig._beinMass = b.beinMass;
         b.beinL = Math.max(0.3, G.mass.beinL * b.groesse);
         b.tempoBand = window.__koerperCore.leibGehen(b.beinL);
         this._bewohnerGang(b); // × lauf, mit dem Delta seines Satzes (der Kranke)
-        this.state.scene.add(g);
+    }
+    // DER SATZ DER SIEDLUNG UND DIE LAGEN SEINER GESTALT, sobald einer sie tragen kann (die Geburt; der heiße Tausch): der Satz am
+    // ersten Leib, DIE LAGEN (das Feld, `_bewohnerFeldLage`): der Gang ihrer Glieder je Gestalt, die erste Zeile jedes Stands
+    // sofort (die übrigen Zeilen des Zyklus backt der Takt, `_bewohnerGangBacken`)
+    _bewohnerSatzLage(S, b) {
+        const G = S.gestalten[b.gestalt];
         if (S.satz === null) S.satz = this._bewohnerSatz(S, b);
-        // DIE LAGEN SEINER GESTALT (das Feld, `_bewohnerFeldLage`): der Gang ihrer Glieder je Gestalt, die erste Zeile jedes Stands
-        // sofort (die übrigen Zeilen des Zyklus backt der Takt, `_bewohnerGangBacken`)
         if (G.lage === null) {
             const B = window.__koerperCore.LEIB_SATZ.baender.length; // (je Gang des Satzes ein Band, `_bewohnerGangPose`)
             G.lage = { n: AnazhRealm.BEWOHNER.gangPhasen, baender: B, gebacken: 0, fertig: false, tempo: b.tempoBand, gaenge: null }; // prettier-ignore
             const N = window.__koerperCore.STAND.zeilen;
             for (let z = 0; z < AnazhRealm._bewohnerStandZahl(); z += N)
-                this._bewohnerGangPose(g, G.lage, B * G.lage.n + z, null);
+                this._bewohnerGangPose(b.leib, G.lage, B * G.lage.n + z, null);
         }
     }
 
@@ -2333,6 +2344,7 @@ class AnazhRealm_siedlung_bewohner {
             // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`): je Stand des Brand-Felds flieht, wer in der Gefahr steht oder hingeht
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
             this._bewohnerVorlagen(S, p);
+            if (S.koerperNeu && this._bewohnerKoerperNeu(S, memo)) anders = true; // der heiße Tausch des Körper-Buchs, sobald seine Vorlagen da sind
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
             koepfe.sort((a, c) => a.nr - c.nr);
@@ -5699,6 +5711,57 @@ class AnazhRealm_siedlung_bewohner {
     }
     _bewohnerFortAlle() {
         if (this._bewohnerSiedlungen) for (const S of this._bewohnerSiedlungen.values()) this._bewohnerFort(S);
+    }
+
+    // DER HEISSE TAUSCH DES KÖRPER-BUCHS AN DEN LEUTEN (heiss-tausch-1, `KERN_TAUSCH.koerper`): die Bewohner behalten Identität, Ort,
+    // Plan und Weg — neu gelesen wird NUR, was das Buch an ihnen erzeugt: die Dials ihrer Gestalten und des Leib-Raums (ihre Vorlagen im
+    // Faden, nah zuerst: `_bewohnerVorlagen`), dann im Takt (`_bewohnerKoerperNeu`) Maß, Bein und Tempo, Satz und Lagen und die Leiber
+    // der Nah-Wahl. Keine Geburt, kein Abschied der Liste. Bis Kopf 1 ging die Stadt und kam neu (`_bewohnerFortAlle`): Radeon
+    // stadt-voll 74,3 s, die Ableitung kostete die Größe der Welt statt der Änderung (Gebot 7).
+    _bewohnerKoerperAlle() {
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
+            if (!S.liste || !S.gestalten) continue;
+            const neu = this._bewohnerGestalten(S);
+            S.gestalten.forEach((G, gi) =>
+                Object.assign(G, neu[gi], { tonZeile: G.tonZeile, lage: G.lage, mass: G.mass })
+            );
+            const R = this._bewohnerRaum(S);
+            S.raum = Object.assign(R, { tonZeile: S.raum.tonZeile });
+            S.koerperNeu = true;
+        }
+    }
+    // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), Satz und Lagen fallen,
+    // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
+    // Leib, die Nah-Wahl zieht die Leiber im nächsten Takt neu an (`_bewohnerLeibAn`)
+    _bewohnerKoerperNeu(S, memo) {
+        if (!memo || S.gestalten.some((G) => G.keys.some((k) => !memo.has(k))) || S.raum.keys.some((k) => !memo.has(k)))
+            return false;
+        S.koerperNeu = false;
+        for (const b of S.backt || []) b.backt = false;
+        S.backt = [];
+        // der Leib geht, und mit ihm die Nah-Wahl (`b.nah` heißt: er trägt einen Leib — die Wahl zieht ihn im nächsten Takt neu an)
+        for (const b of S.liste)
+            if (b.leib && b.leib.userData.rig) {
+                this._bewohnerLeibAb(b);
+                b.nah = false;
+            }
+        if (S.satz) this._gangSatzAbschied(S.satz);
+        S.satz = null;
+        for (const G of S.gestalten) [G.lage, G.mass] = [null, null];
+        for (const b of S.liste) if (b.leib) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau);
+        // je Gestalt misst ein Leib ihr Maß — zuerst nie am Fahrer (sein Leib gehört dem Wagen, `_verkehrSitz`; wie beim Backen,
+        // `_bewohnerGangBacken`), dann, wo eine Gestalt nur Fahrer trägt, an einem von ihnen: jede Gestalt mit Leuten trägt ihr Maß
+        for (const fahrer of [false, true])
+            for (const b of S.liste) {
+                const G = b.leib && S.gestalten[b.gestalt];
+                if (G && !G.mass && !!b.amSteuer === fahrer && this._bewohnerLeibAn(S, b)) this._bewohnerBackt(S, b);
+            }
+        for (const b of S.liste) {
+            if (!b.leib || !S.gestalten[b.gestalt].mass) continue;
+            this._bewohnerLeibZahlen(S, b);
+            this._bewohnerSatzLage(S, b);
+        }
+        return true;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_bewohner]);
