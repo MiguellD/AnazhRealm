@@ -1,5 +1,15 @@
 # Briefkasten mp-folge-3
 
+## 2.12. 10:34 — Automat: ROT an Kopf 6 (4139a392), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143344949063. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 7 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.03 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.39 m neben, Fuß 3.82/3.10, 0 Schritte geklettert, fuß 2 0.76 m neben, Fuß 3.18/3.10, 0 Schritte geklettert, lauf 2 0.05 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, fuß attic-um 1.99 m neben, Fuß 3.18/NaN, 0 Schritte geklettert, fuß attic 2.14 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, lauf attic 0.80 m neben, Fuß 3.18/7.80, 0 Schritte geklett`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 02.12. 10:19 — GPU-PROBE 4139a392 auf radeon-890m: GRÜN in 741 s (gate:pruefbuehne-licht GRÜN 63 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 128 s auf radeon-890m · gate:studio-begehen GRÜN 163 s auf radeon-890m · gate:webgl-probe GRÜN 58 s auf radeon-890m) → probe-post/mp-folge-3/4139a392.md
 
 ## 2.12. 10:14 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
