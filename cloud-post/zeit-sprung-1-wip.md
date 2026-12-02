@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 02.12. 02:54 — GPU-PROBE b196e9bb auf radeon-890m: GRÜN in 597 s (bild:dorf@0.5 GRÜN 146 s auf radeon-890m · gate:webgl-probe GRÜN 302 s auf radeon-890m) → probe-post/zeit-sprung-1-wip/b196e9bb.md
+
 ## 02.12. 02:15 — GPU-PROBE df10d507 auf gtx1050-desktop: GRÜN in 405 s (bild:dorf@0.5 GRÜN 237 s auf gtx1050-desktop · gate:webgl-probe GRÜN 113 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/df10d507.md
 
 ## 02.12. 01:50 — GPU-PROBE ddfafb28 auf gtx1050-desktop: ROT in 667 s (bild:dorf@0.5 ROT 211 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von an Punkt 1 Gelände in 25.16 m] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild VERDECKT 31.3 m auf gtx1050-desktop · Luma 89.7 σ 43.4 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.546.485 auf gtx1050-desktop · Bühne su auf gtx1050-desktop · gate:webgl-probe GRÜN 141 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/ddfafb28.md
