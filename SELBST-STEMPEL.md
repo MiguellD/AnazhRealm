@@ -1,0 +1,23 @@
+# Der Macher stempelt selbst (ab 2.12. 21:25)
+
+Gemessen am 2.12.: Kopf → Stempel des Koordinators 17 · 18 · 19 · 22 · 26 · 56 · 81 min (Mittel 34 min), sieben Stempel, null
+Ablehnungen. Der heiße Tausch an der Werkbank dauert 5–10 s. Das Auge des Koordinators schaut ab jetzt NACH der Landung in der
+offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel für den Folgekopf.
+
+## Der Weg je Kopf
+
+1. Bauen im heißen Tausch, das eigene Bild vorher ↔ nachher aus derselben Kamera ansehen.
+2. Prettier über die berührten Dateien. KEINE volle Statik, KEINE Linse, KEIN Vertrag über 2 min vor dem Schub — den Puls trägt
+   die CI am Kopf (≈ 5 min) oder der Puls am Kandidaten an der Radeon; die volle Batterie richtet nur am main (Nachwache).
+3. Kopf schieben (Betreff ohne `[ci voll]`, ohne `[gpu-probe]`), gegen main konfliktfrei (`git merge-tree --write-tree origin/main <Kopf>`).
+4. SOFORT selbst stempeln — nicht auf das Urteil warten, der Zug wartet selbst darauf:
+
+       H=<SHA40 des geschobenen Kopfs>; N=w28-<zweig>-k<n>        # je Kopf ein NEUER Stempel-Name
+       # msg.txt: Zeile 1 „Abgabe $N: <Betreff des Kopfs>“, dann drei Sätze: geschnitten · gemessen (Zahl) · HALB mit Mängeln
+       # beim Namen; keine Siegel-Wörter; letzte Zeile der Co-Authored-By-Trailer
+       C=$(git commit-tree "$H^{tree}" -p $H -F msg.txt) && git push origin "$C:refs/heads/$N"
+       touch /tmp/claude/w4/zug-weck 2>/dev/null                 # nur an der Radeon
+
+5. Dem Koordinator EINE Zeile: Stempel-Name + SHA + das Bild-Paar (Pfad oder Zweig). Dann ohne Pause der nächste Kopf.
+
+Ein Rot kommt binnen Minuten zurück (Puls am Kopf oder am Kandidaten, mit Täter-Namen): Folgekopf mit neuem Stempel-Namen.
