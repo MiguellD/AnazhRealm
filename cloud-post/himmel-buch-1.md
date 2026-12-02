@@ -303,4 +303,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    `[skip ci]`, Lauf grün); die sechs danach (f2548fd8 … 4bc926da) fuhren keinen. Ab jetzt trägt auch jeder Merge in den WIP `[skip ci]`.
    Kopf 3 da0c76a3 (Code-Check 46818709985, 07:04): 10 grün · 0 rot · 11 offen; Probe GRÜN. Kein eigenes Rot offen.
 
+36. Wartezimmer 07:38 UTC: Code-Check Kopf 3 (46818709985) 17 grün · 0 rot · 4 laufen (die Mehrspieler-Wand voll 16/18 darunter);
+   Probe GRÜN. Kein neuer Abschnitt; main 9cc72f3e, Kopf da0c76a3 unbewegt.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
