@@ -20,7 +20,6 @@ const V = (function () {
     }
 })();
 importScripts("../../vendor/simplex-noise.js");
-importScripts("../../krater-core.js" + (V ? "?v=" + V : "")); // das Buch der Krater: die Höhe liest es beim Namen
 importScripts("../../gelaende-core.js" + (V ? "?v=" + V : ""));
 const G = self.__gelaendeCore;
 if (!G || typeof G.lageAus !== "function")

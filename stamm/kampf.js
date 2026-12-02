@@ -2444,18 +2444,12 @@ class AnazhRealm_kampf {
             this.log(`Gegraben (${digMat}), aber das Inventar ist voll.`, "INFO");
         }
         // DIE LAGE DER GRUBE (karte2.planet.zeit.archiv#5): im Fels unter dem Boden (tiefer als `STRATA_STEIN_DEPTH`) nennt das
-        // Graben die Lage der Schichtfolge der Welt (`_schichtfolgeDerWelt`, schicht-core `schichtfolgeBei`: dieselbe Bank-Fläche, die der Fels
-        // zeichnet) — Gestein, Alter und Milieu dem Spieler (`_spielerSagt`); die Tiefe misst gegen den gewachsenen Boden (`_gewachsenY`);
-        // die erste Grube der Sitzung fragt den Planet-Faden.
+        // Graben die Lage der Schichtfolge der Welt (`_schichtfolgeDerWelt`, gelaende-core `schichtfolgeBei`: dieselbe Bank-Fläche, die der Fels
+        // zeichnet) — Gestein, Alter und Milieu; die erste Grube der Sitzung fragt den Planet-Faden.
         const surfY = this._voxelSurfaceY(target.x, target.z);
-        const grundY = Number.isFinite(surfY) ? this._gewachsenY(target.x, target.z, surfY) : surfY;
-        if (Number.isFinite(grundY) && grundY - target.y > AnazhRealm.STRATA_STEIN_DEPTH)
+        if (Number.isFinite(surfY) && surfY - target.y > AnazhRealm.STRATA_STEIN_DEPTH)
             this._schichtfolgeDerWelt("Bohrung").then(
-                (S) => {
-                    this._spielerSagt(this._schichtfolgeWort(S, target.x, target.y, target.z));
-                    const fund = this._fossilWort(S, target.x, target.y, target.z);
-                    if (fund) this._spielerSagt(fund);
-                },
+                (S) => this.log(this._schichtfolgeWort(S, target.x, target.y, target.z), "INFO"),
                 (e) => this._bruchMelden("SCHICHTFOLGE: die Schichtfolge der Welt brach — " + ((e && e.message) || e))
             );
         return true;

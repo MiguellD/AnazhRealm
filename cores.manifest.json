@@ -65,7 +65,7 @@
     },
     {
         "id": "gelaende",
-        "scripts": ["krater-core.js", "gelaende-core.js"],
+        "scripts": ["gelaende-core.js"],
         "vertrag": "gelaende-core.js",
         "ns": "__gelaendeCore",
         "funktion": true
@@ -75,27 +75,6 @@
         "scripts": ["planet-core.js"],
         "vertrag": "planet-core.js",
         "ns": "__planetCore",
-        "funktion": true
-    },
-    {
-        "id": "schicht",
-        "scripts": ["schicht-core.js"],
-        "vertrag": "schicht-core.js",
-        "ns": "__schichtCore",
-        "funktion": true
-    },
-    {
-        "id": "hoehlen",
-        "scripts": ["hoehlen-core.js"],
-        "vertrag": "hoehlen-core.js",
-        "ns": "__hoehlenCore",
-        "funktion": true
-    },
-    {
-        "id": "krater",
-        "scripts": ["krater-core.js"],
-        "vertrag": "krater-core.js",
-        "ns": "__kraterCore",
         "funktion": true
     },
     {
