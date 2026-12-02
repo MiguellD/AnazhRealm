@@ -305,8 +305,22 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Die Reihe (Cloud-GL, frische Werkbank 02:55 UTC, Zwischenstand Erde + 9 Welten, je 55 … 70 s): die Schwere −3,5 … −4,8 % (die Luft
   des Lösers), die Sonne −0,3 … +0,7 %, der Tag −3,4 … +1,5 %; Rang über 10 Welten Schwere 1,000 · Sonne 0,997 · Tag 1,000. Der
   Aufschlag am Grund (Erde 1,90 m, Io 0,96 m über der Parabel) fällt jetzt aus dem Ausgleich (`freierFall`, Selbsttest 9 von 9), der
-  blinde Fall bricht 3 m über dem Fuß ab. Triton, Pluto und der Gegenlauf laufen.
+  blinde Fall bricht 3 m über dem Fuß ab.
+- DIE REIHE GANZ (Cloud-GL, 02:55–03:15 UTC, 24 Lesungen, `gesetzUrteil`): **GRÜN** — ursache_rang 0,998 (Rang über 12 Welten mit der
+  Erde: Schwere 1,000 · Sonne 0,998 · Tag 1,000), gegenlauf_pct 100 (10 von 10 weg: Schwere zurück → der Fall liest die Erde, ln-Abstand
+  0,000 gegen 0,109 … 2,536 zur Welt; Sonne zurück → die Karte liest die Erde, 0,001 gegen 3,29 … 7,33; Tag zurück → der Gang liest die
+  Erde, 0,000 … 0,005 gegen 1,28 … 5,17; der Mond fällt als Gegenlauf der Sonne aus, er trägt die Sonne der Erde), umfang 10, die
+  größte Abweichung 4,9 % (Pluto Schwere). Je Welt (aus dem Bild gegen das Gesetz): ferne −4,5 / +0,9 / +1,0 % · Mond −4,8 / −0,1 / +1,0 ·
+  Merkur −4,4 / +0,6 / +0,5 · Venus −4,7 / +0,4 / +0,9 · Io −3,9 / +0,4 / −3,7 · Europa −3,9 / +0,4 / +1,0 · Ganymed −4,0 / +0,4 / −3,7 ·
+  Kallisto −3,5 / +0,4 / +1,1 · Titan −3,7 / +0,4 / +0,5 · Triton −4,2 / +0,8 / +4,8 · Pluto −4,9 / +0,4 / +3,8 % (Schwere / Sonne / Tag).
+  Die Messungen: cloud-post/leser-rest-1-bild/gesetz-mess.jsonl. Der Richter ist die Station (Kandidat S2) und der Probe-Ruf
+  `gate:gesetz-bild:echt` an der GPU.
+- Das Bild (cloud-post/leser-rest-1-bild/welten-erde-merkur-pluto.jpg, Cloud-GL, Wiese, Uhr 0,4, dieselbe Pose): Erde · Merkur · Pluto.
+  Mein Auge: Merkur blasser, der Himmel weißer (die Belichtung nimmt das Sechs-ein-Halbfache wie ein Auge), Pluto in Dämmerung —
+  65 lx am Mittag, die „Pluto-Zeit“ der Erde kurz nach Sonnenuntergang. Über dem Spieler liegt in allen drei Bildern eine dunkle Platte,
+  die kein Strahl der Szene trifft (Raycast 0,05 … 0,35 über der Mitte: der Himmel) — ein Befund der GL-Welt, nicht dieses Schnitts
+  (sie steht im Erde-Bild gleich); das Bild-Buch sah die Wiese an der GPU ohne sie.
 
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
