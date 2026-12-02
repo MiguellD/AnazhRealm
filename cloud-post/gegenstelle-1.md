@@ -487,4 +487,17 @@ Zeilen von B waren „FPS-Einbruch“ — der Grund fiel heraus.
 Geschnitten: der Täter des Beitritts trägt jetzt die Zeilen von B ohne den Einbruch (acht) und die Zeilen von A zum Joiner (Snapshot
 gesendet oder verweigert). Null GRÜN 131,8 s.
 
+### 02.12. 04:55 — Ruf 79f12b10 (Radeon, ROT 202 s): kein Verdecker — der Leib selbst und der Halm
+
+Gemessen: die halbierende Linse schaltete alle 38 Gruppen des Bilds aus — der Leib von A zeichnet bei B auch dann nur 7 % seines Rahmens
+(B steht 2,56 m vor ihm, das Auge 2,1 m über Füßen und Feld, das Auge der Ferne der Wiese 0 m von der Kamera). Kein Verdecker: der Leib
+selbst. Mein Blick: bei B sind ALLE Halme um das Auge gleich breite Bänder (0,2–0,3 m), A sieht B in derselben Wiese mit schmalen
+Halmen; vom Leib bleiben bei B zwei dunkle Flecken in der Mitte. Der Halm hält am Schirm mindestens einen halben Pixel
+(`_halmBand` über `_halmFernePixel` = 1 ÷ (px je m × Szenen-Skala), Zweig `gegenstelle-1-wip`, stamm/stoff-material.js `_halmImJahr`)
+— ein Pixel von 0,1 m und mehr im Stoff von B machte genau diese Bänder.
+
+Geschnitten: jede Zeile eines Moments trägt jetzt beide Zeugen je Seite — den Halm-Pixel (Uniform, px je m des Schirms, Szenen-Skala)
+und die Haut des Leibs, wie die CPU sie an den Knochen rechnet (Mitte/Größe je gehäutetem Teil × Zahl der Meshes am selben Skelett).
+Null: Haut 7 Teile bis 1,0 m, je eigenes Skelett; px je m 260,6, Szenen-Skala 1 (das Uniform ruht im Null bei 0). GRÜN 144,9 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
