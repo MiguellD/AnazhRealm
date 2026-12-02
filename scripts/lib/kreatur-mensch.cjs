@@ -3303,7 +3303,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
-        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Kisten im Leib eines Stehenden [1-9]\d*, im Stand \d+ \(Soll 0/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/], ["kiste-am-fuss", /Last nicht an ihrem Griff im Bild: [1-9]/], ["last-eine-art", /Arten der Last im Bild: [0-2] von 3/]],
+        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Leib im Kistenstapel: Orte [1-9]/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/], ["kiste-am-fuss", /Last nicht an ihrem Griff im Bild: [1-9]/], ["last-eine-art", /Arten der Last im Bild: [0-2] von 3/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

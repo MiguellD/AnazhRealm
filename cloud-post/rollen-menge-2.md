@@ -1,5 +1,13 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 06:35 (UTC+1) — Kopf auf main 9cc72f3e gesammelt; eigenes Rot an der Haltung des Spiels geschnitten
+
+- **Kopf gesammelt auf main 9cc72f3e** (Befehl 06:04): ein Commit, drei-weg gehoben. Die Konflikte: index.html (der Tag von stamm/siedlung-leib.js, Stufe 18.546.488) und die Modul-Karte (drei-weg je Modul: main plus meine Glieder; dann `stamm-umzug --nach-karte`, 5 441 Namen, neu 0, tot 0). `git merge-tree` mit main exit 0, `npm run lint` 0 Fehler, `format:check` grün.
+- **Eigenes Rot gefunden, bevor die CI es fand:** gate:mensch-anatomie allein (787 s) war ROT an sechs Urteilen, `haltung.band`/`haltung.moment` an joy/last · joy/korb · joy/sack, jedes 34,4° in 100 % der Momente. Wurzel: am Arm, der die Last hält, läuft die Geste nicht (`haelt`), aber die Abspreizung des Grunds (joy 0,6 rad) blieb im Profil. Das Kind mit Korb stand also starr in der A-Haltung.
+- **Geschnitten (koerper `leibSatzProfil`, EINE Stelle):** Was der Grund am haltenden Arm über die Ruhe hebt (Abspreizung, Vorhalt, Beugung), fällt. Der Arm trägt die Pose der Last. Gemessen am Profil: joy/korb Abspreizung rechts 0,60 → 0, joy/last beide Seiten 0,60 → 0. Die freie Seite gestikuliert weiter im eigenen Takt; pwalk/last, pwalk/korb und pwalk/sack sind byte-gleich.
+- R6 an meinem Diff: index.html weckt über das Laufzeit-Byte rund 100 Browser-Selbsttests, die die CI unter `[ci voll]` fährt. Lokal fahre ich allein nacheinander die, die an meinen Inhalts-Dateien hängen: mensch-anatomie, check:statik, koerper-kern, profiband, ofen-contract, daten-contract, apparat, stamm-umzug, mensch-zuege, tier-anatomie, tier-gang, tor-fern und season-meadow. Danach schiebe ich den Kopf `rollen-menge-2`.
+- Der Korb steht jetzt im Ton des Holzes (Flechtwerk 0xd9b77a, Henkel 0,035 m). An c3da54d4 war er auf 15 m ein dunkler Bottich ohne Henkel.
+
 ## 2.12. 06:15 (UTC+1) — Auge an c3da54d4: der Stapel ist frei, drei Lasten im Bild
 
 - **Auge an c3da54d4** (`bild:stadt-voll@0.5` GRÜN, Lauf 46813019734; `cloud-post/rollen-menge-2-bild/spiel-nachher-stadt-voll-0.5-c3da54d4.jpg`): vorn links steht niemand mehr im Stapel. Links hinter der grünen Bude tragen zwei Männer den Sack über der rechten Schulter, die Hand an seinem vorderen Ende. Vorn in der Mitte trägt einer die Kiste vor dem Leib im Gehen. Weiter hinten trägt die Menge den Korb am rechten Unterarm (fünf im Bild). Ehrlich schwach: der Korb liest sich als dunkler Bottich, sein Henkel ist auf 15 m nicht zu sehen. Der nächste Schnitt hellt die Weide auf und macht den Henkel sichtbar. Der Junge rechts spreizt weiter die Arme (Merkmal 3; Bitte an koerper-kern-1 / leib-ruhe-1 steht).

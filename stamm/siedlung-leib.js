@@ -137,7 +137,8 @@ AnazhRealm.LEIB_LAUF = Object.freeze({
     //   kiste — die volle Steige Gemüse, ANGENOMMEN 12 kg; der Bauplan der Welt (`kiste`) auf das Maß der Euro-Steige 400 × 300 mm
     //           (die Norm der Obst- und Gemüsekiste), 240 mm hoch (ANGENOMMEN); zwischen den Handgelenken;
     //   korb  — die Ware des Einkaufs, ANGENOMMEN 8 kg (der Korb des Muybridge, Plate 217, trug 30 lb = 13,6 kg); der Weidenkorb
-    //           ⌀ 0,36 → 0,28 m, 0,2 m tief, sein Henkel 0,34 m breit (ANGENOMMEN), aus Holz; der Henkel liegt auf dem rechten
+    //           ⌀ 0,36 → 0,28 m, 0,2 m tief, sein Henkel 0,34 m breit, 3,5 cm stark (ANGENOMMEN), aus Holz im Ton der geschälten
+    //           Weide (an c3da54d4 im Ton des Holzes: auf 15 m ein dunkler Bottich ohne Henkel); der Henkel liegt auf dem rechten
     //           Unterarm, zwei Drittel zum Handgelenk;
     //   sack  — das Korn des Markts, ANGENOMMEN 25 kg (der Jutesack fasst üblich ca. 50 kg, Getreidesack 1960 — halb gefüllt, wie
     //           ihn einer auf der Schulter trägt); 0,76 × ⌀ 0,28 m, der Länge nach über der rechten Schulter, vorn 34° tiefer als
@@ -152,10 +153,10 @@ AnazhRealm.LEIB_LAUF = Object.freeze({
                 kg: 8,
                 name: "last_korb",
                 parts: Object.freeze([
-                    Object.freeze({ shape: "cylinder", material: "holz", color: 0xa57e4a, segments: 12, size: Object.freeze({ x: 0.36, y: 0.2, z: 0.28 }), position: Object.freeze({ x: 0, y: -0.27, z: 0 }) }), // prettier-ignore
-                    Object.freeze({ shape: "box", material: "holz", color: 0x8c6a3c, size: Object.freeze({ x: 0.025, y: 0.16, z: 0.025 }), position: Object.freeze({ x: -0.16, y: -0.09, z: 0 }) }), // prettier-ignore
-                    Object.freeze({ shape: "box", material: "holz", color: 0x8c6a3c, size: Object.freeze({ x: 0.025, y: 0.16, z: 0.025 }), position: Object.freeze({ x: 0.16, y: -0.09, z: 0 }) }), // prettier-ignore
-                    Object.freeze({ shape: "box", material: "holz", color: 0x8c6a3c, size: Object.freeze({ x: 0.345, y: 0.025, z: 0.025 }), position: Object.freeze({ x: 0, y: 0, z: 0 }) }), // prettier-ignore
+                    Object.freeze({ shape: "cylinder", material: "holz", color: 0xd9b77a, segments: 12, size: Object.freeze({ x: 0.36, y: 0.2, z: 0.28 }), position: Object.freeze({ x: 0, y: -0.27, z: 0 }) }), // prettier-ignore
+                    Object.freeze({ shape: "box", material: "holz", color: 0xc49a5c, size: Object.freeze({ x: 0.035, y: 0.16, z: 0.035 }), position: Object.freeze({ x: -0.16, y: -0.09, z: 0 }) }), // prettier-ignore
+                    Object.freeze({ shape: "box", material: "holz", color: 0xc49a5c, size: Object.freeze({ x: 0.035, y: 0.16, z: 0.035 }), position: Object.freeze({ x: 0.16, y: -0.09, z: 0 }) }), // prettier-ignore
+                    Object.freeze({ shape: "box", material: "holz", color: 0xc49a5c, size: Object.freeze({ x: 0.355, y: 0.035, z: 0.035 }), position: Object.freeze({ x: 0, y: 0, z: 0 }) }), // prettier-ignore
                 ]),
                 griff: Object.freeze([
                     ["armR", "elbow"],

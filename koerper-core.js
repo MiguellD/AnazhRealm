@@ -5937,6 +5937,14 @@
         var spreiz = (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
         for (var ai = 0; ai < 2; ai++) {
             var ak = ai ? "armR" : "armL";
+            // (rollen-menge-2) der Arm, der die Last hält, trägt die Pose der Last, nicht die Geste des Grunds: was der Grund über
+            // die Ruhe hebt (Abspreizung, Vorhalt, Beugung), fällt an ihm — die Geste läuft dort nicht (`haelt`), sie stünde starr
+            // (gate:mensch-anatomie an joy/last · joy/korb · joy/sack: 34,4° in jedem Moment, die A-Haltung)
+            if (p.haelt && p.haelt[ai] && M.idle)
+                for (var hk = 0, HK = [ak, ak + "X", ai ? "elbowR" : "elbowL"]; hk < 3; hk++) {
+                    var dg = (Number(g[HK[hk]]) || 0) - (Number(M.idle[HK[hk]]) || 0);
+                    p[HK[hk]] = (Number(p[HK[hk]]) || 0) - (hk === 1 ? Math.min(0, dg) : Math.max(0, dg));
+                }
             p[ak] = Math.min(Number(p[ak]) || 0, Math.max(Number(g[ak]) || 0, (Number(M.idle && M.idle[ak]) || 0) + spreiz));
         }
         p = Object.freeze(p);
