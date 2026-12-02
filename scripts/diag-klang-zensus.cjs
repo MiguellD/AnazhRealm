@@ -2232,8 +2232,18 @@ async function marktSeite(o) {
     requestAnimationFrame(spiel);
     // die Menge tritt aus den Häusern auf den Platz (die Uhr sprang auf o.uhr): gemessen wird, sobald sie in Hörweite steht —
     // über das EINE Warten (`__weltDa`, ohne Frist: hängt es, nennt die Stall-Akte die Bedingung)
+    // DIE PROBE LIEST DIE MENGE ERST, WENN IHR GESETZ NACH DEM TAUSCH RECHNETE (wuerfel-1 Kopf 3): `sy.menge` trägt den Stand des
+    // letzten Takts — stand die Menge schon in Hörweite (die Mutanten-Läufe warten 0 s), las die erste Probe den Lombard-Hub von VOR
+    // dem Tausch, das Maximum über die Proben war > 0 und „Lombard aus“ blieb grün (S27, 2 von 4 unter Last). Gezählt wird der
+    // Takt der Stimmen (`_bewohnerLautTakt`), gewartet über das EINE Warten.
+    let mengeTakte = 0;
+    tausche(r, "_bewohnerLautTakt", ((alt) => function () {
+        const e = alt.apply(this, arguments);
+        mengeTakte++;
+        return e;
+    })(r._bewohnerLautTakt));
     const tW = ctx.currentTime;
-    await window.__weltDa(() => nahBei() > 0);
+    await window.__weltDa(() => nahBei() > 0 && mengeTakte > 0);
     const wartete = +(ctx.currentTime - tW).toFixed(1);
     const tA = ctx.currentTime;
     const probe = () => {
@@ -2299,10 +2309,11 @@ async function marktSeite(o) {
         // DIE PROBE LIEST AN DER UHR DES GESETZES (wuerfel-1 Kopf 3): der Duck plant auf der Audio-Uhr (`ctx.currentTime` +
         // `angriffSek`, stamm/klang.js `_musikDuck`); bis hier las die Probe nach 300 ms WANDUHR — unter Last trug die Audio-Uhr darin
         // kein Quantum, der Bus stand bei 1 (k5, eine Last-Bahn: `Mk Duck 0 dB am Bus`, 1 von 3). Sie liest jetzt, sobald die Audio-Uhr
-        // den Angriff und 0,25 s Halt getragen hat; trägt sie in 5 s Wanduhr nicht so weit, steht die Uhr — das ist ein eigener Befund.
-        const [a0, w0] = [ctx.currentTime, performance.now()];
+        // den Angriff und 0,25 s Halt getragen hat; trägt sie es in 250 Schlafen (je 20 ms, ≥ 5 s, unter Last länger — gezählt, nie
+        // an der Wanduhr: die Warte-Wand) nicht so weit, steht die Uhr — das ist ein eigener Befund.
+        const a0 = ctx.currentTime;
         const soll = DG.angriffSek + 0.25;
-        while (ctx.currentTime - a0 < soll && performance.now() - w0 < 5000) await sleep(20);
+        for (let n = 0; ctx.currentTime - a0 < soll && n < 250; n++) await sleep(20);
         const audioS = +(ctx.currentTime - a0).toFixed(3);
         if (o.mut === "uhr") await ctx.resume();
         const [l1, g1] = [await linie(), Lf.duck.gain.value];
@@ -2378,6 +2389,10 @@ async function marktSeite(o) {
         redeAnteilP50: +rang(proben.filter((q) => q.redner > 0).map((q) => q.sprecher / q.redner).sort(aufsteigend))?.toFixed(3),
         redeSoll: +(K.MENGE.rede.sprechSek / (K.MENGE.rede.sprechSek + K.MENGE.rede.pauseSek)).toFixed(3),
         laermDbA: proben.length ? proben[proben.length - 1].laerm : null,
+        // DER LÄRM DES URTEILS ÜBER LOMBARD ist das Maximum über die Proben wie die Stimme (`lombardDb`) — bis wuerfel-1 Kopf 3 las
+        // das Urteil den Lärm der LETZTEN Probe allein: fiel sie unter Last in eine stille Lücke der Menge (zugleich min 2), lag
+        // der Lärm unter dem Knick und die Mutante „Lombard aus“ blieb ungeprüft grün (S27, k6 Lauf 3 von 8 unter Last)
+        laermMaxDbA: Math.max(-Infinity, ...proben.map((q) => (q.laerm == null ? -Infinity : q.laerm))),
         lombardDb: Math.max(...proben.map((q) => q.lombard)),
         anMax: +Math.max(0, ...rufe.filter((q) => q.rede).map((q) => q.an)).toFixed(2),
         restP50: rang(proben.map((q) => q.rest).sort(aufsteigend)),
@@ -2411,14 +2426,14 @@ function marktUrteil(m) {
     if (!(m.spitzeDbfs <= 0)) rot.push(`Mk Spitze ${m.spitzeDbfs} dBFS hinter der Wand`);
     for (const [art, db] of m.duckGesetz) if (db < -12) rot.push(`Mk Duck-Gesetz: MUSIK.duck.${art} senkt ${-db} dB, tiefer als 12`);
     for (const d of m.duckProben.filter((x) => x.uhrSteht))
-        rot.push(`Mk Duck: die Audio-Uhr stand — ${d.audioS} s Audio in 5 s Wanduhr nach \`_musikDuck("gespraech")\`, der Bus ist nicht lesbar`);
+        rot.push(`Mk Duck: die Audio-Uhr stand — ${d.audioS} s Audio in 250 Schlafen (≥ 5 s) nach \`_musikDuck("gespraech")\`, der Bus ist nicht lesbar`);
     const bus = m.duckProben.filter((x) => !x.uhrSteht).map((d) => d.busDb);
     for (const d of bus) if (!(d >= 8 && d <= 12)) rot.push(`Mk Duck ${d} dB am Bus bei Stimme (MUSIK.duck.gespraech), Soll 8–12`);
     if (!m.duckProben.length) rot.push("Mk Duck: keine Probe des Busses");
     const menge = m.ducks.menge || 0;
     if (menge > 0) rot.push(`Mk die Menge duckt die Musik: ${menge}× \`_musikDuck("ruf")\` aus Lauten der Menge in ${m.sek} s (Bus ${Math.round(m.duckAnteil * 100)} % gesenkt)`);
-    if (m.laermDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
-        rot.push(`Mk Lombard aus: Lärm ${m.laermDbA} dB(A) am Sprecher über dem Knick ${K.lombardAb}, die Stimme hebt sich um ${m.lombardDb} dB (Rede bis ${m.anMax} dB)`);
+    if (m.laermMaxDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
+        rot.push(`Mk Lombard aus: Lärm bis ${m.laermMaxDbA} dB(A) am Sprecher über dem Knick ${K.lombardAb}, die Stimme hebt sich um ${m.lombardDb} dB (Rede bis ${m.anMax} dB)`);
     // DER SATZ DER REDE (sprache#2): jede Rede der Menge trägt die Silben eines Satzes, jeder Satz ist der des Wirts in den Vokalen seiner Sprache
     const Z = m.satz;
     if (m.redeOhneSilben > 0 || !(Z.sprecher > 0))

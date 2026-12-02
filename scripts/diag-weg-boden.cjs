@@ -1,7 +1,9 @@
 // diag-weg-boden.cjs — DIE WEG-KANTEN-PROBE: der Siedlungs-Weg ist Boden, kein schwebendes Quad — `_stlWegeBuild` malt die
 // Boden-Schichten in die Wege-Karte, die der Boden-Shader und die Wiese lesen. Die Linse baut eine Probe-Siedlung durch DENSELBEN Hebel und prüft:
 //   1 KEIN QUAD   keine Boden-Streifen mehr als Geometrie (der Zaun-Pool trägt nur hüfthohe Zäune)
-//   2 BODEN       die Karte trägt den Weg: Mitte voll, 2 m außerhalb leer; Platz und Acker in ihren Kanälen
+//   2 BODEN       die Karte trägt den Weg: Mitte voll, 2 m außerhalb leer; Acker und Feldweg in ihren Kanälen; der Platz nach
+//                 seinem Belag (fachwerk `platzBelag`): gepflastert trägt er sein Pflaster voll (`_wegeBelagAt`), ungepflastert
+//                 keinen Erd-Stempel (die Erde tritt der Gang seiner Leute, `_trittGewohnt`) und die Natur-Wand hält ihn frei
 //   3 KANTE       der Rand ist weich (an der Weg-Kante liegt ein Zwischenwert, kein Sprung 0 → 1)
 //   4 KONSUM      der frische Chunk-Stoff mischt die Wege-Farbe aus der Karte (am Ruf), die Wiese dünnt auf dem Weg
 //   5 ECKE        ein um 45° gedrehter Acker trägt seine Ecke (die Ausdehnung ist die Diagonale, kein Achteck)
@@ -12,7 +14,7 @@
 //                 tragen GPU-Bytes und CPU-Leser Erde und die Wiesen-/Streu-Kachel darüber fällt; abgebaut über den
 //                 echten Abbau (`removeArchitecture`) sind die Bytes sofort leer und gehen hoch, der CPU-Leser liest 0,
 //                 die Kacheln fallen (der nächste Takt lässt Wiese und Nah-Streu zurückwachsen)
-//   9 VOLL        ein Plan über der alten Kappe (1 000 Gassen-Stücke, danach ein Platz) malt jede Form, der Platz steht
+//   9 VOLL        ein Plan über der alten Kappe (1 000 Gassen-Stücke, danach ein gepflasterter Platz) malt jede Form, der Platz steht
 //  10 KÖRPER      die Fahrstraße der Stadt (fachwerk WEG_GESETZ, Art `strasse`) trägt ihren Querschnitt in der Karte: die
 //                 Fahrbahn als zweite Höhe des Pflasters (Mitte 1, am Bord ½, linear über ±fahrRandM), der Gehweg volles
 //                 Pflaster ohne Fahrbahn, hinter der Bauflucht nichts — und auf dem Pflaster steht bis an seine Kante kein Halm
@@ -146,7 +148,17 @@ function probe(stoerung) {
         const j = Math.floor((z - (nah.mitteZ - S.fensterM / 2)) / S.texelM);
         return (nah.daten[(j * nah.N + i) * 2 + c] - A.WEGE_KARTE.null) / A.WEGE_KARTE.voll;
     };
+    // der ungepflasterte Platz (Belag „weg“: kein Jahr, keine Größe — `belagReife` 0) ist ein Anger, den der Gang tritt: kein
+    // Erd-Stempel im Kanal, die Natur-Wand hält ihn frei (`_aufWeg`, `sperr` −1). Bis wuerfel-1 Kopf 3 lag er als EIN Rechteck
+    // Erde voller Stärke (bild:dorf@0,5, Urteil Kopf 1: die verwaschene braune Fläche ohne Weg) — die Probe las diesen Stempel.
     out.platz = +kanal(o.x + 10, o.z + 14, 0).toFixed(3);
+    out.platzFrei = r._aufWeg(o.x + 10, o.z + 14, 0);
+    // der gepflasterte Platz (`jahr` 1600: `belagReife` 2 ≥ BELAG_GESETZ.ab.platz) trägt sein Pflaster voll, gelesen über den
+    // EINEN CPU-Leser (`_wegeBelagAt`: dieselben Bytes wie der Boden-Stoff)
+    r._stlWegeBuild({ jahr: 1600, platz: { cx: -12, cz: 16, ex: 4, ez: 3, phi: 0.3, typ: "erde" } }, o, "probe:pflaster", true);
+    const belagAus = {};
+    r._wegeBelagAt(o.x - 12, o.z + 16, belagAus);
+    out.platzPflaster = +belagAus.pflaster.toFixed(3);
     out.acker = +kanal(o.x - 18, o.z - 18, 1).toFixed(3);
     out.feldweg = +kanal(o.x, o.z - 15, 0).toFixed(3);
     // 5 ECKE: die Ecke des 45°-Quadrats (Halbachse 5 m) liegt 7,07 m entlang +x; 6,6 m liegen innen, im weichen Rand
@@ -223,8 +235,10 @@ function probe(stoerung) {
     // Die Störung `kappe` ist die alte Kappe: der Plan endet nach 900 Formen.
     const [vor, k] = [wk.siedlungen.length, stoerung === "kappe"];
     const pts = Array.from({ length: k ? 901 : 1001 }, (_, i) => ({ x: i / 50 - 10, z: -8 }));
-    r._stlWegeBuild({ roads: [{ pts, w: 2 }], platz: k ? null : { cx: 8, cz: -12, ex: 2, ez: 1.5 } }, o, "probe:voll", true);
-    out.voll = [wk.siedlungen.length > vor ? wk.siedlungen.at(-1).formen.length : 0, +kanal(o.x + 8, o.z - 12, 0).toFixed(3)];
+    r._stlWegeBuild({ jahr: 1600, roads: [{ pts, w: 2 }], platz: k ? null : { cx: 8, cz: -12, ex: 2, ez: 1.5 } }, o, "probe:voll", true); // prettier-ignore
+    const vollAus = {};
+    r._wegeBelagAt(o.x + 8, o.z - 12, vollAus);
+    out.voll = [wk.siedlungen.length > vor ? wk.siedlungen.at(-1).formen.length : 0, +vollAus.pflaster.toFixed(3)];
     // 10 KÖRPER (w28-weg-koerper): die Fahrstraße einer Metropole von 1800 (gen 0, 5 m ≥ VERKEHR_GESETZ.breiteM: Pflaster, Art
     // `strasse`) 40 m neben der Probe. Gelesen über den EINEN CPU-Leser (`_wegeBelagAt`: dieselben Bytes wie der Boden-Stoff).
     // Die Störung `ohnebord`: das Gesetz nimmt der Art ihren Bord — die Karte trägt eine Ebene.
@@ -362,8 +376,14 @@ function urteil(S) {
     if (S.zaeune < 1) rot.push("1 KEIN QUAD: der Zaun fehlt im Zaun-Pool");
     if (!(S.mitte > 0.95 && S.aussen < 0.02))
         rot.push(`2 BODEN: Straßen-Mitte ${S.mitte} (soll > 0,95), 2,5 m außerhalb ${S.aussen} (soll < 0,02)`);
-    if (!(S.platz > 0.9 && S.acker > 0.9 && S.feldweg > 0.9))
-        rot.push(`2 BODEN: Platz ${S.platz} · Acker ${S.acker} · Feldweg ${S.feldweg} (soll > 0,9)`);
+    if (!(S.acker > 0.9 && S.feldweg > 0.9)) rot.push(`2 BODEN: Acker ${S.acker} · Feldweg ${S.feldweg} (soll > 0,9)`);
+    if (!(S.platzPflaster > 0.9))
+        rot.push(`2 BODEN: der gepflasterte Platz trägt Pflaster ${S.platzPflaster} (soll > 0,9)`);
+    if (!(S.platz === 0 && S.platzFrei))
+        rot.push(
+            `2 BODEN: der ungepflasterte Platz trägt Erd-Stempel ${S.platz} (soll 0 — die Erde tritt der Gang), ` +
+                `die Natur-Wand hält ihn ${S.platzFrei ? "frei" : "NICHT frei"}`
+        );
     if (!(S.kantenProben >= 4)) rot.push(`3 KANTE: hart — nur ${S.kantenProben} Zwischenwerte über 1 m Rand (soll ≥ 4)`);
     if (!S.shaderLiest) rot.push("4 KONSUM: der Boden-Shader liest die Wege-Karte nicht");
     if (!(S.ecke > 0.3)) rot.push(`5 ECKE: die Ecke des 45°-Ackers trägt ${S.ecke} (soll > 0,3 — die Ausdehnung ist die Diagonale)`);
@@ -463,7 +483,7 @@ hauptLauf(async () => {
     else {
         console.log(`  Pool: ${S.flacheStreifen} flache Boden-Streifen · ${S.zaeune} Zaun-Streifen`);
         console.log(`  Straße: Mitte ${S.mitte} · 2,5 m außerhalb ${S.aussen} · weiche Rand-Proben ${S.kantenProben}`);
-        console.log(`  Platz ${S.platz} · Acker ${S.acker} · Feldweg ${S.feldweg}`);
+        console.log(`  Platz: Pflaster ${S.platzPflaster} · Erde ohne Stempel ${S.platz} (frei ${S.platzFrei}) · Acker ${S.acker} · Feldweg ${S.feldweg}`); // prettier-ignore
         console.log(`  Konsum: Boden-Shader ${S.shaderLiest} · Wiese ${JSON.stringify(S.wiese)}`);
         console.log(`  Ecke (45°-Acker) ${S.ecke} · Weg in 300 m ${S.fernWeg} · voll ${S.voll}`);
         if (S.acker11) console.log(`  Acker (11): Büschel · Pflanzen innen ohne Acker ${JSON.stringify(S.acker11.ohne)} → mit ${JSON.stringify(S.acker11.mit)}`);
