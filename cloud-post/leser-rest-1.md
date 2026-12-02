@@ -1,5 +1,14 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 2.12. 07:24 — Automat: ROT an Kopf 4 (a8fb4298), probe (gpu-probe, gate:fall-bild:echt gate:hand-wirkung:echt gate:gesetz-bild:echt gate:pruefbueh... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143249251501. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `# ihren eigenen ROT-/❌-Zeilen): der EINE Leser scripts/lib/urteil-zeile.cjs — eine ROTE Zeile macht die Probe ROT,`
+- `Z=$(grep -E "✅|❌|⛔|ROT|GRÜN|GRUEN|ABSTURZ|Error|ABNAHME|Kamera des Spiels|NACHGEGEBEN|DECKEL" "$LOG" | tail -n 10 | cut -c1-600)`
+- `Z=$(grep -E "✅|❌|⛔|ROT|GRÜN|GRUEN|ABSTURZ|Error|ABNAHME|Kamera des Spiels|NACHGEGEBEN|DECKEL" "$LOG" | tail -n 10 | cut -c1-600)`
+- `##[error]Process completed with exit code 1.`
+
 ## 2.12. 06:47 — Koordinator: 06:47 Kopf 4 gehalten: Probe-Ruf tauschen + Vorher-Bild, ein Nachschub
 
 Dein Kopf 4 a8fb4298 ist an zwei FORM-Wänden gehalten, beide in EINEM Nachschub zu heilen (Baum sonst gleich lassen):
