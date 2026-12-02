@@ -15,6 +15,8 @@
 //                                                           `--ist` schreibt in die Tafel, `--arm <m>` die Kamera <m> vor die Fläche des Ego-Blicks
 //   node scripts/werkbank.cjs methode <name> [--terrain] [--quelle datei]  Methode aus dem Stamm live tauschen
 //                                                           (`--quelle` ein anderer Stand; --terrain das Chunk-Material neu)
+//   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
+//                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
@@ -23,6 +25,8 @@
 //                                                           ohne Uhr Mittag; `--ist` in die Soll-Tafel, K5 urteilt sie mit dem Soll ihrer Uhr)
 //   node scripts/werkbank.cjs licht --fall [--ort wiese] [--g 1.62,3.71,8.87,24.79] [--eigen] [--datei f.json]  DAS FALLGESETZ IM BILD (Fall, Wurf, Pendel)
 //                                                           (eigengesetz#1): je Schwere Fall, Wurf und Pendel, g aus dem Ort je Bild ±5 %
+//   node scripts/werkbank.cjs licht --gesetz [--ort wiese] [--welten io,pluto] [--eigen] [--datei f.json]  DAS EIGENE GESETZ AUS DEM BILD
+//                                                           (eigengesetz#2): je Welt Schwere (blinder Fall), Sonne (18-%-Karte), Tag (Gang der Scheibe) + Gegenlauf
 //   node scripts/werkbank.cjs licht --tag [--kurz] [--orte genesis,wiese,wiese:third] [--eigen] [--ordner d] [--datei f.json]
 //                                                           DIE TAG-ACHSE (licht.K1): je Ort und Sicht die Uhr-Kurve aus dem Ausgabe-Pfad,
 //                                                           je Ort EINE Zeile `TAG <ort> ROT|GRUEN:` mit den sechs Zahlen des Solls
@@ -54,8 +58,8 @@
 //                                                           `kreis` geht eine Runde in [sek] Spiel-s und zählt die Tiere im Bild (`KREIS`, tiere.K5)
 //   node scripts/werkbank.cjs lauf --buehne herde [--art wolf] [--kontakt] [--ordner d] DIE BÜHNE DER HERDE (Probe herde-bild): Kamera H
 //                                                           40 m quer, stehen → äsen → ziehen → flucht, S1–S5; `--kontakt` der Bogen 4 × 3
-//   node scripts/werkbank.cjs latenz [--proben 50] [--sicht ego,third] [--verb gehen,wechsel,springen,einsteigen,hieb] [--json datei] | --selbsttest | --verzugprobe
-//                                                           DIE LATENZ (leib.K1): Taste → erstes Bild mit bewegtem Leib, je Sicht × Verb, ROT über 50 ms
+//   node scripts/werkbank.cjs latenz [--proben 50] [--sicht ego,third] [--verb gehen,wechsel,springen,einsteigen,hieb,graben] [--ort o --eigen] [--json datei] | --selbsttest | --verzugprobe
+//                                                           DIE LATENZ (leib.K1): Taste → erstes Bild mit bewegtem Leib, je Sicht × Verb, ROT über 50 ms; graben: Klick → erstes Bild mit der Grube, Treffer ≤ 1 Zelle (hand S1)
 //   node scripts/werkbank.cjs bedienung [--runden 3]       DIE BEDIENUNG (spielgang.K3): HUD-Deckung im Bild des Spielers, INP über HUD und Menü
 //   node scripts/werkbank.cjs bedienung --staffel 2        K3#2: jeder sichtbare Text von HUD und Menü ≥ 16 px und in seinem Kasten,
 //                                                           die Belegung frei (der Knopf „vor“, KeyO durch den Reload, der Leib
@@ -2307,12 +2311,36 @@ async function starte() {
                 if (req.url === "/stufen") return send(await SP.stufenRoute(page, b));
                 if (req.url === "/latenz") {
                     const cdp = await page.target().createCDPSession(), proben = {}, vp = page.viewport();
-                    const taste = { gehen: ["KeyW", "w", 87], wechsel: ["KeyV", "v", 86], springen: ["Space", " ", 32], einsteigen: ["KeyE", "e", 69] }; // hieb klickt
+                    const taste = { gehen: ["KeyW", "w", 87], wechsel: ["KeyV", "v", 86], springen: ["Space", " ", 32], einsteigen: ["KeyE", "e", 69] }; // hieb und graben klicken
+                    // der Fang-Klick trifft die Welt, wo der Spieler sie sieht: die Mitte, sonst der erste freie Punkt rechts von ihr (in
+                    // 640 × 360 deckt die eingeklappte Konsole `#console` x 16–356 · y 113–250 die Mitte — GL 2.12.: „Ziel console-footer“);
+                    // gefangen geht jeder Klick an die Leinwand — und JEDER Klick der Probe fällt auf diesen Punkt: ein Klick daneben ist
+                    // im Fang eine Bewegung (movementX), die die Kamera dreht (GL: Fang bei x 480, Klick der Hand in der Mitte → die
+                    // Grube 3,42 Zellen neben dem Ziel, 2 von 4 ohne Bild auf dem Strahl)
+                    const [fx, fy] = (await page.evaluate((w, h) => {
+                        const c = anazhRealm.state.renderer.domElement;
+                        for (const [u, v] of [[0.5, 0.5], [0.75, 0.5], [0.75, 0.3], [0.75, 0.7], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]])
+                            if (document.elementFromPoint(Math.round(w * u), Math.round(h * v)) === c) return [Math.round(w * u), Math.round(h * v)];
+                    }, vp.width, vp.height)) || [vp.width / 2, vp.height / 2];
                     const tu = (verb, type, [code, key, vk] = taste[verb] || []) =>
                         code
                             ? cdp.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk })
-                            : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 });
+                            : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: fx, y: fy, button: "left", clickCount: 1 });
+                    await page.bringToFront(); // der Fang verlangt die Seite im Fokus (wie /bedienung)
                     for (const type of ["keyDown", "keyUp"]) await tu("hieb", type); // der Klick fängt den Zeiger, wie beim Spieler
+                    // der Fang ist ein EREIGNIS (`pointerlockchange`, wie in /bedienung): ohne ihn fällt jeder Klick der Hand am Hörer
+                    // (dirigent-ankunft.js `isPointerLocked`) — das Graben ruft dann ROT beim Namen statt 0 Edits zu zählen
+                    const fang = await page.waitForFunction("anazhRealm.state.isPointerLocked", { timeout: 2000 }).then(Boolean, () => false);
+                    if (!fang && String(b.verben).split(",").includes("graben")) {
+                        // beim Namen, woran der Fang-Klick fiel (der Klick-Hörer der Leinwand, dirigent-ankunft.js: Inventar, Schublade, Ziel)
+                        const woran = await page.evaluate(
+                            (x, y, el = document.elementFromPoint(x, y)) =>
+                                `Ziel ${el ? el.id || el.tagName : "nichts"} · Inventar ${!!anazhRealm.state.inventoryOpen} · Schublade ${!!anazhRealm._uiSchubladeOffen()}`,
+                            fx,
+                            fy
+                        );
+                        throw new Error(`latenz graben: ohne Zeiger-Fang (${woran}) — der Klick der Hand fällt am Hörer (dirigent-ankunft.js isPointerLocked)`);
+                    }
                     await page.evaluate(HL.latenzAn, { verzug: +b.verzug || 0 });
                     let bildMs = null;
                     try {
@@ -2321,14 +2349,14 @@ async function starte() {
                                 const reihe = (proben[`${sicht}/${verb}`] = []);
                                 for (let i = 0; i < +b.proben; i++) {
                                     const s = sicht === "ego" ? "first" : "third";
-                                    if (!taste[verb] && verb !== "hieb") throw new Error(`latenz: kein Verb ${verb}`);
+                                    if (!taste[verb] && verb !== "hieb" && verb !== "graben") throw new Error(`latenz: kein Verb ${verb}`);
                                     if (!(await page.evaluate((s, z, v) => __latenz.bereit(s, z, v), s, verb !== "wechsel", verb))) {
                                         reihe.push({ unruhe: true });
                                         if (reihe.filter((p) => p.unruhe).length < 3) continue;
                                         throw new Error(`latenz ${sicht}/${verb}: keine Ruhe (8 stille in 240 Bildern) — der Leib steht nicht`);
                                     }
                                     await tu(verb, "keyDown");
-                                    if (verb === "hieb") await tu(verb, "keyUp"); // gehalten mahlte der Hieb nach
+                                    if (!taste[verb]) await tu(verb, "keyUp"); // gehalten mahlte der Hieb nach, das Graben grübe weiter
                                     reihe.push(await page.evaluate(() => __latenz.treffer()));
                                     await tu(verb, "keyUp");
                                 }
@@ -2738,6 +2766,23 @@ async function starte() {
                     const heapNach = b.heap ? await heap() : null;
                     const haelt = await page.evaluate((m) => (0, eval)(`(${m})`)(window), String(WW.markenLies));
                     return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach, tot }), { neu: !!ab.neu, totMs: Date.now() - t1 }));
+                }
+                // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1): die offene Seite liest das Gesetzbuch neu (`kernTausch`, die EINE Tür des
+                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach geht der Takt der Werkbank, bis die Welt wieder steht
+                // (`__weltStehtNach`: die Leute, der Leib), und `bild` zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
+                // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
+                if (req.url === "/tausch") {
+                    const t0 = Date.now();
+                    const o = await page.evaluate(async (id) => {
+                        try {
+                            return { ok: await r.kernTausch(id) };
+                        } catch (e) {
+                            return { fehler: String((e && e.message) || e) };
+                        }
+                    }, b.kern);
+                    if (o.fehler) return send({ kern: b.kern, fehler: o.fehler, ms: Date.now() - t0 });
+                    const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
+                    return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
                 }
                 if (req.url === "/methode") {
                     // `--quelle <datei>`: die Methode aus einem anderen Stand (die Basis eines A/B in EINER Welt)
@@ -3786,6 +3831,17 @@ hauptLauf(async () => {
         });
     else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
+    else if (cmd === "tausch") {
+        // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
+        const w = String(a[0] || "");
+        const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
+        if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
+        o = await rufe("/tausch", { kern: zeile.id });
+        if (o.fehler || (o.alt && o.alt.length)) {
+            console.log(JSON.stringify(o, null, 1));
+            process.exit(1);
+        }
+    }
     else if (cmd === "eval" && SELBST) {
         // DER NAME DES eval-TEXTS (w28-seiten-stille, `eval --selbsttest`, ohne Welt): drei Rufer, drei Namen; derselbe Rahmen wie /eval (WW.evalRumpf)
         // nennt im Stapel `werkbank/eval/<Name>.js:<Zeile>` und baut auch über einem Text, der mit einem Zeilen-Kommentar endet — der
@@ -4094,6 +4150,35 @@ hauptLauf(async () => {
         // je Versuch EINE Zeile mit seinem Urteil (der Probe-Post liest die Zeilen mit ROT/GRUEN)
         for (const z of u.zeilen) console.log(`FALL ${u.befunde.some((b) => b.includes(z.split(":")[0] + ":")) ? "ROT" : "GRUEN"}: ${z}`);
         urteilEnde("FALLGESETZ", u);
+    } else if (cmd === "licht" && hat("gesetz")) {
+        // DAS EIGENE GESETZ DER WELT AUS DEM BILD (planet.kosmos.eigengesetz#2): am Messort je Welt des Ultiversums (`--welten`, Standard
+        // jede Welt, die das Gesetz trägt) `__gesetzAusBild` — der BLINDE Fall (g aus dem Bild), das Licht auf der 18-%-Karte und der
+        // Gang der Sonnenscheibe; die Erde vorn und hinten (der Bezug, zweimal); danach der Gegenlauf je Welt EINE Konstante auf die Erde
+        // (reihum schwere · sonne · tagStunden, je nur der Leser dieser Konstante). Das Urteil `gesetzUrteil` (Rang ≥ 0,7, Gegenlauf
+        // ≥ 80 %, Umfang ≥ 10 Welten); `--eigen` die Wand (gate:gesetz-bild:echt), `--datei f.json` die Messungen.
+        const halt = await eigeneWelt();
+        const messungen = [];
+        try {
+            await umstellen({ ort: opt("--ort", "wiese") });
+            const welten = opt("--welten")
+                ? String(opt("--welten")).split(",")
+                : ergebnis(await evalRuf("return Object.keys(r.constructor.ULTIVERSUM).filter((w) => w !== \"erde\");"));
+            const lies = async (o) => Object.assign({ welt: o.welt, zurueck: o.zurueck }, ergebnis(await evalRuf(`return await __gesetzAusBild(${JSON.stringify(o)});`)));
+            messungen.push(await lies({ welt: "erde" }));
+            for (const welt of welten) messungen.push(await lies({ welt }));
+            for (const [i, welt] of welten.entries()) {
+                const t = LL.GESETZ_TEILE[i % 3];
+                messungen.push(await lies({ welt, zurueck: t, fall: t === "schwere", sonne: t !== "schwere", gang: t === "tagStunden" }));
+            }
+            messungen.push(await lies({ welt: "erde" }));
+        } finally {
+            if (halt) await halt();
+        }
+        dateiAb(messungen);
+        const u = LL.gesetzUrteil(messungen);
+        for (const z of u.zeilen) console.log(`GESETZ ${/BLEIBT/.test(z) ? "ROT" : "GRUEN"}: ${z}`);
+        console.log(`GESETZ ursache_rang ${u.ursache_rang} · gegenlauf_pct ${u.gegenlauf_pct} · umfang ${u.umfang} · abw max ${u.abwMaxPct} %`);
+        urteilEnde("EIGENGESETZ", u);
     } else if (cmd === "licht" && hat("kontakt")) {
         // DER KONTAKT-SCHATTEN (schatten.K1): `kontaktSicht` an der Platte saat-s7-platte der Prüfbühne je Uhr, das Urteil `kontaktUrteil`
         // (Staffel 1 am Fuß; `--zuwachs` dazu Staffel 2, der Zuwachs je m — der Richter des Gesetzes im `_schattenFilter`: die Text-Probe
@@ -4305,6 +4390,7 @@ hauptLauf(async () => {
                 ...LL.tagKurveSelbsttest(),
                 ...LL.tlqSelbsttest(),
                 ...LL.fallSelbsttest(),
+                ...LL.gesetzSelbsttest(),
             ];
             const fehl = istSoll(f);
             endeMit(`LAUB-LICHT Selbsttest: ${f.length - fehl.length}/${f.length}`, !fehl.length);
@@ -4710,8 +4796,16 @@ hauptLauf(async () => {
         // die Verzug-Probe (in der Welt): 3 Bilder Verzug im Eingabe-Pfad sind ROT und heben den Median um mindestens 2 Bilder
         const reihe = { proben: opt("--proben", 50), sichten: opt("--sicht", "ego,third"), verben: opt("--verb", "gehen,wechsel") };
         const selbst = hat("verzugprobe"), klein = { proben: 12, sichten: "ego", verben: "gehen" };
-        o = await rufe("/latenz", selbst ? klein : reihe);
-        const mit = selbst && (await rufe("/latenz", Object.assign({ verzug: 3 }, klein)));
+        // `--eigen --ort o` (gate:hand-wirkung:echt): eine eigene Welt frisch am Messort, wie die Station (erleben.spieler.hand S1)
+        const halt = await eigeneWelt(opt("--ort") ? ["--ort", opt("--ort")] : []);
+        let mit;
+        try {
+            if (opt("--ort")) await umstellen({ ort: opt("--ort"), sicht: "ego" });
+            o = await rufe("/latenz", selbst ? klein : reihe);
+            mit = selbst && (await rufe("/latenz", Object.assign({ verzug: 3 }, klein)));
+        } finally {
+            if (halt) await halt();
+        }
         if (opt("--json")) jsonSchreiben(opt("--json"), selbst ? { ohne: o, mit } : o);
         for (const x of [o, mit].filter(Boolean)) {
             for (const [n, e] of Object.entries(x.reihen || {})) console.log(n, JSON.stringify(e));

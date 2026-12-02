@@ -216,6 +216,111 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Der Anspruch des Kopfs: `cloud-post/leser-rest-1-station/ANSPRUCH.txt` (karte2.planet.kosmos.eigengesetz#1), der Kandidat
   `kandidat-kosmos.diff` gegen die Station im Zweig `punkte-maschine` (S1: 20 Versuche Fall, Wurf, Pendel im Wechsel).
 
+## Kopf 4 (2.12., 01:30 MEZ) — die Heilung von Kopf 3 und das Band des Richters von himmel#1 (gesammelt, Post an alle 23:52)
+
+- Das Urteil über Kopf 3 de7aec75 (GTX 1050, probe-post/leser-rest-1/de7aec75.md im Zweig `koordination`): pruefbuehne-licht, profiband,
+  webgl-probe GRÜN; fall-bild:echt 11 von 12 Versuchen GRÜN (Fall −4,21 … −2,53 %, Pendel +0,26 / +0,31 / +0,28 %, jedes ab Bild 1),
+  ROT allein `pendel g -1.62` — „das Pendel erscheint nicht im Bild (40 Bilder nach dem Setzen)“. Der Satz auf der Wahrheit hob es nicht;
+  die Betreffzeile von Kopf 3 („das erste Pendel jetzt im ersten Bild“) war falsch.
+- Die Wurzel gemessen (Cloud-GL, Fall vor dem Pendel wie in der Wand): der Eintrag des ersten Pendels trägt 0 Instanz-Plätze — er steht
+  KALT. Sein Exemplar backt die Foundry im Werker, platziert wird es im Takt (`_foundryRewarmColdTrees`); die Linse ruht den Loop, und der
+  Ruf auch mit `menge` [Eintrag] wartete: die Terrain-zuerst-Regel (`_dekoWartet`) las `_frameChunksBuilt` des letzten Bilds vor der Ruhe,
+  bei ruhendem Loop für immer gesetzt. Jedes folgende Pendel fand sein Exemplar gebacken und stand ab Bild 1.
+- Der Schnitt (`__fallAusBild`): nach dem Setzen fragt die Linse nach DIESEM Eintrag, das Tor der Regel offen (in der Ruhe baut kein
+  Chunk; derselbe Griff wie die Wand der Foundry-Verklemmung), Runde um Runde mit der Nachrichten-Runde des Werkers — im EINEN Warten
+  (`__gebautNach`, Deckel 2 000 Runden, wirft beim Namen; die Warte-Wand nannte meine eigene Schleife zuerst beim Namen).
+  Blind nennt die Zeile jetzt den Stand: kalt nach n Runden der Foundry, sonst je Gruppe Zahl und Stand in der Arena.
+- Gemessen (Cloud-GL, swiftshader, Holz voll, Wiese, Fall g −1,62 vor dem Pendel): vorher 0 Instanz-Plätze, 40 Bilder blind („kalt nach
+  600 Runden“) → nachher platziert nach 8 Runden, im Bild ab Bild 1, 12 Punkte (der Fall davor 8 Punkte, kein Fehler). Der volle Lauf `licht --fall` (Umstellen + drei Versuche) braucht in GL über 20 min und lief nicht; der
+  Richter des Pendels ist die echte GPU im Ruf dieses Kopfs.
+- Mein erster Schnitt im WIP 6ef27f94 (das Pendel nach dem Protokoll der Kiste 60 m unter dem Grund) traf die Wurzel nicht — in GL nach
+  einem Fall blind wie vorher; er fiel in diesem Kopf.
+- Die Cloud HAT einen WebGPU-Adapter (google/swiftshader über Vulkan, mit `indirect-first-instance`) — „die Cloud hat keinen
+  WebGPU-Adapter“ (Kopf 3) war falsch; die Werkbank bootet dort, der GPU-Prozess stürzt im Boot ab (Ausnahme 0xffffffff, danach jede
+  Pipeline „A valid external Instance reference no longer exists“) — darum misst die Leser-Bahn in der Cloud unter WebGL.
+- himmel#1 — das Band des Richters: der Zenit gegen den gemessenen CIE-Normklarhimmel (Typ 12, Darula & Kittler 2002) statt Preetham,
+  Shirley, Smits 1999; der Zenit aus dem Kegel 20° (dichtester Haufen, eine Wolke trägt das Maß nicht) statt der 5 × 5 Pixel der Mitte;
+  Tv aus dem Durchlass der Sonne des Spiels. Der Name `klarZenitCd` bleibt — die Station liest ihn unverändert. Die GTX 1060 las am main
+  1b51aec4 um Uhr 0,75 1 346 gegen 3 021 cd/m² (−1,17 EV); bei Sonne 12,54° gibt Darula & Kittler 686 … 952 cd/m² — dieselbe Lesung
+  steht +0,50 … +0,97 EV über dem gemessenen Klarhimmel, zu HELL. GL: Uhr 0,25 und 0,75 je 1 142 / 1 141 cd/m², Tv 2,47 → +0,49 EV.
+  Die Sprosse bleibt ROT, mit dem richtigen Vorzeichen; das Gesetz des Himmels trägt himmel-buch-1.
+- Die Batterie von Kopf 3 (Lauf 46742658758): voll 7/18 ROT am geerbten Rot „Das Haus der Welt ist begehbar“ (W10 Spielgang, Fuß
+  5.53/NaN; die Post an alle 22:26), voll 13/18 der Würfel-Schritt K6 (die Kette fährt ihn neu).
+- hand#1 im selben Kopf (Post an alle 23:52: mehrere Sprossen in EINEM Kopf) — der Leser der Wirkung am Stoff (Verb `graben`,
+  scripts/lib/haenger-linse.cjs `latenzAn`, Messplatz `gate:hand-wirkung:echt`, Stations-Kandidat
+  cloud-post/leser-rest-1-station/kandidat-hand.diff). Drei Täter der LINSE beim Namen, das Spiel grub jedes Mal richtig (Spion an
+  `tryMouseBreak`: ein Graben je Klick, aus `_verbTaste`, im Blick der eigenen Probe): (1) der Fang-Klick traf in 640 × 360 die
+  eingeklappte Konsole (`#console` x 16–356 · y 113–250) — er sucht den ersten Punkt, an dem die Leinwand oben liegt, und JEDER Klick
+  der Probe fällt dorthin (ein Klick daneben ist im Fang eine Drehung); (2) je Probe 0,55 rad (≈ 3,9 m bei 7 m), der Strahl traf den
+  Rand der vorigen Grube → Plätze auf Ringen 7 · 15 · 23 m, ≥ 8 m auseinander; (3) die Ruhe der Probe davor trug in die nächste
+  (`L.still` ≥ 8 vor dem Stellen) → die Ruhe zählt ab dem Stellen, für jedes Verb.
+- Gemessen (Cloud-GL, Wiese, 6 Klicks): vorher 0 von 6 mit Fang („Ziel console-footer“) · danach Treffer 3,42 … 6,1 Zellen, 2 … 4 von
+  6 ohne Grube im Bild → nachher 6 von 6 `graben`, 6 Edits, Treffer ≤ 0,05 Zellen, 0 ohne Bild; ROT allein p95 1 478 ms > 50 (eingabe
+  1 011 ms: der Hauptfaden unter swiftshader) — der Richter der Zeit ist die GPU im Ruf dieses Kopfs.
+- Der Kopf wartet gesammelt, bis der Koordinator „W10 heil“ postet (Post an alle 23:48, 23:52, 00:23, 00:48).
+
+## eigengesetz#2 (WIP, 2.12. 02:00 MEZ) — zehn Welten, drei Konstanten, gelesen aus dem Bild
+
+- Vorher (k2-kosmos S2 im Zweig `punkte-maschine` Blob 259c5607): das Gesetz der Welt trägt EINE Zahl, die ein Spieler fühlt — die
+  Schwere (`ferne` −3,71); `drei` = 0 Welten mit ≥ 3 anderen Konstanten, und kein Leser sagt eine Konstante aus dem Bild voraus.
+- Geschnitten (Spiel): zwei neue Konstanten des EINEN Gesetzes (`_weltGesetz`, stamm/speicher-welten.js, Wand 10⁻⁴–10 bzw. 1–10 000 h),
+  je mit EINEM Leser im Spiel — `sonne` (Bestrahlung × Erde) in der Tönung des Lichts (`_dayNightComputeTint`, stamm/bild-himmel.js:
+  das gerichtete Licht und die Tafeln des Himmels tragen sie), `kalender.tagStunden` im Kalender (`_kalender`, stamm/feld-leben.js:
+  der Tag der Welt in Sekunden des Spiels, die Stunde bleibt ein Vierundzwanzigstel IHRES Tags). Zehn Körper des Sonnensystems
+  als Welten des Ultiversums (stamm/daten.js, NASA Planetary Fact Sheet: Schwere, Bestrahlung 1/r², siderischer Tag): Mond, Merkur,
+  Venus, Io, Europa, Ganymed, Kallisto, Titan, Triton, Pluto; `ferne` trägt Mars-Sonne 0,431 und Mars-Tag 24,66 h.
+  An der Erde ist jeder neue Faktor 1 — die Erde liest byte-gleich.
+- Offen und benannt: DIE LUFT DER KÖRPER — jeder Körper trägt die Luft der Erde (Dunst, Wolken, Regen, Wind); ein Gesetz des Drucks
+  über alle vier wäre der Schnitt (meine Probe mit `rayleighTiefe` 10⁻⁶ ließ Wolken und blauen Dunst stehen, sie fiel). Der
+  rückläufige Tag der Venus und der Winkel der Sonnenscheibe (sie trägt den Winkel der Erde) ebenso.
+- Geschnitten (Leser, scripts/lib/licht-linsen.cjs, Familie der Licht-Linsen): `__fallAusBild` BLIND (ohne g — die Kiste fällt unter
+  der Schwere, die die Welt trägt; der Schritt verdoppelt sich, bis sie ≥ 0,5 m fällt) · `__sonneAusBild` (die 18-%-Karte 3 m zur
+  Sonne, die Blende gestuft, bis zwei Schüsse auf ±2 % gleich lesen: E = π L ÷ 0,18; dann der Gang der Sonnenscheibe in °/s, das
+  Auge fest auf der Sonne) · `__gesetzAusBild` (das Gesetz einer Welt, `zurueck` stellt EINE Konstante auf die Erde) · das Urteil
+  `gesetzUrteil` (Spearman-Rang je Konstante, Gegenlauf |ln m′ ÷ m Erde| < |ln m′ ÷ m Welt|, Umfang) mit `gesetzSelbsttest` 8 von 8
+  (Mutanten: das Bild folgt der Erde → ROT; der Gegenlauf bleibt → ROT; ohne Erde → blind ROT; neun Welten → ROT; die Schwere
+  vertauscht → ROT). Werkbank `licht --gesetz`, Wand `gate:gesetz-bild:echt`, Stations-Kandidat S2 in
+  cloud-post/leser-rest-1-station/kandidat-kosmos.diff (gegen k2-kosmos im Zweig `punkte-maschine` Blob 259c5607, S1 neu darauf
+  gesetzt; `sek` 40 → 60, die Wand der Leiter: an der GPU unbemessen, unter swiftshader kostet eine Welt 56 … 81 s).
+- Der Messfehler beim Namen auf dem Weg: die erste Lesung der Erde nach dem Boot stand +11 % (100 340 lx, danach 90 376 · 90 725 ·
+  90 491) — die Blende zählt erst, wenn zwei Schüsse gleich lesen.
+- Gemessen (Cloud-GL, swiftshader, Holz voll, Wiese, Uhr 0,4; die Reihe läuft — Zwischenstand nach Erde + 4 Welten, je Welt 56 … 81 s):
+  ferne Schwere −3,544 gegen −3,71 (−4,5 %) · Sonne 0,434 gegen 0,431 (+0,7 %) · Tag 25,5 gegen 24,66 h (+3,5 %); Mond −1,542 gegen
+  −1,62 (−4,8 %) · 0,998 gegen 1 · 738 gegen 708,7 h (+4,1 %); Merkur −3,536 gegen −3,70 · 6,70 gegen 6,67 · 4 312 gegen 4 223 h;
+  Venus −8,452 gegen −8,87 · 1,914 gegen 1,91 · 2 953 gegen 2 802 h (+5,4 %). Rang je Konstante über 5 Welten: Schwere 0,900 (Merkur und
+  ferne liegen 0,01 m/s² auseinander, das Bild ordnet sie um 0,008 vertauscht) · Sonne 0,975 · Tag 1,000. Die Schwere steht durchweg
+  −4,4 … −4,8 % — die Luft des Lösers (eigengesetz#1: −4,2 % je 17 m Fall), die Luft der Körper ist die der Erde (oben, offen).
+  Der Gegenlauf und die übrigen sechs Welten stehen aus — die amtliche Reihe (`licht --gesetz`, 23 Lesungen) läuft seit 01:52 UTC mit
+  dem Leser nach der Wand.
+- Die Ein-Schreiber-Wand (check:statik, Teil 2) nannte drei Täter MEINER Linse beim Namen: der Gang schrieb die Welt-Uhr selbst
+  (`spielZeit +=`, `spielZeit =`) → jetzt vor über `_weltUhrNimm`, zurück über die Geburt der Messung `_weltUhrNeu`; `ferne` trug
+  `tagStunden: 24.66` neben dem Kalender → jetzt schreibt der EINE Körper-Schreiber `koerper(schwere, sonne, tagStunden, mehr)` alle
+  elf Welten. Dazu der Gang in Vierer-Schritten (Erde 5 · 20 · 80 s), der Gegenlauf liest je nur seine Konstante (Fall · Karte · Gang).
+  Danach check:statik RC 0 · lint RC 0 · format grün.
+- Zwei Täter der Messung beim Namen (02:40–02:55 UTC): (1) `licht --gesetz` stand in GL 48 min im ersten Ruf nach dem `umstellen`
+  der Wiese (die Seite blieb danach auf der Erde, Uhr 0,5 — derselbe Befund wie `licht --fall` in GL, Kopf 4); in der Cloud fährt
+  die Reihe dieselbe Folge über `/eval` an der Werkbank, die auf der Wiese bootet — an der GPU ist das Kommando die Wand. (2) Der
+  blinde Fall der Erde las ab Bild 8 einen Fleck von 1 238 px (ein Ding, das die Welt nach dem leeren Bild ins Bild streamt) statt
+  der Kiste (33 … 47 px) → `ortImBild` nimmt jetzt nur Teile im Fenster ¼ … 4 × der ersten Lesung der Kiste (Fall, Wurf, blind).
+- Die Reihe (Cloud-GL, frische Werkbank 02:55 UTC, Zwischenstand Erde + 9 Welten, je 55 … 70 s): die Schwere −3,5 … −4,8 % (die Luft
+  des Lösers), die Sonne −0,3 … +0,7 %, der Tag −3,4 … +1,5 %; Rang über 10 Welten Schwere 1,000 · Sonne 0,997 · Tag 1,000. Der
+  Aufschlag am Grund (Erde 1,90 m, Io 0,96 m über der Parabel) fällt jetzt aus dem Ausgleich (`freierFall`, Selbsttest 9 von 9), der
+  blinde Fall bricht 3 m über dem Fuß ab.
+- DIE REIHE GANZ (Cloud-GL, 02:55–03:15 UTC, 24 Lesungen, `gesetzUrteil`): **GRÜN** — ursache_rang 0,998 (Rang über 12 Welten mit der
+  Erde: Schwere 1,000 · Sonne 0,998 · Tag 1,000), gegenlauf_pct 100 (10 von 10 weg: Schwere zurück → der Fall liest die Erde, ln-Abstand
+  0,000 gegen 0,109 … 2,536 zur Welt; Sonne zurück → die Karte liest die Erde, 0,001 gegen 3,29 … 7,33; Tag zurück → der Gang liest die
+  Erde, 0,000 … 0,005 gegen 1,28 … 5,17; der Mond fällt als Gegenlauf der Sonne aus, er trägt die Sonne der Erde), umfang 10, die
+  größte Abweichung 4,9 % (Pluto Schwere). Je Welt (aus dem Bild gegen das Gesetz): ferne −4,5 / +0,9 / +1,0 % · Mond −4,8 / −0,1 / +1,0 ·
+  Merkur −4,4 / +0,6 / +0,5 · Venus −4,7 / +0,4 / +0,9 · Io −3,9 / +0,4 / −3,7 · Europa −3,9 / +0,4 / +1,0 · Ganymed −4,0 / +0,4 / −3,7 ·
+  Kallisto −3,5 / +0,4 / +1,1 · Titan −3,7 / +0,4 / +0,5 · Triton −4,2 / +0,8 / +4,8 · Pluto −4,9 / +0,4 / +3,8 % (Schwere / Sonne / Tag).
+  Die Messungen: cloud-post/leser-rest-1-bild/gesetz-mess.jsonl. Der Richter ist die Station (Kandidat S2) und der Probe-Ruf
+  `gate:gesetz-bild:echt` an der GPU.
+- Das Bild (cloud-post/leser-rest-1-bild/welten-erde-merkur-pluto.jpg, Cloud-GL, Wiese, Uhr 0,4, dieselbe Pose): Erde · Merkur · Pluto.
+  Mein Auge: Merkur blasser, der Himmel weißer (die Belichtung nimmt das Sechs-ein-Halbfache wie ein Auge), Pluto in Dämmerung —
+  65 lx am Mittag, die „Pluto-Zeit“ der Erde kurz nach Sonnenuntergang. Über dem Spieler liegt in allen drei Bildern eine dunkle Platte,
+  die kein Strahl der Szene trifft (Raycast 0,05 … 0,35 über der Mitte: der Himmel) — ein Befund der GL-Welt, nicht dieses Schnitts
+  (sie steht im Erde-Bild gleich); das Bild-Buch sah die Wiese an der GPU ohne sie.
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL und an der GTX, das erste Pendel geschnitten an den Raten des Satzes, die GPU richtet im Ruf des Kopfs); himmel#1 ROT beim Namen (+0,49 EV über dem CIE-Klarhimmel bei Sonne 11°); hand#1 Kopf 5 · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · Kopf 4 gesammelt mit eigengesetz#2 steht lokal, alle Wände grün (statik · format · lint · welt-boot · merge-tree; vor-schub 14 von 16, die zwei roten am sauberen main im selben Wortlaut) — der Schub wartet auf „W10 heil“ · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).

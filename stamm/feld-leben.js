@@ -1355,6 +1355,8 @@ class AnazhRealm_feld_leben {
                                     meer: this._reiseZahl(-O.meerUnterBasisM, 1),
                                     // der Kohlenstoff der Pflanzen am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`)
                                     kohle: this._reiseZahl(o.kohlenstoff.pflanzeTHa, 0),
+                                    // der Kohlenstoff des Bodens (stoffe#3, dieselbe Bilanz: Pflanze + Boden; das Moor speichert)
+                                    boden: this._reiseZahl(o.kohlenstoff.bodenTHa, 0),
                                     // die Säge der Luft seiner Halbkugel (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`)
                                     saege: this._reiseZahl(o.co2.saegePpm, 1),
                                 }),
@@ -2770,13 +2772,17 @@ class AnazhRealm_feld_leben {
     // das Jahr (`_saisonAnkerGilt`, `setSeason`, das Laden) und die Stunde der Bewohner. Fehlt die Tag-Länge, WIRFT er beim Namen
     // (kein Leser rechnet still mit einem anderen Tag). `normS`: der Standard-Tag (`DAY_LENGTH_DEFAULT_MINUTES`), die Einheit
     // der Kalender-Zeit.
+    // DER TAG DER WELT (planet.kosmos.eigengesetz#2): die Wahl des Spielers ist die Länge des Tags der ERDE; eine Welt mit eigenem
+    // Sonnentag (`kalender.tagStunden` ihres Gesetzes, `_weltGesetz`) dehnt ihn im Verhältnis — der Mond 708,7 h: sein Tag dauert
+    // 29,5 Tage der Erde, die Sonne steht fast. Die Stunde der Welt bleibt ein Vierundzwanzigstel IHRES Tags (die Bewohner leben
+    // im Gang ihrer Sonne). An der Erde ist das Verhältnis 1 (byte-gleich wie vor dem Gesetz).
     _kalender() {
         const st = this.state;
         const K = AnazhRealm.WELT_GESETZ_ERDE.kalender;
         const min = st.dayLengthMinutes;
         if (!(typeof min === "number" && min > 0))
             throw new Error(`Der Kalender: keine Tag-Länge (state.dayLengthMinutes ${min})`);
-        const tagS = min * 60;
+        const tagS = min * 60 * (AnazhRealm._weltGesetz(st.worldMeta).kalender.tagStunden / K.tagStunden);
         const normS = AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60;
         return { tagS, normS, jahrK: normS / K.jahreJeTag, tagStunden: K.tagStunden, jahrTage: K.jahrTage };
     }

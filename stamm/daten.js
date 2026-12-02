@@ -64,6 +64,10 @@ class AnazhRealm_daten {
     // jeder Welt), der Himmel (die Rayleigh-Tiefe je Kanal, foundry-core `ATMO_GESETZ.rayleighTiefe`), die Wetter-Tafel (je Zeile
     // der Front, phyto-core `wetterAt`, das Wort der Welt: `WETTER_WORT`) und das Gelände (das Erbgut, null = die Wildnis des
     // Gelände-Kerns). Jede Welt trägt ihr Gesetz in ihrem Speicher (`worldMeta.gesetz`, `_weltGesetz`); fehlt es, ist sie die Erde.
+    // DIE SONNE DER WELT (planet.kosmos.eigengesetz#2): `sonne` = die Bestrahlung über der Luft gegen die der Erde (1 ÷ d², d der
+    // Abstand zur Sonne in AE — Merkur 6,67, Mars 0,431, Pluto 0,00065), Leser die Tönung des Lichts (`_dayNightComputeTint`: die
+    // Stärke des Lichts × sonne — E0 der Tafeln und das Richtlicht lesen sie beide). Die Leuchtdichte der Scheibe bleibt (sie hängt
+    // nicht am Abstand), ihr Winkel nicht (offen: die Scheibe trägt den Winkel der Erde).
     // DER KALENDER (zeit.K1, zeit-ein-kalender): `spielZeit` ist die EINE laufende Größe; Tag, Tag der Prozesse (Pegel, Lava, Taten)
     // und Jahr sind Funktionen von ihr durch die EINE Tag-Länge (`_kalender`: die Wahl des Spielers, `dayLengthMinutes`). Das Gesetz
     // trägt die Stunden des Tags und die Tage des Jahrs der Erde (planet-core `PLANET_ERDE.tagStunden` · `jahrTage`; im Haupt-Faden
@@ -79,6 +83,7 @@ class AnazhRealm_daten {
             "WELT_GESETZ_ERDE",
             Object.freeze({
                 schwere: -9.81,
+                sonne: 1,
                 himmel: Object.freeze({ rayleighTiefe: Object.freeze(A.rayleighTiefe.slice()) }),
                 wetter: AnazhRealm.WETTER_WORT,
                 gelaende: null,
@@ -91,13 +96,21 @@ class AnazhRealm_daten {
     // Schwere wächst mit, ein Sprung trägt fast fünfmal so hoch), ein Himmel aus rotem Staub (die Rayleigh-Tiefe kippt zum Rot: der Zenit wird rostig, nie blau), ein trockenes Klima
     // (Regen fällt als Wolke, die Bewölkung als Dunst; nur der Sturm bleibt) und ein Hochland (Relief 1,6, Land 0,6 —
     // `LANDFORM_REGLER` im Wildnis-Term). Ein neues Gesetz ist EINE Zeile hier.
+    // DIE KÖRPER DES SONNENSYSTEMS (planet.kosmos.eigengesetz#2): je Körper drei Konstanten aus dem NASA Planetary Fact Sheet (und den
+    // Fact Sheets der Monde) — die Schwere am Grund (m/s²), die Sonne (`sonne`, 1 ÷ d²) und die Länge des Sonnentags (`kalender.
+    // tagStunden`, Stunden der Erde; der Mond, Io … Kallisto, Titan und Triton gebunden: ihr Sonnentag ist ihr Umlauf). Offen und
+    // benannt: DIE LUFT DER KÖRPER — das Gesetz trägt kein Feld des Drucks, das Streuung, Dunst, Wolken, Regen und Wind zugleich
+    // nimmt (Merkur, die Monde und Pluto sind ohne Luft, die Venus trägt 92 bar Schwefelsäure-Dunst, der Titan Tholin); jeder Körper
+    // trägt die Luft der Erde. Offen: der rückläufige Tag der Venus (die Uhr kennt einen Drehsinn).
     static get ULTIVERSUM() {
+        // der EINE Schreiber der Konstanten eines Körpers (Schwere · Sonne · Tag), `mehr` trägt Himmel, Wetter und Gelände
+        const koerper = (schwere, sonne, tagStunden, mehr = {}) =>
+            Object.freeze({ schwere, sonne, kalender: Object.freeze({ tagStunden }), ...mehr });
         return this._einmal(
             "ULTIVERSUM",
             Object.freeze({
                 erde: AnazhRealm.WELT_GESETZ_ERDE,
-                ferne: Object.freeze({
-                    schwere: -3.71,
+                ferne: koerper(-3.71, 0.431, 24.66, {
                     himmel: Object.freeze({ rayleighTiefe: Object.freeze([0.13, 0.085, 0.05]) }),
                     wetter: Object.freeze({
                         klar: "sunny",
@@ -110,6 +123,16 @@ class AnazhRealm_daten {
                         terme: Object.freeze([Object.freeze({ art: "wildnis", hoehe: 1.6, land: 0.6 })]),
                     }),
                 }),
+                mond: koerper(-1.62, 1, 708.7),
+                merkur: koerper(-3.7, 6.67, 4222.6),
+                venus: koerper(-8.87, 1.91, 2802),
+                io: koerper(-1.796, 0.0369, 42.46),
+                europa: koerper(-1.314, 0.0369, 85.23),
+                ganymed: koerper(-1.428, 0.0369, 171.7),
+                kallisto: koerper(-1.235, 0.0369, 400.5),
+                titan: koerper(-1.352, 0.011, 382.7),
+                triton: koerper(-0.779, 0.00111, 141),
+                pluto: koerper(-0.62, 0.00065, 153.3),
             })
         );
     }
@@ -1016,7 +1039,7 @@ class AnazhRealm_daten {
             "chat.befehl.reise.vor": [" vor {ma} Mio. Jahren", " {ma} million years ago"],
             "chat.befehl.reise.nach": [" in {ma} Mio. Jahren", " {ma} million years from now"],
             "chat.befehl.reise.hier-ort": ["Diese Welt ist ein Ort ihres Planeten bei {breite}° {ns} · {laenge}° {ow}{zeit} (Samen „{samen}\", Kern {version}); „reise heim\" führt zurück.", "This world is a place of its planet at {breite}° {ns} · {laenge}° {ow}{zeit} (seed “{samen}”, core {version}); “reise heim” leads back."],
-            "chat.befehl.reise.ziel": ["Du reist nach {breite}° {ns} · {laenge}° {ow}{zeit}: Sommer {sommer} °C, Winter {winter} °C am Meer, Schnee ab {schnee} m, das Meer bei {meer} m, in den Pflanzen {kohle} t Kohlenstoff je Hektar, die Luft atmet im Jahr {saege} ppm CO₂.", "You travel to {breite}° {ns} · {laenge}° {ow}{zeit}: summer {sommer} °C, winter {winter} °C at the sea, snow from {schnee} m, the sea at {meer} m, {kohle} t of carbon per hectare in the plants, the air breathes {saege} ppm of CO₂ a year."],
+            "chat.befehl.reise.ziel": ["Du reist nach {breite}° {ns} · {laenge}° {ow}{zeit}: Sommer {sommer} °C, Winter {winter} °C am Meer, Schnee ab {schnee} m, das Meer bei {meer} m, in den Pflanzen {kohle} t Kohlenstoff je Hektar, im Boden {boden} t, die Luft atmet im Jahr {saege} ppm CO₂.", "You travel to {breite}° {ns} · {laenge}° {ow}{zeit}: summer {sommer} °C, winter {winter} °C at the sea, snow from {schnee} m, the sea at {meer} m, {kohle} t of carbon per hectare in the plants, {boden} t in the soil, the air breathes {saege} ppm of CO₂ a year."],
             "chat.befehl.reise.meer": ["Bei {breite}° {ns} · {laenge}° {ow}{zeit} liegt Meer, {kueste} km vor der Küste — dort ist kein Ort. Sein Plankton blüht {bluete} Monate nach dem Frühlingsbeginn, die Streuschicht steigt nachts aus {dslTag} m auf {dslNacht} m. Die Säule erzeugt {pp} g Kohlenstoff je m² im Jahr; über {stufen} Stufen trägt sie {schwarm} g Schwarmfisch und {raeuber} g Räuber je m². Die Bartenwale erreichen den polaren Futtergrund {walPol} Monate nach dem Frühlingsbeginn und die Tropen nach {walTropen}. Ihr Größenspektrum reicht in {klassen} Klassen von Zellen zu {zelle} µm bis zum Wal, jede Stufe {dekaden} Zehnerpotenzen schwerer.", "At {breite}° {ns} · {laenge}° {ow}{zeit} lies open sea, {kueste} km off the coast — there is no place there. Its plankton blooms {bluete} months after the start of spring, the scattering layer rises at night from {dslTag} m to {dslNacht} m. The column produces {pp} g of carbon per m² a year; over {stufen} steps it carries {schwarm} g of schooling fish and {raeuber} g of predators per m². The baleen whales reach the polar feeding grounds {walPol} months after the start of spring and the tropics after {walTropen}. Its size spectrum spans {klassen} classes from cells of {zelle} µm to the whale, each step {dekaden} orders of magnitude heavier."],
             "chat.befehl.reise.heim": ["Du reist heim nach „{welt}\".", "You travel home to “{welt}”."],
             "chat.befehl.reise.daheim": ["Du bist daheim — „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" führt an einen anderen Ort dieses Planeten.", "You are home — “reise <latitude> <longitude> [<time in Ma>]” leads to another place of this planet."],
@@ -2323,7 +2346,17 @@ class AnazhRealm_daten {
             "ui.zufalls-mix": ["Zufalls-Mix", "Random mix"],
             "ui.zylinder": ["Zylinder", "Cylinder"],
             "ultiversum.erde": ["Die Erde", "The Earth"],
+            "ultiversum.europa": ["Europa", "Europa"],
             "ultiversum.ferne": ["Die Ferne", "The Far World"],
+            "ultiversum.ganymed": ["Ganymed", "Ganymede"],
+            "ultiversum.io": ["Io", "Io"],
+            "ultiversum.kallisto": ["Kallisto", "Callisto"],
+            "ultiversum.merkur": ["Merkur", "Mercury"],
+            "ultiversum.mond": ["Der Mond", "The Moon"],
+            "ultiversum.pluto": ["Pluto", "Pluto"],
+            "ultiversum.titan": ["Titan", "Titan"],
+            "ultiversum.triton": ["Triton", "Triton"],
+            "ultiversum.venus": ["Venus", "Venus"],
             "vorschau.badge.eigen": ["eigen", "yours"],
             "vorschau.badge.fest": ["fest", "built-in"],
             "vorschau.badge.praegung": ["Prägung", "Imprint"],
@@ -2400,6 +2433,7 @@ class AnazhRealm_daten {
             "welt.katalog.tetrapoda.text": ["Das Kreaturen-Labor: Vierbeiner aus allometrischen Gesetzen — Gattungs-Dials, CPG-Gang und Bewegungsprofile als Daten-Quelle.", "The creature lab: quadrupeds from allometric laws — genus dials, CPG gait and motion profiles as a data source."],
             "welt.keine-kreatur": ["(Keine Kreatur in der Nähe.)", "(No creature nearby.)"],
             "welt.kern-fehlt-banner": ["⚠ KERN FEHLT (Gesetzbuch lädt nicht auf dem Main-Thread): {kerne} — jeder Gesetz-Leser bricht laut (KERN-PFLICHT), es gibt keine Ersatz-Welt", "⚠ CORE MISSING (law book does not load on the main thread): {kerne} — every law reader fails loudly (CORE DUTY), there is no stand-in world"],
+            "welt.kern-tausch-banner": ["⚠ KERN-TAUSCH {kern} gebrochen — das alte Buch bleibt: {grund}", "⚠ CORE SWAP {kern} broken — the old book stays: {grund}"],
             "welt.setzen-ausdauer": ["Setzen: zu wenig Ausdauer ({hat}/{kostet}) — kurz verschnaufen.", "Place: not enough stamina ({hat}/{kostet}) — catch your breath."],
             "welt.sonne-entzuendete": ["Die Sonne entzündete durch „{linse}\" „{ding}\".", "The sun, focused through “{linse}”, set “{ding}” alight."],
             "welt.sonne-entzuendete-weit": ["Die Sonne entzündete durch „{linse}\" „{ding}\" ({m} m von dir).", "The sun, focused through “{linse}”, set “{ding}” alight ({m} m from you)."],
