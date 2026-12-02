@@ -336,4 +336,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    127.0.0.1:4392 im Parallel-Lauf, 240-s-Deckel, swiftshader unter Last) seriell: 5 von 5 grün bisher. Werkzeuge der Sitzung in
    `cloud-post/himmel-buch-1-werkzeug/` (Schilf-Suche samt Lauf ±1,5 km, R6-Liste, Kopf-Vorlage).
 
+39. 09:50 (alle.md) „rotes main zuerst“ gelesen: kein Vorprüf-Kopf bis „beide Wände heil“. Der Bild-Ruf aus dem WIP (`bild:kueste@0.5`
+   am neuen Ort, Vorhersage wasserSatz ≈ 2,4 %) bleibt ungeschoben: `[skip ci]` überspringt auch `.github/workflows/gpu-probe.yml`
+   (push-Auslöser), und ohne `[skip ci]` fährt `check.yml` den Code-Check (Bedingung Zeile 64 überspringt nur `Abgabe ` auf `w2*`) —
+   ein Ruf ohne Code-Check ist mit den Werkflüssen dieses Stands nicht möglich; er wartet auf das Wort des Koordinators.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
