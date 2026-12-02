@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 15,
+    "heute": 17,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 7.2,
+    "anteilHeute": 7.7,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -345,7 +345,7 @@
        "richter": "Ursachen-Probe an 1 000 Saaten Rang ≥ 0,7; 0 Saaten mit Naht oder Loch"
       }
      ],
-     "heute": 0,
+     "heute": 2,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: ebene Welt, Großform aus drei glatten Rausch-Feldern (gelaende-core.js:361-391), Kontinentalität ohne Ursache; Grep 14.11. ohne Treffer für Tektonik.",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 183,
+  "heute": 185,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 9.8,
+  "anteilHeute": 9.9,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20115,8 +20115,8 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 80,
-  "nachwache": 103
+  "beide": 81,
+  "nachwache": 104
  },
  "zusammengelegt": [
   {
