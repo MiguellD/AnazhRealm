@@ -2215,7 +2215,26 @@ class AnazhRealm_stoff_material {
                         // (1 m über dem Boden, ab 4 m flacher als die 13° des Reliefs) stand der Boden sonst als helle und schwarze
                         // Trapeze, ein Wellen-Muster wie Wasser (Dorf-Wiese, Nacht, 300 s)
                         const _mkS = _steinBelag ? _lod.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lod;
-                        const _mkK = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        const _mkA = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
+                        // DER SCHUTT TRÄGT SEINE STEINE, NIE DIE KLUMPEN DER ERDE (Bild d0bc4cc3 `bild:dorf@0.5`, Urteil 2.12. 00:55:
+                        // „die Stein-Textur am Hang links ist in Streifen gezogen“): das Relief hier ist das der Erde — Klumpen
+                        // (`freq` 1,1/m, 13°) und Kiesel als Höhe über der Waagrechten, darunter die Oktaven am Schirm. Auf dem
+                        // Schutthang liegen Steine der Kante 0,7 m, ihr Relief trägt ihr Korn (`schuttKorn`: Kuppe und Fuge,
+                        // `_terrainGeologyAlbedo`); die Erd-Klumpen darüber kippten das Licht des 30°-Dorfhangs (das Tor `_flatGate`
+                        // steht dort offen) zu waagrechten Schlieren über den Steinen — mit konstanter Albedo blieb das Muster
+                        // stehen (Werkbank 2.12.). Jetzt trägt das Relief der Erde nur ihren Anteil (1 − `aSchutt` ÷ `schutt`, das
+                        // Gewicht, mit dem der Stoff das Korn legt, `_kornW`), Neigung und Korn der Höhe (`_mikroStoff`) zugleich.
+                        const _mkK = opts.felsImVertex === true
+                            ? _mkA.mul(
+                                  _Tn
+                                      .float(1.0)
+                                      .sub(
+                                          this._bodenStufenKnoten()
+                                              .schutt.div(AnazhRealm.TERRAIN_GEOLOGY.schutt)
+                                              .clamp(0.0, 1.0)
+                                      )
+                              )
+                            : _mkA;
                         _baseN = _baseN.add(_mk.neigung.mul(_mkK));
                         if (_steinBelag && _steinBelag.kipp)
                             _baseN = _baseN.add(_steinBelag.kipp.mul(_steinBelag.deckung));
