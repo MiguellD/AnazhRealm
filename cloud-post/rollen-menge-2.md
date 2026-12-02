@@ -1,5 +1,13 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 07:50 (UTC+1) — Kopf 3 im Bau auf 83caf561: der Träger lehnt zurück, die Hand an der Last tut nichts
+
+- **Rot an Kopf 2 beim Namen (eigenes, Form):** die GPU-Probe wies den Ruf ab, weil gate:mensch-anatomie in der Cloud 1339 s misst und der Deckel je Probe 480 s ist. Am Code liegt es nicht; der Richter des Gates ist die Cloud-Batterie unter `[ci voll]`. Kopf 3 ruft nur Wände unter dem Deckel: gate:pruefbuehne-licht (43 s) · gate:studio-begehen (185 s) · gate:weltbild-frost:echt (135 s) · gate:koerper-kern.
+- **(07:27, Rest 1) der Träger kippt ≈ 25° vor — Wurzel geschnitten.** Die Pose des Worts der Kiste (koerper `LEIB_SATZ.last`) beugte den Rumpf vor (spineX 0,14 · bodyX 0,06). Mit der Last vor dem Bauch lehnt der Mensch zurück (Kinoshita 1985, Ergonomics 28: stehend 5,7° zurück; ANGENOMMEN). Gemessen am Profil: pwalk/last 16,6° vor → 0,6° zurück, idle/last 11,5° vor → 5,7° zurück.
+- **Linse L10** in diag-koerper-kern: „die Last vor dem Leib kippt den Rumpf vor“, Soll ≤ 0° je Wort, das beide Hände greift. Vorher ROT am Täter, jetzt GRÜN; Selbsttest-Täter `kisteVornueber` → ROT an L10.
+- **Zweiter Täter, beim Zurücklehnen gefunden:** der Arm des Tuns im Stand (`r.standTun`, leibRigPose) fragte `haelt` nicht, anders als die Geste. Die Hand an der Last hob sich mit dem Takt des Stands. Jetzt tut die Hand an der Last nichts. Linse stadtplatz: gehoben 3 → 1 von 52 Stehenden (pwalk/sack 2 → 0, pwalk/last 0, ausrufen 1 bleibt beim Händler).
+- **(07:27, Rest 2) der Mann bei x 810 spreizt beide Arme:** das war joy/last vor dem Schnitt des haltenden Arms (34,4° beidseits). Jetzt steht er an der Pose der Last (0°); seit 83caf561 im Baum.
+
 ## 2.12. 07:15 (UTC+1) — Vorprüf-Kopf 1 geschoben: `rollen-menge-2` 356dfc39 auf main 9cc72f3e
 
 - **Kopf 1 steht** als EIN Commit auf main 9cc72f3e (`356dfc393535b5bf9f26f3c354e3921739336445`, `[gpu-probe: gate:koerper-kern, gate:kreatur-takt, gate:mensch-anatomie, gate:weltbild-frost:echt] [ci voll]`).

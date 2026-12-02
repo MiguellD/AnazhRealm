@@ -5669,14 +5669,19 @@
         // LAST (`last` kg, ab `abKg`): Chow et al. 2005 (Ergonomics 48:642, 22 Mädchen, Last 0–15 % des Körpergewichts): Tempo und
         // Kadenz fallen mit der Last, kritisch ab ~10 % — `abKg` 7 = 10 % von 70 kg; das Tempo Silder et al. 2013 (J Biomech 46:2522,
         // Frauen ohne Last 1,30 m/s) ↔ Lloyd et al. 2010 (Ergonomics 53:375, Xhosa-Frauen mit Kopflast 0,9 m/s): −0,4 (ANGENOMMEN: zwei
-        // Studien, die obere Spanne); die Pose: der Rumpf vor die Last (spineX), die Knie gebeugt (ANGENOMMEN). DIE ARME HALTEN DIE
+        // Studien, die obere Spanne); die Pose: die Knie gebeugt (ANGENOMMEN), der Rumpf je Art der Last (unten). DIE ARME HALTEN DIE
         // KISTE VOR DEM BAUCH (rollen-menge-2, Koordinator 2.12. 03:13 „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch“): die
         // Schulter beugt 17°, der Ellbogen 83° — die Unterarme liegen waagrecht vor dem Leib, ihre Mitte ist die Mitte der Last, auf
         // Höhe des Nabels (gemessen, Linse stadtplatz: die Mitte der Kiste 0,61–0,68 der Höhe des Kopf-Gelenks; mit Schulter 14° und
         // Ellbogen 63° hing sie an der Hüfte, 0,50–0,57 — das Bild 01cb1671: „die Arme steif in die Kiste“) (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
         // Pendel der Schulter noch die Beugung des Ellbogens; ANGENOMMEN). Bis hier hielten die Arme nichts: Ellbogen 29°, kein
-        // Gegenstand, und der Arm pendelte im Gang durch die Last.
-        last: Object.freeze({ feld: "last", art: "kiste", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: Object.freeze([0, 0]), tempo: -0.4 }), // prettier-ignore
+        // Gegenstand, und der Arm pendelte im Gang durch die Last. DER RUMPF LEHNT ZURÜCK (rollen-menge-2, Koordinator 2.12. 07:27 „mit der
+        // Last vor dem Bauch lehnt ein Mensch zurück, nicht vor“): die Kiste liegt vor der Hüfte, ihr Gewicht zieht den Schwerpunkt vor,
+        // der Rumpf streckt sich nach hinten, bis er über den Füßen steht (Kinoshita 1985, Ergonomics 28:1347: die Last vorn richtet den
+        // Rumpf auf, die Last auf dem Rücken beugt ihn vor) — spineX −0,07 · bodyX −0,03: im Stand 5,7° zurück, im Gang (pwalk +0,09) 0,6°
+        // zurück (ANGENOMMEN: die Größe der Streckung). Bis hier beugte die Pose den Rumpf VOR die Last (spineX +0,14 · bodyX +0,06): im
+        // Gang 16,6° vor, im Bild c3da54d4 kippte der Träger ≈ 25° (koerper-kern L10).
+        last: Object.freeze({ feld: "last", art: "kiste", abKg: 7, pose: Object.freeze({ spineX: -0.07, bodyX: -0.03, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: Object.freeze([0, 0]), tempo: -0.4 }), // prettier-ignore
         // DIE LAST HAT IHRE HALTUNG (rollen-menge-2, Koordinator 2.12. 05:06 „alle sechs tragen dieselbe braune Kiste in derselben
         // Haltung — Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch)“): je Art der Last (stamm
         // LEIB_LAUF.last, `art`) ein Wort mit eigener Pose, eigenem Schwung je Arm (`schwung` [links, rechts]: der Arm, der trägt,
@@ -10261,6 +10266,7 @@
         if (AT)
             for (var si = 0; si < 2; si++) {
                 if (AT.seite != null && si !== AT.seite) continue; // (kunst-am-leib 3) das Tun EINER Hand
+                if (mp && mp.haelt && mp.haelt[si]) continue; // (rollen-menge-2) die Hand an der Last tut nichts — wie die Geste (`leibGeste`)
                 var arm = si ? r.armR : r.armL,
                     hb = leibTunWert(t, si, AT) * (1 - w);
                 if (!hb || !arm) continue;
