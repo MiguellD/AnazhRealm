@@ -126,6 +126,24 @@ koerper `TAGES_GESETZ.einkauf` — um 12.30 kauft niemand).
 
 Kopf: (nach „W10 heil“) · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
 
+## 2.12. ~02:05 UTC+1 — ZWISCHENSTAND: die Reihe blickt zur Gasse, der Händler steht hinter seiner Theke (WIP 92ec1a12)
+
+**Geschnitten:** Im Plan (fachwerk `dorfLayout`) richtete sich die Reihe nach der Parität ihres Index (`th: zi % 2 ? 0 : π`).
+Die Reihe 0–2 kehrte deshalb der Gasse und dem Blick den Rücken, und ihr Händler stand auf der Seite der Gasse. Jetzt richtet
+sich jeder Stand nach seiner Lage zur Platzmitte (`th: z < cz ? π : 0`). gate:markt-buch B9 prüft zusätzlich die Front: der Gast
+steht näher an der Gasse als sein Stand, Täter `frontWeg`.
+
+**Gemessen:** Gast näher an der Gasse als sein Stand: vorher 3 von 6, nachher 6 von 6. Selbsttest 10 von 10 Tätern beim Namen.
+Bild b8cda2c7 (GRÜN): die Rolle liest sich als Tuch, hinter der grünen Bude steht kein Leib. Bild 92ec1a12 (GRÜN, Radeon 890M,
+223 s): die grüne Bude zeigt ihre Front in die Gasse, ihr Händler steht an der Theke, und hinter der violetten Tuch-Bude steht
+der zweite. check:statik am neuen Plan grün (607 s).
+
+**Offen:** die Kreatur-Linse bewohner am neuen Plan (läuft) · der Fingerabdruck des Goldens ausstattung.json liest die Tuchrolle
+nicht (`scripts/diag-fachwerk-contract.cjs` `goldenWand`) · der Kunde vor dem Stand (leib-ruhe-1).
+
+Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
+`karte2.mensch.wirtschaft.stoffstrom#2` · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
+
 ## 2.12. ~02:30 UTC+1 — ZWISCHENSTAND: die Szene 00:54 (Händler hinter jeder Theke · Tuch im Maß des Stoffs · je Bude eine andere Kiste), WIP b8cda2c7
 
 **Geschnitten:** (1) Der Laternen-Setzer des Plans (fachwerk `dorfLayout` setz) hält den Raum des Händlers frei
