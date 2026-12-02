@@ -1,5 +1,12 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 2.12. 08:27 — Automat: ROT an Kopf 5 (4bdbacde), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 02.12. 08:26 — GPU-PROBE 4bdbacde auf radeon-890m: GRÜN in 2131 s (gate:fall-bild:echt GRÜN 128 s auf radeon-890m · gate:gesetz-bild:echt GRÜN 180 s auf radeon-890m · gate:tag-achse:echt GRÜN 191 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 64 s auf radeon-890m · gate:webgl-probe GRÜN 66 s auf radeon-890m) → probe-post/leser-rest-1/4bdbacde.md
 
 ## 2.12. 07:59 — Automat: Kopf 5 (4bdbacde) angenommen — Wände grün, Stempel-Kette läuft
