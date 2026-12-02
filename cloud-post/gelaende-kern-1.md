@@ -291,9 +291,28 @@ Wall; zu glatt und zu rund gegen Meteor Crater (offen unten).
 
 archiv#3 fiel in Kopf 8 (Lagen je Episode 3 → 1).
 
+## Kopf 10 — die Bank ist Zeit: die Bank-Dicke je Gesteinsart (archiv#2, Koordinator 22:06 „Farbe, Bank-Dicke und Härte“)
+
+Geschnitten: wo die Welt ihre Schichtfolge trägt, bankt der Fels jede Lage nach ihrer Rate — Mächtigkeit = Rate der Fazies × Dauer der
+Sequenz × Stauchung (gelaende-core `felsLageO` mit `lageBankO`, `FELS.bankMa` 0,1–1,2 Ma log-gleich je Paket; die Rate je Lage als dritte
+Spalte der Folge `folge[k][2]` = schicht-core `SCHICHTFOLGE.rate` × `stauchung`, EINE Quelle). Die Grenze einer Lage ist eine Fuge (das
+Paket endet an ihr), jede Lage trägt eigene Banknummern (`FELS_LAGE_BANK`). Ohne Folge (Foundry, Gelände-Studio) bankt die Palette
+byte-gleich. Der Pixel liest dieselbe Regel (`folgeLage`) aus der Reihe der Lagen (stamm/stoff-material.js `_gesteinLageAn`: EINE
+Schleife fester Länge über Ton und Rate, die Lage reist als Argument in `felsFein`); die Ton-Schleife lief bis hier bis zur Uniform `zahl`
+— die einzige Schleife ohne feste Zahl im Fels-Programm, und gate:webgl-probe stürzte an ef8bcd49 auf der GTX 1050 (D3D11) ab.
+schicht-core `schichtFolgeS` bricht laut, wenn das Band des Fels-Gesetzes nicht im Band der Sequenz liegt.
+
+Gemessen (node, probe:schicht-buehne, die Schichtfolge der Heimat des Spiels, 12 Orte): Bank-Dauer im Vail-Band (0,01–3 Ma) 74,6 % →
+100 % von 6 039 Proben, Median 1,18 → 0,505 Ma (außerhalb vorher: Tiefsee 1 536, nachher keine); Bänke in 99 Grabungen 474 → 1 512, Lagen
+je Episode 1 → 1; Grundgebirge massig 0 → 0. Mutant „die Bank ohne Zeit“ (Rate 0, die Palette) fällt beim Namen: 71,8 %. Die Bank-Dicke
+je Gestein in Erd-m: Tiefsee-Ton 0,4–4,8 m · Dünensandstein 2–24 m · Kalk 3–36 m · Küsten-Sandstein 6–72 m (Spiel-m × 1/0,0587).
+`hoehe()` nicht berührt: Heimat und 18 Messorte auf vier Dezimalen gleich Kopf 9 (19 von 19).
+Offen: die Härte (harte Lage = Stufe, weiche = Hang) verlangt die Treppe des Schicht-Gesetzes (T5) an der Folge — eine Änderung an
+hoehe(), in diesem Kopf nicht geschnitten; Fluss → Konglomerat (schicht-core trägt keine fluviatile Fazies).
+
 ## Offen (mit Adresse)
 
-- archiv#2: das Soll „2AFC ≤ 80 %“ misst das Panel am Gerät; Bank-Dicke und Härte je Gestein und das Konglomerat stehen offen (oben).
+- archiv#2: das Soll „2AFC ≤ 80 %“ misst das Panel am Gerät; die Bank-Dicke je Gestein fiel in Kopf 10, die Härte und das Konglomerat stehen offen (oben).
 - Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
   fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
   planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an

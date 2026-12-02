@@ -18,7 +18,7 @@
 //   schichtfolgeAn(S, tiefeM, aus)          → die Lage an einer Tiefe
 //   schichtfolgeBei(S, L, x, y, z, aus)     → die Lage und die BANK (Episode) an einem Punkt der Welt
 //   schichtGrundS(S)                        → die Basis der Schichtfolge als Bank-Fläche s (das Grundgebirge darunter)
-//   schichtFolgeS(S)                        → die Folge der Lagen von oben: [Unterkante s, Fazies] (die Gesteinsart je Lage, archiv#2)
+//   schichtFolgeS(S)                        → die Folge der Lagen von oben: [Unterkante s, Fazies, Rate m] (Gesteinsart und Bank-Dicke, archiv#2)
 (function (root) {
     "use strict";
     const gelaende = () => {
@@ -251,11 +251,17 @@
         return S.lagen.length ? S.datumY - S.grund.obenM : SCHICHT_OHNE_LAGE;
     }
     // DIE FOLGE DER LAGEN als Bank-Flächen (archiv#2: die Gesteinsart je Lage): je Lage von oben ihre Unterkante s = datumY − untenM und
-    // ihre Fazies — die Welt legt sie neben die Basis in ihr Erbgut (`erbgut.schicht.folge`), gelaende-core `felsGeologie` liest sie
+    // ihre Fazies, dazu die Rate der Fazies in Spiel-m je Ma (`m` = Rate × Stauchung: gelaende-core `felsLageO` bankt die Lage nach ihr —
+    // die Bank ist Rate × Dauer der Sequenz, Vail et al. 1991) — die Welt legt sie neben die Basis in ihr Erbgut (`erbgut.schicht.folge`), gelaende-core `felsGeologie` liest sie
     // (`gesteinAn`: die oberste Lage trägt auch das Abgetragene über dem Kopf, unter der letzten das Grundgebirge). Die Unterkante der
     // untersten ist die Basis (`schichtGrundS`).
     function schichtFolgeS(S) {
-        return S.lagen.map((l) => [S.datumY - l.untenM, l.fazies]);
+        // das Band, in dem das Fels-Gesetz die Dauer einer Bank zieht (gelaende-core `FELS.bankMa`), liegt in dem der Sequenz — sonst
+        // zeichnete der Fels Bänke, die keine Sequenz sind
+        const T = gelaende().FELS.bankMa;
+        if (!(T[0] >= BANK_SEQUENZ.vonMa && T[1] <= BANK_SEQUENZ.bisMa))
+            throw new Error("schichtFolgeS: die Dauer der Bank des Fels-Gesetzes (" + T + " Ma) liegt nicht im Band der Sequenz (Vail et al. 1991)");
+        return S.lagen.map((l) => [S.datumY - l.untenM, l.fazies, SCHICHTFOLGE.rate[l.fazies] * S.stauchung]);
     }
     const _bank = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
     function schichtfolgeBei(S, L, x, y, z, aus) {

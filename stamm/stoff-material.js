@@ -2692,12 +2692,14 @@ class AnazhRealm_stoff_material {
     // wechselt (gelaende-core `felsGeologie` ist je Erbgut EIN Objekt), im Takt der Uniform `tonZahl`; die Reihe lädt die geteilte
     // Heimat (`_uniformHeimatTeilen`) einmal je Render — ein Wechsel der Zahl liest im ersten Bild höchstens die Töne des alten Bilds.
     // Bis Kopf 8 (WIP 2ef946e2) lag hier eine Tafel als Textur: der 17. Sampler des Fern-Rings (WebGL2 trägt 16 — gate:webgl-probe W5,
-    // „fern-ring LINKT NICHT“).
+    // „fern-ring LINKT NICHT“). Daneben DIE REIHE DER RATEN `bankReihe` (vec4: Rate m der Lage in Spiel-m je Ma, gelaende-core `folge[k][2]`;
+    // das Grundgebirge und die ungenutzten Zeilen 0): der Fels bankt die Lage nach ihr (`felsLageO`, die Bank ist Zeit).
     _gesteinTonFern(T) {
         if (this._gesteinTon) return this._gesteinTon;
         const GK = globalThis.__gelaendeCore;
         const N = globalThis.__schichtCore.schichtZeiten(0).length;
         const reihe = Array.from({ length: N }, () => new THREE.Vector4(AnazhRealm.GESTEIN_NIE_S, 0, 0, 0));
+        const raten = Array.from({ length: N }, () => new THREE.Vector4(0, 0, 0, 0));
         const z = { G: null, n: 1 };
         const fuellen = () => {
             const G = GK.felsGeologie(this._gelaende());
@@ -2717,13 +2719,56 @@ class AnazhRealm_stoff_material {
                 const L = j <= F.length ? F[F.length - j] : null;
                 const c = L ? ton(L[1]) : [0, 0, 0];
                 reihe[j].set(L ? L[0] : AnazhRealm.GESTEIN_NIE_S, c[0], c[1], c[2]);
+                raten[j].set(L ? L[2] : 0, 0, 0, 0);
             }
             return z.n;
         };
         fuellen();
-        const U = this._uniformHeimatTeilen({ tonReihe: T.uniformArray(reihe, "vec4").setName("gesteinTon") });
-        this._gesteinTon = { reihe: U.tonReihe, zahl: T.uniform(z.n, "int").onRenderUpdate(fuellen) };
+        const U = this._uniformHeimatTeilen({
+            tonReihe: T.uniformArray(reihe, "vec4").setName("gesteinTon"),
+            bankReihe: T.uniformArray(raten, "vec4").setName("gesteinBank"),
+        });
+        this._gesteinTon = {
+            reihe: U.tonReihe,
+            raten: U.bankReihe,
+            N,
+            zahl: T.uniform(z.n, "int").onRenderUpdate(fuellen),
+        };
         return this._gesteinTon;
+    }
+
+    // DIE LAGE DES PIXELS an der Bank-Fläche s (dieselbe Regel wie gelaende-core `folgeLage` und `gesteinAn`: die oberste Lage, deren
+    // Unterkante s nicht übersteigt) → { ton: vec3 (das Mittel ihres Gesteins), lage: [Unterkante, Oberkante, Rate m, k von oben] } —
+    // die Lage reist als Argument in die Fels-Funktion (`G.lage`). EINE Schleife fester Länge über die ganze Reihe (die Zeilen ab
+    // `zahl` wählt keine Auswahl): bis zur Bank-Dicke je Gesteinsart lief sie bis zur Uniform `zahl` — der Schritt, den die Fels-Schleifen
+    // des Gesetzes nie tun (`falte`: feste Zahl), und gate:webgl-probe fiel an ef8bcd49 auf der GTX 1050 (D3D11) mit dem Absturz der Seite.
+    _gesteinLageAn(T, s) {
+        const R = this._gesteinTonFern(T);
+        const a = T.Fn(() => {
+            const sv = T.float(s).toVar();
+            const z = T.vec4(-1e9, 1e9, 0, 0).toVar();
+            T.Loop(R.N, ({ i }) => {
+                const zeile = R.reihe.element(i);
+                const gilt = i.lessThan(R.zahl);
+                const unter = gilt.and(sv.greaterThanEqual(zeile.x));
+                const ueber = gilt.and(sv.lessThan(zeile.x));
+                z.assign(
+                    T.vec4(
+                        T.select(unter, zeile.x, z.x),
+                        T.select(ueber, T.min(z.y, zeile.x), z.y),
+                        T.select(unter, R.raten.element(i).x, z.z),
+                        T.select(unter, T.float(i), z.w)
+                    )
+                );
+            });
+            return z;
+        })();
+        const j = a.w;
+        return {
+            ton: R.reihe.element(T.int(j)).yzw,
+            // die Zeile j von unten ist die Lage k = zahl − 1 − j von oben (das Grundgebirge j = 0 trägt Rate 0: keine Lage)
+            lage: [a.x, a.y, a.z, T.float(R.zahl).sub(1).sub(j)],
+        };
     }
 
     // DAS GITTER DER LICHT-KARTE (`LICHT_KARTE`): Halb-Float RGBA, n × 3n — die Bänder d0 (Zeilen 0…n−1), d1, c —, linear gefiltert,
@@ -3581,20 +3626,20 @@ class AnazhRealm_stoff_material {
             // Stoffs SEINER Lage — die Bank-Fläche s des Pixels (gelaende-core `felsBankFlaeche`, dasselbe Gesetz wie der Vertex) liest
             // die Reihe der Töne (`_gesteinTonFern`: die letzte Lage von unten, deren Unterkante s nicht übersteigt — dasselbe wie
             // `gesteinAn`); ohne Folge der Lagen trägt die Reihe das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
-            const _tonT = this._gesteinTonFern(_T);
             const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
-            const _tonFern = _T.Fn(() => {
-                const s = _sFern.toVar();
-                const t = _T.vec3(0).toVar();
-                _T.Loop({ start: 0, end: _tonT.zahl, type: "int" }, ({ i }) => {
-                    const _z = _tonT.reihe.element(i);
-                    t.assign(_T.select(s.greaterThanEqual(_z.x), _z.yzw, t));
-                });
-                return t;
-            })();
+            const _lageT = this._gesteinLageAn(_T, _sFern);
+            const _tonFern = _lageT.ton;
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, grund]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k, grund });
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, grund, lu, lo, lm, lk]) => {
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, {
+                        te,
+                        cs,
+                        sn,
+                        amp,
+                        k,
+                        grund,
+                        lage: [lu, lo, lm, lk],
+                    });
                     return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, y, z));
                 })
                 .setLayout({
@@ -3611,10 +3656,27 @@ class AnazhRealm_stoff_material {
                         { name: "amp", type: "float" },
                         { name: "k", type: "float" },
                         { name: "grund", type: "float" },
+                        // die Lage der Folge (archiv#2, `_gesteinLageAn`): Unterkante, Oberkante, Rate, k von oben
+                        { name: "lu", type: "float" },
+                        { name: "lo", type: "float" },
+                        { name: "lm", type: "float" },
+                        { name: "lk", type: "float" },
                     ],
                 });
             const _feinV = AnazhRealm._zweigTSL(_T)(
-                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k, _geo.grund),
+                _felsFn(
+                    wp.x,
+                    wp.y,
+                    wp.z,
+                    _welle,
+                    _geo.te,
+                    _geo.cs,
+                    _geo.sn,
+                    _geo.amp,
+                    _geo.k,
+                    _geo.grund,
+                    ..._lageT.lage
+                ),
                 _gate
             );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
