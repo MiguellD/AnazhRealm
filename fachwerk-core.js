@@ -197,9 +197,15 @@
     // „Regeldachneigung“) · Hohlziegel/Coppi 30 % = 16,7° (Manuale coperture in laterizio 2025, Tafel „Pendenza“: Pendenza minima 30 % bei 9 cm Überdeckung, < 30 % sconsigliata) · flach (Blech, Pappe, Lehm):
     // die Grenze trägt der Stil. `rolle`: der Stoff, den HAUS der Deckung malt; `farbe`: sein Ton, wo der Ort die Deckung wechselt (je Rolle);
     // `traufe`: die Dicke der Deckung an der Traufkante in m (Reet: 30–35 cm Packung, BauNetz Wissen; die Ziegel liegen als Reihen).
+    // DAS REET LIEST MAN AN SEINEM RAND UND SEINEM GANG (haus-stoff-1): die Packung liegt in jeder Stufe als Lage je Reihe (nie als
+    // Ziegel aus Stroh); `traufeTon`: die Stoppel an Traufe und Ortgang × Reet (die Schnittfläche steht im eigenen Schatten);
+    // `first` [m je Seite, m dick] und `firstTon`: der Halm biegt nicht über den First, eine Lage Heide oder Grassode deckt ihn
+    // (BauNetz Wissen „Reet und Stroh“: die First-Decke reicht 70–80 cm in die Dachfläche, das Band von `first[0]`); `nass`: der Ton je Reihe von der Traufe (1 − nass, dort steht das Wasser am längsten)
+    // zum First (1 + nass), `lageTon`: ± je Lage. Maße und Töne am Bild gestellt, OHNE Messung — am Schirm steht der halbe
+    // Faktor (sRGB): mit ± 0,2 las das Dach aus 15 m als EINE Fläche.
     // prettier-ignore
     var DECKUNG_GESETZ = {
-        reet:       { grad: 45,   rolle: "stroh", traufe: 0.32, farbe: [0x6e6242] },   // das Reet im Wetter: oliv-graubraun (Foto Molfsee, f3), nicht das Gold des frischen Strohs
+        reet:       { grad: 45,   rolle: "stroh", traufe: 0.32, traufeTon: 0.38, first: [0.75, 0.2], firstTon: [0.22, 0.27, 0.15], nass: 0.38, lageTon: 0.1, farbe: [0x6e6242] },   // das Reet im Wetter: oliv-graubraun (Foto Molfsee, f3), nicht das Gold des frischen Strohs
         moenchnonne:{ grad: 40,   rolle: "ziegel", farbe: [0xa65a36, 0x84432a] },
         biber:      { grad: 30,   rolle: "ziegel", farbe: [0x9c4a35, 0x803a28] },
         schiefer:   { grad: 26.5, rolle: "ziegel", farbe: [0x4c4f57, 0x3c3f46] },
@@ -330,6 +336,74 @@
         if (holz && !dicht && klima.spendeVerh >= 1) return "reet";
         if (holz && klima.winter <= -3) return "schindel";
         return d;
+    }
+    // DER STOFF ALTERT AM BAU (haus-stoff-1; Karte 2 mensch.bau.huelle „Fuge, Maserung, Verwitterung“ · same.gedaechtnis.alter): die Palette
+    // der Kultur nennt den Stoff am Tag seines Einbaus — am Bau steht er seit `alter` Jahren im Wetter (das Jahr des Orts − sein Baujahr).
+    // Bis hier trug jeder Holzbau eines Dorfs EINEN Ton je Rolle (die Wand das frische Ocker der Bohle, jedes Reetdach 0x6e6242): 17 von
+    // 17 Bauten des Messorts `dorf` (nordisch, 904–1193) standen als Kästen in zwei Tönen desselben Farbwinkels.
+    //   HOLZ IM WETTER (`holz`): unbehandeltes Holz verliert an JEDER Seite seine Farbe und endet grau — Kržišnik, Lesar, Thaler, Humar
+    //     2018 (Forests 9(8), 488; vier Jahre im Freien, Nordfassade): Fichte ΔL* 26,5 · Lärche ΔL* 17,3, Δa* 6,8. Das Band des Endes:
+    //     L* `hell` 53–57 (Fichte ≈ 83 − 26,5, Lärche ≈ 71 − 17,3; die Ausgangswerte stehen dort nur im Bild, sie sind Literaturwerte),
+    //     je Bau aus seinem Samen; der Farbton der des Silbers (`GEFUEGE_GESETZ.silber`). Der Gang: 1 − e^(−3 · Alter / `jahre`), nach
+    //     vier Jahren 95 %. `grau` je Rolle = der Anteil, den das Grau am Ende trägt: die Bohle der Wand (blockholz) 0,75 · die Schindel
+    //     (stamm, nur wo sie deckt) 0,85 · das Gerüst (holz: Ständer, Rähm, Rahmen der Fenster) 0,35 — am Bild gestellt, OHNE Messung:
+    //     das Gerüst ist geteert oder geölt und bleibt dunkler als seine Füllung, sonst läse die Wand als EINE Fläche. Über die
+    //     Jahrhunderte dunkelt das graue Holz nach: L* sinkt über `dunkelJahre` um (hell[0] − `dunkel`) — am Bild gestellt, OHNE
+    //     Messung (17 Bauten von 44 bis 289 Jahren läsen sonst als EIN Grau).
+    //   DER TEER DER KIRCHE (`teer`): die Kirche trägt Holzteer auf Wand und Gerüst — der Ton des Holzes der Kultur × `mal`, kein
+    //     Grau (am Bild gestellt, OHNE Messung; die Stabkirche steht dunkel unter den grauen Häusern). Der erste Stand teerte auch
+    //     jedes Haus ab Wohlstand 1,4: das Gasthaus stand nah dunkelbraun neben fernen grauen Häusern.
+    //   DAS REET WIRD NEU GEDECKT (`reet`): ein Rohrdach hält `leben` 25–40 Jahre (im Mittel 30: DBU-Abschlussbericht AZ 25018,
+    //     rund 1 000 Neudeckungen je Jahr am Bestand; bei guter Pflege 40–50), je Bau aus seinem Samen; sein Deck-Alter ist das Alter
+    //     des Baus modulo dieser Spanne. Frisch steht es im Gold des Halms (`frisch`, DEFCOL.stroh), nach `grauJahre` im Ton des
+    //     Wetters (die Farbe der Deckung, DECKUNG_GESETZ.reet), über seine Zeit wächst Moos (`moos` mit dem Anteil `moosAnteil` ×
+    //     Deck-Alter ÷ Leben) — Farben und Gang am Bild gestellt, OHNE Messung.
+    // Eingang: der Bau des Plans (Stil, Deckung, Palette, Same, Baujahr, Wohlstand, Rolle) und das Jahr des Orts. Ausgang: seine
+    // Palette (eine neue, wo ein Stoff altert; sonst die der Kultur). Nur der Holzbau (Stil alt · huette · stroh) und das Reet altern
+    // hier; Putz, Gefach, Ziegel und Stein tragen ihr Wetter im Stoff der Welt (GEFUEGE_GESETZ `wetter`, `spritz`, `lauf`).
+    // Leser: DORF (nach dem Deck-Schritt, je Bau und je Fassung) → die Palette des Slots (`ov.col`) → der Bake jeder Stufe (`_colFor`).
+    var STOFF_ALTER = {
+        holz: { jahre: 4, hell: [53, 57], dunkel: 46, dunkelJahre: 250, grau: { blockholz: 0.75, stamm: 0.85, holz: 0.35 } },
+        teer: { rollen: { kirche: 1 }, mal: 0.32 },
+        reet: { leben: [25, 40], frisch: 0xcaa44e, grauJahre: 6, moos: 0x3f4a2c, moosAnteil: 0.7 },
+    };
+    function _srgbAus(v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+    function _hexAusLin(c) {
+        var h = 0;
+        for (var k = 0; k < 3; k++) h = h * 256 + Math.max(0, Math.min(255, Math.round(_srgbAus(Math.max(0, c[k])) * 255)));
+        return h;
+    }
+    function _mischLin(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    // zwei Würfe je Bau aus seinem Samen (0 … 1), unabhängig vom Strom des Plans
+    function _alterWurf(seed, k) {
+        var h = Math.imul(((seed == null ? 3 : seed) | 0) ^ (k ? 0x51ed270b : 0x2545f491), 0x9e3779b1);
+        h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+        return ((h >>> 0) & 0xffff) / 0x10000;
+    }
+    function stoffAlter(b, jetzt) {
+        if (!b || !isFinite(b.baujahr) || !isFinite(jetzt)) throw new Error("fachwerk stoffAlter: der Bau trägt kein Baujahr oder der Ort kein Jahr");
+        var S = STOFF_ALTER, alter = Math.max(0, jetzt - b.baujahr), stil = _stilVon(b), deck = deckungVon(b), col = b.col || {}, neu = null;
+        var setze = function (rolle, lin) { (neu || (neu = Object.assign({}, col)))[rolle] = _hexAusLin(lin); };
+        var holzbau = stil === "alt" || stil === "huette" || stil === "stroh";
+        if (holzbau) {
+            var H = S.holz, gang = 1 - Math.exp((-3 * alter) / H.jahre), L = H.hell[0] + (H.hell[1] - H.hell[0]) * _alterWurf(b.seed, 0) - (H.hell[0] - H.dunkel) * Math.min(1, alter / H.dunkelJahre);
+            var Y = Math.pow((L + 16) / 116, 3), si = GEFUEGE_GESETZ.silber, sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
+            var grau = [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY];
+            var teer = !!S.teer.rollen[b.rolle];
+            var frisch = { holz: _linHex(col.holz != null ? col.holz : DEFCOL.holz), blockholz: _linHex(col.blockholz != null ? col.blockholz : _blockholzHex(col)) };
+            frisch.stamm = _linHex(col.stamm != null ? col.stamm : DEFCOL.stamm);
+            for (var r in frisch) {
+                if (teer && r !== "stamm") setze(r, r === "blockholz" ? frisch.holz.map(function (c) { return c * S.teer.mal * 1.25; }) : frisch.holz.map(function (c) { return c * S.teer.mal; }));
+                else setze(r, _mischLin(frisch[r], grau, H.grau[r] * gang));
+            }
+        }
+        if (DECKUNG_GESETZ[deck].rolle === "stroh") {
+            var R = S.reet, leben = R.leben[0] + (R.leben[1] - R.leben[0]) * _alterWurf(b.seed, 1), da = alter % leben, t = da / leben;
+            var wetter = _linHex(col.stroh != null ? col.stroh : DECKUNG_GESETZ.reet.farbe[0]);
+            var ton = _mischLin(_linHex(R.frisch), wetter, 1 - Math.exp((-3 * da) / R.grauJahre));
+            setze("stroh", _mischLin(ton, _linHex(R.moos), R.moosAnteil * t));
+        }
+        return neu || b.col || null;
     }
     // DIE KISTEN DES MASS-BAUS (stadt-zehntausend-2): der Mass-Bau (`__nurMass`: `massBau`, `hausSolids`) liest von seinen ~2 300
     // Boxen je Haus nur Box, Lage und Marke und wirft die Gruppe danach fort — er nimmt seine Meshes aus EINEM Vorrat, statt je Box
@@ -518,6 +592,8 @@
   };
   const sm=STILMODE[P.stil], modern = (P.stil==='modern'||P.stil==='glas');
   const TRIMR=(P.stil==='modern'||P.stil==='glas')?'metall':'lattung';   // TRIM-STIL-GESETZ: Dachabschlussprofile folgen der Stilistik (modern = Metall, sonst Holzton)
+  const SICHT=!P.__nurMass, HOLZWAND=SICHT&&!!(sm&&sm.RM.backstein==='blockholz');   /* SICHT: der Mass-Bau (`__nurMass`: Plan, Blocker, Hülle) liest nur Kisten — die Zeichnung des Stoffs (Bohlen-Tafel, Reet-Rand, Holzturm) steht in den Stufen, die jemand sieht, seine Kisten bleiben Byte für Byte (Abdruck dorf: ein 4 cm breiterer Ortgang rückte Bäume und Grund des Plans) */
+  const toene=(m,f)=>{ if(!m||!m.geometry||P.__nurMass||f===1) return m; const G=m.geometry, q=typeof f==='number'?[f,f,f]:f; let c=G.attributes.color; if(!c){ c=new THREE.Float32BufferAttribute(new Float32Array(G.attributes.position.count*3).fill(1),3); G.setAttribute('color',c); } const a=c.array; for(let i=0;i<a.length;i+=3){ a[i]*=q[0]; a[i+1]*=q[1]; a[i+2]*=q[2]; } c.needsUpdate=true; return m; };   // HOLZWAND: der Stil füllt sein Gerüst mit der Bohle (huette · stroh) · toene: ein Teil steht um einen Faktor neben dem Ton seiner Rolle (die Stoppel der Traufe, die Sode des Firsts)
   const DECK=DECKUNG_GESETZ[deckungVon(P)], DRM=(DECK.rolle==='ziegel')?{}:{ziegel:DECK.rolle,ziegel2:DECK.rolle};   // DIE DECKUNG MALT DAS DACH (haus-dach, DECKUNG_GESETZ): ihr Stoff, nicht der des Stils — ohne Deckung des Orts dieselbe Rolle wie STILMODE
   if(sm||P.deckung){
     if(sm&&sm.brace!=null && !(PARAMS&&PARAMS.brace!=null)) P.brace=sm.brace;
@@ -575,7 +651,7 @@
   const _SC=new Map(), DREH_RASTER=1073741824, sc=a=>{ let v=_SC.get(a); if(!v){ v=[Math.round(Math.sin(a)*DREH_RASTER)/DREH_RASTER+0, Math.round(Math.cos(a)*DREH_RASTER)/DREH_RASTER+0]; _SC.set(a,v); } return v; };
   let _PSB=new Float64Array(256);
   function eindeckenFlaeche(g,o){ const slope=(o.rY-o.eaveDropY)/o.eZ, th=Math.round(Math.atan(slope)*DREH_RASTER)/DREH_RASTER, lift=(o.lift==null?0.08:o.lift), _zg=GROSSFORMAT(), tw=0.26*_zg, tl=0.34*_zg, tt=0.03, cs=0.205*_zg; const ax=o.axis||'z';   // über der Zeile (P.__sehne, buildInstance): das Großformat — weniger, größere Ziegel, dieselbe Fläche
-    const _fl2=(typeof P!=='undefined'&&P&&P.flaechig);   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
+    const _fl2=(typeof P!=='undefined'&&P&&(P.flaechig||(SICHT&&!!DECK.traufe)));   /* das Reet liegt in JEDER Stufe als Lage je Reihe (DECKUNG_GESETZ.traufe: eine Packung, keine Ziegel) — bis haus-stoff-1 lag es nah als Ziegel aus Stroh mit Fuge */   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
     const _cv=(typeof P!=='undefined'&&P&&P.roofCurve>0)?P.roofCurve:0, _cA=0;   // SCHWUNG global im deform-Feld   // SCHWUNG IM GESETZ: jede Fläche (Haupt/Flügel/Gaube/Balkon) konkav, relativ zur EIGENEN Traufe — keine Liste, nichts vergessen
     const nC=Math.max(4,Math.round(o.eZ/(cs*Math.cos(th)))+1);
     // DIE REIHEN DER FLÄCHE (grossstadt-ferne, Mass-Hülle): ein Ziegel oder eine Latte gleicher Lage quer und gleichen Maßes steht in jeder
@@ -583,13 +659,14 @@
     // darüber, wie die Fenster-Zeile); die erste und die letzte Reihe tragen sie (`_xr`, gelegt nach der letzten Reihe)
     const _xr=(_HG&&!_fl2)?[new Map(),new Map()]:null, _xb=(t,k1,k2,a)=>{ let M=_xr[t].get(k1); if(!M)_xr[t].set(k1,M=new Map()); const f=M.get(k2); if(!f)M.set(k2,[a,null]); else f[1]=a; };   // [Ziegel, Latten]: Lage quer → Maß → [erste, letzte]
     for(let i=0;i<nC;i++){ const dd=o.eZ-i*cs*Math.cos(th); if(dd<-0.06)break; const y=o.rY-slope*dd+(_cA>0?_cA*Math.pow(Math.max(0,dd)/Math.max(0.1,o.eZ),2.2):0), alo=o.zMid+o.sign*dd;   // alo = Position auf der Schräg-Achse (z fürs Hauptdach, x fürs Querdach)
+      const _rt=DECK.nass?1+DECK.nass*(1-2*Math.min(1,Math.max(0,dd/Math.max(0.1,o.eZ))))+DECK.lageTon*((((i*2654435761)>>>0)%1000)/500-1):1;   /* DAS REET STEHT IM WASSER SEINER TRAUFE (DECKUNG_GESETZ.nass · lageTon): je Reihe der Ton von der Traufe (1 − nass) zum First (1 + nass), dazu ± lageTon je Lage */
       const rg=o.xRangeAt(y), pa=rg[0], pb=rg[1], span=pb-pa; if(span<0.05)continue; const pc=(pa+pb)/2, ox=(i%2)*tw*0.5, n=Math.ceil(span/tw)+1;   // pa..pb = Quer-Achse
       if(i%2===0&&!_fl2){ const _st=tw*0.5; let _rs=null;   // Lattung als SEGMENTE — spart die Kehle aus (o.skip galt nur fuer Ziegel → Staebe ragten frei ins entziegelte Notch)
         const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(_xr){ _xb(1,_cc,_ll,ax==='z'?[_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung']:[alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung']); return; } if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
         if(!o.skip)_rs=pa; else for(let _p=pa; _p<=pb+1e-6; _p+=_st){ const _sk=o.skip(ax==='z'?_p:alo, ax==='z'?alo:_p); if(!_sk){ if(_rs==null)_rs=_p; } else if(_rs!=null){ _fl(_rs,_p-_st); _rs=null; } }
         if(_rs!=null)_fl(_rs,pb); }   // Lattung
       const _hr=(_HG&&!_fl2)?[]:null;
-      let _rA=null,_rB=null; const _band=()=>{ if(_rA==null)return; const _w=_rB-_rA, _c=(_rA+_rB)/2; if(ax==='z')beam(g,_c,y+lift,alo,_w,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,_c,tl,tt,_w,'ziegel',[0,0,-o.sign*th]); _rA=null; };
+      let _rA=null,_rB=null; const _band=()=>{ if(_rA==null)return; const _w=_rB-_rA, _c=(_rA+_rB)/2; toene(ax==='z'?beam(g,_c,y+lift,alo,_w,tt,tl,'ziegel',[o.sign*th,0,0]):beam(g,alo,y+lift,_c,tl,tt,_w,'ziegel',[0,0,-o.sign*th]),_rt); _rA=null; };
       const _p0=Math.floor((pa-ox-tw/2)/tw)*tw+ox+tw/2;   // VERBAND-GESETZ: Fugenraster WELTFEST + ox-Halbverband — ein Muster für Haupt UND Flügel (vorher pa-verankert → Fugen fluchteten am Flügel zu Streifen) if(inner>pb-0.02||outer<pa+0.02)continue;
       const _zt=p=>{ const inner=p-tw*0.46, outer=p+tw*0.46;
           let ww=tw*0.92, pcc=p; if(o.trim){ const vb=0.05; if(outer>pb-vb){ ww=Math.max(0.05,(pb-vb)-inner); pcc=inner+ww/2; } else if(inner<pa+vb){ ww=Math.max(0.05,outer-(pa+vb)); pcc=outer-ww/2; } }   // 5cm Verge-Inset: Endkante unter dem Windbrett, kein Sägezahn
@@ -599,7 +676,7 @@
         let hi=null; for(let k=nP-1;k>kL;k--){ const t=_zt(ps[k]); if(!t)continue; const re=t[0]+t[1]/2; if(hi===null)hi=re; else if(re<hi-1e-6)break; _hr.push(t[0],t[1]); } }
       else for(let p=_p0; p<pb+tw; p+=tw){ const t=_zt(p); if(!t){ if(_fl2)_band(); continue; } const pcc=t[0], ww=t[1];
         if(_fl2){ if(_rA==null)_rA=pcc-ww/2; _rB=pcc+ww/2; continue; }
-        if(ax==='z')beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]); }
+        toene(ax==='z'?beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]):beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]),_rt); }
       if(_hr&&_hr.length){ let lo=Infinity, hi=-Infinity; for(let j=0;j<_hr.length;j+=2){ lo=Math.min(lo,_hr[j]-_hr[j+1]/2); hi=Math.max(hi,_hr[j]+_hr[j+1]/2); }   // DIE ÄUSSERSTEN ZIEGEL DER REIHE (grossstadt-ferne): bis hier legte die Reihe je Maß beide Enden — die Innen-Ziegel und die geschnittenen am Ortgang, vier je Reihe; jetzt nur, was auf 1 µm an ihr Ende reicht (die Rundung der Welt-Matrix kann zwei so nahe Kanten tauschen, keine fernere)
         for(let j=0;j<_hr.length;j+=2){ const pcc=_hr[j], ww=_hr[j+1]; if(pcc-ww/2>lo+1e-6&&pcc+ww/2<hi-1e-6)continue; _xb(0,pcc,ww,ax==='z'?[pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]]:[alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]]); } _hr.length=0; }
       if(_fl2)_band(); }
@@ -1028,7 +1105,7 @@
   // Giebelfenster vs. Innenwand: durch die Raster-Kopplung gelöst — Schnitte liegen auf bz-Ständerachsen,
   // Querwände treffen den Giebel daher am Pfosten ZWISCHEN den Fensterfeldern. Kein Veto nötig, kein Fenster blockiert.
   function infill(g,a0,a1,y0,y1,fixed,horiz,brick,dick){ if(a1-a0<0.04||y1-y0<0.04)return; const ac=(a0+a1)/2,yc=(y0+y1)/2,al=a1-a0,yl=y1-y0;   // dick (nur die glatte Wand, GLATT): die Zelle in voller Wandstärke, als Platte in EINEM Ton
-    if(brick===false){ if(dick){ platte(g,horiz,fixed,a0,a1,y0,y1,'lehm',dick); return; } if(horiz)beam(g,ac,yc,fixed,al,yl,0.09,'lehm'); else beam(g,fixed,yc,ac,0.09,yl,al,'lehm'); return; }  // glattes Putzfeld
+    if(brick===false||HOLZWAND){ if(dick){ platte(g,horiz,fixed,a0,a1,y0,y1,'lehm',dick); return; }   /* HOLZWAND (haus-stoff-1): das Feld des Holzbaus ist EINE Bohlen-Tafel in jeder Stufe — bis hier stand das Backstein-Feld nah als Holz-Stücke im Maß des Steins (0,32 × 0,15 m mit Fuge), in der Flächen-Stufe als Fläche im Mauerwerk-Verband: es las als Ziegel aus Holz */ if(horiz)beam(g,ac,yc,fixed,al,yl,0.09,'lehm'); else beam(g,fixed,yc,ac,0.09,yl,al,'lehm'); return; }  // glattes Putzfeld
     const [bw,bh,m]=lage(true), bt=dick||0.085; const nr=Math.max(1,Math.round(yl/bh)),rh=yl/nr;       // Backstein-Ausfachung, versetzte Lagen; EINE Quelle des Steins: das Verband-Gesetz (der Stoff webt dasselbe Maß; bis E8 0,32 × 0,15 m, Fuge 0,025 — heute das Maß der Bohle, `lage`)
     if(P.flaechig||(!STEIN_ECHT&&UEBER_GROSSFORMAT())){   // FLÄCHEN-STUFE (Stufe 1): das Gefach als EINE Backstein-Fläche — sie trägt das Mittel ihres Verbands (`_baseFor`: Stein ÷ eins; bis haus-ziegel-putz reiste der Stein-Anteil des Gefachs als `__fuge` mit und der Bake mischte den Lehm der Kultur ein)
       if(dick)platte(g,horiz,fixed,a0,a1,y0,y1,'backstein',dick); else if(horiz)beam(g,ac,yc,fixed,al,yl,bt,'backstein'); else beam(g,fixed,yc,ac,bt,yl,al,'backstein'); return; }
@@ -1124,7 +1201,7 @@
       const xf=sx*(W/2-0.02), apexY=hipStartY, half=gzTop;
       if(!GLATT)beam(g,xf,eaveY-P.raehm/2,0,0.12,P.raehm,Dp-0.04,'holz');                                // Schwellrähm
       // GLATT: das Giebelfeld in Wandstärke und EINEM Ton, bündig über der Giebelwand — kein Ständer, kein Brustriegel; der Verband nur, wo der Stil ihn zeigt (der Würfel fällt wie gebaut)
-      const gbrick=rnd()>0.5&&VERBAND, _zg=GROSSFORMAT(), [bw,bh,m]=lage(true),bt=GLATT?P.post:0.075, gd=GLATT?P.post-(gbrick?0.03:0):0.05, gl=GLATT?eben:wieGebaut;
+      const gbrick=rnd()>0.5&&VERBAND&&!HOLZWAND, _zg=GROSSFORMAT(), [bw,bh,m]=lage(true),bt=GLATT?P.post:0.075, gd=GLATT?P.post-(gbrick?0.03:0):0.05, gl=GLATT?eben:wieGebaut;
       const zHalf=y=>eaveZ+(half-eaveZ)*(y-eaveY)/Math.max(0.1,apexY-eaveY);
       { const topY = half>0.02?apexY:ridgeY, nh=Math.max(3,Math.round((topY-eaveY)/0.24)), rh=(topY-eaveY)/nh;   // Hinterfüllung als Streifen — Fensteröffnung ECHT ausgespart (nicht nur Backstein)
         for(let r=0;r<nh;r++){ const by=eaveY+(r+0.5)*rh, zh=(half>0.02)?zHalf(by):eaveZ*(ridgeY-by)/Math.max(0.1,ridgeY-eaveY);
@@ -1228,8 +1305,8 @@
     const eZ=eaveZ+ovZ, tanPm=tanP, eaveDropY=eaveY-ovZ*tanP, spanH=ridgeY-hipStartY;
     const xhAt=y=>{ const xh=(spanH<0.02||y<=hipStartY+0.01)?(W/2+ovX):Math.max(rH+0.05,W/2+(rH-W/2)*(y-hipStartY)/spanH); return [-xh,xh]; };  // Ortgang/Walm pro Reihe
       { const bx2=W/2+ovX+0.02, yB0=eaveY-ovZ*tanP+0.14, zB0=eaveZ+ovZ, yB1=Math.min(hipStartY,ridgeY)+0.14, zB1=gzTop;   // ORTGANG-GESETZ: Windbrett je Rake schließt die Ziegel-Sägezähne (voll & Krüppelwalm — folgt hipStartY)
-        [1,-1].forEach(sx2=>[1,-1].forEach(sz3=>{ if(zB0-Math.abs(zB1)>0.3) strut(g,sx2*bx2,yB0,sz3*zB0, sx2*bx2,yB1,sz3*zB1, 0.24,TRIMR); })); }
-      if(DECK.traufe) [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.10-DECK.traufe/2,sz3*(eaveZ+ovZ-0.12), W+2*ovX+0.1,DECK.traufe,0.36,'ziegel'));   // DIE TRAUFKANTE DER DECKUNG (haus-dach, DECKUNG_GESETZ.traufe): das Reet endet als Packung von 32 cm, ohne Rinne (das Wasser tropft vom Halm) — auch die ferne Stufe trägt sie (der Rand)
+        [1,-1].forEach(sx2=>[1,-1].forEach(sz3=>{ if(zB0-Math.abs(zB1)>0.3){ if(DECK.traufe&&SICHT) toene(strut(g,sx2*bx2,yB0-DECK.traufe/2+0.1,sz3*zB0, sx2*bx2,yB1-DECK.traufe/2+0.1,sz3*zB1, DECK.traufe,'ziegel'),DECK.traufeTon||1); else strut(g,sx2*bx2,yB0,sz3*zB0, sx2*bx2,yB1,sz3*zB1, 0.24,TRIMR); } })); /* der Ortgang des Reets ist die Packung selbst (ihre Stoppel, `traufe` dick), kein Windbrett */ }
+      if(DECK.traufe) [1,-1].forEach(sz3=>toene(beam(g,0,eaveY-ovZ*tanP+0.10-DECK.traufe/2,sz3*(eaveZ+ovZ-0.12), W+2*ovX+0.1,DECK.traufe,0.36,'ziegel'),DECK.traufeTon||1));   // DIE TRAUFKANTE DER DECKUNG (haus-dach, DECKUNG_GESETZ.traufe): das Reet endet als Packung von 32 cm, ohne Rinne (das Wasser tropft vom Halm) — auch die ferne Stufe trägt sie (der Rand)
       else [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.02,sz3*(eaveZ+ovZ+0.09), W+2*ovX+0.2,0.11,0.13,'dunkel'));   // TRAUFRINNEN-GESETZ Hauptdach: beidseitig, dunkel — synergetisch zum Ziegel
     const roofSkip=(x,z)=> (notchCut(x,z)&&notchCut(x, z+Math.sign(z||1)*0.30)) || (DORMER && z<DORMER.zBack+0.05 && z>DORMER.zFront-0.02 && x>DORMER.gx-DORMER.gW/2-0.10 && x<DORMER.gx+DORMER.gW/2+0.10);   // RANDBAND 0.30: Hauptreihen überlappen in den Notch (kein nacktes Unterdach am Stoß) · CONSTRAINT: Skip nur INNERHALB der Gauben-Deckung (z[zFront,zBack], vom Gaubendach verdeckt) — nicht VOR der Front, sonst liegt Unterdach frei   // Ziegel über dem Gauben-Footprint ausgespart
     const _rSk=(NOTCH.length||DORMER)?roofSkip:null;   // ohne Kehle und Gaube spart die Fläche nichts aus (`roofSkip` ist dort überall falsch): die Lattung ist EIN Segment
@@ -1243,7 +1320,9 @@
         if(P.flaechig){ if(zw>0.02) beam(g,x,y+lift,0,tl+0.07,tt,2*zw+tw*0.97,'ziegel',[0,0,-sx*th]); continue; }   // FLÄCHEN-STUFE: auch der Walm trägt je Reihe EIN Band wie die Hauptflächen (bis w28-putz-wand nur über der Zeile: gotisch hip=1 liegt mit der glatten Wand UNTER seiner Zeile und trug am Walm jede Ziegel, L1/L0 0,522)
         for(let j=0;j<n;j++){ const z=-zw-tw*0.5+ox+tw*0.5+j*tw; if(Math.abs(z)>zw+0.06)continue; beam(g,x,y+lift,z,tl+0.07,tt,tw*0.97,'ziegel',[0,0,-sx*th]); } } };
       layHip(-1); layHip(1); }
-    beam(g,0,ridgeY+0.15,0,2*rH+2*ovX*(1-P.hip)+0.25,0.16,0.24,'ziegel');                            // Firstziegel
+    if(DECK.first&&SICHT){ const fb=DECK.first[0], fd=DECK.first[1], fn=0.1+fd/2;   // DER FIRST DES REETS (DECKUNG_GESETZ.first): der Halm biegt nicht über den First — eine Lage Heide oder Sode deckt ihn, `first[0]` m je Seite, `first[1]` m dick, im Ton `firstTon` × Reet
+      [1,-1].forEach(sz3=>toene(beam(g,0,ridgeY-fb/2*Math.sin(th)+fn*Math.cos(th),sz3*(fb/2*Math.cos(th)+fn*Math.sin(th)),2*rH+2*ovX*(1-P.hip)+0.3,fd,fb,'ziegel',[sz3*th,0,0]),DECK.firstTon)); }
+    else beam(g,0,ridgeY+0.15,0,2*rH+2*ovX*(1-P.hip)+0.25,0.16,0.24,'ziegel');                            // Firstziegel
     if(P.hip>0.04){ const lift=0.15; const footY2=eaveY-ovZ*tanP;                                        // Gratziegel auf der ECHTEN Faltkante (nicht Traufecke→First)
       [1,-1].forEach(sx=>[1,-1].forEach(sz=>{ const end=[sx*rH, ridgeY+lift, 0];
         const start = (P.hip>0.96) ? [sx*(W/2+ovX), footY2+lift, sz*(eaveZ+ovZ)]                          // Vollwalm: Grat bis zur überstehenden Traufecke
@@ -2332,9 +2411,9 @@
     });
     return g; }
   function turm(){ const g=grp(); if(!P.turm) return g;   // TURM — HOHL (LOCHWAND-GESETZ: echte Fenster + echtes Portal + Geschossböden), an die Ringmauer gebunden, Standort aus der BELEGUNGS-QUELLE, bei Burg ZINNENKRANZ
-    const tw=Math.min(2.2,Math.max(1.4,W*0.22)), _oE=OCC.has('E'),_oW=OCC.has('W'),_oN=OCC.has('N'), sx=!_oE?1:(!_oW?-1:0), szT=(!_oE||!_oW)?-1:1, tx=(sx===0)?0:sx*(W/2+tw/2-0.18), tz=szT<0?(-Dp/2+tw/2-0.18):(Dp/2+tw/2-0.18), h=ridgeY-baseY+Math.max(4.5,P.storeys*2.0), wr=(P.stil==='huette'||P.stil==='stroh')?'holz':'stein', twT=0.26;
+    const tw=Math.min(2.2,Math.max(1.4,W*0.22)), _oE=OCC.has('E'),_oW=OCC.has('W'),_oN=OCC.has('N'), sx=!_oE?1:(!_oW?-1:0), szT=(!_oE||!_oW)?-1:1, tx=(sx===0)?0:sx*(W/2+tw/2-0.18), tz=szT<0?(-Dp/2+tw/2-0.18):(Dp/2+tw/2-0.18), h=ridgeY-baseY+Math.max(4.5,P.storeys*2.0), _tHolz=(P.stil==='huette'||P.stil==='stroh'), wr=_tHolz?(SICHT?'blockholz':'holz'):'stein', helmR=_tHolz&&SICHT?'stamm':'ziegel', twT=0.26;   // DER HOLZTURM (haus-stoff-1): Bohlen zwischen Eckständern und Riegeln (die Wand der Bohlenwand), der Helm in Schindeln (`stamm`) — bis hier Wand, Galerie und Helm in EINEM Ton, die Galerie aus Stein
     if(_oE&&_oW&&_oN) return g;
-    addMasse({art:'turm',x0:tx-tw/2,x1:tx+tw/2,z0:tz-tw/2,z1:tz+tw/2,y0:baseY,y1:baseY+h,spitze:P.zinnen?0:tw*2.4,zinnen:P.zinnen?1:0});   // TURM-VERZICHTS-GESETZ: kein freier Platz an der Hülle — ehrlich statt Kollision (E→W→Heck-Mitte)
+    addMasse(Object.assign({art:'turm',x0:tx-tw/2,x1:tx+tw/2,z0:tz-tw/2,z1:tz+tw/2,y0:baseY,y1:baseY+h,spitze:P.zinnen?0:tw*2.4,zinnen:P.zinnen?1:0},_tHolz?{wandRolle:'holz',helmRolle:'stamm'}:null));   // TURM-VERZICHTS-GESETZ: kein freier Platz an der Hülle — ehrlich statt Kollision (E→W→Heck-Mitte)
     const fw2=Math.min(0.85,tw*0.5), fh=1.05, nLv=Math.max(1,Math.floor(h*0.72/2.4)), pw2=Math.min(0.6,tw*0.36), pH=1.55;
     const zF=tz-tw/2+twT/2, zB=tz+tw/2-twT/2, xL=tx-tw/2+twT/2, xR=tx+tw/2-twT/2, zP=(szT<0?zF:zB), zQ=(szT<0?zB:zF), lvH=2.4, nB=Math.ceil(h/lvH);   // GESCHOSS-BAND-GESETZ: jede Fassade bandweise — lochWand je Ebene (Löcher übereinander sauber getrennt)
     const _tN=P.nur||{};   // DIE STUFEN-FLAGS GELTEN AUCH DEM TURM (pipeline.K3): die ferne Stufe (fenster/tueren/boeden false) trägt keine Löcher und keine Geschossböden — der Schaft steht geschlossen
@@ -2346,8 +2425,10 @@
       lochWand(g,true, zQ, tx-tw/2, tx+tw/2, y0, y1, wHole, wr, twT);
       lochWand(g,false, xL, tz-tw/2+twT, tz+tw/2-twT, y0, y1, sHole, wr, twT);
       lochWand(g,false, xR, tz-tw/2+twT, tz+tw/2-twT, y0, y1, sHole, wr, twT); }
+    if(_tHolz&&!_fern&&SICHT){ [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(c2=>beam(g,tx+c2[0]*(tw/2-0.08),baseY+h/2,tz+c2[1]*(tw/2-0.08),0.22,h,0.22,'holz'));   // die vier Eckständer und je Geschoss der Riegel-Kranz, 3 cm vor der Bohle
+      for(let s=1;s<=nB;s++){ const ry=Math.min(baseY+h-0.09,baseY+s*lvH); [1,-1].forEach(sg=>{ beam(g,tx,ry,tz+sg*(tw/2-0.08),tw-0.22,0.18,0.22,'holz'); beam(g,tx+sg*(tw/2-0.08),ry,tz,0.22,0.18,tw-0.22,'holz'); }); } }
     for(let s=1;s<=nLv&&_tN.boeden!==false;s++){ const fy=baseY+Math.min(h-0.35, s*2.4); beam(g,tx,fy+0.06,tz,tw-2*twT+0.06,0.12,tw-2*twT+0.06,'boden'); }   // GESCHOSSBÖDEN — der Schaft ist bewohnbar
-    if(!(_fern&&_tN.tueren===false)){ bogenRahmen(g,tx,baseY+pH,tz+szT*(tw/2+0.03),pw2,true,(P.bogenTyp&&P.bogenTyp!=='none')?P.bogenTyp:'rund',wr); beam(g,tx,baseY+0.75,tz+szT*(tw/2-0.06),pw2*2-0.14,1.5,0.09,'holz'); aussentreppe(g,tx,tz+szT*(tw/2+0.08),0,szT,pw2*2); }   // Blendbogen + Torblatt in der Laibung + Stufen (die ferne Stufe ohne Türen: der Körper steht geschlossen)
+    if(!(_fern&&_tN.tueren===false)){ bogenRahmen(g,tx,baseY+pH,tz+szT*(tw/2+0.03),pw2,true,(P.bogenTyp&&P.bogenTyp!=='none')?P.bogenTyp:'rund',_tHolz?'holz':wr); beam(g,tx,baseY+0.75,tz+szT*(tw/2-0.06),pw2*2-0.14,1.5,0.09,'holz'); aussentreppe(g,tx,tz+szT*(tw/2+0.08),0,szT,pw2*2); }   // Blendbogen + Torblatt in der Laibung + Stufen (die ferne Stufe ohne Türen: der Körper steht geschlossen)
     { for(let s=1;s<nLv;s++){ const cy=baseY+1.8+s*2.4;
       if(_fern){ const ff=(cx,cz,perp,sg,wand,u)=>FERNFENSTER.push({cx:SHIFT?cx+SHIFT:cx, cy, cz, w:fw2, h:fh, perp, kind:'turm', s:sg, schlaf:fensterSchlaeft(P.seed,perp,wand,u,cy)});   // der Würfel aus derselben Lage wie fensterAt der nahen Stufen
         ff(tx,tz-tw/2,'z',-1,tz-tw/2-0.02,tx); ff(tx,tz+tw/2,'z',1,tz+tw/2+0.02,tx); ff(tx-tw/2,tz,'x',-1,tx-tw/2-0.02,tz); ff(tx+tw/2,tz,'x',1,tx+tw/2+0.02,tz); continue; }
@@ -2357,8 +2438,8 @@
       merlonSeg(g,'z',tx-e2,tx+e2,tz-e2,tz-e2,dy+0.12,'stein',0.30); merlonSeg(g,'z',tx-e2,tx+e2,tz+e2,tz+e2,dy+0.12,'stein',0.30);
       merlonSeg(g,'x',tx-e2,tx-e2,tz-e2,tz+e2,dy+0.12,'stein',0.30); merlonSeg(g,'x',tx+e2,tx+e2,tz-e2,tz+e2,dy+0.12,'stein',0.30);
       beam(g,tx,dy+0.95,tz,0.08,1.7,0.08,'metall'); }
-    else { const gy=baseY+h*0.82, gw=tw+0.6; beam(g,tx,gy,tz,gw,0.18,gw,'stein'); bruestungRect(g,tx-gw/2,tx+gw/2,tz-gw/2,tz+gw/2,gy+0.09,'stein');
-      const sh=tw*2.4, ty=baseY+h, cor=[[-1,-1],[1,-1],[1,1],[-1,1]]; cor.forEach((c2,k)=>{ const q=cor[(k+1)%4]; tri(g,[tx+c2[0]*tw/2,ty,tz+c2[1]*tw/2],[tx+q[0]*tw/2,ty,tz+q[1]*tw/2],[tx,ty+sh,tz],'ziegel'); });
+    else { const gy=baseY+h*0.82, gw=tw+0.6, gr=_tHolz&&SICHT?'holz':'stein'; beam(g,tx,gy,tz,gw,0.18,gw,gr); bruestungRect(g,tx-gw/2,tx+gw/2,tz-gw/2,tz+gw/2,gy+0.09,gr);
+      const sh=tw*2.4, ty=baseY+h, cor=[[-1,-1],[1,-1],[1,1],[-1,1]]; cor.forEach((c2,k)=>{ const q=cor[(k+1)%4]; tri(g,[tx+c2[0]*tw/2,ty,tz+c2[1]*tw/2],[tx+q[0]*tw/2,ty,tz+q[1]*tw/2],[tx,ty+sh,tz],helmR); });
       beam(g,tx,ty+sh+0.3,tz,0.1,0.6,0.1,'metall'); } return g; }
   function dachAlt(){ const g=grp(); const dt=P.dachTyp; if(ROOFMODE!=='alt') return g;   // DACHTYPEN-ZOO — eine Auswahl swappt die Silhouette
     const ez=Dp/2, ex=W/2, eY=eaveY, top=ridgeY, role='ziegel';
@@ -2498,6 +2579,9 @@
     //                    (drei je Geschoss: Schwelle · Brüstung · Sturz · Rähm), staenderM · riegelStarkM die Balken. Die Lage der
     //                    Ecke in IHRER Wand (in Feldern, `_wandLage`) reist mit ihr: der Ständer steht an der Ecke des Hauses,
     //                    die Schwelle an seinem Fuß — nie am Raster der Welt.
+    //   bohlenwand       dasselbe Gerüst mit der Bohle im Feld (der Holzbau der Stile huette · stroh: Ständer und Riegel der Rolle holz,
+    //                    das Feld in blockholz) — die Maße der Zeile fachwerk, der Balken gegen die Bohle statt gegen das Gefach; je
+    //                    Feld steht die Bohle bis ± `bohleTon` heller oder dunkler (das Brett-Feld der nahen Stufe trägt ± 11 % je Teil)
     //   reihe            die NUMMER eines Verbands (0 = keiner): sie reist je Ecke zur Welt · rolle: welche Rolle welchen trägt
     // DER HANDSTRICH-BACKSTEIN (haus-ziegel-putz, Karte 2 mensch.bau.huelle): steinM · hoeheM das Normalformat 240 × 71 mm (DIN 105,
     // NF 240 × 115 × 71); fugeM 11 mm ist EIN Maß für beide Achsen zwischen der Stoßfuge 10 mm und der Lagerfuge 12 mm der
@@ -2509,14 +2593,14 @@
     // gestellt, OHNE Messung. `grund`: die lineare Albedo des gebrannten Ziegels am Anker (physicallybased.info, Material „Brick“:
     // 0,262 · 0,095 · 0,061, Y 0,128) — dieselbe Zahl wie die Palette (`DEFCOL.backstein`).
     var VERBAND_GESETZ = {
-        fachwerk: { feldM: 1.7, riegelM: 0.85, staenderM: 0.16, riegelStarkM: 0.13 },
+        fachwerk: { feldM: 1.7, riegelM: 0.85, staenderM: 0.16, riegelStarkM: 0.13, bohleTon: 0.11 },
         pxJeM: 128,
         lageGrund: 32, // `lage` 2: die zweite Stelle der Ecke zählt die Lagen ab so vielen unter dem Grund des Baus (ab 0,5 eine Angabe — der tiefste Stein der Bauten liegt 2,52 m unter ihm, 30,7 Lagen)
         mauerwerk: { steinM: 0.24, hoeheM: 0.071, fugeM: 0.011, tiefeM: 0.0125, versatz: 0.5, ton: [0.84, 0.3], fuge: 0xb7b0a2, grund: 0x8c5746, fase: [0.004, 1], brand: [1.15, 1, 0.7] },
         deckung: { breiteM: 0.18, deckM: 0.32, spaltPx: 2, reihePx: 1, schattenPx: 3, schatten: 0.27, versatz: 0.5, ton: [0.82, 0.32], grund: 0x9c4a35 },
         putz: { sprenkel: 5200, ton: [0.86, 0.2], korn: [255, 255, 252], deck: 0.5, kornPx: [1, 2], zug: [9, 7], zugFarbe: [120, 116, 108], zugDeck: 0.1, grund: 0xffffff, zugWelt: 0 },
         naturstein: { steinM: 0.46, hoeheM: 0.28, fugeM: 0.016, versatz: 0.5, ton: [0.88, 0.24], fuge: 0x6f6a60, stein: [0.92, 0.9, 0.86] },
-        reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk"],
+        reihe: ["", "mauerwerk", "deckung", "putz", "naturstein", "fachwerk", "bohlenwand"],
         rolle: { backstein: "mauerwerk", ziegel: "deckung", ziegel2: "deckung", putz: "putz", stein: "naturstein" },
     };
     // DER STEIN AUSSER DER ZEILE (Einheit E8.1, 19.11.): das Maß des Backsteins ist das Verband-Gesetz in jeder Stufe, nie ein
@@ -2573,7 +2657,7 @@
             return { lM: lM, hM: hM, fugeU: fU, fugeV: fV, versatz: versatz, ton: ton, tonU: tonU, tonV: tonV, kreuz: kreuz, eins: eins, unruhe: (mehr && mehr.unruhe) || 0, lage: (mehr && mehr.lage) || 0, tiefe: tiefe, licht: tiefe > 0 ? Math.sqrt(1 + q * q) - q : 1, fase: mehr && mehr.fase ? mehr.fase[1] : 0, faseM: mehr && mehr.fase ? mehr.fase[0] : 0, brand: (mehr && mehr.brand) || [1, 1, 1] };
         };
         var gegen = function (a, b) { return [a[0] / b[0], a[1] / b[1], a[2] / b[2]]; };
-        var m = V.mauerwerk, d = V.deckung, p = V.putz, n = V.naturstein, f = V.fachwerk, fB = gegen(_colFor("holz", null), _colFor("gefach", null));
+        var m = V.mauerwerk, d = V.deckung, p = V.putz, n = V.naturstein, f = V.fachwerk, fB = gegen(_colFor("holz", null), _colFor("gefach", null)), hB = gegen(_colFor("holz", null), _colFor("blockholz", null));
         // Mauerwerk und Naturstein: der Mörtel gegen das Mittel des Steins, auf beiden Achsen derselbe
         var mT = _verbandTon(kan(m.grund), m.ton), mF = gegen(_linHex(m.fuge), mT.mittel);
         var nT = _verbandTon([255 * n.stein[0], 255 * n.stein[1], 255 * n.stein[2]], n.ton), nF = gegen(_linHex(n.fuge), nT.mittel);
@@ -2599,16 +2683,19 @@
             zeile(n.steinM + n.fugeM, n.hoeheM + n.fugeM, n.fugeM / 2, n.fugeM / 2, n.versatz, nT.spanne, nF, nF),
             // Fachwerk: der Balken (die Rolle holz) gegen das Gefach, auf beiden Achsen derselbe; die Lage trägt die Ecke
             zeile(f.feldM, f.riegelM, f.staenderM / 2, f.riegelStarkM / 2, 0, 0, fB, fB, { lage: 1 }),
+            // Bohlenwand: derselbe Balken gegen die Bohle der Kultur (blockholz), je Feld ein Ton
+            zeile(f.feldM, f.riegelM, f.staenderM / 2, f.riegelStarkM / 2, 0, f.bohleTon, hB, hB, { lage: 1 }),
         ];
     }
-    // DIE LAGE DER ECKEN EINER WAND IN IHREM GEFÜGE (die Zeile „fachwerk"): je Ecke [u, v, Nummer der Zeile] — u in Feldern
+    // DIE LAGE DER ECKEN EINER WAND IN IHREM GEFÜGE (die Zeile „fachwerk" oder „bohlenwand", `zeile`): je Ecke [u, v, Nummer der Zeile] — u in Feldern
     // zwischen den Ständern längs der Wand, v in Feldern zwischen den Riegeln. Die Teilung wie das Gerüst sie setzt: von der
     // Mitte des ersten bis zur Mitte des letzten Balkens so viele gleiche Felder, dass keines über `feldM` misst (`axis`), in
     // der Höhe die nächste ganze Zahl von Riegel-Feldern. An jeder ganzen Zahl steht ein Balken, der erste und der letzte ganz
     // in der Wand (der Eckständer, die Schwelle, das Rähm). `G` = { pos, nrm } haus-lokal, `rahmen` = [x0, x1, y0, y1, z0, z1]
     // der Wand, deren Gefüge die Ecken tragen (der Giebel trägt das seiner Wand weiter).
-    function _wandLage(G, rahmen) {
-        var F = VERBAND_GESETZ.fachwerk, nr = VERBAND_GESETZ.reihe.indexOf("fachwerk"), n = G.pos.length / 3, aus = new Array(n * 3);
+    function _wandLage(G, rahmen, zeile) {
+        var F = VERBAND_GESETZ.fachwerk, nr = VERBAND_GESETZ.reihe.indexOf(zeile), n = G.pos.length / 3, aus = new Array(n * 3);
+        if (!(nr > 0)) throw new Error("fachwerk _wandLage: die Zeile „" + zeile + "“ steht nicht im Verband-Gesetz");
         var teilung = function (a0, a1, soll, balken, rund) {
             var l = a1 - a0 - balken;
             if (!(l > 0.05)) return [a0, Math.max(a1 - a0, 0.05)];
@@ -2727,7 +2814,7 @@
         staerke: 2,
         fuss: { voll: 3, leer: 1.4 },
         spritz: { voll: 0.3, aus: 0.6, rand: 0.16 },
-        lauf: { weit: 1.5, vor: 0.2, zelle: 0.25, dach: [2, 9], bahn: [0.022, 1.1] },
+        lauf: { weit: 1.5, vor: 0.2, zelle: 0.25, dach: [2, 10], bahn: [0.022, 1.1] },
         bett: { nr: 127, rolle: "lehm", verband: "mauerwerk" },
         stein: { nr: 126, verband: "mauerwerk" },
         periode: 256,
@@ -2741,12 +2828,13 @@
             stein:       { korn: [0.006, 0.006], zug: [0.04, 0.05], wolke: [0.3, 0.4], faser: 1.5708, ton: [0.08, 0.07, 0.1], hub: [0.0012, 0.004, 0.004], woelb: [0.12, 0.12], rau: 0.05, wetter: 0.05, grau: 0, grund: 1 },
             ziegelstein: { korn: [0.003, 0.003], zug: [0.05, 0.018], wolke: [0.4, 0.6], faser: 1.5708, ton: [0.05, 0.07, 0.05], hub: [0.0003, 0.0005, 0.001], woelb: [0.03, 0.03], rau: 0.03, wetter: 0.05, grau: 0, grund: 1, unruhe: 1, tonImStoff: 1 },
             fachwerkwand:{ korn: [0.005, 0.005], zug: [0.12, 0.024], wolke: [0.6, 0.8], faser: 1.5708, ton: [0.06, 0.04, 0.06], hub: [0.0006, 0.0008, 0.004], woelb: [0, 0], rau: 0.03, wetter: 0.05, grau: 0, grund: 1, fugeGrau: 0.55, spritz: 0.14, unruhe: 1.5 },
-            stroh:       { korn: [0.004, 0.12], zug: [0.03, 0.5], wolke: [0.4, 1.0], faser: 1.5708, ton: [0.14, 0.1, 0.1], hub: [0.0015, 0.004, 0.006], woelb: [0, 0], rau: 0.02, wetter: 0.08, grau: 0.3, grund: 1 },
+            bohlenwand:  { korn: [0.003, 0.09], zug: [0.045, 0.9], wolke: [0.12, 1.2], faser: 1.5708, ton: [0.12, 0.1, 0.08], hub: [0.0004, 0.0012, 0.002], woelb: [0, 0], rau: 0.04, wetter: 0.06, grau: 0.55, grund: 1, fugeGrau: 0.55, spritz: 0.1 },
+            stroh:       { korn: [0.004, 0.12], zug: [0.06, 1.4], wolke: [0.6, 2.8], faser: 1.5708, ton: [0.14, 0.16, 0.2], hub: [0.0015, 0.004, 0.006], woelb: [0, 0], rau: 0.02, wetter: 0.08, grau: 0.3, grund: 1 },
         },
-        // die Nummer → die Art (0: keine; 1–5 am Platz der Verband-Zeilen mauerwerk · deckung · putz · naturstein · fachwerk)
-        reihe: ["", "ziegelstein", "deckung", "putz", "stein", "fachwerkwand", "lehmputz", "holz", "hirnholz", "stroh"],
+        // die Nummer → die Art (0: keine; 1–6 am Platz der Verband-Zeilen mauerwerk · deckung · putz · naturstein · fachwerk · bohlenwand)
+        reihe: ["", "ziegelstein", "deckung", "putz", "stein", "fachwerkwand", "bohlenwand", "lehmputz", "holz", "hirnholz", "stroh"],
         // die Rollen ohne Verband → ihre Nummer (zwei Rollen EINES Stoff-Schlüssels tragen dieselbe: die Faltung bleibt, wie sie war)
-        rolle: { gefach: 6, lehm: 6, holz: 7, blockholz: 7, lattung: 7, nagel: 7, moebel: 7, boden: 7, stamm: 7, stroh: 9 },
+        rolle: { gefach: 7, lehm: 7, holz: 8, blockholz: 8, lattung: 8, nagel: 8, moebel: 8, boden: 8, stamm: 8, stroh: 10 },
         // DIE FASER JE TEIL: ab dieser Nummer trägt die Ecke die Richtung ihres Balkens — `klassen` Schritte über den Halbkreis gegen
         // die Waagrechte ihrer Fläche (`faserNummer`); `hirn` = die Zeile der Stirn, `hirnAb` = |Achse · Normale| ab dem sie gilt.
         // DER TON JE BALKEN: über der Richtung trägt die Nummer die Klasse seines Tons (`toene` Klassen, gewürfelt aus der Mitte
@@ -2754,10 +2842,10 @@
         // ± `ton` heller oder dunkler als das Mittel der Rolle, mittelfrei über die Klassen. 0,26: am Bild gestellt, OHNE eigene
         // Messung — mit 0,13 (Kern- gegen Splintholz EINES Stamms: L* ± 5–6 an Eiche, ≈ ± 13 % der Leuchtdichte bei L* 45) lasen
         // die Balken aus 13,5 m als EIN Ton (sieben Klassen in Schritten von 4 %, im dunklen Holz ± 3 Stufen sRGB); ein Gefüge
-        // trägt Hölzer verschiedenen Alters und Wetters. Die größte Nummer ab + klassen · toene − 1 = 121 bleibt in den sieben
+        // trägt Hölzer verschiedenen Alters und Wetters. Die größte Nummer ab + klassen · toene − 1 = 122 bleibt in den sieben
         // Bits der Ecke (≤ 127). `tafelAb`: ab diesem Verhältnis der zweiten zur größten Streuung seiner Ecken ist das Teil eine
         // Tafel (0,5: Seiten ab 1 : 1,4 — das Brett-Feld 1,8 × 1,5 m; der Riegel 1,8 × 0,9 m bleibt ein Balken), `_faserAchse`.
-        faser: { ab: 10, klassen: 16, toene: 7, ton: 0.26, tonRaster: 0.05, tafelAb: 0.5, art: "holz", hirn: 8, hirnAb: 0.7 },
+        faser: { ab: 11, klassen: 16, toene: 7, ton: 0.26, tonRaster: 0.05, tafelAb: 0.5, art: "holz", hirn: 9, hirnAb: 0.7 },
     };
     // DIE ZEILEN DES GEFÜGES für den Stoff der Welt, der Platz = die Nummer (0 = null: kein Gefüge). Je Zeile die Zahlen ihrer Art,
     // dazu `rauFern`: was die Rauheit trägt, wenn das Relief unter dem Pixel liegt (die Streuung seiner Neigung geht in die Rauheit
@@ -3204,7 +3292,15 @@
     // prettier-ignore
     function _setzeHex(k,hx){ _HEX[k]=hx; M[k].color.setHex(hx).convertSRGBToLinear(); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
     // prettier-ignore
-    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,(col&&col[k]!=null)?col[k]:DEFCOL[k]); } if(M.blockholz){ const _lh=(c,f)=>{const r=Math.min(255,((c>>16&255)*f)|0),g=Math.min(255,((c>>8&255)*f)|0),b=Math.min(255,((c&255)*f)|0);return (r<<16)|(g<<8)|b;}; const _hz=(col&&col.holz!=null)?col.holz:DEFCOL.holz; _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:_lh(_hz,1.4)); } }
+    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,(col&&col[k]!=null)?col[k]:DEFCOL[k]); } if(M.blockholz) _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:_blockholzHex(col)); }
+    // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1): sie steht im Holz der Kultur, um `BLOCKHOLZ_HELL` heller als ihr Gerüst (die
+    // gesägte Fläche gegen den gebeilten Balken) — EIN Gesetz für das Labor (`tintM`) und den Bake (`_colFor`). Bis hier stand es nur
+    // in `tintM`: der Bake der Welt las die Farbe des Stoffs beim Laden (0x8a6a3e) — die Wand JEDES Holzbaus (Stil huette und stroh:
+    // sieben Kulturen von holzhuette bis schwarzwald, das Falunrot der skandinavischen eingeschlossen) trug in der Welt denselben Ton.
+    // prettier-ignore
+    const BLOCKHOLZ_HELL=1.4;
+    // prettier-ignore
+    function _blockholzHex(col){ const c=(col&&col.holz!=null)?col.holz:DEFCOL.holz, f=BLOCKHOLZ_HELL; return (Math.min(255,((c>>16&255)*f)|0)<<16)|(Math.min(255,((c>>8&255)*f)|0)<<8)|Math.min(255,((c&255)*f)|0); }
     // prettier-ignore
     function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
@@ -3554,7 +3650,7 @@
     function _noise01(x,y,z){ const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453; return h-Math.floor(h); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
-  const hx=(kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(_HEX[role]!=null?_HEX[role]:0xffffff));
+  const hx=(kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_blockholzHex(kol):(_HEX[role]!=null?_HEX[role]:0xffffff)));   // die Bohle folgt dem Holz der Kultur (`_blockholzHex`)
   let r=((hx>>16)&255)/255, g=((hx>>8)&255)/255, b=(hx&255)/255;
   if(role==='holz'||role==='stamm'||role==='blockholz'){ const lum=(r+g+b)/3;                 // BALKEN-LICHT-GESETZ: dunkle Holz-Paletten saufen unter Beleuchtung×ACES ins Schwarz ab (Michis „schwarze Balken auf weißer Fassade"); Luminanz-Boden 0.14 hebt sanft, Farbton bleibt, Kultur-Hierarchie bleibt (dunkel-Rolle unberührt)
     if(lum<0.14&&lum>0.001){ const f=0.14/lum; r=Math.min(1,r*f); g=Math.min(1,g*f); b=Math.min(1,b*f); } }
@@ -3926,6 +4022,18 @@
     // Teil, dessen Körper sie ist; −1: kein Körper) statt `rolle` `eigen`: was davon der Körper des Teils selbst zeigt, und `paar`:
     // je Fläche und fremdem Körper [r, g, b, n], was der Körper eines ANDEREN Teils (oder der anderen Klasse) in ihr zeigt, und `je`:
     // je Körper [r, g, b] alles, was das Auge von ihm sieht (in jeder Fläche und außerhalb der Karte).
+    // DER RAUM STEHT IN SEINEM LICHT: tragen die Geoms ihre Decken (`__decken`, haus-lokal; `__lage` die Lage des Baus, sonst steht er im eigenen Rahmen), sieht das
+    // Auge jede Fläche unter einer Decke im Raum-Licht ihres Körpers — die Regel des Wirts (`_raumHimmel`: der Ort des Fragments, um
+    // `RAUM_LICHT.wand` längs seiner Normale zum Auge gehoben, im Grundriss und unter der Decke; unter zweien die hellere). Der
+    // Innenkörper der L1 und die Scheibe der Fern-Stufe stehen draußen und tragen ihr Raum-Licht in der Ecke (`raumLichtJe`).
+    function _raumHimmelAm(decken, x, y, z) {
+        var D = -1;
+        for (var i = 0; i < decken.length; i++) {
+            var d = decken[i];
+            if (x >= d[0] && x <= d[1] && z >= d[2] && z <= d[3] && y < d[4]) D = Math.max(D, d[5]);
+        }
+        return D < 0 ? 1 : D;
+    }
     function sichtTon(geoms, karte, marke) {
         var Gs = [],
             Rn = [];
@@ -3958,7 +4066,11 @@
                 eig[t0 / 4] = k0 >= 0 ? 2 * k0 + kl[t0 / 4] : -1;
             }
         var zahl = karte && !marke ? new Float64Array(karte.n * nR) : null,
-            cv = [0, 0, 0];
+            cv = [0, 0, 0],
+            dk = geoms.__decken && geoms.__decken.length ? geoms.__decken : null,
+            lg = (dk && geoms.__lage) || {},
+            lcs = Math.cos(lg.phi || 0),
+            lsn = Math.sin(lg.phi || 0);
         _sichtRaster(Gs, tri, karte || Z, function (b, ti, wb) {
             for (var k2 = 0; k2 < NN; k2++) {
                 var t2 = ti[k2];
@@ -3970,9 +4082,28 @@
                 var S = aus.k[kl[t2 / 4]],
                     v0 = wb[k2 * 2],
                     v1 = wb[k2 * 2 + 1],
-                    v2 = 1 - v0 - v1;
+                    v2 = 1 - v0 - v1,
+                    raum = 1;
+                if (dk) {
+                    var Pp = Gs[tri[t2]].pos,
+                        fb = SICHT_BLICKE[b],
+                        e1x = Pp[c1] - Pp[c0],
+                        e1y = Pp[c1 + 1] - Pp[c0 + 1],
+                        e1z = Pp[c1 + 2] - Pp[c0 + 2],
+                        e2x = Pp[c2] - Pp[c0],
+                        e2y = Pp[c2 + 1] - Pp[c0 + 1],
+                        e2z = Pp[c2 + 2] - Pp[c0 + 2],
+                        nx = e1y * e2z - e1z * e2y,
+                        ny = e1z * e2x - e1x * e2z,
+                        nz = e1x * e2y - e1y * e2x,
+                        kk = ((nx * fb[0] + ny * fb[1] + nz * fb[2] < 0 ? -1 : 1) * RAUM_LICHT.wand) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+                    // der Ort im Rahmen des Baus (die Umkehr von `koerperKarte`: Ort, Boden, Gier)
+                    var wx = v0 * Pp[c0] + v1 * Pp[c1] + v2 * Pp[c2] + kk * nx - (lg.x || 0),
+                        wz = v0 * Pp[c0 + 2] + v1 * Pp[c1 + 2] + v2 * Pp[c2 + 2] + kk * nz - (lg.z || 0);
+                    raum = _raumHimmelAm(dk, wx * lcs - wz * lsn, v0 * Pp[c0 + 1] + v1 * Pp[c1 + 1] + v2 * Pp[c2 + 1] + kk * ny - (lg.y || 0), wx * lsn + wz * lcs);
+                }
                 for (var ch = 0; ch < 3; ch++) {
-                    cv[ch] = v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch];
+                    cv[ch] = (v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch]) * raum;
                     S[ch] += cv[ch];
                     aus.alle[ch] += cv[ch];
                 }
@@ -4080,6 +4211,10 @@
                     sollTeil(gT, t);
                 });
                 g = sollGanz(gT);
+                // das Soll des Turms ist seine Stufe 0 IN IHREM LICHT: der Raum unter der Decke steht im Raum-Licht seines Körpers
+                // (`sichtTon` über `__decken`, die Lage des Baus reist mit) — die Stufen, die es trägt, stehen wie die L0 im Wirt
+                g.__decken = deckenZeile(B.masse, _raumDatum(B));
+                g.__lage = B.q;
                 st.g.traverse(function (o) {
                     if (o.geometry) o.geometry.dispose();
                 });
@@ -4093,7 +4228,9 @@
                 B.frag = null;
                 B.fragStufe = undefined;
             }
-            B.sichtTon = sichtTon(g, koerperKarte(B));
+            // das Soll steht im Licht des Raums (wie das des Turms): die Laibungen und was sonst unter der Decke liegt
+            var gS = Object.assign({}, g, { __decken: deckenZeile(B.masse, _raumDatum(B)), __lage: B.q });
+            B.sichtTon = sichtTon(gS, koerperKarte(B));
         }
         return B.sichtTon;
     }
@@ -4237,9 +4374,14 @@
         h ^= h >>> 16;
         return ((h >>> 0) & 0xffff) / 0x10000 < FENSTER_SCHLAF;
     }
-    // DER INNENKÖRPER hinter dem Glas (INNENDÄMMER-GESETZ der L1, kalibriert auf die gemessene Voll-Interieur-Leuchtdichte
-    // 176 vs 60 bei 0,34): der Raum × 0,92 — die L1 (der Körper hinter den Laibungen) und die Fern-Stufe (die Fläche hinter
-    // der Scheibe) lesen dieselbe Zahl. DER RAUM ist die Wand von innen: der GEMESSENE Wand-Ton der L1 von INNEN (`B.innenTon`,
+    // DER INNENKÖRPER hinter dem Glas: der Raum × SEIN RAUM-LICHT — die L1 (der Körper hinter den Laibungen) und die Fern-Stufe
+    // (die Fläche hinter der Scheibe) tragen den Tageslicht-Quotienten ihres Körpers (`raumLicht`, dieselbe Zahl, unter der die
+    // L0 im Dach-Pool des Wirts steht) in der Ecke. Bis hier stand dort der Raum × 0,92 (INNEN_DAEMMER, kalibriert, als jeder
+    // Raum der L0 im vollen Himmel stand): seit dem Raum-Licht steht die L0 bei D, und jenseits von 12 m sprang jede Öffnung auf
+    // das 0,92 ÷ D-Fache — der Innenkörper der L1 und die Scheibe der L2 liegen außerhalb der Decke (`RAUM.kanteM`), und der
+    // Pool trägt nur die acht nächsten Häuser. Gemessen an 32 Kulturen × Samen 1/7 (162 Körper): D 0,011 bis 0,053, Median
+    // 0,018 — im Band der Profis (BS 8206-2, 2008: mittlerer Tageslicht-Quotient ≥ 2 % mit ergänzendem Kunstlicht, ≥ 5 % ohne;
+    // ein Raum steht also bei einigen Hundertsteln des Himmels, nie bei 0,92). DER RAUM ist die Wand von innen: der GEMESSENE Wand-Ton der L1 von INNEN (`B.innenTon`,
     // `wandVonInnen`: Gefach und Balken, Blockholz wie außen, der Backstein der Ausfachung im Wand-Stoff des Raums — gegen den Raum,
     // den der Strahl der L0 durchs Fenster trifft: hollaendisch 0,295/0,076/0,042 zu 0,294/0,072/0,039, italienisch
     // 0,703/0,565/0,351 zu 0,626/0,511/0,322); der Turm ohne Flächen-Stufe trägt den Wand-Stoff seines Stils (`H.raum`), wie sein
@@ -4247,19 +4389,54 @@
     // Wand-Ton von AUSSEN: der Stein der Ausfachung färbte den Raum, und das wahre Steinmaß (Einheit E8, mehr Stein in der Fuge der
     // L1) trieb alemannisch/s7 auf 0,153 gegen die L0 (64 Fälle: max 0,153 → 0,104, Median 0,025 → 0,023, 54 unverändert).
     // Der Körper bakt im Stoff des Putzes: sein Ton ist der Faktor auf den Putz.
-    var INNEN_DAEMMER = 0.92;
     function _innenFaktor(B, raum) {
         var pu = _colFor("putz", B.p.col),
             ra = innenTon(raum, B.p.col) || B.innenTon || _colFor(raum || "putz", B.p.col);
         return [0, 1, 2].map(function (i) {
-            return (ra[i] * INNEN_DAEMMER) / Math.max(1e-4, pu[i]);
+            return ra[i] / Math.max(1e-4, pu[i]);
         });
+    }
+    // DAS RAUM-LICHT JE KÖRPER (die EINE Formel `raumLicht`, je Körper mit Decke einmal) und sein Leser am Ort: der Körper, in
+    // dessen Grundriss der Ort liegt (unter zwei Decken trägt die hellere, wie im Wirt). Ein Bau ohne Körper mit Decke wirft.
+    // das Raum-Datum eines Baus, der es noch nicht trägt (das Dorf des Labors): aus seinem Mass-Bau, einmal
+    function _raumDatum(B) {
+        return B.raum || (B.raum = raumVon(stapelBau(Object.assign({}, B.p, { nur: MASSNUR, __nurMass: true }), LOD1F), B.p && B.p.col));
+    }
+    function raumLichtJe(B, st) {
+        var masse = (B && B.masse) || masseVon(st),
+            raum = (B && B.raum) || raumVon(st, B && B.p && B.p.col),
+            je = [];
+        for (var i = 0; i < masse.length; i++) {
+            var m = masse[i],
+                k = DECKE_HOEHE[m.art],
+                y = k ? m[k] : NaN;
+            if (!isFinite(y) || !isFinite(m.x0) || !(m.x1 > m.x0) || !(m.z1 > m.z0)) continue;
+            je.push([m, raumLicht(m, y, masse, raum), y]);
+        }
+        if (!je.length) throw new Error("fachwerk raumLichtJe: der Bau trägt keinen Körper mit Decke — sein Raum hat kein Licht");
+        return je;
+    }
+    // `y` (das Fern-Fenster): ein Ort im Grundriss ÜBER der Decke seines Körpers steht nach der Regel des Wirts im vollen Himmel (der
+    // Dachraum hinter dem Giebel-Fenster: stoff-dach `_raumHimmel` kennt nur die Decke) — die ferne Stufe folgt ihr, sonst stünde das
+    // Giebel-Fenster fern im Raum-Licht und nah im Himmel (holzhuette/s7: Tag wach L2/L0 0,496).
+    function raumLichtAm(je, x, z, y) {
+        var D = -1,
+            hell = 0,
+            ueber = false;
+        for (var i = 0; i < je.length; i++) {
+            var m = je[i][0];
+            hell = Math.max(hell, je[i][1]);
+            if (!(x >= m.x0 && x <= m.x1 && z >= m.z0 && z <= m.z1)) continue;
+            if (y != null && y > je[i][2]) ueber = true;
+            else D = Math.max(D, je[i][1]);
+        }
+        return D >= 0 ? D : ueber ? 1 : hell;
     }
     // DAS FERN-FENSTER: je Öffnung des Gesetzbuchs (`H.windows`, jede Art: Stockwerk, Giebel, Anbau) das Fenster der L0 in
     // ihren Kosten — der RAHMEN als Kasten vor der Wand (`w + 0,2` × `h + 0,2`, RAHMEN_TIEFE: Pfosten und Sturz der L0 stehen
     // 0,09 vor der Wand, die Bank 0,12; Front und die Seiten längs der Wand, im Rahmen-Stoff des Hauses — ist er kein Stoff, das Metall des
     // Glas-Stils, trägt der Stoff seinen Ton: kein eigener Befehl), davor die SCHEIBE der L0 (`w − 2·SCHEIBE_RAND`: die Scheibe
-    // liegt im Flügel-Rahmen, windowSash sw 0,06) — der Innenkörper (der Raum × INNEN_DAEMMER) und das Glas (`glas`,
+    // liegt im Flügel-Rahmen, windowSash sw 0,06) — der Innenkörper (der Raum × sein Raum-Licht) und das Glas (`glas`,
     // durchsichtig 0,42, glüht nach LICHT_GESETZ.fenster). Ein schlafendes Fenster trägt fern seine Mischung opak im Stoff
     // (`glasdunkel` deckt 0,92 über dem Raum — der Ton derselbe, ohne den Glas-Befehl). Steht die Dachhaut der L2 vor der
     // Wand (der Ortgang über dem Giebel, `_hautKappen`), steht das Fenster vor ihr — vorher lagen die Giebel-Fenster der L2
@@ -4277,18 +4454,19 @@
     if (Math.abs(Math.cos(FLUEGEL_WINKEL) - FLUEGEL_LAGE[0]) > 1e-7 || Math.abs(Math.sin(FLUEGEL_WINKEL) - FLUEGEL_LAGE[1]) > 1e-7)
         throw new Error("fachwerk-core: FLUEGEL_LAGE ist nicht die Lage von FLUEGEL_WINKEL");
     // prettier-ignore
-    function fensterFern(fen, B, geoms){
+    function fensterFern(fen, B, geoms, st){
   const liste=fen&&fen.liste; if(!liste||!liste.length) return;
   const kol=B.p.col, pu=_colFor('putz',kol), rr=fen.rahmen||'holz', rStoff=SEH_DER_ROLLE[rr]==='stoff';
   const rahmenM=rStoff?M[rr]:M.putz, rahmenF=rStoff?[1,1,1]:_colFor(rr,kol).map((c,i)=>c/Math.max(1e-4,pu[i]));
-  const innen0=_innenFaktor(B,fen.raum), gd=_colFor('glasdunkel',kol), da=M.glasdunkel.opacity;
+  const innen0=_innenFaktor(B,fen.raum), lichtJe=raumLichtJe(B,st), gd=_colFor('glasdunkel',kol), da=M.glasdunkel.opacity;
   // DER STEIN HINTER DER SCHEIBE (`herdKaesten`, EINE Quelle mit dem Herd der L0): je Fenster der Anteil der Scheibe, den die Kästen
   // des Herds im Raum decken (der Blick senkrecht durch die Wand, wie der Strahl der L0) — der Raum mischt den Stein des Hauses zu
-  // diesem Anteil unter (gedämmt wie der Raum, INNEN_DAEMMER)
-  const HK=fen.kamin, steinF=_colFor('stein',kol).map((c,i)=>c*INNEN_DAEMMER/Math.max(1e-4,pu[i])), kaesten=HK?[HK.feuer,...HK.sammler,HK.rohr]:[];
+  // diesem Anteil unter (im Raum-Licht wie der Raum)
+  const HK=fen.kamin, steinF=_colFor('stein',kol).map((c,i)=>c/Math.max(1e-4,pu[i])), kaesten=HK?[HK.feuer,...HK.sammler,HK.rohr]:[];
   const steinAnteil=(o,z,pw,ph)=>{ const u=z?o.cx:o.cz, A=4*pw*ph; let d=0; for(const k of kaesten){ const ku=z?k[0]:k[2], kl=z?k[3]:k[5];
       const du=Math.min(u+pw,ku+kl/2)-Math.max(u-pw,ku-kl/2), dv=Math.min(o.cy+ph,k[1]+k[4]/2)-Math.max(o.cy-ph,k[1]-k[4]/2); if(du>0&&dv>0) d+=du*dv; } return Math.min(1,d/A); };
-  const innenVon=(o,z,pw,ph)=>{ const a=steinAnteil(o,z,pw,ph); return a>0?innen0.map((c,i)=>c*(1-a)+steinF[i]*a):innen0; };
+  // der Raum hinter DIESER Öffnung: ihr Ort einen halben Meter hinter der Wand (`s` zeigt nach außen) liegt im Grundriss ihres Körpers
+  const innenVon=(o,z,pw,ph,s)=>{ const a=steinAnteil(o,z,pw,ph), D=raumLichtAm(lichtJe, o.cx-(z?0:s*0.5), o.cz-(z?s*0.5:0), o.cy); return innen0.map((c,i)=>(c*(1-a)+steinF[i]*a)*D); };
   const schlafVon=innen=>[0,1,2].map(i=>(da*gd[i]+(1-da)*innen[i]*pu[i])/Math.max(1e-4,pu[i]));   // die Mischung, als Faktor auf den Putz-Ton
   const kappen=_hautKappen(B), grp2=new THREE.Group(), eins=[1,1,1];
   // Flächen aus Ecken, ohne Drehung (kein sin/cos im Bau — die Plattform-Ratsche v6 zählt jede Drift); die Wicklung folgt der Normale
@@ -4305,7 +4483,7 @@
     teile([[[P(u-rw,y0,d1),P(u+rw,y0,d1),P(u+rw,y1,d1),P(u-rw,y1,d1)],aus],                // Front und die Seiten längs der Wand (Ober- und Unterseite sieht von der Gasse kein Pixel: 0,4 px bei 30 m)
       [[P(u-rw,y0,d0),P(u-rw,y1,d0),P(u-rw,y1,d1),P(u-rw,y0,d1)],uR.map(c=>-c)], [[P(u+rw,y0,d0),P(u+rw,y1,d0),P(u+rw,y1,d1),P(u+rw,y0,d1)],uR]], rahmenM, rahmenF);
     const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND), scheibe=(d)=>[[P(u-pw,o.cy-ph,d),P(u+pw,o.cy-ph,d),P(u+pw,o.cy+ph,d),P(u-pw,o.cy+ph,d)],aus];
-    const innen=innenVon(o,z,pw,ph), schlafF=schlafVon(innen);
+    const innen=innenVon(o,z,pw,ph,s), schlafF=schlafVon(innen);
     if(schlaf) teile([scheibe(d1+0.01)], M.putz, schlafF);
     else { teile([scheibe(d1+0.01)], M.putz, innen); if(Math.sign(z?o.cz:o.cx)!==s) teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IM FLÜGEL, NICHT IN DER ÖFFNUNG (licht-eine-skala): schwenkt der Flügel aus (unten, wie an der L0: fensterAt dreht jeden um 0,62 rad), ist die Öffnung leer — man sieht den Raum; bis hier glühte dort eine zweite Scheibe (gate:haus-fern G: Glut L2/L0 1,274)
     const k=d1+0.03, q=(ua,ub,ya,yb)=>[[P(ua,ya,k),P(ub,ya,k),P(ub,yb,k),P(ua,yb,k)],aus];   // das Kreuz: der Pfosten durchgehend, der Kämpfer links und rechts von ihm
@@ -4434,7 +4612,7 @@
     // Die Wand-Rolle des Fernkörpers (die Stil-Hülle): der Stoff, in dem der Körper seine Wand zeichnet — ihre Farbe trägt der
     // Stufen-Stoff aus dem Soll (`tonUebertrag`, `koerperTeile`).
     function _wandRolle(p) {
-        return p.stil === "klinker" ? "backstein" : p.stil === "huette" ? "holz" : p.stil === "glas" ? "glasfern" : p.stil === "alt" ? "gefach" : "putz";
+        return p.stil === "klinker" ? "backstein" : (p.stil === "huette" || p.stil === "stroh") && _stilVon(p) === p.stil ? "holz" : p.stil === "glas" ? "glasfern" : p.stil === "alt" ? "gefach" : "putz";
     }
     // DIE EINE LISTE: je Masse des Baus ihre Teile — [{ teil, rolle }] (rolle = der Stoff des Gesetzbuchs, aus
     // dem die Farbe kommt; der L2-Bake zeichnet mit ihm). Haus-lokal (B.q trägt die Lage).
@@ -4607,8 +4785,8 @@
                 wand(m.x0, m.x1, 0, m.rY != null ? m.eY - ID : m.eY + 0.12 - ID, m.z0, m.z1);
                 if (m.rY != null) sattel(m.x0 + IW, m.x1 - IW, m.z0 + IW, m.z1 - IW, m.eY - ID, m.rY - ID, m.first, 0, dachR, { ende: 0.15 + IW, lift: HAUT_LIFT });
             } else if (m.art === "turm") {
-                wand(m.x0, m.x1, 0, m.y1 - ID + (m.zinnen ? 1.85 : 0), m.z0, m.z1, "stein");
-                if (m.spitze > 0) sattel(m.x0 + IW, m.x1 - IW, m.z0 + IW, m.z1 - IW, m.y1 - ID, m.y1 + m.spitze - ID, "x", 1, "ziegel");
+                wand(m.x0, m.x1, 0, m.y1 - ID + (m.zinnen ? 1.85 : 0), m.z0, m.z1, m.wandRolle || "stein");
+                if (m.spitze > 0) sattel(m.x0 + IW, m.x1 - IW, m.z0 + IW, m.z1 - IW, m.y1 - ID, m.y1 + m.spitze - ID, "x", 1, m.helmRolle || "ziegel");
             } else if (m.art === "vordach") {
                 keil(m.x0 + IW, m.x1 - IW, m.yB - ID, m.yT - ID, m.z0 + IW, m.z1 - IW, m.first, 0, "ziegel");
                 if (m.deck > 0) wand(m.x0, m.x1, 0, m.deck, m.z0, m.z1, "stein"); // das Deck der Veranda steht auf seinem Sockel
@@ -4873,14 +5051,18 @@
   const stoff=(x,k)=>{ const r=soll.rolle&&soll.rolle[k]; return x.rolle===wr||x.rolle===dachR||!r||!M[r]?x.rolle:r; };
   // DAS GEFÜGE DER FERNEN WAND (w28-haus-stoff, VERBAND_GESETZ.fachwerk): die Wand und der Giebel des Fachwerk-Stils (`alt`) tragen je
   // Ecke ihre Lage im Gefüge (`aWand`, `_wandLage`) — die Welt webt daraus Ständer und Riegel als Funktion; bis hier stand das Haus ab
-  // dieser Stufe als Kasten im Mittel aus Balken und Gefach. `rahmen`: die Wand, deren Gefüge das Teil trägt.
-  const gefuege=(B.p||{}).stil==='alt', kasten=t=>[t.c[0]-t.h[0],t.c[0]+t.h[0],t.c[1]-t.h[1],t.c[1]+t.h[1],t.c[2]-t.h[2],t.c[2]+t.h[2]], waende=[];
+  // dieser Stufe als Kasten im Mittel aus Balken und Gefach. `rahmen`: die Wand, deren Gefüge das Teil trägt. Der Holzbau (Stil
+  // huette · stroh: dasselbe Gerüst mit der Bohle im Feld) trägt die Zeile „bohlenwand“ — bis haus-stoff-1 stand er ab 26 m als
+  // glatter Kasten in EINEM Ton (Start-Dorf: 17 von 17 Bauten).
+  const _sr=(B.p||{}).stil, gefuege=_sr==='alt'?'fachwerk':((_sr==='huette'||_sr==='stroh')&&_stilVon(B.p)===_sr)?'bohlenwand':null, kasten=t=>[t.c[0]-t.h[0],t.c[0]+t.h[0],t.c[1]-t.h[1],t.c[1]+t.h[1],t.c[2]-t.h[2],t.c[2]+t.h[2]], waende=[];
   const wandUnter=t=>{ const k=kasten(t); let best=null, bf=0;   // die Wand unter einem Giebel: die mit der größten gemeinsamen Grundfläche
     for(const w of waende){ const f=Math.max(0,Math.min(k[1],w[1])-Math.max(k[0],w[0]))*Math.max(0,Math.min(k[5],w[5])-Math.max(k[4],w[4])); if(f>bf){ bf=f; best=w; } }
     return best||k; };
-  const netz=(G, rolle, teil, rahmen)=>{ if(!G.pos.length) return;
+  const _nass=DECKUNG_GESETZ[deckungVon(B.p||{})].nass||0;   // die Haut des fernen Dachs steht im selben Gang Traufe → First wie die Reihen der nahen (DECKUNG_GESETZ.nass)
+  const netz=(G, rolle, teil, rahmen, nass)=>{ if(!G.pos.length) return;
     const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(G.pos,3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(G.nrm,3)); bg.setIndex(G.idx);
-    if(rahmen) bg.setAttribute('aWand',new THREE.Float32BufferAttribute(_wandLage(G, rahmen),3));
+    if(rahmen) bg.setAttribute('aWand',new THREE.Float32BufferAttribute(_wandLage(G, rahmen, gefuege),3));
+    if(nass){ let y0=Infinity, y1=-Infinity; for(let i=1;i<G.pos.length;i+=3){ if(G.pos[i]<y0)y0=G.pos[i]; if(G.pos[i]>y1)y1=G.pos[i]; } const c=new Float32Array(G.pos.length); for(let i=0;i<G.pos.length;i+=3){ const f=1+nass*(2*(y1>y0?(G.pos[i+1]-y0)/(y1-y0):0.5)-1); c[i]=c[i+1]=c[i+2]=f; } bg.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); }
     const mat=M[rolle]||M.putz, r=_roleByMat.get(mat)||'holz', n=G.pos.length/3; if(lauf[r]==null) lauf[r]=geoms[r]?geoms[r].vo:0;
     marken.push({rolle:r, teil:teil, von:lauf[r], n:n}); lauf[r]+=n;
     grp2.add(new THREE.Mesh(bg, mat)); };
@@ -4894,7 +5076,7 @@
       _teilGitter(_mitHaut(x), alle, H, false, n=>n[1]>0.02?2:0);
       _teilGitter(x.teil, alle, H, false, n=>n[1]>0.02?1:0);   // der Körper unter der Haut schließt den Raum zwischen Haut und Giebel (die Walm-Seiten)
       _teilGitter(x.teil, alle, Gi, false, n=>Math.abs(n[1])<=0.02&&Math.abs(amX?n[0]:n[2])>0.98?1:0);
-      netz(H, stoff(x,k), k); netz(Gi, wr, k, gefuege?wandUnter(x.teil):null); continue; }
+      netz(H, stoff(x,k), k, null, _nass); netz(Gi, wr, k, gefuege?wandUnter(x.teil):null); continue; }
     // DIE WAND TRÄGT IHREN RING (w25-lod-pop-3, lod.K5): die Wand des Hauptkörpers steht im Ständer-Ring der L0 (`ring`, 6 cm vor dem
     // Grundriss), nie 1,5 cm dahinter — die Hochhaus-L1 stand an jeder Ecke 7,5 cm innen (4,0 px am Haushalt 12 m).
     const t=x.haut&&x.haut.ring&&x.teil.art==='box'?Object.assign({},x.teil,{h:_hr3([x.teil.h[0]+x.haut.ring,x.teil.h[1],x.teil.h[2]+x.haut.ring])}):x.teil;
@@ -5056,13 +5238,27 @@
   const wrap=bauOrtWrap(B); wrap.add(grp); wrap.updateMatrixWorld(true);
   bakeLOD(grp, B.p.col, geoms, 0, true);
   return geoms; }
+    // DER INNENKÖRPER (INNENDÄMMER-GESETZ): der Raum hinter den Öffnungen einer Stufe ohne Innenleben ist GEDIMMTER RAUM, nicht
+    // Void-Schwarz — durch Laibungen und Geschoss-Schlitze las sich Schwarz, promoviert wurde es weiß (Michis Sprung). Je Grundriss ein
+    // Kasten 27,5 cm hinter der Wand im Ton des Raums × dem Raum-Licht seines Körpers (`raumLichtJe`: die Zahl, unter der die L0 im
+    // Dach-Pool steht). Leser: die Flächen-Stufe 1.
+    // prettier-ignore
+    function raumKoerper(B, raum, lichtJe, geoms){
+  const rf=_innenFaktor(B, raum), innen=new THREE.Group();
+  const fpx=(B.fp&&B.fp.length)?B.fp:[{x0:-((B.dims&&B.dims.W)||8)/2,x1:((B.dims&&B.dims.W)||8)/2,z0:-((B.dims&&B.dims.D)||8)/2,z1:((B.dims&&B.dims.D)||8)/2,eY:(B.dims&&B.dims.eaveY)||6}];
+  for(const f2 of fpx){ const lw=f2.x1-f2.x0-0.55, ld=f2.z1-f2.z0-0.55, lh=Math.max(2,(f2.eY||6)-0.25);
+    if(lw>0.7&&ld>0.7){ const lg=new THREE.BoxGeometry(lw,lh,ld), att=new Float32Array(24*3), D=raumLichtAm(lichtJe,(f2.x0+f2.x1)/2,(f2.z0+f2.z1)/2);
+      for(let i2=0;i2<72;i2+=3){ att[i2]=rf[0]*D; att[i2+1]=rf[1]*D; att[i2+2]=rf[2]*D; }
+      lg.setAttribute('color', new THREE.Float32BufferAttribute(att,3));
+      const li=new THREE.Mesh(lg, M.putz); li.position.set((f2.x0+f2.x1)/2, lh/2+0.05, (f2.z0+f2.z1)/2); innen.add(li); } }
+  const wrap=bauOrtWrap(B); wrap.add(innen); wrap.updateMatrixWorld(true); bakeLOD(innen, B.p.col, geoms, 0, true); }
     // prettier-ignore
     function fragFuer(B, stufe){                                                                 // GEBÄUDE-FRAGMENT-GESETZ: jedes Gebäude bakt seine Stufe EINMAL — der Chunk mischt nur noch.
   if(B.frag&&B.fragStufe===stufe) return B.frag;                                             // Ein Slot je Gebäude: Stufenwechsel verdrängt, Demotion trifft den warmen Cache
   if(stufe>=2||(stufe===1&&turmBau(B))) sollTon(B);                                           // DER WARM-PFAD (S8): jede Körper-Stufe baut auf ihrem gemessenen Soll (Wand-Ton, Sicht-Ton)
   const geoms={}; let marken=null;
   if(stufe===3){ huelleGeoms(koerperTeile(B), geoms, B.q); }                         // VOGEL = DIE STUFE 3 des Vertrags (nurWurf): die EINE Liste als EIN Gitter in EINEM Stoff
-  else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); fensterFern(B.fenster||fensterVon(stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F)), B, geoms); }   // ferner Turm: der Körper der Liste + seine Fenster, KEIN build
+  else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); const mb=(B.fenster&&B.masse&&B.raum)?null:stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F); fensterFern(mb?fensterVon(mb):B.fenster, B, geoms, mb); }   // ferner Turm: der Körper der Liste + seine Fenster, KEIN build
   else { const turm=(B.p.storeys||1)>=6;
     const wrap=bauOrtWrap(B);
     const st=stapelBau(stufe===1?Object.assign({},B.p,{flaechig:1}):B.p, stufe===1?LOD1S:LOD1F, (stufe===2)?DESTNUR:(turm?TURMNUR:L1NUR),   // Stufe 2 = DESTNUR (6.7x); Turm-Stufe 1 ohne Paneel-Masse; Stufe 1 = FLÄCHEN-STUFE (Gefach-Fläche + Ziegel-Band je Reihe)
@@ -5071,15 +5267,8 @@
     if(stufe===1&&!turm){                                                                      // FENSTER-SCHLAF-GESETZ: die Nacht hat Rhythmus — der Würfel je Fenster lebt im Bau (fensterSchlaeft), jede Stufe gleich
       if(B.innenTon===undefined){ const eY=(B.dims&&B.dims.eaveY)||6;                         // DER RAUM-TON einmalig aus der ECHTEN Fassade messen (AO-freies Fenster 2.6..eY) — VOR dem Innenkörper: der Ton der Fassade, nie der des Raums (K38: er maß den Körper mit, hollaendisch 0,295/0,076/0,042 → 0,353/0,159/0,121); den Ton der Wand von AUSSEN trägt der Stufen-Stoff je Teil (`sollTon`)
         B.innenTon=wandTonAus(geoms, AO_KNIE, Math.max(3.4,eY), wandVonInnen(st.H&&st.H.raum, B.p.col)); }   // dieselben Flächen von INNEN: der Raum hinter dem Glas (`_innenFaktor`)
-      const rf=_innenFaktor(B, st.H&&st.H.raum), innen=new THREE.Group();                     // INNENDÄMMER-GESETZ: der Innenkörper ist GEDIMMTER RAUM, nicht Void-Schwarz — durch Laibungen und Geschoss-Schlitze las sich Schwarz, promoviert wurde es weiß (Michis Sprung); jetzt verschatteter Raum, der Promotions-Wechsel flüstert
-      const fpx=(B.fp&&B.fp.length)?B.fp:[{x0:-((B.dims&&B.dims.W)||8)/2,x1:((B.dims&&B.dims.W)||8)/2,z0:-((B.dims&&B.dims.D)||8)/2,z1:((B.dims&&B.dims.D)||8)/2,eY:(B.dims&&B.dims.eaveY)||6}];
-      for(const f2 of fpx){ const lw=f2.x1-f2.x0-0.55, ld=f2.z1-f2.z0-0.55, lh=Math.max(2,(f2.eY||6)-0.25);
-        if(lw>0.7&&ld>0.7){ const lg=new THREE.BoxGeometry(lw,lh,ld), att=new Float32Array(24*3);
-          for(let i2=0;i2<72;i2+=3){ att[i2]=rf[0]; att[i2+1]=rf[1]; att[i2+2]=rf[2]; }       // der Raum × INNEN_DAEMMER (KALIBRIERT auf die GEMESSENE Voll-Interieur-Leuchtdichte, 176 vs 60 bei 0.34: der Stufen-Sprung an Fenstern fällt von 51.8k Pixeln auf ~0)
-          lg.setAttribute('color', new THREE.Float32BufferAttribute(att,3));
-          const li=new THREE.Mesh(lg, M.putz); li.position.set((f2.x0+f2.x1)/2, lh/2+0.05, (f2.z0+f2.z1)/2); innen.add(li); } }
-      wrap.add(innen); wrap.updateMatrixWorld(true); bakeLOD(innen, B.p.col, geoms, 0, true); }
-    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(fensterVon(st), B, geoms); }
+      raumKoerper(B, st.H&&st.H.raum, raumLichtJe(B,st), geoms); }
+    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(fensterVon(st), B, geoms, st); }
     st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); }); }
   if(marken) tonUebertrag(geoms, B, marken);                                                 // jede Körper-Stufe (die 2, die Turm-1): ihr Körper trägt je Teil den Stoff seines Solls
   B.frag=geoms; B.fragStufe=stufe; return B.frag; }
@@ -6743,6 +6932,8 @@
   if(DP.klima!=null){ const deck=b=>{ const d0=deckungVon(b), d=ortDeckung(DP.klima, b, staedtisch); b.deckung=d; b.pitchDeg=ortNeigung(DP.klima, b, b.pitchDeg, d0);
       const G=DECKUNG_GESETZ[d], F=G.farbe; if(d!==d0&&F) b.col=Object.assign({}, b.col||{}, G.rolle==="ziegel"?{ziegel:F[0], ziegel2:F[1]}:{[G.rolle]:F[0]}); };
     alle.forEach((b,ai)=>{ deck(b); for(const f of za[ai].fr) deck(f.v); }); }
+  // DER STOFF ALTERT AM BAU (haus-stoff-1, `stoffAlter`): nach der Deckung des Orts trägt jeder Bau und jede Fassung die Palette seines Alters im Jahr des Orts (T) — Holz im Wetter, der Teer des Rangs, das Deck-Alter des Reets
+  alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T); });
   // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
@@ -8810,7 +9001,9 @@
     // Raum-Oberfläche: Wände (Umfang × Höhe) + Boden und Decke je Geschoss; R ihr flächen-gewichteter Rückwurf aus den Farben
     // des Baus (`_colFor`: der Wand-Stoff hinter dem Glas, die Diele) — das dunkle Blockhaus wirft weniger zurück als der Putz.
     // Ein Körper ohne Öffnung trägt 0. Leser: `deckenZeile` → `__huelle.decken` → der Dach-Pool des Wirts (`_dachTakt`).
-    var RAUM_LICHT = { himmel: 0.5, kante: 0.35, raster: 65536 };
+    // `wand`: so weit hebt der Wirt den Ort eines Fragments längs seiner Normale, ehe er die Decke fragt (stamm `RAUM.kanteM` — die
+    // Außenseite der Wand liegt im Grundriss und sieht doch den Himmel); `sichtTon` rechnet dieselbe Regel, gate:haus-fern hält beide gleich.
+    var RAUM_LICHT = { himmel: 0.5, kante: 0.35, raster: 65536, wand: 0.3 };
     function _helle(c) {
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     }
@@ -17805,6 +17998,8 @@
         sockelImWasser: sockelImWasser,
         DECKUNG_GESETZ: DECKUNG_GESETZ, // die Regeldachneigung und der Stoff je Deckung (haus-dach); Leser: HAUS, DORF, gate:settlement Teil R
         deckungVon: deckungVon,
+        stoffAlter: stoffAlter,
+        STOFF_ALTER: STOFF_ALTER,
         ortDeckung: ortDeckung,
         grenzNeigung: grenzNeigung,
         DACH_KLIMA: DACH_KLIMA, // das Dach folgt dem Himmel des Orts (kultur-aus-klima; Leser: DORF, gate:settlement Teil R8)
