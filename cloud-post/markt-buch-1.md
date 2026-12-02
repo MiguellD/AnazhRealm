@@ -240,7 +240,15 @@ Kopf: Loop-Würfe 2 → 0, GRÜN 128 s. Die Linse, die ihn beim Namen nannte, is
 Main 9cc72f3e (heißer Tausch) eingemischt, WIP 3946ccd: markt-core trägt ?v=18.546.488 an index.html, worlds/fachwerk und
 worlds/markt; merge-tree 0. Kreatur am WIP 3946ccd: Teil 1/5 GRÜN 735 s · Teil 2/5 GRÜN 775 s (schreck ohne Loop-Wurf).
 
-**Offen:** Kreatur Teil 3…5/5 am WIP 3946ccd (läuft), danach vor-schub und check:statik · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+Teil 3/5 GRÜN 732 s · Teil 4/5 ROT 740 s: jagdkreis rudel 32/235 = 0,14 (Band [0,2, 0,4]) — byte-gleich am Lauf vor jedem
+Stamm-Schnitt dieser Bahn, Wölfe fasst der Diff nicht an; Gegenprobe Teil 4/5 an main 9cc72f3e eingereiht. check:statik GRÜN
+545 s, lint 0 Fehler, format:check grün.
+
+**Kopf 1 geschoben (Zuruf 06:04):** markt-buch-1 = cbabfd7af6a8b4b5b402f6204b960495fc70ad0f auf main
+9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (merge-tree 0, byte-gleich zum WIP 40bb2f6).
+
+**Offen:** Kreatur Teil 5/5 (läuft) · vor-schub (danach) · Teil 4/5 an main 9cc72f3e (danach) · Station an der GPU (Vor-Richter)
+· der Kunde vor dem Stand (leib-ruhe-1) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
