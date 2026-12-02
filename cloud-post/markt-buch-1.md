@@ -276,3 +276,20 @@ dem Stand (leib-ruhe-1) · Kiste der Stadt ohne Feld — karte2.mensch.wirtschaf
 
 Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
 · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~07:35 UTC+1 — ZWISCHENSTAND: Kopf 2 am Auge frei (Post 07:27), der Rest am rechten Stand gerechnet
+
+**Gemessen:** Kopf 2 85d0d36a ist am Auge frei, die Stempel-Kette läuft (Lauf 46822279650). Zum Rest „am rechten Stand
+(x 1750–1920) kein Händler im Bild“: hinter der Theke kann der Händler dieses Stands nirgends ganz ins Bild kommen. Die Mitte des
+Stands liegt bei 55,7°, sein Händler 0,93 m dahinter bei 60,3° (der Schritt nach hinten kostet 4,6°), der Bildrand bei 53,8°. Das
+ferne Ende der Theke liegt bei 48,7°; ein Händler dort hinten stünde bei 48,7° + 4,6° = 53,3°, die Mitte seines Leibs 0,5° vor dem
+Rand, halb abgeschnitten — und an der ECKE, die das Urteil 03:13 verwarf. Wo der Händler steht, ändert also nichts am Bild; nur die
+Kamera (`_ortPose("platz")` der Orts-Tafel, ≥ 10° nach rechts gedreht) zeigt ihn. Die Kamera gehört nicht dieser Bahn, darum
+verschiebe ich keinen Händler zur Kamera.
+
+**Offen:** der rechte Händler im Bild — an der Kamera der Orts-Tafel, nicht an dieser Bahn (Koordinator: wer trägt den Blick?) ·
+Station an der GPU (Vor-Richter) · der Kunde vor dem Stand (leib-ruhe-1) · handel#2 · energie#2.
+
+Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 (am Auge frei, Kette läuft) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
+`karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
