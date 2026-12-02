@@ -2754,7 +2754,9 @@ function updateTreeLOD() {
                 dz = p.z - cz,
                 dr = Math.sqrt(dx * dx + dz * dz);
             if (dr > fogD) continue; // FIX v30: komplett im Nebel -> kein Slot, in KEINER Stufe
-            if (occOn && dr > 30) {
+            // die Verdeckung zieht die Karte nur, wo ihr Texel-Gesetz sie trägt (landmarken-9 Kopf 24, siedlung-bauten): die Karten-Metrik
+            // jenseits des Eintritts n1
+            if (occOn && dr > 30 && dr * Math.min(1, Math.min(_lodU.uLodRefK.value, _lodU.uLodRef.value) / p.bh) > n1) {
                 // FIX v31: OCCLUSION-DEMOTION statt -Culling: Sichtlinie durchs Kronengitter marschieren; hinter >=~3.5 Kronendichten faellt der Baum auf seine KARTE zurueck (aOccl=1 -> voll sichtbar). Oeffnet sich eine Luecke, steht dort die korrekte Silhouette — Pop-in konstruktiv unmoeglich, 3D-Dreiecke trotzdem weg. Hysterese 3.6/2.8 gegen Flattern.
                 const ix = dx / dr,
                     iz = dz / dr;

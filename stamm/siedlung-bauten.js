@@ -509,7 +509,20 @@ class AnazhRealm_siedlung_bauten {
         const wahl = newLOD; // die Wahl am Abstand, vor der Verdeckung
         // Occlusion-Demotion: ein ferner 3D-Baum (LOD0/1) hinter dichter Kronen-Masse fällt auf LOD2.
         // `entry._occluded` trägt die Hysterese — transient, NICHT im Snapshot.
-        if (occlOn && newLOD < 2 && dist > AnazhRealm.OCCLUSION.occDist) {
+        // DIE VERDECKUNG ZIEHT DIE KARTE NUR, WO SIE SCHARF IST (landmarken-9 Kopf 24, die verschmierten Kronen): der Marsch misst die
+        // Kronen-Masse in der Ebene, nicht ihre Höhe — im tiefen Bestand (Kopf 23) galt jeder Baum jenseits occDist als verdeckt, die
+        // hohen Kronen über den vorderen standen sichtbar als Karte mit 2- bis 3-facher Vergrößerung (Falschfarbe 48bbc676, Radeon
+        // 890M: fast jede Krone magenta). Ein Baum fällt nur auf die Karte, wo ihr Texel-Gesetz sie trägt: die Karten-Metrik am
+        // Eintritt (`_lodPerceptionDistance(…, true)` > d1 − fade, phyto-core `karteBezug`) — näher bleibt er seine 3D-Stufe.
+        if (
+            occlOn &&
+            newLOD < 2 &&
+            dist > AnazhRealm.OCCLUSION.occDist &&
+            (!treeLike ||
+                !(visH > 0) ||
+                this._lodPerceptionDistance(dist, visH, true) >
+                    AnazhRealm.LOD_DISTANCES.thresh12 - AnazhRealm.LOD_DISTANCES.fade)
+        ) {
             const occ = this._occlusionOccludes(
                 pm.x,
                 pm.z,
