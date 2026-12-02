@@ -99,8 +99,7 @@ class AnazhRealm_studio_gestalt {
     _tickHuellenNach() {
         const S = this._huellenNach;
         if (!S || !S.size || !this.state._weltbildDa) return 0;
-        const bedarf = this._huellenBedarf();
-        if (!bedarf) return 0;
+        const bedarf = this._huellenBedarf() || []; // ohne Leib fragen nur die Werke (`_huellenAbstand`)
         const neu0 = this._baumGestaltMerk ? this._baumGestaltMerk.size : 0;
         const frist = this._bauFrist("huellen");
         let n = 0;
@@ -143,8 +142,13 @@ class AnazhRealm_studio_gestalt {
         return orte.length ? orte : null;
     }
     // der Abstand² eines Wartenden zum nächsten Leib des Bedarfs (ohne Ort: −1, er kommt zuerst)
+    // DIE TAT FRAGT DIE HÜLLE (landmarken-9 Kopf 25, voll 1/18 P1.5): ein Werk (`entry.werk` — was ein Wort setzte: der Spieler, die
+    // KI, `spawn_tree`) steht ganz, sobald es gesetzt ist, wie jedes Bauwerk der Tat (Welle 6.A2): seine Tat ist sein Leser, es
+    // kommt zuerst (−1). Bis hier wartete der Baum der KI 50 m vom Spieler auf einen Leib — seit der Bedarf am Leib blieb (Kopf 21)
+    // stand er nach 900 Takten ohne Stamm (der nächste Leib 72 m fort, 2 065 Wartende). Die Kosten gehen mit den Taten, nie mit
+    // dem Bestand: die Würfe des Felds warten weiter auf ihren Leib.
     _huellenAbstand(e, orte) {
-        if (!e.position) return -1;
+        if (!e.position || e.werk === true) return -1;
         let d = Infinity;
         for (const p of orte) d = Math.min(d, (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2);
         return d;
@@ -163,8 +167,7 @@ class AnazhRealm_studio_gestalt {
     _huellenOffen() {
         const S = this._huellenNach;
         if (!S || !S.size) return 0;
-        const orte = this._huellenBedarf();
-        if (!orte) return 0;
+        const orte = this._huellenBedarf() || []; // ohne Leib die Werke
         const r2 = AnazhRealm.HUELLE_BEDARF_M ** 2;
         let n = 0;
         for (const e of S) if (this._huellenAbstand(e, orte) <= r2) n++;

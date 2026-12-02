@@ -1939,7 +1939,7 @@ AnazhRealm.KARTE_GITTER = Object.freeze({ zellen: Object.freeze([2, 2]), px: Obj
 // Eiche 2,78 → 1,50 · Birke 3,43 → 1,58 · Karst 5,96 → 2,41 · Fichte 3,27 → 2,66 px; die Grenze des Texels (die Karte genau aus dem
 // Auge gebacken, 128 × 256) liegt bei der Weide bei 1,7 px. 0 Gänge: jede Ansicht an der Stelle des Quads (die Karte bis w27, die
 // Mutante der Strich-Wand in gate:foundry-impostor).
-AnazhRealm.KARTE_RELIEF = Object.freeze({ gaenge: 0, texel: 4, start: 0.48, halt: 0.48 });
+AnazhRealm.KARTE_RELIEF = Object.freeze({ gaenge: 3, texel: 4, start: 0.48, halt: 0.48 });
 
 // DAS JAHR DER KARTE (w21-laub-jahr-fern, `_karteJahr`): `stufen` Stufen je Jahr — die Karte backt ihr Laub in der Präsenz und
 // Tönung der Stufe und backt neu, wenn die Welt die Stufe wechselt (`_karteJahrTakt`): 32 Stufen tragen die Präsenz in
