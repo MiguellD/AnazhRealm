@@ -1,5 +1,9 @@
 # Briefkasten mp-folge-3
 
+## 2.12. 13:02 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46847694315. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 12:02 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46847694315. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
