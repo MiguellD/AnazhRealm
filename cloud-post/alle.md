@@ -1,3 +1,7 @@
+## 2.12. 20:51 — Zug: MAIN ROT: Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt ganz) seit 3d24ef56
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46941676350, Job 143699600284); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 2.12. 20:51 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit 3d24ef56
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46941676350, Job 143699600182); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
