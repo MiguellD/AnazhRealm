@@ -2684,108 +2684,6 @@ class AnazhRealm_stoff_material {
             .mul(1 / Math.PI);
     }
 
-    // DIE REIHE DER TÖNE JE LAGE (archiv#2, der Fels der Ferne): EINE Uniform-Reihe `tonReihe` (vec4: Unterkante s, Ton rgb) — Zeile 0
-    // das Grundgebirge (Unterkante −∞; ohne Folge der Lagen das Mittel der Palette `FELS_STOFF.mittel`), danach die Lagen der Folge von
-    // UNTEN (je Lage das Mittel `felsMittel` ihres Gesteins); `tonZahl` die Zahl der gültigen Zeilen. Die Länge trägt das Gesetz: so viele
-    // Lagen, wie die Geschichte Zeiten hat (schicht-core `schichtZeiten(0)`: 55 Zeiten → 54 Abschnitte), plus das Grundgebirge — eine
-    // längere Folge bricht laut. Ungenutzte Zeilen tragen die Unterkante +∞ (nie gewählt). Sie füllt sich, wenn die Geologie der Welt
-    // wechselt (gelaende-core `felsGeologie` ist je Erbgut EIN Objekt), im Takt der Uniform `tonZahl`; die Reihe lädt die geteilte
-    // Heimat (`_uniformHeimatTeilen`) einmal je Render — ein Wechsel der Zahl liest im ersten Bild höchstens die Töne des alten Bilds.
-    // Bis Kopf 8 (WIP 2ef946e2) lag hier eine Tafel als Textur: der 17. Sampler des Fern-Rings (WebGL2 trägt 16 — gate:webgl-probe W5,
-    // „fern-ring LINKT NICHT“). Daneben DIE REIHE DER RATEN `bankReihe` (vec4: Rate m der Lage in Spiel-m je Ma, gelaende-core `folge[k][2]`;
-    // das Grundgebirge und die ungenutzten Zeilen 0): der Fels bankt die Lage nach ihr (`felsLageO`, die Bank ist Zeit).
-    _gesteinTonFern(T) {
-        if (this._gesteinTon) return this._gesteinTon;
-        const GK = globalThis.__gelaendeCore;
-        const N = globalThis.__schichtCore.schichtZeiten(0).length;
-        const reihe = Array.from({ length: N }, () => new THREE.Vector4(AnazhRealm.GESTEIN_NIE_S, 0, 0, 0));
-        const raten = Array.from({ length: N }, () => new THREE.Vector4(0, 0, 0, 0));
-        const z = { G: null, n: 1 };
-        const fuellen = () => {
-            const G = GK.felsGeologie(this._gelaende());
-            if (G === z.G) return z.n;
-            const FS = AnazhRealm.FELS_STOFF;
-            const F = G.folge || [];
-            if (F.length + 1 > N)
-                throw new Error(
-                    `_gesteinTonFern: ${F.length} Lagen — die Reihe der Töne trägt ${N - 1} (schichtZeiten, archiv#2)`
-                );
-            z.G = G;
-            z.n = F.length + 1;
-            const ton = (f) => GK.felsMittel(GK.gesteinBasis(FS.basis, f));
-            const c0 = G.folge ? ton("grund") : FS.mittel;
-            reihe[0].set(-AnazhRealm.GESTEIN_NIE_S, c0[0], c0[1], c0[2]);
-            for (let j = 1; j < N; j++) {
-                const L = j <= F.length ? F[F.length - j] : null;
-                const c = L ? ton(L[1]) : [0, 0, 0];
-                reihe[j].set(L ? L[0] : AnazhRealm.GESTEIN_NIE_S, c[0], c[1], c[2]);
-                raten[j].set(L ? L[2] : 0, 0, 0, 0);
-            }
-            return z.n;
-        };
-        fuellen();
-        // die Reihe in BÄNDER zu je `GESTEIN_BAND` Zeilen: jedes Band eine eigene Uniform-Reihe (dieselben Vector4, `fuellen` schreibt
-        // sie an Ort und Stelle) — der Index wählt sein Band (`_gesteinZeile`)
-        const B = AnazhRealm.GESTEIN_BAND;
-        const baender = (zeilen, name) => {
-            const aus = {};
-            for (let a = 0; a < zeilen.length; a += B)
-                aus[name + a / B] = T.uniformArray(zeilen.slice(a, a + B), "vec4").setName(name + a / B);
-            return aus;
-        };
-        const U = this._uniformHeimatTeilen(Object.assign(baender(reihe, "gesteinTon"), baender(raten, "gesteinBank")));
-        const nB = Math.ceil(N / B);
-        this._gesteinTon = {
-            reihe: Array.from({ length: nB }, (_, i) => U["gesteinTon" + i]),
-            raten: Array.from({ length: nB }, (_, i) => U["gesteinBank" + i]),
-            N,
-            zahl: T.uniform(z.n, "int").onRenderUpdate(fuellen),
-        };
-        return this._gesteinTon;
-    }
-
-    // DIE ZEILE j (int-Knoten, 0 ≤ j < N) der gebänderten Reihe `baender`: jedes Band liest mit geklemmtem Index, das Band des Index
-    // gewinnt (`select` von hinten nach vorn).
-    _gesteinZeile(T, baender, j) {
-        const B = AnazhRealm.GESTEIN_BAND;
-        const lies = (i) => {
-            const n = baender[i].array.length;
-            return baender[i].element(T.int(T.clamp(T.float(j.sub(i * B)), 0, n - 1)));
-        };
-        let v = lies(baender.length - 1);
-        for (let i = baender.length - 2; i >= 0; i--) v = T.select(j.lessThan((i + 1) * B), lies(i), v);
-        return v;
-    }
-
-    // DIE LAGE DES PIXELS an der Bank-Fläche s (dieselbe Regel wie gelaende-core `folgeLage` und `gesteinAn`: die oberste Lage, deren
-    // Unterkante s nicht übersteigt) → { ton: vec3 (das Mittel ihres Gesteins), lage: [Unterkante, Oberkante, Rate m, k von oben] } —
-    // die Lage reist als Argument in die Fels-Funktion (`G.lage`). Die Reihe ist nach der Unterkante GEORDNET (Zeile 0 das Grundgebirge
-    // bei −∞, die Lagen von unten steigend, die ungenutzten bei +∞): die Zeile j ist die letzte, deren Unterkante ≤ s — eine Halbierung
-    // in ⌈log₂ N⌉ festen Schritten (55 Zeilen: 6), danach drei Lesungen (Oberkante, Rate, Ton). Bis hier lief eine Schleife über alle
-    // 55 Zeilen mit zwei Lesungen je Schritt (110 indizierte Lesungen der Uniform-Reihe im Fels-Pixel): gate:webgl-probe fiel an
-    // ef8bcd49 (GTX 1050) und 5b4af058 (GTX 1060, D3D11) mit dem Absturz der Seite, neun andere Bahnen am selben Gerät grün.
-    _gesteinLageAn(T, s) {
-        const R = this._gesteinTonFern(T);
-        const a = T.Fn(() => {
-            const sv = T.float(s).toVar();
-            const j = T.int(0).toVar();
-            const zeile = (reihe, k) => this._gesteinZeile(T, reihe, k);
-            for (let st = 1 << Math.floor(Math.log2(R.N - 1)); st >= 1; st >>= 1) {
-                const c = T.int(T.min(T.float(j.add(st)), R.N - 1)).toVar();
-                j.assign(T.select(sv.greaterThanEqual(zeile(R.reihe, c).x), c, j));
-            }
-            const ueber = T.int(T.min(T.float(j.add(1)), R.N - 1));
-            const oben = T.select(j.add(1).lessThan(R.zahl), zeile(R.reihe, ueber).x, T.float(1e9));
-            return T.vec4(zeile(R.reihe, j).x, oben, zeile(R.raten, j).x, T.float(j));
-        })();
-        const j = a.w;
-        return {
-            ton: this._gesteinZeile(T, R.reihe, T.int(j)).yzw,
-            // die Zeile j von unten ist die Lage k = zahl − 1 − j von oben (das Grundgebirge j = 0 trägt Rate 0: keine Lage)
-            lage: [a.x, a.y, a.z, T.float(R.zahl).sub(1).sub(j)],
-        };
-    }
-
     // DAS GITTER DER LICHT-KARTE (`LICHT_KARTE`): Halb-Float RGBA, n × 3n — die Bänder d0 (Zeilen 0…n−1), d1, c —, linear gefiltert,
     // am Rand geklemmt (die Rand-Zellen jedes Bands tragen 0).
     static _lichtKarteNeu(TSL) {
@@ -3629,33 +3527,15 @@ class AnazhRealm_stoff_material {
                 sn: _geoU((g) => g.sn),
                 amp: _geoU((g) => g.amp),
                 k: _geoU((g) => g.k),
-                // die Basis der Schichtfolge (archiv#3): darunter das Grundgebirge ohne Bank — die Welt legt sie ins Erbgut, sobald der
-                // Planet ihre Geschichte erzählt hat (`_schichtGrundFragen`); die Uniform folgt im nächsten Bild
-                grund: _geoU((g) => g.grund),
             };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
-            // DER TON DER FERNE JE GESTEIN (archiv#2): wo das Netz den Fels nicht trägt (der Fern-Ring), trägt der Fels das Mittel des
-            // Stoffs SEINER Lage — die Bank-Fläche s des Pixels (gelaende-core `felsBankFlaeche`, dasselbe Gesetz wie der Vertex) liest
-            // die Reihe der Töne (`_gesteinTonFern`: die letzte Lage von unten, deren Unterkante s nicht übersteigt — dasselbe wie
-            // `gesteinAn`); ohne Folge der Lagen trägt die Reihe das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
-            const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
-            const _lageT = this._gesteinLageAn(_T, _sFern);
-            const _tonFern = _lageT.ton;
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, grund, lu, lo, lm, lk]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, {
-                        te,
-                        cs,
-                        sn,
-                        amp,
-                        k,
-                        grund,
-                        lage: [lu, lo, lm, lk],
-                    });
-                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, y, z));
+                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
+                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
                     name: "felsFein",
@@ -3670,32 +3550,14 @@ class AnazhRealm_stoff_material {
                         { name: "sn", type: "float" },
                         { name: "amp", type: "float" },
                         { name: "k", type: "float" },
-                        { name: "grund", type: "float" },
-                        // die Lage der Folge (archiv#2, `_gesteinLageAn`): Unterkante, Oberkante, Rate, k von oben
-                        { name: "lu", type: "float" },
-                        { name: "lo", type: "float" },
-                        { name: "lm", type: "float" },
-                        { name: "lk", type: "float" },
                     ],
                 });
             const _feinV = AnazhRealm._zweigTSL(_T)(
-                _felsFn(
-                    wp.x,
-                    wp.y,
-                    wp.z,
-                    _welle,
-                    _geo.te,
-                    _geo.cs,
-                    _geo.sn,
-                    _geo.amp,
-                    _geo.k,
-                    _geo.grund,
-                    ..._lageT.lage
-                ),
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
             );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
-            const _felsGrund = felsImVertex ? albedo : _tonFern;
+            const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
@@ -3705,7 +3567,9 @@ class AnazhRealm_stoff_material {
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
             // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
             // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)
-            const _grund = felsImVertex ? albedo : _T.mix(albedo, _tonFern, _screeW.mul(_gRock));
+            const _grund = felsImVertex
+                ? albedo
+                : _T.mix(albedo, _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]), _screeW.mul(_gRock));
             let _out = _grund.mul(_T.mix(_T.float(1), _kornFern, _kornW));
             _out = _T.mix(_out, _rockCol, _rockW.mul(_gRock));
             // Moos + Ton/Korn/Kavität aus dem EINEN Substanz-Kern (wie Werke + Rinde); die Geologie-Basis
@@ -4404,18 +4268,6 @@ class AnazhRealm_stoff_material {
 _stammZonen(AnazhRealm, [AnazhRealm_stoff_material]);
 
 // ===== ATLAS · Stoff/material — Außen-Konstanten =====
-// DIE UNTERKANTE „NIE" der Reihe der Töne (`_gesteinTonFern`, archiv#2): die ungenutzten Zeilen tragen +NIE (keine Bank-Fläche
-// erreicht sie), das Grundgebirge −NIE (jede) — eine Zahl weit über jeder Bank-Fläche der Welt, im Bereich von f32.
-AnazhRealm.GESTEIN_NIE_S = 1e30;
-// DAS BAND DER REIHE (`_gesteinTonFern`, `_gesteinZeile`): je Uniform-Reihe höchstens so viele Zeilen. ANGLE (der WebGL2-Rückfall auf
-// D3D11, ESSL 300) übersetzt einen std140-Block, dessen EINZIGES Glied eine Reihe ab 50 Gliedern ist und der nur über den Index
-// gelesen wird — fest ODER aus Daten —, in einen StructuredBuffer auf einem SRV-Register t# (dieselbe Zählung wie die Sampler;
-// angle src/compiler/translator/tree_ops/hlsl/RecordUniformBlocksWithLargeArrayMember.cpp `kMinArraySizeUseStructuredBuffer = 50u`).
-// Im Fels-Programm (16 Sampler) stürzte damit der GPU-Prozess: 0xc000001d, „WebGL Device Lost“ — 11fa2a5b (Halbierung) und fd50e02d
-// (nur der Ton) an der GTX 1050, 9e112529 (feste Indizes) an der Radeon 890M; ohne die Reihe grün (46058ff3 GTX 1050, e8b49bda
-// Radeon). 32 < 50: jedes Band bleibt ein cbuffer.
-AnazhRealm.GESTEIN_BAND = 32;
-
 // DER LICHT-POOL (K11, `_leuchtTakt`, `_leuchtStoff`): `plaetze` Punktlicht-Plätze ab dem Boot (eine feste Zahl geteilter
 // Uniforms — ein Wechsel der Quellen baut kein Programm) an den Leuchtquellen im `umkreisM` um das Auge, deren Reichweite ihm
 // am nächsten kommt (das Licht des Auges, ein Feuer 9 m, eine Laterne 12 m, ein Tor 14 m), neu gewählt je `wahlS` Sekunden

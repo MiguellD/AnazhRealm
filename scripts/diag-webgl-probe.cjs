@@ -16,11 +16,6 @@
 //   W6 (Karten W3 + S5, ?holz=voll mit Schatten): jeder Stoff trägt je Stufe ≤ min(16, Gerät) Sampler-EINHEITEN, wie
 //      GL sie zählt (aktive Sampler × Feldgröße, nie Textur-Objekte), gezählt im GLSL OHNE Link (swiftshader linkt je Programm
 //      20–48 s); Selbsttests: ein Stoff mit 17 Karten fällt beim Namen, ein linkender Zensus ist ROT (r184-Drift)
-//   W7 (im selben Zensus): kein Stoff trägt einen Uniform-Block, dessen EINZIGES Glied eine Reihe ab 50 Gliedern ist — ANGLE
-//      (WebGL2 auf D3D11, ESSL 300) übersetzt ihn in einen StructuredBuffer auf einem SRV-Register neben den Samplern
-//      (angle tree_ops/hlsl/RecordUniformBlocksWithLargeArrayMember.cpp `kMinArraySizeUseStructuredBuffer = 50u`); im
-//      Fels-Programm (16 Sampler) stürzte damit der GPU-Prozess (0xc000001d, gelaende-kern-1 11fa2a5b/fd50e02d GTX 1050,
-//      9e112529 Radeon) — swiftshader merkt es nie. Selbsttest: ein Stoff mit einer Reihe von 50 vec4 fällt beim Namen.
 //   node scripts/diag-webgl-probe.cjs
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -118,8 +113,6 @@ hauptLauf(async () => {
             const gl = be.gl;
             o.grenze = [0, gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS, gl.MAX_TEXTURE_IMAGE_UNITS].map((p) => Math.min(16, p ? gl.getParameter(p) : 0)); // prettier-ignore
             const aktiv = (q) => [...String(q).matchAll(/^\s*uniform\s+(?:\w+\s+)?[iu]?sampler\w*\s+(\w+)\s*(?:\[(\d+)\])?/gm)].filter((d) => String(q).split(new RegExp(`\\b${d[1]}\\b`)).length > 2); // prettier-ignore
-            // W7: die Blöcke mit EINER Reihe ab 50 Gliedern (`uniform Name { typ glied[n]; };`)
-            const gross = (q) => [...String(q).matchAll(/^\s*(?:layout\s*\([^)]*\)\s*)?uniform\s+(\w+)\s*\{\s*\w+\s+\w+\s*\[\s*(\d+)\s*\]\s*;\s*\}/gm)].filter((d) => Number(d[2]) >= 50).map((d) => `${d[1]}[${d[2]}]`); // prettier-ignore
             const P = rend._pipelines, link = P.getForRender.bind(P), weltNeu = r._erstZeichnungStand().neu, ohneLink = []; // prettier-ignore
             const zensus = async (wurzel, m = new Map(), verborgen = []) => {
                 wurzel.traverse((ob) => ob.visible || verborgen.push(ob));
@@ -130,10 +123,9 @@ hauptLauf(async () => {
                 wurzel.traverse((ob) => (ob.__renderObjekte || []).forEach((ro) => {
                     const karten = Object.fromEntries(ro.getBindings().flatMap((g) => g.bindings.filter((x) => x.isSampledTexture).map((x) => [x.name, x.texture?.name || x.name]))); // prettier-ignore
                     for (const [s, q] of [[1, ro.getNodeBuilderState().vertexShader], [2, ro.getNodeBuilderState().fragmentShader]]) {
-                        const hier = aktiv(q), n = hier.reduce((a, d) => a + Number(d[2] || 1), 0), g = gross(q); // prettier-ignore
+                        const hier = aktiv(q), n = hier.reduce((a, d) => a + Number(d[2] || 1), 0); // prettier-ignore
                         const k = `${ro.material.name || ro.material.type + "#" + ro.material.id} ${s === 1 ? "vertex" : "fragment"}`; // prettier-ignore
-                        if (!(m.has(k) && m.get(k)[1] >= n)) m.set(k, [k, n, s, `${ob.name || ob.userData.inventar || ob.type}: ${hier.map((d) => karten[d[1]] || d[1]).join(", ")}`, (m.get(k) || [])[4] || []]); // prettier-ignore
-                        for (const b of g) if (!m.get(k)[4].includes(b)) m.get(k)[4].push(b);
+                        if (!(m.has(k) && m.get(k)[1] >= n)) m.set(k, [k, n, s, `${ob.name || ob.userData.inventar || ob.type}: ${hier.map((d) => karten[d[1]] || d[1]).join(", ")}`]); // prettier-ignore
                     }
                 })); // prettier-ignore
                 return [...m.values()].sort((a, c) => c[1] - a[1]);
@@ -143,10 +135,6 @@ hauptLauf(async () => {
             const T = THREE, sm = new T.MeshBasicNodeMaterial({ name: "selbsttest:17-karten" });
             sm.colorNode = Array.from({ length: 17 }, () => T.TSL.texture(new T.DataTexture(new Uint8Array(4), 1, 1)).rgb).reduce((a, c) => a.add(c)); // prettier-ignore
             o.selbst = await zensus(new T.Scene().add(Object.assign(new T.Mesh(new T.PlaneGeometry(), sm), { frustumCulled: false }))); // prettier-ignore
-            // W7-Selbsttest: ein Stoff mit EINER Uniform-Reihe von 50 vec4, mit dem Index aus Daten gelesen
-            const rm = new T.MeshBasicNodeMaterial({ name: "selbsttest:reihe-50" }), R50 = T.TSL.uniformArray(Array.from({ length: 50 }, () => new T.Vector4()), "vec4"); // prettier-ignore
-            rm.colorNode = R50.element(T.TSL.int(T.TSL.uv().x.mul(49))).rgb;
-            o.selbst7 = await zensus(new T.Scene().add(Object.assign(new T.Mesh(new T.PlaneGeometry(), rm), { frustumCulled: false }))); // prettier-ignore
             o.ohneLink = ohneLink.length;
             o.linktNicht = window.__linktNicht || ["W5: der Link-Hörer fehlt (kein WebGL-Backend beim Start)"];
         } catch (e) {
@@ -197,11 +185,6 @@ hauptLauf(async () => {
     const selbst = w6(out.selbst || []); // dasselbe Urteil am eigenen Täter: genau er, beim Namen, mit 17
     if (!(z.length > 4 && selbst.length === 1 && selbst[0].startsWith("W6: selbsttest:17-karten fragment trägt 17 "))) errs.push(`W6-Selbsttest: der Stoff mit 17 Karten fällt nicht beim Namen (${selbst.join(" · ") || "kein Urteil"}; ${z.length} Stoffe) — die Linse ist blind`); // prettier-ignore
     else console.log(`  W6-Selbsttest GEFANGEN am Täter: ${selbst[0]}`);
-    const w7 = (liste) => liste.filter((e) => e[4] && e[4].length).map(([k, , , wo, g]) => `W7: ${k} trägt ${g.join(", ")} — ab 50 Gliedern übersetzt ANGLE (D3D11) den Block in einen StructuredBuffer neben den Samplern (stürzte den GPU-Prozess) — ${wo}`); // prettier-ignore
-    errs.push(...w7(z));
-    const selbst7 = w7(out.selbst7 || []);
-    if (!(selbst7.length === 1 && selbst7[0].startsWith("W7: selbsttest:reihe-50 fragment trägt ") && /\[50\]/.test(selbst7[0]))) errs.push(`W7-Selbsttest: der Stoff mit einer Reihe von 50 Gliedern fällt nicht beim Namen (${selbst7.join(" · ") || "kein Urteil"}) — die Linse ist blind`); // prettier-ignore
-    else console.log(`  W7-Selbsttest GEFANGEN am Täter: ${selbst7[0].slice(0, 120)}`);
     if (!(out.ohneLink > 0)) errs.push("W6: der Zensus linkt (compileAsync fragt seine Pipeline anders als mit eigener Versprechen-Liste — r184-Drift)"); // prettier-ignore
 
     require("./lib/welt-boot.cjs").wandEnde(errs, "die Kein-WebGPU-Geschichte ist BEWIESEN: der erzwungene WebGL2-Rückfall bootet eine LEBENDE, sichtbare Welt; die WGSL-Konsumenten + Bundles ruhen hinter der EINEN Backend-Wand, der Rückfall ist LAUT benannt, der Fern-Ring trägt auf CPU.");

@@ -2848,8 +2848,6 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         // Saat auf ihrem Planeten — die Frage fällt mit, die neue Welt fragt neu (der Merker je Samen am Wirt antwortet sofort)
         "_sonnenAnker",
         "_sonnenAnkerFrage",
-        // die Frage nach der Basis der Schichtfolge gehört der Welt (`_schichtGrundFragen`): die neue Welt fragt ihre eigene Geschichte
-        "_schichtGrundFrage",
     ]),
 });
 // must-preserve (taille-spec §2): Größen-Wand für unbekannte Felder (ein Riesen-Feld ist ein

@@ -1087,16 +1087,8 @@ async function lebenBuehnen() {
             // (`_kreaturDurstig` → `_hydroDistAt`) in der Hydro-Kachel am Tier — fehlt sie, antwortet der Kern aus der Heimat „kein
             // Fluss“, und die Suche ruht. Der Tag rechnet ohne Pause (keine Kachel kommt in ihm an), also steht jede Kachel über dem
             // Streifgebiet seiner Tiere vor dem ersten Takt. Bis werk-am-ort-2 stand nur, was die Probe davor bestellt hatte: allein
-            // trank kein Wolf (je Art 12,25,2,0, main 948f68ee), hinter herde 1–2 je Wolf — der Teil der Linse entschied den Durst.
-            // Das Streifgebiet reicht so weit, wie das Revier liest (`REVIER_WAHRHEIT.legen` Leinen um den Geburtsort): bis gelaende-kern-1
-            // Kopf 7 stand die Leine, und der Anker legte sich über Kacheln, die der Tag nie bekam (der Kern las dort „kein Fluss“)
-            const weit = Math.max(
-                ...tiere.map(
-                    (t) =>
-                        Math.hypot(t.x - U.x, t.z - U.z) +
-                        A.REVIER_WAHRHEIT.legen * r._creatureMoveCharacter(t.c).leashM
-                )
-            );
+            // trank kein Wolf (je Art 12,25,2,0, main 948f68ee), hinter herde 1–2 je Wolf — der Teil der Linse entschied den Durst
+            const weit = Math.max(...tiere.map((t) => Math.hypot(t.x - U.x, t.z - U.z) + r._creatureMoveCharacter(t.c).leashM));
             for (const weiter = window.__deckel("tagesbudget: die Hydro-Kacheln über dem Streifgebiet", 600, false); weiter(); ) {
                 if (!r._ensureHydroTilesAround(U.x, U.z, weit)) break;
                 await sleep(50);

@@ -18,12 +18,6 @@
 (function (root) {
     "use strict";
 
-    // DAS BUCH, DAS DIE HÖHE LIEST (krater-core.js, `hoeheGrund`): im Browser und im Faden lädt es der Wirt davor (index.html,
-    // `FADEN_QUELLE.kerne`, das Manifest); in Node zieht der Kern es selbst — EIN Ort statt jeder Zeile, die ihn verlangt (die
-    // Sandkästen der Linsen laden es über welt-boot `KERN_LIEST`). Ohne es bricht die Höhe beim Namen (`kraterLage`).
-    /* global module, require -- in Node der Lader des Moduls; im Browser und im Faden fragt `typeof`, und er fehlt */
-    if (!root.__kraterCore && typeof module === "object" && typeof require === "function") require("./krater-core.js");
-
     const VERSION = 1;
 
     // Der Schlüssel der Hydro-Kachel an (x, z): Regionen der Kante `regionSize` um den Ursprung. Leser: die Hydro-
@@ -2935,26 +2929,6 @@
             }
         return out;
     }
-    // DIE MÜNDUNGEN DER HÖHLEN im Raster (x0 + i·step, z0 + j·step), n × n: die Indizes, deren Spalte den eingebrochenen Eingang
-    // trägt (hoehlen-core `netzSpalte`: Radius < 0, die Kluft offen zum Himmel) — das Karstfenster ist von Natur eine geschlossene
-    // Senke, sein Wasser geht in den Berg (Ford & Williams 2007, Kap. 9: die Doline ist die Leitform des Karsts), benannt wie der See
-    // des Netzes (`benannteSeen`). Leser: die Linse des gebauten Bodens (gate:gelaende-realismus `--gebaut`) — ohne den Namen zählte
-    // sie die Mündungen als Senken (Senken > 1 m 0 → 1,58 je km² an der Heimat, „der Hydrosphären-Kanal fräst den Boden“).
-    function hoehlenMuender(L, x0, z0, step, n) {
-        const out = [];
-        const sp = {};
-        for (let j = 0; j < n; j++)
-            for (let i = 0; i < n; i++) {
-                const netz = dichteSpalte(L, x0 + i * step, z0 + j * step, sp).netz;
-                if (!netz) continue;
-                for (let q = 1; q < netz.length; q += 3)
-                    if (netz[q] < 0) {
-                        out.push(i + j * n);
-                        break;
-                    }
-            }
-        return out;
-    }
     // DER WEG DES WASSERS EINES ORTS (Karte 2 mensch.kultur.sprache#4, das Dialekt-Kontinuum): der Knoten der Ebene 0, dem (x, z)
     // am nächsten liegt (die Zellen 3 × 3 um den Ort), als Glied der Kette seiner Unterlieger bis zur Senke — dasselbe Netz, das
     // die Täler schneidet (`knotenFluss`: jeder Knoten fließt zu seinem tiefsten Nachbarn). Zwei Orte, deren Wasser sich erst
@@ -4108,51 +4082,9 @@
         }
         return h;
     }
-    // DIE HÖHE UNTER DEM ERDBAU (K66): die Terme des Erbguts und die Einschläge darauf — `hoehe` legt den Erdbau als letzten Term
-    // darauf. Leser: `hoehe`, die Wand des Erdbaus (`erdbauWand`: was der Erdbau bewegt), die Ausgänge des Höhlen-Netzes.
-    // DER EINSCHLAG (das Buch der Krater, krater-core.js `__kraterCore`; karte2.planet.geologie.einschlag#1): je Größenklasse EINE
-    // Zelle der Saat — der Napf räumt die Fläche aus, der Auswurf legt sich bis 3 R darüber (Pike 1977, Melosh 1989). Der Hang
-    // des Kraters geht nach seinem Gewicht in `aus.hang`, der Schutt der Treppe weicht ihm. Ohne das Buch bricht die Höhe beim Namen.
-    const KRATER_AUS = { tan: 0, w: 0 };
+    // DIE HÖHE UNTER DEM ERDBAU (K66): die Terme des Erbguts allein — `hoehe` legt den Erdbau als letzten Term darauf. Leser:
+    // `hoehe`, die Wand des Erdbaus (`erdbauWand`: was der Erdbau bewegt).
     function hoeheGrund(L, x, z, mitDetail, aus, fuss) {
-        let h = hoeheTerme(L, x, z, mitDetail, aus, fuss);
-        const M = kraterLage(L);
-        // die leere Fläche des Buchs (`F.leer`, kein Krater in keiner Klasse) ohne Ruf — die meisten Spalten
-        const E = M.F.leer;
-        const stufe = fuss > 0 ? M.KC.kraterStufe(fuss) : -1;
-        if (stufe < 0 && x >= E.xa && x < E.xb && z >= E.za && z < E.zb) return h;
-        h = M.KC.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, stufe);
-        if (aus && KRATER_AUS.w > 0) {
-            const w = KRATER_AUS.w;
-            aus.hang = (1 - w) * aus.hang + w * KRATER_AUS.tan;
-            aus.schutt *= 1 - w;
-        }
-        return h;
-    }
-    // DAS FELD DER EINSCHLÄGE DER LAGE L: die Saat-Zahl, die Bezugsfläche (die Terme ohne Einschlag, mit Detail — ein Bezug je
-    // Krater, gleich für jeden Frager) und das Gedächtnis der Bezüge (je Lage, gleich in Main und Faden)
-    // Das Buch liest die Lage EINMAL beim Bau ihres Feldes (`M.KC`), nie je Spalte über den globalen Namen: im Sandkasten einer Linse
-    // (vm) kostete der Griff über `globalThis` je Spalte 9 µs (gate:gelaende-realismus: Spalte 24 → 114 noise2D, Budget 52,9).
-    const _kraterLage = new WeakMap();
-    let _kraterL = null;
-    let _kraterM = null;
-    function kraterLage(L) {
-        let M = L === _kraterL ? _kraterM : _kraterLage.get(L);
-        // der Bezug hängt an allem, was die Terme lesen (wie `netzFuer`): Saat, Rauschen, Erbgut, Basis, Wasser
-        if (!M || M.seed !== L.seed || M.noise !== L.noise || M.erbgut !== L.erbgut || M.bh !== L.baseHeight || M.wh !== L.waterLevel) {
-            const KC = globalThis.__kraterCore;
-            if (!KC) throw new Error("gelaende-core: das Buch der Krater (krater-core.js, __kraterCore) ist nicht geladen — die Höhe trägt keinen Einschlag");
-            M = { seed: L.seed, noise: L.noise, erbgut: L.erbgut, bh: L.baseHeight, wh: L.waterLevel, KC, F: KC.kraterFeld(L.seed) };
-            M.memo = new Map();
-            M.grund = (gx, gz, fuss) => hoeheTerme(L, gx, gz, true, undefined, fuss);
-            _kraterLage.set(L, M);
-        }
-        _kraterL = L;
-        _kraterM = M;
-        return M;
-    }
-    // DIE TERME DES ERBGUTS allein (der Grund vor dem Einschlag): der erste Term setzt den Startwert, jeder weitere legt sich darauf
-    function hoeheTerme(L, x, z, mitDetail, aus, fuss) {
         const T = L.erbgut.terme;
         const t0 = T[0];
         if (aus) aus.hang = aus.schutt = 0;
@@ -4176,8 +4108,7 @@
     // Generation (vor K16: keine) zieht beim Laden um — jeder Bau und der Spieler stehen auf dem Boden dieses Gesetzes in ihrer
     // Höhe über Grund (Stamm `_bodenUmzug`). Jeder Schnitt, der den Boden bewegt, zählt sie hoch.
     // 2: der Mäander (die Aue fällt zur Bahn, die Zuflüsse münden auf ihr).
-    // 3: der Einschlag (das Buch der Krater: Napf, Rand und Auswurf liegen im Grund, `hoeheGrund`).
-    const BODEN_GENERATION = 3;
+    const BODEN_GENERATION = 2;
     const MUND_TAN_VON = Math.tan((HOEHLEN_MUND.von * Math.PI) / 180);
     const MUND_TAN_BIS = Math.tan((HOEHLEN_MUND.bis * Math.PI) / 180);
     function hoehlenMund(hang) {
@@ -4677,11 +4608,6 @@
         paketKontrast: 0.2,
         bank: 0.9, // Mächtigkeit einer Bank (m) bei Paket-Dicke 1
         paketDicke: [0.35, 2.2], // je Paket die Bank-Mächtigkeit × (log-gleich zwischen beiden): dünnbankig … massig
-        // DIE BANK IST ZEIT (archiv#2, Bank-Dicke je Gesteinsart): wo die Welt ihre Schichtfolge trägt, ist die Mächtigkeit einer Bank
-        // die Rate ihrer Fazies × die Dauer ihrer Sequenz × die Stauchung (`folge[k][2]`, schicht-core `schichtFolgeS`) — die Dauer je
-        // Paket log-gleich im Band einer Sequenz 4. bis 5. Ordnung (Vail et al. 1991: 0,01–3 Ma; schicht-core `BANK_SEQUENZ` prüft,
-        // dass dieses Band in jenem liegt): der Tonstein der Tiefsee (4 m/Ma) ist dünnbankig, der Sandstein der Küste (60 m/Ma) massig
-        bankMa: [0.1, 1.2],
         bankStreu: 0.85, // die Grenze einer Bank wandert um ± bankStreu/2 Bänke (gleich verteilt)
         bankKontrast: 0.22, // Helligkeit je Bank ±
         akzentAnteil: 0.25, // Anteil der hellen (sandigen) Bänke
@@ -4730,9 +4656,8 @@
         // dunkel) — sein Mittel `schuttMittel()` < 1: das Geröll wirft Schatten in sich, nah wie fern (`schuttKornO`). Die
         // Streuung des Gesetzes in 2-m-Fenstern trägt die Geröll-Referenz (real-bergsee.jpg, Geröll vorn σ/Mittel 0,773): K17-2
         // NB1 0,573 → 0,769, sein Mittel 0,631 → 0,514 (Wand : Schutt der Referenz 0,72, das Kliff-Bild trug 0,54 und σ/Mittel
-        // 0,375 < 0,43 — kontrast 0,8 → 0,9, kuppe 0,7 → 0,9, tiefe 0,8 → 0,95, offen 0,25 → 0,45). Seit gelaende-kern-1 Kopf 8
-        // liegt der Stein im Raum (`schuttKornO`, `SCHUTT_RAUM`): kontrast 1,0, kuppe 0,72, offen 0,6 halten Mittel und Streuung.
-        geroell: Object.freeze({ korn: 0.7, groesse: [0.45, 1.45], kontrast: 1.0, kuppe: 0.72, spalt: 0.06, tiefe: 0.95, offen: 0.6, welle: 0.18 }),
+        // 0,375 < 0,43 — kontrast 0,8 → 0,9, kuppe 0,7 → 0,9, tiefe 0,8 → 0,95, offen 0,25 → 0,45).
+        geroell: Object.freeze({ korn: 0.7, groesse: [0.45, 1.45], kontrast: 0.9, kuppe: 0.9, spalt: 0.06, tiefe: 0.95, offen: 0.45, welle: 0.18 }),
     });
     const FELS_SAAT = saatHash("fels-stoff");
     const TAU = 2 * Math.PI;
@@ -4746,96 +4671,17 @@
     // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
     const FALTUNG = Object.freeze({ grad: 60, lambda: 400 });
-    // DAS GRUNDGEBIRGE (karte2.planet.zeit.archiv#3: „Lagen = Ablagerungs-Episoden der bereisten Geschichte“): unter der Basis der
-    // Schichtfolge liegt kristallines Gestein (Gneis, Granit), das keine Ablagerung trägt — eine Bank dort wäre eine Lage ohne
-    // Episode (gemessen am Heimat-Anker: die Grabung 3 m an der Heimat-Stufe liegt 659 m unter dem Kopf der Schichtfolge, im
-    // Grundgebirge von 2 616 Ma, und der Fels zeichnete dort 3 Bänke). `grund` ist die Bank-Fläche s der Diskordanz: der Kopf der
-    // Schichtfolge der Welt (schicht-core `datumY`) minus ihre Mächtigkeit (`grund.obenM`) — die Welt legt sie in ihr Erbgut
-    // (`erbgut.schicht.grundS`, stamm `_schichtGrundSetzen`), sobald der Planet ihre Geschichte erzählt hat; die Schichtfolge zieht
-    // sie aus 55 Zeiten am Anker (planet-ort am Faden). Ohne erzählte Geschichte kennt die Lage keine Basis (`FELS_OHNE_GRUND`):
-    // die Fels-Gestalten der Foundry und das Gelände-Studio, die keine Welt haben. Leser: `felsLageO` (Vertex `felsStoff` und der
-    // Fein-Term des Shaders, dieselbe Uniform je Bild), schicht-core `schichtfolgeBei` (dieselbe Fläche).
-    const FELS_OHNE_GRUND = -1e9;
-    const FELS_GRUND_PAKET = -7919; // das Paket des Grundgebirges: EIN Körper, seine Ziehungen (Helligkeit, Klüfte) gelten überall gleich
-    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0, grund: FELS_OHNE_GRUND, folge: null });
-    // DIE GESTEINSART JE LAGE (karte2.planet.zeit.archiv#2: „Gesteinsart je Lage“): jede Lage der Schichtfolge trägt das Gestein ihres
-    // Ablagerungsmilieus (schicht-core `SCHICHT_FAZIES`: Meer fern der Küste → Kalkstein, Küste → Sandstein, Tiefsee → Tonstein, Salzpfanne
-    // → Evaporit, Düne → Dünensandstein, Sumpf → Kohle), darunter das Grundgebirge. Die Farbe je Gestein ist die Munsell-Notation der
-    // Formation, die am Colorado-Plateau dieses Milieu trägt (Grand Canyon, McKee 1969/1982; Beus & Morales 2003): Kaibab-Kalk 10YR 8/2,
-    // Tapeats-Sandstein 5YR 5/4, Bright-Angel-Schiefer 5GY 6/1, Gips der Moenkopi-Formation N 9, Coconino-Dünensandstein 10YR 7/4, Kohle N 2,
-    // Vishnu-Schiefer des Grundgebirges 5YR 3/1 (sRGB nach der Renotation, Newhall 1943). Die Töne fallen mit EINEM Faktor ins Natur-Band
-    // des Felsens (der hellste Kalk auf `FELS.grundMax`): die Leuchtdichten zueinander bleiben die der Formationen — der Kalk hell über
-    // dem dunklen Schiefer, wie das Kliff des Kaibab über dem Grundgebirge der Inneren Schlucht. Die Welt legt die Folge der Lagen in
-    // ihr Erbgut (`erbgut.schicht.folge`: je Lage von oben ihre Unterkante als Bank-Fläche s und ihre Fazies, schicht-core
-    // `schichtFolgeS`); ohne erzählte Geschichte (die Foundry, das Studio) trägt der Fels den Grundton der Palette.
-    const GESTEIN = Object.freeze({
-        karbonat: Object.freeze({ munsell: "10YR 8/2", srgb: 0xd2c7b3 }),
-        klastisch: Object.freeze({ munsell: "5YR 5/4", srgb: 0x947159 }),
-        tiefsee: Object.freeze({ munsell: "5GY 6/1", srgb: 0x93978a }),
-        evaporit: Object.freeze({ munsell: "N 9", srgb: 0xe8e8e8 }),
-        aeolisch: Object.freeze({ munsell: "10YR 7/4", srgb: 0xc4a67c }),
-        kohle: Object.freeze({ munsell: "N 2", srgb: 0x323232 }),
-        grund: Object.freeze({ munsell: "5YR 3/1", srgb: 0x4d4440 }),
-    });
-    const _gesteinLin = (() => {
-        const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-        const roh = {};
-        for (const k of Object.keys(GESTEIN)) {
-            const h = GESTEIN[k].srgb;
-            roh[k] = [lin(((h >> 16) & 255) / 255), lin(((h >> 8) & 255) / 255), lin((h & 255) / 255)];
-        }
-        const Yk = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        const f = FELS.grundMax / Yk(roh.karbonat); // der Kalk (das Kliff des Kaibab) trägt den hellsten Grundton des Felsens
-        const aus = {};
-        for (const k of Object.keys(roh)) aus[k] = Object.freeze(roh[k].map((v) => v * f));
-        return Object.freeze(aus);
-    })();
-    // die Lage an der Bank-Fläche s: die Fazies der Folge (von oben: die erste, deren Unterkante s nicht übersteigt — die oberste trägt
-    // auch das Abgetragene darüber), unter der letzten das Grundgebirge; ohne Folge null (die Palette)
-    function gesteinAn(G, s) {
-        const F = G.folge;
-        if (!F) return null;
-        for (let k = 0; k < F.length; k++) if (s >= F[k][0]) return F[k][1];
-        return "grund";
-    }
-    // der Stoff eines Gesteins: die drei Töne aus seinem Grundton (`felsBasis`), die Erde des Anschnitts aus der Palette `B`
-    const _gesteinMemo = new WeakMap();
-    function gesteinBasis(B, fazies) {
-        let m = _gesteinMemo.get(B);
-        if (!m) _gesteinMemo.set(B, (m = {}));
-        if (m[fazies]) return m[fazies];
-        const c = _gesteinLin[fazies];
-        if (!c) throw new Error("gesteinBasis: kein Gestein für die Fazies " + fazies + " (GESTEIN, archiv#2)");
-        return (m[fazies] = felsBasis(c, null, null, B.erde ? B.erde.dirt : null));
-    }
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0 });
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
         if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
-        const sch = L.erbgut.schicht;
-        const M = _felsGeoMemo.get(L.erbgut);
-        if (M && M.sch === sch) return M.G;
-        let G;
+        let G = _felsGeoMemo.get(L.erbgut);
+        if (G) return G;
         const P = landformRegler(L);
         const t0 = L.erbgut.terme && L.erbgut.terme[0];
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
-        if (sch != null && !Number.isFinite(sch.grundS))
-            throw new Error("felsGeologie: das Erbgut trägt die Schichtfolge ohne Basis (schicht.grundS, archiv#3)");
-        if (sch != null && !Array.isArray(sch.folge))
-            throw new Error("felsGeologie: das Erbgut trägt die Schichtfolge ohne die Folge ihrer Lagen (schicht.folge, archiv#2)");
-        const grund = sch != null ? sch.grundS : FELS_OHNE_GRUND;
-        let folge = null;
-        if (sch != null) {
-            for (let k = 0; k < sch.folge.length; k++) {
-                const [u, f, m] = sch.folge[k];
-                if (!Number.isFinite(u) || !_gesteinLin[f] || f === "grund" || !(m > 0) || (k > 0 && !(u < sch.folge[k - 1][0])))
-                    throw new Error("felsGeologie: die Folge der Lagen ist keine Folge von oben (Unterkante s, Fazies, Rate m) — Lage " + k + " (archiv#2)");
-            }
-            if (sch.folge.length && sch.folge[sch.folge.length - 1][0] !== grund)
-                throw new Error("felsGeologie: die unterste Lage endet nicht an der Basis der Schichtfolge (schicht.grundS, archiv#2)");
-            folge = Object.freeze(sch.folge.map((l) => Object.freeze([l[0], l[1], l[2]])));
-        }
         const m = Math.hypot(P.streichC, P.streichS);
-        if (!(faltung > 0) && !(m > 0)) G = sch == null ? FELS_GEO_HEIMAT : Object.freeze(Object.assign({}, FELS_GEO_HEIMAT, { grund, folge }));
+        if (!(faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
         else {
             const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
             const k = TAU / FALTUNG.lambda;
@@ -4845,11 +4691,9 @@
                 sn: Math.sin(fall),
                 amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
                 k,
-                grund,
-                folge,
             });
         }
-        _felsGeoMemo.set(L.erbgut, { sch, G });
+        _felsGeoMemo.set(L.erbgut, G);
         return G;
     }
     // Die Bank-Höhe über der Lage (y) an h1 — die Heimat ohne Falte rechnet genau die alte Summe.
@@ -5027,38 +4871,19 @@
     const _lnD0 = Math.log(FELS.paketDicke[0]),
         _lnDq = Math.log(FELS.paketDicke[1] / FELS.paketDicke[0]);
     const paketBankO = (o, p) => o.mul(FELS.bank, o.exp(o.add(_lnD0, o.mul(_lnDq, fzO(o, p, 37, 0)))));
-    // Die Bank-Mächtigkeit in der Lage der Rate m (Spiel-m je Ma, `folge[k][2]`): m × die Dauer der Sequenz — dieselbe Ziehung je Paket.
-    const _lnT0 = Math.log(FELS.bankMa[0]),
-        _lnTq = Math.log(FELS.bankMa[1] / FELS.bankMa[0]);
-    const lageBankO = (o, p, m) => o.mul(m, o.exp(o.add(_lnT0, o.mul(_lnTq, fzO(o, p, 37, 0)))));
-    // DIE LAGE DER FOLGE an der Bank-Fläche s (dieselbe Regel wie `gesteinAn`): [Unterkante, Oberkante, Rate m, k von oben]; die
-    // oberste trägt auch das Abgetragene darüber, unter der letzten (und ohne Folge) keine Lage: Rate 0, die Palette bankt. Der Pixel
-    // liest dieselbe Regel aus der Reihe der Lagen (stamm/stoff-material.js `_gesteinTonFern`) und reicht sie als `G.lage` hinein.
-    const FELS_KEINE_LAGE = Object.freeze([-1e9, 1e9, 0, -1]);
-    function folgeLage(G, s) {
-        const F = G.folge;
-        if (!F) return FELS_KEINE_LAGE;
-        for (let k = 0; k < F.length; k++) if (s >= F[k][0]) return [F[k][0], k > 0 ? F[k - 1][0] : 1e9, F[k][2], k];
-        return FELS_KEINE_LAGE;
-    }
-    // die Banknummern der Lage k beginnen bei FELS_LAGE_BANK × (k + 1): jede Bank der Folge ist EINE (Paket, Bank) — zwei Lagen in
-    // einem Paket teilen keine Nummer und keine Ziehung (f32 trägt die Nummer exakt bis 2^24: 4 096 × 56 Lagen)
-    const FELS_LAGE_BANK = 4096;
     // Die Grenze i der Bänke im Paket p (in Bänken des Pakets ab der Paket-Grenze 0) an der Lage (h1 im Streichen, h2 quer):
     // gezogen um ± bankStreu/2, gewellt um ± fugeWelle (zwei Sinus, je Fuge Wellenlänge und Phase). Die Paket-Grenze (i ≤ 0)
     // wellt nur mit der großen Welle.
-    function bankGrenzeO(o, p, i, h1, h2, off) {
+    function bankGrenzeO(o, p, i, h1, h2) {
         const F = FELS;
-        // die Ziehungen je Fuge an ihrer Nummer in der Folge (`off`: die Lage, `FELS_LAGE_BANK`), die Paket-Grenze an i
-        const n = off === undefined ? i : o.fest(o.add(i, off));
-        const l1 = o.add(F.fugeLambda[0], o.mul(F.fugeLambda[1] - F.fugeLambda[0], fzO(o, p, n, 43)));
+        const l1 = o.add(F.fugeLambda[0], o.mul(F.fugeLambda[1] - F.fugeLambda[0], fzO(o, p, i, 43)));
         const w = o.add(
-            o.mul(0.65, o.sin(o.mul(TAU, o.add(o.div(h1, l1), fzO(o, p, n, 47))))),
-            o.mul(0.35, o.sin(o.mul(TAU, o.add(o.div(h2, o.mul(0.61, l1)), fzO(o, p, n, 53)))))
+            o.mul(0.65, o.sin(o.mul(TAU, o.add(o.div(h1, l1), fzO(o, p, i, 47))))),
+            o.mul(0.35, o.sin(o.mul(TAU, o.add(o.div(h2, o.mul(0.61, l1)), fzO(o, p, i, 53)))))
         );
         const in0 = o.step(0.5, i);
         return o.add(
-            o.add(i, o.mul(in0, o.mul(o.sub(fzO(o, p, n, 41), 0.5), F.bankStreu))),
+            o.add(i, o.mul(in0, o.mul(o.sub(fzO(o, p, i, 41), 0.5), F.bankStreu))),
             o.mul(in0, o.mul(F.fugeWelle, w))
         );
     }
@@ -5074,28 +4899,21 @@
     // Bank hier und der Abstand zur Fuge unten und oben (m). Die Bank zwischen den Grenzen j − 1 … j + 2 (die Grenzen wandern
     // um weniger als 0,65 Bänke): die oberste darunter, die unterste darüber — wo sich zwei Fugen kreuzen, keilt die Bank aus.
     function felsLageO(o, x, y, z, welle, aus, G) {
-        if (G.grund === undefined) throw new Error("felsLage: die Geologie trägt keine Basis der Schichtfolge (felsGeologie(L).grund, archiv#3)");
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
-        const sy = o.fest(bankYO(o, G, y, h1));
-        const s = o.fest(o.add(sy, o.mul(o.mul(welle, F.fein.welle), F.bank)));
+        const s = o.fest(o.add(bankYO(o, G, y, h1), o.mul(o.mul(welle, F.fein.welle), F.bank)));
         const p = o.fest(paketAnO(o, s));
-        // DIE LAGE DER FOLGE (archiv#2): in ihr bankt der Fels nach ihrer Rate (`lageBankO`), ihre Grenzen sind Fugen — das Paket
-        // endet an ihnen; ohne Lage (Rate 0) die Palette (`paketBankO`)
-        const [lu, lo0, lm, lk] = G.lage || folgeLage(G, sy);
-        const inL = o.fest(o.step(1e-9, lm));
-        const off = o.fest(o.mul(inL, o.mul(FELS_LAGE_BANK, o.add(lk, 1))));
-        const pa = o.fest(o.max(paketGrenzeO(o, p), o.wahl(inL, lu, -1e9)));
-        const d = o.fest(o.wahl(inL, lageBankO(o, p, lm), paketBankO(o, p)));
+        const pa = o.fest(paketGrenzeO(o, p));
+        const d = o.fest(paketBankO(o, p));
         const u = o.fest(o.div(o.sub(s, pa), d));
-        const top = o.div(o.sub(o.min(paketGrenzeO(o, o.add(p, 1)), o.wahl(inL, lo0, 1e9)), pa), d);
+        const top = o.div(o.sub(paketGrenzeO(o, o.add(p, 1)), pa), d);
         const j = o.fest(o.floor(u));
         // die vier Grenzen j − 1 … j + 2 in EINER Falte (q = 0 … 3): die erste ist die Untergrenze, die zweite und dritte zählen
         // unten, wo u über ihnen liegt (ist1, ist2), sonst oben, die vierte ist die Obergrenze — min und max sind exakt, die
         // Reihenfolge der Falte gibt dieselben Zahlen wie die vier ausgeschriebenen Grenzen
         const [lo, hiB, ist1, ist2] = o.falte(4, [-1e9, 1e9, 0, 0], (q, z) => {
-            const b = o.fest(bankGrenzeO(o, p, o.add(o.sub(j, 1), q), h1, h2, off));
+            const b = o.fest(bankGrenzeO(o, p, o.add(o.sub(j, 1), q), h1, h2));
             const erst = o.sub(1, o.step(0.5, q)),
                 letzt = o.step(2.5, q);
             const mitte = o.sub(o.sub(1, erst), letzt);
@@ -5108,24 +4926,239 @@
             ];
         });
         const hi = o.fest(o.min(hiB, top));
-        // unter der Basis der Schichtfolge (`G.grund`) das Grundgebirge: EIN Körper ohne Fuge — seine Oberkante ist die Diskordanz,
-        // und die unterste Bank darüber endet an ihr (die Fuge unten ist höchstens `s − grund` entfernt)
-        const g = o.fest(o.sub(1, o.step(G.grund, s)));
-        const unten = o.fest(o.wahl(g, 1e4, o.min(o.mul(o.sub(u, lo), d), o.sub(s, G.grund))));
-        const oben = o.fest(o.wahl(g, o.sub(G.grund, s), o.mul(o.sub(hi, u), d)));
         aus.s = s;
         aus.h1 = h1;
         aus.h2 = h2;
-        aus.paket = o.wahl(g, FELS_GRUND_PAKET, p);
-        aus.bank = o.wahl(g, 0, o.fest(o.add(o.sub(o.add(j, ist2), o.sub(1, ist1)), off)));
+        aus.paket = p;
+        aus.bank = o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1)));
         aus.d = d;
-        aus.dicke = o.wahl(g, 1e4, o.add(unten, oben));
-        aus.unten = unten;
-        aus.oben = oben;
+        aus.dicke = o.mul(o.sub(hi, lo), d);
+        aus.unten = o.fest(o.mul(o.sub(u, lo), d));
+        aus.oben = o.fest(o.mul(o.sub(hi, u), d));
         return aus;
     }
     const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);
     const _lage = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
+
+    // DIE SCHICHTFOLGE (karte2.planet.zeit.archiv#3–#5): das Gestein trägt Zeit. Die bereiste Geschichte eines Orts (je Zeit die Antwort
+    // des Planeten: Land oder Meer, Höhe, Küstenabstand, Niederschlag, Orogen — planet-ort am Faden) ist EIN Ablagerungsgesetz: je
+    // Abschnitt das Milieu, aus ihm die Fazies und ihre Rate; Meer, Sumpf und Salzpfanne legen ab, das Land trägt ab. Der Stapel
+    // wächst von alt nach jung (Superposition, Steno 1669), der Abtrag frisst von oben (die Diskordanz: die Lücke trägt ihre
+    // Phasen beim Namen). Die Schichtfolge ist eine reine Funktion der Geschichte — ihre Tiefe im Spiel ist Erd-m × `stauchung` des
+    // Planeten (planetOrt `stauchung`, nie eine eigene Zahl), ihr Kopf `datumY` die Oberfläche des Orts heute im Spiel.
+    // Die Raten (Erd-m je Ma, über Ma-Spannen gemittelt — die Rate fällt mit der Spanne, Sadler 1981): Karbonat-Schelf 30
+    // (Sadler 1981: Flachmeer 10–100 m/Ma über 1 Ma), Küsten-Klastika 60 (Sadler 1981), Tiefsee-Schlamm 4 (pelagisch 1–10 mm/ka,
+    // Berger 1974), Salzpfanne 50 (Warren 2006: Evaporit-Becken über Ma 10–100 m/Ma), Torf zu Kohle 40 (Torf ≈ 1 mm/a, Kompaktion
+    // ≈ 10:1, nur jeder dritte Sumpf-Abschnitt hält — Diessel 1992), Dünen-Sand 20 (Rotliegend-Erg, Glennie 1972); Abtrag am
+    // flachen Land 12 (Portenga & Bierman 2011: Median der Aufschluss-Abtragsraten 12 m/Ma), im aktiven Orogen 500 (Montgomery &
+    // Brandon 2002: 100–1 000 m/Ma).
+    const SCHICHTFOLGE = Object.freeze({
+        // die Geschichte ab dem Beginn des Phanerozoikums (ICS-Tafel 2023: Basis Kambrium 538,8 Ma) in Schritten von 10 Ma bis zur
+        // Zeit der Welt (`schichtZeiten`): 55 Fragen an den Planeten je Ort
+        anfangMa: -540,
+        schrittMa: 10,
+        rate: Object.freeze({ karbonat: 30, klastisch: 60, tiefsee: 4, evaporit: 50, kohle: 40, aeolisch: 20 }),
+        abtrag: Object.freeze({ flach: 12, orogen: 500 }),
+        schelfM: -200, // die Schelfkante (Erd-m): darunter die Tiefsee
+        kuesteKm: 60, // bis hier trägt der Fluss Sand ins Meer (die Klastika), weiter draußen das Karbonat
+        wuesteMm: 250, // die Wüste: Niederschlag < 250 mm im Jahr (Meigs 1953, arid)
+        pfanneM: 300, // die Salzpfanne liegt tief (Erd-m), höher weht der Sand
+        sumpfMm: 1000, // der Sumpf: nass …
+        sumpfM: 50, // … und flach über dem Meer (Erd-m)
+    });
+    // die Fazies je Milieu: das Gestein, das sie hinterlässt, und das Milieu, als das die Station es liest (meer · wueste · land)
+    const SCHICHT_FAZIES = Object.freeze({
+        karbonat: Object.freeze({ gestein: "Kalkstein", milieu: "meer" }),
+        klastisch: Object.freeze({ gestein: "Sandstein", milieu: "meer" }),
+        tiefsee: Object.freeze({ gestein: "Tonstein", milieu: "meer" }),
+        evaporit: Object.freeze({ gestein: "Evaporit", milieu: "wueste" }),
+        aeolisch: Object.freeze({ gestein: "Dünensandstein", milieu: "wueste" }),
+        kohle: Object.freeze({ gestein: "Kohle", milieu: "land" }),
+        abtrag: Object.freeze({ gestein: null, milieu: "land" }),
+        grund: Object.freeze({ gestein: "Grundgebirge", milieu: null }),
+    });
+    // DAS MILIEU EINES ABSCHNITTS aus der Antwort des Planeten { land, hoeheM, kuesteKm, orogenAktiv } und dem Niederschlag des
+    // Orts (`niederschlagMm`: das Ort-Gesetz jener Zeit, `ortGesetz(teil).klimaHeute` — die EINE Klima-Tafel) → die Fazies und
+    // ihre Rate (Ablage > 0, Abtrag < 0, Erd-m je Ma). Laut, wenn eine Zahl fehlt.
+    function schichtMilieu(p) {
+        for (const k of ["hoeheM", "kuesteKm", "niederschlagMm"])
+            if (!Number.isFinite(p[k])) throw new Error(`gelaende-core schichtfolge: der Abschnitt trägt ${k} nicht`);
+        const S = SCHICHTFOLGE;
+        let fazies;
+        if (!p.land) fazies = p.hoeheM < S.schelfM ? "tiefsee" : Math.abs(p.kuesteKm) < S.kuesteKm ? "klastisch" : "karbonat";
+        else if (p.orogenAktiv) fazies = "abtrag";
+        else if (p.niederschlagMm < S.wuesteMm) fazies = p.hoeheM < S.pfanneM ? "evaporit" : "aeolisch";
+        else if (p.niederschlagMm >= S.sumpfMm && p.hoeheM < S.sumpfM) fazies = "kohle";
+        else fazies = "abtrag";
+        const rate = fazies === "abtrag" ? -(p.orogenAktiv ? S.abtrag.orogen : S.abtrag.flach) : S.rate[fazies];
+        return { fazies, rate, art: fazies !== "abtrag" ? null : p.orogenAktiv ? "hebung" : "abtrag" };
+    }
+    // DIE SCHICHTFOLGE aus der Geschichte: `geschichte` = [{ zeitMa, land, hoeheM, kuesteKm, niederschlagMm, orogenAktiv }] nach der Zeit
+    // aufsteigend (der letzte Abschnitt ist die Zeit der Welt — sein Milieu ist die Oberfläche, er legt nichts mehr ab),
+    // `teil` = { stauchung, datumY, krusteAlterMa }. → { lagen (von oben: { oben, unten, obenM, untenM, vonMa, bisMa, fazies,
+    // gestein, milieu, episode, lueckeUnten }), phasen, stauchung, datumY, grund } — `oben`/`unten` Erd-m unter dem Kopf,
+    // `obenM`/`untenM` Spiel-m; `lueckeUnten` (oder null) = { vonMa, bisMa, phasen: [Index in `phasen`] } die Diskordanz unter
+    // der Lage. Kosten: ein Durchgang über die Abschnitte.
+    function schichtfolge(geschichte, teil) {
+        if (!Array.isArray(geschichte) || geschichte.length < 2)
+            throw new Error("gelaende-core schichtfolge: die Geschichte braucht ≥ 2 Abschnitte");
+        if (!teil || !(teil.stauchung > 0) || !Number.isFinite(teil.datumY))
+            throw new Error("gelaende-core schichtfolge: Stauchung und Kopf (datumY) fehlen");
+        const stapel = []; // von unten nach oben
+        const phasen = [];
+        let offen = null; // die Diskordanz, die die nächste Lage unten trägt
+        let episode = 0;
+        for (let i = 0; i + 1 < geschichte.length; i++) {
+            const a = geschichte[i],
+                b = geschichte[i + 1];
+            const dt = b.zeitMa - a.zeitMa;
+            if (!(dt > 0)) throw new Error(`gelaende-core schichtfolge: die Geschichte steigt nicht (${a.zeitMa} → ${b.zeitMa})`);
+            const m = schichtMilieu(a);
+            if (m.rate > 0) {
+                const top = stapel[stapel.length - 1];
+                if (top && !offen && top.fazies === m.fazies && top.bisMa === a.zeitMa) {
+                    top.dicke += m.rate * dt;
+                    top.bisMa = b.zeitMa;
+                } else {
+                    stapel.push({ fazies: m.fazies, vonMa: a.zeitMa, bisMa: b.zeitMa, dicke: m.rate * dt, episode: episode++, lueckeUnten: offen });
+                    offen = null;
+                }
+                continue;
+            }
+            // der Abtrag: frisst von oben, die gefressene Lage endet älter (das Alter in der Lage linear)
+            // eine ganz gefressene Lage reicht ihre Lücke weiter: die Diskordanzen verschmelzen, ihre Phasen bleiben beim Namen
+            let weg = -m.rate * dt;
+            let vorher = offen ? offen.phasen : [];
+            let leerVon = offen && !stapel.length ? offen.vonMa : geschichte[0].zeitMa;
+            while (weg > 0 && stapel.length) {
+                const t = stapel[stapel.length - 1];
+                if (t.dicke > weg) {
+                    t.bisMa = t.vonMa + ((t.bisMa - t.vonMa) * (t.dicke - weg)) / t.dicke;
+                    t.dicke -= weg;
+                    weg = 0;
+                } else {
+                    weg -= t.dicke;
+                    stapel.pop();
+                    if (t.lueckeUnten) vorher = t.lueckeUnten.phasen.concat(vorher);
+                    leerVon = t.lueckeUnten ? t.lueckeUnten.vonMa : geschichte[0].zeitMa;
+                }
+            }
+            const ph = phasen.push({ vonMa: a.zeitMa, bisMa: b.zeitMa, art: m.art }) - 1;
+            offen = {
+                vonMa: stapel.length ? stapel[stapel.length - 1].bisMa : leerVon,
+                bisMa: b.zeitMa,
+                phasen: vorher.concat([ph]),
+            };
+        }
+        const sv = teil.stauchung;
+        const lagen = [];
+        let tiefe = 0;
+        for (let k = stapel.length - 1; k >= 0; k--) {
+            const t = stapel[k];
+            const f = SCHICHT_FAZIES[t.fazies];
+            lagen.push({
+                oben: tiefe,
+                unten: tiefe + t.dicke,
+                obenM: tiefe * sv,
+                untenM: (tiefe + t.dicke) * sv,
+                vonMa: t.vonMa,
+                bisMa: t.bisMa,
+                fazies: t.fazies,
+                gestein: f.gestein,
+                milieu: f.milieu,
+                episode: t.episode,
+                lueckeUnten: t.lueckeUnten ? Object.freeze(t.lueckeUnten) : null,
+            });
+            tiefe += t.dicke;
+        }
+        const alt = geschichte[0].zeitMa;
+        return Object.freeze({
+            lagen: Object.freeze(lagen.map(Object.freeze)),
+            phasen: Object.freeze(phasen.map(Object.freeze)),
+            stauchung: sv,
+            datumY: teil.datumY,
+            jetztMa: geschichte[geschichte.length - 1].zeitMa,
+            oberflaeche: schichtMilieu(geschichte[geschichte.length - 1]).fazies,
+            // unter der ältesten Lage das Grundgebirge: älter als die Geschichte (die Kruste des Orts, wenn der Planet sie nennt)
+            grund: Object.freeze({ obenM: tiefe * sv, alterMa: Number.isFinite(teil.krusteAlterMa) ? -Math.abs(teil.krusteAlterMa) : alt, lueckeUnten: null }),
+            offen: offen ? Object.freeze(offen) : null,
+        });
+    }
+    // DIE ZEITEN DER GESCHICHTE eines Orts zur Zeit der Welt `jetztMa`: ab `anfangMa` je `schrittMa`, zuletzt die Zeit der Welt.
+    function schichtZeiten(jetztMa) {
+        const F = SCHICHTFOLGE;
+        const z = [];
+        for (let t = F.anfangMa; t < jetztMa; t += F.schrittMa) z.push(t);
+        z.push(jetztMa);
+        return z;
+    }
+    // DIE SCHICHTFOLGE AUS DEN ANTWORTEN DES PLANETEN: `antworten` = die Antworten von planet-ort (voxel-worker
+    // `planetOrtAuftrag`) an EINEM Ort zu aufsteigenden Zeiten; je Antwort der Niederschlag aus dem Ort-Gesetz jener Zeit
+    // (`ortGesetz(teil).klimaHeute.niederschlagMm`), Stauchung und Kruste aus der jüngsten; der Kopf liegt auf der Höhe des Orts
+    // in jener Zeit über dem Meer `waterLevel` (Erd-Höhe × Stauchung). Der EINE Weg für jeden Leser (Spiel und Station).
+    function schichtfolgeAus(antworten, waterLevel) {
+        if (!Number.isFinite(waterLevel)) throw new Error("gelaende-core schichtfolgeAus: der Meeresspiegel fehlt");
+        const geschichte = antworten.map((a) => ({
+            zeitMa: a.zeitMa,
+            land: a.land,
+            hoeheM: a.hoeheM,
+            kuesteKm: a.kuesteKm,
+            niederschlagMm: ortGesetz({
+                samen: a.samen,
+                version: a.version,
+                breite: a.breite,
+                laenge: a.laenge,
+                zeitMa: a.zeitMa,
+                delta: a.delta,
+            }).klimaHeute.niederschlagMm,
+            orogenAktiv: a.orogenAktiv,
+        }));
+        const j = antworten[antworten.length - 1];
+        return schichtfolge(geschichte, {
+            stauchung: j.stauchung,
+            datumY: waterLevel + Math.max(0, j.hoeheM) * j.stauchung,
+            krusteAlterMa: j.krusteAlterMa,
+        });
+    }
+    // DIE LAGE IN DER SCHICHTFOLGE an der Tiefe `tiefeM` (Spiel-m unter dem Kopf) → { fazies, gestein, milieu, alterMa, episode, lage }
+    // (`lage` = Index, −1 = Grundgebirge; über dem Kopf, im Abgetragenen, die oberste Lage). Das Alter wächst in der Lage linear
+    // mit der Tiefe (die Rate des Abschnitts ist über ihn gleich).
+    function schichtfolgeAn(S, tiefeM, aus) {
+        aus = aus || {};
+        const L = S.lagen;
+        const d = tiefeM > 0 ? tiefeM : 0;
+        let k = 0;
+        while (k < L.length && L[k].untenM <= d) k++;
+        if (k >= L.length) {
+            aus.fazies = "grund";
+            aus.gestein = SCHICHT_FAZIES.grund.gestein;
+            aus.milieu = null;
+            aus.alterMa = S.grund.alterMa;
+            aus.episode = -1;
+            aus.lage = -1;
+            return aus;
+        }
+        const l = L[k];
+        const u = (d - l.obenM) / Math.max(1e-9, l.untenM - l.obenM);
+        aus.fazies = l.fazies;
+        aus.gestein = l.gestein;
+        aus.milieu = l.milieu;
+        aus.alterMa = l.bisMa + (l.vonMa - l.bisMa) * u;
+        aus.episode = l.episode;
+        aus.lage = k;
+        return aus;
+    }
+    // DIE LAGE IM FELS DER WELT: (x, y, z) der Lage L → die Bank-Fläche `s` des Fels-Gesetzes (dieselbe, die Paket und Bank
+    // zeichnet: Einfallen und Falte des Orts, `felsGeologie`) und ihre Tiefe unter dem Kopf der Schichtfolge — die Falte hebt alte
+    // Lagen in ihren Kern, das Tal schneidet tiefer in die Zeit. → `schichtfolgeAn` an jener Tiefe, dazu `s` und `tiefeM`.
+    function schichtfolgeBei(S, L, x, y, z, aus) {
+        const G = felsGeologie(L);
+        const s = bankYO(ZAHL, G, y, x * G.cs + z * G.sn);
+        aus = schichtfolgeAn(S, S.datumY - s, aus);
+        aus.s = s;
+        aus.tiefeM = S.datumY - s;
+        return aus;
+    }
     // In der Kluft (0..1, 1 = Mitte): u in Kluft-Abständen, b die halbe Breite.
     const inKluftO = (o, u, b) => o.clamp01(o.sub(1, o.div(o.abs(o.sub(u, o.floor(o.add(u, 0.5)))), b)));
     // Die Kanten und Klüfte an einer Lage: die Kehle über der Fuge (dunkel), die Oberkante unter der nächsten (hell), die
@@ -5186,62 +5219,41 @@
         const rand = o.div(o.add(1, o.mul(K.rand, rh)), 1 + FM.rand * rh);
         return { bank: o.mul(o.mul(hell, akz), kluft), kante: o.mul(kehle, rand), lage: L };
     }
-    // DER SCHUTT (`FELS.geroell`): Steine der Kante `korn` (Zellen-Rauschen im Raum, die Fläche schneidet es; je Zelle ein
-    // gezogener Mittelpunkt), je Stein seine Helligkeit ± `kontrast`, zwischen den Steinen die Fuge (`spalt` der Kante) dunkel um `tiefe`
+    // DER SCHUTT (`FELS.geroell`): Steine der Kante `korn` (Zellen-Rauschen in der Ebene des Hangs, je Zelle ein gezogener
+    // Mittelpunkt), je Stein seine Helligkeit ± `kontrast`, zwischen den Steinen die Fuge (`spalt` der Kante) dunkel um `tiefe`
     // — sein Mittel ist `schuttMittel()`. Bis zur Nachbesserung 2 lagen achsparallele Würfel (`floor(wp / korn)`) als
     // Pixel-Mosaik auf dem Hang (σ/Mittel 0,127 gegen 0,72 der Geröll-Referenz).
     // Nachbesserung 3: gleich große Zellen mit gleich dunkler Fuge lasen sich als PFLASTER. Die Natur: die Steine streuen in
     // der Größe (je Stein sein Maß `groesse`, das Zellen-Rauschen gewichtet: ein großer Block nimmt den Nachbarn Platz), jeder
     // Stein ist eine Kuppe (zur Kante hin sieht er weniger Himmel: `kuppe`), und nur ein Teil der Fugen klafft (je Stein
     // `offen`) — und das Geröll als Ganzes wirft Schatten in sich: sein Mittel ist `schuttMittel()` < 1, nah wie fern.
-    // DER STEIN IST EIN KÖRPER IM RAUM (Szene „Hang am Dorf", Koordinator 1.12. 20:13): die Zellen der Steine liegen im RAUM
-    // (x, y, z) mit der Kante `korn` × `SCHUTT_RAUM`, die Fläche des Hangs schneidet sie — gleich wie steil sie steht, ihr Schnitt
-    // ist ein Stein ohne Richtung. Bis gelaende-kern-1 Kopf 8 lagen die Zellen in der Waagerechten (x, z) und der Hang zog jeden
-    // Stein um 1/cos(Neigung) in die Falllinie: längs : quer 1,36 am 42°-Hang des Dorfs, 2,02 an 60°, 3,94 an 75° (die Kratz-Probe
-    // der Linse `--realismus` „Korn am Hang", Halbwerts-Länge der Autokorrelation). Das ist die Wurzel, die Profis mit der
-    // Triplanar-Projektion umgehen (Geiss 2007, GPU Gems 3 Kap. 1: drei Projektionen, gemischt nach der Normale): ein Schnitt
-    // durch ein Raum-Gesetz trägt keine Projektion, keine Naht und keine Mischung zweier Muster. Jetzt 1,00 … 1,01 an 0 … 75°.
-    // DIE EICHUNG (Messung in 2-m-Fenstern auf der Ebene, wie NB1 an der Geröll-Referenz σ/Mittel 0,773): im Raum trifft jeder
-    // Punkt mehr Nachbarn — der größere Stein (`groesse`) gewinnt öfter, der Schnitt liegt öfter nah an einer Grenze, die Kuppe
-    // dunkelt mehr. `SCHUTT_RAUM` 0,83 hält die Halbwerts-Länge auf der Ebene (0,210 → 0,213 m), `kuppe` 0,9 → 0,72 · `offen`
-    // 0,45 → 0,6 · `kontrast` 0,9 → 1,0 halten das Mittel (0,465 → 0,464) und die Streuung (σ/Mittel 0,789 → 0,749).
-    const SCHUTT_RAUM = 0.83;
-    const SCHUTT_SAAT = [0, 1, 2, 3, 4, 5].map((c) => (FELS_SAAT ^ 0x5c ^ Math.imul(c + 1, 0x2545f491)) >>> 0);
-    function schuttKornO(o, x, y, z) {
+    function schuttKornO(o, x, z) {
         const S = FELS.geroell;
-        const kr = S.korn * SCHUTT_RAUM;
-        // der Raum leicht gewellt (`welle` Zellen): die Kanten der Steine runden, kein Vielflach-Mosaik
-        const u0 = o.fest(o.div(x, kr)),
-            v0 = o.fest(o.div(z, kr)),
-            w0 = o.fest(o.div(y, kr));
-        const u = o.fest(o.add(u0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(v0, 1.9), 1.1)), o.mul(0.6, o.sin(o.add(o.mul(w0, 0.73), o.mul(v0, 1.31))))))));
-        const v = o.fest(o.add(v0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(w0, 2.1), 0.7)), o.mul(0.6, o.sin(o.sub(o.mul(u0, 0.67), o.mul(w0, 1.23))))))));
-        const w = o.fest(o.add(w0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(u0, 1.7), 0.4)), o.mul(0.6, o.sin(o.add(o.mul(v0, 0.81), o.mul(u0, 1.13))))))));
+        // die Ebene des Hangs leicht gewellt (`welle` Zellen): die Kanten der Steine runden, kein Vieleck-Mosaik
+        const u0 = o.fest(o.div(x, S.korn)),
+            v0 = o.fest(o.div(z, S.korn));
+        const u = o.fest(o.add(u0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(v0, 1.9), 1.1)), o.mul(0.6, o.sin(o.add(o.mul(u0, 0.73), o.mul(v0, 1.31))))))));
+        const v = o.fest(o.add(v0, o.mul(S.welle, o.add(o.sin(o.add(o.mul(u0, 2.1), 0.7)), o.mul(0.6, o.sin(o.sub(o.mul(v0, 0.67), o.mul(u0, 1.23))))))));
         const iu = o.fest(o.floor(u)),
-            iv = o.fest(o.floor(v)),
-            iw = o.fest(o.floor(w));
-        // die 27 Zellen um (iu, iv, iw) in EINER Falte (q = 0 … 26: c = ⌊q/9⌋ die Lage in y, a = ⌊(q − 9c)/3⌋ in x, b der Rest in
-        // z, je − 1); der Zustand ist der nächste und der zweitnächste Abstand (im Maß des Steins) und die Nummer q des nächsten —
-        // seine Helligkeit und sein Klaffen zieht der Stein EINMAL nach der Falte
-        const zelle = (q) => {
-            const qc = o.floor(o.div(q, 9));
-            const rest = o.sub(q, o.mul(9, qc));
-            const qa = o.floor(o.div(rest, 3));
-            return [o.fest(o.add(iu, o.sub(qa, 1))), o.fest(o.add(iv, o.sub(o.sub(rest, o.mul(3, qa)), 1))), o.fest(o.add(iw, o.sub(qc, 1)))];
-        };
-        const [d1, d2, qn] = o.falte(27, [9, 9, 13, 0], (q, z) => {
-            const [ci, cj, ck] = zelle(q);
-            const du = o.sub(o.add(ci, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[0], ci, cj, ck)))), u);
-            const dv = o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[1], ci, cj, ck)))), v);
-            const dw = o.sub(o.add(ck, o.add(0.15, o.mul(0.7, o.zufall(SCHUTT_SAAT[2], ci, cj, ck)))), w);
-            const r = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall(SCHUTT_SAAT[3], ci, cj, ck)));
-            const d = o.fest(o.div(o.sqrt(o.add(o.add(o.mul(du, du), o.mul(dv, dv)), o.mul(dw, dw))), r));
+            iv = o.fest(o.floor(v));
+        // die neun Zellen um (iu, iv) in EINER Falte (q = 0 … 8: a = ⌊q/3⌋ − 1 außen, b = q − 3⌊q/3⌋ − 1 innen); der Zustand ist
+        // der nächste und der zweitnächste Abstand (im Maß des Steins), die Helligkeit und das Klaffen des nächsten
+        const [d1, d2, hb, ho] = o.falte(9, [9, 9, 0.5, 0.5], (q, z) => {
+            const qa = o.floor(o.div(q, 3));
+            const ci = o.fest(o.add(iu, o.sub(qa, 1))),
+                cj = o.fest(o.add(iv, o.sub(o.sub(q, o.mul(3, qa)), 1)));
+            const du = o.fest(o.sub(o.add(ci, o.add(0.15, o.mul(0.7, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 0)))), u));
+            const dv = o.fest(o.sub(o.add(cj, o.add(0.15, o.mul(0.7, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 1)))), v));
+            const r = o.add(S.groesse[0], o.mul(S.groesse[1] - S.groesse[0], o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 3)));
+            const d = o.fest(o.div(o.sqrt(o.add(o.mul(du, du), o.mul(dv, dv))), r));
             const c = o.fest(o.step(d, z[0])); // näher als der bisher nächste (im Maß des Steins)
-            return [o.min(z[0], d), o.wahl(c, z[0], o.min(z[1], d)), o.wahl(c, q, z[2]), 0];
+            return [
+                o.min(z[0], d),
+                o.wahl(c, z[0], o.min(z[1], d)),
+                o.wahl(c, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 2), z[2]),
+                o.wahl(c, o.zufall(FELS_SAAT ^ 0x5c, ci, cj, 4), z[3]),
+            ];
         });
-        const [ni, nj, nk] = zelle(qn);
-        const hb = o.zufall(SCHUTT_SAAT[4], ni, nj, nk),
-            ho = o.zufall(SCHUTT_SAAT[5], ni, nj, nk);
         // e: 1 in der Mitte des Steins, 0 an seiner Kante (die gewichtete Grenze liegt bei d1 = d2)
         const e = o.div(o.sub(d2, d1), o.add(d2, d1));
         const ke = o.sub(1, e);
@@ -5254,8 +5266,7 @@
     function schuttMittel() {
         if (_schuttMittelMemo) return _schuttMittelMemo;
         let m = 0;
-        for (let i = 0; i < 96; i++)
-            for (let j = 0; j < 96; j++) m += schuttKornO(ZAHL, i * 0.0731 + j * 0.0137, (i - j) * 0.0533, j * 0.0719 - i * 0.0113);
+        for (let i = 0; i < 96; i++) for (let j = 0; j < 96; j++) m += schuttKornO(ZAHL, i * 0.0731 + j * 0.0137, j * 0.0719 - i * 0.0113);
         _schuttMittelMemo = m / 9216;
         return _schuttMittelMemo;
     }
@@ -5360,8 +5371,6 @@
         const F = FELS;
         const T = traegtSatz(fuss);
         const sy = bankYO(ZAHL, G, y, x * G.cs + z * G.sn);
-        // die Gesteinsart der Lage an der Bank-Fläche (archiv#2): ihr Stoff statt des Grundtons der Palette
-        if (G.folge) B = gesteinBasis(B, gesteinAn(G, sy));
         let L = null;
         if (T.tb > 0 || T.tf > 0 || T.tj > 0) {
             const w = F.fein.rausch * rauschRaum(x * F.fein.xz, (sy * F.fein.y) / F.bank, z * F.fein.xz);
@@ -9329,32 +9338,6 @@
     // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist Gesetz (`hoehlenMund`): wo die Flanke Fels trägt, hebt ihr
     // Gewicht die Decke über den Boden. Füllt `out` und gibt es zurück.
     const SPALTE_HANG = { hang: 0 };
-    // DAS HÖHLEN-NETZ der Spalte (das Buch der Höhlen, hoehlen-core.js `__hoehlenCore`; karte2.planet.geologie.unterwelt#3): die
-    // Röhren der Gänge und Hallen über (x, z) aus dem Netz der Saat — das Gerüst des Systems, in das Wurm, Kaverne und Halle des
-    // Rauschs münden. Ohne das Buch bricht die Dichte beim Namen (in Main, Faden und Prüfbühne lädt es vor dem ersten Chunk).
-    function hoehlenNetz(L, x, z, surf) {
-        return globalThis.__hoehlenCore.netzSpalte(globalThis.__hoehlenCore.netzZelle(hoehlenNetzDer(L), x, z), x, z, surf);
-    }
-    // DAS NETZ DER LAGE L (Leser: die Spalte der Dichte und jede Messung, die die Höhle der Welt geht — derselbe Ausgang, dieselben Röhren)
-    function hoehlenNetzDer(L) {
-        const H = globalThis.__hoehlenCore;
-        if (!H) throw new Error("gelaende-core: das Buch der Höhlen (hoehlen-core.js, __hoehlenCore) ist nicht geladen — die Dichte trägt kein Höhlen-Netz");
-        const base = L.baseHeight || 0;
-        const wl = typeof L.waterLevel === "number" ? L.waterLevel : base + 4;
-        const hash = L.erbgut && L.erbgut.hash;
-        let M = _hoehlenLage.get(L);
-        if (!M || M.seed !== L.seed || M.base !== base || M.wl !== wl || M.hash !== hash) {
-            // die Fläche der Ausgänge: der Boden ohne Erdbau (die Lage des Erbguts, kein Ort), unter dem Wasser kein Ausgang
-            const flaeche = (fx, fz) => {
-                const h = hoeheGrund(L, fx, fz, true);
-                return h < wl + 1 ? NaN : h;
-            };
-            M = { seed: L.seed, base, wl, hash, N: H.netzVon(L.seed, base, flaeche, wl + "|" + hash) };
-            _hoehlenLage.set(L, M);
-        }
-        return M.N;
-    }
-    const _hoehlenLage = new WeakMap();
     function dichteSpalte(L, x, z, out) {
         const base = L.baseHeight || 0;
         const surf = hoehe(L, x, z, true, SPALTE_HANG);
@@ -9374,21 +9357,10 @@
         out.hydroActive = aktiv;
         out.hydroCarve = aktiv ? flussKanal(L, x, z) : null;
         out.lake = aktiv ? seeBecken(L, x, z) : null;
-        // DIE DECKE ÜBER DEM GANG misst bis zum Boden, den das Wasser trägt: unter Fluss und See bis zu Kanal (`P`) und Becken
-        // (`bedY`), nicht bis zur Fläche davor — sonst fräste der Kanal die Decke durch, und die Röhre lag offen im Flussbett.
-        // SOLANGE DIE HYDROSPHÄRE ENTSTEHT (`hydroComputing`), trägt die Spalte kein Netz: das Wasser misst seinen Spiegel am Boden
-        // ohne Hohlraum (wie ohne Keller, voxel-worker `voxelGitterY`) — las der Spiegel einen Mund, fiel der Fluss hinein und
-        // schnitt stromab auf dessen Tiefe (gate:gelaende-realismus `--gebaut`, w-sweepbeta: das Bett 7,6 m statt 13–17 m,
-        // Senken > 1 m je km² 0,26 → 2,63)
-        let boden = surf;
-        if (out.hydroCarve && out.hydroCarve.P < boden) boden = out.hydroCarve.P;
-        if (out.lake) boden = Math.min(boden, surf * (1 - out.lake.w) + out.lake.bedY * out.lake.w);
-        out.netz = wild > 0 && !L.hydroComputing ? hoehlenNetz(L, x, z, boden) : null;
         return out;
     }
     // DIE DICHTE OHNE EDITS an (x, y, z) über der Spalte ctx (> 0 Fels, < 0 Luft): die Fläche − y, Rauheit und Höhle als
-    // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D; die Röhren des Höhlen-Netzes
-    // als Abstand zur Wand `netzDichte`), danach das Gewässer.
+    // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D), danach das Gewässer.
     function dichteBasis(x, y, z, ctx) {
         const surf = ctx.surf;
         let d = surf - y;
@@ -9407,10 +9379,6 @@
                 const hall = n.noise3D(x * 0.0045 + 71.3, y * 0.006 - 12.7, z * 0.0045 + 5.1);
                 const hallCarve = Math.max(0, (hall - 0.5) / 0.5);
                 d -= hallCarve * caveEnv * 72;
-            }
-            if (ctx.netz) {
-                const a = globalThis.__hoehlenCore.netzDichte(ctx.netz, y);
-                if (a < d) d = a;
             }
         }
         if (ctx.hydroActive) d = gewaesserForm(d, y, ctx.hydroCarve, ctx.lake);
@@ -10518,18 +10486,21 @@
         felsNetz: felsNetz,
         felsMittel: felsMittel,
         felsLage: felsLage,
+        SCHICHTFOLGE: SCHICHTFOLGE,
+        SCHICHT_FAZIES: SCHICHT_FAZIES,
+        schichtMilieu: schichtMilieu,
+        schichtfolge: schichtfolge,
+        schichtfolgeAus: schichtfolgeAus,
+        schichtZeiten: schichtZeiten,
+        schichtfolgeAn: schichtfolgeAn,
+        schichtfolgeBei: schichtfolgeBei,
         felsMittelWerte: felsMittelWerte,
         felsBankung: felsBankung,
         felsFein: felsFeinO,
         felsWelle: felsWelleO,
-        felsBankFlaeche: (o, G, x, y, z) => bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
         felsGeologie,
         felsEinfall,
         FELS_GEO_HEIMAT,
-        FELS_GRUND_PAKET,
-        GESTEIN,
-        gesteinAn,
-        gesteinBasis,
         FALTUNG,
         grossTerm,
         GROSS_FENSTER,
@@ -10592,7 +10563,6 @@
         WIND_FORM: WIND_FORM,
         windForm: windForm,
         HOEHLEN_MUND: HOEHLEN_MUND,
-        hoehlenNetzDer: hoehlenNetzDer,
         hoehlenMund: hoehlenMund,
         BODEN_GENERATION: BODEN_GENERATION,
         erbgutNormal: erbgutNormal,
@@ -10665,7 +10635,6 @@
         netzZaehler: netzZaehler,
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
-        hoehlenMuender: hoehlenMuender,
         flussLaeufe: flussLaeufe,
         schichtOrt: schichtOrt,
         kachelSchluessel: kachelSchluessel,

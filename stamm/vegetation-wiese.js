@@ -2757,10 +2757,8 @@ class AnazhRealm_vegetation_wiese {
         // wird es "stein", auch wenn die erde-Achse gewinnt (erde/glut/quarz nur am obersten Band).
         // Ohne y bleibt das Verhalten bit-identisch.
         if (tief) {
-            // die Tiefe unter dem GEWACHSENEN Boden (`_gewachsenY`): die Sohle einer Grube ist keine Oberfläche des Gesteins
-            const grundY = Number.isFinite(surfY) ? this._gewachsenY(x, z, surfY) : surfY;
-            if (Number.isFinite(grundY)) {
-                const depth = grundY - y;
+            if (Number.isFinite(surfY)) {
+                const depth = surfY - y;
                 if (depth > AnazhRealm.STRATA_STEIN_DEPTH) {
                     // IRON-BANDS: tief (> IRON_BANDS.minDepth) und dichte-haltig (> dichteFloor) kann eine vertikale
                     // Eisen-Ader den Stein ersetzen.

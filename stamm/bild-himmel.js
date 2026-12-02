@@ -2313,8 +2313,6 @@ class AnazhRealm_bild_himmel {
             // Gefragt wird in JEDEM Licht-Takt (EINMAL je Welt, danach ein Feld-Test): auch eine Welt, die am Ort geladen wird und
             // den Term „licht“ der Seite schon zu fand, fragt ihren Anker (sonst stünde ihre Sonne still am Ort der Bühne)
             this._sonnenAnkerFragen();
-            // im selben Takt die Basis der Schichtfolge (archiv#3, `_schichtGrundFragen`): EINMAL je Welt, danach ein Feld-Test
-            this._schichtGrundFragen();
             if (!this.state._belichtungSteht)
                 this.state._belichtungSteht = !!this._sonnenAnker && this._bildSichtSteht();
         }
