@@ -9,7 +9,9 @@
 //   F1  `_saisonMul(phase)`: Sommer-Mitte exakt ×1, Herbst und Winter deutlich verschieden;
 //   F2  keine Paletten-Literale in der Shell (die dritte Palette im Stamm, `_seasonTint`, bewacht gate:fluss S5b);
 //   F3  `_tickSeason` fährt die Uniform aus `_saisonMul` (kein Neubau) und bestellt jede gelegte Karte einer anderen Stufe
-//       des Jahrs neu (`_karteJahrTakt`), nie je Bild.
+//       des Jahrs neu (`_karteJahrTakt`), nie je Bild — nie die Nadel-Art: ihre Karte ist in jeder Stufe dasselbe Bild, sie backt
+//       die Sommer-Stufe (`_karteJahrDerZelle`; landmarken-9 Kopf 26: jede Welle backte jede Nadel-Karte neu, an der GTX 1050 stand
+//       die Schlange der 62 Zellen nie leer).
 // JEDE STUFE LIEST DAS JAHR (w21-laub-jahr-fern, Befund des Schöpfers: im Winter wich das Laub nah, Karte und Ferne blieben voll):
 //   F4  die Karte backt im Jahr (`_karteJahr`, der Eingang ihres Bakes `_karteWeltBacken`): Sommer ×1, Winter in der Präsenz
 //       und Tönung des EINEN Gesetzes;
@@ -60,9 +62,11 @@ function pruefe(o) {
         stammLib.fehlt(null, /0x6a9a3e|0xb0702a|0x6e6650/, { datei: SHELL, wandel: o.shell }),
         stammLib.fehlt.wo
     );
-    // die Sommer-Karten a, b backen im Herbst neu, c trägt seine Stufe (8), d ist nicht gelegt; der zweite Takt ruht
-    const z = (key, jahr, gebacken = 1) => [key, { key, jahr, gebacken }];
-    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0)]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {} }); // prettier-ignore
+    // die Sommer-Karten a, b backen im Herbst neu, c trägt seine Stufe (8), d ist nicht gelegt, die Fichte f backt die Sommer-Stufe
+    // (die Nadel-Art); der zweite Takt ruht
+    const z = (key, jahr, gebacken = 1, preset) => [key, { key, jahr, gebacken, preset }];
+    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0), z("f", 0, 1, "fichte")]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {} }); // prettier-ignore
+    if (o.zelleJahr) w._karteJahrDerZelle = o.zelleJahr;
     w.state = { seasonPhase: 0.625, autoSeason: false };
     const u = { uSeasonMul: { value: { r: 1, g: 1, b: 1 } } };
     w._ensureSeasonUniforms = () => (w.state.seasonUniforms = u);
@@ -155,6 +159,8 @@ if (SELBSTTEST) {
     check("Selbst-Test 5: ohne Leser → F3 rot", roh({ mul: () => null }, "F3"));
     // die Brüche des Befunds (w21): der Takt bestellt nie, die Karte backt Sommer, Ferne und Kamm tragen nur Farbe
     check("Selbst-Test 6: Takt bestellt nie → F3 rot", roh({ takt() {} }, "F3"));
+    // der Täter von landmarken-9 Kopf 26: jede Zelle backt die Stufe der Welt, die Welle bestellt die Nadel-Karte neu
+    check("Selbst-Test 6b: Nadel in der Welle → F3 rot", roh({ zelleJahr() { return this._karteJahr(this.state.seasonPhase); } }, "F3")); // prettier-ignore
     check("Selbst-Test 7: Karte backt Sommer → F4 rot", roh({ karteJahr: () => ({ praesenz: { x: 1 } }) }, "F4"));
     check("Selbst-Test 8: Ferne ohne Präsenz → F5 rot", roh({ krone: (Z, p, S, K) => ({ farbe: K, deckung: 1 }) }, "F5"));
     check("Selbst-Test 9: Kamm färbt nur → F5 rot", roh({ kamm() {} }, "F5"));

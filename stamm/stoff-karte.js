@@ -1002,7 +1002,7 @@ class AnazhRealm_stoff_karte {
     _kartePlatteFragen(z, jahr) {
         const at = this._impostorAtlas();
         if (!at || at.fmt !== "bc" || z._abzug || z._platte !== undefined || !this._foundry) return;
-        const j = jahr || this._karteJahr(this.state.seasonPhase);
+        const j = jahr || this._karteJahrDerZelle(z);
         z._platte = false;
         const frage = { type: "karte", presetId: z.preset, platte: "fimp|bc|" + z.key, jahr: j.stufe };
         const wort = `FOUNDRY TIMEOUT: karte(${z.key}) nach 45 s Arbeit ohne Reply → sie backt`;
@@ -1018,9 +1018,7 @@ class AnazhRealm_stoff_karte {
         // DAS JAHR DIESES BAKES (`_karteJahr`): die Stufe der Welt, die der erste Ring liest — die Ringe danach backen in ihr
         // (`at.offen.jahr`), auch wenn die Welt inzwischen weiterzog (der Jahres-Takt bestellt die Karte dann neu). Der Abzug
         // des Labors backt die Sommer-Stufe: sein Stoff legt sein eigenes Jahr auf die Karte (worlds/terrain).
-        const jahr =
-            (at.offen && at.offen.z === z && at.offen.jahr) ||
-            this._karteJahr(z._abzug ? AnazhRealm.KARTE_JAHR.sommer : this.state.seasonPhase);
+        const jahr = (at.offen && at.offen.z === z && at.offen.jahr) || this._karteJahrDerZelle(z);
         // ein Abzug liest die Bühne: die Platte trägt nur BC-Bytes, die Karte backt
         if (z._abzug) z._platte = null;
         if (bc && z._platte !== null) {
@@ -1811,8 +1809,8 @@ class AnazhRealm_stoff_karte {
     // Eine Schicht jenseits der Reihen bricht laut (`_bruchMelden`), nie still.
     _karteNadel(T, z) {
         const at = this._impostorAtlas();
-        const artVon = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_ART;
-        if (!artVon) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+        if (!(globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_ART))
+            return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
         // DER FESTE NAME (w4-b-knoten, Lehre 23): ohne ihn schreibt r184 `NodeBuffer_<Knoten-id>` ins WGSL — die Bytes der
         // Karten-Arena wanderten mit jeder Änderung der Bau-Reihenfolge (headless kalt 01.11.: NodeBuffer_189313 → _198261)
         if (!at.nadelU) {
@@ -1835,16 +1833,30 @@ class AnazhRealm_stoff_karte {
             this._bruchMelden(
                 `KARTE: Schicht ${z.idx} (${z.key}) jenseits der Reihen — der Atlas trägt ${at.nadelU.array.length} Schichten (KARTEN_ATLAS_SCHICHTEN)`
             );
-        else if (z) {
-            const rec = artVon(z.preset);
-            // Die Nadel-Art ist der Phänotyp der Art (K24: phyto-core artPhaenotyp, dieselbe Quelle wie der Baum).
-            const pc = globalThis.__phytoCore;
-            at.nadelU.array[z.idx] =
-                rec && rec.s && (rec.kind === "tree" || rec.kind === "shrub") && pc.artPhaenotyp(rec.s, rec).conifer
-                    ? 1
-                    : 0;
-        }
+        else if (z) at.nadelU.array[z.idx] = this._karteNadelArt(z) ? 1 : 0;
         return at.nadelU;
+    }
+    // Die Nadel-Art ist der Phänotyp der Art (K24: phyto-core artPhaenotyp, dieselbe Quelle wie der Baum). Leser: die Reihe der
+    // Nadel (`_karteNadel`) und die Stufe des Jahrs, die eine Zelle backt (`_karteJahrDerZelle`).
+    _karteNadelArt(z) {
+        const rec = globalThis.__terrainCore.PHYTO_ART(z.preset);
+        return !!(
+            rec &&
+            rec.s &&
+            (rec.kind === "tree" || rec.kind === "shrub") &&
+            globalThis.__phytoCore.artPhaenotyp(rec.s, rec).conifer
+        );
+    }
+    // DIE STUFE, DIE EINE ZELLE BACKT (landmarken-9 Kopf 26 — der Preis der Arten am Jahr): die Nadel-Art und der Abzug des
+    // Labors backen die Sommer-Stufe, jede andere Zelle die Stufe der Welt. Die Nadel und der Wedel tragen die STEHENDE Ecke
+    // (`JAHR_STEHT`: sie fällt nie, sie tönt nie, `_foundryBuildMesh`), und der Karten-Stoff zeichnet die Nadel-Schicht ×1
+    // (`_karteNadel`) — ihre Karte ist in jeder Stufe dasselbe Bild. Bis hier backte jede Welle des Jahrs (`_karteJahrTakt`,
+    // 32 Stufen je Jahr, am Standard-Tag alle 75 s Welt-Zeit) auch jede Nadel-Karte neu: mit den Arten der Saat (62 Zellen
+    // statt 19) stand die Schlange an der GTX 1050 nie leer — die Frist der Probe nannte nach 2 785 Takten „karten 40",
+    // jede gebacken und neu bestellt (f2294567: „gnpnull"). EIN Leser je Frage: die Platte, der Bake, die gelegte Stufe, die Welle.
+    _karteJahrDerZelle(z) {
+        const S = AnazhRealm.KARTE_JAHR.sommer;
+        return this._karteJahr(z._abzug || this._karteNadelArt(z) ? S : this.state.seasonPhase);
     }
 
     // DIE JAHRES-STUFE DER KARTE (w21-laub-jahr-fern): die Karte ist gebacken — das Jahr ist ein Eingang ihres Bakes, nie ein
@@ -1874,7 +1886,7 @@ class AnazhRealm_stoff_karte {
     // wieder ein (`_tickKarteWelt`) — der Jahres-Takt fragt nur beim Wechsel der Phase, nie wieder für diese Karte.
     _karteJahrGelegt(z, jahr) {
         z.jahr = jahr.stufe;
-        z._weltNeu = jahr.stufe !== this._karteJahr(this.state.seasonPhase).stufe;
+        z._weltNeu = jahr.stufe !== this._karteJahrDerZelle(z).stufe;
         const U = this._karteJahrFarbe(null);
         const e = U && U.array[z.idx];
         if (e) e.set(jahr.mul.r, jahr.mul.g, jahr.mul.b, 1);
@@ -1901,11 +1913,14 @@ class AnazhRealm_stoff_karte {
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         let n = 0;
         for (const z of at.zellen.values()) {
-            if (!z.gebacken || z.gescheitert || z.jahr === s) continue;
+            if (!z.gebacken || z.gescheitert || z.jahr === this._karteJahrDerZelle(z).stufe) continue;
             z._weltNeu = true;
             if (!q.includes(z.key)) q.push(z.key);
             n++;
         }
+        // die Wellen des Jahrs zählen (die Akte des Offenen, `_weltOffenAkte`: Wellen · neu bestellt)
+        at.jahrWellen = (at.jahrWellen | 0) + 1;
+        at.jahrNeu = (at.jahrNeu | 0) + n;
         return n;
     }
 }

@@ -776,8 +776,20 @@ class AnazhRealm_dirigent_takt {
             (z ? `${z.gebacken ? "g" : ""}${z.gescheitert ? "x" : ""}${z._weltNeu ? "n" : ""}p${z._platte}` : "?");
         const o = at && at.offen;
         const n = (x) => (x ? x.size | 0 || x.length | 0 : 0);
+        // DIE SCHLANGE DER KARTEN NACH IHREM STAND, VORN (landmarken-9 Kopf 26): die Frist der Probe schneidet die Zeile nach
+        // 600 Zeichen (gpu-probe.yml) — die Liste der Schlüssel stand dahinter und brach mitten im dritten ab (GTX 1050,
+        // f2294567: „Karten: fimp:saat:1091714833|1:gnpnull, …"). Je Stand die Zahl (gebacken · neu · gescheitert · im Blick) und
+        // die Wellen des Jahrs davor (`_karteJahrTakt`: Stufe, Wellen, neu bestellte Karten), die ersten vier Schlüssel.
+        const Q = this._impostorBakeQueue || [];
+        const zz = Q.map((k) => at && at.zellen.get(k)).filter(Boolean);
+        const zahl = (f) => zz.filter(f).length;
+        const karten =
+            `Jahr Stufe ${at && at.jahrStufe !== undefined ? at.jahrStufe : "-"} Wellen ${(at && at.jahrWellen) | 0} neu ` +
+            `${(at && at.jahrNeu) | 0} · Karten ${Q.length} (gebacken ${zahl((z) => z.gebacken)} · neu ${zahl((z) => z._weltNeu)} · ` +
+            `gescheitert ${zahl((z) => z.gescheitert)} · im Blick ${zahl((z) => z._imBlick === true)} von ` +
+            `${at ? at.zellen.size : 0} Zellen) [${Q.slice(0, 4).map((k) => zelle(k))}]`;
         return (
-            `Wald: Saat ${S.length} [${S.slice(0, 4).map((c) => `${c.cx},${c.cz} i${c.i}${c.flug ? " flug" : ""}`)}] · Plan ` +
+            `${karten} · Wald: Saat ${S.length} [${S.slice(0, 4).map((c) => `${c.cx},${c.cz} i${c.i}${c.flug ? " flug" : ""}`)}] · Plan ` +
             `${n(this._waldPlanSchlange)} · Pflanz-Warten ${n(this._waldPflanzWarten)}` +
             // der Ort, auf den der Wald zuletzt wartete (`_ortInArbeit`), und ob sein Takt lebt (`_dorfTaktLebt`)
             (n(this._waldPflanzWarten) && this._waldWartetAmOrt
@@ -785,7 +797,7 @@ class AnazhRealm_dirigent_takt {
                 : "") +
             ` · Würfe ${P.length} (außer Blick ` +
             `${P.filter((t) => t && !this._rangImErstenBlick(this._foundryAuftragD2(t.position))).length}) · Nachwuchs ` +
-            `${n(this._sukzessionNeu)} · Karten: ${(this._impostorBakeQueue || []).map((k) => zelle(k))} · halbe ` +
+            `${n(this._sukzessionNeu)} · halbe ` +
             `${o ? `${o.z.key} r${o.r} v${o.v | 0}${o.frage ? " frage" : ""}` : "-"} · Wesen des Stands ${n(this._wesenAusstehend())} · Geburten ${this._geburtenAusstehend()} · Leine ${this._gpuLeineStraff()} · Zeichnung ${this._zeichnungZeuge() || "ganz"} · Tore ohne Fenster ${this._toreOffen()} · Weltbild ` +
             `${st._weltbildDa ? "da" : `fehlt: ${this._weltbildFehlt()}`} · Lade-Takt ${this._ladeTakt()} · Frist ` +
             `${this._bauFristOhneEnde() ? "ohne Ende" : "im Takt"} · Hunger ${[...(this._bauHunger || [])].map(([k, h]) => `${k} ${h.hunger}/${h.satt}`)}` +
