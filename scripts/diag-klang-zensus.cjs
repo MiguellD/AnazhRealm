@@ -2300,10 +2300,16 @@ async function marktSeite(o) {
             for (let i = 0; i < 3; i++) (await sleep(60), an2.getFloatFrequencyData(f2), (q += Math.pow(10, f2[k] / 10)));
             return 10 * Math.log10(q / 3);
         };
+        // DER BUS IST FREI, wenn der laufende Duck gehalten UND freigegeben ist (`duckBis` + `freiSek` auf der Audio-Uhr, stamm/klang.js
+        // `_musikDuck`). Bis hier wartete die Probe nur bis `duckBis`: ein Schritt (−9 dB) gab noch frei, g0 < 1, und der Duck des
+        // Mutanten 13,27 dB las sich als 8–12 (k6d, S24 unbemerkt, 1 von 3). g0 und der Duck fallen in EINEN Schritt ohne Warten.
+        const offen = () => Lf.duckBis + DG.freiSek > ctx.currentTime;
         await sleep(200);
-        for (let i = 0; i < 60 && Lf.duckBis > ctx.currentTime; i++) await sleep(50);
-        const frei = !(Lf.duckBis > ctx.currentTime);
-        const [l0, g0] = [await linie(), Lf.duck.gain.value];
+        for (let i = 0; i < 60 && offen(); i++) await sleep(50);
+        const l0 = await linie();
+        for (let i = 0; i < 60 && offen(); i++) await sleep(50);
+        const frei = !offen();
+        const g0 = Lf.duck.gain.value;
         if (o.mut === "uhr") await ctx.suspend(); // S33: die Audio-Uhr steht
         r._musikDuck("gespraech", 30);
         // DIE PROBE LIEST AN DER UHR DES GESETZES (wuerfel-1 Kopf 3): der Duck plant auf der Audio-Uhr (`ctx.currentTime` +
@@ -2433,7 +2439,9 @@ function marktUrteil(m) {
     for (const [art, db] of m.duckGesetz) if (db < -12) rot.push(`Mk Duck-Gesetz: MUSIK.duck.${art} senkt ${-db} dB, tiefer als 12`);
     for (const d of m.duckProben.filter((x) => x.uhrSteht))
         rot.push(`Mk Duck: die Audio-Uhr stand — ${d.audioS} s Audio in 250 Schlafen (≥ 5 s) nach \`_musikDuck("gespraech")\`, der Bus ist nicht lesbar`);
-    const bus = m.duckProben.filter((x) => !x.uhrSteht).map((d) => d.busDb);
+    for (const d of m.duckProben.filter((x) => !x.uhrSteht && !x.frei))
+        rot.push(`Mk Duck: der Bus war vor der Probe nicht frei — g0 ${d.g0} nach 60 Schlafen (≥ 3 s), ein Duck der Welt hält ihn`);
+    const bus = m.duckProben.filter((x) => !x.uhrSteht && x.frei).map((d) => d.busDb);
     for (const d of bus) if (!(d >= 8 && d <= 12)) rot.push(`Mk Duck ${d} dB am Bus bei Stimme (MUSIK.duck.gespraech), Soll 8–12`);
     if (!m.duckProben.length) rot.push("Mk Duck: keine Probe des Busses");
     const menge = m.ducks.menge || 0;
@@ -2474,9 +2482,11 @@ async function markt(page, erg) {
             ["handlungslos", /^Mk Satz ↔ Handlung/, "S31: der Satz vergisst seinen Akt"],
             ["uhr", /^Mk Duck: die Audio-Uhr stand/, "S33: die Audio-Uhr steht während der Duck-Probe"],
         ]) {
-            const u = marktUrteil(await lauf(mut, 8, 1));
+            const mm = await lauf(mut, 8, 1);
+            const u = marktUrteil(mm);
             const t = u.find((z) => re.test(z));
-            if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"})`);
+            // die Proben des Busses stehen im Befund: ein unbemerkter Duck-Mutant nennt, was die Probe las
+            if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"}) · Duck-Proben ${JSON.stringify(mm.duckProben)}`);
             else console.log(`   ${was} → ${t}`);
         }
         for (const t of fehl) console.log("   ❌ " + t);
