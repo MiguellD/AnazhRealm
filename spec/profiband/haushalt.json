@@ -522,10 +522,9 @@
         },
         {
             "id": "hoehle-muendung",
-            "titel": "Die Mündung der Höhle (planet.geologie.unterwelt): der Ausgangs-Gang der Netz-Zelle bei (−238, −202) tritt am Hang aus — der Spieler steht 14 m vor der Mündung auf dem Hang, das Auge auf Spieler-Höhe, der Blick hangauf in die Kluft (Nick +8°). Das Bild zeigt, was der Spieler sieht, wenn er die Höhle findet: eine offene Kluft mit Wänden, die in den Berg führt — kein Loch im Hang.",
-            "spieler": [-238.4, -216],
-            "blick": [-238.4, -190],
-            "nickGrad": 8,
+            "titel": "Die Mündung der Höhle (planet.geologie.unterwelt): der Ausgangs-Gang der Netz-Zelle bei (−238, −202) tritt am Hang aus — die Rampe knickt unter 6 m Fels in die Waagrechte (hoehlen-core `netzAusgang`), ihre Sohle (39,9 m) tritt bei z −218 zu Tage; bis zum Portal bei z −197 ist ihr Dach eingebrochen: eine Kluft von 6 m Breite, die Wände 1,2 → 11,4 m. Der Spieler steht 14 m vor der Lippe auf dem Hang, der Blick waagrecht die Kluft entlang ins Portal. Das Bild zeigt, was der Spieler sieht, wenn er die Höhle findet: eine offene Kluft mit Wänden, die in den Berg führt — kein Loch im Hang. Bis gelaende-kern-1 Kopf 10 stand er an z −216 mit Nick +8° vor einem Trichter (GPU-Probe ef103198: Blickziel verdeckt von Gelände in 19,14 m).",
+            "spieler": [-238.4, -232],
+            "blick": [-238.4, -197],
             "imBild": { "bodenSatz": 0.2 },
             "dorfZug": false,
             "ortTakt": [],
@@ -545,6 +544,20 @@
             "ortTakt": [],
             "serie": {
                 "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — der Ort ist eine Szene des Auges (der Ruf des Koordinators 20:58: die Höhle auf Augenhöhe, vorher ↔ nachher); seine Kosten misst die echte GPU (Lehre 17), der Arbeiter trug nur swiftshader"
+            }
+        },
+        {
+            "id": "krater-rand",
+            "titel": "Der Rand des großen Kraters (planet.geologie.einschlag, das Buch der Krater): der nächste komplexe Napf der Standard-Welt, D 8 010 m bei (144 511, −171 324), 224 km von der Heimat (krater-core `kraterImFenster`, Lebensdauer bis der Abtrag ihn tilgt) — der Spieler steht innen am Südrand (Kamm 311 m über dem Meer, das Umland 30–145 m), der Blick nach Norden über den Napf (Boden −396 m) auf den Zentralberg (−184 m), Nick −6°; Morgen im Sommer, das Licht von Osten streift die Wände. Vorher (main ohne das Buch) steht hier dasselbe Umland ohne Napf.",
+            "spieler": [144511, -167399],
+            "blick": [144511, -171324],
+            "nickGrad": -6,
+            "imBild": { "bodenSatz": 0.3 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "zeit": { "uhr": 0.35, "tag": "sommer", "wetter": "sonne", "wort": null },
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — der Ort ist eine Szene des Auges (der Ruf des Koordinators 2.12. 05:07: der Napf als Paar vorher ↔ nachher); seine Kosten misst die echte GPU (Lehre 17)"
             }
         }
     ],
