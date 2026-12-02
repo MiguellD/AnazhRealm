@@ -3362,8 +3362,14 @@ class AnazhRealm_siedlung_bewohner {
         const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B }, sek);
         if (!programm) return null;
         const FC = window.__fachwerkCore;
+        // DER STAND DES ABENDS LIEGT NIE AUF DER FAHRBAHN (`_verkehrAufSpur`, dasselbe Urteil wie das Beiseite des Stehenden,
+        // `_bewohnerPlatz`: aus der Fahrbahn, nie in sie). Bis hier stand der Ring der Zuschauer auch auf ihr — wem er im Weg
+        // stand, dem trat keiner beiseite, denn jeder Punkt um den Zuschauer lag in der Bahn (Kreatur-Linse bewohner, Stadt
+        // am Kopf markt-buch-1 d745f2b5: wohnhaus #606911 um 19,23 Uhr zwischen vier Zuschauern im Ring je 1,2 m, Fahrbahn ±3 m
+        // — 1 Steckenbleiber)
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
+            !(S.verkehr && this._verkehrAufSpur(S, q.x, q.z, 0)) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
             !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
         programm.auftritte.forEach((A, i) => {

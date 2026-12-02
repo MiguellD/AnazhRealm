@@ -498,6 +498,13 @@ async function menschBuehnen() {
                       // Geburt: die Pfade, die das gesunde Netz maß und jeder Mensch merkte (`_bewohnerPfadM`), maß es nie — bis hier
                       // ging jeder seinen gemerkten Pfad an der Strecke vorbei, der Täter blieb ohne Zeile (main e80f9c5d: 0 Zeilen)
                       ["bewohner-ohne-weg", "_bewohnerAnschluss", () => (S.liste.forEach((b) => (b.pfadM = null)), () => -1), 7], // prettier-ignore
+                      // (der Stand des Abends vor markt-buch-1: der Ring der Zuschauer fragt die Fahrbahn nicht — das Programm des
+                      // Tags fällt neu, `_verkehrAufSpur` schweigt während es fällt; wohnhaus #606911 um 19,23 Uhr zwischen vier Zuschauern)
+                      ["bewohner-spiel-fahrbahn", "_spielProgramm", (alt) => ((S.spielListe = null), function (S2, tag, sek) {
+                          const v = r._verkehrAufSpur;
+                          r._verkehrAufSpur = () => false;
+                          try { return alt.call(r, S2, tag, sek); } finally { r._verkehrAufSpur = v; } // prettier-ignore
+                      }), 18.5, 1], // prettier-ignore
                   ];
             for (const [t, ueber, mit = () => () => null, uhr = 5, stunden = 3] of taeter ? T : [[]]) {
                 const [ab, M] = [[], voll ? ringMesser(S.liste) : wegeMesser(S.liste, taeter ? undefined : buchAb)];
@@ -512,6 +519,8 @@ async function menschBuehnen() {
                         stapel: voll ? undefined : standRaum(S.liste),
                         imStueck: voll ? undefined : standImStueck(S.liste, S),
                         haendler: voll ? undefined : ohneHaendler(S, false),
+                        // der Stand des Abends (`_spielProgramm`, `orte.spiel`) auf der Fahrbahn — Soll 0
+                        spielBahn: voll || !S.verkehr ? undefined : S.liste.flatMap((b) => (b.orte.spiel || []).filter((a) => r._verkehrAufSpur(S, a.x, a.z, 0)).map((a) => `${wer(b)} ${a.akt} ${q3(a.x)}/${q3(a.z)}`)), // prettier-ignore
                         staende: (S.plan.staende || []).length,
                     },
                 };
@@ -2533,6 +2542,7 @@ function menschUrteil(name, z, soll) {
     if (st) soll(!st.fehler && st.haeuser >= 27, `Stadt: ${st.fehler || st.haeuser + " Häuser (Soll nH ≥ 27)"}`);
     if (st && st.stapel) soll(!st.stapel.length, `Stadt: Stände gestapelt: ${st.stapel.length} näher als raumM (${st.stapel.slice(0, 4)})`); // prettier-ignore
     if (st && st.imStueck) soll(!st.imStueck.length, `Stadt: Stände in einem Stück des Platzes: ${st.imStueck.length} (${st.imStueck.slice(0, 4)})`); // prettier-ignore
+    if (st && st.spielBahn) soll(!st.spielBahn.length, `Stadt: Stände des Abends auf der Fahrbahn: ${st.spielBahn.length} (${st.spielBahn.slice(0, 4)})`); // prettier-ignore
     if (st && st.rueckkehr) soll(st.rueckkehr.n >= 1 && !st.rueckkehr.wartet.length, `Stadt: die Rückkehr an einen gehaltenen Punkt: ${st.rueckkehr.wartet.length} von ${st.rueckkehr.n} warten beiseite (${st.rueckkehr.wartet.slice(0, 2)})`); // prettier-ignore
     if (st && st.wartende) soll(st.wartende.n >= 1 && !st.wartende.stehen.length, `Stadt: der Wartende im Weg: ${st.wartende.stehen.length} von ${st.wartende.n} mit Vorrang stehen vor ihm (${st.wartende.stehen[0] || "—"}; Soll: binnen 1 Spielminute vorbei)`); // prettier-ignore
     if (st && st.haendler) soll(!st.haendler.length, `Stadt: Stände ohne Händler: ${st.haendler.length} von ${st.staende} (${st.haendler.slice(0, 4)})`); // prettier-ignore
@@ -2712,6 +2722,7 @@ module.exports = {
             ["bewohner-im-stand", /Stände in einem Stück des Platzes: [1-9]/],
             ["bewohner-in-kiste", /Stände in einem Stück des Platzes: [1-9]/],
             ["bewohner-stand-leer", /Stadt: Stände ohne Händler: [1-9]/],
+            ["bewohner-spiel-fahrbahn", /Stadt: Stände des Abends auf der Fahrbahn: [1-9]\d* \(\S+ #\d+ \S+ [\d.-]+\/[\d.-]+/],
             ["bewohner-wiederkehr", /Wiederkehr nach 1 h Abwesenheit: [1-9]/],
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
