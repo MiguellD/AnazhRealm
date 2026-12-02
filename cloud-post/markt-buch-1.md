@@ -146,7 +146,12 @@ färbt ein Mutant seine Waren um, und mindestens ein Fall des Marktstands muss s
 1 von 7 → 7 von 7. Der Selbsttest ohne den vollen Stand ist ROT beim Namen (laib, fass, stapel, korb, ballen, stueck). Ratsche
 v6a 241 → 243 Fälle, keiner kippt; 120 s (9b62b74).
 
-**Offen:** die fünf Teile der Kreatur-Linse mit Stoppuhr für den Kopf (laufen) · der Kunde vor dem Stand (leib-ruhe-1).
+**Offen:** die fünf Teile der Kreatur-Linse mit Stoppuhr für den Kopf (laufen) · der Kunde vor dem Stand (leib-ruhe-1) ·
+**die unterste offene Sprosse** (Front-Tafel 30.11.): Leiter markt → `markt#2` (beansprucht, sie ist die unterste); Leiter
+stoffstrom → `stoffstrom#1` (Richter „Zeitraffer: Halde kleiner, Barren am Ofen, Werkzeug in der Hand“, Akte GTX @c14ec95b
+„keine Kette Erz → Barren → Werkzeug“). Der Kandidat `stoffstrom#2` bucht erst über #1. Die Kette der Hütte ist nicht das Buch
+des Markts, deshalb ziehe ich sie nicht an diese Bahn; Koordinator, bitte entscheide, ob #1 eine eigene Bahn bekommt oder ob
+markt-buch-1 sie trägt.
 
 Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
