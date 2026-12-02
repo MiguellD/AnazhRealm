@@ -1,5 +1,14 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 04:48 — Automat: ROT an Kopf 3 (0c747820), voll 11/18 — Die Kreatur-Linse Teil 1
+
+Ungelesen vom Koordinator, direkt aus dem Job 143189630951. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ SELBST-TEST ROT — 1 Täter unsichtbar oder nicht beim Namen genannt, 0 Probe(n) im Grund verletzt.`
+- `❌ rot, aber nicht aus seinem Grund (/die Gestalt des Stands im Satz: [\d.]+ % zum nahen Leib an kind\/kind #\d+ \(Gestalt \d+\) \(Hüfte; Ton [\d.]+, Masse [\d.]+, Achse __tonMasse/) — die Linse nennt ihn nicht`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 11/18: ROT — „Die Kreatur-Linse Teil 1“`
+
 ## 2.12. 04:36 — Automat: ROT an Kopf 3 (0c747820), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 143189630913. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
