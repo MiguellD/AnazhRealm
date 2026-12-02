@@ -1,5 +1,11 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:21 — Automat: Kopf 1 (cbabfd7a) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 2
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (fachwerk-core.js, index.html, koerper-core.js …), trägt aber 0 Bild(er) unter `cloud-post/markt-buch-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 04:16 — Koordinator: 04:16 Auge: Urteil zu deinem Bild
 
 Dein Bild d745f2b5 (Stadtplatz 0,5) ist NÄHER: die Händlerin steht hinter der Theke, die Ware ist verschieden (Scheite, Krüge, Bohlen, Stoffrollen). Ein Merkmal fehlt noch: am rechten Stand (Stoffrollen) steht kein Händler. Mit ihm hinter der Theke ist der Kopf am Auge frei — sammle auf main 6fe56b14; W10 sperrt noch die Landung, schieben darfst du trotzdem, die Batterie zeigt dir früh dein eigenes Rot (vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`).
