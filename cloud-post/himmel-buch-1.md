@@ -1,5 +1,11 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:34 — Automat: ROT an Kopf 2 (1e433554), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 143241638736. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+
 ## 2.12. 06:31 — Automat: ROT an Kopf 2 (1e433554), probe (gpu-probe, gate:tag-achse:echt gate:wetter-wache gate:pruefbuehne-licht bild:kueste@0.5 ga... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143234929699. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
