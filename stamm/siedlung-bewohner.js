@@ -645,12 +645,28 @@ class AnazhRealm_siedlung_bewohner {
             M.regen = w.rain;
         }
         const ov = Object.assign(d, { top: M.k.top, bottom: M.k.bottom, shoes: M.k.shoes });
-        for (const k of ["topColor", "bottomColor", "shoeColor"])
-            if (!T.farben.includes(ov[k])) ov[k] = T.farben[Math.max(0, tuch.indexOf(ov[k])) % T.farben.length];
+        // (der Umhang über dem Oberteil, koerper `trachtDesTags` `ueber` — nur, wer ihn trägt, trägt den Schlüssel)
+        if (M.k.ueber) ov.ueber = M.k.ueber;
+        else delete ov.ueber;
+        // DIE FARBE AUS DER TAFEL DER TRACHT (koerper `trachtFarbe`, fachwerk TRACHT `farben` · `anteil` · `schuhe`): der Wurf des Genoms
+        // (seine Farbe als Stelle in der Palette des Tuchs) fällt in die Farben der Region im Jahr nach ihrem Anteil — bis leib-ruhe-1 13
+        // behielt der Bewohner seine gewürfelte Farbe, wo die Tracht sie trug, und jede Farbe der Tracht galt gleich (Fresnid 904:
+        // Senf, Petrol, Navy in gleicher Zahl wie das ungefärbte Grau); der Schuh trägt das Leder der Tracht, nie das Tuch
+        const u = (k) => (Math.max(0, tuch.indexOf(d[k])) + 0.5) / tuch.length;
+        const [tc, bc, sc] = [u("topColor"), u("bottomColor"), u("shoeColor")];
+        ov.topColor = kc.trachtFarbe(T.farben, T.anteil, tc);
+        ov.bottomColor = kc.trachtFarbe(T.farben, T.anteil, bc);
+        ov.shoeColor = T.schuhe ? kc.trachtFarbe(T.schuhe, null, sc) : kc.trachtFarbe(T.farben, T.anteil, sc);
         // (das Bein trägt nie die Farbe des Oberteils: in einer Farbe las die Tunika über der Hose als ein Anzug, ihr Saum am Knie
         // verschwand — Fresnid, leib-ruhe-1 12, die erste Gestalt sand über sand; die Hose nimmt die nächste Farbe der Tracht)
         if (ov.bottom !== "none" && ov.bottomColor === ov.topColor && T.farben.length > 1)
             ov.bottomColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        // (der Umhang: eine Farbe der Tracht aus dem Wurf seines Beins, gespiegelt — nie die des Oberteils)
+        if (ov.ueber) {
+            ov.ueberColor = kc.trachtFarbe(T.farben, T.anteil, 1 - bc);
+            if (ov.ueberColor === ov.topColor && T.farben.length > 1)
+                ov.ueberColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        } else delete ov.ueberColor;
         return ov;
     }
     // DIE NÄHE EINES GENOMS a ZU EINER GESTALT t (die Wahl der Gestalt, `_bewohnerGenome`): Geschlecht, Bau, Muskel, Kopf, der Schnitt
