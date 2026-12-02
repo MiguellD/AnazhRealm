@@ -306,4 +306,23 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
 36. Wartezimmer 07:38 UTC: Code-Check Kopf 3 (46818709985) 17 grün · 0 rot · 4 laufen (die Mehrspieler-Wand voll 16/18 darunter);
    Probe GRÜN. Kein neuer Abschnitt; main 9cc72f3e, Kopf da0c76a3 unbewegt.
 
+37. 08:52 (Post) Kopf 3 da0c76a3 GESTEMPELT, fährt im Zug; main noch 9cc72f3e. Kopf 4 begonnen — der Messort kueste (Post 08:52:
+   „Schnitt am Messort, nicht am Soll“). Wurzel gelesen: das Ufer-Band des Schilfs (foundry-core `placement.boden.schilf`, ufer
+   −0,6…0,9 m) gilt am Meer wie am See (stamm `_nahStreuBodenGewicht`), der Halm ist 1,5–2,9 m hoch (foundry-core
+   `deriveParamsWaldboden` reed × skala), das Auge 1,7 m. Am Ort −215,7/10 555,3 (0,61 m über dem Meer) stand die Kamera IM Band:
+   Gewicht 0,47 am Spieler, 20,1 Halme im Gang zum Meer (55 m Gürtel); `imBlick` zählte nur Kronen.
+   Geschnitten: der Beleg misst das Schilf mit DEM Leser der Nah-Streu (`belegMessen` → `schilfAuge`, `schilf`; die Kerne aus dem
+   Reich des Wirts, Seite wie vm), `belegUrteil` nennt „die Kamera steht im Schilf-Band“ ROT; Selbsttest S20c „die Küste im
+   Schilf-Band → rot“ — ohne die Linse ROT („die Wand ist vakuös“, Exit 1), mit ihr 62/62 grün; gate:profiband H1 am alten Ort ROT
+   beim Namen, am neuen grün. Der Ort neu: −1 090,7/11 605,3, Blick 290 m nach Osten, 5,37 m über dem Meer, Wasser in 159 m, Hang
+   1,935°, 0 Kronen, Kamera außerhalb des Bands (Gewicht 0), 13 Halme im Gang; imBild (5 % / 5 %) unberührt.
+   BEFUND an den Koordinator (gemessen, Suche ±1,5 km Raster 25 m, 16 Richtungen, 1 975 Watt-Blicke): an JEDEM Watt (Hang ≤ 2°)
+   liegt der Gürtel zwischen Auge und Meer (min. 8,8 Halme im Gang), das Meer zeigt sich erst über den Halmen (2,16 m im Mittel)
+   — höchstens 1,85° unter dem Horizont (der neue Ort 1,77°), bei 75° Sichtfeld ≈ 2,4 % des Bilds. Die Inhalts-Zeile wasserSatz
+   ≥ 5 % ist an einem Watt mit Schilf am Meer geometrisch nicht erreichbar; der Ort macht die Kamera frei, nicht das Meer. Die
+   Wurzel liegt im Gesetz des Schilfs am Meer (Phragmites steht im Süß- und Brackwasser; die offene Wattfläche der Nordsee trägt
+   keinen Röhricht-Gürtel) — Halter phyto-core `bodenGewicht` ist landmarken-9, die Zeile in foundry-core; kein Schnitt dieser
+   Bahn ohne Wort des Koordinators. Darum noch kein Kopf 4 mit `bild:kueste@0.5`: er fiele vorhersagbar an wasserSatz.
+   Vor-Schub läuft: R6 weckt 117 Selbst-Tests (welt-orte.cjs liest jede Welt-Linse), Lauf mit Deckel 240 s je Befehl.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

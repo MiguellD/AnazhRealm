@@ -1643,12 +1643,23 @@ function selbsttest() {
         o.blick = [741, 10505];
         Object.assign(o.beleg, { hoehe: -0.17, spiegel: -3, abstand: 202 });
     };
+    // DIE KAMERA IM SCHILF (2.12.): die Küste −215,7/10 555,3 stand 0,61 m über dem Meer im Ufer-Band des Schilfs (foundry-core
+    // `schilf.ufer` −0,6…0,9 m, der Halm 1,5–2,9 m über dem Auge in 1,7 m) — das Bild an der GPU trug 1,4 % Boden und 1,5 % Wasser
+    // gegen je 5 % (Kopf 2 1e433554, bild:kueste@0.5); der Beleg zählte nur Kronen. Am alten Ort nennt er das Schilf beim Namen.
+    const imSchilf = (o) => {
+        // BÜHNE: die Küste vor dem Schnitt (Kamera im Schilf-Band, Gewicht 0,47, 20 Halme im Gang zum Meer)
+        o.spieler = [-215.7, 10555.3];
+        o.blick = [-29.3, 10777.5];
+        Object.assign(o.beleg, { hoehe: -2.39, spiegel: -3, abstand: 40 });
+    };
     const ohneSicht = WO.belegUrteil(WO.belegMessen(_wasserWirt, kq.spieler[0], kq.spieler[1], kq.blick), kq.beleg, false);
     t(
-        "Beleg: die Küste hält, auch im Bild des Wassers der Welt (Meer bei −3 + 4e-16; die Art auf Gleichheit nennt es see → rot); die Küste im Erlen-Wald → rot (Kronen in der Ego-Sicht), ohne Sicht ungemessen → rot; Höhe +1 m, Blick landeinwärts, als Ufer gelesen, die Mündung der ersten Wahl → rot (der Täter-Wirt ohne die Kacheln des Orts liest dort Meer); ohne Quelle bricht das Schema",
+        "Beleg: die Küste hält, auch im Bild des Wassers der Welt (Meer bei −3 + 4e-16; die Art auf Gleichheit nennt es see → rot); die Küste im Erlen-Wald → rot (Kronen in der Ego-Sicht), die Küste im Schilf-Band → rot (die Kamera im Schilf), ohne Sicht ungemessen → rot; Höhe +1 m, Blick landeinwärts, als Ufer gelesen, die Mündung der ersten Wahl → rot (der Täter-Wirt ohne die Kacheln des Orts liest dort Meer); ohne Quelle bricht das Schema",
         haelt &&
             bAm(imWald).some((x) => /^kueste: Beleg .*: der Blick zum Wasser ist nicht frei — [1-9]\d* Krone/.test(x)) &&
             bAm(imWald).length === 1 &&
+            bAm(imSchilf).some((x) => /^kueste: Beleg .*: die Kamera steht im Schilf-Band — Gewicht 0\.[1-9]\d* am Spieler/.test(x)) &&
+            bAm(imSchilf).length === 1 &&
             ohneSicht.length === 1 &&
             /der Blick ist nicht gemessen/.test(ohneSicht[0]) &&
             WO.belegMessen(bildWirt, kq.spieler[0], kq.spieler[1], kq.blick).wasser === "meer" &&

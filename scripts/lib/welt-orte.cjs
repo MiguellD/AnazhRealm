@@ -229,10 +229,39 @@ function wirtAmGesetz(root, mitWasser) {
 //              (Halm, Streu) zählt `imBlick` nicht: an der Küste −215,7/10 555,3 steht vor dem Auge der Gürtel des Schilfs (sein
 //              Ufer-Band, foundry-core `schilf`, gilt am Meer wie am See: 82 m längs des Blicks), die Abnahme des Bilds an der
 //              Pose des Auges nennt ihn „verdeckt von Boden-Schicht in 5.93 m“
+//   schilfAuge — das Gewicht des Schilfs am Spieler (0..1): das Boden-Gesetz der Art (foundry-core `placement.boden.schilf`, phyto-core
+//              `bodenGewicht`) über DEM Leser der Nah-Streu (`_nahStreuBodenGewicht`: die Höhe über See/Meer und über dem Fluss), wo die
+//              Streu überhaupt wirft (`_wildnisTraegt` der Kachel, kein Pfad, kein Acker — wie `_nahStreuKachel`); das Licht der Kronen
+//              misst nur die Welt (ohne es urteilt das Gesetz die offene Küste, Licht 1). Der Halm wird 1,5–2,9 m hoch (foundry-core
+//              `deriveParamsWaldboden` reed, × skala), das Auge steht 1,7 m über dem Boden: im Band steht die Kamera IM Schilf.
+//   schilf   — die erwarteten Halme im Gang (1 m breit) längs des Blicks vom Spieler bis ans Ende des Bands hinter dem ersten nassen
+//              Punkt: Σ dichte · 0,01 · Gewicht · Δs (die Rate der Nah-Streu je m², `_nahStreuKachel`)
 function belegSicht(r, wm, S) {
     return (x, z, blick) => wm(r, x, z, blick, S).imBlick;
 }
 function belegMessen(r, x, z, blick, sicht) {
+    // Das Gewicht des Schilfs am Punkt (der Leser von `schilfAuge`/`schilf`): die Kerne aus dem Reich des Wirts (die Seite ODER das vm
+    // des Wirts am Gesetz — derselbe Weg, `r.constructor` lebt dort), die Zeile aus dem Boden-Gesetz; fehlt eins, bricht es laut.
+    const SB = (() => {
+        const reich = r.constructor.constructor("return globalThis")();
+        const core = reich.__phytoCore;
+        const T = reich.__terrainCore;
+        const zeile = T && T.PORTAL_RENDER_CONFIG && T.PORTAL_RENDER_CONFIG.placement.boden.schilf;
+        if (!core || typeof core.bodenGewicht !== "function" || !zeile)
+            throw new Error("belegMessen: das Boden-Gesetz des Schilfs (phyto-core bodenGewicht, foundry-core placement.boden.schilf) fehlt");
+        const K = r.constructor.NAH_STREU.kachel;
+        const V = (px, pz) => r._voxelSurfaceY(px, pz);
+        const gewicht = (px, pz) => {
+            const y = V(px, pz);
+            if (r._pfadFeldAt(px, pz, y) > 0.5 || r._ackerGrund(px, pz)) return 0;
+            if (!r._wildnisTraegt((Math.floor(px / K) + 0.5) * K, (Math.floor(pz / K) + 0.5) * K)) return 0;
+            const uf = { see: 0, fluss: null, ufer: 0 };
+            r._waterLevelAt(px, pz, uf);
+            const u = { hang: r._slopeAt(px, pz, V), ufer: y - r._koerperWasser(px, pz, y) };
+            return r._nahStreuBodenGewicht(core, zeile, u, uf, y);
+        };
+        return { gewicht, dichte: zeile.dichte };
+    })();
     const r2 = (v) => Math.round(v * 100) / 100;
     const V = (px, pz) => r._voxelSurfaceY(px, pz);
     const l = Math.hypot(blick[0] - x, blick[1] - z);
@@ -259,6 +288,12 @@ function belegMessen(r, x, z, blick, sicht) {
               ? "meer"
               : "see";
     const fr = wasser === "fluss" ? r._hydroDistAt(wx, wz) : null;
+    let schilf = 0;
+    for (let s = 0; s <= l; s += 0.5) {
+        const g = SB.gewicht(x + ux * s, z + uz * s);
+        if (s > d && !(g > 0)) break; // das Band endet im Wasser
+        schilf += SB.dichte * 0.01 * g * 0.5;
+    }
     return {
         x,
         z,
@@ -269,6 +304,8 @@ function belegMessen(r, x, z, blick, sicht) {
         wasser,
         breite: fr ? r2(2 * fr.halfW) : null,
         aesung: Math.round(r._kreaturNahrung(x, z) * 1000) / 1000,
+        schilfAuge: r2(SB.gewicht(x, z)),
+        schilf: Math.round(schilf * 10) / 10,
         imBlick: sicht ? sicht(x, z, blick) : null,
     };
 }
@@ -288,6 +325,10 @@ function belegUrteil(m, B, mitZahl) {
         if (m.wasser !== "fluss") f.push(`Ufer ${wo}: längs des Blicks fließt kein Fluss (${m.wasser} bei ${m.abstand} m)`);
         if (!(m.aesung >= B.aesungMin)) f.push(`Ufer ${wo}: kein Jungwuchs — Äsung ${m.aesung} unter ${B.aesungMin}`);
     } else f.push(`Beleg ${wo}: keine Art „${B.art}" (kueste, ufer)`);
+    if (m.schilfAuge > 0)
+        f.push(
+            `Beleg ${wo}: die Kamera steht im Schilf-Band — Gewicht ${m.schilfAuge} am Spieler, ${m.schilf} Halme im Gang zum Wasser (foundry-core schilf, ${Math.round((m.hoehe - m.spiegel) * 100) / 100} m über dem Spiegel)`
+        );
     if (m.imBlick == null) f.push(`Beleg ${wo}: der Blick ist nicht gemessen (keine Sicht, \`belegSicht\`)`);
     else if (m.imBlick > 0) f.push(`Beleg ${wo}: der Blick zum Wasser ist nicht frei — ${m.imBlick} Krone(n) in der Ego-Sicht`);
     if (mitZahl)
