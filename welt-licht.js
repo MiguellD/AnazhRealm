@@ -80,6 +80,22 @@ var __weltLicht = (function () {
     const MOND_STAERKE = MOND_LX / EINHEIT_LX / lumaVon(KERN.ATMO_GESETZ.nacht.mond);
     // E DES VOLLMONDS IM ZENIT (Welt-Einheiten, wie `_waagrechtIrradianz`): seine Stärke × die Luma seines Tons
     const MOND_E = MOND_STAERKE * lumaVon(KERN.ATMO_GESETZ.nacht.mond);
+    // DAS LICHT DES MONDS FOLGT SEINER PHASE (Krisciunas & Schaefer 1991, PASP 103:1033, Gl. 20): gegen den Vollmond fällt seine
+    // Beleuchtungsstärke mit dem Phasenwinkel α (0° voll, 180° neu; cos α = −Sonne·Mond, die Sonne fern) um
+    // m(α) = 0,026·|α| + 4·10⁻⁹·α⁴ Größenklassen — der Anteil 10^(−0,4·m): 30° 0,49 · Viertel (90°) 0,091 · 120° 0,026 · 150° 0,0043.
+    // Der Anteil des Vollmonds trägt die Stoß-Spitze an der Opposition (der Regolith wirft das Licht dorthin zurück, woher es
+    // kommt): der Viertelmond ist ein Zehntel, nie die Hälfte. Leser: das Richtlicht des Monds, das Mondlicht der Himmels-Tafeln
+    // (Welt und Bühne). Bis hier trug der Mond in jeder Phase die Vollmond-Konstante `MOND_LX` — der Halbmond leuchtete die Welt
+    // wie der volle; die Phase färbte nur die Scheibe (`_mondPhase`). Der Boden des Messers (`nachtKnotenE`, die Nacht der REF)
+    // und das Maß der Ablage der Tafeln (`tafelEinheit`) bleiben am Vollmond: sie sind Maße der Kamera und des Speichers, kein Licht.
+    const MOND_PHASE = Object.freeze({ linear: 0.026, quartisch: 4e-9 });
+    function mondPhasenLicht(sonne, mond) {
+        const [sx, sy, sz] = Array.isArray(sonne) ? sonne : [sonne.x, sonne.y, sonne.z];
+        const [mx, my, mz] = Array.isArray(mond) ? mond : [mond.x, mond.y, mond.z];
+        const c = -(sx * mx + sy * my + sz * mz) / (Math.hypot(sx, sy, sz) * Math.hypot(mx, my, mz) || 1);
+        const a = (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI;
+        return 10 ** (-0.4 * (MOND_PHASE.linear * a + MOND_PHASE.quartisch * a ** 4));
+    }
     const BELICHTUNG = Object.freeze({
         kurve: "CustomToneMapping",
         schulter: 0.76,
@@ -1571,7 +1587,7 @@ var __weltLicht = (function () {
         U.sonne.value.set(s[0], s[1], s[2]);
         U.mond.value.set(m[0], m[1], m[2]);
         const E0 = e0(1);
-        const mi = MOONLIGHT.intensity;
+        const mi = MOONLIGHT.intensity * mondPhasenLicht(s, m);
         const sw = nachtHimmel(achse);
         tafelLicht(
             U,
@@ -2602,6 +2618,8 @@ var __weltLicht = (function () {
         GPU_FRAMES_IM_FLUG,
         EINHEIT_LX,
         MOND_LX,
+        MOND_PHASE,
+        mondPhasenLicht,
         MOONLIGHT,
         STERNENLICHT,
         nachtHimmel,

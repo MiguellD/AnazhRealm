@@ -2026,7 +2026,8 @@ class AnazhRealm_bild_himmel {
         U.mond.value.copy(moonDir).normalize();
         const E0 = this._atmoE0(tint);
         const Mo = AnazhRealm.MOONLIGHT;
-        const mi = Mo.intensity * (tint ? tint.lightMul : 1);
+        // der Mond in seiner Phase (`__weltLicht.mondPhasenLicht`, dasselbe Gesetz wie sein Richtlicht)
+        const mi = Mo.intensity * (tint ? tint.lightMul : 1) * __weltLicht.mondPhasenLicht(sunDir, moonDir);
         // das Sternen-Licht hängt allein an der Höhe der Sonne (die Dämmerung) — der Schlüssel der Himmels-Sicht trägt es mit;
         // Sonne, Mond und Sterne in der Einheit der Tafeln (`__weltLicht.tafelLicht`: das Licht der Stunde)
         __weltLicht.tafelLicht(U, E0, [Mo.r * mi, Mo.g * mi, Mo.b * mi], this._atmoSternenLicht(sunDir.y));
@@ -2326,7 +2327,14 @@ class AnazhRealm_bild_himmel {
             dl.color.setRGB(a.col.r, a.col.g, a.col.b);
             // V18.378 — der Durchlass liest die ECHTE Mond-Höhe (md.y), nicht −sunDir.y (die
             // z-Bogen-Formel gibt dem Mond eine eigene Normierung → eigene Höhe).
-            dl.intensity = M.intensity * tint.lightMul * tint.direkt * this._mondDurchlass(md.y);
+            // DIE PHASE (stern-ring 5, `__weltLicht.mondPhasenLicht`, Krisciunas & Schaefer 1991): der Viertelmond trägt 0,091 des
+            // vollen — bis hier leuchtete jede Phase wie der Vollmond
+            dl.intensity =
+                M.intensity *
+                tint.lightMul *
+                tint.direkt *
+                this._mondDurchlass(md.y) *
+                __weltLicht.mondPhasenLicht(sunDir, md);
         }
         // `nightFactor` 0 = Tag → 1 = Nacht: das Auge der Nacht der Post-Kette (K66, mesopisch) liest ihn — am Tag fällt es. Es
         // ist das Auge der EINEN Tag-Achse (`tag`): es gleitet über die Sonnenhöhe vom Tag in die Nacht (mit
