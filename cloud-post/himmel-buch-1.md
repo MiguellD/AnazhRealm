@@ -2,11 +2,11 @@
 
 Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git ls-remote`). Karte 2 gebucht 177 von 1 718 (heute 181).
 
-## Übergabe (Ordnung 2.12. 09:37, für das nächste Konto)
+## Übergabe (Kontowechsel 2.12. nach 12:21, für das nächste Konto)
 
 - Letzter Kopf: da0c76a3db1c1fc30b659e3abc215897e47ba53e (Kopf 3, gestempelt 08:52, gelandet in main e524140b V18.546.489); WIP `himmel-buch-1-wip`.
-- Offen: kueste wasserSatz ≥ 5 % an keinem Watt erreichbar (Schilf am Meer, Schritt 37 · Befund beim Koordinator); wolken#3 gattungProzent und sternhimmel#2 am Halter von welt-licht.js (saaten-sitzung-1); himmel#1 beim Koordinator; Laub und Rinde dithern im Saum (kamera-laub K1).
-- Nächster Schnitt: Kopf 4 = der Beleg zählt das Schilf (`belegMessen` `schilfAuge`/`schilf`, S20c) + Ort kueste neu (am WIP, auf main e524140b, Vor-Schub R6 117: 95 + 5 grün, 17 laufen seriell) — geschoben erst nach W10 und mp-folge-3 am main und dem Wort zum Schilf am Meer.
+- Offen: himmel#1 S1 „Leser fehlt“ (Koordinator 12:21: die nächste Sprosse — Leser der Himmels-Leuchtdichte in cd/m² an Zenit UND Sonnen-Abstand, der `zenit`-Sampler in `scripts/lib/licht-linsen.cjs` tag-achse erweitern; Klarhimmel-Band CIE S 011 + NIST IR 85-3251 Lz/Dv nach `spec/farbe`; Soll ±0,3 EV unberührt; Station-Kandidat k2-erleben.js S1 im Zweig `punkte-maschine` nach cloud-post/himmel-buch-1-station/); kueste wasserSatz ≥ 5 % an keinem Watt erreichbar (Schilf am Meer, Schritt 37 · beim Koordinator); wolken#3 gattungProzent und sternhimmel#2 am Halter von welt-licht.js (saaten-sitzung-1); Laub und Rinde dithern im Saum (kamera-laub K1).
+- Nächster Schnitt: himmel#1 S1 im WIP (oben); Kopf 4 (Schilf im Beleg + Ort kueste neu, WIP auf main ea518a25 gemergt 028d5c4) erst nach dem Post „Mehrspieler heil“ — davor rebase auf den dann gültigen main, die 7 ungelaufenen + langen R6-Befehle, dann der volle Vor-Schub. KEIN Vorprüf-Kopf bis dahin.
 
 ## Täter-Zahlen (gemessen in node, `scripts/lib/welt-boot.cjs` fadenScope, VOR dem Schnitt)
 
@@ -355,5 +355,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    2 h (Deckel der Sitzung): 110 grün, 3 geerbt rot (koerper-stand · kreatur-takt 4/5 · haus-welt 1/2), 7 ungelaufen (haus-welt 2/2,
    klang-zensus, kreatur-takt 1/5, mensch-anatomie, portal-konformanz, pruefbuehne --licht, studio-begehen) — sie fahren auf dem
    main nach „beide Wände heil“, unmittelbar vor Kopf 4.
+
+43. 12:21 Post: W10 heil am main ea518a25; WIP auf main gehoben (Merge 028d5c4, index.html vom main). `gate:haus-welt` im WIP
+   gestartet, zum Kontowechsel noch laufend (Ergebnis offen, Log nicht übernommen — das nächste Konto fährt es einmal neu).
+   Nächste Sprosse laut Koordinator: himmel#1 S1 „Leser fehlt“. Kontowechsel auf Zuruf des Schöpfers: WIP gesichert.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
