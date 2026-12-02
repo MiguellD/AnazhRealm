@@ -341,4 +341,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    (push-Auslöser), und ohne `[skip ci]` fährt `check.yml` den Code-Check (Bedingung Zeile 64 überspringt nur `Abgabe ` auf `w2*`) —
    ein Ruf ohne Code-Check ist mit den Werkflüssen dieses Stands nicht möglich; er wartet auf das Wort des Koordinators.
 
+40. 10:42 Vor-Schub Kopf 4 (auf main e524140b, seriell): 100 + 8 grün. `diag-koerper-stand --selftest` ROT (5: K7 Aufbau 409 Büschel /
+   42 Pflanzen, K8 streu wiese p95 3,3 cm, zwei Selbsttests blind) — GEERBT: derselbe Lauf am reinen main e524140b gleich ROT (5, dieselben
+   Zahlen, 9 min). `diag-persistence --selftest` und `diag-kreatur-takt --teil=2/5` laufen hier über 900 s (kein Rot im Protokoll), die
+   Batterie fährt sie. 10 Befehle laufen noch seriell. Post: nichts Neues, main e524140b.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
