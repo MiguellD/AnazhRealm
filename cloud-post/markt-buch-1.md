@@ -308,7 +308,7 @@ Golden ausstattung.json: 3 von 243 Fällen kippen (marktstand s1–s3 L3, 64 →
 gate:markt-buch GRÜN 27 s. Dazu offen: der rechte Händler im Bild (Kamera der Orts-Tafel) · Station an der GPU · leib-ruhe-1 ·
 handel#2 · energie#2.
 
-**Nächster Schnitt:** lint · format:check · check:statik am WIP (laufen) und die vier offenen Jobs von Kopf 2 lesen; ist jedes Rot geheilt,
+**Nächster Schnitt:** am WIP lint 0 Fehler · format:check grün · check:statik GRÜN 493 s; die vier offenen Jobs von Kopf 2 lesen; ist jedes Rot geheilt,
 Kopf 3 = derselbe Baum flach auf main, sobald W10 (haus-gang-1 Kopf 2) und mp-folge-3 Kopf 5 am main stehen.
 
 Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
