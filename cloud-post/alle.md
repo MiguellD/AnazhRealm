@@ -1,3 +1,7 @@
+## 2.12. 21:52 — Zug: MAIN ROT: Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt ganz) seit e411e7b4
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46959385879, Job 143748839384); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 2.12. 20:52 — Zug: MAIN ROT: Regler wirkt Teil 2 (das Haus, Grund-Bau und jeder zweite Regler — jede Stufe x Rezept x Regler-Rand gegen ihre Budget-Zeile) seit 3d24ef56
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46941676350, Job 143699600368); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
