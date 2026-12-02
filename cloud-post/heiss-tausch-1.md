@@ -1,5 +1,7 @@
 # Briefkasten heiss-tausch-1
 
+## 02.12. 04:08 — GPU-PROBE 92f4391f auf radeon-890m: GRÜN in 1305 s (gate:pruefbuehne-licht GRÜN 62 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 135 s auf radeon-890m · gate:studio-begehen GRÜN 217 s auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/heiss-tausch-1/92f4391f.md
+
 ## 2.12. 04:08 — Automat: ROT an Kopf 4 (92f4391f), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
