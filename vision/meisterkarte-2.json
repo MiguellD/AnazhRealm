@@ -15259,10 +15259,10 @@
    "summe": {
     "kriterien": 28,
     "sprossen": 198,
-    "heute": 17,
+    "heute": 18,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 7.9,
+    "anteilHeute": 8.4,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -17494,7 +17494,7 @@
        "richter": "Spielgang mit 100 Sprüngen"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "1,06 min Spielgang an der Radeon ohne Absturz, aber ROT: Bild-p95 67,2 ms, Heap 290 → 486 MB (+185 MB/min), VRAM nach GC 135,6 → 159,4 MB (profiband.K5). — KARTE: 0 — die Messung steht ROT.",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 182,
+  "heute": 183,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20115,7 +20115,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 79,
+  "beide": 80,
   "nachwache": 103
  },
  "zusammengelegt": [
