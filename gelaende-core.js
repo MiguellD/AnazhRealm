@@ -8096,7 +8096,16 @@
     // Saat, keine Live-Simulation → multiplayer-sicher. Es rechnet der voxel-worker vor dem ersten Chunk (Lehre 14), der
     // Haupt-Faden empfängt das Ergebnis per Transfer (Lehre 24); bis zur Karte hydro-faden rechnete der Stamm es synchron im
     // Haupt-Faden (`_computeHydrosphere`: Kalt-Boot 168 ms, je ferne Kachel 235 ms).
-    function hydrosphaere(L, H, boden, origin) {
+    function hydrosphaere(L, H, bodenWirt, origin) {
+        // DER BODEN JENSEITS DES BANDS (das Buch der Krater): die gebaute Fläche des Wirts trägt nur das Band seines Gitters
+        // (voxel-worker `voxelSurfaceY`: floorDrop 135 bis Decke 282,6 m) — darunter und darüber ist die Fläche das Gesetz selbst.
+        // Bis hier fiel ein Fluss-Punkt ohne Fläche still auf `p.y`, das Bett des Fluss-Gesetzes, das keinen Napf kennt: im
+        // Napf bei (144 511, −171 324) (Boden −396 m) hielt die PAVA den Spiegel auf 19–89 m, und das Bett hob den Grund dorthin —
+        // 1 974 Fluss-Punkte als Damm > 10 m über dem Grund (max 478 m), in der Ferne als Felsnadeln über dem Napf.
+        const boden = (x, z) => {
+            const v = bodenWirt(x, z);
+            return Number.isFinite(v) ? v : hoehe(L, x, z, false);
+        };
         const ctx = hydroInit(L, H, origin);
         hydroMarkOcean(ctx, L);
         hydroPriorityFlood(ctx, H);
@@ -8668,8 +8677,7 @@
                     p.voxelY = p.y;
                     continue;
                 }
-                const v = boden(p.x, p.z);
-                p.voxelY = Number.isFinite(v) ? v : p.y;
+                p.voxelY = boden(p.x, p.z); // jenseits des Bands das Gesetz (`hydrosphaere`), nie das napf-blinde Bett `p.y`
             }
         }
     }
