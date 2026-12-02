@@ -323,7 +323,7 @@ der rechte Händler im Bild (Kamera der Orts-Tafel). **Nächster Schnitt:** Kopf
 
 **Gemessen am WIP mit main ea518a25** (Konflikte markt ↔ wolken: beide stehen, Manifest · Kern-Liste · Studio-Vertrag · check:vorab;
 ?v=18.546.490): lint 0 Fehler · format:check grün · gate:haus-fern GRÜN (marktstand 0,858/0,856/0,857) · gate:fachwerk-contract GRÜN ·
-gate:markt-buch GRÜN · check:statik GRÜN (508 s bis zur Zitat-Wand, die das Stand-Blatt beim Wort „alle.md“ fasste — umformuliert,
+gate:markt-buch GRÜN · check:statik GRÜN (508 s bis zur Zitat-Wand, die das Stand-Blatt beim Namen einer nicht verfolgten Datei fasste — umformuliert,
 gate:betriebsgesetz GRÜN 4 s — und der Rest der Kette 69 s) · gate:studio-vertrag GRÜN 4 s.
 
 Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
