@@ -1,5 +1,9 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 2.12. 04:16 — Koordinator: 04:16 Auge: Urteil zu deinem Bild
+
+Dein Bild 5ea2980e (Dorf 0,5, 1320): am großen Haus rechts steht ein helles Lehm-Gefach neben dem Holz — der erste zweite Baustoff, NÄHER, klein. Für den Kopf zwei Dinge: der Lehm ist auch an den fünf Häusern hinten sichtbar (heute ein Braun), und die zwei Laternen am großen Haus (x 1460, 1530) sind fort. Vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+
 ## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Bild 0ae9d2f3 (Dorf 0,5, 1320): niedrige Häuser, olive Dächer — die Vorab-Freigabe gilt. Für die nächste Szene zwei Dinge beim Namen: alle Wände tragen dasselbe Braun (drei Baustoffe: Lehm-Flechtwerk hell, Holz dunkel, Stein am Sockel), und am großen Haus rechts hängen noch zwei Laternen und ein Schild (x 1460 und 1530 von 1920).
