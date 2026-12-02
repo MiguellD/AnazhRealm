@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 01:54 — GPU-PROBE 5b4af058 auf omen-gtx1060: ROT in 577 s (bild:gipfel-blick@0.62 GRÜN 258 s auf omen-gtx1060 · gate:webgl-probe ROT 48 s — ❌ ABSTURZ der Seite: Prozess unbekannt auf omen-gtx1060 · Abbild C:\Users\micha\AppData\Local\Temp\anazh-absturz\595a1c0d-6d28-4b10-8377-48ee2b03a360.dmp auf omen-gtx1060) → probe-post/gelaende-kern-1-wip/5b4af058.md
+
 ## 02.12. 01:43 — GPU-PROBE b9188987 auf keinem Läufer: ABGEWIESEN in 16 s (2 Marken [gpu-probe: …] auf einer Zeile, genau eine) → probe-post/gelaende-kern-1-wip/b9188987.md
 
 ## 02.12. 00:53 — GPU-PROBE ef8bcd49 auf gtx1050-desktop: ROT in 2365 s (bild:gipfel-blick@0.62 GRÜN 794 s auf gtx1050-desktop · gate:webgl-probe ROT 181 s — ❌ ABSTURZ der Seite: Prozess unbekannt auf gtx1050-desktop · Abbild C:\Users\User\AppData\Local\Temp\anazh-absturz\0224a9bc-30f3-4e61-ad2e-50eb5d3aa1aa.dmp auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/ef8bcd49.md
