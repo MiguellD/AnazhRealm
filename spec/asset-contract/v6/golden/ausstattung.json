@@ -44,8 +44,8 @@
     },
     "marktstand-s1-L3": {
       "objects": 1,
-      "vertices": 64,
-      "sha256": "ca541061a8c71cbcf0221a026f20b3bb622cc3b0606bc798138d9f63239ff6a5"
+      "vertices": 96,
+      "sha256": "7b4a0214af8182fce8b33b8dbeb9e91ce67b2b0298eeee0fe58bccd28abd0426"
     },
     "marktstand-s2-L0": {
       "objects": 5,
@@ -59,8 +59,8 @@
     },
     "marktstand-s2-L3": {
       "objects": 1,
-      "vertices": 64,
-      "sha256": "e3f0b6087a9af695406eda0db193df49e9077d0e6a262b44e09b0c2c7058c771"
+      "vertices": 96,
+      "sha256": "63f8acd1b632b9c900c60c7e1e97cce7b7800e417d8bdddc975937b467aa43fc"
     },
     "marktstand-s3-L0": {
       "objects": 5,
@@ -74,8 +74,8 @@
     },
     "marktstand-s3-L3": {
       "objects": 1,
-      "vertices": 64,
-      "sha256": "523f2fc0d865b34153913c7f14bb8a2757178bfa88ade89696a9427e8a1fb95a"
+      "vertices": 96,
+      "sha256": "9edf98646d354966a827e26d8d2f4fb33fa5a16c549c0711a3b241133f01e13d"
     },
     "marktstand-s1023-L0": {
       "objects": 5,
