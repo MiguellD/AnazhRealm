@@ -1,7 +1,7 @@
 {
  "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
  "geraet": "gtx",
- "zeit": "2026-12-02T09:36:18.998Z",
+ "zeit": "2026-12-02T10:24:49.530Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -211,6 +211,70 @@
    },
    "zeit": "2026-12-02T09:32:39.703Z",
    "abdruck": "38e65ea1409b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.1,
+   "fremd": {
+    "s": 4.4,
+    "takte": 2,
+    "fremdS": 2.38,
+    "kerne": 0.545,
+    "fensterKerne": 0.545,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.56
+     ],
+     [
+      "claude.exe --output-format stream-json --verbose --input-format stream-json --effort=xhigh",
+      0.48
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.42
+     ]
+    ],
+    "dienerS": 0.88,
+    "diener": [
+     [
+      "System",
+      0.33
+     ],
+     [
+      "dwm.exe",
+      0.25
+     ]
+    ],
+    "geraetS": 1.69,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.19
+     ],
+     [
+      "svchost.exe",
+      0.25
+     ],
+     [
+      "SearchIndexer.exe",
+      0.13
+     ]
+    ],
+    "eigenS": 9.3,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T10:24:49.530Z",
+   "abdruck": "fac7626389cb",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
