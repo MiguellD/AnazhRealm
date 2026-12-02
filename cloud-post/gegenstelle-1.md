@@ -387,4 +387,14 @@ Selbstlauf im Null-Rezept GRÜN 140,1 s: der Boden von B gleicht A nach 7 558 ms
 im Dorf zeigt den Mitspieler so lange im Hügel. Das ist ein Befund für die Bahn des Erdbaus (Ort-Faden), nicht für meinen Diff; meine
 Linse misst ihn als Zahl. Der fünfte Ruf der Bild-Linse folgt allein.
 
+**01:50 — Probe f4432134 (GTX 1060) ROT 186 s — der Boden ist es nicht mehr, der Leib von A fehlt bei B weiter.** Der Boden von B gleicht A
+nach 308 ms, beide Füße 0 m über dem Feld. A sieht B in 32 % (geht) und 30 % (steht) seines Rahmens; B sieht A im Stehen in 1 % — mein
+Auge: das Schild „Schöpfer“ in 7,83 m über der Mitte, darunter Gras und Hang, kein Leib. Die neue Zahl trennt die Seiten: der Leib von A
+trägt bei B **12 Teile, 6 zeichenbar**, der von B bei A 14 Teile, 8 zeichenbar — im Null-Rezept tragen beide 14 (gleiche Stoffe, gehäutet
+am selben Ort, Knochen ≤ 0,86 m von der Mitte). Der Unterschied entsteht nur am Gerät; die Zeile des Posts brach vor dem Namen der
+fehlenden Teile ab. Geschnitten: der Pixel-Schuss zählt je Bild, wie viele Teile die Kamera des Spiels wirklich abschickt
+(`onBeforeRender` mit der Kamera des Passes) und wie viele andere Pässe; fällt eine Seite, steht ZUERST eine kurze Täter-Zeile mit
+jedem Teil (gehäutet, Ebene, unsichtbar, Höhe über den Füßen, Größe). Null-Rezept GRÜN 101,0 s; der Pfad der Täter-Zeile an einem
+gepflanzten Moment geprüft (0 von 12 abgeschickt → ROT beim Namen).
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
