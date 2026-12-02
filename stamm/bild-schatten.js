@@ -1406,7 +1406,7 @@ class AnazhRealm_bild_schatten {
 
     // DAS SCHATTEN-GESETZ DER SONNEN-SCHEIBE (schatten.K1, die Kontakt-Härtung) — der EINE Filter jeder Kaskade
     // (`shadow.filterNode`: r184 `ShadowNode.setupShadow` nimmt ihn vor dem Filter des Karten-Typs, gate:vendor-anker). Der
-    // Halbschatten ist so breit, wie die Sonne (`sonneTan`, 0,53°) ihn über den Abstand Werfer → Empfänger zieht, auf dem Boden
+    // Halbschatten ist so breit, wie die Sonne (`sonneTan`, 0,533°) ihn über den Abstand Werfer → Empfänger zieht, auf dem Boden
     // von `filterTexel` Texeln der Karte: die Werfer sucht er IM KEGEL DER SONNE über dem Empfänger (5 Vogel-Punkte, Karten-Tiefen
     // ohne Vergleich) — ein Werfer verdunkelt ihn nur, wo er in seinem halben Halbschatten liegt, und der fernste liegt `luftM` unter
     // der nahen Ebene der Kaskade (`_kaskadeFit`): der Radius ist (Tiefe des Empfängers unter ihr − `luftM`) · sonneTan/2, höchstens
@@ -2101,7 +2101,7 @@ AnazhRealm.LICHT_WURF = Object.freeze({
 // Karte vor sie (`_laubStoffNormale`, w14-lod-sprung — die Karte ist ihr eigener Werfer).
 // DIE KONTAKT-KASKADE (schatten.K1): die ersten `kontaktM` Meter tragen eine eigene Kaskade bei `texelM[0]` (≤ 5 cm, 1024²);
 // DER FILTER jeder Kaskade ist das EINE Gesetz der Sonnen-Scheibe (`_schattenFilter`): Halbschatten = Abstand Werfer →
-// Empfänger längs des Lichts × `sonneTan` (0,53°), die Werfer gesucht im Kegel der Sonne über dem Empfänger (höchstens `sucheM`
+// Empfänger längs des Lichts × `sonneTan` (2·tan 0,2665° aus `HIMMEL.sonneWinkelGrad`), die Werfer gesucht im Kegel der Sonne über dem Empfänger (höchstens `sucheM`
 // je Kaskade; der Saum `luftM` über dem höchsten Werfer ist sein Scheitel), die Breite der Sonne auf der des Bodens: `filterTexel`
 // Texel und die Rampe des bilinearen Vergleichs `rampeTexel` (k0 und k1: 1 Texel ohne Suche, der r184-PCF bis K1 — ihr Texel trägt
 // den Halbschatten der Sonne nie).
@@ -2110,7 +2110,11 @@ AnazhRealm.SCHATTEN_KASKADE = Object.freeze({
     texelM: Object.freeze([0.045, 0.17, 0.47]),
     filterTexel: Object.freeze([0.25, 1, 1]),
     rampeTexel: 0.6,
-    sonneTan: 0.00925,
+    // der Halbschatten je Meter Abstand Werfer → Empfänger: 2·tan(½ Winkel der Sonne) — Funktion der EINEN Scheibe
+    // (`HIMMEL.sonneWinkelGrad` 0,533° → 0,009303), nie eine zweite Zahl
+    get sonneTan() {
+        return 2 * Math.tan(((AnazhRealm.HIMMEL.sonneWinkelGrad / 2) * Math.PI) / 180);
+    },
     sucheM: Object.freeze([0.25, 0, 0]),
     bezugAspekt: 16 / 9,
     karteMax: 2048,

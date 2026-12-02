@@ -3900,10 +3900,13 @@ AnazhRealm.HIMMEL = Object.freeze({
     // als blasser Schleier im Blau, 2 500 gegen ≈ 5 000–8 000 cd/m², nachts als die hellste Fläche des Bilds)
     mondCd: 2500,
     // DIE SONNE (Integration 05.10.): der Körper steht `koerperAbstandM` vor der Kamera (Sonne und Mond, vor der Skybox
-    // bei 500 m); die Scheibe trägt den echten Winkel `sonneWinkelGrad` (0,53°) und die Leuchtdichte `sonneCd` ×
+    // bei 500 m); die Scheibe trägt den echten Winkel `sonneWinkelGrad` und die Leuchtdichte `sonneCd` ×
     // ihre Farbe — über dem HDR-Hof der Skybox (Scheibe + Halo ≈ 2,6 linear), sonst deckte das Mesh die Mitte grau.
+    // DER WINKEL DER SONNE ist EINE Zahl (flaeche#1): der mittlere scheinbare Durchmesser 0,533° (1 919″, NASA Sun Fact Sheet:
+    // 31,6′–32,7′ über das Jahr) — die Scheibe am Himmel UND der Halbschatten jedes Wurfs (`SCHATTEN_KASKADE.sonneTan` ist
+    // 2·tan(Winkel/2), bis hier eine Hand-Zahl 0,00925 neben der Scheibe 0,53°)
     koerperAbstandM: 380,
-    sonneWinkelGrad: 0.53,
+    sonneWinkelGrad: 0.533,
     sonneCd: 1.6e9,
 });
 // DER HALBMESSER DER SCHEIBE eines Punkts der Größenklasse m in Grad (`_sternPunkt`): θ0 · 10^(0,2·(G − m)) — der ferne Saum des

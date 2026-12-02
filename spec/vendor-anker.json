@@ -1388,6 +1388,39 @@
                 "file": "vendor/CSMFrustum.js",
                 "sub": "this.vertices.far[ 0 ].set( 1, 1, 1 );",
                 "organ": "_kaskadenFrustum (das Addon setzt die Ferne an NDC 1 — umgekehrt die Nah-Ebene; der Stamm ersetzt _initCascades)"
+            },
+            {
+                "sub": "tg=(e,t,r)=>t.add(e).mul(r).div(r.sub(t).mul(e)),rg=(e,t,r)=>t.mul(e.add(r)).div(e.mul(t.sub(r)))",
+                "organ": "_tiefeAusSicht (viewZToPerspectiveDepth ist nur die gerade Form, die umgekehrte ein eigener Name — die Wahl trifft der Stamm)"
+            },
+            {
+                "sub": "E.depthBias=s.polygonOffsetUnits,E.depthBiasSlopeScale=s.polygonOffsetFactor",
+                "organ": "_tiefeVersatz (WebGPU reicht den Versatz roh als depthBias — das Vorzeichen der Form setzt der Stamm)"
+            },
+            {
+                "sub": "this.setPolygonOffset(e.polygonOffset,e.polygonOffsetFactor,e.polygonOffsetUnits)",
+                "organ": "_tiefeVersatz (WebGL reicht den Versatz roh an gl.polygonOffset)"
+            }
+        ]
+    },
+    {
+        "warum": "Die Kosten der Farbsicht-Wahl (same.preis.zugang#2): die GPU-Zeit des Ausgabe-Quads je Art aus den Zeitstempeln des Renderers",
+        "anker": [
+            {
+                "sub": "this.inspector.beginRender(this.backend.getTimestampUID(",
+                "organ": "_ausgabeZeitHaken (der Renderer reicht dem Inspektor die uid jedes Render-Aufrufs mit seiner Szene)"
+            },
+            {
+                "sub": "t.timestampUID=s+\":\"+e.id+\":f\"+r",
+                "organ": "_ausgabeZeitLesen (die uid je Aufruf und Bild)"
+            },
+            {
+                "sub": "this.timestamps.set(t,l),a[s]+=l",
+                "organ": "_ausgabeZeitLesen (die Dauer je uid in der Karte des Pools, vor dem Leeren gelesen)"
+            },
+            {
+                "sub": "_quadMesh.render(e),e.xr.enabled=s",
+                "organ": "_ausgabeZeitHaken (die Ausgabe der Kette zeichnet ihr Quad als eigene Szene)"
             }
         ]
     }

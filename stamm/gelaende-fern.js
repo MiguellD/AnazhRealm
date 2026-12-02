@@ -655,7 +655,12 @@ class AnazhRealm_gelaende_fern {
             const hNy = TSL.max(TSL.float(F.nahtWeiche).mul(TSL.abs(nW.y)), TSL.length(nW.xz).mul(masche));
             const dt = TSL.min(hNy.div(TSL.max(TSL.abs(TSL.dot(nW, dW)), 1e-3)), TSL.float(F.nahtWeicheMax));
             const vz = TSL.select(saum, pv.z.mul(lang.add(dt).div(lang)), pv.z);
-            stoffNaht.depthNode = TSL.viewZToPerspectiveDepth(vz, TSL.cameraNear, TSL.cameraFar);
+            stoffNaht.depthNode = AnazhRealm._tiefeAusSicht(
+                vz,
+                TSL.cameraNear,
+                TSL.cameraFar,
+                AnazhRealm._tiefeUm(this.state.renderer)
+            );
         }
         const meshes = [];
         const geos = [];

@@ -1716,12 +1716,9 @@ class AnazhRealm_bild_sicht {
         // V9.49-c — depthWrite an: das vereinte Wasser-Mesh schreibt Tiefe,
         // also kann nichts mehr durch eine andere Wasserfläche scheinen.
         mat.depthWrite = true;
-        // V9.49-f — polygonOffset: an streifender Schnitt-Linie (flaches
-        // Wasser ⟂ sanft geneigtes Terrain) wäre sonst Flimmern → Wasser
-        // minimal in Tiefe schieben, opakes Terrain gewinnt Gleichstände.
-        mat.polygonOffset = true;
-        mat.polygonOffsetFactor = 1;
-        mat.polygonOffsetUnits = 1;
+        // V9.49-f — der Tiefen-Versatz (`_tiefeVersatz`): an streifender Schnitt-Linie (flaches Wasser ⟂ sanft geneigtes
+        // Terrain) wäre sonst Flimmern → Wasser eine Stufe nach hinten, opakes Terrain gewinnt Gleichstände.
+        AnazhRealm._tiefeVersatz(mat, 1, AnazhRealm._tiefeUm(this.state.renderer));
         // Wasser ist eine einseitige FLÄCHE: die Iso-Wicklung zeigt nach INNEN → BackSide zeigt die
         // Oberseite von oben, von unten wird sie gecullt (kein Wasser unter der Karte). Den Unterwasser-
         // Blick trägt der Voll-Bild-Tint (playerEyesUnderwater), nicht das Mesh.
@@ -2340,14 +2337,11 @@ class AnazhRealm_bild_sicht {
         );
         // Die March-Tiefe IST die Fragment-Tiefe (Feld ↔ Mesh komponieren): View-Z aus der Strahl-Länge.
         const vzStrahl = rufMarch.a.mul(TSL.max(TSL.dot(dirN, U.fwd), 1e-4));
-        // umgekehrt (`_tiefeUm`): nah · (fern − z) / (z · (fern − nah)), die Ferne auf 0 — über dem Panorama (unten)
+        // die Form der Tiefe (`_tiefeAusSicht`, three: Sicht-Z negativ) — umgekehrt über dem Panorama (unten), gerade davor
+        const dMarch = AnazhRealm._tiefeAusSicht(vzStrahl.negate(), U.nah, U.fern, um);
         matMarch.depthNode = um
-            ? TSL.clamp(
-                  U.nah.mul(U.fern.sub(vzStrahl)).div(vzStrahl.mul(U.fern.sub(U.nah))),
-                  AnazhRealm.TIEFE_HIMMEL.umgekehrt * 10,
-                  1.0
-              )
-            : TSL.clamp(U.fern.mul(vzStrahl.sub(U.nah)).div(vzStrahl.mul(U.fern.sub(U.nah))), 0.0, 0.9999995);
+            ? TSL.clamp(dMarch, AnazhRealm.TIEFE_HIMMEL.umgekehrt * 10, 1.0)
+            : TSL.clamp(dMarch, 0.0, 0.9999995);
         // Die Kiste mit ACHT Ecken (die Dreiecke und ihre Wicklung aus BoxGeometry, auf die Ecken umgezählt): je Instanz
         // rechnet der Vertex-Knoten 8 Ecken statt 24 Flächen-Vertices — ein leerer Platz kostet 8 Aufrufe à 1 Abtastung.
         const kiste = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);

@@ -1913,9 +1913,9 @@ class AnazhRealm_bild_kosten {
                         // Belichtung × k_jetzt ÷ k_davor (`_kWechsel`, `updateBefore`); die Tiefe in a bleibt
                         const histRoh = geschichte.sample(gUV);
                         const hist = vec4(histRoh.rgb.mul(this._kWechsel), histRoh.a).toVar();
-                        // die Lage der Vortiefe: die Tiefe der Form (`viewZToPerspectiveDepth` liest sie selbst) durch die
-                        // Projektion davor — NDC z [0, 1] in WebGPU und umgekehrt (EXT_clip_control), sonst [−1, 1]
-                        const vorD = T.viewZToPerspectiveDepth(hist.a, nah, fern);
+                        // die Lage der Vortiefe: die Tiefe der Form (`_tiefeAusSicht` — die Vendor-Form ist nur gerade) durch
+                        // die Projektion davor — NDC z [0, 1] in WebGPU und umgekehrt (EXT_clip_control), sonst [−1, 1]
+                        const vorD = AnazhRealm._tiefeAusSicht(hist.a, nah, fern, um);
                         const vorC = this._previousCameraProjectionMatrixInverse.mul(
                             vec4(
                                 gUV.x.mul(2).sub(1),
@@ -1927,7 +1927,12 @@ class AnazhRealm_bild_kosten {
                         const posV = vorC.xyz.div(vorC.w);
                         const posW = this._previousCameraWorldMatrix.mul(vec4(posV, 1)).xyz;
                         const vorJetzt = gerade(
-                            T.viewZToPerspectiveDepth(this._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z, nah, fern)
+                            AnazhRealm._tiefeAusSicht(
+                                this._cameraWorldMatrixInverse.mul(vec4(posW, 1)).z,
+                                nah,
+                                fern,
+                                um
+                            )
                         );
                         const imBild = gUV.greaterThanEqual(0).all().and(gUV.lessThanEqual(1).all());
                         const kante = fernD.sub(nahD).greaterThan(this.edgeDepthDiff);
@@ -2201,6 +2206,63 @@ class AnazhRealm_bild_kosten {
         const traa = this.state.traaNode;
         if (traa && traa.laufPxSetzen)
             traa.laufPxSetzen(Z.unschaerfe === false ? AnazhRealm.ZUGANG.laufPxAus : traa.maxVelocityLength);
+        // die Zeit der Ausgabe dieses Bilds aufgelöst (im Takt des Lesers, `_perfGpuResolveKick`): die Kosten der Wahl
+        // (`_ausgabeZeitLesen`) stehen auch dort, wo die Welt Bilder ohne den Takt der Last zeichnet (Aufnahme, Probe)
+        this._perfGpuResolveKick();
+    }
+
+    // DIE KOSTEN DER WAHL (same.preis.zugang#2, „≤ 0,1 ms je Bild"): die Wahl der Farbsicht hängt eine eigene Ausgabe ein
+    // (`_zugangTakt`) — was sie kostet, misst das Spiel an der GPU, nie ein Modell: r184 stempelt jeden Render-Aufruf
+    // (timestamp-query, `renderer.backend.trackTimestamp`; die uid `r:<Aufruf>:<Kontext>:f<Bild>` reicht der Renderer seinem
+    // Inspektor, `inspector.beginRender(uid, szene, …)`). Der Haken merkt die uid des Ausgabe-Quads der Kette (`pp._quadMesh`)
+    // mit der Art, die es zeichnet; der Leser der Zeitstempel (`_perfGpuResolveKick` → `_ausgabeZeitLesen`) legt die
+    // Dauer je Art ab. Die Kosten der Wahl = Median(Art) − Median(aus) über die jüngsten `ZUGANG.kostenN` Bilder je Art
+    // (`state.zugangKosten`, ms je Bild; gelesen von der Leistungs-Anzeige, `_perfSenseRender`). Ohne timestamp-query (WebGL2,
+    // Adapter ohne die Fähigkeit) trägt der Renderer keine uid — dann steht keine Zahl, nie eine geschätzte.
+    _ausgabeZeitHaken(pp) {
+        const st = this.state;
+        const I = st.renderer && st.renderer.inspector;
+        if (!I || !pp || !pp._quadMesh || st._ausgabeZeit) return;
+        const Z = (st._ausgabeZeit = { offen: [], je: {} });
+        const vor = I.beginRender;
+        I.beginRender = function (uid, szene, ...rest) {
+            if (szene === pp._quadMesh && typeof uid === "string") {
+                const u = st.postProcessingUniforms;
+                Z.offen.push([uid, (u && u._farbArt) || "aus"]);
+                if (Z.offen.length > AnazhRealm.ZUGANG.kostenN * 4) Z.offen.shift();
+            }
+            return vor.call(this, uid, szene, ...rest);
+        };
+    }
+
+    // Der Leser der Zeitstempel (`_perfGpuResolveKick`, vor dem Leeren der Karte): je gemerkte uid ihre Dauer zur Art, die
+    // jüngsten `kostenN` je Art; die Kosten jeder gewählten Art gegen „aus" in `state.zugangKosten` (der EINE Schreiber).
+    _ausgabeZeitLesen(zeiten) {
+        const st = this.state;
+        const Z = st._ausgabeZeit;
+        if (!Z || !zeiten) return;
+        const N = AnazhRealm.ZUGANG.kostenN;
+        for (const [uid, art] of Z.offen) {
+            if (!zeiten.has(uid)) continue;
+            const ms = zeiten.get(uid);
+            if (!Number.isFinite(ms) || ms < 0) continue;
+            const l = Z.je[art] || (Z.je[art] = []);
+            l.push(ms);
+            if (l.length > N) l.shift();
+        }
+        Z.offen.length = 0;
+        const median = (l) => {
+            const a = l.slice().sort((x, y) => x - y);
+            const m = a.length >> 1;
+            return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+        };
+        const aus = Z.je.aus;
+        if (!aus || !aus.length) return;
+        const k = (st.zugangKosten = st.zugangKosten || {});
+        for (const art of Object.keys(Z.je)) {
+            if (art === "aus" || !Z.je[art].length) continue;
+            k[art] = +(median(Z.je[art]) - median(aus)).toFixed(4);
+        }
     }
 
     // DAS AUGE DER ART (auge-der-art, tetrapoda SINNES_GESETZ): die Welt durch die Zapfen eines Taxons (`canidae` · `cervidae` ·
@@ -2630,6 +2692,7 @@ class AnazhRealm_bild_kosten {
             // Ausgabe-Quad — keine Zwischen-Textur.
             pp.outputNode = graded;
             this.state.postProcessing = pp;
+            this._ausgabeZeitHaken(pp);
             // die Kette liest die Uhr der Welt ab ihrem ersten Bild (K66): `nightFactor` setzt die Tag-Nacht-Anwendung — bis K66 erst beim
             // nächsten Uhr-Wechsel, das erste Bild nach dem Bau trug den Tag (die S0-Probe maß ihren ersten Nacht-Schuss ohne das Auge der Nacht)
             this._applyDayNightToScene();
@@ -3207,7 +3270,9 @@ AnazhRealm.FARBSICHT = Object.freeze({
 // DER ZUGANG (spielgang.K4, `state.zugang`, Einstellungen › Ton & Sicht): das Sichtfeld des Spielers (vertikal, Grad; null =
 // KAM_FOV_GRAD) in `zugang.fov` im Bereich `fov`, die Unschärfe der Bewegung aus ab `laufPxAus` Ausgabe-Pixeln Bewegung je Bild (`_zugangTakt`; Genesis-Ort,
 // swiftshader, 1,5° Drehung je Bild über 12 Bilder: Kanten-Energie an 3,6, aus 12,5, in Ruhe beide 7,8 — spielgang.K4#2).
-AnazhRealm.ZUGANG = Object.freeze({ fov: Object.freeze([60, 100]), laufPxAus: 4 });
+// `kostenN`: die Bilder je Art, über die das Spiel die Kosten der Wahl als Median liest (`_ausgabeZeitLesen`) — die Aufnahme
+// eines Blicks zeichnet 32 (die Geschichte der zeitlichen Auflösung)
+AnazhRealm.ZUGANG = Object.freeze({ fov: Object.freeze([60, 100]), laufPxAus: 4, kostenN: 32 });
 // DAS SICHTFELD DES SPIELERS als reine Funktion: die Wahl (Menü, Stand) geklemmt auf ZUGANG.fov, null ohne Zahl — der EINE Weg Menü → Stand
 // → `_kamFov`; die Schreiber legen sie mit `Object.assign(zugang, { fov })` ab (`camera.fov` schreibt allein `_kamFov`, gate:fahr-leben T5)
 AnazhRealm._zugangFov = function (v) {

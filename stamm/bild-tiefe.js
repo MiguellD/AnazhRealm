@@ -57,6 +57,28 @@ class AnazhRealm_bild_tiefe {
         return um ? d.greaterThan(S.umgekehrt) : d.lessThan(S.gerade);
     }
 
+    // DIE EINE FORM DER TIEFE AUS DER SICHT (TSL): die rohe Tiefe, die ein Fragment schreibt oder ein Resolve vergleicht, zu
+    // einer Sicht-Tiefe `vz` (three: negativ vor der Kamera) — umgekehrt nah·(fern + vz)/(vz·(nah − fern)), die Ferne auf 0;
+    // gerade (nah + vz)·fern/((fern − nah)·vz). three r184 `viewZToPerspectiveDepth` ist NUR die gerade Form (gelesen am
+    // Vendor 01.12.: sie fragt den Renderer nicht, anders als `perspectiveDepthToViewZ`) — unter umgekehrter Tiefe lag jedes
+    // Fragment, das sie schrieb, vor der Welt: der Fern-Ring schnitt Bänder durch das Dorf (Probe bbc852ad gegen main
+    // 463f3e9c). Die Tiefen-Form-Wand (gate:altlasten) nennt jeden Ruf einer Vendor-Form außerhalb dieses Glieds.
+    static _tiefeAusSicht(vz, nah, fern, um) {
+        const T = THREE.TSL;
+        return um ? T.viewZToReversedPerspectiveDepth(vz, nah, fern) : T.viewZToPerspectiveDepth(vz, nah, fern);
+    }
+
+    // DER EINE TIEFEN-VERSATZ (polygonOffset): ein Stoff rückt um `schritte` Tiefen-Stufen HINTER seine Lage, das Opake gewinnt
+    // den Gleichstand. Der Vendor reicht Faktor und Einheiten roh als depthBias weiter (WebGPU wie WebGL, gelesen 01.12.) — unter
+    // umgekehrter Tiefe (die Nähe wächst, Vergleich „größer") hieße +1 nach VORN: das Wasser gewann jeden Gleichstand mit dem
+    // Boden. Das Vorzeichen folgt der Form des Renderers; die Tiefen-Form-Wand (gate:altlasten) nennt jeden Versatz daneben.
+    static _tiefeVersatz(mat, schritte, um) {
+        const s = um ? -schritte : schritte;
+        mat.polygonOffset = true;
+        mat.polygonOffsetFactor = s;
+        mat.polygonOffsetUnits = s;
+    }
+
     // DIE NAH-EBENE IST EINE FUNKTION (spanne#2): nah = fern / Spanne der Tiefe. Die Spanne ist, was die Tiefe des Renderers
     // trägt, ohne dass die Ferne flimmert — umgekehrt 10⁹ (Cesium 2018, logarithmicDepthFarToNearRatio 1e9: die Spanne EINES
     // Frustums bei quasi-logarithmischer Tiefe), gerade 2²⁴ · 1 % (die Tiefen-Stufe an der Ferne 1 % des Abstands — der Stand,
@@ -70,7 +92,7 @@ class AnazhRealm_bild_tiefe {
             configurable: true,
             enumerable: true,
             get() {
-                return Math.max(0.1, this.far / (AnazhRealm._tiefeUm(renderer()) ? T.umgekehrt : T.gerade)); // VERSUCH: Nah-Ebene 0,1 m
+                return this.far / (AnazhRealm._tiefeUm(renderer()) ? T.umgekehrt : T.gerade);
             },
             set() {
                 throw new Error(

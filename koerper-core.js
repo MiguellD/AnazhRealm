@@ -6678,7 +6678,14 @@
                     Object.freeze({ zone: "bein", anteil: 0.05, wo: "bein" }),
                 ]),
             }),
-            brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4 }),
+            // DIE STÄRKE AM BRETT (geistspiel#2, `spielBrett`): die Schärfe der Hand = Übung u × `scharf`, ≈ 300 Elo je Zehnfachem der Stunden:
+            // Burgoyne et al. 2019 (Am J Psychol 132:27, Reanalyse Charness et al. 2005, N 377): log10 Stunden ↔ Elo r 0,58, B 234 bis r·SD 304
+            // — mit u = (h ÷ 7 500)^(α ÷ (1 − α)), α 0,21 (stamm LEBENSLAUF.uebung), 880–1 140 Elo je Zehnfachem von u; `scharf` 1,6 trägt am
+            // Brett 1 085 (u 0,3 … 1,05 gegen 0,6, je 400 Partien). Bis hier 0,5 + 2u: jeder Erwachsene (u ≥ 0,5) im Sattel des Bretts,
+            // u 1,0 gegen 0,6 +18 Elo, jede zweite Partie im vollen Brett (GTX: ρ Elo ↔ Übung 0,5357).
+            // DIE TISCHE folgen den Spielwilligen und dem Raum (`spielProgramm`), je Tisch `flaecheM2`; bis hier fest 4, wer auch spielen wollte:
+            // FIDE Handbook C.01 (Basic Guidelines for Playing Venues, 1.2): der Spielsaal ≥ 5n m² für n Spieler — 10 m² je Tisch.
+            brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, scharf: 1.6, flaecheM2: 10 }),
         }),
     });
     // DER SCHRECK WANDERT (mensch.menge.kollektiv#2; Leser: der Wirt `_bewohnerSchreckTakt`): eine Tat ist eine Gefahr für jeden,
@@ -6981,7 +6988,7 @@
         for (var c = 0; c < brett.length; c++) brett[c] = 0;
         for (var k = 0; k < brett.length; k++) {
             var w = 1 + (k % 2),
-                scharf = 0.5 + 2 * (k % 2 ? ub : ua),
+                scharf = B.scharf * (k % 2 ? ub : ua),
                 summe = 0,
                 gew = [];
             for (var i = 0; i < brett.length; i++) {
@@ -7168,7 +7175,8 @@
             }
         }
         var ende = Math.max(P.bis, t);
-        // DIE TISCHE AM RAND: je Tisch zwei, die den ganzen Abend frei sind und keinen Gang tragen; Partie um Partie bis zum Ende
+        // DIE TISCHE AM RAND: je Tisch zwei, die den ganzen Abend frei sind und keinen Gang tragen (die Spielwilligen); Partie um
+        // Partie bis zum Ende
         var tische = [],
             Bz = feld.B / 2 + S.feld.ringM + 2.5;
         var amTisch = los
@@ -7179,16 +7187,26 @@
                 return !belegt[gi].length && gaeste[gi].alterJ >= 12 && kann(gi, P.ab, ende) && traegt(gi, [{ von: P.ab, bis: ende }]);
             });
         // (EINE Partie je Tisch und Abend; ihre Züge rechnet `spielTischPartie`, wenn einer sie liest — nie im Programm)
-        for (var ti = 0; ti + 1 < amTisch.length && tische.length < AB.tische; ti += 2) {
-            var x = (tische.length - (AB.tische - 1) / 2) * 3,
-                A2 = amTisch[ti],
-                B2 = amTisch[ti + 1];
-            var tisch = { x: x, z: -Bz, teil: [A2, B2], u: [gaeste[A2].brett, gaeste[B2].brett], same: (s0 ^ Math.imul(tische.length + 1, 0x85ebca6b)) >>> 0, partie: null };
+        // WER SPIELEN WILL, FINDET EINEN TISCH, SOLANGE PLATZ IST (AB.flaecheM2): je lange Seite des Felds ein Streifen randM tief
+        // über die lange Seite des Platzes (L + 2 · (randM + ringM)) — so viele Tische, wie er Flächen trägt; die Tische wechseln
+        // die Seite (die erste wie bis hier vor −z), je Seite mittig im Abstand ihrer Fläche ÷ randM
+        var tiefe = S.feld.randM,
+            teilung = AB.flaecheM2 / tiefe,
+            jeSeite = Math.floor(((L + 2 * (S.feld.randM + S.feld.ringM)) * tiefe) / AB.flaecheM2),
+            nT = Math.min(Math.floor(amTisch.length / 2), 2 * jeSeite);
+        for (var ti = 0; ti < nT; ti++) {
+            var seite = ti % 2 ? 1 : -1,
+                mS = seite < 0 ? Math.ceil(nT / 2) : Math.floor(nT / 2),
+                x = ((ti >> 1) - (mS - 1) / 2) * teilung,
+                zT = seite * Bz,
+                A2 = amTisch[2 * ti],
+                B2 = amTisch[2 * ti + 1];
+            var tisch = { x: x, z: zT, teil: [A2, B2], u: [gaeste[A2].brett, gaeste[B2].brett], same: (s0 ^ Math.imul(tische.length + 1, 0x85ebca6b)) >>> 0, partie: null };
             tische.push(tisch);
             gaenge.push({ art: "brett", von: P.ab, start: P.ab + h(P.pauseS), bis: ende, teil: [A2, B2], tisch: tisch });
             // (die zwei sitzen standM auseinander, je einer an seiner Seite des Bretts)
-            auftritte[A2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: -Bz - S.feld.standM / 2, blick: 0 });
-            auftritte[B2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: -Bz + S.feld.standM / 2, blick: Math.PI });
+            auftritte[A2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: zT - S.feld.standM / 2, blick: 0 });
+            auftritte[B2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: zT + S.feld.standM / 2, blick: Math.PI });
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
         }
