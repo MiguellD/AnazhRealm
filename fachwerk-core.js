@@ -818,7 +818,6 @@
   // 1,6 m in der Tür (RAUM_GERAET.blick, Underhill) und vor ihm ein Gang (ASR A1.8, 0,9 m) — erst dahinter tritt die Treppe an; sonst
   // stünde er auf ihrer Antrittsstufe und ihr Geländer verdeckte das Gerät an beiden Wänden. Das Wohnprogramm behält den Eingang der NORM.
   const WERKHAUS=!!(RP&&RP.eg.some(z=>RAUM_OFFEN[z.klasse]));
-  const EINGANG=WERKHAUS?Math.max(NORM.eingang,RAUM_GERAET.blick.tief+RAUM_GERAET.gang):NORM.eingang;
   const stFloorH = levels[0].h;
   const availRun = Dp - 1.9;                                            // GESETZ: max Lauflänge, die MIT Antritts-/Austrittspodest in die Haustiefe passt
   let stN   = Math.max(3, Math.ceil(stFloorH / NORM.steigung));         // Stufenzahl aus Steigung ≤ Norm
@@ -834,6 +833,10 @@
   // er trägt auf keinem Geschoss Räume und keine Flurwand. Bis hier zeigten alle Werk-Bauten der Stadt aus der Tür denselben Lauf
   // (Kontaktbogen 2.12.: 17 Funktionen, ein Treppenflur). Das Wohnprogramm behält den Schacht im Flur.
   const SCHACHT_S = (WERKHAUS&&shaftHalf>0) ? (()=>{ let h=(P.seed*2654435761+0x9E3779B9)>>>0; h=((h^(h>>>16))*2246822519)>>>0; h=(h^(h>>>13))>>>0; return h/4294967296<0.5?1:-1; })() : 0, SCHACHT_STREIFEN=SCHACHT_S<0?'L':SCHACHT_S>0?'R':null;
+  // der Antritt hinter dem Blick gilt nur, wo der Lauf in der Achse der Tür steht: lehnt der Schacht an der Giebelwand, steht er neben
+  // dem Blick, und der Eingang der NORM trägt ihn (w28-haus-technik-1 k0). Bis hier schob der Blick auch den Lauf an der Giebelwand nach
+  // hinten — im schmalen Werk-Bau (Gärtnerei 8,5 × 6 m) blieb hinter seinem Austritt 0,28 m bis zur Wand (gate:haus-welt W10 lauf 1 0,47 m neben)
+  const EINGANG=(WERKHAUS&&!SCHACHT_S)?Math.max(NORM.eingang,RAUM_GERAET.blick.tief+RAUM_GERAET.gang):NORM.eingang;
   const shaftCX = SCHACHT_S ? SCHACHT_S*(W/2-0.14-shaftHalf) : clamp(((((P.seed*2246822519+13)>>>0)%2000)/1000 - 1) * shaftRange, -shaftRange, shaftRange);   // GESETZ: Treppe NICHT stur mittig — plan-/seed-abhängiger Versatz im Flur (reale Häuser variieren), alles leitet aus wx0/wx1 ab → kohärent
   const wx0=shaftCX-shaftHalf, wx1=shaftCX+shaftHalf;                   // Schacht (beide Treppen nebeneinander), aus der Mitte versetzt
   const mxL=wx0, mxR=wx0+mainW;                                         // Haupttreppe-Zone (links) — Breite = mainW
@@ -1384,10 +1387,10 @@
       rect(yT+0.02,wx0,wx1,-Di,stZ0,'boden'); rect(yT+0.02,wx0,wx1,wz1,Di,'boden');     // Loch = Lauflinie, vorderes + hinteres Podest
       if(LOFT&&LOFT.versatz&&Math.abs(yT-LOFT.base)<0.01){ const ek=(LOFT.dir>0)?stZ0:wz1, a=Math.max(stZ0,Math.min(ek,LOFT.zFoot)), b=Math.min(wz1,Math.max(ek,LOFT.zFoot));   // DER GERÜCKTE FUSS STEHT AUF DIELEN (speicher-first): rückt der Speicherlauf zum First, trägt seine Spur zwischen Loch-Kante und Fuß den Boden des Geschosses
         if(b-a>0.01) rect(yT+0.02,LOFT.x0,LOFT.x1,a,b,'boden'); }
-      const hcz=(stZ0+wz1)/2;
-      if(!op.front) railSeg(wx0,stZ0,wx1,stZ0,0,hcz);                                   // Brüstung nur wo KEIN Lauf an-/austritt
-      if(!op.back)  railSeg(wx0,wz1,wx1,wz1,0,hcz);
-      railSeg(wx0,stZ0,wx0,wz1,0,hcz); railSeg(wx1,stZ0,wx1,wz1,0,hcz); };               // Seiten immer gesichert (Schacht→Lane)
+      const hcx=(wx0+wx1)/2, hcz=(stZ0+wz1)/2;   // die Mitte DES LOCHS (w28-haus-technik-1 k0): bis hier stand hier 0, die Mitte des Hauses — lehnt der Schacht an der Giebelwand (haus-rolle-1, SCHACHT_S), rückte die Brüstung der Innenseite auf den Boden neben dem Loch, und der Fuß am Rand des Laufs stieg auf ihn (gate:haus-welt W10: 2,74 → 3,18 m)
+      if(!op.front) railSeg(wx0,stZ0,wx1,stZ0,hcx,hcz);                                 // Brüstung nur wo KEIN Lauf an-/austritt
+      if(!op.back)  railSeg(wx0,wz1,wx1,wz1,hcx,hcz);
+      railSeg(wx0,stZ0,wx0,wz1,hcx,hcz); railSeg(wx1,stZ0,wx1,wz1,hcx,hcz); };           // Seiten immer gesichert (Schacht→Lane), der Leib der Brüstung auf der Seite des Lochs
     for(let k=1;k<levels.length;k++) floorWithStair(levels[k].y, levelOpen[k]);          // jedes OG mit Podest-Kehre
     // ── Dachboden (Estrich) auf eaveY: VOLL begehbar; niedriger Traufkopfraum = real ──
     if(levels.length===1){ if(dachRaum) floorWithStair(eaveY,{front:false,back:true}); else rect(eaveY-0.05,-Wi,Wi,-Di,Di,'boden'); }   // Estrich nur bei nutzbarem Dachraum; flaches Dach → geschlossene Decke
