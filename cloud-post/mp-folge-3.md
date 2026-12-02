@@ -1,5 +1,11 @@
 # Briefkasten mp-folge-3
 
+## 2.12. 10:10 — Automat: Kopf 6 (4139a392) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 7
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/bild-schatten.js, stamm/gelaende-boden.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 02.12. 09:44 — GPU-PROBE b475c7ee auf gtx1050-desktop: GRÜN in 2461 s (gate:pruefbuehne-licht GRÜN 133 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 624 s auf gtx1050-desktop · gate:studio-begehen GRÜN 533 s auf gtx1050-desktop · gate:webgl-probe GRÜN 139 s auf gtx1050-desktop) → probe-post/mp-folge-3/b475c7ee.md
 
 ## 2.12. 09:13 — Automat: ROT an Kopf 5 (b475c7ee), puls 1/2 — Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten
