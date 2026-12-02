@@ -51,7 +51,7 @@
             "datei": 1
         },
         "scripts/diag-krater-buehne.cjs": {
-            "zweck": "Messung: führt krater-core im vm aus und legt ihn als __kraterCore unter die Höhe der Welt (die Prüfbühne des Buchs der Krater), dazu mit den fünf Mutanten (Napf ohne Rand · flacher Teller · Kegel · gleiches Maß · ohne Übergang), die beim Namen an ihren Lehren fallen",
+            "zweck": "Messung: führt krater-core im vm aus und legt ihn als __kraterCore unter die Höhe der Welt (die Prüfbühne des Buchs der Krater), dazu mit den fünf Mutanten (Napf ohne Rand · flacher Teller · Kegel · ohne Zeit · ohne Übergang), die beim Namen an ihren Lehren fallen",
             "datei": 1
         },
         "scripts/diag-kamera-laub.cjs": {
