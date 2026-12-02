@@ -1,7 +1,7 @@
 {
  "sha": "ea518a25cccdc102c2f53a0309bb2a129233794c",
  "geraet": "gtx",
- "zeit": "2026-12-02T11:40:10.010Z",
+ "zeit": "2026-12-02T11:44:08.134Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -143,12 +143,83 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.macht.megastadt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (2 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.32,
+   "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (2 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k770a97c85f63",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k24440adcfb07",
+   "s": 18.2,
+   "fremd": {
+    "s": 20.2,
+    "takte": 9,
+    "fremdS": 33.83,
+    "kerne": 1.678,
+    "fensterKerne": 2.761,
+    "namen": [
+     [
+      "claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      10.25
+     ],
+     [
+      "claude.exe",
+      8.2
+     ],
+     [
+      "Explorer.EXE",
+      2.55
+     ]
+    ],
+    "dienerS": 4.89,
+    "diener": [
+     [
+      "System",
+      2.7
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.88
+     ]
+    ],
+    "geraetS": 20.19,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      12.2
+     ],
+     [
+      "svchost.exe",
+      6.77
+     ],
+     [
+      "SearchIndexer.exe",
+      0.44
+     ]
+    ],
+    "eigenS": 39.2,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T11:44:08.134Z",
+   "abdruck": "ff636cfdbfc5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
   "kb8d2912d9907": "bVXRjqIwFP0XH3eXuSIgpck81GESTXYS5xNu4RZQBNOCbNzsv29AUanelybNuT2n557C39kRkz1m9LYzdTXjsx+zXzODJ3IM6RPpt52Z8VmUuAvyuLgUCCE+eliii2NjoCwkoKwwP5DT6oaK8i0Z2lSU+tGSQ/cpxBYAYAfr7v3dbi0lpbXToKKxcU5ewIjbwNZkKMnBVg1kVzBS5OOSw1AsFl8xXCsDYEJsYljBDqzDJFbpVK3rRrgMueg2QohvW2VaIDVOWVRm5HXTMFJzPpJB9/XUo7Fzzkh5SfraRMx1fTmKXfV2ZluwxamyNWZCxrw0WDAOENnYjEyR5I1z1LWk6gqX0SJ0ka+e3c6OraMeFaGUyKTtdY5UZaQnGuZeopYuhz/MPnSPB9LoVJiPh7rpIsS7NwCgnrWUg/CBYhTO5DK0GvuhQpcMPgGwtRAbca+463djCEfs+rK/6h5AG4vYJHmhD1PLlE+Lucd/P8s0OaaknX1tmhvao9Cfy8uL2MQwrFu2sjvvFxzvh4jsITTAQKyf/DS1ajrU5GTHdgyOT0EYcCE2T+AGD4ebLI+hZw/TNH3YH2UsIhUEPgf4eXksz5e+PA3nTEVJt+wmoRfZh580HhyUmS6UugIjGSQqehXWjsrGkXXdXJFJ6nqe4uBB9TjwU//FWIlJrf/U5lNkwqrPVwy1bkbREqXn+1xlMQNgykYXunE6TPIRHnqSyHuV8TPpkjKa2Jgu3SUy3qfzVlv/JhxOkxTbZpwL6g2uTGtGhxP0ZcBfjKQjvZdY7UeZoScXyyF+qy+xnVrykamuJ2cw3Y+V+O7X78GFIyVw1LUq+i8h5NiaHMvm/hv49x8=",
   "k24440adcfb07": "hVXbjpswEP2XPLZlJwQIxtI+mLJq8rBt9hPGMAYSAsiGuErVf69IQi5kpc4LyDozc3zmDPyZtZjuMKeXrWnqGZ99mX2bGTyQY0gfSL9szYzPotRdkMfFOUAI8WOApbpsOwNVKQFljcWenF53VFYv6SlNRZkfLTnYNyE2AABbWFlxjTfx+jotU0nKGqdDRWOROXkBIz4F9iZHSQ726tT4AkaKfFxyOAVLxHsCl8gBmBDrBGLYwqSYxDp7ZO66ES5DLuxaCPExZZmVSJ1TlbUZ+7pZGKk5H5uBfX/K0WidI1JRkb4kEXNdX45k40GSfANTcqrqjXloxrwsWDAOEE2xOZkyLTqn1Y2k+gKX0SJ0kcf2Se287R11zwilRCanWhdIdU76gcPcS9XS5fCbTYvucE8anRqLsaibLUK8aQMA6plLdSJ+ajESZ3IZThKHoYJNhT3Zia2EWN/8JBI7nCYQjtjV+Ty+M51YTxqbtCj1/lEy5dNi7k11MAVmpJ1dY7or0qPQn8vzZqwTOD03LJ5m3i433g0R2Z1hgIFYPWlpGtVZ1OTkbT+axqcgDLjInxxmOtzvr7Q8hs8X6Aaj39NYRCoIfA7w9bwoz3M5r4VzpLKiq2/T0Iv498Sfgg8a9w7KXJdKXcCRDFIVfWZWS1XnyKbpLsg0cz1PcfCgvh/4wb59iDi/m6A4bNzG/LK7lXiI+OdnHRrdjcQlSs/3ubIJA2Bqii5151hMixEeepLoScQj6YpyepAxW7pLZHxw5jU2fjy+wuHBwVMhjiUNAtemN6PCKfoyOLvj4t3148fSkt5JrHcj1dCTiyUXIsnFu9jcifJLiG2r7hfgf7EW+dCopRRa3ahy+DpCgb0psOpuv4m//wA=",
-  "k2fefb7898785": "bVXRjpswEPyXPLblNgQSjKV7cI5KidRT7z5hDWsgIRDZJK5S9d8rICTBuX3Dmt0Zj8fm7+yI6R5zetmZpp7x2bfZj5nBM3mG9Jn0y87M+CxO/QUFXHyKrj6EEG8dLNXlsTVQlRJQ1lgcyDvplsrqJe3bVJyF8YqD/SnEBwDADjb29dVtrSRljdeiorFxTsGSEXeBJ5OjJA9Pqie7gpHiEFcc+mKJeE/gWnn/vU1gDTtwhkmss6la349xFXFht0KIT1dlViK1XlXWZuT1syhWcz6SgX1/6tFovQtSUZG+NhHz/VCOYtednfkHuOJUdTJmQsaCbLlgHCB2sTmZMi1a76gbSfUVLuNF5CNfP7udH0+eelSEUiKTrtcFUp2TnmiYB6la+Rz+MHfoHg+k0auxGIf62SLCuzcAoJ61VL3wnmIUzuQqchq7QwSbCttHiG2E2Ip7JbZbTSAasZthfW0fQLeGfJjhemjSotSHqYUqpMU84L+eZZsCM9LevjHtDR1QFM4lH9gSGO4JW7ud9w2P+0VE9hAiYCA2T/6aRrUWNXn58TQGKaRltORCbJ/ALR4ON1kBw8A9XNN24X+UsYjVchlygO/D5Xne9HBVvAuVFd2ynEZBzN+S0AWfNR48lLkulbqCY7lMVfxVgC1VrSebpr0i08wPAsUhgPoxBOfuFVmLSW38xvy2uXDq51cMjW5H4RJlEIZc5QkDYMpFl7r1LKbFCI8CSRTwLocO9EK6opwmVmYrf4WMg1WD7h0T4uOeTjhPku2acSmpM7k2JzO6nGIol/yLY7Gk9xLr/SgzCuRi1Udw/d4/0g+OvOXKCgFnBlOrEjU86p8gBhtDIRIBNu2JjpTCUTeq7F5LKPBkCqza+6/i338="
+  "k2fefb7898785": "bVXRjpswEPyXPLblNgQSjKV7cI5KidRT7z5hDWsgIRDZJK5S9d8rICTBuX3Dmt0Zj8fm7+yI6R5zetmZpp7x2bfZj5nBM3mG9Jn0y87M+CxO/QUFXHyKrj6EEG8dLNXlsTVQlRJQ1lgcyDvplsrqJe3bVJyF8YqD/SnEBwDADjb29dVtrSRljdeiorFxTsGSEXeBJ5OjJA9Pqie7gpHiEFcc+mKJeE/gWnn/vU1gDTtwhkmss6la349xFXFht0KIT1dlViK1XlXWZuT1syhWcz6SgX1/6tFovQtSUZG+NhHz/VCOYtednfkHuOJUdTJmQsaCbLlgHCB2sTmZMi1a76gbSfUVLuNF5CNfP7udH0+eelSEUiKTrtcFUp2TnmiYB6la+Rz+MHfoHg+k0auxGIf62SLCuzcAoJ61VL3wnmIUzuQqchq7QwSbCttHiG2E2Ip7JbZbTSAasZthfW0fQLeGfJjhemjSotSHqYUqpMU84L+eZZsCM9LevjHtDR1QFM4lH9gSGO4JW7ud9w2P+0VE9hAiYCA2T/6aRrUWNXn58TQGKaRltORCbJ/ALR4ON1kBw8A9XNN24X+UsYjVchlygO/D5Xne9HBVvAuVFd2ynEZBzN+S0AWfNR48lLkulbqCY7lMVfxVgC1VrSebpr0i08wPAsUhgPoxBOfuFVmLSW38xvy2uXDq51cMjW5H4RJlEIZc5QkDYMpFl7r1LKbFCI8CSRTwLocO9EK6opwmVmYrf4WMg1WD7h0T4uOeTjhPku2acSmpM7k2JzO6nGIol/yLY7Gk9xLr/SgzCuRi1Udw/d4/0g+OvOXKCgFnBlOrEjU86p8gBhtDIRIBNu2JjpTCUTeq7F5LKPBkCqza+6/i338=",
+  "k770a97c85f63": "bVVdj5swEPwveWzLbfg2lu7BOU5KpJ6U+wlrWAMJgciGUKXqf68g4RLg9iFIzuzOeDyGv6szJkfM6OVg6mrFVz9Wv1YGL2QZ0hfSLwez4qsosR1yef9XootzY6AsJKCsMD+R1eqGivIlGaAqSr0o4NC9C7EHADjAtnt9nbeWktLaalDR2Lgm12e04GhNhpIsbNVAdgcjRR4GHIZisfiI4V4ZABNiF8MGDjAbJrFKp2ptO8Ig5KLbvQnxOVeZFkiNVRaVGXntNIzUmo9k0H0sejR21hUpL0nfm4jZtidHsRshhMj2MBenytaYCRlzU99hHCCaYzMyRZI31lnXkqo7XEZOaCPfLN3Ozq2lnhWhlMjk3OscqcpITzSs3UQFNoc/bD70iCfSaFWYj0Pt1Anx4Q0AqKWWchA+UIzCmQzCWWN/qNAlg08AbCvETjwq7vrVGMIRu72tb7on0G5GbJK80KepZcojZ+3y30uZJseUtHWsTfOFdin01pLfpscwPPdsM+98bHDcHyKyp9AAA7Fd+Glq1XSoycrO7Rgcj/zQ50LsFuAGT6cvWS7DxeU0TR/2ZxlOpHzf4wA/b5dluenb1bCuVJT0ld0kdKP58IvGk4Uy04VSd2Ak/URF34W1o7KxZF03d2SS2q6rOLhQPR/4pX9jbMSktn9q8y4yMav37xhq3YyiJUrX87jKYgbA1Bxd6MbqMMlHeOhKIpf3mZtBr6RLymhiYxrYATLep/MWxj4FjyTCZZLiuRnXgnqDK9Oa0eEEPenzb46kI32UWB1HmaErnWCI3+ZD7KeWvGWqEwIuDKbrsRKf/fMT7jZ2t58b0ZkSOOtaFf2bEXJsTY5l8/gU/PsP"
  },
  "ungemessen": {
   "karte2.mensch.sport.kunst#1": {
