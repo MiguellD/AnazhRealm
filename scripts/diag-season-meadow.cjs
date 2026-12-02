@@ -12,6 +12,9 @@
 //       des Jahrs neu (`_karteJahrTakt`), nie je Bild — nie die Nadel-Art: ihre Karte ist in jeder Stufe dasselbe Bild, sie backt
 //       die Sommer-Stufe (`_karteJahrDerZelle`; landmarken-9 Kopf 26: jede Welle backte jede Nadel-Karte neu, an der GTX 1050 stand
 //       die Schlange der 62 Zellen nie leer).
+//   F3b der Drift des Jahrs wartet an einer echten GPU auf den Vorbau der Ankunft (`_vorbauJahrFrei`): sein Werk (Schneegrenze,
+//       Karten der Stufe) hielt die Welt an der GTX 1050 984 s wach, die Leiber bauten nie vor (landmarken-9 Kopf 27); am
+//       Deckel läuft es laut, der Null-Renderer wartet nie.
 // JEDE STUFE LIEST DAS JAHR (w21-laub-jahr-fern, Befund des Schöpfers: im Winter wich das Laub nah, Karte und Ferne blieben voll):
 //   F4  die Karte backt im Jahr (`_karteJahr`, der Eingang ihres Bakes `_karteWeltBacken`): Sommer ×1, Winter in der Präsenz
 //       und Tönung des EINEN Gesetzes;
@@ -78,6 +81,30 @@ function pruefe(o) {
         "F3 _tickSeason tönt und bestellt die Karten",
         d(u.uSeasonMul.value, o.welt(0.625)) < 1e-12 && d(u.uSeasonMul.value, { r: 1, g: 1, b: 1 }) > 0.3 && w.state.season === "autumn" && w._impostorBakeQueue + "" === "a,b", // prettier-ignore
         JSON.stringify(u.uSeasonMul.value) + w._impostorBakeQueue
+    );
+    // F3b DER DRIFT WARTET AUF DEN VORBAU DER ANKUNFT (`_vorbauJahrFrei`, landmarken-9 Kopf 27): an der Bühne einer echten GPU
+    // (Erst-Zeichnung) rückt die Phase erst mit `_leibWarm` — davor steht sie, danach holt sie in EINEM Schritt auf; ab dem
+    // Deckel (VORBAU_JAHR_DECKEL_MS nach dem ersten Weltbild) läuft sie laut ohne ihn; der Null-Renderer wartet nie
+    const jahr = (weltbildVor, warm, nullR) => {
+        const v = Object.assign(Object.create(A.prototype), { _schneeTakt() {}, _pegelTakt() {}, _karteJahrTakt() {} });
+        v.state = { seasonPhase: 0.375, autoSeason: true, _leibWarm: warm, _weltbildDa: performance.now() - weltbildVor };
+        v.state.renderer = nullR ? { _isHeadlessNull: true } : { __anazhErstZeichnung: true };
+        Object.assign(v, { _buehneSteht: () => true, _saisonAnkerGilt: () => ({}), _saisonPhaseZu: () => 0.625 });
+        v._ensureSeasonUniforms = () => (v.state.seasonUniforms = { uSeasonMul: { value: { r: 1, g: 1, b: 1 } } });
+        v.laut = 0;
+        v.log = (t, s) => s === "WARN" && /DAS JAHR WARTETE/.test(t) && v.laut++;
+        if (o.frei) v._vorbauJahrFrei = o.frei;
+        A.prototype._tickSeason.call(v);
+        return `${v.state.seasonPhase}${v.laut ? " laut" : ""}`;
+    };
+    const kalt = jahr(10000, false);
+    const warm = jahr(10000, true);
+    const deckel = jahr(A.VORBAU_JAHR_DECKEL_MS + 1000, false);
+    const nullR = jahr(10000, false, true);
+    pruef(
+        "F3b der Drift des Jahrs wartet auf den Vorbau der Ankunft",
+        kalt === "0.375" && warm === "0.625" && deckel === "0.625 laut" && nullR === "0.625",
+        `vor dem Vorbau ${kalt} · warm ${warm} · am Deckel ${deckel} · Null-Renderer ${nullR}`
     );
     // die Karte (`_karteJahr`) und die Ferne (phyto-core `kroneImJahr`, der Kamm `_kammKroneSaison`) im Winter der Welt
     const W = Object.assign(Object.create(A.prototype), { state: { seasonPhase: 0.875 } });
@@ -161,6 +188,8 @@ if (SELBSTTEST) {
     check("Selbst-Test 6: Takt bestellt nie → F3 rot", roh({ takt() {} }, "F3"));
     // der Täter von landmarken-9 Kopf 26: jede Zelle backt die Stufe der Welt, die Welle bestellt die Nadel-Karte neu
     check("Selbst-Test 6b: Nadel in der Welle → F3 rot", roh({ zelleJahr() { return this._karteJahr(this.state.seasonPhase); } }, "F3")); // prettier-ignore
+    check("Selbst-Test 6c: das Jahr läuft vor dem Vorbau → F3b rot", roh({ frei: () => true }, "F3b"));
+    check("Selbst-Test 6d: das Jahr wartet ohne Deckel → F3b rot", roh({ frei() { return !!this.state._leibWarm || !!this.state.renderer._isHeadlessNull; } }, "F3b")); // prettier-ignore
     check("Selbst-Test 7: Karte backt Sommer → F4 rot", roh({ karteJahr: () => ({ praesenz: { x: 1 } }) }, "F4"));
     check("Selbst-Test 8: Ferne ohne Präsenz → F5 rot", roh({ krone: (Z, p, S, K) => ({ farbe: K, deckung: 1 }) }, "F5"));
     check("Selbst-Test 9: Kamm färbt nur → F5 rot", roh({ kamm() {} }, "F5"));

@@ -1123,7 +1123,9 @@ class AnazhRealm_bild_himmel {
         // und ein Reload stehen am selben Tag, und der Pegel des Jahrs (`_pegelTafel`) steigt auf jeder gleich. Bis feld.K2#2 driftete
         // sie mit der Wanduhr jeder Seite (dt ≤ 0,2 s je Bild): ein Reload und ein Sprung der Uhr ließen das Jahr der Seiten
         // auseinanderlaufen.
-        if (st.autoSeason !== false && this._buehneSteht()) {
+        // DER DRIFT WARTET AUCH AUF DEN VORBAU DER ANKUNFT (`_vorbauJahrFrei`, landmarken-9 Kopf 27): das Werk des Jahrs
+        // (Schneegrenze, Karten der Stufe) hielt die Welt an der GTX 1050 984 s wach, der Vorbau der Leiber kam nie dran.
+        if (st.autoSeason !== false && this._buehneSteht() && this._vorbauJahrFrei()) {
             const A = this._saisonAnkerGilt();
             A.phase = st.seasonPhase = this._saisonPhaseZu(st.spielZeit);
         } else if (st.autoSeason === false) this._saisonAnker = null; // ein angehaltenes Jahr setzt beim Weiterlaufen neu an

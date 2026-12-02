@@ -3411,6 +3411,9 @@ AnazhRealm.CHUNK_SATZ_ABSCHNITT = Object.freeze({ luft: 1.2, ruheTakte: 600, ver
 // des Phantoms in `tickBuildMode`).
 AnazhRealm.VORBAU_TAKTE = 600;
 AnazhRealm.VORBAU_FRAGE_MS = 500;
+// DAS JAHR WARTET AUF DEN VORBAU (`_vorbauJahrFrei`): höchstens so lange (ms ab dem ersten Weltbild), dann läuft es LAUT ohne
+// ihn — 4 min sind ein Zehntel des Jahrs am Standard-Tag (40 min), die Stufe des Jahrs (75 s) rückt in der Zeit drei Mal
+AnazhRealm.VORBAU_JAHR_DECKEL_MS = 240000;
 // DAS VERDICHTEN des Satzes (`_chunkSatzVerdichten`): nach der Ruhe-Frist schrumpft ein Satz, dessen Kapazität mehr als
 // `schwelle` × Ziel trägt, auf das Ziel = Inhalt × `luft` (Vertices: die Bereiche; Indizes: das Hochwasser der lebenden
 // Abschnitte), mindestens vMin/iMin. Die Schwelle 1,5 liegt auf dem Wachs-Schritt der Vertices: nach einem Schrumpfen wächst

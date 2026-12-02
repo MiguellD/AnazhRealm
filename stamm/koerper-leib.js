@@ -366,6 +366,34 @@ class AnazhRealm_koerper_leib {
         return false;
     }
 
+    // DAS JAHR WARTET AUF DEN VORBAU DER ANKUNFT (landmarken-9 Kopf 27): der Vorbau der Bedienung (`_vorbauBedienung`, sein letzter
+    // Schritt die Leiber, `_leibWarm`) baut nur, wenn die Welt steht — und das Jahr ließ sie nie stehen: jede Welt-Stunde der
+    // Saison rückt die Schneegrenze (`_schneeTakt`: jeder Chunk im Band neu, der Horizont färbt, die Kacheln der Nah-Wiese
+    // darauf warten), jede Stufe bestellt die Karten neu (`_karteJahrTakt`). GTX 1050, Vorprüfung 82dd7504 + Linse ce076ec4:
+    // 984 s nach dem Weltbild (35 s) kein `_leibWarm`; die Ruhe brach in 26 971 Takten 15 797× an „Fege-Takt nahWiese wartet",
+    // 2 272× an der Welt-Regung, die längste hielt 77 Takte; offen an der Frist Chunks 72 · Karten 31 (Stufe 12) · Horizont 9 —
+    // alles Werk des Jahrs. Der Drift der Phase (`_tickSeason`) wartet darum wie auf die Bühne auf diesen Vorbau; die Phase ist
+    // eine Funktion der Welt-Uhr (`_saisonPhaseZu`), danach holt sie in EINEM Schritt auf, jede Seite am selben Tag. Wer nie
+    // vorbaut, wartet nicht (der Null-Renderer, Kienspan, ein Renderer ohne Erst-Zeichnung); der Deckel öffnet nach
+    // VORBAU_JAHR_DECKEL_MS ab dem ersten Weltbild LAUT mit dem, was der Vorbau noch hält.
+    _vorbauJahrFrei() {
+        const st = this.state;
+        if (st._leibWarm || this._vorbauJahrLaut) return true;
+        const R = st.renderer;
+        if (!R || R._isHeadlessNull || st._holzProfil === "kienspan" || !R.__anazhErstZeichnung) return true;
+        if (!st._weltbildDa) return false;
+        if (performance.now() - st._weltbildDa < AnazhRealm.VORBAU_JAHR_DECKEL_MS) return false;
+        const V = st._leibVorwaermung;
+        this._vorbauJahrLaut = true;
+        this.log(
+            `DAS JAHR WARTETE ${AnazhRealm.VORBAU_JAHR_DECKEL_MS / 1000} s auf den Vorbau der Ankunft — es läuft ohne ihn: ` +
+                `${V ? `Leiber offen ${V.offen.length}${V.leib ? ` (${V.leib.name} nach ${V.takte} Takten)` : ""}` : "der Vorbau begann nie (die Welt stand nie)"}` +
+                ` · Ruhe ${st && this._weltStand ? this._weltStand.ruhe : "-"}, zuletzt ${this._weltStand ? this._weltStand.grund : "-"}`,
+            "WARN"
+        );
+        return true;
+    }
+
     // DIE GELENK-GESTALT (S3, Lehre 19 — die Grobstufe ist gelenkig, das Standbild fiel an der Wurzel): EIN Wrap trägt
     // beide Klone; die Grobstufe (lod 1) bindet in der Ruhe-Pose an die Knochen der feinen — EIN Skelett je Gestalt (der
     // Ofen bindet jedes ihrer Teile, auch die starren mit Gewicht 1). Den Wurf liest sie aus der Kern-Zeile (`_ofenZeile`):
