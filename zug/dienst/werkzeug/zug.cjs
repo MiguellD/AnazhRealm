@@ -138,7 +138,10 @@ async function bereit(args) {
         const wackler = [...new Set(je.flatMap((l) => l.wackler))];
         const letzteJe = (n) => je.flatMap((l) => [...l.letzte].filter(([k]) => kurz(k) === n).map(([, j]) => j));
         // der Einlass verlangt am Zweig-Kopf den Puls UND die volle Batterie — sie ist das Erbe, das der Zug nie mehr fährt
-        const pflicht = [...PFLICHT, ...VOLL_PFLICHT];
+        // DIE BATTERIE NACH BERÜHRTEM BUCH (pipeline-fluss-1): der Kopf-Richter nimmt die Gruppen aus der Matrix, deren Schritte keine
+        // Datei des Kopfs lesen — Pflicht ist jede voll-Gruppe, die am Kopf lief (n/n wie ci.sh und erbe), ohne eine jede der 18
+        const vollDa = [...new Set(je.flatMap((l) => [...l.letzte.keys()].map(kurz)).filter((n) => VOLL_PFLICHT.includes(n)))];
+        const pflicht = [...PFLICHT, ...(vollDa.length ? vollDa : VOLL_PFLICHT)];
         const gruen = pflicht.filter((n) => letzteJe(n).some((j) => j.conclusion === "success"));
         const offen = pflicht.filter((n) => !gruen.includes(n));
         const roteJ = offen.flatMap((n) => letzteJe(n).filter((j) => j.conclusion === "failure").flatMap((j) => rotSchritte(j).map((s) => `${n}/${s}`)));
@@ -198,24 +201,42 @@ function erbeKette(sha, lies) {
     return { kopf, kette, kein: `${s8}: Baum ${kopf.tree.slice(0, 8)} ≠ Baum ${e.tree.slice(0, 8)} des Elters ${e.sha.slice(0, 8)} — der Kopf trägt Inhalt, er erbt nichts` };
 }
 // das Urteil EINES Code-Check-Laufs (jobs = die Jobs seines jüngsten Versuchs): GRUEN { voll: [grün, n] } · LAEUFT · ROT · OHNE
-// (abgebrochen, übersprungen …: kein Urteil). Der Wackler ohne Täter (WACKEL_RE) gilt grün wie in ci.sh.
-function laufUrteil(run) {
+// (abgebrochen, übersprungen …: kein Urteil). Der Wackler ohne Täter (WACKEL_RE) gilt grün wie in ci.sh — und (pipeline-fluss-1,
+// 01.12.) das GEERBTE Rot: `erbt(Schritt)` → { main8, job } nennt einen Schritt, der in der jüngsten vollen Batterie des main selbst
+// rot ist UND dessen Lese-Menge der Diff des Kopfs nicht berührt (`geerbtUrteil`); er hält den Kopf nicht und steht beim Namen.
+function laufUrteil(run, erbt = () => null) {
     if (run.status !== "completed") return { wort: "LAEUFT", text: `${run.status} -` };
     const jobs = run.jobs || [];
     const f = jobs.filter((j) => j.conclusion === "failure");
+    const geerbt = [];
+    const tragbar = (n) => {
+        if (WACKEL_RE.test(n)) return true;
+        const e = erbt(n);
+        return e ? geerbt.push(`geerbt: ${n}, main ${e.main8}, Job ${e.job}`) > 0 : false;
+    };
     const wackel =
         run.conclusion === "failure" &&
         f.length > 0 &&
         jobs.every((j) => ["success", "skipped", "failure"].includes(j.conclusion)) &&
-        f.every((j) => rotSchritte(j).every((n) => WACKEL_RE.test(n)));
+        f.every((j) => rotSchritte(j).map(tragbar).every(Boolean));
     if (run.conclusion !== "success" && !wackel)
         return { wort: run.conclusion === "failure" ? "ROT" : "OHNE", text: `completed ${run.conclusion}` };
     const v = jobs.filter((j) => /^voll /.test(j.name));
-    return { wort: "GRUEN", text: "completed success", voll: [v.filter((j) => j.conclusion === "success" || (wackel && f.includes(j))).length, v.length] };
+    const g = [...new Set(geerbt)];
+    return { wort: "GRUEN", text: `completed success${g.length ? ` (${g.join(" · ")})` : ""}`, geerbt: g, voll: [v.filter((j) => j.conclusion === "success" || (wackel && f.includes(j))).length, v.length] }; // prettier-ignore
+}
+// GEERBT ODER EIGEN (rein, der Selbsttest): rot = die roten Schritte des Kopfs, mainRot = Map Schritt → { main8, job } der jüngsten
+// VOLLEN Batterie des main, liest = { Schritt: { liest } } aus der EINEN Lese-Quelle (scripts/ci-kopf.cjs --liest). Geerbt nur, wo
+// main denselben Schritt rot trägt UND die Quelle für ihn ausdrücklich „liest nicht“ sagt — jede Lücke (kein Eintrag, keine Quelle)
+// ist EIGEN (fail-closed). → Map Schritt → { main8, job }
+function geerbtUrteil({ rot, mainRot, liest }) {
+    const m = new Map();
+    for (const n of rot) if (mainRot.has(n) && liest && liest[n] && liest[n].liest === false) m.set(n, mainRot.get(n));
+    return m;
 }
 // erbeUrteil({ kopf, kette, laeufe }) — laeufe: Map sha → [{ id, name, event, status, conclusion, jobs }]; rein (der Selbsttest)
 // → { wort: "GRUEN"|"WARTET"|"KEINS", von, grund, zeilen } — zeilen in der Form von ci.sh (bereit() liest „Code-Check:“ · „GPU-Probe“)
-function erbeUrteil({ kopf, kette, kein, laeufe }) {
+function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null }) {
     if (kein) return { wort: "KEINS", grund: kein, zeilen: [] };
     // der Name des Laufs: „Code-Check“, die Probe trägt ihren run-name „GPU-Probe <zweig> <sha>“ (gpu-probe.yml)
     // EIN ÜBERSPRUNGENER LAUF IST KEIN LAUF (27.11., z811): am Stempel „Abgabe …“ startet kein Job, GitHub schreibt dennoch je Workflow
@@ -239,7 +260,7 @@ function erbeUrteil({ kopf, kette, kein, laeufe }) {
     const cg = kette.find((g) => je(g.sha, "Code-Check").length);
     if (!cg) return { wort: "WARTET", von: kette[0].sha, grund: `kein Glied der Kette (${kette.map((g) => s8(g.sha)).join(" → ")}) trägt einen Code-Check`, zeilen };
     const cr = je(cg.sha, "Code-Check")[0];
-    const cu = laufUrteil(cr);
+    const cu = laufUrteil(cr, erbt);
     zeilen.unshift(`  Code-Check: ${cu.text} (geerbt von ${s8(cg.sha)}, Lauf ${cr.id})`);
     if (cu.wort !== "GRUEN") {
         const was = { LAEUFT: "läuft noch", ROT: "ist ROT", OHNE: cr.conclusion === "cancelled" ? "ist abgebrochen — abgebrochen ist kein Urteil" : `trägt kein Urteil (${cr.conclusion})` }[cu.wort];
@@ -250,12 +271,12 @@ function erbeUrteil({ kopf, kette, kein, laeufe }) {
     let voll = null;
     for (const g of ab)
         for (const r of je(g.sha, "Code-Check")) {
-            const u = laufUrteil(r);
+            const u = laufUrteil(r, erbt);
             if (!voll && u.wort === "GRUEN" && u.voll[1] > 0 && u.voll[0] === u.voll[1]) voll = { g, r, u };
         }
     if (!voll)
         return { wort: "WARTET", von: cg.sha, grund: `kein grüner Lauf der Kette (${ab.map((g) => s8(g.sha)).join(" → ")}) trägt die volle Batterie (am Elter voll ${cu.voll.join("/")}) — die Vorprüfung trägt [ci voll] nicht`, zeilen };
-    zeilen.splice(1, 0, `    voll: ${voll.u.voll.join("/")}`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)}, volle Batterie von ${s8(voll.g.sha)} (Lauf ${voll.r.id})`);
+    zeilen.splice(1, 0, `    voll: ${voll.u.voll.join("/")}`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)}, volle Batterie von ${s8(voll.g.sha)} (Lauf ${voll.r.id})`, ...[...new Set([...cu.geerbt, ...voll.u.geerbt])].map((x) => `    ${x}`)); // prettier-ignore
     return { wort: "GRUEN", von: cg.sha, grund: `Code-Check Lauf ${cr.id} grün, volle Batterie ${voll.u.voll.join("/")} (Lauf ${voll.r.id} an ${s8(voll.g.sha)})`, zeilen };
 }
 // die Läufe je Glied aus der API (je SHA bis zu vier Blicke, die Suche antwortet zuweilen leer) und die Jobs der Code-Checks
@@ -281,11 +302,60 @@ async function erbe(args) {
         return { sha: h, tree: t, parents: p ? p.split(" ") : [], message: m.join("\n") };
     };
     const k = erbeKette(git(["rev-parse", s], VOLL), lies);
-    const u = erbeUrteil({ ...k, laeufe: k.kein ? new Map() : await erbeLaeufe(k.kette) });
+    const laeufe = k.kein ? new Map() : await erbeLaeufe(k.kette);
+    // GEERBTES ROT: nur wenn ein Code-Check der Kette rote Schritte trägt, die main in seiner jüngsten vollen Batterie selbst rot trägt
+    const rot = [...laeufe.values()].flat().filter((r) => r.name === "Code-Check" && r.conclusion === "failure").flatMap((r) => (r.jobs || []).filter((j) => j.conclusion === "failure").flatMap(rotSchritte)); // prettier-ignore
+    let erbt = () => null;
+    if (rot.length) {
+        const main = await mainBatterie();
+        const kandidaten = rot.filter((n) => main.rot.has(n));
+        if (kandidaten.length) {
+            const q = leseQuelle(k.kopf.sha);
+            if (q.fehler) console.log(`ERBE: kein geerbtes Rot — ${q.fehler}`);
+            const m = geerbtUrteil({ rot: kandidaten, mainRot: main.rot, liest: q.schritte });
+            for (const n of kandidaten) if (!m.has(n)) console.log(`ERBE: „${n}" ist EIGEN — main ${main.sha8} trägt es rot, aber ${q.schritte && q.schritte[n] ? q.schritte[n].grund : "die Lese-Quelle schweigt"}`); // prettier-ignore
+            erbt = (n) => m.get(n) || null;
+        }
+    }
+    const u = erbeUrteil({ ...k, laeufe, erbt });
     const kz = `${z}@${k.kopf.sha.slice(0, 8)}`;
     console.log(u.wort === "KEINS" ? `ERBE KEINS ${kz}: ${u.grund}` : `ERBE ${u.wort === "GRUEN" ? "GRÜN" : "WARTET"} ${kz} von ${u.von.slice(0, 8)}: ${u.grund}`);
     for (const l of u.zeilen) console.log(l);
     return { GRUEN: 0, WARTET: 1, KEINS: 3 }[u.wort];
+}
+
+// DIE JÜNGSTE VOLLE BATTERIE DES MAIN (der Richter für geerbtes Rot): der neueste push-Lauf auf main, dessen Batterie zu Ende fuhr
+// und JEDEN voll-Job trug (main wählt nie) → { sha8, lauf, rot: Map Schritt → { main8, job } }
+async function mainBatterie() {
+    const r = await api("/actions/workflows/check.yml/runs?branch=main&event=push&per_page=20");
+    for (const run of (r.workflow_runs || []).filter((x) => x.head_branch === "main").sort((a, b) => b.id - a.id)) {
+        const jobs = await jobsAlle(run);
+        const u = battUrteil(jobs);
+        if (!u || u.wort === "LAEUFT" || u.wort === "ABGEBROCHEN" || u.n !== u.gesamt) continue;
+        const main8 = run.head_sha.slice(0, 8);
+        return { sha8: main8, lauf: run.id, rot: new Map((u.rotJobs || []).map((x) => [x.schritt, { main8, job: x.job }])) };
+    }
+    return { sha8: "?", lauf: null, rot: new Map() };
+}
+// DIE LESE-QUELLE AM KOPF (dieselbe wie die Auswahl der Batterie, scripts/ci-kopf.cjs --liest): das Werkzeug aus main, sonst aus dem
+// Kopf selbst (der Kopf, der es bringt) — in einem Temp-Ordner (git archive), es liest den Baum des Kopfs über git show
+function leseQuelle(sha) {
+    for (const quelle of ["origin/main", sha]) {
+        if (git(["cat-file", "-e", `${quelle}:scripts/ci-kopf.cjs`], VOLL, true).status !== 0) continue;
+        if (!/--liest/.test(git(["show", `${quelle}:scripts/ci-kopf.cjs`], VOLL))) continue;
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-liest-"));
+        try {
+            const tar = path.join(d, "q.tar");
+            git(["archive", "-o", tar, quelle, "scripts", "package.json", "cores.manifest.json"], VOLL);
+            spawnSync("tar", ["-xf", tar, "-C", d], { windowsHide: true });
+            const r = spawnSync(process.execPath, [path.join(d, "scripts", "ci-kopf.cjs"), "--liest", "--repo", VOLL, "--kopf", sha, "--basis", "origin/main"], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
+            if (r.status !== 0) return { fehler: `die Lese-Quelle (${quelle}) wirft: ${String(r.stderr).trim().split("\n").pop()}` };
+            return JSON.parse(r.stdout);
+        } finally {
+            fs.rmSync(d, { recursive: true, force: true });
+        }
+    }
+    return { fehler: "die Lese-Quelle fehlt (weder main noch der Kopf trägt ci-kopf.cjs --liest)" };
 }
 
 // ── urteil ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -361,9 +431,10 @@ function battUrteil(jobs) {
     // einziger Job mit failure (timed_out …) bleibt ROT, und die abgebrochenen fallen aus seinen Namen
     const echt = rot.filter(([, j]) => j.conclusion !== "cancelled");
     if (rot.length && !echt.length) return { wort: "ABGEBROCHEN", n: v.length, ab: rot.length };
+    const gesamt = letzte.size;
     return echt.length
-        ? { wort: "ROT", n: v.length, rot: echt.flatMap(([n, j]) => rotSchritte(j).map((s) => `${kurz(n)}/${s}`)) }
-        : { wort: "GRUEN", n: v.length };
+        ? { wort: "ROT", n: v.length, gesamt, rot: echt.flatMap(([n, j]) => rotSchritte(j).map((s) => `${kurz(n)}/${s}`)), rotJobs: echt.flatMap(([, j]) => rotSchritte(j).map((schritt) => ({ schritt, job: j.id }))) } // prettier-ignore
+        : { wort: "GRUEN", n: v.length, gesamt };
 }
 function nachwacheUrteil(laeufe, zweigeZwischen) {
     const mit = laeufe.map(({ run, jobs }) => ({ run, u: battUrteil(jobs) })).filter((x) => x.u);
@@ -427,7 +498,39 @@ async function nachwache() {
     git(["fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main"], INTEG);
     const u = nachwacheUrteil(laeufe, (g, k) => zweigeZwischen(g, k));
     console.log(u.zeile);
+    // DER RUF NACH DEM HEILER (pipeline-fluss-1): trägt main ein Rot außerhalb WACKEL_RE, steht EINE Zeile „MAIN ROT: <Schritt> seit
+    // <sha8>“ in cloud-post/alle.md — einmal je Rot (die Zeile selbst ist der Schlüssel), nie je Runde
+    for (const r of mainRotRufe(laeufe)) {
+        const w = koordSchreibe(ALLE_MD, (alt) => mainRotEintrag(alt, r, new Date()), `Zug: ${r.schluessel}`);
+        console.log(w.leer ? `${r.schluessel} (steht schon in ${ALLE_MD})` : w.ok ? `${r.schluessel} → ${ALLE_MD} ${w.commit.slice(0, 8)}` : `${r.schluessel} NICHT GEPUSHT (${w.grund})`); // prettier-ignore
+    }
     return { GRUEN: 0, ROT: 1 }[u.wort] ?? 3;
+}
+const ALLE_MD = "cloud-post/alle.md";
+// die Rote des main außerhalb WACKEL_RE (rein, der Selbsttest): je roter Schritt des jüngsten fertigen Laufs der älteste Lauf der
+// ununterbrochenen roten Reihe mit demselben Schritt → [{ schritt, seit, lauf, job, schluessel }]
+function mainRotRufe(laeufe) {
+    const fertig = laeufe.map(({ run, jobs }) => ({ run, u: battUrteil(jobs) })).filter((x) => x.u && !["LAEUFT", "ABGEBROCHEN"].includes(x.u.wort)); // prettier-ignore
+    if (!fertig.length || fertig[0].u.wort !== "ROT") return [];
+    const out = [];
+    for (const x of fertig[0].u.rotJobs) {
+        if (WACKEL_RE.test(x.schritt) || out.some((o) => o.schritt === x.schritt)) continue;
+        let seit = fertig[0];
+        for (const y of fertig.slice(1)) {
+            if (y.u.wort !== "ROT" || !y.u.rotJobs.some((z) => z.schritt === x.schritt)) break;
+            seit = y;
+        }
+        const s8 = seit.run.head_sha.slice(0, 8);
+        out.push({ schritt: x.schritt, seit: s8, lauf: fertig[0].run.id, job: x.job, schluessel: `MAIN ROT: ${x.schritt} seit ${s8}` });
+    }
+    return out;
+}
+// der Eintrag oben in alle.md (jüngste Abschnitte zuerst), oder null, wenn die Zeile schon steht
+function mainRotEintrag(alt, r, jetzt) {
+    if (alt.includes(r.schluessel)) return null;
+    const z = (n) => String(n).padStart(2, "0");
+    const t = `${jetzt.getDate()}.${jetzt.getMonth() + 1}. ${z(jetzt.getHours())}:${z(jetzt.getMinutes())}`;
+    return `## ${t} — Zug: ${r.schluessel}\n\nDer Schritt ist in der vollen Batterie des main rot (Lauf ${r.lauf}, Job ${r.job}); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.\n\n${alt}`; // prettier-ignore
 }
 
 // ── wackler ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1544,35 +1647,44 @@ const zeitStempel = (d = new Date()) => {
     const z = (n) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
 };
-function fortschritt(zeile) {
-    const t0 = Date.now();
+// DER EINE SCHREIBER NACH koordination (ohne Arbeitsbaum, je Versuch frisch vom Zweig): wandle(alterText) → neuer Text, oder null
+// (nichts zu schreiben); 3 Versuche gegen einen Wettlauf am push. Leser: der Fortschritt der Messplätze, der Ruf MAIN ROT.
+function koordSchreibe(datei, wandle, msg) {
     const g = (a, opt = {}) => spawnSync("git", a, { cwd: VOLL, encoding: "utf8", maxBuffer: 1 << 28, ...opt });
-    const idx = path.join(os.tmpdir(), `zug-fortschritt-${process.pid}.idx`);
+    const idx = path.join(os.tmpdir(), `zug-koord-${process.pid}.idx`);
     const env = { ...process.env, GIT_INDEX_FILE: idx };
     let grund = "";
-    for (let v = 1; v <= 3; v++) {
-        if (v > 1) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
-        const f = g(["fetch", "-q", "origin", "+refs/heads/koordination:refs/zug/fortschritt-basis"]);
-        if (f.status !== 0) { grund = "fetch: " + f.stderr.trim().split("\n").pop(); continue; }
-        const basis = g(["rev-parse", "refs/zug/fortschritt-basis"]).stdout.trim();
-        const alt = g(["show", `${basis}:${FORTSCHRITT}`]);
-        const text = (alt.status === 0 && alt.stdout ? alt.stdout.replace(/\n*$/, "\n") : "") + zeile + "\n";
-        const blob = g(["hash-object", "-w", "--stdin"], { input: text }).stdout.trim();
-        g(["read-tree", basis], { env });
-        g(["update-index", "--add", "--cacheinfo", `100644,${blob},${FORTSCHRITT}`], { env });
-        const tree = g(["write-tree"], { env }).stdout.trim();
-        const msg = "Messplatz fortschritt radeon: " + zeile.slice(20);
-        const commit = g(["commit-tree", tree, "-p", basis, "-m", msg, "-m", CO]).stdout.trim();
-        const p = g(["push", "-q", "origin", `${commit}:refs/heads/koordination`]);
-        if (p.status === 0) {
-            fs.rmSync(idx, { force: true });
-            console.log(`FORTSCHRITT ${zeile.slice(11)} → koordination ${commit.slice(0, 8)} (${Date.now() - t0} ms)`);
-            return true;
+    try {
+        for (let v = 1; v <= 3; v++) {
+            if (v > 1) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+            const f = g(["fetch", "-q", "origin", "+refs/heads/koordination:refs/zug/fortschritt-basis"]);
+            if (f.status !== 0) { grund = "fetch: " + f.stderr.trim().split("\n").pop(); continue; }
+            const basis = g(["rev-parse", "refs/zug/fortschritt-basis"]).stdout.trim();
+            const alt = g(["show", `${basis}:${datei}`]);
+            const text = wandle(alt.status === 0 ? alt.stdout : "");
+            if (text == null) return { ok: true, leer: true };
+            const blob = g(["hash-object", "-w", "--stdin"], { input: text }).stdout.trim();
+            g(["read-tree", basis], { env });
+            g(["update-index", "--add", "--cacheinfo", `100644,${blob},${datei}`], { env });
+            const tree = g(["write-tree"], { env }).stdout.trim();
+            const commit = g(["commit-tree", tree, "-p", basis, "-m", msg, "-m", CO]).stdout.trim();
+            const p = g(["push", "-q", "origin", `${commit}:refs/heads/koordination`]);
+            if (p.status === 0) return { ok: true, commit };
+            grund = "push: " + p.stderr.trim().split("\n").pop();
         }
-        grund = "push: " + p.stderr.trim().split("\n").pop();
+        return { ok: false, grund };
+    } finally {
+        fs.rmSync(idx, { force: true });
     }
-    fs.rmSync(idx, { force: true });
-    console.log(`FORTSCHRITT NICHT GEPUSHT nach 3 Versuchen (${grund}): ${zeile}`);
+}
+function fortschritt(zeile) {
+    const t0 = Date.now();
+    const r = koordSchreibe(FORTSCHRITT, (alt) => (alt ? alt.replace(/\n*$/, "\n") : "") + zeile + "\n", "Messplatz fortschritt radeon: " + zeile.slice(20)); // prettier-ignore
+    if (r.ok) {
+        console.log(`FORTSCHRITT ${zeile.slice(11)} → koordination ${r.commit.slice(0, 8)} (${Date.now() - t0} ms)`);
+        return true;
+    }
+    console.log(`FORTSCHRITT NICHT GEPUSHT nach 3 Versuchen (${r.grund}): ${zeile}`);
     return false;
 }
 async function punkte(args) {
@@ -2196,6 +2308,30 @@ function selbsttestErbe(pr) {
         // ein Elter ohne volle Batterie (der Puls grün, [ci voll] fehlte) → wartet beim Namen
         const u6 = urteil(s, [[v, [cc(11, "success", gruenJobs.filter((j) => !/^voll/.test(j.name))), gp(21, "success")]]]);
         pr(`Erbe Elter ohne volle Batterie → WARTET (${u6.grund})`, u6.wort === "WARTET" && /trägt \[ci voll\] nicht/.test(u6.grund));
+        // GEERBTES ROT (pipeline-fluss-1, 01.12.: W10 am main cc9b0ed3 fällte fünf fremde Köpfe): der Kopf ist rot an EINEM Schritt, den
+        // main in seiner jüngsten vollen Batterie selbst rot trägt (Job 143011065184)
+        const W10 = "Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)";
+        const rotJobs = gruenJobs.map((j) => (j.name === "voll 7/18" ? { ...j, conclusion: "failure", steps: [{ name: W10, conclusion: "failure" }, { name: "Urteil der Gruppe (jeder rote Schritt beim Namen)", conclusion: "failure" }] } : j)); // prettier-ignore
+        const rotV = [[v, [cc(13, "failure", rotJobs), gp(21, "success")]]];
+        const mainRot = new Map([[W10, { main8: "cc9b0ed3", job: 143011065184 }]]);
+        const mit = (liest) => { const m = geerbtUrteil({ rot: [W10], mainRot, liest }); return (n) => m.get(n) || null; }; // prettier-ignore
+        const ug = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: false } }) });
+        pr(`Erbe geerbt: main rot am selben Schritt, der Diff liest ihn nicht → GRÜN, beim Namen (${ug.zeilen.find((l) => /geerbt: Das Haus/.test(l)) || ug.grund})`, bereit(ug) && ug.zeilen.some((l) => l.includes(`geerbt: ${W10}, main cc9b0ed3, Job 143011065184`))); // prettier-ignore
+        // (b) DER TÄTER: das eigene Rot — main trägt denselben Schritt rot, aber der Diff berührt seine Lese-Menge → der Kopf wartet;
+        // der Mutant „main rot ⇒ geerbt“ (die Lese-Menge ungefragt) ließe ihn durch
+        const ub = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: true, grund: "stamm/haus.js (Laufzeit-Byte)" } }) }); // prettier-ignore
+        const mutant = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: (n) => mainRot.get(n) || null });
+        pr(`Erbe (b) eigenes Rot, main trägt es auch, der Diff liest es → WARTET (${ub.grund}); der Mutant „main rot ⇒ geerbt“ → ${mutant.wort}`, ub.wort === "WARTET" && /ist ROT/.test(ub.grund) && bereit(mutant)); // prettier-ignore
+        const ul = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit(undefined) });
+        pr(`Erbe: die Lese-Quelle schweigt → EIGEN, WARTET (${ul.grund})`, ul.wort === "WARTET");
+        const ur = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: false } }) });
+        const fremd = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map([[v, [cc(14, "failure", gruenJobs.map((j) => (j.name === "voll 3/18" ? { ...j, conclusion: "failure", steps: [{ name: "Mehrspieler-Wand", conclusion: "failure" }] } : j))), gp(21, "success")]]]), erbt: mit({ [W10]: { liest: false } }) }); // prettier-ignore
+        pr(`Erbe: ein Rot, das main NICHT trägt, bleibt ROT (${fremd.grund})`, ur.wort === "GRUEN" && fremd.wort === "WARTET");
+        // DER RUF NACH DEM HEILER: main rot an W10 seit dem älteren Lauf (der jüngere trägt dazu einen Wackler) → EINE Zeile, einmal
+        const lauf = (id, sha, schritte) => ({ run: { id, head_sha: sha }, jobs: VOLL_PFLICHT.map((n, i) => ({ id: id * 100 + i, name: n + " cpu", status: "completed", conclusion: schritte[n] ? "failure" : "success", steps: (schritte[n] || []).map((name) => ({ name, conclusion: "failure" })) })) }); // prettier-ignore
+        const rufe = mainRotRufe([lauf(3, "c".repeat(40), { "voll 7/18": [W10], "voll 2/18": ["Fenster-Wand"] }), lauf(2, "b".repeat(40), { "voll 7/18": [W10] }), lauf(1, "a".repeat(40), {})]); // prettier-ignore
+        const e1 = rufe[0] && mainRotEintrag("## alt\n", rufe[0], new Date(2026, 11, 2, 1, 5));
+        pr(`Main rot: EINE Zeile je Rot, ohne Wackler, seit dem ältesten roten main (${e1 ? e1.split("\n")[0] : rufe.length})`, rufe.length === 1 && e1.startsWith("## 2.12. 01:05 — Zug: MAIN ROT: " + W10 + " seit bbbbbbbb") && e1.endsWith("## alt\n") && mainRotEintrag(e1, rufe[0], new Date()) === null); // prettier-ignore
         // DER MUTANT: das alte Gesetz — der Stempel urteilt an seinen EIGENEN Läufen; am Stempel startet keiner mehr → nie bereit
         const alt = erbeUrteil({ kopf: lies(s), kette: [lies(s)], kein: null, laeufe: new Map(gruen) });
         pr("Erbe: der Mutant „Läufe am Stempel-Kopf“ wartet am grünen Elter für immer", !bereit(alt));
@@ -2605,7 +2741,7 @@ function selbsttestPuffer(pr) {
     pr(`Puffer-Grenze: jeder git-Leser der Dienst-Skripte trägt maxBuffer${funde.length ? ` — OHNE: ${funde.join(", ")}` : ""}`, !funde.length);
 }
 
-if (require.main !== module) module.exports = { loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilAus, urteilVon, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeKette, erbeUrteil, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
+if (require.main !== module) module.exports = { loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilAus, urteilVon, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeKette, erbeUrteil, laufUrteil, geerbtUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
 else (async () => {
     const [verb, ...args] = process.argv.slice(2);
     let rc = 2;
