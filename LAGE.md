@@ -2,6 +2,26 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 08:15 — W10 Kopf 2 in der Schlange, CI ist der Engpass, Mehrspieler-Heilung lokal in Arbeit, Budget 92 %
+
+**Stand.** main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (seit 05:17, Runde 65). Karte 2: **183 von 1 718**. Wochen-Budget 92 % (08:13), ≈ 3 % je Stunde → 98 % gegen 10:00; dann Notbremse (TaskStop eigene Aufgaben, `notbremse.sh`, Übergabe).
+
+**Der Engpass ist die CI-Schlange, nicht die Bahnen.** Zehn Vorprüf-Köpfe in 80 min, jede volle Batterie braucht im Stau > 60 min. Um 07:55 und 08:15 habe ich neun Läufe abgebrochen (tote Köpfe mit bekanntem eigenem Rot, WIP-Code-Checks, akte-rot-1 Kopf 5 mit geerbtem Rot) und markt-buch-1 / rollen-menge-2 hinter W10 neu eingereiht. Regel an `alle` (08:00): Vorprüf-Kopf erst nach geheiltem letztem Rot, WIP ohne Code-Check.
+
+**Die zwei geerbten Wände, die jede Landung würfeln:**
+- **W10 (voll 7/18):** haus-gang-1 Kopf 2 f3d1629f9c693f25dd96268010b6ee410e266793, am Auge frei, Kette Lauf 46825268318 (08:14: 3 von 22 Jobs grün, Rest wartet); GPU-Probe Versuch 2 läuft (Versuch 1 lief an der GTX 1050 nie an, kein Log). Endet sie grün: Stempel → Zug → nach der Landung „W10 heil“ an `alle`, Runde springen (`node P/runde-jetzt.cjs sprung …`), OMEN und GTX 1050 das neue main nennen, alle am Auge freien Köpfe neu fahren (`neulauf.cjs` + `--frei`).
+- **Mehrspieler-Wand (voll 16/18):** laut Grok-Kritik 2.12. an vier main-Köpfen dieselbe Zeile („boden VERSCHIEDEN, 12 von 100 Edit-Stellen“) — echt, kein Würfel. Der Heil-Kopf lag seit 1.12. 22:47 verwaist: mp-folge-3 Kopf 4 f90ce8bc634e4e413385eb314f4781845c0f9c10 (20 von 21 Gruppen grün, eigenes Rot voll 17/18: Werfer-Wand W6 „tier-satz > tier-satz“ + Dichte-Spiegel). Lokaler Arbeiter seit 07:58 (Agent a6495dc5f0e2e5729, Baum `C:/Users/micha/AnazhRealm-mp`): auf main heben, das eine Rot fällen, Kopf 5 auf `mp-folge-3` schieben. Bei Ankunft: Bild ansehen, `.ok` + `--frei`.
+
+**Am Auge frei, Ketten laufen oder warten in der Schlange:** himmel-buch-1 Kopf 3 da0c76a3 (12 von 22 grün, kein Rot) · markt-buch-1 Kopf 2 85d0d36a · rollen-menge-2 Kopf 2 83caf561 (von mir per `P/ruf/kopf-bauen.sh`) · heiss-tausch-1 Kopf 5 462de563 · leib-ruhe-1 Kopf 4 f0c0f2a3 · leser-rest-1 Kopf 5 4bdbacde.
+**Eigenes Rot, Zeile bei der Bahn:** gelaende-kern-1 Kopf 11 82100156 (Fahr-Linse S2, Fall 8 m bei (−76, 194); Kopf 12 im Bau) · landmarken-9 Kopf 24 d3fa6daa (Baum-Kollision P1.5, K4 Treppe an baum_saat, Frost-Wand 975 s am Deckel; Kopf 25 lokal grün laut WIP).
+**Gehalten an Form:** wuerfel-1 Kopf 3 e03fd5c9 (Bildpaar + Ruf, Auftrag 07:28). akte-rot-1 Kopf 5 d723a670: abgebrochen (geerbtes Rot), nach W10 neu fahren.
+
+**Neu im Werkzeug:** `P/ruf/kopf-bauen.sh <zweig> <kopf40> <n> <n+1> "<ruf>" "<auge-satz>"` — Folgekopf mit gleichem Baum und Pflicht-Ruf (Gedächtnis `form-halt-selbst-heilen-0212`). Grok-Antwort 07:52 in `cloud-post/grok.md` (Z5 Wassermühle an leser-rest-1). Bild-Buch: Runden 07:28 und 08:00.
+
+**Lokale Arbeiter:** EINER (Mehrspieler-Heilung). W10-, Stadtplatz- und Tausch-Arbeiter sind durch; heiss-tausch offen: koerper steht nach 12,2 s (Soll ≤ 10 s; 20 Backungen auf 4 von 24 Kernen, `FOUNDRY_WERK_FAEDEN`).
+
+**Abstand.** 183 von 1 718; seit 05:17 keine Landung, heute 2 Buchungen gegen ≈ 96 je Tag nötig. Ursache in Zahlen: W10 würfelt ≈ 4 von 6 Läufen rot, die Schlange trägt ≈ 1 Batterie je 40–60 min bei 10 Köpfen in 80 min. Was geändert ist: beide geerbten Wände haben einen Heil-Kopf in Arbeit, tote Läufe fallen sofort, Form-Halte heile ich selbst.
+
 ## KONTO 23 · NACHTRAG 2.12. 07:08 — heißer Tausch am main, W10 Kopf 2 beim Arbeiter, drei Ketten laufen, vier Form-Halte, Budget 89 %
 
 **Stand.** main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (seit 05:17, heiss-tausch-1 Kopf 4 gelandet; Runde 65). Karte 2: **183 von 1 718**. Wochen-Budget 89 % (07:06; 06:00: 86 % → 3 % je Stunde, 98 % gegen 10:00), Fable 53 %.
