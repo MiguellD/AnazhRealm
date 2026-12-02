@@ -1,3 +1,9 @@
+## 2.12. 07:11 — Automat: ROT an Kopf 24 (d3fa6daa), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 143256702832. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 25 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+
 ## 2.12. 07:07 — Automat: ROT an Kopf 24 (d3fa6daa), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:kamera... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143240563486. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 25 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
