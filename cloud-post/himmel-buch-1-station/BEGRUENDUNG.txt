@@ -1,0 +1,5 @@
+Kandidaten der Bahn himmel-buch-1 (je ein Diff gegen den Zweig `punkte-maschine`, je eine Begründung):
+- k2-planet.diff — Leiter GZ (S2, karte2.planet.wasser.gezeiten#2) → BEGRUENDUNG-gezeiten2.txt; Leiter WO (S3, karte2.planet.wetter.wolken#3) → BEGRUENDUNG-wolken3.txt.
+- k2-kosmos.diff — karte2.planet.kosmos.sternhimmel#2 → BEGRUENDUNG-sternhimmel2.txt (ROT: Zählkurve 13,8 % gegen ≤ 10 %, kein Anspruch).
+- karte2.erleben.bild.himmel#1 — kein Diff, ein Befund zum Bezugsmodell → BEGRUENDUNG-himmel1.txt (der Koordinator entscheidet).
+Anspruch: ANSPRUCH.txt.

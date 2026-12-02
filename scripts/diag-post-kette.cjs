@@ -109,6 +109,10 @@ const GODRAY_MIN_PCT = 2;
 // `_schirmUV`, 0,32 gespiegelt (main 9c9c9bd3: Ziel 0,5/0,632 ↔ Scheibe 0,487/0,311); die Sonne steht dafür mehr als 0,08 neben
 // der Bildmitte (der Blick 0,2 rad unter ihr) — an der Mitte fiele die gespiegelte Lage mit der wahren zusammen.
 const GODRAY_LAGE_MAX = 0.12;
+// Die Wand vor der Sonne (himmel-buch-1): der Zuwachs der Godrays an einer Wand in 20 m höchstens 0,1 × der am Himmel daneben
+// (die Luft in 20 m streut 0,4 % — `luft.faktor`); der Himmel gewinnt mindestens 2 von 255 (sonst ist die Probe blind).
+const GODRAY_WAND_MAX = 0.1;
+const GODRAY_WAND_HIMMEL_MIN = 2;
 const GODRAY_LAGE_MITTE = 0.08;
 // Das Wasser über dem Grund (unten im Bild, Mittel je Kanal in 8 bit): mit dem Tiefen-Abbild höchstens WASSER_TOL von
 // r184s Viewport-Tiefe entfernt; zweimal das Abbild höchstens WASSER_RAUSCHEN; ohne Grund mindestens WASSER_TIEFE_MIN
@@ -730,6 +734,16 @@ function rauchZeilen(ra) {
 
 function urteil(z) {
     const v = [];
+    // DER BLICK DES HIMMELS (himmel-buch-1, Dorf 0,34) zuerst — seine Zeile steht im Kopf jeder Probe, wenn er fällt.
+    // DIE WAND VOR DER SONNE: der Schacht endet am Verdecker — an der Wand in 20 m trägt er höchstens GODRAY_WAND_MAX vom Zuwachs
+    // am Himmel daneben (die Luft in 20 m: 0,4 %); bis himmel-buch-1 trug jedes Pixel den vollen Schacht
+    const gw = (z.godray && z.godray.wand) || {};
+    if (!(gw.himmel >= GODRAY_WAND_HIMMEL_MIN))
+        v.push(`GODRAY-WAND: der Himmel neben der Scheibe gewinnt ${gw.himmel} (Soll ≥ ${GODRAY_WAND_HIMMEL_MIN} von 255, die Probe ist blind)`);
+    else if (!(gw.wand <= GODRAY_WAND_MAX * gw.himmel))
+        v.push(
+            `GODRAY-WAND: die Wand in 20 m gewinnt ${gw.wand} gegen ${gw.himmel} am Himmel (Soll ≤ ${GODRAY_WAND_MAX} ×) — der Schacht liegt ÜBER dem Verdecker, nicht vor ihm (\`luftVorFlaeche\`, stamm/bild-kosten.js)`
+        );
     const schritte = z.schritte || [];
     if (z.abbruch) v.push(`ABBRUCH: die Bühne brach ab — ${z.abbruch}`);
     if (schritte.length < 4) v.push(`WEICHE: nur ${schritte.length} von 4 Schritten liefen`);
@@ -1050,6 +1064,7 @@ function selbsttest() {
             rauschenPct: 0,
             lage: { ziel: [0.52, 0.31], sonne: [0.51, 0.33] },
             schacht: { schritte: 20, laeufeMit: 6, laeufeOhne: 0 },
+            wand: { wand: 0.1, himmel: 9.5, sonne: [0.5, 0.33] },
         },
         schacht: { einstieg: "main", proben: 20, ladungen: 20 },
         buehne: { boden: 90.3, wasserY: 147.1, eisNull: 157.1 },
@@ -1162,6 +1177,9 @@ function selbsttest() {
         ["Godray-Lage gespiegelt (Dachfuge)", ["godray.lage", { ziel: [0.52, 0.69], sonne: [0.51, 0.33] }], /GODRAY-LAGE: der Marsch zielt auf 0\.52,0\.69/],
         ["Godray-Lage an der Mitte (blind)", ["godray.lage", { ziel: [0.5, 0.5], sonne: [0.5, 0.52] }], /GODRAY-LAGE: .*zu nah an der Bildmitte/],
         ["Godray-Lage ungemessen", ["godray.lage"], /GODRAY-LAGE: nicht gemessen/],
+        // himmel-buch-1 (Dorf 0,34, Radeon 421fd930): der Schacht lag als weißer Schleier ÜBER Turm und Haus
+        ["Godray über der Wand (Schleier)", ["godray.wand", { wand: 6.1, himmel: 9.5, sonne: [0.5, 0.33] }], /GODRAY-WAND: die Wand in 20 m gewinnt 6\.1/],
+        ["Godray-Wand blind", ["godray.wand", { wand: 0, himmel: 0.4, sonne: [0.5, 0.33] }], /GODRAY-WAND: der Himmel .* die Probe ist blind/],
         // w28-lichtschacht: der Marsch als eigener Pass — er läuft nur mit Stärke und liest je Schritt Farbe und Tiefe
         ["Godray-Schacht tastet ohne Stärke", ["godray.schacht.laeufeOhne=", 2], /GODRAY-SCHACHT: ohne Stärke lief der Pass 2×/],
         ["Godray-Schacht steht", ["godray.schacht.laeufeMit=", 0], /GODRAY-SCHACHT: mit der Sonne im Bild lief der Pass 0×/],
@@ -1653,7 +1671,7 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
             };
             // DIE LAGE DER SONNE IM BILD (w28-lichtschacht): der Schwerpunkt der hellsten Pixel (die Scheibe) gegen die Lage, auf
             // die der Marsch zielt (`sunScreenPos`, `_schirmUV`) — beide in `screenUV` (oben links)
-            const hellste = (a) => {
+            const hellste = (a, W = 64, H = 48) => {
                 const l = (i) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
                 let m = 0;
                 for (let i = 0; i < a.length; i += 4) m = Math.max(m, l(i));
@@ -1663,11 +1681,11 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                 for (let i = 0; i < a.length; i += 4)
                     if (l(i) >= m - 2) {
                         const p = i / 4;
-                        sx += (p % 64) + 0.5;
-                        sy += Math.floor(p / 64) + 0.5;
+                        sx += (p % W) + 0.5;
+                        sy += Math.floor(p / W) + 0.5;
                         n++;
                     }
-                return [+(sx / n / 64).toFixed(3), +(sy / n / 48).toFixed(3)];
+                return [+(sx / n / W).toFixed(3), +(sy / n / H).toFixed(3)];
             };
             // der Anteil der Pixel, die sich in einem Kanal um mindestens 4/255 ändern
             const diff = (a, b) => {
@@ -1705,6 +1723,70 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                     wgsl: schachtProg ? schachtProg.fragment : null,
                 },
             };
+            // DIE WAND VOR DER SONNE (himmel-buch-1, Dorf 0,34): eine dunkle Wand in 20 m deckt das Bild links bis knapp vor die
+            // Scheibe (screenUV x 0,47). Der Schacht ist die In-Streuung VOR der Fläche: an der Wand trägt er den Anteil der Luft
+            // in 20 m (`luft.faktor`, klar 0,4 %), am Himmel rechts der Scheibe den ganzen. Gemessen: der Zuwachs der Leuchtdichte
+            // mit ↔ ohne Godrays je Streifen (Wand x 0,40–0,44, Himmel x 0,56–0,60 — gleich weit von der Scheibe —, Zeilen um sie) an
+            // 128 × 96. DER STREIFEN HÄLT ABSTAND ZUR KANTE: die zeitliche Auflösung zittert jedes Pixel um ½ und ihr Resolve liest
+            // die Nachbarn (`_zeitAufloesung`) — die Spalte an der Kante trägt den Himmel daneben. Bis hier lag der Streifen an 64 × 48
+            // bis 0,3 Pixel an der Kante (Radeon 58400f44: Wand 1,84 gegen Himmel 3,29, ROT); jetzt ≥ 3,7 Pixel.
+            {
+                const fov = (cam.fov * Math.PI) / 180;
+                const halbH = 20 * Math.tan(fov / 2),
+                    halbB = halbH * cam.aspect;
+                const [BW, BH] = [128, 96];
+                const wand = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicNodeMaterial({ color: 0x303030 }));
+                wand.name = "diag:wand-vor-der-sonne";
+                wand.frustumCulled = false;
+                const stelle = () => {
+                    blickSonne();
+                    // die rechte Kante bei NDC x −0,06 (screenUV 0,47), 20 m vor dem Auge, parallel zum Schirm
+                    wand.quaternion.copy(cam.quaternion);
+                    wand.position.set(-0.06 * halbB - 200, 0, -20).applyQuaternion(cam.quaternion).add(cam.position);
+                    wand.updateMatrixWorld(true);
+                };
+                st.scene.add(wand);
+                const bildWand = async (mit) => {
+                    if (!mit) r._godrayFrameGate = () => 0;
+                    else if (gateEigen) r._godrayFrameGate = gateEigen;
+                    else delete r._godrayFrameGate;
+                    stelle();
+                    stelle();
+                    const { u8 } = await window.__ausgabeAufnahme(BW, BH, 1, { satz: "messung" });
+                    return u8;
+                };
+                try {
+                    const mitW = await bildWand(true);
+                    const ohneW = await bildWand(false);
+                    const sonne = hellste(ohneW, BW, BH);
+                    const streifen = (x0s, x1s) => {
+                        let s = 0,
+                            n = 0;
+                        const y0s = Math.max(0, sonne[1] - 0.15),
+                            y1s = Math.min(1, sonne[1] + 0.15);
+                        for (let py = 0; py < BH; py++)
+                            for (let px = 0; px < BW; px++) {
+                                const ux = (px + 0.5) / BW,
+                                    uy = (py + 0.5) / BH;
+                                if (ux < x0s || ux >= x1s || uy < y0s || uy >= y1s) continue;
+                                const i = 4 * (py * BW + px);
+                                const l = (a) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
+                                s += l(mitW) - l(ohneW);
+                                n++;
+                            }
+                        return n ? s / n : NaN;
+                    };
+                    const w = streifen(0.4, 0.44),
+                        h = streifen(0.56, 0.6);
+                    aus.godray.wand = { wand: +w.toFixed(2), himmel: +h.toFixed(2), sonne };
+                } finally {
+                    st.scene.remove(wand);
+                    wand.geometry.dispose();
+                    wand.material.dispose();
+                    if (gateEigen) r._godrayFrameGate = gateEigen;
+                    else delete r._godrayFrameGate;
+                }
+            }
             // (h) DAS DUNKEL: eine flache, unbeleuchtete Fläche ohne Luft füllt das Bild (die Bühne verborgen, Godrays aus),
             // zweimal mit demselben belichteten Licht — Belichtung 1 mit 0,05, Belichtung 4 mit 0,0125 —, gemessen im Ausgabe-Pfad.
             // DIE KAMERA SIEHT NUR DIE FLÄCHE (ihre Proben-Schicht, wie diag-hitch-telemetrie): die Probe misst die Kette an EINEM
