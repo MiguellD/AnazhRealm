@@ -9363,10 +9363,19 @@
         out.surf = surf;
         out.wild = wild;
         out.ceilOffset = ceilOffset;
-        out.netz = wild > 0 ? hoehlenNetz(L, x, z, surf) : null;
         out.hydroActive = aktiv;
         out.hydroCarve = aktiv ? flussKanal(L, x, z) : null;
         out.lake = aktiv ? seeBecken(L, x, z) : null;
+        // DIE DECKE ÜBER DEM GANG misst bis zum Boden, den das Wasser trägt: unter Fluss und See bis zu Kanal (`P`) und Becken
+        // (`bedY`), nicht bis zur Fläche davor — sonst fräste der Kanal die Decke durch, und die Röhre lag offen im Flussbett.
+        // SOLANGE DIE HYDROSPHÄRE ENTSTEHT (`hydroComputing`), trägt die Spalte kein Netz: das Wasser misst seinen Spiegel am Boden
+        // ohne Hohlraum (wie ohne Keller, voxel-worker `voxelGitterY`) — las der Spiegel einen Mund, fiel der Fluss hinein und
+        // schnitt stromab auf dessen Tiefe (gate:gelaende-realismus `--gebaut`, w-sweepbeta: das Bett 7,6 m statt 13–17 m,
+        // Senken > 1 m je km² 0,26 → 2,63)
+        let boden = surf;
+        if (out.hydroCarve && out.hydroCarve.P < boden) boden = out.hydroCarve.P;
+        if (out.lake) boden = Math.min(boden, surf * (1 - out.lake.w) + out.lake.bedY * out.lake.w);
+        out.netz = wild > 0 && !L.hydroComputing ? hoehlenNetz(L, x, z, boden) : null;
         return out;
     }
     // DIE DICHTE OHNE EDITS an (x, y, z) über der Spalte ctx (> 0 Fels, < 0 Luft): die Fläche − y, Rauheit und Höhle als
