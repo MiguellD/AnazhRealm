@@ -1,5 +1,7 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 02.12. 06:49 — GPU-PROBE 3ab22727 auf omen-gtx1060: GRÜN in 1442 s (bild:wiese@0.5 GRÜN 49 s auf omen-gtx1060 · gate:webgl-probe GRÜN 58 s auf omen-gtx1060) → probe-post/akte-rot-1/3ab22727.md
+
 ## 2.12. 06:37 — Automat: Kopf 5 (d723a670) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46817810272. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
