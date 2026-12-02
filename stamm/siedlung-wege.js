@@ -1786,7 +1786,7 @@ class AnazhRealm_siedlung_wege {
         if (!S.gang) S.gang = new Map();
         for (const b of S.liste || AnazhRealm.STAND_LEER)
             if (b && b.gangZellen) this._trittGangZaehlen(S.gangRoh, b.gangZellen, 1);
-        S.gangWerk = this._trittGangBuendel(S);
+        S.gangNeu = true;
         return S.gangRoh;
     }
     _trittGangZaehlen(G, zellen, vz) {
@@ -1811,18 +1811,29 @@ class AnazhRealm_siedlung_wege {
     // DAS WERK DES ZUGS (Lehre 14: im Takt-Planer, ein Gang je Schritt): vom rohen Feld zum Fixpunkt — je Runde tritt jeder Gang die
     // stärkste Zelle quer zu sich (`_trittGangProben`, die eigene Linie zuerst), bis eine Runde das Feld der vorigen trägt (oder
     // `zugRunden`); dann trägt der Boden das neue Feld, offen sind die Zellen, deren Zahl wechselte (`_trittGangMalen`).
-    // Zahl-Schlüssel ((i + 2^20) · 2^21 + j + 2^20, ± 512 km) — die Zeichen-Schlüssel nur am Ende
+    // Zahl-Schlüssel ((i + 2^20) · 2^21 + j + 2^20, ± 512 km) — die Zeichen-Schlüssel nur am Ende.
+    // JEDER SCHRITT IST KLEIN, AUCH AUFBAU, VERGLEICH UND ABSCHLUSS (je `schritt` Zellen oder Leute ein yield): bis hier baute der
+    // erste Schritt Feld und Gänge des GANZEN Orts, und jeder neu geplante Bewohner startete das Werk neu — am Markt von stadt-voll
+    // (1 357 Leute) je Bild eine Rechnung über den Ort, die Menge kam nicht auf den Platz (gate:klang-zensus Mk: 51 statt 142 Leiber
+    // nah, 0 statt 39 Sprecher). Eine Änderung markiert den Ort (`S.gangNeu`), der Werk-Takt beginnt neu, wenn das laufende endet.
     *_trittGangBuendel(S) {
         const T = AnazhRealm.TRITT;
-        const [Z, O, M] = [T.zelleM, 2 ** 20, 2 ** 21];
+        const [Z, O, M, schritt] = [T.zelleM, 2 ** 20, 2 ** 21, 256];
         const zahl = (x, z) => (Math.floor(x / Z) + O) * M + Math.floor(z / Z) + O;
         const quer = [0];
         for (let d = Z / 2; d <= T.zugReichM + 1e-9; d += Z / 2) quer.push(d, -d);
         const gewicht = quer.map((d) => Math.exp(-Math.abs(d) / T.zugM));
         let G = new Map();
-        for (const c of S.gangRoh.values()) G.set((c[1] + O) * M + c[2] + O, c[0]);
+        let n = 0;
+        for (const c of [...S.gangRoh.values()]) {
+            G.set((c[1] + O) * M + c[2] + O, c[0]);
+            if (++n % schritt === 0) yield;
+        }
         const gaenge = [];
-        for (const b of S.liste || AnazhRealm.STAND_LEER) if (b && b.gangPfade) gaenge.push(...b.gangPfade);
+        for (const b of S.liste || AnazhRealm.STAND_LEER) {
+            if (b && b.gangPfade) gaenge.push(...b.gangPfade);
+            if (++n % schritt === 0) yield;
+        }
         const zellen = new Set();
         for (let runde = 0; runde < T.zugRunden; runde++) {
             const N = new Map();
@@ -1842,7 +1853,15 @@ class AnazhRealm_siedlung_wege {
                 yield;
             }
             G = N;
-            if (N.size === Gv.size && [...N].every(([k, v]) => Gv.get(k) === v)) break;
+            let gleich = N.size === Gv.size;
+            for (const [k, v] of gleich ? N : []) {
+                if (Gv.get(k) !== v) {
+                    gleich = false;
+                    break;
+                }
+                if (++n % schritt === 0) yield;
+            }
+            if (gleich) break;
         }
         const offen = this._trittGangOffen || (this._trittGangOffen = new Set());
         const [alt, neu] = [S.gang || new Map(), new Map()];
@@ -1850,8 +1869,12 @@ class AnazhRealm_siedlung_wege {
             const [i, j] = [Math.floor(k / M) - O, (k % M) - O];
             const key = i + "," + j;
             neu.set(key, [v, i, j]);
+            if (++n % schritt === 0) yield;
+        }
+        // der Boden wechselt in EINEM Schritt (das Feld ist ganz oder alt, nie halb); offen sind die Zellen, deren Zahl wechselte
+        for (const [key, c] of neu) {
             const a = alt.get(key);
-            if (!a || a[0] !== v) offen.add(key);
+            if (!a || a[0] !== c[0]) offen.add(key);
         }
         for (const key of alt.keys()) if (!neu.has(key)) offen.add(key);
         S.gang = neu;
@@ -1884,7 +1907,7 @@ class AnazhRealm_siedlung_wege {
         if (alt) this._trittGangZaehlen(G, alt, -1);
         this._trittGangZaehlen(G, neu, 1);
         b.gangZellen = neu;
-        S.gangWerk = this._trittGangBuendel(S);
+        S.gangNeu = true; // das Werk des Zugs rechnet neu, sobald sein laufendes endet (`_bewohnerWerkTakt`) — nie ein Neustart je Gang
     }
     // Die Zellen, deren Gang sich änderte (`_trittGangOffen`), malt die Nah-Stufe in ihrer Stufe von heute: was stieg, malt seine
     // Form dazu; was fiel, malt sein Kasten neu (`_wegeStufeMalen` mit `kasten`); die Wiese darüber wächst neu — ein Kasten je Takt.
