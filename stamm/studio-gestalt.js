@@ -9,10 +9,9 @@ class AnazhRealm_studio_gestalt {
     _baumGestaltTeile(entry) {
         if (!entry || typeof entry.type !== "string" || !this._foundryEnabled()) return false;
         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-        const tab = tc && tc.PHYTO_PRESETS;
-        if (!tab) return false;
+        if (!tc || !tc.PHYTO_ART) return false;
         const preset = this._foundryPresetForEntry(entry);
-        const rec = preset ? tab[preset] : null;
+        const rec = preset ? tc.PHYTO_ART(preset) : null; // der EINE Leser der Art (Buch oder Saat, foundry-core `__artVon`)
         if (!rec || rec.panel !== "plant") return false;
         // HOLZ IST HART (w28-strauch-gestalt, die EINE Regel jeder Pflanzen-Art, `HOLZ_IST_HART`): der Baum fühlt sich an seinem
         // Skelett aus Stamm und Ästen, Strauch und Gestrüpp am Horst ihrer Triebe (dünne Ruten tragen nicht), das Totholz an seinem
@@ -50,7 +49,7 @@ class AnazhRealm_studio_gestalt {
             // eigener Gestalt ein Skelett (w16-haenger headless: zwei Skelette 95 + 62 ms in EINEM Takt). Ruhender Loop wächst sofort.
             if (
                 !this.state._weltbildDa ||
-                (this._huellenNach && this._huellenNach.size && this._huellenBedarf() !== "alle") ||
+                (this._huellenNach && this._huellenNach.size && this._huellenVorn !== entry) ||
                 (this._skelettTakt === this.state.weltTakt && !this._loopRuht())
             ) {
                 (this._huellenNach || (this._huellenNach = new Set())).add(entry);
@@ -93,10 +92,10 @@ class AnazhRealm_studio_gestalt {
     // (`_baumGestaltTeile`), seine Hülle — nah zuerst, je Takt höchstens EIN neues Skelett und bis zur EINEN Frist der Bau-Arbeit
     // (`_bauFrist`, w19-gang-hitch; bis hier eine eigene Uhr HUELLE_NACH_MS), die übrigen lesen
     // das Gedächtnis ihrer Gestalt; was den Bestand verließ, braucht keine. DER BEDARF IST DER LEIB (w14-ankunft-weg): eine
-    // Hülle wächst, wenn ein Leib sie berühren kann — der Spieler, sobald er geht, an jedem Baum in `HUELLE_BEDARF_M` um ihn
-    // (`_huellenBedarf`); lebt eine Kreatur, jeder Baum (sie streifen überall). Bis dahin stößt keiner an einen Baum, und wer
-    // in die Ankunft tritt, wartet mit. Bis hier wuchsen alle mit dem Bild, im Fenster Weltbild→Kontrolle (Radeon
-    // 124–296 ms, swiftshader 124–216 ms, `_baumGestaltTeile` dort 277–294 ms). → die Zahl der gefühlten Einträge.
+    // Hülle wächst, wenn ein Leib sie berühren kann — an jedem Baum in `HUELLE_BEDARF_M` um einen Leib (`_huellenBedarf`).
+    // Bis dahin stößt keiner an einen Baum, und wer in die Ankunft tritt, wartet mit. Bis hier wuchsen alle mit dem Bild, im
+    // Fenster Weltbild→Kontrolle (Radeon 124–296 ms, swiftshader 124–216 ms, `_baumGestaltTeile` dort 277–294 ms).
+    // → die Zahl der gefühlten Einträge.
     _tickHuellenNach() {
         const S = this._huellenNach;
         if (!S || !S.size || !this.state._weltbildDa) return 0;
@@ -107,7 +106,14 @@ class AnazhRealm_studio_gestalt {
         let n = 0;
         for (let e; (e = this._huellenNaechste(S, bedarf));) {
             S.delete(e);
-            if (e._blockerGen) this._populateBlockerAABBs(e);
+            // DER VORDERE WÄCHST (landmarken-9 Kopf 21): wen die Schlange bedient, der wartet nicht hinter den übrigen
+            // (`_baumGestaltTeile` stellte bis hier JEDEN zurück, solange einer wartete — nur „alle“ verdeckte es)
+            this._huellenVorn = e;
+            try {
+                if (e._blockerGen) this._populateBlockerAABBs(e);
+            } finally {
+                this._huellenVorn = null;
+            }
             // die Uhr der Skelette ging in diesem Takt schon (`_baumGestaltTeile` stellte ihn zurück): er bleibt vorn in der Reihe
             if (S.has(e)) break;
             n++;
@@ -117,27 +123,38 @@ class AnazhRealm_studio_gestalt {
         if (!S.size) this.log("Die Hüllen der Ankunft stehen: jeder Baum und Strauch fühlt seine Gestalt.", "INFO");
         return n;
     }
-    // DER BEDARF DER HÜLLEN (w14-ankunft-weg): null = kein Leib regt sich · "alle" = eine Kreatur lebt · sonst der Kreis um den
-    // Spieler { x, z, r2 }, sobald er waagrecht `HUELLE_LEIB_M` vom Ort ging, an dem er nach dem Bild zuerst stand.
+    // DER BEDARF DER HÜLLEN (w14-ankunft-weg): null = kein Leib regt sich · sonst die Orte der Leiber, die einen Baum berühren
+    // können — der Spieler, sobald er waagrecht `HUELLE_LEIB_M` vom Ort ging, an dem er nach dem Bild zuerst stand, und JEDE
+    // lebende Kreatur an ihrem Ort.
+    // DER BEDARF BLEIBT AM LEIB (landmarken-9 Kopf 21): bis hier hieß „eine Kreatur lebt“ „alle“ — jeder Baum der Welt fragte
+    // seine Hülle, die Kosten wuchsen mit dem Bestand statt mit den Leibern. Seit arten#3 trägt fast jeder Baum seine eigene
+    // Gestalt (kein Gedächtnis-Treffer, je Takt EIN Skelett): 547 offene Hüllen nach der ersten Kreatur, das Plateau ohne Abbau
+    // (gate:weltbild-frost:echt am Deckel 960 s, GTX 1050). Die Kreatur streift — sie fragt den Kreis um IHREN Ort wie der Spieler.
     _huellenBedarf() {
         const st = this.state;
-        if (st.creatures && st.creatures.length) return "alle";
         const pm = st.playerMesh;
         if (!pm || !st._weltbildDa) return null;
         const p = pm.position;
         const o = this._huellenOrt || (this._huellenOrt = { x: p.x, z: p.z });
-        if (!this._huellenGeht && Math.hypot(p.x - o.x, p.z - o.z) < AnazhRealm.HUELLE_LEIB_M) return null;
-        this._huellenGeht = true;
-        return { x: p.x, z: p.z, r2: AnazhRealm.HUELLE_BEDARF_M ** 2 };
+        if (!this._huellenGeht && Math.hypot(p.x - o.x, p.z - o.z) >= AnazhRealm.HUELLE_LEIB_M)
+            this._huellenGeht = true;
+        const orte = this._huellenGeht ? [p] : [];
+        if (st.creatures) for (const c of st.creatures) if (c && c.position) orte.push(c.position);
+        return orte.length ? orte : null;
     }
-    // der nächste Wartende im Bedarf (ohne Ort: zuerst) — null, wenn keiner ihn trifft
-    _huellenNaechste(S, bedarf) {
-        const pm = this.state.playerMesh;
-        const p = bedarf === "alle" ? (pm ? pm.position : { x: 0, z: 0 }) : bedarf;
+    // der Abstand² eines Wartenden zum nächsten Leib des Bedarfs (ohne Ort: −1, er kommt zuerst)
+    _huellenAbstand(e, orte) {
+        if (!e.position) return -1;
+        let d = Infinity;
+        for (const p of orte) d = Math.min(d, (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2);
+        return d;
+    }
+    // der nächste Wartende im Bedarf — null, wenn keiner ihn trifft
+    _huellenNaechste(S, orte) {
         let best = null;
-        let bestD = bedarf === "alle" ? Infinity : bedarf.r2;
+        let bestD = AnazhRealm.HUELLE_BEDARF_M ** 2;
         for (const e of S) {
-            const d = e.position ? (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 : -1;
+            const d = this._huellenAbstand(e, orte);
             if (d <= bestD) [best, bestD] = [e, d];
         }
         return best;
@@ -146,12 +163,11 @@ class AnazhRealm_studio_gestalt {
     _huellenOffen() {
         const S = this._huellenNach;
         if (!S || !S.size) return 0;
-        const bedarf = this._huellenBedarf();
-        if (!bedarf) return 0;
-        if (bedarf === "alle") return S.size;
+        const orte = this._huellenBedarf();
+        if (!orte) return 0;
+        const r2 = AnazhRealm.HUELLE_BEDARF_M ** 2;
         let n = 0;
-        for (const e of S)
-            if (!e.position || (e.position.x - bedarf.x) ** 2 + (e.position.z - bedarf.z) ** 2 <= bedarf.r2) n++;
+        for (const e of S) if (this._huellenAbstand(e, orte) <= r2) n++;
         return n;
     }
 
@@ -950,16 +966,11 @@ class AnazhRealm_studio_gestalt {
             if (entry._dockNein === stand || entry._platzNein === stand) continue;
             const preset = this._foundryPresetForEntry(entry);
             const cold = !entry.instanced && !entry.mesh;
-            const classic = !cold && !entry.instFoundry;
             const ready = this._foundryEntryReady(entry, preset);
             if (ready) {
                 // GEDOCKT → billiger deterministischer WebGPU-Instance (viele/Tick im Leerlauf).
                 if (placeBudget <= 0) continue;
-                if (classic) {
-                    if (entry.instanced) this._archInstanceRemove(entry);
-                    else if (entry.mesh) this._cullArchitectureMesh(entry);
-                }
-                this._rebuildArchitectureMesh(entry);
+                this._rebuildArchitectureMesh(entry); // der Neubau ersetzt den klassischen Stand (er räumt ihn selbst)
                 this._bauRegt(); // die Gestalt dockte an: Stufen-Wahl und Cull gehen
                 placeBudget--;
             } else if (cold) {
@@ -1028,7 +1039,7 @@ class AnazhRealm_studio_gestalt {
         if (Number.isInteger(werk) && werk >= 0) return werk;
         const p = entry && entry.position;
         if (!p) return this._foundryVariantFor(entry ? entry.seed : 0, preset, Vk);
-        const krone = AnazhRealm.FOREST.crown[entry._lodSpecies || entry.type];
+        const krone = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, entry._lodSpecies || entry.type);
         const T = krone > 0 ? krone * (entry.scale || 1) : 0;
         // DER ORT DER ANTWORT AM EINTRAG (Lehre 25, w4-ankunft): der Eintrag trägt, wo seine Antwort im EINEN Gedächtnis liegt
         // (Eimer und Schlüssel, `_ortGestaltSame` mit `merk`), nie die Antwort selbst — solange der Eimer in der Karte des
@@ -1070,7 +1081,7 @@ class AnazhRealm_studio_gestalt {
         let T = M.je.get(preset);
         if (T !== undefined) return T;
         const G = cfg && cfg.lod && cfg.lod.budget ? cfg.lod.budget.gestalten : null;
-        const V = !G ? 0 : Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
+        const V = !G ? 0 : AnazhRealm._gestaltenZeile(G, preset);
         T = !(Number.isInteger(V) && V >= 1) ? 0 : AnazhRealm._solitaerVon(preset, V) || V;
         M.je.set(preset, T);
         return T;
@@ -1631,12 +1642,18 @@ AnazhRealm.FOUNDRY_BAKE_REQ_PER_TICK = 3; // NEUE Studio-Bake-Anfragen je Frame 
 // Die Gestalten-Zahl einer Art aus dem Kern (`PORTAL_RENDER_CONFIG.lod.budget.gestalten`, synchron): die Budget-Zeile der
 // Art, sonst '*' — dieselbe Regel wie `_foundryGestalten` am Buch (das Buch mischt die Zeilen der Zweit-Kerne hinzu, die
 // Fels-Arten tragen nur die Zeilen dieses Kerns). Leser: der Fels-Blocker (`_felsBlockerParts`).
+// Die Zeile der Gestalten einer Art in der Tafel `G` (lod.budget.gestalten): ihre eigene, die Art aus der Saat `saat:*`, sonst '*'
+// — dieselbe Wahl wie foundry-core `__gestaltenArt` im Faden
+AnazhRealm._gestaltenZeile = function (G, preset) {
+    if (Number.isInteger(G[preset]) && G[preset] >= 1) return G[preset];
+    return globalThis.__phytoCore.saatVon(preset) >= 0 ? G["saat:*"] : G["*"];
+};
 AnazhRealm._studioGestaltenKern = function (preset) {
     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
     const rc = tc ? tc.PORTAL_RENDER_CONFIG : null;
     const G = rc && rc.lod && rc.lod.budget ? rc.lod.budget.gestalten : null;
     if (!G) return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.lod.budget.gestalten");
-    const V = Number.isInteger(G[preset]) && G[preset] >= 1 ? G[preset] : G["*"];
+    const V = AnazhRealm._gestaltenZeile(G, preset);
     if (!(Number.isInteger(V) && V >= 1)) return AnazhRealm._kernPflichtBruch("terrain:lod.budget.gestalten['*']");
     return AnazhRealm._solitaerVon(preset, V) || V;
 };
@@ -1661,7 +1678,7 @@ AnazhRealm._ortWaehlt = function (preset) {
 // V ≥ FREISTAND.ab), 0 = die Art trägt keinen. Leser: `_foundryGestalten`, `_studioGestaltenKern`, `_ortWaehlt`.
 AnazhRealm._solitaerVon = function (preset, V) {
     const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-    const rec = tc && tc.PHYTO_PRESETS ? tc.PHYTO_PRESETS[preset] : null;
+    const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(preset) : null;
     if (!rec || rec.kind !== "tree") return 0;
     const PC = globalThis.__phytoCore;
     if (!PC || typeof PC.solitaerGestalt !== "function") return AnazhRealm._kernPflichtBruch("phyto:solitaerGestalt");

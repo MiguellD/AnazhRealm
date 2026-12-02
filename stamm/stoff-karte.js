@@ -38,6 +38,8 @@ class AnazhRealm_stoff_karte {
             // DER STRECK der Wahrnehmungs-Distanz (die Ankunft aus der Ferne `_ankunftsFerne`, je Frame gespiegelt; kein Regler,
             // lod.K5): jede Maske misst die Auge-Distanz × uLodPerf — dieselbe Distanz, nach der die CPU die Stufen legt.
             uLodPerf: _T.uniform(1),
+            // DIE BEZUGSHÖHE DER KARTEN-METRIK (landmarken-9 Kopf 24, `_lodRefKarte`, je Frame gespiegelt): das L1↔Karte-Band jeder Maske
+            uLodRefK: _T.uniform(this._lodRefKarte()),
             // DAS ZIEL DER DURCHSICHT (xyz) und ihr Radius (w), dazu das Auge, für das es gilt (`uKamAuge`: die
             // Stellung der Spieler-Kamera, nie die Kamera einer Sonde): `_kamZielSetzen` aus `_loopCamera`,
             // gelesen von `_kameraDurchsichtNode` (der Sicht-Strahl vom Auge zum Ziel).
@@ -167,7 +169,7 @@ class AnazhRealm_stoff_karte {
             // Welt-Raster, schatten.K2) — bis w5-kontakt stand hier sein Zwilling mit dem Pixel der Karte und der Rotation.
             const _dh = this._ditherIGN(T, 0);
             if (opts && opts.impostor === true) {
-                // __phytoCore.lodCrossfadeMask lod=2: keep = max(min(2·f1,1), vOcc) ≥ dh — die Verdeckung reist als
+                // __phytoCore.lodCrossfadeMask lod=2: keep = max(f1 > 0, vOcc) ≥ dh — die Verdeckung reist als
                 // Instanz-Attribut (verdeckt-demotierte Bäume blenden VOLL; Default 0 = altes Verhalten).
                 const _dist = opts.distNode;
                 if (!_dist) throw this._blendeBruch("die Karte reicht keine Distanz (opts.distNode)");
@@ -176,12 +178,14 @@ class AnazhRealm_stoff_karte {
                     // × min(uLodRef/Sichthöhe, 1) AUF die gestreckte Distanz — bis 04.10. ersetzte dieser Zweig sie
                     // durch die rohe: unter Last (Perf ×1,3) blendete die L1 nach der gestreckten Distanz aus, das
                     // Billboard ohne Streck ein, bei 20 m stand der Baum zu 50 % durchsichtig.
-                    const _k = _lu.uLodRef.div(opts.visHeightNode.max(T.float(1e-3))).min(T.float(1.0));
+                    // die Karten-Metrik (uLodRefK, landmarken-9 Kopf 24): die Karte tritt ein, wo ihr Texel karteTexelPx Bildpunkte trägt
+                    const _k = _lu.uLodRefK.div(opts.visHeightNode.max(T.float(1e-3))).min(T.float(1.0));
                     _vCD = _vCD.mul(_k);
                 }
                 const _f1i = _vCD.sub(_edge1).div(_fadeW).clamp(0.0, 1.0);
                 const _occl = opts.occlNode || null; // die Verdeckung der Karte (aKarte.w < 0)
-                const _fin = _f1i.mul(2.0).min(T.float(1.0));
+                // die Karte im Band deckt voll (fin > 0, `__phytoCore.lodCrossfadeMask` lod=2, Kopf 23 — die Geister-Kronen)
+                const _fin = _f1i.greaterThan(T.float(0.0)).select(T.float(1.0), T.float(0.0));
                 const _keepFin = T.step(_dh, _occl ? _fin.max(_occl) : _fin);
                 return T.mix(T.float(1.0), _keepFin, _lu.uLodMaskOn);
             }
@@ -199,7 +203,8 @@ class AnazhRealm_stoff_karte {
             // URSPRUNG der Instanz (`_instanzMitteNode`), wie das Studio und die CPU, nie zum Fragment.
             const _mitte = this._instanzMitteNode(T);
             const _cd = T.length(T.vec2(_auge.x.sub(_mitte.x), _auge.z.sub(_mitte.y))).mul(_lu.uLodPerf);
-            const _lk = _lu.uLodRef.div(_aH0.max(T.float(1e-3))).min(T.float(1.0));
+            // die Skelett-Metrik misst nur das L1↔Karte-Band (f1): mit der Bezugshöhe der Karte (uLodRefK, landmarken-9 Kopf 24)
+            const _lk = _lu.uLodRefK.div(_aH0.max(T.float(1e-3))).min(T.float(1.0));
             // |aH0L|: das Vorzeichen trägt den HALT (`_lodSlotStamp`), der Betrag die Blatt-Sichthöhe
             const _lkL = _lu.uLodRef.div(_aH0L.abs().max(T.float(1e-3))).min(T.float(1.0));
             const _dS = _cd.mul(_lk); // vLodD (Skelett-Metrik)
@@ -211,9 +216,11 @@ class AnazhRealm_stoff_karte {
             const _foliage = !!(opts && opts.foliage);
             // keep Stufe L0 (lod=0): Laub keep = clamp(2f0−1) < dh · Rinde keep = f0 < dh.
             const _keep0 = _foliage ? T.step(_f0.mul(2.0).sub(1.0).clamp(0.0, 1.0), _dh) : T.step(_f0, _dh);
-            // keep Stufe L1 (lod=1): (Laub min(2f0,1) ≥ dh · Rinde f0 ≥ dh) UND f1o < dh. Die einzige Nah-Stufe einer
+            // keep Stufe L1 (lod=1): (Laub f0 > 0 — voll im Band, Kopf 24 · Rinde f0 ≥ dh) UND f1o < dh. Die einzige Nah-Stufe einer
             // Art ohne L0 (aLodLevel 3) blendet nie ein, nur zum Billboard aus: keep = f1o < dh.
-            const _fadeIn = _foliage ? T.step(_dh, _f0.mul(2.0).min(T.float(1.0))) : T.step(_dh, _f0);
+            const _fadeIn = _foliage
+                ? T.step(_dh, _f0.greaterThan(T.float(0.0)).select(T.float(1.0), T.float(0.0)))
+                : T.step(_dh, _f0);
             const _keep1 = _fadeIn.max(T.step(T.float(2.5), _aLod)).mul(T.step(_f1o, _dh));
             // Stufen-Wahl per aLodLevel (1 → keep0 · 2 → keep1) + das vLod>0.5-Gate (0 → ungemaskt).
             // DER HALT (K36): aH0L < 0 — die Stufe steht ohne ihren Partner und weicht keinem Nichts, sie zeichnet voll.
@@ -1400,8 +1407,8 @@ class AnazhRealm_stoff_karte {
     // des Tensor-Kerns — die Gänge der eigenen Deckung (`saumEigen`) liest der Plan (`_karteRechenPlan`).
     _karteSaumVon(at, z, fr, laub) {
         const pc = globalThis.__phytoCore;
-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
-        const rec = tab && tab[z.preset];
+        const tc = globalThis.__terrainCore;
+        const rec = tc && tc.PHYTO_ART ? tc.PHYTO_ART(z.preset) : null; // der EINE Leser der Art (Buch oder Saat)
         const s =
             rec && rec.s && (rec.kind === "tree" || rec.kind === "shrub") && !laub.isEmpty()
                 ? pc.karteSaumRinge(
@@ -1799,8 +1806,8 @@ class AnazhRealm_stoff_karte {
     // Eine Schicht jenseits der Reihen bricht laut (`_bruchMelden`), nie still.
     _karteNadel(T, z) {
         const at = this._impostorAtlas();
-        const tab = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_PRESETS;
-        if (!tab) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
+        const artVon = globalThis.__terrainCore && globalThis.__terrainCore.PHYTO_ART;
+        if (!artVon) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
         // DER FESTE NAME (w4-b-knoten, Lehre 23): ohne ihn schreibt r184 `NodeBuffer_<Knoten-id>` ins WGSL — die Bytes der
         // Karten-Arena wanderten mit jeder Änderung der Bau-Reihenfolge (headless kalt 01.11.: NodeBuffer_189313 → _198261)
         if (!at.nadelU) {
@@ -1824,7 +1831,7 @@ class AnazhRealm_stoff_karte {
                 `KARTE: Schicht ${z.idx} (${z.key}) jenseits der Reihen — der Atlas trägt ${at.nadelU.array.length} Schichten (KARTEN_ATLAS_SCHICHTEN)`
             );
         else if (z) {
-            const rec = tab[z.preset];
+            const rec = artVon(z.preset);
             // Die Nadel-Art ist der Phänotyp der Art (K24: phyto-core artPhaenotyp, dieselbe Quelle wie der Baum).
             const pc = globalThis.__phytoCore;
             at.nadelU.array[z.idx] =

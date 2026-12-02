@@ -1232,8 +1232,7 @@ class AnazhRealm_siedlung_satz {
             if (!e.instanced) {
                 offen.delete(e);
                 if (!e.mesh || !this.state.architectures.includes(e)) continue;
-                this._cullArchitectureMesh(e);
-                this._rebuildArchitectureMesh(e);
+                this._rebuildArchitectureMesh(e); // der Neubau ersetzt das Mesh (er räumt es selbst)
                 continue;
             }
             const preset = e.instanced && this.state.architectures.includes(e) ? this._foundryPresetForEntry(e) : null;
@@ -1287,6 +1286,7 @@ class AnazhRealm_siedlung_satz {
         // (precise+id) — die heilen beim Ingest/Rewarm. Die Restore-id ist auch eine ZAHL (Worldgen-ids,
         // `_loadStateRestoreArchitectures`): die Wand nahm nur Text-ids, jeder Reload mit noch kaltem Buch warf
         // die Studio-Häuser der Welt weg, und der nächste Save schrieb den Verlust fest (gate:persistence K).
+        this._artDerSaat(type); // die Art aus der Saat (`baum_saat:<n>`) gebiert Zeile und Bauplan an der Tür, bevor die Wand fragt
         const _fdrySpawnHeal =
             opts.silent === true ||
             (opts.precise === true && ((typeof opts.id === "string" && opts.id) || Number.isFinite(opts.id)));

@@ -204,6 +204,7 @@ class AnazhRealm_bild_wahl {
             L.ez = lu.uLodAuge.value.z;
             L.perf = lu.uLodPerf.value;
             L.ref = lu.uLodRef.value;
+            L.refK = lu.uLodRefK.value; // die Karten-Metrik (landmarken-9 Kopf 24): Skelett und Karte im Fenster
             const d0 = lu.uLodD0.value,
                 d1 = lu.uLodD1.value,
                 fade = lu.uLodFade.value,
@@ -624,9 +625,18 @@ class AnazhRealm_bild_wahl {
         const d = Math.hypot(c.x - L.ex, c.z - L.ez),
             lo = Math.max(0, d - r - L.haltBlende) * L.perf,
             hi = (d + r + L.haltBlende) * L.perf,
-            k = (h) => Math.min(L.ref / Math.max(h, 1e-3), 1);
-        if (F[0] === 4) return AnazhRealm._blendeBehaelt(L.kanten, "karte", lo * k(M.s1), hi * k(M.s0), 0, 0, false);
-        return AnazhRealm._blendeBehaelt(L.kanten, F[0], lo * k(M.s1), hi * k(M.s0), lo * k(M.l1), hi * k(M.l0), false);
+            k = (h) => Math.min(L.ref / Math.max(h, 1e-3), 1),
+            kK = (h) => Math.min(L.refK / Math.max(h, 1e-3), 1); // Skelett und Karte: die Karten-Metrik (landmarken-9 Kopf 24)
+        if (F[0] === 4) return AnazhRealm._blendeBehaelt(L.kanten, "karte", lo * kK(M.s1), hi * kK(M.s0), 0, 0, false);
+        return AnazhRealm._blendeBehaelt(
+            L.kanten,
+            F[0],
+            lo * kK(M.s1),
+            hi * kK(M.s0),
+            lo * k(M.l1),
+            hi * k(M.l0),
+            false
+        );
     }
 
     // DAS MASS EINES GLIEDS (`_fensterTraegt`): das Band der Sichthöhen seiner ersten `n` Instanzen — Skelett `aH0` und Blatt
@@ -722,7 +732,12 @@ class AnazhRealm_bild_wahl {
                 layout,
                 compute: { module, entryPoint: "wahl" },
             });
-            const lage = dev.createBuffer({ label: "pass-wahl-lage", size: 304, usage: U.UNIFORM | U.COPY_DST });
+            // das Maß der Lage ist das Gefüge im WGSL (`WAHL_LAGE_FLOATS`) — nie eine Zahl daneben (landmarken-9 Kopf 24)
+            const lage = dev.createBuffer({
+                label: "pass-wahl-lage",
+                size: AnazhRealm.WAHL_LAGE_FLOATS * 4,
+                usage: U.UNIFORM | U.COPY_DST,
+            });
             // der Speicher einer Arena ohne Maß des Fensters (`aH0` · `aH0L` · `aKarte`)
             const leer = dev.createBuffer({ label: "pass-wahl-leer", size: 16, usage: U.STORAGE });
             const leerRW = dev.createBuffer({ label: "pass-wahl-leer-rw", size: 16, usage: U.STORAGE });
@@ -731,7 +746,7 @@ class AnazhRealm_bild_wahl {
                 lay,
                 pipe,
                 lage,
-                lageF: new Float32Array(76),
+                lageF: new Float32Array(AnazhRealm.WAHL_LAGE_FLOATS),
                 leer,
                 leerRW,
                 par: 0,
@@ -750,9 +765,9 @@ class AnazhRealm_bild_wahl {
         F[67] = haupt && N && N.sprung ? 1 : 0;
         F[27] = nw && nw.auge ? nw.auge.h : 0; // die Höhe des Auges über dem eigenen Boden (`_wieseAugeTakt`, die Ferne)
         if (haupt && N) N.sprung = false;
-        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(76).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
+        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(F.length).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
         let lageNeu = false;
-        for (let i = 0; i < 76 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
+        for (let i = 0; i < F.length && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
         if (lageNeu) K.lage.set(F);
         // je Arena: ihre Aufträge gepackt (`_wahlAuftraege`) und ihre Bindung; rechnet sie? DER GANG BAUT NICHTS (w27-takt-gc):
         // die Zeilen der Prüfung (`W.rechnet`) bleiben, Puffer und Art werden ohne Array und Rückruf verglichen — vorher je Pass und
@@ -911,6 +926,7 @@ class AnazhRealm_bild_wahl {
         const K = L.an ? L.kanten : null;
         aus.set(K ? [K.l0Aus, K.l1Ein, K.l1Aus, K.karteEin].map((x) => Math.min(x, 1e30)) : [0, 0, 0, 0], 68);
         aus.set(L.an ? [L.ex, L.ez, L.perf, L.ref] : [0, 0, 0, 0], 72);
+        aus.set([L.an ? L.refK : 0, 0, 0, 0], 76); // die Bezugshöhe der Karten-Metrik (landmarken-9 Kopf 24)
         return aus;
     }
 
@@ -994,7 +1010,7 @@ AnazhRealm.PASS_WAHL_WGSL = `
 struct Lage {
     ebenen: array<vec4f, 6>, auge: vec4f, rand: vec4f,
     kapsel: array<vec4f, 6>, tiefe: vec4f, licht: vec4f, saum: vec4f,
-    kanten: vec4f, blende: vec4f
+    kanten: vec4f, blende: vec4f, bezug: vec4f
 }
 struct Auftrag { kugel: vec4f, platz: vec4u, saum: vec4f, fenster: vec4f }
 @group(0) @binding(0) var<uniform> lage: Lage;
@@ -1021,11 +1037,11 @@ fn fenster(art: u32, i: u32, m: mat4x4f) -> bool {
     let hi = (d + lage.saum.y) * B.z;
     if (art == 4u) {
         let s = karte[i].w;
-        let k = min(B.w / max(abs(s), 1e-3), 1.0);
+        let k = min(lage.bezug.x / max(abs(s), 1e-3), 1.0);
         return s < 0.0 || haelt(art, lo * k, hi * k, lo * k, hi * k);
     }
     let hl = h0l[i];
-    let kS = min(B.w / max(h0[i], 1e-3), 1.0);
+    let kS = min(lage.bezug.x / max(h0[i], 1e-3), 1.0);
     let kL = min(B.w / max(abs(hl), 1e-3), 1.0);
     return hl < 0.0 || haelt(art, lo * kS, hi * kS, lo * kL, hi * kL);
 }
@@ -1104,3 +1120,15 @@ fn wahl(@builtin(local_invocation_id) lid: vec3u, @builtin(workgroup_id) wid: ve
     if (t == 0u) { args[a.platz.z] = basis; }
 }
 `;
+// DAS MASS DER LAGE (landmarken-9 Kopf 24, die Wiese ohne Wald): die Zahl der Floats des Gefüges `Lage` im WGSL — der Uniform-
+// Puffer der Wahl, ihr Spiegel `lageF` und ihr Vergleich je Kamera lesen sie. Bis hier stand der Puffer fest auf 304 Byte: das
+// Gefüge wuchs um `bezug` (80 Floats, 320 Byte), die Bindung war zu klein, die Wahl lief nicht — auf WebGPU kein Baum, keine Streu
+// (GPU-Probe 2dc82048, GTX 1060, bild:waldrand@0.5: Inhalt 0,0 %). gate:foundry-crossfade (LAGE-MASS) nennt jede Zahl daneben.
+AnazhRealm.WAHL_LAGE_FLOATS = (() => {
+    let n = 0;
+    for (const [, a] of AnazhRealm.PASS_WAHL_WGSL.match(/struct Lage \{([^}]*)\}/)[1].matchAll(
+        /\w+: (?:array<vec4f, (\d+)>|vec4f)/g
+    ))
+        n += 4 * (+a || 1);
+    return n;
+})();

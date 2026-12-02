@@ -26,7 +26,7 @@ hauptLauf(async () => {
     const { browser, page } = await nullWelt(server, { frist: 180000 });
 
     const out = await page.evaluate(async (selftest) => {
-        const res = { a: {}, b: {}, c: {}, e: {}, st: {} };
+        const res = { a: {}, b: {}, c: {}, e: {}, n: {}, st: {} };
         const r = await window.__weltDa();
         // Worker + Rezeptbuch abwarten (get-recipes folgt dem ready-Handshake).
         const f = r._ensureAssetFoundry();
@@ -38,9 +38,22 @@ hauptLauf(async () => {
         };
         try {
             // ===== (a) Rezept OHNE place + kind tree → forest =====
+            // ===== (n) DER NAME KOMMT MIT DER ART: eine Zeile ohne Tafel-Text und ohne `lab` bricht beim Eintrag ins Buch
+            // (`_buchWort`), nicht beim ersten Leser des Etiketts (Post 1.12. 16:45: der Wurf fiel erst in `_bauplanMarke`) =====
+            f.recipes.testnamenlos = { kind: "tree", panel: "plant", s: { api: 0.4, delta: 2.3, slim: 0.5, trop: 0, leaf: 0.6 }, fx: {} };
+            try {
+                r._foundryAutoRegisterSpecies(f.recipes);
+                res.n.wurf = null;
+            } catch (e) {
+                res.n.wurf = String(e && e.message);
+            } finally {
+                delete f.recipes.testnamenlos;
+                delete r.state.blueprints.baum_testnamenlos;
+            }
             f.recipes.testahorn = {
                 kind: "tree",
                 panel: "plant",
+                lab: "Testahorn",
                 s: { api: 0.4, delta: 2.3, slim: 0.5, trop: -0.1, leaf: 0.65 },
                 fx: {},
             };
@@ -76,6 +89,7 @@ hauptLauf(async () => {
             f.recipes.testnone = {
                 kind: "tree",
                 panel: "plant",
+                lab: "Testnone",
                 s: { api: 0.5, delta: 2.2, slim: 0.6, trop: 0.1, leaf: 0.5 },
                 fx: { place: { mode: "none" } },
             };
@@ -144,6 +158,11 @@ hauptLauf(async () => {
         process.exit(2);
     }
     if (out.err) check("Auswertung ohne Wurf", false, out.err.split("\n")[0]);
+    check(
+        "n: eine Art ohne Namen (weder Tafel noch lab) bricht beim Eintrag ins Buch (`_buchWort`)",
+        typeof out.n.wurf === "string" && out.n.wurf.includes("gestalt.testnamenlos") && out.n.wurf.includes("ohne Namen"),
+        String(out.n.wurf)
+    );
     check('a: tree ohne place → mode "forest"', out.a.mode === "forest", String(out.a.mode));
     check('a: Dispatch weicht in den Wald-Kanal ("forest")', out.a.dispatch === "forest", String(out.a.dispatch));
     check(

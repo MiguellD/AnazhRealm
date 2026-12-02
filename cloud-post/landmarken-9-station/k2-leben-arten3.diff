@@ -1,0 +1,123 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -231,9 +231,25 @@
+                             for (let i = 0; i < A.saaten; i += 10)
+                                 saaten.push(...(await Promise.all(Array.from({ length: Math.min(10, A.saaten - i) }, (_, k) => gang(fnv("pflanzen-saat-" + (i + k)), A.saatZellen, A.gangM)))));
+                             ms.saaten = Math.round(performance.now() - t0);
++                            // S3 DER PUNKT JEDER ART IM MERKMALSRAUM (arten#3): je Art des Bestands und des Gangs ihre Merkmale aus der EINEN Saat
++                            // (phyto-core `saatVon` → `artAusSaat(n).merkmale`: Höhe H, Holzdichte SSD, Blattgröße LA) — eine Art ein Punkt; die benannten
++                            // Typen des Buchs tragen keinen Punkt (`ohnePunkt`). Das Band der Erde liest die Station aus demselben Kern (ART_RAUM)
++                            const PC = globalThis.__phytoCore;
++                            const merk = [];
++                            let ohnePunkt = 0;
++                            for (const sp of new Set(Object.keys(je).concat(Object.keys(wg)))) {
++                                const nS = PC.saatVon(sp);
++                                if (nS < 0) {
++                                    ohnePunkt++;
++                                    continue;
++                                }
++                                const Mk = PC.artAusSaat(nS).merkmale;
++                                merk.push([Mk.H, Mk.SSD, Mk.LA]);
++                            }
++                            const raum = { merkmal: PC.ART_RAUM.merkmal, baum: PC.ART_RAUM.form.baum };
+                             let haMax = 0;
+                             for (const k of Object.keys(ha)) haMax = Math.max(haMax, Object.keys(ha[k]).length);
+-                            return { n, je, geliehen, baumArten: baumArten.length, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen, ms };
++                            return { n, je, geliehen, baumArten: baumArten.length, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen, ms, merk, ohnePunkt, raum };
+                         }, { bildM: 600, gangZellen: 200, gangM: 20000, saaten: 100, saatZellen: 8 });
+                     } catch (e) {
+                         fehler = String((e && e.message) || e).slice(0, 200);
+@@ -265,6 +281,37 @@
+                     const bildArten = Object.keys(w.bild).length;
+                     const dup = w.n ? 100 * (1 - w.gestalten / w.n) : null;
+                     const tafel = "die Arten stehen in EINER Tafel (" + w.tafel + " Zeilen: stamm/vegetation-baum.js SPECIES_TREE_PARAMS, phyto-core FOREST_SPECIES), je Art " + w.vps + " Gestalten";
++                    // S3 DIE HISTOGRAMM-DISTANZ SPIEL ↔ ERDE: je Merkmal die Totalvariation der Art-Punkte (20 Klassen in log10) gegen das Band
++                    // der Erde (ART_RAUM: Díaz et al. 2022 Tab. 2, log-normal, σ je Seite aus ±4 σ; H im Band des Baums, die gestutzte Ziehung);
++                    // der Richter liest das größte der drei (der Stations-Lauf landmarken-9 Kopf 19: 0,697 am Wirt des Gesetzes)
++                    const hist = (() => {
++                        if (!w.raum || !w.merk.length) return { histDistanz: null, tv: {}, mitPunkt: 0 };
++                        const erf = (x) => {
++                            const t = 1 / (1 + 0.3275911 * Math.abs(x));
++                            const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
++                            return x >= 0 ? y : -y;
++                        };
++                        const B = 20;
++                        const tv = {};
++                        ["H", "SSD", "LA"].forEach((k, i) => {
++                            const [m, lo0, hi0] = w.raum.merkmal[k].map(Math.log10);
++                            const [sl, sh] = [(m - lo0) / 4, (hi0 - m) / 4];
++                            const [lo, hi] = k === "H" ? w.raum.baum.map(Math.log10) : [lo0, hi0];
++                            const cdf = (x) => 0.5 * (1 + erf((x - m) / (x < m ? sl : sh) / Math.SQRT2));
++                            const e = Array.from({ length: B }, (_, b) => cdf(lo + ((b + 1) * (hi - lo)) / B) - cdf(lo + (b * (hi - lo)) / B));
++                            const E = e.reduce((a, c) => a + c, 0);
++                            const h = new Array(B).fill(0);
++                            let n = 0;
++                            for (const P of w.merk) {
++                                if (!(P[i] > 0)) continue;
++                                h[Math.min(B - 1, Math.max(0, Math.floor(((Math.log10(P[i]) - lo) / (hi - lo)) * B)))]++;
++                                n++;
++                            }
++                            tv[k] = n ? Math.round(500 * h.reduce((s, c, b) => s + Math.abs(c / n - e[b] / E), 0)) / 1000 : null;
++                        });
++                        const v = Object.values(tv).filter((x) => x != null);
++                        return { histDistanz: v.length ? Math.max(...v) : null, tv, mitPunkt: w.merk.length };
++                    })();
+                     const roh = {
+                         1: (() => {
+                             // die Vorbedingung des Blind-Prüfers: jede Baum-Art des Bestands zeichnet ihre eigene Gestalt (Gattungs-Wand 0)
+@@ -274,7 +321,17 @@
+                             return { werte: { gestaltenImBestand: w.gestalten, artenImBestand: artenBestand, gattungenGeliehen: w.geliehen.length, baumArtenImBestand: w.baumArten }, ...(nicht.length ? { nicht: nicht.join(" · ") } : {}) };
+                         })(),
+                         2: { werte: { saaten: beantwortet, artenUeberSaaten: artenSaaten, wuchsformen: w.wuchs.length }, nicht: "über " + beantwortet + " Saaten trägt die Welt " + artenSaaten + " Arten (Soll 10²) in " + w.wuchs.length + " Wuchsformen (" + w.wuchs.join(", ") + ") — " + tafel },
+-                        3: { werte: { artenPlanet: artenWelt, artenImBild: bildArten }, nicht: "der Planet trägt " + artenWelt + " Arten (Soll 10³), das Bild zugleich " + bildArten + " (Soll ≥ 50) — " + tafel },
++                        3: (() => {
++                            const nicht = [];
++                            if (!(hist.histDistanz <= 0.2)) nicht.push("Histogramm-Distanz " + hist.histDistanz + " (H " + hist.tv.H + " · SSD " + hist.tv.SSD + " · LA " + hist.tv.LA + "; Soll ≤ 0,2) über " + hist.mitPunkt + " Arten mit Punkt, " + w.ohnePunkt + " ohne");
++                            if (artenWelt < 1000) nicht.push("der Planet trägt " + artenWelt + " Arten (Soll 10³)");
++                            if (bildArten < 50) nicht.push("das Bild zugleich " + bildArten + " (Soll ≥ 50)");
++                            return {
++                                werte: { histDistanz: hist.histDistanz, tvH: hist.tv.H, tvSSD: hist.tv.SSD, tvLA: hist.tv.LA, artenPlanet: artenWelt, artenImBild: bildArten },
++                                zeuge: { ...zeuge, mitPunkt: hist.mitPunkt, ohnePunkt: w.ohnePunkt },
++                                ...(nicht.length ? { nicht: nicht.join(" · ") } : {}),
++                            };
++                        })(),
+                         4: { werte: { artenPlanet: artenWelt, baumartenJeHektar: w.haMax }, nicht: artenWelt + " Arten (Soll 10⁴), ein Hektar trägt höchstens " + w.haMax + " Baumarten (Soll ~300)" },
+                         5: { werte: { chao1: chao1(welt), angetroffen: zeuge.individuen }, nicht: "Chao1 " + chao1(welt).toFixed(1) + " über " + w.antworten + " Zellen der Zufallsgänge (±20 km) und den Bestand (Soll 10⁵); keine Gattung trägt Schwesterarten — " + tafel },
+                         6: { werte: { chao1Planeten: chao1(saatenZ), saaten: beantwortet }, nicht: "Chao1 " + chao1(saatenZ).toFixed(1) + " über " + beantwortet + " Saaten (Soll 10⁶); eine Saat trägt EINEN Planeten, keine fremden Arten — " + tafel },
+@@ -282,7 +339,7 @@
+                     };
+                     for (const nr of Object.keys(U)) {
+                         const x = roh[nr] || { werte: {} };
+-                        x.zeuge = zeuge;
++                        x.zeuge = x.zeuge || zeuge; // S3 trägt die Punkte im Merkmalsraum
+                         if (U[nr].auge) x.auge = M.bildVorab; // das EINE Auge der Leiter fuhr vor der Arbeit (M.vorAuge)
+                         aus[nr] = x;
+                     }
+@@ -311,11 +368,22 @@
+                         u: { auge: { ort: "wiese" } },
+                         soll: [K.soll(A_ID, 3, "Histogramm-Distanz Spiel ↔ Erde ≤ 0,2", { key: "histDistanz" })],
+                         auge: { pose: "die artenreichste Szene des Bestands (heute die Mess-Wiese)", vorbild: "Merkmalsverteilung TRY (Díaz 2016) aus Bild-Morphometrie; Artenzahl im Bild per Blindbenennung (R11)" },
+-                        taeter: "phyto-core.js FOREST_SPECIES (Tafel statt Merkmalsraum)",
+-                        nicht: "10³ Arten, ≥ 50 zugleich im Bild",
+-                        leser: "phyto-core.js:2446 treeParams — kein Merkmalsraum (Höhe, Blattgröße, Holzdichte) je Art",
+-                        gruen: { werte: { histDistanz: 0.15, artenPlanet: 1200, artenImBild: 60 }, zeuge: ART_Z },
+-                        attrappen: [{ name: "Distanz 0,15 ohne Bestand", roh: { werte: { histDistanz: 0.15 }, zeuge: { antworten: 0 } } }],
++                        // der Zeuge der Punkte: die Distanz trägt erst, wenn der Gang antwortete und genug Arten einen Punkt im Merkmalsraum tragen
++                        zeuge: (roh) => {
++                            const z = (roh && roh.zeuge) || {};
++                            if (!(z.antworten >= 200)) return "der Gang antwortete " + (z.antworten || 0) + " Zellen (Soll ≥ 200)";
++                            if (!(z.mitPunkt >= 50)) return "nur " + (z.mitPunkt || 0) + " Arten tragen einen Punkt im Merkmalsraum (Soll ≥ 50)";
++                            return null;
++                        },
++                        zeugeText: "der Gang über ±20 km antwortete, ≥ 50 Arten mit Punkt im Merkmalsraum",
++                        taeter: "phyto-core.js forestArtDesOrts (das Dach des Standorts: nur Kronendach-Arten, die Schichten des Bestands fehlen als Arten)",
++                        nicht: "die Arten des Walds treffen die Merkmalsverteilung der Erde nicht, ≥ 50 zugleich im Bild",
++                        leser: "phyto-core.js saatVon → artAusSaat(n).merkmale je Art des Bestands und des Gangs, gegen ART_RAUM (Díaz 2022)",
++                        gruen: { werte: { histDistanz: 0.15, artenPlanet: 1200, artenImBild: 60 }, zeuge: { ...ART_Z, antworten: 200, mitPunkt: 400 } },
++                        attrappen: [
++                            { name: "Distanz 0,15 ohne Bestand", roh: { werte: { histDistanz: 0.15 }, zeuge: { antworten: 0, mitPunkt: 400 } } },
++                            { name: "Distanz 0,15 aus drei Punkten", roh: { werte: { histDistanz: 0.15 }, zeuge: { antworten: 200, mitPunkt: 3 } } },
++                        ],
+                     },
+                     4: {
+                         u: { auge: { ort: "wiese" } },

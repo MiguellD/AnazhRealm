@@ -453,7 +453,7 @@ async function checkBandKeinZweiterBaumbaecker({ page, check }) {
         o.instancedGroups = groups.filter((x) => x.count > 0).length;
         // Foundry-Scatter-Presets (Art-Sicht): eiche/fichte… (Baum) + findling/basalt/geroell… (Fels) + kristalle.
         const presets = new Set();
-        for (const k of o.foundryScatterKeys) { const m = k.match(/^fscatter:([a-z]+)/); if (m) presets.add(m[1]); }
+        for (const k of o.foundryScatterKeys) { const t = AnazhRealm._fscatterTeile(k); if (t) presets.add(t.art); }
         // W6: die Karten (L2) zeichnen in der EINEN Atlas-Gruppe — die Art eines lebenden Slots nennt seine Schicht.
         const ag = st.archInstanceGroups && st.archInstanceGroups.get(AnazhRealm.IMPOSTOR_ATLAS_GRUPPE);
         const ak = ag && ag.mesh && ag.mesh.geometry.attributes.aKarte; // (Schicht, Halbbreite, Höhe, verdeckt)

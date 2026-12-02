@@ -673,7 +673,7 @@ async function saatKennzahlen() {
         ["Eisen-Adern (_eisenAderAt)", (x, z) => r._eisenAderAt(x, z), (x, z) => (1 - Math.abs(eisen.noise2D(x * IB, z * IB))) ** 2],
         ["Klumpung (_clumpAt)", (x, z) => r._clumpAt(x, z, 0.01), (x, z) => klump.noise2D(x * 0.01, z * 0.01)],
         ["Stand der Wiese (_placementStandAt meadow)", (x, z) => r._placementStandAt(x, z, "meadow"), (x, z) => wiese.noise2D(x * PD.meadowFreq, z * PD.meadowFreq)],
-        ["Stand des Walds (_placementStandAt forest)", (x, z) => r._placementStandAt(x, z, "forest"), (x, z) => wald.noise2D(x * PD.forestFreq, z * PD.forestFreq)],
+        ["Stand des Walds (_placementStandAt forest)", (x, z) => r._placementStandAt(x, z, "forest"), (x, z) => globalThis.__phytoCore.forestStand(wald, x, z)],
         ["Wald-Rausch (_forestFbm)", (x, z) => r._forestFbm(x, z), (x, z) => fbm(wald, x, z)],
         ["Ruf der Tiere (_klangStrom umwelt → _klangZug)", () => r._klangStrom("umwelt").saat, () => wm.seed],
         ["Harmonie (_klangStrom lofi → _lofiRandom)", () => r._klangStrom("lofi").saat, () => wm.seed],

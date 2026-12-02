@@ -933,8 +933,17 @@ class AnazhRealm_siedlung_instanz {
 
     // Mesh aus Eintrag (re-)bauen: Daten getrennt von Sicht — ein Eintrag in `state.architectures` kann
     // ohne Mesh existieren (gepruned) und später wieder einen bekommen. Gleiches Seed → gleicher Mesh.
+    // DER NEUBAU ERSETZT (landmarken-9 Kopf 20): steht der Eintrag schon (Instanz oder eigenes Mesh), fällt das Alte zuerst —
+    // die Instanz wie beim Stufen-Wechsel (`_archInstanceRemove`, sein Fahrer bleibt), das Mesh über den Cull. Bis hier räumten
+    // zwei Rufer von Hand (der Rewarm, der Bau-Satz) und die übrigen nicht: `_archInstanceAdd` überschrieb `instSlots`, die
+    // alten Slots lebten ohne Herrn weiter (gate:foundry-crossfade SLOT-BILANZ, voll 14/18 an Kopf 18: der Rewarm stellte
+    // den Proben-Baum, während er auf seinen Wald wartete, die Erst-Platzierung baute ihn ein zweites Mal — 2 Karten-Slots Leck).
+    // Die Ebene darunter ist die Marke (`_archInstanceAdd` räumt die eigenen Slots, wuerfel-1): hier fällt der EINTRAG — auch sein
+    // Mesh, und die Instanz, wenn der Neubau den Weg des Meshes nimmt.
     _rebuildArchitectureMesh(entry) {
         if (!this.state.scene || !entry) return null;
+        if (entry.instanced) this._archInstanceRemove(entry);
+        else if (entry.mesh) this._cullArchitectureMesh(entry);
         // Instanzierbare Baupläne gehen in die HISM-Registry statt in eine eigene Group (Kollision aus
         // Leaf-AABBs, kein entry.mesh). Foundry-fähige Einträge platzieren ihr ECHTES Studio-Asset, nicht
         // nachgebaut: die Distanz-LOD (`entry._lodLevel`) FÜHRT, die Foundry serviert genau diese Stufe;

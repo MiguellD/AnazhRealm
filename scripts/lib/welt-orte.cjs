@@ -29,6 +29,9 @@ function messort(id) {
 //   krone    — die Kronen-Fläche π·T² der STEHENDEN Bäume des Wald-Gesetzes (der Bestand `_forestCellDarts` →
 //              `_wildnisTraegt`, derselbe Gang wie `_forestPlantChunk`) mit Stamm im Ring, je Ring-Fläche
 //   kranz    — dieselbe Fläche im Kranz `rand` [r0, r1] m je Kranz-Fläche: der Waldrand
+//   randAbstand — der Rand, wie die Wiese ihn sieht: je 5°-Sektor um das Auge die drei vordersten Stämme im Kranz (T > 0,
+//              kein Totholz), der Median ihres Abstands zum nächsten stehenden Stamm (bis 12 m jenseits des Kranzes) — der
+//              Mantel des Rands, Stamm an Stamm (Kopf 22)
 //   imBlick  — stehende Bäume, deren KRONE (Scheibe T um den Stamm) binnen `blickFrei` m in den Sektor ±`blickWinkel`° um den
 //              Blick ragt oder über dem Auge steht (die Ego-Sicht ist frei: an der ersten Wahl −538/−636 hing eine Birke 3,7 m
 //              hinter dem Auge mit 29 % Laub im Bild, ihr Stamm lag außerhalb des Sektors)
@@ -89,12 +92,16 @@ function wieseMessen(r, x, z, blick, S, nurBoden) {
     const geboren = new Map();
     const [r0, r1] = S.rand;
     const baeume = [];
-    for (let gz = Math.floor((z - r1) / C); gz <= Math.floor((z + r1) / C); gz++)
-        for (let gx = Math.floor((x - r1) / C); gx <= Math.floor((x + r1) / C); gx++)
+    const nachbarn = []; // die Stämme bis 12 m jenseits des Kranzes (der Rand-Abstand: die Nachbarn des äußeren Kranzes)
+    const r1p = r1 + 12;
+    for (let gz = Math.floor((z - r1p) / C); gz <= Math.floor((z + r1p) / C); gz++)
+        for (let gx = Math.floor((x - r1p) / C); gx <= Math.floor((x + r1p) / C); gx++)
             for (const d of r._forestCellDarts(gx, gz, seedInt, geboren)) {
                 const dd = Math.hypot(d.x - x, d.z - z);
-                if (dd > r1 || !r._wildnisTraegt(d.x, d.z)) continue;
-                baeume.push({ dx: d.x - x, dz: d.z - z, dd, T: d.T, a: Math.PI * d.T * d.T, sp: d.sp });
+                if (dd > r1p || !r._wildnisTraegt(d.x, d.z)) continue;
+                if (d.T > 0) nachbarn.push(d);
+                if (dd > r1) continue;
+                baeume.push({ dx: d.x - x, dz: d.z - z, dd, T: d.T, a: Math.PI * d.T * d.T, sp: d.sp, d });
             }
     let krone = 0,
         kranz = 0,
@@ -108,6 +115,19 @@ function wieseMessen(r, x, z, blick, S, nurBoden) {
     m.krone = r3(krone / (Math.PI * R * R));
     m.baeume = imRing;
     m.kranz = r3(kranz / (Math.PI * (r1 * r1 - r0 * r0)));
+    // der Rand: je 5°-Sektor um das Auge die drei vordersten Stämme im Kranz (die Reihen, die die Wiese sieht)
+    const sektor = Array.from({ length: 72 }, () => []);
+    for (const t of baeume)
+        if (t.dd >= r0 && t.T > 0) sektor[Math.floor(((Math.atan2(t.dz, t.dx) + Math.PI) / (2 * Math.PI)) * 72) % 72].push(t);
+    const abst = [];
+    for (const s of sektor)
+        for (const t of s.sort((a, b) => a.dd - b.dd).slice(0, 3)) {
+            let n = Infinity;
+            for (const o of nachbarn) if (o !== t.d) n = Math.min(n, Math.hypot(o.x - t.d.x, o.z - t.d.z));
+            abst.push(n);
+        }
+    abst.sort((a, b) => a - b);
+    m.randAbstand = abst.length ? r2(abst[abst.length >> 1]) : null;
     // der Blick: je Richtung die Bäume im Sektor und der Horizont des Gesetzes
     const auge = H(x, z) + 1.7;
     const W = (S.blickWinkel * Math.PI) / 180;
@@ -313,6 +333,10 @@ function wieseUrteil(m, S, mitGras) {
     if (m.kranz != null && m.kranz < S.randMin)
         f.push(
             `Wiese ${wo}: kein Waldrand — Kronen-Deckung im Kranz ${S.rand.join("–")} m ${m.kranz} unter ${S.randMin}`
+        );
+    if (m.randAbstand != null && m.randAbstand > S.randAbstandMax)
+        f.push(
+            `Wiese ${wo}: der Waldrand steht licht — Stamm-Abstand im Kranz ${S.rand.join("–")} m Median ${m.randAbstand} m über ${S.randAbstandMax} m`
         );
     if (m.imBlick > 0) f.push(`Wiese ${wo}: ${m.imBlick} Baum/Bäume im Blick binnen ${S.blickFrei} m`);
     if (m.horizont != null && m.horizont > S.horizontMax)

@@ -384,17 +384,21 @@
         if (horst) {
             // DER STRAUCH (STRAUCH_WUCHS): mehrere basale Triebe statt eines Stamms, jeder nach seinem Rang ρ — innen steil
             // und lang, außen bogig und kurz, im Querschnitt nach dem Pipe-Modell; jeder trägt seine Partie (ein Lappen).
-            const SW = STRAUCH_WUCHS;
+            // Der Habitus der Art (`artAusSaat`: aufrecht · Kuppel · ausgebreitet) trägt seine Neigung und Länge je Rang; ohne ihn
+            // das Gesetz des Buchs (STRAUCH_WUCHS, byte-gleich).
+            const SW = STRAUCH_WUCHS,
+                NG = P.horstNeigung || SW.neigung,
+                LG = P.horstLaenge || SW.laenge;
             for (let i = 0; i < P.basalStems; i++) {
                 const a = (i / P.basalStems) * 6.28 + rnd();
                 const rang = rnd();
-                const lean = lerp(SW.neigung[0], SW.neigung[1], rang);
+                const lean = lerp(NG[0], NG[1], rang);
                 const dir = vnorm([Math.cos(a) * Math.sin(lean), Math.cos(lean), Math.sin(a) * Math.sin(lean)]);
                 grow(
                     [Math.cos(a) * trunkR * 1.5, 0, Math.sin(a) * trunkR * 1.5],
                     dir,
                     trunkR * Math.pow(1 / P.basalStems, 1 / P.delta) * rrange(SW.staerke[0], SW.staerke[1]),
-                    P.height * 0.5 * lerp(SW.laenge[0], SW.laenge[1], rang),
+                    P.height * 0.5 * lerp(LG[0], LG[1], rang),
                     0,
                     0,
                     -1,
@@ -413,7 +417,7 @@
         const schaft = !weltMass
             ? 0
             : frei
-              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, FREISTAND.fuss[P.conifer ? "nadel" : "laub"])
+              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, freistandFuss(P))
               : schaftHub(
                     segs,
                     leaves,
@@ -1431,6 +1435,13 @@
     // (KRONEN_NORMALE.tiefe; der Stamm-Lauf 0 hat Tiefe 0, jede Gabel eine mehr) — ein flacher sitzender Lauf ist seine
     // eigene. Die Eiche trägt so 12–16 Partien. Rückgabe: (run) → Partie. Leser: foundry-core (die Laub-Teile vor der Normale
     // der Krone) und gate:pflanzen-nah (V, je Partie).
+    // WER PARTIEN TRÄGT (Kopf 16): die Krone, die `growSkeleton` verzweigt — der Laubbaum, nie die Konifere (ihr Kegel ist EINE
+    // Krone), nie der Trauer-Vorhang (trop ≥ 0,55), nie der Schaft mit Band-Krone (die Palme: unverzweigt, ihr Schopf ist EINE
+    // Rosette, Corner-Modell; die Säule: der Spindel-Körper — foundry-core `emitTree` leitet beide an ihren Bauer). EIN Prädikat
+    // für den Bauer (foundry-core, die Laub-Teile vor der Normale der Krone) und die Linse (gate:pflanzen-nah V).
+    function kronenPartienTraeger(P) {
+        return !!P && P.kind === "tree" && !P.conifer && !P.monokotyl && !P.saeule && (P.trop || 0) < 0.55;
+    }
     function kronenPartien(runMeta, tiefe) {
         const T = tiefe == null ? KRONEN_NORMALE.tiefe : tiefe;
         const M = runMeta || {};
@@ -2583,6 +2594,11 @@
         const ph = treePhenotype(dials.api, dials.slim, dials.trop, dials.delta, dials.leaf);
         return art && art.ph ? Object.assign(ph, art.ph) : ph;
     }
+    // DAS JAHR DER ART (arten#2): immergrün ist die Nadel UND die Monokotyle — der Palmwedel steht im Winter wie die Nadel
+    // (SAISON_GESETZ: Typ 2 steht, Typ 1 fällt). Der EINE Leser, welche Gestalt im Jahr steht (gate:asset-contract (J)).
+    function artImmergruen(d) {
+        return !!d && !!(d.conifer || d.monokotyl);
+    }
     // DIE EINE ABLEITUNG Dials → P (K24): `dials` = {api,slim,trop,delta,leaf} (das Rezept), `seedInt` = die Saat
     // (int, treibt IR), `stufe` = die Bau-Stufe 0|1|2, `art` = das Preset der Art (seine Phänotyp-Zeile `ph`: die
     // Buche ihre glatte graue Rinde, der Karst-Baum seinen Wurzelanlauf, das Totholz seine vergraute Borke). Gibt den
@@ -2595,6 +2611,10 @@
     // Welt, ihr Bäcker der Karte und der gefühlte Baum (bis w12-eiche-same prägte ihn der Wirt, die Bühne nie: die Eiche
     // Same 3 stand im Studio als Bestand, in der Welt als Solitär). Ohne `gestalten` kein Solitär, byte-gleich.
     function konifereKroneAnteil(ph) {
+        // die gezogene Konifere (arten#2, `artAusSaat`) trägt ihren Punkt im Band der Hand-Zeilen als Zahl — keine Zeile einer Art;
+        // die Säule (`ph.saeule`) ihren Kronen-Radius ÷ Höhe
+        if (ph.saeule > 0) return ph.saeule;
+        if (ph.kroneAnteil > 0) return ph.kroneAnteil;
         const r = ph.krone && FOREST_PACK.crown[ph.krone];
         if (!(r > 0) || !(ph.hoeheM > 0))
             throw new Error(
@@ -2657,7 +2677,7 @@
             // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
             kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
             // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
-            kronenForm: ph.conifer ? FOREST_PACK.kronenForm[ph.krone] : undefined,
+            kronenForm: ph.conifer ? konifereKronenForm(ph) : undefined,
             kroneBestand: ph.kroneBestand,
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
@@ -2690,11 +2710,23 @@
         // ohne Welt-Skala baut er in der Form-Höhe.
         if (ph.kind === "tree" && ph.hoeheM > 0 && !ph.tot && weltSkala > 0) {
             P.hoeheM = ph.hoeheM * (P.height / ph.height);
-            if (ph.conifer) P.hd = FOREST_PACK.schlank[ph.krone];
+            if (ph.conifer) P.hd = ph.hdKonifere > 0 ? ph.hdKonifere : FOREST_PACK.schlank[ph.krone];
             else if (ph.hd != null)
                 throw new Error("[phyto] der Laubbaum trägt keine Schlankheit hd: sein Stamm folgt aus der Krone");
             if (ph.solitaer) P.solitaer = 1;
             P.weltSkala = weltSkala;
+        }
+        // DIE PALME (Corner-Modell, `artAusSaat`): derselbe Same, dieselben Regler — ihr Bau liest die Rosette (`wedel`) und die
+        // Spreite (`faecher`); kein Wurf (der Strom bleibt)
+        if (ph.horstNeigung) {
+            P.horstNeigung = ph.horstNeigung;
+            P.horstLaenge = ph.horstLaenge;
+        }
+        if (ph.saeule) P.saeule = konifereKroneAnteil(ph); // die Säule (`emitSaeule`): ihr Kronen-Radius ÷ Höhe
+        if (ph.monokotyl) {
+            P.monokotyl = 1;
+            P.wedel = ph.wedel;
+            P.faecher = ph.faecher;
         }
         // DIE JUGEND-GESTALT (stoffe.K5#2): `alter` ∈ (0, 1) ist der Jungwuchs desselben Individuums (derselbe Same, derselbe
         // Strom, kein Wurf mehr) — der Sämling aus dem Stubben, der Wald nach dem Brand; seine Größe ist `alter` × die des
@@ -2721,6 +2753,325 @@
     }
     const JUGEND = Object.freeze({ tiefe: 5, tiefeAb: 0.5 });
 
+    // DER MERKMALSRAUM DER ARTEN (landmarken-9, leben.pflanzen.arten#2: „10² Arten, gezogen aus EINEM Merkmalsraum (Saat → Art),
+    // keine Tabelle“). Eine Art ist ein Punkt im Raum der Merkmale, die Díaz et al. als das Spektrum von Form und Funktion der
+    // Pflanzen fassen: sechs Zahlen-Merkmale auf zwei Achsen — die GRÖSSE der Pflanze und ihrer Organe (Höhe H, Stamm-Dichte SSD,
+    // Samen-Masse SM) und die BLATT-ÖKONOMIE, die Baukosten des Blatts gegen sein Wachstums-Potential (LMA gegen N_mass und die
+    // Blattfläche LA); die zwei Achsen tragen rund drei Viertel der Streuung (Díaz et al. 2016, Nature 529: 167–171) — und die
+    // kategorialen Merkmale, unter ihnen die WUCHSFORM (Díaz et al. 2022, Sci Data 9: 755: „bestimmt von der Holzigkeit, der
+    // Richtung und Weite des Wuchses und der Verzweigung der Hauptachse“). Die Saat zieht den Bauplan und den Punkt; die Regler der
+    // Studio-Art folgen aus ihm (`artAusSaat`). Kein Eintrag je Art: jede Saat ist eine Art, dieselbe Saat dieselbe Art auf jedem
+    // Faden; die Hand-Arten des Buchs (foundry-core PRESETS) bleiben die benannten Punkte der Welt.
+    const ART_RAUM = Object.freeze({
+        // je Merkmal [geometrisches Mittel, kleinstes, größtes Artmittel] — Díaz et al. 2022, Tab. 2 (46 047 Arten). Die Merkmale
+        // sind log-normal, die Spanne trägt ±4 σ (Datensätze mit |z| > 4 fielen): σ je Seite = |log10(Grenze) − log10(Mittel)| / 4
+        // (die Verteilung ist schief — H unten 0,80, oben 0,44 Dekaden).
+        merkmal: Object.freeze({
+            H: [1.62, 0.001, 90], // m
+            SSD: [0.47, 0.06, 1.39], // mg mm⁻³
+            LA: [1336, 0.8, 2.79e6], // mm²
+            LMA: [72.4, 4.9, 1507], // g m⁻²
+            N: [19.2, 2.48, 68.98], // mg g⁻¹
+            SM: [2.65, 5.15e-6, 2.05e7], // mg
+        }),
+        // die Achse je Merkmal (0 die Größe, 1 die Blatt-Ökonomie) und ihr Vorzeichen; zwei Achsen mit drei Vierteln der Streuung:
+        // die Korrelation eines Merkmals mit seiner Achse √¾, zweier Merkmale derselben Achse ¾
+        achse: Object.freeze({ H: [0, 1], SSD: [0, 1], SM: [0, 1], LMA: [1, 1], N: [1, -1], LA: [1, -1] }),
+        erklaert: 0.75,
+        // DIE BAUPLÄNE und das Band der Höhe (m), in dem die Saat ihren Punkt zieht (die gestutzte Verteilung von H). Baum und
+        // Strauch nach den Begriffen der FAO (FRA 2020, Terms and Definitions: der Baum holzig mit EINEM Stamm, ≥ 5 m; der Strauch
+        // holzig, 0,5–5 m, ohne bestimmte Krone), oben die größte Art des Datensatzes. Gras und Farn das Band ihrer Regler-Tafel
+        // (foundry-core PARAMS_BY_KIND grass `bladeLen`, die Wedel-Länge der Farn-Ableitung); Kletterer (die Länge des Triebs),
+        // Sukkulente (Rosette bis Säule) und Moos (das Polster des Gametophyten, ohne Gefäß und ohne Samen) UNGEPRÜFT je Band.
+        // Der Bauplan ist das erste Merkmal der Saat, gleich wahrscheinlich — die Häufigkeit der Erde (die meisten Arten sind
+        // Kräuter) trägt der Raum nicht.
+        form: Object.freeze({
+            baum: [5, 90],
+            strauch: [0.5, 5],
+            gras: [0.2, 1.8],
+            kletterer: [2, 25],
+            sukkulente: [0.1, 6],
+            farn: [0.55, 1.15],
+            moos: [0.01, 0.12],
+        }),
+        // DER SCHLÜSSEL DES BAUMS: die Nadel ab LMA 150 g m⁻² (immergrüne Nadelbäume tragen 150–300, sommergrüne Laubbäume 50–100;
+        // Poorter et al. 2009, New Phytol 182: 565 — UNGEPRÜFT je Zahl); das Corner-Modell (die Hauptachse unverzweigt: Palme,
+        // Baumfarn — Hallé, Oldeman & Tomlinson 1978) als Anteil `unverzweigt` der Bäume (UNGEPRÜFT). Die Krone der Konifere im Band
+        // der Hand-Zeilen des Buchs (FOREST_PACK: Radius ÷ Höhe 0,105 Fichte … 0,23 Mammut, die Mantel-Form 0,35 … 1, H/D 40–100).
+        nadelLMA: 150,
+        unverzweigt: 0.12,
+        // die fastigiate Konifere (alle Äste steil am Schaft: Säulen-Zypresse, Säulen-Wacholder, Säulen-Eibe) als Anteil `saeule`
+        // der Nadelbäume (UNGEPRÜFT), ihre Krone Radius ÷ Höhe 0,04–0,09 (Cupressus sempervirens 'Stricta' 1–3 m auf 20–30 m)
+        saeule: 0.15,
+        saeuleKrone: [0.04, 0.09],
+        kroneAnteil: [0.09, 0.24],
+        kronenForm: [0.35, 1],
+        // DIE LICHTBAUMART (Kopf 22, der Waldrand Kiefer): der Kronen-Anteil im Bestand der gezogenen Konifere läuft mit der Form
+        // ihres Mantels von der Kiefer (0,4 [GORT], die Schirmkrone der Lichtbaumart: sie wirft die beschatteten Äste ab, zwei Drittel
+        // der Höhe stehen kahl) bis zum Gesetz des Bestands (BESTAND.krone 0,6, der Kegel der Schattbaumart Fichte, Tanne). Das Band
+        // ist das der Hand-Zeilen; die Kopplung Form ↔ Licht ist GEWÄHLT, UNGEPRÜFT (Schattentoleranz Pinus sylvestris 1,67 gegen
+        // Picea abies 4,45 und Abies alba 4,6, Niinemets & Valladares 2006 — der Schirm ist die Krone des Lichts, der Kegel die des Schattens)
+        kroneBestandLicht: 0.4,
+        hd: [40, 100],
+    });
+    // Φ und Φ⁻¹ der Standard-Normalverteilung: Abramowitz & Stegun 7.1.26 (erf, |ε| < 1,5·10⁻⁷) und Acklams rationale Näherung
+    // der Quantil-Funktion (|ε| < 1,2·10⁻⁹) — rein und deterministisch, die gestutzte Ziehung des Merkmalsraums
+    function artPhi(z) {
+        const x = Math.abs(z) / Math.SQRT2,
+            t = 1 / (1 + 0.3275911 * x),
+            e =
+                1 -
+                ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
+                    t *
+                    Math.exp(-x * x);
+        return z < 0 ? 0.5 * (1 - e) : 0.5 * (1 + e);
+    }
+    function artPhiInv(p) {
+        const a = [
+                -39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716,
+                2.506628277459239,
+            ],
+            b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572],
+            c = [
+                -0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968,
+                2.938163982698783,
+            ],
+            d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+        const q = Math.min(1 - 1e-12, Math.max(1e-12, p));
+        if (q < 0.02425) {
+            const r = Math.sqrt(-2 * Math.log(q));
+            return (
+                (((((c[0] * r + c[1]) * r + c[2]) * r + c[3]) * r + c[4]) * r + c[5]) /
+                ((((d[0] * r + d[1]) * r + d[2]) * r + d[3]) * r + 1)
+            );
+        }
+        if (q > 1 - 0.02425) return -artPhiInv(1 - q);
+        const r = q - 0.5,
+            s = r * r;
+        return (
+            ((((((a[0] * s + a[1]) * s + a[2]) * s + a[3]) * s + a[4]) * s + a[5]) * r) /
+            (((((b[0] * s + b[1]) * s + b[2]) * s + b[3]) * s + b[4]) * s + 1)
+        );
+    }
+    // das Merkmal k zum z-Wert seiner schiefen Log-Normalen (σ je Seite, ART_RAUM.merkmal) und zurück
+    function artWert(k, z) {
+        const [m, lo, hi] = ART_RAUM.merkmal[k],
+            lm = Math.log10(m);
+        return Math.pow(10, lm + (z * (z < 0 ? lm - Math.log10(lo) : Math.log10(hi) - lm)) / 4);
+    }
+    function artZ(k, x) {
+        const [m, lo, hi] = ART_RAUM.merkmal[k],
+            lm = Math.log10(m),
+            d = Math.log10(x) - lm;
+        return (4 * d) / (d < 0 ? lm - Math.log10(lo) : Math.log10(hi) - lm);
+    }
+    // DIE ART AUS DER SAAT (arten#2): Saat (ganze Zahl) → { saat, form, merkmale, pre }. Die Ziehung: der Bauplan; H gestutzt im
+    // Band des Bauplans (u gleichverteilt zwischen Φ(z_unten) und Φ(z_oben)); die Achse der Blatt-Ökonomie; je Merkmal sein Rest
+    // (SSD und SM korrelieren ¾ mit H, LMA · N · LA √¾ mit der Blatt-Achse); dann die Reste der Gestalt (`g`, gleichverteilt) — der
+    // Strom ist fest, jeder Bauplan zieht dieselbe Zahl Würfe. `pre` ist eine Studio-Art in der Form des Buchs (kind · panel · s ·
+    // fx · ph): die fünf Regler aus den Merkmalen, die Farben aus der Blatt-Ökonomie (mehr N heller und gelber, mehr LMA dunkler
+    // und blauer, bereift). foundry-core baut sie über den EINEN Weg `buildInstance` (die Art „saat:<n>“).
+    // DIE SAAT EINER ID (Kopf 16): „saat:<n>“ (die Zeile des Buchs) oder „baum_saat:<n>“ (der Name des Wirts) → n, sonst −1 — der
+    // EINE Leser der Saat für den Bau (foundry-core `__saatVon`) und die Tür des Buchs (Stamm `_artDerSaat`)
+    function saatVon(id) {
+        const m = /^(?:baum_)?saat:(\d+)$/.exec(String(id));
+        return m ? Number(m[1]) : -1;
+    }
+    // DIE MERKMALE DER SAAT (die erste Stufe von `artAusSaat`, ihr EINER Weg): Form, die sechs Merkmale, die Reste der Gestalt —
+    // ohne Phänotyp. Der Wald fragt sie, bevor er eine Art zieht (`forestArtDesOrts`: Typ und Dach), der Phänotyp folgt nur dem Treffer.
+    function artMerkmale(saat) {
+        const n = Math.floor(Number(saat));
+        if (!Number.isFinite(n) || n < 0)
+            throw new Error("[phyto] die Saat einer Art ist eine ganze Zahl ≥ 0 (" + saat + ")");
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const R = mulberry32(((n + 0x9e37) * 2654435761) >>> 0);
+        const W = () => clamp(R(), 1e-9, 1 - 1e-9);
+        const FORMEN = Object.keys(ART_RAUM.form);
+        const form = FORMEN[Math.min(FORMEN.length - 1, Math.floor(R() * FORMEN.length))];
+        const [bl, bh] = ART_RAUM.form[form];
+        const uH = W();
+        const zH = artPhiInv(lerp(artPhi(artZ("H", bl)), artPhi(artZ("H", bh)), uH));
+        const zB = artPhiInv(W());
+        const rho = ART_RAUM.erklaert,
+            ld = Math.sqrt(rho);
+        const z = { H: zH };
+        for (const k of ["SSD", "SM", "LMA", "N", "LA"]) {
+            const [ax, sg] = ART_RAUM.achse[k],
+                e = artPhiInv(W());
+            z[k] = ax === 0 ? rho * zH + Math.sqrt(1 - rho * rho) * e : sg * ld * zB + Math.sqrt(1 - rho) * e;
+        }
+        const g = [W(), W(), W(), W(), W(), W()]; // die Reste der Gestalt (Wuchs-Richtung, Verzweigung, Neigung, Dichte, Ton, Form)
+        const m = {};
+        for (const k of Object.keys(z)) m[k] = artWert(k, z[k]);
+        if (form === "farn" || form === "moos") m.SM = 0; // die Spore: kein Same
+        // der Baum des Walds: verzweigt (nie die Palme des Corner-Modells), Nadel ab ART_RAUM.nadelLMA
+        const nadel = form === "baum" && m.LMA >= ART_RAUM.nadelLMA;
+        const waldBaum = form === "baum" && (nadel || g[1] >= ART_RAUM.unverzweigt);
+        return { n, form, uH, zB, z, g, m, nadel, waldBaum };
+    }
+    function artAusSaat(saat) {
+        const { n, form, uH, zB, z, g, m, nadel } = artMerkmale(saat);
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        // die Lage im Band (0 unten, 1 oben) und die Perzentile der Achsen — die Regler lesen sie
+        const hT = clamp(uH, 0, 1),
+            pB = artPhi(zB),
+            pN = artPhi(z.N),
+            pLMA = artPhi(z.LMA),
+            pLA = artPhi(z.LA),
+            pSSD = artPhi(z.SSD);
+        let kind,
+            s,
+            fx = {},
+            ph = null;
+        // DIE FARBE AUS DER BLATT-ÖKONOMIE: der Grund-Ton der Wuchsform, verschoben (N heller · LMA dunkler und blauer)
+        const ton = (hex) =>
+            hexOffsetHSL(
+                hex,
+                0.035 * (pLMA - 0.5) - 0.02 * (g[4] - 0.5),
+                -0.12 * (pLMA - 0.5),
+                0.07 * (pN - 0.5) - 0.05 * (pLMA - 0.5)
+            );
+        if (form === "baum") {
+            if (!nadel && g[1] < ART_RAUM.unverzweigt) {
+                // das Corner-Modell: die unverzweigte Achse, die Rosette der Wedel am Scheitel (die Palme)
+                // — ein Baum der EINEN Ableitung (`treeParams`), die Regler lesen anders: api die Dichte der Rosette, slim die
+                // Schlankheit H/D, trop die Neigung des Stamms und das Hängen der alten Wedel, leaf die Länge der Wedel; der Fächer
+                // (Fächerpalme) oder die Fieder aus dem Rest der Form
+                kind = "tree";
+                s = {
+                    api: lerp(0.3, 0.7, g[3]),
+                    delta: 2.3,
+                    slim: lerp(0.35, 0.95, 1 - pSSD),
+                    trop: lerp(-0.1, 0.35, g[2]),
+                    leaf: clamp(lerp(0.3, 1, pLA), 0, 1),
+                };
+                ph = {
+                    kind: "tree",
+                    monokotyl: 1,
+                    conifer: false,
+                    hoeheM: m.H,
+                    leafCol: ton(0x4f7a30),
+                    barkA: 0x6a5e4c,
+                    barkB: 0x8a7c66,
+                    barkType: "smooth",
+                    wedel: Math.round(lerp(9, 22, g[3])),
+                    faecher: g[5] < 0.4 ? 1 : 0,
+                };
+            } else {
+                kind = "tree";
+                // die Leittrieb-Herrschaft: die Nadel über der Schwelle der Konifere (treePhenotype 0,62/0,72), das Laub darunter;
+                // die Schlankheit aus der Holz-Dichte (das leichte Holz der Pionier-Art wächst schlank) und dem Rest; die Belaubung
+                // aus der Blatt-Ökonomie (das große, weiche Blatt dicht)
+                s = {
+                    api: nadel ? lerp(0.74, 0.96, g[1]) : lerp(0.24, 0.6, g[1]),
+                    delta: lerp(2.02, 2.3, g[3]),
+                    slim: clamp(lerp(0.85, 0.2, 0.6 * pSSD + 0.4 * g[5]), 0.18, 0.86),
+                    trop: nadel
+                        ? lerp(-0.2, 0.25, g[2])
+                        : g[2] > 0.9
+                          ? lerp(0.55, 0.85, (g[2] - 0.9) * 10)
+                          : lerp(-0.35, 0.3, g[2] / 0.9),
+                    leaf: clamp(lerp(0.4, 0.88, 0.5 * pLA + 0.5 * (1 - pB)), 0.36, 0.9),
+                };
+                const p0 = treePhenotype(s.api, s.slim, s.trop, s.delta, s.leaf);
+                ph = { hoeheM: m.H, leafCol: ton(p0.leafCol) };
+                if (p0.conifer) {
+                    // die Krone der gezogenen Konifere ist ihr Punkt im Band der Hand-Zeilen — keine Zeile einer fremden Art
+                    ph.kroneAnteil = lerp(ART_RAUM.kroneAnteil[0], ART_RAUM.kroneAnteil[1], g[3]);
+                    if (g[0] < ART_RAUM.saeule)
+                        ph.saeule = lerp(ART_RAUM.saeuleKrone[0], ART_RAUM.saeuleKrone[1], g[3]);
+                    ph.kronenForm = lerp(ART_RAUM.kronenForm[0], ART_RAUM.kronenForm[1], 1 - g[5]);
+                    ph.kroneBestand = lerp(ART_RAUM.kroneBestandLicht, BESTAND.krone, 1 - g[5]); // die Lichtbaumart (ART_RAUM)
+                    ph.hdKonifere = lerp(ART_RAUM.hd[0], ART_RAUM.hd[1], s.slim);
+                }
+            }
+        } else if (form === "strauch") {
+            kind = "shrub";
+            s = {
+                api: lerp(0.04, 0.2, g[1]),
+                delta: lerp(2.2, 2.42, g[3]),
+                slim: lerp(0.15, 0.7, hT),
+                trop: lerp(-0.3, 0.5, g[2]),
+                leaf: clamp(lerp(0.45, 0.95, 0.5 * pLA + 0.5 * (1 - pB)), 0.4, 1),
+            };
+            // DER HABITUS (die Wuchs-Richtung der Triebe, `g[0]`): aufrecht (die Triebe steil und lang, Vasen-Form) → die Kuppel
+            // (das Gesetz des Buchs) → ausgebreitet (flach und kurz, breiter als hoch: der Kriech-Wacholder); je Rang der Triebe
+            // Neigung (rad aus der Senkrechten) und Länge (Anteil der halben Höhe) — Gestalt, keine Tafel
+            const hab = g[0];
+            ph = {
+                leafCol: ton(0x4a7a2c),
+                horstNeigung: [lerp(0.03, 0.6, hab), lerp(0.35, 1.25, hab)],
+                horstLaenge: [lerp(1.05, 0.55, hab), lerp(0.75, 0.3, hab)],
+            };
+            // der ausgebreitete Horst hängt nicht: seine Triebe liegen schon flach (mit dem Gravitropismus des Buchs wüchsen sie in
+            // den Boden — gesehen am Kontaktbogen, saat:148 trug Ruten bis 1,25 unter dem Grund und kein Blatt)
+            s.trop = lerp(s.trop, Math.min(s.trop, 0), hab);
+        } else if (form === "gras") {
+            kind = "grass";
+            s = {
+                api: clamp(1 - pLA, 0, 1),
+                delta: 2.3,
+                slim: hT,
+                trop: lerp(-0.4, 0.9, g[2]),
+                leaf: lerp(0.3, 1, g[3]),
+            };
+            fx = {
+                leafCol: ton(0x6a8e3a),
+                seedTan: hexOffsetHSL(0xc8b27a, 0.03 * (g[5] - 0.5), 0, 0.1 * (g[4] - 0.5)),
+            };
+        } else if (form === "farn") {
+            kind = "fern";
+            s = {
+                api: g[1],
+                delta: 2.3,
+                slim: hT,
+                trop: lerp(-0.2, 0.7, g[2]),
+                leaf: clamp(lerp(0.15, 1, 0.5 * pLA + 0.5 * g[3]), 0, 1),
+            };
+            fx = { leafCol: ton(0x3f6f2a), tipCol: ton(0x7aa244) };
+        } else if (form === "kletterer") {
+            kind = "climber";
+            // der Trieb windet (Rechts- oder Links-Winder, die Ganghöhe) oder rankt (Ranken an den Knoten); das Blatt aus LA
+            s = { api: g[1], delta: 2.3, slim: hT, trop: g[2], leaf: clamp(lerp(0.2, 1, pLA), 0, 1) };
+            fx = {
+                leafCol: ton(0x46782e),
+                barkA: 0x5a4632,
+                barkB: 0x7a6248,
+                hoeheM: m.H,
+                lappen: g[0],
+                winden: g[3] < 0.5 ? 1 : 0,
+                reich: lerp(0.4, 1, (2 * g[3]) % 1),
+                dreh: g[5] < 0.5 ? 1 : -1,
+                blueteCol: g[4] > 0.6 ? hexOffsetHSL(0xd84a6a, g[4] - 0.6, 0, 0) : 0,
+            };
+        } else if (form === "sukkulente") {
+            kind = "succulent";
+            // der Speicher: im Blatt (die Rosette, Agave/Aloe) oder im Stamm (Kugel, Säule, Kandelaber); die Höhe im Band entscheidet
+            // die Gestalt des Stamms, der Rest die Rippen und Arme
+            s = { api: g[1], delta: 2.3, slim: hT, trop: g[2], leaf: g[3] };
+            fx = {
+                hoeheM: m.H,
+                stamm: g[5] < 0.55 ? 1 : 0,
+                leafCol: hexOffsetHSL(ton(0x5a7a48), 0.04, -0.15, 0),
+                dornCol: 0xd8cca8,
+                blueteCol: g[4] > 0.5 ? hexOffsetHSL(0xe8a040, 0.25 * (g[4] - 0.5), 0, 0) : 0,
+            };
+        } else {
+            kind = "moss";
+            // das Polster des Gametophyten: ein Kissen aus aufrechten Stämmchen, die Kapseln der Sporophyten auf ihren Seten
+            s = { api: g[1], delta: 2.3, slim: hT, trop: g[2], leaf: g[3] };
+            fx = { hoeheM: m.H, seta: g[0], leafCol: ton(0x557a2a), tipCol: ton(0x8aa23a), setaCol: 0x8a5a2a };
+        }
+        // das Wort der Art ist ihre Saat (`lab`, das Wort des Buchs für eine Zeile ohne Tafel); die Pflanz-Regel `none`: der Wald pflanzt
+        // sie über sein Gesetz (`forestArtDesOrts`), nie als Auto-Art des Buchs (`_forestExtraSpecies` streute sie sonst überall)
+        fx.place = { mode: "none" };
+        const pre = { kind, panel: "plant", lab: "saat:" + n, s, fx };
+        if (ph) pre.ph = ph;
+        return { saat: n, form, merkmale: m, pre };
+    }
+
     // DER EINE IMPOSTOR-RAHMEN (Studio v36, phytogenesis bakeImpostorAtlas — „Drähte statt
     // Kopien", 08.07.): Bake-Kamera UND Billboard-Quad ALLER Leser (AnazhRealm-Main ·
     // Foundry · Studio-Portal) lesen DIESELBE Formel — eine Hand-Abschrift kann nie wieder
@@ -2733,6 +3084,15 @@
         const halfH = totalH * 0.51;
         const halfW = Math.max(halfH * 0.5, (maxRadial || 0) * 1.04);
         return { totalH: totalH, maxR: maxRadial || 0, halfH: halfH, halfW: halfW };
+    }
+    // DIE BEZUGSHÖHE DER KARTE (landmarken-9 Kopf 24): ein Baum der Sichthöhe h im Abstand d — ein Texel seiner Karte (die Zelle zelleH
+    // Texel über die Rahmen-Höhe 2 · halfH = 1,02 · h, `impostorFrame`) trägt brennweite · 1,02 · h / (zelleH · d) Bildpunkte;
+    // höchstens texelPx ⇔ d ≥ 1,02 · brennweite · h / (zelleH · texelPx). Die Wahrnehmungs-Distanz d · min(R / h, 1) erreicht
+    // den Eintritt der Karte (`eintritt` = d1 − fade) genau dort für R = eintritt · zelleH · texelPx / (1,02 · brennweite).
+    // Jeder Leser der Karten-Metrik (CPU-Wahl, Masken, Fenster der GPU-Wahl, Studio) misst mit min(R, ref).
+    function karteBezug(eintritt, zelleH, texelPx, brennweite) {
+        const rahmen = 2 * impostorFrame(1, 0).halfH;
+        return (eintritt * zelleH * texelPx) / (rahmen * brennweite);
     }
     // DIE HALBE BILD-HÖHE EINES HEBUNGS-RINGS (lod.K3): der Zylinder des Rahmens (Halbbreite hW, halbe Höhe hH um die Mitte
     // der Stammachse) aus der Hebung e (rad) gesehen — hH·cos e + hW·|sin e|; bei e = 0 die halbe Rahmen-Höhe. EINE Formel
@@ -2914,6 +3274,19 @@
         seite: (2 * Math.PI) / 3,
         ab: 2,
     });
+    // DER FUSS DES FREIEN BAUMS (Kopf 22, der Waldrand Kiefer): das Seitenlicht hält die unteren Äste nur der Art, die Schatten
+    // erträgt — die Lichtbaumart wirft sie im Wuchs ab, bevor der Rand sich öffnet (die Kiefer am Trauf steht auf ihrem kahlen
+    // Schaft wie im Bestand: Referenz Waldrand Merfeld, zwei Drittel der Höhe astfrei). Der Laubbaum hält FREISTAND.fuss; die
+    // Konifere läuft mit ihrem Kronen-Anteil `kroneBestand` von FREISTAND.fuss.nadel (die Schattbaumart, BESTAND.krone) bis zum
+    // Ansatz ihres Bestands 1 − kroneBestand (die Lichtbaumart, ART_RAUM.kroneBestandLicht). Leser: growSkeleton.
+    function freistandFuss(P) {
+        if (!P.conifer) return FREISTAND.fuss.laub;
+        const licht = Math.max(
+            0,
+            Math.min(1, (BESTAND.krone - P.kroneBestand) / (BESTAND.krone - ART_RAUM.kroneBestandLicht))
+        );
+        return FREISTAND.fuss.nadel + (1 - P.kroneBestand - FREISTAND.fuss.nadel) * licht;
+    }
     // DAS SEITENLICHT (der Waldmantel): die größte Lücke (rad) zwischen den Richtungen `winkel` (rad, je stehendem Nachbarn)
     // rund um den Baum — ohne Nachbarn 2π. Rein; der EINE Leser des Freistands (`_forestStehtFrei`, gate:fernwald H).
     function forestSeitenlicht(winkel) {
@@ -3447,7 +3820,11 @@
         const E = FOREST_ERTRAG;
         if (E.ohne.indexOf(sp) >= 0) K = null;
         else {
-            const name = E.kurven[sp] ? sp : E.art[sp] || E.sonst;
+            const nS = saatVon(sp);
+            const A = nS >= 0 ? forestSaatArt(nS) : null;
+            if (nS >= 0 && !A)
+                throw new Error(`phyto-core forestErtragKurve: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
+            const name = A ? A.kurve : E.kurven[sp] ? sp : E.art[sp] || E.sonst;
             const C = E.kurven[name];
             const r = C.r;
             const ab = C.ab;
@@ -3485,11 +3862,17 @@
     // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
     // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
     function forestFleckPhase(x, z, seedInt) {
+        return forestFleck(x, z, seedInt).u;
+    }
+    // DER FLECK AM ORT: seine Phase `u` und seine Art `w` (der vierte Wurf seines Saat-Punkts, nach der Phase — jede Phase bleibt
+    // byte-gleich): der gleichaltrige Fleck ist EIN Bestand, eine Art (der Reinbestand im Mosaik-Zyklus)
+    function forestFleck(x, z, seedInt) {
         const L = FOREST_ERTRAG.fleck;
         const gx = Math.floor(x / L);
         const gz = Math.floor(z / L);
         let best = Infinity;
         let u = 0;
+        let w = 0;
         for (let a = -1; a <= 1; a++)
             for (let b = -1; b <= 1; b++) {
                 const cx = gx + a;
@@ -3504,9 +3887,189 @@
                 if (d2 < best) {
                     best = d2;
                     u = v;
+                    w = h();
                 }
             }
-        return u;
+        return { u, w };
+    }
+    // DIE ART DES ORTS AUS DEM MERKMALSRAUM (landmarken-9, leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“; Täter der
+    // Station: die Tafel FOREST_SPECIES statt des Merkmalsraums). Die Nische des Orts (`forestNische`) wählt den Typ des Walds —
+    // Nadel (Kiefer, Tanne) oder Laub (Eiche, Birke, Erle) —, nie mehr die Art: die Art trägt der Fleck (`forestFleck` w), aus dem
+    // Arten-Vorrat seiner Region. Der Vorrat einer Region (`region` m Kante) je Typ hat `k` Glieder: das erste ist die benannte
+    // Art des Buchs (der benannte Punkt des Raums, ART_RAUM), jedes weitere eine Art aus der Saat (`artAusSaat`), die der Typ trägt
+    // (der Baum, verzweigt; die Nadel ab ART_RAUM.nadelLMA) — gezogen aus der Saat der Welt, der Region, des Typs und des Glieds.
+    // Ohne rng des Darts: die Würfe jedes Darts bleiben, wie sie waren. Die Kosten folgen den Arten im Bild (die Region am Ort),
+    // nie der Zahl der Arten der Welt. Der Mammut (seine Promotion) bleibt benannt.
+    // `region`, `k` GEWÄHLT gegen das Band der α-Vielfalt gemäßigter Wälder, 5–30 Baumarten je Hektar (Gentry 1988, PNAS 85: 156 —
+    // die Tropen bis 300, Sprosse #4): k 4 je Typ trägt im Mischbestand 19–21 Arten je Hektar einer Region, ≈ 35 an der Kante
+    // zweier Regionen (12 Hektar, scripts/diag-phyto-tree „Die Arten des Orts“); die Region die Kante des Arten-Wechsels.
+    const FOREST_ARTEN = Object.freeze({
+        region: 400,
+        k: 4,
+        // der Anteil der führenden Art des Flecks an seinen Stämmen (der Rest mischt der Vorrat der Region) — GEWÄHLT, UNGEPRÜFT:
+        // der Mischbestand trägt im Mittel eine Hauptbaumart über der Hälfte der Stämme (BWI 2012: 76 % der Waldfläche Deutschlands
+        // Mischbestände)
+        fuehrend: 0.6,
+        nadel: Object.freeze(["baum_kiefer", "baum_tanne"]),
+        laub: Object.freeze(["baum_eiche", "baum_birke", "baum_erle"]),
+        // die Ertragstafel und die Kronen-Zeile der Art aus der Saat: die benannte Art ihres Blatts, deren Höhe der Größe 1 ihrer
+        // am nächsten liegt (log) — Nadel auf den Nadel-Tafeln, Laub auf den Laub-Tafeln des Bestands (Solitäre ausgenommen)
+        tafelNadel: Object.freeze(["kiefer", "tanne", "fichte"]),
+        tafelLaub: Object.freeze(["eiche", "birke", "erle", "buche"]),
+        // DAS DACH DES STANDORTS: ein Glied des Vorrats erreicht das Dach der benannten Art seines Typs — seine Höhe der Größe 1 liegt
+        // binnen des Faktors `dach` um die Höhe ihrer Ertragstafel (die Bäume eines Bestands-Dachs teilen die Oberhöhe ihres Standorts;
+        // ohne das Band zog der Vorrat den Median des Merkmalsraums, 7,4 m gegen 13–27 m der Tafeln, und der Kleinbaum schloss die
+        // Lücken: Mess-Wiese H1, ein Baum im Blick binnen 15 m). GEWÄHLT, UNGEPRÜFT: die Oberhöhen der Hauptbaumarten an einem
+        // Standort liegen in den Ertragstafeln Mitteleuropas binnen ≈ Faktor 1,4 (Schober 1975, Bonität I, Alter 100)
+        dach: 1.4,
+        // die Versuche des Zugs: ein Nadelbaum am Dach der Tanne (26,9 m ± Faktor 1,4) trägt 1 von ≈ 740 Saaten (54 in 40 000), ein Zug
+        // ≈ 3,6 µs — 32 768 Versuche fehlen mit e^−44, die Erwartung ≈ 2,7 ms je Glied und Region (gemerkt)
+        versuche: 32768,
+    });
+    const _forestSaatMemo = new Map();
+    const _forestVorratMemo = new Map();
+    // DIE ART AUS DER SAAT n als Baum des Walds → { sp (Wirts-Name `baum_saat:<n>`), nadel, hoeheM, kurve, krone (m, Größe 1) } oder
+    // null (kein Baum des Walds: ein anderer Bauplan, die Palme). Die Krone: die Konifere ihr Anteil (kroneAnteil · H), das Laub
+    // die Zeile seiner Tafel-Art im Verhältnis zur Höhe (FOREST_PACK.crown ÷ hoeheM × H, UNGEPRÜFT: die Laub-Krone trägt kein
+    // Gesetz je Art, s. FOREST_PACK.crown birke)
+    function forestSaatArt(n) {
+        let A = _forestSaatMemo.get(n);
+        if (A !== undefined) return A;
+        const a = artAusSaat(n);
+        const ph = a.pre.ph;
+        A = null;
+        if (a.form === "baum" && !ph.monokotyl) {
+            const nadel = ph.kroneAnteil > 0;
+            const H = ph.hoeheM;
+            const K = FOREST_ERTRAG.kurven;
+            let kurve = null;
+            for (const t of nadel ? FOREST_ARTEN.tafelNadel : FOREST_ARTEN.tafelLaub)
+                if (!kurve || Math.abs(Math.log(K[t].hoeheM / H)) < Math.abs(Math.log(K[kurve].hoeheM / H))) kurve = t;
+            const krone = nadel
+                ? (ph.saeule > 0 ? ph.saeule : ph.kroneAnteil) * H
+                : (FOREST_PACK.crown[kurve] / K[kurve].hoeheM) * H;
+            A = Object.freeze({ sp: "baum_saat:" + n, nadel, hoeheM: H, kurve, krone });
+        }
+        if (_forestSaatMemo.size > 8192) _forestSaatMemo.clear();
+        _forestSaatMemo.set(n, A);
+        return A;
+    }
+    // DIE GRÖSSTE KRONE DES WALDS (m, Größe 1) — die Reichweite der Leser, die um einen Ort nach Kronen fragen: die Zeilen der Tafel und
+    // die Grenze des Gesetzes der Saat (die größte Höhe des Baums, ART_RAUM.form.baum, × der größte Anteil: die Konifere
+    // kroneAnteil[1], das Laub die steilste Zeile seiner Tafeln)
+    function forestKroneMax(F) {
+        let r = 0;
+        for (const v of Object.values(F.crown)) if (v > r) r = v;
+        const K = FOREST_ERTRAG.kurven;
+        let q = ART_RAUM.kroneAnteil[1];
+        for (const t of FOREST_ARTEN.tafelLaub) q = Math.max(q, FOREST_PACK.crown[t] / K[t].hoeheM);
+        return Math.max(r, q * ART_RAUM.form.baum[1]);
+    }
+    // DIE ART DER KAMM-KRONE (die Silhouette des fernen Walds): aus der Zeile einer Art (`rec` des Buchs) ihre Höhe der Größe 1, der
+    // Kronen-Ansatz als Anteil der Höhe — der Laubbaum im Bestand über BESTAND.krone (der Hub des Schafts, T2), sonst `crownBase` —
+    // und ob sie Nadeln trägt; null, wenn sie kein Baum mit Welt-Maß ist. `forestKammArtVon`: die Tafel des Wirts (`arten`, die
+    // Arten seines Buchs), die Art aus der Saat aus ihrem Gesetz — der ferne Wald zeichnet jede Art, die er pflanzt.
+    function forestKammArt(rec) {
+        const d = rec && artPhaenotyp(rec.s, rec);
+        if (!d || !(d.hoeheM > 0) || d.kind !== "tree") return null;
+        // der Ansatz ist der des Wuchses (growSkeleton `schaftHub`): der Laubbaum im Bestand UND die Konifere über ihrem
+        // Kronen-Anteil `kroneBestand` — bis Kopf 22 las die Konifere `crownBase` (die Kiefer 0,1 statt 0,6, die Saat 0,17–0,39
+        // statt 0,4–0,6): der ferne Kiefernwald trug Nadeln bis zum Boden, die nahe Kiefer stand auf zwei Dritteln kahlem Schaft
+        return {
+            h: d.hoeheM,
+            ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,
+            nadel: !!d.conifer,
+            // die Form des Mantels der Konifere (der Umriss r = T · u^form, u vom Wipfel: 1 der Kegel, 0,35 der Schirm der Kiefer —
+            // bis Kopf 22 zeichnete der ferne Wald jede Konifere als Kegel), 0 der Laubbaum
+            form: d.conifer ? konifereKronenForm(d) : 0,
+        };
+    }
+    // die Form des Kronen-Mantels einer Konifere (`ph` Phänotyp): ihre eigene (die Saat), sonst die Zeile ihrer Kronen-Art in
+    // FOREST_PACK.kronenForm — der EINE Leser für den Wuchs (treeParams) und die Kamm-Krone
+    function konifereKronenForm(ph) {
+        return ph.kronenForm > 0 ? ph.kronenForm : FOREST_PACK.kronenForm[ph.krone];
+    }
+    function forestKammArtVon(arten, sp) {
+        if (arten[sp]) return arten[sp];
+        const n = saatVon(sp);
+        // die Tafel des Auftrags trägt die gelesene Art weiter (ein Phänotyp je Art und Auftrag, nie je Stamm)
+        return n >= 0 ? (arten[sp] = forestKammArt(artAusSaat(n).pre)) : null;
+    }
+    // der Hash des Stamms an (x, z) in [0, 1) — dezimeter-genau, aus der Saat der Welt
+    function forestMischung(x, z, seedInt) {
+        let h =
+            Math.imul(Math.floor(x * 10), 374761393) ^
+            Math.imul(Math.floor(z * 10), 668265263) ^
+            Math.imul(seedInt | 0, 1274126177);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function forestArtDesOrts(sp, x, z, seedInt) {
+        const FA = FOREST_ARTEN;
+        const nadel = FA.nadel.indexOf(sp) >= 0;
+        if (!nadel && FA.laub.indexOf(sp) < 0) return sp;
+        // der Mischbestand: der Fleck trägt seine führende Art (w), jeder Stamm gehört ihr mit `fuehrend`, sonst einem Glied des
+        // Vorrats nach dem Hash seines Orts (kein rng — die Würfe des Darts bleiben)
+        const u = forestMischung(x, z, seedInt);
+        const q = u < FA.fuehrend ? forestFleck(x, z, seedInt).w : (u - FA.fuehrend) / (1 - FA.fuehrend);
+        const j = Math.min(FA.k - 1, Math.floor(q * FA.k));
+        if (j === 0) return sp;
+        const rx = Math.floor(x / FA.region);
+        const rz = Math.floor(z / FA.region);
+        // der Vorrat je TYP (die benannte Art der Nische): die Saat-Arten des Ufers (Erle) sind nie die des trockenen Laubs
+        const typ = 1 + (nadel ? FA.nadel.indexOf(sp) : FA.nadel.length + FA.laub.indexOf(sp));
+        const key = (seedInt | 0) + "," + rx + "," + rz + "," + typ + "," + j;
+        let name = _forestVorratMemo.get(key);
+        if (name !== undefined) return name;
+        const h = mulberry32(
+            (Math.imul(rx, 73856093) ^
+                Math.imul(rz, 19349663) ^
+                Math.imul(seedInt | 0, 83492791) ^
+                Math.imul(typ, 2654435761) ^
+                Math.imul(j, 40503)) >>>
+                0
+        );
+        const K = FOREST_ERTRAG.kurven;
+        const dach = K[sp.slice(5)].hoeheM; // die Oberhöhe der benannten Art des Typs („baum_tanne“ → tanne)
+        // DAS SYNDROM DES TYPS (Kopf 22, der Waldrand Kiefer): die Nadel-Saat des Typs trägt den Mantel ihrer benannten Art — die
+        // Form (ART_RAUM.kronenForm, aus g[5]) liegt in der Hälfte des Bands, in der die Zeile der Art liegt (die Kiefer 0,35: der
+        // Schirm der Lichtbaumart, ART_RAUM.kroneBestandLicht; die Tanne 1: der Kegel des Schattens). Bis hier zog der Kiefern-Typ
+        // jede Nadel der Saat: Kegel-Fichten und Säulen standen am Kiefern-Rand (Referenz Waldrand Merfeld: Stamm an Stamm, Schirm über
+        // Schaft). Die Säule (ART_RAUM.saeule, die Spindel der Zypresse) trägt keinen der zwei Mäntel: sie steht in keinem Nadel-Typ
+        const RF = ART_RAUM.kronenForm;
+        const formTyp = nadel ? (FOREST_PACK.kronenForm[sp.slice(5)] - RF[0]) / (RF[1] - RF[0]) : null;
+        for (let t = 0; t < FA.versuche && name === undefined; t++) {
+            // die Merkmale prüfen Typ, Dach und Syndrom (der Phänotyp nur am Treffer)
+            const M = artMerkmale(Math.floor(h() * 2147483647));
+            if (
+                M.waldBaum &&
+                M.nadel === nadel &&
+                Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach) &&
+                (formTyp === null || (M.g[0] >= ART_RAUM.saeule && Math.abs(1 - M.g[5] - formTyp) <= 0.5))
+            )
+                name = forestSaatArt(M.n).sp;
+        }
+        if (name === undefined)
+            throw new Error(
+                `phyto-core forestArtDesOrts: kein Baum des Typs ${nadel ? "Nadel" : "Laub"} am Dach ${dach} m in ${FA.versuche} Saaten`
+            );
+        if (_forestVorratMemo.size > 8192) _forestVorratMemo.clear();
+        _forestVorratMemo.set(key, name);
+        return name;
+    }
+    // DIE KRONE EINER ART (m, Größe 1) für das Pflanz-Gesetz: die Zeile der Kronen-Tafel des Wirts (`F.crown`, FOREST_PACK.crown
+    // unter den Wirts-Namen), die Art aus der Saat ihr Gesetz (`forestSaatArt`); eine Auto-Art des Buchs ohne Zeile 4 m
+    // (`sonst`; der Wirt fragt ohne `sonst`: undefined für alles, was kein Baum des Walds ist)
+    function forestKrone(F, sp, sonst) {
+        const r = F.crown[sp];
+        if (r > 0) return r;
+        const n = saatVon(sp);
+        if (n >= 0) {
+            const A = forestSaatArt(n);
+            if (!A) throw new Error(`phyto-core forestKrone: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
+            return A.krone;
+        }
+        return sonst;
     }
     // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
     // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
@@ -3605,13 +4168,19 @@
         // Darts (`forestTreeSize`, ihr Boden und ihre Klemme) und jede Schicht des Bestands (`forestSchicht`) stehen darin.
         groesse: [0.55, 1.95],
         // DER BESTAND AUS DEM STANDORT (vegetation.K3 Nacharbeit, w16-wald-innen): der Stand `st` ∈ [−1, 1] ist das EINE Feld
-        // „Wald ↔ Lichtung" des Wirts (`_placementStandAt(…, "forest")`, λ ~170 m, Saat `:forest` — dasselbe, das Streu,
+        // „Wald ↔ Lichtung" des Wirts (`_placementStandAt(…, "forest")` = `forestStand`, Landschaft λ ~670 m + Rand λ ~170 m, Saat `:forest` — dasselbe, das Streu,
         // Strauch-Teppich und Boden lesen; der Faden zieht es aus derselben Saat). LICHTUNG: unter `lichtung[0]` wird kein Baum
         // geboren, bis `lichtung[1]` wächst die Geburt an (Wiesen und Blößen als Klasse des Gesetzes, nie ein Loch des Zufalls).
         // SCHLUSS: der Mindestabstand zweier Kronen (Dach und Schichten) ist pack × (Ti + Tj) × min(ci, cj), c = 1 bis
-        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander, die Stammzahl folgt dem
-        // Standort wie in der Ertragstafel (BWI 4). Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei
-        // jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
+        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander. DER MANTEL (Kopf 22, der
+        // Waldrand Kiefer): der Saum der Lichtung bleibt offen (die Geburt unter 0,9: Einzelbäume, frei gewachsen), wo der Wald
+        // voll geboren wird, schließt er binnen `schluss` — der Rand eines Bestands ist sein geschlossener Mantel, Stamm an Stamm
+        // (Merfeld, dichte.1 anker 022; die Breite GEWÄHLT: an der Mess-Wiese rund 10 m). Bis Kopf 22 schloss der Bestand im Band
+        // 0,15–0,6 (an der Mess-Wiese 23 m hinter der vollen Geburt): der Rand war doppelt gedünnt, Himmel zwischen den Kronen.
+        // Gemessen am Wirt des Gesetzes (Mess-Wiese, 200 m um die Kamera): Rand-Zone Stand −0,1–0,35 Nachbar-Abstand Median
+        // 5,4 → 3,5 m, p90 9,0 → 5,9 m; 661 → 829 Stämme, das Innere (Stand ≥ 0,6) gleich; der Ring der Wiese 0,044 → 0,096
+        // (≤ 0,12). Das Band der Lichtung selbst (−0,1–0,15) schloss auch den Saum: Ring 0,151, die Wiese fiel (gate:profiband H1).
+        // Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
         // < −0,1 · −0,1–0,15 · 0,15–0,4 · ≥ 0,4): 1 · 61 · 131 · 349 Stämme/ha; Mess-Wiese Kronen-Deckung 0,108 → 0,116 (≤ 0,12).
         // Das Urteil blieb Matérn II (der Tote nahm dem Nachbarn den Stand): flach, Stand 0,5, Dach 107 + Schicht 58 Stämme/ha,
         // Deckung 0,43. Mit der Selbst-Ausdünnung (`forestSteht`, w28-laub-kante; flach, Stand 0,5 / 0,8): Dach 261 / 296 + Schicht
@@ -3631,19 +4200,63 @@
         // Direktzahlungsverordnung DZV Art. 43, ab der Ackerbau mit dem Gespann endet; GEWÄHLT innerhalb 0,27–0,36), 0,58 die
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
+            feld: { freq: 0.0015, gain: 3, phase: [128.1, 45.7], rand: { freq: 0.006, amp: 0.5 } },
             lichtung: [-0.1, 0.15],
-            schluss: [0.15, 0.6],
+            schluss: [0.1, 0.3],
+            kern: 0.6,
+            kernWeite: 50,
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
             rodung: [0.36, 0.58],
         },
     };
+    // DAS FELD DES BESTANDS (`forestStand`, Kopf 23, der Bestand hinter dem Saum): der Stand `st` ∈ [−1, 1] aus ZWEI Oktaven
+    // desselben Rauschens (Saat `:forest`) — die LANDSCHAFT (`feld.freq`, λ ~670 m, × `gain`) trägt den Waldkörper, der RAND
+    // (`rand.freq` 0,006, λ ~170 m, das Feld bis Kopf 22) zeichnet die Buchten, Haine und Lichtungen in seine Grenze. Ein
+    // Altbestand ist tief: Merfeld steht ≥ 100 m hinter dem Saum geschlossen (Koordinator 23:55, „TIEF, nicht eng"); der
+    // Wald ist ein Körper über der Perkolations-Schwelle, keine Inselflur. Bis Kopf 22 trug EINE Oktave λ 170 m den Stand —
+    // auf 16 km² um die Mess-Wiese lag 0,000 der Waldfläche ≥ 100 m hinter einem Rand (max 90 m): Haine von ~80 m, dahinter
+    // offenes Land, Himmel zwischen den Stämmen. Mit dem Feld 0,328 (max 327 m), der Wald-Anteil 0,40 → 0,48. `gain` 3 hält
+    // den Gradienten am Rand (Median 0,0191 → 0,0165 je m): der Mantel (`schluss`, Kopf 22) bleibt ~24 m breit statt 65 m
+    // (gain 1). `phase` GEWÄHLT: unter 40 Phasen, die die Mess-Wiese (−280,4 / −1045,6) offen lassen und ihren Wald ≥ 300 m tief
+    // stellen, halten 12 das Wiesen-Gesetz (gate:profiband H1); von ihnen die, deren Ankunft am Waldrand steht wie bis Kopf 22
+    // (Genesis 0 / 0: 120 Bäume in 50 m, der nächste 15 m, Stand −0,23 — main 178 bei 0,0; die Phase 91,5 / 54,9 stellte sie
+    // 55 m ins Offene, gate:kamera-laub fand an Ankunft und Lichtung keinen Stamm) und deren Acker und Flussufer frei bleiben:
+    // Stamm-Abstand im Kranz 3,38 m, Krone im Ring 0 — der Rand 30 m vor dem Auge, dahinter 336 m Wald nach WSW (bild:wiese). `n` ist das Rauschen (noise2D), Wirt und Faden reichen es.
+    function forestStand(n, x, z) {
+        const F = FOREST_PACK.bestand.feld;
+        const v =
+            F.gain * n.noise2D(x * F.freq + F.phase[0], z * F.freq + F.phase[1]) +
+            F.rand.amp * n.noise2D(x * F.rand.freq, z * F.rand.freq);
+        return v < -1 ? -1 : v > 1 ? 1 : v;
+    }
     function forestLichtung(st) {
         const B = FOREST_PACK.bestand;
         let t = (st - B.lichtung[0]) / (B.lichtung[1] - B.lichtung[0]);
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return t * t * (3 - 2 * t);
+    }
+    // DER KERN DES BESTANDS (`forestKern`, Kopf 23, der Waldrand Kiefer): der Riese (die Mammut-Nische, `forestMammutRoll`) steht im
+    // Kern, nie im Mantel — wo der Stand `kern` erreicht. Der Mantel eines Bestands ist geschlossen und gleich hoch (Merfeld: Schirm
+    // an Schirm, kein Überhälter über dem Dach); ein Riese von 34–50 m über einem Dach von 23–27 m (Kiefer, Tanne) steht nur, wo der
+    // Bestand ihn rundum birgt. `kern` GEWÄHLT = das Innere des Bestands (Stand ≥ 0,6, das Band der Messung oben): an der Mess-Wiese
+    // (der Stand steigt 0,0123 je m) 49 m hinter der Geburt — die Höhe eines Riesen. Bis Kopf 23 las die Nische nur die Dichte des
+    // Flecks (`sd`, das fbm-Feld der Geburt), nie den Stand: 77 von 101 Mammuten auf 4 km² um die Mess-Wiese standen im Mantel
+    // (Stand 0,1–0,6), der Mammut 48 m im Blick der Wiese 32 m hinter der Geburt — die Stange über dem Dach des Rands.
+    // DIE WEITE DES KERNS (`kernWeite`, Kopf 23, das Feld des Bestands `forestStand`): der Kern birgt den Riesen RUNDUM — auf dem
+    // Kreis seiner Höhe (50 m, der Mammut der Größe 1,25) steht an acht Punkten Bestand im Kern. Das Feld der Landschaft sättigt
+    // 25–45 m hinter dem Rand (Stand 1): der Stand am Fuß allein hob zwei Mammute (48 und 29 m) 65 m vor die Mess-Wiese, 35 m
+    // hinter den Rand. `stand` ist das Feld des Orts (Wirt und Faden reichen es); ohne Feld urteilt der Stand am Fuß.
+    function forestKern(st, x, z, stand) {
+        const B = FOREST_PACK.bestand;
+        if (!(st >= B.kern)) return false;
+        if (typeof stand !== "function") return true;
+        for (let k = 0; k < 8; k++) {
+            const a = (k * Math.PI) / 4;
+            if (!(stand(x + B.kernWeite * Math.cos(a), z + B.kernWeite * Math.sin(a)) >= B.kern)) return false;
+        }
+        return true;
     }
     function forestSchluss(st) {
         const B = FOREST_PACK.bestand;
@@ -4180,8 +4793,8 @@
         const nF = nAz * fein;
         const kand = [];
         const umriss = new Float64Array(nF * nA).fill(-Infinity);
-        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: der Kegel),
-        // als Winkel über dem Auge e
+        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: ihr Mantel
+        // r = T · u^form — der Kegel bei 1, der Schirm darunter), als Winkel über dem Auge e
         const fach = (k, e, f) => {
             const { t, d } = k;
             let a = Math.atan2(t.x - o.ax, t.z - o.az) - azVon;
@@ -4194,7 +4807,9 @@
             for (let j = Math.floor(mitte - halb); j <= Math.floor(mitte + halb); j++) {
                 if (j < 0 || j >= nF) continue;
                 const v = Math.min(1, Math.abs((j + 0.5 - mitte) * b * d) / t.T);
-                const top = k.p.nadel ? y0 + kh * (1 - v) : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
+                const top = k.p.nadel
+                    ? y0 + kh * (1 - Math.pow(v, 1 / k.p.form))
+                    : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
                 f(j * nA + e, (top - o.grundY - augen[e]) / d);
             }
         };
@@ -4249,11 +4864,12 @@
                 arten.push(t.sp);
                 artIdx.set(t.sp, ai);
             }
-            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? 1 : 0, ai);
+            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? p.form : 0, ai);
         }
         return { baeume: new Float64Array(aus), arten, zellen: zellen.size, rufe, kandidaten: kand.length };
     }
-    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`)
+    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`): x, z, Boden, Höhe, Kronen-Radius, Ansatz, die Form des
+    // Nadel-Mantels (0 = Laub), die Art
     const KAMM_FELDER = 8;
 
     // SCATTER_STRATUM — ecology axes only (floor / scaleBase / scaleVar / slopeMax).
@@ -4355,15 +4971,19 @@
             }
             // Nur die Weide-Nische (baum_erle) steht im nassen Saum; der Rest würde versaufen.
             if (sp !== "baum_erle" && above <= 1.2) continue;
+            // der Typ der Nische (die Erle der Saum, das Gate des Mammuts) — die Art trägt der Fleck aus dem Vorrat der Region
+            const typ = sp;
+            sp = forestArtDesOrts(typ, x, z, seedInt);
             // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
             // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
             let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
-            let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
-            // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
-            if (sp !== "baum_erle") {
+            let T = forestKrone(F, sp, 4.0) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
+            // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen — der Kern ist der des Bestands
+            // (`forestKern`, Kopf 23): der Wurf bleibt im Strom, im Mantel bleibt die Art des Orts.
+            if (typ !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
-                if (m.promote) {
+                if (m.promote && forestKern(st, x, z, ctx.stand)) {
                     sp = "baum_mammut";
                     s = m.s;
                     T = F.crown.baum_mammut * s;
@@ -4445,18 +5065,26 @@
         const f1o = c01(f1 * 2.0 - 1.0);
         let keep;
         if (lod >= 2) {
-            // Impostor-EINblendung (phytogenesis _impMat: fin = clamp((vCD−(uD1−uFade))/uFade,0,1);
-            // discard wenn max(min(fin·2,1), vOcc) < _dh — vOcc (Vorbake-Okklusion) hier 0):
-            keep = Math.min(f1 * 2.0, 1.0) >= ditherVal;
+            // DIE KARTE IM BAND DECKT (landmarken-9 Kopf 23, die Geister-Kronen): sie steht VOLL, sobald der Baum ins Band tritt
+            // (fin > 0; phytogenesis _impMat: fin = clamp((vCD−(uD1−uFade))/uFade,0,1), discard wenn max(fin > 0, vOcc) < _dh —
+            // vOcc hier 0), und die L1 löst sich über ihr auf (f1o). Bis hier blendete sie in der unteren Hälfte des Bands nach
+            // dem Abstand des Auges ein (min(2·fin, 1)): ein Baum, der im Band RUHT, stand für immer halb Karte — wo ihr Umriss
+            // über die L1 reicht, sah man durch ihn den Himmel, unter TRAA eine verschmierte Geister-Fläche (GPU-Probe 0cac9ed8,
+            // GTX 1050, bild:waldrand@0.5: 15 der 23 nahen Bäume im Band, 20–36 m; mit der Blende aus, 681d09c4, decken sie).
+            // Dasselbe Gesetz wie der Eintritt am Laub-Rand (`aEin`, w22-wald-geburt-heil): eine Blende am Ort des Auges steht
+            // bei ruhendem Auge für immer halb.
+            keep = (f1 > 0 ? 1 : 0) >= ditherVal;
         } else if (lod <= 0) {
             // Stufe L0 (GLSL vLod<1.5): Laub discard wenn clamp(2f0−1)≥dh (weicht erst in der
             // OBEREN Bandhälfte — FIX v37) · Rinde discard wenn f0≥dh (volle Rampe = Partition).
             keep = isFoliage ? c01(f0 * 2.0 - 1.0) < ditherVal : f0 < ditherVal;
         } else {
-            // Stufe L1 (GLSL else): Laub-EINblendung via min(2f0,1) (discard wenn <dh, bei Band-
-            // mitte VOLL da) · Rinde exakt komplementär (discard wenn f0<dh → keepL0 XOR keepL1);
-            // Fern-Ausblendung beider via f1o (discard wenn f1o≥dh).
-            const fadeIn = isFoliage ? Math.min(f0 * 2.0, 1.0) >= ditherVal : f0 >= ditherVal;
+            // Stufe L1 (GLSL else): das Laub der L1 DECKT VOLL, sobald der Baum ins Band tritt (f0 > 0; landmarken-9 Kopf 24 —
+            // dasselbe Gesetz wie die Karte im Band: die fernere Stufe steht voll, die nähere löst sich über ihr auf; bis hier
+            // blendete es in der unteren Bandhälfte nach dem Abstand des Auges ein, min(2f0, 1) — ein ruhender Baum im Band
+            // stand für immer halb, die großen nahen Kronen über dem Waldrand als Geister-Flächen, GPU-Probe 0c15e23b) ·
+            // Rinde exakt komplementär (discard wenn f0<dh → keepL0 XOR keepL1); Fern-Ausblendung beider via f1o.
+            const fadeIn = isFoliage ? (f0 > 0 ? 1 : 0) >= ditherVal : f0 >= ditherVal;
             keep = fadeIn && f1o < ditherVal;
         }
         return { keep: keep, f0: f0, f1: f1, f1o: f1o };
@@ -8622,6 +9250,7 @@
         buildTubeGesetz: buildTubeGesetz,
         STUFEN_BILD_PX: STUFEN_BILD_PX, // die Bild-Höhe eines Baums an der Nahkante seiner Stufe (S3; foundry-core: das Gerüst der L1 ohne Krone)
         impostorFrame: impostorFrame,
+        karteBezug: karteBezug, // landmarken-9 Kopf 24 — die Bezugshöhe der Karten-Metrik
         karteRingHalbe: karteRingHalbe, // lod.K3 — die halbe Bild-Höhe eines Hebungs-Rings über einer Algebra
         karteTiefe: karteTiefe, // w4-laub-karte — die Tiefe je Texel der Karte (vor/hinter der Mitte des Rahmens) über einer Algebra
         karteTiefeVersatz: karteTiefeVersatz, // ihr Rückweg: der Versatz in Metern der Vorlage
@@ -8634,6 +9263,7 @@
         forestSeitenlicht: forestSeitenlicht,
         BESTAND: BESTAND, // T2: der Laubbaum im Bestand (Seitenast-Länge und Kronen-Hub)
         bestandArt: bestandArt, // steht die Art im Bestand (Laubbaum ohne `solitaer`)?
+        artImmergruen: artImmergruen, // steht die Art im Jahr (Nadel, Monokotyle)?
         STAMM_KRONE: STAMM_KRONE, // w28-stamm-krone: der Stamm des Laubbaums aus dem Schirm seiner Krone
         stammAusKrone: stammAusKrone,
         solitaerGestalt: solitaerGestalt,
@@ -8644,6 +9274,14 @@
         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
         forestNicheWeights: forestNicheWeights,
         forestNische: forestNische,
+        forestFleck: forestFleck,
+        FOREST_ARTEN: FOREST_ARTEN,
+        forestSaatArt: forestSaatArt,
+        forestArtDesOrts: forestArtDesOrts,
+        forestKrone: forestKrone,
+        forestKroneMax: forestKroneMax,
+        forestKammArt: forestKammArt,
+        forestKammArtVon: forestKammArtVon,
         FOREST_STUFE: FOREST_STUFE, // biome-hoehenstufen — das Band der Höhenstufen (DAV, Randalpen)
         forestStufe: forestStufe, // die Faktoren Laub · Tanne · Kiefer an der Höhenstufe u
         forestTreeSize: forestTreeSize,
@@ -8670,6 +9308,8 @@
         FOREST_URTEIL_REIHE: FOREST_URTEIL_REIHE, // w4-b-pflanzen — die Reihe des Urteils: die eigene Zelle, Ring 1, Ring 2
         forestSteht: forestSteht, // w4-b-pflanzen — DAS EINE Urteil der Kronen-Schüchternheit (Wald-Faden und Wirt)
         forestStehende: forestStehende, // w4-b-pflanzen — der Bestand einer Zelle: ihre geborenen Darts, die stehen
+        forestStand: forestStand, // Kopf 23 — das Feld des Bestands (Landschaft + Rand), Wirt `_placementStandAt` und Faden `waldStand`
+        forestKern: forestKern, // Kopf 23 — der Kern des Bestands aus dem Stand: der Riese steht nur dort
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)
         forestWaldgrenze: forestWaldgrenze, // w16-wald-innen-pm — die Geburt im Schnee des Sommers (gelaende-core `schnee`)
@@ -8681,6 +9321,7 @@
         KAMM_FELDER: KAMM_FELDER,
         planForestCell: planForestCell,
         growSkeleton: growSkeleton,
+        schaftHub: schaftHub, // landmarken-9 15 — der Hub des Schafts (K20): auch der Schaft ohne Wuchs (Palme, Säule) misst sich hier
         genomStrom: genomStrom, // w4-b-pflanzen — der Sub-Strom eines Genoms (xorshift32 über dem FNV-Zustand seines Namens)
         WUCHS_ZAHLEN: WUCHS_ZAHLEN, // w4-b-pflanzen — das Maß des gepackten Wuchses (Kopf · Segment · Blatt · Lauf)
         wuchsPacken: wuchsPacken, // w4-b-pflanzen — das Skelett als EIN Float64Array (der Transfer des Wald-Fadens)
@@ -8703,6 +9344,10 @@
         treePhenotype: treePhenotype,
         artPhaenotyp: artPhaenotyp, // K24 — der Phänotyp einer Art: Gesetz ⊕ Phänotyp-Zeile (Wirt, Linsen, treeParams)
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
+        ART_RAUM: ART_RAUM, // arten#2 — der Merkmalsraum der Arten (Díaz 2016/2022: zwei Achsen, die Baupläne)
+        saatVon: saatVon, // Kopf 16 — die Saat einer ID (die Zeile des Buchs „saat:<n>“, der Wirts-Name „baum_saat:<n>“)
+        artMerkmale: artMerkmale, // die erste Stufe der Art aus der Saat (Form, Merkmale) — der Wald prüft Typ und Dach an ihr
+        artAusSaat: artAusSaat, // arten#2 — DIE Art aus der Saat: Bauplan, Merkmale, die Studio-Art (foundry-core „saat:<n>“)
         stufenRezept: stufenRezept, // K24 — das Rezept einer Bau-Stufe (foundry-core emitTree delegiert)
         hexOffsetHSL: hexOffsetHSL, // K24 — der Farb-Wurf im HSL-Raum (r128-Arithmetik, renderer-frei)
         bakeLeafAtlasCanvas: bakeLeafAtlasCanvas,
@@ -8712,6 +9357,7 @@
         buildFoliageQuads: buildFoliageQuads,
         kronenNormalen: kronenNormalen, // K68: die Normale der Krone (Ellipsoid × Karte) — foundry-core vor dem Laub-Merge
         kronenPartien: kronenPartien, // T2: die Ast-Partie je Lauf — die Laubkrone lichtet je Partie
+        kronenPartienTraeger: kronenPartienTraeger, // Kopf 16: wer Partien trägt — Bauer und Linse aus EINER Hand
         KRONEN_NORMALE: KRONEN_NORMALE,
         mulberry32: mulberry32, // der Vorlagen-RNG (der Strom des Wuchses; gate:pflanzen-nah wächst dasselbe Skelett)
         kronenLagen: kronenLagen, // S3: die Lagen einer Krone — der Bau-Regler der Karten-Wahl (foundry-core __lagenWahl)

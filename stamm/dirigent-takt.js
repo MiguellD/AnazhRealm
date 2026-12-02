@@ -2296,6 +2296,7 @@ class AnazhRealm_dirigent_takt {
         setze(D.hysteresis);
         setze(D.fade);
         setze(D.fade0);
+        setze(D.lodRefKarte);
         setze(st.waterLevel);
         setze(st.foundryCrossfade === true);
         setze(!!(st.atmosphere && st.atmosphere.treeLOD === false));
@@ -2542,6 +2543,7 @@ class AnazhRealm_dirigent_takt {
             if (_lu.uLodMaskOn) _lu.uLodMaskOn.value = this.state.lodMaskOn === false ? 0 : 1;
             if (_lu.uLodAuge && this.state.camera) _lu.uLodAuge.value.copy(this._lodAuge());
             if (_lu.uLodPerf) _lu.uLodPerf.value = this._ankunftsFerne();
+            if (_lu.uLodRefK) _lu.uLodRefK.value = this._lodRefKarte(); // die Karten-Metrik (landmarken-9 Kopf 24)
             if (_lu.uLodTakt) _lu.uLodTakt.value = this.state.weltTakt; // die Welt-Uhr des Eintritts (`aEin`)
             // W5.4 (Schritt 3) — die Band-Zahlen spiegeln LIVE die EINE Quelle LOD_DISTANCES
             // (der Studio-Ingest mutiert sie → die Foundry-Maske folgt ohne Material-Rebuild).

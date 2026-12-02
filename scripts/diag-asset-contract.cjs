@@ -11,6 +11,7 @@
 //   npm run gate:asset-contract
 const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile, winterAufSommer, goldenAufloesen, goldenLesen } = require("./lib/asset-worker-harness.cjs"); // prettier-ignore
 const { probeWand } = require("./lib/plattform-probe.cjs");
+const { FORMEN, SAMEN: ARTEN_SAMEN, BAND: ARTEN_BAND, artenMessen, artenAuswerten, artenUrteil, artenMass, massUrteil } = require("./lib/arten-linse.cjs"); // prettier-ignore
 const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs } = require("./lib/welt-boot.cjs");
 const {
     dek,
@@ -664,7 +665,12 @@ hauptLauf(async () => {
         const kernVonArt = {};
         const zks = (bookReply.renderConfig && bookReply.renderConfig.lod && bookReply.renderConfig.lod.zusatzKindStages) || {};
         for (const core in zks) for (const k in zks[core]) if (!(k in kernVonArt)) kernVonArt[k] = core;
-        const artVon = (preset) => buch[preset] && buch[preset].kind;
+        // die Art einer Id wie der EINE Leser des Kerns (foundry-core `__artVon`): das Buch, sonst die Art aus der Saat „saat:<n>“
+        const artVon = (preset) => {
+            if (buch[preset]) return buch[preset].kind;
+            const m = /^saat:(\d+)$/.exec(String(preset));
+            return m ? PC.artAusSaat(Number(m[1])).pre.kind : undefined;
+        };
         const gemessen = new Set(),
             gemessenFall = new Set();
         const fernMess = [];
@@ -676,7 +682,7 @@ hauptLauf(async () => {
             const k = kroneAus(a.meshes);
             let laub = 0;
             for (const m of a.meshes) for (const t of m.attrs?.aType ? dek(m.attrs.aType.b64, Float32Array) : []) laub += t === T.laub || t === T.bluete;
-            jahrMess.push({ fall, nadel: PC.artPhaenotyp(buch[c.presetId].s, buch[c.presetId]).conifer, laub, blatt: k.length });
+            jahrMess.push({ fall, nadel: PC.artImmergruen(PC.artPhaenotyp(buch[c.presetId].s, buch[c.presetId])), laub, blatt: k.length });
             if (c.lod) return;
             const sw = schwebe(a.meshes);
             schwebeMess.push({ fall, karten: sw.karten, schwebend: sw.schwebend });
@@ -831,7 +837,27 @@ hauptLauf(async () => {
         // W8 — die Rezepte der ZWEIT-Kerne baut die Wand über JEDEN Samen, den die Welt von ihnen zieht (Gestalt 1..V,
         // V = lod.budget.gestalten[rezept] aus IHREM Gesetzbuch, `_foundryVariantFor`), und jede deklarierte Stufe —
         // gezählt in der Seite (ohne Puffer-Transport). Fehlt die Gestalten-Zahl, ist das ein Bruch (nie still).
+        // Eine Art mit Budget-Zeile, die kein Rezept des Buchs trägt (Kletterer, Sukkulente, Moos — die Welt zieht sie NUR aus der
+        // Saat, phyto-core `artAusSaat`), misst die Wand so, wie ihre Zeile steht (foundry-core lod.budget: das Maximum über die Arten
+        // des Kosten-Bands × Samen 7/12345, arten-linse `BAND.kostenSaaten`): JEDE Saat dieses Bands und dieser Art, beide Samen, jede gelieferte Gitter-Stufe — dieselbe
+        // Brücke, derselbe `miss`. Die erste Saat der Art trägt sie als Rezept durch die Gestalten- und Welt-Wände.
         const alle = Object.keys(buch).filter((p) => budget && budget[artVon(p)] && Array.isArray(stufen[artVon(p)]));
+        const ausBuch = new Set(alle.map(artVon));
+        const ausSaat = new Map();
+        for (let n = 0; n < ARTEN_BAND.kostenSaaten; n++) {
+            const kind = artVon("saat:" + n);
+            if (budget && budget[kind] && Array.isArray(stufen[kind]) && !ausBuch.has(kind)) (ausSaat.get(kind) || ausSaat.set(kind, []).get(kind)).push(n);
+        }
+        for (const [kind, ns] of ausSaat) {
+            alle.push("saat:" + ns[0]);
+            for (const n of ns)
+                for (const seed of ARTEN_SAMEN)
+                    for (const lod of stufen[kind]) {
+                        if (budget[kind][lod]?.karte) continue;
+                        const c = { presetId: "saat:" + n, seed, lod, season: "summer" };
+                        miss(c, await build(c), `saat:${n}-s${seed}-L${lod}-summer`);
+                    }
+        }
         const welt = [];
         for (const preset of alle) {
             const kind = artVon(preset);
@@ -968,6 +994,47 @@ hauptLauf(async () => {
         const jS = jahrUrteil([{ nadel: 1, laub: 1 }, { blatt: 1 }]).length === 2;
         console.log(`Jahres-Wand (J): ${jahrMess.length} Gestalten · Selbsttest ${jS ? "✅" : "❌"}`);
         if (!jS) fails.push("Selbsttest der Jahres-Wand feuert nicht");
+        // (A) DIE ARTEN AUS DER SAAT (landmarken-9, leben.pflanzen.arten#2; der EINE Leser scripts/lib/arten-linse.cjs trägt auch die
+        // Station k2-leben S2): 100 Saaten ziehen je eine Art aus dem EINEN Merkmalsraum (phyto-core `artAusSaat`), die echte Brücke
+        // baut je Art zwei Individuen im Faden (`kanalImVm`, „saat:<n>“) — Wuchsformen, Silhouetten-Paare und der Wuchsform-Blindtest
+        // gegen das Band. Selbsttest: 100 Arten mit derselben Silhouette (die Tafel ohne Merkmalsraum) und eine leer gebaute Art
+        // MÜSSEN rot werden.
+        const aT0 = Date.now();
+        const AM = artenMessen({ saaten: ARTEN_BAND.saaten });
+        fails.push(...artenUrteil(AM).map((x) => "Arten: " + x));
+        const eine = new Float32Array(256).fill(0.5);
+        const gleich = artenUrteil(artenAuswerten(Array.from({ length: ARTEN_BAND.saaten }, (_, i) => ({ saat: i, form: FORMEN[i % FORMEN.length], silhouetten: [eine, eine] }))));
+        const leer = artenUrteil(artenAuswerten([{ saat: 0, form: "baum", silhouetten: [null, eine] }, { saat: 1, form: "moos", silhouetten: [eine, eine] }]));
+        const aOk0 = gleich.some((x) => /von \d+ Silhouetten-Paaren unterscheidbar = 0\.0 %/.test(x)) && leer.some((x) => /1 von 2 Saaten bauen leer \(0\)/.test(x));
+        console.log(
+            `Arten-Wand (A): ${AM.saaten} Saaten, ${AM.gebaut} gebaut, ${AM.formen} Wuchsformen ${JSON.stringify(AM.jeForm)} · ` +
+                `${AM.unterscheidbar} von ${AM.paare} Silhouetten-Paaren unterscheidbar = ${AM.silhouettenProzent.toFixed(1)} % · ` +
+                `Blindtest ${AM.blindProzent.toFixed(1)} % (${((Date.now() - aT0) / 1000).toFixed(0)} s) · Selbsttest ${aOk0 ? "✅" : "❌"}`
+        );
+        if (!aOk0) fails.push("Selbsttest der Arten-Wand feuert nicht: " + JSON.stringify({ gleich, leer }));
+        // (A·M) DAS MASS JEDER GEWACHSENEN ART IM WIRT (landmarken-9 15; heil-18: „KERN-PFLICHT verletzt: phyto:__mass (zypresse)“, 995
+        // Fehler der Welt): jede Art tree|shrub des Buchs und des Saat-Bands baut an jeder Stufe ihrer Art, und der ECHTE Leser des Wirts
+        // `_foundryGruppenHoehe` (die geladene Klasse) liest ihren Beipack `__mass` und `__krone` — jeder Wurf seiner Wand ist ROT beim
+        // Namen. Selbsttest an den echten Kernen mit gepflanztem Täter: der Stand von Kopf 14 (die Schaft-Formen ohne `P._schaftHub`)
+        // MUSS an der Zypresse rot werden, die Brücke ohne `__krone` an der Tanne.
+        const mT0 = Date.now();
+        const MM = artenMass({ saaten: ARTEN_BAND.saaten });
+        fails.push(...massUrteil(MM));
+        const mutante = (datei, rx, ids) => {
+            const text = ausDatei(path.join(__dirname, "..", datei)),
+                ohne = text.split("\n").map((z) => (rx.test(z) ? ";" : z)).join("\n"); // die Zeile des Täters fällt, ihr Platz bleibt eine leere Anweisung
+            return ohne === text ? ["Mutante nicht gepflanzt: " + datei] : massUrteil(artenMass({ kanal: kanalImVm({ [datei]: ohne }), nurIds: ids }));
+        };
+        const mOhneMass = mutante("foundry-core.js", /P\._schaftHub = __schaftSkelett\(st\)\.schaftHub;/, ["zypresse"]);
+        const mOhneKrone = mutante("foundry-bruecke.js", /meshes\.push\(\{ kind: "__krone"/, ["tanne"]);
+        const mOk0 =
+            mOhneMass.some((x) => /3 von 3 Bauten bricht der Wirt .*zypresse L0: KERN-PFLICHT verletzt: phyto:__mass \(zypresse\)/.test(x)) &&
+            mOhneKrone.some((x) => /3 von 3 Bauten bricht der Wirt .*tanne L0: KERN-PFLICHT verletzt: phyto:__krone \(tanne\)/.test(x));
+        console.log(
+            `Mass-Wand (A·M): ${MM.arten} Arten tree|shrub (${MM.ausSaat} aus der Saat), ${MM.bauten} Bauten, ${MM.brueche.length} bricht der Wirt ` +
+                `(_foundryGruppenHoehe) (${((Date.now() - mT0) / 1000).toFixed(0)} s) · Selbsttest ${mOk0 ? "✅" : "❌"} (Kopf 14 ohne Schaft-Maß an der Zypresse → ROT, ohne __krone an der Tanne → ROT)`
+        );
+        if (!mOk0) fails.push("Selbsttest der Mass-Wand feuert nicht: " + JSON.stringify({ mOhneMass, mOhneKrone }));
         // (Ä) DIE ÄHRE AM FUSS und ihr Selbsttest an den gebauten Teilen: die Geburt bis w26 (der Anker auf der Spitze seines
         // Stängels) und die zweite Verlegung im Wirt (`halmAehrenFuss` über den geborenen Ankern, am Gras wie am Schilf) MÜSSEN rot werden
         fails.push(...aehren.filter(Boolean).map((x) => "Ähre: " + x));

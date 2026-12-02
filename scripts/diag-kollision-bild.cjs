@@ -186,6 +186,9 @@ function urteil(b) {
         if (t.art === "stamm") v.push(`(U) BAUM OHNE STAMM: ${wo}keine Box`);
         if (t.art === "gestalt") v.push(`(G) FREMDE GESTALT: ${wo}Bild ${t.bildG}, Blocker ${t.blockG}`);
     }
+    if (!(z.bedarfM > 0)) v.push("LEER: (U) kein Bedarf der Hüllen (HUELLE_BEDARF_M)");
+    for (const w of z.wartend || [])
+        if (!(w.abstand > z.bedarfM)) v.push(`(U) BAUM OHNE STAMM: ${w.wer} bei ${w.ort} — die Hülle wartet ${w.abstand} m vor einem Leib (Bedarf ${z.bedarfM} m)`);
     const ex = b.exemplare || {};
     for (const k of PFLICHT_EXEMPLARE) if (ex[k] !== true) v.push(`(E) KLASSE FEHLT: ${k} (nicht gezählt)`);
     for (const k of ["schmuggel", "schmuggelTor"]) if (!(b[k] || {}).genannt) v.push(`LINSE STUMPF: (T) ${k} wurde nicht genannt (${(b[k] || {}).wer})`);
@@ -199,7 +202,7 @@ function selbsttest() {
     const { taeterFaelle, selbsttestEnde, jsonKlon } = require("./lib/welt-boot.cjs");
     const ja = (L) => Object.fromEntries(L.map((k) => [k, true]));
     const gruen = {
-        zensus: { werke: 900, taeter: [] },
+        zensus: { werke: 900, taeter: [], wartend: [{ wer: "baum_tanne#9", ort: "-950.0/-900.7", abstand: 48.2 }], bedarfM: 32 },
         exemplare: ja(PFLICHT_EXEMPLARE),
         schmuggel: { genannt: true, wer: "felsturm#4" },
         schmuggelTor: { genannt: true, wer: "welt_fachwerk#9" },
@@ -227,6 +230,8 @@ function selbsttest() {
             [T("blocker", { mass: 16.46, wo: "oben" }), /BLOCKER OHNE BILD: felsturm#174 .*16.46 m oben/],
             [T("bild", { wer: "haus_alemannisch#9", mass: 1.2 }), /BILD OHNE BLOCKER: haus_alemannisch#9 .* 1.20 m neben/],
             [T("stamm", { wer: "baum_eiche#3" }), /BAUM OHNE STAMM: baum_eiche#3/],
+            [(b) => (b.zensus.wartend[0].abstand = 12.4), /BAUM OHNE STAMM: baum_tanne#9 .*wartet 12.4 m vor einem Leib/],
+            [(b) => delete b.zensus.bedarfM, /LEER: \(U\) kein Bedarf der Hüllen/],
             [T("gestalt", { bildG: 3, blockG: 7 }), /FREMDE GESTALT: felsturm#174 .*Bild 3, Blocker 7/],
             [(b) => (b.zensus.werke = 0), /LEER: kein Studio-Werk/],
             [(b) => (b.schmuggel.genannt = false), /STUMPF: \(T\) schmuggel .*felsturm#4/],
@@ -302,7 +307,7 @@ async function probe(K) {
     // swiftshader zeichnet ein Bild in Sekunden und baut eine Pipeline in Minuten, die Welt braucht ~1100 Takte)
     const q = K.BILD && st.renderer.backend.device.queue;
     await __weltStehtNach(async () => (takt(), q && (await Promise.race([q.onSubmittedWorkDone(), sleep(100)]))));
-    const aus = { exemplare: {}, zensus: { werke: 0, taeter: [], max: [0, 0, 0] }, offen: [] };
+    const aus = { exemplare: {}, zensus: { werke: 0, taeter: [], max: [0, 0, 0], wartend: [], bedarfM: AnazhRealm.HUELLE_BEDARF_M }, offen: [] };
     // (K) DIE BAUTEN DES HAUPT-THREADS: jeder Kern mit einer Bau-Funktion wird gezählt, solange die Exemplare entstehen
     // (Spawn und Bau-Takte) — mit kaltem Tor-Gedächtnis, wie bei der Ankunft (der Genesis-Ring) und jedem Restore
     const [bauten, rohBau] = [(aus.bauten = []), []];
@@ -372,7 +377,16 @@ async function probe(K) {
         // (G) die Gestalt des Fels-Blockers gegen die gezeichnete
         const gB = kind === "rock" ? r._foundryVariantFor(e.seed, pr, AnazhRealm._studioGestaltenKern(pr)) : g;
         if (gB !== g) funde.push({ art: "gestalt", wer, ort, bildG: g, blockG: gB });
-        if (kind === "tree" && !B.length) funde.push({ art: "stamm", wer, ort });
+        // DER BAUM OHNE LEIB IN DER NÄHE (landmarken-9 Kopf 21, `_huellenBedarf`): seine Hülle wartet in der Schlange, bis ein Leib in
+        // `HUELLE_BEDARF_M` tritt — das ist das Gesetz, kein Loch. Er zählt als wartend mit seinem Abstand zum nächsten Leib; das
+        // Urteil fällt ihn ROT, sobald er im Bedarf wartet (die Welt stand, die Schlange hätte ihn bedienen müssen). Wer ohne Box
+        // nicht in der Schlange steht, ist der Baum ohne Stamm.
+        if (kind === "tree" && !B.length) {
+            const orte = r._huellenBedarf() || [];
+            if (r._huellenNach && r._huellenNach.has(e) && orte.length)
+                aus.zensus.wartend.push({ wer, ort, abstand: +Math.sqrt(r._huellenAbstand(e, orte)).toFixed(1) });
+            else funde.push({ art: "stamm", wer, ort });
+        }
         // (B) jede Box gegen das Bild in ihrem Rahmen
         let [seite, oben] = [0, 0];
         for (const b of B) {
@@ -989,7 +1003,11 @@ async function strauch(K) {
     }
     await seiteZu(browser, server, befund, null, "fehler");
     const m = befund.zensus.max.map((x) => x.toFixed(2));
-    console.log(`  ${befund.zensus.werke} Studio-Werke · Box ohne Bild seitlich/oben ${m[0]}/${m[1]} m · Bild ohne Box ${m[2]} m`);
+    const wd = befund.zensus.wartend.map((w) => w.abstand);
+    console.log(
+        `  ${befund.zensus.werke} Studio-Werke · Box ohne Bild seitlich/oben ${m[0]}/${m[1]} m · Bild ohne Box ${m[2]} m · Hülle wartet ohne Leib ${wd.length}` +
+            (wd.length ? ` (nächster Leib ≥ ${Math.min(...wd)} m, Bedarf ${befund.zensus.bedarfM} m)` : "")
+    );
     // OFFEN (nie grün gezählt): Haus und Ausstattung — Bild im Körper-Band ohne Box, Zahl und Ort im Werk-Rahmen (x/y/z)
     for (const o of befund.offen) console.log(`  OFFEN (U) ${o.kind}: ${o.wer} — ${o.mass} m neben jeder Box (bei ${o.wo})`);
     const { zeilen: Z = [], schmuggel: sm, schuss: S } = befund.tempo;

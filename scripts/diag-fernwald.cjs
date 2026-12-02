@@ -573,8 +573,14 @@ hauptLauf(async () => {
             await bis(60);
             const jenseitsBand = rieseZustand(e);
             stelle(e.position.x - dBand, e.position.z);
-            await bis(60, () => Number.isFinite(e._lodBandLevel));
-            const zurueck = rieseZustand(e);
+            // zurück im Band: die Karte HÄLT voll (`_lodHalt`, K36 — kein Takt ohne Gestalt), bis die L1 des Riesen wieder
+            // geladen ist und andockt. Das Fenster wartet auf das Andocken, nicht auf eine feste Frist: im tiefen Bestand
+            // (landmarken-9 Kopf 23, Waldanteil 0,40 → 0,48) dockte der Partner nach 74 Takten, auf main 6fe56b14 nach ≈ 29 —
+            // eine Frist von 60 Takten maß die Warteschlange des Walds, nie das Band. Die Wand bleibt: ohne Band jenseits
+            // des Radius dockt er nie (SELBSTTEST 3), und jeder Takt ohne Gestalt ist rot.
+            const t0 = takte;
+            await bis(240, () => Number.isFinite(e._lodBandLevel));
+            const zurueck = Object.assign(rieseZustand(e), { dock: takte - t0 });
             stelle(start.x, start.z);
             return { sichtH: sichtH && +sichtH.toFixed(1), imBand, jenseitsBand, zurueck, luecke, takte };
         };
@@ -684,10 +690,22 @@ hauptLauf(async () => {
             return d > h + 0.5 || !(se > 0) || se !== Math.fround(e._einTakt) ? `${e.type} ${d.toFixed(0)} m, Rand ${h.toFixed(0)}, Stempel ${se}` : null;
         };
         let probe = null;
-        const geburt = async (dx, dz) => {
+        // DER GANG IN DEN WALD (landmarken-9 Kopf 23): die Richtung, in der der Plan des Walds (`_forestCellDarts`, die stehenden
+        // Würfe) die meisten Bäume in den Saum vor dem Laub-Rand treten lässt — der Bestand steht in Feldern von ~670 m
+        // (`forestStand`), ein fester Gang ins Offene (+x am Ort von C: 0 Würfe im Plan) zählte 0 Eintritte und machte G vakuös.
+        const gangImWald = () => {
+            const [x0, z0, R, saum, C, seed] = [pm.x, pm.z, r._laubRand(), AR.KARTEN_HORIZONT_SAUM_M, AR.FOREST.cell, r._forestSeedInt()];
+            const plan = [];
+            for (let gx = Math.floor((x0 - R - 40) / C); gx <= Math.floor((x0 + R + 40) / C); gx++)
+                for (let gz = Math.floor((z0 - R - 40) / C); gz <= Math.floor((z0 + R + 40) / C); gz++)
+                    for (const d of r._forestCellDarts(gx, gz, seed)) if (d.T > 0 && !d.gelichtet) plan.push(d);
+            const zahl = ([dx, dz]) => plan.filter((d) => Math.hypot(d.x - x0, d.z - z0) > R - saum && Math.hypot(d.x - x0 - 40 * dx, d.z - z0 - 40 * dz) <= R).length;
+            return [[1, 0], [0, 1], [-1, 0], [0, -1]].map((v) => [...v, zahl(v)]).sort((a, b) => b[2] - a[2])[0];
+        };
+        const geburt = async (dx, dz, imPlan = null) => {
             const gezeichnet = new Set(karten().filter((e) => r._archIsRendered(e)));
             const [x0, z0, saum] = [pm.x, pm.z, AR.KARTEN_HORIZONT_SAUM_M];
-            const g = { rand: r._laubRand(), n: 0, ring: 0, taeter: [] };
+            const g = { rand: r._laubRand(), n: 0, ring: 0, taeter: [], gang: [dx, dz], imPlan };
             for (let i = 1; i <= 40; i++) {
                 stelle(x0 + dx * i, z0 + dz * i);
                 await tick(12);
@@ -710,7 +728,8 @@ hauptLauf(async () => {
             g.blende = r._weltOffen().blende;
             return g;
         };
-        res.G = await geburt(1, 0);
+        const [gx, gz, imPlan] = gangImWald();
+        res.G = await geburt(gx, gz, imPlan);
         // ── SELBSTTEST (7): eine eingetretene Karte ohne die Blende ihres Eintritts (aEin 0: sie träte hart ein) ──
         if (probe) {
             const s = probe[0].instSlots[0], a = st.archInstanceGroups.get(s.key).mesh.geometry.attributes.aEin.array;
@@ -821,7 +840,7 @@ hauptLauf(async () => {
         R2.fehlt
             ? R2.fehlt
             : `Sichthöhe ${R2.sichtH} m · im Band ${zs(R2.imBand)} · jenseits ${zs(R2.jenseitsBand)} · zurück ${zs(R2.zurueck)}` +
-                  ` · Takte ohne Gestalt ${R2.luecke}/${R2.takte}`
+                  ` · Band nach ${R2.zurueck ? R2.zurueck.dock : "—"} Takten · Takte ohne Gestalt ${R2.luecke}/${R2.takte}`
     );
     const s3 = out.S3;
     check(
@@ -905,7 +924,7 @@ hauptLauf(async () => {
     // G: kein Wurf des Felds tritt jenseits seines Rands des Eintritts ein; nicht vakuös: der Gang trägt Eintritte im Saum
     const G = out.G || { taeter: ["nicht gelaufen"] };
     const gZeile = (g) =>
-        `Laub-Rand ${g.rand} m, 40 m Gang: ${g.n} Eintritte im Saum, höchstens ${g.ring} je Schritt` +
+        `Laub-Rand ${g.rand} m, 40 m Gang (${(g.gang || []).join(", ")}${g.imPlan !== null && g.imPlan !== undefined ? `, im Plan ${g.imPlan} Würfe` : ""}): ${g.n} Eintritte im Saum, höchstens ${g.ring} je Schritt` +
         (g.taeter.length ? ` · Täter: ${g.taeter.join(" | ")}` : "");
     check("G GEBURT (die Karte tritt an ihrem Rand ein und blendet in Takten ein)", G.n >= 5 && !G.taeter.length && !G.blende, gZeile(G) + `, Blende ${G.blende}`);
     const S6 = out.S6 || { taeter: [] };

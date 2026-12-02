@@ -220,7 +220,14 @@ const LOD_D0 = PORTAL_RENDER_CONFIG.lod.d0,
     LOD_D1 = PORTAL_RENDER_CONFIG.lod.d1,
     LOD_FADE = PORTAL_RENDER_CONFIG.lod.fade,
     LOD_FADE0 = PORTAL_RENDER_CONFIG.lod.fade0;
-const _lodU = { uLodMaskOn: { value: 1 }, uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref }, uDitherT: { value: 0 } };
+// uLodRefK: die Bezugshöhe der Karten-Metrik (landmarken-9 Kopf 24, phyto-core `karteBezug`) — das Labor setzt sie aus seiner Kamera
+// (phytogenesis `_laborKarteBezug`); bis dahin ref
+const _lodU = {
+    uLodMaskOn: { value: 1 },
+    uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uLodRefK: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uDitherT: { value: 0 },
+};
 // DER FOUNDRY-MODUS: die Stoffe + der Sommer, ohne Renderer und ohne Szene — der Worker-Start unten UND das Labor im
 // Asset-Motor-Modus (?asset-foundry, phytogenesis init) rufen DIESE Funktion. Ein Bruch hier bricht laut (kein try).
 function foundryModus() {
@@ -1009,7 +1016,8 @@ const foundryKanal = (() => {
                     meshes.push({ kind: __bp, huelle: g.userData[__bp] });
             // DIE KRONE REIST MIT (D10, Beipack `__krone`, must-ignore): jeder Baum und Strauch trägt die Krone, die er
             // zeichnet — der Spiegel des Wassers liest sie (das Kronen-Buch des Wirts), nie eine Ableitung im Haupt-Faden.
-            if (!isZweitKern && PRESETS[msg.presetId] && /^(tree|shrub)$/.test(PRESETS[msg.presetId].kind))
+            const __art = isZweitKern ? null : __artVon(msg.presetId); // die Art des Buchs oder aus der Saat (foundry-core `__artVon`)
+            if (__art && /^(tree|shrub)$/.test(__art.kind))
                 meshes.push({ kind: "__krone", huelle: __kroneDerMeshes(meshes) });
         } catch (e) {
             // DER BRUCH BEIM NAMEN (w28-leib-kanon): ein Guss, der wirft, antwortet mit seinem Grund (Art, Stufe, Satz) — nie mit
