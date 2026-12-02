@@ -549,10 +549,10 @@
         },
         {
             "id": "krater-rand",
-            "titel": "Der Rand des großen Kraters (planet.geologie.einschlag, das Buch der Krater): der nächste komplexe Napf der Standard-Welt, D 8 010 m bei (144 511, −171 324), 224 km von der Heimat (krater-core `kraterImFenster`, Lebensdauer bis der Abtrag ihn tilgt) — der Spieler steht innen am Südrand (Kamm 311 m über dem Meer, das Umland 30–145 m), der Blick nach Norden über den Napf (Boden −396 m) auf den Zentralberg (−184 m), Nick −6°; Morgen im Sommer, das Licht von Osten streift die Wände. Vorher (main ohne das Buch) steht hier dasselbe Umland ohne Napf.",
+            "titel": "Der Rand des großen Kraters (planet.geologie.einschlag, das Buch der Krater): der nächste komplexe Napf der Standard-Welt, D 8 010 m bei (144 511, −171 324), 224 km von der Heimat (krater-core `kraterImFenster`, Lebensdauer bis der Abtrag ihn tilgt) — der Spieler steht innen am Südrand (Kamm 311 m über dem Meer, das Umland 30–145 m), der Blick nach Norden in den Napf, Nick −20° (vom Rand hinab, wie das Auge in den Napf schaut): die Innenwand (34°) unter dem Spieler, der Boden (−396 m) in der Mitte des Bilds (Ziel 1 700 m vor dem Spieler, 26 m über dem Grund, der Strahl nie unter dem Gelände), darüber der Zentralberg (−184 m, −6,4°) und der Nordrand. Bei Nick −6° (Probe 9caf8fa4) trug die Innenwand nur 16,1 % des Bilds — der Blick ging über den Napf, nicht hinein; Morgen im Sommer, das Licht von Osten streift die Wände. Vorher (main ohne das Buch) steht hier dasselbe Umland ohne Napf.",
             "spieler": [144511, -167399],
-            "blick": [144511, -171324],
-            "nickGrad": -6,
+            "blick": [144511, -169099],
+            "nickGrad": -20,
             "imBild": { "bodenSatz": 0.3 },
             "dorfZug": false,
             "ortTakt": [],
