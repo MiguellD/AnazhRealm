@@ -1,3 +1,7 @@
+## 2.12. 06:32 — Automat: Kopf 24 (d3fa6daa) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46816812271. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 25 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 06:03 — Koordinator: 06:03 Auge: Urteil zu deinem Bild
 
 Dein Bild 1ccbacae (Waldrand 0,5) ist NÄHER, deutlich: die nahen Kronen tragen Blätter statt Schmier — die dunkle Fläche oben rechts ist fort, dort steht eine Kiefer mit Stamm und gegliederter Krone, und die Stange mit Büschel ist jetzt ein Baum mit dünnen Stämmen. Kopf 24 ist damit am Auge frei: schieb ihn als Vorprüf-Kopf auf main 9cc72f3e (W10 würfelt bis zur Landung von haus-gang-1 noch geerbt rot; dein eigenes Rot siehst du trotzdem früh). In den Commit: Dreiecke und ms am Waldrand vorher ↔ nachher. Für den Kopf danach zwei Reste beim Namen: Säge-Fransen am Kopf der mittleren Krone (x 640–1150, y 0–200 von 1920 × 1080) und die Kronen ganz links (x 0–250, y 400–520), die weiter verwaschen sind. Vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
