@@ -123,19 +123,27 @@ class AnazhRealm_feld_dsl {
             this.state.p2p.enabled &&
             this.state.p2p.connected
         ) {
-            this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), { w: this.state.spielZeit });
+            // die Tat des Felds trägt ihre Quelle: der Empfänger wirkt sie als Tat der Welt (`_feldHandelt`), nie als Wort des Mitspielers
+            const akt = { w: this.state.spielZeit };
+            if (this._feldHandelt(ctx)) akt.quelle = ctx.source;
+            this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), akt);
         }
         return { ok: outcome.errors === 0, log: ctx.log, outcome, programId: ctx.programId };
     }
 
-    // DIE TAT REIST (feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): das Wort des Spielers ("human") und die Tat der KI
-    // ("llm:*", `maybeAnswerWithLlm` → der Begleiter baut, gräbt, pflanzt) — bis w28-ki-tat-reist blieb die Tat der KI lokal, und
-    // der Mitspieler sah das Haus nie, das sie baute (gate:mp-sync (i): bei B 0/1). Ein Gesetz der KI (Kopf "rule") bleibt
-    // lokal: es ist ephemer, seine Fitness lebt im Lebens-Fenster dieser Seite. Remote-empfangene ("remote:*") gehen NIE
-    // weiter (Echo-Schleife), Nexus-Programme ("nexus") bleiben lokal.
+    // DIE TAT REIST (feld.K2: Saat + Schreib-Akte = Welt, gleich für alle): das Wort des Spielers ("human"), die Tat der KI
+    // ("llm:*", `maybeAnswerWithLlm` → der Begleiter baut, gräbt, pflanzt) und die Tat des Felds ("nexus", "rule:nexus" —
+    // `_feldHandelt`: seine Evolutionen, Kristalle und die Regeln, die er setzte). Bis w28-ki-tat-reist blieb die Tat der KI lokal,
+    // bis feld-haelt-raum die des Felds: jede Seite ließ ihren eigenen Nexus Dörfer gründen (`spawn_village` mit dem Wurf ihres
+    // Stroms) und legte ihren Erdbau in den GETEILTEN Grund — A trug ort:3014114651:-108,191 (770 Zellen), B ein anderes Dorf, keine
+    // Seite je das der anderen (gate:mp-sync (e), CI statik-glieder-1/stadt-core-1: „boden 12 von 100 Edit-Stellen anders“). Jetzt
+    // wirkt das Feld EINES Raums auf EINER Seite (`_feldHaeltRaum`), und seine Taten reisen. Ein Gesetz (Kopf "rule") der KI oder
+    // des Felds bleibt auf seiner Seite: es ist ephemer, seine Fitness lebt im Lebens-Fenster dieser Seite — was es auslöst
+    // („rule:nexus“), reist. Ein empfangener Akt (`ctx.akt`) und „remote:*“ gehen NIE weiter (Echo-Schleife).
     _tatReist(program, ctx) {
+        if (ctx.akt) return false;
         const q = String(ctx.source);
-        return q === "human" || (q.startsWith("llm:") && program[0] !== "rule");
+        return q === "human" || ((q.startsWith("llm:") || this._feldHandelt(ctx)) && program[0] !== "rule");
     }
 
     // DSL-Ops, die NIE über P2P gehen (intimes Spieler-State: Speed, Sprung, Seele, Sichtbarkeit).

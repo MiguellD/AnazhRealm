@@ -1904,7 +1904,14 @@ class AnazhRealm_netz_p2p {
             const q = String(msg.quelle).slice(0, 80);
             const wunsch =
                 msg.program.length === 2 && msg.program[0] === "weather" && typeof msg.program[1] === "string";
-            if (!akt || !wunsch || q.startsWith("remote:") || this._himmelSchreiber(q, "wetter") !== "welt") return;
+            // DIE TAT DES FELDS (feld-haelt-raum): sie wirkt unter ihrer Quelle — `_feldHandelt` urteilt auf jeder Seite gleich (der
+            // Hort-Deckel `autonomous`, das Werk-Zeichen, der Ort der Wildnis) —, ein Gesetz des Felds (Kopf "rule") reist nie
+            const feld = this._feldHandelt({ source: q }) && msg.program[0] !== "rule";
+            if (
+                !akt ||
+                (!feld && (!wunsch || q.startsWith("remote:") || this._himmelSchreiber(q, "wetter") !== "welt"))
+            )
+                return;
             source = q;
         }
         try {

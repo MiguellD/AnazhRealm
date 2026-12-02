@@ -366,7 +366,7 @@ class AnazhRealm_feld_nexus {
         if (!dsl || !Array.isArray(dsl.history)) return null;
         const cfg = AnazhRealm.GESTURE_CRYSTAL;
         const last = Number.isFinite(dsl.lastCrystallizeAt) ? dsl.lastCrystallizeAt : -Infinity;
-        if (currentTime - last < cfg.cooldownSec) return null;
+        if (currentTime - last < cfg.cooldownSec || !this._feldHaeltRaum()) return null; // das Feld des Raums kristallisiert auf EINER Seite
         dsl.lastCrystallizeAt = currentTime;
         const groups = new Map();
         for (const h of dsl.history) {
