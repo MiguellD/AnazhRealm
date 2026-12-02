@@ -1,3 +1,7 @@
+## 2.12. 18:01 — Zug: MAIN ROT: Regler wirkt Teil 2 (das Haus, Grund-Bau und jeder zweite Regler — jede Stufe x Rezept x Regler-Rand gegen ihre Budget-Zeile) seit b84481c9
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46922554298, Job 143613037188); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 2.12. 18:01 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit b84481c9
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46922554298, Job 143613037188); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
