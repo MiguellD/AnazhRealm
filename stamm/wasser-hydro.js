@@ -363,19 +363,35 @@ class AnazhRealm_wasser_hydro {
     // Stunde der Gezeit (`_gezeitStunde`), k die Stufe des Hubs. Der Träger wechselt nur mit der Stufe (`_pegelTakt`: je Sekunde
     // der Welt-Uhr gefragt); die Lage liest ihn (`_gelaende().gezeit`), der Faden bekommt ihn im Stand.
     _gezeitStand() {
-        const t = this._gezeitStunde();
+        const [t, mond, hafen] = [this._gezeitStunde(), this._gezeitMond(), this._gezeitHafen()];
         const alt = this._gezeitTraeger;
-        if (alt && alt.k === globalThis.__gelaendeCore.gezeitStufe(t)) return alt;
-        return globalThis.__gelaendeCore.gezeitStand(t);
+        if (alt && alt.k === globalThis.__gelaendeCore.gezeitStufe(t, mond, hafen)) return alt;
+        return globalThis.__gelaendeCore.gezeitStand(t, mond, hafen);
     }
-    // DIE STUNDE DER GEZEIT: die Kalender-Zeit (`_kalenderZeit`: die Welt-Uhr, sie reist mit dem Stand, geht nie zurück, stetig
-    // über den Regler der Tag-Länge) in Stunden des Kalenders seit der Welt-Uhr 0 — jede Geburt beginnt im Mittel (η = 0, byte-
-    // gleich wie vor der Gezeit), auch ein Stand von vor dem Schnitt (sein Null-Punkt `tagNull` eicht den Tag der Prozesse auf den
-    // Tag der Sicht, die Prüfbühne bootete so zur Stunde 12, +0,30 m an ihrer Furt). Die Uhr des Spielers bewegt kein Meer.
-    // Leser: `_gezeitStand` und die Linse (gate:worker-dichte --gezeit).
+    // DIE EINE UHR DER GEZEIT (planet.wasser.gezeiten #2): der Tag der Prozesse (`_weltTag`: die Kalender-Zeit samt dem Null-Punkt
+    // `tagNull` — die Welt-Uhr, sie reist mit dem Stand, geht nie zurück, stetig über den Regler der Tag-Länge) trägt BEIDE
+    // Gestirne der Flut: die Stunde der Sonne (`_gezeitStunde`, Stunden des Kalenders) und den Mond (`_gezeitMond`, die Elongation
+    // des Monds der Kosmos-Funktion `kosmosZeit` derselben Saat, die den Himmel trägt — `_kosmosJetzt().K`). Springflut folgt so
+    // dem Neu- und Vollmond des Himmels, Nippflut den Vierteln. Bis hier zählte die Gezeit eigene Stunden seit der Welt-Uhr 0
+    // (ohne `tagNull`, ohne Mond): die Springflut lag auf jeder Geburt, 2,6 d vor dem ersten Neumond der Saat. Die Uhr des Spielers
+    // (`_uhrSetzen`) bewegt kein Meer. Leser: `_gezeitStand` und die Linse (gate:worker-dichte --gezeit).
     _gezeitStunde() {
-        const K = this._kalender();
-        return (K.tagStunden * this._kalenderZeit()) / K.normS;
+        return this._kalender().tagStunden * this._weltTag();
+    }
+    _gezeitMond() {
+        return __weltLicht.kosmosZeit(this._kosmosJetzt().K, this._weltTag()).mond.dLaenge;
+    }
+    // DIE HAFENZEIT DER WELT (gelaende-core `gezeitHafen`): aus ihrer Geburt — der Stunde und dem Mond zur Welt-Uhr 0 (`_weltTag(0)`,
+    // samt `tagNull`) —, so dass die Geburt im Mittel steht und die Ebbe läuft. Sie hängt nur am Kosmos und am Null-Tag: gemerkt,
+    // bis einer von beiden wechselt.
+    _gezeitHafen() {
+        const [K, t0] = [this._kosmosJetzt().K, this._weltTag(0)];
+        const m = this._gezeitHafenMerk;
+        if (m && m.K === K && m.t0 === t0) return m.hafen;
+        const mond0 = __weltLicht.kosmosZeit(K, t0).mond.dLaenge;
+        const hafen = globalThis.__gelaendeCore.gezeitHafen(this._kalender().tagStunden * t0, mond0);
+        this._gezeitHafenMerk = { K, t0, hafen };
+        return hafen;
     }
     _gezeitGilt() {
         if (this._gezeitTraeger === undefined) this._gezeitTraeger = this._gezeitStand();

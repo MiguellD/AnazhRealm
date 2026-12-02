@@ -90,5 +90,12 @@
         "vertrag": "markt-core.js",
         "ns": "__marktCore",
         "funktion": true
+    },
+    {
+        "id": "wolken",
+        "scripts": ["wolken-core.js"],
+        "vertrag": "wolken-core.js",
+        "ns": "__wolkenCore",
+        "funktion": true
     }
 ]

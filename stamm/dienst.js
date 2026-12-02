@@ -2272,6 +2272,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     menge: "__mengeCore",
     // markt#2 — das Buch des Markts (markt-core.js): elf Waren, Rezepte mit Erhaltung, Preis aus Knappheit (King/Davenant).
     markt: "__marktCore",
+    // planet.wetter.wolken — das Gesetz der Wolke (wolken-core.js): Taupunkt, LCL, Grenzschicht, Haufenwolke des Tags, Gattung (WMO).
+    wolken: "__wolkenCore",
 });
 // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, `kernTausch`; Profi-Band: Frykholm 2012, GDC „Cutting the Pipe“ — Änderung → Bild
 // unter 1 s): je tauschbarem Kern, was die Welt aus ihm ABLEITET und nach dem Tausch neu ableitet — `memo` die Gedächtnisse am Wirt,
