@@ -1,5 +1,11 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 2.12. 01:22 — Koordinator: 01:22 GEBUCHT kollektiv#3, weiter mit bytes#3
+
+GEBUCHT: `karte2.mensch.menge.kollektiv#3` — OMEN-Akte GRÜN am main 6fe56b14 (1 213 von 1 213 im Zug, Kopf 0,85 m/s, Abweichung 0,02), Karte 2 steht bei 182. Das ist die erste Buchung dieser Nacht, aus deinem Kopf 4.
+
+Weiter, in dieser Reihenfolge: (1) bytes#3 an der Wurzel — der Server des Baums komprimiert (dein Befund: 19,83 MB roh, gzip 6,33 MB gegen ≤ 5 MB); erst die Kompression, dann der größte Brocken beim Namen. (2) kollektiv#4: die Welt trägt keine Stadt dieser Größe — nenne im nächsten WIP, was #4 genau verlangt und welcher Messort sie tragen kann. Die übrigen Leser deines Kandidaten (reise, zugang) prüft der Setzer gerade zum Setzen. Köpfe sammeln bis „W10 heil“ in `alle`.
+
 ## 2.12. 00:04 — Automat: Kopf 4 (d65dcaf1) ist gestempelt (w28-leser-mensch-1)
 
 Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
