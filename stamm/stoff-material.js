@@ -1385,9 +1385,16 @@ class AnazhRealm_stoff_material {
                                     const _fb = _Ta.fract(_fV);
                                     const _v1 = _Ta.mod(_v0.add(_Ta.float(1.0)), _V);
                                     // ── DER RING DER HEBUNG (lod.K3): φ steht im Bruch-Index rF der Ringe (stückweise linear über
-                                    //    ihre Hebungen, außerhalb geklemmt) — je Pixel EIN Ring ⌊rF + Rauschen⌋ (`_ditherIGN`,
-                                    //    zeitlich: die Kante löst TAAU), so viele Abtastungen wie mit einem Ring. Hebung, Teiler und
-                                    //    erste Zeile des Rings liest EINE Tafel (`_at.ringTafel`, aus `karteRinge`). ──
+                                    //    ihre Hebungen, außerhalb geklemmt) — je Karte EIN Ring, der NÄCHSTE ⌊rF + ½⌋: so viele
+                                    //    Abtastungen wie mit einem Ring, die Tiefen-Parallaxe (`_relief`) trägt die Hebung des Auges
+                                    //    bis zur halben Ring-Spanne (≤ 20°) an ihren Ort. DER RING DECKT (landmarken-9 Kopf 24, die
+                                    //    Geister-Kronen): bis hier wählte jedes Pixel ⌊rF + Rauschen⌋ (`_ditherIGN`, zeitlich) — bei
+                                    //    ruhendem Auge stand die Karte für immer halb in zwei Ringen, wo ihre Umrisse nicht deckungsgleich
+                                    //    sind, sah man den Himmel durch sie, unter TRAA eine schraffierte Geister-Fläche (GPU-Probe e94ff278,
+                                    //    GTX 1050, Falschfarbe: die Geister oben im Waldrand-Bild sind Karten naher hoher Bäume, φ ≈ 30°
+                                    //    zwischen den Ringen 0° und 40° — dazu las der 40°-Ring in ¼ der Zellfläche). Dasselbe Gesetz wie
+                                    //    die Stufen-Blende: eine Blende am Ort des Auges steht bei ruhendem Auge für immer halb. Hebung,
+                                    //    Teiler und erste Zeile des Rings liest EINE Tafel (`_at.ringTafel`, aus `karteRinge`). ──
                                     const _eR = _rg.map((r) => (r.hebung * Math.PI) / 180);
                                     let _rF = _Ta.float(0.0);
                                     for (let i = 0; i + 1 < _rg.length; i++)
@@ -1407,7 +1414,7 @@ class AnazhRealm_stoff_material {
                                             .setName("karteRingTafel");
                                     const _ring = _at.ringTafel.element(
                                         _rF
-                                            .add(this._ditherIGN(_Ta, 1))
+                                            .add(0.5)
                                             .floor()
                                             .min(_rg.length - 1)
                                             .toInt()
@@ -1726,7 +1733,7 @@ class AnazhRealm_stoff_material {
                                     // Saum auf keiner Mip-Stufe. Der Atlas trägt die volle Baumfarbe, vertex-color = weiß. Seit A7
                                     // ist er reine Albedo (linear, ohne Tonkurve): das Licht kommt allein aus der EINEN Licht-Kette —
                                     // die Tag-Licht-Achse, die ein eingebackenes Tageslicht mit der Sonne fallen ließ, fiel mit ihm.
-                                    const _rgbK = _Ta.vec3(1.0, 0.0, 1.0); // PROBE Falschfarbe: Karte magenta
+                                    const _rgbK = _samp.rgb.div(_samp.a.max(_Ta.float(1e-3)));
                                     // DAS JAHR DER KARTE (w21-laub-jahr-fern): sie ist IM JAHR gebacken (`_karteJahr`, ein Eingang
                                     // ihres Bakes) — ihr Laub liegt in Präsenz und Tönung ihrer Stufe, die kahlen Äste des Winters
                                     // stehen in ihr wie an der Gestalt; ihr Stoff trägt kein zweites Jahr. Zwischen zwei Bakes färbt
