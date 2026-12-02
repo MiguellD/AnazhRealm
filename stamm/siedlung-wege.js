@@ -2280,6 +2280,10 @@ class AnazhRealm_siedlung_wege {
         // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
         // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
         // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
+        // DER PLAN RANGIERT WIE EIN DING (stadt-core-1 K3): die Kachel steht schon aus den Massen ihres Worts (Stufe 1) — ihr Plan rückt
+        // nur die Lose zurecht und bringt kein Haus neu ans Bild; sein Rang ist der Weg (`n` 1, `_foundryAuftragD2`), nie der Weg durch
+        // ihre Häuser. Bis hier ging er mit n = Häuser vor jede Stufe im Blick: an stadt-gross warteten die 94 Häuser des Platzes
+        // 200 s hinter 34 Plänen der Ferne (6 Fäden belegt, gebaut 0 bis +329 s), dann standen sie binnen 60 s.
         if (planNah.length) {
             planNah.sort((a, b) => a.d - b.d);
             for (let j = 0, n = Math.min(planNah.length, 2 * this._foundryFaedenZahl()); j < n; j++) {
@@ -2290,7 +2294,7 @@ class AnazhRealm_siedlung_wege {
                     if (o === null) F.ohneOrt.add(key);
                     continue;
                 }
-                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => F.flug.delete(key))); // prettier-ignore
+                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang({ x: o.x, z: o.z }, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }
         this._stadtMasseStand();
@@ -3674,6 +3678,7 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
 // dem Grund, `bandDickM` dick, `bandSpielM` Spiel an der Grenze).
 // Ein stehendes Haus der Stadt trägt bis `nahM` seinen Satz im Welt-March, dahinter seine Masse (`_stadtMasseRegt`).
 // Eine Kachel ohne Plan bestellt ihn bis `planM` (Weg zur Bahn, drei Kacheln); dahinter tragen die Massen des Worts ihre Häuser.
+// Ein Haus mit Kiste bestellt seine Stufe bis `kegelAbM` rundum, dahinter im Blickkegel (+ `kegelRandGrad`, Grundriss `kegelHausM`).
 AnazhRealm.STADT_FERNE = Object.freeze({
     reichM: 3000,
     strassenM: 1200,
@@ -3686,6 +3691,9 @@ AnazhRealm.STADT_FERNE = Object.freeze({
     jeTakte: 6,
     nahM: 300,
     planM: 768,
+    kegelAbM: 30,
+    kegelRandGrad: 15,
+    kegelHausM: 12,
 });
 // DER KÖRPER DES ACKERS (`_ackerKoerperTakt`; das Maß der Furche und der Frucht trägt phyto-core ACKER_GESETZ): der Takt des
 // Neulegens in Bild-Sekunden, der Kreis um das Auge, die Länge einer Strecke, die Sohle des Kamms im Grund, die Stufe des
