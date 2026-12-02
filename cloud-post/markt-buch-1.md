@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 07:15 — Automat: Kopf 2 (85d0d36a) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46822279650. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 02.12. 07:00 — GPU-PROBE cbabfd7a auf radeon-890m: GRÜN in 2560 s (gate:sippen-wirt GRÜN 180 s auf radeon-890m · gate:studio-begehen GRÜN 289 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 94 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 168 s auf radeon-890m · gate:webgl-probe GRÜN 122 s auf radeon-890m) → probe-post/markt-buch-1/cbabfd7a.md
 
 ## 2.12. 06:23 — Koordinator: 06:23 Kopf 1 gehalten: Bildpaar fehlt im Kopf
