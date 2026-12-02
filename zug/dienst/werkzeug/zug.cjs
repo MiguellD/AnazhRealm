@@ -325,11 +325,12 @@ async function erbe(args) {
 }
 
 // DIE JÜNGSTE VOLLE BATTERIE DES MAIN (der Richter für geerbtes Rot): der neueste push-Lauf auf main, dessen Batterie zu Ende fuhr
-// und JEDEN voll-Job trug (main wählt nie) → { sha8, lauf, rot: Map Schritt → { main8, job } }
+// und JEDEN voll-Job trug (main wählt nie) → { sha8, lauf, rot: Map Schritt → { main8, job } }; erbte main über den Baum (ci-erbe-1),
+// urteilt der geerbte Lauf (mainLauf) — der Kopf von main IST sein Baum plus Stufe
 async function mainBatterie() {
     const r = await api("/actions/workflows/check.yml/runs?branch=main&event=push&per_page=20");
     for (const run of (r.workflow_runs || []).filter((x) => x.head_branch === "main").sort((a, b) => b.id - a.id)) {
-        const jobs = await jobsAlle(run);
+        const { jobs } = await mainLauf(run);
         const u = battUrteil(jobs);
         if (!u || u.wort === "LAEUFT" || u.wort === "ABGEBROCHEN" || u.n !== u.gesamt) continue;
         const main8 = run.head_sha.slice(0, 8);
@@ -436,8 +437,31 @@ function battUrteil(jobs) {
         ? { wort: "ROT", n: v.length, gesamt, rot: echt.flatMap(([n, j]) => rotSchritte(j).map((s) => `${kurz(n)}/${s}`)), rotJobs: echt.flatMap(([, j]) => rotSchritte(j).map((schritt) => ({ schritt, job: j.id }))) } // prettier-ignore
         : { wort: "GRUEN", n: v.length, gesamt };
 }
+// DAS GEERBTE URTEIL DES MAIN (ci-erbe-1, 2.12.): erbt der Kopf von main über den Baum (scripts/ci-kopf.cjs erbeVon: die Stufe steht
+// byte-genau über dem Merge eines geprüften Kopfs), fährt auf main keine Batterie — der Kopf-Richter nennt den Lauf, der sie trägt, in
+// seiner Notiz „Ein Urteil je Kopf: … erbt die volle Batterie grün: Lauf <id> an …“. Die Nachwache, der Ruf MAIN ROT und das geerbte
+// Rot (mainBatterie) lesen DIESEN Lauf als Urteil des main; ohne Notiz bleibt der Lauf ohne Batterie und zählt nicht (wie bisher).
+// erbeAusNotiz(annotations) → Lauf-id | null (rein, der Selbsttest)
+const ERBE_NOTIZ = /erbt die volle Batterie grün: Lauf (\d+)/;
+function erbeAusNotiz(notizen) {
+    for (const a of notizen || []) {
+        const m = a && a.title === "Ein Urteil je Kopf" && ERBE_NOTIZ.exec(String(a.message || ""));
+        if (m) return Number(m[1]);
+    }
+    return null;
+}
+// der Lauf auf main mit seinen Jobs — trägt er keine eigene Batterie, die Jobs des geerbten Laufs → { run, jobs, geerbt? }
+async function mainLauf(run) {
+    const jobs = await jobsAlle(run);
+    if (battUrteil(jobs)) return { run, jobs };
+    const kopf = jobs.filter((j) => j.name === "kopf" && j.conclusion === "success").sort((a, b) => b.id - a.id)[0];
+    const id = kopf ? erbeAusNotiz(await api(`/check-runs/${kopf.id}/annotations?per_page=50`)) : null;
+    if (!id) return { run, jobs };
+    return { run, jobs: await jobsAlle(await api(`/actions/runs/${id}`)), geerbt: id };
+}
 function nachwacheUrteil(laeufe, zweigeZwischen) {
-    const mit = laeufe.map(({ run, jobs }) => ({ run, u: battUrteil(jobs) })).filter((x) => x.u);
+    const mit = laeufe.map(({ run, jobs, geerbt }) => ({ run, geerbt, u: battUrteil(jobs) })).filter((x) => x.u);
+    const von = (x) => (x.geerbt ? `, geerbt von Lauf ${x.geerbt}` : "");
     const fertig = mit.filter((x) => x.u.wort !== "LAEUFT" && x.u.wort !== "ABGEBROCHEN");
     const neu = mit[0] && mit[0].u.wort === "LAEUFT" ? mit[0] : null;
     const dazu = neu ? ` · main ${neu.run.head_sha.slice(0, 8)} fährt noch (Lauf ${neu.run.id})` : "";
@@ -457,7 +481,7 @@ function nachwacheUrteil(laeufe, zweigeZwischen) {
     const kopf = fertig[0];
     const k8 = kopf.run.head_sha.slice(0, 8);
     if (kopf.u.wort === "GRUEN")
-        return { wort: "GRUEN", sha: kopf.run.head_sha, zeile: `NACHWACHE GRÜN main ${k8} (voll ${kopf.u.n}/${kopf.u.n}, Lauf ${kopf.run.id})${dazu}` };
+        return { wort: "GRUEN", sha: kopf.run.head_sha, zeile: `NACHWACHE GRÜN main ${k8} (voll ${kopf.u.n}/${kopf.u.n}, Lauf ${kopf.run.id}${von(kopf)})${dazu}` };
     const gruen = fertig.find((x) => x.u.wort === "GRUEN");
     const zweige = zweigeZwischen(gruen ? gruen.run.head_sha : null, kopf.run.head_sha);
     const seit = gruen ? `seit grünem main ${gruen.run.head_sha.slice(0, 8)} (Lauf ${gruen.run.id})` : `ohne grünes main in ${fertig.length} Läufen`;
@@ -466,7 +490,7 @@ function nachwacheUrteil(laeufe, zweigeZwischen) {
         sha: kopf.run.head_sha,
         gruen: gruen ? gruen.run.head_sha : null,
         zweige,
-        zeile: `NACHWACHE ROT main ${k8} (Lauf ${kopf.run.id}: ${kopf.u.rot.join(", ")}) · Landungen ${seit}: ${zweige.length ? zweige.join(" ") : "keine im Bereich"}${dazu}`,
+        zeile: `NACHWACHE ROT main ${k8} (Lauf ${kopf.run.id}${von(kopf)}: ${kopf.u.rot.join(", ")}) · Landungen ${seit}: ${zweige.length ? zweige.join(" ") : "keine im Bereich"}${dazu}`,
     };
 }
 // die Landungen zwischen zwei Köpfen von main (Reihe der Landung; ohne grünen Kopf die letzten 40 Commits): je Merge des Zugs der
@@ -490,7 +514,7 @@ async function nachwache() {
     const runs = (r.workflow_runs || []).filter((x) => x.head_branch === "main").sort((a, b) => b.id - a.id);
     const laeufe = [];
     for (const run of runs) {
-        laeufe.push({ run, jobs: await jobsAlle(run) });
+        laeufe.push(await mainLauf(run));
         // genug gelesen: ein fertiges Urteil — grün, oder rot mit einem grünen dahinter
         const u = nachwacheUrteil(laeufe, () => []);
         if (u.wort === "GRUEN" || (u.wort === "ROT" && u.gruen) || u.abgebrochen) break;
@@ -2248,6 +2272,14 @@ function selbsttestUrteil(pr) {
     // der Mutant: „nur der Kopf zählt“ — er nennt nur die letzte Landung, nie den Bereich seit dem letzten grünen main
     const nurKopf = (l) => { const u = nachwacheUrteil(l.slice(0, 1), zwischen); return u; }; // prettier-ignore
     pr("Nachwache: der Mutant „nur der jüngste Lauf“ verliert den grünen Anfang des Bereichs", nurKopf(rotUeberGruen).gruen === null);
+    // DAS GEERBTE URTEIL (ci-erbe-1): die Notiz des Kopf-Richters nennt den Lauf; main ohne eigene Batterie trägt dessen Jobs
+    const notiz = (message, title = "Ein Urteil je Kopf") => ({ title, message, annotation_level: "notice" });
+    pr("Nachwache: die Notiz des Erbes nennt den Lauf", erbeAusNotiz([notiz("x"), notiz("der Baum erbt die volle Batterie grün: Lauf 4711 an abcd1234 (w28-x, push) — Versions-Stufe …")]) === 4711); // prettier-ignore
+    pr("Nachwache: eine Notiz ohne Erbe (derselbe Kopf grün) nennt keinen Lauf", erbeAusNotiz([notiz("der Kopf trägt die volle Batterie grün: Lauf 9 (main, push)"), notiz("erbt die volle Batterie grün: Lauf 5", "Kein zweiter Puls")]) === null); // prettier-ignore
+    const u7 = nw([{ ...lauf(52, "kkkk", ["success", "success"]), geerbt: 51 }, lauf(50, "jjjj", ["failure"])]);
+    pr(`Nachwache: main erbt grün über den Baum — GRÜN mit dem Lauf des Erbes (${u7.zeile})`, u7.wort === "GRUEN" && /kkkk0000 \(voll 2\/2, Lauf 52, geerbt von Lauf 51\)/.test(u7.zeile)); // prettier-ignore
+    const u8 = nw([lauf(52, "kkkk", ["skipped", "skipped"]), lauf(50, "jjjj", ["failure"])]);
+    pr(`Nachwache: der Mutant „blind für das Erbe“ hielte das alte Rot (${u8.zeile})`, u8.wort === "ROT" && u8.sha.startsWith("jjjj"));
 }
 // DIE LINSE DES ERBES (26.11., zug-erbt-baum): ein echter git-Baum im Temp-Ordner (Vorprüf-Kopf V, Stempel S ohne Inhalt, Stempel S1
 // mit EINEM Byte mehr, Neu-Stempel S2 über S), die Läufe gestellt; je Fall der Name im ROT. Der Leser ist bereit() in zug-dienst.sh:
@@ -2741,7 +2773,7 @@ function selbsttestPuffer(pr) {
     pr(`Puffer-Grenze: jeder git-Leser der Dienst-Skripte trägt maxBuffer${funde.length ? ` — OHNE: ${funde.join(", ")}` : ""}`, !funde.length);
 }
 
-if (require.main !== module) module.exports = { loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilAus, urteilVon, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeKette, erbeUrteil, laufUrteil, geerbtUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
+if (require.main !== module) module.exports = { erbeAusNotiz, loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilAus, urteilVon, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeKette, erbeUrteil, laufUrteil, geerbtUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
 else (async () => {
     const [verb, ...args] = process.argv.slice(2);
     let rc = 2;
