@@ -637,7 +637,10 @@ while true; do
         # DER STEMPEL WECKT DEN ZUG (02.12.): bis hier schlief der Dienst fest 300 s, ein frischer Stempel wartete bis zu 5 min auf
         # den nächsten Blick — der Stempler legt die Marke `$W/zug-weck`, der Dienst sammelt beim nächsten 5-s-Blick; ohne Marke
         # bleibt der Blick nach 300 s (fremde Stempel, die Nachwache)
-        i=0; while [ $i -lt 60 ] && [ ! -f "$W/zug-weck" ]; do sleep 5; i=$((i + 1)); done
+        # DIE MACHER STEMPELN SELBST (02.12. 21:25): ihre Abgabe wartet auf das Urteil des Pulses am Kopf — wartet eine, blickt der
+        # Dienst nach 60 s statt nach 300 s (ein fremdes Gerät legt keine Marke)
+        gr=60; [ "$(grep -c . "$W/zug-nie-leer.wartet" 2>/dev/null)" -gt 0 ] 2>/dev/null && gr=12
+        i=0; while [ $i -lt $gr ] && [ ! -f "$W/zug-weck" ]; do sleep 5; i=$((i + 1)); done
         rm -f "$W/zug-weck"
         continue
     fi
