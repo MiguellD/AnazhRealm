@@ -92,7 +92,7 @@ const FRIST_S = Number(process.env.MP_SYNC_FRIST_S) || 180 * Math.max(1, Number(
 const waitFor = waitForFrist(FRIST_S * 1000);
 // MP_SYNC_FOLGE=0: der Lauf ohne die Provokation der Folge (e) — die übrigen Prüfungen über den natürlichen Gang allein
 const FOLGE = process.env.MP_SYNC_FOLGE !== "0";
-const MOMENT = { n: 0, max: 0, leer: 0, leerMs: 0 };
+const MOMENT = { n: 0, max: 0, leer: 0, leerMs: 0, grund: [] };
 // DIE FELD-SPUR (mp-folge 2): je 2 s das zuletzt gerechnete Ereignis des Felds beider Seiten (`feldLetzt`, s Welt-Zeit) gegen die
 // Wanduhr — ein Riss am Moment nennt den Rückstand B − A am Anfang und am Ende seines Wartens und die Aufhol-Rate je Seite (s Welt
 // je s Wand); MP_SYNC_FELDSPUR=<datei> schreibt die Spur Zeile für Zeile mit
@@ -1513,7 +1513,46 @@ hauptLauf(async () => {
         // DERSELBE MOMENT DES FELDS: jede Seite rechnet die Folge des Felds (Takte und Akte) bis zu ihrem Horizont (`_feldHorizont`, die
         // früheste Uhr des Raums) — verglichen wird, wenn beide dasselbe Ereignis zuletzt rechneten (`feldLetzt`; die Seite dahinter bis
         // zu ihrem Ereignis, nie nach der Uhr)
+        // DERSELBE GRUND AM EDIT (mp-heil 1): der Boden an jedem Edit ist f(Saat, Ort, Edits) auf JEDER Seite (`_dorfEditZellen`, der
+        // Vorlauf der Orte am Edit) — aber der Grund eines Orts liegt erst, wenn sein Vorrat bereit ist (Wasser-Urteil, dann der Grund:
+        // ein Vorrat je Takt). Die Seite, die den Edit später empfing, legt ihn später: B trug nach dem Nachlauf 4 Erdbau-Orte, A 9
+        // („boden 12 von 98 Edit-Stellen anders", main 943960c2, GTX 1050; CI 46935054855 dieselbe Wand), 20 s danach dieselben
+        // (Sonde: B t0 Vorräte ohne Grund, t20 jeder gelegt). Verglichen wird erst, wenn jede Seite den Grund jedes Edit-Orts trägt,
+        // den die andere trägt — das Ereignis, mit der Frist der Linse ROT beim Namen, nie die Wanduhr.
+        const grundAmEdit = () => {
+            const V = r._dorfVorraete || new Map();
+            const c = (st.worldMeta || {}).settlementCells || {};
+            return r._dorfEditZellen().liste.map((q) => q[0]).filter((k) => c[k] || (V.get(k) && V.get(k).grund)).sort();
+        };
+        const grundGleich = async () => {
+            const t0 = Date.now();
+            for (let i = 0; i < 4; i++) {
+                const G = await Promise.all([pageA, pageB].map((p) => p.evaluate(grundAmEdit)));
+                const U = [...new Set(G.flat())].sort();
+                if (G.every((g) => g.length === U.length)) {
+                    if (i) MOMENT.grund.push(`${((Date.now() - t0) / 1000).toFixed(1)} s (${U.length} Orte)`);
+                    return;
+                }
+                await Promise.all(
+                    [pageA, pageB].map((p, j) =>
+                        G[j].length === U.length
+                            ? null
+                            : waitFor(
+                                  p,
+                                  (U) => {
+                                      const V = r._dorfVorraete || new Map();
+                                      const c = (st.worldMeta || {}).settlementCells || {};
+                                      return U.every((k) => c[k] || (V.get(k) && V.get(k).grund));
+                                  },
+                                  `(e) Seite ${"AB"[j]} legt den Grund am Edit wie die andere (fehlt: ${U.filter((k) => !G[j].includes(k)).join(" ")}) — Täter _dorfVorlauf: der Ort am Edit kommt nicht in den Vorrat`,
+                                  U
+                              )
+                    )
+                );
+            }
+        };
         const moment = async (bauten) => {
+            await grundGleich();
             // das Warten auf den Moment trägt die Frist der Linse und fällt nach ihr ROT beim Namen — bis mp-folge 2 schluckte ein `.catch`
             // jede Frist, und die Probe verglich zwei verschiedene Momente (CI 46343712368 auf 2 Kernen: „VERSCHIEDEN“ nach 180 s)
             for (let i = 0; ; i++) {
@@ -1616,6 +1655,7 @@ hauptLauf(async () => {
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
             g.a.length > 0 && teile.every(g.gleich),
             satz(g.gleich) +
+                (MOMENT.grund.length ? ` · Grund am Edit gewartet ${MOMENT.grund.join(", ")}` : "") +
                 editBefund(g.A, g.B) +
                 (g.B.edits.length < g.A.edits.length
                     ? " — Täter _chatTryVoxelDebugCommand: schnitzt direkt statt über dslRun"
