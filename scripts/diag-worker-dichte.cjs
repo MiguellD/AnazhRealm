@@ -29,7 +29,7 @@
 //                                                      „byte-gleich"
 // Port: WORKER_DICHTE_PORT (Default 4392). Exit 1 bei Drift, Längen-Mismatch, Page-Error oder rotem Selbsttest.
 "use strict";
-const { fehlerText, statikServer, nullRenderer, ortZug, starteBrowser, hauptLauf, sleep, argOpt: opt, booteWelt, jsonSchreiben, jsonKlon, ausDatei, path, stammLib, SELBSTTEST, mass } = require("./lib/welt-boot.cjs");
+const { fehlerText, statikServer, nullRenderer, ortZug, starteBrowser, hauptLauf, sleep, argOpt: opt, booteWelt, jsonSchreiben, jsonKlon, ausDatei, path, stammLib, SELBSTTEST, mass, fadenQuellen } = require("./lib/welt-boot.cjs");
 const liesText = (datei) => ausDatei(datei);
 const { messort } = require("./lib/welt-orte.cjs");
 const { WASSER_INSTALL } = require("./lib/wasser-linse.cjs");
@@ -1425,8 +1425,15 @@ async function gezeitProbe(page, url) {
 //   --realismus [--json datei] [--selftest]   Selbsttest: eine Eier-Karton-Störung (±3 m, λ 80 m) MUSS die Senken rot färben
 const REALISMUS_SAATEN = ["anazh-realm-seed", "w-sweepalpha0001-aaaaaa", "w-sweepbeta00002-bbbbbb"];
 // `mutante` [alt, neu] (optional): der Kern mit EINER ersetzten Zeile (der eingepflanzte Täter eines Selbsttests)
+// DIE TEXTE DES KERNS IM VM: vendor/simplex-noise.js, die Bücher, die er beim Namen liest (welt-boot KERN_LIEST über `fadenQuellen`
+// — das Buch der Krater, `hoeheGrund` wirft ohne es), dann der Kern-Text `kern` (echt oder Mutante) — wie im Faden des Wirts
+const kernTexte = (wurzel, kern) => [
+    ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")),
+    ...fadenQuellen(["gelaende-core.js"]).filter((f) => f !== "samen-core.js" && f !== "gelaende-core.js").map((f) => ausDatei(path.join(wurzel, f))),
+    kern,
+];
 function gelaendeKern(wurzel, mutante = ["", ""]) {
-    const c = require("./lib/asset-worker-harness.cjs").kernAusText([ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")), String(kernQuelle(wurzel)).replace(...mutante)]);
+    const c = require("./lib/asset-worker-harness.cjs").kernAusText(kernTexte(wurzel, String(kernQuelle(wurzel)).replace(...mutante)));
     return { G: c.__gelaendeCore, SimplexNoise: c.SimplexNoise };
 }
 // Die Lage einer frisch geborenen Welt der Saat: der Grund und die Lage-Rechnung aus DIESEM Kern (`GRUND`, `lageAus`),
@@ -1603,7 +1610,6 @@ function netzUrteil(G, L, frisch) {
 }
 // Der Selbsttest der Netz-Wand: der Kern der gemessenen Wurzel mit je EINER genommenen Zeile, 41 × 41 Fragen im 100-m-Raster.
 function netzSelbsttest(wurzel, saat) {
-    const simplex = ausDatei(path.join(wurzel, "vendor", "simplex-noise.js"));
     const je = {};
     for (const [name, [alt, neu]] of Object.entries(NETZ_MUTANTEN)) {
         const roh = String(kernQuelle(wurzel));
@@ -1611,7 +1617,7 @@ function netzSelbsttest(wurzel, saat) {
             je[name] = { anker: false, rot: [], sieht: false };
             continue;
         }
-        const c = require("./lib/asset-worker-harness.cjs").kernAusText([simplex, roh.replace(alt, neu)]);
+        const c = require("./lib/asset-worker-harness.cjs").kernAusText(kernTexte(wurzel, roh.replace(alt, neu)));
         const M = { G: c.__gelaendeCore, SimplexNoise: c.SimplexNoise };
         const L = realismusLage(M, M.G, saat);
         for (let j = 0; j <= 40; j++) for (let i = 0; i <= 40; i++) M.G.hoehe(L, -2000 + i * 100, -2000 + j * 100, false);
@@ -2646,6 +2652,8 @@ async function gebaut(page) {
                 if (saat !== bootSaat) await regenesis(saat, undefined);
                 const Hm = raster((x, z) => r._terrainMacroSurfaceY(x, z, true));
                 const voll = boden(Hm);
+                // die eingebrochenen Eingänge der Höhlen (gelaende-core `hoehlenMuender`): Karstfenster, benannt wie ein See
+                const mund = G.hoehlenMuender(r._gelaende(), x0, x0, S, n);
                 const h = s.hydrosphere;
                 s.hydrosphere = null;
                 const ohne = boden(Hm);
@@ -2656,8 +2664,8 @@ async function gebaut(page) {
                     fluesse: h ? h.fluesse : 0,
                     maeander: maeanderWasser(h),
                     maeanderGerade: selbst ? geradeMessung(h) : null,
-                    voll: kurz(G.statistik(voll, n, S, wl, [], 0)),
-                    ohneKanal: kurz(G.statistik(ohne, n, S, wl, [], 0)),
+                    voll: kurz(G.statistik(voll, n, S, wl, mund, 0)),
+                    ohneKanal: kurz(G.statistik(ohne, n, S, wl, mund, 0)),
                     makro: kurz(G.statistik(Hm, n, S, wl, [], 0)),
                     grund: planGrund(),
                 });

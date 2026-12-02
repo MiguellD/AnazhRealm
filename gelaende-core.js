@@ -2935,6 +2935,26 @@
             }
         return out;
     }
+    // DIE MÜNDUNGEN DER HÖHLEN im Raster (x0 + i·step, z0 + j·step), n × n: die Indizes, deren Spalte den eingebrochenen Eingang
+    // trägt (hoehlen-core `netzSpalte`: Radius < 0, die Kluft offen zum Himmel) — das Karstfenster ist von Natur eine geschlossene
+    // Senke, sein Wasser geht in den Berg (Ford & Williams 2007, Kap. 9: die Doline ist die Leitform des Karsts), benannt wie der See
+    // des Netzes (`benannteSeen`). Leser: die Linse des gebauten Bodens (gate:gelaende-realismus `--gebaut`) — ohne den Namen zählte
+    // sie die Mündungen als Senken (Senken > 1 m 0 → 1,58 je km² an der Heimat, „der Hydrosphären-Kanal fräst den Boden“).
+    function hoehlenMuender(L, x0, z0, step, n) {
+        const out = [];
+        const sp = {};
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const netz = dichteSpalte(L, x0 + i * step, z0 + j * step, sp).netz;
+                if (!netz) continue;
+                for (let q = 1; q < netz.length; q += 3)
+                    if (netz[q] < 0) {
+                        out.push(i + j * n);
+                        break;
+                    }
+            }
+        return out;
+    }
     // DER WEG DES WASSERS EINES ORTS (Karte 2 mensch.kultur.sprache#4, das Dialekt-Kontinuum): der Knoten der Ebene 0, dem (x, z)
     // am nächsten liegt (die Zellen 3 × 3 um den Ort), als Glied der Kette seiner Unterlieger bis zur Senke — dasselbe Netz, das
     // die Täler schneidet (`knotenFluss`: jeder Knoten fließt zu seinem tiefsten Nachbarn). Zwei Orte, deren Wasser sich erst
@@ -4097,7 +4117,7 @@
     function hoeheGrund(L, x, z, mitDetail, aus, fuss) {
         let h = hoeheTerme(L, x, z, mitDetail, aus, fuss);
         const M = kraterLage(L);
-        h = globalThis.__kraterCore.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, globalThis.__kraterCore.kraterStufe(fuss));
+        h = M.KC.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, M.KC.kraterStufe(fuss));
         if (aus && KRATER_AUS.w > 0) {
             const w = KRATER_AUS.w;
             aus.hang = (1 - w) * aus.hang + w * KRATER_AUS.tan;
@@ -4107,16 +4127,18 @@
     }
     // DAS FELD DER EINSCHLÄGE DER LAGE L: die Saat-Zahl, die Bezugsfläche (die Terme ohne Einschlag, mit Detail — ein Bezug je
     // Krater, gleich für jeden Frager) und das Gedächtnis der Bezüge (je Lage, gleich in Main und Faden)
+    // Das Buch liest die Lage EINMAL beim Bau ihres Feldes (`M.KC`), nie je Spalte über den globalen Namen: im Sandkasten einer Linse
+    // (vm) kostete der Griff über `globalThis` je Spalte 9 µs (gate:gelaende-realismus: Spalte 24 → 114 noise2D, Budget 52,9).
     const _kraterLage = new WeakMap();
     function kraterLage(L) {
-        const KC = globalThis.__kraterCore;
-        if (!KC) throw new Error("gelaende-core: das Buch der Krater (krater-core.js, __kraterCore) ist nicht geladen — die Höhe trägt keinen Einschlag");
         let M = _kraterLage.get(L);
         // der Bezug hängt an allem, was die Terme lesen (wie `netzFuer`): Saat, Rauschen, Erbgut, Basis, Wasser
         if (!M || M.seed !== L.seed || M.noise !== L.noise || M.erbgut !== L.erbgut || M.bh !== L.baseHeight || M.wh !== L.waterLevel) {
-            M = { seed: L.seed, noise: L.noise, erbgut: L.erbgut, bh: L.baseHeight, wh: L.waterLevel, F: KC.kraterFeld(L.seed) };
+            const KC = globalThis.__kraterCore;
+            if (!KC) throw new Error("gelaende-core: das Buch der Krater (krater-core.js, __kraterCore) ist nicht geladen — die Höhe trägt keinen Einschlag");
+            M = { seed: L.seed, noise: L.noise, erbgut: L.erbgut, bh: L.baseHeight, wh: L.waterLevel, KC, F: KC.kraterFeld(L.seed) };
             M.memo = new Map();
-            M.grund = (gx, gz) => hoeheTerme(L, gx, gz, true);
+            M.grund = (gx, gz, fuss) => hoeheTerme(L, gx, gz, true, undefined, fuss);
             _kraterLage.set(L, M);
         }
         return M;
@@ -10626,6 +10648,7 @@
         netzZaehler: netzZaehler,
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
+        hoehlenMuender: hoehlenMuender,
         flussLaeufe: flussLaeufe,
         schichtOrt: schichtOrt,
         kachelSchluessel: kachelSchluessel,

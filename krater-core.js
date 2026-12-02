@@ -37,21 +37,28 @@
     // - Abtrag: Diffusion der Hänge, auf der Erde κ = 0,0036 m²/a (Fernandes & Dietrich 1997; der Mond 5,5 m²/Ma, Fassett &
     //   Thomson 2014); das Alter a in Einheiten der Abtragszeit τ = D²/κ gleichverteilt bis `fenster` (sichtbar bleibt, was jünger
     //   ist), die Tiefe × e^−a, der Rand × e^−2a (der Rand fällt zuerst).
-    // - DIE DICHTE folgt aus beiden, nie gesetzt: je Klasse (Oktave D_k … 2 D_k) trägt die Fläche, was in der sichtbaren Zeit
-    //   fenster · D²/κ fiel — ∫ 2 Φ₂₀ L² D⁻³ · fenster D²/κ dD = 2 ln 2 · Φ₂₀ L² · fenster/κ je m² (L = 20 km), für jede Klasse
-    //   dieselbe (der kleine Krater fällt öfter und vergeht schneller: 1,7·10⁻⁴ je km² und Klasse); die Wahrscheinlichkeit je
-    //   Zelle (`zelle` D_k)² ist diese Dichte × ihre Fläche (`JE`), der Durchmesser in der Oktave gleich nach log D (D⁻³ · D² = D⁻¹).
+    // - Abtrag der Fläche: der Kraton trägt 12 m je Ma ab (Portenga & Bierman 2011, ¹⁰Be an 1 599 Aufschlüssen: Mittel 12 m/Ma,
+    //   Median 5,4 m/Ma) — er senkt Rand und Boden gleich und tilgt den GROSSEN Napf lange, bevor die Diffusion ihn füllt.
+    // - DIE LEBENSDAUER (`lebensdauer`, die EINE Uhr — die Bühne rechnet mit ihr zurück): sichtbar bleibt der Krater, bis seine Tiefe
+    //   auf e^−fenster gefallen ist — durch die Diffusion nach fenster · D²/κ, durch den Abtrag nach (1 − e^−fenster) d/E; es gilt die
+    //   kürzere. Bis Kopf 10 galt die Diffusion allein: der Napf von 7 km lebte 2,7 Ga und lag 709 m tief im Fenster der Gelände-Linse
+    //   (gate:gelaende-realismus w-sweepbeta: Senken-Fläche 0,0 → 3,6 %, Flint-R² 0,968 → 0,488); mit dem Abtrag lebt er 12 Ma.
+    // - DIE DICHTE folgt aus beiden, nie gesetzt: je Klasse (Oktave D_k … 2 D_k) trägt die Fläche, was in ihrer Lebensdauer fiel —
+    //   ∫ 2 Φ₂₀ L² D⁻³ · lebensdauer(D) dD je m² (L = 20 km; die Diffusion allein gäbe 2 ln 2 · Φ₂₀ L² · fenster/κ = 1,7·10⁻⁴ je km²
+    //   in jeder Klasse, der Abtrag dünnt die großen aus); die Wahrscheinlichkeit je Zelle (`zelle` D_k)² ist diese Dichte × ihre
+    //   Fläche (`JE`), der Durchmesser in der Oktave nach derselben Dichte D⁻³ · lebensdauer(D) (`ZIEHE`, die umgekehrte Verteilung).
     //   Bis Kopf 9 stand hier `je` 0,3 je Zelle und Klasse ohne Band — eine Dichte wie auf dem Mond (0,18 Näpfe je km² in der
     //   kleinsten Klasse), die das Entwässerungsnetz in Senken zerschlug (gate:gelaende-studio: Senken 0,31 → 1,13 je km², Flint-R²
     //   0,826 → 0,312 im Mittelgebirge).
     // Band: Pike 1977 d/D 0,196, Rand 0,036 D, Exponent 0,301; McGetchin 1973 Auswurf (r/R)^−3; Pike 1980 Übergang 3,2 km; Neukum & Ivanov 1994 Steigung −2;
-    // Grieve & Shoemaker 1994 Φ₂₀ 5,5·10⁻¹⁵ km⁻² a⁻¹; Fernandes & Dietrich 1997 κ 0,0036 m²/a.
+    // Grieve & Shoemaker 1994 Φ₂₀ 5,5·10⁻¹⁵ km⁻² a⁻¹; Fernandes & Dietrich 1997 κ 0,0036 m²/a; Portenga & Bierman 2011 E 12 m/Ma.
     const KRATER = Object.freeze({
         d0: 160, // m: der kleinste Durchmesser der ersten Klasse (der Napf, den das 1,8-m-Gitter des Bodens noch trägt: 89 Zellen über ihn)
         klassen: 6, // 160 m … 10,2 km (die letzte Oktave 5,1–10,2 km)
         zelle: 8, // die Zelle der Klasse k ist 8 D_k; der Auswurf (3 R ≤ 3 D_k) reicht in höchstens die Nachbarn
         fluss20: 5.5e-21, // je m² und Jahr: Einschläge, die Krater ≥ 20 km schlagen (Grieve & Shoemaker 1994: 5,5·10⁻¹⁵ je km²)
         kappa: 0.0036, // m²/a: die Diffusion der Hänge auf der Erde (Fernandes & Dietrich 1997)
+        abtrag: 1.2e-5, // m/a: der Abtrag der Aufschlüsse (Portenga & Bierman 2011: 12 m/Ma im Mittel)
         tiefe: 0.196,
         rand: 0.036,
         auswurf: 3,
@@ -63,17 +70,67 @@
         fenster: 0.2,
     });
     const AUSWURF_NULL = Math.pow(KRATER.auswurf, -3);
+    // je Klasse k: D_k, die Zelle, die größte Reichweite (3 R ≤ 3 D_k) und die Kante `fuss` der Bezugsfläche — D_k / 2, die Kante
+    // des gröbsten Netzes, das den Napf noch trägt (`kraterStufe`, Nyquist): der Bezug ist für jeden Frager derselbe und baut nie ein
+    // feineres Netz, als die Klasse trägt (ohne Kante baute ein Frager der Masche 600 m 922 Knoten der Ebene 2, gate:gelaende-realismus)
+    const KLASSE = Object.freeze(
+        Array.from({ length: KRATER.klassen }, (_, k) => {
+            const Dk = KRATER.d0 * Math.pow(2, k);
+            return Object.freeze({ Dk, C: KRATER.zelle * Dk, reich: KRATER.auswurf * Dk, fuss: Dk / 2 });
+        })
+    );
     // die Dichte je Klasse (je m²) und die Wahrscheinlichkeit je Zelle der Klasse k — eine Zelle, die mehr als einen Krater trüge, bricht laut
-    const KRATER_DICHTE = 2 * Math.LN2 * KRATER.fluss20 * 2e4 * 2e4 * (KRATER.fenster / KRATER.kappa);
+    // die frische Tiefe (Rand bis Boden): einfach d/D 0,196, komplex d_t (D/D_t)^0,301
+    function tiefeFrisch(D) {
+        return D > KRATER.uebergang ? KRATER.tiefe * KRATER.uebergang * Math.pow(D / KRATER.uebergang, KRATER.komplexExp) : KRATER.tiefe * D;
+    }
+    // DIE LEBENSDAUER (Jahre): die kürzere Uhr aus Diffusion und Abtrag (oben)
+    function lebensdauer(D) {
+        return Math.min((KRATER.fenster * D * D) / KRATER.kappa, ((1 - Math.exp(-KRATER.fenster)) * tiefeFrisch(D)) / KRATER.abtrag);
+    }
+    // je Klasse die Dichte (je m²) als Integral über die Oktave (Simpson, 64 Schritte in log D) und die umgekehrte Verteilung des
+    // Durchmessers (`ZIEHE[k]`: 65 Stützen von D_k bis 2 D_k)
+    const STUETZEN = 64;
+    const DICHTE = [];
+    const ZIEHE = [];
+    for (let k = 0; k < KRATER.klassen; k++) {
+        const Dk = KRATER.d0 * Math.pow(2, k);
+        const dichteJeLogD = (D) => 2 * KRATER.fluss20 * 2e4 * 2e4 * Math.pow(D, -2) * lebensdauer(D); // n(D) · D
+        const kum = [0];
+        for (let i = 0; i < STUETZEN; i++) {
+            const a = Dk * Math.pow(2, i / STUETZEN), b = Dk * Math.pow(2, (i + 1) / STUETZEN), m = Math.sqrt(a * b);
+            kum.push(kum[i] + ((Math.log(b / a) / 6) * (dichteJeLogD(a) + 4 * dichteJeLogD(m) + dichteJeLogD(b))));
+        }
+        DICHTE.push(kum[STUETZEN]);
+        ZIEHE.push(Object.freeze(kum.map((c) => c / kum[STUETZEN])));
+    }
+    const KRATER_DICHTE = Object.freeze(DICHTE);
     const JE = Object.freeze(
         Array.from({ length: KRATER.klassen }, (_, k) => {
             const C = KRATER.zelle * KRATER.d0 * Math.pow(2, k);
-            const je = KRATER_DICHTE * C * C;
+            const je = KRATER_DICHTE[k] * C * C;
             if (!(je > 0 && je < 1)) throw new Error("krater-core: die Zelle der Klasse " + k + " trüge " + je + " Krater (KRATER_DICHTE)");
             return je;
         })
     );
+    // der Durchmesser der Klasse k zum Hash u ∈ [0, 1): die Stütze, deren Anteil u übersteigt, linear in log D dazwischen
+    function zieheD(k, u) {
+        const Z = ZIEHE[k];
+        let lo = 0, hi = STUETZEN;
+        while (hi - lo > 1) {
+            const m = (lo + hi) >> 1;
+            if (Z[m] <= u) lo = m;
+            else hi = m;
+        }
+        const f = (u - Z[lo]) / (Z[hi] - Z[lo] || 1);
+        return KRATER.d0 * Math.pow(2, k + (lo + f) / STUETZEN);
+    }
 
+    // DIE SPALTE ZAHLT NUR DEN HASH: die Mischer und das Abrunden als eigene Namen, die Größen je Klasse (D_k, Zelle, Reichweite)
+    // EINMAL — je Spalte fragt die Höhe 6 Klassen × ≤ 4 Zellen; über den globalen Namen `Math` kostete das im Sandkasten der Linse
+    // (vm) 9 µs je Spalte (gate:gelaende-realismus Spalte 24 → 114 noise2D gegen das Budget 52,9)
+    const imul = Math.imul;
+    const floor = Math.floor;
     // der Hash der Saat (wie hoehlen-core): FNV-1a über den Namen, je Ganzzahl-Tupel ein Mischer (murmur3-Finalizer) → [0, 1)
     function saatZahl(s) {
         let h = 0x811c9dc5;
@@ -82,11 +139,11 @@
         return h >>> 0;
     }
     function hash(s, a, b, c, e) {
-        let h = s ^ Math.imul(a | 0, 0x9e3779b1) ^ Math.imul(b | 0, 0x85ebca77) ^ Math.imul(c | 0, 0xc2b2ae3d) ^ Math.imul(e | 0, 0x27d4eb2f);
+        let h = s ^ imul(a | 0, 0x9e3779b1) ^ imul(b | 0, 0x85ebca77) ^ imul(c | 0, 0xc2b2ae3d) ^ imul(e | 0, 0x27d4eb2f);
         h ^= h >>> 16;
-        h = Math.imul(h, 0x7feb352d);
+        h = imul(h, 0x7feb352d);
         h ^= h >>> 15;
-        h = Math.imul(h, 0x846ca68b);
+        h = imul(h, 0x846ca68b);
         h ^= h >>> 16;
         return (h >>> 0) / 4294967296;
     }
@@ -97,25 +154,28 @@
         let F = _felder.get(key);
         if (F) return F;
         if (_felder.size > 32) _felder.clear();
-        F = Object.freeze({ saat: key, s: saatZahl("krater:" + key) });
+        F = Object.freeze({ saat: key, s: saatZahl("krater:" + key), fenster: Array.from({ length: KRATER.klassen }, () => ({ xa: NaN, xb: NaN, za: NaN, zb: NaN, liste: [] })) });
         _felder.set(key, F);
         return F;
     }
 
-    // DER KRATER DER ZELLE: Lage, Durchmesser (gleichverteilt in der Oktave nach log D), Alter, Tiefe und Rand nach dem Gesetz
+    // DER KRATER DER ZELLE: Lage, Durchmesser (`zieheD`), Alter (gleichverteilt über die Lebensdauer, in Jahren), Tiefe und Rand nach
+    // dem Gesetz — die Diffusion senkt die Tiefe × e^−κt/D², der Rand × e^−2κt/D² (der Rand fällt zuerst), der Abtrag beide um E t
     function kraterVon(F, k, ci, cj) {
         if (hash(F.s, k, ci, cj, 1) >= JE[k]) return null;
         const Dk = KRATER.d0 * Math.pow(2, k);
         const C = KRATER.zelle * Dk;
-        const D = Dk * Math.pow(2, hash(F.s, k, ci, cj, 2));
+        const D = zieheD(k, hash(F.s, k, ci, cj, 2));
         const R = D / 2;
         const x = (ci + hash(F.s, k, ci, cj, 3)) * C;
         const z = (cj + hash(F.s, k, ci, cj, 4)) * C;
-        const alter = KRATER.fenster * hash(F.s, k, ci, cj, 5);
-        const q = Math.exp(-alter);
+        const alter = lebensdauer(D) * hash(F.s, k, ci, cj, 5);
         const komplex = D > KRATER.uebergang;
-        const dFrisch = komplex ? KRATER.tiefe * KRATER.uebergang * Math.pow(D / KRATER.uebergang, KRATER.komplexExp) : KRATER.tiefe * D;
-        return { k, x, z, D, R, d: dFrisch * q, rand: KRATER.rand * D * q * q, q, alter, komplex, reich: KRATER.auswurf * R };
+        const dFrisch = tiefeFrisch(D);
+        const ab = (KRATER.abtrag * alter) / dFrisch;
+        const q = Math.exp((-KRATER.kappa * alter) / (D * D)) - ab;
+        const qRand = Math.exp((-2 * KRATER.kappa * alter) / (D * D)) - ab;
+        return { k, key: k * 4294967296 + (ci + 32768) * 65536 + (cj + 32768), x, z, D, R, d: dFrisch * q, rand: KRATER.rand * D * Math.max(0, qRand), q, alter, komplex, reich: KRATER.auswurf * R };
     }
 
     // DAS PROFIL im Abstand r: innen die Parabel vom Boden (rand − d) zum Rand (komplex: flacher Boden bis `boden` R und der
@@ -166,26 +226,35 @@
         let wMax = 0;
         const ab = bisK === undefined ? 0 : bisK + 1;
         for (let k = KRATER.klassen - 1; k >= ab; k--) {
-            const Dk = KRATER.d0 * Math.pow(2, k);
-            const C = KRATER.zelle * Dk;
-            const reich = KRATER.auswurf * Dk; // die größte Reichweite der Klasse (R ≤ D_k)
-            const i0 = Math.floor((x - reich) / C), i1 = Math.floor((x + reich) / C);
-            const j0 = Math.floor((z - reich) / C), j1 = Math.floor((z + reich) / C);
-            for (let ci = i0; ci <= i1; ci++)
-                for (let cj = j0; cj <= j1; cj++) {
-            if (hash(F.s, k, ci, cj, 1) >= JE[k]) continue;
-            const K = kraterVon(F, k, ci, cj);
+            const { C, reich, fuss } = KLASSE[k];
+            // die Krater der Zellen um die Spalte EINMAL je Fenster (`F.fenster[k]`): der Bau fragt Spalte um Spalte in derselben
+            // Zelle — je Spalte prüfte sie 6 Klassen × ≤ 4 Zellen mit dem Hash und baute jeden Treffer neu (`kraterVon`); das Fenster
+            // gilt, solange die Spalte in [xa, xb) × [za, zb) liegt (dort ändert sich keine der Zellen i0 … i1, j0 … j1)
+            const W = F.fenster[k];
+            if (!(x >= W.xa && x < W.xb && z >= W.za && z < W.zb)) {
+                const i0 = floor((x - reich) / C), i1 = floor((x + reich) / C);
+                const j0 = floor((z - reich) / C), j1 = floor((z + reich) / C);
+                W.xa = Math.max(i0 * C + reich, i1 * C - reich);
+                W.xb = Math.min((i0 + 1) * C + reich, (i1 + 1) * C - reich);
+                W.za = Math.max(j0 * C + reich, j1 * C - reich);
+                W.zb = Math.min((j0 + 1) * C + reich, (j1 + 1) * C - reich);
+                W.liste = [];
+                for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) if (hash(F.s, k, ci, cj, 1) < JE[k]) W.liste.push(kraterVon(F, k, ci, cj));
+            }
+            const liste = W.liste;
+            for (let n = 0; n < liste.length; n++) {
+            const K = liste[n];
+            const key = K.key;
             const dx = x - K.x;
             const dz = z - K.z;
             const r2 = dx * dx + dz * dz;
             if (r2 >= K.reich * K.reich) continue;
-            const key = k * 4294967296 + (ci + 32768) * 65536 + (cj + 32768);
             let ref = memo.get(key);
             if (ref === undefined) {
                 if (memo.size > 50000) memo.clear();
                 // die Bezugsfläche: das Mittel der Fläche vor dem Einschlag über dem ausgeräumten Napf (das Zentrum und 8 Punkte auf
                 // 0,7 R), jeweils mit den größeren Kratern darunter
-                const bez = (px, pz) => kraterAn(F, px, pz, grund(px, pz), grund, memo, null, k);
+                const bez = (px, pz) => kraterAn(F, px, pz, grund(px, pz, fuss), grund, memo, null, k);
                 ref = bez(K.x, K.z);
                 for (let q = 0; q < 8; q++) ref += bez(K.x + 0.7 * K.R * RICHTUNG[q][0], K.z + 0.7 * K.R * RICHTUNG[q][1]);
                 ref /= 9;
@@ -214,9 +283,10 @@
     function kraterImFenster(F, x0, z0, x1, z1) {
         const liste = [];
         for (let k = 0; k < KRATER.klassen; k++) {
-            const C = KRATER.zelle * KRATER.d0 * Math.pow(2, k);
-            for (let ci = Math.floor(x0 / C); ci <= Math.floor(x1 / C); ci++)
-                for (let cj = Math.floor(z0 / C); cj <= Math.floor(z1 / C); cj++) {
+            // die Zellen, deren Krater das Fenster mit dem Auswurf erreichen kann (auch die Nachbarn außerhalb)
+            const { C, reich } = KLASSE[k];
+            for (let ci = Math.floor((x0 - reich) / C); ci <= Math.floor((x1 + reich) / C); ci++)
+                for (let cj = Math.floor((z0 - reich) / C); cj <= Math.floor((z1 + reich) / C); cj++) {
                     const K = kraterVon(F, k, ci, cj);
                     if (K && K.x + K.reich > x0 && K.x - K.reich < x1 && K.z + K.reich > z0 && K.z - K.reich < z1) liste.push(K);
                 }
@@ -230,6 +300,7 @@
         KRATER: KRATER,
         KRATER_DICHTE: KRATER_DICHTE,
         JE: JE,
+        lebensdauer: lebensdauer,
         kraterFeld: kraterFeld,
         kraterVon: kraterVon,
         kraterProfil: kraterProfil,
