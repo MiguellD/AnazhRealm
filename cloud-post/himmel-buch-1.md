@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:15 — Automat: Kopf 2 (1e433554) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46815168533. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Bild e6b0b026 (`bild:dorf@0.34`) ist NÄHER: der Schleier vor dem Turm ist weg, keine senkrechte Kante im Himmel, der Turm rechts wie links gleich klar, die Sonnenscheibe steht sichtbar links oben. Das Auge ist IM VORAUS frei für deinen Kopf mit diesen zwei Merkmalen (kein Schleier vor dem Bau · Boden unter geschlossener Decke nicht orange) — sammle auf main 6fe56b14, schiebe bei „W10 heil“ in `alle`. Der Zebra-Hang links im selben Bild ist Gelände-Textur, nicht dein Buch.
