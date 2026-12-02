@@ -664,8 +664,9 @@ function ENGINE_THREE() {
 // der Wurzel) → `globalThis[name]`; `frisch` lädt ihn neu (die Stoffe rechnen ihre Farbe beim ersten Bau). Bis zur Decke
 // w3s-sukzession lud jede Linse three und Kern in eigenen Zeilen (fünfzehn Mal).
 // DIE KERNE, DIE EIN KERN BEIM NAMEN LIEST — sie laden vor ihm (in Node wie im Faden des Wirts, `FADEN_QUELLE.spaet`): das
-// Technik-Gesetz des Fachwerks (TECHNIK) liest T_schmelz der Stoff-Zeile der Schmiede (schmiede-core `STOFF_GESETZ`)
-const KERN_LIEST = { "fachwerk-core.js": ["schmiede-core.js"] };
+// Technik-Gesetz des Fachwerks (TECHNIK) liest T_schmelz der Stoff-Zeile der Schmiede (schmiede-core `STOFF_GESETZ`); das Haus-Buch
+// liest die Stadt (stadt-core `stadtKern()`: Rang, Kacheln, die Leute eines Hauses — stadt-core-1)
+const KERN_LIEST = { "fachwerk-core.js": ["stadt-core.js", "schmiede-core.js"] };
 function studioKern(datei, name, frisch) {
     global.THREE ||= ENGINE_THREE();
     require(path.join(ROOT, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN: jeder Strom zieht aus ihm)

@@ -2258,6 +2258,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     schmiede: "__schmiedeCore",
     vehicle: "__vehicleCore",
     porta: "__portaCore",
+    // stadt-core-1 — das Gesetz der Stadt (stadt-core.js): Rang der Orte, die Stadt als Netz von Kacheln, die Leute eines Hauses.
+    stadt: "__stadtCore",
     fachwerk: "__fachwerkCore",
     klang: "__klangCore",
     // ZWILLINGS-ABSCHIED (18.07.): das Terrain-Studio steht im Strom — die
@@ -2300,6 +2302,16 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Körper der Bauten seiner Rezepte", leser: "_kernWerkeNeu" }),
+        ]),
+    }),
+    // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
+    // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
+    // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben
+    stadt: Object.freeze({
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({ was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)", leser: "_bewohnerFortAlle" }),
         ]),
     }),
 });

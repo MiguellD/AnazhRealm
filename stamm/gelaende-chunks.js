@@ -3607,6 +3607,8 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
     spaet: Object.freeze({
         // die Stoff-Zeile vor dem Fachwerk: sein Technik-Gesetz (TECHNIK) liest T_schmelz beim Namen (schmiede-core `STOFF_GESETZ`)
         schmiede: "schmiede-core.js",
+        // die Stadt vor dem Fachwerk: das Haus-Buch liest Rang, Kacheln und Leute beim Namen (stadt-core `stadtKern()`, stadt-core-1)
+        stadt: "stadt-core.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         planet: "planet-core.js",

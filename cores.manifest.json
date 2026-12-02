@@ -33,6 +33,13 @@
         "ns": "__schmiedeCore"
     },
     {
+        "id": "stadt",
+        "scripts": ["stadt-core.js"],
+        "vertrag": "stadt-core.js",
+        "ns": "__stadtCore",
+        "funktion": true
+    },
+    {
         "id": "fachwerk",
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",

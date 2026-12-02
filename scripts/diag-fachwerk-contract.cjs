@@ -46,6 +46,7 @@ const golden = (n) => path.join(root, "spec/asset-contract/v6/golden", n + ".jso
 
 const { errs, check, wandEnde } = pruefer();
 const FC = studioKern("fachwerk-core.js", "__fachwerkCore");
+const SK = globalThis.__stadtCore; // das Gesetz der Stadt (stadt-core-1) lädt mit dem Haus-Buch
 
 // DIE LEUCHTDICHTE der Vertex-Farbe i × Stoff-Farbe mc (Rec. 709; `f` liest den Kanal — die Welt roh, der Selbsttest als sRGB):
 // die Albedo der Häuser (flächengewichtet) und der Ausstattung (je Stoff) lesen sie EINMAL
@@ -1470,11 +1471,11 @@ function raumLinse() {
     //      Land trägt keinen Stein und zählt jeden Stand.
     {
         const GL = FC.GRENZE_IM_LAND;
-        const SG = FC.SIEDLUNG;
+        const SG = SK.SIEDLUNG;
         // die Mitte: der Anker der Metropole am Messort stadt-voll (spec/profiband/haushalt.json, `gruendung.anker`) — dort misst die Station
         const ort = JSON.parse(require("fs").readFileSync(path.join(root, "spec", "profiband", "haushalt.json"), "utf8")).messorte.find((m) => m.id === "stadt-voll");
         const [ax, az] = ort.gruendung.anker;
-        const ringe = [SG.nHMin, 26, 295, 499].map((nH) => ({ x: ax, z: az, r: FC.siedlungsReich(SG, nH), nH }));
+        const ringe = [SG.nHMin, 26, 295, 499].map((nH) => ({ x: ax, z: az, r: SK.siedlungsReich(SG, nH), nH }));
         let bandOk = true;
         let deckOk = true;
         let beispiel = "";
