@@ -438,31 +438,12 @@ bereit() {
             echo "$b ${sha:0:8}: die volle Batterie fuhr am Kopf und steht nicht n/n (${vz#    })" >>"$W/zug-nie-leer.wartet"
             continue
         }
-        # DAS PROBE-TAG AM BAU-PFAD (20.11., z637): fasst der Beitrag Sicht, Tiefe, Siedlung oder Ankunft an, trägt sein [gpu-probe: …]-Tag
-        # die Wände, die sonst nur am Kandidaten fahren (echt omen) — die Pfade und Wände stehen an EINER Stelle (zug.cjs PROBE_PFLICHT);
-        # fehlt eine, wartet der Kopf mit dem Grund beim Namen, statt einen ganzen Zug an ihr fallen zu lassen
-        pt=$(sh "$WZ/zug.sh" probe-tag "$b@$sha" </dev/null 2>&1)
-        # mehr als 3 Proben im Tag fallen am Einlass (gpu-probe.yml) — ROT beim Namen, kein Warten: nur ein neuer Kopf heilt es
-        case "$pt" in
-        "PROBE-TAG OK") ;;
-        "PROBE-TAG ROT: "*)
-            echo "$b ${sha:0:8}: PROBE-TAG ROT — ${pt#PROBE-TAG ROT: }" >>"$W/zug-nie-leer.wartet"
-            grep -q " $b ${sha:0:8} PROBE-TAG ROT" "$L" 2>/dev/null || echo "$b ${sha:0:8} PROBE-TAG ROT — ${pt#PROBE-TAG ROT: }" | sed "s/^/$(date +%H:%M) /" >>"$L"
-            continue ;;
-        *)
-            echo "$b ${sha:0:8}: ${pt#PROBE-TAG FEHLT: }" >>"$W/zug-nie-leer.wartet"
-            continue ;;
-        esac
-        # das Bild ist Pflicht, sobald der Zweig das SPIEL berührt — auch ohne Tag im Betreff
-        sp=$(git -C $R diff --name-only "origin/main...$sha" 2>/dev/null | grep -cE "^(stamm/|worlds/|index[.]html$|[^/]+[.]js$)")
-        case "$t" in *"[gpu-probe:"*) sp=1 ;; esac
-        [ "$sp" -gt 0 ] && {
-            echo "$c" | grep "GPU-Probe" | head -1 | grep -q "completed success" || {
-                echo "$b ${sha:0:8}: GPU-Probe nicht GRÜN ($(echo "$c" | grep "GPU-Probe" | head -1 | cut -c1-110))" >>"$W/zug-nie-leer.wartet"
-                # eine NACHGEGEBENE Probe stößt nachgeben_neu im Takt der Schleife neu an — für jeden Kopf, nicht nur hier
-                continue
-            }
-        }
+        # DAS BILD IST DIE ABNAHME, NICHT DIE PROBE (2.12., der Schöpfer: „kaum ein paar Stunden drin messen wir nur noch, Dinge, die
+        # niemand benötigt, alle Geräte“): bis hier standen zwei Wände — DAS PROBE-TAG AM BAU-PFAD (20.11., z637) und „GPU-Probe GRÜN,
+        # sobald der Zweig das Spiel berührt“. Jeder Kopf weckte damit bis zu vier Tore auf den drei Geräten (je ≈ 8 min, mit Vorrang
+        # am GPU-Schloss) — die Werkbänke der Macher standen, während die Karte prüfte, was der Macher am selben Gerät eben gesehen
+        # hatte. Der Einlass liest keine Probe mehr; ein Kopf trägt kein [gpu-probe: …]. Den Beweis am echten Gerät trägt das Bild
+        # des Machers im heißen Tausch, die volle Batterie richtet am main.
         echo "$b"
     done <"$W/zug-nie-leer.offen"
 }
