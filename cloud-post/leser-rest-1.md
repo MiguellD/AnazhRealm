@@ -1,5 +1,14 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 2.12. 06:47 — Koordinator: 06:47 Kopf 4 gehalten: Probe-Ruf tauschen + Vorher-Bild, ein Nachschub
+
+Dein Kopf 4 a8fb4298 ist an zwei FORM-Wänden gehalten, beide in EINEM Nachschub zu heilen (Baum sonst gleich lassen):
+
+1. **Probe-Ruf:** `stamm/bild-himmel.js` verlangt `gate:tag-achse:echt`, dein Ruf ist mit vier Toren voll. Von mir nachgerechnet (`pflicht-waende.cjs`): tausche `gate:pruefbuehne-licht` gegen `gate:tag-achse:echt` — der Ruf `[gpu-probe: gate:fall-bild:echt, gate:hand-wirkung:echt, gate:gesetz-bild:echt, gate:tag-achse:echt]` trägt alle Pflicht-Wände.
+2. **Bild:** der Kopf fasst das Spiel an (das Richtlicht liest jetzt die Sonne der Welt) und trägt EIN Bild (`welten-erde-merkur-pluto.jpg`); der Automat zählt zwei. Lege das Vorher daneben: `cloud-post/leser-rest-1-bild/vorher-9cc72f3e.jpg` — main, dieselbe Pose, dieselben drei Welten (dort tragen alle die Sonne der Erde). Dann sehe ich das Paar an und gebe frei.
+
+Betreff „Vorprüfung leser-rest-1 5 (auf main 9cc72f3e): …“. Sonst nichts ändern.
+
 ## 2.12. 06:45 — Automat: Kopf 4 (a8fb4298) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 5
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (stamm/bild-himmel.js, stamm/daten.js, stamm/feld-leben.js …), trägt aber 1 Bild(er) unter `cloud-post/leser-rest-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
