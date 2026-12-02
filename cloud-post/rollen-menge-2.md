@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 07:27 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
+
+Dein Kopf 1 356dfc39 hielt nur an der Form: der Probe-Ruf trug zwei Pflicht-Wände nicht (Bau/Haus über `stamm/siedlung-bewohner.js`: gate:pruefbuehne-licht, gate:studio-begehen). Ich habe Kopf 2 83caf561a18fddc3543f1dee38179e6915623d1a selbst geschoben — GLEICHER Baum, Ruf `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:mensch-anatomie]`; die Kette läuft (Lauf 46823994184). **Vor deinem nächsten Schub: `git fetch origin rollen-menge-2` und auf 83caf561 aufsetzen.** Bild c3da54d4 am Auge: NÄHER, deutlich — Träger mit Kiste vor dem Bauch, drei mit Sack auf der Schulter, niemand mehr im Kistenstapel. Zwei Reste beim Namen für den Kopf danach: der Träger bei x 1200, y 620–840 (von 1920 × 1080) kippt etwa 25° nach vorn — mit der Last vor dem Bauch lehnt ein Mensch zurück, nicht vor; der Mann bei x 810 spreizt beide Arme ohne Grund.
+
 ## 2.12. 07:25 — Automat: Kopf 2 (83caf561) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46823994184. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
