@@ -5759,9 +5759,11 @@
     // und Leute sind) · `strasse` an jedem Knoten und in der Mitte jedes Wegs (La Reynie 1667) · `klasse` das Raster der
     // Beleuchtungsklasse (EN 13201-2, `lichtFlaecheM2`, die Marken der Wandlaterne) — Gas und Strom. Ohne Gas kein gusseiserner
     // Kandelaber: vor 1807 steht die Pfahllaterne (Holzpfosten, Kopfbänder, der Kopf aus Eisen).
+    // `kopf` der Kopf auf Pfosten und Arm: ohne Zeile die Laterne (Glas, Haube); der Kienspan brennt offen im Feuerkorb (Kienspan und
+    // Pechpfanne im eisernen Korb auf dem Pfahl — Glas trägt die Straße erst mit der Kerze in der Laterne, La Reynie 1667)
     // Der Schlüssel ist die SORTE der Laterne (`laternen[i].sorte`, Leser: LEUCHTE_FORM und die Welt `_laterneBauplan`, das Licht der Nacht je Sorte über leuchteDatum).
     var LEUCHTE_DER_ZEIT={
-      kienspan:     { gestalt:'pfahllaterne', ort:'feuer' },
+      kienspan:     { gestalt:'pfahllaterne', ort:'feuer', kopf:'korb' },
       talglicht:    { gestalt:'pfahllaterne', ort:'strasse' },
       oellampe:     { gestalt:'pfahllaterne', ort:'strasse' },
       gaslicht:     { gestalt:'laterne',      ort:'klasse' },
@@ -9717,9 +9719,16 @@
         [LEUCHTE_DER_ZEIT[s].gestalt, "wandlaterne"].forEach(function (form) {
             var id = leuchteGestalt(s, form === "wandlaterne");
             LEUCHTE_FORM[id] = form;
-            AUSSTATTUNG[id] = Object.assign({}, AUSSTATTUNG[form], { lab: AUSSTATTUNG[form].lab + " · " + s, licht: id, sorte: s });
+            var lab = LEUCHTE_DER_ZEIT[s].kopf === "korb" ? (form === "wandlaterne" ? "Feuerkorb am Arm · Arm, Spindel, Korb" : "Feuerkorb · Holzpfosten, Kopfbänder, Korb") : AUSSTATTUNG[form].lab;
+            AUSSTATTUNG[id] = Object.assign({}, AUSSTATTUNG[form], { lab: lab + " · " + s, licht: id, sorte: s });
         });
     });
+    // Der Kopf einer Gestalt (LEUCHTE_DER_ZEIT `kopf`): `korb` der offene Feuerkorb, sonst die Laterne mit Glas und Haube.
+    function leuchteKopf(id) {
+        var A = AUSSTATTUNG[id],
+            Z = A && A.sorte && LEUCHTE_DER_ZEIT[A.sorte];
+        return (Z && Z.kopf) || "laterne";
+    }
     // Der Stoff des Glases einer Gestalt: der Bezug `laternenglas`, jede andere Sorte `laternenglas_<sorte>`.
     function leuchteGlas(id) {
         var A = AUSSTATTUNG[id];
@@ -10893,7 +10902,7 @@
     }
     // DIE PFAHLLATERNE (haus-technik-1): der Pfosten als Kantholz, das Kopfbrett, zwei Kopfbänder (nah) und derselbe Kopf aus
     // Eisen wie die Laterne — zwei Rollen wie sie: holz und metall, das Glas des Kopfs
-    function ausPfahllaterne(g, p, seed, stufe, kol, glas) {
+    function ausPfahllaterne(g, p, seed, stufe, kol, glas, kopf) {
         var m = AUS_MASS.pfahllaterne(p.groesse),
             W = p.verwitterung,
             fein = stufe === 0,
@@ -10924,7 +10933,37 @@
                 band.rotateZ((-s * Math.atan2(m.kbX, m.kbY)));
                 holz(ausSetze(band, s * (m.pb + m.kbX / 2), m.yB - m.kbY / 2, 0));
             }
-        ausLaterneKopf(g, m, eisen, fein, glas || "laternenglas");
+        (kopf === "korb" ? ausKorbKopf : ausLaterneKopf)(g, m, eisen, fein, glas || "laternenglas");
+    }
+    // DER FEUERKORB (haus-technik-1, LEUCHTE_DER_ZEIT kienspan `kopf: korb`): der Kienspan brennt offen in einem Korb aus
+    // geschmiedeten Stäben um die Licht-Höhe `yL` — die Pfanne als Schale unter dem Kopf, sechs Bänder aus Flacheisen, die sich nach oben
+    // weiten; die Glut ist der Stoff der Sorte (ihr Glas: die Leuchtdichte folgt dem Datum der Sorte, `leuchteDatum`),
+    // ein Kern aus Spänen über dem Teller. Keine Haube, kein Glas.
+    function ausKorbKopf(g, m, eisen, fein, glutStoff) {
+        var r0 = 0.3 * m.kb,
+            r1 = 0.62 * m.kb,
+            y0 = m.yK0,
+            y1 = m.yK1 - 0.04,
+            n = fein ? 6 : 4;
+        // die Pfanne: eine Schale aus Blech unter den Stäben (Pechpfanne), in ihr liegt das Bündel der Späne
+        eisen(ausDreh([[r0, y0], [0.78 * r1, y0 + 0.07]], fein ? 10 : 6, true, false));
+        for (var k = 0; k < n; k++) {
+            var w = (2 * Math.PI * (k + 0.5)) / n,
+                c = Math.cos(w),
+                s = Math.sin(w);
+            // das Band (3 cm Flacheisen, 6 mm stark) liegt mit seiner Breite quer zur Weitung: die Achse der Drehung auf die Weitung
+            // ist die Querrichtung, also bleibt die vorgedrehte Breite dort
+            var lb = Math.hypot(r1 - r0, y1 - y0),
+                band = ausSetze(ausKiste(0.03, lb, 0.006, 0), 0, lb / 2, 0);
+            band.rotateY(Math.atan2(-c, -s));
+            eisen(ausStrecke(band, [c * r0, y0, s * r0], [c * r1, y1, s * r1]));
+        }
+        var glut = ausSetze(ausKisteFaecher(1.3 * r0, y1 - y0 - 0.08, 1.3 * r0), 0, (y0 + y1) / 2 - 0.01, 0);
+        glut.rotateY(Math.PI / 4);
+        ausFaerbe(glut, glutStoff, 0, function () {
+            return { ton: [1, 1, 1] };
+        });
+        ausTeil(g, glut, glutStoff);
     }
     // DER KOPF DER LATERNE (Mast und Wand tragen denselben, K66-2): der Boden, das Glas um die Licht-Höhe `yL`, nah die vier
     // Eck-Stäbe des Rahmens, die Haube.
@@ -11002,7 +11041,7 @@
     }
     // DIE WANDLATERNE (K66-2): der Ursprung liegt im Boden unter dem Licht, +x zeigt zur Wand (sie steht in x = armM). Die
     // Wandplatte, der Arm über dem Knauf der Haube, der Haken, an dem der Kopf hängt, nah die Strebe von der Platte zum Arm.
-    function ausWandlaterne(g, p, seed, stufe, kol, glas) {
+    function ausWandlaterne(g, p, seed, stufe, kol, glas, kopf) {
         var m = AUS_MASS.wandlaterne(p.groesse),
             W = p.verwitterung,
             fein = stufe === 0,
@@ -11015,9 +11054,11 @@
         };
         eisen(ausSetze(ausKiste(0.03, m.pl, 0.14, fein ? 0.006 : 0), m.a - 0.015, m.yA - m.pl / 2 + 0.06, 0));
         eisen(ausSetze(ausKiste(m.a, 0.035, 0.035, fein ? 0.006 : 0), m.a / 2, m.yA, 0));
-        eisen(ausSetze(ausKiste(0.02, m.yA - m.yT, 0.02, 0), 0, (m.yA + m.yT) / 2, 0));
+        // der Haken: am Kopf der Laterne bis zum Knauf der Haube, am Feuerkorb als Spindel bis zu seinem Teller
+        var yH = kopf === "korb" ? m.yK0 : m.yT;
+        eisen(ausSetze(ausKiste(0.02, m.yA - yH, 0.02, 0), 0, (m.yA + yH) / 2, 0));
         if (fein) eisen(ausStrecke(ausSetze(ausKiste(0.022, m.st, 0.022, 0), 0, m.st / 2, 0), m.sA, m.sB));
-        ausLaterneKopf(g, m, eisen, fein, glas || "laternenglas");
+        (kopf === "korb" ? ausKorbKopf : ausLaterneKopf)(g, m, eisen, fein, glas || "laternenglas");
     }
 
     // ═══ DIE WERKE DES ZIMMERMANNS (bauen.K5, rein additiv): die Sitzbank und die Podestleiter — eigene Arten (`bank` · `leiter`:
@@ -12062,7 +12103,7 @@
             var BG = BRUECKE_GESETZ,
                 L = BG.feldM,
                 B = BG.lichtM,
-                d = 0.07,
+                d = 0.018,
                 tH = 0.3,
                 hH = 0.3,
                 gB = 0.14,
@@ -12081,7 +12122,7 @@
             var SG = STEG_GESETZ,
                 L = SG.feldM,
                 B = SG.lichtM,
-                d = 0.05,
+                d = 0.018,
                 tH = 0.2,
                 hH = 0.2,
                 gB = 0.1,
@@ -12226,7 +12267,7 @@
         if (id === form) return;
         AUS_MASS[id] = AUS_MASS[form];
         AUS_BAU[id] = function (g, p, seed, stufe, kol) {
-            return AUS_BAU[form](g, p, seed, stufe, kol, leuchteGlas(id));
+            return AUS_BAU[form](g, p, seed, stufe, kol, leuchteGlas(id), leuchteKopf(id));
         };
     });
     // die Ton-Ströme eines Geräts (Holz, Eisen) aus dem Samen
@@ -12863,6 +12904,31 @@
         var platte = function (x0, x1, y, z0, z1) {
             flaeche([[[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]]);
         };
+        // DER FEUERKORB (`leuchteKopf` korb): die Pfanne als Sechseck-Schale, die sechs Bänder als Flächen ihrer Breite, am Arm
+        // die Spindel als Vierkant (gemessen: Wurf-IoU Pfahl 0,869 · Arm 0,857 in drei Sonnen, 40 und 48 Dreiecke) — die Glut wirft nicht (Seh-Klasse glut wie das Glas)
+        var korbWurf = function () {
+            var r0 = 0.3 * m.kb,
+                r1 = 0.62 * m.kb,
+                y0 = m.yK0,
+                y1 = m.yK1 - 0.04,
+                d = 0.018,
+                n = 6,
+                teile = [];
+            teil(ausDreh([[r0, y0], [0.78 * r1, y0 + 0.07]], 6, true, false));
+            for (var k = 0; k < n; k++) {
+                var w = (2 * Math.PI * (k + 0.5)) / n,
+                    c = Math.cos(w),
+                    sn = Math.sin(w);
+                teile.push([[c * r0 - sn * d, y0, sn * r0 + c * d], [c * r0 + sn * d, y0, sn * r0 - c * d], [c * r1 + sn * d, y1, sn * r1 - c * d], [c * r1 - sn * d, y1, sn * r1 + c * d]]);
+            }
+            if (m.yA) {
+                var sp = ausDreh([[0.01 * Math.SQRT2, y0], [0.01 * Math.SQRT2, m.yA]], 4, false, false);
+                sp.rotateY(Math.PI / 4);
+                teil(sp); // die Spindel am Arm, achsparallel wie ihr Vierkant
+            }
+            flaeche(teile);
+        };
+        var korb = leuchteKopf(rezeptId) === "korb";
         if (GERAETE[rezeptId]) return geraetWurf(rezeptId, m, flaeche, pfosten, platte);
         if (ORT_STUECK_WURF[rezeptId]) return ORT_STUECK_WURF[rezeptId](wahl, p, flaeche, pfosten, platte); // ort-ausstattung
         if (rezeptId === "feuerstelle") {
@@ -12906,9 +12972,12 @@
             };
             vierP([[m.pb * Math.SQRT2, -0.2], [m.pb * Math.SQRT2, m.yB]]);
             platte(-m.bx, m.bx, m.yB + 0.04, -(m.kb + 0.06) / 2, (m.kb + 0.06) / 2);
-            platte(-m.kb / 2 - 0.02, m.kb / 2 + 0.02, m.yK0, -m.kb / 2 - 0.02, m.kb / 2 + 0.02);
-            for (var ex = -1; ex <= 1; ex += 2) for (var ez = -1; ez <= 1; ez += 2) pfosten((ex * m.kb) / 2, (ez * m.kb) / 2, m.yK0, m.yK1, 0.011);
-            vierP([[m.hb * Math.SQRT2, m.yK1], [0, m.yT]]);
+            if (korb) korbWurf();
+            else {
+                platte(-m.kb / 2 - 0.02, m.kb / 2 + 0.02, m.yK0, -m.kb / 2 - 0.02, m.kb / 2 + 0.02);
+                for (var ex = -1; ex <= 1; ex += 2) for (var ez = -1; ez <= 1; ez += 2) pfosten((ex * m.kb) / 2, (ez * m.kb) / 2, m.yK0, m.yK1, 0.011);
+                vierP([[m.hb * Math.SQRT2, m.yK1], [0, m.yT]]);
+            }
         } else if (LEUCHTE_FORM[rezeptId] === "laterne" || LEUCHTE_FORM[rezeptId] === "wandlaterne") {
             // Was die L0 wirft, wirft die Stufe 3: das Glas wirft nicht (Glut), also der Kopf als sein Eisen — der Boden
             // als Platte, die vier Eck-Stäbe, darüber die Pyramide der Haube; Fuß und Mast als Vierkant nach dem Profil der
@@ -12937,6 +13006,10 @@
                 flaeche([[[xP, yP0, -0.07], [xP, yP0, 0.07], [xP, yP1, 0.07], [xP, yP1, -0.07]]]);
                 flaeche([[[0, m.yA - b, 0], [m.a, m.yA - b, 0], [m.a, m.yA + b, 0], [0, m.yA + b, 0]], [[0, m.yA, -b], [m.a, m.yA, -b], [m.a, m.yA, b], [0, m.yA, b]]]);
                 flaeche([[[sA[0] - sx, sA[1] - sy, 0], [sB[0] - sx, sB[1] - sy, 0], [sB[0] + sx, sB[1] + sy, 0], [sA[0] + sx, sA[1] + sy, 0]], [[sA[0], sA[1], -0.011], [sB[0], sB[1], -0.011], [sB[0], sB[1], 0.011], [sA[0], sA[1], 0.011]]]);
+            }
+            if (korb) {
+                korbWurf();
+                return;
             }
             platte(-kb, kb, m.yK0, -kb, kb);
             for (var ex = -1; ex <= 1; ex += 2)
@@ -13022,6 +13095,21 @@
         var dazu = function (t) {
             if (t) teile.push(t);
         };
+        // der Kopf der Leuchte fern: die Laterne als Glas-Kasten unter der Haube, der Feuerkorb (`leuchteKopf` korb) als sein Teller
+        // und die Glut darüber — keine Haube
+        var huelleKopf = function () {
+            if (leuchteKopf(rezeptId) === "korb") {
+                var r0 = 0.3 * m.kb,
+                    rg = 0.65 * r0,
+                    y1 = m.yK1 - 0.04;
+                dazu(huelleTeil("box", -r0, r0, m.yK0, m.yK0 + 0.03, -r0, r0, F("metall")));
+                dazu(huelleTeil("box", -rg, rg, m.yK0 + 0.03, y1 - 0.05, -rg, rg, F("glas")));
+                return;
+            }
+            dazu(huelleTeil("box", -m.kb / 2, m.kb / 2, m.yK0, m.yK1, -m.kb / 2, m.kb / 2, F("glas")));
+            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, -m.hb, 0, F("metall"), { first: "+z", walm: 1 }));
+            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, 0, m.hb, F("metall"), { first: "-z", walm: 1 }));
+        };
         if (GERAETE[rezeptId]) {
             geraetHuelle(rezeptId, m, dazu, F);
             return { stufe: 3, teile: teile };
@@ -13045,9 +13133,7 @@
         } else if (LEUCHTE_FORM[rezeptId] === "pfahllaterne") {
             dazu(huelleTeil("box", -m.pb, m.pb, -0.2, m.yB, -m.pb, m.pb, F("holz")));
             dazu(huelleTeil("box", -m.bx, m.bx, m.yB, m.yK0, -(m.kb + 0.06) / 2, (m.kb + 0.06) / 2, F("holz")));
-            dazu(huelleTeil("box", -m.kb / 2, m.kb / 2, m.yK0, m.yK1, -m.kb / 2, m.kb / 2, F("glas")));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, -m.hb, 0, F("metall"), { first: "+z", walm: 1 }));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, 0, m.hb, F("metall"), { first: "-z", walm: 1 }));
+            huelleKopf();
         } else if (LEUCHTE_FORM[rezeptId] === "laterne" || LEUCHTE_FORM[rezeptId] === "wandlaterne") {
             if (LEUCHTE_FORM[rezeptId] === "laterne") {
                 var fr = m.fr * 0.8;
@@ -13057,9 +13143,7 @@
                 dazu(huelleTeil("box", m.a - 0.03, m.a, m.yA - m.pl + 0.06, m.yA + 0.06, -0.07, 0.07, F("metall")));
                 dazu(huelleTeil("box", 0, m.a, m.yA - 0.0175, m.yA + 0.0175, -0.0175, 0.0175, F("metall")));
             }
-            dazu(huelleTeil("box", -m.kb / 2, m.kb / 2, m.yK0, m.yK1, -m.kb / 2, m.kb / 2, F("glas")));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, -m.hb, 0, F("metall"), { first: "+z", walm: 1 }));
-            dazu(huelleTeil("keil", -m.hb, m.hb, m.yK1, m.yT, 0, m.hb, F("metall"), { first: "-z", walm: 1 }));
+            huelleKopf();
         } else if (rezeptId === "grabstein") {
             dazu(huelleTeil("box", -m.b / 2, m.b / 2, 0, m.sh + m.h, -m.d / 2, m.d / 2, F("stein")));
         } else if (rezeptId === "sitzbank") {
