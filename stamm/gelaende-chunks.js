@@ -322,11 +322,35 @@ class AnazhRealm_gelaende_chunks {
                 if (m.type === "faden") {
                     const spaet = {};
                     for (const k of Object.keys(m.spaet)) spaet[k] = adresse(m.spaet[k]);
-                    const vorn =
-                        "self.__anazhQuelle = " + JSON.stringify({ kerne: m.kerne.map(adresse), spaet }) + ";\n";
-                    antwort({
-                        url: URL.createObjectURL(new W.Blob([vorn, hole(m.faden)], { type: "text/javascript" })),
-                    });
+                    // DAS GESETZ DER TAFEL (mp-folge 3, die Platte des Gaus): SHA-256 über die Quellen, die der Faden lädt — die
+                    // Kerne in Ladefolge, die späten nach Namen, der Faden zuletzt, je Teil ein Null-Byte dahinter. Die Quelle
+                    // rechnet es aus ihren Blobs (ein Faden liest keine Blob-Adresse: die CSP der Seite trägt kein blob: in
+                    // connect-src); ein Faden, der etwas merkt, stempelt es damit (voxel-worker `gauPlatteAuf`)
+                    const teile = [
+                        ...m.kerne,
+                        ...Object.keys(m.spaet)
+                            .sort()
+                            .map((k) => m.spaet[k]),
+                        m.faden,
+                    ].map(hole);
+                    Promise.all(teile.map((b) => b.arrayBuffer()))
+                        .then((puffer) => {
+                            const alle = new Uint8Array(puffer.reduce((n, p) => n + p.byteLength + 1, 0));
+                            let o = 0;
+                            for (const p of puffer) (alle.set(new Uint8Array(p), o), (o += p.byteLength + 1));
+                            return W.crypto.subtle.digest("SHA-256", alle);
+                        })
+                        .then((sha) => {
+                            const gesetz = Array.from(new Uint8Array(sha), (x) => x.toString(16).padStart(2, "0")).join(""); // prettier-ignore
+                            const tafel = { kerne: m.kerne.map(adresse), spaet, gesetz };
+                            const vorn = "self.__anazhQuelle = " + JSON.stringify(tafel) + ";\n";
+                            antwort({
+                                url: URL.createObjectURL(
+                                    new W.Blob([vorn, hole(m.faden)], { type: "text/javascript" })
+                                ),
+                            });
+                        })
+                        .catch(fehler);
                 } else {
                     const sende = (t) => {
                         for (const p of m.ports) p.postMessage({ type: "quelle", tafel: t });
@@ -354,6 +378,12 @@ class AnazhRealm_gelaende_chunks {
                             .catch(fehler);
                     } else if (m.type === "dateien") {
                         sende(m.urls.map((u) => [u, hole(u)]));
+                        antwort({});
+                    } else if (m.type === "ersetze") {
+                        // DER HEISSE TAUSCH (`kernTausch`): die Datei steht ab jetzt im neuen Text, den der Wirt las — jeder Faden,
+                        // der danach entsteht, liest ihn; ein stehender Faden behält, was er lud
+                        tafel.set(m.url, m.blob);
+                        adressen.delete(m.url);
                         antwort({});
                     } else fehler("die Quelle kennt die Frage „" + m.type + "“ nicht");
                 }

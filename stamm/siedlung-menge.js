@@ -26,6 +26,9 @@ class AnazhRealm_siedlung_menge {
         const g = b.leib;
         const u = g.userData;
         if (u.rig) return true;
+        // DAS NEUE KÖRPER-BUCH KOMMT NOCH (heiss-tausch-1, `_bewohnerKoerperNeu`): die Gestalt liest schon seine Dials, ihre Vorlagen
+        // backt der Faden noch — kein Leib, bis sie im Memo liegen (sonst gösse der Haupt-Faden ihn ohne Vorlage, Lehre 14)
+        if (S.koerperNeu) return false;
         const alt = this._activePeerUebergabe;
         this._activePeerUebergabe = {};
         let k = null;

@@ -35,7 +35,8 @@ class AnazhRealm_daten {
     // Wetter = INTENSITÄTS-ACHSE, kein Binär-Paar: jeder wetter-abhängige Skalar lerpt über sie
     // (`_weatherBlendedValue`); ein neues Wort = EIN Tabellen-Eintrag, alle Leser erben es. stormy
     // extrapoliert über rainy — [0,1]-Shader clampen lokal. Nässe-Frage nur über `_weatherIsWet`.
-    // Die Bedeckung des Himmels liest die Achse (cloudCover = 0,12 + 0,78 · I): Nebel 0,47, bewölkt 0,74; nass erst ab 1.
+    // Die Schicht-Wolke des Himmels liest die Achse (0,12 + 0,78 · I: Nebel 0,47, bewölkt 0,74; nass erst ab 1); die Kuppel trägt
+    // darüber die Haufenwolke des Tags (`_wolkenAmOrt`, wolken-core).
     static get WEATHER_INTENSITY() {
         return this._einmal(
             "WEATHER_INTENSITY",
@@ -2400,6 +2401,7 @@ class AnazhRealm_daten {
             "welt.katalog.tetrapoda.text": ["Das Kreaturen-Labor: Vierbeiner aus allometrischen Gesetzen — Gattungs-Dials, CPG-Gang und Bewegungsprofile als Daten-Quelle.", "The creature lab: quadrupeds from allometric laws — genus dials, CPG gait and motion profiles as a data source."],
             "welt.keine-kreatur": ["(Keine Kreatur in der Nähe.)", "(No creature nearby.)"],
             "welt.kern-fehlt-banner": ["⚠ KERN FEHLT (Gesetzbuch lädt nicht auf dem Main-Thread): {kerne} — jeder Gesetz-Leser bricht laut (KERN-PFLICHT), es gibt keine Ersatz-Welt", "⚠ CORE MISSING (law book does not load on the main thread): {kerne} — every law reader fails loudly (CORE DUTY), there is no stand-in world"],
+            "welt.kern-tausch-banner": ["⚠ KERN-TAUSCH {kern} gebrochen — das alte Buch bleibt: {grund}", "⚠ CORE SWAP {kern} broken — the old book stays: {grund}"],
             "welt.setzen-ausdauer": ["Setzen: zu wenig Ausdauer ({hat}/{kostet}) — kurz verschnaufen.", "Place: not enough stamina ({hat}/{kostet}) — catch your breath."],
             "welt.sonne-entzuendete": ["Die Sonne entzündete durch „{linse}\" „{ding}\".", "The sun, focused through “{linse}”, set “{ding}” alight."],
             "welt.sonne-entzuendete-weit": ["Die Sonne entzündete durch „{linse}\" „{ding}\" ({m} m von dir).", "The sun, focused through “{linse}”, set “{ding}” alight ({m} m from you)."],

@@ -2755,17 +2755,17 @@ AnazhRealm.AUGE_STEIG = Object.freeze({ k: 60 * Math.log(1.01), maxM: 2000 });
 // position.y − 0.5 = die Grounded-Annahme); STEP_UP = wie hoch der Spieler ohne Sprung aufsteigt.
 // Die Zahlen sind die Kapsel des Leibs im Gesetzbuch (koerper-core LEIB.kapsel, w4-koerper-park) — das Körper-Studio trägt
 // dieselbe Kapsel gegen seine Park-Boxen.
-AnazhRealm.PLAYER_FOOT_OFFSET = globalThis.__koerperCore.LEIB.kapsel.fussM;
-AnazhRealm.PLAYER_STEP_UP = globalThis.__koerperCore.LEIB.kapsel.stufeM;
+AnazhRealm.PLAYER_FOOT_OFFSET = AnazhRealm._kernKopie("koerper", "PLAYER_FOOT_OFFSET", (K) => K.LEIB.kapsel.fussM);
+AnazhRealm.PLAYER_STEP_UP = AnazhRealm._kernKopie("koerper", "PLAYER_STEP_UP", (K) => K.LEIB.kapsel.stufeM);
 // Boden-Haftung: bis zu dieser Distanz UNTER den Füßen klebt der Läufer am Boden — nur wenn er
 // vorher geerdet war, NIE im Fall (sonst Magnet-Sog). Kleiner als STEP_UP: am Kamm löst die
 // Haftung → natürlicher Sprung-Bogen.
-AnazhRealm.PLAYER_GROUND_SNAP = globalThis.__koerperCore.LEIB.kapsel.haftM;
+AnazhRealm.PLAYER_GROUND_SNAP = AnazhRealm._kernKopie("koerper", "PLAYER_GROUND_SNAP", (K) => K.LEIB.kapsel.haftM);
 // Wand-Kollisions-Radius — schlanker als die Boden-Kapsel, und die Wand-Kugeln beginnen ERST
 // über der Stufe-hoch-Linie (feetY + STEP_UP): so trifft keine Kugel einen Stufen-Riser ≤
 // STEP_UP (sonst blockt die Wand-Kollision den Aufstieg, bevor der Boden-Snap heben kann —
 // der gemessene Stufe-hoch-Konflikt). Nur echte Wände (höher als STEP_UP) blocken.
-AnazhRealm.PLAYER_WALL_RADIUS = globalThis.__koerperCore.LEIB.kapsel.radiusM;
+AnazhRealm.PLAYER_WALL_RADIUS = AnazhRealm._kernKopie("koerper", "PLAYER_WALL_RADIUS", (K) => K.LEIB.kapsel.radiusM);
 // Die Reichweite der Geräte (m, w4-koerper-park): so weit um den Leib reicht der Takt nach den Angeboten gesetzter Werke —
 // jenseits ruht jedes Gerät als Zahl (sein Zustand schwingt nur, solange es wach ist).
 AnazhRealm.GERAET_REICH_M = 8;
