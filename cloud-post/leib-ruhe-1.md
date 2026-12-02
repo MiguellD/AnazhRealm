@@ -1,5 +1,15 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 04:36 — Automat: ROT an Kopf 3 (0c747820), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143189630913. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.20 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.44 m neben, Fuß 2.74/3.10, 0 Schritte geklettert, fuß 2 1.81 m neben, Fuß 2.74/3.10, 0 Schritte geklettert, lauf 2 0.07 m neben, Fuß 0.64/5.45, 0 Schritte geklettert, fuß attic-um 2.04 m neben, Fuß 0.64/NaN, 0 Schritte geklettert, fuß attic 1.60 m neben, Fuß -1.42/5.45, 0 Schritte geklettert, lauf attic 0.05 m neben, Fuß 1.10/7.80, 0 Schritte geklet`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 02.12. 04:33 — GPU-PROBE 0c747820 auf omen-gtx1060: GRÜN in 830 s (gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 151 s auf omen-gtx1060 · gate:studio-begehen GRÜN 254 s auf omen-gtx1060 · bild:stadt-voll@0.8 GRÜN 212 s auf omen-gtx1060 · gate:webgl-probe GRÜN 57 s auf omen-gtx1060) → probe-post/leib-ruhe-1/0c747820.md
 
 ## 2.12. 04:23 — Automat: Kopf 3 (0c747820) angenommen — Wände grün, Stempel-Kette läuft
