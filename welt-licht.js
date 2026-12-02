@@ -92,6 +92,9 @@ var __weltLicht = (function () {
         // DIE NACHT DER REF: E der waagrechten Fläche am Knoten der Nacht (`stufen` −20° → −2,17), der Bezug, gegen den der Messer
         // die Leuchten des Orts wiegt (`_poolAmBild`). Quelle: USNO Circular 171 (Janiczek & DeYoung 1987, nach Brown 1952) — 0,0963 lx bei −20°, der Vollmond gegenüber
         nachtRefE: 0.0963 / EINHEIT_LX,
+        // DIE SCHWELLE DER STÄBCHEN (`staebchenSchwelle`, Ferwerda 1996): [log La der absoluten Schwelle, log La des Weber-Bereichs,
+        // a, b, Exponent, log t der absoluten Schwelle]
+        staebchenTvi: Object.freeze([-3.94, -1.44, 0.405, 1.6, 2.18, -2.86]),
         // DER WEG ZU WEISS (nacht-lichter): über Bild-Weiß zieht die Kurve den Ton zu seinem größten Kanal — `kappe` ist der höchste
         // Anteil (weit über Weiß), `stufen` die Stufen über Weiß, nach denen die Hälfte erreicht ist — im QUADRAT der Stufen: am Knie
         // (Weiß) steigt der Weg ohne Knick (gate:post-kette KNIE). Gebunden an das Feuer: der KERN (3 000 K bei k 20 000) hält mit 0,14
@@ -868,8 +871,8 @@ var __weltLicht = (function () {
     // Anker (`belichtungAnker`), `e` der Sinus der Sonnenhöhe, `stufen` die Stufen der Kamera (die Welt reicht ihr Glied
     // `AnazhRealm._belichtungStufen`, an dem die Linsen den Schein der Kamera prüfen). → die Belichtung k: die 18-%-Karte unter
     // dem Anker auf `zielKarte` und die Stufen der Kamera gegen ihn; `B` die Eichung (wie `belichtungStufen`). Der Lichtmesser
-    // liest nie unter seinem BODEN (UE: Min EV100): die Nacht der REF (`nachtRefE`, USNO −20° mit dem Vollmond gegenüber) — die
-    // weiteste Blende des Auges, eine Eigenschaft des Auges, nie des Monds. Darunter steht die Blende, das Bild fällt mit dem
+    // liest nie unter seinem BODEN (UE: Min EV100): die Nacht der REF (`nachtRefE`, USNO −20° mit dem Vollmond gegenüber) — eine
+    // Eigenschaft des Auges, nie des Monds. Darunter öffnet nur noch die Schwelle der Stäbchen (`staebchenSchwelle`), das Bild fällt mit dem
     // Licht: der halbe Mond steht dunkler als der volle, die Nacht ohne Mond dunkel, ihre Sterne tragen sie. Bis stern-ring war der
     // Boden `nachtKnotenE` × der Mond der Stunde: ohne Mond fiel er auf 0, die Kamera öffnete bis zum Licht der Sterne, und die
     // Neumond-Nacht stand als Mittelgrau (der Himmel Luma 124, die Milchstraße darin unsichtbar; GTX, Mitternacht, 2.12.). Bis w28-licht-stetig zog ein
@@ -877,8 +880,24 @@ var __weltLicht = (function () {
     // 71839b1e: 0,50 EV je 0,002 der Uhr bei Sonne −0,72° → 0°).
     function belichtung(w, EA, e, stufen, B = BELICHTUNG) {
         const h = (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI;
-        const E = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], B.nachtRefE);
-        return Math.max(B.min, (B.zielKarte * 2 ** (stufen || belichtungStufen)(h, E / EA)) / ((0.18 / Math.PI) * E));
+        const lesung = 0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2];
+        const E = Math.max(lesung, B.nachtRefE);
+        const k = Math.max(B.min, (B.zielKarte * 2 ** (stufen || belichtungStufen)(h, E / EA)) / ((0.18 / Math.PI) * E));
+        // UNTER DER NACHT DER REF passen sich die Stäbchen weiter an (stern-ring 3): die Blende wächst mit dem Verhältnis ihrer
+        // Schwellen (TVI) an der Karte der REF und an der Karte jetzt — stetig an `nachtRefE` (Verhältnis 1), still unter der absoluten
+        // Schwelle (das Plateau der Kurve). Bis stern-ring 3 stand die Blende darunter fest: die Neumond-Nacht trug den Himmel bei
+        // sRGB 5 und das Band der Galaxie bei 14 (der Fuß der Tonkurve), die Stäbchen ein Auge der Mondnacht.
+        if (!(lesung < B.nachtRefE)) return k;
+        const karte = (x) => (0.18 / Math.PI) * Math.max(x, 1e-12) * EINHEIT_LX;
+        return (k * staebchenSchwelle(karte(B.nachtRefE), B)) / staebchenSchwelle(karte(lesung), B);
+    }
+    // DIE SCHWELLE DER STÄBCHEN (TVI, cd/m²) bei der Anpassungs-Leuchtdichte La (cd/m²): log t = −2,86 bis log La −3,94 (die absolute
+    // Schwelle), log La − 0,395 ab −1,44, dazwischen (0,405 · log La + 1,6)^2,18 − 2,86.
+    // Quelle: Ferwerda, Pattanaik, Shirley, Greenberg 1996 („A Model of Visual Adaptation for Realistic Image Synthesis“, SIGGRAPH), Gl. 2
+    function staebchenSchwelle(La, B = BELICHTUNG) {
+        const [unten, oben, a, b, n, t0] = B.staebchenTvi;
+        const l = Math.log10(La);
+        return 10 ** (l <= unten ? t0 : l >= oben ? l - 0.395 : (a * l + b) ** n + t0);
     }
 
     // DIE BELICHTUNG IM RAUM (rein, w28-haus-innen-lesbar): `k` und `E` die Belichtung und die Lesung des Messers am Ort OHNE
