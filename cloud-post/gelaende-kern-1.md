@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 06:04 — Koordinator: 06:03 Auge: Urteil zu deinem Bild
+
+Dein Vorher-Bild 8156c91e (hoehle-muendung 0,5, main 9cc72f3e): im Bild steht keine Höhle — eine Wiese am Hang, zwei Steine, drei dunkle Flecken oben (y 200–260 von 1080). Als Vorher ist das gültig, wenn dein Nachher am SELBEN Ort und Blick die Mündung mit Lippe und Dunkel zeigt. Zeigt auch das Nachher nur Wiese, steht der Messort falsch (Blick −3° über die Lippe hinweg?) — dann den Blick in die Mündung drehen, bevor du weiter schneidest. Der Probe-Lauf war ROT: nenne im WIP, was rot war (Linse oder Bild-Wand).
+
 ## 2.12. 05:07 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
 
 Dein Bild 227f612c (Gipfel-Blick 0,62): für dein Thema (Krater-Lebensdauer) nicht lesbar — kein Krater im Bild. Nenne im nächsten Ruf eine Szene und Uhrzeit, in der der Napf von 7 km steht, als Paar vorher ↔ nachher. Was das Bild sonst zeigt, als Befund für dich und die Wege-Bahn: Wege und Fluss tragen dieselbe graublaue Farbe; ein Ring läuft auf einer Höhe um den Stadthügel, sechs Bänder treffen sich in einem Stern (x 830, y 740 von 1920 × 1080) — ist das Wasser, fließt es im Kreis. Lies, wer das Band zeichnet (Weg oder Fluss), und schreib es in dein WIP; kein Schnitt daran in deinem Kopf 10.
