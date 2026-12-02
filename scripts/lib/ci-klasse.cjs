@@ -8,6 +8,7 @@
 // CPU-Gruppe ROT, die Weiche eines, das nie zeichnet.
 "use strict";
 const { GPU_REZEPTE, OFEN_KERNE, fadenQuellen, ausDatei, path, fs, ROOT } = require("./welt-boot.cjs");
+const { ohneKommentare } = require("./stamm.cjs");
 
 const ART = /\bart:\s*([^\n,}]+)/g;
 const REZEPT_RE = new RegExp(`["'](${GPU_REZEPTE.join("|")})["']`);
@@ -154,12 +155,22 @@ function r6Diff(g = git) {
 }
 const NAME_RE = /(?<![\w$])_[A-Za-z]\w{3,}/g;
 const LIT_RE = /(["'`])((?:(?!\1)[^\\\n]){24,})\1/g;
+const GEBAUT_RE = /require\(\s*(?:path\.)?(?:join|resolve)\(\s*[\w$.]+\s*,\s*((?:["'][^"']+["']\s*,\s*)*["'][^"']+["'])\s*\)\s*\)/g;
 // der require-Graph einer Datei: Pfad → Text
 const graph = (f, lies, s = new Map()) => {
     const t = s.has(f) ? null : lies(path.join(ROOT, f));
     if (t != null) s.set(f, t);
     for (const m of t == null ? [] : t.matchAll(/require\(\s*["'](\.{1,2}\/[^"']+)["']/g))
         graph(path.posix.join(path.posix.dirname(f), m[1]).replace(/^(?!.*\.(?:c?js|json)$)(.*)$/, "$1.cjs"), lies, s);
+    // der gebaute Ruf (pipeline-fluss-1): `require(path.join(SKRIPTE, "lib", "licht-linsen.cjs"))` — die Glieder nach der Basis,
+    // aufgelöst neben der Datei, an der Wurzel oder unter scripts/; die erste, die es gibt, gehört zum Graphen
+    for (const m of t == null ? [] : t.matchAll(GEBAUT_RE)) {
+        const kette = [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]).join("/");
+        const ort = [path.posix.join(path.posix.dirname(f), kette), path.posix.normalize(kette), path.posix.join("scripts", kette)]
+            .filter((x) => !x.startsWith(".."))
+            .find((x) => lies(path.join(ROOT, x)) != null);
+        if (ort) graph(ort, lies, s);
+    }
     return s;
 };
 // DIE KERNE, DURCH DIE EINE LINSE BAUT (anatomie-r4-heil): eine Linse, die ihre Welt im Faden der Boot-Bibliothek gießt
@@ -288,7 +299,7 @@ function exporteVon(z) {
     const ab = z.findIndex((l) => /^module\.exports = \{/.test(l));
     if (ab < 0) return null;
     const bis = z.findIndex((l, i) => i >= ab && /\}\s*;?\s*(\/\/.*)?$/.test(l) && (i > ab || /\{.*\}/.test(l)));
-    const rumpf = z.slice(ab, bis + 1).map((l) => l.replace(/\s\/\/.*$/, "")).join("\n").replace(/^module\.exports = \{/, "").replace(/\}\s*;?\s*(\/\/.*)?$/, "");
+    const rumpf = z.slice(ab, bis + 1).join("\n").replace(/^module\.exports = \{/, "").replace(/\}\s*;?\s*(\/\/.*)?$/, "");
     const teile = [];
     let [tiefe, von] = [0, 0];
     for (let i = 0; i <= rumpf.length; i++) {
@@ -306,7 +317,7 @@ function exporteVon(z) {
     return { ab, bis, ex };
 }
 function bibliothekLeib(t, genutzt = null) {
-    const z = t.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").split("\n").filter((l) => !/^\s*\/\//.test(l)); // ein Kommentar ruft nicht
+    const z = ohneKommentare(t).split("\n"); // ein Kommentar ruft nicht (der EINE Stripper, scripts/lib/stamm.cjs)
     const ex = genutzt && exporteVon(z);
     const [fn, rest] = [new Map(), []];
     for (let i = 0; i < z.length; i++) {
@@ -357,32 +368,37 @@ function leibDesGraphen(code) {
     return new Map(code); // fail-closed: kein Fixpunkt → der ganze Text
 }
 function pfadeIm(code, oben) {
-    const [dateien, ordner] = [new Set(), new Set()];
+    const [dateien, ordner, endungen] = [new Set(), new Set(), new Set()];
     code = leibDesGraphen(code);
-    const nimm = (p, von) => {
+    // ein Pfad über eine Basis, die die Quelle nicht kennt (`path.join(SKRIPTE, "lib", "x.cjs")`, `join(root, "samen-core.js")`)
+    // ist eine ENDUNG: jede Datei, die so endet, gilt gelesen (fail-closed) — nur ein Literal ohne Endung („text/html“) fällt
+    const nimm = (p, von, gebaut = false) => {
         const rel = /^\.{1,2}\//.test(p) ? path.posix.join(path.posix.dirname(von), p) : p.replace(/^\/+/, "");
         const r = rel.replace(/\/+$/, "");
-        if (!oben.has(r.split("/")[0])) return;
-        (/\.[A-Za-z0-9]+$/.test(r.split("/").pop()) && !p.endsWith("/") ? dateien : ordner).add(r);
+        const datei = /\.[A-Za-z0-9]+$/.test(r.split("/").pop()) && !p.endsWith("/");
+        if (oben.has(r.split("/")[0])) (datei ? dateien : ordner).add(r);
+        else if (!/^\.{0,2}$|^\.\.\//.test(r) && (datei || gebaut)) endungen.add(r);
     };
     for (const [f, t] of code) {
         if (/\.json$/.test(f)) continue; // ein geladenes JSON ist Datum: seine Pfade liest kein Code (es selbst steht in `code`)
         for (const m of t.matchAll(PFAD_LIT)) nimm(m[1], f);
         for (const m of t.matchAll(TPL_LIT)) nimm(m[1], f);
-        for (const m of t.matchAll(JOIN_LIT)) nimm([...m[1].matchAll(/["']([\w@.-]+)["']/g)].map((x) => x[1]).join("/"), f);
+        for (const m of t.matchAll(JOIN_LIT)) nimm([...m[1].matchAll(/["']([\w@.-]+)["']/g)].map((x) => x[1]).join("/"), f, true); // prettier-ignore
     }
-    return { dateien, ordner };
+    return { dateien, ordner, endungen };
 }
 // LIEST DIE LINSE DIESE DATEI? (die EINE Regel für R6 und die Auswahl der vollen Batterie) → der Grund mit der Datei, oder null.
 // Die Laufzeit package-lock und vendor/ liest jede; zz sind die geänderten Zeilen der Datei (die Glieder und Zeilen des Täters).
 function liestDatei(a, f, zz = []) {
-    const pf = a.pfade || { dateien: new Set(), ordner: new Set() }; // eine Abhängigkeit ohne Pfade nennt keine
+    const pf = a.pfade || { dateien: new Set(), ordner: new Set(), endungen: new Set() }; // eine Abhängigkeit ohne Pfade nennt keine
     if (/^(package-lock\.json|vendor\/)/.test(f) || a.code.has(f) || a.kerne.has(f) || a.text.includes(f)) return f;
     if (a.welt && LAUFZEIT_RE.test(f)) return `${f} (Laufzeit-Byte: die Seite der Linse lädt die Welt)`;
     if (a.stamm && /^stamm\//.test(f)) return `${f} (der Stamm: die Linse baut die Klasse)`;
     if (pf.dateien.has(f)) return `${f} (ihr Code nennt die Datei)`;
     const o = [...pf.ordner].find((d) => f.startsWith(d + "/"));
     if (o) return `${f} (ihr Code liest den Ordner ${o}/)`;
+    const e = [...(pf.endungen || [])].find((x) => f === x || f.endsWith("/" + x) || f.startsWith(x + "/") || f.includes("/" + x + "/")); // prettier-ignore
+    if (e) return `${f} (ihr Code baut den Pfad „…/${e}“)`;
     // die Glieder und Zeilen des Täters zählen nur in einem Ordner, den die Linse überhaupt liest (ihr Code, ihre Pfade, die
     // Laufzeit) — eine Kopie des Codes in cloud-post/ liest keine Linse
     const oben = new Set([...a.code.keys(), ...pf.dateien, ...pf.ordner].map((x) => x.split("/")[0]));
@@ -498,7 +514,7 @@ function auswahl({ schritte, skripte, diff, lies = liesPlatte, oben, memo = new 
     const fest = AUSWAHL_FEST.get(memo) || AUSWAHL_FEST.set(memo, {}).get(memo); // je Memo einmal: der Graph der Pipeline, der Text
     const rohr = (fest.rohr ||= new Set([...graph("scripts/ci-kopf.cjs", lies).keys(), ...graph("scripts/lib/ci-klasse.cjs", lies).keys()])); // prettier-ignore
     const hart = [...diff.keys()].find((f) => IMMER_VOLL.test(f) || rohr.has(f));
-    if (hart) return voll(`${hart} (${rohr.has(hart) ? "die Pipeline liest sie" : "jede Linse trägt sie"})`);
+    if (hart) return voll(`${hart} (${rohr.has(hart) || /^(\.github|spec\/ci)\//.test(hart) ? "die Pipeline selbst" : "jede Linse trägt sie"})`);
     const je = schritte.map((s) => {
         const r = schrittLiest(s.run, skripte, diff, abh);
         // ein Schritt mit eigener Shell (der volle Playtest unter bash) läuft an der Auswahl-Shell vorbei: er fährt mit seiner Gruppe
