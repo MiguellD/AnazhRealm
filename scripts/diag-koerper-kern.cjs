@@ -231,12 +231,18 @@ const verbKlassen = (P, H, stunde = 12, O = { heim: {}, werk: {}, platz: {}, mah
 //      `_bewohnerGemuet` sein Name — Soll: ≥ 10 Namen (die Station) und je Wort der Handlung ein eigenes Profil (`leibSatzProfil`);
 //      die Arbeit liegt vor dem Leib: der Winkel, den das Profil jedes Namens am Werk vom Lot nennt (armL/armR gegen idle, wie
 //      gate:mensch-anatomie ihn liest), bleibt im Band der Ruhe (ARM_RUHE.spreizGrad) — sonst steht die Menge in der A-Haltung.
+//   L10 die Last vor dem Leib (rollen-menge-2): je Wort der Last, deren Gestalt beide Hände greifen, lehnt der Rumpf im Gang und im
+//      Stand zurück oder steht im Lot (spineX + bodyX des Profils ≤ 0) — die Last vor dem Bauch zieht den Schwerpunkt vor.
+//   L11 die Hand an der Last tut nichts (rollen-menge-2): je Grund mit einem Tun (STAND.tun) und je Wort der Last rühren die Arme
+//      des Tuns (`leibStandTun`, der EINE Leser — Rig und gate:mensch-anatomie haltung.tun) keine Seite, die hält; hält eine, tut die freie.
 // Täter (Selbsttest, je beim Namen): „alt“ (die Haltung aus Akt und Rolle, vor leib-liest-satz) → ROT an L1 · „ohneStufe“ (der
 // Satz ohne Übung) → ROT an L2 · „einmalRate“ (die Rate liest das Können einmal beim Anlegen, vor leib-liest-satz) → ROT an L3 ·
 // „ohneWetter“ (der Schnitt der Epoche, vor leib-liest-satz) → ROT an L4 · „ohneZeile“ (der Satz ohne die Namen) → ROT an L5 ·
 // „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6 · „ohneZustand“ (der Lebenslauf
 // ohne Last, Wunde und Ersatzglied, vor rollen-menge) → ROT an L8 · „werkGleich“ (der Leib am Werk ohne seinen Beruf, vor rollen-menge)
-// → ROT an L9 · „werkSpreizt“ (der Ausrufer hebt den Arm seitlich, Vorprüf-Kopf rollen-menge 1: 52°) → ROT an L9.
+// → ROT an L9 · „werkSpreizt“ (der Ausrufer hebt den Arm seitlich, Vorprüf-Kopf rollen-menge 1: 52°) → ROT an L9 · „kisteVornueber“
+// (die Kiste vor dem Bauch beugt den Rumpf vor, Bild c3da54d4: der Träger kippt ≈ 25°) → ROT an L10 · „tunAnDerLast“ (das Tun liest
+// die Last nicht: die Hand am Sack hebt sich im Takt des Stands, der Spieler am Brett setzt mit der Hand am Korb) → ROT an L11.
 const SATZ_LAGEN = ["pullover", "poncho", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
 function satzUrteil(mutante = null) {
     const path = require("path");
@@ -255,6 +261,8 @@ function satzUrteil(mutante = null) {
         if (mutante === "standbildWieMeister") { const pr = K.leibSatzProfil, keys = Object.keys(K.LEIB_SATZ.koennen.pose), merk = new Map(); K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); if (typeof nm !== "string" || !p || !/lehrling|geselle/.test(nm)) return p; if (!merk.has(p)) { const q = pr(M, nm.replace(/lehrling|geselle/, "meister")); merk.set(p, Object.freeze(Object.assign({}, p, Object.fromEntries(keys.map((k) => [k, q[k]]))))); } return merk.get(p); }; } // prettier-ignore
         if (mutante === "ohneZustand") { const ll = P._bewohnerLeibLauf; P._bewohnerLeibLauf = function (S, b, f) { return f === "waffe" ? ll.call(this, S, b, f) : null; }; } // prettier-ignore
         if (mutante === "werkSpreizt") { const pr = K.leibSatzProfil; K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); return p && typeof nm === "string" && nm.split(K.LEIB_SATZ.trenner).includes("ausrufen") ? Object.assign({}, p, { armR: p.armR + 0.9 }) : p; }; } // prettier-ignore
+        if (mutante === "kisteVornueber") { const pr = K.leibSatzProfil; K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); return p && typeof nm === "string" && nm.split(K.LEIB_SATZ.trenner).some((w) => K.LEIB_SATZ[w] && K.LEIB_SATZ[w].art === "kiste") ? Object.assign({}, p, { spineX: (Number(p.spineX) || 0) + 0.29 }) : p; }; } // prettier-ignore
+        if (mutante === "tunAnDerLast") { const tu = K.leibStandTun; K.leibStandTun = (nm) => tu(typeof nm === "string" ? nm.split(K.LEIB_SATZ.trenner).filter((w) => !(K.LEIB_SATZ[w] && K.LEIB_SATZ[w].feld === "last")).join(K.LEIB_SATZ.trenner) : nm); } // prettier-ignore
         if (mutante === "werkGleich") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt, ro, satz && Object.assign({}, satz, { beruf: null })); } // prettier-ignore
         if (mutante === "brettWieWerk") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt === "brett" ? "arbeit" : akt, ro, satz); } // prettier-ignore
         // (kunst-am-leib 2) die Kunst hängt am Tor der Rolle: die Rolle ohne Haltung steht in jedem Akt neutral, auch im Zweikampf (der Stand vor Kopf 2)
@@ -510,6 +518,36 @@ function satzUrteil(mutante = null) {
     aus.werk = { namen: werkN.size, profile: new Set(werkN.values()).size, worte, spreiz: spreiz.length };
     if (spreiz.length) rot.push(`L9 die Hand am Werk spreizt den Arm über die Ruhe: ${spreiz.slice(0, 3).join(" · ")} > ${oben}° vom Lot (die A-Haltung der Menge, gate:mensch-anatomie haltung.band) — Täter: koerper LEIB_SATZ.werk (die Pose des Worts)`); // prettier-ignore
     if (werkN.size < 10 || aus.werk.profile < worte) rot.push(`L9 die Hand am Werk folgt dem Beruf nicht: ${werkN.size} Namen und ${aus.werk.profile} Profile am Werk über ${Object.keys(K.LEIB_SATZ.handlung).length} Berufe (Soll ≥ 10 Namen, je Wort der Handlung ein Profil: ${worte}) — Täter: koerper LEIB_SATZ.handlung · werk · tagesHaltung(satz.beruf) · leibSatzProfil`); // prettier-ignore
+    // L10 die Last vor dem Leib (rollen-menge-2, Koordinator 2.12. 07:27: „der Träger kippt etwa 25° nach vorn — mit der Last vor dem
+    // Bauch lehnt ein Mensch zurück, nicht vor“): je Wort der Last, deren Gestalt beide Hände greifen (stamm LEIB_LAUF.last.art.griff),
+    // die Neigung des Rumpfs, die das Profil im Gang und im Stand nennt (spineX + bodyX, vor positiv) — Soll ≤ 0
+    const LA = A.LEIB_LAUF.last.art, vorn = [];
+    for (const w of K.LEIB_SATZ.baender) {
+        const Z = w && K.LEIB_SATZ[w], G = Z && Z.feld === "last" && LA[Z.art]; // prettier-ignore
+        if (!G || !["armL", "armR"].every((s) => G.griff.some((q) => q[0] === s))) continue;
+        for (const grund of ["pwalk", "idle"]) {
+            const p = profil(grund + K.LEIB_SATZ.trenner + w), neig = (((Number(p.spineX) || 0) + (Number(p.bodyX) || 0)) * 180) / Math.PI; // prettier-ignore
+            vorn.push({ nm: grund + K.LEIB_SATZ.trenner + w, neig });
+        }
+    }
+    aus.lastVorn = vorn;
+    const kippt = vorn.filter((v) => v.neig > 0);
+    if (!vorn.length || kippt.length) rot.push(`L10 die Last vor dem Leib kippt den Rumpf vor: ${vorn.length ? kippt.map((v) => `${v.nm} ${v.neig.toFixed(1)}°`).join(" · ") : "kein Wort der Last vor dem Leib"} (Soll ≤ 0° — die Last vor dem Bauch zieht den Schwerpunkt vor, der Rumpf lehnt zurück) — Täter: koerper LEIB_SATZ (die Pose des Worts der Last: spineX · bodyX)`); // prettier-ignore
+    // L11 die Hand an der Last tut nichts (rollen-menge-2): die Seite ohne Schwung im Wort der Last hält (wie `leibSatzProfil`
+    // `haelt`); die Arme des Tuns (`leibStandTun`) rühren sie nicht, und die freie tut, was der Grund ohne Last tut
+    const anLast = [];
+    for (const grund of Object.keys(K.STAND.tun))
+        for (const w of K.LEIB_SATZ.baender) {
+            const Z = w && K.LEIB_SATZ[w];
+            if (!Z || Z.feld !== "last" || !K.leibStandTun(grund)) continue;
+            const T = K.leibStandTun(grund + K.LEIB_SATZ.trenner + w), haelt = Z.schwung.map((x) => x === 0); // prettier-ignore
+            for (let s = 0; s < 2; s++) {
+                const tut = !!T && (T.seite == null || T.seite === s);
+                if (haelt[s] === tut) anLast.push(`${grund}${K.LEIB_SATZ.trenner}${w} ${s ? "rechts" : "links"} ${haelt[s] ? "hält und tut" : "frei und ruht"}`);
+            }
+        }
+    aus.tunAnLast = anLast;
+    if (anLast.length) rot.push(`L11 die Hand an der Last tut das Tun des Stands: ${anLast.slice(0, 4).join(" · ")} (Soll: die Seite, die hält, ruht; die freie tut) — Täter: koerper leibStandTun (das Wort der Last, die Seite ohne Schwung)`); // prettier-ignore
     return { rot, ...aus };
 }
 
@@ -1780,7 +1818,7 @@ if (SELBSTTEST) {
     const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
     // der Satz des Leibs: das Gesetz hält, jeder Täter fällt ROT beim Namen (leib-liest-satz)
     const saGut = !satzUrteil().rot.length;
-    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["ohneZustand", "L8 der Leib trägt seinen Zustand nicht"], ["werkGleich", "L9 die Hand am Werk folgt dem Beruf nicht"], ["werkSpreizt", "L9 die Hand am Werk spreizt den Arm über die Ruhe"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["ohneZustand", "L8 der Leib trägt seinen Zustand nicht"], ["werkGleich", "L9 die Hand am Werk folgt dem Beruf nicht"], ["werkSpreizt", "L9 die Hand am Werk spreizt den Arm über die Ruhe"], ["kisteVornueber", "L10 die Last vor dem Leib kippt den Rumpf vor"], ["tunAnDerLast", "L11 die Hand an der Last tut das Tun des Stands"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     // die Mühle: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const muGut = !muehleUrteil(core, globalThis.__fachwerkCore).rot.length;
     const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
@@ -1795,7 +1833,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle sechsundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, dreizehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle achtundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, fünfzehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1806,7 +1844,7 @@ if (verb.length < 2) st.rot.push(`VERB die Stadt um 12 Uhr steht in ${verb.lengt
 console.log(`  VERB die Stadt um 12 Uhr: ${verb.join(" · ")}`);
 const sa = satzUrteil();
 for (const z of sa.rot) st.rot.push("SATZ " + z);
-console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")} · L8 Wunde Hof ${(100 * sa.leib.wHof).toFixed(1)} % · Werk ${(100 * sa.leib.wWerk).toFixed(1)} % · Ersatzglied ${(100 * sa.leib.e).toFixed(2)} % · Last ${sa.leib.last}/${sa.leib.einkauf} · ${sa.leib.liest} von ${sa.leib.zustand} Leibern gehen ihren Zustand · L9 ${sa.werk.namen} Namen, ${sa.werk.profile} Profile am Werk (${sa.werk.worte} Worte)`);
+console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")} · L8 Wunde Hof ${(100 * sa.leib.wHof).toFixed(1)} % · Werk ${(100 * sa.leib.wWerk).toFixed(1)} % · Ersatzglied ${(100 * sa.leib.e).toFixed(2)} % · Last ${sa.leib.last}/${sa.leib.einkauf} · ${sa.leib.liest} von ${sa.leib.zustand} Leibern gehen ihren Zustand · L9 ${sa.werk.namen} Namen, ${sa.werk.profile} Profile am Werk (${sa.werk.worte} Worte) · L10 Rumpf mit der Last vor dem Leib ${sa.lastVorn.map((v) => v.nm + " " + v.neig.toFixed(1) + "°").join(" · ")} · L11 Hand an der Last im Tun ${sa.tunAnLast.length}`);
 const be = bestandUrteil(core);
 for (const z of be.rot) st.rot.push("BESTAND " + z + " — Täter: koerper BESTAND_GESETZ");
 const ak = typeof core.scheuneFassen === "function" && typeof globalThis.__phytoCore.ackerStand === "function"
