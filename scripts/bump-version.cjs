@@ -32,6 +32,27 @@ const root = path.join(__dirname, "..");
 // DER STEMPEL der HTML-Träger: jedes ?v= trägt die Version — die Stufe setzt ihn, der Treiber vereint ihn
 const STEMPEL = /\?v=[0-9]+\.[0-9]+(?:\.[0-9]+)?/g;
 const stempeln = (s, ziel) => s.replace(STEMPEL, `?v=${ziel}`);
+// DIE TRÄGER DER STUFE — die EINE Liste: stufe() schreibt sie, der Kopf-Richter (scripts/ci-kopf.cjs `stufeBeweis`, ci-erbe-1)
+// fährt sie am Baum des geprüften Kopfs byte-genau nach und erbt nur, wo jeder Träger Byte für Byte so steht. [Pfad, ersetzen]
+const VERSION_ZEILE = /(AnazhRealm\.VERSION = ")[0-9.]+(";)/;
+const versionSetzen = (s, ziel) => s.replace(VERSION_ZEILE, `$1${ziel}$2`);
+const TRAEGER = [
+    [(p) => p === "package.json", (s, ziel) => s.replace(/("version":\s*")[^"]+(")/, `$1${ziel}$2`)],
+    [
+        (p) => p === "package-lock.json",
+        (s, ziel) => {
+            const j = JSON.parse(s);
+            j.version = ziel;
+            if (j.packages?.[""]) j.packages[""].version = ziel;
+            return JSON.stringify(j, null, 4) + "\n";
+        },
+    ],
+    [(p) => /^(?:worlds\/[^/]+\/)?index\.html$/.test(p), stempeln],
+    [(p) => p === "CLAUDE.md", (s, ziel) => s.replace(/^(## Stand \(V)[0-9.]+/m, `$1${ziel}`)],
+];
+const traegerVon = (p) => (TRAEGER.find(([ist]) => ist(p)) || [])[1] || null;
+// der Korpus-Stand der Stufe (speicher.K5, diag-persistence --stufe)
+const korpusPfad = (ziel) => `spec/speicher-korpus/${ziel}.json.br`;
 
 function stufe(ziel) {
     if (!/^\d+\.\d+\.\d+$/.test(ziel)) {
@@ -49,23 +70,19 @@ function stufe(ziel) {
             fs.writeFileSync(p, neu);
         }
     }
-    traeger("package.json", (s) => s.replace(/("version":\s*")[^"]+(")/, `$1${ziel}$2`));
-    traeger("package-lock.json", (s) => {
-        const j = JSON.parse(s);
-        j.version = ziel;
-        if (j.packages?.[""]) j.packages[""].version = ziel;
-        return JSON.stringify(j, null, 4) + "\n";
-    });
+    const nach = (rel) => traeger(rel, (s) => traegerVon(rel)(s, ziel));
+    nach("package.json");
+    nach("package-lock.json");
     // der VERSION-Träger: genau EINE Stamm-Datei mit genau EINER Zeile, sonst wirft scripts/lib/stamm.cjs (ein fehlender
     // Träger war hier still übersprungen — ein stale ?v= der Worker wäre die Folge)
-    traeger(stamm.versionsDatei(root), (s) => s.replace(/(AnazhRealm\.VERSION = ")[0-9.]+(";)/, `$1${ziel}$2`));
-    for (const d of ["", ...fs.readdirSync(path.join(root, "worlds")).map((w) => `worlds/${w}/`)]) traeger(`${d}index.html`, (s) => stempeln(s, ziel));
-    traeger("CLAUDE.md", (s) => s.replace(/^(## Stand \(V)[0-9.]+/m, `$1${ziel}`));
+    traeger(stamm.versionsDatei(root), (s) => versionSetzen(s, ziel));
+    for (const d of ["", ...fs.readdirSync(path.join(root, "worlds")).map((w) => `worlds/${w}/`)]) nach(`${d}index.html`);
+    nach("CLAUDE.md");
     console.log(`Version ${ziel} gesetzt in: ${befunde.join(", ") || "(nichts zu tun)"}`);
     // der Korpus-Stand (speicher.K5): die neue Version lädt den jüngsten und legt ihren in den Index, ROT bei Verlust
     const o = { cwd: root, stdio: "inherit", env: { ...process.env, PERSISTENCE_PORT: "0" } };
     const lauf = (...a) => spawnSync(a.shift(), a, o).status !== 0;
-    return lauf("node", "scripts/diag-persistence.cjs", "--stufe") || lauf("git", "add", `spec/speicher-korpus/${ziel}.json.br`) ? 1 : 0;
+    return lauf("node", "scripts/diag-persistence.cjs", "--stufe") || lauf("git", "add", korpusPfad(ziel)) ? 1 : 0;
 }
 
 // ── der Treiber ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -172,6 +189,8 @@ function selbsttest() {
     fs.rmSync(tmp, { recursive: true, force: true });
     return pruef.ende("register-merge");
 }
+
+module.exports = { TRAEGER, traegerVon, versionSetzen, VERSION_ZEILE, korpusPfad };
 
 const arg = process.argv.slice(2);
 if (require.main === module) process.exit(arg[0] === "--selftest" ? Math.sign(selbsttest()) : arg.length > 1 ? treiber(arg) : stufe(arg[0]));
