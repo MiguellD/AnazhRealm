@@ -1839,6 +1839,12 @@ class AnazhRealm_siedlung_verkehr {
                             s: Math.round(F.s),
                         };
                         VK.zahl.fest++;
+                        // DER WAGEN HAT EINE STIMME (Schöpfer 2.12., „das System merkt die Brüche selbst“): wer steckt, meldet es EINMAL
+                        // über den EINEN Melder — Ort (auf den Meter), Stadt und Nummer; jede offene Welt nennt ihn in Sekunden. Bis hier
+                        // zählte nur `zahl.fest`, und erst die Fahr-Linse der Nachwache nannte ihn (stadt-voll, Wagen 9 bei 836/441, 668 s)
+                        this._bruchMelden(
+                            `VERKEHR: Wagen ${VK.wagen.indexOf(W)} in „${(S.plan && S.plan.name) || "?"}“ steckt bei ${Math.round(fz.x)}/${Math.round(fz.z)} — ${Math.round(W.stehtS)} s ohne Grund (kein Wagen, kein Leib, kein Ort vor ihm), ${Math.round(F.s)} m auf seiner Linie`
+                        );
                     }
                 } else [W.stehtS, W.festOrt] = [0, null];
                 // die Route voraus: trägt die Linie keine `vorausM` / 2 mehr oder nicht die ganze Kette vor ihm (`kurz`,
