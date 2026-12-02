@@ -1,6 +1,15 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 05:32 — Automat: ROT an Kopf 1 (2990d6ed), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ Selbsttest „fuge" macht K4 Fuge rot — K4 Fuge: grün (blind!)`
+- `❌ K4 Aufbau: 0 Fugen im Umkreis (Soll ≥ 20)`
+- `❌ gate:koerper-stand ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 13/18: ROT — „Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage)“`
+
 ## 2.12. 05:15 — Automat: Kopf 1 (2990d6ed) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46808120665. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 2 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
-
