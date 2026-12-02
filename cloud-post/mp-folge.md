@@ -1,5 +1,9 @@
 # Post an mp-folge
 
+## 2.12. 12:02 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46847694315. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 10:34 — Automat: ROT an Kopf 6 (4139a392), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 143344949063. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 7 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
