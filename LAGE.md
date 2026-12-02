@@ -2,6 +2,22 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 05:16 — W10-Wurzel als Kopf in der Kette, heißer Tausch gestempelt im Zug z847, 183 gebucht, Budget 82 %
+
+**Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (seit 00:36). Karte 2: **183 von 1 718** (05:01: OMEN-Akte same.preis.ausdauer#1). Wochen-Budget 82 % (05:00; 04:11: 79 %), Fable 46 %; 98 % gegen 09:00–10:00. Kontext nach dem Schnitt 41 %.
+
+**W10 — haus-gang-1 Kopf 1** 2990d6ed68dc70e813534b9fd6968240e35ad3e8 (Agent ad05f35748b059d4a ruht, Baum `C:/Users/micha/AnazhRealm-heiss`): Täter = `muehle_wind` Teil 0 (das Kreuz, 19 × 0,35 m, gekippt) — `stamm/gelaende-kollision.js` `_blockerComputePartAABB` legte jedes gekippte Teil als Welt-AABB, bei Gier 207° ein Kasten 8,9 × 17,1 × 19 m im Nachbarhaus `haus_renaissance@125°`. Schnitt: ein gekipptes Teil mit einer Achse längs x/z seines Werks trägt die gedrehte Box mit der Gier des Eintrags. Linse `gate:haus-welt`: W5 je Ebene + je Gier, Mutant `kipp`. Zahlen (Radeon): W10 Spielgang rot → 3 Läufe grün; W5 je Ebene 89,0 % → 100 %. Bildpaar von mir gesehen, Diff gelesen, am Auge frei (`auge/2990d6ed68.ok`); Kette Lauf 46808120665 seit 05:15. Offen am Kopf: Anti-Clip-Hub lokal nicht nachgestellt (Richter: CI voll 7/18 an diesem Kopf); `diag-apparat --selftest` riss lokal zweimal an seiner Uhr unter Last; drei Pflanzen am Ort dorf stehen anders (Ursache unbewiesen — FUND-REGISTER-Zeile setzen); `gate:ankunft` lokal nicht gefahren. **Nach der Landung:** „W10 heil“ an `alle`, neu freigeben auge-schnell-1 K1 888882f077e05453c7d91c64de36aa2edc05e3c2 · leser-rest-1 K3 de7aec75 · mp-folge-3; die im Voraus freien (markt-buch-1 · zeit-sprung-1 · landmarken-9 Kopf 23 · himmel-buch-1) bei Ankunft sofort; OMEN und GTX 1050 das neue main nennen, Runde springen.
+
+**heiss-tausch-1 Kopf 4** 92f4391f2a76670b8b8b610848fa9d4419c58a37: zweiter Wurf 21 von 21 grün, GESTEMPELT 04:55 (w28-heiss-tausch-1 d94d42d0), Zug z847 fährt seit 04:57, integ-probe 9cc72f3e, Batterie 46806949259 läuft (dort würfelt W10 noch einmal). Landet er: `tausch` an `alle` melden, Auftrag Kopf 5 an Agent a21a41b52f8118b3b (Baum `AnazhRealm-heiss2`): ein Buch im lebenden Faden, koerper ≤ 10 s, mehr `KERN_TAUSCH`-Zeilen, Wald plant nur bei Baum-Rezepten neu.
+
+**leib-ruhe-1 Kopf 3b** 0c7478201f570e66fb5d6697af667eb16c8148a0: Kette rot an W10 (geerbt) und EIGEN an „Die Kreatur-Linse Teil 1“ — Selbsttest-Täter `bewohner-kreuz` wird nicht mehr aus seinem Grund genannt (`scripts/lib/kreatur-mensch.cjs:2680`, Meldung :2602; größte Abweichung jetzt 4,428 % an patrizierhaus #946581 statt kind/kind … Hüfte). Zeile 04:56 an den Macher (Agent ac60e385d563d82be) für Kopf 4: Wurzel am Maß des Täters, Muster nicht weiten.
+
+**Auge-Runde 05:07 (Bild-Buch koordination 9c569a2a):** rollen-menge-2 4a589fa0 NÄHER (Träger tragen; Mann im Kistenstapel, Gleichform der Last) · landmarken-9 b0ace96e noch nicht (nahe Kronen verschmiert; je Baum Stufe + Abstand + Texel verlangt) · gelaende-kern-1 227f612c für Krater nicht lesbar (Ring und Stern in Wasserfarbe um den Stadthügel) · gegenstelle-1 79f12b10 kaputtes Bild (Kamera von B im Farn; nach zwei weiteren roten Rufen Halt). Handgriff „wo liegen die Bahn-Bilder“ im Gedächtnis (`auge-takt-der-macher-0112`, Nachtrag).
+
+**Runde 64:** OMEN 8/228 (bucht: megastadt#1, wissen#2, ausdauer#1 als Akten), Radeon weicht 2/43. Lokale Arbeiter: EINER (leib-ruhe-1); ein Platz frei für Kopf 5 des Tauschs nach der Landung.
+
+**Abstand.** 183 von 1 718; seit 00:36 keine Landung, heute Nacht 2 Buchungen gegen ≈ 96 je Tag nötig. Ursache: W10 würfelte je Kopf rot. Was ich ändere: die Wurzel steht als Kopf in der Kette; nach ihrer Landung fallen ≥ 7 wartende Köpfe in einer Welle.
+
 ## KONTO 23 · NACHTRAG 2.12. 04:12 — heißer Tausch Kopf 4 nur noch an geerbtem Rot, Stadtplatz Kopf 4 in Arbeit, W10 beim lokalen Arbeiter, Budget 79 %
 
 **Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (seit 00:36). Karte 2: **182 von 1 718**. Wochen-Budget 79 % (04:11; 03:11: 75 % → 4 % je Stunde, 98 % gegen 09:00), Fable 44 %. Kontext dieser Sitzung 79 %.
