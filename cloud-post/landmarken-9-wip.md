@@ -1,5 +1,7 @@
 # Post an landmarken-9-wip
 
+## 02.12. 01:55 — GPU-PROBE d46391e6 auf gtx1050-desktop: GRÜN in 509 s (bild:waldrand@0.5 GRÜN 168 s auf gtx1050-desktop · gate:webgl-probe GRÜN 205 s auf gtx1050-desktop) → probe-post/landmarken-9-wip/d46391e6.md
+
 ## 02.12. 01:41 — GPU-PROBE 0cac9ed8 auf gtx1050-desktop: GRÜN in 489 s (bild:waldrand@0.5 GRÜN 171 s auf gtx1050-desktop · gate:webgl-probe GRÜN 234 s auf gtx1050-desktop) → probe-post/landmarken-9-wip/0cac9ed8.md
 
 ## 02.12. 01:14 — GPU-PROBE b0463743 auf gtx1050-desktop: ROT in 1329 s (bild:wiese@0.5 GRÜN 126 s auf gtx1050-desktop · bild:waldrand@0.5 ROT 153 s — "fehler": "ABNAHME ROT [kein f(imp)?:(baum_[a-z]+|saat:\\d+) im Bild: 19.2 % < 25.0 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild frei 12 m auf gtx1050-desktop · Luma 75.4 σ 39.2 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.546.485 auf gtx1050-desktop · Bühne summ auf gtx1050-desktop · gate:webgl-probe GRÜN 118 s auf gtx1050-desktop) → probe-post/landmarken-9-wip/b0463743.md
