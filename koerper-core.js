@@ -5671,11 +5671,12 @@
         // Frauen ohne Last 1,30 m/s) ↔ Lloyd et al. 2010 (Ergonomics 53:375, Xhosa-Frauen mit Kopflast 0,9 m/s): −0,4 (ANGENOMMEN: zwei
         // Studien, die obere Spanne); die Pose: der Rumpf vor die Last (spineX), die Knie gebeugt (ANGENOMMEN). DIE ARME HALTEN DIE
         // KISTE VOR DEM BAUCH (rollen-menge-2, Koordinator 2.12. 03:13 „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch“): die
-        // Schulter beugt 14°, der Ellbogen 63° — die Unterarme liegen 80° vom Lot vor dem Leib, die Hände auf Höhe des Nabels, ihre
-        // Mitte ist die Mitte der Last (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
+        // Schulter beugt 17°, der Ellbogen 83° — die Unterarme liegen waagrecht vor dem Leib, ihre Mitte ist die Mitte der Last, auf
+        // Höhe des Nabels (gemessen, Linse stadtplatz: die Mitte der Kiste 0,61–0,68 der Höhe des Kopf-Gelenks; mit Schulter 14° und
+        // Ellbogen 63° hing sie an der Hüfte, 0,50–0,57 — das Bild 01cb1671: „die Arme steif in die Kiste“) (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
         // Pendel der Schulter noch die Beugung des Ellbogens; ANGENOMMEN). Bis hier hielten die Arme nichts: Ellbogen 29°, kein
         // Gegenstand, und der Arm pendelte im Gang durch die Last.
-        last: Object.freeze({ feld: "last", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.1, elbowR: 1.1, armLX: -0.25, armRX: -0.25 }), schwung: 0, tempo: -0.4 }), // prettier-ignore
+        last: Object.freeze({ feld: "last", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: 0, tempo: -0.4 }), // prettier-ignore
         // HINKEN (`wunde.glied` „bein“, die verheilte Wunde des Beins): Zeni & Higginson 2009 (Clin Biomech 24:372, 15 Gesunde ↔ 30
         // mit Knie-Arthrose, Schmerz im Bein): das eigene Tempo 1,24 → 1,08 m/s = −0,16; die Pose: das linke Knie geschont (weniger
         // gebeugt), der Rumpf neigt zur gesunden Seite (spineZ) — ANGENOMMEN, die Studie misst das Tempo.

@@ -2510,6 +2510,13 @@ async function menschBuehnen() {
                         g.updateMatrixWorld(true);
                         const m = rg.armL.wrist.getWorldPosition(new T.Vector3()).add(rg.armR.wrist.getWorldPosition(new T.Vector3())).multiplyScalar(0.5); // prettier-ignore
                         const d = G.getWorldPosition(new T.Vector3()).distanceTo(m);
+                        // der Griff: der Abstand der Handgelenke, je nahem Träger (die Kiste ist 0,40 m breit)
+                        const wd = rg.armL.wrist.getWorldPosition(new T.Vector3()).distanceTo(rg.armR.wrist.getWorldPosition(new T.Vector3())); // prettier-ignore
+                        // die Höhe: die Mitte der Kiste über dem Fuß im Maß des Kopfs (Gelenk `head` über dem Fuß) — vor dem Bauch heißt
+                        // 0,58–0,78 (der Nabel ≈ 0,60 der Größe, das Kopf-Gelenk ≈ 0,87; an b26a143b/01cb1671 hing sie an der Hüfte, 0,50)
+                        const fy = g.getWorldPosition(new T.Vector3()).y, hb = +((G.getWorldPosition(new T.Vector3()).y - fy) / (rg.head.getWorldPosition(new T.Vector3()).y - fy)).toFixed(2); // prettier-ignore
+                        if (!(hb >= 0.58 && hb <= 0.78)) (last.tief = last.tief || []).push(hb);
+                        (last.griff = last.griff || []).push(`${+wd.toFixed(2)} m · Höhe ${hb} ${q.b.rolle}/${q.b.beruf} ${r._koerperMotionName(q.geht, r._bewohnerGemuet(q.b))}`); // prettier-ignore
                         ok = d <= 0.12;
                         if (!ok) last.fern.push(d.toFixed(2) + " m");
                     }
@@ -2521,7 +2528,20 @@ async function menschBuehnen() {
                     if (q.geht) last.gehend++;
                     else last.stehend++;
                 }
-                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last }; // prettier-ignore
+                // DIE HAND IN DER KISTE (Koordinator 2.12. 03:13: „der Mann vorn streckt beide Arme steif in die Kiste“): je naher Leib im
+                // Bild (sein Rig, gestellt wie gezeichnet) jedes Handgelenk und jeder Ellbogen gegen jede sichtbare Kiste eines Vorrats
+                // (ihre Welt-Box, 2 cm eingezogen) — wer mit Hand oder Arm in einer Kiste steckt, beim Namen und mit seinem Tun
+                const kisten = [];
+                for (const b of [...L, ...(S.scheunen || [])]) if (b.bestandBild && b.bestandBild.visible) for (const c of b.bestandBild.children) if (c.visible) kisten.push(new T.Box3().setFromObject(c).expandByScalar(-0.02)); // prettier-ignore
+                const handKiste = [];
+                for (const q of bild) {
+                    const g = q.b && q.b.leib, rg = g && !g.userData._satz && g.userData.rig; // prettier-ignore
+                    if (!rg) continue;
+                    g.updateMatrixWorld(true);
+                    const glied = [rg.armL.wrist, rg.armR.wrist, rg.armL.elbow, rg.armR.elbow].filter(Boolean).map((o) => o.getWorldPosition(new T.Vector3())); // prettier-ignore
+                    if (glied.some((p) => kisten.some((k) => k.containsPoint(p)))) handKiste.push(`${q.b.rolle}/${q.b.beruf}/${r._bewohnerSoll(q.b, h).akt} ${r._koerperMotionName(q.geht, r._bewohnerGemuet(q.b))}`); // prettier-ignore
+                }
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last, handKiste }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -2920,6 +2940,10 @@ function menschUrteil(name, z, soll) {
         const LA = z.last;
         soll(!!LA && LA.kiste === LA.n, `Last ohne Kiste in den Händen im Bild: ${LA ? LA.n - LA.kiste : "?"} von ${LA ? LA.n : "?"} (Soll 0; nah ihre Mitte ≤ 0,12 m von der Mitte der Handgelenke${LA && LA.fern.length ? " — fern " + LA.fern.slice(0, 6).join(" · ") : ""}${LA && LA.ohne.length ? " — " + LA.ohne.slice(0, 6).join(" · ") : ""})`); // prettier-ignore
         soll(!!LA && LA.gehend >= 1, `Kiste getragen im Gang im Bild: ${LA ? LA.gehend : "?"} (Soll ≥ 1; getragen ${LA ? LA.kiste : "?"}, davon stehend ${LA ? LA.stehend : "?"})`); // prettier-ignore
+        soll(!!LA && LA.kiste >= 1 && !(LA.tief || []).length, `Kiste vor dem Bauch je nahem Träger: ${LA ? (LA.griff || []).length - (LA.tief || []).length : "?"} von ${LA ? (LA.griff || []).length : "?"} (Soll alle; ihre Mitte 0,58–0,78 der Höhe des Kopf-Gelenks${LA && LA.tief ? " — außerhalb " + LA.tief.join(", ") : ""})`); // prettier-ignore
+        // gezählt, nicht gerichtet: der Griff je nahem Träger (Abstand der Handgelenke, die Kiste 0,40 m breit) und wer mit Hand
+        // oder Ellbogen in einer Kiste des Vorrats steckt (Koordinator 2.12. 03:13 „streckt beide Arme steif in die Kiste“)
+        if (LA) soll(true, `gezählt: Griff der nahen Träger ${(LA.griff || []).join(" · ") || "keiner"} · Hand in einer Kiste des Vorrats ${(z.handKiste || []).length}${(z.handKiste || []).length ? " (" + z.handKiste.join(" · ") + ")" : ""}`); // prettier-ignore
         soll(!!H && H.vorLeer === 0, `Unterarme vor dem Leib ohne Tun, Gerät oder Last: ${H ? H.vorLeer : "?"} von ${H ? H.stehend : "?"} Stehenden (Soll 0 — wer nichts tut, lässt die Arme hängen; vor dem Leib ${H ? H.vor : "?"}, davon im Spiel ${H ? H.vorSpiel || 0 : "?"} — die Haltung des Akts spiel, TAGES_GESETZ.haltung, gezählt${H && H.vorLeer ? " — " + Object.entries(H.vorLeerWer).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
         if (H && H.tun) soll(true, `gezählt: Tätigkeiten der Stehenden im Bild ${Object.keys(H.tun).length} — ${Object.entries(H.tun).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
         const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore

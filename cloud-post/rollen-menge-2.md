@@ -1,5 +1,13 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 04:40 (UTC+1) — Auge an 01cb1671; die Kiste hing an der Hüfte — sie steigt vor den Bauch
+
+- **Auge an 01cb1671** (`bild:stadt-voll@0.5` GRÜN, Lauf 46799992941; `cloud-post/rollen-menge-2-bild/spiel-nachher-stadt-voll-0.5-01cb1671.jpg`): die Träger tragen jetzt eine braune Steige zwischen beiden Händen — drei hinter dem Stapel der grünen Bude, einer rechts im Gang vor dem Haus. Merkmal (2) ist sichtbar. Kein Erwachsener hält leere Unterarme vor dem Leib, Merkmal (1). Der Stapel steht an der Seitenwand der Bude, Merkmal (3). Ehrlich halb am Mann vorn (2 m vor dem Auge): er hält seine Steige, aber tief an der Hüfte, die Arme fast gestreckt. Das liest sich weiter als „die Arme steif in die Kiste“.
+- Gemessen (Linse stadtplatz, neu: die Höhe der Kiste über dem Fuß im Maß des Kopf-Gelenks, je nahem Träger): **0,50 · 0,57 · 0,51**, also an der Hüfte. Der Kommentar „Hände auf Höhe des Nabels“ war ungemessen. Hand oder Ellbogen in einer Kiste des Vorrats: 0 (der Mann vorn steckt nicht im Stapel; er steht davor).
+- Geschnitten (EINE Quelle, die Pose des Bands `last`, koerper LEIB_SATZ): Schulter 14° → 17°, Ellbogen 63° → 83°. Die Unterarme liegen waagrecht. Gemessen: Höhe **0,61 · 0,68 · 0,64** (Nabel ≈ 0,69 des Kopf-Gelenks). Griff 0,38–0,44 m (Steige 0,40 m). Last im Bild 19, die Kiste in den Händen 19 von 19, im Gang 1. Stadtplatz grün.
+- Linse: neu gerichtet „Kiste vor dem Bauch je nahem Träger“ (Soll alle in 0,58–0,78). Der Täter `kiste-am-fuss` trifft sie mit. Gezählt: Griff und Höhe je nahem Träger, „Hand in einer Kiste des Vorrats“. Selbsttest und gate:koerper-kern/mensch-anatomie laufen an diesem Stand. Das Bild ruft dieser WIP-Schub.
+- Offen: der Griff des Jägers ist 0,38 m, also 1 cm je Seite in der Steige (Handgelenk-Mitte). Die Runde des Trägers bleibt die Bitte an koerper-kern-1.
+
 ## 2.12. 04:05 (UTC+1) — Stadtplatz: die Last ist ein Gegenstand, der Träger trägt die Kiste vor dem Bauch
 
 Auf das Auge 03:13 (b26a143b: sechs mit leeren Unterarmen vor dem Leib, einer streckt die Arme in die Kiste). Wurzel gelesen: das Tragen des Marktknechts war eine Handlung ohne Gegenstand (koerper LEIB_SATZ.handlung `markt: "tragen"`), und die Last des Satzes (Siedlung/leib `LEIB_LAUF.last`, 8 kg beim Einkauf) lag nur im Tempo und in der Pose, nie in den Händen.
