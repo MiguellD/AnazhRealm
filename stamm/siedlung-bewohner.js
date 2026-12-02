@@ -562,7 +562,7 @@ class AnazhRealm_siedlung_bewohner {
             const dK = Object.assign({}, kc.START_PARAMS, dB);
             const f = this._menschGussFarben(dB);
             const keys = [0, 1].map((lod) => this._ofenMenschKey(dK, f.skin, f.hair, lod));
-            aus.push({ gen, ov, dK, f, keys, bestellt: keys.map(() => false), lage: null, tonZeile: 0 });
+            aus.push({ gen, ov, dK, f, keys, bestellt: keys.map(() => false), tonZeile: 0 });
         }
         return aus;
     }
@@ -641,16 +641,35 @@ class AnazhRealm_siedlung_bewohner {
             );
             M = this._bewohnerTrachtMerk = { T, x, z, t: st.spielZeit, phase: st.seasonPhase, w: st.weather, fort };
             M.k = kc.trachtDesTags(T, grad, w.rain);
+            M.kf = T.frau ? kc.trachtDesTags(T, grad, w.rain, true) : M.k;
             M.grad = grad;
             M.regen = w.rain;
         }
-        const ov = Object.assign(d, { top: M.k.top, bottom: M.k.bottom, shoes: M.k.shoes });
-        for (const k of ["topColor", "bottomColor", "shoeColor"])
-            if (!T.farben.includes(ov[k])) ov[k] = T.farben[Math.max(0, tuch.indexOf(ov[k])) % T.farben.length];
+        // (DIE TRACHT DER FRAU, fachwerk TRACHT `frau`: die Gestalt mit weiblicher Form — Männlichkeit unter der Mitte — trägt ihren Schnitt)
+        const K = d.gender < 0.5 ? M.kf : M.k;
+        const ov = Object.assign(d, { top: K.top, bottom: K.bottom, shoes: K.shoes });
+        // (der Umhang über dem Oberteil, koerper `trachtDesTags` `ueber` — nur, wer ihn trägt, trägt den Schlüssel)
+        if (K.ueber) ov.ueber = K.ueber;
+        else delete ov.ueber;
+        // DIE FARBE AUS DER TAFEL DER TRACHT (koerper `trachtFarbe`, fachwerk TRACHT `farben` · `anteil` · `schuhe`): der Wurf des Genoms
+        // (seine Farbe als Stelle in der Palette des Tuchs) fällt in die Farben der Region im Jahr nach ihrem Anteil — bis leib-ruhe-1 13
+        // behielt der Bewohner seine gewürfelte Farbe, wo die Tracht sie trug, und jede Farbe der Tracht galt gleich (Fresnid 904:
+        // Senf, Petrol, Navy in gleicher Zahl wie das ungefärbte Grau); der Schuh trägt das Leder der Tracht, nie das Tuch
+        const u = (k) => (Math.max(0, tuch.indexOf(d[k])) + 0.5) / tuch.length;
+        const [tc, bc, sc] = [u("topColor"), u("bottomColor"), u("shoeColor")];
+        ov.topColor = kc.trachtFarbe(T.farben, T.anteil, tc);
+        ov.bottomColor = kc.trachtFarbe(T.farben, T.anteil, bc);
+        ov.shoeColor = T.schuhe ? kc.trachtFarbe(T.schuhe, null, sc) : kc.trachtFarbe(T.farben, T.anteil, sc);
         // (das Bein trägt nie die Farbe des Oberteils: in einer Farbe las die Tunika über der Hose als ein Anzug, ihr Saum am Knie
         // verschwand — Fresnid, leib-ruhe-1 12, die erste Gestalt sand über sand; die Hose nimmt die nächste Farbe der Tracht)
-        if (ov.bottom !== "none" && ov.bottomColor === ov.topColor && T.farben.length > 1)
+        if ((ov.bottom !== "none" || ov.top === "kleid") && ov.bottomColor === ov.topColor && T.farben.length > 1)
             ov.bottomColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        // (der Umhang: eine Farbe der Tracht aus dem Wurf seines Beins, gespiegelt — nie die des Oberteils)
+        if (ov.ueber) {
+            ov.ueberColor = kc.trachtFarbe(T.farben, T.anteil, 1 - bc);
+            if (ov.ueberColor === ov.topColor && T.farben.length > 1)
+                ov.ueberColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        } else delete ov.ueberColor;
         return ov;
     }
     // DIE NÄHE EINES GENOMS a ZU EINER GESTALT t (die Wahl der Gestalt, `_bewohnerGenome`): Geschlecht, Bau, Muskel, Kopf, der Schnitt
@@ -968,9 +987,14 @@ class AnazhRealm_siedlung_bewohner {
         // `_bewohnerAusweichen`), zu jedem vergebenen Stand hält er zwei Kapseln (`frei`); je Punkt seine Bude (`budeVon`), die
         // Runde geht jede einmal ab (`ohne`)
         const budeVon = new WeakMap();
+        let zugVon = null; // (der Zug jeder Bude für die Runde, Stunde × Ware — gesetzt, wenn die Halter stehen, unten)
         const marktStand = function* (g, ohne = null, gang = false) {
-            const vorn = AZ.punkte.filter((p) => p.art === "gast" && !(ohne && ohne.has(p)));
+            const vorn = AZ.punkte.filter(
+                (p) => p.art === "gast" && !(ohne && ohne.has(p)) && !(gang && zugVon && !(zugVon.get(p) > 0))
+            );
             if (!vorn.length) return null;
+            const zug = vorn.map((p) => (gang && zugVon ? zugVon.get(p) : 1));
+            const summe = zug.reduce((s, x) => s + x, 0);
             const raumR = gang ? 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 : BW.raumM;
             // (der Punkt einer Runde hält den Tritt der Laterne wie der Ring der Zuschauer, `_spielProgramm`: der Streifen vor der
             // Theke ist schmal, ein Mast des Plans steht in ihm — stadt-voll: einkauf #883 stand im Mast)
@@ -980,8 +1004,11 @@ class AnazhRealm_siedlung_bewohner {
                 : [];
             for (const amRand of [true, false])
                 for (let v = 0; v < 40; v++) {
-                    const L = vorn;
-                    const P = L[Math.min(L.length - 1, Math.floor(g.axis(`${v}:stand:markt`) * L.length))];
+                    // (die Bude nach ihrem Zug: der Wurf fällt in ihren Anteil an der Summe)
+                    let j = 0;
+                    for (let u = g.axis(`${v}:stand:markt`) * summe; j < vorn.length - 1 && u >= zug[j]; j++)
+                        u -= zug[j];
+                    const P = vorn[j];
                     // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
                     // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
                     // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
@@ -1760,43 +1787,6 @@ class AnazhRealm_siedlung_bewohner {
                 wer.orte.werk = st;
             }
         }
-        // DIE RUNDE DES EINKAUFS (menge-gang, mensch.menge.bild#2; koerper `tagesEinkaufStaende`, `tagesKette`): je Haushalt die
-        // Punkte vor den Buden, die sein Einkäufer nach seinem Stand am Platz abgeht — je Bude des Markts einer, in der Folge
-        // seines Samens, jeder `gangM` von den Ständen seines Hauses am Platz und voneinander (`seine`), gewählt, wenn jede Rolle
-        // steht; wie viele er abgeht, misst der Kern (die Kauf-Buden vorn, dann so viele, wie sein Gehen trägt). Ein Punkt der
-        // Runde nimmt keinen Raum (`marktStand` mit `gang`): die Front der Buden trägt an stadt-voll keinen freien Stand mehr —
-        // Werk, Tisch und Abend am Platz nehmen sie, ein exklusiver Stand je Punkt fand für 452 Punkte der 204 Einkäufer keinen
-        // einzigen. Die Runde gehört dem Haus (EIN Feld `orte.einkaufRunde` für jeden hinter der Tür): wählt `_einkaufAnlegen`
-        // einen anderen, geht er sie; was ihm an Kauf-Buden fehlt, zählt es beim Namen (`S.rundeKurz`)
-        if (typeof KC.tagesEinkaufStaende !== "function")
-            return AnazhRealm._kernPflichtBruch("koerper:tagesEinkaufStaende");
-        const haeuser = new Map();
-        for (const b of liste) {
-            const L = haeuser.get(b.orte.tuer);
-            if (L) L.push(b);
-            else haeuser.set(b.orte.tuer, [b]);
-        }
-        for (const L of haeuser.values()) {
-            const mit = L.filter((b) => b.orte.platz);
-            const w = KC.tagesEinkaeufer(mit.map((b) => ({ same: b.same, rolle: b.rolle })));
-            if (w < 0) continue;
-            const R = [];
-            const buden = new Set();
-            for (let r = 1; ; r++) {
-                yield;
-                seine = [...mit.map((b) => b.orte.platz), ...R];
-                let st = null;
-                try {
-                    st = yield* marktStand(this._rollGenome(`${mit[w].seed}:${r}`, "runde"), buden, true);
-                } finally {
-                    seine = null;
-                }
-                if (!st) break;
-                buden.add(budeVon.get(st));
-                R.push(st);
-            }
-            for (const b of L) b.orte.einkaufRunde = R;
-        }
         // DIE RUNDE AM TISCH (koerper `tafelRunde`, TAGES_GESETZ.tafel): der Haushalt sitzt zusammen — am Mittag zuerst, wer zur
         // Stunde der Tafel dort isst (koerper `tafelIsst`), Haus für Haus, die größte Runde zuerst, dann die übrigen Plätze des
         // Mittags; am Abend ebenso, von der ersten Tafel an. Die Liste vergab die Plätze, wie die Bindung kam (um 12.30 Uhr saßen am
@@ -1852,6 +1842,61 @@ class AnazhRealm_siedlung_bewohner {
             folge.forEach((s, k) => Object.assign(s, orte[k]));
         }
         this._bestandAnlegen(liste);
+        // DIE RUNDE DES EINKAUFS (menge-gang, mensch.menge.bild#2; koerper `tagesEinkaufStaende`, `tagesKette`): je Haushalt die
+        // Punkte vor den Buden, die sein Einkäufer nach seinem Stand am Platz abgeht — je Bude des Markts einer, in der Folge
+        // seines Samens, jeder `gangM` von den Ständen seines Hauses am Platz und voneinander (`seine`), gewählt, wenn jede Rolle
+        // steht; wie viele er abgeht, misst der Kern (die Kauf-Buden vorn, dann so viele, wie sein Gehen trägt). Ein Punkt der
+        // Runde nimmt keinen Raum (`marktStand` mit `gang`): die Front der Buden trägt an stadt-voll keinen freien Stand mehr —
+        // Werk, Tisch und Abend am Platz nehmen sie, ein exklusiver Stand je Punkt fand für 452 Punkte der 204 Einkäufer keinen
+        // einzigen. Die Runde gehört dem Haus (EIN Feld `orte.einkaufRunde` für jeden hinter der Tür): wählt `_einkaufAnlegen`
+        // einen anderen, geht er sie; was ihm an Kauf-Buden fehlt, zählt es beim Namen (`S.rundeKurz`)
+        if (typeof KC.tagesEinkaufStaende !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:tagesEinkaufStaende");
+        // DIE DICHTE AM STAND (Stunde × Ware, mensch.menge.bild#2): die Bude zieht die Runden nach dem, was ihr Stand am
+        // Markt-Morgen verkauft (koerper BESTAND_GESETZ: der Verbrauch leert den Stand in den Stunden seines Händlers) — die
+        // Rate seines Halters über die Stunden, in denen sein Fenster den Markt-Morgen (TAGES_GESETZ.einkauf auf–schluss)
+        // trifft, höchstens der Bestand seiner Ware (`b.bestand.ware`, der Halter ist ihre EINE Quelle). Eine Bude ohne Händler
+        // oder ohne Ware zieht keinen; darum stehen die Runden erst nach den Haltern (`_bestandAnlegen`). Bis hier zog jede
+        // Bude gleich (die Runde ging sie in der Folge des Samens ab, gleichverteilt über den Platz)
+        const E = KC.TAGES_GESETZ.einkauf;
+        const halterAn = new Map();
+        for (const b of liste)
+            if (b.rolle === "haendler" && b.bestand && b.orte.werk && b.orte.werk.stand != null)
+                halterAn.set(b.orte.werk.stand, b.bestand);
+        zugVon = new Map(
+            AZ.punkte.map((P) => {
+                const H = halterAn.get(P.stand);
+                const n = H ? Math.min(H.n[H.ware] || 0, H.rate * KC.bestandStunden(H.fenster, E.auf, E.schluss)) : 0;
+                return [P, n];
+            })
+        );
+        const haeuser = new Map();
+        for (const b of liste) {
+            const L = haeuser.get(b.orte.tuer);
+            if (L) L.push(b);
+            else haeuser.set(b.orte.tuer, [b]);
+        }
+        for (const L of haeuser.values()) {
+            const mit = L.filter((b) => b.orte.platz);
+            const w = KC.tagesEinkaeufer(mit.map((b) => ({ same: b.same, rolle: b.rolle })));
+            if (w < 0) continue;
+            const R = [];
+            const buden = new Set();
+            for (let r = 1; ; r++) {
+                yield;
+                seine = [...mit.map((b) => b.orte.platz), ...R];
+                let st = null;
+                try {
+                    st = yield* marktStand(this._rollGenome(`${mit[w].seed}:${r}`, "runde"), buden, true);
+                } finally {
+                    seine = null;
+                }
+                if (!st) break;
+                buden.add(budeVon.get(st));
+                R.push(st);
+            }
+            for (const b of L) b.orte.einkaufRunde = R;
+        }
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         S.listeRest = 0;
@@ -2485,10 +2530,9 @@ class AnazhRealm_siedlung_bewohner {
     // DIE GEBURT EINES BEWOHNERS: der EINE Mensch-Bau unter den Dials seiner Gestalt (die Übergabe des Spielers ruht — der
     // Sentinel des Mitspielers), die Marke seines Hauses (`heim`), der Fern-Satz je Gestalt (`gattung`), sein Stand auf dem
     // Gesetz (Lehre 22: die Sohle liegt PLAYER_FOOT_OFFSET unter dem Ursprung des Leibs). Er hält seine Haltung jenseits der
-    // Stufen-Grenze (`haltungFest`: kein Sprung in die A-Pose der Vorlage); die Glieder der Gestalt (`_tierBaum`: Teile, Hülle,
-    // Ruhe) trägt der Glieder-Satz des Welt-March (`_kzLeib`).
+    // Stufen-Grenze (`haltungFest`: kein Sprung in die A-Pose der Vorlage); jenseits der Nah-Wahl trägt ihn der Satz der Menge.
     // DER LEIB IM RING (w28-leib-im-ring, Gebot 7: die Kosten hängen am Schirm, nie an der Kopfzahl): die Geburt stellt den
-    // STAND des Bewohners — seine Hülle `b.leib` (Lage, Größe, `userData`: Heim, Gattung, Farben, Feld und Satz) und die Zahlen
+    // STAND des Bewohners — seine Hülle `b.leib` (Lage, Größe, `userData`: Heim, Gattung, Farben und Satz) und die Zahlen
     // seines Baus (`bauZu`, `beinMass`, `beinL`, `tempo`); den Leib selbst (Haut, Knochen, Grobstufe) zieht `_bewohnerLeibAn` in
     // die Hülle, nur für den, den das Auge als Leib sieht (die Nah-Wahl, der Fahrer im gezeichneten Wagen) oder an dem seine
     // Gestalt backt (`_bewohnerGangBacken`), und `_bewohnerLeibAb` nimmt ihn wieder. Der ERSTE einer Gestalt trägt ihn bei der
@@ -2502,14 +2546,11 @@ class AnazhRealm_siedlung_bewohner {
         g.userData.heim = b.heim;
         g.userData.gattung = `mensch:${S.key}:${b.gestalt}`;
         g.scale.setScalar(b.groesse);
-        // SEINE FARBEN (mensch.K4): jedes Teil liest seine Palette aus der Ton-Tafel (`userData.__ton` [Kopf, Gestalt],
-        // `_tonFaktor`), das Feld seine Glieder (`_tonFeldFarbe`)
-        g.userData.__tonZeilen = b.tonZeilen;
         this._bewohnerStellen(b, g, b.x, b.z);
         g.rotation.y = b.blick;
         g.visible = false;
-        g.userData._menge = true; // der Mensch der Menge: sein Feld wählt das Stufen-Gesetz am Schirm (`_feldGrenzen`)
-        // seine Glieder im Feld stehen in der Lage seiner Gestalt (`_bewohnerFeldLage`, `_bewohnerFeldAnker`), nie an Knochen
+        g.userData._menge = true; // der Mensch der Menge: er trägt kein Feld (`_feldGrenzen`), fern trägt ihn der Satz
+        // (die Marke des Bewohners an seiner Hülle: er und seine Siedlung — Nexus, Verkehr und die Linsen lesen sie)
         g.userData._feldLageVon = b._feldLageVon = { b, S };
         b.bauZu = Object.assign({}, G.dK, b.bau);
         b.leib = g;
@@ -2546,19 +2587,12 @@ class AnazhRealm_siedlung_bewohner {
         b.tempoBand = window.__koerperCore.leibGehen(b.beinL);
         this._bewohnerGang(b); // × lauf, mit dem Delta seines Satzes (der Kranke)
     }
-    // DER SATZ DER SIEDLUNG UND DIE LAGEN SEINER GESTALT, sobald einer sie tragen kann (die Geburt; der heiße Tausch): der Satz am
-    // ersten Leib, DIE LAGEN (das Feld, `_bewohnerFeldLage`): der Gang ihrer Glieder je Gestalt, die erste Zeile jedes Stands
-    // sofort (die übrigen Zeilen des Zyklus backt der Takt, `_bewohnerGangBacken`)
+    // DER SATZ DER SIEDLUNG, sobald einer ihn tragen kann (die Geburt; der heiße Tausch): am ersten Leib (die Zeilen seines Gangs
+    // und seiner Stände backt der Takt, `_bewohnerGangBacken`). DIE MENGE TRÄGT KEIN FELD (menge-voll-3): bis hier backte jede
+    // Gestalt dazu die Lagen ihrer Glieder-Kapseln, und jenseits von 19,8 m stand jeder Bewohner als Holzpuppe im Welt-March —
+    // je Kapsel das Mittel der Töne seiner Ruhe (das Kleid wurde Haut und Hemd zugleich), die Pose der Lagen seiner Gestalt.
     _bewohnerSatzLage(S, b) {
-        const G = S.gestalten[b.gestalt];
         if (S.satz === null) S.satz = this._bewohnerSatz(S, b);
-        if (G.lage === null) {
-            const B = window.__koerperCore.LEIB_SATZ.baender.length; // (je Gang des Satzes ein Band, `_bewohnerGangPose`)
-            G.lage = { n: AnazhRealm.BEWOHNER.gangPhasen, baender: B, gebacken: 0, fertig: false, tempo: b.tempoBand, gaenge: null }; // prettier-ignore
-            const N = window.__koerperCore.STAND.zeilen;
-            for (let z = 0; z < AnazhRealm._bewohnerStandZahl(); z += N)
-                this._bewohnerGangPose(b.leib, G.lage, B * G.lage.n + z, null);
-        }
     }
 
     // DER BEWOHNER-TAKT (Lehre 13: im Frame-Takt der Wesen, nie am Render-Signal): je gemeldeter Siedlung nahe dem Spieler
@@ -2570,8 +2604,7 @@ class AnazhRealm_siedlung_bewohner {
     // (`_bewohnerSchritt`) auf der Raten-Leiter (`_creatureAnimDiv`), wer drinnen ist, zeichnet nirgends. Wer keinem Zuschauer
     // ging — geboren nach der Abwesenheit, nach einem Sprung der Uhr um `sprungH` —, steht, wo sein Tag ihn sieht
     // (`_bewohnerAnkunft`, je Takt höchstens `ankunftJeTakt`).
-    // Je Leib: jenseits der Nah-Grenze der Glieder-Satz (`_kzLeib`, echte GPU), diesseits der Satz seiner Gestalt
-    // (`_bewohnerSatzSchreiben`, neu nur, wenn eine Lage oder Wahl wechselt) — nur die Nah-Wahl lebt als Leib: der
+    // Je Leib draußen der Satz der Menge (`_bewohnerSatzSchreiben`, neu nur, wenn eine Lage oder Wahl wechselt) — nur die Nah-Wahl lebt als Leib: der
     // Stufen-Schalter (`_gelenkStufe`) und das EINE Gang-Gesetz (`_gaitTick` → `_animateHuman`: Gang, Stand mit Kontrapost).
     _tickBewohner(delta) {
         const st = this.state;
@@ -2581,7 +2614,6 @@ class AnazhRealm_siedlung_bewohner {
         const A = AnazhRealm.AUTO_SETTLEMENT;
         const BW = AnazhRealm.BEWOHNER;
         const p = pm.position;
-        const echt = !(st.renderer && st.renderer._isHeadlessNull);
         const memo = AnazhRealm._tierOfenMemo;
         const tag = Number.isFinite(st.timeOfDay) ? st.timeOfDay : 0.5;
         const stunde = (((tag % 1) + 1) % 1) * 24;
@@ -2589,8 +2621,6 @@ class AnazhRealm_siedlung_bewohner {
         let wege = 0;
         let ankuenfte = 0;
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
-        const arm = Math.hypot(auge.x - p.x, auge.z - p.z);
-        const NF = this._feldGrenzen(true); // die Grenzen des Felds der Menge, EINMAL je Takt (die Epoche, `_feldGrenzen`)
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
         // Kreatur-Takt rechnet ihn vor diesem) und sein Weg `ausweichS` voraus (`voraus`) — jeder Bewohner weicht ihm wie einem
         // Gehenden mit Vorrang (`_bewohnerAusweichen`), wer steht, macht ihm Platz (`_bewohnerPlatz`); steht er (unter 0,2 m/s,
@@ -2693,7 +2723,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
                 const z0 = (this._bewohnerUhrNach(S, b), b.ziel);
                 if (this._bewohnerZiel(b, stunde, true)) anders = true;
-                if (this._bewohnerStandNeu(b, S)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
+                if (this._bewohnerStandNeu(b)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
                 if (b.ziel !== z0) this._bewohnerWecken(S, b);
             }
             if (S.planSoll >= N) S.planSoll = 0;
@@ -2737,7 +2767,7 @@ class AnazhRealm_siedlung_bewohner {
                     b.ankunft = false;
                     ankuenfte++;
                     if (b.amSteuer) this._verkehrAussteigen(S, b, true);
-                    this._bewohnerAnkunft(S, b, stunde, echt, p);
+                    this._bewohnerAnkunft(S, b, stunde);
                     b.lageNeu = true;
                     anders = true;
                     this._bewohnerRasterLage(S, b); // die nächste Ankunft sieht ihn, wo er ankam
@@ -2849,43 +2879,13 @@ class AnazhRealm_siedlung_bewohner {
                         }
                         if (b.drinnen) anders = true;
                         // jenseits der Nah-Wahl geht der Leib dasselbe Gang-Gesetz (Phase und Gewicht — der Satz liest sie,
-                        // `_bewohnerSatzSchreiben`); fern trägt das Feld die Gestalt: die Glieder gehen den Gang mit
-                        if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt, echt, S);
+                        // `_bewohnerSatzSchreiben`)
+                        if (!b.nah) this._bewohnerGangSchritt(b, b.weg ? b.tempoJetzt : 0, dt);
                     }
                 }
-                // der Glieder-Satz fragt nur, wer seine Seite wechseln kann oder noch keinen Satz trägt — die Knochen eines
-                // stehenden Leibs ruhen, seine Glieder stehen nach dem ersten Schreiben (Lehre 25: der Takt kostet, was ihn betrifft)
-                const N = NF;
-                if (
-                    echt &&
-                    !b.drinnen &&
-                    (u._kzNah === undefined ||
-                        !u._kzVersuch ||
-                        (u._kzNah === true ? ad2 >= N.aus * N.aus : ad2 < N.ein * N.ein))
-                ) {
-                    // wer aus dem Feld in den Nah-Kreis tritt, nimmt seine Pose mit: im Feld ging sein Rig nicht
-                    // (`_bewohnerFeldLage`), die schwindenden Glieder folgen ab hier seinen Knochen
-                    if (u._kzGlieder && this._kzBesitztFeld(g)) {
-                        if (g.userData.rig) g.userData.rig.standPerson = b.atem / 10;
-                        this._animateHuman(
-                            g,
-                            b.uhr + b.atem,
-                            b.walkPhase || 0,
-                            !!b.weg,
-                            false,
-                            this._bewohnerGemuet(b),
-                            b._gait
-                        );
-                        this._leibMatrix(g);
-                    }
-                    // die Glieder backen vorab: wer hinausgeht, trägt sein Feld ab dem ersten Schritt — wer ins Feld tritt, geht
-                    // dort seinen Gang (`_kzLeib` schreibt seine Glieder über `_bewohnerFeldLage`, der EINE Schreiber)
-                    this._kzLeib(g, auge, true);
-                }
-                // DER NAH-KREIS: wer draußen keinem Feld gehört (`_kzBesitztFeld` — diesseits der Nah-Grenze, ohne Bild und
-                // fern, bis der Bake-Takt seine Glieder backt: bis dahin trägt der Körper), steht darin: der Satz, die Nächsten
-                // leben (`nahM` vom Auge); wer drinnen ist, steht in keinem Kreis
-                const kreis = !b.drinnen && !(echt && this._kzBesitztFeld(g));
+                // DER NAH-KREIS: wer draußen ist, steht darin — der Satz, die Nächsten leben (`nahM` vom Auge); wer drinnen ist, steht
+                // in keinem Kreis
+                const kreis = !b.drinnen;
                 if (kreis !== b.kreis) anders = true;
                 b.kreis = kreis;
                 const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
@@ -2940,7 +2940,7 @@ class AnazhRealm_siedlung_bewohner {
                 this._bewohnerRasterLage(S, b);
                 if (b.amSteuer) continue; // sein Leib gehört dem Wagen (`_tickVerkehr`)
                 const istNah = nah.indexOf(b) >= 0;
-                if (this._bewohnerStandNeu(b, S)) bewegt.push(b); // die Furcht kommt und geht: sein Stand im Satz
+                if (this._bewohnerStandNeu(b)) bewegt.push(b); // die Furcht kommt und geht: sein Stand im Satz
                 // DIE ARME IN DER RUHE SEINES BAUS (w28-leib-genom, koerper `leibBauArme`): wer nah gezeigt wird, hängt seine Arme an
                 // SEINEM Rumpf — der Löser am Baum des Gesetzes, einmal je Leib und höchstens EIN Leib je Takt (Lehre 25: die
                 // Geburt zahlt ihn nicht; fern trägt ihn der Satz, sein Punkt im Leib-Raum). Die Ruhe der Gelenk-Gestalt merkt sie.
@@ -2978,7 +2978,7 @@ class AnazhRealm_siedlung_bewohner {
                     if (Math.abs(dw) > BW.fernBlickRad) b.drehen = a;
                 }
                 // DER BLICK AM ZIEL: wer steht, wendet sich seinem Ziel zu (`_bewohnerDrehen`)
-                if (b.drehen != null && this._bewohnerDrehen(b, delta, echt, S)) {
+                if (b.drehen != null && this._bewohnerDrehen(b, delta)) {
                     bewegt.push(b);
                     b.lageNeu = true;
                 }
@@ -2987,22 +2987,16 @@ class AnazhRealm_siedlung_bewohner {
                 if ((b.nr + bildRunde) % bildTeil === 0 && this._bewohnerBildNeu(b)) {
                     b.lageNeu = true;
                     if (b.satzOrt) bewegt.push(b);
-                    else if (echt && g.userData._kzGrob !== true && this._kzBesitztFeld(g))
-                        this._bewohnerFeldLage(b, S);
                 }
                 // jenseits der Nah-Wahl klingt der Gang im Stand aus (das Gewicht des EINEN Gang-Tick)
                 if (!istNah && !b.weg && b._gaitW > 0) {
-                    this._bewohnerGangSchritt(b, 0, delta, echt, S);
+                    this._bewohnerGangSchritt(b, 0, delta);
                     bewegt.push(b);
                 }
                 // DER STAND LEBT (stand-lebt, koerper STAND): wer jenseits der Nah-Wahl steht, geht die Zeilen seines Stands zu seiner
-                // Uhr — im Satz rückt seine Instanz (`bewegt`), im Feld stellt der EINE Schreiber seine Glieder (`_bewohnerFeldLage`;
-                // die Hülle der Grobstufe trägt keine Glieder, die sich rühren könnten); eine Zeile je Leib und Takt des Stands
-                else if (!istNah && !b.weg && !b.drinnen && this._bewohnerStandTakt(S, b, delta)) {
-                    if (b.satzOrt) bewegt.push(b);
-                    else if (echt && g.userData._kzGrob !== true && this._kzBesitztFeld(g))
-                        this._bewohnerFeldLage(b, S);
-                }
+                // Uhr — im Satz rückt seine Instanz (`bewegt`); eine Zeile je Leib und Takt des Stands
+                else if (!istNah && !b.weg && !b.drinnen && b.satzOrt && this._bewohnerStandTakt(S, b, delta))
+                    bewegt.push(b);
                 if (!istNah) {
                     if (g.userData.rig && !b.backt) halter.push(b); // er trägt einen Leib, den das Auge nicht sieht
                     continue;
@@ -3056,9 +3050,7 @@ class AnazhRealm_siedlung_bewohner {
             // wer ruht, wartet auf seinen Takt (`fernS`: so weit kommt der Spieler bis dahin, `m`); wer nie geboren wird, auf keinen
             const m = Math.max(spV, st.sprintSpeed || 0, st.speed || 0) * BW.fernS;
             const innen = Math.max(BW.nahM + BW.nahHystM, kDeckel + spV * BW.ausweichS) + m;
-            S.aktiv = koepfe.filter(
-                (b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(b, innen, m + arm, echt, NF))
-            );
+            S.aktiv = koepfe.filter((b) => b.leib !== false && !(b.ruht = this._bewohnerRuhig(b, innen)));
             for (const b of koepfe) if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr] = [null, S.taktUhr + delta];
         }
@@ -3132,10 +3124,9 @@ class AnazhRealm_siedlung_bewohner {
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
     // Ankunft), ohne Wende und Gang, lebt nicht als Leib — und ist drinnen oder steht jenseits von `innen` (der Kreis des Lebens
-    // und der Raum des Spielers, dazu sein Weg `m` bis zum nächsten Takt des Ruhenden), mit Bild diesseits der Grenze seiner Seite
-    // am Auge der Stufen (`_feldGrenzen`: im Satz unter `aus`, im Feld über `ein`, je um `m` — darin der Arm der Kamera, das Auge
-    // kreist um den Spieler) — keine Grenze, die er bis dahin kreuzt. `N` die Grenzen des Felds dieses Takts.
-    _bewohnerRuhig(b, innen, m, echt, N) {
+    // und der Raum des Spielers, dazu sein Weg bis zum nächsten Takt des Ruhenden): draußen trägt ihn der Satz, keine Grenze einer
+    // Stufe liegt mehr zwischen ihm und dem Auge (die Menge trägt kein Feld, `_bewohnerSatzLage`).
+    _bewohnerRuhig(b, innen) {
         if (!b.leib || !b.da || b.weg || b.platz || b.hinaus || b.ankunft || b.nah || b.drehen != null || b._gaitW > 0)
             return false;
         const u = b.leib.userData;
@@ -3145,11 +3136,7 @@ class AnazhRealm_siedlung_bewohner {
         // Zeilen der Stände (stand-lebt) reichte es in die Stunde, kind#3891861244 trat um 10 Uhr ein Bild früher an (VK-V Bild 614)
         if (u.rig && !b.backt) return false;
         if (b.drinnen) return true;
-        if (b.d2 < innen * innen) return false;
-        if (!echt) return true;
-        if (!u._kzVersuch) return false;
-        const d = Math.sqrt(b.dA2);
-        return u._kzNah === true ? d < N.aus - m : u._kzNah === false && d > N.ein + m;
+        return b.d2 >= innen * innen;
     }
 
     // DIE UHR DES RUHENDEN (bewohner-takt): seine Zeit seit seinem letzten Takt (`uhrAb` auf der Uhr der Siedlung `taktUhr`),
@@ -3190,27 +3177,24 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DER GANG JENSEITS DER NAH-WAHL (mensch.K1 Staffel 2): derselbe Gang-Tick wie der nahe Leib (`_gaitTick`: Phase, Gewicht,
-    // Fuß-Ziel) — der Satz liest Phase und Gewicht; trägt das Feld den Leib (jenseits des Nah-Kreises), gehen seine Glieder
-    // denselben gebackenen Gang (`_bewohnerFeldLage`). Steht er, klingt das Gewicht aus und fällt unter 1 % auf 0. Gebacken ist
+    // Fuß-Ziel) — der Satz liest Phase und Gewicht. Steht er, klingt das Gewicht aus und fällt unter 1 % auf 0. Gebacken ist
     // der Doppelschritt seines Tempos (`_bewohnerSatz`): die Phase geht den Weg, den er geht (der Tick seines Tempos über die
     // Zeit, die sein Weg ihm trüge) — wer eilt oder ausweicht, tritt schneller oder langsamer, nie gleitet sein Fuß. Bis hier
     // lief sie im Takt des gehenden Tempos über den Schritt des gebackenen: der Satz glitt um 0,034, wer eilte, um 0,045.
     // DAS BAND GEHT DEN GANG DES KANONS (mensch-zahlen, `tempoBand`): EIN Band je Siedlung trägt EINEN Doppelschritt —
     // den seines Tempos ohne das Können; wer mehr oder weniger kann, tritt ihn im Satz öfter oder seltener (die Phase geht
     // seinen Weg), die Schrittlänge seines Könnens trägt der nahe Leib (`_gaitTick` an seinem Tempo).
-    _bewohnerGangSchritt(b, v, dt, echt, S) {
-        const g = b.leib;
+    _bewohnerGangSchritt(b, v, dt) {
         const vB = b.tempoBand;
         if (v > 0) this._gaitTakt(b.beinMass.L, b, vB, (dt * v) / vB);
         else this._gaitTakt(b.beinMass.L, b, 0, dt);
         if (v === 0 && !(b._gaitW > 0.01)) b._gaitW = 0;
-        if (echt && !b.drinnen && this._kzBesitztFeld(g)) this._bewohnerFeldLage(b, S);
     }
 
     // DER BLICK AM ZIEL (mensch.K2 Staffel 2): wer an seinem Ort steht, schaut auf sein Ziel — am Platz zur Mitte, vor der Tür in
     // die Gasse, am Rand der Gasse auf das Gegenüber (`blick` des Stands, `_bewohnerListe`); er wendet sich mit der Wendegrenze
     // des Steuer-Gesetzes, wie er im Gehen dreht. Liefert, ob sich die Lage änderte.
-    _bewohnerDrehen(b, dt, echt, S) {
+    _bewohnerDrehen(b, dt) {
         const g = b.leib;
         const TC = globalThis.__tetrapodaCore;
         const om = TC.STEUER_GESETZ.wende * Math.sqrt(TC.GANG_GESETZ.g / b.beinL) * dt;
@@ -3220,7 +3204,6 @@ class AnazhRealm_siedlung_bewohner {
             g.rotation.y += dw;
             b.drehen = null;
         } else g.rotation.y += Math.sign(dw) * om;
-        if (echt && !b.nah && !b.drinnen && this._kzBesitztFeld(g)) this._bewohnerFeldLage(b, S);
         return true;
     }
 
@@ -4021,7 +4004,7 @@ class AnazhRealm_siedlung_bewohner {
         const ST = window.__koerperCore.STAND;
         return h * ST.zeilen * ST.seiten;
     }
-    // DIE ZEILEN SEINES STANDS JETZT (stand-lebt; Leser: das Feld `_bewohnerFeldLage`, der Satz `_bewohnerSatzSchreiben`): zur Uhr
+    // DIE ZEILEN SEINES STANDS JETZT (stand-lebt; Leser: der Satz `_bewohnerSatzSchreiben`): zur Uhr
     // seines Leibs `uhr + atem` — derselben, die sein naher Leib geht — die Zeile k0 seines Stands, die nächste k1 und ihr Anteil
     // (koerper `leibStandZeile`, wie die Phase des Gangs k0 und k1 wählt); solange die Zeilen der Gestalt `Z` nicht gebacken
     // sind (`standFertig`), die erste. → [z0, z1, Anteil] (nach `aus`)
@@ -4056,16 +4039,13 @@ class AnazhRealm_siedlung_bewohner {
         b.standUhr = b.uhr;
         return true;
     }
-    // SEIN STAND WECHSELT (der Akt des Tags, die Furcht): gemerkt (`b.standZeile` — die Leser: `_bewohnerSatzSchreiben`, im Feld
-    // `_bewohnerFeldLage`, dort sofort neu gestellt); liefert, ob der Satz ihn neu schreiben muss
-    _bewohnerStandNeu(b, S) {
+    // SEIN STAND WECHSELT (der Akt des Tags, die Furcht): gemerkt (`b.standZeile` — der Leser: `_bewohnerSatzSchreiben`); liefert,
+    // ob der Satz ihn neu schreiben muss
+    _bewohnerStandNeu(b) {
         const band = b.gangBand;
         const h = this._bewohnerStandVon(b); // (liest das Gemüt: an der Kante seines Satzes auch das Band seines Gangs)
         if (h === (b.standZeile || 0) && band === b.gangBand) return false;
         b.standZeile = h;
-        const g = b.leib;
-        const echt = !(this.state.renderer && this.state.renderer._isHeadlessNull);
-        if (g && echt && !b.nah && !b.drinnen && this._kzBesitztFeld(g)) this._bewohnerFeldLage(b, S);
         return true;
     }
     // DER LEIB LIEST SEINEN SATZ (leib-liest-satz): die Haltung ist die seines ganzen Satzes — Akt, Rolle, Gesundheit (`b.krank`) und
@@ -4184,8 +4164,8 @@ class AnazhRealm_siedlung_bewohner {
     // Ziel der Stunde vor `ankunftH` Stunden und spielt die Wenden seines Solls bis jetzt nach (`_bewohnerWende`): je Wende
     // das Ziel (`_bewohnerZiel`), der Weg (`_bewohnerWeg`) und so viele Sekunden des Gangs (`_bewohnerSchritt`), wie die Uhr
     // bis zur nächsten Wende trägt (`_bewohnerStundeSek`) — derselbe Gang wie im Takt, nur ohne Zuschauer. Wer ankam, schaut
-    // auf sein Ziel; drinnen gehört er keinem Feld, draußen trägt ihn sein Feld (`_kzLeib`).
-    _bewohnerAnkunft(S, b, stunde, echt, p) {
+    // auf sein Ziel; drinnen zeichnet er nirgends, draußen trägt ihn der Satz.
+    _bewohnerAnkunft(S, b, stunde) {
         const BW = AnazhRealm.BEWOHNER;
         const g = b.leib;
         const sek = this._bewohnerStundeSek();
@@ -4246,8 +4226,6 @@ class AnazhRealm_siedlung_bewohner {
         this._bewohnerStellen(b, g, g.position.x, g.position.z);
         g.userData._drinnen = b.drinnen;
         this._leibMatrix(g);
-        if (g.userData._kzGlieder) for (const gl of g.userData._kzGlieder) this._weltFeldAktiv(gl.handle, false);
-        if (echt && !b.drinnen) this._kzLeib(g, this._lodAuge() || p, true); // (sein Feld: `_bewohnerFeldLage` darin)
     }
 
     // DIE NÄCHSTE WENDE des Solls in (von, bis]: die erste Stunde, an der `_bewohnerSoll` ein anderes Ziel nennt — gerastert
@@ -4744,8 +4722,6 @@ class AnazhRealm_siedlung_bewohner {
             else if (b.drinnenSoll) {
                 b.drinnen = true;
                 g.userData._drinnen = true;
-                if (g.userData._kzGlieder)
-                    for (const gl of g.userData._kzGlieder) this._weltFeldAktiv(gl.handle, false);
             }
         } else {
             const q = pts[b.wi];
@@ -6165,9 +6141,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
             if (!S.liste || !S.gestalten) continue;
             const neu = this._bewohnerGestalten(S);
-            S.gestalten.forEach((G, gi) =>
-                Object.assign(G, neu[gi], { tonZeile: G.tonZeile, lage: G.lage, mass: G.mass })
-            );
+            S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { tonZeile: G.tonZeile, mass: G.mass }));
             // (die Knochen der alten Vorlage, `_bewohnerRaumPose`, tragen den Satz, bis die neue im Memo liegt — `_bewohnerKoerperNeu`
             // lässt sie fallen; bis leib-ruhe-1 12 fiel die Pose mit dem Tausch, und der nächste Satz-Takt goss die Vorlage im
             // Haupt-Faden: „FADEN-UMGANGEN: Guss mensch ohne Vorlage — _bewohnerRaumPose“, Radeon dorf, 1 je Tausch)
@@ -6176,7 +6150,7 @@ class AnazhRealm_siedlung_bewohner {
             S.koerperNeu = true;
         }
     }
-    // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), Satz und Lagen fallen,
+    // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), der Satz fällt,
     // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
     // Leib, die Nah-Wahl zieht die Leiber im nächsten Takt neu an (`_bewohnerLeibAn`)
     _bewohnerKoerperNeu(S, memo) {
@@ -6194,7 +6168,7 @@ class AnazhRealm_siedlung_bewohner {
             }
         if (S.satz) this._gangSatzAbschied(S.satz);
         S.satz = null;
-        for (const G of S.gestalten) [G.lage, G.mass] = [null, null];
+        for (const G of S.gestalten) G.mass = null;
         for (const b of S.liste) if (b.leib) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau);
         // je Gestalt misst ein Leib ihr Maß — zuerst nie am Fahrer (sein Leib gehört dem Wagen, `_verkehrSitz`; wie beim Backen,
         // `_bewohnerGangBacken`), dann, wo eine Gestalt nur Fahrer trägt, an einem von ihnen: jede Gestalt mit Leuten trägt ihr Maß

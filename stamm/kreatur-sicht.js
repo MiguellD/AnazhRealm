@@ -54,11 +54,8 @@ class AnazhRealm_kreatur_sicht {
                 this._leibMatrix(cr);
                 u._kzGlieder = this._kreaturGliederBacken(cr, false);
             }
-            // Der schwindende Satz folgt den Knochen weiter (sonst geisterte er 0,5 s an der alten Pose) — der des Bewohners
-            // der Lage seiner Gestalt (`_bewohnerFeldLage`: EIN Schreiber, w28-leib-im-ring).
-            const BL = u._feldLageVon;
-            if (BL) this._bewohnerFeldLage(BL.b, BL.S, false);
-            else if (u._kzGlieder)
+            // Der schwindende Satz folgt den Knochen weiter (sonst geisterte er 0,5 s an der alten Pose)
+            if (u._kzGlieder)
                 for (const gl of u._kzGlieder) {
                     if (gl.handle._schwundT0 !== undefined) this._weltFeldMatrix(gl.handle, gl.teil.matrixWorld);
                     this._weltFeldAktiv(gl.handle, false);
@@ -85,23 +82,19 @@ class AnazhRealm_kreatur_sicht {
         // DIE KNOCHEN TRAGEN DIE FELDER (die Pose der letzten Animations-Auswertung als inverse
         // Welt-Matrix je Glied):
         const an = this.state.creaturesHidden !== true;
-        const BL = u._feldLageVon; // der Bewohner: die Lage seiner Gestalt trägt seine Glieder (`_bewohnerFeldLage`)
-        if (BL) this._bewohnerFeldLage(BL.b, BL.S, an);
-        else
-            for (const gl of u._kzGlieder) {
-                this._weltFeldMatrix(gl.handle, gl.teil.matrixWorld);
-                this._weltFeldAktiv(gl.handle, an);
-            }
+        for (const gl of u._kzGlieder) {
+            this._weltFeldMatrix(gl.handle, gl.teil.matrixWorld);
+            this._weltFeldAktiv(gl.handle, an);
+        }
         cr.visible = false; // fern IST das Feld die Gestalt
     }
 
     // Gehört dieses Tier dem Feld? Nur FERN und sobald ein Bake-Versuch lief (mit Gliedern oder
     // gescheitert); nah und in der Bake-Rampe ist das Studio-Tier sichtbar, three cullt es je Pass. Ein Bewohner in seinem
-    // Haus (`_drinnen`, mensch.K2) gehört keinem Feld, einer am Steuer auch nicht — sein Leib gehört dem Wagen (`_verkehrSitz`).
+    // Haus (`_drinnen`, mensch.K2) gehört keinem Feld.
     _kzBesitztFeld(cr) {
         const u = cr && cr.userData;
-        if (!u || u._kzNah === true || u._drinnen === true || (u._feldLageVon && u._feldLageVon.b.amSteuer))
-            return false;
+        if (!u || u._kzNah === true || u._drinnen === true) return false;
         return !!(u._kzGlieder || u._kzVersuch);
     }
 

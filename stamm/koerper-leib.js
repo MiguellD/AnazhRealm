@@ -19,7 +19,11 @@ class AnazhRealm_koerper_leib {
         if (!core.ALTER_GESETZ || typeof core.alterLeib !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:ALTER_GESETZ");
         const J = this._bewohnerJahre(g, epoche);
+        // (das Grau und das Weiß sind Farben des Alters, nie des Wurfs — sie legt allein das Gesetz der Lebensphase an, koerper
+        // `alterLeib`, ALTER_GESETZ.grau ab 45 J; bis leib-ruhe-1 14 fielen sie als „unbunt“ in den Wurf jedes Alters: in Fresnid trugen
+        // ein Kind von 8 J, eine Frau von 17 J und eine von 33 J weißes Haar, 5 der 8 Typen grau-weiß)
         const natur = Object.keys(core.HAIR_COLORS).filter((k) => {
+            if (k === "grey" || k === "white") return false;
             const c = core.HAIR_COLORS[k].base >>> 0;
             const r = (c >> 16) & 255,
                 gr = (c >> 8) & 255,
@@ -1621,7 +1625,7 @@ class AnazhRealm_koerper_leib {
     // Palette (koerper `menschPalette`, linear, je Ton ein Texel), Zeile 0 die Eins (ein Leib ohne eigene Palette: der Spieler,
     // jeder Mitspieler — sein Guss trägt seine Farben). Die Bewohner einer Siedlung belegen je Gestalt und je Kopf eine Zeile
     // (`_tonZeile`, in EINEM Zug je Siedlung: die Tafel lädt einmal hoch), die Siedlung gibt sie mit ihren Leibern zurück
-    // (`_tonZeileFrei`). Leser: der Stoff jedes Menschen (`_tonFaktor`: Leib und Satz der Menge) und das Feld (`_tonFeldFarbe`).
+    // (`_tonZeileFrei`). Leser: der Stoff jedes Menschen (`_tonFaktor`: Leib und Satz der Menge).
     // Die Tafel gehört der Seite (WELT_GRENZE.seite: ein bleibendes Programm liest sie), ihre Belegung der Welt: nach dem Wechsel am
     // Ort beginnt die neue Welt mit leeren Zeilen über derselben Karte — sonst gab der Abschied die Karte frei, die der Stoff des
     // Spielers weiter las („Destroyed texture ton-tafel used in a submit“, z86).
@@ -1993,24 +1997,6 @@ class AnazhRealm_koerper_leib {
             if (l > B.max) ziel.multiplyScalar(B.max / l);
             [aus.x, aus.y, aus.z] = [ziel.x, ziel.y, ziel.z];
         }
-    }
-    // DIE FARBE EINES GLIEDS IM FELD (mensch.K4): die Töne seiner Kapsel (`_gliedKapselFit`: je Ton sein Anteil an der Farbe
-    // der Gestalt) je Ton mit dem Verhältnis der Paletten [Leib, Gestalt] — der Bewohner trägt fern dieselben Farben wie nah.
-    // Liefert die Farbe (linear) oder null.
-    _tonFeldFarbe(kapsel, zeilen) {
-        if (!kapsel || !kapsel.toene || !zeilen || !(zeilen[0] > 0)) return null;
-        const tex = this._tonTafel();
-        const D = tex.image.data;
-        const n = tex.image.width;
-        const c = [0, 0, 0];
-        for (const [t, r, g, b] of kapsel.toene) {
-            const p = (zeilen[0] * n + t) * 4,
-                q = (zeilen[1] * n + t) * 4;
-            c[0] += (r * D[p]) / Math.max(1e-4, D[q]);
-            c[1] += (g * D[p + 1]) / Math.max(1e-4, D[q + 1]);
-            c[2] += (b * D[p + 2]) / Math.max(1e-4, D[q + 2]);
-        }
-        return { r: c[0], g: c[1], b: c[2] };
     }
 
     // DER EINE KEY-MÜNZER des Mensch-Ofens (18.07.): Guss und Prefetch münzen

@@ -5551,35 +5551,41 @@
 };
     // DIE TRACHT DER REGION IM JAHR (siedlung.K4, `trachtBei`): je Region die Zeilen ab ihrem Jahr — der Schnitt (top · bottom ·
     // shoes, die Wahlen des Mensch-Gesetzes koerper-core `kleidZonen`), `warm` (die Lage, die die Kälte dazu nimmt, koerper
-    // `trachtDesTags`; ohne: der Schnitt trägt sich selbst) und die Farben (`CLOTH_COLORS`), in die der Genom-Roller der Bewohner
-    // fällt. Der Export trägt sie als `kleidung`, der Leser ist der Wirt (`_bewohnerGestalten`). Bis leib-ruhe-1 12 hing sie an
+    // `trachtDesTags`; ohne: der Schnitt trägt sich selbst), die Farben (`CLOTH_COLORS`) mit ihrem `anteil` (koerper `trachtFarbe`: der
+    // Wurf des Bewohners fällt in sie, nie frei über die Palette; ohne anteil gleich) und das Leder der Schuhe (`schuhe`). Der Export trägt sie als `kleidung`, der Leser ist der Wirt (`_bewohnerGestalten`). Bis leib-ruhe-1 12 hing sie an
     // der Epoche (EPOCHEN): eine Region ohne Epoche (nordisch) las die Achse aller — Fresnid, nordisch 904, trug die Tracht der
     // Antike (Poncho, kurze Hose, barfuß), und jede Epoche trug im Sommer das T-Shirt.
     // prettier-ignore
     const TRACHT={
-  // die Tunika bis ans Knie, Hose oder Beinlinge, der Wendeschuh aus Leder, in der Kälte der Umhang aus Wolle darüber (`warm`: poncho):
+  // die Tunika bis ans Knie, Hose oder Beinlinge, der Wendeschuh aus Leder, in der Kälte der Umhang aus Wolle darüber (`warm`: umhang):
   // Wikingerzeit (Hurstwic, „Clothing in the Viking Age“; Haithabu-Funde)
   // und Frühmittelalter; das Wams mit langem Ärmel über der Hose, Stiefel ab dem 16. Jh.; die Moderne ab 1930
-  nordisch:    [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','grey','olive','navy','burgundy','white']},
+  // DIE FARBE DER WIKINGERZEIT: von 220 Textil-Proben (Dublin, Jorvík, 19 Fundorte in Norwegen und Dänemark) trugen 90 einen
+  // Farbstoff, 41 % (Walton, nach Priest-Dorman „Blue Ribbon: Viking Age Dyes“) — die Mehrheit 59 % ist die Wolle des Schafs, meist
+  // dunkel (Braun vor Grau vor Weiß, ANGENOMMEN in der Teilung); gefärbt in Skandinavien vor allem Blau und Grün (Waid, Waid über
+  // Gelb), Rot (Krapp) seltener; Wau nur an eingeführter Seide, nie an Wolle — kein Gelb
+  nordisch:    [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
                 {ab:1550,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['grey','navy','black','white','burgundy']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
-  mitteleuropa:[{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','olive','grey','mustard','burgundy']},
+  // (die Farben vor 1500 je Region wie im Norden die Wolle des Schafs als Mehrheit, die Pflanzenfarben der Region gedämpft — die
+  // Teilung ANGENOMMEN, die Zahl des Nordens als Anker: 59 % ungefärbt)
+  mitteleuropa:[{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
                 {ab:1500,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','navy','burgundy','sand','white']},
                 {ab:1650,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['burgundy','navy','red','mustard','white']},
                 {ab:1800,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','charcoal','grey','navy','white']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
   // die Lederhose der Alpen ab dem 16. Jh. (kurz, mit Stiefel)
-  alpin:       [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','olive','grey','green','white']},
+  alpin:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
                 {ab:1550,      top:'pullover',bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
   // die Tunika der Antike bis ans Knie über nackten Beinen, der Lederschuh (calceus); Beinkleid ab dem Frühmittelalter
-  mediterran:  [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'none',  shoes:'wendeschuh', farben:['white','sand','burgundy','red']},
-                {ab:500,       top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['white','sand','teal','red']},
+  mediterran:  [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+                {ab:500,       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
                 {ab:1400,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['white','sand','teal','red','black']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
-  antik:       [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'none',  shoes:'wendeschuh', farben:['white','sand','burgundy','red']}],
+  antik:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
   // das gegürtete Gewand über der Hose, der flache Schuh; die Moderne ab 1930
-  fernost:     [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['navy','teal','red','white','black']},
+  fernost:     [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
 };
     // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut)
@@ -6805,7 +6811,7 @@
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
-          kleidung:{top:tracht.top, ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
+          kleidung:{top:tracht.top, ...(tracht.frau?{frau:tracht.frau}:{}), ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
@@ -8528,9 +8534,9 @@
   const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
     if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
   const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), rd.licht/2); };
-  if(platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
-    for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const x0=platz.cx-platz.ex+gx*(i+0.5), z0=platz.cz-platz.ez+gz*(k+0.5); let ok=false;
-      for(let r=0; !ok&&r<=rZ; r+=0.5) for(let a=0; !ok&&a<(r?8:1); a++) ok=setz(x0+r*Math.cos(a*Math.PI/4), z0+r*Math.sin(a*Math.PI/4), 0, rZ); } }
+  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=Math.max(4,Math.round(U/sR));   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
+    const randAm=(u)=>{ u=((u%U)+U)%U; const L=[2*ax,2*az,2*ax,2*az], E=[[-ax,-az,1,0,0,1],[ax,-az,0,1,-1,0],[ax,az,-1,0,0,-1],[-ax,az,0,-1,1,0]]; for(let k=0;k<4;k++){ if(u<=L[k]){ const [x0,z0,dx,dz,nx,nz]=E[k]; return {x:platz.cx+x0+dx*u, z:platz.cz+z0+dz*u, th:Math.atan2(nz,nx)}; } u-=L[k]; } return null; };   /*der Umfang, gegen den Uhrzeigersinn ab der Ecke −x −z; `th` blickt zur Mitte*/
+    for(let j=0;j<n;j++){ const u0=(j+0.5)*U/n; let ok=false; for(let du=0; !ok&&du<=U/n/2-1; du+=1) for(const sg of du?[1,-1]:[1]){ const q=randAm(u0+sg*du); if(!ok&&q) ok=setz(q.x,q.z,q.th,U/n/2); } } }   /*das Feld des Rands: der Mast in seiner Mitte, sonst längs bis zur halben Weite (Brunnen, Stand, die Mündung eines Wegs)*/
   const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
   for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(grad[k]<3) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1)||amWeg(rd,u0,-1)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten)*/
   for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
@@ -9499,6 +9505,8 @@
         P6: Object.freeze({ e: 2, min: 0.4 }),
         stadt: "P2",
         dorf: "P5",
+        // der Platz: die Aufenthaltsfläche, vom Rand beleuchtet (EN 13201-2 P5; die Wege um ihn bleiben P2)
+        platz: "P5",
         wartung: 0.8,
     });
     function lichtNutzung(L, x1, x2) {
@@ -13223,6 +13231,48 @@
         });
         return aus;
     }
+    // DER MARKT LEUCHTET VON SEINER BAUFLUCHT (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz der
+    // Stadt reicht mit seinem Saum bis an die Häuser (`platzSaum`) — sein Boden ist EINE Fläche, keine Gasse. Ein Mast im Innern des
+    // Platzes (weiter als sein Fuß und 1 m vom Rand) und jeder Mast im Saum fällt; er wird eine Marke des Lichts (die halbe Weite der
+    // Klasse des Platzes, `LICHT_KLASSE.platz`), und die Wandlaterne der Häuser, die den Platz fassen, deckt sie (`wandLaternen`).
+    // Es bleiben die Masten am Rand des Platzes (`dorfLayout` „DER RAND DES PLATZES“) und an den Wegen davor. Bis hier trug jede
+    // Gasse, die den gepflasterten Markt querte, ihre Masten mitten im Pflaster: Lusi (stadt-voll) 11 Masten im Platz, sein Saum
+    // voller Masten wie ein Raster. Ohne Saum (das Dorf, der Anger) bleibt alles, wie dorfLayout es stellte.
+    // lay: das Layout (laternen wird GEKÜRZT, marken ERGÄNZT). Rückgabe: die Zahl der gefallenen Masten.
+    function platzLicht(lay) {
+        var pz = lay.platz,
+            saum = (lay.zonen || []).filter(function (q) {
+                return q && q.name === "platzsaum" && q.form === "kasten";
+            });
+        if (!pz || !saum.length || !Array.isArray(lay.laternen)) return 0;
+        var fuss = AUSSTATTUNG.laterne.tritt.r,
+            w = Math.min(pz.ex, pz.ez),
+            r = lichtFlaecheM2(LICHT_GESETZ.laterne, LICHT_KLASSE.platz, fuss, fuss + w) / w / 2,
+            drin = function (q, x, z, ein) {
+                var c = Math.cos(q.phi || 0),
+                    s = Math.sin(q.phi || 0),
+                    dx = x - q.cx,
+                    dz = z - q.cz;
+                return Math.abs(dx * c - dz * s) < q.ex - ein && Math.abs(dx * s + dz * c) < q.ez - ein;
+            },
+            L = lay.laternen,
+            k = 0;
+        for (var i = 0; i < L.length; i++) {
+            var l = L[i],
+                faellt =
+                    !l.wand &&
+                    (drin(pz, l.x, l.z, fuss + 1) ||
+                        (!drin(pz, l.x, l.z, -1e-6) &&
+                            saum.some(function (q) {
+                                return drin(q, l.x, l.z, 0);
+                            })));
+            if (!faellt) L[k++] = l;
+            else if (Array.isArray(lay.marken)) lay.marken.push({ x: l.x, z: l.z, r: r });
+        }
+        var n = L.length - k;
+        L.length = k;
+        return n;
+    }
     // DER ZWICKEL GEHÖRT ZUM PLATZ (markt-planum 3, Leser `ortPlan`): zwischen zwei Gassen, die am Platz liegen (ihr Weg berührt
     // ihn samt Saum, `imPlatz`), ist jeder Punkt bis STADT_DICHTE.platzFassM vor dem Platz Boden des Platzes — EINE Fläche von
     // Gassen-Achse zu Gassen-Achse: der Punkt liegt zwischen seinen nächsten Punkten auf zwei Gassen (der Winkel an ihm stumpf,
@@ -14479,8 +14529,9 @@
             );
             mastWeicht(L.pl, L);
             brunnenWeicht(Bt, L.pl, L);
-            wandLaternen(Bt, L.pl, L);
             platzSaum(L.pl, L, p);
+            platzLicht(L);
+            wandLaternen(Bt, L.pl, L);
             return L;
         };
         var lay = teil(0, nA);
