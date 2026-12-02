@@ -330,6 +330,34 @@
         return liste;
     }
 
+    // DER NAPF UM (x, z): die Krater, in deren Rand (r < R) die Spalte liegt, von groß nach klein → [K] (leer: die meisten Spalten;
+    // die leere Kachel des Buchs `F.leer`/`F.kacheln` ohne Hash). Leser: die Hydrosphäre (gelaende-core `imKraterNapf`) — ein Napf,
+    // dessen niedrigster Kamm über dem Meer steht, ist ein geschlossenes Becken, nie Meer über den Rand einer Region.
+    function kraterNapf(F, x, z) {
+        const E = F.leer;
+        if (x >= E.xa && x < E.xb && z >= E.za && z < E.zb) return [];
+        const ti = floor(x / KACHEL), tj = floor(z / KACHEL);
+        const kk = ti * 1048576 + tj;
+        let frei = F.kacheln.get(kk);
+        if (frei === undefined) {
+            frei = kraterImFenster(F, ti * KACHEL, tj * KACHEL, (ti + 1) * KACHEL, (tj + 1) * KACHEL).length === 0;
+            if (F.kacheln.size > 4096) F.kacheln.clear();
+            F.kacheln.set(kk, frei);
+        }
+        if (frei) return [];
+        const liste = [];
+        for (let k = KRATER.klassen - 1; k >= 0; k--) {
+            const C = KLASSE[k].C;
+            const reich = KLASSE[k].reich;
+            for (let ci = floor((x - reich) / C); ci <= floor((x + reich) / C); ci++)
+                for (let cj = floor((z - reich) / C); cj <= floor((z + reich) / C); cj++) {
+                    const K = kraterVon(F, k, ci, cj);
+                    if (K && (x - K.x) * (x - K.x) + (z - K.z) * (z - K.z) < K.R * K.R) liste.push(K);
+                }
+        }
+        return liste;
+    }
+
     const api = Object.freeze({
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
@@ -343,6 +371,7 @@
         kraterAn: kraterAn,
         kraterStufe: kraterStufe,
         kraterImFenster: kraterImFenster,
+        kraterNapf: kraterNapf,
     });
     root.__kraterCore = api;
 })(typeof self !== "undefined" ? self : globalThis);

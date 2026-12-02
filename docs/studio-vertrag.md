@@ -1257,7 +1257,8 @@ Krater einer Zelle: Lage frei in der Zelle, Durchmesser in der Oktave, Alter, Ti
 Höhe im Abstand r: Parabel im Napf, komplex flacher Boden und Zentralberg, draußen der Auswurf; der Hang), `kraterAn` (die Höhe nach
 allen Einschlägen: je Klasse die höchstens 2 × 2 Zellen in Reichweite, der Napf räumt die Fläche aus — Bezug das Mittel der Fläche
 davor, je Krater einmal im Gedächtnis der Lage —, der Auswurf gleicht bis 3 R aus), `kraterStufe` (die Klassen, die ein Netz der
-Kante `fuss` nicht trägt), `kraterImFenster` (die Krater, deren Reichweite ein Fenster berührt) und `lebensdauer` (die EINE Uhr: die
+Kante `fuss` nicht trägt), `kraterImFenster` (die Krater, deren Reichweite ein Fenster berührt), `kraterNapf` (die Krater, in deren Rand eine Spalte liegt —
+die Hydrosphäre schließt den Napf unter einem Kamm über dem Meer gegen das Meer der Region) und `lebensdauer` (die EINE Uhr: die
 Zeit, bis die Tiefe auf e^−fenster gefallen ist — min(fenster · D²/κ, (1 − e^−fenster) · d/E), Abtrag E = 12 m/Ma; die Dichte und die
 Bühne rechnen mit ihr). Rein; liest keinen anderen Kern.
 Leser: die Höhe der Welt (gelaende-core `hoeheGrund` — EIN Anschluss; der Erdbau liegt darüber) in Main (Script-Zeile vor

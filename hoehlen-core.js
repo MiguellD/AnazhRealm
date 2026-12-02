@@ -56,9 +56,20 @@
         // Portal unter `decke` m Fels — der Einsturz-Eingang (Ford & Williams 2007: Höhlen öffnen sich zum Tag, wo ihre Decke
         // einbricht). Vorher stand die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängenden
         // Wänden: an der Mündung bei (−238, −202) (Bär-Probe tagesbudget) ging ein Leib hinein und kam weder vor noch seitlich hinaus
-        ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3, sohle: 1 }),
+        // DER EINSTURZ IST SCHUTT (`boeschung` 35°): das Dach einer runden Röhre ist ihr Gewölbe über der Kämpferlinie (der
+        // Achse) — bricht es, weichen die Wände der Kluft von der Achse an im Schüttwinkel des gebrochenen Fels zurück, nur die
+        // Sohle darunter steht im festen Gestein (White & White 1969, NSS Bull. 31: 83–96: der Verbruch löst sich aus dem
+        // Gewölbe; Carson 1977, Earth Surf. Proc. 2: 363–380: Talus und Schutt 34–37°). Bis gelaende-kern-1 Kopf 12 stand der Einsturz senkrecht bis zur
+        // Fläche: eine 6 m schmale, bis 12,04 m tiefe Kluft im Gras bei (−76, 194), die welt-orte `kante` als nächstes Kliff
+        // der Welt fand — der GT fuhr mit 12 m/s hinein (gate:fahr-leben S2, CI 1,26 m Sprung, Luft 446/531).
+        ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3, sohle: 1, boeschung: 35 }),
     });
-    const R_GRENZE = HOEHLE.rMax * HOEHLE.halle + 1;
+    // die Kotangente und der Sinus des Schüttwinkels (netzSpalte, netzDichte) und die halbe Breite der Kluft an der Fläche,
+    // höchstens: die Röhre + (`decke` + r) m Schutt über der Achse im Schüttwinkel
+    const B_COT = 1 / Math.tan((HOEHLE.ausgang.boeschung * Math.PI) / 180);
+    const B_SIN = Math.sin((HOEHLE.ausgang.boeschung * Math.PI) / 180);
+    const KLUFT_MAX = HOEHLE.ausgang.r + (HOEHLE.decke + HOEHLE.ausgang.r) * B_COT;
+    const R_GRENZE = Math.max(HOEHLE.rMax * HOEHLE.halle, KLUFT_MAX) + 1;
 
     // der Hash der Saat: FNV-1a über den Namen, dann je Ganzzahl-Tupel ein Mischer (murmur3-Finalizer) → [0, 1)
     function saatZahl(s) {
@@ -259,25 +270,32 @@
                 cy = s[2] + u * (s[5] - s[2]);
                 r = s[7] + u * (s[8] - s[7]);
             }
-            if (dh2 >= r * r) continue;
-            const deck = surf - (cy + r);
             const ausgang = s[0] === 0 && s[9] === 1;
-            if (deck < 2 * HOEHLE.decke && !ausgang) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
-            if (dh2 >= r * r) continue;
+            const deck = surf - (cy + r);
             // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — die Röhre steht offen
-            // zum Himmel, eine Kluft mit Wänden auf ihrem Radius (der negative Radius trägt es zu `netzDichte`)
-            (aus || (aus = [])).push(cy, ausgang && deck < HOEHLE.decke ? -r : r, dh2);
+            // zum Himmel; über ihrer Achse liegt die Kluft im Schüttwinkel, an der Fläche bis r + (deck + r) · cot(boeschung)
+            // breit (der negative Radius trägt es zu `netzDichte`)
+            const bricht = ausgang && deck < HOEHLE.decke;
+            const w = bricht ? r + Math.max(0, deck + r) * B_COT : r;
+            if (dh2 >= w * w) continue;
+            if (deck < 2 * HOEHLE.decke && !ausgang) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
+            if (!bricht && dh2 >= r * r) continue;
+            (aus || (aus = [])).push(cy, bricht ? -r : r, dh2);
         }
         return aus;
     }
     // DER ABSTAND ZUR HÖHLEN-WAND in der Höhe y über der Spalte `sp` (netzSpalte): < 0 in der Höhle, +Infinity ohne Gang. Ein
-    // eingebrochener Eingang (Radius < 0) hat über seiner Achse kein Dach: dort ist die Wand senkrecht (nur der waagrechte Abstand).
+    // eingebrochener Eingang (Radius < 0) hat über seiner Achse kein Dach: dort weicht die Wand im Schüttwinkel zurück
+    // (`boeschung`; der Abstand zur geneigten Wand), darunter bleibt die Sohle der Röhre.
     function netzDichte(sp, y) {
         let d = Infinity;
         for (let n = 0; n < sp.length; n += 3) {
             const dy = y - sp[n];
             const r = sp[n + 1];
-            const a = r < 0 && dy > 0 ? Math.sqrt(sp[n + 2]) + r : Math.sqrt(sp[n + 2] + dy * dy) - Math.abs(r);
+            const a =
+                r < 0 && dy > 0
+                    ? (Math.sqrt(sp[n + 2]) + r - dy * B_COT) * B_SIN
+                    : Math.sqrt(sp[n + 2] + dy * dy) - Math.abs(r);
             if (a < d) d = a;
         }
         return d;
