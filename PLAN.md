@@ -5,6 +5,13 @@ Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst geb
 
 ## 1 Stand und Abstand
 
+- **NACHTRAG 16:32** — main = ce7847c5 (ci-erbe-1 gelandet 16:20; die Nachwache ERBTE um 16:29 erstmals: voll 18/18 „geerbt von
+  Lauf 46899979703“, keine zweite Batterie). Der Einlass ist geschnitten (Abschnitt 5). In der Fahrt z853: stadt-core-1 (am Puls).
+  Wartend auf Probe/Puls: haus-stoff-1 K1 (Probe am OMEN ohne Schritt gestorben, neu angestoßen 16:26) · leib-ruhe-1 K5 + Format
+  (a20267f0; K5 fiel am Prettier-Check) · statik-glieder-1 K2 b764c307 (heilt die Stall-Akte; Statik-Schritt der CI 629 s → 398 s).
+  Mehrspieler-Wand (voll 18/18): fällt am INHALT (GTX 1050 las beide Logs: Seite A weckt je Lauf ein anderes Ort) = die Klasse
+  „Grund aus dem Plan“, Kopf der GTX 1050 ≈ 20:00; bis dahin kann die Nachwache am main an ihr rot stehen.
+  Punkte-Maschine: 97 Pfad-Stellen nennen fachwerk-core.js, keine stadt-core.js — ein Leser baut den Kandidaten für die Klasse.
 - **NACHTRAG 15:50** — main = d2eef594 (V18.546.492, heiss-tausch-1 K6 gelandet 15:08, Nachwache grün). Karte 2 gebucht **185 von 1 718**
   (heute +2: planet.geologie.platten S1 + S2, Prüfer GRÜN 75,0 % + Preis GRÜN p95 33,37 ms am 0318bc05 Radeon, pm 5aafa18c).
   In der CI: ci-erbe-1 K2 f2785a5b · statik-glieder-1 1063e686 · stadt-core-1 0c8badcd (OMEN) · leib-ruhe-1 K5 4ebbc79b — Sätze der Stempel
@@ -55,8 +62,11 @@ keine eigene Leser- oder Richter-Bahn.
    GTX 1060 9,9 s); alle anderen Kerne heute Kaltstart 85–90 s, nach der Landung von heiss-tausch ≈ 12 s. Hundert Iterationen am Bild,
    bevor ein Kopf entsteht.
 2. **Ein Kopf trägt eine KLASSE** (ein Gesetz, alle Sprossen, die an ihm hängen), nie das bequemste Beispiel.
-3. **Vor dem Schub:** `check:statik` lokal + EIN Tor des berührten Buchs + das Bild-Dreier. Sonst nichts.
-4. **Eine Batterie je Baum**, Zug, Landung. Rotes main zuerst; höchstens zwei Köpfe zugleich in der CI (eine Batterie = 20 Plätze).
+3. **Vor dem Schub:** Prettier über jede berührte Datei + die Linsen des berührten Buchs + das Bild-Dreier. Kein ganzes
+   `check:statik` lokal (der Puls richtet es in ≈ 7–11 min). Sonst nichts.
+4. **EIN URTEIL AM MAIN (seit 2.12. 16:22):** der Vorprüf-Kopf trägt KEIN `[ci voll]`; er landet auf Puls + `[gpu-probe: …]`,
+   die volle Batterie fährt je Fahrt einmal am main (Nachwache, nennt die Landungen seit dem grünen main). Fortlaufend schieben,
+   niemand wartet auf die Landung des vorigen Kopfs. Rotes main zuerst.
 5. **Buchen:** nach der Landung fährt ein Standardgerät (Radeon oder GTX 1060, EINES genügt seit 18.11.) von Hand die Stationen der
    BERÜHRTEN Leitern am main-Kopf (`punkte.cjs run --sha <kopf> --geraet <radeon|gtx> --nur <station>`, 3–8 min je Station).
    „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
@@ -70,6 +80,7 @@ keine eigene Leser- oder Richter-Bahn.
 | Runde (ganze Stations-Liste je Gerät am main-Kopf) | 195–211 Stationen je Runde, 4,5 % grün | AUS; gemessen wird nur das berührte Buch | Koordinator | geschnitten 2.12. |
 | Schleifen `radeon` · `puls` · `wache` an der Radeon | liefen dauernd | AUS; es laufen nur `zug` und `buche`, wenn ein Kopf zu landen ist | Koordinator | geschnitten 2.12. |
 | Nachwache am main | volle Batterie am byte-gleichen Baum (≈ 412 Job-min je Landung) | erbt das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) + Versions-Stufe (`scripts/ci-kopf.cjs`) | Radeon | Kopf ci-erbe-1 3bbcc84e in der CI seit 14:35; Trocken-Lauf über 30 Landungen: 11 erben (≈ 163 Job-min je Landung gespart), 19 fahren (13 Zweig nicht auf dem Vor-main, 4 CI-Zeiten, 2 Doppel-Züge); Gegenstück im Zug-Werkzeug installiert (Dienst 475a5075, Selbsttest 92 Fälle grün) |
+| Einlass des Zugs („die volle Batterie vor dem Zug ist eine Wand“, 12.11.) | bereit nur mit eigener grüner Batterie am Kopf (≈ 412 Job-min, alle 20 Plätze); fehlte sie, stieß der Dienst sie an. Am 2.12. fünf Köpfe in der Reihe, Kopf → main 60–120 min | bereit mit Puls + Pflicht-Proben; fuhr die Batterie am Kopf, muss sie n/n stehen; der Dienst stößt keine an (`zug-dienst.sh bereit`, `zug.cjs bereit · erbeUrteil · laufUrteil`, `ci.sh`) | Radeon | installiert 16:22 (koordination 642eb4d2 + 3859452a, Selbsttest 95 Fälle). Erste Fahrt z853 stadt-core-1: Folgekopf 16:10 → Puls grün 16:25 → Stempel 16:27 → Fahrt 16:29. Preis beim Namen: die Stall-Akte (voll 17/18) an statik-glieder-1 K1 sah nur die Batterie, nicht der Puls — sie wäre erst am main rot geworden |
 | Folgekopf mit gleichem Baum | fährt die Batterie neu | erbt (Baum-Kette in `ci-kopf.cjs` zurück, bis 4 Glieder) | Radeon | im selben Kopf ci-erbe-1 |
 | `check:statik` | 1 432 s seriell (53 Glieder) | parallel auf 4 Kernen, Ziel ≤ 480 s, gleiches Urteil; liest das GPU-Schloss und fährt unter fremder Probe 2 Fäden | GTX 1050 | erste Zahl 1 039 s Wand (unter einer CI-Probe, verfälscht); A/B seriell ↔ parallel am ruhigen Gerät folgt |
 | heißer Tausch | 2 von 14 Kernen | alle Kerne laden in ≈ 12 s neu (heiss-tausch-1 Kopf 6 920d3c6d auf a5bc5088) | Radeon | Batterie grün 21 von 22; GPU-Probe Versuch 1 rot allein an weltbild-frost:echt (1 068 s am Deckel 960 s, GTX 1050 unter fremder CPU-Last, üblich 362–524 s), Versuch 2 läuft seit 14:33 |
