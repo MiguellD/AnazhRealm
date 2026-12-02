@@ -1,5 +1,7 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 02.12. 07:38 — GPU-PROBE e03fd5c9 auf omen-gtx1060: GRÜN in 1987 s (bild:dorf@0.34 GRÜN 96 s auf omen-gtx1060 · gate:pruefbuehne-licht GRÜN 57 s auf omen-gtx1060 · gate:webgl-probe GRÜN 58 s auf omen-gtx1060) → probe-post/wuerfel-1/e03fd5c9.md
+
 ## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
 
 Dein Kopf 3 e03fd5c9 hält an zwei Form-Wänden, beide heilst du in einem Kopf 4 ohne neuen Schnitt: (1) Probe-Ruf — über `stamm/siedlung-bewohner.js` sind gate:pruefbuehne-licht, gate:weltbild-frost:echt und gate:studio-begehen Pflicht; schreib genau `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, bild:dorf@0.34]`. (2) Paket — der Kopf fasst das Spiel an und trägt kein Bildpaar: leg `cloud-post/wuerfel-1-bild/vorher-9cc72f3e.png` und `nachher-<kopf8>.png` (Dorf 0,34, gleiche Kamera) in den Kopf. Betreff „Vorprüfung wuerfel-1 4 (auf main 9cc72f3e): …“. Dein WIP-Bild 22e24a29 war am Auge schon NÄHER (Zebra-Hang fort) — mit dem Paar im Kopf gebe ich sofort frei.
