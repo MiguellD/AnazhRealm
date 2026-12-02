@@ -539,7 +539,7 @@ function lauf(k) {
         // Ausgabe-Pfad schießt das Bild, das der Spieler eben sieht (Satz „messung“, ohne auf die Welt zu warten); nach dem Fenster
         // steht der Spieler an jeder Pose, bis die Welt dort ruht (`ruheWarten`), und derselbe Schuss an derselben Kamera ist die
         // Referenz in Ruhe. Je Paar die Lücke je Kachel (`__lueckeKacheln`, das Maß der Ankunft K2) — der Rufer urteilt (LUECKE_SOLL)
-        const lueckeBahn = (k.wandern === "bahn" || k.wandern === "fahrt") && k.luecke > 0 ? { je: [], W: 640, H: 360 } : null;
+        const lueckeBahn = (k.wandern === "bahn" || k.wandern === "fahrt") && k.luecke > 0 ? { je: [], W: 640, H: 360, mutant: k.lueckeMutant ? { schuesse: 0, senken: 0, buesche: 0 } : null } : null;
         const kette = window.__ortBahn || [[ort.x, ort.z], [ort.x, ort.z - 60]];
         const laenge = kette.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - kette[i][0], q[1] - kette[i][1]), 0);
         // DER WEG des Spielers im Mess-Fenster (die Bahn oder ein Geher von außen) — „Weg 0 m" nennt eine stehende Zerlegung
@@ -615,6 +615,14 @@ function lauf(k) {
                 const halb = k.lueckeMutant ? [...(st.nahWiese?.senken?.values() || [])].filter((a) => /^nahWiese:L[12f]:1:/.test(a.name) && a.mesh?.visible) : [];
                 if (k.lueckeMutant && !halb.length) throw new Error("--luecke-mutant halb: keine Senke der zweiten Vorlage der Nah-Wiese im Bild");
                 for (const a of halb) a.mesh.visible = false;
+                // der Zeuge der Mutante: wie viele Büschel der Gang-Schuss verbarg (Summe der Instanzen) — die Station prüft, dass die
+                // Linse sie SIEHT; zeichnet die Wiese ihre Halme nicht (die WebGL2-Hülle: Lf trägt 14 368 Instanzen, das Bild bleibt
+                // byte-gleich), bleibt die Bahn ganz, und die Gegenprobe nennt die Linse blind
+                if (lueckeBahn.mutant) {
+                    lueckeBahn.mutant.schuesse++;
+                    lueckeBahn.mutant.senken = Math.max(lueckeBahn.mutant.senken, halb.length);
+                    lueckeBahn.mutant.buesche += halb.reduce((s, a) => s + (a.mesh.count || 0), 0);
+                }
                 try {
                     const cam = st.camera, p = st.playerMesh.position;
                     lueckeBahn.je.push({ n, weg: bahn ? +bahn.weg.toFixed(1) : null, p: [p.x, p.y, p.z], c: cam.position.toArray(), q: cam.quaternion.toArray(), a: await lueckeSchuss() });
@@ -935,7 +943,7 @@ function lauf(k) {
                 },
                 saison: st.season,
                 bahnM: Math.round(weg),
-                bahnLuecke: bahnLuecke && { sek: k.luecke, bild: [lueckeBahn.W, lueckeBahn.H], ruhe: bahnLuecke.ruhe, je: bahnLuecke.je },
+                bahnLuecke: bahnLuecke && { sek: k.luecke, bild: [lueckeBahn.W, lueckeBahn.H], ruhe: bahnLuecke.ruhe, je: bahnLuecke.je, mutant: lueckeBahn.mutant },
                 kreis: kreis && { ...kreis, sicht: st.cameraMode, spielS: Math.round(st.spielZeit - kreis.z0), gesehen: [...kreis.gesehen.values()] },
                 buehnenTiere: st.creatures.filter((c) => c.userData.buehne).length,
                 haenger,

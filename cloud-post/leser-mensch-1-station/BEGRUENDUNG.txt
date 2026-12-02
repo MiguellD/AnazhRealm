@@ -68,6 +68,15 @@ DIE LESER (Konsum im echten Spiel, nie Existenz)
   n9 16,3 % → 0,54 %. Selbsttest (scripts/diag-boot-stage.cjs, Familie der Ankunft K2): der anders gestellte Busch 0 % (die
   Pixel-Abweichung riss ihn mit 25 %, der Täter), die halb so dichte Wiese 33 %, Himmel statt Boden 100 % an 7/5. Im Spiel die Mutante
   `lauf --luecke-mutant halb` (im Gang-Schuss fehlt die zweite Vorlage der Nah-Wiese).
+  DIE GEGENPROBE IM LAUF: lokal (Xvfb, WebGL2-Hülle) dreimal derselbe Lauf 15 · 14 · 14 von 16 ganz (± 1), das alte Pixel-Maß am
+  selben Baum 5 von 16 — aber die Mutante fiel nur 12 von 16, max 3,00 %: an der Pose zeigen L1/L2 der Nah-Wiese 0 Instanzen, Lf
+  trägt 7 277 + 7 091, und Lf:1 zu verbergen ändert 0 Pixel — die Hülle zeichnet keinen Halm. Ein Leser, der die Wiese nicht sieht,
+  urteilt blind GRÜN; und „< 98 % ganz“ trennt hier nichts, denn auch die Bahn ohne Mutante fällt lokal 6 von 8. S1 fährt darum nach
+  der Bahn (8 s) dieselbe Bahn 4 s mit der Mutante (`lueckeMutant` halb; die Linse meldet in `bahnLuecke.mutant` die verborgenen
+  Büschel) und vergleicht gegen die EIGENE Bahn derselben Sitzung: die mittlere Lücke je Bild muss um ≥ LUECKE_SOLL (2 Prozentpunkte)
+  steigen, sonst wirft S1 „die Linse der Lücke ist BLIND“ mit dem Zeugen. Lokal gemessen (vier Läufe à 4 s): Bahn 1,77 · 1,04 %,
+  Mutante 1,14 · 1,65 % bei 52 582 verborgenen Büscheln — blind, zu Recht. Ein Kopf, dessen /lauf die Mutante nicht kennt, nennt den
+  fehlenden Leser. Leiter sek 58 → 60 (die Wand: ≤ 60 s je Leiter in warmer Welt).
   DER GERISSENE DECKEL (OMEN 01:36, „15 s Stille nach 187,4 s“): ein /lauf-Ruf trägt vor dem ersten Meter weder Weg noch Zeile — die
   Boden-Messung der leeren Leinwand in einer zweiten Seite (scripts/werkbank.cjs `bodenMessen`: 2 s Anlauf + 6 s Spur, das Spiel steht
   im Hintergrund), in der Fahrt (S2) der Bau des GT (`__gebautNach`), dann 1 s Einschwingen und der Anlauf der Spur. Lokal mit einem

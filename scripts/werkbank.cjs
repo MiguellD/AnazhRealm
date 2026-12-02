@@ -4616,6 +4616,7 @@ hauptLauf(async () => {
         if (o.bahnLuecke) {
             const je = o.bahnLuecke.je, ganz = je.filter((x) => x.luecke <= ZL.LUECKE_SOLL).length;
             console.log("LUECKE " + ganz + " von " + je.length + " Bildern ganz (Lücke je Kachel ≤ " + 100 * ZL.LUECKE_SOLL + " %), max " + (100 * Math.max(0, ...je.map((x) => x.luecke))).toFixed(2) + " % · " + JSON.stringify(je));
+            if (o.bahnLuecke.mutant) console.log("MUTANTE halb: " + JSON.stringify(o.bahnLuecke.mutant) + " (verborgene Büschel je Lauf)");
         }
         // Die Wetter-Wache (ein Lauf, der das Wetter nicht hält) und die Belegung enden mit Exit 1 und nennen den Täter.
         const rot = [

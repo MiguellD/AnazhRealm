@@ -182,19 +182,24 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Selbsttest gate:boot-stage (scripts/diag-boot-stage.cjs): fehlender Busch 18,75 % an 0/0 · verschobener Busch 0 (das alte Pixel-Maß
   25 % — der Täter ROT) · halbe Wiese 33 % · Loch 100 %. Mutant `/lauf --luecke-mutant halb` blendet die zweite Vorlage der
   Nah-Wiese (Senken `nahWiese:L1|L2|Lf:1:…`) im Gang aus. Lokal (Xvfb, WebGL2-Rückfall, wiese, Wind über `uhrHalten` gefroren):
-  dreimal derselbe Lauf 15 · 14 · 14 von 16 ganz (± 1 von 16 ✓), das alte Pixel-Maß am selben Baum 5 von 16 (max 8,75 %); der Mutant 12 von 16, max 3,00 % — zu schwach, um klar ROT zu
-  fallen: der Boden unter dem Gras ist unter ExG selbst grün. Der Deckel (15 s Stille nach 187 s): /lauf fährt zuerst die
+  dreimal derselbe Lauf 15 · 14 · 14 von 16 ganz (± 1 von 16 ✓), das alte Pixel-Maß am selben Baum 5 von 16 (max 8,75 %); der Mutant 12 von 16, max 3,00 % — kein ROT, und der Grund ist
+  die Hülle, nicht das Maß: an der Pose trägt die Nah-Wiese L1/L2 0 Instanzen, Lf 14 368, und Lf:1 zu verbergen ändert 0 Pixel (die
+  WebGL2-Hülle zeichnet keinen Halm). Schnitt: die GEGENPROBE im Lauf — S1 fährt nach der Bahn 4 s mit der Mutante und verlangt gegen
+  die eigene Bahn derselben Sitzung +2 Prozentpunkte mittlere Lücke, sonst wirft sie „die Linse der Lücke ist BLIND“ (lokal Bahn
+  1,77 · 1,04 %, Mutante 1,14 · 1,65 % bei 52 582 verborgenen Büscheln: blind, zu Recht); die Linse meldet die verborgenen Büschel
+  (`bahnLuecke.mutant`). Der Deckel (15 s Stille nach 187 s): /lauf fährt zuerst die
   Boden-Messung der Leinwand (2 s + 6 s auf zweiter Seite) und den GT-Bau, die Bahn steht ohne Meter — der Kandidat schreibt jetzt
   vor /lauf eine Zeile (Lebenszeichen); lokal gemessen 8 s + 18 s ohne Meter vor dem ersten Schritt.
 
 ## Übergabe (2.12. 09:4x, Ordnung des Koordinators 09:37)
 
 - Letzter Kopf: `leser-mensch-1` d65dcaf16a6660028407cc98ac23595746a756b4 (Kopf 4); WIP `leser-mensch-1-wip` (dieser Schub).
-- Offen: reise#1 — der Mutant „Nah-Wiese halb so dicht“ fällt noch nicht klar ROT (12/16, max 3,00 %) · bytes#3 ROT 5,98 > 5 MB ·
+- Offen: reise#1 — ob der Mutant „Nah-Wiese halb so dicht“ auf der GPU ROT fällt, urteilt erst der OMEN-Lauf (lokal zeichnet die Hülle keinen Halm) · bytes#3 ROT 5,98 > 5 MB ·
   bytes#2 ROT 20,67 > 20 MB (fluid r183) · kollektiv#4 UNGEMESSEN (Zensus stadt-gross) · niedrigste offene Sprossen: reise#1,
   bytes#2, zugang#2 (Station-Lauf am OMEN), kollektiv#4.
-- Nächster Schnitt: die Klassen der Deckung an echten Spiel-Paaren eichen (Pflanze gegen grünen Boden trennen, z. B. Halm-Kante statt
-  Farbe allein), bis der Mutant klar ROT und die OMEN-Paare ≤ 2 % stehen; dann Kandidat neu und OMEN-Lauf. Danach bytes#3: Kerne
+- Nächster Schnitt: der OMEN-Lauf der Station reise#1 mit Gegenprobe (Kandidat neu, station.diff k2-same 666d6c6..4bd4b8a) — fällt
+  die Gegenprobe dort blind, die Klassen der Deckung an den GPU-Paaren eichen (Halm-Kante statt Farbe allein; die OMEN-Paare bleiben
+  mit Kante 0,29–0,38 %). Danach bytes#3: Kerne
   hinter die Kontrolle schieben (fachwerk-core.js 0,456 MB Brotli zuerst).
 
 - Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND.
