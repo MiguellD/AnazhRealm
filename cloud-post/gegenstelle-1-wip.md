@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 11:08 — GPU-PROBE 18b02ecc auf radeon-890m: ROT in 421 s (gate:gegenstelle-bild:echt ROT 165 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 4 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5, im ganzen Bild 1842 Pixel in [150,8,881,443]; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Seh auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/gegenstelle-1-wip/18b02ecc.md
+
 ## 02.12. 10:59 — GPU-PROBE e6db3574 auf unbekannt [self-hosted, gpu-probe]: ROT in 1565 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/gegenstelle-1-wip/e6db3574.md
 
 ## 02.12. 10:26 — GPU-PROBE e083a861 auf gtx1050-desktop: ROT in 1377 s (gate:gegenstelle-bild:echt ROT 308 s — Exit 2 ohne ROTE Zeile: at async C:\actions-runner\_work\AnazhRealm\gpu-probe\scripts\lib\gegenstelle.cjs:981:27 auf gtx1050-desktop · gate:webgl-probe GRÜN 134 s auf gtx1050-desktop) → probe-post/gegenstelle-1-wip/e083a861.md
