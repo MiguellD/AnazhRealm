@@ -32,7 +32,7 @@ const PORT = Number(process.env.PERSISTENCE_PORT || 4326);
 const SERVER_PORT = Number(process.env.PERSISTENCE_SERVER_PORT || 4327);
 const NUR_STUFE = process.argv.includes("--stufe");
 const NUR_WEG = process.argv.includes("--weg");
-// --kopf: nur die Köpfe der statischen Antworten ((C), (C2), (C3) mit ihren Selbsttests) — Sekunden statt der vollen Härtung
+// --kopf: nur die Köpfe der statischen Antworten ((C), (C2), (C3), (C4) mit ihren Selbsttests) — Sekunden statt der vollen Härtung
 const NUR_KOPF = process.argv.includes("--kopf");
 const [WEG_KM, WEG_MIN] = (process.env.PERSISTENCE_WEG || "1-6").split("-").map(Number);
 const EDITS = Number(process.env.PERSISTENCE_EDITS || 0);
@@ -83,10 +83,18 @@ hakenP("rename", () => {});
 
 // Der save-server (Quelltext `quelle`) in einem frischen Sandbox-Ordner mit `dateien`; der Start urteilt am Ereignis (welt-boot
 // `startProc`: bereit oder beendet, nie eine Frist). `frage(weg, kopf, körper)` → {status, etag, cc, n}, abgerissen ohne Antwort.
+// DIE EINE LESUNG der Server-Quelle (die Kopf-Proben (C)–(C4) und die Schreib-Probe (S) verfälschen dieselbe Kopie)
+let _serverQuelle = null;
+const serverQuelle = () => _serverQuelle ?? (_serverQuelle = ausDatei("save-server.js"));
 async function sandbox(quelle, dateien, env = {}) {
     const dir = tempNeu("k23-save");
-    for (const [n, t] of Object.entries({ "save-server.js": quelle, ...dateien }))
+    // der Server lädt den EINEN Kommentar-Stripper neben sich (scripts/lib/stamm.cjs, bytes#3 „der Draht trägt Code“)
+    fs.mkdirSync(path.join(dir, "scripts/lib"), { recursive: true });
+    fs.copyFileSync(path.join(root, "scripts/lib/stamm.cjs"), path.join(dir, "scripts/lib/stamm.cjs"));
+    for (const [n, t] of Object.entries({ "save-server.js": quelle, ...dateien })) {
+        fs.mkdirSync(path.dirname(path.join(dir, n)), { recursive: true });
         fs.writeFileSync(path.join(dir, n), t, "utf8");
+    }
     const vor = dateien["k23-haken.js"] ? ["-r", path.join(dir, "k23-haken.js")] : [];
     const proc = await startProc(
         path.join(dir, "save-server.js"),
@@ -262,6 +270,33 @@ async function packProbe(quelle) {
         await zu();
     }
 }
+// (C4) DER DRAHT TRÄGT CODE, KEINE PROSA (karte2.same.preis.bytes#3): nach der Kompression zog der kalte Boot 5,98 MB, gut die
+// Hälfte Kommentare der Gesetzbücher. Eine eigene Skript-Datei kommt ohne ihre Kommentare — Strings mit `//` und `/*` bleiben,
+// jede Zeile bleibt an ihrer Nummer —, ein fremdes Skript (vendor/) kommt byte-gleich mit seinem Lizenz-Kopf.
+const PROSA_TEXT =
+    "// DAS GESETZ DER PROBE: eine Zeile Prosa\n/* ein Block\n   über zwei Zeilen */\nvar prosa = { url: \"https://x.y/a\", stern: \"/* kein */\" }; // Rest\n" +
+    Array.from({ length: 60 }, (_, i) => `// Band ${i}: die Herkunft der Zahl ${i * 7}\nprosa[${i}] = ${i};\n`).join("");
+const FREMD_TEXT = "/*! @license MIT — die fremde Bibliothek */\nvar fremd = 1; // " + "x".repeat(1200) + "\n";
+async function prosaProbe(quelle) {
+    const { ohneKommentare } = require("./lib/stamm.cjs");
+    const { frage: hole, zu } = await sandbox(quelle, { "probe-prosa.js": PROSA_TEXT, "vendor/fremd.js": FREMD_TEXT });
+    try {
+        const roh = (r) => (r.koerper ? r.koerper.toString("utf8") : null);
+        const eigen = await hole("/probe-prosa.js?v=1");
+        const fremd = await hole("/vendor/fremd.js?v=1");
+        const soll = ohneKommentare(PROSA_TEXT);
+        const p = {
+            eigen: [Buffer.byteLength(PROSA_TEXT), eigen.n],
+            zeilen: [PROSA_TEXT.split("\n").length, (roh(eigen) || "").split("\n").length],
+            strings: /https:\/\/x\.y\/a/.test(roh(eigen) || "") && /\/\* kein \*\//.test(roh(eigen) || ""),
+            fremd: roh(fremd) === FREMD_TEXT,
+        };
+        p.ok = roh(eigen) === soll && !/Band 3:|DAS GESETZ/.test(roh(eigen) || "") && p.zeilen[0] === p.zeilen[1] && p.strings && p.fremd;
+        return p;
+    } finally {
+        await zu();
+    }
+}
 // Die Verfälschung des Selbsttests: die Kopie des Servers mit der alten Art am Anker — fehlt der Anker, greift sie nicht (ROT).
 function verfaelscht(quelle, anker, neu) {
     if (quelle.includes(anker)) return quelle.replace(anker, neu);
@@ -272,10 +307,11 @@ function verfaelscht(quelle, anker, neu) {
 // (C) sein Cache-Kopf, (C2) der Mess-Server liefert wie der echte, (C3) der Server packt — im Selbsttest je die alte Art, die
 // rot werden MUSS: der Kopf ohne Validator, der Mess-Server ohne Validator, der Sender ohne Kompression.
 async function kopfChecks() {
-    const quelle = ausDatei("save-server.js");
+    const quelle = serverQuelle();
     const CK = "const kopf = statischerKopf(body, contentType);";
     const PK = "const art = packArt(req, body, contentType);";
-    let cache, cacheSelbst, mess, messSelbst, pack, packSelbst;
+    const OK = "const body = codeOhneProsa(req, roh, contentType);";
+    let cache, cacheSelbst, mess, messSelbst, pack, packSelbst, prosa, prosaSelbst;
     try {
         cache = await cacheProbe(quelle);
         cacheSelbst =
@@ -290,6 +326,9 @@ async function kopfChecks() {
         // (C3) der Server packt; im Selbsttest die alte Art (kein Server des Baums packte bis bytes#3)
         pack = await packProbe(quelle);
         packSelbst = SELBSTTEST && (await packProbe(verfaelscht(quelle, PK, "const art = null;")));
+        // (C4) der Draht trägt Code; im Selbsttest die alte Art (der Sender reichte jede Datei mit ihrer Prosa durch)
+        prosa = await prosaProbe(quelle);
+        prosaSelbst = SELBSTTEST && (await prosaProbe(verfaelscht(quelle, OK, "const body = roh;")));
     } catch (e) {
         console.log(`⛔ (C) save-server-Probe fehlgeschlagen: ${fehlerText(e)}`);
         process.exit(2);
@@ -300,6 +339,8 @@ async function kopfChecks() {
         `erst ${p.erst} · Köpfe ${p.fehlt.length ? "ANDERS: " + p.fehlt.join(", ") : "gleich"} · eigene Seite ${p.fehltSeite.length ? "ANDERS: " + p.fehltSeite.join(", ") : "gleich"} · nachgefragt ${p.frisch[0]} (${p.frisch[1] ?? "—"} B) · Inhalt geändert ${p.geaendert[0]}${p.geaendert[1] ? " neuer ETag" : " KEIN neuer ETag"} · gepackt ${p.packt}`;
     const pZeile = (p) =>
         `br,gzip → ${p.arten[0]} ${p.bytes[0]} B · gzip → ${p.arten[1]} ${p.bytes[1]} B · ohne → ${p.arten[2]} ${p.bytes[2]} B · entpackt ${p.gleich ? "byte-gleich" : "ANDERS"} · Vary ${p.vary ? "ja" : "FEHLT"} · eigener ETag ${p.eigenerTag ? "ja" : "nein"} · nachgefragt ${p.frisch[0]} (${p.frisch[1] ?? "—"} B)`;
+    const qZeile = (p) =>
+        `eigen ${p.eigen[0]} → ${p.eigen[1]} B · Zeilen ${p.zeilen[0]} → ${p.zeilen[1]} · Strings ${p.strings ? "stehen" : "ANGEFRESSEN"} · fremd ${p.fremd ? "byte-gleich" : "ANDERS"}`;
     const checks = [
         {
             name: `(C) save-server: jede statische Datei trägt ETag + no-cache, die Nachfrage bekommt 304, neuer Inhalt neuen ETag (${cZeile(cache)})${cache.ok ? "" : " — Täter: save-server.js liefereStatisch (statischerKopf)"}`,
@@ -312,6 +353,10 @@ async function kopfChecks() {
         {
             name: `(C3) save-server packt nach Accept-Encoding: Brotli, gzip, roh — byte-gleich entpackt, Vary, eigener ETag, 304 (${pZeile(pack)})${pack.ok ? "" : " — Täter: save-server.js liefereStatisch (packArt)"}`,
             pass: pack.ok,
+        },
+        {
+            name: `(C4) der Draht trägt Code, keine Prosa: eine eigene Skript-Datei ohne Kommentare, Zeilen und Strings stehen, fremder Code byte-gleich (${qZeile(prosa)})${prosa.ok ? "" : " — Täter: save-server.js liefereStatisch (codeOhneProsa)"}`,
+            pass: prosa.ok,
         },
     ];
     if (SELBSTTEST)
@@ -327,6 +372,10 @@ async function kopfChecks() {
             {
                 name: `(C3) SELBSTTEST: der Sender ohne Kompression (die alte Art) wird ROT (${pZeile(packSelbst)})`,
                 pass: !packSelbst.ok && packSelbst.arten[0] === "roh",
+            },
+            {
+                name: `(C4) SELBSTTEST: der Sender mit der Prosa (die alte Art) wird ROT (${qZeile(prosaSelbst)})`,
+                pass: !prosaSelbst.ok && prosaSelbst.eigen[0] === prosaSelbst.eigen[1],
             }
         );
     return checks;
@@ -938,7 +987,7 @@ function korpusUrteil(z, selbst, index) {
 
     // (S) Der save-server schreibt ganz — im Selbsttest die alte Art in der Kopie, die rot werden MUSS: das direkte Schreiben
     // aufs Ziel. Fehlt der Anker der Verfälschung, greift sie nicht (ROT).
-    const quelle = ausDatei("save-server.js");
+    const quelle = serverQuelle();
     const KOPF = "function schreibeGanz(ziel, text, mitBak) {";
     let s, selbst;
     try {

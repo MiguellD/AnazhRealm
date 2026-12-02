@@ -931,8 +931,29 @@ function packe(body, art, schluessel) {
     p.catch(() => _gepackt.delete(k));
     return p;
 }
+// DER DRAHT TRÄGT CODE, KEINE PROSA (karte2.same.preis.bytes#3, Soll ≤ 5 MB bis zur Kontrolle): nach der Kompression zog der kalte
+// Boot 5,98 MB — gut die Hälfte davon waren die Kommentare der Gesetzbücher (die 110 Dateien Brotli-6 mit Kommentaren 5,92 MB,
+// ohne 3,11 MB; fachwerk-core.js 1,49 → 0,96 MB roh). Jede EIGENE Skript-Datei geht darum ohne Kommentare über den Draht, durch
+// den EINEN Kommentar-Stripper des Baums (`ohneKommentare`, scripts/lib/stamm.cjs, die Tafel gegen acorn in gate:betriebsgesetz):
+// jeder Zeilenumbruch bleibt — die Zeile eines Fehlers im Browser ist die Zeile der Datei; 119 eigene Dateien parsen danach wie
+// davor. Fremder Code (vendor/, …/lib/, node_modules/, *.min.js) geht unverändert: seine Lizenz-Köpfe reisen mit. Der ETag ist
+// der des ausgelieferten Inhalts; abgestreift wird je Inhalt EINMAL. Die Linse: gate:persistence (C4).
+const { ohneKommentare } = require("./scripts/lib/stamm.cjs");
+const FREMDER_CODE = /(^|\/)(vendor|lib|node_modules)\/|\.min\.js$/i;
+const _abgestreift = new Map();
+function codeOhneProsa(req, body, contentType) {
+    const weg = String((req && req.url) || "").split("?")[0];
+    if (!/javascript/.test(contentType || "") || !/\.m?js$/i.test(weg) || FREMDER_CODE.test(weg)) return body;
+    const k = crypto.createHash("sha1").update(body).digest("base64url");
+    if (!_abgestreift.has(k)) {
+        if (_abgestreift.size >= 512) _abgestreift.delete(_abgestreift.keys().next().value);
+        _abgestreift.set(k, Buffer.from(ohneKommentare(body.toString("utf8")), "utf8"));
+    }
+    return _abgestreift.get(k);
+}
 function liefereStatisch(req, res, inhalt, contentType, { keinCache = false } = {}) {
-    const body = Buffer.isBuffer(inhalt) ? inhalt : Buffer.from(inhalt == null ? "" : String(inhalt), "utf8");
+    const roh = Buffer.isBuffer(inhalt) ? inhalt : Buffer.from(inhalt == null ? "" : String(inhalt), "utf8");
+    const body = codeOhneProsa(req, roh, contentType);
     const kopf = statischerKopf(body, contentType);
     const art = packArt(req, body, contentType);
     const schluessel = kopf.ETag || crypto.createHash("sha1").update(body).digest("base64url");

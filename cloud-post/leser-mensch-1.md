@@ -191,15 +191,26 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Boden-Messung der Leinwand (2 s + 6 s auf zweiter Seite) und den GT-Bau, die Bahn steht ohne Meter — der Kandidat schreibt jetzt
   vor /lauf eine Zeile (Lebenszeichen); lokal gemessen 8 s + 18 s ohne Meter vor dem ersten Schritt.
 
+- bytes#3, der zweite Schnitt an der Wurzel (2.12.): der Draht trug nach der Kompression 5,98 MB — gut die Hälfte Kommentare der
+  Gesetzbücher (die 110 Dateien Brotli-6 mit Kommentaren 5,92 MB, ohne 3,11 MB). Der EINE Sender `liefereStatisch` (save-server.js)
+  schickt jede EIGENE Skript-Datei durch den EINEN Kommentar-Stripper des Baums (`ohneKommentare`, scripts/lib/stamm.cjs): jeder
+  Zeilenumbruch bleibt (die Zeile eines Fehlers ist die der Datei), Strings mit `//` und `/*` bleiben; fremder Code (vendor/, …/lib/,
+  node_modules/, *.min.js) geht byte-gleich mit seinem Lizenz-Kopf. 119 eigene Dateien parsen danach (acorn) wie davor, 0 brechen.
+  Gemessen am kalten Boot bis zur Kontrolle (derselbe Zähler `bisKDraht`, Chromium, CDP): 5,98 → 3,18 MB Draht (Soll ≤ 5 MB),
+  roh 12,95 MB, 126 Antworten, 0 Fehler. Linse gate:persistence (C4) „der Draht trägt Code, keine Prosa“ (eigen 3 339 → 1 608 B,
+  Zeilen 125 → 125, Strings stehen, fremd byte-gleich); Selbsttest: der Sender mit der Prosa fällt ROT. gate:welt-boot GRÜN, die
+  Werkbank bootet mit abgestreiftem Code (fachwerk-core.js 964 197 B, 17 998 Zeilen). Das Bild trägt der GPU-Ruf dieses Schubs
+  (`bild:dorf`, die Häuser sind fachwerk-core). Derselbe Schnitt trägt bytes#2 (Soll ≤ 20 MB roh, der Zähler ohne Cache): Boot 19,85 →
+  12,95 MB + Studio fluid 0,82 MB = 20,67 → 13,77 MB roh (Draht 3,37 MB).
+
 ## Übergabe (2.12. 09:4x, Ordnung des Koordinators 09:37)
 
 - Letzter Kopf: `leser-mensch-1` d65dcaf16a6660028407cc98ac23595746a756b4 (Kopf 4); WIP `leser-mensch-1-wip` (dieser Schub).
-- Offen: reise#1 — ob der Mutant „Nah-Wiese halb so dicht“ auf der GPU ROT fällt, urteilt erst der OMEN-Lauf (lokal zeichnet die Hülle keinen Halm) · bytes#3 ROT 5,98 > 5 MB ·
-  bytes#2 ROT 20,67 > 20 MB (fluid r183) · kollektiv#4 UNGEMESSEN (Zensus stadt-gross) · niedrigste offene Sprossen: reise#1,
+- Offen: reise#1 — ob der Mutant „Nah-Wiese halb so dicht“ auf der GPU ROT fällt, urteilt erst der OMEN-Lauf (lokal zeichnet die Hülle keinen Halm) · bytes#3 gemessen 3,18 ≤ 5 MB (Station-Lauf und Bild am GPU stehen aus) ·
+  bytes#2 gemessen 13,77 ≤ 20 MB roh (Station-Lauf steht aus) · kollektiv#4 UNGEMESSEN (Zensus stadt-gross) · niedrigste offene Sprossen: reise#1,
   bytes#2, zugang#2 (Station-Lauf am OMEN), kollektiv#4.
 - Nächster Schnitt: der OMEN-Lauf der Station reise#1 mit Gegenprobe (Kandidat neu, station.diff k2-same 666d6c6..4bd4b8a) — fällt
   die Gegenprobe dort blind, die Klassen der Deckung an den GPU-Paaren eichen (Halm-Kante statt Farbe allein; die OMEN-Paare bleiben
-  mit Kante 0,29–0,38 %). Danach bytes#3: Kerne
-  hinter die Kontrolle schieben (fachwerk-core.js 0,456 MB Brotli zuerst).
+  mit Kante 0,29–0,38 %).
 
 - Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND.
