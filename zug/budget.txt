@@ -2098,3 +2098,4 @@
 2026-12-02T15:09 karte=218 (gebucht am d2eef594, buche.sh) karte2=183
 2026-12-02T15:37 karte=218 (gebucht am d2eef594, buche.sh) karte2=185
 2026-12-02T16:26 karte=218 (gebucht am ce7847c5, buche.sh) karte2=185
+2026-12-02T16:54 karte=218 (gebucht am 341d2cd4, buche.sh) karte2=185
