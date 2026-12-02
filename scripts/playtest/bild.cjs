@@ -86,11 +86,11 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         r._weltUhrNimm(st.spielZeit + 45);
         r.tickDayNight(1e6 + 1);
         out.sprungNimmtTag = [+st.timeOfDay.toFixed(6), st.worldMeta ? st.worldMeta.tag - tag0 : 1];
-        // DER BODEN DES MESSERS (w28-nacht-licht, licht-stetig): unter ihm steht die Belichtung — ein Viertel seines Lichts belichtet
-        // wie er selbst; der Mond im Zenit trägt ihn ganz (`mond` 1), der halbe Mond halb, ohne Mond (am Tag) steht keiner
-        const EK = AnazhRealm.BELICHTUNG.nachtKnotenE;
-        const kb = (E, mond) => __weltLicht.belichtung([E, E, E], 6, -0.7, null, AnazhRealm.BELICHTUNG, mond);
-        out.nachtKnoten = [EK, kb(EK, 1), kb(EK / 4, 1), kb(EK / 2, 0.5), kb(EK / 8, 0.5), kb(EK / 4, 0), kb(EK / 8, 0)];
+        // DER BODEN DES MESSERS (w28-nacht-licht, stern-ring): unter ihm steht die Belichtung — ein Viertel und ein 64stel seines
+        // Lichts (das Licht der Sterne) belichten wie er selbst, das Vierfache folgt dem Licht; der Boden ist das Auge, nie der Mond
+        const EK = AnazhRealm.BELICHTUNG.nachtRefE;
+        const kb = (E) => __weltLicht.belichtung([E, E, E], 6, -0.7, null, AnazhRealm.BELICHTUNG);
+        out.nachtKnoten = [EK, kb(EK), kb(EK / 4), kb(EK / 64), kb(EK * 4)];
         // DIE BILANZ DER NACHT (w28-nacht-bilanz): der Himmel ohne Mond (`_atmoSternenLicht`, E = π · Leuchtdichte) gegen den Vollmond
         // im Zenit — tiefe Nacht (Sonne −40°), das Ende der bürgerlichen Dämmerung (−6°), der Tag (+5°)
         const Mo = AnazhRealm.MOONLIGHT;
@@ -218,8 +218,8 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         );
         const NK = wave6g3Results.nachtKnoten || [];
         check(
-            "der Boden des Messers steht mit dem Mond (Täter: `__weltLicht.belichtung`)",
-            NK[0] > 0 && NK[1] === NK[2] && NK[3] === NK[4] && NK[5] !== NK[6],
+            "der Boden des Messers ist das Auge, nie der Mond — die Nacht ohne Mond steht am Boden (Täter: `__weltLicht.belichtung`: bis stern-ring fiel er ohne Mond auf 0, die Neumond-Nacht stand grau)",
+            NK[0] > 0 && NK[1] === NK[2] && NK[2] === NK[3] && NK[4] < NK[1],
             NK.join(" ")
         );
         const NB = wave6g3Results.nachtBilanz || [];
