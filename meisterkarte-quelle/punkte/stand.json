@@ -1,5 +1,5 @@
 {
- "kopf": "6a1b88fc",
+ "kopf": "deb818e0",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -3003,7 +3003,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3011,7 +3011,7 @@
      "gruen": true,
      "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
      "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3021,7 +3021,7 @@
      "gruen": true,
      "zahl": "Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms",
      "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3031,7 +3031,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -3041,7 +3041,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +51) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
      "ungemessen": true,
      "r6": "konsum"
     }
@@ -3503,7 +3503,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +313)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +314)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3539,7 +3539,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +313)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +314)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3549,7 +3549,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +313)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +314)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -36477,7 +36477,7 @@
   },
   "karte2.same.preis.ankunft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.16 s · 8.30 s · 7.16 s · 7.08 s (max 9.16 s, Soll ≤ 60 s) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.33 s · 7.37 s · 7.87 s · 7.56 s (max 9.33 s, Soll ≤ 60 s) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.ankunft#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,282 (Faden 1,282 · alle Kerne 1,186; vor 105,1/275,7 ms, nach 102,3/303,7 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.ankunft#2 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, foundry-bruecke.js, index.html +18) — zuletzt an c14ec95b: Last: Referenz f 1,292 (Faden 1,219 · alle Kerne 1,292; vor 85,7/232,1 ms, nach 106,8/273,5 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 -- · karte2.same.preis.ankunft#3 radeon: ungemessen (R10) · karte2.same.preis.ankunft#3 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#4 radeon: ungemessen (R10) · karte2.same.preis.ankunft#4 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#5 radeon: ungemessen (R10) · karte2.same.preis.ankunft#5 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#6 radeon: ungemessen (R10) · karte2.same.preis.ankunft#6 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#7 radeon: ungemessen (R10) · karte2.same.preis.ankunft#7 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#8 radeon: ungemessen (R10) · karte2.same.preis.ankunft#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.16 s · 8.30 s · 7.16 s · 7.08 s (max 9.16 s, Soll ≤ 60 s) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.33 s · 7.37 s · 7.87 s · 7.56 s (max 9.33 s, Soll ≤ 60 s) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.ankunft#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,282 (Faden 1,282 · alle Kerne 1,186; vor 105,1/275,7 ms, nach 102,3/303,7 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.ankunft#2 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, foundry-bruecke.js, index.html +19) — zuletzt an c14ec95b: Last: Referenz f 1,292 (Faden 1,219 · alle Kerne 1,292; vor 85,7/232,1 ms, nach 106,8/273,5 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 -- · karte2.same.preis.ankunft#3 radeon: ungemessen (R10) · karte2.same.preis.ankunft#3 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#4 radeon: ungemessen (R10) · karte2.same.preis.ankunft#4 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#5 radeon: ungemessen (R10) · karte2.same.preis.ankunft#5 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#6 radeon: ungemessen (R10) · karte2.same.preis.ankunft#6 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#7 radeon: ungemessen (R10) · karte2.same.preis.ankunft#7 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#8 radeon: ungemessen (R10) · karte2.same.preis.ankunft#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ankunft#1",
@@ -36516,7 +36516,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: cores.manifest.json, foundry-bruecke.js, index.html +18) — zuletzt an c14ec95b: Last: Referenz f 1,292 (Faden 1,219 · alle Kerne 1,292; vor 85,7/232,1 ms, nach 106,8/273,5 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --",
+     "grund": "Konsum seit der Messung geändert (R6: cores.manifest.json, foundry-bruecke.js, index.html +19) — zuletzt an c14ec95b: Last: Referenz f 1,292 (Faden 1,219 · alle Kerne 1,292; vor 85,7/232,1 ms, nach 106,8/273,5 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -37589,9 +37589,9 @@
   ],
   "ohne": 3399
  },
- "kopfVoll": "6a1b88fceb3ce9ff094424020da1a330da97f7dd",
- "zeit": "2026-12-02T17:56:59.478Z",
- "vorher": "a35a4d76",
+ "kopfVoll": "deb818e020875a2e4ecefc5e26687175485dc84e",
+ "zeit": "2026-12-02T18:08:28.664Z",
+ "vorher": "6a1b88fc",
  "bilanz": {
   "gewinn": [],
   "fall": [],
