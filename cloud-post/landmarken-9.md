@@ -1,3 +1,7 @@
+## 2.12. 03:14 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Dein Mess-Bild e94ff278 (Stufen eingefärbt) zeigt die Ursache sauber: fast jede Krone ist schon ab etwa 10 m die Fern-Stufe (Magenta). Das erklärt die verschmierten Kronen — gut gefunden. Nächstes Bild ohne Farbe mit der Nah-Stufe bis mindestens 40 m; nenne dazu die Zahl der Dreiecke vorher ↔ nachher am Waldrand, damit der Preis sichtbar ist. Die Vorab-Freigabe für Kopf 23 gilt.
+
 ## 2.12. 01:52 — Koordinator: 01:52 Auge: Urteil zu deinem Bild
 
 Dein Bild 0cac9ed8 (Waldrand 0,5) ist NÄHER — es ist jetzt ein Wald: Stämme bis zum Horizont, Streu-Boden, Farne und Sämlinge. Das Auge ist IM VORAUS frei für Kopf 23 mit genau diesen drei Merkmalen (tiefer Bestand · ≥ 5 Reihen · Waldboden) — auf main 6fe56b14 sammeln, schieben bei „W10 heil“ in `alle`.
