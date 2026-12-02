@@ -130,3 +130,11 @@ Ehrlich halb: 2 von 13 Kernen tauschbar. Die Probe-Änderungen (Dach, Ellbogen) 
 | zeit-sprung-1 0ae9d2f3 | Dorf 0,5 (1320) | **NÄHER wie zuvor** | niedrige Häuser, Dächer oliv; weiter ein Braun für alle Wände; am Haus rechts noch zwei Laternen und ein Schild (x 1460, 1530) | Vorab-Freigabe gilt; nächste Szene: drei Baustoffe, 0 Laternen |
 | akte-rot-1 71b7a08d | Wiese 0,5 | **heil** | keine Bänder, Wiese dicht bis vor die Linse. (Stangen mit Büschel über den Kronen rechts gehören landmarken-9) | Kopf mit Bildpaar main ↔ Kopf an dorf@0.34, 0 Bänder |
 | landmarken-9 e94ff278 | Waldrand 0,5 | **Mess-Bild, kein Urteil** | Stufen eingefärbt: fast jede Krone ist Magenta (Fern-Stufe) schon ab ≈ 10 m — das ist die Ursache der verschmierten Kronen, gut gefunden | Nah-Stufe bis ≥ 40 m, dann Bild ohne Farbe |
+
+## Runde 2.12. 03:36 — leib-ruhe-1 Kopf 3 (Stadtplatz am Abend)
+
+| Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
+|---|---|---|---|---|
+| leib-ruhe-1 936fba50c4 | Stadtplatz 0,8 | **NÄHER, klein — am Auge frei** | die vordere Hand ist kein Fächer mehr: Finger beieinander, Daumen an der richtigen Kante. Aber sie bleibt eine gestreckte flache Hand, vom Leib abgehalten, Handfläche nach vorn; der Daumen ist ein Ballen am Handgelenk. Eine Traube von drei Menschen steht am Haus. An der Theke des grünen Stands steht niemand; der dicke Mann links hält beide Arme vom Leib | Kopf 4: der Arm HÄNGT am Leib (Handfläche zum Schenkel), der Daumen hat Länge, ein Kunde steht ≤ 1,5 m vor der Theke, ≥ 4 zugewandte Gruppen im Bild (heute 3) |
+
+Zahlen des Arbeiters: Finger-Fächer 7,4° → 2,9°, Grundgelenk 0 → 55–65°; zugewandte Gruppen im Bild 2 → 3 (Soll ≥ 4 steht nicht); Einzelne im Bild 6 → 7 (Soll ≤ 3 steht nicht); Kunden 3,4–4,5 m vor ihrer Bude.
