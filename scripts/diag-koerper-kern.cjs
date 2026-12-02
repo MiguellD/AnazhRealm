@@ -588,7 +588,10 @@ const stammTexte = () => {
 // bei 6,7 m/s), M3 der Mahlgang im Band 150–250 kg/h bei 6,7 m/s (Kansas 1877), M4 das Mehl des Orts: 24 h Flaute leeren den
 // Boden um das Mahl seiner Leute (Δ < 0, nichts gemahlen), 24 h Wind füllen ihn (Δ > 0), M5 der Wirt: kein Rad dreht im Leerlauf
 // ohne Trieb (die Rad-Rolle des Leibs liest keine Uhr — bis energie#2 drehte jedes ruhende Rad t · 0,7, die Mühle im Sturm wie in
-// der Flaute). Leser: der Wirt (`_muehlenSetzen`, `_muehleTrieb`, `_muehleWinkel`, `_mehlImOrt`) und die Station energie S2.
+// der Flaute), M6 EINE Rad-Lage: das Rad der Wassermühle steht im Gesetz (`MUEHLE_GESETZ.wasser.radLageM`), die Form setzt Rad und
+// Gerinne dorthin, und kein Leser des Wirts misst den Strom an einem eigenen Maß (bis zur Grok-Kritik 2.12. suchte `_muehlenSetzen`
+// das Ufer 6 m vor der Mühle, `_muehleTrieb` las den Strom am Rad bei 4,3 m — eine Mühle am Ufer bei 6 m las am Rad Land und stand).
+// Leser: der Wirt (`_muehlenSetzen`, `_muehleTrieb`, `_muehleWinkel`, `_mehlImOrt`) und die Station energie S2.
 function muehleUrteil(KC, FC, mutante = null, texte = stammTexte()) {
     const rot = [];
     if (!FC || typeof FC.muehleTrieb !== "function" || !KC || typeof KC.mehlbodenMahlen !== "function")
@@ -611,7 +614,22 @@ function muehleUrteil(KC, FC, mutante = null, texte = stammTexte()) {
     const [tf, tw] = [tag(2), tag(G.mahl.idealMS)];
     if (!(tf.d < 0 && tf.her === 0 && tw.d > 0)) rot.push(`M4 das Mehl des Orts folgt dem Wind nicht: 24 h Flaute Δ ${tf.d.toFixed(1)} kg (gemahlen ${tf.her.toFixed(1)}), 24 h Wind Δ ${tw.d.toFixed(1)} kg (Soll < 0 ohne Mahlen ↔ > 0)`); // prettier-ignore
     rot.push(...muehleLeerlauf(mutante === "leerlauf" ? [["stamm/koerper-leib.js", "                    applyJoint(c, b, r, moving ? walkPhase * 1.6 : t * 0.7);"]] : texte));
+    rot.push(...muehleRadLage(FC, mutante === "zweiMasse" ? [["stamm/siedlung-ort.js", "                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };"]] : texte)); // prettier-ignore
     return { rot, flaute: flaute.map((t) => t.omega), kubik, lambda, upm, kgH: ideal.mehlKgH, tf, tw };
+}
+// der Leser der Rad-Lage (M6): das Gesetz trägt sie, das Rad und das Gerinne der Form stehen dort, und keine Zeile des Stamms
+// misst den Strom an einer Zahl statt am Gesetz (`_hydroRiverAt(… + <Zahl> * …)`, `muehle === "wasser" ? <Zahl>`)
+function muehleRadLage(FC, texte) {
+    const radM = FC.MUEHLE_GESETZ.wasser.radLageM;
+    if (!Number.isFinite(radM)) return ["M6 das Mühlen-Gesetz trägt keine Rad-Lage (fachwerk MUEHLE_GESETZ.wasser.radLageM)"];
+    const aus = [];
+    const teile = FC.muehleSubstanz("wasser").parts.filter((t) => t.shape === "spokeWheel" || /Gerinne/.test(t.notiz || "") || (t.shape === "box" && t.position.y < 0)); // prettier-ignore
+    const neben = teile.filter((t) => Math.abs(t.position.x - radM) > 1e-9);
+    if (!teile.length || neben.length) aus.push(`M6 die Form der Wassermühle setzt Rad und Gerinne nicht an die Rad-Lage ${radM} m: ${neben.map((t) => `${t.shape} x ${t.position.x}`).join(" · ") || "kein Rad"}`); // prettier-ignore
+    for (const [f, txt] of texte)
+        for (const z of txt.split("\n"))
+            if (/_hydroRiverAt\([^)]*\b\d+(?:\.\d+)?\s*\*/.test(z) || /muehle === "wasser" \? \d/.test(z)) aus.push(`M6 die Rad-Lage an einem zweiten Maß: ${f} „${z.trim()}“ (Soll: fachwerk MUEHLE_GESETZ.wasser.radLageM ${radM} m)`); // prettier-ignore
+    return aus;
 }
 // der Leser der Rad-Rolle: ein `applyJoint(…)`, das ruhend die Uhr `t` dreht (`moving ? walkPhase · 1,6 : t · 0,7`), ist der
 // Leerlauf ohne Trieb
@@ -1730,7 +1748,7 @@ if (SELBSTTEST) {
     const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     // die Mühle: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const muGut = !muehleUrteil(core, globalThis.__fachwerkCore).rot.length;
-    const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
+    const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"], ["zweiMasse", "M6 die Rad-Lage an einem zweiten Maß"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
     const ankGut = ankunftUrteil(core, 0.4), ankWende = ankunftUrteil(core, 0.4, "zurWende");
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
@@ -1742,7 +1760,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle dreiundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, vier Täter der Mühle).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle vierundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, fünf Täter der Mühle).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);

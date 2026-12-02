@@ -17499,13 +17499,15 @@
     //   WASSER P = η·ρ·g·Q·h am Wehr des Mühlgrabens; unterschlächtig η 0,2–0,35 (oberschlächtig 0,6–0,8). Das Gerinne nimmt bis zu
     //         seinem Mittelwasser (Q/Q̄ ≥ 1: das Wehr wirft den Rest ab), darunter sinken Durchfluss und Kranz mit dem Abfluss; unter
     //         `qMin` steht das Rad (Niedrigwasser). Band der Drehzahl unterschlächtiger Räder 4–8 U/min: hier 5,7.
+    //         `radLageM` ist die EINE Lage des Rads vor dem Mühlhaus (lokal +x, die Mitte von Rad und Gerinne): an ihr setzt die Form
+    //         Rad, Welle und Gerinne, an ihr sucht der Wirt das Ufer (`_muehlenSetzen`) und liest den Strom des Triebs (`_muehleTrieb`).
     //   MAHL  die Arbeit des Mahlgangs je kg Mehl: ein Kreuz von 7,8 kW (6,7 m/s) mahlt 157 kg/h — Band 150–250 kg/h (Kansas 1877:
     //         6–10 Bushel je Stunde, im starken Wind bis 30). Das Mehl selbst ist eine Ware des Bestands (koerper `MEHL_GESETZ`,
     //         der Mehlboden `mehlbodenHalter`): hier steht nur die Maschine.
     // prettier-ignore
     var MUEHLE_GESETZ = Object.freeze({
         wind: Object.freeze({ rotorM: 9.5, nabeM: 10.5, turmNabeM: 22.5, lambda: 2.5, cp: 0.15, anlaufMS: 4, nennMS: 9, luftRho: 1.225 }),
-        wasser: Object.freeze({ radM: 2.5, randMS: 1.5, eta: 0.3, gefaelleM: 1.5, qM3S: 0.5, qMin: 0.3, wasserRho: 1000 }),
+        wasser: Object.freeze({ radM: 2.5, radLageM: 4.3, randMS: 1.5, eta: 0.3, gefaelleM: 1.5, qM3S: 0.5, qMin: 0.3, wasserRho: 1000 }),
         mahl: Object.freeze({ kwhJeKg: 0.05, mahlStunden: 8, idealMS: 6.7, hoechstens: 3 }),
     });
     // DIE BAUPLÄNE DER MÜHLE (B8, der Stammbaum): je Bauplan des Wirts (bau-vorlagen, eingebaut) seine Form dieses Gesetzes — der
@@ -17656,12 +17658,12 @@
             return {
                 muehle: "wasser",
                 parts: [
-                    t("spokeWheel", "holz", [4.3, 1.0, 0], [D, 1.2, D], [0, 0, Z], { spokes: 8, schaufeln: 16 }), // das Rad
-                    t("cylinder", "holz", [3.3, 1.0, 0], [0.45, 2.2, 0.45], [0, 0, Z], { segments: 10 }), // die Welle
+                    t("spokeWheel", "holz", [A.radLageM, 1.0, 0], [D, 1.2, D], [0, 0, Z], { spokes: 8, schaufeln: 16 }), // das Rad
+                    t("cylinder", "holz", [A.radLageM - 1, 1.0, 0], [0.45, 2.2, 0.45], [0, 0, Z], { segments: 10 }), // die Welle
                     t("box", "stein", [0, 2.2, 0], [6, 4.4, 5.2]), // das Mühlhaus
                     t("gableTriangle", "holz", [0, 5.6, 0], [5.8, 2.4, 6.8], [0, Z, 0]), // sein Dach
-                    t("box", "stein", [4.3, -0.4, 1.0], [2.2, 1.2, 0.4]), // die Wangen des Gerinnes
-                    t("box", "stein", [4.3, -0.4, -1.0], [2.2, 1.2, 0.4]),
+                    t("box", "stein", [A.radLageM, -0.4, 1.0], [2.2, 1.2, 0.4]), // die Wangen des Gerinnes
+                    t("box", "stein", [A.radLageM, -0.4, -1.0], [2.2, 1.2, 0.4]),
                 ],
                 connections: [{ partA: 0, partB: 2, type: "pinning" }],
                 fuss: { ex: 4.0, ez: 3.4, ox: 1.4, oz: 0 },

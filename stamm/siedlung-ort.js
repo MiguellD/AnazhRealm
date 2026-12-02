@@ -693,7 +693,7 @@ class AnazhRealm_siedlung_ort {
     // über den Grund: sie braucht die Spanne der Flügel frei); trägt der Ort keinen solchen Platz — die dichte Stadt —, der
     // Galerieholländer: der Turm braucht nur seinen Sockel, das Kreuz kreist über den Dächern. Das Kreuz zeigt in den Wind von heute,
     // so nah, wie der Ort es zulässt (acht Richtungen, die nächste zuerst). Die Wassermühle
-    // steht am Ufer, das Rad im Strom (`_hydroRiverAt` 6 m vor ihr). Der Same je Mühle hält sie: was steht, bleibt. Die Suche
+    // steht am Ufer, das Rad im Strom (`_hydroRiverAt` an der Rad-Lage, fachwerk `MUEHLE_GESETZ.wasser.radLageM`). Der Same je Mühle hält sie: was steht, bleibt. Die Suche
     // geht in Raten des Gangs (je Ring der Plätze, je Gestalt ein Schritt: an der Stadt 65 ms in einem Zug).
     *_muehlenSetzen(plan, origin, so) {
         const [FC, KC, bps] = [globalThis.__fachwerkCore, globalThis.__koerperCore, this.state.blueprints];
@@ -758,12 +758,14 @@ class AnazhRealm_siedlung_ort {
         plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
-        // der Lauf im Ring: der Platz, dessen Ufer (6 m) im Strom liegt — sein Rad zeigt zum Wasser
+        // der Lauf im Ring: der Platz, dessen Rad (fachwerk `MUEHLE_GESETZ.wasser.radLageM`, dieselbe Lage, an der der Trieb den
+        // Strom liest) im Strom steht — sein Rad zeigt zum Wasser
+        const radM = globalThis.__fachwerkCore.MUEHLE_GESETZ.wasser.radLageM;
         let ufer = null;
         for (const p of plaetze) {
             for (let k = 0; k < 8 && !ufer; k++) {
                 const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
-                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
+                if (this._hydroRiverAt(p.x + radM * ux, p.z + radM * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
             }
             if (ufer) break;
         }
@@ -810,7 +812,7 @@ class AnazhRealm_siedlung_ort {
         const bp = this.state.blueprints && this.state.blueprints[entry.type];
         const p = entry.position;
         const ry = entry.rotationY || 0;
-        const radX = bp && bp.muehle === "wasser" ? 4.3 : 0;
+        const radX = bp && bp.muehle === "wasser" ? globalThis.__fachwerkCore.MUEHLE_GESETZ.wasser.radLageM : 0;
         const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
         const imStrom = !!this._hydroRiverAt(wx, wz);
         const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
