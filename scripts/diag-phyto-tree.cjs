@@ -265,6 +265,10 @@ const uferStamm = (mutiere) => {
     const quelle = (mutiere || ((s) => s))(g("_scatterSpeciesForCell") + ",\n" + g("_scatterSpeciesForLayer"));
     return new Function("AnazhRealm", `return ({ ${quelle} });`)(AR);
 };
+const SAAT_BENANNT = (() => {
+    for (let s = 1; s < 1e6; s++) if (Math.floor(mainCore.forestFleck(0, 0, s).w * mainCore.FOREST_ARTEN.k) === 0) return s;
+    throw new Error("diag-phyto-tree: keine Saat trägt am Ursprung die benannte Art");
+})();
 function uferWaermeBefunde(nische, artVon) {
     const P = mainCore.FOREST_PACK;
     const out = [];
@@ -289,6 +293,9 @@ function uferWaermeBefunde(nische, artVon) {
     for (const [ort, warm] of [[heimat, false], [warmOrt, true]]) {
         const L = { waterLevel: 0, baseHeight: 0, ort };
         const wirt = artVon();
+        // die Art des Orts (`forestArtDesOrts`): die Linse fragt den TYP der Nische — eine Saat der Welt, deren Fleck am Ursprung
+        // die benannte Art trägt (Glied 0 des Vorrats); die Arten des Vorrats misst „Die Arten des Orts“
+        wirt._forestSeedInt = () => SAAT_BENANNT;
         wirt._gelaende = () => L;
         wirt._terrainMacroSurfaceY = () => 2;
         for (const m of [0.1, 0.3, 0.5, P.ufer - 0.01, P.ufer + 0.05, 0.9])
@@ -396,6 +403,15 @@ function feldWurfBau(r, liste) {
     const bau = liste.filter((t) => !r._istNatur({ type: t }));
     return bau.length ? [`FELD_WURF: das Feld wirft ${bau.join(", ")} — ein Bau ohne Menschen`] : [];
 }
+
+// DIE MUTANTE DES KERNS (der EINE Quelltext-Leser der Selbsttests): phyto-core mit EINER ersetzten Stelle in einem eigenen Faden
+function phytoMutante(wo, von, nach) {
+    const text = ausDatei("phyto-core.js");
+    if (!text.includes(von)) throw new Error(`diag-phyto-tree ${wo}: die Mutanten-Stelle fehlt — ${von}`);
+    const sb = fadenScope(["phyto-core.js"]);
+    vm.runInContext(text.replace(von, nach), sb, { filename: "phyto-core.mutant.js" });
+    return sb.__phytoCore;
+}
 function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const { r, A, ctx } = stammLib.grundWirt(ROOT, taeter);
     const K = vm.runInContext("globalThis.__gelaendeCore", ctx);
@@ -449,7 +465,8 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
 
 // DER LEBENSLAUF DES BESTANDS (Bahn mischwald, karte2.leben.pflanzen.lebenslauf#1; phyto-core FOREST_ERTRAG): der Plan
 // (`planForestCell`) und das EINE Urteil (`forestStehende`) — dieselben Rufe wie Haupt-Faden (`_forestCellDarts`), Wald-Faden
-// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand 0,15: ohne Lichtung, voller Schluss):
+// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand `bestand.schluss[1]`: ohne Lichtung, der Schluss geschlossen — Reineke gilt
+//   dem voll bestockten Bestand; bis Kopf 22 die Zahl 0,15, die unter dem Mantel des Rands halb offen stand):
 //   die Tafel: je Art die Höhe der Größe 1 = foundry PRESETS hoeheM, r streng steigend, Größe groesse[0] bei u = 0, nie über groesse[1];
 //   die Höhe: jeder Baum des Dachs trägt die Größe seiner Tafel in der Phase seines Flecks (byte-genau);
 //   die Selbst-Ausdünnung: log N gegen log Dq über die Phasen der Flecken (10 Klassen, N je ha Fleck-Fläche, das Dach — der
@@ -485,7 +502,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     }
     ok("Ertragstafel: je Art die Höhe der Größe 1 aus foundry PRESETS, r steigt, die Größe in groesse", tafel.length === 0, tafel[0] || `${Object.keys(FE.kurven).length} Tafeln`);
     const bestand = (fc, stehende) => {
-        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => 0.15, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => PK.FOREST_PACK.bestand.schluss[1], schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
             surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3, ortFrei: () => true }; // prettier-ignore
         const K = new Map();
         const geboren = (cx, cz) => K.get(cx + "," + cz) || K.set(cx + "," + cz, PK.planForestCell(cx, cz, SAMEN, ctx)).get(cx + "," + cz);
@@ -493,6 +510,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
         const fl = new Float64Array(NB);
         const n = new Float64Array(NB);
         const d2 = new Float64Array(NB);
+        const c = new Float64Array(NB);
         const klasse = (x, z) => Math.min(NB - 1, Math.floor(PK.forestFleckPhase(x, z, SAMEN) * NB));
         for (let x = 1; x < NZ * FOREST.cell; x += 2) for (let z = 1; z < NZ * FOREST.cell; z += 2) fl[klasse(x, z)] += 4;
         let tot = 0;
@@ -506,18 +524,22 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
                     if (d.sp === "baum_totholz" || d.alter < 1) continue;
                     const soll = PK.forestErtragKurve(d.sp) ? PK.forestErtragGroesse(d.sp, PK.forestFleckPhase(d.x, d.z, SAMEN)) : d.s;
                     if (d.s !== soll && !falsch) falsch = `${d.sp} (${d.x.toFixed(1)}, ${d.z.toFixed(1)}): s ${d.s} ≠ Tafel ${soll}`;
+                    // Reineke gilt je Art (die Dichte-Decke trägt ihre Krone): der Fleck trägt EINE Art aus dem Vorrat der Region
+                    // (`forestArtDesOrts`), ihr Platz ist ihre Kronen-Fläche — der Stamm zählt mit der Fläche seiner Krone
+                    const w = PK.forestKrone(FOREST, d.sp, 4.0) ** 2;
                     const k = klasse(d.x, d.z);
-                    n[k]++;
-                    d2[k] += d.s * d.s;
+                    n[k] += w;
+                    c[k]++;
+                    d2[k] += w * d.s * d.s;
                 }
         const P = [];
-        for (let k = 0; k < NB; k++) if (n[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
+        for (let k = 0; k < NB; k++) if (c[k] > 10) P.push([Math.log10(Math.sqrt(d2[k] / n[k])), Math.log10(n[k] / (fl[k] / 1e4))]);
         const mx = P.reduce((s, p) => s + p[0], 0) / P.length;
         const my = P.reduce((s, p) => s + p[1], 0) / P.length;
         let sxy = 0;
         let sxx = 0;
         for (const p of P) (sxy += (p[0] - mx) * (p[1] - my)), (sxx += (p[0] - mx) ** 2);
-        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: n.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
+        return { steigung: sxy / sxx, tot: alle ? tot / alle : 0, falsch, haDach: c.reduce((s, v) => s + v, 0) / ((NZ * FOREST.cell) ** 2 / 1e4) };
     };
     const urteil = (fc, stehende) => {
         const B = bestand(fc, stehende);
@@ -535,6 +557,72 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     const ohneTod = (gx, gz, geboren) => geboren(gx, gz).filter((d) => !d.gelichtet);
     const M = urteil(0.6, ohneTod).out.join(" | ");
     ok("Bestand Selbsttest: ohne den Tod (jeder Geborene steht) fällt die Steigung an forestStehende", /^forestStehende: Reineke-Steigung -?\d/.test(M), M || "die Mutante blieb grün");
+
+    // DER RIESE STEHT IM KERN (Kopf 23, der Waldrand Kiefer; phyto-core `forestKern`): derselbe Plan (`planForestCell`) auf einem
+    // dichten, trockenen Bestand (Nadel, die Nische des Mammuts) einmal im Mantel (Stand knapp unter `bestand.kern`) und einmal im
+    // Kern (Stand 0,8) — im Mantel steht kein Mammut (der Täter beim Ort), im Kern steht er (sonst wäre die Linse vakuös).
+    // Selbsttest: die Nische ohne den Kern (bis Kopf 23) stellt den Riesen in den Mantel und fällt beim Namen.
+    const riesen = (P, stand) => {
+        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => 0.9, stand: () => stand, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+            surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3, ortFrei: () => true }; // prettier-ignore
+        const out = [];
+        for (let a = 0; a < 40; a++) for (let b = 0; b < 40; b++) for (const d of P.planForestCell(a, b, SAMEN, ctx)) if (d.sp === "baum_mammut") out.push(d);
+        return out;
+    };
+    const kernRiesen = (P) => {
+        const st = P.FOREST_PACK.bestand.kern - 0.05;
+        const mantel = riesen(P, st);
+        const kern = riesen(P, 0.8);
+        const t = mantel[0];
+        return {
+            kern: kern.length,
+            out: [
+                ...(t ? [`planForestCell: ${mantel.length} Mammute im Mantel (Stand ${st.toFixed(2)}), der erste bei (${t.x.toFixed(1)}, ${t.z.toFixed(1)}) Größe ${t.s.toFixed(2)} — der Riese steht über dem Dach des Rands`] : []),
+                ...(kern.length ? [] : ["planForestCell: kein Mammut im Kern (Stand 0,8) — die Linse wäre vakuös"]),
+            ],
+        };
+    };
+    const KR = kernRiesen(PK);
+    ok("Bestand: der Riese steht im Kern, nie im Mantel (forestKern)", KR.out.length === 0, KR.out[0] || `Mantel 0 · Kern ${KR.kern} Mammute auf ${(40 * 40 * FOREST.cell * FOREST.cell) / 1e4} ha`);
+    const KRM = kernRiesen(phytoMutante("Riese im Kern", "if (m.promote && forestKern(st, x, z, ctx.stand)) {", "if (m.promote) {")).out.join(" | ");
+    ok("Bestand Selbsttest: die Nische ohne den Kern stellt den Riesen in den Mantel und fällt an planForestCell", /^planForestCell: \d+ Mammute im Mantel/.test(KRM), KRM || "die Mutante blieb grün");
+
+    // DER WALD STEHT IN DER TIEFE (Kopf 23, Koordinator 23:55 „Merfeld ist TIEF, nicht eng"; phyto-core `forestStand`): das Feld
+    // des Bestands auf 4 × 4 km (Raster 10 m, Saat des Fadens) — der Anteil der Waldfläche (Stand ≥ `lichtung[1]`, die volle
+    // Geburt), der ≥ 100 m hinter dem nächsten Rand liegt (Abstands-Transformation), ist ≥ 0,15 (GEWÄHLT; das Feld trägt an der Saat der Welt 0,33,
+    // die eine Oktave λ 170 m bis Kopf 22 trug 0,000, max 90 m: Haine, kein Bestand). Selbsttest: ohne die Landschaft
+    // (`feld.gain` 0, das Feld bis Kopf 22) fällt die Tiefe an forestStand.
+    const SN = fadenScope(["vendor/simplex-noise.js"]).SimplexNoise;
+    const tiefe = (P) => {
+        const n = new SN("anazh-realm-seed:forest");
+        const G = 10, N = 400, B = P.FOREST_PACK.bestand;
+        const d = new Float32Array(N * N);
+        let wald = 0, tief = 0, mx = 0;
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) d[i * N + j] = P.forestStand(n, (j - N / 2) * G, (i - N / 2) * G) >= B.lichtung[1] ? 1e9 : 0;
+        const q = G * Math.SQRT2;
+        const lauf = (i, j, di) => {
+            const k = i * N + j;
+            if (!d[k]) return;
+            let v = d[k];
+            const ii = i - di;
+            if (j - di >= 0 && j - di < N) v = Math.min(v, d[k - di] + G);
+            if (ii >= 0 && ii < N) {
+                v = Math.min(v, d[ii * N + j] + G);
+                if (j > 0) v = Math.min(v, d[ii * N + j - 1] + q);
+                if (j < N - 1) v = Math.min(v, d[ii * N + j + 1] + q);
+            }
+            d[k] = v;
+        };
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) lauf(i, j, 1);
+        for (let i = N - 1; i >= 0; i--) for (let j = N - 1; j >= 0; j--) lauf(i, j, -1);
+        for (let k = 0; k < N * N; k++) if (d[k]) (wald++, (mx = Math.max(mx, d[k] > 1e8 ? 0 : d[k])), d[k] >= 100 && d[k] < 1e8 && tief++);
+        const a = wald ? tief / wald : 0;
+        return { a, mx, wald: wald / N / N, out: a >= 0.15 ? [] : [`forestStand: ${a.toFixed(3)} der Waldfläche ≥ 100 m hinter dem Rand (< 0,15, max ${mx.toFixed(0)} m) — der Wald ist Hain, kein Bestand`] };
+    };
+    const TF = tiefe(PK);
+    ok("Bestand: der Wald steht in der Tiefe, ≥ 100 m hinter dem Rand (forestStand)", TF.out.length === 0, TF.out[0] || `${TF.a.toFixed(3)} der Waldfläche ≥ 100 m hinter dem Rand · max ${TF.mx.toFixed(0)} m · Wald-Anteil ${TF.wald.toFixed(2)}`);
+    const TFM = tiefe(phytoMutante("Wald in der Tiefe", "feld: { freq: 0.0015, gain: 3,", "feld: { freq: 0.0015, gain: 0,")).out.join(" | ");
+    ok("Bestand Selbsttest: ohne die Landschaft (das Feld bis Kopf 22) fällt die Tiefe an forestStand", /^forestStand: 0\.0\d\d der Waldfläche/.test(TFM), TFM || "die Mutante blieb grün");
 }
 
 // ── DIE HÖHENSTUFEN (biome-hoehenstufen) ── die Art folgt der Stufe des Orts (phyto-core `forestStufe`, Band DAV
@@ -573,13 +661,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     };
     const H = stufenBefunde(mainCore);
     ok("Höhenstufen: die Art folgt der Stufe (Rang steigt, kollin Laub, subalpin Kiefer, Ökoton statt Kante)", H.out.length === 0, H.out[0] || `Rang ${H.rang[0].r.toFixed(2)} → ${H.rang[60].r.toFixed(2)} · größter Schritt ${H.sprung.toFixed(3)}`);
-    const mutant = (von, nach) => {
-        const text = ausDatei("phyto-core.js");
-        if (!text.includes(von)) throw new Error("diag-phyto-tree Höhenstufen: die Mutanten-Stelle fehlt — " + von);
-        const sb = fadenScope(["phyto-core.js"]);
-        vm.runInContext(text.replace(von, nach), sb, { filename: "phyto-core.mutant.js" });
-        return stufenBefunde(sb.__phytoCore).out.join(" | ");
-    };
+    const mutant = (von, nach) => stufenBefunde(phytoMutante("Höhenstufen", von, nach)).out.join(" | ");
     const ohne = mutant("const SF = forestStufe(ctx.stufe(x, z, surfaceY));", "const SF = { laub: 1, tanne: 1, kiefer: 1 };");
     ok("Höhenstufen Selbsttest: ohne Stufe fällt „steigt“ an forestStufe", /der Rang steigt nicht/.test(ohne), ohne || "die Mutante blieb grün");
     const kante = mutant("kollin: 0.25, montan: 0.83, oekoton: 0.125,", "kollin: 0.25, montan: 0.83, oekoton: 0.001,");
@@ -600,7 +682,7 @@ const G = self.__gelaendeCore;
 const FP = self.__phytoCore.FOREST_PACK;
 const crown = {};
 for (const [id, r] of Object.entries(FP.crown)) crown[self.__phytoCore.FOREST_SPECIES.labToHost[id] || "baum_" + id] = r;
-const F = { cell: FP.cell, pack: FP.pack, dartsPerCell: 36, slopeLo: 0.35, slopeHi: 1.25, dryScale: 40, standFreq: 0.006, crown };
+const F = { cell: FP.cell, pack: FP.pack, dartsPerCell: 36, slopeLo: 0.35, slopeHi: 1.25, dryScale: 40, crown };
 const L = G.lageAus({ seed: "anazh-realm-seed", baseHeight: 0, waterLevel: -3, ort: null, erbgut: { terme: G.erbgutNormal(undefined), wildnis: 1 }, regionSize: 2048 }, SimplexNoise);
 const state = Object.assign(L, { fern: { forest: F, geboren: 16384 }, orte: [], erdbau: null });
 const fernK = () => state.fern;
@@ -610,7 +692,7 @@ function forestFbm(px, pz) {
     const n = waldRausch.n;
     return (n.noise2D(px, pz) + 1) * 0.5 * 0.65 + (n.noise2D(px * 2.7 + 11.3, pz * 2.7 - 5.9) + 1) * 0.5 * 0.35;
 }
-const waldStand = (x, z) => (forestFbm(0, 0), waldRausch.n.noise2D(x * F.standFreq, z * F.standFreq));
+const waldStand = (x, z) => (forestFbm(0, 0), self.__phytoCore.forestStand(waldRausch.n, x, z));
 const waldSchnee = (x, z, y) => G.schnee(state, y, x, z, 0);
 const waldStufe = (x, z, y) => G.waldStufe(state, y, x, z);
 const waldOrt = (x, z) => self.__phytoCore.forestOrtAbstand(state.orte, x, z);
@@ -696,6 +778,89 @@ self.postMessage = (m) => (self.__post = m);
     ok("Kasse im Faden: Wald und Kamm-Krone halten je Zelle ein Zahlen-Feld, die Krone aus der Kasse byte-gleich", K.out.length === 0, K.out[0] || `wald ${K.wB.toFixed(0)} B je Zelle (${K.nW}) · kamm ${K.kB.toFixed(0)} B je Zelle (${K.nK})`); // prettier-ignore
     const M = kassenBefunde(true).out.join(" | ");
     ok("Kasse im Faden Selbsttest: die Kasse, die die Quelle hält, fällt an wald und kamm", /wald: die Kasse hält/.test(M) && /kamm: die Kasse hält/.test(M), M || "die Mutante blieb grün"); // prettier-ignore
+}
+
+// DIE ARTEN DES ORTS (landmarken-9, Karte 2 leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“): der Wald pflanzt aus dem
+// Merkmalsraum (`artAusSaat`), nie aus einer Tafel. Die Nische wählt den Typ, der Vorrat der Region (`forestArtDesOrts`, k je Typ)
+// die Art, der Mischbestand mischt je Stamm. Bühne wie die Station: der Gang 200 Zellen über ±20 km (Soll ≥ 10³ Arten), die
+// Scheibe 600 m um den Ursprung (Soll ≥ 50), 12 Hektar je 100 m (Median im Band der gemäßigten α-Vielfalt 5–30, Gentry 1988); jede
+// gezogene Art trägt ihr Gesetz: Krone > 0 (`forestKrone`), eine Ertragstafel, die Art der Kamm-Krone (`forestKammArtVon`). Die
+// Absenz: kein Leser des Stamms fragt die Tafel des Buchs (`PHYTO_PRESETS[`) oder die Kronen-Zeile (`FOREST.crown[`) neben dem
+// EINEN Leser (PHYTO_ART, forestKrone). Selbsttest: der Fleck ohne Vorrat (Glied 0, die Tafel) fällt an forestArtDesOrts.
+{
+    const FOREST = stammLib.ladeKlasse(ROOT).AnazhRealm.FOREST;
+    const SAMEN = 1129275025;
+    const C = FOREST.cell;
+    const fbm = (x, z) => 0.5 + 0.25 * Math.sin(x * 1.7 + Math.cos(z * 1.3)) * Math.cos(z * 0.9 + 0.3 * Math.sin(x * 2.1));
+    const ctx = { F: FOREST, baseH: 0, extras: [], fbm, stand: () => 0.15, schnee: () => 0, stufe: () => 0.4, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: (x, z) => fbm(x * 0.03, z * 0.03), ortFrei: () => true }; // prettier-ignore
+    const artenBefunde = (PK) => {
+        const welt = new Set();
+        let h = 12345;
+        const q = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
+        for (let i = 0; i < 200; i++) {
+            const [cx, cz] = [q(), q()].map((v) => Math.floor(((v * 2 - 1) * 20000) / C));
+            for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) welt.add(d.sp);
+        }
+        const bild = new Set();
+        for (let cx = -600 / C; cx < 600 / C; cx++)
+            for (let cz = -600 / C; cz < 600 / C; cz++)
+                for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (Math.hypot(d.x, d.z) <= 600 && !d.gelichtet) bild.add(d.sp);
+        const ha = [];
+        for (let t = 0; t < 12; t++) {
+            const s = new Set();
+            for (let cx = Math.floor((t * 3137) / C); cx < Math.floor((t * 3137 + 100) / C); cx++)
+                for (let cz = Math.floor((-t * 2311) / C); cz < Math.floor((-t * 2311 + 100) / C); cz++)
+                    for (const d of PK.planForestCell(cx, cz, SAMEN, ctx)) if (!d.gelichtet && d.sp !== "baum_totholz") s.add(d.sp);
+            ha.push(s.size);
+        }
+        const haMed = ha.slice().sort((a, b) => a - b)[6];
+        const out = [];
+        if (!(welt.size >= 1000)) out.push(`forestArtDesOrts: ${welt.size} Arten der Welt im Gang (Soll ≥ 10³)`);
+        if (!(bild.size >= 50)) out.push(`forestArtDesOrts: ${bild.size} Arten in der Scheibe 600 m (Soll ≥ 50)`);
+        if (!(haMed >= 5 && haMed <= 30)) out.push(`forestArtDesOrts: ${haMed} Arten je Hektar im Median (Band 5–30)`);
+        for (const sp of new Set([...welt, ...bild])) {
+            if (!(PK.forestKrone(FOREST, sp, 0) > 0) && sp !== "baum_totholz") out.push(`forestKrone: ${sp} trägt keine Krone`);
+            else if (PK.saatVon(sp) >= 0 && !(PK.forestErtragKurve(sp) && PK.forestKammArtVon({}, sp))) out.push(`${sp}: ohne Ertragstafel oder Kamm-Art`);
+            if (out.length > 4) break;
+        }
+        return { out, welt: welt.size, saat: [...welt].filter((s) => PK.saatVon(s) >= 0).length, bild: bild.size, ha };
+    };
+    const A = artenBefunde(mainCore);
+    ok("Die Arten des Orts: der Wald pflanzt aus dem Merkmalsraum (Gang ≥ 10³, Scheibe ≥ 50, je Hektar 5–30), jede Art mit Krone, Tafel und Kamm", A.out.length === 0, A.out[0] || `Gang ${A.welt} Arten (${A.saat} aus der Saat) · Scheibe 600 m ${A.bild} · je Hektar ${A.ha.join("/")}`); // prettier-ignore
+    const M = artenBefunde(phytoMutante("Arten des Orts", "const j = Math.min(FA.k - 1, Math.floor(q * FA.k));", "const j = 0;")).out.join(" | ");
+    ok("Die Arten des Orts Selbsttest: der Fleck ohne Vorrat (die Tafel) fällt an forestArtDesOrts", /^forestArtDesOrts: \d Arten der Welt/.test(M), M || "die Mutante blieb grün");
+    const tafel = [/PHYTO_PRESETS\[/, /FOREST\.crown\[/].filter((re) => !stammLib.fehlt(null, re));
+    ok("Die Arten des Orts: kein Leser des Stamms fragt PHYTO_PRESETS[…] oder FOREST.crown[…] (der EINE Leser: PHYTO_ART, forestKrone)", tafel.length === 0, tafel.length ? stammLib.fehlt.wo : "0 Leser");
+    // DIE KAMM-KRONE TRÄGT DEN ANSATZ DES WUCHSES (Kopf 22, der Waldrand Kiefer): der ferne Wald zeichnet die Krone jeder Konifere
+    // ab dem Ansatz, an dem ihr Skelett im Bestand das tiefste Blatt trägt (growSkeleton, L1, Same 1) — im Mittel der 16 Arten binnen
+    // 0,1 der Höhe, jede binnen 0,2 (der Fuß des Wuchses streut je Same um 1 − kroneBestand: gemessen 0,00–0,15, Mittel 0,055). Bis
+    // Kopf 22 las die Kamm-Art der Konifere `crownBase` (0,17–0,39 der Höhe), der Wuchs trug sie über `kroneBestand` (0,4–0,6):
+    // der ferne Kiefernwald stand mit Nadeln bis zum Boden. Die Täter beim Namen: die Art, ihr Kamm-Ansatz, das tiefste Blatt.
+    const kammAnsatz = (PK) => {
+        const out = [];
+        let [n, sum] = [0, 0];
+        for (let s = 0; n < 16 && s < 20000; s++) {
+            const pre = PK.artAusSaat(s).pre;
+            const d = pre.kind === "tree" && PK.artPhaenotyp(pre.s, pre);
+            const kamm = d && d.conifer && !d.saeule && d.hoeheM > 0 ? PK.forestKammArtVon({}, "baum_saat:" + s) : null;
+            if (!kamm) continue;
+            n++;
+            const nd = PK.growSkeleton(PK.treeParams(pre.s, 1, 1, pre, 0.2), PK.mulberry32(1));
+            let [H, lo] = [0, Infinity];
+            for (const q of nd.segs) H = Math.max(H, q.p0[1], q.p1[1]);
+            for (const l of nd.leaves) lo = Math.min(lo, l.pos[1]);
+            const k = kamm.ansatz;
+            sum += Math.abs(k - lo / H);
+            if (!(Math.abs(k - lo / H) <= 0.2)) out.push(`saat:${s} Kamm-Ansatz ${k.toFixed(2)} · tiefstes Blatt ${(lo / H).toFixed(2)}`);
+        }
+        if (!(sum / n <= 0.1)) out.unshift(`im Mittel ${(sum / n).toFixed(3)} der Höhe zwischen Kamm-Ansatz und tiefstem Blatt (Soll ≤ 0,1)`);
+        return { out, n, mittel: sum / n };
+    };
+    const KA = kammAnsatz(mainCore);
+    ok("Die Kamm-Krone trägt den Ansatz des Wuchses (Konifere: 1 − kroneBestand; Mittel ≤ 0,1, jede ≤ 0,2 der Höhe)", KA.out.length === 0 && KA.n === 16, KA.out.slice(0, 3).join(" | ") || `${KA.n} Nadel-Arten der Saat, im Mittel ${KA.mittel.toFixed(3)} der Höhe`);
+    const KM = kammAnsatz(phytoMutante("Kamm-Ansatz", "ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,", "ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0,")).out;
+    ok("Die Kamm-Krone Selbsttest: der alte Leser (crownBase der Konifere) fällt ROT beim Namen", KM.length > 0, KM.slice(0, 2).join(" | ") || "die Mutante blieb grün");
 }
 
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");

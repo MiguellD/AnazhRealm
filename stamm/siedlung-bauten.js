@@ -407,16 +407,18 @@ class AnazhRealm_siedlung_bauten {
         }
         const cfg = AnazhRealm.LOD_DISTANCES;
         const k = visH > 0 ? this._lodPerceptionDistance(1, visH) : 1;
-        if (!(k > 0)) return -1;
-        const dn = dist * k;
-        for (const g of this._baumGrenzen.grenzen) {
+        const kK = visH > 0 ? this._lodPerceptionDistance(1, visH, true) : 1; // die Karten-Metrik (landmarken-9 Kopf 24)
+        if (!(k > 0) || !(kK > 0)) return -1;
+        this._baumGrenzen.grenzen.forEach((g, i) => {
             const h = g.h > 0 ? g.h : this._baumGrenzen.h;
-            spiel = Math.min(spiel, Math.abs(dn - g.ab * (1 - h)) / k, Math.abs(dn - g.ab * (1 + h)) / k);
-        }
+            const kg = i === 1 ? kK : k;
+            const dg = dist * kg;
+            spiel = Math.min(spiel, Math.abs(dg - g.ab * (1 - h)) / kg, Math.abs(dg - g.ab * (1 + h)) / kg);
+        });
         const [M, D0, D1] = [cfg.hysteresis, cfg.thresh01, cfg.thresh12];
-        const dnA = distAuge * k;
-        for (const t of [D0 + M, D1 - cfg.fade - M, D1 + M, D1 - cfg.fade])
-            spiel = Math.min(spiel, Math.abs(dnA - t) / k);
+        spiel = Math.min(spiel, Math.abs(distAuge * k - (D0 + M)) / k);
+        for (const t of [D1 - cfg.fade - M, D1 + M, D1 - cfg.fade])
+            spiel = Math.min(spiel, Math.abs(distAuge * kK - t) / kK);
         const sS = Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1;
         const kL = visH > 0 ? this._lodPerceptionDistance(1, Math.min(visH / sS, cfg.leafVisCap) * sS) : 1;
         if (kL > 0) spiel = Math.min(spiel, Math.abs(distAuge * kL - (D0 - cfg.fade0 - M)) / kL);
@@ -499,7 +501,7 @@ class AnazhRealm_siedlung_bauten {
             !grenzen &&
             st.foundryCrossfade === true &&
             entry.instFoundry === true &&
-            this._lodPerceptionDistance(distAuge, visH) >
+            this._lodPerceptionDistance(distAuge, visH, true) >
                 AnazhRealm.LOD_DISTANCES.thresh12 - AnazhRealm.LOD_DISTANCES.fade &&
             this._foundryPresetIsTree(this._foundryPresetForEntry(entry))
         )
@@ -507,7 +509,20 @@ class AnazhRealm_siedlung_bauten {
         const wahl = newLOD; // die Wahl am Abstand, vor der Verdeckung
         // Occlusion-Demotion: ein ferner 3D-Baum (LOD0/1) hinter dichter Kronen-Masse fällt auf LOD2.
         // `entry._occluded` trägt die Hysterese — transient, NICHT im Snapshot.
-        if (occlOn && newLOD < 2 && dist > AnazhRealm.OCCLUSION.occDist) {
+        // DIE VERDECKUNG ZIEHT DIE KARTE NUR, WO SIE SCHARF IST (landmarken-9 Kopf 24, die verschmierten Kronen): der Marsch misst die
+        // Kronen-Masse in der Ebene, nicht ihre Höhe — im tiefen Bestand (Kopf 23) galt jeder Baum jenseits occDist als verdeckt, die
+        // hohen Kronen über den vorderen standen sichtbar als Karte mit 2- bis 3-facher Vergrößerung (Falschfarbe 48bbc676, Radeon
+        // 890M: fast jede Krone magenta). Ein Baum fällt nur auf die Karte, wo ihr Texel-Gesetz sie trägt: die Karten-Metrik am
+        // Eintritt (`_lodPerceptionDistance(…, true)` > d1 − fade, phyto-core `karteBezug`) — näher bleibt er seine 3D-Stufe.
+        if (
+            occlOn &&
+            newLOD < 2 &&
+            dist > AnazhRealm.OCCLUSION.occDist &&
+            (!treeLike ||
+                !(visH > 0) ||
+                this._lodPerceptionDistance(dist, visH, true) >
+                    AnazhRealm.LOD_DISTANCES.thresh12 - AnazhRealm.LOD_DISTANCES.fade)
+        ) {
             const occ = this._occlusionOccludes(
                 pm.x,
                 pm.z,
@@ -724,12 +739,13 @@ class AnazhRealm_siedlung_bauten {
             FADE = cfg.fade,
             FADE0 = cfg.fade0;
         const dn = visH > 0 ? this._lodPerceptionDistance(dist, visH) : dist;
+        const dK = visH > 0 ? this._lodPerceptionDistance(dist, visH, true) : dist; // das L1↔Karte-Band (landmarken-9 Kopf 24)
         cur = Math.max(0, Math.min(2, cur | 0));
         if (cur === 0) {
             // DAS PAAR TRÄGT NUR EIN BAND (w22-pop-heil): steht die L0 an einem Auge, an dem die Karte blendet (jenseits D1 − FADE —
             // die Wahl hält sie dort, solange ihre L1 lädt), deckt das Paar L0 + L1 die Maske nicht: die L0 ist ausgeblendet, die
             // Karte fehlt, jenseits D1 − FADE/2 auch die halbe L1 — ein Loch. Ohne Partner HÄLT die L0 voll (K36).
-            if (dn > D1 - FADE) return null;
+            if (dK > D1 - FADE) return null;
             const capL = cfg.leafVisCap;
             const sS = Number.isFinite(s) && s > 0 ? s : 1;
             const dnL = visH > 0 ? this._lodPerceptionDistance(dist, Math.min(visH / sS, capL) * sS) : dist;
@@ -737,10 +753,10 @@ class AnazhRealm_siedlung_bauten {
         }
         if (cur === 1) {
             if (dn < D0 + M) return 0;
-            if (dn > D1 - FADE - M) return 2;
+            if (dK > D1 - FADE - M) return 2;
             return null;
         }
-        return dn < D1 + M ? 1 : null;
+        return dK < D1 + M ? 1 : null;
     }
 
     // Die EINE Band-Pflege: hält die Band-Mitgliedschaft eines Foundry-Baums synchron zur Partner-Wahl
@@ -3299,14 +3315,16 @@ class AnazhRealm_siedlung_bauten {
     // wer eine Stufe trägt, hält sie bis (1 − h)·ab, wer davor steht, kommt ab (1 + h)·ab hinein; ohne Zustand (Spawn) die Grenze
     // selbst. `G` = die Grenzen des Gesetzes (`_wechselGesetz`: der Fehler der Stufe am Schirm, höchstens ihr Haushalt), je Grenze
     // ihre Hysterese `h` (sonst die der Art, G.h); `s` = die Größe des Eintrags (die Grenzen stehen bei Größe 1).
+    // `d` eine Zahl — oder je Grenze die ihre (die Karten-Arten: [Skelett, Karte], landmarken-9 Kopf 24 — die Grenze der Karte misst
+    // mit der Bezugshöhe der Karte, `_lodPerceptionDistance(…, true)`).
     static _stufeNachGrenzen(d, cur, G, s) {
         let st = G.erste;
-        for (const g of G.grenzen) {
+        G.grenzen.forEach((g, i) => {
             const ab = g.ab * s;
             const h = g.h > 0 ? g.h : G.h;
             const schwelle = !Number.isFinite(cur) ? ab : cur >= g.stufe ? ab * (1 - h) : ab * (1 + h);
-            if (d > schwelle) st = g.stufe;
-        }
+            if ((Array.isArray(d) ? d[i] : d) > schwelle) st = g.stufe;
+        });
         return st;
     }
     // DIE GEMERKTE WAHL (Lehre 25: der Takt kostet, was ihn betrifft) — die EINE Wahl (`_stufeNachGrenzen`) mit dem Gedächtnis

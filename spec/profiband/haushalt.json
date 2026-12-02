@@ -62,6 +62,7 @@
                     90
                 ],
                 "randMin": 0.12,
+                "randAbstandMax": 3.7,
                 "blickFrei": 15,
                 "blickWinkel": 55,
                 "fern": [
@@ -70,7 +71,7 @@
                 ],
                 "horizontMax": 3,
                 "grasMin": 0.5,
-                "quelle": "K55 (14.10.): das Wiesen-Gesetz der Mess-Wiese — gemessen von `wieseMessen` (scripts/lib/welt-orte.cjs), in der Welt beim Umstellen (werkbank, mit Gras) und am Gesetz in gate:profiband H1. Ring 25 m: Ausgleichs-Ebene ≤ 5°, kein Wasser, Kronen-Deckung der stehenden Bäume ≤ 0,12 (der Wald des Gesetzes deckt gesättigt 0,16–0,19), Waldrand im Kranz 30–90 m ≥ 0,12, keine Krone binnen 15 m im Sektor ±55° des Blicks, Horizont längs des Blicks 40–1200 m ≤ 3° über dem Auge, Wiesen-Gewicht der Boden-Karte ≥ 0,5."
+                "quelle": "K55 (14.10.): das Wiesen-Gesetz der Mess-Wiese — gemessen von `wieseMessen` (scripts/lib/welt-orte.cjs), in der Welt beim Umstellen (werkbank, mit Gras) und am Gesetz in gate:profiband H1. Ring 25 m: Ausgleichs-Ebene ≤ 5°, kein Wasser, Kronen-Deckung der stehenden Bäume ≤ 0,12 (der Wald des Gesetzes deckt gesättigt 0,16–0,19), Waldrand im Kranz 30–90 m ≥ 0,12, der Mantel des Rands (Kopf 22): die drei vordersten Stämme je 5°-Sektor im Kranz stehen im Median ≤ 3,7 m vom nächsten Stamm (der Bestand mit Schluss erst 0,15–0,6 hinter der Lichtung 4,0; der Mantel 3,44; das Feld des Bestands, Kopf 23, 3,38; das Auge der Referenz Merfeld ≤ 3 m), keine Krone binnen 15 m im Sektor ±55° des Blicks, Horizont längs des Blicks 40–1200 m ≤ 3° über dem Auge, Wiesen-Gewicht der Boden-Karte ≥ 0,5."
             },
             "dorfZug": false,
             "ortTakt": []
@@ -526,12 +527,31 @@
             "serie": {
                 "offen": "die Ratschen-Serie je Gerät × Sicht steht aus — der Ort zeigt das gehobene Auge; seine Kosten je Höhe (2 000 · 700 · 70 · 7 · 0 m gegen den Leib) misst gate:kamera-laub K7, auf echter GPU ungemessen (Lehre 17)"
             }
+        },
+        {
+            "id": "waldrand",
+            "titel": "Der Waldrand vor der Mess-Wiese (leben.pflanzen.arten#3, der Bestandestyp Waldrand Kiefer; Koordinator 1.12. 23:55): der Spieler steht 15 m vor dem Rand des Bestands (Stand 0,15, die volle Geburt; das Feld des Bestands phyto-core `forestStand` steigt hier 0,024 je m nach OSO, Stand am Spieler −0,17), der Blick senkrecht in den Bestand — das Bild des Referenzfotos Merfeld (Stamm an Stamm, Schirm über Schaft, der Bestand in der Tiefe). Am Gesetz (Wirt `wirtAmGesetz`, Kopf 23) steht der Bestand 35 m hinter dem Rand im Kern (Stand 1, 196 m tief) und trägt 625 m in Blickrichtung (die Phase 128,1 / 45,7, 260 m OSO der Wiese).",
+            "spieler": [
+                -53.7,
+                -1137.19
+            ],
+            "blick": [
+                -42.57,
+                -1141.69
+            ],
+            "imBild": { "f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas)": 0.25 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts lief in der Cloud ohne GPU; das Bild des Orts fährt die GPU-Probe (bild:waldrand)"
+            }
         }
     ],
     "inhaltBand": {
         "zweck": "DAS BAND DER FARBE je Klasse eines imBild (w28-linse-wahr, D der Augen-Karte: Gras in Magenta, Türkis und Violett stand GRÜN, P50 0136ab62): am Tag (Uhr 0,25–0,75) liegt das Mittel ihrer Pixel im Band — `farbton` h = atan2(b*, a*) in Grad (CIELAB D65, ab Buntheit 5), `luma` Rec. 709 0–255. Leser: werkbank bild --ort (scripts/lib/ausgabe-aufnahme.cjs `inhaltUrteil`); eine Klasse ohne Band ist ROT.",
         "nahWiese": { "farbton": [70, 160], "luma": [30, 200] },
         "siedlung-frucht": { "farbton": [70, 130], "luma": [40, 230] },
+        "f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas)": { "luma": [5, 250] },
         "bodenSatz": { "luma": [25, 235] },
         "bauSatz": { "luma": [15, 240] },
         "bewohner": { "luma": [10, 245] },

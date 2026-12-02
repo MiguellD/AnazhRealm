@@ -740,11 +740,16 @@ class AnazhRealm_studio_bruecke {
     // übersetzt (`gestalt.<id>` · `art.<art>` · `studio.<kern>`) — jedes Buch des Manifests trägt dort jede Zeile (gate:sprache F
     // zählt sie aus dem Kanal get-book). Ein Rezept, das die Tafel nicht kennt (ein neues Rezept im alten Buch, ein neues
     // Gesetzbuch ohne Zeile im Wirt, gate:nervensystem E), nennt sich mit dem Wort seines Buchs (`lab`, `STAMMBAUM`) — Daten
-    // wie ein Name des Spielers; ohne Wort bricht die Zeile laut (`_t`). → `[schlüssel, werte]` für `_t`/`etikett`
+    // wie ein Name des Spielers. OHNE WORT BRICHT DER EINTRAG INS BUCH, nicht erst das Lesen (landmarken-9, Post 1.12. 16:45): bis
+    // hier gab die Tür den Schlüssel weiter und der Wurf fiel beim ersten Leser des Etiketts — seit der Stand die Geburt jeder
+    // gewachsenen Art merkt (`_bauplanMarke` liest jedes Feld), in der Geburt einer fremden Art (gate:place-policy „gestalt.testahorn“).
+    // Das echte Buch trägt jede Zeile (192 von 192 benannt, 212 Etiketten lesbar). → `[schlüssel, werte]` für `_t`/`etikett`
     static _buchWort(schluessel, wort) {
-        return schluessel in AnazhRealm.TEXTE.de || typeof wort !== "string" || !wort
-            ? [schluessel]
-            : ["buch.wort", { wort }];
+        if (schluessel in AnazhRealm.TEXTE.de) return [schluessel];
+        if (typeof wort === "string" && wort) return ["buch.wort", { wort }];
+        throw new Error(
+            `SPRACHE: „${schluessel}“ kommt ohne Namen ins Buch — weder die Tafel noch das Wort seines Buchs (lab)`
+        );
     }
     _foundryAutoRegisterSpecies(book) {
         const bps = this.state && this.state.blueprints;
@@ -939,7 +944,9 @@ class AnazhRealm_studio_bruecke {
     // Das Rezept eines Presets (aus dem Studio-Buch) — die EINE Rezept-Quelle fuer den Blueprint.
     _foundryRecipeFor(preset) {
         const f = this._foundry;
-        return f && f.recipes ? f.recipes[preset] || null : null;
+        if (!(f && f.recipes)) return null;
+        // das Buch ist eine Funktion: die Art aus der Saat trägt der Leser durch die Tür ein (`_artDerSaat`)
+        return f.recipes[preset] || f.recipes[this._artDerSaat(preset)] || null;
     }
     // DER EINE ABRUF DES STUDIO-FADENS (w28-foundry-frueh): synchron. KEIN ABRUF DES FADENS STEHT HINTER DER SEITE AN — jede
     // ASYNCHRONE Antwort an einen Faden (fetch, import() von http) hält Chrome, bis sein Code-Cache-Faden im Browser-Prozess
@@ -2431,8 +2438,40 @@ class AnazhRealm_studio_bruecke {
                 }
             }
             if (Object.prototype.hasOwnProperty.call(f.recipes, bare)) return bare;
+            const saat = this._artDerSaat(bare);
+            if (saat) return saat;
         }
         return null;
+    }
+    // DIE TÜR DER ART AUS DER SAAT (landmarken-9, leben.pflanzen.arten#3): der Wald des Gesetzes pflanzt `baum_saat:<n>` (phyto-core
+    // `forestArtDesOrts`) — keine Zeile eines Buchs trägt sie. Das Buch des Wirts ist eine FUNKTION: die erste Frage nach der Art
+    // trägt ihre Zeile ein, gezogen aus dem EINEN Merkmalsraum (`artAusSaat(n).pre` — dieselbe Zeile, die foundry-core `__artVon`
+    // im Faden baut), und gebiert ihren Bauplan (`_autoArtGeburt`: die Geburt des Buchs, sie reist nicht im Stand). Jeder Leser des
+    // Buchs (`f.recipes[preset]`) liest sie danach wie jede Art. Die Zahl der Zeilen folgt den Arten, die der Wirt sah, nie der Welt.
+    // Leser: `_foundryPresetFor` (der Platzier-Pfad), `spawnArchitecture` (der Bauplan des Wurfs) und `_foundryRecipeFor` (Werkstatt,
+    // Linsen; auch „saat:<n>“ der Wuchsformen Kletterer · Sukkulente · Moos, Kopf 16). → `saat:<n>` oder null
+    _artDerSaat(name) {
+        const pc = globalThis.__phytoCore;
+        const n = pc.saatVon(name); // der EINE Leser der Saat (phyto-core)
+        const f = this._foundry;
+        if (n < 0 || !f || !f.recipes) return null;
+        const id = "saat:" + n;
+        let rec = f.recipes[id];
+        if (!rec) {
+            rec = pc.artAusSaat(n).pre;
+            f.recipes[id] = rec;
+            f.recipeCount++;
+        }
+        const pol = AnazhRealm.KIND_POLICY[rec.kind];
+        const bps = this.state && this.state.blueprints;
+        if (bps && pol && pol.prefix && !bps[pol.prefix + id]) {
+            const clone = this._autoArtGeburt(id, rec, pol);
+            if (clone) {
+                bps[pol.prefix + id] = clone;
+                this._bauplanGeboren(clone);
+            }
+        }
+        return id;
     }
 
     // Foundry-Preset EINES Eintrags — die EINE Auflösung für den Platzier-Pfad. Gewachsene Bäume (Typ
@@ -3616,10 +3655,10 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     baum_erle: "erle",
     baum_buche: "buche",
     baum_karst: "karst",
-    // OFFEN (landmarken-9, leben.pflanzen.arten#1; die Gründe stehen in gate:altlasten GATTUNG_OFFEN): die Säulen-Zypresse der
-    // armen Böden trägt die Gestalt der Tanne, die Palme der warmen Orte die der Weide.
-    baum_zypresse: "tanne",
-    baum_palme: "weide",
+    // Die Säulen-Zypresse der armen Böden und die Palme der warmen Orte (arten#2; bis hier Tanne und Weide): die Gesetze ihrer
+    // Wuchsform (foundry-core `emitSaeule`, `emitPalme`), dieselben, die jede Säule und Palme aus der Saat zieht.
+    baum_zypresse: "zypresse",
+    baum_palme: "palme",
     // Fels: ALLE 6 Vorlagen-Stein-Rezepte (emitRock), nach Charakter verteilt — vorher
     // fielen sediment/zacken/geroell durch (nur findling/basalt genutzt = Rueckzug).
     // findling = runder Findling:

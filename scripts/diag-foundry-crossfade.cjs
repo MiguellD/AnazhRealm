@@ -219,7 +219,7 @@ function fensterLinse(core, cfgs, verschiebe) {
 // (die Typen fallen, `let` wird `const`), die Lage legt das echte `_wahlLage` in die Felder des `Lage`-Gefüges (je vec4f vier
 // Zahlen in Float32). `wgsl` ist der Quelltext (im Selbsttest verfälscht).
 function wgslFenster(wgsl, L, mass) {
-    const aus = A._wahlLage(L, new Float32Array(76));
+    const aus = A._wahlLage(L, new Float32Array(A.WAHL_LAGE_FLOATS));
     const lage = {};
     let o = 0;
     for (const [, name, n] of wgsl.match(/struct Lage \{([^}]*)\}/)[1].matchAll(/(\w+): (?:array<vec4f, (\d+)>|vec4f)/g)) {
@@ -232,13 +232,38 @@ function wgslFenster(wgsl, L, mass) {
     const kopf = "const { max, min, abs } = Math, vec2f = (x, y) => ({ x, y }), length = (v) => Math.hypot(v.x, v.y);";
     return new Function("lage", "h0", "h0l", "karte", `${kopf}\n${js.join("\n")}\nreturn fenster;`)(lage, mass.h0, mass.h0l, mass.karte); // prettier-ignore
 }
+// ===== (4a) DAS MASS DER LAGE — der Uniform-Puffer der Wahl trägt das Gefüge `Lage` des WGSL ganz =====
+// Der Täter (landmarken-9 Kopf 24, GPU-Probe 2dc82048): das Gefüge wuchs um `bezug` (76 → 80 Floats), der Puffer stand fest auf
+// 304 Byte — die Bindung zu klein, die Wahl lief nicht, auf WebGPU kein Baum. Das Gesetz: das Maß ist EINE Zahl aus dem Gefüge
+// (`WAHL_LAGE_FLOATS`), der Puffer und `_wahlLage` lesen sie. Hier am Leben: das Maß gegen das Gefüge, `_wahlLage` bis zum letzten
+// Feld; der Puffer ohne feste Zahl ist die Absenz „LAGE-MASS“ (ABSENZEN, über stammLib.fehlt — die Zeile des Täters nennt sie).
+function lageMassLinse(wgsl = A.PASS_WAHL_WGSL) {
+    let floats = 0;
+    for (const [, a] of wgsl.match(/struct Lage \{([^}]*)\}/)[1].matchAll(/\w+: (?:array<vec4f, (\d+)>|vec4f)/g)) floats += 4 * (+a || 1);
+    const out = { floats, mass: A.WAHL_LAGE_FLOATS, schreibt: 0 };
+    // `_wahlLage` füllt das Maß bis zum letzten Feld (der Bezug) — die Lage ohne NaN am Ende
+    const ebene = { normal: { x: 0, y: 0, z: 0 }, constant: 0 };
+    const K = A._blendeKanten(CORE.lodCrossfadeMask, 12, 26, 8, 4);
+    const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf: 1, ref: 12, refK: 9 }; // prettier-ignore
+    try {
+        const F = A._wahlLage(L, new Float32Array(floats).fill(NaN));
+        out.schreibt = F[floats - 4];
+    } catch (e) {
+        out.fehler = e.message;
+    }
+    out.gut = floats === out.mass && out.schreibt === 9 && !out.fehler;
+    return out;
+}
 function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
     const gesetz = core.lodCrossfadeMask;
     const K = A._blendeKanten(gesetz, cfg.d0, cfg.d1, cfg.fade, cfg.fade0);
+    // die Karten-Metrik (landmarken-9 Kopf 24): Skelett und Karte messen mit der Bezugshöhe der Karte — hier das Gesetz am
+    // 1080-Zeilen-Schirm (75°), ≈ 6,4 ≠ ref, damit die Linse den Leser trennt
     const perf = 1.21,
-        ref = 12;
+        ref = 12,
+        refK = core.karteBezug(cfg.d1 - cfg.fade, 256, cfg.karteTexelPx, 540 / Math.tan((75 * Math.PI) / 360));
     const ebene = { normal: { x: 0, y: 0, z: 0 }, constant: 0 };
-    const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf, ref }; // prettier-ignore
+    const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf, ref, refK }; // prettier-ignore
     const mass = { h0: [0], h0l: [0], karte: [{ x: 0, y: 1.2, z: 4, w: 0 }] };
     const fenster = wgslFenster(wgsl, L, mass);
     // die Wahrheit an der Instanz-Distanz (`zeigt`, das Laub)
@@ -252,7 +277,7 @@ function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
             for (let d = 0; d <= 60; d += 0.1) {
                 const hL = Math.min(art.h / art.s, 24) * art.s;
                 [mass.h0[0], mass.h0l[0], mass.karte[0].w] = [art.h, hL, art.h];
-                const dS = d * perf * Math.min(ref / art.h, 1),
+                const dS = d * perf * Math.min(refK / art.h, 1),
                     dL = d * perf * Math.min(ref / hL, 1);
                 // die Instanz am Ursprung + d in z (das Fenster liest nur ihre vierte Spalte), die Art der Stufe (die Karte 4)
                 const zeichnet = fenster(stufe === "karte" ? 4 : stufe, 0, [null, null, null, { x: 0, z: d }]);
@@ -277,6 +302,12 @@ function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
 
 // ===== (5) DIE ABSENZEN DER BLENDE — [Name, Glied (null = der ganze Stamm), Anti-Muster, Täter für den Selbsttest] =====
 const ABSENZEN = [
+    [
+        "LAGE-MASS: der Uniform-Puffer der Lage der GPU-Wahl steht nie auf einer festen Zahl (das Maß ist das Gefüge, WAHL_LAGE_FLOATS)",
+        "_wahlRechnen",
+        /"pass-wahl-lage",\s*size: (?!AnazhRealm\.WAHL_LAGE_FLOATS \* 4,)/,
+        'const _alt = { label: "pass-wahl-lage", size: 304 }',
+    ],
     ["SCHATTEN: die Foundry-Maske misst nie von cameraPosition (im Schattenpass die Licht-Kamera)", "_lodCrossfadeMaskNode", /cameraPosition/, "T.cameraPosition"],
     [
         "SCHATTEN: kein Foundry-Stoff schneidet über opacityNode aus (der r184-Schattenpass liest ihn nie; nur die Blende multipliziert)",
@@ -320,8 +351,22 @@ async function runPartB() {
         await __weltDa(() => f && f.ready);
         // ── der Proben-Baum (gewachsener Bauplan, ferner Fix-Spot) ──
         const grownKey = r._growTreeBlueprintForSpawn("baum_eiche", "w54-band-sweep");
-        const px = 12345,
-            pz = 6789;
+        // DER PROBEN-ORT FOLGT DEM GESETZ DES BESTANDS (landmarken-9 Kopf 23): die Linse misst EINEN Baum, der Wald um ihn ist
+        // Last — der Ort ist die erste Stelle östlich von 12345/6789, deren Quadrat ±120 m ganz unter der Lichtung liegt (Stand
+        // < lichtung[0], FOREST_PACK.bestand). Bis hier fest 12345/6789: die Phase des Bestands (Kopf 23) legte ihn in den Kern (Stand
+        // 1,00, Wald-Anteil 1,00 statt 0,58), der Plan seines Walds rechnete 240 s bei 100 % CPU und riss die Frist.
+        const lichtung0 = globalThis.__phytoCore.FOREST_PACK.bestand.lichtung[0];
+        const offen = (x, z) => {
+            for (let a = -120; a <= 120; a += 40)
+                for (let b = -120; b <= 120; b += 40) if (!(r._placementStandAt(x + a, z + b, "forest") < lichtung0)) return false;
+            return true;
+        };
+        let px = 12345;
+        const pz = 6789;
+        for (let i = 0; i < 400 && !offen(px, pz); i++) px += 50;
+        if (!offen(px, pz)) return { err: "kein offener Proben-Ort östlich von 12345/6789 (20 km)" };
+        window.__probeOrt = { px, pz };
+        res.probeOrt = [px, pz];
         const py = r._voxelSurfaceY(px, pz) || 1;
         const entry = r.spawnArchitecture(grownKey, { x: px, y: py, z: pz }, { silent: true, seed: 1 });
         if (!entry) return { err: "spawnArchitecture gab null" };
@@ -364,7 +409,10 @@ async function runPartB() {
         const streuOrte = Array.from({ length: 12 }, (_, i) => srz * SC.regionM + 64 + 2 * i);
         const streuGeburt = (z, ohneHalt) => {
             pm.position.set(px, py, z);
-            st.camera.position.set(px, py + 3, z - 24);
+            // 40 m: seit Kopf 23 deckt die Karte das ganze Band (f1 > 0) — ein Sprung von 24 m lässt die Karte ohne Partner
+            // noch im Band (voll), ohne Halt stünde kein Geist; erst der tiefere Sprung trägt sie unter das Band (D1 − FADE),
+            // wo sie ohne Halt ins Loch fällt — dort misst die Linse, und der Selbsttest feuert
+            st.camera.position.set(px, py + 3, z - 40);
             st.camera.updateMatrixWorld(true);
             r._lodAuge = function () {
                 const p = this.state.playerMesh.position;
@@ -549,6 +597,14 @@ async function runPartB() {
         res.vorPlatziert = entry.instanced === true;
         r._rebuildArchitectureMesh(entry); // Platzierung der Probe (Assets warm → sofort instanced)
         res.placed = entry.instanced === true;
+        // DER NEUBAU ERSETZT (landmarken-9 Kopf 20, die Klasse der SLOT-BILANZ): ein zweiter Neubau des stehenden Baums hält
+        // keinen Slot doppelt — die Gruppen tragen ihn genau so oft, wie seine Marken (Primär + Band) zählen
+        r._rebuildArchitectureMesh(entry);
+        {
+            const nb = balance();
+            const eigen = (entry.instSlots || []).length + (entry.instSlotsBand || []).length;
+            res.neubau = { refs: nb.entryRefs, eigen, live: nb.live - before.live, gruppen: nb.entryKeys.slice(0, 4) };
+        }
         const savedArchs = st.architectures;
         try {
             st.architectures = [entry]; // SICHERN+WIEDERHERSTELLEN (Gate-Hook-Lehre)
@@ -578,6 +634,7 @@ async function runPartB() {
             // MUSS Löcher zeigen, sonst ist die Probe blind.
             const core = window.__phytoCore;
             const lodRefLive = Number.isFinite(st.lodRef) && st.lodRef > 0 ? st.lodRef : cfg.lodRef;
+            const lodRefK = r._lodRefKarte(); // die Karten-Metrik (Kopf 24): das Skelett misst nur das L1↔Karte-Band (f1)
             const cfgM = { d0: cfg.thresh01, d1: cfg.thresh12, fade: cfg.fade, fade0: cfg.fade0 };
             // Je residentem Slot: der Fassaden-Stempel (aH0/aH0L) und die Maske, die sein Stoff fährt — aLodLevel 1 =
             // L0-Formel · 2 = L1-Formel · 3 = die einzige Nah-Stufe (nur die Fern-Ausblendung f1o) · 0 = frei; das
@@ -612,7 +669,7 @@ async function runPartB() {
                                 behalten = true;
                                 break;
                             }
-                            const dS = raw * k * Math.min(lodRefLive / Math.max(e.h, 1e-3), 1);
+                            const dS = raw * k * Math.min(lodRefK / Math.max(e.h, 1e-3), 1);
                             const dL = raw * k * Math.min(lodRefLive / Math.max(fol ? e.hL : e.h, 1e-3), 1);
                             const z = core.lodCrossfadeMask(dS, dh, cfgM, MODUS_LOD[m], fol, dL);
                             if (m === "l1e" ? z.f1o < dh : z.keep) {
@@ -842,6 +899,7 @@ async function runPartB() {
                 const deckungAm = (e0, auge) => {
                     const lu = st.lodUniforms;
                     const ref = lu?.uLodRef ? lu.uLodRef.value : lodRefLive;
+                    const refK = lu?.uLodRefK ? lu.uLodRefK.value : lodRefK; // Skelett und Karte (Kopf 24)
                     const k = r._ankunftsFerne();
                     const teile = [];
                     for (const list of [e0.instSlots, e0.instSlotsBand]) {
@@ -859,7 +917,7 @@ async function runPartB() {
                             const laub = !!ud && ["foliage", "foliageTex", "grass"].includes(ud.foundryKind);
                             if (a.aKarte?.isInstancedBufferAttribute) {
                                 const sicht = a.aKarte.array[i * 4 + 3];
-                                const kk = Math.min(ref / Math.max(Math.abs(sicht), 1e-3), 1);
+                                const kk = Math.min(refK / Math.max(Math.abs(sicht), 1e-3), 1);
                                 teile.push({
                                     karte: true,
                                     zwilling,
@@ -869,7 +927,7 @@ async function runPartB() {
                                 const al = a.aLodLevel.array[0];
                                 const h0 = a.aH0.array[i];
                                 const hL = a.aH0L.array[i];
-                                const kS = Math.min(ref / Math.max(h0, 1e-3), 1);
+                                const kS = Math.min(refK / Math.max(h0, 1e-3), 1);
                                 const kL = Math.min(ref / Math.max(Math.abs(hL), 1e-3), 1);
                                 teile.push({
                                     karte: false,
@@ -1245,8 +1303,9 @@ async function runPartB() {
     // gewärmten Proben-Baum (Eiche, Cache warm), zuletzt (die Probe räumt zwei Cache-Gruppen). ──
     const kehraus = await page.evaluate(async () => {
         const key = r._growTreeBlueprintForSpawn("baum_eiche", "w54-band-sweep");
-        const ex = 15345,
-            ez = 6789;
+        // am Proben-Ort (offen, dasselbe Gesetz des Bestands), 20 m neben dem Proben-Baum
+        const ex = window.__probeOrt.px + 20,
+            ez = window.__probeOrt.pz;
         const e = r.spawnArchitecture(key, { x: ex, y: r._voxelSurfaceY(ex, ez) || 1, z: ez }, { silent: true, seed: 1 });
         if (!e) return { err: "spawnArchitecture gab null" };
         const preset = r._foundryPresetForEntry(e);
@@ -1256,8 +1315,20 @@ async function runPartB() {
             r._tickWaldPlan(Infinity);
             await sleep(0); // der Wald-Faden rechnet die Schlange (K60-4)
         }
-        const fl0 = r._foundryFlattenFor(e, preset, 0),
+        let fl0 = r._foundryFlattenFor(e, preset, 0),
             fl1 = r._foundryFlattenFor(e, preset, 1);
+        // die Stufen des Orts wärmen (die Gestalt folgt dem Bestand des Orts — ein warmer Cache des Proben-Baums ist nicht
+        // ihrer; die Phase des Bestands verschob ihn in Kopf 23): die Schleife backt, bis L0 und L1 stehen (Bau-Ereignisse)
+        if (!(fl0 && fl0.leaves && fl1?.leaves))
+            await window.__gebautNach("kehraus L0+L1", {
+                fertig: () => {
+                    fl0 = r._foundryFlattenFor(e, preset, 0);
+                    fl1 = r._foundryFlattenFor(e, preset, 1);
+                    return !!(fl0 && fl0.leaves && fl1?.leaves);
+                },
+                takt: () => __takte(1, 120),
+                max: 1000,
+            });
         if (!(fl0 && fl0.leaves && fl1?.leaves))
             return {
                 err: "Stufen nicht warm",
@@ -1359,6 +1430,12 @@ async function main() {
             const v = fensterLinse(CORE, [CFG], fn);
             check(`Selbst-Test Fenster: „${name}" 1 m nach innen → die Linse nennt Löcher`, v.loecher > 0, `${v.loecher} Löcher`);
         }
+        // V4b: der Täter von Kopf 24 — der Puffer der Lage mit fester Zahl (304), dazu ein Feld mehr im Gefüge: die Linse nennt beide.
+        // (die feste Zahl am Puffer nennt der Selbst-Test der Absenzen oben, „const _alt = { … size: 304 }“)
+        {
+            const mehr = lageMassLinse(A.PASS_WAHL_WGSL.replace("bezug: vec4f", "bezug: vec4f, mehr: vec4f"));
+            check("Selbst-Test LAGE-MASS: ein Feld mehr im Gefüge → rot", !mehr.gut && mehr.floats === mehr.mass + 4, `${mehr.floats} Floats im Gefüge · Maß ${mehr.mass}`);
+        }
         // V5: die Weite der Gestalt (Krone der Birke 10,06 m) als Rand im Fenster des WGSL — die L1 der nahen Birke wird genannt.
         const S8 = stufeOhneBildLinse(CORE, CFG, A.PASS_WAHL_WGSL.replaceAll("lage.saum.y", "(lage.saum.y + 10.06)"));
         check(
@@ -1427,6 +1504,15 @@ async function main() {
             "FENSTER (W7): das Gesetz des Fensters (`_blendeBehaelt`) verwirft nie, was das Blend-Gesetz zeigt — je Stufe kein Loch",
             F6.proben > 1000 && F6.loecher === 0,
             `${F6.proben} Intervalle · ${t}${F6.beispiel ? " · z. B. " + JSON.stringify(F6.beispiel) : ""}`
+        );
+    }
+    // (4a) — DAS MASS DER LAGE: der Puffer der Wahl trägt das Gefüge ganz
+    {
+        const LM = lageMassLinse();
+        check(
+            "LAGE-MASS: der Uniform-Puffer der GPU-Wahl, ihr Spiegel und `_wahlLage` tragen das Gefüge `Lage` des WGSL ganz (EINE Zahl, WAHL_LAGE_FLOATS)",
+            LM.gut,
+            `${LM.floats} Floats im Gefüge · Maß ${LM.mass} · letztes Feld ${LM.schreibt}${LM.fehler ? " · " + LM.fehler : ""}`
         );
     }
     // (4) — DIE STUFE OHNE BILD: das Fenster der GPU-Wahl (PASS_WAHL_WGSL) gegen das Gesetz an der Instanz-Distanz
@@ -1510,6 +1596,12 @@ async function main() {
         check("IM L1/L2-Band: Slots in BEIDEN Stufen-Gruppen ({1,2})", b12Fail === 0);
         check("AUSSERHALB der Bänder: exakt EINE Stufe", outsideFail === 0);
         const B = out.balance || {};
+        const NB = out.neubau || {};
+        check(
+            "DER NEUBAU ERSETZT: ein zweiter Neubau des stehenden Baums hält keinen Slot doppelt (Gruppen-Marken = eigene Marken)",
+            NB.eigen > 0 && NB.refs === NB.eigen && NB.live === NB.eigen,
+            `Gruppen ${NB.refs} · eigen ${NB.eigen} · Σ live +${NB.live} · ${JSON.stringify(NB.gruppen)} (stand vor der Basis: ${out.standVorBasis})`
+        );
         check(
             "SLOT-BILANZ: Σ liveCount zurück auf die Baseline (kein Leck)",
             B.liveBefore === B.liveAfter,
@@ -1695,7 +1787,7 @@ async function main() {
                 ? `${o.geister} Geister · ${o.loecher} Löcher in ${o.proben} Streu-Zellen ohne verlangten Partner an ${o.orte} Orten (mit Partner ${o.mitPartnerGeister} Geister in ${o.mitPartner})${o.beispiel ? " — z. B. " + JSON.stringify(o.beispiel) : ""}`
                 : "fehlt";
         const SS = GB.sprungStreu;
-        check("GEISTER-BAUM sprung Streu: die Wahl vom alten Ort (die späte Scheibe, 24 m), die Maske vom Auge — jede Foundry-Streu-Zelle ohne verlangten Partner hält voll (der Täter: _scatterMaterializeCell ohne bandHalt)", !!SS && SS.proben >= 100 && SS.geister === 0 && SS.loecher === 0, gs(SS));
+        check("GEISTER-BAUM sprung Streu: die Wahl vom alten Ort (die späte Scheibe, 40 m), die Maske vom Auge — jede Foundry-Streu-Zelle ohne verlangten Partner hält voll (der Täter: _scatterMaterializeCell ohne bandHalt)", !!SS && SS.proben >= 100 && SS.geister === 0 && SS.loecher === 0, gs(SS));
         check("GEISTER-BAUM Selbsttest Streu: trägt kein Streu-Slot den Halt, zählt die Linse den Geist der Karte ohne Partner", !!GB.gegenStreu && GB.gegenStreu.geister + GB.gegenStreu.loecher > 0, gs(GB.gegenStreu));
         check("GEISTER-BAUM Selbsttest: ohne Halt zählt die Linse den Geist vor der ungebackenen Karte", GB.gegenHalt.geister + GB.gegenHalt.loecher > 0, g(GB.gegenHalt));
         check("GEISTER-BAUM Selbsttest: misst die Wahl vom Spieler, ohne Halt, zählt die Linse den Geist der Verfolger-Kamera", GB.gegenAuge.geister + GB.gegenAuge.loecher > 0, g(GB.gegenAuge));

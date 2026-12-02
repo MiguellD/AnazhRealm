@@ -1261,3 +1261,16 @@ Labor-Seite, die Node-Lader); jeder Kern liest ihn je Ruf am globalen Namen (die
 Kopie des Generators ruft ihn mit ihrer Saat-Formel, wie sie stand — die Bytes jeder Welt blieben (die Goldens unberührt); die
 Zwillings-Wand in `gate:altlasten` sucht den Leib der Mischung als Muster in jeder Wurzel-Datei, jedem Skript und jeder
 Labor-Shell.
+
+**Die Arten aus der Saat (Rezept-Kerne, leben.pflanzen.arten#2) — kein Gesetz-Kern, ihre Namen der Vollständigkeit halber:**
+phyto-core trägt den EINEN Merkmalsraum der Pflanzen `ART_RAUM` (Saat → Wuchsform Baum · Strauch · Gras · Kletterer ·
+Sukkulente · Farn · Moos, die Gene je Form, die Säule der Nadel `saeule`), die Ziehung `artAusSaat` (Saat → Art, keine Tabelle)
+und das Urteil des Jahres `artImmergruen` (Nadel und Monokotyle stehen im Winter; die Wand des Jahres, gate:asset-contract (J),
+liest es). foundry-core baut jede Art über den EINEN Weg `build-asset` („saat:<n>“: `__artVon`, `__saatVon`) mit den Gesetzen
+ihrer Wuchsform — `emitPalme` (Fieder- und Fächer-Palme), `emitSaeule` (die Säulen-Zypresse), `emitKletterer`,
+`emitSukkulente`, `emitMoos` — mit der Krone der fernen Stufe als Karten der Wedel-Zelle des EINEN Blatt-Atlas `__wedelKrone`
+(L1: jede Krone ist Karte, nie Klinge) und dem Wurf-Teil `__schattenSchaft` über dem Skelett `__schaftSkelett`. Das Maß des
+Schafts (K20, Beipack `__mass`) misst `__schaftSkelett` mit dem EINEN Gesetz `schaftHub` (phyto-core, exportiert wie
+`growSkeleton`) — Palme und Säule tragen es wie jeder gewachsene Baum, der Wirt (`_foundryGruppenHoehe`) liest es. Die
+Linse ist `scripts/lib/arten-linse.cjs` (Wand gate:asset-contract (A) und (A·M): das Maß jeder Art tree|shrub im echten Leser
+des Wirts, Leser die Station k2-leben S2).

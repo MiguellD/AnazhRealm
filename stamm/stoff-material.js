@@ -1385,9 +1385,16 @@ class AnazhRealm_stoff_material {
                                     const _fb = _Ta.fract(_fV);
                                     const _v1 = _Ta.mod(_v0.add(_Ta.float(1.0)), _V);
                                     // ── DER RING DER HEBUNG (lod.K3): φ steht im Bruch-Index rF der Ringe (stückweise linear über
-                                    //    ihre Hebungen, außerhalb geklemmt) — je Pixel EIN Ring ⌊rF + Rauschen⌋ (`_ditherIGN`,
-                                    //    zeitlich: die Kante löst TAAU), so viele Abtastungen wie mit einem Ring. Hebung, Teiler und
-                                    //    erste Zeile des Rings liest EINE Tafel (`_at.ringTafel`, aus `karteRinge`). ──
+                                    //    ihre Hebungen, außerhalb geklemmt) — je Karte EIN Ring, der NÄCHSTE ⌊rF + ½⌋: so viele
+                                    //    Abtastungen wie mit einem Ring, die Tiefen-Parallaxe (`_relief`) trägt die Hebung des Auges
+                                    //    bis zur halben Ring-Spanne (≤ 20°) an ihren Ort. DER RING DECKT (landmarken-9 Kopf 24, die
+                                    //    Geister-Kronen): bis hier wählte jedes Pixel ⌊rF + Rauschen⌋ (`_ditherIGN`, zeitlich) — bei
+                                    //    ruhendem Auge stand die Karte für immer halb in zwei Ringen, wo ihre Umrisse nicht deckungsgleich
+                                    //    sind, sah man den Himmel durch sie, unter TRAA eine schraffierte Geister-Fläche (GPU-Probe e94ff278,
+                                    //    GTX 1050, Falschfarbe: die Geister oben im Waldrand-Bild sind Karten naher hoher Bäume, φ ≈ 30°
+                                    //    zwischen den Ringen 0° und 40° — dazu las der 40°-Ring in ¼ der Zellfläche). Dasselbe Gesetz wie
+                                    //    die Stufen-Blende: eine Blende am Ort des Auges steht bei ruhendem Auge für immer halb. Hebung,
+                                    //    Teiler und erste Zeile des Rings liest EINE Tafel (`_at.ringTafel`, aus `karteRinge`). ──
                                     const _eR = _rg.map((r) => (r.hebung * Math.PI) / 180);
                                     let _rF = _Ta.float(0.0);
                                     for (let i = 0; i + 1 < _rg.length; i++)
@@ -1407,7 +1414,7 @@ class AnazhRealm_stoff_material {
                                             .setName("karteRingTafel");
                                     const _ring = _at.ringTafel.element(
                                         _rF
-                                            .add(this._ditherIGN(_Ta, 1))
+                                            .add(0.5)
                                             .floor()
                                             .min(_rg.length - 1)
                                             .toInt()
@@ -4024,7 +4031,8 @@ class AnazhRealm_stoff_material {
                     const _mitte = this._instanzMitteNode(_Tl);
                     const _cd = _Tl.length(_Tl.vec2(_cam.x.sub(_mitte.x), _cam.z.sub(_mitte.y))).mul(_lu.uLodPerf);
                     const _ref = _lu.uLodRef;
-                    const _lk = _ref.div(_aH0.max(_Tl.float(1e-3))).min(_Tl.float(1.0));
+                    // das L1↔Karte-Band misst mit der Bezugshöhe der Karte (uLodRefK, landmarken-9 Kopf 24)
+                    const _lk = _lu.uLodRefK.div(_aH0.max(_Tl.float(1e-3))).min(_Tl.float(1.0));
                     const _lkL = _ref.div(_aH0L.abs().max(_Tl.float(1e-3))).min(_Tl.float(1.0)); // |aH0L|: Vorzeichen = Halt
                     const _vLodD = _cd.mul(_lk); // Skelett-SSE
                     const _vLodDL = _cd.mul(_lkL); // Blatt-SSE (absolut-nah)
