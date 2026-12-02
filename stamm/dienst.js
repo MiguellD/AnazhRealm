@@ -2270,6 +2270,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     leben: "__lebenCore",
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
+    // planet.wetter.wolken — das Gesetz der Wolke (wolken-core.js): Taupunkt, LCL, Grenzschicht, Haufenwolke des Tags, Gattung (WMO).
+    wolken: "__wolkenCore",
 });
 // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, `kernTausch`; Profi-Band: Frykholm 2012, GDC „Cutting the Pipe“ — Änderung → Bild
 // unter 1 s): je tauschbarem Kern, was die Welt aus ihm ABLEITET und nach dem Tausch neu ableitet — `memo` die Gedächtnisse am Wirt,

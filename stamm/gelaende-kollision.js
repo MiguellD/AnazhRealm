@@ -96,8 +96,18 @@ class AnazhRealm_gelaende_kollision {
         // Vorher stand jedes gedrehte Teil als seine Welt-AABB (eine 34° gedrehte Mauer aus einem Teil 12 × 0,8 m: die Hülle
         // eines Wagens hielt 2,36 m vor ihr; der geparkte Wagen, der gedrehte Fels, das Tor ebenso). Achsparallele Teile
         // bleiben byte-alt.
-        if (ax === 0 && az === 0) {
-            const gier = ry + ay;
+        // DAS GEKIPPTE TEIL DREHT MIT SEINEM WERK (haus-gang): ein Teil, das um eine waagrechte Achse kippt und dabei eine
+        // seiner Achsen längs x oder z seines Werks behält (das Kreuz und die Welle der Mühle, der Sterz, der liegende Stamm),
+        // ist in der Ebene ein Rechteck im Rahmen des Werks — es trägt dieses Rechteck mit der Gier des Eintrags. Bis hier
+        // fiel jedes gekippte Teil auf die Welt-AABB seiner Ecken: das Kreuz der Bockwindmühle (19 × 0,35 m, fachwerk
+        // `muehleForm`) stand bei Gier 207° als Kasten 8,9 × 17,1 × 19 m, seine Ecke 7,5 m vor dem Fuß der Mühle in der
+        // Stube des Nachbarhauses (gate:haus-welt W10, haus_renaissance@125°: der Gang hielt 1,27 m vor dem Ziel).
+        // Band (Valve, Source SDK „Dimensions“, 2004): Rumpf 32, Tür 48, Gang 64 Einheiten — der Gang trägt den Leib, wo er
+        // 1,5 Rumpf-Breiten frei zeichnet; die Engen der Welt sind die gezeichneten, nie die Hülle eines fernen Teils.
+        const kipp = ax !== 0 || az !== 0;
+        const laengs = (u, w) => 1 - Math.abs(u) < 1e-9 || 1 - Math.abs(w) < 1e-9;
+        if (!kipp || laengs(m11, m31) || laengs(m12, m32) || laengs(m13, m33)) {
+            const gier = kipp ? ry : ry + ay;
             if (Math.abs(Math.sin(2 * gier)) > 1e-9) {
                 return {
                     minX,
@@ -112,8 +122,8 @@ class AnazhRealm_gelaende_kollision {
                         cz: oz - px * rs + pz * rc,
                         c: Math.cos(gier),
                         s: Math.sin(gier),
-                        hx,
-                        hz,
+                        hx: kipp ? Math.abs(m11) * hx + Math.abs(m12) * hy + Math.abs(m13) * hz : hx,
+                        hz: kipp ? Math.abs(m31) * hx + Math.abs(m32) * hy + Math.abs(m33) * hz : hz,
                     },
                 };
             }
@@ -382,7 +392,7 @@ class AnazhRealm_gelaende_kollision {
     _ortFest(o, R) {
         const E = (this.state.worldMeta && this.state.worldMeta.erdbau) || {};
         const out = [];
-        for (const k of Object.keys(E)) {
+        for (const k of this._erdbauReihe(E)) {
             const p =
                 k.startsWith("haus:") &&
                 Array.isArray(E[k]) &&
@@ -477,9 +487,9 @@ class AnazhRealm_gelaende_kollision {
         const plan = wuchs || ohne(Object.assign({}, alt), ["version", "erdbau", "fest", "wasserSlots"]);
         if (!wuchs) plan.roads = alt.roads.map((rd) => ohne(Object.assign({}, rd), ["ys", "bruecken"]));
         let ab = 0; // die Stelle seines Erdbaus in der Reihe (`_erdbauRoh`)
-        for (const k of Object.keys(wm.erdbau)) {
+        for (const k of this._erdbauReihe(wm.erdbau)) {
             if (k === key) break;
-            if (Array.isArray(wm.erdbau[k])) ab += wm.erdbau[k].length;
+            ab += wm.erdbau[k].length;
         }
         const neu = await this._ortWahlImFaden(plan, { x: alt.ort.x, z: alt.ort.z }, null, true, [
             ab,
