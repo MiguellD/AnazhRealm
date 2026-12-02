@@ -577,7 +577,7 @@ class AnazhRealm_siedlung_ort {
     // Null, wo sie nicht stehen darf. Leser: `_spawnSettlementErlebnis` (der Mast) und `_spawnSettlementSlot` (die Wand).
     _dorfLaterneOrt(l, origin) {
         if (!l || !Number.isFinite(l.x) || !Number.isFinite(l.z)) return null;
-        const typ = l.wand ? "wandlaterne_dorf" : "laterne_dorf";
+        const typ = this._laterneBauplan(l);
         if (!this.state.blueprints || !this.state.blueprints[typ]) return null;
         const wx = origin.x + l.x;
         const wz = origin.z + l.z;
@@ -588,6 +588,31 @@ class AnazhRealm_siedlung_ort {
             ? this._bauFrei(wx, wz, 0, { ex: 0.1, ez: 0.1, ox: 0, oz: 0 }, null, wy)
             : this._bauFreiRund(typ, wx, wz, wy);
         return frei ? { typ, x: wx, y: wy + 0.5, z: wz } : null; // die Bau-Wand: nie in einem Bau
+    }
+    // DER BAUPLAN EINER LATERNE DES PLANS (leuchten-sorte): die Gestalt ihrer Sorte (fachwerk `leuchteGestalt`, der Bauplan
+    // `<gestalt>_dorf`) — der Plan nennt sie je Laterne (`sorte`, der Haus-Macher). DER RÜCKFALL IST LAUT: eine Laterne ohne
+    // `sorte` steht als die Sorte des Bezugs (der Glühstrumpf, 2 000 lm — das Gesetz bis leuchten-sorte) und zählt in
+    // `state.lichtSorteOhne` je Rufer (`wer`; Leser: die Linsen der Nacht); der erste Fall je Rufer nennt sich in der Konsole. Eine
+    // Sorte, die das Gesetzbuch nicht kennt, bricht laut (`leuchteGestalt`).
+    _laterneBauplan(l, wer = "plan") {
+        const FC = globalThis.__fachwerkCore;
+        let sorte = l && l.sorte;
+        if (typeof sorte !== "string") {
+            const O = this.state.lichtSorteOhne || (this.state.lichtSorteOhne = {});
+            // der EINE Melder (`_bruchMelden`): einmal je Leser, der rote Streifen über jeder offenen Welt — der Zähler zählt weiter
+            if (!O[wer])
+                this._bruchMelden(
+                    `LEUCHTEN-SORTE fehlt: eine Laterne (${wer}) trägt keine sorte — sie steht als ${FC.LEUCHTE_BEZUG}`
+                );
+            O[wer] = (O[wer] || 0) + 1;
+            sorte = FC.LEUCHTE_BEZUG;
+        }
+        return FC.leuchteGestalt(sorte, !!(l && l.wand)) + "_dorf";
+    }
+    // Die Baupläne aller Wandlaternen (jede Sorte, `leuchteGestalt` mit `wand`).
+    _wandlaternen() {
+        const FC = globalThis.__fachwerkCore;
+        return new Set(Object.keys(FC.LEUCHTEN_SORTE).map((s) => FC.leuchteGestalt(s, true) + "_dorf"));
     }
     // Die Laterne des Plans steht: Same je Siedlung und Nummer `k`, gedreht nach ihrem Plan (`th`).
     _dorfLaterneSetzen(plan, l, ort, k, so) {
@@ -719,7 +744,8 @@ class AnazhRealm_siedlung_ort {
     // dann stellt es `_dorfErlebnis` am stehenden Haus neu.
     _ortAusstattungFaellt(plan, weg, neu) {
         const [A, S, o, w] = [AnazhRealm.ORT_AUSSTATTUNG, new Set(), plan.ort, plan.welt];
-        const [haus, traegt] = [new Set(["wandlaterne_dorf"]), new Set()];
+        const wandL = this._wandlaternen();
+        const [haus, traegt] = [new Set(wandL), new Set()];
         for (const art in A)
             for (let k = 0; k < (A[art].kappe || (plan.laternen || []).length); k++)
                 S.add(this._ausstattungSame(plan, art, k));
@@ -741,7 +767,7 @@ class AnazhRealm_siedlung_ort {
             if (!p || p.x < o.x + w.x0 || p.x > o.x + w.x1 || p.z < o.z + w.z0 || p.z > o.z + w.z1) continue;
             const amHaus = haus.has(e.type);
             const bleibt = amHaus && !weg.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= h.r);
-            const gleich = e.type === "wandlaterne_dorf" || !neu || traegt.has(steht.get(e.seed >>> 0));
+            const gleich = wandL.has(e.type) || !neu || traegt.has(steht.get(e.seed >>> 0));
             if (!bleibt || !gleich) this.removeArchitecture(e, { still: true });
         }
     }
@@ -2827,7 +2853,7 @@ class AnazhRealm_siedlung_ort {
             const stuecke = [];
             let mast = 0;
             (plan.laternen || []).forEach((l, k) => {
-                if (l) stuecke.push([l.wand ? "wandlaterne_dorf" : "laterne_dorf", l, l.wand ? k : mast++, "laterne"]);
+                if (l) stuecke.push([this._laterneBauplan(l, "vorrat"), l, l.wand ? k : mast++, "laterne"]);
             });
             for (const Z of this._ortStuecke(plan)) {
                 Z.liste.slice(0, Z.kappe).forEach((q, k) => stuecke.push([Z.bauplan, q, k, Z.art]));
@@ -3107,7 +3133,7 @@ class AnazhRealm_siedlung_ort {
         }
         const PHASE = { kern: "S1", wache: "S1", terrasse: "S2", wiese: "S2", zoo: "zoo" };
         plan.ausstattung.forEach((q, i) => {
-            if (q.art === "laterne") w("laterne", PHASE[q.rolle], "laterne_dorf", q, i);
+            if (q.art === "laterne") w("laterne", PHASE[q.rolle], this._laterneBauplan(q, "genesis"), q, i);
             else if (q.art === "bank") w("bank", "S1", "bank_sitzbank", q, i);
             else if (q.art === "brunnen") w("brunnen", "S2", "brunnen_dorf", q, i);
         });

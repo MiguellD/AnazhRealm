@@ -1668,6 +1668,25 @@ class AnazhRealm_bau_vorlagen {
             // builtinBodyBlueprints: koerper_human/koerper_phoenix/koerper_dragon.
             ...builtinBodyBlueprints,
         };
+        // DIE LEUCHTEN JE SORTE (leuchten-sorte): je Sorte des Gesetzbuchs (fachwerk `LEUCHTEN_SORTE`) der Mast und die Wandlaterne
+        // als eigener Bauplan `<gestalt>_dorf` — DIESELBE Substanz wie die Laterne des Bezugs, die Gestalt der Sorte (`leuchteGestalt`:
+        // ihr Glas und ihr Licht das Datum der Sorte). Der Bezug bleibt `laterne_dorf` / `wandlaterne_dorf` (jeder Spielstand kennt
+        // sie). Leser: die Welt (`_laterneBauplan`).
+        {
+            const FC = globalThis.__fachwerkCore;
+            if (!FC || !FC.LEUCHTEN_SORTE)
+                throw new Error("_defaultBlueprints: das Gesetzbuch fachwerk trägt keine LEUCHTEN_SORTE");
+            for (const sorte of Object.keys(FC.LEUCHTEN_SORTE))
+                for (const wand of [false, true]) {
+                    const id = FC.leuchteGestalt(sorte, wand);
+                    const bezug = defaults[wand ? "wandlaterne_dorf" : "laterne_dorf"];
+                    if (defaults[id + "_dorf"]) continue;
+                    defaults[id + "_dorf"] = Object.assign(JSON.parse(JSON.stringify(bezug)), {
+                        name: id + "_dorf",
+                        studioGestalt: id,
+                    });
+                }
+        }
         // ALT-DOPPEL (Tabelle AnazhRealm.ALT_DOPPEL): Alt-Blueprints mit Studio-Pendant bleiben funktional
         // (Worldgen · Saves · embody · spawnArchitecture · Hotbar), verschwinden aber über donorOnly aus jeder
         // Katalog-/Werkstatt-Sicht. Built-ins entstehen je Init hier → jeder Load ist gestempelt.
