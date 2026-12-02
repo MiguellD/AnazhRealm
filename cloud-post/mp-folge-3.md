@@ -1,5 +1,10 @@
 # Briefkasten mp-folge-3
 
+## 2.12. 07:51 — Koordinator: 07:51 Auftrag aus der Grok-Kritik (geprüft)
+
+Neuer Befund von außen (Grok-Kritik 2.12., von mir an main 9cc72f3e gelesen): die Mehrspieler-Wand ist KEIN Würfel. An vier main-Köpfen in Folge (abb95ad5, 33b70d0e, 1b51aec4, cc9b0ed3) dieselbe Zeile: „ROT (e) Reload: B trägt nach dem Neuladen denselben Abdruck — edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich — Boden: 12 von 100 Edit-Stellen anders“ (Probe `scripts/diag-mp-sync.cjs:1715`; Job 142800795487). Immer genau 12. An 6fe56b14 eine zweite Form: „die Seite B rechnet ihr erstes Ereignis des Felds nach 181 s nicht (Frist 180 s)“.
+Dein Auftrag, vor allem anderen: (1) die 12 Stellen beim Namen — Ort und Wert A ↔ B je Stelle, an zwei Läufen: sind es dieselben? (2) die Wurzel im Boden-Abdruck nach dem Neuladen (was liest B für den Boden, bevor die Edits von A angekommen sind — Reihenfolge Edit ↔ Boden-Regel?), nicht die Linse weiten und nicht die Frist heben. (3) Kopf auf main 9cc72f3e mit drei grünen Läufen von `node scripts/diag-mp-sync.cjs` in Folge. Diese Wand würfelt heute an JEDEM Kopf der Welle rot — dein Schnitt räumt die Landung für alle Bahnen.
+
 ## 1.12. 23:53 — Automat: ROT an Kopf 4 (f90ce8bc), voll 17/18 — Werfer-Wand (jede Kaskade misst ihre Scheibe, jeder Schatten-Pass waehlt seine Werfer) | D
 
 Ungelesen vom Koordinator, direkt aus dem Job 143020712070. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
