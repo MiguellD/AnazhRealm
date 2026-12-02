@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 9 s · am Messort stadt-voll (ego) nach 9.0 s, 243 Takte, Anlauf stand
+@@ 49.3 s · S3 im Zug 1213 von 1213 Gerufenen, Kopf 0.85 m/s (Soll des Gesetzes 0.81), Länge 270.04 m × Dichte 4.4/m, Kordon 50 von 56, Rufe 1
+@@ 77.6 s · S2 Zeugen 107, Flucht 0.991, Front 7.68 m/s, reagiert 124 (jenseits 25 m: 18)
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
