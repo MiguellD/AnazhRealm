@@ -80,12 +80,12 @@
     "brunnen-s1-L0": {
       "objects": 8,
       "vertices": 6825,
-      "sha256": "45ee8bf226385d6d16c43d68e2d5bb88b031cbd8141b219c699205754bb601a7"
+      "sha256": "6f8540f635bf021114cda09643044025d32e6aed3ea0f7e3f2028b7e196cbc3c"
     },
     "brunnen-s1-L1": {
       "objects": 8,
       "vertices": 449,
-      "sha256": "062bd87b87ff5a858c3ca2293c7f2d3b91a02da96912bca2f1559c962bc539e1"
+      "sha256": "88c8f7bc1ec22b10c1afe65f0c3c206587b9c4c222c89957da713a8dffd5ea63"
     },
     "brunnen-s1-L3": {
       "objects": 1,
@@ -95,12 +95,12 @@
     "brunnen-s2-L0": {
       "objects": 8,
       "vertices": 6825,
-      "sha256": "7a09a53ffc393fba9895213cc8fe48413ca3dc4d59a6fa2e1cf55c413b0db306"
+      "sha256": "993ac428cf8a062056d363f4cb1d04a66b408e6925600610e3a0e20d3e25c116"
     },
     "brunnen-s2-L1": {
       "objects": 8,
       "vertices": 449,
-      "sha256": "0aaa181b72b2bf2fd02c08ec4a5c77a44eb2863ff7f4a70b39d8c4a91875a5da"
+      "sha256": "b3721352c24927445a7187ab67ec0f445186cd5166a1541d4c08480d6573c78b"
     },
     "brunnen-s2-L3": {
       "objects": 1,
@@ -120,7 +120,7 @@
     "laterne-s1-L3": {
       "objects": 1,
       "vertices": 57,
-      "sha256": "a947d9bf9f2c357eab19cb0ac96e1a835b04278cc497177b6fd2c85f31dc45c3"
+      "sha256": "b6aae1597db7908cdaa13bb0f1bf2bc9dc5184d5a78b390316208bfdb15f02b6"
     },
     "wandlaterne-s1-L0": {
       "objects": 2,
@@ -135,7 +135,7 @@
     "wandlaterne-s1-L3": {
       "objects": 1,
       "vertices": 85,
-      "sha256": "97d02a04db6cd1e6e8e1f19c38f161577409c042cee33bbcdae7bb6c599e3c1e"
+      "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
     },
     "grabstein-s1-L0": {
       "objects": 1,

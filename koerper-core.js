@@ -1452,7 +1452,8 @@
     //   mundFalte = der Anteil der Ecken der Kopf-Haut neben dem Mund (seitlich über drei Viertel der Lippen-Breite von ihrer Mitte,
     //   von der Oberlippe bis anderthalb Lippen-Höhen unter die Unterlippe, vorn), deren Ton (Farbe × Verdeckung) unter 40 % des
     //   hellen Haut-Tons fällt — die harte Falte von den Mundwinkeln zum Kiefer, die Unterlippe wie ein abgesetzter Puppen-Kiefer
-    //   (Nacharbeit w21-leib-bau: der Hals-Deckel lag im Kopf auf Höhe der Lippen; 0,110 → 0). haarRahmen = der Anteil der Bänder
+    //   (Nacharbeit w21-leib-bau: der Hals-Deckel lag im Kopf auf Höhe der Lippen; 0,110 → 0; seit der Verrundung je Form,
+    //   leib-ruhe-1 8, zeigt derselbe Deckel nur noch 0,0196 — die Köpfe stehen bei 0, das Band endet bei 0,01). haarRahmen = der Anteil der Bänder
     //   des Haars am Guss L0, deren Ecken der EINE Leser `haarAchse` als Strähne liest (w25-haar-albedo: Welt und Labor lesen Achse
     //   und Länge aus ihm — ein Band ohne Rahmen glänzte an seiner Spitze nie).
     //   w28-iris-frei: hoehleVorn = der Anteil der Haut vorn um das Auge (±0,9 R quer, −1,5 R … +0,5 R hoch um die Mitte des Augapfels,
@@ -1467,7 +1468,7 @@
         augenLinie: [0.45, 0.53], augenSpalt: [0.9, 1.25], mundZuPupille: [0.78, 1.0],
         ohrOben: [-0.02, 0.1], ohrUnten: [-0.06, 0.03], ohrLaenge: [0.23, 0.3], augenVorstand: [0.01, 0.035], augeFrei: [0.9, 1.0],
         lippeL: [-14, -4], lippeA: [4, 14], hoehleL: [-12, 0], hoehleA: [-2, 6], hautAlbedo: [0.05, 0.62],
-        haarDeckung: [0.9, 1.0], kopfDreiecke: [0, 12000], grobAugeFrei: [0.08, 1], grobLose: [0, 0], grobToene: [1, 1], grobKopfDreiecke: [0, 3200], haarLinie: 0.8, mundFalte: [0, 0.02],
+        haarDeckung: [0.9, 1.0], kopfDreiecke: [0, 12000], grobAugeFrei: [0.08, 1], grobLose: [0, 0], grobToene: [1, 1], grobKopfDreiecke: [0, 3200], haarLinie: 0.8, mundFalte: [0, 0.01],
         brauKontrast: [8, 80], haarRahmen: [1, 1], haarStachel: [0, 0.01],
         kalotteBreite: [0.62, 0.69], kalotteHalt: [0.86, 1.0], scheitelHalt: [0.7, 0.85], ohrStand: [1.03, 1.2],
         lidSpalt: [0.33, 0.5], lidSchulter: [0, 0.12], lidZu: [0, 0], lidWulst: [0, 0.1], augeWeiss: [0.2, 0.5], haarHaube: [0, 0], hautFleck: [0, 0.02],

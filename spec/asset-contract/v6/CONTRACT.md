@@ -279,3 +279,62 @@ Nachwache am main b84481c9 stand an sieben Zeilen rot, dieser Akt heilt sie im K
   Ecken-Zahl gleich.
 - `siedlung.json`: der Slot trägt die Palette seines Alters (`stoffAlter`, Kopf 1) — „Kolenwert“ ({"seed":12345,"nH":6})
   wechselt, „Lusi“ ({"seed":7,"nH":12}) bleibt byte-gleich.
+
+## Nachtrag DIE ROLLE JE BAU UND DER GURT DER FERNEN WAND (02.12.2026, haus-rolle-1) — drei Rollen im Plan, die Mühle als Mühle
+
+Vertrags-Akt (Karte 2 `mensch.bau.bedarf` · `mensch.bau.huelle`), auf dem geheilten Kern (haus-stoff-1 Kopf 3):
+
+- **DIE ROLLE AM BAU** (`ROLLEN_ZEICHEN` · Teilsystem `zeichen` · `ROLLEN_HAUPT`): je Nutzung ihr Zeichen als Volumen in der
+  nahen und der fernen Stufe, in der Tür das Werk der Funktion. Die Prägung der Häuser trägt keine Rolle (Standard-Rezept):
+  `haeuser.json` L0 65/65, L1 64/64, Stufe 3 64/64 byte-gleich.
+- **DREI ROLLEN IM PLAN** (`BAU_NUTZUNG` schule · schenke · gaertnerei, je eine Zeile in `STADT_GRAMMATIK.grund`): der Plan
+  ändert sich wissentlich — Rollen je Ort (acht Saaten) nH 9: 4 → 5 · nH 18: 15 → 18 · nH 150: 22 → 25, Bauten im Plan
+  gleich (96 · 186 · 1 252). KEINE Haus-Rolle „Mühle“: die Mühle des Orts ist die Maschine (`MUEHLE_GESETZ` · `muehleForm`);
+  ein Mühlhaus mit Rad auf trockenem Los wäre ihr Zwilling.
+- **DIE SCHEUNE FÄLLT NICHT STILL** (`dorfLayout`): findet sie hinter ihrem Haus keinen Stand (fünf Würfe, ihr Byte bleibt),
+  sucht sie seine Flanken (sechs Würfe). Gemessen über neun Saaten: 10 von 34 Scheunen fielen beim Setzen aus dem Export
+  (geheilter Kern, auch main) → 3 von 34; Export der acht Saaten nH 18: 181 → 185 von 186, nH 150: 1 243 → 1 249 von 1 252.
+  Darum prägen `siedlung.json` („Lusi“ {"seed":7,"nH":12} trägt die Schenke) und `siedlung-lose.json` neu.
+- **DER GURT DER FERNEN WAND** (`VERBAND_GESETZ.fachwerk.fernRiegel` 3, Leser `_wandLage`): die ferne Stufe webt die Ständer
+  und je Geschoss EINEN Riegel-Gurt (0,39 m) statt jedes Riegels — die Wand las ab 26 m als Kachel-Raster. Der Anteil des
+  Balkens je Feld bleibt. Byte-Beweis (Mint 02.12. gegen die Goldens des Kopfs 75c0ec36): `haeuser.json` 234 von 258
+  byte-gleich, es bewegen sich 24 Fälle der Stufe 2 (die Kulturen mit Fachwerk oder Bohlenwand), Objekt- und Ecken-Zahl
+  gleich; `ausstattung.json` byte-gleich; die Plattform-Ratsche v6 bleibt (cos 4 · tan 4).
+- **DIE GESTALT DER MÜHLE** (`MUEHLE_TON` · `muehleForm`): je Teil sein Ton, Tür, Podest, Treppe, Luken, Eckständer, Kranz
+  und Gesims (Bockwindmühle 12 → 26 Teile, Turm 13 → 19, Wasser 6 → 9). Fundament und Fuß jeder Form gleich (`grund` · `fuss`
+  an den drei Formen verglichen), die Teile des Gelenks (0 und 2) an ihrem Platz.
+
+## Nachtrag DIE HÜLLE (02.12.2026, haus-huelle-1) — Fenster, Glas, Gefach, die Geschosse des Lands, Mühle und Turm
+
+Vertrags-Akt (Karte 2 `mensch.bau.huelle` · `wirtschaft.energie`), auf haus-rolle-1:
+
+- **DAS FENSTER** (`wallSpec`): jedes geeignete Feld trägt sein Fenster (vorher würfelte das alte Haus „jedes“ oder „jedes
+  zweite“; der Wurf bleibt im Strom). Das Maß 1,05 × 1,25 m im Erdgeschoss, 1,05 × 1,20 m darüber (vorher 1,05 × 0,95 und
+  1,05 × 0,92 m), die Brüstung 0,86 m über dem Fuß des Geschosses (vorher 0,66 und 0,50 m). Band: Baukonstruktions-Handbuch
+  1908 (digital.ub.uni-paderborn.de): Brüstung 0,85 m (0,8–0,9), Breite 0,9–1,2 m, Breite zu Höhe bis 1 : 2.
+- **DAS GLAS** (`M.glas` · `M.glasdunkel` · `DEFCOL.glas`): 0x33576a → 0x2a363f, 0x2b4457 → 0x1e2830 — der dunkle Spiegel des
+  Himmels statt des leuchtenden Blaus, nah und fern aus EINER Zahl. Am Bild gestellt, ohne Messung.
+- **DAS GEFACH** (`GEFACH_TAFEL` 0,06 m, vorher 0,09): Ständer, Riegel und Strebe (0,16 m) stehen 5 cm vor der Tafel
+  (vorher 3,5 cm).
+- **DAS WOHNHAUS DES LANDS** (`LAND_GESCHOSSE` 2, Leser `bauProgramm`): ohne dichten Rahmen steigt das Wohnhaus höchstens
+  auf zwei Geschosse (oder die Zahl seiner Kultur, oder was der Ort hob), der Fuß wächst statt der Höhe. Gemessen (acht
+  Saaten nH 9, 48 Wohnhäuser): Geschosse im Mittel 2,63 → 2,06 (vier Geschosse 9 → 0, drei 15 → 6), Breite im Mittel
+  12,06 → 13,03 m; nH 18 und nH 150 gleich (dort hebt der Ort). `siedlung.json` und `siedlung-lose.json` prägen neu.
+- **DER HOLZTURM** (`turm`): Eckständer und Riegel-Kranz im Ton des Helms (die Rolle stamm).
+- **DIE MÜHLE** (`muehleForm` · stamm/bau-teile.js `spokeWheel` segel): der Flügel als Windbrett und offenes Gatter (drei
+  Saumlatten, 19 Scheiden), die Treppe als zwei Wangen mit 14 Stufen; Fundament und Fuß gleich. Kein Golden trägt sie.
+- **DER TÄTER DES KREUZES** (diag-fachwerk-contract „DAS KREUZ VOR DER SCHEIBE SELBST-TEST“): der Täter (die Scheibe 12 mm
+  verschoben) gilt als ROT, wo die Prüfung selbst ihn ROT nennt (unter ihrem Soll 0,3 · 0,8) — vorher eine feste 0,1, die
+  mit jedem Feld im Takt nicht mehr hielt (alemannisch L0 0,157 · tudor L0 0,167). Das Soll der Prüfung ist unberührt.
+- Byte-Beweis (Mint 02.12. gegen die Goldens von haus-rolle-1 05248fd3): `haeuser.json` 6 von 258 byte-gleich (sechs Fälle
+  der Stufe 3), 109 der bewegten mit gleicher Objekt- und Ecken-Zahl; `ausstattung.json` 235 von 241 byte-gleich (es
+  bewegen sich Brunnen 4 · Laterne 1 · Wandlaterne 1: das Glas der Palette); die Plattform-Ratsche v6 bleibt.
+- **DIE WAND DES GERÄTS** (nach den Okklusions-Gesetzen der Fenster): was der Werk-Bau in der Achse der Tür an seine
+  Rückwand stellt (ROLLEN_HAUPT: das Hauptstück mit `wand`, sonst sein Begleiter `hinter`), steht vor geschlossener Wand —
+  das Feld dahinter wird im Erdgeschoss Pfosten. Gemessen am Ort „dorf 7 300“ (136 Werk-Bauten mit Tür): mit Stück in der
+  Achse 127 → 129, mit Gerät im Blick der Tür 135 → 136, Backofen 0 → 2, Fasslager 1 → 7.
+- **DER STOFF DES ZEICHENS** (`zeichen`): jedes Teil des Zeichens reitet im Stoff seines Baus — die Rolle stamm (Holzstoß,
+  Amboss-Klotz, Holzlager) trug 30 von 310 Bauten des Orts je Stufe einen Stoff nur für das Zeichen zu, jetzt 0.
+- **DAS FENSTER DER GAUBE IN DER LAIBUNG** (haus-huelle-1 Kopf 2, `GAUBEN_LAIBUNG` 0,14 m · `fensterAt` … `zu`): der Rahmen sitzt
+  hinter der Stirn der Gaube, der Flügel steht geschlossen im Rahmen (vorher 0,62 rad offen frei vor dem Dach). Byte-Beweis
+  (Mint gegen Kopf 1): `haeuser.json` 179 von 258 byte-gleich — es bewegen sich die 79 Fälle mit Gaube.
