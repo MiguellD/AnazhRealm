@@ -58,6 +58,21 @@ DIE LESER (Konsum im echten Spiel, nie Existenz)
 - same.entfaltung.reise#1/#2: `bahnLuecke` liest `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit): je 0,5 s das
   Bild des Spielers, nach dem Fenster dieselbe Pose in Ruhe, je Paar `lueckeKacheln`; die Lücke und ihr Soll LUECKE_SOLL 2 % leben als
   EINE Quelle. Vorher 0 Bilder der Bahn mit Lücken-Zahl.
+  HEILUNG 2.12. (OMEN, main 6fe56b14: 1 und 9 von 16 Bildern ganz am selben main — die Zahl würfelte; rot nur Halme der Nah-Wiese, kein
+  Himmel, keine Leere): das Maß zählte jedes Pixel, das um mehr als 32 abwich — ein Halm, der in Gang und Ruhe anders STAND, war eine
+  Lücke. Der Wind ist es nicht: die Bühne hält die Bild-Uhr beider Schüsse (`uhrHalten`, T 12,5 s); anders steht der Zustand je Platz
+  (die Stufe der Nähe mit ihrem Rand, `_naheZustand`, im Gang gehalten, in Ruhe nach dem Sprung des Auges aus dem Jetzt). Der Schnitt
+  sitzt in der EINEN Quelle `lueckeKacheln` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit; Ankunft K2 liest dieselbe): je Kachel die
+  DECKUNG, die im frühen Bild fehlt — Pflanze nach Excess Green ExG = (2G − R − B)/(R + G + B) > 0,1 (Woebbecke et al. 1995, das Maß
+  der Vegetations-Deckung in der Feld-Bildanalyse), dazu Himmel, wo in Ruhe etwas steht. Dieselben OMEN-Paare: n8 16,8 % → 0,23 %,
+  n9 16,3 % → 0,54 %. Selbsttest (scripts/diag-boot-stage.cjs, Familie der Ankunft K2): der anders gestellte Busch 0 % (die
+  Pixel-Abweichung riss ihn mit 25 %, der Täter), die halb so dichte Wiese 33 %, Himmel statt Boden 100 % an 7/5. Im Spiel die Mutante
+  `lauf --luecke-mutant halb` (im Gang-Schuss fehlt die zweite Vorlage der Nah-Wiese).
+  DER GERISSENE DECKEL (OMEN 01:36, „15 s Stille nach 187,4 s“): ein /lauf-Ruf trägt vor dem ersten Meter weder Weg noch Zeile — die
+  Boden-Messung der leeren Leinwand in einer zweiten Seite (scripts/werkbank.cjs `bodenMessen`: 2 s Anlauf + 6 s Spur, das Spiel steht
+  im Hintergrund), in der Fahrt (S2) der Bau des GT (`__gebautNach`), dann 1 s Einschwingen und der Anlauf der Spur. Lokal mit einem
+  Zapfen je 1 s gemessen: 8 s + 18 s still vor dem ersten Meter. Der Leser schreibt darum vor jedem /lauf eine Zeile (die Stille davor
+  ist null); unter 15 s hält das die Strecke danach nur, wenn Boden-Messung und Anlauf am Gerät darunter bleiben — der OMEN-Lauf urteilt.
 
 DIE BÄNDER (jedes neue Gesetz zitiert sein Band)
 - Weidmann 1993 (Transporttechnik der Fussgänger, IVT ETH 90): v(ρ) = 1,34 · (1 − exp(−1,913 · (1/ρ − 1/5,4))) → 0,81 m/s bei 1,5 P/m².

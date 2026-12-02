@@ -879,13 +879,24 @@ hauptLauf(async () => {
     if (SELBSTTEST) checks.push([RU([[...zeit("himmel_22"), 0], [...zeit("wasser_28"), 10]]).gruen && !RU([]).gruen && !RU([zeit("wasser_28")]).gruen && RU([[...zeit("wasser_28"), 700], [...zeit("himmel_22"), 0]]).zeile.includes("700× wasser_28") && !RU([[...zeit("wasser_28"), 17]]).gruen, "SELBST-TEST: das ausgeschriebene Rauschen — eine Pipeline über der Decke ist ROT beim Namen mit ihrer Zahl, ohne Messung ROT"]); // prettier-ignore
     const MU = matrixUrteil;
     if (SELBSTTEST) checks.push([MU([[...leben, 0]]).gruen && !MU([]).gruen && !MU([leben]).gruen && MU([[...leben, 0], [...karte, 81], ["spiegel:strahl_36", "1:a", "2:b", 47]]).zeile.startsWith("128 Texel-Ladungen gehen durch eine eigene mat3-Uniform") && MU([[...karte, 81], ["spiegel:strahl_36", "1:a", "2:b", 47]]).zeile.endsWith("— 81× impostor#fimp:atlas_109 · 47× spiegel:strahl_36") && new RegExp(MATRIX_LADUNG.source, "g").test("textureLoad( nodeUniform77, vec2<i32>( ( object.nodeUniform78 * vec3<f32>( vec2<f32>( nodeVar1 ), 1.0 ) ).xy ), u32( 0u ) )"), "SELBST-TEST: die Texel-Ladungen urteilen (keine GRÜN, 81 + 47 ROT beim Namen, ohne Zählung ROT, die Form von r184 zählt)"]); // prettier-ignore
-    // die Lücke je Kachel: ein Busch, der fehlt (30 × 30 von 640 × 360, 0,39 % des Bilds), reißt seine Kachel (18,75 %); die Mutante
-    // (das Bildmittel von main) hält ihn GRÜN, ein gleiches Bild ist 0
+    // die Lücke je Kachel: ein Busch, der fehlt (30 × 30 von 640 × 360, 0,39 % des Bilds, grün auf braunem Boden), reißt seine Kachel
+    // (18,75 %); die Mutante (das Bildmittel von main) hält ihn GRÜN, ein gleiches Bild ist 0. DIE DECKUNG (leser-mensch-1, reise#1): derselbe
+    // Busch 20 px weiter in seiner Kachel (der Wind, die Stufe: andere Pose) ist 0 — die Pixel-Abweichung vor leser-mensch-1 riss ihn mit
+    // 25 % (der Täter); eine halb so dichte Wiese (jedes zweite Halm-Pixel Boden) reißt; Himmel, wo in Ruhe Boden steht, reißt
     if (SELBSTTEST) {
-        const leer = { W: 640, H: 360, u8: new Uint8Array(640 * 360 * 4) };
-        const busch = { ...leer, u8: leer.u8.map((v, i) => (Math.floor(i / 4 / 640) < 30 && (i / 4) % 640 < 30 ? 200 : v)) };
+        const W = 640, H = 360, bild = (f) => ({ W, H, u8: Uint8Array.from({ length: W * H * 4 }, (_, i) => f(i % (4 * W) >> 2, Math.floor(i / 4 / W))[i % 4]) }); // prettier-ignore
+        const [BODEN, HALM, HIMMEL] = [[110, 80, 50, 255], [60, 150, 50, 255], [170, 190, 230, 255]];
+        const leer = bild(() => BODEN);
+        const busch = bild((x, y) => (y < 30 && x < 30 ? HALM : BODEN));
+        const gestellt = bild((x, y) => (y < 30 && x >= 20 && x < 50 ? HALM : BODEN));
+        const wiese = bild((x, y) => (y >= 240 && (x + y) % 3 ? HALM : BODEN));
+        const halb = bild((x, y) => (y >= 240 && (x + y) % 3 && (x >> 1) % 2 ? HALM : BODEN));
+        const loch = bild((x, y) => (y >= 300 && x >= 560 ? HIMMEL : BODEN));
         const L = lueckeKacheln(leer, busch);
+        const pixel = (A, B) => { let n = 0; for (let y = 0; y < 60; y++) for (let x = 0; x < 80; x++) n += [0, 1, 2].some((k) => Math.abs(A.u8[(y * W + x) * 4 + k] - B.u8[(y * W + x) * 4 + k]) > 32); return n / 4800; }; // prettier-ignore
+        const [G, Hb, Lo] = [lueckeKacheln(gestellt, busch), lueckeKacheln(halb, wiese), lueckeKacheln(loch, leer)];
         checks.push([L.luecke > LUECKE_SOLL && L.kachel === "0/0" && L.mittel < LUECKE_SOLL && !(L.mittel > LUECKE_SOLL) && lueckeKacheln(leer, leer).luecke === 0, `SELBST-TEST: die Lücke je Kachel — der fehlende Busch reißt Kachel ${L.kachel} (${(100 * L.luecke).toFixed(2)} %), das Bildmittel (main, ${(100 * L.mittel).toFixed(2)} %) hielte ihn`]); // prettier-ignore
+        checks.push([G.luecke === 0 && pixel(gestellt, busch) > LUECKE_SOLL && Hb.luecke > LUECKE_SOLL && Lo.luecke > LUECKE_SOLL && Lo.kachel === "7/5", `SELBST-TEST: die Deckung — der anders gestellte Busch ${(100 * G.luecke).toFixed(2)} % (die Pixel-Abweichung riss ihn: ${(100 * pixel(gestellt, busch)).toFixed(2)} %), die halb so dichte Wiese ${(100 * Hb.luecke).toFixed(2)} % an ${Hb.kachel}, Himmel statt Boden ${(100 * Lo.luecke).toFixed(2)} % an ${Lo.kachel}`]); // prettier-ignore
     }
     // am Bild gezeichnet: gesund GRÜN; ein wartender Bürger ROT beim Namen (Hauptbild und Wurf); ohne Messung ROT
     const G = gezeichnetUrteil;

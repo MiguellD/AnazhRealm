@@ -441,22 +441,40 @@ function stempelWache() {
     return stand();
 }
 
-// DIE LÜCKE (rein; ankunft K2 in scripts/diag-boot-stage.cjs, die Bahn von `lauf` mit `k.luecke`; w28-linse-wahr F der Augen-Karte): je Kachel eines nx × ny-Rasters der Anteil der Pixel, die in einem
-// Kanal um mehr als 32 abweichen — das Urteil liest das MAXIMUM, die Zeile nennt Kachel und Bildmittel. Bis hier mittelte sie über das
-// ganze Bild: am Dorf fehlten bei Kontrolle die Büsche, GRÜN „1,07 % Lücke“ (P29), ein Loch in der Bildmitte verschwand im Mittel (P27).
+// DIE LÜCKE (rein; ankunft K2 in scripts/diag-boot-stage.cjs, die Bahn von `lauf` mit `k.luecke`; w28-linse-wahr F der Augen-Karte): A das
+// frühe Bild (Kontrolle, Gang), B dieselbe Pose in Ruhe — je Kachel eines nx × ny-Rasters die DECKUNG, die in A FEHLT: der Anteil der
+// Pflanzen-Pixel, um den B mehr trägt, und der Anteil Himmel, um den A mehr trägt (wo die Welt nicht steht, sieht man durch sie hindurch).
+// Pflanze ist ein Pixel mit Excess Green ExG = (2G − R − B) / (R + G + B) > 0,1 (Woebbecke et al. 1995, das Maß der Vegetations-Deckung
+// der Feld-Bildanalyse), Himmel ein helles Pixel mit Blau vorn und ExG < 0,05; das Urteil liest das MAXIMUM, die Zeile nennt Kachel und
+// Bildmittel. Bis hier mittelte sie über das ganze Bild: am Dorf fehlten bei Kontrolle die Büsche, GRÜN „1,07 % Lücke“ (P29), ein Loch in
+// der Bildmitte verschwand im Mittel (P27). Bis leser-mensch-1 zählte sie je Kachel jedes Pixel, das in einem Kanal um mehr als 32
+// abwich — ein Halm, der zwischen Gang- und Ruhe-Schuss anders STAND, war eine Lücke: OMEN GTX 1060 am main 6fe56b14, dieselbe Bahn
+// zweimal 1 und 9 von 16 Bildern ganz, rot nur Halme der Nah-Wiese (Kachel 1/4 16,8 %, 0/5 16,3 %); dieselben Paare an der Deckung 0,23 %
+// und 0,54 %. Der Wind ist es nicht (die Bühne hält die Bild-Uhr beider Schüsse, `uhrHalten`); anders steht der Zustand je Platz — die
+// Stufe der Nähe mit ihrem Rand (`_naheZustand`), im Gang gehalten, in Ruhe nach dem Sprung des Auges aus dem Jetzt gewählt (Lesart
+// des Codes, am Bild nicht getrennt): gleiche Deckung, andere Pose.
 function lueckeKacheln(A, B, [nx, ny] = [8, 6]) {
-    const n = new Array(nx * ny).fill(0);
-    let summe = 0;
+    const klasse = (u, i) => {
+        const [r, g, b] = [u[i], u[i + 1], u[i + 2]], s = r + g + b;
+        if (s < 30) return 2;
+        const exg = (2 * g - r - b) / s;
+        return exg > 0.1 ? 1 : b >= r && b >= g && s > 270 && exg < 0.05 ? 0 : 2;
+    };
+    // je Kachel: [Pflanze in B − Pflanze in A, Himmel in A − Himmel in B] als Pixel-Bilanz
+    const n = Array.from({ length: nx * ny }, () => [0, 0]);
     for (let y = 0; y < A.H; y++)
         for (let x = 0; x < A.W; x++) {
-            const i = (y * A.W + x) * 4;
-            if (![0, 1, 2].some((k) => Math.abs(A.u8[i + k] - B.u8[i + k]) > 32)) continue;
-            summe++;
-            n[Math.floor((y * ny) / A.H) * nx + Math.floor((x * nx) / A.W)]++;
+            const i = (y * A.W + x) * 4, [ka, kb] = [klasse(A.u8, i), klasse(B.u8, i)];
+            if (ka === kb) continue;
+            const z = n[Math.floor((y * ny) / A.H) * nx + Math.floor((x * nx) / A.W)];
+            z[0] += (kb === 1) - (ka === 1);
+            z[1] += (ka === 0) - (kb === 0);
         }
-    const je = n.map((k, j) => k / ((Math.floor(((j % nx) + 1) * A.W / nx) - Math.floor(((j % nx) * A.W) / nx)) * (Math.floor((Math.floor(j / nx) + 1) * A.H / ny) - Math.floor((Math.floor(j / nx) * A.H) / ny)))); // prettier-ignore
+    const fehlt = (z) => Math.max(0, z[0]) + Math.max(0, z[1]);
+    const je = n.map((z, j) => fehlt(z) / ((Math.floor(((j % nx) + 1) * A.W / nx) - Math.floor(((j % nx) * A.W) / nx)) * (Math.floor((Math.floor(j / nx) + 1) * A.H / ny) - Math.floor((Math.floor(j / nx) * A.H) / ny)))); // prettier-ignore
     const j = je.indexOf(Math.max(...je));
-    return { luecke: je[j], kachel: `${j % nx}/${Math.floor(j / nx)}`, mittel: summe / (A.W * A.H) };
+    const ganz = n.reduce((s, z) => [s[0] + z[0], s[1] + z[1]], [0, 0]);
+    return { luecke: je[j], kachel: `${j % nx}/${Math.floor(j / nx)}`, mittel: fehlt(ganz) / (A.W * A.H) };
 }
 // ganz ist ein Bild, dessen Lücke je Kachel ≤ 2 % bleibt (ankunft K2 Staffel 1; die Karte 2 same.entfaltung.reise „Lücke ≤ 2 % gegen dieselbe Pose in Ruhe“)
 const LUECKE_SOLL = 0.02;
@@ -586,14 +604,22 @@ function lauf(k) {
         };
         const lueckeSchuss = async () => (await __ausgabeAufnahme(lueckeBahn.W, lueckeBahn.H, 1, { satz: "messung" })).u8.slice(0, lueckeBahn.W * lueckeBahn.H * 4);
         // je `luecke` Sekunden des Gangs ein Schuss, gezählt (nie an einer Frist der Wanduhr): sek ÷ luecke Bilder der Bahn
+        // DIE MUTANTE DER LÜCKE (`k.lueckeMutant` "halb", werkbank `lauf --luecke-mutant halb`, der Beweis des Lesers reise#1): im Gang-Schuss
+        // fehlt die zweite Vorlage der Nah-Wiese (ihre Senken `nahWiese:L1|L2|Lf:1:<teil>`, die Hälfte der Büschel) — die Wiese ist halb so
+        // dicht, die Ruhe zeigt sie ganz; die Bahn muss ROT fallen
+        if (k.lueckeMutant != null && k.lueckeMutant !== "halb") throw new Error(`--luecke-mutant ${k.lueckeMutant}: nur halb`);
         const lueckeGang = async () => {
             for (let n = 1; n <= Math.floor(k.sek / k.luecke + 1e-9); n++) {
                 await sleep(k.luecke * 1000);
                 rend.setAnimationLoop(null);
+                const halb = k.lueckeMutant ? [...(st.nahWiese?.senken?.values() || [])].filter((a) => /^nahWiese:L[12f]:1:/.test(a.name) && a.mesh?.visible) : [];
+                if (k.lueckeMutant && !halb.length) throw new Error("--luecke-mutant halb: keine Senke der zweiten Vorlage der Nah-Wiese im Bild");
+                for (const a of halb) a.mesh.visible = false;
                 try {
                     const cam = st.camera, p = st.playerMesh.position;
                     lueckeBahn.je.push({ n, weg: bahn ? +bahn.weg.toFixed(1) : null, p: [p.x, p.y, p.z], c: cam.position.toArray(), q: cam.quaternion.toArray(), a: await lueckeSchuss() });
                 } finally {
+                    for (const a of halb) a.mesh.visible = true;
                     await wieder();
                 }
             }
