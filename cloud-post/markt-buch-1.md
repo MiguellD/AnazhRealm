@@ -136,10 +136,17 @@ steht näher an der Gasse als sein Stand, Täter `frontWeg`.
 **Gemessen:** Gast näher an der Gasse als sein Stand: vorher 3 von 6, nachher 6 von 6. Selbsttest 10 von 10 Tätern beim Namen.
 Bild b8cda2c7 (GRÜN): die Rolle liest sich als Tuch, hinter der grünen Bude steht kein Leib. Bild 92ec1a12 (GRÜN, Radeon 890M,
 223 s): die grüne Bude zeigt ihre Front in die Gasse, ihr Händler steht an der Theke, und hinter der violetten Tuch-Bude steht
-der zweite. check:statik am neuen Plan grün (607 s).
+der zweite. check:statik am neuen Plan grün (607 s). Kreatur-Linse bewohner am neuen Plan: 27 von 27 Tätern beim Namen, Grund
+grün, 872 s.
 
-**Offen:** die Kreatur-Linse bewohner am neuen Plan (läuft) · der Fingerabdruck des Goldens ausstattung.json liest die Tuchrolle
-nicht (`scripts/diag-fachwerk-contract.cjs` `goldenWand`) · der Kunde vor dem Stand (leib-ruhe-1).
+**Geschnitten (Golden):** Die Samen 1..3 des Marktstands sind die Masken 1..3 des Buchs (Korn, Mehl, Korn+Mehl). Unter dem
+Golden stand damit nur der Sack, deshalb blieb ausstattung.json byte-gleich, als die Rolle von ⌀ 0,22 auf 0,15 m schrumpfte. Der
+volle Stand (Same 1023, alle zehn Waren, L0 und L1) ist jetzt eingefroren. gate:fachwerk-contract hat eine neue Zeile: je Gebinde
+färbt ein Mutant seine Waren um, und mindestens ein Fall des Marktstands muss seinen Abdruck ändern. Der Golden liest Gebinde
+1 von 7 → 7 von 7. Der Selbsttest ohne den vollen Stand ist ROT beim Namen (laib, fass, stapel, korb, ballen, stueck). Ratsche
+v6a 241 → 243 Fälle, keiner kippt; 120 s (9b62b74).
+
+**Offen:** die fünf Teile der Kreatur-Linse mit Stoppuhr für den Kopf (laufen) · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
