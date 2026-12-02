@@ -1,5 +1,15 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 10:10 (UTC+1) — Auge an e0fd5505: der Ausrufer bei x 810 redet mit einer Hand
+
+Berührte Dateien (Regel 09:50 (4)): `koerper-core.js` (LEIB_SATZ.werk · leibStandTun) · `scripts/diag-koerper-kern.cjs` · `scripts/lib/kreatur-mensch.cjs` (Linse stadtplatz) — nicht `stamm/gelaende-kollision.js`.
+
+- **Letzter Kopf:** Kopf 3 `95491192` ist am Auge frei. Seine Kette hat der Koordinator um 09:48 abgebrochen und fährt sie selbst neu. Kein Urteil über den Kopf.
+- **Offen:** der Schnitt L12 (das Tun folgt dem Wort) liegt nur im WIP (e0fd550 und dieser Schub). Er geht in den nächsten Vorprüf-Kopf auf 95491192, sobald der Post „beide Wände heil“ kommt. Weiter offen beim Namen: tracht#2 ROT · Händler #4 7,6 m neben seinem Stand (zeit-sprung-1) · gehend 5 von 57 und Gruppen 0 (leib-ruhe-1) · Laternen als Gesetz der Straße · Raum am Stand min 0,38 m gegen 0,75 m · der Junge mit gespreizten Armen.
+- **Nächster Schnitt:** die Hand des Ausrufers am Mund steht nur in 30 % des Takts der Geste (`GESTE.hub`). Ich miss, ob der Ruf im Bild über einen Zyklus sichtbar wird, ohne dass die Parade zurückkehrt (höchstens 2 gleiche gehobene Hände).
+- **Auge an e0fd5505** (`bild:stadt-voll@0.5` GRÜN, GTX 1050, Lauf 46842252505; `cloud-post/rollen-menge-2-bild/spiel-nachher-stadt-voll-0.5-e0fd5505.jpg`), gleiche Kamera wie f553f8f0. Der Mann bei x 810, y 580–800 spreizt nicht mehr beide Arme. Die Rechte hängt zwischen zwei Rufen, die Geste vor dem Leib geht im Bogen der Uhr, nicht ohne Pause. Die Linke redet mit offener Hand zum Stand hin (`reden`, Seite 0). Vorher ↔ nachher an derselben Stelle: zwei Arme seitlich ↔ ein Arm redet, einer ruht. Der Kisten-Träger bei x 1170 steht weiter aufrecht, die Kiste vor dem Leib auf Hüfthöhe.
+- Gemessen bleibt der Stand von 09:55: L12 5 → 0 falsch, stadtplatz gehoben 1 → 0 von 52.
+
 ## 2.12. 09:55 (UTC+1) — der Mann bei x 810 beim Namen: der Händler beim Ausrufen; das Tun folgt dem Wort
 
 - Kopf 3 95491192 ist angenommen und am Auge frei (Koordinator 08:34). Nach der Regel 08:34 schiebe ich keinen Vorprüf-Kopf, bis W10 gelandet ist; ich sammle im WIP mit Bild-Ruf.
