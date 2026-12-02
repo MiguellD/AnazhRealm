@@ -1,7 +1,7 @@
 {
  "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
  "geraet": "radeon",
- "zeit": "2026-12-02T09:25:23.560Z",
+ "zeit": "2026-12-02T09:53:38.668Z",
  "host": "MiguellD",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -53,13 +53,367 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.erleben.spieler.wegfindung#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Umfang nicht erzeugbar: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen · Fächer 1/51 Adressen (50 Saaten + 1) in 2 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+   "exit": 0,
+   "minuten": 0.04,
+   "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen · Fächer 1/51 Adressen (50 Saaten + 1) in 2 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k598468b9ef73",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kabb3c11bf528",
+   "s": 2.2,
+   "fremd": {
+    "s": 15.2,
+    "takte": 2,
+    "fremdS": 37.61,
+    "kerne": 2.479,
+    "fensterKerne": 2.479,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf e524140bc9e4347daeda82684da80cb5aa9c6615",
+      15.95
+     ],
+     [
+      "cleanmgr.exe",
+      5.44
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      3.73
+     ]
+    ],
+    "dienerS": 17.08,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      11.66
+     ],
+     [
+      "System",
+      4.2
+     ]
+    ],
+    "geraetS": 16.56,
+    "geraet": [
+     [
+      "svchost.exe",
+      6.08
+     ],
+     [
+      "MsMpEng.exe",
+      4.98
+     ],
+     [
+      "SearchIndexer.exe",
+      4.86
+     ]
+    ],
+    "eigenS": 13.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-12-02T09:37:06.815Z",
+   "abdruck": "eaa10de47c8e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.spieler.gemeinsam#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1)",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1)",
+   "mass": [],
+   "gpu": "amd/rdna-3",
+   "konsum": "kbbf46eb58a08",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kabb3c11bf528",
+   "s": 0.2,
+   "fremd": {
+    "s": 15.2,
+    "takte": 2,
+    "fremdS": 18.52,
+    "kerne": 1.219,
+    "fensterKerne": 1.219,
+    "namen": [
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      4.3
+     ],
+     [
+      "cleanmgr.exe",
+      4.3
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1422056 claude/gpu-schloss.wache.1422056",
+      1.8
+     ]
+    ],
+    "dienerS": 17.81,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      14.09
+     ],
+     [
+      "System",
+      3.2
+     ]
+    ],
+    "geraetS": 10.86,
+    "geraet": [
+     [
+      "svchost.exe",
+      6.77
+     ],
+     [
+      "MsMpEng.exe",
+      3.83
+     ],
+     [
+      "SearchIndexer.exe",
+      0.23
+     ]
+    ],
+    "eigenS": 41.64,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.16,
+     "nach": 1.16,
+     "station": 1.16
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 103.4,
+     "alle": 268.3,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.24,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.99,
+       1.4,
+       1.1,
+       0.98,
+       1.02,
+       1.24
+      ]
+     },
+     "spanne": [
+      1796204309637,
+      1796204310177
+     ]
+    },
+    "nach": {
+     "ein": 106.2,
+     "alle": 281,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.65,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       1.4,
+       1.1,
+       0.98,
+       1.02,
+       1.24,
+       2.65
+      ]
+     },
+     "spanne": [
+      1796204310641,
+      1796204311191
+     ]
+    },
+    "ruhe": {
+     "ein": 101.4,
+     "alle": 251.6,
+     "n": 622,
+     "von": "2026-11-30"
+    },
+    "f": 1.117,
+    "fEin": 1.047,
+    "fAlle": 1.117,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-02T09:38:29.636Z",
+   "abdruck": "2c32cf62903e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.takt#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ frame_p95_ms 41,9 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 41.9 ms · frame_p95_ms 41,9 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)",
+   "exit": 0,
+   "minuten": 4.02,
+   "grund": "ROT: S1 · ROT ❌ frame_p95_ms 41,9 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 41.9 ms · frame_p95_ms 41,9 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)",
+   "mass": [
+    {
+     "wort": "frame_p95_ms",
+     "wert": 41.9,
+     "soll": 33
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k7f28ec708319",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kabb3c11bf528",
+   "s": 241,
+   "fremd": {
+    "s": 250.9,
+    "takte": 32,
+    "fremdS": 458.98,
+    "kerne": 1.83,
+    "fensterKerne": 2.19,
+    "namen": [
+     [
+      "cleanmgr.exe",
+      135.56
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      65.25
+     ],
+     [
+      "OneDrive.Sync.Service.exe",
+      35.28
+     ]
+    ],
+    "dienerS": 433.83,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      245.23
+     ],
+     [
+      "System",
+      100.83
+     ]
+    ],
+    "geraetS": 270.09,
+    "geraet": [
+     [
+      "svchost.exe",
+      124.11
+     ],
+     [
+      "MsMpEng.exe",
+      70.67
+     ],
+     [
+      "SearchIndexer.exe",
+      68.67
+     ]
+    ],
+    "eigenS": 699.19,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.412,
+     "nach": 1.655,
+     "station": 2.631
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 103.2,
+     "alle": 256.6,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.84,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       1.06,
+       0.98,
+       1.22,
+       1.25,
+       2.43,
+       0.84
+      ]
+     },
+     "spanne": [
+      1796204398611,
+      1796204399121
+     ]
+    },
+    "nach": {
+     "ein": 103.5,
+     "alle": 301.9,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.07,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       12.25,
+       5.41,
+       3.03,
+       1.48,
+       1.68,
+       3.07
+      ]
+     },
+     "spanne": [
+      1796204640244,
+      1796204640808
+     ]
+    },
+    "ruhe": {
+     "ein": 101.4,
+     "alle": 251.6,
+     "n": 626,
+     "von": "2026-11-30"
+    },
+    "f": 1.2,
+    "fEin": 1.021,
+    "fAlle": 1.2,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-02T09:39:58.610Z",
+   "abdruck": "99ff8c872f75",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
   "kb8d2912d9907": "bVXRjqIwFP0XH3eXuSIgpck81GESTXYS5xNu4RZQBNOCbNzsv29AUanelybNuT2n557C39kRkz1m9LYzdTXjsx+zXzODJ3IM6RPpt52Z8VmUuAvyuLgUCCE+eliii2NjoCwkoKwwP5DT6oaK8i0Z2lSU+tGSQ/cpxBYAYAfr7v3dbi0lpbXToKKxcU5ewIjbwNZkKMnBVg1kVzBS5OOSw1AsFl8xXCsDYEJsYljBDqzDJFbpVK3rRrgMueg2QohvW2VaIDVOWVRm5HXTMFJzPpJB9/XUo7Fzzkh5SfraRMx1fTmKXfV2ZluwxamyNWZCxrw0WDAOENnYjEyR5I1z1LWk6gqX0SJ0ka+e3c6OraMeFaGUyKTtdY5UZaQnGuZeopYuhz/MPnSPB9LoVJiPh7rpIsS7NwCgnrWUg/CBYhTO5DK0GvuhQpcMPgGwtRAbca+463djCEfs+rK/6h5AG4vYJHmhD1PLlE+Lucd/P8s0OaaknX1tmhvao9Cfy8uL2MQwrFu2sjvvFxzvh4jsITTAQKyf/DS1ajrU5GTHdgyOT0EYcCE2T+AGD4ebLI+hZw/TNH3YH2UsIhUEPgf4eXksz5e+PA3nTEVJt+wmoRfZh580HhyUmS6UugIjGSQqehXWjsrGkXXdXJFJ6nqe4uBB9TjwU//FWIlJrf/U5lNkwqrPVwy1bkbREqXn+1xlMQNgykYXunE6TPIRHnqSyHuV8TPpkjKa2Jgu3SUy3qfzVlv/JhxOkxTbZpwL6g2uTGtGhxP0ZcBfjKQjvZdY7UeZoScXyyF+qy+xnVrykamuJ2cw3Y+V+O7X78GFIyVw1LUq+i8h5NiaHMvm/hv49x8=",
   "kabb3c11bf528": "hVXBjpswEP2XHNuyEwIBY2kPTlk1OWyb/YQxjIGEALJJXKXqv1ckIQGyUucCst7MPL95A39mDSZ7zOhlZ+pqxmdfZt9mBk/kGNIn0i87M+OzKHEX5HFxDRBC/OhgiS6a1kBZSEBZYX4g56hbKsqX5JKmotSPAg72TYgtAMAO1lbc4028vk7LlJLS2mlRUV9kTt6SEZ8CjyZDSQ4e1aXxDYwU+RhwuASLxXsMt8gAmBCbGFawg0kxiVU6Zu66EQYhF3YjhPiYskwLpNYpi8r0fd00jNSc983Avj/laLTOGSkvSd+SiLmuL3uyq06SbAtTcqo8GjNqxrx0uWAcIJpiMzJFkrdOo2tJ1Q0uo0XoIl/ZJ7Wz5uioISOUEpmcap0jVRnpEYe5l6jA5fCbTYvu8UAanQrzvqibLkJ8aAMA6plLeSF+adETZzIIJ4ndUMEmwl7sxNZCbB5+ErHtTmMIe+z6er4amE5sJo1Nkhf6MJZM+bSYe1MdTI4paWdfm/aO9Cj05/K6GZsYLs8tW00zH5fr74aIbGAYYCDWT1qaWrUWNTlZc+xN49MyXHKRPTnMtHg43Gl5DJ8v0HZGH9JYRGq59DnA1+uiPM/luhbOmYqS7r5NQi/i32N/Cj5pPDgoM10odQNHcpmo6DOzWipbR9Z1e0Mmqet5ioMH1XDgJ/v2IVbZYIKi2bq1+WX3azGK1c/POtS67YlLlJ7vc2VjBsDUFF3o1rGY5D089CTRk4hn0iVlNJIxDdwAGe+ceY+tv+pf4TRy8FSIc0GdwJU5ml7hBH25vLrj5t3N+GNpSe8lVvueaujJRcCFiDPxLrYDUX4JsWvUcAH+FxuRdY0aSqDRtSq6ryPkeDQ5lu3jN/H3Hw==",
   "k6f7ea4d739b1": "bVXRjqIwFP0XH3eXuSIgpck81GESTXYS5xNu4RZQBNOCbNzsv29AUanelybNOfeenp7C39kRkz1m9LYzdTXjsx+zXzODJ3IM6RPpt52Z8VmUuAvyuLgUCCE+eliii2NjoCwkoKwwP5DT6oaK8i0ZaCpK/WjJofsUYgsAsIN19/5uU0tJae00qGgkzskLGHEb2JoMJTnYqmHYFYwU+bjkMBSLxVcM18oAmBCbGFawA6uZxCqdqnXdCJchF91GCPFtq0wLpMYpi8qMc900jNScj8Og+3riaOycM1Jekr6SiLmuL0exq97ObAu2OFW2xkyGMS8NFowDRDY2I1MkeeMcdS2pusJltAhd5Ktnt7Nj66hHRSglMml7nSNVGemJhrmXqKXL4Q+zm+7xQBqdCvOxqZsuQrx7AwDqWUs5CB9GjMKZXIYWsb9U6BLRDRFiayE24l5x1+/GEI7Y9WV/1T2AboTs0sP20CR5oQ9TC5VPi7nHfz/LNjmmpJ19bZob2qPQn8vLC9nEMKxbtrKZ9wOP50VE9hAiYCDWT/6aWjUdanKyYzsGyacgDLgQmydwg4fDTZbH0LMv1zR9+B9lLCIVBD4H+Hl5PM+HvjwV50xFSbcsJ6EX8Y/Yt8EnjQcHZaYLpa7gSAaJil4FuKOycWRdN1dkkrqepzh4UD2G4NR/RVZiUus/tfkUmbDq89WEWjejcInS832uspgBMGWjC904HSb5CA89SeS9yv2ZdEkZTaxMl+4SGe8Te6utfxMOp0mybTPOBfUmV6Y1o8sJ+jLgL66lI72XWO1HmaEnF8shgqsvsZ1a8pGprh/OYLofK/Hdr9+DC0dK4KhrVfRfR8ixNTmWzf3X8O8/",
-  "k24440adcfb07": "hVXbjpswEP2XPLZlJwQIxtI+mLJq8rBt9hPGMAYSAsiGuErVf69IQi5kpc4LyDozc3zmDPyZtZjuMKeXrWnqGZ99mX2bGTyQY0gfSL9szYzPotRdkMfFOUAI8WOApbpsOwNVKQFljcWenF53VFYv6SlNRZkfLTnYNyE2AABbWFlxjTfx+jotU0nKGqdDRWOROXkBIz4F9iZHSQ726tT4AkaKfFxyOAVLxHsCl8gBmBDrBGLYwqSYxDp7ZO66ES5DLuxaCPExZZmVSJ1TlbUZ+7pZGKk5H5uBfX/K0WidI1JRkb4kEXNdX45k40GSfANTcqrqjXloxrwsWDAOEE2xOZkyLTqn1Y2k+gKX0SJ0kcf2Se287R11zwilRCanWhdIdU76gcPcS9XS5fCbTYvucE8anRqLsaibLUK8aQMA6plLdSJ+ajESZ3IZThKHoYJNhT3Zia2EWN/8JBI7nCYQjtjV+Ty+M51YTxqbtCj1/lEy5dNi7k11MAVmpJ1dY7or0qPQn8vzZqwTOD03LJ5m3i433g0R2Z1hgIFYPWlpGtVZ1OTkbT+axqcgDLjInxxmOtzvr7Q8hs8X6Aaj39NYRCoIfA7w9bwoz3M5r4VzpLKiq2/T0Iv498Sfgg8a9w7KXJdKXcCRDFIVfWZWS1XnyKbpLsg0cz1PcfCgvh/4wb59iDi/m6A4bNzG/LK7lXiI+OdnHRrdjcQlSs/3ubIJA2Bqii5151hMixEeepLoScQj6YpyepAxW7pLZHxw5jU2fjy+wuHBwVMhjiUNAtemN6PCKfoyOLvj4t3148fSkt5JrHcj1dCTiyUXIsnFu9jcifJLiG2r7hfgf7EW+dCopRRa3ahy+DpCgb0psOpuv4m//wA="
+  "k24440adcfb07": "hVXbjpswEP2XPLZlJwQIxtI+mLJq8rBt9hPGMAYSAsiGuErVf69IQi5kpc4LyDozc3zmDPyZtZjuMKeXrWnqGZ99mX2bGTyQY0gfSL9szYzPotRdkMfFOUAI8WOApbpsOwNVKQFljcWenF53VFYv6SlNRZkfLTnYNyE2AABbWFlxjTfx+jotU0nKGqdDRWOROXkBIz4F9iZHSQ726tT4AkaKfFxyOAVLxHsCl8gBmBDrBGLYwqSYxDp7ZO66ES5DLuxaCPExZZmVSJ1TlbUZ+7pZGKk5H5uBfX/K0WidI1JRkb4kEXNdX45k40GSfANTcqrqjXloxrwsWDAOEE2xOZkyLTqn1Y2k+gKX0SJ0kcf2Se287R11zwilRCanWhdIdU76gcPcS9XS5fCbTYvucE8anRqLsaibLUK8aQMA6plLdSJ+ajESZ3IZThKHoYJNhT3Zia2EWN/8JBI7nCYQjtjV+Ty+M51YTxqbtCj1/lEy5dNi7k11MAVmpJ1dY7or0qPQn8vzZqwTOD03LJ5m3i433g0R2Z1hgIFYPWlpGtVZ1OTkbT+axqcgDLjInxxmOtzvr7Q8hs8X6Aaj39NYRCoIfA7w9bwoz3M5r4VzpLKiq2/T0Iv498Sfgg8a9w7KXJdKXcCRDFIVfWZWS1XnyKbpLsg0cz1PcfCgvh/4wb59iDi/m6A4bNzG/LK7lXiI+OdnHRrdjcQlSs/3ubIJA2Bqii5151hMixEeepLoScQj6YpyepAxW7pLZHxw5jU2fjy+wuHBwVMhjiUNAtemN6PCKfoyOLvj4t3148fSkt5JrHcj1dCTiyUXIsnFu9jcifJLiG2r7hfgf7EW+dCopRRa3ahy+DpCgb0psOpuv4m//wA=",
+  "k8d250130daff": "dVTbjqMwDP2XPs5uxqVACZHmIb1IU2ln1X6CAw4wpVAlUEZd7b+vaEtbYNYvSOHYPj458Z/JEaM9JvT6actiIiYvk58TiydilsyJzOunnYhJGDkzcoW8Bkgply0sMtmxspBnClAVmB6I1aaiLH+NLmk6jL1wLqBZS7kFAPiE90beYy3f3oZlckVxySrU1BWZkutzEkNgbRNUxLDWl8Y38MsAprCI+5wcJ8R5IGSzWUq5G/aPM6SK5Vlhu4pOHIR6KqCL5mOUY7BhZ6Q0J3NLIu44nrol8UU7bLIFGCTqvLa214y7sT/jAiAcYhOyWZRW7GhKRcUNrsJZ4KBYNCMdk2PN9DMjVAq5GqqYIhUJmR6HqRvpuSPgiw+L7vFABlmBaVfUiWcBPrQBAD3mkl+IX1oU/7kmG6WZOfSH0x7Npq74NS5oU4zJsH1pqzvapcCbqqtDNyu4fLd8Mcx8UOkUR0T+dL3AQb6PJrelrho0xJJj3V2xR37gCyk3I3CFh8OdlsvRHcpuq9aWzzRmofZ9TwD8WF1dNhr6amJ2piynu8uiwA3FcuUNwSeDB4YqMZnWN3Co/EiH31mrobxiqiyrGzKKHdfVrSTF882e2le8kL14/yrtWiZyEL89OXolly6lqTryCpXreUI3Kw7A9RCdmYo1GKUdPHAVkfudK89kckqoJ2c8d+bIBTTRg9TWu5OH0/NgfCjIOaNW6MLWtlM6Qk/5V5fcFtimv7waMnuFxb6jG7hqNhcruUqAf2z78iwT3bQkOPTPVyB3UsrdTveO14ukW7hHikCjUQQVJsyQ7m3t9u/RlDprtx6kWNsU8+oB+fsP",
+  "k598468b9ef73": "bVXRbqMwEPwXHu9KNwQIxlIfTFMpka5S8glrWAMNAWRDqHK6fz+RhCRA9wXJzO6Mx2P4a9UYHzCl1y9TlRa3flkvVl1gSY0dV7pftrglKfA9l5cL+A3tDqBzUhGlb9aLZfBEtiF9In2FhrGzJJf3r2Kd142BIpeAssTsSHarG8qL1/gCVWHihSsO3YcQOwCAL9h0b2/T1kJSUtkNKhoaF+T6jGYcrUlRko2tupDdwEihhysOl2Jr8bmGW6UATIjtGiL4gskwiWUyVus4Ia4CLrrtuxD7qcokR2rsIi/NwOskQagWfCCD7nPWo7Gzz0hZQfrWRMxxPDmIjYQQIt3BVJwqWmNGZMxN/CXjAOEUm5LJ46yxa11JKm9wGS4DB3k0dzutW1s9K0Ipkcmp1xlSmZIeaVi4sVo5HL7ZdOgBj6TRLjEbhjrJMsCHNwCg5lqKi/ALxSCcyVUwaewPFbr44hMA2wixFY9ad/3qGoIBu7muR90TaDshNnGW6+PYMuXRcuHyP3OZJsOEtH2oTHNHuxR4C8mv09dwee5YNO18bHDYHyKyp9AAA7GZ+Wkq1XSoyU7rdgiOR37gcyG2M3CDx+NdlstwdjlN04f9WcYyVL7vcYDf18sy3/T1athnygu6ZzcO3HA6/KTxaKNMda7UDRhKP1bhT2HtqGhsWVXNDRknjusqDi6Uzwd+6r8YkRjV5rsyHyIVk/r4iaHSzSBaonQ9j6t0zQCYmqJz3dgdxtkAD1xJ5PI+cxPomXRBKY1sTFbOChnv03mvnXcXDqdRiqdmnHPqDS5NawaHY/Skz384ko70QWJ5GGQGrlyuLvGLPsVubMl7qrqenMF4fa3EXgix34NIr8NriqHWlcr7ryFk2JoMi+bxp/j3Hw==",
+  "kbbf46eb58a08": "bVXbjpswEP2XPLZlJ4SbsbQPzlIpkbpq9hPGMAYSApENoUrVf68gYROcnTesMzNnzhybv4sTpgfM6WVvmnrBF98WPxYGz+QY0mfSL3uz4Is4dVfkcfEhhtgJId4GWKrLU2ugKiWgrLE4ktPplsrqJR3TVJz5ccih/ynEDgBgD5v+9dVOrSRljdOioilxSV7AiNvAzuQoycFOjc1uYKTYx5DDGCwR7wncIh+/twmsYQ9WMYl1NmfrujGGER9HFB82y6xEap2qrM3U182iWC351Az696ccjb1zQSoq0rckYq7ry4nsemiV78Amp6rOmFkz5mXBinGA2MbmZMq0aJ2TbiTVN7iMV5GLfP2sdn7qHPXICKVEJm2tC6Q6Jz3jsPRSFboc/jC76AGPpNGpsZiKutkqwrs2AKCeuVQj8bHFRJzJMLIShyVCn446AbCNEFtxj6QfThOIJuzmer7uH0Bbq7FJi1If55Ipn1ZLj/96pmkKzEg7h8a0n2iPIn8pr2bZJnC9F2xtZ94HnOZDRPZgGmAgNk96mka1PWpy8lM3GcenIAq4ENsncIvH4yctj6FnL9O0g9kfaaxiFQQ+B/h+vSzPQ1+vhnOhsqJP76aRF9vFzxqPDspcl0rdgLEMUhV/ZdaeqtaRTdPekGnmep7icIH6ceHn4cVYi1ls3Mb87nOb51ix0e1EUqL0fJ+rPGEATNnoUrdOj2kxwSNPEnl88JgFvZCuKKeZbFnohsg49OrK88KE2N2dB+eZa+3hLyUNgtamM5OiKfoy4F+soCd9kFgfJpqRJ1fhaLf1+/gA3+PnW656IWDHYK5YosYH++MDRD4e+EIkAvp0bHSiFE66UeXwEkKBnSmwau+/gX//AQ==",
+  "k7f28ec708319": "bVXRjpswEPyXPLblNgQSjKV7cI5KidRTc5+whjWQEIhsiKtU/fcKEi7BuX1BWLM749ld+Ds7YXrAnF72pqlnfPZt9mNm8EyeIX0m/bI3Mz6LU39BARfXACHEWw9LdXlqDVSlBJQ1FkfyOt1SWb2kQ5qKszBecbA/hdgBAOxhY19f3dRKUtZ4LSoaE+cULBlxF9iZHCV52KmB7AZGikNccRiCJeI9gVvkw/s2gTXswSkmsc6man0/xlXEhd2+CfHhqsxKpNarytqMvH4WxWrORzKw7085Gq13QSoq0rckYr4fylHsurcz34ErTlWdMRMyFmTLBeMAsYvNyZRp0Xon3Uiqb3AZLyIf+frZ7fzUeepREUqJTLpeF0h1TnqiYR6kauVz+MPcogc8kkavxmIs6meLCO/eAIB61lINwgeKUTiTq8hJ7JsINh18AmAbIbbiHontTxOIRuzmer62D6CtQ2zSotTHqWUqpMU84L+eZZoCM9LeoTHtJzqgKJzL60ZsExieO7Z2M+8XHO+HiOxhaICB2Dz5aRrVWtTk5aduHJyQltGSC7F9Ard4PH7KChgGbjNN2w/7o4xFrJbLkAN8vy7L86Wvq+FdqKzoc3bTKIjd4meNRw9lrkulbsBYLlMVfzWslqrWk03T3pBp5geB4hBA/djwc//FWItJbPzG/La5cOLnVwyNbkfREmUQhlzlCQNgykWXuvUspsUIjwJJFPB+Nx3ohXRFOU1szFb+ChkHq666L0yI3X0S4TyZYteMS0m9wbXpzOhwiqFc8i9aYkkfJNaHUWYUyMVqGL/1u9hNHXnLlRUCzgymViVKfAghPj5AXG20QiQCbDoQnSiFk25U2X8ZocDOFFi199/Cv/8="
  },
  "ungemessen": {
   "karte2.mensch.sport.kunst#1": {
@@ -205,498 +559,575 @@
   },
   "karte2.planet.kosmos.himmelsmechanik#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "Last: Referenz f 1,285 (Faden 1,057 · alle Kerne 1,285; vor 107,1/293,3 ms, nach 106/323,2 ms, Ruhe 101,3/251,5 ms seit 2026-12-02) — ohne Maß: der größte Sprung in EV je Uhrschritt und die Punkt-Quellen des Himmels je Uhr — Bild-Maße ohne geeichtes k — kein Urteil, UNGEMESSEN (die Probe sah: ❌ genesis: Bahn 0/100 grob, 0 fein · ❌ wiese: Bahn 0/100 grob, 0 fein · ❌ genesis:third: Bahn 0/100 grob, 0 fein · ❌ wiese:third: Bahn 0/100 grob, 0 fein · WEG ROT keine Zeile gegen die Geschichte · [linse-gpu] amd/rdna-3)",
+   "exit": 1,
+   "minuten": 1.12,
+   "grund": "Last: Referenz f 1,285 (Faden 1,057 · alle Kerne 1,285; vor 107,1/293,3 ms, nach 106/323,2 ms, Ruhe 101,3/251,5 ms seit 2026-12-02) — ohne Maß: der größte Sprung in EV je Uhrschritt und die Punkt-Quellen des Himmels je Uhr — Bild-Maße ohne geeichtes k — kein Urteil, UNGEMESSEN (die Probe sah: ❌ genesis: Bahn 0/100 grob, 0 fein · ❌ wiese: Bahn 0/100 grob, 0 fein · ❌ genesis:third: Bahn 0/100 grob, 0 fein · ❌ wiese:third: Bahn 0/100 grob, 0 fein · WEG ROT keine Zeile gegen die Geschichte · [linse-gpu] amd/rdna-3)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k8d250130daff",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 5
+   },
+   "konsumBoot": "kabb3c11bf528",
+   "s": 66.7,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 10
+   },
+   "referenz": {
+    "vor": {
+     "ein": 107.1,
+     "alle": 293.3,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.95,
+      "s": 6,
+      "soll": 6,
+      "reihe": [
+       3.95
+      ]
+     },
+     "spanne": [
+      1796204142566,
+      1796204143092
+     ]
+    },
+    "nach": {
+     "ein": 106,
+     "alle": 323.2,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.71,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       3.08,
+       2.28,
+       6.64,
+       3.54,
+       3.85,
+       2.71
+      ]
+     },
+     "spanne": [
+      1796204210554,
+      1796204211186
+     ]
+    },
+    "ruhe": {
+     "ein": 101.3,
+     "alle": 251.5,
+     "n": 618,
+     "von": "2026-12-02"
+    },
+    "f": 1.285,
+    "fEin": 1.057,
+    "fAlle": 1.285,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.614Z",
+   "zeit": "2026-12-02T09:35:36.555Z",
    "abdruck": "c2532e791c76",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
-  },
-  "karte2.erleben.spieler.wegfindung#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.661Z",
-   "abdruck": "eaa10de47c8e",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
-  },
-  "karte2.erleben.spieler.gemeinsam#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.704Z",
-   "abdruck": "2c32cf62903e",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "modus": "session"
   },
   "karte2.erleben.sinne.hoeren#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "amd/rdna-3",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.747Z",
+   "s": 0.2,
+   "fremd": {
+    "s": 15.2,
+    "takte": 2,
+    "fremdS": 16.58,
+    "kerne": 1.094,
+    "fensterKerne": 1.094,
+    "namen": [
+     [
+      "cleanmgr.exe",
+      5.03
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      2.73
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1422056 claude/gpu-schloss.wache.1422056",
+      1.83
+     ]
+    ],
+    "dienerS": 14.69,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      11.7
+     ],
+     [
+      "System",
+      2.27
+     ]
+    ],
+    "geraetS": 8.88,
+    "geraet": [
+     [
+      "svchost.exe",
+      6.3
+     ],
+     [
+      "MsMpEng.exe",
+      2.09
+     ],
+     [
+      "SearchIndexer.exe",
+      0.38
+     ]
+    ],
+    "eigenS": 25.83,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-12-02T09:39:50.770Z",
    "abdruck": "fac7626389cb",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
-  },
-  "karte2.same.preis.takt#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.787Z",
-   "abdruck": "99ff8c872f75",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "modus": "session"
   },
   "karte2.mensch.nahrung.hand#3": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "Frist der Probe 109 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S3: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 109 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 1.82,
+   "grund": "Frist der Probe 109 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S3: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 109 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "amd/rdna-3",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.825Z",
+   "s": 109.1,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 17
+   },
+   "zeit": "2026-12-02T09:46:46.755Z",
    "abdruck": "9cb35a29e774",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "modus": "session"
   },
   "karte2.mensch.nahrung.tier#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.868Z",
+   "zeit": "2026-12-02T09:53:37.982Z",
    "abdruck": "dd0fb912caa9",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.nahrung.frucht#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.906Z",
+   "zeit": "2026-12-02T09:53:38.017Z",
    "abdruck": "c23e51a638e2",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.wirtschaft.handel#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.942Z",
+   "zeit": "2026-12-02T09:53:38.051Z",
    "abdruck": "06fe69b88136",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.macht.recht#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:22.981Z",
+   "zeit": "2026-12-02T09:53:38.085Z",
    "abdruck": "2c9130abcfb3",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.fahrzeug.lenker#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.017Z",
+   "zeit": "2026-12-02T09:53:38.119Z",
    "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.geist.tag#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.054Z",
+   "zeit": "2026-12-02T09:53:38.153Z",
    "abdruck": "8014547aa618",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.menge.kollektiv#4": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.091Z",
+   "zeit": "2026-12-02T09:53:38.186Z",
    "abdruck": "3e20c1dd145b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.mensch.wirtschaft.energie#3": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.124Z",
+   "zeit": "2026-12-02T09:53:38.220Z",
    "abdruck": "396c6a17bca5",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.gedaechtnis.alter#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.157Z",
+   "zeit": "2026-12-02T09:53:38.253Z",
    "abdruck": "c727e42b3f0d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.erleben.schoepfen.satz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.189Z",
+   "zeit": "2026-12-02T09:53:38.287Z",
    "abdruck": "8a4236ccba5f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.erleben.spieler.hand#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.222Z",
+   "zeit": "2026-12-02T09:53:38.319Z",
    "abdruck": "273bc551cc88",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.preis.eingabe#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.255Z",
+   "zeit": "2026-12-02T09:53:38.353Z",
    "abdruck": "b5a2e9c61a14",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.leben.oeko.netz#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.287Z",
+   "zeit": "2026-12-02T09:53:38.387Z",
    "abdruck": "332334e80f10",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.erleben.klang.stimme#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.319Z",
+   "zeit": "2026-12-02T09:53:38.421Z",
    "abdruck": "2a841240456c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.leben.evolution.fremde-physik#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.351Z",
+   "zeit": "2026-12-02T09:53:38.457Z",
    "abdruck": "a4a82add121e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.382Z",
+   "zeit": "2026-12-02T09:53:38.491Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.leben.kopplung.leben-formt-planet#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.414Z",
+   "zeit": "2026-12-02T09:53:38.525Z",
    "abdruck": "aef142633a0c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.leben.kopplung.stadt-im-netz#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.414Z",
+   "zeit": "2026-12-02T09:53:38.525Z",
    "abdruck": "072554000e10",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.leben.kopplung.leben-formt-planet#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.kopplung.aufwaerts#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.451Z",
+   "zeit": "2026-12-02T09:53:38.563Z",
    "abdruck": "e506d69f1eb8",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.451Z",
+   "zeit": "2026-12-02T09:53:38.563Z",
    "abdruck": "eabd02c3167e",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.451Z",
+   "zeit": "2026-12-02T09:53:38.563Z",
    "abdruck": "c3fe155d402c",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.451Z",
+   "zeit": "2026-12-02T09:53:38.563Z",
    "abdruck": "20e785de9c68",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.451Z",
+   "zeit": "2026-12-02T09:53:38.563Z",
    "abdruck": "96eaad446236",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.491Z",
+   "zeit": "2026-12-02T09:53:38.602Z",
    "abdruck": "36b3f1fe1757",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.massstab.sprung#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.525Z",
+   "zeit": "2026-12-02T09:53:38.636Z",
    "abdruck": "7f54477500db",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt starb am Messort hochhaus-dach (ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp)) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:25:23.560Z",
+   "zeit": "2026-12-02T09:53:38.668Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "240820@mx5wwr95"
+   "offen": 2,
+   "fahrt": "244904@mx5xj11u"
   }
  },
  "sitzung": {
-  "start": "2026-12-02T09:17:26.173Z",
-  "ordner": "sitzung-20261202-101726",
+  "start": "2026-12-02T09:34:45.718Z",
+  "ordner": "sitzung-20261202-103445",
   "port": 7804,
-  "warten": 1.5,
-  "bootS": 5.8,
-  "grundstellungS": [],
-  "proben": 3,
+  "warten": 0.27,
+  "bootS": 6.2,
+  "grundstellungS": [
+   4.1
+  ],
+  "proben": 6,
   "freigaben": [],
   "geraet": {
    "name": "Radeon 890M",
@@ -704,12 +1135,6 @@
    "preis": true
   },
   "offen": [
-   "karte2.planet.kosmos.himmelsmechanik#1",
-   "karte2.erleben.spieler.wegfindung#1",
-   "karte2.erleben.spieler.gemeinsam#1",
-   "karte2.erleben.sinne.hoeren#1",
-   "karte2.same.preis.takt#1",
-   "karte2.mensch.nahrung.hand#3",
    "karte2.mensch.nahrung.tier#2",
    "karte2.mensch.nahrung.frucht#1",
    "karte2.mensch.wirtschaft.handel#2",
@@ -739,115 +1164,208 @@
   ],
   "orte": [
    {
-    "ort": "stadt-voll",
-    "vor": "karte2.erleben.bild.nacht#2",
-    "s": 115.8,
-    "takte": 1538,
+    "ort": "genesis",
+    "vor": "karte2.planet.kosmos.himmelsmechanik#1",
+    "s": 23,
+    "takte": 812,
     "chunks": 81,
     "nach": null
    },
    {
-    "ort": "hochhaus-dach",
-    "vor": "karte2.mensch.macht.megastadt#1",
-    "s": 59.4,
-    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp",
-    "nach": null,
-    "taeter": true
+    "ort": null,
+    "vor": "karte2.erleben.spieler.wegfindung#1",
+    "s": 0,
+    "takte": 1,
+    "chunks": 81,
+    "nach": "der Wanderung von karte2.planet.kosmos.himmelsmechanik#1"
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.nahrung.hand#3",
+    "s": 44.6,
+    "takte": 1335,
+    "chunks": 95,
+    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [],
+  "wegeTueren": [
+   {
+    "vor": "karte2.mensch.nahrung.hand#3",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 4.1
+   }
+  ],
   "felder": [
    {
-    "probe": "karte2.erleben.bild.nacht#2",
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
     "weg": [
-     "__imSchuss"
+     "__aufnahmeRuhig",
+     "__imSchuss",
+     "__ruheBilder"
+    ]
+   },
+   {
+    "probe": "karte2.same.preis.takt#1",
+    "weg": [
+     "__ring"
     ]
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.erleben.bild.nacht#2",
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
     "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
      "window.__ortSchritt"
     ],
     "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
      "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     543,
-     552.6
+     232.7,
+     337.4
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.mensch.sport.kunst#1",
+    "probe": "karte2.erleben.spieler.wegfindung#1",
     "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
      "window.__ortSchritt"
     ],
     "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
      "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     577.2,
-     616.7
+     337.2,
+     337
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.mensch.kultur.sprache#5",
+    "probe": "karte2.same.preis.takt#1",
     "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
      "window.__ortSchritt"
     ],
     "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
      "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     616.6,
-     632.8
+     343.3,
+     635.9
     ],
     "ungemessen": null
    }
   ],
+  "wanderung": [
+   {
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+    "ort": "genesis",
+    "m": 1082.54,
+    "dreh": 0.401
+   },
+   {
+    "probe": "karte2.mensch.nahrung.hand#3",
+    "ort": "dorf",
+    "m": null,
+    "dreh": 0
+   }
+  ],
   "messHalt": [
    {
-    "probe": "karte2.erleben.bild.nacht#2",
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
     "gehalten": [
      "skala",
-     "spiegel",
+     "spiegel"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.spieler.wegfindung#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.spieler.gemeinsam#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.same.preis.takt#1",
+    "gehalten": [
      "tiere"
     ],
     "offen": []
    }
   ],
-  "taeterOrte": [
+  "unerklaert": [
    {
-    "ort": "hochhaus-dach",
-    "vor": "karte2.mensch.macht.megastadt#1",
-    "s": 59.4,
-    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp"
+    "probe": "karte2.same.preis.takt#1",
+    "wie": "orte +d:7@836,438 · wege +4 [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] [661.4,278.1,1001.2,585.2/1274] … (d:7@836,438, netz:d:7@836,438, verkehr:d:7@836,438)"
    }
   ],
-  "grund": "die Welt trägt nicht mehr: der Messort hochhaus-dach riss sie vor karte2.mensch.macht.megastadt#1: ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp — offen: karte2.planet.kosmos.himmelsmechanik#1, karte2.erleben.spieler.wegfindung#1, karte2.erleben.spieler.gemeinsam#1, karte2.erleben.sinne.hoeren#1, karte2.same.preis.takt#1, karte2.mensch.nahrung.hand#3, karte2.mensch.nahrung.tier#2, karte2.mensch.nahrung.frucht#1, karte2.mensch.wirtschaft.handel#2, karte2.mensch.macht.recht#1, karte2.mensch.fahrzeug.lenker#1, karte2.mensch.geist.tag#2, karte2.mensch.menge.kollektiv#4, karte2.mensch.wirtschaft.energie#3, karte2.same.gedaechtnis.alter#1, karte2.erleben.schoepfen.satz#1, karte2.erleben.spieler.hand#1, karte2.same.preis.eingabe#2, karte2.leben.oeko.netz#2, karte2.erleben.klang.stimme#1, karte2.leben.evolution.fremde-physik#1, karte2.same.entfaltung.abwesenheit#1, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.leben.wasser.bild#1, karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
-  "ciBlicke": 4,
+  "felderBlind": [
+   {
+    "probe": "karte2.mensch.nahrung.hand#3",
+    "wann": "nach",
+    "fehler": "/eval ohne Antwort binnen 30 s"
+   }
+  ],
+  "wirtBlind": [
+   {
+    "probe": "karte2.mensch.nahrung.hand#3",
+    "wann": "nach",
+    "fehler": "/wirt ohne Antwort binnen 120 s"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.mensch.nahrung.tier#2: /eval ohne Antwort binnen 60 s — offen: karte2.mensch.nahrung.tier#2, karte2.mensch.nahrung.frucht#1, karte2.mensch.wirtschaft.handel#2, karte2.mensch.macht.recht#1, karte2.mensch.fahrzeug.lenker#1, karte2.mensch.geist.tag#2, karte2.mensch.menge.kollektiv#4, karte2.mensch.wirtschaft.energie#3, karte2.same.gedaechtnis.alter#1, karte2.erleben.schoepfen.satz#1, karte2.erleben.spieler.hand#1, karte2.same.preis.eingabe#2, karte2.leben.oeko.netz#2, karte2.erleben.klang.stimme#1, karte2.leben.evolution.fremde-physik#1, karte2.same.entfaltung.abwesenheit#1, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.leben.wasser.bild#1, karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
+  "ciBlicke": 7,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 1894,
-   "frameP95": 41.93,
-   "taktP95": 35.42,
-   "vramMax": 278.2,
-   "seiten": 1,
+   "bilder": 7537,
+   "frameP95": 41.85,
+   "taktP95": 28.4,
+   "vramMax": 291.5,
+   "seiten": 2,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [],
-   "zapfen": 324,
-   "luecken": 6,
-   "letzteLuecke": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\f8e64e2c-9327-4b11-917c-578e67e3b6ac.dmp"
+   "ortImDeckel": [
+    {
+     "probe": "karte2.same.preis.takt#1",
+     "m": 1872,
+     "ringVor": 4,
+     "ringMin": -1
+    },
+    {
+     "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": 0
+    }
+   ],
+   "zapfen": 674,
+   "luecken": 37,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 382.7,
-  "minuten": 8.1
+  "fahrtS": 1121.9,
+  "minuten": 19.94
  }
 }
