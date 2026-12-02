@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 02.12. 02:15 — GPU-PROBE df10d507 auf gtx1050-desktop: GRÜN in 405 s (bild:dorf@0.5 GRÜN 237 s auf gtx1050-desktop · gate:webgl-probe GRÜN 113 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/df10d507.md
+
 ## 02.12. 01:50 — GPU-PROBE ddfafb28 auf gtx1050-desktop: ROT in 667 s (bild:dorf@0.5 ROT 211 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von an Punkt 1 Gelände in 25.16 m] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild VERDECKT 31.3 m auf gtx1050-desktop · Luma 89.7 σ 43.4 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.546.485 auf gtx1050-desktop · Bühne su auf gtx1050-desktop · gate:webgl-probe GRÜN 141 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/ddfafb28.md
 
 ## 02.12. 01:21 — GPU-PROBE 06760dff auf omen-gtx1060: ROT in 257 s (bild:dorf@0.5 ROT 89 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von an Punkt 1 Gelände in 25.16 m] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild VERDECKT 31.3 m auf omen-gtx1060 · Luma 90.7 σ 41.9 schwarz 0.0 % weiß 0.0 % auf omen-gtx1060 · Stand 18.546.485 auf omen-gtx1060 · Bühne su auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/zeit-sprung-1-wip/06760dff.md
