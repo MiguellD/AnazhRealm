@@ -140,6 +140,15 @@ export default [
         },
     },
     {
+        // DER ZWEITE BESUCH IM FLUGMODUS (bytes#4): der EINE Service Worker
+        files: ["sw.js"],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: "script",
+            globals: { self: "readonly", caches: "readonly", fetch: "readonly", Request: "readonly", URL: "readonly" },
+        },
+    },
+    {
         // DAS GELÄNDE-STUDIO (K16b): das Panel im Browser (studio.js) und sein Makro-Worker (makro-worker.js).
         files: ["worlds/gelaende/*.js"],
         languageOptions: {

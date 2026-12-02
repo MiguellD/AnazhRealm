@@ -1844,7 +1844,35 @@ function _bootAnazhRealm() {
         anazhRealm._ladeschirmStand([["kern.lade-erwachen-fehl", { grund: String((e && e.message) || e) }]]);
         throw e;
     });
+    // DER ZWEITE BESUCH IM FLUGMODUS (bytes#4): erst die erwachte Welt holt den Worker — der Boot misst ohne ihn.
+    anazhRealm.zweitBesuch = anazhRealm.erwacht.then((da) => (da ? AnazhRealm._zweitBesuch() : null));
 }
+// DER ZWEITE BESUCH IM FLUGMODUS (karte2.same.preis.bytes#4): der EINE Service Worker (sw.js, Netz zuerst, der Speicher nur ohne
+// Netz) wird registriert, und die Seite nennt ihm jede Adresse, die sie lud — die Seite selbst und jede Ressource (Resource
+// Timing) —, damit schon der Erstbesuch offline wiederkehrt. Das Versprechen trägt seine Antwort `{ soll, gelegt, ohne,
+// verworfen }` (die Linse: gate:persistence (O)); ohne Service Worker (file://, eine Herkunft ohne Isolation) sagt es den Grund.
+AnazhRealm._zweitBesuch = function (nav = navigator, ort = location, perf = performance) {
+    if (!nav.serviceWorker || !/^https?:$/.test(ort.protocol))
+        return Promise.resolve({ grund: `kein Service Worker an ${ort.protocol}` });
+    const gehalten = !!nav.serviceWorker.controller;
+    const antwort = new Promise((ok) => {
+        const hoer = (e) => {
+            if (!e.data || e.data.art !== "erstbesuch") return;
+            nav.serviceWorker.removeEventListener("message", hoer);
+            ok(e.data);
+        };
+        nav.serviceWorker.addEventListener("message", hoer);
+    });
+    return nav.serviceWorker
+        .register("sw.js")
+        .then(() => nav.serviceWorker.ready)
+        .then((reg) => {
+            const urls = [ort.href, ...perf.getEntriesByType("resource").map((e) => e.name)];
+            reg.active.postMessage({ art: "erstbesuch", urls, gehalten });
+            return antwort;
+        })
+        .catch((e) => ({ grund: String((e && e.message) || e) }));
+};
 // DIE SPRACHE ZUERST (spielgang.K5): index.html trägt nur Schlüssel — die Tafel füllt jede Zeile, bevor der Boot wartet.
 if (typeof document !== "undefined") AnazhRealm._sprachDom(document);
 _bootAnazhRealm();

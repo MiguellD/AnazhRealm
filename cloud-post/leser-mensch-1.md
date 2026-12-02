@@ -217,4 +217,12 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   die Gegenprobe dort blind, die Klassen der Deckung an den GPU-Paaren eichen (Halm-Kante statt Farbe allein; die OMEN-Paare bleiben
   mit Kante 0,29–0,38 %).
 
+- bytes#4 (WIP, 2.12. 11:4x) — berührte Dateien: `sw.js` (neu), `stamm/dirigent-ankunft.js` (`_zweitBesuch`, nach `erwacht`).
+  Täter vorher (Null-Welt, statikServer): online 108 Ladungen, 3,07 MB; offline 0 von 1 — `index.html` ERR_INTERNET_DISCONNECTED, die Welt
+  steht nie. Gebaut: EIN Service Worker, Netz zuerst, der Speicher nur ohne Netz, `api/` nie; der Erstbesuch füllt ihn aus dem HTTP-Cache
+  (`only-if-cached`, 0 B Draht): soll 106, gelegt 106, ohne 0. Nachher (Server tot, Neuladen): 108 Ladungen, 106 aus dem Worker,
+  Draht 0 B — ABER die Welt steht noch NICHT (`__weltDa` lief in die Frist, 2 × ERR_ABORTED, Name offen). Nächster Schnitt: die zwei
+  abgebrochenen Adressen beim Namen (Fäden/Blob-Worker oder dynamische Importe, die der Erstbesuch nicht nennt), dann die Linse
+  gate:persistence (O) „der zweite Besuch im Flugmodus“ mit Selbsttest (ohne Registrierung ROT). Bild-Diff ≤ 1 % trägt nur die GPU.
+
 - Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND.
