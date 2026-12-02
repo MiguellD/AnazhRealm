@@ -1,5 +1,15 @@
 # Briefkasten heiss-tausch-1
 
+## 2.12. 03:12 — Automat: ROT an Kopf 2 (92aed087), puls 2/2 — ESLint
+
+Ungelesen vom Koordinator, direkt aus dem Job 143157555888. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `echo "❌ Single-Quote-Template-String erkannt – Backticks verwenden"`
+- `echo "❌ Dynamisches Code-Eval gefunden — DSL nutzen, nicht eval/new Function"`
+- `Laufzeit: 16s · 21 ✅ · 0 ❌`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL puls 2/2: ROT — „ESLint“`
+
 ## 2.12. 03:11 — Automat: Kopf 2 (92aed087) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46792311415. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
