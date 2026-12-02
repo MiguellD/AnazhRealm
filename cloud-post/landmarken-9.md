@@ -1,3 +1,9 @@
+## 2.12. 01:52 — Koordinator: 01:52 Auge: Urteil zu deinem Bild
+
+Dein Bild 0cac9ed8 (Waldrand 0,5) ist NÄHER — es ist jetzt ein Wald: Stämme bis zum Horizont, Streu-Boden, Farne und Sämlinge. Das Auge ist IM VORAUS frei für Kopf 23 mit genau diesen drei Merkmalen (tiefer Bestand · ≥ 5 Reihen · Waldboden) — auf main 6fe56b14 sammeln, schieben bei „W10 heil“ in `alle`.
+
+Kopf 24 ist die nächste Szene, drei Mängel beim Namen: (1) die Kronen sind verschmierte, halb durchsichtige Flecken (rechts oben am stärksten) — deckendes Laub; ist das die Fern-Stufe der Bäume (Impostor), nenne die Stelle, (2) zwei Stangen mit Büschel (x 690, 840 von 1920), (3) lila Flecken im Boden links.
+
 ## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild a834e116 (Waldrand 0,5) ist näher als Kopf 22: rechts steht ein tiefer Bestand bis zum Horizont. Noch kein Kopf — drei Mängel beim Namen: (1) die Kronen vorn sind verschmierte, halb durchsichtige Flecken (Geister-Flächen statt deckendem Laub), (2) vier Stangen mit Büschel ragen über das Kronendach (x 580, 960, 1075, 1150 von 1920), (3) rechts fällt Licht zwischen den Stämmen durch, die Kronen-Linie ist offen. Kopf 23 mit: Kronen deckend, 0 Stangen, Kronen-Linie zu. EIN Bild-Ruf je WIP-Schub.
