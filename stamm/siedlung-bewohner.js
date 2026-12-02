@@ -3752,13 +3752,19 @@ class AnazhRealm_siedlung_bewohner {
         else b.tempo = v;
         b.gangBand = window.__koerperCore.leibSatzBand(b);
         if (b.gemuet) b.gemuet.band = b.gangBand; // (der nahe Gang liest dasselbe Band, koerper `leibSatzGang`)
+        this._bewohnerLastBild(b); // (die Last des Bands in seinen Händen, Siedlung/leib)
     }
     // das Tempo seines Gangs im Akt `akt`: das Gehen seines Beins × `lauf` mit dem Delta seines Satzes (koerper `leibSatzTempo`) —
     // die Last aus dem Akt, Krankheit, Wunde und Ersatzglied aus seinem Lebenslauf
     _bewohnerTempoAm(b, akt) {
         const KC = window.__koerperCore;
         if (typeof KC.leibSatzTempo !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzTempo");
-        const satz = { krank: b.krank, last: AnazhRealm._leibLast(akt), wunde: b.wunde, ersatzglied: b.ersatzglied };
+        const satz = {
+            krank: b.krank,
+            last: AnazhRealm._leibLast(akt, b.beruf),
+            wunde: b.wunde,
+            ersatzglied: b.ersatzglied,
+        };
         return KC.leibSatzTempo(b.tempoBand * b.koennen.lauf, satz);
     }
 

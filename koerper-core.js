@@ -5669,8 +5669,13 @@
         // LAST (`last` kg, ab `abKg`): Chow et al. 2005 (Ergonomics 48:642, 22 Mädchen, Last 0–15 % des Körpergewichts): Tempo und
         // Kadenz fallen mit der Last, kritisch ab ~10 % — `abKg` 7 = 10 % von 70 kg; das Tempo Silder et al. 2013 (J Biomech 46:2522,
         // Frauen ohne Last 1,30 m/s) ↔ Lloyd et al. 2010 (Ergonomics 53:375, Xhosa-Frauen mit Kopflast 0,9 m/s): −0,4 (ANGENOMMEN: zwei
-        // Studien, die obere Spanne); die Pose: der Rumpf vor die Last (spineX), die Knie gebeugt, die Arme halten (ANGENOMMEN).
-        last: Object.freeze({ feld: "last", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 0.5, elbowR: 0.5, armLX: -0.2, armRX: -0.2 }), tempo: -0.4 }), // prettier-ignore
+        // Studien, die obere Spanne); die Pose: der Rumpf vor die Last (spineX), die Knie gebeugt (ANGENOMMEN). DIE ARME HALTEN DIE
+        // KISTE VOR DEM BAUCH (rollen-menge-2, Koordinator 2.12. 03:13 „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch“): die
+        // Schulter beugt 14°, der Ellbogen 63° — die Unterarme liegen 80° vom Lot vor dem Leib, die Hände auf Höhe des Nabels, ihre
+        // Mitte ist die Mitte der Last (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
+        // Pendel der Schulter noch die Beugung des Ellbogens; ANGENOMMEN). Bis hier hielten die Arme nichts: Ellbogen 29°, kein
+        // Gegenstand, und der Arm pendelte im Gang durch die Last.
+        last: Object.freeze({ feld: "last", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.1, elbowR: 1.1, armLX: -0.25, armRX: -0.25 }), schwung: 0, tempo: -0.4 }), // prettier-ignore
         // HINKEN (`wunde.glied` „bein“, die verheilte Wunde des Beins): Zeni & Higginson 2009 (Clin Biomech 24:372, 15 Gesunde ↔ 30
         // mit Knie-Arthrose, Schmerz im Bein): das eigene Tempo 1,24 → 1,08 m/s = −0,16; die Pose: das linke Knie geschont (weniger
         // gebeugt), der Rumpf neigt zur gesunden Seite (spineZ) — ANGENOMMEN, die Studie misst das Tempo.
@@ -5697,9 +5702,11 @@
         // WER EINEN STAND HAT (Koordinator 2.12. „Rollen heißt Verschiedenheit“): der Händler hinter seiner Theke ruft aus, wer sonst
         // am Platz arbeitet (der Beruf „markt“: sein Werk ist der Platz, nicht ein Stand) trägt — der Marktknecht und Packer, der
         // die Ware vom Wagen an die Stände bringt (die Markt-Ordnungen der Städte führen Träger, Messer und Wäger neben den
-        // Feilhaltenden; ANGENOMMEN: das Tragen als ihr Tun). Bis hier rief auch er: an stadt-voll um 12 Uhr standen 20 von 54
-        // Stehenden im Bild in derselben Geste („der Platz grüßt wie eine Parade“, 6dcc241c).
-        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "tragen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
+        // Feilhaltenden). Sein Tragen ist KEINE Handlung, es ist die LAST seines Werks (Siedlung/leib `LEIB_LAUF.last.beruf`: die
+        // Kiste in beiden Händen, das Band „last“ des Gangs) — eine Pose ohne Gegenstand ist keine Arbeit (Koordinator 2.12. 03:13:
+        // „sechs halten beide Unterarme angewinkelt vor dem Leib“, b26a143b). Bis hier rief er (20 von 54 Stehenden im Bild in
+        // derselben Geste, 6dcc241c), dann trug er mit leeren Händen.
+        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
         // DAS GERÄT DES WERKS (rollen-menge-2 — die Rolle auf 30 m: Tracht + Werkzeug + Ort): wer im Akt seines Werks ist (die Kunst „haupt“:
         // die Arbeit, die Jagd, der Fischfang — vom Aufbruch bis zum Feierabend), trägt das Gerät seiner Handlung in der rechten Hand — je Wort der Handlung die Gattung der
         // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
@@ -5834,10 +5841,13 @@
         // Berufs — sein Zustand liest dort nur im Gang (`leibSatzBand`); in einer benannten Kunst (Zweikampf, Brett) trägt der Stand
         // den Kranken wie bisher; sonst trägt er das Band seines Zustands (der Kranke, die Last, das Hinken, das Ersatzglied). Der
         // Wortschatz bleibt eine Summe, kein Produkt: jede Kombination wäre eine gebackene Zeile mehr je Satz (`leibSatzNamen`).
+        // DIE LAST IST SEIN TUN (rollen-menge-2): wer am Werk ohne Handlung eine Last trägt (der Träger des Markts), hält sie auch im
+        // Stand mit beiden Händen (`last` vor der Stufe) — bis hier lag sie nur im Gang: stehend hingen die Hände neben der Kiste.
         var z = [],
             tu = h && art === "haupt" ? LEIB_SATZ.handlung[satz.beruf] : null,
             band = LEIB_SATZ.baender[leibSatzBand(satz)];
         if (tu) z.push(tu);
+        else if (band === "last") z.push(band);
         else if (h && art) {
             if (satz.krank === true) z.push("krank");
         } else if (band) z.push(band);
@@ -5935,7 +5945,7 @@
         if (Z) {
             var st = Z.stand,
                 m = st ? (st[0] + st[1]) / 2 : 0;
-            p = Object.assign({}, Z.pose, { standL: st ? st[0] / m - 1 : 0, standR: st ? st[1] / m - 1 : 0 });
+            p = Object.assign({}, Z.pose, { standL: st ? st[0] / m - 1 : 0, standR: st ? st[1] / m - 1 : 0, schwung: Number.isFinite(Z.schwung) ? Z.schwung : 1 }); // prettier-ignore
         }
         return (_leibSatzGangMerk[i] = p ? Object.freeze(p) : null);
     }
@@ -5997,6 +6007,7 @@
         var W = LEIB_SATZ.baender.slice(1),
             H = [];
         for (a in LEIB_SATZ.handlung) if (H.indexOf(LEIB_SATZ.handlung[a]) < 0) H.push(LEIB_SATZ.handlung[a]);
+        H.push("last"); // (rollen-menge-2: die Last am Werk ohne Handlung ist sein Tun — `tagesHaltung`)
         for (i = 0; i < B.length; i++) for (j = 0; j < W.length; j++) out.push(B[i] + T + W[j]);
         for (i = 0; i < K.length; i++)
             for (j = 0; j < LEIB_SATZ.stufe.length; j++) out.push(K[i] + T + LEIB_SATZ.stufe[j].wort, K[i] + T + "krank" + T + LEIB_SATZ.stufe[j].wort); // prettier-ignore
@@ -10173,9 +10184,11 @@
             // Der Ellbogen schließt sich vorn und öffnet sich hinten um ± ELLBOGEN_HUB seiner Beugung (Mann & Herman 1985: im Sprint
             // vorn ~115°, hinten ~60° — die Hand kommt hinter die Hüfte); bis hier beugte er sich hinten um 0,2 rad MEHR (die Hand
             // blieb im Sprint auch im Rückschwung 12 cm vor der Hüfte).
-            var ell = SW.ellbogen;
-            add(r.armL.shoulder, "x", -SW.arm * sw * w);
-            add(r.armR.shoulder, "x", SW.arm * sw * w);
+            // (rollen-menge-2) das Band des Gangs hält die Arme (`schwung`, LEIB_SATZ.last: wer mit beiden Händen trägt, pendelt nicht)
+            var hs = satz ? satz.schwung : 1,
+                ell = SW.ellbogen * hs;
+            add(r.armL.shoulder, "x", -SW.arm * sw * w * hs);
+            add(r.armR.shoulder, "x", SW.arm * sw * w * hs);
             add(r.armL.elbow, "x", -ell * (1 + ELLBOGEN_HUB * sw) * w);
             add(r.armR.elbow, "x", -ell * (1 - ELLBOGEN_HUB * sw) * w);
             add(r.spine, "x", SW.rumpf * w);

@@ -114,6 +114,8 @@ class AnazhRealm_koerper_fahrt {
             group.rotation.x = 0;
         }
         this._animateHumanoidRig(group.userData.rig, t, walkPhase, isMoving, underwater, emotions, gait);
+        // die Last in den Händen folgt der Pose (Siedlung/leib `_leibLastLage`: die Mitte der Handgelenke)
+        if (group.userData.lastBild) this._leibLastLage(group, group.userData.rig);
         // DIE POSE DES VERBS (w4-koerper-park, NUR der lokale Spieler — der EINE Takt trägt seinen Zustand): über der Gang-Pose die
         // Luft (Sprung, Doppelsprung-Hocke, Wand-Kick), der Rutsch (parkour.slidePose: die Gruppe lehnt) und das Balancieren
         // (koerper-core `leibLuftPose`, absolut nach dem Rig gesetzt — kein Drift); an einem Gerät setzt der EINE Löser Wurzel

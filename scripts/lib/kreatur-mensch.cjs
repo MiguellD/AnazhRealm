@@ -2458,9 +2458,10 @@ async function menschBuehnen() {
                 // ihrer Schulter; je Name des Stands (die Geste) die Zahl der Gehobenen
                 const vorlage = L.map((b) => b.leib).find((g) => g && g.userData && g.userData.rig && !g.userData._satz);
                 let hand = null;
+                const KS = window.__koerperCore.LEIB_SATZ, iLast = KS.baender.indexOf("last"); // prettier-ignore
                 if (vorlage) {
-                    const R = vorlage.userData.rig, [wp, sp] = [new T.Vector3(), new T.Vector3()]; // prettier-ignore
-                    hand = { stehend: 0, gehoben: 0, je: {}, tun: {} };
+                    const R = vorlage.userData.rig, [wp, sp, vf] = [new T.Vector3(), new T.Vector3(), new T.Vector3()]; // prettier-ignore
+                    hand = { stehend: 0, gehoben: 0, je: {}, tun: {}, vor: 0, vorLeer: 0, vorLeerWer: {} };
                     for (const q of bild) {
                         if (q.geht || !q.b) continue;
                         const gem = r._bewohnerGemuet(q.b);
@@ -2473,6 +2474,22 @@ async function menschBuehnen() {
                         const tw = `${tn} ${q.b.rolle}/${q.b.beruf}`; // (wer sie trägt: Rolle und Beruf)
                         hand.wer = hand.wer || {};
                         hand.wer[tw] = (hand.wer[tw] || 0) + 1;
+                        // DIE UNTERARME VOR DEM LEIB (Koordinator 2.12. 03:13: „wer nichts tut, lässt die Arme hängen“): beide Handgelenke
+                        // ≥ 0,15 m vor ihrer Schulter im Blick des Leibs; leer, wenn sein Name kein Tun trägt (LEIB_SATZ.werk), seine Hand
+                        // kein Gerät und sein Gang keine Last
+                        vorlage.getWorldDirection(vf);
+                        const vorn = [R.armL, R.armR].every((a) => a && a.wrist && a.wrist.getWorldPosition(wp).sub(a.shoulder.getWorldPosition(sp)).dot(vf) >= 0.15); // prettier-ignore
+                        if (vorn) {
+                            hand.vor++;
+                            const tut = r._koerperMotionName(false, gem).split("/").some((w) => !!KS.werk[w]);
+                            // (das Spiel des Kinds trägt seine Haltung aus dem Gesetz des Tags — TAGES_GESETZ.haltung.spiel, koerper-kern-1:
+                            // gezählt, nicht gerichtet)
+                            if (r._bewohnerSoll(q.b, h).akt === "spiel") hand.vorSpiel = (hand.vorSpiel || 0) + 1;
+                            else if (!tut && !(q.b.werkzeug || q.b.waffe || q.b.geraet) && q.b.gangBand !== iLast) {
+                                hand.vorLeer++;
+                                hand.vorLeerWer[tw] = (hand.vorLeerWer[tw] || 0) + 1;
+                            }
+                        }
                         if (![R.armL, R.armR].some((a) => a && a.wrist && a.wrist.getWorldPosition(wp).y > a.shoulder.getWorldPosition(sp).y)) continue; // prettier-ignore
                         const nm = tn; // (die Geste ohne die Stufe: Meister und Geselle heben dieselbe Hand)
                         hand.gehoben++;
@@ -2480,7 +2497,31 @@ async function menschBuehnen() {
                     }
                     [R._kpmulAcc, R._kpmulT] = [null, null];
                 }
-                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild }; // prettier-ignore
+                // DIE LAST IN DEN HÄNDEN (Koordinator 2.12. 03:13: „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch, während er
+                // geht“): je Mensch im Bild im Band „last“ (`gangBand`) seine Kiste — nah ein Kind seines Leibs (`lastBild`), ihre Mitte
+                // ≤ 0,12 m von der Mitte seiner Handgelenke; im Satz die Senke `geraet:last`
+                const last = { n: 0, kiste: 0, gehend: 0, stehend: 0, fern: [], ohne: [] };
+                for (const q of bild) {
+                    if (!q.b || q.b.gangBand !== iLast) continue;
+                    last.n++;
+                    const g = q.b.leib, G = g && !g.userData._satz && g.userData.lastBild, rg = g && g.userData.rig; // prettier-ignore
+                    let ok = !G && q.b.satzGeraet === "geraet:last";
+                    if (G && rg) {
+                        g.updateMatrixWorld(true);
+                        const m = rg.armL.wrist.getWorldPosition(new T.Vector3()).add(rg.armR.wrist.getWorldPosition(new T.Vector3())).multiplyScalar(0.5); // prettier-ignore
+                        const d = G.getWorldPosition(new T.Vector3()).distanceTo(m);
+                        ok = d <= 0.12;
+                        if (!ok) last.fern.push(d.toFixed(2) + " m");
+                    }
+                    if (!ok) {
+                        last.ohne.push(`${q.b.rolle}/${q.b.beruf}/${r._bewohnerSoll(q.b, h).akt}${q.geht ? "·geht" : ""}${G ? " nah" : " satz " + q.b.satzGeraet}`); // prettier-ignore
+                        continue;
+                    }
+                    last.kiste++;
+                    if (q.geht) last.gehend++;
+                    else last.stehend++;
+                }
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -2491,6 +2532,8 @@ async function menschBuehnen() {
                 // die Kiste fragt keinen Stand eines Menschen (und wächst vom Händler aus — an der Bude reicht sie an diesem Platz an keinen)
                 "kiste-ohne-stand": ["_bestandKisten", (f) => function (b, m) { const w = b.orte && b.orte.werk, bu = w && w.bude; if (bu) delete w.bude; try { return f.call(this, b, m, { liste: [] }); } finally { if (bu) w.bude = bu; } }], // prettier-ignore
                 // die Geste ohne eigene Phase (die Parade): jeder Leib steht zur selben Uhr — der Spitze der Geste der rechten Hand
+                // die Kiste der Last bleibt am Ursprung des Leibs (die Lage folgt nicht den Händen): sie steht ihm zu Füßen
+                "kiste-am-fuss": ["_leibLastLage", () => function (g, rg, G = g.userData.lastBild) { if (G) G.position.set(0, 0, 0); }], // prettier-ignore
                 "geste-gleichtakt": ["_animateHumanoidRig", (f) => { const KC = window.__koerperCore, t0 = [...Array(72)].map((_, i) => i / 10).reduce((a, t) => (KC.leibGesteWert(t, 1) > KC.leibGesteWert(a, 1) ? t : a), 0); return function (rig, t, ...x) { return f.call(this, rig, t0, ...x); }; }], // prettier-ignore
             })) {
                 const zurueck = [];
@@ -2874,6 +2917,10 @@ function menschUrteil(name, z, soll) {
         // (rollen-menge-2) höchstens zwei gleiche Gesten im selben Moment (Koordinator 2.12., die Parade an 6dcc241c)
         const H = z.hand, gest = H ? Object.entries(H.je).sort((a, b) => b[1] - a[1]) : []; // prettier-ignore
         soll(!!H && H.stehend >= 1 && (!gest.length || gest[0][1] <= 2), `Hand gehoben im selben Moment: ${gest.length ? gest[0][0] + " " + gest[0][1] : "0"} (Soll ≤ 2 je Geste; gehoben ${H ? H.gehoben : "?"} von ${H ? H.stehend : "?"} Stehenden im Bild${gest.length > 1 ? " — " + gest.slice(1).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
+        const LA = z.last;
+        soll(!!LA && LA.kiste === LA.n, `Last ohne Kiste in den Händen im Bild: ${LA ? LA.n - LA.kiste : "?"} von ${LA ? LA.n : "?"} (Soll 0; nah ihre Mitte ≤ 0,12 m von der Mitte der Handgelenke${LA && LA.fern.length ? " — fern " + LA.fern.slice(0, 6).join(" · ") : ""}${LA && LA.ohne.length ? " — " + LA.ohne.slice(0, 6).join(" · ") : ""})`); // prettier-ignore
+        soll(!!LA && LA.gehend >= 1, `Kiste getragen im Gang im Bild: ${LA ? LA.gehend : "?"} (Soll ≥ 1; getragen ${LA ? LA.kiste : "?"}, davon stehend ${LA ? LA.stehend : "?"})`); // prettier-ignore
+        soll(!!H && H.vorLeer === 0, `Unterarme vor dem Leib ohne Tun, Gerät oder Last: ${H ? H.vorLeer : "?"} von ${H ? H.stehend : "?"} Stehenden (Soll 0 — wer nichts tut, lässt die Arme hängen; vor dem Leib ${H ? H.vor : "?"}, davon im Spiel ${H ? H.vorSpiel || 0 : "?"} — die Haltung des Akts spiel, TAGES_GESETZ.haltung, gezählt${H && H.vorLeer ? " — " + Object.entries(H.vorLeerWer).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
         if (H && H.tun) soll(true, `gezählt: Tätigkeiten der Stehenden im Bild ${Object.keys(H.tun).length} — ${Object.entries(H.tun).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
         const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore
         const gr = (z.gruppen || []).filter((n) => n <= 4);
@@ -3169,7 +3216,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
-        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Kisten im Leib eines Stehenden [1-9]\d*, im Stand \d+ \(Soll 0/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/]],
+        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Kisten im Leib eines Stehenden [1-9]\d*, im Stand \d+ \(Soll 0/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/], ["kiste-am-fuss", /Last ohne Kiste in den Händen im Bild: [1-9]/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

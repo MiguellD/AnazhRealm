@@ -93,6 +93,7 @@ class AnazhRealm_siedlung_menge {
         rig._beinMass = b.beinMass || undefined;
         b.armeOffen = true; // die Ruhe der Arme seines Baus stellt die Nah-Wahl an DIESEM Leib (`_tickBewohner`)
         this._stoffstromHand(b); // trägt er ein Werkzeug der Kette, hängt es an seiner Hand (mensch.wirtschaft.stoffstrom#1)
+        this._bewohnerLastBild(b); // trägt er eine Last, steht sie zwischen seinen Händen (Siedlung/leib)
         this._leibMatrix(g);
         return true;
     }
@@ -209,20 +210,25 @@ class AnazhRealm_siedlung_menge {
     // DIE BÄNDER DES GANGS (leib-liest-satz-2, koerper LEIB_SATZ.baender): k < baender·n trägt das Band ⌊k/n⌋ — der Gesunde, der
     // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Band (`band` im Gemüt →
     // `leibSatzGang`, wie der nahe Leib); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
-    _bewohnerGangPose(g, Z, k, S) {
+    // der Gang des Bands `band` (einmal je Satz gerechnet, am Leib g eingeschwungen): {gang, gemuet} — die Zeilen des Bands und die
+    // Vorlage der Last im Satz (`_bewohnerSatzGeraet`) lesen denselben
+    _bewohnerGangBand(g, Z, band) {
         const KC = window.__koerperCore;
+        const G = Z.gaenge || (Z.gaenge = []);
+        if (!G[band]) {
+            const satz = KC.leibSatzVonBand(band); // (rollen-menge: der Kranke, die Last, das Hinken, das Ersatzglied)
+            const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
+            let gang = null;
+            for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
+            G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz), band } : null };
+        }
+        return G[band];
+    }
+    _bewohnerGangPose(g, Z, k, S) {
         const B = Z.baender;
         if (k < B * Z.n) {
-            const band = Math.floor(k / Z.n);
-            const G = Z.gaenge || (Z.gaenge = []);
-            if (!G[band]) {
-                const satz = KC.leibSatzVonBand(band); // (rollen-menge: der Kranke, die Last, das Hinken, das Ersatzglied)
-                const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
-                let gang = null;
-                for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
-                G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz), band } : null };
-            }
-            this._animateHuman(g, 0, (2 * Math.PI * (k % Z.n)) / Z.n, true, false, G[band].gemuet, G[band].gang);
+            const G = this._bewohnerGangBand(g, Z, Math.floor(k / Z.n));
+            this._animateHuman(g, 0, (2 * Math.PI * (k % Z.n)) / Z.n, true, false, G.gemuet, G.gang);
         } else {
             // (die Stand-Zeile zur Uhr ihres Teils des Zyklus, `_bewohnerStandZeit` — eingeschwungen, ohne die Zeile davor)
             const h = k - B * Z.n;
@@ -574,14 +580,19 @@ class AnazhRealm_siedlung_menge {
     // Ankunft den Satz (der Wecker der Gießerei, `_heldFoundryGroup`: `geraetDa`, der nächste Takt schreibt neu — keine Uhr). Maß: das Gerät steht im Maß des Leibs, an dem es gestellt
     // wurde, × der Skala jeder Instanz. Bis hier zeichnete der Satz keinen Gegenstand: jenseits von 8 m hielt kein Bewohner
     // etwas, der Schmied glich dem Knecht. Trägt die Siedlung keinen Leib mit Handgelenk, ebenso; ohne Bauplan bricht es laut (`_stoffstromBauplan`). Liefert den Teil der Senke oder null.
+    // DIE LAST IM SATZ (rollen-menge-2): wer im Band „last“ geht (`b.gangBand`), trägt statt eines Geräts die Kiste seiner Last
+    // (Siedlung/leib `_leibLastGestalt`) — dieselbe Senke, gebunden an das rechte Handgelenk: die Vorlage steht dafür EINMAL in der
+    // Zeile ihres Bands (`_bewohnerGangPose`, die Pose, die der Satz für dieses Band backt), die Kiste in der Mitte ihrer Hände
+    // (`_leibLastLage`); die Arme pendeln im Band nicht (koerper LEIB_SATZ.last `schwung` 0), die Hand trägt sie im Gang wie im Stand.
     _bewohnerSatzGeraet(S, b) {
-        const art = b.werkzeug || b.waffe || b.geraet;
         const Z = S.satz;
+        const last = b.gangBand === window.__koerperCore.LEIB_SATZ.baender.indexOf("last");
+        const art = last ? "last" : b.werkzeug || b.waffe || b.geraet;
         if (!art || !Z) return null;
         const teil = "geraet:" + art;
         if (Z[teil]) return teil;
-        const bp = this._stoffstromBauplan(art);
-        if (!bp) return null;
+        const bp = last ? null : this._stoffstromBauplan(art);
+        if (!bp && !last) return null;
         const vor = (x) => x.leib && x.leib.userData.rig && x.leib.userData.rig.armR && x.leib.userData._tierBaum;
         const h = vor(b) ? b : S.liste.find(vor);
         if (!h) {
@@ -589,16 +600,29 @@ class AnazhRealm_siedlung_menge {
         }
         const g = h.leib;
         const hand = g.userData.rig.armR.wrist;
+        if (last) {
+            // (die Vorlage in der ersten Zeile des Bands der Last — danach steht sie wieder im Stand, wie nach jedem Backen)
+            const G = this._bewohnerGangBand(g, Z, b.gangBand);
+            this._animateHuman(g, 0, 0, true, false, G.gemuet, G.gang);
+            this._leibMatrix(g);
+        }
         g.updateMatrixWorld(true);
         const wecker = { wer: `satz ${S.ox},${S.oz}`, neu: () => S.satz && (S.satz.geraetDa = true) };
-        const mesh = this._geraetInHand(g, bp, "right", wecker);
+        let mesh = null;
+        if (last) {
+            mesh = this._leibLastGestalt();
+            if (mesh) {
+                g.add(mesh);
+                this._leibLastLage(g, g.userData.rig, mesh);
+            }
+        } else mesh = this._geraetInHand(g, bp, "right", wecker);
         const ab = () => {
             if (mesh && mesh.parent) mesh.parent.remove(mesh);
             if (mesh) this._disposeSoulGroup(mesh);
         };
         // (der Part-Bau eines Bauplans der Schmiede ist der Spender der Substanz — Schwert oder Spitzhacke —, nie die Gestalt seiner
-        // Gattung: steht die Gestalt des Studios noch im Ofen, nimmt der Satz ihn nicht und fragt neu)
-        if (!mesh || (!!this._ensureAssetFoundry() && !mesh.userData.foundryHeld)) {
+        // Gattung: steht die Gestalt des Studios noch im Ofen, nimmt der Satz ihn nicht und fragt neu; die Last ist der Bau der Welt)
+        if (!mesh || (!last && !!this._ensureAssetFoundry() && !mesh.userData.foundryHeld)) {
             ab();
             return null;
         }
@@ -662,6 +686,10 @@ class AnazhRealm_siedlung_menge {
             }
         });
         ab();
+        if (last) {
+            this._animateHuman(g, 0, 0, false, false, null); // (die Vorlage steht wieder im Stand)
+            this._leibMatrix(g);
+        }
         if (!I.length) {
             this._bruchMelden(`BEWOHNER: die Gestalt des Geräts ${art} trägt keine Fläche`);
             return null;
