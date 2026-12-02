@@ -846,7 +846,7 @@ class AnazhRealm {
             // aus AnazhRealm.LOD_DISTANCES.lodRef (Referenz-Höhe: größere Bäume schalten später, kleinere früher).
             // lodMaskOn togglet das Crossfade (false → harte Kanten).
             lodRef: AnazhRealm.LOD_DISTANCES.lodRef,
-            lodMaskOn: true,
+            lodMaskOn: false,
             // Foundry-Dither-Blende: Crossfade-Maske (__phytoCore.lodCrossfadeMask + _lodCrossfadeMaskNode)
             // UND CPU-Doppel-Mitgliedschaft im Band (_updateFoundryLodBand) schalten ZUSAMMEN an diesem Flag —
             // Maske ohne Band = Coverage-Löcher, Band ohne Maske = opaker Doppel-Draw/Z-Fight. BUILD-ZEIT-Flag
