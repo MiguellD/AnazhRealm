@@ -5070,10 +5070,12 @@
             // OBEREN Bandhälfte — FIX v37) · Rinde discard wenn f0≥dh (volle Rampe = Partition).
             keep = isFoliage ? c01(f0 * 2.0 - 1.0) < ditherVal : f0 < ditherVal;
         } else {
-            // Stufe L1 (GLSL else): Laub-EINblendung via min(2f0,1) (discard wenn <dh, bei Band-
-            // mitte VOLL da) · Rinde exakt komplementär (discard wenn f0<dh → keepL0 XOR keepL1);
-            // Fern-Ausblendung beider via f1o (discard wenn f1o≥dh).
-            const fadeIn = isFoliage ? Math.min(f0 * 2.0, 1.0) >= ditherVal : f0 >= ditherVal;
+            // Stufe L1 (GLSL else): das Laub der L1 DECKT VOLL, sobald der Baum ins Band tritt (f0 > 0; landmarken-9 Kopf 24 —
+            // dasselbe Gesetz wie die Karte im Band: die fernere Stufe steht voll, die nähere löst sich über ihr auf; bis hier
+            // blendete es in der unteren Bandhälfte nach dem Abstand des Auges ein, min(2f0, 1) — ein ruhender Baum im Band
+            // stand für immer halb, die großen nahen Kronen über dem Waldrand als Geister-Flächen, GPU-Probe 0c15e23b) ·
+            // Rinde exakt komplementär (discard wenn f0<dh → keepL0 XOR keepL1); Fern-Ausblendung beider via f1o.
+            const fadeIn = isFoliage ? (f0 > 0 ? 1 : 0) >= ditherVal : f0 >= ditherVal;
             keep = fadeIn && f1o < ditherVal;
         }
         return { keep: keep, f0: f0, f1: f1, f1o: f1o };

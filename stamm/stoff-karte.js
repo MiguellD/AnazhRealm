@@ -212,9 +212,11 @@ class AnazhRealm_stoff_karte {
             const _foliage = !!(opts && opts.foliage);
             // keep Stufe L0 (lod=0): Laub keep = clamp(2f0−1) < dh · Rinde keep = f0 < dh.
             const _keep0 = _foliage ? T.step(_f0.mul(2.0).sub(1.0).clamp(0.0, 1.0), _dh) : T.step(_f0, _dh);
-            // keep Stufe L1 (lod=1): (Laub min(2f0,1) ≥ dh · Rinde f0 ≥ dh) UND f1o < dh. Die einzige Nah-Stufe einer
+            // keep Stufe L1 (lod=1): (Laub f0 > 0 — voll im Band, Kopf 24 · Rinde f0 ≥ dh) UND f1o < dh. Die einzige Nah-Stufe einer
             // Art ohne L0 (aLodLevel 3) blendet nie ein, nur zum Billboard aus: keep = f1o < dh.
-            const _fadeIn = _foliage ? T.step(_dh, _f0.mul(2.0).min(T.float(1.0))) : T.step(_dh, _f0);
+            const _fadeIn = _foliage
+                ? T.step(_dh, _f0.greaterThan(T.float(0.0)).select(T.float(1.0), T.float(0.0)))
+                : T.step(_dh, _f0);
             const _keep1 = _fadeIn.max(T.step(T.float(2.5), _aLod)).mul(T.step(_f1o, _dh));
             // Stufen-Wahl per aLodLevel (1 → keep0 · 2 → keep1) + das vLod>0.5-Gate (0 → ungemaskt).
             // DER HALT (K36): aH0L < 0 — die Stufe steht ohne ihren Partner und weicht keinem Nichts, sie zeichnet voll.

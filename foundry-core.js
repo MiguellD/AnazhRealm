@@ -980,12 +980,13 @@ function injectWind(mat, foliage, isGrass, baum, krone) {
                 ",0.0,1.0);" +
                 " float _f1o=clamp(_f1*2.0-1.0,0.0,1.0);" +
                 (foliage
-                    ? " if(vLod<1.5){ if(clamp(_f0*2.0-1.0,0.0,1.0)>=_dh)discard; } else { if(min(_f0*2.0,1.0)<_dh)discard; if(_f1o>=_dh)discard; } }"
+                    ? " if(vLod<1.5){ if(clamp(_f0*2.0-1.0,0.0,1.0)>=_dh)discard; } else { if((_f0>0.0?1.0:0.0)<_dh)discard; if(_f1o>=_dh)discard; } }"
                     : " if(vLod<1.5){ if(_f0>=_dh)discard; } else { if(_f0<_dh)discard; if(_f1o>=_dh)discard; } }")
         );
         /* FIX v37: LAUB = UEBERLAPPENDE RAMPEN statt Partition (Nutzer-Vorschlag = Profi-Muster fuer Stufen mit
-         KONSTRUKTIV verschiedener Abdeckung): die neue Stufe ist bei Bandmitte VOLL da (rein: min(2f,1)), die alte
-         weicht erst danach (raus: max(2f-1,0)) -> Deckung = Vereinigung >= Maximum, nie durchschaubar; Doppelung
+         KONSTRUKTIV verschiedener Abdeckung): die neue Stufe ist VOLL da, sobald der Baum ins Band tritt (rein: f>0 —
+         landmarken-9 Kopf 24: bis dahin min(2f,1), bei ruhendem Auge stand sie im Band fuer immer halb, unter TRAA eine
+         Geister-Krone), die alte weicht in der oberen Bandhaelfte (raus: max(2f-1,0)) -> Deckung = Vereinigung >= Maximum, nie durchschaubar; Doppelung
          loest der Tiefentest (opak+AlphaTest). RINDE bleibt PARTITION: L0/L1-Zylinder liegen deckungsgleich bei
          verschiedener Tessellation — Union hiesse Z-Fighting auf jedem Stamm im Band. Fern-Ausblendung (_f1o)
          ueberall verzoegert: das Billboard liegt tiefen-versetzt dahinter, Union ist dort fight-frei. */

@@ -589,7 +589,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
 
     // DER WALD STEHT IN DER TIEFE (Kopf 23, Koordinator 23:55 „Merfeld ist TIEF, nicht eng"; phyto-core `forestStand`): das Feld
     // des Bestands auf 4 × 4 km (Raster 10 m, Saat des Fadens) — der Anteil der Waldfläche (Stand ≥ `lichtung[1]`, die volle
-    // Geburt), der ≥ 100 m hinter dem nächsten Rand liegt (Abstands-Transformation), ist ≥ 0,15 (GEWÄHLT; das Feld trägt an der Saat der Welt 0,30,
+    // Geburt), der ≥ 100 m hinter dem nächsten Rand liegt (Abstands-Transformation), ist ≥ 0,15 (GEWÄHLT; das Feld trägt an der Saat der Welt 0,33,
     // die eine Oktave λ 170 m bis Kopf 22 trug 0,000, max 90 m: Haine, kein Bestand). Selbsttest: ohne die Landschaft
     // (`feld.gain` 0, das Feld bis Kopf 22) fällt die Tiefe an forestStand.
     const SN = fadenScope(["vendor/simplex-noise.js"]).SimplexNoise;

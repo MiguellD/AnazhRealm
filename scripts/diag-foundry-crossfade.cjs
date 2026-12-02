@@ -320,8 +320,22 @@ async function runPartB() {
         await __weltDa(() => f && f.ready);
         // ── der Proben-Baum (gewachsener Bauplan, ferner Fix-Spot) ──
         const grownKey = r._growTreeBlueprintForSpawn("baum_eiche", "w54-band-sweep");
-        const px = 12345,
-            pz = 6789;
+        // DER PROBEN-ORT FOLGT DEM GESETZ DES BESTANDS (landmarken-9 Kopf 23): die Linse misst EINEN Baum, der Wald um ihn ist
+        // Last — der Ort ist die erste Stelle östlich von 12345/6789, deren Quadrat ±120 m ganz unter der Lichtung liegt (Stand
+        // < lichtung[0], FOREST_PACK.bestand). Bis hier fest 12345/6789: die Phase des Bestands (Kopf 23) legte ihn in den Kern (Stand
+        // 1,00, Wald-Anteil 1,00 statt 0,58), der Plan seines Walds rechnete 240 s bei 100 % CPU und riss die Frist.
+        const lichtung0 = globalThis.__phytoCore.FOREST_PACK.bestand.lichtung[0];
+        const offen = (x, z) => {
+            for (let a = -120; a <= 120; a += 40)
+                for (let b = -120; b <= 120; b += 40) if (!(r._placementStandAt(x + a, z + b, "forest") < lichtung0)) return false;
+            return true;
+        };
+        let px = 12345;
+        const pz = 6789;
+        for (let i = 0; i < 400 && !offen(px, pz); i++) px += 50;
+        if (!offen(px, pz)) return { err: "kein offener Proben-Ort östlich von 12345/6789 (20 km)" };
+        window.__probeOrt = { px, pz };
+        res.probeOrt = [px, pz];
         const py = r._voxelSurfaceY(px, pz) || 1;
         const entry = r.spawnArchitecture(grownKey, { x: px, y: py, z: pz }, { silent: true, seed: 1 });
         if (!entry) return { err: "spawnArchitecture gab null" };
@@ -1256,8 +1270,9 @@ async function runPartB() {
     // gewärmten Proben-Baum (Eiche, Cache warm), zuletzt (die Probe räumt zwei Cache-Gruppen). ──
     const kehraus = await page.evaluate(async () => {
         const key = r._growTreeBlueprintForSpawn("baum_eiche", "w54-band-sweep");
-        const ex = 15345,
-            ez = 6789;
+        // am Proben-Ort (offen, dasselbe Gesetz des Bestands), 20 m neben dem Proben-Baum
+        const ex = window.__probeOrt.px + 20,
+            ez = window.__probeOrt.pz;
         const e = r.spawnArchitecture(key, { x: ex, y: r._voxelSurfaceY(ex, ez) || 1, z: ez }, { silent: true, seed: 1 });
         if (!e) return { err: "spawnArchitecture gab null" };
         const preset = r._foundryPresetForEntry(e);
