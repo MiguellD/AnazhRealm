@@ -18,6 +18,11 @@
 //   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
 //                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch;
 //                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
+//   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
+//                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
+//                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
+//                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
+//                                                           des Loops oder ein Sprung der Bildzeit steht ROT beim Namen der Landung (Banner)
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
@@ -894,7 +899,9 @@ async function starte() {
                     __buehne();
                     if (window.__ortSchritt) __ortSchritt();
                     r._gameLoopTick(performance.now());
-                } catch {}
+                } catch (e) {
+                    window.__werkWurf = String((e && e.message) || e); // der Wurf beim Namen (Leser: `folge`) — er bricht die Probe weiter nicht
+                }
                 return new Promise(requestAnimationFrame);
             };
             window.__ungebaut = (r = anazhRealm, st = r.state, pm = st.playerMesh.position) =>
@@ -3763,6 +3770,161 @@ async function abdruckBefehl() {
     endeMit(`ABDRUCK geschrieben: ${datei}\n${zeile(fp)}`, true);
 }
 
+// ── DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1; der Schöpfer 2.12.: „auf jedem Gerät die Welt offen … binnen Minuten
+// iterieren … und wir merken automatisch im System, wenn etwas bricht“; Profi-Band: Forsgren · Humble · Kim 2018, „Accelerate“ —
+// die schnellen Teams führen fortlaufend in EINEN Stamm, kein Zweig lebt einen Tag) ──────────────────────────────────────────
+// Bis hier erreichte die Arbeit eines Geräts die offene Welt der anderen erst über Kopf → Puls → Zug → main → von Hand holen → neu
+// laden, und den Bruch einer Landung nannte die CI Minuten bis Stunden später. `folge` holt main im Takt und führt ihn in den
+// Arbeitsbaum — FAIL-CLOSED: ein Konflikt mit dem eigenen Zweig hält VOR dem ersten Griff (`git merge-tree`), eigene ungebuchte
+// Arbeit an derselben Datei hält git selbst, der Baum bleibt ganz, der Grund steht beim Namen. Die offene Welt nimmt die Landung
+// in derselben Sitzung: das Buch eines Kerns tauscht heiß (`/tausch`, die EINE Tür `kernTausch`), eine andere Datei der Seite
+// lädt sie neu (`/reload`), alles Übrige berührt sie nicht. Davor und danach liest `folge` die Stimme der Welt selbst — das
+// Bruch-Buch, den Wurf des Loops (`__werkWurf`), die Bildzeit: ein neuer Bruch, ein Wurf oder ein Sprung der Bildzeit steht ROT
+// beim Namen der Landungen, in der Konsole UND als Streifen über dem Spiel (`_kernBanner`).
+// WAS DIE WELT NICHT LÄDT: Werkzeug, Soll, Blätter — eine Landung nur dort berührt die offene Welt nicht
+const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|node_modules|\.github|\.claude)\/|\.md$|^package(-lock)?\.json$|^\.[^/]+$/;
+const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3 }); // ROT erst über BEIDEN: +25 % und +3 ms (ein Takt Rauschen ist kein Sprung)
+// DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
+function folgePlan(dateien, manifest) {
+    const kerne = [];
+    const laden = [];
+    for (const d of dateien) {
+        const z = manifest.find((c) => c.scripts.includes(d));
+        if (z) kerne.includes(z.id) || kerne.push(z.id);
+        else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
+    }
+    return { kerne, laden };
+}
+const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
+const gitText = (...arg) => {
+    const g = gitRuf(...arg);
+    if (g.status !== 0) throw new Error(`git ${arg.join(" ")}: ${gitZeile(g)}`);
+    return g.stdout.trim();
+};
+// WAS ZWISCHEN ZWEI STÄNDEN WIRKLICH ANDERS IST: die Versions-Stufe jeder Landung schreibt ihre Nummer in jede versionierte Datei
+// (index.html `?v=`, der Stamm) — eine Datei, die sich NUR in der Nummer unterscheidet, ist dieselbe (sonst lüde jede Landung neu)
+function folgeGeaendert(basis, ziel) {
+    const nummer = (ref) => JSON.parse(gitText("show", `${ref}:package.json`)).version;
+    const [va, vb] = [nummer(basis), nummer(ziel)];
+    const text = (ref, d, v) => {
+        const g = gitRuf("show", `${ref}:${d}`);
+        return g.status === 0 ? g.stdout.split(v).join("§V") : null;
+    };
+    return gitText("diff", "--name-only", basis, ziel)
+        .split("\n")
+        .filter((d) => d && !FOLGE_OHNE_WELT.test(d) && text(basis, d, va) !== text(ziel, d, vb));
+}
+// DIE STIMME DER WELT (ein eval in der offenen Seite): der Loop ruht, die Welt steht (`__weltStehtNach`), 45 Takte — das Bruch-Buch,
+// der Wurf des Takts, der Median der Bildzeit; `lebt` lässt den Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
+const folgeStand = async (lebt) => {
+    const s = (
+        await evalRuf(
+            `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = [];
+for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); }
+t.sort((x, y) => x - y);
+if (${!!lebt}) __loop(true);
+return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t };`
+        )
+    ).ergebnis;
+    // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1) };
+};
+// EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
+async function folgeSchritt(lebt, von) {
+    // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
+    const fern = /^origin\/(.+)$/.exec(von);
+    const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
+    if (holen.status !== 0) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
+    const ziel = gitText("rev-parse", von);
+    if (gitRuf("merge-base", "--is-ancestor", ziel, "HEAD").status === 0) return null;
+    const basis = gitText("merge-base", "HEAD", ziel);
+    const landungen = gitText("log", "--no-merges", "--format=%h %an: %s", `${basis}..${ziel}`).split("\n").filter(Boolean).map((z) => z.slice(0, 150)); // prettier-ignore
+    const o = { ziel, landungen, tat: [], rot: [], haelt: null };
+    const dateien = folgeGeaendert(basis, ziel);
+    // der Konflikt mit dem eigenen Zweig hält, BEVOR git den Baum anfasst (`merge-tree` schreibt nur Objekte)
+    const probe = gitRuf("merge-tree", "--write-tree", "--name-only", "HEAD", ziel);
+    if (probe.status !== 0) {
+        const an = probe.stdout.split("\n\n")[0].split("\n").slice(1).filter(Boolean);
+        o.haelt = `Konflikt des eigenen Zweigs mit ${von} an ${an.join(", ") || gitZeile(probe)} — von Hand führen`;
+        return o;
+    }
+    const vor = await folgeStand(lebt);
+    const m = gitRuf("merge", "--no-edit", "-q", ziel);
+    if (m.status !== 0) {
+        o.haelt = "git hält den Baum (ungebuchte eigene Arbeit an einer Datei der Landung): " + gitZeile(m);
+        return o;
+    }
+    const plan = folgePlan(dateien, jsonLesen("cores.manifest.json"));
+    if (!plan.kerne.length && !plan.laden.length) {
+        o.tat.push("keine Datei der Seite — die Welt bleibt");
+        return o;
+    }
+    if (plan.laden.length) {
+        await rufe("/reload");
+        o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
+    } else
+        for (const kern of plan.kerne) {
+            const t = await rufe("/tausch", { kern });
+            if (t.fehler) o.rot.push(`Tausch ${kern}: ${t.fehler}`);
+            else {
+                if (t.alt && t.alt.length) o.rot.push(`Tausch ${kern}: am Wirt hält das alte Buch — ${t.alt.join(", ")}`);
+                o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
+            }
+        }
+    const nach = await folgeStand(lebt);
+    // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
+    for (const b of nach.bruch) if (!vor.bruch.includes(b) && !o.rot.some((x) => x.includes(b))) o.rot.push("Bruch-Buch: " + b);
+    if (nach.wurf && nach.wurf !== vor.wurf) o.rot.push("der Loop wirft: " + nach.wurf);
+    if (nach.ms > vor.ms * FOLGE_BILDZEIT.faktor && nach.ms - vor.ms > FOLGE_BILDZEIT.ms) o.rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms`); // prettier-ignore
+    o.tat.push(`Bildzeit ${vor.ms} → ${nach.ms} ms`);
+    return o;
+}
+// `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
+async function folgeBefehl() {
+    if (SELBST) {
+        const f = [];
+        const M = [
+            { id: "koerper", scripts: ["koerper-core.js"] },
+            { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
+        ];
+        const soll = (dateien, kerne, laden) => {
+            const p = folgePlan(dateien, M);
+            if (p.kerne.join() !== kerne || p.laden.join() !== laden) f.push(`folgePlan(${dateien.join(", ")}) = [${p.kerne.join()}] [${p.laden.join()}], Soll [${kerne}] [${laden}]`); // prettier-ignore
+        };
+        soll(["koerper-core.js", "scripts/werkbank.cjs", "CLAUDE.md", "package.json"], "koerper", "");
+        soll(["phyto-core.js", "foundry-core.js"], "phyto", "");
+        soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "stamm/dienst.js");
+        soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
+        return selbsttestEnde(f, "der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), eine Datei des Stamms lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
+    }
+    const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
+    const lebt = hat("lebt");
+    const von = String(opt("--von", "origin/main"));
+    const uhr = () => new Date().toTimeString().slice(0, 5);
+    const banner = (text) => evalRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
+    if (lebt) await evalRuf("__loop(true); return true;");
+    console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}`);
+    let gehalten = null;
+    for (;;) {
+        const o = await folgeSchritt(lebt, von);
+        if (o && o.haelt) {
+            if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
+            gehalten = o.ziel + o.haelt;
+        } else if (o) {
+            gehalten = null;
+            console.log(`FOLGE ${uhr()} → ${von} ${o.ziel.slice(0, 8)} (${o.landungen.length} Commits): ${o.tat.join(" · ")} · ${o.rot.length ? "ROT" : "GRÜN"}`);
+            for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
+            for (const x of o.rot) console.log("  ROT: " + x);
+            if (o.tat.length > 1 || o.rot.length)
+                // der Streifen über dem Spiel: ZUERST wer (die jüngste Landung beim Namen), dann was — kurz genug für einen kleinen Schirm
+                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null);
+        }
+        if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
+        await sleep(takt);
+    }
+}
+
 hauptLauf(async () => {
     const cmd = argv[0];
     if (cmd === "start") return starte();
@@ -3770,6 +3932,8 @@ hauptLauf(async () => {
     let o;
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt
     if (cmd === "abdruck") return abdruckBefehl();
+    // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
+    if (cmd === "folge") return folgeBefehl();
     if (cmd === "status") o = await rufe("/status");
     else if (cmd === "umstellen")
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
