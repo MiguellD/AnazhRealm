@@ -30,9 +30,10 @@ Niederlage: benannte offene Punkte fallen GANZ, der Rest steht ehrlich offen mit
    Gebautes".
 9. Beweise proportional: gezielt und schnell (Konsum-Probe, Blick, byte-Diff) — nie
    minutenlanges Absicherungs-Theater.
-10. Nach jeder Fehler-Klasse baue die LINSE, die den Täter beim NAMEN nennt — vorher ROT am Täter,
-    in einer bestehenden Familie, mit Selbsttest, ≤ 3 min CI und benanntem Konsum-Leser — baue nie auf
-    Wachsamkeit.
+10. Heile eine Fehler-Klasse an der WURZEL, sodass sie nicht mehr entstehen kann. Eine LINSE baust du nur, wenn die Wurzel
+    nicht fällt UND die Klasse binnen 14 Tagen zweimal eine Landung gekostet hat — dann in einer bestehenden Familie, vorher ROT
+    am Täter, mit Selbsttest, ≤ 3 min CI und benanntem Konsum-Leser. Für jede neue Linse, Wand, Schleife oder Regel fällt eine
+    alte; was in 14 Tagen weder eine Fehl-Landung verhinderte noch eine Sprosse buchte, fällt — offen, beim Namen.
 
 **DIE VERBOTE.** Melde nie „fertig", was nur im Testrahmen lebt (headless beweist Mechanik, nie
 das Erlebnis) · baue nie fail-soft (der stille Fallback, der byte-alt weiterspielt, IST der
@@ -60,10 +61,13 @@ nächste Welle erfinden · Schöpfer-Abhängigkeit erfinden — ist ROT. Die Wan
 1. **„fertig" ist illegal**, solange die Meisterkarte 2 nicht ganz gebucht ist. Verbotene
    Siegel-Wörter in Commit-Messages: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU.
    Jeder Bericht ist ZWISCHENSTAND: Geschnitten · Gemessen (Zahl) · Karte 2 gebucht n von 1 718.
-2. **Die Meisterkarte 2 ist der EINZIGE Scope** (1 718 Sprossen, Leitern und Stand im Zweig `punkte-maschine`). Kein
-   neuer Plan, keine neue Doktrin, kein neuer Wellen-Name, keine erfundene „nächste Chirurgie"
-   als OFFEN. Eine Sprosse zählt erst gebucht — oder sie bleibt stehen. Neue Leitern setzt NUR
-   der Schöpfer.
+2. **Die Meisterkarte 2 ist der EINZIGE Scope** (1 718 Sprossen, Leitern und Stand im Zweig `punkte-maschine`). Kein neues ZIEL,
+   keine neue Leiter, kein neuer Wellen-Name, keine erfundene „nächste Chirurgie" als OFFEN — neue Leitern setzt NUR der Schöpfer.
+   **Der WEG ist frei:** der Koordinator baut den Apparat (Zug, Batterie, Runde, Automat, Wände, Regeln) an der Wurzel um oder
+   streicht ihn, wenn er vorher ↔ nachher eine Zahl nennt (Minuten von Kopf bis main · Batterien je Landung · Tokens je Sprosse)
+   und den Schnitt im selben Bericht meldet. Jedes Konto führt EIN Plan-Blatt fort (`PLAN.md` im Zweig `koordination`: welches
+   Buch an welchem Gerät, der Takt, die Apparat-Schnitte, die Altlasten) — kein zweites. Eine Sprosse zählt erst gebucht — oder
+   sie bleibt stehen.
 3. **Scope-Diebstahl = Fail:** 5 % einer benannten Klasse als 100 % melden ist die Niederlage.
    Das Gras-Muster gilt: die KLASSE fällt in einer Welle, nicht das bequemste Beispiel.
 4. **Das Schöpfer-Auge ist KEIN Merge-Tor.** Maßstab: Studio-Gesetzbücher + HOLZ-Profile +
@@ -72,13 +76,24 @@ nächste Welle erfinden · Schöpfer-Abhängigkeit erfinden — ist ROT. Die Wan
    Scope und Ship, nie jeden Pixel.
 5. **SCOPE ZU nur bei Karte 2 = 1 718 von 1 718** — danach kein Feature-Commit mehr (nur Format/Fix auf Zuruf).
 
-## Stand (V18.546.491 — main = integ-probe ff88b82d, 18.10.; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
+## Stand (V18.546.491; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
 
 **ZIELLINIE (docs/roadmap.md §0.v1):** v1.0 = EIN gespielter Pfad — ankommen · laufen+sehen · in der Werkstatt bauen · mit der KI erschaffen
 (Satz → DSL-Op `spawn_studio` → EIN Stempel `_studioStampFor`; offen: der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · benutzen/teilen — bei
 p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp bis dahin — außer der BREITE als Gesetzbuch-Tiefe (Schöpfer 10.11.: „Ja, Breite öffnen“): sie öffnet, sobald die Prozess-Schnitte stehen (der Richter im Zug, der versionierte Zug-Dienst, die entlasteten Karten); Befund und Staffel Breite im Zweig `koordination` (das Blatt „großes Bild“ vom 10.11.).
 
 **SCOPE = die Meisterkarte 2** (Stand `vision/karte-2-stand.json` im Zweig `punkte-maschine`); die frühere Liste A–F fiel am 19.11. in ihre Leitern, die Zuordnung steht in `docs/README.md`.
+
+## Der Betrieb (2.12., Schöpfer: „kleines Team … fortlaufender Fluss … feste Regeln gibt es nicht, sofern sie das Ziel verfehlen“)
+
+- **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
+  steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
+- **Der Takt:** bauen an der Werkbank im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) → EIN Kopf je Klasse →
+  `check:statik` + ein Tor des berührten Buchs + Bild-Dreier (vorher · nachher · Referenz) → eine Batterie je Baum → Landung →
+  die Stationen der BERÜHRTEN Leitern von Hand am main-Kopf (EIN Standardgerät bucht).
+- **Gemessen wird nur, was eine Sprosse bucht.** Keine Runde über die ganze Stations-Liste, keine Dauer-Schleife, die Geräte
+  beschäftigt; „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
+- **Rotes main zuerst;** höchstens zwei Köpfe zugleich in der CI.
 
 ## Die Karten
 

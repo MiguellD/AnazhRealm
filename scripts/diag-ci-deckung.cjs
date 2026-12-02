@@ -12,7 +12,7 @@ const yaml = require("js-yaml");
 const R6 = require("./lib/ci-klasse.cjs");
 const { klasseDesLaufs, GROSS_S, LAEUFER_PLAETZE, PULS_S, ueber, R6_SHELL } = R6;
 const { schluessel } = require("./ci-schluessel.cjs");
-const { kopfUrteil } = require("./ci-kopf.cjs");
+const { kopfUrteil, selbsttestErbe } = require("./ci-kopf.cjs");
 const { messe, pulsFristIn } = require("./ci-zeiten.cjs");
 const {
     taeterFaelle,
@@ -54,7 +54,13 @@ const istVollWenn = (x) => normWenn(x) === VOLL_WENN;
 const STEMPEL_WENN =
     "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/w2') && " +
     "startsWith(github.event.head_commit.message, 'Abgabe ')";
-const PULS_WENN = "${{ !(" + STEMPEL_WENN + ") }}";
+// (V) PULS — KEIN ZWEITER PULS (ci-erbe-1, 2.12.): die Landung schiebt main auf den SHA, an dem der Puls auf integ-probe schon
+// urteilte. Der Puls wartet auf `erbe-puls` (nur auf main geweckt, sonst übersprungen — der Puls startet sofort): trägt der Zug-Lauf
+// am SHA jeden Puls-Job grün, ruht er (puls=geerbt); jeder andere Fall, ein Fehler der API eingeschlossen, fährt ihn (fail-closed)
+const ERBE_PULS_JOB = "erbe-puls";
+const ERBE_PULS_WENN = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+const PULS_WENN = "${{ !cancelled() && !(" + STEMPEL_WENN + ") && needs." + ERBE_PULS_JOB + ".outputs.puls != 'geerbt' }}";
+const pulsHinterErbe = (J) => needsVon(J).length === 1 && needsVon(J)[0] === ERBE_PULS_JOB;
 const KOPF_WENN = "(" + VOLL_WENN + ") && !(" + STEMPEL_WENN + ")";
 const EINLASS_WENN = "contains(github.event.head_commit.message, '[gpu-probe:') && !(" + STEMPEL_WENN + ")";
 const istKopfWenn = (x) => normWenn(x) === KOPF_WENN;
@@ -616,9 +622,9 @@ function zugStelle(doc, skripte, r6 = R6) {
 function urteil(doc) {
     const v = [];
     for (const job of Object.keys(jobsVon(doc)))
-        if (!GRUPPEN_JOBS.includes(job) && job !== KOPF_JOB && job !== ECHT_JOB)
+        if (!GRUPPEN_JOBS.includes(job) && job !== KOPF_JOB && job !== ECHT_JOB && job !== ERBE_PULS_JOB)
             v.push(
-                `(V) JOB: „${job}" steht außerhalb von ${GRUPPEN_JOBS.join(" und ")} (und dem Kopf-Richter „${KOPF_JOB}", den Karten „${ECHT_JOB}") — die Waage sähe ihn nicht`
+                `(V) JOB: „${job}" steht außerhalb von ${GRUPPEN_JOBS.join(" und ")} (und dem Kopf-Richter „${KOPF_JOB}", den Karten „${ECHT_JOB}", dem Puls-Erbe „${ERBE_PULS_JOB}") — die Waage sähe ihn nicht`
             );
     for (const job of GRUPPEN_JOBS) {
         const J = jobsVon(doc)[job];
@@ -626,7 +632,7 @@ function urteil(doc) {
             v.push(`(V) LEER: kein Job „${job}" in ${DATEI}`);
             continue;
         }
-        if (job === PULS_JOB && (normWenn(J.if) !== PULS_WENN || needsVon(J).length))
+        if (job === PULS_JOB && (normWenn(J.if) !== PULS_WENN || !pulsHinterErbe(J)))
             v.push(
                 `(V) PULS: „${job}"` +
                     [
@@ -635,11 +641,11 @@ function urteil(doc) {
                             : normWenn(J.if) !== PULS_WENN
                               ? ` trägt die Bedingung „${J.if}"`
                               : "",
-                        needsVon(J).length ? ` wartet auf ${needsVon(J).join(", ")}` : "",
+                        !pulsHinterErbe(J) ? ` wartet auf „${needsVon(J).join(", ") || "nichts"}" statt auf „${ERBE_PULS_JOB}"` : "",
                     ]
                         .filter(Boolean)
                         .join(" und") +
-                    ` — der Puls läuft je Push außer am Stempel (${PULS_WENN})`
+                    ` — der Puls läuft je Push außer am Stempel und am geerbten main (${PULS_WENN}, needs: ${ERBE_PULS_JOB})`
             );
         if (job === VOLL_JOB && (normWenn(J.if) !== VOLL_NACH_KOPF || !needsVon(J).includes(KOPF_JOB)))
             v.push(
@@ -647,7 +653,7 @@ function urteil(doc) {
             );
         v.push(...gruppenUrteil(job, J));
     }
-    v.push(...kopfForm(doc), ...echtForm(doc));
+    v.push(...kopfForm(doc), ...erbePulsForm(doc), ...echtForm(doc));
     // (D) über ALLE Jobs, die Karten eingeschlossen: ein Befehl, ein Name — seit w27-swift-raus ist der Schritt der vollen
     // Batterie neben demselben auf der Karte kein Zwilling „mit Absicht" mehr, sondern ROT beim Namen
     const alle = gateSchritte(doc);
@@ -813,6 +819,26 @@ function kopfForm(doc) {
         for (const aus of Object.keys(K.outputs || {}).filter((a) => a !== "voll"))
             v.push(`(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} — der Richter urteilt nur voll, der Leser läse leer`);
     }
+    return v;
+}
+
+// (V) PULS: das Puls-Erbe — nur auf main, ohne Matrix und needs, nie stumm, EIN Schritt mit id, der die API nach dem Zug-Lauf am
+// SHA fragt (integ-probe) und puls=geerbt NUR bei grünem Puls schreibt; der Job reicht genau outputs.puls aus ihm
+function erbePulsForm(doc) {
+    const E = jobsVon(doc)[ERBE_PULS_JOB];
+    if (!E) return [`(V) PULS: kein Job „${ERBE_PULS_JOB}" — der Puls fährt am landenden main ein zweites Mal`];
+    const v = [];
+    if (normWenn(E.if) !== ERBE_PULS_WENN)
+        v.push(`(V) PULS: „${ERBE_PULS_JOB}" läuft unter „${E.if}" statt ${ERBE_PULS_WENN} — er hielte den Puls auf jedem Zweig auf`);
+    if (needsVon(E).length || E.strategy) v.push(`(V) PULS: „${ERBE_PULS_JOB}" trägt needs oder eine Matrix — er fragt einmal je Lauf, zuerst`);
+    if (E["continue-on-error"] !== undefined && E["continue-on-error"] !== false) v.push(`(V) PULS: „${ERBE_PULS_JOB}" trägt continue-on-error`);
+    const s = E.steps || [];
+    const r = s[0] || {};
+    if (s.length !== 1 || !r.id || !/integ-probe/.test(lauf(r)) || !/puls=geerbt/.test(lauf(r)))
+        v.push(`(V) PULS: „${ERBE_PULS_JOB}" trägt nicht genau EINEN Schritt mit id, der den Zug-Lauf (integ-probe) liest und puls=geerbt schreibt`);
+    const soll = r.id ? `${"${{"} steps.${r.id}.outputs.puls }}` : null;
+    if (!soll || Object.keys(E.outputs || {}).join() !== "puls" || normWenn(E.outputs.puls) !== soll)
+        v.push(`(V) PULS: „${ERBE_PULS_JOB}" reicht nicht genau outputs.puls aus seinem Schritt (Soll ${soll || "eine id am Schritt"})`);
     return v;
 }
 
@@ -1042,7 +1068,7 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
               ) && null;
     for (const [job, J] of Object.entries(jobsVon(doc))) {
         // je Push: ohne Bedingung, oder der Puls unter PULS_WENN (er ruht nur am Stempel, (V) STEMPEL)
-        const jePush = (J.if === undefined || (job === PULS_JOB && normWenn(J.if) === PULS_WENN)) && !needsVon(J).length;
+        const jePush = (J.if === undefined && !needsVon(J).length) || (job === PULS_JOB && normWenn(J.if) === PULS_WENN && pulsHinterErbe(J)); // prettier-ignore
         const art = jePush ? "push" : imVollenLauf(doc, job) ? "voll" : null;
         if (!art) continue; // eine andere Bedingung urteilt (V)/(S)
         const M = J.strategy?.matrix || {};
@@ -1364,10 +1390,18 @@ const prep = (...schritte) => [
     ...schritte,
 ];
 const [gr, U] = [(g) => WEITER + "matrix.gruppe == " + g, { name: URTEIL, if: "failure()" }];
+// das Puls-Erbe in seiner Form (die Fixtures): EIN Schritt, der den Zug-Lauf liest und puls=geerbt nur bei Grün schreibt
+const erbePulsJob = () => ({
+    if: ERBE_PULS_WENN,
+    outputs: { puls: "${{ steps.erbe.outputs.puls }}" },
+    steps: [{ name: "Puls-Erbe", id: "erbe", run: 'gh api "…branch=integ-probe…" && echo "puls=geerbt" >> "$GITHUB_OUTPUT"' }],
+});
 function selbsttest() {
     const gut = () => ({
         jobs: {
+            [ERBE_PULS_JOB]: erbePulsJob(),
             puls: {
+                needs: ERBE_PULS_JOB,
                 if: PULS_WENN,
                 strategy: { "fail-fast": false, matrix: { gruppe: [1] } },
                 "timeout-minutes": 10,
@@ -1573,7 +1607,13 @@ function selbsttest() {
             /\(V\) KOPF: der Richter lädt „scripts\/lib\/urteil-zeile\.cjs", der Teil-Checkout holt nur scripts\/ci-kopf\.cjs/,
         ],
         ["die Ausgabe nicht weitergereicht", ["jobs.kopf.outputs"], /\(V\) KOPF: „kopf" reicht outputs\.voll nicht/],
-        ["der Puls wartet auf den Kopf", ["jobs.puls.needs=", KOPF_JOB], /\(V\) PULS: „puls" .*wartet auf kopf/],
+        ["der Puls wartet auf den Kopf", ["jobs.puls.needs=", KOPF_JOB], /\(V\) PULS: „puls" .*wartet auf „kopf" statt auf „erbe-puls"/],
+        // KEIN ZWEITER PULS (ci-erbe-1): der Puls hinter dem Puls-Erbe, das Erbe nur auf main, nur aus dem Zug-Lauf
+        ["der Puls ohne das Puls-Erbe (er fährt am landenden main doppelt)", ["jobs.puls.needs"], /\(V\) PULS: „puls" .*wartet auf „nichts" statt auf „erbe-puls"/],
+        ["das Puls-Erbe fehlt", ["jobs.erbe-puls"], /\(V\) PULS: kein Job „erbe-puls"/],
+        ["das Puls-Erbe auf jedem Zweig (es hielte jeden Puls auf)", ["jobs.erbe-puls.if"], /\(V\) PULS: „erbe-puls" läuft unter/],
+        ["das Puls-Erbe liest nicht den Zug-Lauf", (d) => (d.jobs["erbe-puls"].steps[0].run = 'echo "puls=geerbt" >> "$GITHUB_OUTPUT"'), /\(V\) PULS: „erbe-puls" trägt nicht genau EINEN Schritt/], // prettier-ignore
+        ["der Puls ruht ohne das Puls-Erbe zu lesen", (d) => (d.jobs.puls.if = "${{ !cancelled() }}"), /\(V\) PULS: „puls" trägt die Bedingung/],
         // die Caches: der Schlüssel vor dem Cache, der Cache vor npm ci
         [
             "ein Cache nach npm ci",
@@ -1624,6 +1664,8 @@ function selbsttest() {
         selbsttestKlasse(),
         selbsttestSchluessel(),
         selbsttestKopf(),
+        // (V) KOPF, das Erbe über den Baum (ci-erbe-1): Stufe und Folgekopf erben, jeder Mutant fährt — an einer echten git-Geschichte
+        selbsttestErbe(),
         selbsttestEinlass(),
         selbsttestZug()
     );
@@ -1712,7 +1754,8 @@ function selbsttestWaage() {
     const schritt = (name, g) => ({ name, if: `matrix.gruppe == ${g}`, run: `npm run gate:${name}` });
     const doc = () => ({
         jobs: {
-            puls: { if: PULS_WENN, strategy: { matrix: { gruppe: [1] } }, steps: prep(schritt("Lint", 1)) },
+            [ERBE_PULS_JOB]: erbePulsJob(),
+            puls: { needs: ERBE_PULS_JOB, if: PULS_WENN, strategy: { matrix: { gruppe: [1] } }, steps: prep(schritt("Lint", 1)) },
             voll: {
                 if: VOLL_WENN,
                 strategy: { matrix: { gruppe: [1, 2] } },
@@ -2087,7 +2130,9 @@ function selbsttestPlaytest() {
         "check.yml": {
             on: { push: {} },
             jobs: {
+                [ERBE_PULS_JOB]: erbePulsJob(),
                 puls: {
+                    needs: ERBE_PULS_JOB,
                     if: PULS_WENN,
                     strategy: { "fail-fast": false, matrix: { gruppe: [1] } },
                     "timeout-minutes": 10,

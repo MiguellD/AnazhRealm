@@ -210,7 +210,8 @@ const ZITAT_NAME = /(?<![\w$])(_{1,2}[A-Za-z][\w$]{2,})/g;
 const ZITAT_DIAG = /(?<![\w./-])(diag-[a-z0-9][a-z0-9-]*[a-z0-9])(?![\w.-])/g;
 const ZITAT_PLATZHALTER = /^(?!\*\*)[[<*{…$]/; // `**_name**` ist Fettdruck, kein Platzhalter
 const ZITAT_DATEI_ENDUNG = /\.(?:js|cjs|mjs|md|html|json)$/;
-const ZITAT_ZWEIG = /Zweig `[\w-]+`/;
+// der Satz nennt den Zweig, der das Genannte trägt: „Zweig `x`“ oder der Lese-Ruf `origin/x:<datei>` (git show)
+const ZITAT_ZWEIG = /Zweig `[\w-]+`|origin\/[\w-]+:/;
 const ZITAT_FREMD = new Set(["Three.js", "Node.js"]);
 const ZITAT_BLOCK = /^\s*(?:$|#|\||[-*+] |\d+\. |```)/;
 const ZITAT_SATZ = /[.;!?](?=\s)|\s·\s/g;
@@ -276,7 +277,8 @@ function zitatBefund(dokumente, welt) {
                 const d = m[1];
                 if (welt.namen.has(d) || ZITAT_FREMD.has(d) || ZITAT_PLATZHALTER.test(danach(m)) || welt.ignoriert(d))
                     continue;
-                if (!chronik(m.index))
+                // derselbe Zweig-Satz wie am Pfad: ein Blatt eines anderen Zweigs (PLAN.md im Zweig `koordination`) lebt dort
+                if (!chronik(m.index) && !ZITAT_ZWEIG.test(satz(m.index)))
                     out.push(`ZITAT-WAND: ${ort(m.index)} nennt die Datei ${d} — keine verfolgte Datei heißt so`);
             }
             for (const m of b.text.matchAll(ZITAT_DIAG))
@@ -602,6 +604,9 @@ function main() {
         "- **_fett** liegt in `archiv/x.md`",
         "- der Bericht (Zweig `koordination` `bericht/x.md`)",
         "- der Richter `gate:tier-gang:echt`, nie `gate:tier-gang:nie`",
+        // ein Blatt eines anderen Zweigs mit seinem Zweig im Satz schweigt, ohne ihn nicht (Zeile 13)
+        "- das Blatt `PLAN.md` im Zweig `koordination` und `ZUG.md` (`git show origin/koordination:ZUG.md`)",
+        "- das Blatt `LAGE.md` liegt nirgends",
     ].join("\n");
     const zIst = zitatBefund(
         [
@@ -622,6 +627,7 @@ function main() {
         "docs/a.md:8 nennt `_fett`",
         "docs/a.md:8 nennt den Pfad archiv/x.md",
         "docs/a.md:10 nennt gate:tier-gang:nie",
+        "docs/a.md:12 nennt die Datei LAGE.md",
         "docs/b.md fehlt in der EINEN Karte",
         "posten/d.md fehlt in der EINEN Karte",
         "stamm/01.js:1 verweist auf docs/weg.md",

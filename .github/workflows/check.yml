@@ -15,7 +15,10 @@ name: Code-Check
 # gemessen an z695: Wand 29,4 min, kopf 0,4 + puls 4,7, voll 10–20 je Scherbe, echt omen 28,9 · radeon 21,4 · gtx 8,7 min): am
 # Zug-Kandidaten urteilen NUR kopf und puls 1/2 · 2/2; voll erbt vom grünen Lauf am Zweig-Kopf (der Einlass, zug.cjs bereit,
 # verlangt ihn), echt fährt in keinem Zug und keiner Nacht. Nach der Landung fährt main die volle Batterie als NACHWACHE, nie
-# blockierend: ihr Rot nennt zug.cjs nachwache mit den Landungen seit dem letzten grünen main beim Namen (die Täter-Spur). `[skip ci]` (WIP) überspringt beides. gate:ci-deckung hält die Waage: jeder Schritt steht an GENAU einer Stelle, keine Gruppe über ihrem
+# blockierend: ihr Rot nennt zug.cjs nachwache mit den Landungen seit dem letzten grünen main beim Namen (die Täter-Spur).
+# DAS ERBE ÜBER DEN BAUM (ci-erbe-1, 2.12.): die Nachwache ERBT das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) +
+# Versions-Stufe byte-genau steht, und ein Folgekopf mit demselben Baum erbt von seinem Elter (scripts/ci-kopf.cjs erbeVon) — am
+# Trocken-Lauf über 30 Landungen erbten 11; den zweiten Puls am selben SHA trägt der Zug-Lauf (Job erbe-puls). `[skip ci]` (WIP) überspringt beides. gate:ci-deckung hält die Waage: jeder Schritt steht an GENAU einer Stelle, keine Gruppe über ihrem
 # Deckel, kein Schritt ohne Zeit, ein voller Lauf nie mehr Jobs zugleich als das Konto Läufer-Plätze hat.
 on:
     push:
@@ -47,6 +50,38 @@ concurrency:
     cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+    erbe-puls:
+        # KEIN ZWEITER PULS (ci-erbe-1, 2.12.): die Landung schiebt main per Fast-Forward auf den Kandidaten (zug.cjs landen), an dessen
+        # SHA der Puls auf integ-probe schon urteilte (zug.cjs urteilAus: kopf und jeder Puls-Job grün) — derselbe SHA, derselbe Baum,
+        # und am Push von integ-probe urteilt die Statik strenger als auf main (die Wachstums-Wand). Nur auf main fragt dieser Job die
+        # API: trägt ein fertiger Lauf auf integ-probe am SHA JEDEN Puls-Job im jüngsten Versuch grün, ruht der Puls (puls=geerbt);
+        # jeder andere Fall — ein direkter Commit auf main, ein Fehler der API — lässt ihn fahren (fail-closed). gate:ci-deckung (V) PULS.
+        name: erbe-puls
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 3
+        permissions:
+            actions: read
+        outputs:
+            puls: ${{ steps.erbe.outputs.puls }}
+        steps:
+            - name: Trägt der Zug-Lauf am selben SHA den Puls grün?
+              id: erbe
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  Q="repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?head_sha=$GITHUB_SHA&branch=integ-probe&event=push&per_page=20"
+                  for id in $(gh api "$Q" --jq '.workflow_runs[] | select(.head_sha == env.GITHUB_SHA and .head_branch == "integ-probe" and .status == "completed") | .id' || true); do
+                    J="repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?filter=latest&per_page=100"
+                    if [ "$(gh api "$J" --jq '[.jobs[] | select(.name | startswith("puls "))] | length > 0 and all(.conclusion == "success")' || true)" = true ]; then
+                      echo "puls=geerbt" >> "$GITHUB_OUTPUT"
+                      echo "::notice title=Kein zweiter Puls::der Puls am SHA steht grün im Zug-Lauf $id (integ-probe)"
+                      exit 0
+                    fi
+                  done
+                  echo "puls=faehrt" >> "$GITHUB_OUTPUT"
+                  echo "kein grüner Puls des Zugs am SHA — der Puls fährt"
+
     puls:
         # DER PULS — je Push auf jedem Zweig, die Wanduhr ≤ 2 min (vorher lief jeder Push die ganze Batterie: ~25 min, die
         # längste Gruppe trug 26,0 min Median). Zwei Gruppen parallel, jede fährt die Vorbereitung (checkout, setup-node,
@@ -61,7 +96,9 @@ jobs:
         # kopf (und mit ihm voll) laufen nicht. Sein Urteil liest der Zug-Dienst am Elter über den Baum (zug.cjs `erbe`: EIN Elter,
         # derselbe Baum, dort Code-Check und volle Batterie grün; abgebrochen ist kein Urteil). Ein Abgabe-Kopf MIT Inhalt fährt darum nie
         # (gemessen 20.–26.11.: 0 von 149 Abgabe-Köpfen auf w28-*) — der Dienst nennt ihn beim Namen. gate:ci-deckung (V) STEMPEL.
-        if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/w2') && startsWith(github.event.head_commit.message, 'Abgabe ')) }}
+        # hinter erbe-puls (nur auf main geweckt, sonst übersprungen und der Puls startet sofort): ruht er dort, ruht er hier
+        needs: erbe-puls
+        if: ${{ !cancelled() && !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/w2') && startsWith(github.event.head_commit.message, 'Abgabe ')) && needs.erbe-puls.outputs.puls != 'geerbt' }}
         strategy:
             fail-fast: false
             matrix:
@@ -254,7 +291,8 @@ jobs:
         # demselben Kopf (SHA): trug einer die volle Batterie grün, läuft sie nicht noch einmal (voll=nein); läuft ein älterer noch,
         # wartet er bis 30 min auf sein Urteil (grün steht, rot ist ROT, abgebrochen fährt selbst). Im Zug (push auf integ-probe,
         # zug-a, zug-b) sagt er ohne Frage voll=nein — die Batterie erbt vom Zweig-Kopf (LANDUNG ≤ 10 MIN); auf main fährt sie als
-        # Nachwache, auf Abruf läuft alles, auf einem PR auch — außer er kommt aus einem eigenen Zweig, den der push schon richtet
+        # Nachwache, außer der Baum erbt (ci-erbe-1: Stufe über dem Merge eines geprüften Kopfs byte-genau, oder ein Folgekopf mit
+        # demselben Baum — dann trägt ein grüner Lauf an einem Glied der Kette das Urteil, die Notiz nennt ihn), auf Abruf läuft alles, auf einem PR auch — außer er kommt aus einem eigenen Zweig, den der push schon richtet
         # (der Zwilling, `prZwilling`); ein Fehler der API ist rot. gate:ci-deckung (V) KOPF hält die Form.
         # DER STEMPEL FÄHRT HIER NICHT (zug-erbt-baum, 26.11.): ein w2*-Kopf „Abgabe …“ startet keinen Job (die Bedingung STEMPEL wie
         # am Puls) — die Kette der leeren Vorfahren (`kopfKette`, 18.11.) fiel mit ihm, das Erbe über den Baum liest der Zug-Dienst.
@@ -270,10 +308,15 @@ jobs:
         steps:
             - uses: actions/checkout@v4
               with:
-                  # jede Datei, die der Richter lädt, steht hier (gate:ci-deckung (V) KOPF liest die require-Kette nach)
+                  # jede Datei, die der Richter lädt, steht hier (gate:ci-deckung (V) KOPF liest die require-Kette nach); das Erbe über
+                  # den Baum (erbeVon) liest die Geschichte ohne Blobs wie der Puls, die Blobs der Stufen-Träger holt git nach
+                  fetch-depth: 0
+                  filter: blob:none
                   sparse-checkout: |
                       scripts/ci-kopf.cjs
                       scripts/lib/urteil-zeile.cjs
+                      scripts/bump-version.cjs
+                      scripts/lib/stamm.cjs
                   sparse-checkout-cone-mode: false
 
             - name: Ein Urteil je Kopf (trägt ein anderer Lauf diesen Kopf schon grün durch die volle Batterie?)
