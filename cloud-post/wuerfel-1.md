@@ -74,4 +74,9 @@ in der Werkbank pfad_pct — (0 von 0 Zellen) → 97,7 (23 988 von 24 551, Soll 
 Kopf 3 geschoben 2.12. 06:06: `e03fd5c91dffa10313983261fc615bbed7583f09` auf main `9cc72f3e55806bb06b32d0ad8a4d1929460f91f5`
 (Merge-Glied `1ea32a24391f81a3d17ee0f5afa1723cf1e6d85c` trägt Kopf 2 mit), gate:betriebsgesetz grün gegen den Grund.
 
+**Für das nächste Konto (Ordnung 2.12. 09:38):**
+- Letzter Kopf: `e03fd5c91dffa10313983261fc615bbed7583f09` (Kopf 3, Zweig `wuerfel-1`), GPU-Probe GRÜN auf omen-gtx1060 (bild:dorf@0.34 96 s, gate:pruefbuehne-licht, gate:webgl-probe); gehalten an zwei Form-Wänden (Automat 07:10, Koordinator 07:27): der Probe-Ruf ohne gate:weltbild-frost:echt und gate:studio-begehen, kein Bildpaar. Code-Check abgebrochen (Schlange 08:00).
+- Offen: Kopf 4 = derselbe Spiel-Baum + die zwei Täter der Klang-Probe (dieser WIP) + das Bildpaar `cloud-post/wuerfel-1-bild/` (nachher-e03fd5c9.png steht, swiftshader, gleiche Kamera; vorher-9cc72f3e.png am main in der Werkbank, die erste Aufnahme brach an einer offenen Pipeline ab) mit genau `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, bild:dorf@0.34]`; Schub erst, wenn W10 (haus-gang-1 Kopf 2) und die Mehrspieler-Heilung (mp-folge-3 Kopf 5) am main stehen. Klang 8× am Schnitt (k6e) läuft; Kreatur T2 lokal 6 Läufe offen.
+- Nächster Schnitt: die Wellen am Hang (Schuppen gleicher Länge entlang des Gefälles im OMEN-Bild e03fd5c9) — Mutante in der Werkbank: die feste Klumpen-Oktave aus (`TERRAIN_BUMP.freq` 1,1/m, `strength` 0,24, stamm/daten.js:705; gelesen stamm/stoff-material.js:3046), Bild vorher ↔ nachher am selben Blick.
+
 Karte 2 gebucht 183 von 1 718 (Stand `vision/karte-2-stand.json` im Zweig `punkte-maschine`, 06:10; am Grund 9cc72f3e zählt das Gate 179) · beansprucht: same.gedaechtnis.pfad#2 (Station nicht gefahren: Cloud ohne GPU) · Status ZWISCHENSTAND.
