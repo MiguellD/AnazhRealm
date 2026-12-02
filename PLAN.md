@@ -1,4 +1,4 @@
-# PLAN — das EINE Blatt (Koordinator Radeon, Konto 24, 2.12. 14:00; ZWISCHENSTAND, wird fortgeschrieben statt ersetzt)
+# PLAN — das EINE Blatt (Koordinator Radeon, Konto 24, 2.12. 14:40; ZWISCHENSTAND, wird fortgeschrieben statt ersetzt)
 
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
@@ -32,8 +32,8 @@ Jeder Kopf, der das Spiel anfasst, liefert Vorher · Nachher · Referenz vom sel
 | **Radeon 890M** (bucht) | Haus · Stoff (und Koordination, Lande-Bahn) | `fachwerk-core.js` (nach dem Umzug ganz), `stamm/bau-*.js`, `stamm/siedlung-bauten.js`, Haus-Teil von `stamm/stoff-material.js`, `worlds/fachwerk/` | K1 Studio-Haus ↔ Welt-Haus: der Stoff der Wand und des Dachs fließt GANZ ins Dorf (Konsum-Tiefe, kein neues Gesetz daneben) · Rauch folgt dem Kamin im Tausch | Haus+Stadt mit Täter 13 / 80, mit Umfang 16 / 98 |
 | **GTX 1050** (Richter, bucht nicht — ihre Stationen fahren Radeon/OMEN nach der Landung) | Mehrspieler · Gelände-Akt, danach Tier | `gelaende-core.js` erdbauFolge, `stamm/gelaende-boden.js`, `gelaende-kollision.js`, `feld-dsl` `_tatReist`, `speicher-welten.js` Beitritt; danach `tetrapoda-core.js` + `stamm/kreatur-*` | K1 Beitritts-Fenster: der Hausgrund reist mit dem Akt (gleichheit#2 / gemeinsam) · Apparat: Statik parallel auf 4 Kernen | Mehrspieler 2 / 13 · Tier 15 / 91 |
 
-Offen ohne Besitzer, in dieser Reihenfolge für den nächsten freien Macher: **Leib** (`koerper-core.js` + `stamm/koerper-*`, 14 / 83;
-der ungelandete Kopf `leib-ruhe-1` K4 wird fortgesetzt, nicht neu begonnen) · Preis/Takt (9 / 63) · Himmel+Licht (5 / 27).
+**Leib** (`koerper-core.js` + `stamm/koerper-*`, 14 / 83) hat seit 14:37 einen Besitzer: der zweite Macher an der Radeon hebt `leib-ruhe-1` K4 als Kopf 5 auf main (eigenes Rot: Kreatur-Linse Teil 3, Fahr-Linse des Lebens), dann Kopf 6 (Fuß-Gleiten im Stand 1 245,8 cm, Durchstiche Haut durch Stoff 3 808, Gesicht 9 von 10 Samen).
+Offen ohne Besitzer: Preis/Takt (9 / 63) · Himmel+Licht (5 / 27). Die 46 Fronten „Prüfer fehlt“ kartiert ein Leser nach Fächer-Familien (`r11-tafel`), damit Referenz-Fotos ab 3.12. in buchbare Fächer fließen.
 Die Klassen „Leser fehlt“ (38) und „Prüfer fehlt“ (46) baut der Besitzer des Buchs für SEINE Leiter mit, wenn sie seine Front ist —
 keine eigene Leser- oder Richter-Bahn.
 
@@ -57,10 +57,10 @@ keine eigene Leser- oder Richter-Bahn.
 |---|---|---|---|---|
 | Runde (ganze Stations-Liste je Gerät am main-Kopf) | 195–211 Stationen je Runde, 4,5 % grün | AUS; gemessen wird nur das berührte Buch | Koordinator | geschnitten 2.12. |
 | Schleifen `radeon` · `puls` · `wache` an der Radeon | liefen dauernd | AUS; es laufen nur `zug` und `buche`, wenn ein Kopf zu landen ist | Koordinator | geschnitten 2.12. |
-| Nachwache am main | volle Batterie am byte-gleichen Baum (≈ 412 Job-min je Landung) | erbt das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) + Versions-Stufe (`scripts/ci-kopf.cjs`) | Radeon | im Bau |
-| Folgekopf mit gleichem Baum | fährt die Batterie neu | erbt (Baum-Kette in `ci-kopf.cjs` zurück) | Radeon | im Bau |
-| `check:statik` | 1 432 s seriell (53 Glieder) | parallel auf 4 Kernen, Ziel ≤ 480 s, gleiches Urteil | GTX 1050 | im Bau |
-| heißer Tausch | 2 von 14 Kernen | alle Kerne laden in ≈ 12 s neu (heiss-tausch-1 Kopf 5, auf a5bc5088 gehoben) | Radeon | zu landen |
+| Nachwache am main | volle Batterie am byte-gleichen Baum (≈ 412 Job-min je Landung) | erbt das Urteil des Vorprüf-Kopfs, wenn Baum(main) = Baum(Kopf) + Versions-Stufe (`scripts/ci-kopf.cjs`) | Radeon | Kopf ci-erbe-1 3bbcc84e in der CI seit 14:35; Trocken-Lauf über 30 Landungen: 11 erben (≈ 163 Job-min je Landung gespart), 19 fahren (13 Zweig nicht auf dem Vor-main, 4 CI-Zeiten, 2 Doppel-Züge); Gegenstück im Zug-Werkzeug installiert (Dienst 475a5075, Selbsttest 92 Fälle grün) |
+| Folgekopf mit gleichem Baum | fährt die Batterie neu | erbt (Baum-Kette in `ci-kopf.cjs` zurück, bis 4 Glieder) | Radeon | im selben Kopf ci-erbe-1 |
+| `check:statik` | 1 432 s seriell (53 Glieder) | parallel auf 4 Kernen, Ziel ≤ 480 s, gleiches Urteil; liest das GPU-Schloss und fährt unter fremder Probe 2 Fäden | GTX 1050 | erste Zahl 1 039 s Wand (unter einer CI-Probe, verfälscht); A/B seriell ↔ parallel am ruhigen Gerät folgt |
+| heißer Tausch | 2 von 14 Kernen | alle Kerne laden in ≈ 12 s neu (heiss-tausch-1 Kopf 6 920d3c6d auf a5bc5088) | Radeon | Batterie grün 21 von 22; GPU-Probe Versuch 1 rot allein an weltbild-frost:echt (1 068 s am Deckel 960 s, GTX 1050 unter fremder CPU-Last, üblich 362–524 s), Versuch 2 läuft seit 14:33 |
 | fachwerk-core.js = Haus UND Stadt | zwei Geräte in einer Datei, Stadt nur per Kaltstart | `stadt-core.js` eigener Kern | OMEN | im Bau |
 
 Für jede neue Wand, Linse, Schleife oder Regel fällt eine alte. Was in 14 Tagen weder eine Fehl-Landung verhinderte noch eine Sprosse
@@ -69,9 +69,9 @@ buchte, fällt — offen, beim Namen.
 ## 6 Altlasten (jede bekommt Landung oder offenes Ende)
 
 - `heiss-tausch-1` K5 462de563 → glatt gegen main (merge-tree 4691ad6e), wird als Kopf 6 gehoben und gelandet (Radeon).
-- `leib-ruhe-1` K4 (eigenes Rot Fahr-Linse L9) → der Leib-Macher setzt fort.
+- `leib-ruhe-1` K4 → der Leib-Macher an der Radeon setzt fort (seit 14:37).
 - `rollen-menge-2` K3, `markt-buch-1` K2 → berühren das Buch der OMEN: OMEN liest und übernimmt oder beendet mit Grund.
-- `landmarken-9` K26/27, `gelaende-kern-1` K12 → Gelände-Buch der GTX 1050: lesen, übernehmen oder beenden.
+- `landmarken-9` K27, `gelaende-kern-1` K13/14 → die GTX 1050 übernimmt beide (Reihe: Statik → Beitritt → landmarken-9 → gelaende-kern-1).
 - `leser-rest-1` K5/6, `akte-rot-1` K5 (Stationen) → Koordinator liest nach der ersten Landung.
 - `himmel-buch-1`, `wuerfel-1`, `zeit-sprung-1`, `koerper-kern-1`, `gegenstelle-1` (Cloud, still) → ruhen mit Stand am Zweig, bis ein
   Gerät das Buch nimmt; keine Cloud-Sitzung wird geweckt.
