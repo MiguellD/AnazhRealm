@@ -4031,7 +4031,8 @@ class AnazhRealm_stoff_material {
                     const _mitte = this._instanzMitteNode(_Tl);
                     const _cd = _Tl.length(_Tl.vec2(_cam.x.sub(_mitte.x), _cam.z.sub(_mitte.y))).mul(_lu.uLodPerf);
                     const _ref = _lu.uLodRef;
-                    const _lk = _ref.div(_aH0.max(_Tl.float(1e-3))).min(_Tl.float(1.0));
+                    // das L1↔Karte-Band misst mit der Bezugshöhe der Karte (uLodRefK, landmarken-9 Kopf 24)
+                    const _lk = _lu.uLodRefK.div(_aH0.max(_Tl.float(1e-3))).min(_Tl.float(1.0));
                     const _lkL = _ref.div(_aH0L.abs().max(_Tl.float(1e-3))).min(_Tl.float(1.0)); // |aH0L|: Vorzeichen = Halt
                     const _vLodD = _cd.mul(_lk); // Skelett-SSE
                     const _vLodDL = _cd.mul(_lkL); // Blatt-SSE (absolut-nah)

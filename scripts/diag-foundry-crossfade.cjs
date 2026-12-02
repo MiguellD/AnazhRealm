@@ -219,7 +219,7 @@ function fensterLinse(core, cfgs, verschiebe) {
 // (die Typen fallen, `let` wird `const`), die Lage legt das echte `_wahlLage` in die Felder des `Lage`-Gefüges (je vec4f vier
 // Zahlen in Float32). `wgsl` ist der Quelltext (im Selbsttest verfälscht).
 function wgslFenster(wgsl, L, mass) {
-    const aus = A._wahlLage(L, new Float32Array(76));
+    const aus = A._wahlLage(L, new Float32Array(80));
     const lage = {};
     let o = 0;
     for (const [, name, n] of wgsl.match(/struct Lage \{([^}]*)\}/)[1].matchAll(/(\w+): (?:array<vec4f, (\d+)>|vec4f)/g)) {
@@ -235,10 +235,13 @@ function wgslFenster(wgsl, L, mass) {
 function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
     const gesetz = core.lodCrossfadeMask;
     const K = A._blendeKanten(gesetz, cfg.d0, cfg.d1, cfg.fade, cfg.fade0);
+    // die Karten-Metrik (landmarken-9 Kopf 24): Skelett und Karte messen mit der Bezugshöhe der Karte — hier das Gesetz am
+    // 1080-Zeilen-Schirm (60°), ≈ 7,25 ≠ ref, damit die Linse den Leser trennt
     const perf = 1.21,
-        ref = 12;
+        ref = 12,
+        refK = core.karteBezug(cfg.d1 - cfg.fade, 256, 1.5, 540 / Math.tan(Math.PI / 6));
     const ebene = { normal: { x: 0, y: 0, z: 0 }, constant: 0 };
-    const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf, ref }; // prettier-ignore
+    const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf, ref, refK }; // prettier-ignore
     const mass = { h0: [0], h0l: [0], karte: [{ x: 0, y: 1.2, z: 4, w: 0 }] };
     const fenster = wgslFenster(wgsl, L, mass);
     // die Wahrheit an der Instanz-Distanz (`zeigt`, das Laub)
@@ -252,7 +255,7 @@ function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
             for (let d = 0; d <= 60; d += 0.1) {
                 const hL = Math.min(art.h / art.s, 24) * art.s;
                 [mass.h0[0], mass.h0l[0], mass.karte[0].w] = [art.h, hL, art.h];
-                const dS = d * perf * Math.min(ref / art.h, 1),
+                const dS = d * perf * Math.min(refK / art.h, 1),
                     dL = d * perf * Math.min(ref / hL, 1);
                 // die Instanz am Ursprung + d in z (das Fenster liest nur ihre vierte Spalte), die Art der Stufe (die Karte 4)
                 const zeichnet = fenster(stufe === "karte" ? 4 : stufe, 0, [null, null, null, { x: 0, z: d }]);
@@ -603,6 +606,7 @@ async function runPartB() {
             // MUSS Löcher zeigen, sonst ist die Probe blind.
             const core = window.__phytoCore;
             const lodRefLive = Number.isFinite(st.lodRef) && st.lodRef > 0 ? st.lodRef : cfg.lodRef;
+            const lodRefK = r._lodRefKarte(); // die Karten-Metrik (Kopf 24): das Skelett misst nur das L1↔Karte-Band (f1)
             const cfgM = { d0: cfg.thresh01, d1: cfg.thresh12, fade: cfg.fade, fade0: cfg.fade0 };
             // Je residentem Slot: der Fassaden-Stempel (aH0/aH0L) und die Maske, die sein Stoff fährt — aLodLevel 1 =
             // L0-Formel · 2 = L1-Formel · 3 = die einzige Nah-Stufe (nur die Fern-Ausblendung f1o) · 0 = frei; das
@@ -637,7 +641,7 @@ async function runPartB() {
                                 behalten = true;
                                 break;
                             }
-                            const dS = raw * k * Math.min(lodRefLive / Math.max(e.h, 1e-3), 1);
+                            const dS = raw * k * Math.min(lodRefK / Math.max(e.h, 1e-3), 1);
                             const dL = raw * k * Math.min(lodRefLive / Math.max(fol ? e.hL : e.h, 1e-3), 1);
                             const z = core.lodCrossfadeMask(dS, dh, cfgM, MODUS_LOD[m], fol, dL);
                             if (m === "l1e" ? z.f1o < dh : z.keep) {
@@ -867,6 +871,7 @@ async function runPartB() {
                 const deckungAm = (e0, auge) => {
                     const lu = st.lodUniforms;
                     const ref = lu?.uLodRef ? lu.uLodRef.value : lodRefLive;
+                    const refK = lu?.uLodRefK ? lu.uLodRefK.value : lodRefK; // Skelett und Karte (Kopf 24)
                     const k = r._ankunftsFerne();
                     const teile = [];
                     for (const list of [e0.instSlots, e0.instSlotsBand]) {
@@ -884,7 +889,7 @@ async function runPartB() {
                             const laub = !!ud && ["foliage", "foliageTex", "grass"].includes(ud.foundryKind);
                             if (a.aKarte?.isInstancedBufferAttribute) {
                                 const sicht = a.aKarte.array[i * 4 + 3];
-                                const kk = Math.min(ref / Math.max(Math.abs(sicht), 1e-3), 1);
+                                const kk = Math.min(refK / Math.max(Math.abs(sicht), 1e-3), 1);
                                 teile.push({
                                     karte: true,
                                     zwilling,
@@ -894,7 +899,7 @@ async function runPartB() {
                                 const al = a.aLodLevel.array[0];
                                 const h0 = a.aH0.array[i];
                                 const hL = a.aH0L.array[i];
-                                const kS = Math.min(ref / Math.max(h0, 1e-3), 1);
+                                const kS = Math.min(refK / Math.max(h0, 1e-3), 1);
                                 const kL = Math.min(ref / Math.max(Math.abs(hL), 1e-3), 1);
                                 teile.push({
                                     karte: false,

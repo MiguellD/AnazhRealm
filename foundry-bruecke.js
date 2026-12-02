@@ -220,7 +220,14 @@ const LOD_D0 = PORTAL_RENDER_CONFIG.lod.d0,
     LOD_D1 = PORTAL_RENDER_CONFIG.lod.d1,
     LOD_FADE = PORTAL_RENDER_CONFIG.lod.fade,
     LOD_FADE0 = PORTAL_RENDER_CONFIG.lod.fade0;
-const _lodU = { uLodMaskOn: { value: 1 }, uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref }, uDitherT: { value: 0 } };
+// uLodRefK: die Bezugshöhe der Karten-Metrik (landmarken-9 Kopf 24, phyto-core `karteBezug`) — das Labor setzt sie aus seiner Kamera
+// (phytogenesis `_laborKarteBezug`); bis dahin ref
+const _lodU = {
+    uLodMaskOn: { value: 1 },
+    uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uLodRefK: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uDitherT: { value: 0 },
+};
 // DER FOUNDRY-MODUS: die Stoffe + der Sommer, ohne Renderer und ohne Szene — der Worker-Start unten UND das Labor im
 // Asset-Motor-Modus (?asset-foundry, phytogenesis init) rufen DIESE Funktion. Ein Bruch hier bricht laut (kein try).
 function foundryModus() {

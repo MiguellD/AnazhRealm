@@ -446,6 +446,16 @@ const PORTAL_RENDER_CONFIG = {
         fade0: 4,
         ref: 12.0,
         hyst: 3.4,
+        // DIE KARTE TRITT EIN, WO IHR TEXEL HÖCHSTENS so viele Bildpunkte trägt (landmarken-9 Kopf 24, die verschmierten Kronen): die Zelle
+        // der Karte (impostor.cellH Texel über die Rahmen-Höhe 1,02 × Sichthöhe, phyto-core `impostorFrame`) stand am Eintritt
+        // d1 − fade = 18 (Wahrnehmungs-Distanz, d = 1,5 × Sichthöhe) für JEDEN Baum über ref um 2,48 vergrößert (1080 Zeilen,
+        // 60°) — die Krone ein weicher Fleck, ihre Stelle die GPU-Probe e94ff278 (Falschfarbe, GTX 1050: die Geister oben im
+        // Waldrand-Bild sind Karten von Bäumen in 20–36 m). Die Karten-Metrik misst darum mit EIGENER Bezugshöhe (phyto-core
+        // `karteBezug`, je Schirm): ein Baum über ihr tritt erst in d = 1,02 · Brennweite · Sichthöhe / (cellH · karteTexelPx)
+        // in die Karte — 1,5 hält die Vergrößerung bei 1,5 (2,5 × Sichthöhe: die Kiefer 16 m bis 40 m, die 25 m bis 62 m
+        // als L1); was kleiner ist (Strauch, Streu), wechselt wie bis hier am Haushalt d1 (das Busch-Band, das 20/40 rot färbte,
+        // bleibt). Das Pixel-Soll des Wechsel-Gesetzes (LOD_SCHIRM.px 1) läge bei 3,7 × Sichthöhe.
+        karteTexelPx: 1.5,
         // K2 (rein additiv) — DIE BLATT-KAPPE: die Laub-Sichthöhe (m Welt) der Stufen-Wahl ist höchstens blattKappe (das Labor
         // rechnet sie in Template-Einheiten blattKappe / (SCALE · TREE_SCALE_MUL), die Welt liest sie als LOD_DISTANCES.leafVisCap).
         blattKappe: 24,
@@ -935,10 +945,11 @@ function injectWind(mat, foliage, isGrass, baum, krone) {
         if (isGrass) sh.uniforms.uHalm = SEASON.uHalm;
         sh.uniforms.uLodMaskOn = _lodU.uLodMaskOn;
         sh.uniforms.uLodRef = _lodU.uLodRef;
+        sh.uniforms.uLodRefK = _lodU.uLodRefK;
         sh.uniforms.uDitherT = _lodU.uDitherT;
         sh.vertexShader = sh.vertexShader.replace(
             "#include <common>",
-            "#include <common>\nattribute vec3 aWind;\nattribute vec3 aCenter;\nattribute float aType;\nattribute float aLodLevel;\nattribute float aH0;\nattribute float aH0L;\nuniform float uTime,uWindStrength,uGust,uLeafPresence,uBloom,uLodRef;\nuniform vec3 uWindDir;\nvarying float vLod;\nvarying float vLodD;\nvarying float vLodDL;" +
+            "#include <common>\nattribute vec3 aWind;\nattribute vec3 aCenter;\nattribute float aType;\nattribute float aLodLevel;\nattribute float aH0;\nattribute float aH0L;\nuniform float uTime,uWindStrength,uGust,uLeafPresence,uBloom,uLodRef,uLodRefK;\nuniform vec3 uWindDir;\nvarying float vLod;\nvarying float vLodD;\nvarying float vLodDL;" +
                 (baum ? "\nattribute vec2 aWindB;\nuniform vec3 uWindBaum;" : "") +
                 (foliage
                     ? "\nvarying float vSeasW;\nvarying vec3 vTintI;" +
@@ -954,7 +965,7 @@ function injectWind(mat, foliage, isGrass, baum, krone) {
                 // die Gestalt des Halms im Jahr (SAISON_GESETZ `ha`): der Halm kuerzt sich um seinen Fuss (`halmJahrGlsl`), VOR dem Wind
                 (isGrass ? halmJahrGlsl() : "") +
                 "#ifdef USE_INSTANCING\n vec2 _iw=instanceMatrix[3].xz;\n#else\n vec2 _iw=vec2(0.0);\n#endif\n" +
-                "vLod=aLodLevel;\n#ifdef USE_INSTANCING\n float _isy=length(instanceMatrix[1].xyz); float _cd=length(cameraPosition.xz-_iw); float _lk=(aH0>0.001)?min(uLodRef/(aH0*_isy),1.0):1.0; vLodD=_cd*_lk; float _lkL=(aH0L>0.001)?min(uLodRef/(aH0L*_isy),1.0):1.0; vLodDL=_cd*_lkL;\n#else\n vLodD=length(cameraPosition.xz-_iw); vLodDL=vLodD;\n#endif\n" +
+                "vLod=aLodLevel;\n#ifdef USE_INSTANCING\n float _isy=length(instanceMatrix[1].xyz); float _cd=length(cameraPosition.xz-_iw); float _lk=(aH0>0.001)?min(min(uLodRefK,uLodRef)/(aH0*_isy),1.0):1.0; vLodD=_cd*_lk; float _lkL=(aH0L>0.001)?min(uLodRef/(aH0L*_isy),1.0):1.0; vLodDL=_cd*_lkL;\n#else\n vLodD=length(cameraPosition.xz-_iw); vLodDL=vLodD;\n#endif\n" +
                 (foliage
                     ? isGrass
                         ? "vTintI=aTintI;\nvHalmUv=uv;\n"

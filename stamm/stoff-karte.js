@@ -38,6 +38,8 @@ class AnazhRealm_stoff_karte {
             // DER STRECK der Wahrnehmungs-Distanz (die Ankunft aus der Ferne `_ankunftsFerne`, je Frame gespiegelt; kein Regler,
             // lod.K5): jede Maske misst die Auge-Distanz × uLodPerf — dieselbe Distanz, nach der die CPU die Stufen legt.
             uLodPerf: _T.uniform(1),
+            // DIE BEZUGSHÖHE DER KARTEN-METRIK (landmarken-9 Kopf 24, `_lodRefKarte`, je Frame gespiegelt): das L1↔Karte-Band jeder Maske
+            uLodRefK: _T.uniform(this._lodRefKarte()),
             // DAS ZIEL DER DURCHSICHT (xyz) und ihr Radius (w), dazu das Auge, für das es gilt (`uKamAuge`: die
             // Stellung der Spieler-Kamera, nie die Kamera einer Sonde): `_kamZielSetzen` aus `_loopCamera`,
             // gelesen von `_kameraDurchsichtNode` (der Sicht-Strahl vom Auge zum Ziel).
@@ -176,7 +178,8 @@ class AnazhRealm_stoff_karte {
                     // × min(uLodRef/Sichthöhe, 1) AUF die gestreckte Distanz — bis 04.10. ersetzte dieser Zweig sie
                     // durch die rohe: unter Last (Perf ×1,3) blendete die L1 nach der gestreckten Distanz aus, das
                     // Billboard ohne Streck ein, bei 20 m stand der Baum zu 50 % durchsichtig.
-                    const _k = _lu.uLodRef.div(opts.visHeightNode.max(T.float(1e-3))).min(T.float(1.0));
+                    // die Karten-Metrik (uLodRefK, landmarken-9 Kopf 24): die Karte tritt ein, wo ihr Texel karteTexelPx Bildpunkte trägt
+                    const _k = _lu.uLodRefK.div(opts.visHeightNode.max(T.float(1e-3))).min(T.float(1.0));
                     _vCD = _vCD.mul(_k);
                 }
                 const _f1i = _vCD.sub(_edge1).div(_fadeW).clamp(0.0, 1.0);
@@ -200,7 +203,8 @@ class AnazhRealm_stoff_karte {
             // URSPRUNG der Instanz (`_instanzMitteNode`), wie das Studio und die CPU, nie zum Fragment.
             const _mitte = this._instanzMitteNode(T);
             const _cd = T.length(T.vec2(_auge.x.sub(_mitte.x), _auge.z.sub(_mitte.y))).mul(_lu.uLodPerf);
-            const _lk = _lu.uLodRef.div(_aH0.max(T.float(1e-3))).min(T.float(1.0));
+            // die Skelett-Metrik misst nur das L1↔Karte-Band (f1): mit der Bezugshöhe der Karte (uLodRefK, landmarken-9 Kopf 24)
+            const _lk = _lu.uLodRefK.div(_aH0.max(T.float(1e-3))).min(T.float(1.0));
             // |aH0L|: das Vorzeichen trägt den HALT (`_lodSlotStamp`), der Betrag die Blatt-Sichthöhe
             const _lkL = _lu.uLodRef.div(_aH0L.abs().max(T.float(1e-3))).min(T.float(1.0));
             const _dS = _cd.mul(_lk); // vLodD (Skelett-Metrik)

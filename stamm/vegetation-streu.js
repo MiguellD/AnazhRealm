@@ -1432,15 +1432,18 @@ class AnazhRealm_vegetation_streu {
         const cfg = AnazhRealm.LOD_DISTANCES;
         if (!cfg || !(visH >= 0) || !Number.isFinite(dist)) return;
         const k = visH > 0 ? this._lodPerceptionDistance(1, visH) : 1;
-        if (!(k > 0)) return;
-        const dn = dist * k;
+        const kK = visH > 0 ? this._lodPerceptionDistance(1, visH, true) : 1; // die Karten-Metrik (landmarken-9 Kopf 24)
+        if (!(k > 0) || !(kK > 0)) return;
+        const dn = dist * k,
+            dK = dist * kK;
         let spiel = Infinity;
         const G = this._baumGrenzen;
         const st = Math.max(0, Math.min(2, cell.lod | 0));
-        for (const g of G.grenzen) {
+        G.grenzen.forEach((g, i) => {
             const h = g.h > 0 ? g.h : G.h;
-            spiel = Math.min(spiel, Math.abs(dn - (st >= g.stufe ? g.ab * (1 - h) : g.ab * (1 + h))) / k);
-        }
+            const [dg, kg] = i === 1 ? [dK, kK] : [dn, k];
+            spiel = Math.min(spiel, Math.abs(dg - (st >= g.stufe ? g.ab * (1 - h) : g.ab * (1 + h))) / kg);
+        });
         if (Number.isFinite(cell.dient) && this.state.foundryCrossfade === true) {
             const M = cfg.hysteresis;
             const b = Math.max(0, Math.min(2, cell.dient | 0));
@@ -1453,9 +1456,9 @@ class AnazhRealm_vegetation_streu {
                 spiel = Math.min(
                     spiel,
                     Math.abs(dn - (cfg.thresh01 + M)) / k,
-                    Math.abs(dn - (cfg.thresh12 - cfg.fade - M)) / k
+                    Math.abs(dK - (cfg.thresh12 - cfg.fade - M)) / kK
                 );
-            else spiel = Math.min(spiel, Math.abs(dn - (cfg.thresh12 + M)) / k);
+            else spiel = Math.min(spiel, Math.abs(dK - (cfg.thresh12 + M)) / kK);
         }
         if (layer.kind !== "tree")
             for (const g of this._feldGrenzen(false).grenzen) {
@@ -1886,9 +1889,11 @@ class AnazhRealm_vegetation_streu {
     // kleiner nie früher als nominal; die Schwellen, gegen die sie misst, legt das Gesetz des Schirms (`_stufenSchirm`). Kein
     // Regler-Term (lod.K5): bis w3v-lod dehnte die Laub-Dichte des Reglers sie bis ×1,3 — unter Last schalteten alle früher,
     // die Stufe folgte der Bildrate. Allein die Ankunft aus der Ferne (`_ankunftsFerne`, B2) streckt sie bis zum ersten Bild.
-    _lodPerceptionDistance(rawDist, visHeight) {
+    _lodPerceptionDistance(rawDist, visHeight, karte) {
         const cfg = AnazhRealm.LOD_DISTANCES;
         if (!cfg) return rawDist;
+        if (karte === true)
+            return this._lodPerceptionDistance(rawDist, visHeight * (this._lodRefLive() / this._lodRefKarte()));
         // V18.387 — die EINE LIVE-Quelle `state.lodRef` (Gesetz #0): dieselbe Zahl, die die Shader-
         // Blende (`state.lodUniforms.uLodRef`) liest → CPU-LOD-Mitgliedschaft UND das Dither-
         // Crossfade teilen den Referenz-Wert, live ohne Rebuild. Default seedet aus `cfg.lodRef`.
@@ -1903,6 +1908,22 @@ class AnazhRealm_vegetation_streu {
         const h = Math.min(hRaw, lodRef * stretchMax);
         const heightFactor = Math.min(lodRef / Math.max(h, 1e-4), 1);
         return rawDist * heightFactor * this._ankunftsFerne();
+    }
+
+    // DIE KARTEN-METRIK (landmarken-9 Kopf 24): `_lodPerceptionDistance(d, h, true)` = d · min(R / h, 1) mit der Bezugshöhe der Karte R =
+    // min(lodRefKarte, ref) — sie misst das L1↔Karte-Band (Wahl, Band, Spielraum, Masken, Fenster der GPU-Wahl); das L0↔L1-Band
+    // misst weiter mit ref (Skelett) und der Blatt-Kappe (Laub). Mit h · ref / R in die EINE Formel gereicht (ref / (h · ref / R)
+    // = R / h), derselbe Streck der Ankunft. Ohne Schirm noch keine Bezugshöhe: die Schwellen setzt `_stufenSchirm` zuerst.
+    _lodRefLive() {
+        const ref =
+            this.state && Number.isFinite(this.state.lodRef) && this.state.lodRef > 0 ? this.state.lodRef : null;
+        return ref || AnazhRealm.LOD_DISTANCES.lodRef;
+    }
+    _lodRefKarte() {
+        this._stufenSchirm();
+        const R = AnazhRealm.LOD_DISTANCES.lodRefKarte;
+        if (!(R > 0)) return AnazhRealm._kernPflichtBruch("LOD_DISTANCES.lodRefKarte (`_stufenSchirm`)");
+        return Math.min(R, this._lodRefLive());
     }
 
     // DAS GESETZ DES WECHSELS (lod.K5, `AnazhRealm._wechselGesetz`): eine Stufe gilt ab dem Abstand, an dem ihr Kanten-Versatz
@@ -2021,6 +2042,17 @@ class AnazhRealm_vegetation_streu {
             [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmM] = [h, ref, M];
             D.thresh01 = this._wechselAbstand("tree", 1, ref);
             D.thresh12 = this._wechselAbstand("tree", 2, ref);
+            // DIE BEZUGSHÖHE DER KARTE (landmarken-9 Kopf 24): die Karte tritt ein, wo ihr Texel D.karteTexelPx Bildpunkte trägt
+            // (phyto-core `karteBezug`, die Zelle des Buchs, die EINE Brennweite des Schirms); höchstens ref (`_lodRefKarte`)
+            const I = AnazhRealm.Gesetz("terrain:PORTAL_RENDER_CONFIG.impostor");
+            if (!I || !(I.cellH > 0))
+                return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.impostor.cellH");
+            D.lodRefKarte = globalThis.__phytoCore.karteBezug(
+                D.thresh12 - D.fade,
+                I.cellH,
+                D.karteTexelPx,
+                AnazhRealm._brennweite(this._schirm().hoehe)
+            );
         }
         // die Grenzen der Wahl folgen den Schwellen (EINE Quelle): wer sie stellt — das Gesetz des Schirms oder die Linse der Karte
         // (`werkbank licht --laub --karte`, die Stufen jedes Baums auf die Karte) —, stellt die Wahl; bis w8-linsen-blick hielt die Wahl
@@ -2157,8 +2189,14 @@ class AnazhRealm_vegetation_streu {
     _chooseLODForDistance(distance, currentLOD, visHeight) {
         if (!AnazhRealm.LOD_DISTANCES) return 0;
         this._stufenSchirm();
+        // je Grenze ihre Metrik: L0↔L1 das Skelett, L1↔Karte die Karte (landmarken-9 Kopf 24)
         const d =
-            Number.isFinite(visHeight) && visHeight > 0 ? this._lodPerceptionDistance(distance, visHeight) : distance;
+            Number.isFinite(visHeight) && visHeight > 0
+                ? [
+                      this._lodPerceptionDistance(distance, visHeight),
+                      this._lodPerceptionDistance(distance, visHeight, true),
+                  ]
+                : distance;
         const cur = Number.isFinite(currentLOD) ? Math.max(0, Math.min(2, currentLOD | 0)) : undefined;
         return AnazhRealm._stufeNachGrenzen(d, cur, this._baumGrenzen, 1);
     }
@@ -2954,7 +2992,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_vegetation_streu]);
 // deckelt die SSE-Sichthöhe nicht, nur der CPU-LOD-Chooser liest ihn).
 AnazhRealm.LOD_DISTANCES = (() => {
     const L = AnazhRealm.Gesetz("terrain:PORTAL_RENDER_CONFIG.lod");
-    if (!L || ![L.fade, L.fade0, L.hyst, L.ref, L.blattKappe].every(Number.isFinite))
+    if (!L || ![L.fade, L.fade0, L.hyst, L.ref, L.blattKappe, L.karteTexelPx].every(Number.isFinite))
         return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.lod");
     return {
         thresh01: null,
@@ -2965,6 +3003,9 @@ AnazhRealm.LOD_DISTANCES = (() => {
         fade: L.fade,
         fade0: L.fade0,
         leafVisCap: L.blattKappe,
+        // die Bezugshöhe der Karten-Metrik (phyto-core `karteBezug`, je Schirm aus `_stufenSchirm`) und ihr Texel-Soll
+        lodRefKarte: null,
+        karteTexelPx: L.karteTexelPx,
     };
 })();
 

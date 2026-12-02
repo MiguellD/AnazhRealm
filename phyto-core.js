@@ -3085,6 +3085,15 @@
         const halfW = Math.max(halfH * 0.5, (maxRadial || 0) * 1.04);
         return { totalH: totalH, maxR: maxRadial || 0, halfH: halfH, halfW: halfW };
     }
+    // DIE BEZUGSHÖHE DER KARTE (landmarken-9 Kopf 24): ein Baum der Sichthöhe h im Abstand d — ein Texel seiner Karte (die Zelle zelleH
+    // Texel über die Rahmen-Höhe 2 · halfH = 1,02 · h, `impostorFrame`) trägt brennweite · 1,02 · h / (zelleH · d) Bildpunkte;
+    // höchstens texelPx ⇔ d ≥ 1,02 · brennweite · h / (zelleH · texelPx). Die Wahrnehmungs-Distanz d · min(R / h, 1) erreicht
+    // den Eintritt der Karte (`eintritt` = d1 − fade) genau dort für R = eintritt · zelleH · texelPx / (1,02 · brennweite).
+    // Jeder Leser der Karten-Metrik (CPU-Wahl, Masken, Fenster der GPU-Wahl, Studio) misst mit min(R, ref).
+    function karteBezug(eintritt, zelleH, texelPx, brennweite) {
+        const rahmen = 2 * impostorFrame(1, 0).halfH;
+        return (eintritt * zelleH * texelPx) / (rahmen * brennweite);
+    }
     // DIE HALBE BILD-HÖHE EINES HEBUNGS-RINGS (lod.K3): der Zylinder des Rahmens (Halbbreite hW, halbe Höhe hH um die Mitte
     // der Stammachse) aus der Hebung e (rad) gesehen — hH·cos e + hW·|sin e|; bei e = 0 die halbe Rahmen-Höhe. EINE Formel
     // über einer Algebra (WIND_ZAHLEN: die Bake-Kamera des Wirts, die TSL-Algebra: die gekippte Karte und ihr Ring im Stoff).
@@ -9241,6 +9250,7 @@
         buildTubeGesetz: buildTubeGesetz,
         STUFEN_BILD_PX: STUFEN_BILD_PX, // die Bild-Höhe eines Baums an der Nahkante seiner Stufe (S3; foundry-core: das Gerüst der L1 ohne Krone)
         impostorFrame: impostorFrame,
+        karteBezug: karteBezug, // landmarken-9 Kopf 24 — die Bezugshöhe der Karten-Metrik
         karteRingHalbe: karteRingHalbe, // lod.K3 — die halbe Bild-Höhe eines Hebungs-Rings über einer Algebra
         karteTiefe: karteTiefe, // w4-laub-karte — die Tiefe je Texel der Karte (vor/hinter der Mitte des Rahmens) über einer Algebra
         karteTiefeVersatz: karteTiefeVersatz, // ihr Rückweg: der Versatz in Metern der Vorlage

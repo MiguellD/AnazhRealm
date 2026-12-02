@@ -573,8 +573,14 @@ hauptLauf(async () => {
             await bis(60);
             const jenseitsBand = rieseZustand(e);
             stelle(e.position.x - dBand, e.position.z);
-            await bis(60, () => Number.isFinite(e._lodBandLevel));
-            const zurueck = rieseZustand(e);
+            // zurück im Band: die Karte HÄLT voll (`_lodHalt`, K36 — kein Takt ohne Gestalt), bis die L1 des Riesen wieder
+            // geladen ist und andockt. Das Fenster wartet auf das Andocken, nicht auf eine feste Frist: im tiefen Bestand
+            // (landmarken-9 Kopf 23, Waldanteil 0,40 → 0,48) dockte der Partner nach 74 Takten, auf main 6fe56b14 nach ≈ 29 —
+            // eine Frist von 60 Takten maß die Warteschlange des Walds, nie das Band. Die Wand bleibt: ohne Band jenseits
+            // des Radius dockt er nie (SELBSTTEST 3), und jeder Takt ohne Gestalt ist rot.
+            const t0 = takte;
+            await bis(240, () => Number.isFinite(e._lodBandLevel));
+            const zurueck = Object.assign(rieseZustand(e), { dock: takte - t0 });
             stelle(start.x, start.z);
             return { sichtH: sichtH && +sichtH.toFixed(1), imBand, jenseitsBand, zurueck, luecke, takte };
         };
@@ -834,7 +840,7 @@ hauptLauf(async () => {
         R2.fehlt
             ? R2.fehlt
             : `Sichthöhe ${R2.sichtH} m · im Band ${zs(R2.imBand)} · jenseits ${zs(R2.jenseitsBand)} · zurück ${zs(R2.zurueck)}` +
-                  ` · Takte ohne Gestalt ${R2.luecke}/${R2.takte}`
+                  ` · Band nach ${R2.zurueck ? R2.zurueck.dock : "—"} Takten · Takte ohne Gestalt ${R2.luecke}/${R2.takte}`
     );
     const s3 = out.S3;
     check(
