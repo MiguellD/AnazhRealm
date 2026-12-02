@@ -1455,11 +1455,22 @@ class AnazhRealm_koerper_leib {
     _ofenVorlageLoesen(v) {
         if (!v || !v.__ofen) return;
         v.__ofen.nutzer = Math.max(0, v.__ofen.nutzer - 1);
-        if (v.__ofen.nutzer === 0) this._ofenMemoRaeumen();
+        if (v.__ofen.nutzer > 0) return;
+        this._ofenMemoRaeumen();
     }
     // Die Räumung: Vorlagen ohne lebenden Leib und ohne `fest`, über OFEN_MEMO_RUHEND hinaus, fallen — die älteste zuerst —
-    // und ihre Geometrie wird entsorgt (das Memo ist ihr Eigentümer; Stoffe gehören den Klassen-Caches und bleiben).
+    // und ihre Geometrie wird entsorgt (das Memo ist ihr Eigentümer; Stoffe gehören den Klassen-Caches und bleiben). Die
+    // Vorlagen eines getauschten Kerns (`_ofenKernFaellt`, `_ofenGefallen`) fallen ohne Rest, sobald ihr letzter Leib geht.
     _ofenMemoRaeumen() {
+        const G = AnazhRealm._ofenGefallen;
+        if (G)
+            for (const v of [...G])
+                if (v.__ofen.nutzer === 0) {
+                    G.delete(v);
+                    v.root.traverse((n) => {
+                        if (n.geometry) this._queueDispose(n.geometry);
+                    });
+                }
         const memo = AnazhRealm._tierOfenMemo;
         if (!memo) return;
         const ruhend = [];
@@ -3736,7 +3747,7 @@ AnazhRealm.MOTION_EMOTION_PROFILES = Object.freeze([
 // (0.02 · 1.6 rad/s) bleibt am Neutralpunkt.
 // Die Zuordnung Profil → Rig wohnt im Gesetzbuch (koerper-core MOTION_RIG_MAP, w4-koerper-park): die Pose an Land
 // (`leibRigPose`) liest sie in Welt und Körper-Studio.
-AnazhRealm.MOTION_RIG_MAP = globalThis.__koerperCore.MOTION_RIG_MAP;
+AnazhRealm.MOTION_RIG_MAP = AnazhRealm._kernKopie("koerper", "MOTION_RIG_MAP", (K) => K.MOTION_RIG_MAP);
 // Dial↔Genom-Zuordnung (axis = base + mul·dial): height→kh · mass→build · tone→muscle · gender→sex.
 // Der Körper baut direkt aus koerper-core.bauMensch(dials); die Tabelle dient nur der
 // Genom→Dial-Brücke (`_dialsAusGenom`, Peers/NPCs, invertiert je Zeile) und den Stat-Konsumenten
@@ -3780,4 +3791,4 @@ AnazhRealm.STAND_SICHT_BAND = 2.0;
 AnazhRealm.KREATUR_POSE_SPRUNG = 0.05;
 AnazhRealm.SOHLE_PUNKT = Object.freeze([0]); // die Sohle ohne gebauten Fuß: die Stelle unter dem Knöchel (`_gaitProbe`)
 // Die Kopf-Einheit des Avatars (m): 8 Einheiten = die Welt-Körperhöhe ~1,7 m (bauMensch, Wasserlinie, Studio-Maßstab).
-AnazhRealm.PLAYER_KH = globalThis.__koerperCore.LEIB.kopfM; // die Kopf-Einheit des Gesetzbuchs (koerper-core LEIB.kopfM)
+AnazhRealm.PLAYER_KH = AnazhRealm._kernKopie("koerper", "PLAYER_KH", (K) => K.LEIB.kopfM); // die Kopf-Einheit des Gesetzbuchs (koerper-core LEIB.kopfM)

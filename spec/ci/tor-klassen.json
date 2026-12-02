@@ -3,7 +3,8 @@
         "gate:kamera-leib:echt": "AUSSEHEN",
         "gate:licht-weg:echt": "AUSSEHEN",
         "gate:naesse:echt": "AUSSEHEN",
-        "gate:nah-fern": "AUSSEHEN"
+        "gate:nah-fern": "AUSSEHEN",
+        "gate:zug-bild": "AUSSEHEN"
     },
     "mass": {
         "scripts/diag-ankunft.cjs": 1,
