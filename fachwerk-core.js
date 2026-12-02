@@ -1410,7 +1410,7 @@
     beam(g,0,baseY+doorH+0.05,-Dp/2,doorW+0.36,0.16,0.26,'holz'); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,0,baseY+doorH+0.13,-Dp/2,doorW*0.62,true,P.bogenTyp,'holz',{art:'tuer',cap:roofUnderY(0,-Dp/2)});                                                          // Sturz
     const olY0=baseY+doorH+0.13, olY1=Math.min(baseY+P.egH-P.raehm-0.02,olY0+0.42), olH=olY1-olY0;                            // Oberlicht
     if(olH>0.12){ beam(g,0,olY0,-Dp/2,doorW+0.22,0.08,0.24,'holz');
-      beam(g,0,(olY0+olY1)/2,-Dp/2+0.03,doorW,olH,0.035,'glas');
+      beam(g,0,(olY0+olY1)/2,-Dp/2+0.03,doorW,olH,0.035,P.land?'holz':'glas');   // DAS FENSTER DES LANDS (fensterTeile): das Oberlicht des Bauernhauses ist Brett, keine Scheibe
       for(let i=-1;i<=1;i++)beam(g,i*doorW/3,(olY0+olY1)/2,-Dp/2+0.01,0.04,olH,0.07,'holz');
       beam(g,0,olY1,-Dp/2,doorW+0.22,0.07,0.24,'holz'); }
     const yHiEG=baseY+P.egH-P.raehm; if(yHiEG-(olY0+0.42)>0.05) beam(g,0,(Math.min(olY0+0.42,yHiEG)+yHiEG)/2,-Dp/2,doorW+0.22,Math.max(0,yHiEG-Math.min(olY0+0.42,yHiEG)),0.07,'gefach'); // Brüstung über Oberlicht
@@ -1532,7 +1532,11 @@
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
   function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+  // DAS FENSTER DES LANDS (Szene „Dorf und Hof um 1320“): der Bau des Lands (`land`, vor LAND_BAU.bis) trägt kein Glas — der Flügel ist der
+  // Laden aus Holz, die Öffnung meldet kein Glas (`lichtAuf` glas 0). Band: „Of old time our country houses instead of glass did use much
+  // lattice, and that made either of wicker or fine rifts of oak in checkerwise“ (William Harrison, Description of England, 1577); gewachste
+  // Leinwand statt Scheiben an den Burgen des 11.–14. Jh. (Hinterland von Basel). Bis hier trug das Bauernhaus von 1320 blaues Fensterglas.
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz), ohneGlas=!!P.land; if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',ohneGlas?0:1,schlaf); const fr='holz', gl=ohneGlas?fr:schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
     if(horiz){ if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
       if(R&&!_teil('pfosten')){ beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); }              // Pfosten
       const p=deform(cx-w/2,cy,cz), ry=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);
@@ -3223,8 +3227,23 @@
     // (FARB-GESETZ 05.10.): _setzeHex hält die sRGB-Absicht in _HEX und zeigt den linearen Wert.
     // prettier-ignore
     function _setzeHex(k,hx){ _HEX[k]=hx; M[k].color.setHex(hx).convertSRGBToLinear(); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
+    // DAS HOLZ IM WETTER (die Blockwand): die Wand des Blockbaus ist das Holz des Hauses, das draußen steht — sie dunkelt nach, nie heller.
+    // Band: Kiefer im Freien fällt in 9 Monaten von L* 79 auf 61 (Ulay 2023, BioResources 18(3) 5325, Tafel der Helligkeit; „yellowing or
+    // browning … to an eventual graying“, Zborowska 2015, BioResources 10(2) 2057). Die Wand trägt den Ton des Holzes × 61/79 (das
+    // Verhältnis der Helligkeit auf die Bytes gelegt). EINE Quelle für Labor und Welt: bis hier hellte das Labor (`tintM`) sie ohne Quelle
+    // auf × 1,4 auf, die Welt (`_colFor`, der Vertex) trug für JEDE Kultur den festen Grundton des Stoffs 0x8a6a3e — die Isba (holz 0x7d5a38)
+    // stand damit heller als ihr Reet-Dach 0x6e6242, Wand und Dach EIN Braun. Leser: `_colFor` und `tintM` („blockholz“ ohne eigenen Ton).
+    var WETTER_HOLZ = { frisch: 79, verwittert: 61 };
+    function wetterHolz(kol) {
+        var c = kol && kol.holz != null ? kol.holz : DEFCOL.holz,
+            f = WETTER_HOLZ.verwittert / WETTER_HOLZ.frisch,
+            k = function (v) {
+                return Math.min(255, Math.round(v * f));
+            };
+        return (k((c >> 16) & 255) << 16) | (k((c >> 8) & 255) << 8) | k(c & 255);
+    }
     // prettier-ignore
-    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,(col&&col[k]!=null)?col[k]:DEFCOL[k]); } if(M.blockholz){ const _lh=(c,f)=>{const r=Math.min(255,((c>>16&255)*f)|0),g=Math.min(255,((c>>8&255)*f)|0),b=Math.min(255,((c&255)*f)|0);return (r<<16)|(g<<8)|b;}; const _hz=(col&&col.holz!=null)?col.holz:DEFCOL.holz; _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:_lh(_hz,1.4)); } }
+    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,(col&&col[k]!=null)?col[k]:DEFCOL[k]); } if(M.blockholz) _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:wetterHolz(col)); }
     // prettier-ignore
     function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
@@ -3577,7 +3596,7 @@
     function _noise01(x,y,z){ const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453; return h-Math.floor(h); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
-  const hx=(kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(_HEX[role]!=null?_HEX[role]:0xffffff));
+  const hx=(kol&&kol[role]!=null)?kol[role]:role==='blockholz'?wetterHolz(kol):((DEFCOL[role]!=null)?DEFCOL[role]:(_HEX[role]!=null?_HEX[role]:0xffffff));   // die Blockwand: das Holz der Kultur im Wetter (WETTER_HOLZ)
   let r=((hx>>16)&255)/255, g=((hx>>8)&255)/255, b=(hx&255)/255;
   if(role==='holz'||role==='stamm'||role==='blockholz'){ const lum=(r+g+b)/3;                 // BALKEN-LICHT-GESETZ: dunkle Holz-Paletten saufen unter Beleuchtung×ACES ins Schwarz ab (Michis „schwarze Balken auf weißer Fassade"); Luminanz-Boden 0.14 hebt sanft, Farbton bleibt, Kultur-Hierarchie bleibt (dunkel-Rolle unberührt)
     if(lum<0.14&&lum>0.001){ const f=0.14/lum; r=Math.min(1,r*f); g=Math.min(1,g*f); b=Math.min(1,b*f); } }
@@ -4302,7 +4321,7 @@
     // prettier-ignore
     function fensterFern(fen, B, geoms){
   const liste=fen&&fen.liste; if(!liste||!liste.length) return;
-  const kol=B.p.col, pu=_colFor('putz',kol), rr=fen.rahmen||'holz', rStoff=SEH_DER_ROLLE[rr]==='stoff';
+  const kol=B.p.col, pu=_colFor('putz',kol), rr=fen.rahmen||'holz', rStoff=SEH_DER_ROLLE[rr]==='stoff', ohneGlas=!!B.p.land;   // DAS FENSTER DES LANDS (`fensterTeile`): dasselbe `land` entscheidet fern
   const rahmenM=rStoff?M[rr]:M.putz, rahmenF=rStoff?[1,1,1]:_colFor(rr,kol).map((c,i)=>c/Math.max(1e-4,pu[i]));
   const innen0=_innenFaktor(B,fen.raum), gd=_colFor('glasdunkel',kol), da=M.glasdunkel.opacity;
   // DER STEIN HINTER DER SCHEIBE (`herdKaesten`, EINE Quelle mit dem Herd der L0): je Fenster der Anteil der Scheibe, den die Kästen
@@ -4330,7 +4349,7 @@
     const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND), scheibe=(d)=>[[P(u-pw,o.cy-ph,d),P(u+pw,o.cy-ph,d),P(u+pw,o.cy+ph,d),P(u-pw,o.cy+ph,d)],aus];
     const innen=innenVon(o,z,pw,ph), schlafF=schlafVon(innen);
     if(schlaf) teile([scheibe(d1+0.01)], M.putz, schlafF);
-    else { teile([scheibe(d1+0.01)], M.putz, innen); if(Math.sign(z?o.cz:o.cx)!==s) teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IM FLÜGEL, NICHT IN DER ÖFFNUNG (licht-eine-skala): schwenkt der Flügel aus (unten, wie an der L0: fensterAt dreht jeden um 0,62 rad), ist die Öffnung leer — man sieht den Raum; bis hier glühte dort eine zweite Scheibe (gate:haus-fern G: Glut L2/L0 1,274)
+    else { teile([scheibe(d1+0.01)], M.putz, innen); if(!ohneGlas&&Math.sign(z?o.cz:o.cx)!==s) teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IM FLÜGEL, NICHT IN DER ÖFFNUNG (licht-eine-skala): schwenkt der Flügel aus (unten, wie an der L0: fensterAt dreht jeden um 0,62 rad), ist die Öffnung leer — man sieht den Raum; bis hier glühte dort eine zweite Scheibe (gate:haus-fern G: Glut L2/L0 1,274)
     const k=d1+0.03, q=(ua,ub,ya,yb)=>[[P(ua,ya,k),P(ub,ya,k),P(ub,yb,k),P(ua,yb,k)],aus];   // das Kreuz: der Pfosten durchgehend, der Kämpfer links und rechts von ihm
     teile([q(u-KREUZ,u+KREUZ,o.cy-ph,o.cy+ph), q(u-pw,u-KREUZ,o.cy-KREUZ,o.cy+KREUZ), q(u+KREUZ,u+pw,o.cy-KREUZ,o.cy+KREUZ)], rahmenM, rahmenF);
     if(Math.sign(z?o.cz:o.cx)!==s) continue;   // der Flügel der L0 dreht nach dem Vorzeichen seiner Lage: zeigt die Wand dagegen, schlägt er in den Körper
@@ -4338,7 +4357,8 @@
     const fl=(a0,a1,ya,yb,dl,n)=>[[F(a0,ya,dl),F(a1,ya,dl),F(a1,yb,dl),F(a0,yb,dl)],n], Nm=N.map(c2=>-c2), ar=SCHEIBE_RAND/o.w;
     teile([fl(0,1,fy0,fy1,0,N), fl(0,1,fy0,fy1,0,Nm)], rahmenM, rahmenF);   // der Flügel-Rahmen, beidseitig
     const sch=(dl)=>[fl(ar,1-ar,fy0+SCHEIBE_RAND,fy1-SCHEIBE_RAND,dl,N), fl(ar,1-ar,fy0+SCHEIBE_RAND,fy1-SCHEIBE_RAND,-dl,Nm)];
-    if(schlaf) teile(sch(0.01), M.putz, schlafF);
+    if(ohneGlas) teile(sch(0.01), rahmenM, rahmenF);   // DAS FENSTER DES LANDS (`fensterTeile`): der Flügel ist der Laden aus Holz
+    else if(schlaf) teile(sch(0.01), M.putz, schlafF);
     else { teile(sch(0.01), M.putz, innen); teile(sch(0.02), M.glas, eins); } }
   const wrap=bauOrtWrap(B); wrap.add(grp2); wrap.updateMatrixWorld(true);
   bakeLOD(grp2, kol, geoms, 0);

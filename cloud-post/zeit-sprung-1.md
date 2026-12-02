@@ -87,6 +87,19 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   Land bis zum Ende des 19. Jh. (Rauchhaus).
 - **Das Dach des Bauern in Stroh** — `deckungVon`: der Fachwerkbau des Lands (`land`, Stil alt) deckt in Reet statt Biber (Zürich verbot das
   Weichdach erst 1832; auf dem Land bis ins frühe 20. Jh.).
+- **Kein Glas am Bau des Lands** — `fensterTeile`, `fensterFern` und das Oberlicht der Haustür (`tueren`): der Bau mit `land` schließt
+  in Holz (Brett und Laden), nie in Scheibe; kein Fenster-Licht ohne Glas. Band: „Of old time our country houses instead of glass did use
+  much lattice … of wicker or fine rifts of oak“ (William Harrison, Description of England, 1577). Messname `glas land` (node, Messort `dorf`,
+  Same 4291161376, 48 Bauten des Lands, Klima der Heimat): Glas-Dreiecke Land **L0 3 132 → 0 · L1 1 428 → 0 · L2 816 → 0**; Stadt
+  312 · 112 · 96 byte-gleich. Zweiter Täter beim Namen: das Oberlicht über der Tür, 1,10 × 0,19 m, eins je Haus (576 Dreiecke).
+- **Das Holz im Wetter (die Blockwand)** — `WETTER_HOLZ`, `wetterHolz`: die Wand des Blockbaus ist das Holz der Kultur × 61/79 — Kiefer im
+  Freien fällt in 9 Monaten von L* 79 auf 61 (Ulay 2023, BioResources 18(3) 5325). EINE Quelle für Labor und Welt: bis hier hellte das Labor
+  (`tintM`) die Wand ohne Quelle × 1,4 auf, die Welt (`_colFor`, der Vertex) trug für JEDE Kultur den festen Grundton 0x8a6a3e — ein
+  Zwilling. Messname `stoff isba`: Isba-Wand **0x8a6a3e (Y 0,161) → 0x61452b (Y 0,070)**; das Reet-Dach 0x6e6242 (Y 0,124) steht jetzt
+  **1,78× heller als die Wand statt 0,77×** — Holz dunkel, Stroh hell, das Lehm-Gefach des Fachwerks (0xcac0a4) am hellsten.
+  norwegisch 0x553e25 (Dach/Wand 2,26) · alpenchalet 0x6b4f2b (1,40) · schwarzwald 0x453525 (3,15).
+- **Der Mast belegt** (`mess mast`, nachher): im 8-m-Kreis der Kamera steht keine Laterne mehr — nur der Marktstand 2,99 m entfernt, 2,04 m
+  HINTER der Kamera.
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -102,10 +115,18 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   npm run gate:asset-contract **GRÜN** Exit 0 in 336 s (byte-genau, cv:1).
 
 ### Ehrlich offen in Kopf 4 (Grund · Messname)
-- **Drei Baustoffe am Messort `dorf`**: dort stehen Isbas (`russisch`, Stil `huette`: Blockwerk, kein Lehm-Gefach) — das Holz `0x7d5a38`
-  und das Reet `0x6e6242` tragen fast dieselbe Helligkeit, das Dach liest sich nicht vom Blockwerk. Messname `stoff isba`.
-- **Kein Glas am Bau des Lands 1320**: das Fenster trägt `glas` 0x33576a (blau) in jedem Jahr; das Bauernhaus von 1320 schloss mit Laden.
-  Der Laden des Lands als Gestalt des Fensters (L0/L1/Wurf/Hülle) ist nicht gebaut. Messname `glas land`.
+- **Der Schatten der Hornlaterne** (`gate:haus-fern` W, ROT): `wandlaterne/s2` Wurf L1 IoU **0,714 < 0,85** (heute `s1` 0,872). Schon
+  vor dem Mast-Schnitt rot (x5: 0,714), Täter der Horn-Kopf dieser Bahn. Gemessen: der Wurf deckt den Kopf bei 25° zu breit (+33 % Fläche,
+  5 mm Raster), den Arm zu schmal (−16 %); ein Gitter über 96 Formen des Wurfs (Platte nach L0, Pfosten-Ecken 1,6 cm, Haken-Stange, Deckel
+  und Band, Breite 0,15 m aus dem Band LWL) hebt das Minimum der drei Sonnen nur auf **0,75** — der Kopf von 13–15 cm fällt im 10-cm-Raster
+  des Richters bei tiefer Sonne zwischen die Zellen. Messname `horn wurf`.
+- **Der Siedlungs-Golden** (`gate:settlement` N, ROT, Vertrags-Akt offen): `seed 7 nH 12` und `12345/6` — der Plan-Unterschied gegen x5 ist
+  NUR die Laternen-Liste (Masten → Wandlaternen) und ein Schild auf Slot 16, der 1,4 m rückt, weil der Mast, dem er auswich, fiel. Messname
+  `golden laterne`.
+- **`O Auto-Dorf`** (`gate:settlement`, ROT): „Laterne null m vor einer Hauswand · null m neben dem Wegrand“ — das Auto-Dorf trägt vor 1667
+  keinen Mast mehr, die Zahl des Abstands läuft über eine leere Menge. Messname `auto-dorf mast`.
+- **Der Vertrag der Gestalten** (`gate:asset-contract`, ROT, Vertrags-Akt offen): `laterne.gestalten` 1 ≠ eingefroren 2 — der Mast trägt
+  keine Horn-Gestalt mehr. Messname `vertrag laterne`.
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
 - **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab
