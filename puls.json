@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "geraet": "radeon",
+ "t": 1796214567,
+ "welten": [],
+ "frei": false,
+ "halter": {
+  "wer": "punkte-radeon-sitzung",
+  "art": "MESSUNG",
+  "pid": 245940,
+  "seit": 1796212776,
+  "lebt": true,
+  "cpu": 240.5,
+  "n": 3,
+  "regt": 1796214567
+ },
+ "warten": 1,
+ "wartende": [
+  "punkte-radeon-sitzung"
+ ]
+}
