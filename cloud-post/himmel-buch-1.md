@@ -200,5 +200,19 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Schnitt, dieselbe Linse): ROT „2 von 2 wiegenden Stoffen stechen im Saum aus (foliage…|wiegt|jahr, bark…|wiegt)“; nachher GRÜN
    0 von 2, Schmuggel genannt, Nah-Deckung an Ankunft · Ufer · Lichtung · Hang 0,00 % (1 920 Stellungen), Lauf 77 s.
    `diag-ankunft` zählt den weichenden Stoff als Stoff MIT Durchsicht (positionNode, keine Maske).
+19. Probe 63b1c8fd (Radeon 890M, 01:14, `bild:kueste@0.5`, Gras-Schnitt ohne Schilf-Schnitt): die Wiese steht grün und strohfarben
+   unter dem Grau, das Orange ist fort; das Schilf-Viereck (x 1390 / y 440) steht noch — sein Schnitt liegt erst in aea21f39 (Ruf
+   `bild:kueste@0.5` in der Schlange). ROT bleibt die Abnahme „bodenSatz 1,4 % · wasserSatz 1,5 % < 5 %“ — wie an 42048540 vor dem
+   Schnitt: die Kamera steht in hohem Gras, Boden und Wasser deckt die Wiese (Bühne, kein Licht-Täter).
+20. Der Turm-Schleier (Post 01:07, OMEN am main 6fe56b14, Dorf 0,34) — derselbe Ort an meinem Schleier-Schnitt (`luftVorFlaeche`,
+   35f73044, Radeon): Turm Luma 91,0 (σ 49,5) → 19,7 (σ 7,1); Turm links ÷ rechts 2,02 → 1,14 (Sonnen- gegen Schattenseite, kein
+   Schleier); Haus links 155,7 → 29,2; Himmel links ÷ rechts in beiden 243 ÷ 196 (der Verlauf zur Sonne, unverändert). Keine
+   senkrechte Kante im Himmel: am Turm trägt der Schacht 1 − e^{−τ} der Luft vor ihm (60 m: 1,2 %). Der Schnitt sitzt im Sammel-
+   Baum (`stamm/bild-kosten.js` `luftVorFlaeche`); das Bild am Sammel-Baum nach dem Merge 6fe56b14 ruft der nächste WIP
+   (`bild:dorf@0.34`), sobald die Schlange aea21f39 trägt (Post 00:48: zwei Bild-Rufe einer Bahn — der ältere fällt).
+21. Probe 3096dc39 (gate:post-kette, Dorf 0,62) ausgewertet: drei Verletzungen — RAUCH Unterseite 1,86 (4,8–7,2), RAUCH Höhe ÷
+   Breite 1,625 (1,7–2,3), GODRAY-LAGE Marsch 0,5/0,368 ↔ Scheibe 0,486/0,239. GODRAY-WAND (128 × 96) steht nicht unter ihnen: an
+   der GPU GRÜN. RAUCH ist das Gesetz von siedlung-bewohner (Post 21:29: am main vorher wie nachher); GODRAY-LAGE ist der Finder
+   wie am main (`cloud-post/sonnenbahn.md` §3: main misst 0,501/0,419, Fund beim Koordinator) — keins davon trägt mein Diff.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
