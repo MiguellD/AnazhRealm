@@ -2,4 +2,4 @@ Referenz (Foto NICHT im Baum, nur Adresse): der Schatten einer Laterne in der So
 URL: https://commons.wikimedia.org/wiki/File:Lamppost_with_shadow_reflection_Aarhus_Denmark.jpg
 Lizenz: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) — Urheber laut Datei-Seite
 Gesetz: Breite des Halbschattens = Abstand Werfer→Empfänger × 2·tan(0,2666°) (Sonnenscheibe 0,533°, NASA Sun Fact Sheet) — am Fuß
-scharf, 5 m weiter ≈ 4,7 cm weich. Gegen: dorf-0.34-nachher.jpg (Fuß ↔ Spitze im Ausschnitt), karte2.erleben.bild.flaeche#1.
+scharf, 5 m weiter ≈ 4,7 cm weich. Gegen: dorf-0.34-vorher.jpg (main 6fe56b14, OMEN) ↔ dorf-0.34-nachher.jpg (efeb2057, Radeon 890M; Fuß ↔ Spitze im Ausschnitt), karte2.erleben.bild.flaeche#1.

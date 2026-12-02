@@ -43,7 +43,11 @@ Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --ch
 - Vorhersage GTX 1060 je Fläche (die Zahl kommt aus der Probe gate:albedo-tafel / der Station): Fels 0,2387 (Δ +0,039 ✅),
   Holz 0,0813 ✅, Haut 0,0580 ✅, Gras ≈ 0,20–0,26 (offen), ERDE ≈ 0,074–0,09 gegen 0,17 → ROT: das Gesetz `PORTAL_GROUND.dirt`
   0x5c4a33 ist feuchter Humus (Munsell 10YR 3/2); der Kommentar von `ACKER_KOERPER.erdeFeucht` nennt trockenen Oberboden ~0,2 — ein
-  Widerspruch im Gesetz, offen benannt, nicht in diesem Kopf geschnitten.
+  Widerspruch im Gesetz, offen benannt, nicht in diesem Kopf geschnitten. Der Schnitt liegt gerechnet bereit: `dirt` 0x886e4e
+  (gleiche Farbart, linear × 2,28 → Y 0,169, trockener nackter Boden; Munsell 10YR 5/3). Er heilt beide Leser: die Erde der
+  Tafel 0,074 → 0,169 (Soll 0,17 ± 0,05) und den Acker `erdeFeucht` 0,62 × 0,169 = 0,105 (sein Kommentar: frische Scholle ≈ 0,12;
+  heute 0,046). Kein Golden trägt die Farbe (spec/golden/v1 ohne Palette). Er hebt die Wege im Bild um + 129 % Leuchtdichte — gegen
+  die Order 21:56 „Erde darf im Bild nicht springen“; darum steht er hier zur Freigabe, nicht im Kopf.
 - Vorhersage flaeche#2: dorf 13 Häuser → ≈ 4 000–9 000 m² < 10⁴ (S2 UMFANG mit Zahl statt Wurf); stadt-voll 295 Häuser →
   ≈ 4·10⁴–10⁵ m² < 10⁶ (S4 UMFANG). Dauer + 90–150 s. flaeche#1: + 60–90 s.
 - flaeche#3 (Tageslicht-Quotient) hat seinen Leser in der Station (`__tageslichtQuotient`, `tlqUrteil`) und lief nie: Vorhersage
@@ -55,11 +59,14 @@ Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --ch
 
 ## Bilder (`cloud-post/akte-rot-1-bild/`)
 - wiese@0.5 vorher (b0ad7ca6, Radeon 890M) ↔ nachher Kopf 1 (e850f10f: die Wiese steht, Zaun und Weg dahinter klar; die Abnahme las
-  sie ROT — der Leser der Linsen-Tiefe, oben geschnitten); dorf@0.34 der Laternen-Schatten; Referenzen als Adresse + Lizenz.
+  sie ROT — der Leser der Linsen-Tiefe, oben geschnitten); Referenzen als Adresse + Lizenz.
+- dorf@0.34 vorher main 6fe56b14 (OMEN) ↔ nachher efeb2057 (alle vier Köpfe mit dem Tiefen-Form-Schnitt, Radeon 890M, Abnahme
+  GRÜN, bauSatz 17,1 %): KEINE Bänder — mittlere |ΔLuma| gegen main 1,04, Pixel mit |Δ| > 20: 0,87 % (das Bänder-Bild bbc852ad:
+  6,5 %). Der Laternen-Schatten am Fuß scharf, zur Spitze weich.
   gipfel-blick fällt (Post an alle 22:50: der Messort ist verdeckt, an jedem Kopf rot).
 
 ## Offen
-- Erde ROT am Gesetz (s. o.); Kopf zugang#2 ohne GPU-Zahl bis zur Probe; die lokale Welt läuft in diesem Container nicht (swiftshader:
+- Erde ROT am Gesetz (s. o., der Schnitt 0x886e4e wartet auf die Freigabe des Bildsprungs); Kopf zugang#2 ohne GPU-Zahl bis zur Probe; die lokale Welt läuft in diesem Container nicht (swiftshader:
   Absturz des GPU-Prozesses auch am unveränderten main 1b51aec4).
 
 Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
