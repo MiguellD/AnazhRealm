@@ -2698,7 +2698,11 @@ class AnazhRealm_siedlung_ort {
         // die Wahl ist unberührt, wenn es jede ihrer Runden war (`_ortWahlUnberuehrt`, `_ortReistNicht`)
         let unberuehrt = true;
         for (; mass.runden < AnazhRealm.ORT_WAHL.trasseRunden;) {
-            const plan = await this._foundryRequestSettlement(Object.assign({}, dp, { ort }), kopf);
+            // DER PLAN RANGIERT AN SEINEM ORT (stadt-core-1 K4, „nah zuerst“): wie jedes Ding nach seinem Weg und dem Blick, n = 1 —
+            // die eigene Zelle (d ≈ 0) vorn, die Kachel im Kegel nach ihrem Weg, die außer ihm hinten. Bis hier rangierte der Export
+            // ohne Ort als 0 (vorn): an stadt-gross gingen 19–32 Pläne der Kacheln bis 300 m (10–75 s im Faden) vor die 91 Häuser im Blick.
+            const wo = this._foundryRang({ x: ort.x, z: ort.z }, kopf, 1);
+            const plan = await this._foundryRequestSettlement(Object.assign({}, dp, { ort }), kopf, wo);
             if (!plan || !Array.isArray(plan.slots)) return null;
             mass.runden++;
             const o = { x: ort.x, z: ort.z };
@@ -3878,8 +3882,12 @@ class AnazhRealm_siedlung_ort {
             return false;
         }
         // die Stadt erwacht an ihrem Rand, das Dorf bei nearM (`mehrM` 0), die Kachel einer Stadt am Schirm (`_ortAmSchirm`)
-        const nah = this._ortAmSchirm(key, info.x, info.z, info.mehrM, playerPos)[2];
-        const sicht = nah + A.vorlaufM;
+        const [, , nah, kachel] = this._ortAmSchirm(key, info.x, info.z, info.mehrM, playerPos);
+        // DIE KACHEL BEREITET SICH AM SCHIRM (stadt-core-1 K4, Gebot 7): die Kachel einer Stadt steht jenseits `nahM` aus den Massen ihres
+        // Worts (Stufe 1, `_stadtFerneTakt`) — ihr Ring der Sicht ist ihr Ring des Bilds, kein Vorlauf des Walds (`vorlaufM`; die Bahn
+        // trägt den Vorlauf in Zeit, `bereitS`). Bis hier bereitete jede Kachel bis 460 m ihren Plan samt Trassen-Läufen vor: an
+        // stadt-gross belegten diese Pläne (n 70–190 Häuser, 10–75 s im Faden) die sechs Fäden 250 s vor den 92 Häusern im Blick.
+        const sicht = kachel ? nah : nah + A.vorlaufM;
         // DER VORLAUF IST DIE BAU-ZEIT (w28-stadt-netz): die Zelle erwacht, sobald die Bahn ihren Ring binnen der Zeit erreicht,
         // die ihr Zug brauchen wird (`_dorfBauZeit`: ihre Häuser durch die GEMESSENE Rate des Zugs, hinter dem offenen Zug) —
         // mindestens der Vorlauf der Bahn; um dieselbe Zeit früher bereitet sie sich vor. Bis hier galt `BEDARF.vorlaufS` (3 s)

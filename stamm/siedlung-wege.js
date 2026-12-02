@@ -2280,10 +2280,11 @@ class AnazhRealm_siedlung_wege {
         // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
         // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
         // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
-        // DER PLAN RANGIERT WIE EIN DING (stadt-core-1 K3): die Kachel steht schon aus den Massen ihres Worts (Stufe 1) — ihr Plan rückt
-        // nur die Lose zurecht und bringt kein Haus neu ans Bild; sein Rang ist der Weg (`n` 1, `_foundryAuftragD2`), nie der Weg durch
-        // ihre Häuser. Bis hier ging er mit n = Häuser vor jede Stufe im Blick: an stadt-gross warteten die 94 Häuser des Platzes
-        // 200 s hinter 34 Plänen der Ferne (6 Fäden belegt, gebaut 0 bis +329 s), dann standen sie binnen 60 s.
+        // DER PLAN RANGIERT WIE EIN DING AUSSER BLICK (stadt-core-1 K3/K4): die Kachel steht schon aus den Massen ihres Worts (Stufe 1) —
+        // ihr Plan rückt nur die Lose zurecht und bringt kein Haus neu ans Bild; sein Rang ist der Weg² (`n` 1), vor dem ersten Bild außer
+        // Blick (`ERSTER_BLICK.ausserD2`: nur in eine leere Bahn, `_foundryPumpe`). Bis hier ging er mit n = Häuser vor jede Stufe im
+        // Blick, und ein Plan rechnet im Faden 10–75 s (Zeitstrahl stadt-gross, K3): die 92 Häuser des Platzes warteten 200–300 s hinter
+        // den Plänen der Ferne (6 Fäden belegt, gebaut 0 bis +318 s), dann standen sie binnen 60 s.
         if (planNah.length) {
             planNah.sort((a, b) => a.d - b.d);
             for (let j = 0, n = Math.min(planNah.length, 2 * this._foundryFaedenZahl()); j < n; j++) {
@@ -2294,7 +2295,7 @@ class AnazhRealm_siedlung_wege {
                     if (o === null) F.ohneOrt.add(key);
                     continue;
                 }
-                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang({ x: o.x, z: o.z }, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
+                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang(planNah[j].d ** 2 + AnazhRealm.ERSTER_BLICK.ausserD2, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }
         this._stadtMasseStand();
@@ -2313,8 +2314,10 @@ class AnazhRealm_siedlung_wege {
     // (`_bewohnerSiedlungen`) — Plan und Namen, keine Leiber, kein Weg, kein Grund, bis er selbst erwacht. `wer` nennt ihn im
     // Bruch. → Promise (erfüllt, sobald der Ort gemeldet ist oder laut brach). EIN EXPORT JE ORT IM FLUG (`flug`, je Register): wer einen Ort meldet, dessen Plan schon
     // unterwegs ist, wartet auf DIESEN Export — headless an `dorf 7 9310` bestellten Nachbar und Ferne die Kachel 627/419 (nH 166)
-    // zweimal, der zweite Export stand 40 s hinter 139 Leibern in der Schlange.
-    _ortMelden(k, dp, ort, wer, wo) {
+    // zweimal, der zweite Export stand 40 s hinter 139 Leibern in der Schlange. DIE MELDUNG IST VORRAT (`wo` null, der Rang ohne
+    // Ort: hinten; die Kachel der Stadt nennt ihren eigenen): der Nachbar zeigt am Schirm nichts — bis hier fiel er auf 0 (vorn,
+    // `_foundryRequestSettlement`), an stadt-gross gingen 19–21 Nachbar-Pläne (10–25 s je Plan) vor die 79 Häuser im Blick.
+    _ortMelden(k, dp, ort, wer, wo = null) {
         const [welt, B] = [this.state, this._bewohnerSiedlungen || (this._bewohnerSiedlungen = new Map())];
         if (B.has(k)) return Promise.resolve();
         const flug = B.flug || (B.flug = new Map());
@@ -3677,7 +3680,8 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
 // (drei Kacheln: bis dahin liegt jede Kachel ganz im Fenster) als Band im Pool der Ferne (`_stadtFerneBand`: `bandHubM` über
 // dem Grund, `bandDickM` dick, `bandSpielM` Spiel an der Grenze).
 // Ein stehendes Haus der Stadt trägt bis `nahM` seinen Satz im Welt-March, dahinter seine Masse (`_stadtMasseRegt`).
-// Eine Kachel ohne Plan bestellt ihn bis `planM` (Weg zur Bahn, drei Kacheln); dahinter tragen die Massen des Worts ihre Häuser.
+// Eine Kachel ohne Plan bestellt ihn bis `planM` (Weg zur Bahn = `nahM`, die Grenze des Satzes: dahinter ist ein Los ≤ 5 px); dahinter
+// tragen die Massen des Worts ihre Häuser.
 // Ein Haus mit Kiste bestellt seine Stufe bis `kegelAbM` rundum, dahinter im Blickkegel (+ `kegelRandGrad`, Grundriss `kegelHausM`).
 AnazhRealm.STADT_FERNE = Object.freeze({
     reichM: 3000,
@@ -3690,7 +3694,7 @@ AnazhRealm.STADT_FERNE = Object.freeze({
     ueberM: 0.5,
     jeTakte: 6,
     nahM: 300,
-    planM: 768,
+    planM: 300,
     kegelAbM: 30,
     kegelRandGrad: 15,
     kegelHausM: 12,
