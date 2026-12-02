@@ -447,8 +447,15 @@
         },
         {
             "id": "gipfel-blick",
-            "titel": "Der Gipfel-Blick (der Stadt-Gipfel): der Spieler weckt am Anlauf die Metropole der Epoche moderne an ihrem Platz und steht dann auf dem höchsten Punkt des Gesetzes binnen 3 km um den Platz, von dem die Sichtlinie zum Platz frei über das Gelände und — außerhalb der Stadt — über der größten Krone des Walds läuft (`ortPose` „gipfel“, `_ortPose` → `_gipfelPose`: aus dem Gesetz, hier steht keine Zahl von ihm); der Blick über die Stadt zum Horizont. Bis gelaende-kern-1 Kopf 8 stand er an −433,6 / −3146,4, dem höchsten Punkt ohne Sicht (Kuppe in 71 m, „Blickziel verdeckt von kamm-krone in 154,31 m“).",
-            "ortPose": "gipfel",
+            "titel": "Der Gipfel-Blick (der Stadt-Gipfel): der höchste Gipfel des Gesetzes binnen 3 km um die Metropole der Epoche moderne (172,2 m, 1,18 km nordwestlich ihres Platzes); der Spieler weckt die Stadt am Platz und steht dann auf dem Gipfel, der Blick über die Stadt zum Horizont.",
+            "spieler": [
+                -433.6,
+                -3146.4
+            ],
+            "blick": [
+                686.4,
+                -3506.4
+            ],
             "anlauf": [
                 686.4,
                 -3506.4

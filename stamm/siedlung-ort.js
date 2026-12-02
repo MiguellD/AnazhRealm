@@ -1080,9 +1080,6 @@ class AnazhRealm_siedlung_ort {
         // DER BRUCH, DER VERGEHT, TRÄGT DIE MARKE `warten` (w28-stadt-grammatik): das Gesetz selbst sagt, welcher Bruch der Pose mit
         // dem Takt der Welt endet (der Verkehr entsteht, ein Wagen fährt an einen Stand) — der Frager wartet genau auf sie
         // (Werkbank `umstellen`), jeder Bruch ohne Marke gilt sofort. Bis hier las der Frager den Wortlaut der Meldung
-        // DIE REGEL „gipfel" (der Messort gipfel-blick): der Blick über die Siedlung kommt vom Gipfel, nicht vom Platz — ohne
-        // Verkehr und Stand, `_gipfelPose`
-        if (regel === "gipfel") return this._gipfelPose(S, pz);
         if (p.staedtisch && !S.verkehr)
             throw Object.assign(
                 new Error(
@@ -1304,62 +1301,6 @@ class AnazhRealm_siedlung_ort {
                     `Gelände ${fiel.gelaende} · Spur ${fiel.spur})`
             );
         return { x: M.x, z: M.z, gier: this._blickGierZu(best.ziel.x - M.x, best.ziel.z - M.z), ziel: best.ziel };
-    }
-
-    // DIE POSE DES GIPFELS (`_ortPose` „gipfel", gelaende-kern-1 Kopf 8): der höchste Punkt des Gesetzes binnen `GIPFEL_POSE.radiusM`
-    // um den Platz der Siedlung `S`, von dem die Sichtlinie zum Platz frei ist — über dem Gelände (`getTerrainHeightAt`, je
-    // `SICHT_SCHRITT_M`, wachsend mit `strahlTeil` der Strecke) und, außerhalb der Siedlung und jenseits `nahM` vor dem Auge, über der
-    // größten Krone des Walds (`KRONE_MAX_M`, der Bestand steht überall, wo kein Ort ist). Bis hier stand der Messort an einer Zahl der
-    // Spec (−433,6 / −3146,4, der höchste Punkt OHNE Sicht): die Kuppe 71 m vor dem Auge lag 0,9 m über dem Strahl, die Kronen dahinter
-    // auch („Blickziel verdeckt von kamm-krone in 154,31 m“, fern-ring 0,4 % < 2 %). Die Reichweite der Siedlung ist ihr Plan (der
-    // fernste Grundriss vom Platz). { x, z, gier, nick, ziel } — ohne freien Gipfel bricht sie beim Namen
-    _gipfelPose(S, pz) {
-        const GP = AnazhRealm.GIPFEL_POSE;
-        const Z = { x: S.ox + pz.cx, z: S.oz + pz.cz };
-        const reich = (S.plan.slots || [])
-            .filter((q) => q && q.obb)
-            .reduce(
-                (m, q) => Math.max(m, Math.hypot(q.obb.cx - pz.cx, q.obb.cz - pz.cz) + Math.max(q.obb.ex, q.obb.ez)),
-                0
-            );
-        const zielY = this.getTerrainHeightAt(Z.x, Z.z) + GP.zielUeberM;
-        const kand = [];
-        for (let dx = -GP.radiusM; dx <= GP.radiusM; dx += GP.schrittM)
-            for (let dz = -GP.radiusM; dz <= GP.radiusM; dz += GP.schrittM) {
-                const d = Math.hypot(dx, dz);
-                if (d <= GP.radiusM && d > reich + GP.nahM)
-                    kand.push({ x: Z.x + dx, z: Z.z + dz, d, y: this.getTerrainHeightAt(Z.x + dx, Z.z + dz) });
-            }
-        kand.sort((a, b) => b.y - a.y);
-        const frei = (k) => {
-            const a = k.y + AnazhRealm.EGO_AUGE_M;
-            for (
-                let w = AnazhRealm.SICHT_SCHRITT_M;
-                w < k.d;
-                w += Math.max(AnazhRealm.SICHT_SCHRITT_M, w * GP.strahlTeil)
-            ) {
-                const t = w / k.d;
-                const rand = w > GP.nahM && k.d - w > reich ? AnazhRealm.KRONE_MAX_M : AnazhRealm.SICHT_GELAENDE_M;
-                if (this.getTerrainHeightAt(k.x + (Z.x - k.x) * t, k.z + (Z.z - k.z) * t) + rand > a + (zielY - a) * t)
-                    return false;
-            }
-            return true;
-        };
-        const k = kand.find(frei);
-        if (!k)
-            throw new Error(
-                `_ortPose „gipfel“: kein Punkt binnen ${GP.radiusM} m um den Platz ${Z.x.toFixed(1)} ${Z.z.toFixed(1)} der Siedlung ${S.key || "?"} ` +
-                    `mit freier Sichtlinie über Gelände und Krone (${kand.length} Punkte, Reichweite ${reich.toFixed(0)} m)`
-            );
-        const a = k.y + AnazhRealm.EGO_AUGE_M;
-        return {
-            x: k.x,
-            z: k.z,
-            gier: this._blickGierZu(Z.x - k.x, Z.z - k.z),
-            nick: Math.atan2(zielY - a, k.d),
-            ziel: Z,
-            hoehe: k.y,
-        };
     }
 
     // DAS DORF VOR DIR (Leben-Schau 07.10.: „dorf 7 18" umringte den Spieler — die Mitte 16 m bei cos +0,56, die drei
@@ -4627,13 +4568,3 @@ AnazhRealm.SICHT_GELAENDE_M = 0.25;
 // DER STAND VOR DEM SCHILD (`_ortPose` „zeichen"): die Abstände vor der Wand, der erste freie gilt — 8 m zuerst (näher als 8 m
 // füllte eine Fassade 24–36 % des Bilds als Vordergrund, die Regel „trasse"), dann nach und nach weiter weg und wieder näher
 AnazhRealm.ZEICHEN_POSE = Object.freeze({ abstandM: Object.freeze([8, 7, 9, 6, 10, 5, 11, 12]) });
-// DER STAND AUF DEM GIPFEL (`_ortPose` „gipfel"): der Umkreis um den Platz (3 km, der Titel des Messorts), das Raster der Suche (das
-// Auge steht `EGO_AUGE_M` über dem Grund), das Ziel über dem Platz, die Nähe vor dem Auge ohne Kronen-Rand (dort steht der Spieler selbst) und der Teil
-// der Strecke, um den der Schritt des Strahls in der Ferne wächst (0,4 %: 4 m auf 1 km — die Kuppe mit 25 m Raster bleibt gefasst)
-AnazhRealm.GIPFEL_POSE = Object.freeze({
-    radiusM: 3000,
-    schrittM: 25,
-    zielUeberM: 6,
-    nahM: 30,
-    strahlTeil: 0.004,
-});

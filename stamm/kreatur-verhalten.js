@@ -752,32 +752,22 @@ class AnazhRealm_kreatur_verhalten {
         // DER WUNSCH DER ZIEL-KETTE (tetrapoda `zielWunsch`: der Kern rechnet ihn für Tier und Mensch); der Wirt trägt den Umweg
         const W = globalThis.__tetrapodaCore.zielWunsch(dx, dz, rest, vMax, this._zielWunschAus || (this._zielWunschAus = { x: 0, z: 0, v: 0 })); // prettier-ignore
         if (!(W.v > 0)) return out.set(0, 0, 0);
-        const s = umweg ? this._kreaturUmwegSeite(umweg, dx, dz) : 0;
-        if (s) return out.set(-umweg.userData._halt.nz * s * W.v, 0, umweg.userData._halt.nx * s * W.v);
+        const h = umweg && umweg.userData._halt;
+        const t = this.state.creatureAnimationTime;
+        const U = h && AnazhRealm._umwegGesetz();
+        const d = Math.hypot(dx, dz);
+        const [ux, uz] = [dx / d, dz / d];
+        if (h && t - h.t <= U.UMWEG_GESETZ.haltS && ux * h.nx + uz * h.nz < 0) {
+            const p = umweg.position;
+            const alt = t - h.umweg <= U.UMWEG_GESETZ.haltS ? h.seite : 0;
+            h.seite = U.umwegSeite(ux, uz, h.nx, h.nz, p.x - h.cx, p.z - h.cz, alt);
+            if (h.seite) return ((h.umweg = t), out.set(-h.nz * h.seite * W.v, 0, h.nx * h.seite * W.v));
+        }
         return out.set(W.x, 0, W.z);
     }
 
-    // DIE SEITE DES UMWEGS (der EINE Leser von tetrapoda `umwegSeite` am Tier): hielt eine Wand das Tier vor höchstens haltS
-    // (`_halt`) und zeigt der Wunsch (dx, dz) in sie, die Seite s (±1), längs der es geht — die Richtung ist s × (−nz, nx); sonst 0.
-    // Leser: das Ziel (`_kreaturZiel`) und das Wandern (`_creatureCharacterWander`).
-    _kreaturUmwegSeite(creature, dx, dz) {
-        const h = creature.userData._halt;
-        const d = Math.hypot(dx, dz);
-        if (!h || !(d > 1e-9)) return 0;
-        const t = this.state.creatureAnimationTime;
-        const U = AnazhRealm._umwegGesetz();
-        const [ux, uz] = [dx / d, dz / d];
-        if (!(t - h.t <= U.UMWEG_GESETZ.haltS && ux * h.nx + uz * h.nz < 0)) return 0;
-        const p = creature.position;
-        const alt = t - h.umweg <= U.UMWEG_GESETZ.haltS ? h.seite : 0;
-        h.seite = U.umwegSeite(ux, uz, h.nx, h.nz, p.x - h.cx, p.z - h.cz, alt);
-        if (h.seite) h.umweg = t;
-        return h.seite;
-    }
-
     // DER HALT AN DER WAND (der Umweg liest ihn): ein Schub aus einer Hülle merkt seine Normale (nx, nz) und die Mitte (cx, cz)
-    // der Box auf der Kreatur-Uhr; die Fels-Wand des Schritts (`_wandHalt`, `_creatureGroundY`) merkt die Richtung aus ihr und
-    // als Mitte den Ort einen Meter hinter dem Halt gegen den Schritt — der Umweg geht zur Seite, zu der der Schritt neigt.
+    // der Box auf der Kreatur-Uhr. Die Fels-Wand (`_wandHalt`) hält längs des Schritts, ihre Ebene ist keine Normale der Wand.
     _kreaturHaltMerken(creature, nx, nz, cx, cz) {
         const n = Math.hypot(nx, nz);
         if (!(n > 1e-9)) return;
@@ -1479,25 +1469,7 @@ class AnazhRealm_kreatur_verhalten {
         const leash = this._gehegeLeine(leit, this._creatureMoveCharacter(leit).leashM);
         if (LU && LU.wanderAnchor && LU.wanderAnchor.revier) ud.wanderAnchor = LU.wanderAnchor;
         if (!ud.wanderAnchor) ud.wanderAnchor = { x: creature.position.x, z: creature.position.z };
-        if (!ud.wanderAnchor.revier) {
-            ud.wanderAnchor = this._kreaturRevier(creature, ud.wanderAnchor, leash);
-            if (ud.wanderAnchor.revier) ud._wanderZiel = null; // das Ziel des freien Wartens gilt dem gelegten Revier nicht
-        }
-        // DAS REVIER HÄLT SEINE WAHRHEIT (`_kreaturRevierSteht`): je neuem Slot fragt der gelegte Anker die Kacheln über seiner Leine
-        // (die Frage hält sie, wasser-halter); fiel eine, steht das Tier, bis sie wieder steht — es zieht nie über eine Welt, die
-        // der Faden noch nicht gerechnet hat (ein freier Anker und ein Gehege lesen keine)
-        const A = ud.wanderAnchor;
-        if (
-            A.revier &&
-            !A.frei &&
-            !A.gehege &&
-            ud._wanderSlot !== slot &&
-            !this._kreaturRevierSteht(A.x, A.z, AnazhRealm.REVIER_WAHRHEIT.halten * leash)
-        ) {
-            direction.set(0, 0, 0);
-            ud._gezeigt = null;
-            return;
-        }
+        if (!ud.wanderAnchor.revier) ud.wanderAnchor = this._kreaturRevier(creature, ud.wanderAnchor, leash);
         const dx = ud.wanderAnchor.x - creature.position.x;
         const dz = ud.wanderAnchor.z - creature.position.z;
         const d = Math.hypot(dx, dz);
@@ -1532,25 +1504,6 @@ class AnazhRealm_kreatur_verhalten {
                 kurs += WW.k * (d - 2 * Math.PI * Math.round(d / (2 * Math.PI)));
             }
             ud._wanderHeading = this._kreaturWanderKurs(creature, kurs, blick, leash, Z);
-        }
-        // DER WEG UM DIE WAND (Koordinator 1.12. 17:24, gate:kreatur-takt `tagesbudget`: „der Weg dorthin trägt“): hält eine Wand
-        // den Leib und zeigt sein Kurs in sie, nimmt er die Richtung längs der Wand — das EINE Umweg-Gesetz des Ziels
-        // (`_kreaturUmwegSeite`, tetrapoda `umwegSeite`) —, bis er zwei Räume (`_kreaturRaum`) ohne Umweg ging; dann gilt wieder
-        // der Kurs des Slots. Hält ihn dort eine zweite Wand, dreht er zur selben Seite weiter (`alt`): so führt der Umweg aus der
-        // Ecke. Vorher hielt das Wandern keinen Umweg: der erste Bär der Probe stand 72 Spielstunden vor dem Ausgang der Höhle
-        // (−238, −202,7; hoehlen-core `netzAusgang`), sein Kurs zum Anker 2,2 km nördlich genau in die Wand (Bär ruhen 0,303 ·
-        // nahrung 0,266 · ziehen 0,431 gegen Soll 0,45 · 0,40 · 0,15; nachher 0,457 · 0,396 · 0,147, wie main ff161c95).
-        if (neu) {
-            ud._wanderKurs = ud._wanderHeading;
-            ud._umwegX = NaN;
-        }
-        const um = this._kreaturUmwegSeite(creature, Math.cos(ud._wanderHeading), Math.sin(ud._wanderHeading));
-        if (um) {
-            ud._wanderHeading = Math.atan2(ud._halt.nx * um, -ud._halt.nz * um);
-            [ud._umwegX, ud._umwegZ] = [p.x, p.z];
-        } else if (Math.hypot(p.x - ud._umwegX, p.z - ud._umwegZ) > 2 * this._kreaturRaum(creature)) {
-            ud._wanderHeading = ud._wanderKurs;
-            ud._umwegX = NaN;
         }
         direction.set(Math.cos(ud._wanderHeading) * mag, 0, Math.sin(ud._wanderHeading) * mag);
         if (d > leash) {
