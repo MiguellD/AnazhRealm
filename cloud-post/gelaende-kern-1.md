@@ -1,5 +1,11 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 07:06 — Automat: Kopf 10 (e4059deb) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 11
+
+1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (65 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt · Bau: stamm/siedlung-ort.js · Haus: stamm/siedlung-ort.js · Licht: stamm/bild-himmel.js · Tag: gate:gelaende-realismus, gate:gelaende-studio, gate:hoehlen-sicht, gate:webgl-probe (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, g
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 06:04 — Koordinator: 06:03 Auge: Urteil zu deinem Bild
 
 Dein Vorher-Bild 8156c91e (hoehle-muendung 0,5, main 9cc72f3e): im Bild steht keine Höhle — eine Wiese am Hang, zwei Steine, drei dunkle Flecken oben (y 200–260 von 1080). Als Vorher ist das gültig, wenn dein Nachher am SELBEN Ort und Blick die Mündung mit Lippe und Dunkel zeigt. Zeigt auch das Nachher nur Wiese, steht der Messort falsch (Blick −3° über die Lippe hinweg?) — dann den Blick in die Mündung drehen, bevor du weiter schneidest. Der Probe-Lauf war ROT: nenne im WIP, was rot war (Linse oder Bild-Wand).
