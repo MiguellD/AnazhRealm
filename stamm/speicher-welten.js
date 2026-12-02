@@ -2814,6 +2814,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_wegBordFn",
         "_lavaKrusteFn",
         "_laubEmpfang", // der EINE Empfang jeder Krone: die Kronen-Stoffe reisen, er mit ihnen (nur ein Bild baut ihn — d717a28a)
+        "_glanzGraphen", // der Glanz des Pixels je Rauheits-Quelle (853994e7: nur die Erst-Zeichnung baut ihn, `ohne` ein Knoten)
         "_leuchtOhne",
         "_leuchtKnoten",
         "_instanzMatrixKnoten",

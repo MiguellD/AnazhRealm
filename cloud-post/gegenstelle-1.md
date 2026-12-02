@@ -582,4 +582,16 @@ an diesem Läufer ohne Lauf (e23cb408, e2f3b26f, 55a0d8eb, 582ec871); GitHub nim
 Code-Check fiel an der Atlas-Ratsche R7 (`_knotenAmWirtFiele` fehlte in der Modul-Karte): `stamm-umzug --nach-karte` trug sie nach
 Speicher/laden (5427 Glieder, 0 Abweichungen), check:statik ganz GRÜN in 10:14 min. Der zweiundzwanzigste Ruf trägt diesen Baum.
 
+### 02.12. 09:30 — Ruf 853994e7 (omen-gtx1060, ROT 289 s): die Linse nennt den Knoten vorn — `_glanzGraphen`
+
+Gemessen: B lud 1× neu; die Täter-Zeile trug den Bruch vorn: „ein Knoten am Wirt fiele mit der Welt (_glanzGraphen)". Der Glanz des
+Pixels (Zweig `gegenstelle-1-wip`, stamm/stoff-material.js `_glanzFilter`) hält je Rauheits-Quelle einen Graphen (`je`, eine
+WeakMap) und den einen ohne Quelle (`ohne`, ein Knoten); nur die Erst-Zeichnung baut ihn. Auf GL (W7 GRÜN, 62 s auf der Karte) blieb
+`ohne` leer — jeder glänzende Stoff dort trug eine eigene Rauheit, der Satz hielt keinen Knoten, den die Wand sieht; auf WebGPU fand
+ein Stoff ohne Rauheits-Quelle den Weg. Der statische Blick fand die Form `||=` vorher nicht; der Blick über sie nennt außer ihm nur
+`_standGestalt` (Daten der Stand-Tafel, kein Knoten).
+
+Geschnitten: `_glanzGraphen` reist in `WELT_GRENZE.wirt` (ein Cache des Programms, die Stoffe tragen ihre Rauheit schon). Null GRÜN
+144,3 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
