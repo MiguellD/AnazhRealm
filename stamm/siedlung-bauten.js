@@ -1429,20 +1429,30 @@ class AnazhRealm_siedlung_bauten {
     // gießt und tauscht der erste Schritt sie (`_leibFeinTausch`) — vor jedem anderen, auch unter Kienspan (ein Bau des Leibs,
     // kein Vorbau einer Pipeline): jeder Schritt danach (das Tuch, der Leib im Vorwärmen) liest den Leib, der bleibt. Die Sicht
     // auf Third, die Hand und der Sitz schalten danach nur, was da ist (`setCameraMode`, `equipHeld`).
+    // DER STAND DES VORBAUS (landmarken-9 Kopf 27, `_vorbauStand`): je Gang der Schritt, an dem er hielt, gezählt — die Akte des
+    // Offenen nennt ihn (Radeon, WIP 835cdda9: die Welt stand 385 Takte am Stück, `_leibWarm` kam in 474 s nie, keine Zeile sagte,
+    // welcher Schritt hielt).
     _vorbauBedienung() {
+        const V = this._vorbauStand || (this._vorbauStand = { gaenge: 0, halt: new Map() });
+        V.gaenge++;
+        const halt = (k) => V.halt.set(k, (V.halt.get(k) | 0) + 1);
         const st = this.state;
         const R = st.renderer;
-        if (!st._weltbildDa || !this._eingabeRuht()) return;
+        if (!st._weltbildDa || !this._eingabeRuht()) return halt(st._weltbildDa ? "Eingabe" : "Weltbild");
         const g = st.playerMesh && st.playerMesh.userData._gelenk;
         const z = this._spielerVorlagen;
         if (g && g.nahStufe === 1 && z && z.feinDa === true && !st._deferredAvatarSoul) {
             if (this._weltSteht()) this._leibFeinTausch();
-            return;
+            return halt("Fein-Tausch");
         }
-        if (st._holzProfil === "kienspan" || !R || !R.__anazhErstZeichnung) return;
+        if (st._holzProfil === "kienspan" || !R || !R.__anazhErstZeichnung) return halt("ohne Vorbau");
         // das eigene Tuch wartet nur auf die ruhende Eingabe, nie auf die stehende Welt: es liest keinen Auftrag der Welt
-        if (!this._tuchVorbau() || !this._weltSteht()) return;
-        if (this._geistVorbau() && this._ichVorbau() && this._uiVorbau()) this._leibVorwaermen();
+        if (!this._tuchVorbau()) return halt("Tuch");
+        if (!this._weltSteht()) return halt("Welt");
+        if (!this._geistVorbau()) return halt("Geist");
+        if (!this._ichVorbau()) return halt("Ich");
+        if (!this._uiVorbau()) return halt("UI");
+        if (!this._leibVorwaermen()) halt("Leib");
     }
 
     // DIE GEISTER IM VORBAU (ein Schritt von `_vorbauBedienung`): je Hotbar-Bauplan EIN Geist — seine Studio-Gestalt am Ort

@@ -775,6 +775,17 @@ class AnazhRealm_dirigent_takt {
     // gescheitert, neu, die Frage an die Platte; die halbe Karte der Bühne), das Weltbild mit seinen Lücken und der Hunger jedes
     // Bauers der Frist (`_bauFrist`: jetzt / längster). Leser: jede Wand, die auf das Wort wartet und es nicht bekommt (welt-boot
     // `__weltStehtNach`, der Deckel) — bis hier nannte sie „Wald offen 116" (CI z289 · z292 · z293, an keinem Rechner sonst).
+    // DER VORBAU IN DER AKTE (landmarken-9 Kopf 27): warm, oder seine Gänge, die Halte je Schritt (`_vorbauStand`) und der Leib im
+    // Vorwärmen (offen, der eben bauende mit seinen Takten und fehlenden Teilen)
+    _vorbauAkte() {
+        const st = this.state;
+        if (st._leibWarm) return "Vorbau warm";
+        const V = this._vorbauStand;
+        const L = st._leibVorwaermung;
+        const halt = V ? [...V.halt].map(([k, v]) => `${k} ${v}`).join(", ") : "-";
+        const leib = L ? ` · Leiber offen ${L.offen.length}${L.leib ? ` (${L.leib.name} ${L.takte} Takte, fehlt ${this._vorbauFehlt(L.leib)})` : ""}` : ""; // prettier-ignore
+        return `Vorbau ${V ? V.gaenge : 0} Gänge, hielt: ${halt}${leib}`;
+    }
     _weltOffenAkte() {
         const [st, at] = [this.state, this._kartenAtlas];
         const S = this._saatOffen ? [...this._saatOffen.values()] : [];
@@ -801,7 +812,7 @@ class AnazhRealm_dirigent_takt {
             `Ruhe längste ${W ? Math.max(W.ruheMax | 0, W.ruhe | 0) : 0}/${AnazhRealm.WELT_STEHT_TAKTE} in ${W ? W.takte : 0} ` +
             `Takten · Brüche ${brueche.map(([k, v]) => `${k} ${v}`).join(", ") || "-"} · Pipelines offen ${this._pipelineAeltest()}`;
         const karten =
-            `${ruhe} · Jahr Stufe ${at && at.jahrStufe !== undefined ? at.jahrStufe : "-"} Wellen ${(at && at.jahrWellen) | 0} neu ` +
+            `${this._vorbauAkte()} · ${ruhe} · Jahr Stufe ${at && at.jahrStufe !== undefined ? at.jahrStufe : "-"} Wellen ${(at && at.jahrWellen) | 0} neu ` +
             `${(at && at.jahrNeu) | 0} · Karten ${Q.length} (gebacken ${zahl((z) => z.gebacken)} · neu ${zahl((z) => z._weltNeu)} · ` +
             `gescheitert ${zahl((z) => z.gescheitert)} · im Blick ${zahl((z) => z._imBlick === true)} von ` +
             `${at ? at.zellen.size : 0} Zellen) [${Q.slice(0, 4).map((k) => zelle(k))}]`;
