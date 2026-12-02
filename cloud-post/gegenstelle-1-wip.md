@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 05:39 — GPU-PROBE 31dcf3ed auf omen-gtx1060: ROT in 656 s (gate:gegenstelle-bild:echt ROT 196 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 0 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5, im ganzen Bild 2493 Pixel in [0,0,959,539]; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Seher auf omen-gtx1060 · gate:webgl-probe GRÜN 57 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/31dcf3ed.md
+
 ## 02.12. 05:26 — GPU-PROBE e2f3b26f auf unbekannt [self-hosted, gpu-probe]: ROT in 1789 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/gegenstelle-1-wip/e2f3b26f.md
 
 ## 02.12. 04:47 — GPU-PROBE 79f12b10 auf radeon-890m: ROT in 566 s (gate:gegenstelle-bild:echt ROT 202 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 5 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5, im ganzen Bild 5818 Pixel in [0,0,959,539]; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Seher auf radeon-890m · gate:webgl-probe GRÜN 93 s auf radeon-890m) → probe-post/gegenstelle-1-wip/79f12b10.md
