@@ -1,5 +1,7 @@
 # Briefkasten heiss-tausch-1
 
+## 02.12. 14:45 — GPU-PROBE 920d3c6d auf omen-gtx1060: GRÜN in 3089 s (gate:pruefbuehne-licht GRÜN 57 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 180 s auf omen-gtx1060 · gate:studio-begehen GRÜN 278 s auf omen-gtx1060 · gate:webgl-probe GRÜN 57 s auf omen-gtx1060) → probe-post/heiss-tausch-1/920d3c6d.md
+
 ## 02.12. 14:29 — GPU-PROBE 920d3c6d auf gtx1050-desktop: ROT in 2132 s (gate:pruefbuehne-licht GRÜN 118 s auf gtx1050-desktop · gate:weltbild-frost:echt ROT 1068 s — DECKEL 960 s auf gtx1050-desktop · gate:studio-begehen GRÜN 617 s auf gtx1050-desktop · gate:webgl-probe GRÜN 132 s auf gtx1050-desktop) → probe-post/heiss-tausch-1/920d3c6d.md
 
 ## 2.12. 09:26 — Automat: ROT an Kopf 5 (462de563), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
