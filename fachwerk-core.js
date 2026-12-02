@@ -5549,21 +5549,58 @@
   fernost:     [[0,['japanisch','chinesisch']],[1900,['japanisch','chinesisch','modern']],[1955,['modern','volle_moderne']]],
   antik:       [[-800,['griechisch','roemisch']],[0,['roemisch','griechisch']]],
 };
+    // DIE TRACHT DER REGION IM JAHR (siedlung.K4, `trachtBei`): je Region die Zeilen ab ihrem Jahr — der Schnitt (top · bottom ·
+    // shoes, die Wahlen des Mensch-Gesetzes koerper-core `kleidZonen`), `warm` (die Lage, die die Kälte dazu nimmt, koerper
+    // `trachtDesTags`; ohne: der Schnitt trägt sich selbst) und die Farben (`CLOTH_COLORS`), in die der Genom-Roller der Bewohner
+    // fällt. Der Export trägt sie als `kleidung`, der Leser ist der Wirt (`_bewohnerGestalten`). Bis leib-ruhe-1 12 hing sie an
+    // der Epoche (EPOCHEN): eine Region ohne Epoche (nordisch) las die Achse aller — Fresnid, nordisch 904, trug die Tracht der
+    // Antike (Poncho, kurze Hose, barfuß), und jede Epoche trug im Sommer das T-Shirt.
     // prettier-ignore
-    // DIE TRACHT je Epoche (siedlung.K4): der Schnitt (top · bottom · shoes, die Wahlen des Mensch-Gesetzes koerper-core
-    // `kleidZonen`) und die Farben (`CLOTH_COLORS`), in die der Genom-Roller der Bewohner fällt — der Export trägt sie als
-    // `kleidung` (die Epoche seines Jahrs, `epocheBei`), der Leser ist der Wirt (`_bewohnerGestalten`).
+    const TRACHT={
+  // die Tunika bis ans Knie, Hose oder Beinlinge, der Wendeschuh aus Leder, in der Kälte der Umhang aus Wolle darüber (`warm`: poncho):
+  // Wikingerzeit (Hurstwic, „Clothing in the Viking Age“; Haithabu-Funde)
+  // und Frühmittelalter; das Wams mit langem Ärmel über der Hose, Stiefel ab dem 16. Jh.; die Moderne ab 1930
+  nordisch:    [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','grey','olive','navy','burgundy','white']},
+                {ab:1550,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['grey','navy','black','white','burgundy']},
+                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
+  mitteleuropa:[{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','olive','grey','mustard','burgundy']},
+                {ab:1500,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','navy','burgundy','sand','white']},
+                {ab:1650,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['burgundy','navy','red','mustard','white']},
+                {ab:1800,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','charcoal','grey','navy','white']},
+                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
+  // die Lederhose der Alpen ab dem 16. Jh. (kurz, mit Stiefel)
+  alpin:       [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['sand','olive','grey','green','white']},
+                {ab:1550,      top:'pullover',bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red']},
+                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
+  // die Tunika der Antike bis ans Knie über nackten Beinen, der Lederschuh (calceus); Beinkleid ab dem Frühmittelalter
+  mediterran:  [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'none',  shoes:'wendeschuh', farben:['white','sand','burgundy','red']},
+                {ab:500,       top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['white','sand','teal','red']},
+                {ab:1400,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['white','sand','teal','red','black']},
+                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
+  antik:       [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'none',  shoes:'wendeschuh', farben:['white','sand','burgundy','red']}],
+  // das gegürtete Gewand über der Hose, der flache Schuh; die Moderne ab 1930
+  fernost:     [{ab:-Infinity, top:'tunika',  warm:'poncho', bottom:'pants', shoes:'wendeschuh', farben:['navy','teal','red','white','black']},
+                {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
+};
+    // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut)
+    function trachtBei(region, t) {
+        const Z = TRACHT[region];
+        if (!Z) throw new Error("fachwerk trachtBei: die Region „" + region + "“ trägt keine Tracht (TRACHT) — fail-closed");
+        let z = Z[0];
+        for (const r of Z) if (r.ab <= t) z = r;
+        return z;
+    }
     // prettier-ignore
     const EPOCHEN={   // Legacy-Wahl → fixiert Region+Zeit (Pool-Override); 'gewuerfelt' überlässt ALLES dem Samen. `technik`: was der Stand der Saat tragen muss, damit die Epoche steht (TECHNIK unten)
-  antike:      {region:'antik',        jahr:80,   spanne:70,  groesse:'markt', technik:['kalkmoertel','eisen'], tracht:{top:'poncho',bottom:'shorts',shoes:'none',farben:['white','sand','burgundy','red']}},
-  mittelalter: {region:'mitteleuropa', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen'], tracht:{top:'poncho',bottom:'pants',shoes:'boot',farben:['sand','olive','grey','mustard','burgundy']}},
-  hanse:       {region:'mitteleuropa', jahr:1560, spanne:140, groesse:'markt', technik:['ziegelei','eisen'], pool:['hanseatisch','hollaendisch','niedersaechsisch'], mark:{k:'hanseatisch',set:{turm:1,storeys:4}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['black','navy','burgundy','sand','white']}},
-  barock:      {region:'mitteleuropa', jahr:1700, spanne:80,  groesse:'markt', technik:['kalkmoertel','glas','kupfer'], pool:['barock','renaissance','franzoesisch'], mark:{k:'barock',set:{kuppel:1,W:14,D:11}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['burgundy','navy','red','mustard','white']}},
-  gruenderzeit:{region:'mitteleuropa', jahr:1860, spanne:60,  groesse:'markt', technik:['ziegelei','glas','stahl'], pool:['viktorianisch','georgian','hanseatisch'], mark:{k:'viktorianisch',set:{turm:1,storeys:3}}, tracht:{top:'pullover',bottom:'pants',shoes:'boot',farben:['black','charcoal','grey','navy','white']}},
-  alpin:       {region:'alpin',        jahr:1620, spanne:220, groesse:'dorf',  technik:['zimmerei'], tracht:{top:'pullover',bottom:'shorts',shoes:'boot',farben:['green','olive','grey','white','red']}},
-  mediterran:  {region:'mediterran',   jahr:1520, spanne:260, groesse:'dorf',  technik:['kalkmoertel'], tracht:{top:'poncho',bottom:'pants',shoes:'boot',farben:['white','sand','teal','red']}},
-  fernost:     {region:'fernost',      jahr:1250, spanne:300, groesse:'dorf',  technik:['zimmerei'], tracht:{top:'poncho',bottom:'pants',shoes:'none',farben:['navy','teal','red','white','black']}},
-  moderne:     {region:'mitteleuropa', jahr:1935, spanne:70,  groesse:'stadt', technik:['stahlbeton','stahlbau'], pool:['modern','volle_moderne'], mark:{k:'hochhaus',set:{}}, tracht:{top:'tshirt',bottom:'pants',shoes:'sneaker',farben:['navy','blue','grey','white','charcoal','teal','red','black']}},
+  antike:      {region:'antik',        jahr:80,   spanne:70,  groesse:'markt', technik:['kalkmoertel','eisen']},
+  mittelalter: {region:'mitteleuropa', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen']},
+  hanse:       {region:'mitteleuropa', jahr:1560, spanne:140, groesse:'markt', technik:['ziegelei','eisen'], pool:['hanseatisch','hollaendisch','niedersaechsisch'], mark:{k:'hanseatisch',set:{turm:1,storeys:4}}},
+  barock:      {region:'mitteleuropa', jahr:1700, spanne:80,  groesse:'markt', technik:['kalkmoertel','glas','kupfer'], pool:['barock','renaissance','franzoesisch'], mark:{k:'barock',set:{kuppel:1,W:14,D:11}}},
+  gruenderzeit:{region:'mitteleuropa', jahr:1860, spanne:60,  groesse:'markt', technik:['ziegelei','glas','stahl'], pool:['viktorianisch','georgian','hanseatisch'], mark:{k:'viktorianisch',set:{turm:1,storeys:3}}},
+  alpin:       {region:'alpin',        jahr:1620, spanne:220, groesse:'dorf',  technik:['zimmerei']},
+  mediterran:  {region:'mediterran',   jahr:1520, spanne:260, groesse:'dorf',  technik:['kalkmoertel']},
+  fernost:     {region:'fernost',      jahr:1250, spanne:300, groesse:'dorf',  technik:['zimmerei']},
+  moderne:     {region:'mitteleuropa', jahr:1935, spanne:70,  groesse:'stadt', technik:['stahlbeton','stahlbau'], pool:['modern','volle_moderne'], mark:{k:'hochhaus',set:{}}},
 };
     // ════ DAS TECHNIK-GESETZ (mensch.wirtschaft.technik, additiv) — die Technik WÄCHST aus Voraussetzungen, sie ist keine Liste ════
     //   Eine Technik steht im Stand einer Saat genau dann, wenn
@@ -6747,7 +6784,7 @@
     if(v.baujahr>T) for(const f of za[a].fr) if(f.ab<=T) v=f.v;
     houses.push(v); lose.push(v===alle[a]?null:alle[a]); }
   const nS=houses.filter(h=>h.rolle!=='scheune').length, gS=chronik?groesseVon(nS):groesse;
-  const eT=epocheBei(region,T,d,stand), tracht=EPOCHEN[eT].tracht, j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
+  const eT=epocheBei(region,T,d,stand), tracht=trachtBei(region,T), j0=chronik?Math.min(T,EPOCHEN[eT].jahr+d):jahr;
   // DIE CHRONIK DER GESTALT (Staffel 2, der Leser ist `wachstum`): je Los sein Gruendungsjahr und die Leute und der Wohlstand seines
   // ersten Baus (`leuteVon`, `wohl`); das Ende ist die Gegenwart — ohne Chronik (keine Zeitachse) waechst der Ort nicht
   const C=chronik?{gr0, ende:jahr+spanne, jahre:[], leute:[], wohl:[]}:null;
@@ -6768,7 +6805,7 @@
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
-          kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
+          kleidung:{top:tracht.top, ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
@@ -14492,7 +14529,7 @@
             jahr: plan.schnitt.jahr,
             spanne: plan.schnitt.spanne,
             staedtisch: !!plan.schnitt.staedtisch,
-            kleidung: plan.kleidung, // die Tracht der Epoche (siedlung.K4; Leser: der Wirt, `_bewohnerGestalten`)
+            kleidung: plan.kleidung, // die Tracht der Region im Jahr (siedlung.K4, `trachtBei`; Leser: der Wirt, `_bewohnerGestalten`)
             technik: plan.technik, // der Technik-Stand der Saat und die Epoche, die er trägt (TECHNIK; Leser: `technikImBild`, der Wirt)
             spawn: lay.spawn,
             welt: lay.welt,
@@ -17923,6 +17960,8 @@
         STADT_GRAMMATIK: STADT_GRAMMATIK, // die Stadt-Grammatik (Viertel · Bau-Typen · Gegenstände; Leser: DORF, dorfLayout, die Linse)
         STADT_DICHTE: STADT_DICHTE,
         EPOCHEN: EPOCHEN,
+        TRACHT: TRACHT, // siedlung.K4 — die Tracht je Region und Jahr (Leser: der Export `kleidung`, gate:settlement, diag-koerper-kern L4)
+        trachtBei: trachtBei,
         TECHNIK: TECHNIK, // das Technik-Gesetz: Graph, Vorkommen, Bauweise im Bild (Leiter mensch.wirtschaft.technik; Leser: DORF, gate:settlement T)
         technikVorkommen: technikVorkommen, // die Stoffe am Ort einer Saat
         kulturTechnik: kulturTechnik, // die Techniken einer Bauweise, wie ihr Wurf sie plant (die Umlegung, gate:settlement J)

@@ -314,8 +314,9 @@ function satzUrteil(mutante = null) {
     const lagen = (jz, w) => {
         r.setSeason(jz);
         [st.weather, st.weatherTransition] = [w, null];
-        const E = Object.keys(FC.EPOCHEN);
-        return E.filter((e) => SATZ_LAGEN.includes(r._bewohnerTracht({ topColor: "white", bottomColor: "white", shoeColor: "white" }, FC.EPOCHEN[e].tracht, tuch, { x: dorf[0], z: dorf[1] }).top)).length / E.length; // prettier-ignore
+        // (jede Zeile der Tracht je Region und Jahr, fachwerk TRACHT — die Tracht hängt seit leib-ruhe-1 12 an Region und Jahr, nie an der Epoche)
+        const E = Object.values(FC.TRACHT).flat();
+        return E.filter((T) => SATZ_LAGEN.includes(r._bewohnerTracht({ topColor: "white", bottomColor: "white", shoeColor: "white" }, T, tuch, { x: dorf[0], z: dorf[1] }).top)).length / E.length; // prettier-ignore
     };
     try {
         aus.lagen = { sommer: lagen("summer", "sunny"), winter: lagen("winter", "sunny"), regen: lagen("summer", "rainy"), gegen: lagen("summer", "sunny") }; // prettier-ignore
