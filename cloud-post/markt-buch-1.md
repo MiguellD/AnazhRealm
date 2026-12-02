@@ -194,8 +194,13 @@ an der Theke). Golden: Gebinde im Fingerabdruck 1 → 7 von 7 (Linse in `diag-fa
 1 229 → 1 229. Kreatur-Teile 850 · 848 · 834 · 765 · 748 s (je ≤ 1 150). jagdkreis rudel 11/55 = 0,20 am Rand des Bands
 [0,2, 0,4], gleich am Kopf und an main cc9b0ed (unter Last 32/235 = 0,14 ROT, geerbt).
 
-**Offen:** das Bild zu d745f2b5 (stadt-voll 0,5, die Probe läuft) · Kreatur-Linse bewohner, check:statik und vor-schub am Kopf
-(laufen) · jagdkreis an main 6fe56b14 (läuft) · der Kunde vor dem Stand (leib-ruhe-1).
+**Bild d745f2b5** (stadt-voll 0,5, GTX 1050, GRÜN 478 s): die Händlerin des linken Stands steht HINTER der Theke, die Hand auf dem
+Tisch zwischen den Pfosten (92ec1a12: an der Ecke). Der Händler des rechten Stands (Stand 4, th 0, Front −z) steht 0,93 m hinter
+der Mitte bei z 458,07 — 50° rechts der Blickachse, außerhalb des Bildrands; die Sonde zählt ihn (5 von 5 an der Theke).
+check:statik grün 539 s am Kopf. jagdkreis an main 6fe56b14: rudel 11/55 = 0,20, gleich am Kopf — der Rand ist geerbt.
+
+**Offen:** Kreatur-Linse bewohner und vor-schub am Kopf (laufen) · Teil 4/5 an main 6fe56b14 unter Last (folgt) · der Kunde vor
+dem Stand (leib-ruhe-1).
 
 Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
