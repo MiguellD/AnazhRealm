@@ -1045,7 +1045,7 @@ async function starte() {
                 if (window.__ortStell) __ortStell();
                 if (o && Number.isFinite(o.gier)) {
                     r.state.yaw = o.gier;
-                    r.state.pitch = 0;
+                    r.state.pitch = Number.isFinite(o.nick) ? o.nick : 0; // der Nick des Orts (`nickGrad`), sonst waagrecht
                 }
                 // DIE GRÜNDUNG (haushalt.json `gruendung`, die Stadt): Same und Größe aus dem Wort, der Ort am Anker der Spec (bis w25-stadt-takt-3 sprach der Spieler sein Wort am Anlauf mit dem Blick des Orts, wie im
                 // Spiel (Chat)) — die Siedlung steht danach am Anker der Spec (±1 mm, sonst laut: die Ort-Wahl wanderte mit der Welt; der
@@ -1065,7 +1065,9 @@ async function starte() {
                 // schon an ihrem Anker, tritt der Spieler gleich an ihn; der Verkehr und die Pose warten unten wie nach dem Anlauf
                 const gegruendet = steht();
                 const a = gegruendet ? g.anker : o?.anlauf || [x, z];
-                r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
+                // DER BODEN UNTER DER DECKE (`boden`, die Höhle): der Spieler tritt auf die Sohle, nie auf das Dach der Säule
+                const bodenY = Number.isFinite(o?.boden) && !o.anlauf && !gegruendet ? o.boden + AnazhRealm.PLAYER_FOOT_OFFSET : null;
+                r.state.playerMesh.position.set(a[0], bodenY ?? r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
                 window.__ortBahn = o?.bahn || null;
                 if (g) {
                     if (!steht()) {
@@ -1187,6 +1189,10 @@ async function starte() {
                     // Welt um den Platz (`_blockerUmPlatz`) ist erst gebaut, wenn der Spieler dort steht — der zweite Gang
                     // fragt den Blick am Platz neu (nur noch den Blick: die Spur steht seit dem Warten oben schon im ersten, der
                     // Stand beider Gänge ist derselbe). Ohne Siedlung, Platz, Verkehr oder freien Bau bricht der Stamm beim Namen
+                    // DIE SIEDLUNG FRAGT DER ANLAUF, NIE DER STAND DES ERSTEN GANGS (gelaende-kern-1 Kopf 8): der erste Gang stellt
+                    // [x, z] auf die Pose; der zweite fragte von dort — am Platz dieselbe Siedlung, am Gipfel (`gipfel`, 1,1 km vor
+                    // der Metropole) das nächste Dorf („Siedlung -2,-13 … Reichweite 105 m“, GTX 1060 an WIP 2ef946e2)
+                    const nahe = g ? g.anker : [x, z];
                     for (let gang = o?.ortPose ? 2 : 1; gang--; ) {
                         // DIE POSE WARTET AUF IHREN STAND (w28-stadt-grammatik): das Gesetz der Pose sagt selbst, welcher Bruch mit dem
                         // Takt der Welt vergeht (`_ortPose` wirft ihn mit der Marke `warten`: der Verkehr steht noch nicht · an der
@@ -1200,7 +1206,7 @@ async function starte() {
                             takte += await __gebautNach(`Messort ${o.ort}: der Stand der Pose`, {
                                 fertig: () => {
                                     try {
-                                        r._ortPose(g ? g.anker : [x, z], o.ortPose);
+                                        r._ortPose(nahe, o.ortPose);
                                         return true;
                                     } catch (e) {
                                         if (!e.warten) throw e;
@@ -1213,7 +1219,7 @@ async function starte() {
                                 warum: () => grund,
                             });
                         }
-                        var P = o?.ortPose && r._ortPose(g ? g.anker : [x, z], o.ortPose);
+                        var P = o?.ortPose && r._ortPose(nahe, o.ortPose);
                         if (P) [x, z, r.state.yaw, r.state.pitch] = [P.x, P.z, P.gier, P.nick || 0]; // der Nick der Pose (trasse: über die Dächer der Wagen, die dem Auge entgegenfahren)
                         if (o?.anlauf || P) {
                             r.state.playerMesh.position.set(x, o.dach ? o.dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
@@ -1229,6 +1235,12 @@ async function starte() {
                 // DAS GEHOBENE AUGE (`auge` m, same.massstab.spanne#1): der Ort steht über dem Leib — die Höhe des Verbs `steigen`
                 // (`augeHoehe`, der Leser `_augeHeben` im Loop der Kamera), die Welt schwingt am gehobenen Auge ein. Steht das Auge
                 // nicht auf seiner Höhe über dem Grund der Saat (`_augeAn`), bricht der Ort beim Namen
+                // DER BODEN steht: die Füße des Spielers nach dem Einschwingen auf der Sohle des Orts (± 0,6 m), sonst bricht der Ort beim Namen
+                if (Number.isFinite(o?.boden)) {
+                    const fuss = r.state.playerMesh.position.y - AnazhRealm.PLAYER_FOOT_OFFSET;
+                    if (!(Math.abs(fuss - o.boden) <= 0.6))
+                        throw new Error(`Messort ${o.ort}: die Füße stehen auf ${fuss.toFixed(2)} m statt auf dem Boden ${o.boden} m (Fläche der Säule ${r._voxelSurfaceY(x, z)})`);
+                }
                 let auge = null;
                 if (o?.auge) {
                     r.state.augeHoehe = o.auge;
@@ -2496,6 +2508,8 @@ async function starte() {
                             anlauf: ort.anlauf || null,
                             dach: ort.dach || null,
                             auge: ort.auge || null,
+                            boden: Number.isFinite(stelle.boden) ? stelle.boden : null,
+                            nick: Number.isFinite(stelle.nickGrad) ? (stelle.nickGrad * Math.PI) / 180 : null,
                             // die Zeit des Orts (`zeit`): die Worte des EINEN Lesers und die Zeit, gegen die er die Welt prüft
                             zeit: ort.zeit ? Object.assign(BAND.ortZeitWorte(ort.zeit), { soll: ort.zeit }) : null,
                         });
