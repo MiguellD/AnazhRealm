@@ -367,11 +367,17 @@
     //  · BALLEN (Wolle): der Stein, 14 Pfund englisch = 6,35 kg — das Maß des Wollhandels (der Sack Wolle sind 26 Steine, 165 kg).
     //  · STAPEL (Holz): 1 Raummeter = 1 m³ geschichtetes Holz (Referenz stoffwechsel-stadt-2 Nr. 3–5); am Stand ein Viertel
     //    (ANGENOMMEN), lufttrocken ≈ 450 kg je Raummeter (ANGENOMMEN, Buche und Eiche 0,4–0,5 t).
-    // ANGENOMMEN (ohne äußere Zahl, benannt): der Korb Kohle 25 kg, das Stück Tuch 15 kg; die Farben aus dem Bild der Ware —
+    //  · STÜCK (Tuch): die Rolle am Stand im Maß des Stoffs, nie des Stamms (markt-buch-1, Bild 50faf759: die Rolle ⌀ 0,22 m las
+    //    als Baumstamm) — der Kersey, das schmale Tuch des Markts: 1 Yard und 1 Nail breit (das Statut von 1465, 0,97 m), 17 Pfund
+    //    roh auf 15–16 Yards (die Statut-Tafel des Kersey) → 0,56 kg/m²; doppelt gelegt (die Rolle so lang wie die halbe Breite,
+    //    0,49 m) und gewickelt bis ⌀ 0,15 m, das Tuch gepresst 1,5 mm (ANGENOMMEN) → 5,9 m Tuch, das Stück wiegt `kg` (≈ 3,2 kg).
+    // ANGENOMMEN (ohne äußere Zahl, benannt): der Korb Kohle 25 kg; die Farben aus dem Bild der Ware —
     // die hellen Waren (Mehl, Salz, rohe Wolle) gebrochen auf linear ≤ 0,53: der Stoff des Stands hält das Band der Natur
     // (Asset-Vertrag v6a, mittlere Albedo je Stoff 0,08–0,45); reines Weiß (0,9 sRGB) hob den Stand auf 0,69 — und die Kohle
     // angehoben auf linear ≥ 0,08 (dunkles Grau, 0,37 sRGB): der Stand nur mit Kohle lag mit 0,09 sRGB bei 0,007, nur mit
     // Tuch (Krapprot 0,50) bei 0,055.
+    const KERSEY = Object.freeze({ breiteM: 0.9144 + 0.9144 / 16, kgM2: (17 * 0.4536) / (15.5 * 0.9144 * (0.9144 + 0.9144 / 16)), lageM: 0.0015 }); // prettier-ignore
+    const TUCH_ROLLE = ((d) => ({ d, l: KERSEY.breiteM / 2, kg: ((Math.PI * (d / 2) ** 2) / (2 * KERSEY.lageM)) * KERSEY.breiteM * KERSEY.kgM2 }))(0.15); // prettier-ignore
     const GEBINDE = Object.freeze({
         sack: Object.freeze({ kg: 50 }),
         fass: Object.freeze({ kg: 41 }),
@@ -379,7 +385,7 @@
         ballen: Object.freeze({ kg: 6.35 }),
         stapel: Object.freeze({ kg: 112 }),
         korb: Object.freeze({ kg: 25 }),
-        stueck: Object.freeze({ kg: 15 }),
+        stueck: Object.freeze(TUCH_ROLLE),
     });
     const AUSLAGE = Object.freeze({
         korn: Object.freeze({ gebinde: "sack", ton: Object.freeze([0.78, 0.6, 0.28]) }),

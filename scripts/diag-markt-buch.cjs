@@ -22,15 +22,20 @@
 //   B8 DIE KISTE STEHT OFFEN  die Kisten des Bestands jedes Stands, wie der Wirt sie stellt (`_bestandKisten`), tragen obenauf die
 //                          Ware ihres Halters in ihren Stücken (markt-core `kisteFuellung`, Stoff = die Ware) — der Ort und das
 //                          Material der Bühne sind gestellt (Boden 0, kein Grundriss, ein schlichtes Material), die Kette nicht
+//   B9 DER HÄNDLER STEHT HINTER DER THEKE  am Plan der Stadt (`exportSettlement` „dorf 7 300“ und „dorf 7 30“) tritt kein Mast in den
+//                          Raum des Händlers (fachwerk `haendlerPunkt`, `MARKT_GESETZ.haendlerRaumM` = Kapsel + Raum eines Gehenden):
+//                          sonst rückt ihn der Wirt aus der Wand fort (Bild 50faf759: hinter der Theke stand niemand, 3,0 m daneben)
+//   B10 DER NACHBAR TRÄGT EINE ANDERE WARE  am Raster der Stadt („dorf 7 300“) trägt kein Stand dieselbe Kiste wie sein nächster
+//                          (Bild 50faf759: drei Buden im Blick, dreimal Fleisch — `W[k mod |W|]` gab jeder Spalte eine Ware)
 // --selftest: je ein Täter beim Namen — der Ort ohne Markt, der Preis ohne Knappheit, die stumme Tafel, der Zwilling der Herstellung
 // im koerper-Kern, das Dorf ohne Buch, die Auslage aus dem Würfel (die Gestalt 1–3 des alten Stands), die geschlossene Kiste (die
-// Kiste ohne Ware, wie bis markt-buch-1) — jeder MUSS seine Zeile rot
+// Kiste ohne Ware, wie bis markt-buch-1), die Laterne an der Theke (der Setzer ohne den Raum des Händlers), die Spalte mit einer Ware (`W[k mod |W|]`) — jeder MUSS seine Zeile rot
 // machen (kein vakuöses Grün).
 //   node scripts/diag-markt-buch.cjs [--selftest]
 // ============================================================================
 "use strict";
 const path = require("path");
-const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
+const { urteilEnde, SELBSTTEST, studioKern, fadenScope } = require("./lib/welt-boot.cjs");
 const stamm = require("./lib/stamm.cjs");
 
 function urteil(mutante) {
@@ -64,6 +69,15 @@ function urteil(mutante) {
             })); // prettier-ignore
         }
         if (mutante === "tafelStumm") P._marktTafel = () => null;
+        if (mutante === "kisteSpalte") {
+            // das alte Gesetz: Stand k trägt die Ware W[k mod |W|], gleich wer neben ihm steht
+            const an = P._bestandAnlegen;
+            P._bestandAnlegen = function (liste, S) {
+                an.call(this, liste, S);
+                const W = [...new Set(liste.filter((b) => b.bestand && b.bestand.art === "stand").map((b) => b.bestand.ware))].sort(); // prettier-ignore
+                for (const b of liste) if (b.bestand && b.bestand.art === "stand") b.bestand.ware = W[b.bestand.standI % W.length];
+            };
+        }
         if (mutante === "dorfOhneBuch") {
             // der alte Weg: nur ein Ort mit Stand trug ein Buch
             const an = P._bestandAnlegen;
@@ -96,9 +110,9 @@ function urteil(mutante) {
     for (const P of Object.values(MC.HERSTELLUNG)) st.materials[P.ware] = st.materials[P.ware] || {};
     const epoche = { jahr: 1500, n: 2, rang: 0, name: "mittelalter" };
     // eine Siedlung des Wirts: je Beruf seine Köpfe, der Händler mit seinem Stand am Platz
-    const siedlung = (seed, berufe) => {
+    const siedlung = (seed, berufe, raster = null) => {
         const nStand = berufe.filter(([b]) => b === "markt").reduce((a, [, n]) => a + n, 0);
-        const staende = Array.from({ length: nStand }, (_, k) => ({ x: k, z: 0 }));
+        const staende = raster || Array.from({ length: nStand }, (_, k) => ({ x: k, z: 0 }));
         const S = { plan: { seed, slots: [], name: "markt", jahr: 1500, staende }, liste: [], wirt: r, ox: 0, oz: 0 };
         let i = 0;
         for (const [beruf, n] of berufe)
@@ -244,6 +258,51 @@ function urteil(mutante) {
         }
         if (zu.length) rot.push(`B8 die Kiste des Stands zeigt ihre Ware nicht: ${zu.join(" · ")} — Täter: stamm _bestandKisten (markt-core kisteFuellung)`); // prettier-ignore
     }
+    // B9 — am Plan der Stadt, wie die Welt ihn gründet (`exportSettlement`, „dorf 7 300“ = stadt-voll, „dorf 7 30“ = stadt); der Täter
+    // fährt den Setzer ohne den Raum des Händlers im eigenen Faden (`fadenScope`, die Quelle ohne die Klausel)
+    {
+        const MG = studioKern("fachwerk-core.js", "__fachwerkCore").MARKT_GESETZ;
+        const [kapsel, gehen] = [ctx.__koerperCore.LEIB.kapsel.radiusM, A.BEWOHNER.standRandM];
+        if (Math.abs(MG.haendlerRaumM - (kapsel + gehen)) > 1e-9) rot.push(`B9 der Raum des Händlers ${MG.haendlerRaumM} m ist nicht seine Kapsel ${kapsel} + der Raum eines Gehenden ${gehen} (stamm BEWOHNER.standRandM) — Täter: fachwerk MARKT_GESETZ.haendlerRaumM`); // prettier-ignore
+        const KLAUSEL = "||(platz&&Math.hypot(x-haendlerPunkt(s2,platz).x,z-haendlerPunkt(s2,platz).z)<LATERNE_FUSS+MARKT_GESETZ.haendlerRaumM)"; // prettier-ignore
+        const FCp = (() => {
+            if (mutante !== "laterneAnTheke") return studioKern("fachwerk-core.js", "__fachwerkCore");
+            const q = require("fs").readFileSync(path.join(__dirname, "..", "fachwerk-core.js"), "utf8");
+            if (!q.includes(KLAUSEL)) throw new Error("B9: der Täter laterneAnTheke findet die Klausel des Setzers nicht — die Linse wäre blind");
+            const sb = fadenScope(["schmiede-core.js", "markt-core.js"]);
+            require("vm").runInContext(q.replace(KLAUSEL, ""), sb, { filename: "fachwerk-core.js (Täter laterneAnTheke)" });
+            return sb.__fachwerkCore;
+        })();
+        const zuNah = [];
+        aus.theke = [];
+        for (const [seed, nH] of [[7, 300], [7, 30]]) {
+            const P = FCp.exportSettlement({ seed, nH });
+            const soll = FCp.AUSSTATTUNG.laterne.tritt.r + MG.haendlerRaumM;
+            const hp = FCp.platzAnziehung(P).punkte.filter((p) => p.art === "haendler");
+            if (!hp.length) zuNah.push(`dorf ${seed} ${nH} trägt keinen Stand`);
+            for (const p of hp) {
+                const l = (P.laternen || []).reduce((m, q) => (Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? q : m), { x: Infinity, z: Infinity }); // prettier-ignore
+                const d = Math.hypot(l.x - p.x, l.z - p.z);
+                if (d < soll) zuNah.push(`dorf ${seed} ${nH} Stand ${p.stand}: die Laterne ${l.x.toFixed(1)}/${l.z.toFixed(1)} ${d.toFixed(2)} m hinter der Theke (Soll ≥ ${soll.toFixed(2)})`); // prettier-ignore
+                else aus.theke.push(d);
+            }
+        }
+        if (zuNah.length) rot.push(`B9 der Händler steht nicht hinter seiner Theke: ${zuNah.join(" · ")} — der Wirt rückt ihn aus der Wand (\`_bewohnerWand\`, standRandM) — Täter: fachwerk dorfLayout \`setz\` (der Raum des Händlers, \`haendlerPunkt\`)`); // prettier-ignore
+    }
+    // B10 — am Raster der Stadt, wie der Plan es stellt (`exportSettlement` „dorf 7 300“: drei Spalten, zwei Reihen)
+    {
+        const raster = studioKern("fachwerk-core.js", "__fachwerkCore").exportSettlement({ seed: 7, nH: 300 }).staende.map((q) => ({ x: q.x, z: q.z })); // prettier-ignore
+        const S2 = siedlung(7300, [["feld", 8], ["schmiede", 2], ["jaeger", 2], ["markt", raster.length]], raster);
+        const ST = S2.liste.filter((b) => b.bestand && b.bestand.art === "stand");
+        const gleich = [];
+        for (const b of ST) {
+            const q = raster[b.bestand.standI];
+            const n = ST.filter((c) => c !== b).sort((u, v) => Math.hypot(raster[u.bestand.standI].x - q.x, raster[u.bestand.standI].z - q.z) - Math.hypot(raster[v.bestand.standI].x - q.x, raster[v.bestand.standI].z - q.z))[0]; // prettier-ignore
+            if (n && n.bestand.ware === b.bestand.ware) gleich.push(`Stand ${b.bestand.standI} und ${n.bestand.standI} (${b.bestand.ware})`);
+        }
+        aus.nachbar = ST.map((b) => b.bestand.ware).join(",");
+        if (ST.length < 3 || gleich.length) rot.push(`B10 der nächste Stand trägt dieselbe Kiste: ${gleich.join(" · ") || `nur ${ST.length} Stände`} — Täter: stamm _bestandAnlegen (die Ware des Stands)`); // prettier-ignore
+    }
     return { rot, aus };
 }
 
@@ -256,19 +315,21 @@ if (SELBSTTEST) {
         ["dorfOhneBuch", "B6"],
         ["auslageZufall", "B7"],
         ["kisteZu", "B8"],
+        ["laterneAnTheke", "B9"],
+        ["kisteSpalte", "B10"],
     ];
     const blind = [];
     for (const [m, zeile] of faelle) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: sieben Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: neun Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Spalte mit einer Ware → B10).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);
     urteilEnde(
         rot.length,
         `❌ ROT — ${rot.join(" · ")}`,
-        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} · die Kisten offen, obenauf ${aus.kisten.join(" · ")} Ecken Ware (${Date.now() - t0} ms)` // prettier-ignore
+        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} · die Kisten offen, obenauf ${aus.kisten.join(" · ")} Ecken Ware · hinter jeder Theke frei (${aus.theke.length} Händler, nächste Laterne ≥ ${Math.min(...aus.theke).toFixed(2)} m) · am Raster der Stadt je Nachbar eine andere Kiste: ${aus.nachbar} (${Date.now() - t0} ms)` // prettier-ignore
     );
 }

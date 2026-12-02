@@ -1622,14 +1622,29 @@ class AnazhRealm_siedlung_bewohner {
         }
         // DIE STÄNDE DES BUCHS SIND DIE DES PLANS (`plan.staende`): Stand k des Buchs ist der Stand k am Platz — seine Auslage zeigt
         // sein Sortiment (`ORT_AUSSTATTUNG.stand.gestalt`), sein Händler hält ihn (`orte.werk.stand`, `platzAnziehung`)
+        // DER NACHBAR TRÄGT EINE ANDERE WARE (markt-buch-1, Bild 50faf759: an den drei Buden im Blick dieselbe Fleisch-Kiste): Stand k
+        // nimmt die erste Ware ab `k mod |W|`, die keiner seiner zwei nächsten Stände vor ihm trägt — bis hier `W[k mod |W|]`, und am
+        // Raster der Stadt (drei Spalten, `dorfLayout`) trug jede Spalte dieselbe Ware
         const W = [...waren].sort();
-        const N = ((S.plan && S.plan.staende) || []).length;
+        const st = (S.plan && S.plan.staende) || [];
+        const N = st.length;
+        const wareVon = [];
+        for (let k = 0; k < N && W.length; k++) {
+            const nah = st
+                .slice(0, k)
+                .map((q, j) => [Math.hypot(q.x - st[k].x, q.z - st[k].z), wareVon[j]])
+                .sort((a, b) => a[0] - b[0])
+                .slice(0, 2)
+                .map(([, w]) => w);
+            const frei = W.map((_, i) => W[(k + i) % W.length]).find((w) => !nah.includes(w));
+            wareVon.push(frei || W[k % W.length]);
+        }
         for (const b of liste)
             if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length) {
                 const k = b.orte.werk.stand;
                 if (!(k >= 0 && k < N))
                     throw new Error(`MARKT: ${b.seed} hält den Stand ${k}, der Plan trägt ${N} Stände`);
-                b.bestand = KC.bestandHalter("stand", W[k % W.length], h, B.lager.stand, b.same, b.rolle, null);
+                b.bestand = KC.bestandHalter("stand", wareVon[k], h, B.lager.stand, b.same, b.rolle, null);
                 b.bestand.standI = k;
             }
         // DAS BUCH GEHT IN JEDEM ORT (stoffstrom#2): auch das Dorf ohne Stand backt, braut und brennt — sein Markt hat nur keine Tafel

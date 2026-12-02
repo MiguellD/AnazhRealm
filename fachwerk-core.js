@@ -8467,7 +8467,7 @@
     return (rj<1895) && (plan.jahr<1930 || dL<0.45); };                                         /*NACHRUEST-WELLE: ab 1930 elektrifiziert die Moderne von AUSSEN herein — der Altkern behaelt sein Gaslicht (Berlin-Wahrheit)*/
   const MSl=AUSSTATTUNG.marktstand.tritt, standR=Math.hypot(MSl.ex,MSl.ez)+LATERNE_FUSS;
   const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
-    if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
+    if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR||(platz&&Math.hypot(x-haendlerPunkt(s2,platz).x,z-haendlerPunkt(s2,platz).z)<LATERNE_FUSS+MARKT_GESETZ.haendlerRaumM))) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
   const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), rd.licht/2); };
   if(platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
     for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const x0=platz.cx-platz.ex+gx*(i+0.5), z0=platz.cz-platz.ez+gz*(k+0.5); let ok=false;
@@ -10401,18 +10401,20 @@
                 ausTeil(g, brot, "ware");
             }
         };
-        // der Ballen (Wolle im Stein, Tuch im Stück): ein Quader mit gerundeter Kante in der Farbe der Ware, das Stück gerollt
+        // der Ballen (Wolle im Stein, Tuch im Stück): ein Quader mit gerundeter Kante in der Farbe der Ware, das Stück gerollt im
+        // Maß des Buchs (markt-core `GEBINDE.stueck`: der Kersey doppelt gelegt, ⌀ 0,15 × 0,49 m — die Rolle ⌀ 0,22 m las als Stamm)
+        var TR = MK.GEBINDE.stueck, tr = TR.d / 2;
         var ballen = function (P, ton, rund) {
-            var geo = rund ? ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 5, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
-            if (rund) ausSetze(geo, P.x, P.y + 0.11, P.z, 0, 0, Math.PI / 2);
+            var geo = rund ? ausDreh([[tr, -TR.l / 2], [tr, TR.l / 2]], fein ? 10 : 5, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
+            if (rund) ausSetze(geo, P.x, P.y + tr, P.z, 0, 0, Math.PI / 2);
             else ausSetze(geo, P.x, P.y + 0.1, P.z, 0, zW() * 0.6 - 0.3, 0);
             ausFaerbe(geo, "ware", 0, function () {
                 return { ton: ton };
             });
             ausTeil(g, geo, "ware");
             if (rund && fein && P.wo !== "boden") {
-                var zweit = ausDreh([[0.11, -0.25], [0.11, 0.25]], fein ? 10 : 6, true, true);
-                ausSetze(zweit, P.x, P.y + 0.11, P.z + (P.z < 0 ? 0.23 : -0.23), 0, 0, Math.PI / 2);
+                var zweit = ausDreh([[tr, -TR.l / 2], [tr, TR.l / 2]], fein ? 10 : 6, true, true);
+                ausSetze(zweit, P.x, P.y + tr, P.z + (P.z < 0 ? 1 : -1) * (TR.d + 0.01), 0, 0, Math.PI / 2);
                 ausFaerbe(zweit, "ware", 0, function () {
                     return { ton: [ton[0] * 0.7, ton[1] * 1.6, ton[2] * 2.2] };
                 });
@@ -14005,7 +14007,19 @@
     //    ohne Stand trägt keine Punkte (der Wirt würfelt über sein Rechteck wie bisher). Bis hier würfelte der Wirt jeden
     //    Stand gleichverteilt über das Rechteck, und die Bindung gab dem Markt der Stadt keinen Händler: stadt-voll trug 12
     //    Mittagsgäste und EINEN mit Beruf markt auf 34 × 22 m (main: 83), die Bild-Probe las „kein bewohner im Bild". REIN.
-    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, hinterM: 0.55, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35 };
+    // `haendlerRaumM`: der Raum des Händlers um seinen Punkt hinter der Theke — seine Kapsel (koerper `LEIB.kapsel.radiusM` 0,35)
+    // und der Raum eines Gehenden neben ihm (stamm `BEWOHNER.standRandM` 0,75; die Markt-Linse B9 hält die Summe gleich). Kein Mast
+    // tritt in ihn: an der Stadt dorf 7 300 stand eine Laterne 1,16 m hinter der Theke des Stands 5, der Wirt rückte den Händler
+    // 3,0 m fort (`_bewohnerWand` mit `standRandM`) — im Bild 50faf759 stand niemand hinter ihr (markt-buch-1).
+    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, hinterM: 0.55, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35, haendlerRaumM: 1.1 }; // prettier-ignore
+    // DER PUNKT HINTER DER THEKE des Stands q am Platz pz (die EINE Quelle: `platzAnziehung` und der Setzer der Laternen lesen ihn):
+    // der Stand blickt zur Mitte des Platzes (`th`, sonst zu ihr gedreht), sein Händler steht `hinterM` hinter dem Tritt
+    function haendlerPunkt(q, pz) {
+        var T = AUSSTATTUNG.marktstand.tritt, M = MARKT_GESETZ;
+        var th = isFinite(q.th) ? q.th : Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z));
+        var fx = -Math.sin(th), fz = -Math.cos(th), hint = T.ez + M.hinterM + M.hinterTiefM / 2;
+        return { x: q.x - fx * hint, z: q.z - fz * hint, fx: fx, fz: fz };
+    }
     // DIE GASSE DES MARKTS: die lange Achse des Platzes, wenn jeder Stand seines Plans sie frei lässt (der Tritt jedes Stands
     // liegt jenseits `gangFreiM` — der Markt der Stadt hält sie mit `marktGangM`; die zwei, drei Stände eines Dorfplatzes
     // stehen an ihr, er trägt keine) → { x, z (die Mitte), ux, uz (längs), freiM, halbM } oder null. Nur ein Markt mit Gasse
@@ -14027,10 +14041,9 @@
         for (var i = 0; i < st.length; i++) {
             var q = st[i];
             if (!q || !isFinite(q.x) || !isFinite(q.z)) continue;
-            var th = isFinite(q.th) ? q.th : Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z));
-            var fx = -Math.sin(th), fz = -Math.cos(th), zu = { x: q.x, z: q.z };
-            var vor = T.ez + M.vorM + M.tiefM / 2, hint = T.ez + M.hinterM + M.hinterTiefM / 2;
-            aus.punkte.push({ art: "haendler", stand: i, x: q.x - fx * hint, z: q.z - fz * hint, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex * 0.7, M.hinterTiefM / 2], zu: zu });
+            var hp = haendlerPunkt(q, pz), fx = hp.fx, fz = hp.fz, zu = { x: q.x, z: q.z };
+            var vor = T.ez + M.vorM + M.tiefM / 2;
+            aus.punkte.push({ art: "haendler", stand: i, x: hp.x, z: hp.z, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex * 0.7, M.hinterTiefM / 2], zu: zu });
             aus.punkte.push({ art: "gast", stand: i, x: q.x + fx * vor, z: q.z + fz * vor, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex + M.seitM, M.tiefM / 2], zu: zu });
         }
         var best = -1, bestF = -1, bestD = Infinity;
@@ -17887,6 +17900,7 @@
         brandwand: brandwand,
         LEUTE_GESETZ: LEUTE_GESETZ, // die Leute eines Hauses (Meisterkarte mensch.K1; Leser: der Wirt, gate:kreatur-takt bewohner)
         leuteVon: leuteVon,
+        haendlerPunkt: haendlerPunkt, // der Punkt hinter der Theke (Leser: platzAnziehung, der Setzer der Laternen, gate:markt-buch B9)
         MARKT_GESETZ: MARKT_GESETZ, // der Markt zieht an (Leser: der Wirt marktStand · _ortPose, koerper tagesOrte, gate:kreatur-takt bewohner)
         platzAnziehung: platzAnziehung,
         imPlatzStueck: imPlatzStueck,
