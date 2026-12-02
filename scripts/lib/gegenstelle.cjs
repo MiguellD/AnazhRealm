@@ -491,8 +491,29 @@ const bildLage = (P) =>
             [R.x0, R.x1, R.y0, R.y1] = [Math.min(R.x0, q.x), Math.max(R.x1, q.x), Math.min(R.y0, q.y), Math.max(R.y1, q.y)];
         }
         const p = s.playerMesh.position;
-        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2) }; // prettier-ignore
+        // WAS DIE KAMERA VOM LEIB ZEICHNEN DARF (Probe f4d584a7: im Bild von B das Schild von A, der Leib fehlt — 2 % der Pixel): je Teil
+        // die Kette der Sichtbarkeit bis zur Szene, die Ebene der Kamera, der Stoff; dazu die Stufe der Gestalt (`_gelenkStufe`) und
+        // wo die Füße zum Feld der Seite stehen (der Leib unter dem Boden)
+        const kette = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return q.name || q.type; return null; }; // prettier-ignore
+        let zeichnet = 0;
+        const fehlt = {};
+        for (const o of L.teile) {
+            const grund = kette(o) ? "unsichtbar an " + kette(o) : !o.layers.test(s.camera.layers) ? "Ebene " + o.layers.mask : !o.material.visible ? "Stoff aus" : null; // prettier-ignore
+            if (grund) fehlt[grund] = (fehlt[grund] || 0) + 1;
+            else zeichnet++;
+        }
+        // der gehäutete Leib zeichnet an seinen Knochen, nicht an seiner Matrix: der größte Abstand eines Knochens von der Mitte des Rahmens
+        let knochenM = 0;
+        const kp = new THREE.Vector3();
+        for (const o of L.teile) if (o.isSkinnedMesh && o.skeleton) for (const k of o.skeleton.bones) knochenM = Math.max(knochenM, k.getWorldPosition(kp).distanceTo(t)); // prettier-ignore
+        const gl = e.mesh.userData && e.mesh.userData._gelenk;
+        const fussY = e.y - r.constructor.PLAYER_FOOT_OFFSET, feldY = r._voxelSurfaceY(e.x, e.z);
+        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), teile: L.teile.length, zeichnet, fehlt, knochenM: +knochenM.toFixed(2), gestalt: e.meshKind + (gl ? (gl.istFern ? "/fern" : "/nah") : ""), fussUeberFeldM: Number.isFinite(feldY) ? +(fussY - feldY).toFixed(2) : null }; // prettier-ignore
     });
+// DER LEIB IM BODEN (Null-Rezept nach f4d584a7: B frisch im Dorf zeichnet den stehenden A mit den Füßen 2,92 m unter seinem Feld, Sekunden
+// später 0 m — A rührte sich nicht, das Feld von B an seinem Ort stand 2,9 m höher): ROT, wenn die Füße mehr als 0,3 m unter dem Feld der Seite stehen
+const IM_BODEN_M = 0.3;
+const imBoden = (l) => !!l && Number.isFinite(l.fussUeberFeldM) && l.fussUeberFeldM < -IM_BODEN_M;
 const inMitte = (l, mitte = MITTE_NDC) => !!l && l.vorn && Math.abs(l.x) <= mitte && Math.abs(l.y) <= mitte;
 // DER LEIB IN DEN PIXELN (f3ec2679, eigenes Auge: B stand auf der Kuppe, ein Grasbüschel vor dem Auge, von A nur das Schild): derselbe
 // Blick ein zweites Mal ohne den fremden Leib (sein Stoff unsichtbar — `mesh.visible` setzt das Spiel je Bild neu), gezählt die Pixel im
@@ -526,10 +547,10 @@ async function ohneLeib(P) {
     return buf;
 }
 
-// DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 10 m, je 0,5 m das Feld (`_voxelSurfaceY`) und der Bestand
+// DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`) und der Bestand
 // (`_blockerNahe`: Haus, Baum, Fels) — gewählt die Linie ohne Hülle mit dem kleinsten Buckel über der Geraden zwischen den Füßen (+ halber
 // Höhenunterschied). Fest „10 m östlich“ trug B auf eine Kuppe hinter ein Grasbüschel (f3ec2679), quer gegen das Fachwerkhaus (5cb89d48).
-const SZENE_M = 10;
+const SZENE_M = 14; // B schießt gehend bei ≈ 12 m, A mit Pixel-Schuss bis 5,1 s danach (Radeon) bei ≈ 7–3 m
 const szeneLinie = (A) =>
     A.evaluate((L) => {
         const r = window.anazhRealm, p = r.state.playerMesh.position, g0 = r._voxelSurfaceY(p.x, p.z);
@@ -567,7 +588,33 @@ async function stehProben(X, Y, n = 20) {
     return { maxM: +max.m.toFixed(3), boden: max.boden || null };
 }
 
-// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 10 m vor A auf
+// DER BODEN DER SZENE STEHT AUF BEIDEN SEITEN (f4d584a7 + Null-Rezept: B frisch im Dorf trug an A's Ort 8,5 s lang ein Feld 2,91 m über dem
+// von A — ohne einen Edit; der Erdbau des Orts reist nicht, jede Seite legt ihn aus dem Gesetz im Ort-Faden, speicher-welten `worldMeta`,
+// Gebot 7 —, der stehende A steckte im Hügel von B, im Bild nur sein Schild). Die Szene beginnt am Ereignis: an jedem Punkt gleicht das
+// Feld von B dem von A (≤ 0,3 m), und wo B ein Gitter des Bodens zeichnet (`voxelChunk:*`, nur auf dem Gerät), steht es dort (≤ 0,5 m).
+// Die Zeit bis dahin ist die Zahl der Ankunft im Bericht; der Deckel 30 s ist ROT beim Namen.
+const BODEN_FRIST_MS = 30000;
+async function bodenGleich(A, B, punkte, frist = BODEN_FRIST_MS) {
+    const t0 = Date.now();
+    const soll = await A.evaluate((P) => P.map((p) => window.anazhRealm._voxelSurfaceY(p.x, p.z)), punkte);
+    for (;;) {
+        const ist = await B.evaluate((P) => {
+            const r = window.anazhRealm, ms = [];
+            r.state.scene.traverse((m) => m.isMesh && m.visible && /^voxelChunk:/.test(m.name || "") && ms.push(m));
+            return P.map((p) => {
+                const h = ms.length ? new THREE.Raycaster(new THREE.Vector3(p.x, 1000, p.z), new THREE.Vector3(0, -1, 0)).intersectObjects(ms, false)[0] : null; // prettier-ignore
+                return { feld: r._voxelSurfaceY(p.x, p.z), gitter: h ? h.point.y : null };
+            });
+        }, punkte);
+        const ab = ist.map((x, i) => ({ feld: +(x.feld - soll[i]).toFixed(2), gitter: x.gitter === null ? null : +(x.gitter - soll[i]).toFixed(2) }));
+        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && (d.gitter === null || Math.abs(d.gitter) <= 0.5))) return { ms: Date.now() - t0, ab };
+        if (Date.now() - t0 > frist)
+            throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
+        await sleep(200);
+    }
+}
+
+// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 14 m vor A auf
 // der freien Sichtlinie (`szeneLinie`). Zwei Momente — B GEHT (auf A zu, die Taste W gehalten) und B STEHT —, je das Bild BEIDER Seiten
 // und, aus demselben Promise.all gelesen, die Orts-Abweichung des fremden Leibs im Raum: wo A den Leib von B zeichnet (das Mesh des Peers,
 // netz-p2p `_p2pUpdatePeer`) ↔ wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite
@@ -583,8 +630,12 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
         r.setTimeOfDay(0.5, "spieler");
         return { x: p.x, z: p.z };
     });
+    const boden0 = await bodenGleich(A, B, [a0]);
     const linie = await szeneLinie(A);
     if (!linie) throw new Error("die Szene: keine freie Sichtlinie zu " + SZENE_M + " m um A (16 Richtungen, Feld und Bestand)");
+    // die Linie selbst: ihre Mitte und ihr Ende stehen auf beiden Seiten (B steht und geht dort)
+    const boden1 = await bodenGleich(A, B, [{ x: (a0.x + linie.x) / 2, z: (a0.z + linie.z) / 2 }, { x: linie.x, z: linie.z }]);
+    const boden = { ms: boden0.ms + boden1.ms, ab: boden0.ab.concat(boden1.ab) };
     await B.evaluate((a, b) => {
         const r = window.anazhRealm, s = r.state;
         r.setTimeOfDay(0.5, "spieler");
@@ -615,8 +666,10 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
     const moment = async (name) => {
         const [la, lb] = await Promise.all([A.evaluate(lies), B.evaluate(lies)]);
         const ab = (x, y) => (x && y ? +Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z).toFixed(3) : null);
-        const ba = await schuss(A, aus.replace("%s", name + "-A"), true);
+        // die gehende Seite zuerst (f4d584a7, Radeon: A schoss zuerst, mit dem Pixel-Schuss 5,1 s bis zum Bild von B — B ging bis 1,47 m
+        // vor A, sein Blick fiel auf A unterhalb des Bilds): B schießt bei ≈ 12 m, A danach mit stehender Kamera
         const bb = await schuss(B, aus.replace("%s", name + "-B"), name === "steht");
+        const ba = await schuss(A, aus.replace("%s", name + "-A"), true);
         return {
             name,
             aSiehtB: { abweichungM: ab(la.fremd, lb.selbst), sichtbar: !!(la.fremd && la.fremd.sichtbar), imBild: ba.lage },
@@ -624,15 +677,16 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
             uhr: [la.uhr, lb.uhr],
             leibM: la.leib,
             linie,
+            boden,
             pixel,
             bilder: [ba.bild, bb.bild],
-            schussAbstandMs: bb.t - ba.t,
+            schussAbstandMs: ba.t - bb.t,
         };
     };
     // B GEHT: die Taste W, gehalten, bis B 1 m auf A zu gegangen ist (halteBis) — das Bildpaar fällt, ehe sie losgelassen wird. Auf der
     // Sichtlinie, nicht quer: die Taste D trug B gegen das Fachwerkhaus, er stieg an ihm (bei A auf y 51,1) und fiel 1,9 m in 0,3 s —
     // jeder Blick zielte von einer Stelle, die gleich danach tiefer lag. Gehen 2,1 m/s (koerper-core `leibVerben().gehen` + leicht),
-    // 1,8–2,1 s zwischen den Schüssen am Gerät: B steht beim eigenen Schuss ≈ 4–5 m vor A
+    // B schießt zuerst bei ≈ 12 m, A 1,8–5,1 s danach (GTX ↔ Radeon mit Pixel-Schuss) bei ≈ 7–3 m
     let geht = null;
     const gang = await halteBis(B, {
         druck: () => B.keyboard.down("KeyW"),
@@ -699,13 +753,13 @@ function sichtUrteil(m, wo) {
     const stehtGut = (x) => Math.max(x.abweichungM, Number.isFinite(x.maxM) ? x.maxM : 0) <= m.leibM; // der Moment des Bilds UND die Proben
     // das Bild ist der Beweis: der fremde Leib steht in der Mitte des Bilds jeder Seite (bildLage, an der Kamera des Schusses) und, wo die
     // Pixel gezählt sind (echte GPU, stehende Kamera), deckt er ≥ 15 % seines Rahmens
-    const imBildGut = (l) => inMitte(l) && (!l.pixel || l.pixel.anteil >= LEIB_PIXEL_ANTEIL);
+    const imBildGut = (l) => inMitte(l) && !imBoden(l) && (!l.pixel || l.pixel.anteil >= LEIB_PIXEL_ANTEIL);
     const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && imBildGut(m.aSiehtB.imBild) && imBildGut(m.bSiehtA.imBild) && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA))); // prettier-ignore
     const pix = (l) => (!l.pixel ? (m.pixel ? ", Pixel nicht gezählt (die Kamera geht)" : "") : ", Leib in " + l.pixel.px + " von " + l.pixel.rahmenPx + " Pixeln (" + Math.round(100 * l.pixel.anteil) + " %" + (l.pixel.anteil >= LEIB_PIXEL_ANTEIL ? ")" : " — VERDECKT)")); // prettier-ignore
-    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + pix(l) + (l.vorn ? "" : ", HINTER DER KAMERA") + " [" + l.modus + ", Feld-Strahl " + l.feldVorM + " m]"); // prettier-ignore
+    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + pix(l) + (l.vorn ? "" : ", HINTER DER KAMERA") + " [" + l.modus + ", Feld-Strahl " + l.feldVorM + " m, " + l.gestalt + " zeichnet " + l.zeichnet + " von " + l.teile + " Teilen, Knochen bis " + l.knochenM + " m von der Mitte" + (Object.keys(l.fehlt).length ? " " + JSON.stringify(l.fehlt) : "") + ", Füße " + l.fussUeberFeldM + " m über dem Feld" + (imBoden(l) ? " — IM BODEN" : "") + "]"); // prettier-ignore
     const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m, " + lage(x.imBild) + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
     const L = m.linie;
-    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, frei " + L.frei + " von 16), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
+    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
     return gut;
 }
 
@@ -784,6 +838,9 @@ if (require.main === module) {
                 const sp = zu.anteil < LEIB_PIXEL_ANTEIL && da.anteil >= LEIB_PIXEL_ANTEIL;
                 console.log("GEGENSTELLE Selbsttest Pixel: Leib verdeckt " + Math.round(100 * zu.anteil) + " % " + (zu.anteil < LEIB_PIXEL_ANTEIL ? "→ ROT beim Namen" : "galt als sichtbar ✗") + " · Leib im Rahmen " + Math.round(100 * da.anteil) + " % " + (da.anteil >= LEIB_PIXEL_ANTEIL ? "trägt" : "galt als verdeckt ✗") + (sp ? " ✅" : "")); // prettier-ignore
                 if (!sp) rot.push("Selbsttest Pixel");
+                const ib = imBoden({ fussUeberFeldM: -2.92 }) && !imBoden({ fussUeberFeldM: -0.01 });
+                console.log("GEGENSTELLE Selbsttest Im Boden: Füße 2,92 m unter dem Feld (f4d584a7) " + (imBoden({ fussUeberFeldM: -2.92 }) ? "→ ROT beim Namen" : "galt als stehend ✗") + " · 0,01 m " + (imBoden({ fussUeberFeldM: -0.01 }) ? "galt als im Boden ✗" : "steht") + (ib ? " ✅" : "")); // prettier-ignore
+                if (!ib) rot.push("Selbsttest Im Boden");
             }
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) bootet in " + G.bootMs + " ms → Geste → Gast in " + G.gesteMs + " ms, sieht nach " + G.sichtMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");
@@ -831,6 +888,13 @@ if (require.main === module) {
                 await fremdeSchritte(G.B, 150, "der fremde Boden: B trägt A (2½ Anker)");
                 const boden1 = await G.B.evaluate((o) => window.anazhRealm._voxelSurfaceY(o.x, o.z), boden0);
                 console.log("GEGENSTELLE der fremde Boden bei B unter A: Aufschütten " + (boden0.ok ? "eingereiht" : "VERWORFEN") + ", " + boden0.y.toFixed(2) + " → " + boden1.toFixed(2) + " m"); // prettier-ignore
+                // der Boden der Szene auf fremdem Boden: das Warten auf gleichen Boden fällt beim Namen (Deckel 2 s statt 30 s)
+                const bg = await bodenGleich(A, G.B, [{ x: boden0.x, z: boden0.z }], 2000).then(
+                    (r) => "GEGENSTELLE Selbsttest Boden: der fremde Boden galt nach " + r.ms + " ms als gleich ✗",
+                    (e) => (/gleicht dem von A/.test(e.message) ? "GEGENSTELLE Selbsttest Boden: das Aufschütten bei B → ROT beim Namen ✅ (" + e.message.slice(12, 110) + ")" : "GEGENSTELLE Selbsttest Boden: fiel am falschen Namen ✗ (" + e.message.slice(0, 90) + ")") // prettier-ignore
+                );
+                console.log(bg);
+                if (bg.includes("✗")) rot.push("Selbsttest Boden");
                 const neu = await stehProben(G.B, A, 30);
                 await G.B.evaluate(() => (window.anazhRealm._lockstepBodenGleich = () => true));
                 await fremdeSchritte(G.B, 90, "die alte Saat: B trägt A (1½ Anker)");

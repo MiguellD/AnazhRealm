@@ -370,4 +370,21 @@ trägt), Deckel, Kunde, alte Saat (4 m) ROT beim Namen. Die Pixel zählt nur die
 **Zeile an den Koordinator:** der vierte Ruf der Bild-Linse, allein — der dritte war ROT am falschen Grund (Feld-Strahl), das Bild von B
 bestätigte den Befund des Auges (Gras).
 
+**01:20 — Probe f4d584a7 (Radeon, Kopf auf main 6fe56b14) ROT 214 s — die Pixel-Linse sah, was das Auge sah.** A sieht B: 43 % (geht)
+und 16 % (steht) seines Rahmens, im Bild ganz. B sieht A: im Stehen 2 % — VERDECKT; mein Auge auf dem Bild: das Schild von A über der Mitte,
+darunter Straße und Haus, kein Leib. Im Gehen schoss A zuerst (mit dem Pixel-Schuss 5,1 s bis zum Bild von B), B ging bis 1,47 m vor A.
+Gemessen im Null-Rezept, die Linse nennt jetzt je Teil, was die Kamera vom Leib zeichnen darf, und wo seine Füße zum Feld der Seite stehen:
+beide Seiten gleich (soul/nah, 8 von 14 Teilen, Knochen ≤ 0,86 m von der Mitte) — aber B zeichnete den stehenden A mit den Füßen **2,91 m
+unter seinem Feld**: die Zeitreihe nach dem Beitritt, je 200 ms, Feld von B an A's Ort 47,25 ↔ A 44,34 m **8,5 s lang**, ohne einen
+Edit, dann gleich. Der Erdbau des Dorfs reist nicht (speicher-welten `worldMeta`, Gebot 7, w13-erdbau-funktion): die frische Seite legt ihn
+im Ort-Faden, bis dahin steckt A im Hügel von B; auf dem Gerät baut danach das Gitter nach. Geschnitten: (1) die Szene beginnt am Ereignis
+„der Boden von B gleicht A“ (an A's Ort, Mitte und Ende der Sichtlinie; Feld ≤ 0,3 m, und wo B ein Gitter zeichnet, das Gitter ≤ 0,5 m),
+die Zeit steht im Bericht, der Deckel 30 s ist ROT beim Namen. (2) „IM BODEN“: Füße mehr als 0,3 m unter dem Feld der Seite sind ROT.
+(3) die gehende Seite schießt zuerst, die Linie misst 14 m. Mutanten: das Aufschütten bei B → das Warten fällt beim Namen; 2,92 m → ROT.
+Selbstlauf im Null-Rezept GRÜN 140,1 s: der Boden von B gleicht A nach 7 558 ms; Sichtlinie 292,5° (Buckel 0,21 m); B geht — A sieht B
+0,225 m neben seinem Ort in 10,8 m, beide Füße 0 m über dem Feld; B steht — 0 m in 20 Proben; sieben Mutanten ROT beim Namen.
+**Zeile an den Koordinator:** die frische Seite trägt den Grund eines Orts erst nach 8,5 s (Null-Rezept; am Gerät länger) — das Ankommen
+im Dorf zeigt den Mitspieler so lange im Hügel. Das ist ein Befund für die Bahn des Erdbaus (Ort-Faden), nicht für meinen Diff; meine
+Linse misst ihn als Zahl. Der fünfte Ruf der Bild-Linse folgt allein.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
