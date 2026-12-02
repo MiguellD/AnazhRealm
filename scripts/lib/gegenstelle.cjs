@@ -565,26 +565,30 @@ async function ohneLeib(P) {
     return { buf, zug };
 }
 
-// DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`) und der Bestand
-// (`_blockerNahe`: Haus, Baum, Fels) — gewählt die Linie ohne Hülle mit dem kleinsten Buckel über der Geraden zwischen den Füßen (+ halber
-// Höhenunterschied). Fest „10 m östlich“ trug B auf eine Kuppe hinter ein Grasbüschel (f3ec2679), quer gegen das Fachwerkhaus (5cb89d48).
+// DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`), der Bestand
+// (`_blockerNahe`: Haus, Baum, Fels) und die Wiese (`_wieseGrund` mit dem Grün des Gesetzes `_bodenGruenAt` — dasselbe Urteil, an dem die
+// Nähe ihre Büschel wirft: Pfad, Pflaster, Wasser tragen keinen Halm) — gewählt die Linie ohne Hülle mit dem kleinsten Wert aus Buckel über
+// der Geraden zwischen den Füßen, halbem Höhenunterschied und dem Mittel der Wiese (× 2 m). Fest „10 m östlich“ trug B auf eine Kuppe hinter
+// ein Grasbüschel (f3ec2679), quer gegen das Fachwerkhaus (5cb89d48); die Linie ohne Wiese 292,5° bergab in die Wiese, ein Büschel vor dem
+// Auge von B, von A 2 % der Pixel (22f6e398).
 const SZENE_M = 14; // B schießt gehend bei ≈ 12 m, A mit Pixel-Schuss bis 5,1 s danach (Radeon) bei ≈ 7–3 m
 const szeneLinie = (A) =>
     A.evaluate((L) => {
         const r = window.anazhRealm, p = r.state.playerMesh.position, g0 = r._voxelSurfaceY(p.x, p.z);
+        const wiese = (x, z, g) => r._wieseGrund(x, z, g, r._bodenGruenAt(x, g, z, r._slopeAt(x, z)));
         let best = null, frei = 0;
         for (let k = 0; k < 16; k++) {
             const th = (k * Math.PI) / 8, dx = Math.sin(th), dz = Math.cos(th), gE = r._voxelSurfaceY(p.x + dx * L, p.z + dz * L);
-            let buckel = 0, ok = Number.isFinite(g0) && Number.isFinite(gE);
+            let buckel = 0, gras = 0, n = 0, ok = Number.isFinite(g0) && Number.isFinite(gE);
             for (let d = 0.5; ok && d <= L + 1e-6; d += 0.5) {
                 const x = p.x + dx * d, z = p.z + dz * d, g = r._voxelSurfaceY(x, z);
                 if (!Number.isFinite(g) || (d >= 1 && r._blockerNahe(x, z, 0.6, -1, []).length)) ok = false;
-                else buckel = Math.max(buckel, g - (g0 + ((gE - g0) * d) / L));
+                else (buckel = Math.max(buckel, g - (g0 + ((gE - g0) * d) / L))), (gras += wiese(x, z, g)), n++;
             }
             if (!ok) continue;
             frei++;
-            const wert = buckel + 0.5 * Math.abs(gE - g0);
-            if (!best || wert < best.wert) best = { k, x: p.x + dx * L, z: p.z + dz * L, wert: +wert.toFixed(2), buckelM: +buckel.toFixed(2), hubM: +(gE - g0).toFixed(2) };
+            const wieseM = gras / n, wert = buckel + 0.5 * Math.abs(gE - g0) + 2 * wieseM;
+            if (!best || wert < best.wert) best = { k, x: p.x + dx * L, z: p.z + dz * L, wert: +wert.toFixed(2), buckelM: +buckel.toFixed(2), hubM: +(gE - g0).toFixed(2), wiese: +wieseM.toFixed(2) }; // prettier-ignore
         }
         return best && Object.assign(best, { frei });
     }, SZENE_M);
@@ -617,15 +621,16 @@ async function bodenGleich(A, B, punkte, frist = BODEN_FRIST_MS) {
     const soll = await A.evaluate((P) => P.map((p) => window.anazhRealm._voxelSurfaceY(p.x, p.z)), punkte);
     for (;;) {
         const ist = await B.evaluate((P) => {
-            const r = window.anazhRealm, ms = [];
-            r.state.scene.traverse((m) => m.isMesh && m.visible && /^voxelChunk:/.test(m.name || "") && ms.push(m));
+            // das gezeichnete Gitter: die Chunk-Meshes leben als Einträge von `state.voxelChunks` (ohne Eltern in der Szene)
+            const r = window.anazhRealm, ms = [...(r.state.voxelChunks || new Map()).values()].map((e) => e && e.mesh).filter((m) => m && m.visible); // prettier-ignore
+            ms.forEach((m) => m.updateMatrixWorld(true));
             return P.map((p) => {
                 const h = ms.length ? new THREE.Raycaster(new THREE.Vector3(p.x, 1000, p.z), new THREE.Vector3(0, -1, 0)).intersectObjects(ms, false)[0] : null; // prettier-ignore
                 return { feld: r._voxelSurfaceY(p.x, p.z), gitter: h ? h.point.y : null };
             });
         }, punkte);
         const ab = ist.map((x, i) => ({ feld: +(x.feld - soll[i]).toFixed(2), gitter: x.gitter === null ? null : +(x.gitter - soll[i]).toFixed(2) }));
-        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && (d.gitter === null || Math.abs(d.gitter) <= 0.5))) return { ms: Date.now() - t0, ab };
+        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && d.gitter !== null && Math.abs(d.gitter) <= 0.5)) return { ms: Date.now() - t0, ab };
         if (Date.now() - t0 > frist)
             throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
         await sleep(200);
@@ -786,7 +791,7 @@ function sichtUrteil(m, wo) {
         console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
-    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
+    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
     return gut;
 }
 

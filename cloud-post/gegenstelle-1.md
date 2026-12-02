@@ -397,4 +397,15 @@ fehlenden Teile ab. Geschnitten: der Pixel-Schuss zählt je Bild, wie viele Teil
 jedem Teil (gehäutet, Ebene, unsichtbar, Höhe über den Füßen, Größe). Null-Rezept GRÜN 101,0 s; der Pfad der Täter-Zeile an einem
 gepflanzten Moment geprüft (0 von 12 abgeschickt → ROT beim Namen).
 
+**02:00 — Probe 22f6e398 (Radeon 890M) ROT 175 s — der Leib von A wird bei B gezeichnet und verdeckt.** Die Täter-Zeile steht jetzt
+vorn: B sieht A im Stehen in 2,43 m, die Mitte des Leibs bei (0,001; −0,001), Füße −0,01 m über dem Feld, die Kamera schickt 6 von 12
+Teilen ab — und doch nur 2 % der Pixel. Mein Auge auf dem Bild von B: Gras und ein Hang, wo A steht. Der Leib ist also da und liegt
+hinter etwas, das B zeichnet. Das Null-Rezept kennt diesen Hang nicht: Feld gleich, Wiese auf der Linie ≈ 0 auf beiden Seiten. Die
+Prüfung „der Boden von B gleicht A“ war am Gitter blind: sie suchte die Chunk-Meshes im Baum der Szene, die leben aber als Einträge von
+`state.voxelChunks` ohne Eltern (Null-Rezept: 32 Einträge, 0 in der Szene; ein Strahl über die Einträge trifft 44,52 ↔ Feld 44,34).
+Geschnitten: (1) das Gitter wird an den Einträgen gemessen, und fehlt es an einem Punkt der Szene, ist das ROT, nicht „kein Gitter, gut“.
+(2) die Sichtlinie wiegt die Wiese mit (`_wieseGrund` je Meter), die Zahl steht im Bericht. Der Zähler über `onBeforeRender` ist am
+Gerät nicht verlässlich (A: 0 abgeschickt, obwohl B 51 % deckt); er bleibt Zeuge, das Urteil fällt an den Pixeln.
+**Zeile an den Koordinator:** die nächste Probe zeigt, ob B an A's Ort ein altes Gitter zeichnet (Gitter Δ im Bericht).
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
