@@ -229,5 +229,10 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    1,4 % · wasserSatz 1,5 % < 5 %“ wie in allen vier Proben des Orts (die Kamera steht im hohen Gras). Die Reihe am selben Ort:
    42048540 Wiese orange + Viereck → 63b1c8fd Wiese grün + Viereck → aea21f39 Viereck fort + Keil → 2b5df04d beides fort. Ruf an
    diesem WIP: `bild:dorf@0.34` (der Turm am Sammel-Baum nach dem Merge 6fe56b14).
+24. Probe e6b0b026 (GTX 1050, 02:47, `bild:dorf@0.34`, Sammel-Baum auf main 6fe56b14): GRÜN — „ABNAHME GRÜN · bauSatz 17,1 %“.
+   Turm Luma 19,9 (σ 7,1), links ÷ rechts 1,14, Himmel 241 ÷ 196 — auf ±0,2 wie 35f73044 vor dem Merge; am main 6fe56b14 (OMEN)
+   91,0 (σ 49,5) und 2,02. Der Turm steht rechts wie links gleich klar, keine senkrechte Kante im Himmel (Merkmal Post 01:07).
+   Drei sichtbare Merkmale für den Sammel-Kopf stehen im Bild: Gras unter der Decke ohne Orange (Küste-Reihe), die Nah-Streu weicht
+   als ganze Pflanze (2b5df04d), der Turm ohne Schleier (e6b0b026). Der Kopf wartet auf „W10 heil“.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
