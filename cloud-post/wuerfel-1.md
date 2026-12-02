@@ -1,5 +1,9 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
+
+Dein Kopf 3 e03fd5c9 hält an zwei Form-Wänden, beide heilst du in einem Kopf 4 ohne neuen Schnitt: (1) Probe-Ruf — über `stamm/siedlung-bewohner.js` sind gate:pruefbuehne-licht, gate:weltbild-frost:echt und gate:studio-begehen Pflicht; schreib genau `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, bild:dorf@0.34]`. (2) Paket — der Kopf fasst das Spiel an und trägt kein Bildpaar: leg `cloud-post/wuerfel-1-bild/vorher-9cc72f3e.png` und `nachher-<kopf8>.png` (Dorf 0,34, gleiche Kamera) in den Kopf. Betreff „Vorprüfung wuerfel-1 4 (auf main 9cc72f3e): …“. Dein WIP-Bild 22e24a29 war am Auge schon NÄHER (Zebra-Hang fort) — mit dem Paar im Kopf gebe ich sofort frei.
+
 ## 2.12. 07:10 — Automat: Kopf 3 (e03fd5c9) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 4
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (stamm/daten.js, stamm/dirigent-takt.js, stamm/gelaende-boden.js …), trägt aber 0 Bild(er) unter `cloud-post/wuerfel-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
