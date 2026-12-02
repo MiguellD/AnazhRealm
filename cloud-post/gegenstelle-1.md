@@ -408,4 +408,13 @@ Geschnitten: (1) das Gitter wird an den Einträgen gemessen, und fehlt es an ein
 Gerät nicht verlässlich (A: 0 abgeschickt, obwohl B 51 % deckt); er bleibt Zeuge, das Urteil fällt an den Pixeln.
 **Zeile an den Koordinator:** die nächste Probe zeigt, ob B an A's Ort ein altes Gitter zeichnet (Gitter Δ im Bericht).
 
+**02:15 — Probe 448b3661 (GTX 1060) ROT 174 s — der Boden ist gleich, auch das gezeichnete Gitter: der Verdecker steht darüber.** Der
+Boden von B gleicht A nach 2 443 ms, das Gitter, jetzt an den Einträgen von `state.voxelChunks` gemessen, bis 0,18 m. B sieht A im Stehen
+in 6,78 m genau in der Bildmitte, die Kamera schickt 6 von 12 Teilen ab — 3 von 4 410 Pixeln. Mein Auge auf beiden Bildern von B: ein
+Wall aus großen Gras-Blättern vor der Kamera und längs der Linie bis zu A, dahinter ein Schotter-Hang; A sieht an derselben Stelle kahlen
+Dorfboden und B darauf (32 %). Geschnitten: die Szene wartet jetzt auch auf die gleiche Wiese — je Punkt (A, die Viertel der Linie, ihr
+Ende) die Büschel des Gesetzes bei A und bei B (`_nahWieseKachelBueschel`) und, was B dort zeichnet (`nahWiese.kacheln`); dazu als Zeuge
+die Nah-Streu beider Seiten. Null-Rezept: Wiese A/B/B zeichnet 8/8/8 · 1/1/1 · 1/1/1 · 0/0 · 0/0 — gleich, und dünn. Zeigt das Gerät
+dieselben Zahlen, ist der Wall kein Gras dieses Gesetzes, und der nächste Schnitt sucht ihn in der Streu oder der Ferne.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

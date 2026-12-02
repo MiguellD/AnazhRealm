@@ -618,8 +618,19 @@ async function stehProben(X, Y, n = 20) {
 const BODEN_FRIST_MS = 30000;
 async function bodenGleich(A, B, punkte, frist = BODEN_FRIST_MS) {
     const t0 = Date.now();
+    // die Wiese des Gesetzes je Kachel unter dem Punkt (`_nahWieseKachelBueschel`, Zahl der Büschel) und, was die Seite dort zeichnet
+    // (`nahWiese.kacheln`, null: keine Kachel) — 448b3661 (GTX): B sah Büschel vor der Kamera, wo A kahlen Platz zeichnet
+    const wiese = (P) => {
+        const r = window.anazhRealm, K = r.constructor.NAH_WIESE.kachel, nw = r.state.nahWiese;
+        return P.map((p) => {
+            const [tx, tz] = [Math.floor(p.x / K), Math.floor(p.z / K)], k = nw && nw.kacheln.get(tx + "," + tz), g = r._nahWieseKachelBueschel(tx, tz); // prettier-ignore
+            const S = r.constructor.NAH_STREU.kachel, ns = r.state.nahStreu, ks = ns && ns.kacheln.get(Math.floor(p.x / S) + "," + Math.floor(p.z / S)); // prettier-ignore
+            return { gesetz: g ? g.length : null, zeichnet: k && !k.satzAlt ? k.bueschel.length : null, streu: ks && ks.items ? ks.items.length : null }; // prettier-ignore
+        });
+    };
     const soll = await A.evaluate((P) => P.map((p) => window.anazhRealm._voxelSurfaceY(p.x, p.z)), punkte);
     for (;;) {
+        const [wa, wb] = await Promise.all([A.evaluate(wiese, punkte), B.evaluate(wiese, punkte)]);
         const ist = await B.evaluate((P) => {
             // das gezeichnete Gitter: die Chunk-Meshes leben als Einträge von `state.voxelChunks` (ohne Eltern in der Szene)
             const r = window.anazhRealm, ms = [...(r.state.voxelChunks || new Map()).values()].map((e) => e && e.mesh).filter((m) => m && m.visible); // prettier-ignore
@@ -629,10 +640,11 @@ async function bodenGleich(A, B, punkte, frist = BODEN_FRIST_MS) {
                 return { feld: r._voxelSurfaceY(p.x, p.z), gitter: h ? h.point.y : null };
             });
         }, punkte);
-        const ab = ist.map((x, i) => ({ feld: +(x.feld - soll[i]).toFixed(2), gitter: x.gitter === null ? null : +(x.gitter - soll[i]).toFixed(2) }));
-        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && d.gitter !== null && Math.abs(d.gitter) <= 0.5)) return { ms: Date.now() - t0, ab };
+        const ab = ist.map((x, i) => ({ feld: +(x.feld - soll[i]).toFixed(2), gitter: x.gitter === null ? null : +(x.gitter - soll[i]).toFixed(2), wiese: [wa[i].gesetz, wb[i].gesetz, wb[i].zeichnet], streu: [wa[i].streu, wb[i].streu] })); // prettier-ignore
+        const wieseGleich = (d) => d.wiese[0] !== null && d.wiese[0] === d.wiese[1] && (d.wiese[2] === null || d.wiese[2] === d.wiese[1]);
+        if (ab.every((d) => Math.abs(d.feld) <= 0.3 && d.gitter !== null && Math.abs(d.gitter) <= 0.5 && wieseGleich(d))) return { ms: Date.now() - t0, ab }; // prettier-ignore
         if (Date.now() - t0 > frist)
-            throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
+            throw new Error("die Szene: der Boden von B gleicht dem von A nach " + frist / 1000 + " s nicht — Feld/Gitter Δ, Wiese [Gesetz A, Gesetz B, B zeichnet] " + JSON.stringify(ab) + " an " + JSON.stringify(punkte)); // prettier-ignore
         await sleep(200);
     }
 }
@@ -656,8 +668,8 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
     const boden0 = await bodenGleich(A, B, [a0]);
     const linie = await szeneLinie(A);
     if (!linie) throw new Error("die Szene: keine freie Sichtlinie zu " + SZENE_M + " m um A (16 Richtungen, Feld und Bestand)");
-    // die Linie selbst: ihre Mitte und ihr Ende stehen auf beiden Seiten (B steht und geht dort)
-    const boden1 = await bodenGleich(A, B, [{ x: (a0.x + linie.x) / 2, z: (a0.z + linie.z) / 2 }, { x: linie.x, z: linie.z }]);
+    // die Linie selbst: ihre Viertel und ihr Ende stehen auf beiden Seiten (B steht und geht dort), Boden, Gitter und Wiese
+    const boden1 = await bodenGleich(A, B, [0.25, 0.5, 0.75, 1].map((t) => ({ x: a0.x + (linie.x - a0.x) * t, z: a0.z + (linie.z - a0.z) * t })));
     const boden = { ms: boden0.ms + boden1.ms, ab: boden0.ab.concat(boden1.ab) };
     await B.evaluate((a, b) => {
         const r = window.anazhRealm, s = r.state;
@@ -791,7 +803,7 @@ function sichtUrteil(m, wo) {
         console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
-    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
+    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
     return gut;
 }
 
