@@ -1600,6 +1600,12 @@ class AnazhRealm_stoff_material {
                                             .sample(this._laubVersatz(_Ta, uv, _gX, _gY))
                                             .depth(_schicht)
                                             .grad(_gX, _gY);
+                                    // NUR DIE DECKUNG WANDERT (A3, landmarken-9 Kopf 25): Farbe, Normale und Sonnen-Sicht liest die Karte
+                                    // am Ort (`_probeF`), die Deckung am Versatz des Laubs (`_probeA`) — wie der Blatt-Atlas
+                                    // (`_blattAtlasProbe`). Bis hier las die Karte alles am Versatz: über die zeitliche Auflösung stand
+                                    // ihre Farbe im Fußabdruck von drei Pixeln, die Kronen ganz links am Waldrand (25–35 m, Karte)
+                                    // verwaschen (Koordinator 06:03, Falschfarbe 4fd33afc: magenta).
+                                    const _probeF = (tex, uv) => tex.sample(uv).depth(_schicht).grad(_gX, _gY);
                                     // Die Tiefe des Bilds (frag_depth) schreibt das Fragment nicht (heil-laub-tiefe): sie steht an den Ecken
                                     // des Gitters (`vertexNode`, unten). Das Fragment liest jede Ansicht am Treffer IHRES Reliefs (`_relief`
                                     // oben, jede aus ihrer eigenen Tiefen-Schicht): die Probe der Welle w4-laub-karte verschob beide
@@ -1667,13 +1673,14 @@ class AnazhRealm_stoff_material {
                                                     .mul(wy.g1)
                                             );
                                     };
-                                    const _liesA = (tex, z) => _Ta.mix(_probeA(tex, z.uv), _kubisch(tex, z), _kubW);
+                                    // die kubische Lesung trägt keinen Versatz: Deckung und Farbe teilen sie je Ansicht
+                                    const _kubA = _kubisch(_at.mapNode, _zA),
+                                        _kubB = _kubisch(_at.mapNode, _zB);
+                                    const _lies = (probe, z, kub) =>
+                                        _Ta.mix(probe(_at.mapNode, z.uv), kub, _kubW).mul(z.drin);
                                     // vormultipliziert: außerhalb des Bilds seines Rings ist die Karte leer (0 = durchsichtig)
-                                    const _samp = _Ta.mix(
-                                        _liesA(_at.mapNode, _zA).mul(_zA.drin),
-                                        _liesA(_at.mapNode, _zB).mul(_zB.drin),
-                                        _fb
-                                    );
+                                    const _samp = _Ta.mix(_lies(_probeA, _zA, _kubA), _lies(_probeA, _zB, _kubB), _fb);
+                                    const _sampF = _Ta.mix(_lies(_probeF, _zA, _kubA), _lies(_probeF, _zB, _kubB), _fb);
                                     // die Deckung an der Codec-Schwelle (alphaTest unten); ihre Probe trägt den Versatz des Laubs
                                     // (`_probeA` über `_laubVersatz`, A3) wie jede Karte der Klasse
                                     _alpha = _samp.a;
@@ -1733,7 +1740,7 @@ class AnazhRealm_stoff_material {
                                     // Saum auf keiner Mip-Stufe. Der Atlas trägt die volle Baumfarbe, vertex-color = weiß. Seit A7
                                     // ist er reine Albedo (linear, ohne Tonkurve): das Licht kommt allein aus der EINEN Licht-Kette —
                                     // die Tag-Licht-Achse, die ein eingebackenes Tageslicht mit der Sonne fallen ließ, fiel mit ihm.
-                                    const _rgbK = _samp.rgb.div(_samp.a.max(_Ta.float(1e-3)));
+                                    const _rgbK = _sampF.rgb.div(_sampF.a.max(_Ta.float(1e-3)));
                                     // DAS JAHR DER KARTE (w21-laub-jahr-fern): sie ist IM JAHR gebacken (`_karteJahr`, ein Eingang
                                     // ihres Bakes) — ihr Laub liegt in Präsenz und Tönung ihrer Stufe, die kahlen Äste des Winters
                                     // stehen in ihr wie an der Gestalt; ihr Stoff trägt kein zweites Jahr. Zwischen zwei Bakes färbt
@@ -1764,7 +1771,7 @@ class AnazhRealm_stoff_material {
                                     // nie — dieselbe Stelle des Quads trifft in zwei Ansichten 45° auseinander verschiedene Blätter,
                                     // ihr Mittel kippte die lichte Krone zum Auge (Radeon, Genesis Ego, Birke: Zenit-Sonne 54 %,
                                     // Seiten-Sonne 63–70 %, Front 111 % ihrer L1 — Karte/Gestalt 0,64 → 1,04)
-                                    const _nP = _probeA(_at.nmapNode, _Ta.select(_fb.lessThan(0.5), _uvA, _uvB));
+                                    const _nP = _probeF(_at.nmapNode, _Ta.select(_fb.lessThan(0.5), _uvA, _uvB));
                                     const _nxy = (_vm ? _nP.xy.div(_nP.z.max(_Ta.float(1e-3))) : _nP.xy)
                                         .mul(_Ta.float(2.0))
                                         .sub(_Ta.float(1.0));
@@ -1816,7 +1823,7 @@ class AnazhRealm_stoff_material {
                                     //    vom Licht abgewandte Krone las die Sicht ihrer eigenen Seite (Radeon, Messort dorf: die
                                     //    Tanne unter dem Mond der Uhr 0,05 stand 1,234 × über ihrer Gestalt, jetzt 1,028).
                                     const _SZ = AnazhRealm.KARTE_SONNEN_SICHT;
-                                    const _beide = (tex) => _Ta.mix(_probeA(tex, _uvA), _probeA(tex, _uvB), _fb);
+                                    const _beide = (tex) => _Ta.mix(_probeF(tex, _uvA), _probeF(tex, _uvB), _fb);
                                     const _lP = _beide(_at.lmapNode);
                                     const _kod = _vm
                                         ? _lP.div(_beide(_at.mapNode).a.max(_Ta.float(1e-3))).min(_Ta.vec4(1.0))
