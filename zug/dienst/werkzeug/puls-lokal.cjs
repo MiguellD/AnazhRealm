@@ -49,7 +49,21 @@ const fahre = (s, g) =>
     const je = await Promise.all(
         Object.entries(gruppen).map(async ([g, ss]) => {
             const r = [];
-            for (const s of ss) r.push(await fahre(s, g)); // wie die CI: ein roter Schritt hält die folgenden nicht (`!cancelled()`)
+            // wie die CI: ein roter Schritt hält die folgenden nicht (`!cancelled()`)
+            for (const s of ss) {
+                let u = await fahre(s, g);
+                // EIN ROTER SCHRITT IST NOCH KEIN TÄTER (02.12. 20:42, Kopf 2155b9ab): unter der Mitlast zweier Macher riss in der Statik EIN
+                // Glied von 91 an einer festen Frist (diag-studio-uebergabe, „timed out after 60000ms“, Wand 384 s statt 166 s) — die CI trug
+                // denselben Baum grün. Der rote Schritt fährt darum EINMAL neu; steht er dann, nennt das Urteil den Wackler beim Namen
+                // (`wackler`: das Ende des ersten Versuchs), steht er wieder rot, ist er der Täter.
+                if (u.exit !== 0) {
+                    const erst = u;
+                    u = await fahre(s, g);
+                    u.versuche = 2;
+                    if (u.exit === 0) u.wackler = erst.ende;
+                }
+                r.push(u);
+            }
             return r;
         })
     );
@@ -59,5 +73,6 @@ const fahre = (s, g) =>
     fs.writeFileSync(path.join(ziel, `${sha}.json`), JSON.stringify(urteil, null, 1));
     console.log(`PULS LOKAL ${gruen ? "GRÜN" : "ROT"} ${sha.slice(0, 8)} · ${schritte.length} Schritte · ${urteil.sek} s · Log ${log}`);
     for (const s of schritte) if (s.exit !== 0) console.log(`  ROT: ${s.name}\n${s.ende}`);
+    for (const s of schritte) if (s.wackler) console.log(`  WACKLER (Versuch 1 rot, Versuch 2 grün): ${s.name.slice(0, 60)}\n${s.wackler}`);
     process.exit(gruen ? 0 : 1);
 })();
