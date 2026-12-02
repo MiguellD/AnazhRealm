@@ -2533,6 +2533,21 @@ async function menschBuehnen() {
                 // (ihre Welt-Box, 2 cm eingezogen) — wer mit Hand oder Arm in einer Kiste steckt, beim Namen und mit seinem Tun
                 const kisten = [];
                 for (const b of [...L, ...(S.scheunen || [])]) if (b.bestandBild && b.bestandBild.visible) for (const c of b.bestandBild.children) if (c.visible) kisten.push(new T.Box3().setFromObject(c).expandByScalar(-0.02)); // prettier-ignore
+                // DER RAUM AM STAND (die Reichweite des Leibs, nicht nur sein Leib): jeder Ort, an dem ein Mensch stundenlang steht (jeder
+                // Stand seines Tags samt Ursprung, der Punkt vor und in jeder Tür), gegen jede sichtbare Kiste eines Vorrats — ihr Abstand
+                // zur Kante der Kiste; Soll ≥ die Hälfte des persönlichen Raums (`BEWOHNER.raumM`), denn Arme und Last reichen vor den Leib
+                const raum = { soll: AnazhRealm.BEWOHNER.raumM / 2, min: null, eng: [] };
+                for (const b of L) {
+                    const o = b.orte || {};
+                    const pkt = [...AnazhRealm.BEWOHNER.staende.flatMap((k) => (o[k] ? [o[k], o[k].ur] : [])), o.vor, o.ein].filter((p) => p && Number.isFinite(p.x)); // prettier-ignore
+                    for (const p of pkt)
+                        for (const k of kisten) {
+                            const d = k.distanceToPoint(new T.Vector3(p.x, (k.min.y + k.max.y) / 2, p.z)) - 0.02;
+                            if (raum.min == null || d < raum.min) raum.min = +d.toFixed(2);
+                            if (d < raum.soll) raum.eng.push(`${b.rolle}/${b.beruf} ${d.toFixed(2)} m`);
+                        }
+                }
+                raum.eng = [...new Set(raum.eng)];
                 const handKiste = [];
                 for (const q of bild) {
                     const g = q.b && q.b.leib, rg = g && !g.userData._satz && g.userData.rig; // prettier-ignore
@@ -2541,7 +2556,7 @@ async function menschBuehnen() {
                     const glied = [rg.armL.wrist, rg.armR.wrist, rg.armL.elbow, rg.armR.elbow].filter(Boolean).map((o) => o.getWorldPosition(new T.Vector3())); // prettier-ignore
                     if (glied.some((p) => kisten.some((k) => k.containsPoint(p)))) handKiste.push(`${q.b.rolle}/${q.b.beruf}/${r._bewohnerSoll(q.b, h).akt} ${r._koerperMotionName(q.geht, r._bewohnerGemuet(q.b))}`); // prettier-ignore
                 }
-                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last, handKiste }; // prettier-ignore
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last, handKiste, raum }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -2941,6 +2956,10 @@ function menschUrteil(name, z, soll) {
         soll(!!LA && LA.kiste === LA.n, `Last ohne Kiste in den Händen im Bild: ${LA ? LA.n - LA.kiste : "?"} von ${LA ? LA.n : "?"} (Soll 0; nah ihre Mitte ≤ 0,12 m von der Mitte der Handgelenke${LA && LA.fern.length ? " — fern " + LA.fern.slice(0, 6).join(" · ") : ""}${LA && LA.ohne.length ? " — " + LA.ohne.slice(0, 6).join(" · ") : ""})`); // prettier-ignore
         soll(!!LA && LA.gehend >= 1, `Kiste getragen im Gang im Bild: ${LA ? LA.gehend : "?"} (Soll ≥ 1; getragen ${LA ? LA.kiste : "?"}, davon stehend ${LA ? LA.stehend : "?"})`); // prettier-ignore
         soll(!!LA && LA.kiste >= 1 && !(LA.tief || []).length, `Kiste vor dem Bauch je nahem Träger: ${LA ? (LA.griff || []).length - (LA.tief || []).length : "?"} von ${LA ? (LA.griff || []).length : "?"} (Soll alle; ihre Mitte 0,58–0,78 der Höhe des Kopf-Gelenks${LA && LA.tief ? " — außerhalb " + LA.tief.join(", ") : ""})`); // prettier-ignore
+        const RM = z.raum;
+        // (gezählt, nicht gerichtet — offen: der Stapel hält nur den Leib frei, nicht seine Reichweite; ihn weiter zu rücken setzt
+        // ihn heute auf den gerückten Stand eines Händlers, der Stand rückt erst nach dem Stapel)
+        if (RM) soll(true, `gezählt: Raum am Stand vor einer Kiste des Vorrats: ${RM.eng.length} näher als ${RM.soll} m (die Hälfte von BEWOHNER.raumM) bis zur Kante der nächsten Kiste — nächster ${RM.min} m${RM.eng.length ? ": " + RM.eng.slice(0, 4).join(" · ") : ""}`); // prettier-ignore
         // gezählt, nicht gerichtet: der Griff je nahem Träger (Abstand der Handgelenke, die Kiste 0,40 m breit) und wer mit Hand
         // oder Ellbogen in einer Kiste des Vorrats steckt (Koordinator 2.12. 03:13 „streckt beide Arme steif in die Kiste“)
         if (LA) soll(true, `gezählt: Griff der nahen Träger ${(LA.griff || []).join(" · ") || "keiner"} · Hand in einer Kiste des Vorrats ${(z.handKiste || []).length}${(z.handKiste || []).length ? " (" + z.handKiste.join(" · ") + ")" : ""}`); // prettier-ignore
