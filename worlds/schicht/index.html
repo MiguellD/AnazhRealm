@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- Prüfbühne des Buchs der Schichten (schicht-core.js): eigenes Document, strikte CSP, Skript nur same-origin
+     (die Kerne + schicht.js, kein CDN). Die Bühne zeichnet die Säule der Heimat und die Wände der Bänke; die Lehren urteilen im Bild
+     und in node (scripts/diag-schicht-buehne.cjs). -->
+<meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; object-src 'none';"
+/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buch der Schichten — Prüfbühne</title>
+<style>
+html,body{margin:0;background:#101216;color:#e8e8e8}
+canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="buehne" width="1400" height="1100"></canvas>
+<script src="../../samen-core.js?v=18.546.488"></script>
+<script src="../../planet-core.js?v=18.546.488"></script>
+<script src="../../krater-core.js?v=18.546.488"></script>
+<script src="../../gelaende-core.js?v=18.546.488"></script>
+<script src="../../tetrapoda-core.js?v=18.546.488"></script>
+<script src="../../schicht-core.js?v=18.546.488"></script>
+<script src="schicht.js?v=18.546.488"></script>
+</body>
+</html>
