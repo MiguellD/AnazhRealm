@@ -164,7 +164,9 @@ function urteil(K, zugVon) {
 }
 
 // DER TISCH DES HEIMWERKERS: 100 Fleißige (der Zug aus dem Kern der Linse) im Wohnhaus, das Werk ist ihr Heim, ohne Tisch,
-// Treff und Besuch — wer am Mittag keine Viertelstunde im Akt „mittag“ trägt, isst am Werk vor seiner Tür
+// Treff und Besuch — wer am Mittag keine Viertelstunde im Akt „mittag“ an seinem Tisch trägt (`wo` nicht das Werk), isst am Werk vor
+// seiner Tür. (leib-ruhe 9: seit die Brotzeit am Werk den Akt „mittag“ trägt, koerper `tagesPlan`, liest der Tisch den Ort — bis
+// hier las er nur den Akt, und der Täter ohne `_amHeim` fiel nicht: der Fleißige aß am Werk im Akt „mittag“)
 function heimwerker(K, zugVon) {
     const heim = { name: "heim" };
     const O = { heim, werk: heim, platz: null, mahl: null, abend: null, besuch: null };
@@ -174,7 +176,10 @@ function heimwerker(K, zugVon) {
         if (zugVon(same) !== "fleissig") continue;
         n++;
         let tisch = false;
-        for (let q = 0; q < 96 && !tisch; q++) tisch = K.tagesPlan(same, "wohnhaus", q / 4, O, 0).akt === "mittag";
+        for (let q = 0; q < 96 && !tisch; q++) {
+            const p = K.tagesPlan(same, "wohnhaus", q / 4, O, 0);
+            tisch = p.akt === "mittag" && p.wo !== "werk";
+        }
         if (!tisch) ohne++;
     }
     return { n, ohne };

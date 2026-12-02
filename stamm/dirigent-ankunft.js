@@ -340,7 +340,8 @@ class AnazhRealm_dirigent_ankunft {
         sunMesh.frustumCulled = false; // immer rendern (Himmelskörper)
         scene.add(sunMesh);
         this.state.sunMesh = sunMesh;
-        const moonGeo = new THREE.SphereGeometry(9, 16, 16);
+        // die runde Scheibe (stern-ring): 64 × 32 — 16 × 16 zeigte am Rand ein Vieleck, sobald der Blick ihn traf
+        const moonGeo = new THREE.SphereGeometry(9, 64, 32);
         const moonMat = AnazhRealm._himmelImUnendlichen(
             this._hinterDerWolke(
                 new THREE.MeshBasicNodeMaterial({
