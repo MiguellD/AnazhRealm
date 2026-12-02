@@ -3844,6 +3844,21 @@ class AnazhRealm_siedlung_ort {
         for (const k in cells || {}) {
             const c = cells[k];
             if (!c || typeof c !== "object" || !Number.isFinite(c.x) || !Number.isFinite(c.seed)) continue;
+            // die Zelle im Reich einer Stadt des Worts kehrt nie wieder (`_wortOrtVerdraengt`, das Rang-Gesetz): ein Stand, der sie
+            // trägt, stammt aus der Lücke bis w28-stadt-core-6 — sie fällt aus dem Gedächtnis, wie sie nie hätte erwachen dürfen, und
+            // der Stamm sagt es beim Namen (nie still)
+            if (
+                k !== "start" &&
+                !k.startsWith("d:") &&
+                this._wortOrtVerdraengt({ x: c.x, z: c.z, nH: c.nH, stadt: c.stadt })
+            ) {
+                delete cells[k];
+                if (this._autoSettlementRejected) this._autoSettlementRejected.add(k);
+                this._bruchMelden(
+                    `ORT: die Zelle ${k} (Same ${c.seed}, ${c.nH} Häuser) lag im Reich einer Stadt des Worts bei ${Math.round(c.x)}/${Math.round(c.z)} — sie fällt aus dem Gedächtnis`
+                );
+                continue;
+            }
             const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(k);
             if (this._stlWegeKeys && this._stlWegeKeys.has(k) && !(S && S.schlaeft)) continue; // die Kachel, die schlief, kehrt wieder (`_kachelSchlafTakt`)
             // die Stadt ab ihrem Rand (siedlung.K2), die Kachel einer Stadt am Schirm (`_ortAmSchirm`)
@@ -3858,13 +3873,27 @@ class AnazhRealm_siedlung_ort {
     // Zelle. Bis hier kannte die Zelle nur Zellen — am Messort stadt-voll (Radeon, 11.11.) erwachte das Dorf der Zelle 26 m
     // neben dem Markt der Metropole, seine Ort-Wahl fand zwischen ihren Häusern Platz auf Markt und Gasse (die Bau-Wand kennt
     // nur Bauten), und sein Zug wartete ohne Ende auf die zwei Slots unter dem Spieler („Dorf offen 2", die Welt stand nie).
+    // DAS GEDÄCHTNIS VERDRÄNGT WIE DER LEBENDE ORT (w28-stadt-core-6): die Stadt des Worts steht im Gedächtnis der Welt
+    // (`settlementCells` „d:…“), lange bevor sie nach dem Laden wiederkehrt (`_dorfWiederkehrZelle`, EIN Ort je Takt) — ihr Reich gilt
+    // ab dem ersten Takt. Bis hier fragte die Verdrängung nur die lebenden Siedlungen: am Messort stadt-voll erwachte nach dem
+    // Reload die Zelle 1489648432 (16 Häuser) 30 m neben dem Anker mitten in Lusi, ihr Grund deckte die Hauptgasse (die Bahn brach
+    // bei 836.2/438.5, frisch rc 0 · geladen rc 1), die Wagen der Nachwache steckten bei 836/441.
     _wortOrtVerdraengt(info) {
         const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
-        for (const q of (this._bewohnerSiedlungen || new Map()).values()) {
-            const n = q.plan.slots.length;
-            if ((q.gemeldet && !q.schlaeft) || !String(q.key).startsWith("d:") || n <= info.nH || info.stadt === q.key)
-                continue; // das Viertel steht im Reich SEINES Kerns
-            if (Math.hypot(q.ox - info.x, q.oz - info.z) < reich(S, info.nH) + reich(S, n)) return true;
+        const lebt = this._bewohnerSiedlungen || new Map();
+        const orte = [];
+        for (const q of lebt.values())
+            if (!(q.gemeldet && !q.schlaeft) && String(q.key).startsWith("d:"))
+                orte.push([q.key, q.ox, q.oz, q.plan.slots.length]);
+        const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        for (const k in zellen) {
+            const c = zellen[k];
+            if (k.startsWith("d:") && !lebt.has(k) && c && Number.isFinite(c.x) && Number.isFinite(c.z) && c.nH > 0)
+                orte.push([k, c.x, c.z, c.nH]);
+        }
+        for (const [k, x, z, n] of orte) {
+            if (n <= info.nH || info.stadt === k) continue; // das Viertel steht im Reich SEINES Kerns
+            if (Math.hypot(x - info.x, z - info.z) < reich(S, info.nH) + reich(S, n)) return true;
         }
         return false;
     }
