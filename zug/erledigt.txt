@@ -3600,3 +3600,4 @@ omen-gtx-gtx-ea518a25-1-ea518a25 ROT 0 GRÜN / 6 ROT / 3 UNGEMESSEN · ROT karte
 2026-12-02 15:34 PLATTE 7.9 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
 2026-12-02 15:48 PLATTE 18.0 GB — weiter (ab 15 GB; die Landungs-Schleife startet neu und nimmt ihre Liste auf)
 2026-12-02 15:49 RUNDE 67 ALARM gtx: ohne Fortschritt seit 128 min (laeuft, 10/195, Station karte2.erleben.klang.stimme#1, Kopf ea518a25) — gesehen von gtx (landung-dienst) · RUNDE 67 ALARM radeon: ohne Fortschritt seit 139 min (laeuft, 15/36, Station -, Kopf ea518a25) — gesehen von gtx (landung-dienst)
+2026-12-02 15:49 RUNDE 67 ALARM gtx: OMEN: 1 Messungen ungepusht seit 19:32 — laeuft 10/195, Station karte2.erleben.klang.stimme#1, Kopf ea518a25; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
