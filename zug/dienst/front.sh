@@ -39,6 +39,9 @@ liste_quelle() { # <kopf> [<geraet> <messung-dir> [<altes main|->]] → die Stat
     a=$(karte2_nur)
     if [ -n "$a" ] && [ -n "$2" ]; then
         liste_datei tafel "$a" >/dev/null || return 1
+        # der Kopf der Runde steht im Spiel-Klon, BEVOR bewegt ihn liest (2.12., OMEN: nach dem SPRUNG stand die Liste 15 min
+        # ROT, weil der Dienst main im Mess-Klon nicht holt — bewegt fand den Kopf nicht). Fehlt er, holt der Schnitt main.
+        git -C "$RUNDE_REPO" cat-file -e "$1^{commit}" 2>/dev/null || git -C "$RUNDE_REPO" fetch -q origin main 2>/dev/null || :
         if ! o=$(runde bewegt "$3" "$2" "@$S/listen/tafel.txt" --kopf "$1" ${4:+--vorher "$4"} --spiel "$RUNDE_REPO" --punkte "$PM/meisterkarte-quelle/punkte"); then
             QUELLE="der Tafel ∩ (Bestellung ∪ bewegt) — runde.cjs bewegt ROT"; return 1
         fi
