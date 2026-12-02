@@ -329,3 +329,9 @@ Vertrags-Akt (Karte 2 `mensch.bau.huelle` · `wirtschaft.energie`), auf haus-rol
 - Byte-Beweis (Mint 02.12. gegen die Goldens von haus-rolle-1 05248fd3): `haeuser.json` 6 von 258 byte-gleich (sechs Fälle
   der Stufe 3), 109 der bewegten mit gleicher Objekt- und Ecken-Zahl; `ausstattung.json` 235 von 241 byte-gleich (es
   bewegen sich Brunnen 4 · Laterne 1 · Wandlaterne 1: das Glas der Palette); die Plattform-Ratsche v6 bleibt.
+- **DIE WAND DES GERÄTS** (nach den Okklusions-Gesetzen der Fenster): was der Werk-Bau in der Achse der Tür an seine
+  Rückwand stellt (ROLLEN_HAUPT: das Hauptstück mit `wand`, sonst sein Begleiter `hinter`), steht vor geschlossener Wand —
+  das Feld dahinter wird im Erdgeschoss Pfosten. Gemessen am Ort „dorf 7 300“ (136 Werk-Bauten mit Tür): mit Stück in der
+  Achse 127 → 129, mit Gerät im Blick der Tür 135 → 136, Backofen 0 → 2, Fasslager 1 → 7.
+- **DER STOFF DES ZEICHENS** (`zeichen`): jedes Teil des Zeichens reitet im Stoff seines Baus — die Rolle stamm (Holzstoß,
+  Amboss-Klotz, Holzlager) trug 30 von 310 Bauten des Orts je Stufe einen Stoff nur für das Zeichen zu, jetzt 0.
