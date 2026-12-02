@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 02.12. 09:04 — GPU-PROBE 40516a21 auf radeon-890m: GRÜN in 2992 s (gate:pruefbuehne-licht GRÜN 75 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 171 s auf radeon-890m · gate:studio-begehen GRÜN 202 s auf radeon-890m · gate:tag-achse:echt GRÜN 240 s auf radeon-890m · gate:webgl-probe GRÜN 79 s auf radeon-890m) → probe-post/gelaende-kern-1/40516a21.md
+
 ## 2.12. 08:22 — Automat: Kopf 12 (40516a21) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46831008953. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 13 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
