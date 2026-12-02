@@ -522,9 +522,10 @@
         },
         {
             "id": "hoehle-muendung",
-            "titel": "Die Mündung der Höhle (planet.geologie.unterwelt): der Ausgangs-Gang der Netz-Zelle bei (−238, −202) tritt am Hang aus — die Rampe knickt unter 6 m Fels in die Waagrechte (hoehlen-core `netzAusgang`), ihre Sohle (39,9 m) tritt bei z −218 zu Tage; bis zum Portal bei z −197 ist ihr Dach eingebrochen: eine Kluft von 6 m Breite, die Wände 1,2 → 11,4 m. Der Spieler steht 14 m vor der Lippe auf dem Hang, der Blick waagrecht die Kluft entlang ins Portal. Das Bild zeigt, was der Spieler sieht, wenn er die Höhle findet: eine offene Kluft mit Wänden, die in den Berg führt — kein Loch im Hang. Bis gelaende-kern-1 Kopf 10 stand er an z −216 mit Nick +8° vor einem Trichter (GPU-Probe ef103198: Blickziel verdeckt von Gelände in 19,14 m).",
-            "spieler": [-238.4, -232],
+            "titel": "Die Mündung der Höhle (planet.geologie.unterwelt): der Ausgangs-Gang der Netz-Zelle bei (−238, −202) tritt am Hang aus — die Rampe knickt unter 6 m Fels in die Waagrechte (hoehlen-core `netzAusgang`), ihre Sohle (39,9 m) tritt bei z −218 zu Tage; bis zum Portal bei z −197 ist ihr Dach eingebrochen: eine Kluft von 6 m Breite, die Wände 1,2 → 11,4 m. Der Spieler steht 1 m vor der Lippe auf dem Hang (Boden 39,6 m), der Blick 3° gesenkt die Kluft entlang ins Portal (22 m). Das Bild zeigt, was der Spieler sieht, wenn er die Höhle findet: eine offene Kluft mit Wänden, die in den Berg führt — kein Loch im Hang. 14 m vor der Lippe (z −232, Auge 39,06 m) sah er nur einen Schlitz: die Sohle liegt 0,8 m über dem Auge, der Hang verdeckt das Blickziel in 10,31 m (GPU-Probe 4de362b6); bis Kopf 10 stand er an z −216 mit Nick +8° vor einem Trichter (ef103198).",
+            "spieler": [-238.4, -219],
             "blick": [-238.4, -197],
+            "nickGrad": -3,
             "imBild": { "bodenSatz": 0.2 },
             "dorfZug": false,
             "ortTakt": [],
