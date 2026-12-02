@@ -192,7 +192,11 @@ function raumUrteil(R, check) {
 // DIE TÄTER (der Selbsttest): der Kern vor dem Schnitt — die Wand des Flurs steht, das Gerät fehlt, das Programm fällt aufs Wohnen
 const RAUM_TAETER = {
     "Flurwand zu": [["r.offen=k===0&&!!RAUM_OFFEN[r.func];", "r.offen=false;"]],
-    "ohne Gerät": [["      else if(GER[room.func]) GER[room.func]();\n", ""]],
+    // seit haus-stoff-1 Kopf 2 stellt der Kern das Gerät der Funktion an zwei Zeilen: die Zelle (GER) und das Hauptstück in der Diele
+    "ohne Gerät": [
+        ["      else if(GER[room.func]) GER[room.func]();\n", ""],
+        ["if(WERKHAUS&&RP.funktion&&ROLLEN_HAUPT[RP.funktion]&&rooms.some(r=>r.floor===0&&r.offen)){", "if(0){"],
+    ],
     "Wohnprogramm für alle": [["const RP=P.programm?raumProgramm(P.programm,P.grundriss):null;", "const RP=null;"]],
     "Nahstufe spart das Gerät": [['moebel: tuer ? "tuer" : false', "moebel: false"]],
 };

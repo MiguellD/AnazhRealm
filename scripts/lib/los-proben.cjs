@@ -312,16 +312,19 @@ const WURF_TAETER = [
     ["const g=plan.houses[i], wurf=losWurf(i);", "const g=plan.houses[i], wurf=rnd;"],
     ["    const wurf=losWurf(i);", "    const wurf=rnd;"],
 ];
+// der Fall des engen Loses: seit den vier Rollen des Grund-Satzes (haus-stoff-1 Kopf 2: Schule, Schenke, Gärtnerei, Mühle) legt sich 7/30
+// ohne enges Los neu, die Mutante fand dort 0 — an 10/30 4 (das Gesetz dort 0)
+const WURF_ENG_FAELLE = [{ seed: 10, nH: 30 }];
 const WURF_ENG_TAETER = [["if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;", "if(stadt&&cu.eng<=2*exH) return null;"]];
 const WURF_SNAP_TAETER = [["const zug=(Math.abs(lx)-soll)/2*Math.min(1,(1.8-fuge)/0.3), s2=Math.sign(lx);", "const zug=(Math.abs(lx)-soll)/2, s2=Math.sign(lx);"]];
 // je Fall und Los: die anderen Häuser, die anders stehen, beim Namen (Same#n)
-function wurfAnders(K) {
+function wurfAnders(K, faelle = WURF_FAELLE) {
     const out = [];
     const haeuser = (ex) => {
         const n = {};
         return new Map(ex.slots.map((s) => [s.seed + "#" + (n[s.seed] = (n[s.seed] || 0) + 1), s]));
     };
-    for (const dp of WURF_FAELLE) {
+    for (const dp of faelle) {
         globalThis.__losStoer = null;
         const H0 = haeuser(K.exportSettlement(dp)),
             lose = K.DORF(dp).houses;
@@ -352,8 +355,8 @@ function wurfProben(check, { kernText, taeter = false }) {
     if (taeter) {
         // die Breite eines anderen Loses ohne Fuge (vor w28-bau-rezept-tuer): bei gleicher Breite urteilt sein Zentimeter
         const mE = kernMutante(kernText, [LOS_HAKEN, ...WURF_ENG_TAETER]);
-        const vE = mE.text ? wurfAnders(kernAusText(mE.text, "wurf-eng")) : null;
-        check(`Selbst-Test Würfel je Los: die Breite eines anderen Loses ohne Fuge (eng) fällt beim Los (${n})`, !!vE && vE.length > 0, mE.fehlt || `${vE.length} — ${vE.slice(0, 2).join(" · ")}`);
+        const vE = mE.text ? wurfAnders(kernAusText(mE.text, "wurf-eng"), WURF_ENG_FAELLE) : null;
+        check(`Selbst-Test Würfel je Los: die Breite eines anderen Loses ohne Fuge (eng) fällt beim Los (${WURF_ENG_FAELLE.map((dp) => dp.seed + "/" + dp.nH).join(", ")})`, !!vE && vE.length > 0, mE.fehlt || `${vE.length} — ${vE.slice(0, 2).join(" · ")}`);
         // der Snap der Reihe mit der harten Kante bei 1,8 m (vor w28-bau-rezept-tuer): 5 cm Front rücken den Nachbarn um 0,86 m
         const mS = kernMutante(kernText, [LOS_HAKEN, ...WURF_SNAP_TAETER]);
         const vS = mS.text ? wurfAnders(kernAusText(mS.text, "wurf-snap")) : null;
@@ -381,8 +384,9 @@ const BRANDWAND_TAETER = {
     // (seit bau-rezept-tuer am Burg-Paar 12/60: die Brandwand urteilt über die ganze seitliche Überdeckung, an 2/120 reicht die Norm allein)
     "ohne Reichweite": { R: [["<Math.max(norm,A.reich[s])", "<norm"]], faelle: [{ seed: 12, nH: 60 }] },
     // nur vor dem Los-Gesetz: die Brandwand urteilt nicht, wo die Lose stehen (seit der Wache des Grund-Satzes, ort-ausstattung:
-    // 10/400 legt sich mit zwei Wachen neu, die Mutante fand dort 0 Paare — an 11/400 4, die tiefste Öffnung 0,151 m)
-    "nur vor dem Los-Gesetz": { R: [["            // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2)", "            if (0) // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2)"]], faelle: [{ seed: 11, nH: 400 }] },
+    // 10/400 legt sich mit zwei Wachen neu, die Mutante fand dort 0 Paare — an 11/400 4, die tiefste Öffnung 0,151 m; seit den vier Rollen
+    // des Grund-Satzes, haus-stoff-1 Kopf 2, legen sich auch 1–14/400 neu: je 0 Paare — an 20/400 2, die tiefste Öffnung 0,057 m)
+    "nur vor dem Los-Gesetz": { R: [["            // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2)", "            if (0) // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2)"]], faelle: [{ seed: 20, nH: 400 }] },
 };
 function oeffnungImNachbarn(K, KH, faelle) {
     const ax = (o) => [[Math.cos(o.phi), -Math.sin(o.phi)], [Math.sin(o.phi), Math.cos(o.phi)]];
