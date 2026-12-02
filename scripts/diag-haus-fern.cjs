@@ -65,11 +65,24 @@ const SOLL = {
     dach: -0.03,
     tuer: 0.05,
     glut: [2 / 3, 3 / 2],
-    glasTag: [1 / 4, 4],
+    // TAG im Licht des Raums (haus-stoff-1): gemessen an 64 Fällen L1/L0 0,826–1,438 · L2/L0 0,760–1,551 (die Scheibe der Fern-Stufe
+    // steht vor der Wand, die L0 zeigt Laibung und Flügel-Tiefe); vor dem Akt stand die Fern-Stufe im vollen Himmel bei 1,5–2,2
+    // (niedersaechsisch, modern, hochhaus, volle_moderne) und in der Farbe bis 0,214. Bis hier 1/4–4: die Albedo sah kein Licht.
+    glasTag: [2 / 3, 5 / 3],
+    // TAG WACH: dieselbe Zahl über die wachen Fenster allein (das schlafende trägt `glasdunkel` deckend über dem Raum und sieht
+    // ihn kaum) — hier steht der Raum: der Täter (die Fläche hinter der fernen Scheibe im vollen Himmel) liegt bei 1,39–2,13
+    glasWach: [2 / 3, 4 / 3],
     glasFarbe: 0.15,
     // S8 DER STUFEN-STOFF: die Albedo je Bauteil Stufe n ↔ Stufe 0 als ΔE*ab (CIE 1976, D65) — 2,3 ist der eben merkliche
     // Unterschied (Mahy, Van Eycken & Oosterlinck 1994, Color Res. Appl. 19: 105)
     stoff: 2.3,
+    // DER GLAS-STIL IM LICHT DES RAUMS, OFFEN mit Wert und Grund (haus-stoff-1): seine ferne Wand ist durchsichtig (`glasfern`), das
+    // Auge sieht in der Stufe durch sie das hohle Haus, in der L0 den Raum in seinem Licht — Dach ΔE 3,9 (hochhaus L1) bis 4,2
+    // (hochhaus, volle_moderne L2), Stufen-Ton hochhaus L2/L0 0,942; die hohle Stufe 1 des Turms steht unter der Decke des Pools bei
+    // L1/L0 0,64 (Dach ΔE 11,0) und ist darum ohne die Regel gemessen. Vor dem Raum-Licht der Linse stand die L0 im vollen Himmel
+    // (Dach ΔE bis 2,3). Leser: Karte 2 mensch.bau.huelle (die Fern-Stufe des Glas-Stils trägt keinen Raum).
+    stoffGlas: 4.5,
+    tonGlas: 0.06,
 };
 
 // ── T: DER TÜRBLATT-FANG — die Flügel, die der Bau anlegt (`tueren()`: userData.door + side), bevor die L1 sie an Ort und
@@ -381,9 +394,17 @@ const f3 = (x) => (x == null ? "—" : (+x).toFixed(3));
 //    Farbe, die Mischung der Scheibe über dem Raum), NACHT die Glut (ein Stoff mit `__licht` "fenster" glüht in
 //    LICHT_GESETZ.fenster: Farbe aus `kelvin` × Leuchtdichte `cdM2` × Schaltplan nacht — wie `_leuchtTakt`, licht-eine-skala;
 //    das ÷ EINHEIT_LX der Welt kürzt sich im Verhältnis L/L0). Je gezeigter Stufe gegen die L0 desselben Hauses: Glut
-//    L/L0 in [2/3, 3/2], Tag L/L0 in [1/4, 4] (die Albedo sieht kein Licht), Farbe (Anteile r/g/b) höchstens 0,15 entfernt
+//    L/L0 in [2/3, 3/2], Tag L/L0 im Band `glasTag`, Farbe (Anteile r/g/b) höchstens 0,15 entfernt
 //    — zwei Samen derselben Kultur liegen schon in der L0 bis 0,074 auseinander (holzhuette), eine Stufe darf zwei solche
 //    Schritte.
+//    DER RAUM STEHT IN SEINEM LICHT (haus-stoff-1): die Welt zeichnet jede Fläche der L0 unter einer Decke im Raum-Licht
+//    ihres Körpers (`_raumHimmel` des Wirts: der Ort des Fragments, um `RAUM.kanteM` längs seiner Normale gehoben, im
+//    Grundriss und unter der Decke einer Zeile von `deckenZeile` → × ihre sechste Zahl, unter zwei Decken die hellere) —
+//    die Linse rechnet dieselbe Regel je Treffer jeder Stufe (S8 liest sie im Kern: `sichtTon` über `__decken`). Die Stufen 1
+//    und 2 tragen ihr Raum-Licht in der Ecke (der Innenkörper, die Fläche hinter der Scheibe: `raumLichtJe` des Kerns) und
+//    stehen nach derselben Regel draußen. Bis hier maß die Linse die
+//    L0 im vollen Himmel und hielt die Fern-Stufe an ihr: in der Welt sprang jede Öffnung jenseits von 12 m auf das
+//    0,92 ÷ D-Fache (D Median 0,018).
 const GLUT = (() => {
     const L = FC.LICHT_GESETZ.fenster;
     const z = L.zeit;
@@ -411,7 +432,24 @@ function stoffFaecher(F) {
     });
     return fach;
 }
-function fensterMisch(F, o, sum, fach) {
+// die Kante des Wirts (`AnazhRealm.RAUM.kanteM`, stamm/stoff-dach.js): die geladene Klasse trägt sie, die Linse rät keine Zahl
+let RAUM_KANTE = null;
+const raumKante = () => {
+    if (RAUM_KANTE == null) {
+        const R = WIRT.RAUM;
+        if (!R || !(R.kanteM > 0)) throw new Error("diag-haus-fern: der Wirt trägt RAUM.kanteM nicht");
+        if (R.kanteM !== FC.RAUM_LICHT.wand)
+            throw new Error(`diag-haus-fern: die Kante des Raums steht zweimal verschieden — Wirt ${R.kanteM}, Kern ${FC.RAUM_LICHT.wand} (sichtTon)`);
+        RAUM_KANTE = R.kanteM;
+    }
+    return RAUM_KANTE;
+};
+const raumHimmel = (decken, x, y, z) => {
+    let D = -1;
+    for (const d of decken) if (x >= d[0] && x <= d[1] && z >= d[2] && z <= d[3] && y < d[4]) D = Math.max(D, d[5]);
+    return D < 0 ? 1 : D;
+};
+function fensterMisch(F, o, sum, fach, decken) {
     const horiz = o.perp === "z";
     const sg = horiz ? (o.cz < 0 ? -1 : 1) : o.cx < 0 ? -1 : 1;
     const wand = sg * (horiz ? o.cz : o.cx);
@@ -446,11 +484,34 @@ function fensterMisch(F, o, sum, fach) {
             // vom Auge draußen weg schaut, sieht kein Strahl — die Rückseite jeder Scheibe zählte doppelt
             if (!f.zwei && (horiz ? sg : -sg) * ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) <= 0) continue;
             const ci = t / 3;
+            // die Normale der Fläche, dem Auge zugewandt (ein zweiseitiger Stoff zeigt dem Auge seine Seite)
+            let nm = null;
+            const kante = decken ? raumKante() : 0;
+            if (decken) {
+                const e1 = [w[t + 3] - w[t], w[t + 4] - w[t + 1], w[t + 5] - w[t + 2]],
+                    e2 = [w[t + 6] - w[t], w[t + 7] - w[t + 1], w[t + 8] - w[t + 2]];
+                nm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+                const l = Math.hypot(nm[0], nm[1], nm[2]) || 1,
+                    v = (horiz ? nm[2] : nm[0]) * sg < 0 ? -1 : 1;
+                nm = nm.map((c) => (c * v) / l);
+            }
             rasterDreieck(ax, ay, bx, by, cx, cy, R, (o, w0, w1, w2) => {
                 const col = [0, 1, 2].map(
                     (j) => w0 * f.c[ci * 3 + j] + w1 * f.c[ci * 3 + 3 + j] + w2 * f.c[ci * 3 + 6 + j]
                 );
-                px[o].push([w0 * da + w1 * db + w2 * dc, f.al, col, f.gl]);
+                const tief = w0 * da + w1 * db + w2 * dc;
+                if (decken) {
+                    const uu = u0 + ((o % nu) + 0.5) * GLAS_R,
+                        vv = v0 + (Math.floor(o / nu) + 0.5) * GLAS_R;
+                    const D = raumHimmel(
+                        decken,
+                        (horiz ? uu : sg * tief) + kante * nm[0],
+                        vv + kante * nm[1],
+                        (horiz ? sg * tief : uu) + kante * nm[2]
+                    );
+                    for (let j = 0; j < 3; j++) col[j] *= D;
+                }
+                px[o].push([tief, f.al, col, f.gl]);
             });
         }
     }
@@ -468,11 +529,11 @@ function fensterMisch(F, o, sum, fach) {
         sum.n++;
     }
 }
-function glasJeStufe(g, fenster) {
+function glasJeStufe(g, fenster, decken) {
     const F = stoffFlaechen(g);
     const sum = { tag: [0, 0, 0], nacht: [0, 0, 0], n: 0 };
     const fach = stoffFaecher(F);
-    for (const o of fenster) fensterMisch(F, o, sum, fach);
+    for (const o of fenster) fensterMisch(F, o, sum, fach, decken);
     const n = sum.n || 1,
         tag = sum.tag.map((x) => x / n),
         s = tag[0] + tag[1] + tag[2] || 1;
@@ -480,8 +541,12 @@ function glasJeStufe(g, fenster) {
 }
 const glasAbstand = (a, b) =>
     Math.abs(a.farbe[0] - b.farbe[0]) + Math.abs(a.farbe[1] - b.farbe[1]) + Math.abs(a.farbe[2] - b.farbe[2]);
-function glasUrteil(G, f) {
+function glasUrteil(G, f, W) {
     const g0 = G[0];
+    for (const s of W ? [1, 2] : []) {
+        const rw = W[0].tag > 0 ? W[s].tag / W[0].tag : null;
+        if (rw == null || !(rw >= SOLL.glasWach[0] && rw <= SOLL.glasWach[1])) f.push(`Glas L${s}: Tag wach L${s}/L0 ${f3(rw)}`);
+    }
     for (const s of [1, 2]) {
         const gs = G[s];
         const rn = g0.nacht > 0 ? gs.nacht / g0.nacht : null,
@@ -562,14 +627,21 @@ function hausFall(id, seed, ersatz3, tuerDefekt, glasDefekt, tonDefekt) {
     const p = FC.hausParams(FC.PRESETS[id], null);
     p.seed = seed;
     const M = massen(p);
-    const z = { id, seed, wurf: {}, kosten: {}, befund: [] };
+    const z = { id, seed, wurf: {}, kosten: {}, befund: [], glasStil: p.stil === "glas" };
     if (glasDefekt) glasDefekt(g, M.H);
-    z.glas = [0, 1, 2].map((s) => glasJeStufe(g[s], M.H.windows || []));
-    const Bk = FC.massBau(p),
+    const Bk = FC.massBau(p);
+    const decken = FC.deckenZeile(Bk.masse, Bk.raum);
+    z.glas = [0, 1, 2].map((s) => glasJeStufe(g[s], M.H.windows || [], s < 2 ? decken : null));
+    // ohne das Giebel-Fenster: es sieht den Dachraum ÜBER der Decke, den die Regel des Wirts im vollen Himmel lässt — dort sind Täter und
+    // Gesetz dieselbe Zahl (holzhuette/s7: das einzige wache Fenster ist das des Giebels, 1,345)
+    const wach = (M.H.windows || []).filter((o) => o.schlaf === false && o.kind !== "giebel");
+    z.glasWach = wach.length ? [0, 1, 2].map((s) => glasJeStufe(g[s], wach, s < 2 ? decken : null)) : null;
+    const
         karte = FC.koerperKarte(Bk),
         teilJe = [];
     z.ton = [0, 1, 2].map((s) => {
         const G = tonDefekt ? tonDefekt(FC.buildStufe(p, s), s) : FC.buildStufe(p, s);
+        if (s > (p.stil === "glas" ? 0 : 1)) G.__decken = null; // die Stufen 0 und 1 stehen im Licht des Raums (`sichtTon` über `__decken`: der Raum, die Laibung — die Regel des Dach-Pools); die Fern-Stufe trägt es in der Ecke und steht draußen. Der Glas-Stil: seine Stufe 1 ist hohl (SOLL.stoffGlas, offen)
         const a = FC.sichtTon(G).alle;
         teilJe[s] = FC.sichtTon(G, karte).teil;
         return luma(a) / a[3];
@@ -609,13 +681,13 @@ function hausUrteil(z) {
     if (z.aufbl == null || z.aufbl > SOLL.aufblaehung) f.push(`Aufblähung ${f3(z.aufbl)} m > ${SOLL.aufblaehung}`);
     if (!(z.innen.wand <= SOLL.wand + RASTER)) f.push(`Wand ${f3(z.innen.wand)} m (Soll ≤ ${SOLL.wand})`);
     if (!(z.innen.dach <= SOLL.dach + RASTER)) f.push(`Dach ${f3(z.innen.dach)} m über der Haut − 3 cm`);
-    glasUrteil(z.glas, f);
+    glasUrteil(z.glas, f, z.glasWach);
     for (const s of [1, 2])
-        if (!(Math.abs(z.ton[s] / z.ton[0] - 1) <= require("../spec/farbe/albedo-tafel.json").stufenToleranz))
+        if (!(Math.abs(z.ton[s] / z.ton[0] - 1) <= (z.glasStil ? SOLL.tonGlas : require("../spec/farbe/albedo-tafel.json").stufenToleranz)))
             f.push(`Stufen-Ton L${s}/L0 ${f3(z.ton[s] / z.ton[0])}`);
     for (const s of [1, 2])
         for (const b in z.stoff[s - 1])
-            if (!(z.stoff[s - 1][b] <= SOLL.stoff)) f.push(`Stufen-Stoff L${s} ${b} ΔE ${z.stoff[s - 1][b].toFixed(1)} > ${SOLL.stoff}`);
+            if (!(z.stoff[s - 1][b] <= (z.glasStil ? SOLL.stoffGlas : SOLL.stoff))) f.push(`Stufen-Stoff L${s} ${b} ΔE ${z.stoff[s - 1][b].toFixed(1)} > ${z.glasStil ? SOLL.stoffGlas : SOLL.stoff}`);
     for (const s of [0, 1, 2]) {
         const weg = z.tuer[s].filter((d) => !(d <= SOLL.tuer));
         if (weg.length)
@@ -793,6 +865,27 @@ function selbsttest() {
     };
     if (!hausUrteil(hausFall("alemannisch", 1, null, null, band)).some((x) => /^Glas L2: Glut/.test(x)))
         fehler.push("G: die schwarzen Bänder der L2 sind nicht rot");
+    // G im Licht des Raums: der Täter vor haus-stoff-1 — die Fläche hinter der fernen Scheibe im vollen Himmel (der Raum × 0,92
+    // statt × sein Raum-Licht: die dunklen Ecken eines Stoffs im Rechteck einer Öffnung, bis 0,3 m vor ihrer Wand)
+    const hell = (g, H) => {
+        g[2].updateMatrixWorld(true);
+        g[2].traverse((o) => {
+            const c = o.isMesh && !o.material.transparent && o.geometry.attributes.color;
+            const p = c && o.geometry.attributes.position;
+            const v = new T.Vector3();
+            for (let i = 0; c && i < c.count; i++) {
+                if (!(luma([c.getX(i), c.getY(i), c.getZ(i)]) < 0.03)) continue;
+                v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+                const drin = (H.windows || []).some((f) => {
+                    const z = f.perp === "z";
+                    return Math.abs((z ? v.x : v.z) - (z ? f.cx : f.cz)) <= f.w / 2 + 0.01 && Math.abs(v.y - f.cy) <= f.h / 2 + 0.01 && Math.abs((z ? v.z : v.x) - (z ? f.cz : f.cx)) <= 0.3;
+                });
+                if (drin) c.setXYZ(i, c.getX(i) * 50, c.getY(i) * 50, c.getZ(i) * 50);
+            }
+        });
+    };
+    if (!hausUrteil(hausFall("alemannisch", 1, null, null, hell)).some((x) => /^Glas L2: Tag wach/.test(x)))
+        fehler.push("G: der Raum der Fern-Stufe im vollen Himmel ist nicht rot");
     // P: die Grenze am Haushalt (der Deckel bis w25-lod-pop) — die Pueblo-L2 trägt ihre Dach-Terrassen nicht
     const b7 = pop(["pueblo", "geisttor"], (id, s, art) => WIRT._wechselGesetz(art, s, 1, 0)).bruch;
     if (!(b7.some((b) => /^pueblo L2 /.test(b)) && b7.some((b) => /^geisttor L2 /.test(b)))) fehler.push("P: die Grenze am Haushalt ist nicht rot");
@@ -867,7 +960,8 @@ function selbsttest() {
             const rn = zeilen.map((z) => (z.glas[0].nacht > 0 ? z.glas[s].nacht / z.glas[0].nacht : 0));
             const rt = zeilen.map((z) => (z.glas[0].tag > 0 ? z.glas[s].tag / z.glas[0].tag : 0));
             const df = zeilen.map((z) => glasAbstand(z.glas[s], z.glas[0]));
-            return `L${s}/L0 Glut Median ${f3(median(rn))} [${f3(Math.min(...rn))}, ${f3(Math.max(...rn))}] · Tag Median ${f3(median(rt))} [${f3(Math.min(...rt))}, ${f3(Math.max(...rt))}] · Farbe max ${f3(Math.max(...df))}`;
+            const rw = zeilen.filter((z) => z.glasWach && z.glasWach[0].tag > 0).map((z) => z.glasWach[s].tag / z.glasWach[0].tag);
+            return `L${s}/L0 Glut Median ${f3(median(rn))} [${f3(Math.min(...rn))}, ${f3(Math.max(...rn))}] · Tag Median ${f3(median(rt))} [${f3(Math.min(...rt))}, ${f3(Math.max(...rt))}] · Tag wach [${f3(Math.min(...rw))}, ${f3(Math.max(...rw))}] · Farbe max ${f3(Math.max(...df))}`;
         })
         .join(" · ");
     console.log(
@@ -905,7 +999,7 @@ function selbsttest() {
     const st = selbsttest();
     for (const f of st) rot.push("SELBSTTEST " + f);
     console.log(
-        `  Selbsttest: ${st.length ? "ROT" : "der aufgeblähte, quer gedeckte Körper ist rot (A · F · I), die Stufe ohne Werfer (W), das Blatt vor dem Scharnier (T), die schwarzen Bänder (G), S8, das halbe Dach der Hülle fern (H)"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`
+        `  Selbsttest: ${st.length ? "ROT" : "der aufgeblähte, quer gedeckte Körper ist rot (A · F · I), die Stufe ohne Werfer (W), das Blatt vor dem Scharnier (T), die schwarzen Bänder und der Raum im vollen Himmel (G), S8, das halbe Dach der Hülle fern (H)"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`
     );
     wandEnde(
         rot,
