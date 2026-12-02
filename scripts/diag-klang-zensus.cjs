@@ -29,7 +29,7 @@
 //  (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib): der Anteil des Sturms im Feld am Ort, exakt im Kern, fern wortfrei.
 //  (Mk) DER MARKT AUS SEINER MENGE (markt-klang): nach dem Zensus auf derselben Seite am Ort stadt-voll (an `marktSeite`; allein:
 //      `--markt [--sek n]`, 600 = die 10 Minuten der Karte): Stimmen zugleich, L_Aeq gegen die Wochenmärkte, Spitze, Duck am
-//      Bus, wer duckt, Lombard; Täter S24–S27.
+//      Bus (an der Audio-Uhr gelesen), wer duckt, Lombard; Täter S24–S27, S33.
 //  (Sp) DIE LAUTUNG DER REDE (sprache#5): je Familie %V der Rede (≤ 0,70; das Band 0,40–0,54 nach Ramus et al. 1999 je Zeile)
 //      und der Gipfel je Frikativ gegen Jongman et al. 2000, ±15 %; Täter S29.
 //  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28, S29 und S32 unten), Stubs restauriert.
@@ -2069,7 +2069,8 @@ async function gesehen(page, erg) {
 // und am Gain des Busses — der Gain ist das Urteil, die Linie die Zeugin. SOLL: ≥ 7 Stimmen zugleich im Median · L_Aeq im Band
 // der Wochenmärkte (MENGE.markt) · Spitze ≤ 0 dBFS · Duck 8–12 dB am Bus · kein Laut der Menge duckt · die Menge spricht (Sprecher
 // in Rede, ihr Lärm über dem Knick hebt die Stimme: Lombard). Selbst-Test: S24 der Duck 13,27 dB (die Zahl der Station) · S25 die
-// Menge stumm · S26 die Menge duckt die Musik · S27 Lombard aus — je beim Namen.
+// Menge stumm · S26 die Menge duckt die Musik · S27 Lombard aus · S33 die Audio-Uhr steht (der Bus an der Uhr des Gesetzes
+// gelesen, nie nach Wanduhr) — je beim Namen.
 const MARKT = argv.includes("--markt");
 const MARKT_SEK = Number(argOpt("--sek")) || 30;
 const FRIST = Math.max(600000, (MARKT_SEK + 400) * 1000); // die Protokoll-Frist trägt den längsten Lauf einer Seite
@@ -2293,13 +2294,23 @@ async function marktSeite(o) {
         for (let i = 0; i < 60 && Lf.duckBis > ctx.currentTime; i++) await sleep(50);
         const frei = !(Lf.duckBis > ctx.currentTime);
         const [l0, g0] = [await linie(), Lf.duck.gain.value];
+        if (o.mut === "uhr") await ctx.suspend(); // S33: die Audio-Uhr steht
         r._musikDuck("gespraech", 30);
-        await sleep(300);
+        // DIE PROBE LIEST AN DER UHR DES GESETZES (wuerfel-1 Kopf 3): der Duck plant auf der Audio-Uhr (`ctx.currentTime` +
+        // `angriffSek`, stamm/klang.js `_musikDuck`); bis hier las die Probe nach 300 ms WANDUHR — unter Last trug die Audio-Uhr darin
+        // kein Quantum, der Bus stand bei 1 (k5, eine Last-Bahn: `Mk Duck 0 dB am Bus`, 1 von 3). Sie liest jetzt, sobald die Audio-Uhr
+        // den Angriff und 0,25 s Halt getragen hat; trägt sie in 5 s Wanduhr nicht so weit, steht die Uhr — das ist ein eigener Befund.
+        const [a0, w0] = [ctx.currentTime, performance.now()];
+        const soll = DG.angriffSek + 0.25;
+        while (ctx.currentTime - a0 < soll && performance.now() - w0 < 5000) await sleep(20);
+        const audioS = +(ctx.currentTime - a0).toFixed(3);
+        if (o.mut === "uhr") await ctx.resume();
         const [l1, g1] = [await linie(), Lf.duck.gain.value];
         ton.stop();
         tonG.disconnect();
         Lf.duck.disconnect(an2);
-        return { linieDb: +(l0 - l1).toFixed(2), busDb: +(20 * Math.log10(g0 / g1)).toFixed(2), g0: +g0.toFixed(4), frei };
+        const busDb = +(20 * Math.log10(g0 / g1)).toFixed(2);
+        return { linieDb: +(l0 - l1).toFixed(2), busDb, g0: +g0.toFixed(4), frei, audioS, uhrSteht: audioS < soll };
     };
     const duckProben = [];
     try {
@@ -2399,9 +2410,11 @@ function marktUrteil(m) {
     if (!(m.lAeqDbA >= lo && m.lAeqDbA <= hi)) rot.push(`Mk L_Aeq ${m.lAeqDbA} dB(A) außerhalb der Wochenmärkte ${lo}–${hi} (MENGE.markt)`);
     if (!(m.spitzeDbfs <= 0)) rot.push(`Mk Spitze ${m.spitzeDbfs} dBFS hinter der Wand`);
     for (const [art, db] of m.duckGesetz) if (db < -12) rot.push(`Mk Duck-Gesetz: MUSIK.duck.${art} senkt ${-db} dB, tiefer als 12`);
-    const bus = m.duckProben.map((d) => d.busDb);
+    for (const d of m.duckProben.filter((x) => x.uhrSteht))
+        rot.push(`Mk Duck: die Audio-Uhr stand — ${d.audioS} s Audio in 5 s Wanduhr nach \`_musikDuck("gespraech")\`, der Bus ist nicht lesbar`);
+    const bus = m.duckProben.filter((x) => !x.uhrSteht).map((d) => d.busDb);
     for (const d of bus) if (!(d >= 8 && d <= 12)) rot.push(`Mk Duck ${d} dB am Bus bei Stimme (MUSIK.duck.gespraech), Soll 8–12`);
-    if (!bus.length) rot.push("Mk Duck: keine Probe des Busses");
+    if (!m.duckProben.length) rot.push("Mk Duck: keine Probe des Busses");
     const menge = m.ducks.menge || 0;
     if (menge > 0) rot.push(`Mk die Menge duckt die Musik: ${menge}× \`_musikDuck("ruf")\` aus Lauten der Menge in ${m.sek} s (Bus ${Math.round(m.duckAnteil * 100)} % gesenkt)`);
     if (m.laermDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
@@ -2438,6 +2451,7 @@ async function markt(page, erg) {
             ["satzlos", /^Mk Rede ohne Satz/, "S29: die Rede spricht Vokale ohne Satz"],
             ["fremd", /^Mk Satz ≠ Wirt/, "S30: die Rede spricht einen fremden Satz"],
             ["handlungslos", /^Mk Satz ↔ Handlung/, "S31: der Satz vergisst seinen Akt"],
+            ["uhr", /^Mk Duck: die Audio-Uhr stand/, "S33: die Audio-Uhr steht während der Duck-Probe"],
         ]) {
             const u = marktUrteil(await lauf(mut, 8, 1));
             const t = u.find((z) => re.test(z));
@@ -2445,7 +2459,7 @@ async function markt(page, erg) {
             else console.log(`   ${was} → ${t}`);
         }
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S24–S27, S29–S31 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S24–S27, S29–S31 und S33 nennen jeden Täter beim Namen");
     }
     console.log("");
     if (rot.length) {

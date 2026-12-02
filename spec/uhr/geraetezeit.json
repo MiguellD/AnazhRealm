@@ -47,7 +47,7 @@
   "netz-p2p": "speicher _newArchId · netz _p2pCheckBundlePullTimeout _p2pChunkXferId _p2pHandleLlmRequest:2 _p2pHandleWorldBundlePull:2 _p2pHandleWorldPull:2 _p2pMsgPos _p2pMsgStats _p2pMsgWorldPresence _p2pPeerRateAdmit _p2pUpdatePeer p2pGenerateId requestWorldBundleFromPeer",
   "netz-portal": "netz _buildPortalOverlay _p2pHandlePortalInvite _portalChannelAdmit _portalNetReceive _portalPoseDeliver:2 _portalReceiveCapability _portalReceiveEvent _portalReceiveLocalPose _portalReceiveState _portalSweepPosePeers · speicher dwellInPortal grantCapability",
   "siedlung-bauten": "laden _geistVorbau · frist _tickArchitectureLOD",
-  "siedlung-bewohner": "frist _bewohnerWerkTakt:2 · messung _updateDorfRauch",
+  "siedlung-bewohner": "frist _bewohnerWerkTakt:4 · messung _updateDorfRauch",
   "siedlung-instanz": "messung _rebuildArchitectureMesh:2",
   "siedlung-ort": "frist _dorfRateMessen _dorfZugSchritt:3",
   "siedlung-satz": "frist _bauSatzRaten _satzAltern · ruhe _satzWerkRuhe _satzWerkbank",
