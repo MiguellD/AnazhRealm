@@ -1,5 +1,5 @@
 {
- "kopf": "943960c2",
+ "kopf": "e9e079d1",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -3503,7 +3503,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +316)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +317)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3539,7 +3539,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +316)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +317)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3549,7 +3549,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +316)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +317)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -9938,7 +9938,7 @@
   },
   "karte2.erleben.spieler.gemeinsam": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/netz-p2p.js) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/dirigent-kern.js +1) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.gemeinsam#1",
@@ -9946,7 +9946,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/netz-p2p.js) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/dirigent-kern.js +1) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -29299,7 +29299,7 @@
   },
   "karte2.planet.kosmos.himmelsmechanik": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +18) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl · karte2.planet.kosmos.himmelsmechanik#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +15) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +19) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl · karte2.planet.kosmos.himmelsmechanik#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +16) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.himmelsmechanik#1",
@@ -29307,7 +29307,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +18) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +19) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -29318,7 +29318,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +15) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +16) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37589,9 +37589,9 @@
   ],
   "ohne": 3399
  },
- "kopfVoll": "943960c238820efbfb6f38cfb8ee91c77ae23409",
- "zeit": "2026-12-02T19:07:02.913Z",
- "vorher": "3d24ef56",
+ "kopfVoll": "e9e079d1b7e055a437d926a804fc2669b9ba4022",
+ "zeit": "2026-12-02T19:20:45.212Z",
+ "vorher": "943960c2",
  "bilanz": {
   "gewinn": [],
   "fall": [],
