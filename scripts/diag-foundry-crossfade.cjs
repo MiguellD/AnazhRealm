@@ -364,7 +364,10 @@ async function runPartB() {
         const streuOrte = Array.from({ length: 12 }, (_, i) => srz * SC.regionM + 64 + 2 * i);
         const streuGeburt = (z, ohneHalt) => {
             pm.position.set(px, py, z);
-            st.camera.position.set(px, py + 3, z - 24);
+            // 40 m: seit Kopf 23 deckt die Karte das ganze Band (f1 > 0) — ein Sprung von 24 m lässt die Karte ohne Partner
+            // noch im Band (voll), ohne Halt stünde kein Geist; erst der tiefere Sprung trägt sie unter das Band (D1 − FADE),
+            // wo sie ohne Halt ins Loch fällt — dort misst die Linse, und der Selbsttest feuert
+            st.camera.position.set(px, py + 3, z - 40);
             st.camera.updateMatrixWorld(true);
             r._lodAuge = function () {
                 const p = this.state.playerMesh.position;
@@ -1264,8 +1267,20 @@ async function runPartB() {
             r._tickWaldPlan(Infinity);
             await sleep(0); // der Wald-Faden rechnet die Schlange (K60-4)
         }
-        const fl0 = r._foundryFlattenFor(e, preset, 0),
+        let fl0 = r._foundryFlattenFor(e, preset, 0),
             fl1 = r._foundryFlattenFor(e, preset, 1);
+        // die Stufen des Orts wärmen (die Gestalt folgt dem Bestand des Orts — ein warmer Cache des Proben-Baums ist nicht
+        // ihrer; die Phase des Bestands verschob ihn in Kopf 23): die Schleife backt, bis L0 und L1 stehen (Bau-Ereignisse)
+        if (!(fl0 && fl0.leaves && fl1?.leaves))
+            await window.__gebautNach("kehraus L0+L1", {
+                fertig: () => {
+                    fl0 = r._foundryFlattenFor(e, preset, 0);
+                    fl1 = r._foundryFlattenFor(e, preset, 1);
+                    return !!(fl0 && fl0.leaves && fl1?.leaves);
+                },
+                takt: () => __takte(1, 120),
+                max: 1000,
+            });
         if (!(fl0 && fl0.leaves && fl1?.leaves))
             return {
                 err: "Stufen nicht warm",
@@ -1709,7 +1724,7 @@ async function main() {
                 ? `${o.geister} Geister · ${o.loecher} Löcher in ${o.proben} Streu-Zellen ohne verlangten Partner an ${o.orte} Orten (mit Partner ${o.mitPartnerGeister} Geister in ${o.mitPartner})${o.beispiel ? " — z. B. " + JSON.stringify(o.beispiel) : ""}`
                 : "fehlt";
         const SS = GB.sprungStreu;
-        check("GEISTER-BAUM sprung Streu: die Wahl vom alten Ort (die späte Scheibe, 24 m), die Maske vom Auge — jede Foundry-Streu-Zelle ohne verlangten Partner hält voll (der Täter: _scatterMaterializeCell ohne bandHalt)", !!SS && SS.proben >= 100 && SS.geister === 0 && SS.loecher === 0, gs(SS));
+        check("GEISTER-BAUM sprung Streu: die Wahl vom alten Ort (die späte Scheibe, 40 m), die Maske vom Auge — jede Foundry-Streu-Zelle ohne verlangten Partner hält voll (der Täter: _scatterMaterializeCell ohne bandHalt)", !!SS && SS.proben >= 100 && SS.geister === 0 && SS.loecher === 0, gs(SS));
         check("GEISTER-BAUM Selbsttest Streu: trägt kein Streu-Slot den Halt, zählt die Linse den Geist der Karte ohne Partner", !!GB.gegenStreu && GB.gegenStreu.geister + GB.gegenStreu.loecher > 0, gs(GB.gegenStreu));
         check("GEISTER-BAUM Selbsttest: ohne Halt zählt die Linse den Geist vor der ungebackenen Karte", GB.gegenHalt.geister + GB.gegenHalt.loecher > 0, g(GB.gegenHalt));
         check("GEISTER-BAUM Selbsttest: misst die Wahl vom Spieler, ohne Halt, zählt die Linse den Geist der Verfolger-Kamera", GB.gegenAuge.geister + GB.gegenAuge.loecher > 0, g(GB.gegenAuge));

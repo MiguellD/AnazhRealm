@@ -392,6 +392,18 @@ function nachricht(e) {
             self.postMessage(
                 Object.assign({ type: "planet-anker-result", requestId: msg.requestId }, planetAnker(msg))
             );
+        } else if (msg.type === "planet-luft") {
+            // DIE LUFT DES PLANETEN ÜBER DIE ÄONEN (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): nur der Plan des
+            // Samens (kein Anker, keine Scheibe) — der Sprung, die Bändereisen und O₂ in PAL zur Zeit der Frage
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            self.postMessage(
+                Object.assign(
+                    { type: "planet-luft-result", requestId: msg.requestId, samen: msg.samen, zeitMa: msg.zeitMa },
+                    P.sauerstoffGeschichte(plan),
+                    { o2Pal: P.sauerstoffPal(plan, msg.zeitMa) }
+                )
+            );
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -1557,6 +1569,9 @@ function planetOrtAuftrag(msg) {
         kuesteKm: p.kont,
         // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
         // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
+        // DIE LUFT DER ZEIT (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): O₂ in PAL zur Zeit der Frage, der Sprung
+        // des Plans (Ma) und die Lagen der Bändereisen davor
+        atmo: Object.assign({}, o.atmo),
         regen: { mm: o.regenMm, wald: o.wuchs.wald, windX: o.wetter.windX, windZ: o.wetter.windZ },
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
@@ -3873,7 +3888,10 @@ function bodenFarbe(x, y, z, out, fussM) {
     // Der Magie-Akzent in Flecken.
     let magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
     if (oktav) magieFleck += (fleckMittel(sandNoise) - magieFleck) * oktav(fussM, 1 / 0.09);
-    mix(P.magie, ss(0.55, 1.0, f.magieleitung) * magieFleck * 0.3);
+    // DER AKZENT DER MAGIE-REGION (landmarken-9 Kopf 24, die lila Flecken am Waldrand): er liest das obere Zehntel des Felds —
+    // magieleitung p90 0,80 · p99 0,94 (4 000 Orte, ±4 km); bis hier ab 0,55 (44,5 % der Welt trugen Violett, der Waldrand bei 0,78
+    // bis 12 %): ein Akzent auf jedem zweiten Boden ist eine Grundfarbe (BODEN-PALETTE \`magie\`: nie Grundfarbe). Spiegel bit-gleich.
+    mix(P.magie, ss(0.8, 0.95, f.magieleitung) * magieFleck * 0.3);
     // Die Schneegrenze ist Gesetz (gelaende-core \`schnee\`) und liest den Pegel (der Versatz des Mains, stoffe.K3-2).
     if (!Number.isFinite(state.schneeVersatz))
         throw new Error("bodenFarbe: der Versatz der Schneegrenze fehlt (schneeVersatz)");

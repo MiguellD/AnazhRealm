@@ -3039,7 +3039,10 @@ class AnazhRealm_gelaende_boden {
         mix(lava, ss(0.48, 1.02, f.glut) * 0.65); // dunkles Basalt, gekappt — kein flaches Rot
         // Der Magie-Akzent: Flecken (λ ≈ 11 m, ein Sechstel der Fläche, höchstens 30 %) in den Magie-Regionen — nie die Grundfarbe.
         const magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
-        mix(violet, ss(0.55, 1.0, f.magieleitung) * magieFleck * 0.3);
+        // DER AKZENT DER MAGIE-REGION (landmarken-9 Kopf 24, die lila Flecken am Waldrand): er liest das obere Zehntel des Felds —
+        // magieleitung p90 0,80 · p99 0,94 (4 000 Orte, ±4 km); bis hier ab 0,55 (44,5 % der Welt trugen Violett, der Waldrand bei 0,78
+        // bis 12 %): ein Akzent auf jedem zweiten Boden ist eine Grundfarbe (BODEN-PALETTE `magie`: nie Grundfarbe). Spiegel bit-gleich.
+        mix(violet, ss(0.8, 0.95, f.magieleitung) * magieFleck * 0.3);
         // Die Schneegrenze ist Gesetz (gelaende-core `schnee`: die Höhe über dem Meer, dieselbe Funktion ruft der Worker
         // in `attachFieldColors`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz, den die Welt trägt (`_schneeGilt`).
         mix(snow, globalThis.__gelaendeCore.schnee(this._gelaende(), y, x, z, this._schneeGilt()));

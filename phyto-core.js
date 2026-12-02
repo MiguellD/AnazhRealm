@@ -5056,9 +5056,15 @@
         const f1o = c01(f1 * 2.0 - 1.0);
         let keep;
         if (lod >= 2) {
-            // Impostor-EINblendung (phytogenesis _impMat: fin = clamp((vCD−(uD1−uFade))/uFade,0,1);
-            // discard wenn max(min(fin·2,1), vOcc) < _dh — vOcc (Vorbake-Okklusion) hier 0):
-            keep = Math.min(f1 * 2.0, 1.0) >= ditherVal;
+            // DIE KARTE IM BAND DECKT (landmarken-9 Kopf 23, die Geister-Kronen): sie steht VOLL, sobald der Baum ins Band tritt
+            // (fin > 0; phytogenesis _impMat: fin = clamp((vCD−(uD1−uFade))/uFade,0,1), discard wenn max(fin > 0, vOcc) < _dh —
+            // vOcc hier 0), und die L1 löst sich über ihr auf (f1o). Bis hier blendete sie in der unteren Hälfte des Bands nach
+            // dem Abstand des Auges ein (min(2·fin, 1)): ein Baum, der im Band RUHT, stand für immer halb Karte — wo ihr Umriss
+            // über die L1 reicht, sah man durch ihn den Himmel, unter TRAA eine verschmierte Geister-Fläche (GPU-Probe 0cac9ed8,
+            // GTX 1050, bild:waldrand@0.5: 15 der 23 nahen Bäume im Band, 20–36 m; mit der Blende aus, 681d09c4, decken sie).
+            // Dasselbe Gesetz wie der Eintritt am Laub-Rand (`aEin`, w22-wald-geburt-heil): eine Blende am Ort des Auges steht
+            // bei ruhendem Auge für immer halb.
+            keep = (f1 > 0 ? 1 : 0) >= ditherVal;
         } else if (lod <= 0) {
             // Stufe L0 (GLSL vLod<1.5): Laub discard wenn clamp(2f0−1)≥dh (weicht erst in der
             // OBEREN Bandhälfte — FIX v37) · Rinde discard wenn f0≥dh (volle Rampe = Partition).

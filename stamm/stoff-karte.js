@@ -167,7 +167,7 @@ class AnazhRealm_stoff_karte {
             // Welt-Raster, schatten.K2) — bis w5-kontakt stand hier sein Zwilling mit dem Pixel der Karte und der Rotation.
             const _dh = this._ditherIGN(T, 0);
             if (opts && opts.impostor === true) {
-                // __phytoCore.lodCrossfadeMask lod=2: keep = max(min(2·f1,1), vOcc) ≥ dh — die Verdeckung reist als
+                // __phytoCore.lodCrossfadeMask lod=2: keep = max(f1 > 0, vOcc) ≥ dh — die Verdeckung reist als
                 // Instanz-Attribut (verdeckt-demotierte Bäume blenden VOLL; Default 0 = altes Verhalten).
                 const _dist = opts.distNode;
                 if (!_dist) throw this._blendeBruch("die Karte reicht keine Distanz (opts.distNode)");
@@ -181,7 +181,8 @@ class AnazhRealm_stoff_karte {
                 }
                 const _f1i = _vCD.sub(_edge1).div(_fadeW).clamp(0.0, 1.0);
                 const _occl = opts.occlNode || null; // die Verdeckung der Karte (aKarte.w < 0)
-                const _fin = _f1i.mul(2.0).min(T.float(1.0));
+                // die Karte im Band deckt voll (fin > 0, `__phytoCore.lodCrossfadeMask` lod=2, Kopf 23 — die Geister-Kronen)
+                const _fin = _f1i.greaterThan(T.float(0.0)).select(T.float(1.0), T.float(0.0));
                 const _keepFin = T.step(_dh, _occl ? _fin.max(_occl) : _fin);
                 return T.mix(T.float(1.0), _keepFin, _lu.uLodMaskOn);
             }
