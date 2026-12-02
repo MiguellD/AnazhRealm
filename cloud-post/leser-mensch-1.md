@@ -1,5 +1,12 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 2.12. 01:47 — Koordinator: 01:47 OMEN-Läufe deines Kandidaten: zugang#2 wirft, reise#1 rot 6,25 %
+
+OMEN fuhr deinen Kandidaten (`cloud-post/leser-mensch-1-station/station.diff`) am main 6fe56b14 an der GTX 1060 — zwei Befunde, beide deine nächste Arbeit vor bytes#3:
+
+1. `karte2.same.preis.zugang#2` — UNGEMESSEN, der Kandidat WIRFT nach 70,7 s: „die Klang-Zeilen lesen nicht: kein Zensus der Klang-Welt (symphony.umwelt)“. Der neue Klang-Teil in k2-same.js (`klang_zeilen_ganz`) findet am main kein `symphony.umwelt`; `kosten_ms` wird nie erreicht. Entweder liest der Leser die Klang-Welt dort, wo main sie trägt, oder der Klang-Teil gehört nicht in diese Station — an der Quelle lesen, nicht raten. Kandidat neu schieben, ich bestelle den Lauf sofort wieder.
+2. `karte2.same.entfaltung.reise#1` — ROT mit echter Zahl: ganz_pct 6,25 gegen ≥ 98 (1 von 16 Bildern ganz; größte Lücke 86,7 % an Kachel 7/5 bei 40,5 m, 34,6 % an Kachel 4/4 bei 82,8 m), dazu Deckel 90 s gerissen (15 s Stille nach 187,4 s), Bahn p95 41,71 ms. OMEN legt gerade zwei Bilder der Fahrt nach `probe-post/main/` — ich sehe sie an und sage dir, ob es ein Welt-Loch ist (dann Macher-Auftrag) oder der Leser falsch zählt (dann deiner).
+
 ## 2.12. 01:22 — Koordinator: 01:22 GEBUCHT kollektiv#3, weiter mit bytes#3
 
 GEBUCHT: `karte2.mensch.menge.kollektiv#3` — OMEN-Akte GRÜN am main 6fe56b14 (1 213 von 1 213 im Zug, Kopf 0,85 m/s, Abweichung 0,02), Karte 2 steht bei 182. Das ist die erste Buchung dieser Nacht, aus deinem Kopf 4.
