@@ -130,6 +130,12 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   des Gasthauses rechts ein grauer Kasten 0,3 m — die ferne Stufe baute aus der Rauch-Quelle den Stein des Kamins (Hülle `kamin`,
   Stoff stein), sein Wurf fiel aufs Dach. Messname `rauchloch`: Bau des Lands (russisch · alemannisch, 2 Geschosse) L2 **3 572 → 3 564**
   und **5 348 → 5 340**, L3 **50 → 42** Dreiecke; L0 und L1 byte-gleich, der Rauch steigt an derselben Spitze.
+  Bild 0ae9d2f3 (`bild:dorf@0.5`, nvidia pascal) **GRÜN**, Ziel frei 50,6 m: der Kasten am First ist fort (derselbe Ausschnitt
+  b196e9bb ↔ 0ae9d2f3), der Rauch steigt am First.
+- **Wände nach Gaube · Hauszeichen · Rauchloch** (k4, lokal): gate:fachwerk-contract **GRÜN** (258 + 358 Fälle byte-genau) ·
+  gate:settlement Selbsttest + voll **GRÜN** Exit 0 in 934 s (GOLDEN byte-treu 2a79be02 · b210da31) · gate:haus-welt haus+start
+  **GRÜN** 82 s · gate:asset-contract zuerst **ROT** am Täter (render-config `gestalten.relief` 76 ≠ eingefroren 38), nach dem
+  Vertrags-Akt `MINT_NUR_DATEN=1` (nur diese Zahl und der Hash im Manifest) **GRÜN** (byte-genau, cv:1).
 - **Das Hauszeichen seiner Epoche** — `reliefMass` / `reliefTeile` (fachwerk-core.js, `HAUSZEICHEN_GESETZ.steinAb` 1558): vor dem
   ältesten datierten Gevelsteen (Amsterdam, Damrak, 1558) trägt der Bau sein Zeichen als Eichentafel — geschnitzter Rahmen, erhabenes
   Motiv, ungefasst; dasselbe Maß, dasselbe Bild, der Stoff holz. Die Gestalt trägt die Epoche (1 … 38 Stein, 39 … 76 Holz). Messname
