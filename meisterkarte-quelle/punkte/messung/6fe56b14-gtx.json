@@ -1,7 +1,7 @@
 {
  "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
  "geraet": "gtx",
- "zeit": "2026-12-02T02:39:43.162Z",
+ "zeit": "2026-12-02T02:44:19.342Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -364,11 +364,148 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.geist.gespraech#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.16,
+   "grund": "ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4aa44a0a3704",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "ke8830ce9477d",
+   "s": 9.4,
+   "fremd": {
+    "s": 11,
+    "takte": 5,
+    "fremdS": 5.61,
+    "kerne": 0.511,
+    "fensterKerne": 0.511,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.88
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx 6fe",
+      0.83
+     ],
+     [
+      "Explorer.EXE",
+      0.8
+     ]
+    ],
+    "dienerS": 2.53,
+    "diener": [
+     [
+      "System",
+      0.98
+     ],
+     [
+      "dwm.exe",
+      0.92
+     ]
+    ],
+    "geraetS": 4.3,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.67
+     ],
+     [
+      "svchost.exe",
+      1.41
+     ],
+     [
+      "SearchIndexer.exe",
+      0.13
+     ]
+    ],
+    "eigenS": 25.44,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T02:42:50.928Z",
+   "abdruck": "73cec9f86a69",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
   "k5b4eb333dd8c": "bVVdb6MwEPwvebw7uiF8GUt9MKVSIrW69CesYQ00BCKbhF5O999PkNAEyL4grFlmdjw2fxcHTHaY0dOnqasFX/xY/FoYPJFlSJ9IP32aBV+Eib0ih4sP0RUIIV46WKKLQ2OgLCSgrDDfk3XUDRXlU9K3qTB1Q59D+yrEFgDgE9bt8/O0tZSU1laDiobGJTkeIz4FHk2Gkiw8qp7sCkYKXfQ59MVi8R7DtbL+fRNDBJ8w+ZjEKh2rte0Q/YCLdvMixMdUZVogNVZZVGbgtdMgVEs+kEH7PuvR2FpnpLwkfW0iZtuuHMRGnZ3ZFqbiVHk0ZkTGnNRbMQ4QTrEZmSLJG+uga0nVFS7DVWAjj+ZuZ4ejpe4VoZTI5NTrHKnKSI80LJ1E+XanXfXyzZ+t+mJCRGJKssM9abQqzIexPQz89OYVwKMklP0gPeUwCJN+EOCosdtUaJPeNwC2FmIjbhW33WoMwYBdX9aj9g60mRCbJC/0fmyhcmm1dPjbXKbJMSVt7WrTfKMdCtyl5Jevx9A/tyyadt4GHOZDRHYXImAg1mzGWKumRU1WdjgOjrrkBR4XYjMDN7jff8tyGDpczOr1QVeVjqStQuV5Lgf4eTlQcyMux8c6U1HSd76TwAmnaTpp3FsoM10odQWG0ktU+CjQLZWNJeu6uSKT1HYc1VlU3Yfg1N0q0XiqtV2b3202G/YRQ62bQbRE6bguV1nMAJiaogvdWC0m+QAPHEnkcPia7dOZdEkZjWxMfdtHxqG9HBo4MyG2t3TCaZTsqRnngjqDK3M0g8MJutLjD7akJb2TWO2GqZxl4Pn8rQv/u9je7Igy8fpSq1YIODEYWxWryyX/kV4XfvdHqr3k5UAJHHStiu72hByPJseyuf06/v0H",
   "ke8830ce9477d": "hVXbjpswEP2XPLZlJ4SbsbQPZlk1edhu9hPGMAYSAsiGUG3Vf69yIQGyUucFZJ3xnDlzBv4sGkz2mNHTztTVgi++LX4sDB7JMqSPpJ92ZsEXYWKvyOHiEiCE+HmCJbpoWgNlIQFlhfmBrE63VJRPyTlNhakb+hz6VyG2AAA7WPfiFq/i+Xl+TSkpra0WFQ2XLMnxGPE5sDMZSrKwU+fCVzBS6KLP4RwsFm8xXCMDYEJsYohgB7PLJFbplLlth+gHXPQbIcTHnGVaILVWWVRmqGunQaiWfCgG/dtDjsbe+kTKS9LXJGK27cqBbHSSJNvCnJwqO2MmxZiTeivGAcI5NiNTJHlrNbqWVF3hMlwFNvKof1A7azpLjRmhlMjkXOscqcpITzgsnUT5NoffbH7pHg+k0aowH9r0MPDTuzYAsH7kUp6Jn0sMxJn0gwAniaehQp+I/mwnthZic/eTiPvTaQzBgF1fzqOR6cRmVtgkeaEPU8mUS6ulM9fB5JiStva1aW9IhwJ3KS+bsYnh/NyyaJ55b27oDRHZyDDAQKwftDS1anvUZGVNN6jpkhd4XGQPDjMtHg43Wg7Dxwbak9HHNFah8jyXA3y/LMrjXC5rYX1SUdLNt0nghPwldufgo8aDhTLThVJXcCi9RIVfmbWnsrVkXbdXZJLajqM4OFCNB37sXz9ElI0mKJqtXZv3fr8Wk4h+fVWh1u1AXKJ0XJerPmYATM3RhW6tHpN8gAeOJHoQ8ZN0SRlNZEx920fGT868xdaNhlc4Thw8F+KzoJPAlenMoHCCrvQu7rh6dzP9WPak9xKr/dCZsww8nwsRZ+JNbEeivAuxa9R4Af4XL5cVaSiBRteqOH0dIcfO5Fi299/E338=",
-  "k0396a270270b": "bVXbjqJAEP0XH3eXKZFb08k8NMNkNVkT5xOqoRpQBNONMnGz/74BRQWtB0g6p7pOnToFf2cHTHaY0dvW1NWMz37Mfs0MnsgypE+k37ZmxmdhYi/I4eISIIT46GCJLg6NgbKQgLLCfE/WUTdUlG9Jn6bC1A19Du2nEBsAgC0s2/f3aWopKa2tBhUNiXNyPEZ8CjyaDCVZeFR9sSsYKXTR59AHi8U6hmtkAEyIVQwRbGFymcQqHbO17RD9gIt2JYT4mrJMC6TGKovKDHXtNAjVnA/FoF0/5WhsrTNSXpK+JhGzbVcOZKNOzmwDU3KqPBozKsac1FswDhBOsRmZIskb66BrSdUVLsNFYCOPntXODkdLPTJCKZHJqdY5UpWRHnGYO4nybQ7fbHrpDvek0aowH9r0MPDTuzYAryZf9sT7EgNxJv0gwFFiN1RoE9H2FmJLIVbiHnHbncYQDNjl5TxqH0C3hOxyx1RDk+SF3o8lVC4t5g7/80zb5JiStna1aW5ohwJ3Li8bsoqhf29YNM28Nzz0i4jswUTAQCyf9DW1alrUZGWH46CwS17gcSFWT+AG9/sbLYehMx2uaTrzP9JYhMrzXA7w87I8z01fVsU6U1HSzctJ4IT8I3an4JPGvYUy04VSV3AovUSFrwzcUtlYsq6bKzJJbcdRHByoHk1w6r4ikRjF8rs2v0UmJvH5qkKtm4G4ROm4LldZzACYmqIL3VgtJvkADxxJ5PDOhxPomXRJGY2kTH3bR8Y7x14M2jnh7k44jZw9FeNcUCdyZY5mUDlBV3r8xVha0juJ1W7oypkHnt9bMFqLzViS7UG1QsCJwfg8VqJflC+4yrjuH5HoCx0ogYOuVdF9LSHHo8mxbO6/in//AQ=="
+  "k0396a270270b": "bVXbjqJAEP0XH3eXKZFb08k8NMNkNVkT5xOqoRpQBNONMnGz/74BRQWtB0g6p7pOnToFf2cHTHaY0dvW1NWMz37Mfs0MnsgypE+k37ZmxmdhYi/I4eISIIT46GCJLg6NgbKQgLLCfE/WUTdUlG9Jn6bC1A19Du2nEBsAgC0s2/f3aWopKa2tBhUNiXNyPEZ8CjyaDCVZeFR9sSsYKXTR59AHi8U6hmtkAEyIVQwRbGFymcQqHbO17RD9gIt2JYT4mrJMC6TGKovKDHXtNAjVnA/FoF0/5WhsrTNSXpK+JhGzbVcOZKNOzmwDU3KqPBozKsac1FswDhBOsRmZIskb66BrSdUVLsNFYCOPntXODkdLPTJCKZHJqdY5UpWRHnGYO4nybQ7fbHrpDvek0aowH9r0MPDTuzYAryZf9sT7EgNxJv0gwFFiN1RoE9H2FmJLIVbiHnHbncYQDNjl5TxqH0C3hOxyx1RDk+SF3o8lVC4t5g7/80zb5JiStna1aW5ohwJ3Li8bsoqhf29YNM28Nzz0i4jswUTAQCyf9DW1alrUZGWH46CwS17gcSFWT+AG9/sbLYehMx2uaTrzP9JYhMrzXA7w87I8z01fVsU6U1HSzctJ4IT8I3an4JPGvYUy04VSV3AovUSFrwzcUtlYsq6bKzJJbcdRHByoHk1w6r4ikRjF8rs2v0UmJvH5qkKtm4G4ROm4LldZzACYmqIL3VgtJvkADxxJ5PDOhxPomXRJGY2kTH3bR8Y7x14M2jnh7k44jZw9FeNcUCdyZY5mUDlBV3r8xVha0juJ1W7oypkHnt9bMFqLzViS7UG1QsCJwfg8VqJflC+4yrjuH5HoCx0ogYOuVdF9LSHHo8mxbO6/in//AQ==",
+  "k4aa44a0a3704": "bVVtj6IwEP4vfrw7dkTeSpP9UJdNNLnNuj9hClNAEUyL9uLl/vsFlFXQ+dLQPNPnmWem5e/sgOkOc3rZmqae8dmP2a+ZwRM5hvSJ9MvWzPgsTt0FeVxcAoQQbx0s1eWhNVCVElDWWOzJOeqWyuol7dNUnPlxyMG+C7EBANjCyr6+TlMrSVnjtKhoSJyTFzDiU+DR5CjJwaPqya5gpNjHkEMfLBEfCVwj77/XCSxhC5PDJNbZWK3rxhhGXNi1EOJrqjIrkVqnKmsz8LpZFKs5H8jAfjzkaLTOGamoSF+TiLmuLwexy87OfANTcao6GjMiY14WLBgHiKfYnEyZFq1z0I2k+gqX8SJykS8f3c4PR0fdK0Ipkcmp1wVSnZMeaZh7qQpdDn/Y9NAd7kmjU2MxlBlgFGY3bwCedb7qhfcUg3AmwyjCUWLXRLBp7xMAWwmxFrdIbLebQDRgV5f9pb0DrSfEJi1KvR9bpnxazD3++1GmKTAj7ewa036jPYr8ubzciHUC/bphy2nmrcChPkRkd0MDDMTqwU/TqNaiJic/HAdHfQqigAuxfgC3uN9/y/IYetNmmrYb9nsZi1gFgc8Bfl4uy2PRl6vhnKms6Ht208iLp4efNO4dlLkulboCYxmkKn42rJaq1pFN016RaeZ6nuLgQX3f8FP3YizFKFZuYz5tLibx/oyh0e0gWqL0fJ+rPGEATE3RpW4di2kxwCNPEnm8m7kJ9Ey6opxGNmahGyLjYNVF95YJsblNIpxGUzw141xSZ3BtjmZwOEVfBvxJSyzpncR6N1TlzaMg7Mdv+SE2Y0fecmWFgBODsVWJEl/d+gXiYuNnf33se090oBQOulFl9zJCgUdTYNXefgv//gM="
+ },
+ "ungemessen": {
+  "karte2.mensch.sport.kunst#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 8.6 s · S1 warf: KUNST_S1 is not defined",
+   "exit": 0,
+   "minuten": 0.15,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 8.6 s · S1 warf: KUNST_S1 is not defined",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 8.9,
+   "fremd": {
+    "s": 13.1,
+    "takte": 6,
+    "fremdS": 7.42,
+    "kerne": 0.565,
+    "fensterKerne": 0.631,
+    "namen": [
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx 6fe",
+      1.52
+     ],
+     [
+      "Explorer.EXE",
+      1.3
+     ],
+     [
+      "git read-tree 7808bbf68e466cdd23fb5db44ac9b5b5e515873e",
+      1.2
+     ]
+    ],
+    "dienerS": 3.88,
+    "diener": [
+     [
+      "System",
+      2.11
+     ],
+     [
+      "dwm.exe",
+      1.06
+     ]
+    ],
+    "geraetS": 6.72,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.28
+     ],
+     [
+      "svchost.exe",
+      1.84
+     ],
+     [
+      "SearchIndexer.exe",
+      1.38
+     ]
+    ],
+    "eigenS": 24.67,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T02:44:19.342Z",
+   "abdruck": "38e65ea1409b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
  }
 }
