@@ -1,5 +1,14 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 07:15 — Automat: ROT an Kopf 10 (e4059deb), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143258988101. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 11 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ S2 Klippe: kein Höhen-Sprung > 0,5 m je Sim-Schritt, der Wagen fliegt — Bahn-Wache 0 · Fall 8.0 m bei (-76.23745659291755, 193.5248051600699) · größter Sprung 1.26 m · Luft 446/531 · danach 1.08 m über dem Grund`
+- `❌ ROT — 1 Verletzung(en): S2 Klippe: kein Höhen-Sprung > 0,5 m je Sim-Schritt, der Wagen fliegt`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 2/18: ROT — „Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)“`
+
 ## 2.12. 07:06 — Automat: Kopf 10 (e4059deb) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 11
 
 1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (65 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt · Bau: stamm/siedlung-ort.js · Haus: stamm/siedlung-ort.js · Licht: stamm/bild-himmel.js · Tag: gate:gelaende-realismus, gate:gelaende-studio, gate:hoehlen-sicht, gate:webgl-probe (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, g
