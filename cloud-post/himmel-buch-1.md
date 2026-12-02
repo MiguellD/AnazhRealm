@@ -292,4 +292,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Band) — das `imBild`-Soll (≥ 5 % Boden, ≥ 5 % Wasser) bleibt unberührt. Halter des Messorts: messort-zeit (spec/profiband); der
    Koordinator nennt es „für später“, kein Schnitt in Kopf 3.
 
+33. Probe Kopf 3 da0c76a3 (Radeon 890M, 06:59): GRÜN in 1 202 s — gate:tag-achse:echt GRÜN 261 s · gate:wetter-wache GRÜN 166 s ·
+   gate:pruefbuehne-licht GRÜN · gate:webgl-probe GRÜN. Automat 06:41: Wände grün, die Stempel-Kette läuft; kein eigenes Rot. Wartezimmer.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
