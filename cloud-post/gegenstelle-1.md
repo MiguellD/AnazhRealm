@@ -506,4 +506,23 @@ Gemessen: der Ruf e2f3b26f wartete auf omen-gtx1060 von 04:57 bis 05:22 ohne Sch
 e23cb408, der an diesem Läufer nicht lief. Der Code-Check von e2f3b26f ist grün (die Warte-Wand trägt `bodenGleich`). Der siebzehnte
 Ruf trägt denselben Baum mit diesem Eintrag.
 
+### 02.12. 06:05 — Ruf 31dcf3ed (ROT): die Wurzel der breiten Halme — ein Knoten am Wirt fiel mit der Welt
+
+Gemessen: bei B stehen Halm-Pixel und Haut normal (px je m wie bei A, jedes gehäutete Teil auf eigenem Skelett, Mitte über den
+Füßen), das Auge der Ferne der Wiese 0 m von der Kamera — und doch jeder Halm ein Band. Der Zeuge las das NEUE Uniform; das Programm
+der Wiese las ein ALTES. Die Wurzel (gelesen, nicht geraten): `_weltAbschied` (Zweig `gegenstelle-1-wip`, stamm/speicher-laden.js)
+löscht jedes Feld am Wirt, das weder in `S.felder` noch in `WELT_GRENZE.wirt` steht; ein Knoten, den ein Leser träge anlegt
+(`this._halmFerneAuge = this._halmFerneAuge || T.uniform(…)`), fiel beim Beitritt (B wechselt die Welt), die reisenden Stoff-Caches
+(`_foundryMats`, `_geteilteGraphen`) lasen weiter den alten, `_wieseAugeTakt` schrieb nur den neuen — das Band des Halms war der Abstand
+zum Auge der ALTEN Welt × Pixel. Die Klasse war halb zu: `_naesseHimmelK` reiste schon, seine Geschwister nicht.
+
+Geschnitten (die Klasse in einer Welle): 21 Felder (20 Knoten und die Klone der Fern-Wiese) reisen beim Namen in `WELT_GRENZE.wirt` (Halm-Auge und -Pixel,
+Nacht-Auge, Glas-Optik, Verband- und Gefüge-Tafel, Nässe am Ort, Raum-Himmel, Ton des Leibs, Haar-Wind, Fern-Halm samt Klonen,
+Spiegel-Umgebung, Boden-Stufen, Nässe-Karte, Pfütze, Vor-Belichtung, Wasser-Optik, Weg-An, Weg-Bord, Lava-Kruste). Die WAND:
+`_weltAbschied` bricht beim Namen, bevor die alte Welt geht, sobald ein Knoten (Uniform, Tafel, Fn — oder ein Objekt/eine Map von
+Knoten) am Wirt fiele; gate:weltgrenze trägt Schein 13 (`_knotenSchein`), rot beim Namen, GRÜN 177 s. Die Wand nannte im Null die
+drei, die der statische Blick nicht fand (`_wegAnFn`, `_wegBordFn`, `_lavaKrusteFn`); die Linse des Beitritts behält Fehler und
+Welt-Zeilen und zählt die Neuladungen von B. Offen: der unsichtbare Leib von A bei B (alle Gruppen aus: 0–2 %) — derselbe Ruf zeigt,
+ob er mit der Klasse fällt.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

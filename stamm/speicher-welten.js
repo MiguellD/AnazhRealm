@@ -2789,6 +2789,30 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_geteilteGraphen",
         "_werkStoffGestalt", // der Merker des Werk-Stoffs hält Knoten der geteilten Graphen: er lebt und fällt mit ihnen
         "_naesseHimmelK",
+        // die Knoten am Wirt, die ein bleibendes Programm liest (gegenstelle 79f12b10/31dcf3ed: der Halm der Nah-Wiese las nach dem
+        // Beitritt das Auge der alten Welt — `_wieseAugeTakt` schrieb ein neues, das gecachte Programm las das alte, jeder Halm
+        // stand als Band von 0,2–0,3 m); `_weltAbschied` bricht beim Namen, fällt ein Knoten am Wirt
+        "_halmFerneAuge",
+        "_halmFernePixel",
+        "_nachtAugeU",
+        "_glasOptikU",
+        "_verbandTafel",
+        "_gefuegeTafel",
+        "_naesseOrtK",
+        "_raumHimmelK",
+        "_tonLeibKnoten",
+        "_haarWindNode",
+        "_halmFerneKnoten",
+        "_halmFerneStoffe", // die Klone der Fern-Wiese lesen `_halmFerneKnoten`: sie reisen mit ihm
+        "_spiegelUmgebungK",
+        "_bodenStufenK",
+        "_naesseKnoten",
+        "_pfuetzeK",
+        "_vorBelichtungU",
+        "_wasserOptikU",
+        "_wegAnFn",
+        "_wegBordFn",
+        "_lavaKrusteFn",
         "_leuchtOhne",
         "_leuchtKnoten",
         "_instanzMatrixKnoten",

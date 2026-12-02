@@ -369,6 +369,7 @@ const SCHEINE = [
     ["10 Anker der Sonne je Seite", "anker", "vorrat"],
     ["11 Merker des Ankers fällt mit der Welt", "merker", "zufall"],
     ["12 Frage der Karte reist über den Abschied", "frage", "vorrat"],
+    ["13 Knoten am Wirt fällt mit der Welt", "knoten", "stand"],
 ];
 // welcher Schein blind blieb — je einer mit den ersten zwei Befunden seiner Fahrt (oder „kein Befund“: die Fahrt sah nichts)
 const blindeScheine = (selbst) =>
@@ -442,7 +443,9 @@ async function fahreWeg(browser, weg, schein) {
                 };
             });
         }
-        if (schein === "stand") await page.evaluate(() => void (window.__alteSeite = Object.getPrototypeOf(r).dslPositions));
+        // dieselbe Fahrt trägt den Knoten am Wirt zum Schein (Schein 13): ein Uniform am Wirt außerhalb von WELT_GRENZE.wirt
+        if (schein === "stand")
+            await page.evaluate(() => void ((window.__alteSeite = Object.getPrototypeOf(r).dslPositions), (r._knotenSchein = THREE.TSL.uniform(0)))); // prettier-ignore
         // DIE SEITE LÄDT NIE NEU (der Wechsel am Ort): jede Navigation nach dem Boot von A ist ein Befund
         let navigationen = 0;
         page.on("framenavigated", (f) => f === page.mainFrame() && navigationen++);
@@ -1016,6 +1019,7 @@ hauptLauf(async () => {
         const namen = spread.befunde.filter((f) => f.startsWith("in der Seite: worldMeta."));
         const fenster = sperre.befunde.filter((f) => /zeigt der Aktiv-Zeiger|erwachte in/.test(f));
         const proto = stand.befunde.filter((f) => /_dslPositionsCache/.test(f));
+        const knoten = stand.befunde.filter((f) => /ein Knoten am Wirt fiele mit der Welt \(_knotenSchein\)/.test(f));
         // die Scheine der Saat: die Geburt verwirft die Saat (die Welt trägt eine gewürfelte) · der Rausch-Strom der alten Welt bleibt
         const zufallRep = await fahreSaat(browser, "zufall,merker");
         // das Gedächtnis der alten Saat und die Geburt ohne Null-Punkt fahren in EINER Sitzung (zwei Scheine, je einer beim eigenen
@@ -1043,6 +1047,7 @@ hauptLauf(async () => {
             spread: namen,
             sperre: fenster,
             stand: proto,
+            knoten,
             zufall,
             gedaechtnis: rausch,
             tagnull,
@@ -1075,6 +1080,7 @@ hauptLauf(async () => {
         console.log(`  SELBSTTEST 10 (der Anker der Sonne je Seite zum Schein): ${anker[0] || "BLIND"}`);
         console.log(`  SELBSTTEST 11 (der Merker des Ankers fällt mit der Welt zum Schein): ${merker[0] || "BLIND"}`);
         console.log(`  SELBSTTEST 12 (die Frage der Karte reist über den Abschied zum Schein): ${frage[0] || "BLIND"}`);
+        console.log(`  SELBSTTEST 13 (ein Knoten am Wirt fällt mit der Welt zum Schein): ${knoten[0] || "BLIND"}`);
     }
     if (JSON_AUS) jsonSchreiben(JSON_AUS, { root, absenz: abs, berichte, selbst });
     let pass;
@@ -1085,6 +1091,7 @@ hauptLauf(async () => {
             selbst.spread.length > 0 &&
             selbst.sperre.length > 0 &&
             selbst.stand.length > 0 &&
+            selbst.knoten.length > 0 &&
             selbst.zufall.length > 0 &&
             selbst.gedaechtnis.length > 0 &&
             selbst.tagnull.length > 0 &&
@@ -1102,6 +1109,7 @@ hauptLauf(async () => {
             spread: [1],
             sperre: [1],
             stand: [],
+            knoten: [1],
             zufall: [1],
             gedaechtnis: [],
             tagnull: [1],
@@ -1119,7 +1127,7 @@ hauptLauf(async () => {
             blind.push("7 die Namens-Funktion selbst");
         }
         console.log(
-            `\n${pass ? "✅" : "⛔"} SELBSTTEST ${pass ? "GRÜN: auf keinem Weg trägt B ein Feld von A oder geht eine Welt verloren, jede Saat wächst in jedem Leser und jeder Stelle ihres Gedächtnisses — und alle elf Scheine fallen rot beim Namen" : "ROT: " + (rot ? "der saubere Lauf ist schon rot" : `blind an Schein ${blind.join(" | ")} (die Linse sah ihn nicht)`)}`
+            `\n${pass ? "✅" : "⛔"} SELBSTTEST ${pass ? "GRÜN: auf keinem Weg trägt B ein Feld von A oder geht eine Welt verloren, jede Saat wächst in jedem Leser und jeder Stelle ihres Gedächtnisses — und alle zwölf Scheine fallen rot beim Namen" : "ROT: " + (rot ? "der saubere Lauf ist schon rot" : `blind an Schein ${blind.join(" | ")} (die Linse sah ihn nicht)`)}`
         );
     } else {
         pass = !rot;
