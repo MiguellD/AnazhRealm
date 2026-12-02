@@ -2717,10 +2717,12 @@ AnazhRealm.TAKT_FRIST = Object.freeze({ steht: 5.8, bewegt: 8, bewegtAb: 0.5, st
 // DER VORBAU IM BILD-TAKT (`_vorbauDran`): so viele Takte mit Bild in Folge wartet er, bevor er auch dort geht (ein Gerät, dessen
 // GPU-Leine nie hält, hat keinen Zwischen-Takt — 60 Bilder ≈ 1 s bei 60 fps)
 AnazhRealm.VORBAU_BILD_HUNGER = 60;
-// OHNE FRIST (`_bauFristOhneEnde`: Null-Renderer, ruhender Loop) baut jeder Bauer am Stück — bis auf drei Scheiben je Ruf (ms),
+// OHNE FRIST (`_bauFristOhneEnde`: Null-Renderer, ruhender Loop) baut jeder Bauer am Stück — bis auf vier Scheiben je Ruf (ms),
 // die den Takt einer Linse halten, wie er vor w28-takt-frist maß: das Wasser bei Rückstau, die Ferne der Wiese (ohne sie baute ein
 // Ruf jede Kachel, bis 155 ms im Null-Renderer) und die Deko neben dem Terrain; `deko` ist auch ihr Boden je Lade-Frame (K60-2).
-AnazhRealm.OHNE_FRIST_MS = Object.freeze({ wasser: 22, wiese: 6, deko: 2.5 });
+// `gang`: das Werk des Zugs (`_trittGangBuendel`, die Optik des Bodens wie die Deko) — ohne Scheibe rechnete es am Markt von
+// stadt-voll den Zug je Bild ganz, sooft ein neu geplanter Bewohner den Ort markierte (gate:klang-zensus Mk: 60 statt 142 Leiber nah).
+AnazhRealm.OHNE_FRIST_MS = Object.freeze({ wasser: 22, wiese: 6, deko: 2.5, gang: 2.5 });
 // DIE BAUER DER FESTEN TICKS am Tor (`_bauer(wer, lauf, a)` ruft `lauf(welt, a)`): einmal angelegt, kein Abschluss je Takt
 AnazhRealm.TAKT_BAUER = Object.freeze({
     pflanz: (w, kappe) => w._tickPendingVegSpawns(kappe),
