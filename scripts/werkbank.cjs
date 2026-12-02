@@ -3960,6 +3960,10 @@ return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf
 // EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
 // Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
 // kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
+// ZWEI FENSTER GLEICHEN SICH (rein): die Arbeit am Schirm steht (Zeichen-Aufrufe und Dreiecke je ≤ 3 %) und die Bildzeit fällt nicht
+// mehr (≤ 20 % auseinander) — die Welt baut nicht mehr. Höchstens FOLGE_RUHE_FENSTER Fenster (je 45 Takte) wartet die Folge darauf
+const FOLGE_RUHE_FENSTER = 24;
+const folgeRuhig = (a, b) => Math.abs(b.dreiecke - a.dreiecke) <= 0.03 * a.dreiecke && Math.abs(b.dc - a.dc) <= 0.03 * a.dc && Math.abs(b.ms - a.ms) <= 0.2 * Math.max(a.ms, b.ms);
 const folgeOhneStand = (e) => ({ fehlt: String((e && e.message) || e).replace(/^folge: /, "").slice(0, 260) });
 const folgeSteht = (vorFehlt, nachFehlt) =>
     nachFehlt
@@ -4012,7 +4016,23 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
-    const nach = await folgeStand(lebt).catch(folgeOhneStand);
+    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12., Landungen fa2a0ad8 und d4f0d180: „33.9 → 68.9 ms“ und „32.1 → 85.1 ms,
+    // 307935 → 378287 Dreiecke · ROT“ je im ersten Fenster nach dem Neuladen — zehn Minuten später trug dieselbe Welt 33.2 ms und
+    // 303595): das Vorher ist eine Welt, die lange steht, das erste Nachher eine, die noch baut. Verglichen wird das erste Fenster,
+    // das seinem Vorgänger gleicht (`folgeRuhig`); kommt sie in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
+    let nach = await folgeStand(lebt).catch(folgeOhneStand);
+    let fenster = 1;
+    let ruhig = false;
+    for (; !nach.fehlt && !ruhig && fenster < FOLGE_RUHE_FENSTER; fenster++) {
+        const n2 = await folgeStand(lebt).catch(folgeOhneStand);
+        if (n2.fehlt) {
+            nach = n2;
+            break;
+        }
+        ruhig = folgeRuhig(nach, n2);
+        // die Stimme der Welt über ALLE Fenster: eine Zeile oder ein Wurf des ersten Fensters geht mit dem Vergleich nicht verloren
+        nach = { ...n2, bruch: [...new Set([...nach.bruch, ...n2.bruch])], wurf: n2.wurf || nach.wurf };
+    }
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
     if (steht) {
         // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
@@ -4029,6 +4049,7 @@ async function folgeSchritt(lebt, von) {
     const imBau = o.rot.some((x) => /WELTBILD NICHT GANZ/.test(x));
     if (!imBau) o.rot.push(...u.rot);
     o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : u.tat);
+    o.tat.push(ruhig ? `ruhig im Fenster ${fenster}` : `NICHT zur Ruhe gekommen in ${fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
     return o;
 }
 // `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -4066,6 +4087,9 @@ async function folgeBefehl() {
         const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
         const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
         if (sw !== "DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — Zeit um | die Welt steht weiter nicht — die offene Welt gibt keinen Stand — Zeit um | GEHEILT: die Welt steht wieder (vorher: die offene Welt gibt keinen Stand — Zeit um) | null") f.push("folgeSteht: „" + sw + "“");
+        // DIE RUHE: gleiche Arbeit und gleiche Zeit sind ruhig; fallende Dreiecke (die Welt baut ab) oder fallende Zeit sind es nicht
+        const ru = [folgeRuhig({ ms: 33, dc: 92, dreiecke: 303000 }, { ms: 34, dc: 93, dreiecke: 305000 }), folgeRuhig({ ms: 85, dc: 103, dreiecke: 378000 }, { ms: 60, dc: 98, dreiecke: 340000 }), folgeRuhig({ ms: 85, dc: 92, dreiecke: 303000 }, { ms: 40, dc: 92, dreiecke: 303000 })].join();
+        if (ru !== "true,false,false") f.push("folgeRuhig: " + ru);
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
