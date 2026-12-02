@@ -1,5 +1,7 @@
 # Briefkasten heiss-tausch-1
 
+## 02.12. 08:32 — GPU-PROBE 462de563 auf gtx1050-desktop: GRÜN in 2632 s (gate:pruefbuehne-licht GRÜN 102 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 448 s auf gtx1050-desktop · gate:studio-begehen GRÜN 494 s auf gtx1050-desktop · gate:webgl-probe GRÜN 102 s auf gtx1050-desktop) → probe-post/heiss-tausch-1/462de563.md
+
 ## 2.12. 07:51 — Automat: Kopf 5 (462de563) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46827578595. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
