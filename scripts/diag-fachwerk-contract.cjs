@@ -1115,7 +1115,8 @@ function raumLinse() {
                 const m = kreuzDeckt(FC.buildInstance(k, 7, l), 0.012);
                 ist.push(`${k} L${l} ${a.toFixed(3)} (Mutant ${m.toFixed(3)})`);
                 if (!(a >= SOLL[l])) bruch.push(`${k} L${l}: nur ${a.toFixed(3)} der Glas-Dreiecke haben das Kreuz 2–11 mm vor sich (Soll ≥ ${SOLL[l]}) — die Scheibe steht vor dem Kreuz (fachwerk windowSash)`); // prettier-ignore
-                if (!(m <= 0.1)) mutant.push(`${k} L${l}: die Scheibe um 12 mm verschoben bleibt GRÜN (${m.toFixed(3)})`);
+                // der Täter ist ROT, wo die Prüfung oben ihn ROT nennt (ihr eigenes Soll) — bis haus-huelle-1 stand hier eine feste 0,1
+                if (!(m < SOLL[l])) mutant.push(`${k} L${l}: die Scheibe um 12 mm verschoben bleibt GRÜN (${m.toFixed(3)})`);
             }
         check("DAS KREUZ STEHT VOR DER SCHEIBE, VON BEIDEN SEITEN (windowSash, L0 und L1)", !bruch.length, bruch.length ? bruch.join(" ‖ ") : ist.join(" · ")); // prettier-ignore
         check("DAS KREUZ VOR DER SCHEIBE SELBST-TEST: die Scheibe an der alten Lage (12 mm verschoben) ist ROT", !mutant.length, mutant.join(" ‖ ")); // prettier-ignore
