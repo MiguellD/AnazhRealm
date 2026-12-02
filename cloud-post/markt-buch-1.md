@@ -227,9 +227,11 @@ zwischen vier Zuschauern im Ring (kind #846868, kind #351993, wohnhaus #918856, 
 jeder Punkt beiseite lag in der Bahn. Linse: kreatur-mensch „Stadt: Stände des Abends auf der Fahrbahn“ Soll 0, Täter
 `bewohner-spiel-fahrbahn`.
 
-**Gemessen:** Kreatur-Linse bewohner am WIP 97499c1 GRÜN 377 s (vorher am Kopf d745f2b5 ROT): Stadt Stände im Stück 5 → 0, Steckenbleiber 1 → 0, Stände des Abends auf der Fahrbahn 4 → 0, Berührung 0, Wand 0, Händler an jedem der 5 Stände; Dorf Stände im Stück 0, Wiederkehr 1 424 ohne Überlauf.
+**Gemessen:** Kreatur-Linse bewohner am WIP 97499c1 GRÜN 377 s (vorher am Kopf d745f2b5 ROT): Stadt Stände im Stück 5 → 0, Steckenbleiber 1 → 0, Stände des Abends auf der Fahrbahn 23 → 0 (die 23 zählt der Täter `bewohner-spiel-fahrbahn` mit dem alten Gesetz, rot beim Namen; die vier am Knoten von #606911 waren ein Teil davon), Berührung 0, Wand 0, Händler an jedem der 5 Stände; Dorf Stände im Stück 0, Wiederkehr 1 424 ohne Überlauf.
 
-**Offen:** Kreatur `--selftest --teil=k/5` am WIP (läuft, mit dem Täter `bewohner-spiel-fahrbahn`) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+Kreatur `--selftest --teil=1/5` GRÜN 756 s (45 von 45 Tätern rot beim Namen).
+
+**Offen:** Kreatur `--selftest --teil=2…5/5` am WIP (läuft) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
