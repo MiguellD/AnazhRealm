@@ -1,5 +1,9 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 03:39 — Automat: Kopf 3 (936fba50) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46796161625. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 02.12. 00:48 — GPU-PROBE 53b5c8fc auf omen-gtx1060: GRÜN in 963 s (bild:stadt-voll@0.8 GRÜN 199 s auf omen-gtx1060 · gate:webgl-probe GRÜN 52 s auf omen-gtx1060) → probe-post/leib-ruhe-1/53b5c8fc.md
 
 ## 2.12. 00:44 — Automat: ROT an Kopf 2 (411b4618), puls 2/2 — Prettier-Format-Check
