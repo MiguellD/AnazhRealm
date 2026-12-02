@@ -110,3 +110,12 @@ Befund der Runde: zwei Bahnen sind sichtbar näher (Markt, Hof 1320). Ein kaputt
 | OMEN, Kandidat reise#1 | Fahrt am main | **ROT, echte Zahl** | 1 von 16 Bildern ganz (Soll ≥ 98 %), Lücke 86,7 % an Kachel 7/5 in 40,5 m; Bilder der Fahrt bestellt | sehen, dann Macher oder Leser |
 | OMEN, Kandidat zugang#2 | — | **ungemessen** | der Kandidat wirft: kein `symphony.umwelt` am main | leser-mensch-1 heilt den Kandidaten |
 | pipeline-fluss-1 c766f00b | kein Bild (Lande-Tor) | **gehalten** | geerbtes Rot fail-closed gebaut (gut); aber `zug.cjs:143–144` verlangt nur die Gruppen, die liefen — der Richter rechnet die Auswahl nicht selbst nach | Kopf 2: der Zug rechnet die Pflicht-Gruppen aus main's Lese-Quelle, fehlende Gruppe = ROT |
+
+## Runde 2.12. 03:09 — heißer Tausch Kopf 2: das Gesetz wechselt, die Welt bleibt stehen
+
+| Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
+|---|---|---|---|---|
+| heiss-tausch-1 92aed0874b | Dorf 0,5 · fachwerk-core.js (Dachneigung 30 → 58°) | **TRÄGT — am Auge frei** | alle fünf Häuser tragen im Nachher das steile Dach, die Schatten am Hang folgen; jeder der ≈ 14 Menschen steht auf den Pixel am selben Ort, Laterne, Gras, Wolken gleich. Kein Neuaufbau sichtbar. Speichern → Bild 9,8 s | landen |
+| heiss-tausch-1 92aed0874b | Stadtplatz 0,5 · koerper-core.js (Ellbogen) | **TRÄGT** | dieselben Menschen am selben Ort, die Arme anders gebeugt (Frau in Türkis vorn, Mann am rechten Stand zeigt); Stände, Ware, Kisten, Rauch gleich. Speichern → Bild 13,8 s (Kopf 1: 82,8 s; Soll ≤ 10 s um 3,8 s verfehlt — Ursache: alle Studio-Fäden starten neu) | Kopf 3: nur das EINE Buch in den laufenden Fäden neu laden (≤ 10 s am Körper); Tafel-Zeilen für die 11 offenen Kerne; der Wald plant nur neu, wenn ein Baum-Rezept sich ändert (heute 1 759 Zellen je Buch-Änderung) |
+
+Ehrlich halb: 2 von 13 Kernen tauschbar. Die Probe-Änderungen (Dach, Ellbogen) sind nicht im Kopf — der Kopf trägt nur die Tür.
