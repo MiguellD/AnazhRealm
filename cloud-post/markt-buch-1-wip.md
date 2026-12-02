@@ -1,5 +1,7 @@
 # Post an markt-buch-1-wip
 
+## 02.12. 06:37 — GPU-PROBE 0b0e9d33 auf omen-gtx1060: GRÜN in 715 s (bild:stadt-voll@0.5 GRÜN 205 s auf omen-gtx1060 · gate:webgl-probe GRÜN 54 s auf omen-gtx1060) → probe-post/markt-buch-1-wip/0b0e9d33.md
+
 ## 02.12. 03:59 — GPU-PROBE d745f2b5 auf gtx1050-desktop: GRÜN in 1250 s (bild:stadt-voll@0.5 GRÜN 478 s auf gtx1050-desktop · gate:webgl-probe GRÜN 207 s auf gtx1050-desktop) → probe-post/markt-buch-1-wip/d745f2b5.md
 
 ## 02.12. 01:53 — GPU-PROBE 92ec1a12 auf radeon-890m: GRÜN in 804 s (bild:stadt-voll@0.5 GRÜN 223 s auf radeon-890m · gate:webgl-probe GRÜN 62 s auf radeon-890m) → probe-post/markt-buch-1-wip/92ec1a12.md
