@@ -1316,7 +1316,7 @@ class AnazhRealm_siedlung_bewohner {
                 freund: null,
                 bind: null,
             };
-            const ort = yield* binden(P, ["werk", "mahl", "abend"]);
+            const ort = yield* binden(P, ["werk", "mahl", "abend", "andacht"]);
             const bind = P.bind;
             const werk = ort("werk") || (bind.werk === heimI && rolle !== "wohnhaus" ? heim : null);
             // der Beruf nennt das Werk: die Rolle seines Hauses, der Markt, der Acker, die Art des Orts — ohne Ort der Hof
@@ -1337,7 +1337,7 @@ class AnazhRealm_siedlung_bewohner {
             const satz = {
                     sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), andacht: ort("andacht"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
@@ -3833,6 +3833,11 @@ class AnazhRealm_siedlung_bewohner {
             this._bewohnerZiel(b, h);
             if (!b.da && !b.weg) this._bewohnerWeg(S, b);
         }
+        // DER AKT DER STUNDE AM SELBEN ORT (tag-der-bewohner): die Wende nennt nur den Wechsel des Orts — wer am Werk die Brotzeit
+        // hält, steht am selben Ort im anderen Akt; der Akt ist der seiner Stunde. Bis hier trug die Ankunft den Akt der letzten
+        // Wende des Orts: um 12,5 Uhr aßen nach dem Sprung der Uhr 21 von 89 statt der 38 des Plans
+        const sJ = this._bewohnerSoll(b, stunde);
+        if (sJ.ziel === b.ziel) b.akt = sJ.akt;
         if (b.drehen != null) {
             g.rotation.y = b.drehen;
             b.drehen = null;
@@ -5975,7 +5980,7 @@ AnazhRealm.BEWOHNER_TAKT_PUFFER = Object.freeze([
 AnazhRealm.BEWOHNER = Object.freeze({
     gestalten: 8,
     huellenJeTakt: 8,
-    staende: Object.freeze(["heim", "platz", "werk", "mahl", "abend", "besuch", "einkauf"]),
+    staende: Object.freeze(["heim", "platz", "werk", "mahl", "abend", "andacht", "besuch", "einkauf"]),
     restMax: 0.03,
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
