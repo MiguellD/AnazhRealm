@@ -53,10 +53,10 @@ for (const l of R.lehren) {
     console.log(`  ${l.gruen ? "✅" : "❌"} ${l.name} — Soll ${l.soll} · Ist ${l.ist}`);
 }
 const SELBST = [
-    ["der Napf ohne Rand (kraterVon: rand 0)", ["rand: KRATER.rand * D * q * q,", "rand: 0,"], [/Der Rand steht/]],
+    ["der Napf ohne Rand (kraterVon: rand 0)", ["rand: KRATER.rand * D * Math.max(0, qRand),", "rand: 0,"], [/Der Rand steht/]],
     ["der flache Teller (kraterVon: d/D 0,06)", [": KRATER.tiefe * D;", ": 0.06 * D;"], [/Der Napf/]],
     ["der Kegel (kraterProfil: linear statt Parabel)", ["h = K.rand - K.d + K.d * t * t;", "h = K.rand - K.d + K.d * t;"], [/Parabel/]],
-    ["die Krater ohne Zeit (JE: 0,3 je Zelle jeder Klasse — der Mond ohne Abtrag, die Produktion unverdünnt)", ["const je = KRATER_DICHTE * C * C;", "const je = 0.3;"], [/Viele kleine/, /Die Rate der Erde/], { welten: 2, fenster: 8000 }],
+    ["die Krater ohne Zeit (JE: 0,3 je Zelle jeder Klasse — der Mond ohne Abtrag, die Produktion unverdünnt)", ["const je = KRATER_DICHTE[k] * C * C;", "const je = 0.3;"], [/Viele kleine/, /Die Rate der Erde/], { welten: 2, fenster: 8000 }],
     ["der Krater ohne Übergang (kraterVon: nie komplex)", ["const komplex = D > KRATER.uebergang;", "const komplex = false;"], [/komplex/]],
 ];
 for (const [name, [alt, neu], faellt, opt] of SELBST) {

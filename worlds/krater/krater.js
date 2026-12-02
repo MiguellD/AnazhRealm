@@ -65,9 +65,10 @@
     const PHI20 = 5.5e-21; // je m² und Jahr
     const rateSoll = (D) => 0.75 * PHI20 * Math.pow(2e4 / D, 2);
     function kraterBuehne(G, KC, Rausch, opt) {
-        // das Feld: ±48 km je Welt — die Erde behält je Oktave 1,7·10⁻⁴ Krater je km² (krater-core KRATER_DICHTE), die Heimat
-        // trägt im alten ±6-km-Fenster im Mittel 0,15; erst 9 216 km² je Welt geben dem Geologen ~9 Krater
-        const o = Object.assign({ welten: 25, fenster: 48000, heimat: "anazh-realm-seed" }, opt || {});
+        // das Feld: ±200 km je Welt — die Erde behält je Oktave 4·10⁻⁵ (160 m) bis 7·10⁻⁷ (5–10 km) Krater je km² (krater-core
+        // KRATER_DICHTE, die Lebensdauer aus Diffusion und Abtrag); erst 1,6·10⁵ km² je Welt geben dem Geologen ~11 Krater und
+        // den 25 Welten jede Oktave
+        const o = Object.assign({ welten: 25, fenster: 200000, heimat: "anazh-realm-seed" }, opt || {});
         const einfach = [], komplex = [], alleD = [];
         let flaeche = 0;
         const napfWelten = new Set();
@@ -79,43 +80,35 @@
             const F = KC.kraterFeld(saat);
             const W = o.fenster;
             flaeche += 4 * W * W;
+            let nKomplex = 0;
             for (const K of KC.kraterImFenster(F, -W, -W, W, W)) {
                 if (Math.abs(K.x) > W || Math.abs(K.z) > W) continue;
                 alleD.push(K.D); // die Größen-Häufigkeit: alle Zentren im Feld — die Zahl, keine Höhe
-                if (K.D > KC.KRATER.uebergang) continue;
                 const M = vermessen(h, K);
                 M.saat = saat;
                 M.L = L;
+                // der komplexe Krater nach dem Maß, nicht nach dem Schalter des Kerns — je Welt bis zu zwei
+                if (K.D > KC.KRATER.uebergang) {
+                    if (nKomplex++ < 2) komplex.push(M);
+                    continue;
+                }
                 einfach.push(M);
                 if (M.randRichtungen >= 12 && M.dD >= 0.02) napfWelten.add(saat);
                 if (s === 0 && (!heim || K.D > heim.K.D)) heim = M;
             }
-            // der komplexe Krater: die Zellen der zwei größten Klassen um den Ursprung (ihre Zelle ist 41–82 km — das Fenster
-            // trägt selten einen), je Welt bis zu zwei
-            let n = 0;
-            for (let k = KC.KRATER.klassen - 2; k < KC.KRATER.klassen && n < 2; k++)
-                for (let ci = -2; ci < 2 && n < 2; ci++)
-                    for (let cj = -2; cj < 2 && n < 2; cj++) {
-                        const K = KC.kraterVon(F, k, ci, cj);
-                        if (!K || K.D <= KC.KRATER.uebergang) continue; // nach dem Maß, nicht nach dem Schalter des Kerns
-                        const M = vermessen(h, K);
-                        M.saat = saat;
-                        komplex.push(M);
-                        n++;
-                    }
         }
         const ok = einfach.filter((M) => M.d > 0);
         const dD = median(ok.map((M) => M.dD));
         const profil = median(ok.map((M) => M.profilAbw));
         const mitRand = ok.filter((M) => M.randRichtungen >= 12).length / Math.max(1, einfach.length);
-        // die Produktion je Oktave: jeder Krater zählt mit 1 / seiner Lebensdauer (fenster · D²/κ, die Abtragszeit des Buchs) —
+        // die Produktion je Oktave: jeder Krater zählt mit 1 / seiner Lebensdauer (krater-core `lebensdauer`, die EINE Uhr des Buchs) —
         // was die Zeit tilgt, wird so zurückgerechnet; die Steigung über log D ist die der Produktion, das Maß gegen die Rate der Erde
         const okt = Array.from({ length: KC.KRATER.klassen }, (_, j) => ({ u: KC.KRATER.d0 * Math.pow(2, j), D: KC.KRATER.d0 * Math.pow(2, j + 0.5), n: 0, r: 0 }));
         for (const D of alleD) {
             const j = Math.floor(Math.log2(D / KC.KRATER.d0));
             if (j < 0 || j >= okt.length) continue;
             okt[j].n++;
-            okt[j].r += KC.KRATER.kappa / (KC.KRATER.fenster * D * D) / flaeche;
+            okt[j].r += 1 / KC.lebensdauer(D) / flaeche;
         }
         const mitZahl = okt.filter((q) => q.n > 0);
         const beta = steigungXY(mitZahl.map((q) => Math.log10(q.D)), mitZahl.map((q) => Math.log10(q.r)));

@@ -311,7 +311,8 @@ Radeon 51 s: die Werte sind es nicht), die Reihe nur für den Ton ABSTURZ (fd50e
 ANGLE übersetzt im WebGL2-Rückfall auf D3D11 einen std140-Block, dessen einziges Glied eine Reihe ab 50 Gliedern ist, in einen
 StructuredBuffer auf einem SRV-Register neben den Samplern (angle `tree_ops/hlsl/RecordUniformBlocksWithLargeArrayMember.cpp`,
 `kMinArraySizeUseStructuredBuffer = 50u`) — das Fels-Programm trägt 16 Sampler. Der Schnitt: die Reihe in Bändern zu
-`GESTEIN_BAND` = 32 Zeilen (32 + 23, jedes ein cbuffer; `_gesteinZeile`), Fragment-Text 172 555 → 174 984 Zeichen. Die Linse:
+`GESTEIN_BAND` = 32 Zeilen (32 + 23, jedes ein cbuffer; `_gesteinZeile`), Fragment-Text 172 555 → 174 984 Zeichen; am Gerät GRÜN:
+227f612c Radeon 67 s (dort stürzte 9e112529), 796836bf GTX 1050 121 s (dort stürzten 11fa2a5b und fd50e02d). Die Linse:
 gate:webgl-probe W7 — jeder Stoff mit einem solchen Block fällt beim Namen (am alten Baum ROT: „fern-ring fragment trägt
 NodeBuffer[55], NodeBuffer[55]“), Selbsttest „selbsttest:reihe-50“; swiftshader allein merkte es nie.
 
