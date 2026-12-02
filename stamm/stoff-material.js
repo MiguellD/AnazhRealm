@@ -2224,17 +2224,18 @@ class AnazhRealm_stoff_material {
                         // steht dort offen) zu waagrechten Schlieren über den Steinen — mit konstanter Albedo blieb das Muster
                         // stehen (Werkbank 2.12.). Jetzt trägt das Relief der Erde nur ihren Anteil (1 − `aSchutt` ÷ `schutt`, das
                         // Gewicht, mit dem der Stoff das Korn legt, `_kornW`), Neigung und Korn der Höhe (`_mikroStoff`) zugleich.
-                        const _mkK = opts.felsImVertex === true
-                            ? _mkA.mul(
-                                  _Tn
-                                      .float(1.0)
-                                      .sub(
-                                          this._bodenStufenKnoten()
-                                              .schutt.div(AnazhRealm.TERRAIN_GEOLOGY.schutt)
-                                              .clamp(0.0, 1.0)
-                                      )
-                              )
-                            : _mkA;
+                        const _mkK =
+                            opts.felsImVertex === true
+                                ? _mkA.mul(
+                                      _Tn
+                                          .float(1.0)
+                                          .sub(
+                                              this._bodenStufenKnoten()
+                                                  .schutt.div(AnazhRealm.TERRAIN_GEOLOGY.schutt)
+                                                  .clamp(0.0, 1.0)
+                                          )
+                                  )
+                                : _mkA;
                         _baseN = _baseN.add(_mk.neigung.mul(_mkK));
                         if (_steinBelag && _steinBelag.kipp)
                             _baseN = _baseN.add(_steinBelag.kipp.mul(_steinBelag.deckung));
