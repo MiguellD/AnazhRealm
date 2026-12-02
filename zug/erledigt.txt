@@ -3551,3 +3551,4 @@ omen-gtx-gtx-6fe56b14-1-6fe56b14 ROT 1 GRÜN / 2 ROT / 1 UNGEMESSEN · ROT karte
 2026-12-02 05:31 RUNDE 65 ALARM gtx: OMEN: 1 Messungen ungepusht seit 19:32 — offen 0/0, Station -, Kopf 9cc72f3e; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-02 05:32 RUNDE 65 ALARM gtx: LISTE ROT: Runde 65 am 9cc72f3e: Quelle der Tafel ∩ (Bestellung ∪ bewegt) — runde.cjs bewegt ROT 0 (Exit 1), ohne /band 0 (Exit 0), Reihe 0 (Exit 0) — offen 0/0, Station -, Kopf 9cc72f3e; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-02 05:35 RUNDE 65 ALARM radeon: ohne Fortschritt seit 16 min (offen, 0/0, Station -, Kopf 9cc72f3e) — gesehen von gtx (landung-dienst)
+2026-12-02 05:44 landung Runde 65 am 9cc72f3e: misst 40 von 227 Stationen (vorn; 0 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
