@@ -645,8 +645,28 @@ class AnazhRealm_siedlung_bewohner {
             M.regen = w.rain;
         }
         const ov = Object.assign(d, { top: M.k.top, bottom: M.k.bottom, shoes: M.k.shoes });
-        for (const k of ["topColor", "bottomColor", "shoeColor"])
-            if (!T.farben.includes(ov[k])) ov[k] = T.farben[Math.max(0, tuch.indexOf(ov[k])) % T.farben.length];
+        // (der Umhang über dem Oberteil, koerper `trachtDesTags` `ueber` — nur, wer ihn trägt, trägt den Schlüssel)
+        if (M.k.ueber) ov.ueber = M.k.ueber;
+        else delete ov.ueber;
+        // DIE FARBE AUS DER TAFEL DER TRACHT (koerper `trachtFarbe`, fachwerk TRACHT `farben` · `anteil` · `schuhe`): der Wurf des Genoms
+        // (seine Farbe als Stelle in der Palette des Tuchs) fällt in die Farben der Region im Jahr nach ihrem Anteil — bis leib-ruhe-1 13
+        // behielt der Bewohner seine gewürfelte Farbe, wo die Tracht sie trug, und jede Farbe der Tracht galt gleich (Fresnid 904:
+        // Senf, Petrol, Navy in gleicher Zahl wie das ungefärbte Grau); der Schuh trägt das Leder der Tracht, nie das Tuch
+        const u = (k) => (Math.max(0, tuch.indexOf(d[k])) + 0.5) / tuch.length;
+        const [tc, bc, sc] = [u("topColor"), u("bottomColor"), u("shoeColor")];
+        ov.topColor = kc.trachtFarbe(T.farben, T.anteil, tc);
+        ov.bottomColor = kc.trachtFarbe(T.farben, T.anteil, bc);
+        ov.shoeColor = T.schuhe ? kc.trachtFarbe(T.schuhe, null, sc) : kc.trachtFarbe(T.farben, T.anteil, sc);
+        // (das Bein trägt nie die Farbe des Oberteils: in einer Farbe las die Tunika über der Hose als ein Anzug, ihr Saum am Knie
+        // verschwand — Fresnid, leib-ruhe-1 12, die erste Gestalt sand über sand; die Hose nimmt die nächste Farbe der Tracht)
+        if (ov.bottom !== "none" && ov.bottomColor === ov.topColor && T.farben.length > 1)
+            ov.bottomColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        // (der Umhang: eine Farbe der Tracht aus dem Wurf seines Beins, gespiegelt — nie die des Oberteils)
+        if (ov.ueber) {
+            ov.ueberColor = kc.trachtFarbe(T.farben, T.anteil, 1 - bc);
+            if (ov.ueberColor === ov.topColor && T.farben.length > 1)
+                ov.ueberColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
+        } else delete ov.ueberColor;
         return ov;
     }
     // DIE NÄHE EINES GENOMS a ZU EINER GESTALT t (die Wahl der Gestalt, `_bewohnerGenome`): Geschlecht, Bau, Muskel, Kopf, der Schnitt
@@ -1291,21 +1311,59 @@ class AnazhRealm_siedlung_bewohner {
                 for (const wo of ["mahl", "abend"]) tafelPlaetze[wo].push({ ...q, sitz: true });
             }
         }
-        // DIE REIHEN DER ANDACHT (koerper `andachtPlatz`): wer zur Abendglocke an den Bau seines Glaubens geht, steht in der nächsten
-        // freien Stelle der Reihen vor seiner Tür, der Tür zugewandt — bis hier stand er im Ring der Gäste, von der Tür fort gewandt
-        const reihenZahl = new Map();
+        // DIE REIHEN DER ANDACHT (koerper `andachtBlock`): wer zur Abendglocke an den Bau seines Glaubens geht, steht in den Reihen vor
+        // seiner Tür, der Tür zugewandt. Die Reihen stehen als EIN Block (TAGES_GESETZ.andacht.reihe `reihen` × `je`): der erste Fromme
+        // sucht die Lage, an der jede Stelle des Blocks frei ist (`andachtWeiche`: der ganze Block weicht vor und quer), und legt sie
+        // alle (`legen`) — die Folgenden füllen sie, die vordere Reihe zuerst, von der Achse nach außen. Trägt der Grund keinen Block
+        // mit allen Reihen, steht einer mit weniger; wer über den Block hinaus kommt, steht in der nächsten freien Stelle dahinter.
+        // Bis leib-ruhe-1 12 übersprang jede Reihe ihre belegte Stelle einzeln: der Stand des Kirchendieners hielt die erste Reihe,
+        // am Messort standen 5 Fromme in 3 Reihen zu 1 · 3 · 1 — ein Haufen mit Lücken, keine Reihe
+        const reihenBlock = new Map();
+        const RAUM_REIHE = 2 * KC.LEIB.kapsel.radiusM + 0.01;
         const reihenStand = function* (i) {
             const T = tuerVon.get(orte[i].slot);
             if (!T) return null;
             const tuer = { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM };
-            for (let k = reihenZahl.get(i) || 0; k < 60; k++) {
-                const A = KC.andachtPlatz(k);
-                const [x, z] = [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
-                reihenZahl.set(i, k + 1);
-                // (der Platz einer Reihe hält zwei Kapseln Raum, nicht `raumM`: mit 1,5 m fiel jeder zweite Platz der Reihe, die
-                // Frommen standen im Schachbrett, 1,7 m auseinander — ein Haufen, keine Reihe)
-                if (yield* frei(x, z, false, tuer, false, 2 * KC.LEIB.kapsel.radiusM + 0.01))
-                    return nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, ...(knoten.length && { tuerVor: tuer, tuerKnoten: freiKnoten }) }, false); // prettier-ignore
+            const stelle = (A) => [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
+            const stand = (x, z, kn, rang) => nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, reihe: rang, ...(knoten.length && { tuerVor: tuer, tuerKnoten: kn }) }, false); // prettier-ignore
+            let B = reihenBlock.get(i);
+            if (!B) {
+                // (die Lage des Blocks gilt für alle — kein Stand eines Einzelnen, `seine`, entscheidet sie)
+                const [mein, R] = [seine, KC.TAGES_GESETZ.andacht.reihe];
+                B = { stellen: [], n: 0, vor: 0, quer: 0, k: 0 };
+                seine = null;
+                try {
+                    suche: for (let r = R.reihen; r >= 1; r--)
+                        for (const [vor, quer] of KC.andachtWeiche()) {
+                            const st = [];
+                            for (const A of KC.andachtBlock(r, vor, quer)) {
+                                const [x, z] = stelle(A);
+                                if (!(yield* frei(x, z, false, tuer, false, RAUM_REIHE))) break;
+                                st.push({ x, z, kn: freiKnoten, rang: st.length + 1 });
+                            }
+                            if (st.length < r * R.je) continue;
+                            for (const p of st) legen(p.x, p.z);
+                            Object.assign(B, { stellen: st, vor, quer, k: r * R.je });
+                            break suche;
+                        }
+                } finally {
+                    seine = mein;
+                }
+                reihenBlock.set(i, B);
+            }
+            // (die nächste Stelle des Blocks, die einen Gang von seinen übrigen Ständen liegt, `seine`)
+            for (let j = B.n; j < B.stellen.length; j++) {
+                const p = B.stellen[j];
+                if ((seine || []).some((q) => q && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < BW.gangM * BW.gangM)) continue;
+                [B.stellen[j], B.stellen[B.n]] = [B.stellen[B.n], B.stellen[j]];
+                B.n++;
+                return stand(p.x, p.z, p.kn, p.rang);
+            }
+            for (; B.k < 60; B.k++) {
+                const A = KC.andachtPlatz(B.k);
+                const [x, z] = stelle({ vor: A.vor + B.vor, quer: A.quer + B.quer });
+                if (yield* frei(x, z, false, tuer, false, RAUM_REIHE))
+                    return (B.k++, stand(x, z, freiKnoten, 1000 + B.k));
                 yield;
             }
             return null;
@@ -1730,34 +1788,55 @@ class AnazhRealm_siedlung_bewohner {
         // Stunde der Tafel dort isst (koerper `tafelIsst`), Haus für Haus, die größte Runde zuerst, dann die übrigen Plätze des
         // Mittags; am Abend ebenso, von der ersten Tafel an. Die Liste vergab die Plätze, wie die Bindung kam (um 12.30 Uhr saßen am
         // Messort 7 Esser über drei Tafeln, um 21 Uhr 7 über zwei); hier bekommt jeder Stand der Tafel seinen Platz der Runde.
+        // EIN PLATZ, EIN LEIB ZUR STUNDE (koerper `tafelStunden`): Mittag und Abend teilen die Bänke über EIN Register der Stunden
+        // (`belegt`); wer keinen Platz mit freier Stunde findet, hat keinen Platz an der Tafel — sein Plan führt ihn heim. Bis
+        // leib-ruhe-1 12 behielt er den Platz, den ihm die Liste gab: um 12.30 Uhr saß der Jäger auf dem Platz eines Essers.
         if (tafelKanon.length) {
             const TF = KC.TAGES_GESETZ.tafel;
             const nT = tafelKanon.length / (2 * TF.je);
             let wo = "mahl";
             const sitzVon = (b) => (b.orte[wo] && b.orte[wo].sitz === true ? b.orte[wo] : null);
             const isst = (b) => KC.tafelIsst(b.same, b.rolle, b.orte);
-            let belegt = new Set();
+            const belegt = new Map();
             const runde = (wer) => {
                 const H = new Map();
                 for (const b of wer) H.has(b.orte.tuer) ? H.get(b.orte.tuer).push(b) : H.set(b.orte.tuer, [b]);
                 const G = [...H.values()];
                 const P = KC.tafelRunde(
                     nT,
-                    G.map((L) => L.length),
+                    G.map((L) => L.map((b) => KC.tafelStunden(b.same, b.rolle, b.orte, wo))),
                     belegt
                 );
                 G.forEach((L, gi) =>
                     L.forEach((b, j) => {
-                        if (P[gi][j] == null) return;
-                        Object.assign(sitzVon(b), tafelKanon[P[gi][j]]);
-                        belegt.add(P[gi][j]);
+                        if (P[gi][j] == null) b.orte[wo] = null;
+                        else Object.assign(sitzVon(b), tafelKanon[P[gi][j]]);
                     })
                 );
             };
             runde(liste.filter(isst));
             runde(liste.filter((b) => sitzVon(b) && !isst(b)));
-            [wo, belegt] = ["abend", new Set()];
+            wo = "abend";
             runde(liste.filter(sitzVon));
+        }
+        // DIE REIHE ZUR GLOCKE (koerper `andachtDa`): die Stellen des Blocks vergab die Bindung, wie sie kam — wer zur Stunde der
+        // Andacht nicht kommt (der Gast des Abends, dessen Abend später liegt), hielt eine Stelle der vorderen Reihe leer. Je Bau
+        // bekommen die Stellen in ihrer Folge (`reihe`: die vordere Reihe, von der Achse nach außen) zuerst, wer zur Glocke dort
+        // steht, dann die übrigen; der Ort jeder Stelle bleibt, nur ihr Halter wechselt.
+        const glocke = new Map();
+        for (const b of liste)
+            for (const wo of ["andacht", "abend"]) {
+                const st = b.orte[wo];
+                if (!st || !(st.reihe > 0)) continue;
+                const k = st.anker.x + "," + st.anker.z;
+                const L = glocke.get(k) || glocke.set(k, new Map()).get(k);
+                L.set(st, L.get(st) || KC.andachtDa(b.same, b.rolle, b.orte, wo));
+            }
+        for (const L of glocke.values()) {
+            const st = [...L.keys()].sort((a, b) => a.reihe - b.reihe);
+            const orte = st.map((s) => ({ x: s.x, z: s.z, tuerKnoten: s.tuerKnoten, reihe: s.reihe }));
+            const folge = st.filter((s) => L.get(s)).concat(st.filter((s) => !L.get(s)));
+            folge.forEach((s, k) => Object.assign(s, orte[k]));
         }
         this._bestandAnlegen(liste);
         // DIE RUNDE DES EINKAUFS (menge-gang, mensch.menge.bild#2; koerper `tagesEinkaufStaende`, `tagesKette`): je Haushalt die
@@ -3152,7 +3231,11 @@ class AnazhRealm_siedlung_bewohner {
             da -= Math.PI * 2 * Math.round(da / (Math.PI * 2));
             const voll = BW.kopfMaxRad + BW.rumpfMaxRad;
             soll = Math.max(-voll, Math.min(voll, da));
-            if (!b.weg && Math.abs(da) > voll) b.drehen = a;
+            // (wer an der Tafel sitzt oder in der Reihe der Andacht steht, bleibt Tisch und Portal zugewandt — nur Kopf und Rumpf
+            // folgen dem Spieler, bis an ihre Grenze; bis leib-ruhe-1 12 drehte sich der Sitzer ganz zum Spieler, der vor die Bank
+            // trat: der Rücken zum Tisch)
+            const sitzt = b.da && b.ziel && (b.ziel.sitz === true || b.ziel.reihe > 0);
+            if (!b.weg && !sitzt && Math.abs(da) > voll) b.drehen = a;
         } else {
             if (war && b.da && !b.weg && !b.platz && Number.isFinite(b.ziel.blick)) b.drehen = b.ziel.blick;
             // DER BLICK FOLGT DEM REIZ (stand-lebt 2, `_bewohnerReiz`): wer steht, schaut dem nächsten Bewegten nach — die ersten
@@ -6056,8 +6139,11 @@ class AnazhRealm_siedlung_bewohner {
             if (!S.liste || !S.gestalten) continue;
             const neu = this._bewohnerGestalten(S);
             S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { tonZeile: G.tonZeile, mass: G.mass }));
+            // (die Knochen der alten Vorlage, `_bewohnerRaumPose`, tragen den Satz, bis die neue im Memo liegt — `_bewohnerKoerperNeu`
+            // lässt sie fallen; bis leib-ruhe-1 12 fiel die Pose mit dem Tausch, und der nächste Satz-Takt goss die Vorlage im
+            // Haupt-Faden: „FADEN-UMGANGEN: Guss mensch ohne Vorlage — _bewohnerRaumPose“, Radeon dorf, 1 je Tausch)
             const R = this._bewohnerRaum(S);
-            S.raum = Object.assign(R, { tonZeile: S.raum.tonZeile });
+            S.raum = Object.assign(R, { tonZeile: S.raum.tonZeile, pose: S.raum.pose || null });
             S.koerperNeu = true;
         }
     }
@@ -6068,6 +6154,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!memo || S.gestalten.some((G) => G.keys.some((k) => !memo.has(k))) || S.raum.keys.some((k) => !memo.has(k)))
             return false;
         S.koerperNeu = false;
+        S.raum.pose = null; // (die Knochen der neuen Vorlage, `_bewohnerRaumPose`: sie liegt jetzt im Memo)
         for (const b of S.backt || []) b.backt = false;
         S.backt = [];
         // der Leib geht, und mit ihm die Nah-Wahl (`b.nah` heißt: er trägt einen Leib — die Wahl zieht ihn im nächsten Takt neu an)

@@ -2822,6 +2822,20 @@ class AnazhRealm_siedlung_wege {
                     halb: 0,
                     ...(anger ? { sperr: -1 } : {}),
                 });
+            // DER GRUND DER TAFEL (leib-ruhe-1 12, Folge-Welt-Bild l11-dorf-jetzt: Halme wuchsen durch Bank und Tischbock): wo die
+            // Sitzgruppe steht, ist der Boden getreten — der Raum ihrer Form (koerper `tafelForm`: hu längs, hw quer samt dem Rücken
+            // des Sitzenden, `_ortTafeln`) um das Band des Malers (2 · randM) gewachsen, im Belag des Platzes; auf dem Gras-Anger
+            // getretene Erde. Dieselbe Form liest die Wiese (`_pfadFeldAt`) und die Natur-Wand (`_aufWeg`).
+            const KC = globalThis.__koerperCore;
+            const TF = KC.tafelForm();
+            const TB = belagVon(anger ? "weg" : pb, "eine Tafel");
+            const RT = 2 * AnazhRealm.WEGE_KARTE.randM;
+            for (const t of this._ortTafeln(plan)) {
+                const tx = origin.x + t.x;
+                const tz = origin.z + t.z;
+                if (!this._landAt(tx, tz, 0.2)) continue;
+                form({ typ: "kasten", kanal: TB.kanal, wert: TB.wert, ax: tx, az: tz, bx: tx, bz: tz, ex: TF.hu + RT, ez: TF.hw + RT, phi: t.th, halb: 0 }); // prettier-ignore
+            }
         }
         // DIE VORPLÄTZE (K66, Augen-Runde 15.10.: Gras wuchs über die Türtreppe): vor jedem Eingang liegt getretene Erde bis an den Weg —
         // Grundriss gegen Natur gilt für Treppe und Vorplatz wie für den Weg. Die Fläche ist die Erdbau-Platte des Vorplatzes selbst (fachwerk

@@ -227,7 +227,7 @@ const verbKlassen = (P, H, stunde = 12, O = { heim: {}, werk: {}, platz: {}, mah
 // Satz ohne Übung) → ROT an L2 · „einmalRate“ (die Rate liest das Können einmal beim Anlegen, vor leib-liest-satz) → ROT an L3 ·
 // „ohneWetter“ (der Schnitt der Epoche, vor leib-liest-satz) → ROT an L4 · „ohneZeile“ (der Satz ohne die Namen) → ROT an L5 ·
 // „tatOhneKunst“ (die Tat der Rolle ohne ihre Kunst, LEIB_SATZ.kunst vor rollen-des-tages) → ROT an L6.
-const SATZ_LAGEN = ["pullover", "poncho", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
+const SATZ_LAGEN = ["pullover", "poncho", "umhang", "jacket", "jacke", "coat", "mantel", "hoodie"]; // die Lagen, die die Station zählt (mensch.kopplung.leib S1)
 function satzUrteil(mutante = null) {
     const path = require("path");
     const dorf = require("../spec/profiband/haushalt.json").messorte.find((o) => o.id === "dorf").spieler;
@@ -314,8 +314,10 @@ function satzUrteil(mutante = null) {
     const lagen = (jz, w) => {
         r.setSeason(jz);
         [st.weather, st.weatherTransition] = [w, null];
-        const E = Object.keys(FC.EPOCHEN);
-        return E.filter((e) => SATZ_LAGEN.includes(r._bewohnerTracht({ topColor: "white", bottomColor: "white", shoeColor: "white" }, FC.EPOCHEN[e].tracht, tuch, { x: dorf[0], z: dorf[1] }).top)).length / E.length; // prettier-ignore
+        // (jede Zeile der Tracht je Region und Jahr, fachwerk TRACHT — die Tracht hängt seit leib-ruhe-1 12 an Region und Jahr, nie an der Epoche)
+        const E = Object.values(FC.TRACHT).flat();
+        // (eine Lage ist das warme Oberteil ODER das Stück darüber, `ueber`: der Umhang über der Tunika, leib-ruhe-1 13)
+        return E.filter((T) => { const o = r._bewohnerTracht({ topColor: "white", bottomColor: "white", shoeColor: "white" }, T, tuch, { x: dorf[0], z: dorf[1] }); return SATZ_LAGEN.includes(o.top) || SATZ_LAGEN.includes(o.ueber); }).length / E.length; // prettier-ignore
     };
     try {
         aus.lagen = { sommer: lagen("summer", "sunny"), winter: lagen("winter", "sunny"), regen: lagen("summer", "rainy"), gegen: lagen("summer", "sunny") }; // prettier-ignore
