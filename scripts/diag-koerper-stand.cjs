@@ -589,52 +589,57 @@ async function proben(mitWiese) {
             // PLAYER_GROUND_SNAP über ihr, deckt ihre Mitte, und der Rand daneben ist schmaler als der Wand-Radius der
             // Kapsel — die Fuge zweier Stamm-Abschnitte, zweier Fels-Lagen, Pfosten unter dem Bogen), ist keine Fläche:
             // an ihrem Rand, der Fuß 0,3 m unter ihr, trägt sie weder die Kapsel des Spielers
-            // (`_stepCharacterStructures`) noch die Auflage des Tiers (`_kreaturAuflage`). Geprüft wird jedes Werk mit
-            // achsparallelen Boxen im Umkreis 60 m um den Start.
+            // (`_stepCharacterStructures`) noch die Auflage des Tiers (`_kreaturAuflage`). Geprüft wird JEDES Werk im Umkreis
+            // 60 m um den Start, die gedrehte Box wie die achsparallele: WAS eine Fuge ist, sagt das Gesetz des Stamms selbst
+            // (`_blockerFugen` vom Prototyp, über Kopien der Boxen des Werks, die Stab-Regel aus — `tritt`), keine zweite
+            // Formel in der Linse. Bis haus-gang übersprang die Probe jedes Werk, in dem EINE Box eine `obb` trug: seit das
+            // gekippte Teil mit seinem Werk dreht (`_blockerComputePartAABB`), fiel jedes Werk mit Fugen aus ihr (0 Fugen,
+            // der Täter „fuge“ blind).
             {
                 const R = A.PLAYER_WALL_RADIUS;
-                const SNAP = A.PLAYER_GROUND_SNAP;
+                const gesetz = Object.getPrototypeOf(r)._blockerFugen;
+                const kopie = (b) => {
+                    const ob = b.obb;
+                    return {
+                        minX: b.minX,
+                        maxX: b.maxX,
+                        minZ: b.minZ,
+                        maxZ: b.maxZ,
+                        topY: b.topY,
+                        botY: b.botY,
+                        obb: ob ? { cx: ob.cx, cz: ob.cz, c: ob.c, s: ob.s, hx: ob.hx, hz: ob.hz } : undefined,
+                        tritt: true,
+                    };
+                };
                 let fugen = 0;
+                let gedreht = 0;
                 let traegt = 0;
                 const taeter = [];
                 const saveNah = c.userData._huellenNah;
                 const cp = c.position.clone();
                 for (const e of s.architectures || []) {
                     const bx = e && e.blockerAABBs;
-                    if (!bx || !e.position || bx.some((b) => b.obb)) continue;
+                    if (!bx || !e.position) continue;
                     if (Math.hypot(e.position.x - start.x, e.position.z - start.z) > 60) continue;
+                    const k = Array.from(bx, kopie);
+                    gesetz.call(r, k);
                     for (let i = 0; i < bx.length; i++) {
+                        if (k[i].gedeckt !== true) continue;
                         const a = bx[i];
-                        const mx = (a.minX + a.maxX) / 2;
-                        const mz = (a.minZ + a.maxZ) / 2;
-                        const deckel = bx.findIndex(
-                            (b) =>
-                                b !== a &&
-                                b.botY <= a.topY + SNAP &&
-                                b.topY > a.topY &&
-                                mx >= b.minX &&
-                                mx <= b.maxX &&
-                                mz >= b.minZ &&
-                                mz <= b.maxZ &&
-                                b.minX <= a.minX + R &&
-                                b.maxX >= a.maxX - R &&
-                                b.minZ <= a.minZ + R &&
-                                b.maxZ >= a.maxZ - R
-                        );
-                        if (deckel < 0) continue;
+                        const ob = a.obb;
                         fugen++;
+                        gedreht += ob ? 1 : 0;
+                        // der Rand der Fuge längs ihrer eigenen x-Achse (gedreht: im Rahmen der obb), 0,1 m davor und 2 cm darin
+                        const rand = (d) =>
+                            ob
+                                ? { x: ob.cx + (ob.hx + d) * ob.c, z: ob.cz - (ob.hx + d) * ob.s }
+                                : { x: a.maxX + d, z: (a.minZ + a.maxZ) / 2 };
                         // je Leser die Fuge ALLEIN (die Auflage einer Nachbar-Box gleicher Höhe zählt nicht): die Kapsel
                         // über ihren Chokepoint `_resolveCapsuleVsAABB`, das Tier über `_kreaturAuflage` mit dem Werk aus ihr
                         const fuss = a.topY - 0.3;
-                        const kapsel = r._resolveCapsuleVsAABB(
-                            a,
-                            { x: a.maxX + 0.1, z: mz },
-                            fuss,
-                            fuss + 1.7,
-                            R,
-                            -Infinity
-                        );
-                        c.position.set(a.maxX - 0.02, fuss, mz);
+                        const kapsel = r._resolveCapsuleVsAABB(a, rand(0.1), fuss, fuss + 1.7, R, -Infinity);
+                        const innen = rand(-0.02);
+                        c.position.set(innen.x, fuss, innen.z);
                         const nurA = { position: e.position, blockerAABBs: [a], _blockerReach: e._blockerReach };
                         c.userData._huellenNah = {
                             x: c.position.x,
@@ -648,15 +653,23 @@ async function proben(mitWiese) {
                         if (Math.abs(tier - a.topY) < 0.005) wer.push("Tier");
                         if (!wer.length) continue;
                         traegt++;
-                        if (taeter.length < 3)
+                        if (taeter.length < 3) {
+                            // der Deckel beim Namen: die erste Box, mit der allein das Gesetz die Fuge deckt
+                            const deckel = k.findIndex((b, j) => {
+                                if (j === i) return false;
+                                const paar = [kopie(a), kopie(bx[j])];
+                                gesetz.call(r, paar);
+                                return paar[0].gedeckt === true;
+                            });
                             taeter.push(
-                                `${e.type}#${e.id} Box ${i} unter Box ${deckel} (Oberkante ${a.topY.toFixed(2)}, trägt ${wer.join("+")})`
+                                `${e.type}#${e.id} Box ${i}${ob ? " (gedreht)" : ""} unter Box ${deckel} (Oberkante ${a.topY.toFixed(2)}, trägt ${wer.join("+")})`
                             );
+                        }
                     }
                 }
                 c.userData._huellenNah = saveNah;
                 c.position.copy(cp);
-                o.k4c = { fugen, traegt, taeter };
+                o.k4c = { fugen, gedreht, traegt, taeter };
             }
             // ── K4d DIE TRITTFLÄCHE TRÄGT: je Gerät des Spielplatzes (fachwerk WERKE, siteTag spielplatz) gesetzt 8 m neben der
             // ebenen Stelle (sonst der Mitte der Hang-Suche), auf jede EBENE Box mit `tritt` (Dicke ≤ 0,15 m: Podest, Deck, Balken — die geneigte Bahn der Rutsche trägt ihre
@@ -1319,9 +1332,11 @@ function urteil(o) {
         if (!(k4b.treppeCm <= 8))
             f.push(`K4 Treppe: ${k4b.treppeCm} cm Sprung je Takt über die Neigung hinaus (Träger: ${k4b.traeger})`);
         if (!(k4c.fugen >= 20)) f.push(`K4 Aufbau: ${k4c.fugen} Fugen im Umkreis (Soll ≥ 20)`);
+        else if (!(k4c.gedreht >= 20))
+            f.push(`K4 Aufbau: ${k4c.gedreht} Fugen an gedrehten Boxen (Soll ≥ 20 — die Probe liest die obb nicht)`);
         else if (k4c.traegt > 0)
             f.push(
-                `K4 Fuge: ${k4c.traegt} von ${k4c.fugen} Fugen tragen einen Leib — Täter ${k4c.taeter.join("; ")} (die Auflage _resolveCapsuleVsAABB/_kreaturAuflage liest box.gedeckt nicht)`
+                `K4 Fuge: ${k4c.traegt} von ${k4c.fugen} Fugen (${k4c.gedreht} an gedrehten Boxen) tragen einen Leib — Täter ${k4c.taeter.join("; ")} (die Auflage _resolveCapsuleVsAABB/_kreaturAuflage liest box.gedeckt nicht)`
             );
         const k4d = o.k4d || {};
         if (!(k4d.flaechen >= 4)) f.push(`K4 Aufbau: ${k4d.flaechen} ebene Trittflächen der Geräte (Soll ≥ 4)`);
