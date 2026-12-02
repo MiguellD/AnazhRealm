@@ -320,6 +320,18 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   65 lx am Mittag, die „Pluto-Zeit“ der Erde kurz nach Sonnenuntergang. Über dem Spieler liegt in allen drei Bildern eine dunkle Platte,
   die kein Strahl der Szene trifft (Raycast 0,05 … 0,35 über der Mitte: der Himmel) — ein Befund der GL-Welt, nicht dieses Schnitts
   (sie steht im Erde-Bild gleich); das Bild-Buch sah die Wiese an der GPU ohne sie.
+- Das Paar (Brief 06:47): cloud-post/leser-rest-1-bild/vorher-9cc72f3e.jpg ↔ welten-erde-merkur-pluto.jpg — je eine frische
+  Werkbank (Cloud-GL, Wiese, Uhr 0,4, Blick 0,12 / 3,14, Erde · Merkur · Pluto in dieser Folge), main 9cc72f3e gegen diesen Kopf; main
+  bekommt dasselbe Gesetz als Objekt, sein `_weltGesetz` liest nur die Schwere. Grauwert Himmel / Boden (0…255): Erde 148,6 / 77,9 ↔
+  148,6 / 77,9 (mittlere Abweichung 0,02 — byte-nah gleich) · Merkur 149,4 / 77,9 ↔ 176,7 / 106,1 · Pluto 150,0 / 77,9 ↔ 45,3 / 19,5.
+  Vorher standen alle drei im Licht der Erde; nachher blendet Merkur, und Pluto liegt in Dämmerung. Das erste Nachher-Bild (03:23)
+  stand an einer Werkbank nach 24 Messungen und fiel gegen dieses gleiche Paar.
+- Die GPU (radeon-890m, Probe von Kopf 4 a8fb4298, Lauf 46818914101): eigengesetz#2 GRÜN (`gate:gesetz-bild:echt` 235 s, EIGENGESETZ
+  GRUEN, Gegenlauf 9 von 9 sichtbaren Zeilen weg, ln zur Erde ≤ 0,018 gegen ≥ 0,133 zur Welt) · eigengesetz#1 GRÜN (`gate:fall-bild:echt`
+  158 s, Pendel +0,02 / +0,27 / +0,25 %, im Bild ab Bild 1) · `gate:pruefbuehne-licht` GRÜN 115 s · hand#1 ROT (`gate:hand-wirkung:echt`
+  121 s): p95 207,3 ms > 50, Täter `kette` 112,6 ms im Median (Klick → der erste gezeichnete Millimeter der Grube, 3 Takte — der Umbau
+  des Chunks im Werker), 2 von 20 Proben ohne Bewegung, 1 Probe `abbau` statt `graben` (der Strahl traf ein Werk), Treffer ≤ 0,2 Zellen.
+  Das Rot ist meins (das Tor steht nur in diesem Zweig); es bleibt als Messplatz stehen, hand#1 offen beim Namen.
 
 ## Stand
 
