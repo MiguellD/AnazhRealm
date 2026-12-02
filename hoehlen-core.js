@@ -13,7 +13,8 @@
 //
 //   netzVon(saat, basis, flaeche, lage)  → N          das Netz einer Welt (Gedächtnis je Saat, Basis und Lage); `flaeche(x, z)` die
 //                                                     Höhe des Bodens (NaN unter Wasser) für die Ausgänge — ohne sie kein Ausgang
-//   netzAusgang(N, K)                    → [x,y,z]    das Ende des Ausgangs der Quelle K an der Fläche — oder null
+//   netzAusgang(N, K)                    → [x,y,z, kx,ky,kz] das Ende des Ausgangs der Quelle K am Tag und sein Knick (Rampe →
+//                                                     waagrecht, das Portal-Niveau) — oder null
 //   netzKnoten(N, i, j)                  → Knoten     { i, j, x, y, z, r, phi, ab, schleife, grad, quelle, halle }
 //   netzZelle(N, x, z)                   → Liste      die Stücke (Gang, Halle), die die Zelle von (x, z) berühren (unveränderlich)
 //   netzSpalte(liste, x, z, surf)        → Spalte     je Röhre über (x, z) [Achse y, Radius, Abstand²] — oder null
@@ -45,13 +46,17 @@
         schleife: 0.12,
         decke: 6,
         streu: 0.32,
-        // DER AUSGANG an der Quelle: die Röhre steigt mit `steigung` (26,6°) in die Richtung, in der sie die Fläche am nächsten
-        // erreicht (8 Richtungen, je `schritt` m bis `max` m), und öffnet `ueber` m über ihr; unter Wasser kein Ausgang. Wo über ihm
+        // DER AUSGANG an der Quelle: die Röhre steigt mit `steigung` (26,6°), bis über ihr nur noch `decke` m Fels stehen, und läuft
+        // von dort WAAGRECHT, bis ihre Sohle am fallenden Hang zu Tage tritt (+ `ueber` m hinaus) — die Richtung (8, je `schritt` m bis
+        // `max` m) mit dem kürzesten Weg; unter Wasser und hangauf kein Ausgang. Ein Höhlen-Eingang am Hang ist ein Portal, in das man
+        // hineingeht (Ford & Williams 2007, Kap. 7: der Eingang liegt im Niveau des Gangs, der Hang schneidet ihn an); bis
+        // gelaende-kern-1 Kopf 10 stieg die Rampe bis über die Fläche: gegen den fallenden Hang (22°) traf sie ihn steil, die Mündung
+        // bei (−238, −202) war ein Schacht in der Wiese, in den das Auge vom Hang nicht sah (GPU-Probe ef103198). Wo über ihm
         // weniger als `decke` m Fels stehen, ist sein Dach eingebrochen (`netzSpalte`): der Eingang ist eine offene Kluft bis zum
         // Portal unter `decke` m Fels — der Einsturz-Eingang (Ford & Williams 2007: Höhlen öffnen sich zum Tag, wo ihre Decke
         // einbricht). Vorher stand die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängenden
         // Wänden: an der Mündung bei (−238, −202) (Bär-Probe tagesbudget) ging ein Leib hinein und kam weder vor noch seitlich hinaus
-        ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3 }),
+        ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3, sohle: 1 }),
     });
     const R_GRENZE = HOEHLE.rMax * HOEHLE.halle + 1;
 
@@ -163,8 +168,9 @@
         N.knoten.set(k, K);
         return K;
     }
-    // DER AUSGANG der Quelle K: je Richtung der Weg der steigenden Röhre, bis ihre Achse (+ halber Radius) die Fläche erreicht; die
-    // kürzeste Richtung gewinnt (Gleichstand: die erste). Ein Weg über Wasser (Fläche NaN) oder länger als `max` zählt nicht.
+    // DER AUSGANG der Quelle K: je Richtung die steigende Röhre bis zum Portal-Niveau (über dem Scheitel `decke` m Fels), dann
+    // waagrecht, bis ihre Sohle die Fläche erreicht; die kürzeste Richtung gewinnt (Gleichstand: die erste). Ein Weg über Wasser
+    // (Fläche NaN) oder länger als `max` zählt nicht. → [Ende x, y, z, Knick x, y, z] (das Ende zuerst: die Leser des Endes bleiben).
     const RICHTUNG = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
     function netzAusgang(N, K) {
         if (!N.flaeche || !K.quelle) return null;
@@ -172,16 +178,24 @@
         if (N.ausgaenge.has(k)) return N.ausgaenge.get(k);
         const A = HOEHLE.ausgang;
         let best = null, bestS = Infinity;
-        for (const [dx, dz] of RICHTUNG)
+        for (const [dx, dz] of RICHTUNG) {
+            let knick = -1;
+            let y = K.y;
             for (let s = A.schritt; s <= A.max && s < bestS; s += A.schritt) {
                 const h = N.flaeche(K.x + dx * s, K.z + dz * s);
                 if (!Number.isFinite(h)) break;
-                if (K.y + A.steigung * s + A.r * 0.5 < h) continue;
+                if (knick < 0) {
+                    y = K.y + A.steigung * s;
+                    if (y + A.r + HOEHLE.decke < h) continue;
+                    knick = s;
+                }
+                if (y - A.r + A.sohle < h) continue;
                 const e = s + A.ueber;
                 bestS = s;
-                best = Object.freeze([K.x + dx * e, K.y + A.steigung * e, K.z + dz * e]);
+                best = Object.freeze([K.x + dx * e, y, K.z + dz * e, K.x + dx * knick, y, K.z + dz * knick]);
                 break;
             }
+        }
         if (N.ausgaenge.size > 20000) N.ausgaenge.clear();
         N.ausgaenge.set(k, best);
         return best;
@@ -210,9 +224,12 @@
                     if (Math.max(A.x, B.x) < x0 || Math.min(A.x, B.x) > x1 || Math.max(A.z, B.z) < z0 || Math.min(A.z, B.z) > z1) continue;
                     liste.push(Object.freeze([0, A.x, A.y, A.z, B.x, B.y, B.z, A.r, Math.max(A.r, B.r), 0]));
                 }
+                // der Ausgang in zwei Stücken: die Rampe bis zum Knick, der waagrechte Gang bis zum Tag
                 const E = netzAusgang(N, A);
-                if (E && !(Math.max(A.x, E[0]) < x0 || Math.min(A.x, E[0]) > x1 || Math.max(A.z, E[2]) < z0 || Math.min(A.z, E[2]) > z1))
-                    liste.push(Object.freeze([0, A.x, A.y, A.z, E[0], E[1], E[2], HOEHLE.ausgang.r, HOEHLE.ausgang.r, 1]));
+                if (E)
+                    for (const [p, q] of [[[A.x, A.y, A.z], [E[3], E[4], E[5]]], [[E[3], E[4], E[5]], [E[0], E[1], E[2]]]])
+                        if (!(Math.max(p[0], q[0]) < x0 || Math.min(p[0], q[0]) > x1 || Math.max(p[2], q[2]) < z0 || Math.min(p[2], q[2]) > z1))
+                            liste.push(Object.freeze([0, p[0], p[1], p[2], q[0], q[1], q[2], HOEHLE.ausgang.r, HOEHLE.ausgang.r, 1]));
             }
         L = Object.freeze(liste);
         if (N.zellen.size > 20000) N.zellen.clear();
