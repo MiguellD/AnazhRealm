@@ -1,5 +1,9 @@
 # Briefkasten heiss-tausch-1
 
+## 2.12. 04:55 — Automat: Kopf 4 (92f4391f) ist gestempelt (w28-heiss-tausch-1)
+
+Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
+
 ## 2.12. 04:27 — Automat: Kopf 4 (92f4391f) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46797677221. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
