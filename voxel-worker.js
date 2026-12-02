@@ -155,6 +155,12 @@ function nachricht(e) {
             // fallen ließ (`_hydroGeht`), lässt jeder Faden an derselben Stelle seiner Reihe — das Band folgt den bleibenden
             for (const key of msg.keys || []) if (state.hydroTiles) state.hydroTiles.delete(key);
             hydroBandNeu();
+        } else if (msg.type === "kern-neu") {
+            // DER HEISSE TAUSCH IM FADEN (heiss-tausch-1, der Wirt `_gesetzFaedenTausch`): das Buch `ns` steht im neuen Text —
+            // was dieser Faden spät lädt, liest er ab jetzt von der neuen Adresse; trägt er das Buch schon, lädt er es jetzt neu
+            // (an derselben Stelle der Reihe: jeder Auftrag dahinter liest das neue Buch). Wirft der Text, bricht es beim Namen.
+            if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
+            if (self[msg.ns]) importScripts(msg.url);
         } else if (msg.type === "hydro-an") {
             // DIE REGIONEN AN EINEN NEBEN-FADEN: ein Faden, der nach einer Bestellung geboren wurde, rechnete sie nicht — dieser
             // Faden reicht ihm jede, die er trägt (alle Bestellungen vor dem Port stehen hier schon), je eine Kopie per Transfer.
