@@ -1,0 +1,12 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 9.7 s · am Messort stadt-voll (ego) nach 9.7 s, 234 Takte, Anlauf stand
+@@ 9.7 s · Energie: 12 Schmieden, 1 Mühlen im Ort, 5632 Laternen, Kraftwerke 0
+@@ 11.2 s · Mühle (rad): Flaute 0 rad/s bei Wind 0.0444, Sturm 2.3684 rad/s bei Wind 0.7312
+@@ 11.2 s · Mehl im Ort d:7@836,438 (1357 Esser) in 24 h: Flaute -542.8 kg (gemahlen 0) ↔ Wind 999.2 kg (gemahlen 1542)
+@@ 62.9 s · am Messort dorf (ego) nach 51.7 s, 1319 Takte
+@@ 62.9 s · Rennofen: 2 Ketten, 74 Ofenreisen in 7 Tagen, Stapel 3038.6 → 1188.6 kg, je Schmelze -25 kg, Gegenlauf ohne Kohle 0 Barren
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
