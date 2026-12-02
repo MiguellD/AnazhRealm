@@ -83,5 +83,12 @@
         "vertrag": "menge-core.js",
         "ns": "__mengeCore",
         "funktion": true
+    },
+    {
+        "id": "wolken",
+        "scripts": ["wolken-core.js"],
+        "vertrag": "wolken-core.js",
+        "ns": "__wolkenCore",
+        "funktion": true
     }
 ]

@@ -2106,11 +2106,19 @@ class AnazhRealm_bild_himmel {
                 A.U.grau.value = tint.grau;
             }
         }
-        if (u.cloudCover) {
-            // Wolken-Deckung: klar 0.12 (thr~0.62 = blauer Himmel mit verstreuten Spitzen; 0.32 las schon als
-            // bewölkt), Regen 0.9 (Overcast) — `WOLKEN_SCHICHT.deckung`. Der FBM-Wolken-Layer liest sie als Schwellen-Senker.
+        const blick = this.state.playerMesh || this.state.camera;
+        if (u.cloudCover && blick) {
+            // DIE DECKUNG DER WOLKE (planet.wetter.wolken, wolken-core `wolkeAm`): die Wolke am Ort des Spielers — die Schicht-Wolke
+            // seines Worts (die Achse `WOLKEN_SCHICHT.deckung`: klar 0,12 — blauer Himmel mit verstreuten Spitzen —, Regen 0,9,
+            // transition-aware) und darüber die Haufenwolke des Tags aus Feuchte, Hebung und der Sonne, die heizt (`_wolkenAmOrt`) —
+            // am Ort des Blicks; vor dem ersten Blick (die Kamera entsteht nach dem Himmel) malt kein Bild, also liest keiner.
+            // Der FBM-Wolken-Layer liest sie als Schwellen-Senker. Bis hier trug die Kuppel nur die Achse des Worts: unter „sunny“
+            // stand der Himmel um 3 Uhr wie um 15 Uhr (0,12), keine Gattung, kein Tagesgang (Station wolken#3: 0 Gattungen).
             const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
-            u.cloudCover.value = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            const S = this.state,
+                p = blick.position;
+            const schicht = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
+            u.cloudCover.value = this._wolkenAmOrt(p.x, p.z, S.spielZeit, schicht).deckung;
         }
         if (u.zug) {
             // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
@@ -3250,6 +3258,49 @@ class AnazhRealm_bild_himmel {
         return wort;
     }
 
+    // DIE WOLKE AM ORT (planet.wetter.wolken, wolken-core `wolkeAm` — der EINE Leser des Buchs): über (x, z) zur Welt-Uhr t die
+    // Gattung (WMO), ihr Stockwerk, Basis und Gipfel und die Deckung. Der Wirt reicht dem Buch, was die Welt schon weiß, je aus
+    // seiner EINEN Quelle: die Front, ihre Feuchte und den Block (phyto-core `wetterAt` mit den Stufen `WIND_FELD.front.stufen`),
+    // den Regen des Felds (`_wetterFeldAm`), die Temperatur am Boden jetzt und am Minimum des Tags (gelaende-core `temperaturAus`
+    // samt der Wärme der Luftmasse — dieselbe Funktion, die `_temperaturAt` ruft) und die Bahn der Sonne (`_sonnenBahn`: Breite,
+    // Deklination). Die Stunde ist die der SONNE, die heizt: die Uhr der Sicht (`worldMeta.tag` + `timeOfDay`, dieselbe, mit der
+    // `_temperaturAt` den Tagesgang liest) zur Welt-Uhr t fortgeschrieben. `schicht`: die Deckung der Schicht-Wolke — am Spieler
+    // die Achse seines Worts (`_weatherBlendedValue`), sonst die Achse des Worts der Welt am Ort (`_wetterAmOrt`). Leser: die
+    // Kuppel (`cloudCover`, `_dayNightApplySkybox`) und die Station wolken#3.
+    _wolkenAmOrt(x, z, t = this.state.spielZeit, schicht) {
+        const st = this.state,
+            wm = st.worldMeta || {},
+            P = globalThis.__phytoCore,
+            G = globalThis.__gelaendeCore;
+        if (schicht === undefined) {
+            const [klar, regen] = AnazhRealm.WOLKEN_SCHICHT.deckung;
+            schicht = Math.min(1, klar + (regen - klar) * AnazhRealm.WEATHER_INTENSITY[this._wetterAmOrt(x, z, t)]);
+        }
+        const sicht = (wm.tag || 0) + st.timeOfDay + ((t || 0) - (st.spielZeit || 0)) / this._kalender().tagS;
+        const uhr = sicht - Math.floor(sicht);
+        const w = P.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter);
+        const feld = this._wetterFeldAm(x, z, t);
+        const F = this._temperaturFeld(this._terrainMacroSurfaceY(x, z));
+        const waerme = this._luftmasseWaerme(x, z);
+        const T = (u) => G.temperaturAus(F, st.seasonPhase, u, feld, waerme);
+        const bahn = this._sonnenBahn();
+        const S = P.WIND_FELD.front.stufen;
+        return AnazhRealm.Gesetz("wolken:wolkeAm")({
+            tC: T(uhr),
+            tMinC: T(F.tag.gipfel + F.tag.spaet / (2 * Math.PI) + 0.5),
+            feuchte: w.feuchte,
+            nebel: S.nebel,
+            front: w.front,
+            stufen: S,
+            block: w.block,
+            regen: feld.rain,
+            stunde: 24 * uhr,
+            breite: bahn.breite,
+            dekl: bahn.dekl,
+            schicht,
+        });
+    }
+
     // DAS WETTER-FELD AM ORT (wetter-am-ort): die fünf Kanäle {fog, sun, grey, wind, rain} über (x, z) zur Welt-Uhr t — der Kern
     // (phyto-core `wetterFeldAm`: die Front stetig über ihre Stufen, das Δ des Planeten `ort.wetter`, der Steigungsregen auf der
     // Höhe des Gesetzes, `relief`) in den Zeilen der Wetter-Tafel DIESER Welt (je Zeile der Front ihr Wort, dessen Feld
@@ -3833,6 +3884,7 @@ AnazhRealm._saisonGesetz = function () {
         SG.stuetzen.length === 4 &&
         SG.stuetzen.every((s) => s && Number.isFinite(s.ti) && Number.isFinite(s.pr) && Number.isFinite(s.bl)) &&
         Number.isFinite(SG.bau) &&
+        Number.isFinite(SG.stroh) &&
         Number.isFinite(SG.mulMin) &&
         Number.isFinite(SG.mulMax) &&
         SG.typ &&
@@ -3851,6 +3903,28 @@ AnazhRealm._saisonLage = function (phase) {
     const f = ((((phase - 0.125) % 1) + 1) % 1) * 4;
     const i = Math.floor(f) % 4;
     return { SG, a: SG.stuetzen[i], b: SG.stuetzen[(i + 1) % 4], k: f - Math.floor(f) };
+};
+// DIE TÖNUNG DES JAHRS JE ECKE (himmel-buch-1, SAISON_GESETZ `bau` · `stroh`): das Jahr färbt den GRÜNEN Anteil einer Farbe, nie
+// den toten. Die lineare Farbe c (die gebackene Ecke, vegFarbe) entmischt in die zwei Glieder des Gesetzes — grün g = `bau`, tot
+// n = `stroh`, beide linear — nach kleinsten Quadraten (die GV/NPV-Entmischung der Fernerkundung, Roberts u. a. 1993; Asner &
+// Heidebrecht 2002); ihr grüner Anteil α = max(0, c · w) mit dem festen Gewicht w = (g·(n·n) − n·(g·n)) ÷ det. Die Tönung
+// c + α · g ⊙ (mul − 1) ist für jede Ecke c = s · g GENAU c ⊙ mul (das Sommer-Laub, α = s), die Ähre und das Stroh (α = 0) stehen
+// wie im Studio, das die Wiese im Jahr neu backt und `seedTan` nie tönt. `A` die Algebra (Zahlen oder TSL), c und m je drei
+// Kanäle; zurück drei Kanäle. Bis dahin trug jede Gras-Ecke c ⊙ mul: die Ähre lag im Herbst bei Albedo R 1,48.
+AnazhRealm._saisonTon = function (A, c, m) {
+    const SG = AnazhRealm._saisonGesetz();
+    const lin = (hex) =>
+        [16, 8, 0].map((s) => {
+            const v = ((hex >> s) & 255) / 255;
+            return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+    const g = lin(SG.bau);
+    const n = lin(SG.stroh);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const [gg, nn, gn] = [dot(g, g), dot(n, n), dot(g, n)];
+    const w = g.map((gi, i) => (gi * nn - n[i] * gn) / (gg * nn - gn * gn));
+    const alpha = A.max(A.k(0), A.add(A.add(A.mul(c[0], A.k(w[0])), A.mul(c[1], A.k(w[1]))), A.mul(c[2], A.k(w[2]))));
+    return [0, 1, 2].map((i) => A.add(c[i], A.mul(A.mul(alpha, A.k(g[i])), A.add(m[i], A.k(-1)))));
 };
 AnazhRealm.LUFT = Object.freeze(Object.assign({}, AnazhRealm._atmoKern().luft));
 // DIE WOLKEN-SCHICHT (licht.K4, `_wolkenFeld` · `_wolkenKarte` · `_wolkenSchatten`): Höhe, Karte des Wurfs und die Achse des
