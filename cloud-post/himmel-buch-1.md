@@ -257,4 +257,12 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Vor-Schub am neuen Baum GRÜN: lint (0 Fehler) · format:check · stamm-umzug · check:statik (Exit 0). W10 ist laut Post weiter
    geerbt rot (Wurzel haus-gang-1 2990d6ed in der Kette); der Kopf wartet auf „W10 heil“.
 
+29. Post 06:04 „Schiebt jetzt“: Kopf 2 geschoben — `himmel-buch-1` 1e433554cb7a71c0437fc73ca24da3f0068b44d0 auf main
+   9cc72f3e55806bb06b32d0ad8a4d1929460f91f5, EIN Commit (41 Dateien +1 888/−110), ersetzt Kopf 1 5cbf2a51 mit
+   `--force-with-lease=himmel-buch-1:5cbf2a51…` (die Lease hielt: der Zweig stand auf meinem Kopf 1). Ruf
+   `[gpu-probe: gate:tag-achse:echt, gate:wetter-wache, gate:pruefbuehne-licht, bild:kueste@0.5] [ci voll]`. vor-schub 28 Befehle grün:
+   lint (0 Fehler) · format:check · prettier · check:statik · stamm-umzug --nach-karte · merge-tree (Exit 0) · 22 Selbst-Tests nach R6
+   an den berührten Dateien (R6 weckt 117: `cores.manifest.json` ist Laufzeit-Byte — die übrigen 95 fährt die Batterie). Anspruch
+   gezeiten#1 und gezeiten#2; wolken#3, sternhimmel#2, himmel#1 stehen ROT im Rumpf mit Grund.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
