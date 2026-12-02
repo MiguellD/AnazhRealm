@@ -285,7 +285,7 @@ class AnazhRealm_studio_bruecke {
     static _buchGleich(alt, neu) {
         let rc = neu.renderConfig;
         if (rc && typeof rc === "object") {
-            rc = structuredClone(rc);
+            rc = globalThis.structuredClone(rc);
             globalThis.__phytoCore.kerneVereinen(rc);
         }
         return JSON.stringify(alt) === JSON.stringify(Object.assign({}, neu, { renderConfig: rc }));
