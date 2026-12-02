@@ -119,3 +119,14 @@ Befund der Runde: zwei Bahnen sind sichtbar näher (Markt, Hof 1320). Ein kaputt
 | heiss-tausch-1 92aed0874b | Stadtplatz 0,5 · koerper-core.js (Ellbogen) | **TRÄGT** | dieselben Menschen am selben Ort, die Arme anders gebeugt (Frau in Türkis vorn, Mann am rechten Stand zeigt); Stände, Ware, Kisten, Rauch gleich. Speichern → Bild 13,8 s (Kopf 1: 82,8 s; Soll ≤ 10 s um 3,8 s verfehlt — Ursache: alle Studio-Fäden starten neu) | Kopf 3: nur das EINE Buch in den laufenden Fäden neu laden (≤ 10 s am Körper); Tafel-Zeilen für die 11 offenen Kerne; der Wald plant nur neu, wenn ein Baum-Rezept sich ändert (heute 1 759 Zellen je Buch-Änderung) |
 
 Ehrlich halb: 2 von 13 Kernen tauschbar. Die Probe-Änderungen (Dach, Ellbogen) sind nicht im Kopf — der Kopf trägt nur die Tür.
+
+## Runde 2.12. 03:13 — sechs Bilder der Cloud-Bahnen
+
+| Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
+|---|---|---|---|---|
+| himmel-buch-1 e6b0b026 | Dorf 0,34 | **NÄHER — Schleier geheilt** | der Turm steht klar, links wie rechts; keine senkrechte Kante im Himmel, Sonnenscheibe links oben sichtbar. Rest: der Hang links trägt ein Zebra-Muster aus Schwarz und Weiß (Gelände-Textur, nicht Himmel) | Auge im Voraus frei für den Kopf mit „kein Schleier vor dem Turm“ + Boden unter der Decke; Zebra-Hang geht an wuerfel-1 |
+| markt-buch-1 92ec1a12 | Stadtplatz 0,5 | **NÄHER** | Stand links: Scheite klein, Krüge, Säcke; Stand rechts: rote Stoffrollen, Krug — verschiedene Ware je Stand. Eine Händlerin steht an der ECKE des linken Stands, nicht hinter der Theke; rechts niemand | Händler hinter die Theke, Blick zum Platz, an jedem Stand einer |
+| rollen-menge-2 b26a143b | Stadtplatz 0,5 | **NÄHER, klein** | der Parade-Gruß ist weg. Neu gleichförmig: ≥ 6 Menschen halten beide Unterarme angewinkelt vor dem Leib; der Mann vorn streckt beide Arme steif in die Kiste; kein Träger trägt | Ruhe = Arme hängen (das Buch von leib-ruhe-1 lesen, nicht nachbauen); Träger: Kiste in den Händen beim Gehen; Kisten-Block vom Platz an den Stand |
+| zeit-sprung-1 0ae9d2f3 | Dorf 0,5 (1320) | **NÄHER wie zuvor** | niedrige Häuser, Dächer oliv; weiter ein Braun für alle Wände; am Haus rechts noch zwei Laternen und ein Schild (x 1460, 1530) | Vorab-Freigabe gilt; nächste Szene: drei Baustoffe, 0 Laternen |
+| akte-rot-1 71b7a08d | Wiese 0,5 | **heil** | keine Bänder, Wiese dicht bis vor die Linse. (Stangen mit Büschel über den Kronen rechts gehören landmarken-9) | Kopf mit Bildpaar main ↔ Kopf an dorf@0.34, 0 Bänder |
+| landmarken-9 e94ff278 | Waldrand 0,5 | **Mess-Bild, kein Urteil** | Stufen eingefärbt: fast jede Krone ist Magenta (Fern-Stufe) schon ab ≈ 10 m — das ist die Ursache der verschmierten Kronen, gut gefunden | Nah-Stufe bis ≥ 40 m, dann Bild ohne Farbe |
