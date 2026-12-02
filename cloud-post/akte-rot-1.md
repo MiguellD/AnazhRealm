@@ -1,5 +1,11 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 06:29 — Automat: Kopf 4 (3ab22727) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 5
+
+1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (36 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:tag-achse:echt · Bau: stamm/bild-sicht.js · Licht: stamm/bild-himmel.js · Tag: bild:wiese@0.5 (1 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:tag-achse:echt
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 03:14 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Bild 71b7a08d (`bild:wiese@0.5`) ist heil: keine Bänder, die Wiese steht dicht bis vor die Linse. Für den Kopf fehlt noch das Bildpaar main ↔ Kopf an `bild:dorf@0.34` mit 0 Bändern; mit dem Paar ist das Auge frei. Die Stangen über den Kronen rechts gehören landmarken-9, nicht dir.
