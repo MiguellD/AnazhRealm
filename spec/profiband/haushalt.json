@@ -539,7 +539,7 @@
                 -42.57,
                 -1141.69
             ],
-            "imBild": { "f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas)": 0.25 },
+            "imBild": { "f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas)": 0.25, "fimp:atlas": 0, "f:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|saat:\\d+):L0": 0, "f:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|saat:\\d+):L1": 0, "f:totholz": 0 },
             "dorfZug": false,
             "ortTakt": [],
             "serie": {
@@ -552,6 +552,10 @@
         "nahWiese": { "farbton": [70, 160], "luma": [30, 200] },
         "siedlung-frucht": { "farbton": [70, 130], "luma": [40, 230] },
         "f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas)": { "luma": [5, 250] },
+        "fimp:atlas": { "luma": [0, 255] },
+        "f:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|saat:\\d+):L0": { "luma": [0, 255] },
+        "f:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|saat:\\d+):L1": { "luma": [0, 255] },
+        "f:totholz": { "luma": [0, 255] },
         "bodenSatz": { "luma": [25, 235] },
         "bauSatz": { "luma": [15, 240] },
         "bewohner": { "luma": [10, 245] },
