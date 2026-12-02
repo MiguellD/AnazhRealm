@@ -19,7 +19,11 @@ class AnazhRealm_koerper_leib {
         if (!core.ALTER_GESETZ || typeof core.alterLeib !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:ALTER_GESETZ");
         const J = this._bewohnerJahre(g, epoche);
+        // (das Grau und das Weiß sind Farben des Alters, nie des Wurfs — sie legt allein das Gesetz der Lebensphase an, koerper
+        // `alterLeib`, ALTER_GESETZ.grau ab 45 J; bis leib-ruhe-1 14 fielen sie als „unbunt“ in den Wurf jedes Alters: in Fresnid trugen
+        // ein Kind von 8 J, eine Frau von 17 J und eine von 33 J weißes Haar, 5 der 8 Typen grau-weiß)
         const natur = Object.keys(core.HAIR_COLORS).filter((k) => {
+            if (k === "grey" || k === "white") return false;
             const c = core.HAIR_COLORS[k].base >>> 0;
             const r = (c >> 16) & 255,
                 gr = (c >> 8) & 255,

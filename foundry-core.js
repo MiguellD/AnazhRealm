@@ -7055,6 +7055,172 @@ function __hautMaske(hg, stoffe, ring, skala, G) {
     hg.setIndex(new THREE.BufferAttribute(idx, 1));
     return gefallen;
 }
+// DER ROCK FÄLLT ALS EINE RÖHRE (leib-ruhe-1 14, koerper KLEID `faellt`): der Stoff aus der Haut folgt unter dem Schritt jedem
+// Bein für sich — die Tunika las als kurze Hose, ihr Saum am Knie verschwand im Spalt (Fresnid, die Reihe der Typen). Ein Rock
+// hängt lotrecht vom weitesten Umfang über ihm (die Schwerkraft zieht Tuch, das nichts trägt, gerade hinab) und weitet sich zum
+// Saum (der Pskov-Trägerrock: Umfang ≥ 150 cm über ~100 cm Hüfte — Thunem, „The Viking apron dress“). Gelesen in der Ruhe-Pose: je
+// Ring (`R` von `y0` bis zum Saum) und Sektor (`K` um die Achse der Ecken am oberen Rand) der größte Abstand der Stoff-Ecken (die
+// Ärmel nie: Gelenke 3…8 der Mensch-Haut), von oben nach unten nie enger, zum Saum um `mehr` weiter, um `luft` über dem Stoff.
+// Ein Sektor ohne Ecke am oberen Rand bleibt offen; der offene Umhang schneidet an seiner Ebene (`ebene`). Gewichte: die der Ecke
+// des eigenen Rings in ihrem Sektor, sonst die der nächsten links und rechts — längs des Rings geglättet.
+function __stoffFaellt(geo, y0, mehr, luft, ebene) {
+    const K = 40,
+        R = 10;
+    const pa = geo.attributes.position.array,
+        si = geo.attributes.skinIndex.array,
+        sw = geo.attributes.skinWeight.array;
+    const n = pa.length / 3;
+    const arm = (i) => {
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (si[i * 4 + k] >= 3 && si[i * 4 + k] <= 8) w += sw[i * 4 + k];
+        return w > 0.5;
+    };
+    let yS = Infinity;
+    for (let i = 0; i < n; i++) if (!arm(i) && pa[i * 3 + 1] < yS) yS = pa[i * 3 + 1];
+    if (!(y0 - yS > 0.2)) return null;
+    const dy = (y0 - yS) / R;
+    let cx = 0,
+        cz = 0,
+        c = 0;
+    for (let i = 0; i < n; i++)
+        if (!arm(i) && Math.abs(pa[i * 3 + 1] - y0) < 0.5 * dy) {
+            cx += pa[i * 3];
+            cz += pa[i * 3 + 2];
+            c++;
+        }
+    if (c < 8) return null;
+    cx /= c;
+    cz /= c;
+    const rad = new Float64Array((R + 1) * K).fill(-1),
+        von = new Int32Array((R + 1) * K).fill(-1);
+    for (let i = 0; i < n; i++) {
+        const y = pa[i * 3 + 1];
+        if (arm(i) || y > y0 + 0.5 * dy) continue;
+        const k = Math.max(0, Math.min(R, Math.round((y0 - y) / dy)));
+        const x = pa[i * 3] - cx,
+            z = pa[i * 3 + 2] - cz;
+        const b = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * K) % K;
+        const r = Math.hypot(x, z);
+        if (r > rad[k * K + b]) {
+            rad[k * K + b] = r;
+            von[k * K + b] = i;
+        }
+    }
+    // der obere Rand: ein Sektor ohne Ecke zwischen zwei getragenen (höchstens zwei breit) trägt ihr Mittel; sonst bleibt er offen
+    const offen = new Uint8Array(K);
+    for (let b = 0; b < K; b++) {
+        if (rad[b] >= 0) continue;
+        let l = 1,
+            r = 1;
+        // (mit der Ebene des offenen Stoffs schneidet sie allein: jede Lücke wird gefüllt, der Rand liegt auf ihr — unten)
+        const L3 = ebene ? K : 3;
+        while (l < L3 && rad[(b - l + K) % K] < 0) l++;
+        while (r < L3 && rad[(b + r) % K] < 0) r++;
+        if (l < L3 && r < L3) rad[b] = (r * rad[(b - l + K) % K] + l * rad[(b + r) % K]) / (l + r);
+        else offen[b] = 1;
+    }
+    // je Sektor eine Spitze der Nachbarn (der Umriss rund, kein Zahn) — am oberen Rand genau der Stoff, über die ersten zwei
+    // Ringe eingeblendet (sonst stand dort eine Stufe um den Rock) —, dann von oben nach unten nie enger
+    for (let k = 0; k <= R; k++) {
+        const a = rad.slice(k * K, k * K + K),
+            s = Math.min(1, k / 2);
+        for (let b = 0; b < K; b++) rad[k * K + b] = a[b] + s * (Math.max(a[b], a[(b + 1) % K], a[(b + K - 1) % K]) - a[b]);
+        if (k > 0) for (let b = 0; b < K; b++) if (rad[k * K + b] < rad[(k - 1) * K + b]) rad[k * K + b] = rad[(k - 1) * K + b];
+    }
+    const m = (R + 1) * K;
+    const pos = new Float32Array(m * 3),
+        gew = [];
+    for (let k = 0; k <= R; k++)
+        for (let b = 0; b < K; b++) {
+            const j = k * K + b,
+                th = ((b + 0.5) / K) * 2 * Math.PI,
+                r = rad[j] + (luft * Math.min(1, k / 2)) + (mehr * k) / R;
+            pos.set([cx + r * Math.cos(th), y0 - k * dy, cz + r * Math.sin(th)], j * 3);
+            // DIE GEWICHTE DES EIGENEN RINGS (das Bein, das in seiner Höhe dort liegt): ein Sektor ohne Ecke nimmt die der nächsten
+            // Sektoren mit Ecke links und rechts, nach ihrem Abstand — vorn mittig hängt der Rock an beiden Schenkeln (sitzt der Leib,
+            // geht er mit ihnen nach vorn; schreitet er, bleibt er zwischen ihnen). Bis hier erbte die Mitte das Becken des Rings
+            // darüber: im Sitzen stand der Rock als Tonne lotrecht durch die Bank (Fresnid, die Tafel um 12:30)
+            const w = new Map();
+            const nimm = (i, f) => {
+                for (let q = 0; q < 4; q++) if (sw[i * 4 + q]) w.set(si[i * 4 + q], (w.get(si[i * 4 + q]) || 0) + sw[i * 4 + q] * f);
+            };
+            if (von[j] >= 0) nimm(von[j], 1);
+            else {
+                let l = 1,
+                    rr = 1;
+                while (l < K && von[k * K + ((b - l + K) % K)] < 0) l++;
+                while (rr < K && von[k * K + ((b + rr) % K)] < 0) rr++;
+                if (l < K) nimm(von[k * K + ((b - l + K) % K)], rr / (l + rr));
+                if (rr < K) nimm(von[k * K + ((b + rr) % K)], l / (l + rr));
+            }
+            gew.push(w.size || k === 0 ? w : new Map(gew[j - K]));
+        }
+    // dann längs jedes Rings drei Runden geglättet
+    for (let it = 0; it < 3; it++)
+        for (let k = 0; k <= R; k++) {
+            const alt = gew.slice(k * K, k * K + K);
+            for (let b = 0; b < K; b++) {
+                const w = new Map();
+                for (const [q, f] of [[alt[(b + K - 1) % K], 0.25], [alt[b], 0.5], [alt[(b + 1) % K], 0.25]]) for (const [g, v] of q) w.set(g, (w.get(g) || 0) + v * f); // prettier-ignore
+                gew[k * K + b] = w;
+            }
+        }
+    const SI = new Float32Array(m * 4),
+        SW = new Float32Array(m * 4);
+    for (let j = 0; j < m; j++) {
+        const top = [...gew[j].entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 4);
+        const s = top.reduce((x, e) => x + e[1], 0);
+        if (!(s > 0)) return null;
+        top.forEach(([g, v], q) => ((SI[j * 4 + q] = g), (SW[j * 4 + q] = v / s)));
+    }
+    // DER OFFENE STOFF (die Ebene des Umhangs, koerper KLEID `offen`): eine Ecke jenseits der Ebene, deren Nachbar im Ring diesseits
+    // liegt, gleitet auf ihrem Kreis an die Ebene (der Rand lotrecht wie der des Stoffs darüber, keine Treppe der Sektoren); jede
+    // andere jenseits fällt mit ihren Vierecken
+    let jenseits = null;
+    if (ebene) {
+        jenseits = new Uint8Array(m);
+        const f = (j) => ebene.n[0] * pos[j * 3] + ebene.n[1] * pos[j * 3 + 2] - ebene.d;
+        const fn = Math.atan2(ebene.n[1], ebene.n[0]);
+        for (let k = 0; k <= R; k++) {
+            const fk = [];
+            for (let b = 0; b < K; b++) fk.push(f(k * K + b));
+            for (let b = 0; b < K; b++) {
+                const j = k * K + b;
+                if (fk[b] <= 0) continue;
+                jenseits[j] = 1;
+                if (fk[(b + K - 1) % K] > 0 && fk[(b + 1) % K] > 0) continue;
+                const x = pos[j * 3] - cx,
+                    z = pos[j * 3 + 2] - cz,
+                    r = Math.hypot(x, z),
+                    q = (ebene.d - ebene.n[0] * cx - ebene.n[1] * cz) / r;
+                if (Math.abs(q) > 1) continue;
+                const th = Math.atan2(z, x),
+                    a = Math.acos(q);
+                const nah = (t) => Math.abs(Math.atan2(Math.sin(t - th), Math.cos(t - th)));
+                const t = nah(fn + a) < nah(fn - a) ? fn + a : fn - a;
+                pos[j * 3] = cx + r * Math.cos(t);
+                pos[j * 3 + 2] = cz + r * Math.sin(t);
+                jenseits[j] = 0;
+            }
+        }
+    }
+    const idx = [];
+    for (let k = 0; k < R; k++)
+        for (let b = 0; b < K; b++) {
+            const b1 = (b + 1) % K;
+            if (offen[b] || offen[b1]) continue;
+            const [A, B2, C, D] = [k * K + b, (k + 1) * K + b, k * K + b1, (k + 1) * K + b1];
+            if (jenseits && (jenseits[A] || jenseits[B2] || jenseits[C] || jenseits[D])) continue;
+            idx.push(A, C, B2, C, D, B2);
+        }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
+    g.setIndex(new THREE.BufferAttribute(Uint32Array.from(idx), 1));
+    g.computeVertexNormals();
+    return g;
+}
 function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
     const pa = hg.attributes.position.array,
         na = hg.attributes.normal.array,
@@ -7105,7 +7271,9 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
     // liegt auf ihrer Seite (`seite` +1 darüber, −1 darunter) — die Region ist die Haut ihrer Teile UND diesseits jeder Linie;
     // geschnitten wird erst die Region (φ), dann jede Linie GENAU an ihrer Ebene (unten)
     const linien = (kleid && kleid.linien) || [];
-    const diesseits = (i) => linien.every((l) => l.seite * (pa[i * 3 + 1] - l.y) > 0);
+    // (eine Linie mit Normale `n` ist eine LOTRECHTE Ebene n·p = d — der offene Umhang, koerper KLEID `offen`; ohne sie die waagrechte y)
+    const hoch = (l, A, j) => (l.n ? l.n[0] * A[j * 3] + l.n[1] * A[j * 3 + 1] + l.n[2] * A[j * 3 + 2] - l.d : A[j * 3 + 1] - l.y);
+    const diesseits = (i) => linien.every((l) => l.seite * hoch(l, pa, i) > 0);
     const drin = (i) => phi[i] > 0;
     // die Ecken des Stoffs: jede Haut-Ecke der Region, auf jeder Kante über den Saum ihr Punkt (Lage, Normale, Gewichte linear)
     let P = [],
@@ -7175,7 +7343,7 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
     for (const l of linien) {
         const m0 = P.length / 3;
         const f = new Float64Array(m0);
-        for (let j = 0; j < m0; j++) f[j] = l.seite * (P[j * 3 + 1] - l.y);
+        for (let j = 0; j < m0; j++) f[j] = l.seite * hoch(l, P, j);
         const [P1, N1, WI1, WW1, F1] = [[], [], [], [], []];
         const neu = new Int32Array(m0).fill(-1);
         const nimm = (j) => {
@@ -10525,6 +10693,14 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 const linien = [];
                 if (z.saum && bundY(z.saum.bund) !== null) linien.push({ y: bundY(z.saum.bund) - z.saum.tiefer, seite: 1 });
                 if (z.bund && bundY(z.bund.bund) !== null) linien.push({ y: bundY(z.bund.bund) - z.bund.tiefer, seite: -1, unter: z.bund.unter || 0 });
+                // DER OFFENE UMHANG (koerper KLEID `offen`): die lotrechte Ebene durch die Achse des Rumpfs, um `vor` nach vorn-seitlich
+                // gerückt — der Stoff bleibt dahinter, vorn steht er offen (an der Schulter gefibelt)
+                if (z.offen && z.saum && mitte(z.saum.bund[0])) {
+                    const [nx, nz] = z.offen.n,
+                        L = Math.hypot(nx, nz),
+                        c = mitte(z.saum.bund[0]);
+                    linien.push({ n: [nx / L, 0, nz / L], d: (nx * c[0] + nz * c[2]) / L + z.offen.vor, seite: -1 });
+                }
                 const weite = z.weite && mitte(z.weite.um) ? { um: mitte(z.weite.um), ab: z.weite.ab, bis: z.weite.bis, mehr: z.weite.mehr } : null;
                 const aus = __stoffAusHaut(hautHuelle.geometry, hautTeile, (z.teile || []).concat(z.reicht || []), dk, { linien, weite });
                 if (aus) {
@@ -10535,6 +10711,8 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                     stoff.userData.__lage = dk; // die Lage über der Haut (koerper armAnlage: der Stoff weicht über der Haut)
                     stoff.userData.__hebung = aus.heb; // je Ecke der Weg von ihrer Haut (der Relief-Leser liest an ihr; fällt nach ihm)
                     stoff.userData.__weit = aus.weit; // der weite Stoff spannt sich über der Gestalt (`__stoffSpannt`)
+                    // der Rock fällt als EINE Röhre über beide Beine (koerper KLEID `faellt`, `__stoffFaellt` nach dem Relief)
+                    if (z.faellt && z.saum && bundY(z.saum.bund) !== null) stoff.userData.__faellt = { y0: bundY(z.saum.bund) - z.faellt.ab, mehr: z.faellt.mehr, luft: z.faellt.luft, ton: kern.menschTon(null, zi), km, ebene: ((l) => (l ? { n: [l.n[0], l.n[2]], d: l.d } : null))(linien.find((l) => l.n)) }; // prettier-ignore
                     ausHaut.add(stoff);
                     B.character.add(stoff);
                     stoff.position.set(0, 0, 0);
@@ -10660,6 +10838,21 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 a.position.needsUpdate = true;
                 mesh.geometry.computeVertexNormals();
             }
+        }
+        // DER ROCK FÄLLT (leib-ruhe-1 14, koerper KLEID `faellt`): in der Ruhe-Pose, nach dem Relief, je Stoff mit `faellt` seine Röhre
+        for (const stoff of ausHaut) {
+            const F = stoff.userData.__faellt;
+            if (!F) continue;
+            delete stoff.userData.__faellt;
+            const geo = __stoffFaellt(stoff.geometry, F.y0, F.mehr, F.luft, F.ebene);
+            if (!geo) throw new Error("MENSCH-GUSS: der Rock der Zone fällt ohne seinen Rand (`__stoffFaellt`, fail-closed)");
+            tonStempel(geo, F.ton);
+            const rock = new THREE.Mesh(geo, matFuer(F.km));
+            rock.userData.__skinned = true;
+            rock.userData.__huelle = true;
+            rock.userData.__lage = stoff.userData.__lage;
+            B.character.add(rock);
+            rock.position.set(0, 0, 0);
         }
         if (hautHuelle && hautImStoff) {
             const g = hautHuelle.geometry;

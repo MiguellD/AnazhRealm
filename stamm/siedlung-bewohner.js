@@ -641,12 +641,15 @@ class AnazhRealm_siedlung_bewohner {
             );
             M = this._bewohnerTrachtMerk = { T, x, z, t: st.spielZeit, phase: st.seasonPhase, w: st.weather, fort };
             M.k = kc.trachtDesTags(T, grad, w.rain);
+            M.kf = T.frau ? kc.trachtDesTags(T, grad, w.rain, true) : M.k;
             M.grad = grad;
             M.regen = w.rain;
         }
-        const ov = Object.assign(d, { top: M.k.top, bottom: M.k.bottom, shoes: M.k.shoes });
+        // (DIE TRACHT DER FRAU, fachwerk TRACHT `frau`: die Gestalt mit weiblicher Form — Männlichkeit unter der Mitte — trägt ihren Schnitt)
+        const K = d.gender < 0.5 ? M.kf : M.k;
+        const ov = Object.assign(d, { top: K.top, bottom: K.bottom, shoes: K.shoes });
         // (der Umhang über dem Oberteil, koerper `trachtDesTags` `ueber` — nur, wer ihn trägt, trägt den Schlüssel)
-        if (M.k.ueber) ov.ueber = M.k.ueber;
+        if (K.ueber) ov.ueber = K.ueber;
         else delete ov.ueber;
         // DIE FARBE AUS DER TAFEL DER TRACHT (koerper `trachtFarbe`, fachwerk TRACHT `farben` · `anteil` · `schuhe`): der Wurf des Genoms
         // (seine Farbe als Stelle in der Palette des Tuchs) fällt in die Farben der Region im Jahr nach ihrem Anteil — bis leib-ruhe-1 13
@@ -659,7 +662,7 @@ class AnazhRealm_siedlung_bewohner {
         ov.shoeColor = T.schuhe ? kc.trachtFarbe(T.schuhe, null, sc) : kc.trachtFarbe(T.farben, T.anteil, sc);
         // (das Bein trägt nie die Farbe des Oberteils: in einer Farbe las die Tunika über der Hose als ein Anzug, ihr Saum am Knie
         // verschwand — Fresnid, leib-ruhe-1 12, die erste Gestalt sand über sand; die Hose nimmt die nächste Farbe der Tracht)
-        if (ov.bottom !== "none" && ov.bottomColor === ov.topColor && T.farben.length > 1)
+        if ((ov.bottom !== "none" || ov.top === "kleid") && ov.bottomColor === ov.topColor && T.farben.length > 1)
             ov.bottomColor = T.farben[(T.farben.indexOf(ov.topColor) + 1) % T.farben.length];
         // (der Umhang: eine Farbe der Tracht aus dem Wurf seines Beins, gespiegelt — nie die des Oberteils)
         if (ov.ueber) {
