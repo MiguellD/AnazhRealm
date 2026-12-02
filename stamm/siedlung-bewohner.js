@@ -1171,7 +1171,9 @@ class AnazhRealm_siedlung_bewohner {
         const anl =
             this._anleger && this._anleger.has("dorf:" + S.key) ? this._anleger.get("dorf:" + S.key) : undefined;
         const steg = anl === undefined ? this._anlegerOrt(S.ox, S.oz) : anl && anl.a;
-        const wild = steg && steg.a ? { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } } : null;
+        // (und die Tafeln am Platz, `_ortTafeln`: der Platz mit Tafel bietet Mahl und Treff, koerper `tagesOrte`)
+        const tafelN = plan.platz ? this._ortTafeln(plan).length : 0;
+        const wild = { ...(steg && steg.a && { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } }), tafeln: tafelN };
         // der Acker ist ein Ort, wo der Wirt ihn liegen lässt (`_ackerLiegt`, dasselbe Urteil wie das Register der Äcker)
         const fe = plan.felder || [];
         const orte = KC.tagesOrte(
@@ -1204,13 +1206,22 @@ class AnazhRealm_siedlung_bewohner {
         let ortTeil = null;
         let wegZu = null;
         // (in Raten: je Ort ein Schritt der Liste — an stadt-voll 15 ms in EINEM Schritt über 1 000 Orte)
+        const PLATZ_ANKER = [[0, -0.5], [0, 0.5], [0.5, 0], [-0.5, 0], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5]]; // prettier-ignore
         const anschliessen = function* () {
             const ortAm = [];
             for (const o of orte) {
                 yield;
                 const T = o.art === "platz" || o.art === "feld" ? null : tuerVon.get(o.slot);
                 const p = T ? { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM } : { x: S.ox + o.x, z: S.oz + o.z };
-                const c = realm._bewohnerTuerAm(NG, p);
+                // (der Platz hängt an seiner Mitte — steht dort eine Tafel, `_ortTafeln`, an der ersten freien Stelle seines
+                // Rechtecks: im zweiten Dorf des Messorts stand die Tafel auf der Mitte, und der Platz hing an keinem Knoten)
+                let c = realm._bewohnerTuerAm(NG, p);
+                for (let k = 0; !c && o.art === "platz" && k < PLATZ_ANKER.length; k++) {
+                    const [u, w, P] = [PLATZ_ANKER[k][0], PLATZ_ANKER[k][1], plan.platz];
+                    const [pc, ps] = [Math.cos(P.phi || 0), Math.sin(P.phi || 0)];
+                    const [lu, lw] = [u * P.ex, w * P.ez];
+                    c = realm._bewohnerTuerAm(NG, { x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc });
+                }
                 if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
             }
@@ -1226,10 +1237,58 @@ class AnazhRealm_siedlung_bewohner {
         // keinen mehr, bleibt er an seinem Stand vom Morgen; ein voller Platz bleibt voll (`platzVoll`: die Liste stellt nur
         // hinzu) — an stadt-voll suchte sonst jedes der 208 Kinder vergebens den ganzen Platz ab (die Liste 6,1 → 8,5 s)
         let platzVoll = false;
+        // DER PLATZ AN DER TAFEL (tag-der-bewohner, koerper TAGES_GESETZ.tafel): wen der Tag mittags oder abends an den Platz
+        // bindet, der sitzt an einer Tafel des Orts (`_ortTafeln` — dieselben, die die Welt dort stellt), Tafel um Tafel gefüllt,
+        // dem Gegenüber zugewandt; erst wenn jeder Platz vergeben ist, steht er in der Gruppe am Platz (`platzStand`). Sein Stand
+        // ist der Platz selbst (`sitz`: er rückt nie, `_bewohnerStandPruefen`). Die Tafel nimmt ihren Raum vor jedem Stand der Liste.
+        // Bis hier stand das Mahl in Gruppen am Platz und saß ab leib-ruhe 9 einzeln am blanken Boden.
+        const tafelPlaetze = [];
+        for (const T of pz ? this._ortTafeln(plan) : []) {
+            const anker = { x: S.ox + T.x, z: S.oz + T.z };
+            legen(anker.x, anker.z);
+            for (const p of T.plaetze) {
+                const q = { x: S.ox + p.x, z: S.oz + p.z, blick: p.blick, anker, sitz: true };
+                legen(q.x, q.z);
+                tafelPlaetze.push(q);
+            }
+        }
+        // DIE REIHEN DER ANDACHT (koerper `andachtPlatz`): wer zur Abendglocke an den Bau seines Glaubens geht, steht in der nächsten
+        // freien Stelle der Reihen vor seiner Tür, der Tür zugewandt — bis hier stand er im Ring der Gäste, von der Tür fort gewandt
+        const reihenZahl = new Map();
+        const reihenStand = function* (i) {
+            const T = tuerVon.get(orte[i].slot);
+            if (!T) return null;
+            const tuer = { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM };
+            for (let k = reihenZahl.get(i) || 0; k < 60; k++) {
+                const A = KC.andachtPlatz(k);
+                const [x, z] = [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
+                reihenZahl.set(i, k + 1);
+                if (yield* frei(x, z, false, tuer))
+                    return nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, ...(knoten.length && { tuerVor: tuer, tuerKnoten: freiKnoten }) }, false); // prettier-ignore
+                yield;
+            }
+            return null;
+        };
+        // (der Schlüssel des Stands je Ort: die Tafel und die Reihe sind eigene Stände am Ort — der Abend nimmt den Platz des Mittags)
+        const tafelDa = tafelPlaetze.length > 0;
+        // (den Platz am Mittag bekommt nur, wer mittags an den Tisch seiner Bindung geht — der Posten und der Fleißige fern vom
+        // Haus essen am Werk, koerper `_tagesWenden` mittagAmWerk: am Messort hielten die vier Leute des Gasthofs vier Plätze leer)
+        const amWerk = (P) => {
+            const [G, R] = [KC.TAGES_GESETZ, KC.TAGES_GESETZ.rollen[P.rolle] || {}];
+            return !!R.mittagAmWerk || (!R.spiel && !!(G.zuege[KC.tagesZug(P.same)] || {}).mittagAmWerk && P.bind.werk !== P.heimI); // prettier-ignore
+        };
+        const tafelWo = (wo, i, P) =>
+            tafelDa && (wo === "abend" || (wo === "mahl" && !amWerk(P))) && orte[i].art === "platz";
+        const schluessel = (wo, i, P) => (wo === "andacht" ? "a" + i : tafelWo(wo, i, P) ? "t" + i : i);
         const standAm = function* (P, i, wo) {
             const o = orte[i];
             seine = [P.heim, P.platz, ...P.am.values()];
             try {
+                if (tafelWo(wo, i, P) && tafelPlaetze.length) return nimm(tafelPlaetze.shift(), false);
+                if (wo === "andacht" && o.art !== "platz" && o.art !== "feld") {
+                    const st = yield* reihenStand(i);
+                    if (st) return st;
+                }
                 // (das Kind spielt am Platz in der Gruppe seiner Kinder, `platzStand` oben: sein Stand am Platz IST sein Spiel)
                 if (o.art === "platz" && P.rolle === "kind" && P.platz) return P.platz;
                 if (o.art === "platz") {
@@ -1255,9 +1314,9 @@ class AnazhRealm_siedlung_bewohner {
                 neu = false;
                 for (const wo of namen) {
                     const i = P.bind[wo];
-                    if (i < 0 || P.am.has(i) || (i === P.heimI && wo !== "werk")) continue;
+                    if (i < 0 || P.am.has(schluessel(wo, i, P)) || (i === P.heimI && wo !== "werk")) continue;
                     const st = i === P.heimI && P.rolle === "wohnhaus" ? null : yield* standAm(P, i, wo);
-                    P.am.set(i, st);
+                    P.am.set(schluessel(wo, i, P), st);
                     if (i !== P.heimI && (!st || teilVon(st) !== P.heimTeil)) neu = P.voll.add(i);
                 }
             }
@@ -1267,7 +1326,7 @@ class AnazhRealm_siedlung_bewohner {
             // daheim las sich als Treff (an stadt-voll 10 der ersten 100, gate:kreatur-takt bewohner „daheim am Werk")
             return (wo) => {
                 const i = P.bind[wo];
-                return i < 0 || P.voll.has(i) || (i === P.heimI && wo !== "werk") ? null : P.am.get(i) || null;
+                return i < 0 || P.voll.has(i) || (i === P.heimI && wo !== "werk") ? null : P.am.get(schluessel(wo, i, P)) || null; // prettier-ignore
             };
         };
         const liste = [];
@@ -3650,6 +3709,7 @@ class AnazhRealm_siedlung_bewohner {
         const L = [AnazhRealm.MOTION_PROFILE_MAP.koerper.idle];
         const nimm = (nm) => nm && !L.includes(nm) && L.push(nm);
         Object.values(KC.TAGES_GESETZ.haltung).forEach(nimm);
+        Object.values(KC.TAGES_GESETZ.sitzt).forEach(nimm); // (die Haltungen an der Tafel, `tagesHaltung` mit `sitzt`)
         for (const r of AnazhRealm.MOTION_EMOTION_PROFILES)
             if (r.koerper && AnazhRealm.BEWOHNER.gemuet.includes(r.axis)) nimm(r.koerper.idle);
         // DIE NAMEN DES SATZES (leib-liest-satz, koerper `leibSatzNamen`): je Grund der Kranke, je Haltung einer Kunst die Stufe —
@@ -3752,14 +3812,17 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.tagesHaltung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesHaltung");
         const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null });
         const tag = Math.floor(this._weltTag());
+        // (er sitzt, wenn er an seinem Platz der Tafel angekommen ist — `sitz`, `_bewohnerListe`; unterwegs geht er)
+        const sitzt = !!(b.da && !b.drinnen && b.ziel && b.ziel.sitz === true);
         if (
             g.schluessel === null ||
             g.schluessel.akt !== b.akt ||
             g.schluessel.rolle !== b.rolle ||
-            g.schluessel.tag !== tag
+            g.schluessel.tag !== tag ||
+            g.schluessel.sitzt !== sitzt
         ) {
-            g.haltung = KC.tagesHaltung(b.akt, b.rolle, b);
-            g.schluessel = { akt: b.akt, rolle: b.rolle, tag };
+            g.haltung = KC.tagesHaltung(b.akt, b.rolle, b, sitzt);
+            g.schluessel = { akt: b.akt, rolle: b.rolle, tag, sitzt };
             this._bewohnerGang(b); // (der Gang liest denselben Satz am selben Tag)
         }
         g.sorrow = g.chaos = b.leib ? Math.max(0, this._kreaturFurchtErinnert(b.leib)) : 0;
@@ -5588,6 +5651,9 @@ class AnazhRealm_siedlung_bewohner {
             }
         for (const o of staende) {
             S.listeRest--;
+            // DER PLATZ AN DER TAFEL RÜCKT NIE (tag-der-bewohner): sein Ort ist der der Tafel (koerper `tafelnAmPlatz`), die Bank sein
+            // Tritt, die Platte eine Spanne vor seiner Kapsel — ein Ausweg setzte ihn vom Tisch fort
+            if (o.sitz === true) continue;
             const ur = o.ur || (o.ur = { x: o.x, z: o.z, blick: o.blick });
             const urK = o.tuerKnoten || null; // der Knoten seiner Geburt als Ort (`_bewohnerListe`, `tuerKnoten`)
             if (!grundNeu && trifft && !trifft(o, o) && !trifft(ur, ur) && !(urK && trifft(ur, urK)) && !(haengt(o) && o._standSchmutz !== false)) continue; // prettier-ignore
