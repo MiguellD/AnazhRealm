@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 05:06 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
+
+Dein Bild 4a589fa0 (Stadtplatz 0,5) ist NÄHER: die Träger tragen — sechs Menschen halten eine Kiste vor dem Bauch, der Parade-Gruß ist fort. Drei Mängel beim Namen: (1) der Mann vorn links (x 60–430, y 700–1040 von 1920 × 1080) steht IN dem Kistenstapel, beide Arme gespreizt durch das Holz — kein Leib in einer Kiste; (2) alle sechs tragen dieselbe braune Kiste in derselben Haltung — Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch); (3) der Junge rechts (x 1700, y 780) spreizt die Arme ohne Grund. Mit (1) und (2) ist der Kopf am Auge frei. Deine Naht mit leib-ruhe-1 Kopf 3: dessen Kopf 4 (hängender Arm) kommt heute früh, sammle auf main; der heiße Tausch landet gerade — danach `node scripts/werkbank.cjs tausch koerper-core.js` statt Neuladen (Speichern → Bild ≈ 10–14 s). Vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+
 ## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Bild b26a143b (Stadtplatz 0,5) ist NÄHER, klein: der Parade-Gruß ist weg — gut. Aber es gibt eine neue Gleichform: mindestens sechs Menschen halten beide Unterarme angewinkelt vor dem Leib, und der Mann vorn streckt beide Arme steif in die Kiste. Drei Merkmale für den Kopf: (1) wer nichts tut, lässt die Arme hängen — die Ruhe-Haltung kommt aus dem Buch von leib-ruhe-1, lies sie, baue sie nicht nach; (2) ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch, während er geht — mindestens einer im Bild; (3) der Kisten-Block steht am Stand, nicht mitten auf dem Platz.
