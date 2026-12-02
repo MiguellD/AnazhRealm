@@ -145,6 +145,27 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   Ratsche v6a gehoben mit Grund), die alten 244 byte-gleich; der Siedlungs-Golden neu (der Plan unterscheidet sich NUR in der Gestalt
   des Hauszeichens: zurückgerechnet byte-gleich c1da4f53 · 9ce13ae3).
 
+### Szene 3 (Post 2.12. 03:13: drei Baustoffe · zwei Laternen und ein Schild am großen Haus rechts, x 1460 und 1530)
+- **Das Dorf liest Bilder, keine Schrift** — `ortAusstattung` (fachwerk-core.js): das Schild mit dem Wort hängt nur am Ort, der im Jahr
+  seines Schnitts städtisch ist (`plan.schnitt.staedtisch`, die Quelle des Export-Felds `staedtisch`) oder nach `LAND_BAU.bis`; das Dorf
+  davor trägt sein Zeichen als Bild (das Hauszeichen bleibt). Quellen: Dent (Warwick, Reinvention 4(1), die Schilder der Stadt), Cambridge
+  1430/31 (die Pflicht zum Schild der Schänke gilt der Stadt). Messname `schild dorf` (node, `mess zeichen3`): Spiel-Dorf **13 → 0** ·
+  dorf7 12 → 0 · dorf7@1320 2 → 0 · 12345/6 2 → 0; die Städte 7/300 · 3/600 · 11/120 · 5/80@1890 · 11/40@1700 gleich.
+- **Die Laterne an der Tür ist ein Gesetz der Stadt** — `wandLaternen` (`tuerLicht`): die Laterne an Gasthaus und Schmiede hängt nur
+  in der Stadt (London 1417, die Pflicht des Hauses zur Laterne) oder in der Gegenwart der Laterne `heute`. Messname `tuerlicht dorf`:
+  Wandlaternen dorf7 **17 → 15** · dorf7@1320 29 → 28 · Spiel-Dorf 16 → 16 (dort hing keine Tür-Laterne, die 16 sind das Licht der Gasse).
+  Der Siedlungs-Golden neu als Vertrags-Akt: der Plan unterscheidet sich NUR in `laternen` und `gegenstaende`.
+- **Der Norden baut vor dem Laft in Lehm** — `REGION_HIST.nordisch` · `markBei` · der Bau des Herrn (fachwerk-core.js, `LAFT_AB` 1000):
+  das Spiel-Dorf des Messorts liegt in der Region nordisch, gegründet 904; es stand mit 49 Blockbauten in EINEM Braun. Der Kreuz-
+  Blockbau (laft) kommt um 1000 nach Norwegen (Sørheim; das älteste ländliche Laft Foss Lian, Melhus, 1025–1165, NTNU); davor steht
+  das Pfostenhaus mit Flechtwerk und Lehmbewurf (Haithabu dendro 870, Reykjavík 870–930). Die Isba bleibt (Staraja Ladoga, Blockbau seit
+  dem 8. Jh.). Vor 1000 trägt das Band das Lehm-Fachwerk `mittelalterlich`: Holz dunkel 0x5e4226, Gefach Lehm hell 0xcabfa4, Sockel Stein
+  0x8d857a (0,55 m, `GESCHOSS_MASS.foundH`). Messname `laft` (node, `mess laft`, 61 Heimat-Pläne, davon 12 nordisch): norwegischer
+  Blockbau vor 1000 **27 → 0**, Lehm-Fachwerk vor 1000 0 → 20; Spiel-Dorf russisch 37 · norwegisch 12 → russisch 37 · norwegisch 6 ·
+  Lehm-Fachwerk 6 (die Kirche von 904, ein Wohnhaus von 959 und sein Hof: Scheune, Stall, Speicher, Backhaus — die Scheune des Lehm-
+  Hauses steht vor dem Laft in Lehm wie ihr Haus, die Höfe der Isba behalten den Block). Der Siedlungs-Golden (7/12 mitteleuropa,
+  12345/6 mediterran) byte-gleich.
+
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
   49/49 → 0/49 · 40 Heimat-Pläne vor 1500 295/352 → 0/352 · Splitter < 3,5 m 4 → 0. Städte 7/300 · 11/120 · 3/600 · 5/80@1890 · 9/200@1400
@@ -162,11 +183,13 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
 - **Geschnitten aus dieser Liste:** `auto-dorf mast` (das Urteil `ortVerdikt` liest das Gesetz des Jahrs: vor der Öllaterne Soll 0 Masten,
   ein Mast dort ROT beim Namen — Selbst-Test 12b) · `golden laterne` (der Siedlungs-Golden neu eingefroren als Vertrags-Akt: der Plan-
   Unterschied ist NUR die Laternen-Liste und ein Schild, der 1,4 m rückt) · `vertrag laterne` (die Goldens des Asset-Vertrags v1 neu gemintet,
-  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben) · `hauszeichen epoche` (die Tafel in Eiche vor 1558, oben).
+  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben) · `hauszeichen epoche` (die Tafel in Eiche vor 1558, oben) · `lehm messort` (der Norden baut vor dem Laft in Lehm, Szene 3).
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
-- **Die helle Lehm-Wand am Messort**: das Auto-Dorf der Zelle −4,−4 baut in der Kultur des Blockbaus — die drei Stoffe dort sind Holz dunkel
-  (0x61452b), Stroh hell (0x6e6242); das helle Lehm-Gefach (0xcac0a4) trägt nur das Fachwerk. Messname `lehm messort`.
+- **Die Laternen der Gasse im Dorf vor der Öllaterne** (Post 03:13, x 1460 und 1530): die zwei Laternen am großen Haus rechts sind
+  NICHT Tür-Laternen, sie tragen das Licht der Gasse. Das Soll DORF-LICHT (gate:settlement, EN 13201-2 P5 je Meter, „die Klasse folgt dem
+  Gebrauch, nie dem Jahr“, geprüft auch an der Antike) verlangt sie in jedem Dorf; ein Soll ändert keine Bahn — die Entscheidung liegt
+  beim Koordinator. Messname `dorf-licht jahr`.
 
 ## Kopf 4 (Auftrag 1.12. 18:14: Kopf 3 zweimal ROT an `gate:haus-welt`) — die eine Messung zuerst
 - `npm run gate:haus-welt` am blanken main abb95ad5 (1 209 s): **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 3.10 → 3.64 m` ·

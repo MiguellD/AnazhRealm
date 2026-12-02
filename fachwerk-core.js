@@ -5148,12 +5148,21 @@
     // ZEIT-GESETZ: jedes Gebäude trägt ein Baujahr; Kern=alt, Rand=jung — der Gradient EMERGIERT aus dem Wachstum.
     // WOHLSTANDS-GESETZ: Nähe zum Kern = Wohlstand → Breite/Geschosse/Balkon. SONDERBAU-GESETZ: ab Schwellen
     // weiß das Dorf, was es braucht (Kirche·Gasthaus·Schmiede·Brunnen). HOF-GESETZ: Agrarparzellen tragen Scheunen.
+    // DER NORDEN BAUT VOR DEM LAFT IN LEHM (Bild 0ae9d2f3: das Dorf 904 stand in EINEM Braun, 49 Blockbauten): die Kreuzung der
+    // Balken (laft, krysstømring) kommt um 1000 nach Norwegen und bricht „eine mehrtausendjährige Bautradition“ (Sørheim; das älteste
+    // ländliche Laft Foss Lian, Melhus, Holzkohle der Schwelle 1025–1165, NTNU) — davor steht das Pfostenhaus mit Flechtwerk und
+    // Lehmbewurf auf dem Stein (Haithabu, dendro 870; Reykjavík 870–930). Die Isba bleibt: Staraja Ladoga trägt Blockbau seit dem
+    // 8. Jh. Das Band vor 1000 trägt darum das Lehm-Fachwerk (`mittelalterlich`: Holz dunkel, Gefach Lehm hell, Sockel Stein).
+    // Dieselbe Schwelle trägt die Marke der Kirche, den Bau des Herrn und die Scheune des Hofs im Norden (`markBei`, die Burg, das
+    // HOF-GESETZ): ein Ort, EIN Laft.
+    // Leser: `poolAt` (das Baujahr jedes Baus), `technikBau` (die Umlegung), `markBei`, gate:settlement (die Kulturen des Bilds).
+    var LAFT_AB = 1000;
     // prettier-ignore
     const REGION_HIST={
   mitteleuropa:[[0,['mittelalterlich']],[1250,['mittelalterlich','tudor','alemannisch','fraenkisch']],[1500,['alemannisch','fraenkisch','niedersaechsisch','tudor']],[1650,['barock','renaissance','franzoesisch']],[1800,['hanseatisch','georgian','viktorianisch','hollaendisch']],[1900,['modern']],[1965,['modern','volle_moderne']]],
   alpin:       [[0,['holzhuette']],[1350,['holzhuette','russisch']],[1550,['alpenchalet','schwarzwald']],[1800,['schwarzwald','alpenchalet','skandinavisch']],[1930,['modern']]],
   mediterran:  [[-800,['griechisch','roemisch']],[500,['provenzalisch','italienisch']],[1400,['italienisch','spanisch','provenzalisch']],[1650,['barock','andalusisch','spanisch']],[1900,['modern']]],
-  nordisch:    [[0,['russisch','norwegisch']],[1550,['skandinavisch','norwegisch']],[1880,['skandinavisch','modern']],[1945,['modern']]],
+  nordisch:    [[0,['russisch','mittelalterlich']],[LAFT_AB,['russisch','norwegisch']],[1550,['skandinavisch','norwegisch']],[1880,['skandinavisch','modern']],[1945,['modern']]],
   fernost:     [[0,['japanisch','chinesisch']],[1900,['japanisch','chinesisch','modern']],[1955,['modern','volle_moderne']]],
   antik:       [[-800,['griechisch','roemisch']],[0,['roemisch','griechisch']]],
 };
@@ -6988,7 +6997,7 @@
     p.stil=(rnd()<0.62)?'glas':'klinker'; p.storeys=8+((rnd()*16)|0); p.W=12+((rnd()*6)|0); p.D=10+((rnd()*5)|0); p.rolle='turm'; } } }   // das Los des Turms; seine Form ist die Zeile `turm` am Schreiber-Ende
   if(gewerbe){ for(let i=(n*0.78)|0;i<n;i++){ if(rnd()<0.6&&gr[i]>=1850){ const p=geb[i];   // GEWERBE-GESETZ: Hallen-Viertel am Rand (ein Los, das vor 1850 gegruendet ist, traegt keine Halle)
     p.rolle='halle'; p.W=12+((rnd()*4)|0); p.D=9+((rnd()*4)|0); p.storeys=1; p.sektor=gwA; } } }   // das Los der Halle; ihre Form ist die Zeile `halle` am Schreiber-Ende
-  const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
+  const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:y<LAFT_AB?'mittelalterlich':'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
   const kirche=(p,mk,ab)=>Object.assign(p,bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab},!staedtisch&&ab<LAND_BAU.bis?{turm:0}:null);   /*DAS DORF-GOTTESHAUS TRAEGT KEINEN TURM (Szene „Dorf und Hof um 1320“): vor LAND_BAU.bis haengt die Glocke der Landkirche im Dach (die Kapelle, die Stabkirche mit Dachreiter) — bis hier stand am Spiel-Dorf von 1193 ein Glockenturm von sechs Geschossen ueber dem Anger; der Turm bleibt der Kirche der Stadt*/   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
   if(n>=8){ const p=geb[0];                                                                   /*DIE KIRCHE DER EPOCHE: je Epoche der Achse vor der Gegenwart ein Bau ihrer Marke (ab der Mitte ihrer Spanne, die erste ab der Gruendung)*/
     if(ringe) fr[0]=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr).map((k,j)=>{ const E=EPOCHEN[k], ab=j?E.jahr+d+((E.spanne/2)|0):gr[0]; return {ab, v:kirche(Object.assign({},p),markBei(E,E.jahr+d),ab)}; }).filter(f=>f.ab<jahr);
@@ -6999,7 +7008,7 @@
   const grammatik=staedtisch&&SG.zeit.some(z=>jahr>=z[1]&&jahr<z[2]);                        /*DIE STADT DER GRAMMATIK: staedtisch, ihre Gestalt in einem Band der Tafel (`zeit`) — die Chronik-Stadt steht in der Gegenwart, Antike und Moderne tragen keine Zeile: sie bleiben, was sie waren*/
   const herrBar=staedtisch&&jahr<1700&&n>=16, muenze=herrBar&&rnd()<0.5, herr=muenze||(herrBar&&grammatik&&n>=SG.herrAb), burgAb=geb.length;   /*BURG-GESETZ: die Stadt hat einen Herrn — in der Grammatik ab `herrAb` Losen jede (die Muenze faellt wie bisher; ein Herr ohne Muenze zaehlt nicht in das Mass der Gestalt, `nGestalt`)*/
   if(herr){
-    const bk=(region==='nordisch')?'norwegisch':'gotisch', bs=1+((rnd()*1e6)|0);
+    const bk=(region==='nordisch')?(jahr<LAFT_AB?'mittelalterlich':'norwegisch'):'gotisch', bs=1+((rnd()*1e6)|0);
     const bp=bauRezept({bauweise:bk},null,bs); Object.assign(bp,{seed:bs,kultur:bk,terrain:0,baujahr:jahr-((rnd()*80)|0),rolle:'burg',wohl:1.2,
       W:13+((rnd()*2)|0), D:11, storeys:3});   // das Los des Palas; seine Form ist die Zeile `burg` am Schreiber-Ende
     geb.push(bp); }
@@ -7017,7 +7026,7 @@
     if((p.rolle==='wohnhaus'||p.rolle==='wache')&&Math.min(p.W,p.D)>=6.5&&(rnd()<schQ||!staedtisch)){   /*DAS HOF-GESETZ: im Dorf und Weiler traegt JEDES Wohnlos seinen Hof mit Scheune (der Wurf bleibt im Strom: die Stadt wuerfelt wie zuvor) — bis hier 55 % im Dorf, 75 % im Weiler*/        /*die Wache ist ein Wohn-Los (`wacheLose` waehlt nur Wohnhaeuser): sie wuerfelt ihren Hof wie es — der Strom `rnd` bleibt der Strom vor ihr (ohne das rueckten am Dorf 21/150 fuenf der 153 Slots von ihrem Ort vor der Wache, mit ihm steht jeder ausser ihr selbst dort)*/
       const cap2=Math.min(7,Math.min(p.W,p.D)-2), sn=1+((rnd()*1e6)|0);
       alle.push({W:Math.max(4,Math.round((cap2-rnd()*1.5)*2)/2), D:Math.max(4,Math.round((cap2-0.5-rnd()*1.5)*2)/2), storeys:1,
-        pitchDeg:Math.max(28,p.pitchDeg-6), brace:'k', stil:(region==='mediterran'||region==='antik')?'stein':'huette',
+        pitchDeg:Math.max(28,p.pitchDeg-6), brace:'k', stil:(region==='mediterran'||region==='antik')?'stein':(region==='nordisch'&&za[pi].gr<LAFT_AB&&p.stil==='alt')?'alt':'huette',   /*die Scheune des Lehm-Hauses vor dem Laft steht in Lehm wie ihr Haus (LAFT_AB); die Isba behält ihren Block*/
         hip:0, roofCurve:0, dachTyp:'sattel', bogenTyp:'none', seed:sn, kultur:p.kultur, col:p.col,
         terrain:0, rolle:'scheune', parent:pi, baujahr:za[pi].gr, wohl:p.wohl,   // das Los der Scheune; ihre Form ist die Zeile `scheune` am Schreiber-Ende
         treppgiebel:0,kuppel:0,portikus:0,arkade:0,turm:0,zinnen:0,veranda:0,vorkragung:0,pilotis:0,terrasse:0}); za.push({gr:za[pi].gr, fr:[]});
@@ -13948,7 +13957,7 @@
     // gate:settlement G (die Proben je Stand wachsen nicht mit N).
     var GRUENDUNG_RASTER = { wandM: 32 },
         GRUENDUNG_OPS = { staende: 0, grundriss: 0 };
-    function wandLaternen(dorfB, pl, lay) {
+    function wandLaternen(dorfB, pl, lay, tuerLicht) {
         var a = LICHT_GESETZ.wandlaterne.armM,
             ecke = 0.6,
             n = 0,
@@ -14008,7 +14017,11 @@
         for (k = 0; k < H.length; k++) {
             var r = H[k].B.p && H[k].B.p.rolle;
             t = H[k].B.dims.tuer;
-            if ((r === "gasthaus" || r === "schmiede") && t) {
+            // DIE LATERNE AN DER TÜR IST EIN GESETZ DER STADT (Szene „Dorf und Hof um 1320“): London 1417 (Henry Barton) hieß die Häuser
+            // der Stadt ihr Licht aushängen — das Dorf vor der Öllaterne trägt an Gasthaus und Schmiede keins (`tuerLicht` false); das
+            // Licht der Gasse (die Marken unten, DORF-LICHT) bleibt. Bis hier hing am Gasthaus der Isba von 1320 eine Laterne mehr
+            // (Bild 0ae9d2f3, x 1530 von 1920).
+            if (tuerLicht !== false && (r === "gasthaus" || r === "schmiede") && t) {
                 var sz = t.z > 0 ? 1 : -1;
                 setze(stand(H[k], Math.max(-H[k].hw + ecke, Math.min(H[k].hw - ecke, t.x + 1.1)), sz * H[k].hd, 0, sz));
             }
@@ -14705,7 +14718,13 @@
             return st && { stueck: { art: "schild", x: st.x, z: st.z, th: st.th, gestalt: g, slot: slotVon[i] }, kasten: st.kasten };
         };
         var wand = []; // je Haus die Kästen seiner Stücke an der Tür-Wand
-        for (var i = 0; i < Bs.length; i++) {
+        // DAS DORF LIEST BILDER, KEINE SCHRIFT (Szene „Dorf und Hof um 1320“): das Dorf (nicht städtisch) vor LAND_BAU.bis trägt kein
+        // Schild mit Lettern — sein Zeichen ist das Bild am Haus (das Hauszeichen, vor `steinAb` in Eiche). Band: „widespread
+        // illiteracy gave prime importance to symbols and pictures“ (C. Dent, Reinvention 4(1), Warwick); die Schild-Pflicht war ein
+        // Gesetz der Stadt (Cambridge 1430/31: „must hang out a sign“). Bis hier hing am Gasthaus der Isba von 1320 das Wort
+        // GASTHAUS am Ausleger (Bild 0ae9d2f3, x 1460 von 1920). Die Stadt (`ort-zeichen`, „dorf 7 300“) behält ihre Schilder.
+        var schrift = !!plan.schnitt.staedtisch || !(jahr < LAND_BAU.bis); // der Ort im Jahr seines Schnitts (wie der Export `staedtisch`)
+        for (var i = 0; schrift && i < Bs.length; i++) {
             var B = Bs[i],
                 q = pl[i],
                 rolle = B && B.p && B.p.rolle;
@@ -14938,7 +14957,7 @@
             );
             mastWeicht(L.pl, L);
             brunnenWeicht(Bt, L.pl, L);
-            wandLaternen(Bt, L.pl, L);
+            wandLaternen(Bt, L.pl, L, !!plan.schnitt.staedtisch || laterneGestalt(jahrDerWelt) === LATERNE_FORM.heute);
             platzSaum(L.pl, L, p);
             return L;
         };
