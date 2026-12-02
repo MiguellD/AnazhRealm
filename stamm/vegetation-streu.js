@@ -3040,18 +3040,28 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                 renaissance: [0.0034, 0.0159],
                 chinesisch: [0.0006, 0.0618],
             }),
-            ausstattung: je({
-                feuerstelle: [0.0035],
-                marktstand: [0.0047],
-                brunnen: [0.0105],
-                laterne: [0.0076],
-                wandlaterne: [0.0084],
-                grabstein: [0],
-                schild: [0],
-                markstein: [0],
-                relief: [0],
-                denkmal: [0],
-            }),
+            // DIE LEUCHTE JE SORTE (leuchten-sorte) ist die Geometrie ihrer Form mit dem Glas ihrer Sorte: ihr Fehler ist die Zeile der
+            // Form (fachwerk `LEUCHTE_FORM`), nie eine eigene. Bis hier fehlte ihre Zeile — `_wechselGesetz` brach je Takt in der Wahl der
+            // Stufen, und die Ankunft im Dorf (Talglicht) wartete ohne Ende auf 28 Bäume ohne Stufe.
+            ausstattung: je(
+                ((t) => {
+                    const F = globalThis.__fachwerkCore && globalThis.__fachwerkCore.LEUCHTE_FORM;
+                    if (!F) return AnazhRealm._kernPflichtBruch("fachwerk:LEUCHTE_FORM");
+                    for (const id in F) t[id] = t[F[id]];
+                    return t;
+                })({
+                    feuerstelle: [0.0035],
+                    marktstand: [0.0047],
+                    brunnen: [0.0105],
+                    laterne: [0.0076],
+                    wandlaterne: [0.0084],
+                    grabstein: [0],
+                    schild: [0],
+                    markstein: [0],
+                    relief: [0],
+                    denkmal: [0],
+                })
+            ),
         });
     })(),
 });
