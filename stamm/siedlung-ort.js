@@ -692,8 +692,31 @@ class AnazhRealm_siedlung_ort {
         // Marktkreuz 2,4 × 2,4 m auf ihrer Bank, drei Plätze erreichten keinen Weg und keinen Ausweg, das Bruch-Buch zählte kind
         // und gasthaus #744909 bei -658/-1159)
         const gesperrt = this._planGesperrt(plan);
+        // DIE TAFEL STEHT NIE IN DER FAHRT (Leiter mensch.netz.verkehr, wie der Stand: fachwerk „DER STAND STEHT NIE IN DER TRASSE“): das
+        // Netz der Wagen des Plans (`plan.verkehr`, fachwerk `verkehrsBoden`, am Ort des Plans `plan.ort`) fährt über den Platz — jede
+        // gefahrene Spur samt der halben Breite des Wagens (`VERKEHR_GESETZ.halbM`), jede Kreuzung und jede Wende in ihrem Kreis. Bis hier
+        // kannte die Tafel nur die Achsen der Gassen: in Lusi (stadt-voll) stand die Tafel #156 bei 840/443 im Bogen der Kreuzung am Anker,
+        // die Fahr-Linse um 10 Uhr zählte 74 588 Stöße an ihr, 0 Ankünfte von 21 Wagen, Wagen 9 steckte bei 836/441
+        const VN = plan.verkehr;
+        const [VG, o0] = [FC.VERKEHR_GESETZ, plan.ort || { x: 0, z: 0 }];
+        const [fahrt, kreise] = [[], []];
+        if (pz && VN && Array.isArray(VN.strecken) && Array.isArray(VN.kreuzungen)) {
+            const nah = (x, z, r) => Math.abs(x - pz.cx) < pz.ex + r + 4 && Math.abs(z - pz.cz) < pz.ez + r + 4;
+            for (const st of VN.strecken)
+                for (const P of st.spur || [])
+                    for (const q of P || []) if (nah(q.x - o0.x, q.z - o0.z, 0)) fahrt.push(q.x - o0.x, q.z - o0.z);
+            for (const K of VN.kreuzungen)
+                for (const k of [K, K.wende])
+                    if (k && k.r > 0 && nah(k.x - o0.x, k.z - o0.z, k.r)) kreise.push([k.x - o0.x, k.z - o0.z, k.r]);
+        }
+        const inFahrt = (x, z) => {
+            for (const [kx, kz, r] of kreise) if (Math.hypot(x - kx, z - kz) < r + saum) return true;
+            for (let i = 0; i < fahrt.length; i += 2)
+                if (Math.hypot(x - fahrt[i], z - fahrt[i + 1]) < VG.halbM + saum) return true;
+            return false;
+        };
         const frei = (x, z) => {
-            if (FC.imPlatzStueck(plan, x, z, saum, true) || gesperrt(x, z)) return false;
+            if (FC.imPlatzStueck(plan, x, z, saum, true) || gesperrt(x, z) || inFahrt(x, z)) return false;
             for (const sl of haeuser) {
                 const [o, c, s] = [sl.obb, Math.cos(sl.obb.phi || 0), Math.sin(sl.obb.phi || 0)];
                 const [dx, dz] = [x - o.cx, z - o.cz];
