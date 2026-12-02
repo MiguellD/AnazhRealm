@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+
+## KONTO 23 · NACHTRAG 2.12. 09:49 — Betrieb nach vier Regeln, Kette geräumt
+
+- **Stand:** main = e524140bc9e4347daeda82684da80cb5aa9c6615 (V18.546.489, himmel-buch-1 Kopf 3 gelandet ≈ 09:30), Runde 66, Karte 2 gebucht 183 von 1 718. Wochen-Budget 96 % (09:48), Notbremse bei 98 %.
+- **Sein Wort 2.12. ≈ 09:45:** „zum teil schienen mehrere cloudagenten am selben zu arbeiten … dinge gehen verloren … es kann so nichtmehr weitergehen“. Vier Regeln ab sofort (Gedächtnis `rotes-main-zuerst-0212`, Fach 1 Zeile BETRIEB): rotes main zuerst · Kette ≤ CI-Kapazität (2–3 Köpfe) · ein Datei-Gebiet, eine Bahn · je Stunde Inventur aller ungelandeten Köpfe mit Besitzer.
+- **Kette um 09:48 geräumt** (acht Läufe abgebrochen: 46844188079, 46822279650, 46831008953, 46828067446, 46832910446, 46833198195, 46827841099, 46827578595). In der CI stehen nur noch: haus-gang-1 Kopf 2 f3d1629f (W10, Lauf 46825268318) · mp-folge-3 Kopf 5 b475c7ee (Mehrspieler-Wand, Lauf 46837908861; GPU-Probe grün, **Statik ROT**, Zeile noch nicht gelesen — lokaler Lauf `npm run check:statik` im Baum `C:/Users/micha/AnazhRealm-mp` gestartet) · Nachwache am main e524140b (Lauf 46841936032).
+- **Neue eigene Rots, vom Automaten an die Bahnen gepostet:** markt-buch-1 Kopf 2 voll 13/18 Haus-Fernkörper „marktstand/s1: Wurf L1 IoU 0.781 < 0.85“ · gelaende-kern-1 Kopf 12 voll 10/18 Kreatur-Linse Teil 2 „1 Probe(n) im Grund verletzt“ · leib-ruhe-1 Kopf 4 voll 2/18 Fahr-Linse L9 „der Reiter im Wagen“ · landmarken-9 Kopf 25 GPU-Probe an gtx1050 rot in 2 527 s.
+- **Nach der Landung von W10 UND der Mehrspieler-Heilung neu fahren** (am Auge frei, `.ok` liegt): rollen-menge-2 Kopf 3 95491192 (Lauf 46833198195) · leser-rest-1 Kopf 5 4bdbacde (46827841099) · heiss-tausch-1 Kopf 5 462de563 (46827578595) · akte-rot-1 Kopf 5 d723a670 — je `node A/wz/neulauf.cjs <lauf>` und `node P/dirigent/ankunft.cjs --frei <sha40>`, höchstens ZWEI zugleich. Vorher in `P/ruf/kopf-bauen.sh` die Basis `B` auf das neue main setzen.
+- **Inventur offen (nie nachgelesen):** vier gestempelte Abgaben stehen im Zug-Puls als „NICHT GELANDET“ — z455 w28-ankunft-faden, z456 w28-feld-fuss, z482 w28-licht-kern, z783 w28-buendel-mittag-2. Überschneidungen der Bahnen: drei Köpfe in `stamm/gelaende-kollision.js` (haus-gang-1, landmarken-9, mp-folge-3) · drei Bahnen am Leib des Stadtplatzes (leib-ruhe-1, rollen-menge-2, koerper-kern-1) · markt-buch-1 auf zwei Zweigen (`markt-buch-1-wip`, `claude/sweet-keller-et468s`) · mp-folge-3 und gegenstelle-1 beide im Mehrspieler.
+- **Cloud:** Karte task_01db0631 „Pipeline: Batterie nach berührtem Buch, rotes main sperrt sich“ läuft (vom Schöpfer gestartet), ihr erster Schub ist zu lesen. Die Karten kohlenstoff-vorrat-1 und haus-backen-1 bleiben ungestartet (sein Entscheid).
+- **Automat** (Hintergrund bcdem5m6j dieser Sitzung) bleibt am Leben. Nach der Räumung prüfen, dass er die abgebrochenen Ketten nicht selbst neu einreiht (`grep "KETTE START" P/dirigent/automat.log | tail`).
+
 ## KONTO 23 · NACHTRAG 2.12. 09:14 — himmel-buch-1 im Zug z848, beide Heil-Köpfe in der Kette, Budget 95 %
 
 **Stand.** main = 9cc72f3e (seit 05:17), Karte 2: **183 von 1 718**, Budget 95 % (09:13) → Notbremse bei 98 %. Zug z848 fährt seit 08:57 mit w28-himmel-buch-1 (Kopf 3 da0c76a3, GESTEMPELT 08:52). **Nach seiner Landung:** neues main an OMEN und GTX 1050, Runde springen (`node P/runde-jetzt.cjs sprung C:/Users/micha/AnazhRealm-profiband 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 <main40> "Landung himmel-buch-1 Kopf 3"`), Post an die Bahn.
