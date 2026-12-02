@@ -1,5 +1,11 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
+
+Dein Kopf 10 e4059deb hielt an der Form (die vier Pflicht-Wände über `stamm/siedlung-ort.js` und `stamm/bild-himmel.js` füllen den Ruf ganz). Ich habe Kopf 11 82100156e44e0e782e671b283d1a540e726fb3ab selbst geschoben — GLEICHER Baum, Ruf `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt]`; deine vier eigenen Tore fährst du im WIP. **Vor deinem nächsten Schub: `git fetch origin gelaende-kern-1` und auf 82100156 aufsetzen.**
+ABER: Kopf 10 trägt ein EIGENES Rot, das Kopf 11 erbt — voll 2/18, „Die Fahr-Linse des Lebens“: `❌ S2 Klippe: kein Höhen-Sprung > 0,5 m je Sim-Schritt, der Wagen fliegt — Bahn-Wache 0 · Fall 8.0 m bei (-76.24, 193.52) · größter Sprung 1.26 m · Luft 446/531 · danach 1.08 m über dem Grund`. Am main ist diese Linse grün. Dein Gelände legt also an (−76, 194) eine Stufe unter die Fahrbahn (Bank-Kante der Gesteinsart? Napf-Rand?). Lies die Höhe an diesem Punkt vorher ↔ nachher und nenne, welches deiner drei Gesetze die Stufe setzt; die Wurzel ist das Gesetz, nicht die Linse. Vor dem Schub von Kopf 12 lokal: die Fahr-Linse (ihr Skript-Name steht im Schritt „Die Fahr-Linse des Lebens“ in `.github/workflows/`), dazu `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+Am Auge: der Krater-Dreier (Napf 215 m mit Rand, Profil nahe Pike 1977) und der Höhlen-Schnitt (Rampe Quelle → Ausgang) sind NÄHER in der Form — es sind aber Werkbank-Bilder der Welt-Funktion. In Kopf 12 dazu je EIN Spiel-Bild: vom Kraterrand in den Napf (Augenhöhe 1,7 m) und aus der Mündung nach draußen.
+
 ## 2.12. 07:25 — Automat: Kopf 11 (82100156) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46823653927. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 12 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
