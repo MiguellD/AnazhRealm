@@ -26,6 +26,16 @@ paar stunden drin messen wir nurnoch, dinge die niemand benötigt, alle geräte�
   - GTX 1050: A „zwei Spieler, eine Welt“ (Grund aus dem Plan, 4 Leitern) → B „der Himmel als Gesetz“ (Mondbahn, Sterne,
     Wandelsterne, Blüte nach Wärme) → C „Klima der Höhe und Wasser“ (Schneegrenze 242 m statt 2 900 m, Gruben, Flussnetz).
   - Ohne Besitzer, beim Namen: Tier/Evolution 16 Fronten (tetrapoda-core) · Wirtschaft 6 · Zukunft 4 · Erleben/Klang 21 · Preis 4.
+- **DAS BILD DES SCHÖPFERS (2.12. 17:07):** „auf jedem Gerät die Welt offen, arbeiten aktiv, iterieren in Bereichen, jeder
+  fokussiert auf ein Thema, keine CIs mehr … und wir merken automatisch im System, wenn etwas bricht … binnen Minuten“.
+  Erster Faden gebaut (Kopf `welt-folgt-main-1` 78a32987, Radeon): **`node scripts/werkbank.cjs folge [--takt 60] [--lebt]
+  [--von origin/<zweig>]`** neben der offenen Werkbank — holt main (oder den Zweig eines anderen Geräts), führt ihn in den Baum
+  (hält beim Konflikt, der Baum bleibt ganz), tauscht die Bücher der Landung heiß (Haus-Buch 1,6 s), lädt bei einer Stamm-Datei
+  neu; ein neuer Bruch, ein Wurf des Loops oder ein Sprung der Bildzeit steht ROT beim Namen der Landung, als Streifen über dem
+  Spiel. **Ab seiner Landung läuft `folge` auf JEDEM Gerät neben jeder offenen Welt.** Nächste Schnitte in dieser Reihe: (1) die
+  Bücher ohne Leser des Tauschs (Tiere, Fahrzeuge, Tore, Stoffe, Klang, Leben, Menge) bekommen ihren Leser — jeder Macher für
+  sein Buch, sobald er es anfasst; (2) der Weg Gerät → main (heute Puls ≈ 10 min + Fahrt ≈ 14 min) fällt, sobald drei folgende
+  Welten den Bruch einer Landung binnen einer Minute nennen: dann richtet die offene Welt, die CI bleibt Nachtwache.
 - **Zählen, ehrlich:** der Zähler der Punkte-Maschine bleibt stehen, wo er steht (185 von 1 718), solange niemand Stationen fährt.
   Daneben führe ich die Zahl „Klassen im Spiel, mit Bild gesehen“ (heute 0 von den Klassen oben).
 
