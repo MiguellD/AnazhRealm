@@ -270,4 +270,13 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    06:04 beim Namen als geerbt nennt („Mehrspieler-Wand (voll 16/18) würfelt bis zur Landung von haus-gang-1“) — der Kopf fasst weder
    Netz noch Speicher noch Edit-Boden an; kein heilender Kopf 3 von mir. Der Rest der Batterie läuft.
 
+31. GEERBT — Probe 1e433554 (GTX 1050, 06:31): tag-achse:echt · wetter-wache · pruefbuehne-licht · webgl-probe GRÜN; ROT allein
+   `bild:kueste@0.5` „ABNAHME ROT · bodenSatz 1,4 % < 5 % · wasserSatz 1,5 % < 5 %“, Ziel frei 290 m, Luma 101,7. Gegen-Lauf: der
+   Baum main + Gezeit allein (Kopf 1 5cbf2a51, Probe 42048540 GTX 1060, 23:50): **1,4 % · 1,5 %**, Ziel frei 290 m, Luma 103,6 — und
+   der Pegel zum Bild-Moment ist an main und an Kopf 1 0,000 m (Schritt 10), also zeigt 42048540 das Bild von main an diesem Ort; ebenso
+   898e3ad2 (Radeon) 1,4 % · 1,5 %. Die Zahl steht in JEDER der sechs Proben des Orts gleich (42048540 → 63b1c8fd → aea21f39 → 2b5df04d →
+   1e433554): die Kamera steht im hohen Gras (der Schilfgürtel, den die Spec des Messorts selbst nennt) — die Bühne, nicht dieser Kopf.
+   Das Bild selbst zeigt die Merkmale des Kopfs (Wiese ohne Orange, Schilf ohne Viereck und Keil). Kein Kopf 3: es gibt keine eigene
+   rote Zeile zu heilen; Batterie Stand 05:32: 15 grün, 1 rot geerbt (voll 16/18 Mehrspieler-Wand), 6 laufen.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
