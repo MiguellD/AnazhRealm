@@ -1029,7 +1029,8 @@ K16: Großform-Splines `grossform` an den Knoten `OFFSET_KNOTEN`/`RELIEF_KNOTEN`
 je Lage über `landformRegler` —, die Landmarke des Orts `LANDMARKE`/`landmarke` (landmarken-geologie: Felsbogen und
 Felsturm je km² aus der Großform × der Trockenheit des Orts, die Bänder der Profis; Leser der Wurf je Chunk `_landmarkeChunk`
 und die Phyto-Linse), das Flussnetz mit den Kanten `NETZ_KANTE`, seinen Läufen `flussLaeufe` und seinen Senken als
-den benannten Seen `benannteSeen`, die Arbeit des Netzes `netzZaehler` (Knoten und gebaute Talprofile je Ebene, das
+den benannten Seen `benannteSeen`, den Mündungen der Höhlen im Raster `hoehlenMuender` (das Karstfenster als benannte Senke —
+Leser die Linse des gebauten Bodens), die Arbeit des Netzes `netzZaehler` (Knoten und gebaute Talprofile je Ebene, das
 Einzugsgebiet ohne Leser — der Leser ist die Gelände-Linse „netz“), der Tal-Weg eines Orts `talWeg` (das eingefrorene Glied des
 Netzes, über `unter` bis zur Senke seines Einzugsgebiets; Leser der Wirt `_mundartAm` — die Mundart folgt dem Tal, sprache#4), die Breite des Flusses `FLUSS_BREITE`/`flussBreite`, die Art des Gewässers
 `GEWAESSER_ART`/`gewaesserArt` (w13-bach-klar: see · bach · fluss nach der LAWA-Größenklasse, Bach < 100 km² Einzugsgebiet,
@@ -1256,7 +1257,9 @@ Krater einer Zelle: Lage frei in der Zelle, Durchmesser in der Oktave, Alter, Ti
 Höhe im Abstand r: Parabel im Napf, komplex flacher Boden und Zentralberg, draußen der Auswurf; der Hang), `kraterAn` (die Höhe nach
 allen Einschlägen: je Klasse die höchstens 2 × 2 Zellen in Reichweite, der Napf räumt die Fläche aus — Bezug das Mittel der Fläche
 davor, je Krater einmal im Gedächtnis der Lage —, der Auswurf gleicht bis 3 R aus), `kraterStufe` (die Klassen, die ein Netz der
-Kante `fuss` nicht trägt) und `kraterImFenster` (die Krater, deren Reichweite ein Fenster berührt). Rein; liest keinen anderen Kern.
+Kante `fuss` nicht trägt), `kraterImFenster` (die Krater, deren Reichweite ein Fenster berührt) und `lebensdauer` (die EINE Uhr: die
+Zeit, bis die Tiefe auf e^−fenster gefallen ist — min(fenster · D²/κ, (1 − e^−fenster) · d/E), Abtrag E = 12 m/Ma; die Dichte und die
+Bühne rechnen mit ihr). Rein; liest keinen anderen Kern.
 Leser: die Höhe der Welt (gelaende-core `hoeheGrund` — EIN Anschluss; der Erdbau liegt darüber) in Main (Script-Zeile vor
 `gelaende-core.js`; in Node zieht gelaende-core es selbst), Boden-Faden (`FADEN_QUELLE.kerne` vor gelaende-core), Foundry-Faden (Manifest: Skript vor gelaende-core),
 Makro-Faden des Studios und Prüfbühnen; ohne das Buch bricht die Höhe beim Namen. Die Prüfbühne worlds/krater urteilt an der Höhe
