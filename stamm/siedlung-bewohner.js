@@ -2776,14 +2776,18 @@ class AnazhRealm_siedlung_bewohner {
         // DAS WERK DES ZUGS (`_trittGangBuendel`, das Gedächtnis des Gangs): mit dem Rest derselben Frist — je Takt ein kleiner
         // Schritt (≤ 256 Zellen) auch ohne Rest, damit das Feld nie verhungert; ein Ort, dessen Gang sich änderte (`S.gangNeu`),
         // beginnt sein Werk, wenn keines läuft (das laufende endet erst, nie ein Neustart je Gang)
+        // OHNE FRIST (Null-Renderer, ruhender Loop: `ms` unendlich) trägt das Werk die Scheibe `OHNE_FRIST_MS.gang` wie Wasser,
+        // Wiese und Deko — sonst rechnete es den Zug je Bild ganz, sooft ein neu geplanter Bewohner den Ort markierte
+        const zugBis = Number.isFinite(ms) ? bis : performance.now() + AnazhRealm.OHNE_FRIST_MS.gang;
+        const zugFrist = () => performance.now() < zugBis;
         let pflicht = true;
         for (const S of alle.values()) {
             if (!S.gangWerk && S.gangNeu) [S.gangWerk, S.gangNeu] = [this._trittGangBuendel(S), false];
-            while (S.gangWerk && (pflicht || frist())) {
+            while (S.gangWerk && (pflicht || zugFrist())) {
                 pflicht = false;
                 if (S.gangWerk.next().done) S.gangWerk = null;
             }
-            if (!pflicht && !frist()) break;
+            if (!pflicht && !zugFrist()) break;
         }
     }
 
