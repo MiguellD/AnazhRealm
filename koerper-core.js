@@ -6606,7 +6606,10 @@
             var weg = W.absage[akt];
             if (regen && !drinnen && !posten && (weg == null || _tagZahl(same, "regen" + akt) < weg))
                 return { ort: heim, wo: "heim", akt: akt, drinnen: true };
-            if (krank && !posten && (o || heim) !== heim) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
+            // (der Kranke tut keine Tat und sein Wo nennt sein Haus — auch wo sein Werk, sein Treff, sein Tisch das eigene Haus ist:
+            // bis leib-ruhe 5 spielte das kranke Kind, dessen Werk der Hof ist, „am Werk“ vor der Tür, stadt-voll 1 von 226 Kranken)
+            if (krank && !posten && o && wo !== "heim")
+                return { ort: heim, wo: "heim", akt: "abend", drinnen: o === heim && !!drinnen };
             return { ort: o || heim, wo: o ? wo : "heim", akt: akt, drinnen: !!drinnen };
         };
         // (der Häusliche ohne Besuch außer Haus empfängt am Abend, drinnen — zuege `empfaengt`, `tagesBindung`)

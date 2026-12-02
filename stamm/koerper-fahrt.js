@@ -521,7 +521,8 @@ class AnazhRealm_koerper_fahrt {
             group.rotation.z = 0;
             // die neutrale Pose des Kerns (koerper `leibRigNeutral`: die Arme in der Ruhe ihres Gusses — bis w28-mensch-samen
             // stellte der Sitz jede Schulter selbst auf 0, der vorgehaltene Oberarm lag im Brustkorb)
-            AnazhRealm._leibTakt().leibRigNeutral(rig);
+            const KC = AnazhRealm._leibTakt();
+            KC.leibRigNeutral(rig);
             // die Oberschenkel liegen auf der Sitzfläche (waagerecht nach vorn; vorher −1,3: 15° hinab, das Knie im Polster)
             rig.legL.hip.rotation.x = -Math.PI / 2;
             rig.legR.hip.rotation.x = -Math.PI / 2;
@@ -535,6 +536,13 @@ class AnazhRealm_koerper_fahrt {
             rig.armR.shoulder.rotation.x = -0.4;
             rig.armL.elbow.rotation.x = -0.5;
             rig.armR.elbow.rotation.x = -0.5;
+            // DIE HAND AM ZÜGEL STEHT IN DER MITTELSTELLUNG (leib-ruhe 5): der Unterarm dreht wie im Stand (koerper STAND.ruhe.pronation,
+            // 69°), der Daumen liegt oben-innen am Zügel, am Lenkrad — bis hier hielt der Sitz die Bind-Pose (Handfläche nach vorn), und
+            // seit die Hand ihren Daumen an der Speichen-Kante trägt (leib-ruhe 3/4) zeigte er zur Tür: im Transporter 1,1 % der Haut
+            // durch die Tür (hand1, gate:fahr-leben L9). (Fahren braucht Pronation bis 77°, Supination bis 24° — „Defining the upper
+            // extremity range of motion for safe automobile driving“, PubMed 29571031: die Mittelstellung liegt im Band)
+            rig.armL.elbow.rotation.y -= KC.STAND.ruhe.pronation;
+            rig.armR.elbow.rotation.y += KC.STAND.ruhe.pronation;
             this._sitzLage(group, rig, entry);
         }
         // ABSCHIEDS-WELLE (Konvergenz C) — der Nicht-Rig-Sitz-Zweig (Box-Avatar-parts)
@@ -660,7 +668,10 @@ class AnazhRealm_koerper_fahrt {
                 x: d.sitz.x * sc,
                 y: d.sitz.y * sc,
                 z: d.sitz.z * sc,
-                dach: d.huelle && Number.isFinite(d.huelle.yRoof) ? d.huelle.yRoof * sc : null,
+                // (die offene Gattung — Leiterwagen, Boot, vehicle-core `gattungArt` offen — hat kein Dach: ihr Reiter sitzt in der
+                // Lehne des Kerns. Bis leib-ruhe 5 las der Sitz die Dachlinie ihrer Hülle und legte ihn bis sitzLehneMaxRad zurück:
+                // auf Karren und Boot lag er 65,9° hinten, die Arme zum Himmel — gate:fahr-leben L9 „Lehne 65.9°“)
+                dach: d.huelle && Number.isFinite(d.huelle.yRoof) && !(d.art && d.art.offen) ? d.huelle.yRoof * sc : null,
                 bauch: d.huelle && Number.isFinite(d.huelle.ySill) ? d.huelle.ySill * sc : null,
                 lehne: F.sitzLehneRad,
                 lehneMax: F.sitzLehneMaxRad,
