@@ -3579,15 +3579,33 @@ class AnazhRealm_stoff_material {
             // DER GRUND TRÄGT DIE WIESE (w28-wiese-schale): der Vertex trägt die Wiese als BESTAND (`WIESEN_GRUND.farbe` = das Mittel
             // des Halms × die Selbstbeschattung `FERN_FARBE.halmSchatten`, × der Tint des Orts) — so liest sie aus Kilometern. Wo
             // die Büschel der Ferne ausdünnen (jenseits der Übergabe bis zum Ende der Ferne `fern.bis`), sieht das Auge die besonnte
-            // Krone des Bestands: der Grund der Wiese trägt dort das Mittel des Halms selbst (÷ halmSchatten), über radius/2 … radius
-            // eingeblendet, über 0,4 … 0,8 × bis zurück zum Bestand (vor dem Ring der Chunks, 172,8 m: der Fern-Ring trägt den
-            // Bestand, keine Naht). Bis hier lag dort der Bestands-Ton (0,4 ×): zwischen den
-            // ausdünnenden Büscheln ein dunkler, nackter Grund.
+            // Krone des Bestands: der Grund der Wiese trägt dort das Mittel des Halms selbst (÷ halmSchatten) — im Maß dessen, was
+            // die Büschel NICHT decken: 1 − anteil · skala² (die Deckung der Ferne, `_wieseFern` an DIESEM Grund-Punkt: sein Abstand
+            // vom Auge der Wiese, sein Fußabdruck `_wieseFuss` über der Normale des Bodens — dasselbe Gesetz, das die Büschel
+            // zieht und verbreitert, `_halmFerne`), über 0,4 … 0,8 × bis zurück zum Bestand (vor dem Ring der Chunks, 172,8 m: der
+            // Fern-Ring trägt den Bestand, keine Naht). Bis hier lag dort der Bestands-Ton (0,4 ×): zwischen den ausdünnenden
+            // Büscheln ein dunkler, nackter Grund. Bis wuerfel-1 Kopf 3 blendete die Krone nach festem Abstand ein (radius/2 …
+            // radius, 5 … 10 m), wo die Nähe noch jeden Halm zeichnet: 2,5-fach heller Halm-Ton unter dichten Horsten — im Bild
+            // d0bc4cc3 (`bild:dorf@0.5`, Urteil 2.12. 00:55) „neongrüne Matten unter den Horsten“.
+            // DIE DECKUNG DER GEZEICHNETEN WIESE an diesem Grund-Punkt (EIN Knoten, zwei Leser: die Krone hier und die Halm-Fläche
+            // des Grunds unten — beide tragen nur, was die Büschel nicht decken)
+            this._halmFerneAuge = this._halmFerneAuge || _T.uniform(new THREE.Vector4());
+            const _deck = (() => {
+                const _auge = this._halmFerneAuge;
+                const _v0 = wp.sub(_auge.xyz);
+                const _nW = _T.normalWorldGeometry;
+                const _A = AnazhRealm._windTsl(_T);
+                const _dW = wp.xz.sub(_auge.xz).length();
+                const _Q = AnazhRealm._wieseFuss(_A, _v0.x, _v0.y, _v0.z, _nW.x, _nW.y, _nW.z, _auge.w);
+                const _GW = AnazhRealm._wieseFern(_A, _dW, _Q);
+                return _GW.anteil.mul(_GW.skala.mul(_GW.skala)).min(1);
+            })();
             {
                 const _NW = AnazhRealm.NAH_WIESE;
                 const _camW = wp.sub(_T.cameraPosition).length();
                 const _kroneW = _T
-                    .smoothstep(_T.float(_NW.radius * 0.5), _T.float(_NW.radius), _camW)
+                    .float(1.0)
+                    .sub(_deck)
                     .mul(
                         _T
                             .float(1.0)
@@ -3716,9 +3734,14 @@ class AnazhRealm_stoff_material {
                     ),
                     _relief
                 );
+                // DIE HALM-FLÄCHE TRÄGT NUR, WAS DIE BÜSCHEL NICHT DECKEN (× 1 − `_deck`, wie die Krone oben): bis wuerfel-1 Kopf 3
+                // malte sie unter jeden gezeichneten Horst den hellen Halm-Ton (Krone × 0,7 … Spitze, Gewicht 0,95) — ein Zwilling
+                // der Nah-Wiese, die dort jeden Halm selbst zeichnet: im Bild d0bc4cc3 (`bild:dorf@0.5`, Urteil 2.12. 00:55)
+                // „neongrüne Matten unter den Horsten“, G/R 2,0 über einem Vertex-Grund von G/R 1,2 (Werkbank, Dorf 7–9 m).
                 const _halmW = _green
                     .mul(_flat.mul(_T.float(1.0).sub(_rockW)))
                     .mul(_nah)
+                    .mul(_T.float(1.0).sub(_deck))
                     // Wo die Gewichte Wiese sagen, BESITZT das Gras den Pixel (0.95) — ein niedrigerer Deckel gibt
                     // Büschel-Fleckung; der Kontrast kommt aus _halmCol (Lücke ↔ Spitze), nie aus der Verdünnung.
                     .mul(_T.float(0.95))
