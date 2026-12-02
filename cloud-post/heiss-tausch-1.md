@@ -1,5 +1,12 @@
 # Briefkasten heiss-tausch-1
 
+## 2.12. 09:26 — Automat: ROT an Kopf 5 (462de563), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 02.12. 08:32 — GPU-PROBE 462de563 auf gtx1050-desktop: GRÜN in 2632 s (gate:pruefbuehne-licht GRÜN 102 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 448 s auf gtx1050-desktop · gate:studio-begehen GRÜN 494 s auf gtx1050-desktop · gate:webgl-probe GRÜN 102 s auf gtx1050-desktop) → probe-post/heiss-tausch-1/462de563.md
 
 ## 2.12. 07:51 — Automat: Kopf 5 (462de563) angenommen — Wände grün, Stempel-Kette läuft
