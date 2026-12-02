@@ -477,4 +477,14 @@ Geschnitten: `bodenGleich` wartet jetzt am Ereignis auf der Seite von B (`waitFo
 gleicht nach 8 668 ms, Selbsttest Boden ROT beim Namen ✅, Selbsttest Sicht ✅; `diag-altlasten` grün. Der vierzehnte Ruf trägt die
 halbierende Linse auf das Gerät.
 
+### 02.12. 04:40 — Ruf 3d6f8be0 (GTX 1050, ROT 662 s): B tritt nicht bei
+
+Gemessen: auf gtx1050-desktop trat B binnen 516 s nicht über den Code bei (nicht verbunden, 0 Peers, das Feld geleert — die Geste
+ging ab), zum zweiten Mal nach 045b9f65 an diesem Läufer; Radeon und GTX 1060 traten bei. B lief mit 8–11 Bildern je Sekunde; der
+Beitritt wartet 10 s auf den Snapshot des Hosts (`_weltBeitritt`, Zweig `gegenstelle-1-wip`, stamm/netz-p2p.js). Die letzten sechs
+Zeilen von B waren „FPS-Einbruch“ — der Grund fiel heraus.
+
+Geschnitten: der Täter des Beitritts trägt jetzt die Zeilen von B ohne den Einbruch (acht) und die Zeilen von A zum Joiner (Snapshot
+gesendet oder verweigert). Null GRÜN 131,8 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
