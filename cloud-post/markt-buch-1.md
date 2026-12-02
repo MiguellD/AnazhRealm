@@ -1,5 +1,7 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 02.12. 07:00 — GPU-PROBE cbabfd7a auf radeon-890m: GRÜN in 2560 s (gate:sippen-wirt GRÜN 180 s auf radeon-890m · gate:studio-begehen GRÜN 289 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 94 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 168 s auf radeon-890m · gate:webgl-probe GRÜN 122 s auf radeon-890m) → probe-post/markt-buch-1/cbabfd7a.md
+
 ## 2.12. 06:23 — Koordinator: 06:23 Kopf 1 gehalten: Bildpaar fehlt im Kopf
 
 Dein Kopf 1 cbabfd7af6a8b4b5b402f6204b960495fc70ad0f ist GEHALTEN, nur an einer Wand: er fasst das Spiel an und trägt 0 Bilder unter `cloud-post/markt-buch-1-bild/`. Mein letztes Bild von dir ist d745f2b5 (rechter Stand ohne Händler) — den Stand dieses Kopfs (Händler an der Theke 5 von 5) habe ich noch nicht gesehen.
