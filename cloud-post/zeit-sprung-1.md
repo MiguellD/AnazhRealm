@@ -165,6 +165,12 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   Lehm-Fachwerk 6 (die Kirche von 904, ein Wohnhaus von 959 und sein Hof: Scheune, Stall, Speicher, Backhaus — die Scheune des Lehm-
   Hauses steht vor dem Laft in Lehm wie ihr Haus, die Höfe der Isba behalten den Block). Der Siedlungs-Golden (7/12 mitteleuropa,
   12345/6 mediterran) byte-gleich.
+- **Bild** 5ea2980e (`bild:dorf@0.5`, amd rdna-3) **GRÜN**, Ziel frei 50,6 m, Inhalt bauSatz 13,2 %: am großen Haus rechts ist das
+  Schild fort (derselbe Ausschnitt 0ae9d2f3 ↔ 5ea2980e, x 1300–1700); hinter ihm steht ein Fachwerk-Bau (dunkles Holz im Raster), sein
+  Gefach liegt im Schatten und liest sich im Bild nicht hell; der Sockel des großen Hauses trägt sein Grau. Die Dorfmitte zeigt weiter
+  Isbas (russisch 37 von 49, Blockbau seit dem 8. Jh. ist ihr Gesetz). Die zwei Laternen der Gasse hängen (offen, unten).
+- **Wände nach Szene 3 und Laft** (k5, lokal): gate:fachwerk-contract **GRÜN** (Posen 3084bd87) · gate:settlement Selbsttest + voll
+  **GRÜN** Exit 0 in 874 s (T6 13 Orte, J2 0 Brüche, GOLDEN byte-treu 5316f7be · 257d487f).
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -184,8 +190,12 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   ein Mast dort ROT beim Namen — Selbst-Test 12b) · `golden laterne` (der Siedlungs-Golden neu eingefroren als Vertrags-Akt: der Plan-
   Unterschied ist NUR die Laternen-Liste und ein Schild, der 1,4 m rückt) · `vertrag laterne` (die Goldens des Asset-Vertrags v1 neu gemintet,
   152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben) · `hauszeichen epoche` (die Tafel in Eiche vor 1558, oben) · `lehm messort` (der Norden baut vor dem Laft in Lehm, Szene 3).
-- **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
-  packt die Lose der Gegenwart. Messname `hof chronik`.
+- **Der Hof im Ort seiner Gründung** (gebaut, nicht in diesem Stand): das HOF-GESETZ liest die Stadt der Gegenwart — dorf7@1320 trägt
+  0 volle Höfe. Der Schnitt (`stadtBei`: das Los trägt den Hof, wenn der Ort bei seiner Gründung ein Dorf war; die Scheune im Stoff des
+  Hauses ihrer Gründung) hebt dorf7@1320 auf **2 volle Höfe mit Zaun, Garten und 2 Bäumen** und hält J2 (0 Brüche) und den
+  Siedlungs-Golden; er kippt aber T6 (gate:settlement): die Halte 1400 und 1450 tragen danach dieselbe Signatur des Orts, **13 → 12
+  Orte** (Soll ≥ 13) — die Höfe schichten das Layout der Chronik um. Der Richter bleibt, wie er ist; der Schnitt wartet, bis die
+  Umschichtung an ihrer Wurzel steht. Messname `hof chronik`.
 - **Die Laternen der Gasse im Dorf vor der Öllaterne** (Post 03:13, x 1460 und 1530): die zwei Laternen am großen Haus rechts sind
   NICHT Tür-Laternen, sie tragen das Licht der Gasse. Das Soll DORF-LICHT (gate:settlement, EN 13201-2 P5 je Meter, „die Klasse folgt dem
   Gebrauch, nie dem Jahr“, geprüft auch an der Antike) verlangt sie in jedem Dorf; ein Soll ändert keine Bahn — die Entscheidung liegt
