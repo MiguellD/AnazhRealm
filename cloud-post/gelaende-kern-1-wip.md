@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 05:53 — GPU-PROBE 8156c91e auf radeon-890m: ROT in 1270 s (bild:hoehle-muendung@0.5 ROT 89 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von Gelände in 10.31 m] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild VERDECKT 35 m auf radeon-890m · Luma 106.1 σ 32.8 schwarz 0.0 % weiß 0.0 % auf radeon-890m · Stand 18.546.488 auf radeon-890m · Bühne summer sunny 0 auf radeon-890m · gate:webgl-probe GRÜN 73 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/8156c91e.md
+
 ## 02.12. 05:48 — GPU-PROBE 4de362b6 auf gtx1050-desktop: ROT in 1003 s (bild:hoehle-muendung@0.5 ROT 155 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von Gelände in 10.31 m] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild VERDECKT 35 m auf gtx1050-desktop · Luma 105.8 σ 32.7 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.546.488 auf gtx1050-desktop · Bühne summer sunny 0 auf gtx1050-desktop · gate:webgl-probe GRÜN 175 s auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/4de362b6.md
 
 ## 02.12. 04:36 — GPU-PROBE 796836bf auf gtx1050-desktop: GRÜN in 182 s (gate:webgl-probe GRÜN 121 s auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/796836bf.md
