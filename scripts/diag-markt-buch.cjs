@@ -35,7 +35,7 @@
 // ============================================================================
 "use strict";
 const path = require("path");
-const { urteilEnde, SELBSTTEST, studioKern, fadenScope } = require("./lib/welt-boot.cjs");
+const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
 const stamm = require("./lib/stamm.cjs");
 
 function urteil(mutante) {
@@ -259,24 +259,21 @@ function urteil(mutante) {
         if (zu.length) rot.push(`B8 die Kiste des Stands zeigt ihre Ware nicht: ${zu.join(" · ")} — Täter: stamm _bestandKisten (markt-core kisteFuellung)`); // prettier-ignore
     }
     // B9 — am Plan der Stadt, wie die Welt ihn gründet (`exportSettlement`, „dorf 7 300“ = stadt-voll, „dorf 7 30“ = stadt); der Täter
-    // fährt den Setzer ohne den Raum des Händlers im eigenen Faden (`fadenScope`, die Quelle ohne die Klausel)
+    // stellt die Laterne, wie der Setzer ohne den Raum des Händlers sie stellte (1,16 m hinter der Theke des ersten Stands)
     {
         const MG = studioKern("fachwerk-core.js", "__fachwerkCore").MARKT_GESETZ;
         const [kapsel, gehen] = [ctx.__koerperCore.LEIB.kapsel.radiusM, A.BEWOHNER.standRandM];
         if (Math.abs(MG.haendlerRaumM - (kapsel + gehen)) > 1e-9) rot.push(`B9 der Raum des Händlers ${MG.haendlerRaumM} m ist nicht seine Kapsel ${kapsel} + der Raum eines Gehenden ${gehen} (stamm BEWOHNER.standRandM) — Täter: fachwerk MARKT_GESETZ.haendlerRaumM`); // prettier-ignore
-        const KLAUSEL = "||(platz&&Math.hypot(x-haendlerPunkt(s2,platz).x,z-haendlerPunkt(s2,platz).z)<LATERNE_FUSS+MARKT_GESETZ.haendlerRaumM)"; // prettier-ignore
-        const FCp = (() => {
-            if (mutante !== "laterneAnTheke") return studioKern("fachwerk-core.js", "__fachwerkCore");
-            const q = require("fs").readFileSync(path.join(__dirname, "..", "fachwerk-core.js"), "utf8");
-            if (!q.includes(KLAUSEL)) throw new Error("B9: der Täter laterneAnTheke findet die Klausel des Setzers nicht — die Linse wäre blind");
-            const sb = fadenScope(["schmiede-core.js", "markt-core.js"]);
-            require("vm").runInContext(q.replace(KLAUSEL, ""), sb, { filename: "fachwerk-core.js (Täter laterneAnTheke)" });
-            return sb.__fachwerkCore;
-        })();
+        const FCp = studioKern("fachwerk-core.js", "__fachwerkCore");
         const zuNah = [];
         aus.theke = [];
         for (const [seed, nH] of [[7, 300], [7, 30]]) {
             const P = FCp.exportSettlement({ seed, nH });
+            // der Täter: der Setzer ohne den Raum des Händlers — die Laterne, wie sie an dorf 7 300 stand (1,16 m hinter der Theke)
+            if (mutante === "laterneAnTheke") {
+                const p0 = FCp.platzAnziehung(P).punkte.find((p) => p.art === "haendler");
+                if (p0) P.laternen = (P.laternen || []).concat([{ x: p0.x + p0.qx * 1.16, z: p0.z + p0.qz * 1.16 }]);
+            }
             const soll = FCp.AUSSTATTUNG.laterne.tritt.r + MG.haendlerRaumM;
             const hp = FCp.platzAnziehung(P).punkte.filter((p) => p.art === "haendler");
             if (!hp.length) zuNah.push(`dorf ${seed} ${nH} trägt keinen Stand`);
