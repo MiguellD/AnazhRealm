@@ -3594,3 +3594,4 @@ omen-gtx-gtx-ea518a25-1-ea518a25 ROT 0 GRÜN / 6 ROT / 3 UNGEMESSEN · ROT karte
 2026-12-02 14:22 RUNDE 67 ALARM gtx: PLATTE 9.9 GB frei (< 10 GB) — die Landung wird angehalten, weiter ab 15 GB, Löschen entscheidet der Schöpfer — laeuft 10/195, Station karte2.erleben.klang.stimme#1, Kopf ea518a25; die Runde setzt an derselben Station fort — gesehen von platte-dienst
 2026-12-02 14:22 PLATTE 9.9 GB — angehalten (C: frei < 10 GB; die Landungs-Schleife steht, weiter erst ab 15 GB; Löschen entscheidet der Schöpfer)
 2026-12-02 14:36 PLATTE 9.5 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
+2026-12-02 14:51 PLATTE 9.6 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
