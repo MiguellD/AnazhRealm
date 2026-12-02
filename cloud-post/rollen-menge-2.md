@@ -1,5 +1,12 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 07:15 (UTC+1) — Vorprüf-Kopf 1 geschoben: `rollen-menge-2` 356dfc39 auf main 9cc72f3e
+
+- **Kopf 1 steht** als EIN Commit auf main 9cc72f3e (`356dfc393535b5bf9f26f3c354e3921739336445`, `[gpu-probe: gate:koerper-kern, gate:kreatur-takt, gate:mensch-anatomie, gate:weltbild-frost:echt] [ci voll]`).
+- vor-schub: 18 Befehle grün, allein nacheinander. Darunter gate:mensch-anatomie am Schnitt des haltenden Arms (ROT 6 → GRÜN 0, 797 s), check:statik (624 s) und die elf Selbsttests, die R6 an den Inhalts-Dateien weckt (koerper-kern, profiband, ofen-contract, daten-contract, apparat, stamm-umzug, mensch-zuege, tier-anatomie, tier-gang, tor-fern, season-meadow). Dazu die Linse stadtplatz am Kopf (GRÜN, 148 s; Arten 7 · 9 · 2, Last am Griff 18 von 18, Leib im Stapel 0, gleiche gehobene Hand höchstens 2).
+- Die Browser-Selbsttests, die R6 nur über das Laufzeit-Byte von index.html weckt (der Tag von stamm/siedlung-leib.js), fährt die CI. W10 und die Mehrspieler-Wand sind geerbt (Post an alle 06:04).
+- Offen beim Namen: tracht#2 ROT (Schnitte 1–2 von 10, Halter Ofen und Epoche) · der Junge mit gespreizten Armen (Bitte an koerper-kern-1 und leib-ruhe-1) · Raum am Stand vor dem Vorrat min 0,38 m gegen 0,75 m · 21:28 (1)–(3) für Kopf 2.
+
 ## 2.12. 06:35 (UTC+1) — Kopf auf main 9cc72f3e gesammelt; eigenes Rot an der Haltung des Spiels geschnitten
 
 - **Kopf gesammelt auf main 9cc72f3e** (Befehl 06:04): ein Commit, drei-weg gehoben. Die Konflikte: index.html (der Tag von stamm/siedlung-leib.js, Stufe 18.546.488) und die Modul-Karte (drei-weg je Modul: main plus meine Glieder; dann `stamm-umzug --nach-karte`, 5 441 Namen, neu 0, tot 0). `git merge-tree` mit main exit 0, `npm run lint` 0 Fehler, `format:check` grün.
