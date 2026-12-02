@@ -1,7 +1,7 @@
 {
  "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
  "geraet": "radeon",
- "zeit": "2026-12-02T09:53:38.668Z",
+ "zeit": "2026-12-02T10:24:03.996Z",
  "host": "MiguellD",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -403,6 +403,31 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.macht.recht#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.6,
+   "grund": "ROT: S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "kb8d2912d9907",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k24440adcfb07",
+   "s": 35.8,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 6
+   },
+   "zeit": "2026-12-02T10:24:03.996Z",
+   "abdruck": "2c9130abcfb3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -729,13 +754,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:37.982Z",
+   "zeit": "2026-12-02T10:20:43.578Z",
    "abdruck": "dd0fb912caa9",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.mensch.nahrung.frucht#1": {
    "gruen": false,
@@ -744,43 +769,77 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.017Z",
+   "zeit": "2026-12-02T10:20:43.611Z",
    "abdruck": "c23e51a638e2",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.mensch.wirtschaft.handel#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+   "zahl": "Frist der Probe 133 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 133 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 2.23,
+   "grund": "Frist der Probe 133 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 133 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "amd/rdna-3",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.051Z",
+   "s": 133.4,
+   "fremd": {
+    "s": 143.8,
+    "takte": 22,
+    "fremdS": 152.36,
+    "kerne": 1.06,
+    "fensterKerne": 1.38,
+    "namen": [
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      33.39
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1430066 claude/gpu-schloss.wache.1430066",
+      18.75
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… 6511173d hooks/hook.log | grep -q \"ge",
+      11.14
+     ]
+    ],
+    "dienerS": 147.42,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      129.39
+     ],
+     [
+      "System",
+      12.52
+     ]
+    ],
+    "geraetS": 88.78,
+    "geraet": [
+     [
+      "svchost.exe",
+      55.11
+     ],
+     [
+      "MsMpEng.exe",
+      30.91
+     ],
+     [
+      "SearchIndexer.exe",
+      2.33
+     ]
+    ],
+    "eigenS": 166.02,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-12-02T10:13:20.303Z",
    "abdruck": "06fe69b88136",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
-  },
-  "karte2.mensch.macht.recht#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.085Z",
-   "abdruck": "2c9130abcfb3",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "modus": "session"
   },
   "karte2.mensch.fahrzeug.lenker#1": {
    "gruen": false,
@@ -789,13 +848,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.119Z",
+   "zeit": "2026-12-02T10:20:43.437Z",
    "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.mensch.geist.tag#2": {
    "gruen": false,
@@ -804,13 +863,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.153Z",
+   "zeit": "2026-12-02T10:20:43.471Z",
    "abdruck": "8014547aa618",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.mensch.menge.kollektiv#4": {
    "gruen": false,
@@ -819,13 +878,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.186Z",
+   "zeit": "2026-12-02T10:20:43.504Z",
    "abdruck": "3e20c1dd145b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.mensch.wirtschaft.energie#3": {
    "gruen": false,
@@ -834,13 +893,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.220Z",
+   "zeit": "2026-12-02T10:20:43.542Z",
    "abdruck": "396c6a17bca5",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.gedaechtnis.alter#1": {
    "gruen": false,
@@ -849,13 +908,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.253Z",
+   "zeit": "2026-12-02T10:20:43.647Z",
    "abdruck": "c727e42b3f0d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.erleben.schoepfen.satz#1": {
    "gruen": false,
@@ -864,13 +923,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.287Z",
+   "zeit": "2026-12-02T10:20:43.681Z",
    "abdruck": "8a4236ccba5f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.erleben.spieler.hand#1": {
    "gruen": false,
@@ -879,13 +938,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.319Z",
+   "zeit": "2026-12-02T10:20:43.714Z",
    "abdruck": "273bc551cc88",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.preis.eingabe#2": {
    "gruen": false,
@@ -894,13 +953,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.353Z",
+   "zeit": "2026-12-02T10:20:43.744Z",
    "abdruck": "b5a2e9c61a14",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.leben.oeko.netz#2": {
    "gruen": false,
@@ -909,13 +968,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.387Z",
+   "zeit": "2026-12-02T10:20:43.775Z",
    "abdruck": "332334e80f10",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.erleben.klang.stimme#1": {
    "gruen": false,
@@ -924,13 +983,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.421Z",
+   "zeit": "2026-12-02T10:20:43.807Z",
    "abdruck": "2a841240456c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.leben.evolution.fremde-physik#1": {
    "gruen": false,
@@ -939,13 +998,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.457Z",
+   "zeit": "2026-12-02T10:20:43.838Z",
    "abdruck": "a4a82add121e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
@@ -954,13 +1013,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.491Z",
+   "zeit": "2026-12-02T10:20:43.869Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.leben.kopplung.leben-formt-planet#2": {
    "gruen": false,
@@ -969,13 +1028,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.525Z",
+   "zeit": "2026-12-02T10:20:43.901Z",
    "abdruck": "aef142633a0c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.leben.kopplung.stadt-im-netz#2": {
    "gruen": false,
@@ -984,14 +1043,14 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.525Z",
+   "zeit": "2026-12-02T10:20:43.901Z",
    "abdruck": "072554000e10",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.leben.kopplung.leben-formt-planet#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.kopplung.aufwaerts#2": {
    "gruen": false,
@@ -1000,13 +1059,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.563Z",
+   "zeit": "2026-12-02T10:20:43.933Z",
    "abdruck": "e506d69f1eb8",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
@@ -1015,14 +1074,14 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.563Z",
+   "zeit": "2026-12-02T10:20:43.933Z",
    "abdruck": "eabd02c3167e",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
@@ -1031,14 +1090,14 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.563Z",
+   "zeit": "2026-12-02T10:20:43.933Z",
    "abdruck": "c3fe155d402c",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
@@ -1047,14 +1106,14 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.563Z",
+   "zeit": "2026-12-02T10:20:43.933Z",
    "abdruck": "20e785de9c68",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
@@ -1063,14 +1122,14 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.563Z",
+   "zeit": "2026-12-02T10:20:43.933Z",
    "abdruck": "96eaad446236",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
@@ -1079,13 +1138,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.602Z",
+   "zeit": "2026-12-02T10:20:43.971Z",
    "abdruck": "36b3f1fe1757",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.massstab.sprung#1": {
    "gruen": false,
@@ -1094,13 +1153,13 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.636Z",
+   "zeit": "2026-12-02T10:20:44.005Z",
    "abdruck": "7f54477500db",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
@@ -1109,25 +1168,23 @@
    "minuten": 0,
    "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-02T09:53:38.668Z",
+   "zeit": "2026-12-02T10:20:44.037Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "244904@mx5xj11u"
+   "offen": 3,
+   "fahrt": "244284@mx5yrqm1"
   }
  },
  "sitzung": {
-  "start": "2026-12-02T09:34:45.718Z",
-  "ordner": "sitzung-20261202-103445",
+  "start": "2026-12-02T10:09:31.457Z",
+  "ordner": "sitzung-20261202-110931",
   "port": 7804,
-  "warten": 0.27,
-  "bootS": 6.2,
-  "grundstellungS": [
-   4.1
-  ],
-  "proben": 6,
+  "warten": 1.74,
+  "bootS": 7.2,
+  "grundstellungS": [],
+  "proben": 1,
   "freigaben": [],
   "geraet": {
    "name": "Radeon 890M",
@@ -1135,14 +1192,13 @@
    "preis": true
   },
   "offen": [
-   "karte2.mensch.nahrung.tier#2",
-   "karte2.mensch.nahrung.frucht#1",
-   "karte2.mensch.wirtschaft.handel#2",
    "karte2.mensch.macht.recht#1",
    "karte2.mensch.fahrzeug.lenker#1",
    "karte2.mensch.geist.tag#2",
    "karte2.mensch.menge.kollektiv#4",
    "karte2.mensch.wirtschaft.energie#3",
+   "karte2.mensch.nahrung.tier#2",
+   "karte2.mensch.nahrung.frucht#1",
    "karte2.same.gedaechtnis.alter#1",
    "karte2.erleben.schoepfen.satz#1",
    "karte2.erleben.spieler.hand#1",
@@ -1164,208 +1220,55 @@
   ],
   "orte": [
    {
-    "ort": "genesis",
-    "vor": "karte2.planet.kosmos.himmelsmechanik#1",
-    "s": 23,
-    "takte": 812,
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.wirtschaft.handel#2",
+    "s": 111.3,
+    "takte": 1561,
     "chunks": 81,
     "nach": null
-   },
-   {
-    "ort": null,
-    "vor": "karte2.erleben.spieler.wegfindung#1",
-    "s": 0,
-    "takte": 1,
-    "chunks": 81,
-    "nach": "der Wanderung von karte2.planet.kosmos.himmelsmechanik#1"
-   },
-   {
-    "ort": "dorf",
-    "vor": "karte2.mensch.nahrung.hand#3",
-    "s": 44.6,
-    "takte": 1335,
-    "chunks": 95,
-    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [
-   {
-    "vor": "karte2.mensch.nahrung.hand#3",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
-    "s": 4.1
-   }
-  ],
-  "felder": [
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "weg": [
-     "__aufnahmeRuhig",
-     "__imSchuss",
-     "__ruheBilder"
-    ]
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
-    "weg": [
-     "__ring"
-    ]
-   }
-  ],
-  "wirt": [
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     232.7,
-     337.4
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.erleben.spieler.wegfindung#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     337.2,
-     337
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     343.3,
-     635.9
-    ],
-    "ungemessen": null
-   }
-  ],
-  "wanderung": [
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "ort": "genesis",
-    "m": 1082.54,
-    "dreh": 0.401
-   },
-   {
-    "probe": "karte2.mensch.nahrung.hand#3",
-    "ort": "dorf",
-    "m": null,
-    "dreh": 0
-   }
-  ],
-  "messHalt": [
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "gehalten": [
-     "skala",
-     "spiegel"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.spieler.wegfindung#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.spieler.gemeinsam#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   }
-  ],
-  "unerklaert": [
-   {
-    "probe": "karte2.same.preis.takt#1",
-    "wie": "orte +d:7@836,438 · wege +4 [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] [661.4,278.1,1001.2,585.2/1274] … (d:7@836,438, netz:d:7@836,438, verkehr:d:7@836,438)"
-   }
-  ],
+  "wegeTueren": [],
   "felderBlind": [
    {
-    "probe": "karte2.mensch.nahrung.hand#3",
+    "probe": "karte2.mensch.wirtschaft.handel#2",
     "wann": "nach",
     "fehler": "/eval ohne Antwort binnen 30 s"
    }
   ],
   "wirtBlind": [
    {
-    "probe": "karte2.mensch.nahrung.hand#3",
+    "probe": "karte2.mensch.wirtschaft.handel#2",
     "wann": "nach",
     "fehler": "/wirt ohne Antwort binnen 120 s"
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.mensch.nahrung.tier#2: /eval ohne Antwort binnen 60 s — offen: karte2.mensch.nahrung.tier#2, karte2.mensch.nahrung.frucht#1, karte2.mensch.wirtschaft.handel#2, karte2.mensch.macht.recht#1, karte2.mensch.fahrzeug.lenker#1, karte2.mensch.geist.tag#2, karte2.mensch.menge.kollektiv#4, karte2.mensch.wirtschaft.energie#3, karte2.same.gedaechtnis.alter#1, karte2.erleben.schoepfen.satz#1, karte2.erleben.spieler.hand#1, karte2.same.preis.eingabe#2, karte2.leben.oeko.netz#2, karte2.erleben.klang.stimme#1, karte2.leben.evolution.fremde-physik#1, karte2.same.entfaltung.abwesenheit#1, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.leben.wasser.bild#1, karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
-  "ciBlicke": 7,
+  "wanderung": [
+   {
+    "probe": "karte2.mensch.wirtschaft.handel#2",
+    "ort": "stadt-voll",
+    "m": null,
+    "dreh": 0
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.mensch.macht.recht#1: /eval ohne Antwort binnen 60 s — offen: karte2.mensch.macht.recht#1, karte2.mensch.fahrzeug.lenker#1, karte2.mensch.geist.tag#2, karte2.mensch.menge.kollektiv#4, karte2.mensch.wirtschaft.energie#3, karte2.mensch.nahrung.tier#2, karte2.mensch.nahrung.frucht#1, karte2.same.gedaechtnis.alter#1, karte2.erleben.schoepfen.satz#1, karte2.erleben.spieler.hand#1, karte2.same.preis.eingabe#2, karte2.leben.oeko.netz#2, karte2.erleben.klang.stimme#1, karte2.leben.evolution.fremde-physik#1, karte2.same.entfaltung.abwesenheit#1, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.leben.wasser.bild#1, karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
+  "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 7537,
-   "frameP95": 41.85,
-   "taktP95": 28.4,
-   "vramMax": 291.5,
-   "seiten": 2,
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [
-    {
-     "probe": "karte2.same.preis.takt#1",
-     "m": 1872,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-     "m": 1083,
-     "ringVor": 4,
-     "ringMin": 0
-    }
-   ],
-   "zapfen": 674,
-   "luecken": 37,
+   "ortImDeckel": [],
+   "zapfen": 75,
+   "luecken": 41,
    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 1121.9,
-  "minuten": 19.94
+  "fahrtS": 573,
+  "minuten": 12.22
  }
 }
