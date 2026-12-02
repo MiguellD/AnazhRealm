@@ -214,5 +214,15 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Breite 1,625 (1,7–2,3), GODRAY-LAGE Marsch 0,5/0,368 ↔ Scheibe 0,486/0,239. GODRAY-WAND (128 × 96) steht nicht unter ihnen: an
    der GPU GRÜN. RAUCH ist das Gesetz von siedlung-bewohner (Post 21:29: am main vorher wie nachher); GODRAY-LAGE ist der Finder
    wie am main (`cloud-post/sonnenbahn.md` §3: main misst 0,501/0,419, Fund beim Koordinator) — keins davon trägt mein Diff.
+22. Probe aea21f39 (GTX 1050, 01:29, `bild:kueste@0.5`): das Viereck x 1390 / y 440 ist fort. Neuer Täter meines Schnitts: ein
+   brauner Keil über x 1200–1450 / y 630–1080 — das Gewicht je ECKE zog die nahe Schilf-Pflanze zum Fuß, die ferne Ecke stand, das
+   Dreieck dazwischen spannte sich. Schnitt: das Gewicht ist EINES je Pflanze (`AnazhRealm._streuWeichGewicht`: die Formel am
+   Punkt ihrer Achse nächst dem Auge, q = Fuß + â · max(0, (E − Fuß) · â)) — die Pflanze schrumpft gleichförmig um ihren Fuß. Der
+   Stoff (`_streuWeicht`), das Fadenkreuz (`_durchsichtSteht`, Fuß und Achse aus Objekt × Instanz) und die Linse
+   (`scripts/lib/kamera-nah.cjs`) rechnen über dieselbe Funktion.
+   Linse gate:kamera-laub K1 „Streu-Gestalt“: der echte TSL-Graph von `_streuWeicht` skaliert die Ecke mit einem Gewicht, das die
+   Ecke nie liest (r184 hüllt Operatoren in VarNode: die Linse liest durch). Vorher (Stamm aea21f39, dieselbe Linse): ROT „das
+   Weichen liest die Ecke im Gewicht (die Pflanze spannt sich zum Keil)“; nachher GRÜN, Schmuggel (Gewicht je Ecke) genannt,
+   Nah-Deckung 0,00 % an vier Orten, 77 s; Selbst-Tests 2 neue Fälle grün. Ruf am WIP: `bild:kueste@0.5`; `bild:dorf@0.34` folgt.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

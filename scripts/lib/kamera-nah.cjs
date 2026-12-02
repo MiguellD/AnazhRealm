@@ -47,7 +47,7 @@ function nahDeckungInSeite(o) {
     const knoten = r._kamDurchKnoten || null; // die Masken-Knoten je Art (Laub · Rinde), falls der Stamm sie hält
     const gewicht = (p, art) => {
         if (!auge || !ziel) return 1;
-        const n = nah ? (art === "rinde" ? nah.y : art === "boden" ? nah.z : nah.x) : undefined;
+        const n = nah ? (art === "rinde" ? nah.y : nah.x) : undefined;
         return K._durchsichtGewicht(K.DURCHSICHT_ZAHLEN, p, auge, ziel, ziel.w, n);
     };
     const ritt = st.player?.mountedArch != null ? r._mountedEntry : null;
@@ -147,11 +147,18 @@ function nahDeckungInSeite(o) {
     const fuss = new T.Vector3();
     const bs = new T.Sphere();
     // DIE NAH-STREU WEICHT (`_streuWeicht`, Stoff `userData.durchsicht` „boden“): jede Ecke liegt, wie das Bild sie zeichnet, um
-    // den Fuß der Instanz auf fuss + (v − fuss) · w — w die EINE Formel an der stehenden Ecke; sie deckt danach ganz (keine Maske)
-    const weiche = (v) => {
-        const w = gewicht(v, "boden");
-        return v.sub(fuss).multiplyScalar(w).add(fuss);
+    // den Fuß der Instanz auf fuss + (v − fuss) · w — w das EINE Gewicht der Pflanze (`_streuWeichGewicht`: die Formel am Punkt ihrer
+    // Achse nächst dem Auge, Fuß und Achse aus der Matrix der Instanz); sie deckt danach ganz (keine Maske)
+    let wPflanze = 1;
+    const pflanzeWiegt = (m) => {
+        const e = m.elements;
+        fuss.set(e[12], e[13], e[14]);
+        wPflanze =
+            !auge || !ziel
+                ? 1
+                : K._streuWeichGewicht(K.DURCHSICHT_ZAHLEN, fuss, { x: e[4], y: e[5], z: e[6] }, auge, ziel, ziel.w, nah ? nah.z : undefined);
     };
+    const weiche = (v) => v.sub(fuss).multiplyScalar(wPflanze).add(fuss);
     // Die Dreiecke eines (Mesh, Instanz) in die Sammler legen, die `nimm(ax..cz)` zulässt. meta: { k, art, mat, cut, karte }
     const metaVon = new Map();
     const metaFuer = (kl, mat, karte) => {
@@ -208,7 +215,7 @@ function nahDeckungInSeite(o) {
             const karte = !!(atlasA && uv && mat.userData?.foundryKind === "foliageTex");
             const me = metaFuer(kl, mat, karte);
             const weicht = mat.userData?.durchsicht === "boden";
-            if (weicht) fuss.setFromMatrixPosition(m4);
+            if (weicht) pflanzeWiegt(m4);
             for (let t = s0; t + 2 < s1; t += 3) {
                 const [i0, i1, i2] = I ? [I[t], I[t + 1], I[t + 2]] : [t, t + 1, t + 2];
                 ecke(va, i0), ecke(vb, i1), ecke(vc, i2);
