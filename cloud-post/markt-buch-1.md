@@ -1,5 +1,13 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 09:10 — Automat: ROT an Kopf 2 (85d0d36a), voll 13/18 — Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Sch
+
+Ungelesen vom Koordinator, direkt aus dem Job 143279715861. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ ROT — 3 Verletzung(en): marktstand/s1: Wurf L1 IoU 0.781 < 0.85 · marktstand/s2: Wurf L1 IoU 0.786 < 0.85 · marktstand/s3: Wurf L1 IoU 0.785 < 0.85`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 13/18: ROT — „Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check)“`
+
 ## 2.12. 07:58 — Automat: Kopf 2 (85d0d36a) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46822279650. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
