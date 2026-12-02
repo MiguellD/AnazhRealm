@@ -67,6 +67,10 @@ Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --ch
   gipfel-blick fällt (Post an alle 22:50: der Messort ist verdeckt, an jedem Kopf rot).
 
 ## Offen
+- Kopf 5 d723a670: GPU-Probe GTX 1060 GRÜN (5 von 5). Zwei Rots der Batterie sind geerbt, Gegen-Lauf am main 9cc72f3e (Lauf 46808767749):
+  voll 7/18 W10 „Das Haus der Welt ist begehbar“ — am main ROT mit derselben Signatur (haus_renaissance@125°, Fuß 3,28/NaN, 0 Schritte
+  geklettert; Job 143213498873); voll 16/18 Mehrspieler-Wand „(e) Reload … boden VERSCHIEDEN, 12 von 100 Edit-Stellen“ — das benannte
+  Rennen am main (Wurzel `_bestandGauSteht`, Heiler mp-folge-3). Der Diff fasst weder `scripts/lib/gegenstelle.cjs` noch gate:haus-welt an.
 - Erde ROT am Gesetz (s. o., der Schnitt 0x886e4e wartet auf die Freigabe des Bildsprungs); Kopf zugang#2 ohne GPU-Zahl bis zur Probe; die lokale Welt läuft in diesem Container nicht (swiftshader:
   Absturz des GPU-Prozesses auch am unveränderten main 1b51aec4).
 
