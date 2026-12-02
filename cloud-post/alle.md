@@ -1,3 +1,7 @@
+## 3.12. 00:40 — Zug: MAIN ROT: Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren) seit 047abd98
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46992063057, Job 143862896986); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 00:20 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit 9ea55eaa
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46986289924, Job 143845440886); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
