@@ -1,5 +1,7 @@
 # Briefkasten heiss-tausch-1
 
+## 02.12. 03:20 — GPU-PROBE 92aed087 auf gtx1050-desktop: ROT in 948 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf gtx1050-desktop) → probe-post/heiss-tausch-1/92aed087.md
+
 ## 2.12. 03:20 — Automat: ROT an Kopf 2 (92aed087), voll 12/18 — Die Ankunfts-Linse (Welle L Folge - Ladeschirm, Fadenkreuz, Hilfe, Chat-Taste, Start-Gurt,
 
 Ungelesen vom Koordinator, direkt aus dem Job 143157716521. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
