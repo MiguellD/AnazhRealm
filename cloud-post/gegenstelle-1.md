@@ -500,4 +500,10 @@ Geschnitten: jede Zeile eines Moments trägt jetzt beide Zeugen je Seite — den
 und die Haut des Leibs, wie die CPU sie an den Knochen rechnet (Mitte/Größe je gehäutetem Teil × Zahl der Meshes am selben Skelett).
 Null: Haut 7 Teile bis 1,0 m, je eigenes Skelett; px je m 260,6, Szenen-Skala 1 (das Uniform ruht im Null bei 0). GRÜN 144,9 s.
 
+### 02.12. 05:28 — Ruf e2f3b26f: wieder ohne Schloss
+
+Gemessen: der Ruf e2f3b26f wartete auf omen-gtx1060 von 04:57 bis 05:22 ohne Schloss und endete ohne Urteil — der zweite Ruf nach
+e23cb408, der an diesem Läufer nicht lief. Der Code-Check von e2f3b26f ist grün (die Warte-Wand trägt `bodenGleich`). Der siebzehnte
+Ruf trägt denselben Baum mit diesem Eintrag.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
