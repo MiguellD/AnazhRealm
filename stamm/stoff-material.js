@@ -2719,7 +2719,11 @@ class AnazhRealm_stoff_material {
                 const L = j <= F.length ? F[F.length - j] : null;
                 const c = L ? ton(L[1]) : [0, 0, 0];
                 reihe[j].set(L ? L[0] : AnazhRealm.GESTEIN_NIE_S, c[0], c[1], c[2]);
-                raten[j].set(L ? L[2] : 0, 0, 0, 0);
+            }
+            // je Zeile j: die Rate ihrer Lage, ihre Oberkante (die Unterkante der Zeile darüber; die oberste Lage 1e9) und j selbst
+            for (let j = 0; j < N; j++) {
+                const L = j >= 1 && j <= F.length ? F[F.length - j] : null;
+                raten[j].set(L ? L[2] : 0, j + 1 < z.n ? reihe[j + 1].x : 1e9, j, 0);
             }
             return z.n;
         };
@@ -2740,28 +2744,26 @@ class AnazhRealm_stoff_material {
     // DIE LAGE DES PIXELS an der Bank-Fläche s (dieselbe Regel wie gelaende-core `folgeLage` und `gesteinAn`: die oberste Lage, deren
     // Unterkante s nicht übersteigt) → { ton: vec3 (das Mittel ihres Gesteins), lage: [Unterkante, Oberkante, Rate m, k von oben] } —
     // die Lage reist als Argument in die Fels-Funktion (`G.lage`). Die Reihe ist nach der Unterkante GEORDNET (Zeile 0 das Grundgebirge
-    // bei −∞, die Lagen von unten steigend, die ungenutzten bei +∞): die Zeile j ist die letzte, deren Unterkante ≤ s — eine Halbierung
-    // in ⌈log₂ N⌉ festen Schritten (55 Zeilen: 6), danach drei Lesungen (Oberkante, Rate, Ton). Bis hier lief eine Schleife über alle
-    // 55 Zeilen mit zwei Lesungen je Schritt (110 indizierte Lesungen der Uniform-Reihe im Fels-Pixel): gate:webgl-probe fiel an
-    // ef8bcd49 (GTX 1050) und 5b4af058 (GTX 1060, D3D11) mit dem Absturz der Seite, neun andere Bahnen am selben Gerät grün.
+    // bei −NIE, die Lagen von unten steigend, die ungenutzten bei +NIE): das Gewicht w = step(Unterkante, s) fällt über die Zeilen
+    // EINMAL von 1 auf 0, und mix(bisher, Zeile, w) trägt am Ende genau die Zeile j (mix mit w ∈ {0, 1} ist exakt: 0 · NIE = 0).
+    // Jede Zeile liest mit FESTEM Index — kein Index aus Daten. Die Oberkante und j stehen in der Reihe der Raten (CPU, `fuellen`).
+    // Bis hier lasen eine Schleife (5b4af058) und dann eine Halbierung (11fa2a5b, 9 Lesungen) die Reihe mit dem Index aus Daten:
+    // gate:webgl-probe stürzte an GTX 1050 und 1060 (D3D11, 0xc000001d im GPU-Prozess, „WebGL Device Lost“), die Radeon 890M grün.
     _gesteinLageAn(T, s) {
         const R = this._gesteinTonFern(T);
-        const a = T.Fn(() => {
-            const sv = T.float(s).toVar();
-            const j = T.int(0).toVar();
-            for (let st = 1 << Math.floor(Math.log2(R.N - 1)); st >= 1; st >>= 1) {
-                const c = T.min(j.add(st), R.N - 1).toVar();
-                j.assign(T.select(sv.greaterThanEqual(R.reihe.element(c).x), c, j));
-            }
-            const ueber = T.min(j.add(1), R.N - 1);
-            const oben = T.select(j.add(1).lessThan(R.zahl), R.reihe.element(ueber).x, T.float(1e9));
-            return T.vec4(R.reihe.element(j).x, oben, R.raten.element(j).x, T.float(j));
-        })();
-        const j = a.w;
+        const zeile = (reihe) =>
+            T.Fn(() => {
+                const sv = T.float(s).toVar();
+                const v = reihe.element(0).toVar();
+                for (let k = 1; k < R.N; k++) v.assign(T.mix(v, reihe.element(k), T.step(R.reihe.element(k).x, sv)));
+                return v;
+            })();
+        const t = zeile(R.reihe);
+        const r = zeile(R.raten);
         return {
-            ton: R.reihe.element(T.int(j)).yzw,
+            ton: t.yzw,
             // die Zeile j von unten ist die Lage k = zahl − 1 − j von oben (das Grundgebirge j = 0 trägt Rate 0: keine Lage)
-            lage: [a.x, a.y, a.z, T.float(R.zahl).sub(1).sub(j)],
+            lage: [t.x, r.y, r.x, T.float(R.zahl).sub(1).sub(r.z)],
         };
     }
 
@@ -3621,7 +3623,7 @@ class AnazhRealm_stoff_material {
             // die Reihe der Töne (`_gesteinTonFern`: die letzte Lage von unten, deren Unterkante s nicht übersteigt — dasselbe wie
             // `gesteinAn`); ohne Folge der Lagen trägt die Reihe das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
             const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
-            const _lageT = { ton: _T.uniform(new THREE.Vector3(0.2, 0.18, 0.16)), lage: [_T.uniform(-1e9), _T.uniform(1e9), _T.uniform(0), _T.uniform(-1)] }; void _sFern; // BISEKTION: ohne die Reihe
+            const _lageT = this._gesteinLageAn(_T, _sFern);
             const _tonFern = _lageT.ton;
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k, grund, lu, lo, lm, lk]) => {
