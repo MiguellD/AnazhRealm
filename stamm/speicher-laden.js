@@ -1518,6 +1518,25 @@ class AnazhRealm_speicher_laden {
         this._weltTausch = false;
     }
 
+    // EIN KNOTEN AM WIRT FÄLLT NIE (gegenstelle 31dcf3ed): ein Knoten (Uniform, Tafel, Fn), den die Seite am Wirt hält, liest ein
+    // Programm, das reist (`_foundryMats`, die geteilten Graphen); fiel das Feld, legte der nächste Leser einen neuen an und
+    // schrieb nur ihn — das Programm las still den Wert der alten Welt (nach dem Beitritt jeder Halm als Band am Auge der
+    // alten). Er reist beim Namen (`WELT_GRENZE.wirt`), sonst bricht der Tausch, bevor die alte Welt geht. Ein Satz von Knoten
+    // (ein schlichtes Objekt, eine Map: `_pfuetzeK`, `_naesseKnoten`) ist ein Knoten — die Wand sieht eine Ebene hinein. Ein
+    // Satz, der sein Ding der Szene selbst trägt (`_rainSystem`: das Sprite und seine Uniforms), ist ein Bündel der Welt: sein
+    // einziger Leser fällt mit ihm (0b5a594d, GTX 1060: der Regen, den nur das Bild baut, brach den Tausch beim Beitritt). Die
+    // EINE Liste: die Wand des Abschieds liest sie, und gate:webgl-probe (W7) fragt sie nach dem ersten Bild der GL-Welt — ein
+    // Knoten, den nur ein Bild baut (`_laubEmpfang`, d717a28a), fällt dort beim Namen, nicht erst am Beitritt auf dem Gerät.
+    _knotenAmWirtFiele() {
+        const G = AnazhRealm.WELT_GRENZE;
+        const S = this._seite;
+        const istKnoten = (v) => !!v && (v.isNode === true || (typeof v === "function" && !!v.shaderNode));
+        const satz = (v) => (v instanceof Map ? [...v.values()] : !!v && Object.getPrototypeOf(v) === Object.prototype ? Object.values(v) : []); // prettier-ignore
+        const traegtKnoten = (v) =>
+            istKnoten(v) || (satz(v).some(istKnoten) && !satz(v).some((x) => !!x && x.isObject3D === true));
+        return Object.keys(this).filter((k) => !(S.felder.has(k) || G.wirt.includes(k)) && traegtKnoten(this[k]));
+    }
+
     // DER ABSCHIED DER WELT AM ORT: was die Welt in die Seite legte, fällt — wie bei einem Reload, nur ohne die Seite. Ihre
     // Leitung schließt, was sie außerhalb der Szene auf der GPU hält, geht über seine Abschiede (Chunks und ihre Zellen im
     // Faden, Ring und Feld-Pass, Dach, Streu, Wasser), jede ihrer Gestalten verlässt die Szene (Senken und Render-Objekte lösen
@@ -1537,20 +1556,7 @@ class AnazhRealm_speicher_laden {
         const alt = this.state;
         const G = AnazhRealm.WELT_GRENZE;
         const S = this._seite;
-        // EIN KNOTEN AM WIRT FÄLLT NIE (gegenstelle 31dcf3ed): ein Knoten (Uniform, Tafel, Fn), den die Seite am Wirt hält, liest ein
-        // Programm, das reist (`_foundryMats`, die geteilten Graphen); fiel das Feld, legte der nächste Leser einen neuen an und
-        // schrieb nur ihn — das Programm las still den Wert der alten Welt (nach dem Beitritt jeder Halm als Band am Auge der
-        // alten). Er reist beim Namen (`WELT_GRENZE.wirt`), sonst bricht der Tausch, bevor die alte Welt geht. Ein Satz von Knoten
-        // (ein schlichtes Objekt, eine Map: `_pfuetzeK`, `_naesseKnoten`) ist ein Knoten — die Wand sieht eine Ebene hinein. Ein
-        // Satz, der sein Ding der Szene selbst trägt (`_rainSystem`: das Sprite und seine Uniforms), ist ein Bündel der Welt: sein
-        // einziger Leser fällt mit ihm (0b5a594d, GTX 1060: der Regen, den nur das Bild baut, brach den Tausch beim Beitritt).
-        const istKnoten = (v) => !!v && (v.isNode === true || (typeof v === "function" && !!v.shaderNode));
-        const satz = (v) => (v instanceof Map ? [...v.values()] : !!v && Object.getPrototypeOf(v) === Object.prototype ? Object.values(v) : []); // prettier-ignore
-        const traegtKnoten = (v) =>
-            istKnoten(v) || (satz(v).some(istKnoten) && !satz(v).some((x) => !!x && x.isObject3D === true));
-        const knoten = Object.keys(this).filter(
-            (k) => !(S.felder.has(k) || G.wirt.includes(k)) && traegtKnoten(this[k])
-        );
+        const knoten = this._knotenAmWirtFiele();
         // beide Brüche in EINEM Wurf, je beim Namen (gate:weltgrenze, Scheine 3 und 13 in einer Fahrt)
         const bruch = [stand.length ? `der Prototyp trägt Stand (${stand.join(", ")})` : "", knoten.length ? `ein Knoten am Wirt fiele mit der Welt (${knoten.join(", ")}) — er reist in WELT_GRENZE.wirt` : ""].filter(Boolean); // prettier-ignore
         if (bruch.length) throw new Error(bruch.join(" · "));

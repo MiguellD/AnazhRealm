@@ -557,4 +557,16 @@ Geschnitten: `_laubEmpfang` reist in `WELT_GRENZE.wirt` (die Kronen-Stoffe reise
 ein zweites Programm); die Sonde nennt danach 0 Felder. Der Bruch des Tauschs steht vorn in der Täter-Zeile („Bruch B: …"), vor
 Zustand, Snapshot und Konsole. Null GRÜN 135,3 s.
 
+### 02.12. 08:10 — die Linse W7: der Knoten, den nur ein Bild baut, fällt vor dem Gerät
+
+Gemessen: der zwanzigste Ruf (55a0d8eb, Code-Check grün) steht seit 07:30 in der Schlange. Zweimal hintereinander kam ein Knoten,
+den nur ein Bild baut, erst auf dem Gerät ans Licht (`_rainSystem` als falscher Alarm, `_laubEmpfang` als echter) — die Gates des
+Containers fahren den Null-Renderer.
+
+Geschnitten: die Liste der Wand ist EINE Methode (`_knotenAmWirtFiele`, Zweig `gegenstelle-1-wip`, stamm/speicher-laden.js); der
+Abschied liest sie, und gate:webgl-probe fragt sie als W7, nachdem die GL-Welt ihre Stoffe gebaut hat. Vorher ROT am Täter
+(`_laubEmpfang` aus `wirt` genommen: „W7: der Knoten am Wirt _laubEmpfang fiele mit der Welt"), nachher GRÜN mit 0 Feldern, der
+Selbsttest pflanzt `_knotenSchein7` und fängt ihn beim Namen; gate:webgl-probe 76 s im Container (SwiftShader), gate:weltgrenze
+GRÜN 186,6 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

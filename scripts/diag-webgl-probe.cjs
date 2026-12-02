@@ -136,6 +136,13 @@ hauptLauf(async () => {
             sm.colorNode = Array.from({ length: 17 }, () => T.TSL.texture(new T.DataTexture(new Uint8Array(4), 1, 1)).rgb).reduce((a, c) => a.add(c)); // prettier-ignore
             o.selbst = await zensus(new T.Scene().add(Object.assign(new T.Mesh(new T.PlaneGeometry(), sm), { frustumCulled: false }))); // prettier-ignore
             o.ohneLink = ohneLink.length;
+            // W7: kein Knoten am Wirt fiele mit der Welt — die EINE Liste der Wand (`_knotenAmWirtFiele`), gefragt, nachdem die
+            // GL-Welt ihre Stoffe gebaut hat: der Null-Renderer der Gates baut keinen, der nur im Bild entsteht (`_laubEmpfang`,
+            // d717a28a); der Selbsttest pflanzt einen Uniform am Wirt und verlangt ihn beim Namen
+            o.knotenFallend = r._knotenAmWirtFiele();
+            r._knotenSchein7 = THREE.TSL.uniform(0);
+            o.knotenSelbst = r._knotenAmWirtFiele();
+            delete r._knotenSchein7;
             o.linktNicht = window.__linktNicht || ["W5: der Link-Hörer fehlt (kein WebGL-Backend beim Start)"];
         } catch (e) {
             o.err = fehlerText(e);
@@ -159,6 +166,7 @@ hauptLauf(async () => {
     const z = out.zensus || [];
     console.log(`  W6 Sampler je Stoff (Grenze vertex ${out.grenze && out.grenze[1]} · fragment ${out.grenze && out.grenze[2]}), ${z.length} Stoff-Stufen, ${out.ohneLink} Zensus-Pipelines ohne Link:`); // prettier-ignore
     for (const [k, n, , wo] of z.slice(0, 6)) console.log(`     ${String(n).padStart(2)} ${k} — ${wo}`);
+    console.log(`  W7 Knoten am Wirt, die mit der Welt fielen: ${(out.knotenFallend || []).length} ${JSON.stringify(out.knotenFallend || [])}`); // prettier-ignore
     if (out.err) console.log(`  Probe-Fehler: ${out.err}`);
 
     const errs = [];
@@ -186,6 +194,12 @@ hauptLauf(async () => {
     if (!(z.length > 4 && selbst.length === 1 && selbst[0].startsWith("W6: selbsttest:17-karten fragment trägt 17 "))) errs.push(`W6-Selbsttest: der Stoff mit 17 Karten fällt nicht beim Namen (${selbst.join(" · ") || "kein Urteil"}; ${z.length} Stoffe) — die Linse ist blind`); // prettier-ignore
     else console.log(`  W6-Selbsttest GEFANGEN am Täter: ${selbst[0]}`);
     if (!(out.ohneLink > 0)) errs.push("W6: der Zensus linkt (compileAsync fragt seine Pipeline anders als mit eigener Versprechen-Liste — r184-Drift)"); // prettier-ignore
+
+    const fallend = out.knotenFallend || [];
+    errs.push(...fallend.map((k) => `W7: der Knoten am Wirt ${k} fiele mit der Welt — er reist in WELT_GRENZE.wirt (stamm/speicher-welten.js)`)); // prettier-ignore
+    const selbst7 = (out.knotenSelbst || []).filter((k) => !fallend.includes(k));
+    if (!(selbst7.length === 1 && selbst7[0] === "_knotenSchein7")) errs.push(`W7-Selbsttest: der gepflanzte Uniform am Wirt fällt nicht beim Namen (${selbst7.join(", ") || "kein Urteil"}) — die Linse ist blind`); // prettier-ignore
+    else console.log(`  W7-Selbsttest GEFANGEN am Täter: ${selbst7[0]}`);
 
     require("./lib/welt-boot.cjs").wandEnde(errs, "die Kein-WebGPU-Geschichte ist BEWIESEN: der erzwungene WebGL2-Rückfall bootet eine LEBENDE, sichtbare Welt; die WGSL-Konsumenten + Bundles ruhen hinter der EINEN Backend-Wand, der Rückfall ist LAUT benannt, der Fern-Ring trägt auf CPU.");
 });
