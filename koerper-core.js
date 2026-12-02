@@ -189,7 +189,10 @@
     // ═══════════════════════════════════════════════════════════════════════
     // Die Stoff-Palette (verbatim aus der Lab-Shell gewandert — Shell liest den Kern).
     // prettier-ignore
-    var CLOTH_COLORS={white:{hex:0xe8e6e0,name:'Weiß'},charcoal:{hex:0x2a2c30,name:'Anthrazit'},grey:{hex:0x6b6e73,name:'Grau'},black:{hex:0x161618,name:'Schwarz'},navy:{hex:0x233047,name:'Navy'},blue:{hex:0x3a5a8a,name:'Blau'},red:{hex:0x8f3328,name:'Rot'},green:{hex:0x3a5a3a,name:'Grün'},olive:{hex:0x57592f,name:'Oliv'},mustard:{hex:0xb8893a,name:'Senf'},burgundy:{hex:0x5a2530,name:'Bordeaux'},sand:{hex:0xc9b487,name:'Sand'},teal:{hex:0x2a6a6a,name:'Petrol'}};
+    var CLOTH_COLORS={white:{hex:0xe8e6e0,name:'Weiß'},charcoal:{hex:0x2a2c30,name:'Anthrazit'},grey:{hex:0x6b6e73,name:'Grau'},black:{hex:0x161618,name:'Schwarz'},navy:{hex:0x233047,name:'Navy'},blue:{hex:0x3a5a8a,name:'Blau'},red:{hex:0x8f3328,name:'Rot'},green:{hex:0x3a5a3a,name:'Grün'},olive:{hex:0x57592f,name:'Oliv'},mustard:{hex:0xb8893a,name:'Senf'},burgundy:{hex:0x5a2530,name:'Bordeaux'},sand:{hex:0xc9b487,name:'Sand'},teal:{hex:0x2a6a6a,name:'Petrol'},
+      // DAS TUCH VOR DER MODERNE (fachwerk TRACHT `anteil`): die Wolle in den Farben des Schafs, ungefärbt — und die Pflanzenfarben, gedämpft
+      // (Sättigung im HSL ≤ 0,45, ANGENOMMEN: Waid, Krapp und Wau auf Wolle tragen nie das Leuchten der Anilinfarbe); das Leder der Schuhe
+      natur:{hex:0xcfc6b0,name:'Naturweiß'},schafgrau:{hex:0x837d72,name:'Schafgrau'},schafbraun:{hex:0x5a4636,name:'Schafbraun'},waid:{hex:0x41576e,name:'Waidblau'},krapp:{hex:0x86473a,name:'Krapprot'},wau:{hex:0xa99556,name:'Waugelb'},waidgruen:{hex:0x56634a,name:'Waidgrün'},leder:{hex:0x5c412c,name:'Leder'},lederdunkel:{hex:0x3b2a1e,name:'Leder dunkel'}};
     // Die Kleid-ZONEN: welcher Schnitt welche Baum-Teile kleidet — das Lab-Prinzip „Kleidung wird AUS der Haut extrudiert" als
     // Zeilen: JEDE Zone trägt ihre `dicke` (E), um die ihr Stoff über der Haut ihrer Teile liegt (eine Zone ohne Dicke wirft im Ofen).
     // die Teile eines Glieds im Baum, beide Seiten (die Kette seiner Träger, LEIB_RELIEF.traeger — die Haut gehört dem Teil, dessen
@@ -226,8 +229,11 @@
     // DIE STÜCKE DER TRACHT VOR DEM 16. JH. (fachwerk TRACHT; Hurstwic „Clothing in the Viking Age“: die Tunika des Mannes bis ans Knie,
     // die Hose aus Wolle, der Wendeschuh aus Leder): der Saum der Tunika `tiefer` E unter dem Bund — der Beckenkamm liegt bei 0,59 H,
     // das Knie bei 0,285 H (Drillis & Contini 1966), 1 E ≈ 0,16 H: 0,3 H ≈ 1,9 E, knapp über dem Knie; ihre Weite fällt von der Hüfte
-    // (1,6 E unter der Hals-Wurzel) bis zum Saum um 0,12 E über die Dicke. Der Wendeschuh endet unter dem Knöchel (`schaft` 0,02 E).
-    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }) }), wendeschuh: Object.freeze({ schaft: 0.02 }) }); // prettier-ignore
+    // (1,6 E unter der Hals-Wurzel) bis zum Saum um 0,12 E über die Dicke.
+    // DER UMHANG (`ueber`: er liegt ÜBER dem Oberteil, nie statt seiner — Hurstwic ebd.: der Mantel über der Tunika, an der Schulter
+    // gefibelt): von der Hals-Wurzel weit fallend, sein Saum `tiefer` unter dem Bund, 0,3 E unter dem der Tunika (ANGENOMMEN), dicker
+    // (Wolle über Wolle). Der Wendeschuh: flach (`dicke` 0,015 E ≈ 4 mm, eine Lage Leder — ANGENOMMEN), knöchelhoch (`schaft`).
+    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }) }), umhang: Object.freeze({ ueber: true, tiefer: 2.2, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 0.45, bis: 2.6, mehr: 0.2 }) }), wendeschuh: Object.freeze({ schaft: 0.08, dicke: 0.015 }) }); // prettier-ignore
     function kleidZonen(d) {
         d = d || {};
         var farbe = function (key, fallback) {
@@ -292,6 +298,25 @@
                 reicht: top === "tunika" ? _kleidKette("oberschenkel") : _kleidKette("oberschenkel", 0, 1),
             });
         }
+        // DER UMHANG ÜBER DEM OBERTEIL (`ueber`, KLEID.umhang; die Tracht des Tags legt ihn in der Kälte an, `trachtDesTags`): Stoff aus
+        // der Haut wie das Oberteil — Rumpf, Gürtel, Hals-Wurzel und Schulter —, weiter und dicker als es, sein Saum unter dem der Tunika.
+        // Bis leib-ruhe-1 13 ERSETZTE die warme Lage das Oberteil: der Poncho trat an die Stelle der Tunika, kürzer als sie
+        var ueber = d.ueber && d.ueber !== "none" ? d.ueber : null;
+        if (ueber) {
+            var U = KLEID[ueber];
+            if (!U || !U.ueber) throw new Error("koerper kleidZonen: „" + ueber + "“ ist kein Stück über dem Oberteil (KLEID) — fail-closed");
+            zonen.push({
+                schnitt: ueber,
+                teile: _kleidRumpf().concat(_kleidGuertel(), ["neckBase", "deltoid1", "deltoid-1"], _kleidKette("oberarm", 0, 3)),
+                hex: farbe(d.ueberColor, "grey"),
+                rough: 0.9,
+                webe: "wool",
+                dicke: U.dicke,
+                weite: U.weite,
+                saum: bund ? { bund: bund, tiefer: U.tiefer } : null,
+                reicht: _kleidKette("oberschenkel"),
+            });
+        }
         var bottom = d.bottom || "pants";
         if (bottom !== "none") {
             var botTeile = _kleidRumpf(true).concat(_kleidKette("oberschenkel", 0, 3));
@@ -338,7 +363,7 @@
                 schnitt: shoes,
                 teile: ["ankle1", "ankle-1"],
                 hex: farbe(d.shoeColor, "white"),
-                dicke: 0.05,
+                dicke: shoes === "wendeschuh" ? KLEID.wendeschuh.dicke : 0.05,
                 // DER SCHAFT IST EINE LINIE DES SCHUHS (wie Saum und Bund die Linien des Stoffs): sein oberer Rand ist die EINE
                 // waagrechte Linie `schaft` (E) über dem Knöchel-Gelenk — ohne sie endete der gehobene Guss, wo die Formen enden: zwei
                 // Ohren über den Knöcheln, dazwischen eine Kerbe (gemessen am Guss: Rand 0,02 bis 0,13 E über dem Gelenk)
@@ -5866,8 +5891,9 @@
         // (die Tunika des Jahrs 904 wie das Hemd von 1935), ihr Oberteil erst in der Kälte.
         tracht: Object.freeze({
             uhr: 0.25,
-            // (die Tunika: das langärmlige Hemdkleid 0,33 · der Wendeschuh: Schuhe 0,02 — dieselbe Tafel der ASHRAE 55)
-            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, tunika: 0.33, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, wendeschuh: 0.02, unter: 0.04 }), // prettier-ignore
+            // (die Tunika: das langärmlige Hemdkleid 0,33 · der Wendeschuh: Schuhe 0,02 · der Umhang über ihr: der dicke Einreiher 0,44,
+            // ANGENOMMEN — dieselbe Tafel der ASHRAE 55)
+            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, umhang: 0.44, tunika: 0.33, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, wendeschuh: 0.02, unter: 0.04 }), // prettier-ignore
             soll: Object.freeze({ kalt: -5, kaltClo: 1, mild: 5, a: 0.818, b: -0.0364, warm: 26, warmClo: 0.46, c: -0.1635, d: -0.0066 }), // prettier-ignore
             nass: 0.91,
             lagen: Object.freeze([
@@ -6014,7 +6040,8 @@
     function trachtClo(k) {
         var C = LEIB_SATZ.tracht.clo,
             s = C.unter;
-        for (var f of ["top", "bottom", "shoes"]) {
+        for (var f of ["top", "bottom", "shoes", "ueber"]) {
+            if (f === "ueber" && !k.ueber) continue;
             if (!(k[f] in C)) throw new Error("koerper trachtClo: das Teil „" + k[f] + "“ trägt keine Isolation (LEIB_SATZ.tracht.clo)");
             s += C[k[f]];
         }
@@ -6032,20 +6059,41 @@
             k = { top: T.top, bottom: T.bottom, shoes: T.shoes },
             n = 0;
         for (var i = 0; i < L.lagen.length; i++) {
+            // (die warme Lage der Tracht: ein Stück über dem Oberteil, KLEID[warm].ueber, legt sich darüber — sonst tritt sie an seine Stelle)
             var la = L.lagen[i],
-                von = la.feld === "top" ? T.top : la.von,
+                drueber = la.feld === "top" && !!T.warm && !!KLEID[T.warm] && KLEID[T.warm].ueber === true,
+                feld = drueber ? "ueber" : la.feld,
+                von = la.feld === "top" ? (drueber ? "none" : T.top) : la.von,
                 zu = la.feld === "top" ? T.warm : la.zu;
-            if (!zu || k[la.feld] !== von) continue;
+            if (!zu || (k[feld] || "none") !== von) continue;
             var jetzt = trachtClo(k),
                 d = L.clo[zu] - L.clo[von];
             if ((jetzt + d / 2) * f > soll) break;
-            k[la.feld] = zu;
+            k[feld] = zu;
             n++;
         }
         k.clo = trachtClo(k);
         k.soll = soll;
         k.lagen = n;
         return k;
+    }
+    // DIE FARBE DER TRACHT (fachwerk TRACHT `farben` mit `anteil`): der Wurf `u` ∈ [0, 1) des Menschen fällt in die Farbe, deren
+    // Anteil ihn trägt — die Tafel der Region im Jahr ist die EINE Quelle der Farbe, kein freier Würfel über die Palette; ohne
+    // `anteil` trägt jede Farbe gleich. → der Schlüssel in CLOTH_COLORS. Rein.
+    function trachtFarbe(farben, anteil, u) {
+        if (!Array.isArray(farben) || !farben.length) throw new Error("koerper trachtFarbe: die Tracht trägt keine Farben — fail-closed");
+        var w = farben.map(function (_, i) {
+                return anteil ? anteil[i] : 1;
+            }),
+            s = w.reduce(function (a, b) {
+                return a + b;
+            }, 0),
+            x = Math.max(0, Math.min(0.999999, u)) * s;
+        for (var i = 0; i < farben.length; i++) {
+            if (!(farben[i] in CLOTH_COLORS)) throw new Error("koerper trachtFarbe: „" + farben[i] + "“ ist keine Farbe des Tuchs — fail-closed");
+            if ((x -= w[i]) < 0) return farben[i];
+        }
+        return farben[farben.length - 1];
     }
     // die Zahl des Samens zu einem Wort: [0, 1), rein (der Same ist eine ganze Zahl, das Wort benennt die Wende)
     function _tagZahl(same, wort) {
@@ -13157,6 +13205,7 @@
         trachtSoll: trachtSoll,
         trachtClo: trachtClo,
         trachtDesTags: trachtDesTags,
+        trachtFarbe: trachtFarbe,
         // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
         SPIEL_GESETZ: SPIEL_GESETZ,
         spielLeib: spielLeib,
