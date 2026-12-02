@@ -2760,7 +2760,7 @@ AnazhRealm._trittReichweite = (r) => {
     const SG = AnazhRealm._siedlungGesetz();
     const B = r._bewohnerSiedlungen;
     if (!SG || !B || !B.size) return w;
-    const reich = AnazhRealm.Gesetz("fachwerk:siedlungsReich");
+    const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
     const nah = AnazhRealm.AUTO_SETTLEMENT.nearM * AnazhRealm.BEWOHNER.fernFaktor;
     for (const S of B.values())
         if ((S.liste || S.listeWerk) && S.plan && S.plan.slots) w = Math.max(w, nah + reich(SG, S.plan.slots.length));

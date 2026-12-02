@@ -1534,17 +1534,17 @@ class AnazhRealm_siedlung_ort {
                 this._chatEcho?.(AnazhRealm.SIEDLUNG_KALT_SATZ);
                 return null;
             }
-            nH = AnazhRealm.Gesetz("fachwerk:siedlungsGroesse")(SG, seed, 0);
+            nH = AnazhRealm.Gesetz("stadt:siedlungsGroesse")(SG, seed, 0);
         }
         // DIE STADT ÜBER DER WAND (w28-stadt-funktion · w28-stadt-netz): das Wort gründet die MITTE seiner Stadt — die Kachel (0, 0)
         // ihres Netzes (fachwerk `viertelWort`, `kachelNetz`: der Same des Worts, so viele Häuser, wie eine Kachel trägt) —, und
         // sein Gedächtnis trägt die Zahl der Stadt (`stadt`): aus ihr sind die Zellen um die Mitte ihre Kacheln (`_viertelInfo`),
         // sie erwachen beim Nahen wie jede Zelle der Welt, ihre Straßen treffen sich an den Kanten. Bis w28-stadt-funktion klemmte
         // der Kern die Zahl still an die Wand („dorf 7 1000" stand mit 490 Losen).
-        const SF = AnazhRealm.Gesetz("fachwerk:STADT_FUNKTION");
+        const SF = AnazhRealm.Gesetz("stadt:STADT_FUNKTION");
         const stadt = SF && nH > SF.voll ? nH : undefined;
         const kachel = stadt ? { samen: seed, nH: stadt, i: 0, k: 0 } : undefined;
-        if (stadt) nH = AnazhRealm.Gesetz("fachwerk:viertelWort")(seed, stadt, 0, 0, o.epoche).nH;
+        if (stadt) nH = AnazhRealm.Gesetz("stadt:viertelWort")(seed, stadt, 0, 0, o.epoche).nH;
         const dp = { seed, nH, epoche: o.epoche, budget: o.budget, ...(kachel ? { kachel } : null) };
         return this._foundryRequestSettlement(dp).then(async (plan) => {
             if (this._dorfWeltGing(welt, "Export")) return null;
@@ -1749,7 +1749,7 @@ class AnazhRealm_siedlung_ort {
         const v = this._viertelInfo(cx, cz); // die Zelle als Viertel einer Stadt des Worts oder des Rangs (w28-stadt-funktion)
         if (v) return v;
         const R = this._siedlungRang();
-        const z = AnazhRealm.Gesetz("fachwerk:siedlungsZelle")(A, cx, cz, R.hash, R.M);
+        const z = AnazhRealm.Gesetz("stadt:siedlungsZelle")(A, cx, cz, R.hash, R.M);
         if (!z) return null;
         // DER MENSCH BAUT, WO ER LEBT (Reise, w28-reise-ort: `ortGesetz(teil).siedlung.bau`, die Heimat 1): vor seiner Zeit und im
         // Dauer-Frost trägt keine Zelle ein Dorf — ihr Rang aus ihrem Samen gegen den Anteil des Orts
@@ -1793,9 +1793,9 @@ class AnazhRealm_siedlung_ort {
         if (!A) return AnazhRealm.STAND_LEER;
         const R = this._siedlungRang();
         const bau = this._gelaende().ort.siedlung.bau;
-        const ringe = AnazhRealm.Gesetz("fachwerk:stadtRinge");
+        const ringe = AnazhRealm.Gesetz("stadt:stadtRinge");
         const aus = [];
-        for (const s of AnazhRealm.Gesetz("fachwerk:siedlungsStaedte")(A, cx, cz, R.hash, R.M, r)) {
+        for (const s of AnazhRealm.Gesetz("stadt:siedlungsStaedte")(A, cx, cz, R.hash, R.M, r)) {
             const seed = s.seed >>> 0 || 1;
             if (((seed >>> 12) & 0xffff) / 65536 >= bau) continue;
             aus.push({
@@ -1836,7 +1836,7 @@ class AnazhRealm_siedlung_ort {
     _siedlungMehrM(nH) {
         const A = AnazhRealm._siedlungGesetz();
         if (!A || !Number.isFinite(nH)) return 0;
-        const reich = AnazhRealm.Gesetz("fachwerk:siedlungsReich");
+        const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
         return Math.max(0, reich(A, nH) - reich(A, A.nHMin + A.nHSpan - 1));
     }
     // DIE STÄDTE DER WELT (w28-stadt-funktion): jedes Gedächtnis eines Worts, das die Zahl einer Stadt trägt (`stadt`, mehr Häuser
@@ -1845,12 +1845,12 @@ class AnazhRealm_siedlung_ort {
     // Stand: die Stadt reist als das Gedächtnis ihres Kerns.
     _staedte() {
         const cells = (this.state.worldMeta || {}).settlementCells;
-        const [S, SF] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:STADT_FUNKTION")];
+        const [S, SF] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:STADT_FUNKTION")];
         if (!cells || typeof cells !== "object" || !S || !SF) return AnazhRealm.STAND_LEER;
         const n = Object.keys(cells).length;
         const M = this._staedteMemo; // Instanz-Feld (die _editSaveTimer-Klasse)
         if (M && M.cells === cells && M.n === n && M.voll === SF.voll) return M.liste;
-        const ringe = AnazhRealm.Gesetz("fachwerk:stadtRinge");
+        const ringe = AnazhRealm.Gesetz("stadt:stadtRinge");
         const liste = [];
         for (const key in cells) {
             const c = cells[key];
@@ -1889,8 +1889,8 @@ class AnazhRealm_siedlung_ort {
         // ist selbst Kachel (0, 0) — kein Gedächtnis trägt sie
         const staedte = this._staedteUm(cx, cz);
         if (!staedte.length) return M ? (M.set(mk, undefined), undefined) : undefined;
-        const [S, SF] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:STADT_FUNKTION")];
-        const [wort, reich] = [AnazhRealm.Gesetz("fachwerk:viertelWort"), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
+        const [S, SF] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:STADT_FUNKTION")];
+        const [wort, reich] = [AnazhRealm.Gesetz("stadt:viertelWort"), AnazhRealm.Gesetz("stadt:siedlungsReich")];
         const m = SF.schritt * S.cellM;
         let aus;
         for (const s of staedte) {
@@ -1987,7 +1987,7 @@ class AnazhRealm_siedlung_ort {
     _stadtGegruendet(key) {
         this._staedteMemo = this._zellOrtMemo = this._ortReichMemo = this._wegenetzMemo = null;
         const s = this._staedte().find((q) => q.key === key);
-        const SF = AnazhRealm.Gesetz("fachwerk:STADT_FUNKTION");
+        const SF = AnazhRealm.Gesetz("stadt:STADT_FUNKTION");
         const R = s ? s.ringe * SF.schritt + (SF.schritt >> 1) : -1;
         for (const k of this._autoSettlementRejected || AnazhRealm.STAND_LEER) {
             const [x, z] = k.split(",").map(Number);
@@ -2038,7 +2038,7 @@ class AnazhRealm_siedlung_ort {
         // der Kern einer Stadt des Worts (`_staedte`) ist ein Ort des Netzes: er steht, wo sein Gedächtnis ihn trägt
         const kern = !m && k !== "start" && this._staedte().find((s) => s.key === k);
         if (kern) {
-            const o = { key: k, x: kern.x, z: kern.z, nH: AnazhRealm.Gesetz("fachwerk:STADT_NETZ").jeKachel, stadt: k };
+            const o = { key: k, x: kern.x, z: kern.z, nH: AnazhRealm.Gesetz("stadt:STADT_NETZ").jeKachel, stadt: k };
             M.set(k, o);
             return o;
         }
@@ -2065,7 +2065,7 @@ class AnazhRealm_siedlung_ort {
     _imReichEinesOrts(x, z) {
         const S = AnazhRealm._siedlungGesetz();
         if (!S || !this._genesisMitte()) return false;
-        const reich = AnazhRealm.Gesetz("fachwerk:siedlungsReich");
+        const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
         const st = this.state;
         const cells = (st.worldMeta && st.worldMeta.settlementCells) || {};
         const steht = this._stlWegeKeys;
@@ -2173,7 +2173,7 @@ class AnazhRealm_siedlung_ort {
         const soll = K.ORT_SIEDLUNG.naehrt;
         if (W.decke >= soll) return true;
         if (!(W.oase >= soll)) return false;
-        const R = AnazhRealm.Gesetz("fachwerk:siedlungsReich")(SG, SG.nHMin + SG.nHSpan - 1) + (mehrM || 0);
+        const R = AnazhRealm.Gesetz("stadt:siedlungsReich")(SG, SG.nHMin + SG.nHSpan - 1) + (mehrM || 0);
         for (const r of [0, R / 2, R])
             for (let k = 0; k < (r ? 8 : 1); k++) {
                 const px = x + Math.cos((k / 8) * 2 * Math.PI) * r;
@@ -2423,7 +2423,7 @@ class AnazhRealm_siedlung_ort {
         const phase = (((h >>> 8) & 0xff) / 255) * 2 * Math.PI;
         const W = P ? { x: P.ort.x + P.viertel.x, z: P.ort.z + P.viertel.z } : { x: M.x, z: M.z };
         const orte = P ? [W] : [];
-        const R = AnazhRealm.Gesetz("fachwerk:siedlungsReich")(S, S.nHMin + S.nHSpan - 1);
+        const R = AnazhRealm.Gesetz("stadt:siedlungsReich")(S, S.nHMin + S.nHSpan - 1);
         const reich = P ? 0 : R;
         const ringe = P ? AnazhRealm.AUTO_SETTLEMENT.startRingeM : [reich, 1.5 * reich, 2 * reich];
         // DIE WAHRHEIT VOR DEM URTEIL (wie jede Zelle, `_zellOrt` und `_autoSettlementZelle`, gate:settlement C-K3): die Wasser-Wand
@@ -2443,7 +2443,7 @@ class AnazhRealm_siedlung_ort {
                 return {
                     key: "start",
                     seed: h >>> 0 || 1,
-                    nH: AnazhRealm.Gesetz("fachwerk:siedlungsGroesse")(S, h, 0),
+                    nH: AnazhRealm.Gesetz("stadt:siedlungsGroesse")(S, h, 0),
                     x: o.x,
                     z: o.z,
                 };
@@ -2472,7 +2472,7 @@ class AnazhRealm_siedlung_ort {
     // Funktion des Zell-Seeds → der Wege-Rebuild trifft dieselbe Epoche. Das Gesetz ist fachwerk `siedlungsEpoche` (siedlung.K2:
     // der Zensus des Rang-Gesetzes liest dieselbe Legende); fail-closed bei kaltem Kern (`AnazhRealm.Gesetz` bricht laut).
     _siedlungEpoche(seed) {
-        return AnazhRealm.Gesetz("fachwerk:siedlungsEpoche")(seed);
+        return AnazhRealm.Gesetz("stadt:siedlungsEpoche")(seed);
     }
     // Eine Dorf-Zelle heben (Gate/Test und Tick teilen den Pfad): reserviert bei Export-ANKUNFT
     // (`worldMeta.settlementCells[key]`), Slots in die budgetierte Queue. Kein Export → nichts markiert.
@@ -3563,7 +3563,7 @@ class AnazhRealm_siedlung_ort {
         if (!(V && V.size) && !(q && q.plan)) return null;
         const S = AnazhRealm._siedlungGesetz();
         if (!S) return null;
-        const reich = AnazhRealm.Gesetz("fachwerk:siedlungsReich");
+        const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
         const saum = globalThis.__phytoCore.FOREST_PACK.bestand.saum;
         const W = AnazhRealm.ORT_WAHL;
         const wm = this.state.worldMeta || {};
@@ -3794,7 +3794,7 @@ class AnazhRealm_siedlung_ort {
     // neben dem Markt der Metropole, seine Ort-Wahl fand zwischen ihren Häusern Platz auf Markt und Gasse (die Bau-Wand kennt
     // nur Bauten), und sein Zug wartete ohne Ende auf die zwei Slots unter dem Spieler („Dorf offen 2", die Welt stand nie).
     _wortOrtVerdraengt(info) {
-        const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
+        const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
         for (const q of (this._bewohnerSiedlungen || new Map()).values()) {
             const n = q.plan.slots.length;
             if ((q.gemeldet && !q.schlaeft) || !String(q.key).startsWith("d:") || n <= info.nH || info.stadt === q.key)
@@ -4155,7 +4155,7 @@ class AnazhRealm_siedlung_ort {
         const K = this._grenzSchluessel || (this._grenzSchluessel = new Set());
         if (K.has(paar)) return null;
         K.add(paar);
-        const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
+        const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
         const ort = (S) => ({ x: S.ox, z: S.oz, r: reich(SG, S.plan.slots.length) });
         const seed = Math.floor(this._rollGenome("grenze:" + paar, "markstein").axis("stein") * 4294967296) >>> 0;
         const halbM = AnazhRealm.WEGENETZ.breiteM / 2;
@@ -4206,7 +4206,7 @@ class AnazhRealm_siedlung_ort {
         const typ = "markstein_dorf";
         if (!key || !plan || !Array.isArray(plan.slots) || !plan.slots.some((s) => s && s.rolle === "burg")) return;
         if (!this.state.blueprints || !this.state.blueprints[typ]) return;
-        const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("fachwerk:siedlungsReich")];
+        const [SG, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
         const nH = plan.slots.length;
         const L = this._grenzeImLandOrte || (this._grenzeImLandOrte = new Map());
         const alt = L.get(key);

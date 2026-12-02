@@ -3860,7 +3860,7 @@ hauptLauf(async () => {
                 for (const key of Object.keys(sc)) if (key.startsWith(`d:${same >>> 0}@`)) cell = sc[key];
             }
             res.villageNH = cell ? cell.nH : null;
-            res.villageNHSoll = SG ? AnazhRealm.Gesetz("fachwerk:siedlungsGroesse")(SG, same, 0) : null;
+            res.villageNHSoll = SG ? AnazhRealm.Gesetz("stadt:siedlungsGroesse")(SG, same, 0) : null;
         }
         // ===== TEIL C: WORLDGEN-AUTO-DÖRFER (Nachlese-Welle) =====
         res.c = {};

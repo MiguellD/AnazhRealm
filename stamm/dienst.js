@@ -2311,7 +2311,10 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         memo: Object.freeze([]),
         ofen: Object.freeze([]),
         produkte: Object.freeze([
-            Object.freeze({ was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)", leser: "_bewohnerFortAlle" }),
+            Object.freeze({
+                was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)",
+                leser: "_bewohnerFortAlle",
+            }),
         ]),
     }),
 });

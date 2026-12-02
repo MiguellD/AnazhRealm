@@ -13579,14 +13579,17 @@
     // fragte (ein Treffer rückt ans Ende). Bis hier fiel das Gedächtnis ganz, sobald 1024 Bauten darin lagen: ein Wort über
     // 1024 baute in jeder Runde der Ort-Wahl (`ORT_WAHL.trasseRunden`) jedes Haus neu, und ein Wort, das die Grenze kreuzte,
     // verlor die Bauten seiner ersten Runde mitten in der zweiten.
-    var MASS_GEDAECHTNIS = 2 * stadtKern().GROESSE_WAND + 64;
+    // (die Grenze liest die Wand je Ruf beim Namen: der Stadt-Kern lädt neben diesem Buch und folgt dem heißen Tausch)
+    function massGedaechtnisGrenze() {
+        return 2 * stadtKern().GROESSE_WAND + 64;
+    }
     var massGedaechtnis = new Map();
     function massBauExport(hp) {
         var k = JSON.stringify(hp);
         var B = massGedaechtnis.get(k);
         if (B) massGedaechtnis.delete(k);
         else {
-            if (massGedaechtnis.size >= MASS_GEDAECHTNIS) massGedaechtnis.delete(massGedaechtnis.keys().next().value);
+            if (massGedaechtnis.size >= massGedaechtnisGrenze()) massGedaechtnis.delete(massGedaechtnis.keys().next().value);
             B = massBau(Object.assign({}, hp), true);
         }
         massGedaechtnis.set(k, B);
