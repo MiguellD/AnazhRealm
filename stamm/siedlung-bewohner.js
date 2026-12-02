@@ -4001,6 +4001,7 @@ class AnazhRealm_siedlung_bewohner {
         for (let i = pts.length - 2; i >= 0; i--)
             rest[i] = rest[i + 1] + Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
         b.weg = pts;
+        b._wegVon = "weg"; // SONDE
         b.wegRestAb = rest;
         b.wi = 0;
         // der Weg seines Tags ab seinem Anfang und die Stunde seiner Wende (`_bewohnerZiel` liest ihn an der nächsten Wende);
@@ -4457,6 +4458,7 @@ class AnazhRealm_siedlung_bewohner {
     // einem Stehenden (`_um`, `_bewohnerUm`) nie — nach ihm geht er auf das Bein seines Tags zurück.
     _bewohnerErreicht(b) {
         const q = b.weg[b.wi++];
+        if (b.wi >= b.weg.length) b._erSt = (new Error().stack || "").split("\n").slice(2, 5).map((l) => l.trim().replace(/\(.*siedlung-bewohner.js:/, "(")).join(" < ") + " len " + b.weg.length; // SONDE
         if (!q._um) b.linie = q;
     }
 
@@ -4485,6 +4487,7 @@ class AnazhRealm_siedlung_bewohner {
     // Sein Tempo (`vx`, `vz`) lesen die anderen. Die Ankunft geht ohne Zuschauer (`_bewohnerSchritt` allein). Liefert, ob sich
     // die Lage änderte.
     _bewohnerGehen(S, b, dt) {
+        if (b.weg && !(b.wi < b.weg.length)) { const m = `SONDE weg len ${b.weg.length} wi ${b.wi} von ${b._wegVon} platz ${!!b.platz} zugIn ${!!b.zugIn} drinnen ${b.drinnen} flieht ${!!S.schreck?.erschrak.get(b)?.fort} er ${b._erSt}`; b.weg = b.wegRestAb = b.wi = null; throw new Error(m); } // SONDE
         const g = b.leib;
         const BW = AnazhRealm.BEWOHNER;
         const [x0, z0] = [g.position.x, g.position.z];
@@ -4961,6 +4964,7 @@ class AnazhRealm_siedlung_bewohner {
             stand: null,
         });
         o.platz = fuer;
+        o._wegVon = "platz"; // SONDE
         this._bewohnerWecken(S, o);
         return true;
     }
