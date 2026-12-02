@@ -1,5 +1,9 @@
 # Briefkasten heiss-tausch-1
 
+## 2.12. 03:53 — Automat: Kopf 4 (92f4391f) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46797677221. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 02.12. 03:24 — GPU-PROBE c07d0917 auf omen-gtx1060: ROT in 227 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf omen-gtx1060) → probe-post/heiss-tausch-1/c07d0917.md
 
 ## 02.12. 03:20 — GPU-PROBE 92aed087 auf gtx1050-desktop: ROT in 948 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf gtx1050-desktop) → probe-post/heiss-tausch-1/92aed087.md
