@@ -1588,15 +1588,15 @@
   },
   "mensch-L0|haut|hand-1": {
    "meshes": 1,
-   "verts": 1502,
-   "tris": 3000,
-   "sha256": "812f41b4f39dcc17899de8081a8fd6f44c6673b1cd8df8a1d586a365b8b53bef"
+   "verts": 1499,
+   "tris": 2994,
+   "sha256": "f29085b9e09a2b5101e3341edbd1e1344a60790027c3db7908fbbcbc4819c808"
   },
   "mensch-L0|haut|hand1": {
    "meshes": 1,
-   "verts": 1501,
-   "tris": 2998,
-   "sha256": "90898ea719e6a90fe10d473a460e8aa34d519fa155920460dd7360a5beab1385"
+   "verts": 1504,
+   "tris": 3004,
+   "sha256": "b62e3501d7bfa401d3e62270ba9b664dc27fa70a2e92583b5c389734ff4b0905"
   },
   "mensch-L0|eye|eyeL": {
    "meshes": 1,
@@ -1770,13 +1770,13 @@
    "sha256": "40c4afe1ff4a77e6d091604cc66e839c970fc4d4d94518af6eb7fbcaf5037559"
   },
   "mensch-L0|beipack": {
-   "sha256": "669c1555b7221dd7aa6b55bed582880d2361faf7cb8e9f3a17dac0b8d6fd5f27"
+   "sha256": "65a74eb4c6d0e1b4db9ad907f428863572f535491277d1dc9eee09dd1e7e959b"
   },
   "mensch-L1|skin|mensch": {
    "meshes": 1,
    "verts": 3262,
    "tris": 3392,
-   "sha256": "06f75b3b8405328bafa4f0b8138a7df238aae274c8ea8a31365843fe4eecb7b3"
+   "sha256": "392b59b9d40a1be281e068aed88cd382fb1ed5b299c99eb29dca53a366466f95"
   },
   "mensch-L1|eye|mensch": {
    "meshes": 1,
@@ -1890,13 +1890,13 @@
    "sha256": "40c4afe1ff4a77e6d091604cc66e839c970fc4d4d94518af6eb7fbcaf5037559"
   },
   "mensch-L1|beipack": {
-   "sha256": "3bafbe73b7469381ce11b420777cb17e7bdc185b3e57603a0ca7adba42b9d3b5"
+   "sha256": "be2dd585feae42a605c53fd1f7c2394eb563507b47badc1e711d20b8dae08c25"
   },
   "mensch-L2|leib|mensch": {
    "meshes": 1,
-   "verts": 986,
+   "verts": 989,
    "tris": 1700,
-   "sha256": "c0a4556c91f491070a0bdb9386c10eedfdfd85c1dd3e031eb66e0b3e42673d3e"
+   "sha256": "dc34d387235375f60b2d1817fd306a16baf67ea097996456151c79dd12effc0f"
   },
   "mensch-L2|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -1968,13 +1968,13 @@
    "sha256": "13f8c5ff99dd663652a0918e718b343b0c1833b1d9349874be308e97a736a8c9"
   },
   "mensch-L2|beipack": {
-   "sha256": "b10c9762952ac622e168c09545a0eb8bb8c7a9d250b5e9b35e039cf9be04a9ec"
+   "sha256": "0241414fd023efa78954a982f90dda06e190fc9de4f31664fb148880f96c4ae6"
   },
   "mensch-L3|leib|mensch": {
    "meshes": 1,
-   "verts": 239,
+   "verts": 248,
    "tris": 360,
-   "sha256": "fb74e91834ff4ed47bc5be4a9518b6bb49fa62e52c821ac2a6430e211a09ccb4"
+   "sha256": "732e6143a78deb9f9eb21db760f9af88122e51edc68ae25e161672c5b7686ada"
   },
   "mensch-L3|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -2046,7 +2046,7 @@
    "sha256": "13f8c5ff99dd663652a0918e718b343b0c1833b1d9349874be308e97a736a8c9"
   },
   "mensch-L3|beipack": {
-   "sha256": "f85fc19f1fba5b651bf838f3c3ed52e91506585514ffd001cc52936c03247d5e"
+   "sha256": "3d0df2159892ad86a5ef489dd0f4475ec342a54c89a607593887cf74f163ffcc"
   }
  }
 }
