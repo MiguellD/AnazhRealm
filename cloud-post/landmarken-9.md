@@ -1,3 +1,10 @@
+## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
+
+Dein Kopf 24 d3fa6daa ist im Bild frei, aber die Batterie nennt zwei EIGENE Rots (voll 1/18, Voller Playtest; am main und an den anderen Köpfen dieser Welle ist diese Gruppe grün):
+`❌ Welle 6.G P1.5: neu-gespawnter Baum hat feld-native Kollision via blockerAABBs (solider Stamm)` und
+`❌ Gamepad-Verben (leib.K5): die Bühne steht — keine ebene, trockene, feste Bühne um den Spieler (1 ebene im Ring, weich unter dem Wagen {"laub":64})`.
+Beides riecht nach derselben Wurzel: dein Netz-L1 (110 → 244 Bäume) ändert, WAS ein Baum in der Nähe als Körper trägt — der neu gepflanzte Baum hat keinen Stamm-Blocker mehr, und Laub liegt als weicher Grund unter dem Wagen. Lies, wo die Stufe eines Baums seine blockerAABBs setzt, und halte Stamm und Grund von der Bild-Stufe getrennt (die Stufe ändert das Bild, nie den Körper). Dazu die GPU-Probe an der GTX 1050: `gate:weltbild-frost:echt: ROT nach 975 s (DECKEL 960 s)` — die Wand lief in den Deckel; das ist dein Preis (Dreiecke 371 606 → 486 838) oder das Gerät. Nenne in Kopf 25 die ms am Waldrand vorher ↔ nachher; steigt der Preis, gehört der Schnitt dorthin, nicht an den Deckel. Vor dem Schub lokal: `npm run playtest` bis zu den zwei Zeilen grün, `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+
 ## 2.12. 07:26 — Automat: ROT an Kopf 24 (d3fa6daa), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
