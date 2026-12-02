@@ -198,7 +198,7 @@ const quelle = () => (quelle.q ||= ((sb) => ({ FW: sb.__fachwerkCore, W: sb.__we
 function tonKurveJs(farbe, schulter, mut = {}, n = 0) {
     const [S, d] = [schulter, 1 - schulter];
     const x = Math.min(...farbe) * 2 ** -n;
-    const c = farbe.map((v) => v - (x < 0.08 ? x - 6.25 * x * x : 0.04) * 2 ** n);
+    const c = farbe.map((v) => v - (x < 0.08 ? x - 6.25 * x * x : 0.04) * 2 ** n * quelle().W.tonFuss(n));
     const stauch = (sp) => (sp >= S ? (1 - (d * d) / (sp + d - S) + (mut.sprung || 0)) / sp : 1);
     if (mut.kanalweise) return c.map((v) => v * stauch(v));
     const sp = Math.max(...c);
@@ -324,7 +324,7 @@ const nachtAugeZahl = (bild, k, nf) => {
 };
 const tonKurveZahl = (farbe, k, n) => {
     const q = (tonKurveZahl.q ||= ((Z) => ({ Z, fn: quelle().W.tonKurve(Z), F: quelle().W.tonStufen(Z) }))(tslZahl()));
-    [q.F.mal.value, q.F.teil.value] = [2 ** n, 2 ** -n];
+    [q.F.mal.value, q.F.teil.value, q.F.fuss.value] = [2 ** n, 2 ** -n, quelle().W.tonFuss(n)];
     return q.fn(q.Z.TSL.vec3(...farbe), q.Z.TSL.float(k)).v;
 };
 // (k0) DIE MITTE DER HELLEN WAND AUS DEM GESETZ: die Wand `RAUCH_PROBE.wand` ÷ k (ihr Stoff in der Probe) durch die EINE Kurve bei
@@ -2573,14 +2573,15 @@ function rauchProbe(ort, P) {
             // Lage des Ballens, ein Bild. Das Urteil (k0) verlangt, dass ihre Ecken das Band der Mitte aus dem Gesetz verlassen
             {
                 const F = __weltLicht.tonStufen();
-                if (!F.mal || !F.teil) throw new Error("RAUCH: MUTANTE-K0F — die Kurve trägt keine Uniformen der Stufen (welt-licht `tonStufen`)");
-                const vor = [F.mal.value, F.teil.value];
-                for (const u of [F.mal, F.teil]) Object.defineProperty(u, "value", { configurable: true, get: () => 1, set: () => {} });
+                if (!F.mal || !F.teil || !F.fuss) throw new Error("RAUCH: MUTANTE-K0F — die Kurve trägt keine Uniformen der Stufen (welt-licht `tonStufen`)");
+                const U = [F.mal, F.teil, F.fuss]; // der alte Fuß: auch sein Gewicht (`tonFuss`, stern-ring 4) fest auf 1
+                const vor = U.map((u) => u.value);
+                for (const u of U) Object.defineProperty(u, "value", { configurable: true, get: () => 1, set: () => {} });
                 try {
                     zeichne([ballen(mitten[0])]);
                     aus.mutFuss = runde4(await schuss());
                 } finally {
-                    [F.mal, F.teil].forEach((u, i) => Object.defineProperty(u, "value", { configurable: true, enumerable: true, writable: true, value: vor[i] }));
+                    U.forEach((u, i) => Object.defineProperty(u, "value", { configurable: true, enumerable: true, writable: true, value: vor[i] }));
                 }
             }
             const tempo = (P.streck * P.radiusM) / tafelVor.zug[0]; // m/s: die Tafel streckt um `streck` Radien

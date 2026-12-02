@@ -2080,9 +2080,16 @@ async function lichtLauf() {
                             if (!P || !mond) return null;
                             // die Kurve der Seite (welt-licht `tonKurve`, sonnenbahn 3): grau der Fuß am Schlüssel (× 2^−n), sein
                             // Abzug × 2^n — n die Stufen hinter dem Fuß an der Stunde des Schusses (`tonStufen`)
-                            const m = 2 ** __weltLicht.tonStufen().n;
-                            const ton = (x) => m * (x / m < 0.08 ? 6.25 * (x / m) ** 2 : x / m - 0.04);
-                            const tonInv = (y) => m * (y / m < 0.04 ? Math.sqrt(y / m / 6.25) : y / m + 0.04);
+                            // der Fuß × `f` (welt-licht `tonFuss`, stern-ring 4: 0 in der tiefen Nacht, die Kurve dort die Gerade)
+                            const { n, f } = __weltLicht.tonStufen();
+                            const m = 2 ** n;
+                            const fuss = (x) => (x < 0.08 ? x - 6.25 * x * x : 0.04);
+                            const ton = (x) => x - m * f * fuss(x / m);
+                            const tonInv = (y) => {
+                                let x = y;
+                                for (let i = 0; i < 48; i++) x = y + m * f * fuss(Math.max(x, 0) / m);
+                                return x;
+                            };
                             const [xs, ys] = [[], []];
                             ringe(NACHT.ring, (i) => {
                                 if (!(hell[i + 3] > 0) || !(luma709(mond, i) > 0)) return;
