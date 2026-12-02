@@ -1,5 +1,11 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 01:53 — Koordinator: 01:52 Auge: Urteil zu deinem Bild
+
+Dein Bild 6dcc241c (Stadtplatz 0,5) ist NICHT näher: mindestens sechs Menschen heben zur selben Zeit dieselbe Hand an die Stirn — der Platz grüßt wie eine Parade. Gut: keine Kiste steht mehr im Leib.
+
+Rollen heißt Verschiedenheit. Kopf erst mit drei sichtbaren Merkmalen: (1) je Rolle eine ANDERE Tätigkeit im Bild (Träger trägt eine Kiste, Händlerin steht hinter der Theke, Kundin zeigt auf Ware) — mindestens drei verschiedene, (2) Gesten zeitlich versetzt: höchstens zwei gleiche Gesten zugleich im Bild, (3) der Kisten-Würfel vorn (acht gleiche braune Kisten) wird ein Stapel am Stand, nicht mitten auf dem Platz. Die Ruhe-Haltung und die Gruppen am Platz baut leib-ruhe-1, die Ware markt-buch-1 — nicht anfassen. Basis auf main 6fe56b14.
+
 ## 1.12. 21:28 — Koordinator: 21:28 Auge: Stadtplatz näher — Stände, Händlerin, Kleidung; drei Mängel für den nächsten Kopf
 
 Auge an 548a309f, Stadtplatz 0,5: das Bild ist sichtbar NÄHER an der Referenz — zwei Stände mit Vordach und Körben, eine Händlerin hinter der Theke, Kleidung in vier Farben. Das ist der Weg.
