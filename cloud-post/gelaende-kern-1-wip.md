@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 07:15 — GPU-PROBE 8acd1fd4 auf gtx1050-desktop: ROT in 556 s (bild:krater-rand@0.35 ROT 120 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von kamm-krone in 2563.86 m auf gtx1050-desktop · kein bodenSatz im Bild: 16.1 % < 30.0 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild VERDECKT 3925 m auf gtx1050-desktop · Luma 144 σ 51.8 schwarz 0.0 % weiß  auf gtx1050-desktop · gate:webgl-probe GRÜN 117 s auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/8acd1fd4.md
+
 ## 02.12. 06:48 — GPU-PROBE 7cea0785 auf omen-gtx1060: ROT in 2332 s (bild:hoehle-muendung@0.5 ROT 48 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 19.1 % < 20.0 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild frei 5 m auf omen-gtx1060 · Luma 107.3 σ 26.9 schwarz 0.0 % weiß 0.0 % auf omen-gtx1060 · Stand 18.546.488 auf omen-gtx1060 · Bühne summer sunny 0.50 Tiere ge auf omen-gtx1060 · gate:webgl-probe GRÜN 56 s auf omen-gtx1060) → probe-post/gelaende-kern-1-wip/7cea0785.md
 
 ## 02.12. 06:22 — GPU-PROBE 24c9ccae auf radeon-890m: GRÜN in 901 s (bild:hoehle-muendung@0.5 GRÜN 95 s auf radeon-890m · gate:webgl-probe GRÜN 96 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/24c9ccae.md
