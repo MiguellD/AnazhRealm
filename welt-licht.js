@@ -60,11 +60,9 @@ var __weltLicht = (function () {
     // für Dämmerung und Nacht, `gleitung` [oben, unten] das Band, in dem die Kamera von der Steigung auf sie gleitet. Das Nacht-Auge der Post-Kette
     // steht ganz im letzten Anker der EINEN Tag-Achse (`GRENZGROESSE`, astronomische Nacht −18°, USNO): darunter streut keine Sonne
     // mehr in den Himmel (sonnenbahn: die eigene Tiefe −32° ließ es im Sommer am Anker nachts bei 0,72). Die Messungen am Stamm.
-    // DER BODEN DES MESSERS (`nachtKnotenE` × der Mond der Stunde, licht-stetig): die weiteste Blende der Kamera — ihr Lichtmesser
-    // liest nie weniger als das Licht des Vollmonds ohne Wolken-Decke zu DIESER Stunde, E des Monds im Zenit (`MOND_E`) × der Sinus
-    // seiner Höhe × sein Durchlass (`belichtung`, das sechste Wort); darunter steht die Belichtung, und das Bild fällt mit dem Licht
-    // (UE: die Untergrenze der Auto-Belichtung, Min EV100) — Wald, Wolke, Gasse ohne Laterne. Unter offenem Himmel folgt die Kamera
-    // dem Mond, wie die REF es misst (spec/farbe/tag-ref.json, USNO Circular 171: −20° 0,096 lx und −90° 0,397 lx stehen beide auf
+    // DER BODEN DES MESSERS (`nachtRefE`, stern-ring): die weiteste Blende der Kamera — ihr Lichtmesser liest nie weniger als die
+    // Nacht der REF (`belichtung`); darunter steht die Belichtung, und das Bild fällt mit dem Licht (UE: die Untergrenze der
+    // Auto-Belichtung, Min EV100) — Wald, Wolke, Gasse ohne Laterne, die Nacht ohne Mond. Über ihm folgt die Kamera dem Mond, wie die REF es misst (spec/farbe/tag-ref.json, USNO Circular 171: −20° 0,096 lx und −90° 0,397 lx stehen beide auf
     // −2,17 Stufen), und Laterne, Fenster und Feuer tragen die Nacht (der Messer liest ihren Pool am Bild, `_poolAmBild`). Bis licht-stetig
     // war der Boden der Mond im Zenit, ab −6° fest (0,26 lx): die Dämmerung der Tafeln (0,43–0,52 Dekaden je Grad, wie Brown 1952)
     // fiel um −8,6° unter ihn, und das Bild der Wiese fiel mit dem Licht — gerechnet 3 EV in 2,5° (GTX 1feab29c: Tafeln + Mond
@@ -870,16 +868,16 @@ var __weltLicht = (function () {
     // Anker (`belichtungAnker`), `e` der Sinus der Sonnenhöhe, `stufen` die Stufen der Kamera (die Welt reicht ihr Glied
     // `AnazhRealm._belichtungStufen`, an dem die Linsen den Schein der Kamera prüfen). → die Belichtung k: die 18-%-Karte unter
     // dem Anker auf `zielKarte` und die Stufen der Kamera gegen ihn; `B` die Eichung (wie `belichtungStufen`). Der Lichtmesser
-    // liest nie unter seinem BODEN (UE: Min EV100): `mond` ist das Licht des Vollmonds ohne Wolken-Decke relativ zum Zenit
-    // (der Sinus seiner Höhe × sein Durchlass durch die Luft jetzt, 0 unter dem Horizont; die Welt reicht ihn, `_belichtungAusLicht`), der Boden
-    // `nachtKnotenE` × `mond` — darunter steht die Blende, das Bild fällt mit dem Licht; darüber folgt die Kamera dem Licht. Der
-    // Boden ist eine stetige Funktion der Uhr (er steigt und sinkt mit dem Mond) und liegt unter offenem Himmel nie über dem Licht:
-    // die Dämmerung fällt nie durch ihn (bis licht-stetig: fest ab −6°, siehe `BELICHTUNG`). Bis w28-licht-stetig zog ein
+    // liest nie unter seinem BODEN (UE: Min EV100): die Nacht der REF (`nachtRefE`, USNO −20° mit dem Vollmond gegenüber) — die
+    // weiteste Blende des Auges, eine Eigenschaft des Auges, nie des Monds. Darunter steht die Blende, das Bild fällt mit dem
+    // Licht: der halbe Mond steht dunkler als der volle, die Nacht ohne Mond dunkel, ihre Sterne tragen sie. Bis stern-ring war der
+    // Boden `nachtKnotenE` × der Mond der Stunde: ohne Mond fiel er auf 0, die Kamera öffnete bis zum Licht der Sterne, und die
+    // Neumond-Nacht stand als Mittelgrau (der Himmel Luma 124, die Milchstraße darin unsichtbar; GTX, Mitternacht, 2.12.). Bis w28-licht-stetig zog ein
     // geometrisches Mittel E^(1−t) · Knoten^t mit t linear ab dem Horizont jede Uhr der Dämmerung zum Knoten (Wiese, Radeon
     // 71839b1e: 0,50 EV je 0,002 der Uhr bei Sonne −0,72° → 0°).
-    function belichtung(w, EA, e, stufen, B = BELICHTUNG, mond = 0) {
+    function belichtung(w, EA, e, stufen, B = BELICHTUNG) {
         const h = (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI;
-        const E = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], B.nachtKnotenE * Math.max(0, mond), 1e-12);
+        const E = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], B.nachtRefE);
         return Math.max(B.min, (B.zielKarte * 2 ** (stufen || belichtungStufen)(h, E / EA)) / ((0.18 / Math.PI) * E));
     }
 
@@ -1826,6 +1824,13 @@ var __weltLicht = (function () {
         // der Spanne, in der die Störung der Sonne die wahre Bahn schwingen lässt (e 0,026 … 0,077 um 0,0549, i 4,99° … 5,30° um
         // 5,145°, Orbit of the Moon); Knoten, Perizentrum und mittlere Anomalie gleichverteilt. Kepler, ohne den Lauf der Knoten.
         mond: Object.freeze({ aKm: 384400, P: 27.3217, e: Object.freeze([0.026, 0.077]), inklGrad: Object.freeze([4.99, 5.3]) }),
+        // DER RING EINES RIESEN (stern-ring): sein Licht nach dem Gesetz des Saturn (Meeus, Astronomical Algorithms, 2. Aufl., Kap. 41:
+        // m = … − 2,60·sin|B| + 1,25·sin²B, B die Breite des Betrachters über der Ebene des Rings) — der offene Ring hebt den Saturn um bis
+        // zu 0,9 Größenklassen, auf der Kante (B = 0) trägt er nichts. Der Pol der Ebene steht um `neigungGrad` gegen den Pol der Bahn
+        // (Jupiter 3,1°, Saturn 26,7°, Neptun 28,3°; NASA NSSDC, Planetary Fact Sheet); sein Anteil am Licht des Saturn-Rings (`licht`,
+        // 1 = Saturn) quadratisch zum Schwachen gewürfelt — die schmalen dunklen Ringe Jupiters und der Eisriesen tragen fast nichts.
+        // Bis stern-ring war `ring` ein gewürfeltes Wort ohne Leser: kein Licht, kein Bild.
+        ring: Object.freeze({ neigungGrad: Object.freeze([0, 30]), licht: Object.freeze([0.02, 1]), sinB: 2.6, sin2B: 1.25 }),
         // DER TON EINES PLANETEN am Himmel (die Farben der drei Wandelsterne bis kosmos-umfang): Fels zwischen rostig (Albedo 0,1,
         // nackter Stein) und weißgelb (Albedo 0,5, Wolkendecke), Gasriese cremeweiß, Eisriese blassblau
         planetTon: Object.freeze({
@@ -2251,6 +2256,16 @@ var __weltLicht = (function () {
         const ebene = kDrehung(w(), w(), w());
         // DER MOND DER HEIMAT auf seiner Bahn um sie (`KOSMOS.mond`), gewürfelt NACH der Ebene: jede Zahl davor bleibt bitgleich
         const mond = heimat ? kMond(w) : null;
+        // DER RING (`KOSMOS.ring`), gewürfelt NACH dem Mond: jede Zahl davor bleibt bitgleich — der Pol seiner Ebene im Rahmen des Felds
+        // (der Pol der Bahnen ist −ŷ, die Länge seines Knotens frei) und sein Anteil am Licht
+        const RI = KOSMOS.ring;
+        for (const p of planeten) {
+            if (!p.ring) continue;
+            const th = (RI.neigungGrad[0] + (RI.neigungGrad[1] - RI.neigungGrad[0]) * w()) * (KM.PI / 180);
+            const ph = 2 * KM.PI * w();
+            p.ringPol = Object.freeze([KM.sin(th) * KM.cos(ph), -KM.cos(th), KM.sin(th) * KM.sin(ph)]);
+            p.ringLicht = RI.licht[0] + (RI.licht[1] - RI.licht[0]) * w() * w();
+        }
         // DIE STABILITÄT DER BAHNEN (`SY.hillMin`): vom Anker aus (seine Bahn bleibt — die Heimat trägt das Jahr des Ort-Gesetzes)
         // rückt jeder Nachbar so weit, dass er `hillMin` gegenseitige Hill-Radien entfernt steht, außen nach außen, innen nach innen;
         // wer dabei unter `aMin` fiele, ist in den Stern gestürzt und fehlt; ein äußerer Nachbar, den kein Abstand hält (Δ·μ ≥ 2: die
@@ -2419,11 +2434,21 @@ var __weltLicht = (function () {
             const alpha = KM.acos(KM.max(-1, KM.min(1, cosA)));
             const phase = (KM.sin(alpha) + (KM.PI - alpha) * KM.cos(alpha)) / KM.PI;
             const Hmag = 5 * KM.log10(1329 / (2 * p.radius * KOSMOS_ERDRADIUS_KM * KM.sqrt(p.albedo)));
-            const m = Hmag + 5 * KM.log10(r * D) - 2.5 * KM.log10(KM.max(phase, 1e-6));
+            const m0 = Hmag + 5 * KM.log10(r * D) - 2.5 * KM.log10(KM.max(phase, 1e-6));
+            // DER RING (`KOSMOS.ring`): B die Breite der Heimat über seiner Ebene — sein Licht kommt zur Scheibe hinzu (Saturn-Gesetz, mit
+            // seinem Anteil `ringLicht`); ohne Ring bleibt die Größe der Scheibe
+            let m = m0,
+                ringB = null;
+            if (p.ringPol) {
+                const s = KM.abs(p.ringPol[0] * dx + p.ringPol[1] * dy + p.ringPol[2] * dz) / D;
+                const RI = KOSMOS.ring;
+                ringB = KM.asin(s);
+                m = m0 - 2.5 * KM.log10(1 + p.ringLicht * (KM.pow(10, 0.4 * (RI.sinB * s - RI.sin2B * s * s)) - 1));
+            }
             const PT = KOSMOS.planetTon;
             const q = KM.max(0, KM.min(1, (p.albedo - 0.1) / 0.4));
             const ton = p.art === "fels" ? PT.fels[0].map((v, c) => v + (PT.fels[1][c] - v) * q) : PT[p.art].slice();
-            planeten.push({ j: p.j, art: p.art, richtung: [dx / D, dy / D, dz / D], mag: m, ton, abstandAE: D });
+            planeten.push({ j: p.j, art: p.art, richtung: [dx / D, dy / D, dz / D], mag: m, ton, abstandAE: D, ringB });
             hellste = KM.min(hellste, m);
         }
         for (let q = 0; q < wechselMag.length; q++) hellste = KM.min(hellste, wechselMag[q]);
@@ -2590,6 +2615,7 @@ var __weltLicht = (function () {
         buehne,
         buehneZeichnet,
         KOSMOS,
+        KOSMOS_ERDRADIUS_KM,
         kosmos,
         kosmosStern,
         kosmosSystem,
