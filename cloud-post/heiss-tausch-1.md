@@ -1,5 +1,15 @@
 # Briefkasten heiss-tausch-1
 
+## 2.12. 04:12 — Automat: ROT an Kopf 4 (92f4391f), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143176713189. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.09 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.17 m neben, Fuß 2.92/3.10, 0 Schritte geklettert, fuß 2 1.56 m neben, Fuß 2.92/3.10, 0 Schritte geklettert, lauf 2 0.06 m neben, Fuß 0.64/5.45, 0 Schritte geklettert, fuß attic-um 2.03 m neben, Fuß 0.64/NaN, 0 Schritte geklettert, fuß attic 1.51 m neben, Fuß -1.42/5.45, 0 Schritte geklettert, lauf attic 0.05 m neben, Fuß 1.10/7.80, 0 Schritte geklet`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 02.12. 04:08 — GPU-PROBE 92f4391f auf radeon-890m: GRÜN in 1305 s (gate:pruefbuehne-licht GRÜN 62 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 135 s auf radeon-890m · gate:studio-begehen GRÜN 217 s auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/heiss-tausch-1/92f4391f.md
 
 ## 2.12. 04:08 — Automat: ROT an Kopf 4 (92f4391f), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
