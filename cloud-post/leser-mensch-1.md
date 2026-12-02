@@ -154,4 +154,20 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   tragen 19,83 MB roh, gzip-6 je Datei 6,33 MB — 1,33 MB über dem Soll. Kein Server des Baums komprimiert (scripts/werkbank.cjs,
   scripts/lib/welt-boot.cjs: kein Content-Encoding), der Draht der Station ist dort roh: ein Leser von „komprimiert“ braucht die
   Auslieferung, die komprimiert — OFFEN beim Namen, kein Modell als Messung.
-- Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND.
+- bytes#3, der Schnitt an der Wurzel (2.12.): der EINE Sender jeder statischen Antwort `liefereStatisch` in save-server.js — der
+  echte Server und der Mess-Server der Linsen (scripts/lib/welt-boot.cjs `statikServer`) senden durch ihn, dazu die EINE
+  Typen-Tafel `MIME_TYPES` (der Mess-Server trug eine zweite; der echte Server lieferte woff2 als octet-stream). Er packt nach
+  `Accept-Encoding` Brotli (Qualität 6) oder gzip, Text ab 1 KiB, ETag je Kodierung (`-br`/`-gz`), `Vary: Accept-Encoding`,
+  je Inhalt einmal gepackt. Gemessen am kalten Boot bis zur Kontrolle (Chromium, CDP, Draht = encodedDataLength): vorher roh
+  über den Draht 19,83 MB → nachher 5,98 MB. Brotli-Stufen für die 110 Dateien: q6 5,92 MB in 0,43 s · q9 5,84 MB · q11 5,42 MB
+  in 23,8 s; gzip-6 6,35 MB. Die Linse: gate:persistence (C3) „der Server packt“ (vorher ROT: der Selbsttest mit der alten Art
+  `const art = null` fällt ROT, br → roh 2 639 B), (C2) prüft, dass der Mess-Server wie der echte packt; `--kopf` fährt (C)–(C3)
+  in 0,3 s. Bleibt ROT: 5,98 > 5 MB. Der größte Brocken beim Namen: fachwerk-core.js 1,51 MB roh → 0,456 MB Brotli, dann
+  koerper-core.js 0,256 · foundry-core.js 0,185 · gelaende-core.js 0,173 · vendor/three.webgpu.min.js 0,160 · phyto-core.js
+  0,158 MB — die sechs tragen 1,39 MB des Drahts.
+- kollektiv#4, was die Sprosse verlangt (Station k2-mensch-menge im Zweig `punkte-maschine`): Umfang ≥ 10⁵ Bewohner einer Stadt
+  in der Räumung · Abweichung der Räumungszeit ≤ 0,25 · Anteil Stau an Engstellen ≥ 0,8. Der Messort, der sie tragen kann:
+  `stadt-gross` (spec/profiband/haushalt.json: die größte Stadt des Rang-Gesetzes, 8 409 Häuser, 15,6 km südlich der Ankunft) —
+  `stadt-voll` trägt 1 357 Bewohner. Ob `stadt-gross` 10⁵ Bewohner trägt, ist UNGEMESSEN: der nächste Schritt fährt den Zensus der
+  Station dort (die Zahl, nicht ein Modell).
+- Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND.

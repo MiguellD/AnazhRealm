@@ -701,18 +701,8 @@ function fadenScope(quellen) {
     return sb;
 }
 
-const MIME = {
-    ".html": "text/html",
-    ".js": "application/javascript",
-    ".mjs": "application/javascript",
-    ".wasm": "application/wasm",
-    ".json": "application/json",
-    ".css": "text/css",
-    ".png": "image/png",
-    ".gif": "image/gif",
-    ".svg": "image/svg+xml",
-    ".woff2": "font/woff2",
-};
+// DIE TYPEN-TAFEL ist die des echten Servers (save-server.js `MIME_TYPES`, bytes#3) — keine zweite daneben.
+const MIME = new Proxy({}, { get: (_, k) => echterKopf().MIME_TYPES[k], has: (_, k) => k in echterKopf().MIME_TYPES });
 
 // DER MESS-SERVER LIEFERT WIE DER ECHTE (w28-mess-server-kopf, Labor = Welt): jede Datei trägt die Köpfe des save-servers aus
 // seiner EINEN Quelle (save-server.js `statischerKopf`: ETag des Inhalts, `Cache-Control: no-cache`, COOP/COEP/CORP), die
@@ -748,21 +738,9 @@ function statikServer({ root = ROOT, start = "/index.html", seiten = null, keinC
     // den Kopf, die eigenen Seiten nicht — der Geschwister-Frame der Portal-Linse (`/__fremd.html`) lud im isolierten Dokument der
     // Heimat nie (COEP verlangt ihn von jedem Rahmen), seine Marke kehrte nie zurück (z419: gate:portal-konformanz riss nach
     // 180 s; am echten Server schließt der Handshake jeder Welt). `keinCache` tauscht nur die Cache-Regel (no-store, kein ETag).
-    const sende = (req, res, inhalt, typ) => {
-        const { statischerKopf, frischBeimLeser } = echterKopf();
-        const koerper = inhalt == null ? "" : inhalt;
-        const kopf = statischerKopf(koerper, typ);
-        if (keinCache) {
-            kopf["Cache-Control"] = "no-store";
-            delete kopf.ETag;
-        } else if (frischBeimLeser(req, kopf.ETag)) {
-            delete kopf["Content-Type"];
-            res.writeHead(304, kopf);
-            return res.end();
-        }
-        res.writeHead(200, kopf);
-        res.end(koerper);
-    };
+    // Gesendet wird durch den EINEN Sender des echten Servers (save-server.js `liefereStatisch`, bytes#3: auch gepackt nach
+    // `Accept-Encoding`, wie ihn der Spieler hat).
+    const sende = (req, res, inhalt, typ) => echterKopf().liefereStatisch(req, res, inhalt, typ, { keinCache });
     const server = http.createServer((req, res) => {
         let p;
         try {

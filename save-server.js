@@ -4,6 +4,7 @@ const { URL } = require("url");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const zlib = require("zlib");
 
 const HOST = "127.0.0.1";
 // V18.174 (Diag-Härtung) — der Port ist per Env übersteuerbar, damit Diags
@@ -21,15 +22,21 @@ const PROJECT_ROOT = __dirname;
 // Wechsel überschreibt sie mit dem neuen aktiven Snapshot.
 const ALLOWED_STATE_FILES = new Set(["anazhRealmState.json"]);
 
+// DIE EINE TYPEN-TAFEL (bytes#3): der Mess-Server der Linsen (welt-boot `statikServer`) liest DIESE Tafel — bis hier trug er eine
+// eigene (font/woff2, image/svg+xml, .mjs), der echte Server lieferte die Schriften des Boots als application/octet-stream.
 const MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".png": "image/png",
+    ".gif": "image/gif",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
     ".wasm": "application/wasm",
+    ".woff2": "font/woff2",
     ".md": "text/markdown; charset=utf-8",
 };
 
@@ -868,20 +875,93 @@ function sendStaticFile(req, res) {
             const shim = wantServer ? PORTAL_SERVER_SHIM : PORTAL_TRANSPORT_SHIM;
             body = Buffer.from(injectShimScript(content.toString("utf8"), shim), "utf8");
         }
-        const kopf = statischerKopf(body, contentType);
-        if (frischBeimLeser(req, kopf.ETag)) {
-            res.writeHead(304, {
-                ETag: kopf.ETag,
-                "Cache-Control": kopf["Cache-Control"],
-                "Access-Control-Allow-Origin": "*",
-                ...ISOLATION_KOPF,
-            });
-            res.end();
-            return;
+        liefereStatisch(req, res, body, contentType);
+    });
+}
+
+// DER EINE SENDER JEDER STATISCHEN ANTWORT (bytes#3) — der echte Server (`sendStaticFile`) und der Mess-Server der Linsen
+// (welt-boot `statikServer`, Datei wie eigene Seite) senden durch IHN: der Kopf aus `statischerKopf`, 304 ohne Körper auf die
+// frische Nachfrage (`frischBeimLeser`), und DIE KOMPRESSION. Bis hier sandte kein Server des Baums je einen gepackten Körper:
+// der kalte Boot bis zur Kontrolle zog 19,83 MB roh über den Draht (gzip-6 hätte 6,33 MB getragen). Jetzt wählt der Server
+// nach `Accept-Encoding` Brotli (Qualität 6: 5,92 MB für die 110 Dateien des Boots, 0,43 s Rechenzeit; Qualität 11 trüge
+// 5,42 MB für 23,8 s — die kalte Ankunft zahlte sie) oder gzip, und nur für Text-Typen ab 1 KiB (Bilder und woff2 sind schon
+// gepackt). Jede Kodierung ist eine eigene Darstellung: ihr ETag trägt die Endung (`-br`, `-gz`), `Vary: Accept-Encoding`
+// steht auf JEDER Antwort. Gepackt wird je Inhalt EINMAL (der Puffer nach ETag und Kodierung, gedeckelt auf 96 MB).
+// `keinCache` (Mess-Server, Selbsttests) tauscht nur die Cache-Regel: no-store, kein ETag.
+const PACKBAR = /^(text\/|application\/(javascript|json|wasm|xml)|image\/svg\+xml)/;
+const PACK_AB = 1024;
+const PACK_BROTLI = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } };
+const PACK_DECKEL = 96 << 20;
+const _gepackt = new Map();
+let _gepacktBytes = 0;
+function packArt(req, body, contentType) {
+    if (body.length < PACK_AB || !PACKBAR.test(contentType || "")) return null;
+    const q = new Map();
+    for (const teil of String((req.headers && req.headers["accept-encoding"]) || "")
+        .toLowerCase()
+        .split(",")) {
+        const [name, ...par] = teil.split(";").map((s) => s.trim());
+        if (!name) continue;
+        const qp = par.find((s) => s.startsWith("q="));
+        q.set(name, qp ? Number(qp.slice(2)) : 1);
+    }
+    for (const art of ["br", "gzip"]) if ((q.get(art) ?? q.get("*") ?? 0) > 0) return art;
+    return null;
+}
+function packe(body, art, schluessel) {
+    const k = schluessel + "|" + art;
+    const da = _gepackt.get(k);
+    if (da) return Promise.resolve(da);
+    const p = new Promise((ok, nein) => {
+        const fertigt = (e, b) => (e ? nein(e) : ok(b));
+        if (art === "br") zlib.brotliCompress(body, PACK_BROTLI, fertigt);
+        else zlib.gzip(body, { level: 6 }, fertigt);
+    }).then((b) => {
+        _gepacktBytes += b.length;
+        for (const [alt, v] of _gepackt) {
+            if (_gepacktBytes <= PACK_DECKEL) break;
+            if (!Buffer.isBuffer(v)) continue;
+            _gepacktBytes -= v.length;
+            _gepackt.delete(alt);
         }
+        _gepackt.set(k, b);
+        return b;
+    });
+    _gepackt.set(k, p);
+    p.catch(() => _gepackt.delete(k));
+    return p;
+}
+function liefereStatisch(req, res, inhalt, contentType, { keinCache = false } = {}) {
+    const body = Buffer.isBuffer(inhalt) ? inhalt : Buffer.from(inhalt == null ? "" : String(inhalt), "utf8");
+    const kopf = statischerKopf(body, contentType);
+    const art = packArt(req, body, contentType);
+    const schluessel = kopf.ETag || crypto.createHash("sha1").update(body).digest("base64url");
+    if (art && kopf.ETag) kopf.ETag = kopf.ETag.replace(/"$/, art === "br" ? '-br"' : '-gz"');
+    if (keinCache) {
+        kopf["Cache-Control"] = "no-store";
+        delete kopf.ETag;
+    } else if (frischBeimLeser(req, kopf.ETag)) {
+        delete kopf["Content-Type"];
+        res.writeHead(304, kopf);
+        res.end();
+        return;
+    }
+    if (!art) {
         res.writeHead(200, kopf);
         res.end(body);
-    });
+        return;
+    }
+    packe(body, art, schluessel).then(
+        (b) => {
+            res.writeHead(200, { ...kopf, "Content-Encoding": art, "Content-Length": b.length });
+            res.end(b);
+        },
+        (e) => {
+            console.error(`[save-server] Packen ${art} brach: ${(e && e.message) || e}`);
+            res.statusCode = 500;
+            res.end();
+        }
+    );
 }
 
 // DER CACHE-KOPF JEDER STATISCHEN DATEI (1310-16, Leiter same.preis.ankunft): bis hier sandte der Server weder Validator noch Regel — jeder
@@ -906,6 +986,7 @@ function statischerKopf(body, contentType) {
         "Content-Type": contentType,
         "Access-Control-Allow-Origin": "*",
         "Cache-Control": "no-cache",
+        Vary: "Accept-Encoding",
         ETag: '"' + crypto.createHash("sha1").update(body).digest("base64url") + '"',
         ...ISOLATION_KOPF,
     };
@@ -1126,4 +1207,4 @@ if (require.main === module)
         console.log(`Anazh Save-Server läuft: http://${HOST}:${PORT}`);
         console.log("Öffne das Spiel über diese URL, damit direkt in den Spielordner gespeichert wird.");
     });
-module.exports = { statischerKopf, frischBeimLeser };
+module.exports = { statischerKopf, frischBeimLeser, liefereStatisch, MIME_TYPES };

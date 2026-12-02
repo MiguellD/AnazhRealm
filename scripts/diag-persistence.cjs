@@ -32,6 +32,8 @@ const PORT = Number(process.env.PERSISTENCE_PORT || 4326);
 const SERVER_PORT = Number(process.env.PERSISTENCE_SERVER_PORT || 4327);
 const NUR_STUFE = process.argv.includes("--stufe");
 const NUR_WEG = process.argv.includes("--weg");
+// --kopf: nur die Köpfe der statischen Antworten ((C), (C2), (C3) mit ihren Selbsttests) — Sekunden statt der vollen Härtung
+const NUR_KOPF = process.argv.includes("--kopf");
 const [WEG_KM, WEG_MIN] = (process.env.PERSISTENCE_WEG || "1-6").split("-").map(Number);
 const EDITS = Number(process.env.PERSISTENCE_EDITS || 0);
 const ANTEIL = process.env.PERSISTENCE_KORPUS === undefined ? null : teilVon(process.env.PERSISTENCE_KORPUS, "PERSISTENCE_KORPUS");
@@ -104,13 +106,16 @@ async function sandbox(quelle, dateien, env = {}) {
                 },
                 (res) => {
                     let n = 0;
-                    res.on("data", (c) => (n += c.length));
+                    const teile = [];
+                    res.on("data", (c) => ((n += c.length), teile.push(c)));
                     res.on("end", () =>
                         ok({
                             status: res.statusCode,
                             etag: res.headers.etag || null,
                             cc: res.headers["cache-control"] || null,
                             n,
+                            kopf: res.headers,
+                            koerper: Buffer.concat(teile),
                         })
                     );
                 }
@@ -173,6 +178,7 @@ async function messServerProbe(optionen = {}) {
     const dir = tempNeu("k23-mess");
     const datei = path.join(dir, "probe.js");
     fs.writeFileSync(datei, "window.__probe = 1;\n", "utf8");
+    fs.writeFileSync(path.join(dir, "gross.js"), PACK_TEXT, "utf8");
     const SEITE = "<!doctype html><title>probe</title>";
     const server = statikServer({ root: dir, seiten: { "/__probe.html": SEITE }, ...optionen });
     await server.lausche(0);
@@ -196,11 +202,14 @@ async function messServerProbe(optionen = {}) {
             .map(([k]) => k);
         // die eigene Seite des Mess-Servers (`seiten`) trägt denselben Kopf wie eine Datei (unter der Isolation lädt sonst kein Rahmen)
         const s = await hole("/__probe.html");
-        const sollSeite = require(path.join(root, "save-server.js")).statischerKopf(SEITE, "text/html");
+        const echt = require(path.join(root, "save-server.js"));
+        const sollSeite = echt.statischerKopf(SEITE, echt.MIME_TYPES[".html"]);
         const fehltSeite = Object.entries(sollSeite)
             .filter(([k, v]) => s.kopf[k.toLowerCase()] !== v)
             .map(([k]) => k);
         const b = a.kopf.etag ? await hole("/probe.js?v=1", { "If-None-Match": a.kopf.etag }) : { status: null, n: null };
+        // der Mess-Server packt wie der echte (bytes#3): dieselbe Kodierung für dieselbe Frage
+        const g = await hole("/gross.js", { "Accept-Encoding": "br, gzip" });
         fs.writeFileSync(datei, "window.__probe = 2;\n", "utf8");
         const c = await hole("/probe.js?v=1", a.kopf.etag ? { "If-None-Match": a.kopf.etag } : {});
         return {
@@ -209,12 +218,118 @@ async function messServerProbe(optionen = {}) {
             fehltSeite,
             frisch: [b.status, b.n],
             geaendert: [c.status, !!c.kopf.etag && c.kopf.etag !== a.kopf.etag],
-            ok: a.status === 200 && fehlt.length === 0 && fehltSeite.length === 0 && b.status === 304 && b.n === 0 && c.status === 200 && !!c.kopf.etag && c.kopf.etag !== a.kopf.etag,
+            packt: g.kopf["content-encoding"] || "roh",
+            ok: g.kopf["content-encoding"] === "br" && a.status === 200 && fehlt.length === 0 && fehltSeite.length === 0 && b.status === 304 && b.n === 0 && c.status === 200 && !!c.kopf.etag && c.kopf.etag !== a.kopf.etag,
         };
     } finally {
         server.close();
         loesche(dir);
     }
+}
+// (C3) DER SERVER PACKT (karte2.same.preis.bytes#3): bis hier sandte kein Server des Baums je einen gepackten Körper — der
+// kalte Boot zog 19,83 MB roh über den Draht. Eine Skript-Datei über 1 KiB, gefragt mit `Accept-Encoding: br, gzip`, kommt als
+// Brotli, mit `gzip` allein als gzip, ohne Accept-Encoding roh — jede entpackt byte-gleich, jede trägt `Vary: Accept-Encoding`,
+// die gepackte Darstellung trägt einen EIGENEN ETag und die Nachfrage mit ihm bekommt 304 ohne Körper.
+const PACK_TEXT = "window.__pack = [" + Array.from({ length: 900 }, (_, i) => (i * 37) % 101).join(",") + "];\n";
+async function packProbe(quelle) {
+    const { frage: hole, zu } = await sandbox(quelle, { "probe.js": PACK_TEXT });
+    try {
+        const br = await hole("/probe.js?v=1", { "Accept-Encoding": "br, gzip" });
+        const gz = await hole("/probe.js?v=1", { "Accept-Encoding": "gzip" });
+        const roh = await hole("/probe.js?v=1");
+        const art = (r) => (r.kopf && r.kopf["content-encoding"]) || "roh";
+        const entpackt = (r) => {
+            try {
+                const k = art(r);
+                return (k === "br" ? zlib.brotliDecompressSync(r.koerper) : k === "gzip" ? zlib.gunzipSync(r.koerper) : r.koerper).toString("utf8");
+            } catch {
+                return null;
+            }
+        };
+        const nach = br.etag ? await hole("/probe.js?v=1", { "Accept-Encoding": "br, gzip", "If-None-Match": br.etag }) : { status: null, n: null };
+        const drei = [br, gz, roh];
+        const p = {
+            arten: drei.map(art),
+            bytes: drei.map((r) => r.n),
+            gleich: drei.every((r) => entpackt(r) === PACK_TEXT),
+            vary: drei.every((r) => /accept-encoding/i.test((r.kopf && r.kopf.vary) || "")),
+            eigenerTag: !!br.etag && !!roh.etag && br.etag !== roh.etag,
+            frisch: [nach.status, nach.n],
+        };
+        p.ok = p.arten.join() === "br,gzip,roh" && p.gleich && p.vary && p.eigenerTag && nach.status === 304 && nach.n === 0;
+        return p;
+    } finally {
+        await zu();
+    }
+}
+// Die Verfälschung des Selbsttests: die Kopie des Servers mit der alten Art am Anker — fehlt der Anker, greift sie nicht (ROT).
+function verfaelscht(quelle, anker, neu) {
+    if (quelle.includes(anker)) return quelle.replace(anker, neu);
+    console.log(`⛔ SELBSTTEST: save-server.js trägt „${anker}" nicht — die Verfälschung greift nicht`);
+    process.exit(1);
+}
+
+// (C) sein Cache-Kopf, (C2) der Mess-Server liefert wie der echte, (C3) der Server packt — im Selbsttest je die alte Art, die
+// rot werden MUSS: der Kopf ohne Validator, der Mess-Server ohne Validator, der Sender ohne Kompression.
+async function kopfChecks() {
+    const quelle = ausDatei("save-server.js");
+    const CK = "const kopf = statischerKopf(body, contentType);";
+    const PK = "const art = packArt(req, body, contentType);";
+    let cache, cacheSelbst, mess, messSelbst, pack, packSelbst;
+    try {
+        cache = await cacheProbe(quelle);
+        cacheSelbst =
+            SELBSTTEST &&
+            (await cacheProbe(
+                verfaelscht(quelle, CK, `const kopf = { "Content-Type": contentType, "Access-Control-Allow-Origin": "*" };`)
+            ));
+        // (C2) der Mess-Server der Linsen; im Selbsttest die alte Art (kein Validator: `keinCache`, wie bis w28-mess-server-kopf
+        // jede Antwort ohne ETag), die rot werden MUSS
+        mess = await messServerProbe();
+        messSelbst = SELBSTTEST && (await messServerProbe({ keinCache: true }));
+        // (C3) der Server packt; im Selbsttest die alte Art (kein Server des Baums packte bis bytes#3)
+        pack = await packProbe(quelle);
+        packSelbst = SELBSTTEST && (await packProbe(verfaelscht(quelle, PK, "const art = null;")));
+    } catch (e) {
+        console.log(`⛔ (C) save-server-Probe fehlgeschlagen: ${fehlerText(e)}`);
+        process.exit(2);
+    }
+    const cZeile = (p) =>
+        `erst ${p.erst.status} ETag ${p.erst.etag ? "ja" : "nein"} „${p.erst.cc || "—"}" · nachgefragt ${p.frisch.status} (${p.frisch.n || 0} B) · Inhalt geändert ${p.geaendert.status}${p.geaendert.etag && p.geaendert.etag !== p.erst.etag ? " neuer ETag" : ""}`;
+    const mZeile = (p) =>
+        `erst ${p.erst} · Köpfe ${p.fehlt.length ? "ANDERS: " + p.fehlt.join(", ") : "gleich"} · eigene Seite ${p.fehltSeite.length ? "ANDERS: " + p.fehltSeite.join(", ") : "gleich"} · nachgefragt ${p.frisch[0]} (${p.frisch[1] ?? "—"} B) · Inhalt geändert ${p.geaendert[0]}${p.geaendert[1] ? " neuer ETag" : " KEIN neuer ETag"} · gepackt ${p.packt}`;
+    const pZeile = (p) =>
+        `br,gzip → ${p.arten[0]} ${p.bytes[0]} B · gzip → ${p.arten[1]} ${p.bytes[1]} B · ohne → ${p.arten[2]} ${p.bytes[2]} B · entpackt ${p.gleich ? "byte-gleich" : "ANDERS"} · Vary ${p.vary ? "ja" : "FEHLT"} · eigener ETag ${p.eigenerTag ? "ja" : "nein"} · nachgefragt ${p.frisch[0]} (${p.frisch[1] ?? "—"} B)`;
+    const checks = [
+        {
+            name: `(C) save-server: jede statische Datei trägt ETag + no-cache, die Nachfrage bekommt 304, neuer Inhalt neuen ETag (${cZeile(cache)})${cache.ok ? "" : " — Täter: save-server.js liefereStatisch (statischerKopf)"}`,
+            pass: cache.ok,
+        },
+        {
+            name: `(C2) der Mess-Server der Linsen (welt-boot statikServer) liefert wie der echte: dieselben Köpfe für denselben Inhalt — Datei wie eigene Seite („seiten“) —, 304 auf die Nachfrage, neuer Inhalt neuen ETag, gepackt wie der echte (${mZeile(mess)})${mess.ok ? "" : " — Täter: scripts/lib/welt-boot.cjs statikServer (echterKopf)"}`,
+            pass: mess.ok,
+        },
+        {
+            name: `(C3) save-server packt nach Accept-Encoding: Brotli, gzip, roh — byte-gleich entpackt, Vary, eigener ETag, 304 (${pZeile(pack)})${pack.ok ? "" : " — Täter: save-server.js liefereStatisch (packArt)"}`,
+            pass: pack.ok,
+        },
+    ];
+    if (SELBSTTEST)
+        checks.push(
+            {
+                name: `(C) SELBSTTEST: der Kopf ohne Validator wird ROT (${cZeile(cacheSelbst)})`,
+                pass: !cacheSelbst.ok,
+            },
+            {
+                name: `(C2) SELBSTTEST: der Mess-Server ohne Validator (die alte Art) wird ROT (${mZeile(messSelbst)})`,
+                pass: !messSelbst.ok && messSelbst.fehlt.includes("ETag") && messSelbst.fehltSeite.includes("ETag"),
+            },
+            {
+                name: `(C3) SELBSTTEST: der Sender ohne Kompression (die alte Art) wird ROT (${pZeile(packSelbst)})`,
+                pass: !packSelbst.ok && packSelbst.arten[0] === "roh",
+            }
+        );
+    return checks;
 }
 async function cacheProbe(quelle) {
     const { dir, frage: hole, zu } = await sandbox(quelle, { "probe.js": "window.__probe = 1;\n" });
@@ -784,6 +899,7 @@ function korpusUrteil(z, selbst, index) {
 }
 
 (async () => {
+    if (NUR_KOPF) return urteile(await kopfChecks());
     await server.lausche(PORT);
     if (NUR_STUFE) process.exit((await korpusLauf(false))[0].ganz ? 0 : 1);
     // PERSISTENCE_WEG=0-0: kein Gang — ein Lauf, der (D) nie urteilt (speicher.K4/K5; den Gang misst speicher.K3 mit 5 km)
@@ -820,46 +936,22 @@ function korpusUrteil(z, selbst, index) {
     );
     server.close();
 
-    // (S) Der save-server schreibt ganz, (C) sein Cache-Kopf — im Selbsttest je die alte Art in der Kopie, die rot werden MUSS:
-    // das direkte Schreiben aufs Ziel, der Kopf ohne Validator. Fehlt der Anker einer Verfälschung, greift sie nicht (ROT).
+    // (S) Der save-server schreibt ganz — im Selbsttest die alte Art in der Kopie, die rot werden MUSS: das direkte Schreiben
+    // aufs Ziel. Fehlt der Anker der Verfälschung, greift sie nicht (ROT).
     const quelle = ausDatei("save-server.js");
-    const verfaelscht = (anker, neu) => {
-        if (quelle.includes(anker)) return quelle.replace(anker, neu);
-        console.log(`⛔ SELBSTTEST: save-server.js trägt „${anker}" nicht — die Verfälschung greift nicht`);
-        process.exit(1);
-    };
-    const [KOPF, CK] = [
-        "function schreibeGanz(ziel, text, mitBak) {",
-        "const kopf = statischerKopf(body, contentType);",
-    ];
-    let s, selbst, cache, cacheSelbst, mess, messSelbst;
+    const KOPF = "function schreibeGanz(ziel, text, mitBak) {";
+    let s, selbst;
     try {
         s = await serverProbe(quelle);
         selbst =
             SELBSTTEST &&
-            (await serverProbe(verfaelscht(KOPF, `${KOPF}\n    return fs.promises.writeFile(ziel, text, "utf8");`)));
-        cache = await cacheProbe(quelle);
-        cacheSelbst =
-            SELBSTTEST &&
-            (await cacheProbe(
-                verfaelscht(CK, `const kopf = { "Content-Type": contentType, "Access-Control-Allow-Origin": "*" };`)
-            ));
-        // (C2) der Mess-Server der Linsen; im Selbsttest die alte Art (kein Validator: `keinCache`, wie bis w28-mess-server-kopf
-        // jede Antwort ohne ETag), die rot werden MUSS
-        mess = await messServerProbe();
-        messSelbst = SELBSTTEST && (await messServerProbe({ keinCache: true }));
+            (await serverProbe(verfaelscht(quelle, KOPF, `${KOPF}\n    return fs.promises.writeFile(ziel, text, "utf8");`)));
     } catch (e) {
-        console.log(`⛔ (S)/(C) save-server-Probe fehlgeschlagen: ${fehlerText(e)}`);
+        console.log(`⛔ (S) save-server-Probe fehlgeschlagen: ${fehlerText(e)}`);
         process.exit(2);
     }
     const sZeile = (p) =>
         `voll: Ziel ${p.voll.ziel}, .bak ${p.voll.bak} · Tod an Punkt ${p.kills.map((k) => `${k.tod} → ${k.ziel}`).join(", ")}`;
-    const cZeile = (p) =>
-        `erst ${p.erst.status} ETag ${p.erst.etag ? "ja" : "nein"} „${p.erst.cc || "—"}" · nachgefragt ${p.frisch.status} (${p.frisch.n || 0} B) · Inhalt geändert ${p.geaendert.status}${p.geaendert.etag && p.geaendert.etag !== p.erst.etag ? " neuer ETag" : ""}`;
-
-    const mZeile = (p) =>
-        `erst ${p.erst} · Köpfe ${p.fehlt.length ? "ANDERS: " + p.fehlt.join(", ") : "gleich"} · eigene Seite ${p.fehltSeite.length ? "ANDERS: " + p.fehltSeite.join(", ") : "gleich"} · nachgefragt ${p.frisch[0]} (${p.frisch[1] ?? "—"} B) · Inhalt geändert ${p.geaendert[0]}${p.geaendert[1] ? " neuer ETag" : " KEIN neuer ETag"}`;
-
     const checks = [
         ...korpus,
         {
@@ -874,28 +966,13 @@ function korpusUrteil(z, selbst, index) {
             name: `(T) Tab-Tod ohne save-server, Zyklen ${TT_VON}-${TT_BIS}: ${ttZeile(tLauf)}${ttOk(tLauf) ? "" : " — Täter: der Speicher-Faden (speicher-faden.js) oder saveState (stamm/dienst.js)"}`,
             pass: ttOk(tLauf),
         },
-        {
-            name: `(C) save-server: jede statische Datei trägt ETag + no-cache, die Nachfrage bekommt 304, neuer Inhalt neuen ETag (${cZeile(cache)})${cache.ok ? "" : " — Täter: save-server.js sendStaticFile (statischerKopf)"}`,
-            pass: cache.ok,
-        },
-        {
-            name: `(C2) der Mess-Server der Linsen (welt-boot statikServer) liefert wie der echte: dieselben Köpfe für denselben Inhalt — Datei wie eigene Seite („seiten“) —, 304 auf die Nachfrage, neuer Inhalt neuen ETag (${mZeile(mess)})${mess.ok ? "" : " — Täter: scripts/lib/welt-boot.cjs statikServer (echterKopf)"}`,
-            pass: mess.ok,
-        },
+        ...(await kopfChecks()),
     ];
     if (SELBSTTEST)
         checks.push(
             {
                 name: `(S) SELBSTTEST: die alte Schreib-Art (fs.writeFile aufs Ziel) wird ROT (${sZeile(selbst)})`,
                 pass: !selbst.killsOk,
-            },
-            {
-                name: `(C) SELBSTTEST: der Kopf ohne Validator wird ROT (${cZeile(cacheSelbst)})`,
-                pass: !cacheSelbst.ok,
-            },
-            {
-                name: `(C2) SELBSTTEST: der Mess-Server ohne Validator (die alte Art) wird ROT (${mZeile(messSelbst)})`,
-                pass: !messSelbst.ok && messSelbst.fehlt.includes("ETag") && messSelbst.fehltSeite.includes("ETag"),
             },
             {
                 name: `(T) SELBSTTEST: der halbe Stand im Faden (Tod nach seiner Transaktion) wird ROT (${ttZeile(tSelbst)})`,
