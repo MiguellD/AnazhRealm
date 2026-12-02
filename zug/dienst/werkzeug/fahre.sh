@@ -85,6 +85,10 @@ echo "$out" | grep -q "Werkzeug (kein ABAB)" && WERKZEUG=1
 say "Kandidat $K (Werkzeug=$WERKZEUG)"
 fi
 
+# DER PULS AM EIGENEN GERÄT (02.12., puls-am-geraet.sh — Grund und Zahlen dort): der Fahrer startet ihn am Kandidaten selbst und
+# wartet nicht auf ihn; die Schleife unten liest, wer zuerst ein FERTIGES Urteil trägt (zug.cjs urteilVon: die CI geht vor)
+[ -f "$W/puls-am-geraet.sh" ] && (sh "$W/puls-am-geraet.sh" "$K" >>"/tmp/claude/fahre-$ID-puls.log" 2>&1 &)
+
 # 2 urteil (kopf und Puls auf integ-probe, ~5 min): alle 30 s gefragt — der Takt von 120 s lag als bis zu 2 min Leerlauf je Zug
 # über einer Wand von 5 min; die Frist bleibt 120 min
 for i in $(seq 1 240); do
