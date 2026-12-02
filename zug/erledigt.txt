@@ -3536,3 +3536,4 @@ omen-gtx-gtx-ff161c95-w161654-1-ff161c95 UNGEMESSEN 0 GRÜN / 0 ROT / 7 UNGEMESS
 2026-12-02 01:08 RUNDE 63 ALARM gtx: ohne Fortschritt seit 320 min (laeuft, 39/229, Station karte2.mensch.wirtschaft.handel#2, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
 2026-12-02 02:09 RUNDE 63 ALARM gtx: ohne Fortschritt seit 382 min (laeuft, 39/229, Station karte2.mensch.wirtschaft.handel#2, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
 2026-12-02 03:10 RUNDE 63 ALARM gtx: ohne Fortschritt seit 442 min (laeuft, 39/229, Station karte2.mensch.wirtschaft.handel#2, Kopf ff161c95) — gesehen von radeon (radeon-dienst)
+2026-12-02 03:25 RUNDE 63 SPRUNG am ff161c95 → Runde 64 am 6fe56b14 (gtx laeuft 39/229, radeon durch 45/45): Radeon durch 45/45 seit 00:52, GTX steht seit 19:47 an 39/229 am alten Kopf; main ist 6fe56b14 (Landung leser-mensch-1, Station kollektiv#3 gesetzt)
