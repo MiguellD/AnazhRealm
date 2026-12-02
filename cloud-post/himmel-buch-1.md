@@ -295,4 +295,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
 33. Probe Kopf 3 da0c76a3 (Radeon 890M, 06:59): GRÜN in 1 202 s — gate:tag-achse:echt GRÜN 261 s · gate:wetter-wache GRÜN 166 s ·
    gate:pruefbuehne-licht GRÜN · gate:webgl-probe GRÜN. Automat 06:41: Wände grün, die Stempel-Kette läuft; kein eigenes Rot. Wartezimmer.
 
+34. Wartezimmer 06:34 UTC: Code-Check Kopf 3 (Lauf 46818709985) 7 grün · 0 rot · 3 laufen · 11 in der Schlange; GPU-Probe GRÜN
+   (46818709987). Kein neuer Abschnitt im Briefkasten; main 9cc72f3e, Kopf da0c76a3 unbewegt.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
