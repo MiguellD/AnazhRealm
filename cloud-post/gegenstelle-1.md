@@ -575,4 +575,11 @@ Gemessen: der zwanzigste Ruf wartete 43 min und endete ohne Urteil am Start-Hook
 eine Abweisung). Der einundzwanzigste Ruf trägt denselben Baum samt W7 — gate:webgl-probe läuft im Ruf mit, die Linse urteilt so auch
 auf der Karte.
 
+### 02.12. 09:00 — Ruf 582ec871 ohne Urteil; die Liste der Wand in der Karte
+
+Gemessen: der einundzwanzigste Ruf nahm omen-gtx1060 und endete nach 25 min ohne Schloss ohne Urteil — der vierte Ruf dieses Tages
+an diesem Läufer ohne Lauf (e23cb408, e2f3b26f, 55a0d8eb, 582ec871); GitHub nimmt den freien Läufer, der Ruf wählt ihn nicht. Sein
+Code-Check fiel an der Atlas-Ratsche R7 (`_knotenAmWirtFiele` fehlte in der Modul-Karte): `stamm-umzug --nach-karte` trug sie nach
+Speicher/laden (5427 Glieder, 0 Abweichungen), check:statik ganz GRÜN in 10:14 min. Der zweiundzwanzigste Ruf trägt diesen Baum.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
