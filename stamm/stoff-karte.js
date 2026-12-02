@@ -344,9 +344,14 @@ class AnazhRealm_stoff_karte {
                 );
             }
         }
+        // DAS WACHSEN NACH SEINEM PREIS (landmarken-9 Kopf 25): BC wächst um KARTEN_ATLAS_SCHRITT — die GPU kopiert die Schichten
+        // (`_karteWachsen`); das rgba8-Ziel legt die Form neu an, JEDE gebackene Karte backt nach — es verdoppelt, so backt der
+        // Atlas seine Karten über alle Wachstümer höchstens einmal mehr, als er trägt. Bis hier wuchs es um 2 Schichten: mit den
+        // Arten der Saat (24 Karten im Blick statt 8) 8 Wachstümer, je eines alle gebackenen Karten neu (die Schlange trug
+        // dieselbe Karte bis 17-mal, swiftshader).
         const S = AnazhRealm.KARTEN_ATLAS_SCHRITT;
         let cap = Math.max(8, at.cap || 0);
-        while (cap < soll) cap += S;
+        while (cap < soll) cap += at.fmt === "bc" ? S : Math.max(S, cap);
         const M = at.masse;
         const T = THREE;
         const da = !!at.map;
@@ -403,7 +408,7 @@ class AnazhRealm_stoff_karte {
             for (const z of at.zellen.values())
                 if (z.gebacken) {
                     z._weltNeu = true;
-                    q.push(z.key);
+                    if (!q.includes(z.key)) q.push(z.key); // EINMAL je Karte (wie Abzug und Jahres-Takt)
                 }
         } else {
             at.rt = new T.RenderTarget(M.w, M.h, {

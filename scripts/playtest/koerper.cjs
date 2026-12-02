@@ -1997,10 +1997,14 @@ async function checkBandGamepadVerben({ page, check }) {
         // μ seiner Zeile. Seit fahrzeug-medium fährt der Wagen das Medium am Ort: im vollen Lauf stand er auf Laub (μ 0,45, weich;
         // die einzige ebene Bühne im Ring, unter dem Wagen 22 von 49 Punkten Laub, 27 Stein) — der Reifen deckelte das volle Gas
         // bei μ·g (1,474 m/s in 20 Takten = 4,42 m/s²), das halbe zog frei (1,193): 0,81 über √½. Das Medium hielt den Wagen zu
-        // Recht; die Probe maß den Boden, nicht den Draht. Darum sucht sie in jeder ebenen Bühne des Rings (Schritt 1,5 m, ± 6 m,
-        // von der Mitte aus) den Ort, an dem der Wagen auf festem Grund steht, und nennt, was sie fand.
-        const fest = (x, z) => {
-            const Z = r._stoff(r._kontaktStoffAt(x, z, h(x, z)));
+        // Recht; die Probe maß den Boden, nicht den Draht.
+        // DIE BÜHNE IST GEBAUT (landmarken-9 Kopf 25): der feste Grund ist eine Stein-Platte der Probe (μ der Zeile `stein`, die
+        // Bühne von main), gelegt über die erste Ebene des Rings — die Probe misst den Draht der Verben, nie die Vegetation des
+        // Orts. Bis hier suchte sie festen Grund in der Welt: seit dem Bestand hinter dem Saum (Kopf 23) steht auf der einzigen
+        // Ebene im Ring (96 m, das Fels-Plateau, Gelände `stein`) Wald — 30 Bäume in 14 m, Kronen-Streu 0,85, Laub unter dem Wagen;
+        // fester Boden erst in 672 m. Der Wald ist dort Gesetz (der Stand trägt ihn); die Bühne ist es nicht.
+        const fest = (x, z, y) => {
+            const Z = r._stoff(r._kontaktStoffAt(x, z, y));
             return !!Z && !Z.radBoden;
         };
         const flach = (x, z) => {
@@ -2010,42 +2014,38 @@ async function checkBandGamepadVerben({ page, check }) {
                 e = Math.abs(h(x + ((d % 7) - 3) * 2, z + (Math.floor(d / 7) - 3) * 2) - h(x, z)) < 0.15;
             return e;
         };
-        const grund = {}; // was unter dem Wagen der ebenen Bühnen liegt (der Text, wenn keine trägt)
-        const traegt = (x, z) => {
-            for (let d = 0; d < 49; d++) {
-                const [a, b] = [(d % 7) - 3, Math.floor(d / 7) - 3];
-                if (a * a + b * b > 9) continue;
-                if (!fest(x + 2.5 + a, z + b)) {
-                    const st = r._kontaktStoffAt(x + 2.5 + a, z + b, h(x + 2.5 + a, z + b));
-                    grund[st] = (grund[st] || 0) + 1;
-                    return false;
-                }
-            }
-            return true;
-        };
-        const NAH = [...Array(81).keys()]
-            .map((k) => [((k % 9) - 4) * 1.5, (Math.floor(k / 9) - 4) * 1.5])
-            .sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
-        let [ort, ebene] = [null, 0];
+        let ort = null;
         for (let i = 0; i < 192 && !ort; i++) {
-            const [x0, z0] = [
+            const [x, z] = [
                 heim.x + Math.cos(i * 0.5236) * (2 + Math.floor(i / 12)) * 24,
                 heim.z + Math.sin(i * 0.5236) * (2 + Math.floor(i / 12)) * 24,
             ];
-            if (!flach(x0, z0)) continue;
-            ebene++;
-            for (const [dx, dz] of NAH) {
-                const [x, z] = [x0 + dx, z0 + dz];
-                if (flach(x, z) && traegt(x, z)) {
-                    ort = { x, y: h(x, z) + A.PLAYER_FOOT_OFFSET + 0.02, z };
-                    break;
-                }
-            }
+            if (flach(x, z)) ort = { x, z };
         }
-        if (!ort)
-            return {
-                error: `keine ebene, trockene, feste Bühne um den Spieler (${ebene} ebene im Ring, weich unter dem Wagen ${JSON.stringify(grund)})`,
-            };
+        if (!ort) return { error: "keine ebene, trockene Bühne um den Spieler (0 ebene im Ring)" };
+        // die Platte: 16 m × 16 m um den Wagen, 0,3 m stark — der Spieler steht an ihrer Mitte des Rings, der Wagen 2,5 m daneben
+        s.blueprints._t_pad_buehne = {
+            name: "_t_pad_buehne",
+            parts: [{ shape: "box", material: "stein", size: { x: 16, y: 0.3, z: 16 }, position: { x: 0, y: 0.15, z: 0 } }],
+            connections: [],
+        };
+        const buehne = r.spawnArchitecture("_t_pad_buehne", { x: ort.x + 2.5, y: h(ort.x + 2.5, ort.z), z: ort.z }, { silent: true });
+        const oben = buehne && buehne.blockerAABBs ? Math.max(...buehne.blockerAABBs.map((b) => b.topY)) : NaN;
+        const grund = {}; // was unter Spieler und Wagen liegt, wo die Platte nicht trägt (der Text)
+        for (let d = 0; d < 49 && Number.isFinite(oben); d++) {
+            const [a, b] = [(d % 7) - 3, Math.floor(d / 7) - 3];
+            for (const [x, z] of [[ort.x + 2.5 + a, ort.z + b], [ort.x + a, ort.z + b]])
+                if (!fest(x, z, oben)) {
+                    const st = r._kontaktStoffAt(x, z, oben);
+                    grund[st] = (grund[st] || 0) + 1;
+                }
+        }
+        if (!Number.isFinite(oben) || Object.keys(grund).length) {
+            if (buehne) r.removeArchitecture(buehne);
+            delete s.blueprints._t_pad_buehne;
+            return { error: `die Bühne trägt nicht (Platte ${buehne ? `oben ${oben}` : "nicht gesetzt"}, unter Spieler und Wagen ${JSON.stringify(grund)})` };
+        }
+        ort.y = oben + A.PLAYER_FOOT_OFFSET + 0.02;
         const stellen = () => {
             ruhe();
             pm.set(ort.x, ort.y, ort.z);
@@ -2217,6 +2217,8 @@ async function checkBandGamepadVerben({ page, check }) {
             delete s.abilities.linse_pad;
             r._portalOverlay = null;
             delete navigator.getGamepads;
+            r.removeArchitecture(buehne);
+            delete s.blueprints._t_pad_buehne;
             ruhe();
             pm.copy(heim);
             r.setCameraMode(sicht0);

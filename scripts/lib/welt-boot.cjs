@@ -472,6 +472,16 @@ function deckel(name, max, offen, uhr) {
             tiefSeit = t;
             tiefStand = jetzt;
         } else still++;
+        // DIE FRIST DER PROBE (landmarken-9 Kopf 25): der Läufer fällt den Prozessbaum an seinem Deckel STUMM (gpu-probe `lauf`,
+        // taskkill) — gate:weltbild-frost:echt endete an der GTX 1050 nach 975 s mit leerem Protokoll, die Welt baute noch ab (jedes
+        // neue Minimum setzte das Plateau zurück). Trägt die Seite die Frist des Läufers (`__probeFrist`, Wanduhr, aus
+        // PROBE_FRIST_S), wirft der Deckel vor ihm beim Namen: was offen ist, warum die Welt nicht steht, die Akte.
+        const frist = globalThis.__probeFrist;
+        if (frist > 0 && Date.now() >= frist) {
+            const W = r?._weltStand;
+            const zahl = Object.keys(o).filter((x) => o[x]).map((x) => `${x} ${o[x]}`).join(" · ") || "nichts"; // prettier-ignore
+            throw new Error(`DIE FRIST DER PROBE: ${name} nach ${n} Takten — die Welt steht nicht: ${(W && W.grund) || "?"} (Ruhe ${W ? W.ruhe : "?"}) · offen ${zahl} · ${r?._weltOffenAkte ? r._weltOffenAkte() : "keine Akte"}`); // prettier-ignore
+        }
         if (still > 3600 && t - tiefSeit >= 600000) {
             // DER HALTER VORN (Fund 14.11., gate:kamera-leib:echt K6): steht das erste Weltbild nicht, wartet alles außer Blick auf
             // es (Würfe, die Kacheln der Nah-Wiese und der Nah-Streu, die Fenster der Tore) — sein Satz steht VOR dem Zensus des
@@ -639,7 +649,10 @@ function uebergangFaellt(r) {
     r.state.weatherTransition = null;
     r.requestWeatherTransition(r.state.weather, 0, r.state.weather);
 }
-const WARTEN_SEITE = `${weltR} window.__uebergangFaellt = ${uebergangFaellt}; window.rahmen = ${rahmen}; window.__png = ${png}; window.__bundlesNeu = ${bundlesNeu}; window.sleep = ${sleep}; window.leihe = ${leihe}; window.__fremd = ${fremd}; window.__loopBild = ${loopBild}; window.__zielLesen = ${zielLesen}; window.__messZiel = ${messZiel}; window.__pufferLesen = ${pufferLesen}; window.jsonKlon = ${jsonKlon}; window.fehlerText = ${fehlerText}; window.fehlerStapel = ${fehlerStapel}; window.__seitenTakt = ${seitenTakt}; window.__bedienung2 = ${bedienung2}; window.__takte = ${takte}; window.__streuTakte = ${streuTakte}; window.__bildAus = ${bildAus}; window.__MUSTER = [16.7, 8.3, 25, 16.7, 33.3, 11.1, 20, 16.7]; window.__eichMs = ${eichMs}; window.__weltStehtNach = ${weltStehtNach}; window.__gebautNach = ${gebautNach}; window.__deckel = ${deckel}; window.__weltDa = ${weltDa}; window.__abdruck = ${abdruck}; window.__farben = ${farben}; window.__lin = ${lin}; window.__stand = ${stand}; window.__standJson = ${standJson}; window.__werkPutz = ${werkPutz}; window.__bautenLeer = ${bautenLeer}; window.__bautenSeit = ${bautenSeit}; window.__peersWeg = ${peersWeg}; window.__rufe = ${rufe};`;
+// DIE FRIST DER PROBE in jeder Seite (`__probeFrist`, Wanduhr ms): der Läufer setzt PROBE_FRIST_S unter seinen Deckel (gpu-probe), der
+// EINE Deckel (`deckel`) wirft an ihr beim Namen; ohne sie 0 (keine Frist — der Mensch am Gerät wartet)
+const PROBE_FRIST = Number(process.env.PROBE_FRIST_S) > 0 ? Date.now() + Number(process.env.PROBE_FRIST_S) * 1000 : 0;
+const WARTEN_SEITE = `${weltR} window.__probeFrist = ${PROBE_FRIST}; window.__uebergangFaellt = ${uebergangFaellt}; window.rahmen = ${rahmen}; window.__png = ${png}; window.__bundlesNeu = ${bundlesNeu}; window.sleep = ${sleep}; window.leihe = ${leihe}; window.__fremd = ${fremd}; window.__loopBild = ${loopBild}; window.__zielLesen = ${zielLesen}; window.__messZiel = ${messZiel}; window.__pufferLesen = ${pufferLesen}; window.jsonKlon = ${jsonKlon}; window.fehlerText = ${fehlerText}; window.fehlerStapel = ${fehlerStapel}; window.__seitenTakt = ${seitenTakt}; window.__bedienung2 = ${bedienung2}; window.__takte = ${takte}; window.__streuTakte = ${streuTakte}; window.__bildAus = ${bildAus}; window.__MUSTER = [16.7, 8.3, 25, 16.7, 33.3, 11.1, 20, 16.7]; window.__eichMs = ${eichMs}; window.__weltStehtNach = ${weltStehtNach}; window.__gebautNach = ${gebautNach}; window.__deckel = ${deckel}; window.__weltDa = ${weltDa}; window.__abdruck = ${abdruck}; window.__farben = ${farben}; window.__lin = ${lin}; window.__stand = ${stand}; window.__standJson = ${standJson}; window.__werkPutz = ${werkPutz}; window.__bautenLeer = ${bautenLeer}; window.__bautenSeit = ${bautenSeit}; window.__peersWeg = ${peersWeg}; window.__rufe = ${rufe};`;
 const CODE_OF_SEITE = `window.__codeOf = ((oK) => (f) => oK(String(f)))(${ohneKommentare}); window.__dokuOf = (f) => String(f); window.__fehlt = (f, re) => [].concat(f).every((g, i) => { if (typeof g !== "function") throw new Error("__fehlt: Glied " + i + " ist keine Funktion (" + typeof g + ") — die Absenz misst nichts"); re.lastIndex = 0; return !re.test(window.__codeOf(g)); }); ${WARTEN_SEITE}`;
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -2528,6 +2541,21 @@ async function selbsttest() {
         } catch (x) {
             aus.haengt = x.message;
         }
+        // DIE FRIST DER PROBE: steht die Wanduhr hinter ihr, wirft schon der erste Gang beim Namen (samt dem Grund des Stands)
+        {
+            const f0 = globalThis.__probeFrist;
+            const w0 = r._weltStand;
+            globalThis.__probeFrist = 1;
+            r._weltStand = { grund: "Karten offen 3", ruhe: 0 };
+            try {
+                window.__deckel("die Frist", 120)();
+                aus.frist = "kein Wurf hinter der Frist";
+            } catch (x) {
+                aus.frist = x.message;
+            }
+            globalThis.__probeFrist = f0;
+            r._weltStand = w0;
+        }
         // DIE DREI FÄLLE DES MASSES (Fortschritt + Zeit, die Uhr gestellt): ABBAU 19 → 0 über 8 000 Gänge, je Gang 1 s — kein Wurf;
         // PLATEAU chunks 1 ↔ 2 — der Wurf beim Namen; LEER 100 Gänge ohne Offenes (Deckel 120) — kein Wurf
         const offenVor = r._weltOffen;
@@ -3010,6 +3038,11 @@ async function selbsttest() {
             // der Halter (das fehlende erste Weltbild) steht VOR dem Zensus des Offenen
             !!bau && /^DIE WELT HÄNGT: haenger nach 3601 Takten — das erste Weltbild fehlt: das Licht des Orts wird gemessen · offen .*"karten":1/.test(bau.haengt),
             `Bau HÄNGT: ${bau ? bau.haengt : "kein Befund"}`,
+        ],
+        [
+            // die Frist des Läufers: der Deckel wirft vor dem stummen Tod, mit dem Grund, warum die Welt nicht steht
+            !!bau && /^DIE FRIST DER PROBE: die Frist nach 0 Takten — die Welt steht nicht: Karten offen 3 \(Ruhe 0\) · offen karten 1/.test(bau.frist),
+            `Deckel an der Frist der Probe: ${bau ? bau.frist : "kein Befund"}`,
         ],
         [
             !!bau && bau.abbruch === "ABGEBROCHEN: der Rufer ist fort (der Ring)",

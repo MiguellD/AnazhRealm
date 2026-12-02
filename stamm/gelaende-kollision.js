@@ -670,11 +670,13 @@ class AnazhRealm_gelaende_kollision {
             const dz = z - ob.cz;
             return Math.abs(dx * ob.c - dz * ob.s) <= ob.hx + rand && Math.abs(dx * ob.s + dz * ob.c) <= ob.hz + rand;
         };
+        // DER STAB MISST SEINE DICKE (landmarken-9 Kopf 25, gate:koerper-stand K4): ein geneigter Stamm-Abschnitt trägt
+        // seine Dicke (`dick`, der Zylinder des Teils) — seine achsparallele Box ist um die Neigung breiter. Vorher stand der
+        // Stab-Regel die Box: der 11,5-cm-Stamm einer Saat am 24°-Hang (Box 0,26 × 0,17 m) trug das Tier, 16,5 cm Sprung je Takt.
         for (const a of boxes) {
             const ob = a.obb;
-            let gedeckt =
-                a.tritt !== true &&
-                (ob ? 2 * Math.min(ob.hx, ob.hz) : Math.min(a.maxX - a.minX, a.maxZ - a.minZ)) < AnazhRealm.PLAYER_STAB;
+            const grund = ob ? 2 * Math.min(ob.hx, ob.hz) : Math.min(a.maxX - a.minX, a.maxZ - a.minZ);
+            let gedeckt = a.tritt !== true && Math.min(grund, a.dick > 0 ? a.dick : Infinity) < AnazhRealm.PLAYER_STAB;
             let eckenDa = false;
             for (const b of gedeckt ? [] : boxes) {
                 if (b === a || !(b.botY <= a.topY + SNAP) || !(b.topY > a.topY)) continue;
