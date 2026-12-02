@@ -15,6 +15,8 @@
 //                                                           `--ist` schreibt in die Tafel, `--arm <m>` die Kamera <m> vor die Fläche des Ego-Blicks
 //   node scripts/werkbank.cjs methode <name> [--terrain] [--quelle datei]  Methode aus dem Stamm live tauschen
 //                                                           (`--quelle` ein anderer Stand; --terrain das Chunk-Material neu)
+//   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
+//                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
@@ -2765,6 +2767,23 @@ async function starte() {
                     const haelt = await page.evaluate((m) => (0, eval)(`(${m})`)(window), String(WW.markenLies));
                     return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach, tot }), { neu: !!ab.neu, totMs: Date.now() - t1 }));
                 }
+                // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1): die offene Seite liest das Gesetzbuch neu (`kernTausch`, die EINE Tür des
+                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach geht der Takt der Werkbank, bis die Welt wieder steht
+                // (`__weltStehtNach`: die Leute, der Leib), und `bild` zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
+                // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
+                if (req.url === "/tausch") {
+                    const t0 = Date.now();
+                    const o = await page.evaluate(async (id) => {
+                        try {
+                            return { ok: await r.kernTausch(id) };
+                        } catch (e) {
+                            return { fehler: String((e && e.message) || e) };
+                        }
+                    }, b.kern);
+                    if (o.fehler) return send({ kern: b.kern, fehler: o.fehler, ms: Date.now() - t0 });
+                    const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
+                    return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
+                }
                 if (req.url === "/methode") {
                     // `--quelle <datei>`: die Methode aus einem anderen Stand (die Basis eines A/B in EINER Welt)
                     // die Quelle ist eine Stamm-Datei oder ein Baum (scripts/lib/stamm.cjs: beide Formen, laut)
@@ -3812,6 +3831,17 @@ hauptLauf(async () => {
         });
     else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
+    else if (cmd === "tausch") {
+        // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
+        const w = String(a[0] || "");
+        const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
+        if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
+        o = await rufe("/tausch", { kern: zeile.id });
+        if (o.fehler || (o.alt && o.alt.length)) {
+            console.log(JSON.stringify(o, null, 1));
+            process.exit(1);
+        }
+    }
     else if (cmd === "eval" && SELBST) {
         // DER NAME DES eval-TEXTS (w28-seiten-stille, `eval --selbsttest`, ohne Welt): drei Rufer, drei Namen; derselbe Rahmen wie /eval (WW.evalRumpf)
         // nennt im Stapel `werkbank/eval/<Name>.js:<Zeile>` und baut auch über einem Text, der mit einem Zeilen-Kommentar endet — der
