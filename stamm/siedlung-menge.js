@@ -47,7 +47,7 @@ class AnazhRealm_siedlung_menge {
         Object.assign(u, k.userData);
         while (k.children.length) g.add(k.children[0]);
         // Breite und Tiefe seines Genoms tragen die Hüllen (im Raum des Leibs, nach der Haut — wie die Matrix seines Satzes);
-        // das Rig, die Glieder des Felds und der Stand bleiben in seiner Höhe.
+        // das Rig, die Glieder der Treffer und der Stand bleiben in seiner Höhe.
         // DER WURF IST DER SATZ (`_bewohnerSatz`): kein Teil des Leibs wirft, auch der nahe nicht — die Kaskaden zeichnen jeden
         // Bewohner im Nah-Kreis aus dem Wurf-Satz seiner Gestalt; sichtbar wird der Leib erst durch die Nah-Wahl (`_tickBewohner`)
         g.traverse((n) => {
@@ -64,7 +64,7 @@ class AnazhRealm_siedlung_menge {
         // Guss und die Tafel der Menge stellt — die Glieder in ihrer Länge, die Schulter in Abstand und Höhe; die Zeile des
         // Menschen, kein Baum: Mikrosekunden); die Ruhe der Gelenk-Gestalt (`_gelenkRuhe`) merkt sie. Die Ruhe seiner ARME an
         // seinem Rumpf rechnet der Löser am Baum des Gesetzes (~3,7 ms) — erst, wenn er nah gezeigt wird (`_tickBewohner`,
-        // `bauZu`). Gang, Feld und Stand lesen diese Knochen.
+        // `bauZu`). Gang, Satz und Stand lesen diese Knochen.
         // DAS MASS DER GESTALT (am ersten Leib, vor seinem Bau): Knie und Knöchel in ihrer Ruhe, die Welt-Skala der Hüfte je
         // Größe 1, die Beinlänge je Größe 1 (das Tempo des Tags, `_bewohnerGeburt`) und die Zeile ihrer Gelenk-Gestalt (die
         // Grenze der Grobstufe, `_bewohnerGelenkAb`) — wer ohne Leib steht und geht, liest sie hier (`_bewohnerBeinMass`)
@@ -102,7 +102,7 @@ class AnazhRealm_siedlung_menge {
 
     // DER LEIB GEHT (w28-leib-im-ring): Haut, Knochen und Grobstufe verlassen die Hülle über den EINEN Abschied
     // (`_disposeSoulGroup`: die Geometrie der Vorlage bleibt, die Render-Objekte lösen sich, die Vorlage zählt ihn ab) — der
-    // Stand bleibt (Lage, Feld, Satz, Gang: Phase und Gewicht liegen am Bewohner). Wer als Leib im Bild steht, gibt ihn nicht.
+    // Stand bleibt (Lage, Satz, Gang: Phase und Gewicht liegen am Bewohner). Wer als Leib im Bild steht, gibt ihn nicht.
     _bewohnerLeibAb(b) {
         const g = b.leib;
         const u = g && g.userData;
@@ -207,8 +207,7 @@ class AnazhRealm_siedlung_menge {
     // eingeschwungen, dann `_animateHuman`; k = n + z: die Stand-Zeile z, die Haltung ihres Namens zur Uhr ihres Teils des Zyklus
     // (`_bewohnerStandZeit`, koerper STAND — stand-lebt) — im Gesetz ändert die Haltung nur den Stand, nie den Gang) am Leib `g`: mit der Siedlung `S` die
     // Zeile k des Gang-Puffers ihres Satzes `Z` — die Pose auf die Knochen der Vorlage gelegt (`_bewohnerRaumStellen`) und in den
-    // Raum des Leibs geskinnt (`_gangSatzPose`) —, ohne sie die Lagen der Zeile k einer Gestalt `Z` (`_bewohnerLagePose`: der Gang
-    // des Felds). Danach steht der Leib wieder im Stand.
+    // Raum des Leibs geskinnt (`_gangSatzPose`). Danach steht der Leib wieder im Stand.
     // DIE BÄNDER DES GANGS (leib-liest-satz-2, koerper LEIB_SATZ.baender): k < baender·n trägt das Band ⌊k/n⌋ — der Gesunde, der
     // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Namen (`tagesHaltung` des
     // Satzes → `leibSatzPose` im Gang); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
@@ -233,10 +232,8 @@ class AnazhRealm_siedlung_menge {
             this._animateHuman(g, this._bewohnerStandZeit(h), 0, false, false, this._bewohnerStandGemuet(h));
         }
         this._leibMatrix(g);
-        if (S) {
-            const P = this._bewohnerRaumStellen(S, g);
-            this._gangSatzPose(Z, k, P.teile, P.wurzel.matrixWorld);
-        } else this._bewohnerLagePose(Z, k, g);
+        const P = this._bewohnerRaumStellen(S, g);
+        this._gangSatzPose(Z, k, P.teile, P.wurzel.matrixWorld);
         if (k !== B * Z.n) {
             this._animateHuman(g, 0, 0, false, false, null);
             this._leibMatrix(g);
@@ -312,106 +309,8 @@ class AnazhRealm_siedlung_menge {
         return P;
     }
 
-    // DIE LAGEN DER ZEILE k (der Gang des Felds, Lehre 14): je Teil des Leibs (`_tierBaum.teile`, "" = die Hülle — die Anker der
-    // Glieder, `_kreaturGliederBacken`) seine Welt-Matrix im Raum des Leibs, gestellt wie die Zeile k des Gang-Puffers; die
-    // Größe trägt die Wurzel jedes Leibs (`_bewohnerFeldLage`).
-    _bewohnerLagePose(satz, k, g) {
-        const tb = g.userData._tierBaum;
-        if (!satz.lageTeile) {
-            satz.lageTeile = ["", ...Object.keys(tb.teile)];
-            satz.lagen = new Float32Array((satz.baender * satz.n + AnazhRealm._bewohnerStandZahl()) * satz.lageTeile.length * 16); // prettier-ignore
-        }
-        const inv = (this._bewohnerLageInv || (this._bewohnerLageInv = new THREE.Matrix4()))
-            .copy(g.matrixWorld)
-            .invert();
-        const m = this._bewohnerLageM || (this._bewohnerLageM = new THREE.Matrix4());
-        const K = satz.lageTeile.length;
-        satz.lageTeile.forEach((nm, i) => {
-            const a = nm ? tb.teile[nm] : tb.wrap || g;
-            m.multiplyMatrices(inv, a.matrixWorld).toArray(satz.lagen, (k * K + i) * 16);
-        });
-    }
-
-    // DER GANG IM FELD (mensch.K1, Lehre 14 und 25: der Takt kostet, was ihn betrifft): jenseits des Nah-Kreises trägt das Feld
-    // den Leib, und seine Glieder gehen den EINEN gebackenen Gang seiner Gestalt — die Lagen der Zeilen (`_bewohnerLagePose`),
-    // gemischt, wie der Knoten des Satzes mischt (`_gangSatzKnoten`: der Stand gegen die Phasen k0 und k1 nach dem Gewicht des
-    // Gangs; ungebacken der Stand), auf der Wurzel des Leibs. Ein Leib ohne Glieder (die Liste des Felds erschöpft) zeichnet
-    // nirgends und kostet nichts, eine Gestalt ohne Satz brach laut an ihm (`_bewohnerSatz`). Jedes Glied trägt den Namen
-    // seines Ankers (`_kreaturGliederBacken`): bis treffer-kalt las die Lage dafür die Gattung und hielt still an, war sie kalt.
-    // Bis stadt-takt-z15d ging je Schritt das Rig (`_animateHuman`) und die Welt-Matrix des ganzen Leibs (`_leibMatrix`) — am
-    // Messort stadt mittags (165 Gehende) `_bewohnerGangSchritt` 108,7 → 25,6 ms je Sekunde (Radeon); die Lage der Glieder
-    // weicht vom Rig höchstens 3,7 cm ab (der Atem, das Tempo des Back-Leibs). DER STAND LEBT (stand-lebt): der Stand ist die Zeile
-    // seiner Uhr im Zyklus seines Stands, gemischt mit der nächsten (`_bewohnerStandLage`) — wie der Gang k0 und k1 mischt.
-    _bewohnerFeldLage(b, S, an = this.state.creaturesHidden !== true) {
-        const g = b.leib;
-        const gl = g.userData._kzGlieder;
-        const Z = S.gestalten[b.gestalt].lage;
-        if (!gl || !Z) return;
-        // je Name die Zeile seiner Lage — der Leib trägt seine Glieder oder fern EIN Feld, die Hülle an der Wurzel ""
-        // (`_leibSatzStufe`): die Zuordnung liest den Namen des Eintrags, nie seine Stelle
-        if (Z.lageVon === undefined) Z.lageVon = new Map(Z.lageTeile.map((nm, i) => [nm, i]));
-        if (Z.lageVon && gl.some((x) => !Z.lageVon.has(x.name))) {
-            Z.lageVon = false;
-            this._bruchMelden(`BEWOHNER: ein Glied ohne Lage im Gang der Gestalt („${S.plan.name || "?"}")`);
-        }
-        if (!Z.lageVon) return;
-        const K = Z.lageTeile.length;
-        const L = Z.lagen;
-        const w = Z.fertig ? b._gaitW || 0 : 0;
-        const ph = Z.fertig ? (b.walkPhase || 0) / (2 * Math.PI) : 0;
-        const f = (ph - Math.floor(ph)) * Z.n;
-        const k0 = Math.min(Z.n - 1, Math.floor(f));
-        const k1 = (k0 + 1) % Z.n;
-        const t = f - k0;
-        const st = this._bewohnerStandLage(b, Z);
-        const u = st[2];
-        const R = (this._bewohnerFeldR || (this._bewohnerFeldR = new THREE.Matrix4())).compose(
-            g.position,
-            g.quaternion,
-            g.scale
-        );
-        const M = this._bewohnerFeldM || (this._bewohnerFeldM = new THREE.Matrix4());
-        const W = this._bewohnerFeldW || (this._bewohnerFeldW = new THREE.Matrix4());
-        const E = M.elements;
-        const kB = Z.fertig ? (b.gangBand || 0) * Z.n : 0; // (das Band seines Gangs: der Kranke geht in seinen Zeilen)
-        for (let i = 0; i < gl.length; i++) {
-            const j = Z.lageVon.get(gl[i].name);
-            const s0 = ((Z.baender * Z.n + st[0]) * K + j) * 16;
-            const s1 = ((Z.baender * Z.n + st[1]) * K + j) * 16;
-            const a0 = ((kB + k0) * K + j) * 16;
-            const a1 = ((kB + k1) * K + j) * 16;
-            for (let e = 0; e < 16; e++) {
-                const q = L[a0 + e] + (L[a1 + e] - L[a0 + e]) * t;
-                const sv = L[s0 + e] + (L[s1 + e] - L[s0 + e]) * u;
-                E[e] = sv + (q - sv) * w;
-            }
-            this._weltFeldMatrix(gl[i].handle, W.multiplyMatrices(R, M));
-            this._weltFeldAktiv(gl[i].handle, an);
-        }
-    }
-
-    // DER ANKER EINES GLIEDS IM FELD (w28-leib-im-ring; Leser: das Backen der Glieder, `_kreaturGliederBacken`): die Welt-Matrix
-    // des Teils `name` ("" = die Hülle) im Stand seiner Gestalt (die Zeile n ihrer Lagen, `_bewohnerLagePose`) an der Lage des
-    // Bewohners — der Bewohner im Feld steht nie an Knochen. null: die Gestalt trägt die Lage (noch) nicht.
-    _bewohnerFeldAnker(L, name) {
-        const Z = L.S.gestalten && L.S.gestalten[L.b.gestalt].lage;
-        const j = Z && Z.lageTeile ? Z.lageTeile.indexOf(name) : -1;
-        if (j < 0) return null;
-        const g = L.b.leib;
-        const R = (this._bewohnerFeldR || (this._bewohnerFeldR = new THREE.Matrix4())).compose(
-            g.position,
-            g.quaternion,
-            g.scale
-        );
-        const M = (this._bewohnerFeldM || (this._bewohnerFeldM = new THREE.Matrix4())).fromArray(
-            Z.lagen,
-            (Z.baender * Z.n * Z.lageTeile.length + j) * 16
-        );
-        return (this._bewohnerFeldW || (this._bewohnerFeldW = new THREE.Matrix4())).multiplyMatrices(R, M);
-    }
-
-    // AN IHM WIRD GEBACKEN (w28-leib-im-ring): er hält seinen Leib, bis der Satz der Siedlung, die Lagen seiner Gestalt und die
-    // Glieder seiner Gattung stehen (`_bewohnerGangBacken` gibt ihn frei) — der Ring nimmt ihn so lange nicht.
+    // AN IHM WIRD GEBACKEN (w28-leib-im-ring): er hält seinen Leib, bis der Satz der Siedlung und die Glieder seiner Gattung
+    // stehen (`_bewohnerGangBacken` gibt ihn frei) — der Ring nimmt ihn so lange nicht.
     _bewohnerBackt(S, b) {
         if (!b.backt) (S.backt || (S.backt = [])).push(b);
         b.backt = true;
@@ -419,21 +318,18 @@ class AnazhRealm_siedlung_menge {
     }
 
     // DER GANG WIRD GEBACKEN (Lehre 14: schwere deterministische Arbeit im Takt, nie als Spitze): je Takt höchstens `je`
-    // Phasen — zuerst der Satz der Siedlung (am ersten Leib, der nicht als Leib lebt: ein Leib der Nah-Wahl trägt seine eigene
-    // Pose), dann die Lagen jeder Gestalt (das Feld, an einem ihrer Leiber); ist der Satz gebacken, lädt die Textur EINMAL neu und
+    // Phasen des Satzes der Siedlung (am ersten Leib, der nicht als Leib lebt: ein Leib der Nah-Wahl trägt seine eigene
+    // Pose); ist er gebacken, lädt die Textur EINMAL neu und
     // er geht (`fertig`). DIE ZEILEN DER STÄNDE (stand-lebt): nach dem Gang die übrigen Zeilen jedes Stands über seinen Zyklus (die
     // erste stand ab der Geburt) — sind sie gebacken (`standFertig`, die Textur lädt noch einmal), liest jeder Bewohner die Zeile
     // seiner Uhr (`_bewohnerStandLage`). Liefert, ob der Satz eben fertig wurde (sein Gang oder seine Stände).
     _bewohnerGangBacken(S, je) {
         let fertig = false;
         // (w28-leib-im-ring: gebacken wird an einem Leib — der Erste, der frei ist, trägt ihn für das Backen, `backt`, und
-        // gibt ihn zurück, sobald Satz, Lagen und die Glieder seiner Gattung stehen)
-        const frei = (gi) => {
+        // gibt ihn zurück, sobald der Satz und die Glieder seiner Gattung stehen)
+        const frei = () => {
             // (mittag-heiler: nie an einem, der seinen Leib für das Auge trägt — der Ring hält ihn wach, `_bewohnerRuhig`)
-            const x = S.liste.find(
-                (x) =>
-                    (gi < 0 || x.gestalt === gi) && x.leib && !x.nah && !x.amSteuer && (x.backt || !x.leib.userData.rig)
-            );
+            const x = S.liste.find((x) => x.leib && !x.nah && !x.amSteuer && (x.backt || !x.leib.userData.rig));
             return x && this._bewohnerLeibAn(S, x) ? this._bewohnerBackt(S, x) : null;
         };
         if (S.backt && S.backt.length) {
@@ -441,14 +337,7 @@ class AnazhRealm_siedlung_menge {
             const warm = (x) =>
                 !echt || (this._trefferGliedNamen && this._trefferGliedNamen.has(x.leib.userData.gattung));
             S.backt = S.backt.filter((x) => {
-                const L = S.gestalten[x.gestalt].lage;
-                x.backt = !(
-                    (!S.satz || (S.satz.fertig && S.satz.standFertig)) &&
-                    L &&
-                    L.fertig &&
-                    L.standFertig &&
-                    warm(x)
-                );
+                x.backt = !((!S.satz || (S.satz.fertig && S.satz.standFertig)) && warm(x));
                 // der Leib des Backens geht mit ihm (mittag-heiler): der Ruhende käme sonst erst in seinem Takt an den Ring
                 if (!x.backt && !x.nah && !x.amSteuer) this._bewohnerLeibAb(x);
                 return x.backt;
@@ -456,37 +345,28 @@ class AnazhRealm_siedlung_menge {
         }
         // die Zeilen der Stände nach dem Gang, je Stand ohne seine erste (`standGebacken`: die nächste Zeile unter allen); → ob alle stehen
         const [N, H] = [window.__koerperCore.STAND.zeilen, AnazhRealm._bewohnerStandZahl()];
-        const staende = (X, leib, S2) => {
+        const staende = (X, leib) => {
             if (!(X.standGebacken > 0)) X.standGebacken = 1;
             for (; je > 0 && X.standGebacken < H; X.standGebacken++) {
                 if (X.standGebacken % N === 0) continue;
-                this._bewohnerGangPose(leib, X, X.baender * X.n + X.standGebacken, S2);
+                this._bewohnerGangPose(leib, X, X.baender * X.n + X.standGebacken, S);
                 je--;
             }
             return X.standGebacken >= H;
         };
         const Z = S.satz;
-        const b = Z && !(Z.fertig && Z.standFertig) && je > 0 ? frei(-1) : null;
+        const b = Z && !(Z.fertig && Z.standFertig) && je > 0 ? frei() : null;
         if (b) {
             for (; je > 0 && Z.gebacken < Z.baender * Z.n; je--) this._bewohnerGangPose(b.leib, Z, Z.gebacken++, S);
             if (!Z.fertig && Z.gebacken >= Z.baender * Z.n) {
                 Z.tex.needsUpdate = true;
                 Z.fertig = fertig = true;
             }
-            if (Z.fertig && !Z.standFertig && staende(Z, b.leib, S)) {
+            if (Z.fertig && !Z.standFertig && staende(Z, b.leib)) {
                 Z.tex.needsUpdate = true;
                 Z.standFertig = fertig = true;
             }
         }
-        S.gestalten.forEach((G, gi) => {
-            const L = G.lage;
-            if (!L || (L.fertig && L.standFertig) || je <= 0) return;
-            const c = frei(gi);
-            if (!c) return;
-            for (; je > 0 && L.gebacken < L.baender * L.n; je--) this._bewohnerGangPose(c.leib, L, L.gebacken++, null);
-            if (L.gebacken >= L.baender * L.n) L.fertig = true;
-            if (L.fertig && !L.standFertig && staende(L, c.leib, null)) L.standFertig = true;
-        });
         return fertig;
     }
 

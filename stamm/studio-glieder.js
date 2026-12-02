@@ -133,7 +133,6 @@ class AnazhRealm_studio_glieder {
                 // colorNode) — ein Stück nur aus Positionen fiel im Fit auf das Material-Weiß (gemessen 04.10. an
                 // der Mess-Wiese: alle Glieder von Fuchs, Reh und Bär 255,255,255 — die weiße Wurst am Boden).
                 const ca = o.geometry.attributes.color || null;
-                const ta = o.geometry.attributes.aTon || null; // der Ton je Ecke reist mit (mensch.K4, `_gliedKapselFit`)
                 const proBone = new Map();
                 for (let i = 0; i < pa.count; i++) {
                     const b = si.getX(i);
@@ -147,7 +146,6 @@ class AnazhRealm_studio_glieder {
                     if (!bone || !inv) continue;
                     const arr = new Float32Array(liste.length * 3);
                     const farr = ca ? new Float32Array(liste.length * 3) : null;
-                    const tarr = ta ? new Float32Array(liste.length) : null;
                     for (let n = 0; n < liste.length; n++) {
                         arr[n * 3] = pa.getX(liste[n]);
                         arr[n * 3 + 1] = pa.getY(liste[n]);
@@ -157,11 +155,9 @@ class AnazhRealm_studio_glieder {
                             farr[n * 3 + 1] = ca.getY(liste[n]);
                             farr[n * 3 + 2] = ca.getZ(liste[n]);
                         }
-                        if (tarr) tarr[n] = ta.getX(liste[n]);
                     }
                     const attribute = { position: new THREE.BufferAttribute(arr, 3) };
                     if (farr) attribute.color = new THREE.BufferAttribute(farr, 3);
-                    if (tarr) attribute.aTon = new THREE.BufferAttribute(tarr, 1);
                     const stueck = {
                         geometry: { attributes: attribute },
                         material: o.material,
@@ -305,15 +301,12 @@ class AnazhRealm_studio_glieder {
         // Analog-Import: das Glied wird KAPSEL (Achse + Radius + Farbe aus dem Skelett-Raum, ~32 Byte statt
         // 128 KB Brick), DEDUP je Gattung + Glied; jede Instanz posiert sie per eigener Knochen-Matrix. Der
         // March digitalisiert am Schirm; Voxel-Glieder-Bricks gibt es nicht mehr (kein Parallelpfad).
-        // DER BEWOHNER STEHT IM FELD NIE AN KNOCHEN (w28-leib-im-ring): seine Glieder stehen in der Lage seiner Gestalt
-        // (`_bewohnerFeldAnker`; je Takt `_bewohnerFeldLage`) — sein Leib lebt nur im Nah-Ring
         const tb = cr.userData._tierBaum;
-        const BL = cr.userData._feldLageVon || null;
         const glieder = [];
         for (const nm of namen) {
-            const a = BL ? null : nm.name ? tb && tb.teile && tb.teile[nm.name] : (tb && tb.wrap) || cr;
+            const a = nm.name ? tb && tb.teile && tb.teile[nm.name] : (tb && tb.wrap) || cr;
             if (a) a.updateMatrixWorld(true);
-            const lage = BL ? this._bewohnerFeldAnker(BL, nm.name) : a && a.matrixWorld;
+            const lage = a && a.matrixWorld;
             if (!lage) {
                 for (const gl of glieder) this._weltFeldFrei(gl.handle);
                 return null;
@@ -325,9 +318,6 @@ class AnazhRealm_studio_glieder {
                 for (const gl of glieder) this._weltFeldFrei(gl.handle, true);
                 return wm && this._weltPlatzVoll() ? voll() : null;
             }
-            // DIE FARBE DES BEWOHNERS FERN (mensch.K4): die Kapsel ist die seiner Gestalt, ihre Farbe die seine (`_tonFeldFarbe`)
-            const zeilen = cr.userData.__tonZeilen;
-            if (zeilen) this._weltFeldFarbe(handle, this._tonFeldFarbe(this._gliedKapseln.get(key), zeilen));
             glieder.push({ teil: a, name: nm.name, handle });
         }
         if (!glieder.length) return null;
@@ -362,17 +352,14 @@ class AnazhRealm_studio_glieder {
         return true;
     }
     // Die neue Stufe eines Leibs, dessen alte eben fiel: an seiner frischen Lage gebacken; schwieg die alte (`an` false), schweigt
-    // sie; der Bewohner im Feld geht den gebackenen Gang seiner Gestalt, nicht sein Rig — seine Lage schreibt er selbst. Trägt
-    // die Liste sie nicht, wartet er auf Platz wie jeder andere (geparkt) oder fragt im nächsten Takt.
+    // sie. Trägt die Liste sie nicht, wartet er auf Platz wie jeder andere (geparkt) oder fragt im nächsten Takt.
     _leibStufeSteht(cr, S, an) {
         const wm = this.state.weltMarch;
         const u = cr.userData;
         this._leibMatrix(cr);
         u._kzGlieder = this._kreaturGliederBacken(cr, false, true, S);
         if (u._kzGlieder) {
-            const L = u._feldLageVon;
             if (!an) for (const gl of u._kzGlieder) this._weltFeldAktiv(gl.handle, false, true);
-            else if (L && L.b.leib === cr) this._bewohnerFeldLage(L.b, L.S);
             return;
         }
         wm.leibHalter.delete(cr);
@@ -455,7 +442,7 @@ class AnazhRealm_studio_glieder {
     // der 4096 Felder, 1436 von 1641 Häusern warteten ohne Bild). Die Achse ist die der Wurzel, längs der die Masse der Glieder
     // am weitesten streut (der Mensch steht, der Wolf liegt; ausgebreitete Arme wiegen wenig), ihre Länge die Spanne aller
     // Glieder, ihr Radius flächengleich (die Ansicht der Hülle = die Summe der Ansichten der Glieder), Farbe und Töne ihr Mittel
-    // nach Ansicht — der Bewohner trägt fern seine Palette (`_tonFeldFarbe`). Gemerkt je Gattung (`_leibHuellen`): `namen` der
+    // nach Ansicht. Gemerkt je Gattung (`_leibHuellen`): `namen` der
     // EINE Eintrag der Hülle, `glied` die größte Ansicht eines Glieds, `A` die Ansicht der Hülle (m², Maßstab 1).
     _leibHuelleBacken(G) {
         const inv = new THREE.Matrix4().copy(G.wurzelRuhe).invert();
@@ -503,7 +490,6 @@ class AnazhRealm_studio_glieder {
         a[ax] = lo + r;
         b[ax] = hi - r;
         const farbe = { r: 0, g: 0, b: 0 };
-        const toene = new Map();
         let fw = 0;
         for (const t of teile) if (t.k.farbe) fw += t.A;
         for (const t of teile) {
@@ -512,21 +498,13 @@ class AnazhRealm_studio_glieder {
             farbe.r += t.k.farbe.r * w;
             farbe.g += t.k.farbe.g * w;
             farbe.b += t.k.farbe.b * w;
-            for (const [ton, tr, tg, tb] of t.k.toene || []) {
-                const z = toene.get(ton) || toene.set(ton, [0, 0, 0]).get(ton);
-                z[0] += tr * w;
-                z[1] += tg * w;
-                z[2] += tb * w;
-            }
         }
-        const mitTon = fw > 0 && teile.every((t) => !t.k.farbe || !!t.k.toene);
         const key = `kapsel:${G.gattung}:leib`;
         this._gliedKapseln.set(key, {
             a,
             b,
             r,
             farbe: fw > 0 ? farbe : null,
-            toene: mitTon ? [...toene].map(([t, s]) => [t, s[0], s[1], s[2]]) : null,
         });
         // die Ansichten im Maß des Leibs: die Wurzel trägt die Größe der Gestalt (`wrap.scale`), die Kapsel steht in ihrem Raum
         const s2 = G.wurzelRuhe.getMaxScaleOnAxis() ** 2;
@@ -730,15 +708,10 @@ class AnazhRealm_studio_glieder {
             fg = 0,
             fb = 0,
             fw = 0;
-        // DIE TÖNE DER FARBE (mensch.K4): trägt jedes Teil den Ton je Ecke (der Mensch, koerper `menschTon`), steht je Ton sein
-        // Anteil am Mittel — ein Bewohner färbt sein Glied fern mit seiner Palette (`_tonFeldFarbe`), wie nah seine Ecken
-        const mitTon = meshes.every((o) => !!o.geometry.attributes.aTon);
-        const toene = mitTon ? new Map() : null;
         for (const o of meshes) {
             mL.multiplyMatrices(wurzelInv, o.matrixWorld);
             const pos = o.geometry.attributes.position;
             const col = o.geometry.attributes.color || null;
-            const ton = mitTon ? o.geometry.attributes.aTon : null;
             const mc = !col && o.material && o.material.color ? o.material.color : null;
             const schritt = pos.count > 4000 ? Math.ceil(pos.count / 4000) : 1;
             bbT.makeEmpty();
@@ -746,7 +719,6 @@ class AnazhRealm_studio_glieder {
                 tg = 0,
                 tb = 0,
                 tn = 0;
-            const jeTon = ton ? new Map() : null;
             for (let i = 0; i < pos.count; i += schritt) {
                 v.fromBufferAttribute(pos, i).applyMatrix4(mL);
                 bb.expandByPoint(v);
@@ -759,13 +731,6 @@ class AnazhRealm_studio_glieder {
                 tg += cg;
                 tb += cb;
                 tn++;
-                if (jeTon) {
-                    const t = Math.round(ton.getX(i));
-                    const s = jeTon.get(t) || jeTon.set(t, [0, 0, 0]).get(t);
-                    s[0] += cr;
-                    s[1] += cg;
-                    s[2] += cb;
-                }
             }
             if (!tn || bbT.isEmpty()) continue;
             bbT.getSize(gr);
@@ -774,11 +739,6 @@ class AnazhRealm_studio_glieder {
             fg += (tg / tn) * flaeche;
             fb += (tb / tn) * flaeche;
             fw += flaeche;
-            if (jeTon)
-                for (const [t, s] of jeTon) {
-                    const z = toene.get(t) || toene.set(t, [0, 0, 0]).get(t);
-                    for (let k = 0; k < 3; k++) z[k] += (s[k] / tn) * flaeche;
-                }
         }
         if (bb.isEmpty()) return null;
         const c = bb.getCenter(new THREE.Vector3());
@@ -798,7 +758,6 @@ class AnazhRealm_studio_glieder {
             b,
             r,
             farbe: fw > 0 ? { r: fr / fw, g: fg / fw, b: fb / fw } : null,
-            toene: toene && fw > 0 ? [...toene].map(([t, s]) => [t, s[0] / fw, s[1] / fw, s[2] / fw]) : null,
         };
     }
 }
