@@ -96,6 +96,7 @@ class AnazhRealm_siedlung_menge {
         rig._beinMass = b.beinMass || undefined;
         b.armeOffen = true; // die Ruhe der Arme seines Baus stellt die Nah-Wahl an DIESEM Leib (`_tickBewohner`)
         this._stoffstromHand(b); // trägt er ein Werkzeug der Kette, hängt es an seiner Hand (mensch.wirtschaft.stoffstrom#1)
+        this._bewohnerLastBild(b); // trägt er eine Last, steht sie zwischen seinen Händen (Siedlung/leib)
         this._leibMatrix(g);
         return true;
     }
@@ -210,22 +211,27 @@ class AnazhRealm_siedlung_menge {
     // Raum des Leibs geskinnt (`_gangSatzPose`) —, ohne sie die Lagen der Zeile k einer Gestalt `Z` (`_bewohnerLagePose`: der Gang
     // des Felds). Danach steht der Leib wieder im Stand.
     // DIE BÄNDER DES GANGS (leib-liest-satz-2, koerper LEIB_SATZ.baender): k < baender·n trägt das Band ⌊k/n⌋ — der Gesunde, der
-    // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Namen (`tagesHaltung` des
-    // Satzes → `leibSatzPose` im Gang); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
-    _bewohnerGangPose(g, Z, k, S) {
+    // Kranke: sein Tempo aus derselben Zeile wie sein Stand (`leibSatzTempo`), seine Pose aus seinem Band (`band` im Gemüt →
+    // `leibSatzGang`, wie der nahe Leib); die Stände ab baender·n. Bis hier buk der Satz EIN Band: fern ging der Kranke wie der Gesunde.
+    // der Gang des Bands `band` (einmal je Satz gerechnet, am Leib g eingeschwungen): {gang, gemuet} — die Zeilen des Bands und die
+    // Vorlage der Last im Satz (`_bewohnerSatzGeraet`) lesen denselben
+    _bewohnerGangBand(g, Z, band) {
         const KC = window.__koerperCore;
+        const G = Z.gaenge || (Z.gaenge = []);
+        if (!G[band]) {
+            const satz = KC.leibSatzVonBand(band); // (rollen-menge: der Kranke, die Last, das Hinken, das Ersatzglied)
+            const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
+            let gang = null;
+            for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
+            G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz), band } : null };
+        }
+        return G[band];
+    }
+    _bewohnerGangPose(g, Z, k, S) {
         const B = Z.baender;
         if (k < B * Z.n) {
-            const band = Math.floor(k / Z.n);
-            const G = Z.gaenge || (Z.gaenge = []);
-            if (!G[band]) {
-                const satz = { krank: KC.LEIB_SATZ.baender[band] === "krank" };
-                const [h, v] = [{}, KC.leibSatzTempo(Z.tempo, satz)];
-                let gang = null;
-                for (let i = 0; i < 40; i++) gang = this._gaitTick(g, h, v, 0.1, null);
-                G[band] = { gang, gemuet: band ? { haltung: KC.tagesHaltung(null, null, satz) } : null };
-            }
-            this._animateHuman(g, 0, (2 * Math.PI * (k % Z.n)) / Z.n, true, false, G[band].gemuet, G[band].gang);
+            const G = this._bewohnerGangBand(g, Z, Math.floor(k / Z.n));
+            this._animateHuman(g, 0, (2 * Math.PI * (k % Z.n)) / Z.n, true, false, G.gemuet, G.gang);
         } else {
             // (die Stand-Zeile zur Uhr ihres Teils des Zyklus, `_bewohnerStandZeit` — eingeschwungen, ohne die Zeile davor)
             const h = k - B * Z.n;
@@ -519,6 +525,8 @@ class AnazhRealm_siedlung_menge {
                 st[2]
             );
         };
+        // (die dritte Art: das Gerät in seiner Hand, die Senke seiner Gattung — `_bewohnerSatzGeraet`, `b.satzGeraet`)
+        const teilVon = (b, j) => (j < ARTEN.length ? ARTEN[j] : b.satzGeraet);
         if (bewegt) {
             if (!Z) return;
             const dran = new Set();
@@ -527,29 +535,196 @@ class AnazhRealm_siedlung_menge {
                 lage(b.leib, b);
                 b.satzOrt.forEach((i, j) => {
                     if (i < 0) return;
-                    setze(ARTEN[j], i, b);
-                    dran.add(Z[ARTEN[j]]);
+                    setze(teilVon(b, j), i, b);
+                    dran.add(Z[teilVon(b, j)]);
                 });
             }
             for (const m of dran) AnazhRealm._gangSatzNeu(m);
             return;
         }
-        const zahl = [0, 0];
+        const zahl = new Map();
+        const nimm = (k) => {
+            const i = zahl.get(k) || 0;
+            zahl.set(k, i + 1);
+            return i;
+        };
+        if (Z) Z.geraetDa = false;
         for (const b of S.liste) {
             const g = b.leib;
             if (!g) continue;
             g.userData._satz = !!b.kreis && !b.nah && !!Z;
-            b.satzOrt = null;
+            [b.satzOrt, b.satzGeraet] = [null, null];
             if (!b.kreis || !Z) continue;
             lage(g, b);
-            b.satzOrt = ARTEN.map((k, j) => {
+            b.satzOrt = ARTEN.map((k) => {
                 if (k === "leib" && b.nah) return -1;
-                const i = zahl[j]++;
+                const i = nimm(k);
                 setze(k, i, b);
                 return i;
             });
+            const gt = b.nah ? null : this._bewohnerSatzGeraet(S, b);
+            if (!gt) continue;
+            const i = nimm(gt);
+            setze(gt, i, b);
+            b.satzOrt.push(i);
+            b.satzGeraet = gt;
         }
-        if (Z) ARTEN.forEach((k, j) => AnazhRealm._gangSatzZahl(Z[k], zahl[j]));
+        if (Z) for (const m of Z.senken) AnazhRealm._gangSatzZahl(m, zahl.get(m.userData.teil) || 0);
+    }
+
+    // DAS GERÄT IN DER HAND DER MENGE (geraet-satz — die Rolle auf 30 m: das Ständebuch, Jost Amman 1568, liest jeden Stand an
+    // seinem Gerät): wer im Satz steht und etwas hält (`b.werkzeug` der Kette, `b.waffe` der Wache, `b.geraet` seiner Handlung —
+    // koerper `leibGeraet`), dem zeichnet EINE Senke je Gattung das Gerät an der rechten Hand. Ihre Gestalt ist die der EINEN Hand
+    // (`_geraetInHand`, derselbe Bau wie am nahen Leib und beim Spieler), einmal an einem Leib mit Handgelenk gestellt und starr an den
+    // Knochen des Handgelenks der Vorlage gebunden — den Platz, den der Satz schon trägt (`_gangSatzQuelle`): jede gebackene Zeile
+    // führt das Gerät mit der Hand, im Gang wie im Stand. Ihre Ecken tragen den Ton „fest" (die Palette trägt dort die Eins: die
+    // Farbe der Gestalt) und kein Formziel (EINE Zeile aus Nullen, `starr`). Die Gestalt ist die des Studios: der Part-Bau des Bauplans
+    // ist nur der Spender der Substanz (Schwert, Spitzhacke) und zeigte jede Gattung gleich — steht sie noch im Ofen, weckt ihre
+    // Ankunft den Satz (der Wecker der Gießerei, `_heldFoundryGroup`: `geraetDa`, der nächste Takt schreibt neu — keine Uhr). Maß: das Gerät steht im Maß des Leibs, an dem es gestellt
+    // wurde, × der Skala jeder Instanz. Bis hier zeichnete der Satz keinen Gegenstand: jenseits von 8 m hielt kein Bewohner
+    // etwas, der Schmied glich dem Knecht. Trägt die Siedlung keinen Leib mit Handgelenk, ebenso; ohne Bauplan bricht es laut (`_stoffstromBauplan`). Liefert den Teil der Senke oder null.
+    // DIE LAST IM SATZ (rollen-menge-2): wer in einem Band der Last geht (`b.gangBand`), trägt statt eines Geräts die Gestalt ihrer
+    // Art (Siedlung/leib `_leibLastGestalt`: Kiste, Korb, Sack; die Senke `geraet:last-<art>`) — dieselbe Senke, gebunden an das
+    // rechte Handgelenk: die Vorlage steht dafür EINMAL in der Zeile ihres Bands (`_bewohnerGangPose`, die Pose, die der Satz für
+    // dieses Band backt), die Last an ihrem Griff (`_leibLastLage`); der rechte Arm pendelt in keinem Band der Last (koerper
+    // LEIB_SATZ `schwung`), die Hand trägt sie im Gang wie im Stand.
+    _bewohnerSatzGeraet(S, b) {
+        const Z = S.satz;
+        const lastArt = AnazhRealm._leibLastArt(b.gangBand); // (die Art der Last seines Bands: Kiste, Korb, Sack — Siedlung/leib)
+        const last = !!lastArt;
+        const art = last ? "last-" + lastArt : b.werkzeug || b.waffe || b.geraet;
+        if (!art || !Z) return null;
+        const teil = "geraet:" + art;
+        if (Z[teil]) return teil;
+        const bp = last ? null : this._stoffstromBauplan(art);
+        if (!bp && !last) return null;
+        const vor = (x) => x.leib && x.leib.userData.rig && x.leib.userData.rig.armR && x.leib.userData._tierBaum;
+        const h = vor(b) ? b : S.liste.find(vor);
+        if (!h) {
+            return null; // (kein Leib mit Handgelenk in der Siedlung: der nächste Schrieb fragt neu)
+        }
+        const g = h.leib;
+        const hand = g.userData.rig.armR.wrist;
+        if (last) {
+            // (die Vorlage in der ersten Zeile des Bands der Last — danach steht sie wieder im Stand, wie nach jedem Backen)
+            const G = this._bewohnerGangBand(g, Z, b.gangBand);
+            this._animateHuman(g, 0, 0, true, false, G.gemuet, G.gang);
+            this._leibMatrix(g);
+        }
+        g.updateMatrixWorld(true);
+        const wecker = { wer: `satz ${S.ox},${S.oz}`, neu: () => S.satz && (S.satz.geraetDa = true) };
+        let mesh = null;
+        if (last) {
+            mesh = this._leibLastGestalt(lastArt);
+            if (mesh) {
+                g.add(mesh);
+                this._leibLastLage(g, g.userData.rig, mesh);
+            }
+        } else mesh = this._geraetInHand(g, bp, "right", wecker);
+        const ab = () => {
+            if (mesh && mesh.parent) mesh.parent.remove(mesh);
+            if (mesh) this._disposeSoulGroup(mesh);
+        };
+        // (der Part-Bau eines Bauplans der Schmiede ist der Spender der Substanz — Schwert oder Spitzhacke —, nie die Gestalt seiner
+        // Gattung: steht die Gestalt des Studios noch im Ofen, nimmt der Satz ihn nicht und fragt neu; die Last ist der Bau der Welt)
+        if (!mesh || (!last && !!this._ensureAssetFoundry() && !mesh.userData.foundryHeld)) {
+            ab();
+            return null;
+        }
+        const q0 = Z.quellen.find((q) => q.raum && q.m.userData.__skinJoints.includes(hand.name));
+        const j = q0 ? q0.m.userData.__skinJoints.indexOf(hand.name) : -1;
+        if (j < 0) {
+            ab();
+            this._bruchMelden(`BEWOHNER: der Satz trägt das Handgelenk ${hand.name} nicht („${S.plan.name || "?"}")`);
+            return null;
+        }
+        // DAS MASS: die Hand der Vorlage im Bild der Instanz (Skala `raumSkala` × die Lage ihres Knochens in der Wurzel) gegen die Hand
+        // des Leibs in der Welt — um ihr Verhältnis steht das Gerät an der Vorlage kleiner, die Instanz trägt es zurück
+        const T = THREE;
+        const P = this._bewohnerRaumStellen(S, g);
+        const sk = (m4) => new T.Vector3().setFromMatrixScale(m4).y;
+        const rel = new T.Matrix4().copy(P.wurzel.matrixWorld).invert().multiply(P.teile[hand.name].matrixWorld);
+        const c = (h.raumSkala * sk(rel)) / sk(hand.matrixWorld);
+        // je Ecke: (Inverse × Bindung des Handgelenks)⁻¹ · Maß · (Hand⁻¹ · Gestalt)
+        const bind = new T.Matrix4().multiplyMatrices(q0.m.skeleton.boneInverses[j], q0.m.bindMatrix).invert();
+        const handInv = new T.Matrix4().copy(hand.matrixWorld).invert();
+        mesh.updateMatrixWorld(true);
+        // DIE MENGEN-STUFE DES GERÄTS (Lehre 19 — die Kosten gehören ins Asset; der Satz zeichnet in der Mengen-Stufe, 946 Ecken je
+        // Mensch): die Gestalt des Studios (bis ≈ 10 000 Ecken — mehr als der Mensch, der es hält) wird an ihren Lagen verschweißt
+        // (die Farbe der ersten Ecke) und durch den Kanten-Kollaps des Ofens (foundry-core `__huelleKollaps`, Garland-Heckbert —
+        // dasselbe Gesetz, das die Hülle des Menschen auf ihre Stufe bringt) auf `BEWOHNER.geraetDreiecke` Dreiecke gebracht
+        if (typeof globalThis.__huelleKollaps !== "function")
+            return AnazhRealm._kernPflichtBruch("foundry:__huelleKollaps");
+        const [P3, C3, I] = [[], [], []];
+        const schweiss = new Map();
+        const v = new T.Vector3();
+        const F = new T.Matrix4();
+        const farbe = new T.Color();
+        mesh.traverse((m) => {
+            if (!m.isMesh || !m.visible || !m.geometry || !m.geometry.attributes.position) return;
+            F.copy(bind)
+                .multiply(new T.Matrix4().makeScale(1 / c, 1 / c, 1 / c))
+                .multiply(handInv)
+                .multiply(m.matrixWorld);
+            const a = m.geometry.attributes;
+            const st = Array.isArray(m.material) ? m.material[0] : m.material;
+            farbe.copy(st && st.color ? st.color : farbe.setRGB(1, 1, 1));
+            const ecke = [];
+            for (let i = 0; i < a.position.count; i++) {
+                v.fromBufferAttribute(a.position, i).applyMatrix4(F);
+                const key = `${Math.round(v.x * 1e4)},${Math.round(v.y * 1e4)},${Math.round(v.z * 1e4)}`;
+                let e = schweiss.get(key);
+                if (e === undefined) {
+                    e = P3.length / 3;
+                    schweiss.set(key, e);
+                    P3.push(v.x, v.y, v.z);
+                    const k = a.color ? [a.color.getX(i), a.color.getY(i), a.color.getZ(i)] : [1, 1, 1];
+                    C3.push(farbe.r * k[0], farbe.g * k[1], farbe.b * k[2]);
+                }
+                ecke.push(e);
+            }
+            const ix = m.geometry.index;
+            const nI = ix ? ix.count : a.position.count;
+            for (let t = 0; t + 2 < nI; t += 3) {
+                const [p, q, r] = [0, 1, 2].map((k) => ecke[ix ? ix.getX(t + k) : t + k]);
+                if (p !== q && q !== r && p !== r) I.push(p, q, r); // (was das Schweißen zur Linie fügt, fällt)
+            }
+        });
+        ab();
+        if (last) {
+            this._animateHuman(g, 0, 0, false, false, null); // (die Vorlage steht wieder im Stand)
+            this._leibMatrix(g);
+        }
+        if (!I.length) {
+            this._bruchMelden(`BEWOHNER: die Gestalt des Geräts ${art} trägt keine Fläche`);
+            return null;
+        }
+        const roh = new T.BufferGeometry();
+        roh.setAttribute("position", new T.BufferAttribute(new Float32Array(P3), 3));
+        roh.setAttribute("color", new T.BufferAttribute(new Float32Array(C3), 3));
+        roh.setIndex(new T.BufferAttribute(Uint32Array.from(I), 1));
+        const geo = globalThis.__huelleKollaps(roh, AnazhRealm.BEWOHNER.geraetDreiecke);
+        if (geo !== roh) roh.dispose();
+        else geo.computeVertexNormals();
+        const n = geo.attributes.position.count;
+        const si = new Float32Array(n * 4);
+        const sw = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) [si[i * 4], sw[i * 4]] = [j, 1];
+        geo.setAttribute("skinIndex", new T.BufferAttribute(si, 4));
+        geo.setAttribute("skinWeight", new T.BufferAttribute(sw, 4));
+        geo.setAttribute("aTon", new T.BufferAttribute(new Float32Array(n).fill(window.__koerperCore.MENSCH_TON.indexOf("fest")), 1)); // prettier-ignore
+        const breite = q0.raum.ziele.length / 3 / q0.raum.n;
+        const q = {
+            m: { geometry: geo, userData: q0.m.userData, skeleton: q0.m.skeleton, bindMatrix: q0.m.bindMatrix },
+            geraet: art,
+            beid: false,
+            raum: { achsen: q0.raum.achsen, n: 1, ziele: new Float32Array(breite * 3), starr: true }, // (EINE Zeile aus Nullen für jede Ecke)
+        };
+        this._gangSatzQuelle(Z, q);
+        this._gangSatzSenke(Z, { teil, quellen: [q], stoff: q0.m.material, wurf: false });
+        Z.kugeln = AnazhRealm._gangSatzKugeln(Z);
+        for (let k = 0; k < Z.baender * Z.n + Z.staende; k++) AnazhRealm._gangSatzHuelle(Z, k);
+        return teil;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);

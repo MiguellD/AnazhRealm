@@ -111,130 +111,164 @@ class AnazhRealm_stoff_gang {
         const S = (ton ? 15 : 14) + (raum ? 1 : 0); // die Ecke im EINEN Puffer: Vorlage, Normale, Knochen, Gewichte (Ton, Zeile)
         const klone = new Map();
         const e = new Float32Array(6);
-        for (const sk of spec.senken) {
-            let stoff = klone.get(sk.stoff);
-            if (!stoff) {
-                stoff = sk.stoff.clone();
-                stoff.name = spec.name;
-                stoff.positionNode = knoten;
-                if (tonFarbe) stoff.colorNode = gesicht && !sk.wurf ? seite.tonGesicht : tonFarbe;
-                if (gesicht)
-                    for (let i = 0; i < 11; i++)
-                        stoff.userData["gangGesicht" + i] = new T.Vector4().fromArray(gesicht, i * 4);
-                klone.set(sk.stoff, stoff);
-                satz.stoffe.push(stoff);
-            }
-            const P = [];
-            const Nn = [];
-            const C = [];
-            const R = [];
-            const RN = [];
-            const KI = [];
-            const KW = [];
-            const TN = [];
-            const ZR = [];
-            const I = [];
-            for (const q of sk.quellen) {
-                const a = q.m.geometry.attributes;
-                const ix = q.m.geometry.index.array;
-                const basis = P.length / 3;
-                for (let i = 0; i < a.position.count; i++) {
-                    AnazhRealm._gangSatzEcke(satz, B * N, q, i, e);
-                    P.push(e[0], e[1], e[2]);
-                    Nn.push(e[3], e[4], e[5]);
-                    C.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i));
-                    R.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
-                    RN.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
-                    if (ton) TN.push(a.aTon.getX(i));
-                    if (raum) ZR.push(q.zielA + i);
-                    for (let c = 0; c < 4; c++) {
-                        KI.push(satz.J0 + q.platz[a.skinIndex.getComponent(i, c)]); // der Platz auf der Seite
-                        KW.push(a.skinWeight.getComponent(i, c));
-                    }
-                }
-                for (let t = 0; t < ix.length; t++) I.push(basis + ix[t]);
-                // ein beidseitiger Teil (die Strähnen-Kreuzquads des Haars) trägt im Satz seine Rückseite als eigene Fläche
-                if (q.beid && !sk.wurf) {
-                    const b2 = P.length / 3;
-                    for (let i = basis; i < b2; i++) {
-                        for (let c = 0; c < 3; c++) {
-                            P.push(P[i * 3 + c]);
-                            Nn.push(-Nn[i * 3 + c]);
-                            C.push(C[i * 3 + c]);
-                            R.push(R[i * 3 + c]);
-                            RN.push(-RN[i * 3 + c]);
-                        }
-                        for (let c = 0; c < 4; c++) {
-                            KI.push(KI[i * 4 + c]);
-                            KW.push(KW[i * 4 + c]);
-                        }
-                        if (ton) TN.push(TN[i]);
-                        if (raum) ZR.push(ZR[i]);
-                    }
-                    for (let t = 0; t < ix.length; t += 3) I.push(b2 + ix[t], b2 + ix[t + 2], b2 + ix[t + 1]);
-                }
-            }
-            const geo = new T.BufferGeometry();
-            const n = P.length / 3;
-            geo.setAttribute("position", new T.BufferAttribute(new Float32Array(P), 3));
-            geo.setAttribute("normal", new T.BufferAttribute(new Float32Array(Nn), 3));
-            geo.setAttribute("color", new T.BufferAttribute(new Float32Array(C), 3));
-            // die Vorlage und die Knochen in EINEM Puffer (WebGPU trägt höchstens 8 Vertex-Puffer je Pipeline), der Ton mit ihnen
-            const V = new Float32Array(n * S);
-            for (let i = 0; i < n; i++) {
-                V.set(R.slice(i * 3, i * 3 + 3), i * S);
-                V.set(RN.slice(i * 3, i * 3 + 3), i * S + 3);
-                V.set(KI.slice(i * 4, i * 4 + 4), i * S + 6);
-                V.set(KW.slice(i * 4, i * 4 + 4), i * S + 10);
-                if (ton) V[i * S + 14] = TN[i];
-                if (raum) V[i * S + 15] = ZR[i];
-            }
-            const vb = new T.InterleavedBuffer(V, S);
-            geo.setAttribute("aRoh", new T.InterleavedBufferAttribute(vb, 3, 0));
-            geo.setAttribute("aRohN", new T.InterleavedBufferAttribute(vb, 3, 3));
-            geo.setAttribute("aKnochen", new T.InterleavedBufferAttribute(vb, 4, 6));
-            geo.setAttribute("aGewicht", new T.InterleavedBufferAttribute(vb, 4, 10));
-            if (ton) geo.setAttribute("aTon", new T.InterleavedBufferAttribute(vb, 1, 14));
-            if (raum) geo.setAttribute("aZiel", new T.InterleavedBufferAttribute(vb, 1, 15));
-            // der Mensch blendet nie (`_foundryTreeMaterial`): seine Menge trägt keinen Stufen-Stempel
-            if (!ton)
-                for (const nm of ["aLodLevel", "aH0", "aH0L"])
-                    geo.setAttribute(nm, new T.BufferAttribute(new Float32Array(n), 1));
-            // je Instanz Band + Phase, Gewicht und die Zeilen ihrer Palette (ohne Ton die Eins) — EIN Maß für jeden Satz, wie der
-            // Speicher-Puffer der Wahl es liest (`_senkenKnoten().gang`, vec4)
-            const G = 4;
-            geo.setAttribute("aGang", new T.InstancedBufferAttribute(new Float32Array(spec.cap * G), G));
-            geo.setIndex(new T.BufferAttribute(AnazhRealm._indexSchmal(Uint32Array.from(I), n), 1));
-            geo.computeBoundingSphere();
-            satz.geos.push(geo);
-            const m = AnazhRealm._instanzMesh(geo, stoff, spec.cap);
-            m.__wahlGpu = this._instanzWahlArt({ geom: geo }, !!sk.wurf, false) === "gpu";
-            m.name = spec.name;
-            m.userData.inventar = spec.inventar;
-            m.userData.teil = sk.teil;
-            // `J` die Breite einer Zeile in Plätzen, `puffer` die Seite (`_gangSeite` stellt beides beim Wachsen nach), `bytes` der
-            // Teil des Satzes
-            m.userData.gang = {
-                n: N,
-                baender: B,
-                staende: H,
-                standZeilen: HZ,
-                J: seite.breite,
-                puffer: tex.image.data,
-                bytes: 3 * J * (B * N + H) * 16,
-            };
-            m.receiveShadow = !sk.wurf;
-            m.layers.mask = sk.wurf ? 0 : 1; // der Wurf nur auf der Wurf-Ebene (`_wurfEbene`), das Auge nur auf Ebene 0
-            m.castShadow = !!sk.wurf;
-            AnazhRealm._instanzZahl(m, 0);
-            this.state.scene.add(m);
-            satz[sk.teil] = m;
-            satz.senken.push(m);
-        }
+        // DER BAU DER SENKEN (geraet-satz): was jede Senke liest, steht am Satz — eine Senke kann nach dem Bau dazukommen (die Senke
+        // eines Geräts, sobald seine Gestalt im Buch steht, `_gangSatzSenke`), mit denselben Plätzen, demselben Stoff, demselben Knoten
+        satz.bau = { name: spec.name, inventar: spec.inventar, S, klone, e, knoten, tonFarbe, plaetze };
+        for (const sk of spec.senken) this._gangSatzSenke(satz, sk);
         satz.kugeln = AnazhRealm._gangSatzKugeln(satz);
         // jeder weitere Stand (`staende`: seine erste Zeile, geschrieben vor den Senken) weitet die Kugel wie jede gebackene Zeile
         for (let h = HZ; h < H; h += HZ) AnazhRealm._gangSatzHuelle(satz, B * N + h);
         return satz;
+    }
+
+    // EINE SENKE DES SATZES `satz` (`sk`: Teil, Quellen, Stoff, Wurf — `_gangSatz` baut die seinen, `_gangSatzQuelle` nimmt eine spätere
+    // Quelle auf): ihr Puffer aus den Ecken ihrer Quellen in der ersten Zeile des Stands, ihr geklonter Stoff mit dem Knoten der Seite
+    _gangSatzSenke(satz, sk) {
+        const T = THREE;
+        const bau = satz.bau;
+        const { S, klone, e, knoten, tonFarbe } = bau;
+        const [ton, raum, gesicht, seite, tex] = [satz.ton, satz.raum, satz.gesicht, satz.seite, satz.tex];
+        const [N, B, H, HZ, J] = [satz.n, satz.baender, satz.staende, satz.standZeilen, satz.J];
+        let stoff = klone.get(sk.stoff);
+        if (!stoff) {
+            stoff = sk.stoff.clone();
+            stoff.name = bau.name;
+            stoff.positionNode = knoten;
+            if (tonFarbe) stoff.colorNode = gesicht && !sk.wurf ? seite.tonGesicht : tonFarbe;
+            if (gesicht)
+                for (let i = 0; i < 11; i++)
+                    stoff.userData["gangGesicht" + i] = new T.Vector4().fromArray(gesicht, i * 4);
+            klone.set(sk.stoff, stoff);
+            satz.stoffe.push(stoff);
+        }
+        const P = [];
+        const Nn = [];
+        const C = [];
+        const R = [];
+        const RN = [];
+        const KI = [];
+        const KW = [];
+        const TN = [];
+        const ZR = [];
+        const I = [];
+        for (const q of sk.quellen) {
+            const a = q.m.geometry.attributes;
+            const ix = q.m.geometry.index.array;
+            const basis = P.length / 3;
+            for (let i = 0; i < a.position.count; i++) {
+                AnazhRealm._gangSatzEcke(satz, B * N, q, i, e);
+                P.push(e[0], e[1], e[2]);
+                Nn.push(e[3], e[4], e[5]);
+                C.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i));
+                R.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
+                RN.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
+                if (ton) TN.push(a.aTon.getX(i));
+                if (raum) ZR.push(q.zielA + (q.raum.starr ? 0 : i)); // (eine starre Quelle: EINE Zeile für jede Ecke)
+                for (let c = 0; c < 4; c++) {
+                    KI.push(satz.J0 + q.platz[a.skinIndex.getComponent(i, c)]); // der Platz auf der Seite
+                    KW.push(a.skinWeight.getComponent(i, c));
+                }
+            }
+            for (let t = 0; t < ix.length; t++) I.push(basis + ix[t]);
+            // ein beidseitiger Teil (die Strähnen-Kreuzquads des Haars) trägt im Satz seine Rückseite als eigene Fläche
+            if (q.beid && !sk.wurf) {
+                const b2 = P.length / 3;
+                for (let i = basis; i < b2; i++) {
+                    for (let c = 0; c < 3; c++) {
+                        P.push(P[i * 3 + c]);
+                        Nn.push(-Nn[i * 3 + c]);
+                        C.push(C[i * 3 + c]);
+                        R.push(R[i * 3 + c]);
+                        RN.push(-RN[i * 3 + c]);
+                    }
+                    for (let c = 0; c < 4; c++) {
+                        KI.push(KI[i * 4 + c]);
+                        KW.push(KW[i * 4 + c]);
+                    }
+                    if (ton) TN.push(TN[i]);
+                    if (raum) ZR.push(ZR[i]);
+                }
+                for (let t = 0; t < ix.length; t += 3) I.push(b2 + ix[t], b2 + ix[t + 2], b2 + ix[t + 1]);
+            }
+        }
+        const geo = new T.BufferGeometry();
+        const n = P.length / 3;
+        geo.setAttribute("position", new T.BufferAttribute(new Float32Array(P), 3));
+        geo.setAttribute("normal", new T.BufferAttribute(new Float32Array(Nn), 3));
+        geo.setAttribute("color", new T.BufferAttribute(new Float32Array(C), 3));
+        // die Vorlage und die Knochen in EINEM Puffer (WebGPU trägt höchstens 8 Vertex-Puffer je Pipeline), der Ton mit ihnen
+        const V = new Float32Array(n * S);
+        for (let i = 0; i < n; i++) {
+            V.set(R.slice(i * 3, i * 3 + 3), i * S);
+            V.set(RN.slice(i * 3, i * 3 + 3), i * S + 3);
+            V.set(KI.slice(i * 4, i * 4 + 4), i * S + 6);
+            V.set(KW.slice(i * 4, i * 4 + 4), i * S + 10);
+            if (ton) V[i * S + 14] = TN[i];
+            if (raum) V[i * S + 15] = ZR[i];
+        }
+        const vb = new T.InterleavedBuffer(V, S);
+        geo.setAttribute("aRoh", new T.InterleavedBufferAttribute(vb, 3, 0));
+        geo.setAttribute("aRohN", new T.InterleavedBufferAttribute(vb, 3, 3));
+        geo.setAttribute("aKnochen", new T.InterleavedBufferAttribute(vb, 4, 6));
+        geo.setAttribute("aGewicht", new T.InterleavedBufferAttribute(vb, 4, 10));
+        if (ton) geo.setAttribute("aTon", new T.InterleavedBufferAttribute(vb, 1, 14));
+        if (raum) geo.setAttribute("aZiel", new T.InterleavedBufferAttribute(vb, 1, 15));
+        // der Mensch blendet nie (`_foundryTreeMaterial`): seine Menge trägt keinen Stufen-Stempel
+        if (!ton)
+            for (const nm of ["aLodLevel", "aH0", "aH0L"])
+                geo.setAttribute(nm, new T.BufferAttribute(new Float32Array(n), 1));
+        // je Instanz Band + Phase, Gewicht und die Zeilen ihrer Palette (ohne Ton die Eins) — EIN Maß für jeden Satz, wie der
+        // Speicher-Puffer der Wahl es liest (`_senkenKnoten().gang`, vec4)
+        const G = 4;
+        geo.setAttribute("aGang", new T.InstancedBufferAttribute(new Float32Array(satz.cap * G), G));
+        geo.setIndex(new T.BufferAttribute(AnazhRealm._indexSchmal(Uint32Array.from(I), n), 1));
+        geo.computeBoundingSphere();
+        satz.geos.push(geo);
+        const m = AnazhRealm._instanzMesh(geo, stoff, satz.cap);
+        m.__wahlGpu = this._instanzWahlArt({ geom: geo }, !!sk.wurf, false) === "gpu";
+        m.name = bau.name;
+        m.userData.inventar = bau.inventar;
+        m.userData.teil = sk.teil;
+        // `J` die Breite einer Zeile in Plätzen, `puffer` die Seite (`_gangSeite` stellt beides beim Wachsen nach), `bytes` der
+        // Teil des Satzes
+        m.userData.gang = {
+            n: N,
+            baender: B,
+            staende: H,
+            standZeilen: HZ,
+            J: seite.breite,
+            puffer: tex.image.data,
+            bytes: 3 * J * (B * N + H) * 16,
+        };
+        m.receiveShadow = !sk.wurf;
+        m.layers.mask = sk.wurf ? 0 : 1; // der Wurf nur auf der Wurf-Ebene (`_wurfEbene`), das Auge nur auf Ebene 0
+        m.castShadow = !!sk.wurf;
+        AnazhRealm._instanzZahl(m, 0);
+        this.state.scene.add(m);
+        satz[sk.teil] = m;
+        satz.senken.push(m);
+    }
+
+    // EINE SPÄTERE QUELLE DES SATZES (geraet-satz: das Gerät in der Hand der Menge): sie trägt nur Knochen, die der Satz schon trägt
+    // (Name und Inverse × Bindung, `bau.plaetze`) — ein neuer Knochen bräche die Zeilen, die schon gebacken sind: laut. Ihre
+    // Formziel-Tafel nimmt ihre Zeilen auf der Seite, ihre Ecken weiten die Kugeln ihrer Knochen, jede gebackene Zeile die Hülle.
+    _gangSatzQuelle(satz, q) {
+        const bindung = new THREE.Matrix4();
+        q.platz = q.m.userData.__skinJoints.map((nm, j) => {
+            const b = bindung.multiplyMatrices(q.m.skeleton.boneInverses[j], q.m.bindMatrix).elements;
+            const key = nm + "|" + Array.from(b, (x) => x.toFixed(6)).join(",");
+            if (!satz.bau.plaetze.has(key))
+                throw this._stoffBruch(
+                    `die Quelle des Satzes (${satz.bau.name})`,
+                    new Error(`ein neuer Knochen ${nm}`)
+                );
+            return satz.bau.plaetze.get(key);
+        });
+        if (satz.raum) {
+            q.zielA = satz.seite.zielNimm(q.raum);
+            q.raumGrenze = q.raum.starr ? null : AnazhRealm._leibRaumGrenze(q.raum); // (starr: kein Formziel weitet sie)
+        }
+        satz.quellen.push(q);
     }
 
     // DIE ZEILE `zeile` DES KNOCHEN-PUFFERS an der gestellten Gestalt: je Platz sein Knochen (`teile` je Name) Pose × Inverse

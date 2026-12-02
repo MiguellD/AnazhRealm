@@ -5663,8 +5663,95 @@
         // (tetrapoda `gangSchritt`) — geprüft gegen den Doppelschritt −0,093 m [−0,117; −0,070]; die Schrittzeit +27,9 ms [13,1; 42,7]
         // mittelt zwei Läufe am Metronom (76 Schritte/min, feste Kadenz) mit dem freien (gate:mensch-anatomie gang.krank).
         krank: Object.freeze({ pose: Object.freeze({ headX: 0.0436, kneeL: -0.0325, kneeR: -0.0325, armLX: -0.0262, armRX: -0.0262 }), tempo: -0.185 }), // prettier-ignore
-        // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke
-        baender: Object.freeze([null, "krank"]),
+        // DER ZUSTAND DES LEIBS (rollen-menge — mensch.leib.ausdruck 2 · mensch.zukunft.leib 1): Last, Wunde und Ersatzglied sind Wörter
+        // des Satzes wie der Kranke — je Wort das Feld, das es aus dem Satz liest (`feld`, der Lebenslauf schreibt es: stamm
+        // LEIB_LAUF), die Pose über dem Grund (rad) und das Tempo des Gangs (m/s, absolut wie beim Kranken):
+        // LAST (`last` kg, ab `abKg`): Chow et al. 2005 (Ergonomics 48:642, 22 Mädchen, Last 0–15 % des Körpergewichts): Tempo und
+        // Kadenz fallen mit der Last, kritisch ab ~10 % — `abKg` 7 = 10 % von 70 kg; das Tempo Silder et al. 2013 (J Biomech 46:2522,
+        // Frauen ohne Last 1,30 m/s) ↔ Lloyd et al. 2010 (Ergonomics 53:375, Xhosa-Frauen mit Kopflast 0,9 m/s): −0,4 (ANGENOMMEN: zwei
+        // Studien, die obere Spanne); die Pose: der Rumpf vor die Last (spineX), die Knie gebeugt (ANGENOMMEN). DIE ARME HALTEN DIE
+        // KISTE VOR DEM BAUCH (rollen-menge-2, Koordinator 2.12. 03:13 „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch“): die
+        // Schulter beugt 17°, der Ellbogen 83° — die Unterarme liegen waagrecht vor dem Leib, ihre Mitte ist die Mitte der Last, auf
+        // Höhe des Nabels (gemessen, Linse stadtplatz: die Mitte der Kiste 0,61–0,68 der Höhe des Kopf-Gelenks; mit Schulter 14° und
+        // Ellbogen 63° hing sie an der Hüfte, 0,50–0,57 — das Bild 01cb1671: „die Arme steif in die Kiste“) (`schwung` 0: wer mit beiden Händen trägt, schwingt die Arme nicht — der Gang trägt weder den
+        // Pendel der Schulter noch die Beugung des Ellbogens; ANGENOMMEN). Bis hier hielten die Arme nichts: Ellbogen 29°, kein
+        // Gegenstand, und der Arm pendelte im Gang durch die Last.
+        last: Object.freeze({ feld: "last", art: "kiste", abKg: 7, pose: Object.freeze({ spineX: 0.14, bodyX: 0.06, kneeL: 0.08, kneeR: 0.08, elbowL: 1.45, elbowR: 1.45, armLX: -0.3, armRX: -0.3 }), schwung: Object.freeze([0, 0]), tempo: -0.4 }), // prettier-ignore
+        // DIE LAST HAT IHRE HALTUNG (rollen-menge-2, Koordinator 2.12. 05:06 „alle sechs tragen dieselbe braune Kiste in derselben
+        // Haltung — Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch)“): je Art der Last (stamm
+        // LEIB_LAUF.last, `art`) ein Wort mit eigener Pose, eigenem Schwung je Arm (`schwung` [links, rechts]: der Arm, der trägt,
+        // pendelt nicht — der freie schwingt im Gang) und eigenem Tempo. KORB AM ARM: der Henkel liegt auf dem rechten Unterarm —
+        // die Schulter beugt 9°, der Ellbogen 92° (der Unterarm waagrecht vor der Hüfte), der Rumpf neigt sich 2° zur freien Seite
+        // (ANGENOMMEN); das Tempo −0,25 (ANGENOMMEN: die halbe Last der Kiste an EINEM Arm, zwischen Gesund und Kiste). SACK AUF
+        // DER SCHULTER: der Sack liegt der Länge nach über der rechten Schulter, vorn tiefer; die rechte Hand greift sein vorderes
+        // Ende vor der Brust, UNTER der Schulter (eine Hand über der Schulter ist eine Geste, kein Halten — gemessen, Linse
+        // stadtplatz: mit Schulter 69° und Ellbogen 126° stand sie 0,10 m über ihr, neun Sackträger hoben dieselbe Hand) — die
+        // Schulter beugt 30° und spreizt 9°, der Ellbogen 100°, der Kopf neigt sich 6° von der Last fort, der Rumpf 8° vor
+        // (ANGENOMMEN); das Tempo −0,4 wie die Kiste (ANGENOMMEN: das Doppelte ihres Gewichts, nah am Leib getragen).
+        korb: Object.freeze({ feld: "last", art: "korb", abKg: 7, pose: Object.freeze({ spineZ: 0.035, armRX: -0.15, elbowR: 1.6 }), schwung: Object.freeze([1, 0]), tempo: -0.25 }), // prettier-ignore
+        sack: Object.freeze({ feld: "last", art: "sack", abKg: 7, pose: Object.freeze({ spineX: 0.14, headZ: 0.1, armRX: -0.52, armR: 0.15, elbowR: 1.75, kneeL: 0.06, kneeR: 0.06 }), schwung: Object.freeze([1, 0]), tempo: -0.4 }), // prettier-ignore
+        // HINKEN (`wunde.glied` „bein“, die verheilte Wunde des Beins): Zeni & Higginson 2009 (Clin Biomech 24:372, 15 Gesunde ↔ 30
+        // mit Knie-Arthrose, Schmerz im Bein): das eigene Tempo 1,24 → 1,08 m/s = −0,16; die Pose: das linke Knie geschont (weniger
+        // gebeugt), der Rumpf neigt zur gesunden Seite (spineZ) — ANGENOMMEN, die Studie misst das Tempo.
+        hinkt: Object.freeze({ feld: "wunde", glied: "bein", pose: Object.freeze({ kneeL: -0.12, hipLZ: 0.05, spineZ: -0.06, bodyZ: -0.03 }), tempo: -0.16 }), // prettier-ignore
+        // DAS ERSATZGLIED (`ersatzglied` „bein“, der Unterschenkel-Ersatz EINES Beins): das Tempo Su et al. 2008 (Arch Phys Med Rehabil
+        // 89:1386, Tab. 2: BEIDSEITIG Unterschenkel-Amputierte nach Trauma 1,11 m/s ↔ Gesunde 1,21 m/s, die Kadenz 103,7 ↔ 104,3
+        // Schritte/min) — −0,10 ist die Spanne des Beidseitigen, für EIN Bein ANGENOMMEN als obere Grenze; die Schrittlänge folgt dem
+        // Tempo im EINEN Gang-Gesetz; das Knie des Ersatzes (links) beugt kaum (kneeL −0,2), der Rumpf hebt über ihn (ANGENOMMEN).
+        // `stand` die Standzeit je Bein [Ersatz, gesund] in Anteilen des Doppelschritts: Adamczyk & Kuo 2015 (IEEE TNSRE 23:776, 11
+        // EINSEITIG Unterschenkel-Amputierte bei 1,12 m/s) 64,0 ↔ 67,0 % — der Leib steht kürzer auf dem Ersatz; der Gang liest das
+        // Verhältnis je Bein um den Tastgrad seines Tempos (`leibSatzGang` standL/standR, `leibRigPose`), das Mittel bleibt das Gesetz.
+        prothese: Object.freeze({ feld: "ersatzglied", glied: "bein", pose: Object.freeze({ kneeL: -0.2, hipLZ: 0.04, spineZ: -0.04 }), tempo: -0.1, stand: Object.freeze([0.64, 0.67]) }), // prettier-ignore
+        // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke,
+        // die Last, das Hinken, das Ersatzglied; trägt ein Satz mehrere, trägt ihn das erste in `vorrang` (der Leib geht EINEN Gang)
+        baender: Object.freeze([null, "krank", "last", "hinkt", "prothese", "korb", "sack"]),
+        vorrang: Object.freeze(["prothese", "hinkt", "krank", "last", "korb", "sack"]),
+        // DIE HANDLUNG DES BERUFS (rollen-menge — mensch.wirtschaft.beruf 2): am Werk steht der Leib im Tun SEINES Werks, nicht im
+        // Profil des Akts allein — je Beruf (`satz.beruf`: das Haus seines Werks, der Markt, das Feld, das Revier, das Ufer, die Rolle
+        // der Tat — nie das Haus, in dem er wohnt) das Wort seiner Handlung, je Wort die Pose über dem Grund
+        // (rad, Achsen wie MOTION: armLX/RX − hebt den Arm vor, elbow + beugt, spineX + beugt vor, headX + senkt) und der Takt des Tuns
+        // (`freq` Hz, der Rhythmus des Stands; das Können teilt ihn, `stufe`). Der Takt des Hammers: Schmiede schlagen 1–2 Schläge je
+        // Sekunde (ANGENOMMEN, kein Band hier); jeder andere Takt ANGENOMMEN. Bis hier stand jeder am Werk in „pwalk“ (gemessen an der
+        // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie). AM MARKT RUFT NUR,
+        // WER EINEN STAND HAT (Koordinator 2.12. „Rollen heißt Verschiedenheit“): der Händler hinter seiner Theke ruft aus, wer sonst
+        // am Platz arbeitet (der Beruf „markt“: sein Werk ist der Platz, nicht ein Stand) trägt — der Marktknecht und Packer, der
+        // die Ware vom Wagen an die Stände bringt (die Markt-Ordnungen der Städte führen Träger, Messer und Wäger neben den
+        // Feilhaltenden). Sein Tragen ist KEINE Handlung, es ist die LAST seines Werks (Siedlung/leib `LEIB_LAUF.last.beruf`: die
+        // Kiste in beiden Händen, das Band „last“ des Gangs) — eine Pose ohne Gegenstand ist keine Arbeit (Koordinator 2.12. 03:13:
+        // „sechs halten beide Unterarme angewinkelt vor dem Leib“, b26a143b). Bis hier rief er (20 von 54 Stehenden im Bild in
+        // derselben Geste, 6dcc241c), dann trug er mit leeren Händen.
+        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
+        // DAS GERÄT DES WERKS (rollen-menge-2 — die Rolle auf 30 m: Tracht + Werkzeug + Ort): wer im Akt seines Werks ist (die Kunst „haupt“:
+        // die Arbeit, die Jagd, der Fischfang — vom Aufbruch bis zum Feierabend), trägt das Gerät seiner Handlung in der rechten Hand — je Wort der Handlung die Gattung der
+        // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
+        // betet, liest oder knetet, hält kein Gerät der Schmiede). Die Zuordnung ist die der Werkzeuge der Gewerke (das Mittelalter-
+        // Handwerk, Jost Amman/Hans Sachs, Ständebuch 1568: der Schmied am Amboss mit dem Hammer, der Zimmermann mit dem Beil, der
+        // Bauer mit dem Spaten, der Knecht in der Scheune mit der Gabel, der Jäger mit dem Bogen, der Gerber mit dem Schabmesser) —
+        // die Gattung ist die nächste, die die Schmiede baut (ANGENOMMEN: der Schmiede-Hammer ist dort der Vorschlaghammer; Säge,
+        // Gabel, Flegel und Sichel baut die Schmiede nicht — der Zimmermann trägt das Beil, wer gabelt, die Schaufel). Leser: der Wirt (`_bewohnerZiel`, die Kante des Akts) → die Hand des nahen Leibs und die
+        // Senke des Geräts im Satz (`_bewohnerSatz`).
+        geraet: Object.freeze({ hammer: "vorschlaghammer", saegen: "beil", schaben: "messer", heben: "schaufel", gabeln: "schaufel", hacken: "spaten", spannen: "langbogen", schleifen: "langschwert" }), // prettier-ignore
+        werk: Object.freeze({
+            hammer: Object.freeze({ pose: Object.freeze({ armRX: -1.1, elbowR: 1.2, armR: 0.25, armLX: -0.5, elbowL: 0.7, spineX: 0.12, hipLZ: -0.06, hipRZ: 0.06 }), freq: 1.5 }), // prettier-ignore
+            kneten: Object.freeze({ pose: Object.freeze({ armLX: -0.7, armRX: -0.7, elbowL: 0.9, elbowR: 0.9, spineX: 0.3, headX: 0.2 }), freq: 1.1 }), // prettier-ignore
+            schaben: Object.freeze({ pose: Object.freeze({ armLX: -0.9, armRX: -0.9, elbowL: 0.35, elbowR: 0.35, spineX: 0.45, headX: 0.15, kneeL: 0.12, kneeR: 0.12 }), freq: 0.9 }), // prettier-ignore
+            saegen: Object.freeze({ pose: Object.freeze({ armRX: -0.6, elbowR: 1.0, armLX: -0.3, elbowL: 0.4, spineX: 0.22, hipLZ: -0.1, hipRZ: 0.1, bodyZ: 0.04 }), freq: 1.3 }), // prettier-ignore
+            schreiben: Object.freeze({ pose: Object.freeze({ headX: 0.38, armLX: -0.35, armRX: -0.45, elbowL: 1.3, elbowR: 1.4, spineX: 0.2 }), freq: 0.6 }), // prettier-ignore
+            waegen: Object.freeze({ pose: Object.freeze({ armLX: -0.55, armRX: -0.4, elbowL: 1.0, elbowR: 0.8, armL: 0.15, headX: 0.12 }), freq: 0.7 }), // prettier-ignore
+            // (rollen-menge) der Ausrufer legt die Hand an den Mund, der Spanner spannt die Sehne vor dem Rumpf — die Arbeit liegt VOR dem
+            // Leib (die Schulter beugt, die Abspreizung bleibt im Band der Ruhe, ARM_RUHE.spreizGrad: gate:mensch-anatomie haltung.band);
+            // bis hier hoben beide den Arm seitlich (52° · 63°), am Markt und im Revier stand die Menge in der A-Haltung
+            ausrufen: Object.freeze({ pose: Object.freeze({ headX: -0.12, armR: 0.15, armRX: -1.1, elbowR: 1.9, spineX: -0.04 }), freq: 1.0 }), // prettier-ignore
+            tragen: Object.freeze({ pose: Object.freeze({ elbowL: 1.5, elbowR: 1.5, armLX: -0.25, armRX: -0.25, spineX: -0.05 }), freq: 1.2 }), // prettier-ignore
+            heben: Object.freeze({ pose: Object.freeze({ kneeL: 0.35, kneeR: 0.35, spineX: 0.35, armLX: -0.6, armRX: -0.6, elbowL: 0.3, elbowR: 0.3 }), freq: 0.8 }), // prettier-ignore
+            gabeln: Object.freeze({ pose: Object.freeze({ armLX: -0.9, armRX: -1.2, elbowL: 0.6, elbowR: 0.5, spineX: 0.18, hipLZ: -0.08, hipRZ: 0.08 }), freq: 1.0 }), // prettier-ignore
+            beten: Object.freeze({ pose: Object.freeze({ headX: 0.3, armLX: -0.35, armRX: -0.35, elbowL: 1.6, elbowR: 1.6, armL: -0.12, armR: -0.12 }), freq: 0.4 }), // prettier-ignore
+            lesen: Object.freeze({ pose: Object.freeze({ headX: 0.25, armLX: -0.5, armRX: -0.5, elbowL: 1.1, elbowR: 1.1 }), freq: 0.5 }), // prettier-ignore
+            schleifen: Object.freeze({ pose: Object.freeze({ armLX: -0.6, armRX: -0.75, elbowL: 0.8, elbowR: 0.6, spineX: 0.28, headX: 0.18 }), freq: 1.4 }), // prettier-ignore
+            spannen: Object.freeze({ pose: Object.freeze({ armL: 0.15, armLX: -0.7, elbowL: 0.3, armR: 0.1, armRX: -0.5, elbowR: 1.4, headX: 0.15, spineX: 0.1 }), freq: 0.5 }), // prettier-ignore
+            angeln: Object.freeze({ pose: Object.freeze({ armRX: -0.9, elbowR: 0.4, armLX: -0.6, elbowL: 0.6, spineX: 0.1, headX: 0.18 }), freq: 0.3 }), // prettier-ignore
+            hacken: Object.freeze({ pose: Object.freeze({ armLX: -0.8, armRX: -1.0, elbowL: 0.45, elbowR: 0.3, spineX: 0.4, headX: 0.2, kneeL: 0.1, kneeR: 0.14 }), freq: 0.8 }), // prettier-ignore
+        }),
         // DAS KÖNNEN — die Kunst, die ein Akt übt (`kunst`: „haupt“ die Kunst seines Werks, LEBENSLAUF.uebung), und seine Stufe auf
         // der Skala des Könnens (1 = das Band der Guten): der Lehrling unter 0,5 geht im Takt seines Könnens — die Zeit je Akt ist
         // ∝ 1/Können (Newell & Rosenbloom 1981, das Potenzgesetz der Übung), sein Profil im `takt` der Stufe (×freq: der Rhythmus
@@ -5728,6 +5815,30 @@
                 Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
                 Object.freeze({ feld: "shoes", von: "none", zu: "boot" }),
             ]),
+            // DIE TRACHT DES STANDS (rollen-menge-2 — die Rolle auf 30 m, Szene des Bild-Buchs 1.12.): das Tuch, das einer trägt, ist
+            // eine Funktion seines Berufs, nicht des Samens allein — der Stand nennt, welche Farben sein Tuch tragen darf, und
+            // der Same wählt nur in ihnen. Die Quelle der Stufen ist das Kleider-Gesetz Englands von 1363 (37 Edw. III, „de victu
+            // et vestitu“, nach Myers): wer das Vieh hütet, pflügt, fährt oder drischt — „all manner of people of the estate of a
+            // groom attending to husbandry“ — trägt „blanket and russet“ zu 12 d die Elle (das UNGEFÄRBTE Tuch: der Ton der
+            // Wolle, weiß, beige, grau); Handwerker und Freisassen tragen Tuch bis 40 s das ganze Tuch (gefärbt, nie Seide); der
+            // Stand darüber das teure Tuch. Der Preis der Farbe (`preis`, Rang): der Scharlach, mit Kermes gefärbt, war das teuerste
+            // Wolltuch (Munro 1983, „The Medieval Scarlet and the Economics of Sartorial Splendour“; Brügge 1346–50: 15,35 ↔ 8,54
+            // Warenkörbe je Tuch, Scharlach ↔ Breittuch ohne ihn, ×1,8), dann Krapp-Rot und Purpur, dann das Waid-Blau, das Grün
+            // (Waid über Wau), die Gelb- und Olivtöne des Waus; der Ton der Wolle kostet keine Farbe (0). Der Kleriker trägt weder
+            // Rot noch Grün (IV. Laterankonzil 1215, can. 16: „pannis rubeis aut viridibus“ verboten) — das Schwarz und Grau des
+            // Ordens. Das Gesetz gilt, solange Kleiderordnungen galten: `bis` das Jahr, ab dem kein Stand das Tuch mehr bindet
+            // (ANGENOMMEN 1800: die letzten Kleiderordnungen der deutschen Länder im späten 18. Jh.) — ab dort wählt der Same allein.
+            // Die Wache trägt die Farbe ihrer Stadt (die Livree: EINE Farbe je Ort aus dem Samen des Plans, im Gefärbten).
+            // `beruf` je Beruf (der Ort seines Werks, `_bewohnerListe`) die Stufe, ohne Zeile „handwerk“; die Stufe „roh“ und
+            // „geistlich“ nennen ihre Töne (`farben`), „handwerk“ und „reich“ lesen den Preis gegen die Farben der Epoche.
+            stand: Object.freeze({
+                preis: Object.freeze({ red: 5, burgundy: 4, navy: 3, blue: 3, teal: 3, green: 2, olive: 1, mustard: 1, black: 1, charcoal: 1, white: 0, sand: 0, grey: 0 }), // prettier-ignore
+                roh: Object.freeze(["white", "sand", "grey"]),
+                geistlich: Object.freeze(["black", "charcoal", "grey"]),
+                bis: 1800,
+                reichAb: 4, // ab diesem Preis ist das Tuch das des Stands über dem Handwerk
+                beruf: Object.freeze({ hof: "roh", kind: "roh", feld: "roh", scheune: "roh", speicher: "roh", jaeger: "roh", revier: "roh", fischer: "roh", ufer: "roh", kaufhaus: "reich", kontor: "reich", rathaus: "reich", zunfthaus: "reich", patrizierhaus: "reich", kirche: "geistlich", kapelle: "geistlich", pfarrhaus: "geistlich", kloster: "geistlich", waechter: "wehr", nachtwaechter: "wehr" }), // prettier-ignore
+            }),
         }),
     });
     // DIE HALTUNG ZUM AKT (TAGES_GESETZ.haltung): der Name des Profils der Bewegung oder null (neutral) — mit dem Satz `satz` (der
@@ -5740,8 +5851,20 @@
             h = R && R.haltung === false && (!art || art === "haupt") ? null : TAGES_GESETZ.haltung[akt];
         h = h && MOTION[h] ? h : null;
         if (!satz) return h;
-        var z = [];
-        if (satz.krank === true) z.push("krank");
+        // (rollen-menge) am Werk und in der Tat der Rolle (die Kunst seines Werks, „haupt“) steht der Leib in der Handlung seines
+        // Berufs — sein Zustand liest dort nur im Gang (`leibSatzBand`); in einer benannten Kunst (Zweikampf, Brett) trägt der Stand
+        // den Kranken wie bisher; sonst trägt er das Band seines Zustands (der Kranke, die Last, das Hinken, das Ersatzglied). Der
+        // Wortschatz bleibt eine Summe, kein Produkt: jede Kombination wäre eine gebackene Zeile mehr je Satz (`leibSatzNamen`).
+        // DIE LAST IST SEIN TUN (rollen-menge-2): wer am Werk ohne Handlung eine Last trägt (der Träger des Markts), hält sie auch im
+        // Stand mit beiden Händen (`last` vor der Stufe) — bis hier lag sie nur im Gang: stehend hingen die Hände neben der Kiste.
+        var z = [],
+            tu = h && art === "haupt" ? LEIB_SATZ.handlung[satz.beruf] : null,
+            band = LEIB_SATZ.baender[leibSatzBand(satz)];
+        if (tu) z.push(tu);
+        else if (band && LEIB_SATZ[band].feld === "last") z.push(band);
+        else if (h && art) {
+            if (satz.krank === true) z.push("krank");
+        } else if (band) z.push(band);
         if (h && art) {
             var U = satz.uebung;
             if (!U) throw new Error("koerper tagesHaltung: der Satz trägt keine Übung (b.uebung) — fail-closed");
@@ -5788,11 +5911,16 @@
         var p = Object.assign({}, g);
         for (var i = 1; i < teile.length; i++) {
             var w = teile[i],
-                d = LEIB_SATZ.baender.indexOf(w) > 0 ? LEIB_SATZ[w].pose : null,
+                tu = LEIB_SATZ.werk[w] || null,
+                d = LEIB_SATZ.baender.indexOf(w) > 0 ? LEIB_SATZ[w].pose : tu ? tu.pose : null,
                 st = null;
             for (var j = 0; !d && j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === w) st = LEIB_SATZ.stufe[j];
             if (!d && !st) throw new Error("koerper leibSatzProfil: das Wort „" + w + "“ trägt kein Gesetz (LEIB_SATZ) — fail-closed");
             if (d) for (var key in d) p[key] = (Number(p[key]) || 0) + d[key];
+            // (rollen-menge-2) die Hand, die eine Last hält, ist keine Geste: je Seite, deren Arm im Band der Last nicht pendelt
+            // (`schwung` 0) — `leibGeste`/`leibGesteVor` lesen es, nicht aufzählbar (der Name trägt es, keine Achse der Pose)
+            if (d && LEIB_SATZ[w] && LEIB_SATZ[w].feld === "last") Object.defineProperty(p, "haelt", { value: LEIB_SATZ[w].schwung.map((x) => x === 0) }); // prettier-ignore
+            if (tu) p.freq = tu.freq; // (rollen-menge) der Takt des Tuns — die Stufe danach teilt ihn
             if (st) {
                 // (kunst-am-leib) die Stufe liest das Gesetz des Könnens: der Takt des Stands, das Schwanken, die Steife der Haltung
                 var KL = leibKunst(st.k),
@@ -5802,30 +5930,81 @@
                 for (var sk in SP) p[sk] = (Number(p[sk]) || 0) + SP[sk] * KL.steife;
             }
         }
+        // DIE RUHE IST DAS BAND JEDES WORTS (rollen-menge, Koordinator 1.12.): kein Wort hebt die Abspreizung der Schulter (armL/armR
+        // vom Lot, gegen das Labor-idle) über das Band der Ruhe (ARM_RUHE.spreizGrad) — die Arbeit liegt VOR dem Leib, die Schulter
+        // beugt; hebt der Grund selbst sie höher (die Geste: joy), bleibt seine. EINE Regel für jedes Werk, jedes Band, jede Stufe —
+        // bis hier stand die Hand des Ausrufers 52° seitlich und die des Spanners 63°, am Markt die Menge in der A-Haltung.
+        var spreiz = (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
+        for (var ai = 0; ai < 2; ai++) {
+            var ak = ai ? "armR" : "armL";
+            // (rollen-menge-2) der Arm, der die Last hält, trägt die Pose der Last, nicht die Geste des Grunds: was der Grund über
+            // die Ruhe hebt (Abspreizung, Vorhalt, Beugung), fällt an ihm — die Geste läuft dort nicht (`haelt`), sie stünde starr
+            // (gate:mensch-anatomie an joy/last · joy/korb · joy/sack: 34,4° in jedem Moment, die A-Haltung)
+            if (p.haelt && p.haelt[ai] && M.idle)
+                for (var hk = 0, HK = [ak, ak + "X", ai ? "elbowR" : "elbowL"]; hk < 3; hk++) {
+                    var dg = (Number(g[HK[hk]]) || 0) - (Number(M.idle[HK[hk]]) || 0);
+                    p[HK[hk]] = (Number(p[HK[hk]]) || 0) - (hk === 1 ? Math.min(0, dg) : Math.max(0, dg));
+                }
+            p[ak] = Math.min(Number(p[ak]) || 0, Math.max(Number(g[ak]) || 0, (Number(M.idle && M.idle[ak]) || 0) + spreiz));
+        }
         p = Object.freeze(p);
         if (merk) merk[name] = p;
         return p;
     }
     // DER GANG LIEST DEN SATZ (leib-liest-satz-2 — mensch.menge.seuche: der Kranke steht UND geht anders). Drei Leser derselben
-    // Zeile, die der Stand liest (LEIB_SATZ.krank): `leibSatzPose(name)` die Summe der Posen der Wörter eines Namens („pwalk/krank“ →
-    // die Zeile des Kranken; ohne Wort mit Pose null) — die Pose des Gangs legt sie über die Beine des Gesetzes (`leibRigPose`,
-    // ×Gewicht des Gangs; der Stand trägt sie im Profil, `leibSatzProfil`), gemerkt je Namen; `leibSatzTempo(v, satz)` das Tempo des
-    // Gangs zum Tempo v des Gesunden (der Satz: `krank`); `leibSatzBand(satz)` das Band seines Gangs im fernen Satz (LEIB_SATZ.baender).
-    // Bis hier stand der Kranke gebeugt und ging wie der Gesunde: das Gehen las keine Haltung, sein Tempo setzte die Geburt.
-    var _leibSatzPoseMerk = Object.create(null);
-    function leibSatzPose(name) {
-        if (typeof name !== "string" || name.indexOf(LEIB_SATZ.trenner) < 0) return null;
-        if (name in _leibSatzPoseMerk) return _leibSatzPoseMerk[name];
-        var teile = name.split(LEIB_SATZ.trenner),
+    // Zeile, die der Stand liest (LEIB_SATZ.krank): `leibSatzGang(i)` die Pose des Bands i seines Gangs (LEIB_SATZ.baender: die
+    // Pose seines Worts, dazu `standL`/`standR` das Verhältnis der Standzeit je Bein um ihr Mittel, `stand` — 0 im gleichen Gang;
+    // der Gesunde null) — die Pose des Gangs legt sie über die Beine des Gesetzes (`leibRigPose`, ×Gewicht des Gangs; der Stand
+    // trägt sie im Profil, `leibSatzProfil`), gemerkt je Band; `leibSatzTempo(v, satz)` das Tempo des Gangs zum Tempo v des
+    // Gesunden; `leibSatzBand(satz)` das Band seines Gangs. Das Band ist die EINE Quelle des Gangs, nah wie fern (rollen-menge): der
+    // nahe Leib liest es aus dem Gemüt (`gemuet.band`, `_bewohnerGang`), der ferne Satz backt je Band (`_bewohnerGangPose`). Bis
+    // rollen-menge las der nahe Gang die Wörter des NAMENS (`leibSatzPose`): am Werk trägt der Name die Handlung, nie das Band — der
+    // Hinkende ging nah gerade und fern hinkend.
+    var _leibSatzGangMerk = [];
+    function leibSatzGang(i) {
+        if (!(i >= 0 && i < LEIB_SATZ.baender.length && i === Math.floor(i))) throw new Error("koerper leibSatzGang: kein Band des Gangs (" + i + ") — fail-closed"); // prettier-ignore
+        if (i in _leibSatzGangMerk) return _leibSatzGangMerk[i];
+        var w = LEIB_SATZ.baender[i],
+            Z = w ? LEIB_SATZ[w] : null,
             p = null;
-        for (var i = 1; i < teile.length; i++) {
-            var d = LEIB_SATZ.baender.indexOf(teile[i]) > 0 ? LEIB_SATZ[teile[i]].pose : null;
-            if (d) for (var k in d) (p || (p = {}))[k] = (p[k] || 0) + d[k];
+        if (Z) {
+            var st = Z.stand,
+                m = st ? (st[0] + st[1]) / 2 : 0;
+            p = Object.assign({}, Z.pose, { standL: st ? st[0] / m - 1 : 0, standR: st ? st[1] / m - 1 : 0, schwung: Z.schwung || [1, 1] }); // prettier-ignore
         }
-        return (_leibSatzPoseMerk[name] = p ? Object.freeze(p) : null);
+        return (_leibSatzGangMerk[i] = p ? Object.freeze(p) : null);
+    }
+    // (rollen-menge) das Band des Satzes: das erste Wort in `vorrang`, dessen Feld der Satz trägt — der Kranke `krank === true`, die
+    // Last ab `abKg`, Wunde und Ersatzglied an ihrem Glied; `leibSatzVonBand(i)` der Satz, der GENAU das Band i trägt (der ferne
+    // Satz backt je Band seinen Gang, `_bewohnerGangPose`)
+    function _leibSatzTraegt(satz, w) {
+        if (w === "krank") return satz.krank === true;
+        var Z = LEIB_SATZ[w],
+            v = satz[Z.feld];
+        if (Z.feld === "last") return !!v && v.art === Z.art && Number(v.kg) >= Z.abKg; // (die Last: ihre Art nennt das Wort)
+        return !!v && (v === Z.glied || v.glied === Z.glied);
+    }
+    // DAS GERÄT IN DER HAND (LEIB_SATZ.geraet): im Akt `akt` mit dem Beruf `beruf` die Gattung der Schmiede oder null — nur im
+    // Akt, der die Kunst seines Werks übt (LEIB_SATZ.kunst „haupt“: die Arbeit, die Jagd, der Fischfang), nur mit einer Handlung
+    // des Berufs, nur mit einer Zeile ihres Geräts.
+    function leibGeraet(akt, beruf) {
+        if (LEIB_SATZ.kunst[akt] !== "haupt") return null;
+        var h = LEIB_SATZ.handlung[beruf];
+        return (h && LEIB_SATZ.geraet[h]) || null;
     }
     function leibSatzBand(satz) {
-        return satz && satz.krank === true ? LEIB_SATZ.baender.indexOf("krank") : 0;
+        if (!satz) return 0;
+        for (var i = 0; i < LEIB_SATZ.vorrang.length; i++)
+            if (_leibSatzTraegt(satz, LEIB_SATZ.vorrang[i])) return LEIB_SATZ.baender.indexOf(LEIB_SATZ.vorrang[i]);
+        return 0;
+    }
+    function leibSatzVonBand(i) {
+        var w = LEIB_SATZ.baender[i],
+            s = {};
+        if (w === "krank") s.krank = true;
+        else if (w && LEIB_SATZ[w].feld === "last") s.last = { kg: LEIB_SATZ[w].abKg, art: LEIB_SATZ[w].art };
+        else if (w) s[LEIB_SATZ[w].feld] = LEIB_SATZ[w].glied;
+        return s;
     }
     function leibSatzTempo(v, satz) {
         if (!(v > 0)) throw new Error("koerper leibSatzTempo: das Tempo des Gesunden fehlt (" + v + ") — fail-closed");
@@ -5848,9 +6027,22 @@
             j;
         for (a in G) if (MOTION[G[a]] && B.indexOf(G[a]) < 0) B.push(G[a]);
         for (a in LEIB_SATZ.kunst) if (G[a] && MOTION[G[a]] && K.indexOf(G[a]) < 0) K.push(G[a]);
-        for (i = 0; i < B.length; i++) out.push(B[i] + T + "krank");
+        // (rollen-menge) je Grund jedes Band des Zustands; je Haltung einer Kunst jede Stufe, gesund und krank (wie bisher); je
+        // Handlung an der Haltung ihrer Kunst „haupt“ ohne und mit Stufe — die Folge von `tagesHaltung`, eine Summe, kein Produkt
+        var W = LEIB_SATZ.baender.slice(1),
+            H = [];
+        for (a in LEIB_SATZ.handlung) if (H.indexOf(LEIB_SATZ.handlung[a]) < 0) H.push(LEIB_SATZ.handlung[a]);
+        for (j = 1; j < LEIB_SATZ.baender.length; j++) if (LEIB_SATZ[LEIB_SATZ.baender[j]].feld === "last") H.push(LEIB_SATZ.baender[j]); // (rollen-menge-2: die Last am Werk ohne Handlung ist sein Tun — `tagesHaltung`, je Art) // prettier-ignore
+        for (i = 0; i < B.length; i++) for (j = 0; j < W.length; j++) out.push(B[i] + T + W[j]);
         for (i = 0; i < K.length; i++)
             for (j = 0; j < LEIB_SATZ.stufe.length; j++) out.push(K[i] + T + LEIB_SATZ.stufe[j].wort, K[i] + T + "krank" + T + LEIB_SATZ.stufe[j].wort); // prettier-ignore
+        for (a in LEIB_SATZ.kunst)
+            if (LEIB_SATZ.kunst[a] === "haupt" && MOTION[G[a]])
+                for (i = 0; i < H.length; i++)
+                    for (j = -1; j < LEIB_SATZ.stufe.length; j++) {
+                        var nm = G[a] + T + H[i] + (j < 0 ? "" : T + LEIB_SATZ.stufe[j].wort);
+                        if (out.indexOf(nm) < 0) out.push(nm);
+                    }
         return out;
     }
     // DAS SOLL DER KLEIDUNG (clo) zur Luft t (°C) um 6 Uhr (Schiavon & Lee 2013, Gl. 10)
@@ -5898,6 +6090,40 @@
         k.soll = soll;
         k.lagen = n;
         return k;
+    }
+    // DIE FARBEN DES STANDS (LEIB_SATZ.tracht.stand): der Beruf `beruf`, die Farben der Epoche `farben` (fachwerk `kleidung`), der
+    // Same des Bewohners `same`, der des Plans `ort` (die Livree der Wache) und das Jahr der Epoche `jahr` → {topColor, bottomColor,
+    // stufe}, ab `bis` null (kein Stand bindet das Tuch). Gefärbt wird nur
+    // in den Farben der Epoche, bis zum Preis der Stufe (die Decke der Ordnung): trägt sie keine Farbe der Stufe, trägt er den Ton
+    // der Wolle (das Gesetz, kein Rückfall: wer nicht färben kann, trägt ungefärbt).
+    function trachtDesStands(beruf, farben, same, ort, jahr) {
+        var St = LEIB_SATZ.tracht.stand,
+            P = St.preis,
+            stufe = St.beruf[beruf] || "handwerk";
+        if (!Number.isFinite(jahr)) throw new Error("koerper trachtDesStands: das Jahr der Epoche fehlt — fail-closed");
+        if (jahr >= St.bis) return null;
+        if (!Array.isArray(farben) || !farben.length) throw new Error("koerper trachtDesStands: die Farben der Epoche fehlen — fail-closed");
+        for (var i = 0; i < farben.length; i++)
+            if (!(farben[i] in P)) throw new Error("koerper trachtDesStands: die Farbe „" + farben[i] + "“ trägt keinen Preis (LEIB_SATZ.tracht.stand.preis)");
+        var gef = farben.filter(function (f) {
+                return P[f] > 0;
+            }),
+            pool;
+        if (stufe === "roh") pool = St.roh;
+        else if (stufe === "geistlich") pool = St.geistlich;
+        // DIE ORDNUNG IST EINE DECKE, KEIN BODEN (1363 c. 8–14: „shall not take nor wear … cloth of a higher price“): der Stand darf jede
+        // Farbe bis zu seinem Preis — der Reiche jedes Gefärbte, der Handwerker das Ungefärbte und das Gefärbte unter `reichAb`. Bis
+        // hier schnitt jede Stufe ein eigenes Fach aus den vier, fünf Farben der Epoche: an stadt-voll (white · sand · teal · red)
+        // blieb dem Handwerk EINE Farbe, auf dem Platz trugen 27 von 57 im Bild dasselbe Petrol
+        else if (stufe === "reich") pool = gef;
+        else if (stufe === "wehr") pool = gef.length ? [gef[Math.floor(_tagZahl(ort >>> 0, "livree") * gef.length)]] : St.roh;
+        else pool = farben.filter(function (f) { return P[f] < St.reichAb; }); // prettier-ignore
+        if (!pool.length) pool = St.roh;
+        return {
+            topColor: pool[Math.floor(_tagZahl(same >>> 0, "stand:top") * pool.length)],
+            bottomColor: pool[Math.floor(_tagZahl(same >>> 0, "stand:bein") * pool.length)],
+            stufe: stufe,
+        };
     }
     // die Zahl des Samens zu einem Wort: [0, 1), rein (der Same ist eine ganze Zahl, das Wort benennt die Wende)
     function _tagZahl(same, wort) {
@@ -9576,6 +9802,14 @@
         hub: 0.3, // der Anteil des Takts, in dem der Arm gehoben ist
         versatz: 0.5, // die rechte Seite gegen die linke (Anteil des Takts)
         ausschlag: Object.freeze([0.3, 1]), // der Ausschlag je Geste (Anteil der Abspreizung des Profils)
+        // (rollen-menge-2) DIE GESTE VOR DEM LEIB: hebt ein Profil eine Seite VOR dem Leib über `vorGrad` (MOTION_RIG_MAP armLX /
+        // armRX gegen das Labor-idle, die Beugung der Schulter) — die Hand geht zum Kopf: der Ausrufer an den Mund, der Hammer über
+        // die Schulter —, ist auch diese Beugung samt dem Ellbogen der Seite eine Geste in der Zeit (derselbe Bogen, dieselbe Uhr des
+        // Leibs). 60° ANGENOMMEN: über ihr steht die Hand bei gebeugtem Ellbogen auf Höhe des Gesichts, darunter arbeitet sie vor
+        // der Brust (kneten, schaben, schreiben). Bis hier las die Geste nur die Abspreizung: seit die Ruhe jedes Wort vor den Leib
+        // legt (ARM_RUHE.spreizGrad), hielt jeder Ausrufer die Hand ohne Pause am Mund — am Stadtplatz (6dcc241c, GTX 1050) hoben
+        // sechs zugleich dieselbe Hand an den Kopf, „der Platz grüßt wie eine Parade“ (Koordinator 2.12.).
+        vorGrad: 60,
     });
     // DER STAND IN DER ZEIT (stand-lebt; Leiter mensch.leib.ausdruck, mensch.menge.bild): wer steht, steht nie still — Atem, Schwanken
     // und Geste gehen in EINEM Zyklus von `zyklus` s, damit der ferne Leib sie backen kann wie den Gang: Satz und Feld backen je Stand
@@ -9784,9 +10018,16 @@
     }
     // die Seite s (0 links, 1 rechts) des Profils mp gegen mref trägt eine Geste: ihre Abspreizung vom Lot über dem Band der Ruhe
     function leibGeste(mp, mref, s) {
-        if (!mp || !mref) return false;
+        if (!mp || !mref || (mp.haelt && mp.haelt[s])) return false;
         var k = s ? "armR" : "armL";
         return (Number(mp[k]) || 0) - (Number(mref[k]) || 0) > (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
+    }
+    // (rollen-menge-2) die Seite s des Profils mp gegen mref trägt eine Geste VOR dem Leib: ihre Beugung über `GESTE.vorGrad` —
+    // die Hand, die eine Last hält (`haelt`, `leibSatzProfil`: der Sack auf der Schulter), hält, sie gestikuliert nicht
+    function leibGesteVor(mp, mref, s) {
+        if (!mp || !mref || (mp.haelt && mp.haelt[s])) return false;
+        var k = s ? "armRX" : "armLX";
+        return (Number(mref[k]) || 0) - (Number(mp[k]) || 0) > (GESTE.vorGrad * Math.PI) / 180;
     }
     // der Anteil der Abspreizung, den die Geste zur Uhr t an der Seite s hebt (0 … 1): der Bogen in seinem Takt, der Ausschlag je
     // Takt aus der Zahl des Takts im Zyklus des Stands (dieselbe Uhr, derselbe Ausschlag — nach `zyklus` dieselbe Geste)
@@ -9809,8 +10050,10 @@
     // Ruhe (`r.armRuhe`: der Arm hängt am Rumpf, weiter innen liegt er IN ihm); der Kontrapost trägt die Arme nicht mehr nach innen.
     // Die Abspreizung eines Profils zählt vom Lot, die Ruhe ist ihr Boden (a-haltung, am Ende der Pose); über dem Band der Ruhe ist
     // sie eine Geste zur Uhr t (`leibGeste`).
-    // DER SATZ IM GANG (leib-liest-satz-2): `satz` die Pose des Satzes (`leibSatzPose`: der Kranke) — über dem Gang ×w, wie der Stand
-    // sie im Profil ×(1−w) trägt; der Kopf, das Knie und die Schulter des Kranken gelten bei jedem Gewicht des Gangs.
+    // DER SATZ IM GANG (leib-liest-satz-2): `satz` die Pose des Bands seines Gangs (`leibSatzGang`: der Kranke, die Last, das Hinken,
+    // das Ersatzglied) — über dem Gang ×w, wie der Stand sie im Profil ×(1−w) trägt; der Kopf, das Knie und die Schulter des Kranken
+    // gelten bei jedem Gewicht des Gangs. Seine Standzeit je Bein (rollen-menge, `standL`/`standR`) dehnt den Tastgrad des Tempos je
+    // Fuß (Fußweg, Rolle, Schwung des Knies, `_gangStand`); das Becken trägt das Mittel — der Gesetzgang beider Beine.
     function leibRigPose(r, t, walkPhase, isMoving, gait, mp, mref, M, Z, TC, satz) {
         if (!Array.isArray(r.armRuhe)) throw new Error("leibRigPose: das Rig ohne die Ruhe seiner Arme (koerper leibRig) — fail-closed");
         var w = gait && Number.isFinite(gait.w) ? Math.max(0, Math.min(1, gait.w)) : isMoving ? 1 : 0;
@@ -9856,9 +10099,13 @@
             if (mp && mref && mp !== mref) {
                 if (!r._kpmulAcc) r._kpmulAcc = Object.create(null);
                 var a = kpMul >= 0.999 || dtK <= 0 ? 1 : 1 - Math.exp(-Math.max(18, 55 * kpMul) * dtK);
+                // (rollen-menge-2) die Geste vor dem Leib (`leibGesteVor`): Beugung und Ellbogen ihrer Seite im Bogen zur Uhr t
+                var gv0 = leibGesteVor(mp, mref, 0) ? leibGesteWert(t, 0) : 1,
+                    gv1 = leibGesteVor(mp, mref, 1) ? leibGesteWert(t, 1) : 1;
                 for (var ri = 0; ri < MOTION_RIG_MAP.length; ri++) {
                     var row = MOTION_RIG_MAP[ri];
-                    var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi;
+                    var gv = row.key === "armLX" || row.key === "elbowL" ? gv0 : row.key === "armRX" || row.key === "elbowR" ? gv1 : 1;
+                    var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi * gv;
                     var accKey = row.key + "." + row.axis;
                     var prev = r._kpmulAcc[accKey] || 0;
                     var out = prev + (dv - prev) * a;
@@ -9889,7 +10136,9 @@
         // DER SCHWUNG AUF DER FROUDE-ACHSE (nerv-schwung, `leibSchwung`): Knie, Aufsatz, Rumpf und Arme aus der Froude-Zahl des Schritts
         var SW = w > 0.001 ? leibSchwung(gait && gait.fr, gait && gait.lauf, r._schwung || (r._schwung = {})) : null;
         if (MM && MM.l1 > 0 && MM.l2 > 0) {
-            var tast = gait.tast;
+            var tast = gait.tast,
+                tastL = tast * (1 + (satz ? satz.standL : 0)),
+                tastR = tast * (1 + (satz ? satz.standR : 0));
             var Sl = S / MM.wz;
             var hubL = (gait.hub * MM.L) / MM.wpl;
             var L12 = MM.l1 + MM.l2;
@@ -9907,33 +10156,32 @@
             // Becken trägt um R − d tiefer, Novacheck 1998: nie durchgestreckt). Becken, Versatz und Fußweg rechnen an ihr, die Rolle des
             // Fußes an R (Rf: derselbe Fuß).
             var Rtd = Math.min(R, Math.sqrt(MM.l1 * MM.l1 + MM.l2 * MM.l2 + 2 * MM.l1 * MM.l2 * Math.cos(SW.knieAufsatz)));
-            var FL = TC.gangFuss(walkPhase, Sl, tast, Zf, Rtd, R);
-            var FR = TC.gangFuss(walkPhase + Math.PI, Sl, tast, Zf, Rtd, R);
+            var FL = TC.gangFuss(walkPhase, Sl, tastL, Zf, Rtd, R);
+            var FR = TC.gangFuss(walkPhase + Math.PI, Sl, tastR, Zf, Rtd, R);
             var roll = r._gangRoll || (r._gangRoll = [null, null]);
             // die Rolle des gebauten Fußes (`leibSohle`: Spitze, Sohle, Ferse um den Knöchel) — die Ferse, um die er beim Aufsetzen rollt,
             // ist die Ferse seiner Sohle (nerv-schwung: das Gesetz rollte um 5,8 cm, die Sohle reicht 9,2 cm hinter den Knöchel — die
             // Ferse stand 1,2 cm im Boden)
             var Zs = r._sohle && (r._sohleZ || (r._sohleZ = Object.assign({}, Zf, { ballen: r._sohle[0] / R, knoechel: r._sohle[1] / R }, r._sohle[2] < 0 ? { ferse: -r._sohle[2] / R } : null)));
             if (Zs) Zs.aufsatzWinkel = SW.aufsatz;
-            roll[0] = Zs ? TC.gangFuss(walkPhase, Sl, tast, Zs, Rtd, R) : FL;
-            roll[1] = Zs ? TC.gangFuss(walkPhase + Math.PI, Sl, tast, Zs, Rtd, R) : FR;
+            roll[0] = Zs ? TC.gangFuss(walkPhase, Sl, tastL, Zs, Rtd, R) : FL;
+            roll[1] = Zs ? TC.gangFuss(walkPhase + Math.PI, Sl, tastR, Zs, Rtd, R) : FR;
             // das Becken trägt den gebauten Fuß (Zs), sonst den der Zeile
             var tief = L12 - Rtd + TC.gangBecken(walkPhase, Sl, tast, Rtd, gait.omega, Zs || Zf, MM.wpl, R);
             r._gangSenke = tief;
-            var auf = 2 * Math.PI * (1 - tast);
             var uu = function (p) {
                 return ((p % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
             };
             r._gangStand = r._gangStand || [false, false];
-            r._gangStand[0] = uu(walkPhase) >= auf;
-            r._gangStand[1] = uu(walkPhase + Math.PI) >= auf;
+            r._gangStand[0] = uu(walkPhase) >= 2 * Math.PI * (1 - tastL);
+            r._gangStand[1] = uu(walkPhase + Math.PI) >= 2 * Math.PI * (1 - tastR);
             // DAS KNIE IM SCHWUNG (nerv-schwung): die Beugung folgt im Schwung dem Bogen κ(t) = knie · sin(π · t^γ) mit der Spitze bei
             // schwungSpitze des Schwungs (t^γ = ½) — die Kette reicht dann d(κ) = √(l1² + l2² + 2·l1·l2·cos κ), der Fuß steht höchstens
             // √(d² − dz²) unter der Hüfte: die Ferse kommt zum Gesäß, statt knapp über den Boden zu streichen. Wo der Weg des Fußes das
             // Knie tiefer beugt (Abheben, Aufsetzen), trägt er. Bis hier faltete nur der Hub des Fußes (hubLauf 0,3 L) das Knie.
-            var gam = Math.log(0.5) / Math.log(Zf.schwungSpitze),
-                swPh = 2 * Math.PI * (1 - tast);
-            var unten = function (F, h, ph) {
+            var gam = Math.log(0.5) / Math.log(Zf.schwungSpitze);
+            var unten = function (F, h, ph, ta) {
+                var swPh = 2 * Math.PI * (1 - ta);
                 var u = uu(ph),
                     y = Math.min(L12 - tief - h, Math.sqrt(Math.max(0, R * R - F.dz * F.dz)));
                 if (u < swPh && SW.knie > 0) {
@@ -9943,8 +10191,8 @@
                 }
                 return y;
             };
-            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz, unten(FL, FL.hub * hubL + FL.heb, walkPhase));
-            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz, unten(FR, FR.hub * hubL + FR.heb, walkPhase + Math.PI));
+            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz, unten(FL, FL.hub * hubL + FL.heb, walkPhase, tastL));
+            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz, unten(FR, FR.hub * hubL + FR.heb, walkPhase + Math.PI, tastR));
             add(r.legL.hip, "x", ikL.hip * w);
             add(r.legL.knee, "x", ikL.knee * w);
             add(r.legL.ankle, "x", (FL.roll - ikL.hip - ikL.knee) * w);
@@ -9962,11 +10210,13 @@
             // Der Ellbogen schließt sich vorn und öffnet sich hinten um ± ELLBOGEN_HUB seiner Beugung (Mann & Herman 1985: im Sprint
             // vorn ~115°, hinten ~60° — die Hand kommt hinter die Hüfte); bis hier beugte er sich hinten um 0,2 rad MEHR (die Hand
             // blieb im Sprint auch im Rückschwung 12 cm vor der Hüfte).
-            var ell = SW.ellbogen;
-            add(r.armL.shoulder, "x", -SW.arm * sw * w);
-            add(r.armR.shoulder, "x", SW.arm * sw * w);
-            add(r.armL.elbow, "x", -ell * (1 + ELLBOGEN_HUB * sw) * w);
-            add(r.armR.elbow, "x", -ell * (1 - ELLBOGEN_HUB * sw) * w);
+            // (rollen-menge-2) das Band des Gangs hält die Arme, je Seite (`schwung` [links, rechts], LEIB_SATZ: der Arm, der die Last
+            // trägt, pendelt nicht — wer mit beiden Händen trägt, keiner)
+            var hs = satz ? satz.schwung : [1, 1];
+            add(r.armL.shoulder, "x", -SW.arm * sw * w * hs[0]);
+            add(r.armR.shoulder, "x", SW.arm * sw * w * hs[1]);
+            add(r.armL.elbow, "x", -SW.ellbogen * hs[0] * (1 + ELLBOGEN_HUB * sw) * w);
+            add(r.armR.elbow, "x", -SW.ellbogen * hs[1] * (1 - ELLBOGEN_HUB * sw) * w);
             add(r.spine, "x", SW.rumpf * w);
             add(r.spine, "z", 0.05 * sw * wa);
             add(r.spine, "y", 0.07 * sw * wa);
@@ -12555,12 +12805,15 @@
         leibKunst: leibKunst,
         leibSatzNamen: leibSatzNamen,
         // leib-liest-satz-2 — DER GANG LIEST DEN SATZ (Leser: _animateHumanoidRig → leibRigPose, _bewohnerGang, _bewohnerGangPose)
-        leibSatzPose: leibSatzPose,
+        leibSatzGang: leibSatzGang,
         leibSatzTempo: leibSatzTempo,
         leibSatzBand: leibSatzBand,
+        leibGeraet: leibGeraet,
+        leibSatzVonBand: leibSatzVonBand,
         trachtSoll: trachtSoll,
         trachtClo: trachtClo,
         trachtDesTags: trachtDesTags,
+        trachtDesStands: trachtDesStands,
         // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
         SPIEL_GESETZ: SPIEL_GESETZ,
         spielLeib: spielLeib,
@@ -12661,6 +12914,8 @@
         leibStandTun: leibStandTun,
         leibTunWert: leibTunWert,
         leibGeste: leibGeste,
+        leibGesteVor: leibGesteVor,
+        leibGesteWert: leibGesteWert,
         leibStandAtem: leibStandAtem,
         leibStandZeile: leibStandZeile,
         leibStandZeit: leibStandZeit,

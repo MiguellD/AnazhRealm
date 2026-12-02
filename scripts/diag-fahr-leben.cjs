@@ -1250,6 +1250,13 @@ const verkehrVerdict = (m) =>
             Array.isArray(m.massZwilling) && !m.massZwilling.length,
             `Maß-Zwilling ${m.massZwilling ? JSON.stringify(m.massZwilling.slice(0, 4)) : "ungemessen"} [Wagen, Gattung, hl im Verkehr, hl der Gattung, hw, hw]`,
         ],
+        // DER LEIB IM GEDRÄNGE DECKT DAS RECHTECK (rm2-vk10, `deckung` in fahr-proben): wo die Linse eine Berührung zählt, liegt der
+        // Radius eines Leibs, den das Ausweichen der Gehenden sieht (`_verkehrImRaster`) — sonst steht ein Gehender nach seinem
+        // Gesetz frei im Wagen (am Schnitt 93c3d5b: vor dem Transporter 0,037 m Lücke, 10 Uhr „berührt Bewohner 32×“); ungemessen ROT
+        [
+            Array.isArray(m.deckung) && m.deckung[0] < 0,
+            `der Leib im Gedränge deckt das Rechteck nicht ${m.deckung ? JSON.stringify(m.deckung) : "ungemessen"} [Lücke m, Wagen, Gattung, längs, quer]`,
+        ],
         // DAS BAND DER FOLGE TRÄGT DEN LEIB (fahrzeug-gattungen 2): keine Ecke eines fahrenden Wagens ragt weiter über halbe Breite
         // samt Ausscheren seiner Linie (`F.rund`, `_verkehrAusscheren`) als der Raum der Begegnung (`begegnungM`, aus dem Gesetz
         // der Seite) — sonst sieht die Folge „frei“, wo der Leib steht; ungemessen ist ROT
@@ -3008,6 +3015,7 @@ hauptLauf(async () => {
                 beruehrt: { leib: 0, wagen: 0, bau: 0 },
                 knapp: [0.6],
                 massZwilling: [],
+                deckung: [-0.15, 3, "transporter", -2.79, -1.13],
                 ausscheren: [-0.12, 3, "kompakt_fwd", 900, 820, 440, 0.671, -12.5],
                 ausscherenRand: 0.1,
                 ohneSchluessel: 0,
@@ -3062,6 +3070,9 @@ hauptLauf(async () => {
                 // fahrzeug-gattungen 2: der wartende Kompakt (Wagen 4) trug das Mittel der Stationen (1,92 m), sein Bug ragt 2,02 m vor
                 [{ massZwilling: [[4, "kompakt_fwd", 1.92, 2.02, 0.905, 0.905]] }, /Maß-Zwilling \[\[4,"kompakt_fwd",1.92,2.02/],
                 [{ massZwilling: undefined }, /Maß-Zwilling ungemessen/],
+                // rm2-vk10 am Schnitt 93c3d5b: die Leiber zwischen Bug und Heck der Gattung, vor dem Transporter 0,037 m ungedeckt
+                [{ deckung: [0.037, 8, "transporter", 2.8, -1.11] }, /deckt das Rechteck nicht \[0.037,8,"transporter"/],
+                [{ deckung: null }, /deckt das Rechteck nicht ungemessen/],
                 // fahrzeug-gattungen 2: der Transporter im Umfahren um den Spieler, 14,5° schräg zu seiner Linie, das Band als Tangente
                 [{ ausscheren: [0.176, 8, "transporter", 33356, 840, 438, 0.615, -14.5] }, /Ausscheren über dem Band \[0.176,8,"transporter"/],
                 [{ ausscheren: null }, /Ausscheren über dem Band ungemessen/],

@@ -378,66 +378,6 @@ async function menschBuehnen() {
             const G = await stadtAm(ort, "bewohner");
             if (G.fehler) return G;
             const { S, da, nH, voll } = G;
-            let wartende = null;
-            if (!voll) {
-                // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): vor dem Tag, um 8,5 Uhr, baut die Probe die Enge
-                // nach, in der das alte Gesetz stand (Stadt, main e80f9c5d: kind #304883 um 8,76 Uhr 0,8 m vor wohnhaus #651003,
-                // Weg 33/40, Wahl 0/0; kind #619833 ruhte 1,2 m daneben — 2 Steckenbleiber). Der dem Auge nächste Gehende mit
-                // einem Bein ≥ 4 m, frei von jeder Wand 1 m beiderseits, liegt 60 s hinter seinem Tag (sein Vorrang); knapp zwei
-                // Kapseln vor ihm auf dem Bein (`vorM`) wartet ein anderer Gehender in seiner Frist (Weg, Tempo 0/0, `halte`, ohne
-                // Rückstand), daneben ruhen zwei ohne Weg — rechts 1,2 m, links 1,6 m quer (der Umweg links trägt, `umRandM`);
-                // das Auge steht 6 m neben dem Bein (der feinste Takt, `_creatureAnimDiv`). Soll: binnen 1 Spielminute ist er an
-                // ihm vorbei. Gemessen am vereinten Baum: mit dem Gesetz 0,44 Spielminuten, mit dem alten 4,96. Die Begegnung
-                // selbst kommt nur am Tag des Grunds (`_weltTag` folgt der Welt-Uhr): als Fenster des Täters von 5 bis 9 Uhr an
-                // einem anderen Tag 0 Steckenbleiber; in der offenen Gasse ohne die Ruhenden ging er mit beiden Gesetzen vorbei.
-                // Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz
-                const [ab3, pm0, belegt] = [[], pm.clone(), new Set()];
-                if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
-                await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
-                const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
-                const geher = S.liste.filter((b) => b.leib && !b.drinnen && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null); // prettier-ignore
-                const ruhend = S.liste.filter((o) => o.leib && !o.drinnen && !o.weg && o.da && o.ziel && !o.amSteuer && !o.kR && o.wagen == null && !o.platz); // prettier-ignore
-                geher.sort((u, v) => (u.dA2 ?? Infinity) - (v.dA2 ?? Infinity));
-                let z = null;
-                for (const a of ruhend.length >= 2 ? geher : []) {
-                    const [p, q] = [{ x: a.leib.position.x, z: a.leib.position.z }, a.weg[a.wi]];
-                    const L = Math.hypot(q.x - p.x, q.z - p.z);
-                    if (!(L >= 4) || r._bewohnerWand(p, q)) continue;
-                    const [dx, dz] = [(q.x - p.x) / L, (q.z - p.z) / L];
-                    const um = [0, 1, 2, 3].flatMap((s) => [-1, 1].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
-                    if (!um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue;
-                    const W = { x: p.x + dx * vorM, z: p.z + dz * vorM };
-                    const R = [1.2, -1.6].map((k) => ({ x: W.x + dz * k, z: W.z - dx * k }));
-                    const E = [6, -6, 8, -8].map((k) => ({ x: W.x - dz * k, z: W.z + dx * k })).find((P) => frei(P) && !r._bewohnerWand(W, P)); // prettier-ignore
-                    const w = geher.find((o) => o !== a && S.liste.every((x) => x === a || x === o || x.drinnen || !x.leib || ab(x.leib.position, W) > 3)); // prettier-ignore
-                    if (!w || !E || !R.every(frei)) continue;
-                    z = { a, w, p, d: [dx, dz], wegA: a.weg, zielUhr: [a.zielUhr, w.zielUhr], ruhen: ruhend.slice(0, 2).map((o) => [o, o.ziel.x, o.ziel.z]) }; // prettier-ignore
-                    w.leib.position.set(W.x, w.leib.position.y, W.z);
-                    Object.assign(w, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: w.weg[w.wi], bis: w.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
-                    a.zielUhr -= 60;
-                    z.ruhen.forEach(([o], i) => {
-                        [o.ziel.x, o.ziel.z, o.vx, o.vz] = [R[i].x, R[i].z, 0, 0];
-                        o.leib.position.set(R[i].x, o.leib.position.y, R[i].z);
-                        r._bewohnerRasterLage(S, o);
-                    });
-                    r._bewohnerRasterLage(S, w);
-                    pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
-                    break;
-                }
-                const vorbei = () => z.a.weg !== z.wegA || (z.a.leib.position.x - z.p.x) * z.d[0] + (z.a.leib.position.z - z.p.z) * z.d[1] >= vorM + 1; // prettier-ignore
-                for (let i = 0; z && i < takte; i++) {
-                    takt(DT, { messen: () => {} });
-                    if (z.nach === undefined && vorbei()) z.nach = ((i + 1) * 6) / takte;
-                }
-                wartende = {
-                    n: z ? 1 : 0,
-                    stehen: z && !(z.nach <= 1) ? [`${wer(z.a)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : [], // prettier-ignore
-                };
-                if (z) [z.a.zielUhr, z.w.zielUhr, z.w.frist] = [...z.zielUhr, null];
-                if (z) for (const [o, x, zz] of z.ruhen) [o.ziel.x, o.ziel.z] = [x, zz];
-                for (const f of ab3) f();
-                pm.copy(pm0);
-            }
             const T = voll
                 ? [
                       ["bewohner-voll-starr", "_gaitTick", (alt) => (g, h, v, d, q) => alt.call(r, g, h, 0, 0, q)],
@@ -445,11 +385,6 @@ async function menschBuehnen() {
                   ]
                 : [
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
-                      // (die Wahl fragt die sechs Besten, auch die in der Wand: wer an der Fassade steht, wartet — der Stand vor dem
-                      // Gesetz `_bewohnerWahl`, wohnhaus #431015 an haus_italienisch #91693 um 15,68 Uhr)
-                      ["bewohner-stadt-wandwahl", "_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
-                          return alt.call(this, b, p, q, wahl.slice(0, A.BEWOHNER.ausweichWahl), dt, T);
-                      }, 15.5],
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore
@@ -535,6 +470,156 @@ async function menschBuehnen() {
                 for (const f of ab2) f();
                 if (!taeter) sicht[undefined].stadt.rueckkehr = rueckkehr;
                 else if (hat("bewohner-platz-wartet")) sicht["bewohner-platz-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, rueckkehr } }; // prettier-ignore
+                // DIE WAHL AN DER FASSADE (`_bewohnerWahl`: erst die Wand, dann die Besten): nach dem Tag, um 9 Uhr, baut die Probe die
+                // Enge nach, in der das alte Gesetz stand (Stadt, main e80f9c5d: wohnhaus #431015 um 15,68 Uhr 0,3 m vor der Fassade von
+                // haus_italienisch #91693, die sechs Besten in der Wand — 2 Steckenbleiber). Am Haus, das dem Auge am nächsten liegt,
+                // eine gerade Fassade (je halben Meter dieselbe Wand binnen 0,12 m neben der Kapsel) mit 3 m freiem Raum davor: ein
+                // Gehender steht 1 cm vor ihr, sein Bein führt 6 m längs ihr auf einen Umweg-Punkt (`_um`: um einen zweiten Stehenden
+                // setzt er keinen, `_bewohnerUm`); 0,9 m vor ihm auf dem Bein wartet ein Gehender (Frist, Tempo 0/0), ein zweiter
+                // 0,45 m hinter und 0,6 m neben ihm — jede Richtung zur Straße trägt binnen der Frist einen Leib, die sechs Besten
+                // liegen an der Fassade (rechts geht vor), die freien dahinter. Das Auge steht 6 m vor ihr (der feinste Takt). Soll:
+                // binnen 3 Spielminuten (7,5 s) ist er 1 m an dem Wartenden vorbei — sein Umweg misst ~2,5 m, frei gegangen bei
+                // 0,97–1,65 m/s (Weidmann 1993) ~2 s. Wer die Szene trägt, hat bis 9,3 Uhr dasselbe Ziel und geht keine Runde
+                // (`_bewohnerSoll`), sonst ginge er mitten in ihr fort. Gemessen am Schnitt rollen-menge-2 (Stadt, headless, fünf
+                // Lagen der Leiber): mit dem Gesetz 0,84–1,28 Spielminuten, mit dem alten steht er (> 6). Bis hier lief der Täter in
+                // einem Fenster ab 15,5 Uhr und baute auf eine zufällige Begegnung an einer Fassade: am Schnitt rollen-menge-2 (das
+                // Tempo des Gangs folgt dem Akt) fand das Fenster keine — 0 Steckenbleiber, der Täter unsichtbar, nicht geheilt.
+                // Täter (Selbsttest): `_bewohnerWahl` mit den `ausweichWahl` Besten, auch denen in der Wand — gedeckt, wenn die Szene steht
+                const fassadeSzene = async () => {
+                    const [ab4, pm0, vorM, wegM, raumM] = [[], pm.clone(), 0.9, 6, 3];
+                    await uhrAuf(9, `bewohner: ${ort} die Fassade`, da, 4 * nH);
+                    const plus = (P, u, k) => ({ x: P.x + u[0] * k, z: P.z + u[1] * k });
+                    const wand = (P, E = P) => r._bewohnerWand(P, E);
+                    const h0 = s.timeOfDay * 24;
+                    const bleibt = (b) => b.akt !== "streife" && b.ziel && [0.15, 0.3].every((d) => ((q) => q && ab(q, b.ziel) < 0.01)(r._bewohnerSoll(b, (h0 + d) % 24).ziel)); // prettier-ignore
+                    const geher = S.liste.filter((b) => b.leib && !b.drinnen && !b.drinnenSoll && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null && bleibt(b)); // prettier-ignore
+                    const haeuser = haeuserIn(S.plan.slots, S.ox, S.oz)
+                        .map((sl) => s.architectures.find((e) => e && e.seed >>> 0 === sl.seed >>> 0 && ab(e.position, { x: S.ox + sl.x, z: S.oz + sl.z }) < 1)) // prettier-ignore
+                        .filter((e) => e && e.blockerAABBs)
+                        .sort((u, v) => ab(u.position, pm) - ab(v.position, pm));
+                    let z = null;
+                    for (const e of geher.length >= 3 ? haeuser : []) {
+                        const [c, sn] = [Math.cos(e.rotationY || 0), Math.sin(e.rotationY || 0)];
+                        // je Seite des Hauses (seine Achsen) und drei Lote: von 14 m vor ihr auf die Wand zu, bis die Kapsel sie berührt
+                        for (const n of [[c, -sn], [-c, sn], [sn, c], [-sn, -c]])
+                            for (const o of [-2, 0, 2]) {
+                                const t = [n[1], -n[0]]; // die Fassade rechts des Beins
+                                const M = plus(e.position, t, o);
+                                let s0 = 14;
+                                if (z || wand(plus(M, n, s0))) continue;
+                                while (s0 > 0 && !wand(plus(M, n, s0 - 0.25))) s0 -= 0.25;
+                                if (!(s0 > 0)) continue;
+                                let [lo, hi] = [s0 - 0.25, s0];
+                                while (hi - lo > 0.004) ((m) => (wand(plus(M, n, m)) ? (lo = m) : (hi = m)))((lo + hi) / 2);
+                                const A0 = plus(M, n, hi + 0.01);
+                                const L = (x, y) => ({ x: A0.x + t[0] * x + n[0] * y, z: A0.z + t[1] * x + n[1] * y });
+                                const Q = L(wegM, 0);
+                                let ok = !wand(A0, Q);
+                                for (let k = -1; ok && k <= vorM + 1.5; k += 0.5)
+                                    ok = !wand(L(k, 0)) && wand(L(k, 0), L(k, -0.12)) === e && !wand(L(k, 0), L(k, raumM));
+                                for (let k = -1; ok && k <= wegM; k += 0.5)
+                                    for (let y = 0.5; ok && y <= raumM; y += 0.5) ok = !wand(L(k, y));
+                                const [W, R] = [L(vorM, 0), L(-0.45, 0.6)];
+                                const E = [6, 8].map((k) => L(vorM, k)).find((P) => !wand(P) && !wand(W, P));
+                                const C = L(wegM / 2, raumM / 2);
+                                const leer = S.liste.every((x) => x.drinnen || !x.leib || ab(x.leib.position, C) > wegM / 2 + raumM + 1); // prettier-ignore
+                                if (!ok || !E || !leer || wand(W) || wand(R)) continue;
+                                const [a, w, r1] = geher;
+                                const halt = ["weg", "wi", "linie", "wegRest", "wegRestAb", "zielUhr", "frist", "da", "gegangen", "tempoJetzt", "vx", "vz"]; // prettier-ignore
+                                z = { a, w, A0, t, e, alt: [a, w, r1].map((x) => [x, Object.fromEntries(halt.map((k) => [k, x[k]]))]) }; // prettier-ignore
+                                a.leib.position.set(A0.x, a.leib.position.y, A0.z);
+                                Object.assign(a, { weg: [{ ...Q, _um: true }], wi: 0, linie: { x: A0.x, z: A0.z }, wegRestAb: new Float64Array(1), wegRest: wegM, zielUhr: NaN, gegangen: 0, frist: null, da: false, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                                for (const [x, P] of [[w, W], [r1, R]]) {
+                                    x.leib.position.set(P.x, x.leib.position.y, P.z);
+                                    Object.assign(x, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: x.weg[x.wi], bis: x.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
+                                }
+                                [a, w, r1].forEach((x) => r._bewohnerRasterLage(S, x));
+                                pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
+                            }
+                    }
+                    if (z && hat("bewohner-stadt-wandwahl"))
+                        decke("_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
+                            return alt.call(this, b, p, q, wahl.slice(0, A.BEWOHNER.ausweichWahl), dt, T);
+                        }, ab4); // prettier-ignore
+                    const vor = () => (z.a.leib.position.x - z.A0.x) * z.t[0] + (z.a.leib.position.z - z.A0.z) * z.t[1];
+                    for (let i = 0; z && i < takte; i++) {
+                        takt(DT, { messen: () => {} });
+                        if (z.nach === undefined && vor() >= vorM + 1) z.nach = ((i + 1) * 6) / takte;
+                    }
+                    const stehen = z && !(z.nach <= 3) ? [`${wer(z.a)} an ${nameVon(z.e)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : []; // prettier-ignore
+                    if (z) for (const [x, alt] of z.alt) Object.assign(x, alt);
+                    for (const f of ab4) f();
+                    pm.copy(pm0);
+                    return { n: z ? 1 : 0, stehen, nach: z && (z.nach ?? null) };
+                };
+                const fassade = await fassadeSzene();
+                if (!taeter) sicht[undefined].stadt.fassade = fassade;
+                else if (hat("bewohner-stadt-wandwahl")) sicht["bewohner-stadt-wandwahl"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, fassade } }; // prettier-ignore
+                // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): nach dem Tag, um 8,5 Uhr, baut die Probe die Enge nach,
+                // in der das alte Gesetz stand (Stadt, main e80f9c5d: kind #304883 um 8,76 Uhr 0,8 m vor wohnhaus #651003, Weg 33/40,
+                // Wahl 0/0; kind #619833 ruhte 1,2 m daneben — 2 Steckenbleiber). Die Szene trägt, wer bis 8,8 Uhr dasselbe Ziel hat
+                // und keine Runde geht (`_bewohnerSoll`, wie an der Fassade), der dem Auge nächste zuerst: von seinem Stand führt sein
+                // Bein 6 m in die erste der acht Richtungen (die seines Wegs zuerst), deren Gasse 2 m beiderseits frei von jeder Wand
+                // ist und in der binnen 4 m kein anderer steht; er liegt 60 s hinter seinem Tag (sein Vorrang, gedeckelt vom Rest des
+                // Beins). Knapp zwei Kapseln vor ihm auf dem Bein (`vorM`) wartet ein zweiter Gehender in seiner Frist (Weg, Tempo 0/0,
+                // `halte`, ohne Rückstand), zwei weitere ruhen ohne Weg daneben — rechts 1,2 m, links 1,6 m quer (der Umweg links
+                // trägt, `umRandM`); das Auge steht 6 m neben dem Bein (der feinste Takt, `_creatureAnimDiv`). Soll: binnen 1
+                // Spielminute (2,5 s) ist er 1 m an ihm vorbei — der Umweg misst ~2,3 m, frei gegangen bei 0,97–1,65 m/s (Weidmann
+                // 1993) 1,4–2,4 s. Bis hier stand die Szene vor dem Tag und baute auf zwei, die gerade ruhten, und einen Gehenden mit
+                // freiem Bein: im Lauf der Täter (alle in EINEM Lauf, die Stadt ist eine andere) fand sie am Schnitt rollen-menge-2
+                // keinen — 0 von 0, der Täter unsichtbar, nicht geheilt. Am Grund dort: mit dem Gesetz 0,44 Spielminuten, mit dem
+                // alten 4,96. Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz; gedeckt, wenn die Szene steht
+                const wartetSzene = async () => {
+                    const [ab3, pm0, wegM] = [[], pm.clone(), 6];
+                    await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
+                    const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
+                    const h0 = s.timeOfDay * 24;
+                    const bleibt = (b) => b.akt !== "streife" && b.ziel && [0.15, 0.3].every((d) => ((q) => q && ab(q, b.ziel) < 0.01)(r._bewohnerSoll(b, (h0 + d) % 24).ziel)); // prettier-ignore
+                    const geher = S.liste.filter((b) => b.leib && !b.drinnen && !b.drinnenSoll && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null && bleibt(b)); // prettier-ignore
+                    geher.sort((u, v) => (u.dA2 ?? Infinity) - (v.dA2 ?? Infinity));
+                    let z = null;
+                    for (const a of geher.length >= 4 ? geher : []) {
+                        const p = { x: a.leib.position.x, z: a.leib.position.z };
+                        const w0 = ((q) => Math.atan2(q.z - p.z, q.x - p.x))(a.weg[a.wi]);
+                        for (let k = 0; !z && k < 8; k++) {
+                            const [dx, dz] = [Math.cos(w0 + (k * Math.PI) / 4), Math.sin(w0 + (k * Math.PI) / 4)];
+                            const Q = { x: p.x + dx * wegM, z: p.z + dz * wegM };
+                            const um = [0, 1, 2, 3, 4, 5, 6].flatMap((s) => [-2, -1, 1, 2].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
+                            if (!frei(Q) || r._bewohnerWand(p, Q) || !um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue; // prettier-ignore
+                            const W = { x: p.x + dx * vorM, z: p.z + dz * vorM };
+                            const R = [1.2, -1.6].map((k) => ({ x: W.x + dz * k, z: W.z - dx * k }));
+                            const E = [6, -6, 8, -8].map((k) => ({ x: W.x - dz * k, z: W.z + dx * k })).find((P) => frei(P) && !r._bewohnerWand(W, P)); // prettier-ignore
+                            const [w, r1, r2] = geher.filter((o) => o !== a);
+                            const leer = S.liste.every((x) => [a, w, r1, r2].includes(x) || x.drinnen || !x.leib || ab(x.leib.position, W) > 4); // prettier-ignore
+                            if (!E || !leer) continue;
+                            const halt = ["weg", "wi", "linie", "wegRest", "wegRestAb", "zielUhr", "frist", "da", "gegangen", "tempoJetzt", "vx", "vz"]; // prettier-ignore
+                            z = { a, w, p, d: [dx, dz], alt: [a, w, r1, r2].map((x) => [x, Object.fromEntries(halt.map((k) => [k, x[k]]))]) }; // prettier-ignore
+                            a.leib.position.set(p.x, a.leib.position.y, p.z);
+                            Object.assign(a, { weg: [Q], wi: 0, linie: { ...p }, wegRestAb: new Float64Array(1), wegRest: wegM, zielUhr: a.uhr - 60, gegangen: 0, frist: null, da: false, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                            w.leib.position.set(W.x, w.leib.position.y, W.z);
+                            Object.assign(w, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: w.weg[w.wi], bis: w.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
+                            [r1, r2].forEach((o, i) => {
+                                o.leib.position.set(R[i].x, o.leib.position.y, R[i].z);
+                                Object.assign(o, { weg: null, wi: null, wegRestAb: null, wegRest: null, frist: null, da: true, vx: 0, vz: 0, tempoJetzt: 0 }); // prettier-ignore
+                            });
+                            [a, w, r1, r2].forEach((x) => r._bewohnerRasterLage(S, x));
+                            pm.set(E.x, r._voxelSurfaceY(E.x, E.z) + 1.8, E.z);
+                        }
+                        if (z) break;
+                    }
+                    if (z && hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
+                    const vor = () => (z.a.leib.position.x - z.p.x) * z.d[0] + (z.a.leib.position.z - z.p.z) * z.d[1];
+                    for (let i = 0; z && i < takte; i++) {
+                        takt(DT, { messen: () => {} });
+                        if (z.nach === undefined && vor() >= vorM + 1) z.nach = ((i + 1) * 6) / takte;
+                    }
+                    const stehen = z && !(z.nach <= 1) ? [`${wer(z.a)} vor ${wer(z.w)}, der wartet: ${z.nach ? q3(z.nach) : "> 6"} Spielminuten bis vorbei`] : []; // prettier-ignore
+                    if (z) for (const [x, alt] of z.alt) Object.assign(x, alt);
+                    for (const f of ab3) f();
+                    pm.copy(pm0);
+                    return { n: z ? 1 : 0, stehen };
+                };
+                const wartende = await wartetSzene();
                 if (!taeter) sicht[undefined].stadt.wartende = wartende;
                 else if (hat("bewohner-stadt-wartet")) sicht["bewohner-stadt-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, wartende } }; // prettier-ignore
             }
@@ -637,6 +722,49 @@ async function menschBuehnen() {
             decke("_bewohnerGang", (alt) => (b) => (alt.call(r, b), b.tempoBand > 0 && (b[b.gangTempo != null ? "gangTempo" : "tempo"] = b.tempoBand), undefined)); // prettier-ignore
             for (const b of liste) r._bewohnerGang(b);
         }
+        // DAS TEMPO SEINES AKTS (rollen-menge-2 — VK-V „die Stunde ohne Vorgeschichte“, werkort): seit der Satz die Last trägt (der
+        // Korb des Einkaufs, Siedlung/leib `LEIB_LAUF.last`), ist das Tempo eine Funktion von (Satz, Akt) — je Schritt des Tags zählt
+        // die Linse, wer das Tempo eines ANDEREN Akts geht (mit Last ↔ ohne): das Gedächtnis eines Lesers, nie das Gesetz der Uhr.
+        // Täter (Selbsttest): der Stand vor dem Schnitt — die Kante des Akts (`_bewohnerZiel`) schreibt kein Tempo, nur der
+        // gezeichnete Leib (`_bewohnerGemuet`) tat es: wer ungesehen einkaufte, ging das Tempo ohne Korb
+        if (hat("bewohner-akt-tempo"))
+            decke("_bewohnerZiel", (alt) => function (b, ...a) {
+                const g = r._bewohnerGang;
+                r._bewohnerGang = () => undefined;
+                try {
+                    return alt.call(r, b, ...a);
+                } finally {
+                    r._bewohnerGang = g;
+                }
+            });
+        // (gemessen an der KANTE des Akts, nie am Betrag: der Stand je Bewohner vom letzten Schritt — wechselt sein Akt, und das
+        // Gesetz verlangt ein anderes Tempo, als es am alten Akt trug, so muss sein Tempo sich mit ihm ändern; wer das Tempo des
+        // alten Akts weitergeht, zählt. Der Betrag trüge jede fremde Basis — der Täter `bewohner-koennen` im selben Lauf schreibt
+        // das Tempo des Beins ohne Satz, und der Betrag hätte keinen der beiden Akte getroffen)
+        const aktTempo = { n: 0, max: 0, kanten: 0, wer: [] };
+        const aktVorher = new Map();
+        const aktTempoMessen = () => {
+            const gesetz = (b, d, akt) => {
+                const satz = { krank: b.krank, last: A._leibLast(akt, b.beruf, b.same), wunde: b.wunde, ersatzglied: b.ersatzglied }; // prettier-ignore
+                return KC.leibSatzTempo(KC.leibGehen(b.beinL) * KC.leibKoennen(d).lauf, satz);
+            };
+            let n = 0;
+            for (const b of liste) {
+                const v = b.gangTempo != null ? b.gangTempo : b.tempo;
+                if (!b.koennen || !(v > 0) || !b.genom) continue;
+                const alt = aktVorher.get(b);
+                aktVorher.set(b, { akt: b.akt, v });
+                if (!alt || alt.akt === b.akt) continue;
+                const d = Object.assign({}, r._dialsAusGenom(b.genom), { age: b.genom.alter });
+                if (Math.abs(gesetz(b, d, b.akt) - gesetz(b, d, alt.akt)) <= 1e-9) continue;
+                aktTempo.kanten++;
+                if (Math.abs(v - alt.v) > 1e-9) continue;
+                n++;
+                if (aktTempo.wer.length < 3) aktTempo.wer.push(`${wer(b)} ${alt.akt} → ${b.akt} ${q3(v)} m/s, Gesetz ${q3(gesetz(b, d, b.akt))}`);
+            }
+            aktTempo.n++;
+            aktTempo.max = Math.max(aktTempo.max, n);
+        };
         // DAHEIM AM WERK (mensch-zahlen, der Griff von `binden`): wessen Werk sein eigenes Haus ist (Beruf = Rolle, kein Posten),
         // der trägt den Stand seines Werks nie als Abend oder Tisch — der Abend daheim sitzt vor der Tür, der Tisch daheim ist
         // drinnen (koerper `tagesPlan` ohne Ort)
@@ -1183,6 +1311,7 @@ async function menschBuehnen() {
                 continue;
             }
             z.alsLeib = Math.max(z.alsLeib, L.filter((g) => g.visible && !g.userData._drinnen).length);
+            aktTempoMessen();
             // die Soll-Orte: am Ort (≤ 1,5 m, gezeichnet) · drinnen (an der Tür) · unterwegs (sein Weg zu DIESEM Soll begann
             // eben oder schrumpfte um die Hälfte dessen, was sein Tempo seit dem letzten Ereignis trägt)
             for (const b of planFn ? liste : []) {
@@ -1302,6 +1431,7 @@ async function menschBuehnen() {
             stationen: stationen.length,
             satzGang: gang.schlupf(),
             koennen: koennen.zahl(),
+            aktTempo,
             daheimWerk: daheimWerk(),
             haltung,
             gestalt,
@@ -1862,6 +1992,56 @@ async function menschBuehnen() {
                     return { n: x.length, min: at(0), p10: at(0.1), med: at(0.5), p90: at(0.9), max: at(1) };
                 };
                 const klasse = { gehende: dd.length, ohneKette, beiseite, amPunkt: dd.filter((d) => Math.abs(d) <= 2).length, hinter: dd.filter((d) => d > 2).length, vor: dd.filter((d) => d < -2).length, restM: st(dd), weit: weit.slice(0, 6) }; // prettier-ignore
+                // DIE ROLLE AUF 30 M (geraet-satz, die Szene der Bahn rollen-menge-2: der Beruf am Gerät — Amman, Ständebuch 1568): der
+                // Satz neu geschrieben (`_bewohnerSatzSchreiben`, der EINE Schreiber); je Bewohner im Satz (nicht nah), der laut seines
+                // Akts ein Gerät hält (`werkzeug` · `waffe` · `geraet`, koerper `leibGeraet`), trägt ihn die Senke seiner Gattung an
+                // seinem Platz; je Gattung liegt der Griff (die Ecke des Geräts, die dem Handgelenk am nächsten liegt) in der Stand-Zeile
+                // ≤ 0,15 m am Knochen der Hand; seine Ecken in der Mengen-Stufe (≤ 300). Täter `rolle-ohne-geraet`: der Satz
+                // zeichnet kein Gerät (der Stand vor geraet-satz)
+                r._bewohnerSatzSchreiben(S);
+                const Zs = S.satz;
+                const rolle = { halter: 0, gezeichnet: 0, gattungen: {}, ohne: [] };
+                for (const b of L) {
+                    const art = b.werkzeug || b.waffe || b.geraet;
+                    if (!Zs || !b.satzOrt || b.nah || !art) continue;
+                    rolle.halter++;
+                    const m = b.satzGeraet && Zs[b.satzGeraet];
+                    const i = b.satzOrt[2];
+                    if (m && i >= 0 && i < m.count) {
+                        rolle.gezeichnet++;
+                        rolle.gattungen[art] = rolle.gattungen[art] || { n: 0 };
+                        rolle.gattungen[art].n++;
+                    } else if (rolle.ohne.length < 3) rolle.ohne.push(`${b.rolle}/${b.beruf} #${b.heim} ${b.akt} ${art}`);
+                }
+                for (const [art, G] of Object.entries(rolle.gattungen)) {
+                    const q = Zs.quellen.find((x) => x.geraet === art);
+                    if (!q) continue;
+                    const a = q.m.geometry.attributes;
+                    const j = a.skinIndex.getX(0);
+                    const Mi = q.m.skeleton.boneInverses[j].clone().multiply(q.m.bindMatrix).invert().elements;
+                    const zeile = Zs.baender * Zs.n;
+                    const D = Zs.tex.image.data;
+                    const o = A._gangOrt(Zs, zeile, q.platz[j]);
+                    const H = [0, 1, 2].map((k) => D[o + k * 4] * Mi[12] + D[o + k * 4 + 1] * Mi[13] + D[o + k * 4 + 2] * Mi[14] + D[o + k * 4 + 3]); // prettier-ignore
+                    const e = new Float32Array(6);
+                    let [griff, spanne] = [Infinity, 0];
+                    for (let k = 0; k < a.position.count; k++) {
+                        A._gangSatzEcke(Zs, zeile, q, k, e);
+                        const d = Math.hypot(e[0] - H[0], e[1] - H[1], e[2] - H[2]);
+                        [griff, spanne] = [Math.min(griff, d), Math.max(spanne, d)];
+                    }
+                    Object.assign(G, { griffM: +griff.toFixed(3), spanneM: +spanne.toFixed(2), ecken: a.position.count });
+                }
+                // DIE HANDLUNG AM WERK (der Leser der Station mensch.wirtschaft.beruf 2, gelesen am Gesetz statt am Gemüt des Blicks):
+                // wer ≤ 1,5 m an seinem Werk steht, trägt die Haltung `tagesHaltung(akt, rolle, satz)` — gezählt die Namen (die Zahl der
+                // Station, Stufe und Kranker eingeschlossen) und die Wörter der Handlung allein (koerper LEIB_SATZ.handlung)
+                const KC = window.__koerperCore;
+                const tun = new Set(Object.values(KC.LEIB_SATZ.handlung));
+                const amWerk = L.filter((b) => b.orte && b.orte.werk && b.leib && !b.drinnen && Math.hypot(b.leib.position.x - b.orte.werk.x, b.leib.position.z - b.orte.werk.z) < 1.5); // prettier-ignore
+                const namen = new Set(amWerk.map((b) => String(KC.tagesHaltung(b.akt, b.rolle, b) || "keine")));
+                rolle.amWerk = amWerk.length;
+                rolle.haltungen = namen.size;
+                rolle.handlungen = [...new Set([...namen].flatMap((h) => h.split(KC.LEIB_SATZ.trenner).filter((w) => tun.has(w))))].sort(); // prettier-ignore
                 // DER REGEN LÄSST NACH (bevoelkerung#2, `_bewohnerRegenBisWende`): die Uhr springt auf 15 Uhr im Regen 0,45 an jeder
                 // Tür, jeder kommt an; dann sinkt er auf 0,05, 2 Spiel-s im Takt. Wen der Regen heim schickte, dessen Soll kehrt nicht
                 // mitten im Abschnitt um — gezählt, wessen Soll drinnen war und jetzt draußen ist, ohne dass sein trockener Tag oder
@@ -1897,7 +2077,7 @@ async function menschBuehnen() {
                     for (const b of L) b.nass = null;
                 }
                 const nachlass = { heimImRegen, umkehr, wer: umWer };
-                return { bewohner: L.length, ankunftTakte: n0, ankunftMs, uhr: +h.toFixed(3), stichproben: wahl.length, angetroffen: an, verfehlt, klasse, nachlass }; // prettier-ignore
+                return { bewohner: L.length, ankunftTakte: n0, ankunftMs, uhr: +h.toFixed(3), stichproben: wahl.length, angetroffen: an, verfehlt, klasse, nachlass, rolle }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -1915,6 +2095,8 @@ async function menschBuehnen() {
                 }], // prettier-ignore
                 // der Regen lebt im Takt des Felds (das Soll vor werk-am-ort-2): sinkt er, kehrt der Heimgeschickte im Atemzug um
                 "regen-sofort": ["_bewohnerRegenBisWende", () => (b, stunde, nass) => nass],
+                // der Satz zeichnet kein Gerät (der Stand vor geraet-satz): jenseits des nahen Leibs hält keiner etwas
+                "rolle-ohne-geraet": ["_bewohnerSatzGeraet", () => () => null],
             })) {
                 const zurueck = [];
                 decke(name, fn, zurueck);
@@ -2099,6 +2281,343 @@ async function menschBuehnen() {
         } finally {
             s.dayLengthMinutes = tag0;
             for (const f of nieselZurueck) f();
+        }
+    });
+
+    // ── stadtplatz (die Szene des Bild-Buchs „Stadtplatz“, koerper-kern-1 mit rollen-menge-2; Koordinator 1.12. 21:28): das Bild der
+    // echten GPU (`bild:stadt-voll@0.5` — die Pose `_ortPose` „platz“, Third, 16:9, Mittag) in Zahlen: wer im Bild steht und wer geht
+    // (≥ 0,5 m in 8 Spiel-Sekunden, wie mengebild), die Gruppen (Kendon 1990, die F-Formation: 2–4 Stehende, je zwei binnen
+    // `STADTPLATZ.gruppeM`, jeder dem anderen zugewandt ± `blickGrad`), je Stand im Bild sein Händler HINTER dem Tisch (der Tisch
+    // des Gesetzbuch-Stands reicht ± `tischM` um die Mitte, fachwerk `ausMarktstand` bz) und ein Kunde VOR ihm (in der Gast-Fläche
+    // von `platzAnziehung`, dem Stand zugewandt), die Kisten jedes Stands frei von jedem Leib, die Laternen des Plans im Blick
+    await buehne("stadtplatz", async () => {
+        const G = await stadtAm("stadt-voll", "stadtplatz");
+        if (G.fehler) return G;
+        // die Maße der Szene: gruppeM der Abstand des Gesprächs (Hall 1966 „social distance, close phase“ bis 2,1 m — der Stand hält
+        // `raumM` 1,5 m Raum zu jedem anderen), blickGrad der
+        // Kegel der Zuwendung, tischM der halbe Tisch des Gesetzbuch-Stands (`ausMarktstand` bz 0,45), leibM der Leib (die Kapsel des
+        // Spielers, PLAYER_WALL_RADIUS), kisteM die halbe Kiste (`BESTAND_BILD.kisteM` 0,62 ÷ 2)
+        const SP = { gruppeM: 2.1, blickGrad: 60, tischM: 0.45, leibM: A.PLAYER_WALL_RADIUS, kisteM: A.BESTAND_BILD.kisteM / 2 };
+        const [S, FC] = [G.S, window.__fachwerkCore];
+        const L = S.liste;
+        const tag0 = s.dayLengthMinutes;
+        s.dayLengthMinutes = A.DAY_LENGTH_DEFAULT_MINUTES;
+        try {
+            const stunde = () => (((s.timeOfDay % 1) + 1) % 1) * 24;
+            const offen = () => L.reduce((n, b) => n + (b.leib == null || b.ankunft ? 1 : 0), 0);
+            const lauf = async () => {
+                let uhr = performance.now();
+                const P = r._ortPose([S.ox, S.oz], "platz");
+                [s.yaw, s.pitch] = [P.gier, P.nick || 0];
+                pm.set(P.x, r._voxelSurfaceY(P.x, P.z) + 1.8, P.z);
+                if (s.cameraMode !== "third") r.setCameraMode("third");
+                const cam = s.camera;
+                const asp0 = cam.aspect;
+                if (Math.abs(stunde() - 12) < 0.3) (r.setTimeOfDay(0, "regler"), leute(0));
+                r.setTimeOfDay(12 / 24, "regler");
+                for (let m = Infinity, still = 0, n = 0, k; still < 5 && n < 3000 && (k = (leute(0), offen())); m = k, n++) still = k < m ? 0 : still + 1; // prettier-ignore
+                const leiber = () => s.scene.children.filter((o) => o && o.userData && o.userData._feldLageVon && o.userData.heim != null);
+                const gez = (g) => !g.userData._drinnen && (g.visible || g.userData._satz === true || !!(r._kzBesitztFeld && r._kzBesitztFeld(g))); // prettier-ignore
+                const p0 = new Map(leiber().map((g) => [g, { x: g.position.x, z: g.position.z }]));
+                for (let k = 0; k < Math.round(8 / A.TAKT_DECKEL_S); k++) {
+                    uhr += A.TAKT_DECKEL_S * 1000;
+                    r._gameLoopTick(uhr);
+                    await sleep();
+                }
+                cam.aspect = 16 / 9;
+                cam.updateProjectionMatrix();
+                cam.updateMatrixWorld(true);
+                const fr = r._frustumVon(cam);
+                const auge = cam.getWorldPosition(new T.Vector3());
+                const augeImHaus = r._imGrundriss(auge.x, auge.z, 0) === "haus";
+                // im Bild: im Kegel und die Sichtlinie frei von Hausgrundrissen (dieselbe Regel wie mengebild)
+                const sicht = (x, y, z) => {
+                    if (!fr.containsPoint(new T.Vector3(x, y, z))) return false;
+                    const d = Math.hypot(x - auge.x, z - auge.z);
+                    let raus = !augeImHaus;
+                    for (let t = 0.6; t < d - 0.6; t += 0.5) {
+                        const k = t / d, hh = r._imGrundriss(auge.x + (x - auge.x) * k, auge.z + (z - auge.z) * k, 0) === "haus"; // prettier-ignore
+                        if (!raus) raus = !hh;
+                        else if (hh) return false;
+                    }
+                    return true;
+                };
+                const wem = new Map();
+                for (const b of L) if (b.leib) wem.set(b.leib, b);
+                const h = stunde();
+                const alle = leiber().filter((g) => !g.userData._drinnen && gez(g));
+                const bild = [];
+                for (const g of alle) {
+                    if (!sicht(g.position.x, g.position.y + 0.4, g.position.z)) continue;
+                    const a = p0.get(g);
+                    const b = wem.get(g);
+                    const akt = b ? r._bewohnerSoll(b, h).akt : g.userData.markt ? "markt" : "?";
+                    bild.push({ g, b, akt, x: g.position.x, z: g.position.z, ry: g.rotation.y, geht: !!a && Math.hypot(g.position.x - a.x, g.position.z - a.z) >= 0.5 }); // prettier-ignore
+                }
+                // der Blick des Leibs (+z des Leibs ist vorn: `blick` = atan2(dx, dz) wie jeder Stand des Wirts) → ist p ihm zugewandt?
+                const zu = (q, x, z) => {
+                    const d = Math.hypot(x - q.x, z - q.z) || 1;
+                    return (Math.sin(q.ry) * (x - q.x) + Math.cos(q.ry) * (z - q.z)) / d >= Math.cos((SP.blickGrad * Math.PI) / 180);
+                };
+                // DIE GRUPPEN: die Stehenden, je zwei binnen gruppeM und einander zugewandt, als Zusammenhang (Union-Find)
+                const steh = bild.filter((q) => !q.geht);
+                const wurzel = steh.map((_, i) => i);
+                const w = (i) => (wurzel[i] === i ? i : (wurzel[i] = w(wurzel[i])));
+                for (let i = 0; i < steh.length; i++)
+                    for (let j = i + 1; j < steh.length; j++) {
+                        const [A1, B1] = [steh[i], steh[j]];
+                        if (Math.hypot(A1.x - B1.x, A1.z - B1.z) <= SP.gruppeM && zu(A1, B1.x, B1.z) && zu(B1, A1.x, A1.z)) wurzel[w(i)] = w(j);
+                    }
+                const comp = new Map();
+                steh.forEach((_, i) => comp.set(w(i), (comp.get(w(i)) || 0) + 1));
+                const groessen = [...comp.values()].filter((n) => n >= 2).sort((a, b) => b - a);
+                // DIE STÄNDE IM BILD: je Stand des Plans (seine Mitte auf Tisch-Höhe im Blick) Händler, Kunde, Kisten
+                const AZ = FC.platzAnziehung(S.plan);
+                const T0 = FC.AUSSTATTUNG.marktstand.tritt;
+                const M = FC.MARKT_GESETZ;
+                const staende = [];
+                for (const Pg of AZ.punkte.filter((p) => p.art === "gast")) {
+                    const [cx, cz] = [S.ox + Pg.zu.x, S.oz + Pg.zu.z];
+                    if (!sicht(cx, r.getTerrainHeightAt(cx, cz) + 0.9, cz)) continue;
+                    const [fx, fz] = [Pg.fx, Pg.fz];
+                    const lok = (x, z) => [(x - cx) * fx + (z - cz) * fz, (x - cx) * -fz + (z - cz) * fx]; // [vor, quer]
+                    const hb = L.find((b) => b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand === Pg.stand);
+                    const hg = hb && hb.leib;
+                    const hl = hg ? lok(hg.position.x, hg.position.z) : null;
+                    const haendler = !hg ? "kein Leib" : hb.drinnen || hg.userData._drinnen ? "drinnen" : hl[0] <= -(SP.tischM + SP.leibM) && Math.abs(hl[1]) <= T0.ex ? "hinter" : "neben"; // prettier-ignore
+                    const kunden = bild.filter((q) => {
+                        const [v, qu] = lok(q.x, q.z);
+                        return q.b !== hb && v >= SP.tischM + SP.leibM && v <= T0.ez + M.vorM + M.tiefM && Math.abs(qu) <= T0.ex + M.seitM && zu(q, cx, cz);
+                    }).length;
+                    // wessen Stand liegt in der Fläche der Gäste (jeder Stand des Tags, Schlüssel und Akt um 12 Uhr)
+                    const gastFl = (o) => { const [v, qu] = lok(o.x, o.z); return v >= SP.tischM + SP.leibM && v <= T0.ez + M.vorM + M.tiefM && Math.abs(qu) <= T0.ex + M.seitM; }; // prettier-ignore
+                    const gastStand = {};
+                    const gastWer = [];
+                    const grad = (a) => Math.round(((((a * 180) / Math.PI + 180) % 360) + 360) % 360 - 180);
+                    for (const b of L)
+                        for (const k of A.BEWOHNER.staende)
+                            if (b.orte[k] && gastFl(b.orte[k]) && !A.BEWOHNER.staende.slice(0, A.BEWOHNER.staende.indexOf(k)).some((j) => b.orte[j] === b.orte[k])) {
+                                gastStand[k] = (gastStand[k] || 0) + 1;
+                                const sa = r._bewohnerSoll(b, h);
+                                const o = b.orte[k], g = b.leib; // prettier-ignore
+                                if (sa.ziel === o) gastWer.push(`${b.rolle}/${sa.akt}→${k} ${g ? (g.userData._drinnen ? "drinnen" : (Math.hypot(g.position.x - o.x, g.position.z - o.z).toFixed(1) + " m" + (bild.some((q) => q.g === g) ? (bild.find((q) => q.g === g) && zu(bild.find((q) => q.g === g), cx, cz) ? " zu" : " ab") + " blickStand " + grad(o.blick - Math.atan2(cx - o.x, cz - o.z)) + " leib " + grad(g.rotation.y - Math.atan2(cx - o.x, cz - o.z)) + (o.anker ? " anker " + Math.hypot(o.anker.x - cx, o.anker.z - cz).toFixed(1) : "") : " ausserBild"))) : "ohne Leib"}${b.drinnen ? " b.drinnen" : ""}`); // prettier-ignore
+                            }
+                    // die Kisten des Stands (`_bestandKisten` am Händler) gegen jeden Leib und den Tisch
+                    let kisteImLeib = 0, kisteImStand = 0, kisteImWeg = 0; // prettier-ignore
+                    const kisteWer = [];
+                    const K = hb && hb.bestandBild;
+                    for (const k of K && K.visible ? K.children.filter((c) => c.visible) : []) {
+                        const [v, qu] = lok(k.position.x, k.position.z);
+                        if (Math.abs(v) - SP.kisteM < T0.ez - 0.01 && Math.abs(qu) - SP.kisteM < T0.ex - 0.01) kisteImStand++; // (sie überlappt den Tritt der Bude; an ihm anliegen ist „am Stand“)
+                        const im = alle.find((g) => Math.hypot(g.position.x - k.position.x, g.position.z - k.position.z) < SP.kisteM + SP.leibM);
+                        if (im) {
+                            const ib = wem.get(im);
+                            if (ib && ib.weg && !ib.da) kisteImWeg++;
+                            else kisteImLeib++;
+                            const iw = ib && ib.orte.werk;
+                            kisteWer.push(`${ib ? ib.rolle + "/" + r._bewohnerSoll(ib, h).akt : "?"} [${lok(im.position.x, im.position.z).map((v) => v.toFixed(2))}] kiste [${lok(k.position.x, k.position.z).map((v) => v.toFixed(2))}]${iw ? " werk " + Math.hypot(iw.x - im.position.x, iw.z - im.position.z).toFixed(2) + " m" : ""}${ib && ib.weg && !ib.da ? " weg" : ""}`); // prettier-ignore
+                        }
+                    }
+                    const q1 = (v) => +v.toFixed(2);
+                    const U = hb && hb.orte.werk.ur;
+                    const urWarum = U && (U.x !== hb.orte.werk.x || U.z !== hb.orte.werk.z) ? { wand: !!r._bewohnerWand(U, U, true, A.BEWOHNER.standRandM), spur: !!(S.verkehr && r._verkehrAufSpur(S, U.x, U.z)), grund: r._imGrundriss(U.x, U.z, 0), ohneOrt: !!(S.standOhneOrt && S.standOhneOrt.has(hb.orte.werk)) } : null; // prettier-ignore
+                    staende.push({ stand: Pg.stand, d: q1(Math.hypot(cx - auge.x, cz - auge.z)), haendler, hl: hl && hl.map(q1), akt: hb ? r._bewohnerSoll(hb, h).akt : null, kunden, gastStand, gastWer, kisten: K ? K.children.filter((c) => c.visible).length : 0, kisteImLeib, kisteImStand, kisteImWeg, kisteWer, hWeg: hb ? { weg: !!(hb.weg && !hb.da), werkM: hg ? +Math.hypot(hb.orte.werk.x - hg.position.x, hb.orte.werk.z - hg.position.z).toFixed(2) : null, satz: !!(hg && hg.userData._satz), ur: hb.orte.werk.ur ? +Math.hypot(hb.orte.werk.x - hb.orte.werk.ur.x, hb.orte.werk.z - hb.orte.werk.ur.z).toFixed(2) : 0, kisteWerkM: K ? +Math.max(0, ...K.children.map((c) => Math.hypot(c.position.x - hb.orte.werk.x, c.position.z - hb.orte.werk.z))).toFixed(2) : null, urWarum } : null }); // prettier-ignore
+                }
+                // JEDE GRUPPE KISTEN IM BILD (Koordinator 2.12.: „der Kisten-Würfel vorn wird ein Stapel am Stand, nicht mitten auf dem
+                // Platz“): je Halter (`b.bestandBild`) seine sichtbaren Kisten im Bild, sein Bestand und der Abstand zur nächsten Bude
+                const buden = AZ.punkte.filter((p) => p.art === "gast").map((p) => ({ stand: p.stand, x: S.ox + p.zu.x, z: S.oz + p.zu.z, fx: p.fx, fz: p.fz })); // prettier-ignore
+                const kistenBild = [];
+                for (const b of [...L, ...(S.scheunen || [])]) {
+                    const K = b.bestandBild;
+                    if (!K || !K.visible) continue;
+                    const sv = K.children.filter((c) => c.visible && sicht(...c.getWorldPosition(new T.Vector3()).toArray()));
+                    if (!sv.length) continue;
+                    const m = sv[0].getWorldPosition(new T.Vector3());
+                    const bu = buden.reduce((a, u) => (!a || Math.hypot(u.x - m.x, u.z - m.z) < Math.hypot(a.x - m.x, a.z - m.z) ? u : a), null); // prettier-ignore
+                    const w = b.orte.werk;
+                    // der Abstand jeder Kiste zum Tritt ihrer Bude (fachwerk AUSSTATTUNG.marktstand.tritt, im Rahmen ihres Blicks)
+                    const MT = window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt, kh = 0.31, [fx, fz] = [Math.sin((w.bude || w).blick), Math.cos((w.bude || w).blick)]; // prettier-ignore
+                    const spalt = w && w.bude ? K.children.filter((c) => c.visible).map((c) => { const [dx, dz] = [c.position.x - w.bude.x, c.position.z - w.bude.z]; return Math.hypot(Math.max(0, Math.abs(dx * fz - dz * fx) - MT.ex - kh), Math.max(0, Math.abs(dx * fx + dz * fz) - MT.ez - kh)); }) : null; // prettier-ignore
+                    kistenBild.push({ anBude: spalt ? { nah: +Math.min(...spalt).toFixed(2), weit: +Math.max(...spalt).toFixed(2) } : null, wer: `${b.rolle || "hof"}/${b.beruf || "-"}/${b.bestand && b.bestand.art}`, n: sv.length, d: +Math.hypot(m.x - auge.x, m.z - auge.z).toFixed(1), bude: bu ? { stand: bu.stand, d: +Math.hypot(bu.x - m.x, bu.z - m.z).toFixed(1), vor: +((m.x - bu.x) * bu.fx + (m.z - bu.z) * bu.fz).toFixed(2) } : null, werk: w ? { stand: w.stand != null ? w.stand : null, d: +Math.hypot(w.x - m.x, w.z - m.z).toFixed(1) } : null }); // prettier-ignore
+                }
+                // DIE LATERNEN IM BLICK (das Gesetz der Straße, fachwerk `laternen`: gezählt, nicht gerichtet — der Abstand gehört zeit-sprung-1)
+                const lat = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x));
+                const latBild = lat.filter((l) => sicht(S.ox + l.x, r.getTerrainHeightAt(S.ox + l.x, S.oz + l.z) + 2.5, S.oz + l.z));
+                cam.aspect = asp0;
+                cam.updateProjectionMatrix();
+                const tafel = {};
+                for (const q of bild) tafel[q.akt + (q.geht ? "·geht" : "")] = (tafel[q.akt + (q.geht ? "·geht" : "")] || 0) + 1;
+                // DIE FARBEN DES TUCHS IM BILD (das Merkmal „≥ 3 Kleider-Farben“): je Oberteil seine Farbe (`b.farben`, die Tracht des Stands)
+                const tuch = {};
+                for (const q of bild) if (q.b && q.b.farben) tuch[q.b.farben.topColor] = (tuch[q.b.farben.topColor] || 0) + 1;
+                // DIE HAND IM SELBEN MOMENT (rollen-menge-2, Koordinator 2.12.: „höchstens zwei gleiche Gesten zugleich im Bild“): jeder
+                // Stehende im Bild, gestellt wie Nah-Leib und Satz ihn stellen (`_animateHuman` mit seinem Gemüt zur Uhr seines Leibs
+                // `uhr + atem`, `_bewohnerStandLage`) auf EINER Vorlage (ein gezeichneter Leib der Siedlung) — gehoben ist die Hand über
+                // ihrer Schulter; je Name des Stands (die Geste) die Zahl der Gehobenen
+                const vorlage = L.map((b) => b.leib).find((g) => g && g.userData && g.userData.rig && !g.userData._satz);
+                let hand = null;
+                const KS = window.__koerperCore.LEIB_SATZ, lastB = new Set(KS.baender.map((w, i) => (w && KS[w].feld === "last" ? i : -1)).filter((i) => i > 0)); // prettier-ignore
+                if (vorlage) {
+                    const R = vorlage.userData.rig, [wp, sp, vf] = [new T.Vector3(), new T.Vector3(), new T.Vector3()]; // prettier-ignore
+                    hand = { stehend: 0, gehoben: 0, je: {}, tun: {}, vor: 0, vorLeer: 0, vorLeerWer: {} };
+                    for (const q of bild) {
+                        if (q.geht || !q.b) continue;
+                        const gem = r._bewohnerGemuet(q.b);
+                        [R._kpmulAcc, R._kpmulT] = [null, null];
+                        r._animateHuman(vorlage, (q.b.uhr || 0) + (q.b.atem || 0), 0, false, false, gem);
+                        vorlage.updateMatrixWorld(true);
+                        hand.stehend++;
+                        const tn = r._koerperMotionName(false, gem).split("/").slice(0, 2).join("/"); // (die Tätigkeit ohne die Stufe)
+                        hand.tun[tn] = (hand.tun[tn] || 0) + 1;
+                        const tw = `${tn} ${q.b.rolle}/${q.b.beruf}`; // (wer sie trägt: Rolle und Beruf)
+                        hand.wer = hand.wer || {};
+                        hand.wer[tw] = (hand.wer[tw] || 0) + 1;
+                        // DIE UNTERARME VOR DEM LEIB (Koordinator 2.12. 03:13: „wer nichts tut, lässt die Arme hängen“): beide Handgelenke
+                        // ≥ 0,15 m vor ihrer Schulter im Blick des Leibs; leer, wenn sein Name kein Tun trägt (LEIB_SATZ.werk), seine Hand
+                        // kein Gerät und sein Gang keine Last
+                        vorlage.getWorldDirection(vf);
+                        const vorn = [R.armL, R.armR].every((a) => a && a.wrist && a.wrist.getWorldPosition(wp).sub(a.shoulder.getWorldPosition(sp)).dot(vf) >= 0.15); // prettier-ignore
+                        if (vorn) {
+                            hand.vor++;
+                            const tut = r._koerperMotionName(false, gem).split("/").some((w) => !!KS.werk[w]);
+                            // (das Spiel des Kinds trägt seine Haltung aus dem Gesetz des Tags — TAGES_GESETZ.haltung.spiel, koerper-kern-1:
+                            // gezählt, nicht gerichtet)
+                            if (r._bewohnerSoll(q.b, h).akt === "spiel") hand.vorSpiel = (hand.vorSpiel || 0) + 1;
+                            else if (!tut && !(q.b.werkzeug || q.b.waffe || q.b.geraet) && !lastB.has(q.b.gangBand)) {
+                                hand.vorLeer++;
+                                hand.vorLeerWer[tw] = (hand.vorLeerWer[tw] || 0) + 1;
+                            }
+                        }
+                        if (![R.armL, R.armR].some((a) => a && a.wrist && a.wrist.getWorldPosition(wp).y > a.shoulder.getWorldPosition(sp).y)) continue; // prettier-ignore
+                        const nm = tn; // (die Geste ohne die Stufe: Meister und Geselle heben dieselbe Hand)
+                        hand.gehoben++;
+                        hand.je[nm] = (hand.je[nm] || 0) + 1;
+                    }
+                    [R._kpmulAcc, R._kpmulT] = [null, null];
+                }
+                // DIE LAST AN IHREM GRIFF (Koordinator 2.12. 03:13: „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch, während er
+                // geht“; 05:06: „Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch)“): je Mensch im
+                // Bild in einem Band der Last (`gangBand`, das Wort mit Feld `last`) die Gestalt ihrer Art — nah ein Kind seines Leibs
+                // (`lastBild`, ihre Art `lastArt`) an ihrem Griff, gemessen am Rig, nie am Gesetz der Lage: die Kiste ≤ 0,12 m von der
+                // Mitte der Handgelenke; der Henkel des Korbs ≤ 0,12 m vom rechten Unterarm (Ellbogen–Handgelenk), der Korb unter ihm;
+                // der Sack über der rechten Schulter (≤ 0,25 m), die rechte Hand ≤ 0,08 m an ihm (seine Welt-Box) — im Satz die Senke seiner Art
+                const last = { n: 0, kiste: 0, gehend: 0, stehend: 0, fern: [], ohne: [], art: {}, nArt: Object.keys(AnazhRealm.LEIB_LAUF.last.art).length }; // prettier-ignore
+                const zuStrecke = (p, a, b) => { const ab = b.clone().sub(a), u = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return p.distanceTo(a.clone().addScaledVector(ab, u)); }; // prettier-ignore
+                for (const q of bild) {
+                    if (!q.b || !lastB.has(q.b.gangBand)) continue;
+                    last.n++;
+                    const art = KS[KS.baender[q.b.gangBand]].art;
+                    const ja = last.art[art] || (last.art[art] = { n: 0, gehend: 0 });
+                    ja.n++;
+                    const g = q.b.leib, G = g && !g.userData._satz && g.userData.lastBild, rg = g && g.userData.rig; // prettier-ignore
+                    let ok = !G && q.b.satzGeraet === "geraet:last-" + art;
+                    if (G && rg) {
+                        g.updateMatrixWorld(true);
+                        const W = (o) => o.getWorldPosition(new T.Vector3());
+                        const [wl, wr, er, sr, gp] = [W(rg.armL.wrist), W(rg.armR.wrist), W(rg.armR.elbow), W(rg.armR.shoulder), W(G)];
+                        let d;
+                        if (G.userData.lastArt !== art) d = Infinity;
+                        else if (art === "kiste") {
+                            d = gp.distanceTo(wl.clone().add(wr).multiplyScalar(0.5));
+                            // der Griff: der Abstand der Handgelenke, je nahem Träger (die Kiste ist 0,40 m breit)
+                            const wd = wl.distanceTo(wr);
+                            // die Höhe: die Mitte der Kiste über dem Fuß im Maß des Kopfs (Gelenk `head` über dem Fuß) — vor dem Bauch heißt
+                            // 0,58–0,78 (der Nabel ≈ 0,60 der Größe, das Kopf-Gelenk ≈ 0,87; an b26a143b/01cb1671 hing sie an der Hüfte, 0,50)
+                            const fy = W(g).y, hb = +((gp.y - fy) / (W(rg.head).y - fy)).toFixed(2); // prettier-ignore
+                            if (!(hb >= 0.58 && hb <= 0.78)) (last.tief = last.tief || []).push(hb);
+                            (last.griff = last.griff || []).push(`${+wd.toFixed(2)} m · Höhe ${hb} ${q.b.rolle}/${q.b.beruf} ${r._koerperMotionName(q.geht, r._bewohnerGemuet(q.b))}`); // prettier-ignore
+                        } else if (art === "korb") d = zuStrecke(gp, er, wr) + (gp.y < Math.min(er.y, wr.y) - 0.2 ? Infinity : 0);
+                        else {
+                            const hand = new T.Box3().setFromObject(G).distanceToPoint(wr);
+                            d = gp.y > sr.y && gp.distanceTo(sr) <= 0.25 && hand <= 0.08 ? 0 : gp.distanceTo(sr);
+                            (last.sack = last.sack || []).push(`Schulter ${gp.distanceTo(sr).toFixed(2)} · Hand ${hand.toFixed(2)} m, ${wr.y > sr.y ? "über" : "unter"} der Schulter`); // prettier-ignore
+                        }
+                        ok = d <= 0.12;
+                        if (!ok) last.fern.push(`${art} ${Number.isFinite(d) ? d.toFixed(2) + " m" : "fremde Art " + G.userData.lastArt}`);
+                    }
+                    if (!ok) {
+                        last.ohne.push(`${art} ${q.b.rolle}/${q.b.beruf}/${r._bewohnerSoll(q.b, h).akt}${q.geht ? "·geht" : ""}${G ? " nah" : " satz " + q.b.satzGeraet}`); // prettier-ignore
+                        continue;
+                    }
+                    last.kiste++;
+                    if (q.geht) (last.gehend++, ja.gehend++);
+                    else last.stehend++;
+                }
+                // DIE HAND IN DER KISTE (Koordinator 2.12. 03:13: „der Mann vorn streckt beide Arme steif in die Kiste“): je naher Leib im
+                // Bild (sein Rig, gestellt wie gezeichnet) jedes Handgelenk und jeder Ellbogen gegen jede sichtbare Kiste eines Vorrats
+                // (ihre Welt-Box, 2 cm eingezogen) — wer mit Hand oder Arm in einer Kiste steckt, beim Namen und mit seinem Tun
+                const kisten = [];
+                for (const b of [...L, ...(S.scheunen || [])]) if (b.bestandBild && b.bestandBild.visible) for (const c of b.bestandBild.children) if (c.visible) kisten.push(new T.Box3().setFromObject(c).expandByScalar(-0.02)); // prettier-ignore
+                // DER RAUM AM STAND (die Reichweite des Leibs, nicht nur sein Leib): jeder Ort, an dem ein Mensch stundenlang steht (jeder
+                // Stand seines Tags samt Ursprung, der Punkt vor und in jeder Tür), gegen jede sichtbare Kiste eines Vorrats — ihr Abstand
+                // zur Kante der Kiste; Soll ≥ die Hälfte des persönlichen Raums (`BEWOHNER.raumM`), denn Arme und Last reichen vor den Leib
+                const raum = { soll: AnazhRealm.BEWOHNER.raumM / 2, min: null, eng: [] };
+                for (const b of L) {
+                    const o = b.orte || {};
+                    const pkt = [...AnazhRealm.BEWOHNER.staende.flatMap((k) => (o[k] ? [o[k], o[k].ur] : [])), o.vor, o.ein].filter((p) => p && Number.isFinite(p.x)); // prettier-ignore
+                    for (const p of pkt)
+                        for (const k of kisten) {
+                            const d = k.distanceToPoint(new T.Vector3(p.x, (k.min.y + k.max.y) / 2, p.z)) - 0.02;
+                            if (raum.min == null || d < raum.min) raum.min = +d.toFixed(2);
+                            if (d < raum.soll) raum.eng.push(`${b.rolle}/${b.beruf} ${d.toFixed(2)} m`);
+                        }
+                }
+                raum.eng = [...new Set(raum.eng)];
+                // DER LEIB IM STAPEL (Koordinator 2.12. 05:06 „der Mann vorn links steht IN dem Kistenstapel“): jeder Punkt eines Bewohners
+                // in seinen Orten (jeder Wert von `orte`, auch die Punkte einer Runde und ihr Ursprung) und jeder Leib im Augenblick
+                // gegen jede sichtbare Kiste — innerhalb der Kapsel des Leibs (`LEIB.kapsel.radiusM`) heißt „im Stapel“
+                const kap = window.__koerperCore.LEIB.kapsel.radiusM;
+                const imStapel = { ort: [], leib: [] };
+                const punkte = (v, k, aus) => {
+                    if (!v || typeof v !== "object") return;
+                    if (Array.isArray(v)) return v.forEach((w, i) => punkte(w, k + "[" + i + "]", aus));
+                    if (Number.isFinite(v.x) && Number.isFinite(v.z)) aus.push([k, v]);
+                    if (v.ur && v.ur !== v) punkte(v.ur, k + ".ur", aus);
+                };
+                const inKiste = (x, z) => kisten.find((k) => k.distanceToPoint(new T.Vector3(x, (k.min.y + k.max.y) / 2, z)) < kap);
+                for (const b of L) {
+                    const aus = [];
+                    for (const [k, v] of Object.entries(b.orte || {})) punkte(v, k, aus);
+                    for (const [k, v] of aus) if (inKiste(v.x, v.z)) imStapel.ort.push(`${b.rolle}/${b.beruf} ${k}`);
+                    const g = b.leib;
+                    if (g && g.visible !== false && !g.userData._drinnen && inKiste(g.position.x, g.position.z)) imStapel.leib.push(`${b.rolle}/${b.beruf}/${r._bewohnerSoll(b, h).akt}${b.weg ? "·geht" : ""}`); // prettier-ignore
+                }
+                imStapel.ort = [...new Set(imStapel.ort)];
+                const handKiste = [];
+                for (const q of bild) {
+                    const g = q.b && q.b.leib, rg = g && !g.userData._satz && g.userData.rig; // prettier-ignore
+                    if (!rg) continue;
+                    g.updateMatrixWorld(true);
+                    const glied = [rg.armL.wrist, rg.armR.wrist, rg.armL.elbow, rg.armR.elbow].filter(Boolean).map((o) => o.getWorldPosition(new T.Vector3())); // prettier-ignore
+                    if (glied.some((p) => kisten.some((k) => k.containsPoint(p)))) handKiste.push(`${q.b.rolle}/${q.b.beruf}/${r._bewohnerSoll(q.b, h).akt} ${r._koerperMotionName(q.geht, r._bewohnerGemuet(q.b))}`); // prettier-ignore
+                }
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild, last, handKiste, raum, imStapel }; // prettier-ignore
+            };
+            if (!taeter) return await lauf();
+            const sicht = {};
+            for (const [t, [name, fn]] of Object.entries({
+                // die Kiste fragt nur die Häuser (der Stand vor stadtplatz-kiste): ihr Fuß kennt keinen Stand der Siedlung
+                // der Vorrat wächst vom Händler aus, nicht an seiner Bude (der Würfel auf dem Platz an 6dcc241c)
+                "kiste-vom-haendler": ["_bestandKisten", (f) => function (b, ...x) { const w = b.orte && b.orte.werk, bu = w && w.bude; if (bu) delete w.bude; try { return f.call(this, b, ...x); } finally { if (bu) w.bude = bu; } }], // prettier-ignore
+                // die Kiste fragt keinen Stand eines Menschen (und wächst vom Händler aus — an der Bude reicht sie an diesem Platz an keinen)
+                "kiste-ohne-stand": ["_bestandKisten", (f) => function (b, m) { const w = b.orte && b.orte.werk, bu = w && w.bude; if (bu) delete w.bude; try { return f.call(this, b, m, { liste: [] }); } finally { if (bu) w.bude = bu; } }], // prettier-ignore
+                // die Geste ohne eigene Phase (die Parade): jeder Leib steht zur selben Uhr — der Spitze der Geste der rechten Hand
+                // die Kiste der Last bleibt am Ursprung des Leibs (die Lage folgt nicht den Händen): sie steht ihm zu Füßen
+                "kiste-am-fuss": ["_leibLastLage", () => function (g, rg, G = g.userData.lastBild) { if (G) G.position.set(0, 0, 0); }], // prettier-ignore
+                // jeder Träger trägt dieselbe Last (die Kiste vor dem Bauch an 4a589fa0): die Art fällt aus dem Lebenslauf
+                "last-eine-art": ["_bewohnerLeibLauf", (f) => function (S, b, feld) { const v = f.call(this, S, b, feld); return feld === "last" && v ? { kg: v.kg, art: "kiste" } : v; }], // prettier-ignore
+                "geste-gleichtakt": ["_animateHumanoidRig", (f) => { const KC = window.__koerperCore, t0 = [...Array(72)].map((_, i) => i / 10).reduce((a, t) => (KC.leibGesteWert(t, 1) > KC.leibGesteWert(a, 1) ? t : a), 0); return function (rig, t, ...x) { return f.call(this, rig, t0, ...x); }; }], // prettier-ignore
+            })) {
+                const zurueck = [];
+                decke(name, fn, zurueck);
+                // (die Kisten stehen einmal gebaut: der Täter baut sie an seinem Gesetz neu, `_bestandFort`)
+                if ([].concat(taeter).includes(t)) (r._bestandFort(S), (sicht[t] = await lauf()));
+                for (const f of zurueck) f();
+                r._bestandFort(S);
+            }
+            return { sicht };
+        } finally {
+            s.dayLengthMinutes = tag0;
         }
     });
 
@@ -2453,6 +2972,49 @@ function menschUrteil(name, z, soll) {
         const g = z.regen || { anteil: "ungemessen", einkauf: 0, heim: 0 };
         soll(g.einkauf >= 20 && g.anteil >= MENGEBILD_ABSAGE[0] && g.anteil <= MENGEBILD_ABSAGE[1], `Einkäufer, die der Regen 0,6 heim schickt: ${g.heim} von ${g.einkauf} (Anteil ${g.anteil}, Soll ${MENGEBILD_ABSAGE.join("–")}: Cools 2010 sagt 16,2 % ab), im Niesel ${g.niesel}`); // prettier-ignore
     }
+    // DER STADTPLATZ (die Szene des Bild-Buchs, Koordinator 21:28): GERICHTET wird, was das Gesetz dieser Bahn trägt — keine Kiste
+    // eines Stands im Leib eines Menschen oder im Tisch (`_bestandKisten`, Täter `kiste-ohne-stand`). GEZÄHLT (nicht gerichtet, offen
+    // mit ihrem Soll und ihrem Halter) die übrigen Merkmale der Szene: Gehende ≥ 8 von 35 und Gruppen zu 2–4 (der Tag,
+    // koerper-kern-1 `tagesPlan` · die Menge, leser-mensch-1), je Stand sein Händler hinter dem Tisch und ein Kunde davor (der
+    // Punkt des Plans, fachwerk `platzAnziehung` · zeit-sprung-1), die Laternen (das Gesetz der Straße, fachwerk `laternen`)
+    if (name === "stadtplatz") {
+        if (z.fehler) return soll(false, `stadtplatz: ${z.fehler}`);
+        const st = z.staende || [];
+        soll(st.length >= 1 && st.every((q) => q.kisteImLeib === 0 && q.kisteImStand === 0), `Kisten im Leib eines Stehenden ${st.reduce((n, q) => n + q.kisteImLeib, 0)}, im Stand ${st.reduce((n, q) => n + q.kisteImStand, 0)} (Soll 0; Stände im Bild ${st.length}, Kisten ${st.map((q) => q.kisten).join(",")})${st.some((q) => q.kisteWer.length) ? " — " + st.flatMap((q) => q.kisteWer.map((w) => "#" + q.stand + " " + w)).join(" · ") : ""}`); // prettier-ignore
+        // (rollen-menge-2) der Stapel steht an seiner Bude: die nächste Kiste berührt ihren Tritt (≤ 0,1 m), die weiteste steht
+        // höchstens zwei Kisten (1,24 m) von ihm — Koordinator 2.12. „ein Stapel am Stand, nicht mitten auf dem Platz“
+        const kb = (z.kistenBild || []).filter((k) => k.anBude);
+        soll(kb.length >= 1 && kb.every((k) => k.anBude.nah <= 0.1 && k.anBude.weit <= 1.24), `Kisten an der Bude: ${kb.filter((k) => !(k.anBude.nah <= 0.1 && k.anBude.weit <= 1.24)).length} Stapel abseits von ${kb.length} (Soll 0; Spalt zum Tritt nah ≤ 0,1 · weit ≤ 1,24 m — ${kb.map((k) => k.wer.split("/")[0] + " " + k.anBude.nah + "/" + k.anBude.weit).join(" · ")})`); // prettier-ignore
+        if (z.kistenBild) soll(true, `gezählt: Kisten im Bild ${z.kistenBild.map((k) => `${k.wer} ${k.n} in ${k.d} m${k.bude ? ", Bude #" + k.bude.stand + " " + k.bude.d + " m (vor " + k.bude.vor + ")" : ""}${k.werk ? ", Werk " + (k.werk.stand != null ? "#" + k.werk.stand + " " : "") + k.werk.d + " m" : ""}`).join(" · ") || "keine"}`); // prettier-ignore
+        // (rollen-menge-2) höchstens zwei gleiche Gesten im selben Moment (Koordinator 2.12., die Parade an 6dcc241c)
+        const H = z.hand, gest = H ? Object.entries(H.je).sort((a, b) => b[1] - a[1]) : []; // prettier-ignore
+        soll(!!H && H.stehend >= 1 && (!gest.length || gest[0][1] <= 2), `Hand gehoben im selben Moment: ${gest.length ? gest[0][0] + " " + gest[0][1] : "0"} (Soll ≤ 2 je Geste; gehoben ${H ? H.gehoben : "?"} von ${H ? H.stehend : "?"} Stehenden im Bild${gest.length > 1 ? " — " + gest.slice(1).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
+        const LA = z.last;
+        soll(!!LA && LA.kiste === LA.n, `Last nicht an ihrem Griff im Bild: ${LA ? LA.n - LA.kiste : "?"} von ${LA ? LA.n : "?"} (Soll 0; nah die Kiste ≤ 0,12 m von der Mitte der Handgelenke, der Henkel des Korbs am rechten Unterarm, der Sack über der rechten Schulter an der Hand ≤ 0,08 m${LA && LA.fern.length ? " — fern " + LA.fern.slice(0, 6).join(" · ") : ""}${LA && LA.ohne.length ? " — " + LA.ohne.slice(0, 6).join(" · ") : ""})`); // prettier-ignore
+        soll(!!LA && LA.gehend >= 1, `Last getragen im Gang im Bild: ${LA ? LA.gehend : "?"} (Soll ≥ 1; getragen ${LA ? LA.kiste : "?"}, davon stehend ${LA ? LA.stehend : "?"})`); // prettier-ignore
+        // (rollen-menge-2, Koordinator 2.12. 05:06) Last und Haltung verschieden: die Arten der Last im Bild (je Art ein Band, eine
+        // Pose, eine Gestalt) — Soll alle drei Arten des Gesetzes (stamm LEIB_LAUF.last.art), keine trägt mehr als die Hälfte der Träger
+        const arten = LA ? Object.entries(LA.art).sort((a, b) => b[1].n - a[1].n) : [];
+        const nArt = LA ? LA.nArt : 3;
+        soll(arten.length >= nArt && arten[0][1].n * 2 <= LA.n, `Arten der Last im Bild: ${arten.length} von ${nArt} (Soll alle; die häufigste ≤ die Hälfte der ${LA ? LA.n : "?"} Träger — ${arten.map(([k, v]) => k + " " + v.n + (v.gehend ? " (" + v.gehend + " gehend)" : "")).join(" · ") || "keine"})`); // prettier-ignore
+        soll(!!LA && LA.kiste >= 1 && !(LA.tief || []).length, `Kiste vor dem Bauch je nahem Träger: ${LA ? (LA.griff || []).length - (LA.tief || []).length : "?"} von ${LA ? (LA.griff || []).length : "?"} (Soll alle; ihre Mitte 0,58–0,78 der Höhe des Kopf-Gelenks${LA && LA.tief ? " — außerhalb " + LA.tief.join(", ") : ""})`); // prettier-ignore
+        const RM = z.raum;
+        // (gezählt, nicht gerichtet — offen: der Stapel hält nur den Leib frei, nicht seine Reichweite; ihn weiter zu rücken setzt
+        // ihn heute auf den gerückten Stand eines Händlers, der Stand rückt erst nach dem Stapel)
+        if (RM) soll(true, `gezählt: Raum am Stand vor einer Kiste des Vorrats: ${RM.eng.length} näher als ${RM.soll} m (die Hälfte von BEWOHNER.raumM) bis zur Kante der nächsten Kiste — nächster ${RM.min} m${RM.eng.length ? ": " + RM.eng.slice(0, 4).join(" · ") : ""}`); // prettier-ignore
+        const IS = z.imStapel;
+        soll(!!IS && !IS.ort.length && !IS.leib.length, `Leib im Kistenstapel: Orte ${IS ? IS.ort.length : "?"} · Leiber ${IS ? IS.leib.length : "?"} (Soll 0; kein Punkt eines Bewohners und kein Leib binnen der Kapsel des Leibs an einer Kiste des Vorrats${IS && (IS.ort.length || IS.leib.length) ? " — " + [...IS.ort, ...IS.leib].slice(0, 6).join(" · ") : ""})`); // prettier-ignore
+        // gezählt, nicht gerichtet: der Griff je nahem Träger (Abstand der Handgelenke, die Kiste 0,40 m breit) und wer mit Hand
+        // oder Ellbogen in einer Kiste des Vorrats steckt (Koordinator 2.12. 03:13 „streckt beide Arme steif in die Kiste“)
+        if (LA) soll(true, `gezählt: Griff der nahen Träger ${(LA.griff || []).join(" · ") || "keiner"} · Sack ${(LA.sack || []).join(" · ") || "keiner"} · Hand in einer Kiste des Vorrats ${(z.handKiste || []).length}${(z.handKiste || []).length ? " (" + z.handKiste.join(" · ") + ")" : ""}`); // prettier-ignore
+        soll(!!H && H.vorLeer === 0, `Unterarme vor dem Leib ohne Tun, Gerät oder Last: ${H ? H.vorLeer : "?"} von ${H ? H.stehend : "?"} Stehenden (Soll 0 — wer nichts tut, lässt die Arme hängen; vor dem Leib ${H ? H.vor : "?"}, davon im Spiel ${H ? H.vorSpiel || 0 : "?"} — die Haltung des Akts spiel, TAGES_GESETZ.haltung, gezählt${H && H.vorLeer ? " — " + Object.entries(H.vorLeerWer).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
+        if (H && H.tun) soll(true, `gezählt: Tätigkeiten der Stehenden im Bild ${Object.keys(H.tun).length} — ${Object.entries(H.tun).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
+        const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore
+        const gr = (z.gruppen || []).filter((n) => n <= 4);
+        const nenne = (f) => st.filter(f).map((q) => `#${q.stand} ${q.d} m ${q.haendler}${q.hl ? " [" + q.hl.join(",") + "]" : ""}${q.hWeg && q.hWeg.urWarum ? " gerückt " + q.hWeg.ur + " m (" + Object.entries(q.hWeg.urWarum).filter(([, v]) => v).map(([k, v]) => (v === true ? k : k + " " + v)).join(", ") + ")" : ""}`).join(" · "); // prettier-ignore
+        soll(true, `gezählt, offen: Gehende im Bild ${z.gehend} von ${z.imBild} um ${z.uhr} Uhr (Soll ≥ 8 von 35) — ${tafel} · Gruppen zu 2–4 ${gr.length} (Soll ≥ 3) · Händler hinter dem Tisch ${st.filter((q) => q.haendler === "hinter").length} von ${st.length}${st.some((q) => q.haendler !== "hinter") ? " (" + nenne((q) => q.haendler !== "hinter") + ")" : ""} · Stände mit Kunde davor ${st.filter((q) => q.kunden >= 1).length} von ${st.length} · Kisten im Weg eines Gehenden ${st.reduce((n, q) => n + (q.kisteImWeg || 0), 0)} (die Kiste ist keine Hülle des Gangs) · Laternen im Blick ${z.laternen.bild} von ${z.laternen.plan} (Soll ≥ 12) · Tuch im Bild ${Object.entries(z.tuch || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
+        return;
+    }
     // DIE SEUCHE (seuche#2): ≥ 100 im Ausbruch, die Kurve S-I-R, R0 im Band des Erregers, und jeder Kranke des Tags krank im Satz
     // und daheim
     if (name === "seuche") {
@@ -2490,6 +3052,13 @@ function menschUrteil(name, z, soll) {
         soll(k.ohneKette === 0, `Gehende ohne Kette ihres Tags: ${k.ohneKette}`);
         const N = z.nachlass || { heimImRegen: 0, umkehr: "ungemessen", wer: [] };
         soll(N.heimImRegen >= 20 && N.umkehr === 0, `der Regen lässt nach (0,45 → 0,05 in 2 s, 15 Uhr): ${N.umkehr} von ${N.heimImRegen} Heimgeschickten kehren mitten im Abschnitt um (${N.wer.join(" · ") || "—"})`); // prettier-ignore
+        // DIE ROLLE AUF 30 M (geraet-satz): jeder Halter im Satz trägt sein Gerät, ≥ 3 Gattungen, je Gattung der Griff ≤ 0,15 m an
+        // der Hand und höchstens GERAET_ECKEN Ecken (die Mengen-Stufe: der Mensch im Satz trägt 946; die Studio-Gestalt trug bis 10 011)
+        const GERAET_ECKEN = 300;
+        const R = z.rolle || { halter: 0, gezeichnet: 0, gattungen: {}, ohne: ["ungemessen"] };
+        const G = Object.entries(R.gattungen);
+        const schief = G.filter(([, g]) => !(g.griffM <= 0.15 && g.ecken <= GERAET_ECKEN));
+        soll(R.halter >= 20 && R.gezeichnet === R.halter && G.length >= 3 && !schief.length, `die Rolle auf 30 m: ${R.gezeichnet} von ${R.halter} Haltern im Satz tragen ihr Gerät, ${G.length} Gattungen (Soll ≥ 3) — ${G.map(([a, g]) => `${a} ${g.n}× Griff ${g.griffM} m Spanne ${g.spanneM} m Ecken ${g.ecken}`).join(" · ") || "—"}; ohne: ${R.ohne.join(" · ") || "—"}; am Werk ${R.amWerk} in ${R.haltungen} Haltungen, Handlungen ${(R.handlungen || []).length} (${(R.handlungen || []).join("/")})`); // prettier-ignore
         soll(k.gehende >= 20 && k.amPunkt >= WERKORT_AM_PUNKT * k.gehende, `der Gehende steht nicht am Punkt seiner Kette: ${k.amPunkt} von ${k.gehende} ± 2 m (Soll ≥ ${100 * WERKORT_AM_PUNKT} %), ${k.hinter} dahinter, ${k.vor} voraus — Abstand zum Punkt der Kette (dahinter +) p10 ${k.restM.p10} · Median ${k.restM.med} · p90 ${k.restM.p90} m (${k.restM.min} … ${k.restM.max})`); // prettier-ignore
         return;
     }
@@ -2509,6 +3078,7 @@ function menschUrteil(name, z, soll) {
     if (st && st.imStueck) soll(!st.imStueck.length, `Stadt: Stände in einem Stück des Platzes: ${st.imStueck.length} (${st.imStueck.slice(0, 4)})`); // prettier-ignore
     if (st && st.rueckkehr) soll(st.rueckkehr.n >= 1 && !st.rueckkehr.wartet.length, `Stadt: die Rückkehr an einen gehaltenen Punkt: ${st.rueckkehr.wartet.length} von ${st.rueckkehr.n} warten beiseite (${st.rueckkehr.wartet.slice(0, 2)})`); // prettier-ignore
     if (st && st.wartende) soll(st.wartende.n >= 1 && !st.wartende.stehen.length, `Stadt: der Wartende im Weg: ${st.wartende.stehen.length} von ${st.wartende.n} mit Vorrang stehen vor ihm (${st.wartende.stehen[0] || "—"}; Soll: binnen 1 Spielminute vorbei)`); // prettier-ignore
+    if (st && st.fassade) soll(st.fassade.n >= 1 && !st.fassade.stehen.length, `Stadt: die Wahl an der Fassade: ${st.fassade.stehen.length} von ${st.fassade.n} stehen an der Wand (${st.fassade.stehen[0] || "—"}; Soll: binnen 3 Spielminuten vorbei)`); // prettier-ignore
     if (st && st.haendler) soll(!st.haendler.length, `Stadt: Stände ohne Händler: ${st.haendler.length} von ${st.staende} (${st.haendler.slice(0, 4)})`); // prettier-ignore
     // DIE VOLLE STADT (mensch.K1 Staffel 2, ihr Nah-Ring): ≥ 200 Bewohner, ≥ 40 im Nah-Ring mit laufendem Gang
     const ri = st && st.ring;
@@ -2581,6 +3151,12 @@ function menschUrteil(name, z, soll) {
             kn.bezugN >= 10 && Math.abs(kn.bezug - 1) <= kn.bezugTol,
             `der Bezugs-Leib des Gangs ist nicht der erwachsene Median: ${kn.bezugN} Erwachsene der Liste laufen mit 30 J im Median ${kn.bezug} des Bezugs (Soll 1 ± ${kn.bezugTol}; koerper KOENNEN_BEZUG)`
         );
+        // (die Kanten, an denen das Gesetz ein anderes Tempo verlangt, sind der Konsum der Linse: ohne sie misst sie nichts)
+        const at = z.aktTempo || { n: 0, max: "ungemessen", kanten: 0, wer: [] };
+        soll(
+            at.n >= 100 && at.kanten >= 5 && at.max === 0,
+            `das Tempo folgt nicht dem Akt: bis ${at.max} Bewohner je Schritt gehen das Tempo ihres vorigen Akts über ${at.n} Schritte des Tags, ${at.kanten} Kanten mit anderem Gesetz (Soll ≥ 5; ${at.wer.join(" · ")}) — die Kante des Akts schreibt es, nicht der Blick`
+        );
         const dw = z.daheimWerk || { n: 0, falsch: "ungemessen", wer: [] };
         soll(
             dw.n > 0 && dw.falsch === 0,
@@ -2648,7 +3224,7 @@ module.exports = {
     BUEHNEN: `await (${menschBuehnen.toString()})();`,
     // DIE DORF-PROBEN (`startDorf`): ihr Start-Dorf bleibt in der Welt der Seite — sie laufen nach allen anderen, auch nach den
     // Lebens-Proben und den Proben der Städte (die Reihe des Laufs ist die Reihe von PROBEN, je Teil gefiltert)
-    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
+    PROBEN: ["werkort", "mengebild", "stadtplatz", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
     // DIE STADT DES MESSORTS (`stadtAm`) bleibt in der Welt der Seite wie das Start-Dorf: stadt und stadt-voll tragen denselben
     // Samen 7, 174 m auseinander — die kleine stünde im Grundriss der vollen (ihr Wege-Netz zerfiel in 30 Teile, die Seite hing
     // 900 s nativ). Wechselt der Messort von einem Lauf zum nächsten, fährt der Lauf in einer frischen Welt; `--ort` setzt den
@@ -2656,6 +3232,7 @@ module.exports = {
     STADT_ORT: {
         werkort: "stadt-voll",
         mengebild: "stadt-voll",
+        stadtplatz: "stadt-voll",
         schreck: "stadt-voll",
         seuche: "stadt-voll",
         zielplan: "stadt",
@@ -2674,6 +3251,7 @@ module.exports = {
             ["bewohner-gleiten", /der Satz gleitet/],
             ["bewohner-koennen", /das Können trägt den Gang nicht/],
             ["bewohner-bezug", /der Bezugs-Leib des Gangs ist nicht der erwachsene Median/],
+            ["bewohner-akt-tempo", /das Tempo folgt nicht dem Akt: bis [1-9]\d* Bewohner/],
             ["bewohner-abendstand", /daheim am Werk/],
             ["bewohner-haltung", /die Haltung des Stands im Satz/],
             ["bewohner-gestalt", /die Gestalt des Stands im Satz/],
@@ -2689,7 +3267,7 @@ module.exports = {
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
             ["bewohner-stadt-wartet", /Stadt: der Wartende im Weg: 1 von 1 mit Vorrang stehen vor ihm \(\S+ #\d+ vor \S+ #\d+, der wartet: (?:> )?[\d.]+ Spielminuten bis vorbei/], // prettier-ignore
-            ["bewohner-stadt-wandwahl", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
+            ["bewohner-stadt-wandwahl", /Stadt: die Wahl an der Fassade: 1 von 1 stehen an der Wand \(\S+ #\d+ an \S+ #\d+ vor \S+ #\d+, der wartet: (?:> )?[\d.]+ Spielminuten bis vorbei/], // prettier-ignore
             ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
             ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
         ],
@@ -2713,6 +3291,7 @@ module.exports = {
         werkort: [
             ["werk-netz", /der Gehende steht nicht am Punkt seiner Kette: \d+ von \d+/],
             ["regen-sofort", /der Regen lässt nach \(0,45 → 0,05 in 2 s, 15 Uhr\): [1-9]\d* von \d+ Heimgeschickten kehren/],
+            ["rolle-ohne-geraet", /die Rolle auf 30 m: 0 von [1-9]\d* Haltern im Satz tragen ihr Gerät/],
         ],
         seuche: [
             ["kontakt-leer", /Bewohner im Ausbruch \d{1,2} von \d+ \(Soll ≥ 100\)/],
@@ -2724,6 +3303,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
+        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Leib im Kistenstapel: Orte [1-9]/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/], ["kiste-am-fuss", /Last nicht an ihrem Griff im Bild: [1-9]/], ["last-eine-art", /Arten der Last im Bild: [0-2] von 3/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

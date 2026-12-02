@@ -1494,6 +1494,28 @@ async function probeLeben(expected) {
                     return [X.nr, X.typ, +X.hl.toFixed(3), +soll[0].toFixed(3), +X.hw.toFixed(3), +soll[1].toFixed(3)];
                 })
                 .filter(([, , hl, soll, hw, sollW]) => Math.abs(hl - soll) > 0.001 || Math.abs(hw - sollW) > 0.001);
+            // DER LEIB IM GEDRÄNGE DECKT DAS RECHTECK (rm2-vk10, `_verkehrImRaster`): jeder Punkt, an dem diese Linse eine Berührung
+            // zählt (`drin`: R − 0,1 vom Rechteck des Verkehrs), liegt im Radius `kR` eines Leibs des Wagens im Gedränge — dorthin tritt
+            // kein Gehender (die Wache seines Ausweichens). Je fahrendem Wagen am Ende der Stunde, die Leiber vom EINEN Schreiber frisch
+            // gelegt: die weiteste Lücke [m (> 0: ungedeckt), Wagen, Gattung, längs, quer]. Bis hier standen die Leiber zwischen Bug
+            // und Heck der Gattung, das Rechteck reicht hl = max(Bug, −Heck): an der Ecke vor dem Transporter 0,037 m Lücke — der
+            // Gehende wartete dort, der Wagen vor ihm (10 Uhr, 32 Proben „berührt Bewohner“)
+            r._verkehrImRaster(S);
+            let deckung = null;
+            for (const X of VK.wagen) {
+                if (X.zustand !== "faehrt" || !X.entry || !X.leiber || X.leiber.some((q) => q.drinnen)) continue;
+                const [LX, rr, pkt] = [lage(X), R - 0.1, []];
+                for (let a = 0; a <= 90; a += 5)
+                    for (const [u, w] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
+                        pkt.push([u * (LX.hl + rr * Math.cos((a * Math.PI) / 180)), w * (LX.hw + rr * Math.sin((a * Math.PI) / 180))]); // prettier-ignore
+                for (let x = -LX.hl; x <= LX.hl; x += 0.1) pkt.push([x, LX.hw + rr], [x, -LX.hw - rr]);
+                for (let y = -LX.hw; y <= LX.hw; y += 0.1) pkt.push([LX.hl + rr, y], [-LX.hl - rr, y]);
+                for (const [x, y] of pkt) {
+                    const [px, pz] = [LX.x + LX.fx * x + LX.fz * y, LX.z + LX.fz * x - LX.fx * y];
+                    const l = Math.min(...X.leiber.map((q) => Math.hypot(q.leib.position.x - px, q.leib.position.z - pz) - q.kR)); // prettier-ignore
+                    if (!deckung || l > deckung[0]) deckung = [+l.toFixed(3), X.nr, X.typ, +x.toFixed(2), +y.toFixed(2)];
+                }
+            }
             // der Täter der längsten Fahrt beim Namen: sein Grund, sein Ort, wer vor ihm steht (Wagen oder Leib)
             const W = m.fahrtWer;
             const wer = W && [W.nr, W.grund, ...ort2(lage(W)), W.vorne ? W.vorne.O.nr : W.wer && W.wer.seed];
@@ -1515,6 +1537,7 @@ async function probeLeben(expected) {
                 ausscheren: Number.isFinite(m.aussch[0]) ? m.aussch : null,
                 ausscherenRand: A.VERKEHR.begegnungM,
                 massZwilling,
+                deckung,
                 ankunft,
                 netz: { verboten, ausNetz: ausNetz.length, irrweg: VK.zahl.irrweg },
                 ohneSchluessel: m.ohne,
