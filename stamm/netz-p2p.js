@@ -1915,7 +1915,10 @@ class AnazhRealm_netz_p2p {
             source = q;
         }
         try {
-            this.dslRun(msg.program, { source, akt });
+            // der Wurf des Absenders (`akt.same`, `dslRun`): ein Samen ist eine ganze Zahl 1…2³²−1 — fremde Bytes sonst ohne ihn
+            const same = this._fremdeZahl(msg.same);
+            const seed = Number.isInteger(same) && same > 0 && same <= 0xffffffff ? same : undefined;
+            this.dslRun(msg.program, { source, akt, seed });
         } catch (err) {
             this.log(`P2P-DSL Ausführungsfehler von ${pid}: ${err.message}`, "WARN");
         }

@@ -58,6 +58,16 @@ class AnazhRealm_feld_dsl {
             let strom = null;
             return () => (strom || (strom = baum("dsl:op:" + n)))();
         };
+        // DER ORT WÜRFELT AUS SEINEM EIGENEN STROM (feld-haelt-raum): je Auflösung eines Orts `dsl:ort:<n>` (`dslEvalPos`), nie aus
+        // dem der Op — der Empfänger liest den Ort aufgelöst (`_dslMitOrten`: ["at", x, y, z] zieht nichts); zog der Ort beim Absender
+        // aus dem Strom der Op, verrutschte jeder Wurf danach: der Samen des Dorfs trug bei A 811447991, bei B 1246614415 an derselben
+        // Zelle −86,338 (gate:mp-sync (e), 133 s nach dem Reload)
+        let ortNr = 0;
+        const ortStrom = () => {
+            const n = ortNr++;
+            let strom = null;
+            return () => (strom || (strom = baum("dsl:ort:" + n)))();
+        };
         return {
             state: this.state,
             realm: this,
@@ -65,6 +75,7 @@ class AnazhRealm_feld_dsl {
             same,
             opStrom,
             rng: opStrom(),
+            ortStrom,
             budget: opts.budget || this.dslDefaultBudget(),
             log: opts.log || [],
             source: opts.source || "unknown",
@@ -124,7 +135,11 @@ class AnazhRealm_feld_dsl {
             this.state.p2p.connected
         ) {
             // die Tat des Felds trägt ihre Quelle: der Empfänger wirkt sie als Tat der Welt (`_feldHandelt`), nie als Wort des Mitspielers
-            const akt = { w: this.state.spielZeit };
+            // DER AKT TRÄGT SEINEN WURF (feld-haelt-raum): der Samen des Programms (`ctx.same`, der Samen-Baum seiner Ops) reist mit —
+            // der Empfänger zieht aus DEMSELBEN Baum. Bis hier zog er aus seinem eigenen Zähler (`_bauSame("dsl")`, je Seite und Reload
+            // ein anderer): das Dorf des Felds trug bei A den Samen 1924936735, bei B 3323010309 an derselben Zelle 313,−33, drei
+            // Häuser standen nur bei A, die Geburt eines Wesens samt ihrer Gabe an zwei Orten (gate:mp-sync (e)/(f), „leben VERSCHIEDEN“)
+            const akt = { w: this.state.spielZeit, same: ctx.same };
             if (this._feldHandelt(ctx)) akt.quelle = ctx.source;
             this.p2pBroadcastDsl(this._dslMitOrten(program, ctx), akt);
         }
@@ -416,6 +431,16 @@ class AnazhRealm_feld_dsl {
     // Bis 10.10. fragte nur die Tier-Geburt: auf einer Welt ohne Wildnis-Term warfen 18 von 20 Nexus-Würfen (ein Dorf aus
     // 33 Bauten, Tempel, Wasserfall, Fraktal, Insel, UFO, Baum, Werk) — die Linse der Feld-Würfe nennt jeden beim Namen.
     dslEvalPos(node, ctx) {
+        // der Strom des Orts (`ortStrom`, `dslCtx`) gilt für die ganze Auflösung samt ihrer inneren Orte; danach zieht die Op weiter
+        if (ctx.ortStrom && !ctx.imOrt) {
+            const vor = ctx.rng;
+            [ctx.imOrt, ctx.rng] = [true, ctx.ortStrom()];
+            try {
+                return this.dslEvalPos(node, ctx);
+            } finally {
+                [ctx.imOrt, ctx.rng] = [false, vor];
+            }
+        }
         let op = null;
         let pos = null;
         let grund = null;
@@ -2223,7 +2248,12 @@ class AnazhRealm_feld_dsl {
             // Eine Geburt TRÄGT Leben ins Feld: hebt lebendig an der Wiege → schließt den at_field_need-Loop
             // (Mangel sinkt, der Nexus zieht weiter), die Region ergrünt. NUR dieser intentionale Pfad
             // deponiert — ambiente Fauna + Restore nie (sonst positives Feedback-Runaway in üppigen Regionen).
-            this._lebenGabe(sx, sz, AnazhRealm.LIFE_FIELD.pulseCenter, ctx);
+            // DIE GABE EINER GEBURT reist als Feld-Akt der Seite, die gebar (wie ihr Träufeln und ihr Tier): ihr Ort ist ein Wurf um den
+            // Spieler und den Blick DIESER Seite (`_kreaturGeburtsOrt`) — lief das reisende Programm beim Empfänger, gab er sie an SEINEM
+            // Ort (gate:mp-sync (f) „leben VERSCHIEDEN“: −207.2,36.4 bei A, −207.2,30.9 bei B zum Stempel 2968.29). Ein empfangener Akt
+            // gibt nichts (die Gabe kommt als Feld-Akt), eine reisende Tat gibt als Akt der Seite (er reist), ein Gesetz trägt jede Seite
+            if (!ctx.akt)
+                this._lebenGabe(sx, sz, AnazhRealm.LIFE_FIELD.pulseCenter, this._tatReist([], ctx) ? null : ctx);
             spawned++;
         }
         return { spawned, gruende, lastBorn };

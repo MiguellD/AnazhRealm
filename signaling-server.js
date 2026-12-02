@@ -15,7 +15,7 @@
 // Protokoll (alle Nachrichten JSON, eine Zeile):
 //   Client → Server   { "type": "join", "room": "<worldId>", "peerId": "<rand>" }
 //   Client → Server   { "type": "pos",  "x": .., "y": .., "z": .., "yaw": .., "w": <Welt-Uhr s> }
-//   Client → Server   { "type": "dsl",  "program": [...DSL-AST] }
+//   Client → Server   { "type": "dsl",  "program": [...DSL-AST], "w": <Welt-Uhr s>, "same": <Samen des Programms> }
 //   Client → Server   { "type": "world-request", "to": "<hostPeerId>" }   (V2.2 / Ring 11.5)
 //   Client → Server   { "type": "world-snapshot", "to": "<guestPeerId>", "state": {...} }
 //   Server → Client   { "type": "welcome", "peers": ["peerA", "peerB"] }
@@ -263,6 +263,9 @@ function handleClientMessage(ws, raw) {
         const w = Number(msg.w);
         if (Number.isFinite(w)) akt.w = w;
         if (typeof msg.quelle === "string") akt.quelle = msg.quelle.slice(0, 80);
+        // der Wurf des Programms (`same`, feld-haelt-raum): der Samen seines Samen-Baums — der Empfänger zieht aus demselben
+        const same = Number(msg.same);
+        if (Number.isInteger(same) && same > 0 && same <= 0xffffffff) akt.same = same;
         if (msg.feld && typeof msg.feld === "object" && !Array.isArray(msg.feld)) akt.feld = msg.feld;
         else if (!Array.isArray(msg.program) || msg.program.length === 0 || msg.program.length > 256) return;
         else akt.program = msg.program;
