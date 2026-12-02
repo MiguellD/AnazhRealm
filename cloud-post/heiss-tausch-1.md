@@ -1,5 +1,7 @@
 # Briefkasten heiss-tausch-1
 
+## 02.12. 03:24 — GPU-PROBE c07d0917 auf omen-gtx1060: ROT in 227 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf omen-gtx1060) → probe-post/heiss-tausch-1/c07d0917.md
+
 ## 02.12. 03:20 — GPU-PROBE 92aed087 auf gtx1050-desktop: ROT in 948 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf gtx1050-desktop) → probe-post/heiss-tausch-1/92aed087.md
 
 ## 2.12. 03:20 — Automat: ROT an Kopf 2 (92aed087), voll 12/18 — Die Ankunfts-Linse (Welle L Folge - Ladeschirm, Fadenkreuz, Hilfe, Chat-Taste, Start-Gurt,
