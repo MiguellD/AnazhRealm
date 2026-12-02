@@ -14,9 +14,10 @@ const ZUG = process.env.ZUG_WT || "C:/Users/micha/AnazhRealm-zug";
 const VOLL = "C:/Users/micha/AnazhRealm-profiband";
 const KOORD = process.env.ZUG_KOORD || "C:/Users/micha/AnazhRealm-profiband/.claude/worktrees/koordination";
 // LANDUNG ≤ 10 MIN (23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig, nicht wie möglich“; z695:
-// Wand 29,4 min, davon kopf 0,4 + puls 4,7): am Zug-Kandidaten urteilen NUR kopf und der Puls (PFLICHT). Die volle Batterie
-// (VOLL_PFLICHT) verlangt der Einlass am Zweig-Kopf (zug-dienst.sh bereit über ci.sh „voll: n/n“; hier `bereit`) — im Zug ERBT sie
-// immer und fährt nie; die Karten (Job echt) fahren in keinem Zug. Nach der Landung fährt main die Batterie (`nachwache`).
+// Wand 29,4 min, davon kopf 0,4 + puls 4,7): am Zug-Kandidaten urteilen NUR kopf und der Puls (PFLICHT). EIN URTEIL AM MAIN (2.12.):
+// auch am Zweig-Kopf ist nur der Puls Pflicht — die volle Batterie (VOLL_PFLICHT) fährt je Fahrt EINMAL, am main (`nachwache`), und
+// nennt die Landungen seit dem grünen main beim Namen. FUHR sie am Kopf ([ci voll]), muss sie dort n/n stehen (zug-dienst.sh bereit
+// über ci.sh „voll: n/n“; hier `bereit` und `erbeUrteil`). Im Zug fährt sie nie; die Karten (Job echt) fahren in keinem Zug.
 const PFLICHT = ["puls 1/2", "puls 2/2"];
 const VOLL_PFLICHT = Array.from({ length: 18 }, (_, i) => `voll ${i + 1}/18`);
 // die Jobs, die im Zug nie urteilen: voll erbt vom Zweig-Kopf, echt fährt nur auf Abruf (check.yml)
@@ -137,11 +138,12 @@ async function bereit(args) {
         const je = (await Promise.all(runs.map(jobsAlle))).map(lesart);
         const wackler = [...new Set(je.flatMap((l) => l.wackler))];
         const letzteJe = (n) => je.flatMap((l) => [...l.letzte].filter(([k]) => kurz(k) === n).map(([, j]) => j));
-        // der Einlass verlangt am Zweig-Kopf den Puls UND die volle Batterie — sie ist das Erbe, das der Zug nie mehr fährt
-        // DIE BATTERIE NACH BERÜHRTEM BUCH (pipeline-fluss-1): der Kopf-Richter nimmt die Gruppen aus der Matrix, deren Schritte keine
-        // Datei des Kopfs lesen — Pflicht ist jede voll-Gruppe, die am Kopf lief (n/n wie ci.sh und erbe), ohne eine jede der 18
-        const vollDa = [...new Set(je.flatMap((l) => [...l.letzte.keys()].map(kurz)).filter((n) => VOLL_PFLICHT.includes(n)))];
-        const pflicht = [...PFLICHT, ...(vollDa.length ? vollDa : VOLL_PFLICHT)];
+        // EIN URTEIL AM MAIN (2.12.): die Wand „die volle Batterie vor dem Zug“ stammt vom 12.11. (z407), als der ZUG sie fuhr und an ihr
+        // fiel. Seit 23.11. fährt sie kein Zug mehr, die Nachwache richtet am main und hält nie — der Grund fiel, die Wand fuhr weiter:
+        // jede Änderung zahlte die Batterie zweimal (Kopf und main, ≈ 412 Job-min je Fahrt). Pflicht am Kopf ist der Puls; jede
+        // voll-Gruppe, die am Kopf FUHR ([ci voll]), muss grün sein — keine fuhr, keine ist Pflicht
+        const vollDa = [...new Set(je.flatMap((l) => [...l.letzte].filter(([, j]) => j.conclusion !== "skipped").map(([k]) => kurz(k))).filter((n) => VOLL_PFLICHT.includes(n)))]; // prettier-ignore
+        const pflicht = [...PFLICHT, ...vollDa];
         const gruen = pflicht.filter((n) => letzteJe(n).some((j) => j.conclusion === "success"));
         const offen = pflicht.filter((n) => !gruen.includes(n));
         const roteJ = offen.flatMap((n) => letzteJe(n).filter((j) => j.conclusion === "failure").flatMap((j) => rotSchritte(j).map((s) => `${n}/${s}`)));
@@ -153,8 +155,6 @@ async function bereit(args) {
               ? `rot ${roteJ.join(", ")}`
               : lauf.length
                 ? `läuft ${lauf.join(", ")}`
-                : offen.length && offen.every((n) => n.startsWith("voll")) && !ab.length
-                  ? `keine volle Batterie am Kopf (Puls grün, [ci voll] fehlt)`
                   : offen.length
                     ? `fehlt ${offen.join(", ")}${ab.length ? " (abgebrochen)" : ""}`
                     : null;
@@ -274,8 +274,16 @@ function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null }) {
             const u = laufUrteil(r, erbt);
             if (!voll && u.wort === "GRUEN" && u.voll[1] > 0 && u.voll[0] === u.voll[1]) voll = { g, r, u };
         }
-    if (!voll)
-        return { wort: "WARTET", von: cg.sha, grund: `kein grüner Lauf der Kette (${ab.map((g) => s8(g.sha)).join(" → ")}) trägt die volle Batterie (am Elter voll ${cu.voll.join("/")}) — die Vorprüfung trägt [ci voll] nicht`, zeilen };
+    if (!voll) {
+        // EIN URTEIL AM MAIN (2.12., wie `bereit`): fuhr am urteilenden Glied keine voll-Gruppe, ist der Puls das Urteil des Kopfs — die
+        // volle Batterie richtet einmal am main (die Nachwache, nie blockierend, die Landungen seit dem grünen main beim Namen). FUHR
+        // sie dort und steht an keinem grünen Lauf der Kette n/n, wartet der Kopf wie bisher beim Namen (wer fragt, hört zu).
+        const fuhr = (cr.jobs || []).some((j) => /^voll /.test(j.name) && j.conclusion !== "skipped");
+        if (fuhr)
+            return { wort: "WARTET", von: cg.sha, grund: `die volle Batterie fuhr am Elter ${s8(cg.sha)} (Lauf ${cr.id}, voll ${cu.voll.join("/")}) und steht an keinem grünen Lauf der Kette (${ab.map((g) => s8(g.sha)).join(" → ")}) n/n`, zeilen };
+        zeilen.splice(1, 0, `    voll: 0/0`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)} (der Puls), die volle Batterie richtet am main (Nachwache)`, ...cu.geerbt.map((x) => `    ${x}`)); // prettier-ignore
+        return { wort: "GRUEN", von: cg.sha, grund: `Code-Check Lauf ${cr.id} grün (der Puls) — die volle Batterie richtet am main (Nachwache)`, zeilen };
+    }
     zeilen.splice(1, 0, `    voll: ${voll.u.voll.join("/")}`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)}, volle Batterie von ${s8(voll.g.sha)} (Lauf ${voll.r.id})`, ...[...new Set([...cu.geerbt, ...voll.u.geerbt])].map((x) => `    ${x}`)); // prettier-ignore
     return { wort: "GRUEN", von: cg.sha, grund: `Code-Check Lauf ${cr.id} grün, volle Batterie ${voll.u.voll.join("/")} (Lauf ${voll.r.id} an ${s8(voll.g.sha)})`, zeilen };
 }
@@ -2337,9 +2345,22 @@ function selbsttestErbe(pr) {
         const amStempel = [s, [cc(31, "skipped", leer), { ...gp(41, "skipped"), name: `GPU-Probe x ${s}` }]];
         const u5b = urteil(s2, [amStempel, ...gruen]);
         pr(`Erbe Neu-Stempel über einem Stempel mit übersprungenen Läufen → erbt vom Vorprüf-Kopf (${u5b.grund})`, bereit(u5b) && u5b.von === v);
-        // ein Elter ohne volle Batterie (der Puls grün, [ci voll] fehlte) → wartet beim Namen
-        const u6 = urteil(s, [[v, [cc(11, "success", gruenJobs.filter((j) => !/^voll/.test(j.name))), gp(21, "success")]]]);
-        pr(`Erbe Elter ohne volle Batterie → WARTET (${u6.grund})`, u6.wort === "WARTET" && /trägt \[ci voll\] nicht/.test(u6.grund));
+        // EIN URTEIL AM MAIN (2.12.): ein Elter ohne volle Batterie (der Puls grün, kein [ci voll]) → bereit, die Nachwache richtet
+        const nurPuls = gruenJobs.filter((j) => !/^voll/.test(j.name));
+        const u6 = urteil(s, [[v, [cc(11, "success", nurPuls), gp(21, "success")]]]);
+        pr(`Erbe Elter ohne volle Batterie → ERBE GRÜN am Puls (${u6.grund})`, bereit(u6) && u6.von === v && u6.zeilen.includes(`    voll: 0/0`) && /Nachwache/.test(u6.grund));
+        // eine übersprungene voll-Gruppe (die Matrix ruht hinter dem Kopf-Richter) ist keine Fahrt
+        const u6b = urteil(s, [[v, [cc(11, "success", [...nurPuls, job("voll 1/18", "skipped")]), gp(21, "success")]]]);
+        pr(`Erbe Elter mit übersprungener Batterie → ERBE GRÜN am Puls (${u6b.grund})`, bereit(u6b) && u6b.zeilen.includes(`    voll: 0/0`));
+        // der Mutant: die Batterie FUHR am Elter und steht nicht n/n (eine Gruppe abgebrochen) → wartet beim Namen, kein stilles Grün
+        const halb = gruenJobs.map((j) => (j.name === "voll 7/18" ? { ...j, conclusion: "cancelled" } : j));
+        const u6c = urteil(s, [[v, [cc(11, "success", halb), gp(21, "success")]]]);
+        pr(`Erbe Elter mit halber Batterie → WARTET (${u6c.grund})`, u6c.wort === "WARTET" && /fuhr am Elter/.test(u6c.grund) && /voll 17\/18/.test(u6c.grund) && !bereit(u6c));
+        // der Folgekopf am Puls über einem Glied mit abgebrochener Batterie: das urteilende Glied ist der Folgekopf, er landet am Puls
+        const v2 = ct(tv, [v], "Vorprüfung x 2 (auf main a): x [gpu-probe: bild:wiese@0.5]");
+        const s3 = ct(tv, [v2], "Abgabe w28-x: x [gpu-probe: bild:wiese@0.5]");
+        const u6d = urteil(s3, [[v2, [cc(13, "success", nurPuls)]], [v, [cc(12, "cancelled", gruenJobs.map((j) => ({ ...j, conclusion: "cancelled" }))), gp(21, "success")]]]);
+        pr(`Erbe Folgekopf am Puls über abgebrochener Batterie → ERBE GRÜN, Probe vom Elter (${u6d.grund})`, bereit(u6d) && u6d.von === v2 && u6d.zeilen.includes(`    voll: 0/0`));
         // GEERBTES ROT (pipeline-fluss-1, 01.12.: W10 am main cc9b0ed3 fällte fünf fremde Köpfe): der Kopf ist rot an EINEM Schritt, den
         // main in seiner jüngsten vollen Batterie selbst rot trägt (Job 143011065184)
         const W10 = "Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)";
