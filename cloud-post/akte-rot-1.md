@@ -66,8 +66,21 @@ Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --ch
   6,5 %). Der Laternen-Schatten am Fuß scharf, zur Spitze weich.
   gipfel-blick fällt (Post an alle 22:50: der Messort ist verdeckt, an jedem Kopf rot).
 
+## Übergabe (2.12. 09:40, Ordnung 09:37)
+- Letzter Kopf: d723a6700c1d15de4bd12d0c1f42d4dea38cf7a8 (Kopf 5, auf main 9cc72f3e) — GPU-Probe GTX 1060 GRÜN 5 von 5; Batterie ROT nur an W10
+  und Mehrspieler-Wand (e), beide geerbt (Gegen-Lauf am main oben); darüber der Text-Kopf 368c5c29 [skip ci]. Gegen main e524140b
+  merge-tree 0 mit dem Treiber `merge=register` (je Klon `npm run setup:merge`), Atlas, Quelltext-Wand und Altlasten-Selbsttest grün.
+- Offen: Erde ROT am Gesetz (Schnitt `dirt` 0x886e4e wartet auf die Freigabe des Bildsprungs) · geistspiel#2 ρ ≈ 0,59 gegen 0,6
+  (Grenze die Stichprobe der Station, 100 Partien) · zugang#2 ohne GPU-Zahl bis zur Station · flaeche#2 als Kandidat k2-erleben.diff.
+- Nächster Schnitt: sobald W10 (haus-gang-1) und mp-folge-3 am main stehen, Kopf 6 = derselbe Baum auf dem neuen main (Konflikt nur
+  `spec/stamm/modul-karte.json`, der Treiber löst ihn); danach der Erde-Schnitt, wenn freigegeben.
+
 ## Offen
+- Kopf 5 d723a670: GPU-Probe GTX 1060 GRÜN (5 von 5). Zwei Rots der Batterie sind geerbt, Gegen-Lauf am main 9cc72f3e (Lauf 46808767749):
+  voll 7/18 W10 „Das Haus der Welt ist begehbar“ — am main ROT mit derselben Signatur (haus_renaissance@125°, Fuß 3,28/NaN, 0 Schritte
+  geklettert; Job 143213498873); voll 16/18 Mehrspieler-Wand „(e) Reload … boden VERSCHIEDEN, 12 von 100 Edit-Stellen“ — das benannte
+  Rennen am main (Wurzel `_bestandGauSteht`, Heiler mp-folge-3). Der Diff fasst weder `scripts/lib/gegenstelle.cjs` noch gate:haus-welt an.
 - Erde ROT am Gesetz (s. o., der Schnitt 0x886e4e wartet auf die Freigabe des Bildsprungs); Kopf zugang#2 ohne GPU-Zahl bis zur Probe; die lokale Welt läuft in diesem Container nicht (swiftshader:
   Absturz des GPU-Prozesses auch am unveränderten main 1b51aec4).
 
-Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
+Karte 2 gebucht 183 von 1 718 · Status ZWISCHENSTAND
