@@ -1,5 +1,9 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 06:37 — Automat: Kopf 5 (d723a670) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46817810272. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 06:29 — Automat: Kopf 4 (3ab22727) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 5
 
 1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (36 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:tag-achse:echt · Bau: stamm/bild-sicht.js · Licht: stamm/bild-himmel.js · Tag: bild:wiese@0.5 (1 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:tag-achse:echt
