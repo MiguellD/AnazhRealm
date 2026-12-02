@@ -3957,6 +3957,16 @@ return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
     return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke) };
 };
+// EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
+// Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
+// kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
+const folgeOhneStand = (e) => ({ fehlt: String((e && e.message) || e).replace(/^folge: /, "").slice(0, 260) });
+const folgeSteht = (vorFehlt, nachFehlt) =>
+    nachFehlt
+        ? { rot: `${vorFehlt ? "die Welt steht weiter nicht" : "DIE WELT STEHT NICHT MEHR"} — ${nachFehlt}` }
+        : vorFehlt
+          ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
+          : null;
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -3976,7 +3986,10 @@ async function folgeSchritt(lebt, von) {
         o.haelt = `Konflikt des eigenen Zweigs mit ${von} an ${an.join(", ") || gitZeile(probe)} — von Hand führen`;
         return o;
     }
-    const vor = await folgeStand(lebt);
+    // DIE FOLGE ÜBERLEBT EINEN main, DER NICHT STEHT (2.12. 23:13, main f2250502: die Welt stand 57 min nicht; die Schleife fiel am
+    // Stand und hätte die Heilung nie geholt — der Vorher-Stand einer Welt, die nicht steht, wirft bei jeder weiteren Landung):
+    // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung
+    const vor = await folgeStand(lebt).catch(folgeOhneStand);
     const m = gitRuf("merge", "--no-edit", "-q", ziel);
     if (m.status !== 0) {
         o.haelt = "git hält den Baum (ungebuchte eigene Arbeit an einer Datei der Landung): " + gitZeile(m);
@@ -3999,12 +4012,23 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
-    const nach = await folgeStand(lebt);
+    const nach = await folgeStand(lebt).catch(folgeOhneStand);
+    const steht = folgeSteht(vor.fehlt, nach.fehlt);
+    if (steht) {
+        // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
+        if (steht.rot) o.rot.push(steht.rot);
+        else o.tat.push(steht.tat);
+        return o;
+    }
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
     for (const z of stimmeNeu(vor, nach)) if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
     const u = folgeUrteil(vor, nach);
-    o.rot.push(...u.rot);
-    o.tat.push(u.tat);
+    // DIE WELT IM BAU IST KEIN VERGLEICH (3.12. 00:22, Landung fa2a0ad8: „Bildzeit 33.9 → 68.9 ms, 310646 → 355975 Dreiecke · ROT“,
+    // zehn Minuten später an derselben Welt 33.2 ms und 303595): sagt die Welt nach dem Neuladen selbst, ihr erstes Bild sei nicht
+    // ganz (offene Pflanzung), dann ist DAS die rote Zeile — Zeit und Arbeit einer Welt im Bau urteilen nicht über die Landung
+    const imBau = o.rot.some((x) => /WELTBILD NICHT GANZ/.test(x));
+    if (!imBau) o.rot.push(...u.rot);
+    o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : u.tat);
     return o;
 }
 // `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -4038,6 +4062,10 @@ async function folgeBefehl() {
         const ng = [nervGlied("eslint stamm phyto-core.js worlds/gelaende"), nervGlied("node scripts/diag-altlasten.cjs --selftest"), nervGlied("node scripts/format-teile.cjs --selftest stamm")].join(" | ");
         if (ng !== "eslint | diag-altlasten --selftest | format-teile --selftest") f.push("nervGlied: „" + ng + "“");
         if (nervZeilen({ rot: [] }).length) f.push("nervZeilen: ein grüner Nerv spricht");
+        // DIE WELT OHNE STAND: neu gebrochen ROT beim Namen, weiter gebrochen ROT, geheilt eine Tat, beide stehen → das Urteil fährt
+        const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
+        const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
+        if (sw !== "DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — Zeit um | die Welt steht weiter nicht — die offene Welt gibt keinen Stand — Zeit um | GEHEILT: die Welt steht wieder (vorher: die offene Welt gibt keinen Stand — Zeit um) | null") f.push("folgeSteht: „" + sw + "“");
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -4060,8 +4088,18 @@ async function folgeBefehl() {
     if (lebt) await evalRuf("__loop(true); return true;");
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}`);
     let gehalten = null;
+    let wurf = null;
     for (;;) {
-        const o = await folgeSchritt(lebt, von);
+        // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
+        // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
+        const o = await folgeSchritt(lebt, von).catch((e) => {
+            const wort = String((e && e.message) || e).slice(0, 300);
+            if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
+            wurf = wort;
+            if (hat("einmal")) throw e;
+            return undefined;
+        });
+        if (o !== undefined) wurf = null;
         if (o && o.haelt) {
             if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
             gehalten = o.ziel + o.haelt;
@@ -4072,7 +4110,7 @@ async function folgeBefehl() {
             for (const x of o.rot) console.log("  ROT: " + x);
             if (o.tat.length > 1 || o.rot.length)
                 // der Streifen über dem Spiel: ZUERST wer (die jüngste Landung beim Namen), dann was — kurz genug für einen kleinen Schirm
-                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null);
+                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`));
         }
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
         await sleep(takt);
