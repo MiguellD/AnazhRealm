@@ -1,3 +1,7 @@
+## 2.12. 18:01 — Zug: MAIN ROT: Asset-Vertrag v1 (Studio-Generator trifft die eingefrorenen Goldens byte-genau) seit b84481c9
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46922554298, Job 143613037159); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 2.12. 17:23 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 341d2cd4
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46919707535, Job 143597922776); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
