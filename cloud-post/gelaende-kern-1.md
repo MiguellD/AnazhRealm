@@ -1,5 +1,14 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 09:14 — Automat: ROT an Kopf 12 (40516a21), voll 10/18 — Die Kreatur-Linse Teil 2
+
+Ungelesen vom Koordinator, direkt aus dem Job 143292181572. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 13 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ SELBST-TEST ROT — 0 Täter unsichtbar oder nicht beim Namen genannt, 1 Probe(n) im Grund verletzt.`
+- `❌ tagesbudget {"budget":{"deer":{"ruhen":0.401,"nahrung":0.5,"ziehen":0.099,"stehen":null},"bear":{"ruhen":0.303,"nahrung":0.266,"ziehen":0.431},"fox":{"ruhen":0.6,"nahrung":0,"ziehen":0.4},"wolf":{"ruhen":0.595,"nahrung":0,"ziehen":0.405}},"soll":{"deer":{"ruhen":0.4,"nahrung":0.5,"ziehen":0.1},"bear":{"ruhen":0.45,"nahrung":0.4,"ziehen":0.15},"fox":{"ruhen":0.6,"nahrung":0,"ziehen":0.4},"wolf":{"ruhen":0.6,"nahrung":0,"ziehen":0.4}},"ruhe":[608535,1534],`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 10/18: ROT — „Die Kreatur-Linse Teil 2“`
+
 ## 02.12. 09:04 — GPU-PROBE 40516a21 auf radeon-890m: GRÜN in 2992 s (gate:pruefbuehne-licht GRÜN 75 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 171 s auf radeon-890m · gate:studio-begehen GRÜN 202 s auf radeon-890m · gate:tag-achse:echt GRÜN 240 s auf radeon-890m · gate:webgl-probe GRÜN 79 s auf radeon-890m) → probe-post/gelaende-kern-1/40516a21.md
 
 ## 2.12. 08:22 — Automat: Kopf 12 (40516a21) angenommen — Wände grün, Stempel-Kette läuft
