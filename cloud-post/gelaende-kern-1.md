@@ -1,5 +1,14 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 07:43 — Automat: ROT an Kopf 11 (82100156), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143268563046. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 12 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ S2 Klippe: kein Höhen-Sprung > 0,5 m je Sim-Schritt, der Wagen fliegt — Bahn-Wache 0 · Fall 8.0 m bei (-76.23745659291755, 193.5248051600699) · größter Sprung 1.26 m · Luft 447/532 · danach 1.08 m über dem Grund`
+- `❌ ROT — 1 Verletzung(en): S2 Klippe: kein Höhen-Sprung > 0,5 m je Sim-Schritt, der Wagen fliegt`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 2/18: ROT — „Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)“`
+
 ## 02.12. 07:38 — GPU-PROBE e4059deb auf radeon-890m: GRÜN in 2097 s (gate:gelaende-realismus GRÜN 226 s auf radeon-890m · gate:gelaende-studio GRÜN 117 s auf radeon-890m · gate:hoehlen-sicht GRÜN 106 s auf radeon-890m · gate:webgl-probe GRÜN 87 s auf radeon-890m) → probe-post/gelaende-kern-1/e4059deb.md
 
 ## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
