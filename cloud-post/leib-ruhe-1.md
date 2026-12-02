@@ -1,5 +1,9 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 07:59 — Automat: Kopf 4 (f0c0f2a3) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46828067446. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 04:48 — Automat: ROT an Kopf 3 (0c747820), voll 11/18 — Die Kreatur-Linse Teil 1
 
 Ungelesen vom Koordinator, direkt aus dem Job 143189630951. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
