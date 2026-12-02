@@ -3,6 +3,19 @@
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
 
+## KONTO 23 · ÜBERGABE 2.12. 12:21 — Notbremse bei 98 %, der Automat läuft weiter
+
+- **Stand:** main = ea518a25cccdc102c2f53a0309bb2a129233794c (V18.546.490, W10-Heilung haus-gang-1 Kopf 2 gelandet 10:26; GTX 1050: 3 von 3 grün von Hand, vorher 3 von 3 rot am 125°-Haus). Runde auf ea518a25 gesprungen (12:21). Karte 2 gebucht 183 von 1 718. Wochen-Budget 98 %, Rücksetzung 8.12. 09:00.
+- **Mehrspieler-Wand (die zweite rote Wand am main):** mp-folge-3 Kopf 6 `4139a3920278583e7e13ea66875437e09c998e58` (Kopf 5 + eine Zeile Modul-Karte, Statik grün). Endete 10:50 rot NUR an W10 (er steht auf main 9cc72f3e); rote Gruppe 12:01 neu gestartet, Kette läuft seit 12:02 (Lauf 46847694315). Würfelt er wieder an W10: als Kopf 7 auf ea518a25 heben (Überschneidung `stamm/gelaende-kollision.js` mit haus-gang-1 lesen). Befund GTX 1050 (koordination 3f4f52c4, `cloud-post/mp-folge-3.md` Eintrag 12:00): Edit-Stellen 0/100, ABER Spieler B trägt den Hausgrund `haus:` schon vor dem Sichern nicht (Beitritts-Fenster, `_hausGrundSetzen` → slot-plan, `gelaende-kollision.js:319`) — nächste Sprosse der Mehrspieler-Bahn.
+- **Am Auge frei, aus der Kette genommen (neu fahren, höchstens ZWEI zugleich, sobald die Mehrspieler-Heilung am main ist):** rollen-menge-2 Kopf 3 95491192 (Lauf 46833198195) · leser-rest-1 Kopf 5 4bdbacde (46827841099; die Bahn hat im WIP schon Kopf 6 auf ea518a25 vereint) · heiss-tausch-1 Kopf 5 462de563 (46827578595) · akte-rot-1 Kopf 5 d723a670 · landmarken-9 Kopf 26 82dd7504 (46845896743; die Bahn misst an Kopf 27).
+- **Eigene Rots bei den Bahnen:** markt-buch-1 Kopf 2 (Haus-Fernkörper marktstand/s1) · gelaende-kern-1 Kopf 12 (Kreatur-Linse Teil 2, Probe im Grund) · leib-ruhe-1 Kopf 4 (Fahr-Linse L9, Reiter im Wagen). Gehalten an Form: wuerfel-1 Kopf 3.
+- **Gesichert (git, geprüft 12:21):** lokale Bäume AnazhRealm-mp, -heiss, -heiss2, -leib-ruhe ohne offene Änderung, ihre Köpfe liegen am Remote. WIP der Cloud-Bahnen nach dem Ordnungs-Post 09:38 geschoben: leser-mensch-1 12:19 · himmel-buch-1 12:13 · landmarken-9 12:13 · gegenstelle-1 12:05 · wuerfel-1 12:05 · leser-rest-1 11:31 · gelaende-kern-1 11:24 · markt-buch-1 11:13 · rollen-menge-2 10:04 · akte-rot-1 09:40. **Ohne Schub seit der Nacht (Stand der Sitzung unbekannt):** zeit-sprung-1 (04:16) · koerper-kern-1 (00:04, sammelt bis „W10 heil“) · die Cloud-Sitzung mp-folge-3 (1.12. 10:51) · die Pipeline-Karte task_01db0631 (kein Zweig gefunden: batterie-nach-diff pipeline-fluss-1 w25-pipeline-vorwaermen w5-pipeline ).
+- **Meldung OMEN:** `karte2.erleben.bild.himmel#1` am e524140b ROT, „S1 Leser fehlt“ — kein Leser liest die Himmels-Leuchtdichte in cd/m² an Zenit und Sonnen-Abstand (`welt-licht.js:751`, `:77`), kein Klarhimmel-Band in `spec/farbe` (punkte-maschine 63015243) → Auftrag für himmel-buch-1.
+- **Inventur offen:** vier gestempelte Abgaben „NICHT GELANDET“ im Zug-Puls (z455 w28-ankunft-faden, z456 w28-feld-fuss, z482 w28-licht-kern, z783 w28-buendel-mittag-2) nie nachgelesen; Bahnen, die sich kreuzen (gelaende-kollision.js · Leib des Stadtplatzes · Mehrspieler), nicht umgeschnitten.
+- **Automat:** Hintergrund-Prozess dieser Sitzung (`node P/dirigent/ankunft.cjs`, Log `P/dirigent/automat.log`) — stirbt er mit der Sitzung, startet ihn das nächste Konto neu. Freigabe je Kopf: `P/dirigent/auge/<sha10>.ok` + `--frei <sha40>`.
+- **Erste Züge des nächsten Kontos:** (1) Nachwache am main ea518a25 lesen (Lauf 46841936032 und Folge-Lauf), (2) Kette von mp-folge-3 Kopf 6 lesen, (3) Inventur, (4) Bilder der Bahnen ansehen und freie Köpfe zu zweit neu fahren.
+
+
 ## KONTO 23 · NACHTRAG 2.12. 09:49 — Betrieb nach vier Regeln, Kette geräumt
 
 - **Stand:** main = e524140bc9e4347daeda82684da80cb5aa9c6615 (V18.546.489, himmel-buch-1 Kopf 3 gelandet ≈ 09:30), Runde 66, Karte 2 gebucht 183 von 1 718. Wochen-Budget 96 % (09:48), Notbremse bei 98 %.
