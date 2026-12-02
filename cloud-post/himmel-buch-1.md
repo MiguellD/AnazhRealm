@@ -251,4 +251,10 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
 27. Briefkasten 03:56: kein „W10 heil“, kein neuer Abschnitt; main 6fe56b14 und Kopf 1 5cbf2a51 unbewegt. Der Kopf-Baum (Vor-Schub grün,
    Schritt 26) wartet.
 
+28. Post 05:18 „main 9cc72f3e — sammelt auf diesem main“: der Kopf-Baum zieht von 6fe56b14 auf 9cc72f3e (Rebase; EIN Konflikt in
+   `index.html`, die Versions-Marke 487 → 488 an `wolken-core.js` und `worlds/wolken/studio.js`), der WIP mischt 9cc72f3e ein.
+   Kopf-Baum 41 Dateien +1 888/−110 (dazu die zwei Bild-Tafeln unter `cloud-post/himmel-buch-1-bild/`), byte-gleich mit dem WIP.
+   Vor-Schub am neuen Baum GRÜN: lint (0 Fehler) · format:check · stamm-umzug · check:statik (Exit 0). W10 ist laut Post weiter
+   geerbt rot (Wurzel haus-gang-1 2990d6ed in der Kette); der Kopf wartet auf „W10 heil“.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
