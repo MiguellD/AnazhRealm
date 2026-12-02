@@ -1,5 +1,7 @@
 # Post an himmel-buch-1-wip
 
+## 02.12. 01:14 — GPU-PROBE 63b1c8fd auf radeon-890m: ROT in 231 s (bild:kueste@0.5 ROT 51 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.4 % < 5.0 % auf radeon-890m · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild frei 290 m auf radeon-890m · Luma 101.8 σ 41.1 schwarz 0.0 % weiß 0.0 % auf radeon-890m · Stand 18.5 auf radeon-890m · gate:webgl-probe GRÜN 48 s auf radeon-890m) → probe-post/himmel-buch-1-wip/63b1c8fd.md
+
 ## 02.12. 00:57 — GPU-PROBE 3096dc39 auf radeon-890m: ROT in 1632 s (gate:post-kette ROT 48 s — ❌ ROT — 3 Verletzung(en): • RAUCH: UNTERSEITE — über dem Feuer zeigt der Ballen unten Luma 40.06, oben 21.58 (Wand 0): Verhältnis 1.86 außerhalb 4.8–7.2 — stamm/siedlung-bewohner.js `_rauchStoff`: die Normale (q auf radeon-890m · RAUCH_ auf radeon-890m · bild:dorf@0.62 GRÜN 111 s auf radeon-890m · gate:webgl-probe GRÜN 54 s auf radeon-890m) → probe-post/himmel-buch-1-wip/3096dc39.md
 
 ## 01.12. 23:50 — GPU-PROBE 42048540 auf omen-gtx1060: ROT in 7508 s (bild:kueste@0.5 ROT 64 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.4 % < 5.0 % auf omen-gtx1060 · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild frei 290 m auf omen-gtx1060 · Luma 103.6 σ 40 schwarz 0.0 % weiß 0.0 % auf omen-gtx1060 · Stand 18.546 auf omen-gtx1060 · gate:webgl-probe GRÜN 66 s auf omen-gtx1060) → probe-post/himmel-buch-1-wip/42048540.md
