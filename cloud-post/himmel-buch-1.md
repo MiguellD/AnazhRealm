@@ -235,4 +235,10 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Drei sichtbare Merkmale für den Sammel-Kopf stehen im Bild: Gras unter der Decke ohne Orange (Küste-Reihe), die Nah-Streu weicht
    als ganze Pflanze (2b5df04d), der Turm ohne Schleier (e6b0b026). Der Kopf wartet auf „W10 heil“.
 
+25. Vor-Schub am Sammel-Baum (Kopf-Baum auf main 6fe56b14): format:check · prettier · lint (0 Fehler) · stamm-umzug
+   (0 Abweichungen) grün; check:statik ROT an `gate:source-probes` „QUELLTEXT-WAND: scripts/diag-season-meadow.cjs:133 liest
+   Quelltext (datei 1 > 0)“ — F8 las foundry-core.js mit readFileSync. Geschnitten: F8 reicht die Wandlung `o.kern` an
+   `stammLib.fehlt` (der Helfer liest die Datei selbst); gate:source-probes GRÜN (136 Absenzen über den Helfer), die Jahres-Linse
+   GRÜN, Selbsttest 16 „Ähre als Literal → F8 rot“ feuert weiter. check:statik läuft am Kopf-Baum neu; der Kopf wartet auf „W10 heil“.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

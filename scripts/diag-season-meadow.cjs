@@ -130,7 +130,7 @@ function pruefe(o) {
     const aehre = lin(SG.stroh).map((q) => q * 1.15);
     const fehlerLaub = Math.max(...[0.625, 0.875].flatMap((ph) => { const m = o.welt(ph), t = ton(laub, ph); return [m.r, m.g, m.b].map((q, i) => Math.abs(t[i] - laub[i] * q)); })); // prettier-ignore
     const hAehre = ton(aehre, 0.625);
-    const kern = o.kern ? o.kern(require("fs").readFileSync(require("path").join(root, "foundry-core.js"), "utf8")) : null;
+    const kern = o.kern || null; // die Wandlung des Kerns im Selbsttest — der Helfer liest die Datei selbst
     const kernLiest = !stammLib.fehlt(null, /vegFarbe\(P\.seedTan \|\| SAISON_GESETZ\.stroh\)/, { datei: "foundry-core.js", wandel: kern }) && !stammLib.fehlt(null, /seedTan: SAISON_GESETZ\.stroh/, { datei: "foundry-core.js", wandel: kern }); // prettier-ignore
     const stoffLiest = !stammLib.fehlt("_foundryTreeMaterial", /_saisonTon\(/, { wandel: o.stamm });
     pruef(
