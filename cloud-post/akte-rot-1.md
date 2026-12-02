@@ -61,7 +61,7 @@ Station-Kandidaten (Diff gegen Zweig `punkte-maschine` ad7a0c42, `git apply --ch
 - wiese@0.5 vorher (b0ad7ca6, Radeon 890M) ↔ nachher 71b7a08d (alle vier Köpfe, GTX 1060 — das Gerät der Akte, Abnahme GRÜN):
   Gras bis an die Linse, nichts abgeschnitten, keine Bänder; nahWiese 43,4 % (≥ 15 %) — e850f10f las 0,0 % vor dem Schnitt am
   Leser der Linsen-Tiefe, main 43,4 %: der Leser liest umgekehrt wieder dieselbe Wiese. Referenzen als Adresse + Lizenz.
-- dorf@0.34 vorher main 6fe56b14 (OMEN) ↔ nachher efeb2057 (alle vier Köpfe mit dem Tiefen-Form-Schnitt, Radeon 890M, Abnahme
+- dorf@0.34 (Paar übereinander: `dorf-0.34-paar.jpg`) vorher main 6fe56b14 (OMEN) ↔ nachher efeb2057 (alle vier Köpfe mit dem Tiefen-Form-Schnitt, Radeon 890M, Abnahme
   GRÜN, bauSatz 17,1 %): KEINE Bänder — mittlere |ΔLuma| gegen main 1,04, Pixel mit |Δ| > 20: 0,87 % (das Bänder-Bild bbc852ad:
   6,5 %). Der Laternen-Schatten am Fuß scharf, zur Spitze weich.
   gipfel-blick fällt (Post an alle 22:50: der Messort ist verdeckt, an jedem Kopf rot).
