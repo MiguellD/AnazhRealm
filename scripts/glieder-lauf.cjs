@@ -18,6 +18,8 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+// DER EINE SCHLAF und DER EINE ABSTURZ-FÄNGER der Boot-Lib (die Stall-Akte, voll 17/18 an 1063e686: „Träger glieder-lauf.cjs“)
+const { sleep, hauptLauf } = require("./lib/welt-boot.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const NPM_RUN = /^npm run (?:(?:-s|--silent) )?([\w:.@/-]+)$/;
@@ -113,7 +115,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             for (let wer; w >= LEISE && k < reihe.length && (wer = schloss()); ) {
                 if (!still && gedrosselt !== wer) console.log(`[glieder-lauf] das GPU-Schloss hält „${wer}“ → höchstens ${LEISE} Glieder zugleich`);
                 gedrosselt = wer;
-                await new Promise((r) => setTimeout(r, still ? 50 : 5000));
+                await sleep(still ? 50 : 5000);
             }
             if (w >= LEISE && gedrosselt) {
                 if (!still) console.log(`[glieder-lauf] das GPU-Schloss ist frei → ${faeden} Fäden`);
@@ -230,7 +232,4 @@ async function main() {
     console.log(urteilZeile(name, liste.length, faeden, r));
     process.exit(r.rot.length ? 1 : 0);
 }
-main().catch((e) => {
-    console.error(String((e && e.stack) || e));
-    process.exit(1);
-});
+hauptLauf(main);
