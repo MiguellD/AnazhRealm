@@ -2314,14 +2314,20 @@ async function marktSeite(o) {
         const a0 = ctx.currentTime;
         const soll = DG.angriffSek + 0.25;
         for (let n = 0; ctx.currentTime - a0 < soll && n < 250; n++) await sleep(20);
+        // der Bus wird im SELBEN Schritt gelesen, in dem die Audio-Uhr den Angriff trägt — im Halt des Gesetzes. Bis hier las die
+        // Probe ihn erst NACH der Linie (drei Schlafe): unter Last trug die Audio-Uhr darin den ganzen Halt (2,1 s bei 30 Zeichen)
+        // und die Freigabe, der Bus stand wieder bei 1 (k6c, eine Last-Bahn: `Mk Duck 0 dB am Bus`, 1 von 7; die Linie sah 1,96 dB
+        // über die Freigabe gemittelt). Die Linie bleibt Auskunft; `linieImHalt` sagt, ob sie im Halt lag.
         const audioS = +(ctx.currentTime - a0).toFixed(3);
+        const g1 = Lf.duck.gain.value;
         if (o.mut === "uhr") await ctx.resume();
-        const [l1, g1] = [await linie(), Lf.duck.gain.value];
+        const l1 = await linie();
+        const linieImHalt = ctx.currentTime <= Lf.duckBis;
         ton.stop();
         tonG.disconnect();
         Lf.duck.disconnect(an2);
         const busDb = +(20 * Math.log10(g0 / g1)).toFixed(2);
-        return { linieDb: +(l0 - l1).toFixed(2), busDb, g0: +g0.toFixed(4), frei, audioS, uhrSteht: audioS < soll };
+        return { linieDb: +(l0 - l1).toFixed(2), linieImHalt, busDb, g0: +g0.toFixed(4), frei, audioS, uhrSteht: audioS < soll };
     };
     const duckProben = [];
     try {
