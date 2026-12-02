@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 03:26 — GPU-PROBE 46058ff3 auf gtx1050-desktop: GRÜN in 1928 s (gate:webgl-probe GRÜN 94 s auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/46058ff3.md
+
 ## 02.12. 03:15 — GPU-PROBE 9e112529 auf radeon-890m: ROT in 828 s (gate:webgl-probe ROT 42 s — ❌ ROT — 3 Verletzung(en): W5: der Render hat keine SUBSTANZ (farben=1, nonzero=0) — schwarze Welt? auf radeon-890m · W6-Selbsttest: der Stoff mit 17 Karten fällt nicht beim Namen (kein Urteil; 18 Stoffe) — die Linse ist blind auf radeon-890m · W6: der  auf radeon-890m) → probe-post/gelaende-kern-1-wip/9e112529.md
 
 ## 02.12. 02:58 — GPU-PROBE 46058ff3 auf radeon-890m: GRÜN in 226 s (gate:webgl-probe GRÜN 68 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/46058ff3.md
