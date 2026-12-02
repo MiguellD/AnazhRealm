@@ -279,4 +279,17 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Das Bild selbst zeigt die Merkmale des Kopfs (Wiese ohne Orange, Schilf ohne Viereck und Keil). Kein Kopf 3: es gibt keine eigene
    rote Zeile zu heilen; Batterie Stand 05:32: 15 grün, 1 rot geerbt (voll 16/18 Mehrspieler-Wand), 6 laufen.
 
+32. Post 06:40: Kopf 3 da0c76a3db1c1fc30b659e3abc215897e47ba53e vom Koordinator auf `himmel-buch-1` geschoben (derselbe Baum wie
+   Kopf 2, Ruf ohne `bild:kueste@0.5`; Elter 1e433554) — angesagt, also keine fremde Sitzung: der Kopf-Baum steht auf da0c76a3, an
+   diesem Kopf ändere ich nichts bis „gestempelt“ oder ein eigenes Rot. Batterie 46815168533 (Kopf 2): 21 grün, 1 rot geerbt (voll 16/18).
+   BEFUND Küste (Post 06:40 „die Inhalts-Zeile der Szene kueste passt nicht zu ihrer Kamera“) — die Wurzel gelesen: das Gesetz des
+   Schilfs (foundry-core.js:783 `schilf.ufer` [−0,6, −0,3, 0,3, 0,9] m über dem Spiegel, Hang ≤ 0,5) legt es auf jeden Ufer-Streifen
+   bis 0,9 m über dem Wasser; der Messort sucht den Spieler „0,2–0,8 m über dem Meer“ (Haushalt `kueste`, Spieler 0,61 m darüber) —
+   die Kamera steht nach dem Gesetz IM Schilf-Band, am flachen Watt (0–2°) reicht es Dutzende Meter längs des Blicks (die Spec: 82 m).
+   Der Finder (`scripts/lib/welt-orte.cjs` `belegMessen`/`belegSicht`) zählt in `imBlick` nur Kronen, die Boden-Schicht nicht (sein
+   eigener Kommentar nennt den Schilf-Gürtel). Der Schnitt säße am Finder: die Sicht zählt das Ufer-Band des Schilfs aus dem EINEN
+   Gesetz (foundry-core `schilf.ufer`) längs des Blicks, der Ort wird neu gefunden (Spieler über 0,9 m oder Blick über ein Ufer ohne
+   Band) — das `imBild`-Soll (≥ 5 % Boden, ≥ 5 % Wasser) bleibt unberührt. Halter des Messorts: messort-zeit (spec/profiband); der
+   Koordinator nennt es „für später“, kein Schnitt in Kopf 3.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
