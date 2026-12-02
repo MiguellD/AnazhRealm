@@ -1,5 +1,7 @@
 # Briefkasten mp-folge-3
 
+## 02.12. 10:19 — GPU-PROBE 4139a392 auf radeon-890m: GRÜN in 741 s (gate:pruefbuehne-licht GRÜN 63 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 128 s auf radeon-890m · gate:studio-begehen GRÜN 163 s auf radeon-890m · gate:webgl-probe GRÜN 58 s auf radeon-890m) → probe-post/mp-folge-3/4139a392.md
+
 ## 2.12. 10:14 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46847694315. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
