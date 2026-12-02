@@ -1144,15 +1144,17 @@ die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, de
 Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Überlauf `stauUeberlauf`, der Spiegel am Werk
 `stauWerkY` (die Wahl der Werke im Stamm) und die Felder der Werke `stauFelder` — jeder Faden rechnet sie, nie der Haupt-Faden
 (`gate:worker-dichte --faden` zählt sie).
-DIE GEZEIT (karte2.planet.wasser.gezeiten): das Gesetz `GEZEIT` (M2 + S2 aus der Kalender-Stunde, der Spiegel in Stufen) mit
-der Stufe `gezeitStufe`, dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, k}`; nur das Meer hebt sich. Der Spiegel in
+DIE GEZEIT (karte2.planet.wasser.gezeiten): das Gesetz `GEZEIT` (M2 + S2 aus EINER Uhr: die Stunde der Sonne
+und die Elongation des Monds der Kosmos-Funktion am Tag der Prozesse, das Alter der Gezeit 36 h — der Spiegel in Stufen) mit
+der Stufe `gezeitStufe(stunde, mond, hafen)`, der Hafenzeit der Welt `gezeitHafen` (aus ihrer Geburt: die Welt-Uhr 0 steht im
+Mittel, die Ebbe läuft), dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, hafen, k}`; nur das Meer hebt sich. Der Spiegel in
 seinen Teilen `spiegelTeile` (`SPIEGEL_TEILE` je Punkt) und ihre EINE Zusammensetzung `spiegelZurStufe` — `atlasSpiegel` ruft
 sie, der Fern-Ring setzt mit ihr je Stufe neu — über `spiegelMitGezeit`, `spiegelMeer`, `spiegelNiedrigst` und
 `gezeitHubStufe`; das Watt `hydroWatt` (je Zelle die Flut-Schwelle) mit seinem Schlick `wattSchlick`; das höchste Hochwasser
-`GEZEIT_HOCH` mit der Lage `lageHochwasser` und dem Spiegel des Lands `landSpiegel` (was gesetzt wird, steht nie auf dem Watt).
-Der Export `wasserSpiegel` trägt die Gezeit der Lage (`gezeitHub`); eine Lage ohne Uhr bekommt die Stunde mit `lageZurStunde`, die
+`GEZEIT_HOCH` (das niedrigste `GEZEIT_TIEF`) mit der Lage `lageHochwasser` und dem Spiegel des Lands `landSpiegel` (was gesetzt wird, steht nie auf dem Watt).
+Der Export `wasserSpiegel` trägt die Gezeit der Lage (`gezeitHub`); eine Lage ohne Uhr bekommt Stunde, Mond und Hafenzeit mit `lageZurStunde`, die
 Ufer-Bänder lesen ihn in Ruhe (`uferSpiegel` an `lageRuhe`, der Träger der Stufe 0).
-`gate:worker-dichte --gezeit` misst Hub, Periode, Stamm ↔ Faden und den Ring.
+`gate:worker-dichte --gezeit` misst Hub, Periode, Spring-Nipp, das Alter der Gezeit gegen den Mond des Kosmos, Stamm ↔ Faden und den Ring.
 DIE STREICHLÄNGE (planet.wasser.seegang): der Seegang aus dem Wind ist fetch-begrenzt (SPM 1984, dasselbe Gesetz wie vehicle-core
 `bootWelle`) — `streichLaenge` misst je Ort die effektive Streichlänge über dem Meer (16 Strahlen, cos²-Sektor nach Saville 1962,
 Maximum über die Richtungen), `seegangStreich` gibt f = √(F/fRef) bilinear auf dem Gitter von `STREICH`, `streichUvoll(g)` den
@@ -1247,6 +1249,20 @@ Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstan
 Posten längs der Route `posten`, der Gleichschritt auf den Platz `gleichschritt` und der Selbsttest an den Bändern `selbsttest`.
 Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben `leben-core.js`); der EINE Anschluss ist stamm/siedlung-zug.js
 (Siedlung/zug) über `Gesetz("menge:…")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`wolken-core.js` (`__wolkenCore`) — DAS GESETZ DER WOLKE (planet.wetter.wolken): jede Wolke aus Feuchte, Hebung und
+Stabilität. Die Konstanten `WOLKE` (Espy 125 m/K, Magnus nach Alduchov & Eskridge 1996, die Grenzschicht nach Tennekes 1973 mit
+Einmischung 0,2 und γθ 4 K/km, der Fluss je Sonnenhöhe, der Schatten der Decke nach Kasten & Czeplak 1980, die Deckung der
+Haufenwolke bis 0,4 — Berg & Kassianov 2008 —, die Stockwerke der WMO), die zehn Gattungen `GATTUNGEN` (WMO International Cloud Atlas
+2017: Ci Cc Cs Ac As Ns Sc St Cu Cb) und die Bänder `LEHREN`; der Taupunkt `taupunkt`, das Hebungs-Kondensations-Niveau `lcl`, die
+Tiefe der Grenzschicht aus der Wärme des Tags `mischTiefe`, der Schatten der Decke `schatten`, die Haufenwolke des Tags `konvektion`,
+die Gattung `gattung` (die Folge vor der Warmfront Ci → Cs → As → Ns, Bjerknes & Solberg 1922), die Wolke am Ort `wolkeAm`, der
+Prüfstand des Schönwetter-Tags `schoenwetterTag`, die Eingänge der Prüfbühne als Zeilen `WOLKEN_REGLER` (Feuchte, Temperatur,
+Erwärmung, Gradient γθ, Absinken, Hebung der Front, Schicht-Decke, Breite, Stunde — Einheit, Bereich, Schritt, Standard, Gesetz; die
+Namen trägt die Bühne `worlds/wolken/studio.js`, `?studio=wolken`), der Tag der Bühne aus ihren Werten `buehnenTag` und der
+Selbsttest an den Bändern `selbsttest` (die Gipfel-Stunde der Haufenwolke 14–17 Uhr, Warren et al. 1986 — gemessen, nie
+geschrieben; der Standard der Bühne ist der Schönwetter-Tag, γθ 8 K/km trägt weniger Haufen). Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
+`menge-core.js`); der EINE Anschluss ist `_wolkenAmOrt` (stamm/bild-himmel.js), den die Kuppel (`cloudCover`) liest, über
+`Gesetz("wolken:wolkeAm")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `samen-core.js` (`__samenCore`) — DER SAMEN-BAUM (Welle SAMEN): der EINE Generator `mulberry32` (32-bit-Zustand, Schritt
 γ = 0x6d2b79f5), sein Schritt auf einem Zustand des Wirts `mulberrySchritt` (die Harmonie der Lofi-Musik, der Strauch des
 Waldes), der EINE Text-Hash `samenHash` (FNV-1a über die UTF-16-Einheiten: Bau-Same, Strom eines Namens, Same des Walds), der

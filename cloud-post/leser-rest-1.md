@@ -391,6 +391,18 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - **Nächster Schnitt:** Kopf 6 als `Vorprüfung leser-rest-1 6` schieben, sobald W10 (haus-gang-1 Kopf 2) und mp-folge-3 Kopf 5 am main
   stehen (Ordnung 09:37 (2)) — vorher R6 eigen ganz, vor-schub, merge-tree auf dem neuen main; danach hand#1 am Täter `kette`.
 
+## WIP auf main ea518a25 (Post an alle 12:21)
+
+- **Geschnitten:** Kopf 6 (EINE Rad-Lage im Mühlen-Gesetz · die Ufer-Suche fragt die Wand · `_kontaktGrund`) gehoben auf main
+  ea518a25, ohne Konflikt (die Mühlen-Dateien und beide Linsen sind am vereinten Baum byte-gleich mit dem Kopf).
+- **Gemessen:** Wassermühlen stehend 0 von 4 → 3 von 3, Rad im Strom 0 von 4 → 3 von 3; am vereinten Baum gate:haus-welt Teil 1/2 GRÜN
+  694 s (W10 heil), Teil 2/2 lief beim Konto-Wechsel (am Kopf 6 auf 9cc72f3e GRÜN 1 672 s); koerper-kern · knick-euler · Gezeit GRÜN; gate:koerper-stand ROT am sauberen main gleich.
+- **Offen:** kein Vorprüf-Kopf bis „Mehrspieler heil“; hand#1 ROT (`kette`); himmel#1 ROT. Für himmel-buch-1 (Post 12:21 „S1 Leser
+  fehlt“): der Leser der Himmels-Leuchtdichte in cd/m² steht am main — scripts/lib/licht-linsen.cjs `tagHimmel` (Zeile 1754) gegen
+  `klarZenitCd` (1313), gerufen im Urteil der Tages-Kurve (Zeile 1840, die Zeilen mit `himmel`); das Band gegen den gemessenen
+  CIE-Normklarhimmel (Darula & Kittler 2002, Kegel 20°) trägt Kopf 5 dieser Bahn (`KLAR.zenitCd`), noch nicht am main. Ein zweiter
+  Leser wäre ein Zwilling.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · Kopf 6 (die EINE Rad-Lage, die Ufer-Suche fragt die Wand, die Wassermühle steht: 0 → 3 von 3) gesammelt auf Kopf 5 · Kopf 4 gesammelt mit eigengesetz#2 steht lokal, alle Wände grün (statik · format · lint · welt-boot · merge-tree; vor-schub 14 von 16, die zwei roten am sauberen main im selben Wortlaut) — der Schub wartet auf „W10 heil“ · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
