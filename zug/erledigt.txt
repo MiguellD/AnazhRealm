@@ -3583,3 +3583,4 @@ omen-gtx-gtx-e524140b-w112241-1-e524140b ROT 0 GRÜN / 1 ROT / 1 UNGEMESSEN · R
 2026-12-02 11:45 RUNDE 66 ALARM gtx: ohne Fortschritt seit 17 min (halt, 9/211, Station karte2.planet.kosmos.himmelsmechanik#1, Kopf e524140b) — gesehen von radeon (radeon-dienst)
 2026-12-02 12:09 RUNDE 66 ALARM gtx: OMEN: 1 Messungen ungepusht seit 19:32 — halt 9/211, Station karte2.planet.kosmos.himmelsmechanik#1, Kopf e524140b; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-02 12:09 landung Runde 66 am e524140b: misst 26 von 211 Stationen (vorn; 11 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
+2026-12-02 12:21 RUNDE 66 SPRUNG am e524140b → Runde 67 am ea518a25 (gtx laeuft 11/211, radeon durch 37/37): W10-Heilung haus-gang-1 Kopf 2 am main
