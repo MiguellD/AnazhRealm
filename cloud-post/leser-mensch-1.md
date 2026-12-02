@@ -202,12 +202,16 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   Werkbank bootet mit abgestreiftem Code (fachwerk-core.js 964 197 B, 17 998 Zeilen). Das Bild trägt der GPU-Ruf dieses Schubs
   (`bild:dorf`, die Häuser sind fachwerk-core). Derselbe Schnitt trägt bytes#2 (Soll ≤ 20 MB roh, der Zähler ohne Cache): Boot 19,85 →
   12,95 MB + Studio fluid 0,82 MB = 20,67 → 13,77 MB roh (Draht 3,37 MB).
+  GPU-Probe 8a8bc759 GRÜN (gtx1050-desktop, Zweig `koordination` probe-post/leser-mensch-1-wip/8a8bc759.md): `bild:dorf@0.5` ABNAHME GRÜN,
+  Gerät WebGPU nvidia pascal, bauSatz 17,1 % — eigenes Auge: das Dorf steht ganz (Fachwerk-Häuser mit Turm, Rauch aus den Kaminen,
+  Laternen, Leute auf dem Weg, Gras) aus abgestreiftem Code; gate:webgl-probe GRÜN (der WebGL2-Rückfall bootet die lebende Welt).
+  check:statik GRÜN (Exit 0) am Baum 8a8bc759.
 
 ## Übergabe (2.12. 09:4x, Ordnung des Koordinators 09:37)
 
-- Letzter Kopf: `leser-mensch-1` d65dcaf16a6660028407cc98ac23595746a756b4 (Kopf 4); WIP `leser-mensch-1-wip` (dieser Schub).
-- Offen: reise#1 — ob der Mutant „Nah-Wiese halb so dicht“ auf der GPU ROT fällt, urteilt erst der OMEN-Lauf (lokal zeichnet die Hülle keinen Halm) · bytes#3 gemessen 3,18 ≤ 5 MB (Station-Lauf und Bild am GPU stehen aus) ·
-  bytes#2 gemessen 13,77 ≤ 20 MB roh (Station-Lauf steht aus) · kollektiv#4 UNGEMESSEN (Zensus stadt-gross) · niedrigste offene Sprossen: reise#1,
+- Letzter Kopf: `leser-mensch-1` d65dcaf16a6660028407cc98ac23595746a756b4 (Kopf 4); WIP `leser-mensch-1-wip` (dieser Schub; davor 8a8bc759 mit GPU-Bild GRÜN).
+- Offen: reise#1 — ob der Mutant „Nah-Wiese halb so dicht“ auf der GPU ROT fällt, urteilt erst der OMEN-Lauf (lokal zeichnet die Hülle keinen Halm) · bytes#3 gemessen 3,18 ≤ 5 MB, Bild am GPU GRÜN (der Station-Lauf steht aus) ·
+  bytes#2 gemessen 13,77 ≤ 20 MB roh (Station-Lauf steht aus) · kollektiv#4 UNGEMESSEN (Zensus stadt-gross: lokal steht die Welt dort nicht — „DIE WELT STEHT NICHT nach 3627 Takten … offen foundry 1058“ unter swiftshader, 0 Siedlungen gezählt; die Zahl trägt nur eine GPU) · niedrigste offene Sprossen: reise#1,
   bytes#2, zugang#2 (Station-Lauf am OMEN), kollektiv#4.
 - Nächster Schnitt: der OMEN-Lauf der Station reise#1 mit Gegenprobe (Kandidat neu, station.diff k2-same 666d6c6..4bd4b8a) — fällt
   die Gegenprobe dort blind, die Klassen der Deckung an den GPU-Paaren eichen (Halm-Kante statt Farbe allein; die OMEN-Paare bleiben
