@@ -1,5 +1,9 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 07:35 — Automat: Kopf 2 (f3d1629f) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46825268318. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 02.12. 05:34 — GPU-PROBE 2990d6ed auf gtx1050-desktop: GRÜN in 1339 s (gate:pruefbuehne-licht GRÜN 89 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 471 s auf gtx1050-desktop · gate:studio-begehen GRÜN 490 s auf gtx1050-desktop · gate:webgl-probe GRÜN 107 s auf gtx1050-desktop) → probe-post/haus-gang-1/2990d6ed.md
 
 ## 2.12. 05:32 — Automat: ROT an Kopf 1 (2990d6ed), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
