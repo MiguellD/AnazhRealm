@@ -310,8 +310,11 @@ Gemessen (node, probe:schicht-buehne, die Schichtfolge der Heimat des Spiels, 12
 je Episode 1 → 1; Grundgebirge massig 0 → 0. Mutant „die Bank ohne Zeit“ (Rate 0, die Palette) fällt beim Namen: 71,8 %. Die Bank-Dicke
 je Gestein in Erd-m: Tiefsee-Ton 0,4–4,8 m · Dünensandstein 2–24 m · Kalk 3–36 m · Küsten-Sandstein 6–72 m (Spiel-m × 1/0,0587).
 `hoehe()` nicht berührt: Heimat und 18 Messorte auf vier Dezimalen gleich Kopf 9 (19 von 19).
-Offen: die Härte (harte Lage = Stufe, weiche = Hang) verlangt die Treppe des Schicht-Gesetzes (T5) an der Folge — eine Änderung an
-hoehe(), in diesem Kopf nicht geschnitten; Fluss → Konglomerat (schicht-core trägt keine fluviatile Fazies).
+Offen: die Härte (harte Lage = Stufe, weiche = Hang) verlangt die Treppe des Schicht-Gesetzes (T5, gelaende-core `treppe`/`schichtMass`
+mit `hartAnteil` 0,55 je Periode) an der Folge. Die Wurzel: die Folge kommt asynchron aus dem Planet-Faden (stamm/gelaende-grube.js
+`_schichtGrundSetzen`, nach dem ersten Weltbild; planet-core gehört saaten-sitzung-1) — läse `hoehe()` sie, spränge das Tafelland nach
+dem Laden unter Spieler, Wegen und Häusern. Erst wenn die Folge mit der Lage entsteht (synchron aus der Saat), fällt sie. Fluss →
+Konglomerat (schicht-core trägt keine fluviatile Fazies).
 
 ### Kopf 10 — die Krater der Erde (planet.geologie.einschlag)
 
