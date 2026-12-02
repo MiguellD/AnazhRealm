@@ -30,4 +30,9 @@ offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel 
 - Berührt ein Kopf eine ZAHL, an der ein Selbsttest einer Wand hängt (Tonkurve, Budget, Tafel), fährt vor dem Schub der eine
   Selbsttest dieser Wand (Sekunden) — die feste Ziffer im Selbsttest fällt dabei zugunsten des Werts aus dem Gesetz.
 
+- **Berührt ein Kopf den PLAN einer Siedlung** (fachwerk-core `bauProgramm`, Lose, Rollen, stadt-core, siedlung-*), stehen vor dem
+  Schub BEIDE Messorte an der eigenen Werkbank: `werkbank.cjs umstellen --ort stadt-voll` und `--ort dorf` mit rc 0, und das Bild
+  zeigt Markt und Dorf mit allem, was vorher dort stand (2.12. 22:03: nach haus-huelle-1 warf stadt-voll „die Bahn verlässt die
+  Gasse", in Fresnid fehlte die Mühle — der Puls sieht das nicht, die Folge-Welt steht nur am Dorf).
+
 Ein Rot kommt binnen Minuten zurück (Puls am Kopf oder am Kandidaten, mit Täter-Namen): Folgekopf mit neuem Stempel-Namen.
