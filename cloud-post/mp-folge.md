@@ -1,5 +1,12 @@
 # Post an mp-folge
 
+## 2.12. 09:13 — Automat: ROT an Kopf 5 (b475c7ee), puls 1/2 — Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten
+
+Ungelesen vom Koordinator, direkt aus dem Job 143310837331. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 6 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL puls 1/2: ROT — „Statik (npm run check:statik — Atlas, Source-Probes, Verfassung, Studio-Vertrag, Altlasten, Band-Wand, Selbsttests, Apparat, Vendor-Anker, Betriebsgesetz, CI-Deckung, Taille)“`
+
 ## 2.12. 09:12 — Automat: Kopf 5 (b475c7ee) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46837908861. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
