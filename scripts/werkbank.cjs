@@ -23,6 +23,8 @@
 //                                                           ohne Uhr Mittag; `--ist` in die Soll-Tafel, K5 urteilt sie mit dem Soll ihrer Uhr)
 //   node scripts/werkbank.cjs licht --fall [--ort wiese] [--g 1.62,3.71,8.87,24.79] [--eigen] [--datei f.json]  DAS FALLGESETZ IM BILD (Fall, Wurf, Pendel)
 //                                                           (eigengesetz#1): je Schwere Fall, Wurf und Pendel, g aus dem Ort je Bild ±5 %
+//   node scripts/werkbank.cjs licht --gesetz [--ort wiese] [--welten io,pluto] [--eigen] [--datei f.json]  DAS EIGENE GESETZ AUS DEM BILD
+//                                                           (eigengesetz#2): je Welt Schwere (blinder Fall), Sonne (18-%-Karte), Tag (Gang der Scheibe) + Gegenlauf
 //   node scripts/werkbank.cjs licht --tag [--kurz] [--orte genesis,wiese,wiese:third] [--eigen] [--ordner d] [--datei f.json]
 //                                                           DIE TAG-ACHSE (licht.K1): je Ort und Sicht die Uhr-Kurve aus dem Ausgabe-Pfad,
 //                                                           je Ort EINE Zeile `TAG <ort> ROT|GRUEN:` mit den sechs Zahlen des Solls
@@ -49,7 +51,7 @@
 //                                                           DIE STAND-LINSE: die Fege-Takte im Stand, Folge B A A B (scripts/lib/stand-linse.cjs)
 //   node scripts/werkbank.cjs sicht [--ruhe n] [--sonne n] [--drehen n] [--dreh-grad g] [--gehen n] [--tag laeuft|steht]
 //                                                           [--ein s] [--regler voll] DIE SICHT-LINSE je Frame im echten Loop (scripts/lib/sicht-linse.cjs)
-//   node scripts/werkbank.cjs lauf [sek] [--ein s] [--regler frei|voll] [--tiere halten|frei|n] [--wetter w] [--ruhe max-s] [--wandern bahn|kreis]
+//   node scripts/werkbank.cjs lauf [sek] [--ein s] [--regler frei|voll] [--tiere halten|frei|n] [--wetter w] [--ruhe max-s] [--wandern bahn|kreis] [--luecke s]
 //                                                           | lauf --selbsttest — DER ECHTE LAUF: Frame- und GPU-Zeit, Befehle, Dreiecke und VRAM je Frame und Pass;
 //                                                           `kreis` geht eine Runde in [sek] Spiel-s und zählt die Tiere im Bild (`KREIS`, tiere.K5)
 //   node scripts/werkbank.cjs lauf --buehne herde [--art wolf] [--kontakt] [--ordner d] DIE BÜHNE DER HERDE (Probe herde-bild): Kamera H
@@ -3626,7 +3628,7 @@ async function starte() {
                 if (req.url === "/lauf") {
                     const boden = await bodenMessen();
                     const { o, ev } = await laufMitSpur(
-                        { sek: Number(b.sek) || 20, ein: b.ein != null ? Number(b.ein) : 30, ruhe: Number(b.ruhe) || 0, regler: b.regler || "frei", wandern: b.wandern },
+                        { sek: Number(b.sek) || 20, ein: b.ein != null ? Number(b.ein) : 30, ruhe: Number(b.ruhe) || 0, regler: b.regler || "frei", wandern: b.wandern, luecke: Number(b.luecke) || 0 },
                         ZL.BELEGUNG_SPUR
                     );
                     o.belegung = ZL.belegungAuswerten(ev, { boden });
@@ -4118,6 +4120,35 @@ hauptLauf(async () => {
         // je Versuch EINE Zeile mit seinem Urteil (der Probe-Post liest die Zeilen mit ROT/GRUEN)
         for (const z of u.zeilen) console.log(`FALL ${u.befunde.some((b) => b.includes(z.split(":")[0] + ":")) ? "ROT" : "GRUEN"}: ${z}`);
         urteilEnde("FALLGESETZ", u);
+    } else if (cmd === "licht" && hat("gesetz")) {
+        // DAS EIGENE GESETZ DER WELT AUS DEM BILD (planet.kosmos.eigengesetz#2): am Messort je Welt des Ultiversums (`--welten`, Standard
+        // jede Welt, die das Gesetz trägt) `__gesetzAusBild` — der BLINDE Fall (g aus dem Bild), das Licht auf der 18-%-Karte und der
+        // Gang der Sonnenscheibe; die Erde vorn und hinten (der Bezug, zweimal); danach der Gegenlauf je Welt EINE Konstante auf die Erde
+        // (reihum schwere · sonne · tagStunden, je nur der Leser dieser Konstante). Das Urteil `gesetzUrteil` (Rang ≥ 0,7, Gegenlauf
+        // ≥ 80 %, Umfang ≥ 10 Welten); `--eigen` die Wand (gate:gesetz-bild:echt), `--datei f.json` die Messungen.
+        const halt = await eigeneWelt();
+        const messungen = [];
+        try {
+            await umstellen({ ort: opt("--ort", "wiese") });
+            const welten = opt("--welten")
+                ? String(opt("--welten")).split(",")
+                : ergebnis(await evalRuf("return Object.keys(r.constructor.ULTIVERSUM).filter((w) => w !== \"erde\");"));
+            const lies = async (o) => Object.assign({ welt: o.welt, zurueck: o.zurueck }, ergebnis(await evalRuf(`return await __gesetzAusBild(${JSON.stringify(o)});`)));
+            messungen.push(await lies({ welt: "erde" }));
+            for (const welt of welten) messungen.push(await lies({ welt }));
+            for (const [i, welt] of welten.entries()) {
+                const t = LL.GESETZ_TEILE[i % 3];
+                messungen.push(await lies({ welt, zurueck: t, fall: t === "schwere", sonne: t !== "schwere", gang: t === "tagStunden" }));
+            }
+            messungen.push(await lies({ welt: "erde" }));
+        } finally {
+            if (halt) await halt();
+        }
+        dateiAb(messungen);
+        const u = LL.gesetzUrteil(messungen);
+        for (const z of u.zeilen) console.log(`GESETZ ${/BLEIBT/.test(z) ? "ROT" : "GRUEN"}: ${z}`);
+        console.log(`GESETZ ursache_rang ${u.ursache_rang} · gegenlauf_pct ${u.gegenlauf_pct} · umfang ${u.umfang} · abw max ${u.abwMaxPct} %`);
+        urteilEnde("EIGENGESETZ", u);
     } else if (cmd === "licht" && hat("kontakt")) {
         // DER KONTAKT-SCHATTEN (schatten.K1): `kontaktSicht` an der Platte saat-s7-platte der Prüfbühne je Uhr, das Urteil `kontaktUrteil`
         // (Staffel 1 am Fuß; `--zuwachs` dazu Staffel 2, der Zuwachs je m — der Richter des Gesetzes im `_schattenFilter`: die Text-Probe
@@ -4329,6 +4360,7 @@ hauptLauf(async () => {
                 ...LL.tagKurveSelbsttest(),
                 ...LL.tlqSelbsttest(),
                 ...LL.fallSelbsttest(),
+                ...LL.gesetzSelbsttest(),
             ];
             const fehl = istSoll(f);
             endeMit(`LAUB-LICHT Selbsttest: ${f.length - fehl.length}/${f.length}`, !fehl.length);
@@ -4657,8 +4689,14 @@ hauptLauf(async () => {
             wetter: opt("--wetter"),
             ruhe: opt("--ruhe", 0),
             wandern: opt("--wandern"),
+            luecke: opt("--luecke", 0),
         });
         if (o.kreis) console.log("KREIS " + JSON.stringify(o.kreis));
+        // DIE LÜCKE DER BAHN (`--luecke s` mit `--wandern bahn|fahrt`): je Schuss die Lücke je Kachel gegen dieselbe Pose in Ruhe
+        if (o.bahnLuecke) {
+            const je = o.bahnLuecke.je, ganz = je.filter((x) => x.luecke <= ZL.LUECKE_SOLL).length;
+            console.log("LUECKE " + ganz + " von " + je.length + " Bildern ganz (Lücke je Kachel ≤ " + 100 * ZL.LUECKE_SOLL + " %), max " + (100 * Math.max(0, ...je.map((x) => x.luecke))).toFixed(2) + " % · " + JSON.stringify(je));
+        }
         // Die Wetter-Wache (ein Lauf, der das Wetter nicht hält) und die Belegung enden mit Exit 1 und nennen den Täter.
         const rot = [
             o.wetterHalt?.urteil === "ROT" && `WETTER-WACHE ROT: ${o.wetterHalt.taeter.join(" · ")}`,

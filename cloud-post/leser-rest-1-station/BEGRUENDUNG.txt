@@ -61,15 +61,45 @@ STATIONS-KANDIDAT planet.kosmos.eigengesetz#1 (S1) — `kandidat-kosmos.diff`, m
   der Arena (`arena_pendelball`, schmiede-core `geraetSchritt` im Takt der Werk-Gesetze), angestoßen über den EINEN Stoß der Welt
   (`_geraetStoss`); sein Winkel je Bild gibt g über das Gesetz des Geräts (m, d, I, τ aus `geraetZustand`).
 - Richtigstellung: der frühere Kandidat (WIP d550324b) schrieb „kein Pendel-Körper im Spiel“ — falsch, das Pendel der Arena steht im Spiel.
+- Kopf 4 (die Heilung von Kopf 3 de7aec75, GTX 1050: 11 von 12 GRÜN, ROT allein das erste Pendel `g -1.62`, 40 Bilder ohne Pendel): das
+  erste Pendel der Sitzung stand KALT (0 Instanz-Plätze; die Foundry platziert im Takt, die Linse ruht den Loop, die Terrain-zuerst-Regel
+  las den Chunk-Merker des letzten Bilds). Die Linse fragt nach diesem Eintrag mit offenem Tor der Regel, bis er steht (≤ 2 000 Runden);
+  Cloud-GL nach einem Fall: platziert nach 9 Runden, im Bild ab Bild 1 (vorher 40 Bilder blind).
 - Der Leser in der GL-Welt (Cloud, Werkbank): 10 Versuche, 1,62 … 24,79 m/s² → gesetz_abw_pct 4,27 GRÜN; Bild ↔ Löser ≤ 1,04 %.
 
 DIE DREI WÄNDE (kosmos)
 1. `node punkte.cjs liste`: nicht gefahren — der Baum der Punkte-Maschine wird nicht geholt (Zweig > 15 GiB); der Kandidat ändert nur den
    Lauf von S1 (keine Leiter, kein Soll, kein Wortlaut), `node --check` der Station grün.
-2. Eine Leiter misst in ≤ 60 s: Station nicht gefahren (kein WebGPU-Adapter); in der GL-Welt kostet ein Versuch 86 s (10 Aufnahmen 256²
+2. Eine Leiter misst in ≤ 60 s: Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab); in der GL-Welt kostet ein Versuch 86 s (10 Aufnahmen 256²
    unter swiftshader) — die Frist der Leiter (`sek: 40`) trägt in der Cloud einen Versuch; die Schleife bricht an `L.rest() < 20` (wenigstens
    ein Versuch). Am Vor-Richter (GTX 1050) kostet die Aufnahme Millisekunden.
 3. Fächern im Kern: keiner (die Station liest die Seite des Spiels selbst).
+
+STATIONS-KANDIDAT planet.kosmos.eigengesetz#2 (S2) — im selben `kandidat-kosmos.diff`, jetzt gegen k2-kosmos im Zweig `punkte-maschine`
+Blob 259c5607 (S1 neu darauf gesetzt, `patch` mit Versatz 31 Zeilen, sonst unverändert)
+
+- S2 war `L.umfang(2, drei, …)` — 0 Welten mit ≥ 3 anderen Konstanten. Das Spiel trägt jetzt zehn (stamm/daten.js `ULTIVERSUM`: ferne
+  und zehn Körper des Sonnensystems; der Mond trägt zwei, die Sonne der Erde). Der Kandidat liest je Welt `__gesetzAusBild`
+  (scripts/lib/licht-linsen.cjs): die Schwere aus dem blinden Fall, die Sonne aus der 18-%-Karte (E = π L ÷ 0,18), den Tag aus dem Gang
+  der Sonnenscheibe — die Erde ist der Bezug; dann der Gegenlauf, je Welt EINE Konstante zurück auf die Erde (reihum, je nur ihr Leser).
+  `gesetzUrteil` gibt `ursache_rang` (der kleinste Spearman-Rang Vorhersage ↔ Gesetz über die Welten, je Konstante), `gegenlauf_pct`
+  (Anteil, bei dem die Lesung der Erde näher liegt als der Welt: |ln m′ ÷ m Erde| < |ln m′ ÷ m Welt|) und `erzeugt` (Welten mit drei
+  gelesenen, anderen Konstanten) — Soll und Wortlaut unverändert.
+- `sek` 40 → 60 (die Wand „eine Leiter misst in ≤ 60 s“): S1 und S2 teilen die Frist; jede Schleife bricht an `L.rest() < 20`, der
+  Umfang zählt, was gelesen ist. Unter swiftshader kostet eine Welt 56 … 81 s — die Zeit an der GPU ist nicht gemessen; der Richter ist
+  der Probe-Ruf `gate:gesetz-bild:echt`.
+
+KOPF 4 — DAS BAND DES RICHTERS (himmel#1 S1)
+- Der Kandidat in der Station (Zweig `punkte-maschine`, pm-kand-0112) ruft `klarZenitCd` und `tagHimmel` aus scripts/lib/licht-linsen.cjs.
+  Kopf 4 tauscht hinter demselben Namen das Band: Preetham, Shirley, Smits 1999 → CIE-Normklarhimmel Typ 12 mit Darula & Kittler 2002;
+  dazu der Zenit aus dem Kegel 20° (dichtester Haufen) statt der 5 × 5 Pixel der Mitte, und Tv aus dem Durchlass der Sonne des Spiels.
+  Der Code der Station bleibt; kandidat.diff ändert allein den Kommentar von S1 (das Band beim Namen).
+- Warum es zählt: die GTX 1060 las am main 1b51aec4 um Uhr 0,75 1 346 gegen 3 021 cd/m² (−1,17 EV, „zu dunkel“). Bei Sonne 12,54°
+  gibt Preetham 2 579 … 3 354 cd/m² (T 2 … 3,5), Darula & Kittler 686 … 952 cd/m² (Tv 2 … 3) — dieselbe Lesung steht gegen den
+  gemessenen Klarhimmel +0,50 … +0,97 EV: zu HELL. GL-Welt am Kopf 4: Uhr 0,25 und 0,75 (je Sonne 12,54°) Zenit 1 142 und
+  1 141 cd/m², Tv 2,47, Wolke 0 von 360 Proben → +0,49 EV gegen 811 cd/m², morgens und abends gleich.
+- Die Sprosse bleibt ROT, jetzt mit dem richtigen Vorzeichen; das Gesetz des Himmels (die Streuung der klaren Luft bei tiefer Sonne,
+  `ATMO_GESETZ`) trägt die Bahn himmel-buch-1.
 
 STATIONS-KANDIDAT erleben.spieler.hand#1 (S1) — `kandidat-hand.diff`, meisterkarte-quelle/punkte/stationen/k2-erleben.js im Zweig
 `punkte-maschine` 998b0e3ed77598795068f1a59649afc73ad008cc (Blob 02f576cf; der Zweig steht auf c54f301a, die Station unverändert)
@@ -86,5 +116,5 @@ DIE DREI WÄNDE (hand)
 1. `node punkte.cjs liste`: nicht gefahren — der Baum der Punkte-Maschine wird nicht geholt (Zweig > 15 GiB); der Kandidat ändert nur den
    Lauf von S1 (keine Leiter, kein Soll, kein Wortlaut), `node --check` der Station grün, `git apply --check` gegen Blob 02f576cf grün.
 2. Eine Leiter misst in ≤ 60 s: die Frist der Leiter (`sek: 60`) trägt das Zählen (≤ 4 s), dann die Klicks (je Klick 8 ruhige Bilder +
-   die Wirkung, an der GPU unter 1 s); Station nicht gefahren (kein WebGPU-Adapter in der Cloud — die Linse hängt am Present des Canvas).
+   die Wirkung, an der GPU unter 1 s); Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab — die Linse hängt am Present des WebGPU-Canvas).
 3. Fächern im Kern: keiner.

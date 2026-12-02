@@ -1,7 +1,7 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
 --- a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-kosmos.js
-@@ -775,8 +775,10 @@
+@@ -806,12 +806,14 @@
      // ─────────── planet.kosmos.eigengesetz — Welten mit eigenem Gesetz ───────────
      // Die Probe liest das Gesetz jeder Welt des Ultiversums (stamm/daten.js:84 ULTIVERSUM, Normalform stamm/speicher-welten.js:88) und
      // zählt je Welt die Konstanten (Zahlen-Felder), die vom Erd-Gesetz abweichen, Felder der Chemie und der Geometrie. Die Schwere wirkt
@@ -14,7 +14,12 @@ diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-qu
      LEITERN.push(
          leiter({
              leiter: "planet.kosmos.eigengesetz",
-@@ -851,9 +853,39 @@
+-            sek: 40,
++            sek: 60,
+             pfad: ["stamm/daten.js", "stamm/speicher-welten.js", "stamm/koerper-bewegung.js", "stamm/koerper-frei.js", "stamm/netz-portal.js", "spec/profiband/haushalt.json"],
+             welt: [{ wort: "gezaehlt", ab: 1, was: "in der Welt gezählte Welten mit eigenem Gesetz" }],
+             sprossen: {
+@@ -882,11 +884,70 @@
                  const drei = F.filter((w) => w.konstanten.length >= 3).length;
                  const chemie = F.filter((w) => w.chemie.length > 0).length;
                  const was = Object.entries(z.fremd).map(([k, w]) => k + ": " + w.anders.join("/") + " anders (Konstanten " + (w.konstanten.join("/") || "keine") + ")").join("; ");
@@ -52,6 +57,38 @@ diff --git a/meisterkarte-quelle/punkte/stationen/k2-kosmos.js b/meisterkarte-qu
 +                            beleg: u.zeilen,
 +                        }
 +                    );
++                });
++                // S2 · die Fremdwelt-Probe aus Ego-Bildern (`__gesetzAusBild`, scripts/lib/licht-linsen.cjs): je Welt des Ultiversums drei Leser, die
++                // das Gesetz nicht kennen — die Schwere aus dem blinden Fall der Kiste, die Sonne aus dem Licht auf der 18-%-Karte, der Tag aus dem
++                // Gang der Sonnenscheibe; die Erde ist der Bezug. Danach der Gegenlauf: je Welt EINE Konstante zurück auf die Erde (reihum). Das
++                // Urteil `gesetzUrteil`: Rang = der kleinste Spearman-Rang (Vorhersage aus dem Bild ↔ Gesetz) über die Welten je Konstante,
++                // Gegenlauf = Anteil, bei dem die Lesung der Erde näher liegt als der Welt; erzeugt = Welten mit drei gelesenen, anderen Konstanten
++                await L.je(2, async () => {
++                    if (drei < 1) return L.umfang(2, drei, drei + " Welten mit ≥ 3 anderen Konstanten — " + was + " (Felder des Gesetzes: " + z.felder.join(", ") + ", stamm/speicher-welten.js:88)");
++                    const LL = require(require("path").resolve("scripts/lib/licht-linsen.cjs"));
++                    const W = await L.ev("return Object.keys(r.constructor.ULTIVERSUM).filter((w) => w !== 'erde');", 10);
++                    const M = [];
++                    const lies = async (o) => M.push(Object.assign({ welt: o.welt, zurueck: o.zurueck }, await L.ev("return await __gesetzAusBild(" + JSON.stringify(o) + ");", Math.max(10, Math.floor(L.rest()) - 4))));
++                    await lies({ welt: "erde" });
++                    for (const welt of W) if (L.rest() >= 20) await lies({ welt });
++                    for (const [i, welt] of W.entries()) {
++                        const t = LL.GESETZ_TEILE[i % 3];
++                        if (L.rest() >= 20) await lies({ welt, zurueck: t, fall: t === "schwere", sonne: t !== "schwere", gang: t === "tagStunden" });
++                    }
++                    const u = LL.gesetzUrteil(M);
++                    if (!(u.ursache_rang === u.ursache_rang && u.gegenlauf_pct === u.gegenlauf_pct)) throw new Error(u.befunde.join(" · "));
++                    L.gemessen(
++                        2,
++                        { ursache_rang: u.ursache_rang, gegenlauf_pct: u.gegenlauf_pct },
++                        {
++                            erzeugt: u.umfang,
++                            welt: { gezaehlt: M.filter((m) => !m.zurueck && m.welt !== "erde").length },
++                            taeter: (u.befunde.join(" · ") || "jede Konstante im Rang, jeder Gegenlauf weg") + " — Abweichung höchstens " + u.abwMaxPct + " %, " + M.length + " Lesungen",
++                            beleg: u.zeilen,
++                        }
++                    );
                  });
-                 await L.je(2, async () => L.umfang(2, drei, drei + " Welten mit ≥ 3 anderen Konstanten — " + was + " (Felder des Gesetzes: " + z.felder.join(", ") + ", stamm/speicher-welten.js:88)"));
+-                await L.je(2, async () => L.umfang(2, drei, drei + " Welten mit ≥ 3 anderen Konstanten — " + was + " (Felder des Gesetzes: " + z.felder.join(", ") + ", stamm/speicher-welten.js:88)"));
                  await L.je(3, async () => L.umfang(3, chemie, chemie + " Welten mit eigener Chemie: das Gesetz der Welt trägt kein Feld für Stoffe, Lösungsmittel oder Phasen (stamm/speicher-welten.js:88)"));
+                 await L.je(4, async () => L.umfang(4, eigen, eigen + " Welt(en) mit eigenem Gesetz im Ultiversum (" + z.welten.join(", ") + ")"));
+                 await L.je(5, async () =>

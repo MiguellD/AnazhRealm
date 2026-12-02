@@ -1,0 +1,81 @@
+Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an der Spitze 1b6448330c909d730c02f49f267c919c050c8072 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
+Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (Kopf 3; geschnitten an abb95ad5) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
+
+DATEIEN: meisterkarte-quelle/punkte/stationen/{g5.js, g6.js, k2-mensch-menge.js, k2-same.js}
+Kein Soll- und kein Richter-Text ändert sich (umfang und masse jeder Sprosse stehen Wort für Wort; kollektiv#3 verliert nur die
+Hülle leser(…) — sie ist jetzt gemessen).
+
+DIE DREI WÄNDE (Regel-Blatt §2)
+1. `node punkte.cjs liste` mit dem Kandidaten (Kopf 1): genau 2 ROT — gelaende.K2#1 und #2 (Wand HAKEN, window.__zielen am Kopf c14ec95b),
+   1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2. Wie ohne Kandidat.
+2. Jede Leiter misst in ≤ 60 s: kollektiv#3 (die Seite ZUG) 29 s an der Werkbank (Xvfb, swiftshader, stadt-voll); reise S1 8 s
+   Gang-Bahn + S2 6 s Fahrt (Leiter sek 25 → 58); bytes#2 der Studio-Besuch nach dem letzten Kalt-Boot binnen der Leiter; zugang#2
+   vier Strom-Zellen A B A B.
+3. Fan-out behält eine Probe: jede neue Sprosse trägt Mutanten (`node punkte.cjs selbsttest`: PROBEN GRÜN, 16 663 Proben) —
+   kollektiv#3 vier (der Stand von c14ec95b „0 im Zug“ ROT am Umfang · der stehende Zug Kopf 0 ROT am Kopf · ein Haufen statt Reihen
+   0,5 ROT an den Teilnehmern · der Zug wie gemessen GRÜN), bytes#2 zwölf, reise und zugang je an ihrer Zeile.
+
+DIE LESER (Konsum im echten Spiel, nie Existenz)
+- mensch.menge.kollektiv#3 (Seite ZUG): am Fest-Tag (menge-core `ZUG.festTag`, der Null-Punkt des Tags der Prozesse rückt dorthin)
+  springt die Uhr über die Gegen-Stunde in den Marsch (17 Uhr), jeder kommt an, dann 10 Spiel-s im Takt des Spiels. Gemessen werden
+  die LEIBER: je Gerufenem die Lage auf der Route (Fußpunkt s, Abstand quer ≤ halbe Breite + 0,75 m), der Kopf = Median der ersten
+  Reihe (Δs ÷ Δt), die Länge, die Dichte im Fenster der Mitte, Länge × Dichte gegen die Zahl im Zug; Beleg: Rufe des Ausrufers,
+  besetzte Posten des Kordons. Vorher ROT am Täter: c14ec95b hat 1 357 Bewohner der Stadt, 0 im Zug (der Plan der Stunde kannte sechs
+  Akte, keinen gemeinsamen — koerper-core.js:5326). Nachher (c14ec95b + Kopf leser-mensch-1, Werkbank stadt-voll): 1 213 von 1 213
+  Gerufenen im Zug, Kopf 0,85 m/s, Länge 270,04 m (Aufstellung 270,22), Dichte 4,4 Leiber je m, Abweichung 0,02, Kordon 50 von 56 am
+  Posten, Ruf 1 — GRÜN gegen umfang ≥ 1000, kopf 0,5–1, teilnehmer ≤ 0,1.
+- same.preis.bytes#2: der erste Studio-Besuch fährt im Lauf ANKUNFT_VIER nach dem letzten Kalt-Boot (das nächste Tor zu worlds/ über
+  enterPortal, zweiter netzMitschnitt bis ready + Netz-Ruhe, Heimkehr exitPortal); Urteil bytesZweiUrteil (Boot + Studio ≤ 20 MB roh).
+  Vorher 0 von 16 Studios mitgeschnitten; Cloud-Messung 26,07 + 1,00 = 27,07 MB roh — ROT erwartet, Täter die doppelten Kerne 6,34 MB
+  (Seiten-<script> + Faden der Quelle, gelaende-chunks.js:224).
+- same.preis.zugang#2: der Leser misst in der Sitzung — ΔE min unter Machado 2009 (CVD-Simulation, CIELAB ΔE*ab) am Ausgabe-Bild,
+  Kosten aus vier Strom-Zellen A B A B, Klang-Ereignisse ohne Zeile aus `_klangZensus`. Vorher 0 Sitzungs-Leser.
+- same.entfaltung.reise#1/#2: `bahnLuecke` liest `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit): je 0,5 s das
+  Bild des Spielers, nach dem Fenster dieselbe Pose in Ruhe, je Paar `lueckeKacheln`; die Lücke und ihr Soll LUECKE_SOLL 2 % leben als
+  EINE Quelle. Vorher 0 Bilder der Bahn mit Lücken-Zahl.
+
+DIE BÄNDER (jedes neue Gesetz zitiert sein Band)
+- Weidmann 1993 (Transporttechnik der Fussgänger, IVT ETH 90): v(ρ) = 1,34 · (1 − exp(−1,913 · (1/ρ − 1/5,4))) → 0,81 m/s bei 1,5 P/m².
+- Fruin 1971 (Pedestrian Planning and Design): Stufe E 0,5–0,9 m² je Person; Körper-Ellipse 0,61 × 0,46 m → Querabstand 0,75 m.
+- Machado, Oliveira, Fernandes 2009 (CVD-Simulation) und CIE 1976 L*a*b* (ΔE*ab) für zugang#2.
+- Das Gesetz der Menge lebt als Buch: menge-core.js (`__mengeCore`, studio-vertrag §9, Bänder LEHREN, Selbsttest in gate:studio-vertrag
+  mit Mutant „v0 2,34“ ROT am Band tempo); der Stamm (stamm/siedlung-zug.js) ist der EINE Anschluss über Gesetz("menge:…").
+
+WAS DER SPIELER SIEHT UND HÖRT
+Am Fest-Tag ruft ein Ausrufer die Stadt (Ruf und Untertitel „Ein Ausrufer ruft die Stadt zum Zug“); über tausend Bewohner ziehen in
+Reihen zu viert im Schritt zum Platz, Wachen stehen Kordon am Weg.
+
+STATION GEFAHREN (kollektiv#3, Kopf 2, 1.12. 12:50–13:06 UTC; `punkte.cjs run --offen --geraet gtx --nur karte2.mensch.menge.kollektiv#3`,
+Xvfb, swiftshader, das Spiel auf dem WebGL2-Rückfall über den EINEN forceWebGL-Hook; Akten mensch.menge.kollektiv.3.<sha8>-gtx.json):
+- vorher main ff161c955c5454684f0311725749bf2d18b82a1a: Richter ROT — „S3 ROT an Umfang 0 < 1000 Menschen im Zug — Täter:
+  koerper-core.js TAGES_GESETZ: die Welt trägt keinen Zug (menge-core.js und Siedlung/zug fehlen) — 1357 Bewohner der Stadt, 0 im Zug“.
+- nachher ea43926e95dd723d7d8f6355e9393308faa71d4f (main ff161c95 + Kopf leser-mensch-1): alle drei Maße im Band — Umfang 1213 (≥ 1000),
+  Kopf 0.85 m/s (0.5–1), Abweichung 0.02 (≤ 0.1); Route 490.06 m, Länge 270.04 m (Aufstellung 270.22), Dichte 4.4 Leiber je m,
+  Kopf 333.42 → 341.88 m über 10 s, Rufe 1, Kordon 50 von 56 am Posten. Der Richter bleibt ROT allein an der Wand GPU
+  („[linse-gpu] google/swiftshader“, R2) und Preis FEHLT (der Preis-Lauf verliert die WebGPU-Instanz) — gebucht wird die Sprosse
+  erst auf einem Preis-Gerät.
+- Schnitt im Leser (Kopf 2): eine Welt ohne Zug war UNGEMESSEN („die Welt trägt keinen Zug“ als Fehler) — jetzt GEMESSEN 0 im Zug,
+  ROT am Umfang mit dem Täter (nie blind am Täter). Dieselbe Hülle für „kein Zug am Fest-Tag“.
+Die übrigen drei Leser (reise, bytes, zugang): nicht gefahren — swiftshader verliert die WebGPU-Instanz an jeder Puffer-Lesung.
+
+EHRLICH OFFEN: kollektiv#4–#7 (Räumung 10⁵, Flucht 10⁶, Volk 10⁷, Besiedlung 10⁸ — die Welt trägt keine Stadt dieser Größe) ·
+reise#3–#8 · bytes#3–#7 · zugang#3–#7 · die Prüfbühne worlds/menge/ mit Bild (das Gesetz prüft heute der Selbsttest im Gate).
+
+KOPF 3 — NEU GESCHNITTEN GEGEN DIE PM-SPITZE 6cc03e10 (Zweig `punkte-maschine`; der Vor-Richter fand an Kopf 2 KONFLIKT in k2-same.js)
+Drei-Weg je Datei (Basis 3eaddede · Kandidat · pm-Spitze, je Datei einzeln über die rohe Adresse geholt): g5.js und k2-mensch-menge.js
+glatt, g6.js an der Spitze unverändert, k2-same.js zwei Stellen — beide in der Leiter same.preis.zugang, von Hand entschieden:
+(a) `sek` 30 ↔ 45 samt `pfad`: 45 und der pfad mit stamm/klang.js und klang-core.js. Der S2-Leser des Kandidaten fährt vier Strom-Zellen
+    (aus · deuteranopie · aus · deuteranopie, je 2 s Loop) für kosten_ms und liest `_klangZensus` (stamm/klang.js) für die Klang-Zeilen —
+    30 s trägt die vier Zellen samt Ort und Bild nicht, und ein Leser, der klang liest, nennt klang in seinem pfad.
+(b) der S2-Leser der Mess-Welle 30.11. gegen den des Kandidaten: EIN S2-Leser, der des Kandidaten. Beide lesen dieselbe Quelle
+    (g5.js `zugangFarbe` in der Seite, `zugangGrenzen` unter MACHADO_DEUTAN in node, ZUGANG_GRENZE_N); der der Spitze setzt
+    `kosten_ms: null` — die Sprosse verlangt „≤ 0,1 ms je Bild“, sie könnte nie GRÜN werden, und zwei Leser derselben Sprosse sind
+    der Zwilling. Mit ihm fallen sein `seite`-Schlüssel (das Objekt trug danach einen zweiten `seite`, der ihn überschrieb) und das dann
+    tote `const ZUGANG` der Kopfzeile; die Kopfzeile steht wie an der Basis.
+Wände am Kandidaten auf 6cc03e10 (Arbeitsbaum am WIP 6c8fea60, lokal, kein fetch): `node punkte.cjs liste` lädt 1976 Stationen ·
+420 Kriterien · fehlt 15 · Fehler 2 (die zwei HAKEN-Rote gelaende.K2 wie ohne Kandidat; kein „doppelt“ mehr) · `run --trocken --nur`
+radeon je eine Welle: kollektiv#3 45 s, reise#1 58 s, reise#2 58 s, zugang#2 45 s, bytes#2 330 s · `git apply --check` auf 6cc03e10 glatt ·
+`node punkte.cjs selbsttest`: 0 neue ROT-Proben — die Spitze 6cc03e10 allein 5 ROT (BEFEHL TRÄGT, WACHE ×2, LEINE, LEBENSZEICHEN: Windows-Zeile
+und Zeit-Proben der Umgebung), mit dem Kandidaten 4 aus derselben Menge.
+ANSPRUCH.txt: karte2.mensch.menge.kollektiv#3 (reise#1/#2 nicht beansprucht: ihre Lücken-Zahl trägt nur eine GPU, unter swiftshader
+schafft die Bahn 0,5 m je Fenster).

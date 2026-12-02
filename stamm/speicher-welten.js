@@ -109,7 +109,8 @@ class AnazhRealm_speicher_welten {
     }
 
     // DAS GESETZ DER WELT (ultiversum.K1) — die EINE Quelle ihrer Konstanten, in ihrem Speicher (`worldMeta.gesetz`), nie als Flag:
-    // die Schwere (`state.gravity` liest und schreibt sie, ein Wort des Spielers über die DSL `gravity` ändert sie), der Himmel
+    // die Schwere (`state.gravity` liest und schreibt sie, ein Wort des Spielers über die DSL `gravity` ändert sie), die Sonne
+    // (`_dayNightComputeTint`), die Länge des Tags (`kalender.tagStunden`, `_kalender`), der Himmel
     // (`_atmoGesetz`: die Rayleigh-Tiefe des Mediums), die Wetter-Tafel (`_wetterAmOrt`: je Zeile der Front das Wort der Welt)
     // und das Gelände (`_erbgut`: das Erbgut des Gelände-Kerns). Fehlt ein Teil, gilt der der Erde (`WELT_GESETZ_ERDE`); ein
     // Erbgut von vor dem Gesetz (`worldMeta.erbgut`) zieht hier einmal hinein. Fail-closed: eine Zahl außerhalb ihres Bands, ein
@@ -126,6 +127,14 @@ class AnazhRealm_speicher_welten {
         };
         const schwere = q.schwere === undefined ? E.schwere : q.schwere;
         if (!(typeof schwere === "number" && schwere >= -30 && schwere <= 0)) nein(`schwere ${schwere} (−30–0 m/s²)`);
+        // die Sonne über der Luft gegen die der Erde (planet.kosmos.eigengesetz#2; Pluto 0,00065 … Merkur 6,67) und die Länge des
+        // Sonnentags in Stunden der Erde (der Kalender der Welt, `_kalender`; Io 42,5 … Merkur 4 223)
+        const sonne = q.sonne === undefined ? E.sonne : q.sonne;
+        if (!(typeof sonne === "number" && sonne >= 1e-4 && sonne <= 10)) nein(`sonne ${sonne} (10⁻⁴–10 × Erde)`);
+        const tagStunden =
+            q.kalender && q.kalender.tagStunden !== undefined ? q.kalender.tagStunden : E.kalender.tagStunden;
+        if (!(typeof tagStunden === "number" && tagStunden >= 1 && tagStunden <= 1e4))
+            nein(`kalender.tagStunden ${tagStunden} (1–10 000 h)`);
         const rt = q.himmel && q.himmel.rayleighTiefe !== undefined ? q.himmel.rayleighTiefe : E.himmel.rayleighTiefe;
         if (!Array.isArray(rt) || rt.length !== 3 || !rt.every((v) => typeof v === "number" && v > 0 && v <= 1))
             nein(`himmel.rayleighTiefe ${JSON.stringify(rt)} (drei Tiefen in (0, 1])`);
@@ -140,6 +149,8 @@ class AnazhRealm_speicher_welten {
         delete meta.erbgut;
         const n = {
             schwere,
+            sonne,
+            kalender: { tagStunden },
             himmel: { rayleighTiefe: rt.slice() },
             wetter,
             gelaende: gelaende == null ? null : gelaende,
@@ -2762,6 +2773,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_nebenFaeden",
         "_planetFadenStand", // der Planet-Faden (Reise): ohne Stand der Welt, er merkt Plan und Scheiben je Samen
         "_planetAnkerJe", // der Anker je Samen (`_planetAnker`): eine reine Funktion des Samens, das zweite Boot liest ihn
+        "_schichtfolgeJe", // die Schichtfolge je Ort (`_schichtfolgeDerWelt`): eine reine Funktion von Samen, Lage und Zeit
         "_quelle",
         "_bodenFaden",
         "_hydroWelt",

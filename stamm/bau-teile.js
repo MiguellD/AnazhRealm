@@ -120,6 +120,10 @@ class AnazhRealm_bau_teile {
                 sanitized.wrap = Math.max(0.4, Math.min(3.0, p.wrap));
             if (p.shape === "spokeWheel" && Number.isFinite(p.spokes))
                 sanitized.spokes = Math.max(4, Math.min(16, p.spokes | 0));
+            // die Mühle (fachwerk `muehleSubstanz`): das Flügelkreuz trägt Segel statt Felge, das Wasserrad Schaufeln
+            if (p.shape === "spokeWheel" && p.segel === true) sanitized.segel = true;
+            if (p.shape === "spokeWheel" && Number.isFinite(p.schaufeln))
+                sanitized.schaufeln = Math.max(0, Math.min(32, p.schaufeln | 0));
             if (p.shape === "pickHead" && Number.isFinite(p.curve))
                 sanitized.curve = Math.max(0, Math.min(0.6, p.curve));
             // Ω-B2 (wahrerbauplan §6) — die bladeProfile-Grammatik-Felder (Oakeshott: distale
@@ -924,6 +928,79 @@ class AnazhRealm_bau_teile {
                 const hubR = Rw * 0.2;
                 const verts = [];
                 const idx = [];
+                // EIN KASTEN IN DER RAD-EBENE (die Mühle, fachwerk `muehleSubstanz`): radial [r0, r1], quer [q0, q1] im Winkel a, in der
+                // Breite [y0, y1]; je Fläche eigene Ecken (harte Kanten), die Wicklung nach außen aus der Mitte des Kastens
+                const kasten = (a, r0, r1, q0, q1, y0, y1) => {
+                    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+                    const P = (r, q, y) => [ca * r - sa * q, y, sa * r + ca * q];
+                    const m = P((r0 + r1) / 2, (q0 + q1) / 2, (y0 + y1) / 2);
+                    const E = [];
+                    for (const y of [y0, y1]) for (const r of [r0, r1]) for (const q of [q0, q1]) E.push(P(r, q, y));
+                    for (const f of [
+                        [0, 1, 3, 2],
+                        [4, 5, 7, 6],
+                        [0, 1, 5, 4],
+                        [2, 3, 7, 6],
+                        [0, 2, 6, 4],
+                        [1, 3, 7, 5],
+                    ]) {
+                        // prettier-ignore
+                        const [A, B, C] = [E[f[0]], E[f[1]], E[f[2]]];
+                        const n = [
+                            (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]),
+                            (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]),
+                            (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]),
+                        ];
+                        const b = verts.length / 3;
+                        for (const k of f) verts.push(...E[k]);
+                        const aus = n[0] * (A[0] - m[0]) + n[1] * (A[1] - m[1]) + n[2] * (A[2] - m[2]) >= 0;
+                        idx.push(...(aus ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]));
+                    }
+                };
+                // DAS FLÜGELKREUZ (`segel`): keine Felge — je Speiche die Rute bis an den Rand und an ihrer nachlaufenden Seite das
+                // Gatter des Flügels (die Bretter von einem Fünftel des Halbmessers bis an die Spitze, Saumlatten und Scheiden davor),
+                // in der Mitte der Wellkopf
+                if (part.segel) {
+                    const [rute, breit, dick] = [Rw * 0.022, Rw * 0.2, Math.min(wid, Rw * 0.02)];
+                    for (let s = 0; s < nsp; s++) {
+                        const a = (s / nsp) * Math.PI * 2;
+                        kasten(a, 0, Rw, -rute, rute, -wid / 2, wid / 2);
+                        kasten(a, Rw * 0.2, Rw, rute, rute + breit, -dick / 2, dick / 2);
+                        for (const q of [rute + breit * 0.04, rute + breit * 0.96])
+                            kasten(a, Rw * 0.2, Rw, q - rute * 0.4, q + rute * 0.4, dick / 2, dick / 2 + rute * 0.6);
+                        for (let k = 0; k <= 6; k++) {
+                            const r = Rw * (0.22 + (0.76 * k) / 6);
+                            kasten(
+                                a,
+                                r - rute * 0.35,
+                                r + rute * 0.35,
+                                rute,
+                                rute + breit,
+                                dick / 2,
+                                dick / 2 + rute * 0.5
+                            );
+                        }
+                    }
+                    for (let s = 0; s < 8; s++)
+                        kasten((s / 8) * Math.PI * 2, 0, Rw * 0.05, -Rw * 0.021, Rw * 0.021, -wid, wid);
+                    const g = new THREE.BufferGeometry();
+                    g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+                    g.setIndex(idx);
+                    g.computeVertexNormals();
+                    return g;
+                }
+                // DIE SCHAUFELN (`schaufeln`, das Wasserrad): je eine Platte quer über die Breite, vom Kranz bis über die Felge hinaus
+                const nSch = Math.max(0, Math.min(32, part.schaufeln | 0));
+                for (let s = 0; s < nSch; s++)
+                    kasten(
+                        (s / nSch) * Math.PI * 2 + 0.1,
+                        Rw * 0.7,
+                        Rw * 1.06,
+                        -Rw * 0.012,
+                        Rw * 0.012,
+                        -wid / 2,
+                        wid / 2
+                    );
                 const NS = 24; // Ring-Auflösung
                 const pushRing = (rad, y) => {
                     const base = verts.length / 3;

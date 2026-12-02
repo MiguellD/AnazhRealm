@@ -1268,28 +1268,33 @@ function tlqSelbsttest() {
 // Metern. Die Kiste: der Ausgleich y = a + b t + c t² gibt g = 2 c, z = a + v t das Tempo des Wurfs. Das Pendel: der Winkel um das
 // Gelenk aus dem Bild, das Gesetz (m, d, I, τ aus `geraetZustand`) urteilt `pendelAusgleich`. `yZ`, `zZ`, `aZ` (der Ort des
 // Lösers) reisen nur zur Auskunft mit. Danach die Schwere und die Kamera wie vorher, der Körper fort.
+// BLIND (`o.g` fehlt, planet.kosmos.eigengesetz#2): die Linse kennt die Schwere nicht — sie lässt die der Welt (ihr Gesetz) und
+// legt die Bilder aus dem BILD: der Abstand zweier Bilder beginnt bei 2 Schritten und verdoppelt sich, solange die Kiste seit dem
+// ersten Bild weniger als 0,5 m fiel; sie endet 2 m über dem Grund (höchstens `bilder` 12).
 function fallAusBild(o = {}) {
     return (async () => {
         const r = window.anazhRealm;
         const st = r.state;
         const { renderer: rend, camera: cam } = st;
-        const G = o.g;
+        const blind = o.g == null;
+        const G = blind ? null : o.g;
         const VZ = o.vz || 0;
         const pendel = o.art === "pendel";
+        if (blind && pendel) return { art: "pendel", fehler: "das Pendel misst nur unter einer genannten Schwere (sein Stoß wächst mit ihr)" };
         const [N, fov, dt] = [o.n || 256, 40, 1 / 60];
-        const bilder = o.bilder || (pendel ? 12 : 8);
+        const bilder = o.bilder || (pendel || blind ? 12 : 8);
         // die Kiste: 18 m hoch, die Kamera 30 m daneben; das Pendel: das Gelenk 5 m über dem Spieler, die Kamera 6 m daneben
         const [h0, hc, d] = pendel ? [5, 4.2, 6] : [18, 9, 30];
         const tn = Math.tan((fov * Math.PI) / 360);
-        // die Bilder auf 90 % der Fallzeit bis 1 m über dem Grund verteilt; am Pendel auf 3 s nach dem Stoß
-        const je = Math.max(2, Math.round((pendel ? 3 : 0.9 * Math.sqrt((2 * (h0 - 1)) / Math.abs(G))) / (bilder - 1) / dt));
+        // die Bilder auf 90 % der Fallzeit bis 1 m über dem Grund verteilt; am Pendel auf 3 s nach dem Stoß; blind ab 2 Schritten
+        const je = blind ? 2 : Math.max(2, Math.round((pendel ? 3 : 0.9 * Math.sqrt((2 * (h0 - 1)) / Math.abs(G))) / (bilder - 1) / dt));
         rend.setAnimationLoop(null);
         const pl = st.playerMesh ? st.playerMesh.position : cam.position; // der Ort des Spielers (in seiner Nähe baut die Welt das Bild des Werks)
         const [px, py, pz] = [pl.x, pl.y, pl.z];
         const [p0, q0, f0, a0, g0] = [cam.position.clone(), cam.quaternion.clone(), cam.fov, cam.aspect, st.gravity];
         const gl = !!(rend.backend && rend.backend.isWebGLBackend);
         const punkte = [];
-        const aus = { art: pendel ? "pendel" : "fall", g: G, vz: VZ, punkte };
+        const aus = { art: pendel ? "pendel" : "fall", g: G, vz: VZ, blind, punkte };
         let entry = null;
         // der Ort des Körpers im Bild: der Unterschied zum leeren Bild, das der Spur nächste zusammenhängende Teil (Meter)
         const ortImBild = (u8, leer, spur) => {
@@ -1431,7 +1436,7 @@ function fallAusBild(o = {}) {
             r._freiZeigen(K);
             await schuss();
             const leer = (await schuss()).slice();
-            r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
+            if (!blind) r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
             K.p[1] = py + h0;
             K.v.fill(0);
             K.v[2] = VZ;
@@ -1439,20 +1444,207 @@ function fallAusBild(o = {}) {
             K.schlaf = false;
             r._freiLage(K);
             r._freiZeigen(K);
-            for (let b = 0; b < bilder; b++) {
+            for (let b = 0, t = 0, n = je; b < bilder; b++) {
                 const o2 = ortImBild(await schuss(), leer, spur);
                 if (o2.best) spur = [o2.best.x, o2.best.y];
-                punkte.push({ t: b * je * dt, px: o2.best ? o2.best.n : 0, teile: o2.teile, y: o2.y, z: o2.z, yZ: K.p[1], zZ: K.p[2] });
-                for (let k = 0; k < je; k++) r._freiSchritt(dt);
+                punkte.push({ t, px: o2.best ? o2.best.n : 0, teile: o2.teile, y: o2.y, z: o2.z, yZ: K.p[1], zZ: K.p[2] });
+                if (blind && o2.y === o2.y) {
+                    if (o2.y < py + 2) break;
+                    if (!(punkte[0].y - o2.y >= 0.5)) n *= 2;
+                }
+                for (let k = 0; k < n; k++) r._freiSchritt(dt);
+                t += n * dt;
             }
         } finally {
-            r.dslEffects.gravity([g0]);
+            if (!blind) r.dslEffects.gravity([g0]);
             if (entry) r.removeArchitecture(entry, { still: true });
             cam.position.copy(p0);
             cam.quaternion.copy(q0);
             [cam.fov, cam.aspect] = [f0, a0];
             cam.updateProjectionMatrix();
             cam.updateMatrixWorld(true);
+        }
+        return aus;
+    })();
+}
+// DIE SONNE DER WELT IM BILD (planet.kosmos.eigengesetz#2, leser-rest-1): zwei Konstanten des Gesetzes, die der Spieler sieht, aus
+// dem BILD, nie aus dem Zustand. Die Bühne der Uhr `o.uhr` (Sonne, Sommer), dann (1) DIE STÄRKE: die 18-%-Karte waagrecht 3 m zur
+// Sonne hin (ohne Schatten des Spielers), das Auge 0,75 m senkrecht darüber; die Blende bestellt wie ein Belichtungs-Messer (der
+// erste Schuss mit der Blende der Welt, dann k so, dass die Karte bei 0,25 der Kurve steht, bis sie zwischen 0,05 und 1 liegt); der
+// Median der 5 × 5 Pixel der Mitte durch das Photometer: E = π L ÷ 0,18 (lx), sobald zwei Schüsse auf ±2 % gleich lesen. (2) DER GANG: das Auge steht fest auf der Sonne des
+// ersten Bilds (fov 50°), der hellste Fleck (die Pixel über 98 % des hellsten) ist die Scheibe; die Welt-Uhr läuft (`spielZeit` + Δ
+// und der Gang der Uhr `tickDayNight`, der die Länge des Tags des Gesetzes liest — `_kalender`), Δ verdoppelt sich ab 5 s, bis der
+// Fleck ≥ 18 px wanderte. Gemessen der Winkel zwischen den beiden Richtungen je Sekunde der Welt-Uhr (`gradJeS`). Die Länge des
+// Tags des Spielers (die Wahl, der Tag der Erde) setzt die Linse auf den Standard (die Bühne hielt ihn an). Am selben Ort, zur
+// selben Uhr ist die Bahn der Sonne jeder Welt dieselbe (Breite, Körper und Saison sind nicht ihr Gesetz) — so nennt das Bild der
+// Erde den Bezug: sonne = E ÷ E_Erde, tagStunden = 24 · gradJeS_Erde ÷ gradJeS (`gesetzUrteil`). Danach Uhr, Tag und Kamera zurück.
+function sonneAusBild(o = {}) {
+    return (async () => {
+        const [r, T] = [window.anazhRealm, window.THREE];
+        const st = r.state;
+        const { renderer: rend, camera: cam, scene: sc, directionalLight: dl } = st;
+        const WL = window.__weltLicht;
+        const lin = Array.from({ length: 256 }, (_, i) => srgbLin(i));
+        rend.setAnimationLoop(null);
+        const uhr = o.uhr ?? 0.4;
+        window.__buehne({ uhr });
+        const N = o.n || 256;
+        const PU = st.postProcessingUniforms;
+        const [bloom0, kam0, fov0, asp0, tag0, z0] = [PU ? PU.bloomStrength.value : null, cam.matrix.clone(), cam.fov, cam.aspect, st.dayLengthMinutes, st.spielZeit];
+        const gl = !!(rend.backend && rend.backend.isWebGLBackend);
+        const karte = new T.Mesh(new T.PlaneGeometry(0.6, 0.6), new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1 }));
+        karte.rotation.x = -Math.PI / 2;
+        const aus = { uhr };
+        const schuss = async (W, H, k) => {
+            r._blendeBestellen(k == null ? null : { k });
+            try {
+                return (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
+            } finally {
+                r._blendeBestellen(null);
+            }
+        };
+        try {
+            if (PU) PU.bloomStrength.value = 0;
+            const zs = new T.Vector3().subVectors(dl.position, dl.target.position).normalize();
+            if (!(zs.y > 0.1)) return Object.assign(aus, { fehler: `die Sonne steht zur Uhr ${uhr} nicht über 6° (y ${zs.y.toFixed(3)})` });
+            // (1) DIE KARTE
+            const pm = st.playerMesh.position;
+            const h = new T.Vector3(zs.x, 0, zs.z).normalize().multiplyScalar(3);
+            const [kx, kz] = [pm.x + h.x, pm.z + h.z];
+            karte.position.set(kx, r.getTerrainHeightAt(kx, kz) + 0.6, kz);
+            sc.add(karte);
+            cam.position.set(kx, karte.position.y + 0.75, kz);
+            cam.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
+            [cam.fov, cam.aspect] = [40, 16 / 9];
+            cam.updateProjectionMatrix();
+            cam.updateMatrixWorld(true);
+            const [W, H] = [480, 270];
+            let k = rend.toneMappingExposure;
+            const versuche = [];
+            for (let i = 0; i < 10; i++) {
+                const u8 = await schuss(W, H, k);
+                const P = window.__photometer(WL, k, WL.tonStufen().n);
+                const L = [];
+                const S = [];
+                for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
+                    for (let x = W / 2 - 2, j; x <= W / 2 + 2; x++) {
+                        const c = [lin[u8[(j = (y * W + x) * 4)]], lin[u8[j + 1]], lin[u8[j + 2]]];
+                        L.push(P.cd(...c));
+                        S.push(P.szene(...c));
+                    }
+                const mitte = (A) => A.slice().sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1))[12];
+                const s = mitte(S);
+                const lx = (Math.PI * mitte(L)) / 0.18;
+                versuche.push({ k: +k.toPrecision(4), szene: +(+s).toFixed(4), lx: Math.round(lx) });
+                // das Maß steht, wenn zwei Schüsse derselben Blende auf ±2 % gleich lesen (der erste Schuss nach dem Boot las +11 %:
+                // Erde 100 340 lx, danach 90 376 · 90 725)
+                if (s >= 0.05 && s <= 1) {
+                    const v = versuche[versuche.length - 2];
+                    if (v && v.k === +k.toPrecision(4) && Math.abs(lx / v.lx - 1) <= 0.02) {
+                        aus.karteLx = +lx.toPrecision(5);
+                        break;
+                    }
+                    continue;
+                }
+                k = s !== s ? k / 16 : s > 0 ? (k * 0.25) / s : k * 64; // Weiß: zu; schwarz: auf
+            }
+            aus.blende = versuche;
+            sc.remove(karte);
+            if (!(aus.karteLx > 0)) return Object.assign(aus, { fehler: `die Karte trägt kein Maß nach ${versuche.length} Blenden (${JSON.stringify(versuche)})` });
+            if (o.gang === false) return aus; // der Gegenlauf der Sonne liest allein die Karte
+            // (2) DER GANG — das Auge am Spieler, fest auf der Sonne des ersten Bilds
+            cam.position.set(pm.x, pm.y + 1.6, pm.z);
+            cam.up.set(0, 1, 0);
+            cam.lookAt(pm.x + zs.x, pm.y + 1.6 + zs.y, pm.z + zs.z);
+            [cam.fov, cam.aspect] = [50, 1];
+            cam.updateProjectionMatrix();
+            cam.updateMatrixWorld(true);
+            const kS = k * 0.25; // die Blende des Himmels: die Scheibe über allem, der Himmel unter Weiß
+            const fleck = (u8) => {
+                let hi = 0;
+                for (let j = 0; j < N * N; j++) hi = Math.max(hi, u8[4 * j] + u8[4 * j + 1] + u8[4 * j + 2]);
+                let [sx, sy, n] = [0, 0, 0];
+                for (let y = 0; y < N; y++)
+                    for (let x = 0; x < N; x++) {
+                        const j = 4 * (y * N + x);
+                        if (u8[j] + u8[j + 1] + u8[j + 2] >= 0.98 * hi) (sx += x + 0.5), (sy += (gl ? N - 1 - y : y) + 0.5), n++;
+                    }
+                if (!n || hi < 600) return null;
+                const v = new T.Vector3(((sx / n) / N) * 2 - 1, 1 - ((sy / n) / N) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
+                return { x: sx / n, y: sy / n, n, hell: hi, v };
+            };
+            st.dayLengthMinutes = r.constructor.DAY_LENGTH_DEFAULT_MINUTES;
+            r.tickDayNight(0); // der Anker des Gangs (`_uhrSpielZeit`) auf der Spiel-Zeit jetzt
+            const f0 = fleck(await schuss(N, N, kS));
+            if (!f0) return Object.assign(aus, { fehler: "keine Sonnenscheibe im ersten Bild (kein Fleck über 600 der Summe)" });
+            let [dz, z, f1] = [5, 0, null];
+            // der Schritt der Welt-Uhr vervierfacht sich, bis die Scheibe ≥ 18 px wandert (Erde 5 · 20 · 80 s; Merkur bis 10⁵ s in neun
+            // Schüssen); der letzte Schritt trägt höchstens das Vierfache, ≤ 72 px — die Scheibe bleibt im Bild
+            for (let i = 0; i < 12; i++, dz *= 4) {
+                st.spielZeit += dz;
+                z += dz;
+                r.tickDayNight(z);
+                f1 = fleck(await schuss(N, N, kS));
+                if (!f1) return Object.assign(aus, { fehler: `die Sonnenscheibe verließ das Bild nach ${z} s der Welt-Uhr` });
+                if (Math.hypot(f1.x - f0.x, f1.y - f0.y) >= 18) break;
+            }
+            const grad = (Math.acos(Math.min(1, f0.v.dot(f1.v))) * 180) / Math.PI;
+            Object.assign(aus, {
+                weltS: z,
+                px: +Math.hypot(f1.x - f0.x, f1.y - f0.y).toFixed(2),
+                scheibePx: f0.n,
+                grad: +grad.toFixed(4),
+                gradJeS: +(grad / z).toPrecision(5),
+                tagS: +r._kalender().tagS.toPrecision(6), // zur Auskunft (der Zustand), nie im Urteil
+            });
+        } finally {
+            sc.remove(karte);
+            karte.geometry.dispose();
+            karte.material.dispose();
+            if (PU) PU.bloomStrength.value = bloom0;
+            st.dayLengthMinutes = tag0;
+            st.spielZeit = z0;
+            r._uhrSetzen(uhr, "regler");
+            kam0.decompose(cam.position, cam.quaternion, cam.scale);
+            [cam.fov, cam.aspect] = [fov0, asp0];
+            cam.updateProjectionMatrix();
+            cam.updateMatrixWorld(true);
+            r._himmelSprung = true;
+            r._applyDayNightToScene();
+        }
+        return aus;
+    })();
+}
+// DAS GESETZ EINER WELT IM BILD (planet.kosmos.eigengesetz#2): die Welt nimmt das Gesetz `o.welt` des Ultiversums (`ULTIVERSUM`,
+// über die EINE Wand `_weltGesetz` — wie das Welt-Tor es in ihren Speicher legt), `o.zurueck` setzt EINE Konstante auf die der Erde
+// zurück (der Gegenlauf, durch `_weltGesetzSetzen`); dann misst die Linse blind: der Fall der Kiste (`__fallAusBild` ohne g) und die
+// Sonne (`__sonneAusBild`). Danach trägt die Welt ihr Gesetz von vorher.
+function gesetzAusBild(o = {}) {
+    return (async () => {
+        const r = window.anazhRealm;
+        const A = r.constructor;
+        const wm = r.state.worldMeta;
+        const vor = A._weltGesetz(wm);
+        const roh = A.ULTIVERSUM[o.welt];
+        if (!roh) return { welt: o.welt, fehler: `kein Gesetz „${o.welt}" im Ultiversum` };
+        const aus = { welt: o.welt, zurueck: o.zurueck || null };
+        try {
+            wm.gesetz = JSON.parse(JSON.stringify(roh));
+            A._weltGesetz(wm);
+            const E = A.WELT_GESETZ_ERDE;
+            if (o.zurueck === "schwere") A._weltGesetzSetzen(wm, "schwere", E.schwere);
+            else if (o.zurueck === "sonne") A._weltGesetzSetzen(wm, "sonne", E.sonne);
+            else if (o.zurueck === "tagStunden") A._weltGesetzSetzen(wm, "kalender", { tagStunden: E.kalender.tagStunden });
+            else if (o.zurueck) return Object.assign(aus, { fehler: `keine Konstante „${o.zurueck}"` });
+            const g = A._weltGesetz(wm);
+            aus.gesetz = { schwere: g.schwere, sonne: g.sonne, tagStunden: g.kalender.tagStunden };
+            if (o.fall !== false) aus.fall = await window.__fallAusBild({});
+            if (o.sonne !== false) aus.sonne = await window.__sonneAusBild({ uhr: o.uhr, gang: o.gang });
+        } finally {
+            wm.gesetz = vor;
+            A._weltGesetz(wm);
+            r._himmelSprung = true;
+            r._applyDayNightToScene();
         }
         return aus;
     })();
@@ -1613,6 +1805,161 @@ function fallSelbsttest() {
         [fallUrteil([pendelVersuch(-3.71, 9.81)]).befunde.join(), /^FALL pendel g -3\.71: im Bild 9\.8\d\d m\/s² gegen das Gesetz 3\.71 \(\+16\d\.\d\d %/],
         [fallUrteil([pendelVersuch(-3.71, 3.71, 0)]).befunde.join(), /^FALL blind pendel g -3\.71: 0 Bilder mit dem Pendel/],
         [fallUrteil([Object.assign(pendelVersuch(-3.71, 3.71), { gesetz: null })]).befunde.join(), /ohne das Gesetz des Geräts/],
+    ];
+}
+// DAS EIGENE GESETZ DER WELT AUS DEM BILD (planet.kosmos.eigengesetz#2, rein): je Welt drei Leser, keiner kennt das Gesetz — die
+// Schwere aus dem BLINDEN Fall (`fallAusBild` ohne g: y = a + b t + c t², g = 2 c), die Sonne aus dem Licht auf der 18-%-Karte
+// (`sonneAusBild`, E = π L ÷ 0,18, gegen die Lesung der Erde), der Tag aus dem Gang der Sonnenscheibe (°/s; Tag = 24 h × Gang der
+// Erde ÷ Gang der Welt). `ursache_rang` ist der kleinste Spearman-Rang zwischen Vorhersage aus dem Bild und Gesetz über die Welten
+// (die Erde dabei), je Konstante; der Gegenlauf stellt je Welt EINE Konstante auf die Erde zurück — das Merkmal ist weg, wenn die
+// Lesung der Erde näher liegt als der Lesung der Welt (|ln m′ ÷ m Erde| < |ln m′ ÷ m Welt|); `umfang` zählt die Welten mit drei
+// gelesenen Konstanten, die ihr Gesetz anders setzt als die Erde. Die Abweichung je Konstante steht als Auskunft in der Zeile.
+const GESETZ_SOLL = { umfang: 10, rang: 0.7, gegenlaufPct: 80 };
+const GESETZ_TEILE = ["schwere", "sonne", "tagStunden"];
+function gesetzMerkmale(m) {
+    const P = ((m.fall && m.fall.punkte) || []).filter((p) => p.px > 0 && p.y === p.y);
+    const s = m.sonne || {};
+    return {
+        schwere: P.length >= FALL_SOLL.bilder ? 2 * fallAusgleich(P, "y")[2] : NaN,
+        sonne: s.karteLx > 0 ? s.karteLx : NaN,
+        tagStunden: s.gradJeS > 0 ? s.gradJeS : NaN,
+    };
+}
+function spearman(a, b) {
+    const rang = (v) => {
+        const o = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]);
+        const r = new Array(v.length);
+        for (let i = 0; i < o.length; ) {
+            let j = i;
+            while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++;
+            for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2;
+            i = j + 1;
+        }
+        return r;
+    };
+    const [x, y] = [rang(a), rang(b)];
+    const mx = x.reduce((s, v) => s + v, 0) / x.length;
+    const my = y.reduce((s, v) => s + v, 0) / y.length;
+    let [sxy, sxx, syy] = [0, 0, 0];
+    for (let i = 0; i < x.length; i++) [sxy, sxx, syy] = [sxy + (x[i] - mx) * (y[i] - my), sxx + (x[i] - mx) ** 2, syy + (y[i] - my) ** 2];
+    return sxy / Math.sqrt(sxx * syy);
+}
+function gesetzUrteil(messungen) {
+    const befunde = [];
+    const zeilen = [];
+    const alle = (Array.isArray(messungen) ? messungen : []).map((m) => ({ m, f: gesetzMerkmale(m) }));
+    const erden = alle.filter((e) => e.m.welt === "erde" && !e.m.zurueck);
+    const leer = { urteil: "ROT", befunde, zeilen, ursache_rang: NaN, gegenlauf_pct: NaN, umfang: 0 };
+    if (!erden.length) return (befunde.push("GESETZ blind: keine Lesung der Erde — ohne Bezug sagt das Bild keine Konstante voraus"), leer);
+    const E = {};
+    for (const t of GESETZ_TEILE) E[t] = erden.reduce((s, e) => s + e.f[t], 0) / erden.length;
+    const EG = erden[0].m.gesetz;
+    for (const t of GESETZ_TEILE) if (!(E[t] === E[t])) befunde.push(`GESETZ blind: die Erde liest ${t} nicht (der Bezug fehlt)`);
+    if (befunde.length) return leer;
+    const vorher = (t, f) => (t === "schwere" ? f.schwere : t === "sonne" ? (EG.sonne * f.sonne) / E.sonne : (EG.tagStunden * E.tagStunden) / f.tagStunden);
+    const welten = alle.filter((e) => !e.m.zurueck && e.m.welt !== "erde");
+    const reihe = [erden[0], ...welten];
+    let umfang = 0;
+    let abwMax = 0;
+    for (const e of welten) {
+        const g = e.m.gesetz;
+        const teile = GESETZ_TEILE.map((t) => {
+            const p = vorher(t, e.f);
+            const a = p / g[t] - 1;
+            if (Math.abs(a) > abwMax || a !== a) abwMax = a !== a ? NaN : Math.abs(a);
+            return `${t} ${p === p ? +p.toPrecision(4) : "blind"} gegen ${g[t]}${a === a ? ` (${a >= 0 ? "+" : ""}${(a * 100).toFixed(1)} %)` : ""}`;
+        });
+        if (GESETZ_TEILE.every((t) => e.f[t] === e.f[t] && g[t] !== EG[t])) umfang++;
+        zeilen.push(`${e.m.welt}: ${teile.join(" · ")}`);
+    }
+    const raenge = {};
+    for (const t of GESETZ_TEILE) {
+        const z = reihe.filter((e) => e.f[t] === e.f[t]);
+        raenge[t] = z.length >= 3 ? spearman(z.map((e) => vorher(t, e.f)), z.map((e) => e.m.gesetz[t])) : NaN;
+    }
+    const rang = Math.min(...GESETZ_TEILE.map((t) => raenge[t]));
+    const rangZeile = GESETZ_TEILE.map((t) => `${t} ${raenge[t] === raenge[t] ? raenge[t].toFixed(3) : "blind"}`).join(" · ");
+    zeilen.push(`Rang je Konstante (Spearman, ${reihe.length} Welten): ${rangZeile}`);
+    // der Gegenlauf: dieselbe Welt, EINE Konstante auf der Erde
+    let [weg, gezaehlt] = [0, 0];
+    const bleibt = [];
+    for (const e of alle.filter((x) => x.m.zurueck)) {
+        const t = e.m.zurueck;
+        const w = welten.find((x) => x.m.welt === e.m.welt);
+        if (!w || !(w.f[t] === w.f[t]) || !(e.f[t] === e.f[t])) {
+            befunde.push(`GESETZ blind Gegenlauf ${e.m.welt} ${t}: ${w ? "keine Lesung" : "die Welt ohne Lesung vorher"}`);
+            continue;
+        }
+        if (w.m.gesetz[t] === EG[t]) continue; // die Welt setzt diese Konstante wie die Erde — kein Merkmal zum Zurückstellen
+        gezaehlt++;
+        const [zuErde, zuWelt] = [Math.abs(Math.log(e.f[t] / E[t])), Math.abs(Math.log(e.f[t] / w.f[t]))];
+        if (zuErde < zuWelt) weg++;
+        else bleibt.push(`${e.m.welt} ${t}`);
+        zeilen.push(`Gegenlauf ${e.m.welt} ${t} → Erde: ${zuErde < zuWelt ? "weg" : "BLEIBT"} (ln zur Erde ${zuErde.toFixed(3)}, zur Welt ${zuWelt.toFixed(3)})`);
+    }
+    const gegenlauf = gezaehlt ? (100 * weg) / gezaehlt : NaN;
+    if (!(umfang >= GESETZ_SOLL.umfang)) befunde.push(`GESETZ umfang ${umfang} Welten mit drei gelesenen Konstanten (Soll ≥ ${GESETZ_SOLL.umfang})`);
+    for (const t of GESETZ_TEILE)
+        if (!(raenge[t] >= GESETZ_SOLL.rang))
+            befunde.push(`GESETZ ursache_rang ${t} ${raenge[t] === raenge[t] ? raenge[t].toFixed(3) : "blind"} (Soll ≥ ${GESETZ_SOLL.rang}) — das Bild sagt ${t} nicht voraus`);
+    if (!gezaehlt) befunde.push("GESETZ blind: kein Gegenlauf gemessen");
+    else if (!(gegenlauf >= GESETZ_SOLL.gegenlaufPct))
+        befunde.push(`GESETZ gegenlauf ${gegenlauf.toFixed(0)} % (Soll ≥ ${GESETZ_SOLL.gegenlaufPct}) — das Merkmal bleibt: ${bleibt.join(", ")}`);
+    return {
+        urteil: befunde.length ? "ROT" : "GRUEN",
+        befunde,
+        zeilen,
+        ursache_rang: +rang.toFixed(3),
+        gegenlauf_pct: +(+gegenlauf).toFixed(1),
+        umfang,
+        abwMaxPct: +(abwMax * 100).toFixed(1),
+    };
+}
+// der Selbsttest: zehn Welten, deren Bild dem Gesetz folgt, GRÜN; die Mutanten beim Namen — das Bild folgt der Erde (der Leser, der
+// das Gesetz nicht sieht) ROT; der Gegenlauf, bei dem das Merkmal bleibt (die Lesung hängt nicht an der Konstante) ROT; ohne die
+// Erde blind ROT; neun Welten ROT am Umfang; der Fall vertauscht (das Bild ordnet die Schwere falsch) ROT am Rang
+function gesetzSelbsttest() {
+    const ERDE = { schwere: -9.81, sonne: 1, tagStunden: 24 };
+    const lies = (welt, g, zurueck, quelle = g) => ({
+        welt,
+        zurueck,
+        gesetz: g,
+        fall: { punkte: Array.from({ length: 10 }, (_, i) => ({ t: i * 0.2, px: 30, y: 110 + 0.5 * quelle.schwere * (i * 0.2) ** 2 })) },
+        sonne: { karteLx: 90500 * quelle.sonne, gradJeS: (0.0959 * 24) / quelle.tagStunden },
+    });
+    const W = Array.from({ length: 10 }, (_, i) => [`w${i}`, { schwere: -(0.6 + 0.9 * i), sonne: 0.001 * 3 ** i, tagStunden: 30 + 50 * i }]);
+    const zurueck = (g, t) => Object.assign({}, g, { [t]: ERDE[t] });
+    const reihe = (o = {}) => [
+        ...(o.ohneErde ? [] : [lies("erde", ERDE)]),
+        ...W.slice(0, o.n || 10).map(([w, g], i) => lies(w, g, undefined, o.erdBild ? ERDE : o.tausch && i < 2 ? W[1 - i][1] : g)),
+        ...W.slice(0, o.n || 10).map(([w, g], i) => {
+            const t = GESETZ_TEILE[i % 3];
+            return lies(w, zurueck(g, t), t, o.bleibt ? g : zurueck(g, t));
+        }),
+    ];
+    const schwereVertauscht = (o) => {
+        const r = reihe(o);
+        // drei Welten lesen eine Schwere in falscher Ordnung (die schwächste am stärksten)
+        r[1].fall = lies("x", { schwere: -12, sonne: 1, tagStunden: 24 }).fall;
+        r[2].fall = lies("x", { schwere: -20, sonne: 1, tagStunden: 24 }).fall;
+        r[3].fall = lies("x", { schwere: -15, sonne: 1, tagStunden: 24 }).fall;
+        return r;
+    };
+    const gruen = gesetzUrteil(reihe());
+    return [
+        [gruen.urteil, "GRUEN"],
+        [`${gruen.ursache_rang} ${gruen.gegenlauf_pct} ${gruen.umfang} ${gruen.abwMaxPct}`, "1 100 10 0"],
+        // Mutant „das Bild folgt der Erde“: jede Welt liest wie die Erde
+        [gesetzUrteil(reihe({ erdBild: true })).befunde.join(), /GESETZ ursache_rang schwere blind .*das Bild sagt schwere nicht voraus/],
+        // Mutant „der Gegenlauf bleibt“: die Konstante zurück, das Bild liest weiter die Welt
+        [gesetzUrteil(reihe({ bleibt: true })).befunde.join(), /^GESETZ gegenlauf 0 % \(Soll ≥ 80\) — das Merkmal bleibt: w0 schwere, w1 sonne, w2 tagStunden/],
+        // Mutant „ohne Bezug“: keine Lesung der Erde
+        [gesetzUrteil(reihe({ ohneErde: true })).befunde.join(), /^GESETZ blind: keine Lesung der Erde/],
+        // Mutant „neun Welten“: der Umfang fällt
+        [gesetzUrteil(reihe({ n: 9 })).befunde.join(), /^GESETZ umfang 9 Welten mit drei gelesenen Konstanten \(Soll ≥ 10\)$/],
+        // Mutant „die Schwere vertauscht“: drei Welten in falscher Ordnung
+        [gesetzUrteil(schwereVertauscht()).befunde.join(), /^GESETZ ursache_rang schwere -?0\.\d+ \(Soll ≥ 0\.7\)/],
+        [gesetzUrteil([]).urteil, "ROT"],
     ];
 }
 // DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über
@@ -4948,6 +5295,10 @@ module.exports = {
     fallUrteil,
     fallSelbsttest,
     FALL_SOLL,
+    gesetzUrteil,
+    gesetzSelbsttest,
+    GESETZ_SOLL,
+    GESETZ_TEILE,
     tagFeinUhren,
     tagTaeter,
     tagTaeterUhren,
@@ -4970,6 +5321,8 @@ module.exports = {
         `window.__klarHimmel = ${klarHimmel.toString()};` +
         `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
         `window.__fallAusBild = ${fallAusBild.toString()};` +
+        `window.__sonneAusBild = ${sonneAusBild.toString()};` +
+        `window.__gesetzAusBild = ${gesetzAusBild.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +
         `window.__tafelGanz = ${tafelGanz.toString()};` +
         `window.__lichtWeg = ${lichtWeg.toString()};` +

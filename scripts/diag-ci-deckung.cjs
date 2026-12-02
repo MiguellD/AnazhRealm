@@ -210,6 +210,12 @@ const AUSNAHMEN = {
         // Urteils (`fallSelbsttest`) fährt im LAUB-LICHT-Selbsttest der Statik
         grund: "der Messplatz von planet.kosmos.eigengesetz#1 im GPU-Probe-Dienst, der Richter ist die Station (k2-kosmos S1)",
     },
+    "gate:gesetz-bild:echt": {
+        klasse: KLASSEN.MESS,
+        // werkbank licht --gesetz (licht-linsen `gesetzAusBild`): je Welt des Ultiversums Schwere, Sonne und Tag aus dem Bild + Gegenlauf;
+        // der Selbsttest des Urteils (`gesetzSelbsttest`) fährt im LAUB-LICHT-Selbsttest der Statik
+        grund: "der Messplatz von planet.kosmos.eigengesetz#2 im GPU-Probe-Dienst, der Richter ist die Station (k2-kosmos S2)",
+    },
     "gate:hand-wirkung:echt": {
         klasse: KLASSEN.MESS,
         // werkbank latenz --verb graben (haenger-linse `latenzAn`): Klick der Hand → erstes Bild mit der Grube, Treffer in Zellen; das

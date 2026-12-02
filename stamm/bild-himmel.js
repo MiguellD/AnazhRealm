@@ -1450,9 +1450,11 @@ class AnazhRealm_bild_himmel {
         const sk = AnazhRealm._studioSky;
         const basis = new THREE.Color((sk && typeof sk.top === "number" && sk.top) || 0x6a9ed0);
         const skyColor = basis.clone();
-        // das Licht beginnt weiß bei Stärke 1: was die Sonne über den Tag tut, trägt die Atmosphäre (`_atmoSonne`, E0)
+        // das Licht beginnt weiß bei Stärke 1: was die Sonne über den Tag tut, trägt die Atmosphäre (`_atmoSonne`, E0); die Sonne
+        // DER WELT (ihr Abstand, `sonne` des Gesetzes, planet.kosmos.eigengesetz#2) trägt die Stärke — E0 der Tafeln und das Richtlicht
+        // lesen sie beide (die Erde: × 1)
         const lightColor = new THREE.Color(1, 1, 1);
-        let lightIntensity = lightMul;
+        let lightIntensity = lightMul * AnazhRealm._weltGesetz(this.state.worldMeta).sonne;
         // Schicht 2 — Welt-Feld-Tint (Welt-Affinität am Spieler).
         // EIN Stärke-Faktor (`atmosphere.auraTintStrength`, live-justierbar) skaliert alle Feld- und
         // Emotion-Beiträge (Schicht 2+3) — die Aura tönt subtil, sie färbt die Welt nicht um.
@@ -2960,6 +2962,7 @@ class AnazhRealm_bild_himmel {
                 const E = this._eisLinien();
                 uniforms.eisNull.value.fromArray(E.null);
                 uniforms.eisVoll.value.fromArray(E.voll);
+                uniforms.eisSchnee.value.fromArray(this._eisSchneeBand());
             }
         };
         applyToTSL(this.state.hydroSurfaceUniforms);
@@ -3430,6 +3433,16 @@ class AnazhRealm_bild_himmel {
     _schneeGilt() {
         if (this._schneeVersatzGilt === undefined) this._schneeVersatzGilt = this._schneeVersatz();
         return this._schneeVersatzGilt;
+    }
+    // DAS BAND DES SCHNEES AUF DEM EIS (leben.wasser.bild#1): Beginn und volle Decke der Schneegrenze in Welt-Höhe — die Form
+    // `SCHNEE` des Kerns über dem Meer und dem Band des Orts, am Versatz, den die Welt trägt (`_schneeGilt`): dieselbe Grenze,
+    // mit der der Boden färbt (Kern `schnee`), ohne die Zungen (die flache Fläche trägt ihr Mittel). Leser: `uEisSchnee` des
+    // Wasser-Stoffs (`_eisSchneeDeckung`) und die Linse des Wassers.
+    _eisSchneeBand() {
+        const S = globalThis.__gelaendeCore.SCHNEE;
+        const L = this._gelaende();
+        const y0 = L.waterLevel + L.ort.schneeBandM + this._schneeGilt();
+        return [y0 + S.start, y0 + S.voll];
     }
 
     // DER TAKT DER SCHNEEGRENZE (stoffe.K3-2, gerufen vom Takt der Saison, wenn die Phase wandert): wandert der Versatz um eine
