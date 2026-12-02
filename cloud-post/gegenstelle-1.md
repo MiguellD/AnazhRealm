@@ -525,4 +525,17 @@ drei, die der statische Blick nicht fand (`_wegAnFn`, `_wegBordFn`, `_lavaKruste
 Welt-Zeilen und zählt die Neuladungen von B. Offen: der unsichtbare Leib von A bei B (alle Gruppen aus: 0–2 %) — derselbe Ruf zeigt,
 ob er mit der Klasse fällt.
 
+### 02.12. 06:40 — Ruf 0b5a594d (omen-gtx1060, ROT 296 s): die Wand traf ein Bündel der Welt
+
+Gemessen: B trat nicht bei — der Tausch brach, B lud neu (die WaitTask fand `anazhRealm` nicht mehr), und im neuen Boot warf der
+Takt `KERN-PFLICHT leib:Gestalt ohne Volumen` (`_leibMasse` ← `_lockstepCaptureFrame`, der Leib vor seiner Gestalt). Die Linse zeigte
+den Namen nicht: die Warnungen von TSL füllten die acht Zeilen, und die Zählung der Neuladungen zog die erste Ladung ab, die sie nie
+sah. Der breitere Blick (jede Zuweisung an den Wirt samt ihrer Quelle) fand das eine Feld, das nur das Bild baut: `_rainSystem`
+trägt das Sprite des Regens in der Szene der Welt samt seinen Uniforms — es fällt mit der Welt zu Recht, ganz, mit seinem einzigen
+Leser; die Wand sah eine Ebene hinein und nannte es.
+
+Geschnitten: ein Satz, der sein Ding der Szene selbst trägt, ist ein Bündel der Welt — die Wand nennt nur Knoten und Sätze von Knoten
+ohne eigenes Ding; Schein 13 pflanzt jetzt Knoten, Satz und Bündel und verlangt genau `(_knotenSchein, _satzSchein)`. Die Linse des
+Beitritts behält Fehler und Welt-Zeilen ohne die Warnungen von TSL und zählt jede Neuladung von B.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

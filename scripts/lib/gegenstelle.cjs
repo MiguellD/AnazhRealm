@@ -136,8 +136,8 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, bis, vie
         // die Zeilen des Beitritts beim Namen (e23cb408/3d6f8be0, GTX 1050: die letzten sechs Zeilen von B waren „FPS-Einbruch“, der
         // Grund des gescheiterten Beitritts fiel heraus): B ohne den Einbruch, A nur, was den Snapshot an den Joiner trägt
         // Fehler, Warnungen und die Zeilen der Welt bleiben (st19: der Tausch brach, B lud neu, und die acht Zeilen des neuen Boots
-        // spülten den Bruch heraus); die Neuladungen von B gezählt
-        B.on("console", (m) => (/error|warn/.test(m.type()) || /WELT|Welt-|Tausch|Beitritt|Snapshot/.test(m.text())) && !/FPS-Einbruch/.test(m.text()) && (konsole.push(m.text().slice(0, 300)), konsole.length > 8 && konsole.shift())); // prettier-ignore
+        // spülten den Bruch heraus; 0b5a594d: die Warnungen von TSL ebenso); die Neuladungen von B nach dem ersten Laden gezählt
+        B.on("console", (m) => (m.type() === "error" || /WELT|Welt-|Tausch|Beitritt|Snapshot/.test(m.text())) && !/FPS-Einbruch|THREE\.TSL:/.test(m.text()) && (konsole.push(m.text().slice(0, 300)), konsole.length > 8 && konsole.shift())); // prettier-ignore
         let ladungenB = 0;
         B.on("framenavigated", (f) => f === B.mainFrame() && ladungenB++);
         const konsoleA = [];
@@ -158,7 +158,7 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, bis, vie
                 const s = window.anazhRealm.state, f = document.getElementById("chat-input");
                 return { verbunden: s.p2p.connected, peers: s.p2p.peers.size, feld: f ? f.value.slice(0, 40) : "kein Feld", fokus: (document.activeElement || {}).id || "-", weltbild: !!s._weltbildDa };
             }).catch((x) => ({ fehlt: String(x.message).slice(0, 80) }));
-            throw new Error(e.message + " · B: " + JSON.stringify(z) + " · A zum Joiner: " + (konsoleA.join(" | ") || "keine Zeile") + " · B lud " + (ladungenB - 1) + "× neu · Konsole B: " + konsole.join(" | ")); // prettier-ignore
+            throw new Error(e.message + " · B: " + JSON.stringify(z) + " · A zum Joiner: " + (konsoleA.join(" | ") || "keine Zeile") + " · B lud " + ladungenB + "× neu · Konsole B: " + konsole.join(" | ")); // prettier-ignore
         });
         A.off("console", hoerA);
         const gesteMs = Date.now() - t0;

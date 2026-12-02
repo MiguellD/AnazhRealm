@@ -443,9 +443,10 @@ async function fahreWeg(browser, weg, schein) {
                 };
             });
         }
-        // dieselbe Fahrt trägt den Knoten am Wirt zum Schein (Schein 13): ein Uniform am Wirt außerhalb von WELT_GRENZE.wirt
+        // dieselbe Fahrt trägt den Knoten am Wirt zum Schein (Schein 13): ein Uniform und ein Satz von Uniforms am Wirt außerhalb von
+        // WELT_GRENZE.wirt (beide beim Namen) — und ein Bündel der Welt mit eigenem Ding der Szene (es fällt still mit ihr, wie `_rainSystem`)
         if (schein === "stand")
-            await page.evaluate(() => void ((window.__alteSeite = Object.getPrototypeOf(r).dslPositions), (r._knotenSchein = THREE.TSL.uniform(0)))); // prettier-ignore
+            await page.evaluate(() => void ((window.__alteSeite = Object.getPrototypeOf(r).dslPositions), (r._knotenSchein = THREE.TSL.uniform(0)), (r._satzSchein = { u: THREE.TSL.uniform(0) }), (r._buendelSchein = { mesh: new THREE.Object3D(), u: THREE.TSL.uniform(0) }))); // prettier-ignore
         // DIE SEITE LÄDT NIE NEU (der Wechsel am Ort): jede Navigation nach dem Boot von A ist ein Befund
         let navigationen = 0;
         page.on("framenavigated", (f) => f === page.mainFrame() && navigationen++);
@@ -1019,7 +1020,7 @@ hauptLauf(async () => {
         const namen = spread.befunde.filter((f) => f.startsWith("in der Seite: worldMeta."));
         const fenster = sperre.befunde.filter((f) => /zeigt der Aktiv-Zeiger|erwachte in/.test(f));
         const proto = stand.befunde.filter((f) => /_dslPositionsCache/.test(f));
-        const knoten = stand.befunde.filter((f) => /ein Knoten am Wirt fiele mit der Welt \(_knotenSchein\)/.test(f));
+        const knoten = stand.befunde.filter((f) => /ein Knoten am Wirt fiele mit der Welt \(_knotenSchein, _satzSchein\)/.test(f));
         // die Scheine der Saat: die Geburt verwirft die Saat (die Welt trägt eine gewürfelte) · der Rausch-Strom der alten Welt bleibt
         const zufallRep = await fahreSaat(browser, "zufall,merker");
         // das Gedächtnis der alten Saat und die Geburt ohne Null-Punkt fahren in EINER Sitzung (zwei Scheine, je einer beim eigenen

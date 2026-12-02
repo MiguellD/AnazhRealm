@@ -1541,12 +1541,13 @@ class AnazhRealm_speicher_laden {
         // Programm, das reist (`_foundryMats`, die geteilten Graphen); fiel das Feld, legte der nächste Leser einen neuen an und
         // schrieb nur ihn — das Programm las still den Wert der alten Welt (nach dem Beitritt jeder Halm als Band am Auge der
         // alten). Er reist beim Namen (`WELT_GRENZE.wirt`), sonst bricht der Tausch, bevor die alte Welt geht. Ein Satz von Knoten
-        // (ein schlichtes Objekt, eine Map: `_pfuetzeK`, `_naesseKnoten`) ist ein Knoten — die Wand sieht eine Ebene hinein.
+        // (ein schlichtes Objekt, eine Map: `_pfuetzeK`, `_naesseKnoten`) ist ein Knoten — die Wand sieht eine Ebene hinein. Ein
+        // Satz, der sein Ding der Szene selbst trägt (`_rainSystem`: das Sprite und seine Uniforms), ist ein Bündel der Welt: sein
+        // einziger Leser fällt mit ihm (0b5a594d, GTX 1060: der Regen, den nur das Bild baut, brach den Tausch beim Beitritt).
         const istKnoten = (v) => !!v && (v.isNode === true || (typeof v === "function" && !!v.shaderNode));
+        const satz = (v) => (v instanceof Map ? [...v.values()] : !!v && Object.getPrototypeOf(v) === Object.prototype ? Object.values(v) : []); // prettier-ignore
         const traegtKnoten = (v) =>
-            istKnoten(v) ||
-            (v instanceof Map && [...v.values()].some(istKnoten)) ||
-            (!!v && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).some(istKnoten));
+            istKnoten(v) || (satz(v).some(istKnoten) && !satz(v).some((x) => !!x && x.isObject3D === true));
         const knoten = Object.keys(this).filter(
             (k) => !(S.felder.has(k) || G.wirt.includes(k)) && traegtKnoten(this[k])
         );
