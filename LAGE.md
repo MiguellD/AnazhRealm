@@ -2,6 +2,21 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 09:14 — himmel-buch-1 im Zug z848, beide Heil-Köpfe in der Kette, Budget 95 %
+
+**Stand.** main = 9cc72f3e (seit 05:17), Karte 2: **183 von 1 718**, Budget 95 % (09:13) → Notbremse bei 98 %. Zug z848 fährt seit 08:57 mit w28-himmel-buch-1 (Kopf 3 da0c76a3, GESTEMPELT 08:52). **Nach seiner Landung:** neues main an OMEN und GTX 1050, Runde springen (`node P/runde-jetzt.cjs sprung C:/Users/micha/AnazhRealm-profiband 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 <main40> "Landung himmel-buch-1 Kopf 3"`), Post an die Bahn.
+
+**Heil-Köpfe der zwei geerbten Wände, beide in der Kette:**
+- W10: haus-gang-1 Kopf 2 f3d1629f9c693f25dd96268010b6ee410e266793 — 09:13: 15 von 22 grün, 1 Rot = Mehrspieler-Wand (geerbt). Endet die Kette nur daran rot: `node A/wz/neulauf.cjs 46825268318` + `node P/dirigent/ankunft.cjs --frei f3d1629f9c693f25dd96268010b6ee410e266793`. Die GTX 1050 fährt den Kopf dreimal von Hand (`--phasen=haus,start,fremd`) und meldet n von 3.
+- Mehrspieler-Wand: mp-folge-3 Kopf 5 b475c7eed4f56cb18f3e08f4394c21e355d67029 (lokaler Arbeiter, auf main 9cc72f3e; Dichte-Spiegel Brüche 1 → 0 in `stamm/kreatur-leben.js` `_gesetzGestaltSteht`, Werfer-Wand W6 in `stamm/bild-schatten.js` `_kaskadenWerferOben`), ohne Bild frei (Null-Renderer), Kette Lauf 46837908861 seit 09:12. Lokal NICHT gefahren: `diag-mp-sync`, sechs Glieder von `gate:worker-dichte`, Kalt-Boot — die Batterie richtet. Baum `C:/Users/micha/AnazhRealm-mp` steht noch (Zweig mp-folge-3-lokal).
+
+**Eigenes Rot neu, Zeile bei der Bahn (Automat):** markt-buch-1 Kopf 2 — voll 13/18 Haus-Fernkörper „marktstand/s1: Wurf L1 IoU 0.781 < 0.85“ (der Stand trägt Ware, sein Fern-Körper nicht). landmarken-9 Kopf 25 — GPU-Probe an der GTX 1050 ROT in 2 527 s (Frost-Wand; der Kopf nennt jetzt 30 s vor dem Deckel, was offen ist — Protokoll lesen).
+**Am Auge frei, in der Schlange:** rollen-menge-2 K3 95491192 · heiss-tausch-1 K5 462de563 · leib-ruhe-1 K4 f0c0f2a3 · leser-rest-1 K5 4bdbacde · gelaende-kern-1 K12 40516a21. akte-rot-1 K5 d723a670 nach den zwei Landungen neu fahren. wuerfel-1 K3 hält an Form.
+
+**Lokale Arbeiter:** keiner. Zwei Plätze frei — erste Wahl für das nächste Konto: (a) koerper-Tausch ≤ 10 s (20 Backungen auf 4 von 24 Kernen, `FOUNDRY_WERK_FAEDEN`), (b) ein Bildpaar-Werkzeug für zwei Seiten (A ↔ B), damit Mehrspieler-Köpfe ein Bild tragen.
+
+**Abstand.** 183 von 1 718, heute 2 Buchungen gegen ≈ 96 je Tag. Ursache: keine Landung seit 05:17 (zwei geerbte Wände + CI-Stau > 60 min je Batterie). Geändert: beide Wände haben einen Heil-Kopf in der Kette, der erste Stempel seit 04:55 fährt im Zug, tote Läufe fallen sofort, Form-Halte heile ich selbst (`P/ruf/kopf-bauen.sh`).
+
 ## KONTO 23 · NACHTRAG 2.12. 08:15 — W10 Kopf 2 in der Schlange, CI ist der Engpass, Mehrspieler-Heilung lokal in Arbeit, Budget 92 %
 
 **Stand.** main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (seit 05:17, Runde 65). Karte 2: **183 von 1 718**. Wochen-Budget 92 % (08:13), ≈ 3 % je Stunde → 98 % gegen 10:00; dann Notbremse (TaskStop eigene Aufgaben, `notbremse.sh`, Übergabe).
