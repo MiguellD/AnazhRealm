@@ -1,6 +1,6 @@
 # Stand-Blatt markt-buch-1 — Markt und Waren als Gesetzbuch (`markt-core.js`)
 
-Dateien (Gebiet der Bahn, alle.md 09:50): markt-core.js · fachwerk-core.js (Marktstand, Platz-Plan) · koerper-core.js · stamm/siedlung-bewohner.js (Händler an der Theke, Stand des Abends, Schritt am besetzten Ende — Leib am Stadtplatz) · stamm/siedlung-ort.js · stamm/daten.js · stamm/dienst.js · index.html · worlds/fachwerk/index.html · worlds/markt/ · cores.manifest.json · package.json · scripts/diag-markt-buch.cjs · scripts/diag-fachwerk-contract.cjs · scripts/diag-koerper-kern.cjs · scripts/diag-studio-vertrag.cjs · scripts/lib/kreatur-mensch.cjs · scripts/lib/welt-boot.cjs · spec/asset-contract/ (Golden ausstattung, Ratsche) · spec/stamm/modul-karte.json · docs/studio-vertrag.md — nicht berührt: stamm/gelaende-kollision.js
+Dateien (Gebiet der Bahn, Post des Koordinators an alle 09:50): markt-core.js · fachwerk-core.js (Marktstand, Platz-Plan) · koerper-core.js · stamm/siedlung-bewohner.js (Händler an der Theke, Stand des Abends, Schritt am besetzten Ende — Leib am Stadtplatz) · stamm/siedlung-ort.js · stamm/daten.js · stamm/dienst.js · index.html · worlds/fachwerk/index.html · worlds/markt/ · cores.manifest.json · package.json · scripts/diag-markt-buch.cjs · scripts/diag-fachwerk-contract.cjs · scripts/diag-koerper-kern.cjs · scripts/diag-studio-vertrag.cjs · scripts/lib/kreatur-mensch.cjs · scripts/lib/welt-boot.cjs · spec/asset-contract/ (Golden ausstattung, Ratsche) · spec/stamm/modul-karte.json · docs/studio-vertrag.md — nicht berührt: stamm/gelaende-kollision.js
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 182 von 1 718 · Basis main 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 · Kopf 2 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6
 
@@ -312,6 +312,19 @@ handel#2 · energie#2.
 
 **Nächster Schnitt:** am WIP lint 0 Fehler · format:check grün · check:statik GRÜN 493 s; die vier offenen Jobs von Kopf 2 lesen; ist jedes Rot geheilt,
 Kopf 3 = derselbe Baum flach auf main, sobald W10 (haus-gang-1 Kopf 2) und mp-folge-3 Kopf 5 am main stehen.
+
+Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
+· unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~11:00 UTC+1 — ZWISCHENSTAND: der heilende Baum auf main ea518a25 (W10 gelandet), kein Kopf vor „beide Wände heil“
+
+**Letzter Kopf:** 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6. **Offen:** Kopf 3 wartet auf den Post „beide Wände heil“ (mp-folge-3 Kopf 5);
+der rechte Händler im Bild (Kamera der Orts-Tafel). **Nächster Schnitt:** Kopf 3 = WIP bbebc15+ flach auf main (merge-tree 0 gegen ea518a25).
+
+**Gemessen am WIP mit main ea518a25** (Konflikte markt ↔ wolken: beide stehen, Manifest · Kern-Liste · Studio-Vertrag · check:vorab;
+?v=18.546.490): lint 0 Fehler · format:check grün · gate:haus-fern GRÜN (marktstand 0,858/0,856/0,857) · gate:fachwerk-contract GRÜN ·
+gate:markt-buch GRÜN · check:statik GRÜN (508 s bis zur Zitat-Wand, die das Stand-Blatt beim Wort „alle.md“ fasste — umformuliert,
+gate:betriebsgesetz GRÜN 4 s — und der Rest der Kette 69 s) · gate:studio-vertrag GRÜN 4 s.
 
 Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
 · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
