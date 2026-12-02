@@ -109,8 +109,20 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   12.25 m“) und O Pose „Kuppe“ (am alten Stamm blickt die Pose auf das nahe Haus — ROT am Täter).
 - **Der Schatten der Hornlaterne** — `ausHornKopf` / Wurf (fachwerk-core.js): die Wandlaterne trägt das Maß Westfalens (0,15 m) und einen
   Leib aus Blech mit drei Horn-Scheiben, die vierte Seite Eisen (die Rückwand im Blech, der Wurf mit ihr); der Kegel des Wurfs als Vierkant
-  gleicher Fläche. Messname `horn wurf`: `wandlaterne/s2` IoU je Sonne **0,750/0,714/1,000 → 0,818/0,867/0,923**; s1 0,872/0,900/0,900
-  unverändert.
+  gleicher Fläche; der Eckstab als Kreuz zweier Flächen (die Diagonal-Fläche lag bei zwei Sonnen parallel zum Licht und warf nichts).
+  Messname `horn wurf`: `wandlaterne/s2` IoU je Sonne **0,750/0,714/1,000 → 0,880/0,929/1,000** bei 46 Dreiecken (Budget 48); s1
+  0,872/0,900/0,900 unverändert. Die Goldens des Vertrags: 3 Fälle Hornlaterne neu (241 → 244, keiner kippt), 56 Farb-Fälle der 7
+  Blockbau-Kulturen (`WETTER_HOLZ`, Geometrie gleich); die Plattform-Ratsche gehoben mit Grund (kippt sin 7 → 8: holzhuette L2,
+  sichtTon 2^-10).
+- **Der Ring hält auch im Takt frei** — `ringGasse` (fachwerk-core.js): der Ring der Gasse prüft jeden im Takt abgesetzten Punkt mit
+  `frei` und schneidet dort. Täter beim Namen (`gate:fachwerk-contract`, Ringstraße): Same 2, Jahr 1900, Slot 23 — 2,48 m < 2,51 m.
+  Punkte **1 → 0**; die Golden-Pläne byte-gleich (nur Same 2 @1900 ändert sich).
+- **Keine Gaube am Bau des Lands** — `DORMER` (fachwerk-core.js, die EINE Gauben-Quelle für Dachwerk und Dachhaut): der Bau mit `land`
+  trägt keine Gaube; sein Dach ist Speicher und Rauchfang, nicht Wohnraum. Täter beim Namen (eigenes Auge im grünen Bild df10d507,
+  vergrößert): auf der Dachfläche der Isba rechts ein Kasten mit flachem Deckel neben dem Rauch — er las sich als Schlot. Die Probe
+  `mess schlot` (Browser, Pose wie die Werkbank) belegt: alle 18 Wohn- und Hofbauten im 60-m-Kreis tragen `land` (die Kirche nicht), der
+  Herd baut dort keinen Stein über Dach — der Kasten ist die Gaube.
+- **Bild** df10d507 (`bild:dorf@0.5`, nvidia pascal) **GRÜN**: Ziel frei in 50,6 m, Inhalt bauSatz 13,1 %.
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -126,13 +138,10 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   npm run gate:asset-contract **GRÜN** Exit 0 in 336 s (byte-genau, cv:1).
 
 ### Ehrlich offen in Kopf 4 (Grund · Messname)
-- **Der Schatten der Hornlaterne** (`gate:haus-fern` W, ROT): `wandlaterne/s2` Wurf L1 IoU nach dem Blech-Schnitt **0,818 < 0,85** bei
-  25° Sonne (40° 0,867 · 60° 0,923 grün). Gemessen: im 10-cm-Raster des Richters fehlen dem Wurf bei tiefer Sonne 2 von 33 Zellen am Arm
-  (der Arm −16 %); ein Gitter über 96 Formen des Wurfs blieb vorher bei 0,75. Messname `horn wurf`.
 - **Geschnitten aus dieser Liste:** `auto-dorf mast` (das Urteil `ortVerdikt` liest das Gesetz des Jahrs: vor der Öllaterne Soll 0 Masten,
   ein Mast dort ROT beim Namen — Selbst-Test 12b) · `golden laterne` (der Siedlungs-Golden neu eingefroren als Vertrags-Akt: der Plan-
   Unterschied ist NUR die Laternen-Liste und ein Schild, der 1,4 m rückt) · `vertrag laterne` (die Goldens des Asset-Vertrags v1 neu gemintet,
-  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte).
+  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte) · `horn wurf` (0,818 → 0,880, oben).
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
 - **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab

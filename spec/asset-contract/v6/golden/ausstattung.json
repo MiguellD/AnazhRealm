@@ -137,6 +137,21 @@
       "vertices": 85,
       "sha256": "97d02a04db6cd1e6e8e1f19c38f161577409c042cee33bbcdae7bb6c599e3c1e"
     },
+    "wandlaterne-s2-L0": {
+      "objects": 2,
+      "vertices": 697,
+      "sha256": "0cdce147722e87589b0b3c64821362fe7a3570786382e3fd199877d7f4274313"
+    },
+    "wandlaterne-s2-L1": {
+      "objects": 2,
+      "vertices": 229,
+      "sha256": "0a7527d58da5055c3257528ffc0e7261a3f95964dcaee7850f377646f13d500f"
+    },
+    "wandlaterne-s2-L3": {
+      "objects": 1,
+      "vertices": 89,
+      "sha256": "85f0348e72cf356bdadce5675268b0cd539d0bc2a09e6c27d0d905b765e89f47"
+    },
     "grabstein-s1-L0": {
       "objects": 1,
       "vertices": 288,

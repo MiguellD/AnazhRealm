@@ -625,7 +625,8 @@
   const NORM={flur:1.00, treppe:0.90, auftritt:0.26, steigung:0.19, steigungSpar:0.21, schritt:0.62, podest:0.90, kopf:2.00, kopfSpar:1.90, eingang:1.30};
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const dachRaum = hasAttic && ROOFMODE!=='flat';   /*DAS FLACHE DACH TRAEGT KEINEN DACHRAUM (w28-bau-rezept-tuer) — kein Lauf, kein Loch im Estrich: `ROOFMODE` ist die EINE Dach-Quelle — Arkade und Zinnen decken flach (`dachdeckung`: EINE Platte auf eaveY ueber dem ganzen Grundriss, ohne Loch). Bis hier fragte der Dachraum nur die Neigung des Sattels, den das flache Dach nie baut: das gasthaus #846868 (Arkade, Dorf 7/18) trug einen Speicherlauf N 12 in die Platte — auf Stufe 11 Kopfraum 0,32 m, auf der letzten Stufe der Kopf ueber der Platte (gate:studio-begehen: Kopfraum 99)*/          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
-  const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
+  /*DER BAU DES LANDS TRAEGT KEINE GAUBE (Szene „Dorf und Hof um 1320“): das Dach des Bauern ist Speicher und Rauchfang, kein Wohnraum — es ist nicht ausgebaut, sein Licht ist das Rauchloch am First (`herd`, Rauchhaus); die Gaube kam mit dem ausgebauten Dachgeschoss des Bürgerhauses. Bis hier stand am Messort dorf (Bild df10d507) auf der Dachfläche der Isba ein Kasten mit flachem Deckel neben dem Rauch — er las sich als gemauerter Schlot im Jahr 1320*/
+  const DORMER = (hasAttic && !modern && !P.land && P.hip<0.45 && Dp>5.5) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
   const GAUBEN_FENSTER = (DORMER&&ROOFMODE==='sattel') ? {cx:DORMER.gx, cy:(DORMER.baseY2+DORMER.frontTop)/2+0.05, cz:DORMER.zFront+0.02, w:DORMER.gW-0.30, h:(DORMER.frontTop-DORMER.baseY2)-0.25} : null;   // DAS FENSTER DER GAUBE (EINE Quelle): das Dachwerk baut es, die Öffnungen des Lichts nennen es auch dem Plan ohne Dachwerk (`_oeffnungenDerEinheit`)
   const stW = NORM.treppe;                                    // Haupttreppe-Breite = Norm
   const mainW = ((levels.length>=2)||(levels.length===1&&hasAttic)) ? stW : 0;   // LINKE Spur: Haupt-/Estrichtreppe — nur wenn nach oben gegangen wird
@@ -8207,8 +8208,17 @@
                     rest -= d - t;
                 }
                 if (rest < G.schrittM - 1e-6) R.push({ x: P[P.length - 1].x, z: P[P.length - 1].z });
-                if (R.length < 2) return;
-                P = R;
+                // DER RING HAELT AUCH IM TAKT FREI (zeit-sprung-1): `frei` fragte die Punkte der Linie, der Takt setzt sie neu ab — auf der
+                // Sehne zwischen zwei freien Punkten lag einer 2,48 m vor der Ecke eines Hauses (Same 2, Jahr 1900, Slot 23; Soll ≥ w/2 =
+                // 2,51 m, gate:fachwerk-contract „die Ringstrasse quert kein Haus“). Jeder abgesetzte Punkt fragt dasselbe Gesetz; wo er
+                // faellt, endet die Gasse dort
+                for (var j0 = 0, j = 0; j <= R.length; j++)
+                    if (j === R.length || !frei(R[j])) {
+                        if (j - j0 >= 2) zug(R.slice(j0, j));
+                        j0 = j + 1;
+                    }
+            },
+            zug = function (P) {
                 var len = 0;
                 for (var k = 0; k < P.length; k++) {
                     var q = P[Math.min(k + 1, P.length - 1)], p = P[k === P.length - 1 ? k - 1 : k];
@@ -13111,6 +13121,11 @@
                         pz = (ez * m.kb) / 2,
                         pd = 0.045;
                     if (rezeptId === "laterne") pfosten(px, pz, m.yK0, m.yK1, 0.011);
+                    // DER ECKSTAB DER HORNLATERNE ALS KREUZ (zeit-sprung-1): zwischen Stab und Blech-Rückwand fällt das Licht durch das
+                    // Horn — die Fläche quer zur Diagonale stand für je zwei der drei Sonnen fast parallel zum Licht (ein Strich), und
+                    // 9 cm breit füllte sie die Lücke (wandlaterne/s2 IoU 0,818 bei 25°). Das Kreuz achsparallel wie der Stab, ±2 cm:
+                    // der Stab 1,6 cm und Boden- und Deckel-Ring 1 cm über ihn hinaus — 0,880/0,929/1,000, 46 Dreiecke
+                    else if (pf) flaeche([[[px - 0.02, m.yK0, pz], [px + 0.02, m.yK0, pz], [px + 0.02, m.yK1, pz], [px - 0.02, m.yK1, pz]], [[px, m.yK0, pz - 0.02], [px, m.yK0, pz + 0.02], [px, m.yK1, pz + 0.02], [px, m.yK1, pz - 0.02]]]);
                     else flaeche([[[px - pd * ez, m.yK0, pz + pd * ex], [px + pd * ez, m.yK0, pz - pd * ex], [px + pd * ez, m.yK1, pz - pd * ex], [px - pd * ez, m.yK1, pz + pd * ex]]]);
                 }
             vier([[pf ? m.hb * Math.sqrt(Math.PI / 2) : m.hb * q, m.yK1], [0, m.yT]]); // der Kegel der Hornlaterne als Vierkant gleicher Fläche
