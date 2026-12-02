@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 02:51 — GPU-PROBE 11fa2a5b auf gtx1050-desktop: ROT in 127 s (gate:webgl-probe ROT 77 s — ❌ ROT — 3 Verletzung(en): W5: der Render hat keine SUBSTANZ (farben=1, nonzero=0) — schwarze Welt? auf gtx1050-desktop · W6-Selbsttest: der Stoff mit 17 Karten fällt nicht beim Namen (kein Urteil; 18 Stoffe) — die Linse ist blind auf gtx1050-desktop · W6: der  auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/11fa2a5b.md
+
 ## 02.12. 01:54 — GPU-PROBE 5b4af058 auf omen-gtx1060: ROT in 577 s (bild:gipfel-blick@0.62 GRÜN 258 s auf omen-gtx1060 · gate:webgl-probe ROT 48 s — ❌ ABSTURZ der Seite: Prozess unbekannt auf omen-gtx1060 · Abbild C:\Users\micha\AppData\Local\Temp\anazh-absturz\595a1c0d-6d28-4b10-8377-48ee2b03a360.dmp auf omen-gtx1060) → probe-post/gelaende-kern-1-wip/5b4af058.md
 
 ## 02.12. 01:43 — GPU-PROBE b9188987 auf keinem Läufer: ABGEWIESEN in 16 s (2 Marken [gpu-probe: …] auf einer Zeile, genau eine) → probe-post/gelaende-kern-1-wip/b9188987.md
