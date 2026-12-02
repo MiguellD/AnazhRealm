@@ -3,6 +3,32 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## 0 KURS seit 2.12. 16:40 — BAUEN STATT RICHTEN (gilt vor allem, was unten steht)
+
+Wort des Schöpfers 16:40: „punkte maschine scheint mir prinzipiell auch falsch, wir bauen immer richter, statt die notwendigen
+features, definitionen und fäden die das system benötigt … Mut nicht vergessen, weg mit der alten trägheit“ — und 16:45: „kaum ein
+paar stunden drin messen wir nurnoch, dinge die niemand benötigt, alle geräte“.
+
+- **Kein Richter-Bau:** keine Station, keine Linse, kein Leser, kein Prüfer-Fach, kein Pfad in `punkte-maschine`. Der Zweig friert
+  ein, wie er steht (nichts gelöscht). Die Fronten „Prüfer fehlt“ 46 und „Leser fehlt“ 38 ruhen offen — sie sind Richter-Arbeit.
+- **Kein Messen als Arbeit:** keine Vorher/Nachher-Reihen, keine Stations-Läufe nach der Landung, keine GPU-Probe je Kopf (der
+  Einlass des Zugs liest keine Probe mehr, koordination a8594cc1, installiert 16:52). Eine Zahl nur, wenn sie beim Bauen abfällt.
+- **Die Karte 2 ist die BAU-LISTE:** 132 Fronten nennen das fehlende Feature oder den Täter mit Datei und Gesetz (81 „Umfang nicht
+  erzeugbar“ + 51 „rot mit Täter“, `plan/fronten.json`); an ihren Leitern hängen 795 Sprossen bis oben. Gebaut wird je KLASSE: ein
+  Gesetz (Definition im Kern), sein Faden bis ins Spiel, das Bild. Abnahme = das Bild des Machers im heißen Tausch + mein Auge.
+- **Klassen je Gerät (jede ein Kopf, in dieser Reihe):**
+  - Radeon · Leib-Macher: der Kopf (Gesicht + Haar) → „Der Tag der Bewohner“ (koerper-core tagesPlan; 7 Leitern: geist.tag ·
+    kultur.glaube · kopplung.sport · kopplung.kreislauf · nahrung.strom · nahrung.hand · sport.geistspiel).
+  - Radeon · Haus-Macher: „Die Rolle je Bau“ (BAU_NUTZUNG; 8 Leitern: kultur.wissen · nahrung.jenseits · kultur.strassenleben ·
+    fahrzeug.maschine · wirtschaft.energie · kultur.schrift · macht.wehrbau · kultur.gestalt).
+  - OMEN: A „die Stadt in voller Größe“ (stadt.form · vertikal · siedlungsnetz · habitat; Wurzel gefunden: die Nachfrage wächst
+    mit der Stadt statt mit dem Schirm) → B „die Menge in voller Größe“ (7 Leitern an „1 357 Bewohner in 1 Siedlung“) → C „die Wache“.
+  - GTX 1050: A „zwei Spieler, eine Welt“ (Grund aus dem Plan, 4 Leitern) → B „der Himmel als Gesetz“ (Mondbahn, Sterne,
+    Wandelsterne, Blüte nach Wärme) → C „Klima der Höhe und Wasser“ (Schneegrenze 242 m statt 2 900 m, Gruben, Flussnetz).
+  - Ohne Besitzer, beim Namen: Tier/Evolution 16 Fronten (tetrapoda-core) · Wirtschaft 6 · Zukunft 4 · Erleben/Klang 21 · Preis 4.
+- **Zählen, ehrlich:** der Zähler der Punkte-Maschine bleibt stehen, wo er steht (185 von 1 718), solange niemand Stationen fährt.
+  Daneben führe ich die Zahl „Klassen im Spiel, mit Bild gesehen“ (heute 0 von den Klassen oben).
+
 ## 1 Stand und Abstand
 
 - **NACHTRAG 16:32** — main = ce7847c5 (ci-erbe-1 gelandet 16:20; die Nachwache ERBTE um 16:29 erstmals: voll 18/18 „geerbt von
@@ -62,14 +88,12 @@ keine eigene Leser- oder Richter-Bahn.
    GTX 1060 9,9 s); alle anderen Kerne heute Kaltstart 85–90 s, nach der Landung von heiss-tausch ≈ 12 s. Hundert Iterationen am Bild,
    bevor ein Kopf entsteht.
 2. **Ein Kopf trägt eine KLASSE** (ein Gesetz, alle Sprossen, die an ihm hängen), nie das bequemste Beispiel.
-3. **Vor dem Schub:** Prettier über jede berührte Datei + die Linsen des berührten Buchs + das Bild-Dreier. Kein ganzes
-   `check:statik` lokal (der Puls richtet es in ≈ 7–11 min). Sonst nichts.
-4. **EIN URTEIL AM MAIN (seit 2.12. 16:22):** der Vorprüf-Kopf trägt KEIN `[ci voll]`; er landet auf Puls + `[gpu-probe: …]`,
-   die volle Batterie fährt je Fahrt einmal am main (Nachwache, nennt die Landungen seit dem grünen main). Fortlaufend schieben,
-   niemand wartet auf die Landung des vorigen Kopfs. Rotes main zuerst.
-5. **Buchen:** nach der Landung fährt ein Standardgerät (Radeon oder GTX 1060, EINES genügt seit 18.11.) von Hand die Stationen der
-   BERÜHRTEN Leitern am main-Kopf (`punkte.cjs run --sha <kopf> --geraet <radeon|gtx> --nur <station>`, 3–8 min je Station).
-   „Leser fehlt“ und „Umfang nicht erzeugbar“ entscheidet das Lesen, nie ein GPU-Lauf.
+3. **Vor dem Schub:** Prettier über jede berührte Datei + das Bild (vorher · nachher). Sonst nichts — kein `check:statik` lokal,
+   kein GPU-Tor, keine Mess-Reihe.
+4. **EIN URTEIL AM MAIN (seit 2.12. 16:22 / 16:52):** der Kopf trägt weder `[ci voll]` noch `[gpu-probe: …]`; er landet auf dem
+   Puls (≈ 7–11 min), die volle Batterie fährt je Fahrt einmal am main (Nachwache, nennt die Landungen seit dem grünen main).
+   Fortlaufend schieben, niemand wartet auf die Landung des vorigen Kopfs. Rotes main zuerst.
+5. **Buchen ruht** (Abschnitt 0): niemand fährt Stationen. Gezählt wird die Klasse im Spiel, mit Bild gesehen.
 6. **Reden:** direkt per Nachricht, ≤ 5 Zeilen mit Zahl. Niemand wartet auf einen Post; wer nichts hat, nimmt die nächste Sprosse
    des eigenen Buchs.
 
