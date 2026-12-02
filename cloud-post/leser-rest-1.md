@@ -216,6 +216,49 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Der Anspruch des Kopfs: `cloud-post/leser-rest-1-station/ANSPRUCH.txt` (karte2.planet.kosmos.eigengesetz#1), der Kandidat
   `kandidat-kosmos.diff` gegen die Station im Zweig `punkte-maschine` (S1: 20 Versuche Fall, Wurf, Pendel im Wechsel).
 
+## Kopf 4 (2.12., 01:30 MEZ) — die Heilung von Kopf 3 und das Band des Richters von himmel#1 (gesammelt, Post an alle 23:52)
+
+- Das Urteil über Kopf 3 de7aec75 (GTX 1050, probe-post/leser-rest-1/de7aec75.md im Zweig `koordination`): pruefbuehne-licht, profiband,
+  webgl-probe GRÜN; fall-bild:echt 11 von 12 Versuchen GRÜN (Fall −4,21 … −2,53 %, Pendel +0,26 / +0,31 / +0,28 %, jedes ab Bild 1),
+  ROT allein `pendel g -1.62` — „das Pendel erscheint nicht im Bild (40 Bilder nach dem Setzen)“. Der Satz auf der Wahrheit hob es nicht;
+  die Betreffzeile von Kopf 3 („das erste Pendel jetzt im ersten Bild“) war falsch.
+- Die Wurzel gemessen (Cloud-GL, Fall vor dem Pendel wie in der Wand): der Eintrag des ersten Pendels trägt 0 Instanz-Plätze — er steht
+  KALT. Sein Exemplar backt die Foundry im Werker, platziert wird es im Takt (`_foundryRewarmColdTrees`); die Linse ruht den Loop, und der
+  Ruf auch mit `menge` [Eintrag] wartete: die Terrain-zuerst-Regel (`_dekoWartet`) las `_frameChunksBuilt` des letzten Bilds vor der Ruhe,
+  bei ruhendem Loop für immer gesetzt. Jedes folgende Pendel fand sein Exemplar gebacken und stand ab Bild 1.
+- Der Schnitt (`__fallAusBild`): nach dem Setzen fragt die Linse nach DIESEM Eintrag, das Tor der Regel offen (in der Ruhe baut kein
+  Chunk; derselbe Griff wie die Wand der Foundry-Verklemmung), Runde um Runde mit der Nachrichten-Runde des Werkers — im EINEN Warten
+  (`__gebautNach`, Deckel 2 000 Runden, wirft beim Namen; die Warte-Wand nannte meine eigene Schleife zuerst beim Namen).
+  Blind nennt die Zeile jetzt den Stand: kalt nach n Runden der Foundry, sonst je Gruppe Zahl und Stand in der Arena.
+- Gemessen (Cloud-GL, swiftshader, Holz voll, Wiese, Fall g −1,62 vor dem Pendel): vorher 0 Instanz-Plätze, 40 Bilder blind („kalt nach
+  600 Runden“) → nachher platziert nach 8 Runden, im Bild ab Bild 1, 12 Punkte (der Fall davor 8 Punkte, kein Fehler). Der volle Lauf `licht --fall` (Umstellen + drei Versuche) braucht in GL über 20 min und lief nicht; der
+  Richter des Pendels ist die echte GPU im Ruf dieses Kopfs.
+- Mein erster Schnitt im WIP 6ef27f94 (das Pendel nach dem Protokoll der Kiste 60 m unter dem Grund) traf die Wurzel nicht — in GL nach
+  einem Fall blind wie vorher; er fiel in diesem Kopf.
+- Die Cloud HAT einen WebGPU-Adapter (google/swiftshader über Vulkan, mit `indirect-first-instance`) — „die Cloud hat keinen
+  WebGPU-Adapter“ (Kopf 3) war falsch; die Werkbank bootet dort, der GPU-Prozess stürzt im Boot ab (Ausnahme 0xffffffff, danach jede
+  Pipeline „A valid external Instance reference no longer exists“) — darum misst die Leser-Bahn in der Cloud unter WebGL.
+- himmel#1 — das Band des Richters: der Zenit gegen den gemessenen CIE-Normklarhimmel (Typ 12, Darula & Kittler 2002) statt Preetham,
+  Shirley, Smits 1999; der Zenit aus dem Kegel 20° (dichtester Haufen, eine Wolke trägt das Maß nicht) statt der 5 × 5 Pixel der Mitte;
+  Tv aus dem Durchlass der Sonne des Spiels. Der Name `klarZenitCd` bleibt — die Station liest ihn unverändert. Die GTX 1060 las am main
+  1b51aec4 um Uhr 0,75 1 346 gegen 3 021 cd/m² (−1,17 EV); bei Sonne 12,54° gibt Darula & Kittler 686 … 952 cd/m² — dieselbe Lesung
+  steht +0,50 … +0,97 EV über dem gemessenen Klarhimmel, zu HELL. GL: Uhr 0,25 und 0,75 je 1 142 / 1 141 cd/m², Tv 2,47 → +0,49 EV.
+  Die Sprosse bleibt ROT, mit dem richtigen Vorzeichen; das Gesetz des Himmels trägt himmel-buch-1.
+- Die Batterie von Kopf 3 (Lauf 46742658758): voll 7/18 ROT am geerbten Rot „Das Haus der Welt ist begehbar“ (W10 Spielgang, Fuß
+  5.53/NaN; die Post an alle 22:26), voll 13/18 der Würfel-Schritt K6 (die Kette fährt ihn neu).
+- hand#1 im selben Kopf (Post an alle 23:52: mehrere Sprossen in EINEM Kopf) — der Leser der Wirkung am Stoff (Verb `graben`,
+  scripts/lib/haenger-linse.cjs `latenzAn`, Messplatz `gate:hand-wirkung:echt`, Stations-Kandidat
+  cloud-post/leser-rest-1-station/kandidat-hand.diff). Drei Täter der LINSE beim Namen, das Spiel grub jedes Mal richtig (Spion an
+  `tryMouseBreak`: ein Graben je Klick, aus `_verbTaste`, im Blick der eigenen Probe): (1) der Fang-Klick traf in 640 × 360 die
+  eingeklappte Konsole (`#console` x 16–356 · y 113–250) — er sucht den ersten Punkt, an dem die Leinwand oben liegt, und JEDER Klick
+  der Probe fällt dorthin (ein Klick daneben ist im Fang eine Drehung); (2) je Probe 0,55 rad (≈ 3,9 m bei 7 m), der Strahl traf den
+  Rand der vorigen Grube → Plätze auf Ringen 7 · 15 · 23 m, ≥ 8 m auseinander; (3) die Ruhe der Probe davor trug in die nächste
+  (`L.still` ≥ 8 vor dem Stellen) → die Ruhe zählt ab dem Stellen, für jedes Verb.
+- Gemessen (Cloud-GL, Wiese, 6 Klicks): vorher 0 von 6 mit Fang („Ziel console-footer“) · danach Treffer 3,42 … 6,1 Zellen, 2 … 4 von
+  6 ohne Grube im Bild → nachher 6 von 6 `graben`, 6 Edits, Treffer ≤ 0,05 Zellen, 0 ohne Bild; ROT allein p95 1 478 ms > 50 (eingabe
+  1 011 ms: der Hauptfaden unter swiftshader) — der Richter der Zeit ist die GPU im Ruf dieses Kopfs.
+- Der Kopf wartet gesammelt, bis der Koordinator „W10 heil“ postet (Post an alle 23:48, 23:52, 00:23, 00:48).
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718 · beansprucht: karte2.erleben.bild.flaeche#3 (buchbar 1); eigengesetz#1 Kopf 3 (Fall und Wurf GRÜN in GL und an der GTX, das erste Pendel geschnitten an den Raten des Satzes, die GPU richtet im Ruf des Kopfs); himmel#1 ROT beim Namen (+0,49 EV über dem CIE-Klarhimmel bei Sonne 11°); hand#1 Kopf 5 · Station nicht gefahren (Cloud ohne WebGPU-Adapter).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).

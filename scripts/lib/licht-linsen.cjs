@@ -1356,6 +1356,26 @@ function fallAusBild(o = {}) {
                 const leer = (await schuss()).slice();
                 r.dslEffects.gravity([G]); // das Wort des Spielers, der EINE Schreiber der Schwere (Ein-Schreiber-Wand)
                 entry = r.spawnArchitecture("arena_pendelball", { x: px, y: py + h0, z: pz }, {});
+                // DAS ERSTE PENDEL DER SITZUNG STEHT KALT: sein Exemplar backt die Foundry im Werker, platziert wird es im Takt
+                // (`_foundryRewarmColdTrees`, `FOUNDRY_PLACE_PER_TICK`) — die Linse ruht den Loop, und ohne `menge` platziert der
+                // Ruf bei ruhendem Loop nichts (studio-gestalt.js, lod.K5). Befund GTX 1050 de7aec75 (Kopf 3): `pendel g -1.62`
+                // 40 Bilder ohne Pendel, jedes folgende ab Bild 1 (sein Exemplar lag gebacken); Cloud-GL nach einem Fall: der
+                // Eintrag 0 Instanz-Plätze, und der Ruf mit `menge` platzierte in 600 Runden nichts: die Terrain-zuerst-Regel
+                // (`_dekoWartet`) las `_frameChunksBuilt` des letzten Bilds vor der Ruhe — bei ruhendem Loop für immer gesetzt, die
+                // Foundry wartete auf ein Terrain, das niemand baut. Die Linse fragt nach DIESEM Eintrag (`menge` [entry]), das Tor
+                // der Regel offen (in der Ruhe baut kein Chunk; wie scripts/diag-foundry-deadlock.cjs), Runde um Runde mit der
+                // Nachrichten-Runde des Werkers, bis er steht — im EINEN Warten (`__gebautNach`, der Deckel 2 000 Runden zählt
+                // jede Runde und wirft beim Namen, die Frist in Runden, nie an der Wanduhr)
+                aus.kaltRunden = !entry
+                    ? 0
+                    : await window.__gebautNach(entry, {
+                          bau: () => ((st._frameChunksBuilt = false), r._foundryRewarmColdTrees([entry])),
+                          fertig: () => !!(entry.instanced || entry.mesh),
+                          takt: async () => {}, // der Loop ruht; die Runde ist der Schlaf des EINEN Wartens (die Antwort des Werkers)
+                          max: 2000,
+                          offen: false,
+                          warum: () => "das erste Pendel der Sitzung steht kalt: die Foundry platzierte kein Exemplar",
+                      }); // 0: das Exemplar lag gebacken
                 const gz = entry && r._geraetGesetz(entry);
                 if (!gz || gz.geraet.art !== "pendel") return Object.assign(aus, { fehler: "kein Pendel der Arena (`arena_pendelball` ohne Gelenk `pendel`)" });
                 Object.assign(entry.position, { x: px, y: py + h0, z: pz });
@@ -1367,12 +1387,10 @@ function fallAusBild(o = {}) {
                 const gelenk = new THREE.Vector3(0, 0, 0).applyMatrix4(M);
                 const ball = new THREE.Vector3(0, -z.d, 0).applyMatrix4(M);
                 spur = [0, (ball.y - py - hc) / (tn * d)];
-                // DAS ERSTE PENDEL DER SITZUNG münzt seine Instanz-Gruppe neu, und der Satz der Bauten legt sie ohne Deckel in Raten:
-                // je Bild (`_loopRender` → `_tickBauSatz`) außerhalb des Takts ein Stück (Radeon e53b3c8b und GTX 1050 5df6f682: der
-                // erste Pendel-Versuch 0 von 40 Bildern mit dem Pendel, jeder folgende im ersten Bild — seine Gruppe stand). Vor jedem
-                // Schuss legt die Linse den Satz auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js `_tickBauSatz`: die
-                // Gruppe, die der Schuss davor münzte, tritt ganz ein); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist
-                // in Bildern, nie an der Wanduhr), und nimmt dieses Bild als das der Ruhe
+                // Der Satz der Bauten legt eine neue Gruppe ohne Deckel in Raten, je Bild (`_loopRender` → `_tickBauSatz`) ein Stück:
+                // vor jedem Schuss legt die Linse ihn auf die Wahrheit seiner Gruppen (`deckel` Infinity, siedlung-satz.js
+                // `_tickBauSatz`); sie wartet, bis es im Bild steht (höchstens 40 Bilder — die Frist in Bildern, nie an der Wanduhr),
+                // und nimmt dieses Bild als das der Ruhe
                 let ruhe = { best: null };
                 let n = 0;
                 for (; n < 40 && !(ruhe.best && ruhe.best.n >= 4); n++) {
@@ -1380,7 +1398,17 @@ function fallAusBild(o = {}) {
                     ruhe = ortImBild(await schuss(), leer, spur);
                 }
                 aus.bisBild = n; // die Bilder bis zum ersten mit dem Pendel (1: es stand im ersten)
-                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen)` });
+                // blind: die Linse nennt je Gruppe des Pendels ihren Stand in der Arena (Zahl, Glied oder gemeldet oder draußen)
+                const A = r.constructor;
+                const arenaStand = () =>
+                    (entry.instSlots || [])
+                        .map(({ key }) => {
+                            const m = (st.archInstanceGroups.get(key) || {}).mesh;
+                            const wo = !m ? "ohne Gruppe" : m.__arena ? "Glied der Arena" : A.__arenaKommt && A.__arenaKommt.has(m) ? "gemeldet" : "ohne Arena";
+                            return `${String(key).split("|")[0]} n ${m ? m.count : 0} ${wo}`;
+                        })
+                        .join(" · ") + (entry.instanced || entry.mesh ? "" : `kalt nach ${aus.kaltRunden} Runden der Foundry (kein Exemplar)`) + (A.__arenaBruch ? " · Arena-Bruch" : A.__arenaOhne ? " · ohne Arena (`__arenaOhne`)" : "");
+                if (!ruhe.best) return Object.assign(aus, { fehler: `das Pendel erscheint nicht im Bild (${n} Bilder nach dem Setzen; ${arenaStand()})` });
                 spur = [ruhe.best.x, ruhe.best.y];
                 Object.assign(aus, { gesetz: { m: K.m, d: K.d, I: K.I[0], tau: K.tau }, gelenk: { y: gelenk.y, z: gelenk.z }, ruhe: { y: ruhe.y, z: ruhe.z } });
                 // der Stoß quer zum Blick (+z) — so stark, dass der Ausschlag um 0,6 rad bleibt (unter dem Anschlag des Gesetzes 1,3 rad)
@@ -1636,12 +1664,88 @@ function photometerSelbsttest() {
         [fehler(klemme), /^weiss [-+][\d.]+ %$/],
     ];
 }
-// DER GEMESSENE KLARHIMMEL IM ZENIT [cd/m²] bei der Trübung T und der Sonnenhöhe h [°]: Preetham, Shirley, Smits 1999 (Anpassung
-// an die Messungen Karayel, Navvab, Ne'eman, Selkowitz 1984): Yz = (4,0453 T − 4,9710) tan χ − 0,2155 T + 2,4192 kcd/m²,
-// χ = (4/9 − T/120)(π − 2 θs) — T = 3, Sonne 28,6°: 4,97 kcd/m², Sonne 10°: 2,83 kcd/m².
-function klarZenitCd(T, h) {
-    const chi = (4 / 9 - T / 120) * (Math.PI - 2 * (Math.PI / 2 - (h * Math.PI) / 180));
-    return ((4.0453 * T - 4.971) * Math.tan(chi) - 0.2155 * T + 2.4192) * 1000;
+// DER GEMESSENE KLARHIMMEL (himmel#1) — der CIE-Normklarhimmel (CIE S 011/E:2003, Typ 12 „low luminance turbidity“) mit seiner
+// Leuchtdichte im Zenit nach Darula & Kittler 2002 (eSim, „CIE General Sky Standard defining luminance distributions“, Gl. 13 und
+// Tafel 2, angepasst an die Messungen des IDMP Bratislava): Lz = A sin γs + 0,7 (Tv + 1) sinᶜ γs ÷ cosᴰ γs + 0,04 Tv kcd/m²,
+// A = A1 Tv + A2, gültig mit Sonne (Tv ≤ 12). Bis hier stand Preetham, Shirley, Smits 1999 (Karayel u. a. 1984) als Band — Zotti,
+// Wilkie, Purgathofer 2007 (WSCG, „A Critical Review of the Preetham Skylight Model“, Leuchtdichte-Messer Minolta LS-110 an
+// klaren Himmeln und die CIE-Himmel) messen ihn ZU HELL: bei T 2,9 über 1,25 × der CIE-Leuchtdichte (15° < θs < 70°). Rein, ohne
+// Umgebung (die Seite ruft `window.__klarHimmel()`):
+//   zenitCd(Tv, h)          Lz [cd/m²] bei dem Trübungsfaktor Tv und der Sonnenhöhe h [°]
+//   relativ(dir, sonne)     L ÷ Lz in Richtung dir (Einheitsvektoren, y oben): Gradation φ(Z) × Indikatrix f(χ) ÷ (φ(0) f(Zs))
+//   trueb(tau, h)           Tv aus dem Durchlass der Sonne τv = Pv ÷ Ev (Gl. 14–17: −ln τv ÷ (av m), m Kasten & Young 1989,
+//                           av = 1 ÷ (9,9 + 0,043 m))
+//   zenitAusFeld(proben, sonne)  der Zenit aus dem Feld: je Probe [dir, L] (L in cd/m², NaN = Bild-Weiß) im Kegel um den Zenit
+//                           durch `relativ` auf den Zenit gebracht, der dichteste Haufen (±0,07 EV, sein Mittel im Logarithmus) —
+//                           der klare Himmel ist EINE Leuchtdichte, die Wolke streut; der Median trug Schleier und Rand der Wolke mit
+//                           (GL, Sonne 56°: Median 5 988, Haufen 5 194, die Himmels-Tafel 5 168 cd/m²); `wolke` der Anteil über ±0,3 EV
+function klarHimmel() {
+    const K = { A1: 1.036, A2: 0.71, C: 4.43, D: 0.74, a: -1, b: -0.32, c: 10, d: -3, e: 0.45 };
+    const rad = Math.PI / 180;
+    const zenitCd = (Tv, h) => {
+        const [s, c] = [Math.sin(h * rad), Math.cos(h * rad)];
+        return ((K.A1 * Tv + K.A2) * s + (0.7 * (Tv + 1) * s ** K.C) / c ** K.D + 0.04 * Tv) * 1000;
+    };
+    const phi = (Z) => 1 + K.a * Math.exp(K.b / Math.max(Math.cos(Z), 1e-3));
+    const f = (x) => 1 + K.c * (Math.exp(K.d * x) - Math.exp((K.d * Math.PI) / 2)) + K.e * Math.cos(x) ** 2;
+    const winkel = (u, v) => Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y + u.z * v.z)));
+    const relativ = (dir, sonne) => {
+        const Zs = Math.acos(Math.max(-1, Math.min(1, sonne.y)));
+        return (phi(Math.acos(Math.max(-1, Math.min(1, dir.y)))) * f(winkel(dir, sonne))) / (phi(0) * f(Zs));
+    };
+    const trueb = (tau, h) => {
+        const m = 1 / (Math.sin(h * rad) + 0.50572 * (h + 6.07995) ** -1.6364);
+        return -Math.log(tau) / (m / (9.9 + 0.043 * m));
+    };
+    const zenitAusFeld = (proben, sonne) => {
+        const z = proben.filter((p) => p[1] === p[1] && p[1] > 0).map((p) => Math.log2(p[1] / relativ(p[0], sonne)));
+        if (!z.length) return { cd: NaN, wolke: NaN, n: 0, weiss: proben.length };
+        // der dichteste Haufen (±0,07 EV): der klare Himmel ist EINE Leuchtdichte, die Wolke streut über viele
+        let best = [0, 0];
+        for (const a of z) {
+            const n = z.filter((b) => Math.abs(b - a) < 0.07).length;
+            if (n > best[0]) best = [n, a];
+        }
+        const haufen = z.filter((b) => Math.abs(b - best[1]) < 0.07);
+        const cd = 2 ** (haufen.reduce((s, x) => s + x, 0) / haufen.length);
+        return { cd, wolke: z.filter((x) => Math.abs(x - Math.log2(cd)) > 0.3).length / z.length, haufen: haufen.length / z.length, n: z.length, weiss: proben.length - z.length };
+    };
+    return { zenitCd, relativ, trueb, zenitAusFeld };
+}
+const KLAR = klarHimmel();
+const klarZenitCd = KLAR.zenitCd;
+// der Selbsttest des Klarhimmels (rein): das Band an seiner Quelle (Darula & Kittler 2002 Tafel 3: Typ 12 bei Tv 2,5 trägt A 3,30),
+// der Zenit aus dem Feld eines Klarhimmels genau, unter einer Wolke über der Mitte (30 % des Kegels × 3) GRÜN, unter Schleier und Wolke
+// (40 % Schleier × 1,2 … 1,5, 20 % Wolke × 3) GRÜN im Haufen — die Mutanten „die Mitte allein“ (+1,58 EV) und „der Median“ (+0,3x EV,
+// der Leser vor dem Haufen) → ROT; Tv hin und zurück; ein Feld aus Bild-Weiß ist blind
+function klarHimmelSelbsttest() {
+    const K = klarHimmel();
+    const rad = Math.PI / 180;
+    const sonne = { x: Math.cos(30 * rad), y: Math.sin(30 * rad), z: 0 };
+    const kegel = [];
+    for (let a = 0; a <= 20; a += 2.5)
+        for (let p = 0; p < 360; p += a ? 30 : 360) kegel.push({ x: Math.sin(a * rad) * Math.cos(p * rad), y: Math.cos(a * rad), z: Math.sin(a * rad) * Math.sin(p * rad) });
+    const n = kegel.length;
+    const wolke = (i) => (i < n * 0.3 ? 3 : 1);
+    const schleier = (i) => (i < n * 0.4 ? 1.2 + (0.3 * i) / (n * 0.4) : i < n * 0.6 ? 3 : 1);
+    const feld = (Lz, mal) => kegel.map((d, i) => [d, Lz * K.relativ(d, sonne) * mal(i)]);
+    const ev = (x, soll) => (Math.abs(Math.log2(x / soll)) <= 0.3 ? "GRÜN" : "ROT") + " " + (Math.round(Math.log2(x / soll) * 100) / 100 + 0).toFixed(2) + " EV";
+    const median = (f) => {
+        const z = f.map((p) => p[1] / K.relativ(p[0], sonne)).sort((a, b) => a - b);
+        return rang(z);
+    };
+    return [
+        [(1.036 * 2.5 + 0.71).toFixed(2), "3.30"],
+        [`${Math.round(K.zenitCd(2.5, 30.73))} cd/m²`, "1926 cd/m²"],
+        [ev(K.zenitAusFeld(feld(2000, () => 1), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(K.zenitAusFeld(feld(2000, wolke), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(feld(2000, wolke)[0][1], 2000), "ROT 1.58 EV"],
+        [ev(K.zenitAusFeld(feld(2000, schleier), sonne).cd, 2000), "GRÜN 0.00 EV"],
+        [ev(median(feld(2000, schleier)), 2000), /^ROT 0\.3\d EV$/],
+        [(K.zenitAusFeld(feld(2000, wolke), sonne).wolke >= 0.25).toString(), "true"],
+        [K.trueb(Math.exp((-2.8 * (1 / (Math.sin(30 * rad) + 0.50572 * 36.07995 ** -1.6364))) / (9.9 + 0.043 / (Math.sin(30 * rad) + 0.50572 * 36.07995 ** -1.6364))), 30).toFixed(3), "2.800"],
+        [String(K.zenitAusFeld(kegel.map((d) => [d, NaN]), sonne).cd), "NaN"],
+    ];
 }
 
 // DIE TAG-ACHSE IM BILD (licht.K1, `werkbank licht --tag`): am Messort in Ego je Uhr (über den Pfad des Spielers) der Schuss aus dem
@@ -1857,9 +1961,12 @@ function tagKurve(o) {
             return Object.fromEntries(Object.entries(T).map(([n, v]) => [n, +v.toPrecision(5)]));
         };
         // DER HIMMEL IM ZENIT (himmel#1, leser-rest-1): unter der Kamera und dem Rückstrahl des Schusses der Zeile (`haltK`) der
-        // Blick senkrecht nach oben, ohne Bloom (der Schein der Sonne ist kein Himmel), der Median der 5 × 5 Pixel der Bildmitte
-        // durch das Photometer in cd/m² — dazu die Trübung des Mediums jetzt (Preetham: T = (τR + τM) ÷ τR bei 550 nm), gegen die
-        // das Urteil den gemessenen Klarhimmel legt (`klarZenitCd`). Die Sonne steht dabei 30° und mehr neben der Mitte.
+        // Blick senkrecht nach oben, ohne Bloom (der Schein der Sonne ist kein Himmel); je 6. Pixel im Kegel 20° um den Zenit durch
+        // das Photometer in cd/m², jede Probe durch den CIE-Klarhimmel auf den Zenit gebracht, der Median (`zenitAusFeld`: eine Wolke
+        // im Kegel trägt das Maß nicht — bis hier der Median der 5 × 5 Pixel der Mitte, unter einer Wolke im Zenit die Wolke: GL,
+        // Mittag, 20 536 gegen den klaren Himmel des Mediums 13 172 cd/m², +0,64 EV) — dazu der Trübungsfaktor der Leuchtdichte Tv
+        // aus dem Durchlass der Sonne des Spiels (`_atmoSonne`, Rec.-709-Y), gegen die das Urteil den gemessenen Klarhimmel legt
+        // (`klarZenitCd`). Die Sonne steht dabei 30° und mehr neben der Mitte.
         const zenit = async (kAn) => {
             const cam = st.camera;
             const PU = st.postProcessingUniforms;
@@ -1872,13 +1979,22 @@ function tagKurve(o) {
                 if (PU) PU.bloomStrength.value = 0;
                 const u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung", rueckstrahl: "halten" })).u8;
                 const P = window.__photometer(WL, kAn, WL.tonStufen().n);
-                const L = [];
-                for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
-                    for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(P.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
-                L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
-                const M = r._atmoMediumJetzt();
-                const [tR, tM] = [M.betaR[1] * M.HR, M.mieExt[1] * M.HM];
-                return { cd: +L[12].toPrecision(4), trueb: +((tR + tM) / tR).toFixed(3) };
+                const KH = window.__klarHimmel();
+                const gl = !!(rend.backend && rend.backend.isWebGLBackend); // WebGL liest die Zeilen von unten
+                const proben = [];
+                for (let y = 3; y < H; y += 6)
+                    for (let x = 3; x < W; x += 6) {
+                        const d = new T.Vector3(((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, 0.5).unproject(cam).sub(cam.position).normalize();
+                        if (d.y < Math.cos((20 * Math.PI) / 180)) continue;
+                        const i = ((gl ? H - 1 - y : y) * W + x) * 4;
+                        proben.push([{ x: d.x, y: d.y, z: d.z }, P.cd(lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]])]);
+                    }
+                const so = r._sonnenRichtung().clone().normalize();
+                const Z = KH.zenitAusFeld(proben, { x: so.x, y: so.y, z: so.z });
+                const h = (Math.asin(so.y) * 180) / Math.PI;
+                const a = r._atmoSonne(so.y);
+                const tau = (0.2126 * a.col.r + 0.7152 * a.col.g + 0.0722 * a.col.b) * a.lum;
+                return { cd: +Z.cd.toPrecision(4), trueb: +KH.trueb(tau, h).toFixed(3), wolke: +Z.wolke.toFixed(3), n: Z.n };
             } finally {
                 cam.quaternion.copy(q0);
                 cam.updateMatrixWorld(true);
@@ -2369,6 +2485,7 @@ function tagKurveSelbsttest() {
         [nur(kurve(T.kopf, "HIMMEL-NAH"), /HIMMEL/), ""],
         [nur(kurve(T.kopf, "WAND"), /HIMMEL/), ""],
         ...photometerSelbsttest(),
+        ...klarHimmelSelbsttest(),
         [gesetz(), ""],
         [gesetz({ steigung: 1, stufen: [[10, 0], [-20, 0]] }), /GESETZ Sonne 10°/],
         ...raumBlendeSelbsttest(),
@@ -4850,6 +4967,7 @@ module.exports = {
         `window.__nahFernSicht = ${nahFernSicht.toString()};` +
         `window.__lichtBilanz = ${lichtBilanz.toString()};` +
         `window.__photometer = ${photometer.toString()};` +
+        `window.__klarHimmel = ${klarHimmel.toString()};` +
         `window.__tageslichtQuotient = ${tageslichtQuotient.toString()};` +
         `window.__fallAusBild = ${fallAusBild.toString()};` +
         `window.__tagKurve = ${tagKurve.toString()};` +

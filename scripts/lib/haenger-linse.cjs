@@ -1173,13 +1173,32 @@ function ankunftsSelbsttest() {
 // hier hielt sie den Leib ihres Starts; tauschte ein Verb ihn (der Griff der Klinge goss die feine Stufe, `applyPlayerSoul`), las
 // sie die Hand eines Leibs, der nicht mehr zeichnet (GTX ed7d3d23 „hieb fehlt 15/15 je Sicht", das Spiel setzte 29 Treffer). Den
 // Leib, den ein Verb neu baut, nennt die Ankunfts-Linse beim Namen (gate:ankunft L2a: Ego und der Wechsel auf Third bauen nichts).
+// DIE WIRKUNG AM STOFF (erleben.spieler.hand S1, Verb `graben`): der Klick der leeren Hand auf frischen Boden, je Probe ein Platz
+// auf Ringen 7 · 15 · 23 m um den Leib (die Grube r 3,5 m reicht nie unter ihn, nie an die vorige); Ende das Bild, in dem der GEZEICHNETE Boden auf dem
+// Strahl des Fadenkreuzes (fest ab der Ruhe vor dem Klick) ≥ 1 cm von seinem Punkt davor steht — das Netz der Chunks, das der Satz
+// in diesem Bild hochlädt (`_editGestaltVorlaeufig` → `_chunkSatzMarke`, danach der Neubau aus dem Faden), nie das Dichtefeld,
+// das sofort gilt. Der Treffer: die Mitte des neuen Edits (`worldMeta.voxelEdits`) gegen den gezeichneten Punkt unter dem
+// Fadenkreuz vor dem Klick, in Zellen (`_voxelChunkConfig().step`). Der Halt der Messung (`_messHalt`) weicht nur für diesen
+// einen Klick (der Akt des Spielers), wie die Bühne für die Worte des Orts.
 function latenzAn(k) {
     const rend = st.renderer, raf = () => new Promise((f) => requestAnimationFrame(f));
     window.__buehne();
     window.__halten?.();
     const hand = () => st.playerMesh.userData.rig.armR.wrist.getWorldPosition(st.playerMesh.position.clone()).sub(st.playerMesh.position);
+    const strahl = new THREE.Raycaster();
+    const boden = () => {
+        const F = L.strahl || r._fadenkreuzStrahl(), netze = [];
+        for (const E of st.voxelChunks.values()) if (E && !E.empty && E.mesh) netze.push(E.mesh);
+        strahl.set(F.o, F.d), (strahl.far = 30);
+        const h = strahl.intersectObjects(netze, false)[0];
+        return h ? h.point.toArray() : [NaN, NaN, NaN];
+    };
     const lage = () =>
-        L.verb === "hieb" ? [hand().toArray()] : [st.camera.matrixWorld.elements.slice(12, 15), st.playerMesh.position.toArray()];
+        L.verb === "hieb"
+            ? [hand().toArray()]
+            : L.verb === "graben"
+              ? [boden()]
+              : [st.camera.matrixWorld.elements.slice(12, 15), st.playerMesh.position.toArray()];
     const weg = (a, b) => (b && a.length === b.length ? Math.max(...a.map((v, i) => Math.hypot(...v.map((x, j) => x - b[i][j])))) : Infinity);
     const L = (window.__latenz = { takt: 0, still: 0, bilder: [], offen: [], sicht: st.cameraMode });
     L.start = st.playerMesh.position.clone();
@@ -1211,6 +1230,7 @@ function latenzAn(k) {
         const p = L.probe, jetzt = performance.now();
         if (ev.type.endsWith("down") && p && p.t0 == null)
             Object.assign(p, { t0: ev.timeStamp, eingabe: jetzt - ev.timeStamp, hoerer: jetzt, takt: L.takt, ref: L.vor });
+        if (L.verb === "graben" && ev.type === "mousedown") (L.halt = st.weatherEffectTime), (st.weatherEffectTime = 0); // der eine Klick
         if (!k.verzug || ev.type === "mousedown") return;
         ev.stopImmediatePropagation();
         const kopie = new KeyboardEvent(ev.type, { key: ev.key, code: ev.code, bubbles: true, cancelable: true });
@@ -1221,7 +1241,10 @@ function latenzAn(k) {
             if (L.offen.includes(eintrag)) L.offen.splice(L.offen.indexOf(eintrag), 1), ev.target.dispatchEvent(kopie);
         })();
     };
-    const nach = () => L.probe && L.probe.imHoerer == null && (L.probe.imHoerer = performance.now() - L.probe.hoerer); // Taste wie Klick
+    const nach = () => {
+        if (L.halt != null) (st.weatherEffectTime = L.halt), (L.halt = null); // der Halt der Messung steht wieder
+        if (L.probe && L.probe.imHoerer == null) L.probe.imHoerer = performance.now() - L.probe.hoerer; // Taste wie Klick
+    };
     for (const typ of ["keydown", "keyup", "mousedown"]) window.addEventListener(typ, hoer, true);
     for (const typ of ["keydown", "mousedown"]) window.addEventListener(typ, nach);
     rend.setAnimationLoop((t) => {
@@ -1248,14 +1271,43 @@ function latenzAn(k) {
         if (st.cameraMode !== sicht) r.setCameraMode(sicht);
         if (verb === "hieb" && !(await L.tierStellen())) return false;
         if (verb === "einsteigen") await L.wagenStellen();
+        if (verb === "graben") {
+            // JE PROBE FRISCHER BODEN: Ringe um den Leib (7 · 15 · 23 m), auf jedem Ring Plätze ≥ 8 m auseinander (die Grube r 3,5 m
+            // samt Rand); Blick ≈ 2,2 m Augenhöhe über dem Ring. Bis hier drehte jede Probe 0,55 rad (≈ 3,9 m bei 7 m) — der Strahl
+            // der Hand traf den Rand der vorigen Grube, 0,8 m über dem Ziel (GL 2.12.: 3 von 4 Proben 2,9 … 3,4 Zellen daneben)
+            let j = (L.grabN = (L.grabN || 0) + 1) - 1, d = 7;
+            for (let n; (n = Math.floor((2 * Math.PI * d) / 8)) <= j; d += 8) j -= n;
+            if (L.yaw0 == null) L.yaw0 = st.yaw;
+            (L.strahl = null), r.equipHeld(null);
+            (st.yaw = L.yaw0 + (2 * Math.PI * j) / Math.floor((2 * Math.PI * d) / 8) + d / 16), (st.pitch = -Math.atan(2.2 / d));
+        }
+        // DIE RUHE ZÄHLT AB DEM STELLEN: die stillen Bilder der Probe davor tragen nicht in diese (bis hier endete die Schleife
+        // sofort, und das Graben nahm den Strahl der Kamera vor der Drehung — GL 2.12.: Ziel k auf dem Blick der Probe k − 1,
+        // die Grube 5,6 … 6,1 Zellen daneben, das Spiel grub richtig)
+        L.still = 0;
         for (const bis = L.bilder.length + 240; L.still < 8 || st.player._swing; await wache()) if (L.bilder.length > bis) return false;
+        if (verb === "graben") {
+            const F = r._fadenkreuzStrahl();
+            L.strahl = { o: F.o.clone(), d: F.d.clone() };
+            L.edits = new Set((st.worldMeta.voxelEdits || []).map((e) => e.k));
+            for (let i = 0; i < 2; i++) await wache(); // die Lage davor auf dem festen Strahl
+            if (!Number.isFinite(L.vor[0][0])) throw new Error("latenz graben: kein gezeichneter Boden unter dem Fadenkreuz (30 m)");
+        }
         await sleep(Math.random() * 17);
         return !!(L.probe = {});
     };
     L.treffer = async () => {
         for (const bis = L.bilder.length + 60; !L.probe.ms && L.bilder.length < bis; ) await wache();
         for (const bis = L.bilder.length + 120; st.player._swing && L.bilder.length < bis; ) await wache();
-        return Object.assign(L.probe, { ref: undefined, verb: st.player._mausVerb });
+        const p = L.probe;
+        if (L.verb === "graben") {
+            const neu = (st.worldMeta.voxelEdits || []).filter((e) => !L.edits.has(e.k)), e = neu[neu.length - 1], z = p.ref && p.ref[0];
+            p.treffer = e && z ? +(Math.hypot(e.x - z[0], e.y - z[1], e.z - z[2]) / r._voxelChunkConfig().step).toFixed(3) : null;
+            p.edits = neu.length;
+            const m = (v) => v.map((x) => +(+x).toFixed(2));
+            if (e && z) (p.ziel = m(z)), (p.grube = m([e.x, e.y, e.z])); // beim Namen: der gezeichnete Punkt und die Mitte der Grube
+        }
+        return Object.assign(p, { ref: undefined, verb: st.player._mausVerb });
     };
     // das Tier des Hiebs: heil, gehalten, halbe Klingen-Reichweite + 0,5 m vor dem Leib, das Fadenkreuz auf seiner Leibes-Mitte.
     // Es ist der Hirsch („wesen“), die Art, die die Mess-Wiese trägt (K 5,8–6,0 im Revier, `_kreaturBestand`): der Lebenszyklus
@@ -1318,6 +1370,11 @@ function latenzUrteil(proben, bildMs, soll = 50) {
         const z = { eingabe: med("eingabe"), hoerer: med("imHoerer"), kette: med("kette"), kurve: med("kurve") };
         const ms = ok.map((p) => p.ms), e = (reihen[name] = { n: ok.length, fehlt: ps.length - ok.length, p50: rangAuf(ms, 0.5), p95: rangAuf(ms, 0.95), max: rangAuf(ms, 1) });
         Object.assign(e, z, { takte: med("takte") });
+        if (name.endsWith("graben")) {
+            const gp = ps.filter((p) => !p.unruhe), verben = gp.map((p) => p.verb || "kein").join(), ohne = gp.filter((p) => !Number.isFinite(p.treffer)).length;
+            const treffer = (e.treffer = +Math.max(0, ...gp.map((p) => p.treffer).filter(Number.isFinite)).toFixed(2));
+            if (/[^,]/.test(verben.replace(/graben/g, "")) || ohne || !(treffer <= 1)) rot.push(`${name} Verben ${verben}, Treffer ${treffer} Zellen (Soll ≤ 1), ohne Edit ${ohne}`);
+        }
         if (name.endsWith("hieb")) {
             const verben = ps.map((p) => p.verb || "kein").join(), halt = (e.halt = rangAuf(ps.map((p) => p.halt || 0), 0.5));
             if (/[^,]/.test(verben.replace(/hieb/g, "")) || !(halt >= 2)) rot.push(`${name} Verben ${verben}, Hit-Stop ${halt} Bilder`);
@@ -1338,6 +1395,10 @@ function latenzSelbsttest() {
         [{ "ego/springen": reihe({ ms: 80 }) }, /p95 80 ms > 50 .*Täter kurve/],
         [{ "ego/hieb": reihe({ halt: 0 }) }, /Hit-Stop 0/],
         [{ "ego/gehen": [{}, {}] }, /fehlt 2/],
+        [{ "ego/graben": reihe({ verb: "graben", treffer: 0.01 }) }, /^$/],
+        [{ "ego/graben": reihe({ verb: "graben", treffer: 2.4 }) }, /Treffer 2.4 Zellen \(Soll ≤ 1\), ohne Edit 0/], // der Edit 2,4 Zellen neben dem Ziel → ROT
+        [{ "ego/graben": reihe({ verb: "graben", treffer: null }) }, /ohne Edit 20/], // kein Edit → ROT
+        [{ "ego/graben": reihe({ verb: "pfluecken", treffer: 0 }) }, /Verben pfluecken/], // ein anderes Verb → ROT
     ].flatMap(([p, m]) => {
         try {
             const r = latenzUrteil(p, 8).rot.join(" · ");

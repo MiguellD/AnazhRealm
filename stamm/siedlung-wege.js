@@ -2161,7 +2161,12 @@ class AnazhRealm_siedlung_wege {
     // stand als neun Kacheln auf der Wiese. Je `jeTakte` Takte baut der Takt EINE Kachel (2–4 ms im Kern, einmal je Sitzung).
     _stadtFerneTakt(playerPos) {
         const st = this.state;
-        const staedte = this._staedte();
+        // die Städte des Worts und des Rangs (stadt-groesse-1, `_staedteUm`): zwei Blöcke der obersten Rang-Stufe um den Spieler
+        // tragen jede Mitte, deren Ringe in `reichM` reichen (Block 4 096 m, Fassung 15 Ringe × 256 m + 3 000 m < 8 192 m)
+        const SG = AnazhRealm._siedlungGesetz();
+        const staedte = SG
+            ? this._staedteUm(Math.floor(playerPos.x / SG.cellM), Math.floor(playerPos.z / SG.cellM), 2)
+            : this._staedte();
         if (!staedte.length || !st.scene) return;
         const A = AnazhRealm.STADT_FERNE;
         const F = this._stadtFerneStand();
