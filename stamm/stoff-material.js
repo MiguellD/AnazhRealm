@@ -2724,17 +2724,37 @@ class AnazhRealm_stoff_material {
             return z.n;
         };
         fuellen();
-        const U = this._uniformHeimatTeilen({
-            tonReihe: T.uniformArray(reihe, "vec4").setName("gesteinTon"),
-            bankReihe: T.uniformArray(raten, "vec4").setName("gesteinBank"),
-        });
+        // die Reihe in BÄNDER zu je `GESTEIN_BAND` Zeilen: jedes Band eine eigene Uniform-Reihe (dieselben Vector4, `fuellen` schreibt
+        // sie an Ort und Stelle) — der Index wählt sein Band (`_gesteinZeile`)
+        const B = AnazhRealm.GESTEIN_BAND;
+        const baender = (zeilen, name) => {
+            const aus = {};
+            for (let a = 0; a < zeilen.length; a += B)
+                aus[name + a / B] = T.uniformArray(zeilen.slice(a, a + B), "vec4").setName(name + a / B);
+            return aus;
+        };
+        const U = this._uniformHeimatTeilen(Object.assign(baender(reihe, "gesteinTon"), baender(raten, "gesteinBank")));
+        const nB = Math.ceil(N / B);
         this._gesteinTon = {
-            reihe: U.tonReihe,
-            raten: U.bankReihe,
+            reihe: Array.from({ length: nB }, (_, i) => U["gesteinTon" + i]),
+            raten: Array.from({ length: nB }, (_, i) => U["gesteinBank" + i]),
             N,
             zahl: T.uniform(z.n, "int").onRenderUpdate(fuellen),
         };
         return this._gesteinTon;
+    }
+
+    // DIE ZEILE j (int-Knoten, 0 ≤ j < N) der gebänderten Reihe `baender`: jedes Band liest mit geklemmtem Index, das Band des Index
+    // gewinnt (`select` von hinten nach vorn).
+    _gesteinZeile(T, baender, j) {
+        const B = AnazhRealm.GESTEIN_BAND;
+        const lies = (i) => {
+            const n = baender[i].array.length;
+            return baender[i].element(T.int(T.clamp(T.float(j.sub(i * B)), 0, n - 1)));
+        };
+        let v = lies(baender.length - 1);
+        for (let i = baender.length - 2; i >= 0; i--) v = T.select(j.lessThan((i + 1) * B), lies(i), v);
+        return v;
     }
 
     // DIE LAGE DES PIXELS an der Bank-Fläche s (dieselbe Regel wie gelaende-core `folgeLage` und `gesteinAn`: die oberste Lage, deren
@@ -2749,17 +2769,18 @@ class AnazhRealm_stoff_material {
         const a = T.Fn(() => {
             const sv = T.float(s).toVar();
             const j = T.int(0).toVar();
+            const zeile = (reihe, k) => this._gesteinZeile(T, reihe, k);
             for (let st = 1 << Math.floor(Math.log2(R.N - 1)); st >= 1; st >>= 1) {
-                const c = T.min(j.add(st), R.N - 1).toVar();
-                j.assign(T.select(sv.greaterThanEqual(R.reihe.element(c).x), c, j));
+                const c = T.int(T.min(T.float(j.add(st)), R.N - 1)).toVar();
+                j.assign(T.select(sv.greaterThanEqual(zeile(R.reihe, c).x), c, j));
             }
-            const ueber = T.min(j.add(1), R.N - 1);
-            const oben = T.select(j.add(1).lessThan(R.zahl), R.reihe.element(ueber).x, T.float(1e9));
-            return T.vec4(R.reihe.element(j).x, oben, R.raten.element(j).x, T.float(j));
+            const ueber = T.int(T.min(T.float(j.add(1)), R.N - 1));
+            const oben = T.select(j.add(1).lessThan(R.zahl), zeile(R.reihe, ueber).x, T.float(1e9));
+            return T.vec4(zeile(R.reihe, j).x, oben, zeile(R.raten, j).x, T.float(j));
         })();
         const j = a.w;
         return {
-            ton: R.reihe.element(T.int(j)).yzw,
+            ton: this._gesteinZeile(T, R.reihe, T.int(j)).yzw,
             // die Zeile j von unten ist die Lage k = zahl − 1 − j von oben (das Grundgebirge j = 0 trägt Rate 0: keine Lage)
             lage: [a.x, a.y, a.z, T.float(R.zahl).sub(1).sub(j)],
         };
@@ -4386,6 +4407,14 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_material]);
 // DIE UNTERKANTE „NIE" der Reihe der Töne (`_gesteinTonFern`, archiv#2): die ungenutzten Zeilen tragen +NIE (keine Bank-Fläche
 // erreicht sie), das Grundgebirge −NIE (jede) — eine Zahl weit über jeder Bank-Fläche der Welt, im Bereich von f32.
 AnazhRealm.GESTEIN_NIE_S = 1e30;
+// DAS BAND DER REIHE (`_gesteinTonFern`, `_gesteinZeile`): je Uniform-Reihe höchstens so viele Zeilen. ANGLE (der WebGL2-Rückfall auf
+// D3D11, ESSL 300) übersetzt einen std140-Block, dessen EINZIGES Glied eine Reihe ab 50 Gliedern ist und der nur über den Index
+// gelesen wird — fest ODER aus Daten —, in einen StructuredBuffer auf einem SRV-Register t# (dieselbe Zählung wie die Sampler;
+// angle src/compiler/translator/tree_ops/hlsl/RecordUniformBlocksWithLargeArrayMember.cpp `kMinArraySizeUseStructuredBuffer = 50u`).
+// Im Fels-Programm (16 Sampler) stürzte damit der GPU-Prozess: 0xc000001d, „WebGL Device Lost“ — 11fa2a5b (Halbierung) und fd50e02d
+// (nur der Ton) an der GTX 1050, 9e112529 (feste Indizes) an der Radeon 890M; ohne die Reihe grün (46058ff3 GTX 1050, e8b49bda
+// Radeon). 32 < 50: jedes Band bleibt ein cbuffer.
+AnazhRealm.GESTEIN_BAND = 32;
 
 // DER LICHT-POOL (K11, `_leuchtTakt`, `_leuchtStoff`): `plaetze` Punktlicht-Plätze ab dem Boot (eine feste Zahl geteilter
 // Uniforms — ein Wechsel der Quellen baut kein Programm) an den Leuchtquellen im `umkreisM` um das Auge, deren Reichweite ihm
