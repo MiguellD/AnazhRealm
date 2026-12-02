@@ -1278,6 +1278,18 @@
     //     geschlossen, die Mund-Linie ein Strich — die Spalte trug 45 % der Lippen-Ecken als dunkle Innenlippe, das Bild zeigte
     //     ein Loch (0,7 m lippeA 1,5–2,5 unter dem Licht des Gesichts).
     // prettier-ignore
+    // DIE RUHE DER HAND (leib-ruhe 3; Leser: der Bau der Hand, `bauMensch`), rad: mcp = die Beugung des Grundgelenks am Zeigefinger,
+    // kaskade = je Finger zum kleinen hin mehr, pip/dip = Mittel- und Endgelenk, faecher = die Spreizung von Finger zu Finger,
+    // daumenVor/daumenAb = der Daumen vor die Handfläche und von der Mittelhand (ANGENOMMEN: so liegt er dem Zeigefinger an, 11° zu dessen
+    // Grundglied), daumenBeuge = sein Endgelenk, mittelhand = die Breite der Mittelhand gegen ihren Guss (bis hier trug der Fächer der Finger
+    // die Hand-Breite des Kanons, MENSCH_SOLL handB — liegen die Finger an, trägt sie die Mittelhand). Gebeugt wird zur Handfläche: +z des
+    // Baus, im Stand die Seite am Schenkel (STAND.ruhe.pronation); der Daumen sitzt an der Speichen-Kante, außen am Bau.
+    // (Lee & Jung 2014, Int J Occup Saf Ergon 20:91, Tafel der Ruhe-Stellungen der Hand: Grundgelenk 45–70° gebeugt, Mittel- und Endgelenk 10°)
+    var HAND_RUHE = Object.freeze({ mcp: 0.96, kaskade: 0.058, pip: 0.17, dip: 0.17, faecher: 0.05, mittelhand: 1.04, daumenVor: 0.85, daumenAb: 0.3, daumenBeuge: 0.2 });
+    // DIE LÄNGE DES DAUMENS (leib-ruhe 4; Leser: `bauMensch`): der freie Daumen gegen den Zeigefinger. Bis hier 0,48: er endete als Ballen am Handgelenk.
+    // („Investigating Normative Measurements of the Thumb and Index Finger to Aid in Reconstructive Surgery“, PMC12309929, 161 rechte Hände: Daumen 6,6 cm, Zeigefinger 9,0 cm = 0,73; Männer 7,3 ÷ 9,5 = 0,77, Frauen 6,3 ÷ 8,7 = 0,72 — das Band 0,72 … 0,77)
+    var HAND_MASS = Object.freeze({ daumenZuZeige: 0.75 });
+    // prettier-ignore
     var MENSCH_GESTALT = Object.freeze({
         hand: Object.freeze({ mass: 0.67, breite: 0.8 }),
         // prettier-ignore
@@ -1670,11 +1682,14 @@
     // `bauImBild` / `ketteBau` = so weit MUSS der Guss des weitesten Baus von dem seiner Gestalt abweichen (H, m): sonst läse
     // jeder Leser den Kanon und die Linse nichts. (Die Breite über die Kappen folgt dem Abstand der Gelenke nur halb — 2,4 % bei
     // σ 4,8 % am Gelenk: der Brustkorb behält seine Breite, der Arm des schmalen Baus spreizt an ihm ab.)
+    // (`leser.kette` bis leib-ruhe 4 1e-6 m: die Kette liest die Hand-Mitte, den Schwerpunkt der gegossenen Hand-Haut — zwei Güsse
+    // derselben Hand an verschieden gedrehtem Arm, Schulter UND Ellbogen seit dem Fall zum Lot, tasten sie verschieden ab: Hand-Mitte
+    // 0,025025 gegen 0,025014 E, Kette 9,9e-6 m. Sitz und Griff lesen auf 0,1 mm: 1e-4)
     // prettier-ignore
     var BAU_SOLL = Object.freeze({
         streuung: Object.freeze({ bein: Object.freeze([1.9, 3.3]), arm: Object.freeze([1.6, 3.4]), schulter: Object.freeze([1.8, 4.5]), schulterHoehe: Object.freeze([0.45, 1.2]) }),
         vorzeichen: Object.freeze({ bein: Object.freeze(["bauBein", 1, 0.9]), arm: Object.freeze(["bauArm", 1, 0.8]), schulter: Object.freeze(["bauSchulter", 1, 0.8]), schulterHoehe: Object.freeze(["bauHals", -1, 0.7]) }),
-        leser: Object.freeze({ knochenGelenk: 1e-6, knochenHaut: 0.008, gang: 1e-9, kette: 1e-6, menge: 0.008, hoehe: 0.002, masse: 0.04 }),
+        leser: Object.freeze({ knochenGelenk: 1e-6, knochenHaut: 0.008, gang: 1e-9, kette: 1e-4, menge: 0.008, hoehe: 0.002, masse: 0.04 }),
         bauImBild: 0.01,
         ketteBau: 0.005,
     });
@@ -2583,11 +2598,14 @@
         const nf1=reg('napeFill1',s(0.10,matSkin,[0.9,1.3,1.0]));nf1.position.set(0,5.10-trochanterY,-0.14);torsoG.add(nf1);   // HINTERHAUPT-NACKEN-FUELLER: harness-befund -- schaedelbasis hing 0.39-0.43 HINTER dem hals,
         const nf2=reg('napeFill2',s(0.08,matSkin,[0.85,1.1,0.95]));nf2.position.set(0,5.24-trochanterY,-0.15);torsoG.add(nf2);   // man sah von hinten unter den offenen schaedel ins leere. koerperfeld waechst jetzt hoch dagegen.
         [-1,1].forEach(sd=>{const armG=F.gruppe();armG.position.set(sd*baseArmX,acromionY-trochanterY,0);reg('arm'+(sd===1?'1':'-1'),armG);const delt=reg('deltoid'+(sd===1?'1':'-1'),s(0.30,matSkin,[1,1.1,1]));base['deltoid'+(sd===1?'1':'-1')].r=0.30;armG.add(delt);kette('oberarm',sd,armG,[0,-upperArmLen,0]);const elbowG=F.gruppe();elbowG.position.set(0,-upperArmLen,0);armG.add(elbowG);reg('elbow'+(sd===1?'1':'-1'),elbowG);const wY=-forearmLen;
-        const hk=MENSCH_GESTALT.hand.mass,hb=MENSCH_GESTALT.hand.breite;const hand=F.gruppe();hand.userData.sd=sd;hand.userData.fingers=[];hand.userData.thumbs=[];
+        // DIE RUHENDE HAND (leib-ruhe 3, HAND_RUHE): die Hand wird in ihrer Ruhe gebaut — die Finger liegen beieinander und sind gebeugt (das Grundgelenk am
+        // meisten, vom Zeige- zum kleinen Finger zunehmend, zur Handfläche hin), der Daumen liegt dem Zeigefinger an, an der Speichen-Kante (bis hier saß er an der Ellen-Kante), 0,75 so lang wie der Zeigefinger mit seinen Gliedern 0,18 + 0,14 + 0,1 (HAND_MASS). Die Welt bewegt die Finger nicht: der nahe Leib, der Guss der Menge und
+        // die Hülle lesen denselben Bau. Bis hier stand jede Hand als Fächer: 7,4° von Finger zu Finger, kein Gelenk gebeugt, der Daumen 69° ab.
+        const HR=HAND_RUHE;const hk=MENSCH_GESTALT.hand.mass,hb=MENSCH_GESTALT.hand.breite;const hand=F.gruppe();hand.userData.sd=sd;hand.userData.fingers=[];hand.userData.thumbs=[];
         const palmG=F.gruppe();hand.add(palmG);hand.userData.palmG=palmG;reg('palm'+(sd===1?'1':'-1'),palmG);
-        const palm=s(0.25*hk,matSkin,[hb,1.2,0.5]);palmG.add(palm);
-        for(let i=0;i<4;i++){const fX=(i-1.5)*0.12*hk*hb,fZ=(0.1-Math.abs(i-1.5)*0.05)*hk;const fG=F.gruppe();fG.position.set(fX,-0.28*hk,fZ);fG.rotation.z=(i-1.5)*0.13;reg('fA'+i+'_'+(sd===1?'1':'-1'),fG);fG.add(s(0.08*hk,matSkin,[0.9*hb,0.8,0.9]));const f1=c(0.06*hk*hb,0.05*hk*hb,0.18*hk,matSkin);f1.position.y=-0.09*hk;fG.add(f1);const jG1=F.gruppe();jG1.position.set(0,-0.18*hk,0);reg('fB'+i+'_'+(sd===1?'1':'-1'),jG1);jG1.add(s(0.05*hk*hb,matSkin,[1.0,0.8,1.0]));const f2=c(0.05*hk*hb,0.04*hk*hb,0.14*hk,matSkin);f2.position.set(0,-0.07*hk,-0.01*hk);jG1.add(f2);const jG2=F.gruppe();jG2.position.set(0,-0.14*hk,-0.02*hk);reg('fC'+i+'_'+(sd===1?'1':'-1'),jG2);jG2.add(s(0.04*hk*hb,matSkin,[1.0,0.8,1.0]));const f3=c(0.04*hk*hb,0.03*hk*hb,0.1*hk,matSkin);f3.position.set(0,-0.05*hk,-0.04*hk);jG2.add(f3);jG1.add(jG2);fG.add(jG1);palmG.add(fG);hand.userData.fingers.push({mcp:fG,pip:jG1,dip:jG2});}
-        const thumbG=F.gruppe();thumbG.position.set(-sd*0.3*hk*hb,-0.15*hk,0.1*hk);thumbG.rotation.set(0,sd*0.5,sd*-1.2);reg('tA_'+(sd===1?'1':'-1'),thumbG);thumbG.add(s(0.1*hk,matSkin,[0.8,1.5,0.8]));const thumbF1=c(0.06*hk,0.05*hk,0.12*hk,matSkin);thumbF1.position.y=-0.06*hk;thumbG.add(thumbF1);const thumbJG=F.gruppe();thumbJG.position.set(0,-0.12*hk,0);reg('tB_'+(sd===1?'1':'-1'),thumbJG);thumbJG.add(s(0.06*hk,matSkin,[0.8,0.8,0.8]));const thumbTip=c(0.05*hk,0.04*hk,0.08*hk,matSkin);thumbTip.position.y=-0.04*hk;thumbJG.add(thumbTip);thumbG.add(thumbJG);palmG.add(thumbG);hand.userData.thumbs.push({mcp:thumbG,ip:thumbJG});
+        const palm=s(0.25*hk,matSkin,[hb*HR.mittelhand,1.2,0.5]);palmG.add(palm);
+        for(let i=0;i<4;i++){const fX=(i-1.5)*0.12*hk*hb,fZ=(0.1-Math.abs(i-1.5)*0.05)*hk;const fG=F.gruppe();fG.position.set(fX,-0.28*hk,fZ);const fk=sd===1?3-i:i;fG.rotation.z=(i-1.5)*HR.faecher;fG.rotation.x=-(HR.mcp+fk*HR.kaskade);reg('fA'+i+'_'+(sd===1?'1':'-1'),fG);fG.add(s(0.08*hk,matSkin,[0.9*hb,0.8,0.9]));const f1=c(0.06*hk*hb,0.05*hk*hb,0.18*hk,matSkin);f1.position.y=-0.09*hk;fG.add(f1);const jG1=F.gruppe();jG1.position.set(0,-0.18*hk,0);jG1.rotation.x=-HR.pip;reg('fB'+i+'_'+(sd===1?'1':'-1'),jG1);jG1.add(s(0.05*hk*hb,matSkin,[1.0,0.8,1.0]));const f2=c(0.05*hk*hb,0.04*hk*hb,0.14*hk,matSkin);f2.position.set(0,-0.07*hk,-0.01*hk);jG1.add(f2);const jG2=F.gruppe();jG2.position.set(0,-0.14*hk,-0.02*hk);jG2.rotation.x=-HR.dip;reg('fC'+i+'_'+(sd===1?'1':'-1'),jG2);jG2.add(s(0.04*hk*hb,matSkin,[1.0,0.8,1.0]));const f3=c(0.04*hk*hb,0.03*hk*hb,0.1*hk,matSkin);f3.position.set(0,-0.05*hk,-0.04*hk);jG2.add(f3);jG1.add(jG2);fG.add(jG1);palmG.add(fG);hand.userData.fingers.push({mcp:fG,pip:jG1,dip:jG2});}
+        const thumbG=F.gruppe();thumbG.position.set(sd*0.3*hk*hb,-0.15*hk,0.1*hk);thumbG.rotation.set(-HR.daumenVor,sd*-0.5,sd*HR.daumenAb);reg('tA_'+(sd===1?'1':'-1'),thumbG);thumbG.add(s(0.1*hk,matSkin,[0.8,1.5,0.8]));const dL=(0.18+0.14+0.1)*HAND_MASS.daumenZuZeige*hk,d1=dL*0.6,d2=dL*0.4;const thumbF1=c(0.06*hk,0.05*hk,d1,matSkin);thumbF1.position.y=-d1/2;thumbG.add(thumbF1);const thumbJG=F.gruppe();thumbJG.position.set(0,-d1,0);thumbJG.rotation.x=-HR.daumenBeuge;reg('tB_'+(sd===1?'1':'-1'),thumbJG);thumbJG.add(s(0.06*hk,matSkin,[0.8,0.8,0.8]));const thumbTip=c(0.05*hk,0.04*hk,d2,matSkin);thumbTip.position.y=-d2/2;thumbJG.add(thumbTip);thumbG.add(thumbJG);palmG.add(thumbG);hand.userData.thumbs.push({mcp:thumbG,ip:thumbJG});
         hand.position.set(sd*0.05,wY-0.3*hk,0);elbowG.add(hand);kette('unterarm',sd,elbowG,[sd*0.05,wY-0.3*hk,0]);reg('hand'+(sd===1?'1':'-1'),hand);
         armG.rotation.z=sd*0.2;armG.rotation.x=0.05;armG.userData.baseRotZ=sd*0.2;armG.userData.baseRotX=0.05;torsoG.add(armG);});
         const headGroup=F.gruppe();headGroup.position.y=KL.posY-trochanterY;reg('head',headGroup);var HEAD_S=KL.S,HEAD_B=KL.B;headGroup.scale.set(HEAD_S*HEAD_B,HEAD_S,HEAD_S);base.headPosY=KL.posY;const nY=noseY-MENSCH_GESTALT.gesicht.naseTiefer,bY=browY+MENSCH_GESTALT.gesicht.brauHoch;const UG=MENSCH_GESTALT.gesicht.unten,lipY=nY+(lipY0-nY)*UG-MENSCH_GESTALT.gesicht.mundTiefer,chinY=nY+(chinY0-nY)*UG,jawY=nY+(jawY0-nY)*UG;const SH=MENSCH_GESTALT.schaedel.hoch;   // w21-leib-bau: der scheitel steht auf H, der kopf misst den kanon (_kopfLage; vorher hielt die pivot-korrektur das KINN und der kopf wuchs ueber H)
@@ -2807,6 +2825,9 @@
         ringe: 2, // so viele Kanten fasst die Reichweite `rand` mindestens, damit sich Gewebe entspannt (w28-gestalt: ein gröberes Netz — der Leib der Menge, Kante 0,21 E gegen 0,05–0,10 E der nahen Stufen — trägt zwischen der gewichenen Ecke und dem Rand der Reichweite keine Fläche; das Mittel seiner Nachbarn zog dort die Flanke zur Mitte des Rumpfs, 0,13–0,17 E statt 0,06 E)
         bisRad: 1.2, // höchstens so weit (rad) spreizt die Schulter
         ellbogenRad: 0.3, // der Tragewinkel des Ellbogens höchstens (rad, ~17°)
+        // DER UNTERARM FÄLLT ZUM LOT (leib-ruhe 4): höchstens so weit (rad) nimmt der Ellbogen zurück, was der Rumpf den Oberarm
+        // abspreizt — die Beugung des hängenden Ellbogens, einwärts gedreht (Yoshida et al. 2022, J Orthop Surg Res 17: 15,5° Beugung am hängenden Arm)
+        lot: 0.27,
         stellen: 14, // Halbierungen je Winkel
         proben: 160, // Punkte je Kugel (Fibonacci-Kugel; der Oberarm ist ein langes Ellipsoid)
         // je Paar die rechte Seite (die linke folgt ihr): die Press-Grenze ihrer Breite
@@ -2898,6 +2919,7 @@
         var ober = [],
             unten = [],
             rumpf = [],
+            bein = [],
             weich = {};
         var WE = {};
         _rumpfKette().forEach(function (e) {
@@ -2911,7 +2933,8 @@
                 if (!unter(kg.n, P.deltoid1)) (unter(kg.n, P.elbow1) ? unten : ober).push(kg);
                 return;
             }
-            if (unter(kg.n, P["arm-1"]) || (P.head && unter(kg.n, P.head)) || (P.hip1 && unter(kg.n, P.hip1)) || (P["hip-1"] && unter(kg.n, P["hip-1"]))) return;
+            if (P.hip1 && unter(kg.n, P.hip1)) return void bein.push(kg); // (das Bein der Seite: das Hindernis des fallenden Unterarms, Schritt 2b)
+            if (unter(kg.n, P["arm-1"]) || (P.head && unter(kg.n, P.head)) || (P["hip-1"] && unter(kg.n, P["hip-1"]))) return;
             for (var nm in weich) {
                 if (unter(kg.n, P[nm])) return void weich[nm].push(kg);
                 if (paar(nm) && unter(kg.n, paar(nm))) return;
@@ -3007,7 +3030,43 @@
         if (!haelt(punkte(unten), rE)) {
             ellbogen(A.ellbogenRad);
             gelenk(schulter, ths, A.bisRad, ober.concat(unten), rE);
-        } else ellbogen(phe);
+        } else if (phe > 0) ellbogen(phe);
+        // 2b) DER UNTERARM FÄLLT ZUM LOT: hält er die Luft schon gestreckt, hängt er unter der Schwere weiter einwärts, bis er oder
+        // die Hand Rumpf oder Schenkel berührt — höchstens um das, was der Rumpf den Oberarm abspreizte, und um `lot`. Bis hier
+        // hing der Arm als gerade Linie am breitesten Teil des Rumpfs: die Hand des Beleibten stand bis 13 cm neben dem Schenkel
+        // Der Winkel hält die Luft in der Ruhe UND im Stand der Welt (der Ellbogen gebeugt, der Unterarm in der Mittelstellung,
+        // `leibRigPose`: dort steht der Leib die meiste Zeit, die Hand vor der Naht des Schenkels).
+        else {
+            var uE = rE.concat(bein.map(ellipsoid)),
+                RU = STAND.ruhe,
+                eb = P.elbow1.rotation,
+                x0 = eb.x,
+                y0 = eb.y;
+            var beide = function (a) {
+                ellbogen(a);
+                if (!haelt(punkte(unten), uE)) return false;
+                var py = -RU.pronation,
+                    d = leibEllbogenLot(a, py, 0);
+                eb.x = x0 - RU.ellbogen + (d ? d[0] : 0);
+                eb.y = y0 + py;
+                eb.z = a + (d ? d[1] : 0);
+                var ok = haelt(punkte(unten), uE);
+                eb.x = x0;
+                eb.y = y0;
+                eb.z = a;
+                return ok;
+            };
+            var lo2 = -Math.min(Math.max(0, ths - th0), A.lot),
+                hi2 = 0;
+            if (beide(lo2)) hi2 = lo2;
+            else
+                for (var k2 = 0; k2 < A.stellen; k2++) {
+                    var mid2 = 0.5 * (lo2 + hi2);
+                    if (beide(mid2)) hi2 = mid2;
+                    else lo2 = mid2;
+                }
+            ellbogen(hi2);
+        }
         // 3) das Gewebe behält seine Breite: es weicht dem hängenden Arm nur dort, wo er aufliegt (die Anlage im Ofen, `armAnlage`)
         for (var nm in weich) breite(nm, 1);
     }
@@ -5548,8 +5607,9 @@
         // (die Tat der Rolle: der Jäger geht gespannt, der Fischer steht über dem Wasser — die Wache trägt keine Haltung, `haltung:
         // false`, am Posten und auf ihrer Runde; im Hieb ficht sie in der Haltung des Kampfs und der Stufe ihres Könnens wie jeder
         // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
-        // im Zweikampf neutral, 0 Züge)
-        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        // im Zweikampf neutral, 0 Züge). WER ZUSCHAUT, STEHT RUHIG (leib-ruhe 2): der Akt „zuschauen“ trägt kein Profil — bis hier
+        // „joy“, die Arme zum Jubel gehoben über den ganzen Abend am Rand des Felds (stadt-voll um 0,8: 8 von 35 mit einem Arm oben)
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
         // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
         // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
         // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
@@ -6546,7 +6606,10 @@
             var weg = W.absage[akt];
             if (regen && !drinnen && !posten && (weg == null || _tagZahl(same, "regen" + akt) < weg))
                 return { ort: heim, wo: "heim", akt: akt, drinnen: true };
-            if (krank && !posten && (o || heim) !== heim) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
+            // (der Kranke tut keine Tat und sein Wo nennt sein Haus — auch wo sein Werk, sein Treff, sein Tisch das eigene Haus ist:
+            // bis leib-ruhe 5 spielte das kranke Kind, dessen Werk der Hof ist, „am Werk“ vor der Tür, stadt-voll 1 von 226 Kranken)
+            if (krank && !posten && o && wo !== "heim")
+                return { ort: heim, wo: "heim", akt: "abend", drinnen: o === heim && !!drinnen };
             return { ort: o || heim, wo: o ? wo : "heim", akt: akt, drinnen: !!drinnen };
         };
         // (der Häusliche ohne Besuch außer Haus empfängt am Abend, drinnen — zuege `empfaengt`, `tagesBindung`)
@@ -7035,10 +7098,55 @@
         }
         return wahl;
     }
+    // DIE TRAUBE (leib-ruhe 2): RUHENDE SAMMELN SICH AM ANLASS UND WENDEN SICH IHM ZU. Wer steht und schaut, steht nicht allein und
+    // nicht in der Reihe: n Leute (2–4) stehen auf einem Kreis mit n + 1 Plätzen, je `abstandM` vom Nachbarn, jeder zur Mitte
+    // gewandt — der eine Platz, der frei bleibt, öffnet die Traube zu ihrem Anlass (das Feld; am Brett steht der Spieler selbst im
+    // freien Platz, die zwei schauen ihm über die Schulter). `groesse` = die Anteile der Größen (im Mittel 2,4), `lueckeM` = so weit
+    // steht die nächste Traube und jeder fremde Stand: jenseits der nahen sozialen Distanz (Hall 1966: 1,2–2,1 m), `reihen` = so
+    // tief stehen die Trauben um ihren Anlass: wer vorn keinen Platz findet, steht dahinter (leib-ruhe 3).
+    // (James 1953, Am. Sociol. Rev. 18:569: 7 405 frei gebildete Gruppen im öffentlichen Raum, im Mittel 2,4 Menschen; Dunbar et al. 1995, Human Nature 6:67: ein Gespräch trägt höchstens 4)
+    var TRAUBE = Object.freeze({ groesse: Object.freeze([Object.freeze([2, 0.68]), Object.freeze([3, 0.24]), Object.freeze([4, 0.08])]), lueckeM: 2.1, reihen: 2 }); // prettier-ignore
+    // der Radius der Traube von n Leuten: die Sehne zwischen zwei Nachbarn ist `abstandM`
+    function traubeRadius(n, abstandM) {
+        return abstandM / (2 * Math.sin(Math.PI / (n + 1)));
+    }
+    // die n Stände der Traube um die Mitte (cx, cz), ihr freier Platz in der Richtung `offen` (ein Blick: atan2(x, z)) → [{x, z, blick}]
+    function traubeStaende(n, cx, cz, offen, abstandM) {
+        var a = (2 * Math.PI) / (n + 1),
+            R = traubeRadius(n, abstandM),
+            out = [];
+        for (var k = 1; k <= n; k++) {
+            var x = cx + R * Math.sin(offen + k * a),
+                z = cz + R * Math.cos(offen + k * a);
+            out.push({ x: x, z: z, blick: Math.atan2(cx - x, cz - z) });
+        }
+        return out;
+    }
+    // die Größen der Trauben für m Leute, u(i) ∈ [0, 1) das Los der i-ten Traube: keiner bleibt allein — ein Rest von einem tritt
+    // zur letzten Traube, ist sie voll, gibt sie ihm einen ab (4 + 1 → 3 + 2)
+    function traubeGroessen(m, u) {
+        var G = TRAUBE.groesse,
+            voll = G[G.length - 1][0],
+            out = [];
+        for (var rest = m; rest > 0; ) {
+            var x = u(out.length),
+                n = voll;
+            for (var i = 0, a = 0; i < G.length; i++) if (x < (a += G[i][1])) { n = G[i][0]; break; } // prettier-ignore
+            out.push((n = Math.min(n, rest)));
+            rest -= n;
+        }
+        var l = out.length - 1;
+        if (l >= 1 && out[l] === 1) {
+            if (out[l - 1] < voll) (out[l - 1]++, out.pop());
+            else (out[l - 1]--, out[l]++);
+        }
+        return out;
+    }
     // DAS PROGRAMM DES ABENDS an einem Platz: same = der Same des Platzes, tag = der Tag der Welt (ganzzahlig), gaeste = die Gäste
     // seines Treffs [{same, rolle, mann, alterJ, masse, beinM, kraft, kampf, brett, orte}] (der Wirt: wer seinen Abend am Platz hat;
     // orte = seine Orte des Tags ohne spiel — der Abend trägt den Weg, `tagesGaenge`),
-    // feld = {L, B} das Feld in Metern (die lange Achse +x, die Mitte im Ursprung), stundeSek = die Sekunden einer Stunde der Uhr.
+    // feld = {L, B, frei?} das Feld in Metern (die lange Achse +x, die Mitte im Ursprung; frei(x, z) = der Grund trägt dort einen
+    // Stand — die Frage der Trauben, ohne sie trägt er überall), stundeSek = die Sekunden einer Stunde der Uhr.
     // Liefert {gaenge, auftritte, ring, tische} — gaenge [{art, von, start, bis, teil: [Gast], ...}] in Stunden der Uhr (der Lauf:
     // zeiten, rang; der Zweikampf: kampf; das Brett: partien), auftritte[gi] = die Auftritte des Gasts gi [{von, bis, akt, x, z, blick,
     // tempo?}] in Koordinaten des Felds; null, wo der Treff zu klein ist oder das Feld keinen Lauf trägt.
@@ -7192,32 +7300,37 @@
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
         }
-        // DER RING DER ZUSCHAUER um das Feld (ringM vor seinem Rand, zur Mitte gewandt): jeder Gast steht dort, solange er frei ist
-        // und keinen Gang trägt — der Stand des Rings in der Folge des Loses. Je Seite des Rechtecks so viele Stände, wie standM
-        // trägt, je standM auseinander und mittig; vor jeder Ecke bleibt standM/√2 frei, so halten auch die zwei Stände um die Ecke
-        // standM (bis sport-regeln 3 lief der Ring je 0,9 m über den Umfang, um die Ecke bis 0,64 m)
+        // DIE TRAUBEN DER ZUSCHAUER (`TRAUBE`, leib-ruhe 2): jeder Gast schaut zu, solange er frei ist und keinen Gang trägt — in
+        // Trauben von 2–4 (ihre Größen das Los des Abends, `traubeGroessen`), EIN Stand je Gast für den ganzen Abend. Ein Paar tritt
+        // zuerst an ein Brett (je Tisch eines: der Spieler zur Seite des Felds steht im freien Platz der Traube), jede andere Traube
+        // an den Rand des Felds: ihre Vordersten auf der Linie ringM vor seinem Rand, ihr freier Platz zum Feld. Zur nächsten Traube
+        // und zu jedem Tisch bleibt `lueckeM`; wo der Grund einen ihrer Stände nicht trägt (`feld.frei(x, z)`, der Wirt: Bau, Stück
+        // des Platzes, Laterne), rückt die GANZE Traube die Linie entlang. Bis hier stand jeder für sich in EINER Reihe um das Feld,
+        // je standM, alle zur Mitte gewandt: an stadt-voll um 0,8 Uhr 35 Einzelne wie Figuren auf einem Brett.
+        // WER VORN KEINEN PLATZ FINDET, STEHT DAHINTER (leib-ruhe 3, TRAUBE.reihen): ist die Linie um das Feld voll, trägt die nächste
+        // Reihe — ihre Linie liegt um die Tiefe der größten Traube und `lueckeM` hinter der davor. Bis hier fiel jede Traube, die
+        // vorn keinen Platz fand, aus dem Abend: seit der Kunde vor der Bude seinen Raum hält, an stadt-voll 3 von 19 (8 Zuschauer).
         var ring = [],
             rx = L / 2 + S.feld.ringM,
             rz = feld.B / 2 + S.feld.ringM,
             sM = S.feld.standM,
+            lM = TRAUBE.lueckeM,
             eck = sM / Math.SQRT2,
-            seiten = [[-rx, rz, 1, 0, 2 * rx], [rx, rz, 0, -1, 2 * rz], [rx, -rz, -1, 0, 2 * rx], [-rx, -rz, 0, 1, 2 * rz]];
-        for (var q2 = 0; q2 < 4; q2++) {
-            var sd = seiten[q2],
-                laengeS = sd[4] - 2 * eck;
-            if (laengeS < 0) continue;
-            var nS = Math.floor(laengeS / sM + 1e-9) + 1,
-                o0 = eck + (laengeS - (nS - 1) * sM) / 2;
-            for (var k2 = 0; k2 < nS; k2++) {
-                var px = sd[0] + sd[2] * (o0 + k2 * sM),
-                    pz = sd[1] + sd[3] * (o0 + k2 * sM);
-                ring.push({ x: px, z: pz, blick: Math.atan2(-px, -pz) });
-            }
-        }
-        var rk = 0;
+            trag = typeof feld.frei === "function" ? feld.frei : null,
+            nVoll = TRAUBE.groesse[TRAUBE.groesse.length - 1][0],
+            wVoll = (2 * Math.PI) / (nVoll + 1),
+            reiheM = lM;
+        for (var kv = 1; kv <= nVoll; kv++) reiheM = Math.max(reiheM, lM + traubeRadius(nVoll, sM) * (Math.cos(wVoll) - Math.cos(kv * wVoll)));
+        var seitenDer = function (r) {
+            var x = rx + r * reiheM,
+                z = rz + r * reiheM;
+            return [[-x, z, 1, 0, 2 * x], [x, z, 0, -1, 2 * z], [x, -z, -1, 0, 2 * x], [-x, -z, 0, 1, 2 * z]];
+        };
+        // wer zuschaut (in der Folge des Loses), mit den Stücken seines Abends
+        var schauer = [];
         los.forEach(function (e) {
             var gi = e[1];
-            if (rk >= ring.length || !(frei[gi][0] < ende)) return;
+            if (!(frei[gi][0] < ende)) return;
             var a0 = Math.max(P.ab, frei[gi][0]),
                 b0 = Math.min(ende, frei[gi][1]),
                 B0 = belegt[gi].slice().sort(function (x, y) {
@@ -7229,14 +7342,74 @@
                 if (e0 > a0) stuecke.push({ von: a0, bis: e0 });
                 if (m < B0.length) a0 = Math.max(a0, B0[m][1]);
             }
-            // (der Ring nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
+            // (nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
             while (stuecke.length && !traegt(gi, stuecke)) stuecke.shift();
-            if (!stuecke.length) return;
-            var R0 = ring[rk++];
-            stuecke.forEach(function (st) {
-                auftritte[gi].push({ von: st.von, bis: st.bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true });
-            });
+            if (stuecke.length) schauer.push({ gi: gi, stuecke: stuecke, los: schauer.length });
         });
+        // (wer dieselben Stunden schaut, steht zusammen: die Folge nach Beginn und Ende des Zuschauens, darin das Los — eine Traube
+        // steht ganz, solange sie steht; nach dem Los allein standen an stadt-voll um 19,2 Uhr 6 von 43 nicht bei ihrer Traube)
+        schauer.sort(function (a, b) {
+            return a.stuecke[0].von - b.stuecke[0].von || a.stuecke[a.stuecke.length - 1].bis - b.stuecke[b.stuecke.length - 1].bis || a.los - b.los;
+        });
+        // (fest = die Stände, zu denen eine Traube am Rand `lueckeM` hält: die Spieler der Tische, die Trauben vor ihr)
+        var fest = [],
+            amBrett = [],
+            R2 = traubeRadius(2, sM);
+        var grund = function (St) {
+            for (var i = 0; trag && i < St.length; i++) if (!trag(St[i].x, St[i].z)) return false;
+            return true;
+        };
+        tische.forEach(function (T) {
+            fest.push({ x: T.x, z: T.z - sM / 2 }, { x: T.x, z: T.z + sM / 2 });
+        });
+        tische.forEach(function (T) {
+            var St = traubeStaende(2, T.x, T.z + sM / 2 + R2, Math.PI, sM);
+            if (!grund(St)) return;
+            amBrett.push(St);
+            fest.push(St[0], St[1]);
+        });
+        var qi = 0,
+            ab = eck,
+            reihe = 0;
+        var amRand = function (n) {
+            var R = traubeRadius(n, sM),
+                w = (2 * Math.PI) / (n + 1),
+                vor = R * Math.cos(w),
+                hb = 0;
+            for (var k = 1; k <= n; k++) hb = Math.max(hb, R * Math.abs(Math.sin(k * w)));
+            for (; reihe < TRAUBE.reihen; reihe++, qi = 0, ab = eck) {
+                var seiten = seitenDer(reihe);
+                for (; qi < 4; qi++, ab = eck) {
+                    var sd = seiten[qi],
+                        ix = sd[3],
+                        iz = -sd[2];
+                    for (var s = ab + hb; s + hb <= sd[4] - eck + 1e-9; s += sM / 4) {
+                        var St = traubeStaende(n, sd[0] + sd[2] * s - ix * vor, sd[1] + sd[3] * s - iz * vor, Math.atan2(ix, iz), sM);
+                        var nah = !grund(St);
+                        for (var i = 0; !nah && i < St.length; i++) for (var j = 0; !nah && j < fest.length; j++) nah = Math.hypot(St[i].x - fest[j].x, St[i].z - fest[j].z) < lM - 1e-9; // prettier-ignore
+                        if (nah) continue;
+                        ab = s + hb + lM;
+                        for (var f = 0; f < St.length; f++) fest.push(St[f]);
+                        return St;
+                    }
+                }
+            }
+            return null;
+        };
+        var groessen = traubeGroessen(schauer.length, function (i) {
+            return _tagZahl(s0, "traube:" + i);
+        });
+        for (var gr = 0, sk = 0; gr < groessen.length; gr++) {
+            var nT = groessen[gr],
+                StT = nT === 2 && amBrett.length ? amBrett.shift() : amRand(nT);
+            if (!StT) break;
+            for (var mt = 0; mt < nT; mt++, sk++) {
+                var R0 = StT[mt],
+                    gT = schauer[sk];
+                ring.push(R0);
+                for (var su = 0; su < gT.stuecke.length; su++) auftritte[gT.gi].push({ von: gT.stuecke[su].von, bis: gT.stuecke[su].bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true, traube: gr }); // prettier-ignore
+            }
+        }
         auftritte.forEach(function (A) {
             A.sort(function (x, y) {
                 return x.von - y.von;
@@ -9544,6 +9717,7 @@
     function leibRigNeutral(r) {
         _rigRuhe(r);
         if (r.armLot) r.armLot.length = 0; // (der Winkel vom Lot gilt der Pose, die ihn setzt: `leibRigPose`)
+        if (r.ellbogenLot) r.ellbogenLot.length = 0; // (ebenso der Fall des Unterarms zum Lot)
         var mitte = [r.hips, r.spine, r.chest, r.neck, r.head],
             seiten = [r.armL, r.armR, r.legL, r.legR],
             i,
@@ -9800,6 +9974,15 @@
             b = Math.sin((Math.PI * u) / GESTE.hub);
         return (GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h))) * b * b;
     }
+    // DER FALL DES UNTERARMS ZUM LOT IN DER MITTELSTELLUNG (leib-ruhe 4, Leser: `leibRigPose` an jedem Leib, der Wirt an der Vorlage
+    // der Menge, `_bewohnerRaumStellen`): `uz` die Neigung des Ellbogens in der Ruhe (z, rad), `py` die Mittelstellung der Seite
+    // `si` (y, rad; 0 links, 1 rechts) — [x, z] über der Ruhe, mit denen die Neigung nach innen neben dem Leib bleibt (das Gelenk
+    // dreht x · y · z: sin z' = sin z ÷ cos y, x um −atan(tan z' · sin y)); null ohne Mittelstellung und am Tragewinkel nach außen.
+    function leibEllbogenLot(uz, py, si) {
+        if (!py || !((si ? -uz : uz) < 0)) return null;
+        var zc = Math.asin(Math.max(-0.98, Math.min(0.98, Math.sin(uz) / Math.cos(py))));
+        return [-Math.atan(Math.tan(zc) * Math.sin(py)), zc - uz];
+    }
     // DIE POSE DES RIGS an Land (Ruhe ×(1−w) und Gehen ×w, beide additiv über der neutralen Pose `leibRigNeutral`): das
     // Kontrapost mit Atem und der Emotion als Daten-Delta (mp/mref die Profile des Wirts, kalt null), die Beine auf dem Ziel des
     // Gang-Gesetzes (tetrapoda gangFuss, das Becken gangBecken, die Zwei-Knochen-IK), die Arme gegen die Beine, die Becken-Senke.
@@ -9847,6 +10030,22 @@
             add(r.armR.elbow, "x", -RU.ellbogen * wi);
             add(r.armL.elbow, "y", -RU.pronation * wi);
             add(r.armR.elbow, "y", RU.pronation * wi);
+            // DER FALL ZUM LOT BLEIBT NEBEN DEM LEIB (leib-ruhe 4): die Neigung der Ruhe am Ellbogen nach innen (z, `_armRuhe` 2b)
+            // bleibt in der Ebene, in der sie am Rumpf gemessen ist. Die Drehung des Gelenks ist x · y · z: die Mittelstellung (y)
+            // schwenkt eine Neigung um den Oberarm — bei 69° läge der Fall zu 0,93 hinter dem Leib statt neben ihm. z und x stellen
+            // die Richtung des Unterarms genau: sin z' = sin z ÷ cos y, x um −atan(tan z' · sin y). Der Tragewinkel nach außen
+            // schwenkt wie bisher nach vorn: er schafft der flachen Hand der Bind-Pose Luft, im Stand steht ihre Kante am Schenkel
+            // `r.ellbogenLot` merkt je Seite die Mittelstellung und was der Fall ihr zulegte: wer die Pose auf einen anderen Leib
+            // legt (die Vorlage der Menge, `_bewohnerRaumStellen`), stellt den Fall an DESSEN Ruhe — wie `r.armLot` die Schulter
+            var eLot = r.ellbogenLot || (r.ellbogenLot = []);
+            [r.armL.elbow, r.armR.elbow].forEach(function (eb, si) {
+                var py = (si ? 1 : -1) * RU.pronation * wi,
+                    d = eb && r.armRuhe[si].elbow ? leibEllbogenLot(r.armRuhe[si].elbow[2], py, si) : null;
+                eLot[si] = { py: py, d: d };
+                if (!d) return;
+                add(eb, "x", d[0]);
+                add(eb, "z", d[1]);
+            });
             // der Blick der Zeile (`leibStandBlick`): nur die gebackene Zeile trägt ihn — den nahen Kopf stellt der Wirt (`_bewohnerKopf`)
             if (seite === 0 || seite === 1) add(r.head, "y", leibStandBlick(t) * wi);
             var kpMul = mp && Number.isFinite(Number(mp.kpMul)) ? Number(mp.kpMul) : 1;
@@ -9856,15 +10055,26 @@
             if (mp && mref && mp !== mref) {
                 if (!r._kpmulAcc) r._kpmulAcc = Object.create(null);
                 var a = kpMul >= 0.999 || dtK <= 0 ? 1 : 1 - Math.exp(-Math.max(18, 55 * kpMul) * dtK);
+                // DER ARM DER GESTE IST DIE GANZE KETTE (leib-ruhe 1): trägt eine Seite eine Geste (`leibGeste`), heben sich auch die
+                // Beugung ihrer Schulter und ihr Ellbogen nur im Bogen der Geste (`leibGesteWert`, derselbe Anteil wie ihre Abspreizung
+                // am Ende der Pose) — dazwischen hängt der Arm in `STAND.ruhe`. Bis hier hielt das Profil beides über den ganzen Stand:
+                // an stadt-voll um 0,8 standen 35 von 35 Zuschauenden (joy) mit 39° gebeugtem Ellbogen, beide Unterarme 47° vor dem Leib.
+                // (Yoshida et al. 2022, J Orthop Surg Res 17:239, aufrechtes CT, 158 Arme: im Stand hängt der Ellbogen 15,5° gebeugt, IQR 13,2–18,1°)
+                var gW = [leibGeste(mp, mref, 0) ? leibGesteWert(t, 0) : 1, leibGeste(mp, mref, 1) ? leibGesteWert(t, 1) : 1];
                 for (var ri = 0; ri < MOTION_RIG_MAP.length; ri++) {
                     var row = MOTION_RIG_MAP[ri];
+                    var seg = row.bone.split(".");
                     var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi;
+                    // (die Abspreizung selbst, Schulter z, zählt das Ende der Pose vom Lot — dort trägt sie denselben Anteil)
+                    if (seg[1] !== "shoulder" || row.axis !== "z") {
+                        if (seg[0] === "armL") dv *= gW[0];
+                        else if (seg[0] === "armR") dv *= gW[1];
+                    }
                     var accKey = row.key + "." + row.axis;
                     var prev = r._kpmulAcc[accKey] || 0;
                     var out = prev + (dv - prev) * a;
                     r._kpmulAcc[accKey] = out;
                     if (!out) continue;
-                    var seg = row.bone.split(".");
                     var bone = seg.length === 2 ? r[seg[0]] && r[seg[0]][seg[1]] : r[seg[0]];
                     if (bone && bone.rotation) bone.rotation[row.axis] += out * row.mul;
                 }
@@ -12571,6 +12781,7 @@
         brettErlaubt: brettErlaubt,
         spielGaesteWahl: spielGaesteWahl,
         spielProgramm: spielProgramm,
+        TRAUBE: TRAUBE,
         spielTischPartie: spielTischPartie,
         spielGeschehen: spielGeschehen,
         // mensch.wirtschaft markt S1 · handel S1 — DER BESTAND (die erhaltene Größe; Leser: _bestandHalter, _bestandTausch, _bestandAnkunft, _bestandBild)
@@ -12665,6 +12876,7 @@
         leibStandZeile: leibStandZeile,
         leibStandZeit: leibStandZeit,
         leibRigPose: leibRigPose,
+        leibEllbogenLot: leibEllbogenLot,
         leibKette: leibKette,
         leibSohle: leibSohle,
         leibGussLage: leibGussLage,

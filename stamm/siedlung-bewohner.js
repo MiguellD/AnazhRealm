@@ -957,16 +957,30 @@ class AnazhRealm_siedlung_bewohner {
             const vorn = AZ.punkte.filter((p) => p.art === "gast" && !(ohne && ohne.has(p)));
             if (!vorn.length) return null;
             const raumR = gang ? 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 : BW.raumM;
+            // (der Punkt einer Runde hält den Tritt der Laterne wie der Ring der Zuschauer, `_spielProgramm`: der Streifen vor der
+            // Theke ist schmal, ein Mast des Plans steht in ihm — stadt-voll: einkauf #883 stand im Mast)
+            const mastR = FC.AUSSTATTUNG.laterne.tritt.r + BW.saumM;
+            const masten = gang
+                ? (plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z))
+                : [];
             for (const amRand of [true, false])
                 for (let v = 0; v < 40; v++) {
                     const L = vorn;
                     const P = L[Math.min(L.length - 1, Math.floor(g.axis(`${v}:stand:markt`) * L.length))];
-                    const a = (g.axis(`${v}:quer:markt`) * 2 - 1) * P.halb[0];
-                    const b = (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
+                    // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
+                    // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
+                    // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
+                    const a =
+                        (g.axis(`${v}:quer:markt`) * 2 - 1) *
+                        (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
+                    const b = gang
+                        ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
+                        : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
                     const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
                     const [x, z] = [S.ox + lx, S.oz + lz];
                     if (
                         !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
+                        !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
                         (yield* frei(x, z, amRand, null, false, raumR))
                     ) {
                         const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
@@ -3241,13 +3255,44 @@ class AnazhRealm_siedlung_bewohner {
             gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, orte: b.orte }); // prettier-ignore
             wer.push(b);
         }
-        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B }, sek);
-        if (!programm) return null;
+        // DER GRUND TRÄGT DEN STAND (leib-ruhe 2): Land, kein Stück des Platzes, kein Bau — und keine Wand am Leib (die EINE Frage
+        // jedes Stands, `_bewohnerWand` mit `stand`: der Mast der Laterne, die Theke, die Kiste) noch der Tritt einer Laterne des
+        // Plans (fachwerk AUSSTATTUNG.laterne, sie steht erst mit dem Erlebnis des Dorfs). Die Trauben der Zuschauer fragt der Kern
+        // selbst (`feld.frei`): sie rücken ganz, statt dass einer fällt. Bis hier stand der Ring auch im Mast der Laterne.
         const FC = window.__fachwerkCore;
+        const mast = FC.AUSSTATTUNG.laterne.tritt.r + AnazhRealm.BEWOHNER.saumM;
+        const masten = (S.plan.laternen || []).filter(
+            (l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z)
+        );
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
-            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
+            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) &&
+            !masten.some((l) => Math.hypot(q.x - S.ox - l.x, q.z - S.oz - l.z) < mast) &&
+            !this._bewohnerWand(q, q, true);
+        // DER KUNDE VOR DER BUDE HÄLT SEINEN RAUM (leib-ruhe 3): wer am Abend des Programms einkauft (die Kette seines Tags ohne die
+        // Wege, koerper `tagesKette` · `tagesZiel`, je halbe Stunde gelesen), steht an den Punkten seiner Runde (`orte.einkaufRunde`:
+        // vor einer Bude, ihr zugewandt) — im Raster der Liste nehmen sie keinen Raum. Die Traube hält zu jedem den Raum eines Stands
+        // (`BEWOHNER.raumM`). Bis hier stand ein Kunde 0,9 m neben einer Traube und band zwei zu EINER Menge von sechs (stadt-voll
+        // um 0,8 Uhr).
+        const PG = KC.SPIEL_GESETZ.programm;
+        const abends = (b) => {
+            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, b.krank === true, () => 0);
+            for (let h = PG.ab; h < PG.bis; h += 0.5) if (KC.tagesZiel(K, h).akt === "einkauf") return true;
+            return false;
+        };
+        const raum = AnazhRealm.BEWOHNER.raumM;
+        const kunden = [...new Set(L0.filter((b) => b.orte.einkaufRunde && abends(b)).map((b) => b.orte.einkaufRunde))]
+            .flat()
+            .filter((p) => Math.hypot(p.x - mx, p.z - mz) <= R);
+        // (die Reihe hinter der ersten bleibt auf dem Platz, im Rechteck seines Plans: die Gasse trägt keine Traube)
+        const [eu, ew] = [Math.max(pz.ex, pz.ez), Math.min(pz.ex, pz.ez)];
+        const frei = (u, w) =>
+            Math.abs(u) <= eu &&
+            Math.abs(w) <= ew &&
+            ((q) => traegt(q) && !kunden.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < raum))(welt(u, w));
+        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei }, sek);
+        if (!programm) return null;
         programm.auftritte.forEach((A, i) => {
             const auf = [];
             for (const e of A) {
@@ -5935,6 +5980,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
+    // DER KUNDE AN DER THEKE (`marktStand` mit `gang`): so tief ist der Streifen vor der Bude, in dem der Punkt einer Runde liegt — er
+    // beginnt MARKT_GESETZ.vorM (0,6 m) vor ihrem Tritt (Hall 1966, The Hidden Dimension: persönliche Distanz, ferner Rand 0,76–1,2 m — die Armlänge)
+    kundeTiefM: 0.6,
     // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
     // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
     gangM: 2,

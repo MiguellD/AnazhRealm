@@ -1,0 +1,44 @@
+Referenz der Bahn leib-ruhe-1 (das Foto liegt NIE im Repo — nur die Adresse):
+
+Foto:    https://commons.wikimedia.org/wiki/File:2011-08-19_Viktualienmarkt_Muenchen_Pfifferlinge_6112061789_f133be4646_o.jpg
+Lizenz:  CC BY 2.0 — Urheber: Steenbergs from Ripon, United Kingdom
+Beweist: wer am Marktstand steht und schaut, trägt die Oberarme am Rumpf; der Unterarm hebt sich nur zum Greifen oder Tragen
+         (Tasche, Ware) und fällt danach zurück — niemand hält beide Unterarme leer vor dem Leib.
+
+Band (Zahl, keine Kopie): Yoshida et al. 2022, J Orthop Surg Res 17:239 (aufrechtes CT, 158 Arme von 79 Gesunden, CC BY 4.0,
+         https://doi.org/10.1186/s13018-022-03113-5) — im Stand mit hängenden Armen: Ellbogen-Beugung Median 15,5°
+         (IQR 13,2–18,1°), Pronation 90,2° (IQR 79,6–99,4°), Valgus 9,8° (IQR 6,9–12,4°).
+
+Kopf 2 (die Szene: Ruhende sammeln sich am Anlass) — dasselbe Foto.
+Beweist: am Markt steht keiner für sich im gleichen Abstand; die Leute stehen in Trauben von zwei bis vier, Schulter an Schulter
+         und einander zugewandt, die Traube offen zu dem, was sie ansieht (der Stand, die Ware).
+Band (Zahl, keine Kopie): James 1953, Am. Sociol. Rev. 18:569–570 — 7 405 frei gebildete Gruppen im öffentlichen Raum, im
+         Mittel 2,4 Menschen (zitiert nach Forsyth, Group Dynamics); Hall 1966, The Hidden Dimension — persönliche Distanz
+         0,45–1,2 m (der Abstand in der Traube: 1,2 m), nahe soziale Distanz 1,2–2,1 m (die Lücke zur nächsten Traube: 2,1 m).
+         Soll der Trauben: Größe 2–4, im Mittel 2,4 ± 0,2.
+
+Kopf 3 (die ruhende Hand, der Kunde vor der Bude) — dasselbe Foto.
+Beweist: keine Hand steht als Fächer; wer nichts trägt, lässt die Finger locker gebeugt beieinander hängen, der Daumen liegt an.
+Band (Zahl, keine Kopie): Lee & Jung 2014, Int J Occup Saf Ergon 20:91–101 (Flexion and extension angles of resting fingers
+         and wrist), die Tafel der Ruhe-Stellungen der Hand: Grundgelenk 45–70° gebeugt, Mittel- und Endgelenk 10°. Die Zahlen
+         sind aus der Zusammenfassung der Suche gelesen, der Volltext gab 403; Band und Heft aus dem Gedächtnis.
+Das Bild von Kopf 2 (vorher-cc9b0ed3.png) liegt im Verlauf des Zweigs (bis Kopf 3b); das von Kopf 3 ist heute vorher-6fe56b14-kopf3.png.
+         Im Bau (koerper HAND_RUHE): Grundgelenk 55–65° (Zeige- bis kleiner Finger), Mittel- und Endgelenk 10°, der Daumen 46° vor die
+         Handfläche und 17° ab (11° zum Grundglied des Zeigefingers; ANGENOMMEN, ohne Quelle), an der Speichen-Kante der Hand.
+
+Kopf 4 (der Arm hängt am Leib, der Daumen hat Länge, der Kunde steht an der Theke) — dasselbe Foto.
+Beweist: wer steht, lässt den Unterarm neben dem Schenkel hängen — die Hand liegt am Leib, auch beim Beleibten, dessen Oberarm
+         auf der Flanke aufliegt; wer kauft, steht eine Armlänge vor der Theke, ihr zugewandt, im Bereich ihrer Auslage.
+Band (Zahl, keine Kopie): Yoshida et al. 2022 (oben) — die Beugung des hängenden Ellbogens 15,5°: so weit höchstens fällt der
+         Unterarm zum Lot zurück (koerper ARM_RUHE.lot 0,27 rad). Der Daumen: „Investigating Normative Measurements of the Thumb
+         and Index Finger to Aid in Reconstructive Surgery“ (161 rechte Hände, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12309929/)
+         — Daumen 6,6 cm, Zeigefinger 9,0 cm = 0,73; Männer 7,3 ÷ 9,5 = 0,77, Frauen 6,3 ÷ 8,7 = 0,72: das Band 0,72 … 0,77
+         (koerper HAND_MASS.daumenZuZeige 0,75; bis hier 0,48; der Daumen steht 49° vor der Handfläche, bis hier 46°). Die Theke: Hall 1966, The Hidden Dimension — die ferne Phase der
+         persönlichen Distanz 0,76–1,2 m (der Kunde steht 0,6–1,2 m vor dem Tritt der Bude: BEWOHNER.kundeTiefM 0,6).
+vorher-6fe56b14-kopf3.png = Kopf 3, nachher-6fe56b14-kopf4.png = Kopf 4 (beide am main 6fe56b14, stadt-voll um 0,8 Uhr, dieselbe
+         Kamera, Radeon, 1920 × 1080); hand-kopf3.png · hand-kopf4.png = der Ausschnitt der vorderen Hand (320 × 200 Pixel bei
+         700/880, dreifach vergrößert); kunde-kopf3.png · kunde-kopf4.png = derselbe beleibte Kunde (#481), 320 × 520 Pixel
+         zweifach — am Kopf 3 frei auf dem Platz (bei 1300/560), am Kopf 4 an der Theke der rechten Bude (bei 1600/560).
+         Das Bild nachher ist die Sitzung von 05:56 Uhr am Baum VOR dem letzten Schnitt dieses Kopfs (der Fall des Unterarms auf
+         der Vorlage der Menge): die nahen Leiber stehen am Kopf gleich, die Leiber aus dem Satz (im Bild #3 und #186, 8 m)
+         können anders stehen — drei Sitzungen am Kopf selbst gab das GPU-Schloss nicht frei (der echt-Job der CI).

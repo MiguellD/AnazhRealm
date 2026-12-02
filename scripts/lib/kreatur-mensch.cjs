@@ -936,8 +936,14 @@ async function menschBuehnen() {
         // Die Achsen des Baus trägt nah der Knochen, fern der Punkt: sie stehen im Vergleich am Kanon (ihr Leser: gate:mensch-anatomie
         // `leser.menge`). Bis hier stand der Satz am Punkt des eigenen Genoms, schmal gegossen, und der Leib an der nächsten Gestalt:
         // Taille bis 39 %, Schulter bis 17,5 % neben dem Leib (40 Bewohner, Ofen).
-        const gestalt = { n: 0, gestalten: 0, max: 0, wer: "", mass: "", je: [0, 0, 0] };
-        const gestaltK = { n: 0, gestalten: 0, max: 0, wer: "", mass: "", je: [0, 0, 0] }; // (das Konto des Täters bewohner-kreuz)
+        // DIE ECKE TRÄGT (leib-ruhe 4, `ecke`): an der Zeile mit dem größten Wert der Achse Ton × Masse (koerper LEIB_RAUM `kreuz`) der
+        // Satz mit der Ecke gegen den Satz ohne sie, je Maß in Punkten der nahen Breite — gelesen, was die Ecke am Leib bewegt. Bis
+        // hier fiel der Täter bewohner-kreuz am Soll des Abstands zum nahen Leib (5,38 % gegen Soll 5 an der Hüfte des Kinds): die
+        // ruhende Hand (leib-ruhe 3) tastete die Hülle der Menge neu ab, das Kind stand ohne Ecke 3,785 % daneben — die Ecke bewegte
+        // seine Hüfte wie zuvor (2,42 → 2,97 Punkte), und die Linse sah ihr Fehlen nicht mehr.
+        const konto = () => ({ n: 0, gestalten: 0, max: 0, wer: "", mass: "", je: [0, 0, 0], ecke: { kreuz: -1, punkte: 0, wer: "", zelle: "", je: [0, 0, 0] } });
+        const gestalt = konto();
+        const gestaltK = konto(); // (das Konto des Täters bewohner-kreuz)
         const gestaltMessen = () => {
             const Z = S.satz;
             const kc = window.__koerperCore;
@@ -1033,9 +1039,22 @@ async function menschBuehnen() {
                     });
                     return fern;
                 };
+                // die Ecke am Konto G: P der Punkt, den der Satz liest, `fernP` seine Maße — an der Zeile mit dem größten Wert der Achse
+                const eckeZaehlen = (G, P, fernP) => {
+                    const kr = ki >= 0 ? Math.abs(D[o + ki] * 2 - 1) : -1;
+                    if (!(kr > G.ecke.kreuz)) return;
+                    const ohne = masse(dreiecke(A._leibRaumLeib(tafel, P.map((v, ai) => (ai === ki ? mitte[ai] : v)), lage), ix2)).map((x) => (x * s3.x) / s3.y); // prettier-ignore
+                    const je = fernP.map((x, k) => q3(Math.abs((x - ohne[k]) / n0[k]) * 100));
+                    const d = b.genom ? r._dialsAusGenom(b.genom) : {};
+                    G.ecke = { kreuz: kr, punkte: Math.max(...je), wer: `${wer(b)} (Gestalt ${b.gestalt})`, zelle: `Ton ${q3(d.tone)}, Masse ${q3(d.mass)}, Achse ${kc.LEIB_RAUM.achsen[ki].achse} ${q3(D[o + ki] * 2 - 1)}`, je }; // prettier-ignore
+                };
                 const fern = zaehle(gestalt, punkt);
+                eckeZaehlen(gestalt, punkt, fern);
                 // Täter (Selbsttest): die Tafel ohne die Ecke Ton × Masse — ihre Achse liest die Mitte (0), im eigenen Konto
-                if (hat("bewohner-kreuz")) zaehle(gestaltK, mitte.map((m, ai) => (ai === ki ? m : bau[ai] ? kanon[b.gestalt][ai] : D[o + ai])));
+                if (hat("bewohner-kreuz")) {
+                    const ohneEcke = mitte.map((m, ai) => (ai === ki ? m : bau[ai] ? kanon[b.gestalt][ai] : D[o + ai]));
+                    eckeZaehlen(gestaltK, ohneEcke, zaehle(gestaltK, ohneEcke));
+                }
                 // die Akte (nur gelesen, kein Urteil): je Gestalt das Höchste je Maß, das schlechteste Kind und der schlechteste Erwachsene
                 const pcts = fern.map((x, k) => ((x - n0[k]) / n0[k]) * 100);
                 const zl = akte.zeilen.get(b.gestalt) || [0, 0, 0];
@@ -2601,6 +2620,15 @@ function menschUrteil(name, z, soll) {
             gs.n >= 10 && gs.gestalten >= 2 && gs.je.length === 3 && gs.je.every((x, k) => x <= GESTALT_SOLL[k]),
             `die Gestalt des Stands im Satz: ${gs.max} % zum nahen Leib an ${gs.wer || "—"} (${gs.mass || "—"}; bedeckte Breite je Körperhöhe; ${gs.n} im Satz, ${gs.gestalten} Gestalten mit nahem Leib; Schulter · Taille · Hüfte höchstens ${gs.je.join(" · ")} %, Soll ≤ ${GESTALT_SOLL.join(" · ")} %, Ziel 5 % je Maß)`
         );
+        // DIE ECKE TON × MASSE TRÄGT: an der Zeile mit dem größten Wert ihrer Achse bewegt sie ein Maß um ≥ 1 Punkt der nahen Breite
+        // (gemessen am Kind der Gestalt 2: Hüfte 2,95 · Schulter 0,54 · Taille 0,14 Punkte; am main 6fe56b14 Hüfte 2,42) — der
+        // Täter liest die Mitte der Achse: 0 Punkte
+        const ECKE_SOLL = 1;
+        const ek = gs.ecke || { punkte: "ungemessen", wer: "", zelle: "", je: [] };
+        soll(
+            ek.punkte >= ECKE_SOLL,
+            `die Ecke Ton × Masse trägt den Satz nicht: ${ek.punkte} Punkte der nahen Breite an ${ek.wer || "—"} (${ek.zelle || "—"}; Schulter · Taille · Hüfte ${ek.je.join(" · ")}, Soll ≥ ${ECKE_SOLL} an einem Maß — der Satz mit der Ecke gegen den Satz ohne sie, an der Zeile mit dem größten Wert der Achse)`
+        );
         soll(
             b.n >= 10 && b.quote >= 0.9 && b.sektorMax <= 0.5,
             `der Blick der Stehenden: ${b.quote} von ${b.n} auf ihr Ziel, ${b.sektorMax} in einer Richtung`
@@ -2677,7 +2705,7 @@ module.exports = {
             ["bewohner-abendstand", /daheim am Werk/],
             ["bewohner-haltung", /die Haltung des Stands im Satz/],
             ["bewohner-gestalt", /die Gestalt des Stands im Satz/],
-            ["bewohner-kreuz", /die Gestalt des Stands im Satz: [\d.]+ % zum nahen Leib an kind\/kind #\d+ \(Gestalt \d+\) \(Hüfte; Ton [\d.]+, Masse [\d.]+, Achse __tonMasse/], // prettier-ignore
+            ["bewohner-kreuz", /die Ecke Ton × Masse trägt den Satz nicht: 0 Punkte der nahen Breite an kind\/kind #\d+ \(Gestalt \d+\) \(Ton [\d.]+, Masse [\d.]+, Achse __tonMasse/], // prettier-ignore
             ["bewohner-grund", /der Stand nach dem Gang/],
             ["bewohner-nord", /der Blick der Stehenden/],
             ["bewohner-daheim", /ohne Platz/],

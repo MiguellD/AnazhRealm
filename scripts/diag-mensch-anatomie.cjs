@@ -109,8 +109,18 @@ function messe(sb, verzerre, dials) {
     const ball = aug.eyeL.children.find((c) => c.isMesh && c.material.userData.__klasse === "eye");
     return {
         Hk,
-        handL: spanne(punkte(T, P.hand1), 1).l / Hk,
-        handB: spanne(punkte(T, P.hand1, new Set([P["tA_1"]].filter(Boolean))), 0).l / Hk,
+        // (die Hand misst GESTRECKT, wie die Anthropometrie Hand-Länge und -Breite misst: der Bau trägt sie in ihrer Ruhe gebeugt,
+        // koerper HAND_RUHE — leib-ruhe 3; bis dahin war der Bau selbst die gestreckte Hand)
+        ...(() => {
+            const G = Object.keys(P).filter((n) => /^f[ABC]\d_1$/.test(n)).map((n) => P[n]);
+            const alt = G.map((g) => g.rotation.x);
+            G.forEach((g) => (g.rotation.x = 0));
+            B.character.updateMatrixWorld(true);
+            const o = { handL: spanne(punkte(T, P.hand1), 1).l / Hk, handB: spanne(punkte(T, P.hand1, new Set([P["tA_1"]].filter(Boolean))), 0).l / Hk };
+            G.forEach((g, i) => (g.rotation.x = alt[i]));
+            B.character.updateMatrixWorld(true);
+            return o;
+        })(),
         handgelenk: maxBreite(unterP, yW + 0.03 * lU, yW + 0.1 * lU, 1) / Hk,
         unterarm: maxBreite(unterP, yE - lU * 0.2, yE - lU * 0.7, 10) / Math.max(1e-6, maxBreite(armP, yS - (yS - yE) * 0.4, yS - (yS - yE) * 0.85, 10)), // prettier-ignore
         kopfH: kopf.l / Hk,
