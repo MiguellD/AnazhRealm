@@ -1,0 +1,5763 @@
+[
+ {
+  "g": "planet",
+  "l": "planet.geologie.platten",
+  "n": 9,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 9,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar Schummerung gegen",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.vulkan",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar Glutbild gegen La",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.gebirge",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar Felswand gegen Fo",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.unterwelt",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "KORPUS",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:Korpus fehlt: Band realer Mündungsdichte",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.lagerstaette",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Jury trennt drei Genesen“ —",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.inneres",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 inklinationAbwGrad ungemessen gegen Soll ≤ 5 ° ✗ · orte 0 gegen Soll ≥ 20 ✗ · Täter: Leser fehlt: planet-core.js:264 PLANET_ERDE ohne Dipol (kein Feld, kein Pol, keine Stärke); voxel-worker.js:1446 planetOrtAuftrag antwortet mit biom,breite,co2,delta,hoeheM,kohlenstoff,krusteAlterMa,kuesteKm,laenge,land,orogenAktiv,orogenAlterMa,orogenStaerke,plankton,regen,requestId,samen,stauchung,type,version,zeitMa; im Stamm kein Leser eines Kompasses · Fächer 0/20 Adressen (20 Orte) in 29 ms · Leser stamm _planetAuftrag (die Reise) — ein Kompass liest das Feld nirgends · Gesetz voxel-worker.js:1446 planetOrtAuftrag (planet-core.js:264 PLANET_ERDE) · 20 ohne Fähigkeit (planet-core.js:264 PLANET_ERDE ohne Dipol (kein Feld, kein Pol, keine Stärke); voxel-worker.js:1446 planetOrtAuftrag antwortet mit biom,breite,co2,delta,hoeheM,kohlenstoff,krusteAlterMa,kuesteKm,laenge,land,orogenAktiv,orogenAlterMa,orogenStaerke,plankton,regen,requestId,samen,stauchung,type,version,zeitMa; im Stamm kein Leser eines Kompasses) · ungemessen: der Kompass im Bild (am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T14:55:23.919Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T12:32:30.852Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.geologie.einschlag",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 tiefeDurchmesser ungemessen gegen Soll 0,2 ± 20 % ✗ · profilAbwProzent ungemessen gegen Soll ≤ 15 % ✗ · Täter: planet-core.js:1389 punktKern und gelaende-core.js:2821 hoehe tragen keinen Krater-Term: 144 Senken in 9 Welten, bergab gesucht, 0 Näpfe mit Rand (Tiefe/Durchmesser ≥ 0.02) · Fächer 400/400 Adressen (24 Saaten × 16 Orte + 16) in 1407 ms · Leser stamm/gelaende-boden.js:810 _terrainMacroSurfaceY · Gesetz gelaende-core.js:2821 hoehe (Reise-Welt aus gelaende-core.js:6069 lageAus) · schlechteste {\"saat\":10,\"ort\":1,\"zeit\":null} hM -60.5 · Bild dort Ego am Rand der tiefsten Senke der Reise-Welt anazh-realm-seed@-39.74_115.08_0 bei -3137/-9137 (-60.5 m), Blick in sie · ungemessen: der Napf im Bild gegen das Kraterfoto (am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T14:00:59.166Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T12:32:30.852Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.relief.grossform",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:44:35.608Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:56:32.588Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.relief.formschatz",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blind-Klassifikation von Eg",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.relief.boden",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar Ego-Bild gegen Fo",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.relief.wandel",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ablagerungJeAbtrag ungemessen gegen Soll 1 ± 10 % ✗ · minuten ungemessen gegen Soll ≤ 10 min ✗ · Täter: das Wasser gräbt nicht: worldMeta.voxelEdits schreibt nur stamm/gelaende-chunks.js:3021 _addVoxelEdit aus dem Verb (stamm/feld-dsl.js:1000), der Automat des Wassers füllt den Graben (6 von 8 geflutet) und trägt kein Sediment — 0 m Abtrag nach 10 min an 8 Gräben (gelaende-core trägt kein Abtrag-Gesetz, keine Exner-Bilanz) · Fächer 24/24 Adressen (8 Orte × 3 Zeiten) in 4853 ms · Leser stamm/feld-dsl.js:1000 carveVoxel (das Verb graben) · stamm/gelaende-chunks.js:2142 _voxelSurfaceY (der Boden mit den Edits) · Gesetz stamm/gelaende-chunks.js:3102 carveVoxel → :3021 _addVoxelEdit (der einzige Schreiber von worldMeta.voxelEdits) · stamm/wasser-hydro.js:915 _nassAt · schlechteste {\"saat\":null,\"ort\":[0,1.5],\"zeit\":1} abtrag 0 · Bild dort Third 6 m über dem Graben 0:1.5 bei [-2266.4,-2526.4] (Sohle 34.327 m, trocken), 1 min nach dem Graben, Blick auf Sohle und Fuß · ungemessen: das Bildpaar vorher/nachher am Graben (am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:44:35.608Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:35:07.956Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.seegang",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:17:08.349Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.gezeiten",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:17:08.349Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.stroemung",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:17:08.349Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.eis",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar Scholle“ — das Ur",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.kreislauf",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 988 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:17:08.349Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wasser.tiefsee",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindtest gegen Taucherfoto",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.lagen",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindtest 20 Draufsichten g",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.wolken",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Zeitraffer gegen Zeitraffer",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.klimazonen",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 schneegrenzeM 242,141 gegen Soll 2900 ± 20 % ✗ · baumgrenzeM 228,452 gegen Soll 2100 ± 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3138,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js:5918 kuehlungKJeM (die Höhe gestaucht: 18 K ÷ 162,5 m = 0,11 K/m, Erde 0,0065 K/m) · Fächer 17/17 Adressen (16 Saaten + 1) in 31 ms · Leser stamm _schneeGilt und der Boden (stamm/gelaende-boden.js:833 _gelaende) · Gesetz gelaende-core.js schnee (die Kühlung gelaende-core.js:5918 kuehlungKJeM) an der Lage der Welt · schlechteste {\"saat\":4,\"ort\":null,\"zeit\":null} schnee 166.4357930108963 · Bild dort Ego in der Welt anazh-realm-seed@44.42_10.03_0 (44.42°), Blick zum höchsten Grund, Mittag · ungemessen: die Grenzen im Bild gegen das Foto eines Gebirges gleicher Breite (Beleg, am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:07:03.088Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.extreme",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:07:03.088Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:37:54.457Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.vorhersage",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "KORPUS",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:Korpus fehlt: das eingefrorene Bildmodel",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.wetter.fremde-atmosphaeren",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Himmelsfarbe … gegen Foto (",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.zeit.klimageschichte",
+  "n": 9,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 9,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3 m (planet-core.js:2092 planetKlimaGlobal: Sternfluss und Walker-Thermostat über Ma, kein CO₂-Antrieb in Jahren) · Fächer 122/136 Adressen (48 Saaten × 2 Zeiten + 40) in 914 ms · Leser stamm/feld-leben.js:1298 _planetAuftrag planet-ort (die Reise: Ort und Zeit der Welt) · Gesetz voxel-worker.js:1446 planetOrtAuftrag → planet-core.js:2092 planetKlimaGlobal · gelaende-core.js:5911 ortGesetz (Sommer, Winter, schneeBandM) · 14 ohne Fähigkeit (kein Küstenpunkt k13 unter 800 Lagen (planet-ort kuesteKm)) · schlechteste {\"saat\":1,\"ort\":null,\"zeit\":0.0001} schnee -0.934 · Bild dort Ego an der Schneegrenze des Punkts [78.28,-180] (-0.934 m) zur Zeit +100 a, Blick hangauf · ungemessen: das Bildpaar der Schneegrenze heute / +100 a (am Gerät); der Sprung ≤ 5 s des Preises (die Maschine)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:21:53.269Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "27d2f60e",
+    "datum": "2026-11-28T02:26:51.441Z"
+   }
+  }
+ },
+ {
+  "g": "planet",
+  "l": "planet.zeit.archiv",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildvergleich gegen Fotos d",
+  "akten": {}
+ },
+ {
+  "g": "planet",
+  "l": "planet.erde.gestalt",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Ortskundige wählen die Regi",
+  "akten": {}
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.himmelsmechanik",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "❌ genesis: Bahn 0/100 grob, 0 fein · ❌ wiese: Bahn 0/100 grob, 0 fein · ❌ genesis:third: Bahn 0/100 grob, 0 fein · ❌ wiese:third: Bahn 0/100 grob, 0 fein · WEG ROT keine Zeile gegen die Geschichte · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,26",
+    "kopf": "e524140b",
+    "datum": "2026-12-02T10:27:47.044Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:21:19.246Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.sternhimmel",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:03:39.341Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.sterne",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:14:47.843Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.systeme",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 · ROT Umfang nicht erzeugbar: kein Riesenplanet: 0 Planeten, also 0 Monde je Riese (der EINE Mond der Welt kreist um keinen Riesen) (verlangt 10 Monde je Riesenplanet, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T18:15:16.049Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.welten",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "❌ Heimat Bilanz 4.869 (5–12,5) · Schatten-Anteil 0.2054 · A/B 1.000 · A/C 0.325 · Kappe 1489 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Ferne Bilanz 4.915 (5–12,5) · Schatten-Anteil 0.2034 · A/B 1.001 · A/C 0.312 · Kappe 1500 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Zenit der Ferne B/R 1.283 · 20736 px · Uhr 0.5 (Soll < 1) · ✅ Gegenlauf Zenit der Heimat B/R 1.742 · 20736 px · Uhr 0.5 (Soll > 1) · ✅ Tor führte in b9955583 (17.7 s, Schwere -3.71) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:05:01.127Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.ereignisse",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 456 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:05:49.670Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.eigengesetz",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:02:42.032Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.kunstwelten",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:08:35.554Z"
+   }
+  }
+ },
+ {
+  "g": "kosmos",
+  "l": "planet.kosmos.galaxien",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 636 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:10:20.896Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.arten",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "radeon:ROT:ROT",
+  "tafel": "fehlt:R11 Prüfer: „Blindtest … Gattung; Herbar",
+  "akten": {
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "45bad33f",
+    "datum": "2026-11-26T22:25:23.796Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.biome",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S4 Umfang nicht erzeugbar: keine Orbit-Pose (scripts/werkbank.cjs /bild); der Wuchs des Planeten trägt nur Decke und Wald — keine Mangrove, kein Moor, keine Küstenwüste (voxel-worker.js planetOrtAuftrag delta.wuchs) · passtProzent 76,923 % gegen Soll ≥ 90 % ✗ · orbitAehnlich ungemessen gegen Soll ≥ 0,7 ✗ · Täter: voxel-worker.js planetOrtAuftrag (delta.wuchs nur Decke und Wald) + scripts/werkbank.cjs (keine Orbit-Pose)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:20:27.178Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.lebenslauf",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildreihe gegen Fotoreihe d",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.jahreslauf",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „12-Wochen-Bildreihe gegen W",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.dichte",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Ring-Bildanteil gegen Foto;",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.pflanzen.kraft",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildreihe Durchgang gegen V",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.arten",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 arten 3 Arten gegen Soll ≥ 5 Arten ✗ · minPx 200 px gegen Soll ≥ 200 px ✓ · spielStunden 0,013 Spielstunden gegen Soll ≥ 1 Spielstunden ✗ · biome 3 Biome gegen Soll ≥ 3 Biome ✓ · Täter: stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Wassers (stamm/kreatur-fauna.js)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:13:12.615Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.bewegung",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FISCH_GESETZ (starrer Leib) / kein Laufvogel",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:13:12.615Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:12:28.251Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.verhalten",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: der Hirsch trägt 3 Akte statt ≥ 30 (kein Alarmruf, kein Komfort, kein Markieren, kein Drohen) · rang 0,316 gegen Soll ≥ 0,7 ✗ · alarmS 0,05 s gegen Soll ≤ 1 s ✓ · akte 3 Akte gegen Soll ≥ 30 Akte ✗ · spielStunden 1 Spielstunden gegen Soll ≥ 1 Spielstunden ✓ · Täter: tetrapoda-core.js VERHALTEN.aktionen (das Buch der Aktionen) / ETHOGRAMM_GESETZ",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:13:12.615Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.lebenszyklus",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildpaar Kitz/Hirsch Panel“",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.masse",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Silhouette gegen Murmuratio",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.wanderung",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 Umfang nicht erzeugbar: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 57,259 gegen Soll ≤ 2 ✗ · spieltage 1 Spieltage gegen Soll ≥ 7 Spieltage ✗ · Täter: tetrapoda-core.js wandern.leashBaseM 18 m (die Leine um den Geburtsort)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:13:12.615Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.tiere.mensch",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · findeQuote 0 gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-wege.js _trittStufe (ein Gang tritt keine Fährte)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:13:12.615Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.wasser.lebensraeume",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Klassifikator erkennt den L",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.wasser.bild",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UNGEMESSEN:A:Abbruch",
+  "quelle": "gtx",
+  "wert": "S1 die Leiter leben.wasser.bild ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:18:09.465Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.wasser.netz",
+  "n": 6,
+  "heute": 4,
+  "kern": 0,
+  "front": 5,
+  "bisOben": 2,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:51:21.559Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:03:51.279Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.wasser.rhythmen",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:51:21.559Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:03:51.279Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.netz",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 9 von 32 Saaten × 100 Spieljahre · Fächer 9/32 Adressen (32 Saaten) in 26558 ms · Leser stamm _kreaturFrass · saaten 9 gegen Soll ≥ 32 ✗ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0,2 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T14:42:05.534Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:09:27.699Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.vielfalt",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:ohne Täter|geteilt",
+  "quelle": "gtx",
+  "wert": "ego (first) 3 Sichtungen in 601 Spiel-s (baer 268 px 35 m 135 s · wesen 249 px 46 m 570 s · wesen 277 px 45 m 573 s), 618 Prüfungen, 35 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 1 Sichtungen in 600 Spiel-s (fuchs 283 px 20 m 423 s), 619 Prüfungen, 38 Masken, Bestand bis 20, im Blick erschienen 0",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T10:04:00.931Z"
+   },
+   "radeon": {
+    "u": "GRÜN",
+    "p": "UNGEMESSEN unter Last ×1,51",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T13:31:42.292Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.dynamik",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3012,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:12:12.232Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.zerfall",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildreihe gegen forensische",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.sukzession",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „gegen die Yellowstone-1988-",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.stoffe",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (113 Schlüssel der Antwort, davon Stoff: atmo, atmo.o2Pal, atmo.sprungMa, atmo.baendereisenLagen, kohlenstoff, kohlenstoff.nppG, kohlenstoff.verweilJahre, kohlenstoff.pflanzeTH · cTropenwald ungemessen gegen Soll = 200 t C/ha ✗ · cSteppe ungemessen gegen Soll = 10 t C/ha ✗ · Täter: stamm/vegetation-wiese.js _naehrstoffAt · planet-core.js planetOrt (kein Kohlenstoff)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "cc9b0ed3",
+    "datum": "2026-12-01T21:36:29.831Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.oeko.partner",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "7 Orte im Bild, Bestäuber (im Kegel) 22/0/12/10/0/4/10 (Pixel 15/0/2/20/0/9/11), Blüten (Pixel) 773/89/219/1229/136/1964/715, r 0.14 (Soll ≥ 0,5) · ROT r 0.14 < 0,5",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T04:19:54.443Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "f68dbf09",
+    "datum": "2026-11-19T05:41:47.317Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.stammbaum",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: kein Baum des Samens: 7 Arten, 0 mit Ahn (tetrapoda-core GATTUNGEN), 0 ausgestorben; die Welt trägt 7 Arten (4 Gattungen + Vogel, Fisch, Bestäuber), nicht 10 · rf ungemessen gegen Soll ≤ 0,3 ✗ · arten 7 gegen Soll ≥ 10 ✗ · Täter: tetrapoda-core.js GATTUNGEN (kein Baum des Samens)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.erbe",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: die größte Herde trägt 4 Tiere (tetrapoda-core.js:289 herde.wurf), und ein Tier trägt nur die Größe — kein Muster, keine Narbe, kein Gang je Individuum · wiedererkanntProzent 0 % gegen Soll ≥ 90 % ✗ · herde 4 gegen Soll ≥ 100 ✗ · spieltage 1 gegen Soll ≥ 1 ✓ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herde 3–7) / stamm/kreatur-leben.js (ein Tier trägt nur bs)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.muster",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: Δ ln M̄ mit Wolf -0.07, ohne -0.0358 (Gegenlauf 0.0342) nach 20 Hirsch-Generationen in 2600 Takten (24 s) — 10³ Generationen trägt der Takt nicht: die Probe rafft ≈ 25 je Lauf · dGroesseMit -0,07 gegen Soll < 0 ✓ · gegenlauf 0,034 gegen Soll > 0 ✓ · generationen 20 gegen Soll ≥ 1000 ✗ · Täter: stamm/kreatur-leben.js _creatureNaturalBirth (kein Erbe der Größe)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.zeitreise",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Panel ordnet Bildpaare“ — d",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.bauplan",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: 1 000 Zufalls-Genome: im Deckel gegossen und gelaufen 20 (der Guss eines Genoms kostet den Ofen der Gattung) · bewegtProzent 95 % gegen Soll ≥ 95 % ✓ · genome 20 gegen Soll ≥ 1000 ✗ · volumenFaktor ungemessen gegen Soll ≥ 10 ✗ · Täter: stamm/koerper-leib.js _buildCreatureGroup (5 Dials — der Raum der Genome)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.fremde-physik",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter g × 0.3 / 1 / 3: 0.0058 / 0 · saatenJeG 1 gegen Soll ≥ 50 ✗ · steigung 0,26 gegen Soll 0,75–1 ✗ · gMin 0,3 gegen Soll ≤ 0,3 ✓ · gMax 3 gegen Soll ≥ 3 ✓ · Täter: stamm/koerper-leib.js _buildCreatureGroup (der Guss liest keine Schwere)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T14:46:12.172Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:39:26.173Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.zivilisation",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herdengröße fest)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:00:59.087Z"
+   }
+  }
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.mikroben",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildvergleich der Zonierung",
+  "akten": {}
+ },
+ {
+  "g": "leben",
+  "l": "leben.evolution.fossil",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1469 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:02.624Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T16:39:35.106Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.verschieden",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Prüfer findet 0 gleiche Paa",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.gesicht",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Umfang 9 < 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m) — Täter: der Kopf des Mensch-Gusses (koerper-core.js KOPF_SOLL, foundry-core.js Gesicht) · Samen mit einem Zug außerhalb KOPF_SOLL 9 (Soll ≤ 0) · Umfang 9 (Soll ≥ 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m)) · 9 Köpfe gemessen, 9 eigene Güsse · 0 (1.379 m): lippeL -20.56, haarDeckung 0.892 · 1 (1.496 m): lippeL -17.65, haarDeckung 0.748 · 2 (1.628 m): lippeL -17.39, hoehleL -13.3, haarDeckung 0.895 · 3 (1.008 m): lippeL -18, hoehleL -13.96 · 4 (1.584 m): lippeL -17.36, haarDeckung 0.823 · 5 (1.166 m): lip · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:28:20.162Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×5,42",
+    "kopf": "f0a89f7e",
+    "datum": "2026-11-23T07:04:52.454Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.tracht",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Prüfer ordnet Epoche“ — das",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.stoff",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:22:03.383Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.ausdruck",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10² Gänge nach Alter, Bau, Last, Verletzung: 0 Bewohner unter Last oder verletzt (von 1357), Alter nur 2–90 J. (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:58:46.619Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.leib.spur",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "S1 auge: Bild karte2.mensch.leib.spur_1-S1.png an Pose stadt-voll: 3 m vor dem nächsten Bewohner gegen Vorbild Porträts 18–80 J. (Prüfer-Altersschätzung, Fehler ≤ 15 J.) · Alter 2–90 J. — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:19:49.534Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.regeln",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 ROT: fehlender Leser: kein Ballspiel, kein Gegner, keine Rolle Schiedsrichter (TAGES_GESETZ rollen) (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:07:41.901Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×2,63",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T06:03:06.608Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.koerper",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Umfang 0 < 3 Untergründe gemessen (Stufe · Hang · Gerät) — Täter: der Fuß im Stand (koerper-core.js leibPlan, Gang-Gesetz) · Fuß-Gleiten im Stand (cm, größtes) 1245.8 (Soll ≤ 2) · Umfang 0 (Soll ≥ 3 Untergründe gemessen (Stufe · Hang · Gerät)) · Fläche gehen {\"tempo\":1.576,\"neig\":0.6,\"phasen\":4,\"gleitenCm\":312.52} · laufen {\"tempo\":6.281,\"neig\":1.4,\"phasen\":4,\"gleitenCm\":1245.83} · Hang {\"tempo\":1.576,\"neig\":3.7,\"phasen\":4,\"gleitenCm\":312.52} (steilster im Umkreis 3.9°) · Stufe und Gerät stellt die Probe nicht · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T04:30:57.148Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.koennen",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S3 ROT: fehlender Leser: kein Wettkampf, kein Bestwert (477 Bewohner, 131 im Sport-Akt) (koerper-core.js:5126) · gemessen 131 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:33:29.775Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.mannschaft",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:15:56.159Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×2,56",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T06:04:35.972Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.arena",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 ROT: fehlender Leser: kein Jubel: das Gemüt der Bewohner liest Akt und Furcht, keinen Spielstand, keine Stimme (stamm/siedlung-bewohner.js:2283) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:11:48.715Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.kunst",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "gtx:ROT:ROT,radeon:ROT:ROT",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T06:24:13.225Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×2,03",
+    "kopf": "6fe56b14",
+    "datum": "2026-12-02T04:18:45.766Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.geistspiel",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Umfang 4 < 10 Tische — Täter: koerper-core.js SPIEL_GESETZ.arten.brett.tische (4 Tische je Abend, spielProgramm) · Elo des Schwächsten 1086 (Soll 800–2000) · Elo des Stärksten 1531 (Soll 800–2000) · ρ Rang ↔ Übung 0.5357 (Soll ≥ 0.6) · Umfang 4 (Soll ≥ 10 Tische) · 100 Partien · 15 Spieler · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "33b70d0e",
+    "datum": "2026-12-01T19:26:20.088Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T12:51:41.571Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.sport.medium",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 ROT: fehlender Leser: kein Ski, keine Kante, kein Schwung auf Schnee: der Leib kennt 11 Verben (Gehen, Sprint, Sprung, Rutsch, Klettern + schaukeln, rutschen, klettern, hangeln, balancieren, wippen) (koerper-core.js:5789) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:45:10.662Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.tag",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an größte Abweichung je ATUS-Hauptkategorie 1 verfehlt ≤ 0.2 — Täter: koerper-core.js tagesPlan: 13 Akte aus der Stunde allein (kein Wochentag: 1 der Personen-Stunden wie am ersten Tag, kein Alter), 12 von 17 Hauptkategorien leer · größte Abweichung je ATUS-Hauptkategorie 1 (Soll ≤ 0.2) · Tage gefolgt 2 (Soll ≥ 7) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt durch den Tag gefolgt) · 12 Proben (je Tag 3 · 7 · 10 · 12,5 · 17,5 · 21 Uhr) an 1357 Bewohnern, Akte abend · arbeit · besuch · brett · einkauf · hilft · jagd · mittag · morgen · schlaf · spiel · streife · zuschauen, Hauptkategorien belegt 5 von 17 {\"11\":0.024,\"12\":0.234,\"18\":0.128,\"01\":0.273,\"05\":0.232,\"?einkauf\":0.001,\"?h · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:34:27.746Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:24:59.726Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.gespraech",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:37:10.041Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:27:18.741Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.netz",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Prüfer sagt aus Gesten“ — d",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.generationen",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Prüfer ordnet Kinder den El",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.absicht",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:33:17.648Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,26",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:29:16.300Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.geist.innenleben",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Panel nennt das Gefühl“ — d",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.bevoelkerung",
+  "n": 9,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 8,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 Personen über die Liste der Stadt (307 Häuser) um 10.01 Uhr, Wohnort ≠ Arbeitsort (> 20 m) 14 von 20 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:33:40.696Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:46:01.971Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.bild",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T05:10:39.590Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.dichte",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S3 ROT an Umfang 104 < 1000 Gehende gemessen — Täter: größte Dichte 1.41 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.122 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 104 (Soll ≥ 1000 Gehende gemessen) · 1651 Proben je Gehendem und s, größte Dichte 1.41 P je m², die Klassen [{\"von\":0.5,\"bis\":1,\"n\":304,\"rho\":0.64,\"v\":1.09,\"weidmann\":1.24,\"ab\":0.122}] · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T06:02:52.271Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.rhythmus",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: 10⁴ Wege je Stunde: die Stadt trägt 980 Wege je Stunde an der Spitze (1357 Bewohner) (gemessen 980, Soll 10000 Wege je Stunde) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,41",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T06:38:58.624Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.seuche",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner einer Stadt im Ausbruch: die Welt trägt 1213 Bewohner in 1 Siedlungen (die Stadt 1213), keiner erkrankt (gemessen 1213, Soll 10000 Bewohner einer Stadt) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T08:40:38.355Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.menge.kollektiv",
+  "n": 7,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S4 ROT: Umfang nicht erzeugbar: 10⁵ Bewohner einer Stadt in der Räumung: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357) (gemessen 1357, Soll 100000 Bewohner einer Stadt) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T12:00:30.539Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:29:25.969Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.groesse",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „2AFC Straßen- und Luftbild“",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.form",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Großstadt 10⁴ Häuser binnen 40 s: „dorf 9 10000“ steht mit 9072 Häusern (149 gebaut, 8923 Hülle) nach 40.4 s und 846 Takten (gemessen 9072) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:55:41.953Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,34",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:17:44.435Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.vertikal",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:03:57.737Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:26:49.706Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.breite",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Region einer Stadt aus 6 er",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.siedlungsnetz",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.69 km vom Spieler (5 Siedlungen) (gemessen 0.69) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:26:29.786Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,35",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:11:42.217Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.habitat",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: EINE Siedlung unter der Erde mit 10² Bewohnern: von 1357 Bewohnern mit Leib stehen 0 mehr als 2 m unter dem Grund (gemessen 0, Soll 100 Bewohner unter der Erde) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:41:12.655Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.stadt.messlatte",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blindpaar … das Panel wählt",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.netz.gestalt",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Umfang 1 < 8 Saaten (Orte mit stehendem Plan) — Täter: Gefälle 30 % an d:7@836,438 (fachwerk STRASSENGRAPH) · Wand im Korridor: ortsdurchfahrt 39 (haus_marokkanisch bei 803.8,485.0 (d:7@836,438)); wohnstrasse 192 (haus_italienisch bei 844.4,474.5 (d:7@836,438)); gasse 1445 (haus_provenzalisch bei 868.2,455.4 (d:7@836,438)); feldweg 98 (haus_italienisch  · Gefälle p95 % (die steilste Saat) 30 (Soll ≤ 9.5) · Wegeklassen 4 (Soll ≥ 4) · Wand-Stellen im Fahrkorridor 1774 (Soll ≤ 0) · Netz des Orts km 7.13 (Soll ≥ 10) · Umfang 1 (Soll ≥ 8 Saaten (Orte mit stehendem Plan)) · Saaten d:7@836,438 30 % · je Klasse m ortsdurchfahrt 678, wohnstrasse 987, gasse 5035, feldweg 432 · der Korridor gelesen, nicht gefahren · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T05:23:31.158Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.netz.verkehr",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UNGEMESSEN:keine Akte",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:die Mechanik (Wagen am Steuer, Tag + Nac",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.netz.massenverkehr",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 ROT: fehlender Leser: keine Linie, kein Halt, kein Fahrzeug des Massenverkehrs: der Verkehr einer Siedlung legt nur Wagen an Wenden an (stamm/siedlung-verkehr.js:27) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T05:49:27.490Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "30e01e75",
+    "datum": "2026-11-22T22:39:54.414Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.netz.stoffwechsel",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 ROT: fehlender Leser: die Laterne brennt ohne Leitung: keine Trennung, von der ein Licht abhinge (1228 Laternen in der Szene, 0 Leitungen) (stamm/siedlung-ort.js:562) · gemessen 1228 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T06:15:43.218Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ddaf883d",
+    "datum": "2026-11-23T03:56:09.618Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.bau.bedarf",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "radeon:ROT:ROT",
+  "tafel": "fehlt:R11 Prüfer: „50 Bauten blind nach Funkti",
+  "akten": {
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "45bad33f",
+    "datum": "2026-11-26T23:43:51.832Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.bau.huelle",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „≥ 15 % „Foto““ — das Urteil",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.bau.innen",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „200 Räume blind klassifizie",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.bau.bauen",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "fachwerk Labor ↔ Welt an derselben Kamera: 44.5 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4455 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T07:14:52.835Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.fahrzeug.medium",
+  "n": 8,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: Wasser: kein Floß, Boot oder Segler steht in der Welt (gemessen 0, Soll 1 Wasserfahrzeug (Floß bis Segler)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:28:36.446Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:23:06.194Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.fahrzeug.form",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt (gemessen 0, Soll 2 Werke mit gebauter Hülle (Floß, Gleiter)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:09:04.507Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:10:09.294Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.fahrzeug.gestalt",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "S1 auge: Bild karte2.mensch.fahrzeug.gestalt_1-S1.png an Pose stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund gegen Vorbild Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattung erkannt · 6 Fahrzeug-Typen, 21 Wagen — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T15:57:37.994Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:31:02.563Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.fahrzeug.lenker",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UNGEMESSEN:keine Akte",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.fahrzeug.maschine",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:44:50.026Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:52:02.674Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.flur",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: die Flur eines Dorfs ≈ 1 km²: 2 gemalte Äcker decken 0.00034 km² (fachwerk-core dorfLayout: 1–2 Äcker je Feldweg-Ende, 12–21 × 8–15 m) (gemessen 0.000342) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:47:27.057Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:37:19.357Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.frucht",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 % · 537 Pflanzen im Acker (weizen in 537 Strecken · Wildwuchs 11) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T13:09:52.764Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,44",
+    "kopf": "92425427",
+    "datum": "2026-11-30T12:18:18.992Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.tier",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/192 Adressen (8 Saaten × 24 Zeiten) in 32249 ms · Leser stamm/siedlung-be (gemessen 0, Soll 1 jagende oder fischende Bewohner (je Saat, 8 Saaten)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T13:06:08.603Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "92425427",
+    "datum": "2026-11-30T12:12:54.189Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.erdbau",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: Terrasse, Mühlteich, Damm: kein Erdbau der Bewohner im Plan (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:52:14.503Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:35:40.311Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.strom",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 15 draußen (89 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 15) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:36:00.340Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:45:44.692Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.hand",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: 50 Bewohner sichtbar bei der Feldarbeit: um 10 Uhr 2 am Acker (89 Bewohner) (gemessen 2) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "486a6685",
+    "datum": "2026-11-25T08:05:18.300Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "b1f0de0e",
+    "datum": "2026-11-25T01:24:51.124Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.nahrung.jenseits",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: Gewächshaus und Garten im Ort: keiner unter 247 Häusern (Rollen kirche/gasthaus/wohnhaus/scheune/schmiede/pfarrhaus/kapelle/rathaus/kaufhaus/patrizierhaus/werkstatt) (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:53:56.609Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.stoffstrom",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10 Waren im Strom: über 7 Tage änderte sich der Bestand von 2 Waren (eisen, fleisch; 3 Arten beim Spieler und an 23 Haltern des Gesetzes bestandAm — je Halter EINE Ware, koerper-core.js BESTAND_GESETZ.herstellung) (gemessen 2, Soll 10 Waren im Strom über 7 Tage) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "6fe56b14",
+    "datum": "2026-12-02T03:58:43.796Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.beruf",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10 Berufe mit Handlung: am Werk tragen 1107 Bewohner aus 19 Rollen 7 Handlung(en) (pwalk/geselle/pwalk/meister/joy/pwalk/pwalk/lehrling/pwalk/krank/meister/pwalk/krank/geselle) — die Haltung folgt dem Akt des Tags, nicht dem Beruf (koerper tagesHaltung) (gemessen 7) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:29:31.051Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.markt",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: kein Preis: die 10 Stände des Markts tragen 3 Waren (eisen, fleisch, kraut) als Menge ohne Preis, das Gesetz der Herstellung 3 (koerper-core.js BESTAND_GESETZ.herstellung) — keine Knappheit hebt das Brot, kein Brot am Stand (gemessen 3, Soll 10 Waren an einem Markt) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "33b70d0e",
+    "datum": "2026-12-01T19:31:22.147Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,27",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T14:38:56.101Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.handel",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10 Routen zwischen Orten: 0 der 21 Wagen außerhalb ihres Plans — die Wagen fahren zwischen den Wenden EINER Stadt (1 Siedlung(en)) (gemessen 0, Soll 10 Routen zwischen Orten) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,43",
+    "kopf": "e1a54023",
+    "datum": "2026-11-25T17:03:52.114Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "e1a54023",
+    "datum": "2026-11-25T17:13:13.767Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.technik",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: 10² Techniken in ≥ 5 Pfaden (50 Saaten): die Welt trägt keine Technik, nur das Jahr des Plans (1238/1329/1560/1552/1479/944/1258/966) (gemessen 0, Soll 100 Techniken in ≥ 5 Pfaden) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T12:30:48.660Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:35:25.653Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.wirtschaft.energie",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "e524140b",
+    "datum": "2026-12-02T11:16:43.183Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "9cc72f3e",
+    "datum": "2026-12-02T08:34:21.934Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.grenze",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T03:42:28.939Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.wehrbau",
+  "n": 8,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:24:59.384Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:30:55.155Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.stand",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „arm/reich erkannt“ — das Ur",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.recht",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T13:33:00.746Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "e524140b",
+    "datum": "2026-12-02T10:26:01.047Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.krieg",
+  "n": 9,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 8,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: der Spieler (die leere Hand) und 6 von 1357 Bewohnern bewaffnet (die Wache), 0 im Kampf, keine zehn Kämpfer, keine Moral, keine Flucht (gemessen 7) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:06:41.694Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:55:08.254Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.macht.megastadt",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (2 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:46:17.648Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:34:35.473Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.sprache",
+  "n": 7,
+  "heute": 4,
+  "kern": 0,
+  "front": 5,
+  "bisOben": 3,
+  "ursache": "UNGEMESSEN:keine Akte",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.schrift",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:44:53.220Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:29:17.423Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.glaube",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.0357 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit Kalender (sein Kultbau steht)) · Stunde 9.5 h · im Kultbau 0 · an ihm 29 · Soll des Tags 0/33 · 7 Tage 29/28/29/28/28/28/29 · Gläubige = alle 1357 Bewohner (kein Bekenntnis am Bewohner) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T06:36:16.448Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.gestalt",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: Kulturen an den Häusern der Stadt (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:46:23.794Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:39:35.804Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.diffusion",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer Grenze) · Paar Lusi ↔ Bänmun (651 m) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:25:39.492Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.wissen",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Schule und Bibliothek: keine Rolle im Bau-Gesetz (fachwerk-core BAU_NUTZUNG), kein Schüler, kein Meister mit Können (gemessen 1 < 3) (gemessen 1, Soll 3 Arten (Schule, Bibliothek, Werkstatt)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "6fe56b14",
+    "datum": "2026-12-02T03:40:21.793Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,38",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T14:26:33.970Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.verstaendigung",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.45, prov 0.55, prov 0.383, prov 0.55, prov 0.35, ital 0.45, ital 0.45 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:09:34.235Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:35:54.959Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.bildkunst",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:23:13.986Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:21:20.565Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.erzaehlkunst",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 ROT: fehlender Leser: keine Bühne, kein Erzähler: der Abend trifft sich im Gasthaus (treff), kein Stück, kein Publikum (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T04:56:53.785Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.kultur.strassenleben",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: Lokale in einer Gasse: die Stadt trägt EIN Gasthaus (das Sonderbau-Gesetz), kein Gericht (gemessen 1 < 3) (gemessen 1, Soll 3 Lokale in einer Gasse am Abend) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:43:04.861Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:48:43.614Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zeit.spanne",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blind-Datierung“ — das Urte",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zeit.palimpsest",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 ROT an Überdeckung je Slot 1320 → 1935 0.733 verfehlt ≥ 0.9 — Täter: fachwerk-core.js exportSettlement (das Wachstum am Jahr, `_ortWaechst` vorTausch): der neue Plan trägt den alten Slot nicht, das Haus fällt · Überdeckung je Slot 1320 → 1935 0.733 (Soll ≥ 0.9) · Umfang 5 (Soll ≥ 4 Jahresringe (Jahrhunderte mit neuen Häusern, 1320 → 1935)) · Slots 1400:13−2 1500:16+3 1600:18+2 1700:20+3−1 1800:23+5−2 1900:25+5−3 1935:27+2 · Jahresringe (Jahrhunderte mit neuen Häusern) 5 · von 15 Häusern 1320 stehen 1935 noch 11 · 3012 ms · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T03:16:31.244Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,52",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T11:41:34.006Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zeit.kausal",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S3 ROT: fehlender Leser: keine Kette: die Akte eines Orts trägt Zeit und Art ({t, type}), kein Glied, keinen Vorgänger, keine Antwort auf „Warum?“ (0 von 0 Orten mit Akten, 0 Akten) (stamm/siedlung-bewohner.js:2169) · gemessen 0 · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T03:06:11.740Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T11:43:12.673Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zeit.erleben",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Fluchtwege sinnvoll … blind",
+  "akten": {}
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zeit.erde",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:58:28.105Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:49:38.982Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zukunft.technik",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: EINE Stadt +50 Jahre mit 10 neuen Dingen: die Stadt trägt 0 Dinge der Zukunft (Wagen der Epoche „zukunft“ 0) (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:31:28.896Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zukunft.medien",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:35:25.758Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zukunft.maschinenwesen",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:37:35.606Z"
+   }
+  }
+ },
+ {
+  "g": "mensch",
+  "l": "mensch.zukunft.leib",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:39:24.191Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.praesenz",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "❌ Taste→Bild p95 ego/gehen 70.6 ms (n 15) · third/gehen 71.1 ms (n 15) · Bild 25.59 ms · ✅ Fuß p95 wiese fuss 1.1 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5861 Bildern · Ego 0 von 960 · Third ohne fels · ✅ Gang 126 s (Soll ≥ 120)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:01:58.059Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:29:02.540Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.rolle",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT nicht gebaut: die Übernahme — kein Haken macht einen Bewohner zum Leib des Spielers: der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:773 `_bewohnerListe`, der Beruf :1309), der Spieler wechselt nur die Seele zwischen den Leibern seiner Arten (stamm/koerper-fahrt.js:2840 `applyPlayerSoul`)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T13:45:46.325Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.hand",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Eingabe → erstes Bild mit Wirkung: die Latenz-Linse kennt kein Verb setzen (scripts/werkbank.cjs:1894) und misst an Kamera, Leib und Hand, nie die Wirkung am Stoff (scripts/lib/haenger-linse.cjs:1181); Trefferpunkt ↔ Zielpunkt: kein Leser, der die Zelle des Edits gegen das Ziel des Fadenkreuzes hält (stamm/kampf.js:2349)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "6a96e908",
+    "datum": "2026-11-29T06:48:12.003Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.wegfindung",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen · Fächer 1/51 Adressen (50 Saaten + 1) in 2 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:55:10.877Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:37:33.422Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.zeit",
+  "n": 9,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 8,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: kein Verb des Spielers dehnt die Zeit: 70 DSL-Ops (stamm/feld-dsl.js:926) und 29 Sätze der Konsole (stamm/feld-leben.js:1004) tragen keine Zeitlupe — die Welt läuft im Takt 1× (verlangt 10 × Zeitlupe als Verb des Spielers, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:50:15.512Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.gemeinsam",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "54b89949",
+    "datum": "2026-11-26T15:44:26.827Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:38:57.783Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.nichtleib",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gelaende-core.js:1953 `flussLaeufe`)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:15:25.449Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.spieler.forscher",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:44:25.313Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T03:44:08.356Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.hebel",
+  "n": 9,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 9,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ wille_bild_s 22,854 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 22.854 s, 2 Eingaben · wille_bild_s 22,854 statt ≤ 1",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T06:52:45.448Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.satz",
+  "n": 9,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 9,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: der LLM-Lauf fehlt: llm.fehler.aus (Anbieter anthropic, an false, Schlüssel false; stamm/dienst.js:93–96) — 0 von 41 Sätzen des Korpus (spec/abnahme/ki-korpus.json) erreichen das Modell (verlangt 40 Sätze des eingefrorenen Korpus im echten Fenster, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "2da17e2e",
+    "datum": "2026-11-26T01:18:12.762Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.gesetz",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:12:42.394Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.gespraech",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:02:38.223Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:58:38.550Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.teilen",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:06:40.377Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:04:25.386Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.schoepfen.schutz",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die Welt erzeugte 7)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:08:19.193Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:05:44.126Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.ziele",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:47:22.734Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×3,47",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T04:02:15.772Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.legenden",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 7 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1,\"loss\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 7)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:22:34.816Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:05:14.702Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.tod",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:14:46.580Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.entdeckung",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blind-Agent nennt … und beg",
+  "akten": {}
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.takt",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 496 s) (verlangt 1 h Spielgang, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:09:57.645Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:11:09.885Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.sog",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:11:35.687Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:06:30.854Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinn.staunen",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 11 verschiedene Dinge (9 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:13:15.674Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:12:27.238Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.sicht",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang), jedes Muster im Bienenbild steht auch im Menschenbild · muster_nur_biene 0 statt ≥ 1 · kontrast 0 statt ≥ 0,2",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:21:59.568Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.hoeren",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: kein Echo-Sinn: der Klang rechnet keine Laufzeit gegen die Geometrie, kein Blind-Lauf (stamm/klang.js:2, Atlas Klang — nur das Ohr des Spielers)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T17:43:46.481Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.geruch",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:16:52.774Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.feld",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:49:02.990Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.genom",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blind ist (Gegenlauf)) — die Welt änderte sich nicht · anteil_im_band 0,5 statt ≥ 0,9",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:24:24.281Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.signale",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:19:08.061Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.sinne.gesehen",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,21",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:15:03.330Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:19:43.604Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.ferne",
+  "n": 9,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 9,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40) · gemessen vor dem Abbruch: Frist der Probe 129 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:54:26.133Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.nacht",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,31 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1533 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.25 · p75 0.18 · p90 -0.59 · p99 4.04 — Belichtung k 4616, Mittelgrau bei 0.6274 cd/m² · gasse_dev_median 2,31 statt ≤ 0,5",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:40:09.227Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T11:29:57.141Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.flaeche",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "UNGEMESSEN:keine Akte",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:Hälfte: die Station misst die Albedo im ",
+  "akten": {}
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.himmel",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Welt trägt den Wert (die Himmels-Sicht `himmelTexel` auf der GPU-Tafel rtSV, welt-licht.js:751, × das Licht E0 × EINHEIT_LX 16 090 cd/m² je Einheit, welt-licht.js:77), doch kein Leser liest ihn an Zenit und Sonnen-Abstand zurück, und kein Band des Klarhimmels (CIE S 011) steht in spec/farbe; die Tag-Achse (scripts/lib/licht-linsen.cjs:1121 `tagKurve`) liest die untere Bildhälfte, nicht den Himmel",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "e524140b",
+    "datum": "2026-12-02T11:07:02.579Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.auge",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "❌ über Schwelle (Spanne > 18 Luma) 3.78 % der ruhenden Fläche (58193 px, Soll ≤ 1 %) · ruhend 74.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T02:55:23.965Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T13:28:31.031Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.bild.kamera",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Umfang nicht erzeugbar: keine freie Kamera des Spielers: die Welt nimmt keine Sicht außer Ego und Third (gefragt: frei, foto, kino, karte, zuschauen, wiederholung — genommen: keine; stamm/dirigent-kern.js:1237 setCameraMode); die Kamera-Führung (kameraFuehren, stamm/dirigent-kern.js:1232) setzt nur ein Studio, kein Standbild der Welt (verlangt 20 Standbilder aus freier Lage, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:52:49.007Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:49:22.795Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.raum",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: binnen einer Leiter (60 s) liest das Ohr EINEN Raum: das Feld der Wiese (RT60 0.3 s) — Wald, Gasse und Höhle verlangen drei Ortswechsel mit kaltem Ring (11–28 s je Ort); klang.K3#2 misst sie headless in 10 min (verlangt 4 Raumklassen, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:55:45.841Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:59:41.522Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.ereignis",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:57:19.427Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.landschaft",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:16:43.193Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T23:45:02.286Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.stimme",
+  "n": 5,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ea518a25",
+    "datum": "2026-12-02T12:03:00.829Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:13:25.842Z"
+   },
+   "gtx1050": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "64fcf12e",
+    "datum": "2026-11-26T06:36:42.215Z"
+   }
+  }
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.musik",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Hörer-Blindtest“ — das Urte",
+  "akten": {}
+ },
+ {
+  "g": "erleben",
+  "l": "erleben.klang.getuemmel",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ✅ spitze_dbfs -12,5 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 9,78 (Soll ≥ 8) · ✅ duck_db_bis 9,78 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, regen) · die Leiter hört 0.235 min — 10 min übersteigen den Deckel einer Leiter (60 s) · dauer_min 0,235 statt ≥ 10 · gemessen unter dem Umfang (verlangt 7 Stimmen zugleich, die Welt erzeugte 2)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T07:03:31.952Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.koerper",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:21:31.194Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.tragen",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: das größte Werk unter dem Gesetz binnen 120 m trägt 0 Glieder (keines) — 95 Häuser binnen 120 m sind Studio-Gestalten ohne Statik (stamm/bau-teile.js:2493) (verlangt 10 Glieder eines Werks unter dem Gesetz, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T00:01:05.436Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.fluid",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:23:48.299Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.feuer",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T17:08:11.358Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,30",
+    "kopf": "4c9e6aab",
+    "datum": "2026-11-26T05:17:51.305Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.verformung",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:42:46.906Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T14:17:14.459Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.reaktion",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:41:07.287Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T14:18:31.236Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.flug",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:26:25.561Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.physik.stoffe",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Blind-Jury“ — das Urteil sp",
+  "akten": {}
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.gleichheit",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "S1 · GERÄTE-ABDRUCK horizont_px Pose wiese/ego · 128 von 128 Spalten tragen Boden · Linie 0–293.33 px bei 720 Zeilen (Tiefe 1440×810) — das Urteil (Soll ≤ 2) spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerät allein",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T09:35:03.477Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T10:38:59.873Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.schirm",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "radeon",
+  "wert": "Bild-p95 ≤ 34: wiese-ego-steht 33.52 · wiese-third-steht ? · genesis-ego-steht 25.12 · genesis-third-steht 25.18 · Gang 85.5 s · [linse-gpu] amd/rdna-3 — ROT 4: wiese-ego-steht: gedrosselt (loadScale 1/0.83), Skala 0.5 < 0,75 | wiese-third-steht: ungemessen (die Uhr 84 s trug den Schritt nicht) | genesis-ego-steht: gedrosselt (loadScale 1/0.93), Skala 0.5 < 0,75 | genesis-third-steht: gedrosselt (loadScale 1/0.92), Skala 0.5 < 0,75 · Preis-Ort wiese-ego",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "7de938ab",
+    "datum": "2026-11-17T10:53:59.111Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.reise",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:01:00.780Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.abwesenheit",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ lage_max_m 1000000000 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 480 — Täter: 8 Lagen fehlen nach der Wiederkehr · wohnhaus/patrizierhaus #946697:3471934731 um 18.5 Uhr 124.70 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1912 Lagen) · lage_max_m 1000000000 statt ≤ 1",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "31ea3847",
+    "datum": "2026-11-21T10:39:52.299Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:11:51.189Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.vielfalt",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Panel“ — das Urteil spricht",
+  "akten": {}
+ },
+ {
+  "g": "same",
+  "l": "same.entfaltung.akte",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:21:17.329Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.massstab.spanne",
+  "n": 9,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 8,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 · ROT ❌ nah_cm 27,283 (Soll ≤ 1) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 — Täter: die kleinste Bildbreite der Welt-Kamera 27.283 cm — Täter stamm/dirigent-ankunft.js:468 state.camera.near 0.1 m (1 cm verlangt 3.67e-3 m Abstand) · in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 37 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) · nah_cm 27,283 statt ≤ 1",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "33b70d0e",
+    "datum": "2026-12-01T19:19:20.917Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T21:00:16.055Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.massstab.nahe",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "KORPUS",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:Korpus fehlt: Fotos der Bodenklasse aus ",
+  "akten": {}
+ },
+ {
+  "g": "same",
+  "l": "same.massstab.sprung",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ✅ frame_p95_ms 25,13 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 93.708 s, Loop 30 s), 1773 Bilder · offen {\"foundry\":0,\"chunks\":0,\"wald\":818,\"karten\":0,\"spiegel\":0,\"felder\":0,\"leiber\":0,\"dorf\":0,\"leib\":0,\"ankunft\":0,\"stau\":0,\"horizont\":0,\"blende\":32,\"huellen\":0,\"zeichnung\":1,\"tore\":0,\"alter\":0,\"wesen\":0,\" · ganz_s — statt ≤ 30",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "f63a69ef",
+    "datum": "2026-11-25T20:47:45.037Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.massstab.physik",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: 1211 Werke binnen 120 m spannen 0.59 Größenordnungen (2.3 m baum_birke bis 8.92 m grown_busch_hazel_v2) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,59)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T01:00:58.601Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:50:55.813Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.gedaechtnis.alter",
+  "n": 8,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 8,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ✅ albedo_delta 0,0272 (Soll ≥ 0,02) · ❌ seiten_de 0,93 (Soll ≥ 2,3) · ✅ Umfang verlangt 3 alternde Stoffe in einem Werk, die Welt erzeugte 3 — Täter: größtes Δ satz:bauSatz nord Δ 0.0272 (Rauschen 0) · Seiten satz:bauSatz ΔE nur-Nord 2.02 · nur-Wetter 2.4 · Rauschen 0 (12098 · 10520 Ecken) · 1 Klassen · reichstes Werk marokkanisch (stein, eisen, putz) · nach 6 s Loop warteten 0 Werke, 372 Sätze · seiten_de 0,93 statt ≥ 2,3 · gemessen vor dem Abbruch: Frist der Probe 269 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,22",
+    "kopf": "6a96e908",
+    "datum": "2026-11-29T05:04:38.455Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.gedaechtnis.pfad",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 · ROT ❌ pfad_pct — (Soll ≥ 70) · ✅ leiber 1357 (Soll ≥ 100) · ❌ Umfang verlangt 30 Spieltage Gang der Leiber, die Welt erzeugte 0 — Täter: 0 von 0 Pfad-Zellen binnen 400 m der Siedlung d:7@836,438 auf 2959 Geraden zwischen den Zielen ihrer 1357 Bewohner (± 1.85 m) · Welt-Uhr 0 Spieltage · Attrappe: pfad_zellen 0 < 1 (Zellen, die die Leiber der Welt zum Pfad traten) — die Welt änderte sich nicht · pfad_pct — statt ≥ 70 · gemessen unter dem Umfang (verlangt 30 Spieltage Gang der Leiber, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:41:46.014Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.gedaechtnis.schicht",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T07:26:03.873Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.ankunft",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.28 s von außen (Eigenmeldung 11.99 s), Bild 2.26 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 2: t(Kontrolle) kalt 11.79 s von außen (Eigenmeldung 11.53 s), Bild 2.28 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 3: t(Kontrolle) kalt 12.90 s von außen (Eigenmeldung 12.46 s), Bild 2.31 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 4: t(Kontrolle) kalt 13.08 s von außen (Eigenmeldung 12.70 s), Bild 2.30 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T16:12:51.960Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.takt",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ frame_p95_ms 33,45 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 33.45 ms · frame_p95_ms 33,45 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "91d79ae2",
+    "datum": "2026-11-29T10:18:52.843Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "e524140b",
+    "datum": "2026-12-02T09:45:57.375Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.bytes",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:04:42.275Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.eingabe",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Leser fehlt: INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe; die Belegung trägt 13 von 33 Aktionen am Pad",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "91d79ae2",
+    "datum": "2026-11-29T12:47:11.126Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.zugang",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 · ROT ✅ delta_e_min 15,58 (Soll ≥ 10) · ❌ kosten_ms — (Soll ≤ 0,1) — Täter: ΔE min 15.58 an boden|laub (1 Grenzen, 1920×1080, Wahl deuteranopie unter Machado) — die Farbsicht stamm/bild-kosten.js; die Kosten der Wahl je Bild ungemessen · Wahl aus · deuteranopie · protanopie · tritanopie · 31 Zeilen der Untertitel-Tafel · Attrappe: grenzen 1 < 2 (Klassen-Grenzen im Ausgabe-Bild) — die Welt änderte sich nicht · kosten_ms — statt ≤ 0,1",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T15:51:56.838Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.ausdauer",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 · ROT Umfang nicht erzeugbar: 5 min am Stück verlangt, die Leiter-Minute hält höchstens 0.65 min — der Spielgang am Stück ist der Dauer-Lauf der Sitzung (profiband.K5, g6.js:4159) (verlangt 5 min Spielgang am Stück, die Welt erzeugte 0,65)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "31ea3847",
+    "datum": "2026-11-20T22:27:03.996Z"
+   }
+  }
+ },
+ {
+  "g": "same",
+  "l": "same.preis.speicher",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:37:18.991Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.siedlungslage",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":18398,\"fehler\":\"ABNAHME ROT [Ziel Blickziel verdeckt von Laub baum_) · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T07:38:54.134Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.land-meer-luft",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2922,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T07:57:32.871Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.bahn-klima",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:58:25.627Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.wetter-welt",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 4,
+  "bisOben": 3,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2936,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:58:25.627Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.stadtklima",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2844,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:58:25.627Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.kaskade",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: das Glied _rutschung ist da, die Station kennt seine Form nicht — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2794,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:58:25.627Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.ereignis-spur",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "ROT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T19:58:25.627Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "planet.kopplung.gegenwart",
+  "n": 6,
+  "heute": 3,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Bildpaar Durchbruch/Fjord g",
+  "akten": {}
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "leben.kopplung.leben-formt-planet",
+  "n": 7,
+  "heute": 1,
+  "kern": 1,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "GRÜN:ein Gerät/Preis FEHLT",
+  "quelle": "gtx",
+  "wert": "S2 erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (der Deckel der Leiter: kein Schuss nach 24 s)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "GRÜN",
+    "p": "FEHLT",
+    "kopf": "ff161c95",
+    "datum": "2026-12-01T15:10:36.315Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "leben.kopplung.evolution-planet",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":20348,\"fehler\":\"ABNAHME ROT [Ziel Blickziel verdeckt von Natur baum) · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:18:57.857Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "031f4700",
+    "datum": "2026-11-27T07:41:22.704Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "leben.kopplung.stadt-im-netz",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UNGEMESSEN:A:Abbruch",
+  "quelle": "radeon",
+  "wert": "S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 166 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T13:31:13.105Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.leib",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:02:27.320Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.sport",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:02:27.320Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.leben",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:02:27.320Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.antwort",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 die Messung der Leiter warf nach 8,364 s: /eval: {\"ms\":8357,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v= · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:02:27.320Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.kultur",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "R11",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:R11 Prüfer: „Region aus Hausbild“ — das ",
+  "akten": {}
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "mensch.kopplung.kreislauf",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:02:27.320Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.emergenz",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.wahrnehmung",
+  "n": 6,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 4,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.bild",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "ROT:ohne Täter",
+  "quelle": "gtx",
+  "wert": "❌ größter Sprung an markierten Stufenwechseln 8.7 % (1 Wechsel) · an den übrigen Schritten — (Soll an jedem ≤ 5 %) · der größte bei 50 m · 3/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 37 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m Natur baum_tanne in 31.98 m, 1900 m Natur baum_totholz in 47.88 m, 1850 m Laub baum_kiefer in 12.59 m, … · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · UNGÜLTIG · [linse-gpu] nvidia/pascal",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,29",
+    "kopf": "c14ec95b",
+    "datum": "2026-12-01T04:07:54.649Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T18:22:22.655Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.klang",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.geteilter-sinn",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UMFANG",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.ein-ereignis",
+  "n": 6,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 5,
+  "ursache": "ROT:Täter",
+  "quelle": "gtx",
+  "wert": "S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "erleben.kopplung.epoche-ganz",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "LESER",
+  "quelle": "gtx",
+  "wert": "S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr)",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "GRÜN",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T20:07:33.639Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.aufwaerts",
+  "n": 8,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 7,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S2 Umfang nicht erzeugbar: kein Dorf rodet: r._staedte() trägt 0 Städte, der Wald im Umkreis 5 km steht nach der Tat bei 0.739 (vor 0.739) — phyto-core forestStandDensity liest keine Bevölkerung · rWaldBevoelkerung ungemessen gegen Soll ≥ 0,6 ✗ · deltaETat ungemessen gegen Soll ≥ 5 ✗ · deltaESonst ungemessen gegen Soll ≤ 1 ✗ · Täter: phyto-core.js forestStandDensity (liest keine Bevölkerung) · stamm/siedlung-ort.js `_staedte` · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "UNGEMESSEN unter Last ×1,64",
+    "kopf": "6a96e908",
+    "datum": "2026-11-29T03:05:13.798Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.kaskade",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S3 Umfang nicht erzeugbar: kein Damm, kein Bruch, keine Trümmer im Fluid: die Welt kennt kein Beben und keinen Bruch: die Feld-Akte tragen leben · brand · aus · annahme, die Lava ist EIN Guss auf EINE Zelle; das Wasser bricht nur aus einem Graben (`_flutSaat`), 20 Saaten trägt die Welt  · anteilProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: stamm/feld-leben.js `_feldAkt` (kein Bruch-Akt) · stamm/wasser-zellen.js `_flutSaat` (kein Damm, keine Trümmer) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:43:42.219Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.kohaerenz",
+  "n": 7,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 7,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 404.4 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 399.7 s",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T16:38:19.925Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T14:04:04.720Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.gewalt",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 404.4 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 399.7 s",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T16:38:19.925Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T14:04:04.720Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.stoerung",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S3 tierdichteSofortProzent -56,8 % gegen Soll ≤ -50 % ✓ · rueckkehrJahre 7 a gegen Soll 3–10 a ✓ · pegelSpitzeFaktor 1 × gegen Soll ≥ 1,3 × ✗ · Täter: stamm/wasser-hydro.js `_pegelZustand` (Pegel ×1: der Abfluss liest keine Brandfläche) · stamm/kreatur-leben.js `_kreaturNahrung` (die Äsung fällt -56.8 %, das Tier flieht nicht: 2 → 2 Tiere im Umkreis) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:43:42.219Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.ereignis",
+  "n": 7,
+  "heute": 1,
+  "kern": 0,
+  "front": 2,
+  "bisOben": 6,
+  "ursache": "UNGEMESSEN:A:Frist",
+  "quelle": "gtx",
+  "wert": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 107.15 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 404.4 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 399.7 s",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T16:38:19.925Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T14:04:04.720Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.erdsaat",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "KORPUS",
+  "quelle": null,
+  "wert": "",
+  "neben": "",
+  "tafel": "fehlt:Korpus fehlt: Relief-Modell der Erd-Regi",
+  "akten": {}
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.zeitreise",
+  "n": 7,
+  "heute": 2,
+  "kern": 0,
+  "front": 3,
+  "bisOben": 5,
+  "ursache": "UNGEMESSEN:A:Abbruch",
+  "quelle": "gtx",
+  "wert": "S3 die Leiter same.kopplung.zeitreise ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T22:43:42.219Z"
+   }
+  }
+ },
+ {
+  "g": "zusammenspiel",
+  "l": "same.kopplung.terraform",
+  "n": 6,
+  "heute": 0,
+  "kern": 0,
+  "front": 1,
+  "bisOben": 6,
+  "ursache": "UNGEMESSEN:A:Abbruch",
+  "quelle": "gtx",
+  "wert": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 404.4 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 399.7 s",
+  "neben": "",
+  "tafel": "gleich",
+  "akten": {
+   "gtx": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "c14ec95b",
+    "datum": "2026-11-30T16:38:19.925Z"
+   },
+   "radeon": {
+    "u": "ROT",
+    "p": "FEHLT",
+    "kopf": "92425427",
+    "datum": "2026-11-30T14:04:04.720Z"
+   }
+  }
+ }
+]
