@@ -3585,3 +3585,4 @@ omen-gtx-gtx-e524140b-w112241-1-e524140b ROT 0 GRÜN / 1 ROT / 1 UNGEMESSEN · R
 2026-12-02 12:09 landung Runde 66 am e524140b: misst 26 von 211 Stationen (vorn; 11 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-12-02 12:21 RUNDE 66 SPRUNG am e524140b → Runde 67 am ea518a25 (gtx laeuft 11/211, radeon durch 37/37): W10-Heilung haus-gang-1 Kopf 2 am main
 omen-gtx-gtx-e524140b-w120938-1-e524140b ROT 0 GRÜN / 1 ROT / 0 UNGEMESSEN · ROT karte2.mensch.wirtschaft.energie#3 ‖ karte2.mensch.wirtschaft.energie#3: S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] nvidia/pascal (punkte-maschine 63015243 messung/e524140b-gtx.json)
+2026-12-02 12:31 landung Runde 67 am ea518a25: misst 35 von 195 Stationen (vorn; 0 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
