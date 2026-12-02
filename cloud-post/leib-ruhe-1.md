@@ -1,5 +1,14 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 09:38 — Automat: ROT an Kopf 4 (f0c0f2a3), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143279270351. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ L9 der Reiter im Wagen (0710-4 Klasse 4): je Wagen-Art die Oberkante ≤ Dachlinie, die Oberschenkel auf dem Polster, das Hüftgelenk über dem Sitz-Anker, der Leib schaut längs der Fahrt (die Maus quer); abgestiegen steht er wie vorher — boot: Kopf offen · Schenkel 0.00 · Anker 0.00 · Blick 0° · Lehne 65.9° · durch die Tür 0.0 % · außen 0 · gt: Kopf -0.05 · Schenkel 0.00 · Anker 0.00 · Blick 0° · Lehne 55.4° · durch die Tür 0.0 % · außen 0 · karren: Kopf of`
+- `❌ ROT — 1 Verletzung(en): L9 der Reiter im Wagen (0710-4 Klasse 4): je Wagen-Art die Oberkante ≤ Dachlinie, die Oberschenkel auf dem Polster, das Hüftgelenk über dem Sitz-Anker, der Leib schaut längs der Fahrt (die Maus quer); abgestiegen steht er wie vorher`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 2/18: ROT — „Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)“`
+
 ## 2.12. 08:26 — Automat: ROT an Kopf 4 (f0c0f2a3), voll 9/18 — Die Kreatur-Linse Teil 3
 
 Ungelesen vom Koordinator, direkt aus dem Job 143279270290. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
