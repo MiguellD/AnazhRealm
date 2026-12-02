@@ -328,7 +328,9 @@ function befehle(text, shell = shellArt(null)) {
     });
     return out;
 }
-const NPM_RUN = /^npm run (?:(?:-s|--silent) )?([\w:.@/-]+)$/;
+// `node scripts/glieder-lauf.cjs X` fährt das Skript X wie `npm run X` — nur seine &&-Glieder zugleich, jedes Rot hält (der
+// Läufer nennt das Rot der Ketten-Ordnung): die Linse löst ihn auf wie npm, jedes Glied bleibt eine Wand.
+const NPM_RUN = /^(?:npm run (?:(?:-s|--silent) )?|node scripts\/glieder-lauf\.cjs )([\w:.@/][\w:.@/-]*)$/;
 // Löst `npm run X` bis auf die Befehle auf (je Befehl `{ t, stumm }`; ein stummer Aufruf vererbt seinen Grund, ein
 // Skript läuft unter `sh -c`). Jedes erreichte Skript landet in `erreicht` (Name → Grund oder null, null gewinnt).
 function aufloesen(text, skripte, erreicht = new Map(), tiefe = 0, shell = shellArt(null), erbe = null) {
@@ -1998,6 +2000,17 @@ function selbsttestGegenrichtung() {
         [
             "der Selbsttest eines Gates fehlt in check",
             (s) => (s.check = s.check.replace("node scripts/a.cjs --selftest && ", "")),
+            /\(W\) WACHSAMKEIT: „gate:a" .*fehlt: node scripts\/a\.cjs --selftest/,
+        ],
+        // DER GLIEDER-LAUF (check:statik): die Kette läuft zugleich, jedes ihrer Glieder bleibt eine Wand
+        [
+            "check fährt seine Kette im glieder-lauf",
+            (s) => ((s["check:k"] = s.check), (s.check = "node scripts/glieder-lauf.cjs check:k")),
+            null,
+        ],
+        [
+            "im glieder-lauf fehlt der Selbsttest eines Gates",
+            (s) => ((s["check:k"] = s.check.replace("node scripts/a.cjs --selftest && ", "")), (s.check = "node scripts/glieder-lauf.cjs check:k")),
             /\(W\) WACHSAMKEIT: „gate:a" .*fehlt: node scripts\/a\.cjs --selftest/,
         ],
         [
