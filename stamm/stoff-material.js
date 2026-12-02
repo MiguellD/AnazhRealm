@@ -3430,8 +3430,8 @@ class AnazhRealm_stoff_material {
             if (objLocal) albedo = albedo.mul(_T.mix(f(0.8), f(1.16), yLow));
             out.albedo = albedo;
             // (6) ROUGHNESS-VARIATION — nur mit Basis vom Aufrufer: das Korn variiert fein (Erhebung rau, Mulde
-            // glänzt), Moos ist matt, eine feuchte kahle Niederung glänzt (`wetDrive`, Terrain). Für Werke sind
-            // mossW/wetDrive ~0/null (kein Effekt).
+            // glänzt), Moos ist matt; die Nässe legt `_naesseImStoff` darüber (das Gesetz der Welt, nie die Farbe). Für Werke
+            // ist mossW ~0 (kein Effekt).
             // DIE RAUHEIT DER ZEILE IST IHR MITTEL (material.K5): Korn, Fläche und Kavität schwanken um die Basis, im Verhältnis zu
             // ihr (die Ausschläge von 0,85 wie bis dahin) — eine polierte Bronze (0,25) bleibt poliert, und die Kavität zählt um
             // ihr Mittel (0,851 = E[(1 − n²)^2,4] über gelaende-core `rauschRaum`, σ 0,266). Bis material.K5 trug sie Absolut-Werte
@@ -3453,7 +3453,6 @@ class AnazhRealm_stoff_material {
                             .add(f(1.0))
                     )
                     .add(mossW.mul(f(0.22)));
-                if (opts.wetDrive != null) _rN = _rN.sub(asNode(opts.wetDrive, 0).mul(f(0.4)));
                 out.roughNode = _rN.clamp(0.05, 1.0);
             }
         } catch (_e) {
@@ -3552,41 +3551,10 @@ class AnazhRealm_stoff_material {
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
-            // DAS KORN LIEGT IN DER EBENE DES HANGS (das Gesetz `schuttKorn`: „Zellen-Rauschen in der Ebene des Hangs“; Urteil
-            // 2.12. 00:55 und 03:13, Bild e6b0b026 `bild:dorf@0.34`: „der Hang links trägt ein Zebra-Muster aus harten schwarzen und
-            // weißen Flecken, gestreckt entlang des Gefälles“): bis hier las der Shader das Korn in (x, z), der Draufsicht — am
-            // Dorfhang von 40–60° zog jeder Stein um 1/cos auf das 1,3- bis 2-Fache seiner Kante entlang des Gefälles, die dunkle
-            // Fuge mit ihm. Jetzt liest er es triplanar über der Normale der Geometrie (die Gestalt des Hangs, nie das Relief des
-            // Steins): je Achse das Gewicht max(|n| − ½, 0)², normiert — die scharfe Mischung nach Golus 2017 („Normal Mapping for a
-            // Triplanar Shader“: je höher die Potenz, desto schmaler das Band, in dem zwei Muster übereinander liegen); eine Achse
-            // unter 60° Neigung trägt nichts und rechnet nichts (ihr Zweig), auf dem Hang rechnen zwei, auf der Ebene eine.
-            const _kornFn = _T
-                .Fn(([u, v]) => GK.schuttKorn(_O, u, v))
-                .setLayout({
-                    name: "schuttKorn",
-                    type: "float",
-                    inputs: [
-                        { name: "u", type: "float" },
-                        { name: "v", type: "float" },
-                    ],
-                });
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, nx, ny, nz]) => {
+                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
-                    const _a = _T.vec3(nx, ny, nz).abs().sub(0.5).max(0.0);
-                    const _w = _a.mul(_a).toVar("kornW");
-                    _w.divAssign(_w.x.add(_w.y).add(_w.z).max(1e-6));
-                    const _korn = _T.float(0.0).toVar("korn");
-                    _T.If(_w.y.greaterThan(1e-3), () => {
-                        _korn.addAssign(_kornFn(x, z).mul(_w.y));
-                    });
-                    _T.If(_w.x.greaterThan(1e-3), () => {
-                        _korn.addAssign(_kornFn(z, y).mul(_w.x));
-                    });
-                    _T.If(_w.z.greaterThan(1e-3), () => {
-                        _korn.addAssign(_kornFn(x, y).mul(_w.z));
-                    });
-                    return _T.vec3(_f.bank, _f.kante, _korn);
+                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
                     name: "felsFein",
@@ -3601,14 +3569,10 @@ class AnazhRealm_stoff_material {
                         { name: "sn", type: "float" },
                         { name: "amp", type: "float" },
                         { name: "k", type: "float" },
-                        { name: "nx", type: "float" },
-                        { name: "ny", type: "float" },
-                        { name: "nz", type: "float" },
                     ],
                 });
-            const _nG = _T.normalWorldGeometry.normalize();
             const _feinV = AnazhRealm._zweigTSL(_T)(
-                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k, _nG.x, _nG.y, _nG.z),
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
             );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
@@ -3677,22 +3641,19 @@ class AnazhRealm_stoff_material {
             }
             const _g2 = _out.y;
             const _rb2 = _out.x.add(_out.z).mul(0.5);
-            const _lum2 = _out.x.mul(0.3).add(_out.y.mul(0.59)).add(_out.z.mul(0.11));
             const _green = _T.smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), _g2.sub(_rb2));
-            const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
             // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
             // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
             // zweites: bis zur Naht-Messung trug die Ferne hier einen Zwilling aus Grün × Dunkel (`geoMoss` · `mossMax`), an 13 von
             // 29 Posen eine Naht des Mooses an der Grenze Chunk ↔ Ring.
             const _mossDrive = _T.float(0);
-            // Feuchte-Glanz: eine nasse, KAHLE Niederung (damp hoch, nicht grün) glänzt (niedrigere Rauheit);
-            // Moos bleibt matt. Aus DEMSELBEN Feld, das das Moos treibt.
-            // DIE ASCHE IST TROCKENES PULVER (w28-brand-bild, `roughOut.asche` aus `_wegeBodenFarbe`): dunkel und nicht grün las
-            // dieser Treiber sie als nasse Niederung (Y 0,052 an `mossDampLo`: Rauheit 0,94 → 0,54, der Brandfleck glänzte wie
-            // nasser Fels) — auf ihrer Decke steht er, die Nässe des Regens legt `_naesseImStoff` weiter darüber
+            // DIE NÄSSE DES BODENS IST GESETZ (wetter.K2, `_naesseImStoff`: der Film der Welt × Himmels-Sicht × Poren, die Pfütze
+            // in der Mulde) — die Farbe sagt nie, ob er nass ist. Bis wuerfel-1 Kopf 3 las hier ein Zwilling jeden dunklen, nicht
+            // grünen Grund als „nasse Niederung“ (Luma unter 0,05 … 0,09 → Rauheit 0,94 → 0,54): die trockene Erde des Hangs am
+            // Dorf glänzte unter der flachen Morgensonne weiß, das Korn brach den Glanz zu schwarzen Ovalen — das Zebra im Bild
+            // e6b0b026 (`bild:dorf@0.34`, Urteil 2.12. 03:14; Werkbank: Hang Luma 183,0 → 140,8, Rauheit 1 zum Vergleich 127,7).
+            // Zuvor hatte schon die Asche (w28-brand-bild) wie nasser Fels geglänzt, ein Sonderfall flickte nur sie.
             const _asche = roughOut && roughOut.asche ? roughOut.asche : null;
-            const _wet0 = _damp.mul(_T.float(1.0).sub(_green)).clamp(0.0, 1.0);
-            const _wetDrive = _asche ? _wet0.mul(_T.float(1.0).sub(_asche.deckung)) : _wet0;
             // (Die „trockenen braun-gelben Flecken" — Albedo × (1,32 · 1,12 · 0,6) auf jedem nicht-grünen, nicht-
             // feuchten Boden — sind gefallen: sie färbten die Laubstreu orange, Farben außerhalb der Palette.)
             // DER WIESEN-GRUND liegt im Gesetz (K53, `_bodenFarbeAt` · `attachFieldColors`, `WIESEN_GRUND`): der Vertex trägt das
@@ -3815,7 +3776,6 @@ class AnazhRealm_stoff_material {
                 flatness: _flat.mul(_T.float(1.0).sub(_rockW)),
                 mossDrive: _mossDrive,
                 roughBase: G.roughBase,
-                wetDrive: _wetDrive,
                 hardDrive: _hardDrive,
             });
             // auf der Asche: die Rauheit ihrer Zeile im Stoff-Gesetz (schmiede `STOFF_GESETZ` asche) und ihre Albedo — Korn und

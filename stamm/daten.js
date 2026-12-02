@@ -661,12 +661,9 @@ class AnazhRealm_daten {
                 schutt: 0.85,
                 mossTint: P.wet, // das Moos des Bodens ist der nasse Grund der Palette
                 gruenSchwelle: 0.04, // die Wiesen-Wache: smoothstep(0, gruenSchwelle, g − (r+b)/2)
-                mossDampLo: 0.05, // unter dieser linearen Luminanz = „feucht/Niederung" (nasser Grund 0,042)
-                mossDampHi: 0.09, //   (Wiese 0,10, beschattete Streu 0,086 — die Feuchte lebt im Vertex)
                 roughBase: 0.94, // V18.386 — Portal-Terrain-Roughness (`_terMat` 0.94, matter Boden). Der Substanz-Kern
-                //                  variiert sie ums Korn (Erhebung rau, Mulde glänzt), Moos wird matter,
-                //                  feuchte kahle Niederung glänzt → das Licht fängt den Boden lebendig
-                //                  statt eines toten uniformen Sheens unterm Sky-IBL.
+                //                  variiert sie ums Korn (Erhebung rau, Mulde glänzt), Moos wird matter; die
+                //                  Nässe legt `_naesseImStoff` darüber (das Gesetz der Welt, nie die Farbe).
             })
         );
     }
@@ -2400,6 +2397,7 @@ class AnazhRealm_daten {
             "welt.katalog.tetrapoda.text": ["Das Kreaturen-Labor: Vierbeiner aus allometrischen Gesetzen — Gattungs-Dials, CPG-Gang und Bewegungsprofile als Daten-Quelle.", "The creature lab: quadrupeds from allometric laws — genus dials, CPG gait and motion profiles as a data source."],
             "welt.keine-kreatur": ["(Keine Kreatur in der Nähe.)", "(No creature nearby.)"],
             "welt.kern-fehlt-banner": ["⚠ KERN FEHLT (Gesetzbuch lädt nicht auf dem Main-Thread): {kerne} — jeder Gesetz-Leser bricht laut (KERN-PFLICHT), es gibt keine Ersatz-Welt", "⚠ CORE MISSING (law book does not load on the main thread): {kerne} — every law reader fails loudly (CORE DUTY), there is no stand-in world"],
+            "welt.kern-tausch-banner": ["⚠ KERN-TAUSCH {kern} gebrochen — das alte Buch bleibt: {grund}", "⚠ CORE SWAP {kern} broken — the old book stays: {grund}"],
             "welt.setzen-ausdauer": ["Setzen: zu wenig Ausdauer ({hat}/{kostet}) — kurz verschnaufen.", "Place: not enough stamina ({hat}/{kostet}) — catch your breath."],
             "welt.sonne-entzuendete": ["Die Sonne entzündete durch „{linse}\" „{ding}\".", "The sun, focused through “{linse}”, set “{ding}” alight."],
             "welt.sonne-entzuendete-weit": ["Die Sonne entzündete durch „{linse}\" „{ding}\" ({m} m von dir).", "The sun, focused through “{linse}”, set “{ding}” alight ({m} m from you)."],
