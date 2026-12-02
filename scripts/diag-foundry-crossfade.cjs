@@ -263,10 +263,10 @@ function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
     const gesetz = core.lodCrossfadeMask;
     const K = A._blendeKanten(gesetz, cfg.d0, cfg.d1, cfg.fade, cfg.fade0);
     // die Karten-Metrik (landmarken-9 Kopf 24): Skelett und Karte messen mit der Bezugshöhe der Karte — hier das Gesetz am
-    // 1080-Zeilen-Schirm (60°), ≈ 7,25 ≠ ref, damit die Linse den Leser trennt
+    // 1080-Zeilen-Schirm (75°), ≈ 6,4 ≠ ref, damit die Linse den Leser trennt
     const perf = 1.21,
         ref = 12,
-        refK = core.karteBezug(cfg.d1 - cfg.fade, 256, 1.5, 540 / Math.tan(Math.PI / 6));
+        refK = core.karteBezug(cfg.d1 - cfg.fade, 256, cfg.karteTexelPx, 540 / Math.tan((75 * Math.PI) / 360));
     const ebene = { normal: { x: 0, y: 0, z: 0 }, constant: 0 };
     const L = { fr: { planes: Array(6).fill(ebene) }, ax: 0, ay: 0, az: 0, halt: 0, haltBlende: 0, licht: 0, rand: 0, dreh: 0, fit: null, an: true, kanten: K, ex: 0, ez: 0, perf, ref, refK }; // prettier-ignore
     const mass = { h0: [0], h0l: [0], karte: [{ x: 0, y: 1.2, z: 4, w: 0 }] };

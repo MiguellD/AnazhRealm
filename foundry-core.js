@@ -446,16 +446,16 @@ const PORTAL_RENDER_CONFIG = {
         fade0: 4,
         ref: 12.0,
         hyst: 3.4,
-        // DIE KARTE TRITT EIN, WO IHR TEXEL HÖCHSTENS so viele Bildpunkte trägt (landmarken-9 Kopf 24, die verschmierten Kronen): die Zelle
+        // DIE KARTE TRITT EIN, WO IHR TEXEL HÖCHSTENS EINEN BILDPUNKT TRÄGT (landmarken-9 Kopf 24, die verschmierten Kronen): die Zelle
         // der Karte (impostor.cellH Texel über die Rahmen-Höhe 1,02 × Sichthöhe, phyto-core `impostorFrame`) stand am Eintritt
-        // d1 − fade = 18 (Wahrnehmungs-Distanz, d = 1,5 × Sichthöhe) für JEDEN Baum über ref um 2,48 vergrößert (1080 Zeilen,
-        // 60°) — die Krone ein weicher Fleck, ihre Stelle die GPU-Probe e94ff278 (Falschfarbe, GTX 1050: die Geister oben im
-        // Waldrand-Bild sind Karten von Bäumen in 20–36 m). Die Karten-Metrik misst darum mit EIGENER Bezugshöhe (phyto-core
-        // `karteBezug`, je Schirm): ein Baum über ihr tritt erst in d = 1,02 · Brennweite · Sichthöhe / (cellH · karteTexelPx)
-        // in die Karte — 1,5 hält die Vergrößerung bei 1,5 (2,5 × Sichthöhe: die Kiefer 16 m bis 40 m, die 25 m bis 62 m
-        // als L1); was kleiner ist (Strauch, Streu), wechselt wie bis hier am Haushalt d1 (das Busch-Band, das 20/40 rot färbte,
-        // bleibt). Das Pixel-Soll des Wechsel-Gesetzes (LOD_SCHIRM.px 1) läge bei 3,7 × Sichthöhe.
-        karteTexelPx: 1.5,
+        // d1 − fade = 18 (Wahrnehmungs-Distanz, d = 1,5 × Sichthöhe) für JEDEN Baum über ref um 1,86 vergrößert (1080 Zeilen,
+        // 75°) — die Krone ein weicher Fleck (GPU-Probe e94ff278, Falschfarbe: die Geister oben im Waldrand-Bild sind Karten von
+        // Bäumen in 20–36 m). Die Karten-Metrik misst darum mit EIGENER Bezugshöhe (phyto-core `karteBezug`, je Schirm): ein Baum
+        // über ihr tritt erst in d = 1,02 · Brennweite · Sichthöhe / (cellH · karteTexelPx) in die Karte. 1 = keine Vergrößerung
+        // (die Karte wie ihr Bake, 2,8 × Sichthöhe: die Kiefer 14 m bis 39 m als L1); 1,5 (2dc82048) ließ die Kiefern des Waldrands
+        // ab 26 m als 1,3-fach vergrößerte Karte stehen — die Falschfarbe 48bbc676 noch fast jede Krone magenta. Was kleiner ist
+        // als die Bezugshöhe (Strauch, Streu), wechselt wie bis hier am Haushalt d1.
+        karteTexelPx: 1,
         // K2 (rein additiv) — DIE BLATT-KAPPE: die Laub-Sichthöhe (m Welt) der Stufen-Wahl ist höchstens blattKappe (das Labor
         // rechnet sie in Template-Einheiten blattKappe / (SCALE · TREE_SCALE_MUL), die Welt liest sie als LOD_DISTANCES.leafVisCap).
         blattKappe: 24,
