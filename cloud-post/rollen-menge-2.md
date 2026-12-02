@@ -1,5 +1,7 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 02.12. 07:25 — GPU-PROBE 356dfc39 auf keinem Läufer: ABGEWIESEN in 935 s („gate:kreatur-takt“: misst in der Cloud 4787 s (spec/ci/ci-zeiten.json), der Deckel je Probe ist 480 s — kein Läufer hält es, sein Richter ist die Cloud-Batterie (check.yml, [ci voll])) → probe-post/rollen-menge-2/356dfc39.md
+
 ## 2.12. 07:14 — Automat: Kopf 1 (356dfc39) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 2
 
 1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (25 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-bewohner.js · Haus: stamm/siedlung-bewohner.js · Tag: gate:koerper-kern, gate:kreatur-takt, gate:mensch-anatomie, gate:weltbild-frost:echt (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:studio-begehen
