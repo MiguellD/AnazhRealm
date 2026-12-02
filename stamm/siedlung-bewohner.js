@@ -1379,8 +1379,17 @@ class AnazhRealm_siedlung_bewohner {
                 );
                 continue;
             }
+            const [x, z] = [S.ox + P.x, S.oz + P.z];
             wer.rolle = wer.beruf = "haendler";
-            wer.orte.werk = this._haendlerWerk(S, P, amPlatzRand);
+            wer.orte.werk = {
+                x,
+                z,
+                blick: Math.atan2(P.fx, P.fz),
+                anker: { x: x + P.fx * 4, z: z + P.fz * 4 },
+                gilt: amPlatzRand,
+                art: amPlatzRand,
+                stand: P.stand,
+            };
         }
         // DIE WACHE (mensch.macht.recht#1, bewohner-satz; koerper TAGES_GESETZ.rollen.waechter · nachtwaechter): je Posten ein Wächter
         // am Tag und einer in der Nacht. Die Zahl der Posten ist das Band des Lebenslaufs (LEBENSLAUF.wache: ein Posten je `jeKoepfe`
@@ -1560,7 +1569,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             for (const b of L) b.orte.einkaufRunde = R;
         }
-        this._bestandAnlegen(liste, S);
+        this._bestandAnlegen(liste);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         S.listeRest = 0;
@@ -1568,30 +1577,24 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DER BESTAND DER STADT (koerper BESTAND_GESETZ, Meisterkarte 2 mensch.wirtschaft markt S1 · handel S1): je Mensch, dessen
-    // Beruf herstellt (das Buch des Markts `HERSTELLUNG`: der Acker Kraut, die Schmiede Eisen, der Jäger Fleisch), sein Werk als
-    // Halter — leer zur Stunde seiner Geburt, es füllt sich in den Stunden seiner Arbeit; je Händler sein Stand — voll zur Geburt
-    // der Liste, die Waren der Stadt der Reihe nach, er leert sich in seinen Stunden. Die Uhr ist der Tag der Prozesse
-    // (`_weltStunde`): der Bestand altert an der Welt-Uhr, nie am Regler des Spielers. Der EINE Schreiber jedes Halters ist der Kern
-    // (`bestandNimm`, `bestandGib`, `bestandAnkunft`), gerufen nur vom Tausch (`_bestandTausch`) und der Lieferung
-    // (`_bestandAnkunft`); ein Stoff, den die Welt nicht kennt, bricht laut.
-    // DER MARKT DES ORTS (markt-core `marktOrt`, Meisterkarte 2 markt#2): trägt der Ort Stände, legt das Buch seinen Markt aus dem
-    // an, was er trägt — die Esser (die Liste), die Köpfe je Beruf, die Stände (`S.markt`); Stand i trägt neben der Kiste seines
-    // Halters die Waren des Buchs `M.staende[i]` (`standI`). Bestand und Preis jeder Ware liest `_marktLesen`.
-    _bestandAnlegen(liste, S) {
+    // Beruf herstellt (`herstellung`: der Acker Kraut, die Schmiede Eisen), sein Werk als Halter — leer zur Stunde seiner Geburt,
+    // es füllt sich in den Stunden seiner Arbeit; je Händler sein Stand — voll zur Geburt der Liste, die Waren der Stadt der Reihe
+    // nach, er leert sich in seinen Stunden. Die Uhr ist der Tag der Prozesse (`_weltStunde`): der Bestand altert an der
+    // Welt-Uhr, nie am Regler des Spielers. Der EINE Schreiber jedes Halters ist der Kern (`bestandNimm`, `bestandGib`,
+    // `bestandAnkunft`), gerufen nur vom Tausch (`_bestandTausch`) und der Lieferung (`_bestandAnkunft`); ein Stoff, den die Welt
+    // nicht kennt, bricht laut.
+    _bestandAnlegen(liste) {
         const KC = window.__koerperCore;
-        const MC = window.__marktCore;
         if (!KC || typeof KC.bestandHalter !== "function") return AnazhRealm._kernPflichtBruch("koerper:bestandHalter");
-        if (!MC || typeof MC.marktOrt !== "function") return AnazhRealm._kernPflichtBruch("markt:marktOrt");
         const B = KC.BESTAND_GESETZ;
-        const HS = MC.HERSTELLUNG;
         const h = this._weltStunde();
         const waren = new Set();
         for (const b of liste) {
-            const P = HS[b.beruf];
+            const P = B.herstellung[b.beruf];
             if (!P || !b.orte.werk) continue;
             if (!this.state.materials || !this.state.materials[P.ware])
                 throw new Error(`BESTAND: die Ware ${P.ware} des Berufs ${b.beruf} ist kein Stoff der Welt`);
-            b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, P);
+            b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, b.beruf);
             // DAS KÖNNEN TRÄGT DAS WERK (mensch.sport.koennen#2, bewohner-satz): die Herstellung je Stunde ist die des Gesetzes mal
             // dem Können seiner Kunst (der Lebenslauf, `uebung.handwerk`: das Potenzgesetz der Übung, 1 = das Band der Guten) — der
             // Meister füllt sein Werk schneller als der Lehrling, und jedes Jahr der Welt hebt es (`absicht`). Bis hier stellte
@@ -1611,73 +1614,22 @@ class AnazhRealm_siedlung_bewohner {
             });
             waren.add(P.ware);
         }
-        // DIE STÄNDE DES BUCHS SIND DIE DES PLANS (`plan.staende`): Stand k des Buchs ist der Stand k am Platz — seine Auslage zeigt
-        // sein Sortiment (`ORT_AUSSTATTUNG.stand.gestalt`), sein Händler hält ihn (`orte.werk.stand`, `platzAnziehung`)
-        // DER NACHBAR TRÄGT EINE ANDERE WARE (markt-buch-1, Bild 50faf759: an den drei Buden im Blick dieselbe Fleisch-Kiste): Stand k
-        // nimmt die erste Ware ab `k mod |W|`, die keiner seiner zwei nächsten Stände vor ihm trägt — bis hier `W[k mod |W|]`, und am
-        // Raster der Stadt (drei Spalten, `dorfLayout`) trug jede Spalte dieselbe Ware
         const W = [...waren].sort();
-        const st = (S.plan && S.plan.staende) || [];
-        const N = st.length;
-        const wareVon = [];
-        for (let k = 0; k < N && W.length; k++) {
-            const nah = st
-                .slice(0, k)
-                .map((q, j) => [Math.hypot(q.x - st[k].x, q.z - st[k].z), wareVon[j]])
-                .sort((a, b) => a[0] - b[0])
-                .slice(0, 2)
-                .map(([, w]) => w);
-            const frei = W.map((_, i) => W[(k + i) % W.length]).find((w) => !nah.includes(w));
-            wareVon.push(frei || W[k % W.length]);
-        }
+        let i = 0;
         for (const b of liste)
-            if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length) {
-                const k = b.orte.werk.stand;
-                if (!(k >= 0 && k < N))
-                    throw new Error(`MARKT: ${b.seed} hält den Stand ${k}, der Plan trägt ${N} Stände`);
-                b.bestand = KC.bestandHalter("stand", wareVon[k], h, B.lager.stand, b.same, b.rolle, null);
-                b.bestand.standI = k;
-            }
-        // DAS BUCH GEHT IN JEDEM ORT (stoffstrom#2): auch das Dorf ohne Stand backt, braut und brennt — sein Markt hat nur keine Tafel
-        S.markt = null;
-        if (!liste.length) return;
-        const berufe = {};
-        for (const b of liste) berufe[b.beruf] = (berufe[b.beruf] || 0) + 1;
-        S.markt = MC.marktOrt({ esser: liste.length, berufe, staende: N }, h);
-    }
-
-    // BESTAND UND PREIS DES MARKTS zur Stunde h (markt-core, Meisterkarte 2 markt#2): das Buch führt den Markt bis zur Stunde
-    // (`marktFassen`), die physischen Waren nennt der Wirt aus den Haltern der Stände (koerper `bestandAm`; ihr Tagesbedarf ist das
-    // Lager des Stands, er leert sich an einem offenen Tag, `verbrauch.anteil`); das Buch nennt je Ware Preis, Versorgung und Kosten
-    // (`marktPreis`). Ein Ort ohne Bewohner trägt kein Buch: null.
-    _marktLesen(S, h = this._weltStunde()) {
-        const M = S && S.markt;
-        if (!M) return null;
-        const KC = window.__koerperCore;
-        const MC = window.__marktCore;
-        const B = KC.BESTAND_GESETZ;
-        MC.marktFassen(M, h);
-        const phys = {};
-        for (const w of MC.NAMEN) if (MC.WAREN[w].physisch) phys[w] = { bestand: 0, bedarf: 0 };
-        for (const b of S.liste)
-            if (b.bestand && b.bestand.art === "stand" && phys[b.bestand.ware]) {
-                const P = phys[b.bestand.ware];
-                P.bestand += KC.bestandAm(b.bestand, h);
-                P.bedarf += b.bestand.cap * B.verbrauch.anteil;
-            }
-        for (const w of Object.keys(phys)) MC.marktPhysisch(M, w, phys[w].bestand, phys[w].bedarf);
-        return MC.marktPreis(M);
+            if (b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand != null && W.length)
+                b.bestand = KC.bestandHalter("stand", W[i++ % W.length], h, B.lager.stand, b.same, b.rolle, b.beruf);
     }
 
     // DIE SCHEUNE DES HOFS (koerper `scheuneHalter` · `scheuneFassen`, Meisterkarte 2 mensch.nahrung.strom S1): je stehende Scheune
-    // des Plans EIN Halter des Bestands mit der Ware des Ackers (markt-core `HERSTELLUNG.feld`) — leer zur Stunde der Liste. Ihr
+    // des Plans EIN Halter des Bestands mit der Ware des Ackers (BESTAND_GESETZ.herstellung.feld) — leer zur Stunde der Liste. Ihr
     // Hof sind die Leute, deren Tür ihr näher liegt als jeder anderen Scheune des Plans: sie essen aus ihr (`esser`), und wer von
     // ihnen am Acker arbeitet (sein Werk stellt die Ware her), trägt am Ende seiner Arbeit die Ernte in sie (`werke`). Ein Plan ohne
     // Scheune lagert nichts. Die Kisten vor ihrem Tor zeigen den Vorrat (`_bestandBild`, dasselbe Kistenmaß wie am Stand).
     _scheuneAnlegen(S, liste, tueren) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.scheuneHalter !== "function") return AnazhRealm._kernPflichtBruch("koerper:scheuneHalter");
-        const ware = window.__marktCore.HERSTELLUNG.feld.ware;
+        const ware = KC.BESTAND_GESETZ.herstellung.feld.ware;
         if (!this.state.materials || !this.state.materials[ware])
             throw new Error(`SCHEUNE: die Ware ${ware} des Ackers ist kein Stoff der Welt`);
         const h = this._weltStunde();
@@ -1686,8 +1638,6 @@ class AnazhRealm_siedlung_bewohner {
             .filter((T) => T.sl.rolle === "scheune")
             .map((T) => ({
                 slot: T.si,
-                // (der Hof gehört seiner Siedlung wie jeder Halter: seine Kisten meiden die Stände ihrer Leute, `_bestandStaende`)
-                sied: S,
                 orte: { werk: { x: T.tx + T.ux * vorM, z: T.tz + T.uz * vorM, blick: Math.atan2(-T.ux, -T.uz) } },
                 leute: [],
                 werke: [],
@@ -1722,7 +1672,7 @@ class AnazhRealm_siedlung_bewohner {
     }
 
     // DIE STOFFSTROM-KETTE DES ORTS (koerper `stoffstromHalter`, schmiede `STOFFSTROM`; Meisterkarte 2 mensch.wirtschaft.stoffstrom#1):
-    // Erz → Barren → Werkzeug. Die Öfen sind die Werke der Leute, deren Beruf aus Erz herstellt (markt-core `HERSTELLUNG`, `aus`:
+    // Erz → Barren → Werkzeug. Die Öfen sind die Werke der Leute, deren Beruf aus Erz herstellt (BESTAND_GESETZ.herstellung, `aus`:
     // die Schmiede) — sie stellen nichts aus dem Nichts her. Das Erz liegt, wo die Geologie den Fels legt: der erste Ort der Suche
     // (`stoffstromOrte`, Ringe um den Plan ab seinem Samen), an dem der Hang anstehenden Fels trägt (`_rockGeologyClass`: Aufschluss
     // oder Talus — dieselbe Regel, die den Fels der Streu stellt), trocken und frei von jedem Grundriss; dort liegt die Halde. Die
@@ -1735,7 +1685,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.stoffstromHalter !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:stoffstromHalter");
         if (!SC || !SC.STOFFSTROM) return AnazhRealm._kernPflichtBruch("schmiede:STOFFSTROM");
-        const H = window.__marktCore.HERSTELLUNG;
+        const H = KC.BESTAND_GESETZ.herstellung;
         const ST = SC.STOFFSTROM;
         S.stoffstrom = null;
         const schmiede = liste.filter(
@@ -1952,13 +1902,12 @@ class AnazhRealm_siedlung_bewohner {
         if (st.player.mountedArch != null) return false; // wer reitet, steigt mit der Taste ab
         const R = AnazhRealm.BESTAND_BILD.tauschM;
         let wer = null;
-        let sied = null;
         let dMin = R;
         for (const S of this._bewohnerSiedlungen.values())
             for (const b of S.liste || []) {
                 if (!b.bestand || b.bestand.art !== "stand") continue;
                 const d = Math.hypot(b.orte.werk.x - pm.x, b.orte.werk.z - pm.z);
-                if (d < dMin) [wer, sied, dMin] = [b, S, d];
+                if (d < dMin) [wer, dMin] = [b, d];
             }
         if (!wer) return false;
         const H = wer.bestand;
@@ -1971,7 +1920,6 @@ class AnazhRealm_siedlung_bewohner {
         const i = inv.findIndex((s) => s && s.kind === "material" && s.material !== ware && (s.count || 0) >= 1);
         const vorher = KC.bestandAm(H, h);
         const sag = (k, w) => this.journalAppend("note", [k, w], { ware, bestand: Math.floor(KC.bestandAm(H, h)) });
-        this._marktTafel(sied, wer, h);
         if (!da) return (sag("journal.tausch-zu", { ware }), true);
         if (i < 0) return (sag("journal.tausch-nichts", { ware }), true);
         if (KC.bestandNimm(H, ware, 1, h) < 1) return (sag("journal.tausch-leer", { ware }), true);
@@ -1992,23 +1940,6 @@ class AnazhRealm_siedlung_bewohner {
         this.log(`Tausch: 1 ${gabe} gegen 1 ${ware} — der Stand trägt noch ${n} ${ware}`, "INFO");
         this._bestandBild(wer, true);
         return true;
-    }
-
-    // DIE TAFEL DES STANDS (markt-core, Meisterkarte 2 markt#2): vor dem Tausch nennt der Händler, was sein Stand heute trägt und
-    // was es kostet — seine Kiste (die physische Ware seines Halters) und die Waren des Buchs, die er führt (`marktStand`), je Ware
-    // ihr Preis aus der Knappheit (`_marktLesen`, das kg Korn bei voller Ernte = 1). Die Missernte hebt das Brot auf der Tafel.
-    _marktTafel(S, b, h) {
-        const P = this._marktLesen(S, h);
-        if (!P) return null;
-        const MC = window.__marktCore;
-        const H = b.bestand;
-        const n = MC.marktStand(S.markt, H.standI);
-        const zeile = (w, kg) => `${w} ${Math.floor(kg)} kg · ${P[w].preis.toFixed(2)}`;
-        const waren = [zeile(H.ware, window.__koerperCore.bestandAm(H, h))];
-        for (const w of Object.keys(n)) waren.push(zeile(w, n[w]));
-        const tafel = waren.join(" — ");
-        this.journalAppend("note", ["journal.markt-tafel", { tafel }], { preis: P, stand: H.standI });
-        return tafel;
     }
 
     // DAS BILD DES BESTANDS (das Kistenmaß des Gesetzes, BESTAND_GESETZ.kiste): je angefangene Kiste eine Kiste der Welt (der
@@ -2033,82 +1964,6 @@ class AnazhRealm_siedlung_bewohner {
         G.visible = k > 0;
     }
 
-    // DER FUSS EINER KISTE (Spalte c quer zum Blick, Reihe r nach hinten) am Werk w
-    _bestandFuss(w, c, r) {
-        const BB = AnazhRealm.BESTAND_BILD;
-        const [kM, fx, fz] = [BB.kisteM + BB.fugeM, Math.sin(w.blick), Math.cos(w.blick)];
-        const [a, d] = [BB.seiteM + c * kM, r * kM];
-        return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
-    }
-    // die Lagen des Halters b (`BESTAND_BILD.lagen` nach seiner Art) und die Zahl seiner Füße für m Kisten
-    _bestandLagen(b) {
-        const L = AnazhRealm.BESTAND_BILD.lagen[b.bestand.art];
-        if (!L)
-            throw new Error(
-                `_bestandLagen: der Halter ${b.seed} (${b.bestand.art}) hat keine Lagen (BESTAND_BILD.lagen)`
-            );
-        return L;
-    }
-    _bestandFussZahl(b, m) {
-        return m > 0 ? AnazhRealm._kisteFuss(m - 1, this._bestandLagen(b)) + 1 : 0;
-    }
-    // die Stände der Leute seiner Siedlung (wer einen Ursprung trägt) — keine Kiste steht auf ihnen
-    _bestandStaende(b) {
-        const L = b.sied && b.sied.liste;
-        if (!L) throw new Error(`_bestandStaende: der Halter ${b.seed} gehört keiner Siedlung (b.sied)`);
-        return [...new Set(L.flatMap((q) => Object.values(q.orte)))].filter((o) => o && o.ur);
-    }
-    // DIE FÜSSE DER m KISTEN DES HALTERS b — EINE Lage für das Bild (`_bestandKisten`) und die Linse der Leute (kreatur-mensch
-    // `standImStueck`). DIE KISTEN STEHEN NIE IM HAUS (strom S1, acker-kette 2): die Reihen wachsen vom Werk-Ort fort, seitlich
-    // des Blicks — am Start-Dorf lag die vierte Reihe zweier von drei Scheunen in der Wand des Nachbarn (6 bzw. 4 von 24 Plätzen
-    // im Grundriss „haus“, dort trägt kein gezeichneter Boden), `_bodenSichtAt` antwortete null und das Bild des Vorrats kam
-    // NIE (die Scheune voll 62 Einheiten, vor dem Tor keine Kiste; keine der vier Seiten war ganz frei, die Reihen dahinter
-    // liefen bis 7 m tief durch das Nachbarhaus). Nun nimmt jede Kiste den nächsten FREIEN Fuß: zuerst die bisherigen
-    // Reihen (drei breit, nach hinten), danach das Feld daneben (seitlich bis 8 Füße, 4 nach hinten, 2 zum Tor) nach
-    // Abstand vom ersten Fuß (beide Seiten des Händlers, sein Fuß bleibt frei); ein Fuß im Grundriss eines Hauses oder Baus
-    // (mit dem Rand einer halben Kiste) fällt aus — auch dort, wo Boden gezeichnet ist (am Start-Dorf standen so 12 von 24
-    // Kisten des dritten Hofs in einer Wand). Wo nichts im Weg steht, ist die Lage die bisherige.
-    // KEINE KISTE AUF DEM STAND EINES MENSCHEN (markt-buch-1, Bild a0df53c2: „der Händler vorn steht IN der Kiste“): ein Fuß,
-    // dessen Kiste (halbe Diagonale samt Saum `BEWOHNER.saumM`) einen Stand der Siedlung deckt, fällt ebenso aus — die Kiste
-    // weicht dem Menschen, nie der Mensch der Kiste: der Wurf der Leute bleibt der des Plans (an stadt-voll lag ein Stand
-    // in der Kiste eines Händlers, 657.0/443.0; wich er ihr, zog der Wurf alle späteren Stände mit — ein Knäuel am Abend)
-    _bestandFuesse(b, m, staende = this._bestandStaende(b)) {
-        const w = b.orte.werk;
-        const kM = AnazhRealm.BESTAND_BILD.kisteM + AnazhRealm.BESTAND_BILD.fugeM;
-        const n = this._bestandFussZahl(b, m);
-        const plaetze = [];
-        for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
-        const feld = [];
-        const s0 = AnazhRealm.BESTAND_BILD.seiteM / kM; // (der Fuß des Händlers: a = 0 bleibt frei)
-        for (let c = -8; c < 8; c++)
-            for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1 && (c || r)) feld.push([c, r]);
-        feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
-        for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
-        const kR = AnazhRealm.BESTAND_BILD.kisteM * Math.SQRT1_2 + AnazhRealm.BEWOHNER.saumM;
-        const frei = ([c, r]) => {
-            if (Math.abs(s0 + c) < 1) return null;
-            const p = this._bestandFuss(w, c, r);
-            const g = this._imGrundriss(...p, kM / 2);
-            if (g === "haus" || g === "bau") return null;
-            if (staende.some((o) => o !== w && (o.x - p[0]) ** 2 + (o.z - p[1]) ** 2 < kR * kR)) return null;
-            return p;
-        };
-        // DIE KISTEN STEHEN BEISAMMEN (Bild 50faf759: je Kiste ihr eigener freier Fuß verstreute die sechs Kisten eines Stands über
-        // den Platz, zwischen die Leute): zuerst das GANZE Muster der Reihen, verschoben um den nächsten Versatz, an dem jeder Fuß
-        // frei ist; erst wo keiner trägt, nimmt jede Kiste ihren nächsten freien Fuß
-        const muster = plaetze.slice(0, n);
-        for (const [dc, dr] of [[0, 0], ...feld]) {
-            const block = muster.map(([c, r]) => frei([c + dc, r + dr]));
-            if (block.every(Boolean)) return block;
-        }
-        const fuesse = [];
-        for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
-            const p = frei(plaetze[q]);
-            if (p) fuesse.push(p);
-        }
-        return fuesse;
-    }
-
     // die Gruppe der Kisten eines Stands (einmal gebaut, an seinem Ort): seitlich des Händlers, quer zu seinem Blick, in zwei Lagen;
     // trägt ein Halter mehr als sechs Kisten (die Scheune), stehen die weiteren in Reihen dahinter (je Reihe wieder drei in zwei Lagen)
     _bestandKisten(b, m) {
@@ -2116,36 +1971,50 @@ class AnazhRealm_siedlung_bewohner {
         const bp = this.state.blueprints && this.state.blueprints.kiste;
         if (!bp || !this.state.scene) return null;
         const w = b.orte.werk;
-        const L = this._bestandLagen(b);
-        const hK = bp.parts[0].size.y; // (die Höhe der Kiste: die zweite Lage steht auf der ersten)
-        const n = this._bestandFussZahl(b, m);
+        const [fx, fz] = [Math.sin(w.blick), Math.cos(w.blick)];
+        const kM = AnazhRealm.BESTAND_BILD.kisteM;
+        // DIE KISTEN STEHEN NIE IM HAUS (strom S1, acker-kette 2): die Reihen wachsen vom Werk-Ort fort, seitlich des Blicks —
+        // am Start-Dorf lag die vierte Reihe zweier von drei Scheunen in der Wand des Nachbarn (6 bzw. 4 von 24 Plätzen im
+        // Grundriss „haus“, dort trägt kein gezeichneter Boden), `_bodenSichtAt` antwortete null und das Bild des Vorrats kam
+        // NIE (die Scheune voll 62 Einheiten, vor dem Tor keine Kiste; keine der vier Seiten war ganz frei, die Reihen dahinter
+        // liefen bis 7 m tief durch das Nachbarhaus). Nun nimmt jede Kiste den nächsten FREIEN Fuß: zuerst die bisherigen
+        // Reihen (drei breit, nach hinten), danach das Feld daneben (seitlich bis 8 Füße, 4 nach hinten, 2 zum Tor) nach
+        // Abstand vom ersten Fuß (beide Seiten des Händlers, sein Fuß bleibt frei); ein Fuß im Grundriss eines Hauses oder Baus
+        // (mit dem Rand einer halben Kiste) fällt aus — auch dort, wo Boden gezeichnet ist (am Start-Dorf standen so 12 von 24
+        // Kisten des dritten Hofs in einer Wand). Wo nichts im Weg steht, ist die Lage die bisherige
+        const fussLage = ([c, r]) => {
+            const a = AnazhRealm.BESTAND_BILD.seiteM + c * kM;
+            const d = r * kM;
+            return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
+        };
+        const fuss = (j) => (j % 3) + 3 * Math.floor(j / 6); // der Platz der Kiste j am Boden (die Folge der freien Füße)
+        const n = m > 0 ? fuss(m - 1) + 1 : 0;
+        const plaetze = [];
+        for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
+        const feld = [];
+        const s0 = AnazhRealm.BESTAND_BILD.seiteM / kM; // (der Fuß des Händlers: a = 0 bleibt frei)
+        for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
+        feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
+        for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
         // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
-        const fuesse = this._bestandFuesse(b, m);
+        const fuesse = [];
         const y = [];
-        for (const p of fuesse) {
+        for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
+            const p = fussLage(plaetze[q]);
+            const g = this._imGrundriss(...p, kM / 2);
+            if (g === "haus" || g === "bau") continue;
             const h = this._bodenSichtAt(...p);
             if (h == null) return null;
+            fuesse.push(p);
             y.push(h);
         }
         if (fuesse.length < n) return null;
-        const lage = (j) => fuesse[AnazhRealm._kisteFuss(j, L)];
-        // DIE KISTE STEHT OFFEN (markt#2, Referenz stoffwechsel-stadt-2 Nr. 6): obenauf die Ware des Halters in ihren Stücken
-        // (markt-core `kisteFuellung`, der Stoff der Ware) — bis markt-buch-1 stand vor dem Stand ein brauner Quader aus
-        // geschlossenen Kisten, kein Auge sah, was er hielt. EIN Bauplan je Ware (der Merge-Cache hält ihn je Bauplan)
-        if (!this._kisteMitWare) this._kisteMitWare = new Map();
-        let bpW = this._kisteMitWare.get(b.bestand.ware);
-        if (!bpW) {
-            for (const t of window.__marktCore.kisteFuellung(b.bestand.ware))
-                if (!this.state.materials[t.material])
-                    throw new Error(`BESTAND: die Ware ${t.material} der Kiste ist kein Stoff der Welt`);
-            bpW = { ...bp, name: `kiste_${b.bestand.ware}`, parts: bp.parts.concat(window.__marktCore.kisteFuellung(b.bestand.ware)) }; // prettier-ignore
-            this._kisteMitWare.set(b.bestand.ware, bpW);
-        }
+        const lage = (j) => fuesse[fuss(j)];
         const G = new THREE.Group();
         for (let j = 0; j < m; j++) {
-            const k = this._buildArchMeshMerged(bpW);
+            const k = this._buildArchMeshMerged(bp);
             const [x, z] = lage(j);
-            k.position.set(x, y[AnazhRealm._kisteFuss(j, L)] + AnazhRealm._kisteLage(j, L) * hK, z);
+            k.position.set(x, y[fuss(j)] + (Math.floor(j / 3) % 2) * kM, z);
             k.rotation.y = w.blick;
             G.add(k);
         }
@@ -3299,7 +3168,7 @@ class AnazhRealm_siedlung_bewohner {
     // Jagd, nennt der Kern aus Same und Tag, ob er Beute heimbringt — dann LIEST er den Bestand der Beute-Art am Revier
     // (`_bestandArt`, der EINE Leser des Bestands, `GAU.beute`), nimmt einen Kopf, den kein Leib zeichnet, aus ihm (`_bestandAus`, der
     // EINE Ausgang: der Akt „aus“ des Gaus) und legt das Fleisch in den Halter seines Werks (koerper `bestandGib`,
-    // markt-core `HERSTELLUNG.jaeger`) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
+    // BESTAND_GESETZ.herstellung.jaeger) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
     // geantwortet, geht er leer heim; je Tag einmal, gezählt in der Siedlung (`S.jagd`).
     _bewohnerBeute(b, stunde) {
         const KC = window.__koerperCore;
@@ -3316,7 +3185,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!t) return void J.leer++;
         this._bestandAus({ userData: { _bestand: t } });
         J.beute++;
-        if (b.bestand) KC.bestandGib(b.bestand, window.__marktCore.HERSTELLUNG.jaeger.ware, 1, stunde);
+        if (b.bestand) KC.bestandGib(b.bestand, KC.BESTAND_GESETZ.herstellung.jaeger.ware, 1, stunde);
     }
 
     // DAS SPIEL DES ABENDS (koerper SPIEL_GESETZ, Meisterkarte 2 mensch.sport.regeln#1 · mannschaft#1 · arena#1 · geistspiel#1): je
@@ -3374,14 +3243,8 @@ class AnazhRealm_siedlung_bewohner {
         const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B }, sek);
         if (!programm) return null;
         const FC = window.__fachwerkCore;
-        // DER STAND DES ABENDS LIEGT NIE AUF DER FAHRBAHN (`_verkehrAufSpur`, dasselbe Urteil wie das Beiseite des Stehenden,
-        // `_bewohnerPlatz`: aus der Fahrbahn, nie in sie). Bis hier stand der Ring der Zuschauer auch auf ihr — wem er im Weg
-        // stand, dem trat keiner beiseite, denn jeder Punkt um den Zuschauer lag in der Bahn (Kreatur-Linse bewohner, Stadt
-        // am Kopf markt-buch-1 d745f2b5: wohnhaus #606911 um 19,23 Uhr zwischen vier Zuschauern im Ring je 1,2 m, Fahrbahn ±3 m
-        // — 1 Steckenbleiber)
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
-            !(S.verkehr && this._verkehrAufSpur(S, q.x, q.z, 0)) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
             !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
         programm.auftritte.forEach((A, i) => {
@@ -4361,12 +4224,8 @@ class AnazhRealm_siedlung_bewohner {
             const l = Math.hypot(lenk.vx, lenk.vz);
             [x, z, rx, rz] = [x + lenk.vx * dt, z + lenk.vz * dt, lenk.vx / l, lenk.vz / l];
             // der Punkt gilt als erreicht, wenn das Bein von hier zum nächsten frei ist (sonst, und am Ende seines Wegs, geht er
-            // ihn genau). DAS ENDE IST SCHON ERREICHT, wenn das Ausweichen es zählte (DAS BESETZTE ENDE, `_bewohnerAusweichen`)
-            // und ein anderer Lenker den Schritt trägt — der Erschrockene läuft fort (`_bewohnerSchreckTakt`): er geht den Schritt,
-            // sein Weg endet unten. Bis hier fragte der Schritt den Punkt hinter dem Ende (Kreatur-Grund schreck am Kopf markt-buch-1
-            // 97499c1: 2 Loop-Würfe je Lauf, `pts[b.wi]` leer, Weg aus `_bewohnerPlatz`, Länge 1, wi 1, flieht)
-            const [n, e] = [pts[b.wi + 1], pts[b.wi]];
-            const d = e ? Math.hypot(e.x - x, e.z - z) : Infinity;
+            // ihn genau)
+            const [n, d] = [pts[b.wi + 1], Math.hypot(pts[b.wi].x - x, pts[b.wi].z - z)];
             if (d <= Math.max(0.3, l * dt) && (n ? !this._bewohnerWand({ x, z }, n) : d < 1e-6))
                 this._bewohnerErreicht(b);
         }
@@ -5529,18 +5388,6 @@ class AnazhRealm_siedlung_bewohner {
     // IN RATEN (Lehre 14): je geprüftem Stand ein Schritt (`yield`) — bei der Geburt der Liste treibt sie der Bewohner-Takt nach
     // Zeit (`listeWerk`), nach einem Wechsel der Wache ebenso (`_bewohnerWacheTakt`). Bis bewohner-takt prüfte die Geburt jeden Stand im Takt
     // der fertigen Liste: am Start-Dorf 43 ms, die Aufgabe 90 ms (swiftshader kalt).
-    // DAS WERK DES HÄNDLERS (fachwerk `platzAnziehung` „haendler“, der Punkt `haendlerPunkt`): er steht an seiner Theke, ihr und den
-    // Gästen zugewandt, `theke` — die EINE Quelle für die Liste (`_bewohnerListe`) und die Markt-Linse (gate:markt-buch B11)
-    _haendlerWerk(S, P, gilt) {
-        const [x, z] = [S.ox + P.x, S.oz + P.z];
-        return { x, z, blick: Math.atan2(P.fx, P.fz), anker: { x: x + P.fx * 4, z: z + P.fz * 4 }, gilt, art: gilt, stand: P.stand, theke: true }; // prettier-ignore
-    }
-    // DER RAND EINES STANDS ZUR WAND (`standRandM`: ein Gehender passt zwischen ihn und die Wand) — nur nicht an der Theke: zwischen
-    // dem Händler und seiner Theke geht keiner, er steht an ihr (markt-buch-1, Bild 92ec1a12). Bis hier hielt auch er 0,75 m: jeder
-    // Punkt näher als 1,58 m an der Mitte des Stands galt als Wand, der Punkt stand darum 1,85 m dahinter, jenseits der Plane.
-    _standRand(o) {
-        return o && o.theke ? 0 : AnazhRealm.BEWOHNER.standRandM;
-    }
     *_bewohnerStandPruefen(S, trifft) {
         const BW = AnazhRealm.BEWOHNER;
         const N = this._bewohnerNetz(S);
@@ -5710,7 +5557,7 @@ class AnazhRealm_siedlung_bewohner {
             // (−1: kein Knoten frei — der Rufer liest es ausdrücklich, die Frage meldet keinen Bruch)
             const urA = urK && this._bewohnerWand(ur, urK) ? this._bewohnerAnschluss(N, { x: ur.x, z: ur.z }) : null;
             const tuerFern = urA !== null && !(urA >= 0 && amTuer(ur, urA));
-            const wand = tuerFern || this._bewohnerWand(ur, ur, true, this._standRand(o));
+            const wand = tuerFern || this._bewohnerWand(ur, ur, true, BW.standRandM);
             const dort = !wand && (!frei || frei(ur));
             let q =
                 dort && (dies === frei || dies(ur))
@@ -6184,13 +6031,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
 // Punkt hinter der Theke), damit die Taste des Verbs tauscht · kisteM = der Abstand der Kisten (der Bauplan `kiste`, 0,6 m) ·
 // seiteM = so weit seitlich des Händlers steht die erste Kiste (der Tritt des Stands reicht 1,45 m, fachwerk AUSSTATTUNG
 // marktstand) · nahM = so nah am Auge zeichnet ein Stand seine Kisten · taktS = so oft (Bild-Uhr) prüft der Takt sie
-// · fugeM = die Fuge zwischen zwei Kisten am Boden (je Kiste ein Stück, kein Block: an stadt-voll lasen 6 Kisten mit 2 cm Fuge
-// als EIN dunkler Quader, Bild a0df53c2) · lagen = so hoch stapelt ein Halter (der Stand zeigt seine Ware offen in EINER Lage,
-// Referenz stoffwechsel-stadt-2 Nr. 6 — die Kisten der Händler stehen offen nebeneinander; die Scheune lagert in zweien)
-// der Platz der Kiste j am Boden (die Folge der Füße) und ihre Lage (0 unten)
-AnazhRealm._kisteFuss = (j, lagen = 2) => (lagen === 1 ? j : (j % 3) + 3 * Math.floor(j / 6));
-AnazhRealm._kisteLage = (j, lagen = 2) => (lagen === 1 ? 0 : Math.floor(j / 3) % 2);
-AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, fugeM: 0.1, seiteM: 1.9, nahM: 60, taktS: 1, lagen: { stand: 1, scheune: 2, werk: 2 } }); // prettier-ignore
+AnazhRealm.BESTAND_BILD = Object.freeze({ tauschM: 3, kisteM: 0.62, seiteM: 1.9, nahM: 60, taktS: 1 });
 
 // DIE NÄCHSTEN KNOTEN AUS DEM RASTER (Lehre 25: der billige Filter zuerst): je Zelle (`gasseZelleM` × 3) ihre Knoten; die
 // Frage eines Punkts geht Ring um Ring, bis seine n nächsten näher liegen als der nächste Ring — dieselben n wie die

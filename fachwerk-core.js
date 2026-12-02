@@ -8220,8 +8220,8 @@
     if(platz.typ==='weg'){ const MS=AUSSTATTUNG.marktstand.tritt, rS=Math.hypot(MS.ex,MS.ez), zt=plan.schnitt||plan;
       const standFrei=(s)=>roads.every(rd=>{ if(zt.staedtisch&&(rd.w||0)<VERKEHR_GESETZ.breiteM) return true;   /*DER STAND STEHT NIE AUF DEM WEG (Welle SAMEN): im Dorf jeder Weg mit seiner Breite, in der Stadt die Trasse samt standTrasseM — bis hier stand der Stand des Dorfs ohne Frage; am Würfel je Los lief ein Hauptweg des Auto-Dorfs −4,−4 über den Platz, der GT stand nach 1,8 m vor dem Stand (gate:settlement O)*/ const P=rd.pts; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((s.x-A.x)*dx+(s.z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(s.x-A.x-dx*t, s.z-A.z-dz*t)<rd.w/2+rS+(stadt?SD.standTrasseM:0)) return false; } return true; });   /*DER STAND STEHT NIE IN DER TRASSE (Leiter mensch.netz.verkehr): in der Stadt haelt sein Tritt (der Umkreis seines Kastens) jede Strasse ab `breiteM` frei — bis hier stand der mittlere Stand jeder Metropole auf der Achse der Strasse, die vom Markt nach Norden geht (0/10,2), und der linke 1,9 m neben ihr: ihre Spuren wichen ihm aus, bis eine Laterne die andere Seite sperrte (die Strecke fiel), oder die Strecke trug eine Enge am Markt*/
       const reihen=stadt&&SG.viertel.markt.dinge.find(q=>q.art==='marktstand');                 /*DER MARKT DER STADT traegt die Staende seiner Zeile: Reihen im Raster ueber dem Platz, ausser der Trasse (bis hier zwei bis drei Staende an festen Bruchteilen des Platzes)*/
-      if(reihen){ const [gx,gz]=reihen.rasterM; let zi=0; platz.gangM=SD.marktGangM;            /*je Reihe die Front (`th`) zur Gasse, aus ihrer Lage zur Mitte (z < cz: nach Sueden, sonst nach Norden): zwei Reihen stehen einander ueber ihrer Gasse gegenueber — bis markt-buch-1 aus der Paritaet der Zeile `zi`, und wo die Gasse eine Zeile nahm, trugen beide Reihen dieselbe Front (dorf 7 300: die Reihe der Staende 0–2 kehrte der Gasse den Ruecken, ihr Haendler stand auf der Seite des Blicks, Bild 50faf759); der Platz traegt die halbe Breite seiner Gasse (`gangM`: das Marktkreuz der Ausstattung steht neben ihr)*/
-        for(let z=platz.cz-platz.ez+SD.standRandM; z<=platz.cz+platz.ez-SD.standRandM+1e-6; z+=gz, zi++) for(let x=-PW+SD.standRandM; x<=PW-SD.standRandM+1e-6; x+=gx){ const s={x,z,th:z<platz.cz?Math.PI:0}; if(staende.length<reihen.max&&Math.abs(z-platz.cz)>=SD.marktGangM&&standFrei(s)) staende.push(s); } }   /*die Gasse des Markts laengs seiner langen Achse bleibt frei (`marktGangM` beidseits der Mitte): wer auf dem Platz steht, sieht die Fassaden an seinen Enden — am Messort stadt fand die Pose des Orts sonst keinen Bau mit freier Sichtlinie (127 Bauten, 68 Hindernisse)*/
+      if(reihen){ const [gx,gz]=reihen.rasterM; let zi=0; platz.gangM=SD.marktGangM;            /*je Reihe die Front (`th`) nach Norden oder Sueden: zwei Reihen stehen einander ueber ihrer Gasse gegenueber; der Platz traegt die halbe Breite seiner Gasse (`gangM`: das Marktkreuz der Ausstattung steht neben ihr)*/
+        for(let z=platz.cz-platz.ez+SD.standRandM; z<=platz.cz+platz.ez-SD.standRandM+1e-6; z+=gz, zi++) for(let x=-PW+SD.standRandM; x<=PW-SD.standRandM+1e-6; x+=gx){ const s={x,z,th:zi%2?0:Math.PI}; if(staende.length<reihen.max&&Math.abs(z-platz.cz)>=SD.marktGangM&&standFrei(s)) staende.push(s); } }   /*die Gasse des Markts laengs seiner langen Achse bleibt frei (`marktGangM` beidseits der Mitte): wer auf dem Platz steht, sieht die Fassaden an seinen Enden — am Messort stadt fand die Pose des Orts sonst keinen Bau mit freier Sichtlinie (127 Bauten, 68 Hindernisse)*/
       else for(const s of [{x:-PW*0.45,z:sW/2+PD*0.45},{x:PW*0.45,z:sW/2+PD*0.55}].concat(nG>18?[{x:0,z:sW/2+PD*0.82}]:[])) if(standFrei(s)) staende.push(s); } }
   else brunnen.push({x:sW/2+2.4,z:sW/2+2.4});
   const platzObb= platz? {cx:platz.cx,cz:platz.cz,phi:0,ex:platz.ex,ez:platz.ez} : null;
@@ -8467,7 +8467,7 @@
     return (rj<1895) && (plan.jahr<1930 || dL<0.45); };                                         /*NACHRUEST-WELLE: ab 1930 elektrifiziert die Moderne von AUSSEN herein — der Altkern behaelt sein Gaslicht (Berlin-Wahrheit)*/
   const MSl=AUSSTATTUNG.marktstand.tritt, standR=Math.hypot(MSl.ex,MSl.ez)+LATERNE_FUSS;
   const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
-    if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR||(platz&&Math.hypot(x-haendlerPunkt(s2,platz).x,z-haendlerPunkt(s2,platz).z)<LATERNE_FUSS+MARKT_GESETZ.haendlerRaumM))) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
+    if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
   const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), rd.licht/2); };
   if(platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
     for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const x0=platz.cx-platz.ex+gx*(i+0.5), z0=platz.cz-platz.ez+gz*(k+0.5); let ok=false;
@@ -10278,186 +10278,96 @@
             });
             ausTeil(g, vol, "tuch");
         }
-        // DIE AUSLAGE DES BUCHS (markt-core `AUSLAGE`, Meisterkarte 2 markt#2 — Referenz stoffwechsel-stadt-2 Nr. 6: die Ware liegt
-        // offen in ihren Gebinden, Kiste an Kiste über den ganzen Tisch): der Same des Stands IST sein Sortiment (`auslageWaren`,
-        // die Welt stempelt ihn als `__gestalt` aus dem Buch, `standSortiment`) — je Ware ihr Gebinde und ihre Farbe. Die Plätze:
-        // vorn auf dem Tisch eine Reihe, dahinter eine zweite, die Ablage, der Boden zu beiden Seiten; die Waren gehen reihum über
-        // sie, die Fülle legt Plätze zu (leer bleibt kein Stand: der vordere Tisch trägt immer, ab halber Fülle jeder Platz). Das Buch liest der Bau beim Namen
-        // — ohne das Buch steht kein Stand (bis markt-buch-1 würfelte der Same Obst, Rüben und Brot, die kein Buch kannte).
-        var MK = (typeof self !== "undefined" ? self : globalThis).__marktCore;
-        if (!MK || typeof MK.auslageWaren !== "function") throw new Error("MARKTSTAND: das Buch des Markts (markt-core) fehlt — die Auslage liest es");
-        var sortiment = MK.auslageWaren(((seed >>> 0) ^ AUSSTATTUNG.marktstand.salz) >>> 0);
-        var plaetze = [];
-        var nVorn = fein ? 4 : 3,
-            nHinten = fein ? 3 : 2;
-        for (i = 0; i < nVorn; i++) plaetze.push({ wo: "tisch", x: (-0.75 + (1.5 * (i + 0.5)) / nVorn) * G, y: hT, z: -0.2 });
-        for (i = 0; i < nHinten; i++) plaetze.push({ wo: "tisch", x: (-0.65 + (1.3 * (i + 0.5)) / nHinten) * G, y: hT, z: 0.18 });
-        for (i = 0; i < 3; i++) plaetze.push({ wo: "ablage", x: (-0.6 + 0.6 * i) * G, y: 0.3, z: 0 });
-        for (sx = -1; sx <= 1; sx += 2) plaetze.push({ wo: "boden", x: sx * (bx + 0.36), y: -0.02, z: -0.05 });
-        // DIE MITTE ZEIGT JEDE WARE EINMAL (Budget ausstattung L1 ≤ 620 Dreiecke, der Stand ohne Ware 294): nah legt die Fülle die
-        // Plätze zu (ab der halben Fülle steht jeder Platz), in der Mitte trägt der Stand je Ware seines Sortiments einen Platz (der
-        // vordere Tisch immer), jedes Gebinde in seiner groben Form (≤ 30 Dreiecke, das Fass mit dem Krug 48) — alle
-        // Sortimente des Buchs (1 023 gemessen, jede Fülle) kosten so höchstens 580, der volle Stand der Nähe in der Mitte kostete bis 1158
-        // (die Plätze am Boden stehen in beiden Stufen gleich — die Hülle der Mitte liegt auf der der Nähe, ± 8 cm)
-        var nNah = 8 - Math.round(Math.min(1, F * 1.6) * 8); // die Plätze, die die Nähe NICHT trägt (12 Plätze, 4 vorn immer)
-        var wahl = [];
-        for (i = 0; i < plaetze.length; i++) if (fein ? i < plaetze.length - nNah : i < nVorn || (plaetze[i].wo === "boden" && plaetze.length - i > nNah)) wahl.push(i); // prettier-ignore
-        for (i = nVorn; !fein && wahl.length < sortiment.length && i < plaetze.length; i++) if (wahl.indexOf(i) < 0) wahl.push(i);
-        // die Farbe der Ware (sRGB des Buchs → linear) auf der Rolle „ware“ ohne Wetter: der Vertex trägt sie genau (`ausAuf`)
-        var tonWare = function (w) {
-            var t = MK.AUSLAGE[w].ton;
-            return ausAuf([_lin(t[0]), _lin(t[1]), _lin(t[2])], "ware", kol);
-        };
-        // der Korb (Weide, offen) mit seiner Füllung als Kuppe aus Stücken der Ware
+        // DIE WAREN (nah) — Körbe mit Obst und Rüben, Brote, eine Kiste auf der Ablage, ein Fass, ein Sack.
+        var nKorb = 1 + Math.round(F * 2),
+            sorten = [[[0.55, 0.09, 0.06], [0.62, 0.14, 0.07], [0.45, 0.55, 0.12]], [[0.76, 0.62, 0.42], [0.7, 0.55, 0.36], [0.58, 0.2, 0.32]], [[0.38, 0.56, 0.24], [0.33, 0.5, 0.2], [0.42, 0.6, 0.28]]];
         var korbProfil = [[0, 0], [0.15, 0], [0.185, 0.13], [0.172, 0.135], [0.142, 0.022], [0, 0.022]];
-        var korb = function (P, ton, k) {
-            var kl = fein ? ausDreh(korbProfil, 10, false, false) : ausDreh([[0.16, 0], [0.18, 0.15]], 5, true, false);
-            ausSetze(kl, P.x, P.y, P.z, 0, 0, 0);
-            ausFaerbe(kl, "lattung", W, function (x, y) {
-                return { ton: [1.04 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 1.0 - (Math.floor((y - P.y) * 60) % 2) * 0.12, 0.92] };
-            });
-            ausTeil(g, kl, "lattung");
+        for (i = 0; i < nKorb; i++) {
+            var kx = (-0.62 + (1.24 * (i + 0.5)) / nKorb) * G + (zW() - 0.5) * 0.1,
+                kz = -0.08 + (zW() - 0.5) * 0.1,
+                sorte = sorten[Math.floor(zW() * 3) % 3],
+                nObst = 6 + Math.floor(zW() * 4);
+            var obst = [];
+            for (var o = 0; o < nObst; o++) obst.push([zW() * Math.PI * 2, zW() * 0.1, zW(), zW()]);
             if (!fein) {
-                // die Mitte: die Füllung als flache Kuppe über dem Rand
-                var deckW = ausDreh([[0.18, 0], [0, 0.025]], 7, false, false);
-                ausSetze(deckW, P.x, P.y + 0.15, P.z, 0, 0, 0);
-                ausFaerbe(deckW, "ware", 0, function () {
-                    return { ton: ton };
+                // fern: der Korb als Kegelstumpf, seine Füllung als Farbe der Kuppe (Ware ÷ Korb-Ton)
+                var kl = ausDreh([[0.16, 0], [0.18, 0.15], [0, 0.17]], 6, true, false);
+                ausSetze(kl, kx, hT, kz, 0, 0, 0);
+                var kuppe = ausAuf(sorte[0], "lattung", kol);
+                ausFaerbe(kl, "lattung", W, function (x, y) {
+                    return { ton: y > hT + 0.13 ? kuppe : [1, 1, 1] };
                 });
-                return ausTeil(g, deckW, "ware");
+                ausTeil(g, kl, "lattung");
+                continue;
             }
-            var kuppe = ausFeldstein(ausZufall(seed + k * 31, 0x66), false, 0.3, 0.12, 0.3, false);
-            ausSetze(kuppe, P.x, P.y + 0.1, P.z, 0, zW() * 6.28, 0);
-            ausFaerbe(kuppe, "ware", 0, function () {
-                return { ton: ton };
+            var korb = ausDreh(korbProfil, 10, false, false);
+            ausSetze(korb, kx, hT, kz, 0, 0, 0);
+            ausFaerbe(korb, "lattung", W, function (x, y) {
+                return { ton: [1.04 - (Math.floor((y - hT) * 60) % 2) * 0.12, 1.0 - (Math.floor((y - hT) * 60) % 2) * 0.12, 0.92] };
             });
-            ausTeil(g, kuppe, "ware");
-        };
-        // der Sack (Leinen, oben umgeschlagen und offen): sein Bauch, im offenen Mund die Ware
-        var sackW = function (P, ton, k) {
-            var s = P.wo === "tisch" ? 0.78 : 1,
-                hS = 0.5 * s,
-                rS = 0.2 * s;
-            var bauch = ausFeldstein(ausZufall(seed + k * 37, 0x68), fein, 2 * rS, hS, 1.7 * rS, true);
-            ausSetze(bauch, P.x, P.y + hS / 2, P.z, 0, zW() * 6.28, 0);
-            ausFaerbe(bauch, "stroh", W * 0.5, null);
-            ausTeil(g, bauch, "stroh");
-            if (fein) {
-                var rand = ausDreh([[rS * 0.86, -0.03], [rS * 0.98, 0], [rS * 0.86, 0.03]], 10, false, false);
-                ausSetze(rand, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
-                ausFaerbe(rand, "stroh", W * 0.5, null);
-                ausTeil(g, rand, "stroh");
+            ausTeil(g, korb, "lattung");
+            for (o = 0; o < obst.length; o++) {
+                var ob = obst[o],
+                    rr2 = 0.034 + ob[2] * 0.012,
+                    farbe = sorte[Math.floor(ob[3] * 3) % 3];
+                var frucht = ausFeldstein(ausZufall(seed + o * 31 + i * 7, 0x66), false, rr2 * 2, rr2 * 1.8, rr2 * 2, true);
+                ausSetze(frucht, kx + Math.cos(ob[0]) * ob[1], hT + 0.1 + (o % 3) * 0.035, kz + Math.sin(ob[0]) * ob[1], 0, ob[0], 0);
+                ausFaerbe(frucht, "ware", 0, function () {
+                    return { ton: farbe };
+                });
+                ausTeil(g, frucht, "ware");
             }
-            var mund = fein ? ausDreh([[rS * 0.9, 0], [rS * 0.55, 0.06 * s], [0, 0.08 * s]], 10, false, false) : ausDreh([[rS * 0.9, 0], [0, 0.03 * s]], 7, false, false); // prettier-ignore
-            ausSetze(mund, P.x, P.y + hS * 0.96, P.z, 0, 0, 0);
-            ausFaerbe(mund, "ware", 0, function () {
-                // der Mund der Mitte ist flach: der Schatten des Sacks über der Ware (nah zeichnet ihn der Hang des Munds) — derselbe Farbton
-                return { ton: fein ? ton : [ton[0] * 0.9, ton[1] * 0.9, ton[2] * 0.9] };
-            });
-            ausTeil(g, mund, "ware");
-        };
-        // das Fass (Dauben-Bauch, Reifen aus Eisen nah): am Boden das Firkin, auf Tisch und Ablage das kleine Fass
-        var fass = function (P, ton) {
-            var s = P.wo === "boden" ? 1 : 0.62;
-            var fa2 = fein
-                ? ausDreh([[0.2 * s, 0], [0.235 * s, 0.16 * s], [0.245 * s, 0.31 * s], [0.235 * s, 0.46 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], 12, true, false) // prettier-ignore
-                : ausDreh([[0.2 * s, 0], [0.245 * s, 0.31 * s], [0.2 * s, 0.62 * s], [0, 0.62 * s]], 4, true, false);
-            ausSetze(fa2, P.x, P.y, P.z, 0, 0, 0);
-            ausFaerbe(fa2, "holz", W, function (x, y, zz, nx, ny) {
-                var dauben = (Math.floor((Math.atan2(zz - P.z, x - P.x) + Math.PI) * 2.6) % 2) * 0.08;
+        }
+        // die Kiste auf der Ablage (Latten) und Brote darin
+        var kiX = (zW() - 0.5) * 0.9,
+            hatFass = zW() < 0.7,
+            fassSeite = zW() < 0.5 ? -1 : 1,
+            hatSack = zW() < 0.6;
+        if (fein) {
+            for (i = 0; i < 4; i++) {
+                var lat = i < 2 ? ausKiste(0.56, 0.07, 0.02, 0.004) : ausKiste(0.02, 0.07, 0.34, 0.004);
+                var lp = i === 0 ? [0, -0.16] : i === 1 ? [0, 0.16] : i === 2 ? [-0.27, 0] : [0.27, 0];
+                for (var lagN = 0; lagN < 2; lagN++) holz(ausSetze(lat.clone(), kiX + lp[0], 0.33 + lagN * 0.085, lp[1], 0, 0, 0), ausTon(zW, 0.06, 0.03), "lattung");
+                lat.dispose();
+            }
+            for (i = 0; i < 3; i++) {
+                var brot = ausFeldstein(ausZufall(seed + i * 13, 0x67), false, 0.2, 0.09, 0.11, true);
+                ausSetze(brot, kiX - 0.16 + i * 0.16, 0.33, 0, 0, 0.2 + i * 0.4, 0);
+                ausFaerbe(brot, "ware", 0, function (x, y) {
+                    return { ton: y > 0.36 ? [0.58, 0.36, 0.17] : [0.72, 0.52, 0.3] };
+                });
+                ausTeil(g, brot, "ware");
+            }
+            if (hatSack) {
+                var sk = ausFeldstein(ausZufall(seed, 0x68), true, 0.36, 0.42, 0.3, true);
+                ausSetze(sk, -kiX * 0.6 + (kiX > 0 ? -0.35 : 0.35), 0.29 + 0.2, 0.05, 0, 0.5, 0);
+                ausFaerbe(sk, "stroh", W * 0.5, null);
+                ausTeil(g, sk, "stroh");
+            }
+        }
+        // das Fass neben dem Tisch (Dauben-Bauch, Reifen aus Eisen nah, Holz fern)
+        if (hatFass) {
+            var fx = fassSeite * (bx + 0.36),
+                fz = -0.05;
+            g.userData.fass = [fx, fz]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
+            var fass = ausDreh([[0.2, 0], [0.235, 0.16], [0.245, 0.31], [0.235, 0.46], [0.2, 0.62], [0, 0.62]], fein ? 12 : 7, true, false);
+            ausSetze(fass, fx, -0.02, fz, 0, 0, 0);
+            ausFaerbe(fass, "holz", W, function (x, y, zz, nx, ny, nz) {
+                var dauben = (Math.floor((Math.atan2(zz - fz, x - fx) + Math.PI) * 2.6) % 2) * 0.08;
                 return { ton: ny > 0.9 ? [1.18, 1.08, 0.92] : [1.02 - dauben, 0.98 - dauben, 0.94 - dauben] };
             });
-            ausTeil(g, fa2, "holz");
-            if (P.wo === "boden" && !g.userData.fass) g.userData.fass = [P.x, P.z]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
-            // der Krug auf dem Deckel (der Kunde kostet): Ton, gefüllt bis unter den Rand mit der Ware des Fasses
-            var krug = ausDreh([[0.045, 0], [0.05, 0.1], [0, 0.1]], fein ? 8 : 7, true, false);
-            ausSetze(krug, P.x + 0.06 * s, P.y + 0.62 * s, P.z - 0.05 * s, 0, 0, 0);
-            var tonKrug = ausAuf([_lin(0.62), _lin(0.4), _lin(0.28)], "ware", kol); // gebrannter Ton
-            ausFaerbe(krug, "ware", 0, function (x, y) {
-                return { ton: y > P.y + 0.62 * s + 0.095 ? ton : tonKrug };
-            });
-            ausTeil(g, krug, "ware");
+            ausTeil(g, fass, "holz");
             if (fein)
-                for (var r = 0; r < 2; r++) {
-                    var reif = ausDreh([[0.236 * s, -0.018], [0.241 * s, 0], [0.236 * s, 0.018]], 12, false, false);
-                    ausSetze(reif, P.x, P.y + (r ? 0.47 : 0.12) * s, P.z, 0, 0, 0);
+                for (i = 0; i < 2; i++) {
+                    var yr = i ? 0.47 : 0.12;
+                    var reif = ausDreh([[0.236, -0.018], [0.241, 0], [0.236, 0.018]], 12, false, false);
+                    ausSetze(reif, fx, yr - 0.02, fz, 0, 0, 0);
                     // der Stoff des Reifs ist Eisen (das Alter des Holzes vergraut ihn nie), sein Draw der des Fasses
                     ausFaerbe(reif, "metall", 0, function () {
                         return { ton: [0.42, 0.4, 0.38] }; // geschmiedetes Band, dunkel angelaufen
                     });
                     ausTeil(g, reif, "holz");
                 }
-        };
-        // die Laibe (auf dem Tisch in zwei Lagen, auf der Ablage in der Lattenkiste): Kruste oben dunkler
-        var laibe = function (P, ton, k) {
-            var n = P.wo === "boden" ? 0 : fein ? 5 : 3;
-            if (P.wo === "boden") return korb(P, ton, k);
-            for (var j = 0; j < n; j++) {
-                var brot = ausFeldstein(ausZufall(seed + k * 13 + j * 7, 0x67), false, 0.2, 0.09, 0.11, true);
-                ausSetze(brot, P.x - 0.17 + (j % 3) * 0.17, P.y + 0.045 + Math.floor(j / 3) * 0.08, P.z + (j < 3 ? -0.04 : 0.04), 0, 0.2 + j * 0.4, 0);
-                ausFaerbe(brot, "ware", 0, function (x, y) {
-                    return { ton: y > P.y + 0.08 + Math.floor(j / 3) * 0.08 ? ton : [ton[0] * 1.3, ton[1] * 1.4, ton[2] * 1.6] };
-                });
-                ausTeil(g, brot, "ware");
-            }
-        };
-        // der Ballen (Wolle im Stein, Tuch im Stück): ein Quader mit gerundeter Kante in der Farbe der Ware, das Stück gerollt im
-        // Maß des Buchs (markt-core `GEBINDE.stueck`: der Kersey doppelt gelegt, ⌀ 0,15 × 0,49 m — die Rolle ⌀ 0,22 m las als Stamm)
-        var TR = MK.GEBINDE.stueck, tr = TR.d / 2;
-        var ballen = function (P, ton, rund) {
-            var geo = rund ? ausDreh([[tr, -TR.l / 2], [tr, TR.l / 2]], fein ? 10 : 5, true, true) : ausKiste(0.34, 0.2, 0.26, fein ? 0.04 : 0);
-            if (rund) ausSetze(geo, P.x, P.y + tr, P.z, 0, 0, Math.PI / 2);
-            else ausSetze(geo, P.x, P.y + 0.1, P.z, 0, zW() * 0.6 - 0.3, 0);
-            ausFaerbe(geo, "ware", 0, function () {
-                return { ton: ton };
-            });
-            ausTeil(g, geo, "ware");
-            if (rund && fein && P.wo !== "boden") {
-                var zweit = ausDreh([[tr, -TR.l / 2], [tr, TR.l / 2]], fein ? 10 : 6, true, true);
-                ausSetze(zweit, P.x, P.y + tr, P.z + (P.z < 0 ? 1 : -1) * (TR.d + 0.01), 0, 0, Math.PI / 2);
-                ausFaerbe(zweit, "ware", 0, function () {
-                    return { ton: [ton[0] * 0.7, ton[1] * 1.6, ton[2] * 2.2] };
-                });
-                ausTeil(g, zweit, "ware");
-            }
-        };
-        // der Stapel Scheite (1 m lang am Boden, gebündelt auf dem Tisch): Lagen über Kreuz nie — parallel geschichtet, wie der Raummeter
-        var stapel = function (P, ton) {
-            var L = P.wo === "boden" ? 0.5 : 0.36,
-                lagen = P.wo === "boden" ? 4 : 2;
-            if (!fein) {
-                // die Mitte: das Bündel als ein Block, die Hirnholz-Seiten heller
-                var block = ausKiste(L, lagen * 0.082 + 0.008, 0.27, 0);
-                ausSetze(block, P.x, P.y + (lagen * 0.082 + 0.008) / 2, P.z, 0, Math.PI / 2, 0);
-                ausFaerbe(block, "ware", 0, function (x, y, zz, nx, ny, nz) {
-                    return { ton: Math.abs(nz) > 0.9 ? [ton[0] * 1.5, ton[1] * 1.5, ton[2] * 1.4] : ton };
-                });
-                return ausTeil(g, block, "ware");
-            }
-            for (var lg = 0; lg < lagen; lg++)
-                for (var j = 0; j < 3; j++) {
-                    var scheit = ausDreh([[0.045, -L / 2], [0.045, L / 2]], fein ? 6 : 4, true, true);
-                    ausSetze(scheit, P.x, P.y + 0.045 + lg * 0.082, P.z - 0.09 + j * 0.09 + (lg % 2) * 0.045, Math.PI / 2, 0, 0);
-                    ausFaerbe(scheit, "ware", 0, function (x, y, zz, nx, ny, nz) {
-                        return { ton: Math.abs(nz) > 0.9 ? [ton[0] * 1.5, ton[1] * 1.5, ton[2] * 1.4] : ton };
-                    });
-                    ausTeil(g, scheit, "ware");
-                }
-        };
-        for (var q = 0; q < wahl.length; q++) {
-            i = wahl[q];
-            var P = plaetze[i],
-                w = sortiment[q % sortiment.length],
-                geb = MK.AUSLAGE[w].gebinde,
-                ton = tonWare(w);
-            if (geb === "sack") sackW(P, ton, i);
-            else if (geb === "fass") fass(P, ton);
-            else if (geb === "laib") laibe(P, ton, i);
-            else if (geb === "korb") korb(P, ton, i);
-            else if (geb === "ballen") ballen(P, ton, false);
-            else if (geb === "stueck") ballen(P, ton, true);
-            else if (geb === "stapel") stapel(P, ton);
-            else throw new Error("MARKTSTAND: das Gebinde " + geb + " der Ware " + w + " hat keine Gestalt");
         }
     }
 
@@ -12714,14 +12624,10 @@
             teil(ausDreh([[m.ra, -0.05], [m.rt, m.hR], [0, m.hS]], 8, false, false));
         } else if (rezeptId === "marktstand") {
             platte(-m.bx - 0.06, m.bx + 0.06, m.hT, -m.bz - 0.03, m.bz + 0.03); // der Tisch
-            // die Zargen vorn und hinten (bis 0,135 unter die Platte) und die zwei Reihen der Auslage (`ausMarktstand`: die Gebinde
-            // des Buchs vorn auf z −0,2 und hinten auf z 0,18, bis 0,3 m hoch — der Sack auf dem Tisch 0,39 m, der Laib 0,13 m)
+            // die Zargen vorn und hinten (bis 0,135 unter die Platte) und die Waren-Reihe (Körbe auf 0,17 m, z ≈ −0,08)
             for (var zs = -1; zs <= 1; zs += 2)
                 flaeche([[[-m.bx + 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT, zs * (m.bz - 0.07)], [-m.bx + 0.07, m.hT, zs * (m.bz - 0.07)]]]);
-            for (var zr = 0; zr < 2; zr++) {
-                var zW3 = zr ? 0.18 : -0.2;
-                flaeche([[[-0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT + 0.3, zW3], [-0.75 * m.bx, m.hT + 0.3, zW3]]]);
-            }
+            flaeche([[[-0.72 * m.bx, m.hT, -0.08], [0.72 * m.bx, m.hT, -0.08], [0.72 * m.bx, m.hT + 0.17, -0.08], [-0.72 * m.bx, m.hT + 0.17, -0.08]]]);
             platte(-m.bx + 0.03, m.bx - 0.03, 0.29, -0.405, 0.405); // die Ablage
             // die Plane (die Ebene der Bahnen, 6 cm über den Sparren) und der Volant an ihrer Vorderkante
             flaeche([[[-m.hx, m.yV, m.zV], [m.hx, m.yV, m.zV], [m.hx, m.yH, m.zH], [-m.hx, m.yH, m.zH]]]);
@@ -14007,25 +13913,7 @@
     //    ohne Stand trägt keine Punkte (der Wirt würfelt über sein Rechteck wie bisher). Bis hier würfelte der Wirt jeden
     //    Stand gleichverteilt über das Rechteck, und die Bindung gab dem Markt der Stadt keinen Händler: stadt-voll trug 12
     //    Mittagsgäste und EINEN mit Beruf markt auf 34 × 22 m (main: 83), die Bild-Probe las „kein bewohner im Bild". REIN.
-    // `haendlerRaumM`: der Raum des Händlers um seinen Punkt hinter der Theke — seine Kapsel (koerper `LEIB.kapsel.radiusM` 0,35)
-    // und der Raum eines Gehenden neben ihm (stamm `BEWOHNER.standRandM` 0,75; die Markt-Linse B9 hält die Summe gleich). Kein Mast
-    // tritt in ihn: an der Stadt dorf 7 300 stand eine Laterne 1,16 m hinter der Theke des Stands 5, der Wirt rückte den Händler
-    // 3,0 m fort (`_bewohnerWand` mit `standRandM`) — im Bild 50faf759 stand niemand hinter ihr (markt-buch-1).
-    // DER HÄNDLER STEHT AN DER THEKE (markt-buch-1, Bild 92ec1a12: „die Händlerin steht an der ECKE, am rechten Stand niemand“):
-    // `thekeM` die halbe Tiefe der Theke (die Wand des Bauplans `marktstand_dorf`, 0,96 / 2 — der Tisch `ausMarktstand` bz 0,45
-    // + Brett 0,03), `kapselM` seine Kapsel (koerper `LEIB.kapsel.radiusM`), `spaltM` die Luft vor dem Bauch — so greift er die
-    // hintere Reihe der Ware (0,18 m hinter der Mitte) aus 0,75 m (Greifraum nach vorn ≈ 0,7 m, DIN 33402; ANGENOMMEN 0,1 m Luft).
-    // Bis hier stand er hinter dem ganzen Tritt (1,05) + 0,55 + 0,25 = 1,85 m von der Mitte, 1,37 m hinter der Kante, jenseits
-    // der Plane (0,67 m): das Auge las ihn nie an der Theke. Der Wirt lässt ihm keinen Gehraum zu ihr (`_standRand`, `theke`).
-    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, thekeM: 0.48, kapselM: 0.35, spaltM: 0.1, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35, haendlerRaumM: 1.1 }; // prettier-ignore
-    // DER PUNKT HINTER DER THEKE des Stands q am Platz pz (die EINE Quelle: `platzAnziehung` und der Setzer der Laternen lesen ihn):
-    // der Stand blickt zur Mitte des Platzes (`th`, sonst zu ihr gedreht), sein Händler steht an der Theke, ihr zugewandt
-    function haendlerPunkt(q, pz) {
-        var M = MARKT_GESETZ;
-        var th = isFinite(q.th) ? q.th : Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z));
-        var fx = -Math.sin(th), fz = -Math.cos(th), hint = M.thekeM + M.kapselM + M.spaltM;
-        return { x: q.x - fx * hint, z: q.z - fz * hint, fx: fx, fz: fz };
-    }
+    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, hinterM: 0.55, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35 };
     // DIE GASSE DES MARKTS: die lange Achse des Platzes, wenn jeder Stand seines Plans sie frei lässt (der Tritt jedes Stands
     // liegt jenseits `gangFreiM` — der Markt der Stadt hält sie mit `marktGangM`; die zwei, drei Stände eines Dorfplatzes
     // stehen an ihr, er trägt keine) → { x, z (die Mitte), ux, uz (längs), freiM, halbM } oder null. Nur ein Markt mit Gasse
@@ -14047,9 +13935,10 @@
         for (var i = 0; i < st.length; i++) {
             var q = st[i];
             if (!q || !isFinite(q.x) || !isFinite(q.z)) continue;
-            var hp = haendlerPunkt(q, pz), fx = hp.fx, fz = hp.fz, zu = { x: q.x, z: q.z };
-            var vor = T.ez + M.vorM + M.tiefM / 2;
-            aus.punkte.push({ art: "haendler", stand: i, x: hp.x, z: hp.z, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex * 0.7, M.hinterTiefM / 2], zu: zu });
+            var th = isFinite(q.th) ? q.th : Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z));
+            var fx = -Math.sin(th), fz = -Math.cos(th), zu = { x: q.x, z: q.z };
+            var vor = T.ez + M.vorM + M.tiefM / 2, hint = T.ez + M.hinterM + M.hinterTiefM / 2;
+            aus.punkte.push({ art: "haendler", stand: i, x: q.x - fx * hint, z: q.z - fz * hint, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex * 0.7, M.hinterTiefM / 2], zu: zu });
             aus.punkte.push({ art: "gast", stand: i, x: q.x + fx * vor, z: q.z + fz * vor, qx: -fz, qz: fx, fx: fx, fz: fz, halb: [T.ex + M.seitM, M.tiefM / 2], zu: zu });
         }
         var best = -1, bestF = -1, bestD = Infinity;
@@ -14070,13 +13959,10 @@
     // Steht der Punkt (plan-lokal) IN einem Stück des Platzes — im Tritt eines Stands (sein gedrehter Kasten), im Kreis eines
     // Brunnens, je um `saum` gewachsen — oder im freien Kern der Markt-Gasse (nur mit Ständen: `gang`)? → der Name des Stücks
     // ("stand" · "brunnen" · "gang") oder null. EINE Frage für den Wurf des Wirts und die Zählung der Linse.
-    // `eigen`: der Stand, dessen Händler fragt — DER TRITT DES STANDS GEHÖRT SEINEM HÄNDLER (markt-buch-1, `haendlerPunkt`: er
-    // steht an der Theke, 0,93 m hinter der Mitte, im Kasten seines Tritts ez 1,05); jedem anderen bleibt er ein Stück
-    function imPlatzStueck(plan, x, z, saum, gang, eigen) {
+    function imPlatzStueck(plan, x, z, saum, gang) {
         var pz = plan && plan.platz, T = AUSSTATTUNG.marktstand.tritt, R = AUSSTATTUNG.brunnen.tritt.r, sm = saum > 0 ? saum : 0;
         var st = (plan && plan.staende) || [], br = (plan && plan.brunnen) || [];
         for (var i = 0; i < st.length; i++) {
-            if (i === eigen) continue;
             var q = st[i], th = isFinite(q.th) ? q.th : pz && isFinite(pz.cx) ? Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z)) : 0;
             var co = Math.cos(th), si = Math.sin(th), dx = x - q.x, dz = z - q.z;
             if (Math.abs(dx * co - dz * si) < T.ex + sm && Math.abs(dx * si + dz * co) < T.ez + sm) return "stand";
@@ -17909,7 +17795,6 @@
         brandwand: brandwand,
         LEUTE_GESETZ: LEUTE_GESETZ, // die Leute eines Hauses (Meisterkarte mensch.K1; Leser: der Wirt, gate:kreatur-takt bewohner)
         leuteVon: leuteVon,
-        haendlerPunkt: haendlerPunkt, // der Punkt hinter der Theke (Leser: platzAnziehung, der Setzer der Laternen, gate:markt-buch B9)
         MARKT_GESETZ: MARKT_GESETZ, // der Markt zieht an (Leser: der Wirt marktStand · _ortPose, koerper tagesOrte, gate:kreatur-takt bewohner)
         platzAnziehung: platzAnziehung,
         imPlatzStueck: imPlatzStueck,

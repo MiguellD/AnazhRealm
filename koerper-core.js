@@ -7274,10 +7274,17 @@
     //    Verbrauch: `her` und `ver` je Halter sind ihre Bücher (die Linse rechnet die Erhaltung, gate:koerper-kern BESTAND).
     //    Die Waren sind Stoffe der Welt (schmiede STOFF_GESETZ: kraut, eisen) — sie gehen in das Inventar des Spielers. Das Eisen
     //    der Schmiede entsteht nicht aus dem Nichts: ihr Werk ist der Ofen der Stoffstrom-Kette (`jeStunde` 0, `aus` das Erz der
-    //    Halde, `stoffstromFassen` gibt ihm die Barren). DIE HERSTELLUNG JE BERUF steht im Buch des Markts (markt-core.js
-    //    `HERSTELLUNG`, Meisterkarte 2 markt#2: elf Waren, ihr Preis aus der Knappheit) — der Wirt reicht die Zeile seines Berufs
-    //    an `bestandHalter`. Leser: der Wirt (`_bestandHalter`, `_bestandTausch`, `_bestandAnkunft`, `_bestandBild`).
+    //    Halde, `stoffstromFassen` gibt ihm die Barren). Die
+    //    nächste Sprosse (markt S2: zehn Waren, Knappheit treibt Preis) ist eine Zeile je Beruf in `herstellung`, ihr Preis liest
+    //    `bestandAm` gegen das Lager. Leser: der Wirt (`_bestandHalter`, `_bestandTausch`, `_bestandAnkunft`, `_bestandBild`).
     var BESTAND_GESETZ = Object.freeze({
+        herstellung: Object.freeze({
+            feld: Object.freeze({ ware: "kraut", jeStunde: 2 }),
+            schmiede: Object.freeze({ ware: "eisen", jeStunde: 0, aus: "erz" }),
+            // (rollen-des-tages: der Jäger stellt nichts her — sein Fleisch ist die Beute aus dem Bestand der Tiere, `tagesBeute`,
+            // die der Wirt in seinen Halter legt, `_bewohnerBeute`)
+            jaeger: Object.freeze({ ware: "fleisch", jeStunde: 0 }),
+        }),
         // DIE STOFFSTROM-KETTE (Meisterkarte 2 mensch.wirtschaft.stoffstrom#1, `stoffstromHalter`): Erz → Barren → Werkzeug.
         // esseKgJeStunde: das Erz, das ein Rennofen in einer Stunde der Arbeit seiner Schmiede reduziert (die Versuche der
         // experimentellen Archäologie setzen 20–40 kg Erz in einer Ofenreise von 6–8 h durch); barrenKg: der Barren, den die Luppe
@@ -7358,14 +7365,13 @@
     }
     // EIN HALTER: art „werk" (füllt in seinem Fenster mit `jeStunde` seines Berufs bis `cap`), „stand" (leert in seinem Fenster),
     // „wagen" (nur, was man ihm gibt); `ware` die Ware seines Werks, seines Stands, seiner Fahrt; zur Stunde h mit `n` Einheiten;
-    // same und rolle sind die seines Menschen (sein Fenster, `tagesFenster`), `herstellung` die Zeile seines Berufs aus dem Buch des
-    // Markts (markt-core `HERSTELLUNG[beruf]`: { ware, jeStunde, aus })
-    function bestandHalter(art, ware, h, n, same, rolle, herstellung) {
+    // same und rolle sind die seines Menschen (sein Fenster, `tagesFenster`), beruf wählt die Herstellung
+    function bestandHalter(art, ware, h, n, same, rolle, beruf) {
         var B = BESTAND_GESETZ,
             L = B.lager,
             H = { art: art, ware: ware, h: h, n: {}, cap: art === "werk" ? L.werk : art === "stand" ? L.stand : L.wagen, rate: 0, fenster: null, her: 0, ver: 0 };
         if (art === "werk") {
-            var P = herstellung;
+            var P = B.herstellung[beruf];
             H.rate = P && P.ware === ware ? P.jeStunde : 0;
             // (kunst#2) die HAND des Werks: das Können dessen, der darin arbeitet (1 = das Band der Guten) — der Wirt bindet sie an
             // seinen Lebenslauf (`uebung.handwerk`), wie die Rate; die Kette trägt sie in jedes Stück (`stoffstromFassen`)
@@ -7530,7 +7536,7 @@
     // ── DIE STOFFSTROM-KETTE (Meisterkarte 2 mensch.wirtschaft.stoffstrom#1, rein additiv): Erz → Barren → Werkzeug, die Ware
     //    hat eine Herkunft. Je Ort EINE Halde am Abbau (kg Erz: `haldeTage` Tage der Arbeit seiner Öfen, ein Wurf aus dem Samen
     //    des Orts), je Schmiede ihr Werk als OFEN — ein Halter des Bestands mit der Ware Eisen, der nichts aus dem Nichts herstellt
-    //    (markt-core `HERSTELLUNG.schmiede.jeStunde` 0). In den Stunden der Arbeit seiner Schmiede (`tagesFenster` des Werks): die Esse
+    //    (`herstellung.schmiede.jeStunde` 0). In den Stunden der Arbeit seiner Schmiede (`tagesFenster` des Werks): die Esse
     //    reduziert `esseKgJeStunde` Erz der Halde (solange sie trägt) zur Luppe — Eisen nach der Ausbeute des Stoff-Gesetzes
     //    (schmiede `STOFFSTROM.verhuettung`, der Wirt reicht sie); je volle `barrenKg` Luppe gibt sie dem Ofen EINEN Barren
     //    (`bestandGib`, nur, was er fasst); der Schmied schmiedet je `werkzeugStunden` ein Werkzeug aus dem Eisen des Ofens (er

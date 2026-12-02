@@ -72,31 +72,6 @@ for (const k of AUS)
     for (let s = 1; s <= LOD_CFG.budget.gestalten[k]; s++)
         for (const l of AUS_LODS) AUS_CASES.push({ rezeptId: k, seed: s, lod: l });
 AUS_CASES.push({ rezeptId: "feuerstelle", seed: 1, lod: 0, ov: { fuelle: 0.2 } });
-// DER VOLLE STAND (markt-buch-1): die Samen 1..3 des Marktstands sind die Masken 1..3 des Buchs (markt-core `auslageWaren`) —
-// Korn, Mehl, Korn+Mehl, nur der Sack; Tuch, Wolle, Fass, Korb, Stapel und Laib fror kein Golden ein (die Tuchrolle ⌀ 0,22 →
-// 0,15 m ließ die Goldens byte-gleich). Der Same 1023 ist die Maske aller zehn Waren: nah und in der Mitte jedes Gebinde.
-for (const l of [0, 1]) AUS_CASES.push({ rezeptId: "marktstand", seed: 1023, lod: l });
-// DIE LINSE DER AUSLAGE IM GOLDEN: je Gebinde des Buchs färbt ein Mutant seine Waren um — mindestens ein Fall des Marktstands
-// muss seinen Abdruck ändern, sonst liest kein Golden dieses Gebinde (Konsum, nie die Fall-Liste). Leser: der Check unten.
-function gebindeOhneGolden(faelle, finger) {
-    const MK0 = globalThis.__marktCore;
-    const ms = faelle.filter((c) => c.rezeptId === "marktstand");
-    const ab = (c) => finger(FC.buildInstance(c.rezeptId, c.seed, c.lod, c.ov || undefined)).sha256;
-    const vorher = ms.map(ab);
-    const fehlt = [];
-    try {
-        for (const geb of [...new Set(Object.values(MK0.AUSLAGE).map((a) => a.gebinde))]) {
-            const A = {};
-            for (const w in MK0.AUSLAGE) A[w] = MK0.AUSLAGE[w].gebinde === geb ? { gebinde: geb, ton: [0.1, 0.9, 0.1] } : MK0.AUSLAGE[w];
-            globalThis.__marktCore = Object.create(MK0, { AUSLAGE: { value: A } });
-            if (ms.every((c, i) => ab(c) === vorher[i])) fehlt.push(geb);
-            globalThis.__marktCore = MK0;
-        }
-    } finally {
-        globalThis.__marktCore = MK0;
-    }
-    return fehlt;
-}
 const SEEDS = [7, 12345];
 const LODS = LOD_CFG.kindStages.haus; // [0, 1, 2, 3] — die B2-Stufen-Wahrheit (3 = NUR-WURF)
 const CASES = [];
@@ -1487,15 +1462,6 @@ function raumLinse() {
         "ov-Kanal der Ausstattung: fuelle 0,2 baut eine andere Feuerstelle", // weniger Scheite, kleinere Flamme
         ausIst["feuerstelle-s1-L0"].sha256 !== ausIst["feuerstelle-s1-L0-ov_fuelle"].sha256
     );
-    {
-        const fehlt = gebindeOhneGolden(AUS_CASES, fingerprint);
-        const taeter = gebindeOhneGolden(AUS_CASES.filter((c) => c.seed !== 1023), fingerprint); // die Fälle bis markt-buch-1
-        check(
-            `Der Golden liest jedes Gebinde des Buchs am Marktstand (je Gebinde ein Mutant ändert einen Abdruck) · Selbsttest: ohne den vollen Stand ROT (${taeter.join(", ")})`,
-            fehlt.length === 0 && taeter.includes("stueck") && taeter.length >= 6,
-            `ohne Golden: ${fehlt.join(", ")}`
-        );
-    }
     goldenWand(golden("ausstattung"), 6, ausIst, check, AUS_CASES.length, "buildInstance(ausstattung, seed, lod, ov?) — sha256 je Fall");
     // 10b) DIE GRENZE IM LAND (w28-grenze-im-land, Leiter mensch.macht.grenze #1): der Rand des Reichs eines Herrn als Haupt- und
     //      Läufersteine (fachwerk `grenzeImLand`). Das Band: Hauptsteine 250–600 m voneinander (Kreisarchiv Bodenseekreis), ab

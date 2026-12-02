@@ -83,12 +83,5 @@
         "vertrag": "menge-core.js",
         "ns": "__mengeCore",
         "funktion": true
-    },
-    {
-        "id": "markt",
-        "scripts": ["markt-core.js"],
-        "vertrag": "markt-core.js",
-        "ns": "__marktCore",
-        "funktion": true
     }
 ]
