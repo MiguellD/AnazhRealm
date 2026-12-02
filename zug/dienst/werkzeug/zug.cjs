@@ -406,9 +406,30 @@ function urteilAus({ run, jobs, neulauf = true }) {
             : { wort: "LAEUFT", rot, zeile: `LAEUFT rot ${namen} — der Neulauf folgt nach dem Ende des Laufs · ${ort}` };
     return { wort: "ROT", rot, zeile: `ROT ${namen} · ${ort}` };
 }
+// DER PULS AM EIGENEN GERÄT (02.12., Ausfall von GitHub Actions: der Push des Kandidaten 943960c2 erzeugte 20 min keinen Lauf, der
+// Fahrer hätte 120 min auf nichts gewartet): trägt die CI am Kopf KEIN fertiges Urteil, urteilt der lokale Puls — puls-lokal.cjs
+// fährt die Schritte des Jobs `puls` aus check.yml des Baums selbst (EINE Quelle), das Urteil je Schritt steht in
+// <tmp>/claude/w4/puls-lokal/<sha>.json. Ein fertiger Lauf der CI geht vor; die Nachwache am main richtet wie immer.
+const LOKAL = process.env.ZUG_LOKAL || path.join(os.tmpdir(), "claude", "w4", "puls-lokal");
+function lokalUrteil(sha, dir = LOKAL) {
+    let j;
+    try {
+        j = JSON.parse(fs.readFileSync(path.join(dir, `${sha}.json`), "utf8"));
+    } catch (e) {
+        return null;
+    }
+    if (j.sha !== sha || !Array.isArray(j.schritte) || !j.schritte.length) return null;
+    const ort = `Puls lokal (${j.geraet || "?"}, ${j.schritte.length} Schritte, ${j.sek} s) — die CI trägt am Kopf kein fertiges Urteil`;
+    const rot = j.schritte.filter((s) => s.exit !== 0).map((s) => ({ n: `puls ${s.gruppe}/2`, s: s.name }));
+    return rot.length
+        ? { wort: "ROT", rot, lokal: true, zeile: `ROT ${rot.map((r) => `${r.n}/${r.s}`).join(", ")} · ${ort}` }
+        : { wort: "GRUEN", lokal: true, zeile: `GRUEN · ${ort}` };
+}
 async function urteilVon(sha, { neulauf = true } = {}) {
     const alle = await runsFuer(sha, ["integ-probe", "zug-a", "zug-b"]);
     const runs = alle.filter((r) => r.conclusion !== "cancelled" || r.status !== "completed");
+    const lokal = lokalUrteil(sha);
+    if (lokal && !runs.some((r) => r.status === "completed")) return lokal;
     if (!runs.length) {
         // ein ABGEBROCHENER Lauf ist ein Rot mit EINEM Neulauf — vorher hieß er „KEIN LAUF", und der Fahrer wartete 120 min auf nichts
         const ab = alle.filter((r) => r.status === "completed" && r.conclusion === "cancelled").sort((a, b) => b.id - a.id)[0];
@@ -2256,6 +2277,20 @@ function selbsttestUrteil(pr) {
         pr(`Urteil ${n} (${w})`, w.split(" ")[0] === soll);
     }
     pr("Urteil: der rote Puls nennt seinen Schritt", wort(urteilAus, faelle.find(([n]) => n.startsWith("ein Puls rot, Versuch 2"))[1]) === "ROT puls 2/2/Statik");
+    // der Puls am eigenen Gerät: grün nur mit jedem Schritt 0, rot nennt den Schritt, ein fremder SHA und eine leere Liste urteilen nicht
+    {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-lokal-"));
+        const lege = (sha, schritte, als = sha) => fs.writeFileSync(path.join(d, `${als}.json`), JSON.stringify({ sha, geraet: "test", sek: 1, schritte }));
+        lege("a".repeat(40), [{ gruppe: 1, name: "Statik", exit: 0 }, { gruppe: 2, name: "ESLint", exit: 0 }]); // prettier-ignore
+        lege("b".repeat(40), [{ gruppe: 1, name: "Statik", exit: 0 }, { gruppe: 2, name: "ESLint", exit: 1 }]); // prettier-ignore
+        lege("c".repeat(40), [{ gruppe: 1, name: "Statik", exit: 0 }], "d".repeat(40));
+        lege("e".repeat(40), []);
+        pr("Puls lokal: jeder Schritt 0 → GRUEN", lokalUrteil("a".repeat(40), d)?.wort === "GRUEN");
+        pr("Puls lokal: ein roter Schritt → ROT beim Namen", /^ROT puls 2\/2\/ESLint/.test(lokalUrteil("b".repeat(40), d)?.zeile || ""));
+        pr("Puls lokal: das Urteil eines fremden SHA urteilt nicht", lokalUrteil("d".repeat(40), d) === null);
+        pr("Puls lokal: ohne Schritte kein Urteil", lokalUrteil("e".repeat(40), d) === null && lokalUrteil("f".repeat(40), d) === null);
+        fs.rmSync(d, { recursive: true, force: true });
+    }
     // DER MUTANT: das alte Gesetz — die volle Batterie ist Pflicht im Zug (PFLICHT mit voll 1–18) und jedes Bein der Karten (landen)
     const altesGesetz = ({ run: r, jobs }) => {
         const { letzte } = lesart(jobs);
