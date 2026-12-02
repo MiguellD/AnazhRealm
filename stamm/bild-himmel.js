@@ -3884,6 +3884,7 @@ AnazhRealm._saisonGesetz = function () {
         SG.stuetzen.length === 4 &&
         SG.stuetzen.every((s) => s && Number.isFinite(s.ti) && Number.isFinite(s.pr) && Number.isFinite(s.bl)) &&
         Number.isFinite(SG.bau) &&
+        Number.isFinite(SG.stroh) &&
         Number.isFinite(SG.mulMin) &&
         Number.isFinite(SG.mulMax) &&
         SG.typ &&
@@ -3902,6 +3903,28 @@ AnazhRealm._saisonLage = function (phase) {
     const f = ((((phase - 0.125) % 1) + 1) % 1) * 4;
     const i = Math.floor(f) % 4;
     return { SG, a: SG.stuetzen[i], b: SG.stuetzen[(i + 1) % 4], k: f - Math.floor(f) };
+};
+// DIE TÖNUNG DES JAHRS JE ECKE (himmel-buch-1, SAISON_GESETZ `bau` · `stroh`): das Jahr färbt den GRÜNEN Anteil einer Farbe, nie
+// den toten. Die lineare Farbe c (die gebackene Ecke, vegFarbe) entmischt in die zwei Glieder des Gesetzes — grün g = `bau`, tot
+// n = `stroh`, beide linear — nach kleinsten Quadraten (die GV/NPV-Entmischung der Fernerkundung, Roberts u. a. 1993; Asner &
+// Heidebrecht 2002); ihr grüner Anteil α = max(0, c · w) mit dem festen Gewicht w = (g·(n·n) − n·(g·n)) ÷ det. Die Tönung
+// c + α · g ⊙ (mul − 1) ist für jede Ecke c = s · g GENAU c ⊙ mul (das Sommer-Laub, α = s), die Ähre und das Stroh (α = 0) stehen
+// wie im Studio, das die Wiese im Jahr neu backt und `seedTan` nie tönt. `A` die Algebra (Zahlen oder TSL), c und m je drei
+// Kanäle; zurück drei Kanäle. Bis dahin trug jede Gras-Ecke c ⊙ mul: die Ähre lag im Herbst bei Albedo R 1,48.
+AnazhRealm._saisonTon = function (A, c, m) {
+    const SG = AnazhRealm._saisonGesetz();
+    const lin = (hex) =>
+        [16, 8, 0].map((s) => {
+            const v = ((hex >> s) & 255) / 255;
+            return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+    const g = lin(SG.bau);
+    const n = lin(SG.stroh);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const [gg, nn, gn] = [dot(g, g), dot(n, n), dot(g, n)];
+    const w = g.map((gi, i) => (gi * nn - n[i] * gn) / (gg * nn - gn * gn));
+    const alpha = A.max(A.k(0), A.add(A.add(A.mul(c[0], A.k(w[0])), A.mul(c[1], A.k(w[1]))), A.mul(c[2], A.k(w[2]))));
+    return [0, 1, 2].map((i) => A.add(c[i], A.mul(A.mul(alpha, A.k(g[i])), A.add(m[i], A.k(-1)))));
 };
 AnazhRealm.LUFT = Object.freeze(Object.assign({}, AnazhRealm._atmoKern().luft));
 // DIE WOLKEN-SCHICHT (licht.K4, `_wolkenFeld` · `_wolkenKarte` · `_wolkenSchatten`): Höhe, Karte des Wurfs und die Achse des

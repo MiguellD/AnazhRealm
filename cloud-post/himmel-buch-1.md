@@ -170,5 +170,20 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    verlangen kL = 1,19 — eine Bucht von 118 km Länge bei 20 m Tiefe (187 km bei 50 m). Die Welt trägt keine solche Bucht; der Hub-Teil
    der Sprosse steht am Gelände der Küsten (Halter gelaende-kern-1), nicht am Gesetz der Gezeit — sie ist mit dem heutigen Gelände
    nicht erzeugbar. Offen, mit Grund und Zahl.
+17. Post 00:55 (Bild 42048540, Küste 0,5: „die Wiese leuchtet orange unter geschlossenem Grau“). Täter am Namen: nicht das Licht
+   (Direkt-Anteil unter bewölkt (1 − 0,74)³ = 1,8 %, der Himmel neutral), sondern die Tönung des Jahrs. Das Welt-Gras ist Sommer
+   gebacken und trug im Herbst JEDE Ecke × uSeasonMul (2,23 · 0,92 · 0,875 = SAISON_GESETZ Herbst `ti` ÷ `bau`, gerechnet für das
+   grüne Laub) — auch die Ähre (0xc8b27a) und das Stroh: Albedo der Ähre R 1,48 (> 1, sRGB 255·182·122, R/B 7,6), das Stroh
+   0,80 · 0,25 · 0,11 (R/B 7,6). Das Studio tönt die Ähre nie (es backt die Wiese im Jahr neu, `seedTan` bleibt).
+   Schnitt an der Wurzel: SAISON_GESETZ trägt das tote Glied `stroh` (0xc8b27a, `seedCol` und `seedTan` lesen es); die Welt tönt
+   nur den GRÜNEN Anteil einer Ecke — `AnazhRealm._saisonTon` entmischt die lineare Farbe in grün (`bau`) und tot (`stroh`) nach
+   kleinsten Quadraten (die GV/NPV-Entmischung der Fernerkundung, Roberts u. a. 1993; Asner & Heidebrecht 2002) und tönt
+   c + α · bau ⊙ (mul − 1). Das Sommer-Laub (c = s · bau) bleibt GENAU c ⊙ mul (Fehler 4·10⁻¹⁷), die Ähre steht im Herbst bei
+   0,664 · 0,512 · 0,224 (R/B 3,0), das halb trockene Blatt 0,26 · 0,21 · 0,08 statt 0,52 · 0,20 · 0,07. EIN Anschluss: der Gras-Stoff
+   (`_foundryTreeMaterial`, kind grass). Linse: gate:season-meadow F8 „die Wiese tönt nur ihr Grün“, Selbst-Tests 14–16 (jede Ecke
+   × mul · Stoff ohne Gesetz · Ähre als Literal) feuern ROT, die Wand grün in 11 s. Ruf am WIP: `bild:kueste@0.5`.
+   Das schraffierte Viereck (x 1390 / y 440): ein Schilfblatt (Art „boden“ der Nah-Streu), in einem Dither-Saum stehen geblieben —
+   dasselbe Interleaved-Gradient-Rauschen (`_ditherIGN`) trägt die Kamera-Durchsicht (`_durchsichtGewicht`) und die Stufen-Blende;
+   welche von beiden am Ort greift, misst der nächste Schritt.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

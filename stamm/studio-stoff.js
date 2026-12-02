@@ -958,7 +958,14 @@ class AnazhRealm_studio_stoff {
                       TSL.vec3(1)
                   )
                 : null;
-        const laubFarbe0 = _toent && _suF && _suF.uSeasonMul ? vcol.mul(_tonJeEcke || _suF.uSeasonMul) : vcol;
+        // DAS GRAS TÖNT NUR SEIN GRÜN (himmel-buch-1, `_saisonTon`): Ähre und Stroh (das tote Glied `stroh`) stehen im Jahr wie im
+        // Studio; das Laub einer Art des Jahrs trägt GENAU uSeasonMul (seine Ecken sind `bau` gebacken, die Entmischung ist dort ×mul).
+        const _grasTon = () => {
+            const m = TSL.vec3(_suF.uSeasonMul);
+            const t = AnazhRealm._saisonTon(AnazhRealm._windTsl(TSL), [vcol.x, vcol.y, vcol.z], [m.x, m.y, m.z]);
+            return TSL.vec3(t[0], t[1], t[2]);
+        };
+        const laubFarbe0 = _toent && _suF && _suF.uSeasonMul ? (_tonJeEcke ? vcol.mul(_tonJeEcke) : _grasTon()) : vcol;
         // DIE BLATT-UNTERSEITE (phyto-core BLATT_UNTERSEITE, 05.10.): die gesehene Fläche nach unten gewandt → die hellere,
         // mattere Unterseite (`_laubUnterseite`, K68-N1: die Fläche, nie die Licht-Normale). Laub und Blüte, nie Gras.
         const laubFarbe =
