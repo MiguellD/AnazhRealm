@@ -617,4 +617,20 @@ Lauf heißt neu geladen) in die Täter-Zeile; Sonde am Helfer: beide Wege tragen
 Gemessen: der fünfundzwanzigste Ruf endete an omen-gtx1060 nach 25 min ohne Schloss ohne Urteil — der sechste dieses Tages dort (von
 zwölf Rufen seit 04:15 urteilten fünf). Sein Code-Check GRÜN. Der sechsundzwanzigste Ruf trägt denselben Baum.
 
+### 02.12. 11:10 — Ruf 18b02ecc (radeon-890m, ROT 165 s): der Beitritt steht auf dem Gerät, der Leib von A fehlt bei B
+
+Gemessen: B tritt ohne Neuladen bei, der Tausch am Ort hält. Sicht geht ✅: A sieht B, 0,365 m Abweichung, der Leib in 42 % seines
+Rahmens. Kunde-Bild ✅, Zeugen 39 von 51, Taten 10 von 10. gate:webgl-probe GRÜN (W7). Im Bild von B stehen die Halme jetzt als
+Halme (der Pixel des Halms 0,00379 m je m, 351,9 px je m); bis 31dcf3ed waren es Bänder von 0,2–0,3 m. Rot ist allein „Sicht steht“:
+B sieht A in 4 % seines Rahmens. Im Bild von B liegt der Schatten von A auf dem Hang, der Leib selbst zeichnet kein Pixel.
+Die Kamera schickt 6 von 12 Teilen ab; die übrigen sechs sind Schatten-Zwillinge (Ebene 2) oder stehen auf keiner Ebene. Ohne jede
+der 38 Gruppen bleibt es bei 4 %. Der Täter ist der Leib selbst: seine Zwillinge werfen den Schatten, seine sechs Teile der Ebene 0
+zeichnen im Farb-Pass nichts. Nur B hat die Welt getauscht; A hat ihn nie getauscht und sieht B ganz.
+
+Geschnitten (Linse): `stoffOderGestalt`. Ist der Leib selbst der Täter, bekommt jedes Teil der Kamera-Ebene für ein Bild einen rohen
+Grund-Stoff (MeshBasicNodeMaterial, die Haut bleibt am Mesh). Zeichnet dieser Stoff, ist der Stoff der Täter, und die Zeile nennt je Teil
+seine Art: Typ, Deckung, Schwelle, Tiefe, Seite, Knoten. Zeichnet auch er nicht, steht die Gestalt auf der GPU nicht dort, wo die CPU
+sie rechnet. Der Satz steht vorn in der Täter-Zeile, damit er den Schnitt der Post bei 1 500 Zeichen überlebt. Selbsttest im Null-Rezept:
+der Grund-Stoff zeichnet dort nichts, die Linse nennt die Gestalt.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

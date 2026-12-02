@@ -692,6 +692,34 @@ async function verdecker(P, rahmen) {
     return { gruppen: namen.length, schritte, taeter: rest[0] };
 }
 
+// DER STOFF ODER DIE GESTALT (18b02ecc, Radeon: ohne jede der 38 Gruppen zeichnet der Leib von A bei B 4 % seines Rahmens, sein Schatten
+// liegt auf dem Hang — die Zwillinge der Ebene 2 werfen, die sechs Teile der Ebene 0 färben kein Pixel): ist der Leib selbst der Täter,
+// tragen seine Teile der Kamera-Ebene je Bild einen rohen Grund-Stoff (MeshBasicNodeMaterial, die Haut bleibt am Mesh) — zeichnet er
+// (mit ↔ ohne, `leibPixel`), ist der Stoff der Täter, und die Linse nennt seine Art je Teil (Typ, Deckung, Schwelle, Tiefe, Seite, Knoten);
+// zeichnet auch er nicht, steht die Gestalt auf der GPU nicht, wo die CPU sie rechnet (Haut, Knochen).
+async function stoffOderGestalt(P, rahmen) {
+    const arten = await P.evaluate(async () => {
+        const s = window.anazhRealm.state, e = [...s.p2p.peers.values()][0], teile = window.__gsLeibBox(e.mesh).teile.filter((o) => o.layers.test(s.camera.layers)); // prettier-ignore
+        const art = (m) => m.type.replace(/Material$/, "") + (m.transparent ? "/t" + (+m.opacity).toFixed(2) : "") + (m.alphaTest ? "/a" + +(+m.alphaTest).toFixed(3) : "") + (m.depthTest ? "" : "/ohneTiefe") + (m.depthWrite ? "" : "/ohneSchreib") + (m.colorWrite === false ? "/ohneFarbe" : "") + (m.visible ? "" : "/aus") + "/s" + m.side + "/" + Object.keys(m).filter((k) => /Node$/.test(k) && m[k]).map((k) => k.slice(0, -4)).join("+"); // prettier-ignore
+        const arten = [...new Set(teile.map((o) => [].concat(o.material).map(art).join(",")))];
+        window.__gsGrund = teile.map((o) => [o, o.material, new THREE.MeshBasicNodeMaterial({ color: 0xff00ff })]);
+        for (const [o, , g] of window.__gsGrund) o.material = g;
+        for (let i = 0; i < 4; i++) await new Promise((ok) => requestAnimationFrame(ok));
+        return arten;
+    });
+    const bild = async () => pngLesen(await ((await P.$("canvas")) || P).screenshot({ type: "png" }));
+    const mit = await bild();
+    await P.evaluate(async () => {
+        for (const [, , g] of window.__gsGrund) g.visible = false;
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    });
+    const ohne = await bild();
+    await P.evaluate(() => {
+        for (const [o, m, g] of window.__gsGrund) (o.material = m), g.dispose();
+    });
+    return { grund: leibPixel(mit, ohne, rahmen).anteil, arten };
+}
+
 // DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`), der Bestand
 // (`_blockerNahe`: Haus, Baum, Fels) und die Wiese (`_wieseGrund` mit dem Grün des Gesetzes `_bodenGruenAt` — dasselbe Urteil, an dem die
 // Nähe ihre Büschel wirft: Pfad, Pflaster, Wasser tragen keinen Halm) — gewählt die Linie ohne Hülle mit dem kleinsten Wert aus Buckel über
@@ -831,6 +859,7 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
             // das Bild ohne den Leib daneben (der Blick des Auges vergleicht beide)
             if (lage.pixel.anteil < LEIB_PIXEL_ANTEIL) fs.mkdirSync(path.dirname(datei), { recursive: true }), fs.writeFileSync(datei.replace(/\.png$/, "-ohne.png"), o.buf);
             if (lage.pixel.anteil < LEIB_PIXEL_ANTEIL) lage.verdecker = await verdecker(P, lage.rahmen);
+            if (lage.verdecker && /^der Leib selbst/.test(lage.verdecker.taeter)) lage.stoff = await stoffOderGestalt(P, lage.rahmen);
         }
         fs.mkdirSync(path.dirname(datei), { recursive: true });
         fs.writeFileSync(datei, buf);
@@ -935,7 +964,7 @@ function sichtUrteil(m, wo) {
     for (const [wer, x] of [["A sieht B", m.aSiehtB], ["B sieht A", m.bSiehtA]]) {
         const l = x.imBild;
         if (!l || imBildGut(l)) continue;
-        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, " + (l.wieseAuge ? "das Auge der Ferne der Wiese " + l.wieseAuge[0] + " m vom Auge, " + l.wieseAuge[1] + " m über dem Boden" : "ohne Stoff der Ferne") + ", der Pixel des Halms " + l.halmPixel.join("/") + " (m je m, px je m, Szenen-Skala), die Haut " + JSON.stringify(l.haut) + " (Mitte/Größe×Skelett-Träger)" + (l.verdecker ? " · Verdecker (halbiert über " + l.verdecker.gruppen + " Gruppen, " + l.verdecker.schritte.map((x) => x.aus + " aus → " + Math.round(100 * x.anteil) + " %").join(", ") + "): " + l.verdecker.taeter + " · " : " · ") + "Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
+        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.stoff ? "der Grund-Stoff auf den Teilen der Kamera-Ebene zeichnet " + Math.round(100 * l.stoff.grund) + " % → " + (l.stoff.grund >= LEIB_PIXEL_ANTEIL ? "der STOFF ist der Täter " : "die GESTALT steht auf der GPU nicht, wo die CPU sie rechnet ") + JSON.stringify(l.stoff.arten) + " · " : "") + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, " + (l.wieseAuge ? "das Auge der Ferne der Wiese " + l.wieseAuge[0] + " m vom Auge, " + l.wieseAuge[1] + " m über dem Boden" : "ohne Stoff der Ferne") + ", der Pixel des Halms " + l.halmPixel.join("/") + " (m je m, px je m, Szenen-Skala), die Haut " + JSON.stringify(l.haut) + " (Mitte/Größe×Skelett-Träger)" + (l.verdecker ? " · Verdecker (halbiert über " + l.verdecker.gruppen + " Gruppen, " + l.verdecker.schritte.map((x) => x.aus + " aus → " + Math.round(100 * x.anteil) + " %").join(", ") + "): " + l.verdecker.taeter + " · " : " · ") + "Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -1020,6 +1049,11 @@ if (require.main === module) {
                 const vg = vd.gruppen > 10 && /^der Leib selbst/.test(vd.taeter);
                 console.log("GEGENSTELLE Selbsttest Verdecker: " + vd.gruppen + " Gruppen, " + vd.schritte.length + " Schritt(e) → " + vd.taeter + (vg ? " ✅" : " ✗")); // prettier-ignore
                 if (!vg) rot.push("Selbsttest Verdecker");
+                // DER STOFF ODER DIE GESTALT im Null-Rezept: auch der Grund-Stoff färbt kein Pixel — die Linse nennt die Gestalt und je Teil die Art
+                const sg = await stoffOderGestalt(G.B, hin.rahmen);
+                const sgg = sg.grund < LEIB_PIXEL_ANTEIL && sg.arten.length > 0 && sg.arten.every((a) => /^\w+Node\//.test(a));
+                console.log("GEGENSTELLE Selbsttest Stoff: der Grund-Stoff zeichnet " + Math.round(100 * sg.grund) + " % (die Seite zeichnet nichts) → die GESTALT beim Namen · Arten " + JSON.stringify(sg.arten).slice(0, 300) + (sgg ? " ✅" : " ✗")); // prettier-ignore
+                if (!sgg) rot.push("Selbsttest Stoff");
                 // DAS VERDECKTE PIXEL (f3ec2679: Gras vor dem Auge von B, im Bild nur das Schild von A): ein Rahmen, in dem mit und ohne Leib
                 // dieselben Pixel stehen, fällt beim Namen; ein Leib, der die Hälfte des Rahmens deckt, trägt
                 const bild = (W, H, f) => { const u8 = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) u8.set(f(x, y), (y * W + x) * 4); return { W, H, u8 }; }; // prettier-ignore
