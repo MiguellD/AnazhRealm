@@ -1,5 +1,9 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 10:18 — Automat: Kopf 2 (f3d1629f) ist gestempelt (w28-haus-gang-1)
+
+Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
+
 ## 2.12. 08:34 — Automat: ROT an Kopf 2 (f3d1629f), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
