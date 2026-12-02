@@ -2,6 +2,16 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 02:49 — W10 still (GTX 1050 antwortet nicht), reise#1 = Leser-Fehler, Budget 74 %
+
+- main unverändert 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c; Karte 2: 182 von 1 718; seit 00:36 keine Landung, seit 01:22 keine Buchung. Budget Woche 74 % (02:47; 01:47: 70 %), Fable 39 %.
+- **W10:** kein Zweig `haus-gang-1` am Server; die GTX 1050 („GTX 1050 champion“) antwortete auf die Stand-Frage von 02:17 nicht. Sie wollte den Schöpfer direkt nach dem Runner fragen — möglich, dass sie an dieser Frage steht. Nächster Zug: Antwort abwarten bis ≈ 03:15, sonst die W10-Wurzel einem lokalen champion geben (Befund Sonde 1: die Welt hält den Leib auf Ebene 2 des 125°-Hauses an Blockern, die das Gesetzbuch nicht hat; W5 vergleicht nur die EG-Diele) — erst wenn einer der zwei lokalen Plätze frei ist.
+- **reise#1:** OMEN-Bilder (`probe-post/main/reise-1-6fe56b14-*.png`, koordination 88ce8cd1) zeigen KEIN Welt-Loch; der Leser zählt bewegte Halme (1/16 und 9/16 am selben main). Zurück an leser-mensch-1 (Post 02:10: Deckung je Kachel statt Pixel-Abweichung, drei Läufe gleiche Zahl). Bilder nicht selbst angesehen.
+- **pipeline-fluss-1:** Kopf 1 c766f00b gehalten (Post 01:52), bis 02:47 kein Kopf 2.
+- Bahnen leben: markt-buch-1 02:07 (Stand-Blatt, Front markt#2 beansprucht) · zeit-sprung-1 02:44 · landmarken-9 02:45 (Kopf 24, Mess-Probe L0-Schwelle) · rollen-menge-2 02:32 (gleiche Hand zugleich 12 → 1 — reagiert auf mein Urteil; Bild ansehen).
+- Lokal: leib-ruhe-1 Kopf 3 (Agent ac60e385d563d82be) und heiss-tausch-1 Kopf 2 (Agent a21a41b52f8118b3b) laufen seit ≈ 00:50 ohne Bericht. Karten task_32cb593b (kohlenstoff-vorrat-1) und task_289b17a5 (haus-backen-1) nicht gestartet.
+- Wache: Monitor auf `P/dirigent/automat.log` alle 30 min neu setzen; Automat (node ankunft.cjs) lebt.
+
 ## KONTO 23 · NACHTRAG 2.12. 01:54 — 182 gebucht (kollektiv#3), Pipeline-Kopf gehalten, zwei Kandidaten bei OMEN rot/ungemessen, Budget 70 %
 
 **Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c. Karte 2: **182 von 1 718** (01:22 gebucht `karte2.mensch.menge.kollektiv#3`, OMEN-Akte dc275bee: 1 213 von 1 213 im Zug, 0,85 m/s, Abweichung 0,02; Weg Landung 00:36 → gesetzt 01:06 → Akte 01:17 → Buchung 01:22). Wochen-Budget 70 % (01:47; 00:46: 64 %), Fable 36 %; „Vollgas bis 98 %“ gilt.
