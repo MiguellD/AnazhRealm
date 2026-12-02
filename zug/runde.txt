@@ -11,6 +11,6 @@
 # Eine Zeile ohne „getragen“ stammt von vor dem 21.11.: ihre Liste heisst <ungebucht>|<gebucht gruen> und kennt keinen Schwanz.
 # notiz <iso> <text> — was die Runde wissen muss, z. B. eine Zeile, die nach einem Listen-Bruch neu gebaut wurde (fällt mit der Runde)
 runde 65 kopf 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 start 2026-12-02T04:18:55Z vorher 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c
-gtx offen 0/0 station - fortschritt 2026-12-02T04:18:55Z alarm - liste -
+gtx offen 0/0 station - fortschritt 2026-12-02T04:18:55Z alarm 2026-12-02T04:31:49Z liste -
 radeon offen 0/0 station - fortschritt 2026-12-02T04:18:55Z alarm - liste -
 notiz 2026-12-02T04:18:55Z Runde 64 am 6fe56b14 sprang auf 9cc72f3e (gtx laeuft 8/228, radeon laeuft 6/43): Landung heiss-tausch-1 Kopf 4 um 05:17, die Runde misst am heutigen main
