@@ -1,7 +1,7 @@
 {
  "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
  "geraet": "gtx",
- "zeit": "2026-12-02T09:29:35.783Z",
+ "zeit": "2026-12-02T09:32:39.703Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -78,5 +78,71 @@
  "konsumTafel": {
   "k6f7ea4d739b1": "bVXRjqIwFP0XH3eXuSIgpck81GESTXYS5xNu4RZQBNOCbNzsv29AUanelybNOfeenp7C39kRkz1m9LYzdTXjsx+zXzODJ3IM6RPpt52Z8VmUuAvyuLgUCCE+eliii2NjoCwkoKwwP5DT6oaK8i0ZaCpK/WjJofsUYgsAsIN19/5uU0tJae00qGgkzskLGHEb2JoMJTnYqmHYFYwU+bjkMBSLxVcM18oAmBCbGFawA6uZxCqdqnXdCJchF91GCPFtq0wLpMYpi8qMc900jNScj8Og+3riaOycM1Jekr6SiLmuL0exq97ObAu2OFW2xkyGMS8NFowDRDY2I1MkeeMcdS2pusJltAhd5Ktnt7Nj66hHRSglMml7nSNVGemJhrmXqKXL4Q+zm+7xQBqdCvOxqZsuQrx7AwDqWUs5CB9GjMKZXIYWsb9U6BLRDRFiayE24l5x1+/GEI7Y9WV/1T2AboTs0sP20CR5oQ9TC5VPi7nHfz/LNjmmpJ19bZob2qPQn8vLC9nEMKxbtrKZ9wOP50VE9hAiYCDWT/6aWjUdanKyYzsGyacgDLgQmydwg4fDTZbH0LMv1zR9+B9lLCIVBD4H+Hl5PM+HvjwV50xFSbcsJ6EX8Y/Yt8EnjQcHZaYLpa7gSAaJil4FuKOycWRdN1dkkrqepzh4UD2G4NR/RVZiUus/tfkUmbDq89WEWjejcInS832uspgBMGWjC904HSb5CA89SeS9yv2ZdEkZTaxMl+4SGe8Te6utfxMOp0mybTPOBfUmV6Y1o8sJ+jLgL66lI72XWO1HmaEnF8shgqsvsZ1a8pGprh/OYLofK/Hdr9+DC0dK4KhrVfRfR8ixNTmWzf3X8O8/",
   "kc613647e96f0": "hVXbjpswEP2XPLZlJwQCxtI+mLJq8rBt9hPGMAYSAsgmoUrVf69IQsJlpc4LyDozc3zmDPxZ1BgfMKWXvanKBV98WXxbGDyTZUifSb/szYIvgthekcPFLUAI8aODxTqvGwNFLgFlidmRrJNuKC9e4muaChI38Di0b0LsAAD2sGnFI97E6+u0TCEpqawGFfVFluSsGfEp8GRSlGThSV0b38FIgYseh2uwSLxHcI8UgAmxjSCEPUyKSSyTMXPbDtDzuWi3QoiPKcskR2qsIi9N39dO/EAted8M2vdZjsbWuiBlBel7EjHbdmVPNuwkSXcwJaeKkzGjZsxJ1ivGAYIpNiWTx1lj1bqSVN7hMlj5NvKwnamd1idLDRmhlMjkVOsMqUxJjzgsnVh5NoffbFr0gEfSaJWY9UXtZOXjUxsAUHMuxZX4tUVPnEnPnyR2Q4U2Fu3VTmwjxPbpJxG13WkEfo/d3M7DgenEdtLYxFmuj2PJlEurpTPVwWSYkLYOlWkeSId8dylvm7GN4PrcsXCa+bxcfzdEZAPDAAOxmWlpKtW0qMlK61NvGpfW/pqLdOYw0+Dx+KDlMJxfoOmMPqSxCtR67XKAr7dFmc/lthbWhfKCHr6NfSfg3yN3Cj5rPFooU50rdQcHch2r4DOztlQ0lqyq5o6ME9txFAcHyuHAz+3bhwjTwQRFtbMr86s9bMQowp+fdah00xOXKB3X5aqNGABTU3SuG6vFOOvhviOJZiJeSBeU0kjGxLM9ZLxz5iN2bti/wnnk4KkQl5w6gUtzMr3CMbpyfXPH3bvb8ceyJX2QWB56qr4jVx4XIkrFu9gNRPklxL5WwwX4X2xF2jWqKYZaVyrvvo6Q4clkWDTP38Tffw=="
+ },
+ "ungemessen": {
+  "karte2.mensch.sport.kunst#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 8.7 s · S1 warf: KUNST_S1 is not defined",
+   "exit": 0,
+   "minuten": 0.15,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 8.7 s · S1 warf: KUNST_S1 is not defined",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 8.9,
+   "fremd": {
+    "s": 11,
+    "takte": 5,
+    "fremdS": 4.59,
+    "kerne": 0.418,
+    "fensterKerne": 0.418,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.06
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx e52",
+      1
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      0.47
+     ]
+    ],
+    "dienerS": 2.16,
+    "diener": [
+     [
+      "System",
+      0.92
+     ],
+     [
+      "dwm.exe",
+      0.55
+     ]
+    ],
+    "geraetS": 3.67,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.27
+     ],
+     [
+      "svchost.exe",
+      1.19
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.13
+     ]
+    ],
+    "eigenS": 21.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T09:32:39.703Z",
+   "abdruck": "38e65ea1409b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
  }
 }
