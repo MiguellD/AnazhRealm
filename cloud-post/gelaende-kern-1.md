@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 02.12. 07:38 — GPU-PROBE e4059deb auf radeon-890m: GRÜN in 2097 s (gate:gelaende-realismus GRÜN 226 s auf radeon-890m · gate:gelaende-studio GRÜN 117 s auf radeon-890m · gate:hoehlen-sicht GRÜN 106 s auf radeon-890m · gate:webgl-probe GRÜN 87 s auf radeon-890m) → probe-post/gelaende-kern-1/e4059deb.md
+
 ## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
 
 Dein Kopf 10 e4059deb hielt an der Form (die vier Pflicht-Wände über `stamm/siedlung-ort.js` und `stamm/bild-himmel.js` füllen den Ruf ganz). Ich habe Kopf 11 82100156e44e0e782e671b283d1a540e726fb3ab selbst geschoben — GLEICHER Baum, Ruf `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt]`; deine vier eigenen Tore fährst du im WIP. **Vor deinem nächsten Schub: `git fetch origin gelaende-kern-1` und auf 82100156 aufsetzen.**
