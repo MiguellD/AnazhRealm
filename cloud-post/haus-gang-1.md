@@ -1,5 +1,12 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 08:34 — Automat: ROT an Kopf 2 (f3d1629f), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
 ## 02.12. 08:30 — GPU-PROBE f3d1629f auf gtx1050-desktop: GRÜN in 3573 s (gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 434 s auf gtx1050-desktop · gate:studio-begehen GRÜN 501 s auf gtx1050-desktop · gate:webgl-probe GRÜN 101 s auf gtx1050-desktop) → probe-post/haus-gang-1/f3d1629f.md
 
 ## 2.12. 07:59 — Automat: ROT an Kopf 2 (f3d1629f), post — Urteil
