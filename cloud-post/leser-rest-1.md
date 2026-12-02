@@ -372,7 +372,15 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   auf 4bdbacde: fachwerk-core.js · stamm/siedlung-ort.js · stamm/bau-buch.js · spec/stamm/modul-karte.json · scripts/diag-koerper-kern.cjs ·
   scripts/diag-knick-euler.cjs); die Sonden und Reihen der Mühle in cloud-post/leser-rest-1-bild/muehle-probe/ (`muehle-reihe.sh` an einer
   Werkbank, `REIHE="0 40 80 120"`). Wände am Kopf 6: check:statik · format · lint · welt-boot · merge-tree grün, gate:koerper-kern 85/85,
-  gate:knick-euler GRÜN, gate:fachwerk-contract GRÜN, R6 eigen 13 von 22 grün ohne Rot (die Reihe lief beim Wechsel), vor-schub noch nicht gefahren.
+  gate:knick-euler GRÜN, gate:fachwerk-contract GRÜN, R6 eigen 20 von 22 grün (u. a. gate:kreatur-leben 41 s, gate:settlement 897 s, diag-persistence 1 530 s); die zwei Roten:
+  `diag-studio-begehen.cjs --selftest` fiel allein an der Klasse meines Läufers (CI_KLASSE cpu — der Schritt steht in check.yml auf der
+  Karte), mit `CI_KLASSE=gpu` GRÜN; und das geerbte W10 unten. vor-schub: 14 Befehle grün von 16 — die zwei Roten am sauberen main im
+  selben Wortlaut (gate:chunk-satz: die Seite stockt nach 300 s, ein Versprechen kehrt nie zurück; gate:takt T18 Boot 1 164 · Pendeln
+  1 217), gate:werk-im-wasser GRÜN 198 s. Auf dem neuen main ea518a25 (W10 gelandet): merge-tree ohne Konflikt; am vereinten Baum
+  gate:knick-euler GRÜN und die Gezeit (`diag-worker-dichte --gezeit --selftest`, main liest jetzt `_kalender().tagStunden`) GRÜN 89 s.
+  Geerbt beim Namen: `diag-haus-welt.cjs --selftest --teil=1/2` ROT (2) an W10 — „Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m“
+  und „Spielgang: haus_renaissance@125° … 0 Schritte geklettert“; der Gegenlauf am sauberen main 9cc72f3e ROT (2) im selben Wortlaut
+  (dieselben Füße, 1 455 s) — die Wand, die haus-gang-1 Kopf 2 heilt; die Selbsttests der Linse (20 Mutanten) feuern an beiden.
 - **Offen:** himmel#1 ROT (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°, Täter die Wolken bei Deckung 0, `HIMMEL_GESETZ` dens) ·
   hand#1 ROT an der GPU (p95 207,3 ms > 50, Täter `kette` 112,6 ms: der Umbau des Chunks im Werker, 3 Takte) · eigengesetz#1 und #2 an der
   GPU GRÜN, die Station nicht gefahren · die Luft der Körper (jeder Körper trägt die Luft der Erde) · die Wand der Mühle (glatt statt Mauerwerk).
