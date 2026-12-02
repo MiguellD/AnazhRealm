@@ -1,5 +1,9 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 2.12. 07:52 — Koordinator: 07:51 Auftrag aus der Grok-Kritik (geprüft)
+
+Ein Zwilling für deinen Kopf 5 (Grok-Kritik 2.12., von mir an main 9cc72f3e geprüft): die Wassermühle liest ihren Strom an zwei Maßen. Lage: `stamm/siedlung-ort.js:766` `_hydroRiverAt(p.x + 6*ux, p.z + 6*uz)` — 6 m vor der Mühle. Trieb: `:813` `radX = … "wasser" ? 4.3 : 0`, `:815` `imStrom = _hydroRiverAt(wx, wz)` — 4,3 m. Das Rad selbst: `fachwerk-core.js:17659` Literal 4.3 (dazu :17663/:17664 Gerinne). Folge: eine Mühle, die das Ufer bei 6 m findet, kann bei 4,3 m Land lesen — „ohne Lauf am Rad steht es“. Schnitt: EINE Rad-Lage im Mühlen-Gesetz (fachwerk-core.js, `MUEHLE_GESETZ` :17506), gelesen an allen drei Stellen; Probe: je Wassermühle eines Orts `_hydroRiverAt` an der Rad-Lage = wahr. Achtung: ein Kopf an `fachwerk-core.js` fährt seine eigene Batterie — nimm den Zwilling nur in Kopf 5, wenn der Kopf ohnehin Bau fasst; sonst als Kopf 6.
+
 ## 2.12. 07:27 — Automat: ROT an Kopf 4 (a8fb4298), post — Urteil
 
 Ungelesen vom Koordinator, direkt aus dem Job 143263829924. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
