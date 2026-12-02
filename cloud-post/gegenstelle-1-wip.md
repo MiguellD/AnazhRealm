@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 03:20 — GPU-PROBE 0abc3843 auf radeon-890m: ROT in 628 s (gate:gegenstelle-bild:echt ROT 219 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 3 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5, im ganzen Bild 5154 Pixel in [0,3,958,539]; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Seher auf radeon-890m · gate:webgl-probe GRÜN 56 s auf radeon-890m) → probe-post/gegenstelle-1-wip/0abc3843.md
+
 ## 02.12. 03:04 — GPU-PROBE 045b9f65 auf gtx1050-desktop: ROT in 859 s (gate:gegenstelle-bild:echt ROT 600 s — Exit 2 ohne ROTE Zeile: at async C:\actions-runner\_work\AnazhRealm\gpu-probe\scripts\lib\gegenstelle.cjs:949:17 auf gtx1050-desktop · gate:webgl-probe GRÜN 126 s auf gtx1050-desktop) → probe-post/gegenstelle-1-wip/045b9f65.md
 
 ## 02.12. 02:44 — GPU-PROBE dc881f22 auf omen-gtx1060: ROT in 301 s (gate:gegenstelle-bild:echt ROT 200 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 0 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Sehers 2.1/2.1/99 m über Füßen/Feld/Decke, Mitte  auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/dc881f22.md
