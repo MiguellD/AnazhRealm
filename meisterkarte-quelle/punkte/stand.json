@@ -19602,7 +19602,7 @@
   },
   "karte2.mensch.leib.stoff": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.stoff#1 radeon: ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.leib.stoff#1 gtx: Station seit der Messung geändert — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.stoff#2 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#2 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#3 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#4 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#4 gtx: ungemessen (R10) · karte2.mensch.leib.stoff#5 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#6 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.stoff#1 radeon: ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.leib.stoff#1 gtx: ROT: S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal an 9cc72f3e · karte2.mensch.leib.stoff#2 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#2 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#3 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#4 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#4 gtx: ungemessen (R10) · karte2.mensch.leib.stoff#5 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#6 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.leib.stoff#1",
@@ -19618,10 +19618,10 @@
      "id": "karte2.mensch.leib.stoff#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal",
+     "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
+     "grund": "ROT: S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37459,7 +37459,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 270,
+  "konsum": 271,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37574,10 +37574,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3405
+  "ohne": 3404
  },
  "kopfVoll": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
- "zeit": "2026-12-02T08:02:11.037Z",
+ "zeit": "2026-12-02T08:24:07.237Z",
  "vorher": "9cc72f3e",
  "bilanz": {
   "gewinn": [],
