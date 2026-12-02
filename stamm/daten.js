@@ -2911,6 +2911,7 @@ class AnazhRealm_daten {
             "journal.tausch-nichts": ["Kein Tausch: du trägst keinen Stoff, den der Stand ({ware}) nehmen könnte.", "No trade: you carry no material the stall ({ware}) could take."],
             "journal.tausch-leer": ["Kein Tausch: der Stand hat kein {ware} mehr — er wartet auf eine Lieferung.", "No trade: the stall has no {ware} left — it waits for a delivery."],
             "journal.tausch-voll": ["Kein Tausch: dein Inventar ist voll.", "No trade: your inventory is full."],
+            "journal.markt-tafel": ["Die Tafel des Stands (Ware, Bestand, Preis — 1 kg Korn = 1): {tafel}.", "The stall's board (ware, stock, price — 1 kg grain = 1): {tafel}."],
             "journal.last-zurueck": ["{name} fiel mit seiner Last — sie fällt an dich zurück: {last}.", "{name} fell with its load — it falls back to you: {last}."],
             "journal.magisch": ["Etwas Magisches in der Luft, als {werk} entstand.", "Something magical in the air as {werk} arose."],
             "journal.material-fehlt": ["Der Schöpfer hat kein Material für „{bauplan}“ (fehlt: {fehlt}).", "The creator has no material for „{bauplan}“ (missing: {fehlt})."],

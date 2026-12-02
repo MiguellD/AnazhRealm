@@ -1,0 +1,2 @@
+karte2.mensch.wirtschaft.markt#2
+karte2.mensch.wirtschaft.stoffstrom#2
