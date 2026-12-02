@@ -594,4 +594,11 @@ ein Stoff ohne Rauheits-Quelle den Weg. Der statische Blick fand die Form `||=` 
 Geschnitten: `_glanzGraphen` reist in `WELT_GRENZE.wirt` (ein Cache des Programms, die Stoffe tragen ihre Rauheit schon). Null GRÜN
 144,3 s.
 
+### 02.12. 10:05 — Ruf 29552b48 ohne Urteil
+
+Gemessen: der dreiundzwanzigste Ruf endete an omen-gtx1060 nach 25 min ohne Schloss ohne Urteil (der fünfte dieses Tages dort); sein
+Code-Check brach der Besitzer von Hand ab (der Baum weicht von 853994e7, dessen Code-Check grün stand, um einen Eintrag in `wirt`).
+Der Blick über die Caches des Bilds am Wirt (Map/WeakMap in den Stoff-, Bild- und Vegetations-Dateien): keiner hält einen Knoten,
+den die Wand sähe — Daten, Matrizen, Stoffe oder reine Graphen in einer WeakMap. Der vierundzwanzigste Ruf trägt denselben Baum.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
