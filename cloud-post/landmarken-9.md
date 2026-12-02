@@ -1,3 +1,10 @@
+## 2.12. 09:12 — Automat: ROT an Kopf 25 (f2294567), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 143312597416. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 26 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `## 02.12. 09:10 — GPU-PROBE f2294567 auf gtx1050-desktop: ROT in 2527 s (gate:pruefbuehne-licht GRÜN 91 s auf gtx1050-desktop · gate:weltbild-frost:echt ROT 951 s — ❌ die Welt steht mit ihrem ersten Weltbild auf einem WebGPU-Backend — {"bereit":true,"webgpu":true,"chunks":81,"weltbild":"29.7 s","warm":false,"haenger":"DIE FRIST DER PROBE: das erste Weltbild nach 2785 Takten — die We auf gtx1050-desktop · gate:studio-begehen GRÜN 524 s auf gtx1050-desktop ·`
+- `##[error]Process completed with exit code 1.`
+
 ## 2.12. 09:11 — Automat: ROT an Kopf 25 (f2294567), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:kamera... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143295391985. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 26 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
