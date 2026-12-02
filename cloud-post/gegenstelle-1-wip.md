@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 02:17 — GPU-PROBE 97255ba3 auf omen-gtx1060: ROT in 281 s (gate:gegenstelle-bild:echt ROT 180 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 1 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 0; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Mitte (-0.001, 0) in 7.68 m, Teile ["s1:1.1/1.0","s1:1.6/0 auf omen-gtx1060 · gate:webgl-probe GRÜN 49 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/97255ba3.md
+
 ## 02.12. 02:03 — GPU-PROBE 448b3661 auf omen-gtx1060: ROT in 298 s (gate:gegenstelle-bild:echt ROT 174 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 0 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Mitte (0.001, 0) in 6.78 m, Teile ["s1:1.1/1.0","s1:1.6/0. auf omen-gtx1060 · gate:webgl-probe GRÜN 53 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/448b3661.md
 
 ## 02.12. 01:44 — GPU-PROBE 22f6e398 auf radeon-890m: ROT in 611 s (gate:gegenstelle-bild:echt ROT 175 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 2 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Mitte (0.001, -0.001) in 2.43 m, Teile ["s1:1.1/1.0","s1:1 auf radeon-890m · gate:webgl-probe GRÜN 47 s auf radeon-890m) → probe-post/gegenstelle-1-wip/22f6e398.md
