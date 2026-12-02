@@ -12,10 +12,10 @@ API=https://api.github.com/repos/MiguellD/AnazhRealm
 # w28-kern-sprossen-heil-2 so mit grüner Probe als „GPU-Probe nicht GRÜN (GPU-Probe zug-vorab-statik …)“ im Wartezimmer.
 CT=/tmp/claude/w4/ci-runs.$$.tmp
 trap 'rm -f "$CT"' EXIT
-# „    voll: n/m“ eines Laufs — wie viele Gruppen der VOLLEN Batterie er grün trug (0/0 = nur der Puls)
+# „    voll: n/m“ eines Laufs — wie viele Gruppen der VOLLEN Batterie er grün trug (0/0 = nur der Puls; eine übersprungene Gruppe ist keine Fahrt)
 voll_zahl() {
   curl -s -H "Authorization: Bearer $TOK" "$API/actions/runs/$1/jobs?per_page=100&filter=latest" | node -e '
-let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let v=[];try{v=(JSON.parse(s).jobs||[]).filter(x=>/^voll /.test(x.name));}catch(e){}console.log("    voll: "+v.filter(x=>x.conclusion==="success").length+"/"+v.length);})'
+let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let v=[];try{v=(JSON.parse(s).jobs||[]).filter(x=>/^voll /.test(x.name)&&x.conclusion!=="skipped");}catch(e){}console.log("    voll: "+v.filter(x=>x.conclusion==="success").length+"/"+v.length);})'
 }
 for z in "$@"; do
   sha=$(git ls-remote origin "refs/heads/$z" | cut -c1-40)
@@ -32,12 +32,12 @@ let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);fo
 const { rotSchritte, WACKEL_RE } = require(process.cwd() + "/artifacts/profiband/werkzeug/zug.cjs");
 let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let jobs=[];try{jobs=JSON.parse(s).jobs||[];}catch(e){}
 const f=jobs.filter(x=>x.conclusion==="failure");const w=f.length>0&&jobs.every(x=>x.conclusion==="success"||x.conclusion==="skipped"||x.conclusion==="failure")&&f.every(x=>rotSchritte(x).every(n=>WACKEL_RE.test(n)));
-if(w){const v=jobs.filter(x=>/^voll /.test(x.name));console.log("  Code-Check: completed success (Wackler ohne Täter: "+f.map(x=>x.name+"/"+rotSchritte(x).join("+")).join(", ").slice(0,200)+")");console.log("    voll: "+v.filter(x=>x.conclusion==="success"||f.includes(x)).length+"/"+v.length);}
+if(w){const v=jobs.filter(x=>/^voll /.test(x.name)&&x.conclusion!=="skipped");console.log("  Code-Check: completed success (Wackler ohne Täter: "+f.map(x=>x.name+"/"+rotSchritte(x).join("+")).join(", ").slice(0,200)+")");console.log("    voll: "+v.filter(x=>x.conclusion==="success"||f.includes(x)).length+"/"+v.length);}
 else{console.log("  Code-Check: completed failure");console.log("    rot ("+f.length+"/"+jobs.length+"): "+f.map(x=>x.name+" ["+((x.steps||[]).filter(s=>s.conclusion==="failure").map(s=>s.name).join(","))+"]").join(" · "));}})'
       continue
     fi
     echo "  $name: $st $co"
-    # „voll: n/m“ — wie viele Gruppen der VOLLEN Batterie dieser grüne Lauf trug (0/0 = nur der Puls); der Leser ist zug-dienst.sh bereit()
+    # „voll: n/m“ — wie viele Gruppen der VOLLEN Batterie dieser grüne Lauf trug (0/0 = nur der Puls; eine übersprungene Gruppe ist keine Fahrt); der Leser ist zug-dienst.sh bereit()
     if [ "$name" = "Code-Check" ] && [ "$co" = success ]; then
       # DAS ERBE DES STEMPELS STEHT NICHT MEHR HIER (26.11., zug-erbt-baum): ein Abgabe-Kopf ohne Inhalt startet keinen Lauf, zug-dienst.sh
       # bereit() liest sein Urteil an der Kette über `zug.sh erbe`; hierher kommt nur ein Kopf mit eigenem Inhalt — der Block „geerbt: vom
