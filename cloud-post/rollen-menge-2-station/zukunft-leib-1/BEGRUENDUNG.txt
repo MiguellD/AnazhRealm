@@ -1,0 +1,22 @@
+Stations-Kandidat der Bahn rollen-menge-2 — karte2.mensch.zukunft.leib#1 „EIN Bewohner mit Ersatzglied“
+
+Station: meisterkarte-quelle/punkte/stationen/k2-mensch-zukunft.js im Zweig `punkte-maschine` (Schritt 1). Diff:
+k2-mensch-zukunft.diff in diesem Ordner (gegen die rohe Datei des Zweigs `punkte-maschine`, 2.12.).
+
+WAS DER DIFF ÄNDERT (Soll und Richter bleiben: Umfang 1 Bewohner, schrittImBand ≥ 1, symmetrieImBand ≥ 1):
+- Schritt 1 urteilte bisher fest „nicht“ („keiner trägt eines“). Nun misst eine Seite der Welt (`ersatzGang`) jeden erwachsenen
+  Bewohner mit Ersatzglied an DENSELBEN Lesern, die den gezeichneten Leib bewegen: Bein `_bewohnerBeinMass`, Tempo
+  `_bewohnerTempoAm`, Band koerper `leibSatzBand`, Standzeit je Bein koerper `leibSatzGang` um den Tastgrad des EINEN Gang-Gesetzes
+  `_gaitGesetz` (gate:mensch-anatomie GT4 liest dieselben). Trägt keiner eines, urteilt der Schritt „Leser fehlt“ mit dem Ort.
+- erwartet: „nicht“ → „zahl“.
+- Die Bänder (Profi, Zahl): Adamczyk & Kuo 2015, IEEE TNSRE 23:776 — 11 einseitig Unterschenkel-Amputierte bei 1,12 m/s:
+  Standzeit Ersatz 64,0 ↔ gesund 67,0 % (0,955, Band ± 0,01), Doppelschritt 1,191 m; Breite ± 0,12 m ANGENOMMEN nach Finco et al.
+  2023 (J Prosthet Orthot 35:e1, Unterschied der Schritte je Bein über die Studien 0,01–0,12 m).
+
+VORHERSAGE (node, headless; gate:mensch-anatomie GT4-Leser an main 6fe56b14 + Bahn, 232 Proben, Bein 0,786–0,904 m):
+- Symmetrie: Ersatz ↔ gesund 0,955–0,959 → symmetrieImBand 1 (GRÜN; die Wand nennt 58,6 ↔ 61,1 % = 0,959 bei 1,23 m/s).
+- Schritt bei 1,12 m/s: das Gang-Gesetz gibt dem Träger den Doppelschritt des Gesunden (Fit über die 232 Proben:
+  1,212 m bei Bein 0,786 · 1,275 bei 0,836 · 1,358 bei 0,904). Über 1,311 m: 50 von 232 Proben (Bein > 0,873 m)
+  → schrittImBand 0 (ROT, ehrlich): der Träger geht langsamer (Satz prothese tempo −0,1), verkürzt aber beim selben Tempo den
+  Schritt nicht. Offen und benannt: der Schritt des Satzes (koerper LEIB_SATZ.prothese, ein Faktor auf `schritt` des Gang-Gesetzes
+  aus der Studie: 1,191 ↔ Kontrolle beim selben Tempo) — die Sprosse ist ROT, bis er steht.

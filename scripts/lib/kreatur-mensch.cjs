@@ -2410,7 +2410,7 @@ async function menschBuehnen() {
                     const K = hb && hb.bestandBild;
                     for (const k of K && K.visible ? K.children.filter((c) => c.visible) : []) {
                         const [v, qu] = lok(k.position.x, k.position.z);
-                        if (Math.abs(v) <= SP.tischM + SP.kisteM && Math.abs(qu) <= T0.ex + SP.kisteM) kisteImStand++;
+                        if (Math.abs(v) - SP.kisteM < T0.ez - 0.01 && Math.abs(qu) - SP.kisteM < T0.ex - 0.01) kisteImStand++; // (sie überlappt den Tritt der Bude; an ihm anliegen ist „am Stand“)
                         const im = alle.find((g) => Math.hypot(g.position.x - k.position.x, g.position.z - k.position.z) < SP.kisteM + SP.leibM);
                         if (im) {
                             const ib = wem.get(im);
@@ -2425,6 +2425,23 @@ async function menschBuehnen() {
                     const urWarum = U && (U.x !== hb.orte.werk.x || U.z !== hb.orte.werk.z) ? { wand: !!r._bewohnerWand(U, U, true, A.BEWOHNER.standRandM), spur: !!(S.verkehr && r._verkehrAufSpur(S, U.x, U.z)), grund: r._imGrundriss(U.x, U.z, 0), ohneOrt: !!(S.standOhneOrt && S.standOhneOrt.has(hb.orte.werk)) } : null; // prettier-ignore
                     staende.push({ stand: Pg.stand, d: q1(Math.hypot(cx - auge.x, cz - auge.z)), haendler, hl: hl && hl.map(q1), akt: hb ? r._bewohnerSoll(hb, h).akt : null, kunden, gastStand, gastWer, kisten: K ? K.children.filter((c) => c.visible).length : 0, kisteImLeib, kisteImStand, kisteImWeg, kisteWer, hWeg: hb ? { weg: !!(hb.weg && !hb.da), werkM: hg ? +Math.hypot(hb.orte.werk.x - hg.position.x, hb.orte.werk.z - hg.position.z).toFixed(2) : null, satz: !!(hg && hg.userData._satz), ur: hb.orte.werk.ur ? +Math.hypot(hb.orte.werk.x - hb.orte.werk.ur.x, hb.orte.werk.z - hb.orte.werk.ur.z).toFixed(2) : 0, kisteWerkM: K ? +Math.max(0, ...K.children.map((c) => Math.hypot(c.position.x - hb.orte.werk.x, c.position.z - hb.orte.werk.z))).toFixed(2) : null, urWarum } : null }); // prettier-ignore
                 }
+                // JEDE GRUPPE KISTEN IM BILD (Koordinator 2.12.: „der Kisten-Würfel vorn wird ein Stapel am Stand, nicht mitten auf dem
+                // Platz“): je Halter (`b.bestandBild`) seine sichtbaren Kisten im Bild, sein Bestand und der Abstand zur nächsten Bude
+                const buden = AZ.punkte.filter((p) => p.art === "gast").map((p) => ({ stand: p.stand, x: S.ox + p.zu.x, z: S.oz + p.zu.z, fx: p.fx, fz: p.fz })); // prettier-ignore
+                const kistenBild = [];
+                for (const b of [...L, ...(S.scheunen || [])]) {
+                    const K = b.bestandBild;
+                    if (!K || !K.visible) continue;
+                    const sv = K.children.filter((c) => c.visible && sicht(...c.getWorldPosition(new T.Vector3()).toArray()));
+                    if (!sv.length) continue;
+                    const m = sv[0].getWorldPosition(new T.Vector3());
+                    const bu = buden.reduce((a, u) => (!a || Math.hypot(u.x - m.x, u.z - m.z) < Math.hypot(a.x - m.x, a.z - m.z) ? u : a), null); // prettier-ignore
+                    const w = b.orte.werk;
+                    // der Abstand jeder Kiste zum Tritt ihrer Bude (fachwerk AUSSTATTUNG.marktstand.tritt, im Rahmen ihres Blicks)
+                    const MT = window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt, kh = 0.31, [fx, fz] = [Math.sin(w.blick), Math.cos(w.blick)]; // prettier-ignore
+                    const spalt = w && w.bude ? K.children.filter((c) => c.visible).map((c) => { const [dx, dz] = [c.position.x - w.bude.x, c.position.z - w.bude.z]; return Math.hypot(Math.max(0, Math.abs(dx * fz - dz * fx) - MT.ex - kh), Math.max(0, Math.abs(dx * fx + dz * fz) - MT.ez - kh)); }) : null; // prettier-ignore
+                    kistenBild.push({ anBude: spalt ? { nah: +Math.min(...spalt).toFixed(2), weit: +Math.max(...spalt).toFixed(2) } : null, wer: `${b.rolle || "hof"}/${b.beruf || "-"}/${b.bestand && b.bestand.art}`, n: sv.length, d: +Math.hypot(m.x - auge.x, m.z - auge.z).toFixed(1), bude: bu ? { stand: bu.stand, d: +Math.hypot(bu.x - m.x, bu.z - m.z).toFixed(1), vor: +((m.x - bu.x) * bu.fx + (m.z - bu.z) * bu.fz).toFixed(2) } : null, werk: w ? { stand: w.stand != null ? w.stand : null, d: +Math.hypot(w.x - m.x, w.z - m.z).toFixed(1) } : null }); // prettier-ignore
+                }
                 // DIE LATERNEN IM BLICK (das Gesetz der Straße, fachwerk `laternen`: gezählt, nicht gerichtet — der Abstand gehört zeit-sprung-1)
                 const lat = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x));
                 const latBild = lat.filter((l) => sicht(S.ox + l.x, r.getTerrainHeightAt(S.ox + l.x, S.oz + l.z) + 2.5, S.oz + l.z));
@@ -2435,13 +2452,46 @@ async function menschBuehnen() {
                 // DIE FARBEN DES TUCHS IM BILD (das Merkmal „≥ 3 Kleider-Farben“): je Oberteil seine Farbe (`b.farben`, die Tracht des Stands)
                 const tuch = {};
                 for (const q of bild) if (q.b && q.b.farben) tuch[q.b.farben.topColor] = (tuch[q.b.farben.topColor] || 0) + 1;
-                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch }; // prettier-ignore
+                // DIE HAND IM SELBEN MOMENT (rollen-menge-2, Koordinator 2.12.: „höchstens zwei gleiche Gesten zugleich im Bild“): jeder
+                // Stehende im Bild, gestellt wie Nah-Leib und Satz ihn stellen (`_animateHuman` mit seinem Gemüt zur Uhr seines Leibs
+                // `uhr + atem`, `_bewohnerStandLage`) auf EINER Vorlage (ein gezeichneter Leib der Siedlung) — gehoben ist die Hand über
+                // ihrer Schulter; je Name des Stands (die Geste) die Zahl der Gehobenen
+                const vorlage = L.map((b) => b.leib).find((g) => g && g.userData && g.userData.rig && !g.userData._satz);
+                let hand = null;
+                if (vorlage) {
+                    const R = vorlage.userData.rig, [wp, sp] = [new T.Vector3(), new T.Vector3()]; // prettier-ignore
+                    hand = { stehend: 0, gehoben: 0, je: {}, tun: {} };
+                    for (const q of bild) {
+                        if (q.geht || !q.b) continue;
+                        const gem = r._bewohnerGemuet(q.b);
+                        [R._kpmulAcc, R._kpmulT] = [null, null];
+                        r._animateHuman(vorlage, (q.b.uhr || 0) + (q.b.atem || 0), 0, false, false, gem);
+                        vorlage.updateMatrixWorld(true);
+                        hand.stehend++;
+                        const tn = r._koerperMotionName(false, gem).split("/").slice(0, 2).join("/"); // (die Tätigkeit ohne die Stufe)
+                        hand.tun[tn] = (hand.tun[tn] || 0) + 1;
+                        const tw = `${tn} ${q.b.rolle}/${q.b.beruf}`; // (wer sie trägt: Rolle und Beruf)
+                        hand.wer = hand.wer || {};
+                        hand.wer[tw] = (hand.wer[tw] || 0) + 1;
+                        if (![R.armL, R.armR].some((a) => a && a.wrist && a.wrist.getWorldPosition(wp).y > a.shoulder.getWorldPosition(sp).y)) continue; // prettier-ignore
+                        const nm = r._koerperMotionName(false, gem);
+                        hand.gehoben++;
+                        hand.je[nm] = (hand.je[nm] || 0) + 1;
+                    }
+                    [R._kpmulAcc, R._kpmulT] = [null, null];
+                }
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch, hand, kistenBild }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
             for (const [t, [name, fn]] of Object.entries({
                 // die Kiste fragt nur die Häuser (der Stand vor stadtplatz-kiste): ihr Fuß kennt keinen Stand der Siedlung
-                "kiste-ohne-stand": ["_bestandKisten", (f) => function (b, m) { return f.call(this, b, m, { liste: [] }); }], // prettier-ignore
+                // der Vorrat wächst vom Händler aus, nicht an seiner Bude (der Würfel auf dem Platz an 6dcc241c)
+                "kiste-vom-haendler": ["_bestandKisten", (f) => function (b, ...x) { const w = b.orte && b.orte.werk, bu = w && w.bude; if (bu) delete w.bude; try { return f.call(this, b, ...x); } finally { if (bu) w.bude = bu; } }], // prettier-ignore
+                // die Kiste fragt keinen Stand eines Menschen (und wächst vom Händler aus — an der Bude reicht sie an diesem Platz an keinen)
+                "kiste-ohne-stand": ["_bestandKisten", (f) => function (b, m) { const w = b.orte && b.orte.werk, bu = w && w.bude; if (bu) delete w.bude; try { return f.call(this, b, m, { liste: [] }); } finally { if (bu) w.bude = bu; } }], // prettier-ignore
+                // die Geste ohne eigene Phase (die Parade): jeder Leib steht zur selben Uhr — der Spitze der Geste der rechten Hand
+                "geste-gleichtakt": ["_animateHumanoidRig", (f) => { const KC = window.__koerperCore, t0 = [...Array(72)].map((_, i) => i / 10).reduce((a, t) => (KC.leibGesteWert(t, 1) > KC.leibGesteWert(a, 1) ? t : a), 0); return function (rig, t, ...x) { return f.call(this, rig, t0, ...x); }; }], // prettier-ignore
             })) {
                 const zurueck = [];
                 decke(name, fn, zurueck);
@@ -2816,6 +2866,15 @@ function menschUrteil(name, z, soll) {
         if (z.fehler) return soll(false, `stadtplatz: ${z.fehler}`);
         const st = z.staende || [];
         soll(st.length >= 1 && st.every((q) => q.kisteImLeib === 0 && q.kisteImStand === 0), `Kisten im Leib eines Stehenden ${st.reduce((n, q) => n + q.kisteImLeib, 0)}, im Stand ${st.reduce((n, q) => n + q.kisteImStand, 0)} (Soll 0; Stände im Bild ${st.length}, Kisten ${st.map((q) => q.kisten).join(",")})${st.some((q) => q.kisteWer.length) ? " — " + st.flatMap((q) => q.kisteWer.map((w) => "#" + q.stand + " " + w)).join(" · ") : ""}`); // prettier-ignore
+        // (rollen-menge-2) der Stapel steht an seiner Bude: die nächste Kiste berührt ihren Tritt (≤ 0,1 m), die weiteste steht
+        // höchstens zwei Kisten (1,24 m) von ihm — Koordinator 2.12. „ein Stapel am Stand, nicht mitten auf dem Platz“
+        const kb = (z.kistenBild || []).filter((k) => k.anBude);
+        soll(kb.length >= 1 && kb.every((k) => k.anBude.nah <= 0.1 && k.anBude.weit <= 1.24), `Kisten an der Bude: ${kb.filter((k) => !(k.anBude.nah <= 0.1 && k.anBude.weit <= 1.24)).length} Stapel abseits von ${kb.length} (Soll 0; Spalt zum Tritt nah ≤ 0,1 · weit ≤ 1,24 m — ${kb.map((k) => k.wer.split("/")[0] + " " + k.anBude.nah + "/" + k.anBude.weit).join(" · ")})`); // prettier-ignore
+        if (z.kistenBild) soll(true, `gezählt: Kisten im Bild ${z.kistenBild.map((k) => `${k.wer} ${k.n} in ${k.d} m${k.bude ? ", Bude #" + k.bude.stand + " " + k.bude.d + " m (vor " + k.bude.vor + ")" : ""}${k.werk ? ", Werk " + (k.werk.stand != null ? "#" + k.werk.stand + " " : "") + k.werk.d + " m" : ""}`).join(" · ") || "keine"}`); // prettier-ignore
+        // (rollen-menge-2) höchstens zwei gleiche Gesten im selben Moment (Koordinator 2.12., die Parade an 6dcc241c)
+        const H = z.hand, gest = H ? Object.entries(H.je).sort((a, b) => b[1] - a[1]) : []; // prettier-ignore
+        soll(!!H && H.stehend >= 1 && (!gest.length || gest[0][1] <= 2), `Hand gehoben im selben Moment: ${gest.length ? gest[0][0] + " " + gest[0][1] : "0"} (Soll ≤ 2 je Geste; gehoben ${H ? H.gehoben : "?"} von ${H ? H.stehend : "?"} Stehenden im Bild${gest.length > 1 ? " — " + gest.slice(1).map(([k, n]) => k + " " + n).join(" · ") : ""})`); // prettier-ignore
+        if (H && H.tun) soll(true, `gezählt: Tätigkeiten der Stehenden im Bild ${Object.keys(H.tun).length} — ${Object.entries(H.tun).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
         const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore
         const gr = (z.gruppen || []).filter((n) => n <= 4);
         const nenne = (f) => st.filter(f).map((q) => `#${q.stand} ${q.d} m ${q.haendler}${q.hl ? " [" + q.hl.join(",") + "]" : ""}${q.hWeg && q.hWeg.urWarum ? " gerückt " + q.hWeg.ur + " m (" + Object.entries(q.hWeg.urWarum).filter(([, v]) => v).map(([k, v]) => (v === true ? k : k + " " + v)).join(", ") + ")" : ""}`).join(" · "); // prettier-ignore
@@ -3110,7 +3169,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
-        stadtplatz: [["kiste-ohne-stand", /Kisten im Leib eines Stehenden [1-9]\d*, im Stand \d+ \(Soll 0/]],
+        stadtplatz: [["kiste-vom-haendler", /Kisten an der Bude: [1-9]\d* Stapel abseits/], ["kiste-ohne-stand", /Kisten im Leib eines Stehenden [1-9]\d*, im Stand \d+ \(Soll 0/], ["geste-gleichtakt", /Hand gehoben im selben Moment: \S+ ([3-9]|\d{2,}) \(Soll ≤ 2/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

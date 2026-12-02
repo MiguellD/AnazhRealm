@@ -1,0 +1,84 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-zukunft.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-zukunft.js
+@@ -5,6 +5,54 @@
+ // `epoche` > 4, vehicle-core EPOCHE_GESETZ). Wo die Welt den Umfang nicht stellt, urteilt die Probe „nicht“ mit der Zahl.
+ "use strict";
+ 
++// DER GANG DES ERSATZGLIEDS (Seite der Welt — mensch.zukunft.leib 1, rollen-menge-2): je erwachsener Bewohner mit Ersatzglied
++// (Siedlung/leib `_bewohnerLeibLauf` „ersatzglied“, der Getter des Satzes) der Gang, den die Welt ihn gehen lässt — sein Bein
++// (`_bewohnerBeinMass` an seiner Gestalt), sein Tempo im Akt seiner Stunde (`_bewohnerTempoAm`), das Band seines Satzes (koerper
++// `leibSatzBand`), die Standzeit je Bein aus dem Band (koerper `leibSatzGang` standL/standR um den Tastgrad des EINEN Gang-Gesetzes,
++// `_gaitGesetz` — dieselben Leser wie `leibRigPose` am gezeichneten Leib, gate:mensch-anatomie GT4) und der Doppelschritt beim
++// Tempo der Aufnahme (1,12 m/s). Die Bänder (Adamczyk & Kuo 2015, IEEE TNSRE 23:776, 11 einseitig Unterschenkel-Amputierte bei
++// 1,12 m/s): die Standzeit Ersatz 64,0 ↔ gesund 67,0 % = 0,955 (± 0,01, die Auflösung der Probe — die Studie druckt ± 0,2 % je Bein);
++// der Schritt Ersatz 0,594 ↔ gesund 0,597 m, der Doppelschritt 1,191 m — ± 0,12 m (Finco et al. 2023, J Prosthet Orthot 35:e1: der
++// Unterschied der Schritte je Bein über die Studien 0,01–0,12 m; ANGENOMMEN als Breite des Bands).
++const ersatzGang = async (r, T, arg) => {
++    const KC = window.__koerperCore;
++    const B = { stand: [0.945, 0.965], schritt: [1.191 - 0.12, 1.191 + 0.12], v: 1.12 };
++    const iP = KC.LEIB_SATZ.baender.indexOf("prothese");
++    const je = [];
++    let n = 0;
++    for (const S of (r._bewohnerSiedlungen || new Map()).values())
++        for (const b of (S && S.liste) || []) {
++            if (!b || !b.ersatzglied) continue;
++            n++;
++            const G = S.gestalten && S.gestalten[b.gestalt];
++            if (!G || !G.mass) {
++                je.push({ id: b.seed, fehlt: "keine Gestalt mit Maß" });
++                continue;
++            }
++            const L = r._bewohnerBeinMass(G, b).L;
++            const v = r._bewohnerTempoAm(b, b.akt);
++            const band = KC.leibSatzBand(b);
++            const st = KC.leibSatzGang(band);
++            const gs = r._gaitGesetz(null, v, L);
++            const ersatz = st ? gs.tast * (1 + st.standL) : gs.tast;
++            const gesund = st ? gs.tast * (1 + st.standR) : gs.tast;
++            const schritt = r._gaitGesetz(null, B.v, L).schritt;
++            je.push({ id: b.seed, band, v, L, ersatz, gesund, q: ersatz / gesund, schritt });
++        }
++    const gemessen = je.filter((z) => !z.fehlt);
++    const im = (x, [a, b]) => x >= a && x <= b;
++    const qIm = gemessen.filter((z) => z.band === iP && im(z.q, B.stand)).length;
++    const sIm = gemessen.filter((z) => im(z.schritt, B.schritt)).length;
++    return {
++        n,
++        gemessen: gemessen.length,
++        symmetrieImBand: gemessen.length && qIm === gemessen.length ? 1 : 0,
++        schrittImBand: gemessen.length && sIm === gemessen.length ? 1 : 0,
++        beleg: gemessen.slice(0, 6).map((z) => `#${z.id} Band ${z.band} · ${z.v.toFixed(2)} m/s · Stand ${(100 * z.ersatz).toFixed(1)} ↔ ${(100 * z.gesund).toFixed(1)} % (${z.q.toFixed(3)}) · Doppelschritt ${z.schritt.toFixed(3)} m bei 1,12 m/s`),
++        fehlt: je.filter((z) => z.fehlt).length,
++    };
++};
++
+ // DER ZENSUS DER ZUKUNFT (Seite der Welt)
+ const zensusZukunft = async (r, T, arg) => {
+     const s = r.state;
+@@ -354,9 +402,15 @@
+             await K.schritt(5, async () => K.nicht(5, { n: da().bewohner, fehlt: "Gentechnik über Generationen an 10⁶: " + da().bewohner + " Bewohner ohne Erbgang über Generationen" }));
+             await K.schritt(6, async () => K.nicht(6, { n: da().eingriff, fehlt: "10² veränderte Leiber je Straße: kein veränderter Leib" }));
+             await K.schritt(7, async () => K.nicht(7, { n: da().fremd, fehlt: "Leiber jenseits des Menschen: kein hochgeladener, verteilter oder für andere Welten gebauter Leib" }));
+-            await K.schritt(1, async () => K.nicht(1, { n: da().eingriff, fehlt: "EIN Bewohner mit Ersatzglied: keiner der " + da().bewohner + " Bewohner trägt eines" }));
++            // (rollen-menge-2) der Gang des Ersatzglieds, gemessen wie die Welt ihn geht (`ersatzGang`); wer keins trägt, bleibt „Leser fehlt“
++            await K.schritt(1, async () => {
++                const g = await K.welt("return await (" + H.seite.ERSATZ + ")(r, T, {});");
++                H.zeile("Ersatzglied: " + g.n + " Bewohner, gemessen " + g.gemessen + (g.fehlt ? ", ohne Maß " + g.fehlt : "") + (g.beleg.length ? " · " + g.beleg.join(" | ") : ""));
++                if (!g.gemessen) return K.leser(1, { n: g.n, fehlt: "EIN Bewohner mit Ersatzglied: keiner der " + da().bewohner + " Bewohner trägt eines", wo: "stamm/siedlung-leib.js _bewohnerLeibLauf" });
++                return K.zahl(1, { n: g.gemessen, werte: { schrittImBand: g.schrittImBand, symmetrieImBand: g.symmetrieImBand }, beleg: g.beleg.join(" | ") });
++            });
+         },
+-        seite: { ZENSUS: zensusZukunft },
++        seite: { ZENSUS: zensusZukunft, ERSATZ: ersatzGang },
+         sprossen: {
+             1: {
+                 umfang: { soll: 1, wort: "Bewohner mit Ersatzglied" },
+@@ -364,7 +418,7 @@
+                     { key: "schrittImBand", wort: "Schrittlänge im Band der Aufnahmen von Prothesen-Trägern (1 ja)", soll: 1, richtung: "≥" },
+                     { key: "symmetrieImBand", wort: "Symmetrie im Band der Aufnahmen von Prothesen-Trägern (1 ja)", soll: 1, richtung: "≥" },
+                 ],
+-                erwartet: "nicht",
++                erwartet: "zahl",
+                 fehlt: "kein Bewohner mit Ersatzglied",
+             },
+             2: {

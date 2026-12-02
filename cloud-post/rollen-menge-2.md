@@ -1,6 +1,16 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
-## 2.12. 02:40 (UTC+1) — Stadtplatz: die Gruppe ist eine Frage des Tags, nicht des Platzes
+## 2.12. 02:35 (UTC+1) — Stadtplatz: die Geste im eigenen Takt, der Stapel an der Bude, nur der Händler ruft
+
+Antwort auf 01:53 („der Platz grüßt wie eine Parade“, drei sichtbare Merkmale). Drei Schnitte im WIP, gemessen am headless-Stadtplatz (stadt-voll, 12 Uhr):
+- **(2) Gesten versetzt.** Das Gesetz der Geste (koerper `GESTE`) hob bisher nur die seitliche Abspreizung im eigenen Takt. Seit die Ruhe-Regel das Ausrufen nach vorn legte, hielt jeder Ausrufer die Hand dauerhaft am Mund. Nun läuft jede Geste VOR dem Leib über 60° (`leibGesteVor`, die Klasse: ausrufen, hammer, …) im Takt der eigenen Uhr. Gemessen: gleiche gehobene Hand im selben Moment **12 → 1** (Soll ≤ 2), gehoben 20 → 1 von 54 Stehenden. gate:mensch-anatomie GRÜN.
+- **(3) Stapel an der Bude.** Der Würfel vorn war der Vorrat von Stand 0. Seine Kisten wuchsen vom Händler aus (1,9 m seitlich, in seiner Tiefe 1,85 m hinter der Bude-Mitte, Reihen nach hinten) und standen so als Block schräg hinter der Ecke der Bude. Rückte der Händler, rückte der Vorrat mit (Stand 4: 9,7 m von seinem Werk). Nun wächst er von der Mitte der Bude (`orte.werk.bude` aus dem Plan-Punkt): an ihrer Seitenwand, drei Füße entlang ihrer Tiefe, zwei Lagen hoch, und nie vor ihr.
+- **(1) Verschiedene Tätigkeiten.** Wer am Platz arbeitet, ohne einen Stand zu haben (Beruf „markt“), rief bisher aus wie der Händler. Nun trägt er (`LEIB_SATZ.handlung.markt` = tragen); ausrufen darf nur der Händler hinter seiner Theke.
+- Linse: gerichtet „Kisten an der Bude“ (Spalt zum Tritt nah ≤ 0,1 · weit ≤ 1,24 m) und „Hand gehoben im selben Moment“ (Soll ≤ 2), dazu die Täter kiste-vom-haendler und geste-gleichtakt. Gezählt: Tätigkeiten der Stehenden im Bild, Kisten im Bild je Halter.
+- **Bitte an koerper-kern-1 (nicht meine Zeile):** „Kundin zeigt auf Ware“ braucht eine Haltung für den Akt einkauf (`TAGES_GESETZ.haltung.einkauf`, zeigen). Offen bei mir und benannt: die Kiste in den Händen des Trägers. Am fernen Leib fehlt dafür die Senke der Menge in `stamm/siedlung-menge.js` (leser-mensch-1); `_stoffstromHand` kennt nur Geräte der Schmiede.
+- Stations-Kandidat `cloud-post/rollen-menge-2-station/zukunft-leib-1/` (karte2.mensch.zukunft.leib#1). Vorhersage: Symmetrie GRÜN (0,955–0,959), Schritt ROT (50 von 232 Proben über 1,311 m: das Gang-Gesetz verkürzt den Schritt des Trägers beim gleichen Tempo nicht).
+
+## 2.12. 01:40 (UTC+1) — Stadtplatz: die Gruppe ist eine Frage des Tags, nicht des Platzes
 
 - Auge an 6dcc241c (GTX 1050, `bild:stadt-voll@0.5` GRÜN): keine Kiste schneidet einen Leib, das Tuch ist gemischt (Weiß, Sand, Grau, Petrol), vor dem rechten Stand steht ein Kunde. Im Blick stehen 10 Laternen (Soll ≥ 12), keiner geht, keine Gruppe; die gehobene Hand gehört leib-ruhe-1.
 - Gruppen, gemessen und verworfen: ein Gesetz `platzStand` hat 2–3 Stände an einen gemeinsamen Anker gelegt (24 Gruppen im Plan, nach Art und Rolle 17). Um 12 Uhr waren 15 der 17 leer, denn ob zwei Menschen zur gleichen Stunde am Platz sind, entscheidet `tagesPlan` (koerper-kern-1), nicht der Ort. Ein Gesetz, das Plätze für Leute baut, die nie gemeinsam da sind, ist halb. Es ist zurückgenommen, keine Zeile davon im Zweig.

@@ -1408,6 +1408,7 @@ class AnazhRealm_siedlung_bewohner {
                 gilt: amPlatzRand,
                 art: amPlatzRand,
                 stand: P.stand,
+                bude: { x: S.ox + P.zu.x, z: S.oz + P.zu.z }, // die Mitte seiner Bude (der Vorrat steht an ihr, `_bestandKisten`)
             };
         }
         // DIE WACHE (mensch.macht.recht#1, bewohner-satz; koerper TAGES_GESETZ.rollen.waechter · nachtwaechter): je Posten ein Wächter
@@ -2015,30 +2016,47 @@ class AnazhRealm_siedlung_bewohner {
         // Abstand vom ersten Fuß (beide Seiten des Händlers, sein Fuß bleibt frei); ein Fuß im Grundriss eines Hauses oder Baus
         // (mit dem Rand einer halben Kiste) fällt aus — auch dort, wo Boden gezeichnet ist (am Start-Dorf standen so 12 von 24
         // Kisten des dritten Hofs in einer Wand). Wo nichts im Weg steht, ist die Lage die bisherige
-        const fussLage = ([c, r]) => {
-            const a = AnazhRealm.BESTAND_BILD.seiteM + c * kM;
+        // DER STAPEL STEHT AN DER BUDE (stadtplatz, Koordinator 2.12. „der Kisten-Würfel vorn wird ein Stapel am Stand, nicht mitten
+        // auf dem Platz“): trägt das Werk eine Bude (der Händler, `orte.werk.bude` aus dem Plan-Punkt des Stands), wachsen die Kisten
+        // von ihrer Mitte aus — die erste Spalte an ihrer Seitenwand (der Tritt fachwerk AUSSTATTUNG.marktstand, halbe Breite 1,45 m,
+        // plus die halbe Kiste), drei Füße entlang ihrer Tiefe (2,1 m), zwei Lagen hoch; weitere Spalten nach außen. Bis hier wuchsen
+        // sie vom Händler aus (1,9 m seitlich, in seiner Tiefe 1,85 m hinter der Mitte, Reihen nach hinten): sechs Kisten standen als
+        // Block schräg hinter der Ecke der Bude, frei auf dem Platz (an 6dcc241c der Würfel vorn), und rückte der Händler (eine Wand),
+        // rückte sein Vorrat mit — an stadt-voll 12 Uhr standen die Kisten des Stands 4 9,7 m von ihm entfernt
+        const bu = w.bude;
+        const mitte = bu || w;
+        const a0 = bu ? window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt.ex + kM / 2 : AnazhRealm.BESTAND_BILD.seiteM;
+        const fussLage = ([c, r, seite = 1]) => {
+            const a = seite * (a0 + c * kM);
             const d = r * kM;
-            return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
+            return [mitte.x + fz * a + fx * d, mitte.z - fx * a + fz * d];
         };
         const fuss = (j) => (j % 3) + 3 * Math.floor(j / 6); // der Platz der Kiste j am Boden (die Folge der freien Füße)
         const n = m > 0 ? fuss(m - 1) + 1 : 0;
         const plaetze = [];
-        for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
+        for (let q = 0; q < n; q++) plaetze.push(bu ? [Math.floor(q / 3), 1 - (q % 3)] : [q % 3, -Math.floor(q / 3)]);
         const feld = [];
-        const s0 = AnazhRealm.BESTAND_BILD.seiteM / kM; // (der Fuß des Händlers: a = 0 bleibt frei)
-        for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
-        feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
-        for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
+        const s0 = a0 / kM; // (der Fuß des Händlers bleibt frei: a = 0)
+        // an der Bude beide Seitenwände, gespiegelt (je Seite die Spalten von ihrem Tritt nach außen), nie vor ihr (die Seite der
+        // Kunden); sonst das Feld um den Händler. Geordnet nach dem Abstand vom ersten Fuß
+        if (bu)
+            for (const seite of [1, -1])
+                for (let c = 0; c < 8; c++) for (let r = -6; r <= 1; r++) feld.push([c, r, seite]);
+        else for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
+        const ab = ([c, r, seite = 1]) => Math.hypot(seite * (s0 + c) - s0, r - (bu ? 1 : 0));
+        feld.sort((A, B) => ab(A) - ab(B));
+        const gleich = (P, Q) => P[0] === Q[0] && P[1] === Q[1] && (P[2] || 1) === (Q[2] || 1);
+        for (const P of feld) if (!plaetze.some((Q) => gleich(P, Q))) plaetze.push(P);
         // DIE KISTE STEHT NIE AUF EINEM STAND (stadtplatz, Koordinator 21:28 „die Kisten schneiden den Leib“): jeder Ort, an dem ein
         // Mensch der Siedlung stundenlang steht — jeder Stand seines Tags (`BEWOHNER.staende`, sein Ursprung und der gerückte Ort)
         // und der Punkt vor jeder Tür samt Eingang (über sie geht jeder) —, hält die halbe Kiste plus den Leib (`PLAYER_WALL_RADIUS`)
         // frei; der Fuß fällt aus wie im Haus. Bis hier fragte die Kiste nur die Häuser: an stadt-voll um 12 Uhr standen vier
         // Kisten in einem Leib (der Kaufmann auf seinem Werk 0,26 m neben der Kiste des Stands 1, das Kind am Mittag 0,10 m)
         const freiM = kM / 2 + AnazhRealm.PLAYER_WALL_RADIUS;
-        const weitM = Math.hypot(AnazhRealm.BESTAND_BILD.seiteM + 8 * kM, 6 * kM) + freiM;
+        const weitM = Math.hypot(a0 + 8 * kM, 6 * kM) + freiM;
         const steht = [];
         const nimm = (o) => {
-            if (o && Math.hypot(o.x - w.x, o.z - w.z) <= weitM) steht.push(o.x, o.z);
+            if (o && Math.hypot(o.x - mitte.x, o.z - mitte.z) <= weitM) steht.push(o.x, o.z);
         };
         for (const B of S.liste) {
             for (const k of AnazhRealm.BEWOHNER.staende) if (B.orte[k]) (nimm(B.orte[k]), nimm(B.orte[k].ur));

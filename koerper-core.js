@@ -5693,8 +5693,13 @@
         // (rad, Achsen wie MOTION: armLX/RX − hebt den Arm vor, elbow + beugt, spineX + beugt vor, headX + senkt) und der Takt des Tuns
         // (`freq` Hz, der Rhythmus des Stands; das Können teilt ihn, `stufe`). Der Takt des Hammers: Schmiede schlagen 1–2 Schläge je
         // Sekunde (ANGENOMMEN, kein Band hier); jeder andere Takt ANGENOMMEN. Bis hier stand jeder am Werk in „pwalk“ (gemessen an der
-        // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie).
-        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "ausrufen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
+        // GTX 1060, c14ec95b: 1 107 am Werk aus 19 Rollen, 7 Namen — nur Stufe und Kranker unterschieden sie). AM MARKT RUFT NUR,
+        // WER EINEN STAND HAT (Koordinator 2.12. „Rollen heißt Verschiedenheit“): der Händler hinter seiner Theke ruft aus, wer sonst
+        // am Platz arbeitet (der Beruf „markt“: sein Werk ist der Platz, nicht ein Stand) trägt — der Marktknecht und Packer, der
+        // die Ware vom Wagen an die Stände bringt (die Markt-Ordnungen der Städte führen Träger, Messer und Wäger neben den
+        // Feilhaltenden; ANGENOMMEN: das Tragen als ihr Tun). Bis hier rief auch er: an stadt-voll um 12 Uhr standen 20 von 54
+        // Stehenden im Bild in derselben Geste („der Platz grüßt wie eine Parade“, 6dcc241c).
+        handlung: Object.freeze({ schmiede: "hammer", backhaus: "kneten", gerberei: "schaben", werkstatt: "saegen", kontor: "schreiben", rathaus: "schreiben", kaufhaus: "waegen", haendler: "ausrufen", gasthaus: "tragen", speicher: "heben", scheune: "gabeln", kirche: "beten", kapelle: "beten", pfarrhaus: "beten", zunfthaus: "lesen", zeughaus: "schleifen", jaeger: "spannen", fischer: "angeln", markt: "tragen", feld: "hacken", revier: "spannen", ufer: "angeln" }), // prettier-ignore
         // DAS GERÄT DES WERKS (rollen-menge-2 — die Rolle auf 30 m: Tracht + Werkzeug + Ort): wer im Akt seines Werks ist (die Kunst „haupt“:
         // die Arbeit, die Jagd, der Fischfang — vom Aufbruch bis zum Feierabend), trägt das Gerät seiner Handlung in der rechten Hand — je Wort der Handlung die Gattung der
         // Schmiede (schmiede-core REZEPT_ZU_GATTUNG: der Bauplan `klinge_<gattung>`), ohne Zeile keines (wer schreibt, wägt, ruft,
@@ -9761,6 +9766,14 @@
         hub: 0.3, // der Anteil des Takts, in dem der Arm gehoben ist
         versatz: 0.5, // die rechte Seite gegen die linke (Anteil des Takts)
         ausschlag: Object.freeze([0.3, 1]), // der Ausschlag je Geste (Anteil der Abspreizung des Profils)
+        // (rollen-menge-2) DIE GESTE VOR DEM LEIB: hebt ein Profil eine Seite VOR dem Leib über `vorGrad` (MOTION_RIG_MAP armLX /
+        // armRX gegen das Labor-idle, die Beugung der Schulter) — die Hand geht zum Kopf: der Ausrufer an den Mund, der Hammer über
+        // die Schulter —, ist auch diese Beugung samt dem Ellbogen der Seite eine Geste in der Zeit (derselbe Bogen, dieselbe Uhr des
+        // Leibs). 60° ANGENOMMEN: über ihr steht die Hand bei gebeugtem Ellbogen auf Höhe des Gesichts, darunter arbeitet sie vor
+        // der Brust (kneten, schaben, schreiben). Bis hier las die Geste nur die Abspreizung: seit die Ruhe jedes Wort vor den Leib
+        // legt (ARM_RUHE.spreizGrad), hielt jeder Ausrufer die Hand ohne Pause am Mund — am Stadtplatz (6dcc241c, GTX 1050) hoben
+        // sechs zugleich dieselbe Hand an den Kopf, „der Platz grüßt wie eine Parade“ (Koordinator 2.12.).
+        vorGrad: 60,
     });
     // DER STAND IN DER ZEIT (stand-lebt; Leiter mensch.leib.ausdruck, mensch.menge.bild): wer steht, steht nie still — Atem, Schwanken
     // und Geste gehen in EINEM Zyklus von `zyklus` s, damit der ferne Leib sie backen kann wie den Gang: Satz und Feld backen je Stand
@@ -9973,6 +9986,12 @@
         var k = s ? "armR" : "armL";
         return (Number(mp[k]) || 0) - (Number(mref[k]) || 0) > (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
     }
+    // (rollen-menge-2) die Seite s des Profils mp gegen mref trägt eine Geste VOR dem Leib: ihre Beugung über `GESTE.vorGrad`
+    function leibGesteVor(mp, mref, s) {
+        if (!mp || !mref) return false;
+        var k = s ? "armRX" : "armLX";
+        return (Number(mref[k]) || 0) - (Number(mp[k]) || 0) > (GESTE.vorGrad * Math.PI) / 180;
+    }
     // der Anteil der Abspreizung, den die Geste zur Uhr t an der Seite s hebt (0 … 1): der Bogen in seinem Takt, der Ausschlag je
     // Takt aus der Zahl des Takts im Zyklus des Stands (dieselbe Uhr, derselbe Ausschlag — nach `zyklus` dieselbe Geste)
     function leibGesteWert(t, s) {
@@ -10043,9 +10062,13 @@
             if (mp && mref && mp !== mref) {
                 if (!r._kpmulAcc) r._kpmulAcc = Object.create(null);
                 var a = kpMul >= 0.999 || dtK <= 0 ? 1 : 1 - Math.exp(-Math.max(18, 55 * kpMul) * dtK);
+                // (rollen-menge-2) die Geste vor dem Leib (`leibGesteVor`): Beugung und Ellbogen ihrer Seite im Bogen zur Uhr t
+                var gv0 = leibGesteVor(mp, mref, 0) ? leibGesteWert(t, 0) : 1,
+                    gv1 = leibGesteVor(mp, mref, 1) ? leibGesteWert(t, 1) : 1;
                 for (var ri = 0; ri < MOTION_RIG_MAP.length; ri++) {
                     var row = MOTION_RIG_MAP[ri];
-                    var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi;
+                    var gv = row.key === "armLX" || row.key === "elbowL" ? gv0 : row.key === "armRX" || row.key === "elbowR" ? gv1 : 1;
+                    var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi * gv;
                     var accKey = row.key + "." + row.axis;
                     var prev = r._kpmulAcc[accKey] || 0;
                     var out = prev + (dv - prev) * a;
@@ -12852,6 +12875,8 @@
         leibStandTun: leibStandTun,
         leibTunWert: leibTunWert,
         leibGeste: leibGeste,
+        leibGesteVor: leibGesteVor,
+        leibGesteWert: leibGesteWert,
         leibStandAtem: leibStandAtem,
         leibStandZeile: leibStandZeile,
         leibStandZeit: leibStandZeit,
