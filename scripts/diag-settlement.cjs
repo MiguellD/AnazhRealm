@@ -98,6 +98,9 @@ function fingerprint(plan) {
 // Stufe trägt Städte über der Wand EINES Plans (`STADT_FUNKTION.voll`) — die Zeile `UEBER {…}`: ihre Zahl, die ≥ 10³ und die
 // größte; ROT beim Namen „keine Welt trägt eine Stadt über der Wand“ (bis hier stand jede Stadt der Welt an 500). Z1 fragt nur
 // Orte aus EINEM Plan (≤ voll): eine Stadt darüber ist ein Netz von Kacheln (Z4), ihre Mitte trägt keine Ring-Mauer.
+// DAS GESETZ DER STADT (stadt-core-1): Rang, Kacheln und die Leute eines Hauses stehen in stadt-core.js — es lädt mit dem Haus-Buch
+// (welt-boot `KERN_LIEST`), die Linse liest es beim Namen; `rangZensus` und `stadtFunktion` nehmen Haus- und Stadt-Buch als EIN Gesetz
+const SK = () => globalThis.__stadtCore;
 const mittel = (a) => a.reduce(addiere, 0) / a.length;
 function rangZensus(FC, o = {}) {
     const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [] }];
@@ -1028,7 +1031,7 @@ function technikGang(FC, o = {}) {
     for (const [k, t] of Object.entries(G))
         for (const x of [t.prozess, t.ofen].filter(Boolean)) if (!(tS(x) > 0)) fehl(`Graph: ${k} liest ${x} ohne T_schmelz`);
     for (const seed of o.saaten || TECHNIK_SAATEN) {
-        const P = o.bild === false ? null : FC.exportSettlement({ seed, nH: 60, epoche: FC.siedlungsEpoche(seed) });
+        const P = o.bild === false ? null : FC.exportSettlement({ seed, nH: 60, epoche: SK().siedlungsEpoche(seed) });
         // ohne Bild (der Selbsttest der Stände) der Stand der Saat in Mitteleuropa
         const TS = P ? P.technik : FC.technikStand(seed, "mitteleuropa");
         if (!TS || !Array.isArray(TS.stand)) {
@@ -2400,7 +2403,7 @@ hauptLauf(async () => {
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
         // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, jede Stufe so groß wie die erste, ein Export ohne Graph, einer
         // ohne Mauer (Z1: keine Stadt), kein Rang
-        const R = FC.SIEDLUNG.rang;
+        const R = SK().SIEDLUNG.rang;
         const zf = [
             {},
             { gleich: 36 },
@@ -2410,8 +2413,8 @@ hauptLauf(async () => {
         ];
         const zs = [...zf, { rang: [] }].map((f) => {
             const ex = () => ({ groesse: "stadt", mauer: { segs: [0] }, graph: { nE: 1 }, slots: [], ...f });
-            const zelle = (...a) => ((q) => (q && f.gleich ? { ...q, nH: f.gleich } : q))(FC.siedlungsZelle(...a));
-            return rangZensus({ ...FC, siedlungsZelle: zelle }, { ex, S: { ...FC.SIEDLUNG, rang: f.rang || R } }).zipf;
+            const zelle = (...a) => ((q) => (q && f.gleich ? { ...q, nH: f.gleich } : q))(SK().siedlungsZelle(...a));
+            return rangZensus({ ...FC, ...SK(), siedlungsZelle: zelle }, { ex, S: { ...SK().SIEDLUNG, rang: f.rang || R } }).zipf;
         });
         check(
             "Selbst-Test Z ZIPF: das Gesetz GRÜN · gleich große Siedlungen, Stufen gleich groß, ohne Graph, ohne Mauer, ohne Rang ROT",
@@ -2421,12 +2424,12 @@ hauptLauf(async () => {
         // V-Z5 (stadt-groesse-1): das Gesetz trägt Städte über der Wand GRÜN; die Mutante „die Wand zurück auf `voll`" (jede Größe
         // geklemmt, wie bis hier `GROESSE_WAND` im Rang-Gesetz) ROT beim Namen
         const exU = () => ({ groesse: "stadt", mauer: { segs: [0] }, graph: { nE: 1 }, slots: [] });
-        const uz = [null, FC.STADT_FUNKTION.voll].map((wand) => {
-            const zelle = (...a) => ((q) => (q && wand ? { ...q, nH: Math.min(q.nH, wand) } : q))(FC.siedlungsZelle(...a));
-            return rangZensus({ ...FC, siedlungsZelle: zelle }, { ex: exU, saaten: 2 }).uebers;
+        const uz = [null, SK().STADT_FUNKTION.voll].map((wand) => {
+            const zelle = (...a) => ((q) => (q && wand ? { ...q, nH: Math.min(q.nH, wand) } : q))(SK().siedlungsZelle(...a));
+            return rangZensus({ ...FC, ...SK(), siedlungsZelle: zelle }, { ex: exU, saaten: 2 }).uebers;
         });
         check(
-            "Selbst-Test Z5 ÜBER DER WAND: das Gesetz GRÜN · die Wand zurück auf " + FC.STADT_FUNKTION.voll + " ROT („keine Welt trägt eine Stadt über der Wand“)",
+            "Selbst-Test Z5 ÜBER DER WAND: das Gesetz GRÜN · die Wand zurück auf " + SK().STADT_FUNKTION.voll + " ROT („keine Welt trägt eine Stadt über der Wand“)",
             uz[0].gruen && !uz[1].gruen,
             uz.map((u) => `${u.n} über ${u.voll}, ${u.n3} ≥ 10³, größte ${u.max}`).join(" · ")
         );
@@ -2436,22 +2439,22 @@ hauptLauf(async () => {
         // aus dem der Kante (die Naht reißt)
         const sm = [
             {},
-            { wort: (s, n, i, k) => (i > 0 ? null : FC.viertelWort(s, n, i, k)) },
+            { wort: (s, n, i, k) => (i > 0 ? null : SK().viertelWort(s, n, i, k)) },
             {
                 wort: (s, n, i, k) =>
-                    ((v) => (v && (i || k) ? { ...v, erbe: undefined } : v))(FC.viertelWort(s, n, i, k)),
+                    ((v) => (v && (i || k) ? { ...v, erbe: undefined } : v))(SK().viertelWort(s, n, i, k)),
             },
             {
                 wort: (
                     (z) => (s, n, i, k) =>
-                        ((v) => (v && (i || k) ? { ...v, nH: v.nH - (z++ % 2) } : v))(FC.viertelWort(s, n, i, k))
+                        ((v) => (v && (i || k) ? { ...v, nH: v.nH - (z++ % 2) } : v))(SK().viertelWort(s, n, i, k))
                 )(0),
             },
-            { wort: (s, n, i, k) => ((v) => (v && (i || k) ? { ...v, seed: 4711 } : v))(FC.viertelWort(s, n, i, k)) },
+            { wort: (s, n, i, k) => ((v) => (v && (i || k) ? { ...v, seed: 4711 } : v))(SK().viertelWort(s, n, i, k)) },
             {
                 netz: (s, ix, iz) =>
                     ((N) => ({ ...N, tore: { ...N.tore, w: N.tore.w.map((t) => t + ((ix * 7 + iz * 3) % 5) * 0.5) } }))(
-                        FC.kachelNetz(s, ix, iz)
+                        SK().kachelNetz(s, ix, iz)
                     ),
             },
             // die Form im Bild (w28-stadt-form): Massen auf halber Tiefe (der Stab) · der Ton je Kachel statt je Lage (die Kante)
@@ -2459,8 +2462,8 @@ hauptLauf(async () => {
                 massen: (...a) =>
                     ((m) => m && { ...m, lage: m.lage.map((v, j) => (j % 7 === 4 ? v / 2 : v)) })(FC.kachelMassen(...a)),
             },
-            { tonAn: (s, i, k, m) => ((f) => (col) => f(col, 0, 0))(FC.stadtTonAn(s, i, k, m)) },
-        ].map((o) => stadtFunktion(FC, o));
+            { tonAn: (s, i, k, m) => ((f) => (col) => f(col, 0, 0))(SK().stadtTonAn(s, i, k, m)) },
+        ].map((o) => stadtFunktion({ ...FC, ...SK() }, o));
         check(
             "Selbst-Test S STADT ALS NETZ: das Gesetz GRÜN · verlorene Kacheln, ohne Erbe, nicht zustandslos, gleiche Samen, Tore aus dem Samen der Kachel, Massen als Stäbe, der Ton je Kachel ROT beim Namen",
             sm[0].gruen &&
@@ -2718,7 +2721,7 @@ hauptLauf(async () => {
 
     if (!ww) {
         console.log("=== TEIL Z: DAS RANG-GESETZ (siedlung.K2) ===");
-        const Z = rangZensus(FC);
+        const Z = rangZensus({ ...FC, ...SK() });
         const alt = FC.exportSettlement({ seed: 5 }); // „moderne" ohne Zahl ergibt stadt: Teil J
         check(
             `Z1 RANG: binnen 2 km eine ummauerte Stadt in ${Z.mitStadt}/8 Saaten (Soll ≥ 6)`,
@@ -2741,9 +2744,9 @@ hauptLauf(async () => {
             U.gruen ? "" : "keine Welt trägt eine Stadt über der Wand (fachwerk-core siedlungsGroesse/rangWand)"
         );
         // Z4 (w28-stadt-funktion): die Stadt über der Wand eines Viertels ist eine Funktion über Vierteln (lib/ort-proben.cjs)
-        const SV = stadtFunktion(FC);
+        const SV = stadtFunktion({ ...FC, ...SK() });
         check(
-            `Z4 STADT ALS NETZ (Wand ${FC.STADT_FUNKTION.voll}, ${FC.STADT_NETZ.jeKachel} Häuser je Kachel): die Summe der Kacheln ist die Zahl des Worts, die Tore jeder Kante aus beiden Kacheln gleich, die Mauer nur am Rand der Stadt, die Kachel in der Zeit der Mitte, kein Haus ein Stab, keine Ton-Kante — ${SV.je.join(" · ")}`,
+            `Z4 STADT ALS NETZ (Wand ${SK().STADT_FUNKTION.voll}, ${SK().STADT_NETZ.jeKachel} Häuser je Kachel): die Summe der Kacheln ist die Zahl des Worts, die Tore jeder Kante aus beiden Kacheln gleich, die Mauer nur am Rand der Stadt, die Kachel in der Zeit der Mitte, kein Haus ein Stab, keine Ton-Kante — ${SV.je.join(" · ")}`,
             SV.gruen,
             SV.fehl.slice(0, 4).join(" · ")
         );
@@ -3857,7 +3860,7 @@ hauptLauf(async () => {
                 for (const key of Object.keys(sc)) if (key.startsWith(`d:${same >>> 0}@`)) cell = sc[key];
             }
             res.villageNH = cell ? cell.nH : null;
-            res.villageNHSoll = SG ? AnazhRealm.Gesetz("fachwerk:siedlungsGroesse")(SG, same, 0) : null;
+            res.villageNHSoll = SG ? AnazhRealm.Gesetz("stadt:siedlungsGroesse")(SG, same, 0) : null;
         }
         // ===== TEIL C: WORLDGEN-AUTO-DÖRFER (Nachlese-Welle) =====
         res.c = {};

@@ -1,0 +1,4 @@
+stadt-core-1 (reiner Umzug): OMEN GTX 1060, Messort dorf, Uhr 0,5, Kamera -720.31 44.15 -922.46 → -709.17 44.15 -920.56, 1920×1080.
+Referenz = main am selben Ort: main a5bc5088 ↔ main a5bc5088 (zwei Kaltstarts) 0,24 % Pixel anders; main a5bc5088 ↔ Zweig 0,10 %; Zweig a5bc5088 ↔ Zweig d2eef594 0,19 % (im Rauschen des Kaltstarts).
+vorher-tausch-d2eef594.png: der Zweig auf main d2eef594, 89 Köpfe in 2 Listen.
+nachher-tausch-leutevon0.png: stadt-core.js gespeichert mit leuteVon → 0, `werkbank.cjs tausch stadt-core.js` 1,8 s, gespeichert → Bild 7,4 s, 0 Köpfe; zurückgetauscht 89 Köpfe, 0,03 % gegen das Bild vor dem Tausch.

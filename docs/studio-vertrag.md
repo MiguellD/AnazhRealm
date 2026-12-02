@@ -1241,6 +1241,16 @@ byte-gleich, Bestand und Wirt rufen dieselbe Regel); der Bestand als reine Funkt
 Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bestand`; sein Selbsttest
 `selbsttest`. Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und
 vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`stadt-core.js` (`__stadtCore`) — DAS GESETZ DER STADT UND IHRER LEUTE (stadt-core-1, Buch „Siedlung · Stadt · Bewohner-Menge“; reiner
+Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe als Rang-Gesetz — `GROESSE_N`, `GROESSE_WAND`,
+`rangSchluessel`, `RANG_WAND`, `rangWand`, `siedlungsGroesse`, die Stufen `stufeBis`, das Reich `siedlungsReich`, die Epoche
+`siedlungsEpoche`, die Zelle `siedlungsZelle`, die Städte `siedlungsStaedte` und die Rang-Welt `rangWelt`; die Stadt als Netz von
+Kacheln — `STADT_FUNKTION`, `STADT_NETZ`, `netzHash`, `kachelTore`, `kachelHaupt`, `kachelNetz`, die Ringe `stadtRinge`; ihre Form —
+`STADT_FORM`, `stadtFormMemo`, `stadtProfil`, `stadtRadius`, `stadtLambda`, `stadtPlan`, `stadtFormAm`; ihr Ton — `stadtTonFeld`,
+`stadtTonAn`, `STADT_TON_ROLLEN`, `stadtTon`, `stadtKachelZahl`, `viertelWort`; die Leute eines Hauses `LEUTE_GESETZ` und `leuteVon`.
+Rein. Das Haus-Buch liest es je Ruf beim Namen (`stadtKern()` in fachwerk-core.js), es selbst liest Epochen, Dorf-Norm und Nutzung beim
+Namen aus dem Haus-Buch (`fachwerkKern()`); geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß tauschbar
+(`KERN_TAUSCH.stadt`). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
 (Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`

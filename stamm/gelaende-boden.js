@@ -1325,7 +1325,7 @@ class AnazhRealm_gelaende_boden {
                 `ORT: der Rand des Orts ${key} fehlt — ` +
                     (!S ? "das Ort-Gesetz ist kalt (fachwerk SIEDLUNG)" : "sein Erdbau liegt ohne Plan v2")
             );
-        const rand = AnazhRealm.Gesetz("fachwerk:siedlungsReich")(S, v2.slots.length);
+        const rand = AnazhRealm.Gesetz("stadt:siedlungsReich")(S, v2.slots.length);
         (this._ortRandVon || (this._ortRandVon = new Map())).set(key, Object.freeze([v2.ort.x, v2.ort.z, rand]));
     }
     // DIE RÄNDER DER SIEDLUNGEN, deren Erdbau liegt ([x, z, rand] je Ort, `_ortRandSetzen`), in der Reihe des Erdbaus — EINE

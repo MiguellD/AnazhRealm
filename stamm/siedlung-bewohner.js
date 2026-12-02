@@ -448,14 +448,14 @@ class AnazhRealm_siedlung_bewohner {
             // die Sympathie-Gruppe ohne den Haushalt: je Platz ein Mensch eines anderen Hauses des Plans, das Leute trägt. `kreis`
             // nennt eine Schicht der Dunbar-Folge (`tag` trägt ihre Größe, LEBENSLAUF.freunde.schichten): dieselben Züge, weiter
             // gezählt — jede Schicht enthält die innere
-            const FC = globalThis.__fachwerkCore;
+            const SC = globalThis.__stadtCore; // die Leute eines Hauses (stadt-core `leuteVon`, stadt-core-1)
             const g = this._rollGenome(b.seed, "freunde");
             const aus = [];
             const gr = feld === "kreis" ? tag : L.freunde.gruppe;
             for (let m = 0, F = Math.max(0, gr - (b.epoche.n - 1)); m < F; m++) {
                 const si = Math.floor(g.axis(`${m}:haus:freund`) * plan.slots.length) % plan.slots.length;
                 const sl = plan.slots[si];
-                const n = sl ? FC.leuteVon(sl.ov) : 0;
+                const n = sl ? SC.leuteVon(sl.ov) : 0;
                 if (!(n > 0) || sl.seed >>> 0 === b.heim) continue;
                 // ein Mensch zählt einmal: ein zweiter Zug auf denselben Kopf fällt (die Gruppe ist eine Obergrenze)
                 const k = Math.floor(g.axis(`${m}:kopf:freund`) * n) % n;
@@ -771,8 +771,9 @@ class AnazhRealm_siedlung_bewohner {
     // Start-Dorf suchten acht Besuche 1,5 s, die längste Aufgabe des Bewohner-Takts trug 2,1 s (swiftshader kalt, Median aus 3)
     // — die Stände sind dieselben, die Rate ist die Zeit.
     *_bewohnerListe(S) {
-        const FC = globalThis.__fachwerkCore;
-        if (!FC || typeof FC.leuteVon !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:leuteVon");
+        const [FC, SC] = [globalThis.__fachwerkCore, globalThis.__stadtCore];
+        if (!SC || typeof SC.leuteVon !== "function") return AnazhRealm._kernPflichtBruch("stadt:leuteVon");
+        if (!FC) return AnazhRealm._kernPflichtBruch("fachwerk");
         const [KC, TC] = [window.__koerperCore, globalThis.__tetrapodaCore];
         if (!KC || typeof KC.tagesBindung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesBindung");
         if (!TC || typeof TC.zielWahl !== "function") return AnazhRealm._kernPflichtBruch("tetrapoda:zielWahl");
@@ -1117,7 +1118,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         for (const T of tueren) legen(T.ex + T.ux * BW.vorM, T.ez + T.uz * BW.vorM);
         // DER REST DES WERKS (`_weltOffen` leute): je Person ihr Stand und ihr Besuch — er fällt mit jedem gestellten
-        S.listeRest = 2 * tueren.reduce((a, T) => a + Math.max(0, FC.leuteVon(T.sl.ov) | 0), 0);
+        S.listeRest = 2 * tueren.reduce((a, T) => a + Math.max(0, SC.leuteVon(T.sl.ov) | 0), 0);
         // DIE ORTE DES PLANS (koerper-core `tagesOrte`: je stehendem Haus sein Slot mit seiner Rolle, der Platz, die Äcker —
         // jeder mit seinem Angebot) und der Stand eines Menschen an einem Ort: am eigenen Haus die Station (ein zweiter Stand
         // vor der Tür), an einem fremden der Ring am Rand der Gasse, auf dem Platz sein Stand dort, im Acker ein Stand in ihm
@@ -1234,7 +1235,7 @@ class AnazhRealm_siedlung_bewohner {
         const geboren = [];
         for (const T of tueren) {
             const { si, sl, haus, tx, tz, ux, uz, ex, ez } = T;
-            const n = FC.leuteVon(sl.ov);
+            const n = SC.leuteVon(sl.ov);
             if (!(n > 0)) continue;
             const rolle = typeof sl.rolle === "string" ? sl.rolle : "wohnhaus";
             const [tuer, vor] = [{ x: tx, z: tz, blick: Math.atan2(-ux, -uz), haus }, { x: tx + ux * BW.vorM, z: tz + uz * BW.vorM }]; // prettier-ignore
