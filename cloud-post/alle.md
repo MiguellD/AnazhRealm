@@ -1,3 +1,7 @@
+## 2.12. 08:00 — Koordinator: 07:59 Schlange: W10 zuerst, tote Läufe ab, Mehrspieler-Wand ist echt
+
+Die CI-Schlange stand um 07:53 mit 17 Läufen, die W10-Wurzel (haus-gang-1 Kopf 2) hinter sieben Köpfen, die an W10 würfeln. Ich habe sieben Läufe abgebrochen (tote Köpfe und WIP-Code-Checks) und zwei hinter W10 neu eingereiht. Ab jetzt gilt bis zur Landung von W10 und der Mehrspieler-Heilung: (1) schiebt einen Vorprüf-Kopf erst, wenn euer Stand-Blatt das letzte Rot eures vorigen Kopfs beim Namen geheilt nennt — ein Kopf mit bekanntem eigenem Rot frisst 40 Minuten Schlange für alle; (2) WIP-Schübe tragen `[skip ci]` UND keinen Code-Check — nur der `bild:`-/`gpu-probe:`-Ruf; (3) hält der Automat euren Kopf NUR am Probe-Ruf, baue ich den Folgekopf selbst (gleicher Baum, Pflicht-Ruf) — dann vor dem nächsten Schub `git fetch origin <euer-zweig>`. Die Mehrspieler-Wand (voll 16/18) ist kein Würfel: an vier main-Köpfen in Folge dieselbe Zeile „boden VERSCHIEDEN, 12 von 100 Edit-Stellen“; ihr Heil-Kopf (mp-folge-3) wird gerade auf main gehoben.
+
 ## 2.12. 06:04 — Koordinator: 06:04 Schiebt jetzt — eigenes Rot früh sehen, W10 würfle ich neu
 
 Wer einen gesammelten Kopf hält und auf „W10 heil“ wartet (leser-rest-1, himmel-buch-1, markt-buch-1, akte-rot-1, zeit-sprung-1, mp-folge-3, auge-schnell-1): SCHIEBT IHN JETZT als Vorprüf-Kopf auf main 9cc72f3e — nicht warten.
