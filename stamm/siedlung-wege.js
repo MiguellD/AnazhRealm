@@ -2198,8 +2198,11 @@ class AnazhRealm_siedlung_wege {
                     let e = F.je.get(key);
                     if (!S2 && !w && !F.flug.has(key) && (i || k) && !F.ohneOrt.has(key)) {
                         // DIE NÄCHSTEN PLÄNE DER FERNE: die Kacheln ohne Plan, die der Bahn am nächsten liegen, bestellen ihn (unten)
+                        // DER PLAN HÄNGT AM SCHIRM (stadt-core-1 K2, Gebot 7): nur bis `planM` — dahinter stehen die Massen des Worts
+                        // (Stufe 1, `kachelMassen`: eine Funktion der Adresse), ein Los ist dort kleiner als ein Pixel. Bis hier bestellte
+                        // JEDE Kachel bis `reichM` ihren Export: an stadt-gross wartete die Welt 566 s auf die Pläne der ganzen Stadt.
                         const d = this._bedarfWeg(s.x + i * M, s.z + k * M, bahn || (bahn = this._bedarfBahn()));
-                        planNah.push({ d, key, s, i, k });
+                        if (d <= A.planM) planNah.push({ d, key, s, i, k });
                     }
                     if (S2 && !(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
                         // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht; kommt ein
@@ -3670,6 +3673,7 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
 // (drei Kacheln: bis dahin liegt jede Kachel ganz im Fenster) als Band im Pool der Ferne (`_stadtFerneBand`: `bandHubM` über
 // dem Grund, `bandDickM` dick, `bandSpielM` Spiel an der Grenze).
 // Ein stehendes Haus der Stadt trägt bis `nahM` seinen Satz im Welt-March, dahinter seine Masse (`_stadtMasseRegt`).
+// Eine Kachel ohne Plan bestellt ihn bis `planM` (Weg zur Bahn, drei Kacheln); dahinter tragen die Massen des Worts ihre Häuser.
 AnazhRealm.STADT_FERNE = Object.freeze({
     reichM: 3000,
     strassenM: 1200,
@@ -3681,6 +3685,7 @@ AnazhRealm.STADT_FERNE = Object.freeze({
     ueberM: 0.5,
     jeTakte: 6,
     nahM: 300,
+    planM: 768,
 });
 // DER KÖRPER DES ACKERS (`_ackerKoerperTakt`; das Maß der Furche und der Frucht trägt phyto-core ACKER_GESETZ): der Takt des
 // Neulegens in Bild-Sekunden, der Kreis um das Auge, die Länge einer Strecke, die Sohle des Kamms im Grund, die Stufe des

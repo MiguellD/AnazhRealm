@@ -599,7 +599,18 @@ class AnazhRealm_gelaende_kollision {
         if (entry._hausHuelle) return true;
         const preset = this._foundryPresetForEntry(entry);
         if (!preset || this._foundryFernForm(preset) !== "huelle") return false;
-        const bf = this._foundryFlattenFor(entry, preset, this._foundryFernStufe(preset));
+        // DIE GEZEIGTE STUFE BRINGT SIE (stadt-core-1 K2): ein Haus in der Mesh-Zone bestellt der Schirm ohnehin in seiner Stufe
+        // (`_foundryLodForEntry`, derselbe Schlüssel) — ihre Lieferung trägt die Hülle; bis hier bestellte die Liste daneben die
+        // Stufe 3 (stadt-gross: ~95 Häuser im Radius, jedes zweimal gebaut). Jenseits bleibt es beim Fernkörper.
+        const p = this.state.playerMesh ? this.state.playerMesh.position : null;
+        const R = this.state.architectureCullingRadius;
+        const nah =
+            p && R > 0 && entry.position && (entry.position.x - p.x) ** 2 + (entry.position.z - p.z) ** 2 <= R * R;
+        const bf = this._foundryFlattenFor(
+            entry,
+            preset,
+            nah ? this._foundryLodForEntry(entry) : this._foundryFernStufe(preset)
+        );
         if (bf && bf.huelle) this._hausHuelleSetzen(entry, bf.huelle);
         return !!entry._hausHuelle;
     }

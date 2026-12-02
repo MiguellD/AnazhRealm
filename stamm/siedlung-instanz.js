@@ -933,6 +933,15 @@ class AnazhRealm_siedlung_instanz {
 
     // Mesh aus Eintrag (re-)bauen: Daten getrennt von Sicht — ein Eintrag in `state.architectures` kann
     // ohne Mesh existieren (gepruned) und später wieder einen bekommen. Gleiches Seed → gleicher Mesh.
+    // DAS LOS TRÄGT DIE FERNE (stadt-core-1 K2): ist die Kiste der Kachel am Los dieses Hauses seine Fernform? Gebunden über die
+    // EINE Bindung Haus ↔ Los (`_stadtMasseRegt`, `state.stadtFerne.los`); ein Haus ohne Los (das Dorf ohne Kachel-Kisten, ein
+    // gesetztes Solo-Haus) oder an einem schon gebundenen Los trägt seine eigene Fernform. Leser: der Welt-March der Häuser.
+    _stadtLosTraegt(entry) {
+        const F = this.state.stadtFerne;
+        if (!F || !F.los || !F.los.size || !entry) return false;
+        if (entry._masse === undefined) this._stadtMasseRegt(entry);
+        return entry._masse === true;
+    }
     _rebuildArchitectureMesh(entry) {
         if (!this.state.scene || !entry) return null;
         // Instanzierbare Baupläne gehen in die HISM-Registry statt in eine eigene Group (Kollision aus

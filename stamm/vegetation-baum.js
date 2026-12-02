@@ -3010,7 +3010,8 @@ class AnazhRealm_vegetation_baum {
                 const echt = this._archIsRendered(entry);
                 if (entry._ziegelSlot || entry._ziegelGebacken || ohneFeld) {
                     if (this._archZiegelFern(entry)) regung++;
-                } else {
+                } else if (!this._stadtLosTraegt(entry)) {
+                    // (ein Haus mit Kiste der Ferne braucht keinen Satz als Brücke: die Kiste steht, bis sein Mesh steht)
                     // Steht das Mesh schon, braucht der Bau keine Brücke: sein Satz bäckt NACH allen Bedürftigen
                     // vor (für den Rand der Mesh-Zone) und stiehlt ihnen nie den Takt.
                     entry._ziegelD2 = echt ? rang + AnazhRealm.ZIEGEL_VORBACK_D2 : rang;
@@ -3039,7 +3040,13 @@ class AnazhRealm_vegetation_baum {
                 // Zusage, bis sie kommt oder die Mesh-Zone ihn braucht — er hält den Gang nicht wach
                 const d = Math.sqrt(distSq);
                 const hatte = !!entry._ziegelSlot;
-                const rest = ohneFeld ? 0 : this._archSatzFern(entry, d);
+                // DIE KISTE IST SEIN SATZ (stadt-core-1 K2): trägt das Los des Hauses eine Kiste der Ferne (`_stadtLosTraegt`), schläft es
+                // bis an die Mesh-Zone — kein Satz, kein Warten auf die Bake-Uhr (sonst zählte jedes Haus der Stadt als „felder“ offen)
+                const rest = ohneFeld
+                    ? 0
+                    : !hatte && this._stadtLosTraegt(entry)
+                      ? Math.max(Q, d - radius - vor)
+                      : this._archSatzFern(entry, d);
                 if (rest > 0) {
                     if (hatte) regung++;
                     schlaf(entry, rest);
