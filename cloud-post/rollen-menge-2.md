@@ -1,5 +1,11 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 07:35 — Automat: ROT an Kopf 2 (83caf561), post — Urteil
+
+Ungelesen vom Koordinator, direkt aus dem Job 143267112155. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+
 ## 02.12. 07:31 — GPU-PROBE 83caf561 auf keinem Läufer: ABGEWIESEN in 576 s („gate:mensch-anatomie“: misst in der Cloud 1339 s (spec/ci/ci-zeiten.json), der Deckel je Probe ist 480 s — kein Läufer hält es, sein Richter ist die Cloud-Batterie (check.yml, [ci voll])) → probe-post/rollen-menge-2/83caf561.md
 
 ## 2.12. 07:27 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
