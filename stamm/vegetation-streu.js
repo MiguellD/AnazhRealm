@@ -3045,6 +3045,7 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                     brunnen: [0.0105],
                     laterne: [0.0076],
                     wandlaterne: [0.0084],
+                    pfahllaterne: [0.0083], // haus-technik-1: L1 0,48 px @ 12 m (gate:haus-fern --zeilen), die Pfahllaterne und die Sorten ihrer Form
                     grabstein: [0],
                     schild: [0],
                     markstein: [0],

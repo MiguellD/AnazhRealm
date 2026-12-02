@@ -3006,6 +3006,12 @@ hauptLauf(async () => {
             let ohneWeite = 0;
             const K = klasseVon(pl);
             const nachts = L.filter(brennt);
+            // DIE LEUCHTE DER ZEIT (haus-technik-1, fachwerk `leuchteDesPlans`): die Klasse gilt nur, wo der Stand Gas oder Strom
+            // trägt — davor brennt das Licht an Platz, Tor, Knoten und Schenke (kein Meter der Gasse schuldet E_min), und jede
+            // Laterne trägt die Sorte ihres Plans
+            const le = FC.leuchteDesPlans(pl);
+            const klasse = le.ort === "klasse";
+            const fremdeSorte = L.filter((l) => l.sorte !== le.sorte && !(klasse && le.strom && l.sorte === "elektrisch")).length;
             (pl.roads || []).forEach((rd, ri) => {
                 const s = sSoll(pl, rd);
                 if (!(s > 0) || !(Math.abs(rd.licht - s) <= 1e-9 * s)) return void ohneWeite++;
@@ -3016,6 +3022,7 @@ hauptLauf(async () => {
                     let w = Infinity;
                     for (const sl of pl.slots || []) w = Math.min(w, kernAbstand(sl, m.x, m.z));
                     if (!(w <= wandSoll)) continue;
+                    if (!klasse) continue;
                     gasse++;
                     if (!(e >= K.min)) dunkel.push([ri, u, Math.round(e * 100) / 100, K.min]);
                 }
@@ -3063,7 +3070,8 @@ hauptLauf(async () => {
                 wegOk,
                 haengt,
                 haengtOk: haengt === waende.length,
-                ok: ueber === 0 && ohneWeite === 0 && wandOk && wegOk && haengt === waende.length,
+                fremdeSorte,
+                ok: ueber === 0 && ohneWeite === 0 && wandOk && wegOk && haengt === waende.length && fremdeSorte === 0,
             };
         };
         const lichtFehl = [];
@@ -3097,7 +3105,7 @@ hauptLauf(async () => {
                 dunkelAlle += d.ueber;
                 if (!d.ok)
                     lichtFehl.push(
-                        `${seed}/${nH}/${epoche || "-"}: ${d.ueber}/${d.gasse} Meter der Gasse unter E_min ihrer Klasse (der dunkelste ${d.maxD} lx, ${d.wo}), ${d.ohneWeite} Wege ohne den Abstand des Gesetzes, der nächste Mast ${d.wand} m vor einer Wand (Soll ≥ ${wandSoll.toFixed(2)} m) und ${d.weg} m neben dem Wegrand (Soll ≥ ${trittR} m), Wandlaternen an der Wand ${d.haengt}/${d.nWand}`
+                        `${seed}/${nH}/${epoche || "-"}: ${d.ueber}/${d.gasse} Meter der Gasse unter E_min ihrer Klasse (der dunkelste ${d.maxD} lx, ${d.wo}), ${d.ohneWeite} Wege ohne den Abstand des Gesetzes, der nächste Mast ${d.wand} m vor einer Wand (Soll ≥ ${wandSoll.toFixed(2)} m) und ${d.weg} m neben dem Wegrand (Soll ≥ ${trittR} m), Wandlaternen an der Wand ${d.haengt}/${d.nWand}, ${d.fremdeSorte} Laternen nicht in der Sorte ihres Stands`
                     );
             }
         // die Stadt der Moderne (der Zweig der Gas- und Elektro-Laternen, laterneQuer wie im Dorf): kein Fuß im Weg
@@ -3532,7 +3540,7 @@ hauptLauf(async () => {
         const alle1 = st.architectures.slice(mid2, after);
         const e1 = alle1.filter(istHaus);
         const amHaus = (plan.gegenstaende || []).filter((q) => q && Number.isInteger(q.slot));
-        const amHausTyp = new Set(["wandlaterne_dorf", ...amHaus.map((q) => (AnazhRealm.ORT_AUSSTATTUNG[q.art] || {}).bauplan)]);
+        const amHausTyp = new Set([...Object.keys(window.__fachwerkCore.LEUCHTEN_SORTE).map((s) => window.__fachwerkCore.leuchteGestalt(s, true) + "_dorf"), ...amHaus.map((q) => (AnazhRealm.ORT_AUSSTATTUNG[q.art] || {}).bauplan)]);
         const wandPlan = (plan.laternen || []).filter((l) => l?.wand).length + amHaus.length;
         res.wand1 = alle1.length - e1.length;
         res.wandPlan = wandPlan;
@@ -3991,8 +3999,7 @@ hauptLauf(async () => {
                         (e.type.indexOf("haus_") === 0 ||
                             e.type === "brunnen_dorf" ||
                             e.type === "marktstand_dorf" ||
-                            e.type === "laterne_dorf" ||
-                            e.type === "wandlaterne_dorf" ||
+                            /^(wand)?laterne(_[a-z]+)?_dorf$/.test(e.type) ||
                             stueckTyp.has(e.type) ||
                             anleger.includes(e.type) ||
                             e.type.indexOf("baum_") === 0)
