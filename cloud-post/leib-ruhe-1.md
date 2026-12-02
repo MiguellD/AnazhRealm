@@ -1,5 +1,22 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 03:52 — Automat: ROT an Kopf 3 (936fba50), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 16/18: ROT — „Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung)“`
+
+## 2.12. 03:52 — Automat: ROT an Kopf 3 (936fba50), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
+
+Ungelesen vom Koordinator, direkt aus dem Job 143170813187. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.00 m neben, Fuß -1.81/-2.28, 0 Schritte geklettert, lauf 1 1.21 m neben, Fuß 3.82/3.10, 0 Schritte geklettert, fuß 2 0.72 m neben, Fuß 3.18/3.10, 0 Schritte geklettert, lauf 2 0.05 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, fuß attic-um 1.97 m neben, Fuß 3.18/NaN, 0 Schritte geklettert, fuß attic 2.12 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, lauf attic 0.80 m neben, Fuß 3.18/7.80, 0 Schritte geklett`
+- `❌ gate:haus-welt ROT (2)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 7/18: ROT — „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“`
+
 ## 02.12. 03:48 — GPU-PROBE 936fba50 auf radeon-890m: GRÜN in 814 s (gate:pruefbuehne-licht GRÜN 57 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 134 s auf radeon-890m · gate:studio-begehen GRÜN 193 s auf radeon-890m · bild:stadt-voll@0.8 GRÜN 211 s auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/leib-ruhe-1/936fba50.md
 
 ## 2.12. 03:39 — Automat: Kopf 3 (936fba50) angenommen — Wände grün, Stempel-Kette läuft
