@@ -965,20 +965,15 @@ class AnazhRealm_bau_teile {
                     for (let s = 0; s < nsp; s++) {
                         const a = (s / nsp) * Math.PI * 2;
                         kasten(a, 0, Rw, -rute, rute, -wid / 2, wid / 2);
-                        kasten(a, Rw * 0.2, Rw, rute, rute + breit, -dick / 2, dick / 2);
-                        for (const q of [rute + breit * 0.04, rute + breit * 0.96])
-                            kasten(a, Rw * 0.2, Rw, q - rute * 0.4, q + rute * 0.4, dick / 2, dick / 2 + rute * 0.6);
-                        for (let k = 0; k <= 6; k++) {
-                            const r = Rw * (0.22 + (0.76 * k) / 6);
-                            kasten(
-                                a,
-                                r - rute * 0.35,
-                                r + rute * 0.35,
-                                rute,
-                                rute + breit,
-                                dick / 2,
-                                dick / 2 + rute * 0.5
-                            );
+                        // DAS GATTER (haus-huelle-1, das Bild an der Mühle: der Flügel las als glattes Brett): an der voreilenden
+                        // Seite der Rute das Windbrett (geschlossen, ein Viertel der Gatter-Breite), an der nachlaufenden das
+                        // offene Gatter — drei Saumlatten längs und 19 Scheiden quer, zwischen ihnen der Himmel
+                        kasten(a, Rw * 0.2, Rw, -rute - breit * 0.28, -rute, -dick / 2, dick / 2);
+                        for (const q of [rute + breit * 0.04, rute + breit * 0.5, rute + breit * 0.96])
+                            kasten(a, Rw * 0.2, Rw, q - rute * 0.22, q + rute * 0.22, -dick / 2, dick / 2 + rute * 0.3);
+                        for (let k = 0; k <= 18; k++) {
+                            const r = Rw * (0.22 + (0.76 * k) / 18);
+                            kasten(a, r - rute * 0.18, r + rute * 0.18, rute, rute + breit, -dick / 2, dick / 2);
                         }
                     }
                     for (let s = 0; s < 8; s++)
