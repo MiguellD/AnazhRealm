@@ -513,7 +513,7 @@ const bildLage = (P) =>
         });
         const gl = e.mesh.userData && e.mesh.userData._gelenk;
         const fussY = e.y - r.constructor.PLAYER_FOOT_OFFSET, feldY = r._voxelSurfaceY(e.x, e.z);
-        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), augeSoll: +(r.constructor.PLAYER_FOOT_OFFSET + r.constructor.EGO_AUGE_M).toFixed(2), auge: [+(cw.y - (p.y - r.constructor.PLAYER_FOOT_OFFSET)).toFixed(2), +(cw.y - r._voxelSurfaceY(cw.x, cw.z)).toFixed(2), +Math.min(r._ceilingHeadroom(), 99).toFixed(2)], teile: L.teile.length, zeichnet, fehlt, teilListe, knochenM: +knochenM.toFixed(2), gestalt: e.meshKind + (gl ? (gl.istFern ? "/fern" : "/nah") : ""), fussUeberFeldM: Number.isFinite(feldY) ? +(fussY - feldY).toFixed(2) : null }; // prettier-ignore
+        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), augeSoll: +(r.constructor.PLAYER_FOOT_OFFSET + r.constructor.EGO_AUGE_M).toFixed(2), auge: [+(cw.y - (p.y - r.constructor.PLAYER_FOOT_OFFSET)).toFixed(2), +(cw.y - r._voxelSurfaceY(cw.x, cw.z)).toFixed(2), +Math.min(r._ceilingHeadroom(), 99).toFixed(2)], wieseAuge: r._halmFerneAuge ? [+Math.hypot(r._halmFerneAuge.value.x - cw.x, r._halmFerneAuge.value.y - cw.y, r._halmFerneAuge.value.z - cw.z).toFixed(2), +r._halmFerneAuge.value.w.toFixed(2)] : null, teile: L.teile.length, zeichnet, fehlt, teilListe, knochenM: +knochenM.toFixed(2), gestalt: e.meshKind + (gl ? (gl.istFern ? "/fern" : "/nah") : ""), fussUeberFeldM: Number.isFinite(feldY) ? +(fussY - feldY).toFixed(2) : null }; // prettier-ignore
     });
 // DER LEIB IM BODEN (Null-Rezept nach f4d584a7: B frisch im Dorf zeichnet den stehenden A mit den Füßen 2,92 m unter seinem Feld, Sekunden
 // später 0 m — A rührte sich nicht, das Feld von B an seinem Ort stand 2,9 m höher): ROT, wenn die Füße mehr als 0,3 m unter dem Feld der Seite stehen
@@ -587,80 +587,77 @@ async function ohneLeib(P) {
 }
 
 // DER VERDECKER BEIM NAMEN (97255ba3, 1f6f7716: B zeichnet 6 von 12 Teilen von A mittig in 7 m, das Auge 2,1 m über den Füßen, die Decke
-// frei, Feld, Gitter und Wiese gleich — und doch 0–1 % der Pixel): fällt der Leib in den Pixeln, blendet die Seite jede Gruppe des Bilds
-// aus, deren Box nahe am Strahl vom Auge zum Leib liegt (der Name `_taeterName` des Regler-Spiegels; der Boden aus den Einträgen von
-// `state.voxelChunks`, die ohne Eltern zeichnen), und zählt den Leib noch einmal (mit ↔ ohne Leib, dieselbe `leibPixel`): die Gruppe, ohne
-// die der Leib erscheint, ist der Verdecker. Höchstens VERDECKER_MAX Gruppen, die nächsten zuerst, bei gleichem Abstand die kleinste Box (Himmel und Sterne umfassen jeden Strahl).
-const VERDECKER_MAX = 24,
-    VERDECKER_NAH_M = 3;
+// frei, Feld, Gitter und Wiese gleich — und doch 0–1 % der Pixel): fällt der Leib in den Pixeln, sucht die Seite den Verdecker über JEDE
+// gezeichnete Gruppe (der Name `_taeterName` des Regler-Spiegels; der Boden aus den Einträgen von `state.voxelChunks`, die ohne Eltern
+// zeichnen) durch HALBIEREN: erst alle aus — erscheint der Leib nicht, zeichnet er selbst nichts (der Täter ist der Leib) —, dann je
+// Schritt die Hälfte, ohne die er erscheint, bis eine Gruppe steht (oder ein Paar, das nur gemeinsam deckt). Je Schritt zwei Bilder (mit ↔
+// ohne Leib, `leibPixel`). Bis 0abc3843 wählte die Linse die Gruppen an der Box nahe am Strahl — die Wiese der GPU (Wahl und Streckung
+// im Stoff) trägt keine Box, an der die CPU sie fände: geprüft 13 Gruppen, der Verdecker nicht darunter.
 async function verdecker(P, rahmen) {
-    const namen = await P.evaluate(
-        ({ nah, max }) => {
-            const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], L = window.__gsLeibBox(e.mesh), leib = new Set(L.teile); // prettier-ignore
-            const a = s.camera.getWorldPosition(new THREE.Vector3()), b = L.box.getCenter(new THREE.Vector3());
-            const strahl = new THREE.Ray(a, b.clone().sub(a).normalize()), lang = a.distanceTo(b), q = new THREE.Vector3(), bx = new THREE.Box3(); // prettier-ignore
-            const nameVon = (o) => { for (let x = o; x; x = x.parent) { const n = r.constructor._taeterName(x); if (n) return n; } return o.type; }; // prettier-ignore
-            const G = new Map();
-            const nimm = (o) => {
-                if (!o.material || leib.has(o) || !o.visible || !o.geometry) return;
-                if (o.isInstancedMesh && o.computeBoundingBox) {
-                    if (!o.boundingBox) o.computeBoundingBox();
-                    bx.copy(o.boundingBox);
-                } else {
-                    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-                    bx.copy(o.geometry.boundingBox);
-                }
-                bx.applyMatrix4(o.matrixWorld);
-                // der nächste Punkt der Box zum Strahl zwischen Auge und Leib
-                let d = Infinity;
-                for (let t = 0; t <= lang; t += 0.25) d = Math.min(d, bx.distanceToPoint(strahl.at(t, q)));
-                if (!(d <= nah)) return;
-                const n = nameVon(o), g = G.get(n) || G.set(n, { d, v: Infinity, o: [] }).get(n), z = bx.getSize(q); // prettier-ignore
-                g.d = Math.min(g.d, d);
-                g.v = Math.min(g.v, z.x * z.y * z.z); // die kleinste Box: der Himmel umfasst jeden Strahl, er geht zuletzt
-                g.o.push(o);
-            };
-            s.scene.traverse((o) => (o.isMesh || o.isPoints) && nimm(o));
-            for (const x of (s.voxelChunks || new Map()).values())
-                if (x && x.mesh) {
-                    x.mesh.updateMatrixWorld(true);
-                    nimm(x.mesh);
-                }
-            const liste = [...G.entries()].sort((x, y) => x[1].d - y[1].d || x[1].v - y[1].v).slice(0, max);
-            window.__gsGruppen = new Map(liste.map(([n, g]) => [n, g.o]));
-            return liste.map(([n, g]) => n + "@" + g.d.toFixed(1) + "/" + g.o.length);
-        },
-        { nah: VERDECKER_NAH_M, max: VERDECKER_MAX }
-    );
+    const namen = await P.evaluate(() => {
+        const r = window.anazhRealm, s = r.state, e = [...s.p2p.peers.values()][0], leib = new Set(window.__gsLeibBox(e.mesh).teile); // prettier-ignore
+        const nameVon = (o) => { for (let x = o; x; x = x.parent) { const n = r.constructor._taeterName(x); if (n) return n; } return o.type; }; // prettier-ignore
+        const G = new Map();
+        const nimm = (o) => {
+            if (!o.material || leib.has(o) || !o.visible) return;
+            for (let x = o; x; x = x.parent) if (x === e.mesh) return; // der Leib selbst (Schild, Teile ohne Stoff-Box)
+            const n = nameVon(o);
+            (G.get(n) || G.set(n, []).get(n)).push(o);
+        };
+        s.scene.traverse((o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && nimm(o));
+        for (const x of (s.voxelChunks || new Map()).values()) if (x && x.mesh) nimm(x.mesh);
+        window.__gsGruppen = G;
+        return [...G.keys()];
+    });
     const bild = async () => pngLesen(await ((await P.$("canvas")) || P).screenshot({ type: "png" }));
-    const schalte = (name, leibAus) =>
+    const schalte = (liste, leibAus) =>
         P.evaluate(
-            async ({ name, leibAus }) => {
+            async ({ liste, leibAus }) => {
                 const s = window.anazhRealm.state, e = [...s.p2p.peers.values()][0], L = window.__gsLeibBox(e.mesh);
-                for (const o of window.__gsGruppen.get(name) || []) o.visible = false;
+                window.__gsAus = liste.flatMap((n) => window.__gsGruppen.get(n) || []).map((o) => [o, o.visible]);
+                for (const [o] of window.__gsAus) o.visible = false;
                 window.__gsStoffe = L.teile.flatMap((o) => [].concat(o.material)).map((m) => [m, m.visible]);
                 if (leibAus) for (const [m] of window.__gsStoffe) m.visible = false;
                 await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
             },
-            { name, leibAus }
+            { liste, leibAus }
         );
-    const zurueck = (name) =>
-        P.evaluate((name) => {
-            for (const o of window.__gsGruppen.get(name) || []) o.visible = true;
+    const zurueck = () =>
+        P.evaluate(() => {
+            for (const [o, v] of window.__gsAus || []) o.visible = v;
             for (const [m, v] of window.__gsStoffe || []) m.visible = v;
-        }, name);
-    const out = [];
-    for (const n of namen) {
-        const name = n.slice(0, n.lastIndexOf("@"));
-        await schalte(name, false);
+        });
+    const probe = async (liste) => {
+        await schalte(liste, false);
         const mit = await bild();
-        await zurueck(name);
-        await schalte(name, true);
+        await zurueck();
+        await schalte(liste, true);
         const ohne = await bild();
-        await zurueck(name);
-        out.push({ gruppe: n, anteil: leibPixel(mit, ohne, rahmen).anteil });
+        await zurueck();
+        return leibPixel(mit, ohne, rahmen).anteil;
+    };
+    const schritte = [];
+    let rest = namen;
+    const alle = await probe(rest);
+    schritte.push({ aus: rest.length, anteil: alle });
+    if (alle < LEIB_PIXEL_ANTEIL) return { gruppen: namen.length, schritte, taeter: "der Leib selbst (ohne jede Gruppe " + Math.round(100 * alle) + " %)" }; // prettier-ignore
+    while (rest.length > 1) {
+        const [a, b] = [rest.slice(0, rest.length >> 1), rest.slice(rest.length >> 1)];
+        const pa = await probe(a);
+        schritte.push({ aus: a.length, anteil: pa });
+        if (pa >= LEIB_PIXEL_ANTEIL) {
+            rest = a;
+            continue;
+        }
+        const pb = await probe(b);
+        schritte.push({ aus: b.length, anteil: pb });
+        if (pb >= LEIB_PIXEL_ANTEIL) {
+            rest = b;
+            continue;
+        }
+        return { gruppen: namen.length, schritte, taeter: "nur gemeinsam: " + rest.slice(0, 12).join(", ") + (rest.length > 12 ? " …" : "") }; // prettier-ignore
     }
-    return out;
+    return { gruppen: namen.length, schritte, taeter: rest[0] };
 }
 
 // DIE SZENE AUF DER FREIEN SICHTLINIE: von A aus 16 Richtungen zu 14 m, je 0,5 m das Feld (`_voxelSurfaceY`), der Bestand
@@ -902,7 +899,7 @@ function sichtUrteil(m, wo) {
     for (const [wer, x] of [["A sieht B", m.aSiehtB], ["B sieht A", m.bSiehtA]]) {
         const l = x.imBild;
         if (!l || imBildGut(l)) continue;
-        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe) + (l.verdecker ? " · Verdecker (der Leib ohne die Gruppe; Name@Abstand zum Strahl/Zahl): " + (l.verdecker.filter((v) => v.anteil >= LEIB_PIXEL_ANTEIL).map((v) => v.gruppe + " → " + Math.round(100 * v.anteil) + " %").join(", ") || "keine Gruppe allein — geprüft " + l.verdecker.map((v) => v.gruppe + " " + Math.round(100 * v.anteil) + " %").join(", ")) : "")); // prettier-ignore
+        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, " + (l.wieseAuge ? "das Auge der Ferne der Wiese " + l.wieseAuge[0] + " m vom Auge, " + l.wieseAuge[1] + " m über dem Boden" : "ohne Stoff der Ferne") + (l.verdecker ? " · Verdecker (halbiert über " + l.verdecker.gruppen + " Gruppen, " + l.verdecker.schritte.map((x) => x.aus + " aus → " + Math.round(100 * x.anteil) + " %").join(", ") + "): " + l.verdecker.taeter + " · " : " · ") + "Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -982,9 +979,10 @@ if (require.main === module) {
                 if (!sb) rot.push("Selbsttest Blick");
                 // DER VERDECKER BEIM NAMEN im Null-Rezept: die Gruppen am Strahl vom Auge von B zum Leib von A — der Boden unter dem Strahl
                 // (die Einträge von `state.voxelChunks`) muss unter ihnen stehen, je Gruppe zwei Bilder
+                // im Null-Rezept zeichnet die Seite nichts: der Leib erscheint auch ohne jede Gruppe nicht — die Linse nennt ihn selbst
                 const vd = await verdecker(G.B, hin.rahmen);
-                const vg = vd.some((v) => /^voxelChunk@/.test(v.gruppe));
-                console.log("GEGENSTELLE Selbsttest Verdecker: " + vd.length + " Gruppen am Strahl (" + vd.map((v) => v.gruppe).join(", ") + ") " + (vg ? "— der Boden steht unter ihnen ✅" : "— ohne den Boden ✗")); // prettier-ignore
+                const vg = vd.gruppen > 10 && /^der Leib selbst/.test(vd.taeter);
+                console.log("GEGENSTELLE Selbsttest Verdecker: " + vd.gruppen + " Gruppen, " + vd.schritte.length + " Schritt(e) → " + vd.taeter + (vg ? " ✅" : " ✗")); // prettier-ignore
                 if (!vg) rot.push("Selbsttest Verdecker");
                 // DAS VERDECKTE PIXEL (f3ec2679: Gras vor dem Auge von B, im Bild nur das Schild von A): ein Rahmen, in dem mit und ohne Leib
                 // dieselben Pixel stehen, fällt beim Namen; ein Leib, der die Hälfte des Rahmens deckt, trägt

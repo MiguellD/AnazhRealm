@@ -446,4 +446,24 @@ Geschnitten: die Uhr des Bild-Laufs ist jetzt der EINE Deckel je Probe (gpu-prob
 Doppelten, wie das Bein ihn hält) abzüglich 200 s für Sicht, Kunde und Bilder; ohne den Deckel fällt das Bild beim Namen, ehe ein Dienst
 startet. Die Ganzbild-Zählung des Leibs steht weiter aus; der nächste Ruf trägt sie.
 
+### 02.12. 03:45 — Ruf 0abc3843 (Radeon, ROT 219 s): das Auge sieht den Täter, die Linse halbiert jetzt
+
+Gemessen: B steht 2,17 m vor A, das Auge 2,1 m über den Füßen, die Decke frei, im ganzen Bild 5 154 Pixel Unterschied mit ↔ ohne Leib
+über [0,3,958,539], im Rahmen des Leibs 3 %. Mein Blick auf das Paar: B sieht A durch breite gelbgrüne Bänder, die die Wiese an B
+zeichnet (Halme 0,2–0,3 m breit, bis über 1 m lang, strahlig um den Leib); ohne den Leib fehlen nur zwei Beine. A sieht B auf derselben
+Wiese mit schmalen Halmen (2,28 m, 29 %). Schon im grünen Gang (B geht) liegen dieselben Bänder vorne rechts bei B. Die Klasse kennt das
+Gesetz (`_halmBand`, Zweig `gegenstelle-1-wip`, stamm/vegetation-wiese.js): Halme der Ferne mit der Größe s² bis 6,25 lesen sich vor dem
+Auge als gelbgrüne Splitter. Die Nähe-Linse über Boxen am Strahl (0abc3843) fand nur `@gpuWahl` (8 Teile, ohne sie 2 %), die Senken
+der Wiese (`nahWiese:L*`, `nahWiese:Lf:*`) lagen nicht darunter.
+
+Geschnitten: die Linse halbiert jetzt über JEDE gezeichnete Gruppe (Szene samt Chunk-Einträgen, Name `_taeterName`): erst alle aus,
+dann je Schritt die Hälfte, bis eine Gruppe steht. Der Täter-Satz trägt dazu das Auge der Ferne der Wiese (`_halmFerneAuge` gegen die
+Kamera, in Metern), vor der Teile-Liste, damit der Bericht ihn nicht abschneidet. Null: Selbsttest Verdecker 24 Gruppen → der Leib
+selbst ✅. Die Wache der Ferne (Kacheln diesseits der Übergabe) fiel vor dem Ruf, ihr Selbsttest konnte eine 12-m-Kachel am Auge nicht
+fangen; sie steht nicht im Kopf.
+
+Offen beim Namen: „Selbsttest Sicht“ (die alte Saat) fällt im Null in 6 von 29 Läufen mit „blieb bei bis 0 m“ (zuletzt zweimal in Folge
+nach dem Schnitt, der ihn nicht berührt): der Geist der Mutante springt nicht in jedem Fenster von 80 Proben. Er wackelt; er ist kein
+Würfel des Gesetzes, sondern der Linse, und fällt nach dem Bild.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
