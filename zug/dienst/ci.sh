@@ -24,8 +24,10 @@ for z in "$@"; do
 let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);for(const r of (j.workflow_runs||[]))console.log(r.id+"\t"+r.name+"\t"+r.status+"\t"+(r.conclusion||"-"));})' > "$CT"
   # DER FILTER DER API HINKT (2.12.: head_sha und branch fanden 30 min lang keinen Lauf nach 17:25, die ungefilterte Liste trug jeden):
   # ohne Fund die jüngsten 100 Läufe, gefiltert auf den SHA
-  [ -s "$CT" ] || curl -s -H "Authorization: Bearer $TOK" "$API/actions/runs?per_page=100" | SHA=$sha node -e '
-let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j={};try{j=JSON.parse(s);}catch(e){}for(const r of (j.workflow_runs||[]))if(r.head_sha===process.env.SHA)console.log(r.id+"\t"+r.name+"\t"+r.status+"\t"+(r.conclusion||"-"));})' > "$CT"
+  # … und er liefert LÜCKEN (18:17: die GPU-Probe ja, der grüne Code-Check nein): fehlt der Code-Check, kommt die Liste dazu
+  grep -q "	Code-Check	" "$CT" || curl -s -H "Authorization: Bearer $TOK" "$API/actions/runs?per_page=100" | SHA=$sha node -e '
+let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j={};try{j=JSON.parse(s);}catch(e){}for(const r of (j.workflow_runs||[]))if(r.head_sha===process.env.SHA)console.log(r.id+"\t"+r.name+"\t"+r.status+"\t"+(r.conclusion||"-"));})' >> "$CT"
+  sort -r -u -o "$CT" "$CT"
   while IFS=$'\t' read -r id name st co; do
     # EIN WACKLER OHNE TÄTER HÄLT KEINEN ZWEIG VOR DEM ZUG (15.11.: w28-wand-acht b8700e9e, ein Zweig nur aus diag-betriebsgesetz.cjs, fiel
     # an „Die Fahr-Linse des Lebens“ und ging heim — der Zug selbst lässt denselben Schritt seit 08.11. ohne Neulauf landen). Ist am
