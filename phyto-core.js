@@ -4191,7 +4191,7 @@
         // Direktzahlungsverordnung DZV Art. 43, ab der Ackerbau mit dem Gespann endet; GEWÄHLT innerhalb 0,27–0,36), 0,58 die
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
-            feld: { freq: 0.0015, gain: 3, phase: [91.5, 54.9], rand: { freq: 0.006, amp: 0.5 } },
+            feld: { freq: 0.0015, gain: 3, phase: [128.1, 45.7], rand: { freq: 0.006, amp: 0.5 } },
             lichtung: [-0.1, 0.15],
             schluss: [0.1, 0.3],
             kern: 0.6,
@@ -4208,12 +4208,13 @@
     // Altbestand ist tief: Merfeld steht ≥ 100 m hinter dem Saum geschlossen (Koordinator 23:55, „TIEF, nicht eng"); der
     // Wald ist ein Körper über der Perkolations-Schwelle, keine Inselflur. Bis Kopf 22 trug EINE Oktave λ 170 m den Stand —
     // auf 16 km² um die Mess-Wiese lag 0,000 der Waldfläche ≥ 100 m hinter einem Rand (max 90 m): Haine von ~80 m, dahinter
-    // offenes Land, Himmel zwischen den Stämmen. Mit dem Feld 0,300 (max 346 m), der Wald-Anteil 0,40 → 0,47. `gain` 3 hält
+    // offenes Land, Himmel zwischen den Stämmen. Mit dem Feld 0,328 (max 327 m), der Wald-Anteil 0,40 → 0,48. `gain` 3 hält
     // den Gradienten am Rand (Median 0,0191 → 0,0165 je m): der Mantel (`schluss`, Kopf 22) bleibt ~24 m breit statt 65 m
     // (gain 1). `phase` GEWÄHLT: unter 40 Phasen, die die Mess-Wiese (−280,4 / −1045,6) offen lassen und ihren Wald ≥ 300 m tief
-    // stellen, halten 12 das Wiesen-Gesetz (gate:profiband H1); von ihnen die mit dem dichtesten Mantel, deren Flussufer (der
-    // Messort ufer) frei bleibt: Stamm-Abstand im Kranz 3,12 m, Krone im Ring 0 — der Rand 39 m vor dem Auge, dahinter 411 m
-    // Wald nach WSW (bild:wiese) und 405 m nach S. `n` ist das Rauschen (noise2D), Wirt und Faden reichen es.
+    // stellen, halten 12 das Wiesen-Gesetz (gate:profiband H1); von ihnen die, deren Ankunft am Waldrand steht wie bis Kopf 22
+    // (Genesis 0 / 0: 120 Bäume in 50 m, der nächste 15 m, Stand −0,23 — main 178 bei 0,0; die Phase 91,5 / 54,9 stellte sie
+    // 55 m ins Offene, gate:kamera-laub fand an Ankunft und Lichtung keinen Stamm) und deren Acker und Flussufer frei bleiben:
+    // Stamm-Abstand im Kranz 3,38 m, Krone im Ring 0 — der Rand 30 m vor dem Auge, dahinter 336 m Wald nach WSW (bild:wiese). `n` ist das Rauschen (noise2D), Wirt und Faden reichen es.
     function forestStand(n, x, z) {
         const F = FOREST_PACK.bestand.feld;
         const v =
