@@ -3598,3 +3598,4 @@ omen-gtx-gtx-ea518a25-1-ea518a25 ROT 0 GRÜN / 6 ROT / 3 UNGEMESSEN · ROT karte
 2026-12-02 15:05 PLATTE 8.9 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
 2026-12-02 15:20 PLATTE 8.8 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
 2026-12-02 15:34 PLATTE 7.9 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
+2026-12-02 15:48 PLATTE 18.0 GB — weiter (ab 15 GB; die Landungs-Schleife startet neu und nimmt ihre Liste auf)
