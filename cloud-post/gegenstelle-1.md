@@ -546,4 +546,15 @@ Wurf von 0b5a594d: `_lockstepCaptureFrame` (Zweig `gegenstelle-1-wip`, stamm/net
 schreibt nur der Rig-Bau, stamm/koerper-fahrt.js; der Not-Körper ohne Rig trägt keine) — die Pflicht brach laut, wie sie soll. Er
 entsteht nur hinter einem gebrochenen Tausch; offen beim Namen, bis ein Ruf ihn ohne Neuladung zeigt.
 
+### 02.12. 07:30 — Ruf d717a28a (omen-gtx1060, ROT 285 s): der Knoten, den nur ein Bild baut
+
+Gemessen: B lud 1× neu (die Zählung trägt jetzt), der Tausch brach mit „ein Knoten am Wirt …" — der Name fiel hinter der Kürzung
+der Probe bei 1 500 Zeichen heraus. Das Bild im Container stürzt im GPU-Prozess; der WebGL2-Weg auf SwiftShader (dieselben
+TSL-Stoffe, Sonde mit der Liste der Wand nach dem ersten Weltbild und 60 Bildern) nannte ihn: `_laubEmpfang` — der EINE Empfang
+der Schatten jeder Krone (Zweig `gegenstelle-1-wip`, stamm/stoff-instanz.js), den der Null-Renderer nie baut.
+
+Geschnitten: `_laubEmpfang` reist in `WELT_GRENZE.wirt` (die Kronen-Stoffe reisen, er mit ihnen; nach dem Beitritt baut keine Krone
+ein zweites Programm); die Sonde nennt danach 0 Felder. Der Bruch des Tauschs steht vorn in der Täter-Zeile („Bruch B: …"), vor
+Zustand, Snapshot und Konsole. Null GRÜN 135,3 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

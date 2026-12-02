@@ -138,6 +138,10 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, bis, vie
         // Fehler, Warnungen und die Zeilen der Welt bleiben (st19: der Tausch brach, B lud neu, und die acht Zeilen des neuen Boots
         // spülten den Bruch heraus; 0b5a594d: die Warnungen von TSL ebenso); die Neuladungen von B nach dem ersten Laden gezählt
         B.on("console", (m) => (m.type() === "error" || /WELT|Welt-|Tausch|Beitritt|Snapshot/.test(m.text())) && !/FPS-Einbruch|THREE\.TSL:/.test(m.text()) && (konsole.push(m.text().slice(0, 300)), konsole.length > 8 && konsole.shift())); // prettier-ignore
+        // der Bruch des Tauschs vorn in der Täter-Zeile (d717a28a: die Probe kürzt jede Zeile bei 1 500 Zeichen — der Name des Knotens
+        // fiel hinter zwei Zeilen des Wassers heraus)
+        const bruchB = [];
+        B.on("console", (m) => /WELT-WECHSEL|Tausch am Ort brach/.test(m.text()) && bruchB.length < 2 && bruchB.push(m.text().replace(/^.*?WELT-WECHSEL: /, "").replace(/ at AnazhRealm\._weltAbschied.*$/, "").slice(0, 400))); // prettier-ignore
         let ladungenB = 0;
         B.on("framenavigated", (f) => f === B.mainFrame() && ladungenB++);
         const konsoleA = [];
@@ -158,7 +162,7 @@ async function oeffne(browser, A, { url = A.url(), nullRenderer = null, bis, vie
                 const s = window.anazhRealm.state, f = document.getElementById("chat-input");
                 return { verbunden: s.p2p.connected, peers: s.p2p.peers.size, feld: f ? f.value.slice(0, 40) : "kein Feld", fokus: (document.activeElement || {}).id || "-", weltbild: !!s._weltbildDa };
             }).catch((x) => ({ fehlt: String(x.message).slice(0, 80) }));
-            throw new Error(e.message + " · B: " + JSON.stringify(z) + " · A zum Joiner: " + (konsoleA.join(" | ") || "keine Zeile") + " · B lud " + ladungenB + "× neu · Konsole B: " + konsole.join(" | ")); // prettier-ignore
+            throw new Error(e.message + " · B lud " + ladungenB + "× neu" + (bruchB.length ? " · Bruch B: " + bruchB.join(" | ") : "") + " · B: " + JSON.stringify(z) + " · A zum Joiner: " + (konsoleA.join(" | ") || "keine Zeile") + " · Konsole B: " + konsole.join(" | ")); // prettier-ignore
         });
         A.off("console", hoerA);
         const gesteMs = Date.now() - t0;

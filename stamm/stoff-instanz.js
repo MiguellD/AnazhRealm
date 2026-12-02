@@ -13,9 +13,10 @@ class AnazhRealm_stoff_instanz {
     // Karte (`normalFlat`, zum Licht gewendet) um `SCHATTEN_KASKADE.laubTexel` Texel der Kaskade an ihrem Abstand vor die Karte
     // (der Texel wächst mit dem Abstand: texelM[0] je kontaktM) — der Wurf der Nachbarn und des Gerüsts bleibt.
     // EIN KNOTEN FÜR JEDE KRONE (w22-geh-bild, 1310-18): die Probe des Empfangs hängt an nichts, was je Stoff variiert — sie
-    // entsteht EINMAL je Welt, jeder Kronen-Stoff trägt DENSELBEN Knoten. r184 schlüsselt das Programm nach der Knoten-id: bis
-    // hier baute jeder Kronen-Stoff seine eigene Probe, und jede Art × Stufe, die im Gang erstmals ins Bild trat, baute ihr
-    // eigenes Programm im Bild (Mess-Wiese, erster Gang: eiche L0 ×2, fichte L0, birke L0, eiche L1, strauch L0 — Σ 577 ms
+    // entsteht EINMAL am Wirt und reist mit den Kronen-Stoffen über den Welt-Wechsel (`WELT_GRENZE.wirt`), jeder trägt
+    // DENSELBEN Knoten. r184 schlüsselt das Programm nach der Knoten-id: bis hier baute jeder Kronen-Stoff seine eigene Probe,
+    // und jede Art × Stufe, die im Gang erstmals ins Bild trat, baute ihr eigenes Programm im Bild (Mess-Wiese, erster Gang:
+    // eiche L0 ×2, fichte L0, birke L0, eiche L1, strauch L0 — Σ 577 ms
     // Radeon, 776 ms GTX, ein Schritt bis 66 ms; der Takt ab p95 trug 30–52 ms Knoten-Bau). Die Linse: playtest 1310-18 (Krone).
     _laubStoffNormale(T, mat) {
         mat.normalNode = T.normalViewGeometry;
