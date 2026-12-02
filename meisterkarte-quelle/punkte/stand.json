@@ -19367,7 +19367,7 @@
   },
   "karte2.mensch.leib.gesicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +20) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.leib.gesicht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +20) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.7 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +20) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.leib.gesicht#1 gtx: ROT: S1 ROT an Umfang 9 < 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m) — Täter: der Kopf des Mensch-Gusses (koerper-core.js KOPF_SOLL, foundry-core.js Gesicht) · Samen mit einem Zug außerhalb KOPF_SOLL 9 (Soll ≤ 0) · Umfang 9 (Soll ≥ 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m)) · 9 Köpfe gemessen, 9 eigene Güsse · 0 (1.379 m): lippeL -20.56, haarDeckung 0.892 · 1 (1.496 m): lippeL -17.65, haarDeckung 0.748 · 2 (1.628 m): lippeL -17.39, hoehleL -13.3, haarDeckung 0.895 · 3 (1.008 m): lippeL -18, hoehleL -13.96 · 4 (1.584 m): lippeL -17.36, haarDeckung 0.823 · 5 (1.166 m): lip · [linse-gpu] nvidia/pascal an 9cc72f3e · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.leib.gesicht#1",
@@ -19384,10 +19384,9 @@
      "id": "karte2.mensch.leib.gesicht#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +20) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 49.7 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Umfang 9 < 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m) — Täter: der Kopf des Mensch-Gusses (koerper-core.js KOPF_SOLL, foundry-core.js Gesicht) · Samen mit einem Zug außerhalb KOPF_SOLL 9 (Soll ≤ 0) · Umfang 9 (Soll ≥ 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m)) · 9 Köpfe gemessen, 9 eigene Güsse · 0 (1.379 m): lippeL -20.56, haarDeckung 0.892 · 1 (1.496 m): lippeL -17.65, haarDeckung 0.748 · 2 (1.628 m): lippeL -17.39, hoehleL -13.3, haarDeckung 0.895 · 3 (1.008 m): lippeL -18, hoehleL -13.96 · 4 (1.584 m): lippeL -17.36, haarDeckung 0.823 · 5 (1.166 m): lip · [linse-gpu] nvidia/pascal",
+     "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
+     "grund": "ROT: S1 ROT an Umfang 9 < 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m) — Täter: der Kopf des Mensch-Gusses (koerper-core.js KOPF_SOLL, foundry-core.js Gesicht) · Samen mit einem Zug außerhalb KOPF_SOLL 9 (Soll ≤ 0) · Umfang 9 (Soll ≥ 10 Samen am Kopf gemessen, je eigener Guss (wiese Third, Gesicht 0,7 m)) · 9 Köpfe gemessen, 9 eigene Güsse · 0 (1.379 m): lippeL -20.56, haarDeckung 0.892 · 1 (1.496 m): lippeL -17.65, haarDeckung 0.748 · 2 (1.628 m): lippeL -17.39, hoehleL -13.3, haarDeckung 0.895 · 3 (1.008 m): lippeL -18, hoehleL -13.96 · 4 (1.584 m): lippeL -17.36, haarDeckung 0.823 · 5 (1.166 m): lip · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37577,7 +37576,7 @@
   "ohne": 3404
  },
  "kopfVoll": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
- "zeit": "2026-12-02T08:24:07.237Z",
+ "zeit": "2026-12-02T08:31:19.015Z",
  "vorher": "9cc72f3e",
  "bilanz": {
   "gewinn": [],
