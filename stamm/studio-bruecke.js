@@ -167,7 +167,7 @@ class AnazhRealm_studio_bruecke {
         }
         f.pending.clear();
         if (f.koepfe) f.koepfe.clear();
-        f.buchVorTausch = f.buchRoh; // das Buch der alten Fäden: bringt der neue Faden dasselbe, bleibt es (`_foundryIngestBook`)
+        f.buchTausch = !!f.buchRoh; // das nächste Buch kommt vom neuen Faden: bringt er dasselbe, bleibt das alte (`_foundryIngestBook`)
         [f.worker, f.helfer] = [null, null];
         this._foundryFaedenGebaeren(f);
         this._foundryPumpe(f);
@@ -279,16 +279,13 @@ class AnazhRealm_studio_bruecke {
             document.head.appendChild(s);
         });
     }
-    // IST DAS NEUE BUCH DAS ALTE? (`_foundryIngestBook` nach `_studioFaedenTausch`): Zeile für Zeile als JSON — die Wahrnehmung des
-    // alten trägt schon die Blöcke der Zweit-Kerne (`_foundryIngestRenderConfig` vereint am Ort), also vereint die Frage sie an
-    // einer Kopie des neuen ebenso, bevor sie vergleicht
-    static _buchGleich(alt, neu) {
-        let rc = neu.renderConfig;
-        if (rc && typeof rc === "object") {
-            rc = globalThis.structuredClone(rc);
-            globalThis.__phytoCore.kerneVereinen(rc);
-        }
-        return JSON.stringify(alt) === JSON.stringify(Object.assign({}, neu, { renderConfig: rc }));
+    // IST DAS NEUE BUCH DAS ALTE? (`_foundryIngestBook` nach `_studioFaedenTausch`): ROH gegen ROH, Zeile für Zeile als JSON. Die
+    // Wahrnehmung des alten Buchs vereint der Ingest am Ort mit den Blöcken der Zweit-Kerne (`_foundryIngestRenderConfig`, die EINE
+    // Stelle) — darum liest die Frage sie im Abdruck, wie der Faden sie lieferte (`f.buchRcRoh`); jedes andere Feld des Buchs
+    // schreibt niemand
+    static _buchGleich(f, neu) {
+        const ohne = (b) => JSON.stringify(Object.assign({}, b, { renderConfig: null }));
+        return f.buchRcRoh === JSON.stringify(neu.renderConfig ?? null) && ohne(f.buchRoh) === ohne(neu);
     }
     // DIE LINSE DES ALTEN BUCHS (`kernTausch`): jedes Feld am Wirt (die statischen Felder der Klasse, die Felder der Welt und ihres
     // Zustands), das den alten Namensraum `alt` oder einen seiner Blöcke (Objekt, Funktion) hält — beim Namen
@@ -594,29 +591,32 @@ class AnazhRealm_studio_bruecke {
         // das Zeile für Zeile das alte ist (`_buchGleich`), bleibt das alte samt seiner Identität — sonst fiel mit jedem Gedächtnis, das
         // am Buch hängt, der Plan des ganzen Walds (Radeon stadt-voll nach dem Tausch von koerper-core.js: 1 601 Zellen neu geplant,
         // Gebot 7). Nur der Kopf der Ankunfts-Kette geht mit ihm (`_buchKoepfe`: der Leib des Spielers). Ein anderes Buch geht ganz in die Welt.
-        const f0 = this._foundry;
-        const vor = f0 ? f0.buchVorTausch : null;
-        if (f0) f0.buchVorTausch = null;
-        const gleich = vor ? AnazhRealm._buchGleich(vor, m) : null;
-        if (vor)
+        const f = this._foundry;
+        const tausch = !!(f && f.buchTausch);
+        if (f) f.buchTausch = false;
+        const gleich = tausch && AnazhRealm._buchGleich(f, m);
+        if (tausch)
             this.log("KERN-TAUSCH: das Buch des neuen Fadens ist " + (gleich ? "das alte — es bleibt" : "neu"), "INFO");
-        if (gleich) {
-            this._buchKoepfe();
-            if (f0.buchKam) f0.buchKam();
-            return;
+        if (!gleich) {
+            if (f) {
+                // der Abdruck der Wahrnehmung, wie der Faden sie lieferte (`_buchGleich`) — der Welt-Wechsel trägt dasselbe Buch
+                // vereint wieder herein (`_weltAbschied`), sein Abdruck bleibt der rohe
+                if (m !== f.buchRoh) f.buchRcRoh = JSON.stringify(m.renderConfig ?? null);
+                f.buchRoh = m; // jeder Welt-Wechsel am Ort trägt es neu in die Welt (`_weltAbschied`)
+            }
+            this._foundryIngestRecipes(m.book, m.paramsByKind, m.kindPolicy, m.stammbaum);
+            this._foundryIngestWorldParams(m.worldParams);
+            this._foundryIngestRenderConfig(m.renderConfig);
+            this._foundryIngestSiedlung(m.siedlung);
         }
-        if (this._foundry) this._foundry.buchRoh = m; // jeder Welt-Wechsel am Ort trägt es neu in die Welt (`_weltAbschied`)
-        this._foundryIngestRecipes(m.book, m.paramsByKind, m.kindPolicy, m.stammbaum);
-        this._foundryIngestWorldParams(m.worldParams);
-        this._foundryIngestRenderConfig(m.renderConfig);
-        this._foundryIngestSiedlung(m.siedlung);
         // der Kopf der Ankunfts-Kette zuerst (`_buchKoepfe`: der Leib) — vor jedem Baum; das Start-Dorf wartet auf `buchDa`
         this._buchKoepfe();
         // (Die Fracht des EINEN Blatt-Atlas reist nach dem Buch, `_foundryBlattAtlas`.)
         // das Ereignis für jeden, der auf das Buch wartet (`buchDa`); ein Buch ohne Rezepte bricht laut, die Wartenden
         // sehen es (der Vorrat: FOUNDRY WARM je kritischem Preset, der Dorf-Spawn: FOUNDRY KALT)
         if (!m.book || typeof m.book !== "object") this._stoffBruch("das Studio-Buch kam ohne Rezepte (get-book)");
-        if (this._foundry && this._foundry.buchKam) this._foundry.buchKam();
+        if (f && f.buchKam) f.buchKam();
+        if (gleich) return; // das gleiche Buch: Katalog und Grund der Häuser stehen schon
         // Der Katalog steht: die Hotbar urteilt über ihre Namen und legt, wenn sie leer ist, den Start-Gurt.
         this._hotbarNachBuch();
         // die Häuser, die vor dem Buch gesetzt wurden (der Reload mit kaltem Buch), legen ihren Grund, jetzt ist ihr Plan lesbar
