@@ -1,5 +1,9 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 04:23 — Automat: Kopf 3 (0c747820) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46801698133. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 03:56 — Automat: ROT an Kopf 3 (936fba50), voll 18/18 — Ofen-Vertrag (S1 Waende — Tier- und Mensch-Bake je Stoff-Klasse x Gelenk byte-eingefroren)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143170813229. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
