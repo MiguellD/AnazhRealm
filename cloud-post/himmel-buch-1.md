@@ -1,5 +1,7 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 02.12. 06:31 — GPU-PROBE 1e433554 auf gtx1050-desktop: ROT in 1268 s (gate:tag-achse:echt GRÜN 302 s auf gtx1050-desktop · gate:wetter-wache GRÜN 276 s auf gtx1050-desktop · gate:pruefbuehne-licht GRÜN 97 s auf gtx1050-desktop · bild:kueste@0.5 ROT 97 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.4 % < 5.0 % auf gtx1050-desktop · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild frei 290 m auf gtx1050-desktop · Luma 101.7 σ 41.4 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.5 auf gtx1050-desktop · gate:webgl-probe GRÜN 121 s auf gtx1050-desktop) → probe-post/himmel-buch-1/1e433554.md
+
 ## 2.12. 06:31 — Automat: ROT an Kopf 2 (1e433554), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
