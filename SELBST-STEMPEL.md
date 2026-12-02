@@ -20,4 +20,14 @@ offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel 
 
 5. Dem Koordinator EINE Zeile: Stempel-Name + SHA + das Bild-Paar (Pfad oder Zweig). Dann ohne Pause der nächste Kopf.
 
+## Zwei Lehren der ersten Stunde (2.12. 21:45)
+
+- **Ein zweiter Schub auf denselben Zweig bricht den Lauf des ersten Kopfs ab** — „abgebrochen ist kein Urteil", der ältere Stempel
+  wartet für immer (haus-huelle-1-k1). Der jüngste Stempel trägt alles darunter: liegt Kopf n+1 schon bereit, stemple NUR ihn.
+- **Sechs Minuten nach dem Schub EIN Blick auf das Urteil am eigenen Kopf** (Actions-Lauf „Code-Check" am SHA). Rot → den Schritt
+  und das Glied im Log lesen, Folgekopf mit neuem Stempel-Namen. Der Koordinator liest die wartenden Abgaben des Zugs mit und
+  nennt den Täter, aber warte nicht auf ihn (stern-ring-4: rot seit 21:32, gelesen erst 21:45).
+- Berührt ein Kopf eine ZAHL, an der ein Selbsttest einer Wand hängt (Tonkurve, Budget, Tafel), fährt vor dem Schub der eine
+  Selbsttest dieser Wand (Sekunden) — die feste Ziffer im Selbsttest fällt dabei zugunsten des Werts aus dem Gesetz.
+
 Ein Rot kommt binnen Minuten zurück (Puls am Kopf oder am Kandidaten, mit Täter-Namen): Folgekopf mit neuem Stempel-Namen.
