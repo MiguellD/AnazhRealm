@@ -79,7 +79,7 @@ Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; 
 ### Runde 00:33 (2.12.)
 - **leib-ruhe-1 Kopf 2 53b5c8fc Stadtplatz 0,8 (Radeon, lokal) — NÄHER, sichtbar ohne Zählen.** Zuschauende stehen zu zweit/dritt einander zugewandt (Gesetz TRAUBE in koerper-core.js spielProgramm; Gruppen in der Szene 2 → 15, im Bild 0 → 2 nach strengem Zählmaß), Arme hängen (0 von 17), „joy“-Zeile gestrichen. Am Auge frei. Bleibt für Kopf 3: Fächer-Hand vorn, Einzelne des Abends (platzStand), Kunde ohne Raum. Dunkler Kasten vorn → markt-buch-1.
 
-## Runde 2.12. 01:00 — sieben Bilder der Cloud-Bahnen (echte GPU, aus probe-post)
+## Runde 2.12. 00:53 — sieben Bilder der Cloud-Bahnen (echte GPU, aus probe-post)
 
 | Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
 |---|---|---|---|---|
@@ -93,3 +93,9 @@ Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; 
 | heiss-tausch-1 cf0cd7b5 | Stadtplatz, Werkbank der Radeon | **halb (35 %)** | der Tausch von koerper-core.js läuft in offener Sitzung: Speichern → Bild 82,8 s gegen 127,9 s Neuladen, Soll ≤ 10 s verfehlt; der Tausch selbst 50 ms, danach baut die Welt die ganze Stadt neu (74,3 s); 1 von 13 Kernen | Kopf 2: nur die Produkte des Buchs neu ableiten (keine Geburten), Abdruck an genesis klären, zweiter Kern |
 
 Befund der Runde: zwei Bahnen sind sichtbar näher (Markt, Hof 1320). Ein kaputtes Bild trug ein grünes Urteil. Die Wanduhr vom Schub zum Bild lag bei 683 s, 890 s, 1 821 s und 7 508 s.
+
+### Nachtrag 01:06 — Dorf 0,34 am main 6fe56b14 (OMEN, `probe-post/main/dorf-034-6fe56b14.png`)
+
+- **Bänder: am main NEIN** — sie kommen aus akte-rot-1 Kopf 1 (umgekehrte Tiefe). Die Bahn halbiert selbst schon (00:17, 00:31); kein Kopf mit Bändern.
+- **Berichtigung zu meinem Urteil von 00:53:** der Hang links ist hell, nicht ausgebrannt (OMEN: weiß 0,0 %, Luma 112,7).
+- **Mangel am main, neu:** ein heller Sonnen-Schleier liegt VOR dem Turm (x ≈ 710–1010, y 0–600) und endet an der rechten Turmkante als harte senkrechte Linie — Licht-Schleier ohne Verdeckung durch den Bau. Auftrag an himmel-buch-1.
