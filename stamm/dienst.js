@@ -2322,7 +2322,18 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     planet: Object.freeze({
         neuLaden: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
     }),
-    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Stoffe, Klang, Leben, Menge), leitet bis hier
+    // das Buch der Menge (kollektiv#3, mensch.menge): kein Gedächtnis am Wirt hält es (der Zug und die Liste lesen `Gesetz("menge:…")`,
+    // dessen Memo der Tausch leert), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre Gruppen am Platz stehen in
+    // der Liste, der Zug am Fest-Tag an der Siedlung (`_bewohnerFortAlle`, die Liste kommt im Takt neu); Ort, Plan und Häuser bleiben.
+    // Bis hier lud die Sitzung neu (die Werkbank ≈ 46 s an der Stadt)
+    menge: Object.freeze({
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({ was: "die Leute der wachen Orte: Gruppen am Platz, der Zug", leser: "_bewohnerFortAlle" }),
+        ]),
+    }),
+    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Stoffe, Klang, Leben), leitet bis hier
     // kein Leser einzeln neu ab — sie laden laut neu, bis ihre Zeile `produkte` trägt
     tetrapoda: Object.freeze({ neuLaden: "die Tiere tragen noch keinen Leser des Tauschs" }),
     vehicle: Object.freeze({ neuLaden: "die Fahrzeuge tragen noch keinen Leser des Tauschs" }),
@@ -2330,7 +2341,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     schmiede: Object.freeze({ neuLaden: "die Stoffe und Klingen tragen noch keinen Leser des Tauschs" }),
     klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
     leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
-    menge: Object.freeze({ neuLaden: "der Zug der Menge trägt noch keinen Leser des Tauschs" }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
     // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
     // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben

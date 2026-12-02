@@ -17,6 +17,13 @@
 // Stunden des Tags tragen den Gang durch die Stadt zur Aufstellung —, 16,5 Uhr Aufbruch, 19 Uhr Ende), der Takt des Rufs, der
 // Kordon je 15 m beiderseits, jeder 25. Gerufene am Posten, wo die Wachen nicht reichen.
 //
+// DIE GRUPPE AM PLATZ (die Menge, die steht): wer am Platz steht, steht selten allein — 55–70 % der Fußgänger gehen in Gruppen,
+// ein Drittel allein, Gruppen zu zwei bis vier sind die häufigsten, ab fünf selten (Moussaïd et al. 2010, PLoS ONE 5:e10047). Die
+// Größe der frei sich bildenden Gruppe trägt die gestutzte Poisson-Verteilung (Coleman & James 1961, Sociometry 24:36): je Gruppe
+// g(n) ∝ λⁿ/n!, je Person der Anteil allein e^−λ — λ = ln 3 trägt das Drittel allein. Die Gruppe steht im Kreis um ihre Mitte,
+// jeder ihr zugewandt (die F-Formation, Kendon 1990, Conducting Interaction), Nachbar zu Nachbar im fernen Rand der persönlichen
+// Distanz (Hall 1966, The Hidden Dimension: 0,76–1,22 m).
+//
 // GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte, keine Gestalt, kein Welt-Zustand.
 (function (root) {
     "use strict";
@@ -47,10 +54,14 @@
         ohneRollen: Object.freeze(["fahrer", "nachtfahrer", "haendler"]),
     });
 
+    const GRUPPE = Object.freeze({ lambda: Math.log(3), maxN: 5, abstandM: 1 });
+
     // DIE BÄNDER des Gesetzes: je Lehre die äußere Zahl, ihr Band und die Quelle — der Selbsttest prüft das Gesetz an ihnen
     const LEHREN = Object.freeze([
         Object.freeze({ lehre: "tempo", was: "Tempo des Zugs bei der Dichte des Gesetzes (m/s)", min: 0.5, max: 1, quelle: "Weidmann 1993 · Richter kollektiv#3" }), // prettier-ignore
         Object.freeze({ lehre: "dichte", was: "Fläche je Person im Zug (m²)", min: 0.5, max: 0.9, quelle: "Fruin 1971 LOS E" }),
+        Object.freeze({ lehre: "allein", was: "Anteil der Menschen am Platz ohne Gruppe", min: 0.3, max: 0.45, quelle: "Moussaïd et al. 2010" }), // prettier-ignore
+        Object.freeze({ lehre: "gruppe", was: "Abstand der Nachbarn in der Gruppe (m)", min: 0.76, max: 1.22, quelle: "Hall 1966 persönlich fern" }), // prettier-ignore
         Object.freeze({ lehre: "quer", was: "Querabstand ≥ Schulterbreite des Körper-Ellipsoids (m)", min: 0.61, max: 1, quelle: "Fruin 1971" }), // prettier-ignore
     ]);
 
@@ -115,9 +126,32 @@
         return { vx, vz };
     }
 
+    // DIE GRÖSSE DER GRUPPE aus dem Würfel u ∈ [0, 1): die gestutzte Poisson-Verteilung je Gruppe (Coleman & James 1961), bis `maxN`
+    // (der Rest der Verteilung fällt in die größte). `R` (die Zahlen der Gruppe) nennt nur der Selbsttest
+    function gruppe(u, R = GRUPPE) {
+        let [p, summe] = [1, 0];
+        const g = [];
+        for (let n = 1; n <= R.maxN; n++) summe += g[n - 1] = p *= R.lambda / n;
+        let a = u * summe;
+        for (let n = 1; n < R.maxN; n++) if ((a -= g[n - 1]) < 0) return n;
+        return R.maxN;
+    }
+
+    // DER KREIS DER GRUPPE von n um ihre Mitte, gedreht um den Würfel u: je Glied sein Versatz (dx, dz) und sein Blick zur Mitte
+    // (die Form des Stamms: Blick = atan2(x, z) seiner Richtung), Nachbar zu Nachbar `abstandM`
+    function kreis(n, u, R = GRUPPE) {
+        const r = n > 1 ? R.abstandM / (2 * Math.sin(Math.PI / n)) : 0;
+        const orte = [];
+        for (let k = 0; k < n; k++) {
+            const a = 2 * Math.PI * (u + k / n);
+            orte.push({ dx: r * Math.sin(a), dz: r * Math.cos(a), blick: a + Math.PI });
+        }
+        return orte;
+    }
+
     // DER SELBSTTEST an den Bändern: die Liste der Brüche (leer = das Gesetz steht in seinen Bändern). Ohne Argument prüft er das
     // Gesetz des Buchs; mit einem Gesetz `G` (Form von ZUG) dessen Zahlen — so beweist die Wand, dass ein gebogenes Gesetz ROT wird
-    function selbsttest(G = ZUG) {
+    function selbsttest(G = ZUG, R = GRUPPE) {
         const bruch = [];
         const band = (lehre, x) => {
             const L = LEHREN.find((l) => l.lehre === lehre);
@@ -126,6 +160,17 @@
         band("tempo", tempo(G.dichte, G.weidmann));
         band("dichte", 1 / G.dichte);
         band("quer", G.querM);
+        // (je Person der Anteil allein: die Gruppen aus `gruppe` selbst gezählt, gewogen mit ihrer Größe)
+        let [allein, leute] = [0, 0];
+        for (let i = 0; i < 20000; i++) {
+            const n = gruppe((i + 0.5) / 20000, R);
+            [allein, leute] = [allein + (n === 1 ? 1 : 0), leute + n];
+        }
+        band("allein", allein / leute);
+        const K = kreis(3, 0.1, R);
+        band("gruppe", Math.hypot(K[0].dx - K[1].dx, K[0].dz - K[1].dz));
+        if (K.some((o) => Math.abs(Math.cos(o.blick - Math.atan2(-o.dx, -o.dz)) - 1) > 1e-9)) bruch.push("gruppe: das Glied sieht nicht zur Mitte"); // prettier-ignore
+        if (gruppe(0, R) !== 1 || gruppe(0.999999, R) !== R.maxN) bruch.push("gruppe: die Größe reicht nicht von 1 bis maxN");
         if (Math.abs(tempo(G.dichte, G.weidmann) - 0.81) > 0.01) bruch.push("tempo: Weidmann bei 1,5 P/m² trägt 0,81 m/s, nicht " + tempo(G.dichte, G.weidmann));
         if (tempo(G.weidmann.rhoMax, G.weidmann) !== 0) bruch.push("tempo: bei ρmax steht der Zug nicht");
         if (!(tempo(0.5, G.weidmann) > tempo(1.5, G.weidmann) && tempo(1.5, G.weidmann) > tempo(3, G.weidmann))) bruch.push("tempo: fällt nicht mit der Dichte");
@@ -144,6 +189,7 @@
 
     root.__mengeCore = Object.freeze({
         ZUG,
+        GRUPPE,
         LEHREN,
         tempo,
         fenster,
@@ -154,6 +200,8 @@
         halbBreite,
         posten,
         gleichschritt,
+        gruppe,
+        kreis,
         selbsttest,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
