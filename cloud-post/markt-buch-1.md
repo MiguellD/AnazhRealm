@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 07:58 — Automat: Kopf 2 (85d0d36a) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46822279650. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 02.12. 07:50 — GPU-PROBE 85d0d36a auf gtx1050-desktop: GRÜN in 2540 s (gate:sippen-wirt GRÜN 138 s auf gtx1050-desktop · gate:studio-begehen GRÜN 566 s auf gtx1050-desktop · gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 486 s auf gtx1050-desktop · gate:webgl-probe GRÜN 124 s auf gtx1050-desktop) → probe-post/markt-buch-1/85d0d36a.md
 
 ## 2.12. 07:27 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
