@@ -22,7 +22,9 @@
 // Größe der frei sich bildenden Gruppe trägt die gestutzte Poisson-Verteilung (Coleman & James 1961, Sociometry 24:36): je Gruppe
 // g(n) ∝ λⁿ/n!, je Person der Anteil allein e^−λ — λ = ln 3 trägt das Drittel allein. Die Gruppe steht im Kreis um ihre Mitte,
 // jeder ihr zugewandt (die F-Formation, Kendon 1990, Conducting Interaction), Nachbar zu Nachbar im fernen Rand der persönlichen
-// Distanz (Hall 1966, The Hidden Dimension: 0,76–1,22 m).
+// Distanz (Hall 1966, The Hidden Dimension: 0,76–1,22 m). IN DER GRUPPE SIEHT MAN DEN, DER SPRICHT (`blickAuf`): der Hörer sieht den
+// Sprecher, der Sprecher den Nächsten im Kreis; das Wort wechselt je Redezug — im Mittel 1,68 s, im Median 1,23 s (Levinson & Torreira
+// 2015, Front. Psychol. 6:731, Switchboard: 50 510 Einheiten zwischen Pausen).
 //
 // GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte, keine Gestalt, kein Welt-Zustand.
 (function (root) {
@@ -54,7 +56,7 @@
         ohneRollen: Object.freeze(["fahrer", "nachtfahrer", "haendler"]),
     });
 
-    const GRUPPE = Object.freeze({ lambda: Math.log(3), maxN: 5, abstandM: 1 });
+    const GRUPPE = Object.freeze({ lambda: Math.log(3), maxN: 5, abstandM: 1, redeS: 1.68 });
 
     // DIE BÄNDER des Gesetzes: je Lehre die äußere Zahl, ihr Band und die Quelle — der Selbsttest prüft das Gesetz an ihnen
     const LEHREN = Object.freeze([
@@ -62,6 +64,7 @@
         Object.freeze({ lehre: "dichte", was: "Fläche je Person im Zug (m²)", min: 0.5, max: 0.9, quelle: "Fruin 1971 LOS E" }),
         Object.freeze({ lehre: "allein", was: "Anteil der Menschen am Platz ohne Gruppe", min: 0.3, max: 0.45, quelle: "Moussaïd et al. 2010" }), // prettier-ignore
         Object.freeze({ lehre: "gruppe", was: "Abstand der Nachbarn in der Gruppe (m)", min: 0.76, max: 1.22, quelle: "Hall 1966 persönlich fern" }), // prettier-ignore
+        Object.freeze({ lehre: "rede", was: "Dauer eines Redezugs in der Gruppe (s)", min: 1.2, max: 1.7, quelle: "Levinson & Torreira 2015" }), // prettier-ignore
         Object.freeze({ lehre: "quer", was: "Querabstand ≥ Schulterbreite des Körper-Ellipsoids (m)", min: 0.61, max: 1, quelle: "Fruin 1971" }), // prettier-ignore
     ]);
 
@@ -149,6 +152,15 @@
         return orte;
     }
 
+    // WEN DAS GLIED k SIEHT (die Glieder `da`: die Plätze der Anwesenden im Kreis, aufsteigend) zur Zeit t (s), der Kreis gewürfelt
+    // um u: es spricht der Platz da[⌊t ÷ redeS + u · n⌋ mod n]; der Hörer sieht ihn, der Sprecher den nächsten Anwesenden — allein
+    // im Kreis sieht er keinen (-1)
+    function blickAuf(k, da, t, u, R = GRUPPE) {
+        if (da.length < 2) return -1;
+        const s = da[Math.floor(t / R.redeS + u * da.length) % da.length];
+        return s !== k ? s : da[(da.indexOf(k) + 1) % da.length];
+    }
+
     // DER SELBSTTEST an den Bändern: die Liste der Brüche (leer = das Gesetz steht in seinen Bändern). Ohne Argument prüft er das
     // Gesetz des Buchs; mit einem Gesetz `G` (Form von ZUG) dessen Zahlen — so beweist die Wand, dass ein gebogenes Gesetz ROT wird
     function selbsttest(G = ZUG, R = GRUPPE) {
@@ -169,6 +181,9 @@
         band("allein", allein / leute);
         const K = kreis(3, 0.1, R);
         band("gruppe", Math.hypot(K[0].dx - K[1].dx, K[0].dz - K[1].dz));
+        band("rede", R.redeS);
+        const sieht = [0, 1, 2].map((k) => blickAuf(k, [0, 1, 2], 0.5, 0, R));
+        if (sieht.some((j, k) => j === k || j < 0) || new Set(sieht).size !== 2) bruch.push("rede: die Gruppe sieht nicht den, der spricht"); // prettier-ignore
         if (K.some((o) => Math.abs(Math.cos(o.blick - Math.atan2(-o.dx, -o.dz)) - 1) > 1e-9)) bruch.push("gruppe: das Glied sieht nicht zur Mitte"); // prettier-ignore
         if (gruppe(0, R) !== 1 || gruppe(0.999999, R) !== R.maxN) bruch.push("gruppe: die Größe reicht nicht von 1 bis maxN");
         if (Math.abs(tempo(G.dichte, G.weidmann) - 0.81) > 0.01) bruch.push("tempo: Weidmann bei 1,5 P/m² trägt 0,81 m/s, nicht " + tempo(G.dichte, G.weidmann));
@@ -202,6 +217,7 @@
         gleichschritt,
         gruppe,
         kreis,
+        blickAuf,
         selbsttest,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik

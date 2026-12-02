@@ -984,7 +984,7 @@ class AnazhRealm_siedlung_bewohner {
                         (yield* frei(x, z, amRand, null, false, raumR))
                     ) {
                         const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
-                        const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu };
+                        const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
                         budeVon.set(st, P);
                         return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
                     }
@@ -1001,6 +1001,17 @@ class AnazhRealm_siedlung_bewohner {
         // ganz frei (jeder Platz nimmt seinen Raum, `raumM`, gegen jeden fremden Stand), jeder sieht zu ihrer Mitte. Bis hier stand
         // jeder für sich, gleichverteilt: an der Stadt (dorf 7 120) um 12 Uhr stand keiner der 90 am Platz 1,3 m neben einem anderen.
         const gruppen = new Map();
+        // DIE FRONT DER BUDE GEHÖRT DEM KUNDEN (`marktStand`): kein Stand am Platz in der Fläche vor einer Theke (fachwerk
+        // `platzAnziehung` „gast“, mit dem Saum des Leibs) — bis hier standen um 12 Uhr 22 Kinder dort, keines der Theke zugewandt
+        const vorBude = (x, z) =>
+            AZ.punkte.some((P) => {
+                if (P.art !== "gast") return false;
+                const [lx, lz] = [x - S.ox - P.x, z - S.oz - P.z];
+                return (
+                    Math.abs(lx * P.qx + lz * P.qz) <= P.halb[0] + BW.saumM &&
+                    Math.abs(lx * P.fx + lz * P.fz) <= P.halb[1] + BW.saumM
+                );
+            });
         const platzStand = function* (g, wort = "platz") {
             if (!pz) return null;
             const pc = Math.cos(pz.phi || 0);
@@ -1013,22 +1024,26 @@ class AnazhRealm_siedlung_bewohner {
             const amPlatz = amPlatzRand;
             const mitte = { x: mx, z: mz };
             const stand = (x, z, blick, amRand, anker = mitte) => nimm({ x, z, blick, anker, gilt: amPlatz }, amRand);
+            // (der Stand im Kreis trägt ihn: `kreis` die Gruppe {mitte, u}, `k` sein Platz in ihr — der Blick liest sie, `_bewohnerReiz`)
+            const imK = (st, o, K) => (st && K ? Object.assign(st, { kreis: K, k: o.k }) : st);
             const offen = gruppen.get(wort);
             while (offen && offen.orte.length) {
                 const o = offen.orte.shift();
                 if (!(seine || []).some((p) => p && (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < BW.gangM * BW.gangM))
-                    return stand(o.x, o.z, o.blick, o.amRand, offen.mitte);
+                    return imK(stand(o.x, o.z, o.blick, o.amRand, offen.mitte), o, offen.K);
             }
             const [n0, kreis] = [AnazhRealm.Gesetz("menge:gruppe")(g.axis("gruppe")), AnazhRealm.Gesetz("menge:kreis")];
             // die Gruppe von n um den Punkt (x, z), im Rechteck wie an seinem Rand — wer allein steht, sieht zur Mitte des Platzes
             const imKreis = function* (x, z, amRand, n) {
                 const zu = n > 1 ? { x, z } : mitte;
-                const orte = kreis(n, g.axis("kreis")).map((k) => ({ x: x + k.dx, z: z + k.dz, blick: n > 1 ? k.blick : zurMitte(x, z), amRand })); // prettier-ignore
-                for (const o of orte) if (!(amPlatz(o.x, o.z) && (yield* frei(o.x, o.z, amRand)))) return null;
+                const orte = kreis(n, g.axis("kreis")).map((k, i) => ({ x: x + k.dx, z: z + k.dz, blick: n > 1 ? k.blick : zurMitte(x, z), amRand, k: i })); // prettier-ignore
+                for (const o of orte)
+                    if (!(amPlatz(o.x, o.z) && !vorBude(o.x, o.z) && (yield* frei(o.x, o.z, amRand)))) return null;
                 const [o, ...rest] = orte;
                 for (const q of rest) legen(q.x, q.z);
-                gruppen.set(wort, { orte: rest, mitte: zu });
-                return stand(o.x, o.z, o.blick, amRand, zu);
+                const K = n > 1 ? { mitte: zu, u: g.axis("kreis") } : null;
+                gruppen.set(wort, { orte: rest, mitte: zu, K });
+                return imK(stand(o.x, o.z, o.blick, amRand, zu), o, K);
             };
             // erst die Gruppe ganz, über den Platz und seinen Rand; trägt er sie nirgends, die kleinere — allein auch am Rand der
             // Gassen. Erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
@@ -1230,8 +1245,9 @@ class AnazhRealm_siedlung_bewohner {
             const o = orte[i];
             seine = [P.heim, P.platz, ...P.am.values()];
             try {
-                // (das Kind spielt am Platz in der Gruppe seiner Kinder, `platzStand` oben: sein Stand am Platz IST sein Spiel)
-                if (o.art === "platz" && P.rolle === "kind" && P.platz) return P.platz;
+                // (das Kind spielt am Platz in der Gruppe seiner Kinder, `platzStand` oben: steht sein Stand am Platz in einem Kreis,
+                // IST er sein Spiel — allein steht es am Stand, der Theke zugewandt, wie jeder, den der Tag an den Platz bindet)
+                if (o.art === "platz" && P.rolle === "kind" && P.platz && P.platz.kreis) return P.platz;
                 if (o.art === "platz") {
                     const st =
                         (yield* marktStand(P.g)) || (platzVoll ? null : yield* platzStand(P.g, wo + "|" + P.rolle));
@@ -1390,6 +1406,38 @@ class AnazhRealm_siedlung_bewohner {
                 };
             liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
             besuche.push(P);
+        }
+        // DIE KREISE DER SPIELENDEN (menge `gruppe` · `kreis`): der Kreis eines Kinds steht mit seinem Stand am Platz, bevor der Tag sein
+        // Spiel bindet — erst danach ist bekannt, wer dort spielt (sein Werk IST sein Platz, `standAm`). Die Spielenden nehmen die
+        // Plätze der Kreise, die größten zuerst, ganz; wer anderswo spielt oder hilft, die übrigen (gangM von seinen Ständen, im Teil
+        // seiner Tür). Bis hier spielte um 12 Uhr in 15 von 26 Kreisen der Kinder höchstens einer (Stadt, dorf 7 120)
+        {
+            const inKreis = liste.filter((b) => b.rolle === "kind" && b.orte.platz && b.orte.platz.kreis);
+            const spielt = (b) => b.orte.werk === b.orte.platz;
+            const kreise = new Map();
+            for (const b of inKreis) (kreise.get(b.orte.platz.kreis) || kreise.set(b.orte.platz.kreis, []).get(b.orte.platz.kreis)).push(b.orte.platz); // prettier-ignore
+            const plaetze = [...kreise.values()].sort((a, c) => c.length - a.length).flat();
+            const frei = [...inKreis.filter(spielt), ...inKreis.filter((b) => !spielt(b))];
+            const passt = (b, st) =>
+                teilVon(st) === teilVon(b.orte.heim) &&
+                [b.orte.heim, ...(spielt(b) ? [] : [b.orte.werk, b.orte.mahl, b.orte.abend])].every(
+                    (o) => !o || o === b.orte.platz || (o.x - st.x) ** 2 + (o.z - st.z) ** 2 >= BW.gangM * BW.gangM
+                );
+            const neu = new Map();
+            for (const st of plaetze) {
+                const i = frei.findIndex((b) => passt(b, st));
+                if (i >= 0) neu.set(frei.splice(i, 1)[0], st);
+            }
+            // (die Zuordnung gilt nur ganz: trägt ein Kind keinen der Plätze, sagt es die Liste laut und jedes behält seinen)
+            if (frei.length)
+                this._bruchMelden(
+                    `BEWOHNER: die Kreise der Spielenden in „${plan.name || "?"}“ tragen ${frei.length} Kinder nicht`
+                );
+            else
+                for (const [b, st] of neu) {
+                    const alt = b.orte.platz;
+                    for (const k of Object.keys(b.orte)) if (b.orte[k] === alt) b.orte[k] = st;
+                }
         }
         for (const [i, b] of liste.entries()) {
             yield;
@@ -2994,6 +3042,33 @@ class AnazhRealm_siedlung_bewohner {
             !!(o && o.leib && (o.spieler ? Math.abs(o.vx) + Math.abs(o.vz) > 0.1 : o.weg && !o.drinnen));
         const d2 = (o) => (o.leib.position.x - g.position.x) ** 2 + (o.leib.position.z - g.position.z) ** 2;
         b.reizUhr = (b.reizUhr || 0) + dt;
+        // DER BLICK IM KREIS UND AN DER THEKE (menge `blickAuf`): wer an seinem Stand im Kreis steht, sieht den, der spricht (das Wort
+        // wechselt je Redezug, die Uhr des Spiels ist allen dieselbe); der Kunde sieht den Händler hinter seiner Theke — der Passant
+        // reizt beide nicht. Bis hier wandte jeder Kopf und Rumpf dem nächsten Bewegten zu: der Kreis sah auseinander
+        const st = b.da ? b.ziel : null;
+        const K = st && st.kreis;
+        if (K || (st && st.theke != null)) {
+            const L = (b.sied && b.sied.liste) || [];
+            const amOrt = (o) => !!o && o !== b && o.leib && o.da && !o.weg && !o.drinnen;
+            if (!K) {
+                // (die Theke ist die Nummer der Bude, `platzAnziehung` — der Händler steht an ihr, wenn sein Ziel ihr Werk ist)
+                const amStand = (o) =>
+                    amOrt(o) && o.rolle === "haendler" && o.ziel === o.orte.werk && o.ziel.stand === st.theke;
+                if (!amStand(b.reiz)) b.reiz = L.find(amStand) || null;
+                return b.reiz;
+            }
+            // (wer des Kreises da steht, zählt der Takt einmal je Kreis — `wer` je Platz `k`; der Kreis selbst bleibt Datum der Liste)
+            const t = Number.isFinite(this.state.spielZeit) ? this.state.spielZeit : 0;
+            const KW = (this._kreisDa ||= new WeakMap());
+            let R = KW.get(K);
+            if (!R || R.t !== t) {
+                KW.set(K, (R = { t, wer: new Map() }));
+                for (const o of L) if (o === b || (amOrt(o) && o.ziel && o.ziel.kreis === K)) R.wer.set(o.ziel.k, o);
+                R.da = [...R.wer.keys()].sort((x, y) => x - y);
+            }
+            const j = R.wer.get(st.k) === b ? AnazhRealm.Gesetz("menge:blickAuf")(st.k, R.da, t, K.u) : -1;
+            return (b.reiz = j >= 0 ? R.wer.get(j) : null);
+        }
         if (b.reiz && b.reizUhr < BW.reizS && regt(b.reiz) && d2(b.reiz) < R2) return b.reiz;
         b.reizUhr = 0;
         let best = null;
