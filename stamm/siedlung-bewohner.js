@@ -5435,16 +5435,25 @@ class AnazhRealm_siedlung_bewohner {
         if (a !== undefined) return a;
         const ab = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
         const c = this._bewohnerGrundAn(G, p);
-        a = c ? { i: c.i, k: c.k, d: ab(p, c.k) } : null;
-        for (let r = 2; !a && r <= AnazhRealm.BEWOHNER.naehtM; r += 2)
-            for (let w = 0; !a && w < 16; w++) {
-                const q = { x: p.x + r * Math.cos((w * Math.PI) / 8), z: p.z + r * Math.sin((w * Math.PI) / 8) };
-                if (this._bewohnerWand(q, q, true) || this._bewohnerWand(p, q)) continue;
-                const e = this._bewohnerGrundAn(G, q);
-                if (e) a = { i: e.i, k: e.k, d: r + ab(q, e.k) };
-            }
+        // (der Ort IN einem Bau tritt aus ihm wie im Ausweg: seine Linie zählt nicht — die Mitte des Platzes von Mitana liegt im
+        // Denkmal, 1,2 m, und hing an keinem Knoten: „platz #0 hängt an keinem Knoten des Netzes“ kalt)
+        const s = c ? null : this._bewohnerSeitwaerts(G, p, !!this._bewohnerWand(p, p, true));
+        a = c ? { i: c.i, k: c.k, d: ab(p, c.k) } : s ? { i: s.e.i, k: s.e.k, d: s.r + ab(s.q, s.e.k) } : null;
         T.set(wo, a);
         return a;
+    }
+    // DER SCHRITT ZUR SEITE (die Tür am Netz, `_bewohnerTuerAm`, und jeder Ort ohne Ausweg, `_bewohnerAmNetz`): der nächste Punkt im
+    // Umkreis bis zur Naht (je 2 m, 16 Richtungen), der frei steht, den die Gerade von p frei erreicht (`ausDerWand`: steht p selbst
+    // in einer Hülle, zählt seine Linie nicht) und der selbst einen Knoten des Grunds G sieht — {q, e, r} oder null.
+    _bewohnerSeitwaerts(G, p, ausDerWand = false) {
+        for (let r = 2; r <= AnazhRealm.BEWOHNER.naehtM; r += 2)
+            for (let w = 0; w < 16; w++) {
+                const q = { x: p.x + r * Math.cos((w * Math.PI) / 8), z: p.z + r * Math.sin((w * Math.PI) / 8) };
+                if (this._bewohnerWand(q, q, true) || (!ausDerWand && this._bewohnerWand(p, q))) continue;
+                const e = this._bewohnerGrundAn(G, q);
+                if (e) return { q, e, r };
+            }
+        return null;
     }
 
     // DER ANSCHLUSS EINES ORTS ans Netz N: der erste der `anschlussN` nächsten Knoten, den o frei erreicht — die Knoten aus dem
@@ -5465,8 +5474,12 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerAmNetz(N, o, ausDerWand = false) {
         const k = this._bewohnerAnschluss(N, o);
         if (k >= 0) return { k, aus: null };
-        const aus = this._bewohnerAusweg(N, o, ausDerWand && !!this._bewohnerWand(o, o));
-        return { k: aus ? this._bewohnerAnschluss(N, aus) : -1, aus };
+        // EIN ORT HÄNGT AM NETZ, WIE DIE TÜR HÄNGT (Bruch kind #503670, Mitana): trägt der Ring des Auswegs (`auswegM`) keinen Punkt,
+        // tritt er zur Seite wie die Tür der Liste (`_bewohnerSeitwaerts`, bis zur Naht). Bis hier fragte die Strecke nur 3 m: ein
+        // Kind in der Lücke zweier Häuser (4–7 m) sah keinen der 48 Knoten, die Liste band dieselbe Stelle über 21,5 m an Knoten 13.
+        const wand = ausDerWand && !!this._bewohnerWand(o, o);
+        const s = this._bewohnerAusweg(N, o, wand) || (this._bewohnerSeitwaerts(N.grund, o, wand) || {}).q || null;
+        return { k: s ? this._bewohnerAnschluss(N, s) : -1, aus: s };
     }
 
     // DER AUSWEG eines Orts, der keinen Knoten frei erreicht (`_bewohnerStrecke`): der nächste Punkt im Ring um ihn (bis
