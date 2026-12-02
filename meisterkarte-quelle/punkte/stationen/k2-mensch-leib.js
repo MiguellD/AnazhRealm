@@ -204,7 +204,7 @@ const PRAEGEN = async (r, T, arg) => {
 // DER STOFF IN BEWEGUNG (leib.stoff S1 + S2): der Spieler geht (8 Posen) und läuft (8 Posen) im Takt des Spiels (60 Hz, die Verb-Tafel
 // `gehalten`: vor, sprint); je Pose die gehäuteten Ecken (`applyBoneTransform` × Welt-Matrix) seiner Haut (`__seh` haut, `__klasse`
 // haut) und seines Tuchs (`__seh` stoff — die Positionen schreibt der Löser `tuchTakt`). DER DURCHSTICH: eine Haut-Ecke, deren nächste
-// Tuch-Ecke (≤ 2,5 cm) sie auf der Außenseite des Tuchs findet (> 1 mm entlang der gehäuteten Tuch-Normale, seitlich < 1 cm) — die
+// DECKENDE Tuch-Ecke (≤ 2,5 cm, die gehäutete Normale gleich weisend wie die der Haut) sie auf der Außenseite des Tuchs findet (> 1 mm entlang der gehäuteten Tuch-Normale, seitlich < 1 cm) — die
 // Außenseite liest die erste Pose (die Mehrheit der Paare liegt innen). DIE REIHE (reihe): je Takt des Laufs die 24 Tuch-Ecken, die am
 // weitesten von ihrer starren Lage (`__tuchVorlage`, dieselben Gewichte) abweichen, gegen eben diese starre Lage — der Verzug ist der
 // Versatz (Bilder), an dem ihre Bewegung relativ zum Leib am besten der starren folgt.
@@ -244,9 +244,29 @@ const STOFF = async (r, T, arg) => {
     let kand = null;
     let vz = 0;
     const posen = [];
-    const messen = () => {
+    // die gehäutete Normale einer Ecke (Ecke + 1 cm entlang ihrer Ruhe-Normale, gehäutet, minus die gehäutete Ecke), Länge 1
+    const n0 = new T.Vector3();
+    const normale = (m, i, p, out) => {
+        const na = m.geometry.attributes.normal;
+        if (!na) return null;
+        n0.fromBufferAttribute(m.geometry.attributes.position, i);
+        n0.x += 0.01 * na.getX(i);
+        n0.y += 0.01 * na.getY(i);
+        n0.z += 0.01 * na.getZ(i);
+        m.applyBoneTransform(i, n0);
+        n0.applyMatrix4(m.matrixWorld);
+        return out.subVectors(n0, p).normalize();
+    };
+    const hn = new T.Vector3();
+    // DAS DECKENDE TUCH (Koordinator 2.12.: „nackte Arm-Haut 17 mm außerhalb des Ärmels ist kein Durchstich“; Radeon 2.12., zehn
+    // Samen: 5 063 von 5 401 Zählungen waren Haut gegen das Rumpf-Tuch daneben, die Normalen −0,5 … −1,0 gegeneinander): zum
+    // Durchstich taugt nur die Tuch-Ecke, deren gehäutete Normale mit der der Haut-Ecke gleich weist (Skalar > 0,3, ≤ 73°) — das Tuch,
+    // das DIESE Haut deckt, nie das Tuch eines anderen Glieds, das ihr gegenüber liegt
+    const DECKT = 0.3;
+    const messen = (zaehle = true) => {
         matrizen();
         const sx = [];
+        const sn = [];
         const sm = [];
         const si = [];
         const gitter = new Map();
@@ -256,6 +276,8 @@ const STOFF = async (r, T, arg) => {
                 posiert(m, pa, i, v);
                 const e = sm.length;
                 sx.push(v.x, v.y, v.z);
+                const nn = normale(m, i, v, q);
+                sn.push(nn ? nn.x : 0, nn ? nn.y : 0, nn ? nn.z : 0);
                 sm.push(mi);
                 si.push(i);
                 const k = zelle(v.x, v.y, v.z);
@@ -264,7 +286,8 @@ const STOFF = async (r, T, arg) => {
                 else gitter.set(k, [e]);
             }
         });
-        const naechste = (x, y, z) => {
+        // die nächste Tuch-Ecke ≤ Z; mit `h` (Normale der Haut) nur die deckende
+        const naechste = (x, y, z, h) => {
             let best = -1;
             let bd = Z * Z;
             const cx = Math.floor(x / Z), cy = Math.floor(y / Z), cz = Math.floor(z / Z);
@@ -274,6 +297,7 @@ const STOFF = async (r, T, arg) => {
                         const L = gitter.get(cx + a + "," + (cy + b) + "," + (cz + c));
                         if (!L) continue;
                         for (const e of L) {
+                            if (h && sn[3 * e] * h.x + sn[3 * e + 1] * h.y + sn[3 * e + 2] * h.z <= DECKT) continue;
                             const dx = sx[3 * e] - x, dy = sx[3 * e + 1] - y, dz = sx[3 * e + 2] - z;
                             const d2 = dx * dx + dy * dy + dz * dz;
                             if (d2 < bd) [bd, best] = [d2, e];
@@ -296,30 +320,56 @@ const STOFF = async (r, T, arg) => {
         for (const [hi, i] of kand) {
             const m = teile.haut[hi];
             posiert(m, m.geometry.attributes.position, i, v);
-            const e = naechste(v.x, v.y, v.z);
+            if (!normale(m, i, v, hn)) continue;
+            const e = naechste(v.x, v.y, v.z, hn);
             if (e < 0) continue;
-            const ms = teile.stoff[sm[e]];
-            const pa = ms.geometry.attributes.position;
-            const na = ms.geometry.attributes.normal;
-            if (!na) continue;
-            q.fromBufferAttribute(pa, si[e]);
-            q.x += 0.01 * na.getX(si[e]);
-            q.y += 0.01 * na.getY(si[e]);
-            q.z += 0.01 * na.getZ(si[e]);
-            ms.applyBoneTransform(si[e], q);
-            q.applyMatrix4(ms.matrixWorld);
-            const nx = q.x - sx[3 * e], ny = q.y - sx[3 * e + 1], nz = q.z - sx[3 * e + 2];
-            const nl = Math.hypot(nx, ny, nz) || 1;
             const dx = v.x - sx[3 * e], dy = v.y - sx[3 * e + 1], dz = v.z - sx[3 * e + 2];
-            const dn = (dx * nx + dy * ny + dz * nz) / nl;
+            const dn = dx * sn[3 * e] + dy * sn[3 * e + 1] + dz * sn[3 * e + 2];
             const lat2 = dx * dx + dy * dy + dz * dz - dn * dn;
-            dns.push([dn, lat2]);
+            dns.push([dn, lat2, hi, i, sx[3 * e], sx[3 * e + 1], sx[3 * e + 2], sn[3 * e], sn[3 * e + 1], sn[3 * e + 2]]);
         }
         if (erste) vz = dns.filter((x) => x[0] > 0).length > dns.filter((x) => x[0] < 0).length ? -1 : 1;
-        const durch = dns.filter((x) => vz * x[0] > 0.001 && x[1] < 1e-4).length;
-        posen.push({ durch, paare: dns.length });
-        return durch;
+        const durchL = dns.filter((x) => vz * x[0] > 0.001 && x[1] < 1e-4);
+        if (zaehle) posen.push({ durch: durchL.length, paare: dns.length });
+        return { durch: durchL.length, durchL, innen: dns.filter((x) => vz * x[0] < -0.002 && x[1] < 1e-4) };
     };
+    // DER GEPFLANZTE DURCHSTICH (der Leser trägt seinen Selbsttest, an jedem Samen in der ersten Pose): eine gedeckte Haut-Ecke innen
+    // unter dem Tuch rückt 12 mm entlang ihrer Ruhe-Normale nach außen — sie MUSS als Durchstich zählen (vorher nicht, nachher ja),
+    // dann kehrt sie zurück. Zählt sie nicht, misst der Leser nicht, und der Same trägt keine Posen (der Umfang fällt beim Namen)
+    const pflanze = () => {
+        const a = messen(false);
+        // die gedeckte Ecke, deren Tuch ihr am geradesten gegenüber liegt (die kleinste seitliche Lage)
+        const ziel = a.innen.slice().sort((x, y) => x[1] - y[1])[0];
+        if (!ziel) return "keine gedeckte Haut-Ecke unter dem Tuch";
+        const m = teile.haut[ziel[2]];
+        const pa = m.geometry.attributes.position;
+        const k = ziel[3];
+        const alt = [pa.getX(k), pa.getY(k), pa.getZ(k)];
+        // das Ziel in der Welt: 5 mm außen über ihrer deckenden Tuch-Ecke; der Weg zurück in den Ruhe-Raum der Haut über die örtliche
+        // Häutung (Jacobi aus drei Schritten von 1 mm je Achse — die Häutung einer Ecke ist affin)
+        const soll = new T.Vector3(ziel[4] + vz * 0.005 * ziel[7], ziel[5] + vz * 0.005 * ziel[8], ziel[6] + vz * 0.005 * ziel[9]);
+        const p0 = posiert(m, pa, k, new T.Vector3());
+        const J = new T.Matrix3();
+        const sp = [];
+        for (let ax = 0; ax < 3; ax++) {
+            q.set(alt[0], alt[1], alt[2]).setComponent(ax, alt[ax] + 0.001);
+            m.applyBoneTransform(k, q);
+            q.applyMatrix4(m.matrixWorld).sub(p0).multiplyScalar(1000);
+            sp.push(q.x, q.y, q.z);
+        }
+        J.set(sp[0], sp[3], sp[6], sp[1], sp[4], sp[7], sp[2], sp[5], sp[8]);
+        const d = soll.clone().sub(p0).applyMatrix3(J.invert());
+        try {
+            pa.setXYZ(k, alt[0] + d.x, alt[1] + d.y, alt[2] + d.z);
+            const b = messen(false);
+            const traf = b.durchL.some((y) => y[2] === ziel[2] && y[3] === k);
+            const nach = b.innen.concat(b.durchL).find((y) => y[2] === ziel[2] && y[3] === k);
+            return traf ? null : "die gepflanzte Ecke (Haut " + ziel[2] + ":" + k + ", 5 mm außen über ihrem Tuch) zählt nicht als Durchstich (innen " + (1000 * vz * ziel[0]).toFixed(1) + " mm → " + (nach ? (1000 * vz * nach[0]).toFixed(1) + " mm, seitlich " + (1000 * Math.sqrt(Math.max(0, nach[1]))).toFixed(1) + " mm" : "kein Paar") + ")";
+        } finally {
+            pa.setXYZ(k, alt[0], alt[1], alt[2]);
+        }
+    };
+    let pflanzFehler = null;
     // die Reihe: die starre Lage einer Tuch-Ecke (ihre Vorlage mit denselben Gewichten) und ihre Lage aus dem Löser, relativ zum Leib
     const reihe = [];
     const reiheWahl = () => {
@@ -364,7 +414,8 @@ const STOFF = async (r, T, arg) => {
         if (!teile.haut.length || !teile.stoff.length) return { fehlt: "Haut " + teile.haut.length + " · Stoff " + teile.stoff.length + " Teile am Leib", posen: 0 };
         for (let k = 0; k < 8; k++) {
             for (let i = 0; i < 4; i++) takt();
-            durch += messen();
+            durch += messen().durch;
+            if (k === 0) pflanzFehler = pflanze();
         }
         if (o.reihe) reiheWahl();
         halt.sprint = true;
@@ -373,7 +424,7 @@ const STOFF = async (r, T, arg) => {
                 takt();
                 if (o.reihe) reiheTakt();
             }
-            durch += messen();
+            durch += messen().durch;
         }
     } finally {
         halt.vor = false;
@@ -397,6 +448,7 @@ const STOFF = async (r, T, arg) => {
         verzug = +((best * 1000) / 60).toFixed(1);
         devCm = +((100 * reihe.reduce((s, x) => s + x.dev, 0)) / reihe.length).toFixed(2);
     }
+    if (pflanzFehler) return { fehlt: "der Leser misst nicht: " + pflanzFehler, posen: 0 };
     return {
         posen: posen.length,
         durch,
@@ -564,6 +616,8 @@ module.exports = (F) => [
 
     // ═══ DAS GESICHT NAH: der Kopf des Spielers an zehn Samen (das Werkzeug der Tafel mensch-kopf), die Bewohner auf 2 m im Dorf ═══
     F.leiter("mensch.leib.gesicht", {
+        // der Grund-Deckel (SEK_MAX der Fabrik); zehn Samen brauchen mehr (Radeon 2.12.: die Mess-Wiese nach ~50 s, je Same Prägung
+        // 1,6 s + Vorlauf 2,3 s + Bild mit Klasse 20,8 s) — die Leine gibt es aus der Eich-Tafel, ein Riss (fristRiss unten) verdoppelt
         sek: 60,
         mutiert: true,
         pfad: [...PFAD, "stamm/netz-portal.js", "foundry-core.js", "scripts/lib/abnahme-urteil.cjs", "scripts/lib/gesicht-proben.cjs"],
@@ -599,11 +653,23 @@ module.exports = (F) => [
                 let n = 0;
                 let rot = 0;
                 try {
-                    for (let i = 0; i < 10 && H.rest() > 9; i++) {
+                    // JEDER der zehn Samen wird gemessen (Koordinator 2.12.: „ein Leser, der den zehnten Samen fallen lässt, misst falsch“ —
+                    // die GTX-Akte 9cc72f3e trug S1-0 … S1-8, der zehnte fiel still an `H.rest() > 9`): reicht die Frist nicht, sagt die
+                    // Probe die EINE Marke (fristRiss, kein Urteil, der Deckel lernt) statt neun Samen als Umfang zu melden
+                    for (let i = 0; i < 10; i++) {
+                        if (!(H.rest() > 12)) {
+                            H.fristRiss("Samen " + i + "–9 des Gesichts ungemessen (" + H.rest().toFixed(1) + " s Rest)");
+                            break;
+                        }
                         const g = await welt("PRAEGEN", { same: "k2-gesicht:" + i }, 20000);
                         const datei = String(H.AUS).replace(/\.json$/i, "") + "-S1-" + i + ".png";
                         const begleit = [datei, datei.replace(/\.png$/i, "-rot.png")].map((f) => f.replace(/\.png$/i, "") + ".abnahme.json");
                         for (const f of begleit) H.fs.rmSync(f, { force: true });
+                        // der Vorlauf: der frisch gegossene Leib steht erst nach einem gezeichneten Bild in der Nah-Wahl (Radeon 2.12., Same 0
+                        // ohne Vorlauf: „kein Gesicht“) — ein kleines Bild derselben Pose, das nicht misst und nicht bleibt
+                        const vorlauf = datei.replace(/\.png$/i, "-vorlauf.png");
+                        await H.wb("/bild", { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, gesicht: 0.7, wahl: 0, spieler: true, datei: vorlauf, w: 320, h: 180 }, 40000).catch(() => null);
+                        for (const f of [vorlauf, vorlauf.replace(/\.png$/i, ".abnahme.json"), vorlauf.replace(/\.png$/i, ".maske.png")]) H.fs.rmSync(f, { force: true });
                         try {
                             await H.wb("/bild", { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, gesicht: 0.7, wahl: 0, spieler: true, klasse: "^spieler:kopf/", datei, w: 1280, h: 720 }, 40000);
                         } catch (e) {
@@ -745,7 +811,12 @@ module.exports = (F) => [
                 const abdruecke = [];
                 const zeilen = [];
                 try {
-                    for (let i = 0; i < 10 && H.rest() > 8; i++) {
+                    // jeder der zehn Samen (wie das Gesicht): reicht die Frist nicht, die EINE Marke statt eines still kleineren Umfangs
+                    for (let i = 0; i < 10; i++) {
+                        if (!(H.rest() > 8)) {
+                            H.fristRiss("Samen " + i + "–9 des Stoffs ungemessen (" + H.rest().toFixed(1) + " s Rest)");
+                            break;
+                        }
                         const g = await welt("PRAEGEN", { same: "k2-stoff:" + i }, 20000);
                         const s = await welt("STOFF", { reihe: i === 0 }, 30000);
                         if (s.fehlt) {
@@ -805,6 +876,8 @@ module.exports = (F) => [
             1: [
                 { name: "160 Posen, 7 Durchstiche — ROT am Stoff", j: { leiter: "mensch.leib.stoff", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 160, werte: { durch: 7 } } } }, gruen: false, zahl: /ROT an Durchstiche der Haut durch den Stoff 7 / },
                 { name: "die Attrappe: zehnmal derselbe Guss = 16 Posen", j: { leiter: "mensch.leib.stoff", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 16, werte: { durch: 0 } } } }, gruen: false, zahl: /ROT an Umfang 16 < 160 / },
+                // der gepflanzte Durchstich (STOFF `pflanze`) zählt an einem Samen nicht: der Same trägt keine Posen — nie 0 Durchstiche
+                { name: "der Leser blind an einem Samen (gepflanzter Durchstich ungezählt) = 144 Posen", j: { leiter: "mensch.leib.stoff", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 144, werte: { durch: 0 } } } }, gruen: false, zahl: /ROT an Umfang 144 < 160 / },
             ],
             2: [{ name: "das starre Tuch: Verzug 0 — ROT am Saum", j: { leiter: "mensch.leib.stoff", adapter: KARTE, sprossen: { 2: { art: "zahl", n: 1, werte: { verzug: 0, durch: 0 } } } }, gruen: false, zahl: /ROT an Verzug des Saums \(ms\) 0 verfehlt > 0/ }],
         },
