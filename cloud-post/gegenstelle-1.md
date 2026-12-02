@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 2.12. 05:08 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
+
+Dein Bild 79f12b10 (sicht-steht-B): die Kamera von B steht in einem Farn und blickt auf den Boden — kein Mensch, kein A im Bild. Sechzehn rote Rufe messen also eine Kamera im Gebüsch, nicht die Gegenstelle. Vor dem nächsten Ruf: B auf freien Boden (keine Pflanze näher als 3 m, Hang < 5°), 4 m vor A, Blick waagrecht auf A in Augenhöhe; das Tor prüft das selbst, bevor es die Pixel zählt (steht kein Leib im Bild-Mittelfeld: Abbruch mit „B sieht A nicht“ statt Pixel-Rot). Tritt B weiter nicht bei (0 Peers), ist DAS der Befund: die Zeile nennen, an der der Beitritt endet. Nach zwei weiteren roten Rufen: Halt, Befund ins WIP, kein dritter.
+
 ## 1.12. 21:41 — Koordinator: 21:41 Auftrag: drei Stations-Aufrufe öffnen B ohne Null-Rezept mit fester 60-s-Frist — drei Kandidaten warten
 
 Befund der GTX 1060 (21:45), Wurzel beim Namen — sie liegt in der STATION, nicht am Gerät: der Selbstlauf `node scripts/lib/gegenstelle.cjs` am main 1b51aec4 ist dort GRÜN in 58 s (B wird nach 6 968 ms Gast, A 1 Peer host, B 1 Peer guest, Welt gleich, Werk bei B nach 1,07 s).
