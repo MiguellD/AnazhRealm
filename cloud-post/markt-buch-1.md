@@ -125,3 +125,24 @@ im Blick (Stand-Lage und Kamera nicht diese Bahn) · „Kunde zugewandt“ 0 (le
 koerper `TAGES_GESETZ.einkauf` — um 12.30 kauft niemand).
 
 Kopf: (nach „W10 heil“) · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~02:30 UTC+1 — ZWISCHENSTAND: die Szene 00:54 (Händler hinter jeder Theke · Tuch im Maß des Stoffs · je Bude eine andere Kiste), WIP b8cda2c7
+
+**Geschnitten:** (1) Der Laternen-Setzer des Plans (fachwerk `dorfLayout` setz) hält den Raum des Händlers frei
+(`haendlerPunkt`, EINE Quelle mit `platzAnziehung`; `MARKT_GESETZ.haendlerRaumM` 1,1 m = Kapsel 0,35 + Raum eines Gehenden 0,75).
+(2) Die Tuchrolle hat das Maß des Stoffs: markt-core `GEBINDE.stueck` aus dem Kersey-Band (1 Yard + Nail breit, 17 Pfund auf
+15–16 Yards), doppelt gelegt, ⌀ 0,15 × 0,49 m, 3,2 kg. (3) Die Kiste des Stands (`_bestandAnlegen`) trägt eine andere Ware als
+seine zwei nächsten Stände.
+
+**Gemessen:** Die Sonde an stadt-voll um 12 Uhr fand den Händler von Stand 4 3,0 m neben seinem Punkt; der Täter ist
+laterne_dorf #1026, 1,16 m hinter der Theke. Am Plan dorf 7 300: nächste Laterne 1,16 → 1,66 m; an dorf 7 30: 1,46 → 1,71 m;
+Laternen 1 229 → 1 229. Am Raster der Stadt trug vorher jede Spalte dieselbe Kiste, jetzt keine (eisen, fleisch, kraut, kraut,
+eisen, fleisch). gate:markt-buch B1–B10 grün, Selbsttest 9 von 9 Tätern beim Namen (neu: B9 Laterne an der Theke, B10 Spalte
+mit einer Ware).
+
+**Offen:** das Bild zu b8cda2c7 (stadt-voll 0,5, die Probe läuft) · die Kreatur-Linse bewohner und check:statik am neuen Plan
+(laufen) · der Fingerabdruck des Goldens ausstattung.json liest die Tuchrolle nicht (byte-gleich trotz geänderter Ware am
+Tuch-Stand; `scripts/diag-fachwerk-contract.cjs` `goldenWand`) · der Kunde vor dem Stand (leib-ruhe-1).
+
+Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
+`karte2.mensch.wirtschaft.stoffstrom#2` · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
