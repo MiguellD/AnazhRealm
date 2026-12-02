@@ -2308,17 +2308,35 @@ async function starte() {
                 if (req.url === "/latenz") {
                     const cdp = await page.target().createCDPSession(), proben = {}, vp = page.viewport();
                     const taste = { gehen: ["KeyW", "w", 87], wechsel: ["KeyV", "v", 86], springen: ["Space", " ", 32], einsteigen: ["KeyE", "e", 69] }; // hieb und graben klicken
+                    // der Fang-Klick trifft die Welt, wo der Spieler sie sieht: die Mitte, sonst der erste freie Punkt rechts von ihr (in
+                    // 640 × 360 deckt die eingeklappte Konsole `#console` x 16–356 · y 113–250 die Mitte — GL 2.12.: „Ziel console-footer“);
+                    // gefangen geht jeder Klick an die Leinwand — und JEDER Klick der Probe fällt auf diesen Punkt: ein Klick daneben ist
+                    // im Fang eine Bewegung (movementX), die die Kamera dreht (GL: Fang bei x 480, Klick der Hand in der Mitte → die
+                    // Grube 3,42 Zellen neben dem Ziel, 2 von 4 ohne Bild auf dem Strahl)
+                    const [fx, fy] = (await page.evaluate((w, h) => {
+                        const c = anazhRealm.state.renderer.domElement;
+                        for (const [u, v] of [[0.5, 0.5], [0.75, 0.5], [0.75, 0.3], [0.75, 0.7], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]])
+                            if (document.elementFromPoint(Math.round(w * u), Math.round(h * v)) === c) return [Math.round(w * u), Math.round(h * v)];
+                    }, vp.width, vp.height)) || [vp.width / 2, vp.height / 2];
                     const tu = (verb, type, [code, key, vk] = taste[verb] || []) =>
                         code
                             ? cdp.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: vk })
-                            : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 });
+                            : cdp.send("Input.dispatchMouseEvent", { type: type === "keyDown" ? "mousePressed" : "mouseReleased", x: fx, y: fy, button: "left", clickCount: 1 });
                     await page.bringToFront(); // der Fang verlangt die Seite im Fokus (wie /bedienung)
                     for (const type of ["keyDown", "keyUp"]) await tu("hieb", type); // der Klick fängt den Zeiger, wie beim Spieler
                     // der Fang ist ein EREIGNIS (`pointerlockchange`, wie in /bedienung): ohne ihn fällt jeder Klick der Hand am Hörer
                     // (dirigent-ankunft.js `isPointerLocked`) — das Graben ruft dann ROT beim Namen statt 0 Edits zu zählen
                     const fang = await page.waitForFunction("anazhRealm.state.isPointerLocked", { timeout: 2000 }).then(Boolean, () => false);
-                    if (!fang && String(b.verben).split(",").includes("graben"))
-                        throw new Error("latenz graben: ohne Zeiger-Fang — der Klick der Hand fällt am Hörer (dirigent-ankunft.js isPointerLocked)");
+                    if (!fang && String(b.verben).split(",").includes("graben")) {
+                        // beim Namen, woran der Fang-Klick fiel (der Klick-Hörer der Leinwand, dirigent-ankunft.js: Inventar, Schublade, Ziel)
+                        const woran = await page.evaluate(
+                            (x, y, el = document.elementFromPoint(x, y)) =>
+                                `Ziel ${el ? el.id || el.tagName : "nichts"} · Inventar ${!!anazhRealm.state.inventoryOpen} · Schublade ${!!anazhRealm._uiSchubladeOffen()}`,
+                            fx,
+                            fy
+                        );
+                        throw new Error(`latenz graben: ohne Zeiger-Fang (${woran}) — der Klick der Hand fällt am Hörer (dirigent-ankunft.js isPointerLocked)`);
+                    }
                     await page.evaluate(HL.latenzAn, { verzug: +b.verzug || 0 });
                     let bildMs = null;
                     try {

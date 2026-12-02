@@ -317,8 +317,16 @@ jede Pipeline „A valid external Instance reference no longer exists“) — da
 - Die Warte-Wand (gate:altlasten, `scanWarteWand`) nannte meine Heilung beim Namen: „scripts/lib/licht-linsen.cjs wartet selbst auf
   einen Bau — das EINE Warten ist `__gebautNach`“. Die Runden der Foundry gehen jetzt im EINEN Warten (`bau` = das Tor der Regel offen +
   `_foundryRewarmColdTrees([entry])`, `fertig` = platziert, Deckel 2 000 Runden, wirft beim Namen); diag-altlasten --selftest RC 0.
-- hand#1 im selben Kopf: der Zeiger-Fang fiel headless am Klick der Latenz-Linse (GL 23:53 UTC: „latenz graben: ohne Zeiger-Fang“) —
-  `/latenz` holt die Seite vor dem Fang-Klick in den Fokus (`page.bringToFront()`, wie `/bedienung`); die Probe läuft.
+- hand#1 im selben Kopf — drei Täter der LINSE beim Namen, das Spiel grub jedes Mal richtig (Spion an `tryMouseBreak`: ein Graben je
+  Klick, aus `_verbTaste`, im Blick der eigenen Probe):
+  (1) der Fang-Klick traf in 640 × 360 die eingeklappte Konsole (`#console` x 16–356 · y 113–250, „Ziel console-footer“) — er sucht
+  jetzt den ersten Punkt, an dem die Leinwand oben liegt, und JEDER Klick der Probe fällt dorthin (ein Klick daneben ist im Fang eine
+  Drehung); (2) je Probe 0,55 rad (≈ 3,9 m bei 7 m) — der Strahl traf den Rand der vorigen Grube → Plätze auf Ringen 7 · 15 · 23 m,
+  ≥ 8 m auseinander; (3) die Ruhe der Probe davor trug in die nächste (`L.still` ≥ 8 vor dem Stellen, die Schleife endete sofort, das
+  Ziel war der Blick der Probe k − 1) → die Ruhe zählt ab dem Stellen, für jedes Verb.
+- Gemessen (Cloud-GL, Wiese, 6 Klicks): vorher 0 von 6 mit Fang · dann Treffer 3,42 → 6,1 Zellen, 2 … 4 von 6 ohne Grube im Bild
+  → nachher 6 von 6 `graben`, 6 Edits, Treffer ≤ 0,05 Zellen, 0 ohne Bild; ROT allein p95 1 478 ms > 50 (eingabe 1 011 ms: der
+  Hauptfaden unter swiftshader) — der Richter der Zeit ist die GPU.
 - Der Kopf wartet lokal (k5 auf de7aec75), bis „W10 heil“; dann EIN Commit auf main 6fe56b14 oder neuer.
 
 ## Stand
