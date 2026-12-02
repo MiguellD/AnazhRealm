@@ -1904,11 +1904,21 @@ class AnazhRealm_netz_p2p {
             const q = String(msg.quelle).slice(0, 80);
             const wunsch =
                 msg.program.length === 2 && msg.program[0] === "weather" && typeof msg.program[1] === "string";
-            if (!akt || !wunsch || q.startsWith("remote:") || this._himmelSchreiber(q, "wetter") !== "welt") return;
+            // DIE TAT DES FELDS (feld-haelt-raum): sie wirkt unter ihrer Quelle — `_feldHandelt` urteilt auf jeder Seite gleich (der
+            // Hort-Deckel `autonomous`, das Werk-Zeichen, der Ort der Wildnis) —, ein Gesetz des Felds (Kopf "rule") reist nie
+            const feld = this._feldHandelt({ source: q }) && msg.program[0] !== "rule";
+            if (
+                !akt ||
+                (!feld && (!wunsch || q.startsWith("remote:") || this._himmelSchreiber(q, "wetter") !== "welt"))
+            )
+                return;
             source = q;
         }
         try {
-            this.dslRun(msg.program, { source, akt });
+            // der Wurf des Absenders (`akt.same`, `dslRun`): ein Samen ist eine ganze Zahl 1…2³²−1 — fremde Bytes sonst ohne ihn
+            const same = this._fremdeZahl(msg.same);
+            const seed = Number.isInteger(same) && same > 0 && same <= 0xffffffff ? same : undefined;
+            this.dslRun(msg.program, { source, akt, seed });
         } catch (err) {
             this.log(`P2P-DSL Ausführungsfehler von ${pid}: ${err.message}`, "WARN");
         }

@@ -420,7 +420,8 @@ class AnazhRealm_feld_leben {
         // `__anazhAutoSettlement = false` (jede Linse an der Ankunft, `server.zeige`) wirft er nichts nach der Wanduhr — sein Dorf
         // landete, je nachdem wie viele Takte die Welt bis zum Stehen brauchte, 180–380 m vom Spieler, in der CI am 25°-Hang der Stand-Linse (K8 fein
         // 30,8 und 31,4 cm statt 4,3). Ein Treiber (Linse, Akt) ruft `generateEvolution`.
-        if (!this._dorfTaktLebt()) {
+        // Ebenso auf der Seite, die das Feld des Raums nicht hält (`_feldHaeltRaum`): sie trägt die Taten des Felds, die reisen.
+        if (!this._dorfTaktLebt() || !this._feldHaeltRaum()) {
             this.state.nexusLastEvolution = currentTime;
             return;
         }
@@ -1828,6 +1829,18 @@ class AnazhRealm_feld_leben {
         return quelle === "nexus" || quelle === "rule:nexus";
     }
 
+    // DAS FELD HÄLT DEN RAUM (feld-haelt-raum): EINE Welt, EIN Feld — im Raum mehrerer Seiten wirkt der Nexus (Evolution und
+    // Kristall) nur auf der Seite mit der lexikographisch kleinsten Kennung unter den verbundenen (dieselbe Ordnung, die den
+    // Initiator der Leitung wählt, `_p2pConnectToPeer`); seine Taten reisen (`_tatReist`), jede andere Seite trägt sie. Allein,
+    // ohne Leitung oder ohne Mitspieler hält jede Seite ihr Feld. Bis hier warf jede Seite ihren eigenen Nexus in den geteilten
+    // Grund. Leser: `evolveNexus`, `_crystallizeGestureRule`.
+    _feldHaeltRaum() {
+        const p2p = this.state.p2p;
+        if (!p2p || !p2p.connected || !p2p.peerId || !p2p.peers || p2p.peers.size === 0) return true;
+        for (const pid of p2p.peers.keys()) if (pid < p2p.peerId) return false;
+        return true;
+    }
+
     // === Welt-Affinitäts-Feld ===
     // Keine Biome-Tabelle: vier SimplexNoise-Schichten (lebendig, dichte, glut, magieleitung) in der
     // MATERIAL_TAG_KEYS-Sprache; Baupläne spawnen, wo ihre Compound-Tags resonieren (lebendig → Wald,
@@ -2485,7 +2498,9 @@ class AnazhRealm_feld_leben {
     // (`dslRun`), ein Gesetz eines Spielers trägt jede Seite selbst — beide reisen nicht noch einmal; alles andere reist.
     _lebenGabe(x, z, a, ctx) {
         const gesetz = !!(ctx && ctx.regel && this._gesetzGeber(ctx.regel)); // ein Gesetz eines Spielers: zur Zeit seiner Scheibe
-        const reistSelbst = !!(ctx && ctx.akt) || (ctx && ctx.source === "human") || gesetz;
+        // ein Programm, das reist (`_tatReist`: das Wort, die Tat der KI, die Tat des Felds), trägt seine Gabe selbst — als Feld-Akt
+        // dazu kam sie beim Mitspieler zweimal an
+        const reistSelbst = !!(ctx && (ctx.akt || this._tatReist([], ctx))) || gesetz;
         const w = ctx && (ctx.akt || gesetz) && ctx.uhr != null ? ctx.uhr : this.state.spielZeit;
         return this._feldAkt({ art: "leben", w, x, z, a }, !reistSelbst, true, !!(ctx && ctx.akt));
     }
