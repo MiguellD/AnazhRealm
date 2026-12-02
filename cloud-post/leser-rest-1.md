@@ -396,7 +396,7 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - **Geschnitten:** Kopf 6 (EINE Rad-Lage im Mühlen-Gesetz · die Ufer-Suche fragt die Wand · `_kontaktGrund`) gehoben auf main
   ea518a25, ohne Konflikt (die Mühlen-Dateien und beide Linsen sind am vereinten Baum byte-gleich mit dem Kopf).
 - **Gemessen:** Wassermühlen stehend 0 von 4 → 3 von 3, Rad im Strom 0 von 4 → 3 von 3; am vereinten Baum gate:haus-welt Teil 1/2 GRÜN
-  694 s (W10 heil), Teil 2/2 lief beim Konto-Wechsel (am Kopf 6 auf 9cc72f3e GRÜN 1 672 s); koerper-kern · knick-euler · Gezeit GRÜN; gate:koerper-stand ROT am sauberen main gleich.
+  694 s (W10 heil), Teil 2/2 GRÜN 911 s — gate:haus-welt ganz grün; koerper-kern · knick-euler · Gezeit GRÜN; gate:koerper-stand ROT am sauberen main gleich.
 - **Offen:** kein Vorprüf-Kopf bis „Mehrspieler heil“; hand#1 ROT (`kette`); himmel#1 ROT. Für himmel-buch-1 (Post 12:21 „S1 Leser
   fehlt“): der Leser der Himmels-Leuchtdichte in cd/m² steht am main — scripts/lib/licht-linsen.cjs `tagHimmel` (Zeile 1754) gegen
   `klarZenitCd` (1313), gerufen im Urteil der Tages-Kurve (Zeile 1840, die Zeilen mit `himmel`); das Band gegen den gemessenen
