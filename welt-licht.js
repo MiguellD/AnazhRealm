@@ -118,6 +118,10 @@ var __weltLicht = (function () {
     // dieselbe Funktion Zahl für Zahl (× 1). Bis hier legte die Kurve den Fuß an das ganze k: die Nacht (n −2,17) stand mit ihrem
     // Median im Eingang 0,035 ganz im Fuß, jede Blende des Bodens wurde zwei — S0, GTX 1050, Mond 22°: Luma 4 lag 1,31 Blenden unter
     // dem Median, abgesoffen im Licht 5,6 % (die Kurve aus dem Licht der Lampen 7,5 %, die Gerade durch den Median 0,0 %).
+    // DER FUSS IST DER SCHWARZPUNKT DES TAGES (stern-ring 4): sein Abzug geht × `fuss` (`tonFuss`: 1 am Tag, 0 am letzten Knoten
+    // der Tag-Achse) — die Nacht zeigt linear (Ferwerda 1996: das skotopische Bild ist L_d = m·L_w, kein photopischer Schwarzpunkt).
+    // Bis hier quetschte das Quadrat alles unter dem Median der Nacht: der Sternhimmel fern der Laternen stand auf sRGB 1,5 statt
+    // 11, die Milchstraße fiel in Schwarz, der Neumond-Boden auf Luma 1,1 (GTX 1050, Paar fern vom Platz).
     function tonKurve(THREE, B = BELICHTUNG) {
         const T = THREE.TSL;
         const S = B.schulter;
@@ -126,7 +130,7 @@ var __weltLicht = (function () {
         return T.Fn(([farbe, k]) => {
             const c = farbe.mul(k).toVar();
             const x = T.min(c.r, T.min(c.g, c.b)).mul(F.teil);
-            c.subAssign(T.select(x.lessThan(0.08), x.sub(x.mul(x).mul(6.25)), 0.04).mul(F.mal));
+            c.subAssign(T.select(x.lessThan(0.08), x.sub(x.mul(x).mul(6.25)), 0.04).mul(F.mal).mul(F.fuss));
             const spitze = T.max(c.r, T.max(c.g, c.b));
             const ueber = spitze.greaterThanEqual(S);
             const p = spitze.max(S);
@@ -151,17 +155,24 @@ var __weltLicht = (function () {
     // `n` die Zahl, `mal` = 2^n und `teil` = 2^−n ihre Uniformen — gebaut mit der ersten Kurve (`tonKurve` reicht THREE; ein Leser
     // ohne Kurve, der Wirt einer Linse im Rechen-Raum, trägt nur die Zahl). Geschrieben NUR von den Schreibern der Belichtung
     // (`tonStufenSetzen`: die Welt in `_dayNightApplyBelichtung`, die Bühne in `buehne`), mit der Belichtung im selben Zug.
-    const _tonStufen = { n: 0, mal: null, teil: null };
+    const _tonStufen = { n: 0, f: 1, mal: null, teil: null, fuss: null };
     function tonStufen(THREE) {
         const F = _tonStufen;
-        if (THREE && !F.mal) [F.mal, F.teil] = [THREE.TSL.uniform(2 ** F.n), THREE.TSL.uniform(2 ** -F.n)];
+        if (THREE && !F.mal) [F.mal, F.teil, F.fuss] = [2 ** F.n, 2 ** -F.n, F.f].map((v) => THREE.TSL.uniform(v));
         return F;
+    }
+    // das Gewicht des Fußes bei den Stufen n: 1 bei n = 0 (der Tag Zahl für Zahl), 0 am letzten Knoten der Tag-Achse
+    // (`BELICHTUNG.stufen`, −2,17 bei −20°), dazwischen linear in n
+    function tonFuss(n, B = BELICHTUNG) {
+        const K = B.stufen;
+        return Math.max(0, Math.min(1, 1 - n / K[K.length - 1][1]));
     }
     // die Stufen bei der Sonnenhöhe e (Sinus, wie `belichtung`) — am Tag genau 0 (die Uniformen 1 und 1)
     function tonStufenSetzen(e, B = BELICHTUNG) {
         const F = _tonStufen;
         F.n = belichtungNachFuss((Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI, B);
-        if (F.mal) [F.mal.value, F.teil.value] = [2 ** F.n, 2 ** -F.n];
+        F.f = tonFuss(F.n, B);
+        if (F.mal) [F.mal.value, F.teil.value, F.fuss.value] = [2 ** F.n, 2 ** -F.n, F.f];
         return F.n;
     }
     // DER EINE SETZER: die Kurve in die Tafel des Renderers (einmal je Renderer) und auf seinen Platz
@@ -2586,6 +2597,7 @@ var __weltLicht = (function () {
         tonKurveSetzen,
         tonStufen,
         tonStufenSetzen,
+        tonFuss,
         GRENZGROESSE,
         GPU_FRAMES_IM_FLUG,
         EINHEIT_LX,

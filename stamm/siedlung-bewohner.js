@@ -868,7 +868,7 @@ class AnazhRealm_siedlung_bewohner {
             else belegt.set(k, [x, z]);
         };
         const realm = this;
-        let naheKnoten = null;
+        const planGesperrt = this._planGesperrt(plan);
         // DER STAND HÄNGT NAHE SEINER TÜR AM NETZ (pendler-anschluss): wer an einer Tür steht (`ringStand`), erreicht sie über das
         // Wege-Netz des Plans (`S.netzGrund`, sein erster frei erreichter Knoten wie `_bewohnerAnschluss`, die Länge über das Netz
         // tetrapoda `wegLaengen`) höchstens auf `standUmweg` × der Luftlinie plus einer Naht (`naehtM`) — sonst hängt er jenseits
@@ -903,6 +903,10 @@ class AnazhRealm_siedlung_bewohner {
             // (kein Stand in einem Stück des Platzes: der Tritt eines Marktstands, der Kreis eines Brunnens — aus dem PLAN, die
             // Stücke selbst stehen erst mit dem Erlebnis des Dorfs; an stadt-voll lagen 30 Stände in einem, fachwerk `imPlatzStueck`)
             if (!ohneStueck(x, z)) return false;
+            // JEDER PLATZ, DEN DIE LISTE VERGIBT, IST EIN ORT MIT WEG (menge-rot-1): nichts, was dem Plan im Weg steht (`_planGesperrt`,
+            // dieselbe Frage wie die Tafel) — Laterne, Baum, Marktkreuz stehen erst mit dem Erlebnis des Dorfs, die Wand fragt sie
+            // vorher nicht (die Tafel fand so in Mitana das Marktkreuz auf ihrer Bank, leib-ruhe-1 11)
+            if (planGesperrt(x - S.ox, z - S.oz)) return false;
             const g = realm._imGrundriss(x, z, BW.saumM);
             const q = { x, z };
             if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true, 0, bauten))
@@ -926,8 +930,15 @@ class AnazhRealm_siedlung_bewohner {
                 freiKnoten = e ? e.k : null; // (sein Knoten als Ort: der Stand merkt ihn, `ringStand` — die Wache prüft den Strich zu ihm)
                 return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i);
             }
-            for (const c of (naheKnoten || (naheKnoten = knotenRaster(knoten)))(x, z, BW.anschlussN)) {
-                if (!realm._bewohnerWand(q, c.k, false, 0, bauten)) return true;
+            // DER STAND OHNE TÜR HÄNGT AM SELBEN NETZ (menge-rot-1): der erste frei erreichte Knoten des Grunds (`_bewohnerGrundGang`,
+            // die Frage der Welt: `_bewohnerAnschluss`, `_bewohnerAmNetz`) — mit `bauten` nur gegen die Bauten des Plans. Bis hier
+            // fragte er die Punkte der Straßen des Plans ohne die Nähte des Grunds: ein zweites Netz, an dem der Stand hing und die
+            // Welt ihn nicht fand (Mitana: kind #503670 und schmiede #643909 in der Lücke zwischen zwei Häusern, alle 48 nächsten
+            // Knoten hinter Wand — kein Weg und kein Ausweg)
+            const G = grundVon();
+            if (!bauten) return !!(yield* realm._bewohnerGrundGang(G, q));
+            for (const c of (G.raster || (G.raster = knotenRaster(G.knoten)))(x, z, BW.anschlussN)) {
+                if (!realm._bewohnerWand(q, c.k, false, 0, true)) return true;
                 yield;
             }
             return false;
@@ -1044,7 +1055,8 @@ class AnazhRealm_siedlung_bewohner {
             const amPlatz = amPlatzRand;
             const mitte = { x: mx, z: mz };
             const stand = (x, z, blick, amRand, anker = mitte) => nimm({ x, z, blick, anker, gilt: amPlatz }, amRand);
-            // (der Stand im Kreis trägt ihn: `kreis` die Gruppe {mitte, u}, `k` sein Platz in ihr — der Blick liest sie, `_bewohnerReiz`)
+            // (der Stand im Kreis trägt ihn: `kreis` die Gruppe {mitte, u}, `k` sein Platz in ihr — der Blick liest sie, `_bewohnerReiz`;
+            // im Kreis gilt der Abstand der Gruppe, menge `GRUPPE.abstandM`, gegen jeden anderen Stand der Raum `raumM`)
             const imK = (st, o, K) => (st && K ? Object.assign(st, { kreis: K, k: o.k }) : st);
             const offen = gruppen.get(wort);
             while (offen && offen.orte.length) {
@@ -1469,13 +1481,15 @@ class AnazhRealm_siedlung_bewohner {
             const w = KC.tagesEinkaeufer(glieder);
             if (w >= 0) zuerst.add(L[w]);
         }
-        // DAS KIND STEHT VOR IHM (TAGES_GESETZ.rollen.kind: es spielt den Tag über am Platz, in der Gruppe der Kinder, `platzStand`) —
-        // der Einkäufer steht dort einen Teil des Morgens: bis hier nahmen Einkäufer und Reihe der Türen das Rechteck, und das Kind
-        // spielte am Rand allein (an der Stadt um 12 Uhr 46 der 91 am Platz: Kinder, keines 1,3 m neben einem anderen)
+        // DAS KIND STEHT NACH IHM, VOR DER REIHE DER TÜREN (TAGES_GESETZ.rollen.kind: es spielt den Tag über am Platz, in der Gruppe
+        // der Kinder, `platzStand`): der Markt-Morgen gehört dem Einkäufer (der Kern wählt ihn, `tagesEinkaeufer`), die Gruppen der
+        // Kinder nehmen, was der Platz danach trägt. Stand das Kind vor ihm (menge-voll-1), nahmen die Kreise der Kinder das Rechteck:
+        // an stadt-voll trugen 27 Einkäufer einen Stand am Platz (danach 192), um 8 Uhr standen 43 Menschen im Bild (danach 131), der
+        // Bewohner traf 2,82 andere je Tag (danach 10,4; gate:kreatur-takt mengebild · seuche)
         const kind = (P) => P.rolle === "kind";
         for (const P of [
-            ...geboren.filter(kind),
             ...[...zuerst].filter((P) => !kind(P)),
+            ...geboren.filter(kind),
             ...geboren.filter((P) => !kind(P) && !zuerst.has(P)),
         ])
             P.platz = yield* platzStand(P.g, "platz|" + P.rolle);

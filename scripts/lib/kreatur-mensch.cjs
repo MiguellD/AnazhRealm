@@ -341,11 +341,14 @@ async function menschBuehnen() {
         // DER RAUM DER STÄNDE (mensch.K3 Staffel 2, `_bewohnerStandPruefen`; Stand: wer einen Ursprung trägt): je zwei Stände der
         // Liste liegen ≥ `raumM` auseinander und jeder ≥ `raumM` vom Punkt vor jeder Tür (`orte.vor`: über ihn geht jeder hinein
         // und hinaus), auch die aus der Hülle oder der Spur gerückten — sonst findet, wer Platz machte, seinen Stand nie frei,
-        // und wer heimkommt, steht vor dem Stehenden (w28-stadt-grammatik: 3 Steckenbleiber vor wohnhaus #91693)
+        // und wer heimkommt, steht vor dem Stehenden (w28-stadt-grammatik: 3 Steckenbleiber vor wohnhaus #91693). Zwei Stände
+        // DERSELBEN Gruppe am Platz (`kreis`, menge `kreis`) halten den Abstand der Gruppe (menge `GRUPPE.abstandM`, Hall 1966) —
+        // bis hier las die Probe auch die Nachbarn im Kreis als gestapelt (Stadt 23, Start-Dorf 21 Paare, je 1,00 oder 1,41 m)
         const standRaum = (liste) => {
             const staende = [...new Set(liste.flatMap((b) => Object.values(b.orte)))].filter((o) => o?.ur);
             const tueren = [...new Set(liste.map((b) => b.orte.vor))];
-            const nah = (p, q) => (ab(p, q) < A.BEWOHNER.raumM - 1e-6 ? [`${q3(p.x)}/${q3(p.z)}${q.ur ? "" : " vor einer Tür"}`] : []); // prettier-ignore
+            const raum = (p, q) => (p.kreis && p.kreis === q.kreis ? globalThis.__mengeCore.GRUPPE.abstandM : A.BEWOHNER.raumM);
+            const nah = (p, q) => (ab(p, q) < raum(p, q) - 1e-6 ? [`${q3(p.x)}/${q3(p.z)}${q.ur ? "" : " vor einer Tür"}`] : []); // prettier-ignore
             return staende.flatMap((p, i) => [...staende.slice(i + 1), ...tueren].flatMap((q) => nah(p, q)));
         };
         // KEIN STAND IN EINEM STÜCK DES PLATZES (w28-stadt-grammatik, fachwerk `imPlatzStueck`): kein Stand der Liste liegt im Tritt
