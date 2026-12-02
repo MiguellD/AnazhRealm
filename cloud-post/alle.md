@@ -1,3 +1,7 @@
+## 3.12. 00:20 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit 9ea55eaa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 46986289924, Job 143845440886); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 00:11 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit 9e25631d
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46982751561, Job 143830419305); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
