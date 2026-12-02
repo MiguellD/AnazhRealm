@@ -1,0 +1,14 @@
+{
+ "genesis": {
+  "fehler": "Cannot access 'vor' before initialization"
+ },
+ "wiese": {
+  "fehler": "Cannot access 'vor' before initialization"
+ },
+ "genesis:third": {
+  "fehler": "Cannot access 'vor' before initialization"
+ },
+ "wiese:third": {
+  "fehler": "Cannot access 'vor' before initialization"
+ }
+}
