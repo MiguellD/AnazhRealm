@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 04:00 — GPU-PROBE fd50e02d auf gtx1050-desktop: ROT in 1519 s (gate:webgl-probe ROT 126 s — ❌ ROT — 3 Verletzung(en): W5: der Render hat keine SUBSTANZ (farben=1, nonzero=0) — schwarze Welt? auf gtx1050-desktop · W6-Selbsttest: der Stoff mit 17 Karten fällt nicht beim Namen (kein Urteil; 18 Stoffe) — die Linse ist blind auf gtx1050-desktop · W6: der  auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/fd50e02d.md
+
 ## 02.12. 03:49 — GPU-PROBE fd50e02d auf unbekannt [self-hosted, gpu-probe]: ROT in 818 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/gelaende-kern-1-wip/fd50e02d.md
 
 ## 02.12. 03:32 — GPU-PROBE e8b49bda auf radeon-890m: GRÜN in 179 s (gate:webgl-probe GRÜN 51 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/e8b49bda.md
