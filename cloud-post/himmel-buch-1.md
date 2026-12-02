@@ -248,4 +248,7 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    `--force-with-lease=himmel-buch-1:5cbf2a51…` nach der Wellen-Regel „main per Rebase UNTER den einen Commit“; bewegt sich der
    Zweig ohne mich, verweigert die Lease und es gilt `himmel-buch-1-alt`.
 
+27. Briefkasten 03:56: kein „W10 heil“, kein neuer Abschnitt; main 6fe56b14 und Kopf 1 5cbf2a51 unbewegt. Der Kopf-Baum (Vor-Schub grün,
+   Schritt 26) wartet.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
