@@ -3621,7 +3621,7 @@ class AnazhRealm_stoff_material {
             // die Reihe der Töne (`_gesteinTonFern`: die letzte Lage von unten, deren Unterkante s nicht übersteigt — dasselbe wie
             // `gesteinAn`); ohne Folge der Lagen trägt die Reihe das Mittel der Palette (`FELS_STOFF.mittel`), wie bisher
             const _sFern = GK.felsBankFlaeche(_O, _geo, wp.x, wp.y, wp.z);
-            const _lageT = this._gesteinLageAn(_T, _sFern);
+            const _lageT = { ton: _T.uniform(new THREE.Vector3(0.2, 0.18, 0.16)), lage: [_T.uniform(-1e9), _T.uniform(1e9), _T.uniform(0), _T.uniform(-1)] }; void _sFern; // BISEKTION: ohne die Reihe
             const _tonFern = _lageT.ton;
             const _felsFn = _T
                 .Fn(([x, y, z, w, te, cs, sn, amp, k, grund, lu, lo, lm, lk]) => {
