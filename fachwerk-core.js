@@ -5564,28 +5564,28 @@
   // Farbstoff, 41 % (Walton, nach Priest-Dorman „Blue Ribbon: Viking Age Dyes“) — die Mehrheit 59 % ist die Wolle des Schafs, meist
   // dunkel (Braun vor Grau vor Weiß, ANGENOMMEN in der Teilung); gefärbt in Skandinavien vor allem Blau und Grün (Waid, Waid über
   // Gelb), Rot (Krapp) seltener; Wau nur an eingeführter Seide, nie an Wolle — kein Gelb
-  nordisch:    [{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
+  nordisch:    [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
                 {ab:1550,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['grey','navy','black','white','burgundy']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
   // (die Farben vor 1500 je Region wie im Norden die Wolle des Schafs als Mehrheit, die Pflanzenfarben der Region gedämpft — die
   // Teilung ANGENOMMEN, die Zahl des Nordens als Anker: 59 % ungefärbt)
-  mitteleuropa:[{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
+  mitteleuropa:[{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
                 {ab:1500,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','navy','burgundy','sand','white']},
                 {ab:1650,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['burgundy','navy','red','mustard','white']},
                 {ab:1800,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['black','charcoal','grey','navy','white']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
   // die Lederhose der Alpen ab dem 16. Jh. (kurz, mit Stiefel)
-  alpin:       [{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
+  alpin:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
                 {ab:1550,      top:'pullover',bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
   // die Tunika der Antike bis ans Knie über nackten Beinen, der Lederschuh (calceus); Beinkleid ab dem Frühmittelalter
-  mediterran:  [{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
-                {ab:500,       top:'tunika',  warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+  mediterran:  [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+                {ab:500,       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
                 {ab:1400,      top:'pullover',bottom:'pants', shoes:'boot',       farben:['white','sand','teal','red','black']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
-  antik:       [{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
+  antik:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
   // das gegürtete Gewand über der Hose, der flache Schuh; die Moderne ab 1930
-  fernost:     [{ab:-Infinity, top:'tunika',  warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
+  fernost:     [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'pants', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
                 {ab:1930,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
 };
     // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut)
@@ -6811,7 +6811,7 @@
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
-          kleidung:{top:tracht.top, ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
+          kleidung:{top:tracht.top, ...(tracht.frau?{frau:tracht.frau}:{}), ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }

@@ -257,7 +257,7 @@ function jahresringe(FC, o = {}) {
             const welt = dp(JAHRESRINGE[k], k).jahr; // das Jahr der Welt des Auftrags (ohne Zahl keins: dann urteilt der Schnitt)
             // (die Tracht folgt Region und Jahr des Schnitts, fachwerk `trachtBei` — leib-ruhe-1 12)
             const tr = FC.trachtBei(x.region, x.jahr + x.spanne);
-            if (JSON.stringify(x.kleidung) !== JSON.stringify({ top: tr.top, ...(tr.warm ? { warm: tr.warm } : {}), bottom: tr.bottom, shoes: tr.shoes, farben: tr.farben, ...(tr.anteil ? { anteil: tr.anteil } : {}), ...(tr.schuhe ? { schuhe: tr.schuhe } : {}) })) // prettier-ignore
+            if (JSON.stringify(x.kleidung) !== JSON.stringify({ top: tr.top, ...(tr.frau ? { frau: tr.frau } : {}), ...(tr.warm ? { warm: tr.warm } : {}), bottom: tr.bottom, shoes: tr.shoes, farben: tr.farben, ...(tr.anteil ? { anteil: tr.anteil } : {}), ...(tr.schuhe ? { schuhe: tr.schuhe } : {}) })) // prettier-ignore
                 fehl(`Kleidung ${JSON.stringify(x.kleidung)}`);
             if (k === 3 && ep(x, k) === "moderne" && (x.groesse !== heute || kirchen < epochen || !x.slots.some((s) => s.rolle === "turm")))
                 fehl(`${x.groesse}, ${kirchen} Kirchen`);
