@@ -933,6 +933,7 @@ class AnazhRealm_studio_gestalt {
                 d2 = dx * dx + dz * dz;
                 if (d2 > radiusSq) continue;
             }
+            if (this._stadtAusserKegel(entry)) continue; // ein Haus der Stadt außerhalb des Schirms: seine Kiste steht (stadt-core-1 K3)
             if (this._schlaeft(entry, wunsch)) {
                 schlaeft++;
                 continue;

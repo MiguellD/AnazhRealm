@@ -942,6 +942,41 @@ class AnazhRealm_siedlung_instanz {
         if (entry._masse === undefined) this._stadtMasseRegt(entry);
         return entry._masse === true;
     }
+    // DER KEGEL DES SCHIRMS (stadt-core-1 K3, Gebot 7): ein Haus der Stadt, dessen Kiste seine Fernform ist (`_stadtLosTraegt`) und das
+    // noch kein eigenes Bild trägt, bestellt seine Stufe erst, wenn der Schirm es zeigt — diesseits `kegelAbM` rundum (der Schritt zur
+    // Seite, die Wand am Ellbogen), dahinter nur im Blickkegel (die halbe Breite des Bilds + `kegelRandGrad` + sein Grundriss
+    // `kegelHausM`). Außerhalb steht seine Kiste (`_stadtMasseStand`); dreht sich der Blick, weckt der Cull-Takt den Gang
+    // (`tickArchitectureCulling`). Leser: der Gang der Mesh-Zone, das Nachwärmen (`_foundryRewarmColdTrees`), die Hüllen der Bewohner.
+    // Bis hier bestellte die Mesh-Zone rundum: an stadt-gross 94 Häuser je Los-Stempel einzeln in Stufe 2, das Bild stand nach 340 s.
+    _stadtAusserKegel(entry) {
+        const K = this._stadtKegelStand;
+        if (!K || !entry || !entry.tuer || !entry.position || this._archIsRendered(entry)) return false;
+        const A = AnazhRealm.STADT_FERNE;
+        const dx = entry.position.x - K.x;
+        const dz = entry.position.z - K.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= A.kegelAbM || !this._stadtLosTraegt(entry)) return false;
+        const rand = Math.min(Math.PI, K.halb + Math.asin(Math.min(1, A.kegelHausM / d)));
+        return (dx * K.fx + dz * K.fz) / d < Math.cos(rand);
+    }
+    // der Kegel dieses Takts aus Auge und Kamera (null: kein Bild, oder der Blick steht senkrecht — dann gilt rundum)
+    _stadtKegelNeu() {
+        const cam = this.state.camera;
+        const a = this._lodAuge();
+        if (!cam || !a || !this.state.stadtFerne) return null;
+        const e = cam.matrixWorld.elements;
+        const n = Math.hypot(e[8], e[10]);
+        if (!(n > 0.05)) return null;
+        const halbV = ((Number.isFinite(cam.fov) ? cam.fov : 60) * Math.PI) / 360;
+        const halb = Math.atan(Math.tan(halbV) * (cam.aspect > 0 ? cam.aspect : 16 / 9));
+        return {
+            x: a.x,
+            z: a.z,
+            fx: -e[8] / n,
+            fz: -e[10] / n,
+            halb: halb + (AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 180,
+        };
+    }
     _rebuildArchitectureMesh(entry) {
         if (!this.state.scene || !entry) return null;
         // Instanzierbare Baupläne gehen in die HISM-Registry statt in eine eigene Group (Kollision aus
