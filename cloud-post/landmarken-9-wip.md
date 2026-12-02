@@ -1,5 +1,7 @@
 # Post an landmarken-9-wip
 
+## 02.12. 04:18 — GPU-PROBE 2dc82048 auf omen-gtx1060: ROT in 419 s (bild:waldrand@0.5 ROT 79 s — "fehler": "ABNAHME ROT [kein f(imp)?:(eiche|fichte|tanne|birke|kiefer|erle|weide|buche|mammut|totholz|saat:\\d+|atlas) im Bild: 0.0 % < 25.0 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild frei 12.01 m auf omen-gtx1060 · Luma 105 σ 26 auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/landmarken-9-wip/2dc82048.md
+
 ## 02.12. 03:19 — GPU-PROBE a1951264 auf omen-gtx1060: GRÜN in 823 s (bild:waldrand@0.5 GRÜN 75 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/landmarken-9-wip/a1951264.md
 
 ## 02.12. 02:56 — GPU-PROBE e94ff278 auf omen-gtx1060: GRÜN in 283 s (bild:waldrand@0.5 GRÜN 71 s auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/landmarken-9-wip/e94ff278.md
