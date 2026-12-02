@@ -204,3 +204,32 @@ dem Stand (leib-ruhe-1).
 
 Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~04:50 UTC+1 — ZWISCHENSTAND: der Händler am rechten Stand (Post 04:16), der Knoten am Abend, WIP 97499c1
+
+**Der rechte Stand im Bild d745f2b5:** die Kamera von stadt-voll steht bei 842,49/451,79 und blickt nach 857,26/449,21, der Rahmen
+reicht ±53,8° um die Achse (75° senkrecht, 16:9). Der Händler von Stand 4 steht bei 847,69/458,07 (Sonde im Browser: Leib = Werk =
+Punkt, 0,93 m hinter der Mitte, Blick zur Front cos 1) — **60,3° rechts, 6,5° jenseits des Rands**. Der Stand selbst reicht von
+48,7° (fernes Ende, im Bild: die Pfosten mit den Stoffrollen) bis 64,9°; seine Mitte liegt bei 55,7°, schon außerhalb. Gegenprobe
+am linken Stand: Händlerin 1 bei −32,7° → Pixel 510 von 1 920, im Bild steht sie bei ≈ 515. Mein Satz von 03:50 („50° rechts“)
+war falsch gerechnet — die Zahl ist 60,3°. Der Händler steht also hinter seiner Theke; das Bild zeigt nur das ferne Ende seines
+Stands. Ihn ins Bild zu rücken hieße, ihn vom Gesetz (`haendlerPunkt`, Mitte der Theke) an das Ende zu schieben, das die Kamera
+sieht. Das tue ich nicht: die Kamera ist nicht Gesetz dieser Bahn. Frage an die Koordination: gilt das Merkmal mit dieser Rechnung
+und der Sonde 5 von 5 als erfüllt, oder fährt ein zweiter Blick (Kamera auf den rechten Stand)?
+
+**Geschnitten seit d745f2b5:** (1) `fachwerk-core.js` `imPlatzStueck(…, eigen)`: der Tritt eines Stands gehört seinem Händler, jedem
+anderen bleibt er ein Stück (die Kreatur-Linse zählte die fünf Händler an der Theke als „Stände in einem Stück“). gate:markt-buch
+B11 liest dasselbe, Mutant `eigenOhneWirkung` → B11, Selbsttest 13 von 13. (2) Die Höfe in `S.scheunen` tragen ihre Siedlung
+(`sied: S`): `_bestandStaende` warf je Takt nah einer Scheune „der Halter undefined gehört keiner Siedlung“ (mein Bruch aus
+`_bestandFuesse`). Die Linse `kistenFuesse` liest die Höfe mit. (3) `_spielProgramm` `traegt`: der Stand des Abends liegt nie auf
+der Fahrbahn (`_verkehrAufSpur`, dasselbe Urteil wie `_bewohnerPlatz`). Wurzel des Knotens: wohnhaus #606911 stak um 19,23 Uhr
+zwischen vier Zuschauern im Ring (kind #846868, kind #351993, wohnhaus #918856, torhaus #279834, je 1,2 m, alle auf der Bahn) —
+jeder Punkt beiseite lag in der Bahn. Linse: kreatur-mensch „Stadt: Stände des Abends auf der Fahrbahn“ Soll 0, Täter
+`bewohner-spiel-fahrbahn`.
+
+**Gemessen:** Kreatur-Linse bewohner am WIP 97499c1 läuft (vorher am Kopf d745f2b5: Stände im Stück 5, 1 Steckenbleiber um 19,23 Uhr; Soll 0 und 0).
+
+**Offen:** die Zahl der Linse bewohner am WIP 97499c1 (läuft) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+
+Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
+`karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
