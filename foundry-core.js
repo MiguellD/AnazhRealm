@@ -7906,11 +7906,21 @@ function __mengenPrims(kern, B, dials, matFuer, gelenkVon, vox) {
             if (d < bd) [bd, p.teil] = [d, q.teil];
         }
     }
+    // DER STOFF MIT OBEREM RAND LIEGT ÜBER DEM OBERTEIL (leib-ruhe-1 15, koerper KLEID `kleid.traeger`): eine Zone mit Bund (`bund`, ihr
+    // oberer Rand — der Trägerrock unter der Achsel) nimmt jedes Primitiv ihrer Teile, dessen Mitte unter diesem Rand liegt, auch wenn
+    // eine Zone davor den Teil nennt (das Kleid darunter). Bis hier gewann die erste Zone: der Trägerrock der Menge begann an der Hüfte.
+    const linieY = (b) => {
+        const [a, c] = [prims.find((q) => q.teil === b[0]), prims.find((q) => q.teil === b[1])];
+        return a && c ? 0.5 * (a.c[1] + c.c[1]) : null;
+    };
+    const oben = zonen.map((z) => (z.bund && z.bund.bund && linieY(z.bund.bund) !== null ? linieY(z.bund.bund) - z.bund.tiefer : null));
+    const unten = zonen.map((z) => (z.saum && z.saum.bund && linieY(z.saum.bund) !== null ? linieY(z.saum.bund) - z.saum.tiefer : -Infinity)); // prettier-ignore
     for (const p of prims) {
         const kl = p.node.material.userData.__klasse;
         p.zone = kl === "haarKappe" ? 1 : 0;
         if (kl !== "haarKappe" && kl !== "lips")
             for (let i = 0; i < zonen.length && p.zone === 0; i++) if ((zonen[i].teile || []).includes(p.teil)) p.zone = 2 + i;
+        if (p.zone >= 2) for (let i = 0; i < zonen.length; i++) if (oben[i] !== null && p.c[1] < oben[i] && p.c[1] > unten[i] && (zonen[i].teile || []).includes(p.teil)) p.zone = 2 + i; // prettier-ignore
         if (p.zone >= 2) {
             const z = zonen[p.zone - 2];
             // (w28-leib-nah: die Weite des Kleids trägt auch die Menge — am Abstand ihres Primitivs von der Mitte des Teils `um`)
@@ -7923,7 +7933,114 @@ function __mengenPrims(kern, B, dials, matFuer, gelenkVon, vox) {
             p.stoff = auf; // die Auflage seines Kleids allein (die Gewichte lesen die Haut darunter, `__mengenGewichte`)
         }
     }
+    // DER ROCK DER MENGE FÄLLT (leib-ruhe-1 15, koerper KLEID `faellt` — dasselbe Gesetz wie `__stoffFaellt` der nahen Stufe): je
+    // Zone mit `faellt` und Saum EINE Röhre von `ab` unter dem Bund bis an den Saum, die Primitive des Leibs darunter liegen in ihr.
+    // Bis hier kannte die Menge die Linie des Saums nicht: die Tunika endete mit dem Rumpf, der Schenkel trug die Hose — fern lief
+    // Fresnid (904) in Hemd und Hose, nah in der Tunika, die Frau der Menge in der Tracht des Mannes.
+    const roehren = [];
+    zonen.forEach((z, i) => {
+        const r = z.faellt && z.saum && z.saum.bund ? __mengenRock(prims, z, 2 + i, vox) : null;
+        if (r) roehren.push(r);
+    });
+    for (const r of roehren) prims.unshift(r);
     return { prims, hoehlen, zonen };
+}
+
+// DIE RÖHRE EINES FALLENDEN ROCKS DER MENGE (`__mengenPrims`): gelesen wie die nahe Stufe (`__stoffFaellt`) — je Ring (`R` von `y0`
+// bis zum Saum) und Sektor (`K` um die Achse des Bunds) der weiteste Rand des Leibs ohne die Arme (vom Rand nach innen getastet), von
+// oben nach unten nie enger, je Sektor die Spitze der Nachbarn, zum Saum um `mehr` weiter, `luft` über dem Stoff; der offene Umhang
+// schneidet an seiner Ebene (`offen`). Ein Primitiv ohne Knoten: sein Abstand `__mengenRockAbstand` (die Röhre bis zum Saum, ein
+// flacher Rand), sein Rahmen die Ellipse um sie (der Leib-Raum paart daran die Röhren zweier Leiber, `ti` je Zone), seine Ecken
+// tragen die Gewichte der Beine darunter (`__mengenGewichte` liest ihn nie).
+var MENGEN_ROCK = Object.freeze({ K: 16, R: 6 });
+function __mengenRock(prims, z, zone, vox) {
+    const { K, R } = MENGEN_ROCK;
+    const b0 = prims.find((q) => q.teil === z.saum.bund[0]),
+        b1 = prims.find((q) => q.teil === z.saum.bund[1]);
+    if (!b0 || !b1) throw new Error("MENGEN-LEIB: der Bund „" + z.saum.bund.join("/") + "“ des fallenden Rocks fehlt im Leib (fail-closed)"); // prettier-ignore
+    const yB = 0.5 * (b0.c[1] + b1.c[1]),
+        y0 = yB - z.faellt.ab,
+        yS = yB - z.saum.tiefer;
+    if (!(y0 - yS > 0.2)) return null;
+    const dy = (y0 - yS) / R,
+        cx = 0.5 * (b0.c[0] + b1.c[0]),
+        cz = 0.5 * (b0.c[2] + b1.c[2]);
+    const leib = prims.filter((p) => !/^(arm|elbow|hand)/.test(p.j || ""));
+    const feld = (x, y, w) => {
+        let d = Infinity;
+        for (const p of leib) {
+            const ex = x - p.c[0],
+                ey = y - p.c[1],
+                ez = w - p.c[2];
+            if (Math.sqrt(ex * ex + ey * ey + ez * ez) - p.ext > d) continue;
+            const a = __tierAbstand(p, x, y, w);
+            if (a < d) d = a;
+        }
+        return d;
+    };
+    // vom Rand nach innen getastet: der äußerste Punkt des Leibs je Ring und Sektor (0: der Strahl trifft nichts — zwischen den Beinen)
+    const rad = new Float64Array((R + 1) * K);
+    for (let k = 0; k <= R; k++)
+        for (let b = 0; b < K; b++) {
+            const th = ((b + 0.5) / K) * 2 * Math.PI,
+                ux = Math.cos(th),
+                uz = Math.sin(th),
+                y = y0 - k * dy;
+            let t = 3;
+            while (t > 0) {
+                const d = feld(cx + t * ux, y, cz + t * uz);
+                if (d <= 0.25 * vox) break;
+                t -= Math.max(0.5 * d, 0.25 * vox);
+            }
+            rad[k * K + b] = Math.max(0, t);
+        }
+    for (let k = 0; k <= R; k++) {
+        const a = rad.slice(k * K, k * K + K),
+            s = Math.min(1, k / 2);
+        for (let b = 0; b < K; b++) rad[k * K + b] = a[b] + s * (Math.max(a[b], a[(b + 1) % K], a[(b + K - 1) % K]) - a[b]);
+        if (k > 0) for (let b = 0; b < K; b++) if (rad[k * K + b] < rad[(k - 1) * K + b]) rad[k * K + b] = rad[(k - 1) * K + b];
+    }
+    let rx = 0,
+        rz = 0;
+    for (let k = 0; k <= R; k++)
+        for (let b = 0; b < K; b++) {
+            const th = ((b + 0.5) / K) * 2 * Math.PI;
+            rad[k * K + b] += z.faellt.luft * Math.min(1, k / 2) + (z.faellt.mehr * k) / R;
+            rx = Math.max(rx, Math.abs(rad[k * K + b] * Math.cos(th)));
+            rz = Math.max(rz, Math.abs(rad[k * K + b] * Math.sin(th)));
+        }
+    // die Ebene des offenen Umhangs (wie die nahe Stufe: durch die Mitte des ersten Bund-Teils, um `vor` gerückt)
+    let ebene = null;
+    if (z.offen) {
+        const [nx, nz] = z.offen.n,
+            L = Math.hypot(nx, nz);
+        ebene = { n: [nx / L, nz / L], d: (nx * b0.c[0] + nz * b0.c[2]) / L + z.offen.vor };
+    }
+    const h = 0.5 * (y0 - yS),
+        c = [cx, yS + h, cz];
+    const Mi = Float64Array.from(new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion(), new THREE.Vector3(rx, h, rz)).invert().elements); // prettier-ignore
+    const ext = Math.hypot(Math.max(rx, rz), h) + MENSCH_MENGE.blend + 2 * vox;
+    return { rock: { y0, dy, R, K, cx, cz, rad, ebene }, node: null, r: 1, Mi, c, ext, auf: 0, halb: Math.min(rx, rz, h), j: "mensch", teil: null, zone, stoff: 0, ti: -zone }; // prettier-ignore
+}
+// Der Abstand zur Röhre des Rocks (erste Ordnung wie `__tierAbstand`): radial gegen den Rand im Ring und Sektor (linear zwischen
+// beiden), oben und am Saum flach, an der Ebene des offenen Stoffs geschnitten
+function __mengenRockAbstand(p, x, y, w) {
+    const { y0, dy, R, K, cx, cz, rad, ebene } = p.rock;
+    const ex = x - cx,
+        ez = w - cz;
+    const kf = Math.min(R, Math.max(0, (y0 - y) / dy)),
+        k0 = Math.min(R - 1, Math.floor(kf)),
+        fk = kf - k0;
+    const bf = ((Math.atan2(ez, ex) / (2 * Math.PI) + 1) * K - 0.5 + K) % K,
+        bA = Math.floor(bf),
+        fb = bf - bA,
+        bB = (bA + 1) % K;
+    const ring = (k) => (1 - fb) * rad[k * K + bA] + fb * rad[k * K + bB];
+    const dr = Math.hypot(ex, ez) - ((1 - fk) * ring(k0) + fk * ring(k0 + 1)),
+        dv = Math.max(y - y0, y0 - R * dy - y);
+    let d = dr > 0 && dv > 0 ? Math.hypot(dr, dv) : Math.max(dr, dv);
+    if (ebene) d = Math.max(d, ebene.n[0] * x + ebene.n[1] * w - ebene.d);
+    return d;
 }
 
 // DIE GEWICHTE DES MENGEN-LEIBS an den Ecken q (x, y, z je Ecke; die EINE Rechnung, der Guss und der Leib-Raum lesen sie): je Ecke
@@ -7937,7 +8054,8 @@ function __mengenGewichte(prims, lo, hi, vox, q, skinJoints, heb) {
     const MM = MENSCH_MENGE;
     const H = hi[1] - lo[1];
     if (!heb || heb.length !== q.length) throw new Error("MENGEN-LEIB: die Gewichte ohne den Weg der Ecke von ihrer Haut (fail-closed)");
-    const haut = prims.map((p) => (p.stoff > 0 ? Object.assign({}, p, { auf: p.auf - p.stoff, ext: p.ext - p.stoff }) : p));
+    // (die Röhre des fallenden Rocks trägt kein Gelenk: ihre Ecken hängen an den Beinen darunter, `__mengenRock`)
+    const haut = prims.filter((p) => !p.rock).map((p) => (p.stoff > 0 ? Object.assign({}, p, { auf: p.auf - p.stoff, ext: p.ext - p.stoff }) : p)); // prettier-ignore
     const { zentren, kandidaten } = __primGewichte(haut, H, MM.blend, vox, lo, hi);
     const eW = TIER_HAUT.eW * H;
     const ecken = [];
@@ -9460,6 +9578,7 @@ function __primGewichte(prims, H, blend, vox, lo, hi) {
 
 // Abstand zum Ellipsoid-Primitiv (erste Ordnung, exakt auf der Fläche): (|q| − r) / |Miᵀ·q̂| − auf, q = Mi·p.
 function __tierAbstand(p, x, y, z) {
+    if (p.rock) return __mengenRockAbstand(p, x, y, z); // (die Röhre des fallenden Rocks der Menge, `__mengenRock`)
     const m = p.Mi;
     const qx = m[0] * x + m[4] * y + m[8] * z + m[12],
         qy = m[1] * x + m[5] * y + m[9] * z + m[13],
@@ -9765,7 +9884,7 @@ function __tierFeld(prims, vox, blend, anker, rahmen) {
                 }
             }
         }
-        p.node.userData.__nichtGiessen = true; // gegossen wird die Haut, nicht die Kugel
+        if (p.node) p.node.userData.__nichtGiessen = true; // gegossen wird die Haut, nicht die Kugel (die Röhre des Rocks hat keinen Knoten)
     }
     return { f, nx, ny, nz, lo, hi };
 }
@@ -10585,7 +10704,19 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 tg.setAttribute("position", new THREE.BufferAttribute(form, 3));
                 tg.setIndex(new THREE.BufferAttribute(idx, 1));
                 tg.computeVertexNormals();
+                // DER ROCK FÄLLT NACH DEM RELIEF (leib-ruhe-1 15, wie die nahe Stufe `__stoffFaellt`): eine Ecke auf der Röhre eines
+                // fallenden Rocks (`__mengenRock`) liest nie das Profil des Beins, an dem sie hängt — der Leser legte sie auf den
+                // Schenkel zurück (die Woll-Röhre der Frau stand am Knöchel 17 % enger als an der Hüfte). Unter dem oberen Rand ihrer
+                // Röhre behält sie über einen Ring eingeblendet ihre Lage aus dem Guss (die Gewichte tragen sie in die Ruhe).
+                const voxM = fern ? MENSCH_MENGE.voxFern : MENSCH_MENGE.vox,
+                    roecke = primsM.filter((p) => p.rock),
+                    imRock = new Float32Array(form.length / 3);
+                for (let i = 0; i < imRock.length && roecke.length; i++)
+                    for (const p of roecke)
+                        if (Math.abs(__mengenRockAbstand(p, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])) < 0.75 * voxM) imRock[i] = Math.max(imRock[i], Math.min(1, (p.rock.y0 - pos[i * 3 + 1]) / p.rock.dy)); // prettier-ignore
+                const vorRelief = Float32Array.from(form);
                 kern.leibRelief(form, tg.attributes.normal.array, siA, swA, skinJoints, lageR, dials, H.lageMax, H.lageMax > 0 ? heb : null);
+                for (let i = 0; i < imRock.length; i++) if (imRock[i] > 0) for (let c = 0; c < 3; c++) form[i * 3 + c] += imRock[i] * (vorRelief[i * 3 + c] - form[i * 3 + c]); // prettier-ignore
                 tg.dispose();
                 // DIE ANLAGE AN DER DICHTEN HÜLLE (w28-gestalt-norm, koerper `armAnlage` — dieselbe Rechnung wie an der nahen Stufe, am
                 // Raster des Gusses): der Rumpf weicht dem ruhenden Arm, das Gewebe um die Mulde entspannt sich. Der Weg jeder Ecke
@@ -10630,6 +10761,18 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                     mengenLeib.mesh.userData.__lage = H.lageMax;
                     mengenLeib.mesh.userData.__lageRumpf = lageRumpf;
                     mengenLeib.mesh.userData.__hebung = H.heb;
+                }
+                // die Ecken der fallenden Röhre (`__mengenRock`) behalten ihre Lage aus dem Guss: weder das Relief noch das Schließen
+                // der Spreizung legt den Rock auf das Bein (wie die nahe Stufe, `__stoffFaellt` nach dem Relief) — unten eingeblendet
+                const roecke = mengenLeib.prims.filter((p) => p.rock),
+                    mp = mg.attributes.position.array,
+                    voxM = fern ? MENSCH_MENGE.voxFern : MENSCH_MENGE.vox;
+                if (roecke.length) {
+                    const w = new Float32Array(mp.length / 3);
+                    for (let i = 0; i < w.length; i++)
+                        for (const p of roecke)
+                            if (Math.abs(__mengenRockAbstand(p, mp[i * 3], mp[i * 3 + 1], mp[i * 3 + 2])) < 0.75 * voxM) w[i] = Math.max(w[i], Math.min(1, (p.rock.y0 - mp[i * 3 + 1]) / p.rock.dy)); // prettier-ignore
+                    mengenLeib.mesh.userData.__rockGuss = { w, pos: Float32Array.from(mp) };
                 }
             }
             {
@@ -10833,6 +10976,12 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 const heb = mesh.userData.__hebung || null;
                 kern.leibRelief(a.position.array, a.normal.array, a.skinIndex.array, a.skinWeight.array, skinJoints, lageR, dials, mesh.userData.__lage || 0, heb);
                 delete mesh.userData.__hebung;
+                const RG = mesh.userData.__rockGuss;
+                if (RG) {
+                    const pp = a.position.array;
+                    for (let i = 0; i < RG.w.length; i++) if (RG.w[i] > 0) for (let c = 0; c < 3; c++) pp[i * 3 + c] += RG.w[i] * (RG.pos[i * 3 + c] - pp[i * 3 + c]);
+                    delete mesh.userData.__rockGuss;
+                }
                 if (vorLeser) __saumRingGlatt(mesh.geometry, vorLeser, STOFF_SAUM.nachLeser);
                 if (heb && mesh.userData.__weit) __stoffSpannt(mesh.geometry, heb);
                 a.position.needsUpdate = true;

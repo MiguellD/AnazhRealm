@@ -925,7 +925,7 @@ function mengeWelt(eingriff, plaene = MENGE_PLAENE) {
         const S = { plan, ox: MENGE_ORT[0], oz: MENGE_ORT[1], liste: [...Array(50)].map((_, i) => ({ seed: `${seed}:${i >> 1}:${i & 1}`, epoche: { jahr: plan.jahr, rang: i & 1, n: 2 } })) }; // prettier-ignore
         S.gestalten = r._bewohnerGestalten(S);
         r._bewohnerGenome(S);
-        const vorlage = ctx.BAKERS_BY_KIND.koerper(ctx.__koerperCore, "mensch", 1, 2, { dials: S.raum.dK });
+        const vorlage = ctx.BAKERS_BY_KIND.koerper(ctx.__koerperCore, "mensch", 1, 2, { dials: S.raeume[0].dK });
         return { S, vorlage, R: vorlage.userData.__skelett.raum };
     });
     return { A, ctx, r, siedlungen };
@@ -1566,7 +1566,7 @@ if (SELBSTTEST) {
     // DIE MENGE (mensch.K4): die Farben der Gestalt statt der eigenen (der Stand vor mensch.K4)
     // der Leib-Raum ohne Punkt (jeder Bewohner auf der Vorlage, nur seine Größe) und die Gestalt statt des Punkts (8 Formen je
     // Siedlung, der Weg vor w26-leib-raum) — beide machen Paare gleich
-    for (const [n, d] of [["M1 der Bewohner ohne seinen Punkt (die Vorlage für jeden) wird erkannt", (S) => S.raum.dK], ["M2 der Punkt seiner Gestalt (8 Formen je Siedlung) wird erkannt", (S, b) => S.gestalten[b.gestalt].dK]]) // prettier-ignore
+    for (const [n, d] of [["M1 der Bewohner ohne seinen Punkt (die Vorlage für jeden) wird erkannt", (S) => S.raeume[0].dK], ["M2 der Punkt seiner Gestalt (8 Formen je Siedlung) wird erkannt", (S, b) => S.gestalten[b.gestalt].dK]]) // prettier-ignore
         pruefe(n, (A, ctx, roh = A.prototype._bewohnerGenome) => (A.prototype._bewohnerGenome = function (S) { roh.call(this, S); S.liste.forEach((b) => (b.raumPunkt = ctx.__koerperCore.leibRaumPunkt(d(S, b)))); }), /^menge\.gleich/, "menge"); // prettier-ignore
     // DER BAU (w28-leib-genom): (BA1) alle lesen denselben Bau — die Menge steht im Kanon des Skeletts (der Punkt jedes Bewohners
     // ohne die Achsen seines Baus: der Stand vor dem Gesetz) · (BA2) das Vorzeichen verkehrt (der Punkt am anderen Rand seiner Achse:

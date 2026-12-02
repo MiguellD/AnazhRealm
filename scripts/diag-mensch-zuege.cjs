@@ -400,7 +400,7 @@ function alterWirt(T, K) {
     // die Probe steht an der Heimat: der Anker der Sonne (−50,5°) ist die Breite der Herkunft, die das Genom liest (`_herkunftBreite`,
     // die Haut `_hautTon`, saaten-sitzung)
     const r = { _sonnenAnker: { breite: (-50.5 * Math.PI) / 180 } };
-    for (const n of ["_rollGenome", "_rollHumanoidGenome", "_bewohnerJahre", "_bewohnerAbstand", "_dialsAusGenom", "_hautTon", "_herkunftBreite"]) {
+    for (const n of ["_rollGenome", "_rollHumanoidGenome", "_bewohnerJahre", "_bewohnerAbstand", "_dialsAusGenom", "_hautTon", "_uvLast", "_haarTon", "_herkunftBreite"]) {
         const m = stammLib.methodeAm(T, n);
         r[n] = new Function("window", "AnazhRealm", `return function (${m.args}) {${m.rumpf}};`)(W, A);
     }

@@ -19,28 +19,6 @@ class AnazhRealm_koerper_leib {
         if (!core.ALTER_GESETZ || typeof core.alterLeib !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:ALTER_GESETZ");
         const J = this._bewohnerJahre(g, epoche);
-        // (das Grau und das Weiß sind Farben des Alters, nie des Wurfs — sie legt allein das Gesetz der Lebensphase an, koerper
-        // `alterLeib`, ALTER_GESETZ.grau ab 45 J; bis leib-ruhe-1 14 fielen sie als „unbunt“ in den Wurf jedes Alters: in Fresnid trugen
-        // ein Kind von 8 J, eine Frau von 17 J und eine von 33 J weißes Haar, 5 der 8 Typen grau-weiß)
-        const natur = Object.keys(core.HAIR_COLORS).filter((k) => {
-            if (k === "grey" || k === "white") return false;
-            const c = core.HAIR_COLORS[k].base >>> 0;
-            const r = (c >> 16) & 255,
-                gr = (c >> 8) & 255,
-                b = c & 255;
-            const hi = Math.max(r, gr, b),
-                lo = Math.min(r, gr, b);
-            const d = hi - lo;
-            const hell = (hi + lo) / 510;
-            if (d === 0 || d / 255 / (1 - Math.abs(2 * hell - 1)) < 0.2) return true;
-            const ton =
-                hi === r
-                    ? (((gr - b) / d) * 60 + 360) % 360
-                    : hi === gr
-                      ? ((b - r) / d) * 60 + 120
-                      : ((r - gr) / d) * 60 + 240;
-            return ton <= 50;
-        });
         const gen = {
             sex: g.axis("sex"),
             build: g.axis("build"),
@@ -51,7 +29,7 @@ class AnazhRealm_koerper_leib {
             // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
             kh: 0.215 * (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
             skinTone: this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2")),
-            hairColor: g.pick("hair", natur),
+            hairColor: this._haarTon(core.HAIR_COLORS, this._herkunftBreite(epoche), g.axis("hair")),
             topColor: g.pick("top", Object.keys(core.CLOTH_COLORS)),
             bottomColor: g.pick("bottom", Object.keys(core.CLOTH_COLORS)),
             shoeColor: g.pick("schuh", Object.keys(core.CLOTH_COLORS)),
@@ -105,16 +83,39 @@ class AnazhRealm_koerper_leib {
     // „skin“ und „haut2“ des Genoms (Box-Muller). Leser: `_rollHumanoidGenome` (jedes Genom: Bewohner, Gestalten, Gäste).
     _hautTon(TONE, breite, u1, u2) {
         if (!Number.isFinite(breite)) throw new Error("HAUT: die Herkunft ohne Breite (fail-closed)");
-        const H = { uvExp: 2.5, sigma: 0.47 }; // HAUT: der Exponent der UV-Last über die Breite · die Streuung im Volk (Stufen)
+        const H = { sigma: 0.47 }; // HAUT: die Streuung im Volk (Stufen)
         const hell = (k) => {
             const c = TONE[k].hex;
             return 0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255);
         };
         const reihe = Object.keys(TONE).sort((a, b) => hell(b) - hell(a));
-        const uv = Math.pow(Math.max(0, Math.cos(breite)), H.uvExp);
+        const uv = this._uvLast(breite);
         const z = Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u1))) * Math.cos(2 * Math.PI * u2);
         const i = Math.round(uv * (reihe.length - 1) + H.sigma * z);
         return reihe[Math.max(0, Math.min(reihe.length - 1, i))];
+    }
+    // DIE UV-LAST DER HERKUNFT relativ zum Äquator: cos(φ)^2,5 (Jablonski & Chaplin 2000, s. `_hautTon`) — Haut und Haar lesen sie
+    _uvLast(breite) {
+        return Math.pow(Math.max(0, Math.cos(breite)), 2.5);
+    }
+    // DAS HAAR DER NATUR (leib-ruhe-1 16): die Anteile eines Volks, nie ein gleicher Wurf über die Palette — Morgan et al. 2018
+    // (Nat Commun, UK Biobank, n = 343 884 weiße Briten, Breite ≈ 53°, Tafel 1): rot 4,6 % · blond 11,5 % · hellbraun 41,1 % ·
+    // dunkelbraun 37,2 % · schwarz 4,2 %. Die Palette teilt blond (Blond 10 · Platin 1,5) und hellbraun (Braun 36,6 · Kastanie 4,5).
+    // Unter mehr Sonne als an der Quelle wächst das Schwarz mit der UV-Last wie die Haut (`_uvLast`: bei 53° 0,28, am Äquator 1 —
+    // dort trägt jeder schwarzes Haar). Grau und Weiß legt allein das Alter an (koerper `alterLeib`, ALTER_GESETZ.grau ab 45 J), die
+    // Färbe-Töne (Blau, Pink, Teal) nur, wer sie im Studio wählt. Bis hier fiel das Haar gleich über die sieben Töne der Natur: in
+    // Fresnid trugen 5 der 8 Typen Rot oder Kastanie, 19 von 47 Bewohnern. u: der Strom „hair“ des Genoms.
+    _haarTon(PAL, breite, u) {
+        const A = { ginger: 4.6, blond: 10, platinum: 1.5, chestnut: 4.5, brown: 36.6, darkbrown: 37.2, black: 4.2 }; // HAAR: Morgan 2018
+        const uvQ = this._uvLast((53 * Math.PI) / 180);
+        const s = Math.max(0, Math.min(1, (this._uvLast(breite) - uvQ) / (1 - uvQ)));
+        const keys = Object.keys(A);
+        for (const k of keys) if (!PAL[k]) throw new Error("HAAR: der Ton „" + k + "“ fehlt der Palette (fail-closed)");
+        const summe = keys.reduce((a, k) => a + A[k], 0);
+        const w = keys.map((k) => (A[k] / summe) * (1 - s) + (k === "black" ? s : 0));
+        let x = u;
+        for (let i = 0; i < keys.length; i++) if ((x -= w[i]) < 0) return keys[i];
+        return keys[keys.length - 1];
     }
     // DIE BREITE DER HERKUNFT (rad): die Epoche nennt sie (`breite`, die Probe einer fremden Planeten-Saat am Anker ihres Planeten), sonst
     // ist es die Breite dieser Welt — derselbe Leser wie die Sonne (`_sonnenBahn`: der Anker des Planeten, bis er antwortet der Ort der
