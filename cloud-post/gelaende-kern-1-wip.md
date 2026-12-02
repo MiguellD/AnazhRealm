@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 06:48 — GPU-PROBE 7cea0785 auf omen-gtx1060: ROT in 2332 s (bild:hoehle-muendung@0.5 ROT 48 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 19.1 % < 20.0 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 0.0 % auf omen-gtx1060 · Ziel Blickziel im Bild frei 5 m auf omen-gtx1060 · Luma 107.3 σ 26.9 schwarz 0.0 % weiß 0.0 % auf omen-gtx1060 · Stand 18.546.488 auf omen-gtx1060 · Bühne summer sunny 0.50 Tiere ge auf omen-gtx1060 · gate:webgl-probe GRÜN 56 s auf omen-gtx1060) → probe-post/gelaende-kern-1-wip/7cea0785.md
+
 ## 02.12. 06:22 — GPU-PROBE 24c9ccae auf radeon-890m: GRÜN in 901 s (bild:hoehle-muendung@0.5 GRÜN 95 s auf radeon-890m · gate:webgl-probe GRÜN 96 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/24c9ccae.md
 
 ## 02.12. 06:09 — GPU-PROBE 818468c1 auf radeon-890m: ROT in 779 s (bild:hoehle-muendung@0.5 ROT 55 s — "fehler": "ABNAHME ROT [Ziel Blickziel verdeckt von Gelände in 5.86 m auf radeon-890m · kein bodenSatz im Bild: 19.0 % < 20.0 %] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild VERDECKT 22 m auf radeon-890m · Luma 107.3 σ 26.9 schwarz 0.0 % weiß 0.0 %  auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/818468c1.md
