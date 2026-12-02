@@ -22,8 +22,12 @@
 //   R5 NAME    die alte Stamm-Datei existiert nicht (Lese-Ziel nur in scripts/lib/stamm.cjs: diag-altlasten).
 //   R6 CACHE   jeder Stamm-Tag trägt `?v=` = package.json version.
 //   R7 DOMÄNE  der Stamm ist der Fixpunkt der Karte (scripts/lib/stamm.cjs `ordne`): jedes Glied und jede Außen-Anweisung
-//              steht in der Datei ihres Moduls — ein Fremder ist ROT beim Namen (Datei ist → soll), ebenso ein Name ohne
-//              Karte und ein Karten-Name ohne Glied; der Weg: `node scripts/stamm-umzug.cjs --nach-karte`.
+//              steht in der Datei ihres Moduls — ein Fremder ist ROT beim Namen (Datei ist → soll); der Weg:
+//              `node scripts/stamm-umzug.cjs --nach-karte`. DIE KARTE HEILT SICH (02.12.): ein Name ohne Karte nimmt die
+//              Zone seines Vorgängers, ein toter Karten-Name fällt (`ordne`, dasselbe Gesetz wie --nach-karte) — beide
+//              stehen beim Namen in der OK-Zeile als Auskunft, sie sperren nicht (am 02.12. standen drei Köpfe an
+//              „fehlt in der Karte“ rot, je eine Zeile, die der Befehl selbst ableitet; die Datei der Karte schreibt
+//              der nächste --nach-karte). Rot bleibt der neue Name, der NICHT bei seinem Vorgänger steht.
 //   Dazu SYNTAX je Datei (V8, wie `node --check`).
 "use strict";
 const { loesche, tempNeu, ausDatei, path, fs, stammLib, vm, SELBSTTEST, jsonLesen, ROOT } = require("./lib/welt-boot.cjs");
@@ -144,12 +148,16 @@ function pruefe(root, opt = {}) {
             const K = opt.karte || stammLib.karteVon(root);
             const r = stammLib.ordne(T, K);
             const datei = (s) => stammLib.pfadVon(s || "?");
+            const ohne = new Set(r.neu.map((n) => n.name));
             for (const f of r.fremd)
-                fehler.push(`R7 DOMÄNE: ${f.name} steht in ${datei(f.ist)}, gehört nach ${datei(f.soll)} (Karte: ${f.soll}) — ${UMZUG}`);
-            for (const n of r.neu)
-                fehler.push(`R7 DOMÄNE: ${n.name} fehlt in der Karte (${stammLib.KARTE}; beim Vorgänger: ${n.soll}) — ${UMZUG}`);
-            for (const n of r.tot) fehler.push(`R7 DOMÄNE: die Karte nennt ${n}, das kein Glied ist — ${UMZUG}`);
-            if (!r.fremd.length && !r.neu.length && !r.tot.length && r.text !== T)
+                fehler.push(
+                    ohne.has(f.name)
+                        ? `R7 DOMÄNE: ${f.name} steht ohne Karte in ${datei(f.ist)}, sein Vorgänger in ${datei(f.soll)} — hinter ein Glied seiner Domäne stellen oder in ${stammLib.KARTE} eintragen`
+                        : `R7 DOMÄNE: ${f.name} steht in ${datei(f.ist)}, gehört nach ${datei(f.soll)} (Karte: ${f.soll}) — ${UMZUG}`
+                );
+            // die Karte heilt sich: ohne Karte beim Vorgänger, tot fällt — Auskunft beim Namen, kein Rot
+            info.heilt = r.neu.map((n) => `${n.name} → ${n.soll}`).concat(r.tot.map((n) => `${n} fällt`));
+            if (!r.fremd.length && r.text !== T)
                 fehler.push(`R7 DOMÄNE: der Stamm ist nicht der Fixpunkt der Karte (Marker, Themen oder Ordnung) — ${UMZUG}`);
             info.karte = r.namen.size;
         } catch (e) {
@@ -422,10 +430,15 @@ function selbsttest() {
         fall("R7 DOMÄNE: ein Glied in der Datei eines fremden Moduls", /^R7 DOMÄNE: drei steht in stamm\/zwei\.js, gehört nach stamm\/drei\.js/, {
             fx: (t) => t.replace("    drei() {}\n", "    neu() {}\n").replace("    zwei() {}\n", "    zwei() {}\n    drei() {}\n"),
         }, mit({ neu: "Drei" }));
-        fall("R7 DOMÄNE: ein Glied ohne Karte", /^R7 DOMÄNE: neu fehlt in der Karte .*beim Vorgänger: Drei/, {
+        // die Karte heilt sich: ein Glied ohne Karte bei seinem Vorgänger und ein toter Karten-Name sind GRÜN (Auskunft); ROT
+        // bleibt das Glied ohne Karte, das als erstes seiner Datei hinter einem fremden Vorgänger steht
+        fall("R7 DOMÄNE: ein Glied ohne Karte bei seinem Vorgänger heilt (grün)", null, {
             fx: (t) => t.replace("    drei() {}\n", "    drei() {}\n    neu() {}\n"),
         });
-        fall("R7 DOMÄNE: ein Karten-Name ohne Glied", /^R7 DOMÄNE: die Karte nennt weg, das kein Glied ist/, {}, mit({ weg: "Drei" }));
+        fall("R7 DOMÄNE: ein Karten-Name ohne Glied fällt (grün)", null, {}, mit({ weg: "Drei" }));
+        fall("R7 DOMÄNE: ein Glied ohne Karte vor dem ersten seiner Datei", /^R7 DOMÄNE: neu steht ohne Karte in stamm\/drei\.js, sein Vorgänger in stamm\/zwei-teil\.js/, {
+            fx: (t) => t.replace("    drei() {}\n", "    neu() {}\n    drei() {}\n"),
+        });
         // die Lade-Leser: Funktions-Körper laufen später, sofort gerufene und Feld-Rückrufe beim Laden
         const ast = acorn.parse(
             "AnazhRealm.A = function () { return AnazhRealm.B; };\n" +
@@ -475,7 +488,8 @@ if (argv.includes("--check")) {
         `Atlas-Ratsche OK — ${teile.length} Dateien (größte ${gross.pfad} ${gross.zeilen} Z., Auskunft ohne Sperre), ` +
             `${info.karte} Namen je in der Datei ihres Moduls (Fixpunkt der Karte), ${info.glieder} Glied-Schlüssel und ` +
             `${info.ziele} Außen-Ziele ohne Zwilling, ${info.lese} Lade-Leser nach ihrem Ziel, Liste = Tags = Platte = S, ` +
-            `?v= je Tag (${Date.now() - t0} ms)`
+            `?v= je Tag (${Date.now() - t0} ms)` +
+            ((info.heilt || []).length ? ` · die Karte heilt beim nächsten --nach-karte: ${info.heilt.join(", ")}` : "")
     );
     process.exit(0);
 }
