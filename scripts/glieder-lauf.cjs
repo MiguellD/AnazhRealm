@@ -13,6 +13,13 @@
 //
 //   node scripts/glieder-lauf.cjs <npm-skript> [--faeden n]   (n: GLIEDER_FAEDEN, sonst die Hälfte der logischen Kerne, ≥ 2)
 //   node scripts/glieder-lauf.cjs --selbsttest                 (in check:statik: das Urteil der Ketten-Ordnung, die Auflösung)
+//   node scripts/glieder-lauf.cjs <npm-skript> --nerv [a,b|lerne]  DER NERV (welt-nerv 1): nur die Glieder feuern, deren
+//       EMPFANGSFELD eine geänderte Datei berührt. Das Feld je Glied lernt der Läufer selbst (scripts/lib/nerv-feld.cjs schreibt
+//       mit, was ein Glied liest; artifacts/glieder-lauf/<skript>.feld.json, am Gerät, nie im Baum). Ohne Liste: die Dateien des
+//       Kopfs gegen origin/main samt ungebuchter Arbeit, die sich seit dem letzten Impuls bewegt haben (.nerv-stand.json);
+//       `lerne` feuert jedes Glied einmal. Das Urteil steht in artifacts/glieder-lauf/nerv-letzt.json (Leser: werkbank.cjs nerv —
+//       der Schmerz steht als Zeile im Bruch-Buch der offenen Welt und als Streifen über dem Spiel). Die Kette selbst
+//       (`check:statik`, der Puls) läuft unverändert OHNE Vorlader.
 "use strict";
 const { spawn } = require("child_process");
 const fs = require("fs");
@@ -94,9 +101,37 @@ function schlossHalter() {
     return wer === process.env.GLIEDER_SCHLOSS_ICH ? null : wer;
 }
 // Der Lauf: höchstens n Glieder zugleich, das längste zuerst. `still` unterdrückt die Ausgabe (Selbsttest).
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter }) {
+// DAS FELD (rein): feuert ein Glied auf diese Dateien? Ohne gelerntes Feld ja (es lernt dabei), mit `*git` immer; ein gelistetes
+// Verzeichnis ("stamm/") trägt jede Datei direkt darin (eine neue Datei ist eine Änderung seiner Liste)
+function feuert(feld, dateien) {
+    if (!dateien || !Array.isArray(feld) || feld.includes("*git")) return true;
+    return dateien.some((d) => feld.includes(d) || feld.includes(d.slice(0, d.lastIndexOf("/") + 1) || "/"));
+}
+// DIE WORTE EINES ROTEN GLIEDS (rein): seine eigenen roten Zeilen (❌ oder ROT), sonst seine letzten zwei. Ein Lint-Fehler steht
+// bei eslint als `  Zeile:Spalte  error  Text  Regel` unter der Zeile seiner Datei — der Nerv fügt beides zu `datei:zeile Text`
+function nervWorte(aus) {
+    const roh = aus.split(/\r?\n/).filter((s) => s.trim());
+    const lint = [];
+    let datei = "";
+    for (const s of roh) {
+        if (/^\S.*\.(js|cjs|mjs|html)$/.test(s)) datei = path.relative(ROOT, s.trim()).split(path.sep).join("/");
+        const m = /^\s+(\d+):\d+\s+error\s+(.*)$/.exec(s);
+        if (m) lint.push(`${datei}:${m[1]} ${m[2].trim().replace(/\s{2,}/g, " · ")}`);
+    }
+    const z = roh.map((s) => s.trim());
+    const rot = lint.length ? lint : z.filter((s) => /❌|\bROT\b/.test(s) && !/^✅/.test(s));
+    return (rot.length ? rot : z).slice(-2).map((s) => s.slice(0, 400));
+}
+// AM IMPULS feuern die KURZEN Glieder (bekannte Zeit ≤ NERV_KURZ_MS, auf höchstens NERV_FAEDEN Fäden): der Schmerz kommt binnen
+// einer Minute und der Nerv nimmt Puls und Macher am selben Gerät nicht die Kerne. Die langen berührten Glieder nennt das Urteil
+// beim Namen (`lang`) — sie feuern mit `--nerv ganz`, als offene Wunde und im Puls der Landung
+const NERV_KURZ_MS = 60000;
+const NERV_FAEDEN = 3;
+const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, kurzZuerst = false, fertig = null }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
-    const reihe = ord.slice().sort((a, b) => (zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0) || a.i - b.i);
+    // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
+    const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
     const erg = new Array(liste.length);
     const laeuft = new Map();
     const t0 = Date.now();
@@ -125,9 +160,18 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             const g = reihe[k++];
             laeuft.set(g.i, Date.now());
             maxZugleich = Math.max(maxZugleich, laeuft.size);
-            const r = await fahre(g.cmd, env);
+            // unter dem Nerv schreibt jedes Glied (und jedes node-Kind) sein Feld in seine eigene Datei
+            const fd = feld && path.join(feld, g.i + ".jsonl");
+            const r = await fahre(g.cmd, fd ? Object.assign({}, env, { NERV_FELD_DATEI: fd, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${VORLADER}"`.trim() }) : env);
             laeuft.delete(g.i);
             erg[g.i] = Object.assign({ cmd: g.cmd, i: g.i }, r);
+            if (fd)
+                try {
+                    erg[g.i].feld = [...new Set(fs.readFileSync(fd, "utf8").split("\n").filter(Boolean).flatMap((z) => JSON.parse(z)))].sort();
+                } catch (e) {
+                    erg[g.i].feld = null; // kein node-Prozess schrieb (ein Glied ohne node): es bleibt ohne Feld und feuert immer
+                }
+            if (fertig) fertig(erg[g.i]);
             if (!still) {
                 process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${r.code === 0 ? "GRÜN" : "ROT " + r.code} ${(r.ms / 1000).toFixed(1)} s · ${g.cmd}\n`);
                 process.stdout.write(r.aus.endsWith("\n") || !r.aus ? r.aus : r.aus + "\n");
@@ -187,11 +231,137 @@ async function selbsttest() {
     if (frei.maxZugleich !== 4) f.push(`(d) ohne Schloss liefen ${frei.maxZugleich} zugleich, Soll 4 (die Probe wäre vakuös)`);
     if (fremd.maxZugleich > LEISE || fremd.rot.length) f.push(`(d) unter fremdem Schloss liefen ${fremd.maxZugleich} zugleich, Soll ≤ ${LEISE}`);
     if (geht.maxZugleich <= LEISE || geht.rot.length) f.push(`(d) das frei gewordene Schloss gab die Fäden nicht frei (${geht.maxZugleich} zugleich)`);
+    // (e) der Nerv: ein Glied lernt sein Feld beim Lauf (die gelesene Datei steht darin, die ungelesene nicht), und `feuert` trifft
+    // nur das berührte Feld — ein Glied ohne Feld und eines mit *git feuern immer, ein gelistetes Verzeichnis trägt seine Dateien
+    const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
+    const ne = await lauf([n("require('fs').readFileSync('package.json')"), n("require('fs').readdirSync('scripts/lib')")], { faeden: 2, still: true, schloss: () => null, feld: fdir });
+    fs.rmSync(fdir, { recursive: true, force: true });
+    const [fa, fb] = ne.erg.map((x) => x.feld || []);
+    if (ne.rot.length || !fa.includes("package.json") || fa.includes("CLAUDE.md")) f.push(`(e) das Feld des lesenden Glieds: ${JSON.stringify(fa).slice(0, 120)}`);
+    if (!fb.includes("scripts/lib/")) f.push(`(e) das gelistete Verzeichnis fehlt im Feld: ${JSON.stringify(fb).slice(0, 120)}`);
+    const fz = [
+        [feuert(fa, ["package.json"]), true, "die gelesene Datei feuert"],
+        [feuert(fa, ["stamm/dienst.js"]), false, "eine fremde Datei schweigt"],
+        [feuert(fb, ["scripts/lib/neu.cjs"]), true, "eine neue Datei im gelisteten Verzeichnis feuert"],
+        [feuert(fb, ["scripts/lib/tief/x.cjs"]), false, "ein tieferes Verzeichnis schweigt"],
+        [feuert(undefined, ["x"]), true, "ein Glied ohne Feld feuert (es lernt)"],
+        [feuert(["*git"], ["x"]), true, "ein Glied, das git fragt, feuert immer"],
+        [feuert(fa, null), true, "ohne Liste feuert jedes"],
+    ];
+    const lintAus = ["", path.join(ROOT, "stamm", "x.js"), "  12:5   warning  'a' is defined but never used  no-unused-vars", "  40:12  error    'nichtDa' is not defined  no-undef", "", "✖ 2 problems (1 error, 1 warning)"].join("\n");
+    const lw = nervWorte(lintAus).join(" | ");
+    if (lw !== "stamm/x.js:40 'nichtDa' is not defined · no-undef") f.push(`(e) nervWorte nennt den Lint-Täter nicht: „${lw}“`);
+    const dw = nervWorte("✅ a\n❌ der Name _x fehlt\nEnde").join(" | ");
+    if (dw !== "❌ der Name _x fehlt") f.push(`(e) nervWorte nennt die rote Zeile nicht: „${dw}“`);
+    for (const [ist, soll, was] of fz) if (ist !== soll) f.push(`(e) feuert: ${was} — ${ist}, Soll ${soll}`);
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
     }
-    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich");
+    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Nerv lernt das Feld eines Glieds beim Lauf und feuert nur das berührte");
+}
+// DER NERV: die geänderten Dateien → die Glieder, deren Feld sie berührt → ihr Urteil in nerv-letzt.json. Die roten Zeilen eines
+// Glieds sind SEINE Worte (die letzten Zeilen mit ❌ oder ROT), der Nerv deutet nichts
+const git = (...arg) => require("child_process").spawnSync("git", arg, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+function bewegt(standDatei) {
+    const basis = git("merge-base", "HEAD", "origin/main");
+    const von = basis.status === 0 ? basis.stdout.trim() : "HEAD";
+    const kopf = [...git("diff", "--name-only", von).stdout.split("\n"), ...git("ls-files", "-o", "--exclude-standard").stdout.split("\n")].filter(Boolean);
+    let stand = {};
+    try {
+        stand = JSON.parse(fs.readFileSync(standDatei, "utf8"));
+    } catch (e) {}
+    const jetzt = {};
+    for (const d of new Set(kopf)) {
+        let m = "weg";
+        try {
+            const s = fs.statSync(path.join(ROOT, d));
+            m = s.mtimeMs + ":" + s.size;
+        } catch (e) {}
+        jetzt[d] = m;
+    }
+    return { dateien: Object.keys(jetzt).filter((d) => stand[d] !== jetzt[d]), jetzt };
+}
+async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort) {
+    const faeden = Math.min(faedenGeraet, NERV_FAEDEN);
+    // EIN Feld-Buch je Gerät (ein Glied liest dasselbe, in welcher Kette es auch steht) und die Zeiten jeder Kette am Gerät:
+    // der Nerv ordnet nach der kürzesten bekannten Zeit und schreibt seine eigenen fort
+    const dir = path.dirname(zdatei);
+    const fdatei = path.join(dir, "feld.json");
+    try {
+        for (const d of fs.readdirSync(dir)) {
+            if (!/^[\w-]+\.json$/.test(d) || d === "feld.json" || d === "nerv-letzt.json" || d === path.basename(zdatei)) continue;
+            const z = JSON.parse(fs.readFileSync(path.join(dir, d), "utf8"));
+            for (const c of liste) if (typeof z[c] === "number" && !(c in zeiten)) zeiten[c] = z[c];
+        }
+    } catch (e) {}
+    const sdatei = zdatei.replace(/\.json$/, ".nerv-stand.json");
+    const letzt = path.join(path.dirname(zdatei), "nerv-letzt.json");
+    let karte = {};
+    try {
+        karte = JSON.parse(fs.readFileSync(fdatei, "utf8"));
+    } catch (e) {}
+    const ganz = wort === "ganz" || wort === "lerne";
+    if (wort === "ganz") wort = "";
+    const b = wort && wort !== "lerne" ? null : bewegt(sdatei);
+    const dateien = wort === "lerne" ? null : b ? b.dateien : wort.split(",").map((x) => x.trim().split(path.sep).join("/")).filter(Boolean);
+    // DIE OFFENE WUNDE: ein Glied, das beim letzten Impuls rot war, feuert bei jedem weiteren — bis es grün ist (sonst verstummt
+    // der Schmerz, sobald der Macher eine andere Datei anfasst)
+    let wunde = [];
+    try {
+        const alt = JSON.parse(fs.readFileSync(letzt, "utf8"));
+        if (alt.skript === name) wunde = alt.rot.map((x) => x.cmd);
+    } catch (e) {}
+    const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuert(karte[cmd], dateien)));
+    const lang = ganz ? [] : beruehrt.filter((cmd) => !wunde.includes(cmd) && zeiten[cmd] > NERV_KURZ_MS);
+    const wahl = beruehrt.filter((cmd) => !lang.includes(cmd));
+    try {
+        os.setPriority(process.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    } catch (e) {}
+    const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
+    // die roten Worte eines Glieds sind SEINE (die letzten Zeilen mit ❌ oder ROT, sonst seine letzten zwei), der Nerv deutet nichts
+    const worte = (aus) => nervWorte(aus);
+    // das Urteil wächst je Glied: nerv-letzt.json steht nach JEDEM fertigen Glied neu (`laeuft` zählt die ausstehenden) — der Leser
+    // (werkbank.cjs nerv) spricht ein Rot in die offene Welt, sobald es fällt, nicht erst am Ende des längsten Glieds
+    const t0 = Date.now();
+    const o = { skript: name, dateien, gefeuert: wahl.length, von: liste.length, wunde: wunde.length, lang, laeuft: wahl.length, wandS: 0, gruen: [], rot: [] };
+    const schreibe = () => {
+        o.wandS = +((Date.now() - t0) / 1000).toFixed(1);
+        fs.writeFileSync(letzt + ".neu", JSON.stringify(o, null, 1));
+        // Windows: hält ein Leser die Datei gerade offen, wirft der Tausch EPERM/EBUSY — der Nerv fiel daran am 2.12. 23:48 mitten
+        // im Feuer (14 Glieder offen, kein Urteil). Er wartet den Leser ab (höchstens 2 s), dann erst ist es ein Bruch
+        for (let i = 0; ; i++)
+            try {
+                fs.renameSync(letzt + ".neu", letzt);
+                break;
+            } catch (e) {
+                if (i >= 80) throw e;
+                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+            }
+    };
+    fs.mkdirSync(path.dirname(zdatei), { recursive: true });
+    schreibe();
+    const fertig = (x) => {
+        o.laeuft--;
+        if (x.code === 0) o.gruen.push(x.cmd);
+        else o.rot.push({ cmd: x.cmd, ausgang: x.code, s: +(x.ms / 1000).toFixed(1), worte: worte(x.aus) });
+        schreibe();
+    };
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, kurzZuerst: true, fertig }) : { erg: [], rot: [], wandMs: 0 };
+    fs.rmSync(fdir, { recursive: true, force: true });
+    // ein grünes Glied schreibt sein Feld neu; ein rotes kann früh gehalten haben — es behält, was es je las
+    for (const x of r.erg) if (x.feld) karte[x.cmd] = x.code === 0 ? x.feld : [...new Set([...(karte[x.cmd] || []), ...x.feld])].sort();
+    for (const x of r.erg) zeiten[x.cmd] = x.ms;
+    fs.writeFileSync(zdatei, JSON.stringify(zeiten, null, 1));
+    o.laeuft = 0;
+    o.ohneFeld = liste.filter((c) => !Array.isArray(karte[c])).length;
+    fs.writeFileSync(fdatei, JSON.stringify(karte, null, 1));
+    schreibe();
+    if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
+    const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
+    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${lang.length ? ` (${lang.length} lange berührte nicht: ${lang.map((c) => c.replace(/^node scripts\//, "")).join(", ")})` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
+    for (const x of o.rot) console.log(`  ROT ${x.cmd} (Ausgang ${x.ausgang}, ${x.s} s)\n    ${x.worte.join("\n    ")}`);
+    process.exit(o.rot.length ? 1 : 0);
 }
 async function main() {
     // die Urteils-Wache (gate:apparat Klinge 9): die eigene ROT-Zeile trägt den Exit; die Ausgabe der Glieder reist roh
@@ -220,6 +390,8 @@ async function main() {
     } catch (e) {
         console.log(`[glieder-lauf] Priorität nicht gesenkt: ${e.message}`);
     }
+    const ni = a.indexOf("--nerv");
+    if (ni >= 0) return nerv(name, liste, zeiten, zdatei, faeden, a[ni + 1] && !a[ni + 1].startsWith("--") ? a[ni + 1] : "");
     const halter = schlossHalter();
     console.log(`[glieder-lauf] ${name}: ${liste.length} Glieder auf ${faeden} Fäden${Object.keys(zeiten).length ? " (das längste zuerst)" : ""}${halter ? ` — das GPU-Schloss hält „${halter}“: höchstens ${LEISE} zugleich, bis es frei ist` : ""}`);
     const r = await lauf(liste, { faeden, zeiten });
