@@ -630,7 +630,11 @@ while true; do
     # Zug kostet kopf und Puls (~5 min), der nächste nimmt mit, was dann bereit ist.
     if [ -z "$Z" ]; then
         puls zug "wartet auf bereite Abgaben ($(grep -c . "$W/zug-nie-leer.wartet") wartend, jüngster Zug z$n)$(nicht_gelandet)$(nachwache_rot)"
-        sleep 300
+        # DER STEMPEL WECKT DEN ZUG (02.12.): bis hier schlief der Dienst fest 300 s, ein frischer Stempel wartete bis zu 5 min auf
+        # den nächsten Blick — der Stempler legt die Marke `$W/zug-weck`, der Dienst sammelt beim nächsten 5-s-Blick; ohne Marke
+        # bleibt der Blick nach 300 s (fremde Stempel, die Nachwache)
+        i=0; while [ $i -lt 60 ] && [ ! -f "$W/zug-weck" ]; do sleep 5; i=$((i + 1)); done
+        rm -f "$W/zug-weck"
         continue
     fi
     # DASSELBE BÜNDEL FÄHRT NICHT ZWEIMAL AN DIE WAND (15.11., z451: drei grüne Abgaben fielen am Linsen-Maß des Zugs — seit die
