@@ -3234,14 +3234,37 @@ class AnazhRealm_siedlung_bewohner {
         // selbst (`feld.frei`): sie rücken ganz, statt dass einer fällt. Bis hier stand der Ring auch im Mast der Laterne.
         const FC = window.__fachwerkCore;
         const mast = FC.AUSSTATTUNG.laterne.tritt.r + AnazhRealm.BEWOHNER.saumM;
-        const masten = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z));
+        const masten = (S.plan.laternen || []).filter(
+            (l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z)
+        );
         const traegt = (q) =>
             this._landAt(q.x, q.z) &&
             !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
             !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) &&
             !masten.some((l) => Math.hypot(q.x - S.ox - l.x, q.z - S.oz - l.z) < mast) &&
             !this._bewohnerWand(q, q, true);
-        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei: (u, w) => traegt(welt(u, w)) }, sek);
+        // DER KUNDE VOR DER BUDE HÄLT SEINEN RAUM (leib-ruhe 3): wer am Abend des Programms einkauft (die Kette seines Tags ohne die
+        // Wege, koerper `tagesKette` · `tagesZiel`, je halbe Stunde gelesen), steht an den Punkten seiner Runde (`orte.einkaufRunde`:
+        // vor einer Bude, ihr zugewandt) — im Raster der Liste nehmen sie keinen Raum. Die Traube hält zu jedem den Raum eines Stands
+        // (`BEWOHNER.raumM`). Bis hier stand ein Kunde 0,9 m neben einer Traube und band zwei zu EINER Menge von sechs (stadt-voll
+        // um 0,8 Uhr).
+        const PG = KC.SPIEL_GESETZ.programm;
+        const abends = (b) => {
+            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, b.krank === true, () => 0);
+            for (let h = PG.ab; h < PG.bis; h += 0.5) if (KC.tagesZiel(K, h).akt === "einkauf") return true;
+            return false;
+        };
+        const raum = AnazhRealm.BEWOHNER.raumM;
+        const kunden = [...new Set(L0.filter((b) => b.orte.einkaufRunde && abends(b)).map((b) => b.orte.einkaufRunde))]
+            .flat()
+            .filter((p) => Math.hypot(p.x - mx, p.z - mz) <= R);
+        // (die Reihe hinter der ersten bleibt auf dem Platz, im Rechteck seines Plans: die Gasse trägt keine Traube)
+        const [eu, ew] = [Math.max(pz.ex, pz.ez), Math.min(pz.ex, pz.ez)];
+        const frei = (u, w) =>
+            Math.abs(u) <= eu &&
+            Math.abs(w) <= ew &&
+            ((q) => traegt(q) && !kunden.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < raum))(welt(u, w));
+        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei }, sek);
         if (!programm) return null;
         programm.auftritte.forEach((A, i) => {
             const auf = [];

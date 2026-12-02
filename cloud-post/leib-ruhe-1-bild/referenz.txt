@@ -16,3 +16,12 @@ Band (Zahl, keine Kopie): James 1953, Am. Sociol. Rev. 18:569–570 — 7 405 fr
          Mittel 2,4 Menschen (zitiert nach Forsyth, Group Dynamics); Hall 1966, The Hidden Dimension — persönliche Distanz
          0,45–1,2 m (der Abstand in der Traube: 1,2 m), nahe soziale Distanz 1,2–2,1 m (die Lücke zur nächsten Traube: 2,1 m).
          Soll der Trauben: Größe 2–4, im Mittel 2,4 ± 0,2.
+
+Kopf 3 (die ruhende Hand, der Kunde vor der Bude) — dasselbe Foto.
+Beweist: keine Hand steht als Fächer; wer nichts trägt, lässt die Finger locker gebeugt beieinander hängen, der Daumen liegt an.
+Band (Zahl, keine Kopie): Lee & Jung 2014, Int J Occup Saf Ergon 20:91–101 (Flexion and extension angles of resting fingers
+         and wrist), die Tafel der Ruhe-Stellungen der Hand: Grundgelenk 45–70° gebeugt, Mittel- und Endgelenk 10°. Die Zahlen
+         sind aus der Zusammenfassung der Suche gelesen, der Volltext gab 403; Band und Heft aus dem Gedächtnis.
+vorher-cc9b0ed3.png = der Stand von Kopf 2 (am main cc9b0ed3), nachher-6fe56b14.png = Kopf 3 (am main 6fe56b14).
+         Im Bau (koerper HAND_RUHE): Grundgelenk 55–65° (Zeige- bis kleiner Finger), Mittel- und Endgelenk 10°, der Daumen 46° vor die
+         Handfläche und 17° ab (11° zum Grundglied des Zeigefingers; ANGENOMMEN, ohne Quelle), an der Speichen-Kante der Hand.
