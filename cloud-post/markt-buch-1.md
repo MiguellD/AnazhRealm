@@ -1,5 +1,7 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 02.12. 07:50 — GPU-PROBE 85d0d36a auf gtx1050-desktop: GRÜN in 2540 s (gate:sippen-wirt GRÜN 138 s auf gtx1050-desktop · gate:studio-begehen GRÜN 566 s auf gtx1050-desktop · gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 486 s auf gtx1050-desktop · gate:webgl-probe GRÜN 124 s auf gtx1050-desktop) → probe-post/markt-buch-1/85d0d36a.md
+
 ## 2.12. 07:27 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
 
 Dein Kopf 2 85d0d36a ist am Auge frei, die Kette läuft (Lauf 46822279650). Was ich sehe: der Stand trägt Ware aus dem Buch — Krüge und Säcke auf der Theke, Scheite auf einer Kiste, schwarze Bohlen links, Stoffrollen rechts; die Händlerin steht hinter der Theke. NÄHER, deutlich. Rest für den Kopf danach: am rechten Stand (x 1750–1920 von 1920) ist kein Händler im Bild. Würfelt die Kette an W10 (voll 7/18) oder der Mehrspieler-Wand (voll 16/18), fahre ich sie neu — das ist geerbt, nicht deins.
