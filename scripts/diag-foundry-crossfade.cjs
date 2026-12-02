@@ -29,8 +29,6 @@
 // Exit: 0 grün · 1 rot · 2 Skript-Fehler.
 //   node scripts/diag-foundry-crossfade.cjs [--selftest]
 "use strict";
-const fs = require("fs");
-const path = require("path");
 const { statikServer, ROOT: root, hauptLauf, nullWelt, pruefer, wandEnde, selbsttestEnde, SELBSTTEST, stammLib, vm } = require("./lib/welt-boot.cjs");
 
 const { errs, check } = pruefer();
@@ -237,15 +235,12 @@ function wgslFenster(wgsl, L, mass) {
 // ===== (4a) DAS MASS DER LAGE — der Uniform-Puffer der Wahl trägt das Gefüge `Lage` des WGSL ganz =====
 // Der Täter (landmarken-9 Kopf 24, GPU-Probe 2dc82048): das Gefüge wuchs um `bezug` (76 → 80 Floats), der Puffer stand fest auf
 // 304 Byte — die Bindung zu klein, die Wahl lief nicht, auf WebGPU kein Baum. Das Gesetz: das Maß ist EINE Zahl aus dem Gefüge
-// (`WAHL_LAGE_FLOATS`), der Puffer und `_wahlLage` lesen sie — jede Zahl am Puffer daneben ist rot, mit Zeile.
-function lageMassLinse(quelle, wgsl = A.PASS_WAHL_WGSL) {
+// (`WAHL_LAGE_FLOATS`), der Puffer und `_wahlLage` lesen sie. Hier am Leben: das Maß gegen das Gefüge, `_wahlLage` bis zum letzten
+// Feld; der Puffer ohne feste Zahl ist die Absenz „LAGE-MASS“ (ABSENZEN, über stammLib.fehlt — die Zeile des Täters nennt sie).
+function lageMassLinse(wgsl = A.PASS_WAHL_WGSL) {
     let floats = 0;
     for (const [, a] of wgsl.match(/struct Lage \{([^}]*)\}/)[1].matchAll(/\w+: (?:array<vec4f, (\d+)>|vec4f)/g)) floats += 4 * (+a || 1);
-    const zeilen = quelle.split("\n");
-    const i = zeilen.findIndex((z) => z.includes('"pass-wahl-lage"'));
-    const block = i < 0 ? "" : zeilen.slice(i, i + 4).join(" ");
-    const size = /size: ([^,]+),/.exec(block);
-    const out = { floats, mass: A.WAHL_LAGE_FLOATS, zeile: i + 1, size: size ? size[1].trim() : null, schreibt: 0 };
+    const out = { floats, mass: A.WAHL_LAGE_FLOATS, schreibt: 0 };
     // `_wahlLage` füllt das Maß bis zum letzten Feld (der Bezug) — die Lage ohne NaN am Ende
     const ebene = { normal: { x: 0, y: 0, z: 0 }, constant: 0 };
     const K = A._blendeKanten(CORE.lodCrossfadeMask, 12, 26, 8, 4);
@@ -256,7 +251,7 @@ function lageMassLinse(quelle, wgsl = A.PASS_WAHL_WGSL) {
     } catch (e) {
         out.fehler = e.message;
     }
-    out.gut = floats === out.mass && out.size === "AnazhRealm.WAHL_LAGE_FLOATS * 4" && out.schreibt === 9 && !out.fehler;
+    out.gut = floats === out.mass && out.schreibt === 9 && !out.fehler;
     return out;
 }
 function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
@@ -307,6 +302,12 @@ function stufeOhneBildLinse(core, cfg, wgsl = A.PASS_WAHL_WGSL) {
 
 // ===== (5) DIE ABSENZEN DER BLENDE — [Name, Glied (null = der ganze Stamm), Anti-Muster, Täter für den Selbsttest] =====
 const ABSENZEN = [
+    [
+        "LAGE-MASS: der Uniform-Puffer der Lage der GPU-Wahl steht nie auf einer festen Zahl (das Maß ist das Gefüge, WAHL_LAGE_FLOATS)",
+        "_wahlRechnen",
+        /"pass-wahl-lage",\s*size: (?!AnazhRealm\.WAHL_LAGE_FLOATS \* 4,)/,
+        'const _alt = { label: "pass-wahl-lage", size: 304 }',
+    ],
     ["SCHATTEN: die Foundry-Maske misst nie von cameraPosition (im Schattenpass die Licht-Kamera)", "_lodCrossfadeMaskNode", /cameraPosition/, "T.cameraPosition"],
     [
         "SCHATTEN: kein Foundry-Stoff schneidet über opacityNode aus (der r184-Schattenpass liest ihn nie; nur die Blende multipliziert)",
@@ -1430,11 +1431,9 @@ async function main() {
             check(`Selbst-Test Fenster: „${name}" 1 m nach innen → die Linse nennt Löcher`, v.loecher > 0, `${v.loecher} Löcher`);
         }
         // V4b: der Täter von Kopf 24 — der Puffer der Lage mit fester Zahl (304), dazu ein Feld mehr im Gefüge: die Linse nennt beide.
+        // (die feste Zahl am Puffer nennt der Selbst-Test der Absenzen oben, „const _alt = { … size: 304 }“)
         {
-            const q = fs.readFileSync(path.join(root, "stamm", "bild-wahl.js"), "utf8");
-            const alt = lageMassLinse(q.replace("size: AnazhRealm.WAHL_LAGE_FLOATS * 4,", "size: 304,"));
-            check("Selbst-Test LAGE-MASS: der Puffer mit fester Zahl (304) → rot mit Zeile", !alt.gut && alt.size === "304", `stamm/bild-wahl.js:${alt.zeile} size ${alt.size}`);
-            const mehr = lageMassLinse(q, A.PASS_WAHL_WGSL.replace("bezug: vec4f", "bezug: vec4f, mehr: vec4f"));
+            const mehr = lageMassLinse(A.PASS_WAHL_WGSL.replace("bezug: vec4f", "bezug: vec4f, mehr: vec4f"));
             check("Selbst-Test LAGE-MASS: ein Feld mehr im Gefüge → rot", !mehr.gut && mehr.floats === mehr.mass + 4, `${mehr.floats} Floats im Gefüge · Maß ${mehr.mass}`);
         }
         // V5: die Weite der Gestalt (Krone der Birke 10,06 m) als Rand im Fenster des WGSL — die L1 der nahen Birke wird genannt.
@@ -1509,11 +1508,11 @@ async function main() {
     }
     // (4a) — DAS MASS DER LAGE: der Puffer der Wahl trägt das Gefüge ganz
     {
-        const LM = lageMassLinse(fs.readFileSync(path.join(root, "stamm", "bild-wahl.js"), "utf8"));
+        const LM = lageMassLinse();
         check(
             "LAGE-MASS: der Uniform-Puffer der GPU-Wahl, ihr Spiegel und `_wahlLage` tragen das Gefüge `Lage` des WGSL ganz (EINE Zahl, WAHL_LAGE_FLOATS)",
             LM.gut,
-            `${LM.floats} Floats im Gefüge · Maß ${LM.mass} · stamm/bild-wahl.js:${LM.zeile} size ${LM.size} · letztes Feld ${LM.schreibt}${LM.fehler ? " · " + LM.fehler : ""}`
+            `${LM.floats} Floats im Gefüge · Maß ${LM.mass} · letztes Feld ${LM.schreibt}${LM.fehler ? " · " + LM.fehler : ""}`
         );
     }
     // (4) — DIE STUFE OHNE BILD: das Fenster der GPU-Wahl (PASS_WAHL_WGSL) gegen das Gesetz an der Instanz-Distanz

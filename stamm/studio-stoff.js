@@ -1343,6 +1343,12 @@ class AnazhRealm_studio_stoff {
             const _keepX = this._lodCrossfadeMaskNode(TSL, {
                 foliage: kind === "foliage" || kind === "foliageTex" || kind === "grass",
             });
+            // PROBE Falschfarbe: das Laub der L1 rot, der L0 gelb
+            if ((kind === "foliage" || kind === "foliageTex") && mat.colorNode && mat.colorNode.a !== undefined) {
+                const _al = TSL.attribute("aLodLevel", "float");
+                const _fc = _al.greaterThan(TSL.float(1.5)).select(TSL.vec3(1.0, 0.0, 0.0), TSL.vec3(1.0, 1.0, 0.0));
+                mat.colorNode = TSL.vec4(_al.greaterThan(TSL.float(0.5)).select(_fc, mat.colorNode.rgb), mat.colorNode.a);
+            }
             {
                 // DER KANAL der Maske: der r184-Schattenpass liest colorNode.a, nie opacityNode — nur eine Maske in der
                 // Farbe gilt auch dort. Die Instanz-Wahl liest Marke und Kanal (`_instanzFensterGilt`): ein Fenster
