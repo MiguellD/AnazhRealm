@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 12:18 — GPU-PROBE 9c6c33c9 auf gtx1050-desktop: ROT in 739 s (gate:gegenstelle-bild:echt ROT 502 s — Exit 2 ohne ROTE Zeile: at async C:\actions-runner\_work\AnazhRealm\gpu-probe\scripts\lib\gegenstelle.cjs:1051:17 auf gtx1050-desktop · gate:webgl-probe GRÜN 121 s auf gtx1050-desktop) → probe-post/gegenstelle-1-wip/9c6c33c9.md
+
 ## 02.12. 12:00 — GPU-PROBE 8f4910fb auf omen-gtx1060: ROT in 1867 s (gate:gegenstelle-bild:echt ROT 209 s — ❌ GEGENSTELLE Täter B sieht A (B steht): der Grund-Stoff auf den Teilen der Kamera-Ebene zeichnet 34 % → der STOFF ist der Täter ["MeshPhysicalNode/s0/color+position+emissive+roughness","MeshStandardNode/s0/color+emissiv auf omen-gtx1060 · gate:webgl-probe GRÜN 49 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/8f4910fb.md
 
 ## 02.12. 11:08 — GPU-PROBE 18b02ecc auf radeon-890m: ROT in 421 s (gate:gegenstelle-bild:echt ROT 165 s — ❌ GEGENSTELLE Täter B sieht A (B steht): 4 % Pixel, Kamera schickt 6/12 Teile, andere Pässe 5, im ganzen Bild 1842 Pixel in [150,8,881,443]; soul/nah, zeichenbar 6/12 {"Ebene 4":5,"Ebene 0":1}, Füße -0.01 m, Auge des Seh auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/gegenstelle-1-wip/18b02ecc.md
