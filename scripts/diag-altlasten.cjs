@@ -3809,8 +3809,8 @@ function main() {
                 ],
                 [
                     "Null-Knoten (Bauer)",
-                    "const lu = this._ensureLodUniforms();\n        const A = {",
-                    "const lu = this._ensureLodUniforms(); if (!lu.uKamAuge) return null;\n        const A = {",
+                    'const lu = this._ensureLodUniforms();\n        const n = a === "rinde"',
+                    'const lu = this._ensureLodUniforms(); if (!lu.uKamAuge) return null;\n        const n = a === "rinde"',
                     /^Null-Knoten$/,
                 ],
                 [

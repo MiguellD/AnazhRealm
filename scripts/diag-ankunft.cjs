@@ -1927,7 +1927,9 @@ async function probe(arg) {
                 r.removeArchitecture(gt);
             } else m.wege.ritt = { proben: 0, grund: "kein GT" };
             // DIE DURCHSICHT: jeder Pflanzen-Stoff in der Szene (Foundry-Art Laub · Blatt-Karte · Rinde · Stiel) trägt sie im
-            // maskNode, der Schatten-Pass liest seinen eigenen maskShadowNode (die Durchsicht schneidet nie den Schatten).
+            // maskNode, der Schatten-Pass liest seinen eigenen maskShadowNode (die Durchsicht schneidet nie den Schatten). Der
+            // wiegende Boden-Stoff der Nah-Streu (`userData.durchsicht === "boden"`) trägt sie als GEOMETRIE: sein positionNode
+            // weicht (`_streuWeicht`, er wirft nie) — keine Dither-Maske im Saum.
             const PFLANZE = new Set(["foliage", "foliageTex", "bark", "stem"]);
             const stoffe = new Set();
             st.scene.traverse((o) => {
@@ -1936,7 +1938,8 @@ async function probe(arg) {
             });
             m.stoffe = stoffe.size;
             const kn = Object.values(r._kamDurchKnoten || {});
-            const ohne = Array.from(stoffe).filter((mt) => !(mt.maskNode && kn.includes(mt.maskNode)));
+            const weicht = (mt) => mt.userData.durchsicht === "boden" && !!mt.positionNode?.isNode && !mt.maskNode;
+            const ohne = Array.from(stoffe).filter((mt) => !(mt.maskNode && kn.includes(mt.maskNode)) && !weicht(mt));
             m.stoffeOhne = ohne.length;
             m.stoffeOhneArten = Array.from(new Set(ohne.map((mt) => mt.userData.foundryKind)));
             m.schattenGeschnitten = Array.from(stoffe).filter((mt) => mt.maskNode && mt.maskNode.isNode && !(mt.maskShadowNode?.isNode)).length;

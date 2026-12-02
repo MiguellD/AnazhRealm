@@ -1914,18 +1914,18 @@ async function lauf() {
                 befund.graben = await page.evaluate((f) => window.__wasserGraben({ fluss: f }), ORTE.fluss);
             }
             if (soll("damm")) befund.damm = await page.evaluate((f) => window.__wasserDamm({ fluss: f }), ORTE.fluss);
-            // K12 SELBSTTEST (Richter-Entscheid 25.11.), ganz zuletzt (er stellt die Stunde der Gezeit): zum ersten Niedrigwasser des
-            // Gesetzes (gelaende-core `GEZEIT`: T_M2 / 4) steht die Linse mit trocken 0, und der Spiegel ohne die Gezeit fällt ROT
+            // K12 SELBSTTEST (Richter-Entscheid 25.11.), ganz zuletzt (er stellt den Träger der Gezeit): beim niedrigsten Niedrigwasser
+            // des Gesetzes (gelaende-core `GEZEIT_TIEF`) steht die Linse mit trocken 0, und der Spiegel ohne die Gezeit fällt ROT
             if (soll("leser"))
                 befund.leserEbbe = await page.evaluate(async (o) => {
                     const r = window.anazhRealm;
-                    r._gezeitStunde = () => window.__gelaendeCore.GEZEIT.teile[0].stunden / 4;
+                    r._gezeitStand = () => window.__gelaendeCore.GEZEIT_TIEF;
                     r._pegelTakt();
                     try {
                         const a = { orte: [o.kueste], kueste: o.kueste, meer: o.meer };
                         return { echt: await window.__wasserLeser(a), mutant: await window.__wasserLeser(Object.assign({ ohneTide: true }, a)) };
                     } finally {
-                        delete r._gezeitStunde;
+                        delete r._gezeitStand;
                         r._pegelTakt();
                     }
                 }, ORTE);

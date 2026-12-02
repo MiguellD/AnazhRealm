@@ -268,6 +268,12 @@ var SAISON_GESETZ = {
         { ti: 0x6e6650, ac: 0x847c64, pr: 0.06, bl: 0.0, ha: 0.35 },
     ],
     bau: 0x4f7a30,       // die Toenung, mit der ein Koerper gebacken ist (Sommer, setSeasonColors("summer"))
+    // himmel-buch-1 (02.12.) — DAS TOTE GLIED (NPV): die Farbe der abgestorbenen Pflanze, Aehre und Stroh des Grases (emitGrass
+    // `seedCol`, der Gras-Phaenotyp `seedTan` lesen DIESE Zahl). Die Welt toent im Jahr nur den GRUENEN Anteil einer Ecke: ihre
+    // Farbe entmischt in zwei Glieder (lineare Entmischung GV/NPV, Roberts u. a. 1993; Asner & Heidebrecht 2002), gruen = `bau`,
+    // tot = `stroh` (`_saisonTon`). Bis dahin trug jede Gras-Ecke das Mul des Sommer-Laubs: die Aehre stand im Herbst bei
+    // Albedo R 1,48 (> 1, sRGB 255·182·122, R/B 7,6 — die gluehende Wiese unter Decke, Kueste 0,5), jetzt 0,664 (213·190·130).
+    stroh: 0xc8b27a,
     mulMin: 0.25, mulMax: 4.0,
     kartenGewicht: 0.8,  // die Karte folgt der Saison zu 80 % (Impostor-Shader mix(1, uSeasonMul, 0.8))
     // vegetation.K5 (30.10., additiv) — DIE PRAESENZ DES JAHRS: `pr` zieht jedes Blatt (aType typ.laub), `bl` jede Bluete
@@ -3228,7 +3234,7 @@ function emitGrass(P) {
     const N = Math.max(3, Math.round(lerp(50, 150, P.density) * lf));
     const baseCol = vegFarbe(seasonTint).multiplyScalar(0.6),
         tipCol = vegFarbe(seasonAccent).multiplyScalar(GRAS_SPITZE_HELL);
-    const seedCol = vegFarbe(P.seedTan || 0xc8b27a);
+    const seedCol = vegFarbe(P.seedTan || SAISON_GESETZ.stroh);
     const SH = P.seedHead || 0;
     // Die Stufe der Ähre: Ährchen je Ähre und Segmente des Stängels aus ihrer Budget-Zeile (`lod.budget.grass[stufe].aehre`),
     // die Labor-Stufe L0 die volle Zahl des Gesetzes. Die Welt-Skala des Grases trägt die Adern in Metern.
@@ -5201,7 +5207,7 @@ function deriveParamsPlant(pre, alter) {
             clump: ((PORTAL_RENDER_CONFIG.understory.grassStep * TEPPICH_REICH) / PORTAL_RENDER_CONFIG.placement.scale.gras) * lerp(0.9, 1.1, leaf),
             droop: clamp(0.35 + trop * 0.7, 0.04, 1.35),
             seedHead: clamp((leaf - 0.32) * 1.5, 0, 1),
-            seedTan: 0xc8b27a,
+            seedTan: SAISON_GESETZ.stroh,
             windGain: 1.3,
         }; // Belaubung -> Aehren/Rispen, Gravitropismus -> Fontaene
     }

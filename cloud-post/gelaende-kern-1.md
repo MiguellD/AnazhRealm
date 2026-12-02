@@ -1,5 +1,11 @@
 # Stand-Blatt gelaende-kern-1 — ZWISCHENSTAND
 
+## 2.12. 11:40 — main ea518a25 im Kopf-13-Baum (W10 haus-gang-1 steht am main; die Mehrspieler-Heilung noch nicht)
+
+- **Berührte Dateien (mein Gebiet):** `gelaende-core.js` · `hoehlen-core.js` · `spec/profiband/haushalt.json` · dieses Blatt. Der Merge rührt fremde Dateien nur als Vereinigung an: `package.json` check:vorab (meine drei Kerne + `wolken-core.js` von himmel-buch-1), `spec/stamm/modul-karte.json` (Wasser/hydro `_kreaturDachRichtung` + `_gezeitHafen`/`_gezeitMond`; Stoff/material meine fünf Gestein-Namen + `_durchsichtTsl`/`_streuWeichGewicht`/`_streuWeicht`), die Versions-Stempel auf 18.546.490 (auch `worlds/hoehlen|krater|schicht`). merge-tree der Wurzeln: 6 Konflikte, alle Listen oder Stempel, 0 im Gesetz.
+- **Vor-Schub am Merge 8c97387:** check:statik · format:check · lint — 3 Befehle grün. Bär und Stadtverkehr am Merge laufen (node, gleiche Saat); die Zahlen stehen im nächsten Eintrag.
+- **Kein Vorprüf-Kopf** bis „beide Wände heil“ (Ordnung 09:50); dieser Stand liegt als WIP mit `bild:`-Ruf.
+
 ## 2.12. 11:25 — die Bilder und der Verkehr
 
 - **Bilder (Radeon 890M, WIP 84cea2a3):** bild:hoehle-gang GRÜN (Ziel 6 m voraus im Gang frei, Vordergrund 80,0 % → 0,0 %; im Bild die Röhre, hangauf das Portal mit Himmel und Fichten) · bild:hoehle-muendung GRÜN (die Kluft als Grashalde, am Knick die Fels-Stirn mit dem Portal, keine Spalte, keine Platte) · krater-rand GRÜN an a0f43dba (bodenSatz 16,1 → 33,9 %).
