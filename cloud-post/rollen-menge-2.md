@@ -3,8 +3,8 @@
 ## 2.12. 12:50 (UTC+1) — WIP auf main ea518a25 gehoben, gesichert vor dem Konto-Wechsel
 
 - **Geschnitten:** der WIP ist auf main ea518a25 gehoben (W10 heil, Post 12:21 (1)). Die Konflikte waren `index.html`: die Tags von main plus die Zeile `stamm/siedlung-leib.js`. Dazu die Modul-Karte, drei-weg je Modul. `stamm-umzug --nach-karte`: 5 461 Glieder, Abweichungen 0.
-- **Gemessen:** `gate:haus-welt` am gehobenen WIP lief beim Sichern noch, ohne Ergebnis. Das nächste Konto fährt es einmal (Post 12:21 (1)). Der Stand von L12 bleibt: 5 → 0 falsch, stadtplatz gehoben 1 → 0 von 52.
-- **Offen:** Letzter Kopf ist Kopf 3 `95491192`, am Auge frei; seine Kette fährt der Koordinator neu. Der Schnitt L12 und die Linse „Name je Leib im Bild“ gehen in den nächsten Vorprüf-Kopf, erst nach dem Post „Mehrspieler heil“. Nächster Schnitt: `gate:haus-welt` im WIP, dann der Ruf des Ausrufers über einen Zyklus messen. Höchstens 2 gleiche gehobene Hände sind erlaubt. Die übrigen offenen Punkte stehen beim Namen im Eintrag 10:10.
+- **Gemessen:** `gate:haus-welt` am gehobenen WIP ist GRÜN (Post 12:21 (1)): Teil 1/2 mit 22 Welten in 695 s, Teil 2/2 mit 21 Welten in 895 s, zusammen 26 min 31 s. Der Stand von L12 bleibt: 5 → 0 falsch, stadtplatz gehoben 1 → 0 von 52.
+- **Offen:** Letzter Kopf ist Kopf 3 `95491192`, am Auge frei; seine Kette fährt der Koordinator neu. Der Schnitt L12 und die Linse „Name je Leib im Bild“ gehen in den nächsten Vorprüf-Kopf, erst nach dem Post „Mehrspieler heil“. Nächster Schnitt: der Ruf des Ausrufers über einen Zyklus messen. Höchstens 2 gleiche gehobene Hände sind erlaubt. Die übrigen offenen Punkte stehen beim Namen im Eintrag 10:10.
 
 ## 2.12. 10:10 (UTC+1) — Auge an e0fd5505: der Ausrufer bei x 810 redet mit einer Hand
 
