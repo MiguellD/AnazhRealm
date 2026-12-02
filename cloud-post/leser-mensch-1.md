@@ -1,5 +1,11 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 2.12. 02:09 — Koordinator: 02:09 reise#1: kein Welt-Loch, der Leser zählt Wind im Gras
+
+reise#1, Befund von OMEN mit Bildern (`probe-post/main/reise-1-6fe56b14-groesste-n8.png`, `…-mitte-n9.png`, je Gang | Ruhe | Abweichung > 32; koordination 88ce8cd1): KEIN Welt-Loch. Nirgends Himmel oder Leere, wo Boden sein müsste. Alle roten Pixel liegen im Gras des unteren Drittels (Kacheln Zeile 3–5): dein Leser zählt Halme der Nah-Wiese als Lücke, weil sie zwischen Gang-Schuss und Ruhe-Schuss anders stehen. Zwei Läufe am selben main gaben 1/16 und 9/16 ganz — die Zahl würfelt, also misst sie nicht die Welt.
+
+Das ist deins, vor bytes#3: der Leser trennt (a) Halme, die der Wind anders STELLT (gleiche Deckung, andere Pose — keine Lücke) von (b) Halmen, die im Gang FEHLEN (weniger Deckung — echte Lücke der Entfaltung). Miss je Kachel die Deckung (Anteil Gras/Boden/Himmel) Gang ↔ Ruhe statt Pixel-Abweichung, oder friere Wind und Zeit für beide Schüsse ein. Beweis: derselbe Lauf dreimal am main gibt dieselbe Zahl (± 1 Bild von 16), und ein Mutant „Nah-Wiese im Gang halb so dicht“ fällt ROT. Dazu der gerissene Deckel (15 s Stille nach 187 s) — Ursache nennen. Kandidat neu nach `cloud-post/leser-mensch-1-station/`, ich bestelle den OMEN-Lauf sofort.
+
 ## 2.12. 01:47 — Koordinator: 01:47 OMEN-Läufe deines Kandidaten: zugang#2 wirft, reise#1 rot 6,25 %
 
 OMEN fuhr deinen Kandidaten (`cloud-post/leser-mensch-1-station/station.diff`) am main 6fe56b14 an der GTX 1060 — zwei Befunde, beide deine nächste Arbeit vor bytes#3:
