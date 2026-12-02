@@ -954,10 +954,13 @@
       if(!P.flaechig) layJoists(L.top); });                                  // levels[last].top == eaveY → Dachbalkenlage inklusive, keine Doppellage · FLÄCHEN-STUFE: die Balkenlage schläft im Innern, der Ständer-/Rähm-Ring bleibt die Fassade
     return g; }
 
-  const winEG = modern?{off:1.18,ch:1.55}:{off:0.95,ch:0.95}, winOG = modern?{off:1.02,ch:1.45}:{off:0.80,ch:0.92};   // modern: grosse Fensterbänder
+  // DAS MASS DES FENSTERS (haus-huelle-1, Band: Baukonstruktions-Handbuch 1908, digital.ub.uni-paderborn.de — die gewöhnliche Brüstung 0,85 m
+  // (0,8–0,9), die Breite am bürgerlichen Wohnhaus 0,9–1,2 m, Breite zu Höhe bis 1 : 2): das alte Fenster 1,05 × 1,25 m (1 : 1,2; vorher
+  // 1,05 × 0,95 liegend), seine Brüstung 0,86 m über dem Fuß der Schwelle (vorher 0,66 m); im Obergeschoss 1,05 × 1,2 m, Brüstung 0,86 m
+  const winEG = modern?{off:1.18,ch:1.55}:{off:1.305,ch:1.25}, winOG = modern?{off:1.02,ch:1.45}:{off:1.30,ch:1.20};   // modern: grosse Fensterbänder
   function wallSpec(){const S=[];
     const isAxis=c=>Math.abs(Math.abs(c)-fw)<0.28||Math.abs(c)<0.28;        // ±fw und Mitte: Ständer/Treppe → dort kein Fenster
-    const takt=modern?1:((rnd()<0.5)?1:2);                                             // Fenstertakt pro GEBÄUDE: jedes / jedes zweite geeignete Feld
+    const takt=(rnd(),1);                                                              // Fenstertakt: JEDES geeignete Feld (haus-huelle-1; der Wurf bleibt im Strom) — bis hier trug jedes zweite alte Haus nur jedes zweite Feld: EIN Fenster in 7 m Wand
     const ogPlaster=rnd()<0.6;                                             // OG-Material pro Gebäude (konsistent)
     const patternFor=(ax,wantDoor)=>{ const n=ax.length-1, flds=[];        // symmetrisches Rollen-Muster nach Feldindex (gilt für ALLE Geschosse → Fenster fluchten)
       for(let i=0;i<n;i++){const lo=ax[i]+ps,hi=ax[i+1]-ps; flds.push({i,lo,hi,c:(lo+hi)/2,wdt:hi-lo});}
@@ -1076,6 +1079,12 @@
     if(Math.abs(hearthX-(_pw.x0+_pw.x1)/2)<_hf+0.45 && hearthZ*_pw.oz>_zRp-0.55) hearthZ=-Math.abs(hearthZ)*_pw.oz; }   // NUR wenn der Kamin sonst IN den Flügel-Tent ragen würde → auf die freie First-Seite spiegeln; sonst Seed-frei
   if(!modern) WALLS.forEach(w=>{ if(!w.win) return; const wc=(w.lo+w.hi)/2, wx=w.horiz?wc:w.fixed, wz=w.horiz?w.fixed:wc;
     if(Math.abs(wx-hearthX)<STACK_W/2+P.doorW/2 && Math.abs(wz-hearthZ)<STACK_W/2+P.doorW/2){ w.type='pier'; w.win=null; } });                          // GESETZ: kein Fenster im Kaminrohr-Korridor (hearthX,hearthZ) — Öffnung wird Pfosten, der Stack durchstösst nie ein Fenster
+  // DIE WAND DES GERÄTS (haus-huelle-1): was der Werk-Bau in der Achse der Tür an seine Rückwand stellt (ROLLEN_HAUPT: das Hauptstück mit
+  // `wand`, sonst sein Begleiter `hinter`), steht vor geschlossener Wand — das Feld dahinter wird im Erdgeschoss Pfosten. Seit jedes Feld
+  // sein Fenster trägt, nahm die Fensternische (0,4 m frei) dem Backofen sonst die einzige Wand.
+  if(WERKHAUS&&RP.funktion&&ROLLEN_HAUPT[RP.funktion]){ const HS=ROLLEN_HAUPT[RP.funktion], l=HS.wand?HS.l:(HS.hinter?HS.hinter[1]:0);
+    if(l>0) WALLS.forEach(w=>{ if(!w.win||!w.horiz||!(w.fixed>0)||!(w.yLo<levels[0].top)) return; const c=(w.lo+w.hi)/2, h=w.win.wd/2+0.1;
+      if(c+h>doorX-l/2 && c-h<doorX+l/2){ w.type='pier'; w.win=null; } }); }
   let _si=(Math.round(P.seed*97+41)*2654435761+12345)>>>0; const rndI=()=>{ _si=(_si*1664525+1013904223)>>>0; return _si/4294967296; };
   const zMinI=-Dp/2+0.12, zMaxI=Dp/2-0.12;
   // RAUMPROGRAMM: ein Haus hat Räume mit GRÖSSENVERHÄLTNISSEN, nicht gleich große Zellen. Schnitte aus Gewichten abgeleitet.
@@ -1122,8 +1131,9 @@
     else { const x=w.fixed, xi=x>0?x-d:x+d; addCircR(Math.min(x,xi),a0,Math.max(x,xi),a1,k,'fenster'); } });
   // Giebelfenster vs. Innenwand: durch die Raster-Kopplung gelöst — Schnitte liegen auf bz-Ständerachsen,
   // Querwände treffen den Giebel daher am Pfosten ZWISCHEN den Fensterfeldern. Kein Veto nötig, kein Fenster blockiert.
+  const GEFACH_TAFEL=0.06;
   function infill(g,a0,a1,y0,y1,fixed,horiz,brick,dick){ if(a1-a0<0.04||y1-y0<0.04)return; const ac=(a0+a1)/2,yc=(y0+y1)/2,al=a1-a0,yl=y1-y0;   // dick (nur die glatte Wand, GLATT): die Zelle in voller Wandstärke, als Platte in EINEM Ton
-    if(brick===false||HOLZWAND){ if(dick){ platte(g,horiz,fixed,a0,a1,y0,y1,'lehm',dick); return; }   /* HOLZWAND (haus-stoff-1): das Feld des Holzbaus ist EINE Bohlen-Tafel in jeder Stufe — bis hier stand das Backstein-Feld nah als Holz-Stücke im Maß des Steins (0,32 × 0,15 m mit Fuge), in der Flächen-Stufe als Fläche im Mauerwerk-Verband: es las als Ziegel aus Holz */ if(horiz)beam(g,ac,yc,fixed,al,yl,0.09,'lehm'); else beam(g,fixed,yc,ac,0.09,yl,al,'lehm'); return; }  // glattes Putzfeld
+    if(brick===false||HOLZWAND){ if(dick){ platte(g,horiz,fixed,a0,a1,y0,y1,'lehm',dick); return; }   /* HOLZWAND (haus-stoff-1): das Feld des Holzbaus ist EINE Bohlen-Tafel in jeder Stufe — bis hier stand das Backstein-Feld nah als Holz-Stücke im Maß des Steins (0,32 × 0,15 m mit Fuge), in der Flächen-Stufe als Fläche im Mauerwerk-Verband: es las als Ziegel aus Holz */ if(horiz)beam(g,ac,yc,fixed,al,yl,GEFACH_TAFEL,'lehm'); else beam(g,fixed,yc,ac,GEFACH_TAFEL,yl,al,'lehm'); return; }  // glattes Putzfeld — die Tafel GEFACH_TAFEL stark in der Achse der Wand: Ständer, Riegel und Strebe (16 cm) stehen 5 cm vor ihr (haus-huelle-1; vorher 9 cm stark, 3,5 cm: aus 8 m las die Wand als Fläche mit aufgemalten Linien)
     const [bw,bh,m]=lage(true), bt=dick||0.085; const nr=Math.max(1,Math.round(yl/bh)),rh=yl/nr;       // Backstein-Ausfachung, versetzte Lagen; EINE Quelle des Steins: das Verband-Gesetz (der Stoff webt dasselbe Maß; bis E8 0,32 × 0,15 m, Fuge 0,025 — heute das Maß der Bohle, `lage`)
     if(P.flaechig||(!STEIN_ECHT&&UEBER_GROSSFORMAT())){   // FLÄCHEN-STUFE (Stufe 1): das Gefach als EINE Backstein-Fläche — sie trägt das Mittel ihres Verbands (`_baseFor`: Stein ÷ eins; bis haus-ziegel-putz reiste der Stein-Anteil des Gefachs als `__fuge` mit und der Bake mischte den Lehm der Kultur ein)
       if(dick)platte(g,horiz,fixed,a0,a1,y0,y1,'backstein',dick); else if(horiz)beam(g,ac,yc,fixed,al,yl,bt,'backstein'); else beam(g,fixed,yc,ac,bt,yl,al,'backstein'); return; }
@@ -2475,8 +2485,8 @@
       lochWand(g,true, zQ, tx-tw/2, tx+tw/2, y0, y1, wHole, wr, twT);
       lochWand(g,false, xL, tz-tw/2+twT, tz+tw/2-twT, y0, y1, sHole, wr, twT);
       lochWand(g,false, xR, tz-tw/2+twT, tz+tw/2-twT, y0, y1, sHole, wr, twT); }
-    if(_tHolz&&!_fern&&SICHT){ [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(c2=>beam(g,tx+c2[0]*(tw/2-0.08),baseY+h/2,tz+c2[1]*(tw/2-0.08),0.22,h,0.22,'holz'));   // die vier Eckständer und je Geschoss der Riegel-Kranz, 3 cm vor der Bohle
-      for(let s=1;s<=nB;s++){ const ry=Math.min(baseY+h-0.09,baseY+s*lvH); [1,-1].forEach(sg=>{ beam(g,tx,ry,tz+sg*(tw/2-0.08),tw-0.22,0.18,0.22,'holz'); beam(g,tx+sg*(tw/2-0.08),ry,tz,0.22,0.18,tw-0.22,'holz'); }); } }
+    if(_tHolz&&!_fern&&SICHT){ [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(c2=>beam(g,tx+c2[0]*(tw/2-0.08),baseY+h/2,tz+c2[1]*(tw/2-0.08),0.22,h,0.22,'stamm'));   // die vier Eckständer und je Geschoss der Riegel-Kranz, 3 cm vor der Bohle — im Ton des Helms (die Rolle stamm; haus-huelle-1: der Schaft stand in EINEM Ton)
+      for(let s=1;s<=nB;s++){ const ry=Math.min(baseY+h-0.09,baseY+s*lvH); [1,-1].forEach(sg=>{ beam(g,tx,ry,tz+sg*(tw/2-0.08),tw-0.22,0.18,0.22,'stamm'); beam(g,tx+sg*(tw/2-0.08),ry,tz,0.22,0.18,tw-0.22,'stamm'); }); } }
     for(let s=1;s<=nLv&&_tN.boeden!==false;s++){ const fy=baseY+Math.min(h-0.35, s*2.4); beam(g,tx,fy+0.06,tz,tw-2*twT+0.06,0.12,tw-2*twT+0.06,'boden'); }   // GESCHOSSBÖDEN — der Schaft ist bewohnbar
     if(!(_fern&&_tN.tueren===false)){ bogenRahmen(g,tx,baseY+pH,tz+szT*(tw/2+0.03),pw2,true,(P.bogenTyp&&P.bogenTyp!=='none')?P.bogenTyp:'rund',_tHolz?'holz':wr); beam(g,tx,baseY+0.75,tz+szT*(tw/2-0.06),pw2*2-0.14,1.5,0.09,'holz'); aussentreppe(g,tx,tz+szT*(tw/2+0.08),0,szT,pw2*2); }   // Blendbogen + Torblatt in der Laibung + Stufen (die ferne Stufe ohne Türen: der Körper steht geschlossen)
     { for(let s=1;s<nLv;s++){ const cy=baseY+1.8+s*2.4;
@@ -3358,7 +3368,7 @@
   stein:  new THREE.MeshStandardMaterial({vertexColors:true,color:0x8d857a,map:_texSt||null,roughness:.96,metalness:0,side:THREE.DoubleSide}),   /*Quaderverband-Karte*/
   ziegel: new THREE.MeshStandardMaterial({color:0x9c4a35,map:_texZi||null,roughness:.82,metalness:0,side:THREE.DoubleSide}),
   boden:  new THREE.MeshStandardMaterial({color:0x7d5c39,roughness:.8,metalness:0,vertexColors:true}),
-  glas:   new THREE.MeshStandardMaterial({color:0x33576a,roughness:.15,metalness:0,transparent:true,opacity:.42}),
+  glas:   new THREE.MeshStandardMaterial({color:0x2a363f,roughness:.15,metalness:0,transparent:true,opacity:.42}),   // DAS GLAS BEI TAG (haus-huelle-1): der dunkle Spiegel des Himmels (vorher 0x33576a: das Fenster leuchtete blau aus der Wand)
   dunkel: new THREE.MeshStandardMaterial({color:0x14161a,roughness:1,metalness:0}),
   feuer:  new THREE.MeshStandardMaterial({color:0xff8636,emissive:0xff5212,emissiveIntensity:1.5,roughness:.7}),
   moebel: new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:.86,metalness:0,vertexColors:true}),
@@ -3376,7 +3386,7 @@
   stamm:  new THREE.MeshStandardMaterial({color:0x5b4327,roughness:.95,metalness:0,vertexColors:true}),
   stroh:  new THREE.MeshStandardMaterial({color:0xcaa44e,roughness:1,metalness:0,side:THREE.DoubleSide}),
   kupfer: new THREE.MeshStandardMaterial({color:0x5a917c,roughness:.55,metalness:.35,side:THREE.DoubleSide}),
-  glasdunkel: new THREE.MeshStandardMaterial({color:0x2b4457,roughness:.25,metalness:.1,transparent:true,opacity:0.92}),   // SCHLAF-GLAS: Fenster, die nachts dunkel bleiben — nicht jedes Haus wacht
+  glasdunkel: new THREE.MeshStandardMaterial({color:0x1e2830,roughness:.25,metalness:.1,transparent:true,opacity:0.92}),   // SCHLAF-GLAS: Fenster, die nachts dunkel bleiben — nicht jedes Haus wacht
   laternenglas: new THREE.MeshStandardMaterial({color:0x33576a,roughness:.15,metalness:0,transparent:true,opacity:.42}),   // DAS GLAS DES LATERNEN-KOPFS: der Stoff des Fensterglases, das Datum der Laterne (__licht laterne)
   glasfern: new THREE.MeshStandardMaterial({color:0x46687e,roughness:.22,metalness:.45}),   // FERN-GLAS-GESETZ: Glas trägt fern als OPAKER Spiegelkörper — Transparenz ohne Innenleben liest sich als Geist
       };
@@ -3409,7 +3419,7 @@
     //  bleibt Shell-Glue — sie liest bauRezept aus DIESER Quelle.
     // ═══════════════════════════════════════════════════════════════════════
     // prettier-ignore
-    const DEFCOL={holz:0x5a4632, gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:0x5b4327, glas:0x33576a, glasfern:0x46687e, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
+    const DEFCOL={holz:0x5a4632, gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:0x5b4327, glas:0x2a363f, glasfern:0x46687e, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
     // prettier-ignore
     const KULTUR={
   alemannisch:     { label:'Alemannisch · steil, hell',   pitch:55, W:8,  D:9,  st:2, brace:'andreas', stil:'alt',    col:{holz:0x6e4f30, gefach:0xe9e3d6, ziegel:0x9c4a35, ziegel2:0x7e3826} },
@@ -3748,6 +3758,7 @@
     function _bauWenn(w, hp, rahmen){ if(!w) return true; const v=(rahmen&&w.aus in rahmen)?rahmen[w.aus]:hp[w.aus];
   return ('ist' in w)?v===w.ist : ('nicht' in w)?v!==w.nicht : ('in' in w)?w.in.indexOf(v)>=0 : ('ab' in w)?v>=w.ab : true; }
     // prettier-ignore
+    var LAND_GESCHOSSE = 2;
     function bauRezept(z, haushalt, seed){
   z=z||{}; const nz=z.nutzung||'wohnhaus', N=BAU_NUTZUNG[nz];
   if(!N) throw new Error('fachwerk: die Nutzung „'+nz+'“ trägt keine Zeile in BAU_NUTZUNG');
@@ -3790,7 +3801,13 @@
   // DAS WORT DES ORTS gilt in beide Richtungen (stadt-rueckfall): was er über die Kultur hob (Stadtkörper, Viertel), steht über dem Maximum der Zeile;
   // was er unter sie senkte (die Höhe des Viertels fällt zum Rand, `erbe.hoch`), ist ihr Deckel — der Haushalt breitet sich, er steigt nicht.
   // Bis hier hörte das Programm nur das Heben: am Rand von „dorf 7 9310“ stieg das Wohnhaus von 1 auf 3 bis 5 Geschosse (Traufe Rand 3,2 → 8,6 m)
-  const sO=pz.storeys||1, senkt=sO<kultSt, gmin=senkt?Math.min(N.geschosse[0],sO):N.geschosse[0], sOrt=sO>kultSt||senkt?sO:gmin, gmax=senkt?Math.max(gmin,Math.min(N.geschosse[1],sO)):Math.max(N.geschosse[1],sOrt);
+  const sO=pz.storeys||1, senkt=sO<kultSt, gmin=senkt?Math.min(N.geschosse[0],sO):N.geschosse[0], sOrt=sO>kultSt||senkt?sO:gmin, gmaxZ=senkt?Math.max(gmin,Math.min(N.geschosse[1],sO)):Math.max(N.geschosse[1],sOrt),
+    // DAS WOHNHAUS DES LANDS BREITET SICH (haus-huelle-1; das Bild im Dorf: vier Geschosse auf 7 m Breite, 7 von 10 Wohnhäusern eines
+    // Dorfs — die Zeile erlaubt 1–4, der Deckel des Fußes (das 1,6-Fache des Loses der Kultur) trieb den Haushalt nach oben). Band: das
+    // Bauernhaus des Dorfs steht ein- bis zweigeschossig unter dem Dach (Fachhallenhaus eingeschossig; mitteldeutsches Haus und die
+    // Fachwerk-Bauernhäuser der Bauforschung Baden-Württemberg zweigeschossig). Ohne dichten Rahmen steigt es höchstens auf
+    // LAND_GESCHOSSE (oder die Zahl seiner Kultur, oder was der Ort hob) — der Fuß wächst bis 165 m², das Los folgt ihm.
+    gmax=(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
   const fuss=(eg,s)=>(s>1?Math.max(eg+A.alle/s, A.og/(s-1)+A.alle/s):eg+A.og+A.alle)/nutz;
   let gr='I', armF=0;
   for(const g of N.grundriss){
@@ -17590,7 +17607,12 @@
             f = function (teil, farbe) { teil.color = farbe; return teil; }; // prettier-ignore
         if (form === "wind") {
             var W = G.wind,
-                d = 2 * W.rotorM;
+                d = 2 * W.rotorM,
+                stufen = [],
+                si;
+            // DIE STUFEN DER TREPPE (haus-huelle-1: sie stand als EIN Brett): 14 Tritte zwischen zwei Wangen, vom Grund am Ende des
+            // Sterzes (x −7,0 · y 0,34) zum Podest (x −3,9 · y 4,26) — die Steigung 0,28 m, der Auftritt 0,22 m (die steile Mühlentreppe, 51°)
+            for (si = 0; si < 14; si++) stufen.push(f(t("box", "holz", [-7.0 + ((si + 0.5) * 3.1) / 14, 0.34 + ((si + 0.5) * 3.92) / 14, 0], [0.26, 0.05, 0.9]), F.brett));
             return {
                 muehle: "wind",
                 parts: [
@@ -17609,7 +17631,8 @@
                     // die Öffnungen und der Aufgang (hinter den Teilen des Gelenks: Teil 0 das Kreuz, Teil 2 der Kasten bleiben)
                     f(t("box", "holz", [-3.02, 5.3, 0], [0.1, 2.0, 1.0]), F.oeffnung), // die Tür in der Rückwand (ihre Schwelle am Boden des Kastens, 4,3 m)
                     f(t("box", "holz", [-3.5, 4.24, 0], [1.1, 0.12, 1.6]), F.bock), // das Podest vor ihr
-                    f(t("box", "holz", [-5.45, 2.3, 0], [5.0, 0.1, 1.0], [0, 0, 0.9]), F.brett), // die Treppe: vom Grund am Ende des Sterzes zum Podest (51°), über dem Sterz
+                    f(t("box", "holz", [-5.45, 2.3, 0.48], [5.0, 0.22, 0.06], [0, 0, 0.9]), F.bock), // die Treppe: zwei Wangen vom Grund am Ende des Sterzes zum Podest (51°), über dem Sterz — zwischen ihnen die Stufen (`stufen`)
+                    f(t("box", "holz", [-5.45, 2.3, -0.48], [5.0, 0.22, 0.06], [0, 0, 0.9]), F.bock),
                     f(t("box", "holz", [-5.45, 3.2, 0.52], [5.0, 0.08, 0.08], [0, 0, 0.9]), F.bock), // ihre Handläufe
                     f(t("box", "holz", [-5.45, 3.2, -0.52], [5.0, 0.08, 0.08], [0, 0, 0.9]), F.bock),
                     f(t("box", "holz", [-3.02, 9.2, 0], [0.1, 0.7, 0.7]), F.oeffnung), // die Luke des Steinbodens über der Tür
@@ -17621,7 +17644,7 @@
                     f(t("box", "holz", [2.95, 7.55, -2.25], [0.24, 6.5, 0.24]), F.bock),
                     f(t("box", "holz", [-2.95, 7.55, 2.25], [0.24, 6.5, 0.24]), F.bock),
                     f(t("box", "holz", [-2.95, 7.55, -2.25], [0.24, 6.5, 0.24]), F.bock),
-                ],
+                ].concat(stufen),
                 connections: [{ partA: 0, partB: 2, type: "pinning" }],
                 // der Fuß im Grund (lokal, halbe Maße um die Mitte ox/oz): vom Ende des Sterzes bis vor das Kreuz, quer die Spanne der Flügel
                 fuss: { ex: 6.8, ez: W.rotorM + 0.1, ox: -1.0, oz: 0 },
