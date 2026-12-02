@@ -1,6 +1,6 @@
 # Stand-Blatt markt-buch-1 — Markt und Waren als Gesetzbuch (`markt-core.js`)
 
-Status: ZWISCHENSTAND · Karte 2 gebucht 176 von 1 718 · Basis main abb95ad5953307d60c442740d59257d74d3b62dc
+Status: ZWISCHENSTAND · Karte 2 gebucht 182 von 1 718 · Basis main 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 · Kopf 2 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6
 
 ## 1.12. — Täter-Zahl (gemessen in node an main abb95ad5, vor dem ersten Schnitt)
 
@@ -252,3 +252,27 @@ Stamm-Schnitt dieser Bahn, Wölfe fasst der Diff nicht an; Gegenprobe Teil 4/5 a
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~07:10 UTC+1 — ZWISCHENSTAND: Kopf 2 trägt das Bildpaar (Post 06:23)
+
+**Geschnitten:** Kopf 2 = 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 auf main 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (merge-tree 0),
+Vorgänger Kopf 1 cbabfd7af6a8b4b5b402f6204b960495fc70ad0f. Der Code-Baum ist byte-gleich zu Kopf 1; neu sind nur
+`cloud-post/markt-buch-1-bild/vorher-9cc72f3e.png` (WIP 0b0e9d33, main ohne das Buch, OMEN GTX 1060, bild:stadt-voll 0,5 GRÜN 205 s),
+`nachher-cbabfd7a.png` (WIP 4942198e, Baum des Kopfs, dieselbe Kamera, GRÜN 205 s) und `referenz.txt` (Nr. 6, Viktualienmarkt).
+
+**Gemessen:** GPU-Probe Kopf 1 cbabfd7a auf radeon-890m GRÜN 2 560 s (sippen-wirt 180 s · studio-begehen 289 s · pruefbuehne-licht
+94 s · weltbild-frost:echt 168 s · webgl-probe 122 s). vor-schub 14 von 16 grün; die 2 roten byte-gleich rot an main 9cc72f3e
+(gate:chunk-satz AWAIT, an main 318 s · gate:takt T18, an main dieselben 53 Bäume), Kreatur Teil 4/5 jagdkreis 32/235 an main
+byte-gleich (800 s) — geerbt.
+
+**Der rechte Stand im Bild:** das Nachher zeigt links die Händlerin hinter ihrer Theke (Krüge, Säcke), Scheite, rechts die Tuchrollen.
+Der Händler des rechten Stands steht im Spiel hinter seiner Theke (Sonde 5 von 5) bei 847,69/458,07: von der Kamera
+842,49/57,57/451,79 (`_ortPose("platz")` der Orts-Tafel) 60,3° rechts der Achse, der Bildrand liegt bei 53,8° (75° vertikal, 16:9);
+vom Stand reicht nur das ferne Ende (48,7°–53,8°) ins Bild. Ein gedrehtes Sonden-Bild unter swiftshader blieb in 300 s an der
+Navigation hängen (JS-Schleife in traverse) — ein zweiter Bild-Ort mit dem rechten Stand in der Mitte trüge den Beweis an der GPU.
+
+**Offen:** das Auge am rechten Stand (der Händler außerhalb des Bildrands, oben) · Station an der GPU (Vor-Richter) · der Kunde vor
+dem Stand (leib-ruhe-1) · Kiste der Stadt ohne Feld — karte2.mensch.wirtschaft.handel#2 · Mehlboden doppelt — karte2.mensch.wirtschaft.energie#2.
+
+Kopf 40: 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6 · beansprucht `karte2.mensch.wirtschaft.markt#2`, `karte2.mensch.wirtschaft.stoffstrom#2`
+· unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
