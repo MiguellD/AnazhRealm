@@ -355,6 +355,12 @@ class AnazhRealm_gelaende_chunks {
                     } else if (m.type === "dateien") {
                         sende(m.urls.map((u) => [u, hole(u)]));
                         antwort({});
+                    } else if (m.type === "ersetze") {
+                        // DER HEISSE TAUSCH (`kernTausch`): die Datei steht ab jetzt im neuen Text, den der Wirt las — jeder Faden,
+                        // der danach entsteht, liest ihn; ein stehender Faden behält, was er lud
+                        tafel.set(m.url, m.blob);
+                        adressen.delete(m.url);
+                        antwort({});
                     } else fehler("die Quelle kennt die Frage „" + m.type + "“ nicht");
                 }
             } catch (e) {
