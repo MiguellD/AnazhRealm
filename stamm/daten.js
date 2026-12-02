@@ -103,16 +103,14 @@ class AnazhRealm_daten {
     // nimmt (Merkur, die Monde und Pluto sind ohne Luft, die Venus trägt 92 bar Schwefelsäure-Dunst, der Titan Tholin); jeder Körper
     // trägt die Luft der Erde. Offen: der rückläufige Tag der Venus (die Uhr kennt einen Drehsinn).
     static get ULTIVERSUM() {
-        const koerper = (schwere, sonne, tagStunden) =>
-            Object.freeze({ schwere, sonne, kalender: Object.freeze({ tagStunden }) });
+        // der EINE Schreiber der Konstanten eines Körpers (Schwere · Sonne · Tag), `mehr` trägt Himmel, Wetter und Gelände
+        const koerper = (schwere, sonne, tagStunden, mehr = {}) =>
+            Object.freeze({ schwere, sonne, kalender: Object.freeze({ tagStunden }), ...mehr });
         return this._einmal(
             "ULTIVERSUM",
             Object.freeze({
                 erde: AnazhRealm.WELT_GESETZ_ERDE,
-                ferne: Object.freeze({
-                    schwere: -3.71,
-                    sonne: 0.431,
-                    kalender: Object.freeze({ tagStunden: 24.66 }),
+                ferne: koerper(-3.71, 0.431, 24.66, {
                     himmel: Object.freeze({ rayleighTiefe: Object.freeze([0.13, 0.085, 0.05]) }),
                     wetter: Object.freeze({
                         klar: "sunny",

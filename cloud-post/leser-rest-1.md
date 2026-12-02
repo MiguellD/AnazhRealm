@@ -290,7 +290,13 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   Venus −8,452 gegen −8,87 · 1,914 gegen 1,91 · 2 953 gegen 2 802 h (+5,4 %). Rang je Konstante über 5 Welten: Schwere 0,900 (Merkur und
   ferne liegen 0,01 m/s² auseinander, das Bild ordnet sie um 0,008 vertauscht) · Sonne 0,975 · Tag 1,000. Die Schwere steht durchweg
   −4,4 … −4,8 % — die Luft des Lösers (eigengesetz#1: −4,2 % je 17 m Fall), die Luft der Körper ist die der Erde (oben, offen).
-  Der Gegenlauf und die übrigen sechs Welten stehen aus (die Reihe läuft weiter).
+  Der Gegenlauf und die übrigen sechs Welten stehen aus — die amtliche Reihe (`licht --gesetz`, 23 Lesungen) läuft seit 01:52 UTC mit
+  dem Leser nach der Wand.
+- Die Ein-Schreiber-Wand (check:statik, Teil 2) nannte drei Täter MEINER Linse beim Namen: der Gang schrieb die Welt-Uhr selbst
+  (`spielZeit +=`, `spielZeit =`) → jetzt vor über `_weltUhrNimm`, zurück über die Geburt der Messung `_weltUhrNeu`; `ferne` trug
+  `tagStunden: 24.66` neben dem Kalender → jetzt schreibt der EINE Körper-Schreiber `koerper(schwere, sonne, tagStunden, mehr)` alle
+  elf Welten. Dazu der Gang in Vierer-Schritten (Erde 5 · 20 · 80 s), der Gegenlauf liest je nur seine Konstante (Fall · Karte · Gang).
+  Danach check:statik RC 0 · lint RC 0 · format grün.
 
 ## Stand
 

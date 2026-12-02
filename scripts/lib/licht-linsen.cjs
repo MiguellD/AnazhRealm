@@ -1580,8 +1580,10 @@ function sonneAusBild(o = {}) {
             let [dz, z, f1] = [5, 0, null];
             // der Schritt der Welt-Uhr vervierfacht sich, bis die Scheibe ≥ 18 px wandert (Erde 5 · 20 · 80 s; Merkur bis 10⁵ s in neun
             // Schüssen); der letzte Schritt trägt höchstens das Vierfache, ≤ 72 px — die Scheibe bleibt im Bild
+            // die Welt-Uhr geht über ihre EINE Regel vor (`_weltUhrNimm`, ein Sprung wie der Stand oder ein Mitspieler), zurück über die
+            // Geburt der Messung (`_weltUhrNeu`, unten)
             for (let i = 0; i < 12; i++, dz *= 4) {
-                st.spielZeit += dz;
+                r._weltUhrNimm(st.spielZeit + dz);
                 z += dz;
                 r.tickDayNight(z);
                 f1 = fleck(await schuss(N, N, kS));
@@ -1603,7 +1605,7 @@ function sonneAusBild(o = {}) {
             karte.material.dispose();
             if (PU) PU.bloomStrength.value = bloom0;
             st.dayLengthMinutes = tag0;
-            st.spielZeit = z0;
+            r._weltUhrNeu(z0);
             r._uhrSetzen(uhr, "regler");
             kam0.decompose(cam.position, cam.quaternion, cam.scale);
             [cam.fov, cam.aspect] = [fov0, asp0];
