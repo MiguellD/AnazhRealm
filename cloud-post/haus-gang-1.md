@@ -1,5 +1,9 @@
 # Briefkasten haus-gang-1
 
+## 2.12. 07:51 — Automat: ROT an Kopf 2 (f3d1629f), probe (gpu-probe, gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:webgl-... — keiner
+
+Ungelesen vom Koordinator, direkt aus dem Job 143272266757. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
 ## 2.12. 07:35 — Automat: Kopf 2 (f3d1629f) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46825268318. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
