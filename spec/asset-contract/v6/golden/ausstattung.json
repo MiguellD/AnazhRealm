@@ -77,6 +77,16 @@
       "vertices": 64,
       "sha256": "523f2fc0d865b34153913c7f14bb8a2757178bfa88ade89696a9427e8a1fb95a"
     },
+    "marktstand-s1023-L0": {
+      "objects": 5,
+      "vertices": 3472,
+      "sha256": "f68992dad59d433551d30658613909b3f8213060818f4aef308eb9b65c6f422a"
+    },
+    "marktstand-s1023-L1": {
+      "objects": 5,
+      "vertices": 821,
+      "sha256": "b4f86e2b872302fb7306bf3fba83dff125dacffb71c868729879ec28df4bd2f2"
+    },
     "brunnen-s1-L0": {
       "objects": 8,
       "vertices": 6825,
