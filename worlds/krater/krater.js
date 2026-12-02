@@ -44,17 +44,8 @@
         for (const [, , c, s] of kamm) for (const f of [0.2, 0.3, 0.45]) boden = Math.min(boden, h(K.x + f * kR * c, K.z + f * kR * s));
         return { K, h0, kH, kR, d, dD: d / (2 * kR), profilAbw: (100 * (profil[0] + profil[1] + profil[2])) / 3, randRichtungen, berg: (h0 - boden) / Math.max(1e-6, d) };
     }
-    // DIE STEIGUNG der kumulativen Größen-Häufigkeit log N(> D) über log D (kleinste Quadrate auf 12 Stützen von dMin bis dMax)
-    function steigung(D, dMin, dMax) {
-        const xs = [], ys = [];
-        for (let i = 0; i < 12; i++) {
-            const d = dMin * Math.pow(dMax / dMin, i / 11);
-            const n = D.filter((v) => v > d).length;
-            if (n > 0) {
-                xs.push(Math.log10(d));
-                ys.push(Math.log10(n));
-            }
-        }
+    // DIE STEIGUNG kleinster Quadrate von y über x
+    function steigungXY(xs, ys) {
         const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
         let sxy = 0, sxx = 0;
         for (let i = 0; i < xs.length; i++) {
@@ -69,9 +60,16 @@
     }
     // G: gelaende-core (die Höhe der Welt, deren Anschluss das Buch liest), KC: krater-core (die Liste der Krater je Fenster —
     // der Wirt hat dasselbe Buch als `__kraterCore` geladen), Rausch: der SimplexNoise-Konstruktor des Wirts
+    // DIE RATE DER ERDE (das Band, unabhängig vom Kern): Einschläge, die Krater ≥ 20 km schlagen, 5,5·10⁻¹⁵ je km² und Jahr,
+    // kumulativ ∝ D⁻² (Grieve & Shoemaker 1994) — je Oktave [D, 2D) also 0,75 · Φ₂₀ · (20 km / D)²
+    const PHI20 = 5.5e-21; // je m² und Jahr
+    const rateSoll = (D) => 0.75 * PHI20 * Math.pow(2e4 / D, 2);
     function kraterBuehne(G, KC, Rausch, opt) {
-        const o = Object.assign({ welten: 25, fenster: 6000, heimat: "anazh-realm-seed" }, opt || {});
+        // das Feld: ±48 km je Welt — die Erde behält je Oktave 1,7·10⁻⁴ Krater je km² (krater-core KRATER_DICHTE), die Heimat
+        // trägt im alten ±6-km-Fenster im Mittel 0,15; erst 9 216 km² je Welt geben dem Geologen ~9 Krater
+        const o = Object.assign({ welten: 25, fenster: 48000, heimat: "anazh-realm-seed" }, opt || {});
         const einfach = [], komplex = [], alleD = [];
+        let flaeche = 0;
         const napfWelten = new Set();
         let heim = null;
         for (let s = 0; s < o.welten; s++) {
@@ -80,17 +78,17 @@
             const h = (x, z) => G.hoehe(L, x, z, true);
             const F = KC.kraterFeld(saat);
             const W = o.fenster;
-            // die Größen-Häufigkeit: alle Zentren in einem Feld von 82 km (vier Zellen der Klasse 4) — die Zahl, keine Höhe
-            const Z = 4 * KC.KRATER.zelle * KC.KRATER.d0 * 16;
-            for (const K of KC.kraterImFenster(F, -Z / 2, -Z / 2, Z / 2, Z / 2)) if (Math.abs(K.x) <= Z / 2 && Math.abs(K.z) <= Z / 2) alleD.push(K.D);
+            flaeche += 4 * W * W;
             for (const K of KC.kraterImFenster(F, -W, -W, W, W)) {
-                if (Math.abs(K.x) > W || Math.abs(K.z) > W || K.D > KC.KRATER.uebergang) continue;
+                if (Math.abs(K.x) > W || Math.abs(K.z) > W) continue;
+                alleD.push(K.D); // die Größen-Häufigkeit: alle Zentren im Feld — die Zahl, keine Höhe
+                if (K.D > KC.KRATER.uebergang) continue;
                 const M = vermessen(h, K);
                 M.saat = saat;
                 M.L = L;
                 einfach.push(M);
                 if (M.randRichtungen >= 12 && M.dD >= 0.02) napfWelten.add(saat);
-                if (s === 0 && (!heim || K.D > heim.K.D) && Math.hypot(K.x, K.z) < 3500) heim = M;
+                if (s === 0 && (!heim || K.D > heim.K.D)) heim = M;
             }
             // der komplexe Krater: die Zellen der zwei größten Klassen um den Ursprung (ihre Zelle ist 41–82 km — das Fenster
             // trägt selten einen), je Welt bis zu zwei
@@ -110,7 +108,19 @@
         const dD = median(ok.map((M) => M.dD));
         const profil = median(ok.map((M) => M.profilAbw));
         const mitRand = ok.filter((M) => M.randRichtungen >= 12).length / Math.max(1, einfach.length);
-        const beta = steigung(alleD, 200, 5000);
+        // die Produktion je Oktave: jeder Krater zählt mit 1 / seiner Lebensdauer (fenster · D²/κ, die Abtragszeit des Buchs) —
+        // was die Zeit tilgt, wird so zurückgerechnet; die Steigung über log D ist die der Produktion, das Maß gegen die Rate der Erde
+        const okt = Array.from({ length: KC.KRATER.klassen }, (_, j) => ({ u: KC.KRATER.d0 * Math.pow(2, j), D: KC.KRATER.d0 * Math.pow(2, j + 0.5), n: 0, r: 0 }));
+        for (const D of alleD) {
+            const j = Math.floor(Math.log2(D / KC.KRATER.d0));
+            if (j < 0 || j >= okt.length) continue;
+            okt[j].n++;
+            okt[j].r += KC.KRATER.kappa / (KC.KRATER.fenster * D * D) / flaeche;
+        }
+        const mitZahl = okt.filter((q) => q.n > 0);
+        const beta = steigungXY(mitZahl.map((q) => Math.log10(q.D)), mitZahl.map((q) => Math.log10(q.r)));
+        const faktor = Math.pow(10, median(mitZahl.map((q) => Math.abs(Math.log10(q.r / rateSoll(q.u))))));
+        const leer = okt.length - mitZahl.length;
         const kdD = median(komplex.map((M) => M.dD));
         const mitBerg = komplex.filter((M) => M.berg > 0.1).length / Math.max(1, komplex.length);
         const r1 = (x) => Math.round(x * 10) / 10, r3 = (x) => Math.round(x * 1000) / 1000;
@@ -134,10 +144,16 @@
                 gruen: mitRand >= 0.8,
             },
             {
-                name: "Viele kleine, wenige große — Steigung der kumulativen Größen-Häufigkeit log N(>D) über 200 m–5 km (Neukum & Ivanov 1994)",
-                soll: "−2 ± 0,3",
-                ist: r3(beta) + " (" + alleD.length + " Krater)",
-                gruen: Math.abs(beta + 2) <= 0.3,
+                name: "Viele kleine, wenige große — Steigung der Produktion je Oktave über log D, 160 m–10 km, jeder Krater mal 1/Lebensdauer (Neukum & Ivanov 1994: N(>D) ∝ D⁻²)",
+                soll: "−2 ± 0,3, jede Oktave belegt",
+                ist: r3(beta) + " (" + alleD.length + " Krater, je Oktave " + okt.map((q) => q.n).join("/") + ")",
+                gruen: Math.abs(beta + 2) <= 0.3 && leer === 0,
+            },
+            {
+                name: "Die Rate der Erde — die Produktion je Oktave gegen Grieve & Shoemaker 1994 (5,5·10⁻¹⁵ je km² und Jahr ≥ 20 km)",
+                soll: "Median-Faktor ≤ 2",
+                ist: "Faktor " + (Math.round(faktor * 100) / 100) + " über " + Math.round(flaeche / 1e6) + " km²",
+                gruen: faktor <= 2,
             },
             {
                 name: "Ab 3,2 km komplex — Zentralberg über dem flachen Boden, flacher als der Napf (Pike 1980; Melosh 1989, Kap. 8)",
@@ -146,7 +162,7 @@
                 gruen: mitBerg >= 0.8 && kdD < 0.16,
             },
         ];
-        return { einfach: ok, komplex, heim, heimL: heim.L, lehren, gruen: lehren.every((l) => l.gruen), werte: { dD, profil, mitRand, beta, kdD, mitBerg, napfWelten: napfWelten.size } };
+        return { einfach: ok, komplex, heim, heimL: heim ? heim.L : null, lehren, gruen: lehren.every((l) => l.gruen), werte: { dD, profil, mitRand, beta, faktor, okt, kdD, mitBerg, napfWelten: napfWelten.size } };
     }
 
     // DAS BILD: links das Relief um den größten Napf der Heimat (Schummerung von Nordwest, Höhenlinien je 5 m), rechts oben das
@@ -156,6 +172,7 @@
         const g = cv.getContext("2d"), W = cv.width, Hh = cv.height;
         g.fillStyle = "#101216";
         g.fillRect(0, 0, W, Hh);
+        if (!R.heim) throw new Error("worlds/krater: die Heimat trägt im Feld keinen Napf — das Bild hat nichts zu zeichnen");
         const M = R.heim, L = R.heimL, n = 200, x0 = 30, y0 = 60, plan = 800;
         const seite = 6 * M.K.R, st = seite / n;
         const H = new Float64Array((n + 1) * (n + 1));

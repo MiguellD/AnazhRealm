@@ -1,8 +1,8 @@
 // AnazhRealm — krater-core.js: DAS BUCH DER KRATER (Karte 2 planet.geologie.einschlag; Gesetzbuch-Modus 1.12.).
 //
 // Der Einschlag ist ein Ereignis mit Größe und Alter, kein Rausch: je Größenklasse (Oktaven des Durchmessers) ein Gitter von
-// Zellen, deren Kante mit dem Durchmesser wächst — so trägt jede Klasse dieselbe Wahrscheinlichkeit je Zelle, und die Zahl der
-// Krater je Fläche fällt mit dem Quadrat des Durchmessers (das Potenzgesetz der Größen-Häufigkeit). Je Zelle ein Hash der Saat:
+// Zellen, deren Kante mit dem Durchmesser wächst; die Wahrscheinlichkeit je Zelle ist die Dichte, die die Rate der Erde in der
+// sichtbaren Zeit der Klasse legt (`JE`, unten). Je Zelle ein Hash der Saat:
 // trägt sie einen Krater, liegt sein Zentrum frei in ihr (kein Gitter am Himmel) — die Höhe an (x, z) fragt je Klasse die höchstens
 // 2 × 2 Zellen, deren Krater sie mit dem Auswurf erreichen kann, nie eine Liste aller Krater der Welt. Die Form: der einfache Krater ist ein Napf (Parabel) unter einem erhöhten Rand,
 // draußen fällt der Auswurf mit der dritten Potenz des Abstands; ab dem Übergangs-Durchmesser wird er komplex (flacher Boden,
@@ -32,16 +32,26 @@
     // - Übergang einfach → komplex: Erde 3,2 km (Pike 1980; Grieve 1987: 2 km im Sediment, 4 km im Kristallin); komplex ist die Tiefe
     //   d = d_t (D/D_t)^0,301 (Pike 1977, Exponent der komplexen Mond-Krater), der Boden flach bis `boden` R, der Zentralberg `berg` d
     //   (gesetzt, ohne Band — offen).
-    // - Größen-Häufigkeit: kumulativ N(> D) ∝ D^−2 (Neukum & Ivanov 1994: Steigung ≈ −2 im Bereich 0,1–10 km) — dieselbe
-    //   Wahrscheinlichkeit `je` je Zelle in jeder Klasse, die Zelle `zelle` D_k.
-    // - Abtrag: Diffusion der Hänge (Fassett & Thomson 2014, Mond κ ≈ 5,5 m²/Ma); das Alter a in Einheiten der Abtragszeit τ ∝ D²/κ
-    //   gleichverteilt bis `fenster` (sichtbar bleibt, was jünger ist), die Tiefe × e^−a, der Rand × e^−2a (der Rand fällt zuerst).
-    // Band: Pike 1977 d/D 0,196, Rand 0,036 D, Exponent 0,301; McGetchin 1973 Auswurf (r/R)^−3; Pike 1980 Übergang 3,2 km; Neukum & Ivanov 1994 Steigung −2; Fassett & Thomson 2014 κ 5,5 m²/Ma.
+    // - DIE RATE DER ERDE (einschlag#4): die Einschläge, die Krater ≥ 20 km schlagen, (5,5 ± 2,7)·10⁻¹⁵ je km² und Jahr (Grieve &
+    //   Shoemaker 1994), darunter kumulativ N(> D) ∝ D^−2 (Neukum & Ivanov 1994: Steigung ≈ −2 im Bereich 0,1–10 km).
+    // - Abtrag: Diffusion der Hänge, auf der Erde κ = 0,0036 m²/a (Fernandes & Dietrich 1997; der Mond 5,5 m²/Ma, Fassett &
+    //   Thomson 2014); das Alter a in Einheiten der Abtragszeit τ = D²/κ gleichverteilt bis `fenster` (sichtbar bleibt, was jünger
+    //   ist), die Tiefe × e^−a, der Rand × e^−2a (der Rand fällt zuerst).
+    // - DIE DICHTE folgt aus beiden, nie gesetzt: je Klasse (Oktave D_k … 2 D_k) trägt die Fläche, was in der sichtbaren Zeit
+    //   fenster · D²/κ fiel — ∫ 2 Φ₂₀ L² D⁻³ · fenster D²/κ dD = 2 ln 2 · Φ₂₀ L² · fenster/κ je m² (L = 20 km), für jede Klasse
+    //   dieselbe (der kleine Krater fällt öfter und vergeht schneller: 1,7·10⁻⁴ je km² und Klasse); die Wahrscheinlichkeit je
+    //   Zelle (`zelle` D_k)² ist diese Dichte × ihre Fläche (`JE`), der Durchmesser in der Oktave gleich nach log D (D⁻³ · D² = D⁻¹).
+    //   Bis Kopf 9 stand hier `je` 0,3 je Zelle und Klasse ohne Band — eine Dichte wie auf dem Mond (0,18 Näpfe je km² in der
+    //   kleinsten Klasse), die das Entwässerungsnetz in Senken zerschlug (gate:gelaende-studio: Senken 0,31 → 1,13 je km², Flint-R²
+    //   0,826 → 0,312 im Mittelgebirge).
+    // Band: Pike 1977 d/D 0,196, Rand 0,036 D, Exponent 0,301; McGetchin 1973 Auswurf (r/R)^−3; Pike 1980 Übergang 3,2 km; Neukum & Ivanov 1994 Steigung −2;
+    // Grieve & Shoemaker 1994 Φ₂₀ 5,5·10⁻¹⁵ km⁻² a⁻¹; Fernandes & Dietrich 1997 κ 0,0036 m²/a.
     const KRATER = Object.freeze({
         d0: 160, // m: der kleinste Durchmesser der ersten Klasse (der Napf, den das 1,8-m-Gitter des Bodens noch trägt: 89 Zellen über ihn)
         klassen: 6, // 160 m … 10,2 km (die letzte Oktave 5,1–10,2 km)
         zelle: 8, // die Zelle der Klasse k ist 8 D_k; der Auswurf (3 R ≤ 3 D_k) reicht in höchstens die Nachbarn
-        je: 0.3, // Wahrscheinlichkeit je Zelle und Klasse
+        fluss20: 5.5e-21, // je m² und Jahr: Einschläge, die Krater ≥ 20 km schlagen (Grieve & Shoemaker 1994: 5,5·10⁻¹⁵ je km²)
+        kappa: 0.0036, // m²/a: die Diffusion der Hänge auf der Erde (Fernandes & Dietrich 1997)
         tiefe: 0.196,
         rand: 0.036,
         auswurf: 3,
@@ -53,6 +63,16 @@
         fenster: 0.2,
     });
     const AUSWURF_NULL = Math.pow(KRATER.auswurf, -3);
+    // die Dichte je Klasse (je m²) und die Wahrscheinlichkeit je Zelle der Klasse k — eine Zelle, die mehr als einen Krater trüge, bricht laut
+    const KRATER_DICHTE = 2 * Math.LN2 * KRATER.fluss20 * 2e4 * 2e4 * (KRATER.fenster / KRATER.kappa);
+    const JE = Object.freeze(
+        Array.from({ length: KRATER.klassen }, (_, k) => {
+            const C = KRATER.zelle * KRATER.d0 * Math.pow(2, k);
+            const je = KRATER_DICHTE * C * C;
+            if (!(je > 0 && je < 1)) throw new Error("krater-core: die Zelle der Klasse " + k + " trüge " + je + " Krater (KRATER_DICHTE)");
+            return je;
+        })
+    );
 
     // der Hash der Saat (wie hoehlen-core): FNV-1a über den Namen, je Ganzzahl-Tupel ein Mischer (murmur3-Finalizer) → [0, 1)
     function saatZahl(s) {
@@ -84,7 +104,7 @@
 
     // DER KRATER DER ZELLE: Lage, Durchmesser (gleichverteilt in der Oktave nach log D), Alter, Tiefe und Rand nach dem Gesetz
     function kraterVon(F, k, ci, cj) {
-        if (hash(F.s, k, ci, cj, 1) >= KRATER.je) return null;
+        if (hash(F.s, k, ci, cj, 1) >= JE[k]) return null;
         const Dk = KRATER.d0 * Math.pow(2, k);
         const C = KRATER.zelle * Dk;
         const D = Dk * Math.pow(2, hash(F.s, k, ci, cj, 2));
@@ -153,7 +173,7 @@
             const j0 = Math.floor((z - reich) / C), j1 = Math.floor((z + reich) / C);
             for (let ci = i0; ci <= i1; ci++)
                 for (let cj = j0; cj <= j1; cj++) {
-            if (hash(F.s, k, ci, cj, 1) >= KRATER.je) continue;
+            if (hash(F.s, k, ci, cj, 1) >= JE[k]) continue;
             const K = kraterVon(F, k, ci, cj);
             const dx = x - K.x;
             const dz = z - K.z;
@@ -208,6 +228,8 @@
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
         KRATER: KRATER,
+        KRATER_DICHTE: KRATER_DICHTE,
+        JE: JE,
         kraterFeld: kraterFeld,
         kraterVon: kraterVon,
         kraterProfil: kraterProfil,

@@ -19,6 +19,9 @@ Gemessen (Werkbank swiftshader, die Mess-Seite wörtlich über alle 400 Adressen
    Das Buch der Krater, Kandidat: Näpfe 43 in 9 Welten (je Welt 1–9) · tiefeDurchmesser 0,172 (Soll 0,2 ± 20 %) · profilAbwProzent 1,07
    (Soll ≤ 15) · Rufe 2 830 472 · 8,0 s für alle Adressen (Deckel `sek` 24, `ms` 16 000) · D der Näpfe 161–557 m.
 Vorhersage: S1 GRÜN (Zeuge ≥ 1 000 Rufe, ≥ 20 Senken, ≥ 3 Welten, ≥ 5 Näpfe). S2–S7 („kein Krater"-Sätze) bleiben, wie sie sind.
+NACHTRAG Kopf 10: die Zahlen oben gelten der Mond-Dichte (30 % je Zelle). Sie riss den Natur-Korridor des Gelände-Studios und fiel;
+die Dichte folgt jetzt der Erde (Grieve & Shoemaker 1994 × Abtragszeit D²/κ, κ 0,0036 m²/a): 1,69·10⁻⁴ Krater je km² und Oktave.
+Das Fenster der Station (400 × 9 km²) trägt so im Mittel 3,7 Krater — Vorhersage S1 jetzt ROT, einschlag#1 aus ANSPRUCH genommen.
 Bild: cloud-post/gelaende-kern-1-bild/krater-dreier.png (Meteor Crater ↔ die Welt vorher ↔ nachher, Profil gegen Pike 1977).
 Station nicht gefahren: die Werkbank des Cloud-Containers schwingt auf swiftshader nicht ein (der GPU-Prozess stürzt beim Start);
 die Zahlen oben maß die Werkbank am Stand krater-stand (WIP 0be5c60d), als sie im Container noch einschwang.
