@@ -332,7 +332,10 @@ function wieseUrteil(m, S, mitGras) {
 //   eben      — Land ohne Nässe, die Spanne des Bodens im Umkreis `r` (8 Speichen) ≤ `spanne` m, kein Fels darüber
 //   hang      — die Neigung des Gesetzes (zentrale Differenz über ±`basis` m, Vorgabe 1) zwischen `min` und `max` Grad, Land
 //               ohne Nässe; `bergab` [d, Grad]: d m talwärts steht noch mindestens diese Neigung (ein gleichmäßiger Hang);
-//               zurück auch `gier` (rad, rotation.y-Sinn: 0 = +z) bergauf
+//               zurück auch `gier` (rad, rotation.y-Sinn: 0 = +z) bergauf. Der Boden der fünf Proben IST das Gesetz
+//               (`_voxelSurfaceY` = `_terrainMacroSurfaceY` auf 5 cm): eine Höhlen-Mündung (das Netz der Gänge bricht durch die
+//               Fläche, hoehlen-core `netzAusgang`, Rampe 26,6°) ist Höhle wie der Fels darüber (`unterFels`), nie ein Hang
+//               — bis Kopf 5 von gelaende-kern-1 fand K8 die Mündung bei (−355, −1236): Gesetz 3,1°, Boden 26,1°
 //   hangfuss  — eine ebene Stelle (Neigung ≤ `fussMax` Grad), hinter der binnen `bis` m ein Hang ≥ `hangMin` Grad steigt;
 //               zurück kommt auch die Richtung `gier`, die auf den Hang zeigt
 //   querhang  — die Neigung (±1 m) zwischen `min` und `max` Grad (Vorgabe 25,2–40,1), die Höhenlinie ±`linie` m gerade (je
@@ -409,6 +412,8 @@ function weltOrte(art, opts) {
         hang: (x, z) => {
             if (!trocken(x, z) || unterFels(x, z)) return null;
             const b = o.basis || 1;
+            for (const [px, pz] of [[x, z], [x + b, z], [x - b, z], [x, z + b], [x, z - b]])
+                if (!(Math.abs(H(px, pz) - r._terrainMacroSurfaceY(px, pz, true)) <= 0.05)) return null;
             const [gx, gz] = gefaelle(x, z, b);
             const t = Math.hypot(gx, gz);
             const n = grad(t);

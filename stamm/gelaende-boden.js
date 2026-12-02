@@ -1822,6 +1822,7 @@ class AnazhRealm_gelaende_boden {
         j[7] = !!(h && h.ready);
         j[8] = t;
         j[9] = t ? t.size : 0;
+        j[10] = !!L.hydroComputing; // die Region entsteht: kein Kanal, kein Höhlen-Netz (`dichteSpalte`)
         for (let k = 0; k < j.length; k++)
             if (!Object.is(j[k], S.v[k])) {
                 [S.v, S.jetzt, S.gen] = [j, S.v, S.gen + 1];

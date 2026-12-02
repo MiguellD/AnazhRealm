@@ -2025,8 +2025,8 @@ const server = statikServer();
                         z = Math.sin(i * 0.53) * 900;
                     const a = GKc.felsFein(O, B, x, y, z, undefined, GKc.FELS_GEO_HEIMAT),
                         b = GKc.felsFein(GKc.felsZahl, B, x, y, z, undefined, GKc.FELS_GEO_HEIMAT);
-                    const ka = GKc.schuttKorn(O, x, z),
-                        kb = GKc.schuttKorn(GKc.felsZahl, x, z);
+                    const ka = GKc.schuttKorn(O, x, y, z),
+                        kb = GKc.schuttKorn(GKc.felsZahl, x, y, z);
                     maxDiff = Math.max(
                         maxDiff,
                         Math.abs(V(a.bank) - b.bank),

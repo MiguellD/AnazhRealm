@@ -1,32 +1,150 @@
-Stations-Kandidat gelaende-kern-1 — planet.zeit.archiv S3, S4, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
-Basis a8fa679203f6e16e8c52e85ea473a31849d82239). Diff: k2-planet.archiv.diff (git apply --check am pm-Kopf: OK).
+Stations-Kandidat gelaende-kern-1 (Kopf 9) — planet.geologie.einschlag S1 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+erzeugt gegen md5 82c374119ce9f6f618af9c73c80e3492, 1.12. 16:20 UTC; `patch --dry-run` am pm-Kopf c68b6082ac141bc83be17fd278bbe06574f63fc7,
+md5 4844ac0b222d7d18fc99fb03c56ae942: OK). Diff: k2-planet.einschlag.diff.
+Kein Soll, kein Richter-Text, kein Zeuge und kein `u` geändert — nur die Messung in NAPF_AN.
 
-1. APPARAT-ROT der Radeon („Cannot read properties of undefined (reading 'cs')", @c14ec95b 11-30T18:50): die Station rief
-   `K.felsLage(x, y, z, 0, q)` mit fünf Argumenten; das Gesetz verlangt seit 3e475de die Geologie der Lage als sechstes
-   (gelaende-core.js `felsLageO(o, x, y, z, welle, aus, G)`). Jeder der fünf Rufe reicht jetzt `K.felsGeologie(L)` — dieselbe Lage,
-   die der Boden der Welt zeichnet. Kein Soll und kein Richter-Text geändert.
+1. DIE SENKEN DES FENSTERS. Der Abstieg (60 Schritte zu 80 m) springt über jeden Napf unter ~160 m und endet in der Talsohle der
+   Entwässerung — er misst Täler, nicht Krater. Dazu tritt jede geschlossene Senke im Fenster ±1 500 m um die Adresse (Raster 40 m:
+   tiefer als ihre 8 Nachbarn und als der Ring 80 m um sie, über dem Wasser); geprüft werden die Senke des Abstiegs und die 6 am
+   tiefsten geschlossenen, gewählt der erste Napf nach Schluss-Tiefe (nicht das beste d/D — keine Auslese nach dem Soll).
+2. DER KAMM. Der Rand steht, wo die Ring-Mitte über R ihr Maximum hat (Sechzehntel-Oktaven zwischen dem kleinsten und größten Radius
+   der Tafel); je Richtung der Kamm selbst (Maximum auf dem Strahl 0,5–1,5 R, Schritt R/32): Tiefe = Kamm-Mitte − Senke, D = 2 ×
+   Kamm-Radius, das Profil r/R = ¼, ½, ¾ gegen die Parabel am Kamm-Radius. Bis hier lagen die Ringe nur auf den sechs Oktaven: ein Napf
+   zwischen zwei Oktaven wurde innen am Hang (Tiefe zu klein) oder außen im Auswurf (kein Rand) gemessen.
 
-2. S3–S5 urteilten mit festen „nicht"-Sätzen, gleich was die Welt trug. Sie lesen jetzt die Schichtfolge über den EINEN Leser des
-   Spiels (stamm `_schichtfolgeDerWelt` → gelaende-core `schichtfolgeAus`; für fremde Orte dieselbe Kern-Funktion an denselben
-   planet-ort-Antworten — kein zweiter Rechenweg):
-   - S3: Lagen (felsLage Paket/Bank) gegen Episoden der Schichtfolge in der Grabung 3 m an der Heimat-Stufe → lagenJeEpisoden.
-   - S4: 1 000 Zufallssäulen (±10 km) bis ins Grundgebirge; jede Diskordanz (`lueckeUnten`) gegen die Geschichte des Ankers, die
-     die Station SELBST fragt (planet-ort an `_planetAnker`): jede Phase liegt in der Lücke, der Planet trug zu ihrem Beginn Land, und
-     „hebung" ↔ orogenAktiv → lueckenTrefferProzent.
-   - S5: 20 Land-Orte × 10 Zeiten (0 … −90 Ma): das Milieu der Zeitreise gegen das Milieu der Lage jenes Alters in der Schichtfolge
-     des Orts (t = 0: die Oberfläche); abgetragene Alter zählen nicht als Treffer und stehen als `abgetragen` beim Namen →
-     trefferProzent; `bohrungMs` = die langsamste Schichtfolge eines Orts (Preis „Ergebnis ≤ 1 s").
-   - Die Wüste der Zeitreise: Niederschlag < 250 mm (`ortGesetz(teil).klimaHeute.niederschlagMm`; arid nach Meigs 1953) statt
-     `spendeMm` < 250 — `spendeMm` ist der Abfluss des Pegels (gelaende-core PEGEL.spende, 330 mm in der Heimat), kein Regen.
-     Die Klasse „meer/wueste/land" bleibt.
-   - archiv `sek` 32 → 45 (die Seite misst S1–S5 in 22,4 s auf swiftshader in der Cloud).
+Gemessen (Werkbank swiftshader, die Mess-Seite wörtlich über alle 400 Adressen: 24 Saaten × 16 Orte + 16 Heimat):
+   main ff161c95 (kein Einschlag), Station wie sie ist: 144 Senken in 9 Land-Welten (256 Adressen Meer), Näpfe 0.
+   main ff161c95, Kandidat: Näpfe 1 in 1 Welt (eine Rausch-Mulde, Profil 37,0 %).
+   Das Buch der Krater (gemessen am Stand krater-stand, Kopf 9 trägt denselben Kern), Station wie sie ist: Näpfe 0 (der Abstieg endet in den Tälern).
+   Das Buch der Krater, Kandidat: Näpfe 43 in 9 Welten (je Welt 1–9) · tiefeDurchmesser 0,172 (Soll 0,2 ± 20 %) · profilAbwProzent 1,07
+   (Soll ≤ 15) · Rufe 2 830 472 · 8,0 s für alle Adressen (Deckel `sek` 24, `ms` 16 000) · D der Näpfe 161–557 m.
+Vorhersage: S1 GRÜN (Zeuge ≥ 1 000 Rufe, ≥ 20 Senken, ≥ 3 Welten, ≥ 5 Näpfe). S2–S7 („kein Krater"-Sätze) bleiben, wie sie sind.
+NACHTRAG Kopf 10: die Zahlen oben gelten der Mond-Dichte (30 % je Zelle). Sie riss den Natur-Korridor des Gelände-Studios und fiel;
+die Dichte folgt jetzt der Erde (Grieve & Shoemaker 1994 × Abtragszeit D²/κ, κ 0,0036 m²/a): 1,69·10⁻⁴ Krater je km² und Oktave.
+Das Fenster der Station (400 × 9 km²) trägt so im Mittel 3,7 Krater — Vorhersage S1 jetzt ROT, einschlag#1 aus ANSPRUCH genommen.
+Bild: cloud-post/gelaende-kern-1-bild/krater-dreier.png (Meteor Crater ↔ die Welt vorher ↔ nachher, Profil gegen Pike 1977).
+Station nicht gefahren: die Werkbank des Cloud-Containers schwingt auf swiftshader nicht ein (der GPU-Prozess stürzt beim Start);
+die Zahlen oben maß die Werkbank am Stand krater-stand (WIP 0be5c60d), als sie im Container noch einschwang.
 
-3. Wände: `node punkte.cjs liste` NICHT gefahren (der Läufer verlangt den Spiel-Klon; im Cloud-Container brach `liste --kopf`
-   nach 115 s ohne Urteil ab) — der Vor-Richter fährt sie. Deckel ≤ 60 s: die Mess-Seite der Leiter (Seite `w`) 22 410 ms in der
-   Werkbank am Arbeitsbaum (swiftshader). Kein Fächer im Kern.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S2 (dieselbe Datei, derselbe Diff k2-planet.archiv.diff, `patch --dry-run`
+gegen den pm-Kopf: OK). Kein Soll und kein Richter-Text geändert; das Soll „2AFC ≤ 80 %“ (afcProzent) misst das Panel am Gerät.
 
-Gemessen (Werkbank, Heimat, Arbeitsbaum gelaende-kern-1, Mess-Seite des Kandidaten wörtlich):
-   S3 lagen3m 3 · episoden3m 1 → lagenJeEpisoden 3 (Soll 1 ± 10 %) → ROT; stetigM 100 (9 von 10).
-   S4 saeulen 1 000 · luecken 495 · Treffer 495 → lueckenTrefferProzent 100 · phasen 29.
-   S5 orte 20 · vergleichbar 153 · Treffer 152 → trefferProzent 99,35 · abgetragen 47 · bohrungMs 609.
-Beide Geräte lesen danach neu: GTX 1060 und Radeon 890M (archiv S3–S5).
+1. WAND_AN rief felsFarbe ohne Geologie (der 14. Arg fehlte — gelaende-core wirft seit K10 „die Geologie fehlt“: S2 maß am pm-Kopf
+   nichts). Jetzt: die Heimat liest zuerst ihre Schichtfolge und deren Basis (`_schichtfolgeDerWelt` → `_schichtGrundFragen` →
+   erbgut.schicht {grundS, folge}); felsLage und felsFarbe lesen `felsGeologie(L)`, und je Adresse zählt die Gesteinsart der Lage
+   (gelaende-core `gesteinAn` an der Bank-Fläche `felsBankFlaeche`) — die Maße `gesteine` (verschiedene an allen Wänden) und
+   `gesteineJeWand` (das Maximum je Wand). Eine Saat des Planeten ohne eigene Schichtfolge trägt keine Gesteinsart (null, nicht gezählt).
+2. DIE FREIE WAND (die Pose des Auges): vom Ursprung ringweise je 16 m die erste Wand ≥ 40°, deren Säule 0–30 m ≥ 2 Gesteinsarten
+   schneidet; das Auge 45 m hangab, 2 m über dem Grund, der Blick 10 m unter die Kante. Am Kopf 8: 105,0 / −250,9 (68,5 m, 44°,
+   äolisch + Grundgebirge), das Auge 140,2 / 43,1 / −278,9 — nach 950 Punkten, 0,5 s. Bis hier stand das Auge 150 m vor der
+   Heimat-Stufe (GTX 1060: Sicht verdeckt 79,9 %), und die Heimat-Stufe steht im Grundgebirge (EINE Gesteinsart).
+
+Gemessen (node, die Schichtfolge des Spiels wie unten, das Gesetz am Kopf 8): Gesteinsarten an der Fläche (±10 km) 0 → 2 (Grundgebirge
+50,2 %, äolisch 49,8 %); steile Zellen (≥ 40°, ±4 km, 16 m) mit ≥ 2 Gesteinsarten in 30 m 0 → 124 von 3 707; Gesteinsarten an der
+Heimat-Wand 0 (Palette) → 1 (Grundgebirge 5YR 3/1); Lagen je Episode (S3) 3 → 1. Die Farbe je Gesteinsart (Munsell → sRGB, linear,
+auf den hellsten Grundton der Welt geeicht): Karbonat 10YR 8/2 · Klastika 5YR 5/4 · Tiefsee 5GY 6/1 · Evaporit N 9 · Äolisch 10YR 7/4 ·
+Kohle N 2 · Grundgebirge 5YR 3/1 (McKee, Beus & Morales 2003, Grand Canyon; Newhall 1943).
+Offen: die Bank-Dicke je Gesteinsart und die Härte (harte Lage = Stufe, weiche = Hang) — sie verlangen eine Änderung an hoehe(),
+die in diesem Kopf nicht fällt; Fluss → Konglomerat — schicht-core trägt keine fluviatile Fazies. Die Heimat trägt EINE Lage (9,4 m
+äolisch): das Colorado-Bild der vielen Bänder liegt in den Säulen des Planeten (bis 8 Lagen, 379 m), nicht an der Heimat.
+Station nicht gefahren: die Werkbank des Cloud-Containers schwingt auf swiftshader nicht ein (der GPU-Prozess stürzt beim Start).
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 (Kopf 8) — planet.zeit.archiv S3 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+Basis fe5f0a6da070423e435bb9b8ee8ae9bfa424b062: dort tragen S4 und der sechste Arg der Geologie den Kandidaten von Kopf 7 schon). Diff: k2-planet.archiv.diff
+(gegen die Datei am pm-Kopf erzeugt; `patch --dry-run`: OK). Kein Soll und kein Richter-Text geändert (taeter/leser bleiben wörtlich).
+
+1. S3 zählte Lagen gegen „episoden: 0“ (der feste Zeuge). Jetzt: die Episoden der Grabung 3 m an der Heimat-Stufe über den EINEN Leser
+   des Spiels (schicht-core `schichtfolgeBei` an der Schichtfolge `_schichtfolgeDerWelt`) → lagenJeEpisoden = lagen3m ÷ episoden3m.
+   Der Zeuge trägt dazu dieselbe Zählung an 200 Zufallsorten (± 10 km): wie viele im Band 1 ± 10 % liegen, und eigens die Orte mit
+   Sediment an der Fläche — die Heimat-Stufe liegt im Grundgebirge, dort beweist eine Lage je Episode die Bank nicht.
+2. DIE BASIS ZUERST: die Seite liest die Schichtfolge der Welt VOR der Geologie und wartet auf ihre Basis im Erbgut (stamm
+   `_schichtGrundFragen` → `erbgut.schicht.grundS`) — erst dann liest `felsGeologie` das Grundgebirge. Trägt die Geologie die Basis
+   nicht, bricht die Seite laut beim Namen (kein Messen am alten Fels).
+3. stetigM: eine Grenze einer Bank liegt nur im Sediment. Um die Heimat-Stufe (± 2 km) steht ausschließlich Grundgebirge (400 von
+   400 Starts); die zehn Spuren beginnen darum an Zufallsorten der Welt (± 10 km), deren Stelle die Schichtfolge Sediment nennt.
+4. S4/S5 rufen die Funktionen der Schichtfolge über `globalThis.__schichtCore` (schicht-core.js, seit Kopf 7 das Buch der Schichten),
+   nicht über `__gelaendeCore` — am pm-Kopf rief S4 `K.schichtfolgeBei`/`K.schichtZeiten`, die der Kern seit Kopf 7 nicht trägt.
+
+Gemessen (node, die Schichtfolge des SPIELS: die 55 planet-ort-Antworten aus der Werkbank am Anker −50,51° / −98,27° — eine Lage
+äolisch 0 … 9,4 m, −40 … −32 Ma, Grundgebirge 2 616 Ma, Basis grundS 35,52; das Gesetz gelaende-core.js am Kopf 8):
+   S3 lagen3m 3 → 1 · episoden3m 1 → lagenJeEpisoden 3 → 1 (Soll 1 ± 10 %); 200 Orte im Band 96 → 200 (Sediment an der Fläche 96,
+   alle 96 im Band); stetigM 100 m (8 von 10 über 100 m, Sprung ≤ 0,311 m); über der Basis byte-gleich 991 von 991 Proben.
+   Station nicht gefahren: der Läufer der Liste verlangt den Spiel-Klon des pm-Zweigs; die Werkbank des Cloud-Containers schwingt auf
+   swiftshader nicht ein (der GPU-Prozess stürzt beim Start) — der Vor-Richter fährt sie.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 — leben.evolution.fossil S1, S2, S3, S5 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-leben.js,
+Basis 3b87aa27968b; die Datei ist dort seit a8fa6792 unverändert). Diff: k2-leben.fossil.diff (git apply --check: OK).
+
+1. S1/S2/S5 zählten Szene-Objekte namens „fossil“ und urteilten mit „keine Fossilien“. Sie lesen jetzt den EINEN Leser des Spiels:
+   stamm/gelaende-grube.js `_fossilAn` (schicht-core `fossilBei` an der Lage der Schichtfolge der Welt `_schichtfolgeDerWelt`),
+   denselben, den das Graben ruft (stamm/kampf.js → `_fossilWort`, der Satz im Chat des Spielers). Kein Soll, kein Richter-Text geändert;
+   `taeter` und `leser` nennen die neue Quelle. Ohne `_fossilAn` (alter Kopf) bleibt der alte Weg mit „nicht“.
+   - S1: Säulen ±2 km um den Spieler, je 1 m von 12 bis 40 m, bis 100 Funde; jeder Fund gegen den Baum der Formen des Planeten-Samens
+     (schicht-core `formenBaum(_planetSamen()).art(id)`: die Art steht im Baum und lebte zum Alter der Stelle) → imBaumProzent;
+     der Zeuge nennt Proben, Kladen und wie viele ausgestorben sind.
+   - S2: ein Aufschluss = eine Säule mit ≥ 2 Funden verschiedenen Alters (je 0,5 m von 1 bis 40 m), bis 100; je Paar (oben, unten)
+     bricht die Folge, wo die tiefere Form erst erscheint, nachdem die obere ausstarb (umgekehrte Reichweite, Shaw 1964) →
+     superpositionProzent; die strengere Folge des Erstauftretens je Klade steht im Zeugen (erstauftretenProzent).
+   - S5: Land-Orte des Planeten (die Lage-Punkte der Kugel wie archiv S5, planet-ort), je Ort die Schichtfolge über dieselbe
+     Kern-Funktion wie die Welt (schicht-core `schichtfolgeAus` an den Antworten von `schichtZeiten`), 10 Säulen bis ins Grundgebirge,
+     je 0,5 m der EINE Leser `_fossilAn`; je Fund die lebende Gemeinschaft an seiner Stelle (`formenBaum().artenBei` zum Alter in der
+     Fazies, je Art gleich): erwartet je Bauplan ihr Anteil, gefunden der Fund → Erhaltungs-Anteil = gefunden ÷ erwartet,
+     hartZuWeich = hart ÷ weich. Bis 12 Orte oder 12 s. Der Bauplan ist Gesetz des Buchs (schicht-core `FOSSIL.kladen[].bauplan`:
+     hart · weich · pflanze; Qualle und Ringelwurm als Weichkörper der Meere).
+   - S3 (Kopf 4): Säulen ±2 km um den Spieler, je 0,5 m bis 40 m, der EINE Leser `_fossilAn`, bis 100 Fährten (schicht-core
+     `fossilBei` → `faehrteVon`: das Tier mit Füßen — Säuger und Dinosaurier, `FOSSIL.kladen[].fuesse`/`huefteM` — tritt in der Düne
+     seine Spur mit dem Gang der Welt, tetrapoda-core `gangSchritt` an `_gangZeile(false)`). Die Station misst an den SIEGELN: der
+     Schritt = je Fuß der mittlere Abstand seiner Siegel, der Fußfall = der Versatz je Fuß gegen Fuß 0 in Anteilen des Zyklus; beides
+     gegen den LEBENDEN Gang derselben Hüfte bei der Froude-Zahl des Gehens (Alexander 1976: Fr ≈ 0,25; die Folge seiner Gangart, der
+     Zweibeiner wechselt die Füße) → je Fährte die größere Abweichung, faehrteAbwProzent = p95. Der Zeuge: Zahl der Fährten, Spanne der
+     Hüften (m), Schritt- und Fußfall-p95, Kladen. Ohne Fährte bleibt der alte Satz mit „nicht“.
+   - fossil `sek` 10 → 40 (kalt fragt `_schichtfolgeDerWelt` 55 planet-ort-Antworten: 13,0 s in der frischen Werkbank; S5 bis 12 s).
+
+Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, frische Welt, Mess-Seite des Kandidaten wörtlich, 12 963 ms kalt):
+   S1 funde 100 · imBaum 100 → imBaumProzent 100 · Proben 5 148 · 1 Klade (Säugetier im Dünensandstein 40–32 Ma) · ausgestorben 100.
+   S2 aufschluesse 100 · paare 495 · Folge 495 → superpositionProzent 100 · erstauftretenProzent 96,8.
+   S5 (Lauf 3, frische Werkbank, ganze Seite 13 896 ms) 12 Orte · 1 813 Funde · hart 1 771 auf 1 057 erwartet (1,676) · weich 42 auf
+      756 erwartet (0,0555) → hartZuWeich 30,17 (Soll > 1; das Band Allison & Briggs 1991 ≥ 10). Der Satz des Spielers am Leser
+      (`_fossilWort` → `_spielerSagt`, #chat-output): „Seltener Fund im Tonstein: der Abdruck von Gorsulannelis ramiensis (Ringelwurm),
+      lebte vor 207.3–204.2 Ma — ein Weichkörper, erhalten nur, wo das Gestein ihn rasch versiegelte.“ (Schichtfolge des Orts
+      62,69° / −159,94°, X −1 500, Z −1 500, 15 m).
+   S3 (Kopf 4, Werkbank swiftshader, ganze Seite des Kandidaten wörtlich 7 119 ms warm) 100 Fährten (Säugetier, Hüften 0,10–1,11 m)
+      → faehrteAbwProzent 4,33 (Soll ≤ 10) · Schritt p95 0,84 % · Fußfall p95 4,33 %; dieselbe Seite S1 100/100 · S2 495/495 ·
+      S5 30,2. Vorher: 0 Fährten („keine Fährte“). Der Satz des Spielers am Leser (`_fossilWort`, Messort X 85, Y 90, Z −35 am Spawn):
+      „Fährte im Dünensandstein: 24 Trittsiegel von Trithetherium gormiensis (Säugetier), lebte vor 32.1–30.8 Ma — Schritt 0.79 m an
+      den Siegeln gemessen, Hüfte 0.58 m, im Schritt.“
+Prüfbühne worlds/schicht (node, 12 Land-Orte): 11 769 von 11 769 Funden im Baum (8 Kladen, 10 345 ausgestorben); 100 % von 328 438
+Paaren in 235 Aufschlüssen (Erstauftreten je Klade 99,09 %); Erhaltung hart : weich 27,8 (11 492 harte Funde auf 7 045 erwartet,
+277 weiche auf 4 724). Selbsttests: der gewürfelte Fund fällt auf 71,3 %; der Fund ohne Erhaltung (jede lebende Art gleich) fällt auf
+1,11 — über dem Soll > 1 der Station, darum urteilt die Bühne am Band ≥ 10.
+Prüfbühne, die Fährte (Kopf 4): 990 Fährten (740 Säuger, 250 Dinosaurier) — 95 % ≤ 4,20 % (Schritt im Mittel 0,37 %, Fußfall 2,07 %);
+Selbsttest: der feste Schritt (die Spur ohne Hüfte) fällt auf 357,8 %.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Stations-Kandidat gelaende-kern-1 — planet.geologie.unterwelt S3 (Zweig `punkte-maschine`, meisterkarte-quelle/punkte/stationen/k2-planet.js,
+Basis 5ec900380d6a29c758da0bf8d9a0db04abe9be15). Diff: k2-planet.unterwelt.diff (git apply --check am pm-Kopf: OK; unabhängig von
+k2-planet.archiv.diff, beide gelten nebeneinander).
+
+1. S3 urteilte mit dem festen Satz „kein Höhlensystem“. Die Welt trägt jetzt das Buch der Höhlen (hoehlen-core.js `__hoehlenCore`):
+   je Zelle 160 m ein Knoten unter der Basis, der Abfluss zum tiefsten Nachbarn im Potential des Wassers (sonst die Quelle), Röhren
+   4,4–9 m, Hallen an Kreuzungen, Ausgänge an den Quellen (die Röhre steigt mit 26,6° zur Fläche). Die Dichte des Bodens liest es an
+   EINER Stelle (gelaende-core `dichteSpalte` → `dichteBasis`), in Main und Boden-Faden dieselbe Funktion.
+2. S3 misst jetzt am Spiel: das Netz der Welt über gelaende-core `hoehlenNetzDer` (dasselbe, das die Dichte schneidet), das längste
+   System in ±8 Zellen um den Spieler; je 2 m entlang jedes Gangs und jedes Ausgangs die Dichte, die das Spiel meshet
+   (stamm/gelaende-chunks.js `_fieldDensityAt`): Fels unter dem Boden (≤ 12 m unter der Achse — die Halle), Luft 0,3 · 1,0 · 1,8 m
+   darüber. Begehbare Gänge vereinen sich zu Stücken; `systemKm` ist das längste Stück, das ein begehbarer Ausgang mit der Fläche
+   verbindet. Ohne `hoehlenNetzDer` (alter Kopf) bleibt der alte Satz mit „nicht“. Kein Soll, kein Richter-Text geändert; `taeter`
+   und `leser` nennen die neue Quelle; unterwelt `sek` 28 → 34 (S3 0,8 s in der Werkbank).
+3. „unklar“ (Höhlenplan-Statistik im Band realer Systeme): die Prüfbühne worlds/hoehlen urteilt sie an 30 Saaten — Verzweigungs-
+   Verhältnis nach Strahler Median 4,33 (Horton 1945 3–5), Durchmesser Median 6,1 m (Palmer 1991 1–10 m), Gefälle p95 0,62 %
+   (Ford & Williams 2007 ≤ 1 %), Schleifen 8,4 % (Verästelungs-Höhle); im Zeugen der Station der Durchmesser-Median des Systems.
+
+Gemessen (Werkbank swiftshader, Heimat anazh-realm-seed, Spieler am Spawn, S3-Code des Kandidaten wörtlich, 800 ms):
+   systemKm 100,97 (Soll ≥ 10) · Plan 101,47 km · 593 Knoten · 610 Gänge, 607 begehbar · 54 Quellen, 54 Ausgänge, 43 begehbar ·
+   179 Hallen · Durchmesser-Median 6,25 m · 54 227 Proben. Bild: der Schnitt der Spiel-Dichte (hoehlen-schnitt-spiel.png: Gänge und
+   Halle in y = −20 m, Längsschnitt 80 m unter dem Hügel) und die Prüfbühne (hoehlen-buehne.png, 5 von 5 Lehren GRÜN).
+Der Satz des Spielers am Messort: am Ausgang (1451, −112) an der Fläche 20 m steigt die Röhre 82 m hinab ins System, das 101 km
+   am Stück trägt.

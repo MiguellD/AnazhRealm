@@ -2109,6 +2109,7 @@ function raumBlendeUrteil(fall, root = __dirname + "/../..") {
             _belichtungAnker: () => EA,
             _poolAmBild: (w, aus) => Object.assign(aus, w),
             _sonnenAnkerFragen() {},
+            _schichtGrundFragen() {},
             _mondDurchlass: () => 1,
             _bildSichtSteht: () => true,
             _dachTakt() {},

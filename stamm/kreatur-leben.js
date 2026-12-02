@@ -3526,11 +3526,16 @@ class AnazhRealm_kreatur_leben {
     // 1½ Leinen), dessen Leine (die Mitte und das Sechseck bei 0,7 Leinen) der Lebensraum am vollsten trägt, der nächste bei
     // Gleichstand; trägt er sie ganz, bleibt der Anker (darum legt ein zweiter Lauf, nach dem Speicherstand, nicht um). Ein Anker
     // außerhalb (ein Akt, der anderswo setzt — wie der Wurf, `_kreaturWurf`) bleibt und ist FREI: sein Tier zieht in der Leine,
-    // wohin es will. Liefert den gelegten Anker { x, z, revier, frei? }.
+    // wohin es will. Liefert den gelegten Anker { x, z, revier, frei? }. DER ANKER LEGT SICH NUR ÜBER STEHENDEM WASSER: solange die
+    // Wahrheit seiner Proben nicht steht (`_kreaturRevierSteht`, `REVIER_WAHRHEIT.legen` Leinen: Ring 3 und die Leine darum), ist er
+    // FREI und noch nicht gelegt ({ x, z, frei } ohne `revier`: der nächste Takt fragt wieder) — sein Tier zieht in der Leine und
+    // liest keine Klasse, die der Faden noch nicht gerechnet hat.
     _kreaturRevier(creature, a, leash) {
         // das Revier des Gehege-Tiers ist sein Gehege, der Anker sein Ruhe-Platz (`_gehegeRevierTraegt`, `_gehegeLeine`)
         const t = creature.userData._bestand;
         if (t && t.gehege) return { x: a.x, z: a.z, revier: true, gehege: t.gehege };
+        if (!this._kreaturRevierSteht(a.x, a.z, AnazhRealm.REVIER_WAHRHEIT.legen * leash))
+            return { x: a.x, z: a.z, frei: true };
         const LG = AnazhRealm._lebensraumGesetz();
         const g = this._kreaturGattung(creature);
         const traegt = (x, z) => LG.lebensraum(g, this._bodenKlasseAt(x, z), LG.L) > 0 && !this._nassAt(x, z);
@@ -3633,6 +3638,20 @@ class AnazhRealm_kreatur_leben {
             if (this._kreaturRevierTraegt(creature, x, z, wN !== null)) return w;
         }
         return kurs;
+    }
+
+    // DAS REVIER LIEST STEHENDE WAHRHEIT (feld.K2#2 wie `_bestandBereit`): die Klasse des Bodens (`_bodenKlasseAt`) liest den Rand
+    // des nächsten Flusses (`_hydroDistAt`) und `_nassAt` den Körper des Wassers — beide in der Hydro-Region des Orts (gelaende-core
+    // `hydroRegion`); fehlt deren Kachel noch (sie entsteht im Faden), antwortet der Kern „kein Fluss“. Steht die Heimat und jede
+    // Kachel im Kreis `r` um (x, z), ist sie wahr — sonst ist sie bestellt (`_ensureHydroTilesAround`; die Frage HÄLT die
+    // Kacheln, wasser-halter) und das Revier wartet. Leser: das Legen des Ankers
+    // (`_kreaturRevier`) und jeder Slot des Wanderns (`_creatureCharacterWander`) — die Reichweiten `REVIER_WAHRHEIT`.
+    // Bis gelaende-kern-1 Kopf 7 legte sich der Anker über fehlenden Kacheln: die Probe (G) des Playtests (der Bär −120 m vor dem
+    // Spieler, Leine 939 m) las an 5 von 26 Revier-Proben „fluss“ oder keinen, je nachdem, ob der Faden die Kacheln östlich
+    // schon gerechnet hatte — der Anker sprang von (350, 811) nach (1289, −2), und der Bär zog 1 km statt zu äsen.
+    _kreaturRevierSteht(x, z, r) {
+        const h = this.state.hydrosphere;
+        return !!(h && h.ready) && this._ensureHydroTilesAround(x, z, r) === 0;
     }
 
     // trägt das Revier des Tiers den Ort (x, z): sein Lebensraum auf trockenem Grund — auf dem Weg (`weg`) auch sein Wasser —,
@@ -4071,6 +4090,10 @@ AnazhRealm.KREATUR_SATZ = Object.freeze({
 // Die Spanne, um die der gezeichnete Boden über dem Gesetz liegen kann (Lehre 22: Surface-Nets auf 1,8 m trägt die Feinform
 // ±0,2 m): der Schritt eines Leibs (`_koerperSchritt`) verlangt über dem Grund des Gesetzes Luft bis Leib-Höhe + Spanne.
 AnazhRealm.KOERPER_SICHT_SPANNE = 0.2;
+// DIE REICHWEITE DER REVIER-WAHRHEIT in Leinen (`_kreaturRevierSteht`): das Legen des Ankers (`_kreaturRevier`) liest bis Ring 3
+// (1,5 Leinen) und die Leine darum (0,9) = 2,4; das Wandern (Netz 1,2 Leinen, Ziel und Kurs in der Leine) hält 1,2. Leser: das
+// Revier und jede Probe, die ihre Tiere über stehender Wahrheit rechnet (gate:kreatur-takt `tagesbudget`).
+AnazhRealm.REVIER_WAHRHEIT = Object.freeze({ legen: 2.4, halten: 1.2 });
 AnazhRealm.TOD_KIPP_STUETZ = 16;
 AnazhRealm.TOD_KIPP_PUNKTE = 1500;
 // Die Zelle des Boden-Rasters der Tod-Lage (m): je Zelle EIN Schritt-Boden des Leibs (`_koerperSchritt`), bilinear dazwischen.

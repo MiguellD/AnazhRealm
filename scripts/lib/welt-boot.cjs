@@ -665,7 +665,7 @@ function ENGINE_THREE() {
 // w3s-sukzession lud jede Linse three und Kern in eigenen Zeilen (fünfzehn Mal).
 // DIE KERNE, DIE EIN KERN BEIM NAMEN LIEST — sie laden vor ihm (in Node wie im Faden des Wirts, `FADEN_QUELLE.spaet`): das
 // Technik-Gesetz des Fachwerks (TECHNIK) liest T_schmelz der Stoff-Zeile der Schmiede (schmiede-core `STOFF_GESETZ`)
-const KERN_LIEST = { "fachwerk-core.js": ["schmiede-core.js"] };
+const KERN_LIEST = { "fachwerk-core.js": ["schmiede-core.js"], "gelaende-core.js": ["krater-core.js"] };
 function studioKern(datei, name, frisch) {
     global.THREE ||= ENGINE_THREE();
     require(path.join(ROOT, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN: jeder Strom zieht aus ihm)

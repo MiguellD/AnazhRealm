@@ -1,0 +1,219 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-leben.js b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+index 3805b3e..16e1578 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -8876,7 +8876,7 @@ L.perspektive("evolution", (() => {
+ 
+             // ═══ FOSSIL: das Leben im Gestein ═══
+             [FO]: {
+-                sek: 10,
++                sek: 40,
+                 pfad: PFAD_GRUND,
+                 ungefahren: "das Bild der Fundstelle — auf swiftshader kein Schuss (keine Sprosse verlangt ein Auge)",
+                 mess: async function (H, U, M) {
+@@ -8898,6 +8898,136 @@ L.perspektive("evolution", (() => {
+                             const statisch = Object.getOwnPropertyNames(C).filter((k) => WORTE.some((w) => k.toLowerCase().includes(w))).length;
+                             aus.gesetzeFossil = statisch;
+                             const pm = s.playerMesh.position;
++                            // DER FUND IM GESTEIN (S1): der EINE Leser des Spiels (stamm _fossilAn: schicht-core fossilBei an der Lage der
++                            // Schichtfolge der Welt, _schichtfolgeDerWelt) — Säulen um den Spieler ±2 km, je 1 m von 12 bis 40 m unter dem Boden,
++                            // bis 100 Funde; jeder Fund gegen den Baum der Formen des Planeten-Samens (schicht-core formenBaum(_planetSamen()).art):
++                            // die Art trägt ihre Id im Baum und lebte zum Alter der Stelle (wie viele heute ausgestorben sind, steht im Zeugen)
++                            if (typeof r._fossilAn === "function") {
++                                const B = globalThis.__schichtCore, GK = globalThis.__gelaendeCore, L0 = r._gelaende();
++                                const SF = await r._schichtfolgeDerWelt("Bohrung");
++                                const baum = B.formenBaum(r._planetSamen());
++                                let sd = 4242, fund = 0, imBaum = 0, ausgestorben = 0, proben = 0;
++                                const zf = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
++                                const kladen = new Set();
++                                for (let n = 0; n < 2000 && fund < 100; n++) {
++                                    const x = pm.x + (zf() - 0.5) * 4000, z = pm.z + (zf() - 0.5) * 4000, y = GK.hoehe(L0, x, z, true);
++                                    for (let d = 12; d <= 40 && fund < 100; d++) {
++                                        proben++;
++                                        const f = r._fossilAn(SF, x, y - d, z);
++                                        if (!f) continue;
++                                        fund++;
++                                        const a = baum.art(f.art.id);
++                                        if (a && a.vonMa <= f.alterMa + 1e-9 && f.alterMa <= a.bisMa + 1e-9) imBaum++;
++                                        if (a && !a.lebt) ausgestorben++;
++                                        kladen.add(f.art.klade);
++                                    }
++                                }
++                                aus.funde = fund;
++                                aus.imBaum = imBaum;
++                                aus.proben = proben;
++                                aus.ausgestorben = ausgestorben;
++                                aus.kladen = kladen.size;
++                                // DIE SUPERPOSITION (S2): ein Aufschluss = eine Säule mit ≥ 2 Funden verschiedenen Alters (je 0,5 m von 1 bis 40 m);
++                                // je Paar (oben, unten) trägt die tiefere Lage nie die jüngere Form: die tiefere Art erscheint nicht erst, nachdem die
++                                // obere ausstarb (umgekehrte Reichweite, Shaw 1964) — bis 100 Aufschlüsse; die strengere Folge des Erstauftretens je
++                                // Klade steht im Zeugen (`erstauftretenProzent`)
++                                sd = 777;
++                                let auf = 0, paare = 0, folge = 0, paareAlle = 0, folgeAlle = 0;
++                                for (let n = 0; n < 4000 && auf < 100; n++) {
++                                    const x = pm.x + (zf() - 0.5) * 4000, z = pm.z + (zf() - 0.5) * 4000, y = GK.hoehe(L0, x, z, true);
++                                    const F = [];
++                                    for (let d = 1; d <= 40; d += 0.5) {
++                                        const f = r._fossilAn(SF, x, y - d, z);
++                                        if (f) F.push(f);
++                                    }
++                                    if (F.length < 2 || new Set(F.map((f) => f.alterMa)).size < 2) continue;
++                                    auf++;
++                                    for (let i = 0; i < F.length; i++)
++                                        for (let j = i + 1; j < F.length; j++) {
++                                            if (F[j].alterMa === F[i].alterMa) continue;
++                                            paare++;
++                                            if (!(F[j].art.vonMa > F[i].art.bisMa)) folge++;
++                                            if (F[j].art.klade !== F[i].art.klade) continue;
++                                            paareAlle++;
++                                            if (F[j].art.vonMa <= F[i].art.vonMa) folgeAlle++;
++                                        }
++                                }
++                                aus.aufschluesse = auf;
++                                aus.paare = paare;
++                                aus.folge = folge;
++                                aus.paareAlle = paareAlle;
++                                aus.folgeAlle = folgeAlle;
++                                // DIE ERHALTUNG JE BAUPLAN (S5): Land-Orte des Planeten (die Lage-Punkte der Kugel, planet-ort), je Ort die
++                                // Schichtfolge über dieselbe Kern-Funktion wie die Welt (schicht-core schichtfolgeAus an den Antworten der
++                                // Zeiten schichtZeiten) und 10 Säulen bis ins Grundgebirge, je 0,5 m der EINE Leser `_fossilAn`; je Fund die
++                                // lebende Gemeinschaft an seiner Stelle (formenBaum artenBei zum Alter in der Fazies, je Art gleich): erwartet
++                                // je Bauplan ihr Anteil, gefunden der Fund → Erhaltungs-Anteil = gefunden ÷ erwartet, hartZuWeich = hart ÷ weich
++                                const samen = r._planetSamen(), t5 = performance.now();
++                                const bpF = { hart: 0, weich: 0, pflanze: 0 }, bpE = { hart: 0, weich: 0, pflanze: 0 };
++                                let orte5 = 0, funde5 = 0;
++                                for (let k = 0; k < 200 && orte5 < 12 && performance.now() - t5 < 12000; k++) {
++                                    const br = Math.round(((Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI) * 100) / 100, la = Math.round((((k * 137.508) % 360) - 180) * 100) / 100;
++                                    const heute = await r._planetAuftrag({ type: "planet-ort", samen, breite: br, laenge: la, zeitMa: 0 });
++                                    if (!heute || !heute.land) continue;
++                                    const AW = await Promise.all(B.schichtZeiten(0).map((zt) => r._planetAuftrag({ type: "planet-ort", samen, breite: br, laenge: la, zeitMa: zt })));
++                                    const So = B.schichtfolgeAus(AW, L0.waterLevel);
++                                    orte5++;
++                                    for (let c = 0; c < 10; c++) {
++                                        const x = ((c * 389) % 3000) - 1500, z = ((c * 211) % 3000) - 1500;
++                                        for (let d = 0; d < So.grund.obenM + 1; d += 0.5) {
++                                            const f = r._fossilAn(So, x, So.datumY - d, z);
++                                            if (!f) continue;
++                                            funde5++;
++                                            const leben = baum.artenBei(f.alterMa, f.fazies);
++                                            for (const q of leben) bpE[q.bauplan] += 1 / leben.length;
++                                            bpF[f.art.bauplan]++;
++                                        }
++                                    }
++                                }
++                                const erh = (b) => (bpE[b] > 0 ? bpF[b] / bpE[b] : null);
++                                aus.erhaltung = { orte: orte5, funde: funde5, fund: bpF, erwartet: { hart: Math.round(bpE.hart), weich: Math.round(bpE.weich), pflanze: Math.round(bpE.pflanze) }, hart: erh("hart"), weich: erh("weich"), pflanze: erh("pflanze") };
++                                // DIE FÄHRTE (S3): Säulen um den Spieler ±2 km, je 0,5 m bis 40 m unter dem Boden, der EINE Leser `_fossilAn` —
++                                // bis 100 Fährten (schicht-core fossilBei: das Tier mit Füßen in der Düne, gelegt vom Gang der Zeile dieser Welt).
++                                // Die Station misst an den SIEGELN, nicht an einer Zahl der Art: der Schritt = je Fuß der mittlere Abstand seiner
++                                // Siegel; der Fußfall = der Versatz je Fuß gegen Fuß 0 in Anteilen des Zyklus. Verglichen mit dem LEBENDEN Gang
++                                // derselben Hüfte (tetrapoda-core gangSchritt bei v = √(Fr · g · h), Fr des Gehens, g der Welt `_gangZeile(false)`;
++                                // die Folge seiner Gangart, der Zweibeiner wechselt die Füße) → je Fährte die größere Abweichung, das Soll am p95
++                                sd = 9091;
++                                const FA = B.FOSSIL.faehrte, gz = r._gangZeile(false), abw = [], schrittAbw = [], fussAbw = [], hueften = [];
++                                const fklad = {};
++                                for (let n = 0; n < 4000 && abw.length < 100; n++) {
++                                    const x = pm.x + (zf() - 0.5) * 4000, z = pm.z + (zf() - 0.5) * 4000, y = GK.hoehe(L0, x, z, true);
++                                    for (let d = 0.5; d <= 40 && abw.length < 100; d += 0.5) {
++                                        const f = r._fossilAn(SF, x, y - d, z);
++                                        if (!f || !f.faehrte) continue;
++                                        const ft = f.faehrte, h = ft.huefteM, g = gz && gz.g > 0 ? gz.g : TC.GANG_GESETZ.g;
++                                        const leb = TC.gangSchritt(Math.sqrt(FA.froude * g * h), h, gz);
++                                        const je = [];
++                                        for (let k = 0; k < ft.fuesse; k++) je.push(ft.tritte.filter((t) => t[0] === k).map((t) => t[1]).sort((p, q) => p - q));
++                                        let su = 0, nn = 0;
++                                        for (const xs of je) for (let i = 1; i < xs.length; i++) (su += xs[i] - xs[i - 1]), nn++;
++                                        const schritt = su / Math.max(1, nn);
++                                        const soll = ft.fuesse === 2 ? [0, 0.5] : leb.folge.map((p) => p / (2 * Math.PI));
++                                        let ph = 0;
++                                        for (let k = 1; k < ft.fuesse; k++) {
++                                            const m = Math.min(je[k].length, je[0].length);
++                                            let s0 = 0;
++                                            for (let i = 0; i < m; i++) s0 += (je[k][i] - je[0][i]) / schritt;
++                                            const v = (((s0 / m) % 1) + 1) % 1, dd = Math.abs(v - soll[k]) % 1;
++                                            ph = Math.max(ph, Math.min(dd, 1 - dd));
++                                        }
++                                        const sa = (100 * Math.abs(schritt - leb.schritt)) / leb.schritt;
++                                        schrittAbw.push(sa);
++                                        fussAbw.push(100 * ph);
++                                        abw.push(Math.max(sa, 100 * ph));
++                                        hueften.push(h);
++                                        fklad[f.art.klade] = (fklad[f.art.klade] || 0) + 1;
++                                        break;
++                                    }
++                                }
++                                const p95 = (v) => (v.length ? [...v].sort((p, q) => p - q)[Math.floor(0.95 * (v.length - 1))] : null);
++                                aus.faehrte = { n: abw.length, p95: p95(abw), schrittP95: p95(schrittAbw), fussP95: p95(fussAbw), kladen: fklad, huefteVon: hueften.length ? Math.min(...hueften) : null, huefteBis: hueften.length ? Math.max(...hueften) : null };
++                            }
+                             const klassen = {};
+                             for (let i = 0; i < A.orte; i++) {
+                                 const w = (i * 2.399963) % (2 * Math.PI);
+@@ -8929,11 +9059,19 @@ L.perspektive("evolution", (() => {
+                     const keine = "keine Fossilien: " + (a.funde || 0) + " Funde unter " + (a.objekte || 0) + " Objekten der Szene, " + (a.gesetzeFossil || 0) + " Gesetze des Fossils";
+                     return {
+                         sprossen: {
+-                            1: { werte: { funde: a.funde }, zeuge: z, nicht: keine },
+-                            2: { werte: {}, zeuge: z, nicht: keine + " — keine Schichtfolge mit Leitfossilien" },
+-                            3: { werte: {}, zeuge: { fehler: a.fehler, antworten: a.gang || 0, streuung: a.schrittStreuung || 0 }, nicht: keine + " — keine Fährte; der lebende Gang schreitet " + (a.schrittMittel ? Math.round(a.schrittMittel * 100) / 100 + " m" : "ungemessen") },
++                            1: a.imBaum !== undefined && a.funde > 0
++                                ? { werte: { funde: a.funde, imBaumProzent: Math.round((1000 * a.imBaum) / a.funde) / 10 }, zeuge: Object.assign({ proben: a.proben, kladen: a.kladen, ausgestorben: a.ausgestorben }, z) }
++                                : { werte: { funde: a.funde }, zeuge: z, nicht: keine },
++                            2: a.paare > 0
++                                ? { werte: { superpositionProzent: Math.round((1000 * a.folge) / a.paare) / 10, aufschluesse: a.aufschluesse }, zeuge: Object.assign({ paare: a.paare, erstauftretenProzent: a.paareAlle ? Math.round((1000 * a.folgeAlle) / a.paareAlle) / 10 : null }, z) }
++                                : { werte: {}, zeuge: z, nicht: keine + " — keine Schichtfolge mit Leitfossilien" },
++                            3: a.faehrte && a.faehrte.n > 0
++                                ? { werte: { faehrteAbwProzent: Math.round(a.faehrte.p95 * 100) / 100 }, zeuge: { fehler: a.fehler, antworten: a.faehrte.n, streuung: Math.round(100 * (a.faehrte.huefteBis - a.faehrte.huefteVon)) / 100, schrittP95: Math.round(a.faehrte.schrittP95 * 100) / 100, fussP95: Math.round(a.faehrte.fussP95 * 100) / 100, kladen: a.faehrte.kladen } }
++                                : { werte: {}, zeuge: { fehler: a.fehler, antworten: a.gang || 0, streuung: a.schrittStreuung || 0 }, nicht: keine + " — keine Fährte; der lebende Gang schreitet " + (a.schrittMittel ? Math.round(a.schrittMittel * 100) / 100 + " m" : "ungemessen") },
+                             4: { werte: {}, zeuge: z, nicht: keine },
+-                            5: { werte: {}, zeuge: z, nicht: keine },
++                            5: a.erhaltung && a.erhaltung.hart > 0 && a.erhaltung.weich > 0
++                                ? { werte: { hartZuWeich: Math.round((100 * a.erhaltung.hart) / a.erhaltung.weich) / 100 }, zeuge: Object.assign({ orte: a.erhaltung.orte, funde: a.erhaltung.funde, fund: a.erhaltung.fund, erwartet: a.erhaltung.erwartet }, z) }
++                                : { werte: {}, zeuge: z, nicht: keine + (a.erhaltung ? " — kein Weichkörper erwartet an " + a.erhaltung.orte + " Orten" : "") },
+                             6: { werte: { funde: a.funde }, zeuge: z, nicht: keine },
+                         },
+                     };
+@@ -8943,25 +9081,25 @@ L.perspektive("evolution", (() => {
+                         soll: [K.soll(FO, 1, "Anteil im Baum des Samens = 100 %", { key: "imBaumProzent", einheit: "%" }), K.soll(FO, 1, "100 Funde", { key: "funde", rel: "≥", zahl: 100 })],
+                         werte: { imBaumProzent: 100, funde: 100 },
+                         zeuge: { min: 20, was: "Orte am Spieler, Objekte der Szene", streu: true },
+-                        taeter: "gelaende-core.js (kein Fossil im Gestein)",
++                        taeter: "schicht-core.js fossilBei (kein Fossil im Gestein)",
+                         nicht: "keine Fossilien",
+-                        leser: "gelaende-core.js:397 schichtDicke — Schichten ohne Inhalt; kein Leser eines Fossils (0 Treffer im Spiel)",
++                        leser: "schicht-core.js fossilBei — das Fossil als Funktion von Lage-Alter, Fazies und Saat aus dem Baum der Formen des Samens (schicht-core.js formenBaum), gelesen über stamm/gelaende-grube.js _fossilAn; der Spieler liest den Fund beim Graben (stamm/kampf.js → _fossilWort)",
+                     }),
+                     2: S({
+                         soll: [K.soll(FO, 2, "Superposition ≥ 99 %", { key: "superpositionProzent", einheit: "%" }), K.soll(FO, 2, "100 Aufschlüsse", { key: "aufschluesse", rel: "≥", zahl: 100 })],
+                         werte: { superpositionProzent: 99.5, aufschluesse: 100 },
+                         zeuge: { min: 20, was: "Orte am Spieler", streu: true },
+-                        taeter: "gelaende-core.js (Schichten ohne Leitfossil)",
++                        taeter: "schicht-core.js fossilBei (Schichten ohne Leitfossil)",
+                         nicht: "keine Leitfossilien",
+-                        leser: "gelaende-core.js:1043 schichtDicke — die Schicht trägt Mächtigkeit, kein Alter und keine Form des Lebens",
++                        leser: "schicht-core.js fossilBei — die Form der Lage ist eine Art, die zum Alter der Lage lebte (schicht-core.js formenBaum: Anagenese je Linie, Erst- und Letztauftreten der Kladen), gelesen über stamm/gelaende-grube.js _fossilAn",
+                     }),
+                     3: S({
+                         soll: [K.soll(FO, 3, "Schrittlänge und Fußfall der Fährte ±10 %", { key: "faehrteAbwProzent", rel: "≤", zahl: 10, einheit: "%" })],
+                         werte: { faehrteAbwProzent: 6 },
+-                        zeuge: { min: 3, was: "lebende Gänge der Tiere", streu: true },
+-                        taeter: "stamm/kreatur-*.js (keine Fährte)",
++                        zeuge: { min: 3, was: "Fährten im Gestein um den Spieler (Spanne der Hüften in m)", streu: true },
++                        taeter: "schicht-core.js faehrteVon (die Fährte im Buch der Fossilien)",
+                         nicht: "keine Fährte",
+-                        leser: "stamm/koerper-leib.js:492 _gangZeile — der Gang schreitet, aber kein Leser legt seinen Fußfall als Spur ins Gestein",
++                        leser: "stamm/gelaende-grube.js _fossilAn — schicht-core fossilBei/faehrteVon: das Tier mit Füßen tritt in der Düne seine Spur mit dem Gang der Welt (tetrapoda-core gangSchritt, _gangZeile(false)); das Wort der Grube _fossilWort nennt den Schritt an den Siegeln",
+                     }),
+                     4: S({
+                         soll: [K.soll(FO, 4, "Paar-Aufschlüsse an getrennten Küsten", { key: "leitPaare", rel: "≥", zahl: 1, refQuelle: "Erde: Mesosaurus beidseits des Südatlantiks (du Toit 1937) — mindestens ein Paar mit derselben Leitart" })],
+@@ -8976,9 +9114,9 @@ L.perspektive("evolution", (() => {
+                         soll: [K.soll(FO, 5, "Erhaltungs-Anteile je Bauplan gegen die Natur", { key: "hartZuWeich", rel: ">", zahl: 1, refQuelle: "Erde: Hartteile weit häufiger fossil als Weichkörper (Allison & Briggs 1991, Konservat-Lagerstätten selten)" })],
+                         werte: { hartZuWeich: 8 },
+                         zeuge: { min: 20, was: "Orte, Objekte der Szene", streu: true },
+-                        taeter: "gelaende-core.js (keine Erhaltung)",
++                        taeter: "schicht-core.js fossilBei (keine Erhaltung)",
+                         nicht: "keine Erhaltung",
+-                        leser: "gelaende-core.js:397 schichtDicke — kein Fossil in der Schicht",
++                        leser: "schicht-core.js fossilBei — die Fundstelle wiegt die lebenden Arten mit dem Erhaltungs-Potential ihres Bauplans (schicht-core.js FOSSIL: bauplan hart · weich · pflanze, hart), gelesen über stamm/gelaende-grube.js _fossilAn an der Schichtfolge der Land-Orte (schicht-core.js schichtfolgeAus)",
+                         unklar: "der Richter nennt keine Zahl — Vorschlag: Erhaltungs-Anteil Hartteile / Weichkörper ≥ 10 (Allison & Briggs 1991)",
+                     }),
+                     6: S({
