@@ -1,5 +1,5 @@
 {
- "kopf": "1270ebbd",
+ "kopf": "eb19acd9",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -2094,7 +2094,7 @@
   },
   "luftwasser.K4": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 9 Orte, Blüten-Anteil 0.241–0.829 (364 Blumen in 610 Gliedern), 41 Bestäuber, r 0.8 · der Leser sieht 81 Tiere binnen 300 m (Soll ≥ 6 Orte, Σ ≥ 9, r ≥ 0,5) an d3708675 headless · gehalten: Feld der Mitte 0.658 → 0.821 · Bestäuber der Mitte 5.4/5.557 → 9.314 nach der Geste, Nachbar 5.929/6.543 → 6.457 (Rauschen ±0.614) · Uhr: Mittag 15.771 → Mitternacht 0.171 (Aktivität 0.01) → Mittag 10.786 (Soll: Mitte +≥ max(0,5; 2·Rauschen; 10 %), Nachbar im Rauschen, Nacht ≤ 0,2 × Mittag) an d3708675 headless — offen: luftwasser.K4#1 radeon: Station seit der Messung geändert · luftwasser.K4#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +14)",
+   "beleg": "Maschine: gehalten: 9 Orte, Blüten-Anteil 0.241–0.829 (364 Blumen in 610 Gliedern), 41 Bestäuber, r 0.8 · der Leser sieht 81 Tiere binnen 300 m (Soll ≥ 6 Orte, Σ ≥ 9, r ≥ 0,5) an d3708675 headless · gehalten: Feld der Mitte 0.658 → 0.821 · Bestäuber der Mitte 5.4/5.557 → 9.314 nach der Geste, Nachbar 5.929/6.543 → 6.457 (Rauschen ±0.614) · Uhr: Mittag 15.771 → Mitternacht 0.171 (Aktivität 0.01) → Mittag 10.786 (Soll: Mitte +≥ max(0,5; 2·Rauschen; 10 %), Nachbar im Rauschen, Nacht ≤ 0,2 × Mittag) an d3708675 headless — offen: luftwasser.K4#1 radeon: Station seit der Messung geändert · luftwasser.K4#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +16)",
    "stationen": [
     {
      "id": "luftwasser.K4#1",
@@ -2120,7 +2120,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +14)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +16)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -3003,7 +3003,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3011,7 +3011,7 @@
      "gruen": true,
      "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
      "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3021,7 +3021,7 @@
      "gruen": true,
      "zahl": "Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms",
      "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3031,7 +3031,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -3041,7 +3041,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +46) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +50) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
      "ungemessen": true,
      "r6": "konsum"
     }
@@ -3503,7 +3503,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +311)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +312)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3539,7 +3539,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +311)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +312)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3549,7 +3549,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +311)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +312)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -5220,7 +5220,7 @@
   },
   "karte2.erleben.bild.himmel": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.himmel#1 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/daten.js) · karte2.erleben.bild.himmel#2 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#3 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#4 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#5 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#6 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#7 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.himmel#1 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/daten.js +1) · karte2.erleben.bild.himmel#2 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#3 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#4 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#5 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#6 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#7 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.himmel#1",
@@ -5238,7 +5238,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/daten.js)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/daten.js +1)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -7347,7 +7347,7 @@
   },
   "karte2.erleben.schoepfen.gespraech": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gespraech#1 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.schoepfen.gespraech#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#5 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#5 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gespraech#1 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) · karte2.erleben.schoepfen.gespraech#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#5 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#5 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gespraech#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gespraech#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.gespraech#1",
@@ -7365,7 +7365,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -7464,7 +7464,7 @@
   },
   "karte2.erleben.schoepfen.hebel": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.hebel#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10) · karte2.erleben.schoepfen.hebel#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#7 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#8 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.hebel#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11) · karte2.erleben.schoepfen.hebel#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#7 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#8 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.hebel#1",
@@ -7482,7 +7482,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -7635,7 +7635,7 @@
   },
   "karte2.erleben.schoepfen.satz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.satz#1 radeon: ungemessen (R10) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.erleben.schoepfen.satz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +14) — zuletzt an c14ec95b: Last: Referenz f 1,74 (Faden 1,291 · alle Kerne 1,74; vor 88,6/258,5 ms, nach 113/368,6 ms, Ruhe 87,5/211,8 ms seit 2026-11-17) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe InvokerPRAI · karte2.erleben.schoepfen.satz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#6 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#7 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#8 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.satz#1 radeon: ungemessen (R10) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.erleben.schoepfen.satz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +15) — zuletzt an c14ec95b: Last: Referenz f 1,74 (Faden 1,291 · alle Kerne 1,74; vor 88,6/258,5 ms, nach 113/368,6 ms, Ruhe 87,5/211,8 ms seit 2026-11-17) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe InvokerPRAI · karte2.erleben.schoepfen.satz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#6 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#7 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#8 gtx: ungemessen (R10) · karte2.erleben.schoepfen.satz#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.satz#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.satz#1",
@@ -7653,7 +7653,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +14) — zuletzt an c14ec95b: Last: Referenz f 1,74 (Faden 1,291 · alle Kerne 1,74; vor 88,6/258,5 ms, nach 113/368,6 ms, Ruhe 87,5/211,8 ms seit 2026-11-17) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe InvokerPRAI",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +15) — zuletzt an c14ec95b: Last: Referenz f 1,74 (Faden 1,291 · alle Kerne 1,74; vor 88,6/258,5 ms, nach 113/368,6 ms, Ruhe 87,5/211,8 ms seit 2026-11-17) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe InvokerPRAI",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -7806,7 +7806,7 @@
   },
   "karte2.erleben.schoepfen.schutz": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 2/2 feindliche Welten am Welt-Tor abgewiesen, die eigene Welt im Bild gleich (Werk bank_sitzbank 13.0 % des Bilds) · gesetz abgewiesen Δ 0.00 % · pflug abgewiesen Δ 0.00 % · Werk-Codes abgewiesen 3/3 (Lesewert) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.erleben.schoepfen.schutz#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +59) — zuletzt an 31ea3847: die Fahrt riss 1800 s (der Rest 92 s unter dem Grund-Deckel 120 s von karte2.erleben.schoepfen.teilen#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.schutz#2 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6) · karte2.erleben.schoepfen.schutz#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#5 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#5 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#6 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 2/2 feindliche Welten am Welt-Tor abgewiesen, die eigene Welt im Bild gleich (Werk bank_sitzbank 13.0 % des Bilds) · gesetz abgewiesen Δ 0.00 % · pflug abgewiesen Δ 0.00 % · Werk-Codes abgewiesen 3/3 (Lesewert) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.erleben.schoepfen.schutz#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +59) — zuletzt an 31ea3847: die Fahrt riss 1800 s (der Rest 92 s unter dem Grund-Deckel 120 s von karte2.erleben.schoepfen.teilen#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.schutz#2 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.schoepfen.schutz#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#5 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#5 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#6 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.schutz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.schutz#1",
@@ -7845,7 +7845,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -7925,7 +7925,7 @@
   },
   "karte2.erleben.schoepfen.teilen": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 2/2 Werke: Original ↔ Import an derselben Kamera gleich · bank_sitzbank Δ 0.00 % · Rauschen 0.00 % · Werk im Bild 11.7 % · eigen_bruecke Δ 0.00 % · Rauschen 0.00 % · Werk im Bild 17.2 % · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.erleben.schoepfen.teilen#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +59) — zuletzt an 31ea3847: die Fahrt riss 1800 s (der Rest 92 s unter dem Grund-Deckel 120 s von karte2.erleben.schoepfen.teilen#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.teilen#2 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6) · karte2.erleben.schoepfen.teilen#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.teilen#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.teilen#6 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 2/2 Werke: Original ↔ Import an derselben Kamera gleich · bank_sitzbank Δ 0.00 % · Rauschen 0.00 % · Werk im Bild 11.7 % · eigen_bruecke Δ 0.00 % · Rauschen 0.00 % · Werk im Bild 17.2 % · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.erleben.schoepfen.teilen#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +59) — zuletzt an 31ea3847: die Fahrt riss 1800 s (der Rest 92 s unter dem Grund-Deckel 120 s von karte2.erleben.schoepfen.teilen#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.teilen#2 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.schoepfen.teilen#3 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#4 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.teilen#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.teilen#6 radeon: Station seit der Messung geändert · karte2.erleben.schoepfen.teilen#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.teilen#1",
@@ -7964,7 +7964,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -8312,7 +8312,7 @@
   },
   "karte2.erleben.sinn.sog": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.sog#1 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.sinn.sog#2 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#3 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#4 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#5 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#5 gtx: ungemessen (R10) · karte2.erleben.sinn.sog#6 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#7 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.sog#1 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) · karte2.erleben.sinn.sog#2 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#3 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#4 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#5 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#5 gtx: ungemessen (R10) · karte2.erleben.sinn.sog#6 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.sog#7 radeon: ungemessen (R10) · karte2.erleben.sinn.sog#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.sog#1",
@@ -8330,7 +8330,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -8447,7 +8447,7 @@
   },
   "karte2.erleben.sinn.staunen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.staunen#1 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11) · karte2.erleben.sinn.staunen#2 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#2 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#3 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#3 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#4 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#5 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#5 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#6 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#7 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.staunen#1 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +12) · karte2.erleben.sinn.staunen#2 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#2 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#3 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#3 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#4 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#5 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#5 gtx: ungemessen (R10) · karte2.erleben.sinn.staunen#6 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.staunen#7 radeon: ungemessen (R10) · karte2.erleben.sinn.staunen#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.staunen#1",
@@ -8465,7 +8465,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +12)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -8582,7 +8582,7 @@
   },
   "karte2.erleben.sinn.takt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.takt#1 radeon: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +36) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.sinn.takt#1 gtx: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +39) — zuletzt an f68dbf09: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Minute in der Ausgabe der Probe (Exit 1) · [linse-gpu] nvidia/pascal) · Täter: @@ 591.2 s · Takt: gehen · karte2.erleben.sinn.takt#2 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +9) · karte2.erleben.sinn.takt#3 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#4 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#5 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#6 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#7 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.takt#1 radeon: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +36) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.sinn.takt#1 gtx: Konsum seit der Messung geändert (R6: index.html, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +39) — zuletzt an f68dbf09: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Minute in der Ausgabe der Probe (Exit 1) · [linse-gpu] nvidia/pascal) · Täter: @@ 591.2 s · Takt: gehen · karte2.erleben.sinn.takt#2 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10) · karte2.erleben.sinn.takt#3 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#4 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#5 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#6 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.takt#7 radeon: ungemessen (R10) · karte2.erleben.sinn.takt#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.takt#1",
@@ -8621,7 +8621,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +9)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -9938,7 +9938,7 @@
   },
   "karte2.erleben.spieler.gemeinsam": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.gemeinsam#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/netz-p2p.js) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG · karte2.erleben.spieler.gemeinsam#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc · karte2.erleben.spieler.gemeinsam#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#3 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#3 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#4 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 radeon: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#5 gtx: ungemessen (R10) · karte2.erleben.spieler.gemeinsam#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.gemeinsam#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.gemeinsam#1",
@@ -9946,7 +9946,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/netz-p2p.js) — zuletzt an 6fe56b14: Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNG",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -9957,7 +9957,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +10) — zuletzt an 9cc72f3e: Last: Referenz f 1,32 (Faden 1,201 · alle Kerne 1,32; vor 85,9/225,3 ms, nach 104,5/276,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -10578,7 +10578,7 @@
   },
   "karte2.erleben.spieler.wegfindung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.wegfindung#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/gelaende-chunks.js +2) · karte2.erleben.spieler.wegfindung#1 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +12) · karte2.erleben.spieler.wegfindung#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.wegfindung#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/feld-leben.js +5) · karte2.erleben.spieler.wegfindung#1 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +13) · karte2.erleben.spieler.wegfindung#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.wegfindung#1",
@@ -10586,7 +10586,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/gelaende-chunks.js +2)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/feld-leben.js +5)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -10597,7 +10597,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +12)",
+     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +13)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -10714,7 +10714,7 @@
   },
   "karte2.erleben.spieler.zeit": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ sonnenbahn_fehler_grad 0 (Soll ≤ 1) · ✅ Umfang verlangt 60 min Tag-Länge (Regler des Spielers, ab 1 min), die Welt erzeugte 60 an e1a54023 gtx — offen: karte2.erleben.spieler.zeit#1 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#2 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#2 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +10) · karte2.erleben.spieler.zeit#3 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#4 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#5 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#6 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#7 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#7 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#8 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#8 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#9 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ sonnenbahn_fehler_grad 0 (Soll ≤ 1) · ✅ Umfang verlangt 60 min Tag-Länge (Regler des Spielers, ab 1 min), die Welt erzeugte 60 an e1a54023 gtx — offen: karte2.erleben.spieler.zeit#1 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#2 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#2 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +11) · karte2.erleben.spieler.zeit#3 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#4 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#5 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#6 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#7 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#7 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#8 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#8 gtx: Station seit der Messung geändert · karte2.erleben.spieler.zeit#9 radeon: ungemessen (R10) · karte2.erleben.spieler.zeit#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.zeit#1",
@@ -10752,7 +10752,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +10)",
+     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +11)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -16516,7 +16516,7 @@
   },
   "karte2.mensch.geist.absicht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.69 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.7, erste 100 0.69 (477 in der Stadt), je Zug {\"haeuslich\":{\"n\":23,\"ok\":12},\"fleissig\":{\"n\":31,\"ok\":20},\"ausgeglichen\":{\"n\":28,\"ok\":20},\"gesellig\":{\"n\":18,\"ok\":17} · [linse-gpu] amd/rdna-3 an f0a89f7e radeon · gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.65 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.65, erste 100 0.75 (1356 in der Stadt), je Zug {\"haeuslich\":{\"n\":29,\"ok\":27},\"fleissig\":{\"n\":29,\"ok\":17},\"ausgeglichen\":{\"n\":27,\"ok\":18},\"gesellig\":{\"n\":15,\"ok\":1 · [linse-gpu] nvidia/pascal an 54b89949 gtx · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] amd/rdna-3 an 2d6a0447 radeon · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.geist.absicht#3 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +26) · karte2.mensch.geist.absicht#4 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#5 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#6 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.69 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.7, erste 100 0.69 (477 in der Stadt), je Zug {\"haeuslich\":{\"n\":23,\"ok\":12},\"fleissig\":{\"n\":31,\"ok\":20},\"ausgeglichen\":{\"n\":28,\"ok\":20},\"gesellig\":{\"n\":18,\"ok\":17} · [linse-gpu] amd/rdna-3 an f0a89f7e radeon · gehalten: S1 GRÜN · Anteil ihrem Zug zugeordnet 0.65 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.65, erste 100 0.75 (1356 in der Stadt), je Zug {\"haeuslich\":{\"n\":29,\"ok\":27},\"fleissig\":{\"n\":29,\"ok\":17},\"ausgeglichen\":{\"n\":27,\"ok\":18},\"gesellig\":{\"n\":15,\"ok\":1 · [linse-gpu] nvidia/pascal an 54b89949 gtx · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] amd/rdna-3 an 2d6a0447 radeon · gehalten: S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.geist.absicht#3 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +27) · karte2.mensch.geist.absicht#4 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#5 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.absicht#6 radeon: ungemessen (R10) · karte2.mensch.geist.absicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.absicht#1",
@@ -16534,7 +16534,7 @@
      "gruen": true,
      "zahl": "S1 GRÜN · Anteil ihrem Zug zugeordnet 0.65 (Soll ≥ 0.6) · Umfang 100 (Soll ≥ 100 Bewohner) · das Soll der Stunde (`_bewohnerSoll`) je 15 min über 24 h, der blinde Zuordner von gate:mensch-zuege gegen koerper `tagesZug`: erste 20 0.65, erste 100 0.75 (1356 in der Stadt), je Zug {\"haeuslich\":{\"n\":29,\"ok\":27},\"fleissig\":{\"n\":29,\"ok\":17},\"ausgeglichen\":{\"n\":27,\"ok\":18},\"gesellig\":{\"n\":15,\"ok\":1 · [linse-gpu] nvidia/pascal",
      "sha": "54b89949812d0fe6e2a9ff0bba31fb18f1ae9afb",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +33)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +34)",
      "gehalten": true,
      "r6": "konsum",
      "beide": true
@@ -16545,7 +16545,7 @@
      "gruen": true,
      "zahl": "S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] amd/rdna-3",
      "sha": "2d6a0447b80ae36b4b83e52e12757c457c536133",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +38)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +39)",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -16555,7 +16555,7 @@
      "gruen": true,
      "zahl": "S2 GRÜN · Anteil sichtbarer Fortschritt nach 1 Spieljahr 0.72 (Soll ≥ 0.5) · Umfang 1356 (Soll ≥ 1000 Bewohner) · 100 Befragte über die 1356 Bewohner der Stadt verteilt; ein Spieljahr später (der Kalender der Welt + jahrK 2400) steigt die Prozent-Zahl ihres Ziels im Lebenslauf bei 72, 28 gleich; Ziele {\"meister\":45,\"lehre\":35,\"geselle\":20} · [linse-gpu] nvidia/pascal",
      "sha": "2d6a0447b80ae36b4b83e52e12757c457c536133",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +38)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +39)",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -16574,7 +16574,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +26)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +27)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -16788,7 +16788,7 @@
   },
   "karte2.mensch.geist.gespraech": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.gespraech#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +37) · karte2.mensch.geist.gespraech#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +21) · karte2.mensch.geist.gespraech#3 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#4 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#5 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#6 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#7 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.gespraech#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +38) · karte2.mensch.geist.gespraech#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +22) · karte2.mensch.geist.gespraech#3 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#4 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#5 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#6 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#7 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.gespraech#2",
@@ -16796,7 +16796,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +37)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +38)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -16806,7 +16806,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +21)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +22)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -17056,7 +17056,7 @@
      "gruen": true,
      "zahl": "S1 GRÜN · Anteil Besuche bei Verwandten oder Freunden 1 (Soll ≥ 0.6) · Umfang 1356 (Soll ≥ 100 Bewohner) · um 17.6 Uhr 37 Bewohner am Ziel ihres Besuchs, 37 am Haus des Gastgebers gezählt (0 ohne Haus an der Tür des Stands); im Haus eines Freundes (Dunbar 15 · 50 · 150, die Schicht 150) 1, der Sympathie-Gruppe (15) 1; über den Tag 1 von 1356 gebundenen Besuchen · [linse-gpu] nvidia/pascal",
      "sha": "2d6a0447b80ae36b4b83e52e12757c457c536133",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +38)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +39)",
      "gehalten": true,
      "r6": "konsum",
      "beide": true
@@ -17155,7 +17155,7 @@
   },
   "karte2.mensch.geist.tag": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.tag#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.geist.tag#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s · karte2.mensch.geist.tag#3 radeon: ungemessen (R10) · karte2.mensch.geist.tag#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#4 radeon: ungemessen (R10) · karte2.mensch.geist.tag#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#5 radeon: ungemessen (R10) · karte2.mensch.geist.tag#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#6 radeon: ungemessen (R10) · karte2.mensch.geist.tag#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#7 radeon: ungemessen (R10) · karte2.mensch.geist.tag#7 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#8 radeon: ungemessen (R10) · karte2.mensch.geist.tag#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.tag#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +16) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.geist.tag#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +16) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s · karte2.mensch.geist.tag#3 radeon: ungemessen (R10) · karte2.mensch.geist.tag#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#4 radeon: ungemessen (R10) · karte2.mensch.geist.tag#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#5 radeon: ungemessen (R10) · karte2.mensch.geist.tag#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#6 radeon: ungemessen (R10) · karte2.mensch.geist.tag#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#7 radeon: ungemessen (R10) · karte2.mensch.geist.tag#7 gtx: Station seit der Messung geändert · karte2.mensch.geist.tag#8 radeon: ungemessen (R10) · karte2.mensch.geist.tag#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.tag#2",
@@ -17163,7 +17163,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +16) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -17173,7 +17173,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +16) — zuletzt an ff161c95: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 99 s · S2 warf: /eval ohne Antwort binnen 89 s",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -21263,7 +21263,7 @@
   },
   "karte2.mensch.menge.kollektiv": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 31 Zeugen, 31 in beiden Gängen · Abstand-Median vorher 5.77 m → nachher 13.02 m · Furcht 0 → 1 · third · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.menge.kollektiv#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, save-server.js +44) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.kollektiv#2 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#2 gtx: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#3 radeon: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#3 gtx: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#4 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.menge.kollektiv#4 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +9) · karte2.mensch.menge.kollektiv#5 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: 31 Zeugen, 31 in beiden Gängen · Abstand-Median vorher 5.77 m → nachher 13.02 m · Furcht 0 → 1 · third · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.menge.kollektiv#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, save-server.js +44) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.kollektiv#2 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#2 gtx: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#3 radeon: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#3 gtx: Station seit der Messung geändert · karte2.mensch.menge.kollektiv#4 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +14) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.menge.kollektiv#4 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +11) · karte2.mensch.menge.kollektiv#5 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.menge.kollektiv#1",
@@ -21329,7 +21329,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +14) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -21339,7 +21339,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +9)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +11)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -21401,7 +21401,7 @@
   },
   "karte2.mensch.menge.rhythmus": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S2 GRÜN · Wege je Stunde an der Spitze (Umfang der Stadt) 900 (Soll ≥ 316) · Spitzen der Wege je Stunde 2 (Soll 2–2) · Spitze zu Tal 17.25 (Soll ≥ 3) · Umfang 1350 (Soll ≥ 1000 Bewohner der Stadt) · Wege je Stunde 0–23 Uhr [0,0,0,10,30,90,160,460,690,520,60,220,440,280,40,180,690,900,800,450,220,130,160,230], Spitzen um [8,17] Uhr, 1350 Bewohner, 6760 Wege am Tag · [linse-gpu] nvidia/pascal an a954d698 gtx — offen: karte2.mensch.menge.rhythmus#2 radeon: ungemessen (R10) — zuletzt an 4c9e6aab: Deckel 50 s gerissen: Stille seit 40 s nach 50 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.9 s · am Messort stadt-voll (ego) nach 9.9 s, 240  · karte2.mensch.menge.rhythmus#3 radeon: ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.rhythmus#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an c14ec95b: Deckel 142 s gerissen: Stille seit 132.4 s nach 142 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.5 s · am Messort stadt · karte2.mensch.menge.rhythmus#4 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#4 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#5 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#5 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#6 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#6 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#7 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S2 GRÜN · Wege je Stunde an der Spitze (Umfang der Stadt) 900 (Soll ≥ 316) · Spitzen der Wege je Stunde 2 (Soll 2–2) · Spitze zu Tal 17.25 (Soll ≥ 3) · Umfang 1350 (Soll ≥ 1000 Bewohner der Stadt) · Wege je Stunde 0–23 Uhr [0,0,0,10,30,90,160,460,690,520,60,220,440,280,40,180,690,900,800,450,220,130,160,230], Spitzen um [8,17] Uhr, 1350 Bewohner, 6760 Wege am Tag · [linse-gpu] nvidia/pascal an a954d698 gtx — offen: karte2.mensch.menge.rhythmus#2 radeon: ungemessen (R10) — zuletzt an 4c9e6aab: Deckel 50 s gerissen: Stille seit 40 s nach 50 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.9 s · am Messort stadt-voll (ego) nach 9.9 s, 240  · karte2.mensch.menge.rhythmus#3 radeon: ungemessen (R10) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.rhythmus#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +14) — zuletzt an c14ec95b: Deckel 142 s gerissen: Stille seit 132.4 s nach 142 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.5 s · am Messort stadt · karte2.mensch.menge.rhythmus#4 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#4 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#5 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#5 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#6 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#6 gtx: ungemessen (R10) · karte2.mensch.menge.rhythmus#7 radeon: ungemessen (R10) · karte2.mensch.menge.rhythmus#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.menge.rhythmus#2",
@@ -21437,7 +21437,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +12) — zuletzt an c14ec95b: Deckel 142 s gerissen: Stille seit 132.4 s nach 142 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.5 s · am Messort stadt",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +14) — zuletzt an c14ec95b: Deckel 142 s gerissen: Stille seit 132.4 s nach 142 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 9.5 s · am Messort stadt",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -25114,7 +25114,7 @@
   },
   "karte2.mensch.wirtschaft.energie": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +5) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.wirtschaft.energie#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +3) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +8) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN · karte2.mensch.wirtschaft.energie#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +6) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.wirtschaft.energie#1",
@@ -25160,7 +25160,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +5) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +8) — zuletzt an e524140b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 60 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -25170,7 +25170,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +3)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +6)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -25486,7 +25486,7 @@
   },
   "karte2.mensch.wirtschaft.stoffstrom": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.wirtschaft.stoffstrom#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#1 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.stoffstrom#2 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +4) · karte2.mensch.wirtschaft.stoffstrom#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#6 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#7 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.wirtschaft.stoffstrom#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#1 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.stoffstrom#2 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +6) · karte2.mensch.wirtschaft.stoffstrom#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#6 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#7 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.stoffstrom#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.wirtschaft.stoffstrom#1",
@@ -25523,7 +25523,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +4)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/kamera-nah.cjs +6)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -29299,7 +29299,7 @@
   },
   "karte2.planet.kosmos.himmelsmechanik": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +15) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl · karte2.planet.kosmos.himmelsmechanik#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, index.html, scripts/lib/welt-boot.cjs +9) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +16) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl · karte2.planet.kosmos.himmelsmechanik#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, index.html, scripts/lib/welt-boot.cjs +10) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.himmelsmechanik#1",
@@ -29307,7 +29307,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +15) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +16) — zuletzt an ea518a25: Last: Referenz f 1,253 (Faden 1,025 · alle Kerne 1,253; vor 102,4/315,2 ms, nach 103,9/267,5 ms, Ruhe 101,4/251,6 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schl",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -29318,7 +29318,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, index.html, scripts/lib/welt-boot.cjs +9) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP",
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, index.html, scripts/lib/welt-boot.cjs +10) — zuletzt an ea518a25: Last: Referenz f 1,463 (Faden 1,197 · alle Kerne 1,463; vor 103,2/282,3 ms, nach 104,1/306,7 ms, Ruhe 87/209,7 ms seit 2026-11-30) · fremd: Explorer.EXE 3,8 CPU-s · LightStudio-background.exe InvokerP",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -32597,7 +32597,7 @@
   },
   "karte2.same.entfaltung.akte": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.akte#2 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11) · karte2.same.entfaltung.akte#3 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#4 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#5 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#6 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#7 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#8 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.akte#2 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +12) · karte2.same.entfaltung.akte#3 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#4 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#5 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#6 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#7 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#8 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.akte#2",
@@ -32614,7 +32614,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +11)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +12)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -32730,7 +32730,7 @@
   },
   "karte2.same.entfaltung.gleichheit": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +7) · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +8) · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.gleichheit#1",
@@ -32748,7 +32748,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +8)",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -36650,7 +36650,7 @@
      "gruen": true,
      "zahl": "Spielgang 4.93 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 281 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 237.2 → 397.9 MB: 32.6 MB/min (Soll ≤ 50) · Heap-Kurve 72 Punkte über 4.71 min, 257.1 → 457.8 MB (max 603.6), roh 45.86 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal",
      "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +64) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +66) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s",
      "gehalten": true,
      "r6": "konsum",
      "beide": true
@@ -37589,9 +37589,9 @@
   ],
   "ohne": 3399
  },
- "kopfVoll": "1270ebbdf7b469e7c9df820d62b6ca4f77bc3aea",
- "zeit": "2026-12-02T17:05:37.222Z",
- "vorher": "9a554337",
+ "kopfVoll": "eb19acd9dca982409144e92f722bd9cd946ee45b",
+ "zeit": "2026-12-02T17:32:51.911Z",
+ "vorher": "1270ebbd",
  "bilanz": {
   "gewinn": [],
   "fall": [],
