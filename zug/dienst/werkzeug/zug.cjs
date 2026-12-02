@@ -1353,6 +1353,11 @@ function juengster(specs) {
 }
 function vorabStatik(basis, gebaut) {
     if (!gebaut.drin.length) return gebaut;
+    // EIN ZWEIG ALLEIN (02.12.): die Vorab-Statik schützt die GESUNDEN Mitfahrer vor dem einen Täter (z631). Fährt nur ein Zweig, gibt
+    // es niemanden zu schützen — und der Puls am Kandidaten fährt dieselbe Liste noch einmal (check:statik ruft check:vorab zuerst)
+    // und nennt denselben Täter beim Glied. Gemessen z863 · z864 · z866 (je ein Zweig): 142 · 170 · 243 s seriell vor dem Push, die
+    // Statik des Pulses danach 166 s — zweimal dieselbe Wand am selben Baum. Ab zwei Zweigen fährt sie wie bisher.
+    if (gebaut.drin.length === 1) return { ...gebaut, zeilen: [...gebaut.zeilen, `VORAB-STATIK: entfällt bei EINEM Zweig (${kurzSpec(gebaut.drin[0])}) — der Puls am Kandidaten fährt dieselbe Liste und nennt den Täter`] };
     const t0 = Date.now();
     const sek = () => ((Date.now() - t0) / 1000).toFixed(1);
     let v = vorabLauf();
@@ -2521,9 +2526,13 @@ function selbsttestVorab(pr) {
         // die Probe-Regel: was gepusht würde, ist an check:vorab grün. Die Mutante bricht sie → GEFANGEN (sonst ist die Probe blind)
         pr("Vorab (c) Mutante ohne Vorab-Schritt: der rote Kandidat (alle vier) führe durch — GEFANGEN", /^MUTANTE drin=4 ROT /m.test(co));
         // (d) kein fail-soft: trägt der Kandidat kein check:vorab (main 3da9d9ae selbst), wirft der Bau laut — nie ein stilles Überspringen
-        const dd = kind(["vorab", "--basis", m0, rest[0]]);
+        const dd = kind(["vorab", "--basis", m0, rest[0], rest[1]]);
         console.log(`  (d) ${dd.s} s: ${dd.out.trim().split("\n").pop().slice(0, 200)}`);
-        pr("Vorab (d) ohne check:vorab im Kandidaten: lauter Fehler der Maschine", dd.rc === 2 && /^zug vorab FEHLER: Vorab-Statik kann nicht laufen/m.test(dd.out));
+        pr("Vorab (d) ohne check:vorab im Kandidaten (zwei Zweige): lauter Fehler der Maschine", dd.rc === 2 && /^zug vorab FEHLER: Vorab-Statik kann nicht laufen/m.test(dd.out));
+        // (e) EIN Zweig allein: die Batterie entfällt beim Namen (der Puls am Kandidaten fährt dieselbe Liste), der Zweig bildet den Kandidaten
+        const e = kind(["vorab", "--basis", main, rest[0]]);
+        console.log(`  (e) ${e.s} s: ${zeigen(e.out, /^VORAB/)}`);
+        pr("Vorab (e) ein Zweig allein: entfällt beim Namen, der Zweig fährt", e.rc === 0 && /^VORAB-STATIK: entfällt bei EINEM Zweig/m.test(e.out) && !/^VORAB-STATIK GRÜN/m.test(e.out) && kandidat(e.out).length === 1);
     } finally {
         git(["worktree", "remove", "--force", wt], repo, true);
         fs.rmSync(d, { recursive: true, force: true });
