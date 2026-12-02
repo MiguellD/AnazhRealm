@@ -545,6 +545,15 @@ class AnazhRealm_dirigent_takt {
             W.bau = bau;
             W.karte = karte;
             W.grund = grund;
+            // DIE BRÜCHE DER RUHE NACH IHRER KLASSE (landmarken-9 Kopf 27): die Frist der Probe las nur den LETZTEN Grund —
+            // GTX 1050, 82dd7504: nach 1 410 Gängen „Zeichnung offen 1 … (Ruhe 0)“, die Welt stand ab dem Weltbild (14 s) nie,
+            // und welcher Bruch die 30 Takte (`WELT_STEHT_TAKTE`) über 450 s riss, sagte keine Zeile. Je Klasse (der Grund bis
+            // zur ersten Zahl, Klammer oder zum ersten Komma: der Fege-Takt mit seinem ersten Namen) die Zahl der Brüche, dazu
+            // die längste Ruhe — die Akte des Offenen nennt sie vorn.
+            const klasse = grund.replace(/[\s:]*[\d,(].*$/, "");
+            const B = W.brueche || (W.brueche = new Map());
+            B.set(klasse, (B.get(klasse) | 0) + 1);
+            if (W.ruhe > (W.ruheMax | 0)) W.ruheMax = W.ruhe;
             W.ruhe = 0;
         } else W.ruhe++;
     }
@@ -783,8 +792,16 @@ class AnazhRealm_dirigent_takt {
         const Q = this._impostorBakeQueue || [];
         const zz = Q.map((k) => at && at.zellen.get(k)).filter(Boolean);
         const zahl = (f) => zz.filter(f).length;
+        // DIE RUHE VORN (landmarken-9 Kopf 27): die längste Ruhe und die Brüche je Klasse (`_weltStandTakt`, die häufigsten
+        // vier), die offenen Pipelines mit der ältesten (`_pipelineAeltest`) — die Frist der Probe nennt so den Täter über
+        // den ganzen Lauf, nicht den Grund ihres letzten Takts
+        const W = this._weltStand;
+        const brueche = W && W.brueche ? [...W.brueche].sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
+        const ruhe =
+            `Ruhe längste ${W ? Math.max(W.ruheMax | 0, W.ruhe | 0) : 0}/${AnazhRealm.WELT_STEHT_TAKTE} in ${W ? W.takte : 0} ` +
+            `Takten · Brüche ${brueche.map(([k, v]) => `${k} ${v}`).join(", ") || "-"} · Pipelines offen ${this._pipelineAeltest()}`;
         const karten =
-            `Jahr Stufe ${at && at.jahrStufe !== undefined ? at.jahrStufe : "-"} Wellen ${(at && at.jahrWellen) | 0} neu ` +
+            `${ruhe} · Jahr Stufe ${at && at.jahrStufe !== undefined ? at.jahrStufe : "-"} Wellen ${(at && at.jahrWellen) | 0} neu ` +
             `${(at && at.jahrNeu) | 0} · Karten ${Q.length} (gebacken ${zahl((z) => z.gebacken)} · neu ${zahl((z) => z._weltNeu)} · ` +
             `gescheitert ${zahl((z) => z.gescheitert)} · im Blick ${zahl((z) => z._imBlick === true)} von ` +
             `${at ? at.zellen.size : 0} Zellen) [${Q.slice(0, 4).map((k) => zelle(k))}]`;

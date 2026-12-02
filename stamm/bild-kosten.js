@@ -1129,6 +1129,7 @@ class AnazhRealm_bild_kosten {
             const h = be.get(pipe);
             let wert = h.pipeline;
             const warten = (bundles = new Set());
+            warten.seit = performance.now(); // das Alter der offenen Pipeline (die Akte des Offenen, `_pipelineAeltest`)
             E.offen.set(pipe, warten);
             if (bau !== null) {
                 E.namen.set(pipe, bau.label);
@@ -1186,6 +1187,17 @@ class AnazhRealm_bild_kosten {
                 else if (!n++) zeuge = { programm: this._bildWartetName(E, k, b) };
             }
         return { n, zeuge };
+    }
+    // DIE ÄLTESTE OFFENE PIPELINE (landmarken-9 Kopf 27): eine Übersetzung im GPU-Prozess, die nie ankommt, hält die Zeichnung
+    // offen wie eine, die eben bestellt wurde — die Akte des Offenen nennt die Zahl der offenen, die älteste beim Etikett und ihr
+    // Alter in Sekunden. Leser: `_weltOffenAkte`.
+    _pipelineAeltest() {
+        const E = this._erstZeichnung;
+        if (!E || !E.offen.size) return "0";
+        let alt = null;
+        for (const [p, w] of E.offen) if (!alt || w.seit < alt.seit) alt = { p, seit: w.seit };
+        const name = String(E.namen.get(alt.p) || "ohne Etikett").replace("renderPipeline_", "");
+        return `${E.offen.size} (älteste ${name} ${((performance.now() - alt.seit) / 1000).toFixed(0)} s)`;
     }
     // Der Wartende beim Namen: sein Objekt (eine Arena nennt die Senken ihrer Glieder), sein Stoff, das Etikett seiner Pipeline
     _bildWartetName(E, k, b) {
