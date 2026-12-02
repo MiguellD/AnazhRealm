@@ -64,11 +64,16 @@ const restBis = (bis, was) => {
     if (!(ms > 0)) throw new Error(was + " — der Deckel des Laufs riss davor");
     return ms;
 };
+// Wirft die Bedingung selbst, meldet puppeteer nur „Waiting failed“ — der Grund steht in `cause` (e083a861, GTX 1050: „kein Bewohner
+// im Freien bei A … (Waiting failed)“ nach 308 von 712 s); die Täter-Zeile trägt ihn und die Lage der Seite (das Spiel da? das Alter
+// des Dokuments in s — jünger als der Lauf: die Seite lud neu)
 const warte = async (page, fn, ms, was, ...arg) => {
     try {
         await page.waitForFunction(fn, { timeout: ms, polling: 100 }, ...arg);
     } catch (e) {
-        throw new Error(was + " — nicht binnen " + Math.round(ms / 1000) + " s (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
+        const grund = String(e.message).split("\n")[0].slice(0, 120) + (e.cause ? ": " + String(e.cause.message || e.cause).split("\n")[0].slice(0, 160) : ""); // prettier-ignore
+        const lage = await page.evaluate(() => ({ spiel: !!window.anazhRealm, dokumentS: Math.round(performance.now() / 1000) })).catch((x) => ({ fehlt: String(x.message).slice(0, 80) })); // prettier-ignore
+        throw new Error(was + " — nicht binnen " + Math.round(ms / 1000) + " s (" + grund + ") · Seite " + JSON.stringify(lage));
     }
 };
 

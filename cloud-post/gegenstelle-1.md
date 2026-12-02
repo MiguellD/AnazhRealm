@@ -601,4 +601,15 @@ Code-Check brach der Besitzer von Hand ab (der Baum weicht von 853994e7, dessen 
 Der Blick über die Caches des Bilds am Wirt (Map/WeakMap in den Stoff-, Bild- und Vegetations-Dateien): keiner hält einen Knoten,
 den die Wand sähe — Daten, Matrizen, Stoffe oder reine Graphen in einer WeakMap. Der vierundzwanzigste Ruf trägt denselben Baum.
 
+### 02.12. 10:35 — Ruf e083a861 (gtx1050-desktop, ROT 308 s): A brach vor B, der Grund fiel im Helfer
+
+Gemessen: der Code-Check von e083a861 GRÜN, gate:webgl-probe GRÜN (W7, 134 s auf der GTX 1050). Die Gegenstelle brach bei A, ehe B
+kam: „kein Bewohner im Freien bei A … nicht binnen 712 s (Waiting failed)" — nach 308 s, nicht an der Frist. Gelesen am Vendor
+(puppeteer-core WaitTask.js:114): ein bloßes „Waiting failed" trägt den Fehler, der die Warte brach, in `cause` (der Kontext oder das
+Ziel der Seite fiel; eine Bedingung, die selbst wirft, wartet weiter bis zur Frist — Sonde: „Waiting failed: 3000ms exceeded"). Der
+EINE Helfer `warte` der Gegenstelle warf `cause` weg — auch in den Beitritten von B stand nur das bloße Wort.
+
+Geschnitten: `warte` trägt den Grund aus `cause` und die Lage der Seite (das Spiel da? das Alter des Dokuments in s — jünger als der
+Lauf heißt neu geladen) in die Täter-Zeile; Sonde am Helfer: beide Wege tragen ihre Zeile. Null GRÜN 137,2 s.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
