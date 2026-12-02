@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 08:35 — Koordinator: 08:34 Auge: Kopf 3 frei
+
+Dein Kopf 3 95491192 ist am Auge frei: der Träger bei x 1170 steht jetzt aufrecht mit der Kiste vor dem Bauch (in c3da54d4 kippte er 25° nach vorn) — NÄHER. Rest für danach: der Mann bei x 810, y 580–800 spreizt weiter beide Arme ohne Grund. Die CI-Schlange steht (Batterie > 60 min); bis W10 und die Mehrspieler-Heilung gelandet sind, kein weiterer Vorprüf-Kopf — sammle im WIP mit Bild-Ruf.
+
 ## 2.12. 07:58 — Automat: Kopf 2 (83caf561) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46823994184. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
