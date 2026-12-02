@@ -1296,8 +1296,10 @@ function fallAusBild(o = {}) {
         const punkte = [];
         const aus = { art: pendel ? "pendel" : "fall", g: G, vz: VZ, blind, punkte };
         let entry = null;
-        // der Ort des Körpers im Bild: der Unterschied zum leeren Bild, das der Spur nächste zusammenhängende Teil (Meter)
-        const ortImBild = (u8, leer, spur) => {
+        // der Ort des Körpers im Bild: der Unterschied zum leeren Bild, das der Spur nächste zusammenhängende Teil (Meter); `fenster`
+        // [min, max] Pixel nimmt nur Teile in der Größe des Körpers (ein Ding, das die Welt nach dem leeren Bild ins Bild streamt, ist
+        // keiner: die Erde las am 2.12. ab Bild 8 einen Fleck von 1 238 px statt der Kiste mit 33 … 47 px und hielt ihn für sie)
+        const ortImBild = (u8, leer, spur, fenster) => {
             const w = new Float32Array(N * N);
             for (let y = 0; y < N; y++)
                 for (let x = 0; x < N; x++) {
@@ -1334,7 +1336,7 @@ function fallAusBild(o = {}) {
                     teile++;
                     const t = { n, x: (sx / sw / N) * 2 - 1, y: 1 - (sy / sw / N) * 2 };
                     t.ab = Math.hypot(t.x - spur[0], t.y - spur[1]);
-                    if (n >= 4 && (!best || t.ab < best.ab)) best = t;
+                    if (n >= 4 && (!fenster || (n >= fenster[0] && n <= fenster[1])) && (!best || t.ab < best.ab)) best = t;
                 }
             // Bild → Meter über die Projektion, mit der der Schuss zeichnete: die Aufnahme stellt das Seitenverhältnis auf den
             // Zeichen-Puffer (640 × 360) und lässt es stehen — quer las der Leser mit tan 20° sonst 56 % des Wurfs
@@ -1445,11 +1447,12 @@ function fallAusBild(o = {}) {
             r._freiLage(K);
             r._freiZeigen(K);
             for (let b = 0, t = 0, n = je; b < bilder; b++) {
-                const o2 = ortImBild(await schuss(), leer, spur);
+                const erst = punkte.find((p) => p.px > 0);
+                const o2 = ortImBild(await schuss(), leer, spur, erst ? [erst.px / 4, erst.px * 4] : null);
                 if (o2.best) spur = [o2.best.x, o2.best.y];
                 punkte.push({ t, px: o2.best ? o2.best.n : 0, teile: o2.teile, y: o2.y, z: o2.z, yZ: K.p[1], zZ: K.p[2] });
                 if (blind && o2.y === o2.y) {
-                    if (o2.y < py + 2) break;
+                    if (o2.y < py + 3) break; // vor dem Boden: der Körper am Grund fällt nicht frei (Io las den Aufschlag mit, 2.12.)
                     if (!(punkte[0].y - o2.y >= 0.5)) n *= 2;
                 }
                 for (let k = 0; k < n; k++) r._freiSchritt(dt);
@@ -1818,8 +1821,23 @@ function fallSelbsttest() {
 // gelesenen Konstanten, die ihr Gesetz anders setzt als die Erde. Die Abweichung je Konstante steht als Auskunft in der Zeile.
 const GESETZ_SOLL = { umfang: 10, rang: 0.7, gegenlaufPct: 80 };
 const GESETZ_TEILE = ["schwere", "sonne", "tagStunden"];
+// der freie Fall aus dem Bild: ein Endpunkt ÜBER der Parabel (Rest > 0,4 m und > 10 × der Rest der übrigen) ist die Kiste am
+// Grund — sie fällt nicht frei und fällt aus dem Ausgleich. Gemessen 2.12. (Cloud-GL): der Aufschlag 1,90 m (Erde) und 0,96 m (Io,
+// −12,0 % statt −3,8 %), die Luft des Lösers am letzten Punkt 0,04 … 0,13 m bei einem Rest 0,01 … 0,03 m — sie bleibt im Ausgleich
+function freierFall(P) {
+    const Q = P.slice();
+    while (Q.length > FALL_SOLL.bilder) {
+        const [a, b, c] = fallAusgleich(Q.slice(0, -1), "y");
+        const rest = (p) => p.y - (a + b * p.t + c * p.t * p.t);
+        const rms = Math.sqrt(Q.slice(0, -1).reduce((s, p) => s + rest(p) ** 2, 0) / (Q.length - 1));
+        const z = rest(Q[Q.length - 1]);
+        if (!(z > 0.4 && z > 10 * rms)) break;
+        Q.pop();
+    }
+    return Q;
+}
 function gesetzMerkmale(m) {
-    const P = ((m.fall && m.fall.punkte) || []).filter((p) => p.px > 0 && p.y === p.y);
+    const P = freierFall(((m.fall && m.fall.punkte) || []).filter((p) => p.px > 0 && p.y === p.y));
     const s = m.sonne || {};
     return {
         schwere: P.length >= FALL_SOLL.bilder ? 2 * fallAusgleich(P, "y")[2] : NaN,
@@ -1962,6 +1980,15 @@ function gesetzSelbsttest() {
         // Mutant „die Schwere vertauscht“: drei Welten in falscher Ordnung
         [gesetzUrteil(schwereVertauscht()).befunde.join(), /^GESETZ ursache_rang schwere -?0\.\d+ \(Soll ≥ 0\.7\)/],
         [gesetzUrteil([]).urteil, "ROT"],
+        // der Aufschlag am Ende (die Kiste ruht am Grund): er fällt aus dem Ausgleich, die Schwere bleibt auf dem Gesetz
+        [
+            String(
+                +gesetzMerkmale({
+                    fall: { punkte: [0, 0.5, 1, 1.5, 2, 2.5, 3].map((t, i) => ({ t, px: 40, y: i < 6 ? 110 - 0.5 * 1.796 * t * t : 104 })) },
+                }).schwere.toFixed(3)
+            ),
+            "-1.796",
+        ],
     ];
 }
 // DER SELBSTTEST DES PHOTOMETERS (rein): die Tonkurve vorwärts Zahl für Zahl (welt-licht.js `tonKurve`, hier das Prüf-Gerät) über

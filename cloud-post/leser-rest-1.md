@@ -297,6 +297,15 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   `tagStunden: 24.66` neben dem Kalender → jetzt schreibt der EINE Körper-Schreiber `koerper(schwere, sonne, tagStunden, mehr)` alle
   elf Welten. Dazu der Gang in Vierer-Schritten (Erde 5 · 20 · 80 s), der Gegenlauf liest je nur seine Konstante (Fall · Karte · Gang).
   Danach check:statik RC 0 · lint RC 0 · format grün.
+- Zwei Täter der Messung beim Namen (02:40–02:55 UTC): (1) `licht --gesetz` stand in GL 48 min im ersten Ruf nach dem `umstellen`
+  der Wiese (die Seite blieb danach auf der Erde, Uhr 0,5 — derselbe Befund wie `licht --fall` in GL, Kopf 4); in der Cloud fährt
+  die Reihe dieselbe Folge über `/eval` an der Werkbank, die auf der Wiese bootet — an der GPU ist das Kommando die Wand. (2) Der
+  blinde Fall der Erde las ab Bild 8 einen Fleck von 1 238 px (ein Ding, das die Welt nach dem leeren Bild ins Bild streamt) statt
+  der Kiste (33 … 47 px) → `ortImBild` nimmt jetzt nur Teile im Fenster ¼ … 4 × der ersten Lesung der Kiste (Fall, Wurf, blind).
+- Die Reihe (Cloud-GL, frische Werkbank 02:55 UTC, Zwischenstand Erde + 9 Welten, je 55 … 70 s): die Schwere −3,5 … −4,8 % (die Luft
+  des Lösers), die Sonne −0,3 … +0,7 %, der Tag −3,4 … +1,5 %; Rang über 10 Welten Schwere 1,000 · Sonne 0,997 · Tag 1,000. Der
+  Aufschlag am Grund (Erde 1,90 m, Io 0,96 m über der Parabel) fällt jetzt aus dem Ausgleich (`freierFall`, Selbsttest 9 von 9), der
+  blinde Fall bricht 3 m über dem Fuß ab. Triton, Pluto und der Gegenlauf laufen.
 
 ## Stand
 
