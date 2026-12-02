@@ -426,4 +426,12 @@ Die wenigen Büschel des Gesetzes werden aus 0,x m Höhe zum Wall. Im Null-Rezep
 Geschnitten: das Auge des Sehers ist jetzt Teil des Urteils — mehr als 0,3 m unter seiner Höhe ist ROT beim Namen („AUGE ZU TIEF“), die
 Decke der Physik steht als Zeuge daneben; Selbsttest 0,62 m → ROT, 2,08 m steht.
 
+**02:45 — Probe 1f6f7716 (GTX 1060) ROT 168 s — das Auge steht recht, der Verdecker bleibt namenlos.** Das Auge von B steht 2,1 m über
+seinen Füßen und 2,1 m über dem Feld, die Decke der Physik ist frei (99 m) — mein Schluss aus dem Bild (eine Kamera knapp über dem Boden)
+war falsch, die Zahl widerlegt ihn. Aus 2,1 m kann kein Büschel des Gesetzes (≤ 0,8 m) den Strahl zur Mitte eines Leibs in 7 m kreuzen;
+was B zwischen sich und A zeichnet, steht also höher, als das Gesetz es stellt, oder ist kein Gras. Geschnitten: die Linse sucht den
+Verdecker jetzt beim Namen — fällt der Leib in den Pixeln, blendet die Seite jede Gruppe aus, deren Box nahe am Strahl vom Auge zum Leib
+liegt (Name des Regler-Spiegels `_taeterName`, der Boden aus `state.voxelChunks`), und zählt den Leib ohne sie; die Gruppe, ohne die er
+erscheint, steht in der Täter-Zeile. Null-Rezept: 10 Gruppen am Strahl, der Boden unter ihnen.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
