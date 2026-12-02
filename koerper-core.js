@@ -9915,11 +9915,21 @@
         if (typeof name !== "string") return null;
         if (name in _standTunMerk) return _standTunMerk[name];
         var teile = name.split(LEIB_SATZ.trenner),
-            st = null;
-        for (var i = 1; i < teile.length; i++)
+            st = null,
+            haelt = null;
+        for (var i = 1; i < teile.length; i++) {
             for (var j = 0; j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === teile[i]) st = LEIB_SATZ.stufe[j];
+            var Z = LEIB_SATZ.baender.indexOf(teile[i]) >= 0 && LEIB_SATZ[teile[i]];
+            if (Z && Z.feld === "last") haelt = Z.schwung.map((x) => x === 0); // wie `leibSatzProfil`: die Seite ohne Schwung hält
+        }
         var A = STAND.arme[STAND.tun[teile[0]] || (st && STAND.kunstTun[teile[0]])] || null;
-        return (_standTunMerk[name] = A && st ? leibTunKunst(A, leibKunst(st.k)) : A);
+        if (A && st) A = leibTunKunst(A, leibKunst(st.k));
+        // (rollen-menge-2) die Hand an der Last tut nichts — wie die Geste (`leibGeste`): halten beide, ruhen die Arme des Tuns;
+        // hält eine, tut die freie (der Spieler am Brett setzt mit der Linken, wenn der Korb am rechten Arm hängt)
+        if (A && haelt && haelt[0] && haelt[1]) A = null;
+        else if (A && haelt && (haelt[0] || haelt[1]) && A.seite !== (haelt[0] ? 1 : 0))
+            A = Object.freeze(Object.assign({}, A, { seite: haelt[0] ? 1 : 0 }));
+        return (_standTunMerk[name] = A);
     }
     // DIE ARME DES TUNS IM GESETZ DES KÖNNENS (kunst-am-leib, `leibKunst`): die Züge je Zyklus im Takt der Stufe, und je Seite und
     // Zug — fest aus seiner Zahl im Zyklus, wie der Ausschlag der Geste — sein Beginn (`zeit`: Anteil des Takts, so gestreckt, dass
@@ -10266,7 +10276,6 @@
         if (AT)
             for (var si = 0; si < 2; si++) {
                 if (AT.seite != null && si !== AT.seite) continue; // (kunst-am-leib 3) das Tun EINER Hand
-                if (mp && mp.haelt && mp.haelt[si]) continue; // (rollen-menge-2) die Hand an der Last tut nichts — wie die Geste (`leibGeste`)
                 var arm = si ? r.armR : r.armL,
                     hb = leibTunWert(t, si, AT) * (1 - w);
                 if (!hb || !arm) continue;

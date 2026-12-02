@@ -1,5 +1,16 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 08:45 (UTC+1) — Auge an f553f8f0; das Tun der Hand an der Last im EINEN Leser
+
+- **Das Rot an Kopf 2 ist beim Namen geheilt** (Regel 08:00 (1)). Das einzige Rot an 83caf561 war die GPU-Probe (Job 143267112155). Sie wies gate:mensch-anatomie ab, weil es in der Cloud 1339 s misst, über dem Deckel von 480 s. Kopf 3 ruft nur Wände unter dem Deckel: gate:pruefbuehne-licht · gate:studio-begehen · gate:weltbild-frost:echt · gate:koerper-kern. gate:mensch-anatomie steht lokal allein GRÜN (926 s) am Baum von Kopf 3. Die Batterie an 83caf561 (Lauf 46823994184) stand bis 08:45 ohne rote Zeile: 3 grün, 3 laufend, 15 in der Schlange.
+
+- **Eigenes Rot vor der CI gefunden:** gate:mensch-anatomie allein (924 s) war ROT an 8 Namen `haltung.tun` (12–22 mm < 90 mm). Der Schnitt von 07:50 filterte das Tun nur im Rig; das Gate liest das Tun aus demselben Leser `leibStandTun` und verlangte die Hand, die hält. Dazu setzte der Spieler am Brett mit der Rechten, an der der Korb hängt.
+- **Geschnitten im Leser:** `leibStandTun` liest das Wort der Last. Halten beide Hände, ruhen die Arme des Tuns. Hält eine, tut die freie. Der Filter im Rig fällt, das Rig liest wieder nur den Leser.
+- **Linse L11** in diag-koerper-kern: „die Hand an der Last tut das Tun des Stands“. Vorher ROT an 13 Seiten (showcase · pwalk · brett je last/korb/sack), jetzt 0. Selbsttest: Täter `tunAnDerLast` → ROT an L11, alle achtundachtzig Abweichungen erkannt (125 s).
+- Linse stadtplatz GRÜN (194 s): gehoben 1 von 52, nur der Händler beim Ausrufen.
+- **Auge an f553f8f0** (`bild:stadt-voll@0.5` GRÜN, GTX 1060, Lauf 46827921053; `cloud-post/rollen-menge-2-bild/spiel-nachher-stadt-voll-0.5-f553f8f0.jpg`): der Kisten-Träger bei x 1170 steht aufrecht, der Rumpf eine Spur zurück, die Unterarme waagrecht vor dem Bauch. Die Hand am Sack bleibt am Sack.
+- **Berichtigt:** der Mann bei x 810 steht an f553f8f0 wieder dort, ohne Last, ein Arm ≈ 25° vom Lot mit offener Hand. Mein Lesen von 07:50 (joy/last) trägt nicht. Die Geste läuft im Band; ihr fehlt das Gegenüber. Das bleibt offen beim Namen: der Ort des Akts gehört koerper-kern-1, die Gruppe leib-ruhe-1, und die Linse „Name je Leib im Bild“ fehlt mir noch.
+
 ## 2.12. 07:50 (UTC+1) — Kopf 3 im Bau auf 83caf561: der Träger lehnt zurück, die Hand an der Last tut nichts
 
 - **Rot an Kopf 2 beim Namen (eigenes, Form):** die GPU-Probe wies den Ruf ab, weil gate:mensch-anatomie in der Cloud 1339 s misst und der Deckel je Probe 480 s ist. Am Code liegt es nicht; der Richter des Gates ist die Cloud-Batterie unter `[ci voll]`. Kopf 3 ruft nur Wände unter dem Deckel: gate:pruefbuehne-licht (43 s) · gate:studio-begehen (185 s) · gate:weltbild-frost:echt (135 s) · gate:koerper-kern.
