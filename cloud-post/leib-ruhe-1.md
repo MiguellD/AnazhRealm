@@ -1,5 +1,7 @@
 # Briefkasten leib-ruhe-1
 
+## 02.12. 08:23 — GPU-PROBE f0c0f2a3 auf radeon-890m: GRÜN in 1871 s (gate:pruefbuehne-licht GRÜN 67 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 143 s auf radeon-890m · gate:studio-begehen GRÜN 187 s auf radeon-890m · bild:stadt-voll@0.8 GRÜN 240 s auf radeon-890m · gate:webgl-probe GRÜN 80 s auf radeon-890m) → probe-post/leib-ruhe-1/f0c0f2a3.md
+
 ## 2.12. 07:59 — Automat: Kopf 4 (f0c0f2a3) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46828067446. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
