@@ -1830,7 +1830,11 @@ class AnazhRealm_koerper_bewegung {
                 // (die offene Gattung — Leiterwagen, Boot: vehicle-core `gattungArt` offen — trägt eine Hülle, aber kein Dach und keine
                 // Kabine: ihr Reiter sitzt sichtbar. Bis leib-ruhe 5 verbarg jede Hülle ihn: auf dem Karren an der Mess-Wiese, Sicht
                 // Third, stand der Sitz leer)
-                return { ent, kam: prof.kamera || null, kabine: !!(fzg && fzg.drive && fzg.drive.huelle && !(fzg.drive.art && fzg.drive.art.offen)) };
+                return {
+                    ent,
+                    kam: prof.kamera || null,
+                    kabine: !!(fzg && fzg.drive && fzg.drive.huelle && !(fzg.drive.art && fzg.drive.art.offen)),
+                };
             })();
             // Im 1st-Person verlässt der Leib (Kopf und Haut, ohne das Gerät in der Hand) die Ebene 0 der Haupt-Kamera und
             // wirft weiter in den Kaskaden; die Regel wohnt in _applyEgoSicht (EINE Quelle, der Ebenen-Schalter).

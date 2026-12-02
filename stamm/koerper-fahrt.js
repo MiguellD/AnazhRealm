@@ -671,7 +671,8 @@ class AnazhRealm_koerper_fahrt {
                 // (die offene Gattung — Leiterwagen, Boot, vehicle-core `gattungArt` offen — hat kein Dach: ihr Reiter sitzt in der
                 // Lehne des Kerns. Bis leib-ruhe 5 las der Sitz die Dachlinie ihrer Hülle und legte ihn bis sitzLehneMaxRad zurück:
                 // auf Karren und Boot lag er 65,9° hinten, die Arme zum Himmel — gate:fahr-leben L9 „Lehne 65.9°“)
-                dach: d.huelle && Number.isFinite(d.huelle.yRoof) && !(d.art && d.art.offen) ? d.huelle.yRoof * sc : null,
+                dach:
+                    d.huelle && Number.isFinite(d.huelle.yRoof) && !(d.art && d.art.offen) ? d.huelle.yRoof * sc : null,
                 bauch: d.huelle && Number.isFinite(d.huelle.ySill) ? d.huelle.ySill * sc : null,
                 lehne: F.sitzLehneRad,
                 lehneMax: F.sitzLehneMaxRad,
