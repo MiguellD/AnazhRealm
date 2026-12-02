@@ -351,4 +351,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    `diag-haus-welt --teil=1/2` ROT an „W10 Spielgang“ — die Wand, die haus-gang-1 Kopf 2 heilt (der Baum steht vor ihrer Landung).
    Kopf 4 setzt nach „beide Wände heil“ auf den dann neuen main auf und fährt die Reste dort neu. 6 Befehle laufen noch.
 
+42. 12:13 Wartezimmer: kein neuer Abschnitt seit 09:50, main ea518a25 (mp-folge-3 nicht gelandet). Der serielle Vor-Schub-Lauf hielt
+   2 h (Deckel der Sitzung): 110 grün, 3 geerbt rot (koerper-stand · kreatur-takt 4/5 · haus-welt 1/2), 7 ungelaufen (haus-welt 2/2,
+   klang-zensus, kreatur-takt 1/5, mensch-anatomie, portal-konformanz, pruefbuehne --licht, studio-begehen) — sie fahren auf dem
+   main nach „beide Wände heil“, unmittelbar vor Kopf 4.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
