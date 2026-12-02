@@ -440,4 +440,10 @@ und zählte den Leib ohne sie: 0–1 % bei jeder. Was die Kamera abschickt (6 vo
 „wer steht davor“, sondern „wo zeichnet der Leib“. Geschnitten: derselbe Pixel-Schuss zählt jetzt im GANZEN Bild, wo sich mit und ohne
 den Leib etwas ändert (Zahl und Box), und legt das Bild ohne den Leib neben das Bild der Seite, die fällt — das Auge vergleicht beide.
 
+**03:05 — Probe 045b9f65 (GTX 1050) ROT 600 s — B trat nicht bei, das Warten lief über den Deckel.** Auf dem dritten Läufer kam B nie
+an (verbunden false, 0 Peers), die Szene begann nicht; das Warten hielt 648 s an der festen Uhr von 15 min — über dem Deckel je Probe.
+Geschnitten: die Uhr des Bild-Laufs ist jetzt der EINE Deckel je Probe (gpu-probe.yml env PROBE_DECKEL_S, der dritte Läufer am
+Doppelten, wie das Bein ihn hält) abzüglich 200 s für Sicht, Kunde und Bilder; ohne den Deckel fällt das Bild beim Namen, ehe ein Dienst
+startet. Die Ganzbild-Zählung des Leibs steht weiter aus; der nächste Ruf trägt sie.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

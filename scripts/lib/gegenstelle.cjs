@@ -917,12 +917,18 @@ if (require.main === module) {
     hauptLauf(async () => {
         const t0 = Date.now();
         const [PORT] = await eigenePorte("GEGENSTELLE_PORT");
-        const save = await startProc(path.join(__dirname, "..", "..", "save-server.js"), /läuft/, { PORT: String(PORT) });
         // `--bild` (gate:gegenstelle-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
         // des Dreiers (Post 13:03/15:52) unter artifacts/, der Post des Dienstes nimmt es auf; ohne `--bild` das Null-Rezept
         const BILD = process.argv.includes("--bild");
-        // der Deckel des Selbstlaufs (die Uhr, an der Öffnen und Kunde enden): das Bild auf dem Gerät 15 min, das Null-Rezept 6 min
-        const bis = t0 + (BILD ? 15 : 6) * 60000;
+        // der Deckel des Selbstlaufs (die Uhr, an der Öffnen und Kunde enden): das Null-Rezept 6 min; das Bild auf dem Gerät liest den EINEN
+        // Deckel je Probe (gpu-probe.yml env PROBE_DECKEL_S, der dritte Läufer am Doppelten, wie das Bein ihn hält) abzüglich der Szene
+        // danach (BILD_NACHLAUF_S: Sicht, Kunde, Bilder — 137–190 s auf GTX und Radeon). Bis 045b9f65 hielt das Bild 15 min fest: B trat auf
+        // der GTX 1050 nicht bei, das Warten lief 648 s über den Deckel der Probe hinaus
+        const BILD_NACHLAUF_S = 200;
+        const deckelS = Number(process.env.PROBE_DECKEL_S) * (/gtx1050/i.test(process.env.RUNNER_NAME || "") ? 2 : 1);
+        if (BILD && !(deckelS > BILD_NACHLAUF_S)) throw new Error("das Bild ohne den Deckel je Probe (env PROBE_DECKEL_S " + process.env.PROBE_DECKEL_S + ") — es läuft nur im GPU-Probe-Dienst"); // prettier-ignore
+        const bis = t0 + (BILD ? (deckelS - BILD_NACHLAUF_S) * 1000 : 6 * 60000);
+        const save = await startProc(path.join(__dirname, "..", "..", "save-server.js"), /läuft/, { PORT: String(PORT) });
         // zwei Seiten in einem sichtbaren Browser (das Gerät): A liegt hinter B — seine Uhren dürfen nicht gedrosselt werden, A antwortet B
         const browser = await starteBrowser({ art: BILD ? "linse" : "null", frist: 180000, zusatz: BILD ? ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] : [] }); // prettier-ignore
         let G = null;
