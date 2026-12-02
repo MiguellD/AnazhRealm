@@ -3830,6 +3830,81 @@ async function unterStimme(was, tat) {
     }
     return o;
 }
+// DER NERV (welt-nerv 1; Wort des Schöpfers 2.12.: „nervenströme, die schmerzen erzeugen, der riss der haut, des gliedes
+// erkennbar“): Format, Lint, Namen, Verträge sind Glieder EINER Kette (package.json `nerv:glieder`). Jeder heiße Tausch und jedes Neuladen gibt
+// den IMPULS: `nervImpuls` startet `werkbank.cjs nerv` losgelöst — der Macher wartet nie. Der Nerv feuert über den Glieder-Läufer
+// (`glieder-lauf.cjs --nerv`) nur die Glieder, deren gelerntes Empfangsfeld eine bewegte Datei berührt, und jede offene Wunde;
+// jedes Rot spricht in der OFFENEN WELT: als Zeile `NERV <glied>: <seine rote Zeile>` im Bruch-Buch (`_bruchMelden`, der EINE
+// Melder) und als Streifen über dem Spiel, bis das Glied wieder grün feuert.
+const nervGlied = (cmd) => {
+    const [kopf, zweit] = cmd.replace(/^node (scripts\/)?/, "").replace(/^npm run /, "").split(" ");
+    return kopf.replace(/\.(cjs|js|mjs)$/, "") + (zweit && zweit.startsWith("--") ? " " + zweit : "");
+};
+// die Schmerz-Zeilen eines Nerv-Urteils (rein): je rotem Glied EINE, mit dem Namen des Glieds und seinem letzten roten Wort
+const nervZeilen = (u) => u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`);
+function nervImpuls() {
+    require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: "ignore", windowsHide: true }).unref();
+}
+async function nervBefehl(wort) {
+    const dir = path.join(root, "artifacts", "glieder-lauf");
+    const schloss = path.join(dir, "nerv.lauf");
+    const nochmal = path.join(dir, "nerv.nochmal");
+    fs.mkdirSync(dir, { recursive: true });
+    // EIN Nerv je Baum: läuft schon einer, feuert er nach seinem Lauf noch einmal (der zweite Riss geht nicht verloren)
+    let halter = 0;
+    try {
+        halter = Number(fs.readFileSync(schloss, "utf8"));
+        process.kill(halter, 0);
+    } catch (e) {
+        if (e.code !== "EPERM") halter = 0;
+    }
+    if (halter && halter !== process.pid) {
+        fs.writeFileSync(nochmal, String(Date.now()));
+        console.log(`nerv: ein Impuls läuft (PID ${halter}) — er feuert danach noch einmal`);
+        return;
+    }
+    fs.writeFileSync(schloss, String(process.pid));
+    const letzt = path.join(dir, "nerv-letzt.json");
+    let u;
+    // der Schmerz in der offenen Welt, je Glied SOFORT (das Urteil des Läufers wächst in nerv-letzt.json): eine neue rote Zeile
+    // geht einmal ins Bruch-Buch, der Streifen nennt das erste rote Glied und wie viele noch feuern; steht keine Werkbank am
+    // Port, bleibt das Urteil in der Konsole und in nerv-letzt.json
+    const gesagt = new Set();
+    const sprich = async (ende) => {
+        const zeilen = nervZeilen(u);
+        const neu = zeilen.filter((z) => !gesagt.has(z));
+        if (!neu.length && !ende) return;
+        for (const z of neu) gesagt.add(z), console.log(z);
+        const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
+        const streifen = zeilen.length ? `NERV ROT (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
+        await evalRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner("nerv-banner", ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
+    };
+    try {
+        do {
+            fs.rmSync(nochmal, { force: true });
+            const t0 = Date.now();
+            const kind = require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true });
+            const aus = new Promise((ok) => kind.on("exit", ok));
+            for (let fertig = false; !fertig; ) {
+                fertig = await Promise.race([aus.then(() => true), sleep(1000).then(() => false)]);
+                // erst das Urteil DIESES Laufs (der Läufer schreibt es beim Start neu), nie die Zeilen des vorigen
+                if (!fs.existsSync(letzt) || fs.statSync(letzt).mtimeMs < t0) continue;
+                u = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
+                await sprich(fertig);
+            }
+            if (!u) throw new Error("nerv: der Glieder-Läufer schrieb kein Urteil (artifacts/glieder-lauf/nerv-letzt.json)");
+            // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
+            if (u.laeuft) {
+                const text = `NERV: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
+                await evalRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner("nerv-banner", ${JSON.stringify(text)}); return true;`).catch(() => {});
+                throw new Error(text);
+            }
+        } while (fs.existsSync(nochmal));
+    } finally {
+        fs.rmSync(schloss, { force: true });
+    }
+    if (u.rot.length) process.exit(1);
+}
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 function folgePlan(dateien, manifest) {
     const kerne = [];
@@ -3866,15 +3941,17 @@ function folgeGeaendert(basis, ziel) {
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
-    const s = (
-        await evalRuf(
+    const antwort = await evalRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
 if (${!!lebt}) __loop(true);
 return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
-        )
-    ).ergebnis;
+    );
+    // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
+    // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
+    const s = antwort && antwort.ergebnis;
+    if (!s) throw new Error(`folge: die offene Welt gibt keinen Stand — ${String((antwort && (antwort.fehler || JSON.stringify(antwort))) || "leere Antwort").slice(0, 300)}`);
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
@@ -3955,6 +4032,12 @@ async function folgeBefehl() {
         st({ bruch: ["A"] }, { bruch: ["A", "BEWOHNER: kein Weg"] }, "Bruch-Buch: BEWOHNER: kein Weg", "die neue Zeile steht beim Namen");
         st({ wurf: "x" }, { wurf: "x" }, "", "derselbe Wurf zählt nicht zweimal");
         st({}, { wurf: "TypeError: y" }, "der Loop wirft: TypeError: y", "der neue Wurf steht beim Namen");
+        // DER SCHMERZ DES NERVS: je rotem Glied eine Zeile mit seinem Namen und seinem letzten roten Wort; ein grüner Nerv schweigt
+        const nz = nervZeilen({ rot: [{ cmd: "node scripts/diag-betriebsgesetz.cjs", ausgang: 1, worte: ["❌ erste", "❌ Zitat-Wand: der Name _x fehlt"] }, { cmd: "npm run lint", ausgang: 2, worte: [] }] }).join(" | ");
+        if (nz !== "NERV diag-betriebsgesetz: ❌ Zitat-Wand: der Name _x fehlt | NERV lint: Ausgang 2") f.push("nervZeilen: „" + nz + "“");
+        const ng = [nervGlied("eslint stamm phyto-core.js worlds/gelaende"), nervGlied("node scripts/diag-altlasten.cjs --selftest"), nervGlied("node scripts/format-teile.cjs --selftest stamm")].join(" | ");
+        if (ng !== "eslint | diag-altlasten --selftest | format-teile --selftest") f.push("nervGlied: „" + ng + "“");
+        if (nervZeilen({ rot: [] }).length) f.push("nervZeilen: ein grüner Nerv spricht");
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -4005,6 +4088,8 @@ hauptLauf(async () => {
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
+    // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
+    if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
     if (cmd === "status") o = await rufe("/status");
     else if (cmd === "umstellen")
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
@@ -4051,6 +4136,7 @@ hauptLauf(async () => {
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
         if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
+        nervImpuls();
         o = await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
         if (o.fehler || (o.alt && o.alt.length)) {
             console.log(JSON.stringify(o, null, 1));
@@ -5012,7 +5098,10 @@ hauptLauf(async () => {
         if (o.stoff)
             console.log("\n" + o.stoff.tabelle + "\nBudget " + o.stoff.name + " " + JSON.stringify(o.stoff.budget));
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
-    } else if (cmd === "reload") o = await unterStimme("reload", () => rufe("/reload"));
+    } else if (cmd === "reload") {
+        nervImpuls();
+        o = await unterStimme("reload", () => rufe("/reload"));
+    }
     else if (cmd === "stop") o = await rufe("/stop");
     else {
         endeMit(ausDatei(__filename).split('"use strict"')[0].trimEnd());
