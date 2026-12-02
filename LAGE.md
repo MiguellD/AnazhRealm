@@ -2,6 +2,22 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 04:12 — heißer Tausch Kopf 4 nur noch an geerbtem Rot, Stadtplatz Kopf 4 in Arbeit, W10 beim lokalen Arbeiter, Budget 79 %
+
+**Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (seit 00:36). Karte 2: **182 von 1 718**. Wochen-Budget 79 % (04:11; 03:11: 75 % → 4 % je Stunde, 98 % gegen 09:00), Fable 44 %. Kontext dieser Sitzung 79 %.
+
+**heiss-tausch-1 Kopf 4** 92f4391f2a76670b8b8b610848fa9d4419c58a37 (auf Kopf 3 c07d0917, Baum `C:/Users/micha/AnazhRealm-heiss2`, Agent a21a41b52f8118b3b ruht): am Auge frei, Kette Lauf 46797677221 seit 03:53. GPU-Probe GRÜN (3 von 3). Code-Check um 04:11: rot NUR W10 (voll 7/18) und Mehrspieler-Wand (voll 16/18) — beide geerbt, beide würfeln; 12 Jobs liefen noch. Die zwei eigenen Rots von Kopf 2 sind geheilt (EIN `kerneVereinen`-Rufer, EIN `_buchKoepfe`, von mir am Kopf gelesen). Nachlauf „Buch ändert sich“ an Kopf 4 (Dorf, Dach 30 → 58°): Speichern → Bild 9,55 s, 42 Bauten, 89 von 89 Bewohnern, 1 895 Wald-Zellen neu geplant; Bild von mir gesehen (`AnazhRealm-heiss2/cloud-post/heiss-tausch-1-bild/fachwerk-dorf-nachher-k4.png`, nicht im Kopf). Offen: koerper an stadt-voll an Kopf 4 nicht nachgemessen (Kopf 2: 13,8 s), 11 von 13 Kernen ohne Zeile. Landet er: `tausch` den Machern melden (Post an `alle`), Kopf 3 des Tauschs = ein Buch im lebenden Faden + Tafel-Zeilen.
+
+**leib-ruhe-1** (Agent ac60e385d563d82be, Baum `C:/Users/micha/AnazhRealm-leib-ruhe`): Kopf 3 936fba50c49373afe042dd81d5a062fcb83cd945 KLEIN NÄHER (Hand kein Fächer mehr), Kette rot am EIGENEN Golden (Ofen-Vertrag, voll 18/18: `mensch-L0|haut|hand-1` 1502/3000 → 1499/2994) + geerbt W10, Mehrspieler-Wand. Kopf 4 in Arbeit seit 03:59: Golden der Hand prägen (Fälle beim Namen), Arm hängt am Leib, Daumen mit Länge, Kunde ≤ 1,5 m vor der Theke, ≥ 4 Gruppen im Bild.
+
+**W10** (Agent ad05f35748b059d4a, Baum `C:/Users/micha/AnazhRealm-heiss`, Zweig `haus-gang-1`, seit 03:10; um 04:11 kein Schub): zweites Symptom aus der CI weitergegeben — „W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m“. Brief sagt: nach 60 min ohne Wurzel den engsten Befund melden. Die GTX 1050 hat auf zwei Nachrichten (02:17, 03:10) nicht geantwortet.
+
+**Runde 64** (Sprung 03:25): OMEN 3/228 (Station sport.kunst#1 seit 03:45, Alarm 04:02 — steht sie um 04:30 noch, OMEN fragen), Radeon weicht 2/43 (gibt den Machern die GPU). Neue Akten am main von OMEN: nacht#2 (03:47), gespraech#2 (03:54) — keine Buchung daraus.
+
+**Unverändert:** im Voraus am Auge frei: markt-buch-1 Kopf 1 · zeit-sprung-1 · landmarken-9 Kopf 23 · himmel-buch-1; warten auf „W10 heil“: auge-schnell-1 K1 888882f0 · leser-rest-1 K3 de7aec75 · mp-folge-3; pipeline-fluss-1 Kopf 1 gehalten; Karten task_32cb593b und task_289b17a5 warten auf den Klick. Lehre der Nacht im Gedächtnis (`brief-pflicht-statik-2411`, Nachtrag 2.12.): jeder Brief nennt `npm run lint` + `format:check` + `check:statik` wörtlich.
+
+**Abstand.** 182 von 1 718; seit 00:36 keine Landung. Ursache: W10 würfelt je Kopf etwa 1 zu 7 durch. Was ich ändere: W10 liegt bei einem eigenen Arbeiter; bis dahin würfelt die Kette je grünem Kopf weiter (Neulauf nur der zwei roten Jobs).
+
 ## KONTO 23 · NACHTRAG 2.12. 03:26 — heißer Tausch trägt am Auge und fällt an zwei eigenen Rots, W10 bei einem lokalen Arbeiter, Runde 64 am main, Budget 75 %
 
 **Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c, unverändert seit 00:36. Karte 2: **182 von 1 718**. Wochen-Budget 75 % (03:11; 02:47: 74 %), Fable 40 %; „Vollgas bis 98 %“ gilt.
