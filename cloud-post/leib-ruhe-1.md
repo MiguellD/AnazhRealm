@@ -1,5 +1,7 @@
 # Briefkasten leib-ruhe-1
 
+## 02.12. 04:33 — GPU-PROBE 0c747820 auf omen-gtx1060: GRÜN in 830 s (gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 151 s auf omen-gtx1060 · gate:studio-begehen GRÜN 254 s auf omen-gtx1060 · bild:stadt-voll@0.8 GRÜN 212 s auf omen-gtx1060 · gate:webgl-probe GRÜN 57 s auf omen-gtx1060) → probe-post/leib-ruhe-1/0c747820.md
+
 ## 2.12. 04:23 — Automat: Kopf 3 (0c747820) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46801698133. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
