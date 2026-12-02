@@ -346,4 +346,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Zahlen, 9 min). `diag-persistence --selftest` und `diag-kreatur-takt --teil=2/5` laufen hier über 900 s (kein Rot im Protokoll), die
    Batterie fährt sie. 10 Befehle laufen noch seriell. Post: nichts Neues, main e524140b.
 
+41. 11:29 main ea518a25 (W10 haus-gang-1 Kopf 2 gelandet); mp-folge-3 noch nicht. Vor-Schub Kopf 4 (Baum auf e524140b, seriell): 110 grün.
+   GEERBT: `diag-kreatur-takt --teil=4/5` „1 Probe(n) im Grund verletzt“ — am reinen main ea518a25 gleich ROT (Exit 1, derselbe Satz);
+   `diag-haus-welt --teil=1/2` ROT an „W10 Spielgang“ — die Wand, die haus-gang-1 Kopf 2 heilt (der Baum steht vor ihrer Landung).
+   Kopf 4 setzt nach „beide Wände heil“ auf den dann neuen main auf und fährt die Reste dort neu. 6 Befehle laufen noch.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
