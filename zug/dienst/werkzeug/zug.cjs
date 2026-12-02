@@ -241,7 +241,7 @@ function geerbtUrteil({ rot, mainRot, liest }) {
 }
 // erbeUrteil({ kopf, kette, laeufe }) — laeufe: Map sha → [{ id, name, event, status, conclusion, jobs }]; rein (der Selbsttest)
 // → { wort: "GRUEN"|"WARTET"|"KEINS", von, grund, zeilen } — zeilen in der Form von ci.sh (bereit() liest „Code-Check:“ · „GPU-Probe“)
-function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null }) {
+function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null, lokal = () => null }) {
     if (kein) return { wort: "KEINS", grund: kein, zeilen: [] };
     // der Name des Laufs: „Code-Check“, die Probe trägt ihren run-name „GPU-Probe <zweig> <sha>“ (gpu-probe.yml)
     // EIN ÜBERSPRUNGENER LAUF IST KEIN LAUF (27.11., z811): am Stempel „Abgabe …“ startet kein Job, GitHub schreibt dennoch je Workflow
@@ -263,6 +263,18 @@ function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null }) {
     } else zeilen.push(`  GPU-Probe: keine — kein Glied der Kette (${kette.map((g) => s8(g.sha)).join(" → ")}) fuhr den Ruf ${ruf.join(", ") || "(leer)"}`);
     // der Code-Check: das nächste Glied mit einem Lauf, dessen jüngster Lauf urteilt
     const cg = kette.find((g) => je(g.sha, "Code-Check").length);
+    // DER PULS AM EIGENEN GERÄT AM EINLASS (02.12., Ausfall von GitHub Actions: Leib-Kopf 7922e08c stand 25 min ohne Lauf, der
+    // Stempler wartete auf nichts): trägt das nächste Glied mit Code-Check dort KEIN fertiges Urteil (oder kein Glied einen Lauf),
+    // urteilt der lokale Puls am nächsten Glied, das einen trägt — derselbe Leser wie am Kandidaten (lokalUrteil, EINE Quelle:
+    // die Schritte des Jobs `puls` aus check.yml des Baums). Ein fertiger Lauf der CI geht vor; rot wartet beim Schritt.
+    if (!cg || je(cg.sha, "Code-Check")[0].status !== "completed") {
+        const lg = kette.map((g) => ({ g, u: lokal(g.sha) })).find((x) => x.u);
+        if (lg) {
+            if (lg.u.wort !== "GRUEN") return { wort: "WARTET", von: lg.g.sha, grund: `der Puls am eigenen Gerät am Elter ${s8(lg.g.sha)} ist rot — ${lg.u.zeile}`, zeilen };
+            zeilen.unshift(`  Code-Check: completed success (geerbt von ${s8(lg.g.sha)} — ${lg.u.zeile.replace(/^GRUEN · /, "")})`, `    voll: 0/0`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — der Puls am eigenen Gerät von ${s8(lg.g.sha)}, die volle Batterie richtet am main (Nachwache)`); // prettier-ignore
+            return { wort: "GRUEN", von: lg.g.sha, grund: `der Puls am eigenen Gerät grün am Elter ${s8(lg.g.sha)} — die volle Batterie richtet am main (Nachwache)`, zeilen };
+        }
+    }
     if (!cg) return { wort: "WARTET", von: kette[0].sha, grund: `kein Glied der Kette (${kette.map((g) => s8(g.sha)).join(" → ")}) trägt einen Code-Check`, zeilen };
     const cr = je(cg.sha, "Code-Check")[0];
     const cu = laufUrteil(cr, erbt);
@@ -333,7 +345,7 @@ async function erbe(args) {
             erbt = (n) => m.get(n) || null;
         }
     }
-    const u = erbeUrteil({ ...k, laeufe, erbt });
+    const u = erbeUrteil({ ...k, laeufe, erbt, lokal: lokalUrteil });
     const kz = `${z}@${k.kopf.sha.slice(0, 8)}`;
     console.log(u.wort === "KEINS" ? `ERBE KEINS ${kz}: ${u.grund}` : `ERBE ${u.wort === "GRUEN" ? "GRÜN" : "WARTET"} ${kz} von ${u.von.slice(0, 8)}: ${u.grund}`);
     for (const l of u.zeilen) console.log(l);
@@ -2380,6 +2392,22 @@ function selbsttestErbe(pr) {
         const u4 = urteil(s, gruen);
         pr(`Erbe (4) Elter grün → ERBE GRÜN ohne Lauf am Stempel (${u4.grund})`, bereit(u4) && u4.von === v && u4.zeilen.includes(`    voll: 18/18`));
         // der Neu-Stempel über dem Stempel (Täter-Suche: leerer Commit auf den alten Stempel) erbt durch ihn hindurch vom Vorprüf-Kopf
+        // der Puls am eigenen Gerät am Einlass: ohne Lauf am Elter erbt der Stempel das lokale Urteil; rot wartet beim Schritt; ein
+        // FERTIGER Lauf der CI geht vor (rot bleibt rot, auch neben einem grünen lokalen Puls); ein laufender weicht dem lokalen
+        {
+            const lg = (sha) => (sha === v ? { wort: "GRUEN", lokal: true, zeile: "GRUEN · Puls lokal (test, 11 Schritte, 1 s)" } : null);
+            const lr = (sha) => (sha === v ? { wort: "ROT", lokal: true, zeile: "ROT puls 1/2/Statik · Puls lokal (test)" } : null);
+            const mit = (kopf, laeufe, lokal) => erbeUrteil({ ...erbeKette(kopf, lies), laeufe: new Map(laeufe), lokal });
+            const l1 = mit(s, [], lg);
+            pr(`Erbe lokal: kein Lauf am Elter, der Puls am Gerät grün → ERBE GRÜN (${l1.grund})`, l1.wort === "GRUEN" && code(l1) && l1.von === v && l1.zeilen.includes("    voll: 0/0"));
+            const l2 = mit(s, [], lr);
+            pr(`Erbe lokal: der Puls am Gerät rot → WARTET beim Schritt (${l2.grund})`, l2.wort === "WARTET" && /puls 1\/2\/Statik/.test(l2.grund) && !code(l2));
+            const l3 = mit(s, [[v, [cc(13, "failure", gruenJobs.map((j) => (j.name === "puls 1/2" ? { ...j, conclusion: "failure", steps: [{ name: "Statik", conclusion: "failure" }] } : j)))]]], lg); // prettier-ignore
+            pr(`Erbe lokal: ein fertiger roter Lauf der CI geht vor dem grünen lokalen Puls (${l3.grund})`, l3.wort === "WARTET" && /ist ROT/.test(l3.grund));
+            const l4 = mit(s, [[v, [{ ...cc(14, null, []), status: "in_progress" }]]], lg);
+            pr(`Erbe lokal: ein laufender Lauf der CI weicht dem fertigen lokalen Puls (${l4.grund})`, l4.wort === "GRUEN" && l4.von === v);
+            pr("Erbe lokal: ohne lokales Urteil wartet der Stempel wie bisher", mit(s, [], () => null).wort === "WARTET");
+        }
         const u5 = urteil(s2, gruen);
         pr(`Erbe Neu-Stempel S2 → S → V erbt vom Vorprüf-Kopf (${u5.grund})`, bereit(u5) && u5.von === v);
         // DER ECHTE FALL 27.11. (z811, w28-sprache-dialekt-2 6336e97b auf dem gefahrenen Stempel 2fa60e40): am alten Stempel S steht je
