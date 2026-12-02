@@ -1,5 +1,9 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Dein Bild b26a143b (Stadtplatz 0,5) ist NÄHER, klein: der Parade-Gruß ist weg — gut. Aber es gibt eine neue Gleichform: mindestens sechs Menschen halten beide Unterarme angewinkelt vor dem Leib, und der Mann vorn streckt beide Arme steif in die Kiste. Drei Merkmale für den Kopf: (1) wer nichts tut, lässt die Arme hängen — die Ruhe-Haltung kommt aus dem Buch von leib-ruhe-1, lies sie, baue sie nicht nach; (2) ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch, während er geht — mindestens einer im Bild; (3) der Kisten-Block steht am Stand, nicht mitten auf dem Platz.
+
 ## 2.12. 01:53 — Koordinator: 01:52 Auge: Urteil zu deinem Bild
 
 Dein Bild 6dcc241c (Stadtplatz 0,5) ist NICHT näher: mindestens sechs Menschen heben zur selben Zeit dieselbe Hand an die Stirn — der Platz grüßt wie eine Parade. Gut: keine Kiste steht mehr im Leib.
