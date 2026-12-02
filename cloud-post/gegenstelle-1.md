@@ -569,4 +569,10 @@ Abschied liest sie, und gate:webgl-probe fragt sie als W7, nachdem die GL-Welt i
 Selbsttest pflanzt `_knotenSchein7` und fängt ihn beim Namen; gate:webgl-probe 76 s im Container (SwiftShader), gate:weltgrenze
 GRÜN 186,6 s.
 
+### 02.12. 08:15 — Ruf 55a0d8eb ohne Urteil
+
+Gemessen: der zwanzigste Ruf wartete 43 min und endete ohne Urteil am Start-Hook (Läufer unbekannt, kein Schloss binnen 25 min oder
+eine Abweisung). Der einundzwanzigste Ruf trägt denselben Baum samt W7 — gate:webgl-probe läuft im Ruf mit, die Linse urteilt so auch
+auf der Karte.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
