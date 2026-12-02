@@ -2258,7 +2258,7 @@ class AnazhRealm_bild_kosten {
 
     // DIE KLASSE ERSCHEINUNG (licht-eine-skala P8; EIN Mechanismus, DIESE Stelle): was kein Datum einer Quelle trägt, sondern
     // einen BILDWERT, steht im Maß des Auges — sein Wert ÷ die Belichtung des Bilds, vor dem Auge der Nacht (seine Umkehr,
-    // `_nachtAuge`). Sie hat genau NEUN Mitglieder: das Zielbild der Tor-Membran (`_membranGraph`) · Filigran · Saum ·
+    // `_nachtAuge`). Sie hat genau ZEHN Mitglieder: die Mond-Scheibe (`_mondPhase`, das Auge an der Scheibe) · das Zielbild der Tor-Membran (`_membranGraph`) · Filigran · Saum ·
     // Scheibe (die Stoffe der Tore ohne Licht-Antwort) · Rahmen-Glut · Tor-Beschläge (ihr Emissiv, `_foundryTreeMaterial`,
     // im Bau-Satz je Ecke) · die Aura der Kreatur · der Platzhalter eines Mitspielers · sein Namensschild (die Korrektur der
     // Daten-Leser: bis hier „acht“, das Schild trug seine Canvas-Karte roh in die Skala). Der REST OHNE GESETZ ist genau einer:

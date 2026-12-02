@@ -1631,17 +1631,74 @@ class AnazhRealm_bild_himmel {
 
     // DIE PHASE DER SCHEIBE (Karte 2 planet.kosmos.systeme#1): die Sonne beleuchtet die Kugel des Monds, die Kamera sieht sie —
     // Lommel–Seeliger (der Regolith streut einfach: L ∝ μ₀/(μ₀ + μ), μ₀ = n·Sonne, μ = n·Auge; Hapke 1981), auf den Vollmond
-    // geeicht (× 2: bei μ₀ = μ trägt jeder Punkt der Scheibe `mondCd`, die flache Scheibe des Vollmonds wie bis hier). Die Nacht-
-    // Seite trägt 0. Der Stoff des Monds (`init`, stamm/dirigent-ankunft.js) nimmt den Knoten → die Uniform der Sonne, die
-    // `_updateCelestialBodies` schreibt (die EINE Bahn, `_dayNightSunDirection`).
+    // geeicht (× 2: bei μ₀ = μ trägt die Scheibe im Mittel `mondCd`). Der Stoff des Monds (`init`, stamm/dirigent-ankunft.js) nimmt den
+    // Knoten → die Uniform der Sonne, die `_updateCelestialBodies` schreibt (die EINE Bahn, `_dayNightSunDirection`).
+    // DAS GESICHT (stern-ring): der Mond ist gebunden — er zeigt der Heimat immer dieselbe Seite; ihr Rahmen steht darum am Blick
+    // (z zur Kamera, x waagerecht; die Drehung durch den parallaktischen Winkel über die Nacht trägt er nicht). Die Maria sind die
+    // dunklen Ebenen der Seite (Albedo der Maria 0,07 gegen 0,12–0,13 des Hochlands, das Verhältnis 0,55; ~31 % der Vorderseite —
+    // Lucey et al. 2006, Rev. Mineral. Geochem. 60:83; Wieczorek et al. 2006 ebd. 60:221) aus dem Samen der Welt (`gesicht`, das Rauschen
+    // je Saat versetzt), das Hochland trägt die Narben der Krater als Fleckung ±8 %; das Mittel der Albedo bleibt 1 — der Vollmond trägt
+    // weiter `mondCd`. Bis stern-ring war die Scheibe flach weiß, ihr Rand ein Vieleck aus 16 Segmenten.
+    // DER ERDSCHEIN (stern-ring): die Nacht-Seite trägt das Licht der Heimat — eine Lambert-Kugel der Albedo A und des Radius R im
+    // Abstand d des Monds wirft E = ⅔·A·(R/d)²·Φ(α_H) der Sonne (Φ die Lambert-Phase, α_H = π − α des Monds: der junge Mond sieht die
+    // volle Heimat); ihr Licht kommt aus der Richtung des Auges, Lommel–Seeliger trägt dort 1 — die Uniform `erdschein` (der Anteil an
+    // der Sonne) schreibt `_updateCelestialBodies` aus dem Kosmos. Danjon maß das „aschgraue Licht“ der Sichel ~10⁻⁴ der hellen Seite.
     _mondPhase(stoff) {
         const T = THREE.TSL;
         const sonne = T.uniform(new THREE.Vector3(0, 1, 0));
+        const erdschein = T.uniform(0);
+        const gesicht = T.uniform(new THREE.Vector3(0, 0, 0));
         const n = T.normalWorldGeometry;
+        const mitte = T.modelWorldMatrix.mul(T.vec4(0, 0, 0, 1)).xyz;
+        const auge = T.cameraPosition.sub(mitte).normalize();
+        const ex = T.normalize(T.cross(T.vec3(0, 1, 0), auge));
+        const ey = T.cross(auge, ex);
+        const f = T.vec3(T.dot(n, ex), T.dot(n, ey), T.dot(n, auge));
+        const G = AnazhRealm.HIMMEL.mondGesicht;
+        const feld = T.mx_noise_float(f.mul(G.lambda[0]).add(gesicht)).add(
+            T.mx_noise_float(f.mul(G.lambda[1]).add(gesicht.yzx)).mul(0.5)
+        );
+        const mare = T.smoothstep(G.schwelle, G.schwelle + G.kante, feld);
+        const narbe = T.mx_noise_float(f.mul(G.lambda[2]).add(gesicht.zxy)).mul(G.narbe);
+        const albedo = T.mix(T.float(G.hoch), T.float(G.mare), mare).mul(narbe.add(1));
         const mu0 = T.max(T.dot(n, sonne), 0);
         const mu = T.max(T.dot(n, T.cameraPosition.sub(T.positionWorld).normalize()), 1e-4);
-        stoff.colorNode = T.vec4(T.materialColor.mul(mu0.mul(2).div(mu0.add(mu))), 1);
+        // DAS AUGE AN DER SCHEIBE (CIE 1976 L*: die Helligkeit einer Fläche wächst mit der Kubikwurzel ihrer Leuchtdichte gegen das
+        // Weiß, an das das Auge angepasst ist): wer den Mond ansieht, passt sich an die Scheibe an, ihr Weiß ist das Hochland unter
+        // voller Sonne. Das Bild zeigt das Kleinere aus der Belichtung der Welt (L × k: am Tag der blasse Schleier) und der Helligkeit
+        // im Maß des angepassten Auges (`auge.weiss` unter der Schulter der Tonkurve) — bis stern-ring trug die Belichtung der Nacht
+        // die 2 500 cd/m² über die Schulter: Hochland und Mare standen gleich weiß, das Gesicht lebte nur im Erdschein.
+        const anteil = mu0.mul(2).div(mu0.add(mu)).add(erdschein).mul(albedo);
+        const L = T.materialColor.mul(anteil);
+        const ton = T.materialColor.div(T.max(T.luminance(T.materialColor), 1e-6));
+        const augeWert = ton.mul(T.pow(anteil.div(G.hoch).max(0), G.auge.exponent).mul(G.auge.weiss));
+        stoff.colorNode = T.vec4(this._erscheinung(T.min(L.mul(this._vorBelichtung().k), augeWert)), 1);
+        sonne.erdschein = erdschein;
+        sonne.gesicht = gesicht;
         return sonne;
+    }
+
+    // DER ERDSCHEIN UND DAS GESICHT JETZT (stern-ring, `_mondPhase`): der Anteil des Lichts der Heimat an dem der Sonne aus dem Kosmos
+    // der Saat — Albedo und Radius der Heimat (ihr Planet im System), der Abstand des Monds an diesem Tag (`zeit.mond.abstandKm`), der
+    // Phasenwinkel des Monds aus Sonne und Mond am Himmel (cos α = −Sonne·Mond, die Sonne fern); der Versatz des Gesichts je Saat.
+    _mondErdschein(u, sonne, mondOrt) {
+        const k = this._kosmosJetzt();
+        const SY = k.K.heim.system;
+        const H = SY.planeten[SY.heim];
+        const mondBahn = k.zeit.mond;
+        if (!H || !mondBahn) throw new Error("der Erdschein: das System der Saat trägt keine Heimat mit Mond");
+        if (u.gesichtSaat !== k.saat) {
+            const h = globalThis.__samenCore.samenHash(k.saat + ":mond-gesicht");
+            u.gesicht.value.set((h % 997) / 9.97, ((h >>> 10) % 997) / 9.97, ((h >>> 20) % 997) / 9.97);
+            u.gesichtSaat = k.saat;
+        }
+        const m = this._mondErdscheinV || (this._mondErdscheinV = new THREE.Vector3());
+        m.copy(mondOrt).normalize();
+        const aM = Math.acos(Math.max(-1, Math.min(1, -sonne.dot(m))));
+        const aH = Math.PI - aM;
+        const phi = (Math.sin(aH) + (Math.PI - aH) * Math.cos(aH)) / Math.PI;
+        const rd = (H.radius * __weltLicht.KOSMOS_ERDRADIUS_KM) / mondBahn.abstandKm;
+        u.erdschein.value = (2 / 3) * H.albedo * rd * rd * phi;
     }
 
     // DIE BAHN DER SONNE JETZT (sonnenbahn, Meeus Kap. 13): die Breite der Welt auf ihrem Planeten — die Heimat am Anker
@@ -2365,21 +2422,9 @@ class AnazhRealm_bild_himmel {
         // das Auge es tut. `_belichtungE` bleibt die Lesung des Himmels (Regen, Raum und Wurf lesen sie).
         const wp = this._poolAmBild(w, this._belichtungMitPool || (this._belichtungMitPool = [0, 0, 0]));
         // das Gesetz der Kamera (welt-licht.js `belichtung`) mit den Stufen am Glied der Welt (die Linsen prüfen ihren Schein dort)
-        // und dem Boden des Messers: der Mond auf seiner Bahn (`_mondRichtung`, Höhe y) ohne Wolken-Decke zu dieser Stunde,
-        // derselbe Durchlass wie sein Richtlicht (`_dayNightApplyDirectionalLight`) — unter offenem Himmel liegt er nie über dem
-        // Licht. Gelesen, sobald die Sonne sinkt: über ihrem Horizont trägt der Tag (die klare Sonne am Horizont ~400 lx, unter
-        // Sturm-Decke noch das Zehnfache des Bodens) jeden Boden des Monds (≤ 0,26 lx, `nachtKnotenE`). Bis kosmos-bahn stand er
-        // der Sonne gegenüber (Höhe −e).
-        const my = e < 0 ? this._mondRichtung().y : 0;
+        // und dem Boden des Messers (die Nacht der REF, `belichtung`)
         const gesetz = (x) =>
-            __weltLicht.belichtung(
-                x,
-                EA,
-                e,
-                (h, q) => AnazhRealm._belichtungStufen(h, q),
-                AnazhRealm.BELICHTUNG,
-                my > 0 ? my * this._mondDurchlass(my) : 0
-            );
+            __weltLicht.belichtung(x, EA, e, (h, q) => AnazhRealm._belichtungStufen(h, q), AnazhRealm.BELICHTUNG);
         const k = gesetz(wp);
         // DER RAUM AM AUGE (w28-haus-innen-lesbar): unter einer Decke erreicht das Richtlicht den Messer nicht — mit dem Anteil
         // `_raumAnteil` (0 unter offenem Himmel: die Belichtung bleibt bitgleich die des Orts) liest er Himmel und Leuchten allein
@@ -3008,6 +3053,7 @@ class AnazhRealm_bild_himmel {
             moon.userData.skyOffset.copy(this._dayNightMoonDirection(angle)).multiplyScalar(sunDist);
             moon.visible = moon.userData.skyOffset.y > -10;
             moon.userData.sonne.value.copy(dir);
+            this._mondErdschein(moon.userData.sonne, dir, moon.userData.skyOffset);
         }
     }
 
@@ -3970,6 +4016,20 @@ AnazhRealm.HIMMEL = Object.freeze({
     // die Leuchtdichte der Vollmond-Scheibe in cd/m² (≈ 2 500; ihr Licht ADDIERT sich zum Himmel vor ihr — am Tag steht sie
     // als blasser Schleier im Blau, 2 500 gegen ≈ 5 000–8 000 cd/m², nachts als die hellste Fläche des Bilds)
     mondCd: 2500,
+    // DAS GESICHT DES MONDS (stern-ring, `_mondPhase`): die Wellen des Rauschens auf der Einheitskugel (Maria, ihr Saum, die Narben der
+    // Krater), die Schwelle der Maria (~31 % der Vorderseite), ihre Kante, die Albedo von Hochland und Mare im Mittel 1 (0,69·1,162 +
+    // 0,31·0,639 = 1; das Verhältnis 0,55 = 0,07/0,127) und die Fleckung der Narben
+    mondGesicht: Object.freeze({
+        lambda: Object.freeze([1.6, 3.7, 14]),
+        schwelle: 0.14,
+        kante: 0.08,
+        hoch: 1.162,
+        mare: 0.639,
+        narbe: 0.08,
+        // das Auge an der Scheibe: der Exponent der Helligkeit (CIE L*, Kubikwurzel) und das Bild-Weiß des Hochlands (unter der
+        // Schulter 0,76 der Tonkurve PBR Neutral)
+        auge: Object.freeze({ exponent: 1 / 3, weiss: 0.7 }),
+    }),
     // DIE SONNE (Integration 05.10.): der Körper steht `koerperAbstandM` vor der Kamera (Sonne und Mond, vor der Skybox
     // bei 500 m); die Scheibe trägt den echten Winkel `sonneWinkelGrad` (0,53°) und die Leuchtdichte `sonneCd` ×
     // ihre Farbe — über dem HDR-Hof der Skybox (Scheibe + Halo ≈ 2,6 linear), sonst deckte das Mesh die Mitte grau.
