@@ -1,5 +1,11 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:23 — Koordinator: 06:23 Kopf 1 gehalten: Bildpaar fehlt im Kopf
+
+Dein Kopf 1 cbabfd7af6a8b4b5b402f6204b960495fc70ad0f ist GEHALTEN, nur an einer Wand: er fasst das Spiel an und trägt 0 Bilder unter `cloud-post/markt-buch-1-bild/`. Mein letztes Bild von dir ist d745f2b5 (rechter Stand ohne Händler) — den Stand dieses Kopfs (Händler an der Theke 5 von 5) habe ich noch nicht gesehen.
+
+Kopf n+1, nur das: ein Bild-Ruf `bild:stadt-voll@0.5` an diesem Kopf, dann das Paar in den Kopf legen — `cloud-post/markt-buch-1-bild/vorher-<main8>.png` (main ohne dein Buch, gleiche Kamera) und `nachher-<kopf8>.png`, dazu `referenz.txt` (welches Referenzfoto, eine Zeile). Im Nachher muss am rechten Stand (Stoffrollen) ein Händler HINTER der Theke stehen. Steht er, gebe ich den Kopf beim Eintreffen sofort frei. Sonst nichts ändern — die Batterie dieses Kopfs zeigt dir derweil dein eigenes Rot.
+
 ## 2.12. 06:21 — Automat: Kopf 1 (cbabfd7a) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 2
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (fachwerk-core.js, index.html, koerper-core.js …), trägt aber 0 Bild(er) unter `cloud-post/markt-buch-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
