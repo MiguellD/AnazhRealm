@@ -227,9 +227,9 @@ zwischen vier Zuschauern im Ring (kind #846868, kind #351993, wohnhaus #918856, 
 jeder Punkt beiseite lag in der Bahn. Linse: kreatur-mensch „Stadt: Stände des Abends auf der Fahrbahn“ Soll 0, Täter
 `bewohner-spiel-fahrbahn`.
 
-**Gemessen:** Kreatur-Linse bewohner am WIP 97499c1 läuft (vorher am Kopf d745f2b5: Stände im Stück 5, 1 Steckenbleiber um 19,23 Uhr; Soll 0 und 0).
+**Gemessen:** Kreatur-Linse bewohner am WIP 97499c1 GRÜN 377 s (vorher am Kopf d745f2b5 ROT): Stadt Stände im Stück 5 → 0, Steckenbleiber 1 → 0, Stände des Abends auf der Fahrbahn 4 → 0, Berührung 0, Wand 0, Händler an jedem der 5 Stände; Dorf Stände im Stück 0, Wiederkehr 1 424 ohne Überlauf.
 
-**Offen:** die Zahl der Linse bewohner am WIP 97499c1 (läuft) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+**Offen:** Kreatur `--selftest --teil=k/5` am WIP (läuft, mit dem Täter `bewohner-spiel-fahrbahn`) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
