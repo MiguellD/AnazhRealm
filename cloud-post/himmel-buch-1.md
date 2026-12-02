@@ -265,4 +265,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    an den berührten Dateien (R6 weckt 117: `cores.manifest.json` ist Laufzeit-Byte — die übrigen 95 fährt die Batterie). Anspruch
    gezeiten#1 und gezeiten#2; wolken#3, sternhimmel#2, himmel#1 stehen ROT im Rumpf mit Grund.
 
+30. Automat 06:15: Kopf 2 angenommen, Wände grün, Lauf 46815168533. Stand 05:25 UTC: 4 Jobs grün, 1 rot — `voll 16/18`
+   „Mehrspieler-Wand“ (gate:mp-sync (e) Reload: „boden VERSCHIEDEN — 12 von 100 Edit-Stellen anders“). Das ist die Wand, die die Post
+   06:04 beim Namen als geerbt nennt („Mehrspieler-Wand (voll 16/18) würfelt bis zur Landung von haus-gang-1“) — der Kopf fasst weder
+   Netz noch Speicher noch Edit-Boden an; kein heilender Kopf 3 von mir. Der Rest der Batterie läuft.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
