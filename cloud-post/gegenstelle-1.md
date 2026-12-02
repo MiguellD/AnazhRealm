@@ -612,4 +612,9 @@ EINE Helfer `warte` der Gegenstelle warf `cause` weg — auch in den Beitritten 
 Geschnitten: `warte` trägt den Grund aus `cause` und die Lage der Seite (das Spiel da? das Alter des Dokuments in s — jünger als der
 Lauf heißt neu geladen) in die Täter-Zeile; Sonde am Helfer: beide Wege tragen ihre Zeile. Null GRÜN 137,2 s.
 
+### 02.12. 11:00 — Ruf e6db3574 ohne Urteil
+
+Gemessen: der fünfundzwanzigste Ruf endete an omen-gtx1060 nach 25 min ohne Schloss ohne Urteil — der sechste dieses Tages dort (von
+zwölf Rufen seit 04:15 urteilten fünf). Sein Code-Check GRÜN. Der sechsundzwanzigste Ruf trägt denselben Baum.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
