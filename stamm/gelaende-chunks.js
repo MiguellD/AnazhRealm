@@ -381,7 +381,7 @@ class AnazhRealm_gelaende_chunks {
                         antwort({});
                     } else if (m.type === "ersetze") {
                         // DER HEISSE TAUSCH (`kernTausch`): die Datei steht ab jetzt im neuen Text, den der Wirt las — jeder Faden,
-                        // der danach entsteht, liest ihn; ein stehender Faden behält, was er lud
+                        // der danach entsteht, liest ihn; ein stehender Faden lädt ihn auf Zuruf (`_gesetzFaedenTausch`)
                         tafel.set(m.url, m.blob);
                         adressen.delete(m.url);
                         antwort({});

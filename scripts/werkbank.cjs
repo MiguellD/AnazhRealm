@@ -16,7 +16,8 @@
 //   node scripts/werkbank.cjs methode <name> [--terrain] [--quelle datei]  Methode aus dem Stamm live tauschen
 //                                                           (`--quelle` ein anderer Stand; --terrain das Chunk-Material neu)
 //   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
-//                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch
+//                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch;
+//                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
@@ -2753,6 +2754,13 @@ async function starte() {
                         }
                     }, b.kern);
                     if (o.fehler) return send({ kern: b.kern, fehler: o.fehler, ms: Date.now() - t0 });
+                    // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
+                    // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
+                    if (o.ok.neuLaden) {
+                        await lade();
+                        await loopAus();
+                        return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
+                    }
                     const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
                     return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
                 }
