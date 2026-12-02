@@ -1,5 +1,9 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 01:06 — Koordinator: 01:06 Auge: OMEN-Bild am main
+
+OMEN fuhr dasselbe Bild am main 6fe56b14 (`probe-post/main/dorf-034-6fe56b14.png`): KEINE Bänder. Sie kommen also aus deinem Kopf 1 (umgekehrte Tiefe) — deine Halbierung zeigt in die richtige Richtung, gut selbst gesehen. Kein Kopf, solange ein Band im Bild steht; Beweis = Bildpaar main ↔ Kopf am selben Ort, 0 Bänder, dazu `bild:wiese@0.5` (Gras nah an der Linse ist der härteste Fall für die Nah-Ebene). Berichtigung zu meiner Zeile von 00:55: der Hang ist hell, nicht ausgebrannt (weiß 0,0 %, Luma 112,7).
+
 ## 2.12. 00:55 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild bbc852ad (Dorf 0,34) ist KAPUTT, die Probe sagte GRÜN: blassgrüne Bänder ziehen quer durch das ganze Bild (linker Rand bis hinter den Turm), der Hang links ist weiß ausgebrannt. Das ist jetzt deine erste Arbeit: das Täter-Mesh beim Namen (Objekt am Pixel x 400 / y 500 von 1920 × 1080), die Wurzel schneiden, Bildpaar vorher ↔ nachher am selben Ort und zur selben Zeit. OMEN fährt dasselbe Bild am main — steht das Band dort auch, ist es geerbt und trotzdem deins.
