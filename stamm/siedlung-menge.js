@@ -144,15 +144,17 @@ class AnazhRealm_siedlung_menge {
     // EINE Gang-Gesetz des nahen Leibs in EINEM Band — `gangPhasen` Phasen des Doppelschritts und der Stand, am Leib `b` gestellt
     // und auf die Knochen der Vorlage gelegt (`_bewohnerRaumStellen`), je Instanz Phase und Gewicht ihres Gangs
     // (`_bewohnerSatzSchreiben`). Ein Bewohner im Satz ist eine Matrix und ein Punkt; der Satz geht mit seiner Siedlung.
+    // DIE TRACHT DER FRAU (leib-ruhe-1 15): je Vorlage der Siedlung (`_bewohnerRaeume`: Mann, Frau) ihre zwei Senken — `leib`, `wurf`
+    // der ersten, `leib1`, `wurf1` der zweiten; die Knochen teilen sie (derselbe Leib, nur der Schnitt wechselt), jede Instanz steht
+    // in den Senken ihrer Vorlage (`raumI`, `_bewohnerSatzSchreiben`).
     _bewohnerSatz(S, b) {
-        const R = S.raum;
         const senken = [];
         const quellen = [];
         let gesicht = null;
-        for (const [lod, teil] of [
-            [2, "leib"],
-            [3, "wurf"],
-        ]) {
+        for (const [R, lod, teil] of S.raeume.flatMap((R, ri) => [
+            [R, 2, "leib" + (ri || "")],
+            [R, 3, "wurf" + (ri || "")],
+        ])) {
             const t = this._ofenMenschTemplate(R.dK, R.f.skin, R.f.hair, lod);
             const q = [];
             if (t && t.root && t.raum)
@@ -166,7 +168,7 @@ class AnazhRealm_siedlung_menge {
                 return false;
             }
             quellen.push(q[0]);
-            senken.push({ teil, quellen: q, stoff: q[0].m.material, wurf: teil === "wurf" });
+            senken.push({ teil, quellen: q, stoff: q[0].m.material, wurf: lod === 3 });
             // DAS GESICHT DES SATZES (w28-satz-menge): die Züge der Vorlage reisen mit ihrem Guss (`gesicht`, foundry-core
             // `__gesichtFern`) — ohne sie zeigte jeder Bewohner im Satz EINE Fläche unter der Haar-Kappe; nie still ohne
             if (lod === 2) {
@@ -176,7 +178,7 @@ class AnazhRealm_siedlung_menge {
                     );
                     return false;
                 }
-                gesicht = t.gesicht;
+                gesicht = gesicht || t.gesicht; // (die Züge der ersten Vorlage: der Kopf ist in jeder derselbe)
             }
         }
         return this._gangSatz(
@@ -245,9 +247,10 @@ class AnazhRealm_siedlung_menge {
 
     // DIE KNOCHEN DER VORLAGE (w26-leib-raum): das Skelett der Mengen-Stufe 2 der Siedlung (ihr Leib-Raum, `_bewohnerRaum`) in
     // demselben Rahmen wie ein Leib (`_buildHumanoidRig`: die Hülle × Welt-Maß, die Sohle der Vorlage auf der Sohle der Kapsel),
-    // einmal je Siedlung; `ruhe` die Lage jedes Knochens beim Bau.
+    // einmal je Siedlung; `ruhe` die Lage jedes Knochens beim Bau. (Die Vorlagen der Siedlung tragen dasselbe Skelett — derselbe Leib
+    // in zwei Schnitten, `_bewohnerRaeume` —, die erste stellt es für alle.)
     _bewohnerRaumPose(S) {
-        const R = S.raum;
+        const R = S.raeume[0];
         if (R.pose) return R.pose;
         const t = this._ofenMenschTemplate(R.dK, R.f.skin, R.f.hair, 2);
         const klon = t.root.clone(true);
@@ -500,8 +503,9 @@ class AnazhRealm_siedlung_menge {
         const m4 = this._bewohnerM4 || (this._bewohnerM4 = new THREE.Matrix4());
         const v3 = this._bewohnerV3 || (this._bewohnerV3 = new THREE.Vector3());
         const o3 = this._bewohnerO3 || (this._bewohnerO3 = new THREE.Vector3());
-        // je Art die Senke des Satzes: der Wurf, der Leib
+        // je Art die Senke des Satzes: der Wurf, der Leib — in der Vorlage seines Schnitts (`raumI`: `leib`, `leib1`, `_bewohnerSatz`)
         const ARTEN = ["wurf", "leib"];
+        const senke = (k, b) => k + (b.raumI || "");
         const Z = S.satz || null;
         // seine Matrix: Ort, Blick, seine Größe gegen die Vorlage (`raumSkala`) und Breite und Tiefe seines Genoms, wie sie die
         // Hüllen seines Leibs tragen (w28-gestalt) — die Sohle bleibt, wo die seines Leibs steht
@@ -539,14 +543,14 @@ class AnazhRealm_siedlung_menge {
                 lage(b.leib, b);
                 b.satzOrt.forEach((i, j) => {
                     if (i < 0) return;
-                    setze(ARTEN[j], i, b);
-                    dran.add(Z[ARTEN[j]]);
+                    setze(senke(ARTEN[j], b), i, b);
+                    dran.add(Z[senke(ARTEN[j], b)]);
                 });
             }
             for (const m of dran) AnazhRealm._gangSatzNeu(m);
             return;
         }
-        const zahl = [0, 0];
+        const zahl = {};
         for (const b of S.liste) {
             const g = b.leib;
             if (!g) continue;
@@ -556,12 +560,12 @@ class AnazhRealm_siedlung_menge {
             lage(g, b);
             b.satzOrt = ARTEN.map((k, j) => {
                 if (k === "leib" && b.nah) return -1;
-                const i = zahl[j]++;
-                setze(k, i, b);
+                const i = (zahl[senke(k, b)] = (zahl[senke(k, b)] || 0) + 1) - 1;
+                setze(senke(k, b), i, b);
                 return i;
             });
         }
-        if (Z) ARTEN.forEach((k, j) => AnazhRealm._gangSatzZahl(Z[k], zahl[j]));
+        if (Z) for (const m of Z.senken) AnazhRealm._gangSatzZahl(m, zahl[m.userData.teil] || 0);
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
