@@ -300,10 +300,20 @@ Geschnitten: wo die Welt ihre Schichtfolge trägt, bankt der Fels jede Lage nach
 Sequenz × Stauchung (gelaende-core `felsLageO` mit `lageBankO`, `FELS.bankMa` 0,1–1,2 Ma log-gleich je Paket; die Rate je Lage als dritte
 Spalte der Folge `folge[k][2]` = schicht-core `SCHICHTFOLGE.rate` × `stauchung`, EINE Quelle). Die Grenze einer Lage ist eine Fuge (das
 Paket endet an ihr), jede Lage trägt eigene Banknummern (`FELS_LAGE_BANK`). Ohne Folge (Foundry, Gelände-Studio) bankt die Palette
-byte-gleich. Der Pixel liest dieselbe Regel (`folgeLage`) aus der Reihe der Lagen (stamm/stoff-material.js `_gesteinLageAn`: EINE
-Schleife fester Länge über Ton und Rate, die Lage reist als Argument in `felsFein`); die Ton-Schleife lief bis hier bis zur Uniform `zahl`
-— die einzige Schleife ohne feste Zahl im Fels-Programm, und gate:webgl-probe stürzte an ef8bcd49 auf der GTX 1050 (D3D11) ab.
+byte-gleich. Der Pixel liest dieselbe Regel (`folgeLage`) aus der Reihe der Lagen (stamm/stoff-material.js `_gesteinLageAn`: eine
+Halbierung über die geordnete Reihe, die Lage reist als Argument in `felsFein`).
 schicht-core `schichtFolgeS` bricht laut, wenn das Band des Fels-Gesetzes nicht im Band der Sequenz liegt.
+
+Der Absturz am Gerät (gate:webgl-probe, 0xc000001d im GPU-Prozess, „WebGL Device Lost“, schwarze Welt) — seine Wurzel, in drei
+Bisektionen am Gerät gemessen: ohne die Reihe GRÜN (46058ff3 GTX 1050 94 s, Radeon 68 s), mit der echten Lage als Uniform GRÜN (e8b49bda
+Radeon 51 s: die Werte sind es nicht), die Reihe nur für den Ton ABSTURZ (fd50e02d GTX 1050); dazu stürzten die Schleife (ef8bcd49,
+5b4af058), die Halbierung (11fa2a5b) und feste Indizes (9e112529, Radeon). Gemeinsam ist allein die Uniform-Reihe mit 55 Gliedern:
+ANGLE übersetzt im WebGL2-Rückfall auf D3D11 einen std140-Block, dessen einziges Glied eine Reihe ab 50 Gliedern ist, in einen
+StructuredBuffer auf einem SRV-Register neben den Samplern (angle `tree_ops/hlsl/RecordUniformBlocksWithLargeArrayMember.cpp`,
+`kMinArraySizeUseStructuredBuffer = 50u`) — das Fels-Programm trägt 16 Sampler. Der Schnitt: die Reihe in Bändern zu
+`GESTEIN_BAND` = 32 Zeilen (32 + 23, jedes ein cbuffer; `_gesteinZeile`), Fragment-Text 172 555 → 174 984 Zeichen. Die Linse:
+gate:webgl-probe W7 — jeder Stoff mit einem solchen Block fällt beim Namen (am alten Baum ROT: „fern-ring fragment trägt
+NodeBuffer[55], NodeBuffer[55]“), Selbsttest „selbsttest:reihe-50“; swiftshader allein merkte es nie.
 
 Gemessen (node, probe:schicht-buehne, die Schichtfolge der Heimat des Spiels, 12 Orte): Bank-Dauer im Vail-Band (0,01–3 Ma) 74,6 % →
 100 % von 6 039 Proben, Median 1,18 → 0,505 Ma (außerhalb vorher: Tiefsee 1 536, nachher keine); Bänke in 99 Grabungen 474 → 1 512, Lagen
