@@ -2527,7 +2527,9 @@ async function zensus(page, browser, ergebnis) {
     console.log(`── (F) DER KÖRPER KLINGT: ${fu.zahl}`);
     const ut = untertitelUrteil(ereig, daten, await kW("luecken"));
     rot.push(...ut.rot);
-    console.log(`── (Ü) UNTERTITEL: ${ut.zahl}`);
+    // die Zeilen der lebenden Welt in den Fenstern der Ereignisse (das alte Maß las sie dem Ereignis zu)
+    const fremdZeilen = ereig.filter((e) => e.fremd && Object.keys(e.fremd).length).map((e) => `${e.art}${e.still ? " (still)" : ""} ${Object.entries(e.fremd).map(([a, n]) => a + "×" + n).join(" ")}`);
+    console.log(`── (Ü) UNTERTITEL: ${ut.zahl} · fremde Zeilen im Fenster: ${fremdZeilen.join(" · ") || "keine"}`);
     // (Ra) der Raum am Ohr: derselbe Ruf und dieselbe Glut links und rechts
     const ra = (ergebnis.raum = await page.evaluate(raumSeite, orte.dorf, false));
     rot.push(...ra.rot);
