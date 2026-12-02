@@ -13,10 +13,10 @@ index 7552ea5..4010bf2 100644
  // NICHT FASSBAR als Station (befehl null): das Werkzeug fehlt oder die Staffel verlangt, was EIN Lauf auf EINEM Gerät nie misst.
  module.exports.fehlt = [
 diff --git a/meisterkarte-quelle/punkte/stationen/g6.js b/meisterkarte-quelle/punkte/stationen/g6.js
-index a52c251..02f35fb 100644
+index a52c251..2702e0f 100644
 --- a/meisterkarte-quelle/punkte/stationen/g6.js
 +++ b/meisterkarte-quelle/punkte/stationen/g6.js
-@@ -1264,46 +1264,81 @@ const ANKUNFT_KALT = {
+@@ -1264,46 +1264,95 @@ const ANKUNFT_KALT = {
  // hier über den GANZEN Kalt-Boot: ab vor der Navigation bis das Netz nach der Kontrolle ruht (keine offene Anfrage, 2 s nichts
  // Neues, höchstens 10 s). roh = Σ dataReceived.dataLength (entpackt), draht = Σ loadingFinished.encodedDataLength, dazu die Frames
  // jedes WebSocket; je requestId EINMAL über alle Ziele (eine Anfrage, die Seite und Worker beide melden, zählt nie doppelt). bisK = roh
@@ -39,8 +39,12 @@ index a52c251..02f35fb 100644
 +// einmal, der Server antwortet 304 (je 336 B Draht), und roh trug 6,36 MB, die nie über den Draht kamen (Cloud am Baum 1b51aec4:
 +// 26,21 MB gezählt, 19,85 MB über den Draht). Der Zähler ist eine reine Funktion der Ereignisse (netzZaehler), der Selbsttest der
 +// Station füttert ihn mit gepflanzten Ereignissen (same.preis.bytes S2, proben)
++// DER DRAHT BIS ZUR KONTROLLE (leser-mensch-1, 2.12., karte2.same.preis.bytes#3 „≤ 5 MB komprimiert bis zur Kontrolle“): bisKDraht =
++// der Draht der Anfragen, die bis zur Kontrolle schlossen (loadingFinished.encodedDataLength — der gepackte Körper samt Köpfen),
++// dazu die Frames jedes WebSocket, dazu jede an der Kontrolle noch OFFENE Anfrage mit ihrem roh bis dahin (die obere Schranke: ihr
++// Draht ist nie größer als ihr Entpacktes) — nie still zu wenig. Bis hier zählte der Mitschnitt bis zur Kontrolle nur roh (bisK)
 +function netzZaehler(jetzt = () => Date.now()) {
-+    const m = { roh: 0, draht: 0, ws: 0, n: 0, offen: new Set(), fehler: [], zu: [], zuletzt: jetzt(), bisK: null, ruht: false, cache: { n: 0, roh: 0 } };
++    const m = { roh: 0, draht: 0, ws: 0, n: 0, offen: new Set(), fehler: [], zu: [], zuletzt: jetzt(), bisK: null, bisKDraht: null, ruht: false, cache: { n: 0, roh: 0 } };
 +    const anfragen = new Map(); // requestId → { url, roh, von, cache } — `von` das Ziel, das sie zuerst meldete: nur es zählt ihre Bytes
 +    const ausCache = new Set(); // requestIds, deren Körper aus dem Cache kam (304 oder ohne Netz), auch ehe ihre Anfrage gemeldet ist
 +    const cache = (id) => {
@@ -52,6 +56,7 @@ index a52c251..02f35fb 100644
 +        m.cache.roh += r.roh;
 +        m.roh -= r.roh;
 +        if (m.bisK != null && r.vorK) m.bisK -= r.vorK;
++        if (m.bisKDraht != null && r.vorKOffen) m.bisKDraht -= r.vorKOffen;
 +    };
 +    const ein = (key, art, e) => {
 +        if (art === "Network.requestWillBeSent") {
@@ -88,13 +93,17 @@ index a52c251..02f35fb 100644
              const r = anfragen.get(e.requestId);
              m.offen.delete(e.requestId);
 -            m.zuletzt = Date.now();
-             if (r && r.von === key) m.draht += Math.max(0, e.encodedDataLength || 0);
+-            if (r && r.von === key) m.draht += Math.max(0, e.encodedDataLength || 0);
 -        });
 -        s.on("Network.loadingFailed", (e) => {
 -            m.offen.delete(e.requestId);
 -            m.zuletzt = Date.now();
 -        });
 -        s.on("Network.webSocketFrameReceived", (e) => {
++            if (r && r.von === key) {
++                r.draht = Math.max(0, e.encodedDataLength || 0);
++                m.draht += r.draht;
++            }
 +        } else if (art === "Network.loadingFailed") m.offen.delete(e.requestId);
 +        else if (art === "Network.webSocketFrameReceived") {
              const d = String((e.response && e.response.payloadData) || "").length;
@@ -107,9 +116,15 @@ index a52c251..02f35fb 100644
 +    };
 +    const kontrolle = () => {
 +        m.bisK = m.roh;
-+        for (const r of anfragen.values()) if (!r.cache) r.vorK = r.roh;
++        m.bisKDraht = m.draht + m.ws;
++        for (const [id, r] of anfragen) {
++            if (r.cache) continue;
++            r.vorK = r.roh;
++            if (m.offen.has(id)) (r.vorKOffen = r.roh), (m.bisKDraht += r.roh);
++        }
 +    };
-+    const groesste = () => [...anfragen.values()].filter((r) => !r.cache).sort((a, b) => b.roh - a.roh).slice(0, 5).map((r) => [r.url.replace(/^\w+:\/\/[^/]+/, "").slice(0, 80), r.roh]);
++    // die schwersten Anfragen: [Adresse, roh, Draht]
++    const groesste = () => [...anfragen.values()].filter((r) => !r.cache).sort((a, b) => b.roh - a.roh).slice(0, 5).map((r) => [r.url.replace(/^\w+:\/\/[^/]+/, "").slice(0, 80), r.roh, r.draht || 0]);
 +    return { m, ein, kontrolle, groesste };
 +}
 +const NETZ_ARTEN = ["requestWillBeSent", "responseReceivedExtraInfo", "requestServedFromCache", "dataReceived", "loadingFinished", "loadingFailed", "webSocketFrameReceived"].map((a) => "Network." + a);
@@ -125,7 +140,7 @@ index a52c251..02f35fb 100644
          try {
              await s.send("Network.enable");
              an.set(key, true);
-@@ -1324,7 +1359,7 @@ async function netzMitschnitt(page) {
+@@ -1324,7 +1373,7 @@ async function netzMitschnitt(page) {
      await haenge(c, "seite");
      await c.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
      return {
@@ -134,18 +149,19 @@ index a52c251..02f35fb 100644
          // das Netz ruht: nichts offen und 2 s nichts Neues — höchstens `ms`, nie über die Frist der Probe
          ruhe: async (H, ms = 10000) => {
              const bis = Date.now() + ms;
-@@ -1334,9 +1369,8 @@ async function netzMitschnitt(page) {
+@@ -1334,9 +1383,8 @@ async function netzMitschnitt(page) {
          schluss: async () => {
              await c.detach().catch(() => {});
              const ziele = [...an.keys()].map((k) => (k === "seite" ? "seite" : typen.get(k) || "?"));
 -            const groesste = [...anfragen.values()].sort((a, b) => b.roh - a.roh).slice(0, 5).map((r) => [r.url.replace(/^\w+:\/\/[^/]+/, "").slice(0, 80), r.roh]);
-             return { roh: m.roh, draht: m.draht, ws: m.ws, n: m.n, offen: m.offen.size, ruht: m.ruht, bisK: m.bisK, ziele: ziele.length,
+-            return { roh: m.roh, draht: m.draht, ws: m.ws, n: m.n, offen: m.offen.size, ruht: m.ruht, bisK: m.bisK, ziele: ziele.length,
 -                worker: ziele.filter((t) => /worker/.test(t)).length, fehler: m.fehler, zu: m.zu, groesste };
++            return { roh: m.roh, draht: m.draht, ws: m.ws, n: m.n, offen: m.offen.size, ruht: m.ruht, bisK: m.bisK, bisKDraht: m.bisKDraht, ziele: ziele.length,
 +                worker: ziele.filter((t) => /worker/.test(t)).length, fehler: m.fehler, zu: m.zu, groesste: Z.groesste(), cache: { ...m.cache } };
          },
      };
  }
-@@ -1349,7 +1383,8 @@ async function netzMitschnitt(page) {
+@@ -1349,7 +1397,8 @@ async function netzMitschnitt(page) {
  // reist als argv der Probe (probeBefehl), nichts außerhalb.
  async function probeAnkunftVier(H) {
      const { fs, path } = H;
@@ -155,7 +171,7 @@ index a52c251..02f35fb 100644
      const L = H.linse("scripts/diag-boot-stage.cjs", ["LEIB_WEG", "KONTROLLE_M", "KONTROLLE_DRUECKE", "SCHUSS", "RUHE", "lueckeKacheln"]);
      const { pngLesen } = require(path.resolve("scripts/lib/abnahme-urteil.cjs"));
      const { AUSGABE_INSTALL } = require(path.resolve("scripts/lib/ausgabe-aufnahme.cjs"));
-@@ -1379,7 +1414,7 @@ async function probeAnkunftVier(H) {
+@@ -1379,7 +1428,7 @@ async function probeAnkunftVier(H) {
                  const fa = H.AUS + "-boot" + n + ".png", fb = H.AUS + "-boot" + n + "-ruhe.png";
                  pngDatei(fa, a.png);
                  const tr = Date.now();
@@ -164,7 +180,7 @@ index a52c251..02f35fb 100644
                  const lk = ruheMs > 0 ? await H.binnen(page.evaluate(L.RUHE), ruheMs, null) : null;
                  const b = await page.evaluate(L.SCHUSS, 960, 540, false);
                  pngDatei(fb, b.png);
-@@ -1406,6 +1441,51 @@ async function probeAnkunftVier(H) {
+@@ -1406,6 +1455,51 @@ async function probeAnkunftVier(H) {
          const nzt = nz.roh == null ? "ohne Mitschnitt" : mb(nz.roh) + " roh, " + mb(nz.draht) + " Draht, " + nz.n + " Anfragen (" + nz.offen + " offen), " + nz.ziele + " Ziele (" + nz.worker + " Worker)" + (nz.ruht ? "" : ", das Netz ruhte nicht");
          H.zeile("Kalt-Boot " + n + ": t(Kontrolle) " + (tK ? (tK / 1000).toFixed(2) + " s" : "—") + " von außen · Netz " + nzt + (nz.fehler.length ? " · " + nz.fehler.join(" | ") : ""));
      }
@@ -216,7 +232,7 @@ index a52c251..02f35fb 100644
      // DIE WELT DER WERKBANK ZURÜCK (15.11., Radeon a996d0ae: nach dem vierten Boot fehlten der Seite die Werkzeuge der Werkbank — der
      // Preis-Lauf danach zählte 212 Bilder des Ladens, die Posten „__buehne is not defined“): die Seite einmal über /reload der Werkbank,
      // die ihre Werkzeuge neu legt; der Preis misst die angekommene Welt
-@@ -1577,23 +1657,22 @@ const physikUrteil = (j, lauf) => {
+@@ -1577,23 +1671,22 @@ const physikUrteil = (j, lauf) => {
  };
  // DIE BYTES DES KALT-BOOTS (karte2.same.preis.bytes#1): je Boot der Netz-Mitschnitt aus ANKUNFT_VIER — Soll ≤ 50 MB roh (10⁶ B) je Boot
  const BYTES_SOLL = 50e6;
@@ -252,7 +268,7 @@ index a52c251..02f35fb 100644
      const roh = k.map((x) => (x.netz && Number.isFinite(x.netz.roh) ? x.netz.roh : NaN));
      const max = roh.filter(Number.isFinite).reduce((m, x) => Math.max(m, x), 0);
      const g = k.length ? k[roh.indexOf(max)] : null;
-@@ -1605,6 +1684,35 @@ const bytesUrteil = (j, lauf) => {
+@@ -1605,6 +1698,58 @@ const bytesUrteil = (j, lauf) => {
      const zu = k.map((x, i) => (x.netz && (x.netz.zu || []).length ? "Boot " + (i + 1) + " " + x.netz.zu.join("+") : null)).filter(Boolean);
      return { gruen: hw && k.length >= 1 && !blind.length && max > 0 && max <= BYTES_SOLL, zahl: z + (zu.length ? " · vor dem Lauf geschlossen (ohne eigene Anfrage): " + zu.join(" · ") : "") + " · " + ad };
  };
@@ -285,10 +301,33 @@ index a52c251..02f35fb 100644
 +        ((sn.groesste || []).length ? ", im Studio am schwersten " + sn.groesste.slice(0, 2).map(([u, b]) => u + " " + mb(b)).join(" | ") : "") + (blind.length ? " — " + blind.join(" · ") : "");
 +    return { gruen: hw && !blind.length && summe > 0 && summe <= BYTES_ZWEI_SOLL, zahl: z + " · " + ad };
 +};
++// DER DRAHT BIS ZUR KONTROLLE (leser-mensch-1, karte2.same.preis.bytes#3 „≤ 5 MB komprimiert bis zur Kontrolle“): je Kalt-Boot aus
++// ANKUNFT_VIER der Draht bis zur Kontrolle (netzZaehler `bisKDraht`), der schwerste Boot entscheidet, jeder Boot ganz mitgeschnitten
++// (bootBlind). Vorher ROT am Täter: kein Server des Baums packte (Cloud 2.12. am Baum 1b51aec4: 19,83 MB roh = Draht bis zur
++// Kontrolle); main packt seit bytes#3 im EINEN Sender save-server.js `liefereStatisch` (Brotli/gzip): 5,98 MB am Baum 9ac825f1.
++const BYTES_DREI_SOLL = 5e6;
++const bytesDreiUrteil = (j, lauf) => {
++    const { ad, hw } = HW(String(lauf.stdout || ""));
++    const k = j && Array.isArray(j.kalt) ? j.kalt : [];
++    const mb = (b) => (b / 1e6).toFixed(2) + " MB";
++    const blind = k.map((x, i) => bootBlind(x, "Boot " + (i + 1) + ": ")).filter(Boolean);
++    const d = k.map((x) => (x.netz && Number.isFinite(x.netz.bisKDraht) ? x.netz.bisKDraht : NaN));
++    const ohne = d.filter((x) => !Number.isFinite(x)).length;
++    if (ohne) blind.push(ohne + " von " + k.length + " Boots ohne Draht bis zur Kontrolle (der Zähler vor bytes#3)");
++    const max = d.filter(Number.isFinite).reduce((a, x) => Math.max(a, x), 0);
++    const g = k.length ? k[d.indexOf(max)] : null;
++    const gn = (g && g.netz) || {};
++    const ungepackt = gn.bisK > 0 && max >= 0.9 * gn.bisK;
++    const z = k.length + " Kalt-Boots, Draht bis zur Kontrolle je Boot " + (d.map((b) => (Number.isFinite(b) ? mb(b) : "—")).join(" · ") || "keiner") +
++        " (max " + mb(max) + ", Soll ≤ " + mb(BYTES_DREI_SOLL) + ")" + (Number.isFinite(gn.bisK) ? ", roh bis dahin " + mb(gn.bisK) : "") +
++        ((gn.groesste || []).length ? ", am schwersten " + gn.groesste.slice(0, 3).map(([u, b, w]) => u + " " + mb(b) + " roh → " + (w ? mb(w) : "—") + " Draht").join(" | ") : "") +
++        (ungepackt ? " — der Draht trägt ungepackte Körper (≥ 90 % von roh): Täter save-server.js liefereStatisch" : "") + (blind.length ? " — " + blind.join(" · ") : "");
++    return { gruen: hw && k.length >= 1 && !blind.length && max > 0 && max <= BYTES_DREI_SOLL, zahl: z + " · " + ad };
++};
  // die Spur des Kalt-Boots aus der Ausgabe EINES Laufs: j.spur, sonst die Zeile „SPUR kalt {…}“
  const spurVon = (j, lauf) => (j && j.spur) || jsonZeile(lauf.stdout, /^SPUR kalt \{/);
  // die Kontrolle kalt (ankunft.K1): t(Kontrolle) von außen zählt erst, wenn das Bild in ihr ganz ist (ankunft.K2: ≤ 2 % Lücke gegen
-@@ -3671,6 +3779,71 @@ module.exports = [
+@@ -3671,6 +3816,119 @@ module.exports = [
          pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/", "worlds/*/lib/"],
          quelle: "KARTE2 same.preis.bytes S1 = Netz-Mitschnitt des Kalt-Boots an beiden Geräten",
      },
@@ -356,6 +395,54 @@ index a52c251..02f35fb 100644
 +        })(),
 +        pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/", "worlds/", "stamm/netz-portal.js"],
 +        quelle: "KARTE2 same.preis.bytes S2 = Netz-Mitschnitt des Kalt-Boots und des ersten Studio-Besuchs",
++    },
++    // KARTE 2 same.preis.bytes S3 (Preis „≤ 5 MB komprimiert bis zur Kontrolle“; leser-mensch-1): derselbe Lauf (ANKUNFT_VIER, kein
++    // zweiter Boot) — je Kalt-Boot der Draht bis zur Kontrolle (bytesDreiUrteil, netzZaehler `bisKDraht`)
++    {
++        kriterium: "karte2.same.preis.bytes",
++        karte2: true,
++        staffel: 3,
++        geraet: ["radeon", "gtx"],
++        probe: ANKUNFT_VIER,
++        gpu: true,
++        zeit: false,
++        minuten: 2,
++        urteil: bytesDreiUrteil,
++        proben: (() => {
++            const ad = "[linse-gpu] amd/rdna-3 (Probe)";
++            const netz = (roh, draht, o = {}) => ({ roh, draht, ws: 0, n: 120, offen: 0, ruht: true, bisK: roh, bisKDraht: draht, ziele: 3, worker: 2, fehler: [], groesste: [], ...o });
++            const j = (...b) => ({ kalt: b.map((n, i) => ({ tK: 8000 + 100 * i, druecke: 3, netz: n })) });
++            // DER ZÄHLER SELBST (netzZaehler, gepflanzte CDP-Ereignisse): ein Kern geschlossen vor der Kontrolle (1,51 MB roh, 3,2 MB Draht
++            // samt der übrigen), ein Kern an der Kontrolle noch offen (2,0 MB roh bis dahin) — er zählt mit seinem roh
++            const gezaehlt = () => {
++                const Z = netzZaehler(() => 0);
++                const folge = [
++                    ["seite", "requestWillBeSent", { requestId: "s.1", request: { url: "http://127.0.0.1/fachwerk-core.js?v=1" } }],
++                    ["seite", "dataReceived", { requestId: "s.1", dataLength: 10.0e6 }],
++                    ["seite", "loadingFinished", { requestId: "s.1", encodedDataLength: 3.2e6 }],
++                    ["seite", "requestWillBeSent", { requestId: "s.2", request: { url: "http://127.0.0.1/koerper-core.js?v=1" } }],
++                    ["seite", "dataReceived", { requestId: "s.2", dataLength: 2.0e6 }],
++                    ["kontrolle"],
++                    ["seite", "dataReceived", { requestId: "s.2", dataLength: 1.0e6 }],
++                    ["seite", "loadingFinished", { requestId: "s.2", encodedDataLength: 0.9e6 }],
++                ];
++                for (const [k, a, e] of folge) k === "kontrolle" ? Z.kontrolle() : Z.ein(k, "Network." + a, e);
++                return netz(Z.m.roh, Z.m.bisKDraht, { draht: Z.m.draht, bisK: Z.m.bisK, groesste: Z.groesste() });
++            };
++            return [
++                { name: "vier Boots, Draht bis zur Kontrolle 4,6 MB (roh 19,8 MB)", j: j(netz(19.8e6, 4.6e6), netz(19.8e6, 4.6e6), netz(19.8e6, 4.5e6), netz(19.8e6, 4.6e6)), stdout: ad, gruen: true },
++                { name: "Zähler: die an der Kontrolle offene Anfrage zählt mit ihrem roh (3,2 + 2,0 MB)", j: j(gezaehlt()), stdout: ad, gruen: false, zahl: /max 5\.20 MB/ },
++                { name: "am 1b51aec4: kein Server packt — 19,83 MB roh = Draht", j: j(netz(19.83e6, 19.83e6), netz(19.83e6, 19.83e6)), stdout: ad, gruen: false, zahl: /ungepackte Körper/ },
++                { name: "am 9ac825f1: der Server packt Brotli — 5,98 MB Draht", j: j(netz(19.84e6, 5.98e6), netz(19.84e6, 5.98e6)), stdout: ad, gruen: false },
++                { name: "ein Boot ohne Draht bis zur Kontrolle (der Zähler vor bytes#3)", j: j(netz(19.8e6, 4.6e6), netz(19.8e6, null)), stdout: ad, gruen: false },
++                { name: "ein Boot ohne Kontrolle", j: { kalt: [{ tK: 8000, druecke: 3, netz: netz(19.8e6, 4.6e6) }, { tK: 0, druecke: 3, netz: netz(19.8e6, 4.6e6) }] }, stdout: ad, gruen: false },
++                { name: "der Boot ohne Worker-Ziel", j: j(netz(19.8e6, 4.6e6, { worker: 0 })), stdout: ad, gruen: false },
++                { name: "kein Boot", j: { kalt: [] }, stdout: ad, gruen: false },
++                { name: "swiftshader", j: j(netz(19.8e6, 4.6e6)), stdout: "[linse-gpu] google/swiftshader", gruen: false },
++            ];
++        })(),
++        pfad: [...ANKUNFT_PFAD, "save-server.js", "vendor/"],
++        quelle: "KARTE2 same.preis.bytes S3 = Netz-Mitschnitt bis zur Kontrolle",
 +    },
      // KARTE 2 same.massstab.physik S1 (Umfang „0,5–5 m: Mensch, Wagen, Kiste“, Tiefe „Fall, Stoß, Fahrt plausibel“): der Fall des Spielers
      // aus 10 m im Sim-Schritt des Spiels (physikFall) gegen √(2h/g) ±5 % UND der Bremsweg gegen v²/(2μg) ±10 % (physikBremse: der GT des
@@ -529,7 +616,7 @@ index f747a0a..70a95d0 100644
                  { name: "die Kunde im selben Takt (Front 999 m/s) — ROT an der Front", j: mut("mensch.menge.kollektiv", 2, 140, { front: 999, flucht: 0.95 }), gruen: false, zahl: /ROT an Schreck-Front in m je s 999 verfehlt 3–8/ },
                  { name: "Attrappe: die Zeugen bleiben stehen (Flucht 0,4) — ROT an der Flucht", j: mut("mensch.menge.kollektiv", 2, 140, { front: 5, flucht: 0.4 }), gruen: false, zahl: /ROT an Anteil Zeugen auf der Flucht weg 0\.4 verfehlt ≥ 0\.9/ },
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-same.js b/meisterkarte-quelle/punkte/stationen/k2-same.js
-index 666d6c6..2b12bda 100644
+index 666d6c6..d983002 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-same.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-same.js
 @@ -28,8 +28,7 @@ const fs = require("fs");
@@ -617,38 +704,43 @@ index 666d6c6..2b12bda 100644
                  await L.je(4, async () =>
                      kmh >= 1000 ? L.leser(4, luecke, kmh) : L.umfang(4, kmh, "kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (" + v.wer + ", vehicle-core exportDrive) fährt " + kmh + " km/h")
                  );
-@@ -4291,7 +4323,8 @@ LEITERN.push(
+@@ -4291,7 +4323,9 @@ LEITERN.push(
      );
  
      // ─────────── same.preis.bytes — Null Download ───────────
 -    // Der Zähler der Bytes ist der Netz-Mitschnitt der Kalt-Boots (netzMitschnitt g6.js:1268 in ANKUNFT_VIER, S1 bestehend g6.js:3573) —
 +    // Der Zähler der Bytes ist der Netz-Mitschnitt der Kalt-Boots (netzMitschnitt g6.js:1268 in ANKUNFT_VIER, S1 und S2 bestehend in g6:
-+    // S2 der erste Studio-Besuch nach dem letzten Kalt-Boot, probeAnkunftVier `j.studio`, bytesZweiUrteil — leser-mensch-1) —
++    // S2 der erste Studio-Besuch nach dem letzten Kalt-Boot, probeAnkunftVier `j.studio`, bytesZweiUrteil; S3 der Draht bis zur Kontrolle,
++// netzZaehler `bisKDraht`, bytesDreiUrteil — leser-mensch-1) —
      // kein eigener Zähler hier. Die Leiter-Minute bootet nie kalt; gezählt in der Welt: die Service-Worker der Herkunft (der zweite
      // Besuch offline), Planet und Epoche der Sitzung (`_planetSamen` gelaende-chunks.js:672, `zeitMa` feld-leben.js:1277). S7 springt
      // über die Saaten der Sitzung (H.seite.SAATEN, der EINE Wechsel am Ort) zu neuen Planeten, derselbe Mitschnitt zählt jedes Byte.
-@@ -4301,9 +4334,8 @@ LEITERN.push(
+@@ -4301,10 +4335,8 @@ LEITERN.push(
              sek: 45,
              pfad: ["scripts/werkbank.cjs", "save-server.js", "index.html", "stamm/gelaende-chunks.js", "stamm/feld-leben.js", "stamm/speicher-laden.js"],
              welt: [{ wort: "anfragen", ab: 1, was: "Anfragen im Netz-Mitschnitt" }],
 -            bestehend: [1],
-+            bestehend: [1, 2],
++            bestehend: [1, 2, 3],
              sprossen: {
 -                2: { soll: [{ wort: "roh_mb", richtung: "≤", wert: 20, wortlaut: "≤ 20 MB roh", feld: "preis" }] },
-                 3: { soll: [{ wort: "draht_mb_bis_kontrolle", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert bis zur Kontrolle", feld: "preis" }] },
+-                3: { soll: [{ wort: "draht_mb_bis_kontrolle", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert bis zur Kontrolle", feld: "preis" }] },
                  4: {
                      soll: [
-@@ -4333,9 +4365,6 @@ LEITERN.push(
+                         { wort: "draht_mb", richtung: "≤", wert: 5, wortlaut: "≤ 5 MB komprimiert", feld: "preis" },
+@@ -4333,12 +4365,6 @@ LEITERN.push(
                          " const teil = r._gelaende().ort.teil; return { sw, planet: r._planetSamen(), saat: r.state.worldMeta && r.state.worldMeta.seed, zeitMa: teil && Number.isFinite(teil.zeitMa) ? teil.zeitMa : 0 };"
                  );
                  L.zeile("Welt der Sitzung: " + JSON.stringify(w));
 -                await L.je(2, async () =>
 -                    L.leser(2, "der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot")
 -                );
-                 await L.je(3, async () =>
-                     L.leser(3, "der Draht bis zur Kontrolle am Dorf: netzMitschnitt zählt bis zur Kontrolle nur roh (bisK = Σ dataReceived, g6.js:1327), und der Kalt-Boot landet am Spawn, nie am Dorf (stamm/speicher-laden.js:296)")
-                 );
-@@ -4553,22 +4582,37 @@ LEITERN.push(
+-                await L.je(3, async () =>
+-                    L.leser(3, "der Draht bis zur Kontrolle am Dorf: netzMitschnitt zählt bis zur Kontrolle nur roh (bisK = Σ dataReceived, g6.js:1327), und der Kalt-Boot landet am Spawn, nie am Dorf (stamm/speicher-laden.js:296)")
+-                );
+                 await L.je(4, async () =>
+                     L.leser(
+                         4,
+@@ -4553,22 +4579,37 @@ LEITERN.push(
      // ─────────── same.preis.zugang — Zugang mit fehlendem Sinn ───────────
      // Gezählt in der Welt: die Wahl der Farbsicht (FARBSICHT.arten bild-kosten.js:3043, `state.zugang` dirigent-kern.js:796), die
      // Untertitel-Tafel (UNTERTITEL werkstatt-hud.js:3160, `state.untertitel` dirigent-kern.js:793), die Belegung (DEFAULT_KEYBINDINGS
@@ -691,7 +783,7 @@ index 666d6c6..2b12bda 100644
                  },
                  3: { soll: [{ wort: "bild_kosten_ms", richtung: "≤", wert: 0, wortlaut: "0 Bild-Kosten", feld: "preis" }] },
                  4: {
-@@ -4592,6 +4636,13 @@ LEITERN.push(
+@@ -4592,6 +4633,13 @@ LEITERN.push(
                      umfang: { verlangt: 5, einheit: "Sinn-Profile der Welt", wortlaut: "20 Aufgaben × 5 Sinn-Profile", feld: "tiefe" },
                  },
              },
@@ -705,7 +797,7 @@ index 666d6c6..2b12bda 100644
              lauf: async function zugangLauf(H, P, L) {
                  const w = await L.ev(
                      "const st = r.state, K = r.constructor, arten = K.FARBSICHT && K.FARBSICHT.arten ? [...K.FARBSICHT.arten] : [], U = K.UNTERTITEL || {};" +
-@@ -4601,6 +4652,65 @@ LEITERN.push(
+@@ -4601,6 +4649,65 @@ LEITERN.push(
                  );
                  L.zeile("Zugang der Welt: " + JSON.stringify(w));
                  const z = w.zugang || [];
@@ -771,7 +863,7 @@ index 666d6c6..2b12bda 100644
                  const profile = {
                      taub: w.zeilen > 0 ? 1 : 0,
                      farbschwach: w.arten.includes("deuteranopie") ? 1 : 0,
-@@ -4609,23 +4719,6 @@ LEITERN.push(
+@@ -4609,23 +4716,6 @@ LEITERN.push(
                      blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                  };
                  const n = Object.values(profile).reduce((s, x) => s + x, 0);

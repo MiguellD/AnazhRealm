@@ -1,4 +1,4 @@
-Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an den Spitzen 1b6448330c909d730c02f49f267c919c050c8072 und 395fbccb46c0743073ba82b12a90ff2fa532b5f4 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; g6.js trägt seit 2.12. den Zähler ohne Cache-Körper; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
+Kandidat leser-mensch-1 — Stations-Änderung (Diff station.diff gegen den Zweig `punkte-maschine` 6cc03e10d8378e37d403caa025f0ba1bd79724ab, Kopf 3 — an den Spitzen 1b6448330c909d730c02f49f267c919c050c8072 und 395fbccb46c0743073ba82b12a90ff2fa532b5f4 tragen die vier Dateien dieselben Blobs, der Diff gilt unverändert; g6.js trägt seit 2.12. den Zähler ohne Cache-Körper und den Draht bis zur Kontrolle (bytes#3), k2-same.js führt bytes#3 in `bestehend`; Kopf 1/2 gegen 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8)
 Basis des Spiels: main c14ec95b995856778d3237dc3ad7c2e94dfad066 (Kopf 1), main ff161c955c5454684f0311725749bf2d18b82a1a (Kopf 2), main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (Kopf 3; geschnitten an abb95ad5) · Klasse „Leser fehlt“ · Bahn leser-mensch (1.12.2026)
 
 DATEIEN: meisterkarte-quelle/punkte/stationen/{g5.js, g6.js, k2-mensch-menge.js, k2-same.js}
@@ -37,6 +37,16 @@ DIE LESER (Konsum im echten Spiel, nie Existenz)
   Zähler (304 nach und vor der Anfrage des Fadens GRÜN 16,20 MB, derselbe Abruf mit 200 ROT 22,56 MB); der Mutant ohne die 304-Zeile
   fällt an beiden 304-Proben ROT (22,56 MB). g6 336 Proben, 0 ROT; der Kandidat liegt glatt auf der Spitze 395fbccb des Zweigs
   `punkte-maschine` (g6.js dort a52c251, unverändert).
+- same.preis.bytes#3 (≤ 5 MB komprimiert bis zur Kontrolle), DER DRAHT BIS ZUR KONTROLLE (2.12., g6.js netzZaehler `bisKDraht`,
+  Urteil bytesDreiUrteil, Sprosse S3 in g6 neben S1/S2 — k2-same.js führt sie in `bestehend` und trägt keinen eigenen Leser mehr;
+  vorher stand dort L.leser(3, „netzMitschnitt zählt bis zur Kontrolle nur roh“)). bisKDraht = Draht der bis zur Kontrolle
+  geschlossenen Anfragen (loadingFinished.encodedDataLength) + WebSocket-Frames + jede an der Kontrolle offene Anfrage mit ihrem roh
+  (obere Schranke, nie still zu wenig). Gemessen mit demselben Zähler am Kalt-Boot (Chromium, CDP): am Baum 4f266390 (kein Server
+  packt) 19,91 MB Draht bis zur Kontrolle = roh → am Baum 9ac825f1 (main-Schnitt bytes#3: save-server.js `liefereStatisch` packt
+  Brotli/gzip) 5,98 MB — ROT, 0,98 MB über dem Soll; die schwersten: fachwerk-core.js 1,51 MB roh → 0,456 MB Draht, koerper-core.js
+  0,862 → 0,256, foundry-core.js 0,641 → 0,185. Selbsttest 9 Proben: vier Boots 4,6 MB GRÜN; der gepflanzte Zähler mit einer an der
+  Kontrolle offenen Anfrage ROT „max 5.20 MB“ (der Mutant, der sie fallen ließe, zeigte 3,20 MB GRÜN); 19,83 MB ungepackt ROT beim
+  Täter „liefereStatisch“; 5,98 MB ROT; Boot ohne bisKDraht, ohne Kontrolle, ohne Worker, kein Boot, swiftshader je ROT.
 - same.preis.zugang#2: der Leser misst in der Sitzung — ΔE min unter Machado 2009 (CVD-Simulation, CIELAB ΔE*ab) am Ausgabe-Bild,
   Kosten aus vier Strom-Zellen A B A B, Klang-Ereignisse ohne Zeile aus `_klangZensus`. Vorher 0 Sitzungs-Leser.
 - same.entfaltung.reise#1/#2: `bahnLuecke` liest `/lauf` mit `luecke` (scripts/lib/zerlege-linse.cjs, im Spiel-Commit): je 0,5 s das

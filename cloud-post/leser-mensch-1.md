@@ -170,4 +170,7 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   `stadt-gross` (spec/profiband/haushalt.json: die größte Stadt des Rang-Gesetzes, 8 409 Häuser, 15,6 km südlich der Ankunft) —
   `stadt-voll` trägt 1 357 Bewohner. Ob `stadt-gross` 10⁵ Bewohner trägt, ist UNGEMESSEN: der nächste Schritt fährt den Zensus der
   Station dort (die Zahl, nicht ein Modell).
+- bytes#3, der Leser von „komprimiert“ (Kandidat cloud-post/leser-mensch-1-station/, meisterkarte-quelle/punkte/stationen/g6.js im Zweig `punkte-maschine`): der Zähler
+  hält den Draht bis zur Kontrolle (`bisKDraht`, offene Anfragen mit ihrem roh als obere Schranke), Urteil bytesDreiUrteil mit 9
+  Proben. Derselbe Zähler am Kalt-Boot: 4f266390 19,91 MB → 9ac825f1 5,98 MB Draht bis zur Kontrolle (Soll ≤ 5 MB, ROT).
 - Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND.
