@@ -237,7 +237,10 @@ seinem Fluchtvektor weiter — ein schlafender Bruch, an main 6fe56b14 grün (12
 Schnitt 6a2ab93: der Schritt mit Lenker fragt den Punkt hinter dem Ende nicht, der Weg endet wie jeder erreichte. schreck am
 Kopf: Loop-Würfe 2 → 0, GRÜN 128 s. Die Linse, die ihn beim Namen nannte, ist der Loop-Wurf des Kreatur-Grunds (Datei und Zeile).
 
-**Offen:** Kreatur `--selftest --teil=1…5/5` am WIP 6a2ab93 (läuft neu) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+Main 9cc72f3e (heißer Tausch) eingemischt, WIP 3946ccd: markt-core trägt ?v=18.546.488 an index.html, worlds/fachwerk und
+worlds/markt; merge-tree 0. Kreatur am WIP 3946ccd: Teil 1/5 GRÜN 735 s · Teil 2/5 GRÜN 775 s (schreck ohne Loop-Wurf).
+
+**Offen:** Kreatur Teil 3…5/5 am WIP 3946ccd (läuft), danach vor-schub und check:statik · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
