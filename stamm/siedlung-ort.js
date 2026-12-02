@@ -879,13 +879,25 @@ class AnazhRealm_siedlung_ort {
                 if (wahl) break;
                 yield;
             }
-            if (!wahl) continue;
+            // DIE MÜHLE OHNE PLATZ IST LAUT (haus-technik-1): bis hier ging der Ort still ohne sie weiter — nach dem Reload fehlte die
+            // Bockwindmühle von Fresnid, und kein Buch nannte es. Der EINE Melder nennt Ort, Gestalt und die Zahl der Plätze.
+            if (!wahl) {
+                this._bruchMelden(
+                    `MÜHLE ohne Platz: Ort ${so.key} — keiner der ${R.p ? 1 : plaetze.length} Plätze im Ring 30–130 m trägt ${typen.join(" oder ")}`
+                );
+                continue;
+            }
             const e = this.spawnArchitecture(
                 wahl.typ,
                 { x: wahl.p.x, y: wahl.p.y + 0.5, z: wahl.p.z },
                 { seed: same(k), rotationY: wahl.ry, silent: true, autonomous: !!so.autonomous, ausGesetz: true }
             );
-            if (!e) continue;
+            if (!e) {
+                this._bruchMelden(
+                    `MÜHLE abgelehnt: Ort ${so.key} — spawnArchitecture gab ${wahl.typ} bei ${Math.round(wahl.p.x)}/${Math.round(wahl.p.z)} nicht heraus`
+                );
+                continue;
+            }
             e._muehleOrt = so.key;
             S.muehlen.push(e);
         }
