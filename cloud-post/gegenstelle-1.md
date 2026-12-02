@@ -434,4 +434,10 @@ Verdecker jetzt beim Namen — fällt der Leib in den Pixeln, blendet die Seite 
 liegt (Name des Regler-Spiegels `_taeterName`, der Boden aus `state.voxelChunks`), und zählt den Leib ohne sie; die Gruppe, ohne die er
 erscheint, steht in der Täter-Zeile. Null-Rezept: 10 Gruppen am Strahl, der Boden unter ihnen.
 
+**02:55 — Probe dc881f22 (GTX 1060) ROT 190 s — kein Verdecker am Strahl: der Leib von A färbt bei B kein Pixel.** Die Linse blendete
+jede Gruppe nahe am Strahl vom Auge von B zur Mitte von A aus — den Boden (`voxelChunk`), Bestäuber, Vögel, die GPU-Wahl und die übrigen —
+und zählte den Leib ohne sie: 0–1 % bei jeder. Was die Kamera abschickt (6 von 12 Teilen), färbt dort nichts; die Frage ist nicht mehr
+„wer steht davor“, sondern „wo zeichnet der Leib“. Geschnitten: derselbe Pixel-Schuss zählt jetzt im GANZEN Bild, wo sich mit und ohne
+den Leib etwas ändert (Zahl und Box), und legt das Bild ohne den Leib neben das Bild der Seite, die fällt — das Auge vergleicht beide.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.

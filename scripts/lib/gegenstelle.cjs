@@ -544,6 +544,21 @@ function leibPixel(mit, ohne, rahmen) {
         }
     return { px: anders, rahmenPx: n, anteil: n ? +(anders / n).toFixed(3) : 0 };
 }
+// WO DER LEIB ÜBERHAUPT ZEICHNET (dc881f22, GTX: kein Verdecker am Strahl — ohne jede Gruppe blieb A bei 0 %): dieselben zwei Bilder, gezählt
+// im GANZEN Bild, die Box der geänderten Pixel (Bild-Pixel) — zeichnet der Leib woanders als in seinem Rahmen (an der Kamera, verzerrt), steht
+// es hier; 0 Pixel heißt: der abgeschickte Leib färbt kein Pixel
+function leibGanz(mit, ohne) {
+    const { W, H } = mit;
+    let n = 0, x0 = W, y0 = H, x1 = -1, y1 = -1; // prettier-ignore
+    for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (Math.abs(mit.u8[i] - ohne.u8[i]) + Math.abs(mit.u8[i + 1] - ohne.u8[i + 1]) + Math.abs(mit.u8[i + 2] - ohne.u8[i + 2]) <= 60) continue; // prettier-ignore
+            n++;
+            [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+        }
+    return { px: n, box: n ? [x0, y0, x1, y1] : null, bildPx: W * H };
+}
 // ob die Haupt-Kamera den Leib überhaupt abschickt (f4432134, GTX: B sah A in 1 % der Pixel — gezeichnet hinter etwas oder nie
 // gezeichnet?): zwei Bilder lang zählt `onBeforeRender` (der Renderer ruft ihn je Objekt mit der Kamera des Passes) die Teile, die die
 // Kamera des Spiels abschickt, und die anderer Pässe (Schatten); danach dasselbe Bild ohne den Stoff des Leibs
@@ -778,7 +793,10 @@ async function sichtPaar(A, B, aus, { pixel = false } = {}) {
         const t = Date.now();
         if (lage && pixel && pixelHier) {
             const o = await ohneLeib(P);
-            lage.pixel = Object.assign(leibPixel(pngLesen(buf), pngLesen(o.buf), lage.rahmen), { zug: o.zug });
+            const [pm, po] = [pngLesen(buf), pngLesen(o.buf)];
+            lage.pixel = Object.assign(leibPixel(pm, po, lage.rahmen), { zug: o.zug, ganz: leibGanz(pm, po) });
+            // das Bild ohne den Leib daneben (der Blick des Auges vergleicht beide)
+            if (lage.pixel.anteil < LEIB_PIXEL_ANTEIL) fs.mkdirSync(path.dirname(datei), { recursive: true }), fs.writeFileSync(datei.replace(/\.png$/, "-ohne.png"), o.buf);
             if (lage.pixel.anteil < LEIB_PIXEL_ANTEIL) lage.verdecker = await verdecker(P, lage.rahmen);
         }
         fs.mkdirSync(path.dirname(datei), { recursive: true });
@@ -884,7 +902,7 @@ function sichtUrteil(m, wo) {
     for (const [wer, x] of [["A sieht B", m.aSiehtB], ["B sieht A", m.bSiehtA]]) {
         const l = x.imBild;
         if (!l || imBildGut(l)) continue;
-        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe) + (l.verdecker ? " · Verdecker (der Leib ohne die Gruppe; Name@Abstand zum Strahl/Zahl): " + (l.verdecker.filter((v) => v.anteil >= LEIB_PIXEL_ANTEIL).map((v) => v.gruppe + " → " + Math.round(100 * v.anteil) + " %").join(", ") || "keine Gruppe allein — geprüft " + l.verdecker.map((v) => v.gruppe + " " + Math.round(100 * v.anteil) + " %").join(", ")) : "")); // prettier-ignore
+        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + ", im ganzen Bild " + l.pixel.ganz.px + " Pixel" + (l.pixel.ganz.box ? " in " + JSON.stringify(l.pixel.ganz.box) : "") + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld/Decke, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe) + (l.verdecker ? " · Verdecker (der Leib ohne die Gruppe; Name@Abstand zum Strahl/Zahl): " + (l.verdecker.filter((v) => v.anteil >= LEIB_PIXEL_ANTEIL).map((v) => v.gruppe + " → " + Math.round(100 * v.anteil) + " %").join(", ") || "keine Gruppe allein — geprüft " + l.verdecker.map((v) => v.gruppe + " " + Math.round(100 * v.anteil) + " %").join(", ")) : "")); // prettier-ignore
     }
     const L = m.linie;
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -969,7 +987,7 @@ if (require.main === module) {
                 const leib = bild(64, 64, (x, y) => (x >= 24 && x < 40 && y >= 16 && y < 56 ? [200, 170, 140, 255] : gras.u8.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 4))); // prettier-ignore
                 const R = { x0: -0.5, x1: 0.5, y0: -0.8, y1: 0.6 };
                 const zu = leibPixel(gras, gras, R), da = leibPixel(leib, gras, R);
-                const sp = zu.anteil < LEIB_PIXEL_ANTEIL && da.anteil >= LEIB_PIXEL_ANTEIL;
+                const sp = zu.anteil < LEIB_PIXEL_ANTEIL && da.anteil >= LEIB_PIXEL_ANTEIL && leibGanz(gras, gras).px === 0 && leibGanz(leib, gras).px > 0; // prettier-ignore
                 console.log("GEGENSTELLE Selbsttest Pixel: Leib verdeckt " + Math.round(100 * zu.anteil) + " % " + (zu.anteil < LEIB_PIXEL_ANTEIL ? "→ ROT beim Namen" : "galt als sichtbar ✗") + " · Leib im Rahmen " + Math.round(100 * da.anteil) + " % " + (da.anteil >= LEIB_PIXEL_ANTEIL ? "trägt" : "galt als verdeckt ✗") + (sp ? " ✅" : "")); // prettier-ignore
                 if (!sp) rot.push("Selbsttest Pixel");
                 const ib = imBoden({ fussUeberFeldM: -2.92 }) && !imBoden({ fussUeberFeldM: -0.01 });
