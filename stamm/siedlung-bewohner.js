@@ -2773,13 +2773,17 @@ class AnazhRealm_siedlung_bewohner {
             S.planStunde = null;
             S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
         }
-        // DAS WERK DES ZUGS (`_trittGangBuendel`, das Gedächtnis des Gangs): mit dem Rest derselben Frist, je Ort mindestens ein Gang
+        // DAS WERK DES ZUGS (`_trittGangBuendel`, das Gedächtnis des Gangs): mit dem Rest derselben Frist — je Takt ein kleiner
+        // Schritt (≤ 256 Zellen) auch ohne Rest, damit das Feld nie verhungert; ein Ort, dessen Gang sich änderte (`S.gangNeu`),
+        // beginnt sein Werk, wenn keines läuft (das laufende endet erst, nie ein Neustart je Gang)
+        let pflicht = true;
         for (const S of alle.values()) {
-            if (!S.gangWerk) continue;
-            let w;
-            do w = S.gangWerk.next();
-            while (!w.done && frist());
-            if (w.done) S.gangWerk = null;
+            if (!S.gangWerk && S.gangNeu) [S.gangWerk, S.gangNeu] = [this._trittGangBuendel(S), false];
+            while (S.gangWerk && (pflicht || frist())) {
+                pflicht = false;
+                if (S.gangWerk.next().done) S.gangWerk = null;
+            }
+            if (!pflicht && !frist()) break;
         }
     }
 
