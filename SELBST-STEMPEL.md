@@ -9,7 +9,9 @@ offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel 
 1. Bauen im heißen Tausch, das eigene Bild vorher ↔ nachher aus derselben Kamera ansehen.
 2. Prettier über die berührten Dateien. KEINE volle Statik, KEINE Linse, KEIN Vertrag über 2 min vor dem Schub — den Puls trägt
    die CI am Kopf (≈ 5 min) oder der Puls am Kandidaten an der Radeon; die volle Batterie richtet nur am main (Nachwache).
-3. Kopf schieben (Betreff ohne `[ci voll]`, ohne `[gpu-probe]`), gegen main konfliktfrei (`git merge-tree --write-tree origin/main <Kopf>`).
+3. Kopf als EIGENEN Zweig schieben (`git push origin <SHA40>:refs/heads/<zweig>`; Betreff ohne `[ci voll]`, ohne `[gpu-probe]`), gegen main
+   konfliktfrei (`git merge-tree --write-tree origin/main <Kopf>`). Ein Kopf, der NUR unter dem Stempel liegt, bekommt nie einen
+   Code-Check — der Zug wartet dann für immer („kein Glied der Kette trägt einen Code-Check“, haus-technik-1-k0, 2.12. 23:55).
 4. SOFORT selbst stempeln — nicht auf das Urteil warten, der Zug wartet selbst darauf:
 
        H=<SHA40 des geschobenen Kopfs>; N=w28-<zweig>-k<n>        # je Kopf ein NEUER Stempel-Name
@@ -27,17 +29,18 @@ offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel 
 - **Sechs Minuten nach dem Schub EIN Blick auf das Urteil am eigenen Kopf** (Actions-Lauf „Code-Check" am SHA). Rot → den Schritt
   und das Glied im Log lesen, Folgekopf mit neuem Stempel-Namen. Der Koordinator liest die wartenden Abgaben des Zugs mit und
   nennt den Täter, aber warte nicht auf ihn (stern-ring-4: rot seit 21:32, gelesen erst 21:45).
-- Berührt ein Kopf eine ZAHL, an der ein Selbsttest einer Wand hängt (Tonkurve, Budget, Tafel), fährt vor dem Schub der eine
-  Selbsttest dieser Wand (Sekunden) — die feste Ziffer im Selbsttest fällt dabei zugunsten des Werts aus dem Gesetz.
 
 - **Berührt ein Kopf den PLAN einer Siedlung** (fachwerk-core `bauProgramm`, Lose, Rollen, stadt-core, siedlung-*), stehen vor dem
   Schub BEIDE Messorte an der eigenen Werkbank: `werkbank.cjs umstellen --ort stadt-voll` und `--ort dorf` mit rc 0, und das Bild
   zeigt Markt und Dorf mit allem, was vorher dort stand (2.12. 22:03: nach haus-huelle-1 warf stadt-voll „die Bahn verlässt die
   Gasse", in Fresnid fehlte die Mühle — der Puls sieht das nicht, die Folge-Welt steht nur am Dorf).
 
-- **Streicht oder benennt ein Kopf einen NAMEN um** (Funktion, Feld, Datei), fährt vor dem Schub das eine Glied
-  `node scripts/diag-betriebsgesetz.cjs` (7 s): die Zitat-Wand liest jede Karte und jeden Brief, der den Namen nennt (2.12. 22:33:
-  menge-voll-3 strich den Zwilling des Felds, 414 Zeilen — rot an zwei alten Cloud-Briefen, 31 min ohne Landung). Ein toter Brief,
-  dessen Auftrag endete, wird im selben Kopf gestrichen und im Betreff beim Namen genannt.
+
+- **Der Nerv (welt-nerv 1, am main seit 3.12. 00:30) trägt die Hand-Regeln für Zahl und Namen:** jedes `werkbank.cjs tausch` und
+  `reload` feuert losgelöst die kurzen Glieder von Format, Lint und Statik (≤ 60 s), deren Empfangsfeld eine bewegte Datei berührt —
+  darunter die Selbsttests der Wände und die Zitat-Wand der Namen (`diag-betriebsgesetz`). Ihr Rot steht als „NERV <glied>:
+  datei:zeile Text“ im Bruch-Buch und als roter Streifen über dem Spiel, bis das Glied grün feuert. Vor dem Schub: kein roter
+  Streifen. Das erste Feuer in einem Baum lernt ≈ 6 min jedes Glied einmal; die langen Glieder feuern mit `werkbank.cjs nerv ganz`.
+  (Gefallen dafür: die zwei Regeln „Selbsttest der Wand von Hand“ und „diag-betriebsgesetz von Hand“.)
 
 Ein Rot kommt binnen Minuten zurück (Puls am Kopf oder am Kandidaten, mit Täter-Namen): Folgekopf mit neuem Stempel-Namen.
