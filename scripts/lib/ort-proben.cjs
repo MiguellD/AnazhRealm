@@ -354,13 +354,19 @@ function ortVerdikt(m) {
     if (!(m.laternenPlan > 0 && m.laternenWelt === m.laternenPlan))
         fehl.push(`Laternen Welt ${m.laternenWelt} / Plan ${m.laternenPlan}`);
     if (!(m.planHashGleich === true)) fehl.push("Plan-Hash Studio ≠ Welt");
+    // DAS LICHT HAT EIN JAHR (zeit-sprung-1, fachwerk LATERNE_FORM): vor der Öllaterne (`oelAb`) steht kein Mast — der Plan trägt die
+    // Gestalt seines Jahres (`laternenGestalt`, `mastGesetz` false), dort ist jeder Mast ROT und Wand und Weg messen keinen; ab ihr
+    // trägt der Ort Masten, und ein Ort ohne Mast ist ROT
+    const ohneMast = m.mastGesetz === false;
+    if (ohneMast ? !(m.masten === 0) : !(m.masten > 0))
+        fehl.push(`Masten ${m.masten} im Jahr ${ohneMast ? "vor" : "ab"} der Öllaterne (Soll ${ohneMast ? "0" : "≥ 1"})`);
     // K66: keine Laterne näher an einer Wand, als ihr Licht-Gesetz trägt; jede Stufe vor einer Haustür liegt auf dem Weg
-    if (!(m.laterneWand >= m.laterneWandSoll - 0.01))
+    if (!ohneMast && !(m.laterneWand >= m.laterneWandSoll - 0.01))
         fehl.push(
             `Laterne ${m.laterneWand} m vor einer Hauswand (Soll ≥ ${m.laterneWandSoll} m: die Wand trägt höchstens das Doppelte der Gasse)`
         );
     // K66, Prüfung 2: keine Laterne steht mit ihrem Fuß im gemalten Weg (der Mast ist ein fester Blocker, `tritt` des Rezepts)
-    if (!(m.laterneWeg >= m.laterneWegSoll - 0.01))
+    if (!ohneMast && !(m.laterneWeg >= m.laterneWegSoll - 0.01))
         fehl.push(
             `Laterne ${m.laterneWeg} m neben dem Wegrand (Soll ≥ ${m.laterneWegSoll} m: der Fuß steht neben der Fahrbahn, nie in ihr)`
         );
@@ -401,17 +407,25 @@ const GT_SOLL_M = 60;
 // nicht über ihm und kein Grundriss (`rechtecke` {cx, cz, phi, ex, ez}, Welt) in ihm; der Bau, an dessen Wand das Ziel liegt,
 // zählt nicht. Liefert die Täter beim Namen (leer = frei). Die Abnahme des Bilds nannte beides erst am Bild der Karte
 // („Blickziel verdeckt von bauSatz in 24.17 m“ an stadt-voll, b61450be; „verdeckt von an Punkt 1 Gelände“ am Mutanten der Fassade).
+// DER FUSS (zeit-sprung-1): wie die Abnahme fragt die Sicht auch den Strahl zum Fuß der Fassade (Boden + 0,3 m, das Auge 0,6–40 m
+// über ihm) bis 1,5 m vor der Wand — gpu-probe 06760dff „Blickziel verdeckt von an Punkt 1 Gelände in 25.16 m“: ein Rücken 0,09 m
+// über dem Strahl zum Fuß, unter dem waagrechten Blick.
 function poseSicht(pose, augeY, hoehe, rechtecke) {
     const [dx, dz] = [pose.ziel.x - pose.x, pose.ziel.z - pose.z];
     const d = Math.hypot(dx, dz);
     const wand = rechtecke.filter(
         (b) => Math.abs(kasten(b.cx, b.cz, b.phi, b.ex, b.ez, pose.ziel.x, pose.ziel.z)) > 0.05
     );
+    const fuss = hoehe(pose.ziel.x, pose.ziel.z) + 0.3;
+    const mitFuss = augeY - fuss > 0.3 && augeY - fuss <= 39.7;
     let [gel, bau] = [null, null];
     for (let s = 0.25; s < d - 0.05 && !(gel && bau); s += 0.25) {
         const [x, z] = [pose.x + (dx * s) / d, pose.z + (dz * s) / d];
         const h = hoehe(x, z);
+        const zumFuss = augeY + ((fuss - augeY) * s) / d;
         if (!gel && h > augeY) gel = `Gelände ${(h - augeY).toFixed(2)} m über dem Auge in ${s.toFixed(2)} m`;
+        else if (!gel && mitFuss && s <= d - 1.5 && h > zumFuss)
+            gel = `Gelände ${(h - zumFuss).toFixed(2)} m über dem Strahl zum Fuß in ${s.toFixed(2)} m`;
         const k = bau ? -1 : wand.findIndex((b) => kasten(b.cx, b.cz, b.phi, b.ex, b.ez, x, z) < 0);
         if (k >= 0) bau = `ein Grundriss (${wand[k].cx.toFixed(1)} ${wand[k].cz.toFixed(1)}) in ${s.toFixed(2)} m`;
     }

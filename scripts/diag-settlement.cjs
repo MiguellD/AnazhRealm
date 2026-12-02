@@ -2184,6 +2184,14 @@ hauptLauf(async () => {
             /Grundriss \(10\.0 2\.0\) in 9\.25 m/.test(p2[0] || ""),
             p2
         );
+        // DER FUSS (zeit-sprung-1): eine Kuppe 0,9 m hoch unter dem waagrechten Blick, aber über dem Strahl zum Fuß der Fassade
+        // (Boden + 0,3 m) fällt beim Namen — gpu-probe 06760dff „verdeckt von an Punkt 1 Gelände in 25.16 m“
+        const p4 = poseSicht(pose, 11.6, (x) => (x > 12 && x < 14 ? 10.9 : 10), [ziel]);
+        check(
+            "Selbst-Test P4: eine Kuppe vor dem Fuß der Fassade fällt als Gelände über dem Strahl zum Fuß",
+            /^Gelände 0\.24 m über dem Strahl zum Fuß in 12\.25 m$/.test(p4[0] || ""),
+            p4
+        );
         // der Belag: Gesetz = Karte hält; die Mutante des alten Wirts (Pflaster-Gasse als Erde gemalt) und Pflaster auf der
         // Erd-Gasse fallen beim Namen
         const gasse = (soll, pflaster, erde, gehweg = pflaster) => ({
@@ -2216,6 +2224,8 @@ hauptLauf(async () => {
             laternenWelt: 6,
             laternenPlan: 6,
             laterneWand: 3.1,
+            masten: 5,
+            mastGesetz: true,
             laterneWandSoll: 2.548,
             laterneWeg: 1.55,
             laterneWegSoll: 0.45,
@@ -2235,6 +2245,14 @@ hauptLauf(async () => {
             poolPlaetze: 4,
         });
         check("Selbst-Test 12: das Verdikt eines gehaltenen Orts ist leer", ortVerdikt(gut).length === 0);
+        const vorOel = { mastGesetz: false, masten: 0, laterneWand: null, laterneWeg: null };
+        check(
+            "Selbst-Test 12b: das Licht hat ein Jahr — vor der Öllaterne hält der Ort ohne Mast, ein Mast dort und ein Ort ohne Mast danach fallen beim Namen",
+            ortVerdikt(Object.assign({}, gut, vorOel)).length === 0 &&
+                /Masten 2 im Jahr vor der Öllaterne \(Soll 0\)/.test(ortVerdikt(Object.assign({}, gut, vorOel, { masten: 2 })).join(" · ")) &&
+                /Masten 0 im Jahr ab der Öllaterne \(Soll ≥ 1\)/.test(ortVerdikt(Object.assign({}, gut, { masten: 0 })).join(" · ")),
+            ortVerdikt(Object.assign({}, gut, vorOel, { masten: 2 })).join(" · ")
+        );
         const schlecht = Object.assign({}, gut, {
             kronen: 3,
             laternenWelt: 0,
@@ -4891,6 +4909,8 @@ hauptLauf(async () => {
                             );
                         }
                     res.laterneWand = Number.isFinite(lwMin) ? Math.round(lwMin * 100) / 100 : null;
+                    res.masten = masten.length;
+                    res.mastGesetz = P.laternenGestalt === globalThis.__fachwerkCore.LATERNE_FORM.heute; // das Licht des Jahres (LATERNE_FORM)
                     // DIE LATERNE NEBEN DER FAHRBAHN:
                     // je Laterne der Zelle der Abstand zum Rand jedes Wegs der EINEN Wege-Karte (die Segmente der Straßen und Feldwege,
                     // `_wegeFormAbstand`; der Tritt einer Ausstattung ist ein Segment ohne Länge und zählt nicht) — Soll: der Tritt des Rezepts
@@ -5374,9 +5394,12 @@ hauptLauf(async () => {
         const A = Object.getPrototypeOf(r).constructor;
         const [ox, oz, B] = [40000, 40000, 10]; // BÜHNE: eine Siedlung der Fixture fern jedes Bestands
         const haus = (cx, cz, ex, ez) => ({ obb: { cx, cz, phi: 0, ex, ez } });
+        // `kamm` "kuppe": 0,9 m zwischen 12 und 14 m östlich — unter dem waagrechten Blick, über dem Strahl zum Fuß des nahen Hauses
         const fall = (slots, kamm, marge, bestand) => {
             const S = { key: "pose-fixture", ox, oz, plan: { platz: { cx: 0, cz: 0, phi: 0, ex: 10, ez: 4 }, slots } };
-            const hoehe = (x) => B + (kamm && x - ox > 8 && x - ox < 12 ? 3 : 0);
+            const hoehe = (x) =>
+                B +
+                (kamm === "kuppe" ? (x - ox > 12 && x - ox < 14 ? 0.9 : 0) : kamm && x - ox > 8 && x - ox < 12 ? 3 : 0);
             const map0 = r._bewohnerSiedlungen;
             r._bewohnerSiedlungen = new Map([[S.key, S]]);
             // DER BESTAND (`bestand`): ein gebauter Eintrag, der in keinem Plan steht, quer im Strahl zum nahen Haus — die Pose liest
@@ -5408,6 +5431,7 @@ hauptLauf(async () => {
         return {
             eben: fall([nah, fern], false),
             kamm: fall([nah, fern], true),
+            kuppe: fall([nah, fern], "kuppe"),
             wand: fall([nah, fern, haus(10, 2, 1, 2.5)], false),
             mutante: fall([nah, fern], true, -1e9),
             bestand: fall([nah, fern], false, null, "gebaut"),
@@ -5572,7 +5596,7 @@ hauptLauf(async () => {
         // die Zahlen des Orts je Name aus der Welt (`outO`) und dem Urteil (`u`)
         const je = (q, namen) => namen.split(" ").map((k) => [k, q[k]]);
         const m = Object.fromEntries([
-            ...je(outO, "haeuser slots wasserSlots kronen laternenWelt laternenPlan laterneWand laterneWandSoll"),
+            ...je(outO, "haeuser slots wasserSlots kronen laternenWelt laternenPlan masten mastGesetz laterneWand laterneWandSoll"),
             ...je(outO, "laterneWeg laterneWegSoll vorplatzOk vorplatzN vorplatzFehl terrasseWand terrasseWiese"),
             ...je(outO, "terrasseHalm terrasseFerne terrasseFerneFehl vorplatzFeld fremdBauten"),
             ...je(outO, "huellen"),
@@ -5657,6 +5681,11 @@ hauptLauf(async () => {
             zielIst(poseO.wand, -27) &&
             ["eben", "kamm", "wand"].every((k) => poseO[k].taeter.length === 0),
         ["eben", "kamm", "wand"].map((k) => `${k}: ${poseZeile(poseO[k])}`).join(" | ")
+    );
+    check(
+        "O Pose: eine Kuppe vor dem Fuß des nahen Hauses (unter dem waagrechten Blick) lenkt sie auf das ferne — der Strahl zum Fuß frei",
+        zielIst(poseO.kuppe, -27) && poseO.kuppe.taeter.length === 0,
+        `kuppe: ${poseZeile(poseO.kuppe)}`
     );
     check(
         "O Pose: dieselbe Pose bei leerer und bei stehender Welt — ein gebauter Eintrag außer dem Plan quer im Strahl ändert sie nicht",

@@ -100,6 +100,17 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   norwegisch 0x553e25 (Dach/Wand 2,26) · alpenchalet 0x6b4f2b (1,40) · schwarzwald 0x453525 (3,15).
 - **Der Mast belegt** (`mess mast`, nachher): im 8-m-Kreis der Kamera steht keine Laterne mehr — nur der Marktstand 2,99 m entfernt, 2,04 m
   HINTER der Kamera.
+- **Der Strahl zum Fuß** — `_ortPose` (stamm/siedlung-ort.js, `SICHT_FUSS_M` · `SICHT_FUSS_RAND_M`) und die Linse `poseSicht`
+  (scripts/lib/ort-proben.cjs): die Pose fragt das Gelände nicht nur unter dem waagrechten Blick, sondern unter dem Strahl zum Fuß der
+  Fassade (Boden + 0,3 m) — dasselbe Maß wie die Abnahme des Bilds. Täter beim Namen (gpu-probe 06760dff und ddfafb28, beide ROT „Blickziel
+  verdeckt von an Punkt 1 Gelände in 25.16 m“): headless nachgestellt (`mess fuss`, dieselbe Pose −699,86/−931,02) ragt ein Rücken 23–26 m
+  vor dem Auge bis **+0,09 m** über den Strahl zum Fuß des Hauses in 31,3 m. Nachher wählt die Pose das Haus in 50,6 m, das Gelände bleibt
+  überall **≥ 0,30 m** unter dem Strahl zum Fuß. Linse: Selbst-Test P4 (die Kuppe fällt „Gelände 0.24 m über dem Strahl zum Fuß in
+  12.25 m“) und O Pose „Kuppe“ (am alten Stamm blickt die Pose auf das nahe Haus — ROT am Täter).
+- **Der Schatten der Hornlaterne** — `ausHornKopf` / Wurf (fachwerk-core.js): die Wandlaterne trägt das Maß Westfalens (0,15 m) und einen
+  Leib aus Blech mit drei Horn-Scheiben, die vierte Seite Eisen (die Rückwand im Blech, der Wurf mit ihr); der Kegel des Wurfs als Vierkant
+  gleicher Fläche. Messname `horn wurf`: `wandlaterne/s2` IoU je Sonne **0,750/0,714/1,000 → 0,818/0,867/0,923**; s1 0,872/0,900/0,900
+  unverändert.
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -115,24 +126,21 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   npm run gate:asset-contract **GRÜN** Exit 0 in 336 s (byte-genau, cv:1).
 
 ### Ehrlich offen in Kopf 4 (Grund · Messname)
-- **Der Schatten der Hornlaterne** (`gate:haus-fern` W, ROT): `wandlaterne/s2` Wurf L1 IoU **0,714 < 0,85** (heute `s1` 0,872). Schon
-  vor dem Mast-Schnitt rot (x5: 0,714), Täter der Horn-Kopf dieser Bahn. Gemessen: der Wurf deckt den Kopf bei 25° zu breit (+33 % Fläche,
-  5 mm Raster), den Arm zu schmal (−16 %); ein Gitter über 96 Formen des Wurfs (Platte nach L0, Pfosten-Ecken 1,6 cm, Haken-Stange, Deckel
-  und Band, Breite 0,15 m aus dem Band LWL) hebt das Minimum der drei Sonnen nur auf **0,75** — der Kopf von 13–15 cm fällt im 10-cm-Raster
-  des Richters bei tiefer Sonne zwischen die Zellen. Messname `horn wurf`.
-- **Der Siedlungs-Golden** (`gate:settlement` N, ROT, Vertrags-Akt offen): `seed 7 nH 12` und `12345/6` — der Plan-Unterschied gegen x5 ist
-  NUR die Laternen-Liste (Masten → Wandlaternen) und ein Schild auf Slot 16, der 1,4 m rückt, weil der Mast, dem er auswich, fiel. Messname
-  `golden laterne`.
-- **`O Auto-Dorf`** (`gate:settlement`, ROT): „Laterne null m vor einer Hauswand · null m neben dem Wegrand“ — das Auto-Dorf trägt vor 1667
-  keinen Mast mehr, die Zahl des Abstands läuft über eine leere Menge. Messname `auto-dorf mast`.
-- **Der Vertrag der Gestalten** (`gate:asset-contract`, ROT, Vertrags-Akt offen): `laterne.gestalten` 1 ≠ eingefroren 2 — der Mast trägt
-  keine Horn-Gestalt mehr. Messname `vertrag laterne`.
+- **Der Schatten der Hornlaterne** (`gate:haus-fern` W, ROT): `wandlaterne/s2` Wurf L1 IoU nach dem Blech-Schnitt **0,818 < 0,85** bei
+  25° Sonne (40° 0,867 · 60° 0,923 grün). Gemessen: im 10-cm-Raster des Richters fehlen dem Wurf bei tiefer Sonne 2 von 33 Zellen am Arm
+  (der Arm −16 %); ein Gitter über 96 Formen des Wurfs blieb vorher bei 0,75. Messname `horn wurf`.
+- **Geschnitten aus dieser Liste:** `auto-dorf mast` (das Urteil `ortVerdikt` liest das Gesetz des Jahrs: vor der Öllaterne Soll 0 Masten,
+  ein Mast dort ROT beim Namen — Selbst-Test 12b) · `golden laterne` (der Siedlungs-Golden neu eingefroren als Vertrags-Akt: der Plan-
+  Unterschied ist NUR die Laternen-Liste und ein Schild, der 1,4 m rückt) · `vertrag laterne` (die Goldens des Asset-Vertrags v1 neu gemintet,
+  152/152 byte-gleich) · Atlas R7 (`_laterneGestaltOv` in der Modul-Karte).
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
 - **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab
   1530). Der Schnitt ab 1558 nähme ihn dem Spiel-Dorf (3 → 0) — und dem Richter `ort-zeichen` (Profiband, „dorf 7 300“, Akt 1290: `f:relief`
   ≥ 0,0005). Der Richter-Text bleibt; der Weg ist das Hauszeichen der Epoche (geschnitztes Holz statt bemalter Stein) als eigene Gestalt.
   Messname `hauszeichen epoche`.
+- **Die helle Lehm-Wand am Messort**: das Auto-Dorf der Zelle −4,−4 baut in der Kultur des Blockbaus — die drei Stoffe dort sind Holz dunkel
+  (0x61452b), Stroh hell (0x6e6242); das helle Lehm-Gefach (0xcac0a4) trägt nur das Fachwerk. Messname `lehm messort`.
 
 ## Kopf 4 (Auftrag 1.12. 18:14: Kopf 3 zweimal ROT an `gate:haus-welt`) — die eine Messung zuerst
 - `npm run gate:haus-welt` am blanken main abb95ad5 (1 209 s): **ROT (2)** — `W10 Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 3.10 → 3.64 m` ·

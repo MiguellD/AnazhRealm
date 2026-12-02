@@ -11046,9 +11046,11 @@
     //    Band: Paris 1667 (La Reynie: 2 736 Laternen in 912 Straßen, die erste öffentliche Beleuchtung) · davor das Licht am Haus:
     //    London 1417 (der Bürgermeister Henry Barton: „lanterns with lights to be hanged out on winter evenings“) · die
     //    Hornlaterne Ø 0,13 m, H 0,32 m (Pitt Rivers, Eisenblech und drei Horn-Scheiben) bis Ø 0,15 m, H 0,41 m (LWL Westfalen,
-    //    Eisen und Horn). Die Gestalt reist im Samen (1 heute, 2 die Hornlaterne): `laterneGestalt` → exportSettlement
+    //    Eisen und Horn). Die Wandlaterne trägt das Maß Westfalens (0,15 m) und den Körper aus Blech: drei Horn-Scheiben, die vierte
+    //    Seite zur Wand Eisen — bis hier vier Scheiben im offenen Rahmen, ihr Schatten hohl (gate:haus-fern W `wandlaterne/s2` 0,714).
+    //    Die Gestalt reist im Samen (1 heute, 2 die Hornlaterne): `laterneGestalt` → exportSettlement
     //    `laternenGestalt` → der Wirt (`__gestalt`) → `laterneForm` hier, im Wurf und in der Hülle. ──
-    var LATERNE_FORM = { oelAb: 1667, heute: 1, horn: 2, hornBWand: 0.13, haubeH: 0.12, hornTon: [1.192, 0.978, 0.656] };
+    var LATERNE_FORM = { oelAb: 1667, heute: 1, horn: 2, hornBWand: 0.15, haubeH: 0.12, hornTon: [1.192, 0.978, 0.656] };
     // die Gestalt der Laterne im Jahr des Schnitts eines Plans (`(plan.schnitt || plan).jahr`)
     function laterneGestalt(jahr) {
         return jahr < LATERNE_FORM.oelAb ? LATERNE_FORM.horn : LATERNE_FORM.heute;
@@ -11076,6 +11078,7 @@
             return { ton: [t * F[0], t * F[1], t * F[2]] };
         });
         ausTeil(g, horn, "laternenglas");
+        eisen(ausSetze(ausKiste(0.006, m.kh - 0.03, m.kb + 0.004, 0), m.kb / 2 + 0.004, m.yL + 0.015, 0)); // die Rückwand im Blech (zur Wand, +x): drei Horn-Scheiben, die vierte Seite Eisen
         eisen(ausSetze(ausKiste(m.kb + 0.02, 0.02, m.kb + 0.02, fein ? 0.005 : 0), 0, m.yK1 + 0.01, 0));
         if (fein) {
             for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) eisen(ausSetze(ausKiste(0.016, m.kh, 0.016, 0), (i * m.kb) / 2, m.yL, (j * m.kb) / 2));
@@ -13076,7 +13079,7 @@
             var pf = !!(wahl && wahl.horn);
             if (pf) m = laterneHorn(m, LATERNE_FORM.hornBWand, p.groesse);
             var q = Math.SQRT2,
-                kb = m.kb / 2 + 0.02,
+                kb = pf ? (m.kb + 0.02) / 2 : m.kb / 2 + 0.02,
                 vier = function (profil) {
                     var geo = ausDreh(profil, 4, false, false);
                     geo.rotateY(Math.PI / 4);
@@ -13101,6 +13104,7 @@
                 flaeche([[[sA[0] - sx, sA[1] - sy, 0], [sB[0] - sx, sB[1] - sy, 0], [sB[0] + sx, sB[1] + sy, 0], [sA[0] + sx, sA[1] + sy, 0]], [[sA[0], sA[1], -0.011], [sB[0], sB[1], -0.011], [sB[0], sB[1], 0.011], [sA[0], sA[1], 0.011]]]);
             }
             platte(-kb, kb, m.yK0, -kb, kb);
+            if (pf) flaeche([[[m.kb / 2, m.yK0, -m.kb / 2], [m.kb / 2, m.yK0, m.kb / 2], [m.kb / 2, m.yK1, m.kb / 2], [m.kb / 2, m.yK1, -m.kb / 2]]]); // die Rückwand im Blech
             for (var ex = -1; ex <= 1; ex += 2)
                 for (var ez = -1; ez <= 1; ez += 2) {
                     var px = (ex * m.kb) / 2,
@@ -13109,7 +13113,7 @@
                     if (rezeptId === "laterne") pfosten(px, pz, m.yK0, m.yK1, 0.011);
                     else flaeche([[[px - pd * ez, m.yK0, pz + pd * ex], [px + pd * ez, m.yK0, pz - pd * ex], [px + pd * ez, m.yK1, pz - pd * ex], [px - pd * ez, m.yK1, pz + pd * ex]]]);
                 }
-            vier([[pf ? m.hb : m.hb * q, m.yK1], [0, m.yT]]);
+            vier([[pf ? m.hb * Math.sqrt(Math.PI / 2) : m.hb * q, m.yK1], [0, m.yT]]); // der Kegel der Hornlaterne als Vierkant gleicher Fläche
             if (rezeptId === "wandlaterne" && pf) teil(ausSetze(ausKiste(0.012, 0.06, 0.05, 0), 0, m.yT + 0.03, 0));
             else if (rezeptId === "wandlaterne") {
                 var h = m.hb,

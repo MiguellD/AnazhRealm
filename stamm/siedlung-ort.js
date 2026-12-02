@@ -1309,13 +1309,24 @@ class AnazhRealm_siedlung_ort {
                 }
                 return t0 < t1;
             });
+        // DER STRAHL ZUM FUSS (zeit-sprung-1): die Abnahme fragt nicht nur den Blick, sondern den Fuß der Fassade (Boden + `SICHT_FUSS_M`,
+        // steht das Auge 0,6–40 m über ihm) — bis `SICHT_FUSS_RAND_M` vor der Wand, näher zählt eine Fläche als das Ziel selbst. Bis hier
+        // fragte die Pose nur den waagrechten Strahl: am Messort dorf ragte ein Rücken 23–26 m vor dem Auge bis 0,09 m über den Strahl
+        // zum Fuß des Hauses in 31,3 m, das Auge 2,0 m über dessen Boden (gpu-probe 06760dff „Blickziel verdeckt von an Punkt 1 Gelände
+        // in 25.16 m“)
         const querGelaende = (d, dx, dz) => {
-            for (let w = AnazhRealm.SICHT_SCHRITT_M; w <= d; w += AnazhRealm.SICHT_SCHRITT_M)
+            const fuss = this.getTerrainHeightAt(M.x + dx, M.z + dz) + AnazhRealm.SICHT_FUSS_M;
+            const mitFuss =
+                augeY - fuss > 0.6 - AnazhRealm.SICHT_FUSS_M && augeY - fuss <= 40 - AnazhRealm.SICHT_FUSS_M;
+            for (let w = AnazhRealm.SICHT_SCHRITT_M; w <= d; w += AnazhRealm.SICHT_SCHRITT_M) {
+                const zumFuss =
+                    mitFuss && w <= d - AnazhRealm.SICHT_FUSS_RAND_M ? augeY + ((fuss - augeY) * w) / d : augeY;
                 if (
                     this.getTerrainHeightAt(M.x + (dx * w) / d, M.z + (dz * w) / d) >
-                    augeY - AnazhRealm.SICHT_GELAENDE_M
+                    Math.min(augeY, zumFuss) - AnazhRealm.SICHT_GELAENDE_M
                 )
                     return true;
+            }
             return false;
         };
         let best = null;
@@ -4640,6 +4651,10 @@ AnazhRealm.SIEDLUNG_KALT_SATZ = Object.freeze(["chat.befehl.dorf.kalt"]); // ein
 // bleibt `SICHT_GELAENDE_M` unter ihm — das Maß, um das der gebaute Boden vom Gesetz abweicht (Surface-Nets ±0,2 m, Lehre 22)
 AnazhRealm.SICHT_SCHRITT_M = 0.5;
 AnazhRealm.SICHT_GELAENDE_M = 0.25;
+// DER FUSS DES ZIELS — dasselbe Maß wie die Abnahme des Bilds (scripts/lib/ausgabe-aufnahme.cjs `punkte`: Boden + 0,3 m, gefragt
+// bei 0,6–40 m Auge über dem Boden; eine Fläche näher als 1,5 m am Ziel-Punkt ist das Ziel, `Z.r`)
+AnazhRealm.SICHT_FUSS_M = 0.3;
+AnazhRealm.SICHT_FUSS_RAND_M = 1.5;
 // DER STAND VOR DEM SCHILD (`_ortPose` „zeichen"): die Abstände vor der Wand, der erste freie gilt — 8 m zuerst (näher als 8 m
 // füllte eine Fassade 24–36 % des Bilds als Vordergrund, die Regel „trasse"), dann nach und nach weiter weg und wieder näher
 AnazhRealm.ZEICHEN_POSE = Object.freeze({ abstandM: Object.freeze([8, 7, 9, 6, 10, 5, 11, 12]) });
