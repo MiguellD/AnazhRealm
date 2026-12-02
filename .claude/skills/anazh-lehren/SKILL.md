@@ -211,11 +211,11 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
   Version; gemergt bei grüner Zweig-CI.
 - CI (`.github/workflows/check.yml`): Puls in 2 Gruppen je Push; die volle Batterie in 18 CPU-Gruppen (Playtest = Gruppe 1) auf
   main (die Nachwache nach jeder Landung, nie blockierend, ihr Rot nennt die Nachwache des Zug-Diensts beim Namen der Landungen),
-  hinter dem Kopf-Richter — EIN URTEIL AM MAIN (2.12.): der Vorprüf-Kopf trägt KEIN `[ci voll]`, er landet auf Puls + GPU-Probe;
+  hinter dem Kopf-Richter — EIN URTEIL AM MAIN (2.12.): der Vorprüf-Kopf trägt weder `[ci voll]` noch `[gpu-probe: …]`, er landet auf dem Puls;
   wer `[ci voll]` an den Kopf schreibt, lässt die Batterie dort fahren und wartet auf n/n. LANDUNG ≤ 10 MIN: im Zug urteilen nur
   kopf und Puls; die GPU-Klasse fährt NUR auf der Karte (Job `echt`, drei Beine: omen · radeon · gtx1050,
-  Läufer-Label `<karte>-gpu`, je Wand GENAU eine Stelle, nie swiftshader) und nur auf Abruf — den GPU-Beweis eines Kopfs trägt die
-  GPU-Probe seiner Vorprüfung; `node scripts/ci-zeiten.cjs` misst und verteilt, `gate:ci-deckung` hält die Waage
+  Läufer-Label `<karte>-gpu`, je Wand GENAU eine Stelle, nie swiftshader) und nur auf Abruf — den Beweis am echten Gerät trägt das
+  Bild des Machers im heißen Tausch (der Einlass des Zugs liest seit 2.12. keine Probe); `node scripts/ci-zeiten.cjs` misst und verteilt, `gate:ci-deckung` hält die Waage
   und die Klasse ((K): ein Echt-Rezept in der vollen Batterie ist ROT beim Namen); `[skip ci]` überspringt beides.
 - EIN Werk ohne die Welt sehen: `npm run blick:werk -- <rezept> [--lod n] [--uhr frueh|mittag|spaet] [--nackt]` — vier Blicke im
   Streiflicht auf der EINEN Bühne (Engine, Licht und Stoff der Welt), swiftshader ~8–11 s; ein Studio: `npm run blick:studio -- <name>`.
