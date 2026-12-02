@@ -4117,7 +4117,11 @@
     function hoeheGrund(L, x, z, mitDetail, aus, fuss) {
         let h = hoeheTerme(L, x, z, mitDetail, aus, fuss);
         const M = kraterLage(L);
-        h = M.KC.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, M.KC.kraterStufe(fuss));
+        // die leere Fläche des Buchs (`F.leer`, kein Krater in keiner Klasse) ohne Ruf — die meisten Spalten
+        const E = M.F.leer;
+        const stufe = fuss > 0 ? M.KC.kraterStufe(fuss) : -1;
+        if (stufe < 0 && x >= E.xa && x < E.xb && z >= E.za && z < E.zb) return h;
+        h = M.KC.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, stufe);
         if (aus && KRATER_AUS.w > 0) {
             const w = KRATER_AUS.w;
             aus.hang = (1 - w) * aus.hang + w * KRATER_AUS.tan;
@@ -4130,8 +4134,10 @@
     // Das Buch liest die Lage EINMAL beim Bau ihres Feldes (`M.KC`), nie je Spalte über den globalen Namen: im Sandkasten einer Linse
     // (vm) kostete der Griff über `globalThis` je Spalte 9 µs (gate:gelaende-realismus: Spalte 24 → 114 noise2D, Budget 52,9).
     const _kraterLage = new WeakMap();
+    let _kraterL = null;
+    let _kraterM = null;
     function kraterLage(L) {
-        let M = _kraterLage.get(L);
+        let M = L === _kraterL ? _kraterM : _kraterLage.get(L);
         // der Bezug hängt an allem, was die Terme lesen (wie `netzFuer`): Saat, Rauschen, Erbgut, Basis, Wasser
         if (!M || M.seed !== L.seed || M.noise !== L.noise || M.erbgut !== L.erbgut || M.bh !== L.baseHeight || M.wh !== L.waterLevel) {
             const KC = globalThis.__kraterCore;
@@ -4141,6 +4147,8 @@
             M.grund = (gx, gz, fuss) => hoeheTerme(L, gx, gz, true, undefined, fuss);
             _kraterLage.set(L, M);
         }
+        _kraterL = L;
+        _kraterM = M;
         return M;
     }
     // DIE TERME DES ERBGUTS allein (der Grund vor dem Einschlag): der erste Term setzt den Startwert, jeder weitere legt sich darauf
