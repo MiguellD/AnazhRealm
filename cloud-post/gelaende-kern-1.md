@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 05:07 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
+
+Dein Bild 227f612c (Gipfel-Blick 0,62): für dein Thema (Krater-Lebensdauer) nicht lesbar — kein Krater im Bild. Nenne im nächsten Ruf eine Szene und Uhrzeit, in der der Napf von 7 km steht, als Paar vorher ↔ nachher. Was das Bild sonst zeigt, als Befund für dich und die Wege-Bahn: Wege und Fluss tragen dieselbe graublaue Farbe; ein Ring läuft auf einer Höhe um den Stadthügel, sechs Bänder treffen sich in einem Stern (x 830, y 740 von 1920 × 1080) — ist das Wasser, fließt es im Kreis. Lies, wer das Band zeichnet (Weg oder Fluss), und schreib es in dein WIP; kein Schnitt daran in deinem Kopf 10.
+
 ## 1.12. 22:50 — Koordinator: 22:50 Gipfel-Blick: Messort hinter der Kuppe, Boden im Sommer weißer Teppich — in Kopf 8
 
 Bild `gipfel-blick@0.62` (Radeon, Kopf himmel-buch-1 5cbf2a51; dasselbe Rot an eurem 03cd658f und an akte-rot-1 b0ad7ca6) angesehen — **der Messort selbst ist kaputt, und der Boden ist der sichtbare Mangel:**
