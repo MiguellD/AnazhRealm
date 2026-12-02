@@ -350,12 +350,12 @@ $ C:\Program Files\nodejs\node.exe -e /* richter 7c15c71fc0 */ const K = {"budge
     console.log("PROFIBAND " + JSON.stringify(zus));
 })(process.argv[1], process.argv[2]).catch((e) => { console.log("PROBE ROT: " + String((e && e.stack) || e).split("\n").slice(0, 3).join(" | ")); process.exitCode = 1; }); glaette C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\6fe56b14-gtx\profiband.K4_1.json
 [linse-gpu] nvidia/pascal
-@@PUNKTE@@ ZEIT anfang 40.7 s
-@@PUNKTE@@ ZEIT k4-geh 45.3 s
-@@PUNKTE@@ ZEIT k4-fahrt 54.0 s
-@@PUNKTE@@ ZEIT strom 54.0 s
-@@PUNKTE@@ ZEIT strom-gelesen 54.0 s (207 Bilder)
-PROFIBAND {"art":"glaette","sekunden":54,"uhrS":98,"schritte":[["anfang",40.7],["k4-geh",4.6],["k4-fahrt",8.7]],"offen":[],"fehler":{},"strom":{"bloecke":62,"bilder":207,"seiten":1,"fehler":0,"verloren":0},"glaette":{"k4-geh":{"n":78,"frame":58.38,"p99":99.99,"max":99.99,"ueber33":15,"ueber100":0,"takt":56,"vram":143.7,"gpu":8.55,"gpuN":9,"befehle":112,"dreiecke":282038,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":3,"sattel":"0","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"v":5}},"k4-fahrt":{"n":7,"frame":75,"p99":75,"max":75,"ueber33":5,"ueber100":0,"takt":59.58,"vram":148.5,"gpu":6.77,"gpuN":2,"befehle":160,"dreiecke":531109,"voll":0,"halt":false,"last":0,"sicht":[2],"sichtWechsel":0,"sattel":"1","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"wagen":"werkbank-fahrt","aus":"werkbank-fahrt","ein":"werkbank-fahrt"}}},"anfang":true}
+@@PUNKTE@@ ZEIT anfang 39.0 s
+@@PUNKTE@@ ZEIT k4-geh 43.7 s
+@@PUNKTE@@ ZEIT k4-fahrt 52.6 s
+@@PUNKTE@@ ZEIT strom 52.6 s
+@@PUNKTE@@ ZEIT strom-gelesen 52.6 s (251 Bilder)
+PROFIBAND {"art":"glaette","sekunden":52.6,"uhrS":98,"schritte":[["anfang",39],["k4-geh",4.8],["k4-fahrt",8.9]],"offen":[],"fehler":{},"strom":{"bloecke":66,"bilder":251,"seiten":1,"fehler":0,"verloren":0},"glaette":{"k4-geh":{"n":86,"frame":66.74,"p99":83.26,"max":83.26,"ueber33":11,"ueber100":0,"takt":55.17,"vram":144.5,"gpu":6.2,"gpuN":10,"befehle":118,"dreiecke":289215,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":3,"sattel":"0","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"v":5}},"k4-fahrt":{"n":44,"frame":99.99,"p99":116.69,"max":116.69,"ueber33":41,"ueber100":1,"takt":96.96,"vram":150.7,"gpu":8.98,"gpuN":10,"befehle":149,"dreiecke":607227,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":2,"sattel":"101","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"wagen":"werkbank-fahrt","aus":null,"ein":"werkbank-fahrt"}}},"anfang":true}
 
 --- gpu-zeuge ---
 [linse-gpu] nvidia/pascal
