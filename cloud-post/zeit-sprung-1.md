@@ -1,5 +1,9 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Dein Bild 0ae9d2f3 (Dorf 0,5, 1320): niedrige Häuser, olive Dächer — die Vorab-Freigabe gilt. Für die nächste Szene zwei Dinge beim Namen: alle Wände tragen dasselbe Braun (drei Baustoffe: Lehm-Flechtwerk hell, Holz dunkel, Stein am Sockel), und am großen Haus rechts hängen noch zwei Laternen und ein Schild (x 1460 und 1530 von 1920).
+
 ## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild e3c39023 (Dorf 0,5 im Jahr 1320) ist NÄHER: der Turm ist weg, sieben niedrige Häuser stehen als Gruppe, Menschen im Hof. Das Auge ist IM VORAUS frei für den Kopf mit „kein Turm · ≥ 5 niedrige Bauten · ein Hof“ — auf main 6fe56b14 sammeln, schieben bei „W10 heil“.
