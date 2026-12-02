@@ -4016,10 +4016,11 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
-    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12., Landungen fa2a0ad8 und d4f0d180: „33.9 → 68.9 ms“ und „32.1 → 85.1 ms,
-    // 307935 → 378287 Dreiecke · ROT“ je im ersten Fenster nach dem Neuladen — zehn Minuten später trug dieselbe Welt 33.2 ms und
-    // 303595): das Vorher ist eine Welt, die lange steht, das erste Nachher eine, die noch baut. Verglichen wird das erste Fenster,
-    // das seinem Vorgänger gleicht (`folgeRuhig`); kommt sie in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
+    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen im ersten Fenster nach dem Neuladen — fa2a0ad8
+    // „310646 → 355975 Dreiecke, 33.9 → 68.9 ms“ war eine Welt im Bau, zehn Minuten später trug sie 303595 und 33.2 ms; d4f0d180
+    // „307935 → 378287 Dreiecke“ war ECHT, über 14 Fenster blieb sie bei 384000–390000). Das Vorher ist eine Welt, die lange steht,
+    // das erste Nachher eine, die noch baut: verglichen wird das erste Fenster, das seinem Vorgänger gleicht (`folgeRuhig`) — der
+    // Schein fällt, der echte Sprung bleibt rot; kommt sie in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
     let nach = await folgeStand(lebt).catch(folgeOhneStand);
     let fenster = 1;
     let ruhig = false;
