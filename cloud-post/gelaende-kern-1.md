@@ -348,6 +348,10 @@ nicht ein).
   (3,7 erwartet, Soll ≥ 5); ein Kandidat mit größerem Fenster ist eine Mess-Änderung der Station, noch nicht gebaut.
   planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
   (1120, −419) nicht zum Bild (Umstellen > 400 s) — kein Messort sieht einen Napf (buehne sieht D 215 m in 921 m, 27° seitlich).
+- archiv#5 (Bohrung → Gestein der Lage jenes Alters ≥ 95 %, Zeuge 20 Orte mit Milieu-Wechsel): am Anker trifft die Bohrung 28 692 von
+  28 692 Proben (node, die 55 Antworten des Spiels) — aber der Anker trägt EINE Lage (äolisch −40 … −32 Ma), und die Folge entsteht aus
+  denselben Antworten: das wäre eine Attrappe. Ehrlich misst sie je Ort die eigene Folge (20 × 55 planet-ort-Antworten, ~13 s je Ort
+  kalt) — über dem Deckel der Station; nicht gebaut.
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.
 - fossil#6 (Fauna der Epoche in der Zeitreise, stamm/kreatur-leben.js): nicht angefasst.
 - klimazonen#2: das Soll misst Erd-Höhe, die Welt ist gestaucht (planet-core.js `sv` = 0,0587; Kühlung 0,1108 K/m). Kühlung auf
