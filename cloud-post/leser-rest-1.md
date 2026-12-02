@@ -1,5 +1,7 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 02.12. 08:26 — GPU-PROBE 4bdbacde auf radeon-890m: GRÜN in 2131 s (gate:fall-bild:echt GRÜN 128 s auf radeon-890m · gate:gesetz-bild:echt GRÜN 180 s auf radeon-890m · gate:tag-achse:echt GRÜN 191 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 64 s auf radeon-890m · gate:webgl-probe GRÜN 66 s auf radeon-890m) → probe-post/leser-rest-1/4bdbacde.md
+
 ## 2.12. 07:59 — Automat: Kopf 5 (4bdbacde) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46827841099. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 6 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
