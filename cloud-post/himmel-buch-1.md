@@ -1,5 +1,14 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:31 — Automat: ROT an Kopf 2 (1e433554), probe (gpu-probe, gate:tag-achse:echt gate:wetter-wache gate:pruefbuehne-licht bild:kueste@0.5 ga... — Proben (unter dem Schloss des Rechners, je ≤ 8 min, Vorfahrt dem echt-Job)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143234929699. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `# ihren eigenen ROT-/❌-Zeilen): der EINE Leser scripts/lib/urteil-zeile.cjs — eine ROTE Zeile macht die Probe ROT,`
+- `Z=$(grep -E "✅|❌|⛔|ROT|GRÜN|GRUEN|ABSTURZ|Error|ABNAHME|Kamera des Spiels|NACHGEGEBEN|DECKEL" "$LOG" | tail -n 10 | cut -c1-600)`
+- `Z=$(grep -E "✅|❌|⛔|ROT|GRÜN|GRUEN|ABSTURZ|Error|ABNAHME|Kamera des Spiels|NACHGEGEBEN|DECKEL" "$LOG" | tail -n 10 | cut -c1-600)`
+- `##[error]Process completed with exit code 1.`
+
 ## 02.12. 06:31 — GPU-PROBE 1e433554 auf gtx1050-desktop: ROT in 1268 s (gate:tag-achse:echt GRÜN 302 s auf gtx1050-desktop · gate:wetter-wache GRÜN 276 s auf gtx1050-desktop · gate:pruefbuehne-licht GRÜN 97 s auf gtx1050-desktop · bild:kueste@0.5 ROT 97 s — "fehler": "ABNAHME ROT [kein bodenSatz im Bild: 1.4 % < 5.0 % auf gtx1050-desktop · kein wasserSatz im Bild: 1.5 % < 5.0 %] auf gtx1050-desktop · beweis auf gtx1050-desktop · Sicht 0.0 % auf gtx1050-desktop · Ziel Blickziel im Bild frei 290 m auf gtx1050-desktop · Luma 101.7 σ 41.4 schwarz 0.0 % weiß 0.0 % auf gtx1050-desktop · Stand 18.5 auf gtx1050-desktop · gate:webgl-probe GRÜN 121 s auf gtx1050-desktop) → probe-post/himmel-buch-1/1e433554.md
 
 ## 2.12. 06:31 — Automat: ROT an Kopf 2 (1e433554), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
