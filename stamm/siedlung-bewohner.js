@@ -1408,7 +1408,7 @@ class AnazhRealm_siedlung_bewohner {
                 gilt: amPlatzRand,
                 art: amPlatzRand,
                 stand: P.stand,
-                bude: { x: S.ox + P.zu.x, z: S.oz + P.zu.z }, // die Mitte seiner Bude (der Vorrat steht an ihr, `_bestandKisten`)
+                bude: { x: S.ox + P.zu.x, z: S.oz + P.zu.z, blick: Math.atan2(P.fx, P.fz) }, // die Mitte seiner Bude und ihr Blick (der Vorrat steht an ihr, `_bestandKisten`)
             };
         }
         // DIE WACHE (mensch.macht.recht#1, bewohner-satz; koerper TAGES_GESETZ.rollen.waechter · nachtwaechter): je Posten ein Wächter
@@ -2005,7 +2005,8 @@ class AnazhRealm_siedlung_bewohner {
         const bp = this.state.blueprints && this.state.blueprints.kiste;
         if (!bp || !this.state.scene) return null;
         const w = b.orte.werk;
-        const [fx, fz] = [Math.sin(w.blick), Math.cos(w.blick)];
+        const bu = w.bude; // (die Bude des Händlers: ihr Blick, nicht der seines gerückten Stands, trägt den Rahmen)
+        const [fx, fz] = [Math.sin((bu || w).blick), Math.cos((bu || w).blick)];
         const kM = AnazhRealm.BESTAND_BILD.kisteM;
         // DIE KISTEN STEHEN NIE IM HAUS (strom S1, acker-kette 2): die Reihen wachsen vom Werk-Ort fort, seitlich des Blicks —
         // am Start-Dorf lag die vierte Reihe zweier von drei Scheunen in der Wand des Nachbarn (6 bzw. 4 von 24 Plätzen im
@@ -2023,7 +2024,6 @@ class AnazhRealm_siedlung_bewohner {
         // sie vom Händler aus (1,9 m seitlich, in seiner Tiefe 1,85 m hinter der Mitte, Reihen nach hinten): sechs Kisten standen als
         // Block schräg hinter der Ecke der Bude, frei auf dem Platz (an 6dcc241c der Würfel vorn), und rückte der Händler (eine Wand),
         // rückte sein Vorrat mit — an stadt-voll 12 Uhr standen die Kisten des Stands 4 9,7 m von ihm entfernt
-        const bu = w.bude;
         const mitte = bu || w;
         const a0 = bu ? window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt.ex + kM / 2 : AnazhRealm.BESTAND_BILD.seiteM;
         const fussLage = ([c, r, seite = 1]) => {
@@ -2087,7 +2087,7 @@ class AnazhRealm_siedlung_bewohner {
             const k = this._buildArchMeshMerged(bp);
             const [x, z] = lage(j);
             k.position.set(x, y[fuss(j)] + (Math.floor(j / 3) % 2) * kM, z);
-            k.rotation.y = w.blick;
+            k.rotation.y = mitte.blick;
             G.add(k);
         }
         G.userData.kisten = -1;

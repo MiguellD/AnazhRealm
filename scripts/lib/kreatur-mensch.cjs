@@ -2438,7 +2438,7 @@ async function menschBuehnen() {
                     const bu = buden.reduce((a, u) => (!a || Math.hypot(u.x - m.x, u.z - m.z) < Math.hypot(a.x - m.x, a.z - m.z) ? u : a), null); // prettier-ignore
                     const w = b.orte.werk;
                     // der Abstand jeder Kiste zum Tritt ihrer Bude (fachwerk AUSSTATTUNG.marktstand.tritt, im Rahmen ihres Blicks)
-                    const MT = window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt, kh = 0.31, [fx, fz] = [Math.sin(w.blick), Math.cos(w.blick)]; // prettier-ignore
+                    const MT = window.__fachwerkCore.AUSSTATTUNG.marktstand.tritt, kh = 0.31, [fx, fz] = [Math.sin((w.bude || w).blick), Math.cos((w.bude || w).blick)]; // prettier-ignore
                     const spalt = w && w.bude ? K.children.filter((c) => c.visible).map((c) => { const [dx, dz] = [c.position.x - w.bude.x, c.position.z - w.bude.z]; return Math.hypot(Math.max(0, Math.abs(dx * fz - dz * fx) - MT.ex - kh), Math.max(0, Math.abs(dx * fx + dz * fz) - MT.ez - kh)); }) : null; // prettier-ignore
                     kistenBild.push({ anBude: spalt ? { nah: +Math.min(...spalt).toFixed(2), weit: +Math.max(...spalt).toFixed(2) } : null, wer: `${b.rolle || "hof"}/${b.beruf || "-"}/${b.bestand && b.bestand.art}`, n: sv.length, d: +Math.hypot(m.x - auge.x, m.z - auge.z).toFixed(1), bude: bu ? { stand: bu.stand, d: +Math.hypot(bu.x - m.x, bu.z - m.z).toFixed(1), vor: +((m.x - bu.x) * bu.fx + (m.z - bu.z) * bu.fz).toFixed(2) } : null, werk: w ? { stand: w.stand != null ? w.stand : null, d: +Math.hypot(w.x - m.x, w.z - m.z).toFixed(1) } : null }); // prettier-ignore
                 }
@@ -2474,7 +2474,7 @@ async function menschBuehnen() {
                         hand.wer = hand.wer || {};
                         hand.wer[tw] = (hand.wer[tw] || 0) + 1;
                         if (![R.armL, R.armR].some((a) => a && a.wrist && a.wrist.getWorldPosition(wp).y > a.shoulder.getWorldPosition(sp).y)) continue; // prettier-ignore
-                        const nm = r._koerperMotionName(false, gem);
+                        const nm = tn; // (die Geste ohne die Stufe: Meister und Geselle heben dieselbe Hand)
                         hand.gehoben++;
                         hand.je[nm] = (hand.je[nm] || 0) + 1;
                     }
