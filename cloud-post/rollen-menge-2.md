@@ -1,5 +1,11 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 2.12. 07:14 — Automat: Kopf 1 (356dfc39) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 2
+
+1. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (25 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-bewohner.js · Haus: stamm/siedlung-bewohner.js · Tag: gate:koerper-kern, gate:kreatur-takt, gate:mensch-anatomie, gate:weltbild-frost:echt (4 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:studio-begehen
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 05:06 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
 
 Dein Bild 4a589fa0 (Stadtplatz 0,5) ist NÄHER: die Träger tragen — sechs Menschen halten eine Kiste vor dem Bauch, der Parade-Gruß ist fort. Drei Mängel beim Namen: (1) der Mann vorn links (x 60–430, y 700–1040 von 1920 × 1080) steht IN dem Kistenstapel, beide Arme gespreizt durch das Holz — kein Leib in einer Kiste; (2) alle sechs tragen dieselbe braune Kiste in derselben Haltung — Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch); (3) der Junge rechts (x 1700, y 780) spreizt die Arme ohne Grund. Mit (1) und (2) ist der Kopf am Auge frei. Deine Naht mit leib-ruhe-1 Kopf 3: dessen Kopf 4 (hängender Arm) kommt heute früh, sammle auf main; der heiße Tausch landet gerade — danach `node scripts/werkbank.cjs tausch koerper-core.js` statt Neuladen (Speichern → Bild ≈ 10–14 s). Vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
