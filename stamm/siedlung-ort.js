@@ -631,7 +631,7 @@ class AnazhRealm_siedlung_ort {
     // DIE TAFELN DES ORTS (tag-der-bewohner, koerper `tafelnAmPlatz` aus TAGES_GESETZ.tafel): so viele, wie mittags die Leute des
     // Plans essen (je Haus `leuteVon`), im Rechteck seines Platzes — nie auf der Gasse (die Mitte jeder Straße und jedes Feldwegs
     // samt ihrer halben Breite und `saumM`), in einem Stück des Platzes (Stand, Brunnen, Markt-Gang: fachwerk `imPlatzStueck`) oder
-    // am Fuß einer Laterne. Nur aus dem Plan: die Welt, die sie stellt (ORT_AUSSTATTUNG.tafel), und die Liste, die an ihre Plätze
+    // in dem, was dem Plan im Weg steht (fachwerk `planSperren`: Grundriss, Laterne, Baum, Marktkreuz). Nur aus dem Plan: die Welt, die sie stellt (ORT_AUSSTATTUNG.tafel), und die Liste, die an ihre Plätze
     // setzt (`_bewohnerListe`), lesen dieselben. Gemerkt je Plan.
     _ortTafeln(plan) {
         const M = this._ortTafelnMerk || (this._ortTafelnMerk = new WeakMap());
@@ -643,20 +643,27 @@ class AnazhRealm_siedlung_ort {
         for (const sl of (pz && plan.slots) || []) leute += Math.max(0, SC.leuteVon(sl.ov) | 0);
         const saum = AnazhRealm.BEWOHNER.saumM;
         const gassen = (plan.roads || []).concat(plan.feldwege || []);
-        const masten = (plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x));
-        const mastR = FC.AUSSTATTUNG.laterne.tritt.r + saum;
         // (die Häuser des Plans samt ihrem Saum vor der Tür, `vorM`; die Bäume des Plans samt Stamm-Rand)
         const haeuser = (plan.slots || []).filter((sl) => sl.obb);
         const baeume = (plan.trees || []).filter((b) => b && Number.isFinite(b.x));
+        // (was dem Plan im Weg steht, fachwerk `planSperren`: jeder Grundriss und jeder Tritt der Ausstattung aus dem Rezept —
+        // Stand, Brunnen, Laterne, Hof-Baum und die Schicht `gegenstaende` —, um den Saum gewachsen. Bis leib-ruhe-1 11 sah die
+        // Tafel die Gegenstände nicht: in Mitana stand das Marktkreuz 2,4 × 2,4 m auf ihrer Bank, drei Plätze erreichten keinen
+        // Weg und keinen Ausweg, das Bruch-Buch zählte kind und gasthaus #744909 bei -658/-1159)
+        const sperren = FC.planSperren(plan, 0, 0, saum);
+        const gesperrt = (x, z) =>
+            sperren.some((o) => {
+                const [dx, dz, c, s] = [x - o.cx, z - o.cz, Math.cos(o.phi), Math.sin(o.phi)];
+                return Math.abs(dx * c - dz * s) < o.ex && Math.abs(dx * s + dz * c) < o.ez;
+            });
         const frei = (x, z) => {
-            if (FC.imPlatzStueck(plan, x, z, saum, true)) return false;
+            if (FC.imPlatzStueck(plan, x, z, saum, true) || gesperrt(x, z)) return false;
             for (const sl of haeuser) {
                 const [o, c, s] = [sl.obb, Math.cos(sl.obb.phi || 0), Math.sin(sl.obb.phi || 0)];
                 const [dx, dz] = [x - o.cx, z - o.cz];
                 if (Math.abs(dx * c - dz * s) < o.ex + AnazhRealm.BEWOHNER.vorM && Math.abs(dx * s + dz * c) < o.ez + AnazhRealm.BEWOHNER.vorM) return false; // prettier-ignore
             }
             if (baeume.some((b) => Math.hypot(x - b.x, z - b.z) < 1.5)) return false;
-            if (masten.some((l) => Math.hypot(x - l.x, z - l.z) < mastR)) return false;
             for (const rd of gassen)
                 for (let i = 1; i < (rd.pts || []).length; i++) {
                     const [a, e] = [rd.pts[i - 1], rd.pts[i]];

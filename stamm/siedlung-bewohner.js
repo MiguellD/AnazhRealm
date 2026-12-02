@@ -1242,14 +1242,18 @@ class AnazhRealm_siedlung_bewohner {
         // dem Gegenüber zugewandt; erst wenn jeder Platz vergeben ist, steht er in der Gruppe am Platz (`platzStand`). Sein Stand
         // ist der Platz selbst (`sitz`: er rückt nie, `_bewohnerStandPruefen`). Die Tafel nimmt ihren Raum vor jedem Stand der Liste.
         // Bis hier stand das Mahl in Gruppen am Platz und saß ab leib-ruhe 9 einzeln am blanken Boden.
-        const tafelPlaetze = [];
-        for (const T of pz ? this._ortTafeln(plan) : []) {
+        // (`tafelKanon`: die Plätze in der Folge der Tafeln — Tafel ti, Platz pi; die Runde verteilt sie am Ende der Liste neu)
+        // (je Stunde der Tafel eigene Plätze: der Mittag und der Abend füllen jeder die Tafeln von der ersten an)
+        const tafelPlaetze = { mahl: [], abend: [] };
+        const tafelKanon = [];
+        for (const [ti, T] of (pz ? this._ortTafeln(plan) : []).entries()) {
             const anker = { x: S.ox + T.x, z: S.oz + T.z };
             legen(anker.x, anker.z);
-            for (const p of T.plaetze) {
-                const q = { x: S.ox + p.x, z: S.oz + p.z, blick: p.blick, anker, sitz: true };
+            for (const [pi, p] of T.plaetze.entries()) {
+                const q = { x: S.ox + p.x, z: S.oz + p.z, blick: p.blick, anker, ti, pi };
                 legen(q.x, q.z);
-                tafelPlaetze.push(q);
+                tafelKanon.push(q);
+                for (const wo of ["mahl", "abend"]) tafelPlaetze[wo].push({ ...q, sitz: true });
             }
         }
         // DIE REIHEN DER ANDACHT (koerper `andachtPlatz`): wer zur Abendglocke an den Bau seines Glaubens geht, steht in der nächsten
@@ -1263,14 +1267,16 @@ class AnazhRealm_siedlung_bewohner {
                 const A = KC.andachtPlatz(k);
                 const [x, z] = [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
                 reihenZahl.set(i, k + 1);
-                if (yield* frei(x, z, false, tuer))
+                // (der Platz einer Reihe hält zwei Kapseln Raum, nicht `raumM`: mit 1,5 m fiel jeder zweite Platz der Reihe, die
+                // Frommen standen im Schachbrett, 1,7 m auseinander — ein Haufen, keine Reihe)
+                if (yield* frei(x, z, false, tuer, false, 2 * KC.LEIB.kapsel.radiusM + 0.01))
                     return nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, ...(knoten.length && { tuerVor: tuer, tuerKnoten: freiKnoten }) }, false); // prettier-ignore
                 yield;
             }
             return null;
         };
         // (der Schlüssel des Stands je Ort: die Tafel und die Reihe sind eigene Stände am Ort — der Abend nimmt den Platz des Mittags)
-        const tafelDa = tafelPlaetze.length > 0;
+        const tafelDa = tafelKanon.length > 0;
         // (den Platz am Mittag bekommt nur, wer mittags an den Tisch seiner Bindung geht — der Posten und der Fleißige fern vom
         // Haus essen am Werk, koerper `_tagesWenden` mittagAmWerk: am Messort hielten die vier Leute des Gasthofs vier Plätze leer)
         const amWerk = (P) => {
@@ -1279,13 +1285,17 @@ class AnazhRealm_siedlung_bewohner {
         };
         const tafelWo = (wo, i, P) =>
             tafelDa && (wo === "abend" || (wo === "mahl" && !amWerk(P))) && orte[i].art === "platz";
-        const schluessel = (wo, i, P) => (wo === "andacht" ? "a" + i : tafelWo(wo, i, P) ? "t" + i : i);
+        // (die Reihen der Andacht trägt jeder, der am Abend an den Bau des Glaubens geht — der Fromme zur Glocke wie der Gast des
+        // Abends: am Messort standen um 18.15 Uhr die Gäste der Kirche im Ring, von der Tür fort gewandt, zwischen den Reihen)
+        const reiheWo = (wo, i) =>
+            (wo === "andacht" || wo === "abend") && !!orte[i].bietet && orte[i].bietet.andacht > 0;
+        const schluessel = (wo, i, P) => (reiheWo(wo, i) ? "a" + i : tafelWo(wo, i, P) ? wo[0] + i : i);
         const standAm = function* (P, i, wo) {
             const o = orte[i];
             seine = [P.heim, P.platz, ...P.am.values()];
             try {
-                if (tafelWo(wo, i, P) && tafelPlaetze.length) return nimm(tafelPlaetze.shift(), false);
-                if (wo === "andacht" && o.art !== "platz" && o.art !== "feld") {
+                if (tafelWo(wo, i, P) && tafelPlaetze[wo].length) return nimm(tafelPlaetze[wo].shift(), false);
+                if (reiheWo(wo, i) && o.art !== "platz" && o.art !== "feld") {
                     const st = yield* reihenStand(i);
                     if (st) return st;
                 }
@@ -1682,6 +1692,39 @@ class AnazhRealm_siedlung_bewohner {
             }
             for (const b of L) b.orte.einkaufRunde = R;
         }
+        // DIE RUNDE AM TISCH (koerper `tafelRunde`, TAGES_GESETZ.tafel): der Haushalt sitzt zusammen — am Mittag zuerst, wer zur
+        // Stunde der Tafel dort isst (koerper `tafelIsst`), Haus für Haus, die größte Runde zuerst, dann die übrigen Plätze des
+        // Mittags; am Abend ebenso, von der ersten Tafel an. Die Liste vergab die Plätze, wie die Bindung kam (um 12.30 Uhr saßen am
+        // Messort 7 Esser über drei Tafeln, um 21 Uhr 7 über zwei); hier bekommt jeder Stand der Tafel seinen Platz der Runde.
+        if (tafelKanon.length) {
+            const TF = KC.TAGES_GESETZ.tafel;
+            const nT = tafelKanon.length / (2 * TF.je);
+            let wo = "mahl";
+            const sitzVon = (b) => (b.orte[wo] && b.orte[wo].sitz === true ? b.orte[wo] : null);
+            const isst = (b) => KC.tafelIsst(b.same, b.rolle, b.orte);
+            let belegt = new Set();
+            const runde = (wer) => {
+                const H = new Map();
+                for (const b of wer) H.has(b.orte.tuer) ? H.get(b.orte.tuer).push(b) : H.set(b.orte.tuer, [b]);
+                const G = [...H.values()];
+                const P = KC.tafelRunde(
+                    nT,
+                    G.map((L) => L.length),
+                    belegt
+                );
+                G.forEach((L, gi) =>
+                    L.forEach((b, j) => {
+                        if (P[gi][j] == null) return;
+                        Object.assign(sitzVon(b), tafelKanon[P[gi][j]]);
+                        belegt.add(P[gi][j]);
+                    })
+                );
+            };
+            runde(liste.filter(isst));
+            runde(liste.filter((b) => sitzVon(b) && !isst(b)));
+            [wo, belegt] = ["abend", new Set()];
+            runde(liste.filter(sitzVon));
+        }
         this._bestandAnlegen(liste);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
@@ -1767,6 +1810,7 @@ class AnazhRealm_siedlung_bewohner {
                     if (!best || d < best.d) best = { H, d };
                 }
                 best.H.leute.push(b);
+                (this._hofVon || (this._hofVon = new WeakMap())).set(b, best.H); // (das Gedeck der Tafel liest seinen Hof)
                 if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) best.H.werke.push(b.bestand);
             }
         for (const H of hoefe) {
@@ -2153,11 +2197,65 @@ class AnazhRealm_siedlung_bewohner {
             else if (b.bestandBild && b.bestandBild.visible)
                 [b.bestandBild.visible, b.bestandBild.userData.kisten] = [false, -1];
         }
+        this._tafelGedeckTakt(S, p, R);
         // die Kette läuft an der Welt-Uhr, auch fern jedes Auges (die Hände empfangen ihre Werkzeuge); ihre Halde zeigt sich nah
         if (S.stoffstrom) {
             this._stoffstromFassen(S.stoffstrom);
             this._stoffstromBild(S, p);
         }
+    }
+
+    // DAS GEDECK DER TAFELN (koerper `tafelGedeck`, TAGES_GESETZ.tafel.gedeck; im Takt des Bilds der Stände, nur nah `R`): an jeder
+    // Tafel, an der einer sitzt, der Krug (der Ort hat einen Brunnen); am Mittag je Esser, dessen Haushalt Vorrat trägt — die
+    // Scheune seines Hofs (`_hofVon` · `_scheuneFassen`) oder der Mehlboden des Orts (`_mehlImOrt`: der Brei) —, eine Schüssel an
+    // seinem Platz, und das Brot, wenn der Mehlboden Mehl trägt. Am Messort stellt kein Bewohner Kraut her (kein Beruf am Acker):
+    // die Scheunen bleiben leer, die Schüssel trägt den Brei aus der Mühle; ohne Mühle und ohne Ernte bleibt der Platz leer. Gebaut wird nur, wenn sich das Gedeck einer Tafel ändert (`key`); fern fällt es.
+    _tafelGedeckTakt(S, p, R) {
+        const KC = window.__koerperCore;
+        const T = S.plan && S.plan.platz && S.liste ? this._ortTafeln(S.plan) : [];
+        if (!T.length) return;
+        const G = S.gedeck || (S.gedeck = T.map(() => ({ key: "", bild: null })));
+        const nah = Math.hypot(S.ox + T[0].x - p.x, S.oz + T[0].z - p.z) < R;
+        const h = this._weltStunde();
+        const sch = T.map(() => []);
+        const da = T.map(() => false);
+        let brot = false;
+        if (nah) {
+            const mehl = S.muehlen && S.muehlen.length ? this._mehlImOrt(S.key, h) : null;
+            brot = !!mehl && KC.bestandAm(mehl, h, "mehl") >= 1;
+            for (const b of S.liste) {
+                const z = b.ziel;
+                if (!z || z.sitz !== true || z.ti == null || !b.da || b.drinnen) continue;
+                da[z.ti] = true;
+                const hof = b.akt === "mittag" && this._hofVon && this._hofVon.get(b);
+                if (b.akt !== "mittag") continue;
+                if (brot || (hof && (this._scheuneFassen(hof, h), KC.bestandAm(hof.bestand, h) > 0)))
+                    sch[z.ti].push(z.pi);
+            }
+        }
+        const krug = (S.plan.brunnen || []).length > 0;
+        T.forEach((t, ti) => {
+            const s = sch[ti].sort((a, b) => a - b);
+            const key = da[ti] ? `${s.join(",")}|${brot && s.length ? 1 : 0}${krug ? 1 : 0}` : "";
+            const g = G[ti];
+            if (g.key === key) return;
+            g.key = key;
+            if (g.bild) {
+                this.state.scene.remove(g.bild);
+                this._disposeSoulGroup(g.bild);
+                g.bild = null;
+            }
+            const bp = key && KC.tafelGedeck(s, brot && s.length > 0, krug);
+            if (!bp) return;
+            const [x, z] = [S.ox + t.x, S.oz + t.z];
+            const y = this.getTerrainHeightAt(x, z); // (die Tafel steht wie jedes Stück des Orts auf dem Gelände, `_dorfErlebnis`)
+            if (!Number.isFinite(y)) return void (g.key = "");
+            g.bild = this._buildArchMeshMerged(bp);
+            if (!g.bild) return;
+            g.bild.position.set(x, y, z);
+            g.bild.rotation.y = t.th || 0;
+            this.state.scene.add(g.bild);
+        });
     }
 
     // ist der Halter H ein Ofen einer Stoffstrom-Kette? (sein Bild sind die Barren neben dem Schmied, im Kistenmaß des Bestands)
@@ -2173,6 +2271,13 @@ class AnazhRealm_siedlung_bewohner {
                 this._disposeSoulGroup(b.bestandBild);
                 b.bestandBild = null;
             }
+        for (const g of S.gedeck || [])
+            if (g.bild) {
+                this.state.scene.remove(g.bild);
+                this._disposeSoulGroup(g.bild);
+                g.bild = null;
+            }
+        S.gedeck = null;
         const Z = S.stoffstrom;
         if (Z)
             for (const feld of ["bild", "stapelBild"])
