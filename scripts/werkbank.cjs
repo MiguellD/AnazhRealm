@@ -22,7 +22,8 @@
 //                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
 //                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
 //                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
-//                                                           des Loops oder ein Sprung der Bildzeit steht ROT beim Namen der Landung (Banner)
+//                                                           des Loops oder ein Sprung der Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke je Bild;
+//                                                           die Bildzeit nur mit ihr oder über dem Doppelten) steht ROT beim Namen der Landung
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
@@ -3779,11 +3780,29 @@ async function abdruckBefehl() {
 // Arbeit an derselben Datei hält git selbst, der Baum bleibt ganz, der Grund steht beim Namen. Die offene Welt nimmt die Landung
 // in derselben Sitzung: das Buch eines Kerns tauscht heiß (`/tausch`, die EINE Tür `kernTausch`), eine andere Datei der Seite
 // lädt sie neu (`/reload`), alles Übrige berührt sie nicht. Davor und danach liest `folge` die Stimme der Welt selbst — das
-// Bruch-Buch, den Wurf des Loops (`__werkWurf`), die Bildzeit: ein neuer Bruch, ein Wurf oder ein Sprung der Bildzeit steht ROT
-// beim Namen der Landungen, in der Konsole UND als Streifen über dem Spiel (`_kernBanner`).
+// Bruch-Buch, den Wurf des Loops (`__werkWurf`), die Arbeit am Schirm, die Bildzeit: ein neuer Bruch, ein Wurf oder ein Sprung
+// der Arbeit steht ROT beim Namen der Landungen, in der Konsole UND als Streifen über dem Spiel (`_kernBanner`).
 // WAS DIE WELT NICHT LÄDT: Werkzeug, Soll, Blätter — eine Landung nur dort berührt die offene Welt nicht
 const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|node_modules|\.github|\.claude)\/|\.md$|^package(-lock)?\.json$|^\.[^/]+$/;
-const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3 }); // ROT erst über BEIDEN: +25 % und +3 ms (ein Takt Rauschen ist kein Sprung)
+// DIE BILDZEIT WANDERT MIT DER MITLAST (2.12., Radeon, vier Landungen: 45,4 → 45,5 · 31,7 → 37,5 · 27,5 → 43,8 · 33,8 → 47,3 ms —
+// das „vor“ der nächsten lag jedes Mal unter dem „nach“ der vorigen; daneben liefen zwei Macher und der Puls): ihr Sprung allein
+// nannte viermal ROT und keinen Täter. Was die Mitlast NICHT bewegt, ist die Arbeit, die das Bild verlangt — Zeichen-Aufrufe und
+// Dreiecke je Bild (der Zähler des Renderers, gemittelt über dieselben 45 Takte; an der stehenden Welt 24 Takte lang ± 2 %).
+// ROT ist darum der Sprung der ARBEIT (`arbeit`); die Bildzeit urteilt nur noch MIT ihr oder über dem Doppelten (`allein`),
+// darunter steht sie als Zahl in der Zeile der Folge, beim Namen als Mitlast.
+const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3, allein: 2, arbeit: 1.1 }); // +25 % UND +3 ms (ein Takt Rauschen ist kein Sprung)
+// DAS URTEIL EINER FOLGE AN ZEIT UND ARBEIT (rein): { rot[], tat } aus zwei Ständen { ms, dc, dreiecke }
+function folgeUrteil(vor, nach) {
+    const B = FOLGE_BILDZEIT;
+    const rot = [];
+    const arbeit = nach.dc > vor.dc * B.arbeit || nach.dreiecke > vor.dreiecke * B.arbeit;
+    if (arbeit) rot.push(`die Arbeit am Schirm springt: ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke je Bild`);
+    const zeit = nach.ms > vor.ms * B.faktor && nach.ms - vor.ms > B.ms;
+    const zeitRot = zeit && (arbeit || nach.ms > vor.ms * B.allein);
+    if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms`);
+    const mitlast = zeit && !zeitRot ? " (bei gleicher Arbeit am Schirm: die Mitlast des Geräts, kein Befund)" : "";
+    return { rot, tat: `Bildzeit ${vor.ms} → ${nach.ms} ms${mitlast} · ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke` };
+}
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 function folgePlan(dateien, manifest) {
     const kerne = [];
@@ -3816,19 +3835,23 @@ function folgeGeaendert(basis, ziel) {
         .filter((d) => d && !FOLGE_OHNE_WELT.test(d) && text(basis, d, va) !== text(ziel, d, vb));
 }
 // DIE STIMME DER WELT (ein eval in der offenen Seite): der Loop ruht, die Welt steht (`__weltStehtNach`), 45 Takte — das Bruch-Buch,
-// der Wurf des Takts, der Median der Bildzeit; `lebt` lässt den Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
+// der Wurf des Takts, der Median der Bildzeit, die Arbeit je Bild (Zeichen-Aufrufe und Dreiecke aus dem Zähler des Renderers, das
+// Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
+// Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
     const s = (
         await evalRuf(
-            `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = [];
-for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); }
+            `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
+for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
 if (${!!lebt}) __loop(true);
-return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t };`
+return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
         )
     ).ergebnis;
+    // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
+    if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1) };
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke) };
 };
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
@@ -3876,8 +3899,9 @@ async function folgeSchritt(lebt, von) {
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
     for (const b of nach.bruch) if (!vor.bruch.includes(b) && !o.rot.some((x) => x.includes(b))) o.rot.push("Bruch-Buch: " + b);
     if (nach.wurf && nach.wurf !== vor.wurf) o.rot.push("der Loop wirft: " + nach.wurf);
-    if (nach.ms > vor.ms * FOLGE_BILDZEIT.faktor && nach.ms - vor.ms > FOLGE_BILDZEIT.ms) o.rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms`); // prettier-ignore
-    o.tat.push(`Bildzeit ${vor.ms} → ${nach.ms} ms`);
+    const u = folgeUrteil(vor, nach);
+    o.rot.push(...u.rot);
+    o.tat.push(u.tat);
     return o;
 }
 // `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -3896,7 +3920,19 @@ async function folgeBefehl() {
         soll(["phyto-core.js", "foundry-core.js"], "phyto", "");
         soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "stamm/dienst.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
-        return selbsttestEnde(f, "der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), eine Datei des Stamms lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
+        // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
+        const urteil = (nach, muster, was) => {
+            const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
+            if (muster ? !u.rot.some((x) => muster.test(x)) : u.rot.length) f.push(`folgeUrteil ${was}: [${u.rot.join(" | ")}] · ${u.tat}`);
+            return u;
+        };
+        if (!/Mitlast des Geräts/.test(urteil({ ms: 47 }, null, "Bildzeit +57 % bei gleicher Arbeit urteilt nicht").tat)) f.push("folgeUrteil: die Mitlast steht nicht beim Namen in der Zeile"); // prettier-ignore
+        urteil({ dc: 126, dreiecke: 520000, ms: 32 }, null, "+5 % Arbeit, +2 ms urteilt nicht");
+        urteil({ dc: 140 }, /Arbeit am Schirm springt: 120 → 140 Zeichen-Aufrufe/, "+17 % Zeichen-Aufrufe ROT beim Namen");
+        urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
+        urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
+        urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), eine Datei des Stamms lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
     const lebt = hat("lebt");
