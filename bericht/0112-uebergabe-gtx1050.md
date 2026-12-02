@@ -31,3 +31,18 @@ Widerlegt: der Spalten-Gedächtnis-Verdacht (`_terrainColumnContextIn`) — Ged�
 
 ## Weitere offene Punkte (nicht heute)
 ID-Kollision `architectureNextId` (siedlung-satz.js:1362) · leben.pflanzen.arten#1 Pose · Aufräumen .wt-rauch/.wt-halb, lokaler Zweig mp-folge-2.
+
+## 2.12. 10:45 — GTX 1050, ZWISCHENSTAND · Karte 2 gebucht 183 von 1 718
+
+- **W10-Richter (Hand, `diag-haus-welt.cjs --phasen=haus,start,fremd`, unter dem GPU-Schloss):** haus-gang-1 Kopf 2
+  f3d1629f **3 von 3 GRÜN** (284 · 293 · 303 s). Gegenlauf: main cc9b0ed3 2 von 2 ROT, abb95ad5 1 von 1 ROT mit denselben
+  Zahlen — der Täter ist nicht die Landung des Tages, sondern das gekippte Windmühlen-Kreuz (Schnitt des Radeon-Arbeiters).
+  Sonde 2 zeigte: die eigenen Blocker des Hauses = Gesetz, der Blocker ist fremd.
+- **mp-folge-3 Dichte-Spiegel (Kopf 4 rot):** Täter beim Namen mit Stapel-Sonde in `_fadenUmgangen` — `_gauBis < _gauAuftrag
+  < _gauWirt < _gattungKg < _gattungLeib < _buildCreatureGroup < _ofenKreaturTemplate`: der Gau las die Masse seiner
+  Gattungen vor dem Ofen-Vorrat und goss sie im Haupt-Faden (main cc9b0ed3: Brüche 0). Derselbe Schnitt stand schon als
+  Kopf 5/6 des lokalen Arbeiters (`_gesetzGestaltSteht`, Gau UND Feld, alle Gattungen des Lebensraums) — mein Zwilling
+  ist verworfen, nicht geschoben.
+- **Offen bei mir:** das Bild-Paket `cloud-post/mp-folge-3-bild/` (Referenz ↔ vorher 9cc72f3e ↔ nachher 4139a392, B nach
+  dem Reload am Edit-Raster) läuft unter dem Schloss; Schub als Kopf 7 erst nach dem Ende der Batterie von Kopf 6 und
+  abgestimmt mit dem Koordinator. (f) Sturm (`_wortNimm`, WIP 0efb8805 auf mp-folge-3-kopf2) noch ohne mp-sync-Lauf.
