@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@ 7.7 s · am Messort stadt-voll (ego) nach 7.7 s, 234 Takte, Anlauf stand
+@@ 32.1 s · S3 im Zug 1213 von 1213 Gerufenen, Kopf 0.85 m/s (Soll des Gesetzes 0.81), Länge 270.04 m × Dichte 4.4/m, Kordon 50 von 56, Rufe 1
+@@ 38 s · S2 warf: /eval ohne Antwort binnen 6 s
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3

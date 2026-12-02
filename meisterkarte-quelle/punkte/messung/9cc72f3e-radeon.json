@@ -1,7 +1,7 @@
 {
  "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
  "geraet": "radeon",
- "zeit": "2026-12-02T07:56:24.257Z",
+ "zeit": "2026-12-02T08:31:12.641Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.spieler.wegfindung#1": {
@@ -210,6 +210,407 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.preis.takt#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ frame_p95_ms 66,96 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 66.96 ms · frame_p95_ms 66,96 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1) · gemessen vor dem Abbruch: Frist der Probe 274 s gerissen",
+   "exit": 3,
+   "minuten": 4.59,
+   "grund": "ROT: S1 · ROT ❌ frame_p95_ms 66,96 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 66.96 ms · frame_p95_ms 66,96 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1) · ROT trotz Last: Referenz f 1,323 (Faden 1,268 · alle Kerne 1,323; vor 106,3/282,1 ms, nach 128,6/332,8 ms, Ruhe 101,4/251,5 ms seit 2026-11-30) · fremd: bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o 66,2 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 1401615 claude/gpu-schloss.wache.1401615 34,8 CPU-s · bash.exe -c source /c/Users/micha/.claude/shell-sna… 6511173d hooks/hook.log | grep -q \"ge 25,2 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 149,5 CPU-s · MsMpEng.exe 115,8 CPU-s · SearchIndexer.exe 7,7 CPU-s — auch entlastet: frame_p95_ms roh 66,96, entlastet ≥ 33,48 (÷ 2, Karte), Schwelle ≤ 33",
+   "mass": [
+    {
+     "wort": "frame_p95_ms",
+     "wert": 66.96,
+     "soll": 33
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "abbruch": "Frist der Probe 274 s gerissen",
+   "konsum": "ke50c4fc75868",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kc58eab0799f8",
+   "s": 274.2,
+   "fremd": {
+    "s": 291.6,
+    "takte": 37,
+    "fremdS": 439.52,
+    "kerne": 1.507,
+    "fensterKerne": 1.854,
+    "namen": [
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      66.16
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1401615 claude/gpu-schloss.wache.1401615",
+      34.8
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… 6511173d hooks/hook.log | grep -q \"ge",
+      25.23
+     ]
+    ],
+    "dienerS": 465.22,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      284.45
+     ],
+     [
+      "dwm.exe",
+      97.52
+     ]
+    ],
+    "geraetS": 274.06,
+    "geraet": [
+     [
+      "svchost.exe",
+      149.47
+     ],
+     [
+      "MsMpEng.exe",
+      115.75
+     ],
+     [
+      "SearchIndexer.exe",
+      7.7
+     ]
+    ],
+    "eigenS": 929.3,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.88,
+     "nach": 1.835,
+     "station": 2.556
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 106.3,
+     "alle": 282.1,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.95,
+      "s": 4,
+      "soll": 6,
+      "reihe": [
+       0.02,
+       0.51,
+       4.8,
+       10.42,
+       6.41,
+       3.95
+      ]
+     },
+     "spanne": [
+      1796199128702,
+      1796199129256
+     ]
+    },
+    "nach": {
+     "ein": 128.6,
+     "alle": 332.8,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.01,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       5.64,
+       2.72,
+       1.5,
+       1.63,
+       1.48,
+       3.01
+      ]
+     },
+     "spanne": [
+      1796199404367,
+      1796199405019
+     ]
+    },
+    "ruhe": {
+     "ein": 101.4,
+     "alle": 251.5,
+     "n": 618,
+     "von": "2026-11-30"
+    },
+    "f": 1.323,
+    "fEin": 1.268,
+    "fAlle": 1.323,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-02T08:12:04.688Z",
+   "abdruck": "99ff8c872f75",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.himmelsmechanik#1": {
+   "gruen": false,
+   "zahl": "❌ genesis: Bahn 0/100 grob, 0 fein · ❌ wiese: Bahn 0/100 grob, 0 fein · ❌ genesis:third: Bahn 0/100 grob, 0 fein · ❌ wiese:third: Bahn 0/100 grob, 0 fein · WEG ROT keine Zeile gegen die Geschichte · [linse-gpu] amd/rdna-3",
+   "exit": 1,
+   "minuten": 1.02,
+   "grund": "ROT: ❌ genesis: Bahn 0/100 grob, 0 fein · ❌ wiese: Bahn 0/100 grob, 0 fein · ❌ genesis:third: Bahn 0/100 grob, 0 fein · ❌ wiese:third: Bahn 0/100 grob, 0 fein · WEG ROT keine Zeile gegen die Geschichte · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "kc44fd0e6edb2",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 5
+   },
+   "konsumBoot": "kc58eab0799f8",
+   "s": 61.2,
+   "fremd": {
+    "s": 79.2,
+    "takte": 10,
+    "fremdS": 98.27,
+    "kerne": 1.24,
+    "fensterKerne": 1.296,
+    "namen": [
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      18.5
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1401615 claude/gpu-schloss.wache.1401615",
+      10.11
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… 6511173d hooks/hook.log | grep -q \"ge",
+      6.39
+     ]
+    ],
+    "dienerS": 104.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      75.67
+     ],
+     [
+      "System",
+      16.09
+     ]
+    ],
+    "geraetS": 58.44,
+    "geraet": [
+     [
+      "svchost.exe",
+      36.94
+     ],
+     [
+      "MsMpEng.exe",
+      19.78
+     ],
+     [
+      "SearchIndexer.exe",
+      1.64
+     ]
+    ],
+    "eigenS": 274.92,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.339,
+     "nach": 1.371,
+     "station": 1.56
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 107.7,
+     "alle": 295.2,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.6,
+      "s": 2,
+      "soll": 6,
+      "reihe": [
+       1.76,
+       1.5,
+       3.1,
+       0.81,
+       6.16,
+       5.6
+      ]
+     },
+     "spanne": [
+      1796199536925,
+      1796199537490
+     ]
+    },
+    "nach": {
+     "ein": 106.8,
+     "alle": 269,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.35,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       3.22,
+       2.11,
+       3.69,
+       3.04,
+       3.71,
+       2.35
+      ]
+     },
+     "spanne": [
+      1796199598785,
+      1796199599290
+     ]
+    },
+    "ruhe": {
+     "ein": 101.5,
+     "alle": 251.6,
+     "n": 622,
+     "von": "2026-11-28"
+    },
+    "f": 1.173,
+    "fEin": 1.061,
+    "fAlle": 1.173,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-02T08:18:54.922Z",
+   "abdruck": "c2532e791c76",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.geist.tag#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an größte Abweichung je ATUS-Hauptkategorie 1 verfehlt ≤ 0.2 — Täter: koerper-core.js tagesPlan: 13 Akte aus der Stunde allein (kein Wochentag: 1 der Personen-Stunden wie am ersten Tag, kein Alter), 12 von 17 Hauptkategorien leer · größte Abweichung je ATUS-Hauptkategorie 1 (Soll ≤ 0.2) · Tage gefolgt 2 (Soll ≥ 7) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt durch den Tag gefolgt) · 10 Proben (je Tag 3 · 7 · 10 · 12,5 · 17,5 · 21 Uhr) an 1357 Bewohnern, Akte abend · arbeit · besuch · brett · einkauf · hilft · jagd · mittag · morgen · schlaf · spiel · streife · zuschauen, Hauptkategorien belegt 5 von 17 {\"11\":0.028,\"12\":0.152,\"18\":0.109,\"01\":0.326,\"05\":0.258,\"?einkauf\":0.002,\"?h · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.87,
+   "grund": "ROT: S2 ROT an größte Abweichung je ATUS-Hauptkategorie 1 verfehlt ≤ 0.2 — Täter: koerper-core.js tagesPlan: 13 Akte aus der Stunde allein (kein Wochentag: 1 der Personen-Stunden wie am ersten Tag, kein Alter), 12 von 17 Hauptkategorien leer · größte Abweichung je ATUS-Hauptkategorie 1 (Soll ≤ 0.2) · Tage gefolgt 2 (Soll ≥ 7) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt durch den Tag gefolgt) · 10 Proben (je Tag 3 · 7 · 10 · 12,5 · 17,5 · 21 Uhr) an 1357 Bewohnern, Akte abend · arbeit · besuch · brett · einkauf · hilft · jagd · mittag · morgen · schlaf · spiel · streife · zuschauen, Hauptkategorien belegt 5 von 17 {\"11\":0.028,\"12\":0.152,\"18\":0.109,\"01\":0.326,\"05\":0.258,\"?einkauf\":0.002,\"?h · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "ka5852d9000cd",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kc58eab0799f8",
+   "s": 52.3,
+   "fremd": {
+    "s": 63,
+    "takte": 9,
+    "fremdS": 113.77,
+    "kerne": 1.806,
+    "fensterKerne": 2.177,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
+      25.39
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… Schloss heiss/|BLOCKIERT heiss/zwei.o",
+      13.11
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 1401615 claude/gpu-schloss.wache.1401615",
+      7.3
+     ]
+    ],
+    "dienerS": 81.27,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      62.09
+     ],
+     [
+      "System",
+      13.16
+     ]
+    ],
+    "geraetS": 47.53,
+    "geraet": [
+     [
+      "svchost.exe",
+      29.09
+     ],
+     [
+      "MsMpEng.exe",
+      17.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.09
+     ]
+    ],
+    "eigenS": 90,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-12-02T08:22:48.287Z",
+   "abdruck": "8014547aa618",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.menge.kollektiv#4": {
+   "gruen": false,
+   "zahl": "S4 ROT: Umfang nicht erzeugbar: 10⁵ Bewohner einer Stadt in der Räumung: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357) (gemessen 1357, Soll 100000 Bewohner einer Stadt) · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.64,
+   "grund": "ROT: S4 ROT: Umfang nicht erzeugbar: 10⁵ Bewohner einer Stadt in der Räumung: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357) (gemessen 1357, Soll 100000 Bewohner einer Stadt) · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "ke46230403aa2",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kc58eab0799f8",
+   "s": 38.1,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 6
+   },
+   "zeit": "2026-12-02T08:26:40.729Z",
+   "abdruck": "3e20c1dd145b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.wirtschaft.energie#3": {
+   "gruen": false,
+   "zahl": "S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] amd/rdna-3 · gemessen vor dem Abbruch: Frist der Probe 39 s gerissen im /umstellen dorf (der Ruf lief 27.3 s: der Messort trug die Frist)",
+   "exit": 3,
+   "minuten": 0.66,
+   "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: Kohle und Dampf mit Übergang: 0 Zechen/Dampfwerke im Plan, keine Energie je Arbeitendem (gemessen 0, Soll 1 Übergang Kohle und Dampf) · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Frist der Probe 39 s gerissen im /umstellen dorf (der Ruf lief 27.3 s: der Messort trug die Frist)",
+   "konsum": "k341c9851cfb1",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kc58eab0799f8",
+   "s": 39.3,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 6
+   },
+   "zeit": "2026-12-02T08:31:12.641Z",
+   "abdruck": "396c6a17bca5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "ungemessen": {
@@ -300,6 +701,12 @@
  "konsumTafel": {
   "k50a2dec7764d": "bVXbbqMwEP0XHndLJ4SbsdQHp1RKpK2UfsIYxkBDANkQqqz231ckIQkk84Jkzsw5c2YMf60Gkx1m9Ppt6sri1i/rxWpKrKi1k1oPxxa3JIW+5/JqAb+h2wL0TiZW2Zv1Yhk8kG1IH0ifoVHiLMnlw6tEF01roCwkoKww35Pd6ZaK8jU5QVWUelHAof8QYgsA8A3r/u1tnlpKSmu7RUVj4oJcn9EDR2cylGRjp05kFzBS5GHA4RQsFp8xXCIDYEJsYljBN8yKSazSqVrHiTAIueg370J8zVWmBVJrl0VlRl4nDSO14CMZ9J8PORp7+4iUl6QvScQcx5Oj2JUQQmRbmItTZWfMhIy5qb9kHCCaYzMyRZK3dqNrSdUFLqNl6CBfPbqdNZ2t7hWhlMjk3OscqcpITzQs3EQFDocfNi+6wz1ptCvMxzZ9DIP05g3As8mXJ+EnilE4k0EY4iRxGCr0ycknALYWYiNuEffDaQzhiF2fz1f9HWgzIzZJXuj91DLl0XLh8j+PMk2OKWl7V5v2inYp9BaSn6vHcHpu2WqeeWtw7A8R2d3SAAOxfvDT1KrtUZOdNd3oqEd+6HMhNg/gFvf7qyyX4cPlNO2w7PcylpHyfY8D/D5flsemz1fDPlJR0nV3k9CN5sUPGvc2ykwXSl2AkfQTFT1b1p7K1pZ13V6QSeq4ruLgQnU/8MPwxViJSax/avMhMjGLj2cMtW5H0RKl63lcZTEDYGqOLnRr95jkIzx0JZHLh52bQY+kS8poYmMaOAEyPmznNbbeVTgcJls8N+NY0GBwZTozOpygJ33+ZCQ96Z3EajfKDF25DE7rt/oU26kl75nqB3IG0/NYiS8hxNcXiOxcvKEEGl2rYvgaQo6dybFsb3+Kf/8B",
   "k3f46098e7d2b": "hVXbjpswEP2XPLZlJ4SbsbQPTlk1edg2+wljGAMJAWRDqFL13yuSkABZqfMCss54zpw5A38WNcYHTOllb6pywRdfFt8WBk9kGdIn0i97s+CLMLZX5HBxDRBC/Ohhsc7rxkCRS0BZYnYkq9UN5cVLfElTYeKGPofuTYgdAMAeNp24x5t4fZ1fU0hKKqtBRcMlS3I8RnwObE2Kkixs1aXwDYwUuuhzuASLxHsEt0gBmBDbCNawh9llEstkyty2Q/QDLrqtEOJjzjLJkRqryEsz1LWTIFRLPhSD7v0pR2NnnZGygvQtiZhtu3Igu+4lSXcwJ6eK1phJMeYk3opxgHCOTcnkcdZYta4klTe4DFeBjXzdPamd1q2lxoxQSmRyrnWGVKakJxyWTqx8m8NvNr/0gEfSaJWYDW16GPjJQxsA2DxzKS7ELyUG4kz6QYCTxH6o0MWiu9iJbYTYPvwkoq4/jSAYsJvr+XpkOrGdFTZxluvjVDLl0mrpzHUwGSakrUNlmjvSocBdyutmbCO4PHdsPc98NDf0hohsZBhgIDZPWppKNR1qstK6HdR0yQs8LtInh5kGj8c7LYfhcwNNb/QxjVWoPM/lAF+vi/I8l+taWGfKC7r7Ng6ckH+P3Dn4pPFooUx1rtQNHEovVuFnZu2oaCxZVc0NGSe24ygODpTjgZ+6tw+xTkcTFPXOrsyv7rARk1j//KxCpZuBuETpuC5XXcQAmJqjc91YHcbZAA8cSfQk4pl0QSlNZEx820fGe2feY+euh1c4TRw8F+KcUy9waVozKByjK72rO27e3U4/lh3pg8TyMFANHLnyuRBRKt7FbiTKLyH2tRovwP9iK9K+UE0x1LpSef91hAxbk2HRPH4Tf/8B",
-  "kf8f17497c697": "bVXbjpswEP2XPLZlJ4SbsbQPzlIpkbpq9hPGMAYSApENoUrVf68gYROcnTesMzNnzhybv4sTpgfM6WVvmnrBF98WPxYGz+QY0mfSL3uz4Is4dVfkcfEhhtgJId4GWKrLU2ugKiWgrLE4ktPplsrqJR3TVJz5ccih/ynEDgBgD5v+9dVOrSRljdOioilxSV7AiNvAzuQoycFOjc1uYKTYx5DDGCwR7wncIh+/twmsYQ9WMYl1NmfrujGGER9HFB82y6xEap2qrM3U182iWC351Az696ccjb1zQSoq0rckYq7ry4nsemiV78Amp6rOmFkz5mXBinGA2MbmZMq0aJ2TbiTVN7iMV5GLfP2sdn7qHPXICKVEJm2tC6Q6Jz3jsPRSFboc/jC76AGPpNGpsZjGDDAKs7s2AF9tvhqJjy0m4kyGUYSzxGGJ0KejTgBsI8RW3CPph9MEogm7uZ6v+wfQ1mps0qLUx7lkyqfV0uO/nmmaAjPSzqEx7Sfao8hfyqtZtglc7wVb25n3Aaf5EJE9mAYYiM2TnqZRbY+anPzUTYr6FEQBF2L7BG7xePyk5TH07GWadjD7I41VrILA5wDfr5fleejr1XAuVFb06d008mK7+Fnj0UGZ61KpGzCWQarir8zaU9U6smnaGzLNXM9THC5QPy78PLwYazGLjduY331u8xwrNrqdSEqUnu9zlScMgCkbXerW6TEtJnjkSSKPDx6zoBfSFeU0ky0L3RAZh15deV6YELu78+A8c609/KWkQdDadGZSNEVfBvyLFfSkDxLrw0Qz8uQqHO22fh8f4Hv8fMtVLwTsGMwVS9T4YH98gMjHA1+IRECfjo1OlMJJN6ocXkIosDMFVu39N/DvPw=="
+  "kf8f17497c697": "bVXbjpswEP2XPLZlJ4SbsbQPzlIpkbpq9hPGMAYSApENoUrVf68gYROcnTesMzNnzhybv4sTpgfM6WVvmnrBF98WPxYGz+QY0mfSL3uz4Is4dVfkcfEhhtgJId4GWKrLU2ugKiWgrLE4ktPplsrqJR3TVJz5ccih/ynEDgBgD5v+9dVOrSRljdOioilxSV7AiNvAzuQoycFOjc1uYKTYx5DDGCwR7wncIh+/twmsYQ9WMYl1NmfrujGGER9HFB82y6xEap2qrM3U182iWC351Az696ccjb1zQSoq0rckYq7ry4nsemiV78Amp6rOmFkz5mXBinGA2MbmZMq0aJ2TbiTVN7iMV5GLfP2sdn7qHPXICKVEJm2tC6Q6Jz3jsPRSFboc/jC76AGPpNGpsZjGDDAKs7s2AF9tvhqJjy0m4kyGUYSzxGGJ0KejTgBsI8RW3CPph9MEogm7uZ6v+wfQ1mps0qLUx7lkyqfV0uO/nmmaAjPSzqEx7Sfao8hfyqtZtglc7wVb25n3Aaf5EJE9mAYYiM2TnqZRbY+anPzUTYr6FEQBF2L7BG7xePyk5TH07GWadjD7I41VrILA5wDfr5fleejr1XAuVFb06d008mK7+Fnj0UGZ61KpGzCWQarir8zaU9U6smnaGzLNXM9THC5QPy78PLwYazGLjduY331u8xwrNrqdSEqUnu9zlScMgCkbXerW6TEtJnjkSSKPDx6zoBfSFeU0ky0L3RAZh15deV6YELu78+A8c609/KWkQdDadGZSNEVfBvyLFfSkDxLrw0Qz8uQqHO22fh8f4Hv8fMtVLwTsGMwVS9T4YH98gMjHA1+IRECfjo1OlMJJN6ocXkIosDMFVu39N/DvPw==",
+  "ke50c4fc75868": "bVVdr6IwEP0vPu4ud8TyUZrch3rZRJO9Wf0JU5gCimBalI2b/e8bUK6CzguhOTPnzJmh/J0dMdljRm87W1czMfs2+zGzeCbHkjmTedvZmZhFibsgJuRWdgFSyo8Olpji2FgoCwWoKswP5JxMQ0X5lvRpOkq9KBDQ/pRyAwCwg1X7/j5NLRWltdOgpiFxTsznJKbAk81QkYMn3ZPdwEiRh4GAPngsP2O4Rda/r2NYwg4mxRRW6Vit60YYhEK26w8pt1OVaYHUOGVR2YHXTcNIz8VABu3nU47B1rkg5SWZWxJx1/XUIHbZ2ZltYCpOlydrR2Scpf6CC4Bois3IFkneOEdTK6pucBUtQhfF8tnt7Hhy9KMiVAq5mnqdI1UZmZGGOUt04Ar4w6dF93ggg06F+dCmj2GQ3r0BeDX5shfeUwzCuQrCEEeJ3RChTXqfAPhKyrW8R9x2pzGEA3Z1PV+2D6D1hNgmeWEOY8u0R4s5E7+eZdocUzLOvrbNF5pR6M2VuFaPoX9u+HKaeW9w6A8R+cPSAAe5evLT1rpp0ZCTHU+Dox75oS+kXD+BGzwcvmQxjmw6TNt0y/4oYxFp3/cEwPfrx/Lc9PXTcC5UlPS1u0nIomnxs8GDgyozhdY3YKT8REevlrWlsnFUXTc3ZJK6jGkBDKrHgZ+7G2MpR7Fya/u7zeQkfr5iqE0ziFaomOcJncUcgOspujCN02KSD/CQKSL2ascvZErKaGRjGrgBcgGtvuq+cCk3902E82iLp2ZcCuoMruzJDg4n6ClfvBhJS2avsNoPMkOmFkG/fstPuRk78pHpVko4cxhbFev+At9u9cOZhDbpiY6UwNHUuuhuRsjxZHMsm/tv4d9/",
+  "kc58eab0799f8": "hVXbjpswEP2XPLZlJ4SbsbQPpqyaPGyb/YQxjIGEALJJqFL13yuSkARYqfMCss54zpw5A38WDSZ7zOhlZ+pqwRdfFt8WBk9kGdIn0i87s+CLMLFX5HBxDRBC/OhhiS6a1kBZSEBZYX4g66hbKsqX5JKmwtQNfQ7dmxBbAIAdrDtxjzfx+jq9ppSU1laLioZLluR4jPgUeDQZSrLwqC6Fb2Ck0EWfwyVYLN5juEUGwITYxBDBDiaXSazSMXPbDtEPuOg2QoiPKcu0QGqtsqjMUNdOg1At+VAMuvdZjsbOOiPlJelbEjHbduVANuolybYwJafKozGjYsxJvRXjAOEUm5Epkry1Gl1Lqm5wGa4CG3nUzdTOmqOlnhmhlMjkVOscqcpIjzgsnUT5NoffbHrpHg+k0aowH9r0MPDThzYAsJ5zKS/ELyUG4kz6QYCjxH6o0CWiu9iJrYXYPPwk4q4/jSEYsOvrefRkOrGZFDZJXujDWDLl0mrpTHUwOaakrX1t2jvSocBdyutmbGK4PLcsmmY+mht6Q0T2ZBhgINYzLU2t2g41WVlzHNR0yQs8LrKZw0yLh8OdlsNw3kDbG/2ZxipUnudygK/XRZnP5boW1pmKku6+TQIn5N9jdwo+aTxYKDNdKHUDh9JLVPiZWTsqW0vWdXtDJqntOIqDA9XzwE/d24eIsqcJitPWrs2vbr8Wo4h+flah1u1AXKJ0XJerLmYATE3RhW6tDpN8gAeOJJqJeCZdUkYjGVPf9pHx3pn32LrR8AqnkYOnQpwL6gWuzNEMCifoSu/qjpt3N+OPZUd6L7HaD1QDR658LkSciXexfRLllxC7Rj0vwP9iI7K+UEMJNLpWRf91hByPJseyffwm/v4D",
+  "kc44fd0e6edb2": "dVTbjqJAEP0XH2e3p0RAmk7moR0m0WQv+gnVUA0oAulG2bjZf9+g4gjs1gsPnKo651R1/Z7VGB8wpde9rcqZmL3Mvs4snolZMmcyr3s7E7MwdhbkCnkLkFK+d7DY5HVjocgVoCoxOxI7mYby4jW+pukw8cKlgPZDyi0AwB7WrXzEh3x7G5cpFCUVa1BTX2ROrs9JjIEnm6Iihid9bXwHv4xgCstkyMlxQlwGQrabdyl34/5JjtSwIi9tX9FJglDPBfTRfp/kGGzZBSkryNyTiDuOp+5JfNWJTbcAo0RdnKwdNONu4i+4AAjH2JRsHmcNq02lqLzDVbgIHBSrduJjWp+YfmaESiFXYxczpDIlM+Awd2O9dAT84uOiBzySQVZi1sv0MVgmn94AwHrKpbgSv7Yo/zMmG2e5OQ7FaY8Wc1d8mxa0GSZk2KGyzQPtUuDN1W1DNxFcv1u+Gmd+UukdR0T+NF7gINcT5bbSTYuGWFqfeu0e+YEvpNxMwA0ejw9aLkd3bLtturV8prEIte97AuBLdNuyiejbErML5QU9tiwO3FC8R94YfDZ4ZKhSk2t9B4fKj3X4r9VqqWiYqqrmjowTx3V1Z0n5PNlz94pXchBrp7I/21SO4ocnJ6/k2qUyTU9eoXI9T+g24gBcj9G5aViLcdbDA1cRuQKARyPohUxBKQ3sTJbOErmAVt+4X7iU26Cf8BrOz8L42JBLTp3RpT3Z3ukYPeXftuR+wDbD49WSOSgsDz3dwFWLpYhklAL/vh2487GvdSslnDkMbYtA7qSUux3Im6WelJGEeZL2B7emGDQaRdBgygzpwdXu/tam0nl39SDDk82waD4hf/4C",
+  "ka5852d9000cd": "bVVdj5swEPwveWzLbYj5MJbuwTkqJVJPzf2ENayBC4HIhlCl6n+vIOESSPYFgWY949mx+bs4YrLHjF4+bV0txOLb4sfC4okcS+ZE5uXTLsQiStwVMSEvBVLKtx6WmOLYWCgLBagqzA/ktKahonxJhjYdpV4UCOh+SrkDAPiETff6Om8tFaW106CmsXFJzOck5sDWZqjIwVYPZFcwUuRhIGAoHsv3GK6VDe/bGNbwCbPFFFbpVK3rRhiEQnZbKeXHXGVaIDVOWVR25HXTMNJLMZJB9/7QY7Bzzkh5SebaRNx1PTWKXfd2ZjuYi9Nla+2EjLPUX3EBEM2xGdkiyRvnaGpF1RWuolXoolg/up0dW0ffK0KlkKu51zlSlZGZaFiyRAeugD98vugeD2TQqTAft+ljGKQ3bwCeTb4chA8Uo3CugjDESWM/ROiSwScAvpFyK28Vd/3XGMIRu7l8X3d3oO2M2CZ5YQ5Ty7RHqyUTvx5l2hxTMs6+ts0XmlHoLdXlRGxjGJ47vp533jY47g8R+V1ogIPcPPhpa910aMjJju3oqEd+6Asptw/gBg+HL1mMI5sP0zZ92O9lrCLt+54A+H45LI+bvhwN50xFSV/ZTUIWzRc/GTw4qDJTaH0FRspPdPQsrB2VjaPqurkik9RlTAtgUN0P/NTfGGs5qY1b299dJmf18xlDbZpRtELFPE/oLOYAXM/RhWmcDpN8hIdMETHRZ24GPZMpKaOJjWngBsgFdPqi+8yl3N2SCKdJiudmnAvqDa5sa0eHE/SUL56MpCOzV1jtR5khU6tgiN/6Xe6mjrxlupMSThymVsVafvRX2wfIi42elLGELhmIjpTA0dS66G9GyLG1OZbN7bfw7z8=",
+  "ke46230403aa2": "bVVdj5swEPwveWzLbYj5MJbuwTkqJVJPzf2ENayBhACySahS9b9XkHAJ5PYFYc0y49mx+btoMDlgRi97W1cLsfi2+LGweCbHkjmTednbhVhEibsiJuS1QEr51sMSUzSthbJQgKrC/EjOybRUlC/J0Kaj1IsCAd1PKXcAAHvYdK+v89ZSUVo7LWoaG5fEfE5iDjzZDBU5eNID2Q2MFHkYCBiKx/I9hltlw/s2hjXsYfYxhVU6Veu6EQahkN1WSvkxV5kWSK1TFpUded00jPRSjGTQvT/1GOycC1Jekrk1EXddT41i172d2Q7m4nR5snZCxlnqr7gAiObYjGyR5K3TmFpRdYOraBW6KNbPbmfNydGPilAp5GrudY5UZWQmGpYs0YEr4A+ff/SARzLoVJiP2/QxDNK7NwBfTb4chA8Uo3CugjDESWM/ROiSwScAvpFyK+8Vd/1qDOGI3VzX190DaDsjtklemOPUMu3RasnEr2eZNseUjHOobfuJZhR6S3U9EdsYhueOr+ed9w2O+0NE/hAa4CA3T37aWrcdGnKy5jQ66pEf+kLK7RO4xePxUxbjyObDtG0f9kcZq0j7vicAvl8Py/Omr0fDuVBR0md2k5BF4i2Wc/DZ4NFBlZlC6xs4Un6io68C21HZOqqu2xsySV3GtAAG1ePQz/2tsZaT2ri1/d1lclY/v2KoTTsKV6iY5wmdxRyA6zm6MK3TYZKP8JApIib63M2gFzIlZTSxMg3cALmATl91X7iUu3sa4TxJ8tyMS0G9yZU92dHlBD3liy/G0pE5KKwOo8yQqVUwRHD9LndTR/aN7qSEM4epVbGWH/319gHyaqMnZSyhSwaihhJoTK2L/naEHE82x7K9/xr+/Qc=",
+  "k341c9851cfb1": "bVVdj5swEPwveWzLbQhfxtI9OEelROqpuZ+whjWQEEA2iaur+t8rSLgEkn1BWLPMeHZs/i5aTA+Y08veNPWCL74tfiwMnskxpM+kX/ZmwRdx6q7I4+JSIIR462GpLtvOQFVKQFljcSTnpDsqq5d0aFNx5schB/tTiB0AwB429vV13lpJyhqnQ0Vj45K8gBGfA08mR0kOntRAdgUjxT6GHIZiiXhP4Fr58L5NYA17mH1MYp1N1bpujGHEhd0KIT7mKrMSqXOqsjYjr5tFsVrykQzs+0OPRut8IhUV6WsTMdf15Sh23duZ72AuTlUnYyZkzMuCFeMA8RybkynTonNa3Uiqr3AZryIX+frR7bw9OepeEUqJTM69LpDqnPREw9JLVehy+MPmHz3gkTQ6NRbjNgOMwuzmDcCzyVeD8IFiFM5kGEU4aeyHCDYdfAJgGyG24laJ7VcTiEbs5rK+tneg7YzYpEWpj1PLlE+rpcd/Pco0BWaknUNjui+0R5G/lJcTsU1geO7Yet552+C4P0Rkd6EBBmLz4KdpVGdRk5O3p9FRn4Io4EJsH8AdHo9fsjyG3nyYpuvDfi9jFasg8DnA98thedz05Wg4n1RW9JXdNPJi/paIOfis8eigzHWp1BUcyyBV8bPAWqo6RzZNd0Wmmet5ioMH9f3Qz/2tsRaT2riN+W1zMaufzxga3Y3CJUrP97nKEwbA1Bxd6s6xmBYjPPIkkcf73M2gn6QrymliZRa6ITIOVl1075kQu1sa4TxJ8tyMz5J6k2tzMqPLKfoy4E/GYkkfJNaHUWbkyVU4RHD9LnZTR/atskLAmcHUqkSJj/56+wBxsdEXIhFg04GopRRa3aiyvx2hwJMpsOpuv4Z//wE="
  }
 }
