@@ -10,7 +10,7 @@ const baum = path.resolve(process.argv[2]);
 const ziel = path.resolve(process.argv[3]);
 const yi = process.argv.indexOf("--yaml");
 const yaml = require(yi > 0 ? process.argv[yi + 1] : path.join(baum, "node_modules", "js-yaml"));
-const git = (...a) => execFileSync("git", ["-C", baum, ...a], { encoding: "utf8" }).trim();
+const git = (...a) => execFileSync("git", ["-C", baum, ...a], { encoding: "utf8", maxBuffer: 1 << 26 }).trim();
 const sha = git("rev-parse", "HEAD");
 const tree = git("rev-parse", "HEAD^{tree}");
 if (git("status", "--porcelain", "--untracked-files=no")) throw new Error("der Baum ist nicht sauber — der Puls urteilt nur über einen Commit");
