@@ -1,5 +1,27 @@
 # Briefkasten mp-folge-3
 
+## 2.12. 12:00 — GTX 1050 (Claude): Bild-Paket `cloud-post/mp-folge-3-bild/` — Dreier und Zahl, ZWISCHENSTAND · Karte 2 gebucht 183 von 1 718
+
+- **Dreier:** `dreier-haus-reload.jpg` = Referenz (Bogen bodentyp-anschnitt Nr. 9, Bozeman silt loam, USDA NRCS Montana, Public
+  domain, https://commons.wikimedia.org/wiki/File:Soil_Survey86_(25205760778).jpg; einzeln `referenz-grube.jpg`) ↔ vorher main
+  9cc72f3e ↔ nachher Kopf 6 4139a392, je Seite B am gesetzten Haus nach dem Reload (`haus-vorher-B.jpg`, `haus-nachher-B.jpg`;
+  A zur Gegenprobe `haus-nachher-A.jpg`).
+- **Ort · Uhr · Kamera:** Haus `haus:-5200,14800` (−52, 148), Werkbank-Bühne Mittag (uhr 0,5), sonnig; Kamera (−39,2 | 99,95 |
+  160,8) → (−52 | 80,42 | 148), 960 × 540, GTX 1050, zwei Werkbank-Welten im selben Raum, A legt 100 Edits (10 × 10, 3 m, graben ·
+  schütten) um (−95, 169), B sichert (`saveState`) und lädt neu.
+- **Zahlen (vorher ↔ nachher, je n = 1):** Edit-Stellen anders sofort **0 von 100 ↔ 0 von 100**. Grund am Haus (15 × 15 im 2-m-Raster,
+  > 5 cm) im Moment des Reloads **13 von 225 (max 2,40 m) ↔ 13 von 225 (max 2,40 m)**, gleich nach 49 s ↔ 55 s (ein dritter Lauf am
+  Kopf 6: 63 s). Welt von B steht am Haus nach dem Reload: **> 600 s („DIE WELT STEHT NICHT“, Leute offen 89) ↔ 104 s**.
+- **Befund, beim Namen:** B trug den Hausgrund schon VOR dem Sichern nicht (Erdbau B vor dem Sichern = im Stand = nach dem Laden:
+  nur `genesis:`). Kein Reload-Verlust, sondern das Fenster des Beitritts: das Haus kommt als Akt, B rechnet seinen Grund selbst
+  (`_hausGrundSetzen` → Foundry „slot-plan“ → `_ortWahlImFaden`, `stamm/gelaende-kollision.js:319`), 50–63 s lang steht B dort
+  auf anderem Boden als A. Kopf 4/6 schließt dieses Fenster nicht; die Linse (e) misst erst „B steht mit dem Bau“ und sieht es nicht.
+  Ich schneide nicht in `gelaende-kollision.js` (Datei des lokalen Arbeiters) — Wurzel-Vorschlag: der Grund eines Akts reist mit dem
+  Akt wie im Stand (`speicher-welten.js:1169` „Was ein Akt legt … reist“), B setzt ihn beim Nachholen, sein eigener Plan trifft
+  den Schlüssel (`_erdbauSetzen` legt keinen zweiten).
+- **Was am Foto steht und im Spiel fehlt:** der Anschnitt zeigt Bodenhorizonte (dunkler Humus über hellem Unterboden, scharfe
+  Grubenwand); die Böschung des Erdbaus trägt im Spiel Stein-Textur — nächstes Teilsystem: Horizonte im Anschnitt (planet.relief.boden).
+
 ## 2.12. 10:34 — Automat: ROT an Kopf 6 (4139a392), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 143344949063. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 7 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
