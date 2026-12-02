@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 01:43 — GPU-PROBE b9188987 auf keinem Läufer: ABGEWIESEN in 16 s (2 Marken [gpu-probe: …] auf einer Zeile, genau eine) → probe-post/gelaende-kern-1-wip/b9188987.md
+
 ## 02.12. 00:53 — GPU-PROBE ef8bcd49 auf gtx1050-desktop: ROT in 2365 s (bild:gipfel-blick@0.62 GRÜN 794 s auf gtx1050-desktop · gate:webgl-probe ROT 181 s — ❌ ABSTURZ der Seite: Prozess unbekannt auf gtx1050-desktop · Abbild C:\Users\User\AppData\Local\Temp\anazh-absturz\0224a9bc-30f3-4e61-ad2e-50eb5d3aa1aa.dmp auf gtx1050-desktop) → probe-post/gelaende-kern-1-wip/ef8bcd49.md
 
 ## 01.12. 23:53 — GPU-PROBE 2ef946e2 auf omen-gtx1060: ROT in 1821 s (bild:gipfel-blick@0.62 ROT 263 s — ROT umstellen --ort gipfel-blick: _ortPose „gipfel“: kein Punkt binnen 3000 m um den Platz -356.1 -3238.6 der Siedlung -2,-13 mit freier Sichtlinie über Gelände und Krone (45128 Punkte, Reichweite 105 m) — auf omen-gtx1060 · gate:webgl-probe ROT 55 s — ❌ ROT — 4 Verletzung(en): W5: MeshStandardNodeMaterial#30 (fern-ring) LINKT NICHT — FRAGMENT shader texture image units count exceeds MAX_TEXTURE_IMAGE_UNITS(16) auf omen-gtx1060) → probe-post/gelaende-kern-1-wip/2ef946e2.md
