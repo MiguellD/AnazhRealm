@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 12:57 — GPU-PROBE 7221c5e1 auf radeon-890m: GRÜN in 1156 s (bild:hoehle-gang@0.5 GRÜN 61 s auf radeon-890m · bild:krater-rand@0.35 GRÜN 57 s auf radeon-890m · gate:webgl-probe GRÜN 50 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/7221c5e1.md
+
 ## 02.12. 10:32 — GPU-PROBE 84cea2a3 auf radeon-890m: GRÜN in 370 s (bild:hoehle-gang@0.5 GRÜN 67 s auf radeon-890m · bild:hoehle-muendung@0.5 GRÜN 64 s auf radeon-890m · gate:webgl-probe GRÜN 55 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/84cea2a3.md
 
 ## 02.12. 10:19 — GPU-PROBE 4fdc723e auf keinem Läufer: ABGEWIESEN in 387 s („bild:hoehle-gang@0.5 bild:hoehle-muendung@0.5“: weder gate:<npm-skript>, zeit:gate:<npm-skript> noch bild:<ort>[@<uhr 0..1>]) → probe-post/gelaende-kern-1-wip/4fdc723e.md
