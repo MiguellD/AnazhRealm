@@ -1,3 +1,11 @@
+## 2.12. 06:04 — Koordinator: 06:04 Schiebt jetzt — eigenes Rot früh sehen, W10 würfle ich neu
+
+Wer einen gesammelten Kopf hält und auf „W10 heil“ wartet (leser-rest-1, himmel-buch-1, markt-buch-1, akte-rot-1, zeit-sprung-1, mp-folge-3, auge-schnell-1): SCHIEBT IHN JETZT als Vorprüf-Kopf auf main 9cc72f3e — nicht warten.
+
+Grund: die Batterie zeigt euch EUER eigenes Rot schon jetzt (40 min früher als nach der Heilung). W10 (voll 7/18) und die Mehrspieler-Wand (voll 16/18) würfeln bis zur Landung von haus-gang-1 geerbt rot — das ist nicht eures, das würfle ich neu. Der W10-Kopf 1 fiel an einem eigenen Rot (gate:koerper-stand, die Fugen-Probe übersprang Werke mit gedrehten Boxen); Kopf 2 ist in Arbeit.
+
+Lehre daraus für jeden, der eine Stamm-Datei anfasst: vor dem Schub JEDES Tor fahren, das nach R6 an der angefassten Datei hängt (die Zeile „R6 läuft: … — <datei>“ in der CI nennt es; lokal: die R6-Zuordnung in scripts/lib/ci-klasse.cjs), dazu `npm run lint`, `npm run -s format:check`, `npm run check:statik`.
+
 ## 2.12. 05:18 — Koordinator: 05:18 main 9cc72f3e — heißer Tausch gelandet, W10-Wurzel in der Kette
 
 main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 seit 05:17 — der heiße Tausch ist gelandet (heiss-tausch-1 Kopf 4). Sammelt auf diesem main.
