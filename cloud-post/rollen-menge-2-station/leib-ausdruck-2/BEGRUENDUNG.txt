@@ -1,0 +1,22 @@
+karte2.mensch.leib.ausdruck#2 — „Gänge nach Alter, Bau, Last, Verletzung“ (Station meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js, Leiter mensch.leib.ausdruck)
+
+Befund an der Station (punkte-maschine, gelesen 2.12.):
+- S2 zählt `last: !!(b.last || b.traegt || b.wunde || b.verletzt || b.narbe)`. `traegt`, `verletzt`, `narbe` schreibt kein Schreiber im Stamm;
+  `b.last` und `b.wunde` stehen im Satz, aber die Station fragt Felder statt des Gangs, den die Welt geht.
+- Die Welt hat EINEN Schreiber des Gangs: Siedlung `_bewohnerGang` (stamm/siedlung-bewohner.js) setzt `b.gangBand = koerper.leibSatzBand(b)`
+  (Bänder [Gesund, krank, last, hinkt, prothese], Vorrang im Gesetz LEIB_SATZ); Tempo (`leibSatzTempo`) und Pose (`leibSatzGang`,
+  `_bewohnerGangPose`) lesen dasselbe Band.
+- Sprosse 2 steht auf `erwartet: "nicht"`, obwohl die Welt Bänder geht.
+
+Kandidat (k2-mensch-leib.diff):
+- ZENSUS liest je Bewohner `band = LEIB_SATZ.baender[b.gangBand]` (null der Gesunde); `gangN` zählt die Bänder, `gang` gibt sie je Name.
+- S2: kein Bewohner mit `gangBand` → K.leser (Leser fehlt, wo: _bewohnerGang); `gangN > 0` und n ≥ 100 → K.bild + K.auge mit dem Maß
+  „Gänge nach Band {…} von n“; sonst K.nicht mit der Zahl.
+- Sprosse 2 `erwartet: "nicht"` → `"auge"`. Das Soll (Vorbild Johansson, Alter ± 15 J., verletzt/beladen ≥ 80 %) bleibt UNVERÄNDERT.
+
+Vorhersage (Quelle: gate:koerper-kern L8 an rollen-menge-2-wip 004ac72, nicht an stadt-voll gemessen):
+L8 „Wunde Hof 23.0 % · Werk 5.1 % · Ersatzglied 0.53 % · Last 1200/1200 · 1286 von 1286 Leibern gehen ihren Zustand“ → an stadt-voll
+(n ≥ 100) trägt ein Bruchteil in der Größenordnung 5–25 % ein Band ≠ Gesund → S2 geht zu K.bild + K.auge. Das Urteil gehört dem Auge;
+die Zahl der Station ist erst gemessen, wenn sie an stadt-voll fährt.
+
+Station nicht gefahren: der Stations-Lauf gehört der Station (punkte-maschine), Stations-Änderungen nie im Spiel-Commit.

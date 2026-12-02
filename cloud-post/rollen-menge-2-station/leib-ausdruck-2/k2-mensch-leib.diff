@@ -1,0 +1,60 @@
+--- k2-mensch-leib.alt.js	2026-12-02 02:07:13.932805188 +0000
++++ k2-mensch-leib.js	2026-12-02 02:09:52.985766072 +0000
+@@ -26,6 +26,7 @@
+     const siedl = Sm && typeof Sm.values === "function" ? Array.from(Sm.values()) : [];
+     const name = (x) => (x == null ? "?" : typeof x === "object" ? String(x.id || x.name || x.key || JSON.stringify(x).slice(0, 60)) : String(x));
+     const alle = [];
++    const KCz = typeof window !== "undefined" && window.__koerperCore && typeof window.__koerperCore.leibSatzBand === "function" ? window.__koerperCore : null;
+     for (const S of siedl)
+         for (const b of S.liste || []) {
+             const g = b.leib;
+@@ -52,6 +53,10 @@
+                 haltung: (b.gemuet && b.gemuet.haltung) || null,
+                 drin: !!(b.drinnen || (g.userData && g.userData._drinnen)),
+                 last: !!(b.last || b.traegt || b.wunde || b.verletzt || b.narbe),
++                // (rollen-menge-2) das Band, in dem er GEHT: `gangBand` schreibt der EINE Schreiber des Gangs (Siedlung `_bewohnerGang` ←
++                // koerper `leibSatzBand`: krank, Last, Hinken, Ersatzglied), Tempo und Pose des Leibs lesen es; null der Gesunde
++                band: KCz && Number.isInteger(b.gangBand) ? KCz.LEIB_SATZ.baender[b.gangBand] || null : null,
++                gangGelesen: Number.isInteger(b.gangBand),
+                 x: p.x,
+                 y: p.y,
+                 z: p.z,
+@@ -143,6 +148,8 @@
+         haltung10: zaehle(zehn, "haltung"),
+         treff: alle.filter((a) => a.akt === "treff").length,
+         last: alle.filter((a) => a.last).length,
++        gang: KCz ? zaehle(alle.filter((a) => a.band), "band") : null,
++        gangN: KCz && alle.some((a) => a.gangGelesen) ? alle.filter((a) => a.band).length : null,
+         schnitte: uniq(plaene.map((p) => p.schnitt)),
+         schnitte100: uniq(nah.map((a) => a.garnitur.split("|").slice(1, 4).join("/"))).length,
+         regionen: uniq(plaene.map((p) => p.region)),
+@@ -820,13 +827,16 @@
+             K.sicht = "third";
+             await K.messort("stadt-voll");
+             const z = await welt("ZENSUS", { nah: 100 }, 40000);
+-            H.zeile("Ausdruck: Akte " + JSON.stringify(z.akte) + " · unter Last/verletzt " + z.last);
++            H.zeile("Ausdruck: Akte " + JSON.stringify(z.akte) + " · unter Last/verletzt " + z.last + " · Bänder des Gangs " + JSON.stringify(z.gang));
++            // (rollen-menge-2) S2 zählt den Gang, den die Welt geht: je Band des Satzes (koerper `leibSatzBand`) — nicht Felder, die
++            // keiner schreibt (`traegt`, `verletzt`, `narbe`); ohne den Leser des Kerns „Leser fehlt“
+             await K.schritt(2, async () => {
+-                if (z.last > 0 && z.n >= 100) {
++                if (z.gangN == null) return K.leser(2, { n: 0, fehlt: "der Gang nach Last und Verletzung: kein Bewohner trägt das Band seines Gangs (`gangBand`)", wo: "stamm/siedlung-bewohner.js _bewohnerGang" });
++                if (z.gangN > 0 && z.n >= 100) {
+                     const b = await K.bild(2, z.posen.ueber, { wahl: 0 });
+-                    return K.auge(2, { bild: b.datei, pose: "stadt-voll: Markt aus 20 m", mass: "unter Last/verletzt " + z.last });
++                    return K.auge(2, { bild: b.datei, pose: "stadt-voll: Markt aus 20 m", mass: "Gänge nach Band " + JSON.stringify(z.gang) + " von " + z.n + ", Alter " + (z.alterJ ? z.alterJ.map((x) => x.toFixed(0)).join("–") : "—") + " J." });
+                 }
+-                K.nicht(2, { n: z.last, fehlt: "10² Gänge nach Alter, Bau, Last, Verletzung: " + z.last + " Bewohner unter Last oder verletzt (von " + z.n + "), Alter nur " + (z.alterJ ? z.alterJ.map((x) => x.toFixed(0)).join("–") : "—") + " J." });
++                K.nicht(2, { n: z.gangN, fehlt: "10² Gänge nach Alter, Bau, Last, Verletzung: " + z.gangN + " Bewohner in einem Band des Gangs (von " + z.n + "), Alter nur " + (z.alterJ ? z.alterJ.map((x) => x.toFixed(0)).join("–") : "—") + " J." });
+             });
+             await K.schritt(3, async () => K.nicht(3, { n: z.treff, fehlt: "10³ im Gespräch: " + z.treff + " im Akt treff, keine Gestik (Gruß, Zeigen, Streit, Gebet, Verbeugung)" }));
+             await K.schritt(4, async () => K.nicht(4, { n: z.regionen.length, fehlt: "10⁴ mit Gestik je Kultur: " + z.n + " Bewohner in " + z.regionen.length + " Kultur(en)" }));
+@@ -849,7 +859,7 @@
+         },
+         sprossen: {
+             1: { auge: { pose: "stadt-voll zur Stunde des Feierabends, 3,5 m seitlich eines Bewohners im Akt", vorbild: "Silhouetten realer Menschen bei Arbeit, Müdigkeit, Furcht (Prüfer errät Akt/Gemüt ≥ 60 %)" } },
+-            2: { auge: { pose: "stadt-voll: Markt aus 20 m", vorbild: "Lichtpunkt-Gang (Johansson): Alter ± 15 J., verletzt/beladen ≥ 80 %" }, erwartet: "nicht", fehlt: "kein Gang unter Last oder Verletzung" },
++            2: { auge: { pose: "stadt-voll: Markt aus 20 m", vorbild: "Lichtpunkt-Gang (Johansson): Alter ± 15 J., verletzt/beladen ≥ 80 %" }, erwartet: "auge", fehlt: "kein Gang unter Last oder Verletzung" },
+             3: { auge: { pose: "keine: Gestik im Gespräch fehlt", vorbild: "Ganzkörper-Gestik realer Gespräche (≥ 70 %)" }, erwartet: "nicht", fehlt: "10³ Gesten im Gespräch" },
+             4: { auge: { pose: "keine: Kulturen der Gestik fehlen", vorbild: "Proxemik-Daten (Sorokowska 2017, ≤ 20 %), Kultur aus Gestik ≥ 50 %" }, erwartet: "nicht", fehlt: "10⁴ mit Gestik je Kultur" },
+             5: { auge: { pose: "keine: 10⁵ fehlen", vorbild: "Feldaufnahme eines Platzes gleicher Kultur (Verwechslung ≥ 50 %)" }, erwartet: "nicht", fehlt: "10⁵ mit eigenem Gang und Gestus" },

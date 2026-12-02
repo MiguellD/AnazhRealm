@@ -1,5 +1,12 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 03:10 (UTC+1) — Stations-Kandidat mensch.leib.ausdruck#2: die Station zählt den Gang, den die Welt geht
+
+- Befund an der Station (punkte-maschine): S2 fragt `b.last || b.traegt || b.wunde || b.verletzt || b.narbe` — `traegt`, `verletzt`, `narbe` schreibt niemand; die Welt geht ihr Band aus EINEM Schreiber (`_bewohnerGang` → `b.gangBand = koerper.leibSatzBand(b)`, Tempo und Pose lesen es).
+- Kandidat `cloud-post/rollen-menge-2-station/leib-ausdruck-2/`: S2 liest `gangBand` je Bewohner, zählt je Band; ohne Band „Leser fehlt“ (wo: `_bewohnerGang`); Sprosse 2 `erwartet` nicht → auge. Soll und Richter-Text unverändert.
+- Vorhersage aus gate:koerper-kern L8 (Wunde Hof 23,0 % · Werk 5,1 % · Ersatzglied 0,53 % · 1286 von 1286 gehen ihren Zustand): an stadt-voll trägt ein Teil ein Band ≠ Gesund → K.bild + K.auge. Station nicht gefahren (gehört der Station).
+- Kopf 1 liegt gebaut auf main 6fe56b14 (eine Linie, statik/lint/umzug/merge-tree grün); er geht erst nach „W10 heil“.
+
 ## 2.12. 02:35 (UTC+1) — Stadtplatz: die Geste im eigenen Takt, der Stapel an der Bude, nur der Händler ruft
 
 - **Auge an b26a143b** (GTX 1060, `bild:stadt-voll@0.5` GRÜN, `probe-post/rollen-menge-2-wip/b26a143b-stadt-voll-0.5.png`): keine gehobene Hand mehr an der Stirn, die Parade ist weg. Der Vorrat der grünen Bude steht als Stapel an ihrer Seitenwand statt frei vor ihr. Ehrlich halb (≈ 50 %): die Träger halten die Unterarme vor dem Leib, aber ohne Last. Das liest sich als leere Arme. Die Last braucht zwei Teile: einen tragbaren Bauplan (Korb oder Steige; die `kiste` ist der freie Körper der Physik, 0,6 m und 42 kg) und die Senke der Menge, die ihn an die Hände bindet (`_bewohnerSatzGeraet`, `stamm/siedlung-menge.js`, leser-mensch-1). Am nahen Leib (`_stoffstromHand`) kennt die Hand nur Geräte der Schmiede.
