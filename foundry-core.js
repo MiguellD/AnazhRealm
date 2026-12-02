@@ -440,7 +440,7 @@ const PORTAL_RENDER_CONFIG = {
     // 7,72 ms, und das Band wurde ROT: Busch 163k → 763k Dreiecke (die Strauch-L1 bis 40 m), Haus-L1 +20 Befehle,
     // Fichten-L0 bis 73 m (Wand 64 m). Labor und Welt lesen dieselben Zahlen.
     lod: {
-        d0: 12,
+        d0: 20,
         d1: 26,
         fade: 8,
         fade0: 4,
