@@ -2390,6 +2390,19 @@ async function menschBuehnen() {
                         const [v, qu] = lok(q.x, q.z);
                         return q.b !== hb && v >= SP.tischM + SP.leibM && v <= T0.ez + M.vorM + M.tiefM && Math.abs(qu) <= T0.ex + M.seitM && zu(q, cx, cz);
                     }).length;
+                    // wessen Stand liegt in der Fläche der Gäste (jeder Stand des Tags, Schlüssel und Akt um 12 Uhr)
+                    const gastFl = (o) => { const [v, qu] = lok(o.x, o.z); return v >= SP.tischM + SP.leibM && v <= T0.ez + M.vorM + M.tiefM && Math.abs(qu) <= T0.ex + M.seitM; }; // prettier-ignore
+                    const gastStand = {};
+                    const gastWer = [];
+                    const grad = (a) => Math.round(((((a * 180) / Math.PI + 180) % 360) + 360) % 360 - 180);
+                    for (const b of L)
+                        for (const k of A.BEWOHNER.staende)
+                            if (b.orte[k] && gastFl(b.orte[k]) && !A.BEWOHNER.staende.slice(0, A.BEWOHNER.staende.indexOf(k)).some((j) => b.orte[j] === b.orte[k])) {
+                                gastStand[k] = (gastStand[k] || 0) + 1;
+                                const sa = r._bewohnerSoll(b, h);
+                                const o = b.orte[k], g = b.leib; // prettier-ignore
+                                if (sa.ziel === o) gastWer.push(`${b.rolle}/${sa.akt}→${k} ${g ? (g.userData._drinnen ? "drinnen" : (Math.hypot(g.position.x - o.x, g.position.z - o.z).toFixed(1) + " m" + (bild.some((q) => q.g === g) ? (bild.find((q) => q.g === g) && zu(bild.find((q) => q.g === g), cx, cz) ? " zu" : " ab") + " blickStand " + grad(o.blick - Math.atan2(cx - o.x, cz - o.z)) + " leib " + grad(g.rotation.y - Math.atan2(cx - o.x, cz - o.z)) + (o.anker ? " anker " + Math.hypot(o.anker.x - cx, o.anker.z - cz).toFixed(1) : "") : " ausserBild"))) : "ohne Leib"}${b.drinnen ? " b.drinnen" : ""}`); // prettier-ignore
+                            }
                     // die Kisten des Stands (`_bestandKisten` am Händler) gegen jeden Leib und den Tisch
                     let kisteImLeib = 0, kisteImStand = 0; // prettier-ignore
                     const kisteWer = [];
@@ -2408,7 +2421,7 @@ async function menschBuehnen() {
                     const q1 = (v) => +v.toFixed(2);
                     const U = hb && hb.orte.werk.ur;
                     const urWarum = U && (U.x !== hb.orte.werk.x || U.z !== hb.orte.werk.z) ? { wand: !!r._bewohnerWand(U, U, true, A.BEWOHNER.standRandM), spur: !!(S.verkehr && r._verkehrAufSpur(S, U.x, U.z)), grund: r._imGrundriss(U.x, U.z, 0), ohneOrt: !!(S.standOhneOrt && S.standOhneOrt.has(hb.orte.werk)) } : null; // prettier-ignore
-                    staende.push({ stand: Pg.stand, d: q1(Math.hypot(cx - auge.x, cz - auge.z)), haendler, hl: hl && hl.map(q1), akt: hb ? r._bewohnerSoll(hb, h).akt : null, kunden, kisten: K ? K.children.filter((c) => c.visible).length : 0, kisteImLeib, kisteImStand, kisteWer, hWeg: hb ? { weg: !!(hb.weg && !hb.da), werkM: hg ? +Math.hypot(hb.orte.werk.x - hg.position.x, hb.orte.werk.z - hg.position.z).toFixed(2) : null, satz: !!(hg && hg.userData._satz), ur: hb.orte.werk.ur ? +Math.hypot(hb.orte.werk.x - hb.orte.werk.ur.x, hb.orte.werk.z - hb.orte.werk.ur.z).toFixed(2) : 0, kisteWerkM: K ? +Math.max(0, ...K.children.map((c) => Math.hypot(c.position.x - hb.orte.werk.x, c.position.z - hb.orte.werk.z))).toFixed(2) : null, urWarum } : null }); // prettier-ignore
+                    staende.push({ stand: Pg.stand, d: q1(Math.hypot(cx - auge.x, cz - auge.z)), haendler, hl: hl && hl.map(q1), akt: hb ? r._bewohnerSoll(hb, h).akt : null, kunden, gastStand, gastWer, kisten: K ? K.children.filter((c) => c.visible).length : 0, kisteImLeib, kisteImStand, kisteWer, hWeg: hb ? { weg: !!(hb.weg && !hb.da), werkM: hg ? +Math.hypot(hb.orte.werk.x - hg.position.x, hb.orte.werk.z - hg.position.z).toFixed(2) : null, satz: !!(hg && hg.userData._satz), ur: hb.orte.werk.ur ? +Math.hypot(hb.orte.werk.x - hb.orte.werk.ur.x, hb.orte.werk.z - hb.orte.werk.ur.z).toFixed(2) : 0, kisteWerkM: K ? +Math.max(0, ...K.children.map((c) => Math.hypot(c.position.x - hb.orte.werk.x, c.position.z - hb.orte.werk.z))).toFixed(2) : null, urWarum } : null }); // prettier-ignore
                 }
                 // DIE LATERNEN IM BLICK (das Gesetz der Straße, fachwerk `laternen`: gezählt, nicht gerichtet — der Abstand gehört zeit-sprung-1)
                 const lat = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x));
@@ -2417,7 +2430,10 @@ async function menschBuehnen() {
                 cam.updateProjectionMatrix();
                 const tafel = {};
                 for (const q of bild) tafel[q.akt + (q.geht ? "·geht" : "")] = (tafel[q.akt + (q.geht ? "·geht" : "")] || 0) + 1;
-                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel }; // prettier-ignore
+                // DIE FARBEN DES TUCHS IM BILD (das Merkmal „≥ 3 Kleider-Farben“): je Oberteil seine Farbe (`b.farben`, die Tracht des Stands)
+                const tuch = {};
+                for (const q of bild) if (q.b && q.b.farben) tuch[q.b.farben.topColor] = (tuch[q.b.farben.topColor] || 0) + 1;
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel, tuch }; // prettier-ignore
             };
             if (!taeter) return await lauf();
             const sicht = {};
@@ -2801,7 +2817,7 @@ function menschUrteil(name, z, soll) {
         const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore
         const gr = (z.gruppen || []).filter((n) => n <= 4);
         const nenne = (f) => st.filter(f).map((q) => `#${q.stand} ${q.d} m ${q.haendler}${q.hl ? " [" + q.hl.join(",") + "]" : ""}${q.hWeg && q.hWeg.urWarum ? " gerückt " + q.hWeg.ur + " m (" + Object.entries(q.hWeg.urWarum).filter(([, v]) => v).map(([k, v]) => (v === true ? k : k + " " + v)).join(", ") + ")" : ""}`).join(" · "); // prettier-ignore
-        soll(true, `gezählt, offen: Gehende im Bild ${z.gehend} von ${z.imBild} um ${z.uhr} Uhr (Soll ≥ 8 von 35) — ${tafel} · Gruppen zu 2–4 ${gr.length} (Soll ≥ 3) · Händler hinter dem Tisch ${st.filter((q) => q.haendler === "hinter").length} von ${st.length}${st.some((q) => q.haendler !== "hinter") ? " (" + nenne((q) => q.haendler !== "hinter") + ")" : ""} · Stände mit Kunde davor ${st.filter((q) => q.kunden >= 1).length} von ${st.length} · Laternen im Blick ${z.laternen.bild} von ${z.laternen.plan} (Soll ≥ 12)`); // prettier-ignore
+        soll(true, `gezählt, offen: Gehende im Bild ${z.gehend} von ${z.imBild} um ${z.uhr} Uhr (Soll ≥ 8 von 35) — ${tafel} · Gruppen zu 2–4 ${gr.length} (Soll ≥ 3) · Händler hinter dem Tisch ${st.filter((q) => q.haendler === "hinter").length} von ${st.length}${st.some((q) => q.haendler !== "hinter") ? " (" + nenne((q) => q.haendler !== "hinter") + ")" : ""} · Stände mit Kunde davor ${st.filter((q) => q.kunden >= 1).length} von ${st.length} · Laternen im Blick ${z.laternen.bild} von ${z.laternen.plan} (Soll ≥ 12) · Tuch im Bild ${Object.entries(z.tuch || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " " + n).join(" · ")}`); // prettier-ignore
         return;
     }
     // DIE SEUCHE (seuche#2): ≥ 100 im Ausbruch, die Kurve S-I-R, R0 im Band des Erregers, und jeder Kranke des Tags krank im Satz

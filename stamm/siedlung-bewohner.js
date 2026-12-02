@@ -994,7 +994,23 @@ class AnazhRealm_siedlung_bewohner {
             // (`_bewohnerStandPruefen`), und sein Blick dreht um den Punkt, auf den er sieht (`anker`: die Mitte, das Gegenüber)
             const amPlatz = amPlatzRand;
             const mitte = { x: mx, z: mz };
-            const stand = (x, z, blick, amRand, anker = mitte) => nimm({ x, z, blick, anker, gilt: amPlatz }, amRand);
+            // WER VOR EINER BUDE STEHT, SIEHT AUF SIE (stadtplatz, Koordinator 21:28 „je Stand ein Kunde davor“): fällt der Stand in
+            // die Fläche der Gäste eines Markt-Stands (fachwerk `platzAnziehung` „gast“, ihr Rechteck `halb` um ihren Punkt), ist sein
+            // Anker der Stand und sein Blick der Tisch — wie der Stand am Markt (`marktStand`). Bis hier sah er zur Mitte des Platzes:
+            // an stadt-voll um 12 Uhr standen vor den Ständen 3 und 4 fünf Leute auf ihrem Stand, alle mit dem Rücken zur Theke
+            // (94–172° neben dem Tisch), und zwei von vier Ständen im Bild trugen keinen Kunden
+            const vorBude = (x, z) =>
+                AZ.punkte.find((P) => {
+                    if (P.art !== "gast") return false;
+                    const [dx, dz] = [x - S.ox - P.x, z - S.oz - P.z];
+                    return Math.abs(dx * P.qx + dz * P.qz) <= P.halb[0] && Math.abs(dx * P.fx + dz * P.fz) <= P.halb[1];
+                });
+            const stand = (x, z, blick, amRand, anker = mitte) => {
+                const B = vorBude(x, z);
+                const zu = B && { x: S.ox + B.zu.x, z: S.oz + B.zu.z };
+                if (zu) [blick, anker] = [Math.atan2(zu.x - x, zu.z - z), zu];
+                return nimm({ x, z, blick, anker, gilt: amPlatz }, amRand);
+            };
             // erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
             for (const amRand of [true, false]) {
                 for (let v = 0; v < 64; v++) {

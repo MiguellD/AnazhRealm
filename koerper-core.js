@@ -6053,8 +6053,8 @@
     // DIE FARBEN DES STANDS (LEIB_SATZ.tracht.stand): der Beruf `beruf`, die Farben der Epoche `farben` (fachwerk `kleidung`), der
     // Same des Bewohners `same`, der des Plans `ort` (die Livree der Wache) und das Jahr der Epoche `jahr` → {topColor, bottomColor,
     // stufe}, ab `bis` null (kein Stand bindet das Tuch). Gefärbt wird nur
-    // in den Farben der Epoche: trägt sie keine Farbe der Stufe, trägt der Handwerker den Ton der Wolle (das Gesetz, kein
-    // Rückfall: wer nicht färben kann, trägt ungefärbt), der Reiche die teuerste, die sie trägt.
+    // in den Farben der Epoche, bis zum Preis der Stufe (die Decke der Ordnung): trägt sie keine Farbe der Stufe, trägt er den Ton
+    // der Wolle (das Gesetz, kein Rückfall: wer nicht färben kann, trägt ungefärbt).
     function trachtDesStands(beruf, farben, same, ort, jahr) {
         var St = LEIB_SATZ.tracht.stand,
             P = St.preis,
@@ -6067,13 +6067,16 @@
         var gef = farben.filter(function (f) {
                 return P[f] > 0;
             }),
-            top = Math.max.apply(null, gef.map(function (f) { return P[f]; }).concat([0])), // prettier-ignore
             pool;
         if (stufe === "roh") pool = St.roh;
         else if (stufe === "geistlich") pool = St.geistlich;
-        else if (stufe === "reich") pool = gef.filter(function (f) { return P[f] >= Math.min(St.reichAb, top); }); // prettier-ignore
+        // DIE ORDNUNG IST EINE DECKE, KEIN BODEN (1363 c. 8–14: „shall not take nor wear … cloth of a higher price“): der Stand darf jede
+        // Farbe bis zu seinem Preis — der Reiche jedes Gefärbte, der Handwerker das Ungefärbte und das Gefärbte unter `reichAb`. Bis
+        // hier schnitt jede Stufe ein eigenes Fach aus den vier, fünf Farben der Epoche: an stadt-voll (white · sand · teal · red)
+        // blieb dem Handwerk EINE Farbe, auf dem Platz trugen 27 von 57 im Bild dasselbe Petrol
+        else if (stufe === "reich") pool = gef;
         else if (stufe === "wehr") pool = gef.length ? [gef[Math.floor(_tagZahl(ort >>> 0, "livree") * gef.length)]] : St.roh;
-        else pool = gef.filter(function (f) { return P[f] < St.reichAb; }); // prettier-ignore
+        else pool = farben.filter(function (f) { return P[f] < St.reichAb; }); // prettier-ignore
         if (!pool.length) pool = St.roh;
         return {
             topColor: pool[Math.floor(_tagZahl(same >>> 0, "stand:top") * pool.length)],

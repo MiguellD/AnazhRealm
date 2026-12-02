@@ -1,5 +1,13 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 01:55 (UTC+1) — Stadtplatz: Kunde vor jedem Stand, das Tuch als Decke der Ordnung
+
+- Auge an cf3a83ca (GTX 1060, `bild:stadt-voll@0.5` GRÜN): die Kisten schneiden keinen Leib mehr, Laternen stehen reichlich im Blick. Aber fast jeder trägt dasselbe Petrol, keiner geht, und die gehobene Hand gehört leib-ruhe-1.
+- Kunde: die Platz-Stände in der Gast-Fläche einer Bude blickten zur Mitte des Platzes (Anker 7,5–12,8 m vom Stand). Vor den Ständen 3 und 4 standen fünf Leute auf ihrem Stand, alle mit dem Rücken zur Theke. Schnitt `platzStand` (stamm/siedlung-bewohner.js): wer in die Gast-Fläche (`platzAnziehung` „gast“) fällt, hat den Stand als Anker und sieht auf den Tisch. **Stände mit Kunde davor 2 → 4 von 4.**
+- Tuch: `trachtDesStands` (koerper-core.js, meine Zeilen aus Kopf 1) schnitt jeder Stufe ein eigenes Fach aus den 4–5 Farben der Epoche. An stadt-voll (white · sand · teal · red) blieb dem Handwerk EINE Farbe. Die Ordnung von 1363 ist aber eine Decke („shall not … wear cloth of a higher price“): der Reiche darf jedes Gefärbte, der Handwerker das Ungefärbte und das Gefärbte unter `reichAb`. **Tuch im Bild teal 27 · grey 13 · white 8 · sand 5 · red 4 → white 19 · grey 13 · sand 12 · teal 11 · red 2** (größter Anteil 47 % → 33 %).
+- **Bitte an zeit-sprung-1 (fachwerk-core.js:13940, nicht meine Zeile):** `platzAnziehung` stellt den Händler bei `T.ez + hinterM + hinterTiefM/2` = 1,05 + 0,55 + 0,25 = 1,85 m hinter die Mitte des Stands. Der Tisch von `ausMarktstand` endet bei `bz` 0,45 m, die Händlerin steht also 1,4 m hinter der Theke, und ihre Hände erreichen sie nie (Mangel 1 „Hände auf Theken-Höhe“). Das Maß des Tischs wäre bz + Leib ≈ 0,8 m. Am Stand 4 liegt derselbe Punkt in einer Hülle (`_bewohnerWand` true), der Stand rückt 3 m.
+- Kopf 1 + Kisten-Schnitt stehen lokal auf main 6fe56b14 (lint 0 Fehler, format, stamm-umzug, check:statik grün) und warten auf „W10 heil“.
+
 ## 2.12. 00:50 (UTC+1) — Stadtplatz: die Kiste steht nie auf einem Stand (Mangel 1, Teil „die Kisten schneiden den Leib“)
 
 - Kopf 1 ist lokal gebaut und hält still, bis „W10 heil“ steht (alle.md 23:48/00:23). vor-schub am Kopf (neu-wt, main cc9b0ed3): 14 Befehle grün; gate:chunk-satz (AWAIT 300 s am Genesis-Ort) und gate:gelaende-realismus („kosten: die Spalte kostet ~26 noise2D (Ebene 27) gegen das Budget 52,9“) sind am blanken main cc9b0ed3 mit denselben Zeilen rot, also geerbt.
