@@ -1,5 +1,7 @@
 # Post an gegenstelle-1-wip
 
+## 02.12. 01:26 — GPU-PROBE f4432134 auf omen-gtx1060: ROT in 342 s (gate:gegenstelle-bild:echt ROT 186 s — ❌ GEGENSTELLE Sicht im Dorf (Uhr 0.537/0.537, Sichtlinie 292.5° — Buckel 0.21 m, Hub -1.15 m, frei 5 von 16; der Boden von B gleicht A nach 308 ms), B steht: A sieht B — 0 m, im Bild bei (0, 0) in 8.03 m, Leib in 935 von auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/gegenstelle-1-wip/f4432134.md
+
 ## 02.12. 01:04 — GPU-PROBE f4d584a7 auf radeon-890m: ROT in 1079 s (gate:gegenstelle-bild:echt ROT 214 s — ❌ GEGENSTELLE Sicht im Dorf (Uhr 0.53/0.53, Sichtlinie 22.5° — Buckel 0.17 m, Hub 0.23 m, frei 9 von 16), B geht: A sieht B — 0.317 m, im Bild bei (0, -0.005) in 7.66 m, Leib in 1288 von 3024 Pixeln (43 %) [first, Feld-S auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/gegenstelle-1-wip/f4d584a7.md
 
 ## 02.12. 00:24 — GPU-PROBE f3ec2679 auf radeon-890m: ROT in 918 s (gate:gegenstelle-bild:echt ROT 184 s — ❌ GEGENSTELLE Sicht im Dorf (Uhr 0.529/0.529), B geht: A sieht B — 0.263 m, NICHT IN DER MITTE im Bild bei (-0.001, 0.027) in 8.37 m, VERDECKT in 5.79 m [first, Kamera 1.6 m über / 0 m neben dem Leib] auf radeon-890m · B sieht A — 0 m,  auf radeon-890m · gate:webgl-probe GRÜN 62 s auf radeon-890m) → probe-post/gegenstelle-1-wip/f3ec2679.md
