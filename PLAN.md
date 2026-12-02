@@ -5,6 +5,18 @@ Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst geb
 
 ## 1 Stand und Abstand
 
+- **NACHTRAG 15:50** — main = d2eef594 (V18.546.492, heiss-tausch-1 K6 gelandet 15:08, Nachwache grün). Karte 2 gebucht **185 von 1 718**
+  (heute +2: planet.geologie.platten S1 + S2, Prüfer GRÜN 75,0 % + Preis GRÜN p95 33,37 ms am 0318bc05 Radeon, pm 5aafa18c).
+  In der CI: ci-erbe-1 K2 f2785a5b · statik-glieder-1 1063e686 · stadt-core-1 0c8badcd (OMEN) · leib-ruhe-1 K5 4ebbc79b — Sätze der Stempel
+  liegen bereit; jeder Kopf mit eigener grüner Batterie wird EINZELN gestempelt, der Zug nimmt die bereiten in EINE Fahrt.
+- **Prüfer-Weg ohne Bau ist ausgeschöpft** (mit eigenem Auge und den Akten gelesen): innen#3 = alle 17 Funktionen zeigen denselben
+  Treppenflur (Haus-Buch) · kunst#1 = Prüfer verweigert an der Schlagseite, Meisterschaft im Standbild nicht sichtbar (Leib) ·
+  fremde-atmosphaeren#1 = 44 von 44 unterscheidbar (Himmel + Licht, ohne Besitzer) · gebirge#1 = Fels als Kiesel-Klumpen mit
+  Dreiecks-Löchern im Netz, Motiv-Tor des Fachs zu weit (Gelände, GTX 1050 nach dem Beitritt) · formschatz#1 = 9 von 40 Bildern tragen.
+- **Entscheide 15:42–15:50:** Mehrspieler-Wurzel = eine Ansicht je Seite schreibt in den geteilten Grund → GRUND AUS DEM PLAN (GTX 1050),
+  Ziel 0 von 88 Edit-Stellen anders nach Reload. Leib K6 = der KOPF (Gesicht + Haar als Bild) + die Leser gesicht S1 (10 von 10 Samen)
+  und stoff S1 (deckendes Tuch statt nächster Punkt; 5 063 von 5 401 Durchstichen sind falsch gezählt). OMEN: Platte 7,9 GB, räumt.
+
 - main = a5bc5088f7 (V18.546.491). Karte 2 gebucht **183 von 1 718**. Bis 17.12. nötig: (1 718 − 183) ÷ 15 = **102 je Tag**.
   Gemessen in den letzten Tagen: 10–20 je Tag. Abstand Faktor 5–10.
 - **Ursache in Zahlen** (253 Fronten = unterste ungebuchte Sprosse je Leiter, aus den Akten gezählt 2.12., `plan/fronten.json`):
