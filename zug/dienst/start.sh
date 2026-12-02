@@ -15,7 +15,7 @@ case "$BASH" in */sh | */sh.exe) set +o posix ;; *) [ -x /usr/bin/sh ] && exec /
 #     oder lebte unversioniert weiter: beides ist der Bruch.)
 #   3 STARTEN, abgekoppelt: jede Schleife startet über WMI (Elter WmiPrvSE, nicht die App) — sie überlebt App-Neustart und
 #     Konto-Wechsel. Eine lebende Schleife wird nie doppelt gestartet (PID-Schloss in gemein.sh).
-# Aufruf: start.sh            installieren + alle Schleifen starten, die nicht leben (zug · radeon · buche · puls · wache)
+# Aufruf: start.sh            installieren + alle Schleifen starten, die nicht leben (zug · buche)
 #         start.sh --blick    Stand je Schleife (lebt? Puls, Alter des Pulses) — schreibt nichts
 #         start.sh --fenster  dazu den Messplatz-Blick im eigenen Fenster öffnen (über den Explorer, auch er hängt nicht an der App)
 #         start.sh --stopp [zug|radeon|buche|puls|wache]   Schleife(n) samt Kindern beenden (ein Zug in Fahrt wird beim nächsten Start aufgenommen)
@@ -26,7 +26,7 @@ ZIEL_D=$R/artifacts/profiband/dienst
 ZIEL_W=$R/artifacts/profiband/werkzeug
 S=/tmp/claude/dienst
 MAN=$S/manifest.txt
-SCHLEIFEN="zug radeon buche puls wache" # radeon misst seit 15.11. abends nur noch die Stationen der Karte 2 (vision/richter-tafel.json), nicht mehr die eingefrorene 330er-Karte
+SCHLEIFEN="zug buche" # 2.12. (Konto 24, Wort des Schöpfers „hauptsach die geräte sind beschäftigt“): radeon (Runden-Liste), puls und wache starten nicht mehr — gemessen wird nur das berührte Buch von Hand, geredet wird direkt (PLAN.md Abschnitt 5; über 363 Runden-Listen der GTX 4,5 % grün)
 mkdir -p "$S" "$ZIEL_D" "$ZIEL_W"
 . "$(cd "$(dirname "$0")" && pwd)/gemein.sh" # schleife_lebt: EINE Regel, wer eine PID-Datei hält (pid + Start, sh.exe oder bash.exe)
 lebt() { schleife_lebt "$S/$1.pid"; }
