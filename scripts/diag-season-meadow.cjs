@@ -9,7 +9,9 @@
 //   F1  `_saisonMul(phase)`: Sommer-Mitte exakt ×1, Herbst und Winter deutlich verschieden;
 //   F2  keine Paletten-Literale in der Shell (die dritte Palette im Stamm, `_seasonTint`, bewacht gate:fluss S5b);
 //   F3  `_tickSeason` fährt die Uniform aus `_saisonMul` (kein Neubau) und bestellt jede gelegte Karte einer anderen Stufe
-//       des Jahrs neu (`_karteJahrTakt`), nie je Bild.
+//       des Jahrs neu (`_karteJahrTakt`), nie je Bild — nie die Nadel-Art: ihre Karte ist in jeder Stufe dasselbe Bild, sie backt
+//       die Sommer-Stufe (`_karteJahrDerZelle`; landmarken-9 Kopf 26: jede Welle backte jede Nadel-Karte neu, an der GTX 1050 stand
+//       die Schlange der 62 Zellen nie leer).
 // JEDE STUFE LIEST DAS JAHR (w21-laub-jahr-fern, Befund des Schöpfers: im Winter wich das Laub nah, Karte und Ferne blieben voll):
 //   F4  die Karte backt im Jahr (`_karteJahr`, der Eingang ihres Bakes `_karteWeltBacken`): Sommer ×1, Winter in der Präsenz
 //       und Tönung des EINEN Gesetzes;
@@ -60,9 +62,11 @@ function pruefe(o) {
         stammLib.fehlt(null, /0x6a9a3e|0xb0702a|0x6e6650/, { datei: SHELL, wandel: o.shell }),
         stammLib.fehlt.wo
     );
-    // die Sommer-Karten a, b backen im Herbst neu, c trägt seine Stufe (8), d ist nicht gelegt; der zweite Takt ruht
-    const z = (key, jahr, gebacken = 1) => [key, { key, jahr, gebacken }];
-    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0)]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {} }); // prettier-ignore
+    // die Sommer-Karten a, b backen im Herbst neu, c trägt seine Stufe (8), d ist nicht gelegt, die Fichte f backt die Sommer-Stufe
+    // (die Nadel-Art); der zweite Takt ruht
+    const z = (key, jahr, gebacken = 1, preset) => [key, { key, jahr, gebacken, preset }];
+    const w = Object.assign(Object.create(A.prototype), { _kartenAtlas: { zellen: new Map([z("a", 0), z("b", 4), z("c", 8), z("d", 0, 0), z("f", 0, 1, "fichte")]) }, _impostorBakeQueue: [], _schneeTakt() {}, _pegelTakt() {} }); // prettier-ignore
+    if (o.zelleJahr) w._karteJahrDerZelle = o.zelleJahr;
     w.state = { seasonPhase: 0.625, autoSeason: false };
     const u = { uSeasonMul: { value: { r: 1, g: 1, b: 1 } } };
     w._ensureSeasonUniforms = () => (w.state.seasonUniforms = u);
@@ -120,6 +124,24 @@ function pruefe(o) {
     const rang = pear(rk(kal), rk(REIHE.map((_, i) => i)));
     const stoff = !stammLib.fehlt("_jahrLage", /laubImJahr\([\s\S]*userData\.jahrArt|userData\.jahrArt[\s\S]*laubImJahr\(/, { wandel: o.stamm }) && !stammLib.fehlt("_foundryBuildGroup", /_phaenoArtVon\(/, { wandel: o.stamm }); // prettier-ignore
     pruef("F7 die Phänologie je Art", rang >= 0.8 && stoff, "Kalender (Woche) " + REIHE.map((a, i) => a + " " + kal[i]).join(" · ") + " · Rang " + rang.toFixed(3) + (stoff ? "" : " · der Stoff liest die Art nicht")); // prettier-ignore
+    // F8 DIE WIESE TÖNT NUR IHR GRÜN (himmel-buch-1, `_saisonTon`, SAISON_GESETZ `stroh`): das Sommer-Laub c = s · bau trägt im Herbst
+    // und Winter GENAU c ⊙ mul, die Ähre (`stroh` × 1,15, die hellste Ecke des Grases) steht wie im Sommer und ihre Albedo ≤ 1; der
+    // Gras-Stoff (`_foundryTreeMaterial`) liest das Gesetz, die Ähre des Kerns (`seedCol`, `seedTan`) liest `stroh`. Täter vorher:
+    // jede Gras-Ecke × mul — die Ähre im Herbst bei Albedo R 1,48 (die glühende Wiese unter Decke, Küste 0,5, Radeon 42048540).
+    const lin = (hex) => [16, 8, 0].map((s) => { const v = ((hex >> s) & 255) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); // prettier-ignore
+    const ton = (c, ph) => { const m = o.welt(ph); return (o.ton || A._saisonTon)(ctx.__phytoCore.WIND_ZAHLEN, c, [m.r, m.g, m.b]); }; // prettier-ignore
+    const laub = lin(SG.bau).map((q) => q * 0.6);
+    const aehre = lin(SG.stroh).map((q) => q * 1.15);
+    const fehlerLaub = Math.max(...[0.625, 0.875].flatMap((ph) => { const m = o.welt(ph), t = ton(laub, ph); return [m.r, m.g, m.b].map((q, i) => Math.abs(t[i] - laub[i] * q)); })); // prettier-ignore
+    const hAehre = ton(aehre, 0.625);
+    const kern = o.kern || null; // die Wandlung des Kerns im Selbsttest — der Helfer liest die Datei selbst
+    const kernLiest = !stammLib.fehlt(null, /vegFarbe\(P\.seedTan \|\| SAISON_GESETZ\.stroh\)/, { datei: "foundry-core.js", wandel: kern }) && !stammLib.fehlt(null, /seedTan: SAISON_GESETZ\.stroh/, { datei: "foundry-core.js", wandel: kern }); // prettier-ignore
+    const stoffLiest = !stammLib.fehlt("_foundryTreeMaterial", /_saisonTon\(/, { wandel: o.stamm });
+    pruef(
+        "F8 die Wiese tönt nur ihr Grün",
+        fehlerLaub < 1e-12 && Math.max(...hAehre) <= 1 && hAehre.every((q, i) => Math.abs(q - aehre[i]) < 1e-12) && kernLiest && stoffLiest, // prettier-ignore
+        `Laub ×mul Fehler ${fehlerLaub.toExponential(1)} · Ähre Herbst ${hAehre.map((q) => q.toFixed(3)).join(",")} (Sommer ${aehre.map((q) => q.toFixed(3)).join(",")})` + (kernLiest ? "" : " · der Kern trägt die Ähre als Literal") + (stoffLiest ? "" : " · der Gras-Stoff tönt ohne `_saisonTon`") // prettier-ignore
+    );
     return aus;
 }
 const WELT = (ph) => A.prototype._saisonMul.call(null, ph, {});
@@ -137,6 +159,8 @@ if (SELBSTTEST) {
     check("Selbst-Test 5: ohne Leser → F3 rot", roh({ mul: () => null }, "F3"));
     // die Brüche des Befunds (w21): der Takt bestellt nie, die Karte backt Sommer, Ferne und Kamm tragen nur Farbe
     check("Selbst-Test 6: Takt bestellt nie → F3 rot", roh({ takt() {} }, "F3"));
+    // der Täter von landmarken-9 Kopf 26: jede Zelle backt die Stufe der Welt, die Welle bestellt die Nadel-Karte neu
+    check("Selbst-Test 6b: Nadel in der Welle → F3 rot", roh({ zelleJahr() { return this._karteJahr(this.state.seasonPhase); } }, "F3")); // prettier-ignore
     check("Selbst-Test 7: Karte backt Sommer → F4 rot", roh({ karteJahr: () => ({ praesenz: { x: 1 } }) }, "F4"));
     check("Selbst-Test 8: Ferne ohne Präsenz → F5 rot", roh({ krone: (Z, p, S, K) => ({ farbe: K, deckung: 1 }) }, "F5"));
     check("Selbst-Test 9: Kamm färbt nur → F5 rot", roh({ kamm() {} }, "F5"));
@@ -146,6 +170,10 @@ if (SELBSTTEST) {
     // der Täter von jahreslauf#2: EINE Kurve für jede Art (die Art fällt), der Stoff liest die Präsenz ohne Art
     check("Selbst-Test 12: eine Kurve für jede Art → F7 rot", roh({ praesenz(ph, out) { return A.prototype._saisonPraesenz.call(this, ph, out); } }, "F7")); // prettier-ignore
     check("Selbst-Test 13: Stoff ohne Art → F7 rot", roh({ stamm: (s) => s.replace('this._stoffWert(T, "userData.jahrArt", "vec2")', "T.vec2(376, -1)") }, "F7")); // prettier-ignore
+    // der Täter der glühenden Wiese (himmel-buch-1): jede Gras-Ecke × mul, der Stoff ohne das Gesetz, die Ähre als Literal im Kern
+    check("Selbst-Test 14: jede Ecke × mul → F8 rot", roh({ ton: (Z, c, m) => c.map((q, i) => Z.mul(q, m[i])) }, "F8"));
+    check("Selbst-Test 15: Stoff ohne Gesetz → F8 rot", roh({ stamm: (s) => s.replace("AnazhRealm._saisonTon(", "AnazhRealm._saisonTonAlt(") }, "F8")); // prettier-ignore
+    check("Selbst-Test 16: Ähre als Literal → F8 rot", roh({ kern: (t) => t.replace("P.seedTan || SAISON_GESETZ.stroh", "P.seedTan || 0xc8b27a") }, "F8")); // prettier-ignore
     selbsttestEnde(errs, "die Jahres-Linse feuert.");
     process.exit(0);
 }
