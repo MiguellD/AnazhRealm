@@ -242,3 +242,40 @@ Objekt- und jede Ecken-Zahl bleibt:
   viktorianisch 0x7e4636 → 0x754e3d) — vier Zahlen, `world-params` und `render-config` byte-gleich.
 - Plattform-Ratsche v6 (`plattform-ratsche.json`): cos 26, sin 15 → 11, atan 17 → 18, tan 14 (Summe 72 → 69) — der
   gemessene Ton-Faktor der L2 und der Hülle liegt je Kultur auf einer anderen Stufe, die Drift kippt andere Fälle.
+
+## Nachtrag STOFF AM HOLZBAU UND DER SINUS IM RASTER (02.12.2026, haus-stoff-1) — die Bohle im Band, die Terrasse in ihrer Stufe
+
+Vertrags-Akt (Karte 2 `mensch.bau.huelle`; die Landung haus-stoff-1 Kopf 1 bewegte die Bytes des Holzbaus ohne Mint — die
+Nachwache am main b84481c9 stand an sieben Zeilen rot, dieser Akt heilt sie im Kern und friert danach ein):
+
+- **KOPF 1 (der Stoff altert am Bau, das Raum-Licht der fernen Stufen, das Gefüge der fernen Wand, die Bohlen-Tafel, das Reet
+  in Lagen, der Holzturm):** die gewollte Bewegung — das Feld des Holzbaus ist in jeder Stufe EINE Tafel, die Fern-Fenster
+  stehen im Tageslicht-Quotienten ihres Körpers, die ferne Wand des Holzbaus trägt Ständer und Riegel.
+- **DIE BOHLE IM BAND** (`BLOCKHOLZ_DECKE` 0,225): die Bohle folgt dem Holz der Kultur × 1,4, höchstens bis zur Decke der
+  Holz-Klasse (Albedo ≤ 0,25) — alpenchalet 0,276 → 0,198; das Raum-Licht R3 trennt wieder (der Raum war dunkler als seine Wand).
+  Der Deckel bewegt DREI Kulturen (lineare Leuchtdichte der Bohle, Faktor in Schritten von 0,02): alpenchalet × 1,40 → 1,20
+  (0,312 → 0,223, −28,5 %) · holzhuette × 1,28 (0,274 → 0,224, −18,4 %) · russisch × 1,34 (0,243 → 0,222, −8,9 % — das
+  Holzdorf der Werkbank); japanisch, norwegisch, skandinavisch und schwarzwald bleiben bei × 1,4 (0,131–0,208).
+- **DAS METALL DES HOCHHAUSES** 0x9a9aa2 → 0x96969e (seine Stufe 1 steht im Licht der Stufe 0, × 1,066: 0,463 → 0,430, Band
+  ≤ 0,45); der Umschlag `spec/asset-contract/v1/golden/recipes.json` trägt die EINE Zahl (10132130 → 9868958).
+- **DIE TERRASSE IN IHRER STUFE** (gate:regler-wirkt Teil 2, Soll L1/L0 ≤ 0,5 und L2/L0 ≤ 0,15; mit der Bohlen-Tafel fiel die
+  L0 des Holzbaus, die Terrasse stand in der L1 bei 0,525 an sechs Kulturen, japanisch in der L2 bei 0,176): die Lochwand der
+  Flächen-Stufe legt Brüstung und Sturz je Wand als EIN Band (3 + n statt 1 + 3n Kisten, derselbe Körper), die Brüstung der
+  Flächen-Stufe trägt je dritten Stab dreifach breit und den Pfosten alle 3 m, die der fernen Stufe den Stab ohne Kopf und Fuß
+  und den Pfosten an den Enden; das gestufte Dach trägt keinen Schwung (`DEF_fv`: das Feld teilte jede Wand der Tiers).
+  Gemessen (Samen 1, terrasse=1): alpenchalet 0,525 → 0,494 · schwarzwald 0,525 → 0,494 · skandinavisch 0,522 → 0,492 ·
+  holzhuette 0,517 → 0,485 · norwegisch 0,508 → 0,478 · japanisch 0,523 → 0,460, L2 0,176 → 0,095.
+- **DIE ZEILE DER STUFE 1** (`PORTAL_RENDER_CONFIG.lod.budget.haus[1].tris` 44 000 → 37 400): das Höchste der 512 Fälle fiel
+  mit der Bohlen-Tafel auf 18 720 (japanisch/2), unter die halbe Zeile — die Budget-Wand war nicht mehr dicht; 37 400 liegt
+  über dem höchsten Regler-Rand (schwarzwald bend=1 37 370) und unter dem Doppelten des Gemessenen.
+- **DER SINUS IM RASTER** (`_noise01`): der Sinus des Rauschens je Ecke steht auf 1e-9, bevor er mit 43 758 wächst — das
+  Rauschen rückt um höchstens 2,2e-5, die Farbe jeder rauschenden Ecke um weniger als 2e-6 (darum bewegt sich JEDER Fall der
+  Häuser und jede Ausstattung mit Stein oder Holz im Rauschen). Plattform-Ratsche v6: cos 15 → 4, sin 7 → 0, tan 12 → 4
+  (Summe 34 → 8); v6a bleibt plattformgleich.
+- Byte-Beweis (Mint 02.12. gegen die Goldens von main 1270ebbd, geprägt vor Kopf 1): `haeuser.json` 0 von 258 byte-gleich
+  (L0 0/65, L1 0/64, L2 0/65, Stufe 3 0/64), Objekt- und Ecken-Zahl gleich an 228 von 258 (30 Fälle: der Holzbau und die
+  Brüstungen der fernen Stufen); `ausstattung.json` 171 von 241 byte-gleich (L0 36/81, L1 63/80, Stufe 3 72/80; es bewegen sich
+  Relief 35 · Schild 17 · Feuerstelle 5 · Marktstand 4 · Denkmal 3 · Markstein 3 · Brunnen 2 · Laterne 1), jede Objekt- und
+  Ecken-Zahl gleich.
+- `siedlung.json`: der Slot trägt die Palette seines Alters (`stoffAlter`, Kopf 1) — „Kolenwert“ ({"seed":12345,"nH":6})
+  wechselt, „Lusi“ ({"seed":7,"nH":12}) bleibt byte-gleich.
