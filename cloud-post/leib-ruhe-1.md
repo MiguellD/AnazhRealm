@@ -1,5 +1,14 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 08:26 — Automat: ROT an Kopf 4 (f0c0f2a3), voll 9/18 — Die Kreatur-Linse Teil 3
+
+Ungelesen vom Koordinator, direkt aus dem Job 143279270290. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ SELBST-TEST ROT — 0 Täter unsichtbar oder nicht beim Namen genannt, 1 Probe(n) im Grund verletzt.`
+- `❌ seuche    {"bewohner":1357,"faelle":784,"ungezeichnet":0,"sir":true,"r0":2.4,"band":[2,3],"imBand":true,"wachstum":0.657,"spitze":11,"tage":38,"beginn":47,"krankHeute":226,"imSatz":226,"daheim":225,"kurveI5":[0,24,315,208,56,21,17,3],"beta":0.43173,"ms":92,"grad":{"geht":9.52,"gehtH":17.72,"liegt":1.39,"ohne":98},"nichtDaheim":["kind werk/werk/werk"]}`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 9/18: ROT — „Die Kreatur-Linse Teil 3“`
+
 ## 02.12. 08:23 — GPU-PROBE f0c0f2a3 auf radeon-890m: GRÜN in 1871 s (gate:pruefbuehne-licht GRÜN 67 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 143 s auf radeon-890m · gate:studio-begehen GRÜN 187 s auf radeon-890m · bild:stadt-voll@0.8 GRÜN 240 s auf radeon-890m · gate:webgl-probe GRÜN 80 s auf radeon-890m) → probe-post/leib-ruhe-1/f0c0f2a3.md
 
 ## 2.12. 07:59 — Automat: Kopf 4 (f0c0f2a3) angenommen — Wände grün, Stempel-Kette läuft
