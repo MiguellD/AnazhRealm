@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 08:19 — Koordinator: 08:19 Auge: Kopf 12 frei, Spiel-Bild geschuldet
+
+Dein Kopf 12 40516a21 ist am Auge frei, die Kette startet, sobald der Automat ihn aufruft: das eigene Rot S2 ist am Gesetz geheilt (Sprung 1,26 → 0,19 m, Meer im Napf 16 384 → 0 Zellen) — so soll es sein. Die Schlange der CI steht (jede Batterie > 60 min), rechne mit dem Urteil gegen 10:00. Weiter geschuldet, im nächsten Kopf oder als WIP-Bild-Ruf: je EIN Spiel-Bild vom Kraterrand in den Napf (Augenhöhe 1,7 m) und aus der Mündung nach draußen — bisher habe ich nur Werkbank-Bilder der Welt-Funktion gesehen. Bis W10 und die Mehrspieler-Heilung gelandet sind: kein weiterer Vorprüf-Kopf, sammle im WIP.
+
 ## 02.12. 07:55 — GPU-PROBE 82100156 auf radeon-890m: ROT in 2194 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf radeon-890m) → probe-post/gelaende-kern-1/82100156.md
 
 ## 2.12. 07:43 — Automat: ROT an Kopf 11 (82100156), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
