@@ -59,7 +59,9 @@ async function runsFuer(sha, zweige = []) {
     }
     // DER FILTER DER API HINKT (2.12.: head_sha und branch fanden 30 min lang keinen Lauf nach 17:25, die ungefilterte Liste trug jeden) —
     // ohne Fund die jüngsten 100 Läufe, gefiltert auf den SHA
-    if (!je.size) for (const x of (await api(`/actions/runs?per_page=100`)).workflow_runs || []) if (x.head_sha === sha) je.set(x.id, x);
+    // … und er liefert LÜCKEN (18:17: die GPU-Probe ja, der grüne Code-Check nein): fehlt der Code-Check, kommt die Liste dazu
+    if (![...je.values()].some((x) => x.name === "Code-Check"))
+        for (const x of (await api(`/actions/runs?per_page=100`)).workflow_runs || []) if (x.head_sha === sha) je.set(x.id, x);
     for (const z of zweige) {
         const r = await api(`/actions/runs?branch=${encodeURIComponent(z)}&per_page=30`);
         for (const x of r.workflow_runs || []) if (x.head_sha === sha) je.set(x.id, x);
@@ -300,7 +302,8 @@ async function erbeLaeufe(kette) {
             if (rs.length) break;
         }
         // der Filter der API hinkt (wie runsFuer): ohne Fund die jüngsten 100 Läufe, gefiltert auf den SHA
-        if (!rs.length) rs = ((await api(`/actions/runs?per_page=100`)).workflow_runs || []).filter((x) => x.head_sha === g.sha);
+        if (!rs.some((x) => x.name === "Code-Check"))
+            rs = rs.concat(((await api(`/actions/runs?per_page=100`)).workflow_runs || []).filter((x) => x.head_sha === g.sha && !rs.some((y) => y.id === x.id)));
         for (const r of rs) if (r.name === "Code-Check" && r.status === "completed") r.jobs = (await api(`/actions/runs/${r.id}/jobs?filter=latest&per_page=100`)).jobs || [];
         m.set(g.sha, rs);
     }
