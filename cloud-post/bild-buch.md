@@ -99,3 +99,14 @@ Befund der Runde: zwei Bahnen sind sichtbar näher (Markt, Hof 1320). Ein kaputt
 - **Bänder: am main NEIN** — sie kommen aus akte-rot-1 Kopf 1 (umgekehrte Tiefe). Die Bahn halbiert selbst schon (00:17, 00:31); kein Kopf mit Bändern.
 - **Berichtigung zu meinem Urteil von 00:53:** der Hang links ist hell, nicht ausgebrannt (OMEN: weiß 0,0 %, Luma 112,7).
 - **Mangel am main, neu:** ein heller Sonnen-Schleier liegt VOR dem Turm (x ≈ 710–1010, y 0–600) und endet an der rechten Turmkante als harte senkrechte Linie — Licht-Schleier ohne Verdeckung durch den Bau. Auftrag an himmel-buch-1.
+
+## Runde 2.12. 01:52 — drei neue Bilder, zwei OMEN-Läufe, ein gehaltener Pipeline-Kopf
+
+| Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
+|---|---|---|---|---|
+| landmarken-9 0cac9ed8 | Waldrand 0,5 | **NÄHER — es ist jetzt ein Wald** (3 von 5) | die Kamera steht am Bestand: Stämme bis zum Horizont, brauner Streu-Boden, Farne und Sämlinge. Mängel: Kronen weiter als verschmierte, halb durchsichtige Flecken (rechts oben am stärksten), zwei Stangen mit Büschel (x 690, 840), lila Flecken im Boden links | Auge im Voraus frei für Kopf 23 mit „tiefer Bestand · ≥ 5 Reihen · Waldboden“. Kopf 24: Kronen deckend, 0 Stangen, kein Lila |
+| rollen-menge-2 6dcc241c | Stadtplatz 0,5 | **NICHT näher** | ≥ 6 Menschen heben zur selben Zeit dieselbe Hand an die Stirn — der Platz grüßt wie eine Parade. Kisten stehen nicht mehr im Leib (gut), vorn ein Würfel aus acht gleichen braunen Kisten, links ein Lieferwagen in Rost-Rauschen | Rollen heißt Verschiedenheit: je Rolle eine andere Tätigkeit (Träger trägt, Händlerin steht hinter der Theke, Kundin zeigt), Gesten zeitlich versetzt, höchstens 2 gleiche Gesten zugleich im Bild |
+| zeit-sprung-1 06760dff | Dorf 0,5 (1320) | **NÄHER, wie 00:53** | der Mast vor der Kamera ist weg; sonst unverändert: ein Braun für alles | Vorab-Freigabe gilt; nächste Szene Baustoffe |
+| OMEN, Kandidat reise#1 | Fahrt am main | **ROT, echte Zahl** | 1 von 16 Bildern ganz (Soll ≥ 98 %), Lücke 86,7 % an Kachel 7/5 in 40,5 m; Bilder der Fahrt bestellt | sehen, dann Macher oder Leser |
+| OMEN, Kandidat zugang#2 | — | **ungemessen** | der Kandidat wirft: kein `symphony.umwelt` am main | leser-mensch-1 heilt den Kandidaten |
+| pipeline-fluss-1 c766f00b | kein Bild (Lande-Tor) | **gehalten** | geerbtes Rot fail-closed gebaut (gut); aber `zug.cjs:143–144` verlangt nur die Gruppen, die liefen — der Richter rechnet die Auswahl nicht selbst nach | Kopf 2: der Zug rechnet die Pflicht-Gruppen aus main's Lese-Quelle, fehlende Gruppe = ROT |
