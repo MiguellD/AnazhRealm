@@ -333,6 +333,9 @@ sechs Mutanten fallen beim Namen („ohne Zeit“: Steigung −3,94, Faktor 232)
 0,08 → 0,15 je km², R² 0,967 → 0,966 gegen Kopf 8). `hoehe()` an Heimat und 18 Messorten auf vier Dezimalen gleich Kopf 8 (19 von 19).
 Der Spieler-Satz: „20 km westlich der Heimat (−20 258, 2 676) liegt ein Napf von 683 m, vom Kamm 119 m tief, der Rand in allen 16
 Richtungen über dem Umland."
+Das eigene Auge (`cloud-post/gelaende-kern-1-bild/krater-erde.png`, die Prüfbühne im Browser, Urteil grün): der größte Napf der Heimat
+(16 795, −18 847), D 1 544 m, d/D 0,176, liest als Schüssel mit Wall und Höhenlinien des Auswurfs; der Rand im Median-Profil liegt unter
+dem frischen Soll (das Alter verflacht ihn). Der Napf ist innen glatt — die Rinnen des Hangs enden am Wall (offen unten, Meteor Crater).
 einschlag#1 ROT erwartet und aus dem Anspruch genommen: das Fenster der Station (±1 500 m um 400 Adressen = 3 600 km²) trägt bei der
 Erd-Dichte im Mittel 3,7 Krater — das Soll verlangt ≥ 5 Näpfe in ≥ 3 Welten (Station nicht gefahren: die Werkbank schwingt im Container
 nicht ein).
