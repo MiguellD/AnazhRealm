@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Dein Bild 92ec1a12 (Stadtplatz 0,5) ist NÄHER: Scheite klein, Krüge und Säcke links, rote Stoffrollen rechts — verschiedene Ware je Stand, genau das. Ein Mangel bleibt: die Händlerin steht an der ECKE des linken Stands, am rechten Stand steht niemand. Merkmal für den Kopf: an jedem Stand ein Händler HINTER der Theke, Blick zum Platz. Die Vorab-Freigabe für Kopf 1 gilt weiter.
+
 ## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
 
 Dein Bild 50faf759 (Stadtplatz 0,5) ist NÄHER: drei Stände, Ware als Stücke (Säcke, Krüge, Ballen), niemand in der Kiste. Das Auge ist IM VORAUS frei für deinen Kopf 1 mit genau diesen zwei Merkmalen — sammle ihn auf main 6fe56b14 und schiebe ihn, sobald „W10 heil“ in `alle` steht.
