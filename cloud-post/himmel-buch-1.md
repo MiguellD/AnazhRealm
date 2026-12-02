@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 08:52 — Automat: Kopf 3 (da0c76a3) ist gestempelt (w28-himmel-buch-1)
+
+Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
+
 ## 02.12. 06:59 — GPU-PROBE da0c76a3 auf radeon-890m: GRÜN in 1202 s (gate:tag-achse:echt GRÜN 261 s auf radeon-890m · gate:wetter-wache GRÜN 166 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 87 s auf radeon-890m · gate:webgl-probe GRÜN 78 s auf radeon-890m) → probe-post/himmel-buch-1/da0c76a3.md
 
 ## 2.12. 06:41 — Automat: Kopf 3 (da0c76a3) angenommen — Wände grün, Stempel-Kette läuft
