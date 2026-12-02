@@ -2739,29 +2739,23 @@ class AnazhRealm_stoff_material {
 
     // DIE LAGE DES PIXELS an der Bank-Fläche s (dieselbe Regel wie gelaende-core `folgeLage` und `gesteinAn`: die oberste Lage, deren
     // Unterkante s nicht übersteigt) → { ton: vec3 (das Mittel ihres Gesteins), lage: [Unterkante, Oberkante, Rate m, k von oben] } —
-    // die Lage reist als Argument in die Fels-Funktion (`G.lage`). EINE Schleife fester Länge über die ganze Reihe (die Zeilen ab
-    // `zahl` wählt keine Auswahl): bis zur Bank-Dicke je Gesteinsart lief sie bis zur Uniform `zahl` — der Schritt, den die Fels-Schleifen
-    // des Gesetzes nie tun (`falte`: feste Zahl), und gate:webgl-probe fiel an ef8bcd49 auf der GTX 1050 (D3D11) mit dem Absturz der Seite.
+    // die Lage reist als Argument in die Fels-Funktion (`G.lage`). Die Reihe ist nach der Unterkante GEORDNET (Zeile 0 das Grundgebirge
+    // bei −∞, die Lagen von unten steigend, die ungenutzten bei +∞): die Zeile j ist die letzte, deren Unterkante ≤ s — eine Halbierung
+    // in ⌈log₂ N⌉ festen Schritten (55 Zeilen: 6), danach drei Lesungen (Oberkante, Rate, Ton). Bis hier lief eine Schleife über alle
+    // 55 Zeilen mit zwei Lesungen je Schritt (110 indizierte Lesungen der Uniform-Reihe im Fels-Pixel): gate:webgl-probe fiel an
+    // ef8bcd49 (GTX 1050) und 5b4af058 (GTX 1060, D3D11) mit dem Absturz der Seite, neun andere Bahnen am selben Gerät grün.
     _gesteinLageAn(T, s) {
         const R = this._gesteinTonFern(T);
         const a = T.Fn(() => {
             const sv = T.float(s).toVar();
-            const z = T.vec4(-1e9, 1e9, 0, 0).toVar();
-            T.Loop(R.N, ({ i }) => {
-                const zeile = R.reihe.element(i);
-                const gilt = i.lessThan(R.zahl);
-                const unter = gilt.and(sv.greaterThanEqual(zeile.x));
-                const ueber = gilt.and(sv.lessThan(zeile.x));
-                z.assign(
-                    T.vec4(
-                        T.select(unter, zeile.x, z.x),
-                        T.select(ueber, T.min(z.y, zeile.x), z.y),
-                        T.select(unter, R.raten.element(i).x, z.z),
-                        T.select(unter, T.float(i), z.w)
-                    )
-                );
-            });
-            return z;
+            const j = T.int(0).toVar();
+            for (let st = 1 << Math.floor(Math.log2(R.N - 1)); st >= 1; st >>= 1) {
+                const c = T.min(j.add(st), R.N - 1).toVar();
+                j.assign(T.select(sv.greaterThanEqual(R.reihe.element(c).x), c, j));
+            }
+            const ueber = T.min(j.add(1), R.N - 1);
+            const oben = T.select(j.add(1).lessThan(R.zahl), R.reihe.element(ueber).x, T.float(1e9));
+            return T.vec4(R.reihe.element(j).x, oben, R.raten.element(j).x, T.float(j));
         })();
         const j = a.w;
         return {
