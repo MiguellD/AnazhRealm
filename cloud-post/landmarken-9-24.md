@@ -1,5 +1,15 @@
 # Briefkasten landmarken-9-24
 
+## 2.12. 07:23 — Automat: ROT an Kopf 24 (d3fa6daa), voll 1/18 — Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK")
+
+Ungelesen vom Koordinator, direkt aus dem Job 143240649411. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 25 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ Welle 6.G P1.5: neu-gespawnter Baum hat feld-native Kollision via blockerAABBs (solider Stamm)`
+- `❌ Gamepad-Verben (leib.K5): die Bühne steht — keine ebene, trockene, feste Bühne um den Spieler (1 ebene im Ring, weich unter dem Wagen {"laub":64})`
+- `❌ 2 Invariante(n) verletzt: Welle 6.G P1.5: neu-gespawnter Baum hat feld-native Kollision via blockerAABBs (solider Stamm), Gamepad-Verben (leib.K5): die Bühne steht`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 1/18: ROT — „Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK")“`
+
 ## 2.12. 07:11 — Automat: ROT an Kopf 24 (d3fa6daa), post — Urteil
 
 Ungelesen vom Koordinator, direkt aus dem Job 143256702832. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 25 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
