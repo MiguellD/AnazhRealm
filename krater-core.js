@@ -73,6 +73,8 @@
     // je Klasse k: D_k, die Zelle, die größte Reichweite (3 R ≤ 3 D_k) und die Kante `fuss` der Bezugsfläche — D_k / 2, die Kante
     // des gröbsten Netzes, das den Napf noch trägt (`kraterStufe`, Nyquist): der Bezug ist für jeden Frager derselbe und baut nie ein
     // feineres Netz, als die Klasse trägt (ohne Kante baute ein Frager der Masche 600 m 922 Knoten der Ebene 2, gate:gelaende-realismus)
+    const KACHEL = 4096; // m: die Kachel der leeren Fläche (`kraterAn`)
+    const STUFE = Object.freeze(Array.from({ length: KRATER.klassen }, (_, k) => 2 ** k));
     const KLASSE = Object.freeze(
         Array.from({ length: KRATER.klassen }, (_, k) => {
             const Dk = KRATER.d0 * Math.pow(2, k);
@@ -154,7 +156,7 @@
         let F = _felder.get(key);
         if (F) return F;
         if (_felder.size > 32) _felder.clear();
-        F = Object.freeze({ saat: key, s: saatZahl("krater:" + key), fenster: Array.from({ length: KRATER.klassen }, () => ({ xa: NaN, xb: NaN, za: NaN, zb: NaN, liste: [] })) });
+        F = Object.freeze({ saat: key, s: saatZahl("krater:" + key), fenster: Array.from({ length: KRATER.klassen }, () => ({ xa: NaN, xb: NaN, za: NaN, zb: NaN, liste: [] })), leer: { xa: NaN, xb: NaN, za: NaN, zb: NaN }, kacheln: new Map() });
         _felder.set(key, F);
         return F;
     }
@@ -222,9 +224,37 @@
         return u >= 1 ? 0 : 1 - u * u * (3 - 2 * u);
     }
     function kraterAn(F, x, z, h, grund, memo, aus, bisK) {
+        // DIE LEERE FLÄCHE (die meisten Spalten): die Kachel von `KACHEL` m um die Spalte, die kein Krater mit seinem Auswurf erreicht
+        // (`kraterImFenster`, einmal je Kachel gemerkt) — `F.leer` hält die letzte freie; dort ist die Spalte eine Rechteck-Prüfung
+        // (auch im Wirt: gelaende-core `hoeheGrund` prüft sie vor dem Ruf). Bis hier war sie die Schnittmenge der Klassen-Fenster
+        // (160 m): die dünne Liste der Ebene in gate:gelaende-realismus wechselte das Fenster mit jedem zweiten Ruf (alpha 28,5 noise2D
+        // gegen main 25,9, Decke 26,4)
+        const ab = bisK === undefined ? 0 : bisK + 1;
+        const E = F.leer;
+        if (ab === 0) {
+            if (x >= E.xa && x < E.xb && z >= E.za && z < E.zb) {
+                if (aus) aus.tan = aus.w = 0;
+                return h;
+            }
+            const ti = floor(x / KACHEL), tj = floor(z / KACHEL);
+            const kk = ti * 1048576 + tj;
+            let frei = F.kacheln.get(kk);
+            if (frei === undefined) {
+                frei = kraterImFenster(F, ti * KACHEL, tj * KACHEL, (ti + 1) * KACHEL, (tj + 1) * KACHEL).length === 0;
+                if (F.kacheln.size > 4096) F.kacheln.clear();
+                F.kacheln.set(kk, frei);
+            }
+            if (frei) {
+                E.xa = ti * KACHEL;
+                E.xb = E.xa + KACHEL;
+                E.za = tj * KACHEL;
+                E.zb = E.za + KACHEL;
+                if (aus) aus.tan = aus.w = 0;
+                return h;
+            }
+        }
         let tan = 0;
         let wMax = 0;
-        const ab = bisK === undefined ? 0 : bisK + 1;
         for (let k = KRATER.klassen - 1; k >= ab; k--) {
             const { C, reich, fuss } = KLASSE[k];
             // die Krater der Zellen um die Spalte EINMAL je Fenster (`F.fenster[k]`): der Bau fragt Spalte um Spalte in derselben
@@ -276,8 +306,14 @@
 
     // DIE STUFE DES FRAGERS (wie gelaende-core `netzStufe`): ein Netz der Kante `fuss` trägt den Napf ab D_k ≥ 2 fuss (Nyquist);
     // was es nicht trägt, trägt die Fläche davor. Ohne `fuss` (jeder Frager am Ort) gelten alle Klassen.
+    // die Stufe des Fußes: die größte Klasse k mit 2^k < 2 fuss / d0 (−1 ohne Fuß) — ohne `Math`: im Sandkasten der Linse ist jeder
+    // Griff auf den globalen Namen teuer, und die Netz-Profile fragen sie je Spalte
     function kraterStufe(fuss) {
-        return fuss > 0 ? Math.min(KRATER.klassen - 1, Math.ceil(Math.log2((2 * fuss) / KRATER.d0)) - 1) : -1;
+        if (!(fuss > 0)) return -1;
+        const q = (2 * fuss) / KRATER.d0;
+        let k = -1;
+        while (k < KRATER.klassen - 1 && q > STUFE[k + 1]) k++;
+        return k;
     }
 
     function kraterImFenster(F, x0, z0, x1, z1) {
