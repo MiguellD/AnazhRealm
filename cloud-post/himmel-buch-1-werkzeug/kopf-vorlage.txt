@@ -1,0 +1,73 @@
+Vorprüfung himmel-buch-1 2 (auf main 9cc72f3e): Turm im Dorf 0,34 ohne Sonnen-Schleier — Luma 91,0 → 19,9, links ÷ rechts 2,02 → 1,14; Ähre der Wiese unter Herbst-Decke Albedo R 1,48 → 0,66; Haufenwolke am Nachmittag 0 → 10 Gattungen, Gipfel 14–17 h in 10 % → 85 % der Saaten; Alter der Gezeit −62 h → +35,0 h [gpu-probe: gate:tag-achse:echt, gate:wetter-wache, gate:pruefbuehne-licht, bild:kueste@0.5] [ci voll]
+
+Basis-Kopf: 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (main) · eigener Vorgänger: 5cbf2a51d88318bb7b304af37025702ca49d04ec
+(Kopf 1, nicht in main; dieser Kopf sammelt ihn mit, Post 06:04 „Schiebt jetzt“). Der Stand der Arbeit: WIP `himmel-buch-1-wip`.
+
+Geschnitten (fünf Merkmale, je an EINER Wurzel):
+1. Der Schleier vor dem Bau — `stamm/bild-kosten.js` `luftVorFlaeche`: der Godray-Schacht trägt nur die In-Streuung VOR der Fläche,
+   1 − e^{−τ} der EINEN Luft (`luft.faktor`, Koschmieder β); bis hier lag er gleich auf jedem Pixel (`base + bloom + godray`), auch auf
+   dem Turm in 60 m (jetzt 1,2 %). Linse gate:post-kette (d) GODRAY-WAND, Selbsttest „Godray über der Wand (Schleier)“ ROT beim Namen.
+2. Die Wiese tönt nur ihr Grün — SAISON_GESETZ trägt das tote Glied `stroh` (0xc8b27a; foundry-core `seedCol`/`seedTan` lesen es),
+   `AnazhRealm._saisonTon` entmischt die Ecke in grün (`bau`) und tot (`stroh`) nach kleinsten Quadraten (GV/NPV, Roberts u. a. 1993;
+   Asner & Heidebrecht 2002) und tönt nur den grünen Anteil; EIN Anschluss im Gras-Stoff (`_foundryTreeMaterial`). Das Sommer-Laub bleibt
+   GENAU c ⊙ mul (Fehler 4·10⁻¹⁷). Linse gate:season-meadow F8, Selbst-Tests 14–16 (jede Ecke × mul · Stoff ohne Gesetz · Ähre als Literal).
+3. Die Nah-Streu weicht als ganze Pflanze — die wiegende Streu maskiert nicht mehr im Dither-Saum (das schraffierte Viereck), sie
+   schrumpft um ihren Fuß mit EINEM Gewicht je Pflanze (`AnazhRealm._streuWeichGewicht`, die Formel `_durchsichtGewicht` am Punkt ihrer
+   Achse nächst dem Auge); Stoff (`_streuWeicht`), Fadenkreuz (`_durchsichtSteht`) und Linse (`scripts/lib/kamera-nah.cjs`) rechnen über
+   dieselbe Funktion; die wiegende Streu wirft nie. Linse gate:kamera-laub K1 „Streu-Raster“ und „Streu-Gestalt“ (der echte TSL-Graph:
+   das Gewicht liest die Ecke nie), Selbst-Tests 5 neue Fälle.
+4. Das Wolken-Buch — `wolken-core.js` (`__wolkenCore`, im Manifest, `Gesetz("wolken:wolkeAm")`): Basis Espy 125 m/K über dem Magnus-Taupunkt,
+   Grenzschicht nach Tennekes 1973 aus dem Fluss der Sonne, Haufenwolke bis 0,4 (Berg & Kassianov 2008), zehn WMO-Gattungen; die Bühne
+   `worlds/wolken/studio.js` (`index.html?studio=wolken`, neun Regler über der EINEN Hülle). Der EINE Anschluss: `cloudCover` liest
+   `_wolkenAmOrt` (stamm/bild-himmel.js). Linse (WO) in gate:wetter-wache, der gepflanzte alte Zwilling fällt ROT an ANSCHLUSS; Absenz:
+   jeder Schreiber von `cloudCover.value` in stamm/ ruft `_wolkenAmOrt` (1 Schreiber).
+5. Die Gezeit an der Mond-Uhr (Kopf 1) — `gelaende-core.js` `GEZEIT` (nur die GEZEIT-Zeilen): M2 am Mond, S2 an der Sonne (g_S2 36,6°),
+   die Hafenzeit κ legt jede Geburt ins Mittel; der Stamm liest Stunde, Mond und Hafenzeit aus `_weltTag()`. Linse gate:worker-dichte
+   --gezeit (MOND, GEBURT).
+
+Gemessen (vorher → nachher, gleiche Bedingungen):
+  Turm Dorf 0,34 (gleiche Kamera): Luma 91,0 (σ 49,5) → 19,9 (σ 7,1), links ÷ rechts 2,02 → 1,14 — main 6fe56b14 an der OMEN gegen den
+  Sammel-Baum an der GTX 1050 (Probe e6b0b026, ABNAHME GRÜN, bauSatz 17,1 %); Turm/Himmel neben der Sonne 0,71 → 0,10 (Foto 0,30).
+  Ähre im Herbst: Albedo R 1,48 → 0,664 (R/B 7,6 → 3,0; nachher 0,664 · 0,512 · 0,224 = Sommer); headless F8, Küste 0,5 Reihe 42048540 → 63b1c8fd.
+  Nah-Streu (gate:kamera-laub, 1 920 Stellungen an Ankunft · Ufer · Lichtung · Hang): wiegende Stoffe im Saum 2 von 2 → 0 von 2,
+  Nah-Deckung 0,00 %; Küste 0,5 an der GPU: Viereck und Keil fort (Reihe 42048540 → 63b1c8fd → aea21f39 → 2b5df04d).
+  Wolke: `cloudCover` 0,12 zu jeder Stunde → Tagesgang am Spieler (Cu 12,5–17 h, Deckung 0,65–0,67), Station S3 Gipfel 14–17 h in
+  10 % → 85 % der Saaten (Soll ≥ 80 %), 10 von 10 Gattungen; 0,076 ms je Ruf.
+  Gezeit: Alter −62 h → +35,0 h (Band 24–48 h), Station S2 springNippTage 14,915 d (Soll 14,77 ±2 %), tage 31, phasenSpanne 174,3°.
+
+Bild (Dreier unter cloud-post/himmel-buch-1-bild/):
+  dorf-0.34-dreier.png — Referenzfoto (Bogen tageszeit-licht #10, tiefe Sonne hinter einem Baum: Stamm/Himmel 0,30) ↔ Spiel vorher
+  421fd930 (Turm/Himmel 0,71, Schleier über dem Bau) ↔ Spiel nachher 35f73044 (0,10); am Sammel-Baum bestätigt e6b0b026 (GTX 1050).
+  kueste-0.5-paar.png — Küste 0,5 unter Decke, die Reihe des Orts an der Radeon/GTX; die Abnahme dort bleibt ROT „bodenSatz 1,4 % ·
+  wasserSatz 1,5 % < 5 %“ wie am main (die Kamera steht im hohen Gras, kein Täter dieses Kopfs). Der Ruf dieses Kopfs: bild:kueste@0.5.
+
+Was der Spieler sieht: im Dorf am Morgen steht der Turm neben der tiefen Sonne klar und dunkel wie im Gegenlicht statt hinter einem
+milchigen Schleier, die Wiese an der Küste bleibt unter grauem Herbsthimmel grün-strohfarben statt orange zu glühen, das Schilf dicht
+vor dem Auge zieht sich als ganze Pflanze weg statt als schraffiertes Viereck, und am Nachmittag wachsen die Haufenwolken zum Gipfel um 16 Uhr.
+
+Linsen (eigene, mit Selbsttest): gate:post-kette (d) GODRAY-WAND · gate:season-meadow F8 · gate:kamera-laub K1 Streu-Raster/Streu-Gestalt ·
+gate:wetter-wache (WO) · gate:worker-dichte --gezeit. Die Wände des Vor-Schubs: QUELLTEXT-WAND (F8 liest den Kern über stammLib.fehlt)
+und der Stoff-Wand-Anker „Null-Knoten (Bauer)“ ziehen mit dem Bauer `_kameraDurchsichtNode` um.
+
+vor-schub: 28 Befehle grün (am Kopf-Baum auf 9cc72f3e: npm run lint (0 Fehler, 4 Warnungen) · npm run -s format:check ·
+  npx prettier --check der berührten Dateien · npm run check:statik · node scripts/stamm-umzug.cjs --nach-karte (0 Abweichungen) ·
+  git merge-tree --write-tree origin/main HEAD (Exit 0) · 22 Selbst-Tests nach R6 an den berührten Dateien: kamera-laub, season-meadow,
+  wetter-wache, worker-dichte --gezeit, planet --anker, tier-anatomie, sprache, bump-version, atlas, vendor-anker, kreuz-mass,
+  daten-contract, omen-messfolge, mensch-zuege, pack-contract, fluss, takt, ci-deckung, apparat, koerper-kern, wasser-leben, profiband;
+  die übrigen 95 der 117 (Laufzeit-Byte cores.manifest.json weckt jede Welt-Linse) fährt die Batterie)
+Probe grün e6b0b026 (bild:dorf@0.34, Sammel-Baum, GTX 1050: ABNAHME GRÜN); 2b5df04d (bild:kueste@0.5): Bild ohne Viereck und Keil,
+  die Abnahme ROT nur an bodenSatz/wasserSatz wie am main.
+
+Station-Kandidat: cloud-post/himmel-buch-1-station/ (ANSPRUCH.txt, BEGRUENDUNG.txt mit je einer BEGRUENDUNG-<sprosse>.txt, k2-planet.diff gegen k2-planet.js im Zweig `punkte-maschine`, k2-kosmos.diff gegen k2-kosmos.js im Zweig `punkte-maschine`).
+karte2.planet.wasser.gezeiten#1 · GRÜN · Periode der Halbtags-Tide 12,42 h ±2 % (das Soll der Station S1) — S1 periodeH 12,353 an der GTX gehalten, die Radeon-Messung fährt der Vor-Richter
+karte2.planet.wasser.gezeiten#2 · GRÜN · Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 % — Kandidat headless 14,915 d, tage 31, Spanne 174,3°
+karte2.planet.wetter.wolken#3 · ROT · sichtbare Gattung = verlangte ≥ 80 % · Cumulus-Gipfel 14–17 Uhr in ≥ 80 % — Gipfel 85 % GRÜN, gattungProzent ROT (die Kuppel ist EINE FBM-Schicht in welt-licht.js, Halter saaten-sitzung-1)
+karte2.planet.kosmos.sternhimmel#2 · ROT · ~9 000 Sterne bis mag 6 — Zählkurve gegen BSC5 13,8 % gegen ≤ 10 % (das Galaxie-Modell in welt-licht.js, Halter saaten-sitzung-1)
+karte2.erleben.bild.himmel#1 · ROT · Zenit gegen gemessenen Klarhimmel ±0,3 EV — Befund BEGRUENDUNG-himmel1.txt (das Medium des Spiels liegt in der NBS-Messung, Preetham ≈ 1 EV darüber), der Koordinator entscheidet
+
+Offen: wolken#3 gattungProzent und sternhimmel#2 am Halter von welt-licht.js; himmel#1 beim Koordinator; Laub und Rinde der Bäume
+dithern im Saum weiter (Messname kamera-laub K1 Streu-Raster, Klasse Laub ohne Zeile). Karte 2 gebucht 181 von 1 718 (dieser Kopf
+beansprucht gezeiten#1 und gezeiten#2). Status ZWISCHENSTAND.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018S1W4e3iChUjBVW8kGnJp7

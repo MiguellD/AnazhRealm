@@ -2,6 +2,12 @@
 
 Basis: main abb95ad5953307d60c442740d59257d74d3b62dc (1.12., geprüft mit `git ls-remote`). Karte 2 gebucht 177 von 1 718 (heute 181).
 
+## Übergabe (Ordnung 2.12. 09:37, für das nächste Konto)
+
+- Letzter Kopf: da0c76a3db1c1fc30b659e3abc215897e47ba53e (Kopf 3, gestempelt 08:52, gelandet in main e524140b V18.546.489); WIP `himmel-buch-1-wip`.
+- Offen: kueste wasserSatz ≥ 5 % an keinem Watt erreichbar (Schilf am Meer, Schritt 37 · Befund beim Koordinator); wolken#3 gattungProzent und sternhimmel#2 am Halter von welt-licht.js (saaten-sitzung-1); himmel#1 beim Koordinator; Laub und Rinde dithern im Saum (kamera-laub K1).
+- Nächster Schnitt: Kopf 4 = der Beleg zählt das Schilf (`belegMessen` `schilfAuge`/`schilf`, S20c) + Ort kueste neu (am WIP, auf main e524140b, Vor-Schub R6 117: 95 + 5 grün, 17 laufen seriell) — geschoben erst nach W10 und mp-folge-3 am main und dem Wort zum Schilf am Meer.
+
 ## Täter-Zahlen (gemessen in node, `scripts/lib/welt-boot.cjs` fadenScope, VOR dem Schnitt)
 
 - **sternhimmel#2** — `welt-licht.js:2309` `kosmosHimmel(kosmos("anazh-realm-seed"))`: n = 9 466 Sterne, `hell6` = 5 530 (mag ≤ 6,0),
@@ -324,5 +330,10 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    keinen Röhricht-Gürtel) — Halter phyto-core `bodenGewicht` ist landmarken-9, die Zeile in foundry-core; kein Schnitt dieser
    Bahn ohne Wort des Koordinators. Darum noch kein Kopf 4 mit `bild:kueste@0.5`: er fiele vorhersagbar an wasserSatz.
    Vor-Schub läuft: R6 weckt 117 Selbst-Tests (welt-orte.cjs liest jede Welt-Linse), Lauf mit Deckel 240 s je Befehl.
+
+38. 09:37 (alle.md) ORDNUNG gelesen: WIP gesichert, kein Vorprüf-Kopf bis W10 und mp-folge-3 am main; Übergabe-Zeilen oben. Kopf 3 in
+   main e524140b. Vor-Schub Kopf 4 auf e524140b: R6 weckt 117 (welt-orte.cjs), parallel 95 grün; die übrigen 22 (Port-Kollision
+   127.0.0.1:4392 im Parallel-Lauf, 240-s-Deckel, swiftshader unter Last) seriell: 5 von 5 grün bisher. Werkzeuge der Sitzung in
+   `cloud-post/himmel-buch-1-werkzeug/` (Schilf-Suche samt Lauf ±1,5 km, R6-Liste, Kopf-Vorlage).
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

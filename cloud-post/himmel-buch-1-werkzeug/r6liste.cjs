@@ -1,0 +1,13 @@
+const fs = require("fs"), path = require("path"), Module = require("module");
+const f = path.join(process.cwd(), "scripts/lib/ci-klasse.cjs");
+const m = new Module(f, null); m.filename = f; m.paths = Module._nodeModulePaths(path.dirname(f));
+m._compile(fs.readFileSync(f, "utf8").replace("if (require.main === module)", "if (false)") + "\nmodule.exports.r6Diff = r6Diff;", f);
+const K = m.exports, kx = K.r6Diff();
+const yml = fs.readFileSync(".github/workflows/check.yml", "utf8");
+const skripte = JSON.parse(fs.readFileSync("package.json", "utf8")).scripts;
+const runs = [...yml.matchAll(/run:\s*(\|[\s\S]*?(?=\n\s*-\s|\n\s*\w+:\s)|.*)/g)].map((x) => x[1].replace(/^\|/, ""));
+const b = [];
+for (const r of runs) K.r6Text(r, skripte, (x) => K.r6Urteil(x, kx), b);
+const laeuft = [...new Set(b.filter((z) => z.startsWith("R6 läuft")))];
+console.log(laeuft.length + " laufen, " + new Set(b.filter((z) => z.startsWith("R6 ruht"))).size + " ruhen");
+console.log(laeuft.join("\n"));
