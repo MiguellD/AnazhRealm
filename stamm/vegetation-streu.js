@@ -1907,9 +1907,10 @@ class AnazhRealm_vegetation_streu {
 
     // DIE GRENZEN DER LEIBER (das EINE Stufen-Gesetz für Mensch und Tier): die Grobstufe der Gelenk-Gestalt (Stufe 1) ab dem
     // Haushalt der Zeile ihres Ofens (`ab`, `hyst` — `_gelenkGestalt`), das Feld (Stufe 3: die Glieder-Kapseln im Welt-March)
-    // jenseits der EINEN Nah-Grenze (ANALOG_NAH_M) — der Mensch der Menge (`_menge`), sobald sein Leib am Schirm unter
-    // LOD_SCHIRM.leib.mengePx Bildpunkte fällt (mensch.K3: der Morgengang trägt das ganze Dorf), im Ruhe-Sichtfeld wie jede Stufe
-    // (Tempo und Fernglas legen keine um). Die EINE Wahl liest sie (`_stufeNachGrenzen`), vom EINEN Auge (`_lodAuge`); je Schirm
+    // jenseits der EINEN Nah-Grenze (ANALOG_NAH_M), im Ruhe-Sichtfeld wie jede Stufe (Tempo und Fernglas legen keine um). DER
+    // MENSCH DER MENGE (`_menge`) TRÄGT KEIN FELD (menge-voll-3): seine ferne Stufe ist der Satz seiner Siedlung (`_bewohnerSatz`:
+    // derselbe Leib-Raum, dieselbe Palette, derselbe Stand und Gang, nur das Netz gröber) — bis hier fiel er unter 64 Bildpunkten
+    // (19,8 m am Schirm 1080) in die Kapseln des Welt-March, eine Holzpuppe im Mittel seiner Töne in der Pose seiner Gestalt. Die EINE Wahl liest sie (`_stufeNachGrenzen`), vom EINEN Auge (`_lodAuge`); je Schirm
     // einmal gerechnet. Ohne Zeichenpuffer (der Null-Renderer) trägt die Menge bis zur Nah-Grenze. `zeilen` = der Schirm des Takts
     // (wer je Leib fragt, liest ihn EINMAL je Takt, `_schirm`).
     _gelenkGrenzen(g, zeilen) {
@@ -1935,21 +1936,11 @@ class AnazhRealm_vegetation_streu {
         const alt = F[menge ? 1 : 0];
         const w = this._schirm().wahl; // Zeilen und Sichtfeld der EINEN Brennweite
         if (alt && alt.z === z && alt.w === w) return alt;
-        const L = AnazhRealm.LOD_SCHIRM.leib;
-        const N =
-            menge && z > 0
-                ? Math.min(AnazhRealm.ANALOG_NAH_M, (L.mengeKoerperM * AnazhRealm._brennweite(z)) / L.mengePx)
-                : AnazhRealm.ANALOG_NAH_M;
-        const hm = Math.min(L.feldHystM, menge ? L.mengeHystM : Infinity);
-        const ab = AnazhRealm._wechselGesetz(menge ? "menge" : "tier", 3, 1, z, N + hm / 2);
-        return (F[menge ? 1 : 0] = {
-            erste: 0,
-            grenzen: [{ stufe: 3, ab, h: hm / (2 * N + hm) }],
-            ein: N,
-            aus: N + hm,
-            z,
-            w,
-        });
+        if (menge) return (F[1] = { erste: 0, grenzen: [], ein: Infinity, aus: Infinity, z, w });
+        const N = AnazhRealm.ANALOG_NAH_M;
+        const hm = AnazhRealm.LOD_SCHIRM.leib.feldHystM;
+        const ab = AnazhRealm._wechselGesetz("tier", 3, 1, z, N + hm / 2);
+        return (F[0] = { erste: 0, grenzen: [{ stufe: 3, ab, h: hm / (2 * N + hm) }], ein: N, aus: N + hm, z, w });
     }
     // Trägt das Feld am Auge (Stufe 3)? `menge` = die Art des Felds (`_feldGrenzen`), `nah` = er steht diesseits (die Hysterese hält
     // ihn bis `aus`) — die EINE Nah-Grenze für Tier, Mensch und die Fernform der Streu (`_streuFernBahn`).
@@ -2970,15 +2961,14 @@ AnazhRealm.LOD_DISTANCES = (() => {
 // steht am Haushalt; der Wagen wechselt an der Maske des Baums (die Limousine trägt dort 0,02 px). `px` = die Bildpunkte, die ein
 // Wechsel tragen darf (das Soll, Nanite: < 1 Pixel). `zeilen` = der Schirm des Solls (1920 × 1080). `hyst` = die Hysterese der gebauten Arten ohne eigene im Buch
 // (`_stufeNachGrenzen`: hinein ab (1 + h)·d, zurück unter (1 − h)·d). `leib` = der Haushalt des Felds der Leiber (`_feldGrenzen`):
-// das Feld trägt jenseits der Nah-Grenze, zurück erst `feldHystM` diesseits; der Mensch der Menge, sobald sein Leib
-// (`mengeKoerperM` hoch) unter `mengePx` Bildpunkte fällt, zurück `mengeHystM` diesseits. `bewegungMS` = das Tempo, bei dem die
+// das Feld trägt jenseits der Nah-Grenze, zurück erst `feldHystM` diesseits (der Mensch der Menge trägt keins). `bewegungMS` = das Tempo, bei dem die
 // Bedeutung eines Leibs sich verdoppelt (`_bedeutung`: der Gang des Menschen, 1,4 m/s). `ausserBild` = das Gewicht eines Leibs
 // außer dem Bild (`_bedeutung`: er folgt jedem im Bild — ein Leib im Bild auf nahM (8 m) wiegt das 31-Fache eines außer Bild auf 0,5 m im Gang).
 AnazhRealm.LOD_SCHIRM = Object.freeze({
     px: 1,
     zeilen: 1080,
     hyst: 0.1,
-    leib: Object.freeze({ feldHystM: 10, mengeKoerperM: 1.8, mengePx: 64, mengeHystM: 4 }),
+    leib: Object.freeze({ feldHystM: 10 }),
     bewegungMS: 1.4,
     ausserBild: 1e-3,
     fehler: (() => {

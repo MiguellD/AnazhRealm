@@ -76,7 +76,6 @@
         },
         "mass": {
             "stamm/siedlung-bewohner.js": ["kopfM: 1.8"],
-            "stamm/vegetation-streu.js": ["mengeKoerperM: 1.8"],
             "fachwerk-core.js": ["augeM: 1.6", "eyeY: 1.62"],
             "klang-core.js": ["augeM: 1.7"],
             "worlds/fachwerk/fachwerk.js": ["eyeY:1.62"],
