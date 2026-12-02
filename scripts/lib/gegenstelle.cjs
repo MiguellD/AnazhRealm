@@ -490,7 +490,7 @@ const bildLage = (P) =>
             q.set(i & 1 ? L.box.max.x : L.box.min.x, i & 2 ? L.box.max.y : L.box.min.y, i & 4 ? L.box.max.z : L.box.min.z).project(s.camera);
             [R.x0, R.x1, R.y0, R.y1] = [Math.min(R.x0, q.x), Math.max(R.x1, q.x), Math.min(R.y0, q.y), Math.max(R.y1, q.y)];
         }
-        const p = s.playerMesh.position;
+        const p = s.playerMesh.position, cw = s.camera.getWorldPosition(new THREE.Vector3());
         // WAS DIE KAMERA VOM LEIB ZEICHNEN DARF (Probe f4d584a7: im Bild von B das Schild von A, der Leib fehlt — 2 % der Pixel): je Teil
         // die Kette der Sichtbarkeit bis zur Szene, die Ebene der Kamera, der Stoff; dazu die Stufe der Gestalt (`_gelenkStufe`) und
         // wo die Füße zum Feld der Seite stehen (der Leib unter dem Boden)
@@ -513,12 +513,18 @@ const bildLage = (P) =>
         });
         const gl = e.mesh.userData && e.mesh.userData._gelenk;
         const fussY = e.y - r.constructor.PLAYER_FOOT_OFFSET, feldY = r._voxelSurfaceY(e.x, e.z);
-        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), teile: L.teile.length, zeichnet, fehlt, teilListe, knochenM: +knochenM.toFixed(2), gestalt: e.meshKind + (gl ? (gl.istFern ? "/fern" : "/nah") : ""), fussUeberFeldM: Number.isFinite(feldY) ? +(fussY - feldY).toFixed(2) : null }; // prettier-ignore
+        return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), vorn: n.z < 1, distM: +dist.toFixed(2), rahmen: R, feldVorM: +Math.min(vor, 999).toFixed(2), modus: s.cameraMode, kamUeberLeibM: +(c.y - p.y).toFixed(2), augeSoll: +(r.constructor.PLAYER_FOOT_OFFSET + r.constructor.EGO_AUGE_M).toFixed(2), auge: [+(cw.y - (p.y - r.constructor.PLAYER_FOOT_OFFSET)).toFixed(2), +(cw.y - r._voxelSurfaceY(cw.x, cw.z)).toFixed(2), +Math.min(r._ceilingHeadroom(), 99).toFixed(2)], teile: L.teile.length, zeichnet, fehlt, teilListe, knochenM: +knochenM.toFixed(2), gestalt: e.meshKind + (gl ? (gl.istFern ? "/fern" : "/nah") : ""), fussUeberFeldM: Number.isFinite(feldY) ? +(fussY - feldY).toFixed(2) : null }; // prettier-ignore
     });
 // DER LEIB IM BODEN (Null-Rezept nach f4d584a7: B frisch im Dorf zeichnet den stehenden A mit den Füßen 2,92 m unter seinem Feld, Sekunden
 // später 0 m — A rührte sich nicht, das Feld von B an seinem Ort stand 2,9 m höher): ROT, wenn die Füße mehr als 0,3 m unter dem Feld der Seite stehen
 const IM_BODEN_M = 0.3;
 const imBoden = (l) => !!l && Number.isFinite(l.fussUeberFeldM) && l.fussUeberFeldM < -IM_BODEN_M;
+// DAS AUGE DES SEHERS (97255ba3, GTX: B sah A hinter Gras-Blättern, die vor seiner Kamera groß wie Türen standen — die Schwellen der
+// Häuser auf der Höhe des Horizonts): die Ego-Kamera steht auf ihrer Höhe über den eigenen Füßen (PLAYER_FOOT_OFFSET + EGO_AUGE_M,
+// koerper-bewegung), nicht mehr als AUGE_TIEF_M darunter — ein tieferes Auge (die Decken-Probe `_ceilingHeadroom` klemmt es unter
+// jede Decke der Physik) ist ROT beim Namen, die Decke steht als Zeuge daneben
+const AUGE_TIEF_M = 0.3;
+const augeTief = (l) => !!l && Array.isArray(l.auge) && l.auge[0] < l.augeSoll - AUGE_TIEF_M;
 const inMitte = (l, mitte = MITTE_NDC) => !!l && l.vorn && Math.abs(l.x) <= mitte && Math.abs(l.y) <= mitte;
 // DER LEIB IN DEN PIXELN (f3ec2679, eigenes Auge: B stand auf der Kuppe, ein Grasbüschel vor dem Auge, von A nur das Schild): derselbe
 // Blick ein zweites Mal ohne den fremden Leib (sein Stoff unsichtbar — `mesh.visible` setzt das Spiel je Bild neu), gezählt die Pixel im
@@ -791,16 +797,16 @@ function sichtUrteil(m, wo) {
     const stehtGut = (x) => Math.max(x.abweichungM, Number.isFinite(x.maxM) ? x.maxM : 0) <= m.leibM; // der Moment des Bilds UND die Proben
     // das Bild ist der Beweis: der fremde Leib steht in der Mitte des Bilds jeder Seite (bildLage, an der Kamera des Schusses) und, wo die
     // Pixel gezählt sind (echte GPU, stehende Kamera), deckt er ≥ 15 % seines Rahmens
-    const imBildGut = (l) => inMitte(l) && !imBoden(l) && (!l.pixel || l.pixel.anteil >= LEIB_PIXEL_ANTEIL);
+    const imBildGut = (l) => inMitte(l) && !imBoden(l) && !augeTief(l) && (!l.pixel || l.pixel.anteil >= LEIB_PIXEL_ANTEIL);
     const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && imBildGut(m.aSiehtB.imBild) && imBildGut(m.bSiehtA.imBild) && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA))); // prettier-ignore
     const pix = (l) => (!l.pixel ? (m.pixel ? ", Pixel nicht gezählt (die Kamera geht)" : "") : ", Leib in " + l.pixel.px + " von " + l.pixel.rahmenPx + " Pixeln (" + Math.round(100 * l.pixel.anteil) + " %" + (l.pixel.anteil >= LEIB_PIXEL_ANTEIL ? ")" : " — VERDECKT)") + ", die Kamera schickt " + l.pixel.zug.haupt + " Teile ab, andere Pässe " + l.pixel.zug.andere); // prettier-ignore
-    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + pix(l) + (l.vorn ? "" : ", HINTER DER KAMERA") + " [" + l.modus + ", Feld-Strahl " + l.feldVorM + " m, " + l.gestalt + " zeichnet " + l.zeichnet + " von " + l.teile + " Teilen, Knochen bis " + l.knochenM + " m von der Mitte" + (Object.keys(l.fehlt).length ? " " + JSON.stringify(l.fehlt) : "") + ", Füße " + l.fussUeberFeldM + " m über dem Feld" + (imBoden(l) ? " — IM BODEN" : "") + "]"); // prettier-ignore
+    const lage = (l) => (!l ? "ohne Leib im Bild" : (inMitte(l) ? "" : "NICHT IN DER MITTE ") + "im Bild bei (" + l.x + ", " + l.y + ") in " + l.distM + " m" + pix(l) + (l.vorn ? "" : ", HINTER DER KAMERA") + " [" + l.modus + ", Feld-Strahl " + l.feldVorM + " m, " + l.gestalt + " zeichnet " + l.zeichnet + " von " + l.teile + " Teilen, Knochen bis " + l.knochenM + " m von der Mitte" + (Object.keys(l.fehlt).length ? " " + JSON.stringify(l.fehlt) : "") + ", Füße " + l.fussUeberFeldM + " m über dem Feld" + (imBoden(l) ? " — IM BODEN" : "") + ", Auge des Sehers " + l.auge.slice(0, 2).join(" m über den Füßen / ") + " m über dem Feld, Decke " + l.auge[2] + " m" + (augeTief(l) ? " — AUGE ZU TIEF (Soll " + l.augeSoll + " m)" : "") + "]"); // prettier-ignore
     const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m, " + lage(x.imBild) + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
     // die Täter-Zeile je Seite, die durchfällt: kurz und zuerst (der Post des Dienstes kappt die lange Zeile)
     for (const [wer, x] of [["A sieht B", m.aSiehtB], ["B sieht A", m.bSiehtA]]) {
         const l = x.imBild;
         if (!l || imBildGut(l)) continue;
-        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
+        console.log("❌ GEGENSTELLE Täter " + wer + " (B " + m.name + "): " + (l.pixel ? Math.round(100 * l.pixel.anteil) + " % Pixel, Kamera schickt " + l.pixel.zug.haupt + "/" + l.teile + " Teile, andere Pässe " + l.pixel.zug.andere + "; " : "") + l.gestalt + ", zeichenbar " + l.zeichnet + "/" + l.teile + " " + JSON.stringify(l.fehlt) + ", Füße " + l.fussUeberFeldM + " m, Auge des Sehers " + l.auge.join("/") + " m über Füßen/Feld, Mitte (" + l.x + ", " + l.y + ") in " + l.distM + " m, Teile " + JSON.stringify(l.teilListe)); // prettier-ignore
     }
     const L = m.linie;
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + ", Sichtlinie " + (L.k * 22.5) + "° — Buckel " + L.buckelM + " m, Hub " + L.hubM + " m, Wiese " + L.wiese + ", frei " + L.frei + " von 16; der Boden von B gleicht A nach " + m.boden.ms + " ms, Gitter Δ bis " + Math.max(...m.boden.ab.map((d) => Math.abs(d.gitter))).toFixed(2) + " m, Wiese A/B/B zeichnet " + m.boden.ab.map((d) => d.wiese.join("/")).join(" ") + ", Streu A/B " + m.boden.ab.map((d) => d.streu.join("/")).join(" ") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -885,6 +891,9 @@ if (require.main === module) {
                 const ib = imBoden({ fussUeberFeldM: -2.92 }) && !imBoden({ fussUeberFeldM: -0.01 });
                 console.log("GEGENSTELLE Selbsttest Im Boden: Füße 2,92 m unter dem Feld (f4d584a7) " + (imBoden({ fussUeberFeldM: -2.92 }) ? "→ ROT beim Namen" : "galt als stehend ✗") + " · 0,01 m " + (imBoden({ fussUeberFeldM: -0.01 }) ? "galt als im Boden ✗" : "steht") + (ib ? " ✅" : "")); // prettier-ignore
                 if (!ib) rot.push("Selbsttest Im Boden");
+                const [tief, recht] = [augeTief({ auge: [0.62, 0.6, 0.07], augeSoll: 2.1 }), augeTief({ auge: [2.08, 2.07, 99], augeSoll: 2.1 })];
+                console.log("GEGENSTELLE Selbsttest Auge: 0,62 m über den Füßen " + (tief ? "→ ROT beim Namen" : "galt als recht ✗") + " · 2,08 m " + (recht ? "galt als zu tief ✗" : "steht") + (tief && !recht ? " ✅" : "")); // prettier-ignore
+                if (!tief || recht) rot.push("Selbsttest Auge");
             }
             console.log("GEGENSTELLE B frisch (" + G.leerVorher + " Peers vor der Geste) bootet in " + G.bootMs + " ms → Geste → Gast in " + G.gesteMs + " ms, sieht nach " + G.sichtMs + " ms · A " + G.a.peers + " Peers (" + G.a.rolle + ") · B " + G.b.peers + " Peers (" + G.b.rolle + ", Welt " + (G.a.welt === G.b.welt ? "gleich" : "VERSCHIEDEN") + ")");
             if (!(G.a.peers >= 1 && G.b.peers >= 1 && G.a.welt === G.b.welt)) rot.push("Gegenstelle");

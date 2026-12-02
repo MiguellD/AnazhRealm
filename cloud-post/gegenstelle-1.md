@@ -417,4 +417,13 @@ Ende) die Büschel des Gesetzes bei A und bei B (`_nahWieseKachelBueschel`) und,
 die Nah-Streu beider Seiten. Null-Rezept: Wiese A/B/B zeichnet 8/8/8 · 1/1/1 · 1/1/1 · 0/0 · 0/0 — gleich, und dünn. Zeigt das Gerät
 dieselben Zahlen, ist der Wall kein Gras dieses Gesetzes, und der nächste Schnitt sucht ihn in der Streu oder der Ferne.
 
+**02:30 — Probe 97255ba3 (GTX 1060) ROT 180 s — die Wiese ist gleich, der Wall ist das Auge von B.** Boden nach 665 ms gleich, Gitter bis
+0,18 m, Wiese A/B/B zeichnet 8/8/8 · 1/1/1 · 1/1/1 · 0/0/0 · 0/0/0, Streu 2/2 und sonst 0/0 — auf der Linie steht fast kein Gras. Und doch
+sieht B den mittigen A in 7,68 m in 1 % der Pixel hinter Blättern so groß wie Türen. Mein Auge auf beiden Bildern: bei B liegen die
+Schwellen der Häuser auf der Höhe des Horizonts, die Kamera steht knapp über dem Boden; bei A steht sie auf Augenhöhe, B darauf zu 31 %.
+Die wenigen Büschel des Gesetzes werden aus 0,x m Höhe zum Wall. Im Null-Rezept steht das Auge beider Seher 2,1 m über ihren Füßen
+(PLAYER_FOOT_OFFSET + EGO_AUGE_M). Die Ego-Kamera klemmt ihr Auge unter jede Decke der Physik (`_ceilingHeadroom`, koerper-bewegung).
+Geschnitten: das Auge des Sehers ist jetzt Teil des Urteils — mehr als 0,3 m unter seiner Höhe ist ROT beim Namen („AUGE ZU TIEF“), die
+Decke der Physik steht als Zeuge daneben; Selbsttest 0,62 m → ROT, 2,08 m steht.
+
 Karte 2 gebucht 181 von 1 718 (karte-2-stand im Zweig `punkte-maschine`) — ZWISCHENSTAND.
