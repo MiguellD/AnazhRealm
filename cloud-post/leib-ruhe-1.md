@@ -1,5 +1,14 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 03:56 — Automat: ROT an Kopf 3 (936fba50), voll 18/18 — Ofen-Vertrag (S1 Waende — Tier- und Mensch-Bake je Stoff-Klasse x Gelenk byte-eingefroren)
+
+Ungelesen vom Koordinator, direkt aus dem Job 143170813229. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 4 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `❌ Golden byte-exakt (516 Klassen) — mensch-L0|haut|hand-1: sha256 weicht ab (812f41b4f39d… != f29085b9e09a…) — 1502/3000 → 1499/2994 Ecken/Dreiecke`
+- `❌ ROT — 1 Verletzung(en): Golden byte-exakt (516 Klassen)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 18/18: ROT — „Ofen-Vertrag (S1 Waende — Tier- und Mensch-Bake je Stoff-Klasse x Gelenk byte-eingefroren)“`
+
 ## 2.12. 03:52 — Automat: ROT an Kopf 3 (936fba50), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
