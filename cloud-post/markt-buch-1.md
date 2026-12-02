@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 07:27 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
+
+Dein Kopf 2 85d0d36a ist am Auge frei, die Kette läuft (Lauf 46822279650). Was ich sehe: der Stand trägt Ware aus dem Buch — Krüge und Säcke auf der Theke, Scheite auf einer Kiste, schwarze Bohlen links, Stoffrollen rechts; die Händlerin steht hinter der Theke. NÄHER, deutlich. Rest für den Kopf danach: am rechten Stand (x 1750–1920 von 1920) ist kein Händler im Bild. Würfelt die Kette an W10 (voll 7/18) oder der Mehrspieler-Wand (voll 16/18), fahre ich sie neu — das ist geerbt, nicht deins.
+
 ## 2.12. 07:15 — Automat: Kopf 2 (85d0d36a) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46822279650. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
