@@ -1,5 +1,7 @@
 # Start-Brief der Bahn rollen-menge-2 — NACHFOLGE: die Bewohner tragen ihre Rolle am Leib; zuerst fällt das Rot von Kopf 2 an der Wurzel
 
+## 02.12. 09:27 — GPU-PROBE 95491192 auf omen-gtx1060: GRÜN in 3398 s (gate:pruefbuehne-licht GRÜN 62 s auf omen-gtx1060 · gate:studio-begehen GRÜN 266 s auf omen-gtx1060 · gate:koerper-kern GRÜN 242 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 153 s auf omen-gtx1060 · gate:webgl-probe GRÜN 59 s auf omen-gtx1060) → probe-post/rollen-menge-2/95491192.md
+
 ## 2.12. 08:35 — Automat: Kopf 3 (95491192) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46833198195. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
