@@ -289,6 +289,9 @@ Der Spieler-Satz: „Am Hang östlich der Heimat (1120, −419) liegt ein Napf v
 Wall und sieht hinab." Das eigene Auge (Dreierbild `cloud-post/gelaende-kern-1-bild/krater-dreier.png`): der Napf liest als Krater mit
 Wall; zu glatt und zu rund gegen Meteor Crater (offen unten).
 
+Überholt in Kopf 10 (die Krater der Erde, unten): die Dichte 30 % je Zelle war die des Mondes; die Abweichungen an wiese, wiese-auge
+und ufer, die Verlegung des Messorts ufer, der Beleg der Küsten-Linse und der Napf bei (1120, −419) sind zurückgenommen.
+
 archiv#3 fiel in Kopf 8 (Lagen je Episode 3 → 1).
 
 ## Kopf 10 — die Bank ist Zeit: die Bank-Dicke je Gesteinsart (archiv#2, Koordinator 22:06 „Farbe, Bank-Dicke und Härte“)
@@ -310,11 +313,33 @@ je Gestein in Erd-m: Tiefsee-Ton 0,4–4,8 m · Dünensandstein 2–24 m · Kalk
 Offen: die Härte (harte Lage = Stufe, weiche = Hang) verlangt die Treppe des Schicht-Gesetzes (T5) an der Folge — eine Änderung an
 hoehe(), in diesem Kopf nicht geschnitten; Fluss → Konglomerat (schicht-core trägt keine fluviatile Fazies).
 
+### Kopf 10 — die Krater der Erde (planet.geologie.einschlag)
+
+Geschnitten: die Besetzung der Zelle (`je` 0,3, mondartig) fällt; sie folgt jetzt aus zwei Bändern der Erde — dem Fluss Φ₂₀ = 5,5·10⁻¹⁵
+je km² und Jahr für Krater ≥ 20 km, kumulativ ∝ D⁻² (Grieve & Shoemaker 1994), und der Abtragszeit eines Kraters `fenster` · D²/κ mit der
+Hang-Diffusion κ = 0,0036 m²/a (Fernandes & Dietrich 1997). Die Erde behält je Oktave dieselbe Dichte 2 ln 2 · Φ₂₀ (20 km)² · fenster/κ =
+1,69·10⁻⁴ je km² (krater-core `KRATER_DICHTE`, `JE[k]` = Dichte × Zellfläche 2,8·10⁻⁴ … 0,28, laut geworfen außerhalb (0, 1)).
+Ausgelöst hat es gate:gelaende-studio: die Mond-Dichte riss den Natur-Korridor (kueste Senken 0,31 → 1,13 je km², R² 0,826 → 0,312).
+Die Prüfbühne misst im Feld ±48 km je Welt (das alte ±6-km-Fenster trug auf der Erde im Mittel 0,15 Krater) und zählt die Produktion
+zurück: jeder Krater mal 1/Lebensdauer; der Mutant „die Größen-Klasse ohne Maß“ biss nicht mehr (gleiche Dichte je Klasse) und ist durch
+„die Krater ohne Zeit“ (je 0,3 jeder Klasse) ersetzt.
+
+Gemessen (node, probe:krater-buehne, 25 Welten, 230 400 km², 11,7 s): 177 Näpfe, d/D 0,177, Profil 0 %, Rand 96 %, Produktion je Oktave
+Steigung −2,01 (Soll −2 ± 0,3; je Oktave 48/29/46/33/39/41), Rate der Erde Faktor 1,17 (Soll ≤ 2), komplex 100 % mit Berg, d/D 0,07;
+sechs Mutanten fallen beim Namen („ohne Zeit“: Steigung −3,94, Faktor 232). gate:gelaende-studio wieder GRÜN (62 s; kueste Senken
+0,08 → 0,15 je km², R² 0,967 → 0,966 gegen Kopf 8). `hoehe()` an Heimat und 18 Messorten auf vier Dezimalen gleich Kopf 8 (19 von 19).
+Der Spieler-Satz: „20 km westlich der Heimat (−20 258, 2 676) liegt ein Napf von 683 m, vom Kamm 119 m tief, der Rand in allen 16
+Richtungen über dem Umland."
+einschlag#1 ROT erwartet und aus dem Anspruch genommen: das Fenster der Station (±1 500 m um 400 Adressen = 3 600 km²) trägt bei der
+Erd-Dichte im Mittel 3,7 Krater — das Soll verlangt ≥ 5 Näpfe in ≥ 3 Welten (Station nicht gefahren: die Werkbank schwingt im Container
+nicht ein).
+
 ## Offen (mit Adresse)
 
 - archiv#2: das Soll „2AFC ≤ 80 %“ misst das Panel am Gerät; die Bank-Dicke je Gestein fiel in Kopf 10, die Härte und das Konglomerat stehen offen (oben).
 - Der Krater gegen das Foto: die steile Felswand oben, der flache aufgefüllte Boden (Meteor Crater T/D 0,142) und der höckrige Auswurf
-  fehlen; die Dichte ist mondartig (N(> 1,28 km) ≈ 3,8·10⁻³ je km², Neukum) statt irdisch; der Zentralberg 0,3 d trägt kein Band.
+  fehlen; der Zentralberg 0,3 d trägt kein Band. einschlag#1: die Station misst im Fenster ±1 500 m — auf der Erde zu wenig Krater
+  (3,7 erwartet, Soll ≥ 5); ein Kandidat mit größerem Fenster ist eine Mess-Änderung der Station, noch nicht gebaut.
   planet-core `punktKern` (Bahn saaten-sitzung-1) trägt keinen Einschlag. Das Spielbild im Napf: die Werkbank (swiftshader) kam an
   (1120, −419) nicht zum Bild (Umstellen > 400 s) — kein Messort sieht einen Napf (buehne sieht D 215 m in 921 m, 27° seitlich).
 - archiv#6–#8: Wand km, Fachjury, 100 Welten — nicht angefasst.

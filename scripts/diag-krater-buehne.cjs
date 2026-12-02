@@ -2,7 +2,7 @@
 // DER RICHTER DER PRÜFBÜHNE worlds/krater (das Buch der Krater, krater-core.js): dieselbe Funktion `kraterBuehne`, die das Bild
 // zeichnet, urteilt hier mit ihren Lehren über die HÖHE DER WELT (gelaende-core `hoehe`, der EINE Anschluss des Buchs) in 25 Welten.
 // Selbsttest: der Kern wird als Text mutiert, neu geladen und als `__kraterCore` unter die Höhe gelegt — der Napf ohne Rand fällt am
-// Rand, der flache Teller an der Tiefe, der Kegel am Profil, das gleiche Maß jeder Klasse an der Größen-Häufigkeit und der Krater
+// Rand, der flache Teller an der Tiefe, der Kegel am Profil, der Krater ohne Zeit an Größen-Häufigkeit und Rate und der Krater
 // ohne Übergang am komplexen Krater — beim Namen `kraterVon` / `kraterProfil`. Exit 1 bei ROT.
 // Aufruf: node scripts/diag-krater-buehne.cjs [--welten n]
 "use strict";
@@ -56,11 +56,11 @@ const SELBST = [
     ["der Napf ohne Rand (kraterVon: rand 0)", ["rand: KRATER.rand * D * q * q,", "rand: 0,"], [/Der Rand steht/]],
     ["der flache Teller (kraterVon: d/D 0,06)", [": KRATER.tiefe * D;", ": 0.06 * D;"], [/Der Napf/]],
     ["der Kegel (kraterProfil: linear statt Parabel)", ["h = K.rand - K.d + K.d * t * t;", "h = K.rand - K.d + K.d * t;"], [/Parabel/]],
-    ["das gleiche Maß jeder Klasse (kraterVon: D gleichverteilt über alle Oktaven)", ["const D = Dk * Math.pow(2, hash(F.s, k, ci, cj, 2));", "const D = KRATER.d0 * Math.pow(64, hash(F.s, k, ci, cj, 2));"], [/Viele kleine/]],
+    ["die Krater ohne Zeit (JE: 0,3 je Zelle jeder Klasse — der Mond ohne Abtrag, die Produktion unverdünnt)", ["const je = KRATER_DICHTE * C * C;", "const je = 0.3;"], [/Viele kleine/, /Die Rate der Erde/], { welten: 2, fenster: 8000 }],
     ["der Krater ohne Übergang (kraterVon: nie komplex)", ["const komplex = D > KRATER.uebergang;", "const komplex = false;"], [/komplex/]],
 ];
-for (const [name, [alt, neu], faellt] of SELBST) {
-    const M = unter(mutiert(alt, neu), { welten: 6 });
+for (const [name, [alt, neu], faellt, opt] of SELBST) {
+    const M = unter(mutiert(alt, neu), opt || { welten: 6 }); // ohne Zeit trägt das Feld ~2 000 Krater je Welt: ein kleines genügt
     for (const muster of faellt) {
         const l = M.lehren.find((q) => muster.test(q.name));
         if (l.gruen) rot++;
