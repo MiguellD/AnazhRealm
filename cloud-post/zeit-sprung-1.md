@@ -27,9 +27,12 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   Körpers; Luttrell-Psalter um 1325–35; clo 0,47 ASHRAE 55 „long-sleeve shirtdress, thick“), `EPOCHEN.mittelalter.tracht.top`. Wurzel
   `trachtDesTags`: jede Epoche begann im T-Shirt und nahm ihr Oberteil erst bei ≤ 3 °C um 6 Uhr — ein Oberteil, das das Kleid IST
   (`LEIB_SATZ.tracht.kleid`), steht jeden Tag. Oberschenkel unter Stoff 0,7 % → 89,6 %, Unterarm 0,7 % → 100 % (Ofen L0).
-- **Die Laterne ihres Jahrs** — `LATERNE_FORM` / `laterneGestalt(jahrDerWelt)`: vor 1667 (Paris, La Reynie: 2 736 Laternen) Holzpfahl
-  Ø 0,14 m mit Hornlaterne 0,15 × 0,40 m (Pitt Rivers · LWL Westfalen) und geschmiedeter Wandarm; ab 1667 die heutige Laterne byte-gleich.
-  Stände, Zahl und Licht bleiben (K10, Mast-Probe); der Plan trägt `laternenGestalt`, der Wirt reicht sie als `__gestalt` in den Leib.
+- **Das Licht hat ein Jahr** — `LATERNE_FORM` / `laterneGestalt(jahrDerWelt)`: vor 1667 (Paris, La Reynie: 2 736 Laternen, die erste
+  öffentliche Beleuchtung) steht KEIN Mast — `dorfLayout` setzt im Jahr der Welt keinen, jedes Feld des Wegs trägt seine Marke und die
+  Wandlaterne am Haus deckt sie (`wandLaternen`; davor das Licht am Haus: London 1417, Henry Barton) als Hornlaterne am geschmiedeten Arm
+  (Pitt Rivers · LWL Westfalen, Horn statt Glas); ab 1667 die heutige Laterne byte-gleich. Der Holzpfahl (WIP e34897be) ist gestrichen,
+  kein Zwilling: die Gestalt 2 des Masts, `ausLaternePfahl`, sein Wurf und seine Hülle. DORF-LICHT je Meter (die 22 Pläne des Gates,
+  `mess licht`, derselbe Code): 1 140 Laternen (538 Wand) → 974 (974 Wand, 0 Masten), dunkle Gasse 0/84 → 0/84 Meter.
 - **Der Boden vor der Tür** — `ortPlan`: ein Bau ohne Gasse und ohne Platte eines Nachbarn vor der Tür steht auf dem Grund, den sein Gang
   betritt (Median des ersten Meters hinter dem Vorplatz), nicht mehr auf dem Median seines Grundrisses — am Hang lag die Schwelle von
   Scheune, Stall und Speicher 0,42–0,70 m neben dem Boden vor der Tür (Auto-Dorf: Türen erreichbar 38/50).
@@ -61,6 +64,29 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   zählte `slots.length` Scheune, Stall, Speicher und Backhaus als Häuser (Spiel-Dorf 17 → 49 Slots): das Reich eines Wort-Dorfs wuchs um
   √(Slots/Häuser), es verdrängte die Zelle −6,−6 im Vorlauf (`_autoSettlementZelle`, Stapel gemessen), und gate:settlement C-K5 lief in die
   Frist.
+- **(e) 1320 nicht leerer als 1410**: an 12 von 12 Saaten GRÜN (`mess leer2`, Häuser/Slots: 7/12 12/13 @1320 ↔ 11/11 @1410,
+  12345/6 6/17 ↔ 5/12, 11/40 40/40 ↔ 39/39, 3/9 9/9 ↔ 9/9; vorher 1–4 Häuser @1320 gegen 4–41 @1410). Drei Gesetze am Jahr des Loses
+  (`CHRONIK_GESETZ`, `WUESTUNG_GESETZ` in fachwerk-core.js), nie am Baujahr: (1) die Planform — die Hufen (Band 10–20, Pommern) auf
+  einmal, höchstens 40 % der Gegenwart (die unterbäuerlichen Häuser > 60 % der Haushalte Mitte 18. Jh., Brandenburg, nach Melton 1988);
+  (2) der Stillstand 1315–1500: kein Los wird in der Krise gegründet; (3) die Wüstung am Hof — die Krise leert Höfe, Haus samt Hof:
+  1349 → 1450 bis 24 % (≈ 40 000 von 170 000 Siedlungen Deutschlands), bis 1500 neu besetzt. Der Kern liegt nie wüst. Der
+  Dreißigjährige Krieg (Bochow, Fläming: 16/31 Höfe 1648) fiel aus dem Gesetz: an den J1-Schnitten 1676 und 1694 (Anteil 0,40 · 0,32)
+  fehlte der wüste Hof im jüngeren Plan — J1 0,868 → 0,762, mit Zahl 0,904 → 0,717 (gate:settlement set8 ROT); ohne ihn 0,868 · 0,91
+  (`mess j1`). Er kehrt zurück, wenn die wüste Hofstelle als Ruine auf ihrem Los steht. T6 (60 Halte Same 7): 15 Orte → 9 (nur Planform) → 11
+  (mit dem Anteil) → **15** (mit der Wüstung; Soll ≥ 13) — der Ort liest sein Jahr in der Krise am leeren Hof. Fehler-Klasse
+  dabei geheilt: ein übersprungener Hof verschob jeden späteren Platz im Schnitt — die Bauten der Höfe fanden ihr Haus nicht
+  (12345/6 @1410 17 → 5 Slots), und das Layout packte den Ort neu (J1 Jahresringe 0,868 → 0,532, W1 Ringe 0,583); jetzt behält
+  der wüste Hof sein Los im Layout und nur der Export setzt keinen Bau darauf (`wuest`): 5/12 — genau ein Hof fehlt, die Ringe liegen.
+
+### Szene 2 (Post 1.12. 00:54: drei Baustoffe · kein Anachronismus 1320 · der Mast vor der Kamera)
+- **Der Mast beim Namen** (`mess mast`, Browser, der Messort `dorf` wie die Werkbank ihn stellt: Spieler −841/−861, Pose „platz“): vor dem
+  Schnitt steht `laterne_dorf` 1,5 m neben der Kamera, 1,13 m vor ihr — der Holzpfahl der Laterne aus dem Raster des Platzes. Er fällt mit
+  dem Gesetz „vor 1667 kein Mast“ (oben).
+- **Kein gemauerter Schornstein am Bau des Lands** — `herd()` DAS RAUCHHAUS: der Bau mit `land` trägt keinen Schlot; das Feuer brennt am
+  Herd, der Rauch tritt am First aus (die Quelle `chimney` an der Öffnung) — „der Rauch zog von der Kochstelle durch das ganze Haus“, auf dem
+  Land bis zum Ende des 19. Jh. (Rauchhaus).
+- **Das Dach des Bauern in Stroh** — `deckungVon`: der Fachwerkbau des Lands (`land`, Stil alt) deckt in Reet statt Biber (Zürich verbot das
+  Weichdach erst 1832; auf dem Land bis ins frühe 20. Jh.).
 
 ### Gemessen (node, vorher Kopf 3 ↔ nachher Kopf 4)
 - (a) Bauform-Verstöße (Länge < 2 × Traufe oder > 2 Geschosse): Spiel-Dorf **8/12 → 0/12** · dorf7@1320 3/3 → 0/3 · 40 Pläne Mittelalter@1320
@@ -76,13 +102,10 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
   npm run gate:asset-contract **GRÜN** Exit 0 in 336 s (byte-genau, cv:1).
 
 ### Ehrlich offen in Kopf 4 (Grund · Messname)
-- **(e) 1320 nicht leerer als 1410** (WIP nach e3c39023): an 12 von 12 Saaten GRÜN (`mess leer2`: 7/12 13 ↔ 13 Slots, 12345/6 6 ↔ 6,
-  3/9 9 ↔ 9, 11/40 40 ↔ 40; vorher 1–4 Häuser @1320 gegen 4–41 @1410). Geschnitten am Jahr der Gründung des Loses (`losJahr`,
-  `CHRONIK_GESETZ` in fachwerk-core.js), nie am Baujahr: (1) die Planform — die Hufen (Band 10–20, Pommern) auf einmal, höchstens 40 % der
-  Gegenwart (die unterbäuerlichen Häuser > 60 % der Haushalte Mitte 18. Jh., Brandenburg, nach Melton 1988); (2) der Stillstand 1315–1500
-  (Große Hungersnot bis zur Erholung um 1500): kein Los wird in der Krise gegründet. ROT dabei T6 (gate:settlement): 60 Halte tragen
-  **11** Orte (Soll ≥ 13; ohne das Gesetz 15, mit dem Band ohne den Anteil 9) — im Stillstand 1350–1550 liest der Ort sein Jahr nicht.
-  Die Wurzel in Arbeit: die Wüstung am Hof (die Krise leerte Höfe, die Erholung besetzte sie neu). Messname `T6 chronik`.
+- **Drei Baustoffe am Messort `dorf`**: dort stehen Isbas (`russisch`, Stil `huette`: Blockwerk, kein Lehm-Gefach) — das Holz `0x7d5a38`
+  und das Reet `0x6e6242` tragen fast dieselbe Helligkeit, das Dach liest sich nicht vom Blockwerk. Messname `stoff isba`.
+- **Kein Glas am Bau des Lands 1320**: das Fenster trägt `glas` 0x33576a (blau) in jedem Jahr; das Bauernhaus von 1320 schloss mit Laden.
+  Der Laden des Lands als Gestalt des Fensters (L0/L1/Wurf/Hülle) ist nicht gebaut. Messname `glas land`.
 - **(b) der Hof am datierten Dorf**: dorf7@1320 0 Ensembles — der Scheunen-Wurf liest die Größe der Gegenwart (städtisch: 3–6 %), das Layout
   packt die Lose der Gegenwart. Messname `hof chronik`.
 - **Das blaue Hauszeichen**: der Gevelsteen kommt ab 1558 (ältester datierter Stein Amsterdam, Damrak; van Tussenbroek: Erneuerung in Stein ab

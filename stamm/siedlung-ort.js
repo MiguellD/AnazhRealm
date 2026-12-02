@@ -605,8 +605,8 @@ class AnazhRealm_siedlung_ort {
         );
     }
     // DIE GESTALT DER LATERNEN EINES PLANS (zeit-sprung-1, fachwerk LATERNE_FORM): der Plan trägt die Gestalt seines Jahrs
-    // (`laternenGestalt`: 1 heute, 2 der Holzpfahl mit der Hornlaterne vor der Öllaterne 1667) — Mast und Wandlaterne stehen in
-    // ihr (`__gestalt`). Ein Plan ohne sie ist alt: laut, nie die Gestalt, die der Same würfelt.
+    // (`laternenGestalt`: 1 heute, 2 die Hornlaterne am geschmiedeten Arm vor der Öllaterne 1667, dann steht kein Mast) — Mast
+    // und Wandlaterne stehen in ihr (`__gestalt`). Ein Plan ohne sie ist alt: laut, nie die Gestalt, die der Same würfelt.
     _laterneGestaltOv(plan) {
         const g = plan && plan.laternenGestalt;
         if (!Number.isInteger(g)) return AnazhRealm._kernPflichtBruch("fachwerk:exportSettlement.laternenGestalt");
