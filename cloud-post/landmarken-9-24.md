@@ -1,5 +1,14 @@
 # Briefkasten landmarken-9-24
 
+## 2.12. 07:26 — Automat: ROT an Kopf 24 (d3fa6daa), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
+
+**Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
+
+- `❌ K4 Treppe: 16.5 cm Sprung je Takt über die Neigung hinaus (Träger: baum_saat:855926824#339 Box 49 Oberkante 85.41)`
+- `❌ gate:koerper-stand ROT (1)`
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 13/18: ROT — „Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage)“`
+
 ## 2.12. 07:23 — Automat: ROT an Kopf 24 (d3fa6daa), voll 1/18 — Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK")
 
 Ungelesen vom Koordinator, direkt aus dem Job 143240649411. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 25 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
