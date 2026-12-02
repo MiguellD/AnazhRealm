@@ -3887,15 +3887,32 @@ class AnazhRealm_stoff_material {
     // Sicht-Strahl ließ die Krone um die Linse stehen) — die EINE Formel `_durchsichtGewicht`; über den Saum
     // KAMERA_DURCHSICHT.saumM dithert es aus — dasselbe Interleaved-Gradient-Rauschen wie die Stufen-Blende
     // (`__phytoCore.lodDitherIGN`, rotiert mit uDitherT: das zeitliche Mittel der Auflösung ist die weiche Kante). `art` ∈
-    // "laub" · "rinde" · "boden" (die wiegende Nah-Streu: Blume, Farn, Gestrüpp, Schilf): je Art EIN Knoten
-    // (`_kamDurchKnoten`, die Linse erkennt ihn). Rückgabe: der bool-Knoten für `maskNode` (true = behalten) — der
-    // Schatten-Pass liest ihn nie (der Aufrufer setzt `maskShadowNode`): der Baum wirft seinen ganzen Schatten.
+    // "laub" · "rinde": je Art EIN Knoten (`_kamDurchKnoten`, die Linse erkennt ihn). Rückgabe: der bool-Knoten für `maskNode`
+    // (true = behalten) — der Schatten-Pass liest ihn nie (der Aufrufer setzt `maskShadowNode`): der Baum wirft seinen ganzen
+    // Schatten. Die wiegende Nah-Streu (Blume, Farn, Gestrüpp, Schilf — die Art „boden“) maskiert nicht: sie WEICHT in der
+    // Gestalt (`_streuWeicht`).
     _kameraDurchsichtNode(T, art) {
         const knoten = this._kamDurchKnoten || (this._kamDurchKnoten = {});
-        const a = art === "rinde" || art === "boden" ? art : "laub";
+        const a = art === "rinde" ? art : "laub";
         if (knoten[a]) return knoten[a];
         const lu = this._ensureLodUniforms();
-        const A = {
+        const n = a === "rinde" ? lu.uKamNah.y : lu.uKamNah.x;
+        const w = AnazhRealm._durchsichtGewicht(
+            this._durchsichtTsl(T),
+            T.positionWorld,
+            lu.uKamAuge,
+            lu.uKamZiel.xyz,
+            lu.uKamZiel.w,
+            n
+        );
+        knoten[a] = w.greaterThan(this._ditherIGN(T, 0));
+        return knoten[a];
+    }
+
+    // Die TSL-Algebra der EINEN Durchsichts-Formel (`_durchsichtGewicht`): die Maske (Laub, Rinde) und das Weichen der Streu
+    // (`_streuWeicht`) rechnen über ihr.
+    _durchsichtTsl(T) {
+        return {
             k: (n) => T.float(n),
             sub: (a, b) => a.sub(b),
             mul: (a, b) => a.mul(b),
@@ -3906,10 +3923,28 @@ class AnazhRealm_stoff_material {
             min: (a, b) => a.min(b),
             clamp01: (a) => a.clamp(0.0, 1.0),
         };
-        const n = a === "rinde" ? lu.uKamNah.y : a === "boden" ? lu.uKamNah.z : lu.uKamNah.x;
-        const w = AnazhRealm._durchsichtGewicht(A, T.positionWorld, lu.uKamAuge, lu.uKamZiel.xyz, lu.uKamZiel.w, n);
-        knoten[a] = w.greaterThan(this._ditherIGN(T, 0));
-        return knoten[a];
+    }
+
+    // DIE NAH-STREU WEICHT DEM AUGE (himmel-buch-1, Post 02.12. 00:55: „ein schraffiertes graues Viereck im Himmel rechts“): die
+    // Pflanze der Art „boden“ legt jede Ecke p der Vorlage um ihren Fuß (den Anker der Instanz) auf p · w — w das Gewicht der EINEN
+    // Formel an der Ecke in der Welt (Nah-Kugel `uKamNah.z`, das Rohr zum Ziel, die Ebene davor). Gestalt statt Maske: bis hier
+    // stach der Stoff ihr Bild über den Saum (0,6 m) gegen das Interleaved-Gradient-Rauschen aus, und wo die zeitliche Auflösung
+    // das Muster nicht mittelte (das Blatt im Wind), stand es als Schraffur — GTX 42048540, Küste 0,5: ein Schilfblatt 2,0–2,6 m vor
+    // dem Auge, je Pixel 90 · 75 · 67 oder 106 · 95 · 89, zwei Blätter zu je halber Deckung, durch das Nachbarblatt der Himmel. Die
+    // wiegende Streu wirft nie (`_streuNahSenke` `wurf: !wiegt`): kein Schatten-Pass liest die geweichte Gestalt.
+    _streuWeicht(T, p) {
+        const lu = this._ensureLodUniforms();
+        const N = this._weltNaht(T);
+        const welt = N.anker.add(N.spalte(0).mul(p.x)).add(N.spalte(1).mul(p.y)).add(N.spalte(2).mul(p.z));
+        const w = AnazhRealm._durchsichtGewicht(
+            this._durchsichtTsl(T),
+            welt,
+            lu.uKamAuge,
+            lu.uKamZiel.xyz,
+            lu.uKamZiel.w,
+            lu.uKamNah.z
+        );
+        return p.mul(w);
     }
 
     // DIE EINE FORMEL DER DURCHSICHT (Gegenprüfung Runde 2): das Gewicht w ∈ [0, 1], mit dem ein Punkt p steht (0 fällt
@@ -3943,13 +3978,16 @@ class AnazhRealm_stoff_material {
     // `_kamZielSetzen` der GPU schrieb) — die Probe durch die Bildmitte trifft nie, was das Bild nicht zeigt (Laub in der
     // Nah-Kugel des Ich-Auges). Jeder andere Stoff steht.
     _durchsichtSteht(h) {
-        const kn = this._kamDurchKnoten;
+        const kn = this._kamDurchKnoten || {};
         const k = this.state._kamZiel;
-        if (!h || !kn || !k || !h.object) return true;
+        if (!h || !k || !h.object) return true;
         const m = h.object.material;
         const mat = Array.isArray(m) ? m[(h.face && h.face.materialIndex) || 0] : m;
         const mk = mat ? mat.maskNode : null;
-        const n = !mk ? null : mk === kn.laub ? k.nl : mk === kn.rinde ? k.nr : mk === kn.boden ? k.nb : null;
+        // die Nah-Streu (`userData.durchsicht` „boden“) weicht in der Gestalt (`_streuWeicht`): ihr Treffer am stehenden Netz der CPU
+        // steht, wo das Gewicht der Formel an ihm die halbe Gestalt hält
+        const boden = !!(mat && mat.userData && mat.userData.durchsicht === "boden");
+        const n = boden ? k.nb : !mk ? null : mk === kn.laub ? k.nl : mk === kn.rinde ? k.nr : null;
         if (n === null) return true;
         const w = AnazhRealm._durchsichtGewicht(
             AnazhRealm.DURCHSICHT_ZAHLEN,

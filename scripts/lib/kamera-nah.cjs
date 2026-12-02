@@ -144,7 +144,14 @@ function nahDeckungInSeite(o) {
     const va = new T.Vector3();
     const vb = new T.Vector3();
     const vc = new T.Vector3();
+    const fuss = new T.Vector3();
     const bs = new T.Sphere();
+    // DIE NAH-STREU WEICHT (`_streuWeicht`, Stoff `userData.durchsicht` „boden“): jede Ecke liegt, wie das Bild sie zeichnet, um
+    // den Fuß der Instanz auf fuss + (v − fuss) · w — w die EINE Formel an der stehenden Ecke; sie deckt danach ganz (keine Maske)
+    const weiche = (v) => {
+        const w = gewicht(v, "boden");
+        return v.sub(fuss).multiplyScalar(w).add(fuss);
+    };
     // Die Dreiecke eines (Mesh, Instanz) in die Sammler legen, die `nimm(ax..cz)` zulässt. meta: { k, art, mat, cut, karte }
     const metaVon = new Map();
     const metaFuer = (kl, mat, karte) => {
@@ -200,9 +207,12 @@ function nahDeckungInSeite(o) {
             if (!kl) continue;
             const karte = !!(atlasA && uv && mat.userData?.foundryKind === "foliageTex");
             const me = metaFuer(kl, mat, karte);
+            const weicht = mat.userData?.durchsicht === "boden";
+            if (weicht) fuss.setFromMatrixPosition(m4);
             for (let t = s0; t + 2 < s1; t += 3) {
                 const [i0, i1, i2] = I ? [I[t], I[t + 1], I[t + 2]] : [t, t + 1, t + 2];
                 ecke(va, i0), ecke(vb, i1), ecke(vc, i2);
+                if (weicht) weiche(va), weiche(vb), weiche(vc);
                 if (!nimm(va, vb, vc)) continue;
                 sammle(
                     va,
@@ -453,7 +463,7 @@ function nahDeckungInSeite(o) {
         if (maskeVon.has(me.mat)) return maskeVon.get(me.mat);
         const mat = me.mat;
         const maske = !!mat.maskNode?.isNode;
-        const a = !maske ? null : knoten ? ["laub", "rinde", "boden"].find((k) => mat.maskNode === knoten[k]) || "fremd" : me.art || "rinde";
+        const a = !maske ? null : knoten ? ["laub", "rinde"].find((k) => mat.maskNode === knoten[k]) || "fremd" : me.art || "rinde";
         maskeVon.set(mat, a);
         return a;
     };

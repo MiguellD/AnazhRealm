@@ -185,5 +185,20 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Das schraffierte Viereck (x 1390 / y 440): ein Schilfblatt (Art „boden“ der Nah-Streu), in einem Dither-Saum stehen geblieben —
    dasselbe Interleaved-Gradient-Rauschen (`_ditherIGN`) trägt die Kamera-Durchsicht (`_durchsichtGewicht`) und die Stufen-Blende;
    welche von beiden am Ort greift, misst der nächste Schritt.
+18. Das Viereck gemessen und gefällt. Pixel bimodal 90 · 75 · 67 oder 106 · 95 · 89 (Luma 69–107 gegen Himmel 137–143), durch das
+   Nachbarblatt der Himmel: zwei Schilfblätter zu je halber Deckung, 2,0–2,6 m vor dem Auge — im Saum der Nah-Kugel der Art „boden“
+   (`bodenM` 2,0 m + `saumM` 0,6 m), die Kamera-Durchsicht sticht dort gegen das Rauschen aus, und am Blatt im Wind mittelt die
+   zeitliche Auflösung das Muster nie (die Stufen-Blende trägt die wiegende Streu nicht: `xfade` aus für `wiegen`).
+   Schnitt: die Nah-Streu maskiert nicht mehr, sie WEICHT in der Gestalt — `_streuWeicht` legt jede Ecke um den Fuß der Instanz auf
+   p · w (w die EINE Formel `_durchsichtGewicht` an der Ecke in der Welt, `uKamNah.z`); der Stoff trägt `userData.durchsicht`
+   „boden“, das Fadenkreuz (`_durchsichtSteht`) und die Linse (`scripts/lib/kamera-nah.cjs`: dieselbe Weiche je Ecke) lesen sie; die
+   wiegende Streu wirft nie (`wurf: !wiegt`). Laub und Rinde der Bäume dithern weiter (ein Baum fällt nicht auf seinen Fuß) —
+   OFFEN mit Grund: ob ihr Saum am Blatt im Wind ebenso schraffiert, nennt erst ein Bild mit Krone im Saum (Messname
+   `kamera-laub K1 Streu-Raster`, Klasse Laub noch ohne Zeile).
+   Linse (Familie gate:kamera-laub K1, „Streu-Raster“): jeder Stoff mit `|wiegt` im Schlüssel trägt keinen `maskNode` und weicht;
+   der Schmuggel legt die Laub-Maske auf einen und muss ihn nennen; Selbst-Tests 3 neue Fälle grün (32 s). Vorher (Stamm ohne
+   Schnitt, dieselbe Linse): ROT „2 von 2 wiegenden Stoffen stechen im Saum aus (foliage…|wiegt|jahr, bark…|wiegt)“; nachher GRÜN
+   0 von 2, Schmuggel genannt, Nah-Deckung an Ankunft · Ufer · Lichtung · Hang 0,00 % (1 920 Stellungen), Lauf 77 s.
+   `diag-ankunft` zählt den weichenden Stoff als Stoff MIT Durchsicht (positionNode, keine Maske).
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718

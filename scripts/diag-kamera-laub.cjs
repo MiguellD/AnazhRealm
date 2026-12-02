@@ -96,6 +96,9 @@ function urteil(m) {
             if (z.fremd) out.push(`${ort.id} ${modus}: ein Pflanzen-Stoff trägt eine fremde Maske (nicht der Knoten seiner Art)`);
         }
     }
+    if (!(m.wiegt > 0)) out.push("Streu-Raster: kein wiegender Streu-Stoff gebaut (Vorbedingung)");
+    else if ((m.raster || []).length) out.push(`Streu-Raster: ${m.raster.length} von ${m.wiegt} wiegenden Stoffen stechen im Saum aus (${m.raster.join(", ")})`);
+    if (!(m.rasterSchmuggel && m.rasterSchmuggel.genannt)) out.push(`Schmuggel: ein wiegender Streu-Stoff mit Maske bleibt ungenannt (${JSON.stringify(m.rasterSchmuggel || null)})`);
     const s = m.schmuggel;
     if (!s) out.push("Schmuggel: nicht gelaufen (Vorbedingung)");
     else {
@@ -1540,6 +1543,22 @@ async function probe(arg) {
             z.err = fehlerStapel(e);
         }
     }
+    // DAS STREU-RASTER (himmel-buch-1, GTX 42048540 Küste 0,5: „ein schraffiertes graues Viereck im Himmel rechts“ — ein Schilfblatt
+    // 2,0–2,6 m vor dem Auge, je Pixel 90 · 75 · 67 oder 106 · 95 · 89): jeder wiegende Stoff der Nah-Streu (der Bauer schlüsselt ihn
+    // `|wiegt`, `_foundryMats`) WEICHT in der Gestalt (`userData.durchsicht` „boden“ → `_streuWeicht`) und sticht nie über den Saum gegen
+    // das Rauschen aus (kein `maskNode`): im Wind mittelt die zeitliche Auflösung das Muster nicht. Der Schmuggel: die Laub-Maske auf
+    // einem wiegenden Stoff — die Linse nennt seinen Schlüssel.
+    const wiegtStoffe = () =>
+        Object.entries(r._foundryMats || {}).filter(([k, mt]) => /\|wiegt/.test(k) && ["foliage", "foliageTex", "bark"].includes(mt?.userData?.foundryKind));
+    const raster = () => wiegtStoffe().filter(([, mt]) => !!mt.maskNode || mt.userData.durchsicht !== "boden").map(([k]) => k);
+    out.wiegt = wiegtStoffe().length;
+    out.raster = raster();
+    const opfer = wiegtStoffe().find(([, mt]) => !mt.maskNode);
+    if (opfer) {
+        opfer[1].maskNode = r._kameraDurchsichtNode(THREE.TSL, "laub");
+        out.rasterSchmuggel = { key: opfer[0], genannt: raster().includes(opfer[0]) };
+        opfer[1].maskNode = null;
+    }
     if (gt) r.removeArchitecture(gt);
     return out;
 }
@@ -1681,6 +1700,9 @@ hauptLauf(async () => {
         const gesund = {
             orte: { ankunft: ort(0, {}), ufer: ort(0.004, {}), lichtung: ort(0, {}), hang: ort(0, {}) },
             schmuggel: { laub: { max: 0.4, taeter: { "Laub baum_eiche": 0.4 } }, fels: { max: 0.3, taeter: { "Fels Formation": 0.3 } } },
+            wiegt: 9,
+            raster: [],
+            rasterSchmuggel: { key: "foliage|wiegt|jahr:schilf", genannt: true },
         };
         faelle("K1", (b) => urteil({ ...gesund, ...b }), [
             ["gesund", {}, null],
@@ -1692,6 +1714,9 @@ hauptLauf(async () => {
             ["Linse blind für Fels", { schmuggel: { laub: gesund.schmuggel.laub, fels: { max: 0, taeter: {} } } }, "Schmuggel: ein Fels vor der Linse bleibt ungenannt"],
             ["Krone ohne Durchsicht (die Kronen-Stellung, K20)", { schmuggel: { ...gesund.schmuggel, krone: { max: 0.31, hub: 14, taeter: { "Laub baum_tanne": 0.31 } } } }, "Krone: die Durchsicht öffnet das Laub in der Krone nicht"],
             ["ein Ort fehlt", { orte: { ankunft: gesund.orte.ankunft, ufer: gesund.orte.ufer } }, "hang: nicht gemessen"],
+            ["das Schilf sticht im Saum aus (GTX 42048540)", { raster: ["foliage|wiegt|jahr:schilf"] }, "Streu-Raster: 1 von 9 wiegenden Stoffen stechen im Saum aus (foliage|wiegt|jahr:schilf)"],
+            ["keine Nah-Streu gebaut", { wiegt: 0 }, "Streu-Raster: kein wiegender Streu-Stoff gebaut"],
+            ["Linse blind für das Raster", { rasterSchmuggel: { key: "foliage|wiegt", genannt: false } }, "Schmuggel: ein wiegender Streu-Stoff mit Maske bleibt ungenannt"],
         ]);
         // K4 — DAS BEWEISBILD PRÜFT SICH SELBST (K32, scripts/lib/abnahme-urteil.cjs): dieselbe Nah-Deckung steht in der EINEN
         // Aufnahme jedes Beweisbilds. Die ABNAHME-Zeile nennt jeden eingeschmuggelten Fall beim Namen (Kamera im Laub, Ziel hinter

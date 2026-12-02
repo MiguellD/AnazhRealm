@@ -1379,8 +1379,13 @@ class AnazhRealm_studio_stoff {
         // der Kreaturen und Menschen) wird zwischen Auge und Spieler und in der Nah-Kugel um das Auge durchsichtig
         // (`_kameraDurchsichtNode` seiner Art: der wiegende Stoff der Nah-Streu ist Boden, sonst Rinde oder Laub) — im
         // maskNode, den nur der Bild-Pass liest; der Schatten-Pass liest seinen eigenen maskShadowNode (immer behalten).
-        if (!klasseLook && (isBark || kind === "foliage" || kind === "foliageTex")) {
-            const _durch = this._kameraDurchsichtNode(TSL, wiegen === true ? "boden" : isBark ? "rinde" : "laub");
+        // Die wiegende Nah-Streu (die Art „boden“) maskiert nicht: sie weicht in ihrer Gestalt (`_streuWeicht`, unten), ihr Stoff
+        // trägt die Art für das Fadenkreuz (`_durchsichtSteht`) und die Linse (scripts/lib/kamera-nah.cjs).
+        if (!klasseLook && wiegen === true && (isBark || kind === "foliage" || kind === "foliageTex")) {
+            mat.userData = mat.userData || {};
+            mat.userData.durchsicht = "boden";
+        } else if (!klasseLook && (isBark || kind === "foliage" || kind === "foliageTex")) {
+            const _durch = this._kameraDurchsichtNode(TSL, isBark ? "rinde" : "laub");
             mat.maskNode = _durch;
             mat.maskShadowNode = TSL.bool(true);
         }
@@ -1411,7 +1416,11 @@ class AnazhRealm_studio_stoff {
             this._windUniformsEnsure();
             const _hoehe = TSL.positionGeometry.y.mul(this._weltNaht(TSL).spalte(1).length());
             const _sway = this._windSwayOffset(TSL, { laengs: 1.2, hoehe: _hoehe });
-            mat.positionNode = (jahr === true ? this._jahrLage(TSL) : TSL.positionLocal).add(_sway);
+            const _steht = (jahr === true ? this._jahrLage(TSL) : TSL.positionLocal).add(_sway);
+            // DIE NAH-STREU WEICHT DEM AUGE (`_streuWeicht`): die Gestalt fällt in der Nah-Kugel auf ihren Fuß (sie wirft nie,
+            // `_streuNahSenke` `wurf: !wiegt` — kein Schatten-Pass liest sie)
+            const _weicht = mat.userData && mat.userData.durchsicht === "boden";
+            mat.positionNode = _weicht ? this._streuWeicht(TSL, _steht) : _steht;
         }
         // DAS JAHR OHNE BAUM-WIND (die Blende aus): sonst webt `_baumWindStoff` die Lage des Jahrs in den Wind-Knoten
         const _baumWind = xfade && (isBark || kind === "foliage" || kind === "foliageTex" || kind === "schatten");
