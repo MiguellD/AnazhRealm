@@ -1,0 +1,37 @@
+{
+ "sha": "e524140bc9e4347daeda82684da80cb5aa9c6615",
+ "geraet": "radeon",
+ "zeit": "2026-12-02T08:46:11.119Z",
+ "host": "MiguellD",
+ "je": {
+  "karte2.mensch.geist.gespraech#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.15,
+   "grund": "ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "kb8d2912d9907",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kabb3c11bf528",
+   "s": 8.3,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 2
+   },
+   "zeit": "2026-12-02T08:46:11.119Z",
+   "abdruck": "73cec9f86a69",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "kb8d2912d9907": "bVXRjqIwFP0XH3eXuSIgpck81GESTXYS5xNu4RZQBNOCbNzsv29AUanelybNuT2n557C39kRkz1m9LYzdTXjsx+zXzODJ3IM6RPpt52Z8VmUuAvyuLgUCCE+eliii2NjoCwkoKwwP5DT6oaK8i0Z2lSU+tGSQ/cpxBYAYAfr7v3dbi0lpbXToKKxcU5ewIjbwNZkKMnBVg1kVzBS5OOSw1AsFl8xXCsDYEJsYljBDqzDJFbpVK3rRrgMueg2QohvW2VaIDVOWVRm5HXTMFJzPpJB9/XUo7Fzzkh5SfraRMx1fTmKXfV2ZluwxamyNWZCxrw0WDAOENnYjEyR5I1z1LWk6gqX0SJ0ka+e3c6OraMeFaGUyKTtdY5UZaQnGuZeopYuhz/MPnSPB9LoVJiPh7rpIsS7NwCgnrWUg/CBYhTO5DK0GvuhQpcMPgGwtRAbca+463djCEfs+rK/6h5AG4vYJHmhD1PLlE+Lucd/P8s0OaaknX1tmhvao9Cfy8uL2MQwrFu2sjvvFxzvh4jsITTAQKyf/DS1ajrU5GTHdgyOT0EYcCE2T+AGD4ebLI+hZw/TNH3YH2UsIhUEPgf4eXksz5e+PA3nTEVJt+wmoRfZh580HhyUmS6UugIjGSQqehXWjsrGkXXdXJFJ6nqe4uBB9TjwU//FWIlJrf/U5lNkwqrPVwy1bkbREqXn+1xlMQNgykYXunE6TPIRHnqSyHuV8TPpkjKa2Jgu3SUy3qfzVlv/JhxOkxTbZpwL6g2uTGtGhxP0ZcBfjKQjvZdY7UeZoScXyyF+qy+xnVrykamuJ2cw3Y+V+O7X78GFIyVw1LUq+i8h5NiaHMvm/hv49x8=",
+  "kabb3c11bf528": "hVXBjpswEP2XHNuyEwIBY2kPTlk1OWyb/YQxjIGEALJJXKXqv1ckIQGyUucCst7MPL95A39mDSZ7zOhlZ+pqxmdfZt9mBk/kGNIn0i87M+OzKHEX5HFxDRBC/OhgiS6a1kBZSEBZYX4g56hbKsqX5JKmotSPAg72TYgtAMAO1lbc4028vk7LlJLS2mlRUV9kTt6SEZ8CjyZDSQ4e1aXxDYwU+RhwuASLxXsMt8gAmBCbGFawg0kxiVU6Zu66EQYhF3YjhPiYskwLpNYpi8r0fd00jNSc983Avj/laLTOGSkvSd+SiLmuL3uyq06SbAtTcqo8GjNqxrx0uWAcIJpiMzJFkrdOo2tJ1Q0uo0XoIl/ZJ7Wz5uioISOUEpmcap0jVRnpEYe5l6jA5fCbTYvu8UAanQrzvqibLkJ8aAMA6plLeSF+adETZzIIJ4ndUMEmwl7sxNZCbB5+ErHtTmMIe+z6er4amE5sJo1Nkhf6MJZM+bSYe1MdTI4paWdfm/aO9Cj05/K6GZsYLs8tW00zH5fr74aIbGAYYCDWT1qaWrUWNTlZc+xN49MyXHKRPTnMtHg43Gl5DJ8v0HZGH9JYRGq59DnA1+uiPM/luhbOmYqS7r5NQi/i32N/Cj5pPDgoM10odQNHcpmo6DOzWipbR9Z1e0Mmqet5ioMH1XDgJ/v2IVbZYIKi2bq1+WX3azGK1c/POtS67YlLlJ7vc2VjBsDUFF3o1rGY5D089CTRk4hn0iVlNJIxDdwAGe+ceY+tv+pf4TRy8FSIc0GdwJU5ml7hBH25vLrj5t3N+GNpSe8lVvueaujJRcCFiDPxLrYDUX4JsWvUcAH+FxuRdY0aSqDRtSq6ryPkeDQ5lu3jN/H3Hw=="
+ }
+}
