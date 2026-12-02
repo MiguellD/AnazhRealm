@@ -1,5 +1,11 @@
 # Stand-Blatt gelaende-kern-1 — ZWISCHENSTAND
 
+## 2.12. 09:45 — die drei Zeilen (ORDNUNG des Koordinators 09:37)
+
+- **Letzter Kopf:** 40516a2181ddee8d65cf8976c5c04980f164c829 (Kopf 12, gelaende-kern-1; GPU-Probe GRÜN 09:04; voll 10/18 „Die Kreatur-Linse Teil 2“ ROT 09:14 am Tagesbudget des Bären — ruhen 0,303 gegen 0,45, ziehen 0,431 gegen 0,15; die Wurzel lese ich gegen den Lauf am main). Der Arbeitsstand liegt als WIP auf gelaende-kern-1-wip (Baum von a0f43dba plus dieses Blatt).
+- **Offen:** das Bären-Rot an Kopf 12 (eigen oder gewürfelt: der Gegen-Lauf am main steht aus) · die Bilder krater-rand und hoehle-gang am WIP a0f43dba (Probe-Ruf in der Schlange) · das Voxel-Band (−135 … +282,6 m) trägt den Napf (−396 m) nicht · voxel-worker `fernNass` vor der Hydrosphäre (Datei der Saat-Sitzung) · archiv#2, einschlag#1, fossil#4, unterwelt#4–6, klimazonen#2 (Schnee).
+- **Nächster Schnitt:** Kopf 13 = die Flussdämme im Napf (gelaende-core `hydrosphaere`: der Boden jenseits des Bands ist das Gesetz — Dämme > 10 m 1 974 → 0, im Bild 9caf8fa4 keine Felsnadel mehr) + die zwei Messorte (krater-rand Nick −20°, hoehle-gang Nick 26,6°) + die Heilung des Bären-Rots, als Vorprüf-Kopf erst, wenn W10 und die Mehrspieler-Heilung am main stehen.
+
 Bahn `gelaende-kern` · Zweig `gelaende-kern-1` · Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 · Start 1.12. 08:54 UTC.
 
 ## Täter-Zahl (gemessen vor dem Schnitt, node am Kopf c14ec95b)
