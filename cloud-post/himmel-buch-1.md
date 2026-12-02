@@ -241,4 +241,11 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    `stammLib.fehlt` (der Helfer liest die Datei selbst); gate:source-probes GRÜN (136 Absenzen über den Helfer), die Jahres-Linse
    GRÜN, Selbsttest 16 „Ähre als Literal → F8 rot“ feuert weiter. check:statik läuft am Kopf-Baum neu; der Kopf wartet auf „W10 heil“.
 
+26. Vor-Schub am Kopf-Baum (main 6fe56b14) GRÜN: check:statik Exit 1 → 0 (zweiter Täter: der Stoff-Wand-Selbsttest
+   „Null-Knoten (Bauer)“ suchte seinen Anker im alten Leib von `_kameraDurchsichtNode`, fehltAnker 1 → 0 nach dem Umzug auf den
+   neuen Leib; 15 Schmuggel je Art feuern). format:check · prettier · lint (0 Fehler) · stamm-umzug (0) grün. Briefkasten 03:25: kein
+   „W10 heil“ — der Kopf wartet. Schub-Entscheid: der Sammel-Kopf ersetzt Kopf 1 5cbf2a51 (nicht in main) mit
+   `--force-with-lease=himmel-buch-1:5cbf2a51…` nach der Wellen-Regel „main per Rebase UNTER den einen Commit“; bewegt sich der
+   Zweig ohne mich, verweigert die Lease und es gilt `himmel-buch-1-alt`.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
