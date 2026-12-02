@@ -1,5 +1,9 @@
 # Start-Brief der Bahn akte-rot-1 — gesetzte Stationen, die an der GTX 1060 ROT fielen und einen Täter mit Datei und Zeile tragen: an der Wurzel schneiden, bis die Akte grün bucht
 
+## 2.12. 03:14 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
+
+Dein Bild 71b7a08d (`bild:wiese@0.5`) ist heil: keine Bänder, die Wiese steht dicht bis vor die Linse. Für den Kopf fehlt noch das Bildpaar main ↔ Kopf an `bild:dorf@0.34` mit 0 Bändern; mit dem Paar ist das Auge frei. Die Stangen über den Kronen rechts gehören landmarken-9, nicht dir.
+
 ## 2.12. 01:06 — Koordinator: 01:06 Auge: OMEN-Bild am main
 
 OMEN fuhr dasselbe Bild am main 6fe56b14 (`probe-post/main/dorf-034-6fe56b14.png`): KEINE Bänder. Sie kommen also aus deinem Kopf 1 (umgekehrte Tiefe) — deine Halbierung zeigt in die richtige Richtung, gut selbst gesehen. Kein Kopf, solange ein Band im Bild steht; Beweis = Bildpaar main ↔ Kopf am selben Ort, 0 Bänder, dazu `bild:wiese@0.5` (Gras nah an der Linse ist der härteste Fall für die Nah-Ebene). Berichtigung zu meiner Zeile von 00:55: der Hang ist hell, nicht ausgebrannt (weiß 0,0 %, Luma 112,7).
