@@ -2,6 +2,24 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 01:54 — 182 gebucht (kollektiv#3), Pipeline-Kopf gehalten, zwei Kandidaten bei OMEN rot/ungemessen, Budget 70 %
+
+**Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c. Karte 2: **182 von 1 718** (01:22 gebucht `karte2.mensch.menge.kollektiv#3`, OMEN-Akte dc275bee: 1 213 von 1 213 im Zug, 0,85 m/s, Abweichung 0,02; Weg Landung 00:36 → gesetzt 01:06 → Akte 01:17 → Buchung 01:22). Wochen-Budget 70 % (01:47; 00:46: 64 %), Fable 36 %; „Vollgas bis 98 %“ gilt.
+
+**W10 sperrt weiter jede Landung** — Wurzel bei der GTX 1050 (Zweig `haus-gang-1`, noch kein Schub): die Welt hält den Leib auf Ebene 2 des 125°-Hauses an Blockern, die das Gesetzbuch nicht hat; Sonde 2 nennt sie. Nach „W10 heil“ in `alle`: auge-schnell-1 K1 888882f0, leser-rest-1 K3 de7aec75 neu freigeben; im Voraus am Auge frei: markt-buch-1 Kopf 1, zeit-sprung-1 (kein Turm, niedrige Häuser), landmarken-9 Kopf 23 (tiefer Bestand, Waldboden).
+
+**pipeline-fluss-1** (vom Schöpfer gestartet, Karte task_01db0631 ist weg): Kopf 1 c766f00bde388ebde08f9d07414064e20f12cc81 GEHALTEN, Batterie abgebrochen. Gut: geerbtes Rot nur bei „main rot UND Lese-Quelle sagt liest nicht“, jede Lücke EIGEN. Befund: `zug/dienst/werkzeug/zug.cjs:143–144` (liegt schon auf koordination 63827ae4) setzt die Pflicht auf die voll-Gruppen, die am Kopf LIEFEN — der Zug muss die Pflicht-Gruppen selbst aus main's Lese-Quelle rechnen, fehlende Gruppe = ROT, Pipeline-Diff = alle 18. Post 01:52 im Briefkasten. Solange main die Auswahl nicht trägt, fahren alle Köpfe 18 Gruppen (keine Schwächung live). Kopf 2 lese ich selbst vor der Kette.
+
+**OMEN, Kandidaten aus `cloud-post/leser-mensch-1-station/station.diff` am main:** `karte2.same.entfaltung.reise#1` ROT (ganz_pct 6,25 gegen ≥ 98; Lücke 86,7 % an Kachel 7/5 in 40,5 m; Deckel 90 s gerissen) — OMEN legt zwei Bilder der Fahrt nach `probe-post/main/reise-1-6fe56b14-*.png`; ansehen, dann Macher (Welt-Loch) oder Leser. `karte2.same.preis.zugang#2` UNGEMESSEN (Kandidat wirft: kein `symphony.umwelt`) → leser-mensch-1 heilt den Kandidaten. `karte2.same.preis.bytes#2` rot 20,67 MB gegen ≤ 20 MB (Täter: fluid mit eigener three-Kopie). Wand der drei Teile ist an pm 2579292a schon gefahren (`P/station0112/wand14.log`): bei grüner GTX-Zahl ohne neue Wand setzen.
+
+**Karten, vorgeschlagen und (Stand 01:47) nicht gestartet:** task_32cb593b kohlenstoff-vorrat-1 (stoffe#3/#4) · task_289b17a5 haus-backen-1 (Statik-Rot Haus-Backen). Beim ERSTEN Schub einer Bahn die Karte per dismiss_task zurückziehen.
+
+**Lokale Arbeiter.** leib-ruhe-1 (Agent ac60e385d563d82be): Kopf 3 in Arbeit (Prettier-Rot von Kopf 2 dort heilen). heiss-tausch-1 (Agent a21a41b52f8118b3b): Kopf 2 in Arbeit (Kosten an die Änderung binden, Soll ≤ 10 s; Kopf 1 = 82,8 s). Setzer (Agent a6214c69836a5e614) ruht.
+
+**Bild-Urteile 01:53 (Bild-Buch):** landmarken-9 0cac9ed8 NÄHER (es ist ein Wald; Geister-Kronen bleiben für Kopf 24) · rollen-menge-2 6dcc241c NICHT näher (sechs Menschen grüßen zugleich) · akte-rot-1: Bänder kommen aus ihrem Kopf 1 (umgekehrte Tiefe), am main keine · Mangel am main: Sonnen-Schleier vor dem Turm bei dorf@0.34 (an himmel-buch-1) · wuerfel-1 meldet Stations-Kandidat `same.gedaechtnis.pfad#2` (97,7 gegen ≥ 70, in `cloud-post/wuerfel-1-station/` am Zweig wuerfel-1-wip; Gesetz erst nach Landung im main).
+
+**Ungeprüft, gesehen:** die Runde der Radeon misst am alten main ff161c95 (0 grün von 27, 01.12. 00:50) und teilt die GPU mit den Machern.
+
 ## KONTO 23 · NACHTRAG 2.12. 00:56 — Landung leser-mensch-1 (main 6fe56b14), W10-Wurzel eingekreist, heißer Tausch halb, Auge-Runde über sieben Bahnen
 
 **Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (V18.546.487, leser-mensch-1 Kopf 4 gelandet 00:36 — einzige Landung seit 22:25). Karte 2: 181 von 1 718, keine Buchung seit dem Nachmittag. Wochen-Budget 64 % (00:46; 23:48: 60 %), Fable 34 %. Wort des Schöpfers 1.12. 23:52: „Vollgas bis 98 %“ — nicht wieder fragen, Zahl je Stunde melden, bei 98 % die Notbremse.
