@@ -176,3 +176,26 @@ Tuch-Stand; `scripts/diag-fachwerk-contract.cjs` `goldenWand`) · der Kunde vor 
 
 Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND
+
+## 2.12. ~03:50 UTC+1 — ZWISCHENSTAND: der Händler steht AN der Theke (Merkmal 03:13), WIP d745f2b5
+
+**Geschnitten:** (1) `fachwerk-core.js` `haendlerPunkt` setzt den Händler aus dem Gesetz, nicht aus einer Zahl: Mitte des Stands +
+halbe Tischtiefe (`MARKT_GESETZ.thekeM` 0,48 = `marktstand_dorf` Tisch 0,96/2) + Kapsel 0,35 (LEIB) + Spalt 0,1 m — die Hand
+reicht über die Theke (Greifraum DIN 33402, 5. Perzentil ≈ 0,6 m); `hinterM` 1,85 fällt (sein einziger Leser war `haendlerPunkt`).
+(2) Der Wirt (`stamm/siedlung-bewohner.js`) liest den Punkt als Werk mit Theke (`_haendlerWerk`, `theke: true`); `_standRand`
+gibt an der Theke den Gehraum 0 — vorher hielt `standRandM` 0,75 jeden Punkt unter 1,58 m von der Mitte für Wand.
+(3) Der Golden `ausstattung.json` liest jede Ware: zwei Fälle `marktstand` Saat 1023 (alle zehn Waren, L0 und L1), Fälle
+241 → 243 (Ratsche v6a mit).
+
+**Gemessen:** Sonde stadt-voll (Kopf d745f2b5, das Spiel im Browser): 5 von 5 Händlern bei 0,93 m hinter der Mitte (vorher 1,85),
+Leib = Werk = Punkt, Blick zur Front cos 1, der Wirt rückt keinen (ist = ur). Luft vor der Tischkante 1,37 → 0,10 m.
+gate:markt-buch B1–B11 grün, Selbsttest 12 von 12 Tätern beim Namen (neu B11: `fernVonTheke` Spalt 0,92 · `randAnTheke` Gehraum
+an der Theke). Golden: Gebinde im Fingerabdruck 1 → 7 von 7 (Linse in `diag-fachwerk-contract.cjs`, Mutant je Gebinde). Laternen
+1 229 → 1 229. Kreatur-Teile 850 · 848 · 834 · 765 · 748 s (je ≤ 1 150). jagdkreis rudel 11/55 = 0,20 am Rand des Bands
+[0,2, 0,4], gleich am Kopf und an main cc9b0ed (unter Last 32/235 = 0,14 ROT, geerbt).
+
+**Offen:** das Bild zu d745f2b5 (stadt-voll 0,5, die Probe läuft) · Kreatur-Linse bewohner, check:statik und vor-schub am Kopf
+(laufen) · jagdkreis an main 6fe56b14 (läuft) · der Kunde vor dem Stand (leib-ruhe-1).
+
+Kopf: (nach „W10 heil“, Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
+`karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
