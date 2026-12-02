@@ -86,11 +86,12 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         r._weltUhrNimm(st.spielZeit + 45);
         r.tickDayNight(1e6 + 1);
         out.sprungNimmtTag = [+st.timeOfDay.toFixed(6), st.worldMeta ? st.worldMeta.tag - tag0 : 1];
-        // DER BODEN DES MESSERS (w28-nacht-licht, stern-ring): unter ihm steht die Belichtung — ein Viertel und ein 64stel seines
-        // Lichts (das Licht der Sterne) belichten wie er selbst, das Vierfache folgt dem Licht; der Boden ist das Auge, nie der Mond
+        // DER BODEN DES MESSERS (w28-nacht-licht, stern-ring 3): unter ihm öffnen nur die Stäbchen (Ferwerda-TVI) — ein Viertel mehr,
+        // ein 64stel (das Licht der Sterne, unter der absoluten Schwelle) und ein 256stel gleich, beide unter dem Dreifachen; das
+        // Vierfache folgt dem Licht; der Boden ist das Auge, nie der Mond
         const EK = AnazhRealm.BELICHTUNG.nachtRefE;
         const kb = (E) => __weltLicht.belichtung([E, E, E], 6, -0.7, null, AnazhRealm.BELICHTUNG);
-        out.nachtKnoten = [EK, kb(EK), kb(EK / 4), kb(EK / 64), kb(EK * 4)];
+        out.nachtKnoten = [EK, kb(EK), kb(EK / 4), kb(EK / 64), kb(EK / 256), kb(EK * 4)];
         // DIE BILANZ DER NACHT (w28-nacht-bilanz): der Himmel ohne Mond (`_atmoSternenLicht`, E = π · Leuchtdichte) gegen den Vollmond
         // im Zenit — tiefe Nacht (Sonne −40°), das Ende der bürgerlichen Dämmerung (−6°), der Tag (+5°)
         const Mo = AnazhRealm.MOONLIGHT;
@@ -219,7 +220,7 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         const NK = wave6g3Results.nachtKnoten || [];
         check(
             "der Boden des Messers ist das Auge, nie der Mond — die Nacht ohne Mond steht am Boden (Täter: `__weltLicht.belichtung`: bis stern-ring fiel er ohne Mond auf 0, die Neumond-Nacht stand grau)",
-            NK[0] > 0 && NK[1] === NK[2] && NK[2] === NK[3] && NK[4] < NK[1],
+            NK[0] > 0 && NK[2] > NK[1] && NK[3] > NK[2] && NK[4] === NK[3] && NK[3] / NK[1] < 3 && NK[5] < NK[1],
             NK.join(" ")
         );
         const NB = wave6g3Results.nachtBilanz || [];
