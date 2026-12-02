@@ -3573,3 +3573,4 @@ omen-gtx-gtx-9cc72f3e-w055820-2-9cc72f3e ROT 0 GRÜN / 3 ROT / 0 UNGEMESSEN · R
 2026-12-02 10:06 RUNDE 66 ALARM radeon: ohne Fortschritt seit 17 min (laeuft, 1/37, Station -, Kopf e524140b) — gesehen von gtx (landung-dienst)
 2026-12-02 10:24 RUNDE 66 ALARM gtx: OMEN: 1 Messungen ungepusht seit 19:32 — offen 0/0, Station -, Kopf e524140b; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-12-02 10:25 landung Runde 66 am e524140b: misst 35 von 211 Stationen (vorn; 1 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
+2026-12-02 10:27 RUNDE 66 ALARM gtx: PLATTE 14.0 GB frei (< 15 GB) — Warnung: die Platten-Wache hält bei 10 GB, Station karte2.erleben.spieler.wegfindung#1+19 — laeuft 1/211, Station -, Kopf e524140b; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
