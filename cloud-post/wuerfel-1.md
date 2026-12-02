@@ -34,6 +34,19 @@ Zug des Pfads (Helbing 1997), 273 gemalte Tritt-Zellen im Blick, 145 davon auf G
 Grün/Erde/Pflaster — 172 Anschnitt des Erdbau-Walls (gelaende-core.js:7371/:7389, Kern, gelaende-kern-1), 122 Grundfarbe der Welt
 (`lebendig` 0,37–0,49 → 84 % Stein-Ton, stamm/gelaende-boden.js:3037; die Ortswahl liest die Fruchtbarkeit nicht).
 
+Urteil 2.12. 00:55 zu d0bc4cc3 (zwei Mängel, beide geschnitten, Werkbank Dorf 0,5, 960×540):
+(1) Hang in Streifen gezogen — Licht, nicht Farbe (konstante Albedo: das Muster blieb; die Gesetzes-Farbe am Hang Luma 0,122,
+σ längs 0,006): das Mikro-Relief der Erde (Klumpen 1,1/m, 13°, `_buildPbrNodeMaterial` → `_mikroRelief`) kippte das Licht auch
+über den Steinen des Schutthangs. Es trägt jetzt nur den Anteil der Erde (1 − aSchutt ÷ schutt). Streifen-Anisotropie oben
+1,99 → 1,49, helle Schlieren 2,4 % → 1,4 %, nah 2,73 → 2,18, der Weg 1,09 → 1,08. Ausgeschlossen mit Zahl: Projektion 1/cos θ
+(1,16 am 30°-Hang), Bänke im Vertex des Schutts, das Pixel-Maß nach der großen Achse (Kohärenz 0,470 → 0,547, schlechter).
+(2) Neongrüne Matten — die Halm-Fläche des Grunds (`_terrainGeologyAlbedo`, Gewicht 0,95, Krone × 0,7 … Spitze) und die Krone
+(× 2,5 ab 5 m) malten unter jeden gezeichneten Horst den hellen Halm-Ton: G/R 2,0 über einem Vertex-Grund von 1,2. Beide tragen
+jetzt nur 1 − Deckung der gezeichneten Wiese (`_wieseFern` am Grund-Punkt). Grüner Grund links 7–9 m 17 % → 6 %, rechts
+22 % → 15 % (der Rest sind Halme); Krone bei 10 m 2,50 → 1,00, bei 20 m 2,50 → 1,75.
+Offen mit Adresse: die Prüfbühne bei Nacht (gate:pruefbuehne-licht S0, Radeon) liest die Helle des Grunds unter der Nah-Wiese —
+am Gerät ungefahren (keine Browser-Batterie hier).
+
 Sprosse same.gedaechtnis.pfad#2 (Stations-Kandidat cloud-post/wuerfel-1-station/, Diff gegen Zweig `punkte-maschine`): an stadt-voll
 in der Werkbank pfad_pct — (0 von 0 Zellen) → 97,7 (23 988 von 24 551, Soll ≥ 70), leiber 1 357, 60 Spieltage Gang; am GTX nicht gefahren.
 
