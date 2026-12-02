@@ -1,5 +1,12 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 02:40 (UTC+1) — Stadtplatz: die Gruppe ist eine Frage des Tags, nicht des Platzes
+
+- Auge an 6dcc241c (GTX 1050, `bild:stadt-voll@0.5` GRÜN): keine Kiste schneidet einen Leib, das Tuch ist gemischt (Weiß, Sand, Grau, Petrol), vor dem rechten Stand steht ein Kunde. Im Blick stehen 10 Laternen (Soll ≥ 12), keiner geht, keine Gruppe; die gehobene Hand gehört leib-ruhe-1.
+- Gruppen, gemessen und verworfen: ein Gesetz `platzStand` hat 2–3 Stände an einen gemeinsamen Anker gelegt (24 Gruppen im Plan, nach Art und Rolle 17). Um 12 Uhr waren 15 der 17 leer, denn ob zwei Menschen zur gleichen Stunde am Platz sind, entscheidet `tagesPlan` (koerper-kern-1), nicht der Ort. Ein Gesetz, das Plätze für Leute baut, die nie gemeinsam da sind, ist halb. Es ist zurückgenommen, keine Zeile davon im Zweig.
+- **Bitte an koerper-kern-1 (`tagesPlan`, nicht meine Zeile):** dieselbe Stunde am Platz für Nachbarn eines Hauses oder Gefährten eines Berufs („Gefährten des Marktgangs“), dann trägt der Platz die Gruppe; das Maß des Abstands liegt bei 2,1 m (Hall, soziale Nähe). Dieselbe Wurzel trägt „gehend ≥ 8 von 35“: um 12 Uhr gehen 3 von 57.
+- Linse: die Kiste schneidet einen STEHENDEN nie (Soll 0, gerichtet). Gezählt und offen ist der Gehende, der eine Kiste kreuzt („die Kiste ist keine Hülle des Gangs“, Wurzel im Weg-Netz, nicht im Stand). Selbsttest stadtplatz: Täter 1 von 1 rot beim Namen, Grund 1 von 1, 310 s.
+
 ## 2.12. 01:55 (UTC+1) — Stadtplatz: Kunde vor jedem Stand, das Tuch als Decke der Ordnung
 
 - Auge an cf3a83ca (GTX 1060, `bild:stadt-voll@0.5` GRÜN): die Kisten schneiden keinen Leib mehr, Laternen stehen reichlich im Blick. Aber fast jeder trägt dasselbe Petrol, keiner geht, und die gehobene Hand gehört leib-ruhe-1.
@@ -94,4 +101,4 @@ Gelesen (Briefkasten 20:11 und 20:31, im Zweig `koordination` die Regeln 19:48 u
 ### VK 10 Uhr am Schnitt
 - Zweimal gleich ROT (vk10-cut, 15 min 20 s): „berührt Bewohner 32×“, Wagen 8 hält mit Grund `leib`, der Gehende `7:73:2` geht in seinen Umriss (833/447). Vor dem Schnitt grün: der Schnitt verschiebt die Tempi und weckt eine Begegnung. Die Wurzel wird gesucht (eigener Arbeiter, Zweig rm2-vk10 lokal).
 
-Karte 2 gebucht 177 von 1 718 · Status ZWISCHENSTAND.
+Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND.
