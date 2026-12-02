@@ -53,7 +53,12 @@
 //       ein Drittel (der Zensus vom 27.11.: 0 von 10 steilen Punkten trugen ihn), und er liegt als FLECKEN, nie als Schleier
 //       (höchstens ein Viertel der Punkte zwischen 0,1 und 0,9 — Nachbesserung 2: „ab 28° auf jedem Hang, der grüne Hügel
 //       grau“); der Leser ist der Boden-Shader (`aSchutt` → das Korn, `_kornW`). OFFEN: der Konsum der Kurve in der Ferne
-//       (`HANG_SCHUTT_ST` in `_terrainGeologyAlbedo`) trägt keine Sonde (die Quelltext-Wand verbietet die Präsenz). DER FÄCHER UNTER DER WAND (am Wirt): um den Ursprung legt das Gesetz
+//       (`HANG_SCHUTT_ST` in `_terrainGeologyAlbedo`) trägt keine Sonde (die Quelltext-Wand verbietet die Präsenz). DER STEIN IN
+//       DER EBENE DES HANGS (am Gesetz, ohne Browser): das Korn des Schutts (`schuttKorn`) ist auf dem Hang rund — die Energie
+//       seines Gradienten in der Länge des Gefälles gegen quer an 28°, 42°, 55° in [1/1,2; 1,2]
+//       (bis wuerfel-1 lagen die Zellen in der Waagrechten: 0,81 · 0,60 · 0,40, die Schuppen am Dorfhang `bild:dorf@0.34`), und
+//       seine Streuung trägt die Geröll-Referenz (σ/Mittel in 2-m-Fenstern am 42°-Hang 0,773 ± 0,06,
+//       real-bergsee.jpg); der Leser ist der Boden-Shader — er reicht die Höhe der Lage (`schuttKorn(_O, x, y, z)`). DER FÄCHER UNTER DER WAND (am Wirt): um den Ursprung legt das Gesetz
 //       Schutt unter die Wand (`schuttFaecher`: der Schatten 27,5° ihrer Krone, Evans & Hungr 1993), und jeder solche Punkt
 //       trägt ihn im Punkt-Stoff (`felsStoffPunkt` `aus.schutt`, der Leser des Auges und der Nah-Wiese).
 //   (q) DAS MITTEL DES MOOS-FLECKS — am Gesetz (gelaende-core `moosFleck`, ohne Browser): wo eine Masche den Fleck nicht trägt
@@ -98,6 +103,10 @@ const KLUFT_DURCHLAUF_MIN = 0.4;
 const HANG_SCHUTT_MITTEL_TOL = 0.03;
 const HANG_SCHUTT_40_MIN = 1 / 3;
 const HANG_SCHUTT_SCHLEIER_MAX = 0.25;
+// (o) der Stein in der Ebene des Hangs: die Streckung des Korns (Gradient-Energie Gefälle ÷ quer) und die Geröll-Referenz
+const SCHUTT_STRECKUNG_MAX = 1.2;
+const SCHUTT_REF = 0.773;
+const SCHUTT_REF_TOL = 0.06;
 // (q) Das Mittel des Moos-Flecks: Fern-Mittel ÷ Nah-Mittel auf ± 3 % (der Stichproben-Fehler an 16 384 Punkten liegt unter 1 %).
 const MOOS_FLECK_TOL = 0.03;
 // (p) Die Erde des Klimas (boden#1): die Röte (r/g linear) der Terra rossa mindestens 1,15 × der Heimat (2,5YR gegen 10YR), die
@@ -348,6 +357,28 @@ function urteil(b) {
                         "(Nachbesserung 2: der grüne Hügel grau)"
                 );
         }
+        const ss = b.schuttStein;
+        if (!ss || !(ss.stufen && ss.stufen.length))
+            v.push("LEER: (o) Stein des Schutts: das Gesetz trägt kein Korn des Schutts (gelaende-core `schuttKorn` fehlt)");
+        else {
+            for (const q of ss.stufen)
+                if (!(q.streckung <= SCHUTT_STRECKUNG_MAX && q.streckung >= 1 / SCHUTT_STRECKUNG_MAX))
+                    v.push(
+                        `SCHUTT GESTRECKT: am ${q.grad}°-Hang trägt das Korn des Schutts in der Länge des Gefälles ${q.streckung} der Energie ` +
+                            `quer (Band 1/${SCHUTT_STRECKUNG_MAX} … ${SCHUTT_STRECKUNG_MAX}; unter 1 ist der Stein in der Länge des Gefälles ` +
+                            "gestreckt) — die Steine liegen nicht in der "+"Ebene des Hangs (gelaende-core `schuttKornO`: Schuppen am Dorfhang)"
+                    );
+            if (!(Math.abs(ss.sigmaJeMittel - SCHUTT_REF) <= SCHUTT_REF_TOL))
+                v.push(
+                    `SCHUTT OHNE REFERENZ: σ/Mittel des Korns in 2-m-Fenstern am 42°-Hang ${ss.sigmaJeMittel} (Geröll-Referenz ` +
+                        `${SCHUTT_REF} ± ${SCHUTT_REF_TOL}, real-bergsee.jpg; gelaende-core \`FELS.geroell\`)`
+                );
+        }
+        if (ss && ss.leser === false)
+            v.push(
+                "SCHUTT OHNE HÖHE: der Boden-Shader ruft `schuttKorn` ohne die Höhe der Lage (`_terrainGeologyAlbedo`) — das " +
+                    "Korn des Pixels ist nicht das Gesetz am Hang"
+            );
         const fz = b.faecher;
         if (!fz || !(fz.steil > 0))
             v.push("LEER: (o) Fächer unter der Wand: der Wirt fragt keinen Fächer (gelaende-core `schuttFaecher` fehlt)");
@@ -588,6 +619,15 @@ function selbsttest() {
                 { grad: 45, anteil: 0.799, mittel: 0.803, schleier: 0.04 },
             ],
         },
+        schuttStein: {
+            stufen: [
+                { grad: 28, streckung: 1.06 },
+                { grad: 42, streckung: 1.0 },
+                { grad: 55, streckung: 0.95 },
+            ],
+            sigmaJeMittel: 0.774,
+            leser: true,
+        },
         moosFleck: { lambdas: [{ lambda: 8, nah: 0.352, fern: 0.351 }, { lambda: 3.4, nah: 0.353, fern: 0.351 }] },
         ortErde: { heimatGleich: true, rot: 1.749, moor: 0.659, steppe: 1.226, leser: { pfad: 123, zurErde: 123 }, anschnitt: { wand: 1, natur: 0, rg: 1.693, gruen: -0.005, wandPunkte: 1168, getragen: 1165, erde: 1157, fern: { n: 1168, fremd: 0, abw: 0 } } },
         wieseUnterFels: { ohneHimmel: 700, fremd: 0, gruen: 0, erst: null, streuung: 0.19, albedo: 0.14 },
@@ -809,6 +849,12 @@ function selbsttest() {
             /FÄCHER OHNE LESER: 90 von 90 Punkten unter der Wand/,
         ],
         ["Ohne Schutt am Steilen", ["hangSchutt"], /LEER: \(o\) Schutt am Steilen/],
+        // (o) der Stein: bis wuerfel-1 lagen die Zellen des Schutts in der Waagrechten (main 9cc72f3e: 0,81 · 0,60 · 0,40)
+        ["Schutt in der Waagrechten (main 9cc72f3e)", ["schuttStein.stufen.2=", { grad: 55, streckung: 0.4 }], /SCHUTT GESTRECKT: am 55°-Hang .* 0\.4 der Energie quer/],
+        ["Schutt quer gestreckt", ["schuttStein.stufen.0=", { grad: 28, streckung: 1.5 }], /SCHUTT GESTRECKT: am 28°-Hang .* 1\.5 der Energie quer/],
+        ["Schutt ohne Referenz", ["schuttStein.sigmaJeMittel=", 0.62], /SCHUTT OHNE REFERENZ: .* 0\.62/],
+        ["Schutt ohne Höhe", ["schuttStein.leser=", false], /SCHUTT OHNE HÖHE: der Boden-Shader/],
+        ["Ohne Stein des Schutts", ["schuttStein"], /LEER: \(o\) Stein des Schutts/],
         // (q) boden#1: bis 28.11. stand das Mittel des Moos-Flecks fest auf 0,32 (main 27d2f60e), das Gesetz trägt 0,35
         [
             "Moos-Fleck mit fester Zahl (main 27d2f60e)",
@@ -2025,8 +2071,8 @@ const server = statikServer();
                         z = Math.sin(i * 0.53) * 900;
                     const a = GKc.felsFein(O, B, x, y, z, undefined, GKc.FELS_GEO_HEIMAT),
                         b = GKc.felsFein(GKc.felsZahl, B, x, y, z, undefined, GKc.FELS_GEO_HEIMAT);
-                    const ka = GKc.schuttKorn(O, x, z),
-                        kb = GKc.schuttKorn(GKc.felsZahl, x, z);
+                    const ka = GKc.schuttKorn(O, x, y, z),
+                        kb = GKc.schuttKorn(GKc.felsZahl, x, y, z);
                     maxDiff = Math.max(
                         maxDiff,
                         Math.abs(V(a.bank) - b.bank),
@@ -2155,6 +2201,64 @@ const server = statikServer();
         befund.hangSchutt = null;
         console.log("  (o) Schutt am Steilen: gelaende-core nicht ladbar — " + (e?.message || e));
     }
+    // (o) DER STEIN IN DER EBENE DES HANGS am Gesetz (rein, ohne Browser): die Fläche (s cos θ, s sin θ, t) — s die Länge des
+    // Gefälles, t quer — trägt das Korn; die Energie seines Gradienten je Richtung (120 × 120 Punkte, 2 cm) und σ/Mittel in
+    // 60 Fenstern zu 2 m am 42°-Hang (wie die Eichung an der Geröll-Referenz). Der Leser: der Boden-Shader reicht die Höhe.
+    try {
+        const GKn = globalThis.__gelaendeCore;
+        if (GKn && typeof GKn.schuttKorn === "function" && GKn.felsZahl) {
+            const Z = GKn.felsZahl;
+            // das Gesetz bis wuerfel-1 nahm die Lage ohne Höhe (o, x, z): die Linse misst es an seiner eigenen Hand — rot beim Namen
+            const ohneHoehe = GKn.schuttKorn.length < 4;
+            const korn = (th, s, t) => {
+                const x = 500 + s * Math.cos(th),
+                    y = 40 + s * Math.sin(th),
+                    z = 300 + t;
+                return ohneHoehe ? GKn.schuttKorn(Z, x, z) : GKn.schuttKorn(Z, x, y, z);
+            };
+            const r2 = (q) => Math.round(q * 100) / 100;
+            const stufen = [28, 42, 55].map((grad) => {
+                const th = (grad * Math.PI) / 180,
+                    h = 0.02;
+                let es = 0,
+                    et = 0;
+                for (let i = 0; i < 120; i++)
+                    for (let j = 0; j < 120; j++) {
+                        const s = i * 0.077,
+                            t = j * 0.073,
+                            k0 = korn(th, s, t);
+                        es += ((korn(th, s + h, t) - k0) / h) ** 2;
+                        et += ((korn(th, s, t + h) - k0) / h) ** 2;
+                    }
+                return { grad, streckung: r2(es / et) };
+            });
+            const th = (42 * Math.PI) / 180;
+            let rs = 0;
+            for (let w = 0; w < 60; w++) {
+                const s0 = (w % 10) * 7.3,
+                    t0 = Math.floor(w / 10) * 9.1;
+                let m = 0,
+                    m2 = 0;
+                for (let i = 0; i < 40; i++)
+                    for (let j = 0; j < 40; j++) {
+                        const k = korn(th, s0 + i * 0.05, t0 + j * 0.05);
+                        m += k;
+                        m2 += k * k;
+                    }
+                m /= 1600;
+                rs += Math.sqrt(Math.max(0, m2 / 1600 - m * m)) / m;
+            }
+            const quelle = require("fs").readFileSync(path.join(__dirname, "..", "stamm", "stoff-material.js"), "utf8");
+            befund.schuttStein = {
+                stufen,
+                sigmaJeMittel: Math.round((rs / 60) * 1000) / 1000,
+                leser: /schuttKorn\(\s*_O\s*,\s*x\s*,\s*y\s*,\s*z\s*\)/.test(quelle),
+            };
+        } else befund.schuttStein = null;
+    } catch (e) {
+        befund.schuttStein = null;
+        console.log("  (o) Stein des Schutts: gelaende-core nicht ladbar — " + (e?.message || e));
+    }
     // (q) DAS MITTEL DES MOOS-FLECKS am Gesetz (rein, ohne Browser): 16 384 Punkte je λ, die Nähe (der Fleck getragen) gegen die
     // Ferne (`traegt` 0: sein Mittel) an denselben Punkten
     try {
@@ -2201,6 +2305,12 @@ const server = statikServer();
         console.log(
             "  (o) Schutt am Steilen am Gesetz: " +
                 befund.hangSchutt.stufen.map((q) => `${q.grad}° ${q.mittel} (Kurve ${q.anteil}, Schleier ${q.schleier})`).join(" · ")
+        );
+    if (befund.schuttStein)
+        console.log(
+            "  (o) Stein des Schutts: Streckung " +
+                befund.schuttStein.stufen.map((q) => `${q.grad}° ${q.streckung}`).join(" · ") +
+                ` · σ/Mittel ${befund.schuttStein.sigmaJeMittel} · Leser mit Höhe ${befund.schuttStein.leser}`
         );
     const bkn = befund.bankung;
     if (bkn)
