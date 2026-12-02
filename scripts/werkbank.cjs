@@ -3817,16 +3817,19 @@ function folgeGeaendert(basis, ziel) {
 }
 // DIE STIMME DER WELT (ein eval in der offenen Seite): der Loop ruht, die Welt steht (`__weltStehtNach`), 45 Takte — das Bruch-Buch,
 // der Wurf des Takts, der Median der Bildzeit; `lebt` lässt den Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
-const folgeStand = async (lebt) =>
-    (
+const folgeStand = async (lebt) => {
+    const s = (
         await evalRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = [];
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); }
 t.sort((x, y) => x - y);
 if (${!!lebt}) __loop(true);
-return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, ms: +t[t.length >> 1].toFixed(1) };`
+return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t };`
         )
     ).ergebnis;
+    // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1) };
+};
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
