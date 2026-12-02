@@ -3662,6 +3662,9 @@ hauptLauf(async () => {
             console.log(`    Strom vor dem Ack (Teil S): ${ist}`);
             if (ist !== STROM_SOLL) {
                 console.log(`  ⛔ STROM: _acquireVoxelChunkBuild vor dem Ack — Soll ${STROM_SOLL}`);
+                // der Täter beim Namen (mp-folge 3): jeder Bruch des Buchs mit seinem Rufer (`_fadenUmgangen`) — die Zahl allein nannte ihn nie
+                const taeter = await page.evaluate(() => [...(r._bruchBuch || new Map()).keys()].filter((t) => t.startsWith("FADEN-UMGANGEN"))); // prettier-ignore
+                for (const t of taeter) console.log(`      Täter: ${t}`);
                 rot = true;
             }
             if (SELBSTTEST)

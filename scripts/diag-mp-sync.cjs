@@ -153,7 +153,46 @@ async function feldGrund(page) {
         return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau}`;
     });
     const zeit = new Promise((ok) => setTimeout(() => ok("die Seite antwortet in 20 s nicht (Haupt-Faden steht)"), 20000).unref());
-    return Promise.race([frage.catch((e) => `Frage warf: ${e.message}`), zeit]);
+    const mitFaden = frage.then(async (satz) => `${satz} · ${await page.evaluate(gauFadenGrund)}`);
+    return Promise.race([mitFaden.catch((e) => `Frage warf: ${e.message}`), zeit]);
+}
+// DER GAU-FADEN IM GRUND (mp-folge 3): die Regel, die den Leser des Gaus ruft (`_kreaturenBereit` vor `_gauTakt`), die letzten
+// Nachrichten des Spions und ein ping an den Faden — ein pong heißt: er rechnet nicht, die Antwort fehlt; keins: er rechnet noch
+async function gauFadenGrund() {
+    const bereit = `Kreaturen bereit ${r._kreaturenBereit()} (Bild ${!!st._weltbildDa}, Wesen aus ${!!r._wesenAusstehend()}, Ofen ${!!r._ofenVorratSteht})`;
+    const w = window.__gauFaden;
+    if (!w)
+        return `${bereit} · Gau-Faden: nie geboren${r._kreaturenBereit() ? "" : " · TÄTER tickFaunaLifecycle: die Uhr des Gesetzes wartet auf das Bild (_kreaturenBereit vor _gauTakt)"}`;
+    const ping = await new Promise((ok) => {
+        const t0 = performance.now();
+        const h = (e) => {
+            if (!e.data || e.data.type !== "pong" || e.data.requestId !== 2e9) return;
+            w.removeEventListener("message", h);
+            ok(`pong nach ${Math.round(performance.now() - t0)} ms`);
+        };
+        w.addEventListener("message", h);
+        w.postMessage({ type: "ping", requestId: 2e9 });
+        setTimeout(() => ok("KEIN pong in 5 s (der Faden rechnet)"), 5000);
+    });
+    const L = window.__gauSpion || [];
+    // der Täter beim Namen: kam der Faden erst mit dem ersten Weltbild (`_weltbildDa`), wartete die Uhr des Gesetzes auf das Bild
+    const geboren = L.find((x) => x[1] === "geboren");
+    const bild = st._weltbildDa ? Math.round(st._weltbildDa) : null;
+    // (geboren binnen 1,5 s nach dem Bild — später geboren wartete er auf etwas anderes, nie auf das Bild)
+    const mitBild = geboren && bild != null && geboren[0] >= bild - 1000 && geboren[0] <= bild + 1500;
+    // … und der Akt vor dem Stand: steht der letzte Auftrag ohne Antwort, und trägt er einen Akt vor dem Takt der letzten
+    // Antwort, rechnet der Faden den Gau ab Takt 0 (die Takte wachsen mit dem Alter der Welt, nie mit der Änderung)
+    const offen = [...L].reverse().find((x) => x[1] === "aus" && x[2] === "gau");
+    const beantwortet = offen && L.some((x) => x[1] === "ein" && x[2] === "gau-result" && x[3] === offen[3]);
+    const taeter =
+        (mitBild
+            ? ` · TÄTER tickFaunaLifecycle: der Gau-Faden kam ${(geboren[0] / 1000).toFixed(1)} s nach dem Laden, erst mit dem ersten Weltbild (${(bild / 1000).toFixed(1)} s) — die Uhr des Gesetzes wartete auf das Bild (_kreaturenBereit vor _gauTakt)`
+            : "") +
+        (offen && !beantwortet && /AB NULL/.test(offen[5])
+            ? ` · TÄTER gauAuftrag (voxel-worker): Auftrag #${offen[3]} T${offen[4]} seit ${((performance.now() - offen[0]) / 1000).toFixed(1)} s ohne Antwort — ${offen[5]}: ein Akt vor dem Stand rechnet den Gau ab Takt 0 neu`
+            : "");
+    const satz = L.slice(-6).map(([t, art, typ, id, takt, x]) => `${(t / 1000).toFixed(1)} s ${art}${typ ? " " + typ : ""}${id ? " #" + id : ""}${takt != null ? " T" + takt : ""}${x ? " (" + x + ")" : ""}`).join(" · ");
+    return `${bereit} · Gau-Faden ${ping}, ${L.length} Nachrichten, die letzten: ${satz}${taeter}`;
 }
 // das Warten einer Seite auf ihren Moment des Felds: reißt die Frist, nennt der Riss Rückstand und Rate (`spurSatz`) und den Grund
 // der Seite (`feldGrund`) — jeder andere Wurf bricht ebenso laut, nie still
@@ -161,7 +200,21 @@ function feldWarten(page, fn, label, arg) {
     const t0 = Date.now();
     return waitFor(page, fn, label, arg).catch(async (e) => {
         if (!/stand nach/.test(e.message)) throw e;
-        throw new Error(`${e.message} — ${spurSatz(t0)} — Grund der Seite: ${await feldGrund(page)}`);
+        const grund = await feldGrund(page);
+        // DER NACHLAUF DES GAUS (mp-folge 3): nach dem Riss schaut die Linse weiter (MP_SYNC_NACHLAUF_S, Standard 120 s; 0 ohne),
+        // wann der Gau-Faden der Seite seine erste Antwort gibt und was er dafür rechnete (Feld, Hydro-Kacheln, Takte) — die Zahl
+        // hinter „der Faden rechnet“
+        const nachS = Number(process.env.MP_SYNC_NACHLAUF_S ?? 120);
+        const erste = () => (window.__gauSpion || []).find((x) => x[1] === "ein" && x[2] === "gau-result");
+        const nach =
+            nachS > 0
+                ? await page
+                      .waitForFunction(erste, { timeout: nachS * 1000, polling: 1000 })
+                      .then(() => page.evaluate(erste))
+                      .catch(() => null)
+                : null;
+        const nachSatz = nach ? `erste Gau-Antwort ${(nach[0] / 1000).toFixed(1)} s nach dem Laden der Seite: ${gauSatz([nach])}` : `keine Gau-Antwort binnen ${nachS} s nach dem Riss`;
+        throw new Error(`${e.message} — ${spurSatz(t0)} — Grund der Seite: ${grund} — NACHLAUF: ${nachSatz}`);
     });
 } // das Warten auf denselben Moment des Felds: wie oft, das längste in ms
 
@@ -205,6 +258,52 @@ function netzLog() {
             };
     }
 }
+// DER SPION DES GAU-FADENS (mp-folge 3; Seite, vor ihrem ersten Skript, über jeden Reload): die Geburt des Fadens „gau“
+// (`_gauFrage`), jede Nachricht an ihn und jede Antwort mit ihrer Zeit (ms seit dem Laden der Seite), dem Takt und der Rechnung
+// des Fadens (`zeit`: Feld, Hydro-Kacheln, Takte, ab Null) — der Grund eines stehenden Felds nennt, ob der Gau rechnet oder schweigt
+function gauSpion() {
+    const W = window.Worker;
+    const L = (window.__gauSpion = []);
+    const S = {}; // je Gau „gx,gz“: die Akte des letzten Auftrags, der Takt der letzten Antwort
+    const jetzt = () => Math.round(performance.now());
+    window.Worker = class extends W {
+        constructor(url, opt) {
+            super(url, opt);
+            if (!opt || opt.name !== "gau") return;
+            window.__gauFaden = this;
+            L.push([jetzt(), "geboren"]);
+            this.addEventListener("message", (e) => {
+                const m = e.data || {};
+                const z = m.zeit;
+                const satz = z ? `feld ${Math.round(z.feldMs)} ms, hydro ${Math.round(z.hydroMs)} ms (${z.kacheln} Kacheln), ${z.takte} Takte ${Math.round(z.rechenMs)} ms${z.abNull ? ", AB NULL" : ""}${z.abPunkt != null ? ", ab Punkt " + z.abPunkt : ""}${z.platte ? ", Platte " + (z.platte.tot ? "tot (" + z.platte.tot + ")" : z.platte.an ? (z.platte.feld ? "Feld" : "ohne Feld") + (z.platte.punkt != null ? " + Punkt " + z.platte.punkt : "") : "aus") : ""}` : "";
+                L.push([jetzt(), "ein", m.type, m.requestId | 0, m.takt ?? null, satz]);
+                if (m.type === "gau-result" && S[m.gx + "," + m.gz]) S[m.gx + "," + m.gz].takt = m.takt;
+            });
+        }
+        postMessage(m, t) {
+            if (this === window.__gauFaden) {
+                // DER AKT VOR DEM STAND (voxel-worker `gauAuftrag`: ein Auftrag mit einem Akt vor dem Takt, den der Gau schon
+                // rechnete, rechnet ab Takt 0): je Gau die Akte des letzten Auftrags und der Takt der letzten Antwort — die erste
+                // Stelle, an der die Reihe abweicht, und ihr Takt
+                let notiz = m && m.stand ? m.stand.byteLength + " B Stand" : "";
+                if (m && m.type === "gau") {
+                    const k = m.gx + "," + m.gz;
+                    const vor = S[k] || { akte: [], takt: -1 };
+                    const zeilen = (m.akte || []).map((a) => JSON.stringify(a));
+                    let i = 0;
+                    while (i < vor.akte.length && i < zeilen.length && vor.akte[i] === zeilen[i]) i++;
+                    if (i < zeilen.length && vor.takt >= 0 && m.akte[i].takt < vor.takt)
+                        notiz = `Akt #${i} von ${zeilen.length} am Takt ${m.akte[i].takt} vor dem Stand T${vor.takt}: AB NULL`;
+                    S[k] = { akte: zeilen, takt: vor.takt };
+                }
+                L.push([jetzt(), "aus", m && m.type, (m && m.requestId) | 0, m && m.takt != null ? m.takt : null, notiz]);
+            }
+            return super.postMessage(m, t);
+        }
+    };
+}
+const gauSatz = (L) =>
+    L.map(([t, art, typ, id, takt, x]) => `${(t / 1000).toFixed(1)} s ${art}${typ ? " " + typ : ""}${id ? " #" + id : ""}${takt != null ? " T" + takt : ""}${x ? " (" + x + ")" : ""}`).join(" · ");
 // DIE PUMPE (Seite, vor ihrem ersten Skript, über jeden Reload): unter dem Null-Renderer ruft niemand den Loop
 // (`setAnimationLoop` ist dort leer) — ein Zeitgeber je 16 ms tut es, sobald die Welt ihn trägt; ein verborgener Tab tickt
 // mit (Puppeteer startet Chrome ohne Hintergrund-Drosselung der Zeitgeber, ChromeLauncher `--disable-background-timer-throttling`)
@@ -238,6 +337,91 @@ function kenntMitGestalt(id, rechnet) {
                 : "";
     return !__marke;
 }
+// (e) DIE FOLGE DES ERDBAUS (mp-folge 3; Seite): wo zwei Flächen sich decken, gilt die spätere (gelaende-core `erdbauY`) — die
+// Reihe der Orte muss Gesetz sein, nie die Folge des Legens (der Stand trägt das Haus, das Ort-Gesetz legt seine Orte nach dem
+// Laden neu). Die PROVOKATION: der Erdbau der Seite samt einer Probe (ein Akt `haus:linse`, eine Platte 1 m über der ersten
+// Platte eines Orts des Gesetzes) in zwei Einfüge-Folgen, gelesen über den Leser des Spiels (`_erdbauRoh`, die Reihe der Splats
+// für `erdbauNormal`; der Stand der Seite steht dafür einen synchronen Augenblick lang auf der Folge) — derselbe Boden an jeder
+// Fläche, sonst ROT. Selbsttest: die Folge des Legens (`Object.keys`, der Leser bis mp-folge 3) kippt den Boden an der Probe.
+// Die ZAHL des Gesetzes: an jedem Punkt, an dem zwei Orte eine Fläche tragen (2-m-Raster im Schnitt ihrer Kästen), der Boden
+// in der Folge des Legens gegen den in der Reihe des Spiels — wie viele Orte der Welt die Regel bewegt.
+function erdbauFolgeProbe() {
+    const GK = globalThis.__gelaendeCore;
+    const wm = st.worldMeta;
+    const E = wm.erdbau || {};
+    const keys = Object.keys(E).filter((k) => Array.isArray(E[k]) && E[k].length);
+    const gesetz = keys.find((k) => /^(genesis|ort):/.test(k) && E[k].some((p) => p.art === "platte"));
+    if (!gesetz) return { fehler: `kein Ort des Gesetzes mit Platte im Erdbau (${keys.length} Orte)` };
+    const p0 = E[gesetz].find((p) => p.art === "platte");
+    const probe = [{ art: "platte", cx: p0.cx, cz: p0.cz, phi: p0.phi, ex: Math.min(4, p0.ex), ez: Math.min(4, p0.ez), y: p0.y + 1 }];
+    const vor = Object.assign(Object.fromEntries(keys.map((k) => [k, E[k]])), { "haus:linse": probe });
+    const rueck = Object.assign({ "haus:linse": probe }, Object.fromEntries([...keys].reverse().map((k) => [k, E[k]])));
+    const spiel = (X) => {
+        const alt = wm.erdbau;
+        wm.erdbau = X;
+        try {
+            return r._erdbauRoh();
+        } finally {
+            wm.erdbau = alt;
+        }
+    };
+    const legen = (X) => Object.keys(X).filter((k) => Array.isArray(X[k])).flatMap((k) => X[k]); // die Folge des Legens (der Leser bis mp-folge 3)
+    const L0 = Object.create(r._gelaende(), { erdbau: { value: null } });
+    const natur = (x, z) => GK.hoehe(L0, x, z, true);
+    const mitte = (p) => (p.art === "trasse" ? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2] : [p.cx, p.cz]);
+    const punkte = [[p0.cx, p0.cz], ...keys.flatMap((k) => E[k].map(mitte))];
+    const boden = (N, P) => P.map(([x, z]) => GK.erdbauY(N, x, z, natur(x, z)));
+    const [Nv, Nr, Lv, Lr] = [spiel(vor), spiel(rueck), legen(vor), legen(rueck)].map((L) => GK.erdbauNormal(L));
+    const [bv, br] = [boden(Nv, punkte), boden(Nr, punkte)];
+    const anders = punkte.filter((_, i) => bv[i] !== br[i]).length;
+    const erst = punkte.findIndex((_, i) => bv[i] !== br[i]);
+    const [sv, sr] = [boden(Lv, punkte.slice(0, 1)), boden(Lr, punkte.slice(0, 1))];
+    // die Zahl des Gesetzes am Erdbau der Seite (ohne Probe): je Paar von Orten mit sich schneidenden Kästen das 2-m-Raster im
+    // Schnitt, an jedem Punkt mit einer Fläche beider der Boden in der Folge des Legens gegen den in der Reihe des Spiels
+    const kasten = (k) => {
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const p of E[k]) {
+            const [ax, bx, az, bz] =
+                p.art === "trasse"
+                    ? [Math.min(p.x0, p.x1) - p.w, Math.max(p.x0, p.x1) + p.w, Math.min(p.z0, p.z1) - p.w, Math.max(p.z0, p.z1) + p.w]
+                    : [p.cx - p.ex - p.ez, p.cx + p.ex + p.ez, p.cz - p.ex - p.ez, p.cz + p.ex + p.ez];
+            [x0, x1, z0, z1] = [Math.min(x0, ax), Math.max(x1, bx), Math.min(z0, az), Math.max(z1, bz)];
+        }
+        return [x0, x1, z0, z1];
+    };
+    const je = keys.map((k) => [k, kasten(k), GK.erdbauNormal(E[k])]);
+    const [Nalt, Nneu] = [GK.erdbauNormal(legen(E)), GK.erdbauNormal(r._erdbauRoh())];
+    const bewegt = new Set();
+    let [deck, bewegtPunkte] = [0, 0];
+    for (let a = 0; a < je.length; a++)
+        for (let b = a + 1; b < je.length; b++) {
+            const [A, B] = [je[a][1], je[b][1]];
+            const [x0, x1, z0, z1] = [Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[2], B[2]), Math.min(A[3], B[3])];
+            if (!(x0 <= x1 && z0 <= z1)) continue;
+            for (let x = x0; x <= x1; x += 2)
+                for (let z = z0; z <= z1; z += 2) {
+                    const [ya, yb] = [GK.erdbauY(je[a][2], x, z, NaN), GK.erdbauY(je[b][2], x, z, NaN)];
+                    if (!(ya === ya && yb === yb)) continue;
+                    deck++;
+                    const h = natur(x, z);
+                    if (GK.erdbauY(Nalt, x, z, h) === GK.erdbauY(Nneu, x, z, h)) continue;
+                    bewegtPunkte++;
+                    bewegt.add(je[a][0]).add(je[b][0]);
+                }
+        }
+    return {
+        orte: keys.length,
+        punkte: punkte.length,
+        anders,
+        erst: erst < 0 ? null : { punkt: punkte[erst], vor: bv[erst], rueck: br[erst] },
+        selbst: sv[0] !== sr[0],
+        selbstWerte: [sv[0], sr[0]],
+        deck,
+        bewegtPunkte,
+        bewegt: [...bewegt].map((k) => k.slice(0, 48)),
+        gesetz: gesetz.slice(0, 48),
+    };
+}
 // Der Abdruck der Welt aus den Schreib-Akten (Seite): die Edits, die Bauten der Akte (`bauten`, je eine Kennung), der Boden an
 // jedem Edit und (f) der Zug der Welt-Uhr — als JSON-Text, byte-gleich oder nicht; dazu (f) das Wetter (Wort, Übergang) mit seinem
 // Schreiber (`wer`, der Täter beim Namen — auch der Wunsch der Welt, den der Zug zog, ohne das Wort zu ändern),
@@ -260,6 +444,29 @@ function abdruck(bauten, nahe) {
             e.studioOv || null,
         ]);
     const boden = edits.map(([, , x, y, z]) => [r._terrainDensityAt(x, y, z), r._voxelSurfaceY(x, z)]);
+    // (e) DIE HÖHE DER SPALTE unter und mit dem Erdbau der Orte (mp-folge 3): gelaende-core `hoehe` legt den Erdbau als letzten
+    // Term auf das Erbgut — weicht nur die Höhe mit ihm ab, trägt eine Seite einen Ort, den die andere (noch) nicht legte
+    const [GK, LK] = [globalThis.__gelaendeCore, r._gelaende()];
+    const ohneErdbau = Object.create(LK, { erdbau: { value: null } });
+    const hoehen = edits.map(([, , x, , z]) => [+GK.hoehe(ohneErdbau, x, z, true).toFixed(4), +GK.hoehe(LK, x, z, true).toFixed(4)]);
+    // je Ort sein Schlüssel, die Zahl seiner Splats und ihr Abdruck (ein Ort, dessen Plan auf der anderen Seite auf anderem Grund
+    // entstand, trägt denselben Schlüssel mit anderem Abdruck), die Folge der Schlüssel (die Reihe, in der die Orte lagen) und je
+    // Edit die Flächen, auf denen er liegt ([Schlüssel, Höhe] — gelaende-core `erdbauY` über dem Erdbau EINES Orts, d = 0)
+    const E = st.worldMeta.erdbau || {};
+    const hash = (s) => {
+        let h = 5381;
+        for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+        return h.toString(16);
+    };
+    const kurz = (k) => k.slice(0, 70) + "#" + (Array.isArray(E[k]) ? E[k].length + "#" + hash(JSON.stringify(E[k])) : "?");
+    const erdbau = Object.keys(E).sort().map(kurz);
+    const erdbauFolge = Object.keys(E).map((k) => k.slice(0, 40));
+    const normJe = Object.keys(E)
+        .filter((k) => Array.isArray(E[k]) && E[k].length)
+        .map((k) => [k.slice(0, 40), GK.erdbauNormal(E[k])]);
+    const flaechen = edits.map(([, , x, , z]) =>
+        normJe.map(([k, N]) => [k, GK.erdbauY(N, x, z, NaN)]).filter(([, y]) => y === y).map(([k, y]) => [k, +y.toFixed(4)])
+    );
     const wt = st.weatherTransition;
     const wetter = JSON.stringify([st.weather, wt && [wt.from, wt.to, wt.startedAt, wt.dauer]]);
     const stand = r._lebenImStand(nahe);
@@ -323,7 +530,7 @@ function abdruck(bauten, nahe) {
         h = Math.imul(h ^ u[1], 16777619) >>> 0;
     }
     const welt = P.size + ":" + h.toString(16);
-    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, hoehen, erdbau, erdbauFolge, flaechen, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -492,6 +699,16 @@ function gesetzSicht(H, k0) {
 }
 // Byte-gleich je Teil des Abdrucks (JSON-Text)
 const gleichIn = (A, B) => (k) => JSON.stringify(A[k]) === JSON.stringify(B[k]);
+// (e) DER TÄTER „Nexus-Akt blieb lokal“ (mp-folge 3, Kopf 2 schneidet ihn): Bauten von A, die ein Akt des Felds setzte
+// (ohne die Marke des Werks: kein Wort setzte sie — der Nexus und seine Regeln), und die Evolutionen des Nexus bei A — läuft in der Seite A
+function nexusLokal(ids) {
+    const st = anazhRealm.state;
+    const feld = ids.filter((id) => st.architectures.some((e) => String(e.id) === String(id) && e.werk !== true));
+    const evo = (st.dsl.history || []).filter((h) => /^evo_/.test(h.id) && h.ok && h.program[0] !== "rule").map((h) => h.id);
+    return feld.length && evo.length
+        ? ` — Täter _tatReist: Nexus-Akt ${evo.join(",")} blieb lokal (${feld.length} Bauten des Felds nur bei A)`
+        : "";
+}
 // (e) DER BEFUND hinter „edits VERSCHIEDEN“: die erste Stelle, an der die Edit-Karten zweier Seiten auseinandergehen, je Seite der
 // Edit [Art, r, x, y, z] mit seinem Boden — und die Klasse: dieselbe Menge in anderer Folge (ein Edit wirkte auf einer Seite
 // vor, auf der anderen nach einem Akt) oder ein Edit, den nur eine Seite trägt (sein Ort oder seine Höhe ist keine Funktion des
@@ -520,6 +737,16 @@ function bodenBefund(A, B) {
     const [ka, kb] = [kach(A), kach(B)];
     const nurA = [...ka].filter((k) => !kb.has(k)), nurB = [...kb].filter((k) => !ka.has(k));
     const erst = { i, edit: A.edits[i], A: A.boden[i], B: B.boden[i], kachelnNurA: nurA, kachelnNurB: nurB, kacheln: [ka.size, kb.size] };
+    // die Höhe der Spalte [ohne Erdbau, mit] je Seite und die Orte des Erdbaus, die nur eine Seite trägt (mp-folge 3)
+    const [ea, eb] = [new Set(A.erdbau || []), new Set(B.erdbau || [])];
+    Object.assign(erst, {
+        hoehe: { A: A.hoehen && A.hoehen[i], B: B.hoehen && B.hoehen[i] },
+        erdbauNurA: [...ea].filter((k) => !eb.has(k)).slice(0, 6),
+        erdbauNurB: [...eb].filter((k) => !ea.has(k)).slice(0, 6),
+        erdbau: [ea.size, eb.size],
+        flaechen: { A: A.flaechen && A.flaechen[i], B: B.flaechen && B.flaechen[i] },
+        folge: { A: A.erdbauFolge, B: B.erdbauFolge },
+    });
     return ` — Boden: ${anders} von ${a.length} Edit-Stellen anders, erste ${JSON.stringify(erst)}`;
 }
 // (e) DIE KOLLISION DER KENNUNG (mp-folge 2, eine eigene Klasse): dieselbe Kennung trägt auf A und B verschiedene Werke — eine
@@ -716,6 +943,7 @@ async function seite(browser, name, alteTuer) {
     await page.evaluateOnNewDocument(netzLog);
     await page.evaluateOnNewDocument(seitenPumpe);
     await page.evaluateOnNewDocument(aktSpion);
+    await page.evaluateOnNewDocument(gauSpion);
     await page.goto(PAGE_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     const da = () =>
         !!r &&
@@ -723,7 +951,32 @@ async function seite(browser, name, alteTuer) {
         !!st.playerMesh;
     await waitFor(page, da, `Seite ${name} bereit`);
     await page.evaluate(installiere, alteTuer);
+    await page.evaluate(vorlaufSpion);
     return page;
+}
+// DIE KOSTEN DES VORLAUFS (mp-folge 3, der Grund am Edit): je Takt die ms des Vorlaufs (`_dorfVorlauf`), nach der Zahl der Edits der
+// Seite — 0 · 1–99 · ab 100 — [Takte, Summe ms, längster ms]; die Fälligkeit am Edit zählt die EDITS, nie die Zellen der Welt
+function vorlaufSpion() {
+    const f = Object.getPrototypeOf(r)._dorfVorlauf;
+    const L = (window.__vorlauf = { 0: [0, 0, 0], 1: [0, 0, 0], 100: [0, 0, 0] });
+    r._dorfVorlauf = function (p) {
+        const t = performance.now();
+        const aus = f.call(this, p);
+        const d = performance.now() - t;
+        const n = ((st.worldMeta || {}).voxelEdits || []).length;
+        const b = L[n >= 100 ? 100 : n ? 1 : 0];
+        b[0]++;
+        b[1] += d;
+        b[2] = Math.max(b[2], d);
+        return aus;
+    };
+}
+function vorlaufSatz(L) {
+    return [0, 1, 100]
+        .map((k) => [k, (L || {})[k]])
+        .filter(([, b]) => b && b[0])
+        .map(([k, b]) => `${k === 100 ? "ab 100" : k ? "1–99" : "0"} Edits: ${b[0]} Takte Ø ${(b[1] / b[0]).toFixed(3)} ms, längster ${b[2].toFixed(1)} ms`)
+        .join(" · ");
 }
 
 function bericht(p) {
@@ -1351,12 +1604,13 @@ hauptLauf(async () => {
             };
         };
         const g = await akte();
+        const nexusA = await pageA.evaluate(nexusLokal, g.a).catch(() => "");
         const teile = ["edits", "bauten", "boden", "zug"];
         const satz = (gl, t = teile) => t.map((k) => `${k} ${gl(k) ? "gleich" : "VERSCHIEDEN"}`).join(" · ");
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
             g.edits === 2 && g.a.length === 1,
-            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}`
+            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}${nexusA}`
         );
         check(
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
@@ -1371,10 +1625,22 @@ hauptLauf(async () => {
                     : "") +
                 (g.gleich("bauten")
                     ? ""
-                    : ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts${kennungBefund(g.A.bauten, g.B.bauten)}`) +
+                    : nexusA ||
+                      ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts${kennungBefund(g.A.bauten, g.B.bauten)}`) +
                 (g.gleich("zug") ? "" : " — Täter: die Welt-Uhr reist nicht (pos.w)")
         );
         teilSim("Peers", g.A, g.B);
+        // (e) DIE FOLGE DES ERDBAUS (mp-folge 3, `erdbauFolgeProbe`): die Reihe der Orte ist Gesetz, nie die Folge des Legens
+        const fo = await pageA.evaluate(erdbauFolgeProbe);
+        check(
+            "(e) Erdbau-Folge: derselbe Satz Orte (samt einem Akt auf der Platte eines Orts des Gesetzes) in zwei Einfüge-Folgen trägt denselben Boden",
+            !fo.fehler && fo.selbst && fo.anders === 0,
+            fo.fehler ||
+                `${fo.anders} von ${fo.punkte} Flächen-Punkten anders (${fo.orte} Orte, Probe auf ${fo.gesetz})` +
+                    (fo.erst ? ` — erste ${JSON.stringify(fo.erst)} — Täter _erdbauRoh: die Reihe der Splats folgt Object.keys (der Folge des Legens), nicht gelaende-core erdbauFolge` : "") +
+                    ` · Selbsttest: die Folge des Legens kippt den Boden an der Probe ${fo.selbst} (${fo.selbstWerte.join(" ↔ ")})${fo.selbst ? "" : " — die Linse ist blind"}` +
+                    ` · die Regel bewegt am Erdbau der Seite ${fo.bewegt.length} von ${fo.orte} Orten (${fo.bewegtPunkte} von ${fo.deck} Punkten, an denen zwei Orte eine Fläche tragen)${fo.bewegt.length ? ": " + fo.bewegt.join(", ") : ""}`
+        );
         // (e) DIE EINE FOLGE (mp-folge): beide Seiten schreiben am selben Ort im selben Augenblick — A schüttet, B gräbt in seine
         // Füllung (ein Wort jedes Spielers, `dslRun` „human", es reist). Die Provokation: jede Seite hält die fremde Akt-Nachricht,
         // bis sie selbst schrieb (`_p2pMsgDsl` gepuffert) — die Ankunft liegt so auf jeder Seite NACH der eigenen Tat, wie unter
@@ -1454,21 +1720,41 @@ hauptLauf(async () => {
                 for (let i = 1; i < E.length; i++) if (G.editVor(E[i], E[i - 1])) quer++;
                 const folge = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).map((e) => e.mode);
                 const welt = [];
+                const basis = []; // der Grund ohne Edits (Höhe, Höhle, Erdbau): trennt den Term, der kippt, vom Edit-Term
                 for (let i = Math.floor(o[0] - 6); i <= o[0] + 6; i++)
                     for (let j = Math.floor(o[1] - 6); j <= o[1] + 6; j++)
-                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) welt.push(r._terrainDensityAt(i, j, k));
+                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) {
+                            welt.push(r._terrainDensityAt(i, j, k));
+                            basis.push(r._terrainBaseDensityAt(i, j, k));
+                        }
+                // die Edits im Umkreis der Probe (Reichweite eines Edits samt Radius) und die Reihe des Erdbaus, als Zeile je Seite
+                const nah = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 16).map((e) =>
+                    [e.mode, e.x, e.y, e.z, e.r, e.w, e.von, e.n].map((v) => (typeof v === "number" ? +v.toFixed(3) : v)).join(":")
+                );
+                const erdbau = (r._erdbauReihe ? r._erdbauReihe(st.worldMeta.erdbau || {}) : Object.keys(st.worldMeta.erdbau || {})).map((key) => key + "#" + st.worldMeta.erdbau[key].length);
                 // die Einschübe der Liste über den ganzen Lauf (`einLog`, jeder ein Leser-Ab-Punkt für `editsNeuAb`) und ihre Länge
-                return { quer, folge, welt, ein: [(E.einLog || []).length, E.length, Math.round(st.spielZeit)] };
+                return { quer, folge, welt, basis, nah, erdbau, ein: [(E.einLog || []).length, E.length, Math.round(st.spielZeit)] };
             };
             const [A, B] = await Promise.all(seiten.map((p) => p.evaluate(lies, ort)));
             await Promise.all(seiten.map((p) => p.evaluate(() => (delete r._p2pMsgDsl, delete r._addVoxelEdit))));
             const anders = A.welt.filter((v, i) => v !== B.welt[i]).length;
             const gleich = A.folge.length >= 2 && A.folge.join() === B.folge.join() && anders === 0;
+            // DER TERM BEIM NAMEN (mp-folge 3, 2 Kerne: Welt 91 von 2197 anders bei derselben Folge): kippt der Grund (Höhe, Erdbau)
+            // oder nur der Edit-Term — und welche Edits, welche Orte des Erdbaus trägt nur eine Seite
+            const grund = A.basis.filter((v, i) => v !== B.basis[i]).length;
+            const nurA = A.nah.filter((x) => !B.nah.includes(x));
+            const nurB = B.nah.filter((x) => !A.nah.includes(x));
+            const ebA = A.erdbau.filter((x) => !B.erdbau.includes(x));
+            const ebB = B.erdbau.filter((x) => !A.erdbau.includes(x));
+            const reihe = (a, b, x, y) => (a.join() !== b.join() && !x.length && !y.length ? " (dieselben in anderer Reihe)" : "");
+            const term = anders
+                ? ` · Term: Grund ohne Edits anders an ${grund}, nur der Edit-Term an ${anders - Math.min(grund, anders)} · Edits im Umkreis 16 m A ${A.nah.length}, B ${B.nah.length}, nur A [${nurA.slice(0, 4).join(" ; ")}], nur B [${nurB.slice(0, 4).join(" ; ")}]${reihe(A.nah, B.nah, nurA, nurB)} · Erdbau A ${A.erdbau.length}, B ${B.erdbau.length} Orte, nur A [${ebA.join(" ")}], nur B [${ebB.join(" ")}]${reihe(A.erdbau, B.erdbau, ebA, ebB)}`
+                : "";
             return {
                 tat,
                 gleich,
                 anders,
-                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer} · Einschübe A ${A.ein[0]}, B ${B.ein[0]} von ${A.ein[1]}/${B.ein[1]} Edits in ${A.ein[2]} s Welt-Zeit · Feld-Moment längstes Warten ${(MOMENT.max / 1000).toFixed(1)} s (${MOMENT.n}×) · vor dem Lesen ${angleich.length ? "angeglichen: " + angleich.join(", ") : "im selben Moment"}`,
+                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer} · Einschübe A ${A.ein[0]}, B ${B.ein[0]} von ${A.ein[1]}/${B.ein[1]} Edits in ${A.ein[2]} s Welt-Zeit · Feld-Moment längstes Warten ${(MOMENT.max / 1000).toFixed(1)} s (${MOMENT.n}×) · vor dem Lesen ${angleich.length ? "angeglichen: " + angleich.join(", ") : "im selben Moment"}${term}`,
             };
         };
         spurMarke("folge an");
@@ -1710,11 +1996,18 @@ hauptLauf(async () => {
         // DERSELBE MOMENT auf beiden Seiten: die Welt-Uhr lief weiter, seit A seinen Abdruck der Akte nahm — unter Last stand B
         // im Reload bis 79 s, und der Zug wechselt je WETTER_ZUG_SEK (120 s); Edits, Bauten und Boden stehen seit den Akten still
         const [jetztA, R] = nachReload ? await moment(g.a) : [];
+        // DER GAU NACH DEM RELOAD (mp-folge 3): Geburt, erste Bestellungen und Antworten des Gau-Fadens von B (ms seit dem Reload) —
+        // und dieselben von A seit seinem Boot: was der Faden vor seiner ersten Antwort rechnet (Feld, Hydro-Kacheln, Takte)
+        const [gauA, gauB] = await Promise.all([pageA, pageB].map((p) => p.evaluate(() => window.__gauSpion || []).catch(() => [])));
+        console.log(`  GAU B nach dem Reload (${gauB.length} Nachrichten): ${gauSatz(gauB.slice(0, 6))}`);
+        console.log(`  GAU A seit dem Boot (${gauA.length} Nachrichten): ${gauSatz(gauA.slice(0, 4))}`);
+        const [vlA, vlB] = await Promise.all([pageA, pageB].map((p) => p.evaluate(() => window.__vorlauf).catch(() => null)));
+        console.log(`  VORLAUF je Takt — A: ${vorlaufSatz(vlA)} | B nach dem Reload: ${vorlaufSatz(vlB)}`);
         const rg = R && gleichIn(R, jetztA);
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
             !!R && teile.every(rg),
-            (R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau") +
+            (R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau" + nexusA) +
                 ` · eine Seite ohne Ereignis des Felds (feldLetzt) im Moment: ${MOMENT.leer}× (gewartet ${(MOMENT.leerMs / 1000).toFixed(1)} s; bis mp-folge 2 wartete die Linse dann auf >= NaN)`
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);

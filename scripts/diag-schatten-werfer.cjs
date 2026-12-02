@@ -30,7 +30,8 @@
 //   W5  der Boden außerhalb der Bundles: ein Tal in der nahen Scheibe unter jeder Bundle-Hülle empfängt (liegt in der
 //       nahen Box), ein Hang 30 m über der nahen Ebene zum Licht hin wirft (die nahe Ebene steigt über ihn)
 //   W6  jeder Werfer der Szene ist der Box bekannt: Bundle-Kind, werfender Satz (Boden, Bau-Satz) oder freier Werfer
-//       (Tier · Spieler · Bauplan-Bau als eigene Gruppe)
+//       (Tier · Spieler · Bauplan-Bau als eigene Gruppe); das Tier im Satz (sein Leib zeichnet nicht, der Wurf seines
+//       Satzes wirft an seiner Lage) kennt die Box über die Glieder des Satzes
 //   W7  die Sätze je Pass: jeder Pass zeichnet in jedem Satz genau die Zellen des EINEN Gesetzes der Pass-Wahl, danach den
 //       Abschnitt des Hauptbilds; am Abend (Sonne im Rücken) trägt die nahe Kaskade Boden hinter dem Blick
 //   W8  die Instanz-Wahl je Pass: gebaute Bäume an bekannten Orten — im Hauptbild die L1 nur im Frustum und Fenster, die L0
@@ -50,6 +51,8 @@
 //   S4  Selbsttest: die beiden alten Frustum-Schreiber der Tiere fängt die Absenz-Regel
 //   S5  Selbsttest: das Addon-_updateShadowBounds schreibt die Kaskaden-Kamera (der Zweit-Schreiber ist echt)
 //   S7  Selbsttest: eine zweite Szenen-Tiefe macht Z2 rot
+//   S16 Selbsttest: die Box ohne das Buch der Sätze (die Regel bis mp-folge 3: nur sichtbare Leiber) kennt das Tier im
+//       Satz nicht — W6 wird rot
 //   S8  Selbsttest: die alte Regel (der Satz zeichnet den ganzen Ring in jedem Pass) macht W7 rot
 //   S10 Selbsttest: urteilt EIN Leser der CPU nach der alten Box (das Frustum allein, ohne Licht-Kapsel) — die Zellen oder
 //       die Werfer der Bündel —, wird W9 rot und nennt ihn (die Instanzen der globalen Gruppen wählt die GPU, w25-gpu-wahl)
@@ -1032,8 +1035,9 @@ function probe(selbsttest) {
     // und die Box kennt ihn wie ein lebendes Tier (`_kaskadenWerferOben` liest beide Listen). ──
     {
         const altMax = st.maxCreatures;
-        st.maxCreatures = Math.max(altMax || 0, st.creatures.length + 1);
+        st.maxCreatures = Math.max(altMax || 0, st.creatures.length + 2);
         const tot = r.spawnCreatureAt(pm.x + 3, pm.y, pm.z + 3, "happy", "wolf", { precise: true, bodySize: 1 });
+        const lebt = r.spawnCreatureAt(pm.x - 3, pm.y, pm.z + 3, "happy", "wolf", { precise: true, bodySize: 1 });
         st.maxCreatures = altMax;
         if (tot) r.damageCreature(tot, 1e9, { source: "world" });
         aus.w6Tot = !!tot && (st.leichname || []).includes(tot) && !!tot.parent;
@@ -1048,6 +1052,36 @@ function probe(selbsttest) {
             aus.w6TotOben = S.werferY >= p.y;
             tot.position.y -= 500;
         }
+        // DAS TIER IM SATZ (mp-folge 3): sein Leib zeichnet nicht (`_tierSatzEin` nimmt ihm `visible`), der Wurf seines Satzes
+        // wirft an seiner Lage. Die Probe stellt ein lebendes Tier als Glied in einen Satz (`_tierSaetze`), 500 m über allem,
+        // und fragt die Box-Methode selbst; `s16` (Selbsttest): die Box ohne das Buch der Sätze — die Regel bis mp-folge 3
+        // (nur sichtbare Leiber), an der jedes Satz-Tier aus der Box fiel.
+        aus.w6Satz = null;
+        if (lebt) {
+            const M = r._tierSaetze || (r._tierSaetze = new Map());
+            const Zp = { glieder: [lebt], platzW: { senken: [] } };
+            const [altSatz, altSicht] = [lebt.userData._satz, lebt.visible];
+            M.set("__w6", Zp);
+            lebt.userData._satz = Zp;
+            lebt.visible = false;
+            lebt.position.y += 500;
+            const p = lebt.position;
+            const oben = () => {
+                const S = { v: new T.Vector3(), basisInv: new T.Matrix4() };
+                r._kaskadenWerferOben([], S, p.x - 1, p.x + 1, p.y - 1, p.y + 1);
+                return S.werferY >= p.y;
+            };
+            aus.w6Satz = oben();
+            if (selbsttest) {
+                r._tierSaetze = null;
+                aus.s16 = oben();
+                r._tierSaetze = M;
+            }
+            lebt.position.y -= 500;
+            M.delete("__w6");
+            lebt.userData._satz = altSatz;
+            lebt.visible = altSicht;
+        }
         const frei = new Set([
             ...(st.creatures || []),
             ...(st.leichname || []),
@@ -1059,6 +1093,9 @@ function probe(selbsttest) {
         const satzWerfer = new Set();
         if (st.chunkSaetze)
             for (const s of st.chunkSaetze.values()) if (s.spec.schatten === true) satzWerfer.add(s.mesh);
+        // die Wurf-Senken der Tier-Sätze: die Box liest ihre Glieder (`_kaskadenWerferOben`, oben am gestellten Glied gefragt)
+        if (r._tierSaetze)
+            for (const Z of r._tierSaetze.values()) if (Z) for (const m of Z.platzW.senken) satzWerfer.add(m);
         const fremd = [];
         for (const top of st.scene.children) {
             if (top.isBundleGroup || top === st.gpuWahlWirt || frei.has(top) || satzWerfer.has(top)) continue;
@@ -1066,8 +1103,9 @@ function probe(selbsttest) {
                 if (o.isMesh && o.castShadow === true) fremd.push((top.name || top.type) + " > " + (o.name || o.type));
             });
         }
-        aus.w6 = { fremd: fremd.slice(0, 8), n: fremd.length, tot: aus.w6Tot, totOben: aus.w6TotOben };
+        aus.w6 = { fremd: fremd.slice(0, 8), n: fremd.length, tot: aus.w6Tot, totOben: aus.w6TotOben, satz: aus.w6Satz };
         if (tot?.parent) r.removeCreature(tot);
+        if (lebt?.parent) r.removeCreature(lebt);
     }
 
     // ── W10 DIE WURF-EBENE: die Kaskaden-Kameras sehen genau die Werfer (r184 projiziert sonst je Render jeden
@@ -1372,14 +1410,18 @@ function probe(selbsttest) {
         );
         check(
             "W6 jeder Werfer ist der Box bekannt (Bundle · Satz · Tier, lebend und gefallen · Spieler · Bauplan-Bau)",
-            a.w6.n === 0 && a.w6.tot === true && a.w6.totOben === true,
+            a.w6.n === 0 && a.w6.tot === true && a.w6.totOben === true && a.w6.satz === true,
             a.w6.n
                 ? a.w6.fremd.join(" | ")
                 : !a.w6.tot
                   ? "kein Gefallener in der Szene (die Probe ist für die Gefallenen vakuös)"
                   : !a.w6.totOben
                     ? "der Gefallene wirft, aber die Box kennt ihn nicht (_kaskadenWerferOben liest nur die Wesen)"
-                    : "keine fremde Werfer-Klasse, die Box kennt den Gefallenen"
+                    : a.w6.satz !== true
+                      ? a.w6.satz === null
+                          ? "kein lebendes Tier in der Szene (die Probe ist für das Tier im Satz vakuös)"
+                          : "das Tier im Satz wirft, aber die Box kennt es nicht (_kaskadenWerferOben liest nur sichtbare Leiber)"
+                      : "keine fremde Werfer-Klasse, die Box kennt den Gefallenen und das Tier im Satz"
         );
         const w10t = (w) =>
             `Masken ${w.masken.join("/")} (Soll ${w.soll}) · ${w.gesehen} gesehen, ${w.werfer} Werfer, ${w.lichter} Lichter` +
@@ -1504,6 +1546,11 @@ function probe(selbsttest) {
             check("S5 Selbsttest: das Addon-_updateShadowBounds schreibt die Kaskaden-Kamera", a.s5 === true);
             const zs = bildZiele((t) => t + "\nconst t = TSL.viewportDepthTexture();\n");
             check("S7 Selbsttest: eine zweite Szenen-Tiefe macht Z2 rot", !bildZieleGut(zs), zs.tiefe);
+            check(
+                "S16 Selbsttest: die Box ohne das Buch der Sätze (nur sichtbare Leiber) kennt das Tier im Satz nicht — W6 rot",
+                a.s16 === false,
+                `die Box kennt es: ${a.s16}`
+            );
         }
     } catch (e) {
         check("Lauf", false, fehlerText(e));
