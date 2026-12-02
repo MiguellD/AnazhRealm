@@ -365,6 +365,20 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
 - Der Richter: `diag-settlement` und `gate:kreatur-leben` (je Siedlung) · die Probe des Briefs „je Wassermühle eines Orts
   `_hydroRiverAt` an der Rad-Lage = wahr“ → 3 von 3.
 
+## Übergabe (Ordnung 09:37, vor dem Konto-Wechsel)
+
+- **Letzter Kopf:** `leser-rest-1` 4bdbacded8960fd52efa71c103b49f9a5a760794 (Vorprüfung 5 auf main 9cc72f3e: GPU-Probe radeon GRÜN 2 131 s ·
+  Batterie voll 16/18 ROT allein an der geerbten Mehrspieler-Wand). Kopf 6 liegt ganz im WIP (`leser-rest-1-wip`, der Code der Entwurf
+  auf 4bdbacde: fachwerk-core.js · stamm/siedlung-ort.js · stamm/bau-buch.js · spec/stamm/modul-karte.json · scripts/diag-koerper-kern.cjs ·
+  scripts/diag-knick-euler.cjs); die Sonden und Reihen der Mühle in cloud-post/leser-rest-1-bild/muehle-probe/ (`muehle-reihe.sh` an einer
+  Werkbank, `REIHE="0 40 80 120"`). Wände am Kopf 6: check:statik · format · lint · welt-boot · merge-tree grün, gate:koerper-kern 85/85,
+  gate:knick-euler GRÜN, gate:fachwerk-contract GRÜN, R6 eigen 13 von 22 grün ohne Rot (die Reihe lief beim Wechsel), vor-schub noch nicht gefahren.
+- **Offen:** himmel#1 ROT (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°, Täter die Wolken bei Deckung 0, `HIMMEL_GESETZ` dens) ·
+  hand#1 ROT an der GPU (p95 207,3 ms > 50, Täter `kette` 112,6 ms: der Umbau des Chunks im Werker, 3 Takte) · eigengesetz#1 und #2 an der
+  GPU GRÜN, die Station nicht gefahren · die Luft der Körper (jeder Körper trägt die Luft der Erde) · die Wand der Mühle (glatt statt Mauerwerk).
+- **Nächster Schnitt:** Kopf 6 als `Vorprüfung leser-rest-1 6` schieben, sobald W10 (haus-gang-1 Kopf 2) und mp-folge-3 Kopf 5 am main
+  stehen (Ordnung 09:37 (2)) — vorher R6 eigen ganz, vor-schub, merge-tree auf dem neuen main; danach hand#1 am Täter `kette`.
+
 ## Stand
 
 ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · Kopf 6 (die EINE Rad-Lage, die Ufer-Suche fragt die Wand, die Wassermühle steht: 0 → 3 von 3) gesammelt auf Kopf 5 · Kopf 4 gesammelt mit eigengesetz#2 steht lokal, alle Wände grün (statik · format · lint · welt-boot · merge-tree; vor-schub 14 von 16, die zwei roten am sauberen main im selben Wortlaut) — der Schub wartet auf „W10 heil“ · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).

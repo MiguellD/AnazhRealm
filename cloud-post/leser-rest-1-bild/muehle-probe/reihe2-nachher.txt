@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; o=json.load(sys.stdin)['ergebnis']; print(0, o.get('fehler'), o.get('fund'), o.get('spur'), o.get('wasser'))
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/local/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+40 None {'x': -468, 'z': -324, 'ox': -510.42640687119285, 'oz': -366.42640687119285} {'imWasser': 29, 'wahr': 24, 'spawn': [['muehle_wind', True, 'muehle_wind'], ['muehle_wasser', True, 'muehle_wasser']]} [{'x': -544, 'z': -193.6, 'ry': 2.356, 'radImStrom': True, 'steht': True, 'sechsImStrom': True}]
+80 None {'x': -60, 'z': -876, 'ox': -120, 'oz': -876} {'imWasser': 52, 'wahr': 48, 'spawn': [['muehle_wind', True, 'muehle_wind'], ['muehle_wasser', True, 'muehle_wasser']]} [{'x': -78.5, 'z': -829.8, 'ry': 1.571, 'radImStrom': True, 'steht': True, 'sechsImStrom': True}]
+120 None {'x': 540, 'z': -804, 'ox': 582.4264068711929, 'oz': -846.4264068711929} {'imWasser': 40, 'wahr': 40, 'spawn': [['muehle_wind', True, 'muehle_wind']]} []
+ENDE

@@ -1,0 +1,20 @@
+// die Pose aus der Mühle des Schnitts (dieselbe auf beiden Werkbänken): __blickM = [x, z, ry]
+const st = r.state, [mx, mz, ry] = globalThis.__blickM, radM = 4.3;
+const [wx, wz] = [Math.cos(ry), -Math.sin(ry)], [qx, qz] = [-wz, wx];
+const D = Number(globalThis.__blickD ?? 14), Q = Number(globalThis.__blickQ ?? 12);
+const [px, pz] = [mx - D * wx + Q * qx, mz - D * wz + Q * qz];
+const [zx, zz] = [mx + 0.5 * radM * wx, mz + 0.5 * radM * wz];
+st.playerMesh.position.set(px, r.getTerrainHeightAt(px, pz) + 1, pz);
+const gier = () => Math.atan2(-(zx - px), -(zz - pz)) + Number(globalThis.__blickY || 0);
+st.yaw = gier(); st.pitch = Number(globalThis.__blickP ?? -0.12);
+r._uhrSetzen(0.42, "uhr"); r._himmelSprung = true;
+await __takte(40, 10); st.yaw = gier(); st.pitch = Number(globalThis.__blickP ?? -0.12); await __takte(20, 10);
+const W = 960, H = 540;
+const a = await __ausgabeAufnahme(W, H, 1, { satz: "messung" });
+const gl = !!(st.renderer.backend && st.renderer.backend.isWebGLBackend);
+const c = document.createElement("canvas"); c.width = W; c.height = H;
+const x = c.getContext("2d"); const im = x.createImageData(W, H);
+for (let y = 0; y < H; y++) im.data.set(a.u8.subarray((gl ? H - 1 - y : y) * W * 4, ((gl ? H - 1 - y : y) + 1) * W * 4), y * W * 4);
+x.putImageData(im, 0, 0);
+const nah = st.architectures.filter((e) => e && /^muehle_/.test(e.type) && Math.hypot(e.position.x - mx, e.position.z - mz) < 30).map((e) => e.type);
+return { bild: c.toDataURL("image/jpeg", 0.88).split(",")[1], nah, cam: [st.camera.position.x, st.camera.position.y, st.camera.position.z] };

@@ -1,0 +1,11 @@
+0 None {'x': -900, 'z': -300, 'ox': -857.5735931288071, 'oz': -257.57359312880715} {'imWasser': 17, 'wahr': 14, 'spawn': [['muehle_wind', True, 'muehle_wind'], ['muehle_wasser', True, 'muehle_wasser']]} [{'x': -898.8, 'z': -300.5, 'ry': 2.356, 'radImStrom': True, 'sechsImStrom': True}]
+40 None {'x': -468, 'z': -324, 'ox': -510.42640687119285, 'oz': -366.42640687119285} {'imWasser': 32, 'wahr': 27, 'spawn': [['muehle_wind', True, 'muehle_wind'], ['muehle_wasser', True, 'muehle_wasser']]} [{'x': -544, 'z': -193.6, 'ry': 2.356, 'radImStrom': True, 'sechsImStrom': True}]
+80 None {'x': -60, 'z': -876, 'ox': -120, 'oz': -876} {'imWasser': 52, 'wahr': 48, 'spawn': [['muehle_wind', True, 'muehle_wind'], ['muehle_wasser', True, 'muehle_wasser']]} [{'x': -78.5, 'z': -829.8, 'ry': 1.571, 'radImStrom': True, 'sechsImStrom': True}]
+120 None {'x': 540, 'z': -804, 'ox': 582.4264068711929, 'oz': -846.4264068711929} {'imWasser': 40, 'wahr': 40, 'spawn': [['muehle_wind', True, 'muehle_wind']]} []
+160 kein Ufer-Platz None None None
+200 kein Ufer-Platz None None None
+240 kein Ufer-Platz None None None
+280 kein Ufer-Platz None None None
+320 kein Ufer-Platz None None None
+360 kein Ufer-Platz None None None
+ENDE
