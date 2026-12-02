@@ -3,7 +3,7 @@
 // Bild zeichnet, urteilt hier mit ihren Lehren über die echte Schichtfolge des Planeten (Samen anazh-realm-seed, die Heimat des Spiels). Selbsttest: ein
 // Leser, der die Bank vergisst (Episode = Lage), fällt ROT an der Lehre „Lagen = Ablagerungs-Episoden“, der gewürfelte Fund an der
 // Faunenfolge, der Fund ohne Erhaltung an der Erhaltung je Bauplan und die Fährte mit festem Schritt an der Fährte — beim Namen
-// `schichtfolgeBei`; der Fels ohne Basis an der Lehre „das Grundgebirge ist massig“ (felsLageO). Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
+// `schichtfolgeBei`; der Fels ohne Basis an der Lehre „das Grundgebirge ist massig“ (felsLageO), die Bank ohne Zeit an der Sequenz (felsLageO). Exit 1 bei ROT. Aufruf: node scripts/diag-schicht-buehne.cjs [--orte n]
 "use strict";
 require("./lib/urteil-zeile.cjs").wache();
 const path = require("path");
@@ -89,5 +89,18 @@ const ohneGrund = Object.assign({}, G, { felsGeologie: (L) => Object.assign({}, 
 const M = schichtBuehne(P, ohneGrund, B, { orte: 3, saeulen: 8 }).lehren.find((l) => /massig/.test(l.name));
 if (M.gruen) rot++;
 console.log(`  ${!M.gruen ? "✅" : "❌"} Selbsttest: der Fels ohne Basis (Bänke im Grundgebirge) fällt an felsLageO — Ist ${M.ist}`);
+// die Bank ohne Zeit (felsLageO wie main 6fe56b14: jede Lage bankt nach der Palette, Rate 0) fällt an der Lehre „Sequenz 3.–5. Ordnung“
+const ohneZeit = Object.assign({}, G, {
+    felsGeologie: (L) => {
+        const g = G.felsGeologie(L);
+        return Object.assign({}, g, { folge: g.folge && g.folge.map((l) => [l[0], l[1], 0]) });
+    },
+});
+// die Dauer der Bank liest schicht-core `schichtfolgeBei` am Gelände-Gesetz der Welt (`__gelaendeCore`): der Mutant steht dort, solange er urteilt
+globalThis.__gelaendeCore = ohneZeit;
+const Z = schichtBuehne(P, ohneZeit, B, { orte, saeulen: 8 }).lehren.find((l) => /Sequenz/.test(l.name));
+globalThis.__gelaendeCore = G;
+if (Z.gruen) rot++;
+console.log(`  ${!Z.gruen ? "✅" : "❌"} Selbsttest: die Bank ohne Zeit (die Palette bankt jede Lage gleich) fällt an felsLageO — Ist ${Z.ist}`);
 console.log(`  ${Date.now() - t0} ms`);
 process.exit(rot ? 1 : 0);

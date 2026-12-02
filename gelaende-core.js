@@ -4647,6 +4647,11 @@
         paketKontrast: 0.2,
         bank: 0.9, // Mächtigkeit einer Bank (m) bei Paket-Dicke 1
         paketDicke: [0.35, 2.2], // je Paket die Bank-Mächtigkeit × (log-gleich zwischen beiden): dünnbankig … massig
+        // DIE BANK IST ZEIT (archiv#2, Bank-Dicke je Gesteinsart): wo die Welt ihre Schichtfolge trägt, ist die Mächtigkeit einer Bank
+        // die Rate ihrer Fazies × die Dauer ihrer Sequenz × die Stauchung (`folge[k][2]`, schicht-core `schichtFolgeS`) — die Dauer je
+        // Paket log-gleich im Band einer Sequenz 4. bis 5. Ordnung (Vail et al. 1991: 0,01–3 Ma; schicht-core `BANK_SEQUENZ` prüft,
+        // dass dieses Band in jenem liegt): der Tonstein der Tiefsee (4 m/Ma) ist dünnbankig, der Sandstein der Küste (60 m/Ma) massig
+        bankMa: [0.1, 1.2],
         bankStreu: 0.85, // die Grenze einer Bank wandert um ± bankStreu/2 Bänke (gleich verteilt)
         bankKontrast: 0.22, // Helligkeit je Bank ±
         akzentAnteil: 0.25, // Anteil der hellen (sandigen) Bänke
@@ -4791,13 +4796,13 @@
         let folge = null;
         if (sch != null) {
             for (let k = 0; k < sch.folge.length; k++) {
-                const [u, f] = sch.folge[k];
-                if (!Number.isFinite(u) || !_gesteinLin[f] || f === "grund" || (k > 0 && !(u < sch.folge[k - 1][0])))
-                    throw new Error("felsGeologie: die Folge der Lagen ist keine Folge von oben (Unterkante s, Fazies) — Lage " + k + " (archiv#2)");
+                const [u, f, m] = sch.folge[k];
+                if (!Number.isFinite(u) || !_gesteinLin[f] || f === "grund" || !(m > 0) || (k > 0 && !(u < sch.folge[k - 1][0])))
+                    throw new Error("felsGeologie: die Folge der Lagen ist keine Folge von oben (Unterkante s, Fazies, Rate m) — Lage " + k + " (archiv#2)");
             }
             if (sch.folge.length && sch.folge[sch.folge.length - 1][0] !== grund)
                 throw new Error("felsGeologie: die unterste Lage endet nicht an der Basis der Schichtfolge (schicht.grundS, archiv#2)");
-            folge = Object.freeze(sch.folge.map((l) => Object.freeze([l[0], l[1]])));
+            folge = Object.freeze(sch.folge.map((l) => Object.freeze([l[0], l[1], l[2]])));
         }
         const m = Math.hypot(P.streichC, P.streichS);
         if (!(faltung > 0) && !(m > 0)) G = sch == null ? FELS_GEO_HEIMAT : Object.freeze(Object.assign({}, FELS_GEO_HEIMAT, { grund, folge }));
@@ -4992,19 +4997,38 @@
     const _lnD0 = Math.log(FELS.paketDicke[0]),
         _lnDq = Math.log(FELS.paketDicke[1] / FELS.paketDicke[0]);
     const paketBankO = (o, p) => o.mul(FELS.bank, o.exp(o.add(_lnD0, o.mul(_lnDq, fzO(o, p, 37, 0)))));
+    // Die Bank-Mächtigkeit in der Lage der Rate m (Spiel-m je Ma, `folge[k][2]`): m × die Dauer der Sequenz — dieselbe Ziehung je Paket.
+    const _lnT0 = Math.log(FELS.bankMa[0]),
+        _lnTq = Math.log(FELS.bankMa[1] / FELS.bankMa[0]);
+    const lageBankO = (o, p, m) => o.mul(m, o.exp(o.add(_lnT0, o.mul(_lnTq, fzO(o, p, 37, 0)))));
+    // DIE LAGE DER FOLGE an der Bank-Fläche s (dieselbe Regel wie `gesteinAn`): [Unterkante, Oberkante, Rate m, k von oben]; die
+    // oberste trägt auch das Abgetragene darüber, unter der letzten (und ohne Folge) keine Lage: Rate 0, die Palette bankt. Der Pixel
+    // liest dieselbe Regel aus der Reihe der Lagen (stamm/stoff-material.js `_gesteinTonFern`) und reicht sie als `G.lage` hinein.
+    const FELS_KEINE_LAGE = Object.freeze([-1e9, 1e9, 0, -1]);
+    function folgeLage(G, s) {
+        const F = G.folge;
+        if (!F) return FELS_KEINE_LAGE;
+        for (let k = 0; k < F.length; k++) if (s >= F[k][0]) return [F[k][0], k > 0 ? F[k - 1][0] : 1e9, F[k][2], k];
+        return FELS_KEINE_LAGE;
+    }
+    // die Banknummern der Lage k beginnen bei FELS_LAGE_BANK × (k + 1): jede Bank der Folge ist EINE (Paket, Bank) — zwei Lagen in
+    // einem Paket teilen keine Nummer und keine Ziehung (f32 trägt die Nummer exakt bis 2^24: 4 096 × 56 Lagen)
+    const FELS_LAGE_BANK = 4096;
     // Die Grenze i der Bänke im Paket p (in Bänken des Pakets ab der Paket-Grenze 0) an der Lage (h1 im Streichen, h2 quer):
     // gezogen um ± bankStreu/2, gewellt um ± fugeWelle (zwei Sinus, je Fuge Wellenlänge und Phase). Die Paket-Grenze (i ≤ 0)
     // wellt nur mit der großen Welle.
-    function bankGrenzeO(o, p, i, h1, h2) {
+    function bankGrenzeO(o, p, i, h1, h2, off) {
         const F = FELS;
-        const l1 = o.add(F.fugeLambda[0], o.mul(F.fugeLambda[1] - F.fugeLambda[0], fzO(o, p, i, 43)));
+        // die Ziehungen je Fuge an ihrer Nummer in der Folge (`off`: die Lage, `FELS_LAGE_BANK`), die Paket-Grenze an i
+        const n = off === undefined ? i : o.fest(o.add(i, off));
+        const l1 = o.add(F.fugeLambda[0], o.mul(F.fugeLambda[1] - F.fugeLambda[0], fzO(o, p, n, 43)));
         const w = o.add(
-            o.mul(0.65, o.sin(o.mul(TAU, o.add(o.div(h1, l1), fzO(o, p, i, 47))))),
-            o.mul(0.35, o.sin(o.mul(TAU, o.add(o.div(h2, o.mul(0.61, l1)), fzO(o, p, i, 53)))))
+            o.mul(0.65, o.sin(o.mul(TAU, o.add(o.div(h1, l1), fzO(o, p, n, 47))))),
+            o.mul(0.35, o.sin(o.mul(TAU, o.add(o.div(h2, o.mul(0.61, l1)), fzO(o, p, n, 53)))))
         );
         const in0 = o.step(0.5, i);
         return o.add(
-            o.add(i, o.mul(in0, o.mul(o.sub(fzO(o, p, i, 41), 0.5), F.bankStreu))),
+            o.add(i, o.mul(in0, o.mul(o.sub(fzO(o, p, n, 41), 0.5), F.bankStreu))),
             o.mul(in0, o.mul(F.fugeWelle, w))
         );
     }
@@ -5024,18 +5048,24 @@
         const F = FELS;
         const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
             h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
-        const s = o.fest(o.add(bankYO(o, G, y, h1), o.mul(o.mul(welle, F.fein.welle), F.bank)));
+        const sy = o.fest(bankYO(o, G, y, h1));
+        const s = o.fest(o.add(sy, o.mul(o.mul(welle, F.fein.welle), F.bank)));
         const p = o.fest(paketAnO(o, s));
-        const pa = o.fest(paketGrenzeO(o, p));
-        const d = o.fest(paketBankO(o, p));
+        // DIE LAGE DER FOLGE (archiv#2): in ihr bankt der Fels nach ihrer Rate (`lageBankO`), ihre Grenzen sind Fugen — das Paket
+        // endet an ihnen; ohne Lage (Rate 0) die Palette (`paketBankO`)
+        const [lu, lo0, lm, lk] = G.lage || folgeLage(G, sy);
+        const inL = o.fest(o.step(1e-9, lm));
+        const off = o.fest(o.mul(inL, o.mul(FELS_LAGE_BANK, o.add(lk, 1))));
+        const pa = o.fest(o.max(paketGrenzeO(o, p), o.wahl(inL, lu, -1e9)));
+        const d = o.fest(o.wahl(inL, lageBankO(o, p, lm), paketBankO(o, p)));
         const u = o.fest(o.div(o.sub(s, pa), d));
-        const top = o.div(o.sub(paketGrenzeO(o, o.add(p, 1)), pa), d);
+        const top = o.div(o.sub(o.min(paketGrenzeO(o, o.add(p, 1)), o.wahl(inL, lo0, 1e9)), pa), d);
         const j = o.fest(o.floor(u));
         // die vier Grenzen j − 1 … j + 2 in EINER Falte (q = 0 … 3): die erste ist die Untergrenze, die zweite und dritte zählen
         // unten, wo u über ihnen liegt (ist1, ist2), sonst oben, die vierte ist die Obergrenze — min und max sind exakt, die
         // Reihenfolge der Falte gibt dieselben Zahlen wie die vier ausgeschriebenen Grenzen
         const [lo, hiB, ist1, ist2] = o.falte(4, [-1e9, 1e9, 0, 0], (q, z) => {
-            const b = o.fest(bankGrenzeO(o, p, o.add(o.sub(j, 1), q), h1, h2));
+            const b = o.fest(bankGrenzeO(o, p, o.add(o.sub(j, 1), q), h1, h2, off));
             const erst = o.sub(1, o.step(0.5, q)),
                 letzt = o.step(2.5, q);
             const mitte = o.sub(o.sub(1, erst), letzt);
@@ -5057,7 +5087,7 @@
         aus.h1 = h1;
         aus.h2 = h2;
         aus.paket = o.wahl(g, FELS_GRUND_PAKET, p);
-        aus.bank = o.wahl(g, 0, o.fest(o.sub(o.add(j, ist2), o.sub(1, ist1))));
+        aus.bank = o.wahl(g, 0, o.fest(o.add(o.sub(o.add(j, ist2), o.sub(1, ist1)), off)));
         aus.d = d;
         aus.dicke = o.wahl(g, 1e4, o.add(unten, oben));
         aus.unten = unten;
