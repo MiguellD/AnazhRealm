@@ -298,4 +298,9 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
 34. Wartezimmer 06:34 UTC: Code-Check Kopf 3 (Lauf 46818709985) 7 grün · 0 rot · 3 laufen · 11 in der Schlange; GPU-Probe GRÜN
    (46818709987). Kein neuer Abschnitt im Briefkasten; main 9cc72f3e, Kopf da0c76a3 unbewegt.
 
+35. Post 07:59 gelesen (W10 zuerst; WIP-Schübe ohne Code-Check; die Mehrspieler-Wand ist echt, Heil-Kopf mp-folge-3). Gezählt: von
+   meinen WIP-Schüben seit 04:29 fuhr EINER einen Code-Check — der Merge 98c6ccfa (main 9cc72f3e in den WIP, die Standard-Merge-Zeile ohne
+   `[skip ci]`, Lauf grün); die sechs danach (f2548fd8 … 4bc926da) fuhren keinen. Ab jetzt trägt auch jeder Merge in den WIP `[skip ci]`.
+   Kopf 3 da0c76a3 (Code-Check 46818709985, 07:04): 10 grün · 0 rot · 11 offen; Probe GRÜN. Kein eigenes Rot offen.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
