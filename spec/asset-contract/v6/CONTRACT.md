@@ -279,3 +279,27 @@ Nachwache am main b84481c9 stand an sieben Zeilen rot, dieser Akt heilt sie im K
   Ecken-Zahl gleich.
 - `siedlung.json`: der Slot trägt die Palette seines Alters (`stoffAlter`, Kopf 1) — „Kolenwert“ ({"seed":12345,"nH":6})
   wechselt, „Lusi“ ({"seed":7,"nH":12}) bleibt byte-gleich.
+
+## Nachtrag DIE ROLLE JE BAU UND DER GURT DER FERNEN WAND (02.12.2026, haus-rolle-1) — drei Rollen im Plan, die Mühle als Mühle
+
+Vertrags-Akt (Karte 2 `mensch.bau.bedarf` · `mensch.bau.huelle`), auf dem geheilten Kern (haus-stoff-1 Kopf 3):
+
+- **DIE ROLLE AM BAU** (`ROLLEN_ZEICHEN` · Teilsystem `zeichen` · `ROLLEN_HAUPT`): je Nutzung ihr Zeichen als Volumen in der
+  nahen und der fernen Stufe, in der Tür das Werk der Funktion. Die Prägung der Häuser trägt keine Rolle (Standard-Rezept):
+  `haeuser.json` L0 65/65, L1 64/64, Stufe 3 64/64 byte-gleich.
+- **DREI ROLLEN IM PLAN** (`BAU_NUTZUNG` schule · schenke · gaertnerei, je eine Zeile in `STADT_GRAMMATIK.grund`): der Plan
+  ändert sich wissentlich — Rollen je Ort (acht Saaten) nH 9: 4 → 5 · nH 18: 15 → 18 · nH 150: 22 → 25, Bauten im Plan
+  gleich (96 · 186 · 1 252). KEINE Haus-Rolle „Mühle“: die Mühle des Orts ist die Maschine (`MUEHLE_GESETZ` · `muehleForm`);
+  ein Mühlhaus mit Rad auf trockenem Los wäre ihr Zwilling.
+- **DIE SCHEUNE FÄLLT NICHT STILL** (`dorfLayout`): findet sie hinter ihrem Haus keinen Stand (fünf Würfe, ihr Byte bleibt),
+  sucht sie seine Flanken (sechs Würfe). Gemessen über neun Saaten: 10 von 34 Scheunen fielen beim Setzen aus dem Export
+  (geheilter Kern, auch main) → 3 von 34; Export der acht Saaten nH 18: 181 → 185 von 186, nH 150: 1 243 → 1 249 von 1 252.
+  Darum prägen `siedlung.json` („Lusi“ {"seed":7,"nH":12} trägt die Schenke) und `siedlung-lose.json` neu.
+- **DER GURT DER FERNEN WAND** (`VERBAND_GESETZ.fachwerk.fernRiegel` 3, Leser `_wandLage`): die ferne Stufe webt die Ständer
+  und je Geschoss EINEN Riegel-Gurt (0,39 m) statt jedes Riegels — die Wand las ab 26 m als Kachel-Raster. Der Anteil des
+  Balkens je Feld bleibt. Byte-Beweis (Mint 02.12. gegen die Goldens des Kopfs 75c0ec36): `haeuser.json` 234 von 258
+  byte-gleich, es bewegen sich 24 Fälle der Stufe 2 (die Kulturen mit Fachwerk oder Bohlenwand), Objekt- und Ecken-Zahl
+  gleich; `ausstattung.json` byte-gleich; die Plattform-Ratsche v6 bleibt (cos 4 · tan 4).
+- **DIE GESTALT DER MÜHLE** (`MUEHLE_TON` · `muehleForm`): je Teil sein Ton, Tür, Podest, Treppe, Luken, Eckständer, Kranz
+  und Gesims (Bockwindmühle 12 → 26 Teile, Turm 13 → 19, Wasser 6 → 9). Fundament und Fuß jeder Form gleich (`grund` · `fuss`
+  an den drei Formen verglichen), die Teile des Gelenks (0 und 2) an ihrem Platz.
