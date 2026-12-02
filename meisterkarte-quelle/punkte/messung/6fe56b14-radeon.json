@@ -1,0 +1,260 @@
+{
+ "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
+ "geraet": "radeon",
+ "zeit": "2026-12-02T04:26:12.641Z",
+ "host": "MiguellD",
+ "je": {
+  "karte2.mensch.sport.kunst#1": {
+   "gruen": false,
+   "zahl": "S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.23,
+   "grund": "ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k07a8c3b26ae5",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf57fc554a6cd",
+   "s": 13.3,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 3
+   },
+   "zeit": "2026-12-02T04:14:15.105Z",
+   "abdruck": "38e65ea1409b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.takt#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ frame_p95_ms 66,86 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 66.86 ms · frame_p95_ms 66,86 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1)",
+   "exit": 0,
+   "minuten": 4.56,
+   "grund": "ROT: S1 · ROT ❌ frame_p95_ms 66,86 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 66.86 ms · frame_p95_ms 66,86 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1) · ROT trotz Last: Referenz f 1,565 (Faden 1,472 · alle Kerne 1,565; vor 149,4/393,5 ms, nach 109,8/299,3 ms, Ruhe 101,5/251,5 ms seit 2026-11-28) — auch entlastet: frame_p95_ms roh 66,86, entlastet ≥ 33,43 (÷ 2, Karte), Schwelle ≤ 33",
+   "mass": [
+    {
+     "wort": "frame_p95_ms",
+     "wert": 66.86,
+     "soll": 33
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "ka991551882dc",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf57fc554a6cd",
+   "s": 273.4,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 34
+   },
+   "referenz": {
+    "vor": {
+     "ein": 149.4,
+     "alle": 393.5,
+     "cpuEin": 156,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.64,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       3,
+       1.53,
+       1.04,
+       3.32,
+       0.32,
+       1.64
+      ]
+     },
+     "spanne": [
+      1796185184678,
+      1796185185442
+     ]
+    },
+    "nach": {
+     "ein": 109.8,
+     "alle": 299.3,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.93,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       4.72,
+       2.63,
+       1.53,
+       1.34,
+       1.87,
+       1.93
+      ]
+     },
+     "spanne": [
+      1796185458962,
+      1796185459539
+     ]
+    },
+    "ruhe": {
+     "ein": 101.5,
+     "alle": 251.5,
+     "n": 622,
+     "von": "2026-11-28"
+    },
+    "f": 1.565,
+    "fEin": 1.472,
+    "fAlle": 1.565,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-12-02T04:19:44.677Z",
+   "abdruck": "99ff8c872f75",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k07a8c3b26ae5": "bVVdj5swEPwveWzLbQhfxtI9OMdJSdWTcj9hDWsgIRDZEE5X9b9XkJAEyD5as57Z2TH8XZwwPmBKL3tTlQu++LH4tTB4JsuQPpN+2ZsFX4SxvSKHi0uBEOKtg8U6P9UGilwCyhKzI1mNrikvXuK+TYWJG/oc2nchdgAAe9i04lZb8fo6vaaQlFRWjYqGS5bkeIz4FNiYFCVZ2Kie+ApGCl30OfTFIvERwbVSACbENoI17KGn/5yxSyyT8QS2HaIfcNFu+4YJPsmRaqvISzPw20kQqiUfSKH9mPVobK1vpKwgfW0iZtuuHESvO23pDmDSqIrGmBEZcxJvxThAOMWmZPI4q62TriSVV7gMV4GNfN3O5k5PjaUeFaGUyOTU8wypTEmPNCydWPk2hy82vfSAR9JolZgNY3oY+MndGwDYzLUUvfCeYhDOpB8EOGrslgtt3PsEwDZdmO4Vtd1pBMGA3VzO1w/hE9sJsYmzXB/HlimXVkuH/5nLNBkmpK1DZeob2qHAXcrLK9lGl5Dt2HraeR9wmA8R2UNogIHYzPw0lapb1GSlp2Zw1CUv8LgQ2xm4xuPxJsth6EyXaeou7I8yVqHyPJcD/Lw8mvnQl6dhfVNe0C27ceCE08vPGo8WylTnSl2BofRiFT4La0tFbcmqqq/IOLEdR3V2lKONd1+RtRjV5qsy7yIVk3p/xlDpehAtUTquy1UaMQCmpuhc11aLcTbAA0cSOc8y/k26oJRGNia+7SPjXTpvtXNvwuE8SvHUjO+cOoNL05jB4Rhd6fEnK2lJHySWh2EqZxl4Pv/dBf1D7MaWvKWqnZL3pcSnENHbZ+/CiWI46Url3ZcQMmxMhkV9/zX8+w8=",
+  "kf57fc554a6cd": "hVXbjpswEP2XPLZlJ4SbsbQPZlk1edhu9hPGMAYSAsiGUG3Vf69IQhLISp0XkHXGc+bMGfizaDDZY0ZPO1NXC774tvixMHgky5A+kn7amQVfhIm9IoeLc4AQ4ucAS3TRtAbKQgLKCvMDWZ1uqSifklOaClM39Dn0r0JsAQB2sO7FNV7F8/P8mlJSWlstKhovWZLjMeJzYGcylGRhp06FL2Ck0EWfwylYLN5iuEQGwITYxBDBDmaXSazSKXPbDtEPuOg3QoiPOcu0QGqtsqjMWNdOg1At+VgM+reHHI299YmUl6QvScRs25Uj2WiQJNvCnJwqO2MmxZiTeivGAcI5NiNTJHlrNbqWVF3gMlwFNvKof1A7azpL3TNCKZHJudY5UpWRnnBYOonybQ6/2fzSPR5Io1VhPrbpYeCnN20AYP3IpTwRP5UYiTPpBwFOEoehQp+I/mQnthZic/OTiPvhNIZgxK7P59Gd6cRmVtgkeaEPU8mUS6ulM9fB5JiStva1aa9IhwJ3Kc+bsYnh9NyyaJ55a27sDRHZnWGAgVg/aGlq1faoycqablTTJS/wuMgeHGZaPByutByGjw20g9HvaaxC5XkuB/h+XpTHuZzXwvqkoqSrb5PACflL7M7BR40HC2WmC6Uu4FB6iQq/MmtPZWvJum4vyCS1HUdxcKC6H/ixf/0QUXY3QXHc2rV57/drMYno11cVat2OxCVKx3W56mMGwNQcXejW6jHJR3jgSKIHET9Jl5TRRMbUt31kfHDmNbZuNL7CceLguRCfBQ0CV6Yzo8IJutI7u+Pi3c30Y9mT3kus9mNnzjLwfC5EnIk3sb0T5V2IXaPuF+B/8XJekYYSaHStiuHrCDl2Jseyvf0m/v4D",
+  "kd7bebb28f712": "bVTbbqMwEP2XPG6XTgg3Y6kPpqmUSBsp/YQxjIGEQGRDqLLaf19BQhOg8wASnJk5c+bYfxdnjI+Y0uvBVOWCL34tfi8MXsgypC+kXw9mwRdhbK/I4d2vWOfn2kCRS0BZYnYiq9E15cVr3ENVmLihz6H9EGIPAHCATfv2Nk0tJCWVVaOiIXFJjsdo1qMxKUqysFF9szsYKXTR59AHW4vdGu6RAjAhtmuI4ACTYhLLZMzWtkP0Ay76+JyyTHKk2iry0gx97SQI1ZIPzaDdzXI0ttYVKStI35OI2bYrB7JR1yrdw5ScKhpjRs2Yk3grxgHCKTYlk8dZbZ11Jam8w2W4Cmzk0Vzt9NxY6pkRSolMTrXOkMqU9IjD0omVb3P4YtOiRzyRRqvEbBjTw8BPHtoA/LT5oifetxiIM+kHAY4Su6VCG/c6AbCNEFvxiHXbfV1DMGA3t+9R+wTaThqbOMv1aSyZcmm1dPifOU2TYULaOlam/kY7FLhLeTPLdg39e8+iaeZjwGE+RGRPpgEGYjPT01SqblGTlZ6bQVGXvMDjQmxn4BpPp29aDsPZ4TR1Z/ZnGqtQeZ7LAV5uh2U+9O1oWFfKC/r2bhw44bT4RePJQpnqXKk7MJRerMKfzNpSUVuyquo7Mk5sx1EcrlA+L/zS3RiRGMXmqzIfIp3y7CtWuh5ISpSO63KVrhkAU1N0rmurxTgb4IEjiRzeeWwCvZIuKKWRbIlv+8h458ab+bqtP5wHl5Frp8Nfc+oELU1jBkVjdKXHf1hBS/oosTwOUznLwPN7u0U7sR8r8y5UKwTsX2ASSnwK8f7+CSLtgbvb49boTDGcdaXy7iaEDBuTYVE/rv5//wE=",
+  "ka991551882dc": "bVVdr6IwEP0vPu4ud0S+SpP7UPUmmqxZb/YXTGEKKIJpUTZu9r9vQLlKdV4IzZmeM2dm4O/kiMkeM3rbmbqa8Mm3yY+JwTM5hvSZ9NvOTPgkTtwZeVxcA4QQiw6W6OLYGCgLCSgrzA/knHRDRfmW9GkqTv045NB+CLEFANjBqn1/t1NLSWntNKhoSJySFzDiNvBkMpTk4En1ZDcwUuxjyKEPthSbJdwi69/XS5jDDqzLJFbpWK3rxhhGXLTrhRCftsq0QGqcsqjMwOumUaymfCCDdvOUo7F1Lkh5SfqWRMx1fTmInXd2ZluwxanyZMyIjHlpMGMcILaxGZkiyRvnqGtJ1Q0u41nkIp8/u50dT456VIRSIpO21zlSlZEeaZh6iQpdDn+YfekeD6TRqTAfygwwCtO7NwCvOl/2wnuKQTiTYRThKLFrIrRJ7xMAWwmxFvdYtt3pEqIBu7qez9sH0NoiNkle6MPYMuXTbOrxn88yTY4paWdfm+YL7VHkT+V1I9ZL6J9bNrcz7wUO9SEiexgaYCBWT36aWjUtanKy42lw1KcgCrgQ6ydwg4fDlyyPoWc30zTdsD/KmMUqCHwO8P26LM9FX1fDuVBR0tfsJpEX25efNR4clJkulLoBYxkkKn41rC2VjSPrurkhk9T1PMXBg+qx4efuizEXo1i5tfnVZsKKj1cMtW4G0RKl5/tcZUsGwJSNLnTjtJjkAzzyJJHHu920oBfSJWU0sjEN3RAZh1ZddV+YENv7JMJ5NMW2GZeCOoMrczKDwwn6MuAvWtKS3kus9kNV3jQKwn785huxHTuyyFQrBJy/gxVKfAqx+P0J4mrjpl+f9qMnOlICR12rovsyQo4nk2PZ3H8L//4D"
+ },
+ "ungemessen": {
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionContext.js:391:56)\",\"at a",
+   "exit": 2,
+   "minuten": 0.28,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionContext.js:391:56)\",\"at a",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 16.9,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 3
+   },
+   "zeit": "2026-12-02T04:18:54.235Z",
+   "abdruck": "c44908388b03",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.spieler.gemeinsam#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1))",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "Last: Referenz f 2,011 (Faden 1,641 · alle Kerne 2,011; vor 165,9/505,4 ms, nach 166,4/420,9 ms, Ruhe 101,4/251,3 ms seit 2026-11-30) — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1))",
+   "mass": [],
+   "gpu": "amd/rdna-3",
+   "konsum": "kd7bebb28f712",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf57fc554a6cd",
+   "s": 0.8,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 1
+   },
+   "referenz": {
+    "vor": {
+     "ein": 165.9,
+     "alle": 505.4,
+     "cpuEin": 172,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.04,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.39,
+       2.77,
+       0.95,
+       3,
+       1.53,
+       1.04
+      ]
+     },
+     "spanne": [
+      1796185162301,
+      1796185163235
+     ]
+    },
+    "nach": {
+     "ein": 166.4,
+     "alle": 420.9,
+     "cpuEin": 172,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.04,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.39,
+       2.77,
+       0.95,
+       3,
+       1.53,
+       1.04
+      ]
+     },
+     "spanne": [
+      1796185164166,
+      1796185164970
+     ]
+    },
+    "ruhe": {
+     "ein": 101.4,
+     "alle": 251.3,
+     "n": 620,
+     "von": "2026-11-30"
+    },
+    "f": 2.011,
+    "fEin": 1.641,
+    "fAlle": 2.011,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-12-02T04:19:22.298Z",
+   "abdruck": "2c32cf62903e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 0.3,
+   "fremd": {
+    "blind": "der letzte Takt liegt vor dem Ende der Station",
+    "takte": 1
+   },
+   "zeit": "2026-12-02T04:19:34.633Z",
+   "abdruck": "fac7626389cb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ }
+}
