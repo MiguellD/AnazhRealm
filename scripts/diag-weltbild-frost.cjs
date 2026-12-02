@@ -256,7 +256,7 @@ hauptLauf(async () => {
                 }
             } catch (e) {
                 const V = st && st._leibVorwaermung;
-                haenger = `${e.message.split(" — ")[0]}${V && V.leib ? ` · Leib-Vorbau hält: ${V.leib.name} nach ${V.takte} Takten, ${r._vorbauFehlt(V.leib)} Teile fehlen, ${V.offen.length} Leiber offen` : ""}`;
+                haenger = `${e.message.slice(0, 2400)}${V && V.leib ? ` · Leib-Vorbau hält: ${V.leib.name} nach ${V.takte} Takten, ${r._vorbauFehlt(V.leib)} Teile fehlen, ${V.offen.length} Leiber offen` : ""}`;
             }
             const rend = r && st && st.renderer;
             return {

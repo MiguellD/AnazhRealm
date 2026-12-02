@@ -126,8 +126,8 @@ function wieseMessen(r, x, z, blick, S, nurBoden) {
             for (const o of nachbarn) if (o !== t.d) n = Math.min(n, Math.hypot(o.x - t.d.x, o.z - t.d.z));
             abst.push(n);
         }
-    abst.sort((a, b) => a - b);
-    m.randAbstand = abst.length ? r2(abst[abst.length >> 1]) : null;
+    // der Median aus dem EINEN Rang (welt-boot `rang`/`aufsteigend`, in Node und in jeder Seite global)
+    m.randAbstand = abst.length ? r2(rang(abst.sort(aufsteigend))) : null;
     // der Blick: je Richtung die Bäume im Sektor und der Horizont des Gesetzes
     const auge = H(x, z) + 1.7;
     const W = (S.blickWinkel * Math.PI) / 180;
