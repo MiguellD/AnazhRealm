@@ -239,7 +239,23 @@ async function driveImpostor(page) {
                 // springend: die Ableitung kommt aus der eigenen (springenden) Stichproben-Koordinate statt aus der stetigen
                 const quelle = (d) => (d.isVarNode ? d.node : d).aNode; // dFdx reist in r184 als VarNode um den MathNode
                 const springend = [...p].filter((n) => n.gradNode?.some((d) => quelle(d) && quelle(d).id === n.uvNode.id)).length;
-                return { gradMap: g(atS.mapNode), gradNmap: g(atS.nmapNode), frag: !!m.depthNode, ohne: [...p].filter((n) => !n.gradNode && !n.levelNode).length, springend, relief };
+                // NUR DIE DECKUNG WANDERT (A3, landmarken-9 Kopf 25): welche Atlas-Probe liest am Versatz des Laubs — ihre Koordinate
+                // reist durch `uLaubVersatz` (`_laubVersatz`). Die Deckung je Ansicht (2) wandert, Farbe, Normale und Sonnen-Sicht
+                // stehen am Ort; las die Farbe am Versatz, stand sie über die zeitliche Auflösung im Fußabdruck von drei Pixeln (die
+                // Kronen ganz links am Waldrand verwaschen, Koordinator 06:03)
+                const lv = r._ensureLodUniforms().uLaubVersatz;
+                const traegt = (n, s = new Set()) => !!n && !s.has(n) && (s.add(n), n === lv || [...n.getChildren()].some((c) => traegt(c, s)));
+                const versatz = (b) => [...p].filter((n) => n.gradNode && n.getBase() === b && traegt(n.uvNode)).length;
+                return {
+                    gradMap: g(atS.mapNode),
+                    gradNmap: g(atS.nmapNode),
+                    versatzMap: versatz(atS.mapNode),
+                    versatzNmap: versatz(atS.nmapNode),
+                    frag: !!m.depthNode,
+                    ohne: [...p].filter((n) => !n.gradNode && !n.levelNode).length,
+                    springend,
+                    relief,
+                };
             };
             out.strich = strich(r._impostorAtlasMaterial());
             // die Mutante des Reliefs: derselbe Stoff ohne Gänge (`KARTE_RELIEF.gaenge` 0, die Karte bis w27) liest keine Tiefe im Fragment
@@ -251,6 +267,9 @@ async function driveImpostor(page) {
             atS.mat = alt;
             const uS = THREE.TSL.uv();
             out.strichSelbst = strich({ colorNode: atS.mapNode.sample(uS).depth(0).add(atS.mapNode.sample(uS).grad(uS.dFdx(), uS.dFdy())), depthNode: uS.x });
+            // die Mutante des Versatzes: die Karte bis Kopf 24 — Farbe und Deckung aus EINER Probe am Versatz des Laubs
+            const vS = r._laubVersatz(THREE.TSL, uS, uS.dFdx(), uS.dFdy());
+            out.versatzSelbst = strich({ colorNode: atS.mapNode.sample(vS).grad(uS.dFdx(), uS.dFdy()) });
         } catch (e) {
             out.err = fehlerText(e);
         }
@@ -921,10 +940,17 @@ hauptLauf(async () => {
     if (A.strich) {
         const s = A.strich;
         log(`  Strich-Wand am Graphen: ${J(s)} · Selbsttest ${J(A.strichSelbst)}`);
-        // die Albedo je Ansicht (2) und die Normale der nächsten (1) mit Gradienten der stetigen Koordinate, die Tiefe an der Ecke auf
-        // ihrer Stufe (heil-laub-tiefe), nie im Fragment (frag: depthNode → frag_depth)
-        if (!(s.gradMap === 2 && s.gradNmap === 1 && !s.frag && s.ohne === 0 && s.springend === 0))
-            E(`A: Strich-Wand — Albedo 2 · Normale 1 stetig abgeleitet, keine Probe ohne, keine Tiefe im Fragment (${J(s)})`);
+        // die Albedo je Ansicht zweimal — die Farbe am Ort, die Deckung am Versatz (A3, Kopf 25) — und die Normale der nächsten (1)
+        // mit Gradienten der stetigen Koordinate, die Tiefe an der Ecke auf ihrer Stufe (heil-laub-tiefe), nie im Fragment
+        // (frag: depthNode → frag_depth)
+        if (!(s.gradMap === 4 && s.gradNmap === 1 && !s.frag && s.ohne === 0 && s.springend === 0))
+            E(`A: Strich-Wand — Albedo 4 (Farbe 2 · Deckung 2) · Normale 1 stetig abgeleitet, keine Probe ohne, keine Tiefe im Fragment (${J(s)})`);
+        // DER TÄTER BEIM NAMEN: genau die Deckung je Ansicht wandert; Farbe und Normale am Versatz verwaschen die Karte
+        if (!(s.versatzMap === 2 && s.gradMap - s.versatzMap === 2 && s.versatzNmap === 0))
+            E(`A: Farbe am Versatz — die Karte liest ${s.versatzMap} von ${s.gradMap} Albedo-Proben und ${s.versatzNmap} Normalen am Versatz des Laubs (Soll 2 · 0: nur die Deckung wandert)`);
+        log(`  Versatz-Selbsttest (Farbe am Versatz, Karte bis Kopf 24): ${J(A.versatzSelbst)}`);
+        if (!(A.versatzSelbst?.versatzMap === 1 && A.versatzSelbst.gradMap === 1))
+            E(`A: Versatz-Selbsttest blind — die Probe am Versatz zählt ${J(A.versatzSelbst)}`);
         // das Relief: das Fragment liest die Tiefe je Texel (≥ 2 — zwei Ansichten), seine Mutante ohne Gänge keine
         if (!(s.relief >= 2 && A.reliefOhne === 0)) E(`A: _relief liest ${s.relief}, ohne Gänge ${A.reliefOhne}`);
         if (!(A.strichSelbst?.ohne === 1 && A.strichSelbst.springend === 1 && A.strichSelbst.frag))
