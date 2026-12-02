@@ -950,7 +950,7 @@ async function menschBuehnen() {
         const gestaltMessen = () => {
             const Z = S.satz;
             const kc = window.__koerperCore;
-            if (gestalt.n || !Z || !Z.fertig || !Z.leib || !S.raum) return;
+            if (gestalt.n || !Z || !Z.fertig || !Z.leib || !S.raeume) return;
             const q2 = Z.knochen.map((k) => k.q).find((q) => q.raum && q.m && q.m.geometry === Z.leib.geometry) || Z.knochen.map((k) => k.q).find((q) => q.raum);
             if (!q2) return;
             const [tafel, ix2] = [q2.raum, q2.m.geometry.index.array];
@@ -1121,7 +1121,7 @@ async function menschBuehnen() {
                 for (let y = 2.5; y <= 5.0 + 1e-6; y += 0.1) prof.push(`${q3(y)}:${q3(breite(N.T3, y) * b.breite)}/${q3((breite(TF, y) * sk.x) / sk.y)}`);
                 akte[art + "Profil"] = prof.join(" ");
                 // (für den Nachbau in Node: die Dials seiner Gestalt, sein Punkt im Leib-Raum, seine Breite und die der Vorlage der Siedlung)
-                akte[art + "Bau"] = { dK: S.gestalten[b.gestalt].dK, f: S.gestalten[b.gestalt].f, punkt: Array.from(a.punkt), breite: b.breite, sx: sk.x, sy: sk.y, raum: S.raum && S.raum.dK, raumF: S.raum && S.raum.f }; // prettier-ignore
+                akte[art + "Bau"] = { dK: S.gestalten[b.gestalt].dK, f: S.gestalten[b.gestalt].f, punkt: Array.from(a.punkt), breite: b.breite, sx: sk.x, sy: sk.y, raum: S.raeume && S.raeume[b.raumI || 0].dK, raumF: S.raeume && S.raeume[b.raumI || 0].f }; // prettier-ignore
                 akte[art + "Zeile"] = `${wer(b)} (Gestalt ${b.gestalt}, Alter ${q3(b.genom ? b.genom.alter : NaN)}, m je E ${q3(mjE)}, Satz-Skala ${q3(sk.y)}): Körperhöhe ${q3(H)} E = ${cm(H)} cm (Fuß ${q3(lo)}) · ${mass.join(" · ")} · Gelenke ${gel.slice(0, 40).join(", ")}`; // prettier-ignore
             }
         };

@@ -583,7 +583,9 @@ class AnazhRealm_siedlung_bewohner {
     // und jeder Bewohner ihr Punkt (`_bewohnerGenome`: `raumPunkt` in der Zeile seiner Palette). Kein Guss je Gestalt: zwei
     // Vorlagen je Tracht, die das Memo teilt. Bis w26-leib-raum goss jede der 8 Gestalten beide Mengen-Stufen (16 Güsse je Siedlung),
     // und jeder Bewohner trug die nächste von ihnen.
-    _bewohnerRaum(S) {
+    // DIE TRACHT DER FRAU IN DER MENGE (leib-ruhe-1 15, fachwerk TRACHT `frau`): `frau` legt der Vorlage die Tracht der Frau an (Kleid und
+    // Trägerrock statt Tunika und Hose) — der Leib bleibt der Mittel-Knoten jeder Achse, nur der Schnitt wechselt (`_bewohnerRaeume`).
+    _bewohnerRaum(S, frau = false) {
         const kc = window.__koerperCore;
         if (!kc || typeof kc.leibRaumVorlage !== "function" || !kc.CLOTH_COLORS)
             return AnazhRealm._kernPflichtBruch("koerper:leibRaumVorlage");
@@ -592,16 +594,26 @@ class AnazhRealm_siedlung_bewohner {
             return AnazhRealm._kernPflichtBruch("fachwerk:kleidung");
         const P = kc.START_PARAMS;
         const tracht = this._bewohnerTracht(
-            { topColor: P.topColor, bottomColor: P.bottomColor, shoeColor: P.shoeColor },
+            { topColor: P.topColor, bottomColor: P.bottomColor, shoeColor: P.shoeColor, gender: frau ? 0 : 1 },
             T,
             Object.keys(kc.CLOTH_COLORS),
             { x: S.ox, z: S.oz }
         );
+        delete tracht.gender; // (das Geschlecht wählt nur den Schnitt — der Leib der Vorlage steht am Mittel-Knoten)
         const dB = Object.assign({}, this._bewohnerBuch() || {}, tracht, { height: 1 });
         const dK = kc.leibRaumVorlage(Object.assign({}, P, dB));
         const f = this._menschGussFarben(dB);
         const keys = [2, 3].map((lod) => this._ofenMenschKey(dK, f.skin, f.hair, lod));
         return { dK, f, keys, bestellt: keys.map(() => false), tonZeile: 0, pose: null };
+    }
+    // DIE VORLAGEN DER MENGE EINER SIEDLUNG (leib-ruhe-1 15): je Tracht ihres Plans eine — der Mann, und wo die Tracht der Frau einen
+    // eigenen Schnitt trägt (fachwerk TRACHT `frau`), die Frau. Jeder Bewohner trägt die seines Schnitts (`raumI`, `_bewohnerGenome`:
+    // dasselbe Urteil wie `_bewohnerTracht` — Männlichkeit unter der Mitte). Bis hier war die Vorlage der Menge allein die des Manns:
+    // fern trug jede Frau Tunika und Hose, nah ihr Kleid (Fresnid 904, 6 von 22 Leibern des Satzes).
+    _bewohnerRaeume(S) {
+        return S.plan.kleidung && S.plan.kleidung.frau
+            ? [this._bewohnerRaum(S), this._bewohnerRaum(S, true)]
+            : [this._bewohnerRaum(S)];
     }
     // DIE TRACHT DES TAGS an einem Satz Dials (leib-liest-satz, mensch.kopplung.leib 1): der Schnitt der Epoche (fachwerk
     // `kleidung`) unter der Luft und dem Regen an seinem Ort `ort` ({x, z}, Pflicht: die Tracht ohne Ort bricht laut) — koerper
@@ -707,9 +719,9 @@ class AnazhRealm_siedlung_bewohner {
         const tuch = Object.keys(kc.CLOTH_COLORS);
         for (const G of S.gestalten)
             if (!G.tonZeile) G.tonZeile = this._tonZeile(kc.menschPalette(G.dK, G.f.skin, G.f.hair));
-        // der Leib-Raum der Siedlung entsteht mit den Punkten ihrer Bewohner (`_bewohnerRaum`)
-        const R = S.raum || (S.raum = this._bewohnerRaum(S));
-        if (!R.tonZeile) R.tonZeile = this._tonZeile(kc.menschPalette(R.dK, R.f.skin, R.f.hair));
+        // der Leib-Raum der Siedlung entsteht mit den Punkten ihrer Bewohner (`_bewohnerRaeume`: je Tracht eine Vorlage)
+        const RR = S.raeume || (S.raeume = this._bewohnerRaeume(S));
+        for (const R of RR) if (!R.tonZeile) R.tonZeile = this._tonZeile(kc.menschPalette(R.dK, R.f.skin, R.f.hair));
         for (const b of S.liste) {
             const gen = (b.genom = this._rollHumanoidGenome(b.seed, b.epoche));
             let best = 0;
@@ -719,6 +731,9 @@ class AnazhRealm_siedlung_bewohner {
             const G = S.gestalten[best];
             const t = G.gen;
             b.gestalt = best;
+            // (die Vorlage seines Schnitts: die der Frau, wo seine Gestalt ihre Tracht trägt — `_bewohnerTracht`, `_bewohnerRaeume`)
+            b.raumI = RR.length > 1 && G.dK.gender < 0.5 ? 1 : 0;
+            const R = RR[b.raumI];
             b.groesse = gen.kh / t.kh;
             b.breite = rest(BW.restBau[0] * (gen.build - t.build) + BW.restBau[1] * (gen.muscle - t.muscle));
             b.tiefe = rest(BW.restBau[2] * (gen.build - t.build) + BW.restBau[3] * (gen.muscle - t.muscle));
@@ -2499,10 +2514,10 @@ class AnazhRealm_siedlung_bewohner {
 
     // DIE VORLAGEN DER GESTALTEN im Faden (der Mensch-Ofen der Foundry, nah zuerst — nie ein Guss im Haupt-Faden): je Stufe
     // EIN Auftrag; die Antwort legt die Vorlage `fest` ins Memo (die Geburt bindet sie, `_bewohnerFort` gibt sie frei).
-    // Die Vorlagen des Leib-Raums (Stufen 2 und 3, `_bewohnerRaum`) gehen denselben Weg.
+    // Die Vorlagen des Leib-Raums (Stufen 2 und 3, `_bewohnerRaeume`) gehen denselben Weg.
     _bewohnerVorlagen(S, wo) {
         const memo = AnazhRealm._tierOfenMemo || (AnazhRealm._tierOfenMemo = new Map());
-        for (const [G, stufe0] of [...S.gestalten.map((G) => [G, 0]), [S.raum, 2]])
+        for (const [G, stufe0] of [...S.gestalten.map((G) => [G, 0]), ...S.raeume.map((R) => [R, 2])])
             for (let i = 0; i < G.keys.length; i++) {
                 const key = G.keys[i];
                 const lod = stufe0 + i;
@@ -2741,7 +2756,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (!b.leib) {
                     if (b.leib === false || geburten >= BW.geburtenJeTakt) continue;
                     const G = S.gestalten[b.gestalt];
-                    if (!memo || G.keys.some((k) => !memo.has(k)) || S.raum.keys.some((k) => !memo.has(k))) continue;
+                    if (!memo || G.keys.some((k) => !memo.has(k)) || S.raeume.some((R) => R.keys.some((k) => !memo.has(k)))) continue; // prettier-ignore
                     // geboren wird am Ort seines Plans (drinnen an seiner Tür, ungezeichnet) — und dort steht er, wo die Uhr
                     // ihn sieht: die Ankunft geht den Tag nach, den keiner sah
                     b.x = b.ziel.x;
@@ -6102,7 +6117,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         const memo = AnazhRealm._tierOfenMemo;
         if (S.satz) this._gangSatzAbschied(S.satz);
-        for (const G of [...(S.gestalten || []), ...(S.raum ? [S.raum] : [])]) {
+        for (const G of [...(S.gestalten || []), ...(S.raeume || [])]) {
             this._tonZeileFrei(G.tonZeile);
             for (const key of G.keys) {
                 const v = memo && memo.get(key);
@@ -6145,8 +6160,10 @@ class AnazhRealm_siedlung_bewohner {
             // (die Knochen der alten Vorlage, `_bewohnerRaumPose`, tragen den Satz, bis die neue im Memo liegt — `_bewohnerKoerperNeu`
             // lässt sie fallen; bis leib-ruhe-1 12 fiel die Pose mit dem Tausch, und der nächste Satz-Takt goss die Vorlage im
             // Haupt-Faden: „FADEN-UMGANGEN: Guss mensch ohne Vorlage — _bewohnerRaumPose“, Radeon dorf, 1 je Tausch)
-            const R = this._bewohnerRaum(S);
-            S.raum = Object.assign(R, { tonZeile: S.raum.tonZeile, pose: S.raum.pose || null });
+            const alt = S.raeume;
+            S.raeume = this._bewohnerRaeume(S).map((R, i) =>
+                Object.assign(R, { tonZeile: alt[i] ? alt[i].tonZeile : 0, pose: (alt[i] && alt[i].pose) || null })
+            );
             S.koerperNeu = true;
         }
     }
@@ -6154,10 +6171,9 @@ class AnazhRealm_siedlung_bewohner {
     // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
     // Leib, die Nah-Wahl zieht die Leiber im nächsten Takt neu an (`_bewohnerLeibAn`)
     _bewohnerKoerperNeu(S, memo) {
-        if (!memo || S.gestalten.some((G) => G.keys.some((k) => !memo.has(k))) || S.raum.keys.some((k) => !memo.has(k)))
-            return false;
+        if (!memo || [...S.gestalten, ...S.raeume].some((G) => G.keys.some((k) => !memo.has(k)))) return false;
         S.koerperNeu = false;
-        S.raum.pose = null; // (die Knochen der neuen Vorlage, `_bewohnerRaumPose`: sie liegt jetzt im Memo)
+        for (const R of S.raeume) R.pose = null; // (die Knochen der neuen Vorlage, `_bewohnerRaumPose`: sie liegt jetzt im Memo)
         for (const b of S.backt || []) b.backt = false;
         S.backt = [];
         // der Leib geht, und mit ihm die Nah-Wahl (`b.nah` heißt: er trägt einen Leib — die Wahl zieht ihn im nächsten Takt neu an)
