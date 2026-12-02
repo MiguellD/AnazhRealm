@@ -1,5 +1,7 @@
 # Stand-Blatt markt-buch-1 — Markt und Waren als Gesetzbuch (`markt-core.js`)
 
+Dateien (Gebiet der Bahn, alle.md 09:50): markt-core.js · fachwerk-core.js (Marktstand, Platz-Plan) · koerper-core.js · stamm/siedlung-bewohner.js (Händler an der Theke, Stand des Abends, Schritt am besetzten Ende — Leib am Stadtplatz) · stamm/siedlung-ort.js · stamm/daten.js · stamm/dienst.js · index.html · worlds/fachwerk/index.html · worlds/markt/ · cores.manifest.json · package.json · scripts/diag-markt-buch.cjs · scripts/diag-fachwerk-contract.cjs · scripts/diag-koerper-kern.cjs · scripts/diag-studio-vertrag.cjs · scripts/lib/kreatur-mensch.cjs · scripts/lib/welt-boot.cjs · spec/asset-contract/ (Golden ausstattung, Ratsche) · spec/stamm/modul-karte.json · docs/studio-vertrag.md — nicht berührt: stamm/gelaende-kollision.js
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 182 von 1 718 · Basis main 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 · Kopf 2 85d0d36af51ed0d07b5ae5bd1ab7f56aae181ca6
 
 ## 1.12. — Täter-Zahl (gemessen in node an main abb95ad5, vor dem ersten Schnitt)
