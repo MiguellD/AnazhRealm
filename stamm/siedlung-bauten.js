@@ -1553,15 +1553,23 @@ class AnazhRealm_siedlung_bauten {
         if (!fehlt.length) return;
         const text = "KERN FEHLT (Gesetzbuch lädt nicht auf dem Main-Thread): " + fehlt.join(" · ");
         this.log(text, "ERROR");
-        if (typeof document !== "undefined" && document.body && !document.getElementById("kern-pflicht-banner")) {
-            const b = document.createElement("div");
-            b.id = "kern-pflicht-banner";
-            b.textContent = this._t("welt.kern-fehlt-banner", { kerne: fehlt.join(" · ") });
+        this._kernBanner("kern-pflicht-banner", this._t("welt.kern-fehlt-banner", { kerne: fehlt.join(" · ") }));
+    }
+    // DAS ROTE BANNER EINES KERNS (die Kern-Pflicht-Wand; der heiße Tausch, `kernTausch`): EIN Streifen je Name über dem Spiel —
+    // `text` null nimmt ihn ab (der nächste Tausch gelang)
+    _kernBanner(id, text) {
+        if (typeof document === "undefined" || !document.body) return;
+        let b = document.getElementById(id);
+        if (text == null) return void (b && b.remove());
+        if (!b) {
+            b = document.createElement("div");
+            b.id = id;
             b.style.cssText =
                 "position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1010;color:#fff;" +
                 "font:14px monospace;padding:8px 12px;text-align:center";
             document.body.appendChild(b);
         }
+        b.textContent = text;
     }
 
     // DIE BACKEND-WAND der WGSL-Konsumenten (Welt-March · Feld-Pass): sie urteilt am BACKEND — ohne Adapter fällt der
