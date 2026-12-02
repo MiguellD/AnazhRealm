@@ -377,7 +377,11 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   Karte), mit `CI_KLASSE=gpu` GRÜN; und das geerbte W10 unten. vor-schub: 14 Befehle grün von 16 — die zwei Roten am sauberen main im
   selben Wortlaut (gate:chunk-satz: die Seite stockt nach 300 s, ein Versprechen kehrt nie zurück; gate:takt T18 Boot 1 164 · Pendeln
   1 217), gate:werk-im-wasser GRÜN 198 s. Auf dem neuen main ea518a25 (W10 gelandet): merge-tree ohne Konflikt; am vereinten Baum
-  gate:knick-euler GRÜN und die Gezeit (`diag-worker-dichte --gezeit --selftest`, main liest jetzt `_kalender().tagStunden`) GRÜN 89 s.
+  gate:knick-euler GRÜN und die Gezeit (`diag-worker-dichte --gezeit --selftest`, main liest jetzt `_kalender().tagStunden`) GRÜN 89 s,
+  gate:koerper-kern GRÜN 100 s, W10 (`diag-haus-welt --selftest --teil=1/2`) GRÜN 694 s — das geerbte Rot ist mit W10 gefallen.
+  Befund am main: `gate:koerper-stand` ROT am vereinten Baum UND am sauberen main ea518a25 im selben Wortlaut — „K7 Aufbau: 409 Büschel
+  neben dem Rand-Streifen (Soll ≥ 1000)“, „K7 Aufbau: 42 Pflanzen … (Soll ≥ 500)“, „K8 streu wiese: p95 3.3 cm (Soll ≤ 3)“, die Selbsttests
+  „wiese“ und „ring“ blind; kein Rot dieses Kopfs (der Kopf berührt weder Wiese noch Streu).
   Geerbt beim Namen: `diag-haus-welt.cjs --selftest --teil=1/2` ROT (2) an W10 — „Anti-Clip-Hub: haus_renaissance lauf 1: Fuß 2.92 → 3.46 m“
   und „Spielgang: haus_renaissance@125° … 0 Schritte geklettert“; der Gegenlauf am sauberen main 9cc72f3e ROT (2) im selben Wortlaut
   (dieselben Füße, 1 455 s) — die Wand, die haus-gang-1 Kopf 2 heilt; die Selbsttests der Linse (20 Mutanten) feuern an beiden.
