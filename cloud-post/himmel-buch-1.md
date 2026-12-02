@@ -224,5 +224,10 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Ecke nie liest (r184 hüllt Operatoren in VarNode: die Linse liest durch). Vorher (Stamm aea21f39, dieselbe Linse): ROT „das
    Weichen liest die Ecke im Gewicht (die Pflanze spannt sich zum Keil)“; nachher GRÜN, Schmuggel (Gewicht je Ecke) genannt,
    Nah-Deckung 0,00 % an vier Orten, 77 s; Selbst-Tests 2 neue Fälle grün. Ruf am WIP: `bild:kueste@0.5`; `bild:dorf@0.34` folgt.
+23. Probe 2b5df04d (Radeon 890M, 02:14, `bild:kueste@0.5`): der Keil ist fort, die nahe Schilf-Pflanze (x 1100–1550) steht ganz —
+   geschlossene Blätter, keine Schraffur, keine Streckung; das Viereck x 1390 / y 440 bleibt fort. ROT nur die Abnahme „bodenSatz
+   1,4 % · wasserSatz 1,5 % < 5 %“ wie in allen vier Proben des Orts (die Kamera steht im hohen Gras). Die Reihe am selben Ort:
+   42048540 Wiese orange + Viereck → 63b1c8fd Wiese grün + Viereck → aea21f39 Viereck fort + Keil → 2b5df04d beides fort. Ruf an
+   diesem WIP: `bild:dorf@0.34` (der Turm am Sammel-Baum nach dem Merge 6fe56b14).
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718
