@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 02.12. 07:55 — GPU-PROBE 82100156 auf radeon-890m: ROT in 2194 s (das Bein gpu-probe endete ohne Urteil (cancelled) auf radeon-890m) → probe-post/gelaende-kern-1/82100156.md
+
 ## 2.12. 07:43 — Automat: ROT an Kopf 11 (82100156), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143268563046. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 12 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
