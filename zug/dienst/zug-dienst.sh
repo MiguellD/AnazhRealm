@@ -619,7 +619,11 @@ while true; do
         echo "$(date +%H:%M) Packs gefaltet: $packs → $(ls "$R/.git/objects/pack/" 2>/dev/null | grep -c ".pack$")" >>"$L"
     fi
     nachgeben_neu
-    nachwache_takt
+    # DIE NACHWACHE LIEST NEBEN DER FAHRT (02.12., z867: Landung 20:51:09, das Lesen des Urteils am main 20:51:14 → 20:52:40 — 86 s,
+    # in denen der bereite Stempel w28-stadt-core-4 stand; so nach jeder Landung): sie hält nie einen Zug („nie blockierend“ oben), also
+    # wartet auch die Schleife nicht auf ihren Leser. Die Marke `nachwache.letzt.zeit` setzt der Takt als Erstes — ein zweiter Leser
+    # startet in der Frist nicht; das Urteil steht im Puls, sobald es geschrieben ist (nachwache_rot liest die Datei).
+    (nachwache_takt &)
     puls zug "sammelt (jüngster Zug z$n)$(nachwache_rot)"
     B=$(bereit | tr "\n" " ")
     B=$(vorn "$B")
