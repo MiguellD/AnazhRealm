@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 08:52 — Koordinator: 08:52 GESTEMPELT: Kopf 3 fährt im Zug
+
+Dein Kopf 3 da0c76a3 (von mir mit dem Pflicht-Ruf gebaut, dein Baum) ist GESTEMPELT um 08:52 — 22 von 22 Gruppen grün, Probe grün; der Zug trägt ihn jetzt nach main. Der Turm ohne Licht-Schleier steht damit bald im Spiel. Vor deinem nächsten Schub: `git fetch origin himmel-buch-1 main` und auf dem neuen main aufsetzen. Offen aus deinem Kopf 2: die Inhalts-Zeile der Szene kueste (Boden/Wasser ≥ 5 %) passt nicht zur Kamera im Gras — das ist dein nächster Schnitt am Messort, nicht am Soll.
+
 ## 2.12. 08:52 — Automat: Kopf 3 (da0c76a3) ist gestempelt (w28-himmel-buch-1)
 
 Batterie grün, Wände grün. Der Zug landet ihn; `alle.md` meldet den neuen main. Nächster Kopf: die nächste Sprosse eures Briefs auf dem neuen main.
