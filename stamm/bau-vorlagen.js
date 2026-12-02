@@ -1126,6 +1126,13 @@ class AnazhRealm_bau_vorlagen {
                 { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
                 globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_wasser.form)
             ),
+            // DIE TAFEL AM PLATZ (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom): der Tisch mit zwei Bänken, an dem das Mahl
+            // und der Abend des Orts sitzen — die Substanz baut das Gesetz des Tags (koerper `tafelSubstanz` aus TAGES_GESETZ.tafel),
+            // die Welt stellt sie am Platz (`_ortTafeln`, ORT_AUSSTATTUNG.tafel), die Liste setzt an ihre Plätze
+            tafel_dorf: Object.assign(
+                { name: "tafel_dorf", etikett: ["bau.tafel"], builtIn: true, instanced: true },
+                globalThis.__koerperCore.tafelSubstanz()
+            ),
             // DORF-BRUNNEN: Welt-Körper der brunnen-Schicht aus fachwerk exportSettlement, gehoben über den EINEN
             // Chokepoint `_spawnSettlementErlebnis` → `spawnArchitecture`. Die GESTALT baut das Gesetzbuch (fachwerk
             // `brunnen`, Architektur-Welle 05.10.); die Parts sind ihre unsichtbare Substanz in ihren Maßen (Kranz außen

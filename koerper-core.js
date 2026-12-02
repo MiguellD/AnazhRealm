@@ -81,8 +81,16 @@
     // die Welt zeichnet keinen Tisch) → der Blick 57,5° unter der Waagrechten; das Auge trägt 29° davon (Hill & Kroemer 1986, Human
     // Factors 28:127, bevorzugte Senkung), Kopf und Rumpf den Rest: headX 0,30 + spineX 0,12 + bodyX 0,08 = 0,50 rad (28,6°). Der Lidschlag
     // des Lesers: 4,5 statt 17 je Minute in Ruhe (Bentivoglio et al. 1997, Mov Disord 12:1028) → blinkRate 0,5 × 4,5/17 = 0,13
+    // (tag-der-bewohner) `mahl` — DAS MAHL SITZT AN DER TAFEL (TAGES_GESETZ.tafel): der Leib steht auf der Bank (ihre Oberkante ist
+    // sein Tritt), `sitz` = die Höhe des Hüftgelenks über dem Tritt im Sitz als Anteil seiner Höhe im Stand (`leibRigPose` senkt das
+    // Becken) — im Stand 0,530 der Körperhöhe (Drillis & Contini 1966), über dem Sitzbein ≈ 0,09 m → 0,09 / (0,530 × 1,75 m) = 0,10;
+    // Hüfte und Knie rechtwinklig (der Unterschenkel hängt zum Boden: Sitzhöhe 0,45 m, DIN EN 581-2), die Unterarme vor auf den Tisch,
+    // der Blick aufs Brot (Arme ANGENOMMEN am Bild). `gesellig` — DER ABEND AM SELBEN TISCH: aufrecht, die Unterarme auf der Platte, die
+    // Hand redet (STAND.tun). `brotzeit` — wer ohne Tafel isst (am Werk), isst im Stehen. `andacht` — DIE ANDACHT: der Kopf gesenkt,
+    // die Hände vor dem Leib (ANGENOMMEN am Bild; die Hände falten sich erst, wenn der Unterarm nach innen drehen darf — MOTION_RIG_MAP
+    // trägt keine Achse dafür), kaum Schwanken
     // prettier-ignore
-    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4},brett:{headY:0,headX:0.3,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0.08,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:1.0,kpMul:1.0,irisSpeed:0.1,blinkRate:0.13}};
+    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4},brett:{headY:0,headX:0.3,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0.08,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:1.0,kpMul:1.0,irisSpeed:0.1,blinkRate:0.13},mahl:{headY:0,headX:0.15,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.6,armRX:-0.6,armLZ:0,armRZ:0,elbowL:1.25,elbowR:1.25,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.03,sway:0.004,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4,sitz:0.1},andacht:{headY:0,headX:0.45,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0.02,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.5,elbowR:1.5,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.02,sway:0.005,freq:0.6,kpMul:1.5,irisSpeed:0.05,blinkRate:0.2},brotzeit:{headY:0,headX:0.12,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.35,armRX:-0.35,armLZ:0,armRZ:0,elbowL:1.2,elbowR:1.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.035,sway:0.012,freq:1.0,kpMul:1.0,irisSpeed:0.2,blinkRate:0.4},gesellig:{headY:0,headX:-0.04,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:-0.75,armRX:-0.75,armLZ:0,armRZ:0,elbowL:1.45,elbowR:1.45,hipLX:-1.57,hipRX:-1.57,hipLZ:0,hipRZ:0,kneeL:1.57,kneeR:1.57,breath:0.04,sway:0.006,freq:1.0,kpMul:1.0,irisSpeed:0.5,blinkRate:0.5,sitz:0.1}};
 
     // ═══════════════════════════════════════════════════════════════════════
     //  B4 PARAMS — die acht numerischen Lab-Slider als DATEN (worlds/
@@ -5481,6 +5489,34 @@
         ruhe: 22,
         streuH: 0.5,
         besuchH: 0.75,
+        // DIE ANDACHT (tag-der-bewohner, Meisterkarte 2 mensch.kultur.glaube; Leser: `tagesBindung` der Bau des Glaubens — der Ort,
+        // der `andacht` bietet —, `tagesPlan`, `_tagesGrenzen`): zur Abendglocke (`auf`, das Angelus-Läuten um 18 Uhr — morgens,
+        // mittags, abends; die Ankunft streut ± streuH aus dem Samen) steht der Fromme `dauerH` Stunden am Bau seines Glaubens, nach
+        // seinem Werk und vor seiner Ruhe. Wer fromm ist, sagt sein Same (`anteil`): am Zählsonntag des 30. März 1851 zählte England
+        // und Wales 10 896 066 Besuche der Gottesdienste auf 17 927 609 Einwohner, 60,8 % (Census of Religious Worship, Mann 1853) — der
+        // Werktag trägt ein Drittel des Festtags (ANGENOMMEN; der Tag kennt noch keine Woche: jeden Abend ist Werktag) → 0,2. Bis hier
+        // kannte der Tag keinen Glauben: um 18 Uhr stand keiner an der Kirche.
+        // DIE REIHEN DER ANDACHT (`reihe`, Leser: `andachtPlatz`, der Wirt `_bewohnerListe`): die Frommen stehen vor dem Portal in
+        // Reihen zu `je`, dem Portal zugewandt — die erste `vorM` vor der Tür, je Reihe `reiheM` weiter (Rücken zu Rücken 36 in = 0,91 m,
+        // Lifeway, „Church architecture rules of thumb“: 34 in Minimum); je Platz `platzM` quer — die Kirchenbank gibt 20–24 in =
+        // 0,51–0,61 m (ebd.), die Kapsel des Leibs braucht 2 × 0,35 m (LEIB.kapsel): 0,75 m, über dem Band, solange die Kapsel trägt
+        andacht: Object.freeze({ auf: 18, dauerH: 0.5, anteil: 0.2, streuH: 0.1, reihe: Object.freeze({ vorM: 3, reiheM: 0.91, platzM: 0.75, je: 5 }) }), // prettier-ignore
+        // DIE TAFEL (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom; Leser: `tafelForm` · `tafelnAmPlatz` · `tafelSubstanz`, der
+        // Wirt `_ortTafeln` — die Welt stellt sie am Platz, die Liste setzt an ihr): das Mahl und der Abend am Platz haben ihren Ort,
+        // den Tisch mit zwei Bänken, an dem man einander gegenüber sitzt. Je Seite `je` Plätze zu `platzM` (das Gedeck: 24 in Minimum,
+        // 30 in Optimum = 0,76 m — Panero & Zelnik 1979, „Human Dimension & Interior Space“); die Platte `tischT` tief auf `tischH`
+        // (0,72–0,76 m, ANGENOMMEN die Mitte), die Bank `bankH` hoch (DIN EN 581-2: 0,40–0,48 m) und `bankT` tief; die Bank steht so
+        // weit vor der Platte, dass die Kapsel des Sitzenden die Platte nicht berührt (`tafelForm`: tischT/2 + LEIB.kapsel.radiusM).
+        // Wie viele: so viele Plätze, wie `anteil` der Leute des Orts außer Haus essen (von den 48 %, die um 12.45 Uhr essen —
+        // INSEE 2010, Enquête Emploi du temps —, ANGENOMMEN gut die Hälfte; am Messort binden 13 von 51 und 16 von 38 den Platz), höchstens `kappe` Tafeln; zwischen zwei Tafeln `gangM` frei; sie stehen im Platz und an seinem Rand bis
+        // `randM` (ANGENOMMEN: der Platz des Dorfs ist schmal, oft von der Gasse geteilt). Wer an ihr isst, isst zur Stunde der Tafel
+        // `mahlH` ± `streuH` (ANGENOMMEN: die gemeinsame Mahlzeit beginnt gemeinsam, `_tagesWendenOrt`); der Platz mit Tafel bietet
+        // `angebot` (Mahl und Treff wie der Gasthof, `tagesOrte`). Bis hier aß jeder für sich: die Liste stellte ihn an
+        // einen Stand des Platzes, und ab leib-ruhe 9 saß er dort am blanken Boden (ein Fremder las die Stunde am Bild nicht).
+        tafel: Object.freeze({ je: 3, platzM: 0.76, tischT: 0.8, tischH: 0.74, bankH: 0.45, bankT: 0.28, gangM: 1.2, randM: 3, anteil: 0.3, kappe: 8, mahlH: 12, streuH: 0.25, angebot: Object.freeze({ mahl: 8, treff: 8 }) }), // prettier-ignore
+        // WER SITZT (der Leser: `tagesHaltung` mit `sitzt` — der Wirt reicht, ob sein Stand ein Platz an der Tafel ist): der Akt am
+        // Tisch sitzt in seiner Haltung, wer ohne Tafel isst, steht (`haltung`)
+        sitzt: Object.freeze({ mittag: "mahl", abend: "gesellig" }),
         // der Gang: zwei Orte eines Menschen liegen wenigstens so weit auseinander, sonst ist die Wende kein Weg (der Wirt bindet
         // sie so, BEWOHNER.gangM; der Richter gate:kreatur-takt bewohner „Wege“); näher am Heim ist ein Ort sein Heim (`_amHeim`)
         gangM: 2,
@@ -5605,7 +5641,7 @@
             scheune: Object.freeze({ arbeit: 2 }),
             schmiede: Object.freeze({ arbeit: 2 }),
             gasthaus: Object.freeze({ arbeit: 2, mahl: 8, treff: 8 }),
-            kirche: Object.freeze({ arbeit: 1, treff: 3 }),
+            kirche: Object.freeze({ arbeit: 1, treff: 3, andacht: 1 }),
             burg: Object.freeze({ arbeit: 6 }),
             halle: Object.freeze({ arbeit: 6 }),
             turm: Object.freeze({ arbeit: 4 }),
@@ -5619,7 +5655,7 @@
         // (bis hier ging er mittags heim, wie weit es auch war: an der Metropole war um 13 Uhr jeder Zweite unterwegs, und der
         // Strom über die Fahrbahn hielt einen Wagen eine Minute lang auf 27 m, gate:fahr-leben --verkehr)
         amWerk: Object.freeze({ mahl: 2 }),
-        wegM: Object.freeze({ arbeit: 45, markt: 200, mahl: 30, treff: 45, besuch: 45, spiel: 120 }),
+        wegM: Object.freeze({ arbeit: 45, markt: 200, mahl: 30, treff: 45, besuch: 45, spiel: 120, andacht: 200 }),
         besuchFernM: 40,
         // DER MARKT ZIEHT MIT SEINEN STÄNDEN (w28-stadt-grammatik): das Angebot eines Platzes an Arbeit, Mittagstisch und
         // Einkauf wächst mit der Zahl der Stände seines Plans — je `staendeBasis` Stände einmal das Angebot der Tafel
@@ -5639,7 +5675,7 @@
         // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
         // im Zweikampf neutral, 0 Züge). WER ZUSCHAUT, STEHT RUHIG (leib-ruhe 2): der Akt „zuschauen“ trägt kein Profil — bis hier
         // „joy“, die Arme zum Jubel gehoben über den ganzen Abend am Rand des Felds (stadt-voll um 0,8: 8 von 35 mit einem Arm oben)
-        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "brotzeit", andacht: "andacht", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
         // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
         // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
         // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
@@ -5651,7 +5687,7 @@
         // mithelfenden Familienangehörigen zählen zu den Erwerbstätigen (ILO, ICSE-93, Gruppe 5 „contributing family workers“)
         // (die Tat der Rolle ist Arbeit — der Gang der Streife ist Weg IM Werk, HETUS 2008: „travel as part of/during main job“
         // gehört zum Erwerb, nie zu Code 9; der Hieb der Wache ebenso)
-        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit" }), // prettier-ignore
+        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", andacht: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit" }), // prettier-ignore
         // DER REGEN TREIBT INS HAUS (mensch.kopplung.leben S1 der Karte 2; Leser: `tagesPlan`, sein Wirt `_bewohnerSoll` reicht
         // den Regen der Welt, den Kanal `rain` des EINEN Wetter-Felds 0–1): steht der Regen am Ort über der Schwelle eines
         // Menschen (`ab` ± `streuH` aus seinem Samen — das Dorf flieht nicht im selben Atemzug, der Übergang des Worts leert den
@@ -5824,10 +5860,11 @@
     // Bewohner: `krank`, `uebung`) samt seinen Zusätzen (LEIB_SATZ); ohne Satz die Haltung des Gesunden seiner Rolle. Eine Rolle ohne
     // Haltung (`haltung: false`) steht an ihrem Werk neutral, ihr Kranker im neutralen Profil mit dem Zusatz; eine BENANNTE Kunst
     // (LEIB_SATZ.kunst ohne „haupt“: der Zweikampf, das Brett, der Hieb der Wache) hängt nicht an diesem Tor — ihr Leib trägt sie wie jeder.
-    function tagesHaltung(akt, rolle, satz) {
+    // (`sitzt`: der Stand ist ein Platz an der Tafel — der Akt trägt dort seine Haltung des Sitzens, TAGES_GESETZ.sitzt)
+    function tagesHaltung(akt, rolle, satz, sitzt) {
         var R = TAGES_GESETZ.rollen[rolle],
             art = LEIB_SATZ.kunst[akt],
-            h = R && R.haltung === false && (!art || art === "haupt") ? null : TAGES_GESETZ.haltung[akt];
+            h = R && R.haltung === false && (!art || art === "haupt") ? null : (sitzt === true && TAGES_GESETZ.sitzt[akt]) || TAGES_GESETZ.haltung[akt]; // prettier-ignore
         h = h && MOTION[h] ? h : null;
         if (!satz) return h;
         var z = [];
@@ -6007,6 +6044,9 @@
     // äußersten Haus), auf dem Strahl vom Kern des Plans durch ihn — dort, wo die Äcker enden, beginnt der Wald (phyto `forestOrt`:
     // der Saum am Rand der Siedlung); das Ufer reicht der Wirt (`wild.ufer`, plan-lokal: der nächste Punkt eines Gewässers, das
     // nur er kennt) — ohne Gewässer kein Ufer und kein Fischer.
+    // DER PLATZ MIT TAFEL (tag-der-bewohner): stehen am Platz Tafeln (`wild.tafeln`, die Zahl, die der Wirt dort stellt —
+    // `tafelnAmPlatz`), bietet er Mahl und Treff wie die Stube des Gasthofs (`tafel.angebot`): bis hier wählte im zweiten
+    // Dorf des Messorts keiner den Platz zum Mahl (der Gasthof 8 gegen den Platz 3), und seine vier Tafeln standen leer.
     // DER ACKER, DER LIEGT (getreide-feld): `feldLiegt(j)` (ohne: jeder) ist das Urteil des Wirts, ob der Acker j des Plans in der
     // Welt liegt (Land und Wuchs — `_ackerLiegt`; den Hang urteilt der Plan); ein Acker, den der Wirt verwirft, ist kein Ort — bis hier arbeiteten
     // Bewohner auf den Äckern am Steilhang, die das Register nicht mehr malt (am Messort dorf 7 von 10).
@@ -6029,7 +6069,9 @@
                 mal = Math.max(1, nS / TAGES_GESETZ.markt.staendeBasis),
                 bz = {};
             for (var k in A.platz) bz[k] = TAGES_GESETZ.markt.mit.indexOf(k) >= 0 ? A.platz[k] * mal : A.platz[k];
-            aus.push({ art: "platz", x: pz.cx, z: pz.cz, bietet: mal > 1 ? bz : A.platz, staende: nS });
+            var tf = wild && wild.tafeln > 0 ? TAGES_GESETZ.tafel.angebot : null;
+            for (var t in tf || {}) bz[t] = Math.max(bz[t] || 0, tf[t]);
+            aus.push({ art: "platz", x: pz.cx, z: pz.cz, bietet: mal > 1 || tf ? bz : A.platz, staende: nS });
         }
         var fe = (plan && plan.felder) || [];
         for (var j = 0; j < fe.length; j++)
@@ -6231,6 +6273,9 @@
             platz: platz,
             mahl: wahl("mahl", orte[werk], "mahl", G.daheim, null, G.amWerk),
             abend: wahl("treff", H, "abend", daheimAbend, null, null, treffMal),
+            // (tag-der-bewohner) der Bau seines Glaubens: der Ort, der `andacht` bietet (TAGES_GESETZ.angebot.kirche) — nur dem Frommen
+            // (`_tagesAndacht`: sein Same unter `anteil`), jedem anderen keiner
+            andacht: _tagZahl(same, "andacht") < G.andacht.anteil ? wahl("andacht", H, "andacht", null) : -1,
             besuch: besuch,
         };
     }
@@ -6346,6 +6391,14 @@
         // Fleißige im Rathaus (rathaus #952) 3 Wege (Station mensch.K2#2, gate:kreatur-takt bewohner); an der Stadt liegt das Werk
         // bei 29 von 1 356 keinen Gang vom Heim
         if (orte && T.mittagAmWerk && !(TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk && _amHeim(orte.werk, orte.heim)) T = Object.assign({}, T, { mittagAmWerk: false });
+        // DIE STUNDE DER TAFEL (tag-der-bewohner): wer mittags an einer Tafel des Platzes sitzt (`orte.mahl.sitz`), isst mit den
+        // Seinen zur Stunde der Tafel (`tafel.mahlH` ± `streuH`) wie die Andacht zur Glocke — bis hier streute sein Mittag
+        // ± 1 h wie jeder Tisch daheim, und um 12,5 Uhr saßen am Platz des Messorts 2 der 13, die dort essen
+        if (orte && orte.mahl && orte.mahl.sitz === true && !T.mittagAmWerk) {
+            var TF = TAGES_GESETZ.tafel,
+                t0 = TF.mahlH + (_tagZahl(same, "tafel") * 2 - 1) * TF.streuH;
+            T = Object.assign({}, T, { m0: t0, m1: t0 + (TAGES_GESETZ.mittag[1] - TAGES_GESETZ.mittag[0]) });
+        }
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
         if (orte && orte.hilft) {
@@ -6440,15 +6493,17 @@
         for (var a = T.w0; a + S.dauerH <= T.w1 + 1e-9; a += S.jeH) for (var k = 0; k <= st.length; k++) t.push(a + (k * S.dauerH) / st.length);
         return t;
     }
-    function tagesGaenge(same, rolle, orte) {
-        var G = TAGES_GESETZ,
-            T = _tagesWendenOrt(same, rolle, orte),
-            v = T.R.versatzH || 0;
-        // (die Grenzen des Gangs über den Markt mit und ohne den Besuch des Morgens — eine Grenze ohne Wechsel zählt keinen Weg)
+    // DIE WENDEN EINES TAGS (die EINE Liste, die `tagesGaenge` und `tagesKette` je Abschnitt mit dem Plan seiner Mitte lesen): jede
+    // Stunde, an der `tagesPlan` ein anderes Wort sagen kann, auf [0, 24) gelegt und geordnet — bis tag-der-bewohner trugen beide
+    // Leser dieselbe Liste je für sich; dazu die Andacht des Frommen (`_tagesAndacht`)
+    function _tagesGrenzen(T, same, orte) {
+        var G = TAGES_GESETZ;
         var mO = _morgenGang(T, false),
             mB = _morgenGang(T, true);
         var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
         t.push(_bankWende(T, same, orte));
+        var An = _tagesAndacht(same, orte);
+        if (An) t.push(An[0], An[1]);
         if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
         if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
         (orte.spiel || []).forEach(function (e) {
@@ -6462,6 +6517,121 @@
             .sort(function (a, b) {
                 return a - b;
             });
+        return u;
+    }
+    // DIE ANDACHT EINES MENSCHEN (TAGES_GESETZ.andacht): [von, bis) seiner Stunde am Bau des Glaubens — nur, wer fromm ist (sein Same
+    // unter `anteil`) und einen Bau hat (orte.andacht, `tagesBindung`); sonst null
+    function _tagesAndacht(same, orte) {
+        var A = TAGES_GESETZ.andacht;
+        if (!orte || !orte.andacht || !(_tagZahl(same, "andacht") < A.anteil)) return null;
+        var a = A.auf + (_tagZahl(same, "andachtAuf") * 2 - 1) * A.streuH;
+        return [a, a + A.dauerH];
+    }
+    // DER PLATZ k IN DEN REIHEN DER ANDACHT (TAGES_GESETZ.andacht.reihe): `vor` so weit vor der Tür, `quer` so weit seitlich ihrer Achse
+    function andachtPlatz(k) {
+        var R = TAGES_GESETZ.andacht.reihe,
+            r = Math.floor(k / R.je);
+        return { vor: R.vorM + r * R.reiheM, quer: (k - r * R.je - (R.je - 1) / 2) * R.platzM };
+    }
+    // DIE FORM DER TAFEL (TAGES_GESETZ.tafel): ihre Länge `L`, der Abstand `sitzM` der Bank von der Achse des Tischs (die Kapsel des
+    // Sitzenden berührt die Platte nicht, LEIB.kapsel), die halben Maße ihres Raums (`hu` längs, `hw` quer: der Rücken des Sitzenden
+    // hält seine Kapsel) und je Platz die Lage im Rahmen der Tafel (+x längs, ±z die Bänke; `s` die Seite: sie sieht zur Achse)
+    var _tafelFormMerk = null;
+    function tafelForm() {
+        if (_tafelFormMerk) return _tafelFormMerk;
+        var T = TAGES_GESETZ.tafel,
+            K = LEIB.kapsel.radiusM,
+            L = T.je * T.platzM,
+            sitzM = T.tischT / 2 + K + 0.01,
+            plaetze = [];
+        for (var s = -1; s <= 1; s += 2)
+            for (var i = 0; i < T.je; i++) plaetze.push(Object.freeze({ x: (i - (T.je - 1) / 2) * T.platzM, z: s * sitzM, s: s }));
+        return (_tafelFormMerk = Object.freeze({ L: L, sitzM: sitzM, hu: L / 2 + 0.05, hw: sitzM + T.bankT / 2 + K, plaetze: Object.freeze(plaetze) })); // prettier-ignore
+    }
+    // DIE TAFELN AM PLATZ pz ({cx, cz, ex, ez, phi} im Rahmen des Plans): so viele, wie `leute` mittags essen (TAGES_GESETZ.tafel
+    // anteil, je Tafel 2 · je Plätze, höchstens kappe), längs des Platzes gerichtet, von seiner Mitte nach außen, `gangM` zwischen
+    // zweien, innerhalb des Platzes samt `randM`; `frei(x, z)` urteilt jeden Punkt ihres Raums (die Ecken, die Mitte, die Plätze — der
+    // Wirt: Gasse, Stück, Laterne). → [{x, z, th, plaetze: [{x, z, blick}]}] im Rahmen des Plans (th: die Gier der Welt, wie der Platz)
+    function tafelnAmPlatz(pz, leute, frei, randM) {
+        var T = TAGES_GESETZ.tafel,
+            F = tafelForm(),
+            n = Math.min(T.kappe, Math.ceil(((leute > 0 ? leute : 0) * T.anteil) / (2 * T.je)));
+        if (!pz || !(n > 0)) return [];
+        var th = pz.phi || 0,
+            c = Math.cos(th),
+            sn = Math.sin(th),
+            rd = Number.isFinite(randM) ? randM : T.randM,
+            su = 2 * F.hu + T.gangM,
+            sw = 2 * F.hw + T.gangM,
+            kand = [],
+            aus = [],
+            welt = function (u, w) {
+                return [pz.cx + u * c + w * sn, pz.cz - u * sn + w * c];
+            };
+        // die Würfe im halben Schritt längs und quer, die nahen zuerst
+        for (var a = -Math.floor((pz.ex + rd) / (su / 2)); a <= (pz.ex + rd) / (su / 2); a++)
+            for (var b = -Math.floor((pz.ez + rd) / (sw / 2)); b <= (pz.ez + rd) / (sw / 2); b++) {
+                var u = (a * su) / 2,
+                    w = (b * sw) / 2;
+                if (Math.abs(u) + F.hu <= pz.ex + rd && Math.abs(w) + F.hw <= pz.ez + rd) kand.push([u, w]);
+            }
+        kand.sort(function (p, q) {
+            return p[0] * p[0] + p[1] * p[1] - (q[0] * q[0] + q[1] * q[1]) || p[0] - q[0] || p[1] - q[1];
+        });
+        for (var k = 0; k < kand.length && aus.length < n; k++) {
+            var U = kand[k][0],
+                W = kand[k][1],
+                ok = true;
+            for (var j = 0; ok && j < aus.length; j++) ok = Math.abs(aus[j].u - U) >= su - 1e-9 || Math.abs(aus[j].w - W) >= sw - 1e-9;
+            var pts = [[0, 0], [-F.hu, -F.hw], [F.hu, -F.hw], [-F.hu, F.hw], [F.hu, F.hw]].concat(F.plaetze.map(function (p) { return [p.x, p.z]; })); // prettier-ignore
+            for (var m = 0; ok && m < pts.length; m++) {
+                var q = welt(U + pts[m][0], W + pts[m][1]);
+                ok = !!frei(q[0], q[1]);
+            }
+            if (!ok) continue;
+            var M = welt(U, W);
+            aus.push({
+                u: U,
+                w: W,
+                x: M[0],
+                z: M[1],
+                th: th,
+                plaetze: F.plaetze.map(function (p) {
+                    var P = welt(U + p.x, W + p.z);
+                    return Object.freeze({ x: P[0], z: P[1], blick: Math.atan2(-p.s * sn, -p.s * c) });
+                }),
+            });
+        }
+        return aus.map(function (t) {
+            return Object.freeze({ x: t.x, z: t.z, th: t.th, plaetze: Object.freeze(t.plaetze) });
+        });
+    }
+    // DIE SUBSTANZ DER TAFEL (der Bauplan der Welt, `tafel_dorf`): die Platte auf zwei Böcken, je Seite die Bank auf zwei Füßen — Holz,
+    // in den Maßen der Form (`tafelForm`, Kollision == Optik). Die Bank ist Trittfläche (`tritt`): wer an ihr sitzt, sitzt auf ihr
+    function tafelSubstanz() {
+        var T = TAGES_GESETZ.tafel,
+            F = tafelForm(),
+            fx = F.L / 2 - 0.15,
+            parts = [],
+            box = function (x, y, z, sx, sy, sz, tritt) {
+                var p = { shape: "box", material: "holz", position: { x: x, y: y, z: z }, size: { x: sx, y: sy, z: sz } };
+                if (tritt) p.tritt = true;
+                parts.push(p);
+            };
+        box(0, T.tischH - 0.02, 0, F.L + 0.1, 0.04, T.tischT);
+        for (var e = -1; e <= 1; e += 2) box(e * fx, (T.tischH - 0.04) / 2, 0, 0.07, T.tischH - 0.04, T.tischT - 0.16);
+        for (var s = -1; s <= 1; s += 2) {
+            box(0, T.bankH - 0.02, s * F.sitzM, F.L + 0.1, 0.04, T.bankT, true);
+            for (var f = -1; f <= 1; f += 2) box(f * fx, (T.bankH - 0.04) / 2, s * F.sitzM, 0.05, T.bankH - 0.04, T.bankT - 0.06, true);
+        }
+        return { parts: parts };
+    }
+    function tagesGaenge(same, rolle, orte) {
+        var G = TAGES_GESETZ,
+            T = _tagesWendenOrt(same, rolle, orte),
+            v = T.R.versatzH || 0;
+        // (die Grenzen des Gangs über den Markt mit und ohne den Besuch des Morgens — eine Grenze ohne Wechsel zählt keinen Weg)
+        var u = _tagesGrenzen(T, same, orte);
         var wo = [],
             n = 0;
         for (var i = 0; i < u.length; i++) {
@@ -6493,23 +6663,7 @@
         var G = TAGES_GESETZ,
             T = _tagesWendenOrt(same, rolle, orte),
             v = T.R.versatzH || 0;
-        var mO = _morgenGang(T, false),
-            mB = _morgenGang(T, true);
-        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
-        t.push(_bankWende(T, same, orte));
-        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
-        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
-        (orte.spiel || []).forEach(function (e) {
-            t.push(e.von, e.bis);
-        });
-        t = t.concat(_streifeWenden(T, orte));
-        var u = t
-            .map(function (x) {
-                return ((x % 24) + 24) % 24;
-            })
-            .sort(function (a, b) {
-                return a - b;
-            });
+        var u = _tagesGrenzen(T, same, orte);
         // die Abschnitte: je Wende der Plan seiner Mitte; ein Abschnitt am selben Ort mit demselben Akt setzt den vorigen fort
         var ab = [];
         for (var i = 0; i < u.length; i++) {
@@ -6653,8 +6807,12 @@
         if (h >= M[0] && h < M[1]) return aus("einkauf", "einkauf", false);
         if (bM && h < M[1] + G.besuchH) return aus("besuch", "besuch", false);
         if (h < w0) return aus("heim", "morgen", true);
-        // der Mittag: am Tisch seiner Bindung — ohne einen isst er daheim (drinnen)
+        // der Mittag: am Tisch seiner Bindung — ohne einen isst er daheim (drinnen). DIE BROTZEIT AM WERK (tag-der-bewohner): wessen
+        // Zug das Mittag am Werk hält (der Fleißige), isst dort — nur der Posten seiner Rolle (Wirt, Händler, Fahrer, Wache, Jäger)
+        // hält es durch. Bis hier aß der Fleißige nie: er arbeitete durch, um 12,5 Uhr aßen 21 von 89 im Dorf (24 %; Band: um 13 Uhr
+        // essen 48 % der Franzosen, INSEE 2010, Insee Première 1417 — 1986: 51 %)
         if (h >= m0 && h < m1 && !mittagAmWerk) return aus("mahl", "mittag", !orte.mahl);
+        if (h >= m0 && h < m1 && h >= w0 && h < w1 && !R.mittagAmWerk && orte.werk) return aus("werk", "mittag", false);
         // die Pause des Teildiensts (rollen `teildienst`): der Zug füllt sie wie seinen Abend — der Gesellige am Treff, der
         // Häusliche daheim, der Ausgeglichene abendTreffH am Treff und dann daheim
         if (T.p0 != null && h >= T.p0 && h < T.p1) {
@@ -6669,6 +6827,9 @@
             if (k >= 0) return aus("streife" + k, "streife", false, orte.streife[k]);
             return aus("werk", R.tat || (R.spiel ? (orte.hilft ? "hilft" : "spiel") : "arbeit"), false);
         }
+        // DIE ANDACHT (TAGES_GESETZ.andacht, `_tagesAndacht`): nach dem Werk zur Abendglocke am Bau seines Glaubens
+        var An = _tagesAndacht(same, orte);
+        if (An && h >= An[0] && h < An[1]) return aus("andacht", "andacht", false);
         if (bA && h < w1 + G.besuchH) return besuch ? aus("besuch", "besuch", false) : aus("heim", "besuch", true);
         // DAS SPIEL DES ABENDS (SPIEL_GESETZ, `spielProgramm`): wer Gast des Treffs am Platz ist, steht in den Stunden seines
         // Auftritts (orte.spiel: [{von, bis, akt, x, z, blick}], der Wirt stellt sie aus dem Programm des Tags) am Feld — als
@@ -9833,7 +9994,7 @@
         seiten: 2, // die Zeilen je Stand im Satz und im Feld je tragendem Bein (das rechte, das linke)
         ruhe: Object.freeze({ pronation: 1.2, ellbogen: 0.25, daumen: 0.035, daumenBis: 0.2 }), // rad: die Arme hängen (stand-lebt 3)
         blick: Object.freeze({ rad: Object.freeze([0, 0.56, -0.56]), wende: 0.4 }), // die Gier des Kopfs je Fixation, s je Wende
-        tun: Object.freeze({ showcase: "reden", pwalk: "hand", brett: "setzen" }), // je Profil des Stands die Arbeit der Hände
+        tun: Object.freeze({ showcase: "reden", pwalk: "hand", brett: "setzen", mahl: "essen", brotzeit: "essen", gesellig: "reden" }), // prettier-ignore — je Profil des Stands die Arbeit der Hände
         // (kunst-am-leib) die Tat einer Kunst, wo das Profil selbst keine trägt: nur ein Name mit der Stufe einer Kunst
         // (LEIB_SATZ.stufe) führt sie — wer im Zweikampf steht, stößt aus der Deckung; der Spieler in Garde („fight“ ohne Stufe)
         // stößt nie von selbst. 3 Stöße je Seite und Zyklus (ein Stoß je 1,2 s, die Seiten im Wechsel), der Ellbogen streckt (−)
@@ -9847,6 +10008,12 @@
             // auf zwei Züge je Zyklus (zugS 8 s, ANGENOMMEN); die Schulter beugt vor zum Brett, der Ellbogen beugt wenig (die Hand
             // wendet sich dem Feld zu — gestreckt holte er die Hand des steifen Lehrlings zurück: Hub 4 statt 23 cm)
             setzen: Object.freeze({ je: 4, hub: 0.3, schulter: 0.7, ellbogen: 0.2, seite: 1 }),
+            // (tag-der-bewohner) wer isst, führt die rechte Hand zum Mund: 5,2 ± 2,1 Bissen je Minute am Mittagstisch (PMC6714429,
+            // Tab. 2, Mittagsmahl im Labor, kleiner Teller; großer 4,8 ± 1,8) — das Mittel: `je` 0,624 Züge je Zyklus (5,2 × 7,2 s / 60;
+            // ein Tun unter einem Zug je Zyklus zählt seine Takte an der Uhr, nicht an der Phase, `leibTunWert`), der Hub 2,3 s; bis
+            // leib-ruhe 10 trug der Zyklus ganze Züge, EINER je 7,2 s = 8,3/min über dem Band. Die Schulter beugt vor, der Ellbogen
+            // schließt sich über der Ruhe des Mahls (MOTION `mahl`) bis zum Mund
+            essen: Object.freeze({ je: 0.624, hub: 0.2, schulter: 0.8, ellbogen: 1.1, seite: 1 }),
         }),
     });
     // das Bein, das trägt (+1: das rechte trägt, das linke ist das Spielbein — die Pose des Labors; −1 gespiegelt), zur Uhr t der
@@ -9938,7 +10105,8 @@
     // Takt der linken Seite, den die Zeilen des Satzes nahe ihrer Spitze treffen (`leibStandZeile` — versetzt fiele die rechte
     // bei 4 Griffen je Zyklus auf u 0 und ⅓, beide außerhalb des Hubs 0,3: die ferne Hand stünde still)
     function leibTunWert(t, s, A) {
-        var x = leibStandPhase(t) * A.je + (s && A.seite == null ? GESTE.versatz : 0),
+        // (ein Tun unter einem Zug je Zyklus, `je` < 1: die Takte an der Uhr — sein Zug kehrt nach 1/je Zyklen wieder)
+        var x = (A.je < 1 ? (Number.isFinite(t) ? t : 0) / STAND.zyklus : leibStandPhase(t)) * A.je + (s && A.seite == null ? GESTE.versatz : 0), // prettier-ignore
             n = Math.floor(x),
             u = x - n;
         if (A.zeit) {
@@ -10028,6 +10196,7 @@
         if (!Array.isArray(r.armRuhe)) throw new Error("leibRigPose: das Rig ohne die Ruhe seiner Arme (koerper leibRig) — fail-closed");
         var w = gait && Number.isFinite(gait.w) ? Math.max(0, Math.min(1, gait.w)) : isMoving ? 1 : 0;
         var amp = gait && Number.isFinite(gait.amp) ? Math.max(0.5, Math.min(1.6, gait.amp)) : 1;
+        r._sitzSenke = 0;
         var add = function (b, ax, v) {
             if (b && v) b.rotation[ax] += v;
         };
@@ -10108,6 +10277,12 @@
                     var bone = seg.length === 2 ? r[seg[0]] && r[seg[0]][seg[1]] : r[seg[0]];
                     if (bone && bone.rotation) bone.rotation[row.axis] += out * row.mul;
                 }
+                // DER SITZ (tag-der-bewohner, MOTION `sitz`): das Becken sinkt, bis das Hüftgelenk auf `sitz` seiner Höhe im Stand steht —
+                // die Höhe im Stand ist die Kette Hüfte → Knie → Knöchel des Leibs über seiner Sohle (der Rahmen des Beckens, × seine
+                // Skala), eingeschwungen wie die Glieder (dieselbe Rate)
+                var sz = Number(mp.sitz) > 0 && r.legL.hip ? (1 - Number(mp.sitz)) * r.legL.hip.position.y * r.hips.scale.y * wi : 0,
+                    szA = r._kpmulAcc.sitz || 0;
+                r._sitzSenke = r._kpmulAcc.sitz = szA + (sz - szA) * a;
             }
             if (r.hips && mp) {
                 var m0 = mref || mp;
@@ -10259,7 +10434,7 @@
             }
         if (r.hips) {
             if (r._baseHipY == null) r._baseHipY = r.hips.position.y;
-            r.hips.position.y = r._baseHipY - r._gangSenke * w;
+            r.hips.position.y = r._baseHipY - r._gangSenke * w - (r._sitzSenke || 0);
         }
     }
 
@@ -12768,6 +12943,10 @@
         tagesWege: tagesWege,
         tagesGaenge: tagesGaenge,
         tagesPlan: tagesPlan,
+        andachtPlatz: andachtPlatz,
+        tafelForm: tafelForm,
+        tafelnAmPlatz: tafelnAmPlatz,
+        tafelSubstanz: tafelSubstanz,
         tagesKette: tagesKette,
         tagesEinkaeufer: tagesEinkaeufer,
         tagesEinkaufFuer: tagesEinkaufFuer,
