@@ -1379,17 +1379,8 @@ class AnazhRealm_siedlung_bewohner {
                 );
                 continue;
             }
-            const [x, z] = [S.ox + P.x, S.oz + P.z];
             wer.rolle = wer.beruf = "haendler";
-            wer.orte.werk = {
-                x,
-                z,
-                blick: Math.atan2(P.fx, P.fz),
-                anker: { x: x + P.fx * 4, z: z + P.fz * 4 },
-                gilt: amPlatzRand,
-                art: amPlatzRand,
-                stand: P.stand,
-            };
+            wer.orte.werk = this._haendlerWerk(S, P, amPlatzRand);
         }
         // DIE WACHE (mensch.macht.recht#1, bewohner-satz; koerper TAGES_GESETZ.rollen.waechter · nachtwaechter): je Posten ein Wächter
         // am Tag und einer in der Nacht. Die Zahl der Posten ist das Band des Lebenslaufs (LEBENSLAUF.wache: ein Posten je `jeKoepfe`
@@ -5514,6 +5505,18 @@ class AnazhRealm_siedlung_bewohner {
     // IN RATEN (Lehre 14): je geprüftem Stand ein Schritt (`yield`) — bei der Geburt der Liste treibt sie der Bewohner-Takt nach
     // Zeit (`listeWerk`), nach einem Wechsel der Wache ebenso (`_bewohnerWacheTakt`). Bis bewohner-takt prüfte die Geburt jeden Stand im Takt
     // der fertigen Liste: am Start-Dorf 43 ms, die Aufgabe 90 ms (swiftshader kalt).
+    // DAS WERK DES HÄNDLERS (fachwerk `platzAnziehung` „haendler“, der Punkt `haendlerPunkt`): er steht an seiner Theke, ihr und den
+    // Gästen zugewandt, `theke` — die EINE Quelle für die Liste (`_bewohnerListe`) und die Markt-Linse (gate:markt-buch B11)
+    _haendlerWerk(S, P, gilt) {
+        const [x, z] = [S.ox + P.x, S.oz + P.z];
+        return { x, z, blick: Math.atan2(P.fx, P.fz), anker: { x: x + P.fx * 4, z: z + P.fz * 4 }, gilt, art: gilt, stand: P.stand, theke: true }; // prettier-ignore
+    }
+    // DER RAND EINES STANDS ZUR WAND (`standRandM`: ein Gehender passt zwischen ihn und die Wand) — nur nicht an der Theke: zwischen
+    // dem Händler und seiner Theke geht keiner, er steht an ihr (markt-buch-1, Bild 92ec1a12). Bis hier hielt auch er 0,75 m: jeder
+    // Punkt näher als 1,58 m an der Mitte des Stands galt als Wand, der Punkt stand darum 1,85 m dahinter, jenseits der Plane.
+    _standRand(o) {
+        return o && o.theke ? 0 : AnazhRealm.BEWOHNER.standRandM;
+    }
     *_bewohnerStandPruefen(S, trifft) {
         const BW = AnazhRealm.BEWOHNER;
         const N = this._bewohnerNetz(S);
@@ -5683,7 +5686,7 @@ class AnazhRealm_siedlung_bewohner {
             // (−1: kein Knoten frei — der Rufer liest es ausdrücklich, die Frage meldet keinen Bruch)
             const urA = urK && this._bewohnerWand(ur, urK) ? this._bewohnerAnschluss(N, { x: ur.x, z: ur.z }) : null;
             const tuerFern = urA !== null && !(urA >= 0 && amTuer(ur, urA));
-            const wand = tuerFern || this._bewohnerWand(ur, ur, true, BW.standRandM);
+            const wand = tuerFern || this._bewohnerWand(ur, ur, true, this._standRand(o));
             const dort = !wand && (!frei || frei(ur));
             let q =
                 dort && (dies === frei || dies(ur))

@@ -14011,13 +14011,19 @@
     // und der Raum eines Gehenden neben ihm (stamm `BEWOHNER.standRandM` 0,75; die Markt-Linse B9 hält die Summe gleich). Kein Mast
     // tritt in ihn: an der Stadt dorf 7 300 stand eine Laterne 1,16 m hinter der Theke des Stands 5, der Wirt rückte den Händler
     // 3,0 m fort (`_bewohnerWand` mit `standRandM`) — im Bild 50faf759 stand niemand hinter ihr (markt-buch-1).
-    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, hinterM: 0.55, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35, haendlerRaumM: 1.1 }; // prettier-ignore
+    // DER HÄNDLER STEHT AN DER THEKE (markt-buch-1, Bild 92ec1a12: „die Händlerin steht an der ECKE, am rechten Stand niemand“):
+    // `thekeM` die halbe Tiefe der Theke (die Wand des Bauplans `marktstand_dorf`, 0,96 / 2 — der Tisch `ausMarktstand` bz 0,45
+    // + Brett 0,03), `kapselM` seine Kapsel (koerper `LEIB.kapsel.radiusM`), `spaltM` die Luft vor dem Bauch — so greift er die
+    // hintere Reihe der Ware (0,18 m hinter der Mitte) aus 0,75 m (Greifraum nach vorn ≈ 0,7 m, DIN 33402; ANGENOMMEN 0,1 m Luft).
+    // Bis hier stand er hinter dem ganzen Tritt (1,05) + 0,55 + 0,25 = 1,85 m von der Mitte, 1,37 m hinter der Kante, jenseits
+    // der Plane (0,67 m): das Auge las ihn nie an der Theke. Der Wirt lässt ihm keinen Gehraum zu ihr (`_standRand`, `theke`).
+    var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, thekeM: 0.48, kapselM: 0.35, spaltM: 0.1, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35, haendlerRaumM: 1.1 }; // prettier-ignore
     // DER PUNKT HINTER DER THEKE des Stands q am Platz pz (die EINE Quelle: `platzAnziehung` und der Setzer der Laternen lesen ihn):
-    // der Stand blickt zur Mitte des Platzes (`th`, sonst zu ihr gedreht), sein Händler steht `hinterM` hinter dem Tritt
+    // der Stand blickt zur Mitte des Platzes (`th`, sonst zu ihr gedreht), sein Händler steht an der Theke, ihr zugewandt
     function haendlerPunkt(q, pz) {
-        var T = AUSSTATTUNG.marktstand.tritt, M = MARKT_GESETZ;
+        var M = MARKT_GESETZ;
         var th = isFinite(q.th) ? q.th : Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z));
-        var fx = -Math.sin(th), fz = -Math.cos(th), hint = T.ez + M.hinterM + M.hinterTiefM / 2;
+        var fx = -Math.sin(th), fz = -Math.cos(th), hint = M.thekeM + M.kapselM + M.spaltM;
         return { x: q.x - fx * hint, z: q.z - fz * hint, fx: fx, fz: fz };
     }
     // DIE GASSE DES MARKTS: die lange Achse des Platzes, wenn jeder Stand seines Plans sie frei lässt (der Tritt jedes Stands

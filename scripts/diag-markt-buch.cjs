@@ -26,6 +26,9 @@
 //                          Raum des Händlers (fachwerk `haendlerPunkt`, `MARKT_GESETZ.haendlerRaumM` = Kapsel + Raum eines Gehenden):
 //                          sonst rückt ihn der Wirt aus der Wand fort (Bild 50faf759: hinter der Theke stand niemand, 3,0 m daneben);
 //                          und jede Front blickt zur Gasse (der Gast näher an ihr als sein Stand — die Reihe 0–2 kehrte ihr den Rücken)
+//   B11 DER HÄNDLER STEHT AN DER THEKE  das Werk des Händlers (`_haendlerWerk`) gegen die Wand seines Stands (die Boxen des Bauplans):
+//                          der Wirt rückt ihn nicht (`_standRand`: an der Theke kein Gehraum), Luft vor der Kante ≤ 0,15 m (Bild
+//                          92ec1a12: die Händlerin an der Ecke, 1,37 m hinter der Kante, am rechten Stand niemand)
 //   B10 DER NACHBAR TRÄGT EINE ANDERE WARE  am Raster der Stadt („dorf 7 300“) trägt kein Stand dieselbe Kiste wie sein nächster
 //                          (Bild 50faf759: drei Buden im Blick, dreimal Fleisch — `W[k mod |W|]` gab jeder Spalte eine Ware)
 // --selftest: je ein Täter beim Namen — der Ort ohne Markt, der Preis ohne Knappheit, die stumme Tafel, der Zwilling der Herstellung
@@ -70,6 +73,8 @@ function urteil(mutante) {
             })); // prettier-ignore
         }
         if (mutante === "tafelStumm") P._marktTafel = () => null;
+        // der alte Rand: auch an der Theke hält der Händler den Raum eines Gehenden zur Wand (0,75 m)
+        if (mutante === "randAnTheke") P._standRand = () => A.BEWOHNER.standRandM;
         if (mutante === "kisteSpalte") {
             // das alte Gesetz: Stand k trägt die Ware W[k mod |W|], gleich wer neben ihm steht
             const an = P._bestandAnlegen;
@@ -295,6 +300,46 @@ function urteil(mutante) {
         }
         if (zuNah.length) rot.push(`B9 der Händler steht nicht hinter seiner Theke: ${zuNah.join(" · ")} — der Wirt rückt ihn aus der Wand (\`_bewohnerWand\`, standRandM) — Täter: fachwerk dorfLayout \`setz\` (der Raum des Händlers, \`haendlerPunkt\`)`); // prettier-ignore
     }
+    // B11 — DER HÄNDLER STEHT AN DER THEKE: am Plan der Stadt das Werk jedes Händlers, wie der Wirt es baut (`_haendlerWerk`), gegen
+    // die Wand seines Stands, wie die Welt sie stellt (die Boxen des Bauplans `marktstand_dorf`, `_blockerComputePartAABB`) — der Wirt
+    // rückt ihn nicht (`_bewohnerWand` mit seinem Rand `_standRand`), und er steht an der Kante (Luft ≤ 0,15 m). Der Täter
+    // `fernVonTheke` stellt den alten Punkt (1,85 m von der Mitte, Bild 92ec1a12), `randAnTheke` den alten Rand (0,75 m Gehraum)
+    {
+        const FCq = studioKern("fachwerk-core.js", "__fachwerkCore");
+        const MG = FCq.MARKT_GESETZ;
+        const alt = MG.spaltM;
+        if (mutante === "fernVonTheke") MG.spaltM = 0.92;
+        const nahe = r._blockerNahe;
+        try {
+            const bp = st.blueprints.marktstand_dorf;
+            const [tisch, kapsel] = [bp.parts[0].size.z / 2, ctx.__koerperCore.LEIB.kapsel.radiusM];
+            if (Math.abs(MG.thekeM - tisch) > 1e-9 || Math.abs(MG.kapselM - kapsel) > 1e-9) rot.push(`B11 die Theke des Gesetzes (${MG.thekeM} m, Kapsel ${MG.kapselM}) ist nicht die Wand des Bauplans (${tisch} m) und die Kapsel des Leibs (${kapsel}) — Täter: fachwerk MARKT_GESETZ.thekeM · kapselM`); // prettier-ignore
+            // die Schranke der Linse, unabhängig vom Gesetz: die Hand greift die hintere Reihe der Ware (0,18 m hinter der Mitte) aus
+            // ≤ 0,8 m (Greifraum nach vorn, DIN 33402) — Luft vor der Kante höchstens 0,15 m
+            const LUFT_MAX = 0.15;
+            const fern = [];
+            aus.anTheke = [];
+            for (const [seed, nH] of [[7, 300], [7, 30]]) {
+                const P = FCq.exportSettlement({ seed, nH });
+                for (const p of FCq.platzAnziehung(P).punkte.filter((u) => u.art === "haendler")) {
+                    const q = P.staende[p.stand];
+                    const w = r._haendlerWerk({ ox: 0, oz: 0 }, p, null);
+                    const y = r.getTerrainHeightAt(q.x, q.z);
+                    const ent = { position: { x: q.x, y, z: q.z }, x: q.x, y, z: q.z, rotationY: q.th || 0, scale: 1 };
+                    const boxen = bp.parts.map((t) => r._blockerComputePartAABB(ent, t)).filter(Boolean);
+                    r._blockerNahe = (x, z, R, _, k) => k.push({ blockerAABBs: boxen });
+                    const wand = r._bewohnerWand(w, w, true, r._standRand(w));
+                    const kante = Math.hypot(w.x - q.x, w.z - q.z) - tisch;
+                    if (wand || kante - kapsel > LUFT_MAX) fern.push(`dorf ${seed} ${nH} Stand ${p.stand}: ${wand ? "der Wirt rückt ihn aus der Wand (Rand " + r._standRand(w) + " m)" : (kante - kapsel).toFixed(2) + " m Luft vor der Theke (Soll ≤ " + LUFT_MAX + ")"}`); // prettier-ignore
+                    else aus.anTheke.push(kante - kapsel);
+                }
+            }
+            if (fern.length) rot.push(`B11 der Händler steht nicht an seiner Theke: ${fern.join(" · ")} — Täter: fachwerk haendlerPunkt (MARKT_GESETZ thekeM + kapselM + spaltM) · stamm _standRand (theke)`); // prettier-ignore
+        } finally {
+            MG.spaltM = alt;
+            r._blockerNahe = nahe;
+        }
+    }
     // B10 — am Raster der Stadt, wie der Plan es stellt (`exportSettlement` „dorf 7 300“: drei Spalten, zwei Reihen)
     {
         const raster = studioKern("fachwerk-core.js", "__fachwerkCore").exportSettlement({ seed: 7, nH: 300 }).staende.map((q) => ({ x: q.x, z: q.z })); // prettier-ignore
@@ -324,19 +369,21 @@ if (SELBSTTEST) {
         ["laterneAnTheke", "B9"],
         ["frontWeg", "B9"],
         ["kisteSpalte", "B10"],
+        ["fernVonTheke", "B11"],
+        ["randAnTheke", "B11"],
     ];
     const blind = [];
     for (const [m, zeile] of faelle) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: zehn Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Front ohne Gasse → B9, die Spalte mit einer Ware → B10).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: zwölf Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Front ohne Gasse → B9, die Spalte mit einer Ware → B10, der Händler hinter dem Tritt → B11, der Gehraum an der Theke → B11).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);
     urteilEnde(
         rot.length,
         `❌ ROT — ${rot.join(" · ")}`,
-        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} · die Kisten offen, obenauf ${aus.kisten.join(" · ")} Ecken Ware · hinter jeder Theke frei (${aus.theke.length} Händler, nächste Laterne ≥ ${Math.min(...aus.theke).toFixed(2)} m) · am Raster der Stadt je Nachbar eine andere Kiste: ${aus.nachbar} (${Date.now() - t0} ms)` // prettier-ignore
+        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} · die Kisten offen, obenauf ${aus.kisten.join(" · ")} Ecken Ware · hinter jeder Theke frei (${aus.theke.length} Händler, nächste Laterne ≥ ${Math.min(...aus.theke).toFixed(2)} m) · an der Theke (${aus.anTheke.length} Händler, Luft vor der Theke ≤ ${Math.max(...aus.anTheke).toFixed(2)} m, der Wirt rückt keinen) · am Raster der Stadt je Nachbar eine andere Kiste: ${aus.nachbar} (${Date.now() - t0} ms)` // prettier-ignore
     );
 }
