@@ -697,7 +697,10 @@
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const dachRaum = hasAttic && ROOFMODE!=='flat';   /*DAS FLACHE DACH TRAEGT KEINEN DACHRAUM (w28-bau-rezept-tuer) — kein Lauf, kein Loch im Estrich: `ROOFMODE` ist die EINE Dach-Quelle — Arkade und Zinnen decken flach (`dachdeckung`: EINE Platte auf eaveY ueber dem ganzen Grundriss, ohne Loch). Bis hier fragte der Dachraum nur die Neigung des Sattels, den das flache Dach nie baut: das gasthaus #846868 (Arkade, Dorf 7/18) trug einen Speicherlauf N 12 in die Platte — auf Stufe 11 Kopfraum 0,32 m, auf der letzten Stufe der Kopf ueber der Platte (gate:studio-begehen: Kopfraum 99)*/          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
-  const GAUBEN_FENSTER = (DORMER&&ROOFMODE==='sattel') ? {cx:DORMER.gx, cy:(DORMER.baseY2+DORMER.frontTop)/2+0.05, cz:DORMER.zFront+0.02, w:DORMER.gW-0.30, h:(DORMER.frontTop-DORMER.baseY2)-0.25} : null;   // DAS FENSTER DER GAUBE (EINE Quelle): das Dachwerk baut es, die Öffnungen des Lichts nennen es auch dem Plan ohne Dachwerk (`_oeffnungenDerEinheit`)
+  // DAS FENSTER DER GAUBE IN DER LAIBUNG (haus-huelle-1): der Rahmen sitzt GAUBEN_LAIBUNG hinter der Stirn der Gaube (seine Front 5 cm hinter
+  // ihr, 9 cm hinter den Eckpfosten), der Flügel steht geschlossen im Rahmen — bis hier stand er 0,62 rad offen frei in der Luft vor dem Dach.
+  const GAUBEN_LAIBUNG=0.14;
+  const GAUBEN_FENSTER = (DORMER&&ROOFMODE==='sattel') ? {cx:DORMER.gx, cy:(DORMER.baseY2+DORMER.frontTop)/2+0.05, cz:DORMER.zFront+GAUBEN_LAIBUNG, w:DORMER.gW-0.30, h:(DORMER.frontTop-DORMER.baseY2)-0.25} : null;   // DAS FENSTER DER GAUBE (EINE Quelle): das Dachwerk baut es, die Öffnungen des Lichts nennen es auch dem Plan ohne Dachwerk (`_oeffnungenDerEinheit`)
   const stW = NORM.treppe;                                    // Haupttreppe-Breite = Norm
   const mainW = ((levels.length>=2)||(levels.length===1&&hasAttic)) ? stW : 0;   // LINKE Spur: Haupt-/Estrichtreppe — nur wenn nach oben gegangen wird
   const loftW = ((levels.length>=2&&hasAttic)||P.keller||levels.length>=3) ? 0.90 : 0;   // FIX Issue5: RECHTE Spur trägt Speicher- ODER Kellertreppe — Keller koppelt nicht mehr parasitär an den Speicher · SPUR-GESETZ (Welle L): ab drei Geschossen läuft der zweite Lauf (OG→2.OG) auf der RECHTEN Spur — sie hat Breite, auch ohne Speicher und Keller (vorher 0 m: die Treppe ins 2. OG war ein Null-Lauf, 44 von 270 Siedlungs-Häusern)
@@ -1296,7 +1299,7 @@
     if(DORMER){ const {gx,gW,zBack,zFront,yBack,baseY2,frontTop}=DORMER;   // ════ DACHGAUBE — Geometrie aus geteilter Quelle; die Dachhaut spart denselben Footprint aus (echter Durchbruch) ════
       [-1,1].forEach(s=>{ const cx=gx+s*gW/2; poly(g,[[cx,baseY2-0.05,zFront],[cx,frontTop+0.05,zFront],[cx,yBack+0.05,zBack],[cx,roofSkinY(cx,zBack)-0.05,zBack]],'gefach'); beam(g,cx,(baseY2+frontTop)/2,zFront,0.08,frontTop-baseY2+0.25,0.08,'holz'); });
       beam(g,gx,baseY2,zFront,gW,0.14,0.12,'gefach'); beam(g,gx,frontTop+0.03,zFront,gW+0.18,0.12,0.13,'holz');
-      fensterAt(g,GAUBEN_FENSTER.cx,GAUBEN_FENSTER.cy,GAUBEN_FENSTER.cz,GAUBEN_FENSTER.w,GAUBEN_FENSTER.h,true);
+      fensterAt(g,GAUBEN_FENSTER.cx,GAUBEN_FENSTER.cy,GAUBEN_FENSTER.cz,GAUBEN_FENSTER.w,GAUBEN_FENSTER.h,true,undefined,true);
       poly(g,[[gx-gW/2-0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,yBack+0.06,zBack+0.1],[gx-gW/2-0.13,yBack+0.06,zBack+0.1]],'ziegel2');
       eindeckenFlaeche(g,{rY:yBack+0.06,eaveDropY:frontTop+0.05,eZ:Math.abs(zBack-zFront)+0.10,zMid:zBack+0.05,sign:-1,xRangeAt:function(){return [gx-gW/2-0.10,gx+gW/2+0.10];},trim:true,lift:0.05,axis:'z'});   // GAUBE durch DASSELBE Dach-Gesetz gedeckt (Lattung+Ziegel) — nicht mehr drangeklebt
       beam(g,gx,yBack+0.13,zBack+0.05,gW+0.34,0.06,0.11,'ziegel'); }
@@ -1620,15 +1623,15 @@
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
   function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil,zu){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
     if(horiz){ if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
       if(R&&!_teil('pfosten')){ beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); }              // Pfosten
-      const p=deform(cx-w/2,cy,cz), ry=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);
+      const p=deform(cx-w/2,cy,cz), ry=zu?0:(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);   // zu: der Flügel steht im Rahmen (das Fenster der Gaube)
       if(R){ const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
       if(D)strahlFluegel(p,w*Math.cos(ry),-w*Math.sin(ry),h);
     } else { if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
       if(R&&!_teil('pfosten')){ beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr); }
-      const p=deform(cx,cy,cz-w/2), ry=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0);
+      const p=deform(cx,cy,cz-w/2), ry=zu?0:(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0);
       if(R){ const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
       if(D)strahlFluegel(p,w*Math.sin(ry),w*Math.cos(ry),h); } }
   // DIE ÖFFNUNG IST KEIN KÖRPER (los-huelle): was eine Öffnung baut — Flügel, Rahmen, Bank, Bogen, Gitter, Türblatt und -stock —, trägt
@@ -1644,14 +1647,14 @@
   const _FL=(_HG&&!P.flaechig&&!P.__nahtBasis)?new Map():null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (`stapelBau`, off = max.y), und die Höhe der Geschosse trägt im Mass-Bau das Fenster
   function _zeile(Q,g,horiz,e,w,c,a){ let Z=Q.get(g); if(!Z)Q.set(g,Z={x:new Map(),z:new Map(),L:[]}); const M=horiz?Z.z:Z.x; let E=M.get(e); if(!E)M.set(e,E=new Map());   // Ebene → Maß → Zeile (Zahl-Schlüssel; L hält die Folge der ersten)
     const f=E.get(w); if(!f){ const n={lo:c,hi:c,A:a,B:a}; E.set(w,n); Z.L.push(n); } else { if(c<f.lo){ f.lo=c; f.A=a; } if(c>f.hi){ f.hi=c; f.B=a; } } }
-  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ if(_FL)_zeile(_FL,g,horiz,horiz?cz:cx,w,horiz?cx:cz,[cx,cy,cz,w,h,horiz,capY]);
-    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined)); }
+  function fensterAt(g,cx,cy,cz,w,h,horiz,capY,zu){ if(_FL)_zeile(_FL,g,horiz,horiz?cz:cx,w,horiz?cx:cz,[cx,cy,cz,w,h,horiz,capY,zu]);
+    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu)); }
   // DIE BOGEN-ZEILE DER MASS-HÜLLE (grossstadt-ferne 3): der Bogen über dem Fenster ist Öffnung wie sein Rahmen — die Hülle liest x und z. Bögen
   // gleichen Maßes in derselben Wand-Ebene sind EIN Bogen, längs der Wand verschoben; die Zeile legt nur die äußersten, die unter ihrem Deckel
   // stehen (`bogenTraegt`). Die Marke des Bogens liest nur der volle Bau (BOGEN-VERBAND).
   const _FB=_FL?new Map():null;
   function _flBogen(g,cx,yS,cz,R,horiz,typ,role,o){ if(bogenTraegt(yS,R,typ||'rund',0,0.19,o.cap)) _zeile(_FB,g,horiz,horiz?cz:cx,R,horiz?cx:cz,[cx,yS,cz,R,horiz,typ,role,o]); return null; }
-  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen')); })); _FL.clear();
+  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7])); })); _FL.clear();
     _FB.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>bogenRahmen(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7])); })); _FB.clear(); }
   function fenster(){const g=grp(); if(ROUND)return g; WALLS.forEach(w=>{ if(!w.win||INNEN(w))return; const wd=winW(w),c=(w.lo+w.hi)/2; fensterAt(g,w.horiz?c:w.fixed,w.win.cy,w.horiz?w.fixed:c,wd,w.win.ch,w.horiz); });
     if(P.stil==='stein' && P.pitchDeg>=45) oeffnung(g,()=>{ WALLS.forEach(w=>{ if(!w.win||!w.horiz||w.fixed>0)return; if(w.win.cy < levels[0].top+0.3)return;   // ════ FRANZÖSISCHER BALKON (Juliette): schmiedeeiserne Brüstung vor OG-Vorderfenstern (Putz/Stein FR/IT) ════

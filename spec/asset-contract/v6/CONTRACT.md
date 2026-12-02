@@ -335,3 +335,6 @@ Vertrags-Akt (Karte 2 `mensch.bau.huelle` · `wirtschaft.energie`), auf haus-rol
   Achse 127 → 129, mit Gerät im Blick der Tür 135 → 136, Backofen 0 → 2, Fasslager 1 → 7.
 - **DER STOFF DES ZEICHENS** (`zeichen`): jedes Teil des Zeichens reitet im Stoff seines Baus — die Rolle stamm (Holzstoß,
   Amboss-Klotz, Holzlager) trug 30 von 310 Bauten des Orts je Stufe einen Stoff nur für das Zeichen zu, jetzt 0.
+- **DAS FENSTER DER GAUBE IN DER LAIBUNG** (haus-huelle-1 Kopf 2, `GAUBEN_LAIBUNG` 0,14 m · `fensterAt` … `zu`): der Rahmen sitzt
+  hinter der Stirn der Gaube, der Flügel steht geschlossen im Rahmen (vorher 0,62 rad offen frei vor dem Dach). Byte-Beweis
+  (Mint gegen Kopf 1): `haeuser.json` 179 von 258 byte-gleich — es bewegen sich die 79 Fälle mit Gaube.
