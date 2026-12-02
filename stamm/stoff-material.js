@@ -3552,10 +3552,41 @@ class AnazhRealm_stoff_material {
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
+            // DAS KORN LIEGT IN DER EBENE DES HANGS (das Gesetz `schuttKorn`: „Zellen-Rauschen in der Ebene des Hangs“; Urteil
+            // 2.12. 00:55 und 03:13, Bild e6b0b026 `bild:dorf@0.34`: „der Hang links trägt ein Zebra-Muster aus harten schwarzen und
+            // weißen Flecken, gestreckt entlang des Gefälles“): bis hier las der Shader das Korn in (x, z), der Draufsicht — am
+            // Dorfhang von 40–60° zog jeder Stein um 1/cos auf das 1,3- bis 2-Fache seiner Kante entlang des Gefälles, die dunkle
+            // Fuge mit ihm. Jetzt liest er es triplanar über der Normale der Geometrie (die Gestalt des Hangs, nie das Relief des
+            // Steins): je Achse das Gewicht max(|n| − ½, 0)², normiert — die scharfe Mischung nach Golus 2017 („Normal Mapping for a
+            // Triplanar Shader“: je höher die Potenz, desto schmaler das Band, in dem zwei Muster übereinander liegen); eine Achse
+            // unter 60° Neigung trägt nichts und rechnet nichts (ihr Zweig), auf dem Hang rechnen zwei, auf der Ebene eine.
+            const _kornFn = _T
+                .Fn(([u, v]) => GK.schuttKorn(_O, u, v))
+                .setLayout({
+                    name: "schuttKorn",
+                    type: "float",
+                    inputs: [
+                        { name: "u", type: "float" },
+                        { name: "v", type: "float" },
+                    ],
+                });
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, nx, ny, nz]) => {
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
-                    return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
+                    const _a = _T.vec3(nx, ny, nz).abs().sub(0.5).max(0.0);
+                    const _w = _a.mul(_a).toVar("kornW");
+                    _w.divAssign(_w.x.add(_w.y).add(_w.z).max(1e-6));
+                    const _korn = _T.float(0.0).toVar("korn");
+                    _T.If(_w.y.greaterThan(1e-3), () => {
+                        _korn.addAssign(_kornFn(x, z).mul(_w.y));
+                    });
+                    _T.If(_w.x.greaterThan(1e-3), () => {
+                        _korn.addAssign(_kornFn(z, y).mul(_w.x));
+                    });
+                    _T.If(_w.z.greaterThan(1e-3), () => {
+                        _korn.addAssign(_kornFn(x, y).mul(_w.z));
+                    });
+                    return _T.vec3(_f.bank, _f.kante, _korn);
                 })
                 .setLayout({
                     name: "felsFein",
@@ -3570,10 +3601,14 @@ class AnazhRealm_stoff_material {
                         { name: "sn", type: "float" },
                         { name: "amp", type: "float" },
                         { name: "k", type: "float" },
+                        { name: "nx", type: "float" },
+                        { name: "ny", type: "float" },
+                        { name: "nz", type: "float" },
                     ],
                 });
+            const _nG = _T.normalWorldGeometry.normalize();
             const _feinV = AnazhRealm._zweigTSL(_T)(
-                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k, _nG.x, _nG.y, _nG.z),
                 _gate
             );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
