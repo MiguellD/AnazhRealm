@@ -1,5 +1,9 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 2.12. 07:25 — Automat: Kopf 11 (82100156) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46823653927. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 12 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 07:15 — Automat: ROT an Kopf 10 (e4059deb), voll 2/18 — Die Fahr-Linse des Lebens (Welle L — der Ritt im echten Spiel-Takt)
 
 Ungelesen vom Koordinator, direkt aus dem Job 143258988101. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 11 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
