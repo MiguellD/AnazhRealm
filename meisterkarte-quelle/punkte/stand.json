@@ -19131,7 +19131,7 @@
   },
   "karte2.mensch.kultur.wissen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.wissen#1 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#1 gtx: Station seit der Messung geändert · karte2.mensch.kultur.wissen#2 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#2 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#3 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#3 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#4 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#4 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#5 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#5 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#6 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.wissen#1 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#1 gtx: Station seit der Messung geändert · karte2.mensch.kultur.wissen#2 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#2 gtx: ROT: S2 ROT: Umfang nicht erzeugbar: Schule und Bibliothek: keine Rolle im Bau-Gesetz (fachwerk-core BAU_NUTZUNG), kein Schüler, kein Meister mit Können (gemessen 1 < 3) (gemessen 1, Soll 3 Arten (Schule, Bibliothek, Werkstatt)) · [linse-gpu] nvidia/pascal an 6fe56b14 · karte2.mensch.kultur.wissen#3 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#3 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#4 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#4 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#5 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#5 gtx: ungemessen (R10) · karte2.mensch.kultur.wissen#6 radeon: ungemessen (R10) · karte2.mensch.kultur.wissen#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.wissen#1",
@@ -19166,10 +19166,10 @@
      "id": "karte2.mensch.kultur.wissen#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S2 ROT: Umfang nicht erzeugbar: Schule und Bibliothek: keine Rolle im Bau-Gesetz (fachwerk-core BAU_NUTZUNG), kein Schüler, kein Meister mit Können (gemessen 1 < 3) (gemessen 1, Soll 3 Arten (Schule, Bibliothek, Werkstatt)) · [linse-gpu] nvidia/pascal",
+     "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
+     "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Schule und Bibliothek: keine Rolle im Bau-Gesetz (fachwerk-core BAU_NUTZUNG), kein Schüler, kein Meister mit Können (gemessen 1 < 3) (gemessen 1, Soll 3 Arten (Schule, Bibliothek, Werkstatt)) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kultur.wissen#3",
@@ -37455,7 +37455,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 264,
+  "konsum": 265,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37570,10 +37570,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3411
+  "ohne": 3410
  },
  "kopfVoll": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
- "zeit": "2026-12-02T03:17:39.577Z",
+ "zeit": "2026-12-02T03:52:42.020Z",
  "vorher": "6fe56b14",
  "bilanz": {
   "gewinn": [],
