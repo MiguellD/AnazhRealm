@@ -535,9 +535,9 @@
         },
         {
             "id": "hoehle-gang",
-            "titel": "Im Gang der Höhle (planet.geologie.unterwelt): 10 m hinter der Mündung (−238, −202) steht der Spieler auf der Sohle des Ausgangs-Gangs (`boden` 33,9 m: die Sohle der Achse 48 − 0,5 · (z + 210,2) − r 3 bei z −188), der Blick zurück hangauf zum Licht im Nick des Gangs (+26,6°): der Strahl hält 2 m über der Sohle, knickt mit ihr nicht ab und tritt 19 m vor dem Spieler durch das eingebrochene Dach der Kluft (hoehlen-core `boeschung`) ins Freie. Bei +20° streifte er die steigende Sohle auf 0,25 m, und die Boden-Schicht deckte das Ziel in 9,9 m (Probe 43fb4e53, Radeon 890M: Vordergrund 83,5 % näher als 8 m). Das Bild zeigt den Raum um den Spieler und die helle Öffnung, durch die er kam.",
+            "titel": "Im Gang der Höhle (planet.geologie.unterwelt): 10 m hinter der Mündung (−238, −202) steht der Spieler auf der Sohle des Ausgangs-Gangs (`boden` 33,9 m: die Sohle der Achse 48 − 0,5 · (z + 210,2) − r 3 bei z −188), der Blick zurück hangauf zum Licht im Nick des Gangs (+26,6°): der Strahl hält 2 m über der Sohle, knickt mit ihr nicht ab und tritt 19 m vor dem Spieler durch das eingebrochene Dach der Kluft (hoehlen-core `boeschung`) ins Freie. Bei +20° streifte er die steigende Sohle auf 0,25 m, und die Boden-Schicht deckte das Ziel in 9,9 m (Probe 43fb4e53, Radeon 890M: Vordergrund 83,5 % näher als 8 m). DAS ZIEL IST DER GANG (`blick` 6 m voraus auf der Achse, z −194): in der Röhre von 6 m liegt jeder ferne Punkt hinter ihren Wänden — mit dem Ziel 42 m voraus lagen nach dem Gesetz 87,9 % des Bilds näher als der halbe Ziel-Abstand (8 m; Radeon a0f43dba: 80,0 %), mit dem Ziel 6 m voraus 0,0 % näher als 3 m. Das Bild zeigt den Raum um den Spieler und die helle Öffnung, durch die er kam.",
             "spieler": [-238.4, -188],
-            "blick": [-238.4, -230],
+            "blick": [-238.4, -194],
             "boden": 33.9,
             "nickGrad": 26.6,
             "imBild": { "bodenSatz": 0.4 },
