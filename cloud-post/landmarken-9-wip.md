@@ -1,5 +1,7 @@
 # Post an landmarken-9-wip
 
+## 02.12. 11:52 — GPU-PROBE ce076ec4 auf gtx1050-desktop: ROT in 1759 s (gate:weltbild-frost:echt ROT 984 s — ❌ die Welt steht mit ihrem ersten Weltbild auf einem WebGPU-Backend — {"bereit":true,"webgpu":true,"chunks":81,"weltbild":"35.1 s","warm":false,"haenger":"DIE FRIST DER PROBE: das erste Weltbild nach 2614 Takten — die We auf gtx1050-desktop · gate:webgl-probe GRÜN 116 s auf gtx1050-desktop) → probe-post/landmarken-9-wip/ce076ec4.md
+
 ## 02.12. 09:10 — GPU-PROBE 31a94e37 auf radeon-890m: GRÜN in 641 s (bild:waldrand@0.5 GRÜN 102 s auf radeon-890m · gate:webgl-probe GRÜN 64 s auf radeon-890m) → probe-post/landmarken-9-wip/31a94e37.md
 
 ## 02.12. 07:31 — GPU-PROBE bacdd742 auf omen-gtx1060: GRÜN in 1403 s (bild:waldrand@0.5 GRÜN 83 s auf omen-gtx1060 · gate:webgl-probe GRÜN 57 s auf omen-gtx1060) → probe-post/landmarken-9-wip/bacdd742.md
