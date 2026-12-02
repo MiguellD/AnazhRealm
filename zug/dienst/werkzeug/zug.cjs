@@ -221,7 +221,7 @@ function laufUrteil(run, erbt = () => null) {
         f.every((j) => rotSchritte(j).map(tragbar).every(Boolean));
     if (run.conclusion !== "success" && !wackel)
         return { wort: run.conclusion === "failure" ? "ROT" : "OHNE", text: `completed ${run.conclusion}` };
-    const v = jobs.filter((j) => /^voll /.test(j.name));
+    const v = jobs.filter((j) => /^voll /.test(j.name) && j.conclusion !== "skipped"); // eine übersprungene Gruppe ist keine Fahrt
     const g = [...new Set(geerbt)];
     return { wort: "GRUEN", text: `completed success${g.length ? ` (${g.join(" · ")})` : ""}`, geerbt: g, voll: [v.filter((j) => j.conclusion === "success" || (wackel && f.includes(j))).length, v.length] }; // prettier-ignore
 }
