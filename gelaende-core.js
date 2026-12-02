@@ -4151,6 +4151,36 @@
         _kraterM = M;
         return M;
     }
+    // DER GESCHLOSSENE NAPF (planet.geologie.einschlag × die Hydrosphäre): liegt (x, z) im Rand eines Kraters (krater-core
+    // `kraterNapf`), dessen niedrigster Kamm (64 Punkte auf r = R, je Krater einmal im Gedächtnis der Lage) über dem Meer steht, ist
+    // der Napf ein Becken ohne Weg zum Meer — sein Boden unter dem Meeresspiegel ist trocken oder ein See, nie Meer (der Überlauf-Punkt
+    // entscheidet, ob ein Becken zum Meer gehört: Death Valley −86 m, die Qattara-Senke −133 m und das Tote Meer −430 m liegen unter dem
+    // Meer und sind kein Meer). Bis gelaende-kern-1 Kopf 12 hielt die Ozean-Maske (`hydroMarkOcean`) jede Zelle unter dem Meer am Rand
+    // der Region für Meer, und jenseits der Regionen galt das Meer: im Napf von 8 km bei (144 511, −171 324), Boden −396 m, stand eine
+    // Platte Meer genau im Quadrat der Region (Bild-Probe 8acd1fd4).
+    const KAMM_N = 64;
+    function imKraterNapf(L, x, z) {
+        const M = kraterLage(L);
+        const liste = M.KC.kraterNapf(M.F, x, z);
+        if (!liste.length) return false;
+        const wl = typeof L.waterLevel === "number" ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
+        const kamm = M.kamm || (M.kamm = new Map());
+        for (const K of liste) {
+            let k = kamm.get(K.key);
+            if (k === undefined) {
+                k = Infinity;
+                for (let q = 0; q < KAMM_N; q++) {
+                    const a = (q / KAMM_N) * 2 * Math.PI;
+                    const y = hoehe(L, K.x + K.R * Math.cos(a), K.z + K.R * Math.sin(a), false);
+                    if (y < k) k = y;
+                }
+                if (kamm.size > 4096) kamm.clear();
+                kamm.set(K.key, k);
+            }
+            if (k > wl) return true;
+        }
+        return false;
+    }
     // DIE TERME DES ERBGUTS allein (der Grund vor dem Einschlag): der erste Term setzt den Startwert, jeder weitere legt sich darauf
     function hoeheTerme(L, x, z, mitDetail, aus, fuss) {
         const T = L.erbgut.terme;
@@ -8068,7 +8098,7 @@
     // Haupt-Faden (`_computeHydrosphere`: Kalt-Boot 168 ms, je ferne Kachel 235 ms).
     function hydrosphaere(L, H, boden, origin) {
         const ctx = hydroInit(L, H, origin);
-        hydroMarkOcean(ctx);
+        hydroMarkOcean(ctx, L);
         hydroPriorityFlood(ctx, H);
         const lakes = hydroExtractLakes(ctx, H);
         seeBilanz(ctx, lakes, ortDer(L).wuchs.bilanz, H);
@@ -8269,9 +8299,10 @@
 
     // Phase 1.5 — Ozean-Maske: Ozean = die mit dem Region-RAND verbundene Komponente der Zellen unter
     // Meeresspiegel; eine Binnen-Mulde darunter ist ein abflussloses Becken (See). Sonst wäre jede
-    // Senke ein Auslass und der Abfluss versickerte, statt sich zu Flüssen zu sammeln.
-    function hydroMarkOcean(ctx) {
-        const { dim, surf, waterLevel } = ctx;
+    // Senke ein Auslass und der Abfluss versickerte, statt sich zu Flüssen zu sammeln. Eine Rand-Zelle im geschlossenen Napf eines
+    // Kraters (`imKraterNapf`) sät kein Meer: der Rand der Region ist dort kein Weg zum Meer.
+    function hydroMarkOcean(ctx, L) {
+        const { dim, surf, waterLevel, originX, originZ, cell } = ctx;
         const n = dim * dim;
         const isOcean = new Uint8Array(n);
         const stack = [];
@@ -8280,7 +8311,7 @@
                 const border = i === 0 || j === 0 || i === dim - 1 || j === dim - 1;
                 if (!border) continue;
                 const idx = i + j * dim;
-                if (surf[idx] <= waterLevel && !isOcean[idx]) {
+                if (surf[idx] <= waterLevel && !isOcean[idx] && !imKraterNapf(L, originX + (i + 0.5) * cell, originZ + (j + 0.5) * cell)) {
                     isOcean[idx] = 1;
                     stack.push(idx);
                 }
@@ -10182,7 +10213,7 @@
                 }
             }
         }
-        if (h && h.ready && !inRegion) {
+        if (h && h.ready && !inRegion && !imKraterNapf(L, x, z)) {
             t[o] = -Infinity;
             t[o + 1] = wl;
         }
