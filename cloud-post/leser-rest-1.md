@@ -1,5 +1,12 @@
 # Start-Brief der Bahn leser-rest — EIN geeichter Bild-Leser: Leuchtdichte, Beleuchtungsstärke, Fallgesetz und Latenz aus dem Bild
 
+## 2.12. 06:45 — Automat: Kopf 4 (a8fb4298) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 5
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (stamm/bild-himmel.js, stamm/daten.js, stamm/feld-leben.js …), trägt aber 1 Bild(er) unter `cloud-post/leser-rest-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+2. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (17 Dateien): gate:tag-achse:echt · Licht: stamm/bild-himmel.js · Tag: gate:fall-bild:echt, gate:hand-wirkung:echt, gate:gesetz-bild:echt, gate:pruefbuehne-licht (4 von höchstens 4) — FEHLT: gate:tag-achse:echt
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 1.12. 23:09 — Automat: ROT an Kopf 3 (de7aec75), voll 13/18 — Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Han
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
