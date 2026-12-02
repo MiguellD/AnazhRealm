@@ -1775,6 +1775,13 @@ class AnazhRealm_bau_buch {
     // auf den das Setzen den Plan stellt; nach einem Fall sein tiefstes Teil); ein Plan, dessen tiefstes Teil über dem
     // Kontakt-Band schwebt, hat keinen Bodenkontakt, ein Teil darunter steckt im Grund. Ohne: die Form an sich (ihr tiefstes
     // Teil trägt — die Achse des Produkt-Vektors).
+    // DER KONTAKT-GRUND (EINE Regel für Stützpolygon und Lastpfad, `_kontaktGrund`): am gesetzten Werk ist es `boden` — was ihn
+    // berührt oder unter ihn reicht, steht im Grund. Bis 2.12. war es min(boden, tiefstes Teil): ein Teil, das in den Grund reicht,
+    // wurde die ganze Standfläche — das Rad der Wassermühle im Bett des Laufs (fachwerk `muehleSubstanz`, Unterkante −1,5 m) trug
+    // allein, der Schwerpunkt über dem Mühlhaus lag außerhalb, und jede Wassermühle der Welt kippte und stürzte (`_werkSturzSchritt`).
+    _kontaktGrund(boden, minBottom) {
+        return Number.isFinite(boden) ? boden : minBottom;
+    }
     _supportPolygon(bp, boden) {
         if (!bp || !Array.isArray(bp.parts) || bp.parts.length === 0) return null;
         let minBottom = Infinity,
@@ -1790,7 +1797,7 @@ class AnazhRealm_bau_buch {
         if (!aabbs.length) return null;
         const totalH = Math.max(0.001, maxTop - minBottom);
         const band = Math.max(0.1, totalH * AnazhRealm.PHYSIS.groundBandFrac);
-        const grund = Number.isFinite(boden) ? Math.min(boden, minBottom) : minBottom;
+        const grund = this._kontaktGrund(boden, minBottom);
         const pts = [];
         for (const a of aabbs) {
             if (a.min.y > grund + band) continue;
@@ -2036,7 +2043,7 @@ class AnazhRealm_bau_buch {
         const seen = new Array(n).fill(false);
         const q = [];
         for (let i = 0; i < n; i++) {
-            if (aabb[i] && aabb[i].min.y <= (Number.isFinite(boden) ? Math.min(boden, minBottom) : minBottom) + band) {
+            if (aabb[i] && aabb[i].min.y <= this._kontaktGrund(boden, minBottom) + band) {
                 seen[i] = true;
                 q.push(i);
                 out.groundCount++;

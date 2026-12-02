@@ -590,7 +590,9 @@ const stammTexte = () => {
 // ohne Trieb (die Rad-Rolle des Leibs liest keine Uhr — bis energie#2 drehte jedes ruhende Rad t · 0,7, die Mühle im Sturm wie in
 // der Flaute), M6 EINE Rad-Lage: das Rad der Wassermühle steht im Gesetz (`MUEHLE_GESETZ.wasser.radLageM`), die Form setzt Rad und
 // Gerinne dorthin, und kein Leser des Wirts misst den Strom an einem eigenen Maß (bis zur Grok-Kritik 2.12. suchte `_muehlenSetzen`
-// das Ufer 6 m vor der Mühle, `_muehleTrieb` las den Strom am Rad bei 4,3 m — eine Mühle am Ufer bei 6 m las am Rad Land und stand).
+// das Ufer 6 m vor der Mühle, `_muehleTrieb` las den Strom am Rad bei 4,3 m — eine Mühle am Ufer bei 6 m las am Rad Land und stand),
+// M7 die Ufer-Suche fragt die Wand: der Platz der Wassermühle ist der erste mit Rad im Strom UND freiem Mühlhaus (`frei`) — bis 2.12.
+// nahm sie den ersten Platz mit Rad im Strom, die Wasser-Wand warf das Mühlhaus danach, und der Ort trug keine Wassermühle.
 // Leser: der Wirt (`_muehlenSetzen`, `_muehleTrieb`, `_muehleWinkel`, `_mehlImOrt`) und die Station energie S2.
 function muehleUrteil(KC, FC, mutante = null, texte = stammTexte()) {
     const rot = [];
@@ -614,7 +616,8 @@ function muehleUrteil(KC, FC, mutante = null, texte = stammTexte()) {
     const [tf, tw] = [tag(2), tag(G.mahl.idealMS)];
     if (!(tf.d < 0 && tf.her === 0 && tw.d > 0)) rot.push(`M4 das Mehl des Orts folgt dem Wind nicht: 24 h Flaute Δ ${tf.d.toFixed(1)} kg (gemahlen ${tf.her.toFixed(1)}), 24 h Wind Δ ${tw.d.toFixed(1)} kg (Soll < 0 ohne Mahlen ↔ > 0)`); // prettier-ignore
     rot.push(...muehleLeerlauf(mutante === "leerlauf" ? [["stamm/koerper-leib.js", "                    applyJoint(c, b, r, moving ? walkPhase * 1.6 : t * 0.7);"]] : texte));
-    rot.push(...muehleRadLage(FC, mutante === "zweiMasse" ? [["stamm/siedlung-ort.js", "                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };"]] : texte)); // prettier-ignore
+    const uferZeile = { zweiMasse: "                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };", uferOhneWand: "                if (this._hydroRiverAt(p.x + radM * ux, p.z + radM * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };" }[mutante]; // prettier-ignore
+    rot.push(...muehleRadLage(FC, uferZeile ? [["stamm/siedlung-ort.js", uferZeile]] : texte));
     return { rot, flaute: flaute.map((t) => t.omega), kubik, lambda, upm, kgH: ideal.mehlKgH, tf, tw };
 }
 // der Leser der Rad-Lage (M6): das Gesetz trägt sie, das Rad und das Gerinne der Form stehen dort, und keine Zeile des Stamms
@@ -629,6 +632,17 @@ function muehleRadLage(FC, texte) {
     for (const [f, txt] of texte)
         for (const z of txt.split("\n"))
             if (/_hydroRiverAt\([^)]*\b\d+(?:\.\d+)?\s*\*/.test(z) || /muehle === "wasser" \? \d/.test(z)) aus.push(`M6 die Rad-Lage an einem zweiten Maß: ${f} „${z.trim()}“ (Soll: fachwerk MUEHLE_GESETZ.wasser.radLageM ${radM} m)`); // prettier-ignore
+    // M7: jede Zeile, die den Ufer-Platz setzt, fragt die Wand des Mühlhauses (`frei("muehle_wasser", …)`)
+    // (linear: je Stelle `ufer = {` die Bedingung ab dem letzten `if (` davor — ein Regex über den Stamm backtrackte stundenlang)
+    const ufer = [];
+    for (const [f, txt] of texte)
+        for (let k = txt.indexOf("ufer = {"); k >= 0; k = txt.indexOf("ufer = {", k + 1)) {
+            const w = txt.lastIndexOf("if (", k);
+            // die Bedingung gehört zur Stelle, wenn zwischen `if (` und ihr keine Anweisung endet und kein Block steht
+            if (w >= 0 && !/[;{}]/.test(txt.slice(w, k))) ufer.push([f, txt.slice(w, k + 8).replace(/\s+/g, " ")]);
+        }
+    if (!ufer.length) aus.push("M7 die Ufer-Suche fragt die Wand nicht: keine Zeile setzt den Ufer-Platz (`if (…) ufer = {`) — die Linse sieht die Suche nicht"); // prettier-ignore
+    for (const [f, z] of ufer) if (!/frei\("muehle_wasser"/.test(z)) aus.push(`M7 die Ufer-Suche fragt die Wand nicht: ${f} „${z.trim()}“ (Soll: Rad im Strom UND frei("muehle_wasser", p, ry))`); // prettier-ignore
     return aus;
 }
 // der Leser der Rad-Rolle: ein `applyJoint(…)`, das ruhend die Uhr `t` dreht (`moving ? walkPhase · 1,6 : t · 0,7`), ist der
@@ -1748,7 +1762,7 @@ if (SELBSTTEST) {
     const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     // die Mühle: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const muGut = !muehleUrteil(core, globalThis.__fachwerkCore).rot.length;
-    const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"], ["zweiMasse", "M6 die Rad-Lage an einem zweiten Maß"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
+    const muehleTaeter = [["flauteDreht", "M1 in der Flaute dreht die Mühle"], ["linear", "M2 der Wind trägt die Mühle nicht nach Betz"], ["mehlAusNichts", "M4 das Mehl des Orts folgt dem Wind nicht"], ["leerlauf", "M5 das Rad dreht im Leerlauf ohne Trieb"], ["zweiMasse", "M6 die Rad-Lage an einem zweiten Maß"], ["uferOhneWand", "M7 die Ufer-Suche fragt die Wand nicht"]].map(([m, z]) => [muGut && muehleUrteil(core, globalThis.__fachwerkCore, m).rot.some((r) => r.startsWith(z)), `Mühle ${m} ${z}`]); // prettier-ignore
     const ankGut = ankunftUrteil(core, 0.4), ankWende = ankunftUrteil(core, 0.4, "zurWende");
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
@@ -1760,7 +1774,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle vierundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, fünf Täter der Mühle).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle fünfundachtzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs, sechs Täter der Mühle).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);

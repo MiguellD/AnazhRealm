@@ -9,6 +9,10 @@
 //   eingespannt-gelenkig (ein Riegel über zwei Gliedern, β = 0,7): min(π²EI/(0,7L)², A·σ_y/10) je Glied
 // Soll 0,8–1,2 in jedem Fall; der Gegenlauf mit E/2 knickt das schlanke Glied bei 0,5 ± 0,05. SELBSTTEST: die Mutante
 // „Eichfaktor 500 zurück, β fehlt“ (der Stand bis zu diesem Schnitt) ist ROT.
+// STAND (Grok-Kritik 2.12., die Wassermühle): jede Mühle des Gesetzes (fachwerk `muehleSubstanz` wind · turm · wasser) steht am
+// Grund ihres Setzens (`boden` 0) nach DEMSELBEN Richter der Welt (`_stability` · `_loadPath`, `_werkGesetzSetzen` liest sie) —
+// das Rad der Wassermühle reicht ins Bett des Laufs, der Kontakt-Grund ist der Grund (`_kontaktGrund`), nie das tiefste Teil.
+// Die Mutante „tiefstesTraegt“ (der Stand bis zu diesem Schnitt: min(boden, tiefstes Teil)) kippt die Wassermühle — ROT.
 // Aufruf: node scripts/diag-knick-euler.cjs [--quelle <bau-buch.js>]
 const fs = require("fs");
 const path = require("path");
@@ -18,6 +22,7 @@ const { studioKern } = require("./lib/welt-boot.cjs");
 const ROOT = path.join(__dirname, "..");
 const SC = studioKern("schmiede-core.js", "__schmiedeCore");
 const SG = SC.STOFF_GESETZ;
+const FC = studioKern("fachwerk-core.js", "__fachwerkCore");
 const qi = process.argv.indexOf("--quelle");
 const QUELLE = fs.readFileSync(qi > 0 ? process.argv[qi + 1] : path.join(ROOT, "stamm/bau-buch.js"), "utf8");
 
@@ -138,7 +143,21 @@ function lauf(quelle, laut) {
     return { zeilen, fehl };
 }
 
+// STAND: die Mühlen des Gesetzes am Grund ihres Setzens — sie stehen (kein Kippen, kein schwebendes Teil)
+function stand(quelle, laut) {
+    const { r } = richter(quelle, ZEILEN);
+    const fehl = [];
+    for (const form of ["wind", "turm", "wasser"]) {
+        const bp = FC.muehleSubstanz(form);
+        const [st, lp] = [r._stability(bp, 0), r._loadPath(bp, 0)];
+        if (laut) console.log(`STAND muehle_${form}: Schwerpunkt ${st.inside ? "über" : "AUSSERHALB"} der Standfläche (Rand ${st.margin.toFixed(3)}), schwebend ${lp.floatingParts.length}`); // prettier-ignore
+        if (!st.inside || lp.floatingParts.length) fehl.push(`STAND muehle_${form} steht nicht am Grund: ${st.inside ? "" : "kippt"}${lp.floatingParts.length ? " schwebt " + lp.floatingParts.join(",") : ""}`); // prettier-ignore
+    }
+    return fehl;
+}
+
 const echt = lauf(QUELLE, true);
+echt.fehl.push(...stand(QUELLE, true));
 // SELBSTTEST: die Mutanten — der Richter vor dem Schnitt (Eichfaktor 500, Knicklänge = Höhe) und die Lagerung ohne Riegel
 // (β = 2 für jedes Glied); jede muss in mindestens einem Fall fallen
 const MUTANTEN = {
@@ -147,15 +166,24 @@ const MUTANTEN = {
         "SG.tragSpannung(g.z, g.lambda, 500, P.druckSicherheit)",
     ],
     lagerung: ["g.beta = gehalten ? 0.7 : 2;", "g.beta = 2;"],
+    tiefstesTraegt: [
+        "return Number.isFinite(boden) ? boden : minBottom;",
+        "return Number.isFinite(boden) ? Math.min(boden, minBottom) : minBottom;",
+    ],
 };
 const selbst = {};
 for (const [name, [von, zu]] of Object.entries(MUTANTEN))
-    selbst[name] = QUELLE.split(von).length === 2 ? lauf(QUELLE.replace(von, zu), false).fehl.length : -1;
+    selbst[name] =
+        QUELLE.split(von).length === 2
+            ? name === "tiefstesTraegt"
+                ? stand(QUELLE.replace(von, zu), false).length
+                : lauf(QUELLE.replace(von, zu), false).fehl.length
+            : -1;
 console.log("KNICK " + JSON.stringify({ faelle: echt.zeilen.length, fehl: echt.fehl, mutanten_faelle: selbst }));
 const ok = !echt.fehl.length && Object.values(selbst).every((n) => n > 0);
 console.log(
     ok
-        ? `✅ KNICK-EULER GRÜN — ${echt.zeilen.length}/${echt.zeilen.length} Glieder versagen am Gesetz ±20 %, E/2 folgt dem Gesetz, die Mutanten fallen (${JSON.stringify(selbst)})`
+        ? `✅ KNICK-EULER GRÜN — ${echt.zeilen.length}/${echt.zeilen.length} Glieder versagen am Gesetz ±20 %, E/2 folgt dem Gesetz, die drei Mühlen des Gesetzes stehen am Grund, die Mutanten fallen (${JSON.stringify(selbst)})`
         : "❌ KNICK-EULER ROT — " +
               (echt.fehl.join(" · ") || "—") +
               " · Mutanten (Fälle, −1 = Stelle fehlt) " +

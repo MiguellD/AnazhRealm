@@ -759,13 +759,17 @@ class AnazhRealm_siedlung_ort {
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
         // der Lauf im Ring: der Platz, dessen Rad (fachwerk `MUEHLE_GESETZ.wasser.radLageM`, dieselbe Lage, an der der Trieb den
-        // Strom liest) im Strom steht — sein Rad zeigt zum Wasser
+        // Strom liest) im Strom steht — sein Rad zeigt zum Wasser — UND dessen Mühlhaus frei auf dem Land steht (`frei`: die
+        // Wasser-Wand, der Plan, die Bauten). Bis 2.12. nahm die Suche den ersten Platz mit Rad im Strom und fragte die Wand erst
+        // danach: fiel er an ihr, trug der Ort keine Wassermühle (der nächste Platz am Lauf blieb ungefragt)
         const radM = globalThis.__fachwerkCore.MUEHLE_GESETZ.wasser.radLageM;
         let ufer = null;
         for (const p of plaetze) {
             for (let k = 0; k < 8 && !ufer; k++) {
                 const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
-                if (this._hydroRiverAt(p.x + radM * ux, p.z + radM * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
+                const ry = Math.atan2(-uz, ux);
+                if (this._hydroRiverAt(p.x + radM * ux, p.z + radM * uz) && frei("muehle_wasser", p, ry))
+                    ufer = { p, ry };
             }
             if (ufer) break;
         }

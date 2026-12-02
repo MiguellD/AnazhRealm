@@ -333,6 +333,38 @@ GRÜN, Pendel offen — nicht buchbar, bis Kopf 3 und das Pendel stehen).
   des Chunks im Werker), 2 von 20 Proben ohne Bewegung, 1 Probe `abbau` statt `graben` (der Strahl traf ein Werk), Treffer ≤ 0,2 Zellen.
   Das Rot ist meins (das Tor steht nur in diesem Zweig); es bleibt als Messplatz stehen, hand#1 offen beim Namen.
 
+## Kopf 6 (2.12., 09:10 MEZ) — die Wassermühle liest ihren Strom an EINER Rad-Lage, und sie steht (Brief 07:51)
+
+- Das Urteil über Kopf 5 4bdbacde: GPU-Probe radeon-890m GRÜN in 2 131 s (`gate:fall-bild:echt`, `gate:gesetz-bild:echt`,
+  `gate:tag-achse:echt`, `gate:pruefbuehne-licht`, webgl-probe) · Batterie voll 16/18 ROT allein an der Mehrspieler-Wand — geerbt, nicht
+  aus diesem Diff: dieselbe Zeile steht an vier Köpfen von main (Post an alle 08:00), ihr heilender Kopf mp-folge-3 geht nach main.
+- Der Zwilling beim Namen (Brief 07:51): die Ufer-Suche las den Strom 6 m vor dem Platz (stamm/siedlung-ort.js `_hydroRiverAt(p.x + 6 * ux,
+  …)`), das Rad steht 4,3 m davor (`radX` 4,3, fachwerk-core.js `muehleForm` Literal 4,3) — zwei Maße für EIN Rad.
+- Geschnitten: EINE Rad-Lage im Mühlen-Gesetz (`MUEHLE_GESETZ.wasser.radLageM` 4,3, fachwerk-core.js), gelesen an allen drei Stellen
+  (das Rad, die Welle und das Gerinne der Form · die Ufer-Suche · der Ort des Rads beim Setzen). Die Ufer-Suche fragt jetzt im Lauf
+  die Wand (`frei("muehle_wasser", p, ry)`): bis heute nahm sie den ersten Platz mit Rad im Strom und fragte die Wand erst danach —
+  fiel er, trug der Ort keine Wassermühle, der nächste Platz am Lauf blieb ungefragt.
+- Der zweite Täter, der erst nach dem ersten Schnitt sichtbar wurde: JEDE Wassermühle der Welt stürzte. Die Statik der Welt (stamm/bau-buch.js
+  `_supportPolygon`, `_loadPath`) nahm den Grund als min(boden, tiefstes Teil) — das Rad im Bett des Laufs (Unterkante −1,5 m) wurde
+  die ganze Standfläche, der Schwerpunkt über dem Mühlhaus lag außerhalb: „kippt“ → `_werkSturzSchritt` → das Werk fällt. Schnitt: EINE
+  Regel für beide Leser, `_kontaktGrund` — am gesetzten Werk ist es `boden`; was ihn berührt oder unter ihn reicht, steht im Grund.
+- Gemessen (Cloud-GL, dieselben vier Orte N 0 · 40 · 80 · 120, je 200 Takte nach dem Setzen, `$S/t/muehle-ort.js`): vorher (main 9cc72f3e)
+  4 Wassermühlen gesetzt, Rad im Strom 0 von 4, stehend 0 von 4 (alle vier gestürzt) → nachher 3 gesetzt, Rad im Strom 3 von 3, stehend
+  3 von 3; Ort 120 trägt keine — dort steht kein Platz am Lauf, an dem das Mühlhaus auf dem Land steht (vorher setzte er eine Mühle, deren
+  Rad auf dem Land lag). Die Ufer-Plätze mit Rad auf dem Land: 41,5 % → 0 %. Das Urteil der Statik über `muehle_wasser`: „kippt“ → „steht“
+  (Rand 0,994 m; Wind 0,424, Turm 0,324 unverändert).
+- Die Linsen (vorher ROT am Täter): `gate:koerper-kern` Teil M — M6 die Rad-Lage an einem zweiten Maß (eine Zahl statt `radLageM` an
+  `_hydroRiverAt` oder am `radX`), M7 die Ufer-Suche fragt die Wand nicht; Selbsttest 85 von 85 (Mutanten `zweiMasse`, `uferOhneWand`).
+  `gate:knick-euler` STAND — die drei Mühlen des Gesetzes stehen am Grund der Statik der Welt (Schwerpunkt über der Standfläche, nichts
+  schwebend); gegen die Statik von main ROT „STAND muehle_wasser steht nicht am Grund: kippt“, Mutant `tiefstesTraegt` ROT.
+- Das Bild (cloud-post/leser-rest-1-bild/muehle-referenz-vorher-nachher.jpg, Cloud-GL, Ort 0, dieselbe Pose am Ufer): das Referenzfoto
+  (Walk Mill, unterschlächtiges Wasserrad, David Dixon, geograph.org.uk/p/3980028, CC BY-SA 2.0) ↔ vorher ↔ nachher. Mein Auge: vorher
+  ein leeres Ufer — die Mühle ist gestürzt; nachher steht das Mühlhaus am Lauf, das Schaufelrad an seiner Giebelwand reicht zum Strom
+  wie beim Vorbild (das Rad dicht an der Wand des Hauses, unten im Gerinne). Offen im Bild: die Wand des Hauses ist eine glatte graue
+  Fläche, das Vorbild trägt Mauerwerk — das ist der Stoff der Mühle im Gesetzbuch, nicht dieser Schnitt.
+- Der Richter: `diag-settlement` und `gate:kreatur-leben` (je Siedlung) · die Probe des Briefs „je Wassermühle eines Orts
+  `_hydroRiverAt` an der Rad-Lage = wahr“ → 3 von 3.
+
 ## Stand
 
-ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · Kopf 4 gesammelt mit eigengesetz#2 steht lokal, alle Wände grün (statik · format · lint · welt-boot · merge-tree; vor-schub 14 von 16, die zwei roten am sauberen main im selben Wortlaut) — der Schub wartet auf „W10 heil“ · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
+ZWISCHENSTAND · Karte 2 gebucht 181 von 1 718 · Kopf 6 (die EINE Rad-Lage, die Ufer-Suche fragt die Wand, die Wassermühle steht: 0 → 3 von 3) gesammelt auf Kopf 5 · Kopf 4 gesammelt mit eigengesetz#2 steht lokal, alle Wände grün (statik · format · lint · welt-boot · merge-tree; vor-schub 14 von 16, die zwei roten am sauberen main im selben Wortlaut) — der Schub wartet auf „W10 heil“ · eigengesetz#2 gesammelt im WIP (Cloud-GL GRÜN: Rang 0,998, Gegenlauf 100 %, 10 Welten; Richter die Station an der GPU) · beansprucht: karte2.planet.kosmos.eigengesetz#1 (Kopf 4 gesammelt: das erste Pendel stand kalt, die Foundry platziert es jetzt in der Ruhe der Linse; die GPU richtet im Ruf des Kopfs, wenn W10 heil ist); karte2.erleben.bild.flaeche#3 (buchbar 1); himmel#1 ROT beim Namen (+0,49 EV zu hell gegen den CIE-Klarhimmel bei Sonne 12°) — das Band im selben Kopf; hand#1 der Leser im selben Kopf (GL: Treffer ≤ 0,05 Zellen, die Zeit richtet die GPU) · Station nicht gefahren (der WebGPU-Adapter der Cloud, swiftshader, stürzt im Boot der Welt ab).
