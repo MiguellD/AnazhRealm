@@ -732,7 +732,12 @@ class AnazhRealm_bild_wahl {
                 layout,
                 compute: { module, entryPoint: "wahl" },
             });
-            const lage = dev.createBuffer({ label: "pass-wahl-lage", size: 304, usage: U.UNIFORM | U.COPY_DST });
+            // das Maß der Lage ist das Gefüge im WGSL (`WAHL_LAGE_FLOATS`) — nie eine Zahl daneben (landmarken-9 Kopf 24)
+            const lage = dev.createBuffer({
+                label: "pass-wahl-lage",
+                size: AnazhRealm.WAHL_LAGE_FLOATS * 4,
+                usage: U.UNIFORM | U.COPY_DST,
+            });
             // der Speicher einer Arena ohne Maß des Fensters (`aH0` · `aH0L` · `aKarte`)
             const leer = dev.createBuffer({ label: "pass-wahl-leer", size: 16, usage: U.STORAGE });
             const leerRW = dev.createBuffer({ label: "pass-wahl-leer-rw", size: 16, usage: U.STORAGE });
@@ -741,7 +746,7 @@ class AnazhRealm_bild_wahl {
                 lay,
                 pipe,
                 lage,
-                lageF: new Float32Array(80),
+                lageF: new Float32Array(AnazhRealm.WAHL_LAGE_FLOATS),
                 leer,
                 leerRW,
                 par: 0,
@@ -760,9 +765,9 @@ class AnazhRealm_bild_wahl {
         F[67] = haupt && N && N.sprung ? 1 : 0;
         F[27] = nw && nw.auge ? nw.auge.h : 0; // die Höhe des Auges über dem eigenen Boden (`_wieseAugeTakt`, die Ferne)
         if (haupt && N) N.sprung = false;
-        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(80).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
+        const K = W.jeKamera.get(kamera) || (W.jeKamera.set(kamera, { lage: new Float32Array(F.length).fill(NaN) }), W.jeKamera.get(kamera)); // prettier-ignore
         let lageNeu = false;
-        for (let i = 0; i < 80 && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
+        for (let i = 0; i < F.length && !lageNeu; i++) lageNeu = i !== 30 && K.lage[i] !== F[i];
         if (lageNeu) K.lage.set(F);
         // je Arena: ihre Aufträge gepackt (`_wahlAuftraege`) und ihre Bindung; rechnet sie? DER GANG BAUT NICHTS (w27-takt-gc):
         // die Zeilen der Prüfung (`W.rechnet`) bleiben, Puffer und Art werden ohne Array und Rückruf verglichen — vorher je Pass und
@@ -1115,3 +1120,15 @@ fn wahl(@builtin(local_invocation_id) lid: vec3u, @builtin(workgroup_id) wid: ve
     if (t == 0u) { args[a.platz.z] = basis; }
 }
 `;
+// DAS MASS DER LAGE (landmarken-9 Kopf 24, die Wiese ohne Wald): die Zahl der Floats des Gefüges `Lage` im WGSL — der Uniform-
+// Puffer der Wahl, ihr Spiegel `lageF` und ihr Vergleich je Kamera lesen sie. Bis hier stand der Puffer fest auf 304 Byte: das
+// Gefüge wuchs um `bezug` (80 Floats, 320 Byte), die Bindung war zu klein, die Wahl lief nicht — auf WebGPU kein Baum, keine Streu
+// (GPU-Probe 2dc82048, GTX 1060, bild:waldrand@0.5: Inhalt 0,0 %). gate:foundry-crossfade (LAGE-MASS) nennt jede Zahl daneben.
+AnazhRealm.WAHL_LAGE_FLOATS = (() => {
+    let n = 0;
+    for (const [, a] of AnazhRealm.PASS_WAHL_WGSL.match(/struct Lage \{([^}]*)\}/)[1].matchAll(
+        /\w+: (?:array<vec4f, (\d+)>|vec4f)/g
+    ))
+        n += 4 * (+a || 1);
+    return n;
+})();
