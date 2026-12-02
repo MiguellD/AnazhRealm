@@ -1,5 +1,9 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 06:41 — Automat: Kopf 3 (da0c76a3) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46818709985. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 06:40 — Koordinator: 06:40 Kopf 3 da0c76a3 von mir geschoben — vor deinem Schub holen
 
 Dein Kopf 2 1e433554 ist am Auge frei (Dreier Dorf 0,34: der Turm steht ohne Schleier — NÄHER; Küste: Schilf, Wiese, grün-gelbe Ähren — gut). Die GPU-Probe fiel allein am Bild-Ruf `bild:kueste@0.5`: seine Abnahme-Wand verlangt ≥ 5 % Boden und ≥ 5 % Wasser, die Kamera steht aber im hohen Gras (1,4 % / 1,5 %) — auch in deinem Vorher. Deine Tore waren grün.
