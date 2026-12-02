@@ -2488,12 +2488,24 @@ async function menschBuehnen() {
                                 hand.vorLeerWer[tw] = (hand.vorLeerWer[tw] || 0) + 1;
                             }
                         }
+                        // DER NAME JE LEIB IM BILD (rollen-menge-2, Koordinator 2.12. 07:27 und 08:34: „der Mann bei x 810 spreizt beide
+                        // Arme ohne Grund“): je Stehendem binnen 20 m sein Ort auf der Leinwand der Probe (1920 × 1080, die Kamera der
+                        // Bühne), sein Name, Rolle/Beruf und je Arm der Winkel des Oberarms vom Lot — das Bild nennt den Leib beim Namen
+                        const dA = Math.hypot(q.x - auge.x, q.z - auge.z);
+                        if (dA < 20) {
+                            const sc = new T.Vector3(q.x, q.g.position.y + 1, q.z).project(cam), ep = new T.Vector3(); // prettier-ignore
+                            const lot = (a) => (a && a.elbow ? Math.round((Math.acos(Math.max(-1, Math.min(1, -a.elbow.getWorldPosition(ep).sub(a.shoulder.getWorldPosition(sp)).normalize().y))) * 180) / Math.PI) : null); // prettier-ignore
+                            (hand.nah = hand.nah || []).push({ px: [Math.round(((sc.x + 1) / 2) * 1920), Math.round(((1 - sc.y) / 2) * 1080)], w: [+q.x.toFixed(2), +(q.g.position.y + 1).toFixed(2), +q.z.toFixed(2)], d: +dA.toFixed(1), nm: r._koerperMotionName(false, gem), wer: `${q.b.rolle}/${q.b.beruf}`, akt: r._bewohnerSoll(q.b, h).akt, lot: [lot(R.armL), lot(R.armR)] }); // prettier-ignore
+                        }
                         if (![R.armL, R.armR].some((a) => a && a.wrist && a.wrist.getWorldPosition(wp).y > a.shoulder.getWorldPosition(sp).y)) continue; // prettier-ignore
                         const nm = tn; // (die Geste ohne die Stufe: Meister und Geselle heben dieselbe Hand)
                         hand.gehoben++;
                         hand.je[nm] = (hand.je[nm] || 0) + 1;
                     }
                     [R._kpmulAcc, R._kpmulT] = [null, null];
+                    hand.auge = [auge.x, auge.y, auge.z].map((v) => +v.toFixed(2));
+                    hand.kam = { q: cam.quaternion.toArray().map((v) => +v.toFixed(5)), fov: cam.fov };
+                    if (hand.nah) hand.nah.sort((a, b) => a.px[0] - b.px[0]);
                 }
                 // DIE LAST AN IHREM GRIFF (Koordinator 2.12. 03:13: „ein Träger TRÄGT: Kiste in beiden Händen vor dem Bauch, während er
                 // geht“; 05:06: „Last und Haltung verschieden (Sack auf der Schulter, Korb am Arm, Kiste vor dem Bauch)“): je Mensch im

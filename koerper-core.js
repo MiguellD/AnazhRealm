@@ -5745,16 +5745,21 @@
             waegen: Object.freeze({ pose: Object.freeze({ armLX: -0.55, armRX: -0.4, elbowL: 1.0, elbowR: 0.8, armL: 0.15, headX: 0.12 }), freq: 0.7 }), // prettier-ignore
             // (rollen-menge) der Ausrufer legt die Hand an den Mund, der Spanner spannt die Sehne vor dem Rumpf — die Arbeit liegt VOR dem
             // Leib (die Schulter beugt, die Abspreizung bleibt im Band der Ruhe, ARM_RUHE.spreizGrad: gate:mensch-anatomie haltung.band);
-            // bis hier hoben beide den Arm seitlich (52° · 63°), am Markt und im Revier stand die Menge in der A-Haltung
-            ausrufen: Object.freeze({ pose: Object.freeze({ headX: -0.12, armR: 0.15, armRX: -1.1, elbowR: 1.9, spineX: -0.04 }), freq: 1.0 }), // prettier-ignore
-            tragen: Object.freeze({ pose: Object.freeze({ elbowL: 1.5, elbowR: 1.5, armLX: -0.25, armRX: -0.25, spineX: -0.05 }), freq: 1.2 }), // prettier-ignore
+            // bis hier hoben beide den Arm seitlich (52° · 63°), am Markt und im Revier stand die Menge in der A-Haltung.
+            // DAS TUN DES WORTS (rollen-menge-2, Koordinator 2.12. 07:27 und 08:34: „der Mann bei x 810 spreizt beide Arme ohne Grund“ —
+            // der Händler beim Ausrufen, `pwalk/ausrufen`): wo die Arbeit keine Griffe der Hände ist, nennt das Wort sein Tun (`tun`,
+            // gelesen von `leibStandTun` vor dem Tun des Grunds): der Ausrufer hält die Rechte am Mund und redet mit der Linken
+            // (`reden`, Seite 0); wer trägt, betet, liest oder angelt, hält still (null). Bis hier trug jedes Wort am Werk das Tun des
+            // Grunds `pwalk` (`hand`: beide Hände, vier Griffe je Zyklus) — der Ausrufer zog die Hand vom Mund und schwang beide Arme.
+            ausrufen: Object.freeze({ pose: Object.freeze({ headX: -0.12, armR: 0.15, armRX: -1.1, elbowR: 1.9, spineX: -0.04 }), freq: 1.0, tun: Object.freeze({ arme: "reden", seite: 0 }) }), // prettier-ignore
+            tragen: Object.freeze({ pose: Object.freeze({ elbowL: 1.5, elbowR: 1.5, armLX: -0.25, armRX: -0.25, spineX: -0.05 }), freq: 1.2, tun: null }), // prettier-ignore
             heben: Object.freeze({ pose: Object.freeze({ kneeL: 0.35, kneeR: 0.35, spineX: 0.35, armLX: -0.6, armRX: -0.6, elbowL: 0.3, elbowR: 0.3 }), freq: 0.8 }), // prettier-ignore
             gabeln: Object.freeze({ pose: Object.freeze({ armLX: -0.9, armRX: -1.2, elbowL: 0.6, elbowR: 0.5, spineX: 0.18, hipLZ: -0.08, hipRZ: 0.08 }), freq: 1.0 }), // prettier-ignore
-            beten: Object.freeze({ pose: Object.freeze({ headX: 0.3, armLX: -0.35, armRX: -0.35, elbowL: 1.6, elbowR: 1.6, armL: -0.12, armR: -0.12 }), freq: 0.4 }), // prettier-ignore
-            lesen: Object.freeze({ pose: Object.freeze({ headX: 0.25, armLX: -0.5, armRX: -0.5, elbowL: 1.1, elbowR: 1.1 }), freq: 0.5 }), // prettier-ignore
+            beten: Object.freeze({ pose: Object.freeze({ headX: 0.3, armLX: -0.35, armRX: -0.35, elbowL: 1.6, elbowR: 1.6, armL: -0.12, armR: -0.12 }), freq: 0.4, tun: null }), // prettier-ignore
+            lesen: Object.freeze({ pose: Object.freeze({ headX: 0.25, armLX: -0.5, armRX: -0.5, elbowL: 1.1, elbowR: 1.1 }), freq: 0.5, tun: null }), // prettier-ignore
             schleifen: Object.freeze({ pose: Object.freeze({ armLX: -0.6, armRX: -0.75, elbowL: 0.8, elbowR: 0.6, spineX: 0.28, headX: 0.18 }), freq: 1.4 }), // prettier-ignore
             spannen: Object.freeze({ pose: Object.freeze({ armL: 0.15, armLX: -0.7, elbowL: 0.3, armR: 0.1, armRX: -0.5, elbowR: 1.4, headX: 0.15, spineX: 0.1 }), freq: 0.5 }), // prettier-ignore
-            angeln: Object.freeze({ pose: Object.freeze({ armRX: -0.9, elbowR: 0.4, armLX: -0.6, elbowL: 0.6, spineX: 0.1, headX: 0.18 }), freq: 0.3 }), // prettier-ignore
+            angeln: Object.freeze({ pose: Object.freeze({ armRX: -0.9, elbowR: 0.4, armLX: -0.6, elbowL: 0.6, spineX: 0.1, headX: 0.18 }), freq: 0.3, tun: null }), // prettier-ignore
             hacken: Object.freeze({ pose: Object.freeze({ armLX: -0.8, armRX: -1.0, elbowL: 0.45, elbowR: 0.3, spineX: 0.4, headX: 0.2, kneeL: 0.1, kneeR: 0.14 }), freq: 0.8 }), // prettier-ignore
         }),
         // DAS KÖNNEN — die Kunst, die ein Akt übt (`kunst`: „haupt“ die Kunst seines Werks, LEBENSLAUF.uebung), und seine Stufe auf
@@ -9916,13 +9921,16 @@
         if (name in _standTunMerk) return _standTunMerk[name];
         var teile = name.split(LEIB_SATZ.trenner),
             st = null,
-            haelt = null;
+            haelt = null,
+            wt; // (rollen-menge-2) das Tun des Worts der Handlung (`LEIB_SATZ.werk[w].tun`), wo es eins nennt
         for (var i = 1; i < teile.length; i++) {
             for (var j = 0; j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === teile[i]) st = LEIB_SATZ.stufe[j];
+            if (LEIB_SATZ.werk[teile[i]] && "tun" in LEIB_SATZ.werk[teile[i]]) wt = LEIB_SATZ.werk[teile[i]].tun;
             var Z = LEIB_SATZ.baender.indexOf(teile[i]) >= 0 && LEIB_SATZ[teile[i]];
             if (Z && Z.feld === "last") haelt = Z.schwung.map((x) => x === 0); // wie `leibSatzProfil`: die Seite ohne Schwung hält
         }
         var A = STAND.arme[STAND.tun[teile[0]] || (st && STAND.kunstTun[teile[0]])] || null;
+        if (A && wt !== undefined) A = wt ? Object.freeze(Object.assign({}, STAND.arme[wt.arme], wt.seite != null ? { seite: wt.seite } : {})) : null; // prettier-ignore
         if (A && st) A = leibTunKunst(A, leibKunst(st.k));
         // (rollen-menge-2) die Hand an der Last tut nichts — wie die Geste (`leibGeste`): halten beide, ruhen die Arme des Tuns;
         // hält eine, tut die freie (der Spieler am Brett setzt mit der Linken, wenn der Korb am rechten Arm hängt)

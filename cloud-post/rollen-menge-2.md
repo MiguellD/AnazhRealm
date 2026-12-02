@@ -1,5 +1,14 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 09:55 (UTC+1) — der Mann bei x 810 beim Namen: der Händler beim Ausrufen; das Tun folgt dem Wort
+
+- Kopf 3 95491192 ist angenommen und am Auge frei (Koordinator 08:34). Nach der Regel 08:34 schiebe ich keinen Vorprüf-Kopf, bis W10 gelandet ist; ich sammle im WIP mit Bild-Ruf.
+- **Linse „Name je Leib im Bild“** (stadtplatz, `hand.nah`): je Stehendem binnen 20 m stehen sein Ort auf der Leinwand 1920 × 1080, sein Name, Rolle/Beruf, Akt und je Arm der Winkel des Oberarms vom Lot. Dazu das Auge und die Linse der Kamera. Von der Kamera der Probe f553f8f0 aus (842,49 / 57,57 / 451,79, Blick 0,985 / −0,172, fov 75°) zurückgerechnet, steht der Kisten-Träger bei x 1164 (`pwalk/last/meister`, kontor/markt, 5,0 m), im Bild bei x 1170. **Der Mann bei x 810 ist `pwalk/ausrufen/meister`, haendler/haendler, 5,5 m: der Händler beim Ausrufen.**
+- **Wurzel:** `leibStandTun` las nur den Grund. Jeder Name am Werk trug das Tun von `pwalk` („hand“: beide Hände, vier Griffe je Zyklus). Der Ausrufer zog die Hand vom Mund und schwang beide Arme; wer betet, liest, trägt oder angelt, rührte die Hände wie am Amboss.
+- **Geschnitten:** das Wort der Handlung nennt sein Tun (`LEIB_SATZ.werk[w].tun`), und `leibStandTun` liest es vor dem Tun des Grunds. Der Ausrufer hält die Rechte am Mund und redet mit der Linken (`reden`, Seite 0). Beten, lesen, tragen und angeln halten still.
+- **Linse L12** in diag-koerper-kern: „das Tun folgt dem Wort der Handlung“, vorher 5 von 5 Wörtern falsch, jetzt 0. Selbsttest: Täter `tunAusGrund` → ROT an L12, alle neunundachtzig Abweichungen erkannt.
+- Gemessen: stadtplatz gehoben 1 → 0 von 52 Stehenden, die Unterarme leer vor dem Leib 0. gate:mensch-anatomie allein GRÜN (885 s), die Selbsttests an den Inhalts-Dateien grün, lint, format und check:statik grün.
+
 ## 2.12. 08:45 (UTC+1) — Auge an f553f8f0; das Tun der Hand an der Last im EINEN Leser
 
 - **Das Rot an Kopf 2 ist beim Namen geheilt** (Regel 08:00 (1)). Das einzige Rot an 83caf561 war die GPU-Probe (Job 143267112155). Sie wies gate:mensch-anatomie ab, weil es in der Cloud 1339 s misst, über dem Deckel von 480 s. Kopf 3 ruft nur Wände unter dem Deckel: gate:pruefbuehne-licht · gate:studio-begehen · gate:weltbild-frost:echt · gate:koerper-kern. gate:mensch-anatomie steht lokal allein GRÜN (926 s) am Baum von Kopf 3. Die Batterie an 83caf561 (Lauf 46823994184) stand bis 08:45 ohne rote Zeile: 3 grün, 3 laufend, 15 in der Schlange.
