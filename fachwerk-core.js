@@ -10368,7 +10368,6 @@
                 return { ton: ny > 0.9 ? [1.18, 1.08, 0.92] : [1.02 - dauben, 0.98 - dauben, 0.94 - dauben] };
             });
             ausTeil(g, fa2, "holz");
-            if (P.wo === "boden" && !g.userData.fass) g.userData.fass = [P.x, P.z]; // die Wahl der Gestalt (die Stufe 3 liest sie, `ausWahl`)
             // der Krug auf dem Deckel (der Kunde kostet): Ton, gefüllt bis unter den Rand mit der Ware des Fasses
             var krug = ausDreh([[0.045, 0], [0.05, 0.1], [0, 0.1]], fein ? 8 : 7, true, false);
             ausSetze(krug, P.x + 0.06 * s, P.y + 0.62 * s, P.z - 0.05 * s, 0, 0, 0);
@@ -10444,12 +10443,28 @@
                     ausTeil(g, scheit, "ware");
                 }
         };
+        // DIE AUSLAGE ALS WAHL DER GESTALT (die Stufe 3 liest sie, `ausWahl` → `ausWurf`): je Platz die Hülle seines Gebindes
+        // [x0, y0, z0, x1, y1, z1] — der Werfer wirft die Ware, die der Stand trägt (bis markt-buch-1 Kopf 2 warf er zwei starre
+        // Flächen 0,3 m über dem Tisch und am Boden nur das Fass: Wurf L1 IoU 0,86 → 0,78, als das Buch Säcke bis 1,30 m legte)
+        var auslage = [];
+        var huelle = function (n0) {
+            var b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+            for (var c = n0; c < g.children.length; c++) {
+                var gb = g.children[c].geometry;
+                gb.computeBoundingBox();
+                var mn = gb.boundingBox.min,
+                    mx = gb.boundingBox.max;
+                b = [Math.min(b[0], mn.x), Math.min(b[1], mn.y), Math.min(b[2], mn.z), Math.max(b[3], mx.x), Math.max(b[4], mx.y), Math.max(b[5], mx.z)];
+            }
+            return b;
+        };
         for (var q = 0; q < wahl.length; q++) {
             i = wahl[q];
             var P = plaetze[i],
                 w = sortiment[q % sortiment.length],
                 geb = MK.AUSLAGE[w].gebinde,
-                ton = tonWare(w);
+                ton = tonWare(w),
+                n0 = g.children.length;
             if (geb === "sack") sackW(P, ton, i);
             else if (geb === "fass") fass(P, ton);
             else if (geb === "laib") laibe(P, ton, i);
@@ -10458,7 +10473,9 @@
             else if (geb === "stueck") ballen(P, ton, true);
             else if (geb === "stapel") stapel(P, ton);
             else throw new Error("MARKTSTAND: das Gebinde " + geb + " der Ware " + w + " hat keine Gestalt");
+            auslage.push({ wo: P.wo, z: P.z, b: huelle(n0) });
         }
+        g.userData.auslage = auslage;
     }
 
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle
@@ -12675,16 +12692,17 @@
     // heißen, wie ihre Zeile sie nennt (`WERKE[..].art`). Der Wirt leitet daraus den EINEN Baum Studio → Bereich → Teil ab.
     var STAMMBAUM = { studio: "Fachwerk", arten: { haus: "Häuser", ausstattung: "Ausstattung", muehle: "Mühlen" } };
     for (var _wb in WERKE) STAMMBAUM.arten[WERKE[_wb].kind] = WERKE[_wb].art;
-    // Die Wahl einer Gestalt, die nur der Bau kennt (der Strom zieht sie zwischen den Waren): der Marktstand nennt sein Fass
-    // (`userData.fass` = [x, z] oder fehlt) — die Stufe 3 liest sie aus der L1 derselben Gestalt (dieselbe Funktion,
-    // derselbe Strom), nie aus einem zweiten Würfel.
+    // Die Wahl einer Gestalt, die nur der Bau kennt (der Strom zieht sie zwischen den Waren): der Marktstand nennt seine Auslage
+    // (`userData.auslage`: je Platz Ort und Hülle seines Gebindes) — die Stufe 3 liest sie aus der L0 derselben Gestalt (dieselbe
+    // Funktion, derselbe Strom; was die L0 wirft, wirft die Stufe 3), nie aus einem zweiten Würfel. Gemessen an gate:haus-fern
+    // (Sonne 25°): die Hüllen der L1 trugen den Wurf auf 0,849, die der L0 auf 0,856 (Soll 0,85).
     function ausWahl(rezeptId, p, sd, kol) {
         if (ORT_STUECK_WURF[rezeptId]) return { gestalt: ((sd >>> 0) ^ AUSSTATTUNG[rezeptId].salz) >>> 0 }; // die Gestalt trägt ihr Wort, ihr Motiv (ort-ausstattung)
         if (rezeptId === "grabstein") return { art: (sd >>> 0) % 3 }; // die Gestalt des Steins (`ausGrabstein`: Giebel · Kreuz · Kopf)
         if (rezeptId !== "marktstand") return {};
         var tmp = new THREE.Group();
-        AUS_BAU[rezeptId](tmp, p, sd, 1, kol);
-        var w = { fass: tmp.userData.fass || null };
+        AUS_BAU[rezeptId](tmp, p, sd, 0, kol);
+        var w = { auslage: tmp.userData.auslage || [] };
         tmp.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
@@ -12714,36 +12732,52 @@
             teil(ausDreh([[m.ra, -0.05], [m.rt, m.hR], [0, m.hS]], 8, false, false));
         } else if (rezeptId === "marktstand") {
             platte(-m.bx - 0.06, m.bx + 0.06, m.hT, -m.bz - 0.03, m.bz + 0.03); // der Tisch
-            // die Zargen vorn und hinten (bis 0,135 unter die Platte) und die zwei Reihen der Auslage (`ausMarktstand`: die Gebinde
-            // des Buchs vorn auf z −0,2 und hinten auf z 0,18, bis 0,3 m hoch — der Sack auf dem Tisch 0,39 m, der Laib 0,13 m)
+            // die Zargen vorn und hinten (bis 0,135 unter die Platte)
             for (var zs = -1; zs <= 1; zs += 2)
                 flaeche([[[-m.bx + 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT - 0.135, zs * (m.bz - 0.07)], [m.bx - 0.07, m.hT, zs * (m.bz - 0.07)], [-m.bx + 0.07, m.hT, zs * (m.bz - 0.07)]]]);
-            for (var zr = 0; zr < 2; zr++) {
-                var zW3 = zr ? 0.18 : -0.2;
-                flaeche([[[-0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT, zW3], [0.75 * m.bx, m.hT + 0.3, zW3], [-0.75 * m.bx, m.hT + 0.3, zW3]]]);
-            }
             platte(-m.bx + 0.03, m.bx - 0.03, 0.29, -0.405, 0.405); // die Ablage
             // die Plane (die Ebene der Bahnen, 6 cm über den Sparren) und der Volant an ihrer Vorderkante
             flaeche([[[-m.hx, m.yV, m.zV], [m.hx, m.yV, m.zV], [m.hx, m.yH, m.zH], [-m.hx, m.yH, m.zH]]]);
             flaeche([[[-m.hx, m.yV, m.zV], [m.hx, m.yV, m.zV], [m.hx, m.yV - 0.14, m.zV], [-m.hx, m.yV - 0.14, m.zV]]]);
-            for (var sx = -1; sx <= 1; sx += 2) for (var sz = -1; sz <= 1; sz += 2) pfosten(sx * m.px, sz * m.pz, 0, sz < 0 ? m.pV : m.pH, 0.045);
-            // das Fass (wo die Gestalt es trägt): drei Flächen im Stern durch die Achse und der Deckel als Sechseck
-            if (wahl && wahl.fass) {
-                var fx = wahl.fass[0],
-                    fz = wahl.fass[1],
-                    fr = 0.235,
-                    fh = 0.6,
-                    stern = [],
-                    deckel = [];
-                for (var k = 0; k < 3; k++) {
-                    var w = (k * Math.PI) / 3,
-                        cx = Math.cos(w) * fr,
-                        cz = Math.sin(w) * fr;
-                    stern.push([[fx - cx, 0, fz - cz], [fx + cx, 0, fz + cz], [fx + cx, fh, fz + cz], [fx - cx, fh, fz - cz]]);
+            // die Pfosten (Vierkant 0,09 m, `ausMarktstand` pf): ihr Kreuz liegt auf den Diagonalen des Vierkants (je Fläche 0,127 m) —
+            // schräg zur Sonne wirft der Vierkant seine Diagonale, das achsparallele Kreuz nur 0,09 m
+            for (var sx = -1; sx <= 1; sx += 2)
+                for (var sz = -1; sz <= 1; sz += 2) {
+                    var qx = sx * m.px,
+                        qz = sz * m.pz,
+                        qh = sz < 0 ? m.pV : m.pH,
+                        qd = 0.045;
+                    flaeche([[[qx - qd, 0, qz - qd], [qx + qd, 0, qz + qd], [qx + qd, qh, qz + qd], [qx - qd, qh, qz - qd]], [[qx - qd, 0, qz + qd], [qx + qd, 0, qz - qd], [qx + qd, qh, qz - qd], [qx - qd, qh, qz + qd]]]);
                 }
-                for (k = 0; k < 6; k++) deckel.push([fx + Math.cos((k * Math.PI) / 3) * fr, fh, fz + Math.sin((k * Math.PI) / 3) * fr]);
-                flaeche(stern.concat([deckel]));
+            // DIE AUSLAGE, WIE DER STAND SIE TRÄGT (`ausWahl`: die Hüllen der Gebinde der L0): je Reihe auf dem Tisch die Fläche
+            // durch die Mitte ihrer Hüllen, so hoch wie ihr höchstes Gebinde (der Sack auf dem Tisch 0,39 m, die Rolle 0,44 m), und
+            // ihr Deckel; je Platz am Boden sein Kreuz durch die Mitte der Hülle mit dem Deckel (6 Dreiecke: das Fass, der Korb, der
+            // Stapel). Die Ablage liegt im Schatten des Tischs. Höchstens 28 + 2 × 4 + 2 × 6 = 48 Dreiecke (Budget 48).
+            var ausl = (wahl && wahl.auslage) || [];
+            for (var zr = 0; zr < 2; zr++) {
+                var R3 = ausl.filter(function (a) {
+                    return a.wo === "tisch" && (a.z > 0) === (zr === 1);
+                });
+                if (!R3.length) continue;
+                var x0 = Math.min.apply(null, R3.map(function (a) { return a.b[0]; })), // prettier-ignore
+                    x1 = Math.max.apply(null, R3.map(function (a) { return a.b[3]; })), // prettier-ignore
+                    y1 = Math.max.apply(null, R3.map(function (a) { return a.b[4]; })), // prettier-ignore
+                    z0 = Math.min.apply(null, R3.map(function (a) { return a.b[2]; })), // prettier-ignore
+                    z1 = Math.max.apply(null, R3.map(function (a) { return a.b[5]; })), // prettier-ignore
+                    zW3 = (z0 + z1) / 2;
+                flaeche([[[x0, m.hT, zW3], [x1, m.hT, zW3], [x1, y1, zW3], [x0, y1, zW3]], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]]);
             }
+            ausl.forEach(function (a) {
+                if (a.wo !== "boden") return;
+                var b = a.b,
+                    cx = (b[0] + b[3]) / 2,
+                    cz = (b[2] + b[5]) / 2;
+                flaeche([
+                    [[b[0], 0, cz], [b[3], 0, cz], [b[3], b[4], cz], [b[0], b[4], cz]],
+                    [[cx, 0, b[2]], [cx, 0, b[5]], [cx, b[4], b[5]], [cx, b[4], b[2]]],
+                    [[b[0], b[4], b[2]], [b[3], b[4], b[2]], [b[3], b[4], b[5]], [b[0], b[4], b[5]]]
+                ]);
+            });
         } else if (rezeptId === "laterne" || rezeptId === "wandlaterne") {
             // Was die L0 wirft, wirft die Stufe 3: das Glas wirft nicht (Glut), also der Kopf als sein Eisen — der Boden
             // als Platte, die vier Eck-Stäbe, darüber die Pyramide der Haube; Fuß und Mast als Vierkant nach dem Profil der
