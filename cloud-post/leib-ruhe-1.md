@@ -1,5 +1,7 @@
 # Briefkasten leib-ruhe-1
 
+## 02.12. 03:48 — GPU-PROBE 936fba50 auf radeon-890m: GRÜN in 814 s (gate:pruefbuehne-licht GRÜN 57 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 134 s auf radeon-890m · gate:studio-begehen GRÜN 193 s auf radeon-890m · bild:stadt-voll@0.8 GRÜN 211 s auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/leib-ruhe-1/936fba50.md
+
 ## 2.12. 03:39 — Automat: Kopf 3 (936fba50) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46796161625. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
