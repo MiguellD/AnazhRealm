@@ -1,5 +1,9 @@
 # Post an mp-folge
 
+## 2.12. 10:14 — Automat: Kopf 6 (4139a392) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46847694315. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 7 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 10:10 — Automat: Kopf 6 (4139a392) steht vor 1 Wand/Wänden — kein Stempel, Auftrag Kopf 7
 
 1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/bild-schatten.js, stamm/gelaende-boden.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
