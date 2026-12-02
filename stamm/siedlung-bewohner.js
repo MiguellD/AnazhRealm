@@ -956,16 +956,30 @@ class AnazhRealm_siedlung_bewohner {
             const vorn = AZ.punkte.filter((p) => p.art === "gast" && !(ohne && ohne.has(p)));
             if (!vorn.length) return null;
             const raumR = gang ? 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 : BW.raumM;
+            // (der Punkt einer Runde hält den Tritt der Laterne wie der Ring der Zuschauer, `_spielProgramm`: der Streifen vor der
+            // Theke ist schmal, ein Mast des Plans steht in ihm — stadt-voll: einkauf #883 stand im Mast)
+            const mastR = FC.AUSSTATTUNG.laterne.tritt.r + BW.saumM;
+            const masten = gang
+                ? (plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z))
+                : [];
             for (const amRand of [true, false])
                 for (let v = 0; v < 40; v++) {
                     const L = vorn;
                     const P = L[Math.min(L.length - 1, Math.floor(g.axis(`${v}:stand:markt`) * L.length))];
-                    const a = (g.axis(`${v}:quer:markt`) * 2 - 1) * P.halb[0];
-                    const b = (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
+                    // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
+                    // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
+                    // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
+                    const a =
+                        (g.axis(`${v}:quer:markt`) * 2 - 1) *
+                        (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
+                    const b = gang
+                        ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
+                        : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
                     const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
                     const [x, z] = [S.ox + lx, S.oz + lz];
                     if (
                         !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
+                        !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
                         (yield* frei(x, z, amRand, null, false, raumR))
                     ) {
                         const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
@@ -5902,6 +5916,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
+    // DER KUNDE AN DER THEKE (`marktStand` mit `gang`): so tief ist der Streifen vor der Bude, in dem der Punkt einer Runde liegt — er
+    // beginnt MARKT_GESETZ.vorM (0,6 m) vor ihrem Tritt (Hall 1966, The Hidden Dimension: persönliche Distanz, ferner Rand 0,76–1,2 m — die Armlänge)
+    kundeTiefM: 0.6,
     // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
     // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
     gangM: 2,

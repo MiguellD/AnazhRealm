@@ -1285,7 +1285,10 @@
     // die Hand-Breite des Kanons, MENSCH_SOLL handB — liegen die Finger an, trägt sie die Mittelhand). Gebeugt wird zur Handfläche: +z des
     // Baus, im Stand die Seite am Schenkel (STAND.ruhe.pronation); der Daumen sitzt an der Speichen-Kante, außen am Bau.
     // (Lee & Jung 2014, Int J Occup Saf Ergon 20:91, Tafel der Ruhe-Stellungen der Hand: Grundgelenk 45–70° gebeugt, Mittel- und Endgelenk 10°)
-    var HAND_RUHE = Object.freeze({ mcp: 0.96, kaskade: 0.058, pip: 0.17, dip: 0.17, faecher: 0.05, mittelhand: 1.04, daumenVor: 0.8, daumenAb: 0.3, daumenBeuge: 0.2 });
+    var HAND_RUHE = Object.freeze({ mcp: 0.96, kaskade: 0.058, pip: 0.17, dip: 0.17, faecher: 0.05, mittelhand: 1.04, daumenVor: 0.85, daumenAb: 0.3, daumenBeuge: 0.2 });
+    // DIE LÄNGE DES DAUMENS (leib-ruhe 4; Leser: `bauMensch`): der freie Daumen gegen den Zeigefinger. Bis hier 0,48: er endete als Ballen am Handgelenk.
+    // („Investigating Normative Measurements of the Thumb and Index Finger to Aid in Reconstructive Surgery“, PMC12309929, 161 rechte Hände: Daumen 6,6 cm, Zeigefinger 9,0 cm = 0,73; Männer 7,3 ÷ 9,5 = 0,77, Frauen 6,3 ÷ 8,7 = 0,72 — das Band 0,72 … 0,77)
+    var HAND_MASS = Object.freeze({ daumenZuZeige: 0.75 });
     // prettier-ignore
     var MENSCH_GESTALT = Object.freeze({
         hand: Object.freeze({ mass: 0.67, breite: 0.8 }),
@@ -1679,11 +1682,14 @@
     // `bauImBild` / `ketteBau` = so weit MUSS der Guss des weitesten Baus von dem seiner Gestalt abweichen (H, m): sonst läse
     // jeder Leser den Kanon und die Linse nichts. (Die Breite über die Kappen folgt dem Abstand der Gelenke nur halb — 2,4 % bei
     // σ 4,8 % am Gelenk: der Brustkorb behält seine Breite, der Arm des schmalen Baus spreizt an ihm ab.)
+    // (`leser.kette` bis leib-ruhe 4 1e-6 m: die Kette liest die Hand-Mitte, den Schwerpunkt der gegossenen Hand-Haut — zwei Güsse
+    // derselben Hand an verschieden gedrehtem Arm, Schulter UND Ellbogen seit dem Fall zum Lot, tasten sie verschieden ab: Hand-Mitte
+    // 0,025025 gegen 0,025014 E, Kette 9,9e-6 m. Sitz und Griff lesen auf 0,1 mm: 1e-4)
     // prettier-ignore
     var BAU_SOLL = Object.freeze({
         streuung: Object.freeze({ bein: Object.freeze([1.9, 3.3]), arm: Object.freeze([1.6, 3.4]), schulter: Object.freeze([1.8, 4.5]), schulterHoehe: Object.freeze([0.45, 1.2]) }),
         vorzeichen: Object.freeze({ bein: Object.freeze(["bauBein", 1, 0.9]), arm: Object.freeze(["bauArm", 1, 0.8]), schulter: Object.freeze(["bauSchulter", 1, 0.8]), schulterHoehe: Object.freeze(["bauHals", -1, 0.7]) }),
-        leser: Object.freeze({ knochenGelenk: 1e-6, knochenHaut: 0.008, gang: 1e-9, kette: 1e-6, menge: 0.008, hoehe: 0.002, masse: 0.04 }),
+        leser: Object.freeze({ knochenGelenk: 1e-6, knochenHaut: 0.008, gang: 1e-9, kette: 1e-4, menge: 0.008, hoehe: 0.002, masse: 0.04 }),
         bauImBild: 0.01,
         ketteBau: 0.005,
     });
@@ -2593,13 +2599,13 @@
         const nf2=reg('napeFill2',s(0.08,matSkin,[0.85,1.1,0.95]));nf2.position.set(0,5.24-trochanterY,-0.15);torsoG.add(nf2);   // man sah von hinten unter den offenen schaedel ins leere. koerperfeld waechst jetzt hoch dagegen.
         [-1,1].forEach(sd=>{const armG=F.gruppe();armG.position.set(sd*baseArmX,acromionY-trochanterY,0);reg('arm'+(sd===1?'1':'-1'),armG);const delt=reg('deltoid'+(sd===1?'1':'-1'),s(0.30,matSkin,[1,1.1,1]));base['deltoid'+(sd===1?'1':'-1')].r=0.30;armG.add(delt);kette('oberarm',sd,armG,[0,-upperArmLen,0]);const elbowG=F.gruppe();elbowG.position.set(0,-upperArmLen,0);armG.add(elbowG);reg('elbow'+(sd===1?'1':'-1'),elbowG);const wY=-forearmLen;
         // DIE RUHENDE HAND (leib-ruhe 3, HAND_RUHE): die Hand wird in ihrer Ruhe gebaut — die Finger liegen beieinander und sind gebeugt (das Grundgelenk am
-        // meisten, vom Zeige- zum kleinen Finger zunehmend, zur Handfläche hin), der Daumen liegt dem Zeigefinger an, an der Speichen-Kante (bis hier saß er an der Ellen-Kante). Die Welt bewegt die Finger nicht: der nahe Leib, der Guss der Menge und
+        // meisten, vom Zeige- zum kleinen Finger zunehmend, zur Handfläche hin), der Daumen liegt dem Zeigefinger an, an der Speichen-Kante (bis hier saß er an der Ellen-Kante), 0,75 so lang wie der Zeigefinger mit seinen Gliedern 0,18 + 0,14 + 0,1 (HAND_MASS). Die Welt bewegt die Finger nicht: der nahe Leib, der Guss der Menge und
         // die Hülle lesen denselben Bau. Bis hier stand jede Hand als Fächer: 7,4° von Finger zu Finger, kein Gelenk gebeugt, der Daumen 69° ab.
         const HR=HAND_RUHE;const hk=MENSCH_GESTALT.hand.mass,hb=MENSCH_GESTALT.hand.breite;const hand=F.gruppe();hand.userData.sd=sd;hand.userData.fingers=[];hand.userData.thumbs=[];
         const palmG=F.gruppe();hand.add(palmG);hand.userData.palmG=palmG;reg('palm'+(sd===1?'1':'-1'),palmG);
         const palm=s(0.25*hk,matSkin,[hb*HR.mittelhand,1.2,0.5]);palmG.add(palm);
         for(let i=0;i<4;i++){const fX=(i-1.5)*0.12*hk*hb,fZ=(0.1-Math.abs(i-1.5)*0.05)*hk;const fG=F.gruppe();fG.position.set(fX,-0.28*hk,fZ);const fk=sd===1?3-i:i;fG.rotation.z=(i-1.5)*HR.faecher;fG.rotation.x=-(HR.mcp+fk*HR.kaskade);reg('fA'+i+'_'+(sd===1?'1':'-1'),fG);fG.add(s(0.08*hk,matSkin,[0.9*hb,0.8,0.9]));const f1=c(0.06*hk*hb,0.05*hk*hb,0.18*hk,matSkin);f1.position.y=-0.09*hk;fG.add(f1);const jG1=F.gruppe();jG1.position.set(0,-0.18*hk,0);jG1.rotation.x=-HR.pip;reg('fB'+i+'_'+(sd===1?'1':'-1'),jG1);jG1.add(s(0.05*hk*hb,matSkin,[1.0,0.8,1.0]));const f2=c(0.05*hk*hb,0.04*hk*hb,0.14*hk,matSkin);f2.position.set(0,-0.07*hk,-0.01*hk);jG1.add(f2);const jG2=F.gruppe();jG2.position.set(0,-0.14*hk,-0.02*hk);jG2.rotation.x=-HR.dip;reg('fC'+i+'_'+(sd===1?'1':'-1'),jG2);jG2.add(s(0.04*hk*hb,matSkin,[1.0,0.8,1.0]));const f3=c(0.04*hk*hb,0.03*hk*hb,0.1*hk,matSkin);f3.position.set(0,-0.05*hk,-0.04*hk);jG2.add(f3);jG1.add(jG2);fG.add(jG1);palmG.add(fG);hand.userData.fingers.push({mcp:fG,pip:jG1,dip:jG2});}
-        const thumbG=F.gruppe();thumbG.position.set(sd*0.3*hk*hb,-0.15*hk,0.1*hk);thumbG.rotation.set(-HR.daumenVor,sd*-0.5,sd*HR.daumenAb);reg('tA_'+(sd===1?'1':'-1'),thumbG);thumbG.add(s(0.1*hk,matSkin,[0.8,1.5,0.8]));const thumbF1=c(0.06*hk,0.05*hk,0.12*hk,matSkin);thumbF1.position.y=-0.06*hk;thumbG.add(thumbF1);const thumbJG=F.gruppe();thumbJG.position.set(0,-0.12*hk,0);thumbJG.rotation.x=-HR.daumenBeuge;reg('tB_'+(sd===1?'1':'-1'),thumbJG);thumbJG.add(s(0.06*hk,matSkin,[0.8,0.8,0.8]));const thumbTip=c(0.05*hk,0.04*hk,0.08*hk,matSkin);thumbTip.position.y=-0.04*hk;thumbJG.add(thumbTip);thumbG.add(thumbJG);palmG.add(thumbG);hand.userData.thumbs.push({mcp:thumbG,ip:thumbJG});
+        const thumbG=F.gruppe();thumbG.position.set(sd*0.3*hk*hb,-0.15*hk,0.1*hk);thumbG.rotation.set(-HR.daumenVor,sd*-0.5,sd*HR.daumenAb);reg('tA_'+(sd===1?'1':'-1'),thumbG);thumbG.add(s(0.1*hk,matSkin,[0.8,1.5,0.8]));const dL=(0.18+0.14+0.1)*HAND_MASS.daumenZuZeige*hk,d1=dL*0.6,d2=dL*0.4;const thumbF1=c(0.06*hk,0.05*hk,d1,matSkin);thumbF1.position.y=-d1/2;thumbG.add(thumbF1);const thumbJG=F.gruppe();thumbJG.position.set(0,-d1,0);thumbJG.rotation.x=-HR.daumenBeuge;reg('tB_'+(sd===1?'1':'-1'),thumbJG);thumbJG.add(s(0.06*hk,matSkin,[0.8,0.8,0.8]));const thumbTip=c(0.05*hk,0.04*hk,d2,matSkin);thumbTip.position.y=-d2/2;thumbJG.add(thumbTip);thumbG.add(thumbJG);palmG.add(thumbG);hand.userData.thumbs.push({mcp:thumbG,ip:thumbJG});
         hand.position.set(sd*0.05,wY-0.3*hk,0);elbowG.add(hand);kette('unterarm',sd,elbowG,[sd*0.05,wY-0.3*hk,0]);reg('hand'+(sd===1?'1':'-1'),hand);
         armG.rotation.z=sd*0.2;armG.rotation.x=0.05;armG.userData.baseRotZ=sd*0.2;armG.userData.baseRotX=0.05;torsoG.add(armG);});
         const headGroup=F.gruppe();headGroup.position.y=KL.posY-trochanterY;reg('head',headGroup);var HEAD_S=KL.S,HEAD_B=KL.B;headGroup.scale.set(HEAD_S*HEAD_B,HEAD_S,HEAD_S);base.headPosY=KL.posY;const nY=noseY-MENSCH_GESTALT.gesicht.naseTiefer,bY=browY+MENSCH_GESTALT.gesicht.brauHoch;const UG=MENSCH_GESTALT.gesicht.unten,lipY=nY+(lipY0-nY)*UG-MENSCH_GESTALT.gesicht.mundTiefer,chinY=nY+(chinY0-nY)*UG,jawY=nY+(jawY0-nY)*UG;const SH=MENSCH_GESTALT.schaedel.hoch;   // w21-leib-bau: der scheitel steht auf H, der kopf misst den kanon (_kopfLage; vorher hielt die pivot-korrektur das KINN und der kopf wuchs ueber H)
@@ -2819,6 +2825,9 @@
         ringe: 2, // so viele Kanten fasst die Reichweite `rand` mindestens, damit sich Gewebe entspannt (w28-gestalt: ein gröberes Netz — der Leib der Menge, Kante 0,21 E gegen 0,05–0,10 E der nahen Stufen — trägt zwischen der gewichenen Ecke und dem Rand der Reichweite keine Fläche; das Mittel seiner Nachbarn zog dort die Flanke zur Mitte des Rumpfs, 0,13–0,17 E statt 0,06 E)
         bisRad: 1.2, // höchstens so weit (rad) spreizt die Schulter
         ellbogenRad: 0.3, // der Tragewinkel des Ellbogens höchstens (rad, ~17°)
+        // DER UNTERARM FÄLLT ZUM LOT (leib-ruhe 4): höchstens so weit (rad) nimmt der Ellbogen zurück, was der Rumpf den Oberarm
+        // abspreizt — die Beugung des hängenden Ellbogens, einwärts gedreht (Yoshida et al. 2022, J Orthop Surg Res 17: 15,5° Beugung am hängenden Arm)
+        lot: 0.27,
         stellen: 14, // Halbierungen je Winkel
         proben: 160, // Punkte je Kugel (Fibonacci-Kugel; der Oberarm ist ein langes Ellipsoid)
         // je Paar die rechte Seite (die linke folgt ihr): die Press-Grenze ihrer Breite
@@ -2910,6 +2919,7 @@
         var ober = [],
             unten = [],
             rumpf = [],
+            bein = [],
             weich = {};
         var WE = {};
         _rumpfKette().forEach(function (e) {
@@ -2923,7 +2933,8 @@
                 if (!unter(kg.n, P.deltoid1)) (unter(kg.n, P.elbow1) ? unten : ober).push(kg);
                 return;
             }
-            if (unter(kg.n, P["arm-1"]) || (P.head && unter(kg.n, P.head)) || (P.hip1 && unter(kg.n, P.hip1)) || (P["hip-1"] && unter(kg.n, P["hip-1"]))) return;
+            if (P.hip1 && unter(kg.n, P.hip1)) return void bein.push(kg); // (das Bein der Seite: das Hindernis des fallenden Unterarms, Schritt 2b)
+            if (unter(kg.n, P["arm-1"]) || (P.head && unter(kg.n, P.head)) || (P["hip-1"] && unter(kg.n, P["hip-1"]))) return;
             for (var nm in weich) {
                 if (unter(kg.n, P[nm])) return void weich[nm].push(kg);
                 if (paar(nm) && unter(kg.n, paar(nm))) return;
@@ -3019,7 +3030,43 @@
         if (!haelt(punkte(unten), rE)) {
             ellbogen(A.ellbogenRad);
             gelenk(schulter, ths, A.bisRad, ober.concat(unten), rE);
-        } else ellbogen(phe);
+        } else if (phe > 0) ellbogen(phe);
+        // 2b) DER UNTERARM FÄLLT ZUM LOT: hält er die Luft schon gestreckt, hängt er unter der Schwere weiter einwärts, bis er oder
+        // die Hand Rumpf oder Schenkel berührt — höchstens um das, was der Rumpf den Oberarm abspreizte, und um `lot`. Bis hier
+        // hing der Arm als gerade Linie am breitesten Teil des Rumpfs: die Hand des Beleibten stand bis 13 cm neben dem Schenkel
+        // Der Winkel hält die Luft in der Ruhe UND im Stand der Welt (der Ellbogen gebeugt, der Unterarm in der Mittelstellung,
+        // `leibRigPose`: dort steht der Leib die meiste Zeit, die Hand vor der Naht des Schenkels).
+        else {
+            var uE = rE.concat(bein.map(ellipsoid)),
+                RU = STAND.ruhe,
+                eb = P.elbow1.rotation,
+                x0 = eb.x,
+                y0 = eb.y;
+            var beide = function (a) {
+                ellbogen(a);
+                if (!haelt(punkte(unten), uE)) return false;
+                var py = -RU.pronation,
+                    d = leibEllbogenLot(a, py, 0);
+                eb.x = x0 - RU.ellbogen + (d ? d[0] : 0);
+                eb.y = y0 + py;
+                eb.z = a + (d ? d[1] : 0);
+                var ok = haelt(punkte(unten), uE);
+                eb.x = x0;
+                eb.y = y0;
+                eb.z = a;
+                return ok;
+            };
+            var lo2 = -Math.min(Math.max(0, ths - th0), A.lot),
+                hi2 = 0;
+            if (beide(lo2)) hi2 = lo2;
+            else
+                for (var k2 = 0; k2 < A.stellen; k2++) {
+                    var mid2 = 0.5 * (lo2 + hi2);
+                    if (beide(mid2)) hi2 = mid2;
+                    else lo2 = mid2;
+                }
+            ellbogen(hi2);
+        }
         // 3) das Gewebe behält seine Breite: es weicht dem hängenden Arm nur dort, wo er aufliegt (die Anlage im Ofen, `armAnlage`)
         for (var nm in weich) breite(nm, 1);
     }
@@ -9667,6 +9714,7 @@
     function leibRigNeutral(r) {
         _rigRuhe(r);
         if (r.armLot) r.armLot.length = 0; // (der Winkel vom Lot gilt der Pose, die ihn setzt: `leibRigPose`)
+        if (r.ellbogenLot) r.ellbogenLot.length = 0; // (ebenso der Fall des Unterarms zum Lot)
         var mitte = [r.hips, r.spine, r.chest, r.neck, r.head],
             seiten = [r.armL, r.armR, r.legL, r.legR],
             i,
@@ -9923,6 +9971,15 @@
             b = Math.sin((Math.PI * u) / GESTE.hub);
         return (GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h))) * b * b;
     }
+    // DER FALL DES UNTERARMS ZUM LOT IN DER MITTELSTELLUNG (leib-ruhe 4, Leser: `leibRigPose` an jedem Leib, der Wirt an der Vorlage
+    // der Menge, `_bewohnerRaumStellen`): `uz` die Neigung des Ellbogens in der Ruhe (z, rad), `py` die Mittelstellung der Seite
+    // `si` (y, rad; 0 links, 1 rechts) — [x, z] über der Ruhe, mit denen die Neigung nach innen neben dem Leib bleibt (das Gelenk
+    // dreht x · y · z: sin z' = sin z ÷ cos y, x um −atan(tan z' · sin y)); null ohne Mittelstellung und am Tragewinkel nach außen.
+    function leibEllbogenLot(uz, py, si) {
+        if (!py || !((si ? -uz : uz) < 0)) return null;
+        var zc = Math.asin(Math.max(-0.98, Math.min(0.98, Math.sin(uz) / Math.cos(py))));
+        return [-Math.atan(Math.tan(zc) * Math.sin(py)), zc - uz];
+    }
     // DIE POSE DES RIGS an Land (Ruhe ×(1−w) und Gehen ×w, beide additiv über der neutralen Pose `leibRigNeutral`): das
     // Kontrapost mit Atem und der Emotion als Daten-Delta (mp/mref die Profile des Wirts, kalt null), die Beine auf dem Ziel des
     // Gang-Gesetzes (tetrapoda gangFuss, das Becken gangBecken, die Zwei-Knochen-IK), die Arme gegen die Beine, die Becken-Senke.
@@ -9970,6 +10027,22 @@
             add(r.armR.elbow, "x", -RU.ellbogen * wi);
             add(r.armL.elbow, "y", -RU.pronation * wi);
             add(r.armR.elbow, "y", RU.pronation * wi);
+            // DER FALL ZUM LOT BLEIBT NEBEN DEM LEIB (leib-ruhe 4): die Neigung der Ruhe am Ellbogen nach innen (z, `_armRuhe` 2b)
+            // bleibt in der Ebene, in der sie am Rumpf gemessen ist. Die Drehung des Gelenks ist x · y · z: die Mittelstellung (y)
+            // schwenkt eine Neigung um den Oberarm — bei 69° läge der Fall zu 0,93 hinter dem Leib statt neben ihm. z und x stellen
+            // die Richtung des Unterarms genau: sin z' = sin z ÷ cos y, x um −atan(tan z' · sin y). Der Tragewinkel nach außen
+            // schwenkt wie bisher nach vorn: er schafft der flachen Hand der Bind-Pose Luft, im Stand steht ihre Kante am Schenkel
+            // `r.ellbogenLot` merkt je Seite die Mittelstellung und was der Fall ihr zulegte: wer die Pose auf einen anderen Leib
+            // legt (die Vorlage der Menge, `_bewohnerRaumStellen`), stellt den Fall an DESSEN Ruhe — wie `r.armLot` die Schulter
+            var eLot = r.ellbogenLot || (r.ellbogenLot = []);
+            [r.armL.elbow, r.armR.elbow].forEach(function (eb, si) {
+                var py = (si ? 1 : -1) * RU.pronation * wi,
+                    d = eb && r.armRuhe[si].elbow ? leibEllbogenLot(r.armRuhe[si].elbow[2], py, si) : null;
+                eLot[si] = { py: py, d: d };
+                if (!d) return;
+                add(eb, "x", d[0]);
+                add(eb, "z", d[1]);
+            });
             // der Blick der Zeile (`leibStandBlick`): nur die gebackene Zeile trägt ihn — den nahen Kopf stellt der Wirt (`_bewohnerKopf`)
             if (seite === 0 || seite === 1) add(r.head, "y", leibStandBlick(t) * wi);
             var kpMul = mp && Number.isFinite(Number(mp.kpMul)) ? Number(mp.kpMul) : 1;
@@ -12800,6 +12873,7 @@
         leibStandZeile: leibStandZeile,
         leibStandZeit: leibStandZeit,
         leibRigPose: leibRigPose,
+        leibEllbogenLot: leibEllbogenLot,
         leibKette: leibKette,
         leibSohle: leibSohle,
         leibGussLage: leibGussLage,

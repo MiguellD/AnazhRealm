@@ -285,11 +285,23 @@ class AnazhRealm_siedlung_menge {
         const [q, eR, eS] = this._bewohnerRaumQ || (this._bewohnerRaumQ = [new THREE.Quaternion(), new THREE.Euler(), new THREE.Euler()]); // prettier-ignore
         const rig = g.userData.rig;
         const lot = rig && rig.armLot && rig.armLot.length === 2 ? rig.armLot : null;
+        // DER FALL DES UNTERARMS ZUM LOT ist keine Summe über der Ruhe (leib-ruhe 4): die Pose nennt je Seite ihre Mittelstellung
+        // und was der Fall ihr an DIESEM Leib zulegte (`rig.ellbogenLot`, koerper `leibRigPose`) — auf der Vorlage steht der Fall
+        // an deren Ruhe (`leibEllbogenLot`). Bis hier trug die Vorlage den Fall des gestellten Leibs: der Satz stand in showcase
+        // 2,6° anders als der nahe Leib, sein neutraler Stand 19,2° (gate:kreatur-takt bewohner am Baum vor diesem Schnitt).
+        const eLot = rig && rig.ellbogenLot && rig.ellbogenLot.length === 2 ? rig.ellbogenLot : null;
         for (const nm in P.teile) {
             const [d, r, s, sr] = [P.teile[nm], P.ruhe[nm], tb.teile[nm], tb.ruhe[nm]];
             if (!s || !sr) continue;
             if (Math.abs(r.quaternion.dot(sr.quaternion)) > 1 - 1e-9) d.quaternion.copy(r.quaternion).multiply(q.copy(sr.quaternion).invert().multiply(s.quaternion)); // prettier-ignore
             else d.rotation.set(eR.setFromQuaternion(r.quaternion, s.rotation.order).x + s.rotation.x - eS.setFromQuaternion(sr.quaternion, s.rotation.order).x, eR.y + s.rotation.y - eS.y, lot && s === rig.armL.shoulder ? Math.max(eR.z, lot[0]) : lot && s === rig.armR.shoulder ? Math.min(eR.z, lot[1]) : eR.z + s.rotation.z - eS.z, s.rotation.order); // prettier-ignore
+            const si = !eLot ? -1 : s === rig.armL.elbow ? 0 : s === rig.armR.elbow ? 1 : -1;
+            if (si >= 0) {
+                const a = eLot[si].d;
+                const v = window.__koerperCore.leibEllbogenLot(eR.setFromQuaternion(r.quaternion, s.rotation.order).z, eLot[si].py, si); // prettier-ignore
+                const [dx, dz] = [(v ? v[0] : 0) - (a ? a[0] : 0), (v ? v[1] : 0) - (a ? a[1] : 0)];
+                if (dx || dz) d.rotation.set(d.rotation.x + dx, d.rotation.y, d.rotation.z + dz, s.rotation.order);
+            }
             d.position.copy(r.position).add(s.position).sub(sr.position);
             d.scale.copy(r.scale).multiply(s.scale).divide(sr.scale);
         }
