@@ -231,7 +231,13 @@ jeder Punkt beiseite lag in der Bahn. Linse: kreatur-mensch „Stadt: Stände de
 
 Kreatur `--selftest --teil=1/5` GRÜN 756 s (45 von 45 Tätern rot beim Namen).
 
-**Offen:** Kreatur `--selftest --teil=2…5/5` am WIP (läuft) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
+Kreatur Teil 2/5 am WIP 97499c1 ROT 803 s: der Grund schreck warf zweimal je Lauf (`_bewohnerSchritt` las `pts[b.wi]` hinter
+dem Ende). Sonde a659ef7: DAS BESETZTE ENDE (`_bewohnerAusweichen`) zählt den letzten Punkt, der Erschrockene trägt den Schritt mit
+seinem Fluchtvektor weiter — ein schlafender Bruch, an main 6fe56b14 grün (125 s), geweckt durch die neue Lage der Stadt am Kopf.
+Schnitt 6a2ab93: der Schritt mit Lenker fragt den Punkt hinter dem Ende nicht, der Weg endet wie jeder erreichte. schreck am
+Kopf: Loop-Würfe 2 → 0, GRÜN 128 s. Die Linse, die ihn beim Namen nannte, ist der Loop-Wurf des Kreatur-Grunds (Datei und Zeile).
+
+**Offen:** Kreatur `--selftest --teil=1…5/5` am WIP 6a2ab93 (läuft neu) · vor-schub und Kreatur-Teile am Kopf (folgen) · Teil 4/5 an main 6fe56b14 unter Last · der Kunde vor dem Stand (leib-ruhe-1).
 
 Kopf: Kopf 1 auf main 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (W10 sperrt die Landung) · beansprucht `karte2.mensch.wirtschaft.markt#2`,
 `karte2.mensch.wirtschaft.stoffstrom#2` · unterste offene Sprosse markt#2 · Karte 2 gebucht 182 von 1 718 · Status ZWISCHENSTAND
