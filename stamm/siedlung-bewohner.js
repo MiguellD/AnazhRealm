@@ -1686,6 +1686,8 @@ class AnazhRealm_siedlung_bewohner {
             .filter((T) => T.sl.rolle === "scheune")
             .map((T) => ({
                 slot: T.si,
+                // (der Hof gehört seiner Siedlung wie jeder Halter: seine Kisten meiden die Stände ihrer Leute, `_bestandStaende`)
+                sied: S,
                 orte: { werk: { x: T.tx + T.ux * vorM, z: T.tz + T.uz * vorM, blick: Math.atan2(-T.ux, -T.uz) } },
                 leute: [],
                 werke: [],

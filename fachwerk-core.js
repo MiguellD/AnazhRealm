@@ -14070,10 +14070,13 @@
     // Steht der Punkt (plan-lokal) IN einem Stück des Platzes — im Tritt eines Stands (sein gedrehter Kasten), im Kreis eines
     // Brunnens, je um `saum` gewachsen — oder im freien Kern der Markt-Gasse (nur mit Ständen: `gang`)? → der Name des Stücks
     // ("stand" · "brunnen" · "gang") oder null. EINE Frage für den Wurf des Wirts und die Zählung der Linse.
-    function imPlatzStueck(plan, x, z, saum, gang) {
+    // `eigen`: der Stand, dessen Händler fragt — DER TRITT DES STANDS GEHÖRT SEINEM HÄNDLER (markt-buch-1, `haendlerPunkt`: er
+    // steht an der Theke, 0,93 m hinter der Mitte, im Kasten seines Tritts ez 1,05); jedem anderen bleibt er ein Stück
+    function imPlatzStueck(plan, x, z, saum, gang, eigen) {
         var pz = plan && plan.platz, T = AUSSTATTUNG.marktstand.tritt, R = AUSSTATTUNG.brunnen.tritt.r, sm = saum > 0 ? saum : 0;
         var st = (plan && plan.staende) || [], br = (plan && plan.brunnen) || [];
         for (var i = 0; i < st.length; i++) {
+            if (i === eigen) continue;
             var q = st[i], th = isFinite(q.th) ? q.th : pz && isFinite(pz.cx) ? Math.atan2(-(pz.cx - q.x), -(pz.cz - q.z)) : 0;
             var co = Math.cos(th), si = Math.sin(th), dx = x - q.x, dz = z - q.z;
             if (Math.abs(dx * co - dz * si) < T.ex + sm && Math.abs(dx * si + dz * co) < T.ez + sm) return "stand";

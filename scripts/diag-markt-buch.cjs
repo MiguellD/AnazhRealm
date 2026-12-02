@@ -309,6 +309,9 @@ function urteil(mutante) {
         const MG = FCq.MARKT_GESETZ;
         const alt = MG.spaltM;
         if (mutante === "fernVonTheke") MG.spaltM = 0.92;
+        // der Täter `eigenOhneWirkung`: der Kern kennt den Händler seines Tritts nicht (`imPlatzStueck` ohne `eigen`)
+        const stueck0 = FCq.imPlatzStueck;
+        if (mutante === "eigenOhneWirkung") FCq.imPlatzStueck = (plan, x, z, saum, gang) => stueck0(plan, x, z, saum, gang);
         const nahe = r._blockerNahe;
         try {
             const bp = st.blueprints.marktstand_dorf;
@@ -330,13 +333,18 @@ function urteil(mutante) {
                     r._blockerNahe = (x, z, R, _, k) => k.push({ blockerAABBs: boxen });
                     const wand = r._bewohnerWand(w, w, true, r._standRand(w));
                     const kante = Math.hypot(w.x - q.x, w.z - q.z) - tisch;
-                    if (wand || kante - kapsel > LUFT_MAX) fern.push(`dorf ${seed} ${nH} Stand ${p.stand}: ${wand ? "der Wirt rückt ihn aus der Wand (Rand " + r._standRand(w) + " m)" : (kante - kapsel).toFixed(2) + " m Luft vor der Theke (Soll ≤ " + LUFT_MAX + ")"}`); // prettier-ignore
+                    // DER TRITT DES STANDS GEHÖRT SEINEM HÄNDLER: sein Punkt liegt in keinem Stück des Platzes außer seinem
+                    // eigenen Tritt (fachwerk `imPlatzStueck` … `eigen` — die Frage des Wirts und der Kreatur-Linse)
+                    const stueck = FCq.imPlatzStueck(P, w.x, w.z, 0, false, p.stand);
+                    if (stueck) fern.push(`dorf ${seed} ${nH} Stand ${p.stand}: im Stück „${stueck}“ (Soll: nur sein eigener Tritt)`);
+                    else if (wand || kante - kapsel > LUFT_MAX) fern.push(`dorf ${seed} ${nH} Stand ${p.stand}: ${wand ? "der Wirt rückt ihn aus der Wand (Rand " + r._standRand(w) + " m)" : (kante - kapsel).toFixed(2) + " m Luft vor der Theke (Soll ≤ " + LUFT_MAX + ")"}`); // prettier-ignore
                     else aus.anTheke.push(kante - kapsel);
                 }
             }
-            if (fern.length) rot.push(`B11 der Händler steht nicht an seiner Theke: ${fern.join(" · ")} — Täter: fachwerk haendlerPunkt (MARKT_GESETZ thekeM + kapselM + spaltM) · stamm _standRand (theke)`); // prettier-ignore
+            if (fern.length) rot.push(`B11 der Händler steht nicht an seiner Theke: ${fern.join(" · ")} — Täter: fachwerk haendlerPunkt (MARKT_GESETZ thekeM + kapselM + spaltM) · imPlatzStueck (eigen) · stamm _standRand (theke)`); // prettier-ignore
         } finally {
             MG.spaltM = alt;
+            FCq.imPlatzStueck = stueck0;
             r._blockerNahe = nahe;
         }
     }
@@ -371,13 +379,14 @@ if (SELBSTTEST) {
         ["kisteSpalte", "B10"],
         ["fernVonTheke", "B11"],
         ["randAnTheke", "B11"],
+        ["eigenOhneWirkung", "B11"],
     ];
     const blind = [];
     for (const [m, zeile] of faelle) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: zwölf Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Front ohne Gasse → B9, die Spalte mit einer Ware → B10, der Händler hinter dem Tritt → B11, der Gehraum an der Theke → B11).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: dreizehn Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Front ohne Gasse → B9, die Spalte mit einer Ware → B10, der Händler hinter dem Tritt → B11, der Gehraum an der Theke → B11, der Tritt ohne seinen Händler → B11).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);

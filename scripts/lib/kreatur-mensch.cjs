@@ -103,6 +103,9 @@ async function menschBuehnen() {
                         platz: !!o.platz,
                         wahl: o.frist && o.frist.c ? [e1(o.frist.c.vx), e1(o.frist.c.vz)] : null,
                         rueck: e1(o.rueck || 0),
+                        // (was er tut und an welchem seiner Orte er steht — der Knoten nennt seine Tätigkeit beim Namen)
+                        akt: o.akt || null,
+                        ort: Object.keys(o.orte || {}).find((k) => o.orte[k] && Number.isFinite(o.orte[k].x) && Math.hypot(o.orte[k].x - o.leib.position.x, o.orte[k].z - o.leib.position.z) < 0.6) || null, // prettier-ignore
                     });
                     const bau = [];
                     r._blockerNahe(x, z, 3, -Infinity, bau);
@@ -356,7 +359,8 @@ async function menschBuehnen() {
         // Kreis = halbe Diagonale der Kiste. `staende` [] ist der Täter: die Kiste, die den Stand der Leute nicht kennt
         const kistenFuesse = (S, staende) => {
             const KC = globalThis.__koerperCore;
-            return (S.liste || [])
+            // (dieselben Halter wie das Bild, `_bestandBildTakt`: die Leute UND die Höfe `S.scheunen`)
+            return [...(S.liste || []), ...(S.scheunen || [])]
                 .filter((b) => b.bestand && (b.bestand.art === "stand" || b.bestand.art === "scheune" || r._stoffstromOfen(b.bestand))) // prettier-ignore
                 .map((b) => ({ b, n: Math.ceil(b.bestand.cap / KC.BESTAND_GESETZ.kiste) }))
                 .map(({ b, n }) => ({ b, n, f: r._bestandFuesse(b, n, staende) }));
@@ -366,11 +370,11 @@ async function menschBuehnen() {
             const kR = A.BESTAND_BILD.kisteM * Math.SQRT1_2;
             const K = kistenFuesse(S, staende);
             const fuesse = K.flatMap((k) => k.f);
-            const ohneFuss = K.filter((k) => k.f.length < r._bestandFussZahl(k.b, k.n)).map((k) => `Kisten ohne Fuß am ${k.b.rolle} #${k.b.same >>> 0}`); // prettier-ignore
+            const ohneFuss = K.filter((k) => k.f.length < r._bestandFussZahl(k.b, k.n)).map((k) => `Kisten ohne Fuß am ${k.b.rolle || "Hof"} #${(k.b.rolle ? k.b.same : k.b.slot) >>> 0}`); // prettier-ignore
             return [...new Set(liste.flatMap((b) => Object.values(b.orte)))]
                 .filter((o) => o?.ur)
                 .flatMap((o) => {
-                    const n = FC.imPlatzStueck(S.plan, o.x - S.ox, o.z - S.oz, 0, false);
+                    const n = FC.imPlatzStueck(S.plan, o.x - S.ox, o.z - S.oz, 0, false, o.theke ? o.stand : -1);
                     const k = fuesse.some(([x, z]) => (x - o.x) ** 2 + (z - o.z) ** 2 < kR * kR);
                     return n || k ? [`${q3(o.x)}/${q3(o.z)} im ${n || "Kiste eines Halters"}`] : [];
                 })
