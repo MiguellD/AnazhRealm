@@ -522,6 +522,18 @@
      "...(RP?"
     ]
    ]
+  ],
+  "kipp": [
+   [
+    "haus",
+    "W5 Kollision == Optik je Gier"
+   ],
+   [
+    {
+     "glied": "_blockerComputePartAABB",
+     "basis": "(alt) => function (entry, part, mul) { const b = alt.call(this, entry, part, mul); const pr = part && part.rotation; if (b && b.obb && pr && (pr.x || pr.z)) delete b.obb; return b; }"
+    }
+   ]
   ]
  }
 }

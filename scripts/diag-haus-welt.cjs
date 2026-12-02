@@ -9,7 +9,9 @@
 //       die Region unter ihm neu baut; der Spieler läuft hin — kein Natur-Eintrag, keine Streu-Zelle, keine Kachel-Pflanze
 //       im Grundriss. Alle Quellen setzen durch EINE Wand (`_naturSetzen`); gewartet wird auf den Konsum, nie auf Takte.
 //   W5  KOLLISION == OPTIK: an jedem Punkt eines 0,5-m-Rasters im Kern-Grundriss urteilt die Welt-Kapsel (der Löser
-//       `_resolveCapsuleVsAABB` gegen die Boxen des Hauses) wie das Gesetzbuch (dieselbe Wand-Regel gegen seine Solids) ≥ 97 %
+//       `_resolveCapsuleVsAABB` gegen die Boxen des Hauses) wie das Gesetzbuch (dieselbe Wand-Regel gegen seine Solids) ≥ 97 % —
+//       JE EBENE (Keller, jede Diele, Dachboden), und kein fremdes Werk hält dort den Leib (der Struktur-Löser des Spielers);
+//       JE GIER: jedes feste Teil jedes Baus kollidiert bei 30° wie bei 0° (der Chokepoint `_blockerComputePartAABB`)
 //   W6  DER FRONTALE ANLAUF: je Kultur läuft der Körper von 6 m vor der Front durch die Tür — mit der Hülle des Fernkörpers allein
 //       (EINE Hülle je Haus: davor keine Blocker) und während die Fernstufe 2 bzw. 1 steht; vor der Schwelle höchstens 1,3 m über dem Boden, nie 1 m
 //       darunter, der Korridor ist begehbar (stetig, solide)
@@ -109,6 +111,8 @@ const BILD = process.argv.includes("--bild");
 //       der Selbsttest war blind, z397)
 //   zugreload: W9: die Wiederkehr nach dem Reload reiht die offenen Slots nicht ein
 //   verblassen: W9: das Verblassen nimmt nur den Eintrag
+//   kipp: W5 je Gier: das gekippte Teil fällt auf die Welt-AABB seiner Ecken (am Glied `_blockerComputePartAABB`: der Stand
+//       vor haus-gang — das Kreuz der Mühle stand als Kasten im Nachbarhaus)
 //   schacht: W10: das Gesetzbuch trägt das Maß des Schachts nicht (`dims.stairX0/X1/Z0` — ein Kommentar mitten in der Zeile
 //       schluckte die Schlüssel, raum-funktion), der Gang um den Lauf zielte ins NaN
 const DEFEKTE = require("../spec/haus-welt/defekte.json").defekte;
@@ -554,6 +558,46 @@ async function proben(phasen) {
             else o.startDorf.fehlt.push(`${sl.kultur}@${Math.round(x)}/${Math.round(z)}`);
         }
     }
+    // W5 JE GIER (haus-gang): ein Bau kollidiert in jeder Gier wie in Gier 0. Je Bauplan mit Teilen, der kein Gewächs ist (der
+    // Bau des Orts: Mühle, Brunnen, Stand, Damm), stellt der EINE Chokepoint (`_blockerComputePartAABB`) die Box jedes festen
+    // Teils bei Gier 0 und bei 30°; auf einem Raster um das Teil urteilt die Kapsel in Rumpf-Höhe im Rahmen des Werks gleich
+    // (≥ 97 %). Die Probe fragt den Chokepoint, nie ein stehendes Werk: sie hängt an keinem Wind und keinem Platz des Plans.
+    // Bis hier stand jedes gekippte Teil als Welt-AABB seiner Ecken (104 von 1 191 festen Teilen, das Kreuz der Bockwindmühle bei 30°: 65,3 % gleich).
+    if (P.has("haus")) {
+        const [gier, rW, STEP] = [Math.PI / 6, A.PLAYER_WALL_RADIUS, A.PLAYER_STEP_UP];
+        const [c, sn] = [Math.cos(gier), Math.sin(gier)];
+        const wg = (o.w5gier = { gierGrad: 30, bauten: 0, teile: 0, gekippt: 0, min: 100, taeter: [] });
+        for (const [name, bp] of Object.entries(s.blueprints || {})) {
+            if (!Array.isArray(bp.parts) || r._istNatur({ type: name })) continue;
+            wg.bauten++;
+            const wo = (g) => ({ type: name, position: { x: 0, y: 0.5, z: 0 }, rotationY: g, scale: 1 });
+            bp.parts.forEach((part, i) => {
+                if (!r._isPartSolid(part)) return;
+                const [b0, bG] = [r._blockerComputePartAABB(wo(0), part), r._blockerComputePartAABB(wo(gier), part)];
+                if (!b0 || !bG) return;
+                wg.teile++;
+                const pr = part.rotation || {};
+                if (pr.x || pr.z) wg.gekippt++;
+                const [mx, mz] = [(b0.minX + b0.maxX) / 2, (b0.minZ + b0.maxZ) / 2];
+                const R = Math.hypot(b0.maxX - b0.minX, b0.maxZ - b0.minZ) / 2 + 2 * rW;
+                const y0 = b0.topY - STEP - 0.05;
+                let [gleich, n] = [0, 0];
+                for (let u = -20; u <= 20; u++)
+                    for (let v = -20; v <= 20; v++) {
+                        const [x, z] = [mx + (u / 20) * R, mz + (v / 20) * R];
+                        const [p0, pG] = [{ x, z }, { x: x * c + z * sn, z: -x * sn + z * c }];
+                        const [gx, gz] = [pG.x, pG.z];
+                        r._resolveCapsuleVsAABB(b0, p0, y0, y0 + 2 * FUSS, rW, -Infinity, {});
+                        r._resolveCapsuleVsAABB(bG, pG, y0, y0 + 2 * FUSS, rW, -Infinity, {});
+                        n++;
+                        if (Math.hypot(p0.x - x, p0.z - z) > 1e-3 === Math.hypot(pG.x - gx, pG.z - gz) > 1e-3) gleich++;
+                    }
+                const p = rund((gleich / n) * 100, 10);
+                wg.min = Math.min(wg.min, p);
+                if (!(p >= 97)) wg.taeter.push(`${name} Teil ${i} (${part.shape}) ${p} %`);
+            });
+        }
+    }
     for (const e of (P.has("haus") ? [...SD, ...H.slice(0, 8)] : []).concat(fe || [])) {
         const h = {
             typ: e.type,
@@ -693,38 +737,70 @@ async function proben(phasen) {
             }
             h.grundrissUeberM = rund(ueber);
         }
-        // W5 KOLLISION == OPTIK auf der Diele-Ebene: die Welt-Kapsel gegen die Gesetzbuch-Wand-Regel je Rasterpunkt
+        // W5 KOLLISION == OPTIK JE EBENE (haus-gang): die Welt-Kapsel gegen die Gesetzbuch-Wand-Regel je Rasterpunkt, auf jeder
+        // Ebene des Hauses — Keller, jede Diele, Dachboden. Die Welt urteilt mit den Boxen DIESES Hauses (`optikProzent`, die
+        // schwächste Ebene) UND mit dem Struktur-Löser des Spielers (`_stepCharacterStructures`: jeder Blocker der
+        // Nachbarschaft): hält er den Leib, wo weder das Gesetzbuch noch die eigenen Boxen eine Wand tragen, steht ein fremdes
+        // Werk im Haus — der Täter beim Namen (`fremdWerk`: Werk@Gier Teil i × Punkte je Ebene). Bis hier maß W5 nur die Diele
+        // gegen die eigenen Boxen: das Kreuz der Mühle (ein gekipptes Teil als Welt-AABB) hielt den Leib auf drei Ebenen des
+        // Nachbarhauses, und nur der Gang (W10) stieß daran.
         {
             const STEP = A.PLAYER_STEP_UP;
             const rW = A.PLAYER_WALL_RADIUS || 0.35;
-            const fussY = 0.66; // haus-lokal knapp über der EG-Diele
-            let gleich = 0;
-            let n = 0;
-            for (let gx = -tu.W / 2 + 0.25; gx < tu.W / 2; gx += 0.5)
-                for (let gz = -tu.D / 2 + 0.25; gz < tu.D / 2; gz += 0.5) {
-                    // das Gesetzbuch: eine Box, deren Oberkante über der Stufe-hoch-Linie liegt und die den Körper
-                    // (Fuß … Fuß + 2·FUSS) schneidet, ist Wand, wenn der Kreis sie berührt — die Regel des Kapsel-Lösers
-                    let gesetzWand = false;
-                    for (const so of Hh.solids || []) {
-                        if (!(so.max[1] > fussY + STEP && so.min[1] < fussY + 2 * FUSS)) continue;
-                        const qx = Math.max(so.min[0], Math.min(gx, so.max[0]));
-                        const qz = Math.max(so.min[2], Math.min(gz, so.max[2]));
-                        if ((qx - gx) ** 2 + (qz - gz) ** 2 < rW * rW) {
-                            gesetzWand = true;
-                            break;
+            const kontakt = [s._wandKontaktNx, s._wandKontaktNz, s._wandKontaktAt];
+            // haus-lokal knapp über der Fläche: die EG-Diele 0,66, jede weitere Diele ebenso weit über ihrem Maß
+            const ebenen = dm.levelsY.map((y, k) => [String(k), k ? y + 0.11 : 0.66]);
+            if (kf) ebenen.unshift(["keller", kf.base + 0.14]);
+            const estrich = auf.find((f) => f.atLevel === "attic");
+            if (estrich) ebenen.push(["dach", estrich.base + estrich.N * estrich.rise + 0.02]);
+            const fremd = new Map();
+            h.optikEbenen = [];
+            for (const [ebene, fussY] of ebenen) {
+                const [y0, y1] = [base + fussY, base + fussY + 2 * FUSS];
+                let gleich = 0;
+                let n = 0;
+                for (let gx = -tu.W / 2 + 0.25; gx < tu.W / 2; gx += 0.5)
+                    for (let gz = -tu.D / 2 + 0.25; gz < tu.D / 2; gz += 0.5) {
+                        // das Gesetzbuch: eine Box, deren Oberkante über der Stufe-hoch-Linie liegt und die den Körper
+                        // (Fuß … Fuß + 2·FUSS) schneidet, ist Wand, wenn der Kreis sie berührt — die Regel des Kapsel-Lösers
+                        let gesetzWand = false;
+                        for (const so of Hh.solids || []) {
+                            if (!(so.max[1] > fussY + STEP && so.min[1] < fussY + 2 * FUSS)) continue;
+                            const qx = Math.max(so.min[0], Math.min(gx, so.max[0]));
+                            const qz = Math.max(so.min[2], Math.min(gz, so.max[2]));
+                            if ((qx - gx) ** 2 + (qz - gz) ** 2 < rW * rW) {
+                                gesetzWand = true;
+                                break;
+                            }
                         }
+                        const w = welt(e, gx, gz);
+                        // der Löser der Kapsel je Box (`_resolveCapsuleVsAABB`) gegen die Boxen DIESES Hauses
+                        const pos = { x: w.x, z: w.z };
+                        for (const bx of e.blockerAABBs || []) r._resolveCapsuleVsAABB(bx, pos, y0, y1, rW, -Infinity);
+                        const weltWand = Math.hypot(pos.x - w.x, pos.z - w.z) > 1e-3;
+                        n++;
+                        if (weltWand === gesetzWand) gleich++;
+                        if (weltWand || gesetzWand) continue;
+                        // die Welt des Spielers: frei im Gesetzbuch und in den eigenen Boxen — wer schiebt dennoch?
+                        const alle = { x: w.x, z: w.z };
+                        r._stepCharacterStructures(alle, y0, y1, rW, null, null);
+                        if (!(Math.hypot(alle.x - w.x, alle.z - w.z) > 1e-3)) continue;
+                        for (const b of r._blockerNahe(w.x, w.z, rW + 1e-6, -Infinity, []))
+                            (b === e ? [] : b.blockerAABBs || []).forEach((bx, i) => {
+                                const q = { x: w.x, z: w.z };
+                                r._resolveCapsuleVsAABB(bx, q, y0, y1, rW, -Infinity);
+                                if (!(Math.hypot(q.x - w.x, q.z - w.z) > 1e-3)) return;
+                                const name = `${b.type}@${gierVon(b)}° Teil ${i} Ebene ${ebene}`;
+                                fremd.set(name, (fremd.get(name) || 0) + 1);
+                            });
                     }
-                    const w = welt(e, gx, gz);
-                    // der Löser der Kapsel je Box (`_resolveCapsuleVsAABB`) gegen die Boxen DIESES Hauses (das Nachbarhaus in der
-                    // Reihe ist nicht sein Gesetzbuch)
-                    const pos = { x: w.x, z: w.z };
-                    for (const bx of e.blockerAABBs || [])
-                        r._resolveCapsuleVsAABB(bx, pos, base + fussY, base + fussY + 2 * FUSS, rW, -Infinity);
-                    const weltWand = Math.hypot(pos.x - w.x, pos.z - w.z) > 1e-3;
-                    n++;
-                    if (weltWand === gesetzWand) gleich++;
-                }
-            h.optikProzent = n ? rund((gleich / n) * 100, 10) : null;
+                const p = n ? rund((gleich / n) * 100, 10) : null;
+                h.optikEbenen.push(`${ebene}:${p}`);
+                if (h.optikProzent === undefined || !(p >= h.optikProzent)) h.optikProzent = p;
+            }
+            h.fremdWerk = [...fremd].map(([name, punkte]) => `${name} × ${punkte}`);
+            // die Frage der Linse schreibt die Parkour-Wand des Spielers nicht: der Gang danach liest nur seine eigenen Kontakte
+            [s._wandKontaktNx, s._wandKontaktNz, s._wandKontaktAt] = kontakt;
         }
         if (kf || auf.length) {
             // jenseits des Schachts: um ihn herum — hinter dem Fuß des Laufs auf der Seite des Körpers, davor auf der des
@@ -2143,7 +2219,19 @@ function urteil(o) {
         const optik = hs.filter((h) => !(h.optikProzent >= 97));
         if (optik.length)
             f.push(
-                `W5 Kollision == Optik: ${optik.length} Häuser unter 97 % (${optik.map((h) => h.typ + "@" + h.gierGrad + "°:" + h.optikProzent + " %").join(" ")})`
+                `W5 Kollision == Optik: ${optik.length} Häuser unter 97 % (${optik.map((h) => h.typ + "@" + h.gierGrad + "° " + (h.optikEbenen || []).join("/") + " %").join(" · ")})`
+            );
+        const fremd = hs.filter((h) => h.fremdWerk && h.fremdWerk.length);
+        if (fremd.length)
+            f.push(
+                `W5 Kollision == Optik, ein fremdes Werk hält den Leib im Haus: ${fremd.map((h) => h.typ + "@" + h.gierGrad + "° ← " + h.fremdWerk.join(", ")).join(" · ")}`
+            );
+        const wg = o.w5gier;
+        if (!wg || !(wg.gekippt >= 1))
+            f.push(`W5 Aufbau: je Gier blind — ${wg ? `${wg.teile} feste Teile, ${wg.gekippt} gekippt` : "keine Probe"}`);
+        else if (wg.taeter.length)
+            f.push(
+                `W5 Kollision == Optik je Gier: ${wg.taeter.length} von ${wg.teile} festen Teilen der Bauten kollidieren bei ${wg.gierGrad}° anders als bei 0° (${wg.taeter.slice(0, 8).join(" · ")}; Soll ≥ 97 %)`
             );
         if (!o.w7 || !(o.w7.haeuser >= 6))
             f.push(`W7 Aufbau: ${o.w7 ? o.w7.haeuser : "?"} Dorf-Häuser abgetastet (Soll ≥ 6)`);
@@ -2450,6 +2538,7 @@ function zeile(o) {
             : "") +
         JSON.stringify(
             {
+                W5: o.w5gier,
                 W4: o.w4,
                 weg: o.w4weg,
                 fern: o.fernOrt,
