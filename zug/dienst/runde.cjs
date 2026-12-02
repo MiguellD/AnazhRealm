@@ -991,7 +991,7 @@ if (was === "lies") {
     // Die Mutante ohne Diff und k2 (RUNDE_MUTANTE=bewegt-aus) behält nur x.d — die unbewegte fällt heraus, die Front-Sprosse ohne Akte bleibt
     const sp = path.join(tmp, "sp"), spP = path.join(sp, "punkte");
     fs.mkdirSync(path.join(spP, "stationen"), { recursive: true }), fs.mkdirSync(path.join(sp, "gesetz"), { recursive: true });
-    const gd = (datum, ...a) => cp.execFileSync("git", a, { cwd: sp, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...WER, GIT_AUTHOR_DATE: datum, GIT_COMMITTER_DATE: datum } });
+    const gd = (datum, ...a) => cp.execFileSync("git", a, { cwd: sp, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...WER, GIT_AUTHOR_DATE: datum, GIT_COMMITTER_DATE: datum } });
     gd("2026-11-20T00:00:00Z", "init", "-q", sp);
     fs.writeFileSync(path.join(sp, "gesetz", "x.js"), "1\n"), fs.writeFileSync(path.join(sp, "gesetz", "y.js"), "1\n");
     fs.writeFileSync(path.join(spP, "stationen", "k2-x.js"), "1\n"), fs.writeFileSync(path.join(spP, "stationen", "k2-y.js"), "1\n");
