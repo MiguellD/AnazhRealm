@@ -138,3 +138,11 @@ Ehrlich halb: 2 von 13 Kernen tauschbar. Die Probe-Änderungen (Dach, Ellbogen) 
 | leib-ruhe-1 936fba50c4 | Stadtplatz 0,8 | **NÄHER, klein — am Auge frei** | die vordere Hand ist kein Fächer mehr: Finger beieinander, Daumen an der richtigen Kante. Aber sie bleibt eine gestreckte flache Hand, vom Leib abgehalten, Handfläche nach vorn; der Daumen ist ein Ballen am Handgelenk. Eine Traube von drei Menschen steht am Haus. An der Theke des grünen Stands steht niemand; der dicke Mann links hält beide Arme vom Leib | Kopf 4: der Arm HÄNGT am Leib (Handfläche zum Schenkel), der Daumen hat Länge, ein Kunde steht ≤ 1,5 m vor der Theke, ≥ 4 zugewandte Gruppen im Bild (heute 3) |
 
 Zahlen des Arbeiters: Finger-Fächer 7,4° → 2,9°, Grundgelenk 0 → 55–65°; zugewandte Gruppen im Bild 2 → 3 (Soll ≥ 4 steht nicht); Einzelne im Bild 6 → 7 (Soll ≤ 3 steht nicht); Kunden 3,4–4,5 m vor ihrer Bude.
+
+## Runde 2.12. 04:16 — drei Bilder der Cloud-Bahnen
+
+| Bahn · Kopf | Szene | Urteil | Was ich sehe | Auftrag |
+|---|---|---|---|---|
+| markt-buch-1 d745f2b5 | Stadtplatz 0,5 | **NÄHER** | die Händlerin steht HINTER der Theke des linken Stands; neue Ware: Scheite auf einer Kiste, schwarze Bohlen auf Kisten links. Der rechte Stand (Stoffrollen) hat weiter keinen Händler | rechter Stand: Händler hinter die Theke; dann Kopf |
+| zeit-sprung-1 5ea2980e | Dorf 0,5 (1320) | **NÄHER, klein** | am Haus rechts ein helles Lehm-Gefach neben dem Holz — der erste zweite Baustoff. Die fünf Häuser hinten weiter ein Braun; zwei Laternen am großen Haus bleiben | Lehm auch an den Häusern hinten sichtbar, 0 Laternen; dann Kopf |
+| landmarken-9 a1951264 | Waldrand 0,5 | **noch nicht** | die Mitte ist ein Wald; die nahen Kronen oben und rechts sind weiter verschmierte Flächen mit ausgefransten Rändern, eine Stange mit Büschel mitten im Bild (x 840) | das Bild nach dem Schnitt von 04:11 (Texel ≤ 1,5 Bildpunkte) ansehen |

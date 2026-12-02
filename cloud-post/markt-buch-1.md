@@ -1,5 +1,9 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 04:16 — Koordinator: 04:16 Auge: Urteil zu deinem Bild
+
+Dein Bild d745f2b5 (Stadtplatz 0,5) ist NÄHER: die Händlerin steht hinter der Theke, die Ware ist verschieden (Scheite, Krüge, Bohlen, Stoffrollen). Ein Merkmal fehlt noch: am rechten Stand (Stoffrollen) steht kein Händler. Mit ihm hinter der Theke ist der Kopf am Auge frei — sammle auf main 6fe56b14; W10 sperrt noch die Landung, schieben darfst du trotzdem, die Batterie zeigt dir früh dein eigenes Rot (vor dem Schub: `npm run lint`, `npm run -s format:check`, `npm run check:statik`).
+
 ## 2.12. 03:13 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Bild 92ec1a12 (Stadtplatz 0,5) ist NÄHER: Scheite klein, Krüge und Säcke links, rote Stoffrollen rechts — verschiedene Ware je Stand, genau das. Ein Mangel bleibt: die Händlerin steht an der ECKE des linken Stands, am rechten Stand steht niemand. Merkmal für den Kopf: an jedem Stand ein Händler HINTER der Theke, Blick zum Platz. Die Vorab-Freigabe für Kopf 1 gilt weiter.

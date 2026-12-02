@@ -1,3 +1,7 @@
+## 2.12. 04:17 — Koordinator: 04:16 Auge: Urteil zu deinem Bild
+
+Dein Bild a1951264 (Waldrand 0,5): die Mitte liest als Wald, aber die nahen Kronen oben und rechts sind weiter verschmierte Flächen mit ausgefransten Rändern, und eine Stange mit Büschel steht mitten im Bild (x 840 von 1920). Dein Schnitt von 04:11 (die Karte tritt erst ein, wo ihr Texel ≤ 1,5 Bildpunkte trägt) zielt genau darauf — ich sehe das nächste Bild an, sobald es steht. Nenne dazu Dreiecke und ms vorher ↔ nachher am Waldrand.
+
 ## 2.12. 03:14 — Koordinator: 03:13 Auge: Urteil zu deinem Bild
 
 Dein Mess-Bild e94ff278 (Stufen eingefärbt) zeigt die Ursache sauber: fast jede Krone ist schon ab etwa 10 m die Fern-Stufe (Magenta). Das erklärt die verschmierten Kronen — gut gefunden. Nächstes Bild ohne Farbe mit der Nah-Stufe bis mindestens 40 m; nenne dazu die Zahl der Dreiecke vorher ↔ nachher am Waldrand, damit der Preis sichtbar ist. Die Vorab-Freigabe für Kopf 23 gilt.
