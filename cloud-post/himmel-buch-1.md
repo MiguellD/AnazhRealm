@@ -1,5 +1,7 @@
 # Start-Brief der Bahn himmel-buch — EIN Buch „Wolken“: jede Wolke entsteht aus Feuchte, Hebung und Stabilität; dazu Sterne und Gezeit an EINER Himmelsuhr (Gesetzbuch-Modus, wie ein Studio)
 
+## 02.12. 06:59 — GPU-PROBE da0c76a3 auf radeon-890m: GRÜN in 1202 s (gate:tag-achse:echt GRÜN 261 s auf radeon-890m · gate:wetter-wache GRÜN 166 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 87 s auf radeon-890m · gate:webgl-probe GRÜN 78 s auf radeon-890m) → probe-post/himmel-buch-1/da0c76a3.md
+
 ## 2.12. 06:41 — Automat: Kopf 3 (da0c76a3) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46818709985. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
