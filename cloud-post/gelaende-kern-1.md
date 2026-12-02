@@ -3,7 +3,8 @@
 ## 2.12. 11:40 — main ea518a25 im Kopf-13-Baum (W10 haus-gang-1 steht am main; die Mehrspieler-Heilung noch nicht)
 
 - **Berührte Dateien (mein Gebiet):** `gelaende-core.js` · `hoehlen-core.js` · `spec/profiband/haushalt.json` · dieses Blatt. Der Merge rührt fremde Dateien nur als Vereinigung an: `package.json` check:vorab (meine drei Kerne + `wolken-core.js` von himmel-buch-1), `spec/stamm/modul-karte.json` (Wasser/hydro `_kreaturDachRichtung` + `_gezeitHafen`/`_gezeitMond`; Stoff/material meine fünf Gestein-Namen + `_durchsichtTsl`/`_streuWeichGewicht`/`_streuWeicht`), die Versions-Stempel auf 18.546.490 (auch `worlds/hoehlen|krater|schicht`). merge-tree der Wurzeln: 6 Konflikte, alle Listen oder Stempel, 0 im Gesetz.
-- **Vor-Schub am Merge 8c97387:** check:statik · format:check · lint — 3 Befehle grün. Bär und Stadtverkehr am Merge laufen (node, gleiche Saat); die Zahlen stehen im nächsten Eintrag.
+- **Vor-Schub am Merge 8c97387:** check:statik · format:check · lint — 3 Befehle grün. Gegen-Lauf am Merge (node, gleiche Saat): Bär ruhen 0,457 · Nahrung 0,396 · ziehen 0,147 — `tagesbudget` GRÜN wie main; Stadtverkehr (`--verkehr --stunde 10 --sek 60`) Urteil für Urteil gleich dem Lauf am main 9cc72f3e (K2–K11 GRÜN, VK nur das kurze Fenster 60 s < 300 s, 5 Ankünfte).
+- **Offen am WIP 7221c5e1:** der `bild:`-Ruf hoehle-gang@0.5 · krater-rand@0.35 (GPU-Probe lief an); der Vorprüf-Kopf 13 wartet auf „beide Wände heil“. Gesichert 11:45 vor dem Konto-Wechsel.
 - **Kein Vorprüf-Kopf** bis „beide Wände heil“ (Ordnung 09:50); dieser Stand liegt als WIP mit `bild:`-Ruf.
 
 ## 2.12. 11:25 — die Bilder und der Verkehr
