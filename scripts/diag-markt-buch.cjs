@@ -24,12 +24,13 @@
 //                          Material der Bühne sind gestellt (Boden 0, kein Grundriss, ein schlichtes Material), die Kette nicht
 //   B9 DER HÄNDLER STEHT HINTER DER THEKE  am Plan der Stadt (`exportSettlement` „dorf 7 300“ und „dorf 7 30“) tritt kein Mast in den
 //                          Raum des Händlers (fachwerk `haendlerPunkt`, `MARKT_GESETZ.haendlerRaumM` = Kapsel + Raum eines Gehenden):
-//                          sonst rückt ihn der Wirt aus der Wand fort (Bild 50faf759: hinter der Theke stand niemand, 3,0 m daneben)
+//                          sonst rückt ihn der Wirt aus der Wand fort (Bild 50faf759: hinter der Theke stand niemand, 3,0 m daneben);
+//                          und jede Front blickt zur Gasse (der Gast näher an ihr als sein Stand — die Reihe 0–2 kehrte ihr den Rücken)
 //   B10 DER NACHBAR TRÄGT EINE ANDERE WARE  am Raster der Stadt („dorf 7 300“) trägt kein Stand dieselbe Kiste wie sein nächster
 //                          (Bild 50faf759: drei Buden im Blick, dreimal Fleisch — `W[k mod |W|]` gab jeder Spalte eine Ware)
 // --selftest: je ein Täter beim Namen — der Ort ohne Markt, der Preis ohne Knappheit, die stumme Tafel, der Zwilling der Herstellung
 // im koerper-Kern, das Dorf ohne Buch, die Auslage aus dem Würfel (die Gestalt 1–3 des alten Stands), die geschlossene Kiste (die
-// Kiste ohne Ware, wie bis markt-buch-1), die Laterne an der Theke (der Setzer ohne den Raum des Händlers), die Spalte mit einer Ware (`W[k mod |W|]`) — jeder MUSS seine Zeile rot
+// Kiste ohne Ware, wie bis markt-buch-1), die Laterne an der Theke (der Setzer ohne den Raum des Händlers), die Front ohne Gasse (die Parität der Zeile), die Spalte mit einer Ware (`W[k mod |W|]`) — jeder MUSS seine Zeile rot
 // machen (kein vakuöses Grün).
 //   node scripts/diag-markt-buch.cjs [--selftest]
 // ============================================================================
@@ -274,8 +275,16 @@ function urteil(mutante) {
                 const p0 = FCp.platzAnziehung(P).punkte.find((p) => p.art === "haendler");
                 if (p0) P.laternen = (P.laternen || []).concat([{ x: p0.x + p0.qx * 1.16, z: p0.z + p0.qz * 1.16 }]);
             }
+            // der Täter der Front: die Reihe aus der Parität ihrer Zeile — beide Reihen nach Norden, wie bis markt-buch-1
+            if (mutante === "frontWeg") P.staende = P.staende.map((q) => Object.assign({}, q, { th: 0 }));
             const soll = FCp.AUSSTATTUNG.laterne.tritt.r + MG.haendlerRaumM;
-            const hp = FCp.platzAnziehung(P).punkte.filter((p) => p.art === "haendler");
+            const PA = FCp.platzAnziehung(P);
+            const hp = PA.punkte.filter((p) => p.art === "haendler");
+            // DIE FRONT ZUR GASSE: der Gast steht näher an der Gasse des Markts (der Mitte des Platzes ohne Gasse) als sein Stand
+            const c = PA.gang || { x: P.platz.cx, z: P.platz.cz, ux: 0, uz: 0 };
+            const zurGasse = (x, z) => (c.ux || c.uz ? Math.abs((x - c.x) * -c.uz + (z - c.z) * c.ux) : Math.hypot(x - c.x, z - c.z)); // prettier-ignore
+            for (const g of PA.punkte.filter((p) => p.art === "gast"))
+                if (zurGasse(g.x, g.z) >= zurGasse(g.zu.x, g.zu.z)) zuNah.push(`dorf ${seed} ${nH} Stand ${g.stand}: die Front kehrt der Gasse den Rücken (der Gast ${zurGasse(g.x, g.z).toFixed(1)} m, der Stand ${zurGasse(g.zu.x, g.zu.z).toFixed(1)} m von ihr; Täter: fachwerk dorfLayout th der Reihe)`); // prettier-ignore
             if (!hp.length) zuNah.push(`dorf ${seed} ${nH} trägt keinen Stand`);
             for (const p of hp) {
                 const l = (P.laternen || []).reduce((m, q) => (Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? q : m), { x: Infinity, z: Infinity }); // prettier-ignore
@@ -313,6 +322,7 @@ if (SELBSTTEST) {
         ["auslageZufall", "B7"],
         ["kisteZu", "B8"],
         ["laterneAnTheke", "B9"],
+        ["frontWeg", "B9"],
         ["kisteSpalte", "B10"],
     ];
     const blind = [];
@@ -320,7 +330,7 @@ if (SELBSTTEST) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: neun Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Spalte mit einer Ware → B10).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: zehn Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8, Laterne an der Theke → B9, die Front ohne Gasse → B9, die Spalte mit einer Ware → B10).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);
