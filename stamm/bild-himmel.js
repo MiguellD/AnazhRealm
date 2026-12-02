@@ -417,8 +417,25 @@ class AnazhRealm_bild_himmel {
             const poly = t.mul(e5).add(e4).mul(t).add(e3).mul(t).add(e2).mul(t).add(e1).mul(t);
             return TSL.sign(x).mul(float(1).sub(poly.mul(TSL.exp(ax.mul(ax).negate()))));
         });
-        // die Scheibe in Welt-Einheiten auf der Kugel: der Halbmesser des Punkts, mindestens `minPx` Pixel
-        const halb = TSL.max(attribute("aKante", "float").mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
+        // E ÷ E_G des Punkts (unten: DAS GLIED AUGE → SCHIRM) — hier zuerst, die Scheibe über Weiß (unten) liest ihn schon im Ort
+        const kq = attribute("aKante", "float").div(SB.theta0);
+        const eFeld =
+            (__weltLicht.KOSMOS.sternLx0 * 10 ** (-0.4 * __weltLicht.KOSMOS.feldGrenze)) / __weltLicht.EINHEIT_LX;
+        const ueber = kq.mul(kq).mul(eFeld).mul(uAuge).mul(SB.kern).div(SB.schwelle);
+        // DAS LICHT DES KERNS im belichteten Raum (E × uAuge × SB.kern: so hell stünde das EINE Pixel, das ihn ganz trägt) und DIE
+        // SCHEIBE ÜBER WEISS (stern-groesse): trägt der Kern mehr als das Bild-Weiß der Tonkurve (`sternBild.weiss`), steht er als
+        // Scheibe auf Weiß, deren Fläche sein Licht trägt — π·r² · Weiß = Licht des Kerns, r = √(Licht ÷ Weiß ÷ π) Pixel. Der Fluss
+        // bleibt: über Weiß wächst die Fläche statt der Helligkeit, r ∝ √E wie im Gesetz der Profis (Stellarium `StelSkyDrawer::
+        // computeRCMag`: der Halbmesser ∝ √Leuchtdichte, unter dem kleinsten dimmt das Licht statt der Fläche). Bis hier schnitt
+        // die Schulter der Tonkurve jedes Kern-Pixel über Weiß ab: der Stern der Klasse 0 stand so groß wie der der Klasse 4
+        // (GTX 1050, Dorf Mitternacht: sichtbare Fläche 21 ↔ 7 Pixel, Spitze höchstens Luma 182 — „Sterne gleich große Punkte“).
+        const kernLicht = ueber.mul(SB.schwelle);
+        const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(SB.weiss), 1).div(Math.PI)); // in Pixeln
+        // die Scheibe der Streu-Funktion in Welt-Einheiten auf der Kugel: der Halbmesser des Punkts, mindestens `minPx` Pixel — der
+        // Saum ist auf ihr normiert und endet an ihr; das Quad trägt dazu die Scheibe über Weiß samt ihrem Kanten-Pixel (nur über
+        // Weiß: darunter steht jeder Punkt Zahl für Zahl wie bis hier)
+        const halbSaum = TSL.max(attribute("aKante", "float").mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
+        const halb = TSL.max(halbSaum, uPixel.mul(rWeiss.add(1)).mul(TSL.step(float(SB.weiss), kernLicht)));
 
         const starMat = new THREE.MeshBasicNodeMaterial();
         // die Vorlage des Quads wächst VOR der Instanz-Matrix (Lehre 22): die Instanz trägt Ort und Blick, der Stoff die Kante
@@ -436,7 +453,7 @@ class AnazhRealm_bild_himmel {
         const dw = length(uv.sub(vec2(float(0.5), float(0.5)))).mul(halb.mul(2)); // Abstand zur Mitte auf der Kugel
         const gp = uPixel.mul(GRAD / RADIUS); // Grad je Pixel
         const th = dw.mul(GRAD / RADIUS);
-        const thR = halb.mul(GRAD / RADIUS);
+        const thR = halbSaum.mul(GRAD / RADIUS);
         const a = gp.mul(0.5).add(SB.a);
         // DER KERN ÜBER DIE FLÄCHE DES PIXELS (stern-uhr): der optische Kern allein (σ_o = (0,02°/√2) ÷ Grad je Pixel, unten
         // `sigmaMin`), exakt über das Pixel integriert — je Achse ½·[erf((d + ½)/(√2 σ_o)) − erf((d − ½)/(√2 σ_o))], d der Abstand
@@ -457,6 +474,14 @@ class AnazhRealm_bild_himmel {
                 .sub(erf(d.sub(0.5).mul(k2)))
                 .mul(0.5);
         const kern = achse(sx).mul(achse(sy)); // der Anteil des Kerns in DIESEM Pixel
+        // über Weiß: die Deckung DIESES Pixels durch die Scheibe (Kante über ein Pixel), × Weiß ÷ Licht des Kerns — Σ = 1 wie der Kern
+        const scheibe = rWeiss
+            .sub(length(vec2(sx, sy)))
+            .add(0.5)
+            .clamp(0, 1)
+            .mul(SB.weiss)
+            .div(kernLicht);
+        const kernTeil = TSL.select(kernLicht.greaterThan(SB.weiss), scheibe, kern);
         // ∫ 2πθ (θ + a)^(−3) dθ und ∫ 2πθ (θ + a)^(−2) dθ von 0 bis θR
         const aR = thR.add(a);
         const I3 = float(1)
@@ -472,8 +497,9 @@ class AnazhRealm_bild_himmel {
         const saum = float(SB.nah)
             .div(ta.mul(ta).mul(ta).mul(I3))
             .add(float(SB.fern).div(ta.mul(ta).mul(I2)))
-            .mul(gp.mul(gp));
-        const psf = kern.mul(SB.kern).add(saum); // je Pixel², auf der Scheibe Σ = 1
+            .mul(gp.mul(gp))
+            .mul(TSL.step(dw, halbSaum));
+        const psf = kernTeil.mul(SB.kern).add(saum); // je Pixel², auf der Scheibe Σ = 1
         // DAS LICHT JE PUNKT trägt die Instanz-Farbe (`setColorAt`): r184 multipliziert sie selbst in die Farbe des Stoffs
         // (NodeMaterial.setupDiffuseColor, `vInstanceColor`) — EINMAL. Bis licht-eine-skala las der Knoten sie zusätzlich als
         // Attribut: die Farbe stand im Quadrat (bei Tönen um 1 unsichtbar; mit dem Licht in der EINEN Skala, 10⁻¹⁰ je Punkt,
@@ -496,10 +522,6 @@ class AnazhRealm_bild_himmel {
         // Halbmesser seiner Scheibe (`_sternKante`: (aKante ÷ θ0)² = 10^(0,4·(feldGrenze − m)), E = sternLx0 ÷ EINHEIT_LX ·
         // 10^(−0,4·feldGrenze) · (aKante ÷ θ0)²) — ein Instanz-Attribut, das Zeichner und Arena tragen. Die Instanz-Farbe liegt dort
         // unter `instanzFarbe`, nie als Attribut `instanceColor`: so gelesen stand E auf 0, und jeder Punkt blendete aus.
-        const kq = attribute("aKante", "float").div(SB.theta0);
-        const eFeld =
-            (__weltLicht.KOSMOS.sternLx0 * 10 ** (-0.4 * __weltLicht.KOSMOS.feldGrenze)) / __weltLicht.EINHEIT_LX;
-        const ueber = kq.mul(kq).mul(eFeld).mul(uAuge).mul(SB.kern).div(SB.schwelle);
         const gesehen = TSL.smoothstep(float(10 ** -0.2), float(1), ueber);
         // DIE SCHWELLE VOR DEM HIMMEL (stern-station): `schwelle` trägt über schwarzem Himmel 20 von 255 auf den Schirm; vor dem
         // Himmel des Tags trägt derselbe belichtete Schritt durch die Tonkurve und die Ausgabe (sRGB) weniger (vor Luma 180 etwa 8)
@@ -4016,6 +4038,9 @@ AnazhRealm.HIMMEL = Object.freeze({
         theta0: 0.03,
         minPx: 1,
         schwelle: 0.0334,
+        // das Bild-Weiß im belichteten Raum (stern-groesse): ab 1 zieht die Tonkurve jeden Ton zu Weiß (`tonKurve`, `BELICHTUNG.weiss`) —
+        // ein Kern über ihm steht als Scheibe auf Weiß, deren Fläche sein Licht trägt (`_buildStarField`)
+        weiss: 1,
         // die Untergrenze von σ_o in Pixeln (stern-uhr, Nenner des Knotens): bei 0,01 Pixel steht
         // erf(½ ÷ (√2 σ_o)) = erf(35) in float32 auf 1 — der ganze Kern in EINEM Pixel, die Grenze ändert keinen Wert, sie hält nur
         // den Nenner endlich (σ_o → 0 bei groben Pixeln: 0,04 Pixel im Szenen-Ziel des Fensters der Station, 270 Zeilen bei 75°)
