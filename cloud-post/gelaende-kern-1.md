@@ -1,5 +1,12 @@
 # Stand-Blatt gelaende-kern-1 — ZWISCHENSTAND
 
+## 2.12. 10:20 — das Rot meines Kopfs (Ordnung 09:49 Punkt 3): EIGEN, an der Wurzel geschnitten
+
+- **Berührte Dateien:** `hoehlen-core.js` (der Einsturz des Ausgangs), dieses Blatt. Kein Schnitt in `stamm/gelaende-kollision.js` oder am Stadtplatz.
+- **Gegen-Lauf (node, `diag-kreatur-takt.cjs --proben tagesbudget`, gleiche Saat):** main 9cc72f3e GRÜN — Bär ruhen 0,457 · Nahrung 0,396 · ziehen 0,147; Kopf 10 und Kopf 11 GRÜN, dieselben Zahlen; Kopf 11 + allein `hoehlen-core.js` von Kopf 12 ROT 0,303 · 0,266 · 0,431, Zahl für Zahl die CI. Nicht gewürfelt: eigen.
+- **Die Wurzel:** der erste Bär der Probe stand 72 Spielstunden am Höhlenmund (−239, −196), ohne einen Trunk (3 → 0). Kopf 12 ließ die Kluft im Schüttwinkel zurückweichen, aber erst ab der Achse: darunter stand die runde Flanke der Röhre mit 52° (41,5 → 44,1 m auf 2 m), und jede Spalte urteilte mit ihrer eigenen Fläche, ob das Dach bricht — über der Rampe hinter dem Knick brach der waagrechte Gang (Deck 5,7 m), die Rampe hielt (8,7 m), dazwischen blieb eine 0,8 m dünne Platte.
+- **Der Schnitt (WIP):** der Einsturz ist ein Urteil des STÜCKS (`netzAusgang` setzt den Knick, wo nur noch `decke` m Fels stehen: der waagrechte Gang bricht ganz, die Rampe hält ganz), die Kluft endet am Knick an der Portal-Wand, und ihre Halde liegt als Tangente an der Röhre — keine Wand der Kluft steiler als 35°. Nachher: Bär 0,457 · 0,396 · 0,147, Trünke 0 → 3, GRÜN; gate:hoehlen-sicht GRÜN; der Strahl des Messorts hoehle-gang bleibt 2,00 m über der Sohle und tritt 19 m vor dem Spieler ins Freie.
+
 ## 2.12. 09:45 — die drei Zeilen (ORDNUNG des Koordinators 09:37)
 
 - **Letzter Kopf:** 40516a2181ddee8d65cf8976c5c04980f164c829 (Kopf 12, gelaende-kern-1; GPU-Probe GRÜN 09:04; voll 10/18 „Die Kreatur-Linse Teil 2“ ROT 09:14 am Tagesbudget des Bären — ruhen 0,303 gegen 0,45, ziehen 0,431 gegen 0,15; die Wurzel lese ich gegen den Lauf am main). Der Arbeitsstand liegt als WIP auf gelaende-kern-1-wip (Baum von a0f43dba plus dieses Blatt).

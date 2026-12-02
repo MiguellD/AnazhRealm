@@ -56,19 +56,23 @@
         // Portal unter `decke` m Fels — der Einsturz-Eingang (Ford & Williams 2007: Höhlen öffnen sich zum Tag, wo ihre Decke
         // einbricht). Vorher stand die Röhre bis zur Fläche geschlossen und schnitt den Hang als Schlüsselloch mit überhängenden
         // Wänden: an der Mündung bei (−238, −202) (Bär-Probe tagesbudget) ging ein Leib hinein und kam weder vor noch seitlich hinaus
-        // DER EINSTURZ IST SCHUTT (`boeschung` 35°): das Dach einer runden Röhre ist ihr Gewölbe über der Kämpferlinie (der
-        // Achse) — bricht es, weichen die Wände der Kluft von der Achse an im Schüttwinkel des gebrochenen Fels zurück, nur die
-        // Sohle darunter steht im festen Gestein (White & White 1969, NSS Bull. 31: 83–96: der Verbruch löst sich aus dem
-        // Gewölbe; Carson 1977, Earth Surf. Proc. 2: 363–380: Talus und Schutt 34–37°). Bis gelaende-kern-1 Kopf 12 stand der Einsturz senkrecht bis zur
+        // DER EINSTURZ IST SCHUTT (`boeschung` 35°): bricht das Gewölbe der Röhre, liegt die Kluft im Schüttwinkel des gebrochenen
+        // Fels — keine Wand steiler als er: die Halde läuft als Tangente an die Röhre hinab, wo deren Wand flacher wird als 35°,
+        // und überschüttet die steile Flanke darunter; unter dem Berührpunkt bleibt die Sohle der Röhre (White & White 1969, NSS
+        // Bull. 31: 83–96: der Verbruch löst sich aus dem Gewölbe und liegt auf der Sohle; Carson 1977, Earth Surf. Proc. 2:
+        // 363–380: Talus und Schutt 34–37°). In Kopf 12 wich die Wand erst ab der Achse zurück, darunter stand die runde Flanke
+        // mit 52° (41,5 → 44,1 m auf 2 m): der Bär der Probe tagesbudget ging die Halde hinab und kam 72 Spielstunden nicht
+        // hinauf (ruhen 0,457 → 0,303, gate:nervensystem-fachwerk). Bis gelaende-kern-1 Kopf 12 stand der Einsturz senkrecht bis zur
         // Fläche: eine 6 m schmale, bis 12,04 m tiefe Kluft im Gras bei (−76, 194), die welt-orte `kante` als nächstes Kliff
         // der Welt fand — der GT fuhr mit 12 m/s hinein (gate:fahr-leben S2, CI 1,26 m Sprung, Luft 446/531).
         ausgang: Object.freeze({ steigung: 0.5, schritt: 6, max: 240, ueber: 4, r: 3, sohle: 1, boeschung: 35 }),
     });
-    // die Kotangente und der Sinus des Schüttwinkels (netzSpalte, netzDichte) und die halbe Breite der Kluft an der Fläche,
-    // höchstens: die Röhre + (`decke` + r) m Schutt über der Achse im Schüttwinkel
+    // Kotangente, Sinus und Kosinus des Schüttwinkels (netzSpalte, netzDichte) und die halbe Breite der Kluft an der Fläche,
+    // höchstens: die Halde, die die Röhre berührt (in Achshöhe r / sin), + (`decke` + r) m über der Achse im Schüttwinkel
     const B_COT = 1 / Math.tan((HOEHLE.ausgang.boeschung * Math.PI) / 180);
     const B_SIN = Math.sin((HOEHLE.ausgang.boeschung * Math.PI) / 180);
-    const KLUFT_MAX = HOEHLE.ausgang.r + (HOEHLE.decke + HOEHLE.ausgang.r) * B_COT;
+    const B_COS = Math.cos((HOEHLE.ausgang.boeschung * Math.PI) / 180);
+    const KLUFT_MAX = HOEHLE.ausgang.r / B_SIN + (HOEHLE.decke + HOEHLE.ausgang.r) * B_COT;
     const R_GRENZE = Math.max(HOEHLE.rMax * HOEHLE.halle, KLUFT_MAX) + 1;
 
     // der Hash der Saat: FNV-1a über den Namen, dann je Ganzzahl-Tupel ein Mischer (murmur3-Finalizer) → [0, 1)
@@ -235,12 +239,13 @@
                     if (Math.max(A.x, B.x) < x0 || Math.min(A.x, B.x) > x1 || Math.max(A.z, B.z) < z0 || Math.min(A.z, B.z) > z1) continue;
                     liste.push(Object.freeze([0, A.x, A.y, A.z, B.x, B.y, B.z, A.r, Math.max(A.r, B.r), 0]));
                 }
-                // der Ausgang in zwei Stücken: die Rampe bis zum Knick, der waagrechte Gang bis zum Tag
+                // der Ausgang in zwei Stücken: die Rampe bis zum Knick (1: ihr Dach hält, über ihr stehen ≥ `decke` m Fels), der
+                // waagrechte Gang vom Knick bis zum Tag (2: eingebrochen — `netzAusgang` setzt den Knick, wo nur noch `decke` m stehen)
                 const E = netzAusgang(N, A);
                 if (E)
-                    for (const [p, q] of [[[A.x, A.y, A.z], [E[3], E[4], E[5]]], [[E[3], E[4], E[5]], [E[0], E[1], E[2]]]])
+                    for (const [p, q, art] of [[[A.x, A.y, A.z], [E[3], E[4], E[5]], 1], [[E[3], E[4], E[5]], [E[0], E[1], E[2]], 2]])
                         if (!(Math.max(p[0], q[0]) < x0 || Math.min(p[0], q[0]) > x1 || Math.max(p[2], q[2]) < z0 || Math.min(p[2], q[2]) > z1))
-                            liste.push(Object.freeze([0, p[0], p[1], p[2], q[0], q[1], q[2], HOEHLE.ausgang.r, HOEHLE.ausgang.r, 1]));
+                            liste.push(Object.freeze([0, p[0], p[1], p[2], q[0], q[1], q[2], HOEHLE.ausgang.r, HOEHLE.ausgang.r, art]));
             }
         L = Object.freeze(liste);
         if (N.zellen.size > 20000) N.zellen.clear();
@@ -254,7 +259,7 @@
         let aus = null;
         for (let n = 0; n < liste.length; n++) {
             const s = liste[n];
-            let cy, r, dh2;
+            let cy, r, dh2, u = 0;
             if (s[0] === 1) {
                 const dx = x - s[1], dz = z - s[3];
                 dh2 = dx * dx + dz * dz;
@@ -263,20 +268,25 @@
             } else {
                 const ex = s[4] - s[1], ez = s[6] - s[3];
                 const l2 = ex * ex + ez * ez;
-                let u = l2 > 0 ? ((x - s[1]) * ex + (z - s[3]) * ez) / l2 : 0;
+                u = l2 > 0 ? ((x - s[1]) * ex + (z - s[3]) * ez) / l2 : 0;
+                // hinter dem Knick (u < 0) liegt die Rampe unter ihrem Dach: dort endet die Kluft an der Portal-Wand
+                if (u < 0 && s[9] === 2) continue;
                 u = u < 0 ? 0 : u > 1 ? 1 : u;
                 const dx = x - s[1] - u * ex, dz = z - s[3] - u * ez;
                 dh2 = dx * dx + dz * dz;
                 cy = s[2] + u * (s[5] - s[2]);
                 r = s[7] + u * (s[8] - s[7]);
             }
-            const ausgang = s[0] === 0 && s[9] === 1;
+            const ausgang = s[0] === 0 && s[9] > 0;
             const deck = surf - (cy + r);
-            // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — die Röhre steht offen
-            // zum Himmel; über ihrer Achse liegt die Kluft im Schüttwinkel, an der Fläche bis r + (deck + r) · cot(boeschung)
-            // breit (der negative Radius trägt es zu `netzDichte`)
-            const bricht = ausgang && deck < HOEHLE.decke;
-            const w = bricht ? r + Math.max(0, deck + r) * B_COT : r;
+            // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — das ist der waagrechte
+            // Gang vom Knick zum Tag (`netzAusgang`), ein Urteil des STÜCKS: die Röhre steht offen zum Himmel; die Kluft liegt im
+            // Schüttwinkel, ihre Halde berührt die Röhre, an der Fläche r / sin + (deck + r) · cot(boeschung) breit (der negative
+            // Radius trägt es zu `netzDichte`). Bis Kopf 13 urteilte jede Spalte mit ihrer eigenen Fläche: über der Rampe hinter
+            // dem Knick (−237, −194) brach der waagrechte Gang (Deck 5,7 m), die Rampe hielt (8,7 m) — zwischen beiden blieb eine
+            // 0,8 m dünne Platte, unter der der Bär der Probe tagesbudget 72 Spielstunden stand
+            const bricht = s[0] === 0 && s[9] === 2;
+            const w = bricht ? r / B_SIN + Math.max(0, deck + r) * B_COT : r;
             if (dh2 >= w * w) continue;
             if (deck < 2 * HOEHLE.decke && !ausgang) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
             if (!bricht && dh2 >= r * r) continue;
@@ -285,16 +295,16 @@
         return aus;
     }
     // DER ABSTAND ZUR HÖHLEN-WAND in der Höhe y über der Spalte `sp` (netzSpalte): < 0 in der Höhle, +Infinity ohne Gang. Ein
-    // eingebrochener Eingang (Radius < 0) hat über seiner Achse kein Dach: dort weicht die Wand im Schüttwinkel zurück
-    // (`boeschung`; der Abstand zur geneigten Wand), darunter bleibt die Sohle der Röhre.
+    // eingebrochener Eingang (Radius < 0) hat kein Dach: über dem Berührpunkt der Halde (r · cos(boeschung) unter der Achse) ist
+    // die Wand die Halde im Schüttwinkel (der Abstand zur geneigten Ebene im Abstand r von der Achse), darunter die Sohle der Röhre.
     function netzDichte(sp, y) {
         let d = Infinity;
         for (let n = 0; n < sp.length; n += 3) {
             const dy = y - sp[n];
             const r = sp[n + 1];
             const a =
-                r < 0 && dy > 0
-                    ? (Math.sqrt(sp[n + 2]) + r - dy * B_COT) * B_SIN
+                r < 0 && dy > r * B_COS
+                    ? Math.sqrt(sp[n + 2]) * B_SIN - dy * B_COS + r
                     : Math.sqrt(sp[n + 2] + dy * dy) - Math.abs(r);
             if (a < d) d = a;
         }
