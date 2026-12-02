@@ -223,6 +223,11 @@
             });
     }
     var KLEID_UEBERLAPP = 0.12; // so weit (E, ~3,4 cm) reicht die Hose unter den Saum des Oberteils
+    // DIE STÜCKE DER TRACHT VOR DEM 16. JH. (fachwerk TRACHT; Hurstwic „Clothing in the Viking Age“: die Tunika des Mannes bis ans Knie,
+    // die Hose aus Wolle, der Wendeschuh aus Leder): der Saum der Tunika `tiefer` E unter dem Bund — der Beckenkamm liegt bei 0,59 H,
+    // das Knie bei 0,285 H (Drillis & Contini 1966), 1 E ≈ 0,16 H: 0,3 H ≈ 1,9 E, knapp über dem Knie; ihre Weite fällt von der Hüfte
+    // (1,6 E unter der Hals-Wurzel) bis zum Saum um 0,12 E über die Dicke. Der Wendeschuh endet unter dem Knöchel (`schaft` 0,02 E).
+    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }) }), wendeschuh: Object.freeze({ schaft: 0.02 }) }); // prettier-ignore
     function kleidZonen(d) {
         d = d || {};
         var farbe = function (key, fallback) {
@@ -250,12 +255,12 @@
             ]);
             // Ärmel = die GANZE Oberarm-Gruppe (der Deltamuskel und die Kette des Oberarms, LEIB_RELIEF.traeger,
             // hängen alle am arm-Gelenk — eine Teil-Hülle allein ließe Haut ragen).
-            if (top === "tshirt" || top === "pullover" || top === "poncho")
+            if (top === "tshirt" || top === "pullover" || top === "poncho" || top === "tunika")
                 topTeile = topTeile.concat([
                     "deltoid1", "deltoid-1",
                 ]).concat(_kleidKette("oberarm", 0, 3));
             // K45-2 (rein additiv): der Pullover trägt den LANGEN Ärmel des Labors (buildTop: Unterarm und Ellbogen dazu)
-            if (top === "pullover") topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]);
+            if (top === "pullover" || top === "tunika") topTeile = topTeile.concat(_kleidKette("oberarm", 3), _kleidKette("unterarm"), ["elbow1", "elbow-1"]); // prettier-ignore
             // ... und der Kragen des Stoffs aus der Haut sitzt UNTER der Hals-Wurzel (Lab buildTop: neckBase ist ausgenommen —
             // die Haut-Region der Hals-Wurzel liegt als Ring um den Hals: ein Halsband statt eines Kragens; der Poncho hüllt)
             if (top !== "poncho") topTeile = topTeile.filter(function (t) { return t !== "neckBase"; });
@@ -266,8 +271,8 @@
                 schnitt: top,
                 teile: topTeile,
                 hex: farbe(d.topColor, "navy"),
-                rough: top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" ? 0.88 : 0.85,
-                webe: top === "pullover" ? "knit" : top === "poncho" ? "wool" : "cotton",
+                rough: top === "pullover" ? 0.92 : top === "tank" ? 0.82 : top === "poncho" || top === "tunika" ? 0.88 : 0.85,
+                webe: top === "pullover" ? "knit" : top === "poncho" || top === "tunika" ? "wool" : "cotton",
                 // K45-2 (rein additiv): DER STOFF AUS DER HAUT (das Lab-Gesetz `_garmentFromSkin`, buildTop 0.032): die Haut-Region der
                 // Teile, um die Dicke gehoben, mit den Gewichten der Haut — Säume statt Ballon, kein Durchstoß.
                 // DER PONCHO IST STOFF AUS DER HAUT (w28-leib-nah): bis hier war er der letzte Schnitt, der als Hülle über den
@@ -276,13 +281,15 @@
                 // jedes Oberteil — und bleibt ein Poncho durch seine WEITE: der Stoff hebt sich mit dem Abstand von der Hals-Wurzel
                 // (`weite`: ab `ab` Körper-Einheiten linear bis `bis`, dort `mehr` über der Dicke — er hängt von Hals und
                 // Schulter und fällt weit), er ist dicker (Wolle) und länger (`saum.tiefer`).
-                dicke: top === "poncho" ? 0.05 : 0.032,
-                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : null,
-                saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : 0.3 } : null,
+                // DIE TUNIKA (fachwerk TRACHT, das Gewand vor dem 16. Jh.): der lange Ärmel des Pullovers, Wolle, und ihr Saum am Knie —
+                // `KLEID.tunika`: so tief (E) unter dem Bund, mit der Weite, in der sie vom Gürtel über die Schenkel fällt
+                dicke: top === "poncho" || top === "tunika" ? 0.05 : 0.032,
+                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : top === "tunika" ? KLEID.tunika.weite : null,
+                saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : top === "tunika" ? KLEID.tunika.tiefer : 0.3 } : null,
                 // die Region des Stoffs REICHT in den Ansatz des Oberschenkels (nur der Stoff aus der Haut liest es, nie die Zone der
                 // Menge): die Grenze der Teile stieg sonst an der Hüfte über den Saum (der Beinausschnitt des Bodys) — so schneidet
                 // allein die Linie des Saums, als EIN Ring über dem Schritt
-                reicht: _kleidKette("oberschenkel", 0, 1),
+                reicht: top === "tunika" ? _kleidKette("oberschenkel") : _kleidKette("oberschenkel", 0, 1),
             });
         }
         var bottom = d.bottom || "pants";
@@ -335,12 +342,12 @@
                 // DER SCHAFT IST EINE LINIE DES SCHUHS (wie Saum und Bund die Linien des Stoffs): sein oberer Rand ist die EINE
                 // waagrechte Linie `schaft` (E) über dem Knöchel-Gelenk — ohne sie endete der gehobene Guss, wo die Formen enden: zwei
                 // Ohren über den Knöcheln, dazwischen eine Kerbe (gemessen am Guss: Rand 0,02 bis 0,13 E über dem Gelenk)
-                schaft: 0.06,
+                schaft: shoes === "wendeschuh" ? KLEID.wendeschuh.schaft : 0.06,
                 // Gelände H5: die Sohle liegt flach auf der Unterkante des Fußes (der Ofen staucht den Guss dort) — und die Zone
                 // mit Sohle ist kein Stoff am Rumpf (`_armLuft` zählt sie nicht)
                 sohle: true,
-                rough: shoes === "boot" ? 0.45 : 0.55,
-                webe: shoes === "boot" ? "leather" : "rubber",
+                rough: shoes === "boot" ? 0.45 : shoes === "wendeschuh" ? 0.6 : 0.55,
+                webe: shoes === "boot" || shoes === "wendeschuh" ? "leather" : "rubber",
             });
         }
         return zonen;
@@ -5500,7 +5507,10 @@
         // Reihen zu `je`, dem Portal zugewandt — die erste `vorM` vor der Tür, je Reihe `reiheM` weiter (Rücken zu Rücken 36 in = 0,91 m,
         // Lifeway, „Church architecture rules of thumb“: 34 in Minimum); je Platz `platzM` quer — die Kirchenbank gibt 20–24 in =
         // 0,51–0,61 m (ebd.), die Kapsel des Leibs braucht 2 × 0,35 m (LEIB.kapsel): 0,75 m, über dem Band, solange die Kapsel trägt
-        andacht: Object.freeze({ auf: 18, dauerH: 0.5, anteil: 0.2, streuH: 0.1, reihe: Object.freeze({ vorM: 3, reiheM: 0.91, platzM: 0.75, je: 5 }) }), // prettier-ignore
+        // DER BLOCK (`reihen` Reihen zu `je`, `andachtBlock`): die Reihen stehen als EIN Block — trägt der Grund vor der Tür eine Stelle
+        // nicht (ein Stand, ein Stück, die Gasse), weicht der ganze Block um halbe Schritte vor und quer, höchstens `weichM`; bis
+        // leib-ruhe-1 12 übersprang jede Reihe die belegte Stelle einzeln: am Messort standen 5 Fromme in 3 Reihen zu 1 · 3 · 1
+        andacht: Object.freeze({ auf: 18, dauerH: 0.5, anteil: 0.2, streuH: 0.1, reihe: Object.freeze({ vorM: 3, reiheM: 0.91, platzM: 0.75, je: 5, reihen: 3, weichM: 3 }) }), // prettier-ignore
         // DIE TAFEL (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom; Leser: `tafelForm` · `tafelnAmPlatz` · `tafelSubstanz`, der
         // Wirt `_ortTafeln` — die Welt stellt sie am Platz, die Liste setzt an ihr): das Mahl und der Abend am Platz haben ihren Ort,
         // den Tisch mit zwei Bänken, an dem man einander gegenüber sitzt. Je Seite `je` Plätze zu `platzM` (das Gedeck: 24 in Minimum,
@@ -5521,8 +5531,9 @@
         // (`mehlbodenHalter`; leer beide, leer der Platz), je Tafel das
         // Brot, wenn der Mehlboden des Orts Mehl trägt (`mehlbodenHalter`), der Krug, wenn der Ort einen Brunnen hat. Die Schüssel
         // `schuesselD` weit, `schuesselH` hoch (gedrechselte Holzschalen, London St Mary Spital spätes 13. Jh.: 171 mm × 40 mm,
-        // die Funde 15–23 cm), `vorM` vor der Kante des Essers; Brot und Krug ANGENOMMEN (der Laib 0,22 m, der Krug 0,24 m hoch).
-        tafel: Object.freeze({ je: 3, platzM: 0.76, tischT: 0.8, tischH: 0.74, bankH: 0.45, bankT: 0.28, gangM: 1.2, randM: 3, anteil: 0.3, kappe: 8, mahlH: 12, streuH: 0.25, angebot: Object.freeze({ mahl: 8, treff: 8 }), gedeck: Object.freeze({ schuesselD: 0.17, schuesselH: 0.045, vorM: 0.2, brotD: 0.22, krugD: 0.12, krugH: 0.24 }) }), // prettier-ignore
+        // die Funde 15–23 cm), `vorM` vor der Kante des Essers; der Ring der Innenwand `innen` · D (9 mm, ANGENOMMEN), der Brei gehäuft über den Rand, `brei` · D breit, `breiH` hoch (ANGENOMMEN); Brot und Krug ANGENOMMEN
+        // (der Laib 0,22 m, der Krug 0,24 m hoch).
+        tafel: Object.freeze({ je: 3, platzM: 0.76, tischT: 0.8, tischH: 0.74, bankH: 0.45, bankT: 0.28, gangM: 1.2, randM: 3, anteil: 0.3, kappe: 8, mahlH: 12, streuH: 0.25, angebot: Object.freeze({ mahl: 8, treff: 8 }), gedeck: Object.freeze({ schuesselD: 0.17, schuesselH: 0.045, innen: 0.9, brei: 0.76, breiH: 0.014, vorM: 0.2, brotD: 0.22, krugD: 0.12, krugH: 0.24 }) }), // prettier-ignore
         // WER SITZT (der Leser: `tagesHaltung` mit `sitzt` — der Wirt reicht, ob sein Stand ein Platz an der Tafel ist): der Akt am
         // Tisch sitzt in seiner Haltung, wer ohne Tafel isst, steht (`haltung`)
         sitzt: Object.freeze({ mittag: "mahl", abend: "gesellig" }),
@@ -5848,18 +5859,18 @@
         // des Kleids ist die Summe seiner Teile (ASHRAE 55, Tafel der Kleidungsstücke: T-Shirt 0,08 · ärmellose Bluse 0,12 · Langarm-Sweatshirt 0,34 · dicker
         // Einreiher 0,44 — der Poncho, ANGENOMMEN · dicke Hose 0,24 · Walking-Shorts 0,08 · Stiefel 0,10 + Wadensocken 0,03 · Schuhe
         // 0,02 + Knöchelsocken 0,02 · Unterwäsche 0,04); die nasse Lage verliert im Stand 9 % (Bröde et al. 2008, Eur J Appl Physiol)
-        // ab dem Regen, der den Tag nach drinnen schickt (TAGES_GESETZ.regen.ab). Der leichte Schnitt (T-Shirt, Bein und Schuh der
-        // Epoche) nimmt je `lagen` die nächste Lage, solange ihre halbe Isolation das Soll nicht überschreitet — das Kleid, das das
-        // Soll am nächsten trifft.
+        // ab dem Regen, der den Tag nach drinnen schickt (TAGES_GESETZ.regen.ab). Der Schnitt der Tracht (Oberteil, Bein und Schuh
+        // der Region im Jahr, fachwerk TRACHT) nimmt je `lagen` die nächste Lage, solange ihre halbe Isolation das Soll nicht
+        // überschreitet — das Kleid, das das Soll am nächsten trifft. Bis leib-ruhe-1 12 trug jede Tracht im Warmen das T-Shirt
+        // (die Tunika des Jahrs 904 wie das Hemd von 1935), ihr Oberteil erst in der Kälte.
         tracht: Object.freeze({
             uhr: 0.25,
-            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, unter: 0.04 }), // prettier-ignore
+            // (die Tunika: das langärmlige Hemdkleid 0,33 · der Wendeschuh: Schuhe 0,02 — dieselbe Tafel der ASHRAE 55)
+            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, tunika: 0.33, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, wendeschuh: 0.02, unter: 0.04 }), // prettier-ignore
             soll: Object.freeze({ kalt: -5, kaltClo: 1, mild: 5, a: 0.818, b: -0.0364, warm: 26, warmClo: 0.46, c: -0.1635, d: -0.0066 }), // prettier-ignore
             nass: 0.91,
-            leicht: "tshirt",
-            warm: Object.freeze(["pullover", "poncho"]),
             lagen: Object.freeze([
-                Object.freeze({ feld: "top", von: null, zu: null }), // die warme Lage: das Oberteil der Epoche, ist es warm, sonst der Pullover
+                Object.freeze({ feld: "top", von: null, zu: null }), // die warme Lage: die der Tracht (`warm`, fachwerk TRACHT), sonst keine
                 Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
                 Object.freeze({ feld: "shoes", von: "none", zu: "boot" }),
             ]),
@@ -6017,13 +6028,13 @@
         if (!Number.isFinite(regen)) throw new Error("koerper trachtDesTags: der Regen am Ort fehlt — fail-closed");
         var soll = trachtSoll(grad),
             f = regen >= TAGES_GESETZ.regen.ab ? L.nass : 1,
-            k = { top: L.leicht, bottom: T.bottom, shoes: T.shoes },
+            k = { top: T.top, bottom: T.bottom, shoes: T.shoes },
             n = 0;
         for (var i = 0; i < L.lagen.length; i++) {
             var la = L.lagen[i],
-                von = la.feld === "top" ? L.leicht : la.von,
-                zu = la.feld === "top" ? (L.warm.indexOf(T.top) >= 0 ? T.top : L.warm[0]) : la.zu;
-            if (k[la.feld] !== von) continue;
+                von = la.feld === "top" ? T.top : la.von,
+                zu = la.feld === "top" ? T.warm : la.zu;
+            if (!zu || k[la.feld] !== von) continue;
             var jetzt = trachtClo(k),
                 d = L.clo[zu] - L.clo[von];
             if ((jetzt + d / 2) * f > soll) break;
@@ -6542,6 +6553,37 @@
             r = Math.floor(k / R.je);
         return { vor: R.vorM + r * R.reiheM, quer: (k - r * R.je - (R.je - 1) / 2) * R.platzM };
     }
+    // DER BLOCK DER ANDACHT (TAGES_GESETZ.andacht.reihe): `r` Reihen zu `je` als ein Ganzes, verschoben um `vor`/`quer` (m) → je Stelle
+    // {vor, quer, k} in der Folge, in der sie die Frommen füllen — die vordere Reihe zuerst, je Reihe von der Achse nach außen, so
+    // stehen wenige in der Mitte vor dem Portal und nie verstreut über die Reihen
+    function andachtBlock(r, vor, quer) {
+        var R = TAGES_GESETZ.andacht.reihe,
+            aus = [];
+        for (var k = 0; k < r * R.je; k++) {
+            var A = andachtPlatz(k);
+            aus.push({ vor: A.vor + (vor || 0), quer: A.quer + (quer || 0), k: k });
+        }
+        return aus.sort(function (p, q) {
+            return p.vor - q.vor || Math.abs(p.quer - (quer || 0)) - Math.abs(q.quer - (quer || 0)) || p.quer - q.quer;
+        });
+    }
+    // DIE WEGE DES BLOCKS (TAGES_GESETZ.andacht.reihe `weichM`): [vor, quer] in halben Schritten (`reiheM`/2 vor, `platzM`/2 quer),
+    // die nahen zuerst — nie hinter die erste Stelle zur Tür
+    var _andachtWeicheMerk = null;
+    function andachtWeiche() {
+        if (_andachtWeicheMerk) return _andachtWeicheMerk;
+        var R = TAGES_GESETZ.andacht.reihe,
+            sv = R.reiheM / 2,
+            sq = R.platzM / 2,
+            aus = [];
+        for (var a = 0; a * sv <= R.weichM + 1e-9; a++)
+            for (var b = -Math.floor(R.weichM / sq); b * sq <= R.weichM + 1e-9; b++)
+                if (Math.hypot(a * sv, b * sq) <= R.weichM + 1e-9) aus.push([a * sv, b * sq]);
+        aus.sort(function (p, q) {
+            return Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]) || p[0] - q[0] || Math.abs(p[1]) - Math.abs(q[1]) || p[1] - q[1];
+        });
+        return (_andachtWeicheMerk = Object.freeze(aus.map(Object.freeze)));
+    }
     // DIE FORM DER TAFEL (TAGES_GESETZ.tafel): ihre Länge `L`, der Abstand `sitzM` der Bank von der Achse des Tischs (die Kapsel des
     // Sitzenden berührt die Platte nicht, LEIB.kapsel), die halben Maße ihres Raums (`hu` längs, `hw` quer: der Rücken des Sitzenden
     // hält seine Kapsel) und je Platz die Lage im Rahmen der Tafel (+x längs, ±z die Bänke; `s` die Seite: sie sieht zur Achse)
@@ -6630,30 +6672,79 @@
         var TF = TAGES_GESETZ.tafel;
         return !!orte && !!orte.mahl && orte.mahl.sitz === true && tagesPlan(same, rolle, TF.mahlH + TF.streuH, orte, 0, false).wo === "mahl";
     }
-    // DIE RUNDEN AN DEN TAFELN (TAGES_GESETZ.tafel, die Runde): `gruppen` die Größen der Haushalte, `n` Tafeln, `belegt` (Menge der
-    // schon vergebenen Plätze, global t · 2 je + Platz) — je Gruppe die Liste ihrer Plätze. Die größte Gruppe zuerst (bei gleicher die
-    // frühere), an die erste Tafel, die sie ganz fasst; fasst keine sie ganz, füllt sie die Tafeln der Reihe nach (die Runde reißt nur,
-    // wo keine Tafel sie trägt). Rein.
+    // STEHT ER ZUR GLOCKE IN DER REIHE (TAGES_GESETZ.andacht): der eigene Plan zur Mitte der Andacht (`auf` + dauerH/2) führt ihn an
+    // seinen Ort `wo` (andacht · abend) — die Reihe fragt den Kern, kein Wirt liest den Plan mit eigener Uhr (Ankunft M4). Rein.
+    function andachtDa(same, rolle, orte, wo) {
+        var A = TAGES_GESETZ.andacht;
+        return !!orte && !!orte[wo] && tagesPlan(same, rolle, A.auf + A.dauerH / 2, orte, 0, false).wo === wo;
+    }
+    // DIE STUNDEN AM PLATZ DER TAFEL (die Runde): wann der eigene Plan den Menschen an seinen Platz `wo` (mahl · abend) führt — je
+    // Viertelstunde des Tags ein Bit (3 × 32), um eine Viertelstunde zu jeder Seite gewachsen (er kommt und geht). Zwei Menschen
+    // teilen einen Platz nur, wenn ihre Stunden einander nicht schneiden. Bis leib-ruhe-1 12 hielten Mittag und Abend je eigene
+    // Plätze über dieselben Bänke: der Jäger, dessen Tag versetzt ist, saß um 12.30 Uhr am Abend-Platz auf dem Schoß des Essers
+    // (Fresnid, -721,3/-923,2). Rein.
+    function tafelStunden(same, rolle, orte, wo) {
+        var m = [0, 0, 0];
+        for (var q = 0; q < 96; q++)
+            if (tagesPlan(same, rolle, q / 4 + 0.125, orte, 0, false).wo === wo)
+                for (var d = -1; d <= 1; d++) {
+                    var b = (q + d + 96) % 96;
+                    m[b >> 5] |= 1 << (b & 31);
+                }
+        return m;
+    }
+    // DIE RUNDEN AN DEN TAFELN (TAGES_GESETZ.tafel, die Runde): `gruppen` je Haushalt die Stunden seiner Leute (`tafelStunden`), `n`
+    // Tafeln, `belegt` (Map Platz → Stunden, global t · 2 je + Platz; die Runde schreibt hinein) — je Gruppe die Liste ihrer Plätze
+    // (null: kein Platz, dessen Stunden frei sind). Die größte Gruppe zuerst (bei gleicher die frühere), an die erste Tafel, die sie
+    // ganz fasst; fasst keine sie ganz, füllt sie die Tafeln der Reihe nach (die Runde reißt nur, wo keine Tafel sie trägt). Ein
+    // Platz trägt jeden, dessen Stunden er noch frei hat — der Mittag und der Abend teilen die Bänke, nie die Stunde. Rein.
     function tafelRunde(n, gruppen, belegt) {
         var je2 = 2 * TAGES_GESETZ.tafel.je,
             R = tafelReihe(),
-            frei = [],
             aus = [];
-        for (var t = 0; t < n; t++) {
-            frei.push([]);
-            for (var k = 0; k < je2; k++) if (!(belegt && belegt.has(t * je2 + R[k]))) frei[t].push(t * je2 + R[k]);
-        }
+        var frei = function (p, m) {
+            var b = belegt.get(p);
+            return !b || !((b[0] & m[0]) | (b[1] & m[1]) | (b[2] & m[2]));
+        };
+        var nimm = function (p, m) {
+            var b = belegt.get(p) || [0, 0, 0];
+            belegt.set(p, [b[0] | m[0], b[1] | m[1], b[2] | m[2]]);
+        };
+        // (die Plätze der Tafel u für die Stunden `L`, ohne die schon genommenen `ohne`: je Mensch der erste Platz der Folge, dessen
+        // Stunden frei sind)
+        var setze = function (u, L, ohne) {
+            return L.map(function (m) {
+                for (var k = 0; k < je2; k++) {
+                    var p = u * je2 + R[k];
+                    if (ohne.indexOf(p) < 0 && frei(p, m)) return ohne.push(p), p;
+                }
+                return null;
+            });
+        };
         var folge = gruppen.map(function (g, i) {
             return i;
         });
         folge.sort(function (a, b) {
-            return gruppen[b] - gruppen[a] || a - b;
+            return gruppen[b].length - gruppen[a].length || a - b;
         });
         for (var q = 0; q < folge.length; q++) {
-            var m = Math.max(0, gruppen[folge[q]] | 0),
-                P = [];
-            for (var u = 0; u < n && !P.length; u++) if (frei[u].length >= m) P = frei[u].splice(0, m);
-            for (var v = 0; v < n && P.length < m; v++) P = P.concat(frei[v].splice(0, m - P.length));
+            var L = gruppen[folge[q]],
+                P = null;
+            for (var u = 0; u < n && !P; u++) {
+                var V = setze(u, L, []);
+                if (V.indexOf(null) < 0) P = V;
+            }
+            if (!P) {
+                var ohne = [];
+                P = L.map(function (m) {
+                    for (var v = 0; v < n; v++) {
+                        var x = setze(v, [m], ohne)[0];
+                        if (x != null) return x;
+                    }
+                    return null;
+                });
+            }
+            for (var i = 0; i < L.length; i++) if (P[i] != null) nimm(P[i], L[i]);
             aus[folge[q]] = P;
         }
         return aus;
@@ -6670,8 +6761,13 @@
             var p = F.plaetze[i];
             if (!p) return;
             var z = p.s * (T.tischT / 2 - G.vorM);
-            parts.push({ shape: "cylinder", material: "holz", color: 0x8a5a33, segments: 14, position: { x: p.x, y: y0 + G.schuesselH / 2, z: z }, size: { x: G.schuesselD, y: G.schuesselH, z: G.schuesselD * 0.55 } }); // prettier-ignore
-            parts.push({ shape: "cylinder", material: "kraut", color: 0xc9b07a, segments: 14, position: { x: p.x, y: y0 + G.schuesselH * 0.8, z: z }, size: { x: G.schuesselD * 0.86, y: 0.012, z: G.schuesselD * 0.86 } }); // prettier-ignore
+            // (die Schüssel als Ding: der Körper bis an den Rand, auf ihm der dunkle Ring der Innenwand und der helle Brei, gehäuft — bis
+            // leib-ruhe-1 12 lag der Brei IN dem geschlossenen Körper, 9 mm unter seinem Deckel: von nah wie fern eine Holzscheibe)
+            var D = G.schuesselD,
+                H = G.schuesselH;
+            parts.push({ shape: "cylinder", material: "holz", color: 0x8a5a33, segments: 16, position: { x: p.x, y: y0 + H / 2, z: z }, size: { x: D, y: H, z: D * 0.55 } }); // prettier-ignore
+            parts.push({ shape: "cylinder", material: "holz", color: 0x3a2414, segments: 16, position: { x: p.x, y: y0 + H + 0.001, z: z }, size: { x: D * G.innen, y: 0.002, z: D * G.innen } }); // prettier-ignore
+            parts.push({ shape: "cylinder", material: "kraut", color: 0xe3cf9c, segments: 16, position: { x: p.x, y: y0 + H + 0.002 + G.breiH / 2, z: z }, size: { x: D * G.brei * 0.7, y: G.breiH, z: D * G.brei } }); // prettier-ignore
         });
         if (brot) parts.push({ shape: "sphere", material: "holz", color: 0xb07a3c, segments: 12, position: { x: -F.L / 6, y: y0 + G.brotD * 0.2, z: 0 }, size: { x: G.brotD } }); // prettier-ignore
         if (krug) {
@@ -13016,11 +13112,15 @@
         tagesGaenge: tagesGaenge,
         tagesPlan: tagesPlan,
         andachtPlatz: andachtPlatz,
+        andachtBlock: andachtBlock,
+        andachtWeiche: andachtWeiche,
         tafelForm: tafelForm,
         tafelnAmPlatz: tafelnAmPlatz,
         tafelSubstanz: tafelSubstanz,
         tafelReihe: tafelReihe,
         tafelRunde: tafelRunde,
+        tafelStunden: tafelStunden,
+        andachtDa: andachtDa,
         tafelIsst: tafelIsst,
         tafelGedeck: tafelGedeck,
         tagesKette: tagesKette,

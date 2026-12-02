@@ -244,7 +244,7 @@ function jahresringe(FC, o = {}) {
         });
         const P = JAHRESRINGE.map((epoche, k) => (o.ex || FC.exportSettlement)(dp(epoche, k)));
         J.paare.push(P.slice(1).map((jung, k) => ueberdeckung(FC, P[k], jung)));
-        // die Epoche, die der Stand der Saat trägt (Teil T, `epocheDerSaat`): die Tracht, die Kirchen und der Turm folgen ihr —
+        // die Epoche, die der Stand der Saat trägt (Teil T, `epocheDerSaat`): die Kirchen und der Turm folgen ihr —
         // ein Ort ohne Stahlbeton bleibt in der Gründerzeit
         const ep = (x, k) => x.technik?.epoche || JAHRESRINGE[k];
         const traegt = (x, c) => FC.kulturTechnik(c).every((t) => x.technik.stand.includes(t));
@@ -255,7 +255,9 @@ function jahresringe(FC, o = {}) {
         P.forEach((x, k) => {
             const fehl = (w) => J.fehl.push(`${seed}/${JAHRESRINGE[k]}: ${w}`);
             const welt = dp(JAHRESRINGE[k], k).jahr; // das Jahr der Welt des Auftrags (ohne Zahl keins: dann urteilt der Schnitt)
-            if (JSON.stringify(x.kleidung) !== JSON.stringify(FC.EPOCHEN[ep(x, k)].tracht))
+            // (die Tracht folgt Region und Jahr des Schnitts, fachwerk `trachtBei` — leib-ruhe-1 12)
+            const tr = FC.trachtBei(x.region, x.jahr + x.spanne);
+            if (JSON.stringify(x.kleidung) !== JSON.stringify({ top: tr.top, ...(tr.warm ? { warm: tr.warm } : {}), bottom: tr.bottom, shoes: tr.shoes, farben: tr.farben })) // prettier-ignore
                 fehl(`Kleidung ${JSON.stringify(x.kleidung)}`);
             if (k === 3 && ep(x, k) === "moderne" && (x.groesse !== heute || kirchen < epochen || !x.slots.some((s) => s.rolle === "turm")))
                 fehl(`${x.groesse}, ${kirchen} Kirchen`);
