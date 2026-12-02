@@ -35,4 +35,9 @@ offenen Folge-Welt (sie tauscht jede Landung in Sekunden) und nennt die Mängel 
   zeigt Markt und Dorf mit allem, was vorher dort stand (2.12. 22:03: nach haus-huelle-1 warf stadt-voll „die Bahn verlässt die
   Gasse", in Fresnid fehlte die Mühle — der Puls sieht das nicht, die Folge-Welt steht nur am Dorf).
 
+- **Streicht oder benennt ein Kopf einen NAMEN um** (Funktion, Feld, Datei), fährt vor dem Schub das eine Glied
+  `node scripts/diag-betriebsgesetz.cjs` (7 s): die Zitat-Wand liest jede Karte und jeden Brief, der den Namen nennt (2.12. 22:33:
+  menge-voll-3 strich den Zwilling des Felds, 414 Zeilen — rot an zwei alten Cloud-Briefen, 31 min ohne Landung). Ein toter Brief,
+  dessen Auftrag endete, wird im selben Kopf gestrichen und im Betreff beim Namen genannt.
+
 Ein Rot kommt binnen Minuten zurück (Puls am Kopf oder am Kandidaten, mit Täter-Namen): Folgekopf mit neuem Stempel-Namen.
