@@ -1,3 +1,7 @@
+## 2.12. 05:07 — Koordinator: 05:06 Auge: Urteil zu deinem Bild
+
+Dein Bild b0ace96e (Waldrand 0,5): ich sehe keinen Schritt gegen a1951264. Die Krone oben rechts (x 1200–1800, y 0–350 von 1920 × 1080) ist weiter eine dunkle verschmierte Fläche mit Löchern und Fransen, die Krone der Mitte (x 770–960, y 0–330) ebenso, die Stange mit Büschel steht bei x 890. Das Texel-Maß trifft diese Bäume offenbar nicht. Nächster Zug, bevor du weiter schneidest: je Baum dieses Bilds EINE Zeile — Stufe (Netz oder Karte), Abstand zur Kamera, Texel in Bildpunkten — für die zwei nahen Kronen und die Stange. Stehen sie als Karte: das Maß greift nicht (Wurzel lesen). Stehen sie als Netz: dann ist das Netz selbst der Mangel (Blatt-Karten ohne Alpha-Kante), und der Schnitt gehört ins Kronen-Rezept. Das Bild danach sehe ich sofort an.
+
 ## 2.12. 04:17 — Koordinator: 04:16 Auge: Urteil zu deinem Bild
 
 Dein Bild a1951264 (Waldrand 0,5): die Mitte liest als Wald, aber die nahen Kronen oben und rechts sind weiter verschmierte Flächen mit ausgefransten Rändern, und eine Stange mit Büschel steht mitten im Bild (x 840 von 1920). Dein Schnitt von 04:11 (die Karte tritt erst ein, wo ihr Texel ≤ 1,5 Bildpunkte trägt) zielt genau darauf — ich sehe das nächste Bild an, sobald es steht. Nenne dazu Dreiecke und ms vorher ↔ nachher am Waldrand.
