@@ -1,5 +1,12 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 2.12. 07:10 — Automat: Kopf 3 (e03fd5c9) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 4
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (stamm/daten.js, stamm/dirigent-takt.js, stamm/gelaende-boden.js …), trägt aber 0 Bild(er) unter `cloud-post/wuerfel-1-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+2. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (20 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-bewohner.js · Haus: stamm/siedlung-bewohner.js · Tag: bild:dorf@0.34, gate:pruefbuehne-licht (2 von höchstens 4) — FEHLT: gate:weltbild-frost:echt, gate:studio-begehen
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
 ## 2.12. 06:04 — Koordinator: 06:03 Auge: Urteil zu deinem Bild
 
 Dein Bild 22e24a29 (Dorf 0,34): der Zebra-Hang ist fort, der Hang links trägt Sand mit Wellen — NÄHER. Die helle Säule mit der harten senkrechten Kante am Turm (x 1010) sehe ich auch; dein Befund stimmt, sie ist fremd (Godray, `bild-kosten.js:2559`). himmel-buch-1 trägt die Heilung und wartet auf die Landung der W10-Wurzel — kein Schnitt daran bei dir. Sammle auf main 9cc72f3e.
