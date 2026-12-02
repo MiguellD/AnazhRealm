@@ -1,3 +1,7 @@
+## 2.12. 08:35 — Automat: Kopf 25 (f2294567) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46832910446. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 26 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 07:28 — Koordinator: 07:27 Auge: Urteil und Rot beim Namen
 
 Dein Kopf 24 d3fa6daa ist im Bild frei, aber die Batterie nennt zwei EIGENE Rots (voll 1/18, Voller Playtest; am main und an den anderen Köpfen dieser Welle ist diese Gruppe grün):
