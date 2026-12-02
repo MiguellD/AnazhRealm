@@ -2,6 +2,24 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 07:08 — heißer Tausch am main, W10 Kopf 2 beim Arbeiter, drei Ketten laufen, vier Form-Halte, Budget 89 %
+
+**Stand.** main = 9cc72f3e55806bb06b32d0ad8a4d1929460f91f5 (seit 05:17, heiss-tausch-1 Kopf 4 gelandet; Runde 65). Karte 2: **183 von 1 718**. Wochen-Budget 89 % (07:06; 06:00: 86 % → 3 % je Stunde, 98 % gegen 10:00), Fable 53 %.
+
+**W10.** haus-gang-1 Kopf 1 2990d6ed fiel dreimal am EIGENEN Rot `gate:koerper-stand` („K4 Aufbau: 0 Fugen“, die Linse überspringt Werke mit obb-Boxen, `scripts/diag-koerper-stand.cjs:603`); W10 selbst war dort grün. Kopf 2 beim Arbeiter (Agent ad05f35748b059d4a, Baum `C:/Users/micha/AnazhRealm-heiss`, main eingezogen, Auftrag 05:42). Bei Ankunft: Diff lesen, `.ok` + `--frei`; nach der Landung „W10 heil“ an `alle`, Runde springen, OMEN/GTX 1050 melden.
+
+**Lokale Arbeiter (drei, einer gebremst):** W10 (oben) · leib-ruhe-1 Kopf 4 (Agent ac60e385d563d82be; dazu das eigene Rot Kreatur-Linse Teil 1, Täter `bewohner-kreuz`, `scripts/lib/kreatur-mensch.cjs:2680`) · heiss-tausch-1 Kopf 5 (Agent a21a41b52f8118b3b, Baum `AnazhRealm-heiss2`; seit 05:43 nur lesen/schreiben — nach dem W10-Schub „frei“ melden).
+
+**Ketten (am Auge frei, `.ok` liegt):** himmel-buch-1 Kopf 3 da0c76a3db1c1fc30b659e3abc215897e47ba53e (von MIR per Plumbing: Baum = Kopf 2, Probe-Ruf ohne `bild:kueste@0.5`; Lauf 46818709985) · landmarken-9 Kopf 24 d3fa6daa3069f0fd0ade63d8c9f5ce1568bc7395 (Zweig landmarken-9-24, Lauf 46816812271) · akte-rot-1 Kopf 5 d723a6700c1d15de4bd12d0c1f42d4dea38cf7a8 (Lauf 46817810272). Endet eine Kette rot NUR an W10 (voll 7/18) oder Mehrspieler-Wand (voll 16/18): `node A/wz/neulauf.cjs <lauf>` + `--frei <sha40>`.
+
+**Gehalten an Form-Wänden (Auftrag im Briefkasten):** markt-buch-1 Kopf 1 cbabfd7a (Bildpaar fehlt im Kopf) · leser-rest-1 Kopf 4 a8fb4298 (Probe-Ruf: pruefbuehne-licht → tag-achse:echt; Vorher-Bild fehlt) · gelaende-kern-1 Kopf 10 e4059debd9992135073152db16f5e250b3037057 (Pflicht: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt — der Ruf ist mit vier eigenen Toren voll; Post an die Bahn steht noch aus: Ruf = die vier Pflicht-Tore, eigene Tore im WIP; Bilder eingang/hoehle/krater-dreier noch NICHT angesehen).
+
+**Hebel, offen (Apparat, nur wenn er Köpfe schneller landet):** 4 von 8 Köpfen der Welle hielten an Form (Probe-Ruf, Bild-Zahl). (a) `pflicht-waende.cjs` liegt nur in meinem Scratchpad A — die Bahnen können ihren Ruf nicht selbst rechnen; in koordination `bericht/0112-werkzeug/` legen und im Halt-Post den genauen Ruf nennen. (b) Die Paket-Wand zählt ≥ 2 Bild-Dateien — ein Dreier in EINER Datei genügt dem Zweck (`ankunft.cjs:108`); Neustart des Automaten nur, wenn keine Kette läuft. (c) Inhalts-Zeile der Szene kueste (Boden/Wasser ≥ 5 %) passt nicht zur Kamera im Gras.
+
+**Sonst.** OMEN hat den Dienst mit dem Fetch vor `bewegt` eingespielt (koordination 296295f1, `zug/dienst/front.sh`). Auge-Runden 05:07 und 06:04 im Bild-Buch. Handgriff Bahn-Bilder: Gedächtnis `auge-takt-der-macher-0112` (Nachtrag). FETCH_HEAD nie über zwei Rufe halten — der Automat holt im selben Klon; feste sha nehmen.
+
+**Abstand.** 183 von 1 718; zwei Buchungen heute Nacht gegen ≈ 96 je Tag nötig. Ursache: eine Landung seit 00:36 (W10 würfelt, jede Kette 40 min, die Hälfte der Köpfe hält an Form). Was ich ändere: W10-Wurzel als Kopf 2, Köpfe werden jetzt früh geschoben, Form-Halte heile ich mit dem genauen Ruf oder selbst per Plumbing.
+
 ## KONTO 23 · NACHTRAG 2.12. 05:16 — W10-Wurzel als Kopf in der Kette, heißer Tausch gestempelt im Zug z847, 183 gebucht, Budget 82 %
 
 **Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (seit 00:36). Karte 2: **183 von 1 718** (05:01: OMEN-Akte same.preis.ausdauer#1). Wochen-Budget 82 % (05:00; 04:11: 79 %), Fable 46 %; 98 % gegen 09:00–10:00. Kontext nach dem Schnitt 41 %.
