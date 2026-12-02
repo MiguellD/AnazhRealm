@@ -1,7 +1,7 @@
 {
  "sha": "9cc72f3e55806bb06b32d0ad8a4d1929460f91f5",
  "geraet": "gtx",
- "zeit": "2026-12-02T07:20:46.080Z",
+ "zeit": "2026-12-02T08:19:04.146Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -354,6 +354,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.leib.stoff#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.35,
+   "grund": "ROT: S1 ROT an Durchstiche der Haut durch den Stoff 3808 verfehlt ≤ 0 — Täter: das Tuch über der Haut (koerper-core.js tuchTakt · foundry-core.js Stoff aus der Haut) · Durchstiche der Haut durch den Stoff 3808 (Soll ≤ 0) · Umfang 160 (Soll ≥ 160 Posen × Samen gemessen, je eigener Guss (8 Gehen + 8 Lauf je Same, 10 Samen)) · 160 Posen an 10 Samen, 10 eigene Güsse · 0 (1.719 m, 516 Paare Haut↔Tuch): 202 · 1 (1.728 m, 574 Paare Haut↔Tuch): 372 · 2 (1.713 m, 475 Paare Haut↔Tuch): 224 · 3 (0.934 m, 698 Paare Haut↔Tuch): 863 · 4 (1.762 m, 523 Paare Haut↔Tuch): 649 · 5 (1.279 m, 555 Paare Haut↔Tuch): 220 · 6 (1.606 m, 471 Paa · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4023122c3891",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k89edbb50cb6c",
+   "s": 80.3,
+   "fremd": {
+    "s": 83,
+    "takte": 38,
+    "fremdS": 22.09,
+    "kerne": 0.266,
+    "fensterKerne": 0.501,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      3.44
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.61
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.31
+     ]
+    ],
+    "dienerS": 16.42,
+    "diener": [
+     [
+      "System",
+      7.06
+     ],
+     [
+      "dwm.exe",
+      4.39
+     ]
+    ],
+    "geraetS": 23.23,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.03
+     ],
+     [
+      "svchost.exe",
+      7.02
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 223.03,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-02T08:19:04.146Z",
+   "abdruck": "6962415f034e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "ungemessen": {
@@ -569,6 +639,7 @@
   "k9d005aba0ff0": "bVTbjqJAEP0XH3eXKZFb08k8NMMkmuwk7idUQzWgCKYbZOJm/30DigpaLyTkVNWpU6fr7+KIyR4zetuZulrwxY/Fr4XBE1mG9In0284s+CJM7BU5XFwChBAfPSzRxbExUBYSUFaYH8hqdUNF+ZYMaSpM3dDn0H0KsQUA2MG6e3+fp5aS0tpqUNGYuCTHY8TnwNZkKMnCVg3NrmCk0EWfwxAsFl8xXCMDYEJsYohgB7NiEqt0yta2Q/SD65B/5izTAqmxyqIyY187DUK15GMz6L6ecjR21hkpL0lfk4jZtitHslHfKtvCnJwqW2MmzZiTeivGAcI5NiNTJHljHXUtqbrCZbgKbOTRs9rZsbXUIyOUEpmca50jVRnpCYelkyjf5vDN5kX3eCCNVoX5OKaHgZ/etQF4tflyID60GIkz6QcBThL7pUKXDDoBsLUQG3GPuOv/xhCM2PXlf9Q9gDazxibJC32YSqZcWi0d/vuZpskxJW3ta9Pc0A4F7lJezLKJYfhuWTTPvA84zoeI7ME0wECsn/Q0tWo61GRlx3ZU1CUv8LgQmydwg4fDjZbD0Jkv0zS92R9prELleS4H+Hl5LM9DX56GdaaipJt3k8AJ58VPGg8WykwXSl2BofQSFb4ya0dlY8m6bq7IJLUdR3E4Q/W48FN/MSIxifV3bT5FNuc5VKx1M5KUKB3X5SqLGQBTc3ShG6vDJB/hgSOJnFeePpMuKaOJbKlv+8h478ZbbN0bUThNXDsf/lxQL2hlWjMqmqArPf5iBR3pvcRqP9IMHLnyB7tFX2I7VeYjU514EbESf4ZbNqhwpASOulZFf/kgx9bkWDb3s//vPw==",
   "k3f46098e7d2b": "hVXbjpswEP2XPLZlJ4SbsbQPTlk1edg2+wljGAMJAWRDqFL13yuSkABZqfMCss54zpw5A38WNcYHTOllb6pywRdfFt8WBk9kGdIn0i97s+CLMLZX5HBxDRBC/Ohhsc7rxkCRS0BZYnYkq9UN5cVLfElTYeKGPofuTYgdAMAeNp24x5t4fZ1fU0hKKqtBRcMlS3I8RnwObE2Kkixs1aXwDYwUuuhzuASLxHsEt0gBmBDbCNawh9llEstkyty2Q/QDLrqtEOJjzjLJkRqryEsz1LWTIFRLPhSD7v0pR2NnnZGygvQtiZhtu3Igu+4lSXcwJ6eK1phJMeYk3opxgHCOTcnkcdZYta4klTe4DFeBjXzdPamd1q2lxoxQSmRyrnWGVKakJxyWTqx8m8NvNr/0gEfSaJWYDW16GPjJQxsA2DxzKS7ELyUG4kz6QYCTxH6o0MWiu9iJbYTYPvwkoq4/jSAYsJvr+XpkOrGdFTZxluvjVDLl0mrpzHUwGSakrUNlmjvSocBdyutmbCO4PHdsPc98NDf0hohsZBhgIDZPWppKNR1qstK6HdR0yQs8LtInh5kGj8c7LYfhcwNNb/QxjVWoPM/lAF+vi/I8l+taWGfKC7r7Ng6ckH+P3Dn4pPFooUx1rtQNHEovVuFnZu2oaCxZVc0NGSe24ygODpTjgZ+6tw+xTkcTFPXOrsyv7rARk1j//KxCpZuBuETpuC5XXcQAmJqjc91YHcbZAA8cSfQk4pl0QSlNZEx820fGe2feY+euh1c4TRw8F+KcUy9waVozKByjK72rO27e3U4/lh3pg8TyMFANHLnyuRBRKt7FbiTKLyH2tRovwP9iK9K+UE0x1LpSef91hAxbk2HRPH4Tf/8B",
   "kf00d0c653026": "bVTbjqMwDP2XPu4u41JuIdI8pMtIrbQjdT7BAQdoKVQJlFFX++8raGkL1C9I4djn+NjJ38UJ4wOm9LY3Vbngix+LXwuDZ7IM6TPpt71Z8EUY2ytyePcr1vmpNlDkElCWmB3JanRNefEW91AVJm7oc2g/hNgBAOxh076/T1MLSUll1ahoSFyS4zGacTQmRUkWNqonu4GRQhd9Dn2wSHxGcIsUgAmxjWANe5gUk1gmY7W2HaIfcNFuhRBfU5VJjlRbRV6agddOglAt+UAG7ecsR2NrXZCygvQtiZhtu3IQuxZCiHQHU3GqaIwZkTEn8VaMA4RTbEomj7PaOulKUnmDy3AV2MjXc7fTU2OpZ0UoJTI59TpDKlPSIw1LJ1a+zeGbTYse8EgarRKzoU0PAz95eAPwavJFL7ynGIQz6QcBjhK7oUIb9z4BsI0Q3YCGiNruNIJgwG6u5+v2CbSdEJs4y/VxbJlyabV0+J+5TJNhQto6VKa+ox0K3KXk1+oR9N8dW08zHw0O/SEie1oaYCA2Mz9NpeoWNVnpqRkcdckLPC7Edgau8Xi8y3IYzi6nqbtlf5axCpXnuRzg5/WyzJu+Xg3rQnlB992NAyecFj9rPFooU50rdQOG0otV+GpZWypqS1ZVfUPGie04ioMD5fPAz92LsRaj2HxX5kOkYhIfrxgqXQ+iJUrHdblKIwbA1BSd69pqMc4GeOBIIod3d3MCvZAuKKWRjYlv+8h4t5332Ll34XAebfHUjEtOncGlaczgcIyu9PiLkbSkDxLLwyAzcOTK79dv/Sl2Y0t+p6rtyBmMzyMlvrrvF4j0WvxEMZx0pfLuNYQMG5NhUT+e/3//AQ==",
-  "kb861337b3f76": "bVVdj6IwFP0vPu4uc8XyUZrMQx0m0WQncX7CLdwCimBalI2b/e8bUFTQ+9KkObfn9NxT+Ds7YLLDjN62tq5mYvZj9mtm8USOJXMi87a1MzGLEndBTMhLgZTyo4Mlpjg0FspCAaoK8z05R9NQUb4lfZuOUi8KBLSfUm4AALawat/fp62lorR2GtQ0NM6J+ZzEFHi0GSpy8Kh7sisYKfIwENAXj+VXDNfKALiU6xiWsIXJYQqrdKzWdSMMQiHb9YeU31OVaYHUOGVR2YHXTcNIz8VABu3XU4/B1jkj5SWZaxNx1/XUIHbZ2ZltYCpOl0drR2Scpf6CC4Bois3IFkneOAdTK6qucBUtQhfF8tnt7HB09KMiVAq5mnqdI1UZmZGGOUt04Ar4w6eH7nBPBp0K8+GaPoZBevcG4NXky154TzEI5yoIQxw1dkOFNul9AuArKdfyXnHb7cYQDtjVZX/ZPoDWE2Kb5IXZjy3THi3mTPx+lmlzTMk4u9o2NzSj0Jury4tYx9CvG76cdt4vONwPEflDaICDXD35aWvdtGjIyQ7HwVGP/NAXUq6fwA3u9zdZjCObDtM2XdgfZSwi7fueAPh5eSzPl748DedMRUm37CYhi6aHnwzuHVSZKbS+AiPlJzp6FdaWysZRdd1ckUnqMqYFMKgeB37qvhhLOarVn9p+ykxO6vMVQ22aQbRCxTxP6CzmAFxP0YVpnBaTfICHTBGxVxk/kykpo5GNaeAGyEWXzlttvJtwOI1SPDXjXFBncGWPdnA4QU/54sVIWjI7hdVukBkytQj6+C2/5GZsyUem246cw3g/1vK7W797Fw6UwMHUuui+hJDj0eZYNvffwL//"
+  "kb861337b3f76": "bVVdj6IwFP0vPu4uc8XyUZrMQx0m0WQncX7CLdwCimBalI2b/e8bUFTQ+9KkObfn9NxT+Ds7YLLDjN62tq5mYvZj9mtm8USOJXMi87a1MzGLEndBTMhLgZTyo4Mlpjg0FspCAaoK8z05R9NQUb4lfZuOUi8KBLSfUm4AALawat/fp62lorR2GtQ0NM6J+ZzEFHi0GSpy8Kh7sisYKfIwENAXj+VXDNfKALiU6xiWsIXJYQqrdKzWdSMMQiHb9YeU31OVaYHUOGVR2YHXTcNIz8VABu3XU4/B1jkj5SWZaxNx1/XUIHbZ2ZltYCpOl0drR2Scpf6CC4Bois3IFkneOAdTK6qucBUtQhfF8tnt7HB09KMiVAq5mnqdI1UZmZGGOUt04Ar4w6eH7nBPBp0K8+GaPoZBevcG4NXky154TzEI5yoIQxw1dkOFNul9AuArKdfyXnHb7cYQDtjVZX/ZPoDWE2Kb5IXZjy3THi3mTPx+lmlzTMk4u9o2NzSj0Jury4tYx9CvG76cdt4vONwPEflDaICDXD35aWvdtGjIyQ7HwVGP/NAXUq6fwA3u9zdZjCObDtM2XdgfZSwi7fueAPh5eSzPl748DedMRUm37CYhi6aHnwzuHVSZKbS+AiPlJzp6FdaWysZRdd1ckUnqMqYFMKgeB37qvhhLOarVn9p+ykxO6vMVQ22aQbRCxTxP6CzmAFxP0YVpnBaTfICHTBGxVxk/kykpo5GNaeAGyEWXzlttvJtwOI1SPDXjXFBncGWPdnA4QU/54sVIWjI7hdVukBkytQj6+C2/5GZsyUem246cw3g/1vK7W797Fw6UwMHUuui+hJDj0eZYNvffwL//",
+  "k4023122c3891": "bVVdj5swEPwveWzLbQhfxtI9OMdJSdWTcuovWMMaSAhENoTqqv73ChKSANlHa9YzOzuGv4sTxgdM6WVvqnLBF98WPxYGz2QZ0mfSL3uz4IswtlfkcHEpEEK8dbBY56faQJFLQFlidiSr0TXlxUvct6kwcUOfQ/suxA4AYA+bVtxqK15fp9cUkpLKqlHRcMmSHI8RnwIbk6IkCxvVE1/BSKGLPoe+WCQ+IrhWCsCE2Eawhj309J8zdollMp7AtkP0Ay7a7VvXMMEnOVJtFXlpBn47CUK15AMptB+zHo2t9YWUFaSvTcRs25WD6HWnLd0BTBpV0RgzImNO4q0YBwin2JRMHme1ddKVpPIKl+EqsJGv29nc6amx1KMilBKZnHqeIZUp6ZGGpRMr3+bwh00vPeCRNFolZsOYHgZ+cvcGADZzLUUvvKcYhDPpBwGOGrvlQhv3PgGwTReme0VtdxpBMGA3l/P1Q/jEdkJs4izXx7FlyqXV0uG/5jJNhglp61CZ+oZ2KHCX8vJKttElZDu2nnbeBxzmQ0T2EBpgIDYzP02l6hY1WempGRx1yQs8LsR2Bq7xeLzJchg602Waugv7o4xVqDzP5QDfL49mPvTlaVhflBd0y24cOOH08rPGo4Uy1blSV2AovViFz8LaUlFbsqrqKzJObMdRnR3laOPdV2QtRrX5U5l3kYpJvT9jqHQ9iJYoHdflKo0YAFNTdK5rq8U4G+CBI4mcZxn/Il1QSiMbE9/2kfEunbfauTfhcB6leGrGV06dwaVpzOBwjK70+JOVtKQPEsvDIDNw5MrnP7ugf4jd2JK3VLVT8r6U+BQi+v3Zu3CiGE66Unn3JYQMG5NhUd9/Df/+Aw=="
  }
 }
