@@ -1,5 +1,7 @@
 # Post an landmarken-9-wip
 
+## 02.12. 12:10 — GPU-PROBE 835cdda9 auf radeon-890m: ROT in 656 s (gate:weltbild-frost:echt ROT 474 s — ❌ die Welt steht mit ihrem ersten Weltbild auf einem WebGPU-Backend — {"bereit":true,"webgpu":true,"chunks":81,"weltbild":"16.4 s","warm":false,"haenger":"DIE FRIST DER PROBE: das erste Weltbild nach 1431 Takten — die We auf radeon-890m · gate:webgl-probe GRÜN 52 s auf radeon-890m) → probe-post/landmarken-9-wip/835cdda9.md
+
 ## 02.12. 11:52 — GPU-PROBE ce076ec4 auf gtx1050-desktop: ROT in 1759 s (gate:weltbild-frost:echt ROT 984 s — ❌ die Welt steht mit ihrem ersten Weltbild auf einem WebGPU-Backend — {"bereit":true,"webgpu":true,"chunks":81,"weltbild":"35.1 s","warm":false,"haenger":"DIE FRIST DER PROBE: das erste Weltbild nach 2614 Takten — die We auf gtx1050-desktop · gate:webgl-probe GRÜN 116 s auf gtx1050-desktop) → probe-post/landmarken-9-wip/ce076ec4.md
 
 ## 02.12. 09:10 — GPU-PROBE 31a94e37 auf radeon-890m: GRÜN in 641 s (bild:waldrand@0.5 GRÜN 102 s auf radeon-890m · gate:webgl-probe GRÜN 64 s auf radeon-890m) → probe-post/landmarken-9-wip/31a94e37.md
