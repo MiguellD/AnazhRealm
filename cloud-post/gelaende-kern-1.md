@@ -1,5 +1,10 @@
 # Stand-Blatt gelaende-kern-1 — ZWISCHENSTAND
 
+## 2.12. 11:25 — die Bilder und der Verkehr
+
+- **Bilder (Radeon 890M, WIP 84cea2a3):** bild:hoehle-gang GRÜN (Ziel 6 m voraus im Gang frei, Vordergrund 80,0 % → 0,0 %; im Bild die Röhre, hangauf das Portal mit Himmel und Fichten) · bild:hoehle-muendung GRÜN (die Kluft als Grashalde, am Knick die Fels-Stirn mit dem Portal, keine Spalte, keine Platte) · krater-rand GRÜN an a0f43dba (bodenSatz 16,1 → 33,9 %).
+- **gate:fahr-leben (lokal voll, 1 193 s):** S2 Klippe und L2 Spaltkante GRÜN; VK ROT — „am Steuer 18 von 21, ohne Platz 3“. Gegen-Lauf (`--verkehr --stunde 10 --sek 60`): main, Kopf 10, 11, 12 alle Wagen am Steuer; Kopf 12 + allein mein neues `hoehlen-core.js` 18 von 21 — EIGEN. Der waagrechte Gang des Munds bei der Stadt läuft 82 m (951,8, 423,9) → (1009,8, 365,9) unter ihrem Erdbau; das Urteil des ganzen Stücks öffnete ihn. Geschnitten: einbrechen kann nur der waagrechte Gang, und nur wo die Fläche der Spalte weniger als `decke` m über ihm trägt; hinter dem Knick nie. Nachher: VK wie main (alle 21 am Steuer), Bär 0,457 · 0,396 · 0,147 GRÜN, gate:hoehlen-sicht GRÜN, der Heimat-Mund byte-gleich zum Bild.
+
 ## 2.12. 10:20 — das Rot meines Kopfs (Ordnung 09:49 Punkt 3): EIGEN, an der Wurzel geschnitten
 
 - **Berührte Dateien:** `hoehlen-core.js` (der Einsturz des Ausgangs), dieses Blatt. Kein Schnitt in `stamm/gelaende-kollision.js` oder am Stadtplatz.

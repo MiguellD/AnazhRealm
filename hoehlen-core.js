@@ -279,13 +279,16 @@
             }
             const ausgang = s[0] === 0 && s[9] > 0;
             const deck = surf - (cy + r);
-            // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — das ist der waagrechte
-            // Gang vom Knick zum Tag (`netzAusgang`), ein Urteil des STÜCKS: die Röhre steht offen zum Himmel; die Kluft liegt im
-            // Schüttwinkel, ihre Halde berührt die Röhre, an der Fläche r / sin + (deck + r) · cot(boeschung) breit (der negative
-            // Radius trägt es zu `netzDichte`). Bis Kopf 13 urteilte jede Spalte mit ihrer eigenen Fläche: über der Rampe hinter
-            // dem Knick (−237, −194) brach der waagrechte Gang (Deck 5,7 m), die Rampe hielt (8,7 m) — zwischen beiden blieb eine
-            // 0,8 m dünne Platte, unter der der Bär der Probe tagesbudget 72 Spielstunden stand
-            const bricht = s[0] === 0 && s[9] === 2;
+            // DER EINGANG BRICHT EIN: trägt über dem Ausgang weniger als `decke` m Fels, hält sein Dach nicht — einbrechen kann nur der
+            // waagrechte Gang vom Knick zum Tag (`netzAusgang` setzt den Knick, wo nur noch `decke` m stehen; die Rampe dahinter
+            // hält), und er bricht, wo die Fläche der Spalte (mit dem Erdbau, der auf ihr liegt) weniger als `decke` m über ihm
+            // trägt: die Röhre steht offen zum Himmel; die Kluft liegt im Schüttwinkel, ihre Halde berührt die Röhre, an der Fläche
+            // r / sin + (deck + r) · cot(boeschung) breit (der negative Radius trägt es zu `netzDichte`). Bis Kopf 13 brach auch die
+            // Rampe hinter dem Knick, Spalte für Spalte (−237, −194: der waagrechte Gang mit Deck 5,7 m über der Rampe mit 8,7 m) —
+            // zwischen beiden blieb eine 0,8 m dünne Platte, unter der der Bär der Probe tagesbudget 72 Spielstunden stand. Ein
+            // Urteil des ganzen Stücks öffnete dagegen den 82 m langen Gang unter der Stadt (951,8, 423,9) → (1009,8, 365,9), deren
+            // Erdbau ihn deckt: drei Wagen ohne Platz (gate:fahr-leben VK 21 → 18)
+            const bricht = s[0] === 0 && s[9] === 2 && deck < HOEHLE.decke;
             const w = bricht ? r / B_SIN + Math.max(0, deck + r) * B_COT : r;
             if (dh2 >= w * w) continue;
             if (deck < 2 * HOEHLE.decke && !ausgang) r *= Math.max(0, (deck - HOEHLE.decke) / HOEHLE.decke);
