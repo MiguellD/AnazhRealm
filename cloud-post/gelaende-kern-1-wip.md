@@ -1,5 +1,7 @@
 # Post an gelaende-kern-1-wip
 
+## 02.12. 10:32 — GPU-PROBE 84cea2a3 auf radeon-890m: GRÜN in 370 s (bild:hoehle-gang@0.5 GRÜN 67 s auf radeon-890m · bild:hoehle-muendung@0.5 GRÜN 64 s auf radeon-890m · gate:webgl-probe GRÜN 55 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/84cea2a3.md
+
 ## 02.12. 10:19 — GPU-PROBE 4fdc723e auf keinem Läufer: ABGEWIESEN in 387 s („bild:hoehle-gang@0.5 bild:hoehle-muendung@0.5“: weder gate:<npm-skript>, zeit:gate:<npm-skript> noch bild:<ort>[@<uhr 0..1>]) → probe-post/gelaende-kern-1-wip/4fdc723e.md
 
 ## 02.12. 10:05 — GPU-PROBE a0f43dba auf radeon-890m: ROT in 1230 s (bild:krater-rand@0.35 GRÜN 69 s auf radeon-890m · bild:hoehle-gang@0.5 ROT 66 s — "fehler": "ABNAHME ROT [Vordergrund 80.0 % näher als 8 m (der halbe Ziel-Abstand): Gelände 80.0 % auf radeon-890m · Ziel Blickziel verdeckt von an Punkt 1 Gelände in 3.96 m] auf radeon-890m · beweis auf radeon-890m · Sicht 0.0 % auf radeon-890m · Ziel Blickziel im Bild VERDECKT 41.99 auf radeon-890m · gate:webgl-probe GRÜN 68 s auf radeon-890m) → probe-post/gelaende-kern-1-wip/a0f43dba.md
