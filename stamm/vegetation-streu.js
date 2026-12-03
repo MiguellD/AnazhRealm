@@ -3018,7 +3018,7 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                 spanisch: [0.0036, 0.0163],
                 andalusisch: [0.0019, 0.0147],
                 provenzalisch: [0.004, 0.0163],
-                pueblo: [0.0166, 0.0475],
+                pueblo: [0.0236, 0.0475], // haus-rot-1: L1 1,26 px @ 12 m (gate:haus-fern --zeilen, die Zeile 0,0166 trug den Körper von w25-lod-pop) → 0,0236
                 marokkanisch: [0.0023, 0.0895],
                 skandinavisch: [0.0025, 0.0175],
                 norwegisch: [0.0038, 0.0167],
