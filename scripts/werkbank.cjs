@@ -4230,15 +4230,21 @@ async function folgeSchritt(lebt, von) {
     } else
         for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
             const t = await rufe("/tausch", arg);
-            if (t.fehler && faeden.includes(kern)) {
-                // DER FADEN, DER NICHT TAUSCHT (Scheibe D): die Welt spielt nie den alten Faden weiter — sie lädt neu, laut beim Namen
+            if (t.fehler) {
+                // DAS BUCH, DAS NICHT TAUSCHT (der Faden seit Scheibe D, jedes Buch seit dem Bruch 3.12.): die Welt spielt nie das alte
+                // Buch weiter — sie lädt neu, laut beim Namen
                 o.rot.push(`Tausch ${kern}: ${t.fehler}`);
                 await rufe("/reload");
-                o.tat.push(`neu geladen (${kern} — der Tausch des Fadens fiel)`);
-            } else if (t.fehler) o.rot.push(`Tausch ${kern}: ${t.fehler}`);
-            else {
+                o.tat.push(`neu geladen (${kern} — ${faeden.includes(kern) ? "der Tausch des Fadens fiel" : "der Tausch fiel"})`);
+                break;
+            } else {
                 if (t.alt && t.alt.length) o.rot.push(`Tausch ${kern}: am Wirt hält das alte Buch — ${t.alt.join(", ")}`);
-                o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
+                // ein Buch, dessen Geändertes kein Faden trägt, lädt die Seite laut neu — danach trägt sie jedes Buch neu, die Folge endet
+                if (t.neuGeladen) {
+                    o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
+                    break;
+                }
+                o.tat.push(`${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
     // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
