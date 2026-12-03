@@ -914,7 +914,18 @@ class AnazhRealm_siedlung_ort {
                 if (eben) plaetze.push({ x, z, y, r, lx, lz, gasse });
             }
         const d = this._windDirAt(this._bildZeit || 0);
-        for (const p of plaetze) p.wind = this._windForm(p.x, p.z, d);
+        // DER WALD NIMMT DEN WIND (haus-netz-hang k2): hinter einem stumpfen Hindernis bleibt der Wind gestört bis etwa 20 seiner
+        // Höhen im Lee und 2 Höhen darüber (Faustregel der Standortwahl kleiner Windräder) — der Platz trägt den Wind seiner Form
+        // mal das Offene: 1 − die Dichte des Bestands (`_forestStandDensity`, das Gesetz, aus dem der Wald wächst, wo die Wildnis
+        // ihn trägt) am Platz und auf dem Kreis von 20 m. Bis hier stand die Bockwindmühle von Lödungrin bei Dichte 1 mitten im
+        // Wald (17 Bäume im Umkreis von 20 m), weil die Kuppe dort den meisten Wind der Form trug.
+        const wald = (x, z) => (this._wildnisTraegt(x, z) ? this._forestStandDensity(x, z) : 0);
+        for (const p of plaetze) {
+            let w = wald(p.x, p.z);
+            for (let k = 0; k < 8; k++)
+                w = Math.max(w, wald(p.x + 20 * Math.cos((k * Math.PI) / 4), p.z + 20 * Math.sin((k * Math.PI) / 4)));
+            p.wind = this._windForm(p.x, p.z, d) * (1 - Math.min(1, w));
+        }
         plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
