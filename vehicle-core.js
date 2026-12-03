@@ -377,20 +377,26 @@
     };
     EPOCHE_STOFF_ART.holz.lasur = EPOCHE_STOFF_ART.kasten.lasur = 0.45;
     EPOCHE_STOFF_ART.lackholz.lasur = 0.85;
+    // JEDER LAUF LIEST SEIN HOLZ (gate:fluss W9b): das Holz einer Zeit fragt die Schmiede bei jedem Ruf (`holzBild`, ein Tafel-
+    // Zugriff) — das Gedächtnis des Stoffs hängt am Bild, das sie gibt, nie an der Art allein. Bis hier schrieb der erste Lauf
+    // die Farbe in die Zeile der Art und merkte den Stoff je Art: jeder spätere Bau im selben Faden lebte von dem, was der erste
+    // las (seine Spur ohne schmiede, die Spur des ersten mit ihr), und ein getauschtes Holz-Gesetz erreichte den Wagen nie.
+    function epocheHolz(a) {
+        if (!(a.holz || a.verwendung) || a.color != null) return null;
+        const S = globalThis.__schmiedeCore;
+        if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.holzBild)
+            throw new Error("vehicle: das Holz des Stellmachers liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen");
+        return S.STOFF_GESETZ.holzBild(a.verwendung ? S.STOFF_GESETZ.holzWahl(a.verwendung) : a.holz);
+    }
     const EPOCHE_STOFF_GEBAUT = {};
     function epocheStoff(art) {
-        if (EPOCHE_STOFF_GEBAUT[art]) return EPOCHE_STOFF_GEBAUT[art];
         const a = EPOCHE_STOFF_ART[art];
-        if ((a.holz || a.verwendung) && a.color == null) {
-            const S = globalThis.__schmiedeCore;
-            if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.holzBild)
-                throw new Error("vehicle: das Holz des Stellmachers liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen");
-            if (a.verwendung) a.holz = S.STOFF_GESETZ.holzWahl(a.verwendung);
-            const b = S.STOFF_GESETZ.holzBild(a.holz);
-            a.color = b.hex;
-            if (a.roughness == null) a.roughness = b.rauheit;
-        }
-        const m = new THREE.MeshStandardMaterial({ color: a.color, roughness: a.roughness, metalness: a.metalness });
+        const b = epocheHolz(a);
+        const k = b ? art + "|" + b.hex + "|" + b.rauheit : art;
+        if (EPOCHE_STOFF_GEBAUT[k]) return EPOCHE_STOFF_GEBAUT[k];
+        const color = b ? b.hex : a.color,
+            roughness = a.roughness != null ? a.roughness : b ? b.rauheit : undefined;
+        const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: a.metalness });
         if (a.emissive != null) {
             m.emissive.setHex(a.emissive);
             m.emissiveIntensity = a.ei;
@@ -400,20 +406,20 @@
         m.userData.__seh = a.seh;
         m.userData.__epoche = art;
         stoffFarbe(m);
-        EPOCHE_STOFF_GEBAUT[art] = m;
+        EPOCHE_STOFF_GEBAUT[k] = m;
         return m;
     }
     // Der Körper der Zeit im Lack `lack` (ein Stoff des LACK_GESETZ): je Paar EIN geteilter Stoff. Ein Lack der Zeit (Wagengrün,
     // Keramik) trägt die Lackschicht des Lacks (Klarlack, gate:gegenstand-stoff), Rauheit und Metall der Zeit; Holz bleibt Holz.
     const EPOCHE_KOERPER = {};
     function epocheKoerper(art, lack) {
-        const k = art + "|" + lack.uuid;
-        if (EPOCHE_KOERPER[k]) return EPOCHE_KOERPER[k];
         const a = EPOCHE_STOFF_ART[art],
             basis = epocheStoff(art);
+        const k = basis.uuid + "|" + lack.uuid;
+        if (EPOCHE_KOERPER[k]) return EPOCHE_KOERPER[k];
         const m = a.stoff === "lack" ? lack.clone() : basis.clone();
         m.color.copy(basis.color).lerp(lack.color, a.lasur || 0);
-        m.roughness = a.roughness;
+        m.roughness = a.roughness != null ? a.roughness : basis.roughness;
         m.metalness = a.metalness;
         m.userData = Object.assign({}, basis.userData, { __lack: lack.userData.__lack });
         return (EPOCHE_KOERPER[k] = m);
@@ -421,9 +427,13 @@
     const EPOCHE_TAFELN = new Map(); // je Stufe (das Objekt der Tafel, nie ihr Name) EINE Tafel
     function epocheTafel(E) {
         if (!E || !E.stoffe) return materials();
-        if (EPOCHE_TAFELN.has(E.stoffe)) return EPOCHE_TAFELN.get(E.stoffe);
-        const T = Object.assign({}, materials());
-        for (const k in E.stoffe) T[k] = epocheStoff(E.stoffe[k]);
+        // jeder Ruf fragt die Stoffe der Stufe (ihr Holz liest die Schmiede, `epocheStoff`); die Tafel bleibt, solange jeder derselbe ist
+        const alt = EPOCHE_TAFELN.get(E.stoffe);
+        let gleich = !!alt;
+        const neu = {};
+        for (const k in E.stoffe) if ((neu[k] = epocheStoff(E.stoffe[k])) !== (alt && alt[k])) gleich = false;
+        if (gleich) return alt;
+        const T = Object.assign({}, materials(), neu);
         EPOCHE_TAFELN.set(E.stoffe, T);
         return T;
     }
