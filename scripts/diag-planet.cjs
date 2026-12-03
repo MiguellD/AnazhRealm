@@ -1764,6 +1764,32 @@ function co2Zeile(Q, og) {
   if (!Number.isFinite(n) || !Number.isFinite(s)) return { ok: false, wert: 'planetOrt trägt keine CO₂-Säge (Nord ' + f(n) + ' · Süd ' + f(s) + ', Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt · co2Saege' };
   return { ok: n - s > 0 && im(n) && im(s), wert: 'CO₂-Säge Nord ' + f(n) + ' ppm · Süd ' + f(s) + ' ppm (Nord − Süd ' + f(n - s) + ') — planet-core.js co2Saege' };
 }
+// DER STERN DER ZEIT (Karte 2 planet.kosmos.sterne#1): `sternEpoche` ist das EINE Gesetz des Sterns über sein Alter — das Klima liest
+// den Fluss, das Licht der Welt die Leuchtkraft, die Scheibe Radius und Leuchtdichte. Die Linse misst das Gesetz an zwei Sonnen-
+// Modellen mit Zahl (Bahcall, Pinsonneault & Basu 2001, ApJ 555, 990, Tab. 1–3 · Schröder & Smith 2008, MNRAS 386, 155, Tab. 1;
+// Alter in Ga, Werte relativ zur Sonne heute) und den Konsum: der Fluss des Klimas IST die Leuchtkraft des Gesetzes.
+const STERN_BP2001 = [ // [Alter Ga, L, R] und [Alter Ga, Teff/Teff heute]
+  [[0, 0.677, 0.869], [1, 0.764, 0.901], [2, 0.82, 0.924], [3, 0.882, 0.951], [4, 0.954, 0.981], [4.6, 1.003, 1.001], [5.6, 1.092, 1.04], [6.6, 1.193, 1.085], [7.6, 1.304, 1.139], [8, 1.363, 1.166]],
+  [[0, 0.973], [1, 0.985], [2, 0.99], [3, 0.994], [4, 0.998], [5.5, 1.002], [6.5, 1.003], [7.5, 1.001], [8, 1]],
+];
+const STERN_SS2008 = [[0, 0.7, 5596, 0.89], [4.58, 1, 5774, 1], [7.13, 1.26, 5820, 1.11], [10, 1.84, 5751, 1.37]]; // [Alter Ga, L, Teff K, R]
+const STERN_BAND = { L: 0.06, R: 0.06, T: 0.04, R_BP: 0.02 }; // Gough 1981 trägt L auf ~5 %; R ∝ L^0,4 (BP2001 Gl. 1) zu BP auf ±1,1 %
+function sternZeile(Q) {
+  if (typeof Q.sternEpoche !== 'function') return { ok: false, wert: 'der Kern ' + Q.VERSION + ' trägt kein `sternEpoche`: der Stern hat kein Alter, das Licht der Welt keine Epoche' };
+  const kp = Q.PLANET_ERDE, ep = (ga) => Q.sternEpoche(kp, ga * 1000 - kp.alterMa), aus = [];
+  let mL = 0, mR = 0, mRbp = 0, mT = 0;
+  const ab = (a, b) => a / b - 1, mx = (m, d) => (Math.abs(d) > Math.abs(m) ? d : m);
+  for (const [a, L, R] of STERN_BP2001[0]) { const e = ep(a); mL = mx(mL, ab(e.L, L)); mRbp = mx(mRbp, ab(e.R, R)); }
+  for (const [a, T] of STERN_BP2001[1]) mT = mx(mT, ab(ep(a).T, T));
+  for (const [a, L, T, R] of STERN_SS2008) { const e = ep(a); mL = mx(mL, ab(e.L, L)); mR = mx(mR, ab(e.R, R)); mT = mx(mT, ab(e.T, T / 5774)); }
+  // der Konsum: planetKlimaGlobal(…).sternFluss = sternFluss × L an fünf Zeiten der Reise (−4 000 … +1 000 Ma), relativ ≤ 1e-12
+  const plan = Q.planetPlan('erde-01', Object.assign({}, kp)); let mK = 0;
+  for (const t of [-4000, -2000, -500, 500, 1000]) mK = Math.max(mK, Math.abs(Q.planetKlimaGlobal(plan, t).sternFluss / (kp.sternFluss * Q.sternEpoche(kp, t).L) - 1));
+  const heute = Q.sternEpoche(kp, 0), p = (v) => (v >= 0 ? '+' : '') + (100 * v).toFixed(1) + ' %';
+  const ok = Math.abs(mL) <= STERN_BAND.L && Math.abs(mR) <= STERN_BAND.R && Math.abs(mRbp) <= STERN_BAND.R_BP && Math.abs(mT) <= STERN_BAND.T && mK <= 1e-12 && heute.L === 1 && heute.R === 1 && heute.T === 1;
+  aus.push('L ' + p(mL) + ' · R ' + p(mR) + ' (BP ' + p(mRbp) + ') · T ' + p(mT) + ' · Konsum Klima ' + mK.toExponential(1) + ' · heute ' + [heute.L, heute.R, heute.T].join('/') + ' · +1 Ga L ' + Q.sternEpoche(kp, 1000).L.toFixed(4));
+  return { ok, wert: aus.join('') };
+}
 function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--anker --selftest`: beide Täter fallen beim Namen
   const og = ortGesetz(), U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle });
   if (!selbst) { const J = ankerJedeSaat(P, og); zeile('anker.jede-saat', J.ok, J.wert, '0 · 0 · 0 (B5, die Treppe)');
@@ -1777,6 +1803,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
     const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0 · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
+    const SE = sternZeile(P); zeile('planet.stern-epoche', SE.ok, SE.wert, 'L ±' + 100 * STERN_BAND.L + ' % · R ±' + 100 * STERN_BAND.R + ' % (BP ±' + 100 * STERN_BAND.R_BP + ' %) · T ±' + 100 * STERN_BAND.T + ' % gegen BP2001 + SS2008 · Klima-Fluss = L (≤ 1e-12) · heute 1/1/1');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
   // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)
@@ -1798,6 +1825,17 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('klima.milankovic feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const MK = milankovicZeile(QM); zeile('klima.milankovic feuert', !MK.ok, 'gepflanzt: ' + was + (MK.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + MK.wert);
+  }
+  // die Täter des Sterns: die Zeit steht (der Stern trägt kein Alter), der Radius wächst wie L^0,5 statt L^0,4 (BP2001 Gl. 1), und
+  // das Licht liest eine andere Leuchtkraft als das Klima (zwei Leser, zwei Zahlen)
+  for (const [re, ersatz, marke, was] of [
+    [/const nenner = 1 - 0\.4 \* zeitMa \/ kp\.alterMa;/, 'const nenner = 1 - 0 * zeitMa;', 'stern-steht', 'der Stern ohne Alter (die Zeit steht)'],
+    [/R: kexp\(0\.4 \* lnL\)/, 'R: kexp(0.5 * lnL)', 'stern-radius', 'der Radius wie L^0,5 statt L^0,4'],
+    [/const L = 1 \/ nenner;/, 'const L = 1.05 / nenner;', 'stern-zwilling', 'das Licht liest L × 1,05, das Klima den Nenner (zwei Zahlen)'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('planet.stern-epoche feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const SE = sternZeile(QM); zeile('planet.stern-epoche feuert', !SE.ok, 'gepflanzt: ' + was + (SE.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + SE.wert);
   }
   // die Täter der Bilanz: das Moor speichert nicht (der vernässte Boden baut ab wie der trockene), der Brand gibt nichts frei
   for (const [re, ersatz, marke, was] of [
