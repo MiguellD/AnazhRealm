@@ -580,8 +580,11 @@ class AnazhRealm_dienst {
         const e = buch.get(text);
         if (!e) {
             if (buch.size >= AnazhRealm.BRUCH_BUCH_MAX) buch.delete(buch.keys().next().value);
-            buch.set(text, { n: 1, still: 0, frist: null });
-            this.log(text, "ERROR");
+            // DER AKT, IN DESSEN FENSTER ER FIEL (heiss-tausch-2, die EINE Tür der Werkbank: `__werkAkt` — Nummer, Autor, Befehl):
+            // der Bruch trägt ihn im Buch und im Streifen; der Schlüssel bleibt sein Text (derselbe Bruch im nächsten Akt zählt weiter)
+            const akt = globalThis.__werkAkt || null;
+            buch.set(text, { n: 1, still: 0, frist: null, akt });
+            this.log(akt ? `${text} [Akt ${akt.nr} · ${akt.autor} · ${akt.was}]` : text, "ERROR");
             return;
         }
         e.n++;

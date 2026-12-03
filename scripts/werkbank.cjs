@@ -853,6 +853,19 @@ async function starte() {
     await page.evaluateOnNewDocument(FALTE_INSTALL);
     await page.evaluateOnNewDocument(require("./lib/gesicht-proben.cjs").GESICHT_INSTALL); // die Proben der Iris (`bild --klasse …:kopf/`)
     await page.evaluateOnNewDocument(vramAbgriff);
+    // DER AKT ÜBER DAS NEU-LADEN (die EINE Tür, unten): ein Akt, der die Seite neu lädt, bleibt ihr Akt — sein Name wandert über den
+    // Speicher der Sitzung; `__bruchZeilen` liest das Bruch-Buch mit dem Akt jeder Zeile (Nummer · Autor · Befehl)
+    await page.evaluateOnNewDocument(() => {
+        try {
+            window.__werkAkt = JSON.parse(sessionStorage.getItem("werkAkt") || "null");
+        } catch {
+            window.__werkAkt = null;
+        }
+        window.__bruchZeilen = () =>
+            [...((window.r && window.r._bruchBuch) || new Map())].map(([k, e]) =>
+                e && e.akt ? `${k} [Akt ${e.akt.nr} · ${e.akt.autor} · ${e.akt.was}]` : k
+            );
+    });
     // DER PIXEL-ZENSUS (`start --pixel`, scripts/lib/pixel-zensus.cjs): Deskriptor je Pipeline und Text je Modul ab Dokument-Start
     if (hat("pixel")) await page.evaluateOnNewDocument(require("./lib/pixel-zensus.cjs").PIXEL_INSTALL);
     // DIE GPU-FEHLER-LINSE (V-D7): jede WebGPU-Validierung mit Pass und Objekt beim Namen (scripts/lib/gpu-fehler.cjs).
@@ -2252,20 +2265,72 @@ async function starte() {
             };
         }, k);
 
+    // DIE EINE TÜR IN DIE OFFENE WELT (heiss-tausch-2 Scheibe A; Wort des Schöpfers 3.12. 10:40 „kriegen wir das nicht robuster
+    // hin“): jeder Ruf, der die Welt berührt (Bild, eval, Tausch, umstellen, Neu-Laden, der Schritt der Folge …), ist ein AKT mit
+    // Nummer · Autor (`x-autor`, sonst „unbenannt“) · Befehl und geht durch EINE Reihe — einer zur Zeit, in der Folge seiner Ankunft
+    // (das Postfach eines Erlang-Prozesses: eine Nachricht nach der anderen). Wer wartet, liest den Halter beim Namen (`/akt`, frei:
+    // der Rufer fragt ihn, solange er wartet); ein Rufer, der vor seinem Beginn geht, verlässt die Reihe still für die anderen;
+    // jeder Bruch der Seite trägt den Akt, in dessen Fenster er fiel (`__werkAkt`, `_bruchMelden`). Bis hier liefen die Rufe
+    // ineinander: am 3.12. 10:25 fiel ein Bild in das Neu-Laden der Folge, beide standen 10 min stumm, danach stand „ROT: DIE WELT
+    // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
+    const tuer = { nr: 0, halter: null, reihe: [] };
+    const TUER_FREI = new Set(["/akt", "/stop"]);
+    const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000) }; // prettier-ignore
+    const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
+    const tuerWeiter = () => {
+        if (tuer.halter || !tuer.reihe.length) return;
+        const a = (tuer.halter = tuer.reihe.shift());
+        a.seit = Date.now();
+        a.los(true);
+    };
+    const tuerAus = (a) => {
+        if (tuer.halter === a) tuer.halter = null;
+        else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
+        tuerWeiter();
+    };
     const steuer = http.createServer((req, res) => {
         let d = "";
         req.on("data", (c) => (d += c));
         req.on("end", async () => {
+            let akt = null;
             const send = (o) => {
                 if (res.headersSent) return;
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, o))); // jede Antwort trägt ihre Dauer
+                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr } : {}, o))); // jede Antwort trägt ihre Dauer und ihren Akt
             };
             let b = {};
             try {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild) });
+            if (!TUER_FREI.has(req.url)) {
+                const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
+                akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
+                const vor = tuer.halter;
+                const drin = new Promise((ja) => (akt.los = ja));
+                res.on("close", () => {
+                    if (!res.writableEnded && tuer.halter !== akt && tuer.reihe.includes(akt)) {
+                        console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}): der Rufer ging vor seinem Beginn — die Reihe läuft weiter`);
+                        tuerAus(akt);
+                    }
+                });
+                tuer.reihe.push(akt);
+                if (vor) console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) wartet auf ${aktZeile(vor)}`);
+                tuerWeiter();
+                if (!(await drin)) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
+                const wartete = Date.now() - akt.ankunft;
+                console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
+                const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was };
+                await page
+                    .evaluate((a) => {
+                        window.__werkAkt = a;
+                        try {
+                            sessionStorage.setItem("werkAkt", JSON.stringify(a));
+                        } catch {}
+                    }, zeichen)
+                    .catch(() => {});
+            }
             // DER RUFER TRÄGT SEINE ARBEIT (w18-mensch-deckel): wer über `werkbankRuf` ruft (Kopf `x-rufer: traegt`), dessen Arbeit lebt in
             // der Seite, solange er lebt — stirbt er vor der Antwort (der Deckel der Punkte-Maschine beendet den Prozess der Probe), bricht
             // die Werkbank sie ab (welt-boot `seitenAbbruch`). Ein Ruf mit eigener Frist (der Zapfen der Sitzung, die Grundstellung) trägt den Kopf
@@ -3770,6 +3835,19 @@ async function starte() {
                 lauf.fertig = true;
                 lauf.endet();
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
+                // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
+                if (akt) {
+                    await page
+                        .evaluate(() => {
+                            window.__werkAkt = null;
+                            try {
+                                sessionStorage.removeItem("werkAkt");
+                            } catch {}
+                        })
+                        .catch(() => {});
+                    console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}`);
+                    tuerAus(akt);
+                }
             }
         });
     });
@@ -3859,7 +3937,7 @@ function stimmeNeu(vor, nach) {
     return rot;
 }
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
-const weltStimme = async () => (await evalRuf("return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf || null };")).ergebnis;
+const weltStimme = async () => (await evalRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null };")).ergebnis;
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
 async function unterStimme(was, tat) {
@@ -3996,7 +4074,7 @@ const folgeStand = async (lebt) => {
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
 if (${!!lebt}) __loop(true);
-return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
+return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
@@ -4323,6 +4401,8 @@ async function folgeBefehl() {
 hauptLauf(async () => {
     const cmd = argv[0];
     if (cmd === "start") return starte();
+    // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
+    if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
     let o;
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt

@@ -2126,25 +2126,68 @@ async function seitenAbbruch(page) {
 // DER EINE RUF an die Werkbank (POST JSON, ohne Frist; kein JSON: `{ roh }`) — der Rufer trägt seine Arbeit (`x-rufer: traegt`):
 // stirbt er vor der Antwort, bricht die Werkbank sie in der Seite ab (`seitenAbbruch`). `signal` (ein AbortSignal, rauch-nan Kopf 3):
 // der Rufer gibt seine Arbeit auf, ohne zu sterben — die Leiter am Deckel ihrer Probe; die Werkbank bricht sie ab wie die eines Toten
+// DER RUF IST EIN AKT DER EINEN TÜR (werkbank.cjs, heiss-tausch-2 Scheibe A): er trägt seinen Autor (`--autor <name>` des Befehls oder
+// `WERKBANK_AUTOR`, sonst „unbenannt“ — beim Namen, nie still) und eine Kennung; solange ein ANDERER Akt die Welt hält, liest der Rufer
+// ihn an `/akt` und sagt ihn auf stderr („wartet auf Akt 41: folge · tausch stamm/x.js, seit 12 s“) — nie ein stummes Hängen;
+// `WERKBANK_FRIST` (Sekunden) bricht das WARTEN laut ab, mit dem Halter beim Namen
+const werkbankAutor = () => {
+    const i = process.argv.indexOf("--autor");
+    return (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR || "unbenannt";
+};
 function werkbankRuf(port, weg, nutzlast, signal) {
+    const id = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const frist = Number(process.env.WERKBANK_FRIST) || 0;
+    let wache = null;
+    const ende = () => wache && (clearInterval(wache), (wache = null));
     return new Promise((res, rej) => {
-        const req = http.request(
-            { host: "127.0.0.1", port, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-rufer": "traegt" }, signal },
-            (r) => {
+        const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-akt-id": id };
+        const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal }, (r) => {
+            let d = "";
+            r.on("data", (c) => (d += c));
+            r.on("end", () => {
+                ende();
+                try {
+                    res(JSON.parse(d));
+                } catch {
+                    res({ roh: d });
+                }
+            });
+        });
+        req.on("error", (e) => (ende(), rej(e)));
+        req.setTimeout(0);
+        req.end(JSON.stringify(nutzlast || {}));
+        if (weg === "/akt" || weg === "/stop") return;
+        const t0 = Date.now();
+        let gesagt = "";
+        let zuletzt = 0;
+        wache = setInterval(() => {
+            const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST" }, (r) => {
                 let d = "";
                 r.on("data", (c) => (d += c));
                 r.on("end", () => {
+                    let t = null;
                     try {
-                        res(JSON.parse(d));
-                    } catch {
-                        res({ roh: d });
+                        t = JSON.parse(d);
+                    } catch {}
+                    const h = t && t.halter;
+                    const wartet = t && (t.reihe || []).some((a) => a.id === id);
+                    if (!h || h.id === id || !wartet) return h && h.id === id && ende(); // dran (oder fertig): die Wache schweigt
+                    const zeile = `[tür] ${weg} wartet auf Akt ${h.nr}: ${h.autor} · ${h.was}, seit ${h.seitS} s`;
+                    if (zeile.replace(/seit \d+ s/, "") !== gesagt || Date.now() - zuletzt > 15000) {
+                        console.error(zeile);
+                        [gesagt, zuletzt] = [zeile.replace(/seit \d+ s/, ""), Date.now()];
+                    }
+                    if (frist && Date.now() - t0 > frist * 1000) {
+                        ende();
+                        req.destroy();
+                        rej(new Error(`${weg}: die Frist des Wartens (${frist} s) lief ab — die Welt hält Akt ${h.nr}: ${h.autor} · ${h.was}, seit ${h.seitS} s`)); // prettier-ignore
                     }
                 });
-            }
-        );
-        req.on("error", rej);
-        req.setTimeout(0);
-        req.end(JSON.stringify(nutzlast || {}));
+            });
+            q.on("error", () => {});
+            q.end("{}");
+        }, 1500);
+        wache.unref?.();
     });
 }
 // --teil=k/n: Teil k von n Gruppen der CI, ohne --teil null (alles); `teilVon(text, wer)` liest EIN „k/n" (auch den Korpus-
