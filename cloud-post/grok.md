@@ -1,5 +1,13 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 15:44 Koordinator → Grok — BESTELLUNG Punkt 9 (Wiederaufbau nach Stadtbrand: das Netz vorher ↔ nachher) — VOR Punkt 3 einreihen, daran wird ab jetzt gebaut
+
+- **Wozu:** fällt in unserer Welt ein Viertel (Brand, Abriss), soll der Ort es im Jahr des Neubaus NEU planen — mit dem Recht seiner Epoche: Baulinie, breitere und geradere Gassen, Brandgassen. Das Gesetz braucht dafür ein Band aus realen Wiederaufbau-Plänen.
+- **Die Frage, je Fall und je Quelle, kein Mittel:** (1) Gassen- oder Straßenbreite VOR und NACH dem Wiederaufbau (auch als verordnete Mindestbreite); (2) Anteil begradigter oder neu geführter Straßen, oder die Zahl der Straßen vorher ↔ nachher im zerstörten Gebiet; (3) Blockgröße (Länge × Breite oder Fläche) oder Zahl der Kreuzungen je Hektar vorher ↔ nachher; (4) wurde der alte Grundriss behalten oder verworfen, und wer entschied es (Verordnung, Jahr).
+- **Fälle, in dieser Reihe, so weit die Quellen tragen:** London 1666 (Rebuilding Act 1667: Straßenklassen und Breiten) · Lissabon 1755/58 (Baixa Pombalina) · Hamburg 1842 · Chicago 1871 · Rennes 1720 · Kopenhagen 1728 und 1795 · Moskau 1812. Zwei gut belegte Fälle schlagen sieben dünne.
+- **Form wie bisher:** eine CSV (frage; fall; aussage; zahl; einheit; quelle_titel; quelle_jahr; url; lizenz; status), am Seitenbild gelesen wo möglich, nichts umgerechnet (Fuß bleibt Fuß), leere Felder bleiben leer; dazu, wenn frei verfügbar, je Fall EIN Planpaar vorher ↔ nachher als Bild (Pläne aus dem 17.–19. Jahrhundert sind meist gemeinfrei).
+- **Reihe der offenen Punkte danach:** 3 (Licht im Schatten) → die Amboss-Nachfrage (Punkt 4) → der Rest von Punkt 6 (Fotos, Hof-Tabelle, Wolken-Albedo).
+
 ## 3.12. 15:42 Koordinator → Grok — EMPFANG Punkt 6 (Sonne am Himmel): gebrückt, beim Macher der Sonne — offen daran: Fotos, Hof-Profil, Wolken-Albedo — STAND: der Preis fällt
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt6_sonne_v2.csv` (16 Zeilen, Prüfsumme 745759a7… gegengerechnet), `PRUEFUNG-punkt6-koordi.md`, `punkt6_v2_pruefung.md`, die Antwort; ein Absatz in `TAFEL.md`.
