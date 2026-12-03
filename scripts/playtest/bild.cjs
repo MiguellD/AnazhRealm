@@ -1984,11 +1984,19 @@ async function checkBandHimmelTag({ page, check }) {
             const M = new T.Matrix3().set(...E).premultiply(Rm).transpose();
             const dl = Math.max(...M.elements.map((v, j) => Math.abs(v - B.lage.value.elements[j])));
             if (!(dl <= 1e-4)) fehl.push(`Lage ±${dl.toFixed(4)} neben (Drehung · E)ᵀ`);
+            // DIE SONNE DES FELDS AUF DER BAHN (stern-lage, `feldLage`): die Drehung des Felds trägt die Richtung zur Sonne, wie die
+            // Heimat sie sieht (`kosmosZeit(...).sonne`), auf die Sonne der EINEN Bahn (`sonnenRichtung` am stetigen Winkel der Uhr) —
+            // bis stern-lage drehte das Feld um eine feste Neigung daneben
+            const tU = typeof st.timeOfDay === "number" ? st.timeOfDay : 0.5;
+            const so = W.sonnenRichtung(W.sonnenWinkel(tU), r._sonnenBahn());
+            const sz = new T.Vector3(...r._kosmosJetzt().zeit.sonne).applyQuaternion(sf.quaternion);
+            const sonneGrad = (Math.acos(Math.max(-1, Math.min(1, sz.x * so[0] + sz.y * so[1] + sz.z * so[2]))) * 180) / Math.PI;
+            if (!(sonneGrad <= 0.01)) fehl.push(`die Sonne des Felds steht ${sonneGrad.toFixed(2)}° neben der Sonne der Bahn (feldLage)`);
             const himmel = W.STERNENLICHT.leuchtdichte * W.EINHEIT_LX;
             const mitte = W.kosmosBandLicht(KB, [-KB.aussen[0], -KB.aussen[1], 0]),
                 pol = W.kosmosBandLicht(KB, [0, 0, 1]);
             const liest = (mitte + himmel) / (pol + himmel);
-            return { fehl, liest: +liest.toFixed(2), an: B.farbe.some((u) => u.value.x > 0) };
+            return { fehl, liest: +liest.toFixed(2), an: B.farbe.some((u) => u.value.x > 0), sonneGrad: +sonneGrad.toFixed(4) };
         };
         // 12 SICHT (stern-sicht): in klarer Nacht steht im Kern jedes Punkts sein Licht E (die Luma der Instanz-Farbe) ×
         // das Auge (`starFieldUniforms.auge`) × das Licht des Kerns (`HIMMEL.sternBild.kern`, über die Pixel
@@ -2033,6 +2041,8 @@ async function checkBandHimmelTag({ page, check }) {
         out.sicht = sf ? sichtStand() : { fehl: ["kein Feld"] };
         out.fuss = fussStand();
         out.chroma = sf ? chroma() : { fehl: ["kein Feld"] };
+        // die Störung „euler“: das Feld dreht wieder um die feste Neigung bis stern-lage (Euler 0,4 · 2π·Uhr · 0,15), geheilt unten
+        if (stoerung === "euler" && sf) sf.rotation.set(0.4, (st.timeOfDay || 0) * Math.PI * 2, 0.15);
         out.band = sf ? band() : { fehl: ["kein Feld"] };
         out.einDurchgang = !!(sf?.material.forceSinglePass === true);
         // 7 UNENDLICH: der Clip-z jedes Himmelskörpers ist der EINE Unendlich-Knoten (z = w, Tiefe 1,0)
@@ -2051,6 +2061,7 @@ async function checkBandHimmelTag({ page, check }) {
         if (stoerung === "doppel" && sf) sf.material.forceSinglePass = true;
         if (stoerung === "grenze") delete r._tagAchse;
         if (stoerung === "wuerfel") r._buildStarField(); // geheilt: das Feld der Funktion neu
+        if (stoerung === "euler") r._sternDrehung(); // geheilt: die Lage des Gesetzes
         if (kanteWar) sfM.userData.kante.array.set(kanteWar);
         if (farbeWar) sfM.instanceColor.array.set(farbeWar);
         if (bandWar) bandU.farbe.forEach((u, i) => u.value.copy(bandWar[i]));
@@ -2110,7 +2121,7 @@ async function checkBandHimmelTag({ page, check }) {
         rot.join(" · ")
     );
     const s = {};
-    for (const k of ["kugel", "grenze", "doppel", "vorne", "wuerfel", "staffel", "grau", "bandlos", "glied", "tagstern", null])
+    for (const k of ["kugel", "grenze", "doppel", "vorne", "wuerfel", "staffel", "grau", "bandlos", "glied", "tagstern", "euler", null])
         s[k] = urteil(await safeEvaluate(page, probe, k));
     const selbst = [
         s.kugel.some((e) => e.startsWith("1 KÖRPER")) || "Himmelskugel blieb grün",
@@ -2122,12 +2133,13 @@ async function checkBandHimmelTag({ page, check }) {
         s.staffel.some((e) => e.startsWith("8 STAFFEL")) || "die gleiche Kante blieb grün",
         s.grau.some((e) => e.startsWith("10 CHROMA")) || "der graue Ton blieb grün",
         s.bandlos.some((e) => e.startsWith("11 BAND")) || "der Himmel ohne Band blieb grün",
+        s.euler.some((e) => e.startsWith("11 BAND") && e.includes("Sonne des Felds")) || "das Feld neben der Bahn der Sonne (die feste Neigung) blieb grün",
         s.glied.some((e) => e.startsWith("12 SICHT")) || "der Punkt als Stück Fläche (ohne das Glied Auge → Schirm) blieb grün",
         s.tagstern.some((e) => e.startsWith("12 SICHT: mittags")) || "der Stern, der am Tag leuchtet (das Auge der Nacht zu jeder Stunde), blieb grün",
         s.null.length === 0 || `nach der Heilung nicht grün: ${s.null.join(" · ")}`,
     ].filter((x) => x !== true);
     check(
-        "Himmel-Tag SELBSTTEST: Himmelskugel, Mittags-Grenze −3, zwei Durchgänge, Sonne ohne Unendlich-Knoten, der Würfel-Himmel, die gleiche Kante, der graue Ton, der Himmel ohne Band, der Punkt als Stück Fläche und der Stern am Tag werden rot",
+        "Himmel-Tag SELBSTTEST: Himmelskugel, Mittags-Grenze −3, zwei Durchgänge, Sonne ohne Unendlich-Knoten, der Würfel-Himmel, die gleiche Kante, der graue Ton, der Himmel ohne Band, das Feld neben der Bahn der Sonne, der Punkt als Stück Fläche und der Stern am Tag werden rot",
         selbst.length === 0,
         selbst.join(" · ")
     );
