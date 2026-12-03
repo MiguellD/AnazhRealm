@@ -3,7 +3,7 @@
 ZWISCHENSTAND: Geschnitten · Gemessen (Zahl) · Karte 2 gebucht 83 von 1 718 (diese Karte bucht keine Sprosse: ein Prozess-Schnitt am
 Einlass der GPU-Probe, Auftrag kreatur-takt des Koordinators vom 24.11.).
 
-**Geschnitten:** der Deckel je Probe ist EINE Zahl (`PROBE_DECKEL_S` 480 im env von `.github/workflows/gpu-probe.yml`; das Bein liest
+**Geschnitten:** der Deckel je Probe ist EINE Zahl (`PROBE_DECKEL_S` 480 im env von `gpu-probe.yml` (fiel 3.12.); das Bein liest
 sie, die GTX 1050 das Doppelte — vorher stand 480/960 als Zahl im Bein und der Einlass kannte sie nicht), `scripts/ci-zeiten.cjs`
 schreibt je npm-Skript `gate:*`, dessen JEDER Befehl ein gemessener Schritt der Batterie ist, die Summe seiner Cloud-Sekunden
 (`spec/ci/ci-zeiten.json` `skripte`, 117 Tore; der Schreiber vorher am Bestand byte-gleich bewiesen), und der Einlass weist jedes

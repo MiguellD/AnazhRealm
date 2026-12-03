@@ -134,7 +134,7 @@ format:check 0 · lint 0 · stamm-umzug --nach-karte 0 · Station: k2-mensch --s
   `npm run check:statik` 0; probeUrteil: gate:studio-begehen GRÜN, gate:pruefbuehne-licht ROT unter swiftshader (S0 Himmel,
   byte-gleich am reinen main a954d698), gate:weltbild-frost:echt nur mit Bildschirm (urteilt der Messplatz).
 - Probe-Ruf `[gpu-probe: gate:vehicle-drive, bild:stadt-voll@0.55, bild:dorf@0.42]`: das Werkzeug probe-tag liegt in keinem Zweig
-  dieses Baums — der Ruf ist darum gegen den Einlass selbst geprüft (`.github/workflows/gpu-probe.yml`, EINLASS_JS: das Muster
+  dieses Baums — der Ruf ist darum gegen den Einlass selbst geprüft (`gpu-probe.yml` (fiel 3.12.), EINLASS_JS: das Muster
   der Bilder, jedes Gate ≤ 480 s, ≤ 4 Proben): angenommen. probeUrteil über das lokale Log von gate:vehicle-drive: GRÜN.
 - Beanspruchte Sprosse: `karte2.mensch.fahrzeug.medium#2`.
 - Karte 2 gebucht 126 von 1 718 · Status ZWISCHENSTAND.

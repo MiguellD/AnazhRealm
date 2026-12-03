@@ -44,15 +44,14 @@ const normWenn = (x) =>
         .replace(/\s+/g, " ");
 const istVollWenn = (x) => normWenn(x) === VOLL_WENN;
 // (V) AUSLÖSER — DIE CI FÄLLT VON DEN KÖPFEN (w28-ci-faellt-k1, 3.12., der Schöpfer: „wieso haben wir noch ci's …“; gemessen an der
-// Radeon: der Puls 11 Schritte, 272 s, je Kopf bis zu dreimal — Macher · Cloud am Kopf · Kandidat): check.yml und gpu-probe.yml laufen
-// auf push NUR an main. Den Puls eines Kopfs fährt sein Macher (puls-lokal.cjs, die Schritte des Jobs `puls`) und schreibt ihn als
+// Radeon: der Puls 11 Schritte, 272 s, je Kopf bis zu dreimal — Macher · Cloud am Kopf · Kandidat): check.yml läuft
+// auf push NUR an main, und neben ihr weckt kein Workflow einen push-Lauf (gpu-probe.yml fiel mit w28-ci-faellt-k2). Den Puls eines Kopfs fährt sein Macher (puls-lokal.cjs, die Schritte des Jobs `puls`) und schreibt ihn als
 // git-Notiz an den Baum; der Zug liest sie (zug.cjs erbe · urteilVon). Damit fielen die Bedingung STEMPEL (zug-erbt-baum 26.11., an
 // drei Jobs) und das Puls-Erbe `erbe-puls` (ci-erbe-1 2.12.: es las den Zug-Lauf auf integ-probe, den es nicht mehr gibt).
 const AUSLOESER = ["main"];
 // (V) PULS: der Puls läuft in JEDEM Lauf der Datei — ohne Bedingung, ohne needs (auf main ist er Teil der Nachwache)
 const pulsFrei = (J) => J && J.if === undefined && !needsVon(J).length;
 const KOPF_WENN = VOLL_WENN;
-const EINLASS_WENN = "contains(github.event.head_commit.message, '[gpu-probe:')";
 const istKopfWenn = (x) => normWenn(x) === KOPF_WENN;
 // EIN URTEIL JE KOPF: der Kopf-Richter läuft unter VOLL_WENN, die Batterie hinter ihm, wenn der Kopf noch kein
 // grünes Urteil der vollen Batterie trägt (scripts/ci-kopf.cjs)
@@ -62,19 +61,19 @@ const VOLL_NACH_KOPF = "needs.kopf.outputs.voll == 'ja'";
 const needsVon = (J) => [].concat(J?.needs || []);
 // (E) DIE KARTEN (w27-swift-raus): jede Wand der GPU-Klasse auf einem eigenen Läufer mit der echten Karte (`echt`), nie
 // pull_request — DREI BEINE ZUGLEICH (matrix.karte; der Läufer heißt bis zum ersten Bindestrich wie seine Karte, sein Label
-// `<karte>-gpu`, gpu-probe.yml gibt demselben Label Vorfahrt); je Schritt GENAU ein Bein und eine Frist, kein Bein leer, der
+// `<karte>-gpu`); je Schritt GENAU ein Bein und eine Frist, kein Bein leer, der
 // Job ≤ ECHT_DECKEL_MIN, der Plan je Bein ≤ ECHT_PLAN_S (T). Die Klasse jedes Schritts urteilt (K).
 // NUR AUF ABRUF (LANDUNG ≤ 10 MIN, 23.11., der Schöpfer: „Wir messen soviel wie nötig, nicht wie möglich“): ECHT_WENN, ohne
 // needs — kein push (bis hier je Zug auf integ-probe, zug-a, zug-b: z695 trug das Bein omen 28,9 der 29,4 min Wand), kein
-// schedule, kein Kopf-Richter. Den GPU-Beweis eines Kopfs trägt die GPU-Probe seiner Vorprüfung. Eine Wand, die NUR hier steht,
+// schedule, kein Kopf-Richter. Den GPU-Beweis eines Kopfs trägt das Bild seines Machers am Gerät. Eine Wand, die NUR hier steht,
 // hält kein Tor: (W) zählt sie in der abgeleiteten Klasse KARTE_KLASSE (keine Liste, die Zahl steht im Bericht).
 // DER ABRUF IST EINE WAHL (ECHT_WAHL): der Zug-Dienst stößt am Zweig-Kopf ohne grüne Batterie check.yml ohne inputs an
 // (zug-dienst.sh bereit) — on.workflow_dispatch.inputs.karten (boolean, default false) hält die Beine dort draußen.
 const ECHT_JOB = "echt";
 const ECHT_WAHL = "karten";
 const ECHT_WENN = `github.event_name == 'workflow_dispatch' && inputs.${ECHT_WAHL}`;
-const KARTE_GRUND = `der Job „${ECHT_JOB}" fährt nur auf Abruf, den GPU-Beweis trägt die GPU-Probe der Vorprüfung`;
-const KARTE_KLASSE = "Karte (GPU-Probe der Vorprüfung, echt auf Abruf)";
+const KARTE_GRUND = `der Job „${ECHT_JOB}" fährt nur auf Abruf, den GPU-Beweis trägt das Bild des Machers am Gerät`;
+const KARTE_KLASSE = "Karte (Bild des Machers am Gerät, echt auf Abruf)";
 const [ECHT_DECKEL_MIN, ECHT_PLAN_S] = [45, 20 * 60];
 const ECHT_LAEUFER = ["self-hosted", "${{ matrix.karte }}-gpu"];
 // das Bein eines Karten-Schritts: `if: ${{ !cancelled() && matrix.karte == '<karte>' }}` (null: keines)
@@ -181,8 +180,8 @@ const KLASSEN = {
     MESS: "Messwerkzeug, kein Urteil", // gibt Zahlen aus, kennt kein Rot
     FRIST: "Zeitfrist/Einschwingen > CI-Budget", // ein Lauf trägt den Deckel einer Gruppe nicht
     ROT: "rot an der Basis", // rot auf main, Täter benannt — die Heilung ist größer als diese Wand
-    ZEIT: "Wanduhr nur am Band-Gerät", // urteilt Millisekunden: fährt als zeit:gate: im GPU-Probe-Dienst, nie auf dem Linux-Läufer
-    // urteilt ein Bild-Maß: fährt als gate: im GPU-Probe-Dienst mit Bild (w28-tor-bruch, Tafel spec/ci/tor-klassen.json (B))
+    ZEIT: "Wanduhr nur am Band-Gerät", // urteilt Millisekunden: fährt am Band-Gerät (Messplatz), nie auf dem Linux-Läufer
+    // urteilt ein Bild-Maß: fährt am Gerät des Machers mit Bild (w28-tor-bruch, Tafel spec/ci/tor-klassen.json (B))
     AUSSEHEN: "Bild-Maß am Ende der Klasse",
 };
 // Die EINE Ausnahme-Liste: Wand → { klasse, grund }. Wer hier steht, hält in keinem Workflow den Merge — mit Grund.
@@ -194,11 +193,11 @@ const AUSNAHMEN = {
     },
     "gate:pop": {
         klasse: KLASSEN.MESS,
-        grund: "der Messplatz von lod.K2#1 im GPU-Probe-Dienst, der Richter ist die Station",
+        grund: "der Messplatz von lod.K2#1 am Gerät, der Richter ist die Station",
     },
     "gate:laub-kante": {
         klasse: KLASSEN.MESS,
-        grund: "der Messplatz von lod.K1#1 im GPU-Probe-Dienst, der Richter ist die Station",
+        grund: "der Messplatz von lod.K1#1 am Gerät, der Richter ist die Station",
     },
     "gate:schirm-stufen": {
         klasse: KLASSEN.FRIST,
@@ -735,7 +734,7 @@ function kopfLaedt() {
 
 // der Richter läuft in einem Teil-Checkout: jede Datei seiner relativen require-Kette steht in sparse-checkout — sonst stirbt
 // er an MODULE_NOT_FOUND, bevor er urteilt (Lehre z398, 12.11.: die Urteils-Wache kam in ci-kopf.cjs, der Checkout nicht mit).
-// Der Leser: der Job `kopf` der check.yml (der Einlass der GPU-Probe lädt den Richter nicht mehr, (V) AUSLÖSER)
+// Der Leser: der Job `kopf` der check.yml
 function teilLaedt(J, wer) {
     const co = ((J && J.steps) || []).find((s) => String(s.uses).startsWith("actions/checkout@"));
     const teil = String((co && co.with && co.with["sparse-checkout"]) || "")
@@ -751,28 +750,23 @@ function teilLaedt(J, wer) {
               )
         : [];
 }
-// (V) AUSLÖSER über die Workflows: check.yml und gpu-probe.yml auf push NUR an main (kein Kopf, kein Zug-Zweig weckt einen Lauf);
-// der Einlass der GPU-Probe läuft unter EINLASS_WENN und erbt nichts selbst — kein Richter (scripts/ci-kopf.cjs), kein Netz, kein
-// Ausgang „geerbt"
-const PROBE_WF = "gpu-probe.yml";
+// (V) AUSLÖSER über die Workflows: JEDER Workflow, der auf push läuft, läuft NUR an main (kein Kopf, kein Zug-Zweig weckt einen
+// Lauf); check.yml trägt den push. DIE GPU-PROBE FIEL (3.12., w28-ci-faellt-k2): gpu-probe.yml ist fort — eine Datei, die sie
+// zurückbrächte (ein Workflow mit einem Einlass am [gpu-probe: …]-Tag), fällt beim Namen.
 function ausloeser(docs) {
     const v = [];
-    for (const wf of [path.basename(DATEI), PROBE_WF]) {
-        const d = docs[wf];
+    const haupt = path.basename(DATEI);
+    if (!docs[haupt]) v.push(`(V) AUSLÖSER: ${haupt} fehlt unter ${WORKFLOWS}`);
+    for (const [wf, d] of Object.entries(docs)) {
         const on = d && (d.on !== undefined ? d.on : d[true]);
         const zweige = on && on.push ? [].concat(on.push.branches || "**") : null;
         if (zweige && JSON.stringify(zweige) !== JSON.stringify(AUSLOESER))
             v.push(`(V) AUSLÖSER: ${wf} läuft auf push an ${JSON.stringify(zweige)} statt nur an ${JSON.stringify(AUSLOESER)} — ein Kopf-Push weckte wieder einen Cloud-Lauf`); // prettier-ignore
         if (on && on.push && (on.push["branches-ignore"] || on.push.tags))
             v.push(`(V) AUSLÖSER: ${wf} trägt branches-ignore oder tags am push — nur main`);
+        if (/\[gpu-probe:/.test(JSON.stringify(d)))
+            v.push(`(V) AUSLÖSER: ${wf} liest ein [gpu-probe: …]-Tag — die GPU-Probe fiel (3.12.), den Beweis am Gerät trägt das Bild des Machers`); // prettier-ignore
     }
-    const E = docs[PROBE_WF]?.jobs?.einlass;
-    if (!E) return [...v, `(V) AUSLÖSER: ${PROBE_WF} trägt keinen Job „einlass"`];
-    if (normWenn(E.if) !== EINLASS_WENN)
-        v.push(`(V) AUSLÖSER: der Einlass der GPU-Probe läuft unter „${E.if}" statt ${EINLASS_WENN}`);
-    const js = String(E.steps.at(-1)?.env?.EINLASS_JS || "");
-    if (/ci-kopf|fetch\(|GH_TOKEN/.test(js) || (E.outputs && E.outputs.geerbt !== undefined))
-        v.push("(V) AUSLÖSER: der Einlass der GPU-Probe erbt selbst (Richter, Netz oder Ausgang „geerbt“) — ein zweiter Weg neben dem Zug");
     return v;
 }
 
@@ -1235,7 +1229,7 @@ function selbsttestKopf(urteile = kopfUrteil) {
     });
     const lauf = (x, lauf) => ({ ...x, lauf: { ...x.lauf, ...lauf } });
     const laufend = lauf(gruen(1), { status: "in_progress", conclusion: null });
-    // der eigene Lauf: ein push auf main (die Nachwache) — im Zug (ZUG_REFS) fragt der Richter nichts
+    // der eigene Lauf: ein push auf main (die Nachwache); ein Zug-Zweig weckt keinen Lauf (check.yml nur auf main)
     // pr: { kopfZweig, eigen } eines pull_request (der Kopf-Zweig und ob er im eigenen Repo liegt)
     const fall = (ereignis, laeufe, gewartet = [], ref = "refs/heads/main", pr = {}) => ({
         ereignis,
@@ -1293,11 +1287,6 @@ function selbsttestKopf(urteile = kopfUrteil) {
             fall("push", [lauf(gruen(1, "push", ["failure"]), { conclusion: "failure" })]),
             "ja",
         ],
-        // LANDUNG ≤ 10 MIN (23.11.): der Zug fährt voll nie — ohne Frage an die API, auch neben einem laufenden Lauf
-        ["im Zug: push auf integ-probe (der Kandidat)", fall("push", [], [], "refs/heads/integ-probe"), "nein"],
-        ["im Zug: push auf zug-a (die Hälfte der Bisektion)", fall("push", [], [], "refs/heads/zug-a"), "nein"],
-        ["im Zug: push auf zug-b", fall("push", [], [], "refs/heads/zug-b"), "nein"],
-        ["im Zug wartet der Richter auf keinen älteren Lauf", fall("push", [laufend], [], "refs/heads/integ-probe"), "nein"],
         ["auf Abruf an integ-probe läuft sie (der Abruf ist kein Zug)", fall("workflow_dispatch", [], [], "refs/heads/integ-probe"), "ja"],
         [
             "die Nachwache auf main: der Zug-Lauf am selben Kopf trug kopf und Puls, nie voll (sie fährt)",
@@ -1627,17 +1616,17 @@ function selbsttest() {
     );
 }
 // (Z) gegen die echte check.yml: je Mutante der R6-Shell der Täter beim Namen
-// (V) AUSLÖSER: die echten Workflows sind grün; der Auslöser von vor w28-ci-faellt-k1 (jeder Zweig außer claude/**) an jeder Datei,
-// ein Einlass mit fremder Bedingung und einer, der wieder selbst erbt (der Stand stempel-erbt-probe), fallen beim Namen
+// (V) AUSLÖSER: die echten Workflows sind grün; der Auslöser von vor w28-ci-faellt-k1 (jeder Zweig außer claude/**), ein Zug-Zweig
+// und die zurückgekehrte GPU-Probe (eine zweite Datei mit dem alten Auslöser und dem Einlass am Tag) fallen beim Namen
 function selbsttestEinlass() {
     const alt = ["**", "!claude/**"];
+    const probe = { on: { push: { branches: alt } }, jobs: { einlass: { if: "contains(github.event.head_commit.message, '[gpu-probe:')", steps: [] } } }; // prettier-ignore
     return taeterFaelle(
         [
             ["check.yml wieder an jedem Kopf", (z) => { z[path.basename(DATEI)].on.push.branches = alt; }, /\(V\) AUSLÖSER: check\.yml läuft auf push an \["\*\*","!claude\/\*\*"\]/], // prettier-ignore
-            ["gpu-probe.yml wieder an jedem Kopf", (z) => { z[PROBE_WF].on.push.branches = alt; }, /\(V\) AUSLÖSER: gpu-probe\.yml läuft auf push/], // prettier-ignore
             ["check.yml am Zug-Zweig", (z) => { z[path.basename(DATEI)].on.push.branches = ["main", "integ-probe"]; }, /\(V\) AUSLÖSER: check\.yml/], // prettier-ignore
-            ["der Einlass unter fremder Bedingung", (z) => { z[PROBE_WF].jobs.einlass.if = "always()"; }, /\(V\) AUSLÖSER: der Einlass der GPU-Probe läuft unter/], // prettier-ignore
-            ["der Einlass erbt selbst", (z) => { const e = z[PROBE_WF].jobs.einlass.steps.at(-1).env; e.EINLASS_JS += '\nconst K = require("./scripts/ci-kopf.cjs");'; }, /\(V\) AUSLÖSER: der Einlass der GPU-Probe erbt selbst/], // prettier-ignore
+            ["gpu-probe.yml kehrt zurück (Auslöser)", (z) => { z["gpu-probe.yml"] = JSON.parse(JSON.stringify(probe)); }, /\(V\) AUSLÖSER: gpu-probe\.yml läuft auf push an/], // prettier-ignore
+            ["gpu-probe.yml kehrt zurück (nur main, Einlass am Tag)", (z) => { z["gpu-probe.yml"] = { ...JSON.parse(JSON.stringify(probe)), on: { push: { branches: ["main"] } } }; }, /\(V\) AUSLÖSER: gpu-probe\.yml liest ein \[gpu-probe: …\]-Tag/], // prettier-ignore
         ],
         ausloeser,
         { gruen: workflowsLesen() }
@@ -2325,10 +2314,10 @@ async function selbsttestLauf() {
 // zeit bämengelt, bevor die anpassung vollständig“) ── Am Lande-Tor (check.yml) sperrt nur BRUCH — die Vorgabe, sie steht nirgends
 // als Zeile: ein Schritt, der aus dem Lande-Tor fällt, ist ROT in der Gegenrichtung (W). Die Tafel TOR_TAFEL trägt NUR die
 // Ausnahmen: `probe` die Wände, deren ganzes Urteil ein Bild-Maß (AUSSEHEN) oder Wanduhr (ZEIT) ist — sie fahren nicht im Lande-Tor,
-// ihr Richter ist `[gpu-probe: gate:…]` (ZEIT `zeit:gate:…`), (W) zählt sie als Ausnahme; `mass` je Datei die Zahl der Stellen
+// ihr Richter ist das Bild des Machers am Gerät (bis 3.12. die GPU-Probe), (W) zählt sie als Ausnahme; `mass` je Datei die Zahl der Stellen
 // `mass(ZEIT|AUSSEHEN, …)` (scripts/lib/urteil-zeile.cjs), die am Lande-Tor melden statt zu sperren. ROT beim Namen: (B3) eine
 // probe-Wand im Lande-Tor oder ohne Skript; (B4) eine Maß-Stelle, die die Tafel nicht nennt, oder eine genannte, die fehlt; (B5)
-// voll und echt ohne env TOR_KLASSE bruch (gpu-probe.yml setzt sie nicht: dort, beim Richter, sperrt das Maß).
+// voll und echt ohne env TOR_KLASSE bruch (am Gerät, beim Richter, sperrt das Maß).
 const TOR_TAFEL = "spec/ci/tor-klassen.json";
 function massStellen(dateien, lies = (d) => ausDatei(path.join(root, d))) {
     const z = {};
@@ -2353,7 +2342,7 @@ function torUrteil(doc, tafel, skripte, stellen) {
     return v;
 }
 const torAusnahmen = (tafel) =>
-    Object.fromEntries(Object.entries(tafel.probe).map(([sk, k]) => [sk, { klasse: KLASSEN[k], grund: `${k}: das ganze Urteil ist ein Maß, Richter [gpu-probe: ${sk}]` }])); // prettier-ignore
+    Object.fromEntries(Object.entries(tafel.probe).map(([sk, k]) => [sk, { klasse: KLASSEN[k], grund: `${k}: das ganze Urteil ist ein Maß, Richter das Bild am Gerät (${sk})` }])); // prettier-ignore
 function selbsttestTor() {
     const fehler = [];
     for (const [name, tat, muss] of [
