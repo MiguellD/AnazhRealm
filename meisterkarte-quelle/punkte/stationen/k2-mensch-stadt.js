@@ -323,10 +323,14 @@ const STADT = async (r, T, o) => {
                 const g = h.sl.ov && typeof h.sl.ov.storeys === "number" ? h.sl.ov.storeys : 0;
                 gMax = Math.max(gMax, g);
                 if (!isFinite(top)) continue;
-                const m = top - terr(h.e.position.x, h.e.position.z);
-                if (!best || m > best.m) best = { m, g, x: h.e.position.x, z: h.e.position.z, rolle: h.sl.rolle };
+                const fuss = terr(h.e.position.x, h.e.position.z);
+                const m = top - fuss;
+                if (!best || m > best.m) best = { m, g, x: h.e.position.x, z: h.e.position.z, rolle: h.sl.rolle, y: h.e.position.y, fuss, top };
             }
-        aus.hoch = best ? { m: r2(best.m), geschosse: best.g, geschosseMax: gMax, x: r2(best.x), z: r2(best.z), rolle: best.rolle } : { m: null, geschosseMax: gMax };
+        // DIE DIAGNOSE DES BAUS DER HÖHE (vertikal S2, 3.12.: die Metropole sagte 102,33 m und 31 Geschosse, das Gesetz der Welt für den
+        // 31-Geschosser 74,48 m — Höhe und Geschosse stammen aus zwei Maxima): Geschosse, Lage, Rolle, Boden des Baus und Grund an seinem Fuß
+        aus.hoch = best ? { m: r2(best.m), geschosse: best.g, geschosseMax: gMax, x: r2(best.x), z: r2(best.z), rolle: best.rolle,
+            diag: { g: best.g, x: r2(best.x), z: r2(best.z), rolle: best.rolle || null, y: r2(best.y), terr: r2(best.fuss), top: r2(best.top) } } : { m: null, geschosseMax: gMax };
     }
     // DIE EBENEN (vertikal S1): zwei Straßen-Stücke eines Plans, die sich ohne gemeinsamen Knoten (1 m) kreuzen, sind eine Überführung —
     // ohne sie trägt die Stadt EINE begehbare Ebene; über die Pläne binnen 1500 m
@@ -778,6 +782,7 @@ module.exports = (F) => [
                 if (wert >= soll) throw new Error("Umfang erreicht (" + wert + " ≥ " + soll + "), die Messung der Sprosse ist nicht gebaut");
                 K.nicht(n, { n: wert, fehlt });
             };
+            if (W && W.hoch && W.hoch.diag) H.zeile("hochhaus-dach DIAG Bau der Höhe: " + W.hoch.diag.g + " Geschosse (max " + W.hoch.geschosseMax + ") bei " + W.hoch.diag.x + ", " + W.hoch.diag.z + " · Rolle " + W.hoch.diag.rolle + " · e.position.y " + W.hoch.diag.y + " · terr am Fuß " + W.hoch.diag.terr + " · Oberkante " + W.hoch.diag.top);
             H.zeile("hochhaus-dach: " + (W && !W.fehler ? "höchstes Gebäude " + (W.hoch && W.hoch.m) + " m, " + (W.hoch && W.hoch.geschosseMax) + " Geschosse, Überführungen " + W.ueber : (W && W.fehler) || "ohne Antwort"));
             await K.schritt(2, async () => nicht(2, da().hoch.geschosseMax, 30, "Türme mit 30 Geschossen: der höchste Turm der Stadt trägt " + W.hoch.geschosseMax + " Geschosse, das höchste Gebäude " + W.hoch.m + " m über Grund"));
             await K.schritt(3, async () => nicht(3, da().hoch.m, 400, "Supertall ≥ 400 m: das höchste Gebäude der Sitzung misst " + W.hoch.m + " m über Grund"));
