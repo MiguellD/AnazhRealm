@@ -96,7 +96,8 @@ function zeileIn(datei, anker, name) {
         /^STAMMBAUM\.arten\.(.+)/.exec(anker),
     ];
     if (art) return suche(RegExp(`\\b${art[1]}: "`), T - 1) || suche(RegExp(`kind: "${art[1]}"`));
-    const zeile = (a) => RegExp(`(^|[{,\\s])"?${a.replace(/[^\w-]/g, "\\$&")}"?\\s*:\\s*\\{`);
+    // die Zeile eines Schlüssels: `name: {` wie `name: Object.freeze({` (die Bauplan-Tafeln der Kerne frieren ihre Zeilen)
+    const zeile = (a) => RegExp(`(^|[{,\\s])"?${a.replace(/[^\w-]/g, "\\$&")}"?\\s*:\\s*(Object\\.freeze\\()?\\{`);
     return anker === "STAMMBAUM"
         ? T
         : [anker, name].reduce((n, a) => n || suche(zeile(a), P - 1) || suche(zeile(a)), 0) ||

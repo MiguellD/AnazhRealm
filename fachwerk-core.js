@@ -9960,7 +9960,7 @@
             var id = leuchteGestalt(s, form === "wandlaterne");
             LEUCHTE_FORM[id] = form;
             var lab = LEUCHTE_DER_ZEIT[s].kopf === "korb" ? (form === "wandlaterne" ? "Feuerkorb am Arm · Arm, Spindel, Korb" : "Feuerkorb · Holzpfosten, Kopfbänder, Korb") : AUSSTATTUNG[form].lab;
-            AUSSTATTUNG[id] = Object.assign({}, AUSSTATTUNG[form], { lab: lab + " · " + s, licht: id, sorte: s });
+            AUSSTATTUNG[id] = Object.assign({}, AUSSTATTUNG[form], { lab: lab + " · " + s, licht: id, sorte: s, vorlage: form });
         });
     });
     // Der Kopf einer Gestalt (LEUCHTE_DER_ZEIT `kopf`): `korb` der offene Feuerkorb, sonst die Laterne mit Glas und Haube.
@@ -9986,6 +9986,9 @@
         };
         // das Emitter-Datum der Quelle reist als fx-Daten (JSON-klonbar, must-ignore; K11)
         if (AUSSTATTUNG[_aus].licht) PRESETS[_aus].fx.licht = JSON.parse(JSON.stringify(LICHT_GESETZ[AUSSTATTUNG[_aus].licht]));
+        // DIE ZEILE IM STAMMBAUM (nervensystem S): eine erzeugte Gestalt nennt die Zeile ihrer Vorlage im Buch (`vorlage`), nie ihren
+        // erzeugten Namen, den keine Zeile trägt — der Stammbaum liest `rec.vorlage` an seiner EINEN Stelle (studio-wort `teil`)
+        if (AUSSTATTUNG[_aus].vorlage) PRESETS[_aus].vorlage = AUSSTATTUNG[_aus].vorlage;
     }
 
     // Die Stoffe, die das Haus nicht trägt (rein additiv, der Lab-Block oben bleibt wörtlich): die Plane (Tuch,

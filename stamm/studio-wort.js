@@ -109,7 +109,8 @@ class AnazhRealm_studio_wort {
                             : kanal === "forest" || kanal === "settlement"
                               ? "welt"
                               : null),
-                quelle: { datei, anker: id },
+                // die Zeile im Buch: eine erzeugte Gestalt (die Leuchte je Sorte) trägt keine eigene, sie nennt ihre Vorlage
+                quelle: { datei, anker: rec.vorlage || id },
             };
             if (grund) t.grund = true;
             teile.push(t);

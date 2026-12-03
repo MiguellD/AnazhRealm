@@ -458,6 +458,8 @@ const foundryKanal = (() => {
                         s: Object.assign({}, p.s),
                         fx: Object.assign({}, p.fx),
                     };
+                    // die Vorlage einer erzeugten Gestalt (fachwerk: die Leuchte je Sorte) — der Stammbaum nennt ihre Zeile im Buch
+                    if (typeof p.vorlage === "string") book[id].vorlage = p.vorlage;
                     // N6.2 (Nervensystem Phase δ, Woerterbuch v1 `drive`) — DIE FAHR-FORMEL
                     // REIST ALS DATEN: traegt der Kern die EINE Export-Formel (exportDrive —
                     // dieselben Gesetze wie die Probefahrt: carPhys + FAHR + Federrate),
