@@ -238,8 +238,12 @@ function rufPose(b) {
 function rufText(r) {
     return r ? r.weg + (r.name ? " " + r.name : "") + " steht seit " + (r.ms / 1000).toFixed(1) + " s" + (r.pose ? " (Pose " + r.pose + ")" : "") : "";
 }
-function rufWache(ziel) {
-    const http = require("http"), offen = new Map(), w = { port: null, zuletzt: 0, rufe: 0 };
+// DIE GAST-TÜR (o.riegel, run --welt): dieselbe Wache vor einer STEHENDEN Welt, auf festem Port (o.port) — `riegel(weg, b)` gibt für
+// einen Ruf, den die Gast-Regel verbietet, die Antwort selbst (nie an die Welt), `wandle(weg, text)` ändert eine Antwort der Welt,
+// `autor` nennt den Rufer an der Tür der Werkbank (x-autor); `w.riegel` nennt die abgewiesenen Rufe, `w.selbst` die, die die Tür selbst
+// beantwortete (ein Riegel ohne `fehler`)
+function rufWache(ziel, o = {}) {
+    const http = require("http"), offen = new Map(), w = { port: null, zuletzt: 0, rufe: 0, riegel: [], selbst: [] };
     let n = 0;
     const srv = http.createServer((req, res) => {
         const teile = [];
@@ -248,11 +252,30 @@ function rufWache(ziel) {
             const buf = Buffer.concat(teile), id = ++n;
             let b = {};
             try { b = buf.length ? JSON.parse(buf.toString("utf8")) : {}; } catch (_e) { b = {}; }
+            const nein = o.riegel ? o.riegel(req.url, b) : null;
+            if (nein) {
+                if (nein.fehler) w.riegel.push({ weg: req.url, name: rufName(b), grund: String(nein.fehler).slice(0, 200) });
+                else w.selbst.push({ weg: req.url, name: rufName(b) });
+                res.writeHead(200, { "Content-Type": "application/json" });
+                return res.end(JSON.stringify(nein));
+            }
             offen.set(id, { weg: req.url, name: rufName(b), t0: Date.now(), pose: rufPose(b) });
             w.rufe++;
             w.zuletzt = Date.now();
             const zu = () => { if (offen.delete(id)) w.zuletzt = Date.now(); };
-            const up = http.request({ host: "127.0.0.1", port: ziel, path: req.url, method: req.method, headers: req.headers, agent: false }, (r) => {
+            const kopf = o.autor ? { ...req.headers, "x-autor": o.autor } : req.headers;
+            const up = http.request({ host: "127.0.0.1", port: ziel, path: req.url, method: req.method, headers: kopf, agent: false }, (r) => {
+                if (o.wandle) {
+                    const t = [];
+                    r.on("data", (c) => t.push(c));
+                    r.on("end", () => {
+                        const neu = Buffer.from(o.wandle(req.url, Buffer.concat(t).toString("utf8")), "utf8");
+                        res.writeHead(r.statusCode, { ...r.headers, "content-length": String(neu.length) });
+                        res.end(neu);
+                        zu();
+                    });
+                    return;
+                }
                 res.writeHead(r.statusCode, r.headers);
                 r.pipe(res);
                 r.on("end", zu);
@@ -270,7 +293,7 @@ function rufWache(ziel) {
         return alt ? { ...alt, ms: Date.now() - alt.t0 } : null;
     };
     w.zu = () => new Promise((ok) => { if (typeof srv.closeAllConnections === "function") srv.closeAllConnections(); srv.close(() => ok()); });
-    return new Promise((ok, nein) => { srv.on("error", nein); srv.listen(0, "127.0.0.1", () => ok(Object.assign(w, { port: srv.address().port }))); });
+    return new Promise((ok, nein) => { srv.on("error", nein); srv.listen(o.port || 0, "127.0.0.1", () => ok(Object.assign(w, { port: srv.address().port }))); });
 }
 // DIE SEITE WARF (14.11., Koordinator 23:16): an 68d24688 meldete gelaende.K2#1 auf der GTX „Ferne {"fehler":"Cannot read properties of
 // undefined (reading 'length')"}“, danach „third FEHLER Runtime.callFunctionOn timed out“ — die Probe fing den Wurf, lief weiter und hing
@@ -2219,7 +2242,8 @@ function fahreGruppeEinmal(sts, ctx) {
         // DIE STATIONEN DES LAUFS (PUNKTE_STATIONEN, Koordinator 29.11.): die Zwillinge, die dieser Lauf urteilt — eine Leiter misst den
         // Akt einer Sprosse, die niemand fragt, nicht (mensch.stadt.form: die 10⁴-Stadt nur für #2)
         if (sitz) Object.assign(env, { PUNKTE_SITZUNG_LOG: sitz.log, PUNKTE_MASCHINE: __filename.split(path.sep).join("/"), PUNKTE_SITZUNG_GRUND: sitz.grund || "",
-            PUNKTE_PROBE_DECKEL_S: String(deckelS), PUNKTE_TAKT: String(taktVon(ctx.geraet)), PUNKTE_STATIONEN: sts.map(schluessel).join(" "), ...(sitz.strom ? { PUNKTE_SITZUNG_STROM: sitz.strom, PUNKTE_PROBE: sitz.probe } : {}) });
+            PUNKTE_PROBE_DECKEL_S: String(deckelS), PUNKTE_TAKT: String(taktVon(ctx.geraet)), PUNKTE_STATIONEN: sts.map(schluessel).join(" "), ...(sitz.strom ? { PUNKTE_SITZUNG_STROM: sitz.strom, PUNKTE_PROBE: sitz.probe } : {}),
+            ...(sitz.gast ? { PUNKTE_WELT_GAST: sitz.gast } : {}) });
         // headless läuft ohne Karte: starteBrowser griffe lokal sonst die GPU (scripts/lib/software-gpu.cjs) — ohne Schloss
     if (!st.gpu) env.LINSE_GPU = "software";
     for (const [k, v] of Object.entries(st.env || {})) env[k] = ersetze(v, { ...ctx, sek: deckelS });
@@ -4730,6 +4754,234 @@ async function fahreSitzung(gruppen0, ctx, melde) {
     return kopf;
 }
 
+// ───────────────────────── DIE STEHENDE WELT (run --welt <port> --welt-baum <pfad>) ─────────────────────────
+// Schnitt 1 des Koordinators (3.12. 23:29): das Urteil einer LESENDEN Leiter zieht in die stehende Welt. Am 3.12. brauchten drei
+// Stationsfahrten 564–1 021 s je Urteil (save-server, Boot, Ort, Grundstellung, Preis-Lauf), die Probe selbst 19 s. Hier fährt die
+// Probe an einer Werkbank-Welt, die schon steht: kein save-server, kein Boot, kein Port-Räumen, kein /stop. DIE GAST-REGEL: die Welt
+// ist Gast im Meister-Raum — ein Ort-, Stufen-, Uhr- oder Welt-Wechsel zöge den Meister mit. Jeder Ruf der Probe geht durch DIE
+// GAST-TÜR (rufWache mit Riegel, auf dem Port seite + 20000, wo die Probe ihre Werkbank sucht): /stop, /reload, /tausch, /methode und
+// /umstellen fallen, ein /eval mit Welt-, Wetter- oder Uhr-Wechsel fällt, /status nennt kein Profil (kein Griff in den Browser der
+// Welt); ein /umstellen an den Messort, an dem die Welt schon steht, antwortet die Tür selbst. Es fahren nur lesende Proben: eine
+// mutierende (`mutiert`), eine Dauer (`stellung`) und eine Zeit-Probe stehen OFFEN beim Namen. Der Preis (p95, Heap, VRAM) ist eine
+// Eigenschaft des Kopfs und fährt in frischer Sitzung — die Akte trägt preis: null. Die Unabhängigkeit vom Zustand trägt nicht die
+// frische Sitzung, sondern ZWEI Geräte am selben Kopf (`richter-welt --a <akte> --b <akte>`).
+// Die Urteile stehen in messung/welt/ (wie die Drossel: nie in der Mess-Datei des Geräts), die Akten in vision/richter/welt/ (buche-2
+// liest nur vision/richter/*.json) — gebucht wird erst über den Richter zweier Geräte.
+const GAST_RIEGEL = /^\/(stop|reload|tausch|methode|umstellen)\b/;
+const GAST_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(|_setWeather\(|__wetterSetzen\(|\.timeOfDay\s*=(?!=)|\.season\s*=(?!=)|\.perfTargetMs\s*=(?!=)/;
+// der Blick auf die stehende Welt (EIN /eval): die Seite, der Spieler, der Adapter der Seite (dieselbe Frage wie scripts/lib/software-gpu.cjs)
+const WELT_BLICK = "/* __punkteWeltBlick */ const s = r.state, p = s.playerMesh && s.playerMesh.position; let adapter = null; " +
+    "try { const a = navigator.gpu ? await navigator.gpu.requestAdapter() : null; const i = (a && a.info) || {}; adapter = a ? (i.vendor || \"?\") + \"/\" + (i.architecture || \"?\") : \"kein Adapter\"; } catch (e) { adapter = \"kein Adapter: \" + e.message; } " +
+    "return { seite: Number(location.port) || null, spieler: p ? [+p.x.toFixed(1), +p.z.toFixed(1)] : null, kamera: s.cameraMode || null, adapter };";
+// DER ORT DER STEHENDEN WELT: der Zielpunkt eines Messorts aus der EINEN Quelle der Orte (spec/profiband/haushalt.json `messorte` im
+// Baum der Welt — der Anker der Gründung, sonst der Anker, sonst der Platz des Spielers); die Welt steht dort, wenn der Spieler binnen
+// ORT_IM_DECKEL_M (weiter reicht der Ring um ihn nicht) vom Punkt steht. Ein Ort, der die Welt wechselt (`welt`, `reise`) oder keinen
+// festen Punkt trägt, steht in einer stehenden Welt nie.
+function ortDerWelt(baum, ort, spieler) {
+    let o = null;
+    try {
+        o = (JSON.parse(fs.readFileSync(path.join(baum, "spec", "profiband", "haushalt.json"), "utf8")).messorte || []).find((x) => x.id === ort);
+    } catch (e) {
+        return { steht: false, grund: "haushalt.json des Welt-Baums: " + String(e.message).split("\n")[0] };
+    }
+    const wo = spieler ? "sie steht an " + spieler.join(", ") : "der Spieler ist unlesbar";
+    if (!o) return { steht: false, grund: "Messort " + ort + " steht nicht in haushalt.json des Welt-Baums (" + wo + ")" };
+    if (o.welt || o.reise) return { steht: false, grund: "Messort " + ort + " wechselt die Welt — nie in der stehenden (" + wo + ")" };
+    const zwei = (p) => (Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null);
+    const punkt = zwei(o.gruendung && o.gruendung.anker) || zwei(o.anker) || zwei(o.spieler);
+    if (!punkt) return { steht: false, grund: "Messort " + ort + " trägt keinen festen Punkt (" + wo + ")" };
+    const m = spieler ? Math.hypot(spieler[0] - punkt[0], spieler[1] - punkt[1]) : null;
+    if (m == null || m > ORT_IM_DECKEL_M)
+        return { steht: false, m, grund: "Messort " + ort + " steht nicht in der stehenden Welt (" + wo + (m == null ? "" : ", " + Math.round(m) + " m vom Punkt " + punkt.map((v) => Math.round(v)).join(", ") + " > " + ORT_IM_DECKEL_M + " m") + ")" };
+    return { steht: true, m: +m.toFixed(1), punkt };
+}
+// DER BAUM DER WELT AM KOPF: HEAD und der Stand der verfolgten Dateien, ohne das Index-Schloss zu nehmen (--no-optional-locks: die
+// Folge der Welt merged im selben Baum); dazu die Identität — die Seite der Welt liefert cores.manifest.json Byte für Byte wie der Baum;
+// und die Tür der Werkbank (/akt, frei: nie in der Reihe): der letzte Akt je Autor — ein Tausch, den nicht die Folge (`folge`, sie
+// tauscht, was im Baum gebucht steht) zuletzt tat, ist ein ungebuchter Tausch. Grenze beim Namen: die Tür kennt je Autor nur seinen
+// letzten Akt.
+async function weltBaumStand(baum, W, seite) {
+    const st = { baum };
+    try {
+        st.kopf = git(["rev-parse", "HEAD"], baum);
+        const s = git(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], baum);
+        st.sauber = !s;
+        if (s) st.anders = s.split(/\r?\n/).slice(0, 6);
+    } catch (e) {
+        return { ...st, grund: "der Baum der Welt " + baum + " ist nicht lesbar: " + String(e.message).split("\n")[0] };
+    }
+    const hole = (u) => new Promise((ok) => {
+        const q = require("http").get(u, { agent: false }, (x) => { const t = []; x.on("data", (c) => t.push(c)); x.on("end", () => ok(x.statusCode === 200 ? Buffer.concat(t) : null)); });
+        q.setTimeout(10000, () => q.destroy());
+        q.on("error", () => ok(null));
+    });
+    const ist = seite ? await hole("http://localhost:" + seite + "/cores.manifest.json") : null;
+    const soll = fs.existsSync(path.join(baum, "cores.manifest.json")) ? fs.readFileSync(path.join(baum, "cores.manifest.json")) : null;
+    st.dieser = !!ist && !!soll && ist.equals(soll);
+    const akt = await rufFrist(W, "/akt", {}, 10000).catch(() => null);
+    st.tausch = akt && akt.je ? Object.entries(akt.je).filter(([a, x]) => a !== "folge" && /^(tausch|methode)\b/.test(String(x && x.was))).map(([a, x]) => a + " · " + x.was + " (Akt " + x.nr + ", vor " + Math.round((Date.now() - x.seit) / 1000) + " s)") : null;
+    st.tuer = akt ? (akt.halter ? "hält Akt " + akt.halter.nr + " " + akt.halter.autor + " · " + akt.halter.was + " seit " + akt.halter.seitS + " s" : "frei") : "unlesbar";
+    return st;
+}
+// der stille Zeuge der stehenden Welt: hier urteilt keine Zeit (eine Zeit-Probe steht OFFEN) — die Fremd-Last ist kein Teil des Urteils
+const weltZeuge = () => ({ beginn: () => ({}), ende: async () => ({ blind: "stehende Welt: keine Zeit, kein Preis geurteilt" }) });
+// FÄHRT DIE PROBEN AN DER STEHENDEN WELT: gruppen (je Gruppe die Stationen EINER Probe), ctx = run (geraet, k2, koord, sha, rohDir,
+// stehend: { port, baum }); melde wie fahreSitzung. Rückgabe der Kopf für die Mess-Datei
+async function fahreStehend(gruppen, ctx, melde) {
+    const t0 = Date.now(), W = ctx.stehend.port, baum = ctx.stehend.baum, k2 = ctx.k2;
+    const dir = sitzungsOrdner(ctx.rohDir, t0);
+    const kopf = { start: new Date(t0).toISOString(), ordner: path.basename(dir), stehend: { port: W, baum }, proben: 0, offen: [] };
+    const ohne = (grund) => ({ gruen: false, ungemessen: true, zahl: grund + " — offen, UNGEMESSEN", exit: null, minuten: 0, grund: grund + " — offen, UNGEMESSEN" });
+    const alleOhne = async (grund) => {
+        kopf.grund = grund;
+        console.log("  WELT " + grund);
+        for (const g of gruppen) await melde(g, g.map(() => ohne(grund)), null, new Date().toISOString());
+        kopf.minuten = +((Date.now() - t0) / 60000).toFixed(2);
+        return kopf;
+    };
+    // 1 DER BLICK: die Welt antwortet, ihre Seite, ihr Spieler, ihr Adapter
+    const a = await rufFrist(W, "/eval", { code: WELT_BLICK }, 60000).catch((e) => ({ fehler: String((e && e.message) || e) }));
+    const blick = a && a.ergebnis && typeof a.ergebnis === "object" ? a.ergebnis : null;
+    if (!blick || !blick.seite) return alleOhne("die stehende Welt :" + W + " antwortet nicht (" + String((a && a.fehler) || JSON.stringify(a)).slice(0, 200) + ")");
+    Object.assign(kopf.stehend, { seite: blick.seite, spieler: blick.spieler, kamera: blick.kamera, adapter: blick.adapter });
+    // 2 DER BAUM AM KOPF: die Bedingung jedes Urteils (die Akte nennt sie)
+    const b = await weltBaumStand(baum, W, blick.seite);
+    Object.assign(kopf.stehend, { kopf: b.kopf || null, sauber: !!b.sauber, dieser: !!b.dieser, tausch: b.tausch, tuer: b.tuer, ...(b.anders ? { anders: b.anders } : {}) });
+    console.log("  WELT :" + W + " (Seite :" + blick.seite + ") · Baum " + baum + " · Kopf " + String(b.kopf || "—").slice(0, 8) + (b.sauber ? " sauber" : " NICHT sauber") +
+        " · Spieler " + (blick.spieler || ["—"]).join(", ") + " · [linse-gpu] " + blick.adapter + " · Tür " + b.tuer);
+    if (b.grund) return alleOhne(b.grund);
+    if (b.kopf !== ctx.sha) return alleOhne("die stehende Welt :" + W + " trägt den Kopf " + b.kopf.slice(0, 8) + ", nicht " + ctx.sha.slice(0, 8));
+    if (!b.sauber) return alleOhne("der Baum der Welt " + baum + " steht nicht sauber am Kopf: " + b.anders.join(" | "));
+    if (!b.dieser) return alleOhne("der Baum " + baum + " ist nicht der der Welt :" + W + " (cores.manifest.json der Seite :" + blick.seite + " ≠ Baum)");
+    if (b.tausch && b.tausch.length) return alleOhne("ungebuchter Tausch in der stehenden Welt :" + W + ": " + b.tausch.join(" · "));
+    if (b.tausch == null) return alleOhne("die Tür der stehenden Welt :" + W + " nennt ihre Akte nicht (/akt)");
+    // 3 DIE GAST-TÜR auf seite + 20000 (dort sucht die Probe ihre Werkbank) und das Log der Karte (K.adapter, die Wand GPU)
+    const log = path.join(dir, "welt.log");
+    fs.writeFileSync(log, "[linse-gpu] " + blick.adapter + "\n");
+    let ortJetzt = null; // der Messort, an dem die Welt für die laufende Probe steht (die Tür antwortet sein /umstellen)
+    const riegel = (weg, q) => {
+        if (weg === "/umstellen" && ortJetzt && q && q.ort === ortJetzt)
+            return { ort: ortJetzt, sicht: q.sicht || null, takte: 0, chunks: null, anlauf: "stehend (Gast-Tür: die Welt steht am Ort, kein Umstellen)" };
+        if (GAST_RIEGEL.test(weg)) return { fehler: "Gast-Regel: " + weg + (q && q.ort ? " " + q.ort : "") + " an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
+        const code = q && typeof q.code === "string" ? q.code : "";
+        const m = code && GAST_WECHSEL.exec(code);
+        if (m) return { fehler: "Gast-Regel: /eval mit „" + m[0] + "“ an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
+        return null;
+    };
+    const wandle = (weg, text) => {
+        if (weg !== "/status") return text;
+        try {
+            const j = JSON.parse(text);
+            if (j && j.boot) delete j.boot.profil;
+            return JSON.stringify(j);
+        } catch (_e) {
+            return text;
+        }
+    };
+    let tuer;
+    try {
+        tuer = await rufWache(W, { port: blick.seite + 20000, riegel, wandle, autor: "punkte-welt" });
+    } catch (e) {
+        return alleOhne("die Gast-Tür auf :" + (blick.seite + 20000) + " öffnet nicht (" + String(e.message).split("\n")[0] + ")");
+    }
+    const zeuge = weltZeuge();
+    kopf.probenS = [];
+    for (const g of gruppen) {
+        const id = schluessel(g[0]);
+        const nein = mutiertVon(g) ? "mutiert die Welt, gehört in die frische Sitzung"
+            : stellungVon(g) ? "misst die Dauer einer frischen Welt (stellung " + stellungVon(g) + "), gehört in die frische Sitzung"
+                : istZeit(g) ? "urteilt Zeit — der Preis gehört in die frische Sitzung" : null;
+        const ort = probeOrt(g[0]);
+        const o = !nein && ort ? ortDerWelt(baum, ort, blick.spieler) : null;
+        if (nein || (o && !o.steht)) {
+            const grund = id + " " + (nein || o.grund);
+            kopf.offen.push(...g.map(schluessel));
+            console.log("  WELT " + grund + " — offen");
+            await melde(g, g.map(() => ohne(grund)), null, new Date().toISOString());
+            continue;
+        }
+        ortJetzt = ort;
+        if (ort) console.log("  WELT Messort " + ort + " steht (" + o.m + " m vom Punkt) — kein Umstellen");
+        const name = id.replace("#", "_");
+        const aus = { aus: path.join(ctx.rohDir, name + ".json"), roh: path.join(ctx.rohDir, name + ".out") };
+        const zeit = new Date().toISOString(), tp = Date.now();
+        const es = await fahreGruppe(g, { ...ctx, ...aus, baum, port: blick.seite, zeuge,
+            sitzung: { log, zeuge: log, grund: "", probe: id, anteilS: 0, fahrtMaxS: FAHRT_MAX_S, lebt: () => 0, schritt: () => 0, rufPort: tuer.port, ruf: () => tuer.steht(), gast: ":" + W } });
+        ortJetzt = null;
+        const s = +((Date.now() - tp) / 1000).toFixed(1);
+        kopf.proben++;
+        kopf.probenS.push({ probe: id, s });
+        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: true, ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler };
+        const urteile = es.map((e) => ({ ...e, welt }));
+        await melde(g, urteile, aus, zeit);
+        weltAkten(g, urteile, { von: Date.parse(zeit), bis: Date.now(), sha: ctx.sha, geraet: ctx.geraet, adapter: k2.roh, welt: { ...welt, adapter: blick.adapter, s } });
+        console.log("  WELT " + id + ": das Urteil nach " + s + " s an der stehenden Welt :" + W);
+    }
+    kopf.riegel = tuer.riegel;
+    kopf.tuerSelbst = tuer.selbst.length;
+    if (tuer.riegel.length) console.log("  WELT die Gast-Tür wies ab: " + tuer.riegel.map((r) => r.weg + " " + r.name + ": " + r.grund).join(" · "));
+    await tuer.zu();
+    if (!kopf.offen.length) delete kopf.offen;
+    kopf.minuten = +((Date.now() - t0) / 60000).toFixed(2);
+    return kopf;
+}
+// DIE AKTE DER STEHENDEN WELT: die Akte, die richter-akte.cjs aus dem Urteil baut (Leiter, Sprosse, Soll, Richter — kein zweiter
+// Richter), ohne Preis (preis: null, ohnePreis beim Grund) und mit der Welt (`welt`: stehend, Port, Kopf, Gerät, Ort), nach
+// vision/richter/welt/ — buche-2 liest sie nie; der Richter zweier Geräte (richter-welt) urteilt über zwei solche Akten
+function weltAkten(g, urteile, o) {
+    let RA = null;
+    try {
+        RA = require(path.join(KOORD, "vision", "richter-akte.cjs"));
+    } catch (_e) {
+        return;
+    }
+    const dir = o.dir || path.join(KOORD, "vision", "richter", "welt");
+    try {
+        g.forEach((st, i) => {
+            for (const a of RA.akten({ station: schluessel(st), probe: schluessel(g[0]), eintrag: urteile[i], bilder: [], von: o.von, bis: o.bis, sha: o.sha, geraet: o.geraet, adapter: o.adapter })) {
+                if (a.kein || a.vorlage) {
+                    console.log("  KARTE2 keine Akte der stehenden Welt " + (a.sprosse || a.datei) + " (" + schluessel(st) + "): " + (a.grund || "die Prüfer-Sprosse braucht den Preis"));
+                    continue;
+                }
+                const g0 = a.akte.geraete[0];
+                const akte = { ...a.akte, welt: o.welt, geraete: [{ geraet: g0.geraet, ...(g0.adapter ? { adapter: g0.adapter } : {}), richter: g0.richter, preis: null,
+                    ohnePreis: "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung" }] };
+                fs.mkdirSync(dir, { recursive: true });
+                fs.writeFileSync(path.join(dir, a.datei), JSON.stringify(akte, null, 1) + "\n");
+                console.log("  KARTE2 Akte welt/" + a.datei + ": Richter " + g0.richter.urteil + " · stehende Welt :" + o.welt.port + ", Kopf " + String(o.sha).slice(0, 8) + ", Gerät " + o.geraet + " (" + g0.geraet + ")");
+            }
+        });
+    } catch (e) {
+        console.log("  KARTE2 die Akte der stehenden Welt nach " + schluessel(g[0]) + " ROT: " + String((e && e.message) || e).split(/\r?\n/)[0].slice(0, 200));
+    }
+}
+// DER RICHTER ZWEIER GERÄTE (`richter-welt --a <akte> --b <akte>`): dieselbe Sprosse, derselbe Kopf, zwei Geräte, je eine stehende Welt —
+// gleiche Zahlen (der Wert des Richters ohne die Zeile der Karte, `[linse-gpu] …`) und gleiches Urteil: „Richter GRÜN, 2 Geräte“;
+// ungleich: ROT mit beiden Zahlen. Schreibt das Urteil neben die Akten (<leiter>.<sprosse>.<sha8>-richter.json). Exit 0 GRÜN · 1 ROT · 2 kein Vergleich
+function richterWeltCli(o) {
+    const lies = (f) => { const j = JSON.parse(fs.readFileSync(String(f), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; }; // prettier-ignore
+    if (!o.a || !o.b) throw new Error("richter-welt --a <akte> --b <akte>");
+    const A = lies(o.a), B = lies(o.b), gA = (A.geraete || [])[0] || {}, gB = (B.geraete || [])[0] || {};
+    const kein = [!A.welt || !B.welt ? "keine Akte der stehenden Welt (" + (!A.welt ? o.a : o.b) + ")" : null,
+        A.leiter !== B.leiter || A.sprosse !== B.sprosse ? "zwei Sprossen: " + A.leiter + " S" + A.sprosse + " ↔ " + B.leiter + " S" + B.sprosse : null,
+        A.sha !== B.sha ? "zwei Köpfe: " + String(A.sha).slice(0, 8) + " ↔ " + String(B.sha).slice(0, 8) : null,
+        gA.geraet === gB.geraet ? "ein Gerät: " + gA.geraet : null].filter(Boolean);
+    if (kein.length) {
+        console.log("RICHTER kein Vergleich: " + kein.join(" · "));
+        return 2;
+    }
+    const zahl = (g) => String((g.richter && g.richter.wert) || "").replace(/\s*·?\s*\[linse-gpu\][^·]*$/, "").trim();
+    const gleich = zahl(gA) === zahl(gB) && gA.richter.urteil === gB.richter.urteil;
+    const urteil = gleich ? "GRÜN" : "ROT";
+    const zeile = "Richter " + urteil + ", 2 Geräte, stehende Welt, Kopf " + String(A.sha).slice(0, 8) + " · " + A.leiter + " S" + A.sprosse +
+        (gleich ? " · " + gA.richter.urteil + " an beiden: " + zahl(gA).slice(0, 200) : " · " + gA.geraet + " " + gA.richter.urteil + ": " + zahl(gA) + " ↔ " + gB.geraet + " " + gB.richter.urteil + ": " + zahl(gB));
+    const f = path.join(path.dirname(path.resolve(String(o.a))), A.leiter + "." + A.sprosse + "." + String(A.sha).slice(0, 8) + "-richter.json");
+    fs.writeFileSync(f, JSON.stringify({ leiter: A.leiter, sprosse: A.sprosse, sha: A.sha, datum: new Date().toISOString(), urteil, zeile,
+        geraete: [gA, gB].map((g, i) => ({ geraet: g.geraet, urteil: g.richter.urteil, wert: zahl(g), welt: [A, B][i].welt })) }, null, 1) + "\n");
+    console.log(zeile + " → " + f);
+    return gleich ? 0 : 1;
+}
+
 // DIE FORTSETZUNG DER FAHRT (04.11., deckel-wurzel; Radeon 2674ff9a: die Fahrt riss 1 800 s vor halten.K5#1, 23 Proben standen „die Fahrt
 // riss — offen, UNGEMESSEN“, bis ein Mensch `run --offen` rief): riss die Fahrt, misst eine NEUE Sitzung (eigener Boot, eigene Uhr
 // ≤ FAHRT_MAX_S) die offenen Läufe aus gruppen (kopf.offen); fährt sie ein `ende`, fährt sie jeden `anfang` mit (der Strom lebt eine
@@ -5074,11 +5326,21 @@ function wellenDerFahrt(opt, sha, proben) {
 async function run(opt) {
     if (!opt.sha) throw new Error("--sha fehlt");
     if (!GERAETE.includes(opt.geraet)) throw new Error("--geraet radeon|gtx|headless");
+    // DIE STEHENDE WELT (fahreStehend): kein Zeuge der Fremd-Last, keine Ruhe, kein Spiel-Baum der Maschine — die Welt und ihr Baum stehen
+    const stehend = opt.welt ? { port: Number(opt.welt), baum: opt.weltBaum ? path.resolve(String(opt.weltBaum)) : null } : null;
+    if (stehend) {
+        if (!(stehend.port > 0 && stehend.port < 65536 && Number.isInteger(stehend.port))) throw new Error("--welt " + opt.welt + ": der Werkbank-Port der stehenden Welt");
+        if (!stehend.baum || !fs.existsSync(path.join(stehend.baum, ".git"))) throw new Error("--welt-baum <pfad>: der Baum der stehenden Welt (git), aus dem ihre Seite liefert");
+        if (opt.geraet === "headless" || opt.eich || opt.drossel || opt.farm || opt.offen) throw new Error("--welt fährt nur die Proben einer Karte (radeon|gtx), ohne --eich, --drossel, --farm, --offen");
+        // ein Takt, ehe vision/ geladen wird: buche-2 liest REFERENZ_RUHE_BAND aus den Exporten dieser Datei, die erst nach dem Aufruf von
+        // run stehen (ohne Zeuge und Ruhe gäbe sonst kein await den Takt ab)
+        await Promise.resolve();
+    }
     // der Zeuge der Fremd-Last legt seinen Grund, ehe die erste Station misst (Windows: der PowerShell-Lauf braucht seinen ersten Takt)
-    if (!opt.trocken) await maschinenZeuge().bereit();
+    if (!opt.trocken && !stehend) await maschinenZeuge().bereit();
     // DIE AUFFÜLLUNG DER RUHE (die Ablage der Fahrten): bis REFERENZ_RUHE_MIN frische Fahrten des Umfelds „allein“ im Pool liegen — unter
     // EINER Leihe des Schlosses und hinter dem Ruhe-Tor (echteReferenz; bis 23.11. fuhr sie hier VOR jedem Schloss)
-    if (!opt.trocken) await referenzAuffuellen("allein");
+    if (!opt.trocken && !stehend) await referenzAuffuellen("allein");
     const gpuLauf = gpuLaufFuer(opt.geraet, opt.farm);
     const bahnenSoll = Number(opt.bahnen || 3);
     if (!(bahnenSoll >= 1 && bahnenSoll <= MAX_BAHNEN && Number.isInteger(bahnenSoll)))
@@ -5114,14 +5376,15 @@ async function run(opt) {
     if (G && !G.name) throw new Error("--geraet " + opt.geraet + ": " + G.grund + " — kein Lauf ohne sein Gerät (karte2Geraet)");
     if (G && !G.preis && opt.eich) throw new Error("--eich: " + G.grund + " — die Eich-Fahrt lernt die Deckel der Klasse, sie fährt nur am Preis-Gerät");
     // EIN Lauf je Spiel-Baum: ein zweiter Lauf auf demselben Gerät checkte sonst seinen SHA in den Baum des ersten
-    await baumSperre(repo, opt.geraet);
-    const baum = baumAmSha(repo, opt.geraet, sha);
+    if (!stehend) await baumSperre(repo, opt.geraet);
+    const baum = stehend ? stehend.baum : baumAmSha(repo, opt.geraet, sha);
     // DIE DROSSEL (`--drossel n`, nur Sitzungen einer Karte): die Fahrt misst ein langsames Gerät nach — ihre Urteile gehören nie in die
     // Mess-Datei des Geräts (die Buchung läse sie als Messung der Karte), sondern nach messung/drossel-n/
     const drossel = Number(opt.drossel) > 0 ? Number(opt.drossel) : 0;
     if (opt.drossel != null && !drossel) throw new Error("--drossel " + opt.drossel + ": eine Zahl > 0 (der Haupt-Faden n-mal langsamer)");
     if (drossel) process.env.PUNKTE_DROSSEL = String(drossel);
-    const mdir = drossel ? path.join(DIR, "messung", "drossel-" + drossel) : path.join(DIR, "messung");
+    // DIE STEHENDE WELT schreibt nach messung/welt/ (wie die Drossel): ihr Urteil bucht erst der Richter zweier Geräte
+    const mdir = stehend ? path.join(DIR, "messung", "welt") : drossel ? path.join(DIR, "messung", "drossel-" + drossel) : path.join(DIR, "messung");
     const mk = messKopf(sha, opt.geraet, G, mdir);
     const datei = mk.datei;
     const rohDir = mk.rohDir;
@@ -5174,6 +5437,14 @@ async function run(opt) {
         m.host = host;
         fs.writeFileSync(datei, JSON.stringify(konsumRaeumen(m), null, 1) + "\n");
     };
+    if (stehend) {
+        for (const g of gruppen) await melde(g, g.map(() => ({ gruen: false, ungemessen: true, exit: null, minuten: 0, zahl: "ein befehl fährt nie an der stehenden Welt — offen, UNGEMESSEN",
+            grund: "ein befehl fährt nie an der stehenden Welt — offen, UNGEMESSEN" })), null, { zeit: new Date().toISOString(), port: stehend.port, bahn: "welt", modus: "welt", baum });
+        if (proben.length) m.sitzung = await fahreStehend(proben, { ...ctx0, sha, rohDir, stehend }, (g, es, aus, zeit) => melde(g, es, aus, { zeit, port: stehend.port, bahn: "welt", modus: "welt", baum }));
+        fs.writeFileSync(datei, JSON.stringify(m, null, 1) + "\n");
+        console.log("→ " + path.relative(KOORD, datei));
+        return m;
+    }
     if (proben.length) {
         const sb = portBand(opt.portBasis || 7700, opt.geraet, MAX_BAHNEN);
         // DIE WELLEN DER FAHRT (fahrtWellen): mit --offen zuerst, was auf dieser Karte EIN GRÜN bucht, dann was Punkte ändern kann, dann
@@ -10433,7 +10704,11 @@ if (require.main === module) {
         if (verb === "run" && !o.trocken && !process.env.PUNKTE_LAEUFER_WACHE) process.exitCode = (await laeuferWache(process.argv.slice(2))).code;
         else if (verb === "run") (wacheFolgen(), await run(o));
         else if (verb === "halter") await halter(o);
-        else if (verb === "grundstellung") {
+        else if (verb === "grundstellung" && process.env.PUNKTE_WELT_GAST) {
+            // DIE GAST-REGEL (run --welt): eine stehende Welt geht nie durch die Tür — die Probe braucht eine frische Sitzung
+            console.log("@@PUNKTE@@ MESSORT Grundstellung: Gast-Regel an der stehenden Welt " + process.env.PUNKTE_WELT_GAST + " — keine Grundstellung, die Probe gehört in die frische Sitzung");
+            process.exitCode = 1;
+        } else if (verb === "grundstellung") {
             // in einer Probe: die Grundstellung der Welt der Sitzung (WERKBANK_PORT, der Grund PUNKTE_SITZUNG_GRUND)
             const g = await grundstellung(Number(o.port || process.env.WERKBANK_PORT), o.grund || process.env.PUNKTE_SITZUNG_GRUND);
             console.log(g.ok ? "GRUNDSTELLUNG " + g.s + " s (im Spiel " + g.ms + " ms, neu " + JSON.stringify(g.neu) + ")" +
@@ -10481,9 +10756,10 @@ if (require.main === module) {
             process.exitCode = fehler.length ? 1 : 0;
         } else if (verb === "selbsttest") process.exitCode = await selbsttest(o);
         else if (verb === "fremdlast") process.exitCode = await fremdlastCli(o);
+        else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
-            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
+            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad>] · richter-welt --a <akte> --b <akte> · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
             process.exitCode = 2;
         }
     })().catch((e) => {
