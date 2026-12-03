@@ -1112,7 +1112,9 @@ function raumLinse() {
         for (const k of ["alemannisch", "tudor"])
             for (const l of [0, 1]) {
                 const a = kreuzDeckt(FC.buildInstance(k, 7, l));
-                const m = kreuzDeckt(FC.buildInstance(k, 7, l), 0.012);
+                // je Richtung 12 mm (haus-fern-heil): der Flügel steht zu, die Scheibe liegt im Rahmen — in die eine Richtung rückt sie hinter
+                // die Stirn von Pfosten und Sturz (2–11 mm vor ihr, wie das Kreuz), in die andere fällt sie (alemannisch L0 0,324 → 0,216)
+                const m = Math.min(kreuzDeckt(FC.buildInstance(k, 7, l), 0.012), kreuzDeckt(FC.buildInstance(k, 7, l), -0.012));
                 ist.push(`${k} L${l} ${a.toFixed(3)} (Mutant ${m.toFixed(3)})`);
                 if (!(a >= SOLL[l])) bruch.push(`${k} L${l}: nur ${a.toFixed(3)} der Glas-Dreiecke haben das Kreuz 2–11 mm vor sich (Soll ≥ ${SOLL[l]}) — die Scheibe steht vor dem Kreuz (fachwerk windowSash)`); // prettier-ignore
                 // der Täter ist ROT, wo die Prüfung oben ihn ROT nennt (ihr eigenes Soll) — bis haus-huelle-1 stand hier eine feste 0,1
