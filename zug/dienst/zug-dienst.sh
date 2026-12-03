@@ -451,8 +451,12 @@ bereit() {
             continue ;;
         esac
         echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed success" || {
-            # ein Abgabe-Kopf MIT Inhalt fährt keine CI (check.yml STEMPEL): der Grund des Erbes steht dabei, der Inhalt gehört in
-            # einen Vorprüf-Kopf, der Stempel darauf erbt
+            # EIN URTEIL, AM KANDIDATEN — AUCH FÜR DEN STEMPEL MIT INHALT (3.12. 11:27, w28-trasse-weg-k1 93418895: die OMEN stempelte
+            # ihren Inhalt direkt auf main; check.yml STEMPEL überspringt jeden »Abgabe …«-Kopf, der Lauf stand „completed skipped“,
+            # und der Kopf hätte für immer gewartet — die Regel „der Inhalt gehört in einen Vorprüf-Kopf“ verlangte einen zweiten
+            # Schub für ein Urteil, das die Fahrt am gemischten Stand ohnehin fällt). Ein übersprungener Check ist ein fehlender:
+            # der Kopf fährt im selben Takt, sein Rot nennt die Fahrt. Draußen bleibt weiter, wessen Check ROT steht.
+            echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed skipped" && { echo "$b"; continue; }
             echo "$b ${sha:0:8}: Code-Check nicht GRÜN ($(echo "$c" | grep "Code-Check:" | head -1 | cut -c1-80)) · $(echo "$e" | head -1 | cut -c12-200)" >>"$W/zug-nie-leer.wartet"
             # ein ROTER Check geht sofort heim (heim.sh: der rote Text je Kopf EINMAL in cloud-post/<zweig>.md)
             echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed failure" && sh "$D/heim.sh" "$b" "$sha" </dev/null >/dev/null 2>&1
