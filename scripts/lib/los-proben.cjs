@@ -58,9 +58,10 @@ function losProben(FC, check) {
 // (Lage, Gier) gleich. Der Täter des Selbsttests ist die Hülle vor dem Schnitt (Box3.setFromObject über den ganzen Mass-Bau) am
 // zugestellten Flügel: ROT beim Namen. Leser: die Vorprüfung jeder Bau-Bahn (gate:settlement, check.yml Gruppe 18).
 const OEFFNUNG_MUTANTEN = {
-    "Flügel zu (0 statt 0,62 rad)": [
-        ["ry=zu?0:(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+", "ry=zu?0:0+"],
-        ["ry=zu?0:(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+", "ry=zu?0:0+"],
+    // seit haus-fern-heil steht jeder Flügel zu (`fensterTeile`): die Mutante dreht ihn wie bis dahin 0,62 rad nach außen
+    "Flügel offen (0,62 statt 0 rad)": [
+        ["ry=DEF_bk>0?(cx-w/2)*DEF_bk:0;", "ry=(cz<0?0.62:-0.62)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);"],
+        ["ry=DEF_bk>0?cx*DEF_bk:0;", "ry=(cx<0?-0.62:0.62)+(DEF_bk>0?cx*DEF_bk:0);"],
     ],
     // Rahmen vierfach tief: die doppelte Tiefe (Sturz, Pfosten 0,36 · Bank 0,48) reicht an keinem der 519 Plan-Häuser der Stadt 7/4750
     // über Dach und Sockel, auch nicht an der Hülle vor dem Schnitt (p3/n1911/los-huelle/vergleich.log) — sie wäre vakuös; vierfach an 94
@@ -230,8 +231,8 @@ function oeffnungsZensus(K, hps) {
 const MARKE_TAETER = {
     // die Fenster-Zeile der Mass-Hülle (grossstadt-ferne) baut die Rahmen ihrer Enden nach den Teilsystemen (`_flBau`): auch dort ohne Marke
     "Fenster ohne Marke": [
-        ["return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu));", "return fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu);"],
-        ["oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7]));", "fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7]);"],
+        ["return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined));", "return fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined);"],
+        ["oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen'));", "fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen');"],
     ],
     "Haustür ohne Marke": [["    oeffnung(g,()=>{   // die Haustür als Öffnung", "    ((f)=>f())(()=>{   // die Haustür als Öffnung"]],
 };
@@ -245,22 +246,24 @@ function huelleProben(FC, check, { kernText, golden, taeter = false }) {
         console.log(`  🧊 Golden der Lose GEMINTET (${golden.datei}) — ab jetzt EINGEFROREN.`);
     }
     const G = golden.lesen();
-    const zu = Object.keys(OEFFNUNG_MUTANTEN)[0];
+    const offen = Object.keys(OEFFNUNG_MUTANTEN)[0];
     if (taeter) {
-        const T = [HUELLE_TAETER, ...OEFFNUNG_MUTANTEN[zu]];
+        const T = [HUELLE_TAETER, ...OEFFNUNG_MUTANTEN[offen]];
         const m = kernMutante(kernText, T);
         const Lt = m.text ? loseVon(kernAusText(m.text, "taeter")) : null;
         const v = Lt ? loseUrteil(Lt, G) : null;
         check(
-            `Selbst-Test Hülle: die Hülle vor dem Schnitt (setFromObject über den ganzen Mass-Bau) am Mutanten „${zu}“ fällt in H1 und H2 beim Namen`,
+            `Selbst-Test Hülle: die Hülle vor dem Schnitt (setFromObject über den ganzen Mass-Bau) am Mutanten „${offen}“ fällt in H1 und H2 beim Namen`,
             !!v && v.huelle.length > 0 && v.los.length > 0,
             m.fehlt || `H1 ${v.huelle.length} Häuser (${v.huelle[0] || "—"}) · H2 ${v.los.length} (${v.los[0] || "—"})`
         );
-        // keine Mutante ist vakuös: an der Hülle des Täters (Flügel zu — sonst deckt der offene Flügel jedes andere Teil) reicht
+        // keine Mutante ist vakuös: an der Hülle des Täters mit dem Flügel zu (sonst deckt der offene Flügel jedes andere Teil) reicht
         // jede andere Mutante in die Hülle wenigstens eines Hauses
+        const mz = kernMutante(kernText, [HUELLE_TAETER]);
+        const Lz = mz.text ? loseVon(kernAusText(mz.text, "taeter-zu")) : null;
         for (const [name, R] of Object.entries(OEFFNUNG_MUTANTEN).slice(1)) {
-            const mm = Lt && kernMutante(m.text, R);
-            const w = mm && mm.text ? loseUrteil(loseVon(kernAusText(mm.text, "taeter-" + name)), Lt) : null;
+            const mm = Lz && kernMutante(mz.text, R);
+            const w = mm && mm.text ? loseUrteil(loseVon(kernAusText(mm.text, "taeter-" + name)), Lz) : null;
             check(`Selbst-Test Hülle: die Mutante „${name}“ greift an der Hülle des Täters (nicht vakuös)`, !!w && w.huelle.length > 0, (mm && mm.fehlt) || (w ? `H1 ${w.huelle.length} Häuser (${w.huelle[0] || "—"})` : "kein Täter"));
         }
         const hps = zensusBauten(FC);

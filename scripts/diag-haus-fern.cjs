@@ -886,9 +886,10 @@ function selbsttest() {
     };
     if (!hausUrteil(hausFall("alemannisch", 1, null, null, hell)).some((x) => /^Glas L2: Tag wach/.test(x)))
         fehler.push("G: der Raum der Fern-Stufe im vollen Himmel ist nicht rot");
-    // P: die Grenze am Haushalt (der Deckel bis w25-lod-pop) — die Pueblo-L2 trägt ihre Dach-Terrassen nicht
+    // P: die Grenze am Haushalt (der Deckel bis w25-lod-pop) — die Tor-L2 springt dort (geisttor 8,3 px). Die Pueblo-L2 fiel als Opfer
+    // mit haus-fern-heil: ihr Sprung an dieser Grenze war der offene Flügel (0,62 rad vor der Wand), seit das Fenster zu steht < 1 px
     const b7 = pop(["pueblo", "geisttor"], (id, s, art) => WIRT._wechselGesetz(art, s, 1, 0)).bruch;
-    if (!(b7.some((b) => /^pueblo L2 /.test(b)) && b7.some((b) => /^geisttor L2 /.test(b)))) fehler.push("P: die Grenze am Haushalt ist nicht rot");
+    if (!b7.some((b) => /^geisttor L2 /.test(b))) fehler.push("P: die Grenze am Haushalt ist nicht rot");
     // H: die Regel bis w28-march-schirm — der größte Kasten, das größte Dach, jedes Teil ab einem Viertel des größten
     const vol = (q) => Math.abs(q.h[0] * q.h[1] * q.h[2]) * (q.art === "keil" ? 0.5 : 1);
     const b8 = huelleFern(["fraenkisch"], (teile) => {
