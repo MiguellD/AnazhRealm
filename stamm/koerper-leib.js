@@ -1129,12 +1129,79 @@ class AnazhRealm_koerper_leib {
     }
     // KLON-REBIND (V18.463, ein Gesetz für Mensch UND Tier): SkinnedMesh.clone teilt das Template-Skelett —
     // jede Instanz bindet auf IHRE geklonten Bones um (Bind-Matrix bleibt).
+    // Häute mit derselben Gelenk-Reihe teilen EIN Skelett (`_ofenEinSkelett`: in der Vorlage tragen alle Häute eines Leibs dieselbe).
     static _ofenKlonRebind(klon, teile) {
+        const skelette = new Map();
         klon.traverse((n) => {
             if (!n.isSkinnedMesh || !n.userData.__skinJoints) return;
             const bones = n.userData.__skinJoints.map((nm) => teile[nm]).filter(Boolean);
-            if (bones.length) n.bind(AnazhRealm._ofenSkelett(bones), n.bindMatrix.clone());
+            if (!bones.length) return;
+            const key = bones.map((b) => b.uuid).join(",");
+            let sk = skelette.get(key);
+            if (!sk) skelette.set(key, (sk = AnazhRealm._ofenSkelett(bones)));
+            n.bind(sk, n.bindMatrix.clone());
         });
+    }
+    // EIN SKELETT JE LEIB (CPU-Takt, GTX 1050 als Gast der Meister-Welt, 1 987 Werke): jede Haut band nur die Gelenke ihrer
+    // Primitive (Haut, Fell, die starren Sippen `_ofenStarrBinden`) — ein Wolf trug 10 Häute in 5 Gelenk-Reihen über 27 Knochen, jede
+    // auf 40 aufgefüllt, und jeder Klon band jede Haut an ein EIGENES Skelett: 10 Knochen-Rechnungen und 10 Vor-Kopien je Wolf und
+    // Bild (`_bewegungKnochen`), `_diaetObjektGang` 4,9 ms je Bild bei 30 Wölfen. Jetzt trägt jede Haut der Vorlage die EINE Reihe
+    // des Leibs (die Gelenke aller Häute in der Ordnung ihres ersten Auftritts), ihr `skinIndex` zeigt EINMAL in der Vorlage auf
+    // denselben Knochen in ihr (die Füllplätze auf das erste eigene Gelenk, wie `_ofenSkelett` sie füllt) — derselbe Knochen,
+    // dieselbe Inverse aus derselben Pose: das Bild bleibt. Nur, wenn die Reihe dabei nicht über das Raster der längsten Haut
+    // wächst (der Shader legt die Knochen-Reihe fest an, jede Haut lädt sie je Bild); sonst behält jede Haut ihre Reihe.
+    static _ofenEinSkelett(root) {
+        const haeute = [];
+        root.traverse((n) => {
+            if (n.isSkinnedMesh && Array.isArray(n.userData.__skinJoints) && n.skeleton) haeute.push(n);
+        });
+        if (haeute.length < 2) return;
+        const R = AnazhRealm.KNOCHEN_RASTER;
+        const raster = (k) => Math.ceil(k / R) * R;
+        const namen = [];
+        const platz = new Map();
+        const knochen = new Map();
+        let laengste = 0;
+        for (const h of haeute) {
+            const L = h.userData.__skinJoints;
+            laengste = Math.max(laengste, raster(L.length));
+            L.forEach((nm, j) => {
+                if (!platz.has(nm)) {
+                    platz.set(nm, namen.length);
+                    namen.push(nm);
+                    knochen.set(nm, h.skeleton.bones[j]);
+                } else if (knochen.get(nm) !== h.skeleton.bones[j])
+                    throw new Error("EIN SKELETT: das Gelenk „" + nm + "“ trägt in zwei Häuten zwei Knochen");
+            });
+        }
+        if (raster(namen.length) > laengste) return;
+        const sk = AnazhRealm._ofenSkelett(namen.map((nm) => knochen.get(nm)));
+        const umgezeigt = new Map();
+        for (const h of haeute) {
+            const L = h.userData.__skinJoints;
+            const a = h.geometry.attributes.skinIndex;
+            if (!a || a.isInterleavedBufferAttribute || !a.array)
+                throw new Error("EIN SKELETT: die Haut „" + (h.name || h.type) + "“ trägt keinen eigenen skinIndex");
+            // die Umzeigung schreibt in eine EIGENE Reihe der Vorlage — das Roh-Array des Werks bleibt, wie es kam (gösse dasselbe
+            // Werk ein zweites Mal, zeigte es sonst doppelt um)
+            const reihe = L.join("|");
+            const da = umgezeigt.get(a);
+            if (da) {
+                if (da.reihe !== reihe)
+                    throw new Error("EIN SKELETT: zwei Häute teilen einen skinIndex mit zwei Gelenk-Reihen");
+                h.geometry.setAttribute("skinIndex", da.neu);
+            } else {
+                const neu = L.map((nm) => platz.get(nm));
+                const A = a.array;
+                const B = new A.constructor(A.length);
+                for (let i = 0; i < A.length; i++) B[i] = A[i] < neu.length ? neu[A[i]] : neu[0];
+                const na = new THREE.BufferAttribute(B, a.itemSize, a.normalized);
+                umgezeigt.set(a, { reihe, neu: na });
+                h.geometry.setAttribute("skinIndex", na);
+            }
+            h.userData.__skinJoints = namen.slice();
+            h.bind(sk, h.bindMatrix.clone());
+        }
     }
     // DAS KNOCHEN-RASTER (w27-takt-gc): r184 schlüsselt den Knoten-Bau einer SkinnedMesh mit der Zahl ihrer Knochen
     // (`getMaterialCacheKey`: `skeleton.bones.length` — der Shader legt die Knochen-Reihe mit fester Länge an), und die Haut
@@ -1348,6 +1415,7 @@ class AnazhRealm_koerper_leib {
         });
         const bb = new THREE.Box3().setFromObject(root);
         AnazhRealm._ofenStarrBinden(root);
+        AnazhRealm._ofenEinSkelett(root);
         // DIE KÖRPER-KUGEL: jede geskinnte Hülle (Haut · Fell · Kleid · starre Teile) cullt gegen die Bind-Hülle
         // des GANZEN Körpers × 1,25 — jede Pose bleibt darin (Glieder drehen um Gelenke im Leib). Die Bind-BBox
         // der Einzel-Hülle log (darum zeichneten Haut und Fell nie gecullt), die Körper-Hülle nicht: außerhalb
