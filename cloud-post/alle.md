@@ -1,3 +1,7 @@
+## 3.12. 15:02 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit af7b6e42
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47117074391, Job 144291432501); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 14:48 — Zug: MAIN ROT: Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check) seit d52a7cc7
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47112511192, Job 144275830607); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
