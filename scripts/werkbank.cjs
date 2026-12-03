@@ -4505,7 +4505,7 @@ hauptLauf(async () => {
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
     if (cmd === "karte") {
         const t = await evalRuf(
-            "const S = r._sprossenStand || new Map(); const jetzt = performance.now(); return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round((jetzt - s.seit) / 1000) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ')), sprosse: typeof r._sprosse };"
+            "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ')), sprosse: typeof r._sprosse };"
         );
         const k = t && t.ergebnis;
         if (!k) throw new Error(`karte: die offene Welt an Port ${PORT} antwortet nicht — ${String((t && t.fehler) || "leer").slice(0, 200)}`);

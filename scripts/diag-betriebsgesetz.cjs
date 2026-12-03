@@ -5,8 +5,9 @@ const { wandEnde, argOpt, ausDatei, path, fs, jsonLesen, ROOT: root } = require(
 // Der Agenten-Betriebsmodus (früh „fertig" melden · Scope still verkleinern · OFFEN
 // umbenennen · nächste Welle erfinden) fällt nicht durch Vorsatz, sondern durch WÄNDE:
 //   1) SIEGEL-WORT-WAND: solange die Meisterkarte 2 nicht ganz gebucht ist (1 718 von 1 718, der Stand im Zweig
-//      punkte-maschine), ist ein HEAD-Commit mit fertig/RUND/vollendet/vollzogen/Schluss/SCOPE ZU rot; ein unlesbarer Stand
-//      zählt als offen (die Wand wird nie still grün).
+//      punkte-maschine), ist ein HEAD-Commit mit fertig/RUND/vollendet/vollzogen/Schluss/SCOPE ZU im BETREFF rot; ein unlesbarer
+//      Stand zählt als offen (die Wand wird nie still grün). Der Betreff ist die Behauptung, der Rumpf beschreibt (3.12., z986: der
+//      Feldname einer Kante im Rumpf eines Schnitts hielt die ganze Linie welt draußen — dieselbe Regel fährt der Zug, zug.cjs).
 //   2) SCOPE-WAND (Schöpfer 19.11.: „Löse endlich die altlasten, entweder sie sind in den sprossen integriert oder du
 //      lässt es"): der EINZIGE Scope ist die Karte 2 — eine zurückgekehrte eigene Offen-Liste (`LISTE_ALT`, die
 //      gefallene Frozen-Liste) oder eine Bericht-Vorlage mit der Zeile „Pflicht-… Rest" ist ROT beim Namen.
@@ -29,7 +30,8 @@ const KARTE_STAND = "origin/punkte-maschine:vision/karte-2-stand.json";
 // offen = die ungebuchten Sprossen; null (Stand unlesbar) zählt als offen
 function siegelBefund(commitMsg, offen) {
     if (offen === 0) return null; // die ganze Karte gebucht = SCOPE ZU legal
-    const m = commitMsg.match(SIEGEL_CI) || commitMsg.match(SIEGEL_CS);
+    const betreff = commitMsg.split("\n")[0];
+    const m = betreff.match(SIEGEL_CI) || betreff.match(SIEGEL_CS);
     return m ? m[0] : null;
 }
 
@@ -478,7 +480,7 @@ function main() {
         const befund = siegelBefund(headMsg, offen);
         if (befund)
             errs.push(
-                `HEAD-Commit trägt Siegel-Wort "${befund.trim()}" bei ${offen === null ? "ungelesenem Stand" : offen + " offenen Sprossen"} der Karte 2 — ` +
+                `HEAD-Commit trägt im Betreff das Siegel-Wort "${befund.trim()}" bei ${offen === null ? "ungelesenem Stand" : offen + " offenen Sprossen"} der Karte 2 — ` +
                     `„fertig" ist illegal, bis die Karte 2 ganz gebucht ist (BETRIEBSGESETZ #1)`
             );
     }
@@ -522,8 +524,9 @@ function main() {
     const t3 = siegelBefund("welle vollendet", 0); // die ganze Karte gebucht: Siegel legal
     const t4 = siegelBefund("bericht: rund 60 assets pro sekunde", 1682); // klein „rund" legal
     const t5 = siegelBefund("SCOPE ZU", null); // Stand unlesbar zählt offen: muss feuern
-    if (!t1 || t2 || t3 || t4 || !t5)
-        errs.push(`Selbsttest der Siegel-Wort-Wand versagt (t1=${t1} t2=${t2} t3=${t3} t4=${t4} t5=${t5})`);
+    const t6 = siegelBefund("wege: Netz 8 → 26 km\n\nLeser: Map → {a, b, pts, fertig}", 1682); // Feldname im Rumpf: keine Behauptung
+    if (!t1 || t2 || t3 || t4 || !t5 || t6)
+        errs.push(`Selbsttest der Siegel-Wort-Wand versagt (t1=${t1} t2=${t2} t3=${t3} t4=${t4} t5=${t5} t6=${t6})`);
     // die Scope-Wand: die zurückgekehrte Liste und die Rest-Zeile in einer Vorlage feuern beim Namen; die Karte-2-Zeile
     // und ein Satz über die gefallene Liste schweigen
     const restMutant = "Pflicht" + "-OFFEN Rest: 0 | Liste";

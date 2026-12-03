@@ -3422,7 +3422,10 @@ class AnazhRealm_siedlung_bewohner {
                 if (!b.leib || b.drinnen) continue;
                 const d2 = (b.leib.position.x - o.x) ** 2 + (b.leib.position.z - o.z) ** 2;
                 if (d2 < R2) sah = true;
-                if (d2 < g2) frist.set(b, KC.schreckZeit(b.same));
+                // DIE WACHE ANTWORTET AUF JEDE TAT, DIE SIE BEZEUGT (Meisterkarte 2 mensch.macht.recht#1): wer die Waffe der Wache
+                // trägt, erhält auf `zeugeM` seine Frist wie der, der die Tat sieht — der Schreck lässt ihn nahen (`_bewohnerNahen`),
+                // nicht weichen. Bis hier schaute die Wache jenseits `gefahrM` (7,6 m) nur: an stadt-voll 0 Antworten der Wache
+                if (d2 < g2 || (b.waffe && d2 < R2)) frist.set(b, KC.schreckZeit(b.same));
                 else if (d2 < h2) schaut.add(b);
             }
             if (!sah && !schaut.size) continue;
@@ -3535,6 +3538,13 @@ class AnazhRealm_siedlung_bewohner {
             K.frist.delete(b);
             K.schaut.delete(b);
             if (!b.leib || b.drinnen) continue;
+            // (die Wache, die ihre Ankunft noch stellt — `ankunft`, je Takt `ankunftJeTakt` —, naht, sobald sie steht: ihre Frist
+            // rückt um `reaktS`. Bis hier schied sie als „erschrocken“ aus, ohne je zu nahen: an stadt-voll die erste Tat nach dem
+            // Sprung der Uhr, Wächter 7:33:4 7,7 m neben ihr)
+            if (b.waffe && b.ankunft) {
+                K.frist.set(b, K.uhr + G.reaktS);
+                continue;
+            }
             const [px, pz] = [b.leib.position.x, b.leib.position.z];
             const d = Math.hypot(px - o.x, pz - o.z) || 1;
             // der Fortlauf: gerade von der Tat weg über freies Land, sonst wie das Tier ±0,5, ±1 rad daneben (`_bewohnerWeichen`) —
@@ -3601,13 +3611,16 @@ class AnazhRealm_siedlung_bewohner {
         const H = window.__koerperCore.SPIEL_GESETZ.arten.hieb;
         const d = Math.hypot(p.x - t.x, p.z - t.z) || 1;
         const q = { x: t.x + ((p.x - t.x) / d) * H.abstandM, z: t.z + ((p.z - t.z) / d) * H.abstandM, blick: Math.atan2(t.x - p.x, t.z - p.z), gegner: "spieler" }; // prettier-ignore
-        if (!this._landAt(q.x, q.z) || ["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) || this._bewohnerWand(p, q)) return false; // prettier-ignore
+        // (sein Weg zum Täter ist der über das Netz — `_bewohnerZiel` plant ihn wie jeden —, nie die gerade Linie: die Streife ruft den
+        // Wächter über seinen Weg `wegM`, `_bewohnerStreifeRuft`. Bis hier verlangte die Wache die freie Linie zum Täter wie der
+        // Fliehende: an stadt-voll stand Wächter 7:33:4 27 m vom Täter hinter einer Hauswand, gerufen über 55,5 m, und nahte nie)
+        if (!this._landAt(q.x, q.z) || ["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5))) return false; // prettier-ignore
         b.weichen = null;
         const soll = this._bewohnerSoll(b, stunde);
         if (soll.drinnen) return false;
         const bis = this._bewohnerWende(b, stunde, stunde + 24);
         b.weichen = { ort: q, plan: soll.ziel, ab: stunde, dauer: bis === null ? 24 : bis - stunde, akt: "hieb" };
-        (this._hiebe || (this._hiebe = new Map())).set(b, { S, K: null, t0: null, i: 0, treffer: [0, 0] });
+        (this._hiebe || (this._hiebe = new Map())).set(b, { S, K: null, t0: null, i: 0, treffer: [0, 0], ort: { x: t.x, z: t.z } }); // prettier-ignore
         this._bewohnerUhrNach(S, b);
         this._bewohnerZiel(b, stunde, true);
         this._bewohnerWecken(S, b);
@@ -3626,11 +3639,32 @@ class AnazhRealm_siedlung_bewohner {
         const H = KC.SPIEL_GESETZ.arten.hieb;
         const t = this.state.playerMesh.position;
         const jetzt = this.state.spielZeit;
+        const tg = this.state.timeOfDay;
+        const stunde = ((((Number.isFinite(tg) ? tg : 0.5) % 1) + 1) % 1) * 24;
+        // die Wache geht in ihren Tag zurück (der Kampf endet, oder der Täter ist fort)
+        const heim = (b, S) => {
+            this._hiebe.delete(b);
+            b.weichen = null;
+            this._bewohnerUhrNach(S, b);
+            this._bewohnerZiel(b, stunde, true);
+            this._bewohnerWecken(S, b);
+        };
         for (const [b, F] of this._hiebe) {
             const L = b.leib;
             const d = L ? Math.hypot(L.position.x - t.x, L.position.z - t.z) : Infinity;
+            // DER TÄTER IST FORT (mensch.macht.recht#1): steht er weiter als `zeugeM` von dem Ort, an dem die Wache ihn stellen ging
+            // (`F.ort`, `_bewohnerNahen`), fällt der Kampf ungeschlagen — ehe er begann wie in ihm —, und die Wache kehrt in ihren Tag
+            // zurück wie nach dem Kampf. Bis hier fiel nur der Kampf, der noch nicht begann, und ihr Hieb-Ziel (`weichen`) hielt bis zur
+            // Wende ihres Plans; der begonnene focht weiter, 200 m vom Täter: an stadt-voll stand die Wache nach der ersten Tat am Ort
+            // des Täters, und jede weitere Tat traf sie dort — sie konnte nicht mehr nahen. (Der Abstand der Wache selbst urteilt nie:
+            // die Streife ruft sie über ihren Weg von jenseits `zeugeM`, `_bewohnerStreifeRuft`)
+            const fort = F.ort ? Math.hypot(t.x - F.ort.x, t.z - F.ort.z) > AnazhRealm.BEWOHNER.zeugeM : !(d <= AnazhRealm.BEWOHNER.zeugeM); // prettier-ignore
+            if ((F.K || b.akt === "hieb") && fort) {
+                heim(b, F.S);
+                continue;
+            }
             if (!F.K) {
-                if (b.akt !== "hieb" || !(d <= AnazhRealm.BEWOHNER.zeugeM)) this._hiebe.delete(b);
+                if (b.akt !== "hieb") this._hiebe.delete(b);
                 if (b.akt !== "hieb" || !(d <= H.abstandM + 0.5)) continue;
                 const tag = Math.floor(this._weltTag());
                 const kP = KC.leibKoennen(Object.assign({}, KC.START_PARAMS, this._koerperStudioDials() || {})).kraft;
@@ -3653,13 +3687,7 @@ class AnazhRealm_siedlung_bewohner {
             const antwort = Z.filter((z, k) => z.treffer && k + 1 < Z.length && Z[k + 1].an !== z.an).length;
             const vorLetztem = Z.filter((z, k) => z.treffer && k + 1 < Z.length).length;
             (F.S.hiebe || (F.S.hiebe = [])).push({ zuege: Z.length, treffer: F.treffer, sieger: F.K.sieger, antwort, vorLetztem, durchDeckung: Z.filter((z) => z.gelesen && z.treffer).length, lagen: Z.filter((z) => z.treffer).map((z) => z.lage) }); // prettier-ignore
-            this._hiebe.delete(b);
-            const tg = this.state.timeOfDay;
-            const stunde = ((((Number.isFinite(tg) ? tg : 0.5) % 1) + 1) % 1) * 24;
-            b.weichen = null;
-            this._bewohnerUhrNach(F.S, b);
-            this._bewohnerZiel(b, stunde, true);
-            this._bewohnerWecken(F.S, b);
+            heim(b, F.S);
         }
     }
     // DIE BEUTE DES JÄGERS (rollen-des-tages, Meisterkarte 2 mensch.nahrung.tier#2; koerper `tagesBeute`): verlässt der Jäger die
@@ -4064,8 +4092,11 @@ class AnazhRealm_siedlung_bewohner {
             b.brand = null;
         }
         // DER ZEUGE WEICHT (`_bewohnerWeichen`): solange sein Plan das Ziel der Tat nennt, bis zur Wende, der Stand jenseits der Tat
+        // (der Hieb der Wache hält, bis ihr Kampf endet oder der Täter fort ist — `_bewohnerHiebTakt` gibt sie ihrem Tag zurück —,
+        // nie nur, solange ihr Plan sein Ziel nennt: bis hier ging der Wächter auf der Streife am nächsten Punkt seiner Runde vom
+        // Täter fort, 11,6 → 19,6 m in drei Taten, sein Hieb-Ziel 1,5 m neben dem Täter)
         const W = b.weichen;
-        if (W && ziel === W.plan && (((stunde - W.ab) % 24) + 24) % 24 < W.dauer)
+        if (W && (ziel === W.plan || W.akt === "hieb") && (((stunde - W.ab) % 24) + 24) % 24 < W.dauer)
             return { ziel: W.ort, drinnen: false, akt: W.akt || soll.akt }; // (die nahende Wache: der Akt ihres Hiebs)
         return this._zugSoll(b, stunde) || { ziel, drinnen: soll.drinnen, akt: soll.akt }; // DER ZUG DER STADT (`_zugSoll`)
     }

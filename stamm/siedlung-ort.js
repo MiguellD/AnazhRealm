@@ -4417,18 +4417,16 @@ class AnazhRealm_siedlung_ort {
     // `stapelBau`, wie `_grundrissVon`). Die Dach-Höhe steht über dem Boden des Slots (`slot.y`, der Bauplan-Boden) bei der
     // Traufe des obersten Hauptkörpers. Der Ort bleibt unberührt: der Plan v2 der Lesung fällt aus `_ortPlaene`, die Masse der
     // Wahl kehren zurück. DAS GEDÄCHTNIS DER LESUNG (`_fernOrte`): dieselbe Zelle am selben Kern (`__fachwerkCore`) antwortet
-    // aus ihm — die erste Lesung zahlt Export und Wahl im Faden. Bis hier las ein Messort 4 km vor dem Spieler (hochhaus-dach)
-    // seine Höhe nur nach `umstellen`.
+    // aus ihm — die erste Lesung zahlt Export und Wahl im Faden; die Dauer misst der Rufer, keine Uhr im Akt (Wanduhr-Wand).
+    // Bis hier las ein Messort 4 km vor dem Spieler (hochhaus-dach) seine Höhe nur nach `umstellen`.
     async _fernOrt(key) {
-        const t0 = performance.now();
         const m = /^(-?\d+),(-?\d+)$/.exec(String(key));
         const info = m ? this._autoSettlementCellInfo(+m[1], +m[2]) : null;
         if (!info) return { key, ort: null, grund: "keine Zelle des Gesetzes" };
         const gesetz = globalThis.__fachwerkCore;
         const G = this._fernOrte || (this._fernOrte = new Map());
         const da = G.get(key);
-        if (da && da.gesetz === gesetz)
-            return Object.assign({}, da.antwort, { ms: Math.round(performance.now() - t0), gedaechtnis: true });
+        if (da && da.gesetz === gesetz) return Object.assign({}, da.antwort, { gedaechtnis: true });
         const dp = { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed) };
         const P = this._ortPlaene || (this._ortPlaene = new Map());
         const [vorher, wm, tm] = [new Set(P.keys()), this._ortWahlMass, this._ortTrasseMass];
@@ -4441,7 +4439,7 @@ class AnazhRealm_siedlung_ort {
         const k2 = b && b.plan ? AnazhRealm._ortSchluessel(b.plan, b.ort) : null;
         const v2 = k2 ? P.get(k2) : null;
         for (const k of [...P.keys()]) if (!vorher.has(k)) P.delete(k);
-        if (!v2) return { key, ort: null, grund: "keine Ort-Wahl", ms: Math.round(performance.now() - t0) };
+        if (!v2) return { key, ort: null, grund: "keine Ort-Wahl" };
         const [hausParams, massBau] = ["hausParams", "massBau"].map((n) => AnazhRealm.Gesetz("fachwerk:" + n));
         const geschosse = (s) => (s.ov && Number.isFinite(s.ov.storeys) ? s.ov.storeys : 0);
         const gMax = Math.max(0, ...v2.slots.map(geschosse));
@@ -4473,7 +4471,7 @@ class AnazhRealm_siedlung_ort {
         const ort = { x: +v2.ort.x.toFixed(1), z: +v2.ort.z.toFixed(1) };
         const antwort = { key, seed: info.seed, nH: info.nH, epoche: dp.epoche, ort, haeuser: v2.slots.length, turm };
         G.set(key, { gesetz, antwort });
-        return Object.assign({}, antwort, { ms: Math.round(performance.now() - t0) });
+        return antwort;
     }
     // DER ORT OHNE ÄNDERUNG IST EINE FUNKTION (speicher.K3, Gebot 7: die Datei wächst mit den Änderungen, nie mit dem Weg): das
     // Gedächtnis `c` einer Zelle der Welt `k` ("cx,cz") reist nicht, wenn es nur trägt, was ihr Gesetz ihr gibt — Same und Zahl
