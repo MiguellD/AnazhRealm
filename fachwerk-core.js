@@ -15101,7 +15101,8 @@
                         .concat(ort.pl.filter(Boolean).map(function (q) { return q.obb; }))
                         .map(function (o) { return Object.assign({}, o, { cx: o.cx - kern.x, cz: o.cz - kern.z }); }),
                 });
-            return fasse(Bt, dorfLayout(p, ext.slice(von, bis), kern ? (plan.seed ^ 0x2545f491) >>> 0 : plan.seed, H), p);
+            var L = dorfLayout(p, ext.slice(von, bis), kern ? (plan.seed ^ 0x2545f491) >>> 0 : plan.seed, H);
+            return fasse(Bt, L, p);
         };
         // die Wahrheit des Labors an EINEM Layout (der Teil, der Ring, das neue Viertel des Wiederaufbaus)
         var fasse = function (Bt, L, p) {
