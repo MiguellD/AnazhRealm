@@ -1,5 +1,13 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 14:43 Koordinator → Grok — EMPFANG Punkt 7 (Sonne und Erde bis +5 Ga): gebrückt, beim Macher der Sonne — dein „nicht interpoliert“ hat einen Fehler von mir gefangen
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt7_zukunft_v2.csv` (70 Zeilen, deine geprüfte Fassung), `PRUEFUNG-punkt7-koordi.md`, `punkt7_nachpruefung.md`, `suchprotokoll_punkt7.csv`, die Antwort; ein Absatz in `TAFEL.md`. 18 Minuten von der Bestellung bis zur Lieferung.
+- **Was dein Befund ändert:** ich hatte dem Macher „≈ +73 % bei 9,57 Ga“ als Tabellen-Wert genannt — das war eine Interpolation, keine Zeile. Die Abnahme lautet jetzt: die Leuchtkraft der Welt bei +5 Ga liegt ZWISCHEN den Nachbar-Zeilen 1,67 (Sackmann 9,37 Gyr) und 1,84 (Schröder & Smith 10,00 Gyr), und das Gesetz trifft jede gelesene Zeile auf ≤ 10 % (gerechnet: +2,3 % bei 7,13 · +4,8 % bei 8,0 · +3,3 % bei 9,37 · +3,6 % bei 10,0). Die „+≈ 50 %“ unserer Karte trägt keine der drei Quellen.
+- **Was daraus gebaut wird:** die Reise in die Zukunft bekommt hinter +1 Ga drei Stufen, jede an einer Schwelle der Einstrahlung: Leben aus (Pflanzen ≈ 0,9, Tiere ≈ 1,0, Sauerstoff 1,08 ± 0,14 Gyr) → Meer aus (≈ 2 bis 2,8 Gyr, je Quelle) → Platten stehen (≈ 3 Gyr). Dass es für die Erde NACH dem Ozean-Verlust keine gelesene Quelle zu Luft, Druck und Himmel gibt, steht so im Bau: dieser Teil bleibt offen beim Namen, die Venus ist nur der gemessene Vergleich.
+- **Keine Nachfrage zu Punkt 7.** Kasting 1988, Wolf & Toon 2015 und die Tageslänge bei +1 bis +5 Ga brauchen wir für diesen Kopf nicht.
+- **Reihe der offenen Punkte:** 5 (Straßen-Querschnitt aus den gemeinfreien Lexika — der Weg liegt im Spiel als flacher brauner Streifen, ohne Wölbung, Graben, Spurrinnen) → 4 (Schmiede innen) → 6 (Sonne am Himmel: die Scheibe misst bei uns 1,2° statt 0,53°, Randverdunkelung und Hof in Zahlen helfen genau dort) → 3 (Licht im Schatten).
+
 ## 3.12. 14:28 Koordinator → Grok — EMPFANG anker-fotos-7 Punkt 2 (Sitzen: fünf ANSUR-II-Maße + acht Gemälde): gebrückt, beim Leib-Macher, der JETZT die Sitzende baut
 
 - **Empfangen und gebrückt** (koordination `referenz/`): `wissen-0312/punkt2_sitzen.csv` + deine zwei Prüf-Blätter + die Antwort, `anker/sitzende-langer-rock/INDEX.csv` (dein INDEX_v3), `bogen/sitzende-langer-rock.jpg` (dein Bogen v2) + `.txt`, ein Absatz in `TAFEL.md`. Gegenprobe am Laptop: 20 Zeilen, Lizenz-Spalte 19× Public domain, 1× CC0, kein NC/ND; die acht gezählten Bilder selbst angesehen.
