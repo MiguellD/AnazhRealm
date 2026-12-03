@@ -307,12 +307,36 @@ class AnazhRealm_koerper_leib {
                 "KNOCHEN-PUFFER-NAME: r184-SkinningNode.getSkinnedPosition nicht gefunden (Vendor-Drift)",
                 "ERROR"
             );
+        else if (typeof SN.prototype.getSkinnedNormalAndTangent !== "function")
+            throw new Error("KNOCHEN-WURZEL: r184-SkinningNode.getSkinnedNormalAndTangent fehlt (Vendor-Drift)");
         else if (!SN.__anazhName) {
+            AnazhRealm._knochenWurzelGesetz();
+            const T = THREE.TSL;
+            // die Wurzel vor die Knochen (`_knochenWurzelGesetz`): r184 rechnet Lage UND Normale als bindMatrixInverse · Σ … —
+            // je Bau steht dort bindMatrixInverse · W_Wurzel (im Vor-Bild W_Wurzel des vorigen Bilds)
+            const mitWurzel = (sn, vor, bau) => {
+                const roh = sn.bindMatrixInverseNode;
+                const w = vor
+                    ? sn.__wurzelVorKnoten || (sn.__wurzelVorKnoten = T.reference("skeleton.__wurzelVor", "mat4"))
+                    : sn.__wurzelKnoten || (sn.__wurzelKnoten = T.reference("skeleton.__wurzelWelt", "mat4"));
+                sn.bindMatrixInverseNode = roh.mul(w);
+                try {
+                    return bau();
+                } finally {
+                    sn.bindMatrixInverseNode = roh;
+                }
+            };
             const lageRoh = SN.prototype.getSkinnedPosition;
             SN.prototype.getSkinnedPosition = function (knochen = this.boneMatricesNode, lage = this.positionNode) {
                 if (knochen && knochen.name == null && typeof knochen.setName === "function")
                     knochen.setName(knochen === this.previousBoneMatricesNode ? "knochenMatrixVor" : "knochenMatrix");
-                return lageRoh.call(this, knochen, lage);
+                const vor = knochen === this.previousBoneMatricesNode;
+                return mitWurzel(this, vor, () => lageRoh.call(this, knochen, lage));
+            };
+            const normaleRoh = SN.prototype.getSkinnedNormalAndTangent;
+            SN.prototype.getSkinnedNormalAndTangent = function (...a) {
+                const vor = a.length > 0 && a[0] === this.previousBoneMatricesNode && a[0] != null;
+                return mitWurzel(this, vor, () => normaleRoh.apply(this, a));
             };
             SN.__anazhName = true;
         }
@@ -1138,9 +1162,88 @@ class AnazhRealm_koerper_leib {
             if (!bones.length) return;
             const key = bones.map((b) => b.uuid).join(",");
             let sk = skelette.get(key);
-            if (!sk) skelette.set(key, (sk = AnazhRealm._ofenSkelett(bones)));
+            if (!sk) {
+                skelette.set(key, (sk = AnazhRealm._ofenSkelett(bones)));
+                // die Wurzel des Klons: der oberste Vorfahr der Knochen, solange der Klon noch an keiner Szene hängt
+                let w = bones[0];
+                while (w.parent) w = w.parent;
+                if (w.isScene) throw new Error("KNOCHEN-WURZEL: der Klon hängt beim Binden schon in der Szene");
+                AnazhRealm._knochenWurzel(sk, w);
+            }
             n.bind(sk, n.bindMatrix.clone());
         });
+    }
+    // DIE KNOCHEN RELATIV ZUR WURZEL (GTX 1050 als Gast der Meister-Welt, 3.12.: jede Haut lud ihre Knochen-Reihe in JEDEM Bild —
+    // r184s Knochen-Puffer ist ein NodeUniformBuffer, `update()` sagt immer ja —, und die Reihe trug die Welt-Lage jedes Knochens:
+    // ein Tier, das nur wandert, änderte sie in jedem Bild). Ein Skelett mit Wurzel (`_ofenKlonRebind`: der Klon eines Leibs)
+    // rechnet seine Reihe RELATIV zur Wurzel (die Kette der Gelenk-Matrizen bis zu ihr, Bit für Bit dieselbe, solange die Pose
+    // steht) und zählt `__knochenVer` nur, wenn ein Wert sich ändert; die Welt-Lage der Wurzel trägt eine Uniform des Objekts
+    // (`__wurzelWelt`, im Vor-Bild `__wurzelVor`), die Haut-Naht des Shaders (`_knochenPufferName`) setzt sie vor die Knochen:
+    // bindMatrixInverse · W_Wurzel · Σ w·B′ · bindMatrix — dieselbe Lage wie zuvor. Hülle, Knochen, bindMatrix und jeder
+    // CPU-Leser (applyBoneTransform, Stoff-Gang, Glieder) bleiben in der Welt; nur die Reihe des Shaders wird relativ. Der Upload
+    // fällt, wenn die Version steht (`be.updateBinding`, bild-kosten „EIN SCHREIBEN“).
+    static _knochenWurzel(sk, wurzel) {
+        sk.__wurzel = wurzel;
+        sk.__wurzelWelt = new THREE.Matrix4();
+        sk.__wurzelVor = new THREE.Matrix4();
+        sk.__wurzelJetzt = new THREE.Matrix4();
+    }
+    static _knochenWurzelGesetz() {
+        const S = THREE.Skeleton.prototype;
+        if (S.__anazhWurzel) return;
+        if (typeof S.update !== "function")
+            throw new Error("KNOCHEN-WURZEL: r184 Skeleton.update fehlt (Vendor-Drift)");
+        // ein Skelett ohne Wurzel (Vorlage, Bühne, jede fremde Haut) liest die Identität: seine Reihe trägt die Welt wie bisher
+        const eins = new THREE.Matrix4();
+        Object.defineProperty(S, "__wurzelWelt", { value: eins, writable: true, configurable: true });
+        Object.defineProperty(S, "__wurzelVor", { value: eins, writable: true, configurable: true });
+        const rohUpdate = S.update;
+        const inv = new THREE.Matrix4(),
+            m = new THREE.Matrix4(),
+            f = new Float32Array(16);
+        let stempel = 0;
+        // die Lage eines Knotens relativ zur Wurzel aus der Kette seiner `matrix` (je Ruf einmal je Knoten); null: nicht unter ihr
+        const rel = (n, R, s) => {
+            if (n === R) return eins;
+            if (n.__knochenRelStempel === s) return n.__knochenRel;
+            const p = n.parent ? rel(n.parent, R, s) : null;
+            if (!p) return null;
+            (n.__knochenRel || (n.__knochenRel = new THREE.Matrix4())).multiplyMatrices(p, n.matrix);
+            n.__knochenRelStempel = s;
+            return n.__knochenRel;
+        };
+        S.update = function () {
+            const R = this.__wurzel;
+            if (!R) return rohUpdate.call(this);
+            this.__wurzelWelt.copy(R.matrixWorld);
+            const B = this.boneMatrices,
+                bones = this.bones,
+                bi = this.boneInverses,
+                s = ++stempel;
+            let neu = B.__knochenVer === undefined,
+                welt = false;
+            for (let i = 0; i < bones.length; i++) {
+                const r = bones[i] ? rel(bones[i], R, s) : null;
+                if (r) m.multiplyMatrices(r, bi[i]);
+                else {
+                    // ein Knochen außerhalb der Wurzel: W_Wurzel⁻¹ · Welt — richtig, aber nicht Bit für Bit stehend
+                    if (!welt) (inv.copy(R.matrixWorld).invert(), (welt = true));
+                    m.multiplyMatrices(inv, bones[i] ? bones[i].matrixWorld : eins).multiply(bi[i]);
+                }
+                m.toArray(f);
+                const o = i * 16;
+                for (let k = 0; k < 16; k++)
+                    if (B[o + k] !== f[k]) {
+                        B[o + k] = f[k];
+                        neu = true;
+                    }
+            }
+            if (neu) {
+                B.__knochenVer = (B.__knochenVer | 0) + 1;
+                if (this.boneTexture) this.boneTexture.needsUpdate = true;
+            }
+        };
+        S.__anazhWurzel = true;
     }
     // EIN SKELETT JE LEIB (CPU-Takt, GTX 1050 als Gast der Meister-Welt, 1 987 Werke): jede Haut band nur die Gelenke ihrer
     // Primitive (Haut, Fell, die starren Sippen `_ofenStarrBinden`) — ein Wolf trug 10 Häute in 5 Gelenk-Reihen über 27 Knochen, jede
