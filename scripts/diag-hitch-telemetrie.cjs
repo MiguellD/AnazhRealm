@@ -948,8 +948,9 @@ hauptLauf(async () => {
                 try {
                     for (let i = 0; i <= A.GPU_FRAMES_IM_FLUG; i++) r._gameLoopTick(performance.now());
                     gehalten = L.haelt === true;
+                    // die Rückkehr der Queue IST das Abgewartete: ihre früheren Versprechen (die Bindungen der Takte, an deren
+                    // Rückkehr `_gpuLeineNachholen` hängt) lösen in der Reihe der Queue vor diesem — ihre Reaktion lief, wenn es weitergeht
                     await q.onSubmittedWorkDone();
-                    await new Promise((ok) => setTimeout(ok, 0));
                 } finally {
                     if (eigen) r._gpuLeineNachholen = roh;
                     else delete r._gpuLeineNachholen;
