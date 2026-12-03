@@ -6812,11 +6812,12 @@
   const TS=TS0&&TS0.region===region?TS0:technikStand(samenT,region), stand=TS.stand;   /*der Stand in der Region des Orts (mit Legende ihre)*/
   const nZiel=Math.max(4,Math.min(stadtKern().STADT_FUNKTION.voll,DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18));         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
   const staedtischVon=g=>(g==='markt'||g==='stadt'||g==='grossstadt'||g==='metropole'), kr=rnd(), vor=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr);
-  const ringe=(staedtischVon(groesseVon(nZiel))&&jahr>1700)||chronik;                                  /*JAHRESRING-GESETZ: die Stadt ist geronnene ZEIT — der Radius wird zur Zeitachse. Kern=Gruendung (Altstadt), Rand=Gegenwart; Kultur+Baujahr je PARZELLE aus ihrem Ring; die Regions-HISTORIE (poolAt) liefert die Architektur jener Zeit*/
+  const NB=DP.neubau||null;   /*DER NEUBAU EINES VIERTELS (der Wiederaufbau, `viertelNeu`): jedes Los steht im Jahr des Neubaus (kein Jahresring), in der Klasse seiner Stadt (`NB.groesse`), ohne Herrn; die Kirche nur, wo eine fiel (`NB.kirche`)*/
+  const ringe=!NB&&((staedtischVon(groesseVon(nZiel))&&jahr>1700)||chronik);                                /*JAHRESRING-GESETZ: die Stadt ist geronnene ZEIT — der Radius wird zur Zeitachse. Kern=Gruendung (Altstadt), Rand=Gegenwart; Kultur+Baujahr je PARZELLE aus ihrem Ring; die Regions-HISTORIE (poolAt) liefert die Architektur jener Zeit*/
   const gr0=ringe? Math.min(jahr-150, 1150+((rnd()*260)|0)) : jahr; globalThis.__ring={gr0:gr0, ringe:ringe};   /*Zeitachse global — DORF wuerfelt, dorfLayout liest (getrennte Funktionen)*/
   /*DIE ZAHL STEHT IM JAHR IHRER EPOCHE (siedlung.K4): mit Chronik traegt der Schnitt der verlangten Epoche die Zahl, die Gestalt ist die kleinste Gegenwart, deren Schnitt sie traegt (`gestaltFuer`) — die Zelle des Rang-Gesetzes zeigt ihre Groesse, „dorf 7 18 gruenderzeit" steht mit 18 Haeusern*/
   const n=chronik&&DP.nH&&leg0!==leg?gestaltFuer(nZiel, vor, d, gr0, jahr+spanne, leg.groesse, leg0.jahr+d+leg0.spanne):nZiel;
-  const groesse=groesseVon(n);
+  const groesse=NB&&NB.groesse||groesseVon(n);
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
   const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
@@ -6856,14 +6857,14 @@
     p.rolle='halle'; p.W=12+((rnd()*4)|0); p.D=9+((rnd()*4)|0); p.storeys=1; p.sektor=gwA; } } }   // das Los der Halle; ihre Form ist die Zeile `halle` am Schreiber-Ende
   const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
   const kirche=(p,mk,ab)=>Object.assign(p,bauRezept({bauweise:mk.k},null,p.seed),{kultur:mk.k},mk.set||{},{rolle:'kirche',baujahr:ab});   // das Los der Kirche (die Marke ihrer Epoche); ihre Form ist die Zeile `kirche` am Schreiber-Ende
-  if(n>=8){ const p=geb[0];                                                                   /*DIE KIRCHE DER EPOCHE: je Epoche der Achse vor der Gegenwart ein Bau ihrer Marke (ab der Mitte ihrer Spanne, die erste ab der Gruendung)*/
+  if(NB?NB.kirche:n>=8){ const p=geb[0];                                                                   /*DIE KIRCHE DER EPOCHE: je Epoche der Achse vor der Gegenwart ein Bau ihrer Marke (ab der Mitte ihrer Spanne, die erste ab der Gruendung)*/
     if(ringe) fr[0]=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr).map((k,j)=>{ const E=EPOCHEN[k], ab=j?E.jahr+d+((E.spanne/2)|0):gr[0]; return {ab, v:kirche(Object.assign({},p),markBei(E,E.jahr+d),ab)}; }).filter(f=>f.ab<jahr);
     kirche(p,markBei(leg,jahr),jahr); }
   const losBauten=i=>[geb[i]].concat(fr[i].map(f=>f.v));                                      /*der Bau-Typ ist die Rolle des LOSES: jeder seiner Bauten traegt sie*/
   const SG=STADT_GRAMMATIK;
   for(const z of SG.grund) for(const i of z.lose(geb,n)) for(const p of losBauten(i)) p.rolle=z.typ;   /*DER GRUND-SATZ (das SONDERBAU-GESETZ als Zeilen der Tafel): Gasthaus, Schmiede und Wache jedes Orts*/
   const grammatik=staedtisch&&SG.zeit.some(z=>jahr>=z[1]&&jahr<z[2]);                        /*DIE STADT DER GRAMMATIK: staedtisch, ihre Gestalt in einem Band der Tafel (`zeit`) — die Chronik-Stadt steht in der Gegenwart, Antike und Moderne tragen keine Zeile: sie bleiben, was sie waren*/
-  const herrBar=staedtisch&&jahr<1700&&n>=16, muenze=herrBar&&rnd()<0.5, herr=muenze||(herrBar&&grammatik&&n>=SG.herrAb), burgAb=geb.length;   /*BURG-GESETZ: die Stadt hat einen Herrn — in der Grammatik ab `herrAb` Losen jede (die Muenze faellt wie bisher; ein Herr ohne Muenze zaehlt nicht in das Mass der Gestalt, `nGestalt`)*/
+  const herrBar=!NB&&staedtisch&&jahr<1700&&n>=16, muenze=herrBar&&rnd()<0.5, herr=muenze||(herrBar&&grammatik&&n>=SG.herrAb), burgAb=geb.length;   /*BURG-GESETZ: die Stadt hat einen Herrn — in der Grammatik ab `herrAb` Losen jede (die Muenze faellt wie bisher; ein Herr ohne Muenze zaehlt nicht in das Mass der Gestalt, `nGestalt`)*/
   if(herr){
     const bk=(region==='nordisch')?'norwegisch':'gotisch', bs=1+((rnd()*1e6)|0);
     const bp=bauRezept({bauweise:bk},null,bs); Object.assign(bp,{seed:bs,kultur:bk,terrain:0,baujahr:jahr-((rnd()*80)|0),rolle:'burg',wohl:1.2,
@@ -8381,7 +8382,7 @@
   if(staedt&&plan.jahr>1700){ let zqx=0,zqz=0,zqn=0;                                          /*STRASSEN-GEDAECHTNIS (#2): Kern-Gassen SCHMAL, Saum breit — die Breite erinnert die Zeit; gen0-Arterien bleiben*/
     for(const rd9 of roads) for(const q9 of rd9.pts){ zqx+=q9.x; zqz+=q9.z; zqn++; } zqx/=zqn; zqz/=zqn;
     let rq=30; for(const rd9 of roads) for(const q9 of rd9.pts){ const d=Math.hypot(q9.x-zqx,q9.z-zqz); if(d>rq)rq=d; }
-    for(const rd9 of roads){ if(rd9.gen===0||rd9.landstrasse) continue; const qm=rd9.pts[Math.floor(rd9.pts.length/2)];
+    for(const rd9 of roads){ if(rd9.gen===0||rd9.landstrasse||rd9.aufbau) continue;   /*die Gasse des Wiederaufbaus traegt die Breite ihres Rechts (`aufbauNetz`)*/ const qm=rd9.pts[Math.floor(rd9.pts.length/2)];
       const dN=Math.min(1, Math.hypot(qm.x-zqx,qm.z-zqz)/(rq*0.85));
       rd9.w=Math.max(2.2, rd9.w*(0.72+0.42*dN)); } }
   const gatePts=[];
@@ -8698,7 +8699,7 @@
     plan.houses.forEach((h,i)=>{ const q=pl[i]; if(h.viertel&&q&&q.obb&&Math.abs(q.obb.cz)<5000) (V[h.viertel]=V[h.viertel]||[]).push(q.obb); });
     viertel=Object.keys(V).map(rolle=>{ const L=V[rolle], x=L.reduce((a,o)=>a+o.cx,0)/L.length, z=L.reduce((a,o)=>a+o.cz,0)/L.length;
       return {rolle, x, z, r:L.reduce((a,o)=>Math.max(a,Math.hypot(o.cx-x,o.cz-z)+Math.hypot(o.ex,o.ez)),0), lose:L.length}; }); }
-  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined})),   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
+  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined, geh:rd.aufbau?rd.geh:undefined})),   /*der Fußweg der Strasse des Wiederaufbaus (`aufbauQuerschnitt`) reist mit ihr*/   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand, leuchte,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
@@ -14641,12 +14642,16 @@
     // DAS VIERTEL FÄLLT UND WIRD NEU GELEGT (der Wiederaufbau, `exportSettlement` dp.abriss): A {x, z, r, jahr} plan-lokal. Die Lose
     // mit der Mitte im Kreis fallen, jeder Weg verliert seine Punkte im Kreis (wo er den Kreis verlässt, bleibt ein Stumpf: dort
     // schließt das neue Netz an), Bäume, Felder, Zäune, Stände, Brunnen, Laternen und Gegenstände im Kreis fallen. Das neue Netz
-    // (stadt-core `aufbauNetz`) folgt der Richtung des gefallenen (nach Länge gewogen, modulo 90°); die gefallenen Häuser stehen
-    // auf ihm (`dorfLayout` mit dem Netz, belegt: die stehenden Grundrisse und das Land jenseits des Kreises), wer keinen Platz
-    // findet oder einen stehenden Grundriss berührt, steht nicht. Was außerhalb steht, bleibt dasselbe Objekt.
+    // (stadt-core `aufbauNetz`, in der Stadt im Band `STADT_AUFBAU`) folgt der Richtung des gefallenen (nach Länge gewogen, modulo
+    // 90°). Die Häuser des Neubaus sind die des Haus-Gesetzes im Jahr des Neubaus (`neuPlan`: DORF mit `neubau`, Region und
+    // Technik des Orts, so viele Lose wie fielen) — sie stehen auf dem Netz (`dorfLayout`, belegt: die stehenden Grundrisse und
+    // das Land jenseits des Kreises) in den Losen, die fielen, und was darüber hinaus steht, in neuen Losen am Ende; wer keinen
+    // Platz findet oder einen stehenden Grundriss berührt, steht nicht. Was außerhalb steht, bleibt dasselbe Objekt.
+    var AUFBAU_QUELLE = "London 1666 (Statutes of the Realm Bd. 5 S. 607, 610, 668): Gasse ab 14 ft, benannte Straße 24 ft · Lissabon, Plano 12.6.1758 (Collecção das leis D. José I. Bd. 1 S. (4)–(5)): Hauptstraße 60 palmos (40 Wagen, je 10 Fußweg), Travessa 40 (20, je 10)";
+    var AUFBAU_RAND = 8; // so weit ragt ein Haus des Neubaus über den Kreis (die halbe Tiefe eines Hauses der Stadt: 16 m)
     // prettier-ignore
-    function viertelNeu(lay, A, plan, Bs, ext, Htr, fasse) {
-        var inK = function (x, z) { return Math.hypot(x - A.x, z - A.z) < A.r; }, gap = plan.norm.gap;
+    function viertelNeu(lay, A, plan, Bs, ext, Htr, fasse, neuPlan) {
+        var inK = function (x, z) { return Math.hypot(x - A.x, z - A.z) < A.r; }, gap = plan.norm.gap, stadt = !!plan.schnitt.staedtisch;
         var alt = netzMass(lay.roads, A), fiel = [], i;
         for (i = 0; i < lay.pl.length; i++) if (lay.pl[i] && lay.pl[i].obb && inK(lay.pl[i].obb.cx, lay.pl[i].obb.cz)) { fiel.push(i); lay.pl[i] = null; }
         // die Richtung des gefallenen Netzes (4θ gemittelt: eine Richtung modulo 90°)
@@ -14666,30 +14671,58 @@
             });
         });
         var th = Math.atan2(sz, sx) / 4, rest = lay.pl.filter(Boolean).map(function (q) { return q.obb; });
+        var platz = lay.platz ? [lay.platz] : []; // der Platz bleibt (der Markt der Stadt steht über dem Brand): kein Haus des Neubaus auf ihm, die Straße quert ihn
         var frei = function (x, z, hw) { return rest.every(function (o) { return distPunktOBB(x, z, o) >= hw + gap; }); };
-        var G = stadtKern().aufbauNetz(A, th, frei, an);
+        // die Häuser des Neubaus: das Haus-Gesetz im Jahr des Neubaus (die Kirche, wo eine fiel)
+        var NP = fiel.length ? neuPlan(A, fiel.length, fiel.some(function (i2) { return plan.houses[i2].rolle === "kirche"; })) : null;
+        var H2 = NP ? NP.houses : [], B2 = H2.map(function (h) { return massBauExport(h); }), e2 = B2.map(function (b) { return b.ext; });
+        var G = stadtKern().aufbauNetz(A, th, frei, an, undefined, stadt);
         var weg = function (a) { return (a || []).filter(function (q) { return !inK(isFinite(q.x) ? q.x : q.cx, isFinite(q.z) ? q.z : q.cz); }); };
         lay.roads = wege;
-        ["trees", "felder", "brunnen", "staende", "gegenstaende"].forEach(function (k) { if (lay[k]) lay[k] = weg(lay[k]); });
+        ["trees", "brunnen", "staende", "gegenstaende"].forEach(function (k) { if (lay[k]) lay[k] = weg(lay[k]); });
+        // der Acker und die Fläche fallen, sobald sie in den Kreis reichen (das Raster teilt sie nicht in Fetzen)
+        ["felder", "zonen"].forEach(function (k) { if (lay[k]) lay[k] = lay[k].filter(function (o) { return !(distPunktOBB(A.x, A.z, o) < A.r); }); });
         if (lay.fences) lay.fences = lay.fences.filter(function (f) { return !inK(f.x0, f.z0) && !inK(f.x1, f.z1); });
         lay.laternen = lay.laternen.filter(function (l) { return l.wand ? lay.pl[l.haus] : !inK(l.x, l.z); });
-        var neubau = 0;
+        var neubau = 0, kulturen = {};
         if (fiel.length) {
             // das Land jenseits des Kreises ist belegt: ein Kranz von 24 Kästen um ihn
-            var kranz = [], N = 24, D = 400;
-            for (var j = 0; j < N; j++) { var a = (2 * Math.PI * j) / N; kranz.push({ cx: A.x + Math.cos(a) * (A.r + D), cz: A.z + Math.sin(a) * (A.r + D), phi: -a, ex: D, ez: (A.r + D) * Math.tan(Math.PI / N) + 1 }); }
-            var p = Object.assign({}, plan, { houses: fiel.map(function (i2) { return plan.houses[i2]; }), lose: fiel.map(function (i2) { return plan.lose[i2]; }), netz: G, belegt: rest.concat(kranz), kernel: "kreuzung", nGestalt: fiel.length, jahr: A.jahr, ringFiel: null, trassen: undefined });
-            var L = fasse(fiel.map(function (i2) { return Bs[i2]; }), dorfLayout(p, fiel.map(function (i2) { return ext[i2]; }), (plan.seed ^ 0x5ed1a0f3) >>> 0, Htr), p);
+            // DER RAND DES VIERTELS: ein Haus des Neubaus steht mit seiner Mitte im Kreis und darf über ihn ragen wie die Lose, die
+            // fielen (bis `AUFBAU_RAND`) — dort ist belegt, was stehen bleibt: jedes Wegstück und jeder Feldweg mit seinem Band,
+            // Baum, Brunnen, Stand, Laterne und Gegenstand mit ihrem Fuß, Zaun, Feld und Fläche; jenseits davon ein Kranz von 24 Kästen
+            var R2 = A.r + AUFBAU_RAND, nah = function (x, z) { return Math.hypot(x - A.x, z - A.z) < R2 + 12; }, kranz = [], N = 24, D = 400;
+            var kasten = function (P, Q, hw) { var dx = Q.x - P.x, dz = Q.z - P.z, l = Math.hypot(dx, dz); return { cx: (P.x + Q.x) / 2, cz: (P.z + Q.z) / 2, phi: Math.atan2(-dz, dx), ex: l / 2 + hw, ez: hw }; };
+            lay.roads.concat(lay.feldwege || []).forEach(function (rd) { for (var k = 0; k + 1 < rd.pts.length; k++) if (nah(rd.pts[k].x, rd.pts[k].z) || nah(rd.pts[k + 1].x, rd.pts[k + 1].z)) kranz.push(kasten(rd.pts[k], rd.pts[k + 1], (rd.w || 2) / 2 + 0.5)); });
+            [["trees", 1.5], ["brunnen", 1.5], ["staende", 1.5], ["laternen", 0.5], ["gegenstaende", 0.8]].forEach(function (z) { (lay[z[0]] || []).forEach(function (q) { if (nah(q.x, q.z)) kranz.push({ cx: q.x, cz: q.z, phi: 0, ex: z[1], ez: z[1] }); }); });
+            (lay.fences || []).forEach(function (f) { if (nah(f.x0, f.z0) || nah(f.x1, f.z1)) kranz.push(kasten({ x: f.x0, z: f.z0 }, { x: f.x1, z: f.z1 }, 0.3)); });
+            (lay.felder || []).concat(lay.zonen || [], platz).forEach(function (o) { if (isFinite(o.ex) && nah(o.cx, o.cz)) kranz.push({ cx: o.cx, cz: o.cz, phi: o.phi || 0, ex: o.ex, ez: o.ez }); });
+            for (var j = 0; j < N; j++) { var a = (2 * Math.PI * j) / N; kranz.push({ cx: A.x + Math.cos(a) * (R2 + D), cz: A.z + Math.sin(a) * (R2 + D), phi: -a, ex: D, ez: (R2 + D) * Math.tan(Math.PI / N) + 1 }); }
+            var p = Object.assign({}, plan, { houses: H2, lose: H2.map(function () { return null; }), netz: G, belegt: rest.concat(kranz), kernel: "kreuzung", nGestalt: H2.length, jahr: A.jahr, ringFiel: null, trassen: undefined });
+            var L = fasse(B2, dorfLayout(p, e2, (plan.seed ^ 0x5ed1a0f3) >>> 0, Htr), p);
+            // je Haus des Neubaus sein Los im Plan: die Lose, die fielen, dann neue am Ende (die Scheune steht nur mit ihrem Hof)
+            var los = [], steht = [], alt0 = rest.slice(); // die stehenden Grundrisse (die Häuser des Neubaus rückt das Labor selbst aneinander)
             L.pl.forEach(function (q, j2) {
-                var o = q && q.obb;
-                var steht = !!o && inK(o.cx, o.cz) && rest.every(function (b) { return obbSep(o, b) >= gap; });
-                lay.pl[fiel[j2]] = steht ? q : null;
-                if (steht) { rest.push(o); neubau++; }
+                var o = q && q.obb, h = H2[j2];
+                steht[j2] = !!o && inK(o.cx, o.cz) && (h.rolle !== "scheune" || !!steht[h.parent]) && alt0.every(function (b) { return obbSep(o, b) >= gap; });
+                los[j2] = j2 < fiel.length ? fiel[j2] : steht[j2] ? plan.houses.length : -1;
+                if (los[j2] < 0) return;
+                var g = los[j2];
+                plan.houses[g] = h.rolle === "scheune" ? Object.assign({}, h, { parent: los[h.parent] }) : h;
+                plan.lose[g] = null; Bs[g] = B2[j2]; ext[g] = e2[j2]; lay.pl[g] = steht[j2] ? q : null;
+                if (steht[j2]) { neubau++; kulturen[h.kultur] = (kulturen[h.kultur] || 0) + 1; }
             });
             lay.roads = lay.roads.concat(L.roads.filter(function (rd) { return rd.pts.some(function (q) { return inK(q.x, q.z); }); }).map(function (rd) { return Object.assign({}, rd, { aufbau: true }); }));
-            lay.laternen = lay.laternen.concat(L.laternen.filter(function (l) { return l.wand ? lay.pl[fiel[l.haus]] : inK(l.x, l.z); }).map(function (l) { return l.wand ? Object.assign({}, l, { haus: fiel[l.haus] }) : l; }));
+            lay.laternen = lay.laternen.concat(L.laternen.filter(function (l) { return l.wand ? los[l.haus] >= 0 && steht[l.haus] : inK(l.x, l.z); }).map(function (l) { return l.wand ? Object.assign({}, l, { haus: los[l.haus] }) : l; }));
+            ["trees", "brunnen"].forEach(function (k) { if (lay[k] && L[k]) lay[k] = lay[k].concat(L[k].filter(function (q) { return inK(isFinite(q.x) ? q.x : q.cx, isFinite(q.z) ? q.z : q.cz); })); });
         } else lay.roads = lay.roads.concat(G.edges);
-        return { jahr: A.jahr, x: A.x, z: A.z, r: A.r, abriss: fiel.length, neubau: neubau, alt: alt, neu: netzMass(lay.roads, A), richtung: Math.round(th * 1000) / 1000, teilungM: Math.round(G.teilungM * 100) / 100 };
+        // DAS BAND (STADT_AUFBAU): der Anteil der Länge des neuen Netzes im Kreis, dessen Breite im Band realer Pläne liegt
+        var BB = aufbauBand(), LN = 0, LB = 0;
+        lay.roads.forEach(function (rd) {
+            if (!rd.aufbau) return;
+            for (var k = 0; k + 1 < rd.pts.length; k++) { if (!inK((rd.pts[k].x + rd.pts[k + 1].x) / 2, (rd.pts[k].z + rd.pts[k + 1].z) / 2)) continue; var d = Math.hypot(rd.pts[k + 1].x - rd.pts[k].x, rd.pts[k + 1].z - rd.pts[k].z); LN += d; var wg = rd.w + 2 * (isFinite(rd.geh) ? rd.geh : 0); if (wg >= BB[0] - 1e-6 && wg <= BB[1] + 1e-6) LB += d; }
+        });
+        return { jahr: A.jahr, x: A.x, z: A.z, r: A.r, abriss: fiel.length, neubau: neubau, alt: alt, neu: netzMass(lay.roads, A), richtung: Math.round(th * 1000) / 1000, teilungM: Math.round(G.teilungM * 100) / 100,
+            recht: stadt ? "stadt" : "dorf", bandProzent: LN ? Math.round((1e4 * LB) / LN) / 100 : 0, band: BB, quelle: stadt ? AUFBAU_QUELLE : null, kulturen: kulturen };
     }
     function obbImLos(q, e) {
         var lx = (e.x0 + e.x1) / 2,
@@ -15073,6 +15106,23 @@
         // Viertel im Jahr des Neubaus auf dem Raster der geplanten Stadt neu (stadt-core `aufbauNetz`) und setzt die gefallenen
         // Häuser darauf (`dorfLayout` auf diesem Netz, die stehenden Grundrisse und das Land jenseits des Kreises belegt). Was
         // außerhalb des Kreises steht, bleibt, wie es lag; ohne `dp.abriss` ist der Plan byte-derselbe.
+        // DIE HÄUSER DES NEUBAUS (`neuPlan`): das Haus-Gesetz (DORF) im Jahr des Neubaus — Region, Technik-Saat, Klima, Himmel
+        // und Mundart des Orts, die Klasse seiner Gegenwart, n Lose, die Kirche, wo eine fiel; der Same je Kreis und Jahr.
+        // DORF würfelt seine Zeitachse in das Global (`__ring`, dorfLayout liest sie): nach dem Neubau steht sie, wie sie stand.
+        var ring0 = globalThis.__ring;
+        var neuPlan = function (A, n, kirche) {
+            var e0 = kw ? kw.erbe : dp.erbe && typeof dp.erbe === "object" ? dp.erbe : null,
+                s0 = kw ? kw.seed : isFinite(dp.seed) ? Number(dp.seed) : 1;
+            return DORF({
+                seed: 1 + ((((s0 * 31 + Math.round(A.x * 10)) * 31 + Math.round(A.z * 10)) * 31 + A.jahr) >>> 0) % 999983,
+                nH: n,
+                erbe: { region: plan.region, jahr: A.jahr, spanne: 0, samen: e0 && isFinite(e0.samen) ? e0.samen : s0, hoch: e0 ? e0.hoch : undefined },
+                neubau: { groesse: plan.schnitt.groesse, kirche: kirche },
+                klima: dp.klima,
+                himmel: dp.himmel,
+                mundart: kw ? undefined : dp.mundart,
+            });
+        };
         var aufbau = Array.isArray(dp.abriss)
             ? dp.abriss
                   .filter(function (A) {
@@ -15080,9 +15130,10 @@
                   })
                   .map(function (A) {
                       var jahr = isFinite(A.jahr) ? Number(A.jahr) : plan.schnitt.jahr + plan.schnitt.spanne;
-                      return viertelNeu(lay, { x: Number(A.x), z: Number(A.z), r: Number(A.r), jahr: jahr }, plan, Bs, ext, Htr, fasse);
+                      return viertelNeu(lay, { x: Number(A.x), z: Number(A.z), r: Number(A.r), jahr: jahr }, plan, Bs, ext, Htr, fasse, neuPlan);
                   })
             : [];
+        globalThis.__ring = ring0;
         var slots = [],
             slotVon = {};
         // DER TON DER LAGE (STADT_FORM): das Haus einer Kachel trägt die Palette seiner Kultur im Ton seines Orts in der Stadt
@@ -15333,6 +15384,7 @@
     // DER GEHWEG EINES WEGS (die EINE Quelle der Bauflucht): die Norm, an der Fahrstraße der Siedlung mit Wagen der Gehweg, der
     // zwei trägt (STADT_DICHTE.gehwegFahrM). Leser: der Setzer (`dorfLayout`: Fassade, Zaun, Laterne) und das Pflaster.
     function gehwegVon(plan, rd) {
+        if (rd.aufbau && isFinite(rd.geh)) return rd.geh; // die Straße des Wiederaufbaus trägt den Fußweg ihres Rechts (`aufbauQuerschnitt`)
         return plan.staedtisch && rd.w >= VERKEHR_GESETZ.breiteM ? STADT_DICHTE.gehwegFahrM : (plan.norm || DORF_NORM).gehweg;
     }
     function gassenBreite(plan, rd) {
@@ -15371,7 +15423,40 @@
             // malt bis zu einem eigenen Belag der Wege-Karte als Pflaster.
             landstrasse: { belag: "pflaster", bord: false, kant: true, abJahr: 1902, fahrM: 6 },
         },
+        // DIE STRASSE DES WIEDERAUFBAUS (mensch.kopplung.antwort#3, Grok Punkt 9 + Nachsuche Baixa, koordination
+        // referenz/wissen-0312/punkt9_stadtbrand*.csv, am Seitenbild gelesen): das Recht, nach dem eine Stadt ein gefallenes Viertel
+        // neu legt (`aufbauQuerschnitt`, Leser: stadt-core `aufbauNetz`, `STADT_AUFBAU.band`) — nur die Breite NACH dem Neubau.
+        aufbau: {
+            london: {
+                abJahr: 1666, // Rebuilding Act 18 & 19 Car. II c. 8 (Statutes of the Realm Bd. 5, Druck 1819), Seitenkopf „A.D. 1666“
+                footM: 0.3048,
+                gasseFt: 14, // ebd. S. 607 Abschn. XXII: Gassen „lesse then fowerteene foote in breadth“ dürfen verbreitert werden (die Schwelle)
+                strasseFt: 24, // ebd. S. 610 Abschn. XL und S. 668 (22 Car. II c. 11, 1670): benannte Straßen „twenty fower foote in breadth“
+            },
+            lissabon: {
+                abJahr: 1758, // Plano vom 12.6.1758 (Collecção das leis … D. José I. Bd. 1, Druck 1797), vom König entschieden
+                palmoM: 0.22,
+                haupt: { fahr: 40, geh: 10 }, // ebd. S. (4) Abs. 15: 60 palmos, „quarenta delles fiquem livres no meio para as carruagens“, je Seite 10 „para a passagem da gente de pé, com seus colunellos“
+                quer: { fahr: 20, geh: 10 }, // ebd. S. (4)–(5) Abs. 18: Travessas 40 palmos, „vinte delles livres para as carruagens, e dez por cada banda“; Abs. 21 „e naõ mais“
+            },
+            ohneQuelle: ["Breite vor dem Brand", "gebaute Breite der Baixa", "Anteil gerader Straßen", "Kreuzungen je ha", "Blockgröße"],
+        },
     };
+    // DER QUERSCHNITT DER STRASSE DES WIEDERAUFBAUS im Jahr `jahr`, Rang "haupt" (die Achse) oder "gasse" (jede andere) → { fahrM
+    // (die Fahrbahn), gehM (der Fußweg je Seite; ohne Zahl der Quelle undefined: der Gehweg des Orts) } — ab dem Plano Lissabons
+    // Fahrbahn und Fußweg (4 : 1 : 1 die Hauptstraße, 2 : 1 : 1 die Travessa), ab der Akte Londons die ganze Breite (Gasse 14 ft,
+    // benannte Straße 24 ft), davor kein Recht (null: das Netz trägt seine eigenen Breiten). Das Band: [die Gasse Londons, die
+    // Hauptstraße Lissabons] in ganzer Breite (Fahrbahn + 2 × Fußweg).
+    function aufbauQuerschnitt(jahr, rang) {
+        var L = WEG_GESETZ.aufbau.london, P = WEG_GESETZ.aufbau.lissabon, q = rang === "haupt" ? P.haupt : P.quer, r2 = function (v) { return Math.round(v * 100) / 100; }; // prettier-ignore
+        if (jahr >= P.abJahr) return { fahrM: r2(q.fahr * P.palmoM), gehM: r2(q.geh * P.palmoM) };
+        if (jahr >= L.abJahr) return { fahrM: r2((rang === "haupt" ? L.strasseFt : L.gasseFt) * L.footM), gehM: undefined };
+        return null;
+    }
+    function aufbauBand() {
+        var L = WEG_GESETZ.aufbau.london, P = WEG_GESETZ.aufbau.lissabon;
+        return [Math.round(L.gasseFt * L.footM * 100) / 100, Math.round((P.haupt.fahr + 2 * P.haupt.geh) * P.palmoM * 100) / 100];
+    }
     function wegArt(plan, rd, feldweg) {
         if (feldweg) return "pfad";
         if (gassenBelag(plan, rd) !== "pflaster") return "gasse";
@@ -18541,6 +18626,8 @@
         gassenBelag: gassenBelag,
         gassenBreite: gassenBreite,
         WEG_GESETZ: WEG_GESETZ,
+        aufbauQuerschnitt: aufbauQuerschnitt,
+        aufbauBand: aufbauBand,
         wegArt: wegArt,
         wegQuerschnitt: wegQuerschnitt,
         landstrasseQuerschnitt: landstrasseQuerschnitt,
