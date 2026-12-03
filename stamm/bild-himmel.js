@@ -430,7 +430,15 @@ class AnazhRealm_bild_himmel {
         // die Schulter der Tonkurve jedes Kern-Pixel über Weiß ab: der Stern der Klasse 0 stand so groß wie der der Klasse 4
         // (GTX 1050, Dorf Mitternacht: sichtbare Fläche 21 ↔ 7 Pixel, Spitze höchstens Luma 182 — „Sterne gleich große Punkte“).
         const kernLicht = ueber.mul(SB.schwelle);
-        const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(SB.weiss), 1).div(Math.PI)); // in Pixeln
+        // DAS WEISS DES ENDBILDS (sehen-dunkel): die örtliche Adaption (`_ortAdaption`) hebt den Ort nach dem Stern um ihre Blende —
+        // das Weiß, an dem die Scheibe ihr Licht trägt, ist das Bild-Weiß ÷ die Blende am Ort (`blendeBei`, die Karte des letzten Bilds); der Vertex kennt
+        // seinen Ort im Bild nicht: sein Quad fasst die Scheibe am kleinsten Weiß des Bilds (`blendeMax`). Bis hier maß die Scheibe am Weiß ohne die Blende, die Kette hob den Kern über
+        // Weiß und die Schulter der Tonkurve schnitt ihn (GTX 1050, Kamera Himmel: Licht der Klasse 2–3 ×1,28 gegen 4–5 ×1,61).
+        const OAU = this._ortAdaption(null);
+        const weissOrt = float(SB.weiss).div(OAU.blendeBei(TSL.screenUV));
+        const weissMin = float(SB.weiss).div(OAU.blendeMax);
+        const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(weissOrt), 1).div(Math.PI)); // in Pixeln
+        const rWeissMax = TSL.sqrt(TSL.max(kernLicht.div(weissMin), 1).div(Math.PI));
         // DER SAUM AUF DEM GEBIET DES PAPIERS, SEIN ENDE UNTER DER STUFE DES SCHIRMS (stern-groesse 2): die Anteile kern · nah ·
         // fern gelten bis 10° (`sternBild.gebiet`, Spencer u. a. 1995) — jeder Saum ist auf diesem Gebiet normiert, nie auf der
         // Scheibe des Punkts. Das Quad endet, wo der Saum DIESES Punkts unter eine Stufe der Ausgabe fällt (`sternBild.ende`, je
@@ -459,7 +467,7 @@ class AnazhRealm_bild_himmel {
         // der Halbmesser des Quads in Welt-Einheiten auf der Kugel: bis zum Ende des Saums, mindestens `minPx` Pixel, höchstens
         // das Gebiet; dazu die Scheibe über Weiß samt ihrem Kanten-Pixel (nur über Weiß)
         const halbSaum = TSL.max(TSL.min(tEnde.sub(a), SB.gebiet).mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
-        const halb = TSL.max(halbSaum, uPixel.mul(rWeiss.add(1)).mul(TSL.step(float(SB.weiss), kernLicht)));
+        const halb = TSL.max(halbSaum, uPixel.mul(rWeissMax.add(1)).mul(TSL.step(weissMin, kernLicht)));
 
         const starMat = new THREE.MeshBasicNodeMaterial();
         // die Vorlage des Quads wächst VOR der Instanz-Matrix (Lehre 22): die Instanz trägt Ort und Blick, der Stoff die Kante
@@ -500,9 +508,13 @@ class AnazhRealm_bild_himmel {
             .sub(length(vec2(sx, sy)))
             .add(0.5)
             .clamp(0, 1)
-            .mul(SB.weiss)
-            .div(kernLicht);
-        const kernTeil = TSL.select(kernLicht.greaterThan(SB.weiss), scheibe, kern);
+            .mul(weissOrt)
+            .div(kernLicht.max(1e-30));
+        // OHNE ZWEIG (sehen-dunkel): beide Teile auf der obersten Ebene, gewählt mit step. Ein `select` wird ein if/else, und TSL legt
+        // jeden geteilten Knoten dort an, wo er ZUERST gebraucht wird — `gp` (Grad je Pixel) im Zweig des Kerns; der Saum darunter las
+        // ihn im Zweig der Scheibe ungesetzt (0): jeder Punkt über Weiß stand ohne Saum (WGSL des Stoffs, GTX 1050, Kamera Himmel:
+        // der Hof des Sterns an 992/203 fiel weg, sobald er über Weiß stand — der Himmel um ihn 28 → 24 Luma)
+        const kernTeil = TSL.mix(kern, scheibe, TSL.step(weissOrt, kernLicht));
         const ta = th.add(a);
         const saum = float(SB.nah)
             .div(ta.mul(ta).mul(ta).mul(I3))
@@ -2461,12 +2473,39 @@ class AnazhRealm_bild_himmel {
         const b = this._messBlende,
             g = this._belichtungGesetz > 0 ? this._belichtungGesetz : b && b.vor > 0 ? b.vor : null;
         const k = b && b.k != null ? b.k : g != null ? g * (b ? b.mal : 1) : null;
+        // die örtliche Adaption (`_ortAdaptionSetzen`): eine FESTE Blende eines Beobachters ist keine Anpassung — weder des Orts
+        // noch des Flecks; jeder andere Weg trägt die Stützstellen des Gesetzes dieses Takts
+        this._ortAdaptionSetzen(b && b.k != null ? null : this._ortLesung);
         if (k != null && this.state.renderer) {
             this.state.renderer.toneMappingExposure = k;
             // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
             // Sonnenhöhe, aus der das Gesetz sie in k legt (`belichtungNachFuss`); eine bestellte Blende hält die Stunde
             __weltLicht.tonStufenSetzen(this._tonSonneE ?? 1, AnazhRealm.BELICHTUNG);
         }
+    }
+
+    // DIE ÖRTLICHE ADAPTION IN DIE KETTE (sehen-dunkel): die Stützstellen des Gesetzes (welt-licht `belichtungOrt`) in die
+    // Uniformen der Kette (`_ortAdaption`), ihre Stufen mal dem Auge der Nacht (`nightFactor`: die Stäbchen passen sich örtlich an,
+    // am Tag steht jeder Fleck bei der Blende des Orts — der Zweig fällt, das Bild bleibt bitgleich). Ohne Lesung, ohne Nacht oder
+    // ohne Stufe über 0 steht `an` auf 0: der Pass zeichnet nicht, jedes Pixel trägt die Blende 1. Der Schreiber baut nichts: die
+    // Uniformen legt der erste Leser an (die Kette, das Sternfeld) — ein Wirt ohne Leser (der Selbsttest der Tag-Kurve) hat nichts zu tragen.
+    _ortAdaptionSetzen(o) {
+        const U = this._ortAdaptionU;
+        if (!U) return;
+        const pu = this.state.postProcessingUniforms;
+        const nacht = pu && pu.nightFactor ? pu.nightFactor.value : 0;
+        const v = o && nacht > 0 ? o.v.map((x) => x * nacht) : null;
+        if (!v || !v.some((x) => x > 0)) {
+            U.an.value = 0;
+            U.blendeMax.value = 1;
+            return;
+        }
+        U.lo.value = o.lo;
+        U.schritt.value = o.schritt;
+        U.v0.value.set(v[0], v[1], v[2], v[3]);
+        U.v1.value.set(v[4], v[5], v[6], v[7]);
+        U.blendeMax.value = 2 ** Math.max(...v);
+        U.an.value = 1;
     }
 
     // DIE BLENDE DES BEOBACHTERS: eine Messung STELLT die Belichtung nie selbst, sie bestellt sie bei der Welt — `{ k }` hält sie
@@ -2487,6 +2526,7 @@ class AnazhRealm_bild_himmel {
     // Renderer, Richtlicht, der Himmel des Orts oder der Anker fehlen (dann schreibt niemand)
     _belichtungAusLicht(e) {
         const st = this.state;
+        this._ortLesung = null;
         if (!st.renderer || !st.directionalLight) return null;
         const w = this._waagrechtIrradianz(this._belichtungE || (this._belichtungE = [0, 0, 0]));
         this._belichtungGelesen = !!w;
@@ -2501,6 +2541,9 @@ class AnazhRealm_bild_himmel {
         const gesetz = (x) =>
             __weltLicht.belichtung(x, EA, e, (h, q) => AnazhRealm._belichtungStufen(h, q), AnazhRealm.BELICHTUNG);
         const k = gesetz(wp);
+        // DIE ÖRTLICHE ADAPTION (sehen-dunkel, welt-licht `belichtungOrt`): dasselbe Gesetz an den Lesungen ohne und mit den
+        // Leuchten des Orts — die Post-Kette sieht jeden Fleck mit der Blende seiner eigenen Lesung dazwischen (`_ortAdaption`)
+        this._ortLesung = __weltLicht.belichtungOrt(w, wp, gesetz, AnazhRealm.ORT_ADAPTION.knoten);
         // DER RAUM AM AUGE (w28-haus-innen-lesbar): unter einer Decke erreicht das Richtlicht den Messer nicht — mit dem Anteil
         // `_raumAnteil` (0 unter offenem Himmel: die Belichtung bleibt bitgleich die des Orts) liest er Himmel und Leuchten allein
         // (dieselbe Lesung ohne `_belichtungSonne`, dasselbe Gesetz), und die Blende des Raums öffnet ihn um `_raumBlendeStufen`

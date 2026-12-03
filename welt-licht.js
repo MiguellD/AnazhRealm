@@ -927,6 +927,31 @@ var __weltLicht = (function () {
         const karte = (x) => (0.18 / Math.PI) * Math.max(x, 1e-12) * EINHEIT_LX;
         return (k * staebchenSchwelle(karte(B.nachtRefE), B)) / staebchenSchwelle(karte(lesung), B);
     }
+    // DIE ÖRTLICHE ADAPTION (sehen-dunkel): das Auge passt sich an den Fleck an, den es ansieht — Larson, Rushmeier, Piatko 1997
+    // („A Visibility Matching Tone Reproduction Operator for High Dynamic Range Scenes“, IEEE TVCG 3(4), §3 und §4.2): „the eye
+    // rapidly adapts to the level of a relatively small angle in the visual field (i.e., about 1°)“ (Moon & Spencer 1945). Der
+    // Messer der Kamera liest den Ort MIT seinen Leuchten (`wp`, `_poolAmBild`: unter Feuer und Laterne schließt die Blende); ein
+    // Fleck, der heller ist als der Himmel des Orts und dunkler als die Lesung mit den Leuchten, sieht das Auge mit der Blende
+    // seiner EIGENEN Lesung — DASSELBE Gesetz (`gesetz`, die Welt reicht `belichtung` mit ihren Stufen) an der Karte des Flecks
+    // (E = L × π ÷ 0,18). Nie weiter als die Nacht des Orts OHNE seine Leuchten (`w`): kein Fleck ist dunkel-adaptierter, als das
+    // Auge es ohne das Feuer wäre; nie enger als die Blende des Messers (der Korb brennt nicht aus, er bleibt bei der Blende des Orts).
+    // → die Stützstellen `n` des Gesetzes über log2 E zwischen beiden Lesungen: `v[i]` = log2(k(E_i) ÷ k(wp)) ≥ 0, die Kette liest
+    // sie log-linear (`_ortAdaption`); null, wenn die Leuchten den Messer nicht heben (dann bleibt jedes Pixel bei der Blende).
+    function belichtungOrt(w, wp, gesetz, n = 8) {
+        const lu = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const [eo, ep] = [lu(w), lu(wp)];
+        if (!(eo > 0) || !(ep > eo)) return null;
+        const kp = gesetz(wp);
+        if (!(kp > 0)) return null;
+        const lo = Math.log2(eo),
+            schritt = (Math.log2(ep) - lo) / (n - 1);
+        const v = [];
+        for (let i = 0; i < n; i++) {
+            const e = 2 ** (lo + i * schritt);
+            v.push(i === n - 1 ? 0 : Math.max(0, Math.log2(gesetz([e, e, e]) / kp)));
+        }
+        return { lo, schritt, v };
+    }
     // DIE SCHWELLE DER STÄBCHEN (TVI, cd/m²) bei der Anpassungs-Leuchtdichte La (cd/m²): log t = −2,86 bis log La −3,94 (die absolute
     // Schwelle), log La − 0,395 ab −1,44, dazwischen (0,405 · log La + 1,6)^2,18 − 2,86.
     // Quelle: Ferwerda, Pattanaik, Shirley, Greenberg 1996 („A Model of Visual Adaptation for Realistic Image Synthesis“, SIGGRAPH), Gl. 2
@@ -2685,6 +2710,7 @@ var __weltLicht = (function () {
         belichtungNachFuss,
         belichtung,
         belichtungRaum,
+        belichtungOrt,
         belichtungAnker,
         e0,
         sonnenWinkel,
