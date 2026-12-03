@@ -279,6 +279,11 @@ class AnazhRealm_siedlung_ort {
         // DAS WASSER DES RASTERS (die Stadt-Grammatik liest es, fachwerk `dorfLayout`): der Faden nennt je Zelle im Umkreis des
         // Plans (fachwerk `wasserReich`: der Ring der Stadt samt Vorstadt, 0 für das Dorf), ob dort das Wasser des Gesetzes steht (`nass`, das Urteil der Ort-Wahl) — seine Kacheln
         // liegen, bevor er urteilt (`_ensureHydroTilesAround`, wie die Ort-Wahl)
+        // DIE TRASSE IM ORT (w28-trasse-boden): jede Trasse der Welt, die den Rahmen des Plans (fachwerk `trasseRahmen`) kreuzt, geht
+        // plan-lokal in den Auftrag (`dp.trassen`, `_trassenIm`) — das Layout führt sie als Weg des Orts (fachwerk `dorfLayout`)
+        const rahmen = ort ? globalThis.__fachwerkCore.trasseRahmen(d.nH, d.kachel) : null; // die Kachel: ihr Quadrat
+        const trassen = ort ? this._trassenIm(ort, rahmen) : AnazhRealm.STAND_LEER;
+        if (trassen.length) d.trassen = trassen;
         const nassR = ort ? globalThis.__fachwerkCore.wasserReich(d.nH, d.kachel) : 0; // 0: das Dorf und die Kachel lesen kein Wasser
         const wasser =
             nassR > 0 && this._ensureHydroTilesAround(ort.x, ort.z, nassR)
@@ -291,7 +296,7 @@ class AnazhRealm_siedlung_ort {
                           type: "ort-raster",
                           x: ort.x,
                           z: ort.z,
-                          rahmen: globalThis.__fachwerkCore.trasseRahmen(d.nH, d.kachel), // die Kachel: ihr Quadrat
+                          rahmen,
                           nass: nassR > 0 ? { W: AnazhRealm.ORT_WAHL, M: AnazhRealm.WERK_LAND_M, r: nassR } : undefined,
                       })
                   )
@@ -1938,12 +1943,172 @@ class AnazhRealm_siedlung_ort {
         const d = AnazhRealm.TRASSE_BAND.stueckM;
         for (const g of T) {
             const key = "trasse:" + g.join(",");
+            this._trasseBoden(g, key);
             if (this._stlWegeKeys && this._stlWegeKeys.has(key)) continue;
             const n = Math.max(1, Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) / d));
             const pts = [];
             for (let k = 0; k <= n; k++) pts.push({ x: ((g[2] - g[0]) * k) / n, z: ((g[3] - g[1]) * k) / n });
             this._stlWegeBuild({ roads: [{ pts, w: 0, landstrasse: true }], jahr: g[4] }, { x: g[0], z: g[1] }, key);
         }
+    }
+    // DAS PROFIL DER TRASSE (w28-trasse-boden): je `TRASSE_BAND.bodenM` ein Punkt auf dem Grund (`_voxelSurfaceY`; über Wasser,
+    // `_landAt`, keiner — das Stück bleibt offen, nie ein Damm), das Gefälle gekappt mit dem der Chaussee (`TRASSE_BAND.gefaelle`,
+    // 6 %; der Ort pinnt sie auf dieses Profil, `_trassenIm`) vorwärts und rückwärts, Einschnitt und Damm
+    // im Band `TRASSE_BAND.tiefeM`. Halten 6 % und das Band nicht zugleich, GEWINNT DAS BAND: der Weg folgt dort dem Hang steiler —
+    // das Steilstück, beim Namen in `steil` [{ vonM, bisM, laengeM, gefaelle }] (der Akt nennt es laut, `_trasseLegen`). Je Trasse
+    // einmal je Sitzung (`_trasseProfile`). Leser: ihr Boden (`_trasseBoden`), die Orte an ihr (`_trassenIm`), der Akt.
+    _trasseProfil(g) {
+        const key = "trasse:" + g.join(",");
+        const M = this._trasseProfile || (this._trasseProfile = new Map());
+        if (M.has(key)) return M.get(key);
+        const B = AnazhRealm.TRASSE_BAND;
+        const L = Math.hypot(g[2] - g[0], g[3] - g[1]);
+        const n = Math.max(1, Math.ceil(L / B.bodenM));
+        const P = [];
+        for (let k = 0; k <= n; k++) {
+            const [x, z] = [g[0] + ((g[2] - g[0]) * k) / n, g[1] + ((g[3] - g[1]) * k) / n];
+            const h = this._landAt(x, z, AnazhRealm.WERK_LAND_M) ? this._voxelSurfaceY(x, z) : null;
+            P.push({ x, z, h: Number.isFinite(h) ? h : null, y: Number.isFinite(h) ? h : null });
+        }
+        const [ds, fahr] = [L / n, B.gefaelle];
+        for (let runde = 0; runde < B.runden; runde++)
+            for (const Q of [P, P.slice().reverse()]) {
+                let v = null;
+                for (const q of Q) {
+                    if (q.y === null) v = null;
+                    else {
+                        if (v) q.y = Math.min(v.y + fahr * ds, Math.max(v.y - fahr * ds, q.y));
+                        q.y = Math.min(q.h + B.tiefeM, Math.max(q.h - B.tiefeM, q.y));
+                        v = q;
+                    }
+                }
+            }
+        const steil = [];
+        for (let k = 0; k < n; k++) {
+            const gr = P[k].y !== null && P[k + 1].y !== null ? Math.abs(P[k + 1].y - P[k].y) / ds : 0;
+            P[k].steil = gr > fahr + 1e-6;
+            const s0 = steil[steil.length - 1];
+            if (!P[k].steil) continue;
+            if (s0 && s0.bis === k) ((s0.bis = k + 1), (s0.max = Math.max(s0.max, gr)));
+            else steil.push({ von: k, bis: k + 1, max: gr });
+        }
+        const r = {
+            P,
+            ds,
+            steil: steil.map((q) => ({
+                vonM: Math.round(q.von * ds),
+                bisM: Math.round(q.bis * ds),
+                laengeM: Math.round((q.bis - q.von) * ds),
+                gefaelle: Math.round(q.max * 1000) / 1000,
+            })),
+        };
+        M.set(key, r);
+        return r;
+    }
+    // DER WEG FORMT DEN BODEN (w28-trasse-boden): die Trasse g trägt ihr Profil als Erdbau (Schlüssel „trasse:…“, `_erdbauSetzen` aus
+    // dem Gesetz — der Stand trägt ihn nie, jede Sitzung legt ihn aus `worldMeta.trassen` neu), ganz, auch durch die Orte: je Stück
+    // ein Splat `trasse` so breit wie ihre Fahrbahn (`landstrasseQuerschnitt`), die Böschung läuft nach `ERDBAU` in die Natur.
+    // DIE NAHT AM ORT: ihr Boden liegt, BEVOR ein Ort sie aufnimmt (`_trasseLegen`; der Takt vor dem Erwachen) — das Höhen-Raster
+    // des Orts liest ihn (gelaende-core `hoehenRaster` samt Erdbau), sein `ortPlan` profiliert die Trasse aus ihm (ihre Steilstücke
+    // als Treppe, `_trassenIm`), und im Ort gilt seine Fläche (gelaende-core `ERDBAU_RANG`: „trasse“ vor „ort“). Eine Quelle der Höhe.
+    _trasseBoden(g, key) {
+        const [FC, wm] = [globalThis.__fachwerkCore, this.state.worldMeta];
+        if (!FC || !wm || (wm.erdbau && wm.erdbau[key])) return false;
+        const { P } = this._trasseProfil(g);
+        const w = FC.landstrasseQuerschnitt(g[4]).fahrM;
+        const splats = [];
+        for (let k = 0; k + 1 < P.length; k++) {
+            const [a, b] = [P[k], P[k + 1]];
+            if (a.y !== null && b.y !== null)
+                splats.push({ art: "trasse", x0: a.x, z0: a.z, y0: a.y, x1: b.x, z1: b.z, y1: b.y, w });
+        }
+        return this._erdbauSetzen(key, splats, undefined, true);
+    }
+    // DIE TRASSEN IM RAHMEN EINES ORTS (w28-trasse-boden): jede Trasse (oder die aus `T`), Stück für Stück ihres Profils (ein
+    // Steilstück für sich, `_trasseProfil` `steil`), geschnitten auf das Quadrat `r` (fachwerk `trasseRahmen`, plan-lokal um `ort`),
+    // plan-lokal [x0, z0, x1, z1, jahr, steil] — ein Stück kürzer als `TRASSE_BAND.imOrtM` fällt. Leser: der Export am Ort
+    // (`_foundryRequestSettlement`) und die Orte, die eine neue Trasse kreuzt (`_trasseOrteNeu`).
+    _trassenIm(ort, r, T) {
+        const [lo, hi, out] = [r.x0, r.x0 + (r.n - 1) * r.d, []];
+        const f = (v) => Math.round(v * 10) / 10;
+        for (const g of T || this._trassenDerWelt()) {
+            const { P } = this._trasseProfil(g);
+            for (let k0 = 0; k0 + 1 < P.length;) {
+                let k1 = k0 + 1;
+                while (k1 + 1 < P.length && !!P[k1].steil === !!P[k0].steil) k1++;
+                const [ax, az] = [P[k0].x - ort.x, P[k0].z - ort.z];
+                const [dx, dz] = [P[k1].x - P[k0].x, P[k1].z - P[k0].z];
+                let [t0, t1] = [0, 1];
+                for (const [p, q] of [
+                    [-dx, ax - lo],
+                    [dx, hi - ax],
+                    [-dz, az - lo],
+                    [dz, hi - az],
+                ]) {
+                    if (p === 0) {
+                        if (q < 0) t1 = -1;
+                    } else if (p < 0) t0 = Math.max(t0, q / p);
+                    else t1 = Math.min(t1, q / p);
+                }
+                const Lp = Math.hypot(dx, dz);
+                if (t1 - t0 > 0 && (t1 - t0) * Lp >= AnazhRealm.TRASSE_BAND.imOrtM) {
+                    // DIE HÖHE DES STÜCKS (w28-trasse-boden): sein Profil [u, y] (u ab dem Anfang des Stücks, y absolut) — der Ort
+                    // pinnt die Trasse darauf (fachwerk `ortPlan`, der gepinnte Punkt): EIN Profil drinnen wie draußen, das Band
+                    // gilt auch im Ort (sonst füllte die Kappung des Orts, 8–30 %, die Trasse am Hang 30 m über den Grund)
+                    const [s0, s1, ds] = [t0 * Lp, t1 * Lp, Lp / (k1 - k0)];
+                    const yAm = (s) => {
+                        const i = Math.min(k1 - 1, Math.max(k0, k0 + Math.floor(s / ds)));
+                        const [a, b] = [P[i].y, P[i + 1].y];
+                        return a === null || b === null
+                            ? null
+                            : a + (b - a) * Math.min(1, Math.max(0, s / ds - (i - k0)));
+                    };
+                    let ys = [[0, yAm(s0)]];
+                    for (let k = k0 + 1; k < k1; k++)
+                        if ((k - k0) * ds > s0 && (k - k0) * ds < s1) ys.push([(k - k0) * ds - s0, P[k].y]);
+                    ys.push([s1 - s0, yAm(s1)]);
+                    ys = ys.some((q) => q[1] === null) ? null : ys.map((q) => [f(q[0]), Math.round(q[1] * 100) / 100]);
+                    out.push([
+                        f(ax + dx * t0),
+                        f(az + dz * t0),
+                        f(ax + dx * t1),
+                        f(az + dz * t1),
+                        g[4] == null ? null : g[4],
+                        P[k0].steil ? 1 : 0,
+                        ys,
+                    ]);
+                }
+                k0 = k1;
+            }
+        }
+        return out;
+    }
+    // DIE TRASSE DURCH EINEN ORT, DER STEHT (w28-trasse-boden): jeder Ort der Welt, dessen Rahmen die neue Trasse g kreuzt, nimmt
+    // sie auf — sein Export an seinem Ort mit ihr als Weg (`_ortWaechst`, derselbe Weg wie sein Wachstum): ein Haus, dessen Los
+    // das neue Layout nicht trägt (der Korridor der Trasse), wird abgetragen und sein Los neu bebaut; der Zug hebt die neuen
+    // Häuser, danach stellen sich die Bewohner neu auf. Die Orte rechnen nacheinander (`_trasseOrteFlug`).
+    _trasseOrteNeu(g) {
+        const [cells, FC] = [(this.state.worldMeta || {}).settlementCells || {}, globalThis.__fachwerkCore];
+        let kette = this._trasseOrteFlug || Promise.resolve();
+        for (const k in cells) {
+            const c = cells[k];
+            const alt = c && this._stlWegeKeys && this._stlWegeKeys.has(k) && this._ortPlaene.get(c.ort);
+            if (!alt || !alt.ort) continue;
+            const dp = this._ortDp(k, c);
+            if (!this._trassenIm(alt.ort, FC.trasseRahmen(dp.nH, dp.kachel), [g]).length) continue;
+            kette = kette.then(() => this._ortWaechst(k, c, alt, "trasse"));
+        }
+        // der Vorrat einer Zelle, die noch nicht erwachte (`_dorfVorraete`, sein Plan rechnete ohne diese Trasse), fällt samt seinem
+        // Grund — ihr Erwachen rechnet ihn neu, mit der Trasse als Weg
+        for (const [vk, v] of this._dorfVorraete || new Map()) {
+            if (!v || !Number.isFinite(v.x) || !this._trassenIm(v, FC.trasseRahmen(v.nH), [g]).length) continue;
+            if (v.grund) this._dorfVorratGrundFaellt(v);
+            this._dorfVorraete.delete(vk);
+        }
+        this._trasseOrteFlug = kette.catch((e) =>
+            this._bruchMelden(`TRASSE: ein Ort nimmt die Trasse nicht auf — ${String((e && e.message) || e)}`)
+        );
+        return this._trasseOrteFlug;
     }
     // DER WELT-AKT TRASSE (DSL `trasse` x0 z0 x1 z1 [jahr]): der Mensch legt eine Straße — eine Zeile [x0, z0, x1, z1, jahr] in
     // `worldMeta.trassen`; ihr Jahr (die Art ihres Belags) nennt der Akt oder es ist die Gegenwart des nächsten Orts, der steht
@@ -1987,10 +2152,32 @@ class AnazhRealm_siedlung_ort {
             return false;
         }
         const wm = this.state.worldMeta;
+        // DIE ORTE, DIE SCHON STEHEN (Koordinator 3.12.: „ein bestehender, besuchter Ort behält Platz, Namen und Bewohner“): jede Zelle,
+        // die ein Spieler sah (`settlementCells`), bevor diese Trasse lag, bleibt an ihrem Ort — sie reist mit der Welt
+        // (`worldMeta.trassenFest`, ein neues Feld je Akt), die Trasse ordnet nur, was noch niemand sah
+        // — dazu jeder gemeldete Nachbar (`_bewohnerSiedlungen`: sein Name steht schon in der Welt, `_bewohnerMelden`)
+        const zellen = Object.keys(wm.settlementCells || {})
+            .concat([...(this._bewohnerSiedlungen || new Map()).keys()])
+            .filter((k) => /^-?\d+,-?\d+$/.test(k));
+        wm.trassenFest = [...new Set((wm.trassenFest || []).concat(zellen))];
         wm.trassen = this._trassenDerWelt()
             .concat([g.map((v) => Math.round(v * 10) / 10).concat([j !== null ? Math.round(j) : this._trasseJahr(g)])])
             .slice(-B.max);
-        ctx.log.push({ event: "trasse", trasse: wm.trassen[wm.trassen.length - 1], n: wm.trassen.length });
+        // ihr Profil und ihr Boden zuerst (die Orte, die sie aufnehmen, lesen ihn in ihrem Höhen-Raster), dann die Orte; ein
+        // Steilstück (das Band schlug das Gefälle) nennt der Akt laut — Länge und größtes Gefälle
+        const neu = wm.trassen[wm.trassen.length - 1];
+        const { steil } = this._trasseProfil(neu);
+        ctx.log.push({ event: "trasse", trasse: neu, n: wm.trassen.length, steil });
+        if (steil.length)
+            this.log(
+                `TRASSE: ${steil.length} Steilstück(e) über ${Math.round(100 * B.gefaelle)} % — ` +
+                    steil
+                        .map((q) => `${q.vonM}–${q.bisM} m (${q.laengeM} m, ${Math.round(q.gefaelle * 100)} %)`)
+                        .join(" · "),
+                "WARN"
+            );
+        this._trasseBoden(neu, "trasse:" + neu.join(","));
+        this._trasseOrteNeu(neu);
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         return true;
     }
@@ -1998,15 +2185,25 @@ class AnazhRealm_siedlung_ort {
     // `siedlungsZelle` und `siedlungsStaedte` teilen — {hash, M}
     _siedlungRang() {
         const [ws, tr, bau] = [AnazhRealm._saatJe(this), this._trassenDerWelt(), this._gelaende().ort.siedlung.bau];
+        const fz = (this.state.worldMeta && this.state.worldMeta.trassenFest) || AnazhRealm.STAND_LEER;
         // das Gedächtnis gilt je Welt-Same, Trassen-Stand (der Akt legt ein neues Feld) und Bau-Anteil (das Los einer Trasse liest ihn)
         const Z0 = this._siedlungZellMemo; // Instanz-Feld (die _editSaveTimer-Klasse)
-        if (!Z0 || Z0.ws !== ws || Z0.tr !== tr || Z0.bau !== bau)
+        if (!Z0 || Z0.ws !== ws || Z0.tr !== tr || Z0.bau !== bau || Z0.fz !== fz)
             this._siedlungZellMemo = {
                 ws,
                 tr,
                 bau,
                 M: new Map(),
-                trasse: { segs: tr, lebt: (s) => this._siedlungBaut(s) },
+                fz,
+                trasse: {
+                    segs: tr,
+                    lebt: (s) => this._siedlungBaut(s),
+                    // die Orte, die standen, bevor eine Trasse lag (`worldMeta.trassenFest`, `_trasseLegen`): sie bleiben (stadt-core `T.fest`)
+                    fest: (
+                        (F) => (cx, cz) =>
+                            F.has(cx + "," + cz)
+                    )(new Set(fz)),
+                },
             };
         const Z = this._siedlungZellMemo;
         if (!Z.hash)
@@ -3906,7 +4103,7 @@ class AnazhRealm_siedlung_ort {
     // Ort: das Los wird neu bebaut), und die Ausstattung des alten (ihre Nummern wechseln); danach steht die Mauer neu, wenn sie
     // wechselt (der Ring des Schnitts wächst, nach MAUER_BIS fällt er), und der Zug hebt die neuen Häuser und die Ausstattung
     // (`_dorfZugOffen`, `_dorfErlebnis`: was steht, bleibt); ist er durch, stellen sich die Bewohner neu auf (`_tickAutoSettlement`).
-    async _ortWaechst(k, c, alt) {
+    async _ortWaechst(k, c, alt, grund) {
         const plan = await this._foundryRequestSettlement(this._ortDp(k, c));
         if (!plan) return false;
         const mauer = JSON.stringify(alt.mauer || null);
@@ -3932,7 +4129,9 @@ class AnazhRealm_siedlung_ort {
         );
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         this.log(
-            `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
+            grund === "trasse"
+                ? `Siedlung „${alt.name || "?"}" (${k}) nimmt die Trasse auf: ${alt.slots.length} Slots.`
+                : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
             "INFO"
         );
         return true;
@@ -4846,13 +5045,23 @@ AnazhRealm.AUTO_SETTLEMENT = Object.freeze({
 // ganz-oder-gar-nicht); kaltes Buch → null: ohne Gesetz entsteht kein Dorf (fail-closed, die Leser prüfen), nie ein
 // Ersatz-Gesetz.
 // DAS BAND DES WELT-AKTS TRASSE (`_trasseLegen`): die längste Trasse (m), der Rand der Welt-Koordinaten (m), wie viele die Welt hält;
-// das Stück, in dem sie im Boden liegt (`_trassenBauen`, m), das Band ihres Jahrs
+// das Stück, in dem sie im Boden liegt (`_trassenBauen`, m), das Band ihres Jahrs; der Abstand der Punkte ihres Erdbaus (m: das
+// Raster der Erdbau-Zellen, gelaende-core `ERDBAU.zelleM`), das kürzeste Stück, das ein Ort als Weg führt (m: zwei Schritte seines
+// Layouts, fachwerk `dorfLayout` DS 3 m); das Band für Einschnitt und Damm (m: der Hohlweg des Sauerlands 4–5 m, „bis zu 10 m“, im Löss
+// des Kaiserstuhls bis 20 m — Grok 3.12., koordination referenz/wissen-0312; der Entscheid des Koordinators: höchstens 5 m), das größte
+// Gefälle der Kunststraße (die Entwurfsgrenze der Chaussee 6 %, Pierer 3–5 % — eine Regel des Entwurfs, kein Messwert; dieselbe Quelle)
+// und die Runden, in denen Gefälle und Band sich einigen
 AnazhRealm.TRASSE_BAND = Object.freeze({
     maxM: 20000,
     randM: 1e6,
     max: 64,
     stueckM: 32,
     jahr: Object.freeze([-10000, 3000]),
+    bodenM: 16,
+    imOrtM: 6,
+    tiefeM: 5,
+    gefaelle: 0.06,
+    runden: 3,
 });
 AnazhRealm._siedlungGesetz = function () {
     return AnazhRealm._siedlungGesetzMemo || null;
