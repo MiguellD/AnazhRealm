@@ -55,6 +55,18 @@ if (ziel) {
     try {
         require("module").syncBuiltinESMExports();
     } catch (e) {}
+    // ein ES-Modul (`import()`, z. B. diag-vendor-anker an vendor/) lädt am gepatchten fs vorbei — der Lade-Haken des Moduls nennt
+    // jede geladene Datei (Node ≥ 22.15: module.registerHooks; ohne ihn bleibt es beim fs-Haken und require.cache)
+    try {
+        const mod = require("module");
+        if (typeof mod.registerHooks === "function")
+            mod.registerHooks({
+                load(url, ctx, next) {
+                    if (String(url).startsWith("file:")) merke(new URL(url));
+                    return next(url, ctx);
+                },
+            });
+    } catch (e) {}
     process.on("exit", () => {
         try {
             if (process.argv[1]) merke(process.argv[1]);
