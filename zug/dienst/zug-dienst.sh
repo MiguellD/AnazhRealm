@@ -382,30 +382,27 @@ bereit() {
         fi
         git -C $R cat-file -e "$sha^{commit}" 2>/dev/null || git -C $R fetch -q origin "+$ref:refs/remotes/origin/$b" 2>/dev/null
         t=$(git -C $R log -1 --format=%s "$sha" 2>/dev/null)
-        # EIN BETREFF, DER „Abgabe w2…" TRÄGT, ABER NICHT DAMIT BEGINNT, STEHT BEIM NAMEN IN DER WARTELISTE (13.11.: w28-guss-bruch
-        # 789feed8 begann mit einem Backtick der PowerShell — der Dienst überging ihn seit dem Morgen wortlos, niemand sah ihn warten)
-        case "$t" in
-            Abgabe*) ;;
-            *"Abgabe w2"*)
-                git -C $R merge-base --is-ancestor "$sha" origin/main 2>/dev/null ||
-                    echo "$b ${sha:0:8}: der Betreff BEGINNT nicht mit »Abgabe« (er beginnt mit »${t:0:14}«) — der Zug sieht ihn nicht" >>"$W/zug-nie-leer.wartet"
-                continue
-                ;;
+        # DER ZWEIG-NAME IST DER STEMPEL (w28-ci-faellt-k1, 3.12.): ein Zweig der Form …-k<n> ist ein Stempel, gleich was sein Betreff
+        # sagt — die Form-Wand „STEMPEL OHNE »Abgabe« im Betreff“ (3.12. 09:47, w28-haus-netz-1-k1 b3f4546f: ein Selbst-Stempel trug den
+        # Betreff seines Elters, der Macher stempelte neu) fiel; ein Betreff „Abgabe …“ bleibt der Stempel jedes anderen Zweigs. Ein
+        # Betreff, der „Abgabe w2…“ trägt, aber nicht damit beginnt, steht weiter beim Namen (13.11.: w28-guss-bruch 789feed8 begann mit
+        # einem Backtick der PowerShell — der Dienst überging ihn seit dem Morgen wortlos).
+        case "$b" in
+            *-k[0-9] | *-k[0-9][0-9]) [ -n "$t" ] || continue ;;
             *)
-                # EIN STEMPEL-NAME OHNE »Abgabe« RUHT NIE STILL (3.12. 09:47: w28-haus-netz-1-k1 b3f4546f trug als Selbst-Stempel den
-                # Betreff seines Elters — der Dienst legte ihn wortlos ins Ruhe-Register, der Macher wartete, 10 min bis zum Fund):
-                # ein Zweig der Form …-k<n>, der nicht in main liegt, steht beim Namen in der Warteliste
-                case "$b" in
-                    *-k[0-9] | *-k[0-9][0-9])
-                        if [ -n "$t" ] && ! git -C $R merge-base --is-ancestor "$sha" origin/main 2>/dev/null; then
-                            echo "$b ${sha:0:8}: STEMPEL OHNE »Abgabe« im Betreff (er beginnt mit »${t:0:14}«) — der Zug sieht ihn nicht; neu stempeln als Folgekopf" >>"$W/zug-nie-leer.wartet"
-                            continue
-                        fi
+                case "$t" in
+                    Abgabe*) ;;
+                    *"Abgabe w2"*)
+                        git -C $R merge-base --is-ancestor "$sha" origin/main 2>/dev/null ||
+                            echo "$b ${sha:0:8}: der Betreff BEGINNT nicht mit »Abgabe« (er beginnt mit »${t:0:14}«) und der Zweig heißt nicht …-k<n> — der Zug sieht ihn nicht" >>"$W/zug-nie-leer.wartet"
+                        continue
+                        ;;
+                    *)
+                        # nur ein GELESENER Betreff ruht: ein leerer hieße, der Kopf fehlt noch — er wird wieder angesehen
+                        [ -n "$t" ] && echo "$b $sha" >>"$ruht"
+                        continue
                         ;;
                 esac
-                # nur ein GELESENER Betreff ruht: ein leerer hieße, der Kopf fehlt noch — er wird wieder angesehen
-                [ -n "$t" ] && echo "$b $sha" >>"$ruht"
-                continue
                 ;;
         esac
         # jede neu gesehene Abgabe steht EINMAL in w3/abgabe.log (der Blick liest ABGABEN und STAU daraus; die alte Abgabe-Wache starb)
@@ -423,62 +420,25 @@ bereit() {
         # trägt keine check.yml) und stand sonst für immer als „Code-Check nicht GRÜN ()“ in der Warteliste (11.11.: w28-r6-konsum
         # eec204c0 lag seit 11:53 in punkte-maschine und galt den ganzen Tag als wartend)
         git -C $R merge-base --is-ancestor "$sha" origin/punkte-maschine 2>/dev/null && { echo "$b $sha" >>"$ruht"; continue; }
-        # DER STEMPEL ERBT ÜBER DEN BAUM (26.11., zug-erbt-baum; z747–z749 Stempel → fährt 24 · 44 · 21 min, je Stempel 5 + 3 Jobs in der
-        # GitHub-Reihe für ein Urteil, das am Elter schon stand): ein Abgabe-Kopf ohne Inhalt (EIN Elter, derselbe Baum) startet in
-        # check.yml und gpu-probe.yml keinen Job mehr — sein Urteil liest `zug.sh erbe` an der Kette (Gesetz und Linse dort). ERBE GRÜN
-        # trägt die Zeilen „Code-Check:“ · „voll:“ · „GPU-Probe:“ des Elters in der Form von ci.sh, der Rest unten liest sie wie bisher;
-        # ERBE WARTET steht beim Namen (abgebrochen ist kein Urteil); nur ERBE KEINS (Inhalt, Merge) fragt ci.sh am eigenen SHA.
+        # DAS URTEIL DES KOPFS IST DER PULS SEINES MACHERS (w28-ci-faellt-k1, 3.12.): kein Kopf-Schub weckt mehr einen Cloud-Lauf
+        # (check.yml und gpu-probe.yml nur auf main). `zug.sh erbe` liest die Notiz am Baum (refs/notes/puls, puls-lokal.cjs --notiz):
+        # GRÜN fährt, ein ROTER Puls des Machers bleibt beim Schritt draußen, ohne Notiz fährt der Kopf im selben Takt — der Puls am
+        # Zug-Gerät urteilt am Kandidaten (fahre.sh), mehrere fahren als EIN Bündel. Gefallen mit dem Cloud-Lauf am Kopf: der Weg über
+        # ci.sh am eigenen SHA (ERBE KEINS), „Code-Check nicht GRÜN“, der übersprungene Check des Stempels mit Inhalt, die Wand „die
+        # volle Batterie fuhr am Kopf und steht nicht n/n“ (an keinem Kopf fährt sie mehr) und heim.sh je rotem Cloud-Check.
+        # DAS BILD IST DIE ABNAHME, NICHT DIE PROBE (2.12.): der Einlass liest keine Probe; den Beweis am echten Gerät trägt das Bild
+        # des Machers im heißen Tausch, die volle Batterie richtet am main.
         e=$(sh "$WZ/zug.sh" erbe "$b@$sha" </dev/null 2>&1)
         case "$e" in
-        "ERBE GRÜN "*) c=$e ;;
-        "ERBE WARTET "*)
-            # EIN URTEIL, AM KANDIDATEN (3.12., gelesen an fünf Köpfen 01:14–02:21: Stempel → fährt 9 · 9 · 8 · 7 · 15 min, fährt →
-            # main 8–10 min): jeder Kopf zahlte den Puls ZWEIMAL nacheinander — hier am Elter des Stempels und in der Fahrt am
-            # Kandidaten (fahre.sh Stufe 2, dieselbe Batterie am gemischten Stand, die CI oder der Puls am eigenen Gerät). Der
-            # Einlass wartet nicht mehr auf den ersten: draußen bleibt nur, wessen Check am Elter schon ROT steht oder wer die
-            # volle Batterie rief und sie nicht n/n trägt. Läuft der Check noch, ist er abgebrochen oder fehlt er, fährt der
-            # Kopf im selben Takt — sein Rot nennt die Fahrt (FAHRT ROT urteil), mehrere Wartende fahren als EIN Bündel.
+        "ERBE GRÜN "* | "ERBE WARTET "*)
             case "$e" in
-            *" ist ROT"* | *" ist rot "* | *"die volle Batterie fuhr am Elter"*)
+            "ERBE WARTET "*" ist ROT"*)
                 echo "$b ${sha:0:8}: $(echo "$e" | head -1 | cut -c13-400)" >>"$W/zug-nie-leer.wartet"
                 continue ;;
             esac
-            echo "$b"
-            continue ;;
-        "ERBE KEINS "*) c=$(sh "$D/ci.sh" "$b" </dev/null 2>&1) ;;
-        *)
-            echo "$b ${sha:0:8}: das Erbe urteilte nicht — $(echo "$e" | tail -1 | cut -c1-200)" >>"$W/zug-nie-leer.wartet"
-            continue ;;
+            echo "$b" ;;
+        *) echo "$b ${sha:0:8}: das Erbe urteilte nicht — $(echo "$e" | tail -1 | cut -c1-200)" >>"$W/zug-nie-leer.wartet" ;;
         esac
-        echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed success" || {
-            # EIN URTEIL, AM KANDIDATEN — AUCH FÜR DEN STEMPEL MIT INHALT (3.12. 11:27, w28-trasse-weg-k1 93418895: die OMEN stempelte
-            # ihren Inhalt direkt auf main; check.yml STEMPEL überspringt jeden »Abgabe …«-Kopf, der Lauf stand „completed skipped“,
-            # und der Kopf hätte für immer gewartet — die Regel „der Inhalt gehört in einen Vorprüf-Kopf“ verlangte einen zweiten
-            # Schub für ein Urteil, das die Fahrt am gemischten Stand ohnehin fällt). Ein übersprungener Check ist ein fehlender:
-            # der Kopf fährt im selben Takt, sein Rot nennt die Fahrt. Draußen bleibt weiter, wessen Check ROT steht.
-            echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed skipped" && { echo "$b"; continue; }
-            echo "$b ${sha:0:8}: Code-Check nicht GRÜN ($(echo "$c" | grep "Code-Check:" | head -1 | cut -c1-80)) · $(echo "$e" | head -1 | cut -c12-200)" >>"$W/zug-nie-leer.wartet"
-            # ein ROTER Check geht sofort heim (heim.sh: der rote Text je Kopf EINMAL in cloud-post/<zweig>.md)
-            echo "$c" | grep "Code-Check:" | head -1 | grep -q "completed failure" && sh "$D/heim.sh" "$b" "$sha" </dev/null >/dev/null 2>&1
-            continue
-        }
-        # EIN URTEIL AM MAIN (2.12.): bis hier stand „DIE VOLLE BATTERIE VOR DEM ZUG IST EINE WAND“ (12.11., z407 — damals fuhr der ZUG die
-        # Batterie und fiel an ihr: 67 min, drei Zweige, nichts gelandet). Seit 23.11. fährt sie kein Zug mehr, die Nachwache richtet am
-        # main und hält nie; die Wand fuhr weiter und ließ jede Änderung die Batterie zweimal zahlen (Kopf und main, ≈ 412 Job-min je
-        # Fahrt, Kopf → main 60–120 min). Bereit ist, wessen Puls grün ist; FUHR die volle Batterie am Kopf ([ci voll]), muss sie n/n
-        # stehen (wer fragt, hört zu; „voll: 0/0“ = nur der Puls). Der Dienst stößt keine Batterie mehr an.
-        vz=$(echo "$c" | grep -E "^    voll: " | head -1)
-        [ -n "$vz" ] && ! echo "$vz" | grep -qE "^    voll: ([0-9]+)/\1$" && {
-            echo "$b ${sha:0:8}: die volle Batterie fuhr am Kopf und steht nicht n/n (${vz#    })" >>"$W/zug-nie-leer.wartet"
-            continue
-        }
-        # DAS BILD IST DIE ABNAHME, NICHT DIE PROBE (2.12., der Schöpfer: „kaum ein paar Stunden drin messen wir nur noch, Dinge, die
-        # niemand benötigt, alle Geräte“): bis hier standen zwei Wände — DAS PROBE-TAG AM BAU-PFAD (20.11., z637) und „GPU-Probe GRÜN,
-        # sobald der Zweig das Spiel berührt“. Jeder Kopf weckte damit bis zu vier Tore auf den drei Geräten (je ≈ 8 min, mit Vorrang
-        # am GPU-Schloss) — die Werkbänke der Macher standen, während die Karte prüfte, was der Macher am selben Gerät eben gesehen
-        # hatte. Der Einlass liest keine Probe mehr; ein Kopf trägt kein [gpu-probe: …]. Den Beweis am echten Gerät trägt das Bild
-        # des Machers im heißen Tausch, die volle Batterie richtet am main.
-        echo "$b"
     done <"$W/zug-nie-leer.offen"
 }
 # vorn <zweige> — DIE VORRANG-LISTE ($W/zug-zuerst.txt, je Zeile ein Zweig): was eine Wand der Züge heilt, fährt im NÄCHSTEN Zug, nie

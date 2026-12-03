@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 // zug.cjs — der Merge-Zug (Rumpf von zug.sh; Hilfe zug.md). Geurteilt wird genau der SHA, der landet; ein roter Zweig
-// fällt aus dem Zug, statt die Spur zu sperren. Verben: bereit · erbe · bau · urteil · teile · wackler · landen · nachwache · punkte · loese (intern).
+// fällt aus dem Zug, statt die Spur zu sperren. Verben: erbe · bau · urteil · teile · wackler · landen · nachwache · punkte · loese (intern).
 const { execFileSync, spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -14,14 +14,11 @@ const ZUG = process.env.ZUG_WT || "C:/Users/micha/AnazhRealm-zug";
 const VOLL = "C:/Users/micha/AnazhRealm-profiband";
 const KOORD = process.env.ZUG_KOORD || "C:/Users/micha/AnazhRealm-profiband/.claude/worktrees/koordination";
 // LANDUNG ≤ 10 MIN (23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig, nicht wie möglich“; z695:
-// Wand 29,4 min, davon kopf 0,4 + puls 4,7): am Zug-Kandidaten urteilen NUR kopf und der Puls (PFLICHT). EIN URTEIL AM MAIN (2.12.):
-// auch am Zweig-Kopf ist nur der Puls Pflicht — die volle Batterie (VOLL_PFLICHT) fährt je Fahrt EINMAL, am main (`nachwache`), und
-// nennt die Landungen seit dem grünen main beim Namen. FUHR sie am Kopf ([ci voll]), muss sie dort n/n stehen (zug-dienst.sh bereit
-// über ci.sh „voll: n/n“; hier `bereit` und `erbeUrteil`). Im Zug fährt sie nie; die Karten (Job echt) fahren in keinem Zug.
-const PFLICHT = ["puls 1/2", "puls 2/2"];
+// Wand 29,4 min, davon kopf 0,4 + puls 4,7): am Zug-Kandidaten urteilt NUR der Puls. EIN URTEIL AM MAIN (2.12.): die volle Batterie
+// (VOLL_PFLICHT) fährt je Fahrt EINMAL, am main (`nachwache`), und nennt die Landungen seit dem grünen main beim Namen. DIE CI FÄLLT
+// VON DEN KÖPFEN (w28-ci-faellt-k1, 3.12.): der Puls eines Kopfs ist der Puls seines Machers (die Notiz am Baum, `erbe`), am
+// Kandidaten erbt er ihn oder fährt am Zug-Gerät (`urteilVon`) — kein Kopf-Schub weckt einen Cloud-Lauf.
 const VOLL_PFLICHT = Array.from({ length: 18 }, (_, i) => `voll ${i + 1}/18`);
-// die Jobs, die im Zug nie urteilen: voll erbt vom Zweig-Kopf, echt fährt nur auf Abruf (check.yml)
-const NIE_IM_ZUG = /^(voll|echt)\b/;
 const SIEGEL_CI = /\b(fertig|vollendet|vollzogen|schluss)\b|scope\s+zu/i; // dieselbe Wand wie diag-betriebsgesetz.cjs
 const SIEGEL_CS = /\bRUND\b/;
 const CO = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
@@ -47,26 +44,6 @@ async function api(p, method = "GET") {
     if (method !== "GET") return r.status;
     if (!r.ok) throw new Error(`API ${p}: ${r.status}`);
     return r.json();
-}
-// die Runs-Suche nach head_sha antwortet zuweilen leer (gemessen 22.10.: 51c2f0be 0 · 1 · 0 in drei Rufen) — darum bis zu
-// vier Blicke und dazu die Läufe der genannten Zweige (branch=…, gefiltert auf den SHA); Vereinigung nach Lauf-Id
-async function runsFuer(sha, zweige = []) {
-    const je = new Map();
-    for (const n of [50, 49, 48, 47]) {
-        const r = await api(`/actions/runs?head_sha=${sha}&per_page=${n}`);
-        for (const x of r.workflow_runs || []) je.set(x.id, x);
-        if (je.size) break;
-    }
-    // DER FILTER DER API HINKT (2.12.: head_sha und branch fanden 30 min lang keinen Lauf nach 17:25, die ungefilterte Liste trug jeden) —
-    // ohne Fund die jüngsten 100 Läufe, gefiltert auf den SHA
-    // … und er liefert LÜCKEN (18:17: die GPU-Probe ja, der grüne Code-Check nein): fehlt der Code-Check, kommt die Liste dazu
-    if (![...je.values()].some((x) => x.name === "Code-Check"))
-        for (const x of (await api(`/actions/runs?per_page=100`)).workflow_runs || []) if (x.head_sha === sha) je.set(x.id, x);
-    for (const z of zweige) {
-        const r = await api(`/actions/runs?branch=${encodeURIComponent(z)}&per_page=30`);
-        for (const x of r.workflow_runs || []) if (x.head_sha === sha) je.set(x.id, x);
-    }
-    return [...je.values()].filter((x) => x.name === "Code-Check");
 }
 async function jobsAlle(run) {
     // 10.11. (z366, Lauf 42813031685, 4 Versuche): GitHub antwortet auf filter=all dauerhaft 502, filter=latest 200 — dann je Versuch
@@ -122,306 +99,69 @@ function lesart(jobs) {
     return { letzte, wackler, wo };
 }
 
-// ── bereit ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-function kopfVon(spec) {
-    const [z, s] = spec.split("@");
-    if (s) return { z, sha: git(["rev-parse", s], INTEG, true).stdout.trim() || s };
-    const l = git(["ls-remote", "origin", `refs/heads/${z}`], INTEG);
-    return { z, sha: l.split(/\s/)[0] };
+// ── erbe: DAS URTEIL EINES KOPFS IST DER PULS SEINES MACHERS (w28-ci-faellt-k1, 3.12.) ───────────────────────────────
+// Der Schöpfer 3.12.: „wieso haben wir noch ci's, die omen kein unterarbeiter mehr?“ — gemessen an der Radeon: der Puls 11 Schritte,
+// 272 s, die Statik trägt sie ganz; sie fuhr je Kopf bis zu DREIMAL (der Macher vor dem Schub · der Code-Check in der Cloud am Kopf
+// oder sein Erbe · der Kandidat), 588 Fahrten im Log, 231 rot. Seit hier weckt ein Kopf-Schub keinen Cloud-Lauf (check.yml und
+// gpu-probe.yml nur auf main): der Macher fährt puls-lokal.cjs --notiz an seinem Baum (EINE Quelle: der Job `puls` aus check.yml),
+// das Urteil steht als git-Notiz am BAUM (refs/notes/puls) — der Stempel `commit-tree $T` trägt denselben Baum und erbt es ohne
+// Kette. Der Einlass liest NUR sie: grün → ERBE GRÜN (die Zeilen in der Form von ci.sh), rot → WARTET „… ist ROT“ beim Schritt,
+// keine Notiz → WARTET ohne Rot: zug-dienst.sh bereit lässt den Kopf im selben Takt fahren, der Puls am Zug-Gerät urteilt am
+// Kandidaten (fahre.sh, puls-am-geraet.sh) — nie ein Warten auf einen Cloud-Lauf. Gefallen mit dem Cloud-Lauf am Kopf: `bereit`
+// (die Läufe am Zweig-Kopf), die Kette der Code-Checks am Elter (zug-erbt-baum 26.11.), das geerbte Rot des main, die Lese-Quelle.
+// Leser: zug-dienst.sh bereit(). Linse: selbsttestErbe (ein echter git-Baum mit Notizen).
+const NOTIZ_REF = "refs/notes/puls";
+// das Urteil EINER Puls-Datei (die Notiz am Baum oder <LOKAL>/<sha>.json) → { wort, rot?, zeile } | null — der EINE Leser beider Orte
+function pulsUrteil(j, ort) {
+    if (!j || !Array.isArray(j.schritte) || !j.schritte.length) return null;
+    const wo = `${ort} (${j.geraet || "?"}, ${j.schritte.length} Schritte, ${j.sek} s)`;
+    const rot = j.schritte.filter((s) => s.exit !== 0).map((s) => ({ n: `puls ${s.gruppe}/2`, s: s.name }));
+    return rot.length
+        ? { wort: "ROT", rot, zeile: `ROT ${rot.map((r) => `${r.n}/${r.s}`).join(", ")} · ${wo}` }
+        : { wort: "GRUEN", zeile: `GRUEN · ${wo}` };
 }
-async function bereit(args) {
-    let rot = 0;
-    for (const spec of args) {
-        const { z, sha } = kopfVon(spec);
-        if (!sha) {
-            console.log(`${z}: nicht bereit: Zweig fehlt auf origin`);
-            rot++;
-            continue;
-        }
-        const runs = await runsFuer(sha, [z]);
-        // je Lauf gelesen (ein von der Konkurrenz-Gruppe abgebrochener Zwillings-Lauf eines anderen Zweigs ist kein Rot)
-        const je = (await Promise.all(runs.map(jobsAlle))).map(lesart);
-        const wackler = [...new Set(je.flatMap((l) => l.wackler))];
-        const letzteJe = (n) => je.flatMap((l) => [...l.letzte].filter(([k]) => kurz(k) === n).map(([, j]) => j));
-        // EIN URTEIL AM MAIN (2.12.): die Wand „die volle Batterie vor dem Zug“ stammt vom 12.11. (z407), als der ZUG sie fuhr und an ihr
-        // fiel. Seit 23.11. fährt sie kein Zug mehr, die Nachwache richtet am main und hält nie — der Grund fiel, die Wand fuhr weiter:
-        // jede Änderung zahlte die Batterie zweimal (Kopf und main, ≈ 412 Job-min je Fahrt). Pflicht am Kopf ist der Puls; jede
-        // voll-Gruppe, die am Kopf FUHR ([ci voll]), muss grün sein — keine fuhr, keine ist Pflicht
-        const vollDa = [...new Set(je.flatMap((l) => [...l.letzte].filter(([, j]) => j.conclusion !== "skipped").map(([k]) => kurz(k))).filter((n) => VOLL_PFLICHT.includes(n)))]; // prettier-ignore
-        const pflicht = [...PFLICHT, ...vollDa];
-        const gruen = pflicht.filter((n) => letzteJe(n).some((j) => j.conclusion === "success"));
-        const offen = pflicht.filter((n) => !gruen.includes(n));
-        const roteJ = offen.flatMap((n) => letzteJe(n).filter((j) => j.conclusion === "failure").flatMap((j) => rotSchritte(j).map((s) => `${n}/${s}`)));
-        const lauf = offen.filter((n) => letzteJe(n).some((j) => j.status !== "completed"));
-        const ab = offen.filter((n) => letzteJe(n).some((j) => j.conclusion === "cancelled"));
-        const grund = !runs.length
-            ? "kein Lauf am Kopf"
-            : roteJ.length
-              ? `rot ${roteJ.join(", ")}`
-              : lauf.length
-                ? `läuft ${lauf.join(", ")}`
-                  : offen.length
-                    ? `fehlt ${offen.join(", ")}${ab.length ? " (abgebrochen)" : ""}`
-                    : null;
-        if (grund) rot++;
-        console.log(
-            `${z}@${sha.slice(0, 8)}: ${grund ? `nicht bereit: ${grund}` : "bereit"}` +
-                (wackler.length ? ` · Wackler ${wackler.join(", ")}` : "")
-        );
+// die Notiz am Baum (holen: erst aus dem Ursprung) → JSON | null; eine Notiz, deren `baum` nicht der Baum ist, urteilt nicht
+function notizAmBaum(tree, repo = INTEG, holen = true) {
+    if (holen) git(["fetch", "-q", "origin", `+${NOTIZ_REF}:${NOTIZ_REF}`], repo, true);
+    const r = git(["notes", `--ref=${NOTIZ_REF}`, "show", tree], repo, true);
+    if (r.status !== 0) return null;
+    try {
+        const j = JSON.parse(r.stdout);
+        return j && j.baum === tree ? j : null;
+    } catch (e) {
+        return null;
     }
-    return rot ? 1 : 0;
 }
-
-// ── erbe: DER STEMPEL ERBT ÜBER DEN BAUM ──────────────────────────────────────────────────────────────────────────────
-// 26.11., z747–z749: ein Stempel „Abgabe …“ (EIN Elter, derselbe Baum wie der grüne Vorprüf-Kopf) wartete Stempel → fährt 24 · 44 ·
-// 21 min, denn an seinem eigenen SHA starteten ein Code-Check (5 Jobs) und eine GPU-Probe (3 Jobs) in derselben GitHub-Reihe wie die
-// Batterien (20 Läufer, 85–150 wartende Jobs, kein FIFO; 88f5904e: Code-Check 14 min, Probe 16 min für ein Urteil, das am Elter f768ab96
-// über dem Baum dac55cd9 schon stand). DAS GESETZ: ein w2*-Kopf, dessen Betreff mit „Abgabe “ beginnt, startet in check.yml und
-// gpu-probe.yml KEINEN Job (STEMPEL dort); sein Urteil ist das Urteil seiner Kette — der Elter und, über weitere Stempel mit
-// demselben Baum, bis ERBE_TIEFE Glieder. Bereit heißt: am nächsten Glied mit einem Code-Check ist dessen jüngster Lauf (sein jüngster
-// Versuch) completed/success, ein grüner Lauf der Kette trägt die volle Batterie n/n, und die GPU-Probe steht wie ci.sh sie druckt
-// (bereit() liest sie nur, wenn der Zweig das Spiel berührt). Abgebrochen ist kein Urteil (der Kopf wartet beim Namen); ein Kopf mit
-// eigenem Baum, ein Merge und ein Betreff ohne „Abgabe “ erben nichts (ERBE KEINS: der alte Weg über ci.sh am eigenen SHA).
-// Leser: zug-dienst.sh bereit() — ERBE GRÜN fährt im selben Takt. Linse: selbsttestErbe (vier Fälle am echten git-Baum).
-const ERBE_TIEFE = 4;
-const rufVon = (m) => {
-    const mk = [...String(m || "").matchAll(/\[gpu-probe:([^\]\n]*)\]/g)];
-    return mk.length === 1 ? mk[0][1].split(",").map((p) => p.trim()) : null;
-};
-// erbeKette(sha, lies) — lies(sha) → { sha, tree, parents: [sha], message }; → { kopf, kette: [Glied, …], kein: grund|null }
-function erbeKette(sha, lies) {
-    const kopf = lies(sha);
-    const s8 = sha.slice(0, 8);
-    if (!/^Abgabe /.test(kopf.message)) return { kopf, kette: [], kein: `${s8}: der Betreff beginnt nicht mit »Abgabe « — kein Stempel` };
-    if (kopf.parents.length !== 1) return { kopf, kette: [], kein: `${s8}: ${kopf.parents.length} Eltern — ein Merge erbt nichts` };
-    const kette = [];
-    for (let c = kopf; c.parents.length === 1 && kette.length < ERBE_TIEFE; ) {
-        const e = lies(c.parents[0]);
-        if (e.tree !== c.tree) break;
-        kette.push(e);
-        c = e;
-    }
-    if (kette.length) return { kopf, kette, kein: null };
-    const e = lies(kopf.parents[0]);
-    return { kopf, kette, kein: `${s8}: Baum ${kopf.tree.slice(0, 8)} ≠ Baum ${e.tree.slice(0, 8)} des Elters ${e.sha.slice(0, 8)} — der Kopf trägt Inhalt, er erbt nichts` };
+// erbeUrteil({ kopf: { sha, tree }, notiz }) — rein (der Selbsttest) → { wort: "GRUEN"|"WARTET", grund, zeilen }
+function erbeUrteil({ kopf, notiz }) {
+    const [s8, t8] = [kopf.sha.slice(0, 8), kopf.tree.slice(0, 8)];
+    const u = pulsUrteil(notiz, `Puls des Machers, Notiz am Baum ${t8}`);
+    if (!u) return { wort: "WARTET", grund: `keine Notiz am Baum ${t8} — der Kopf fährt, der Puls am Zug-Gerät urteilt am Kandidaten`, zeilen: [] }; // prettier-ignore
+    if (u.wort !== "GRUEN") return { wort: "WARTET", grund: `der Puls des Machers am Baum ${t8} ist ROT — ${u.zeile}`, zeilen: [] };
+    const wo = u.zeile.replace(/^GRUEN · /, "");
+    return { wort: "GRUEN", grund: `${wo} — die volle Batterie richtet am main (Nachwache)`, zeilen: [`  Code-Check: completed success (${s8}: ${wo})`, "    voll: 0/0"] }; // prettier-ignore
 }
-// das Urteil EINES Code-Check-Laufs (jobs = die Jobs seines jüngsten Versuchs): GRUEN { voll: [grün, n] } · LAEUFT · ROT · OHNE
-// (abgebrochen, übersprungen …: kein Urteil). Der Wackler ohne Täter (WACKEL_RE) gilt grün wie in ci.sh — und (pipeline-fluss-1,
-// 01.12.) das GEERBTE Rot: `erbt(Schritt)` → { main8, job } nennt einen Schritt, der in der jüngsten vollen Batterie des main selbst
-// rot ist UND dessen Lese-Menge der Diff des Kopfs nicht berührt (`geerbtUrteil`); er hält den Kopf nicht und steht beim Namen.
-function laufUrteil(run, erbt = () => null) {
-    if (run.status !== "completed") return { wort: "LAEUFT", text: `${run.status} -` };
-    const jobs = run.jobs || [];
-    const f = jobs.filter((j) => j.conclusion === "failure");
-    const geerbt = [];
-    const tragbar = (n) => {
-        if (WACKEL_RE.test(n)) return true;
-        const e = erbt(n);
-        return e ? geerbt.push(`geerbt: ${n}, main ${e.main8}, Job ${e.job}`) > 0 : false;
-    };
-    const wackel =
-        run.conclusion === "failure" &&
-        f.length > 0 &&
-        jobs.every((j) => ["success", "skipped", "failure"].includes(j.conclusion)) &&
-        f.every((j) => rotSchritte(j).map(tragbar).every(Boolean));
-    if (run.conclusion !== "success" && !wackel)
-        return { wort: run.conclusion === "failure" ? "ROT" : "OHNE", text: `completed ${run.conclusion}` };
-    const v = jobs.filter((j) => /^voll /.test(j.name) && j.conclusion !== "skipped"); // eine übersprungene Gruppe ist keine Fahrt
-    const g = [...new Set(geerbt)];
-    return { wort: "GRUEN", text: `completed success${g.length ? ` (${g.join(" · ")})` : ""}`, geerbt: g, voll: [v.filter((j) => j.conclusion === "success" || (wackel && f.includes(j))).length, v.length] }; // prettier-ignore
-}
-// GEERBT ODER EIGEN (rein, der Selbsttest): rot = die roten Schritte des Kopfs, mainRot = Map Schritt → { main8, job } der jüngsten
-// VOLLEN Batterie des main, liest = { Schritt: { liest } } aus der EINEN Lese-Quelle (scripts/ci-kopf.cjs --liest). Geerbt nur, wo
-// main denselben Schritt rot trägt UND die Quelle für ihn ausdrücklich „liest nicht“ sagt — jede Lücke (kein Eintrag, keine Quelle)
-// ist EIGEN (fail-closed). → Map Schritt → { main8, job }
-function geerbtUrteil({ rot, mainRot, liest }) {
-    const m = new Map();
-    for (const n of rot) if (mainRot.has(n) && liest && liest[n] && liest[n].liest === false) m.set(n, mainRot.get(n));
-    return m;
-}
-// erbeUrteil({ kopf, kette, laeufe }) — laeufe: Map sha → [{ id, name, event, status, conclusion, jobs }]; rein (der Selbsttest)
-// → { wort: "GRUEN"|"WARTET"|"KEINS", von, grund, zeilen } — zeilen in der Form von ci.sh (bereit() liest „Code-Check:“ · „GPU-Probe“)
-function erbeUrteil({ kopf, kette, kein, laeufe, erbt = () => null, lokal = () => null }) {
-    if (kein) return { wort: "KEINS", grund: kein, zeilen: [] };
-    // der Name des Laufs: „Code-Check“, die Probe trägt ihren run-name „GPU-Probe <zweig> <sha>“ (gpu-probe.yml)
-    // EIN ÜBERSPRUNGENER LAUF IST KEIN LAUF (27.11., z811): am Stempel „Abgabe …“ startet kein Job, GitHub schreibt dennoch je Workflow
-    // einen Lauf „completed/skipped“. Der Neu-Stempel auf einem gefahrenen Stempel (Täter-Suche `neuerBetreff`, oder von Hand) fand
-    // darum am alten Stempel „einen Lauf“ und wartete für immer („… trägt kein Urteil (skipped)“) statt durch ihn hindurch vom
-    // Vorprüf-Kopf zu erben. Abgebrochen bleibt ein Lauf ohne Urteil (der Kopf wartet beim Namen) — nur „skipped“ fällt hier.
-    const je = (sha, name) =>
-        (laeufe.get(sha) || [])
-            .filter((r) => (r.name === name || String(r.name).startsWith(name + " ")) && ["push", "workflow_dispatch"].includes(r.event) && !(r.status === "completed" && r.conclusion === "skipped"))
-            .sort((a, b) => b.id - a.id);
-    const s8 = (s) => s.slice(0, 8);
-    const zeilen = [];
-    // die GPU-Probe: das nächste Glied, dessen Ruf jede Probe des Kopf-Rufs nennt und das einen Lauf trägt — sein jüngster
-    const ruf = rufVon(kopf.message) || [];
-    const pg = kette.find((g) => je(g.sha, "GPU-Probe").length && ruf.every((p) => (rufVon(g.message) || []).includes(p)));
-    if (pg) {
-        const r = je(pg.sha, "GPU-Probe")[0];
-        zeilen.push(`  GPU-Probe: ${r.status} ${r.conclusion || "-"} (geerbt von ${s8(pg.sha)}, Lauf ${r.id})`);
-    } else zeilen.push(`  GPU-Probe: keine — kein Glied der Kette (${kette.map((g) => s8(g.sha)).join(" → ")}) fuhr den Ruf ${ruf.join(", ") || "(leer)"}`);
-    // der Code-Check: das nächste Glied mit einem Lauf, dessen jüngster Lauf urteilt
-    const cg = kette.find((g) => je(g.sha, "Code-Check").length);
-    // DER PULS AM EIGENEN GERÄT AM EINLASS (02.12., Ausfall von GitHub Actions: Leib-Kopf 7922e08c stand 25 min ohne Lauf, der
-    // Stempler wartete auf nichts): trägt das nächste Glied mit Code-Check dort KEIN fertiges Urteil (oder kein Glied einen Lauf),
-    // urteilt der lokale Puls am nächsten Glied, das einen trägt — derselbe Leser wie am Kandidaten (lokalUrteil, EINE Quelle:
-    // die Schritte des Jobs `puls` aus check.yml des Baums). Ein fertiger Lauf der CI geht vor; rot wartet beim Schritt.
-    if (!cg || je(cg.sha, "Code-Check")[0].status !== "completed") {
-        const lg = kette.map((g) => ({ g, u: lokal(g.sha) })).find((x) => x.u);
-        if (lg) {
-            if (lg.u.wort !== "GRUEN") return { wort: "WARTET", von: lg.g.sha, grund: `der Puls am eigenen Gerät am Elter ${s8(lg.g.sha)} ist rot — ${lg.u.zeile}`, zeilen };
-            zeilen.unshift(`  Code-Check: completed success (geerbt von ${s8(lg.g.sha)} — ${lg.u.zeile.replace(/^GRUEN · /, "")})`, `    voll: 0/0`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — der Puls am eigenen Gerät von ${s8(lg.g.sha)}, die volle Batterie richtet am main (Nachwache)`); // prettier-ignore
-            return { wort: "GRUEN", von: lg.g.sha, grund: `der Puls am eigenen Gerät grün am Elter ${s8(lg.g.sha)} — die volle Batterie richtet am main (Nachwache)`, zeilen };
-        }
-    }
-    if (!cg) return { wort: "WARTET", von: kette[0].sha, grund: `kein Glied der Kette (${kette.map((g) => s8(g.sha)).join(" → ")}) trägt einen Code-Check`, zeilen };
-    const cr = je(cg.sha, "Code-Check")[0];
-    const cu = laufUrteil(cr, erbt);
-    zeilen.unshift(`  Code-Check: ${cu.text} (geerbt von ${s8(cg.sha)}, Lauf ${cr.id})`);
-    if (cu.wort !== "GRUEN") {
-        const was = { LAEUFT: "läuft noch", ROT: "ist ROT", OHNE: cr.conclusion === "cancelled" ? "ist abgebrochen — abgebrochen ist kein Urteil" : `trägt kein Urteil (${cr.conclusion})` }[cu.wort];
-        return { wort: "WARTET", von: cg.sha, grund: `der jüngste Code-Check am Elter ${s8(cg.sha)} (Lauf ${cr.id}) ${was}`, zeilen };
-    }
-    // die volle Batterie: ein grüner Lauf der Kette ab diesem Glied trägt sie n/n (die Vorprüfung mit [ci voll])
-    const ab = kette.slice(kette.indexOf(cg));
-    let voll = null;
-    for (const g of ab)
-        for (const r of je(g.sha, "Code-Check")) {
-            const u = laufUrteil(r, erbt);
-            if (!voll && u.wort === "GRUEN" && u.voll[1] > 0 && u.voll[0] === u.voll[1]) voll = { g, r, u };
-        }
-    if (!voll) {
-        // EIN URTEIL AM MAIN (2.12., wie `bereit`): fuhr am urteilenden Glied keine voll-Gruppe, ist der Puls das Urteil des Kopfs — die
-        // volle Batterie richtet einmal am main (die Nachwache, nie blockierend, die Landungen seit dem grünen main beim Namen). FUHR
-        // sie dort und steht an keinem grünen Lauf der Kette n/n, wartet der Kopf wie bisher beim Namen (wer fragt, hört zu).
-        const fuhr = (cr.jobs || []).some((j) => /^voll /.test(j.name) && j.conclusion !== "skipped");
-        if (fuhr)
-            return { wort: "WARTET", von: cg.sha, grund: `die volle Batterie fuhr am Elter ${s8(cg.sha)} (Lauf ${cr.id}, voll ${cu.voll.join("/")}) und steht an keinem grünen Lauf der Kette (${ab.map((g) => s8(g.sha)).join(" → ")}) n/n`, zeilen };
-        zeilen.splice(1, 0, `    voll: 0/0`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)} (der Puls), die volle Batterie richtet am main (Nachwache)`, ...cu.geerbt.map((x) => `    ${x}`)); // prettier-ignore
-        return { wort: "GRUEN", von: cg.sha, grund: `Code-Check Lauf ${cr.id} grün (der Puls) — die volle Batterie richtet am main (Nachwache)`, zeilen };
-    }
-    zeilen.splice(1, 0, `    voll: ${voll.u.voll.join("/")}`, `    geerbt: der Stempel ${s8(kopf.sha)} ist sein Baum — Code-Check von ${s8(cg.sha)}, volle Batterie von ${s8(voll.g.sha)} (Lauf ${voll.r.id})`, ...[...new Set([...cu.geerbt, ...voll.u.geerbt])].map((x) => `    ${x}`)); // prettier-ignore
-    return { wort: "GRUEN", von: cg.sha, grund: `Code-Check Lauf ${cr.id} grün, volle Batterie ${voll.u.voll.join("/")} (Lauf ${voll.r.id} an ${s8(voll.g.sha)})`, zeilen };
-}
-// die Läufe je Glied aus der API (je SHA bis zu vier Blicke, die Suche antwortet zuweilen leer) und die Jobs der Code-Checks
-async function erbeLaeufe(kette) {
-    const m = new Map();
-    for (const g of kette) {
-        let rs = [];
-        for (const n of [50, 49, 48, 47]) {
-            rs = (await api(`/actions/runs?head_sha=${g.sha}&per_page=${n}`)).workflow_runs || [];
-            if (rs.length) break;
-        }
-        // der Filter der API hinkt (wie runsFuer): ohne Fund die jüngsten 100 Läufe, gefiltert auf den SHA
-        if (!rs.some((x) => x.name === "Code-Check"))
-            rs = rs.concat(((await api(`/actions/runs?per_page=100`)).workflow_runs || []).filter((x) => x.head_sha === g.sha && !rs.some((y) => y.id === x.id)));
-        for (const r of rs) if (r.name === "Code-Check" && r.status === "completed") r.jobs = (await api(`/actions/runs/${r.id}/jobs?filter=latest&per_page=100`)).jobs || [];
-        m.set(g.sha, rs);
-    }
-    return m;
-}
-// erbe <zweig@sha> — Exit 0 „ERBE GRÜN …“ (bereit im selben Takt) · 1 „ERBE WARTET …“ · 3 „ERBE KEINS …“ (der alte Weg) · 2 die Maschine
+// erbe <zweig@sha> — Exit 0 „ERBE GRÜN …“ (bereit im selben Takt) · 1 „ERBE WARTET …“ (rot: draußen beim Namen; ohne Notiz: fährt) · 2 die Maschine
 async function erbe(args) {
     const [z, s] = String(args[0] || "").split("@");
     if (!z || !s) throw new Error("Aufruf: erbe <zweig@sha>");
-    const lies = (x) => {
-        const [h, t, p, ...m] = git(["log", "-1", "--format=%H%n%T%n%P%n%B", x], VOLL).split("\n");
-        return { sha: h, tree: t, parents: p ? p.split(" ") : [], message: m.join("\n") };
-    };
-    const k = erbeKette(git(["rev-parse", s], VOLL), lies);
-    const laeufe = k.kein ? new Map() : await erbeLaeufe(k.kette);
-    // GEERBTES ROT: nur wenn ein Code-Check der Kette rote Schritte trägt, die main in seiner jüngsten vollen Batterie selbst rot trägt
-    const rot = [...laeufe.values()].flat().filter((r) => r.name === "Code-Check" && r.conclusion === "failure").flatMap((r) => (r.jobs || []).filter((j) => j.conclusion === "failure").flatMap(rotSchritte)); // prettier-ignore
-    let erbt = () => null;
-    if (rot.length) {
-        const main = await mainBatterie();
-        const kandidaten = rot.filter((n) => main.rot.has(n));
-        if (kandidaten.length) {
-            const q = leseQuelle(k.kopf.sha);
-            if (q.fehler) console.log(`ERBE: kein geerbtes Rot — ${q.fehler}`);
-            const m = geerbtUrteil({ rot: kandidaten, mainRot: main.rot, liest: q.schritte });
-            for (const n of kandidaten) if (!m.has(n)) console.log(`ERBE: „${n}" ist EIGEN — main ${main.sha8} trägt es rot, aber ${q.schritte && q.schritte[n] ? q.schritte[n].grund : "die Lese-Quelle schweigt"}`); // prettier-ignore
-            erbt = (n) => m.get(n) || null;
-        }
-    }
-    const u = erbeUrteil({ ...k, laeufe, erbt, lokal: lokalUrteil });
-    const kz = `${z}@${k.kopf.sha.slice(0, 8)}`;
-    console.log(u.wort === "KEINS" ? `ERBE KEINS ${kz}: ${u.grund}` : `ERBE ${u.wort === "GRUEN" ? "GRÜN" : "WARTET"} ${kz} von ${u.von.slice(0, 8)}: ${u.grund}`);
+    const [sha, tree] = git(["log", "-1", "--format=%H %T", s], VOLL).split(" ");
+    const u = erbeUrteil({ kopf: { sha, tree }, notiz: notizAmBaum(tree, VOLL) });
+    console.log(`ERBE ${u.wort === "GRUEN" ? "GRÜN" : "WARTET"} ${z}@${sha.slice(0, 8)}: ${u.grund}`);
     for (const l of u.zeilen) console.log(l);
-    return { GRUEN: 0, WARTET: 1, KEINS: 3 }[u.wort];
-}
-
-// DIE JÜNGSTE VOLLE BATTERIE DES MAIN (der Richter für geerbtes Rot): der neueste push-Lauf auf main, dessen Batterie zu Ende fuhr
-// und JEDEN voll-Job trug (main wählt nie) → { sha8, lauf, rot: Map Schritt → { main8, job } }; erbte main über den Baum (ci-erbe-1),
-// urteilt der geerbte Lauf (mainLauf) — der Kopf von main IST sein Baum plus Stufe
-async function mainBatterie() {
-    const r = await api("/actions/workflows/check.yml/runs?branch=main&event=push&per_page=20");
-    for (const run of (r.workflow_runs || []).filter((x) => x.head_branch === "main").sort((a, b) => b.id - a.id)) {
-        const { jobs } = await mainLauf(run);
-        const u = battUrteil(jobs);
-        if (!u || u.wort === "LAEUFT" || u.wort === "ABGEBROCHEN" || u.n !== u.gesamt) continue;
-        const main8 = run.head_sha.slice(0, 8);
-        return { sha8: main8, lauf: run.id, rot: new Map((u.rotJobs || []).map((x) => [x.schritt, { main8, job: x.job }])) };
-    }
-    return { sha8: "?", lauf: null, rot: new Map() };
-}
-// DIE LESE-QUELLE AM KOPF (dieselbe wie die Auswahl der Batterie, scripts/ci-kopf.cjs --liest): das Werkzeug aus main, sonst aus dem
-// Kopf selbst (der Kopf, der es bringt) — in einem Temp-Ordner (git archive), es liest den Baum des Kopfs über git show
-function leseQuelle(sha) {
-    for (const quelle of ["origin/main", sha]) {
-        if (git(["cat-file", "-e", `${quelle}:scripts/ci-kopf.cjs`], VOLL, true).status !== 0) continue;
-        if (!/--liest/.test(git(["show", `${quelle}:scripts/ci-kopf.cjs`], VOLL))) continue;
-        const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-liest-"));
-        try {
-            const tar = path.join(d, "q.tar");
-            git(["archive", "-o", tar, quelle, "scripts", "package.json", "cores.manifest.json"], VOLL);
-            spawnSync("tar", ["-xf", tar, "-C", d], { windowsHide: true });
-            const r = spawnSync(process.execPath, [path.join(d, "scripts", "ci-kopf.cjs"), "--liest", "--repo", VOLL, "--kopf", sha, "--basis", "origin/main"], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
-            if (r.status !== 0) return { fehler: `die Lese-Quelle (${quelle}) wirft: ${String(r.stderr).trim().split("\n").pop()}` };
-            return JSON.parse(r.stdout);
-        } finally {
-            fs.rmSync(d, { recursive: true, force: true });
-        }
-    }
-    return { fehler: "die Lese-Quelle fehlt (weder main noch der Kopf trägt ci-kopf.cjs --liest)" };
+    return u.wort === "GRUEN" ? 0 : 1;
 }
 
 // ── urteil ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 // die Wackler ohne je einen Täter (08.11., z296–z322: Fenster-Wand 6×, K6 5× rot, 0 Täter) — kein Neulauf, sie blockieren nie (landen --wackler-frei)
 const WACKEL_RE = new RegExp(process.env.ZUG_WACKEL || "Fenster-Wand|Kamera-Leib auf der Karte|Fahr-Linse des Lebens|Erst-Zeichnungs-Wand");
-// DAS URTEIL AM KANDIDATEN IST KOPF UND PULS (LANDUNG ≤ 10 MIN, 23.11.): jeder Job des Laufs außer voll und echt (NIE_IM_ZUG). Bis
-// hier wartete der Zug auf die volle Batterie — oder auf ihr Baum-Erbe, das nur bei EINEM Zweig und gleichem Baum griff (erbeVoll) —
-// und auf jedes Bein der Karten (der Zweig echt hier und in landen, der swiftshader-Hinweis): z695 Wand 29,4 min. Die Batterie urteilte
-// am Zweig-Kopf, die Wechselwirkung der Zweige und die Stufe sieht die Nachwache auf main nach der Landung (`nachwache`).
-// urteilAus({ run, jobs, neulauf }) → { wort, rot?, wackler?, neulauf? (der Rerun ist anzustoßen), zeile } — ohne Netz (Selbsttest)
-function urteilAus({ run, jobs, neulauf = true }) {
-    const { letzte, wackler } = lesart(jobs.filter((j) => !NIE_IM_ZUG.test(j.name)));
-    const ort = `Lauf ${run.id} (${run.head_branch}, Versuch ${run.run_attempt}) · voll erbt vom Zweig-Kopf (bereit), echt fährt im Zug nie`;
-    const lauf = [...letzte].filter(([, j]) => j.status !== "completed").map(([n]) => kurz(n));
-    const fehlt = PFLICHT.filter((n) => ![...letzte.keys()].some((k) => kurz(k) === n));
-    // ein Pflicht-Job, den der Lauf noch nicht zeigt, kommt noch — erst ein fertiger Lauf ohne ihn ist UNVOLL
-    if (lauf.length || (fehlt.length && run.status !== "completed"))
-        return { wort: "LAEUFT", zeile: `LAEUFT ${ort}: ${[...lauf, ...fehlt].join(", ") || run.status}` };
-    const rot = [...letzte].filter(([, j]) => ROT.has(j.conclusion)).flatMap(([n, j]) => rotSchritte(j).map((s) => ({ n: kurz(n), s })));
-    if (!rot.length) {
-        if (fehlt.length) return { wort: "UNVOLL", zeile: `UNVOLL ohne ${fehlt.join(", ")} · ${ort}` };
-        return wackler.length
-            ? { wort: "GRUEN", wackler, zeile: `GRUEN mit Wackler ${wackler.join(", ")} · ${ort}` }
-            : { wort: "GRUEN", zeile: `GRUEN · ${ort}` };
-    }
-    const namen = rot.map((r) => `${r.n}/${r.s}`).join(", ");
-    if (run.run_attempt < 2 && neulauf && !rot.every((r) => WACKEL_RE.test(r.s)))
-        // der Neulauf der gefallenen Jobs geht erst nach dem Ende des Laufs (die API weist ihn sonst ab)
-        return run.status === "completed"
-            ? { wort: "LAEUFT", rot, neulauf: true, zeile: `LAEUFT Neulauf angestoßen für ${namen} · ${ort}` }
-            : { wort: "LAEUFT", rot, zeile: `LAEUFT rot ${namen} — der Neulauf folgt nach dem Ende des Laufs · ${ort}` };
-    return { wort: "ROT", rot, zeile: `ROT ${namen} · ${ort}` };
-}
-// DER PULS AM EIGENEN GERÄT (02.12., Ausfall von GitHub Actions: der Push des Kandidaten 943960c2 erzeugte 20 min keinen Lauf, der
-// Fahrer hätte 120 min auf nichts gewartet): trägt die CI am Kopf KEIN fertiges Urteil, urteilt der lokale Puls — puls-lokal.cjs
-// fährt die Schritte des Jobs `puls` aus check.yml des Baums selbst (EINE Quelle), das Urteil je Schritt steht in
-// <tmp>/claude/w4/puls-lokal/<sha>.json. Ein fertiger Lauf der CI geht vor; die Nachwache am main richtet wie immer.
+// DAS URTEIL AM KANDIDATEN (w28-ci-faellt-k1, 3.12.): kein Cloud-Lauf mehr — integ-probe, zug-a und zug-b wecken keinen (check.yml
+// nur auf main), der Lauf dort und sein Neulauf (urteilAus, bis hier je Kandidat 2 Puls-Jobs in der GitHub-Reihe) fielen. Zwei Wege:
+// (1) DER KANDIDAT ERBT DEN PULS SEINES KOPFS: ist sein Baum der Baum eines gemergten Kopfs plus die Versions-Stufe byte-genau (EIN
+// Kopf auf dem aktuellen main) — die EINE Quelle ist scripts/ci-kopf.cjs `erbeVon` aus dem Kandidaten selbst, dieselbe, mit der die
+// Nachwache am main erbt —, und trägt dieser Baum die Notiz des Machers, ist sie das Urteil: der zweite Puls fällt.
+// (2) DER PULS AM ZUG-GERÄT (02.12., puls-am-geraet.sh, gestartet von fahre.sh, wenn (1) nicht trägt): <LOKAL>/<sha>.json.
+// Trägt keiner, LAEUFT der Kandidat (fahre.sh fragt je 30 s); die Nachwache am main bleibt die einzige Cloud-CI.
 const LOKAL = process.env.ZUG_LOKAL || path.join(os.tmpdir(), "claude", "w4", "puls-lokal");
 function lokalUrteil(sha, dir = LOKAL) {
     let j;
@@ -430,35 +170,70 @@ function lokalUrteil(sha, dir = LOKAL) {
     } catch (e) {
         return null;
     }
-    if (j.sha !== sha || !Array.isArray(j.schritte) || !j.schritte.length) return null;
-    const ort = `Puls lokal (${j.geraet || "?"}, ${j.schritte.length} Schritte, ${j.sek} s) — die CI trägt am Kopf kein fertiges Urteil`;
-    const rot = j.schritte.filter((s) => s.exit !== 0).map((s) => ({ n: `puls ${s.gruppe}/2`, s: s.name }));
-    return rot.length
-        ? { wort: "ROT", rot, lokal: true, zeile: `ROT ${rot.map((r) => `${r.n}/${r.s}`).join(", ")} · ${ort}` }
-        : { wort: "GRUEN", lokal: true, zeile: `GRUEN · ${ort}` };
+    if (j.sha !== sha) return null;
+    const u = pulsUrteil(j, "Puls am Zug-Gerät");
+    return u && { ...u, lokal: true };
 }
-async function urteilVon(sha, { neulauf = true } = {}) {
-    const alle = await runsFuer(sha, ["integ-probe", "zug-a", "zug-b"]);
-    const runs = alle.filter((r) => r.conclusion !== "cancelled" || r.status !== "completed");
-    const lokal = lokalUrteil(sha);
-    if (lokal && !runs.some((r) => r.status === "completed")) return lokal;
-    if (!runs.length) {
-        // ein ABGEBROCHENER Lauf ist ein Rot mit EINEM Neulauf — vorher hieß er „KEIN LAUF", und der Fahrer wartete 120 min auf nichts
-        const ab = alle.filter((r) => r.status === "completed" && r.conclusion === "cancelled").sort((a, b) => b.id - a.id)[0];
-        if (!ab) return { wort: "KEIN LAUF", zeile: `KEIN LAUF am ${sha.slice(0, 8)}` };
-        const ort = `Lauf ${ab.id} (${ab.head_branch}, Versuch ${ab.run_attempt})`;
-        if (ab.run_attempt < 2 && neulauf) {
-            const st = await api(`/actions/runs/${ab.id}/rerun-failed-jobs`, "POST");
-            return { wort: "LAEUFT", run: ab, zeile: `LAEUFT Neulauf des abgebrochenen Laufs angestoßen (HTTP ${st}) · ${ort}` };
+// der Teil-Checkout des Jobs `kopf` in check.yml: genau die Dateien, die erbeVon lädt
+const ERBE_DATEIEN = ["scripts/ci-kopf.cjs", "scripts/lib/urteil-zeile.cjs", "scripts/bump-version.cjs", "scripts/lib/stamm.cjs"];
+// erbeVon aus dem Kandidaten (seine Dateien in einem Temp-Ordner, die Geschichte aus repo) → { glieder, grund } · { faehrt }
+function kandidatErbe(sha, repo = INTEG) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-erbe-"));
+    try {
+        for (const f of ERBE_DATEIEN) {
+            const r = git(["show", `${sha}:${f}`], repo, true);
+            if (r.status !== 0) return { faehrt: `der Kandidat trägt ${f} nicht` };
+            fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+            fs.writeFileSync(path.join(d, f), r.stdout);
         }
-        return { wort: "ROT", run: ab, rot: [{ n: "abgebrochen", s: ort }], zeile: `ROT abgebrochen · ${ort}` };
+        const js = "const k = require(process.argv[1]); process.stdout.write(JSON.stringify(k.erbeVon(process.argv[2], k.gitLeser(process.argv[3]))));";
+        const r = spawnSync(process.execPath, ["-e", js, path.join(d, "scripts", "ci-kopf.cjs"), sha, repo], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
+        try {
+            return JSON.parse(r.stdout);
+        } catch (e) {
+            return { faehrt: `erbeVon urteilte nicht: ${String(r.stderr || r.stdout).trim().split("\n").pop()}` };
+        }
+    } finally {
+        fs.rmSync(d, { recursive: true, force: true });
     }
-    runs.sort((a, b) => (b.head_branch === "integ-probe") - (a.head_branch === "integ-probe") || b.id - a.id);
-    const run = runs[0];
-    const u = urteilAus({ run, jobs: await jobsAlle(run), neulauf });
-    if (!u.neulauf) return { ...u, run };
-    const st = await api(`/actions/runs/${run.id}/rerun-failed-jobs`, "POST");
-    return { ...u, run, zeile: u.zeile.replace("Neulauf angestoßen", `Neulauf angestoßen (HTTP ${st})`) };
+}
+// rein (der Selbsttest): e = das Erbe, baumVon(sha) → Baum, notiz(Baum) → JSON | null → { u } (das geerbte Urteil) · { grund }
+function kandidatUrteil({ e, baumVon, notiz }) {
+    if (!e || !e.glieder) return { grund: `kein Erbe — ${e ? e.faehrt : "?"}` };
+    const baeume = [...new Set(e.glieder.map(baumVon))];
+    for (const t of baeume) {
+        const u = pulsUrteil(notiz(t), `Puls des Machers am Baum ${t.slice(0, 8)}, geerbt: ${e.grund}`);
+        if (u) return { u: { ...u, geerbt: true } };
+    }
+    return { grund: `${e.grund} — aber keine Notiz am Baum ${baeume.map((t) => t.slice(0, 8)).join(", ")}` };
+}
+// das Erbe je Kandidat EINMAL (fahre.sh fragt je 30 s; erbeVon liest den ganzen Baum), die Notiz je Frage neu
+function kandidatGeerbt(sha, repo = INTEG, dir = LOKAL) {
+    const merk = path.join(dir, `${sha}.erbe.json`);
+    let e;
+    try {
+        e = JSON.parse(fs.readFileSync(merk, "utf8"));
+    } catch (x) {
+        e = kandidatErbe(sha, repo);
+        try {
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(merk, JSON.stringify(e));
+        } catch (y) {}
+    }
+    let geholt = false;
+    const notiz = (t) => {
+        const j = notizAmBaum(t, repo, !geholt);
+        geholt = true;
+        return j;
+    };
+    return kandidatUrteil({ e, baumVon: (g) => git(["rev-parse", `${g}^{tree}`], repo), notiz });
+}
+async function urteilVon(sha) {
+    const lokal = lokalUrteil(sha);
+    if (lokal) return lokal;
+    const k = kandidatGeerbt(sha);
+    if (k.u) return k.u;
+    return { wort: "LAEUFT", zeile: `LAEUFT der Puls am Zug-Gerät urteilt am ${sha.slice(0, 8)} (puls-am-geraet.sh) · ${k.grund}` };
 }
 
 // ── nachwache ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -489,7 +264,7 @@ function battUrteil(jobs) {
 // DAS GEERBTE URTEIL DES MAIN (ci-erbe-1, 2.12.): erbt der Kopf von main über den Baum (scripts/ci-kopf.cjs erbeVon: die Stufe steht
 // byte-genau über dem Merge eines geprüften Kopfs), fährt auf main keine Batterie — der Kopf-Richter nennt den Lauf, der sie trägt, in
 // seiner Notiz „Ein Urteil je Kopf: … erbt die volle Batterie grün: Lauf <id> an …“. Die Nachwache, der Ruf MAIN ROT und das geerbte
-// Rot (mainBatterie) lesen DIESEN Lauf als Urteil des main; ohne Notiz bleibt der Lauf ohne Batterie und zählt nicht (wie bisher).
+// Rot lesen DIESEN Lauf als Urteil des main; ohne Notiz bleibt der Lauf ohne Batterie und zählt nicht (wie bisher).
 // erbeAusNotiz(annotations) → Lauf-id | null (rein, der Selbsttest)
 const ERBE_NOTIZ = /erbt die volle Batterie grün: Lauf (\d+)/;
 function erbeAusNotiz(notizen) {
@@ -1617,14 +1392,14 @@ async function teile(args) {
         return 1;
     }
     if (!trocken) {
-        const u = await urteilVon(sha, { neulauf: false });
+        const u = await urteilVon(sha);
         if (u.wort !== "ROT") {
             console.log(`teile: Kandidat ${sha.slice(0, 8)} ist nicht ROT nach dem Neulauf (${u.zeile})`);
             return 1;
         }
     } else {
         try {
-            const u = await urteilVon(sha, { neulauf: false });
+            const u = await urteilVon(sha);
             console.log(`(trocken) Urteil am Kandidaten: ${u.zeile}`);
         } catch (e) {}
     }
@@ -1645,7 +1420,7 @@ async function teile(args) {
 // ── landen ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 async function landen(args) {
     const sha = git(["rev-parse", args.find((a) => !a.startsWith("--"))], INTEG);
-    const u = await urteilVon(sha, { neulauf: false });
+    const u = await urteilVon(sha);
     // --wackler-frei (08.11., Schöpfer „nach vorn“): z296–z322 fiel die Fenster-Wand 6× und K6 Kamera-Leib 5× rot, nie mit
     // Täter — jeder Neulauf kostete ~20 min. Ist JEDER rote Schritt ein benannter Wackler, landet der Kopf ohne Neulauf; den
     // Rückfall fängt die Messung nach der Landung (Ratsche), nie die Wand.
@@ -2277,30 +2052,7 @@ function probeTag(args) {
 // volle Batterie und jedes Bein der Karten sind Pflicht); die Nachwache nennt die Landungen seit dem letzten grünen main
 function selbsttestUrteil(pr) {
     const j = (name, conclusion, status = "completed", steps = []) => ({ name, conclusion, status, run_attempt: 1, steps });
-    const run = (status = "completed", run_attempt = 1) => ({ id: 7, head_branch: "integ-probe", run_attempt, status });
-    const zug = [j("kopf", "success"), j("puls 1/2", "success"), j("puls 2/2", "success")];
-    const uebersprungen = [...VOLL_PFLICHT.map((n) => j(n + " cpu", "skipped")), j("echt omen (GPU-Wände auf der Karte)", "skipped")];
-    const faelle = [
-        ["kopf und Puls grün, voll und echt übersprungen → GRUEN", { run: run(), jobs: [...zug, ...uebersprungen] }, "GRUEN"],
-        ["kopf und Puls grün, der Lauf ohne voll-Jobs → GRUEN (voll erbt)", { run: run(), jobs: zug }, "GRUEN"],
-        ["ein Bein der Karten läuft am selben Kopf (Abruf) → GRUEN, der Zug wartet nie auf die Karten", { run: run(), jobs: [...zug, j("echt omen (GPU-Wände auf der Karte)", null, "in_progress")] }, "GRUEN"],
-        ["voll rot in einem Abruf am selben Kopf → GRUEN (voll urteilte am Zweig-Kopf, main wacht)", { run: run(), jobs: [...zug, j("voll 3/18 cpu", "failure", "completed", [{ name: "Haus der Welt", conclusion: "failure" }])] }, "GRUEN"],
-        ["ein Puls läuft → LAEUFT", { run: run("in_progress"), jobs: [zug[0], zug[1], j("puls 2/2", null, "in_progress")] }, "LAEUFT"],
-        ["der Puls fehlt noch im laufenden Lauf → LAEUFT", { run: run("in_progress"), jobs: [zug[0]] }, "LAEUFT"],
-        ["ein Puls rot, Versuch 1 → Neulauf", { run: run(), jobs: [zug[0], zug[1], j("puls 2/2", "failure", "completed", [{ name: "Statik", conclusion: "failure" }])] }, "LAEUFT"],
-        ["ein Puls rot, Versuch 2 → ROT beim Schritt", { run: run("completed", 2), jobs: [zug[0], zug[1], j("puls 2/2", "failure", "completed", [{ name: "Statik", conclusion: "failure" }])] }, "ROT"],
-        ["der Kopf-Richter rot (Versuch 2) → ROT", { run: run("completed", 2), jobs: [j("kopf", "failure"), zug[1], zug[2]] }, "ROT"],
-    ];
-    const wort = (u, e) => {
-        const x = u(e);
-        return x.wort === "ROT" ? `ROT ${x.rot.map((r) => r.n + "/" + r.s).join(",")}` : x.wort;
-    };
-    for (const [n, e, soll] of faelle) {
-        const w = wort(urteilAus, e);
-        pr(`Urteil ${n} (${w})`, w.split(" ")[0] === soll);
-    }
-    pr("Urteil: der rote Puls nennt seinen Schritt", wort(urteilAus, faelle.find(([n]) => n.startsWith("ein Puls rot, Versuch 2"))[1]) === "ROT puls 2/2/Statik");
-    // der Puls am eigenen Gerät: grün nur mit jedem Schritt 0, rot nennt den Schritt, ein fremder SHA und eine leere Liste urteilen nicht
+    // der Puls am Zug-Gerät: grün nur mit jedem Schritt 0, rot nennt den Schritt, ein fremder SHA und eine leere Liste urteilen nicht
     {
         const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-lokal-"));
         const lege = (sha, schritte, als = sha) => fs.writeFileSync(path.join(d, `${als}.json`), JSON.stringify({ sha, geraet: "test", sek: 1, schritte }));
@@ -2314,15 +2066,25 @@ function selbsttestUrteil(pr) {
         pr("Puls lokal: ohne Schritte kein Urteil", lokalUrteil("e".repeat(40), d) === null && lokalUrteil("f".repeat(40), d) === null);
         fs.rmSync(d, { recursive: true, force: true });
     }
-    // DER MUTANT: das alte Gesetz — die volle Batterie ist Pflicht im Zug (PFLICHT mit voll 1–18) und jedes Bein der Karten (landen)
-    const altesGesetz = ({ run: r, jobs }) => {
-        const { letzte } = lesart(jobs);
-        const pfl = [...PFLICHT, ...VOLL_PFLICHT];
-        const gruen = (n) => [...letzte].some(([k, x]) => kurz(k) === n && x.conclusion === "success");
-        const beine = [...letzte].filter(([n]) => /^echt/.test(n)).map(([, x]) => x);
-        return { wort: pfl.every(gruen) && beine.length && beine.every((x) => x.conclusion === "success") ? "GRUEN" : "UNVOLL", rot: [] };
-    };
-    pr("Urteil: der Mutant „das alte Gesetz“ (voll und jedes Bein Pflicht) fällt am Kandidaten mit grünem kopf und Puls", wort(altesGesetz, faelle[0][1]) !== "GRUEN" && wort(altesGesetz, faelle[1][1]) !== "GRUEN");
+    // DER KANDIDAT ERBT DEN PULS SEINES KOPFS (w28-ci-faellt-k1): das Erbe (erbeVon) nennt den Kopf, sein Baum trägt die Notiz
+    {
+        const [K, T, S] = ["k".repeat(40), "7".repeat(40), "5".repeat(40)];
+        const gruen = { baum: T, geraet: "omen", sek: 272, schritte: [{ gruppe: 1, name: "Statik", exit: 0 }, { gruppe: 2, name: "ESLint", exit: 0 }] }; // prettier-ignore
+        const rot = { ...gruen, schritte: [{ gruppe: 1, name: "Statik", exit: 1 }] };
+        const stufe = { glieder: [K], grund: "Versions-Stufe V1.2.3 über Baum 77777777 = Kopf kkkkkkkk + Stufe (byte-gleich nachgefahren)" };
+        const ku = (e, n) => kandidatUrteil({ e, baumVon: (g) => (g === K ? T : S), notiz: (t) => (t === T ? n : null) });
+        const k1 = ku(stufe, gruen);
+        pr(`Kandidat: EIN Kopf auf main, sein Baum grün notiert → GRUEN ohne zweiten Puls (${k1.u && k1.u.zeile})`, k1.u && k1.u.wort === "GRUEN" && k1.u.geerbt && /Stufe/.test(k1.u.zeile)); // prettier-ignore
+        const k2 = ku(stufe, rot);
+        pr(`Kandidat: die Notiz des Kopfs rot → ROT beim Schritt (${k2.u && k2.u.zeile})`, k2.u && k2.u.wort === "ROT" && /puls 1\/2\/Statik/.test(k2.u.zeile));
+        const k3 = ku(stufe, null);
+        pr(`Kandidat: erbt, aber keine Notiz → kein Urteil, der Puls am Zug-Gerät fährt (${k3.grund})`, !k3.u && /keine Notiz am Baum 77777777/.test(k3.grund)); // prettier-ignore
+        const k4 = ku({ faehrt: "der Baum der Landung 507c248a ist kein geprüfter Kopf (8873a3f7) — der Zweig saß nicht auf dem Vor-main" }, gruen); // prettier-ignore
+        pr(`Kandidat: der Kopf saß auf einem alten main → kein Erbe, auch mit grüner Notiz (${k4.grund})`, !k4.u && /Vor-main/.test(k4.grund));
+        // der Mutant: „die Notiz des gemergten Kopfs gilt immer“ (ohne erbeVon) ließe den Kandidaten über einem alten main grün landen
+        const mutant = pulsUrteil(gruen, "Mutant");
+        pr("Kandidat: der Mutant „Notiz ohne Erbe“ wäre grün, wo das Gesetz den Puls fährt", mutant.wort === "GRUEN" && !k4.u);
+    }
     // die Nachwache: Läufe auf main, neueste zuerst
     const lauf = (id, sha, voll) => ({ run: { id, head_sha: sha.padEnd(40, "0") }, jobs: voll.map((c, i) => j(`voll ${i + 1}/18 cpu`, c === "lauf" ? null : c, c === "lauf" ? "in_progress" : "completed", c === "failure" ? [{ name: "Haus der Welt", conclusion: "failure" }] : [])) }); // prettier-ignore
     const bereich = [];
@@ -2355,121 +2117,57 @@ function selbsttestUrteil(pr) {
     const u8 = nw([lauf(52, "kkkk", ["skipped", "skipped"]), lauf(50, "jjjj", ["failure"])]);
     pr(`Nachwache: der Mutant „blind für das Erbe“ hielte das alte Rot (${u8.zeile})`, u8.wort === "ROT" && u8.sha.startsWith("jjjj"));
 }
-// DIE LINSE DES ERBES (26.11., zug-erbt-baum): ein echter git-Baum im Temp-Ordner (Vorprüf-Kopf V, Stempel S ohne Inhalt, Stempel S1
-// mit EINEM Byte mehr, Neu-Stempel S2 über S), die Läufe gestellt; je Fall der Name im ROT. Der Leser ist bereit() in zug-dienst.sh:
-// ERBE GRÜN und eine Zeile „GPU-Probe: completed success“ fahren im selben Takt, alles andere wartet beim Namen.
+// DIE LINSE DES ERBES (w28-ci-faellt-k1, 3.12.): ein echter git-Baum im Temp-Ordner mit Notizen unter refs/notes/puls — der Kopf H
+// des Machers, sein Stempel S (`commit-tree` desselben Baums auf ein anderes main, Betreff ohne »Abgabe«), ein Kopf mit rotem Puls,
+// einer ohne Notiz; je Fall der Name im ROT. Der Leser ist bereit() in zug-dienst.sh: ERBE GRÜN fährt, ein ROT bleibt beim Namen
+// draußen, ein WARTET ohne Rot fährt im selben Takt (der Puls am Zug-Gerät urteilt am Kandidaten).
 function selbsttestErbe(pr) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-erbe-"));
     try {
-        const g = (...a) => git(a, d);
+        const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+        const g = (...a) => {
+            const r = spawnSync("git", a, { cwd: d, encoding: "utf8", env, maxBuffer: 1 << 20, windowsHide: true });
+            if (r.status !== 0) throw new Error(`git ${a.join(" ")}: ${r.stderr}`);
+            return r.stdout.trim();
+        };
         g("init", "-q");
-        const env = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-        const ct = (tree, eltern, msg) =>
-            spawnSync("git", ["commit-tree", tree, ...eltern.flatMap((e) => ["-p", e]), "-m", msg], { cwd: d, encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 1 << 20, windowsHide: true }).stdout.trim();
         const baum = (text) => {
             fs.writeFileSync(path.join(d, "x.txt"), text);
             g("add", "x.txt");
             return g("write-tree");
         };
-        const a = ct(baum("a\n"), [], "WIP a [skip ci]");
-        const tv = baum("ab\n");
-        const v = ct(tv, [a], "Vorprüfung x 1 (auf main a): x [gpu-probe: bild:wiese@0.5] [ci voll]");
-        const s = ct(tv, [v], "Abgabe w28-x: x [gpu-probe: bild:wiese@0.5] [ci voll]");
-        const s1 = ct(baum("ac\n"), [v], "Abgabe w28-x: x [gpu-probe: bild:wiese@0.5] [ci voll]");
-        const s2 = ct(tv, [s], "Abgabe w28-x: neuer Kopf nach rotem z1 — x [gpu-probe: bild:wiese@0.5] [ci voll]");
-        const lies = (x) => {
-            const [h, t, p, ...m] = g("log", "-1", "--format=%H%n%T%n%P%n%B", x).split("\n");
-            return { sha: h, tree: t, parents: p ? p.split(" ") : [], message: m.join("\n") };
-        };
-        const job = (name, conclusion) => ({ name, conclusion, status: "completed", steps: [] });
-        const gruenJobs = ["puls 1/2", "puls 2/2", "kopf", ...VOLL_PFLICHT].map((n) => job(n, "success"));
-        const cc = (id, conclusion, jobs = gruenJobs) => ({ id, name: "Code-Check", event: "push", status: "completed", conclusion, jobs });
-        const gp = (id, conclusion) => ({ id, name: `GPU-Probe x ${v}`, event: "push", status: "completed", conclusion });
-        const urteil = (kopf, laeufe) => erbeUrteil({ ...erbeKette(kopf, lies), laeufe: new Map(laeufe) });
-        const probe = (u) => (u.zeilen.find((l) => /GPU-Probe/.test(l)) || "").includes("completed success");
-        const code = (u) => (u.zeilen.find((l) => /Code-Check:/.test(l)) || "").includes("completed success");
-        const bereit = (u) => u.wort === "GRUEN" && code(u) && probe(u);
-        const gruen = [[v, [cc(11, "success"), gp(21, "success")]]];
-        // (1) der Baum weicht um EIN Byte ab → erbt nicht (der alte Weg über den eigenen SHA)
-        const u1 = urteil(s1, gruen);
-        pr(`Erbe (1) Baum um ein Byte anders → ERBE KEINS (${u1.grund})`, u1.wort === "KEINS" && /trägt Inhalt/.test(u1.grund) && !bereit(u1));
-        // (2) die Batterie des Elters abgebrochen (jüngster Lauf cancelled über einem älteren grünen) → nicht bereit, beim Namen
-        const u2 = urteil(s, [[v, [cc(12, "cancelled", gruenJobs.map((j) => ({ ...j, conclusion: "cancelled" }))), cc(11, "success"), gp(21, "success")]]]);
-        pr(`Erbe (2) Batterie des Elters abgebrochen → WARTET (${u2.grund})`, u2.wort === "WARTET" && /Lauf 12\) ist abgebrochen — abgebrochen ist kein Urteil/.test(u2.grund) && !bereit(u2));
-        // (3) die Probe des Elters rot → die GPU-Probe-Zeile trägt failure, bereit() wartet
-        const u3 = urteil(s, [[v, [cc(11, "success"), gp(22, "failure")]]]);
-        pr(`Erbe (3) Probe des Elters rot → nicht bereit (${u3.zeilen.find((l) => /GPU-Probe/.test(l))})`, code(u3) && !probe(u3) && !bereit(u3));
-        // (4) der Elter grün → bereit im selben Takt, ohne einen Lauf am Stempel
-        const u4 = urteil(s, gruen);
-        pr(`Erbe (4) Elter grün → ERBE GRÜN ohne Lauf am Stempel (${u4.grund})`, bereit(u4) && u4.von === v && u4.zeilen.includes(`    voll: 18/18`));
-        // der Neu-Stempel über dem Stempel (Täter-Suche: leerer Commit auf den alten Stempel) erbt durch ihn hindurch vom Vorprüf-Kopf
-        // der Puls am eigenen Gerät am Einlass: ohne Lauf am Elter erbt der Stempel das lokale Urteil; rot wartet beim Schritt; ein
-        // FERTIGER Lauf der CI geht vor (rot bleibt rot, auch neben einem grünen lokalen Puls); ein laufender weicht dem lokalen
-        {
-            const lg = (sha) => (sha === v ? { wort: "GRUEN", lokal: true, zeile: "GRUEN · Puls lokal (test, 11 Schritte, 1 s)" } : null);
-            const lr = (sha) => (sha === v ? { wort: "ROT", lokal: true, zeile: "ROT puls 1/2/Statik · Puls lokal (test)" } : null);
-            const mit = (kopf, laeufe, lokal) => erbeUrteil({ ...erbeKette(kopf, lies), laeufe: new Map(laeufe), lokal });
-            const l1 = mit(s, [], lg);
-            pr(`Erbe lokal: kein Lauf am Elter, der Puls am Gerät grün → ERBE GRÜN (${l1.grund})`, l1.wort === "GRUEN" && code(l1) && l1.von === v && l1.zeilen.includes("    voll: 0/0"));
-            const l2 = mit(s, [], lr);
-            pr(`Erbe lokal: der Puls am Gerät rot → WARTET beim Schritt (${l2.grund})`, l2.wort === "WARTET" && /puls 1\/2\/Statik/.test(l2.grund) && !code(l2));
-            const l3 = mit(s, [[v, [cc(13, "failure", gruenJobs.map((j) => (j.name === "puls 1/2" ? { ...j, conclusion: "failure", steps: [{ name: "Statik", conclusion: "failure" }] } : j)))]]], lg); // prettier-ignore
-            pr(`Erbe lokal: ein fertiger roter Lauf der CI geht vor dem grünen lokalen Puls (${l3.grund})`, l3.wort === "WARTET" && /ist ROT/.test(l3.grund));
-            const l4 = mit(s, [[v, [{ ...cc(14, null, []), status: "in_progress" }]]], lg);
-            pr(`Erbe lokal: ein laufender Lauf der CI weicht dem fertigen lokalen Puls (${l4.grund})`, l4.wort === "GRUEN" && l4.von === v);
-            pr("Erbe lokal: ohne lokales Urteil wartet der Stempel wie bisher", mit(s, [], () => null).wort === "WARTET");
-        }
-        const u5 = urteil(s2, gruen);
-        pr(`Erbe Neu-Stempel S2 → S → V erbt vom Vorprüf-Kopf (${u5.grund})`, bereit(u5) && u5.von === v);
-        // DER ECHTE FALL 27.11. (z811, w28-sprache-dialekt-2 6336e97b auf dem gefahrenen Stempel 2fa60e40): am alten Stempel S steht je
-        // ein Lauf „completed/skipped“ (GitHub schreibt ihn, obwohl dort kein Job startet) — er ist kein Urteil und kein Glied mit Lauf
-        const leer = ["kopf", "puls 1/2", "puls 2/2", "voll 1/18"].map((n) => job(n, "skipped"));
-        const amStempel = [s, [cc(31, "skipped", leer), { ...gp(41, "skipped"), name: `GPU-Probe x ${s}` }]];
-        const u5b = urteil(s2, [amStempel, ...gruen]);
-        pr(`Erbe Neu-Stempel über einem Stempel mit übersprungenen Läufen → erbt vom Vorprüf-Kopf (${u5b.grund})`, bereit(u5b) && u5b.von === v);
-        // EIN URTEIL AM MAIN (2.12.): ein Elter ohne volle Batterie (der Puls grün, kein [ci voll]) → bereit, die Nachwache richtet
-        const nurPuls = gruenJobs.filter((j) => !/^voll/.test(j.name));
-        const u6 = urteil(s, [[v, [cc(11, "success", nurPuls), gp(21, "success")]]]);
-        pr(`Erbe Elter ohne volle Batterie → ERBE GRÜN am Puls (${u6.grund})`, bereit(u6) && u6.von === v && u6.zeilen.includes(`    voll: 0/0`) && /Nachwache/.test(u6.grund));
-        // eine übersprungene voll-Gruppe (die Matrix ruht hinter dem Kopf-Richter) ist keine Fahrt
-        const u6b = urteil(s, [[v, [cc(11, "success", [...nurPuls, job("voll 1/18", "skipped")]), gp(21, "success")]]]);
-        pr(`Erbe Elter mit übersprungener Batterie → ERBE GRÜN am Puls (${u6b.grund})`, bereit(u6b) && u6b.zeilen.includes(`    voll: 0/0`));
-        // der Mutant: die Batterie FUHR am Elter und steht nicht n/n (eine Gruppe abgebrochen) → wartet beim Namen, kein stilles Grün
-        const halb = gruenJobs.map((j) => (j.name === "voll 7/18" ? { ...j, conclusion: "cancelled" } : j));
-        const u6c = urteil(s, [[v, [cc(11, "success", halb), gp(21, "success")]]]);
-        pr(`Erbe Elter mit halber Batterie → WARTET (${u6c.grund})`, u6c.wort === "WARTET" && /fuhr am Elter/.test(u6c.grund) && /voll 17\/18/.test(u6c.grund) && !bereit(u6c));
-        // der Folgekopf am Puls über einem Glied mit abgebrochener Batterie: das urteilende Glied ist der Folgekopf, er landet am Puls
-        const v2 = ct(tv, [v], "Vorprüfung x 2 (auf main a): x [gpu-probe: bild:wiese@0.5]");
-        const s3 = ct(tv, [v2], "Abgabe w28-x: x [gpu-probe: bild:wiese@0.5]");
-        const u6d = urteil(s3, [[v2, [cc(13, "success", nurPuls)]], [v, [cc(12, "cancelled", gruenJobs.map((j) => ({ ...j, conclusion: "cancelled" }))), gp(21, "success")]]]);
-        pr(`Erbe Folgekopf am Puls über abgebrochener Batterie → ERBE GRÜN, Probe vom Elter (${u6d.grund})`, bereit(u6d) && u6d.von === v2 && u6d.zeilen.includes(`    voll: 0/0`));
-        // GEERBTES ROT (pipeline-fluss-1, 01.12.: W10 am main cc9b0ed3 fällte fünf fremde Köpfe): der Kopf ist rot an EINEM Schritt, den
-        // main in seiner jüngsten vollen Batterie selbst rot trägt (Job 143011065184)
-        const W10 = "Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)";
-        const rotJobs = gruenJobs.map((j) => (j.name === "voll 7/18" ? { ...j, conclusion: "failure", steps: [{ name: W10, conclusion: "failure" }, { name: "Urteil der Gruppe (jeder rote Schritt beim Namen)", conclusion: "failure" }] } : j)); // prettier-ignore
-        const rotV = [[v, [cc(13, "failure", rotJobs), gp(21, "success")]]];
-        const mainRot = new Map([[W10, { main8: "cc9b0ed3", job: 143011065184 }]]);
-        const mit = (liest) => { const m = geerbtUrteil({ rot: [W10], mainRot, liest }); return (n) => m.get(n) || null; }; // prettier-ignore
-        const ug = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: false } }) });
-        pr(`Erbe geerbt: main rot am selben Schritt, der Diff liest ihn nicht → GRÜN, beim Namen (${ug.zeilen.find((l) => /geerbt: Das Haus/.test(l)) || ug.grund})`, bereit(ug) && ug.zeilen.some((l) => l.includes(`geerbt: ${W10}, main cc9b0ed3, Job 143011065184`))); // prettier-ignore
-        // (b) DER TÄTER: das eigene Rot — main trägt denselben Schritt rot, aber der Diff berührt seine Lese-Menge → der Kopf wartet;
-        // der Mutant „main rot ⇒ geerbt“ (die Lese-Menge ungefragt) ließe ihn durch
-        const ub = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: true, grund: "stamm/haus.js (Laufzeit-Byte)" } }) }); // prettier-ignore
-        const mutant = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: (n) => mainRot.get(n) || null });
-        pr(`Erbe (b) eigenes Rot, main trägt es auch, der Diff liest es → WARTET (${ub.grund}); der Mutant „main rot ⇒ geerbt“ → ${mutant.wort}`, ub.wort === "WARTET" && /ist ROT/.test(ub.grund) && bereit(mutant)); // prettier-ignore
-        const ul = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit(undefined) });
-        pr(`Erbe: die Lese-Quelle schweigt → EIGEN, WARTET (${ul.grund})`, ul.wort === "WARTET");
-        const ur = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map(rotV), erbt: mit({ [W10]: { liest: false } }) });
-        const fremd = erbeUrteil({ ...erbeKette(s, lies), laeufe: new Map([[v, [cc(14, "failure", gruenJobs.map((j) => (j.name === "voll 3/18" ? { ...j, conclusion: "failure", steps: [{ name: "Mehrspieler-Wand", conclusion: "failure" }] } : j))), gp(21, "success")]]]), erbt: mit({ [W10]: { liest: false } }) }); // prettier-ignore
-        pr(`Erbe: ein Rot, das main NICHT trägt, bleibt ROT (${fremd.grund})`, ur.wort === "GRUEN" && fremd.wort === "WARTET");
-        // DER RUF NACH DEM HEILER: main rot an W10 seit dem älteren Lauf (der jüngere trägt dazu einen Wackler) → EINE Zeile, einmal
-        const lauf = (id, sha, schritte) => ({ run: { id, head_sha: sha }, jobs: VOLL_PFLICHT.map((n, i) => ({ id: id * 100 + i, name: n + " cpu", status: "completed", conclusion: schritte[n] ? "failure" : "success", steps: (schritte[n] || []).map((name) => ({ name, conclusion: "failure" })) })) }); // prettier-ignore
-        const rufe = mainRotRufe([lauf(3, "c".repeat(40), { "voll 7/18": [W10], "voll 2/18": ["Fenster-Wand"] }), lauf(2, "b".repeat(40), { "voll 7/18": [W10] }), lauf(1, "a".repeat(40), {})]); // prettier-ignore
-        const e1 = rufe[0] && mainRotEintrag("## alt\n", rufe[0], new Date(2026, 11, 2, 1, 5));
-        pr(`Main rot: EINE Zeile je Rot, ohne Wackler, seit dem ältesten roten main (${e1 ? e1.split("\n")[0] : rufe.length})`, rufe.length === 1 && e1.startsWith("## 2.12. 01:05 — Zug: MAIN ROT: " + W10 + " seit bbbbbbbb") && e1.endsWith("## alt\n") && mainRotEintrag(e1, rufe[0], new Date()) === null); // prettier-ignore
-        // DER MUTANT: das alte Gesetz — der Stempel urteilt an seinen EIGENEN Läufen; am Stempel startet keiner mehr → nie bereit
-        const alt = erbeUrteil({ kopf: lies(s), kette: [lies(s)], kein: null, laeufe: new Map(gruen) });
-        pr("Erbe: der Mutant „Läufe am Stempel-Kopf“ wartet am grünen Elter für immer", !bereit(alt));
+        const ct = (tree, eltern, msg) => g("commit-tree", tree, ...eltern.flatMap((e) => ["-p", e]), "-m", msg);
+        const m0 = ct(baum("a\n"), [], "main a");
+        const m1 = ct(baum("a1\n"), [m0], "main a1");
+        const T = baum("ab\n");
+        const H = ct(T, [m0], "Kopf des Machers");
+        const S = ct(T, [m1], "Schnitt b (Betreff ohne Abgabe — der Zweig w28-b-k1 ist der Stempel)");
+        const TR = baum("ac\n");
+        const R = ct(TR, [m0], "Abgabe w28-c: roter Puls");
+        const TN = baum("ad\n");
+        const N = ct(TN, [m0], "Abgabe w28-d: ohne Notiz");
+        const notiere = (t, schritte, baumFeld = t) => g("notes", `--ref=${NOTIZ_REF}`, "add", "-f", "-m", JSON.stringify({ sha: H, baum: baumFeld, gruen: schritte.every((s) => s.exit === 0), sek: 272, geraet: "omen", schritte }), t); // prettier-ignore
+        notiere(T, [{ gruppe: 1, name: "Statik", exit: 0 }, { gruppe: 2, name: "ESLint", exit: 0 }]);
+        notiere(TR, [{ gruppe: 1, name: "Statik", exit: 0 }, { gruppe: 2, name: "ESLint", exit: 1, ende: "x.js: no-unused-vars" }]);
+        const kopf = (sha) => ({ sha, tree: g("rev-parse", `${sha}^{tree}`) });
+        const urteil = (sha) => erbeUrteil({ kopf: kopf(sha), notiz: notizAmBaum(kopf(sha).tree, d, false) });
+        const faehrt = (u) => u.wort === "GRUEN" || !/ ist ROT| ist rot |die volle Batterie fuhr am Elter/.test(u.grund); // zug-dienst.sh bereit
+        const code = (u) => (u.zeilen.find((l) => /Code-Check:/.test(l)) || "").includes("completed success") && u.zeilen.includes("    voll: 0/0");
+        const u1 = urteil(H);
+        pr(`Erbe (1) die Notiz am Baum des Machers → ERBE GRÜN in der Form von ci.sh (${u1.grund})`, u1.wort === "GRUEN" && code(u1));
+        const u2 = urteil(S);
+        pr(`Erbe (2) der Stempel auf ein anderes main, Betreff ohne »Abgabe« → erbt am Baum (${u2.grund})`, u2.wort === "GRUEN" && code(u2));
+        const u3 = urteil(R);
+        pr(`Erbe (3) der Puls des Machers rot → WARTET „ist ROT“ beim Schritt, bleibt draußen (${u3.grund})`, u3.wort === "WARTET" && / ist ROT/.test(u3.grund) && /puls 2\/2\/ESLint/.test(u3.grund) && !faehrt(u3)); // prettier-ignore
+        const u4 = urteil(N);
+        pr(`Erbe (4) keine Notiz → WARTET ohne Rot: der Kopf fährt, nie ein Warten auf einen Cloud-Lauf (${u4.grund})`, u4.wort === "WARTET" && faehrt(u4)); // prettier-ignore
+        notiere(TN, [{ gruppe: 1, name: "Statik", exit: 0 }], T);
+        const u5 = urteil(N);
+        pr(`Erbe (5) eine Notiz, deren Baum ein anderer ist, urteilt nicht (${u5.grund})`, u5.wort === "WARTET" && /keine Notiz/.test(u5.grund));
+        // der Mutant: die Notiz am COMMIT des Machers statt am Baum — der Stempel S (ein neuer Commit) sähe sie nie
+        g("notes", `--ref=${NOTIZ_REF}`, "add", "-f", "-m", "{}", H);
+        const amCommit = spawnSync("git", ["notes", `--ref=${NOTIZ_REF}`, "show", S], { cwd: d, encoding: "utf8", maxBuffer: 1 << 20, windowsHide: true }).status === 0;
+        pr("Erbe: der Mutant „Notiz am Commit“ erreicht den Stempel nicht — darum steht sie am Baum", !amCommit && urteil(S).wort === "GRUEN");
     } finally {
         fs.rmSync(d, { recursive: true, force: true });
     }
@@ -2880,16 +2578,15 @@ function selbsttestPuffer(pr) {
     pr(`Puffer-Grenze: jeder git-Leser der Dienst-Skripte trägt maxBuffer${funde.length ? ` — OHNE: ${funde.join(", ")}` : ""}`, !funde.length);
 }
 
-if (require.main !== module) module.exports = { erbeAusNotiz, loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilAus, urteilVon, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeKette, erbeUrteil, laufUrteil, geerbtUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
+if (require.main !== module) module.exports = { erbeAusNotiz, loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilVon, pulsUrteil, notizAmBaum, kandidatUrteil, NOTIZ_REF, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
 else (async () => {
     const [verb, ...args] = process.argv.slice(2);
     let rc = 2;
     try {
-        if (verb === "bereit") rc = await bereit(args);
-        else if (verb === "bau") rc = bau(args);
+        if (verb === "bau") rc = bau(args);
         else if (verb === "urteil") {
             const sha = git(["rev-parse", args.find((a) => !a.startsWith("--"))], INTEG);
-            const u = await urteilVon(sha, { neulauf: !args.includes("--trocken") });
+            const u = await urteilVon(sha);
             console.log(u.zeile);
             rc = { GRUEN: 0, LAEUFT: 3, ROT: 1 }[u.wort] ?? 4;
         } else if (verb === "teile") rc = await teile(args);
@@ -2903,7 +2600,7 @@ else (async () => {
         else if (verb === "probe-tag") rc = probeTag(args);
         else if (verb === "erbe") rc = await erbe(args);
         else if (verb === "nachwache") rc = await nachwache();
-        else console.log("zug.sh bereit|erbe|bau|vorab|urteil|teile|wackler|landen|nachwache|punkte|nachweis|taeter|probe-tag|selbsttest [--vorab] — siehe zug.md");
+        else console.log("zug.sh erbe|bau|vorab|urteil|teile|wackler|landen|nachwache|punkte|nachweis|taeter|probe-tag|selbsttest [--vorab] — siehe zug.md");
     } catch (e) {
         console.log(`zug ${verb} FEHLER: ${e.message}`);
         rc = 2;

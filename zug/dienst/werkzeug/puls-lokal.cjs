@@ -2,10 +2,16 @@
 // .github/workflows/check.yml des Baums SELBST — EINE Quelle, keine zweite Liste: jeder Schritt mit `run`, dessen `if` eine Gruppe
 // der Matrix nennt, in der Reihenfolge des Workflows, die zwei Gruppen nebeneinander wie in der CI. Das Urteil je Schritt steht beim
 // Namen; grün ist der Puls nur, wenn jeder Schritt 0 gab. Schreibt <ziel>/<sha40>.json { sha, baum, gruen, schritte[] }.
-// node puls-lokal.cjs <baum> <ziel-ordner> [--yaml <pfad zu node_modules/js-yaml>]
+// DER PULS DES MACHERS IST DAS URTEIL DES KOPFS (w28-ci-faellt-k1, 3.12.; der Schöpfer: „wieso haben wir noch ci's …“): mit --notiz
+// steht das Urteil als git-Notiz am BAUM des Commits (refs/notes/puls, im Ursprung) — der Stempel `commit-tree $T` trägt denselben
+// Baum. Ein Kopf-Schub weckt keinen Cloud-Lauf mehr (check.yml nur auf main); der Einlass (zug.cjs erbe) und der Kandidat mit EINEM
+// Kopf auf dem aktuellen main (zug.cjs urteilVon über ci-kopf.cjs erbeVon) lesen die Notiz, der zweite Puls fällt. Der Ablauf des
+// Machers: Kopf H sauber committen → `node puls-lokal.cjs . <ziel> --notiz` (statt `npm run check:statik` allein) → stempeln.
+// node puls-lokal.cjs <baum> <ziel-ordner> [--yaml <pfad zu node_modules/js-yaml>] [--notiz]   (PULS_GERAET: der Name, sonst der Rechner)
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
-const { spawn, execFileSync } = require("child_process");
+const { spawn, spawnSync, execFileSync } = require("child_process");
 const baum = path.resolve(process.argv[2]);
 const ziel = path.resolve(process.argv[3]);
 const yi = process.argv.indexOf("--yaml");
@@ -69,10 +75,33 @@ const fahre = (s, g) =>
     );
     const schritte = je.flat();
     const gruen = schritte.length > 0 && schritte.every((s) => s.exit === 0);
-    const urteil = { sha, baum: tree, gruen, sek: Math.round((Date.now() - t0) / 1000), wann: new Date().toISOString(), geraet: "radeon", schritte };
+    const urteil = { sha, baum: tree, gruen, sek: Math.round((Date.now() - t0) / 1000), wann: new Date().toISOString(), geraet: process.env.PULS_GERAET || os.hostname(), schritte }; // prettier-ignore
     fs.writeFileSync(path.join(ziel, `${sha}.json`), JSON.stringify(urteil, null, 1));
     console.log(`PULS LOKAL ${gruen ? "GRÜN" : "ROT"} ${sha.slice(0, 8)} · ${schritte.length} Schritte · ${urteil.sek} s · Log ${log}`);
+    if (process.argv.includes("--notiz")) notiz(urteil);
     for (const s of schritte) if (s.exit !== 0) console.log(`  ROT: ${s.name}\n${s.ende}`);
     for (const s of schritte) if (s.wackler) console.log(`  WACKLER (Versuch 1 rot, Versuch 2 grün): ${s.name.slice(0, 60)}\n${s.wackler}`);
     process.exit(gruen ? 0 : 1);
 })();
+// DIE NOTIZ AM BAUM: holen (der Ursprung ist die Wahrheit, die lokale Notiz-Reihe nur ein Abzug) → setzen → schieben; weist der
+// Ursprung ab (ein anderer Macher schob zugleich), dasselbe noch einmal auf dem neuen Stand — kein Merge der Notizen, kein Force.
+// Ein Baum, der sich während der Fahrt änderte, bekommt keine Notiz. Rot wird auch notiert: der Einlass nennt den Schritt.
+function notiz(urteil) {
+    const NOTIZ = "refs/notes/puls";
+    const wer = process.env.GIT_COMMITTER_EMAIL ? {} : { GIT_COMMITTER_NAME: "MiguellD", GIT_COMMITTER_EMAIL: "87209049+MiguellD@users.noreply.github.com" }; // prettier-ignore
+    const g = (...a) => spawnSync("git", ["-C", baum, ...a], { encoding: "utf8", maxBuffer: 1 << 26, env: { ...process.env, ...wer }, windowsHide: true }); // prettier-ignore
+    if (git("rev-parse", "HEAD^{tree}") !== urteil.baum) return console.log(`NOTIZ FEHLT: der Baum wechselte während der Fahrt (${urteil.baum.slice(0, 8)})`);
+    const datei = path.join(ziel, `${urteil.baum}.notiz.json`);
+    fs.writeFileSync(datei, JSON.stringify(urteil));
+    let grund = "";
+    for (let v = 1; v <= 5; v++) {
+        g("fetch", "-q", "origin", `+${NOTIZ}:${NOTIZ}`);
+        const a = g("notes", `--ref=${NOTIZ}`, "add", "-f", "-F", datei, urteil.baum);
+        if (a.status !== 0) return console.log(`NOTIZ FEHLT: git notes add — ${String(a.stderr).trim().split("\n").pop()}`);
+        const p = g("push", "-q", "origin", `${NOTIZ}:${NOTIZ}`);
+        if (p.status === 0) return console.log(`NOTIZ ${urteil.gruen ? "GRÜN" : "ROT"} am Baum ${urteil.baum.slice(0, 8)} → origin ${NOTIZ} (Versuch ${v})`);
+        grund = String(p.stderr).trim().split("\n").pop();
+    }
+    console.log(`NOTIZ FEHLT: der Ursprung wies fünfmal ab — ${grund}`);
+    process.exitCode = 1;
+}

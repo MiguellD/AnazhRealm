@@ -3,7 +3,7 @@
 case "$BASH" in */sh | */sh.exe) set +o posix ;; *) [ -x /usr/bin/sh ] && exec /usr/bin/sh "$0" "$@" ;; esac
 # fahre.sh <id> <zweig[@sha]>... — fährt EINEN Merge-Zug ohne Koordinator, vom Bau bis zur Punkte-Messung (23.10.: ein Zug kostete
 # den Koordinator ~15 Weck-Runden mit vollem Kontext; jede Stufe hier wartet ohne LLM):
-#   1 bau gegen origin/main → +integ-probe (kopf und Puls)          2 urteil bis GRUEN (zug.sh gibt EINEN Neulauf, dann ROT)
+#   1 bau gegen origin/main → +integ-probe (kein Cloud-Lauf)       2 urteil bis GRUEN (das Erbe des Kopfs oder der Puls am Gerät)
 #   3 ABAB nur mit FAHRT_ABAB=1 (aus seit dem Mess-Kopf, 28.10.)     4 landen (Fast-Forward, nur bei nicht-langsamer)
 # LANDUNG ≤ 10 MIN (23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig, nicht wie möglich“): am
 # Kandidaten urteilen nur kopf und Puls (z695: 0,4 + 4,7 von 29,4 min Wand). Die volle Batterie erbt vom grünen Code-Check am
@@ -85,12 +85,18 @@ echo "$out" | grep -q "Werkzeug (kein ABAB)" && WERKZEUG=1
 say "Kandidat $K (Werkzeug=$WERKZEUG)"
 fi
 
-# DER PULS AM EIGENEN GERÄT (02.12., puls-am-geraet.sh — Grund und Zahlen dort): der Fahrer startet ihn am Kandidaten selbst und
-# wartet nicht auf ihn; die Schleife unten liest, wer zuerst ein FERTIGES Urteil trägt (zug.cjs urteilVon: die CI geht vor)
-[ -f "$W/puls-am-geraet.sh" ] && (sh "$W/puls-am-geraet.sh" "$K" >>"/tmp/claude/fahre-$ID-puls.log" 2>&1 &)
+# DER KANDIDAT ERBT DEN PULS SEINES KOPFS (w28-ci-faellt-k1, 3.12.): steht sein Baum als EIN Kopf auf dem aktuellen main plus Stufe
+# byte-genau und trägt der Baum des Kopfs die grüne Notiz seines Machers (zug.cjs urteilVon), fällt der zweite Puls. Sonst startet der
+# Fahrer den PULS AM EIGENEN GERÄT (02.12., puls-am-geraet.sh — Grund und Zahlen dort) und wartet nicht auf ihn. Kein Cloud-Lauf:
+# integ-probe weckt keinen mehr (check.yml nur auf main).
+u=$(sh "$W/zug.sh" urteil "$K" 2>&1)
+if [ $? = 0 ]; then
+    say "kein zweiter Puls: $(echo "$u" | tail -1)"
+else
+    [ -f "$W/puls-am-geraet.sh" ] && (sh "$W/puls-am-geraet.sh" "$K" >>"/tmp/claude/fahre-$ID-puls.log" 2>&1 &)
+fi
 
-# 2 urteil (kopf und Puls auf integ-probe, ~5 min): alle 30 s gefragt — der Takt von 120 s lag als bis zu 2 min Leerlauf je Zug
-# über einer Wand von 5 min; die Frist bleibt 120 min
+# 2 urteil (das Erbe oder der Puls am Zug-Gerät, ~5 min): alle 30 s gefragt; die Frist bleibt 120 min
 for i in $(seq 1 240); do
     u=$(sh "$W/zug.sh" urteil "$K" 2>&1)
     rc=$?
