@@ -280,7 +280,8 @@ class AnazhRealm_studio_bruecke {
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: datei, grund }));
             return new Error(text);
         };
-        // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt
+        // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt;
+        // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
         const wurzel = /^[\w-]+\.js$/.test(String(datei));
         const geladen = [...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
         if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || datei === "stamm/dirigent-kern.js" || !geladen)
@@ -495,6 +496,189 @@ class AnazhRealm_studio_bruecke {
         const ms = Math.round(performance.now() - t0);
         this.log(`STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"} (${ms} ms)`, "INFO");
         return { datei, griffe: 1, zustand: 0, neu: [ns], mit, ms, alt: [] };
+    }
+    // DER TAUSCH DES FADENS DES GESETZES (heiss-tausch-2 Scheibe D; Folge-Welt der Radeon am main ae2b040c: ein Kopf berührte
+    // voxel-worker.js, die Welt lud KALT neu, zwei Brüche, Bildzeit 26,2 → 47,1 ms): der Text des Fadens (`FADEN_QUELLE.faden`) steht
+    // in der Quelle neu, und jeder Faden aus ihr entsteht NEBEN seinem alten — wie Erlang zwei Fassungen eines Moduls hält (die alte
+    // lebt, bis ihr letzter Prozess sie verlässt; erlang.org „Compilation and Code Loading“: höchstens zwei Fassungen). Der neue
+    // Voxel-Faden bekommt den Stand von jetzt (init) und rechnet die bestellten Regionen nach seinem Gesetz; erst
+    // sein `ack` hängt ihn ein: dann hält er den Boden (jedes Netz des Rings reist ganz zu ihm, `_bodenEin`), die Zellen reicht der
+    // Main selbst (`zellenId` fällt), die Neben-Fäden entstehen neu, Planet und Gau beim nächsten Auftrag. Der alte Faden antwortet,
+    // was er im Flug hielt (die EINE Tafel der Rückfragen), und endet erst, wenn kein Auftrag mehr bei ihm offen ist; was ihn danach
+    // noch erreicht, geht an den neuen — kein Auftrag geht verloren. FAIL-CLOSED: ein Text, der nicht parst, ein Faden, der seine
+    // Geburt nicht quittiert — der alte bleibt ganz eingehängt, der Grund steht beim Namen.
+    async fadenTausch(datei) {
+        const t0 = performance.now();
+        const bruch = (grund) => {
+            const text = "FADEN-TAUSCH " + datei + ": " + grund + " — der alte Faden bleibt";
+            this._bruchMelden(text);
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: datei, grund }));
+            return new Error(text);
+        };
+        if (datei !== AnazhRealm.FADEN_QUELLE.faden)
+            throw bruch("kein Faden des Gesetzes (" + AnazhRealm.FADEN_QUELLE.faden + ")");
+        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const antwort = await fetch(url, { cache: "no-cache" });
+        if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
+        return this._fadenTausch(datei, url, await antwort.text(), bruch, t0);
+    }
+    async _fadenTausch(datei, url, text, bruch, t0) {
+        const S = this._quelleStand();
+        const alt = this.state.voxelWorker;
+        // DER TEXT PARST (ohne ihn auszuführen): in einem Probe-Faden als Rumpf einer nie gerufenen Funktion
+        const probe = new Worker(
+            URL.createObjectURL(
+                new Blob(["function __fadenProbe() {\n", text, "\n}\npostMessage(0);"], { type: "text/javascript" })
+            ),
+            { name: "faden-probe" }
+        );
+        const parst = await new Promise((ja) => {
+            probe.onmessage = () => ja(null);
+            probe.onerror = (ev) => (ev.preventDefault(), ja((ev && ev.message) || "Boot-Fehler"));
+        });
+        probe.terminate();
+        if (parst) throw bruch("der neue Text parst nicht — " + parst);
+        await this._quelleFrage({ type: "ersetze", url, blob: new Blob([text], { type: "text/javascript" }) });
+        const urlAlt = S.url;
+        S.faden = null;
+        await this._fadenQuelle();
+        const zurueck = () => {
+            S.url = urlAlt;
+            S.faden = Promise.resolve(urlAlt);
+        };
+        if (!alt) {
+            // kein Voxel-Faden steht (die Welt bootet ihn noch): er entsteht aus der Quelle von jetzt
+            this.log(`FADEN-TAUSCH ${datei}: kein Faden stand, der nächste entsteht neu`, "INFO");
+            return { datei, faeden: 0, netze: 0, ms: Math.round(performance.now() - t0), alt: [] };
+        }
+        // DER NEUE FADEN NEBEN DEM ALTEN: init mit dem Stand von jetzt, die Regionen rechnet er selbst; bis zum `ack` hört er jede Änderung
+        // des Zustands mit (`_voxelZustandPost`), der alte trägt die Welt
+        const neu = this._getVoxelWorker(true);
+        if (!neu) {
+            zurueck();
+            throw bruch("der neue Faden startet nicht");
+        }
+        const P = this.state.voxelWorkerPending;
+        const geburt = this.state.voxelWorkerNextRequestId++;
+        const fehler = neu.onerror;
+        let frist = null;
+        const halt = new Promise((_, n) => {
+            neu.onerror = (ev) => n(new Error((ev && ev.message) || "Boot-Fehler"));
+            frist = setTimeout(() => n(new Error("kein ack in 30 s")), 30000);
+        });
+        const quittiert = new Promise((ja, n) => P.set(geburt, { resolve: ja, reject: n }));
+        this._voxelWerdend = neu;
+        neu.postMessage({ type: "init", snapshot: this._voxelWorkerSnapshotState(), requestId: geburt });
+        // DIE REGIONEN RECHNET ER SELBST, wie jeder nachgeborene Voxel-Faden (`_getVoxelWorker`): an derselben Stelle seiner Reihe,
+        // nach dem Gesetz seines Texts — die Regionen eines Neben-Fadens (`hydro-an`) tragen keine Flüsse und Seen, ein Voxel-Faden
+        // aus ihnen reichte sie keinem Neben-Faden weiter (gemessen am ersten Tausch: sechs Würfe „hydro-an … reading 'length'“)
+        for (const [key, e] of this._hydroBestellt || [])
+            if (e.gepostet) neu.postMessage({ type: "hydro", key, origin: e.origin });
+        // … und TRÄGT: der erste Auftrag hinter ihnen antwortet erst, wenn jede Region bei ihm steht — erst dann darf der alte gehen
+        const probeAuftrag = { type: "density-grid", ox: 0, oy: 0, oz: 0, dimX: 0, dimY: 0, dimZ: 0, step: 1 };
+        const traegt = this._voxelFadenAuftrag(neu, probeAuftrag);
+        try {
+            await Promise.race([Promise.all([quittiert, traegt]), halt]);
+        } catch (e) {
+            P.delete(geburt);
+            P.delete(probeAuftrag.requestId);
+            this._voxelWerdend = null;
+            neu.terminate();
+            zurueck();
+            throw bruch("der neue Faden quittiert seine Geburt nicht — " + ((e && e.message) || e));
+        } finally {
+            clearTimeout(frist);
+        }
+        // DER WECHSEL (in EINEM Takt): ab hier trägt der neue Faden jeden Auftrag und den Boden
+        this._voxelWerdend = null;
+        neu.onerror = fehler;
+        const offen = new Set(P.keys());
+        this.state.voxelWorker = neu;
+        this._bodenFaden = neu;
+        this._fadenTauschNr = (this._fadenTauschNr | 0) + 1;
+        this._bodenImFlug = 0; // der Morph des alten fällt (`boden-morph` hört nur den Faden des Bodens)
+        let netze = 0;
+        for (const [key, e] of this.state.voxelChunks || []) {
+            if (!e) continue;
+            e.zellenId = null; // die Zellen hält nur der alte — das Wasser-Blatt reicht die des Mains (`eigen`)
+            if (e.empty || !e.mesh) continue;
+            const u = e.mesh.geometry.userData;
+            u.bid = 0;
+            u.netzImFaden = false;
+            const [cx, cz] = key.split(",").map(Number);
+            this._bodenEin(cx, cz, e, null);
+            netze++;
+        }
+        // DER ABSCHIED DER ALTEN FÄDEN: jeder endet, wenn kein Auftrag mehr bei ihm offen ist; hält er nach 30 s noch einen, steht
+        // er beim Namen (nie still); was ihn nach dem Ende erreicht, geht an den Faden von jetzt
+        const abschied = (name, w, offenNoch, weiter, merke) => {
+            let weg = false;
+            const geh = () => {
+                if (weg || offenNoch()) return;
+                weg = true;
+                w.terminate();
+            };
+            const post = w.postMessage.bind(w);
+            w.postMessage = (m, t) => {
+                if (!weg) {
+                    if (merke && m && m.requestId) merke(m.requestId); // ein Auftrag, der ihn noch erreicht, hält ihn
+                    return void post(m, t);
+                }
+                const z = weiter();
+                if (z) z.postMessage(m, t);
+            };
+            const h = w.onmessage;
+            w.onmessage = (ev) => {
+                if (h) h(ev);
+                geh();
+            };
+            setTimeout(() => {
+                if (!weg)
+                    this._bruchMelden(
+                        `FADEN-TAUSCH ${datei}: der alte ${name}-Faden hält nach 30 s noch Aufträge — er antwortet nicht`
+                    );
+            }, 30000);
+            geh();
+        };
+        abschied(
+            "Voxel",
+            alt,
+            () => [...offen].some((id) => P.has(id)),
+            () => this.state.voxelWorker,
+            (id) => offen.add(id)
+        );
+        const neben = [...(this._nebenFaeden || new Map())];
+        for (const [name, f] of neben) {
+            this._nebenFaeden.delete(name);
+            abschied(
+                name,
+                f.worker,
+                () => f.pending.size > 0,
+                () => {
+                    const n = this._nebenFaeden && this._nebenFaeden.get(name);
+                    return n && n.worker;
+                }
+            );
+            this._nebenFaden(name);
+        }
+        for (const k of ["_planetFadenStand", "_gauFadenStand"]) {
+            const f = this[k];
+            if (!f) continue;
+            this[k] = null;
+            abschied(
+                k,
+                f.worker,
+                () => f.pending.size > 0,
+                () => null
+            );
+        }
+        this._kernBanner("kern-tausch-banner", null);
+        const ms = Math.round(performance.now() - t0);
+        this.log(
+            `FADEN-TAUSCH ${datei}: Voxel-Faden neu, ${netze} Netze bei ihm, ${neben.length} Neben-Fäden neu, ${offen.size} Aufträge beim alten (${ms} ms)`,
+            "INFO"
+        );
+        return { datei, faeden: 1 + neben.length, netze, offen: offen.size, ms, alt: [] };
     }
     // DIE FÄDEN DES GESETZES TRAGEN DAS NEUE BUCH (heiss-tausch-1, `kernTausch`): Voxel, Boden, die Neben-Fäden (Wald, Streu, Fern,
     // Feld, Ort, Kamm), Planet und Gau entstehen aus EINEM Blob der Quelle, vorn die Tafel ihrer Datei-Adressen (`_fadenQuelle`) —

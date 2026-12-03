@@ -4,8 +4,10 @@ class AnazhRealm_gelaende_chunks {
     // seit V9.90, voll engagiert V17.118 — der Mesh-Bau läuft off-main-thread, nur
     // der Spieler-Chunk sync). Der Determinismus-Test bewacht die bit-identische
     // Spiegelung zum Main-Thread. (NICHT GPU — der WebGPU-Density-Compute ist abgeklemmt.)
-    _getVoxelWorker() {
-        if (this.state.voxelWorker) return this.state.voxelWorker;
+    // `tausch` (der heiße Tausch des Fadens, `_fadenTausch`): der neue Faden entsteht NEBEN dem alten aus der Quelle von jetzt — er
+    // hört wie jeder Voxel-Faden, aber der Wirt hängt ihn erst nach seinem `ack` ein (kein init, kein Eintritt hier)
+    _getVoxelWorker(tausch = false) {
+        if (this.state.voxelWorker && !tausch) return this.state.voxelWorker;
         if (typeof Worker === "undefined") return null;
         // DER FADEN ENTSTEHT AUS DER EINEN QUELLE (`_fadenQuelle`, w28-faden-quelle): steht ihr Blob noch nicht, kommt der Faden mit
         // ihm — sein init trägt dann die Welt, die bis dahin wartete (`_voxelWeltWartet`, `_hydroWarte`, `_bodenWarte`); der Strom
@@ -83,6 +85,9 @@ class AnazhRealm_gelaende_chunks {
                                 waterCells: new Uint8Array(msg.waterCells),
                                 zid: msg.zid || null, // die Zellen behält der Faden unter dieser Nummer (das Wasser-Sheet)
                                 vonPlatte: !!msg.vonPlatte, // ein Treffer der Platte des Fadens (der Warm-Start)
+                                // die Antwort eines getauschten Fadens (`_fadenTausch`): seine Bau- und Zell-Nummern gelten im neuen
+                                // Faden nicht — das Netz reist ganz zu ihm, die Zellen reicht der Main selbst (`_buildVoxelChunkDataFromWorkerMesh`)
+                                altFaden: worker !== this.state.voxelWorker,
                                 // der Höhlen-Graph (Welle 7): je Dreieck die Zelle seiner Luft + Zellen · Seiten · Portale
                                 hoehle: msg.hTri
                                     ? {
@@ -167,8 +172,9 @@ class AnazhRealm_gelaende_chunks {
                     // DER STAU AUS DEM FADEN (`_stauFelder`): die Felder gehen in den Zustand (`_stauAn`)
                     this._stauAn(msg);
                 } else if (msg.type === "boden-morph") {
-                    // DER GEOMORPH AUS DEM FADEN (w4-b-boden2): je gemorphtem Netz die fertigen Puffer — der Takt legt sie an
-                    this._bodenAntwort(msg);
+                    // DER GEOMORPH AUS DEM FADEN (w4-b-boden2): je gemorphtem Netz die fertigen Puffer — der Takt legt sie an; der
+                    // Morph eines getauschten Fadens fällt (`_fadenTausch`: der neue hält jedes Netz und morpht es neu)
+                    if (worker === this._bodenFaden) this._bodenAntwort(msg);
                 } else if (msg.type === "ack" && msg.requestId) {
                     const pending = this.state.voxelWorkerPending.get(msg.requestId);
                     if (pending) {
@@ -194,6 +200,7 @@ class AnazhRealm_gelaende_chunks {
                 this.log(`Voxel-Worker-Fehler: ${err.message}`, "ERROR");
                 this.state.voxelWorkerReady = false;
             };
+            if (tausch) return worker;
             this.state.voxelWorker = worker;
             // DER FADEN DES BODENS (w4-b-boden2): er hält jedes Netz und morpht die Nähte — derselbe Faden, auch wenn eine
             // Test-Naht den Bau-Weg aushängt (`state.voxelWorker` null, die Wasser-Linse baut synchron): der Ring bleibt sein Spiegel
@@ -487,6 +494,8 @@ class AnazhRealm_gelaende_chunks {
     _voxelZustandPost(msg) {
         const w = this.state.voxelWorker;
         if (w) w.postMessage(msg);
+        // der Faden, der gerade entsteht (`_fadenTausch`, vor seinem `ack`), hört jede Änderung des Zustands nach seinem init mit
+        if (this._voxelWerdend) this._voxelWerdend.postMessage(msg);
         if (!this._nebenFaeden) return;
         const ohne = msg.requestId == null ? msg : Object.assign({}, msg, { requestId: null });
         for (const f of this._nebenFaeden.values()) f.worker.postMessage(ohne);
@@ -957,7 +966,10 @@ class AnazhRealm_gelaende_chunks {
         // Reise-Welt löschte die Platte der Heimat (Heimat → Ziel → Heimat: Treffer 0 von 4). DER DECKEL hält die Welt, in der der
         // Spieler steht, und die Heimat ihres Planeten (`halte`: die Saaten vor dem ersten „|“ des Schlüssels); die Bytes der
         // anderen Welten fallen zuerst.
-        const stempel = AnazhRealm.VERSION + "|" + AnazhRealm.CHUNK_IDB_FORM;
+        // ein getauschter Faden (`_fadenTausch`) baut nach neuem Gesetz: sein Stempel trägt die Nummer des Tauschs, der Faden leert
+        // die Platte — nie liest ein Faden Netze, die der alte Text baute
+        const tausch = this._fadenTauschNr ? "|faden" + this._fadenTauschNr : "";
+        const stempel = AnazhRealm.VERSION + "|" + AnazhRealm.CHUNK_IDB_FORM + tausch;
         const L = this._gelaende();
         const teil = L.ort.teil;
         const halte = teil ? [L.seed, teil.samen] : [L.seed];
@@ -1150,7 +1162,7 @@ class AnazhRealm_gelaende_chunks {
             const oy = base - lod0Cfg.floorDrop;
             const fest = [];
             this._stampArchitectureSolidCellsInto(waterCells, ox, oy, oz, 0, fest);
-            zellenId = meshData.zid || null;
+            zellenId = (!meshData.altFaden && meshData.zid) || null;
             if (fest.length) zellenFest = new Int32Array(fest);
         }
         // die Karte liest die FERTIGE Farbe (nach dem Stein unter Fels), wie der synchrone Bau — vorher die rohe des
@@ -1177,7 +1189,7 @@ class AnazhRealm_gelaende_chunks {
             lage: null,
             ziel: null,
         });
-        geom.userData.bid = meshData.bid;
+        geom.userData.bid = meshData.altFaden ? 0 : meshData.bid; // 0: das Netz reist ganz zum neuen Faden (`_bodenEin`)
         geom.userData.satzVorlage = Object.assign(meshData.satz, { nur: naht.rand });
         naht.lage = karte && Object.assign(karte, { ref: meshData.positions });
         // die Karte der Ziele (`_bodenStufeMisch`): ihre Lage ist das Morph-Ziel, das der Faden lieferte (der Satz trägt danach
