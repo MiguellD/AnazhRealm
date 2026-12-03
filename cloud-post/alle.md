@@ -1,3 +1,7 @@
+## 3.12. 09:48 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit f22cfdfa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47064133385, Job 144109059499); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 09:16 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 78598277
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47059335985, Job 144094882919); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
