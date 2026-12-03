@@ -1693,6 +1693,47 @@ class AnazhRealm_bild_schatten {
                 }
             alt.set(me);
         }
+        // DER LEIB ZIEHT SEINEN SCHATTEN (Gesetz statt Takt): der Takt oben trägt die Änderung ohne Namen (der Wind der Kronen und
+        // des Haars lebt in der Lage des Schatten-Stoffs, die Drift der Sonne); ein Leib nennt seine. Hat sich seit dem letzten Zug
+        // der Kaskade die Wurzel eines Leibs in ihrer Box (Radius der Bind-Pose um die Wurzel, jetzt oder am Anker) oder seine Pose
+        // (`__poseWeg`, das Skelett-Gesetz in koerper-leib) um mehr als einen Texel bewegt, zieht sie IN DIESEM Bild — ein
+        // stehendes Rudel zieht keinen Zug, ein laufender Fuchs jeden nötigen. Bis hier lief der Schatten eines Tiers bei 3,1 m/s
+        // bis 0,25 m hinter dem Leib (GTX 1050, Herde in der stehenden Welt: Mittel 0,01–0,06 m, p95 0,05–0,15 m).
+        const leiber = AnazhRealm._knochenLebend;
+        AnazhRealm._schattenBild = frame;
+        if (leiber) for (const [sk, b] of leiber) if (frame - b > 2 || !sk.__wurzel) leiber.delete(sk);
+        const wv = this._schattenLeibV || (this._schattenLeibV = new THREE.Vector3());
+        const wurzelAn = (R) =>
+            R.parent ? wv.copy(R.position).applyMatrix4(R.parent.matrixWorld) : wv.copy(R.position);
+        const leibRegt = (i, c, texel) => {
+            for (const sk of leiber.keys()) {
+                const a = sk.__schattenAnker && sk.__schattenAnker[i];
+                if (!a) return true;
+                const R = sk.__wurzel;
+                const s = R.matrixWorld.getMaxScaleOnAxis();
+                const p = wurzelAn(R);
+                if (
+                    (p.x - a.x) ** 2 + (p.y - a.y) ** 2 + (p.z - a.z) ** 2 <= texel * texel &&
+                    (sk.__poseWeg - a.w) * s <= texel
+                )
+                    continue;
+                const m = sk.__leibR * s;
+                const drin = (q) => q.x >= c.left - m && q.x <= c.right + m && q.y >= c.bottom - m && q.y <= c.top + m;
+                if (
+                    drin(p.applyMatrix4(c.matrixWorldInverse)) ||
+                    drin(wv.set(a.x, a.y, a.z).applyMatrix4(c.matrixWorldInverse))
+                )
+                    return true;
+            }
+            return false;
+        };
+        const leibAnker = (i) => {
+            for (const sk of leiber.keys()) {
+                const A = sk.__schattenAnker || (sk.__schattenAnker = []);
+                const p = wurzelAn(sk.__wurzel);
+                A[i] = { x: p.x, y: p.y, z: p.z, w: sk.__poseWeg };
+            }
+        };
         let gerendert = false;
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
@@ -1706,10 +1747,17 @@ class AnazhRealm_bild_schatten {
                   ? T.nahMax
                   : Math.max(T.nahMax, minInterval) * T.fernFaktor;
             const faellig = !(frame - (L.k[i] != null ? L.k[i] : -1e9) < takt);
-            if (sunMoved || (faellig && (bewegt || !gerendert))) {
+            const regt = !!(
+                leiber &&
+                leiber.size &&
+                sh.camera &&
+                leibRegt(i, sh.camera, (sh.camera.right - sh.camera.left) / sh.mapSize.width)
+            );
+            if (sunMoved || regt || (faellig && (bewegt || !gerendert))) {
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 gerendert = true;
+                if (leiber && leiber.size) leibAnker(i);
             }
         }
     }
