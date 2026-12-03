@@ -121,11 +121,21 @@ const NETZ = async (r, T, o) => {
                         const px = ax + ((bx - ax) * u) / L;
                         const pz = az + ((bz - az) * u) / L;
                         const y = r.getTerrainHeightAt(px, pz);
+                        // DIE HÜLLE, DIE DAS SPIEL PRÜFT: ein Haus trägt eine GEDREHTE Kiste (`a.obb` — Mitte, cos/sin der Gier, Halb-Maße;
+                        // stamm/gelaende-kollision.js `_hausBlockerBoxen`, gelesen von Kapsel und Fahrt), min/max sind nur ihr achsparalleler
+                        // Umriss. Bis 3.12. maß die Probe am Umriss: an jedem schräg stehenden Haus zählte sie die leeren Ecken als Wand.
                         const hit = (gitter.get(Math.floor(px / Z) + "," + Math.floor(pz / Z)) || []).find(([a]) => {
-                            const qx = Math.max(a.minX, Math.min(a.maxX, px));
-                            const qz = Math.max(a.minZ, Math.min(a.maxZ, pz));
+                            const ob = a.obb;
+                            let d;
+                            if (ob) {
+                                const dx = px - ob.cx;
+                                const dz = pz - ob.cz;
+                                const lx = dx * ob.c - dz * ob.s;
+                                const lz = dx * ob.s + dz * ob.c;
+                                d = Math.hypot(lx - Math.max(-ob.hx, Math.min(ob.hx, lx)), lz - Math.max(-ob.hz, Math.min(ob.hz, lz)));
+                            } else d = Math.hypot(Math.max(a.minX, Math.min(a.maxX, px)) - px, Math.max(a.minZ, Math.min(a.maxZ, pz)) - pz);
                             const unten = isFinite(a.botY) ? a.botY : -Infinity;
-                            return Math.hypot(qx - px, qz - pz) <= halb && unten < y + 1.5 && a.topY > y + 0.3;
+                            return d <= halb && unten < y + 1.5 && a.topY > y + 0.3;
                         });
                         if (hit) {
                             c.stellen++;
