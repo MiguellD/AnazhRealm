@@ -232,11 +232,17 @@ function kandidatGeerbt(sha, repo = INTEG, dir = LOKAL) {
     return kandidatUrteil({ e, baumVon: (g) => git(["rev-parse", `${g}^{tree}`], repo), notiz });
 }
 async function urteilVon(sha) {
+    // KEIN PULS VOR DER LANDUNG (3.12. 20:15; der Schöpfer: „jetzt messen wir plötzlich wieder, sind in schlangen, statt es endlich
+    // zu lösen“). Mit w28-ci-faellt-k1 zog der Puls je Kopf aus der Cloud auf die Geräte der Macher: 705 s (GTX) und 1 074 s (Radeon)
+    // vor JEDEM Stempel, in denen die Werkbank stand; ein Bündel zahlte dazu die Vorab-Statik (567 s) UND den Puls am Kandidaten
+    // (19 min) — dieselbe Statik viermal (Macher · Bündel · Kandidat · main), z958 34 min. Und der Puls hielt den einen Bruch nicht
+    // auf, der heute die Buchung nahm (Leib Kopf 27, `umstellen`). Vor der Landung urteilt darum EINE Stelle: der Bau (Vorab-Statik
+    // mit Täter-Suche, auch am einzelnen Zweig, und die Bau-Prüfung). Puls und volle Batterie richten am main (Nachwache in der
+    // Cloud, sie blockiert nie und nennt jede Landung seit dem letzten Grün beim Namen). Ein Urteil, das am Gerät schon liegt
+    // (lokalUrteil), gilt weiter. Offen, fällt als eigener Schnitt: die Notiz-Leser (erbe, kandidatGeerbt) und puls-am-geraet.sh.
     const lokal = lokalUrteil(sha);
     if (lokal) return lokal;
-    const k = kandidatGeerbt(sha);
-    if (k.u) return k.u;
-    return { wort: "LAEUFT", zeile: `LAEUFT der Puls am Zug-Gerät urteilt am ${sha.slice(0, 8)} (puls-am-geraet.sh) · ${k.grund}` };
+    return { wort: "GRUEN", zeile: `GRUEN · kein Puls vor der Landung: der Bau trug Vorab-Statik und Bau-Prüfung am ${sha.slice(0, 8)} — Puls und volle Batterie richten am main (Nachwache)` }; // prettier-ignore
 }
 
 // ── nachwache ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1135,7 +1141,7 @@ function vorabStatik(basis, gebaut) {
     // es niemanden zu schützen — und der Puls am Kandidaten fährt dieselbe Liste noch einmal (check:statik ruft check:vorab zuerst)
     // und nennt denselben Täter beim Glied. Gemessen z863 · z864 · z866 (je ein Zweig): 142 · 170 · 243 s seriell vor dem Push, die
     // Statik des Pulses danach 166 s — zweimal dieselbe Wand am selben Baum. Ab zwei Zweigen fährt sie wie bisher.
-    if (gebaut.drin.length === 1) return { ...gebaut, zeilen: [...gebaut.zeilen, `VORAB-STATIK: entfällt bei EINEM Zweig (${kurzSpec(gebaut.drin[0])}) — der Puls am Kandidaten fährt dieselbe Liste und nennt den Täter`] };
+    // Seit 3.12. 20:15 fährt sie AUCH am einzelnen Zweig: der Puls am Kandidaten fiel (urteilVon), sie ist das Urteil vor der Landung.
     const t0 = Date.now();
     const sek = () => ((Date.now() - t0) / 1000).toFixed(1);
     let v = vorabLauf();
@@ -2298,7 +2304,7 @@ function selbsttestVorab(pr) {
         // (e) EIN Zweig allein: die Batterie entfällt beim Namen (der Puls am Kandidaten fährt dieselbe Liste), der Zweig bildet den Kandidaten
         const e = kind(["vorab", "--basis", main, rest[0]]);
         console.log(`  (e) ${e.s} s: ${zeigen(e.out, /^VORAB/)}`);
-        pr("Vorab (e) ein Zweig allein: entfällt beim Namen, der Zweig fährt", e.rc === 0 && /^VORAB-STATIK: entfällt bei EINEM Zweig/m.test(e.out) && !/^VORAB-STATIK GRÜN/m.test(e.out) && kandidat(e.out).length === 1);
+        pr("Vorab (e) ein Zweig allein: die Batterie fährt auch an ihm (kein Puls am Kandidaten mehr), der Zweig fährt", e.rc === 0 && /^VORAB-STATIK GRÜN/m.test(e.out) && !/entfällt/.test(e.out) && kandidat(e.out).length === 1);
     } finally {
         git(["worktree", "remove", "--force", wt], repo, true);
         fs.rmSync(d, { recursive: true, force: true });
