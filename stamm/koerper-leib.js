@@ -29,8 +29,13 @@ class AnazhRealm_koerper_leib {
             headRatio: core.kopfWurf([g.axis("head"), g.axis("1:head"), g.axis("2:head")], sex),
             // DIE KÖRPERHÖHE (mensch.K4, die EINE Quelle der Höhe jedes Bewohners): ±8 % um 0,215 (1,72 m), die Summe zweier
             // Achsen — gehäuft um die Mitte wie die Größen einer Menge, nie über den Rand (bis mensch.K4 0,195–0,235 gleich verteilt,
-            // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
-            kh: 0.215 * (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
+            // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber). Der Mann steht über, die Frau unter der Mitte
+            // (ANSUR II 2012: Mann 1 756 mm, Frau 1 629 mm — je 3,75 % um ihr Mittel, voll ab 0,15 der Achse von ihrer Mitte; bis
+            // leib-ruhe 27 trug die Höhe kein Geschlecht: zehn Frauen der Welt maßen 1,73 m wie die Männer, ihr Gesicht stand über NIOSH 2004)
+            kh:
+                0.215 *
+                (1 + 0.0375 * Math.max(-1, Math.min(1, (0.5 - sex) / 0.15))) *
+                (1 + 0.08 * (g.axis("height") + g.axis("hoehe") - 1)),
             skinTone: this._hautTon(core.SKIN_TONES, this._herkunftBreite(epoche), g.axis("skin"), g.axis("haut2")),
             hairColor: this._haarTon(core.HAIR_COLORS, this._herkunftBreite(epoche), g.axis("hair")),
             topColor: g.pick("top", Object.keys(core.CLOTH_COLORS)),
