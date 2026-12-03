@@ -404,7 +404,7 @@
             var Y = Math.pow((L + 16) / 116, 3), si = GEFUEGE_GESETZ.silber, sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
             var grau = [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY];
             var teer = !!S.teer.rollen[b.rolle];
-            var frisch = { holz: _linHex(_holzHex(col.holz != null ? col.holz : DEFCOL.holz, alter)), blockholz: _linHex(col.blockholz != null ? _holzHex(col.blockholz, alter) : _blockholzHex(col, alter)) };
+            var frisch = { holz: _linHex(_holzHex(col.holz != null ? col.holz : DEFCOL.holz, alter)), blockholz: _linHex(_holzHex(col.blockholz != null ? col.blockholz : _wandbrettSpec(col), alter)) };
             frisch.stamm = _linHex(_holzHex(col.stamm != null ? col.stamm : DEFCOL.stamm, alter));
             for (var r in frisch) {
                 if (teer && r !== "stamm") setze(r, _holzGesetz().holzDecke(frisch[r], "geteert"));
@@ -3511,16 +3511,14 @@
     // prettier-ignore
     function _setzeHex(k,hx){ _HEX[k]=hx; M[k].color.setHex(hx).convertSRGBToLinear(); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
     // prettier-ignore
-    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,_holzHex((col&&col[k]!=null)?col[k]:DEFCOL[k])); } if(M.blockholz) _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:_blockholzHex(col)); }
-    // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1): sie steht im Holz der Kultur, um `BLOCKHOLZ_HELL` heller als ihr Gerüst (die
-    // gesägte Fläche gegen den gebeilten Balken) — EIN Gesetz für das Labor (`tintM`) und den Bake (`_colFor`). Bis hier stand es nur
-    // in `tintM`: der Bake der Welt las die Farbe des Stoffs beim Laden (0x8a6a3e) — die Wand JEDES Holzbaus (Stil huette und stroh:
-    // sieben Kulturen von holzhuette bis schwarzwald, das Falunrot der skandinavischen eingeschlossen) trug in der Welt denselben Ton.
+    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,_holzHex((col&&col[k]!=null)?col[k]:DEFCOL[k])); } if(M.blockholz) _setzeHex('blockholz',_holzHex((col&&col.blockholz!=null)?col.blockholz:_wandbrettSpec(col))); }
+    // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1, baukasten-holz K4): das Wandbrett steht im Gesetz des Holzes — die Art der
+    // Verwendung (schmiede-core `HOLZ.verwendung.wandbrett`: Fichte, die Schalung des Handwerks), die Behandlung, die die Kultur aufträgt
+    // (das Falunrot der skandinavischen — Wikipedia „Falu red“ #801818 —, das Umbra der norwegischen, das Öl der Hütte; `holzWahl` mit
+    // `auftrag`), außen roh gelassen vergraut sie (die Lage); das Alter des Baus mischt das Grau (`stoffAlter`). Bis K4 leitete die Bohle sich aus dem Gerüst × 1,4 her, unter einer Albedo-Decke 0,225
+    // (`_blockholzHex`) — ein Holz-Wert außerhalb der Tafel. EIN Gesetz für Labor (`tintM`), Bake (`_colFor`) und Alter.
     // prettier-ignore
-    const BLOCKHOLZ_HELL=1.4, BLOCKHOLZ_DECKE=0.225;   // DECKE: die Bohle bleibt im Band des Holzes (Albedo der Holz-Klasse ≤ 0,25, diag-albedo-zensus; 0,225 lässt dem Ton je Feld und dem Alter 10 %) — mit 1,4 allein stand die Wand des hellen Holzes (alpenchalet 0x8a6638) bei 0,31, heller als ihr eigener Innenraum
-    // prettier-ignore
-    function _blockholzHex(col,alter){ const c=_holzHex((col&&col.holz!=null)?col.holz:DEFCOL.holz,alter), hx=f=>(Math.min(255,((c>>16&255)*f)|0)<<16)|(Math.min(255,((c>>8&255)*f)|0)<<8)|Math.min(255,((c&255)*f)|0);
-      let h=hx(BLOCKHOLZ_HELL); for(let i=1;i<=20;i++){ const l=_linHex(h); if(0.2126*l[0]+0.7152*l[1]+0.0722*l[2]<=BLOCKHOLZ_DECKE) break; h=hx(BLOCKHOLZ_HELL-i*0.02); } return h; }
+    function _wandbrettSpec(col){ const v=(col&&col.holz!=null)?col.holz:DEFCOL.holz; return _holzGesetz().holzWahl('wandbrett',null,typeof v==='string'?_holzGesetz().holzSpec(v).beh:'roh'); }
     // prettier-ignore
     function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
@@ -3944,7 +3942,7 @@
     function _noise01(x,y,z){ const h=Math.round(Math.sin(x*12.9898+y*78.233+z*37.719)*1e9)/1e9*43758.5453; return h-Math.floor(h); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
-  const hx=_holzHex((kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_blockholzHex(kol):(_HEX[role]!=null?_HEX[role]:0xffffff))));   // die Bohle folgt dem Holz der Kultur (`_blockholzHex`)
+  const hx=_holzHex((kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_wandbrettSpec(kol):(_HEX[role]!=null?_HEX[role]:0xffffff))));   // die Bohle: Fichte im Auftrag der Kultur (`_wandbrettSpec`)
   let r=((hx>>16)&255)/255, g=((hx>>8)&255)/255, b=(hx&255)/255;
   if(role==='holz'||role==='stamm'||role==='blockholz'){ const lum=(r+g+b)/3;                 // BALKEN-LICHT-GESETZ: dunkle Holz-Paletten saufen unter Beleuchtung×ACES ins Schwarz ab (Michis „schwarze Balken auf weißer Fassade"); Luminanz-Boden 0.14 hebt sanft, Farbton bleibt, Kultur-Hierarchie bleibt (dunkel-Rolle unberührt)
     if(lum<0.14&&lum>0.001){ const f=0.14/lum; r=Math.min(1,r*f); g=Math.min(1,g*f); b=Math.min(1,b*f); } }
@@ -14813,6 +14811,8 @@
     var AUFBAU_RAND = 8;
     // so nah liegen zwei Wege, die sich kreuzen (das Netz der Bewohner, BEWOHNER.kreuzM): die Teile des Netzes am Kreis (`viertelNeu`)
     var AUFBAU_KREUZ_M = 3;
+    // der Belag des Bodens zwischen den Losen des Neubaus (Hof und Garten, `viertelNeu`): der Rasen der Wege-Karte
+    var AUFBAU_BODEN = "gras";
     // DIE TEILE EINER WEG-LISTE: je Weg die Nummer seines Teils — zwei Wege hängen zusammen, wo zwei ihrer Punkte näher als `m` liegen
     function wegTeile(rds, m) {
         var up = rds.map(function (_, i) { return i; }), wurzel = function (i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, zelle = new Map();
@@ -14892,6 +14892,10 @@
             lay.roads = lay.roads.concat(L.roads.filter(function (rd) { return rd.pts.some(function (q) { return inK(q.x, q.z); }); }).map(function (rd) { return Object.assign({}, rd, { aufbau: true }); }));
             lay.laternen = lay.laternen.concat(L.laternen.filter(function (l) { return l.wand ? los[l.haus] >= 0 && steht[l.haus] : inK(l.x, l.z); }).map(function (l) { return l.wand ? Object.assign({}, l, { haus: los[l.haus] }) : l; }));
             ["trees", "brunnen"].forEach(function (k) { if (lay[k] && L[k]) lay[k] = lay[k].concat(L[k].filter(function (q) { return inK(isFinite(q.x) ? q.x : q.cx, isFinite(q.z) ? q.z : q.cz); })); });
+            // DER BODEN DES NEUBAUS (Koordinator 3.12.: zwischen den Losen lag nach dem Neubau Hang-Geröll, wo Feld und Hof waren):
+            // das Feld fiel mit dem Viertel, das Raster legt keinen Acker — der Neubau räumt seinen Boden, Hof und Garten tragen den
+            // Rasen (`AUFBAU_BODEN`), Straße und Pflaster liegen darüber (der Maler `_stlWegeBuild`: die positive Art deckt)
+            (lay.zonen || (lay.zonen = [])).push(zoneVon("aufbau", "flaeche", "kreis", { cx: A.x, cz: A.z, r: A.r }, AUFBAU_BODEN, { viertel: "aufbau" }));
         } else lay.roads = lay.roads.concat(G.edges);
         // DAS BAND (STADT_AUFBAU): der Anteil der Länge des neuen Netzes im Kreis, dessen Breite im Band realer Pläne liegt
         var BB = aufbauBand(), LN = 0, LB = 0;
@@ -15393,6 +15397,8 @@
         // DIE STADT DER GRAMMATIK (STADT_GRAMMATIK, `dorfLayout`): ihre Viertel {rolle, x, z, r, lose}, ihre Flächen (`zonen`: der
         // Friedhof mit seinem Belag — der Leser ist der Boden des Wirts, `_stlWegeBuild`) und die Gegenstände ihrer Viertel
         // {art, viertel, x, z, th} (der Leser: `_dorfErlebnis` über ORT_AUSSTATTUNG, das Labor über `ausstattungAm`)
+        // der Boden des Wiederaufbaus (`viertelNeu`: Zone `aufbau`) reist auch im Dorf mit dem Plan
+        if (!lay.viertel && (lay.zonen || []).some(function (q) { return q.viertel === "aufbau"; })) aus.zonen = lay.zonen;
         if (lay.viertel) {
             aus.viertel = lay.viertel;
             aus.lage = lay.lage; // die Lage des Plans: was sein Ort tragen kann (der Hafen nur mit Wasser am Ring)

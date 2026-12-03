@@ -3561,13 +3561,17 @@
         //   Messung — Grok 11 ausstehend). Der Wurf je Stück aus seiner Nummer.
         HOLZ.stueck = { streu: 0.06, stirn: 0.72 };
         // die Spec eines Bauteils "art:behandlung" — `lage` (innen · dach · aussen · erde) setzt die Gebrauchsklasse um, sonst die
-        // der Verwendung; die Behandlung der Verwendung gilt, solange die Lage sie trägt (eine deckende immer)
-        function holzWahl(teil, lage) {
+        // der Verwendung; die Behandlung der Verwendung gilt, solange die Lage sie trägt (eine deckende immer). `auftrag` ist die
+        // Behandlung, die der Bauherr aufträgt (die Kultur des Hauses: Falunrot, Umbra, Öl, roh) — sie ersetzt die der Verwendung und
+        // steht unter derselben Lage: wer außen roh lässt, dessen Brett vergraut (Fichte roh trüge Y 0,257, über dem Band der Holz-
+        // Klasse ≤ 0,25 aus diag-albedo-zensus; verwittert 0,229)
+        function holzWahl(teil, lage, auftrag) {
             var V = HOLZ.verwendung[teil];
             if (!V) throw new Error("HOLZ: die Verwendung „" + teil + "“ steht nicht in der Tafel (" + Object.keys(HOLZ.verwendung).join(" · ") + ")");
             var gk = lage == null ? V.gk : HOLZ.lage[lage];
             if (gk == null) throw new Error("HOLZ: die Lage „" + lage + "“ kennt das Gesetz nicht (" + Object.keys(HOLZ.lage).join(" · ") + ")");
-            var beh = V.beh || "roh", deckt = !!HOLZ.decke[beh];
+            if (auftrag != null && HOLZ.behandlungen.indexOf(auftrag) < 0) throw new Error("HOLZ: die Behandlung „" + auftrag + "“ kennt das Gesetz nicht (" + HOLZ.behandlungen.join(" · ") + ")");
+            var beh = auftrag != null ? auftrag : V.beh || "roh", deckt = !!HOLZ.decke[beh];
             if (!deckt && gk >= 4 && HOLZ.dk[V.art] > 2) beh = "geteert";
             else if (!deckt && gk >= 3 && beh !== "geoelt") beh = "verwittert";
             return V.art + ":" + beh;

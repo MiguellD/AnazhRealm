@@ -1193,7 +1193,9 @@ class AnazhRealm_stoff_material {
                             if (_rk.roughNode) mat.roughnessNode = _rk.roughNode;
                         }
                         mat.colorNode = _Ta.vec4(albedoNode, _Ta.float(1.0));
-                        this._mikroGestalt(_Ta, mat);
+                        // das gesägte Brett (`faser`) trägt kein Mikro-Relief des Steins: sein Relief ist die Faser des Substanz-Kerns —
+                        // bis K4 kippte das Korn der Zeile `stein` die Normale der Kiste, sie las im Schatten fleckig wie Fels
+                        if (opts.faser !== true) this._mikroGestalt(_Ta, mat);
                     } else if (!opts.pflanzenStoff && typeof this._terrainGeologyAlbedo === "function") {
                         // Roughness-Variation für den Boden aus DEMSELBEN Substanz-Kern wie die Geologie
                         // (`_terrainGeologyAlbedo` → `_substanceCharacter`), sonst uniform 0.7 = Plastik-Sheen unterm IBL.
