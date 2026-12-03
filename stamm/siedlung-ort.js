@@ -2592,7 +2592,37 @@ class AnazhRealm_siedlung_ort {
         const c = AnazhRealm._siedlungGesetz().cellM;
         const o = m ? { x: (+m[1] + 0.5) * c, z: (+m[2] + 0.5) * c } : key === "start" ? this._genesisMitte() : null;
         if (!o) throw new Error(`ORT: die Zelle „${key}" trägt keinen Ort für ihre Mundart (start ohne Genesis-Ort?)`);
-        return Object.assign(z, { klima: this._siedlungKlima(), mundart: this._mundartAm(o.x, o.z) });
+        const klima = this._siedlungKlima();
+        const nachbarn = this._zellNachbarn(key, seed, o, z, klima);
+        return Object.assign(z, { klima, mundart: this._mundartAm(o.x, o.z) }, nachbarn.length ? { nachbarn } : null);
+    }
+    // DIE NACHBARN FREMDER REGION (mensch.kultur.diffusion S1): je Zelle binnen fachwerk `NACHBAR_M` um den Ort `o` der Zelle `key`,
+    // die ein Dorf trägt (`_autoSettlementCellInfo`), die Region, die ihr Plan trüge (fachwerk `regionVon` aus ihrem Eingang:
+    // Same, Zeit, Klima — ohne sie zu bauen oder zu laden), die Richtung zu ihrer Mitte und ihr Abstand; nur, wessen Region
+    // nicht die des Orts ist. Leser: der Eingang der Zelle (`dp.nachbarn` → fachwerk `grenzKultur`, die Häuser zum Nachbarn hin).
+    // Ohne fremden Nachbarn trägt der Eingang kein Feld — der Plan bleibt byte-derselbe.
+    _zellNachbarn(key, seed, o, zeit, klima) {
+        const FC = globalThis.__fachwerkCore;
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!FC || typeof FC.regionVon !== "function" || !SG || !o) return [];
+        const [M, c] = [FC.NACHBAR_M, SG.cellM];
+        const eigen = FC.regionVon({ seed, ...zeit, klima });
+        const [cx0, cz0, R] = [Math.floor(o.x / c), Math.floor(o.z / c), Math.ceil(M / c)];
+        const aus = [];
+        for (let i = cx0 - R; i <= cx0 + R; i++)
+            for (let k = cz0 - R; k <= cz0 + R; k++) {
+                const k2 = i + "," + k;
+                if (k2 === key) continue;
+                const q = { x: (i + 0.5) * c, z: (k + 0.5) * c };
+                const d = Math.hypot(q.x - o.x, q.z - o.z);
+                if (!(d > 0 && d < M)) continue;
+                const info = this._autoSettlementCellInfo(i, k);
+                if (!info) continue;
+                const region = FC.regionVon({ seed: info.seed, nH: info.nH, ...this._zellZeit(k2, info.seed), klima });
+                if (region && region !== eigen)
+                    aus.push({ region, ux: (q.x - o.x) / d, uz: (q.z - o.z) / d, d: Math.round(d) });
+            }
+        return aus;
     }
     // DIE MUNDART AM ORT (fachwerk `mundartVon`, sprache#4): der Weg des Wassers bis zur Senke seines Tals (gelaende-core `talWeg`
     // auf der Lage der Welt), dort liest das Gesetz der Welt-Saat die Blätter des Stammbaums — der Ort spricht, was sein Tal spricht.

@@ -6869,9 +6869,10 @@
     // und der höchste Turm der Metropole trug 23 Geschosse, 73,66 m über Grund (Soll der Sprosse: 30). Derselbe Wurf je Los, die
     // Reihe der Türme bleibt: der Turm, der 23 trug, trägt 30 oder 31; über 23 Geschossen stapelt `stapelBau` drei Teile
     var TURM_GESCHOSSE = [8, 31];
+    // DIE REGION EINES ORTS (mensch.kultur.diffusion): der Kopf des Haus-Gesetzes — Epoche, Legende, Region, Jahr und Spanne aus dem
+    // Würfel `rnd` des Orts; DORF liest ihn, `regionVon` fragt ihn für den Nachbarn, ohne den Ort zu bauen
     // prettier-ignore
-    function DORF(DP){
-  let s=((Math.round((DP.seed||1)*613+29)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+    function dorfRegion(DP, rnd){
   const samenT=DP.erbe&&isFinite(DP.erbe.samen)?DP.erbe.samen:(DP.seed||1), E0=(DP.epoche&&DP.epoche!=='gewuerfelt')?EPOCHEN[DP.epoche]:null;   /*DER TECHNIK-STAND DER SAAT (TECHNIK) in ihrer Region: die Viertel einer Stadt tragen den ihrer Mitte (`viertelWort` erbe.samen)*/
   const TS0=E0?technikStand(samenT,E0.region):null, ep0=E0?epocheDerSaat(DP.epoche,TS0.stand):null;          /*die Epoche liest den Stand: die jüngste ihrer Achse bis zur verlangten, die er trägt*/
   const leg0=ep0?EPOCHEN[ep0]:null, achse=leg0?zeitachse(leg0.region).filter(k=>traegt(TS0.stand,EPOCHEN[k].technik)):[];
@@ -6884,6 +6885,12 @@
     else{ jahr=880+((rnd()*680)|0); const sp=rnd(); spanne= sp<.35?(20+((rnd()*60)|0)):(sp<.75?(180+((rnd()*300)|0)):(500+((rnd()*420)|0)));
       if(region==='fernost'&&jahr>1500) jahr=1050+((rnd()*450)|0); } }
   if(DP.erbe&&isFinite(DP.erbe.jahr)&&isFinite(DP.erbe.spanne)){ if(!leg&&REGION_HIST[DP.erbe.region]) region=DP.erbe.region; jahr=DP.erbe.jahr; spanne=DP.erbe.spanne; if(leg) d=jahr-leg.jahr; }   /*DAS ERBE DES KERNS (w28-stadt-funktion, `viertelWort`): das Viertel einer Stadt steht in Region, Jahr und Spanne ihres Kerns — sein eigener Same wuerfelt weiter (der Strom bleibt), die Zeit ist die der Stadt*/
+  return {samenT:samenT, E0:E0, TS0:TS0, ep0:ep0, leg0:leg0, achse:achse, chronik:chronik, leg:leg, region:region, jahr:jahr, spanne:spanne, d:d};
+}
+    // prettier-ignore
+    function DORF(DP){
+  let s=((Math.round((DP.seed||1)*613+29)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  const RK=dorfRegion(DP, rnd), {samenT, E0, TS0, ep0, leg0, achse, chronik, leg}=RK; let {region, jahr, spanne, d}=RK;
   const TS=TS0&&TS0.region===region?TS0:technikStand(samenT,region), stand=TS.stand;   /*der Stand in der Region des Orts (mit Legende ihre)*/
   const nZiel=Math.max(4,Math.min(stadtKern().STADT_FUNKTION.voll,DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18));         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
   const staedtischVon=g=>(g==='markt'||g==='stadt'||g==='grossstadt'||g==='metropole'), kr=rnd(), vor=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr);
@@ -15171,6 +15178,102 @@
         }
         return aus;
     }
+    // DIE GRENZE ZWEIER KULTUREN (mensch.kultur.diffusion S1): der Wirt nennt die Orte fremder Region binnen NACHBAR_M (`dp.nachbarn`
+    // [{region, ux, uz, d}]: die Richtung zu ihm im Rahmen des Plans, der Abstand in m, `_zellNachbarn`) — im Drittel der Häuser zu ihm
+    // hin trägt ein Haus (ausser den Bauten des Amts, GRENZ_EIGEN) mit GRENZ_MISCHUNG · (1 − d / NACHBAR_M) die Bauweise des Nachbarn: eine Kultur aus dessen Vorrat im Jahr
+    // des Hauses (REGION_HIST), ihre Form (GRENZ_STIL) auf dem Grundriss des Loses — Breite, Tiefe und Geschosse bleiben; ragt ihre
+    // Hülle über die des Hauses, fallen Turm, Vorbau und Terrasse auf die eigenen zurück, ragt sie dann noch, bleibt das Haus. Ohne
+    // Nachbarn fremder Region ist der Plan byte-derselbe. Bis hier las die Wahl je Haus (DORF) nur den Vorrat der eigenen Region:
+    // am Paar Lusi ↔ Bänmun (651 m) war der Grenzstreifen zu 0 gemischt (Soll ≥ 0,3, abseits ≤ 0,05).
+    var NACHBAR_M = 2000,
+        GRENZ_MISCHUNG = 1,
+        GRENZ_STIL = ["pitchDeg", "brace", "stil", "hip", "roofCurve", "treppgiebel", "kuppel", "portikus", "arkade", "turm", "zinnen", "veranda", "vorkragung", "pilotis", "terrasse", "dachTyp", "bogenTyp", "col"],
+        GRENZ_HUELLE = ["portikus", "arkade", "turm", "veranda", "pilotis", "terrasse"],
+        // die Bauten, deren Form ihr Amt ist (Kult, Herrschaft, Wehr, Hof, Mühle) — sie bauen in der Weise ihres Orts
+        GRENZ_EIGEN = { kirche: 1, kapelle: 1, kloster: 1, pfarrhaus: 1, burg: 1, bergfried: 1, palas: 1, torhaus: 1, rathaus: 1, turm: 1, halle: 1, wache: 1, scheune: 1, muehle: 1 };
+    // die Region, die der Plan des Eingangs `dp` trüge (derselbe Kopf, dieselbe Kachel wie `exportSettlement`), ohne ihn zu bauen
+    function regionVon(dp) {
+        dp = dp && typeof dp === "object" ? dp : {};
+        var ks = dp.kachel && isFinite(dp.kachel.samen) && isFinite(dp.kachel.nH) ? dp.kachel : { samen: isFinite(dp.seed) ? Number(dp.seed) : 1, nH: dp.nH, i: 0, k: 0 };
+        var kachel = isFinite(ks.nH) && Number(ks.nH) > stadtKern().STADT_FUNKTION.voll ? { samen: Number(ks.samen), nH: Math.floor(Number(ks.nH)), i: ks.i | 0, k: ks.k | 0 } : null;
+        var epo = typeof dp.epoche === "string" ? dp.epoche : undefined;
+        var kw = kachel ? stadtKern().viertelWort(kachel.samen, kachel.nH, kachel.i, kachel.k, epo, dp.klima) : null;
+        var DP = { seed: kw ? kw.seed : isFinite(dp.seed) ? Number(dp.seed) : 1, epoche: epo, erbe: kw ? kw.erbe : dp.erbe && typeof dp.erbe === "object" ? dp.erbe : undefined, klima: dp.klima };
+        var s = (Math.round((DP.seed || 1) * 613 + 29) * 2654435761) >>> 0;
+        return dorfRegion(DP, function () {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+        }).region;
+    }
+    // der Wurf je Haus und Nachbar (0 … 1): Same des Hauses, Name der Region — fern vom Würfel des Orts (der Plan bleibt, wie er lag)
+    function grenzWurf(seed, wort) {
+        var x = ((seed >>> 0) ^ 0x9e3779b9) >>> 0;
+        for (var c = 0; c < wort.length; c++) x = Math.imul(x ^ wort.charCodeAt(c), 16777619) >>> 0;
+        x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0;
+        return ((x ^ (x >>> 13)) >>> 0) / 4294967296;
+    }
+    function grenzKultur(plan, Bs, lay, nachbarn) {
+        var fremd = (Array.isArray(nachbarn) ? nachbarn : []).filter(function (n) {
+            return n && REGION_HIST[n.region] && n.region !== plan.region && isFinite(n.ux) && isFinite(n.uz) && n.d >= 0 && n.d < NACHBAR_M;
+        });
+        var neu = 0,
+            hat = {},
+            eigen = {};
+        (REGION_HIST[plan.region] || []).forEach(function (z) {
+            z[1].forEach(function (k2) {
+                eigen[k2] = true;
+            });
+        });
+        fremd.forEach(function (n) {
+            var t = [];
+            plan.houses.forEach(function (h, i) {
+                var q = lay.pl[i];
+                if (q && q.obb && Math.abs(q.obb.cx) <= 5000 && Math.abs(q.obb.cz) <= 5000) t.push({ i: i, t: q.x * n.ux + q.z * n.uz });
+            });
+            t.sort(function (a, b) {
+                return b.t - a.t || a.i - b.i;
+            });
+            var p = GRENZ_MISCHUNG * (1 - n.d / NACHBAR_M),
+                H = REGION_HIST[n.region];
+            t.slice(0, Math.floor(t.length / 3)).forEach(function (e) {
+                var h = plan.houses[e.i];
+                if (hat[e.i] || GRENZ_EIGEN[h.rolle] || grenzWurf(h.seed, n.region) >= p) return;
+                var P = H[0][1];
+                H.forEach(function (z) {
+                    if (h.baujahr >= z[0]) P = z[1];
+                });
+                // nur, was der eigene Vorrat nicht trägt (die Kultur, die beide Regionen bauen, ist keine fremde)
+                P = P.filter(function (k2) {
+                    return !eigen[k2] && PRESETS[k2];
+                });
+                var k = P[Math.floor(grenzWurf(h.seed ^ 0x51ed27, n.region) * P.length)];
+                if (!k) return;
+                var r = bauRezept({ bauweise: k }, null, h.seed),
+                    hp = Object.assign({}, h, { kultur: k }),
+                    e0 = Bs[e.i].ext;
+                GRENZ_STIL.forEach(function (f) {
+                    if (f in r) hp[f] = r[f];
+                });
+                var passt = function (B) {
+                    return B.ext.x0 >= e0.x0 - PASSUNG_LUFT && B.ext.x1 <= e0.x1 + PASSUNG_LUFT && B.ext.z0 >= e0.z0 - PASSUNG_LUFT && B.ext.z1 <= e0.z1 + PASSUNG_LUFT;
+                };
+                var B = massBauExport(hp);
+                if (!passt(B)) {
+                    GRENZ_HUELLE.forEach(function (f) {
+                        hp[f] = h[f];
+                    });
+                    B = massBauExport(hp);
+                    if (!passt(B)) return;
+                }
+                B.q = Bs[e.i].q;
+                plan.houses[e.i] = hp;
+                Bs[e.i] = B;
+                hat[e.i] = true;
+                neu++;
+            });
+        });
+        return neu;
+    }
     function exportSettlement(dp) {
         dp = dp && typeof dp === "object" ? dp : {};
         // DIE KACHEL EINER STADT (w28-stadt-netz): `dp.kachel` {samen, nH, i, k} nennt die Kachel (i, k) der Stadt „<samen> <nH>" —
@@ -15364,6 +15467,7 @@
                   })
             : [];
         globalThis.__ring = ring0;
+        grenzKultur(plan, Bs, lay, dp.nachbarn);
         var slots = [],
             slotVon = {};
         // DER TON DER LAGE (STADT_FORM): das Haus einer Kachel trägt die Palette seiner Kultur im Ton seines Orts in der Stadt
@@ -19048,6 +19152,8 @@
         WACHSTUM: WACHSTUM, // das Wachstum in Spielzeit (Staffel 2; Leser: der Wirt, gate:settlement W)
         wachstum: wachstum,
         REGION_HIST: REGION_HIST,
+        regionVon: regionVon, // die Region eines Orts aus seinem Eingang (Leser: der Wirt, `_zellNachbarn`)
+        NACHBAR_M: NACHBAR_M,
         // Vertrags-/Paritäts-Fläche (der Gate komponiert die Lab-Pfade selbst)
         LAB_SEED: LAB_SEED,
         hausParams: hausParams,
