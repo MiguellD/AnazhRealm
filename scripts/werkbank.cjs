@@ -2624,7 +2624,7 @@ async function starte() {
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
-                            voll = await page.evaluate(async (capMs) => {
+                            voll = await page.evaluate(async () => {
                                 const s = r.state;
                                 // ohne Regler (der Boot vor dem ersten Takt) und am Null-Renderer (die Dichte steht dort voll) gibt es nichts zu heben
                                 if (!s.perfSense || (s.renderer && s.renderer._isHeadlessNull)) return null;
@@ -2636,14 +2636,20 @@ async function starte() {
                                 if (!istVoll(vorher)) {
                                     s.perfTargetMs = 1000;
                                     __loop(true);
-                                    while (!istVoll(stand()) && performance.now() - t0 < capMs) await new Promise((ok) => setTimeout(ok, 250));
-                                    __loop();
+                                    // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
+                                    // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
+                                    try {
+                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && weiter(); ) await sleep(250);
+                                    } catch (e) {
+                                        s.perfTargetMs = decke;
+                                        throw e;
+                                    } finally {
+                                        __loop();
+                                    }
                                 }
-                                return { decke, vorher, nachher: stand(), voll: istVoll(stand()), ms: Math.round(performance.now() - t0) };
-                            }, 60000);
+                                return { decke, vorher, ms: Math.round(performance.now() - t0) };
+                            });
                         lebt("die volle Welt");
-                        // die Welt wird nicht voll (ein Regler ohne Wachstum, ein Loop, der steht): laut, nie ein Bild einer halben Welt als voll
-                        if (voll && !voll.voll) throw new Error(`ABNAHME ROT [--regler voll: die Welt wurde in ${voll.ms} ms nicht voll — loadScale ${voll.nachher.loadScale}, Laub-Dichte ${voll.nachher.dichte}]`);
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
                         if (voll && voll.decke != null) await page.evaluate((d) => void (r.state.perfTargetMs = d), voll.decke);
