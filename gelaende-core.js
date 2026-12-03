@@ -3153,8 +3153,12 @@
     // Folge des Legens (`Object.keys` der Orte): der Stand trägt das Haus, das Ort-Gesetz legt seine Orte nach dem Laden neu —
     // auf B lag nach dem Reload das Haus VOR dem Ort, auf A dahinter. Leser: der Wirt (`_erdbauReihe`: die Reihe der Splats für
     // diese Normalform, die Stellen jedes Falls und jedes neuen Orts im Faden).
+    // DIE TRASSE LIEGT UNTER DEM ORT (w28-trasse-boden): der Boden einer Trasse der Welt (`trasse:`, der Wirt `_trassenBauen`) liegt
+    // nach dem Genesis-Ort und VOR den Orten — wo ein Ort sie trägt, gilt seine Fläche (sein Plan führt sie als Weg, `dorfLayout`
+    // `plan.trassen`, und profiliert sie), draußen ihre eigene.
     const ERDBAU_RANG = new Map([
         ["genesis", 0],
+        ["trasse", 0.5],
         ["ort", 1],
     ]);
     function erdbauRang(key) {

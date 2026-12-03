@@ -134,7 +134,9 @@
             reich = siedlungsReich(S, nH),
             x = o.x,
             z = o.z,
-            a = T && T.segs && T.segs.length && !st ? trasseAm(S, T.segs, x, z) : null;
+            // DER ORT, DER SCHON STEHT (`T.fest`: ein Spieler sah ihn, bevor die Trasse lag), bleibt, wo er stand — die Trasse ordnet nur,
+            // was noch niemand sah; kein Straßenbau löscht fremdes Werk
+            a = T && T.segs && T.segs.length && !st && !(T.fest && T.fest(cx, cz)) ? trasseAm(S, T.segs, x, z) : null;
         if (a) {
             var f = trasseFlanke(S, R, M, T, a.i, a.k, a.s, a);
             if (f && f.o === o) {
@@ -152,6 +154,25 @@
             }
         }
         return { seed: o.h || 1, nH: nH, stufe: st, x: x, z: z, reichM: reich, trasse: a ? a.i : -1 };
+    }
+    // DER STEHENDE ORT HÄLT SEINEN GRUND: läge der Kandidat o an der Flanke von Los a in der Reichweite eines Orts, der schon steht
+    // (`T.fest`, an seinem eigenen Ort), zieht er nicht — die Zellen um die Flanke, je Zelle ihr Ort ohne Trasse
+    function trasseFestNah(S, R, T, a, o) {
+        if (!T.fest) return false;
+        var g = T.segs[a.i],
+            C = S.cellM,
+            t = (a.k + 0.5) * C,
+            r = siedlungsReich(S, R.groesse(o)),
+            d = a.s * (S.trasse.randM + r),
+            x = g[0] + a.ux * t - a.uz * d,
+            z = g[1] + a.uz * t + a.ux * d;
+        for (var cx = Math.floor(x / C) - 1; cx <= Math.floor(x / C) + 1; cx++)
+            for (var cz = Math.floor(z / C) - 1; cz <= Math.floor(z / C) + 1; cz++) {
+                if (!T.fest(cx, cz)) continue;
+                var f = R.ort(cx, cz);
+                if (f && R.steht(f) && Math.hypot(f.x - x, f.z - z) < r + siedlungsReich(S, R.groesse(f))) return true;
+            }
+        return false;
     }
     // DAS DORF AN DER FLANKE von Los k, Seite s der Trasse i: der Sieger des Loses (`trasseLos`) an seinem Ort — die Mitte des
     // Loses auf der Trasse, um `randM` + seine Reichweite zur Seite — {o, x, z, reich} oder null (kein Los dort, kein Sieger)
@@ -251,8 +272,9 @@
             for (var cz = Math.floor((z0 + C / 4) / C) - 1; cz <= Math.floor((z1 - C / 4) / C); cz++) {
                 var o = R.ort(cx, cz);
                 if (!o || (best && o.rang <= best.rang) || R.stufeVon(o) || !T.lebt(o.h || 1) || !R.steht(o)) continue;
+                if (T.fest && T.fest(cx, cz)) continue; // der Ort, der schon steht, zieht nicht an die Flanke
                 var b = trasseAm(S, T.segs, o.x, o.z);
-                if (b && b.i === a.i && b.k === a.k && b.s === a.s) best = o;
+                if (b && b.i === a.i && b.k === a.k && b.s === a.s && !trasseFestNah(S, R, T, a, o)) best = o;
             }
         M.set(key, best);
         return best;
