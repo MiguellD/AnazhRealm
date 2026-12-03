@@ -8282,6 +8282,11 @@
     while(ch){ ch=false; roads.forEach((e,ei)=>{ const d=Math.min(nd[e.a],nd[e.b])+1;
       if(d<nd[e.a]){nd[e.a]=d;ch=true;} if(d<nd[e.b]){nd[e.b]=d;ch=true;}
       const dd=Math.min(nd[e.a],nd[e.b]); if(dd<edepth[ei]){edepth[ei]=dd;ch=true;} }); } }
+  /*DIE TRASSE DER WELT IM ORT (w28-trasse-boden): jede Trasse, die der Wirt im Rahmen des Orts nennt (`plan.trassen` [x0, z0, x1, z1, jahr] plan-lokal, `exportSettlement` dp.trassen), ist ein Weg des Orts wie jeder — VOR den Cursorn: dasselbe `tryPlace` haelt ihren Korridor frei (kein Haus auf der Fahrbahn), die Lose reihen sich an ihr (das Strassendorf), `ortPlan` profiliert sie mit dem Gefaelle der Fahr-Trasse (ORT_GESETZ.fahr); ihre Breite ist die der Landstrasse ihres Jahrs (`landstrasseQuerschnitt`), `durch`: sie reicht ganz durch den Ort; ihr Steilstueck (t[5], der Wirt `_trasseProfil`: das Band des Erdbaus schlug das Gefaelle) folgt dem Hang wie die Treppengasse (`treppe`); traegt sie ihr Profil (t[6] [[u, y]], y absolut), traegt jeder ihrer Punkte seine Hoehe (`y`: `ortPlan` pinnt ihn) — EIN Profil drinnen wie draussen, das Band des Erdbaus gilt auch im Ort*/
+  for(const t of plan.trassen||[]){ const tdx=t[2]-t[0], tdz=t[3]-t[1], tL=Math.hypot(tdx,tdz); if(!(tL>=2*DS)) continue;
+    const tth=Math.atan2(tdz,tdx), tp=[]; for(let u9=0;u9<tL;u9+=DS) tp.push({x:t[0]+Math.cos(tth)*u9, z:t[1]+Math.sin(tth)*u9, th:tth}); tp.push({x:t[2],z:t[3],th:tth});
+    const tY=Array.isArray(t[6])&&t[6].length>1?t[6]:null; if(tY) for(const q9 of tp){ const u9=Math.hypot(q9.x-t[0],q9.z-t[1]); let i9=1; while(i9<tY.length-1&&tY[i9][0]<u9) i9++; const A9=tY[i9-1], B9=tY[i9], f9=Math.min(1,Math.max(0,(u9-A9[0])/Math.max(1e-6,B9[0]-A9[0]))); q9.y=A9[1]+(B9[1]-A9[1])*f9; }
+    roads.push({a:-1,b:-1,pts:tp,w:landstrasseQuerschnitt(t[4]).fahrM,gen:1,len:tL,durch:true,landstrasse:true,jahr:t[4],treppe:t[5]?true:undefined}); edepth.push(1); }
   const punktAuf=(rd,x,z)=>{ let bd=1e9,bx=0,bz=0,bth=0; for(let k2=0;k2+1<rd.pts.length;k2++){ const A2=rd.pts[k2],B2=rd.pts[k2+1];   /*der naechste Punkt eines Wegs (Leser: Quergasse und Gasse der Dichte)*/
       const dx=B2.x-A2.x,dz=B2.z-A2.z,L2=dx*dx+dz*dz||1; let t2=((x-A2.x)*dx+(z-A2.z)*dz)/L2; t2=Math.max(0,Math.min(1,t2));
       const px=A2.x+dx*t2, pz=A2.z+dz*t2, dd=Math.hypot(x-px,z-pz); if(dd<bd){bd=dd;bx=px;bz=pz;bth=A2.th;} } return {d:bd,x:bx,z:bz,th:bth}; };
@@ -8316,7 +8321,7 @@
   if(staedt&&plan.jahr>1700){ let zqx=0,zqz=0,zqn=0;                                          /*STRASSEN-GEDAECHTNIS (#2): Kern-Gassen SCHMAL, Saum breit — die Breite erinnert die Zeit; gen0-Arterien bleiben*/
     for(const rd9 of roads) for(const q9 of rd9.pts){ zqx+=q9.x; zqz+=q9.z; zqn++; } zqx/=zqn; zqz/=zqn;
     let rq=30; for(const rd9 of roads) for(const q9 of rd9.pts){ const d=Math.hypot(q9.x-zqx,q9.z-zqz); if(d>rq)rq=d; }
-    for(const rd9 of roads){ if(rd9.gen===0) continue; const qm=rd9.pts[Math.floor(rd9.pts.length/2)];
+    for(const rd9 of roads){ if(rd9.gen===0||rd9.landstrasse) continue; const qm=rd9.pts[Math.floor(rd9.pts.length/2)];
       const dN=Math.min(1, Math.hypot(qm.x-zqx,qm.z-zqz)/(rq*0.85));
       rd9.w=Math.max(2.2, rd9.w*(0.72+0.42*dN)); } }
   const gatePts=[];
@@ -8633,7 +8638,7 @@
     plan.houses.forEach((h,i)=>{ const q=pl[i]; if(h.viertel&&q&&q.obb&&Math.abs(q.obb.cz)<5000) (V[h.viertel]=V[h.viertel]||[]).push(q.obb); });
     viertel=Object.keys(V).map(rolle=>{ const L=V[rolle], x=L.reduce((a,o)=>a+o.cx,0)/L.length, z=L.reduce((a,o)=>a+o.cz,0)/L.length;
       return {rolle, x, z, r:L.reduce((a,o)=>Math.max(a,Math.hypot(o.cx-x,o.cz-z)+Math.hypot(o.ex,o.ez)),0), lose:L.length}; }); }
-  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined})),   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
+  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined})),   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand, leuchte,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
@@ -14870,6 +14875,11 @@
         var teil = function (von, bis, kern, ort) {
             var Bt = Bs.slice(von, bis),
                 p = Object.assign({}, plan, { houses: plan.houses.slice(von, bis), lose: plan.lose.slice(von, bis), ringFiel: kern ? null : ringFiel });
+            // die Trassen der Welt im Rahmen des Orts (`dp.trassen`, plan-lokal; der Ring um einen Kern liest sie um ihn)
+            if (Array.isArray(dp.trassen))
+                p.trassen = dp.trassen.map(function (t) {
+                    return kern ? [t[0] - kern.x, t[1] - kern.z, t[2] - kern.x, t[3] - kern.z, t[4], t[5], t[6]] : t;
+                });
             var H =
                 Htr && kern
                     ? function (x, z) {
@@ -15208,7 +15218,7 @@
     // der Querschnitt eines Wegs → { art, belag, fahrM (die Fahrbahn), gehM (der Gehweg je Seite, 0 ohne Pflaster), bordM (die
     // Höhe des Bords, 0 ohne ihn), kant }. Leser: der Maler der Wege-Karte und das Band der Ferne.
     function wegQuerschnitt(plan, rd, feldweg) {
-        if (rd.landstrasse) return landstrasseQuerschnitt(plan.jahr);
+        if (rd.landstrasse) return landstrasseQuerschnitt(rd.jahr != null ? rd.jahr : plan.jahr);
         var art = wegArt(plan, rd, feldweg),
             A = WEG_GESETZ.art[art];
         return {
