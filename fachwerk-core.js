@@ -635,6 +635,8 @@
   const mS = (ridgeY-eaveY)/(P.D/2);                                             // ░ EINE Dachneigung (Steigung) ░ Quelle für Hauptdach · beide Flügel · Notch · Fenster-Occlusion — ersetzt das alte 0.62-Duplikat
   const STACK_W = 0.84;                                                          // ░ EINE Kaminbreite ░ Stack-AABB UND fensterfreier Korridor leiten sich hieraus ab
   const W=P.W, Dp=P.D, doorW=P.doorW, doorH=P.doorH, doorX=0, ps=P.post/2;
+  // DAS MASS DER ESSE AM VORDACH (ROLLEN_ZEICHEN `vordach`): EINE Quelle für das Zeichen (`zeichen`) und das Feld der Rußwand, das kein Fenster trägt
+  const ESSE_MASS=m=>{ const wv=Math.min(W-0.3,Math.max(3.4,W*m.anteil)), S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1; return {wv, x:S*Math.min(wv/2-0.75,doorW/2+1.25), b:Math.min(RAUM_GERAET.esse.b*1.15+0.4,wv/2-doorW/2)}; };
   // ════ METAGESETZ · DACHUNTERKANTE: gibt die Höhe der HAUPTdach-Ziegelhaut an jedem (x,z). JEDE Vertikale (Treppengeländer, Ständer, …) duckt sich darunter — eine Quelle, kein Subsystem rät selbst. Außerhalb der Traufwände (|x|>W/2) → ∞ (Wing/Garage tragen eigene Dächer). ════
   const roofSkinY=(x,z)=>{ if(Math.abs(x)>W/2+0.01) return Infinity;
     const hz=Math.max(0.3,Dp/2), dY=ridgeY-eaveY, zP=ridgeY-dY*Math.min(1,Math.abs(z)/hz);          // Sattel-Ebene (Längsseiten)
@@ -1091,6 +1093,12 @@
   if(WERKHAUS&&RP.funktion&&ROLLEN_HAUPT[RP.funktion]){ const HS=ROLLEN_HAUPT[RP.funktion], l=HS.wand?HS.l:(HS.hinter?HS.hinter[1]:0);
     if(l>0) WALLS.forEach(w=>{ if(!w.win||!w.horiz||!(w.fixed>0)||!(w.yLo<levels[0].top)) return; const c=(w.lo+w.hi)/2, h=w.win.wd/2+0.1;
       if(c+h>doorX-l/2 && c-h<doorX+l/2){ w.type='pier'; w.win=null; } }); }
+  // DIE RUSSWAND DER ESSE (Auge 3.12.: „schwarzes Rechteck an der Schmiede-Tür“): die offene Esse unter dem Vordach (ROLLEN_ZEICHEN
+  // `vordach`, ESSE_MASS) steht vor ihrer Rußwand aus Stein — das Feld dahinter wird im Erdgeschoss Pfosten. Vorher schnitt die Rußwand
+  // das Fenster: sein Rahmen stand weiß im Ruß, das schlafende Glas (`glasdunkel`, Deckkraft 0,92) als schwarzes Loch daneben.
+  const _essZ=P.programm&&!ROUND&&!P.turmbau?ROLLEN_ZEICHEN[NUTZUNG_ZEILE[P.programm]]:null, _essM=_essZ&&_essZ.find(t=>t[0]==='vordach');
+  if(_essM){ const E=ESSE_MASS(_essM[1]); WALLS.forEach(w=>{ if(!w.win||!w.horiz||!(w.fixed<0)||!(w.yLo<levels[0].top)) return; const c=(w.lo+w.hi)/2, h=w.win.wd/2+0.1;
+    if(c+h>E.x-E.b/2 && c-h<E.x+E.b/2){ w.type='pier'; w.win=null; } }); }
   let _si=(Math.round(P.seed*97+41)*2654435761+12345)>>>0; const rndI=()=>{ _si=(_si*1664525+1013904223)>>>0; return _si/4294967296; };
   const zMinI=-Dp/2+0.12, zMaxI=Dp/2-0.12;
   // RAUMPROGRAMM: ein Haus hat Räume mit GRÖSSENVERHÄLTNISSEN, nicht gleich große Zellen. Schnitte aus Gewichten abgeleitet.
@@ -2584,11 +2592,21 @@
         const yS=firstBei(xw)+m.ueber; B(xw+sx*(m.schlot/2+0.04),yS/2,0,m.schlot,yS,m.schlot,'stein'); B(xw+sx*(m.schlot/2+0.04),yS+0.1,0,m.schlot+0.16,0.2,m.schlot+0.16,'stein',RUSS); },
       holzstoss:m=>{ const x=-S*(dT+0.7+m.l/2), z=F-VOR-0.36; B(x,m.h/2,z,m.l,m.h,0.5,'holz',HELL); if(!_fz) for(let i=0;i<5;i++) B(x-m.l/2+m.l*(i+0.5)/5,m.h*0.5,z-0.26,0.03,m.h*0.96,0.02,'holz',[0.5,0.42,0.3]); },
       // die offene Esse unter dem Vordach (Moxon 1703: der Herd 0,76–0,84 m hoch, ≈ 1 m im Geviert; die Amboss-Bahn 0,61–0,76 m), die Wand dahinter im Ruß
-      vordach:m=>{ const wv=Math.min(W-0.3,Math.max(3.4,W*m.anteil)), yT=Math.min(eaveY-0.12,baseY+2.85), fall=0.55, zA=F-m.tief, E=RAUM_GERAET.esse, A=RAUM_GERAET.amboss;
+      vordach:m=>{ const EM=ESSE_MASS(m), wv=EM.wv, yT=Math.min(eaveY-0.12,baseY+2.85), fall=0.55, zA=F-m.tief, E=RAUM_GERAET.esse, A=RAUM_GERAET.amboss;
         B(0,yT-fall/2,F-m.tief/2,wv,0.09,Math.hypot(m.tief,fall)+0.25,'ziegel',1,[-Math.atan2(fall,m.tief),0,0]);
         const np=wv>5.5?3:2; for(let i=0;i<np;i++){ const x=-wv/2+0.12+(wv-0.24)*i/(np-1); if(Math.abs(x)<dT+0.1) continue; B(x,(yT-fall)/2,zA+0.12,0.17,yT-fall,0.17,'holz'); } B(0,yT-fall-0.09,zA+0.12,wv,0.16,0.16,'holz');
-        const xe=S*Math.min(wv/2-0.75,dT+1.25), ze=F-0.72; B(xe,1.35,F-0.035,Math.min(2.6,wv/2-dT),2.5,0.05,'stein',[0.3,0.28,0.27]);
-        B(xe,E.h/2,ze,E.b,E.h,E.t,'stein'); B(xe,E.h+0.03,ze,E.b*0.62,0.06,E.t*0.62,FB,[3.2,0.85,0.12]); B(xe,yT-0.95,ze,E.b*1.15,0.5,E.t*1.1,'stein',RUSS); B(xe,yT-0.4,ze+0.2,0.42,0.7,0.42,'stein',RUSS);
+        // die Rußwand steht, wo der Rauch die Wand schwärzt: über dem Herd (E.h) bis unter das Vordach, so breit wie der Rauchfang und
+        // 0,2 m Saum je Seite (ESSE_MASS.b) — vorher 2,6 × 2,5 m vom Sockel an, ein Ruß-Feld von 6,5 m² bis in den Boden
+        const xe=EM.x, ze=F-0.72, yW=yT-0.06, RW=[0.3,0.28,0.27]; B(xe,(E.h+yW)/2,F-0.035,EM.b,yW-E.h,0.05,'stein',RW);
+        // der Rauchfang führt unter dem Vordach in die Wand (Rauchrohr zum Schornstein): sein Kopf endet 6 cm unter der Ziegelfläche — vorher
+        // stand das Rohr bis yT−0,05 und stach 1 cm durch das Vordach, ein Ruß-Quadrat von 0,42 m auf den Ziegeln über der Tür
+        const zR=F-0.73, yR0=yT-0.7, yR1=yT-fall*(F-zR)/m.tief-0.06;
+        // der Rauchfang verjüngt sich über 0,5 m vom Herd-Geviert auf das Rohr (Esse mit Rauchhaube: Haube ≈ 0,5 m hoch, Rohr 0,25–0,36 m
+        // lichte Weite — Schmiede-Praxis, spaco.org „Forge Chimney Design Basics“); gemauert im Ton der Rußwand, der Ruß sitzt innen und
+        // im Rohr — vorher ein Ruß-Kasten 1,15 × 0,5 × 1,1 m (Albedo ≈ 0,04, am Schirm schwarz) als Rechteck neben der Tür
+        { const y0=yT-1.2, a=E.b*1.15/2, c=E.t*1.1/2, q=0.21, zq=zR+q, U=[[xe-a,y0,ze-c],[xe+a,y0,ze-c],[xe+a,y0,ze+c],[xe-a,y0,ze+c]], O=[[xe-q,yR0,zq-q],[xe+q,yR0,zq-q],[xe+q,yR0,zq+q],[xe-q,yR0,zq+q]];
+          for(let i=0;i<4;i++){ const j=(i+1)%4; tri2(U[i],U[j],O[j],'stein',RW); tri2(U[i],O[j],O[i],'stein',RW); } }
+        B(xe,E.h/2,ze,E.b,E.h,E.t,'stein'); B(xe,E.h+0.03,ze,E.b*0.62,0.06,E.t*0.62,FB,[3.2,0.85,0.12]); B(xe,(yR0+yR1)/2,(zR+F)/2,0.42,yR1-yR0,F-zR,'stein',RUSS);
         const xa=-S*Math.min(wv/2-0.7,dT+1.0), za=F-m.tief*0.55; B(xa,(A.h-0.2)/2,za,0.42,A.h-0.2,0.42,'holz'); B(xa,A.h-0.1,za,0.66,0.2,0.2,'stein',EISEN); if(!_fz){ B(xa+0.42,A.h-0.06,za,0.22,0.1,0.1,'stein',EISEN); B(xa-0.9,0.3,za+0.5,0.6,0.6,0.45,'holz',[0.6,0.55,0.5]); } },
       schlot:m=>{ const x=-S*W*0.28, yS=firstBei(x)+m.ueber; B(x,(eaveY+yS)/2,0,m.b,yS-eaveY,m.b,'stein'); B(x,yS+0.1,0,m.b+0.16,0.2,m.b+0.16,'stein',RUSS); },
       // die Tafel über der Tür in den Farben des Hauses und der Ausleger quer zur Gasse (SCHILD_GESETZ: Kopfhöhe 2,6 m)
