@@ -3670,8 +3670,10 @@
     // DAS HAUPTSTÜCK DER FUNKTION (Leser: HAUS `moebel`): je Klasse des Werk-Raums das Stück, an dem der Eintretende das Haus erkennt, mit
     // seinen Maßen aus RAUM_GERAET (dort stehen die Quellen); `vor` = Meter vor dem Auge in der Tür, `wand` = an der Rückwand, `hinter` =
     // der Begleiter an der Wand dahinter [Stück, Länge, Tiefe, Art]. Am Bild gestellt: `vor`.
+    // Die Esse steht an der Wand (`wand`): der Herd der Schmiede ist ein Wandherd unter dem Rauchfang, der Amboss ≈ 1 m davor
+    // (RAUM_GERAET.amboss.ab) — frei im Raum vor den Fensternischen fand die 2,5 × 2,3 m der Esse im Haus von 5,5 m Tiefe keinen Platz.
     // prettier-ignore
-    const ROLLEN_HAUPT={ esse:{stueck:'esse',l:2.5,t:2.3,vor:3.3}, back:{stueck:'backofen',l:RAUM_GERAET.backofen.l,t:RAUM_GERAET.backofen.t,wand:1}, schank:{stueck:'theke',art:'schank',l:RAUM_GERAET.schank.l,t:RAUM_GERAET.schank.t,vor:3.0,hinter:['fasslager',1.9,0.7]},
+    const ROLLEN_HAUPT={ esse:{stueck:'esse',l:2.5,t:2.3,wand:1}, back:{stueck:'backofen',l:RAUM_GERAET.backofen.l,t:RAUM_GERAET.backofen.t,wand:1}, schank:{stueck:'theke',art:'schank',l:RAUM_GERAET.schank.l,t:RAUM_GERAET.schank.t,vor:3.0,hinter:['fasslager',1.9,0.7]},
       laden:{stueck:'theke',art:'laden',l:RAUM_GERAET.theke.l,t:RAUM_GERAET.theke.t,vor:3.0,hinter:['warenregal',1.6,0.45,'ware']}, amt:{stueck:'pult',l:RAUM_GERAET.pult.l,t:RAUM_GERAET.pult.t,vor:2.8,hinter:['aktenregal',1.4,0.40]}, sakral:{stueck:'altar',l:1.6,t:0.8,vor:4.4},
       wehr:{stueck:'waffenstaender',l:1.4,t:0.45,vor:3.2}, lager:{stueck:'stapel',art:RAUM_GERAET.schulter,l:1.9,t:0.58,vor:3.0}, gerb:{stueck:'lohgrube',l:RAUM_GERAET.lohgrube.l,t:RAUM_GERAET.lohgrube.t,vor:2.8,hinter:['bottich',1.15,1.15]},
       lehr:{stueck:'schultafel',l:1.9,t:0.5,vor:3.6}, pflanz:{stueck:'pflanztisch',l:2.0,t:0.75,vor:2.8,hinter:['pflanztisch',1.6,0.7]},
@@ -3734,6 +3736,9 @@
     let frei=cells;
     if(k===0&&herd){ const kz=rows.find(z=>z.klasse==='kueche'); if(kz){ herd.func='kueche'; herd.offen=false; frei=cells.filter(r=>r!==herd); rows=rows.filter(z=>z!==kz); } }
     if(!rows.length){ frei.forEach(r=>{ r.func='vorrat'; r.offen=false; }); continue; }
+    // DIE FUNKTION ZUERST (raum-funktion I1, „dorf 7 300“: die Schmiede mit EINER Zelle gab sie dem Beschlagstand an der Straße, die Esse
+    // fiel, aus der Tür kein Gerät ihrer Funktion): tragen die Zellen nicht jede Zeile, nimmt die Haupt-Nutzung des Baus die erste
+    if(k===0&&RP.funktion&&frei.length<rows.length){ const fz=rows.findIndex(z=>z.klasse===RP.funktion); if(fz>0) rows.unshift(rows.splice(fz,1)[0]); }
     frei=frei.slice().sort((a,b)=>(Math.abs(a.z0-b.z0)>1e-6?a.z0-b.z0:0)||((b.z1-b.z0)-(a.z1-a.z0))||(a.side<b.side?-1:a.side>b.side?1:0));   // von der Tür nach hinten; an der Front die tiefere Zelle zuerst (die Funktion an der Straße nimmt den größeren Raum)
     const n=frei.length, T=rows.reduce((s,z)=>s+z.a,0), q=rows.map(z=>z.a/T*n), c=rows.map((z,j)=>j<n?Math.max(1,Math.floor(q[j])):0);   // je Zeile ihre Zellen: ihr Anteil, mindestens eine (bis die Zellen enden), der Rest nach dem größten Rest
     let sum=c.reduce((s,v)=>s+v,0);
