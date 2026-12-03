@@ -1,0 +1,21 @@
+{
+ "leiter": "planet.kosmos.sternhimmel",
+ "sprosse": 6,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:27:07.383Z",
+ "soll": "Galaxie von außen gegen Sb–Sc-Fotos; flache Rotationskurve ±10 % über 5–20 kpc",
+ "station": "karte2.planet.kosmos.sternhimmel#6",
+ "lauf": "karte2.planet.kosmos.sternhimmel#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S6 · ROT Umfang nicht erzeugbar: die 9474 Sterne liegen auf der Kuppel (480 m um das Auge, stamm/bild-himmel.js:453), 0 mit Ort im Raum; keine Galaxie von außen, keine Andromeda (verlangt 100000000000 Sterne mit Ort im Raum, die Welt erzeugte 0)",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}

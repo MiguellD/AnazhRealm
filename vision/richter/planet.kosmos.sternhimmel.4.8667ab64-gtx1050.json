@@ -1,0 +1,21 @@
+{
+ "leiter": "planet.kosmos.sternhimmel",
+ "sprosse": 4,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:27:07.383Z",
+ "soll": "aus 10 pc verschiebt sich jedes nahe Sternbild wie die Katalog-Projektion ±0,5°",
+ "station": "karte2.planet.kosmos.sternhimmel#4",
+ "lauf": "karte2.planet.kosmos.sternhimmel#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S4 · ROT Umfang nicht erzeugbar: die 9474 Sterne liegen auf der Kuppel (480 m um das Auge, stamm/bild-himmel.js:453), 0 mit Ort im Raum — kein Stern ist reisbar (verlangt 1000000 Sterne mit Ort im Raum, die Welt erzeugte 0)",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}

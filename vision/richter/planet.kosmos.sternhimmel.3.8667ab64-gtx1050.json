@@ -1,0 +1,21 @@
+{
+ "leiter": "planet.kosmos.sternhimmel",
+ "sprosse": 3,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:27:07.383Z",
+ "soll": "Bildpaar Bortle 1 gegen Weitwinkel-Foto: Histogramm ±10 %, Band ±5°",
+ "station": "karte2.planet.kosmos.sternhimmel#3",
+ "lauf": "karte2.planet.kosmos.sternhimmel#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S3 · ROT Umfang nicht erzeugbar: kein Milchstraßen-Band: höchstens 0.276 der Sterne in ±10° um einen Großkreis (gleichverteilt ≈ 0,17, ein Band ab 0,3), 0 Galaxien-Körper in der Szene; die „Galaxy-Skybox“ zeichnet nur die Atmosphäre (stamm/bild-himmel.js:234) (verlangt 1 Galaxie von innen (Band oder Galaxien-Körper), die Welt erzeugte 0)",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}

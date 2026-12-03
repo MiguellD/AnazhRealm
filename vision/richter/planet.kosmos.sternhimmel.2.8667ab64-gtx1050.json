@@ -1,0 +1,20 @@
+{
+ "leiter": "planet.kosmos.sternhimmel",
+ "sprosse": 2,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:27:07.383Z",
+ "soll": "Zählkurve aus dem Bild ±10 % gegen Bright-Star-Katalog; ein Planet läuft sichtbar rückläufig",
+ "station": "karte2.planet.kosmos.sternhimmel#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S2 · ROT Umfang nicht erzeugbar: 0 Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); 8 von 9474 Punkten wandern über 100 Tage gegen das Feld — die 8 Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312) (verlangt 9000 Sterne bis mag 6, die Welt erzeugte 0)",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}
