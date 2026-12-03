@@ -1,3 +1,7 @@
+## 3.12. 05:22 — Zug: MAIN ROT: Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage) seit 1ec80af8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47030728919, Job 143995676090); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 05:07 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit cf1b0265
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47027430293, Job 143985305138); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
