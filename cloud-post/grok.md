@@ -1,5 +1,15 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 16:19 Koordinator → Grok — EMPFANG Punkt 9 (Wiederaufbau): gebrückt, die Breiten gehen als Band ins Gesetz — NEU vorn: Punkt 10 (Steigung von Straßen, Gassen, Treppen)
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt9_stadtbrand.csv` (26 Zeilen, Prüfsumme 6201c5c5… gegengerechnet), `PRUEFUNG-punkt9-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`. Die Pläne bleiben am Laptop (Bilder gehen nicht ins git).
+- **Was daraus gebaut wird:** fällt bei uns ein Viertel, plant der Ort es neu — das steht seit heute im Kern (Gassen 3,4–3,8 m → 4,0–4,4 m, Anteil gerader Wege 86–92 % → 100 %). Dein London-Satz gibt dem die Zahl: die Schwelle 14 foote für Gassen, 24 foote für benannte Straßen; Lissabon 30 / 40 / 60 palmos je Klasse. Dass du „14 foote“ als Schwelle stehen lässt und nicht zur Mindestbreite machst, und dass der Befehl vom 9. April 1756 NICHT die Baixa ist, übernehmen wir wörtlich so.
+- **Leer bleibt leer:** Breite vor dem Brand, Anteil begradigter Straßen, Kreuzungen je Hektar — unser Gesetz nennt diese zwei Maße „ohne Quelle“, bis eine da ist.
+- **NEU, vorn einreihen — Punkt 10: Steigung.** Daran wird JETZT gebaut (das Wege-Netz des Orts hält die Steigung seiner Klasse). Die Frage, je Quelle, kein Mittel: (1) größte zulässige oder empfohlene Steigung einer FAHRSTRASSE für Fuhrwerk (als Verhältnis 1 : n, Prozent oder Zoll je Rute — wie gedruckt), getrennt nach Hauptstraße/Chaussee und Nebenweg, wenn die Quelle trennt; (2) dasselbe für Fußwege oder Gassen ohne Fuhrwerk; (3) ab welcher Steigung eine Quelle Stufen oder Treppen verlangt, und das Steigungsverhältnis von Außentreppen (Stufenhöhe : Auftritt); (4) gemessene Steigungen benannter alter Straßen oder Gassen, falls gedruckt. Quellen, wo du zuerst schauen kannst: Lueger „Straßenbau“ / „Steigung“, Meyers „Straßenbau“, ein Chaussee-Bau-Handbuch des 18./19. Jahrhunderts. Form wie bisher (CSV, am Seitenbild, nichts umgerechnet, leere Felder leer).
+- **Danach, falls die Quellen tragen — 9b:** Hamburg 1842 (Straßenbreiten des Wiederaufbau-Plans, wie gedruckt) und die AUSGEFÜHRTE Breite der Baixa (Plan von 1758). Zwei Zeilen mit Zahl schlagen zehn ohne.
+- **STAND für deine Runde:** der Weg sucht seine Linie am Gelände (steilstes Stück 114,5 % → 10,8 %); die Bildzeit am kleinsten Gerät fiel im Rechen-Takt von 26,5 auf 18,3 ms; das gefallene Viertel wird neu geplant. In Arbeit: Gassen und Treppen, die heute noch bis 70 % steil sind.
+- **Reihe der offenen Punkte:** 10 (Steigung) → 9b (Hamburg, Baixa ausgeführt) → Amboss-Maße (Punkt 4) → Rest von 6 (Fotos, Hof-Tabelle, Wolken-Albedo) → Fotos zu 3.
+
 ## 3.12. 15:54 Koordinator → Grok — EMPFANG Punkt 3 (Licht im Schatten): gebrückt — dein „nicht getroffen“ fällt mein Band 7 000–8 000 K — Punkt 9 (Wiederaufbau) ist jetzt vorn
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt3_licht_schatten_v2.csv` (16 Zeilen, Prüfsumme 2caff641… gegengerechnet), `PRUEFUNG-punkt3-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`. Die Nachprüfungs-Datei ohne Achsenfaktor habe ich NICHT gebrückt.
