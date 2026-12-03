@@ -9557,6 +9557,37 @@
     function lichtReichweiteM(L) {
         return Math.round(10 * Math.pow((L.cd * Math.pow(1 + L.kernM * L.kernM, L.abfall / 2)) / LICHT_SCHWELLE_LX, 1 / L.abfall)) / 10;
     }
+    // DIE DECKUNG DES ORTS-LICHTS (haus-planum-1, das Ziel des Gesetzes der Zeit, `LEUCHTE_DER_ZEIT`): kein Punkt eines Wegs und
+    // kein Haus liegt weiter als `DECKUNG` × die Reichweite (`lichtReichweiteM`) vom nächsten brennenden Licht — in 2 R trägt die
+    // Quelle ein Viertel der Schwelle, 0,008 lx, das Licht des Halbmonds (≈ 0,01 lx): der Weg dazwischen bleibt Weg, nie Loch.
+    // Der Ort reicht so weit wie sein fernstes Haus (sein Rand von der Mitte des Plans): der Weg dahinter ist die Landstraße, die
+    // das Licht der Zeit nicht trägt (die Gründerzeit 1862, 7/18: die Ausfallstraßen 100–168 m vor der Mitte, das fernste Haus 83 m).
+    // quellen [[x, z, reichweiteM], …], wege [[x, z], …], haeuser [[x, z, halbe Diagonale], …], mitte [x, z] (alles in einem
+    // Rahmen) → { n: die Punkte ohne Deckung, fern: der fernste {x, z, d, soll} (d zum Licht, das ihn am besten deckt, soll dessen
+    // doppelte Reichweite) }. Leser: gate:settlement O (`ortVerdikt`).
+    var LICHT_DECKUNG = 2;
+    function lichtLuecken(quellen, wege, haeuser, mitte) {
+        var rand = 0,
+            k;
+        for (k = 0; k < haeuser.length; k++) rand = Math.max(rand, Math.hypot(haeuser[k][0] - mitte[0], haeuser[k][1] - mitte[1]) + haeuser[k][2]);
+        var punkte = haeuser.slice();
+        for (k = 0; k < wege.length; k++) if (Math.hypot(wege[k][0] - mitte[0], wege[k][1] - mitte[1]) <= rand) punkte.push(wege[k]);
+        var n = 0,
+            fern = null;
+        for (var i = 0; i < punkte.length; i++) {
+            var p = punkte[i],
+                best = null;
+            for (var j = 0; j < quellen.length; j++) {
+                var q = quellen[j],
+                    d = Math.hypot(p[0] - q[0], p[1] - q[1]),
+                    t = d / (LICHT_DECKUNG * q[2]);
+                if (!best || t < best.t) best = { t: t, d: d, R: q[2] };
+            }
+            if (!best || best.t > 1) n++;
+            if (!fern || !best || best.t > fern.t) fern = best ? { x: p[0], z: p[1], d: best.d, soll: LICHT_DECKUNG * best.R, t: best.t } : { x: p[0], z: p[1], d: Infinity, soll: 0, t: Infinity };
+        }
+        return { n: n, fern: fern };
+    }
     // das Herdfeuer: Lichtstärke und Reichweite aus seinem Strom (`HERD_BRENNSTOFF`), wie jede Leuchte der Tafel
     LICHT_GESETZ.feuer.cd = lichtStaerkeCd(LICHT_GESETZ.feuer);
     LICHT_GESETZ.feuer.reichweiteM = lichtReichweiteM(LICHT_GESETZ.feuer);
@@ -15001,6 +15032,7 @@
         treppe: 0.3, // die Treppengasse der Stadt am Hang (`treppe` des Wegs, STADT_DICHTE): so steil folgt sie dem Grund
         trasse: 0.09, // so steil darf der Lauf einer Gasse steigen (`trasseLenk`; die Marge zum Fuß trägt die Feinform zwischen den Raster-Punkten)
         saumM: 0.6, // so weit steht eine Platte über den Grundriss, eine Trasse über den Weg hinaus
+        platzFeldM: 3, // so weit reicht das Planum des Platzes über sein Rechteck: das Feld seiner Tafeln (Leser: `ortPlan`, der Wirt `_ortTafeln`)
         vorplatzM: 1.6, // Tiefe des Vorplatzes vor der Haustür (mindestens: er reicht bis zur Gasse des Hauses)
         schwelleM: 0.15, // so weit reicht die Platte des Vorplatzes unter die Schwelle: der Punkt der Tür liegt IN ihr, nie auf ihrer Kante
         gasseM: 5, // so weit vor der Tür (über die halbe Wegbreite hinaus) findet das Haus seine Gasse
@@ -16488,6 +16520,12 @@
         // Würfel je Los: Slot 9 stand mit dem Rand seiner obb 0,87 m über dem Saum des Platzes, gate:settlement O)
         if (platzY !== null) {
             var platzPl = { art: "platte", cx: r6(ox + pz.cx), cz: r6(oz + pz.cz), phi: r6(pz.phi || 0), ex: r6(pz.ex), ez: r6(pz.ez), y: platzY };
+            // DAS PLANUM DES PLATZES (haus-planum-1): der Platz liegt mit dem Feld seiner Tafeln (`platzFeldM` je Seite, der Wirt
+            // wirft sie dort, `_ortTafeln`) auf seiner Höhe — als ERSTE Fläche, unter jedem Saum, jedem Grundriss und jeder Gasse:
+            // es füllt nur das gewachsene Gelände um den Platz, sein Rand läuft als Böschung in den Hang (gelaende-core ERDBAU 0,6 =
+            // 31°, im Band des Schüttwinkels loser Böden 25–40°). Bis hier endete die Platte 0,6 m hinter dem Rechteck: im Dorf
+            // (Messort) stand die Tafel bei -711/-926 im Hang daneben, der Aufstand (`TAFEL_AUFSTAND`) verwarf 6 von 18 Tafeln der Welt
+            wegSaeume.unshift(Object.assign({}, platzPl, { ex: r6(pz.ex + ORT_GESETZ.platzFeldM), ez: r6(pz.ez + ORT_GESETZ.platzFeldM) }));
             wegSaeume.push(Object.assign({}, platzPl, { ex: r6(pz.ex + O.saumM), ez: r6(pz.ez + O.saumM) }));
             erdbau.push(platzPl);
             // der Saum des Platzes (`saumZonen`): eine Platte auf seiner Höhe VOR den Grundrissen — das Haus an ihm behält seine
@@ -18223,6 +18261,7 @@
         lichtFarbe: lichtFarbe,
         lichtAbfall: lichtAbfall,
         lichtReichweiteM: lichtReichweiteM, // nacht-fenster-glas — die Reichweite aus der Lichtstärke (der Wirt rechnet sie je Fenster)
+        lichtLuecken: lichtLuecken, // haus-planum-1 — die Deckung des Orts-Lichts (2 × Reichweite; Leser: gate:settlement O)
         // schatten.K5 — der Leib einer Leuchte (der Glas-Kopf): die nahe Ebene ihres Wurfs
         lichtLeib: lichtLeib,
         EXPL_GESETZ: EXPL_GESETZ,
