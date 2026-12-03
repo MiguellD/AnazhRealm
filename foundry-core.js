@@ -10411,8 +10411,11 @@ function __bakeGelenkBaum(root, rootName, nodeName, fein, beipack) {
             g2.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
             g2.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
         }
-        if (!buckets.has(key)) buckets.set(key, { geos: [], mat: node.material, joint: jName });
+        if (!buckets.has(key)) buckets.set(key, { geos: [], mat: node.material, joint: jName, lage: 0 });
         buckets.get(key).geos.push(g2);
+        // die Lage des Stoffs über der Haut (`__lage`, seine Dicke) reist mit dem Eimer: das Drapieren legt die Stoffe in ihrer
+        // Folge (koerper `tuchDrapieren`, leib-ruhe 23)
+        if (node.userData.__lage > buckets.get(key).lage) buckets.get(key).lage = node.userData.__lage;
     });
     const out = new THREE.Group();
     for (const b of buckets.values()) {
@@ -10421,6 +10424,7 @@ function __bakeGelenkBaum(root, rootName, nodeName, fein, beipack) {
         if (b.geos.length > 1) for (const g of b.geos) g.dispose();
         const mesh = new THREE.Mesh(merged, b.mat);
         mesh.userData.__assetJoint = b.joint;
+        if (b.lage > 0) mesh.userData.__lage = b.lage;
         out.add(mesh);
     }
     root.traverse((n) => {

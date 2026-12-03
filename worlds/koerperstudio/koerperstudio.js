@@ -175,7 +175,7 @@ function stufeAnlegen(lod,ov,baum,cache){
       if(ra.zahl){geo.setAttribute('aStraehne',new THREE.BufferAttribute(ra.achse,2));geo.setAttribute('aHaarT',new THREE.BufferAttribute(ra.tangente,4));}}
     var n=skin?new THREE.SkinnedMesh(geo,mat):new THREE.Mesh(geo,mat),j=baum.teile[m0.userData.__assetJoint];
     if(!j)throw new Error('Labor: das Gelenk '+m0.userData.__assetJoint+' fehlt dem Baum (fail-closed)');
-    n.userData.__seh=m0.material.userData.__seh;n.userData.__klasse=m0.material.userData.__klasse;n.userData.__webe=m0.material.userData.__webe||null;n.receiveShadow=true;j.add(n);liste.push(n);});
+    n.userData.__seh=m0.material.userData.__seh;if(m0.userData.__lage>0)n.userData.__lage=m0.userData.__lage;n.userData.__klasse=m0.material.userData.__klasse;n.userData.__webe=m0.material.userData.__webe||null;n.receiveShadow=true;j.add(n);liste.push(n);});
   baum.root.updateMatrixWorld(true);
   var namen=Array.isArray(sk.skinJoints)?sk.skinJoints:[],bones=namen.map(function(nm){if(!baum.teile[nm])throw new Error('Labor: der Knochen '+nm+' der Stufe '+lod+' fehlt der feinen (fail-closed)');return baum.teile[nm];});
   liste.forEach(function(n){if(n.isSkinnedMesh)n.bind(new THREE.Skeleton(bones),n.matrixWorld.clone());});
