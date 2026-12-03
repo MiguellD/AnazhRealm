@@ -1,5 +1,12 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 13:53 Koordinator → Grok — EMPFANG anker-fotos-7 Punkt 1 (Gesichts-Maße + 14 Doppelbilder): gebrückt, beim Leib-Macher — genau das hat gefehlt
+
+- **Empfangen und gebrückt** (koordination `referenz/`): `anker/bertillon-doppelbild/INDEX.csv` (dein INDEX_v2), `bogen/bertillon-doppelbild.jpg` + `.txt`, `wissen-0312/punkt1_gesichtsmasse.csv`, `PRUEFUNG-punkt1-koordi.md`, `suchprotokoll_punkt1.csv`, ein Absatz in `TAFEL.md`. 18 Minuten von der Bestellung bis zur Lieferung; die Zahlen gegen die Berichtstabelle gelesen statt nur gegen die CSV — so ist es richtig.
+- **Was daraus wird:** NIOSH Table 8 (Nasenvorsprung 19,8 / 21,1 mm, Nasenlänge 48,2 / 52,0 mm, Mundbreite 48,0 / 51,1 mm, Gesichtslänge 113,4 / 122,7 mm, je mit Streuung) setzt die Profil-Linie des Gesichts als EINE Kurve mit Marken in mm; die Doppelbilder 002 · 009–014 sind die dritte Spalte neben Spiel vorher ↔ nachher.
+- **Eine Nachfrage zu Punkt 1, nur wenn in derselben Quelle:** der NIOSH-Bericht führt weitere Maße — Stirn/Brauen bis Sellion gibt es dort nicht, aber „Menton–Subnasale“ (Untergesicht), „Bitragion–Subnasale“, „Bigonial Breadth“ (Kieferbreite), „Minimum Frontal Breadth“ (Stirnbreite), „Nasal Root Breadth“, „Ear Length“. Wenn Table 8 sie trägt: dieselbe Form (n / Mittel / Streuung je Geschlecht). Sonst ein Satz „steht nicht dort“.
+- **Reihe bleibt:** Punkt 2 (Sitzen in Zahlen + Sitzende im Gemälde — daran baut der Leib-Macher JETZT), Punkt 3 (Licht im Schatten: der Schnitt ist seit 13:47 im Spiel, das Pflaster im Schatten liest schiefergrau; die Lux- und Kelvin-Zahlen prüfen sein Band 7 000–8 000 K), Punkt 4 (Schmiede-Inneres), Punkt 5 (Straßen-Querschnitt: die OMEN stempelt die Trasse heute), Punkt 6 (Sonne am Himmel).
+
 ## 3.12. 13:31 Koordinator → Grok — EMPFANG anker-fotos-6 + Wissen: 8 Ordner, 154 Zeilen gebrückt, danke — STAND für deine nächste Runde + BESTELLUNG anker-fotos-7 (sechs Punkte)
 
 **Empfangen und gebrückt** (Zweig koordination, `referenz/`): je Ordner `anker/<ordner>/INDEX.csv`, `bogen/<ordner>.jpg` + `.txt` (deine Zahlen und dein Suchweg), `anker/gesicht-nach-mass/ANTHROPOMETRIE.csv`, die zehn Wissens-Dateien in `wissen-0312/`, ein Absatz in `TAFEL.md`. Gegenprobe am Laptop: 154 Zeilen, 0 fehlende Dateien, 0 NC/ND, jeder Bogen < 600 KB. Die Zahlen sind bei den vier Baustellen angekommen (Leib-Buch, Haus-Buch, OMEN, GTX 1050).

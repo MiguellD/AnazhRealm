@@ -1,0 +1,8 @@
+schritt;quelle_oder_suche;url;ergebnis;status
+1;NIOSH 2007-150 PDF cdc.gov;https://www.cdc.gov/niosh/docs/2007-150/pdfs/2007-150.pdf;"HTTP 403 (Akamai); nicht umgangen; auch /docs/2007-150/ und stacks.cdc.gov/view/cdc/6174 403";blockiert
+2;Websuche NIOSH respirator survey Tabellen;;Fund: Anthrotech Final Report 2004 bei NAP (PDF mit echtem Text, Table 8 mit Mittel, SD, n je Geschlecht);ok
+3;NAP PDF per pdftotext;https://nap.nationalacademies.org/resource/11815/Anthrotech_report.pdf;Table 8 gelesen: alle 9 Masse, beide Geschlechter;ok
+4;ANSUR II Bericht TR-15/007 per pdftotext;https://tools.openlab.psu.edu/publicData/ANSURII-TR15-007.pdf;Mittel+SD+n fuer 5 Masse (Bizygomatic, Menton-Sellion, Interpupillary, Head Breadth, Head Length), cm und in;ok
+5;ANSUR II Bericht Volltextsuche nose/nasal/lip/mouth;;keine Nasen- oder Lippenmasse (nur Bitragion Subnasale Arc im Index);nicht_gefunden
+6;Websuche-Zusammenfassungen Dritter (realworldappeal, tentcheck, ergoassessment);;"nur zur Orientierung; nicht als Beleg genutzt";nicht_beleg
+7;JOEH-Artikel 2005 stacks.cdc.gov/view/cdc/190020;https://stacks.cdc.gov/view/cdc/190020/cdc_190020_DS1.pdf;"nur Suchausschnitt gesehen, nicht geladen; Verlagsurheberrecht (Taylor & Francis) moeglich; nicht verwendet";nicht_verwendet
