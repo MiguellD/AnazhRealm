@@ -64,7 +64,10 @@ class AnazhRealm_siedlung_ort {
             throw new Error(
                 `ORT: der Plan „${plan.name || "?"}" hat an ${key} keine Wahl — der Rufer wartet auf _ortWahl`
             );
-        if (legen) this._erdbauSetzen(key, v2.erdbau);
+        if (legen) {
+            this._erdbauSetzen(key, v2.erdbau);
+            this._ortSprossen(key, v2); // der Ort wird Welt: die vertikale Stadt nennt ihre Sprossen
+        }
         const dx = v2.ort.x - origin.x;
         const dz = v2.ort.z - origin.z;
         origin.x = v2.ort.x;
@@ -4413,9 +4416,8 @@ class AnazhRealm_siedlung_ort {
     }
     // DER FERNE ORT AUS DEM GESETZ (mensch.stadt.vertikal S2): ein Ort der Welt, den kein Spieler trägt, liest sich ohne
     // Umstellen — sein Export und seine Ort-Wahl wie im Vorlauf (`_dorfBereiten`: `_ortMitTrasse`, Wunsch der Zelle, ohne
-    // Erdbau, ohne Spieler), sein höchster Bau aus dem Mass-Bau des Gesetzbuchs (fachwerk `hausParams` · `massBau`, der Stapel
-    // `stapelBau`, wie `_grundrissVon`). Die Dach-Höhe steht über dem Boden des Slots (`slot.y`, der Bauplan-Boden) bei der
-    // Traufe des obersten Hauptkörpers. Der Ort bleibt unberührt: der Plan v2 der Lesung fällt aus `_ortPlaene`, die Masse der
+    // Erdbau, ohne Spieler), sein höchster Bau und seine Überführungen aus `_ortSprossen` (die Sprossen S2 und S4 der vertikalen
+    // Stadt, genannt wie beim Guss). Der Ort bleibt unberührt: der Plan v2 der Lesung fällt aus `_ortPlaene`, die Masse der
     // Wahl kehren zurück. DAS GEDÄCHTNIS DER LESUNG (`_fernOrte`): dieselbe Zelle am selben Kern (`__fachwerkCore`) antwortet
     // aus ihm — die erste Lesung zahlt Export und Wahl im Faden; die Dauer misst der Rufer, keine Uhr im Akt (Wanduhr-Wand).
     // Bis hier las ein Messort 4 km vor dem Spieler (hochhaus-dach) seine Höhe nur nach `umstellen`.
@@ -4440,9 +4442,31 @@ class AnazhRealm_siedlung_ort {
         const v2 = k2 ? P.get(k2) : null;
         for (const k of [...P.keys()]) if (!vorher.has(k)) P.delete(k);
         if (!v2) return { key, ort: null, grund: "keine Ort-Wahl" };
+        const { turm, ueber } = this._ortSprossen(k2, v2) || {};
+        const ort = { x: +v2.ort.x.toFixed(1), z: +v2.ort.z.toFixed(1) };
+        const antwort = {
+            key,
+            seed: info.seed,
+            nH: info.nH,
+            epoche: dp.epoche,
+            ort,
+            haeuser: v2.slots.length,
+            turm,
+            ueber,
+        };
+        G.set(key, { gesetz, antwort });
+        return antwort;
+    }
+    // DER HÖCHSTE BAU EINES PLANS v2 (mensch.stadt.vertikal S2): unter den Slots der meisten Geschosse der mit der
+    // höchsten Traufe aus dem Mass-Bau des Gesetzbuchs (fachwerk `hausParams` · `massBau`, der Stapel `stapelBau`, wie
+    // `_grundrissVon`). Boden (`slot.y`, der Bauplan-Boden), Dach (die Traufe des obersten Hauptkörpers), Spitze (die
+    // höchste Masse: First, Kamin) und Höhe (Dach über Boden) stehen getrennt, dazu Slot und Lage: EIN Bau. Ohne Haus
+    // des Gesetzbuchs null.
+    _ortHoechster(v2) {
         const [hausParams, massBau] = ["hausParams", "massBau"].map((n) => AnazhRealm.Gesetz("fachwerk:" + n));
         const geschosse = (s) => (s.ov && Number.isFinite(s.ov.storeys) ? s.ov.storeys : 0);
         const gMax = Math.max(0, ...v2.slots.map(geschosse));
+        const r2 = (v) => Math.round(v * 100) / 100;
         let turm = null;
         for (const [i, s] of v2.slots.entries()) {
             const g = this._grundrissGesetz(this._slotBauplan(s, this._foundry));
@@ -4450,28 +4474,68 @@ class AnazhRealm_siedlung_ort {
             const p = hausParams(g.pre, s.ov);
             if (!(s.ov && s.ov.seed != null)) p.seed = this._foundryVariantFor(s.seed || 0, g.preset);
             const k = this._foundryWorldScaleMatrix(g.preset).elements[0] || 1;
-            const traufe = Math.max(
-                ...massBau(p)
-                    .masse.filter((q) => q.art === "haupt")
-                    .map((q) => q.eY)
-            );
-            const dach = +(s.y + traufe * k).toFixed(2);
-            if (!turm || dach > turm.dach)
+            const M = massBau(p).masse;
+            const traufe = Math.max(...M.filter((q) => q.art === "haupt").map((q) => q.eY));
+            const spitze = Math.max(...M.map((q) => Math.max(q.y1 || 0, q.eY || 0, q.rY || 0)));
+            const dachY = r2(s.y + traufe * k);
+            if (!turm || dachY > turm.dachY)
                 turm = {
                     slot: i,
                     kultur: s.kultur,
                     stil: s.ov.stil,
                     geschosse: gMax,
-                    x: +(v2.ort.x + s.x).toFixed(1),
-                    z: +(v2.ort.z + s.z).toFixed(1),
-                    boden: +s.y.toFixed(2),
-                    dach,
+                    x: r2(v2.ort.x + s.x),
+                    z: r2(v2.ort.z + s.z),
+                    bodenY: r2(s.y),
+                    dachY,
+                    spitzeY: r2(s.y + spitze * k),
+                    hoeheM: r2(traufe * k),
                 };
         }
-        const ort = { x: +v2.ort.x.toFixed(1), z: +v2.ort.z.toFixed(1) };
-        const antwort = { key, seed: info.seed, nH: info.nH, epoche: dp.epoche, ort, haeuser: v2.slots.length, turm };
-        G.set(key, { gesetz, antwort });
-        return antwort;
+        return turm;
+    }
+    // DIE ÜBERFÜHRUNGEN EINES PLANS v2 (mensch.stadt.vertikal S4, die Regel von vertikal S1): zwei Gassen des Plans
+    // kreuzen sich, ohne dass einer der beiden Abschnitte dort endet — keine Kreuzung, die eine Gasse führt über die
+    // andere. Rückgabe: ihre Zahl und die ersten acht Stellen in der Welt.
+    _ortUeber(v2) {
+        const seg = [];
+        for (const rd of v2.roads || [])
+            for (let k = 1, p = (rd && rd.pts) || []; k < p.length; k++)
+                seg.push([p[k - 1].x, p[k - 1].z, p[k].x, p[k].z]);
+        const ende = (px, pz, s) => Math.hypot(px - s[0], pz - s[1]) < 1 || Math.hypot(px - s[2], pz - s[3]) < 1;
+        const wo = [];
+        let n = 0;
+        for (let a = 0; a < seg.length; a++)
+            for (let b = a + 1; b < seg.length; b++) {
+                const [A, C] = [seg[a], seg[b]];
+                const [dx1, dz1, dx2, dz2] = [A[2] - A[0], A[3] - A[1], C[2] - C[0], C[3] - C[1]];
+                const den = dx1 * dz2 - dz1 * dx2;
+                if (Math.abs(den) < 1e-9) continue;
+                const ta = ((C[0] - A[0]) * dz2 - (C[1] - A[1]) * dx2) / den;
+                const tb = ((C[0] - A[0]) * dz1 - (C[1] - A[1]) * dx1) / den;
+                if (ta <= 0 || ta >= 1 || tb <= 0 || tb >= 1) continue;
+                const [px, pz] = [A[0] + dx1 * ta, A[1] + dz1 * ta];
+                if (ende(px, pz, A) || ende(px, pz, C)) continue;
+                n++;
+                if (wo.length < 8)
+                    wo.push([Math.round((v2.ort.x + px) * 10) / 10, Math.round((v2.ort.z + pz) * 10) / 10]);
+            }
+        return { n, wo };
+    }
+    // DIE SPROSSEN DER VERTIKALEN STADT (Station k2-mensch-stadt.js wörtlich: S2 Umfang 30 „Geschosse des höchsten
+    // Turms“ und „höchstes Gebäude m“ ≥ 100; S4 Umfang 2 „begehbare Ebenen“): ein Plan mit Turm (über 11 Geschossen
+    // stapelt `stapelBau`) nennt sie über `_sprosse`, wenn er Welt wird (`_ortPlanSetzen` mit Erdbau) und wenn ein
+    // ferner Ort ihn liest (`_fernOrt`) — am Ort seines Schlüssels (`wo`), der Bau beim Namen daneben (`bau`). Ein Ort
+    // ohne Turm schweigt. Tafel und Rückfall-Schutz, kein Richter: gebucht wird mit dem unabhängigen Leser.
+    _ortSprossen(key, v2) {
+        if (!v2 || !Array.isArray(v2.slots) || !v2.ort) return null;
+        const turm = this._ortHoechster(v2);
+        if (!turm || !(turm.geschosse > 11)) return { turm, ueber: null };
+        const ueber = this._ortUeber(v2);
+        const L = "mensch.stadt.vertikal";
+        this._sprosse(L, 2, [{ wort: "Geschosse des höchsten Turms", wert: turm.geschosse, richtung: "≥", soll: 30 }, { wort: "höchstes Gebäude m", wert: turm.hoeheM, richtung: "≥", soll: 100 }], key, turm); // prettier-ignore
+        this._sprosse(L, 4, [{ wort: "begehbare Ebenen", wert: ueber.n > 0 ? 2 : 1, richtung: "≥", soll: 2 }], key, { ueberfuehrungen: ueber.n, stellen: ueber.wo }); // prettier-ignore
+        return { turm, ueber };
     }
     // DER ORT OHNE ÄNDERUNG IST EINE FUNKTION (speicher.K3, Gebot 7: die Datei wächst mit den Änderungen, nie mit dem Weg): das
     // Gedächtnis `c` einer Zelle der Welt `k` ("cx,cz") reist nicht, wenn es nur trägt, was ihr Gesetz ihr gibt — Same und Zahl
