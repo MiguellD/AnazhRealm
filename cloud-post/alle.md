@@ -1,3 +1,7 @@
+## 3.12. 22:04 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit d6e5d3b2
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47193568412, Job 144570356761); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 22:04 — Zug: MAIN ROT: Die Stoff-Linse der Gegenstaende (W5 — Fahrzeuge und Klingen im Band ihrer Natur) seit d6e5d3b2
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47193568412, Job 144570356761); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
