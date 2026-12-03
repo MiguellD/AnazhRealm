@@ -2493,7 +2493,7 @@ async function gebrochenProbe() {
     const a = [await r._foundryRequest("mensch", 0, 0, ov, 5), await r._foundryRequest("mensch", 0, 0, ov, 5)];
     Object.assign(r, { _standGeht: () => null, _weltOffen: () => ({}) });
     r._weltStandTakt();
-    return { posts, leer: a.every((x) => x === null), grund: r._weltStand.grund, laut: logs.some((t) => /^DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(t)) };
+    return { posts, leer: a.every((x) => x === null), grund: r._weltStand.grund, laut: logs.some((t) => /^DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(t)), buch: [...(r._bruchBuch || new Map()).keys()].filter((t) => /^DER BAU IST GEBROCHEN: mensch L0/.test(t)).length };
 }
 async function selbsttest() {
     const gb = await gebrochenProbe();
@@ -3086,8 +3086,8 @@ async function selbsttest() {
         [/EADDRINUSE/.test(start) && startMs < 5000, `Start auf belegtem Port: ${start} (${startMs} ms)`],
         [/^werkbank\.cjs ABSTURZ: Error: listen EADDRINUSE/.test(wbWort), `Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): ${wbWort}`],
         [
-            gb.posts === 1 && gb.leer && gb.laut && /^GEBROCHEN: mensch L0: LEIB-HAUT/.test(gb.grund || ""),
-            `Guss wirft (Mutante): ${gb.posts} Auftrag im Faden (Soll 1, keine Neubestellung), Welt: ${gb.grund}, laut ${gb.laut}`,
+            gb.posts === 1 && gb.leer && gb.laut && gb.buch === 1 && /^GEBROCHEN: mensch L0: LEIB-HAUT/.test(gb.grund || ""),
+            `Guss wirft (Mutante): ${gb.posts} Auftrag im Faden (Soll 1, keine Neubestellung), Welt: ${gb.grund}, laut ${gb.laut}, im Bruch-Buch ${gb.buch} (Soll 1)`,
         ],
         [![belegt, frei].some((p) => p === 4312 || p === 4313) && belegt !== frei, `eigene Ports ${belegt}, ${frei}`],
         ...todWand,
