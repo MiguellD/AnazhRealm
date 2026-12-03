@@ -1474,12 +1474,18 @@ function bauRumpf(args, { trocken = false } = {}) {
     // Puls am selben Kandidaten — sie fielen hier. Es bleiben stamm:lint (in keinem Job der CI) und der welt-boot-Selbsttest (nur in
     // voll 11, die beim Erbe nicht im Zug urteilt). Ein Rot der Wachstums-Wand steht jetzt im Puls; zug-dienst.sh liest es aus dem
     // roten Text (zug-rot-<id>.txt) und gibt die Köpfe frei wie vorher am Bau.
-    const pruef = [
-        ["stamm:lint", "npm", ["run", "-s", "stamm:lint"]],
-        // die Zwillings-Wände einer Decke-Zahlstelle fassen die Zwillinge der ANDEREN Mitglieder (26.10. z37: ein setTimeout-Schlaf
-        // aus b-streu-faden, 36 min CI-ROT für eine Zeile) — der Selbsttest fährt sie in ~25 s
-        ["gate:welt-boot (Zwillings-Wände)", "node", ["scripts/lib/welt-boot.cjs", "--selbsttest"]],
-    ];
+    const pruef = [["stamm:lint", "npm", ["run", "-s", "stamm:lint"]]];
+    // die Zwillings-Wände einer Decke-Zahlstelle fassen die Zwillinge der ANDEREN Mitglieder (26.10. z37: ein setTimeout-Schlaf
+    // aus b-streu-faden, 36 min CI-ROT für eine Zeile) — der Selbsttest fährt sie in ~25 s.
+    // DIE KOSTEN HÄNGEN AN DER ÄNDERUNG (3.12., z899 und z944): der Selbsttest probt an einer synthetischen Seite mit Zeit-Fühlern
+    // (40-ms-Bilder, 400/500-ms-Schlaf) — unter Last am Zug-Gerät fiel er zweimal an Köpfen, die kein Werkzeug berührten (z944: die
+    // Linien-Suche der Trasse, an der OMEN am gemischten Stand grün). Ein Zwilling kann nur aus scripts/ kommen: der Selbsttest fährt,
+    // wenn das Bündel dort eine Datei berührt, sonst nennt der Bau das Entfallen beim Namen.
+    const skripte = git(["diff", "--name-only", `${basis}..HEAD`])
+        .split(/\r?\n/)
+        .filter((f) => f.startsWith("scripts/"));
+    if (skripte.length) pruef.push(["gate:welt-boot (Zwillings-Wände)", "node", ["scripts/lib/welt-boot.cjs", "--selbsttest"]]);
+    else console.log("welt-boot-Selbsttest entfällt: das Bündel berührt keine Datei unter scripts/");
     // FORMAT IST KEIN URTEIL (13.11.: 5 der letzten 30 Rot-Urteile waren nur Prettier — verkehr-bild, mensch-menge ×3, halm-trieb; ein
     // Zyklus ~27 min): der Bau formatiert die vom Bündel geänderten Dateien, die der Format-Check der CI liest (die Pfade aus
     // package.json „format:check“ am Kandidaten — ein Verzeichnis steht dort für seine .js-Dateien, wie scripts/format-teile.cjs), mit
