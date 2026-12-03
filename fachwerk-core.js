@@ -12006,8 +12006,15 @@
         // Halbmesser 7,7 cm in 0,20–0,24 m unter der Flamme) — jenseits der nahen Ebene `yL − yK0` warf er ein Achteck von 1,25 m
         // Halbmesser um den Fuß jeder werfenden Laterne (Radeon, Dorf Uhr 0: der Boden-Fleck 0–2 m stand 0,41 EV über 6–8 m).
         // Der Leib reicht bis zum Fuß des Kragens; darunter wirft der Mast (4,5 cm) seinen eigenen Fleck von 0,5 m.
-        var unten = m.yKr != null ? Math.min(m.yKr, m.yK0) : m.yK0;
-        return unten < m.yL ? Math.max(m.yL - unten, m.yK1 - m.yL, m.kb / 2) : 0;
+        // DAS KOPFBRETT GEHÖRT ZUM LEIB (haus-grasmatte-1): die Pfahllaterne trägt ihren Kopf auf dem Brett (`yB`, 4 cm, Halblänge `bx`
+        // 0,26 m) 0,20–0,24 m unter dem Licht — jenseits der nahen Ebene 0,22 warf seine untere Hälfte ein hartes schwarzes Viereck von
+        // 8 × 5 m unter jeden Feuerkorb (Radeon, Dorf Uhr 0,02, Kamera -716.5 44.6 -927.5). Die Flamme ist kein Punkt: 6,25 kW Kienspan
+        // in der Pfanne (D ≈ 0,25 m) brennen 0,23 m hoch (Heskestad 1983: L = 0,235 Q^0,4 − 1,02 D) — ihr Halbschatten des Bretts am
+        // Boden ist 2 · 0,12 · 3,4 / 0,22 ≈ 3,7 m breit, kein Kernschatten; der Würfel-Wurf eines Punkts zeichnete ihn als harte Kante.
+        // Ebenso die Kopfbänder (5 cm, bis `kbY` 0,45 m unter dem Brett): ihr Kernschatten endet 0,05 / (0,24 − 0,05) · d ≤ 0,18 m
+        // hinter ihnen, sie warfen ein hartes Kreuz von 3 m um den Pfosten — der Leib reicht bis zu ihrem Fuß.
+        var unten = Math.min(m.yK0, m.yKr != null ? m.yKr : m.yK0, m.yB != null ? m.yB - (m.kbY || 0) : m.yK0);
+        return unten < m.yL ? Math.max(m.yL - unten, m.yK1 - m.yL, m.kb / 2, m.yB != null ? m.bx : 0) : 0;
     }
     // DIE STUFE 3 DER AUSSTATTUNG (nurWurf, S3): die Grundform als EIN Gitter in EINEM Stoff (Rolle stein) — sie wirft für
     // die L1 (die L0 wirft selbst: nah, höchstens drei im Bild); ihre Hülle (`ausHuelle`) reist als Beipack `__fern`.

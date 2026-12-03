@@ -733,6 +733,17 @@ class AnazhRealm_siedlung_wege {
         return Math.hypot(px - (f.ax + dx * h), pz - (f.az + dz * h)) - f.halb;
     }
 
+    // DER SAUM DER ERDE an (x, z) (`WEGE_KARTE.saum`): die getretene Erde `e` (0 … 1, bilinear aus der Karte) verschoben um das
+    // Rauschen des Bodens im Rampen-Inneren — die CPU-Seite des Boden-Shaders (`_wegeBodenFarbe`, dieselbe Probe `rauschRaum`
+    // des Gelände-Kerns wie der Rausch-Atlas): Boden, Wiese und Streu lesen EINEN Rand.
+    static _wegeErdeSaum(e, x, z) {
+        const S = AnazhRealm.WEGE_KARTE.saum;
+        if (!(e > 0 && e < S.kern)) return e;
+        const w = (4 * S.amp * e * (S.kern - e)) / (S.kern * S.kern);
+        const v = e + w * globalThis.__gelaendeCore.rauschRaum(x * S.freq, z * S.freq, S.schicht);
+        return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
     // Das Gewicht EINER Form am Punkt (0 … 1): voll ab −rand innen, 0 ab +rand außen, dazwischen smoothstep — an der Kante 0,5.
     // Leser: der Maler (`_wegeKarteMale`) und die Linse des Vorplatzes (gate:settlement Teil O) — DIESELBE Zahl.
     static _wegeFormGewicht(f, px, pz, rand) {
@@ -1224,7 +1235,7 @@ class AnazhRealm_siedlung_wege {
             (k(i, j + 1, c) * (1 - tx) + k(i + 1, j + 1, c) * tx) * tz;
         const r = bi(0);
         const gk = bi(1);
-        const erde = r > 0 ? r : 0;
+        const erde = AnazhRealm._wegeErdeSaum(r > 0 ? r : 0, x, z);
         // das Pflaster trägt zwei Höhen (`_wegeKarteMale`): bis `gehAnteil` seine Deckung, darüber die Lage zum Bord der Fahrbahn
         const G = AnazhRealm.WEGE_KARTE.gehAnteil;
         const stein = gk < 0 ? -gk : 0;
@@ -1274,7 +1285,21 @@ class AnazhRealm_siedlung_wege {
             .mul(imFenster);
         const _begehbar = _T.smoothstep(_T.float(0.6), _T.float(0.85), _T.normalWorldGeometry.y); // der Hang selbst, nie die Licht-Normale
         // DER BELAG (rg8 um `null`, je Kanal mit Vorzeichen gefiltert, dann geteilt — `_wegeBelagAt` rechnet dieselbe Teilung)
-        const _erde = _wm.r.max(0.0).mul(_begehbar);
+        // DER SAUM DER ERDE (`_wegeErdeSaum`, `WEGE_KARTE.saum`): der Rand der Erde folgt dem Rauschen des Bodens — dieselbe Probe
+        // wie der Rand der Laubstreu (unten `_laubFeld`), kein zweiter Abgriff. Bis hier lief jede Form als gerade Rampe über
+        // ±randM aus: zwischen Gasse und Grund lagen Wiesen-Inseln mit geraden Kanten (Radeon, Dorf Uhr 0,5, über -726/-928).
+        const WS = WK.saum;
+        const _laubFeld = this._rauschAtlas().raum(_T.vec3(xz.x.mul(WS.freq), xz.y.mul(WS.freq), _T.float(WS.schicht)));
+        const _er = _wm.r.max(0.0);
+        const _erde = _er
+            .add(
+                _er
+                    .mul(_T.float(WS.kern).sub(_er).max(0.0))
+                    .mul(_laubFeld)
+                    .mul((4 * WS.amp) / (WS.kern * WS.kern))
+            )
+            .clamp(0.0, 1.0)
+            .mul(_begehbar);
         const _rasen = _wm.r.negate().max(0.0).mul(_begehbar);
         const _acker = _wm.g.max(0.0).mul(_begehbar);
         // DAS PFLASTER TRÄGT ZWEI HÖHEN (w28-weg-koerper, `_wegeKarteMale`): bis `gehAnteil` seine Deckung `_pq`, darüber die Lage
@@ -1297,7 +1322,6 @@ class AnazhRealm_siedlung_wege {
         const kNah = dNah.r;
         const kFern = dFern.r;
         // Der Rand ist keine Scheibe: das Laub liegt in Zungen und Flecken (Rauschen λ ≈ 1,4 m verschiebt die Kante).
-        const _laubFeld = this._rauschAtlas().raum(_T.vec3(xz.x.mul(0.7), xz.y.mul(0.7), _T.float(3.3)));
         const _laubRausch = _laubFeld.mul(0.3);
         const _k = _T
             .smoothstep(_T.float(0.15), _T.float(0.85), _T.mix(kFern, kNah, innen).add(_laubRausch))
@@ -3650,6 +3674,12 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
     gehAnteil: 0.5,
     fahrRandM: 1,
     kantWeich: 0.08, // die Kante des Pflasters ist nie schärfer als dieser Anteil seiner Deckung (`_wegeBodenFarbe`)
+    // DER SAUM DER ERDE (haus-grasmatte-1, `_wegeErdeSaum`): der Rand der getretenen Erde folgt dem Rauschen des Bodens (`freq`,
+    // `schicht`: dieselbe Probe wie der Rand der Laubstreu, λ ≈ 1,4 m), nie der geraden Kante der Form; `amp` verschiebt ihn im
+    // Rampen-Inneren (4 · e · (kern − e) / kern²), die volle Wiese und der KERN des Pfads (ab `kern` blanke Erde: die Wiese vor der
+    // Tür hält ≥ 0,9, diag-settlement) bleiben — Dale & Weaver 1974: der Tritt wirkt bis ≈ 2 m vom Rand des Pfads, der Saum ist
+    // eine Zone, keine Linie.
+    saum: Object.freeze({ amp: 0.75, freq: 0.7, schicht: 3.3, kern: 0.9 }),
     bauRate: 12, // der Wege-Bau eines Orts in Raten: je so viele Gassen eine Rate des Gangs (`_stlWegeRaten`, w28-stadt-netz)
     voll: 127,
     null: 127,
