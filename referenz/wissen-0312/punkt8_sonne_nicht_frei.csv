@@ -1,0 +1,4 @@
+frage;system_oder_thema;aussage;zahl;einheit;quelle_titel;quelle_jahr;url;lizenz;status
+Punkt8;Sonne;"Tabelle ZAMS/heute/Hauptreihen-Ende/RGB-Spitze (Bahcall et al. 2001; Schroeder & Smith 2008; Sackmann et al. 1993): Zahlen NICHT uebernommen.";;;Solar Models: current epoch and time dependences, neutrinos, and helioseismological properties;2001;https://arxiv.org/abs/astro-ph/0010346;arXiv 'assumed-1991-2003' (nicht frei);nicht_frei_nur_titel
+Punkt8;Sonne;;;;Distant future of the Sun and Earth revisited;2008;"https://arxiv.org/abs/0801.4031 ; https://academic.oup.com/mnras/article/386/1/155/2998239";"arXiv nonexclusive-distrib; MNRAS: Rechte bei Verlag (nicht frei)";nicht_frei_nur_titel
+Punkt8;Sonne;;;;Our Sun. III. Present and future;1993;https://pdf.stafforini.com/sackmann-1993-our-sun-iii.pdf;(c) American Astronomical Society, all rights reserved;nicht_frei_nur_titel

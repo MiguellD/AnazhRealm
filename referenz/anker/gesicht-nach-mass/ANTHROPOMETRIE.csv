@@ -1,0 +1,11 @@
+kennzahl;wert;quelle;status
+Nasenbreite = 1/4 Gesichtsbreite (Kanon);erfuellt bei 37 % von 153 jungen erwachsenen nordamerikanischen Weissen;Farkas et al. 1985 Plast Reconstr Surg, Abstract https://pubmed.ncbi.nlm.nih.gov/3883374/ ('nose width equals 1/4 face width in 37 percent');Abstract zitiert; Volltext nicht frei
+Augenabstand (interorbital) = Nasenbreite (Kanon);erfuellt bei 40 % von 153;Farkas 1985 selbe Quelle ('interorbital width equals nose width in 40 percent');Abstract zitiert
+Altersgruppen der Studie;100 Kinder 6 J., 105 Kinder 12 J., 103 Jugendliche 18 J.;Farkas 1985 selbe Quelle;Abstract zitiert
+Streuung;Gesichtsmerkmale 'large variability in size'; Kanones sind keine Durchschnittsproportionen;Farkas 1985 selbe Quelle;Abstract zitiert
+Kopfumfang Erwachsene;57,2 cm Maenner; 55,2 cm Frauen;https://en.wikipedia.org/wiki/Human_head ('average size of 57.2 cm for males and 55.2 cm for females', Newcastle University);CC BY-SA
+Mundbreite zu Nasenbreite (Kanon 1,5);Kanon 1,5 x Nasenbreite; Messwerte nicht frei verwendet;https://pmc.ncbi.nlm.nih.gov/articles/PMC10332907/ (Kerala 2023, Lizenz nicht als frei geprueft);nur Kanon-Formel; kein Wert uebernommen
+Nasenbreite / Gesichtsbreite Messwert (Mittel);LUECKE;Suchweg: PubMed Farkas, PMC Kerala, Acta morph. Bulgaria (iempam.bas.bg) - Volltabellen ohne freie Lizenz;leer mit Vermerk
+Mundbreite / Augenabstand;LUECKE;wie oben;leer mit Vermerk
+Lage Auge/Nasenspitze/Mundspalte auf Gesichtshoehe (Dritteilung);LUECKE (kein freier Zahlenwert gefunden);Suchweg: Wikipedia Face/Human head/Anthropometry;leer mit Vermerk
+Nasenvorsprung im Profil;LUECKE;wie oben;leer mit Vermerk

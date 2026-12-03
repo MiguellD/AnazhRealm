@@ -1,0 +1,32 @@
+frage;thema;suchweg;url;lizenz;ergebnis
+C9;Erlang;"raw.githubusercontent.com/erlang/otp/.../code_loading.md gelesen; erlang.org/doc selbst nicht erreichbar (curl 000)";https://raw.githubusercontent.com/erlang/otp/master/system/doc/reference_manual/code_loading.md;Apache-2.0;benutzt
+C9;Pharo;"Pharo 9 by Example (PDF, pdftotext), Suche nach image/changes/git; Iceberg-Handbuch gefunden, NC";https://books.pharo.org/pharo-by-example9/pdf/2022-03-26-index.pdf;CC BY-SA 3.0;benutzt
+C9;Pharo;Manage Your Code with Git and Iceberg;https://books.pharo.org/booklet-ManageCode/;CC BY-NC-SA 3.0;nicht_frei_nur_titel
+C9;Unreal;"Websuche Live Coding / Multi-User Editing; Epic-Doku/Foren ohne freie Lizenz";https://portal.productboard.com/epicgames/1-unreal-engine-public-roadmap/c/473-live-coding-re-instancing-support;keine;nicht_frei_nur_titel
+C9;Unreal;Live Coding is Dangerous by Default (nstar.dev);https://blog.nstar.dev/unreal-engine/live-coding;keine;nicht_frei_nur_titel
+C9;Roblox;creator-docs Repo LICENSE (CC BY 4.0) und collaboration.md gelesen;https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/collaboration.md;CC BY 4.0;benutzt
+C9;Roblox;team-create.md in creator-docs: 404, nicht vorhanden;https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/team-create.md;;nicht_gefunden
+C9;Figma;"Websuche; Figma-Blog ohne Lizenzzeile; Drittseiten (refpath, parikshan, upskillscore, bloom) ohne Lizenz";https://www.figma.com/blog/how-figmas-multiplayer-technology-works/;keine;nicht_frei_nur_titel
+C9;Croquet;"croquet.io Doku und Model.html gelesen; npm-Registry license Apache-2.0";https://croquet.io/croquet/croquet/;Apache-2.0 (Paket), Doku ohne Zeile;teilbeleg
+C9;Croquet;ACM-Paper Live Collaborative Programming (Volltext ueber tinlizzie.org-PDF gelesen: Rechte ACM) - kein Zitat in den Bestand;https://dl.acm.org/doi/10.1145/3532512.3535224;Publication rights licensed to ACM;nicht_frei_nur_titel
+C10;salsa;salsa-rs Repo: algorithm.md, durability.md, Cargo.toml (license);https://github.com/salsa-rs/salsa;Apache-2.0 OR MIT;benutzt
+C10;Adapton;"adapton.rust README, Cargo.toml, docs.rs engine; Paper arXiv 1503.07792 (Lizenzlink nonexclusive-distrib)";https://github.com/Adapton/adapton.rust;"MPL-2.0 (Code); Paper nicht frei";teilbeleg
+C10;Build Systems a la Carte;PDF von simon.peytonjones.org, Lizenzzeile CC BY 4.0, Text gelesen;https://simon.peytonjones.org/assets/pdfs/build-systems-original.pdf;CC BY 4.0;benutzt
+C10;Reflexbogen;Wikipedia Reflex arc (action=raw);https://en.wikipedia.org/wiki/Reflex_arc;CC BY-SA 4.0;benutzt
+C10;Reflexbogen;"OpenStax A&P 2e 14.3; Seitenlizenz CC BY-NC-SA 4.0 gefunden";https://openstax.org/books/anatomy-and-physiology-2e/pages/14-3-motor-responses;CC BY-NC-SA 4.0;nicht_frei_nur_titel
+OMEN_a;Chaussee;"Websuche Chausseebau Breite; de.wikipedia Berlin-Potsdamer Chaussee, Preussische Staatschaussee, Chaussee; en.wikipedia Macadam (action=raw)";https://de.wikipedia.org/wiki/Berlin-Potsdamer_Chaussee;CC BY-SA 4.0;benutzt
+OMEN_a;Chaussee;"Trennlinie Teer-Jahr nicht gesucht; Britannica Kids / Rowan-PDF / techno-science.net nur in Suchtreffern, nicht gelesen, nicht verwendet";;;nicht_verwendet
+OMEN_b;Dorf-Abstand;"Websuchen: Strassendorf Abstand Fernstrasse Anteil Orte; proportion of villages within distance of road. Treffer: TU Wien Diss. Zehetgruber 2010, Chalmers 'Linear settlements', CORP 2026, Sci. Rep. Settlement relationships: nach Suchzusammenfassung keine Abstandsstatistik, nicht gelesen";;;nicht_gefunden
+OMEN_b;Dorf-Abstand;Springer-Kapitel Roman Secondary Settlements (32,9 % innerhalb 1 km, nur Suchzusammenfassung): Lizenz nicht festgestellt -> nur Titel;https://link.springer.com/chapter/10.1007/978-3-030-04576-0_10;unbekannt;nicht_frei_nur_titel
+OMEN_b;Dorf-Abstand;"Keith Briggs: distribution of distance to Roman roads in England; Seite nennt Copyright-Vorbehalt an Strassendaten";https://www.keithbriggs.info/distance_to_roman_roads.html;keine/Vorbehalt;nicht_frei_nur_titel
+OMEN_b;Dorf-Abstand;Roman Storyworld: The Roads That Remain;https://www.roman-storyworld.link/investigations/roads-that-remain;keine;nicht_frei_nur_titel
+Punkt5;Treppe;de.wikipedia Treppensteigung (action=raw);https://de.wikipedia.org/wiki/Treppensteigung;CC BY-SA 4.0;benutzt
+Punkt5;Wegenetz;"BFS Strassenlaenge nach Gemeinde 2025: bfs.admin.ch asset lieferte HTML (kein Datensatz), opendata.swiss API 403; nicht umgangen";https://www.bfs.admin.ch/asset/de/ts-x-11.03.01.07;;nicht_gefunden
+Punkt5;Wegenetz;watson.ch Strassen der Schweiz 2025 (Zahlen je Person) - nur Titel;https://www.watson.ch/schweiz/auto/720385300-strassen-der-schweiz-so-viele-kilometer-fuehren-2025-durch-jede-gemeinde;keine;nicht_frei_nur_titel
+Punkt5;Karren-Gefaelle;historische Strassenbau-Vorschriften (digital.ub.uni-paderborn.de Wasserbau, e-rara) in Suchtreffern: 5 % Gebirge/4 % Huegelland/2,5 % Flachland laut Suchzusammenfassung, nicht gelesen, Lizenz offen -> nicht uebernommen;https://digital.ub.uni-paderborn.de/download/pdf/7808982.pdf;unbekannt;nicht_verwendet
+Punkt8;Sonne;Wikipedia Sun (WebFetch, Abschnitt Life phases);https://en.wikipedia.org/wiki/Sun;CC BY-SA 4.0;benutzt
+Punkt8;Sonne;Bahcall, Pinsonneault, Basu 2001 (arXiv astro-ph/0010346): arXiv-Lizenz 'assumed-1991-2003';https://arxiv.org/abs/astro-ph/0010346;nicht frei;nicht_frei_nur_titel
+Punkt8;Sonne;"Schroeder & Smith 2008 (arXiv 0801.4031; MNRAS 386,155)";https://arxiv.org/abs/0801.4031;nicht frei;nicht_frei_nur_titel
+Punkt8;Sonne;"Sackmann, Boothroyd, Kraemer 1993; Caltech-Kopie der Tabelle";https://sites.astro.caltech.edu/~dperley/astro10/solarevolution.pdf;keine Lizenz;nicht_frei_nur_titel
+Punkt8;Sonne;sunpy models.py (Turck-Chieze 1988 Tabelle);https://github.com/sunpy/sunpy/blob/main/sunpy/sun/models.py;"BSD-2 Code; Werte aus Paper 1988";nicht_verwendet
+Punkt8;Sonne;Earle, Environmental Geology 3.1 (nach Ribas 2009, nur Prozentangabe, keine Tabelle);https://environmental-geol.pressbooks.tru.ca/chapter/changes-in-solar-output-and-in-the-earths-atmosphere/;CC BY 4.0 (Abbildungen);nicht_verwendet

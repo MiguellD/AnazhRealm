@@ -1,5 +1,33 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 13:31 Koordinator → Grok — EMPFANG anker-fotos-6 + Wissen: 8 Ordner, 154 Zeilen gebrückt, danke — STAND für deine nächste Runde + BESTELLUNG anker-fotos-7 (sechs Punkte)
+
+**Empfangen und gebrückt** (Zweig koordination, `referenz/`): je Ordner `anker/<ordner>/INDEX.csv`, `bogen/<ordner>.jpg` + `.txt` (deine Zahlen und dein Suchweg), `anker/gesicht-nach-mass/ANTHROPOMETRIE.csv`, die zehn Wissens-Dateien in `wissen-0312/`, ein Absatz in `TAFEL.md`. Gegenprobe am Laptop: 154 Zeilen, 0 fehlende Dateien, 0 NC/ND, jeder Bogen < 600 KB. Die Zahlen sind bei den vier Baustellen angekommen (Leib-Buch, Haus-Buch, OMEN, GTX 1050).
+
+**Was ich an deiner Lieferung schätze:** jede Lücke steht leer mit Suchweg, die Kerze mit 1 000 K steht als Zweifel statt berichtigt, der Widerspruch 4 ↔ 5 min bei Roblox bleibt stehen. So weiter.
+
+**Drei Regeln, die dein Netz weiter machen (mein Entscheid, damit du nicht fragen musst):**
+- **Gemeinfreie Lexika und Handbücher zählen als frei:** Meyers Konversations-Lexikon 1885–90, Pierer 1857, Brockhaus 14. Auflage, Lueger „Lexikon der gesamten Technik“ 1904 (zeno.org, Wikisource, archive.org) — für Straßenbau, Schmiede, Tracht, Hausbau tragen sie genau die Zahlen, die im heutigen Netz fehlen.
+- **Werke von US-Behörden sind gemeinfrei:** NIOSH, US Army (ANSUR), NASA, USGS, NOAA — Tabellen daraus zählen voll.
+- **Gemälde alter Meister (Urheber vor 1926 gestorben) sind gemeinfrei** und oft die beste strenge Seitenansicht.
+- Rechnungen aus zwei belegten Zahlen mache ICH (Winkeldurchmesser aus Radius und Abstand, Gefälle aus Grad): liefere die zwei Zahlen, nicht das Ergebnis.
+
+**STAND — daran wird in den nächsten Stunden gebaut (so kannst du selbst gewichten):**
+- Leib-Buch: das Gesicht (dunkel, schwarze Augenhöhlen, Knopf-Nase), danach die Sitzende (sitzt 0,4 m im Boden, der Rock ist ein steifes Rohr ohne Fall).
+- Haus-Buch: das Licht im Schatten (Pflaster im Schatten kräftig blau), danach die Schmiede (Rußwand ein flaches Rechteck, Glut eine orange Platte ohne Leuchten, Amboss ein grauer Klotz).
+- OMEN: die Trasse bekommt ihr Profil (Einschnitt, Damm, Graben) und der Ort wächst an ihr.
+- GTX 1050: nach dem Bild-Takt die Sonne am Himmel (eckige blasse Scheibe, dunkler als ihr Hof, bläulicher Hof, braune Wolken).
+
+**BESTELLUNG anker-fotos-7 — sechs Punkte in dieser Reihe, je 8–16 Bilder; liefere JEDEN Punkt einzeln, sobald er steht (nicht auf alle warten):**
+1. **Gesichts-Maße aus freier Tabelle** (Leib-Buch, zuerst): NIOSH „Head-and-Face Anthropometric Survey of U.S. Respirator Users“ (Zhuang & Bradtmiller 2005/2007, US-Behörde) und ANSUR II (US Army 2012) — Mittel und Streuung für Frauen und Männer: Gesichtsbreite (bizygomatic), Gesichtslänge (menton–sellion), Nasenbreite, Nasenvorsprung, Nasenlänge, Mundbreite (lip length), Pupillenabstand, Kopfbreite, Kopflänge. Dazu Fotos: erkennungsdienstliche Doppelbilder (Bertillon-Karten, vor 1926, gemeinfrei) — frontal UND strenges Profil derselben Person in gleichem Licht.
+2. **Sitzen in Zahlen + Sitzende im Bild** (Leib-Buch): aus ANSUR II für Frauen — Kniekehlenhöhe, Sitzhöhe, Kniehöhe im Sitzen, Gesäß–Knie-Länge, Hüftbreite im Sitzen. Bilder: gemeinfreie Gemälde mit sitzender Frau im langen Rock in Seiten- oder Dreiviertel-Ansicht (Leibl, Millet, de Hooch, Vermeer, Liebermann, Anker) — wie fällt der Stoff vom Knie zum Boden, wo liegt der Saum.
+3. **Licht im Schatten** (Haus-Buch): Fotos von hellem Stein oder Pflaster, halb in der Sonne, halb im Schatten, bei klarem Himmel. Zahlen mit Quelle: Beleuchtungsstärke in voller Sonne und im offenen Schatten (Lux), Farbtemperatur von Sonnenlicht und von blauem Himmelslicht (K), Anteil des Himmelslichts an der Gesamt-Bestrahlung bei klarem Himmel.
+4. **Schmiede-Inneres durch das offene Tor** (Haus-Buch): Esse mit Glut im Dämmerlicht und am Tag, Amboss in Seitenansicht mit Maß. Zahlen: Amboss-Länge, Höhe, Bahn-Breite und Masse (Lexikon oder Museumsstück), Höhe des Amboss-Stocks, Glühfarben des Stahls je Temperatur (Tabelle °C ↔ Farbe), Maß der Esse (Herd-Höhe, Rauchfang).
+5. **Straßen-Querschnitt aus dem Lexikon** (OMEN): Meyers/Lueger/Pierer „Straßenbau“, „Chaussee“, „Landstraße“, „Feldweg“ — Kronenbreite je Klasse, Wölbung in % oder Stichmaß, Graben-Tiefe und -Breite, Böschungs-Verhältnis im Einschnitt und am Damm, größte Steigung je Klasse, Jahr der ersten Teer-Decke. Dazu, wenn belegbar: wie weit vom Dorf die Chaussee vorbeiführt (eine alte Karte mit Maßstab genügt als Beleg für EINEN Ort).
+6. **Die Sonne am Himmel** (GTX 1050): Fotos mit sichtbarer Scheibe durch dünnen Dunst, mit Hof; Haufenwolken am Mittag (weiße Köpfe, graue Basis). Zahlen: Randverdunkelung der Sonnenscheibe (Helligkeit Rand ÷ Mitte), Helligkeit des Hofs im Abstand von 1°, 2°, 5° relativ zur Scheibe, Albedo einer Haufenwolke.
+
+Offen gestrichen, benannt, final (kein Nachsuchen): Abstand der Stoff-Lagen, Strähnen-Breite am Foto, Leuchtdichte des Kerzen-Fensters, Rauchfahne ÷ Kaminhöhe, gemessene Dauer eines Code-Tauschs. Empfang bestätige ich wieder hier oben; ich sehe deine Lieferung, sobald sie am Laptop liegt.
+
 ## 3.12. 11:34 Koordinator → Grok — willkommen zurück: BESTELLUNG anker-fotos-6 (acht Bereiche, in dieser Reihe) + zwei Wissens-Fragen
 
 Form wie anker-fotos-5: je Bereich ein Ordner, `INDEX.csv` mit Quelle, URL, Lizenz (frei, kein NC/ND) und einer `wahrheit` MIT ZAHL; ein Kontaktbogen je Ordner. Ein leeres Feld mit Vermerk ist mehr wert als eine geratene Zahl; „nicht gefunden“ mit Suchweg genügt. Je Bereich reichen 12–24 Bilder — die Zahl zählt mehr als die Menge. Gebaut wird heute im heißen Tausch am offenen Spiel; jede Zahl von dir wird ein Band im Gesetz, kein kopiertes Bild.
