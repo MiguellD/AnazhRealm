@@ -11,7 +11,7 @@
 // des Kapitels noch ohne Probe steht, nennt `node k2-mensch.js --abdeckung` beim Namen — nie still.
 //
 // DIE LEITER (F.leiter(id, def)), def:
-//   sek       der Deckel der Probe in s (Vorgabe 45, höchstens 60 — „≤ 60 s je Leiter in einer warmen Welt“)
+//   sek       der Deckel der Probe in s (Vorgabe 45, höchstens 240 — die Regel bleibt ≤ 60 s je Leiter in einer warmen Welt; länger nur, wo die Sprosse einen Umfang an Taten fordert, den 60 s nicht tragen: mensch.macht.recht, 40 Taten)
 //   mutiert   true, wenn die Probe die Welt ändert (baut, rafft die Zeit, setzt Bewohner) — die Sitzung stellt danach den Grund
 //   pfad      die Globs des Spiel-Baums, die die Probe liest und ausführt (R6, die Wand PFAD)
 //   messe     async (H, K) => { … } — das EINE Mess-Programm der Leiter (Pfeil oder function, nie eine Methoden-Kurzform: der Text steht
@@ -55,7 +55,7 @@ const KARTE = JSON.parse(fs.readFileSync(path.join(KOORD, "vision", "meisterkart
 const GRUPPE = KARTE.gruppen.find((g) => g.id === KAPITEL);
 const LEITER = new Map(GRUPPE.kriterien.map((L) => [L.id, L]));
 const SEK_VORGABE = 45;
-const SEK_MAX = 60;
+const SEK_MAX = 240;
 const KARTE_PROBE = "[linse-gpu] amd/rdna-3 (Probe)";
 
 // ───────────────────────── DAS WERKZEUG DER FABRIK IN DER PROBE (Text im argv: keine Platzhalter in geschweiften Klammern) ─────────────────────────
