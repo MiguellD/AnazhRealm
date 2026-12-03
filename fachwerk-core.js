@@ -4708,11 +4708,52 @@
         }
         return geoms;
     }
+    // DER DRITTE STAPEL-TEIL (mensch.stadt.vertikal S2): HAUS trägt höchstens 12 Geschosse je Bau (sein Deckel), der Stapel
+    // Basis 11 + Aufsatz ≤ 12 — über 23 Geschossen steht zwischen ihnen ein Mittelteil von STAPEL_TEIL Geschossen, flach gedeckelt
+    // wie die Basis und ohne Erdgeschoss wie der Aufsatz. Der Leser kennt zwei Teile (`H` und `topH` um `off`): der Aufsatz trägt
+    // die Listen des Mittelteils mit (Fenster, Licht, Massen, Solids), um dessen Lage unter ihm gesenkt. Bis 23 Geschossen steht der
+    // Stapel byte-derselbe.
+    var STAPEL_TEIL = 11,
+        STAPEL_Y = ["y0", "y1", "eY", "rY", "egTop", "yB", "yT", "yLow", "yHigh", "yOut", "base", "springY", "spitze", "cy"];
+    function stapelSenke(x, dy) {
+        if (!x || typeof x !== "object") return x;
+        var c = Object.assign({}, x);
+        if (Array.isArray(c.min) && Array.isArray(c.max)) {
+            c.min = c.min.slice();
+            c.max = c.max.slice();
+            c.min[1] += dy;
+            c.max[1] += dy;
+        }
+        for (var i = 0; i < STAPEL_Y.length; i++) if (Number.isFinite(c[STAPEL_Y[i]])) c[STAPEL_Y[i]] += dy;
+        if (c.gebaelk) c.gebaelk = { y0: c.gebaelk.y0 + dy, y1: c.gebaelk.y1 + dy, z0: c.gebaelk.z0, z1: c.gebaelk.z1 };
+        return c;
+    }
+    // prettier-ignore
+    function stapelDrei(hp, flags, backe, st){
+  const ohneEG=Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false});
+  const pB=Object.assign({},hp,{storeys:STAPEL_TEIL, dachTyp:'flach', __nahtBasis:true});
+  const pM=Object.assign({},hp,{storeys:STAPEL_TEIL, dachTyp:'flach', __nahtBasis:true, turm:0, portikus:0, arkade:0, nur:ohneEG});
+  const pT=Object.assign({},hp,{storeys:st-2*STAPEL_TEIL, turm:0, portikus:0, arkade:0, nur:ohneEG});
+  const base=HAUS(THREE,mat,pB), gB=base.build(flags), g=new THREE.Group(); g.add(gB);
+  if(backe) backe(g);
+  const off1=new THREE.Box3().setFromObject(gB).max.y-0.12;
+  const mid=HAUS(THREE,mat,pM), gM=mid.build(Object.assign({},flags,{fundament:false}));
+  const off2=off1+new THREE.Box3().setFromObject(gM).max.y-0.12;
+  const wM=new THREE.Group(); wM.position.y=off1; wM.add(gM); g.add(wM);
+  if(backe) backe(g);
+  const top=HAUS(THREE,mat,pT), gT=top.build(Object.assign({},flags,{fundament:false}));
+  const wT=new THREE.Group(); wT.position.y=off2; wT.add(gT); g.add(wT);
+  if(backe) backe(g);
+  const topH=Object.assign(Object.create(Object.getPrototypeOf(top)), top);
+  for(const k of Object.keys(mid)) if(Array.isArray(mid[k])&&Array.isArray(top[k])) topH[k]=mid[k].map(x=>stapelSenke(x, off1-off2)).concat(top[k]);
+  return {g, H:base, off:off2, topH};
+}
     // prettier-ignore
     function stapelBau(hp, flags, extraNur, backe){
   if(extraNur) hp=Object.assign({},hp,{nur:Object.assign({},hp.nur||{},extraNur)});                                                               // TURM-STAPEL-GESETZ: Türme sind gestapelte ECHTE builds
   const st=Math.max(1,hp.storeys||1);
   if(st<=11){ const H=HAUS(THREE,mat,hp), g0=H.build(flags); if(backe) backe(g0); return {g:g0, H, off:0, topH:null}; }
+  if(st>STAPEL_TEIL*2+1) return stapelDrei(hp, flags, backe, st);
   const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach', __nahtBasis:true});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
   const pT=Object.assign({},hp,{storeys:st-11, turm:0, portikus:0, arkade:0,
     nur:Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false})});   // der Aufsatz ist KEIN Erdgeschoss: Türen/Veranden/Anbauten schwebten auf Nahthöhe („fliegende Eingänge")
@@ -6824,6 +6865,11 @@
         return Math.round(Math.min(S.nass, Math.max(S.spritz, h)) * 100) / 100;
     }
     // prettier-ignore
+    // DIE GESCHOSSE DES TURMS IM KERN (DOWNTOWN-GESETZ, mensch.stadt.vertikal S2): 8 bis 31 — bis hier 8 bis 23 (der Wurf × 16),
+    // und der höchste Turm der Metropole trug 23 Geschosse, 73,66 m über Grund (Soll der Sprosse: 30). Derselbe Wurf je Los, die
+    // Reihe der Türme bleibt: der Turm, der 23 trug, trägt 30 oder 31; über 23 Geschossen stapelt `stapelBau` drei Teile
+    var TURM_GESCHOSSE = [8, 31];
+    // prettier-ignore
     function DORF(DP){
   let s=((Math.round((DP.seed||1)*613+29)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
   const samenT=DP.erbe&&isFinite(DP.erbe.samen)?DP.erbe.samen:(DP.seed||1), E0=(DP.epoche&&DP.epoche!=='gewuerfelt')?EPOCHEN[DP.epoche]:null;   /*DER TECHNIK-STAND DER SAAT (TECHNIK) in ihrer Region: die Viertel einer Stadt tragen den ihrer Mitte (`viertelWort` erbe.samen)*/
@@ -6881,7 +6927,7 @@
   if(modern){ for(let i=0;i<n;i++){ if(i>0&&i<n*0.22&&rnd()<0.72){ const p=geb[i];      // DOWNTOWN-GESETZ: der Kern wächst in den Himmel — als NEUBAU des alten Loses im Jahrhundert der Moderne (der alte Bau bleibt in fr)
     const ty=Math.min(jahr+spanne, Math.max(1905+p.seed%Math.max(1,jahr+spanne-1904), p.baujahr+1)), PT=poolAt(ty, ringe);
     fr[i].push({ab:p.baujahr, v:Object.assign({}, p)}); p.baujahr=ty; p.kultur=PT[p.seed%PT.length];
-    p.stil=(rnd()<0.62)?'glas':'klinker'; p.storeys=8+((rnd()*16)|0); p.W=12+((rnd()*6)|0); p.D=10+((rnd()*5)|0); p.rolle='turm'; } } }   // das Los des Turms; seine Form ist die Zeile `turm` am Schreiber-Ende
+    p.stil=(rnd()<0.62)?'glas':'klinker'; p.storeys=TURM_GESCHOSSE[0]+((rnd()*(TURM_GESCHOSSE[1]-TURM_GESCHOSSE[0]+1))|0); p.W=12+((rnd()*6)|0); p.D=10+((rnd()*5)|0); p.rolle='turm'; } } }   // das Los des Turms; seine Form ist die Zeile `turm` am Schreiber-Ende
   if(gewerbe){ for(let i=(n*0.78)|0;i<n;i++){ if(rnd()<0.6&&gr[i]>=1850){ const p=geb[i];   // GEWERBE-GESETZ: Hallen-Viertel am Rand (ein Los, das vor 1850 gegruendet ist, traegt keine Halle)
     p.rolle='halle'; p.W=12+((rnd()*4)|0); p.D=9+((rnd()*4)|0); p.storeys=1; p.sektor=gwA; } } }   // das Los der Halle; ihre Form ist die Zeile `halle` am Schreiber-Ende
   const markBei=(L,y)=>(L&&L.mark)?L.mark:(region==='mediterran'?{k:'barock',set:{kuppel:1,W:14,D:11}}:region==='fernost'?{k:'chinesisch',set:{W:15,D:11}}:region==='antik'?{k:'roemisch',set:{arkade:1,W:15,D:11}}:region==='nordisch'?{k:'norwegisch',set:{turm:1,D:10}}:region==='alpin'?{k:'gotisch',set:{turm:1,D:9,W:7}}:(y>1880?{k:'hochhaus',set:{}}:y>1620?{k:'barock',set:{kuppel:1,W:13,D:11}}:{k:'gotisch',set:{turm:1,D:11}}));
