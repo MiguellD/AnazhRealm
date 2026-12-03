@@ -17,6 +17,13 @@ if (ziel) {
     const ROOT = path.resolve(__dirname, "..", "..");
     const anhaengen = fs.appendFileSync;
     const feld = new Set();
+    // SOFORT geschrieben, je neuem Buch eine Zeile: ein Kind, das getötet wird (der save-server unter diag-taille), erreicht sein
+    // exit nie — sein Feld ging bis zum 3.12. verloren (reflex 1)
+    const schreibe = (e) => {
+        if (!e || feld.has(e)) return;
+        feld.add(e);
+        anhaengen(ziel, JSON.stringify([e]) + "\n");
+    };
     const merke = (p, verzeichnis) => {
         try {
             const text = p instanceof URL ? require("url").fileURLToPath(p) : Buffer.isBuffer(p) ? p.toString() : p;
@@ -25,12 +32,7 @@ if (ziel) {
             if (rel.startsWith("..") || path.isAbsolute(rel)) return;
             const r = rel.split(path.sep).join("/");
             if (/^(node_modules|artifacts|\.git)(\/|$)/.test(r)) return;
-            const e = verzeichnis ? r + "/" : r;
-            if (!e || feld.has(e)) return;
-            feld.add(e);
-            // SOFORT geschrieben, je neuem Buch eine Zeile: ein Kind, das getötet wird (der save-server unter diag-taille),
-            // erreicht sein exit nie — sein Feld ging bis zum 3.12. verloren (reflex 1)
-            anhaengen(ziel, JSON.stringify([e]) + "\n");
+            schreibe(verzeichnis ? r + "/" : r);
         } catch (e) {}
     };
     if (process.argv[1]) merke(process.argv[1]);
@@ -53,7 +55,7 @@ if (ziel) {
     for (const n of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync"]) {
         const alt = cp[n];
         cp[n] = Object.assign(function (befehl) {
-            if (GIT.test(String(befehl))) feld.add("*git");
+            if (GIT.test(String(befehl))) schreibe("*git");
             return alt.apply(this, arguments);
         }, alt);
     }
