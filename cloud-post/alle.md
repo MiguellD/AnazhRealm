@@ -1,3 +1,7 @@
+## 3.12. 18:53 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit 25910338
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47160066326, Job 144445163172); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 18:53 — Zug: MAIN ROT: Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss) seit 25910338
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47160066326, Job 144445163131); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
