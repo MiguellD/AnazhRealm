@@ -932,6 +932,32 @@ hauptLauf(async () => {
         out.standLage = await stand("lage");
         out.standGanz = await stand("ganz");
         out.standDanach = await stand(null);
+        // DAS BILD GEHT AM FREIEN PLATZ (stand-ruht, `_gpuLeineNachholen`): GPU_FRAMES_IM_FLUG + 1 Takte in EINER Aufgabe — der
+        // letzte findet die Leine gespannt und hält sein Bild; sobald die Queue zurückkehrt, MUSS es gehen, ohne den nächsten rAF
+        // abzuwarten. Die Mutante (der Ausgang am freien Platz fällt) MUSS beim Namen rot werden.
+        const leine = (mutante) =>
+            page.evaluate(async (mutante) => {
+                const L = r._gpuLeine,
+                    A = r.constructor,
+                    q = r.state.renderer.backend.device.queue;
+                const eigen = Object.hasOwn(r, "_gpuLeineNachholen");
+                const roh = r._gpuLeineNachholen;
+                if (mutante) r._gpuLeineNachholen = () => {};
+                const [n0, g0] = [L.nachgeholt, L.gerendert];
+                let gehalten = false;
+                try {
+                    for (let i = 0; i <= A.GPU_FRAMES_IM_FLUG; i++) r._gameLoopTick(performance.now());
+                    gehalten = L.haelt === true;
+                    await q.onSubmittedWorkDone();
+                    await new Promise((ok) => setTimeout(ok, 0));
+                } finally {
+                    if (eigen) r._gpuLeineNachholen = roh;
+                    else delete r._gpuLeineNachholen;
+                }
+                return { gehalten, ladeTakt: !!r._ladeTakt(), ruht: !!r._loopRuht(), nachgeholt: L.nachgeholt - n0, gerendert: L.gerendert - g0 };
+            }, mutante);
+        out.leine = await leine(false);
+        out.leineMutante = await leine(true);
     }
     // DIE ERST-ZEICHNUNG: Installation, Probe, Gegen-Lauf, Neubau, Neubau ohne Gedächtnis — je ein Aufruf
     if (out && !out.fatal) {
@@ -1120,6 +1146,23 @@ hauptLauf(async () => {
             `Mutante Kehraus der Wanduhr: ${sk.verboten.join(", ") || "STUMPF (keine Kopie genannt)"} | Mutante Lage vergessen: ` +
             `${sl.verboten.join(", ") || "STUMPF (keine Wahl genannt)"} | Mutante Ganzes bleibt: ` +
             `${sg.verboten.filter((v) => /^ganz:/.test(v)).join(", ") || "STUMPF (kein Glied genannt)"} | danach ${sd.verboten.join(", ") || "keins"}`
+    );
+
+    // Band 4c — DAS BILD GEHT AM FREIEN PLATZ: der gehaltene Takt zeichnet in der Rückkehr der Queue (`_gpuLeineNachholen`), nie
+    // erst am nächsten rAF (GTX 1050 Fresnid: Bild-p95 50 → 38 ms); die Mutante MUSS „wartet auf den rAF“ nennen.
+    const [lx, lm] = [out.leine, out.leineMutante].map((x) => x || {});
+    const leineText = (x) =>
+        x.ladeTakt || x.ruht
+            ? `kein gespielter Loop (Ladeschirm ${!!x.ladeTakt}, ruht ${!!x.ruht})`
+            : !x.gehalten
+              ? "die Leine hielt den letzten Takt nicht"
+              : x.nachgeholt > 0
+                ? `${x.nachgeholt} Bild am freien Platz (${x.gerendert} gezeichnet)`
+                : "wartet auf den rAF (0 Bilder am freien Platz)";
+    bandIn(1)(
+        lx.gehalten === true && lx.nachgeholt > 0 && !lx.ladeTakt && !lx.ruht && lm.gehalten === true && lm.nachgeholt === 0,
+        "BILD AM FREIEN PLATZ (GPU-Leine)",
+        `${leineText(lx)} | Mutante Ausgang fällt: ${lm.gehalten && lm.nachgeholt === 0 ? leineText(lm) : "STUMPF (" + leineText(lm) + ")"}`
     );
 
     // Band 5 — der Trace trägt alle vier Zähler (dieselbe Prüf-Funktion wie der Selbst-Test).
