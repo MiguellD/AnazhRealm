@@ -31,11 +31,27 @@ const NETZ = async (r, T, o) => {
             else jeSame.set(k, [e]);
         }
     const steht = (q) => q.plan.slots.filter((sl) => sl && (jeSame.get(sl.seed >>> 0) || []).some((x) => Math.hypot(x.position.x - q.ox - sl.x, x.position.z - q.oz - sl.z) < 1)).length;
-    const je = alle.map((q) => ({ q, n: steht(q) })).filter((x) => x.n > 0);
-    if (!je.length) return { fehler: "keine Siedlung mit stehenden Häusern (" + alle.length + " Pläne)" };
-    const nah = je.filter((x) => dS(x.q) < 600);
-    let O = (nah.length ? nah : je)[0];
-    for (const x of nah.length ? nah : je) if (nah.length ? x.n > O.n : dS(x.q) < dS(O.q)) O = x;
+    // DIE FERNSICHT (stamm/siedlung-wege.js `_stadtFerneTakt`, `st.stadtFerne.je`, welt 60797e02): das Haus des Plans steht auch als Masse
+    // an seinem Los (`anH`) oder gegossen (`gebunden`) — gezählt nur am SELBEN Plan-Objekt wie die Siedlung. `guss` bleibt die Zahl der
+    // gegossenen Häuser: der Messort und die Wand im Fahrkorridor lesen nur Orte, deren Kisten in der Szene stehen.
+    const fern = (q) => {
+        const e = st.stadtFerne && st.stadtFerne.je && typeof st.stadtFerne.je.get === "function" ? st.stadtFerne.je.get(q.key) : null;
+        if (!e || e.plan !== q.plan) return 0;
+        let n = 0;
+        for (let j = 0; j < q.plan.slots.length; j++) if ((e.anH && e.anH[j]) || (e.gebunden && e.gebunden[j])) n++;
+        return n;
+    };
+    const je = alle
+        .map((q) => {
+            const guss = steht(q);
+            return { q, n: Math.max(guss, fern(q)), guss };
+        })
+        .filter((x) => x.n > 0);
+    const gegossen = je.filter((x) => x.guss > 0);
+    if (!gegossen.length) return { fehler: "keine Siedlung mit stehenden Häusern (" + alle.length + " Pläne)" };
+    const nah = gegossen.filter((x) => dS(x.q) < 600);
+    let O = (nah.length ? nah : gegossen)[0];
+    for (const x of nah.length ? nah : gegossen) if (nah.length ? x.guss > O.guss : dS(x.q) < dS(O.q)) O = x;
     const S = O.q;
     // DIE WEGE eines Plans mit ihrer Klasse (fachwerk WEGE_KLASSE, `wegeNetz`: Generation 0 Ortsdurchfahrt, 1 Wohnstraße, ≥ 2 Gasse;
     // ein Feldweg des Plans ist Feldweg)
@@ -107,7 +123,7 @@ const NETZ = async (r, T, o) => {
         const wand = {};
         let geprueftM = 0;
         let voll = true;
-        for (const x of je) {
+        for (const x of gegossen) {
             for (const w of wege(x.q)) {
                 const c = (wand[w.klasse] = wand[w.klasse] || { m: 0, stellen: 0, taeter: null });
                 const P = w.rd.pts;
