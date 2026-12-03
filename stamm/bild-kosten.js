@@ -1570,13 +1570,20 @@ class AnazhRealm_bild_kosten {
             const versatz = fract(
                 float(52.9829189).mul(fract(dot(T.screenCoordinate.xy, vec2(0.06711056, 0.00583715))))
             );
+            // DIE QUELLE IST DER HELLE HIMMEL, NIE HELLER ALS DER VOLLE HIMMEL DER MASKE (Sonnen-Kopf 2): ein Abgriff über der
+            // Schwelle + 0,2 (dort steht die Maske voll) trägt das Licht dieses vollen Himmels — die Scheibe der Sonne ist ein Körper
+            // vor dem Himmel (bis 32 768 am Deckel des Szenen-Ziels), keine Quelle des Schachts. Bis hier trug jeder Abgriff auf
+            // ihr ihr volles Licht: jeder Texel, dessen Marsch (die nächsten `godrayDensity` 0,55 des Wegs zur Sonne) die Scheibe
+            // streifte, stand am Weiß — die Scheibe in 1 ÷ (1 − 0,55) = 2,2-facher Größe, winkelfest (GTX 1050, FOV 6/12/24, Mittag:
+            // 1,207° statt 0,529° des Gesetzes `HIMMEL.sonneWinkelGrad`; Pegel 0 und der Direktpfad zeichnen 0,529°)
+            const voll = u.godrayThreshold.add(float(0.2));
             let summe = null;
             for (let i = 0; i < N; i++) {
                 const uvI = screenUV.add(delta.mul(u.godrayDensity.mul(versatz.add(i).div(N))));
-                const cI = bild.sample(uvI).rgb;
-                const mI = smoothstep(u.godrayThreshold, u.godrayThreshold.add(float(0.2)), luminance(cI)).mul(
-                    istWelt(tief, uvI).select(float(0), float(1))
-                );
+                const cRoh = bild.sample(uvI).rgb;
+                const lI = luminance(cRoh);
+                const cI = cRoh.mul(T.min(float(1), voll.div(T.max(lI, float(1e-6)))));
+                const mI = smoothstep(u.godrayThreshold, voll, lI).mul(istWelt(tief, uvI).select(float(0), float(1)));
                 const sI = cI.mul(mI).mul(float(Math.pow(0.96, i) / N)); // der Beitrag klingt mit 0,96^i ab
                 summe = summe ? summe.add(sI) : sI;
             }
