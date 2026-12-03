@@ -8,10 +8,9 @@
 // ist ROT, abgebrochen fährt selbst; ein jüngerer wartet nie auf ihn zurück. Auf Abruf läuft alles, auf einem PR auch — außer er
 // kommt aus einem eigenen Zweig, den der push schon richtet (`prZwilling`); ein Fehler der API ist ROT. gate:ci-deckung (V) KOPF
 // hält die Form, sein Selbsttest die Fälle.
-// DER ZUG FÄHRT voll NIE (LANDUNG ≤ 10 MIN, 23.11., der Schöpfer: „Keine 10h max 10min und fertig. Wir messen soviel wie nötig,
-// nicht wie möglich“): ein push auf einen Zug-Zweig (ZUG_REFS) ist `voll=nein` ohne Frage an die API — die Batterie erbt vom grünen
-// Lauf am Zweig-Kopf, den der Einlass verlangt (zug.cjs bereit); nach der Landung fährt sie auf main (die Nachwache). Die Karten
-// (Job `echt`) fahren nur auf Abruf und fragen keinen Richter.
+// DER ZUG WECKT KEINEN LAUF (w28-ci-faellt-k1, 3.12.): check.yml läuft auf push nur an main — ein push auf integ-probe, zug-a
+// oder zug-b erreicht diesen Richter nie; die Ausnahme der Zug-Zweige (ZUG_REFS, LANDUNG ≤ 10 MIN 23.11.) fiel als toter Code
+// (w28-ci-faellt-k2). Die Karten (Job `echt`) fahren nur auf Abruf und fragen keinen Richter.
 //   node scripts/ci-kopf.cjs        (im Job `kopf`: GITHUB_* aus der Umgebung, GH_TOKEN) → `voll=` nach $GITHUB_OUTPUT
 "use strict";
 require("./lib/urteil-zeile.cjs").wache(); // Lehre 6: eine gedruckte ROTE Zeile bei Exit 0 wird Exit 1
@@ -22,10 +21,6 @@ const IMMER = ["workflow_dispatch", "pull_request"];
 const BEWEIS = ["push", "schedule", "workflow_dispatch"];
 const VOLL_JOB = /^voll\b/;
 const [TAKT_S, WARTE_S] = [30, 30 * 60];
-// die Zug-Zweige: der Kandidat (integ-probe) und die Hälften der Bisektion (zug.cjs teile) — ihr push fährt voll nie
-const ZUG_REFS = ["refs/heads/integ-probe", "refs/heads/zug-a", "refs/heads/zug-b"];
-const imZug = (ereignis, ref) => ereignis === "push" && ZUG_REFS.includes(ref);
-const ZUG_GRUND = "der Zug fährt die volle Batterie nie — sie erbt vom grünen Lauf am Zweig-Kopf (zug.cjs bereit), main fährt sie nach der Landung (LANDUNG ≤ 10 MIN)";
 // EIN PR AUS DEM EIGENEN ZWEIG IST DER ZWILLING SEINES PUSHS (26.11., gelesen an fünf Läufen: leib-liest-satz und fahrzeug-medium
 // trugen je Kopf zwei volle Batterien, push und pull_request im Abstand von 3 und 23 s — die Gruppe in check.yml ist je Ref, der
 // PR trägt refs/pull/<n>/merge und teilt sie nie; die Schlange stand bei 69 wartenden Jobs). Den Kopf richtet der push am selben
@@ -176,7 +171,7 @@ function erbeVon(sha, L, m = new Set()) {
 
 // → { voll, grund } · { warte: lauf } · { rot: grund }
 // sha: der Kopf (Läufe ohne head_sha gelten als seine); erbe: { glieder, grund } aus erbeVon — ein grüner Lauf an einem Glied trägt ihn
-function kopfUrteil({ ereignis, ref, eigenerLauf, laeufe, jobsJe, gewartet = [], kopfZweig, eigen, sha, erbe }) {
+function kopfUrteil({ ereignis, eigenerLauf, laeufe, jobsJe, gewartet = [], kopfZweig, eigen, sha, erbe }) {
     const u = { voll: "ja", grund: "kein anderer Lauf trägt die volle Batterie auf diesem Kopf grün" };
     if (prZwilling({ ereignis, kopfZweig, eigen }))
         return {
@@ -184,7 +179,6 @@ function kopfUrteil({ ereignis, ref, eigenerLauf, laeufe, jobsJe, gewartet = [],
             grund: `PR aus dem eigenen Zweig ${kopfZweig}: den Kopf richtet der push am selben Zweig, den Merge der Zug am Kandidaten`,
         };
     if (IMMER.includes(ereignis)) return { ...u, grund: `Ereignis ${ereignis}: die Batterie läuft immer` };
-    if (imZug(ereignis, ref)) return { voll: "nein", grund: ZUG_GRUND };
     const gruen = (jobs, re) =>
         jobs.filter((j) => re.test(j.name)).length &&
         jobs.filter((j) => re.test(j.name)).every((j) => j.conclusion === "success");
@@ -379,7 +373,7 @@ function trocken(kopf = "origin/main", n = 30, L = gitLeser()) {
     return stufen.map(([sha, s]) => ({ sha, betreff: s, ...erbeVon(sha, L) }));
 }
 
-module.exports = { kopfUrteil, ZUG_REFS, alleLaeufe, apiMit, erbeVon, baumKette, stufeBeweis, gitLeser, selbsttestErbe, trocken, STUFE_RE }; // prettier-ignore
+module.exports = { kopfUrteil, alleLaeufe, apiMit, erbeVon, baumKette, stufeBeweis, gitLeser, selbsttestErbe, trocken, STUFE_RE }; // prettier-ignore
 
 const ARGV = process.argv.slice(2);
 if (require.main === module && ARGV[0] === "--selbsttest") {
@@ -404,8 +398,7 @@ if (require.main === module && ARGV[0] === "--selbsttest") {
         // Ein PR ohne Kopf-Repo (der Fork ist gelöscht) ist nicht eigen: seine Batterie fährt.
         const pr = ereignis === "pull_request" ? JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, "utf8")).pull_request : null;
         const [kopfZweig, eigen] = pr ? [pr.head.ref, !!pr.head.repo && pr.head.repo.full_name === env.GITHUB_REPOSITORY] : [];
-        // im Zug fragt der Richter nichts: voll=nein (ZUG_REFS)
-        const ohneFrage = IMMER.includes(ereignis) || imZug(ereignis, ref);
+        const ohneFrage = IMMER.includes(ereignis);
         // das Erbe über den Baum (A1 Folgekopf, A2 Stufe): aus der Geschichte des Checkouts (fetch-depth 0, ohne Blobs)
         const erbe = ohneFrage || ereignis !== "push" ? null : erbeVon(env.GITHUB_SHA, gitLeser());
         if (erbe) console.log(`Kopf ${s8(env.GITHUB_SHA)}: ${erbe.glieder ? `erbt über den Baum von ${erbe.glieder.map(s8).join(", ")} — ${erbe.grund}` : `kein Erbe — ${erbe.faehrt}`}`); // prettier-ignore

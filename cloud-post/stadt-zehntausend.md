@@ -86,7 +86,7 @@ ZWISCHENSTAND. Karte 2 gebucht 155 von 1 718.
   gate:weltbild-frost:echt (das erste Weltbild nach 83,6 s main ↔ 81,4 s Zweig, „DER BAU STEHT NICHT“). Der Richter ist die GPU-Probe.
 - C-K5 am Vorprüf-Baum: 0 von 4 Läufen rot (das erste Haus im Takt 2; main 0 von 1) — ob der Schnitt das Rennen schließt, kann ich
   nicht sagen: es zeigt sich hier nicht; die Meldung DER ZUG nennt beim nächsten Rot den Export im Flug.
-- Probe-Tag gegen `.github/workflows/gpu-probe.yml` (EINLASS_JS) geprüft — das Probe-Werkzeug des Zugs liegt nicht im Baum; der Einlass
+- Probe-Tag gegen `gpu-probe.yml` (fiel 3.12.) (EINLASS_JS) geprüft — das Probe-Werkzeug des Zugs liegt nicht im Baum; der Einlass
   nimmt den Betreff an (vier Tore, dazu gate:webgl-probe).
 
 ZWISCHENSTAND. Karte 2 gebucht 156 von 1 718.

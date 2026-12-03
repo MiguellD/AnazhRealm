@@ -1261,18 +1261,17 @@ jobs:
         # wo's zählt"): JEDE Wand der GPU-Klasse fährt NUR hier, auf den eigenen Läufern mit der echten Karte — swiftshader verbirgt,
         # was eine echte GPU anders zeichnet (Lehre 17), und eine zweite Fassung derselben Wand auf GitHub-ubuntu war ein Zwilling
         # (z358–z366: jedes ihrer ROT der 900-s-Abriss an createRenderPipelineAsync, kein Täter). DREI BEINE ZUGLEICH, je Karte
-        # eines (matrix.karte = der Name des Läufers bis zum ersten Bindestrich, sein Label <karte>-gpu; gpu-probe.yml gibt demselben
-        # Label Vorfahrt): omen (GTX 1060), radeon (890M) und gtx1050 (GTX 1050 mit i7-950: nur Wände ohne Zeit-Urteil — sein
+        # eines (matrix.karte = der Name des Läufers bis zum ersten Bindestrich, sein Label <karte>-gpu): omen (GTX 1060), radeon (890M) und gtx1050 (GTX 1050 mit i7-950: nur Wände ohne Zeit-Urteil — sein
         # Haupt-Faden liegt 3- bis 8-mal über jedem Budget; eine Wand mit Zeit-Urteil steht auf einem Band-Gerät, omen oder radeon).
         # Jeder Schritt steht in GENAU einem Bein (`matrix.karte == '<karte>'`), fährt auch nach einem roten (`!cancelled()`) und
         # trägt seine Frist (timeout-minutes aus node scripts/ci-zeiten.cjs); der Job höchstens 45 min, der Plan je Bein höchstens
         # 20 min (die Waage). Ein Schritt, dessen Browser nur den Null-Renderer trägt, zeichnet nie und steht hier nicht (die Weiche
         # nennt ihn ROT, gate:ci-deckung (K) statisch). Der Start-Hook jedes Läufers nimmt das GPU-Schloss der Maschine (dasselbe wie
-        # für jede GPU-Probe, die ihm nachgibt); nie pull_request (das Repo ist öffentlich).
+        # für jede Messung am Gerät); nie pull_request (das Repo ist öffentlich).
         # NUR AUF ABRUF (LANDUNG ≤ 10 MIN, 23.11.; der Schöpfer: „wir messen soviel wie nötig, nicht wie möglich“): bis hier fuhren
         # die drei Beine je push auf integ-probe, zug-a und zug-b und nachts — am 23.11. 14 Züge mit 1 186 GPU-min, je Zug 84,7, und
         # das Bein omen allein 28,9 min der 29,4 min Wand von z695. Den Beweis am echten Gerät trägt seit 2.12. das Bild des Machers
-        # im heißen Tausch; eine GPU-Probe (`[gpu-probe: gate:…]`) fährt nur, wer sie ruft, der Einlass liest sie nicht. Der Zug wartet
+        # im heißen Tausch; die GPU-Probe (gpu-probe.yml) fiel am 3.12. (w28-ci-faellt-k2). Der Zug wartet
         # auf kein Bein. Der Job bleibt die EINE Stelle jeder Wand der GPU-Klasse (gate:ci-deckung (E)), ohne Kopf-Richter, und fährt
         # nur, wenn der Abruf die Karten wählt (inputs.karten). Der Start-Hook der Läufer lässt heute nur push und schedule von
         # MiguellD durch — der Abruf wartet auf seine Freigabe dort.
@@ -1287,8 +1286,8 @@ jobs:
         permissions:
             contents: read
         # TOR_KLASSE bruch wie in voll; die Wände der Klasse AUSSEHEN (ein Bild-Maß ist ihr ganzes Urteil: Kamera-Leib K6, Lichtweg,
-        # Nässe, Albedo nah gegen fern) fahren nicht hier, sondern als GPU-Probe ihrer Klasse mit Bild (`[gpu-probe: gate:…]`, Tafel
-        # spec/ci/tor-klassen.json, w28-tor-bruch)
+        # Nässe, Albedo nah gegen fern) fahren nicht hier, sondern am Gerät des Machers mit Bild (Tafel spec/ci/tor-klassen.json,
+        # w28-tor-bruch)
         env:
             CI_KLASSE: gpu
             LINSE_GPU: karte
