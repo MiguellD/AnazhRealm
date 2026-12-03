@@ -59,8 +59,8 @@ function losProben(FC, check) {
 // zugestellten Flügel: ROT beim Namen. Leser: die Vorprüfung jeder Bau-Bahn (gate:settlement, check.yml Gruppe 18).
 const OEFFNUNG_MUTANTEN = {
     "Flügel zu (0 statt 0,62 rad)": [
-        ["ry=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+", "ry=0+"],
-        ["ry=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+", "ry=0+"],
+        ["ry=zu?0:(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+", "ry=zu?0:0+"],
+        ["ry=zu?0:(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+", "ry=zu?0:0+"],
     ],
     // Rahmen vierfach tief: die doppelte Tiefe (Sturz, Pfosten 0,36 · Bank 0,48) reicht an keinem der 519 Plan-Häuser der Stadt 7/4750
     // über Dach und Sockel, auch nicht an der Hülle vor dem Schnitt (p3/n1911/los-huelle/vergleich.log) — sie wäre vakuös; vierfach an 94
@@ -230,8 +230,8 @@ function oeffnungsZensus(K, hps) {
 const MARKE_TAETER = {
     // die Fenster-Zeile der Mass-Hülle (grossstadt-ferne) baut die Rahmen ihrer Enden nach den Teilsystemen (`_flBau`): auch dort ohne Marke
     "Fenster ohne Marke": [
-        ["return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined));", "return fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined);"],
-        ["oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen'));", "fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen');"],
+        ["return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu));", "return fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu);"],
+        ["oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7]));", "fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7]);"],
     ],
     "Haustür ohne Marke": [["    oeffnung(g,()=>{   // die Haustür als Öffnung", "    ((f)=>f())(()=>{   // die Haustür als Öffnung"]],
 };

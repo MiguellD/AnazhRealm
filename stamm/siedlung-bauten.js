@@ -1556,7 +1556,8 @@ class AnazhRealm_siedlung_bauten {
         this._kernBanner("kern-pflicht-banner", this._t("welt.kern-fehlt-banner", { kerne: fehlt.join(" · ") }));
     }
     // DAS ROTE BANNER EINES KERNS (die Kern-Pflicht-Wand; der heiße Tausch, `kernTausch`): EIN Streifen je Name über dem Spiel —
-    // `text` null nimmt ihn ab (der nächste Tausch gelang)
+    // `text` null nimmt ihn ab (der nächste Tausch gelang). Er liegt ÜBER dem Ladeschirm (index.html #ladeschirm, z 2147483000):
+    // ein Bruch, der die Welt am Erwachen hindert, stand sonst unter „Die Welt erwacht …“ und keiner las ihn (2.12., welt-nerv 1)
     _kernBanner(id, text) {
         if (typeof document === "undefined" || !document.body) return;
         let b = document.getElementById(id);
@@ -1565,7 +1566,7 @@ class AnazhRealm_siedlung_bauten {
             b = document.createElement("div");
             b.id = id;
             b.style.cssText =
-                "position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1010;color:#fff;" +
+                "position:fixed;top:0;left:0;right:0;z-index:2147483600;background:#7a1010;color:#fff;" +
                 "font:14px monospace;padding:8px 12px;text-align:center";
             document.body.appendChild(b);
         }

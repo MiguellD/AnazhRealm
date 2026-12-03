@@ -651,7 +651,14 @@ async function proben(phasen) {
         const eg = dm.levelsY[0];
         const xm = (f) => (f.x0 + f.x1) / 2;
         const oben = (f) => f.zFoot + f.dir * (f.N * f.go + 0.4);
-        const seite = (rechts) => (rechts ? dm.stairX1 + 0.6 : dm.stairX0 - 0.6);
+        // die Seite um den Schacht, die im Haus liegt: lehnt er an der Giebelwand (der Werk-Bau, fachwerk SCHACHT_S), führt der Weg
+        // nur an seiner offenen Seite herum (bis w28-haus-technik-1 k0 zielte der Gang hinter den Schacht in die Wand: renaissance
+        // „fuß attic-um 0.96 m neben“, dann fiel der Leib durch das Loch)
+        const seite = (rechts) => {
+            const innen = dm.W / 2 - 0.5;
+            if (rechts ? dm.stairX1 + 0.6 > innen : dm.stairX0 - 0.6 < -innen) rechts = !rechts;
+            return rechts ? dm.stairX1 + 0.6 : dm.stairX0 - 0.6;
+        };
         // DER SCHACHT TRÄGT SEIN MASS (raum-funktion): der Gang um den Lauf liest `dims.stairX0/X1/Z0` des Gesetzbuchs — fehlt
         // eines, zielte er ins NaN und meldete „0,12 m neben“ am Dachboden (ein Kommentar schluckte die Schlüssel der Zeile)
         g.schacht = fls.length ? ["stairX0", "stairX1", "stairZ0"].filter((k) => !Number.isFinite(dm[k])) : [];

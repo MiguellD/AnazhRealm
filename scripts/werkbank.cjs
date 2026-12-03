@@ -3830,6 +3830,81 @@ async function unterStimme(was, tat) {
     }
     return o;
 }
+// DER NERV (welt-nerv 1; Wort des Schöpfers 2.12.: „nervenströme, die schmerzen erzeugen, der riss der haut, des gliedes
+// erkennbar“): Format, Lint, Namen, Verträge sind Glieder EINER Kette (package.json `nerv:glieder`). Jeder heiße Tausch und jedes Neuladen gibt
+// den IMPULS: `nervImpuls` startet `werkbank.cjs nerv` losgelöst — der Macher wartet nie. Der Nerv feuert über den Glieder-Läufer
+// (`glieder-lauf.cjs --nerv`) nur die Glieder, deren gelerntes Empfangsfeld eine bewegte Datei berührt, und jede offene Wunde;
+// jedes Rot spricht in der OFFENEN WELT: als Zeile `NERV <glied>: <seine rote Zeile>` im Bruch-Buch (`_bruchMelden`, der EINE
+// Melder) und als Streifen über dem Spiel, bis das Glied wieder grün feuert.
+const nervGlied = (cmd) => {
+    const [kopf, zweit] = cmd.replace(/^node (scripts\/)?/, "").replace(/^npm run /, "").split(" ");
+    return kopf.replace(/\.(cjs|js|mjs)$/, "") + (zweit && zweit.startsWith("--") ? " " + zweit : "");
+};
+// die Schmerz-Zeilen eines Nerv-Urteils (rein): je rotem Glied EINE, mit dem Namen des Glieds und seinem letzten roten Wort
+const nervZeilen = (u) => u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`);
+function nervImpuls() {
+    require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: "ignore", windowsHide: true }).unref();
+}
+async function nervBefehl(wort) {
+    const dir = path.join(root, "artifacts", "glieder-lauf");
+    const schloss = path.join(dir, "nerv.lauf");
+    const nochmal = path.join(dir, "nerv.nochmal");
+    fs.mkdirSync(dir, { recursive: true });
+    // EIN Nerv je Baum: läuft schon einer, feuert er nach seinem Lauf noch einmal (der zweite Riss geht nicht verloren)
+    let halter = 0;
+    try {
+        halter = Number(fs.readFileSync(schloss, "utf8"));
+        process.kill(halter, 0);
+    } catch (e) {
+        if (e.code !== "EPERM") halter = 0;
+    }
+    if (halter && halter !== process.pid) {
+        fs.writeFileSync(nochmal, String(Date.now()));
+        console.log(`nerv: ein Impuls läuft (PID ${halter}) — er feuert danach noch einmal`);
+        return;
+    }
+    fs.writeFileSync(schloss, String(process.pid));
+    const letzt = path.join(dir, "nerv-letzt.json");
+    let u;
+    // der Schmerz in der offenen Welt, je Glied SOFORT (das Urteil des Läufers wächst in nerv-letzt.json): eine neue rote Zeile
+    // geht einmal ins Bruch-Buch, der Streifen nennt das erste rote Glied und wie viele noch feuern; steht keine Werkbank am
+    // Port, bleibt das Urteil in der Konsole und in nerv-letzt.json
+    const gesagt = new Set();
+    const sprich = async (ende) => {
+        const zeilen = nervZeilen(u);
+        const neu = zeilen.filter((z) => !gesagt.has(z));
+        if (!neu.length && !ende) return;
+        for (const z of neu) gesagt.add(z), console.log(z);
+        const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
+        const streifen = zeilen.length ? `NERV ROT (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
+        await evalRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner("nerv-banner", ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
+    };
+    try {
+        do {
+            fs.rmSync(nochmal, { force: true });
+            const t0 = Date.now();
+            const kind = require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true });
+            const aus = new Promise((ok) => kind.on("exit", ok));
+            for (let fertig = false; !fertig; ) {
+                fertig = await Promise.race([aus.then(() => true), sleep(1000).then(() => false)]);
+                // erst das Urteil DIESES Laufs (der Läufer schreibt es beim Start neu), nie die Zeilen des vorigen
+                if (!fs.existsSync(letzt) || fs.statSync(letzt).mtimeMs < t0) continue;
+                u = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
+                await sprich(fertig);
+            }
+            if (!u) throw new Error("nerv: der Glieder-Läufer schrieb kein Urteil (artifacts/glieder-lauf/nerv-letzt.json)");
+            // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
+            if (u.laeuft) {
+                const text = `NERV: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
+                await evalRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner("nerv-banner", ${JSON.stringify(text)}); return true;`).catch(() => {});
+                throw new Error(text);
+            }
+        } while (fs.existsSync(nochmal));
+    } finally {
+        fs.rmSync(schloss, { force: true });
+    }
+    if (u.rot.length) process.exit(1);
+}
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 function folgePlan(dateien, manifest) {
     const kerne = [];
@@ -3866,20 +3941,51 @@ function folgeGeaendert(basis, ziel) {
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
-    const s = (
-        await evalRuf(
+    const antwort = await evalRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
 if (${!!lebt}) __loop(true);
 return { bruch: [...(r._bruchBuch || new Map()).keys()], wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
-        )
-    ).ergebnis;
+    );
+    // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
+    // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
+    const s = antwort && antwort.ergebnis;
+    if (!s) throw new Error(`folge: die offene Welt gibt keinen Stand — ${String((antwort && (antwort.fehler || JSON.stringify(antwort))) || "leere Antwort").slice(0, 300)}`);
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
     return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke) };
 };
+// EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
+// Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
+// kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
+// ZWEI FENSTER GLEICHEN SICH (rein): die Arbeit am Schirm steht (Zeichen-Aufrufe und Dreiecke je ≤ 3 %) und die Bildzeit fällt nicht
+// mehr (≤ 20 % auseinander) — die Welt baut nicht mehr. Höchstens FOLGE_RUHE_FENSTER Fenster (je 45 Takte) wartet die Folge darauf
+const FOLGE_RUHE_FENSTER = 24;
+const folgeRuhig = (a, b) => Math.abs(b.dreiecke - a.dreiecke) <= 0.03 * a.dreiecke && Math.abs(b.dc - a.dc) <= 0.03 * a.dc && Math.abs(b.ms - a.ms) <= 0.2 * Math.max(a.ms, b.ms);
+const folgeOhneStand = (e) => ({ fehlt: String((e && e.message) || e).replace(/^folge: /, "").slice(0, 260) });
+const folgeSteht = (vorFehlt, nachFehlt) =>
+    nachFehlt
+        ? { rot: `${vorFehlt ? "die Welt steht weiter nicht" : "DIE WELT STEHT NICHT MEHR"} — ${nachFehlt}` }
+        : vorFehlt
+          ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
+          : null;
+// DIE WELT KOMMT ZUR RUHE (`stand` gibt je Ruf ein Fenster): Fenster um Fenster, bis eines seinem Vorgänger gleicht (`folgeRuhig`);
+// die Stimme der Welt zählt über ALLE Fenster — eine Zeile des Bruch-Buchs oder ein Wurf des ersten Fensters geht nicht verloren.
+// Kein Stand → { fehlt }; sonst der Stand des letzten Fensters mit `fenster` (wie viele) und `ruhig` (kam sie zur Ruhe)
+async function folgeRuhe(stand) {
+    let s = await stand().catch(folgeOhneStand);
+    let fenster = 1;
+    let ruhig = false;
+    for (; !s.fehlt && !ruhig && fenster < FOLGE_RUHE_FENSTER; fenster++) {
+        const n = await stand().catch(folgeOhneStand);
+        if (n.fehlt) return n;
+        ruhig = folgeRuhig(s, n);
+        s = { ...n, bruch: [...new Set([...s.bruch, ...n.bruch])], wurf: n.wurf || s.wurf };
+    }
+    return s.fehlt ? s : { ...s, fenster, ruhig };
+}
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -3899,14 +4005,25 @@ async function folgeSchritt(lebt, von) {
         o.haelt = `Konflikt des eigenen Zweigs mit ${von} an ${an.join(", ") || gitZeile(probe)} — von Hand führen`;
         return o;
     }
-    const vor = await folgeStand(lebt);
+    // DIE FOLGE ÜBERLEBT EINEN main, DER NICHT STEHT (2.12. 23:13, main f2250502: die Welt stand 57 min nicht; die Schleife fiel am
+    // Stand und hätte die Heilung nie geholt — der Vorher-Stand einer Welt, die nicht steht, wirft bei jeder weiteren Landung):
+    // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung.
+    // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
+    // FRISCH GEGEN FRISCH (3.12. 01:05, frisch gemessen vom Haus-Macher an drei Ständen desselben Orts: V518 411013 → V519 383664
+    // → V520 368161 Dreiecke, die Kosten FIELEN — die Folge hatte an d4f0d180 „307935 → 378287 Dreiecke · ROT“ gerufen): eine
+    // Welt, die lange läuft, trägt am Dorf ≈ 305000 Dreiecke und 92 Zeichen-Aufrufe, dieselbe Welt frisch geladen ≈ 384000 und 103
+    // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
+    // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
+    const plan = folgePlan(dateien, JSON.parse(gitText("show", `${ziel}:cores.manifest.json`)));
+    const beruehrt = plan.kerne.length || plan.laden.length;
+    const stand = () => folgeStand(lebt);
+    const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
     const m = gitRuf("merge", "--no-edit", "-q", ziel);
     if (m.status !== 0) {
         o.haelt = "git hält den Baum (ungebuchte eigene Arbeit an einer Datei der Landung): " + gitZeile(m);
         return o;
     }
-    const plan = folgePlan(dateien, jsonLesen("cores.manifest.json"));
-    if (!plan.kerne.length && !plan.laden.length) {
+    if (!beruehrt) {
         o.tat.push("keine Datei der Seite — die Welt bleibt");
         return o;
     }
@@ -3922,12 +4039,29 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
-    const nach = await folgeStand(lebt);
+    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
+    // Dreiecke, 33.9 → 68.9 ms“ und d4f0d180 „307935 → 378287 Dreiecke“; BEIDE waren der Vergleich einer lange laufenden mit einer
+    // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
+    // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
+    const nach = await folgeRuhe(stand);
+    const steht = folgeSteht(vor.fehlt, nach.fehlt);
+    if (steht) {
+        // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
+        if (steht.rot) o.rot.push(steht.rot);
+        else o.tat.push(steht.tat);
+        return o;
+    }
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
     for (const z of stimmeNeu(vor, nach)) if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
     const u = folgeUrteil(vor, nach);
-    o.rot.push(...u.rot);
-    o.tat.push(u.tat);
+    // DIE WELT IM BAU IST KEIN VERGLEICH (3.12. 00:22, Landung fa2a0ad8: „Bildzeit 33.9 → 68.9 ms, 310646 → 355975 Dreiecke · ROT“,
+    // zehn Minuten später an derselben Welt 33.2 ms und 303595): sagt die Welt nach dem Neuladen selbst, ihr erstes Bild sei nicht
+    // ganz (offene Pflanzung), dann ist DAS die rote Zeile — Zeit und Arbeit einer Welt im Bau urteilen nicht über die Landung
+    const imBau = o.rot.some((x) => /WELTBILD NICHT GANZ/.test(x));
+    if (!imBau) o.rot.push(...u.rot);
+    o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : u.tat);
+    const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
+    o.tat.push(plan.laden.length ? `frisch gegen frisch: ${ruhe("vorher", vor)}, ${ruhe("nachher", nach)}` : ruhe("nachher", nach));
     return o;
 }
 // `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -3955,6 +4089,27 @@ async function folgeBefehl() {
         st({ bruch: ["A"] }, { bruch: ["A", "BEWOHNER: kein Weg"] }, "Bruch-Buch: BEWOHNER: kein Weg", "die neue Zeile steht beim Namen");
         st({ wurf: "x" }, { wurf: "x" }, "", "derselbe Wurf zählt nicht zweimal");
         st({}, { wurf: "TypeError: y" }, "der Loop wirft: TypeError: y", "der neue Wurf steht beim Namen");
+        // DER SCHMERZ DES NERVS: je rotem Glied eine Zeile mit seinem Namen und seinem letzten roten Wort; ein grüner Nerv schweigt
+        const nz = nervZeilen({ rot: [{ cmd: "node scripts/diag-betriebsgesetz.cjs", ausgang: 1, worte: ["❌ erste", "❌ Zitat-Wand: der Name _x fehlt"] }, { cmd: "npm run lint", ausgang: 2, worte: [] }] }).join(" | ");
+        if (nz !== "NERV diag-betriebsgesetz: ❌ Zitat-Wand: der Name _x fehlt | NERV lint: Ausgang 2") f.push("nervZeilen: „" + nz + "“");
+        const ng = [nervGlied("eslint stamm phyto-core.js worlds/gelaende"), nervGlied("node scripts/diag-altlasten.cjs --selftest"), nervGlied("node scripts/format-teile.cjs --selftest stamm")].join(" | ");
+        if (ng !== "eslint | diag-altlasten --selftest | format-teile --selftest") f.push("nervGlied: „" + ng + "“");
+        if (nervZeilen({ rot: [] }).length) f.push("nervZeilen: ein grüner Nerv spricht");
+        // DIE WELT OHNE STAND: neu gebrochen ROT beim Namen, weiter gebrochen ROT, geheilt eine Tat, beide stehen → das Urteil fährt
+        const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
+        const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
+        if (sw !== "DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — Zeit um | die Welt steht weiter nicht — die offene Welt gibt keinen Stand — Zeit um | GEHEILT: die Welt steht wieder (vorher: die offene Welt gibt keinen Stand — Zeit um) | null") f.push("folgeSteht: „" + sw + "“");
+        // DIE RUHE: gleiche Arbeit und gleiche Zeit sind ruhig; fallende Dreiecke (die Welt baut ab) oder fallende Zeit sind es nicht
+        const ru = [folgeRuhig({ ms: 33, dc: 92, dreiecke: 303000 }, { ms: 34, dc: 93, dreiecke: 305000 }), folgeRuhig({ ms: 85, dc: 103, dreiecke: 378000 }, { ms: 60, dc: 98, dreiecke: 340000 }), folgeRuhig({ ms: 85, dc: 92, dreiecke: 303000 }, { ms: 40, dc: 92, dreiecke: 303000 })].join();
+        if (ru !== "true,false,false") f.push("folgeRuhig: " + ru);
+        // DIE RUHE ÜBER FENSTER: eine Welt, die abbaut, gibt ihr erstes ruhiges Fenster (das vierte) und die Stimme ALLER Fenster;
+        // ein Fenster ohne Stand gibt { fehlt }, kein halbes Urteil
+        const reihe = (fenster) => () => { const s = fenster.shift(); return s instanceof Error ? Promise.reject(s) : Promise.resolve(s); }; // prettier-ignore
+        const w = (dreiecke, ms, bruch = []) => ({ ms, dc: 92, dreiecke, bruch, wurf: null });
+        const r1 = await folgeRuhe(reihe([w(378000, 85, ["A"]), w(340000, 60), w(305000, 34), w(304000, 33)]));
+        if (`${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}` !== "4 true 304000 A") f.push(`folgeRuhe: ${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}`);
+        const r2 = await folgeRuhe(reihe([w(378000, 85), new Error("folge: die offene Welt gibt keinen Stand — Zeit um")]));
+        if (r2.fehlt !== "die offene Welt gibt keinen Stand — Zeit um" || "ruhig" in r2) f.push("folgeRuhe ohne Stand: " + JSON.stringify(r2));
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -3977,8 +4132,18 @@ async function folgeBefehl() {
     if (lebt) await evalRuf("__loop(true); return true;");
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}`);
     let gehalten = null;
+    let wurf = null;
     for (;;) {
-        const o = await folgeSchritt(lebt, von);
+        // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
+        // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
+        const o = await folgeSchritt(lebt, von).catch((e) => {
+            const wort = String((e && e.message) || e).slice(0, 300);
+            if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
+            wurf = wort;
+            if (hat("einmal")) throw e;
+            return undefined;
+        });
+        if (o !== undefined) wurf = null;
         if (o && o.haelt) {
             if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
             gehalten = o.ziel + o.haelt;
@@ -3989,7 +4154,7 @@ async function folgeBefehl() {
             for (const x of o.rot) console.log("  ROT: " + x);
             if (o.tat.length > 1 || o.rot.length)
                 // der Streifen über dem Spiel: ZUERST wer (die jüngste Landung beim Namen), dann was — kurz genug für einen kleinen Schirm
-                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null);
+                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`));
         }
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
         await sleep(takt);
@@ -4005,6 +4170,8 @@ hauptLauf(async () => {
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
+    // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
+    if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
     if (cmd === "status") o = await rufe("/status");
     else if (cmd === "umstellen")
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
@@ -4051,6 +4218,7 @@ hauptLauf(async () => {
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
         if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
+        nervImpuls();
         o = await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
         if (o.fehler || (o.alt && o.alt.length)) {
             console.log(JSON.stringify(o, null, 1));
@@ -5012,7 +5180,10 @@ hauptLauf(async () => {
         if (o.stoff)
             console.log("\n" + o.stoff.tabelle + "\nBudget " + o.stoff.name + " " + JSON.stringify(o.stoff.budget));
         endeMit(o.rot.length ? "\nROT:\n  " + o.rot.join("\n  ") : "\nGRÜN", !o.rot.length);
-    } else if (cmd === "reload") o = await unterStimme("reload", () => rufe("/reload"));
+    } else if (cmd === "reload") {
+        nervImpuls();
+        o = await unterStimme("reload", () => rufe("/reload"));
+    }
     else if (cmd === "stop") o = await rufe("/stop");
     else {
         endeMit(ausDatei(__filename).split('"use strict"')[0].trimEnd());

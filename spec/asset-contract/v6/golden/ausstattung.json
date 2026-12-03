@@ -137,6 +137,21 @@
       "vertices": 85,
       "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
     },
+    "pfahllaterne-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "04ea92892eeec7362cd3325947945fa597c847b9a0c6b45cdac23a1a8374826e"
+    },
+    "pfahllaterne-s1-L1": {
+      "objects": 2,
+      "vertices": 160,
+      "sha256": "6c91252283be46dcfc95883ba84923f26846939249e6e52b72b75f3f027c25f8"
+    },
+    "pfahllaterne-s1-L3": {
+      "objects": 1,
+      "vertices": 53,
+      "sha256": "d00f8b874a1d61d11036f3d3daa6768e5e2005811052225883334c10767547ef"
+    },
     "grabstein-s1-L0": {
       "objects": 1,
       "vertices": 288,
@@ -1201,6 +1216,156 @@
       "objects": 1,
       "vertices": 92,
       "sha256": "95262f43969da8bd04fe584a8cb8a778e449b5a246cf72925460068e6c6cccf4"
+    },
+    "laterne_kienspan-s1-L0": {
+      "objects": 2,
+      "vertices": 487,
+      "sha256": "468e8a77593371ee718b827a2f3f1d75afef3e4b26917c0b37c0e51ae75b259e"
+    },
+    "laterne_kienspan-s1-L1": {
+      "objects": 2,
+      "vertices": 235,
+      "sha256": "0fdc9541c4e37185e92289dc64ecb3115072f45bf795cad2187fef4801a87882"
+    },
+    "laterne_kienspan-s1-L3": {
+      "objects": 1,
+      "vertices": 55,
+      "sha256": "84b4a1bbd45d3c92b6fcc0f3d7281d91467cb0d049736a937303b4c9c7cd5952"
+    },
+    "wandlaterne_kienspan-s1-L0": {
+      "objects": 2,
+      "vertices": 487,
+      "sha256": "f7e552403d8a42acd5a5f8d595767269f7dead7c8de79228657776aa310d5a1b"
+    },
+    "wandlaterne_kienspan-s1-L1": {
+      "objects": 2,
+      "vertices": 259,
+      "sha256": "c8f54ff8910dd33e0b0852907f82c59f7c87d9c5b772d40deb211c076fbec1c3"
+    },
+    "wandlaterne_kienspan-s1-L3": {
+      "objects": 1,
+      "vertices": 71,
+      "sha256": "9542e31816775cd076ad7d9b4405f4504abb3f1e8c6b605df96a6bea314d251f"
+    },
+    "laterne_talglicht-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "04ea92892eeec7362cd3325947945fa597c847b9a0c6b45cdac23a1a8374826e"
+    },
+    "laterne_talglicht-s1-L1": {
+      "objects": 2,
+      "vertices": 160,
+      "sha256": "6c91252283be46dcfc95883ba84923f26846939249e6e52b72b75f3f027c25f8"
+    },
+    "laterne_talglicht-s1-L3": {
+      "objects": 1,
+      "vertices": 53,
+      "sha256": "d00f8b874a1d61d11036f3d3daa6768e5e2005811052225883334c10767547ef"
+    },
+    "wandlaterne_talglicht-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "1ccd63457a6ff7930fb01bbd228b21364d67a19aff709d628aff2b7e8bb62319"
+    },
+    "wandlaterne_talglicht-s1-L1": {
+      "objects": 2,
+      "vertices": 184,
+      "sha256": "ce52adc080a9078982d838ff2a69db4f1d4f6c78ee0c61d275bab2dc221000af"
+    },
+    "wandlaterne_talglicht-s1-L3": {
+      "objects": 1,
+      "vertices": 85,
+      "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
+    },
+    "laterne_oellampe-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "04ea92892eeec7362cd3325947945fa597c847b9a0c6b45cdac23a1a8374826e"
+    },
+    "laterne_oellampe-s1-L1": {
+      "objects": 2,
+      "vertices": 160,
+      "sha256": "6c91252283be46dcfc95883ba84923f26846939249e6e52b72b75f3f027c25f8"
+    },
+    "laterne_oellampe-s1-L3": {
+      "objects": 1,
+      "vertices": 53,
+      "sha256": "d00f8b874a1d61d11036f3d3daa6768e5e2005811052225883334c10767547ef"
+    },
+    "wandlaterne_oellampe-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "1ccd63457a6ff7930fb01bbd228b21364d67a19aff709d628aff2b7e8bb62319"
+    },
+    "wandlaterne_oellampe-s1-L1": {
+      "objects": 2,
+      "vertices": 184,
+      "sha256": "ce52adc080a9078982d838ff2a69db4f1d4f6c78ee0c61d275bab2dc221000af"
+    },
+    "wandlaterne_oellampe-s1-L3": {
+      "objects": 1,
+      "vertices": 85,
+      "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
+    },
+    "laterne_gaslicht-s1-L0": {
+      "objects": 2,
+      "vertices": 473,
+      "sha256": "203085bef73ec19114aa282c6fc12e40520aaa9c3e2771ba07e9a39c6e3805cf"
+    },
+    "laterne_gaslicht-s1-L1": {
+      "objects": 2,
+      "vertices": 129,
+      "sha256": "efdf2f9839c4ecf39faab80451c34d1326fcdfcf126c066cadeb9dc158d6b55f"
+    },
+    "laterne_gaslicht-s1-L3": {
+      "objects": 1,
+      "vertices": 57,
+      "sha256": "b6aae1597db7908cdaa13bb0f1bf2bc9dc5184d5a78b390316208bfdb15f02b6"
+    },
+    "wandlaterne_gaslicht-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "1ccd63457a6ff7930fb01bbd228b21364d67a19aff709d628aff2b7e8bb62319"
+    },
+    "wandlaterne_gaslicht-s1-L1": {
+      "objects": 2,
+      "vertices": 184,
+      "sha256": "ce52adc080a9078982d838ff2a69db4f1d4f6c78ee0c61d275bab2dc221000af"
+    },
+    "wandlaterne_gaslicht-s1-L3": {
+      "objects": 1,
+      "vertices": 85,
+      "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
+    },
+    "laterne_elektrisch-s1-L0": {
+      "objects": 2,
+      "vertices": 473,
+      "sha256": "203085bef73ec19114aa282c6fc12e40520aaa9c3e2771ba07e9a39c6e3805cf"
+    },
+    "laterne_elektrisch-s1-L1": {
+      "objects": 2,
+      "vertices": 129,
+      "sha256": "efdf2f9839c4ecf39faab80451c34d1326fcdfcf126c066cadeb9dc158d6b55f"
+    },
+    "laterne_elektrisch-s1-L3": {
+      "objects": 1,
+      "vertices": 57,
+      "sha256": "b6aae1597db7908cdaa13bb0f1bf2bc9dc5184d5a78b390316208bfdb15f02b6"
+    },
+    "wandlaterne_elektrisch-s1-L0": {
+      "objects": 2,
+      "vertices": 640,
+      "sha256": "1ccd63457a6ff7930fb01bbd228b21364d67a19aff709d628aff2b7e8bb62319"
+    },
+    "wandlaterne_elektrisch-s1-L1": {
+      "objects": 2,
+      "vertices": 184,
+      "sha256": "ce52adc080a9078982d838ff2a69db4f1d4f6c78ee0c61d275bab2dc221000af"
+    },
+    "wandlaterne_elektrisch-s1-L3": {
+      "objects": 1,
+      "vertices": 85,
+      "sha256": "88ad144c9b850772208f713add37dffb0b7387de383fcb381bcde6a2da769e32"
     },
     "feuerstelle-s1-L0-ov_fuelle": {
       "objects": 4,

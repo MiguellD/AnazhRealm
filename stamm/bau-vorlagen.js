@@ -1282,6 +1282,30 @@ class AnazhRealm_bau_vorlagen {
                     },
                 ],
             },
+            // DIE PFAHLLATERNE (haus-technik-1) — die Leuchte vor dem Gas (fachwerk LEUCHTE_DER_ZEIT, AUSSTATTUNG `pfahllaterne`):
+            // der Kopf aus Eisen auf dem Kopfbrett eines Holzpfostens, dasselbe Licht wie die Laterne. Die Parts sind ihre Substanz:
+            // der Pfosten (Kantholz 14 × 14 cm bis 3,36 m) und das Kopfbrett.
+            pfahllaterne_dorf: {
+                name: "pfahllaterne_dorf",
+                etikett: ["bau.laterne"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "pfahllaterne",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "holz",
+                        position: { x: 0, y: 1.68, z: 0 },
+                        size: { x: 0.14, y: 3.36, z: 0.14 },
+                    },
+                    {
+                        shape: "box",
+                        material: "holz",
+                        position: { x: 0, y: 3.38, z: 0 },
+                        size: { x: 0.52, y: 0.04, z: 0.32 },
+                    },
+                ],
+            },
             // DIE WANDLATERNE (K66-2) — derselbe Kopf am Arm vor der Hauswand (fachwerk AUSSTATTUNG `wandlaterne`, ihr Licht
             // LICHT_GESETZ.wandlaterne): die Leuchte der dichten Gasse und der Tür von Gasthaus und Schmiede, gehoben über
             // denselben Chokepoint `_spawnSettlementErlebnis`. Der Ursprung liegt im Boden unter dem Licht, +x zeigt zur Wand
@@ -1686,7 +1710,7 @@ class AnazhRealm_bau_vorlagen {
             for (const sorte of Object.keys(FC.LEUCHTEN_SORTE))
                 for (const wand of [false, true]) {
                     const id = FC.leuchteGestalt(sorte, wand);
-                    const bezug = defaults[wand ? "wandlaterne_dorf" : "laterne_dorf"];
+                    const bezug = defaults[FC.LEUCHTE_FORM[id] + "_dorf"]; // die Substanz der FORM der Sorte (haus-technik-1: vor dem Gas die Pfahllaterne)
                     if (defaults[id + "_dorf"]) continue;
                     defaults[id + "_dorf"] = Object.assign(JSON.parse(JSON.stringify(bezug)), {
                         name: id + "_dorf",
