@@ -4701,10 +4701,26 @@ class AnazhRealm_siedlung_ort {
         const SG = AnazhRealm._siedlungGesetz();
         if (!SG) return [];
         const ws = AnazhRealm._saatJe(this);
-        if (!this._wegenetzMemo || this._wegenetzMemo.ws !== ws) this._wegenetzMemo = { ws, nachbarn: new Map() };
+        // DIE STADT DES WORTS IST EIN ORT DES NETZES, DIE VERDRÄNGTE ZELLE KEINER (mensch.netz.gestalt S1, Netz): der Ort „d:…“ steht im
+        // Gedächtnis (`settlementCells`), die Zelle im Reich einer größeren Stadt erwacht nie (`_wortOrtVerdraengt`) — sie trennt
+        // keine zwei Orte. Bis hier kannte das Netz nur Zellen: an stadt-voll hatte Lusi (306 Häuser) keinen Nachbarn, und jeder
+        // ihrer vier Nachbarn fand seine Nachbarn unter den sieben verdrängten Zellen — `_wegenetzKanten` 0, kein Meter Feldweg.
+        const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        const dn = Object.keys(zellen)
+            .filter((k) => k.startsWith("d:"))
+            .join(";");
+        if (!this._wegenetzMemo || this._wegenetzMemo.ws !== ws || this._wegenetzMemo.dn !== dn)
+            this._wegenetzMemo = { ws, dn, nachbarn: new Map() };
         const M = this._wegenetzMemo;
         if (M.nachbarn.has(key)) return M.nachbarn.get(key);
-        const ort = (k) => this._zellOrt(k);
+        const ort = (k) => {
+            if (k.startsWith("d:")) {
+                const c = zellen[k];
+                return c && Number.isFinite(c.x) && Number.isFinite(c.z) ? { key: k, x: c.x, z: c.z, nH: c.nH } : null;
+            }
+            const o = this._zellOrt(k);
+            return o && k !== "start" && !o.stadt && this._wortOrtVerdraengt(o) ? null : o;
+        };
         const a = ort(key);
         if (a === undefined) return undefined;
         const aus = [];
@@ -4719,6 +4735,7 @@ class AnazhRealm_siedlung_ort {
             const cz = Math.floor(a.z / SG.cellM);
             const orte = [ort("start")];
             for (const s of this._staedte()) orte.push(ort(s.key)); // die Mitte jeder Stadt des Worts ist ein Ort des Netzes
+            for (const k in zellen) if (k.startsWith("d:")) orte.push(ort(k)); // die Stadt, die ein Wort gründete („dorf 7 300“)
             for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) orte.push(ort(cx + dx + "," + (cz + dz)));
             if (orte.includes(undefined)) return undefined;
             const d = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
