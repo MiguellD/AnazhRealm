@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 68,
+    "heute": 69,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 11.5,
+    "anteilHeute": 11.7,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -5967,7 +5967,7 @@
        "richter": "Blindtest Video ↔ Render 50 ± 5 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Stoff aus der Haut extrudiert, starr; Durchstich nie gemessen",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 185,
+  "heute": 186,
   "davonKopplungen": 33,
   "kern": 2,
   "kernDazu": 2,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 81,
-  "nachwache": 104
+  "nachwache": 105
  },
  "zusammengelegt": [
   {
