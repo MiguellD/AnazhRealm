@@ -1678,7 +1678,7 @@ if (SELBSTTEST) {
         const B = K.bauMensch(F), r = B.parts.neckMain;
         const oben = new r.position.constructor(0, r.geometry.parameters.height / (2 * K.MENSCH_GESTALT.hals.laenge), 0).applyQuaternion(r.quaternion).add(r.position); // prettier-ignore
         const d = F.zylinder(0.1, 0.11, 0.05, "skin");
-        d.position.set(0, oben.y - 0.025, 0);
+        d.position.set(0, oben.y - 0.025 + 0.7 * 0.033, 0); // leib-ruhe 18: der Mund steht am Profil 0,033 Kopf-Einheiten höher — der Deckel folgt ihm unter die Lippe
         r.parent.add(d);
         return B;
     } }); // prettier-ignore
