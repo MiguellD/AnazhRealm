@@ -15,7 +15,14 @@ class AnazhRealm_koerper_frei {
     // [w, x, y, z] des Stands oder des Bruchs, `_werkBricht`), sonst die Gier; `ruht` (der Stand) legt ihn schlafend hin, wie
     // er lag. `druck` (Pa über der Luft, der aufgepumpte Ball): er trägt mit seinem Innendruck (`_freiPrallZahl`).
     _freiKoerperSetzen(entry, bp) {
-        const teil = bp && bp.frei === true && Array.isArray(bp.parts) && bp.parts.length === 1 ? bp.parts[0] : null;
+        // DIE HÜLLE EINES WERKS AUS NORMTEILEN (baukasten K2): trägt der Plan `huelle` (die Kiste aus Brettern, das Fass aus
+        // Dauben), stößt der Körper als diese Gestalt und wiegt die Masse seiner Teile (`huelle.masse`, fachwerk-core normGestalt)
+        const teil =
+            bp && bp.frei === true && bp.huelle
+                ? bp.huelle
+                : bp && bp.frei === true && Array.isArray(bp.parts) && bp.parts.length === 1
+                  ? bp.parts[0]
+                  : null;
         if (!teil) return null;
         const ball = teil.shape === "sphere";
         const kiste = !ball && teil.shape !== "cylinder";
@@ -46,7 +53,10 @@ class AnazhRealm_koerper_frei {
         };
         const voll = koerper(hx, hy, hz);
         const hohl = w ? koerper(hx - w, hy - w, hz - w) : [0, 0, 0, 0];
-        const [m, ...I] = voll.map((x, i) => x - hohl[i]);
+        const [m0, ...I0] = voll.map((x, i) => x - hohl[i]);
+        // die Masse der Teile trägt die Trägheit der Hülle mit (dieselbe Verteilung, das Gewicht der Teile)
+        const k = Number.isFinite(teil.masse) && teil.masse > 0 && m0 > 0 ? (teil.masse * s * s * s) / m0 : 1;
+        const [m, ...I] = [m0 * k, ...I0.map((x) => x * k)];
         if (!(m > 0)) return null;
         // DIE PUNKTE DER GESTALT (im Rahmen des Schwerpunkts): die Kiste ihre 8 Ecken und 12 Kanten-Mitten, das Fass je Rand
         // FREI.rundPunkte Punkte — sie berühren Boden, Bau und den anderen Körper; dazu je Rand sein FUSS (die letzten zwei: der
