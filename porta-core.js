@@ -297,6 +297,10 @@
     // DIE FARBE DES PFLASTERS (w28-weg-koerper, 18.11.2026; Auge am Messort „dorf 7 4750“, Mittag: die Gasse stand fast weiß, heller als
     // der Putz der Häuser): das Kleinpflaster trug die Farbe des gesägten Granits der Tore (`granit`, Albedo linear 0,28 — der
     // frische Bruch); der begangene Stein der Gasse ist dunkler (`pflaster`, linear 0,17: trockenes Granit-Pflaster im Gebrauch).
+    // DER TON DES PFLASTERS IST NAHEZU UNBUNT (Auge 3.12.: „blau getöntes Pflaster“): Granit liegt im nahezu neutralen Bereich des
+    // CIELAB (Prieto et al., Measurement, Granit-Kolorimetrie: sechs Handelsgranite, Feldspat und Glimmer ziehen ins Gelbliche);
+    // das Pflaster trug 0x70747a — L* 48,7 · b* −3,8, ein kühles Blau-Grau. Jetzt 0x75736e: L* 48,5 (dieselbe Helligkeit, linear
+    // 0,17) · b* +3,0 · C*ab 3,0 (Band: C*ab ≤ 5, b* ≥ 0 — kein Stein der Gasse ist blau).
     // DAS KORN (w28-stein-kamm): wie viel vom Mikro-Relief des Wirts (Neigung, Korn, Himmels-Bild in Oktaven am Schirm) der Stein
     // trägt — 0 keines, 1 das volle des Felsens. Eine ZAHL DES GESETZBUCHS je Zeile, nie die Rauheit des Stoffs: bis hier schaltete
     // die Rauheit 0,88 des Rahmens das volle Relief, seine Flecken standen am Ring gröber als die Fuge (Salz und Pfeffer über dem
@@ -305,7 +309,7 @@
     // (`fase` m breit, `fall` der Tangens ihres Winkels: 0,6 ≈ 31° — der gesägte Quader fällt 45°, ohne `fall` 1).
     var STEIN_GESETZ = {
         quader: { fase: 0.015, fuge: 0.008, fugeTon: 0.45, ton: 0.12, platteM: 0.9, korn: 0 },
-        farbe: { granit: 0x8e939a, sandstein: 0xb59a74, pflaster: 0x70747a },
+        farbe: { granit: 0x8e939a, sandstein: 0xb59a74, pflaster: 0x75736e },
         kopfstein: { steinM: 0.1, fuge: 0.004, fugeTon: 0.45, ton: 0.12, kuppe: 0.25, sehneM: 1.6, stichM: 0.32, stein: "pflaster", korn: 0, fase: 0.014, fall: 0.6 },
     };
     // DIE ZIEHUNG JE STEIN (w28-stein-kamm): h ∈ [0, 1) aus der Nummer des Steins in seiner Lage (i) und der Lage (j) — in ganzen
