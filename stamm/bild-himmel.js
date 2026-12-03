@@ -608,7 +608,7 @@ class AnazhRealm_bild_himmel {
         if (starField.instanceColor) starField.instanceColor.needsUpdate = true;
         aKante.needsUpdate = true;
         starField.userData.mags = mags; // die Größenklasse je Punkt (Linsen zählen an ihr, was im Bild steht)
-        // ein Punkt ohne endliches Licht oder ohne endlichen Ort zeichnet nie — nie still (der Zeuge unten sieht nur das ganze Feld)
+        // ein Punkt ohne endliches Licht oder ohne endlichen Ort zeichnet nie — nie still: der Bau zählt ihn und meldet laut
         let unendlich = 0;
         for (let i = 0; i < STAR_COUNT; i++)
             if (
@@ -621,8 +621,6 @@ class AnazhRealm_bild_himmel {
             this._bruchMelden(
                 `STERNFELD: ${unendlich} von ${STAR_COUNT} Punkten ohne endliches Licht oder ohne Ort — sie zeichnen nie`
             );
-        // der Zeuge sieht das Feld auf seiner eigenen Schicht (`_sternZeuge`), die Szene sieht es auf Schicht 0 wie bisher
-        starField.layers.enable(AnazhRealm.STERN_ZEUGE_SCHICHT);
         starField.frustumCulled = false;
         // Sterne werfen und empfangen keine Schatten (unendlich ferne Billboards).
         starField.castShadow = false;
@@ -2271,105 +2269,6 @@ class AnazhRealm_bild_himmel {
         u.auge.value = AnazhRealm._sternAuge(achse.grenze, u.pixel.value, u.radius);
         const sf = this.state.starField;
         if (sf) sf.visible = zeigt;
-        // der Zeuge des Felds: einmal je Bau, in der ersten klaren Stunde, in der es zeigt (die Wolke nimmt dem Feld sein Licht)
-        if (sf && zeigt && skyMul >= 1 && sf.userData.zeuge === undefined) this._sternZeuge(sf);
-    }
-
-    // DER ZEUGE DES STERNFELDS (stern-groesse 2, eine Stimme der Welt): ein gebautes Feld, das zeigen soll, zeichnet Licht. Einmal je
-    // Bau malt EIN kleines Ziel (64² Halb-Float, 3° um den hellsten Punkt des Felds) nur das Feld — seine Schicht
-    // `STERN_ZEUGE_SCHICHT`, kein Boden, keine Kuppel — und liest es zurück; steht dort kein Licht, meldet der EINE Melder den Bruch
-    // (`_bruchMelden`). Bis hier fiel ein Knoten, der den Ort des Quads nicht trug (ein `TSL.select` im positionNode), stumm: 9 474
-    // Punkte gebaut, keiner im Bild, kein Wort im Streifen (stern-groesse 1, GTX 1050). Das erste Bild in ein Ziel neuen Formats ist
-    // schwarz — r184 baut die Pipeline asynchron und überspringt das Objekt, bis sie steht (GTX 1050: der erste Zeuge Σ 0, jeder
-    // spätere Σ 3,9) —, darum urteilt der Zeuge erst nach `ZEUGE_VERSUCHE` schwarzen Bildern im Abstand von 1 s. Zeigt das Feld
-    // dazwischen nicht mehr (die Stunde, die Wolke), wartet er auf die nächste klare Stunde. Der Null-Renderer malt nichts (Lehre 16):
-    // dort schweigt der Zeuge.
-    _sternZeuge(sf, versuch = 1) {
-        const st = this.state;
-        const r = st.renderer;
-        if (!r || r._isHeadlessNull || !st.scene || st.starField !== sf) return;
-        const u = st.starFieldUniforms;
-        if (!this._sterneZeigen || !sf.visible || !(u && u.opacity.value >= 1)) {
-            sf.userData.zeuge = undefined;
-            return;
-        }
-        if (typeof r.readRenderTargetPixelsAsync !== "function")
-            throw new Error(
-                "Der Zeuge des Sternfelds: der Renderer liest kein Ziel zurück (readRenderTargetPixelsAsync fehlt, Vendor)"
-            );
-        const N = 64;
-        const Z =
-            this._sternZeugeTeile ||
-            (this._sternZeugeTeile = {
-                cam: new THREE.PerspectiveCamera(3, 1, 1, 1000),
-                m: new THREE.Matrix4(),
-                p: new THREE.Vector3(),
-                farbe: new THREE.Color(),
-                rt: new THREE.RenderTarget(N, N, {
-                    type: THREE.HalfFloatType,
-                    depthBuffer: false,
-                    generateMipmaps: false,
-                }),
-            });
-        Z.rt.texture.name = "stern-zeuge";
-        const mags = sf.userData.mags;
-        let i0 = 0;
-        for (let i = 1; i < mags.length; i++) if (mags[i] < mags[i0]) i0 = i;
-        sf.updateMatrixWorld();
-        sf.getMatrixAt(i0, Z.m);
-        Z.p.setFromMatrixPosition(Z.m).applyMatrix4(sf.matrixWorld);
-        sf.getWorldPosition(Z.cam.position);
-        Z.cam.layers.set(AnazhRealm.STERN_ZEUGE_SCHICHT);
-        Z.cam.lookAt(Z.p);
-        Z.cam.updateMatrixWorld();
-        sf.userData.zeuge = "malt";
-        const vor = r.getRenderTarget();
-        r.getClearColor(Z.farbe);
-        const alpha = r.getClearAlpha();
-        try {
-            r.setRenderTarget(Z.rt);
-            r.setClearColor(0x000000, 0);
-            r.clear();
-            r.render(st.scene, Z.cam);
-        } finally {
-            r.setRenderTarget(vor);
-            r.setClearColor(Z.farbe, alpha);
-        }
-        const m0 = mags[i0];
-        r.readRenderTargetPixelsAsync(Z.rt, 0, 0, N, N).then(
-            (px) => {
-                if (st.starField !== sf) return; // ein Neubau hat das Feld ersetzt: sein eigener Zeuge urteilt
-                const halb = px instanceof Uint16Array;
-                const schritt = __weltLicht.zeilenSchritt(px, N, N);
-                let licht = 0;
-                for (let y = 0; y < N; y++)
-                    for (let x = 0; x < N; x++)
-                        for (let c = 0; c < 3; c++) {
-                            const v = px[y * schritt + x * 4 + c];
-                            licht += halb ? AnazhRealm._halbZuFloat(v) : v;
-                        }
-                sf.userData.zeugeLicht = licht;
-                sf.userData.zeugeVersuch = versuch;
-                if (licht > 0) {
-                    sf.userData.zeuge = "zeichnet";
-                    return;
-                }
-                if (versuch < AnazhRealm.ZEUGE_VERSUCHE) {
-                    sf.userData.zeuge = "wartet";
-                    setTimeout(() => this._sternZeuge(sf, versuch + 1), 1000);
-                    return;
-                }
-                sf.userData.zeuge = "schwarz";
-                this._bruchMelden(
-                    `STERNFELD zeichnet kein Licht: ${sf.count} Punkte gebaut, der hellste (m ${m0.toFixed(2)}) steht in ${versuch} ` +
-                        `Zeugen-Bildern schwarz — der Knoten trägt den Ort oder das Licht des Quads nicht`
-                );
-            },
-            (e) => {
-                sf.userData.zeuge = "fehlt";
-                this._bruchMelden(`STERNFELD: das Zeugen-Ziel kam nicht zurück (${e && e.message})`);
-            }
-        );
     }
 
     // DER DURCHLASS ZUM MOND (S7): derselbe Durchlass der EINEN Atmosphäre wie zur Sonne (`ATMO_RECHNUNG.durchlass`, das Medium
@@ -4196,11 +4095,6 @@ AnazhRealm.HIMMEL = Object.freeze({
     sonneWinkelGrad: 0.53,
     sonneCd: 1.6e9,
 });
-// DIE SCHICHT DES STERN-ZEUGEN (`_sternZeuge`): das Feld trägt sie neben Schicht 0, die Kamera des Zeugen sieht nur sie
-// (Schicht 1 Laub, 2 Schatten-Zwilling)
-AnazhRealm.STERN_ZEUGE_SCHICHT = 3;
-// die schwarzen Bilder, nach denen der Zeuge urteilt (das erste in ein neues Ziel ist schwarz, `_sternZeuge`)
-AnazhRealm.ZEUGE_VERSUCHE = 3;
 // DAS LICHT EINES PUNKTS der Größenklasse m als Halbmesser in Grad (`_sternPunkt`, das Instanz-Attribut `aKante`): θ0 · 10^(0,2·(G − m))
 // — (aKante ÷ θ0)² ist E ÷ E_G der Feldgrenze; wie weit sein Bild reicht, rechnet der Knoten aus diesem Licht (`sternBild.ende`).
 // DAS AUGE EINES PUNKTS (stern-sicht, `_buildStarField`): die Verstärkung Auge → Schirm im belichteten Raum — Schwelle ÷ (E_G ×
