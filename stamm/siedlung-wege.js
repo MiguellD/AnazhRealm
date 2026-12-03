@@ -2427,6 +2427,31 @@ class AnazhRealm_siedlung_wege {
                 F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang(planNah[j].d ** 2 + AnazhRealm.ERSTER_BLICK.ausserD2, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }
+        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js: Umfang ≥ 8 Saaten, Netz ≥ 10 km): steht die
+        // Ferne um den Spieler (in diesem Takt baute sie keinen Ort, malte keine Gasse, legte kein Netz, kein Plan fliegt, keine
+        // Kachel bestellt), nennt sie, wie viele Orte binnen reichM ihren Plan als Haus oder Masse tragen, und die Wege, die sie
+        // kennt: die Gassen und Feldwege dieser Orte samt den Feldwegen zwischen ihnen (`_wegenetzKanten`, je Kante ihre `pts`) — am
+        // Ort der Zelle des Spielers (`_sprosse` mit `wo`: der Rückfall ist der Riss an DEMSELBEN Ort). Die Länge merkt je Plan
+        // und je Kante ihr Gedächtnis (`_netzLangMemo`): der stehende Takt rechnet sie nicht neu.
+        if (B && dorfDarf && wegeDarf && netzDarf && !planNah.length && !F.flug.size && !(B.flug && B.flug.size)) {
+            const LM = this._netzLangMemo || (this._netzLangMemo = new WeakMap());
+            const lang = (o, L) => {
+                if (LM.has(o)) return LM.get(o);
+                let m = 0;
+                for (const w of L) for (let i = 1, P = (w && w.pts) || []; i < P.length; i++) m += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); // prettier-ignore
+                LM.set(o, m);
+                return m;
+            };
+            let [orte, m] = [0, 0];
+            for (const [key, e] of F.je) {
+                if (!e.los || Math.hypot(e.ox - playerPos.x, e.oz - playerPos.z) > A.reichM) continue;
+                orte++;
+                const S = B.get(key);
+                if (S && S.plan === e.plan) m += lang(S.plan, [...(S.plan.roads || []), ...(S.plan.feldwege || [])]);
+            }
+            for (const k of this._wegenetzKanten ? this._wegenetzKanten.values() : []) if (k.pts) m += lang(k, [k]);
+            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: m / 1000, richtung: "≥", soll: 10 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M)); // prettier-ignore
+        }
         this._stadtMasseStand();
     }
     // die Lose einer Kachel, deren Plan wechselt (`_stadtFerneTakt`), fallen aus dem Register: ihre Häuser binden sich am neuen Plan
