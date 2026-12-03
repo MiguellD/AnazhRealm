@@ -1,7 +1,8 @@
 // DIE RICHTER-STATIONEN DER PERSPEKTIVE netz (Meisterkarte 2, Kapitel mensch; die Fabrik k2-mensch.js): vier Leitern, je Leiter EIN
 // Mess-Programm in der warmen Welt der Sitzung am Messort stadt-voll. Gemessen wird das ERGEBNIS der Welt: die Wege der Pläne der
-// Orte, deren Häuser stehen (Klasse nach fachwerk WEGE_KLASSE: Generation 0/1/≥2, Feldweg), ihr Gefälle über dem Grund der Welt
-// (`_terrainMacroSurfaceY` — derselbe Grund wie ort-proben.cjs `gassenGefaelle`, siedlung.K3), die festen Blocker-Kisten der Szene
+// Orte, deren Häuser stehen (Klasse nach fachwerk WEGE_KLASSE: Generation 0/1/≥2, Feldweg), ihr Gefälle über dem Grund, auf dem ihr
+// Plan steht (`_ortGrundY`, das Gesetz des Orts; ohne ihn `_terrainMacroSurfaceY`), die Saaten der Gestalt aus dem Gesetz der Welt
+// (`SAATEN_GESETZ`), die festen Blocker-Kisten der Szene
 // im Fahrkorridor (± WEGENETZ.halbM, 0,3–1,5 m über der Fahrbahn), die Wagen des Verkehrs (`S.verkehr.wagen`), die Bewohner und die
 // Orte ihrer Tage, und die Bauten der Szene nach ihrer Art (Laterne, Brunnen, Ampel, Bahn, Leitung). Wo die Welt den Umfang nicht
 // stellen kann, misst die Probe den, den sie stellt („Umfang nicht erzeugbar“ mit der Zahl); wo das Spiel nichts trägt, was den Richter
@@ -68,14 +69,19 @@ const NETZ = async (r, T, o) => {
         return L;
     };
     const grund = (x, z) => (typeof r._terrainMacroSurfaceY === "function" ? r._terrainMacroSurfaceY(x, z, true) : r.getTerrainHeightAt(x, z));
+    // DER GRUND EINER SAAT (mensch.netz.gestalt S1, Koordinator 4.12.): der Grund, auf dem ihr Plan steht — das Gesetz des Orts
+    // (`_ortGrundY`: das Gelände samt dem Erdbau SEINES Plans, solange er gemeldet ist; der erwachte trägt ihn in der Welt), nie der
+    // nackte Makro-Grund unter einem Erdbau, der nur noch nicht geladen ist (Saat 7,1: 9,0 % über ihrem Grund, 11,2 % über dem nackten)
+    const grundVon = (q) => (typeof r._ortGrundY === "function" ? r._ortGrundY(q) : grund);
     // DAS GEFÄLLE je Saat (ort-proben.cjs `gassenGefaelle`): p95 in % von |Δ Grund| / Länge über jeden Schritt ≥ 0,5 m jeder Gasse
     const gefaelle = (q) => {
+        const y = grundVon(q);
         const gs = [];
         for (const rd of q.plan.roads || []) {
             const P = (rd && rd.pts) || [];
             for (let k = 1; k < P.length; k++) {
                 const d = Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z);
-                if (d >= 0.5) gs.push(Math.abs(grund(q.ox + P[k].x, q.oz + P[k].z) - grund(q.ox + P[k - 1].x, q.oz + P[k - 1].z)) / d);
+                if (d >= 0.5) gs.push(Math.abs(y(q.ox + P[k].x, q.oz + P[k].z) - y(q.ox + P[k - 1].x, q.oz + P[k - 1].z)) / d);
             }
         }
         gs.sort((a, b) => a - b);
@@ -95,6 +101,16 @@ const NETZ = async (r, T, o) => {
         gefaelleBei: steil ? steil.key : null,
         welten: [st.worldMeta && st.worldMeta.seed].filter((x) => x != null).length,
     };
+    // DIE SAATEN DES GESETZES GEMESSEN (`o.gesetz`: [{ key, haeuser, kern }] aus SAATEN_GESETZ): gelesen ist eine Saat, deren Plan die Welt
+    // hält und deren Häuser die des Gesetzes sind (der Kern einer Stadt des Worts trägt ihre Zahl, nicht seine Slots) — sonst beim Grund
+    if (Array.isArray(o.gesetz))
+        aus.gesetz = o.gesetz.map((g) => {
+            const q = B.get(g.key);
+            if (!q || !q.plan || !Array.isArray(q.plan.slots)) return { key: g.key, haeuser: g.haeuser, gelesen: false, grund: "die Welt hält keinen Plan" };
+            if (!g.kern && q.plan.slots.length !== g.haeuser) return { key: g.key, haeuser: g.haeuser, gelesen: false, grund: "Plan der Welt " + q.plan.slots.length + " Häuser ≠ Gesetz " + g.haeuser };
+            const W = wege(q);
+            return { key: g.key, haeuser: g.haeuser, gelesen: true, gefaelle: gefaelle(q), netzKm: r2(W.reduce((a, w) => a + lang(w.rd.pts), 0) / 1000), klassen: [...new Set(W.map((w) => w.klasse))] };
+        });
     // DIE WAND IM FAHRKORRIDOR: je Meter jeder Klasse jedes stehenden Orts — eine feste Kiste der Szene (ohne Pflanze, ohne stempelfreie
     // Teile wie Wagen und Brücken-Durchlass, ohne Trittfläche) näher als halbM an der Achse, die 0,3–1,5 m über der Fahrbahn steht
     if (o.wand) {
@@ -211,22 +227,110 @@ const NETZ = async (r, T, o) => {
     return aus;
 };
 
+// DIE SAATEN AUS DEM GESETZ (mensch.netz.gestalt S1; Zwischenstand des Koordinators 4.12., bis die `_sprosse`-Zeile des Wege-Netzes die
+// Saaten mit ihren Wegen nennt — deren Lesung ersetzt diese EINE Funktion): um den ANKER — die Stadt des Worts nächst dem Spieler
+// (`_staedte`; der Messort stadt-voll steht an ihr), sonst der Spieler — jede Zelle, deren Ort des Gesetzes (`_autoSettlementCellInfo`:
+// x, z) binnen STADT_FERNE.reichM liegt und deren ferner Ort (`_fernOrt`) Häuser trägt, dazu jede Stadt des Worts binnen reichM (ihr
+// Kern ist keine Zelle: ihre Zahl). Dieselbe Menge an jedem Gerät am Messort — eine Funktion der Welt, nie des Geladenen (bis hier:
+// was `_bewohnerSiedlungen` gerade trug, an zwei Geräten 26 ↔ 33). Die nächsten Zellen zuerst, bis zur Frist `fristMs`; der Rest
+// steht in `offen`.
+const SAATEN_GESETZ = async (r, T, o) => {
+    o = o || {};
+    const t0 = performance.now();
+    const pm = r.state.playerMesh.position;
+    const S = typeof AnazhRealm._siedlungGesetz === "function" ? AnazhRealm._siedlungGesetz() : null;
+    const F = AnazhRealm.STADT_FERNE;
+    const fehlt = [!S && "AnazhRealm._siedlungGesetz", !(F && F.reichM > 0) && "AnazhRealm.STADT_FERNE.reichM", typeof r._autoSettlementCellInfo !== "function" && "r._autoSettlementCellInfo", typeof r._fernOrt !== "function" && "r._fernOrt"].filter(Boolean); // prettier-ignore
+    if (fehlt.length) return { fehler: "kein Gesetz der Saaten: " + fehlt.join(", ") + " fehlt" };
+    const [R, M] = [F.reichM, S.cellM];
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const staedte = typeof r._staedte === "function" ? [...r._staedte()] : [];
+    let anker = null;
+    for (const s of staedte) {
+        const d = Math.hypot(s.x - pm.x, s.z - pm.z);
+        if (!anker || d < anker.d) anker = { key: s.key, x: s.x, z: s.z, d };
+    }
+    if (!anker) anker = { key: "Spieler", x: pm.x, z: pm.z, d: 0 };
+    const weit = (x, z) => Math.hypot(x - anker.x, z - anker.z);
+    const saaten = staedte.filter((s) => weit(s.x, s.z) <= R).map((s) => ({ key: s.key, x: r1(s.x), z: r1(s.z), haeuser: s.nH, kern: true }));
+    const zellen = [];
+    for (let cx = Math.floor((anker.x - R) / M); cx <= Math.floor((anker.x + R) / M); cx++)
+        for (let cz = Math.floor((anker.z - R) / M); cz <= Math.floor((anker.z + R) / M); cz++) {
+            const info = r._autoSettlementCellInfo(cx, cz);
+            if (info && Number.isFinite(info.x) && weit(info.x, info.z) <= R) zellen.push(info);
+        }
+    zellen.sort((a, b) => weit(a.x, a.z) - weit(b.x, b.z));
+    const offen = [];
+    for (const info of zellen) {
+        if (performance.now() - t0 > (o.fristMs || 20000)) {
+            offen.push(info.key);
+            continue;
+        }
+        const f = await r._fernOrt(info.key);
+        if (f && f.ort && f.haeuser > 0) saaten.push({ key: info.key, x: f.ort.x, z: f.ort.z, haeuser: f.haeuser });
+    }
+    return { anker: { key: anker.key, x: r1(anker.x), z: r1(anker.z) }, reichM: R, zellen: zellen.length, saaten, offen, s: Math.round(performance.now() - t0) / 1000 };
+};
+
+// DIE GESTALT AUS DEN SAATEN DES GESETZES (S1, in Node — messe ruft sie als Text, der Selbsttest an Attrappen): G = SAATEN_GESETZ, N = NETZ
+// mit `gesetz`. Umfang = die Saaten des Gesetzes; Gefälle (die steilste), Klassen und das NETZ DER SAATEN (Σ km — die Leiter misst ihr
+// Netz durchgehend als Summe über Saaten: S2 „~50 km Netz in 32 Saaten“, S3 „~500 km“, S4 „~5 000 km“) über die gelesenen. Ist eine
+// Saat ungelesen oder das Gesetz an seiner Frist offen: keine Zahl ({ fehler } — UNGEMESSEN mit der Zahl), nie ein Urteil über einen Teil.
+const GESTALT = (G, N) => {
+    const r2 = (v) => Math.round(v * 100) / 100;
+    if (!G || G.fehler) return { fehler: "die Saaten des Gesetzes: " + ((G && G.fehler) || "ohne Antwort") };
+    if (!N || N.fehler) return { fehler: "das Netz am Messort: " + ((N && N.fehler) || "ohne Antwort") };
+    if (G.offen && G.offen.length) return { fehler: "das Gesetz der Saaten an seiner Frist: " + G.offen.length + " von " + G.zellen + " Zellen ungelesen (" + G.offen.slice(0, 8).join(", ") + ")" };
+    const L = Array.isArray(N.gesetz) ? N.gesetz : [];
+    const ge = L.filter((s) => s.gelesen);
+    const un = L.filter((s) => !s.gelesen);
+    const netzKm = r2(ge.reduce((a, s) => a + (s.netzKm || 0), 0));
+    const gef = ge.filter((s) => s.gefaelle != null);
+    const steil = gef.length ? gef.reduce((a, s) => (s.gefaelle > a.gefaelle ? s : a)) : null;
+    const klassen = [...new Set(ge.flatMap((s) => s.klassen || []))];
+    const kopf = "Saaten des Gesetzes " + L.length + " (Anker " + G.anker.key + ", " + G.reichM + " m), gelesen " + ge.length;
+    const teil = "Netz Σ " + netzKm + " km, Gefälle p95 bis " + (steil ? steil.gefaelle + " % an " + steil.key : "—");
+    if (un.length) return { fehler: kopf + " — ungelesen: " + un.map((s) => s.key + " (" + s.grund + ")").join(", ") + " · über die gelesenen: " + teil };
+    const fehltKl = ["ortsdurchfahrt", "wohnstrasse", "gasse", "feldweg"].filter((k) => !klassen.includes(k));
+    const wandBei = Object.entries(N.wand || {}).filter(([, c]) => c.stellen > 0).map(([k, c]) => k + " " + c.stellen + " (" + c.taeter + ")");
+    return {
+        n: L.length,
+        werte: { gefaelle: steil ? steil.gefaelle : null, klassen: klassen.length, wand: N.wandStellen, netzKm },
+        beleg: "Saaten " + ge.map((s) => s.key + " " + s.gefaelle + " %").join(", ") + " · " + kopf + " · Netz je Saat km " + ge.map((s) => s.key + " " + s.netzKm).join(", "),
+        taeter: [steil && steil.gefaelle > 9.5 ? "Gefälle " + steil.gefaelle + " % an " + steil.key + " (fachwerk STRASSENGRAPH)" : null, fehltKl.length ? "ohne Klasse " + fehltKl.join(", ") : null, netzKm < 10 ? "Netz der Saaten " + netzKm + " km in " + ge.length + " Saaten" : null, wandBei.length ? "Wand im Korridor: " + wandBei.join("; ") : null].filter(Boolean).join(" · ") || null, // prettier-ignore
+    };
+};
+// DIE ATTRAPPE DER GESTALT (Selbsttest): n Saaten des Gesetzes, je { km, gef, gelesen } — die Probe der Richter-Fabrik aus GESTALT selbst
+const gestaltJ = (je, offen) => {
+    const G = { anker: { key: "d:7@836,438", x: 836, z: 438 }, reichM: 3000, zellen: je.length, saaten: je.map((_, i) => ({ key: i + ",0", haeuser: 40 })), offen: offen || [] };
+    const N = { wandStellen: 0, wand: { gasse: { stellen: 0, m: 300, taeter: null } }, gesetz: je.map((s, i) => (s.gelesen === false ? { key: i + ",0", haeuser: 40, gelesen: false, grund: "die Welt hält keinen Plan" } : { key: i + ",0", haeuser: 40, gelesen: true, gefaelle: s.gef == null ? 7 : s.gef, netzKm: s.km, klassen: ["ortsdurchfahrt", "wohnstrasse", "gasse", "feldweg"] })) }; // prettier-ignore
+    const g = GESTALT(G, N);
+    return { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: g.fehler ? { art: "fehler", text: g.fehler } : { art: "zahl", n: g.n, werte: g.werte } } };
+};
+
 const PFAD = ["stamm/siedlung-*.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/ort-proben.cjs"];
 const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
 
 module.exports = (F) => [
     // ═════ mensch.netz.gestalt — Das Netz als Gestalt ═════
-    // S1 misst die Saaten der Sitzung: Gefälle p95 je Saat (siedlung.K3), die Klassen, das Netz des Orts und die Wand im Fahrkorridor
-    // jeder Klasse — die Wand-Probe liest die Szene, sie FÄHRT nicht (das Befahren der Klassen trägt fahrzeug.K2 an EINER Route)
+    // S1 misst die Saaten des Gesetzes (SAATEN_GESETZ): Gefälle p95 je Saat über dem Grund ihres Plans (siedlung.K3, `_ortGrundY`), die
+    // Klassen, das Netz der Saaten (Σ km) und die Wand im Fahrkorridor jeder Klasse — die Wand-Probe liest die Szene, sie FÄHRT nicht (das
+    // Befahren der Klassen trägt fahrzeug.K2 an EINER Route); die Zahl rechnet GESTALT
     F.leiter("mensch.netz.gestalt", {
-        sek: 45,
+        sek: 75,
         pfad: PFAD,
-        seite: { NETZ },
+        seite: { NETZ, SAATEN_GESETZ, GESTALT },
         messe: async (H, K) => {
             await K.messort("stadt-voll");
-            let N;
+            let G, N;
             try {
-                N = await K.welt("return await (" + H.seite.NETZ + ")(r, T, " + JSON.stringify({ wand: true, budgetMs: Math.max(3000, Math.floor((H.rest() - 12) * 1000)) }) + ");", Math.max(10, H.rest() - 4) * 1000);
+                G = await K.welt("return await (" + H.seite.SAATEN_GESETZ + ")(r, T, " + JSON.stringify({ fristMs: Math.max(3000, Math.floor((H.rest() / 2) * 1000)) }) + ");", Math.max(10, H.rest() - 4) * 1000);
+            } catch (e) {
+                G = { fehler: String((e && e.message) || e).slice(0, 200) };
+            }
+            const gesetz = G && Array.isArray(G.saaten) ? G.saaten.map((s) => ({ key: s.key, haeuser: s.haeuser, kern: !!s.kern })) : null;
+            try {
+                N = await K.welt("return await (" + H.seite.NETZ + ")(r, T, " + JSON.stringify({ wand: true, gesetz, budgetMs: Math.max(3000, Math.floor((H.rest() - 12) * 1000)) }) + ");", Math.max(10, H.rest() - 4) * 1000);
             } catch (e) {
                 N = { fehler: String((e && e.message) || e).slice(0, 200) };
             }
@@ -239,18 +343,14 @@ module.exports = (F) => [
                 if (wert >= soll) throw new Error("Umfang erreicht (" + wert + " ≥ " + soll + "), die Messung der Sprosse ist nicht gebaut");
                 K.nicht(n, { n: wert, fehlt });
             };
-            H.zeile("stadt-voll: " + (N && !N.fehler ? N.saaten.length + " Saaten, Klassen " + N.klassen.join(",") + ", Gefälle p95 bis " + N.gefaelleMax + " %, Wand-Stellen " + N.wandStellen + " auf " + N.wandM + " m" : (N && N.fehler) || "ohne Antwort"));
+            const g = (0, eval)("(" + H.seite.GESTALT + ")")(G, N);
+            H.zeile("stadt-voll: " + (G && !G.fehler ? "Gesetz " + G.saaten.length + " Saaten aus " + G.zellen + " Zellen um " + G.anker.key + " in " + G.s + " s" + (G.offen.length ? ", " + G.offen.length + " an der Frist offen" : "") : "Gesetz: " + ((G && G.fehler) || "ohne Antwort")) +
+                " · " + (N && !N.fehler ? (g.fehler ? g.fehler : "Netz der Saaten " + g.werte.netzKm + " km, Klassen " + g.werte.klassen + ", Gefälle p95 bis " + g.werte.gefaelle + " %") + " · größter Ort " + N.ort.key + " " + N.ort.netzKm + " km, " + N.ort.steht + " Häuser · Wand-Stellen " + N.wandStellen + " auf " + N.wandM + " m" : (N && N.fehler) || "ohne Antwort")); // prettier-ignore
             await K.schritt(1, async () => {
                 da();
                 if (!N.wandVoll) throw new Error("die Wand-Probe endete an ihrer Frist (" + N.wandM + " m geprüft)");
-                const fehltKl = ["ortsdurchfahrt", "wohnstrasse", "gasse", "feldweg"].filter((k) => !N.klassen.includes(k));
-                const wandBei = Object.entries(N.wand).filter(([, c]) => c.stellen > 0).map(([k, c]) => k + " " + c.stellen + " (" + c.taeter + ")");
-                K.zahl(1, {
-                    n: N.saaten.length,
-                    werte: { gefaelle: N.gefaelleMax, klassen: N.klassen.length, wand: N.wandStellen, netzKm: N.ort.netzKm },
-                    beleg: "Saaten " + N.saaten.map((s) => s.key + " " + s.gefaelle + " %").join(", ") + " · je Klasse m " + Object.entries(N.wand).map(([k, c]) => k + " " + c.m).join(", ") + " · der Korridor gelesen, nicht gefahren",
-                    taeter: [N.gefaelleMax > 9.5 ? "Gefälle " + N.gefaelleMax + " % an " + N.gefaelleBei + " (fachwerk STRASSENGRAPH)" : null, fehltKl.length ? "ohne Klasse " + fehltKl.join(", ") : null, wandBei.length ? "Wand im Korridor: " + wandBei.join("; ") : null].filter(Boolean).join(" · ") || null,
-                });
+                if (g.fehler) throw new Error(g.fehler);
+                K.zahl(1, { n: g.n, werte: g.werte, beleg: g.beleg + " · je Klasse m " + Object.entries(N.wand).map(([k, c]) => k + " " + c.m).join(", ") + " · der Korridor gelesen, nicht gefahren", taeter: g.taeter }); // prettier-ignore
             });
             await K.schritt(2, async () => nicht(2, da().ort.steht, 1000, "10³ Häuser und ~50 km Netz in 32 Saaten: der größte Ort trägt " + N.ort.steht + " stehende Häuser und " + N.ort.netzKm + " km Weg; dazu das OSM-Band — kein Baum trägt es"));
             await K.schritt(3, async () => nicht(3, da().ort.steht, 1e4, "10⁴ Häuser, ~500 km mit Achsen und Ring: der größte Ort trägt " + N.ort.steht + " Häuser"));
@@ -266,7 +366,7 @@ module.exports = (F) => [
                     { key: "gefaelle", wort: "Gefälle p95 % (die steilste Saat)", soll: 9.5, richtung: "≤" },
                     { key: "klassen", wort: "Wegeklassen", soll: 4, richtung: "≥" },
                     { key: "wand", wort: "Wand-Stellen im Fahrkorridor", soll: 0, richtung: "≤" },
-                    { key: "netzKm", wort: "Netz des Orts km", soll: 10, richtung: "≥" },
+                    { key: "netzKm", wort: "Netz der Saaten km", soll: 10, richtung: "≥" },
                 ],
             },
             2: { umfang: { soll: 1000, wort: "Häuser" }, masse: [{ key: "osmBand", wort: "Saaten mit 3 von 4 Kennzahlen im OSM-Band ± 20 %", soll: 0.8, richtung: "≥" }], erwartet: "nicht", fehlt: "10³ Häuser und das OSM-Band" },
@@ -289,6 +389,12 @@ module.exports = (F) => [
                 { name: "ATTRAPPE: 8 Saaten, 4 Klassen, doch ein Stand mitten auf der Gasse", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 8, werte: { gefaelle: 7.2, klassen: 4, wand: 3, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Wand-Stellen im Fahrkorridor 3 / },
                 { name: "die Trasse folgt dem Hang nicht: 12 %", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 8, werte: { gefaelle: 12, klassen: 4, wand: 0, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Gefälle p95 % \(die steilste Saat\) 12 / },
                 { name: "eine Saat statt acht", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 1, werte: { gefaelle: 7.2, klassen: 4, wand: 0, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Umfang 1 < 8 / },
+                // DAS NETZ DER SAATEN (GESTALT an Attrappen): ein Ort mit 11 km neben sieben ungelesenen ist nicht mehr allein grün — acht
+                // Saaten mit je 1,3 km sind es; je 1,2 km (Σ 9,6) nicht; ein Gesetz an seiner Frist urteilt nie
+                { name: "GESTALT: ein Ort mit 11 km neben sieben ungelesenen Saaten", j: gestaltJ([{ km: 11 }, ...Array.from({ length: 7 }, () => ({ gelesen: false }))]), gruen: false, zahl: /keine Messung der Sprosse$/ }, // prettier-ignore
+                { name: "GESTALT: acht Saaten mit je 1,3 km (Σ 10,4)", j: gestaltJ(Array.from({ length: 8 }, () => ({ km: 1.3 }))), gruen: true },
+                { name: "GESTALT: acht Saaten mit je 1,2 km (Σ 9,6)", j: gestaltJ(Array.from({ length: 8 }, () => ({ km: 1.2 }))), gruen: false, zahl: /ROT an Netz der Saaten km 9\.6 / },
+                { name: "GESTALT: das Gesetz an seiner Frist", j: gestaltJ(Array.from({ length: 8 }, () => ({ km: 2 })), ["9,9"]), gruen: false, zahl: /keine Messung der Sprosse$/ },
             ],
         },
     }),
