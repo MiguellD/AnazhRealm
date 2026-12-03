@@ -5812,6 +5812,34 @@ class AnazhRealm_siedlung_bewohner {
         return gefunden;
     }
 
+    // KEIN STAND AN DER LIPPE (stand-lippe, das Gesetz des STANDS — wo ein Leib stehen darf): springt der Grund des Gesetzes binnen
+    // einer Zelle des Netzes (`_voxelChunkConfig(0).step`, der Schritt der nahen Stufe) um mehr als das Band des Stand-Lesers
+    // (`STAND_SICHT_BAND`), legt das gezeichnete Netz dort seine Kante, und weder Karte noch Gesetz tragen den Leib: er steht über
+    // ihr („an der Kante“) oder unter ihr („unter Decke“). Der Stand an ihr gilt wie einer in der Wand und rückt
+    // (`_bewohnerStandPruefen`), jede Suche eines Auswegs fragt sie mit. Der Stand rückt allein, die Liste bleibt: als Frage der
+    // Liste (sohle-kante-2) verschob sie 412 von 1 328 Ständen in Lusi, und der Verkehr stand. Ohne sie standen in der Stadt der
+    // Kreatur-Linse Bewohner auf und unter der Lippe eines Hangs von 5,7 m (wohnhaus #351993 bei 710.8/394.2 220 cm über dem
+    // Strahl; sohle: kante 12, unterDecke 12). Ein strengeres Maß (die zweite Differenz über 0,4 m) ließ in der Metropole des
+    // Verkehrs Stände neben der Spur ohne Ort (824–858/433–444). Die Antwort je Punkt gilt, solange der Grund des Netzes gilt
+    // (`G` = `N.grund`, er wechselt mit jedem Erdbau): jede Wache prüft dieselben Ursprünge und Ringe ihrer Suche wieder — ungemerkt
+    // kosteten die fünf Lesungen je Punkt in der Metropole des Verkehrs mehr als die Frist der Probe (VK 1 800 s gerissen)
+    _standLippe(x, z, G) {
+        const C = G && (G.lippe || (G.lippe = new Map()));
+        const k = x + "," + z;
+        if (C && C.has(k)) return C.get(k);
+        const [m, band] = [this._voxelChunkConfig(0).step, AnazhRealm.STAND_SICHT_BAND];
+        const h = this._koerperBodenUnter(x, NaN, z);
+        for (const [dx, dz] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+        ])
+            if (Math.abs(this._koerperBodenUnter(x + dx * m, NaN, z + dz * m) - h) > band)
+                return (C && C.set(k, true), true);
+        return (C && C.set(k, false), false);
+    }
+
     // DER STAND WEICHT DER HÜLLE (mensch.K3 Staffel 2): bei der Geburt der Liste und wenn eine Hülle wechselt (`trifft`,
     // `_bewohnerWechsel`; der Baum, der Busch, der Fels des Wald-Takts), gilt jeder Stand an seinem Ursprung (`ur`, der Ort
     // der Liste), wo dort auf dem Boden Raum für einen Gehenden neben ihm ist (`standRandM`); sonst rückt er auf den Ausweg
@@ -5959,7 +5987,7 @@ class AnazhRealm_siedlung_bewohner {
                     true,
                     raum,
                     rand,
-                    frei,
+                    (q) => (!frei || frei(q)) && !realm._standLippe(q.x, q.z, G),
                     weit,
                     gesetz,
                     amTuer
@@ -5997,7 +6025,7 @@ class AnazhRealm_siedlung_bewohner {
             // (−1: kein Knoten frei — der Rufer liest es ausdrücklich, die Frage meldet keinen Bruch)
             const urA = urK && this._bewohnerWand(ur, urK) ? this._bewohnerAnschluss(N, { x: ur.x, z: ur.z }) : null;
             const tuerFern = urA !== null && !(urA >= 0 && amTuer(ur, urA));
-            const wand = tuerFern || this._bewohnerWand(ur, ur, true, BW.standRandM);
+            const wand = tuerFern || this._bewohnerWand(ur, ur, true, BW.standRandM) || this._standLippe(ur.x, ur.z, G);
             const dort = !wand && (!frei || frei(ur));
             let q =
                 dort && (dies === frei || dies(ur))
