@@ -463,7 +463,7 @@
     // des Wiederaufbaus in ihrem Jahr (fachwerk `aufbauQuerschnitt`: die Fahrbahn `w`, der Fußweg je Seite `geh`), wo eines
     // galt; das Dorf und die Stadt vor ihm bauen in den Breiten ihres Netzes. Das Band realer Wiederaufbau-Pläne steht EINMAL im
     // Haus-Buch (fachwerk `WEG_GESETZ.aufbau` mit Quelle und Seite) — `STADT_AUFBAU.band` nennt es beim Namen.
-    var STADT_AUFBAU = { band: "fachwerk:WEG_GESETZ.aufbau" }; // der Name des Gesetzes (`AnazhRealm.Gesetz("fachwerk:WEG_GESETZ").aufbau`)
+    var STADT_AUFBAU = { band: "fachwerk:WEG_GESETZ.aufbau", anWeitT: 2 }; // der Name des Gesetzes (`AnazhRealm.Gesetz("fachwerk:WEG_GESETZ").aufbau`)
     // prettier-ignore
     function aufbauNetz(A, th, frei, an, mass, stadt) {
         const S=mass||STADT_NETZ, DS=3, F=fachwerkKern(), L=F.landstrasseQuerschnitt(A.jahr);
@@ -472,8 +472,8 @@
         const hw=(w,q)=>w/2+(q&&isFinite(q.gehM)?q.gehM:0);   /*die halbe Breite samt Fußweg: so weit hält die Strecke die Grundrisse frei*/
         const ax=[[Math.cos(th),Math.sin(th)],[-Math.sin(th),Math.cos(th)]], schl=(x,z)=>Math.round(x*10)+','+Math.round(z*10), nodes=[{x:A.x,z:A.z}], id=new Map([[schl(A.x,A.z),0]]), edges=[];
         const knoten=(x,z)=>{ const k=schl(x,z); if(!id.has(k)){ id.set(k,nodes.length); nodes.push({x,z}); } return id.get(k); };
-        const strecke=(P,Q,w,gen,q,a,b)=>{ const d=Math.hypot(Q.x-P.x,Q.z-P.z), n=Math.max(2,Math.round(d/DS)), t=Math.atan2(Q.z-P.z,Q.x-P.x), pts=[];
-            if(d<2*DS) return false;
+        const strecke=(P,Q,w,gen,q,a,b)=>{ const d=Math.hypot(Q.x-P.x,Q.z-P.z), n=Math.max(d<2*DS?1:2,Math.round(d/DS)), t=Math.atan2(Q.z-P.z,Q.x-P.x), pts=[];
+            if(d<(a!==undefined||b!==undefined?0.5:2*DS)) return false;   /*ein Anschluss trägt auch den kurzen Schritt an den Knoten*/
             for(let k=0;k<=n;k++) pts.push({x:P.x+(Q.x-P.x)*k/n, z:P.z+(Q.z-P.z)*k/n, th:t});
             if(!pts.every(p=>frei(p.x,p.z,hw(w,q)))){   /*eine Strecke des Rasters, die ein stehender Grundriss sperrt, reicht von ihrem inneren Knoten bis vor ihn (eine Sackgasse); ein Anschluss fällt ganz*/
                 if(a!==undefined||b!==undefined) return false;
@@ -492,9 +492,19 @@
                 st.push(h);
                 const am=t=>({x:A.x+nx*u+dx*t, z:A.z+nz*u+dz*t});
                 for(let s=0;s+1<st.length;s++) strecke(am(st[s]),am(st[s+1]),w,gen,q); } }
-        const anK=[]; for(const p of an||[]) if(anK.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=T/2)) anK.push(p);   /*je halbe Teilung EIN Anschluss: die Stümpfe einer Gasse und ihres Abzweigs liefen sonst als Fächer in denselben Knoten*/
-        for(const p of anK){ let best=-1, bd=T; for(let q=0;q<nodes.length;q++){ const d=Math.hypot(nodes[q].x-p.x,nodes[q].z-p.z); if(d<bd&&Math.hypot(nodes[q].x-A.x,nodes[q].z-A.z)<A.r-1){ bd=d; best=q; } }
-            if(best>=0) strecke(p,nodes[best],wN,1,qN,undefined,best); }
+        /*DER ANSCHLUSS DER STÜMPFE: je Stumpf (`an` {x, z, w, teil}: seine Breite, der Teil des Netzes, das steht) der nächste freie Knoten
+          des Rasters im Kreis, bis eine Teilung weit — in der Breite des Rasters, wo sie frei ist, sonst in der eigenen des Stumpfs (er läuft
+          weiter, wie er lag: `stumpf`, er zählt nicht zum Band); je halbe Teilung EIN Anschluss je Teil (die Stümpfe einer Gasse und ihres Abzweigs liefen sonst als Fächer
+          in denselben Knoten). JEDER TEIL HÄNGT AM RASTER: ein Teil ohne Anschluss sucht bis `anWeitT` Teilungen. Bis hier fiel ein
+          Anschluss, der nicht frei lag oder kürzer als zwei Schritte war, und mit ihm der Weg seines Teils (Fresnid: 64 Zeilen „BEWOHNER:
+          kein Weg im Dorf-Plan“, 7/120: vier Stümpfe ohne Anschluss)*/
+        const innen=nodes.map((nd,q)=>q).filter(q=>Math.hypot(nodes[q].x-A.x,nodes[q].z-A.z)<A.r-1), hat=new Set(), anK=[];
+        const anschluss=(p,bis)=>{ const zu=innen.map(q=>[Math.hypot(nodes[q].x-p.x,nodes[q].z-p.z),q]).filter(z=>z[0]<bis).sort((u,v)=>u[0]-v[0]||u[1]-v[1]);
+            for(const [,q] of zu) if(strecke(p,nodes[q],wN,1,qN,undefined,q)||(isFinite(p.w)&&p.w>0&&strecke(p,nodes[q],p.w,1,null,undefined,q)&&(edges[edges.length-1].stumpf=true))) return true;
+            return false; };
+        for(const p of an||[]){ if(anK.some(q=>q.teil===p.teil&&Math.hypot(q.x-p.x,q.z-p.z)<T/2)) continue;
+            if(anschluss(p,T)){ anK.push(p); hat.add(p.teil); } }
+        for(const p of an||[]) if(!hat.has(p.teil)&&anschluss(p,STADT_AUFBAU.anWeitT*T)) hat.add(p.teil);
         return {nodes, edges, gates:[], teilungM:T}; }
     // die Ringe einer Stadt mit nH Häusern (0: sie ist EIN Plan — ein Dorf, oder eine Stadt aus einer Kachel): so weit reicht
     // ihr Raster um die Mitte (der Radius ihres Profils, abgerundet — welche Kachel darin steht, sagt `stadtKachelZahl`)
