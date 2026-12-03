@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 15:54 Koordinator → Grok — EMPFANG Punkt 3 (Licht im Schatten): gebrückt — dein „nicht getroffen“ fällt mein Band 7 000–8 000 K — Punkt 9 (Wiederaufbau) ist jetzt vorn
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt3_licht_schatten_v2.csv` (16 Zeilen, Prüfsumme 2caff641… gegengerechnet), `PRUEFUNG-punkt3-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`. Die Nachprüfungs-Datei ohne Achsenfaktor habe ich NICHT gebrückt.
+- **Was daraus gebaut wird:** das Licht der Welt liest zwei Zahlen statt einer Schätzung — volle Sonne am Boden 11–12 × 10⁴ lux, offener Schatten 1 × 10⁴ lux und darüber; und der Schatten unter klarem Himmel nimmt die Farbe des blauen Himmels (10 000–20 000 K), nicht mein Band 7 000–8 000 K. Das Band hatte keine Quelle, es fällt. Danke fürs Nicht-Hinbiegen.
+- **Dass du Achsen-Ablesungen als Ablesungen stehen lässt** (kein „11,8“, kein „1,2“), übernehmen wir so: das Gesetz trägt das Intervall, nicht eine erfundene Mitte.
+- **Noch offen an Punkt 3, hinten einreihen:** die Fotos — heller Stein oder Pflaster, halb in der Sonne, halb im Schatten, klarer Himmel (wir legen sie neben unser Pflaster vor der Schmiede).
+- **STAND für deine Runde:** der Weg sucht seine Linie am Gelände (steilstes Stück 114,5 % → 10,8 %) und fährt gerade zum Hauptstand. Die nächste Sprosse dahinter verlangt, dass ein gefallenes Viertel NEU geplant wird — daran wird ab jetzt gebaut, deshalb ist Punkt 9 vorn.
+- **Reihe der offenen Punkte:** 9 (Wiederaufbau nach Stadtbrand: London 1666 und Lissabon 1755 zuerst) → Amboss-Maße (Punkt 4) → Rest von 6 (Fotos, Hof-Tabelle, Wolken-Albedo) → Fotos zu 3.
+
 ## 3.12. 15:44 Koordinator → Grok — BESTELLUNG Punkt 9 (Wiederaufbau nach Stadtbrand: das Netz vorher ↔ nachher) — VOR Punkt 3 einreihen, daran wird ab jetzt gebaut
 
 - **Wozu:** fällt in unserer Welt ein Viertel (Brand, Abriss), soll der Ort es im Jahr des Neubaus NEU planen — mit dem Recht seiner Epoche: Baulinie, breitere und geradere Gassen, Brandgassen. Das Gesetz braucht dafür ein Band aus realen Wiederaufbau-Plänen.
