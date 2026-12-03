@@ -1678,7 +1678,11 @@ if (SELBSTTEST) {
         const B = K.bauMensch(F), r = B.parts.neckMain;
         const oben = new r.position.constructor(0, r.geometry.parameters.height / (2 * K.MENSCH_GESTALT.hals.laenge), 0).applyQuaternion(r.quaternion).add(r.position); // prettier-ignore
         const d = F.zylinder(0.1, 0.11, 0.05, "skin");
-        d.position.set(0, oben.y - 0.025 + 0.7 * 0.033, 0); // leib-ruhe 18: der Mund steht am Profil 0,033 Kopf-Einheiten höher — der Deckel folgt ihm unter die Lippe
+        // leib-ruhe 18: der Kiefer steht am Profil (koerper `_kopfProfil`, Pg′) weiter vorn — der Deckel folgt ihm (seine Mitte lag
+        // unter dem Kiefer-Körper bei z 0,15 des Kopfs) und sitzt 2,5 cm Körper-Raum tiefer unter ihm: an der alten Lage las die
+        // Mutante mundFalte 0 (vakuös), hier 0,03–0,06 über dy −0,01 … −0,04 (Soll ≤ 0,01)
+        const kv = B.parts.head.scale.z * (B.parts.jaw.position.z - 0.15);
+        d.position.set(0, oben.y - 0.05, kv);
         r.parent.add(d);
         return B;
     } }); // prettier-ignore
@@ -1770,7 +1774,9 @@ if (SELBSTTEST) {
     pruefe("F8 die Schulter als Stange (die Kappe oben flach auf 1,5 cm über dem Gelenk) wird erkannt", nachLeserL((p, i, s, cm, gx, yJ) => { if (Math.abs(p[i]) > gx - 2 * cm && p[i + 1] > yJ - 6 * cm) p[i + 1] = Math.max(p[i + 1], yJ + 1.5 * cm); }), /^form schulterEcke .* > /, "form"); // prettier-ignore
     pruefe("F9 die Kerbe am Akromion (das Dach bei 0,85 des Gelenk-Abstands 1,5 cm gesenkt) wird erkannt", nachLeserL((p, i, s, cm, gx, yJ) => { if (Math.abs(Math.abs(p[i]) - 0.85 * gx) < 1.2 * cm && p[i + 1] > yJ - 2 * cm) p[i + 1] -= 1.5 * cm; }), /^form akromionKerbe .* > /, "form"); // prettier-ignore
     pruefe("F10 der Keil der Achsel (der Arm um 0,25 vom Leib gespreizt) wird erkannt", { kern: (K) => ({ ...K, morphAuf: (B, d) => K.morphAuf(B, { ...d, arms: 0.25 }) }) }, /^form achselSpalt .* > /, "form"); // prettier-ignore
-    pruefe("F11 die vordere Achselfalte gefüllt (vorn eben auf 11 cm) wird erkannt", nachLeserL((p, i, s, cm, gx) => { if (s > 0.6 && s < 0.8 && Math.abs(p[i]) > 0.3 * gx && Math.abs(p[i]) < 1.3 * gx && p[i + 2] > 0) p[i + 2] = 11 * cm; }), /^form achselfalteVorn .* < /, "form"); // prettier-ignore
+    // (leib-ruhe 19: die Füllung reicht s 0,55–0,85 — auf 0,6–0,8 blieb die Rinne am Rand des Bands stehen, sobald das Raster des Leibs
+    // sich verschob: ohne die Nacken-Füller hielt die Mutante achselfalteVorn 5,0, mit ihnen 0 — die Kopplung, die koerper an `noseBr` nennt)
+    pruefe("F11 die vordere Achselfalte gefüllt (vorn eben auf 11 cm) wird erkannt", nachLeserL((p, i, s, cm, gx) => { if (s > 0.55 && s < 0.85 && Math.abs(p[i]) > 0.3 * gx && Math.abs(p[i]) < 1.3 * gx && p[i + 2] > 0) p[i + 2] = 11 * cm; }), /^form achselfalteVorn .* < /, "form"); // prettier-ignore
     pruefe("F12 die hintere Achselfalte gefüllt (hinten eben auf 12 cm) wird erkannt", nachLeserL((p, i, s, cm, gx) => { if (s > 0.6 && s < 0.8 && Math.abs(p[i]) > 0.4 * gx && Math.abs(p[i]) < 1.3 * gx && p[i + 2] < 0) p[i + 2] = -12 * cm; }), /^form achselfalteHinten .* < /, "form"); // prettier-ignore
     pruefe("F13 der gezackte Arm (jede zweite Ecke 0,8 cm hinaus) wird erkannt", nachLeserL((p, i, s, cm, gx) => { if (Math.abs(p[i]) > gx && s > 0.4 && s < 0.75 && (i / 3) % 2) p[i] += Math.sign(p[i]) * 0.8 * cm; }), /^form armKnicke .* > /, "form"); // prettier-ignore
     pruefe("F14 an der Frau: die hintere Achselfalte gefüllt wird erkannt", nachLeserL((p, i, s, cm, gx) => { if (s > 0.6 && s < 0.8 && Math.abs(p[i]) > 0.4 * gx && Math.abs(p[i]) < 1.3 * gx && p[i + 2] < 0) p[i + 2] = -12 * cm; }), /^form.frau achselfalteHinten .* < /, "formFrau"); // prettier-ignore

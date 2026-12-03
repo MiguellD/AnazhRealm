@@ -14,16 +14,19 @@ class AnazhRealm_koerper_leib {
         const core = typeof window !== "undefined" && window.__koerperCore;
         if (!core || !core.SKIN_TONES || !core.HAIR_COLORS || !core.CLOTH_COLORS || !core.HAAR_KAPPE)
             return AnazhRealm._kernPflichtBruch("koerper:SKIN_TONES/HAIR_COLORS/CLOTH_COLORS/HAAR_KAPPE");
-        if (!core.BAU_GESETZ || typeof core.bauWurf !== "function")
-            return AnazhRealm._kernPflichtBruch("koerper:BAU_GESETZ");
+        if (!core.BAU_GESETZ || typeof core.bauWurf !== "function" || typeof core.kopfWurf !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:BAU_GESETZ/kopfWurf");
         if (!core.ALTER_GESETZ || typeof core.alterLeib !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:ALTER_GESETZ");
         const J = this._bewohnerJahre(g, epoche);
+        const sex = g.axis("sex");
         const gen = {
-            sex: g.axis("sex"),
+            sex,
             build: g.axis("build"),
             muscle: Math.max(0, Math.min(1, g.axis("muscle") * 0.65 + g.axis("build") * 0.35)),
-            headRatio: g.range("head", 0.92, 1.16),
+            // DER KOPF (koerper `kopfWurf`, ANSUR II): gehäuft um die Mitte, die Frau größer zu ihrer Höhe — der erste Strom ist der
+            // alte „head“ (bis leib-ruhe 19 gleich verteilt 0,92–1,16): wer einen großen Kopf trug, trägt eher weiter einen
+            headRatio: core.kopfWurf([g.axis("head"), g.axis("1:head"), g.axis("2:head")], sex),
             // DIE KÖRPERHÖHE (mensch.K4, die EINE Quelle der Höhe jedes Bewohners): ±8 % um 0,215 (1,72 m), die Summe zweier
             // Achsen — gehäuft um die Mitte wie die Größen einer Menge, nie über den Rand (bis mensch.K4 0,195–0,235 gleich verteilt,
             // ±9,3 %, und die Liste trug je Person eine zweite Größe ±4 % darüber)
