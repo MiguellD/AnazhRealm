@@ -7667,7 +7667,7 @@
             for(let a=ix-c;a<=ix+c;a++) for(let b=iz-c;b<=iz+c;b++) for(const j of sp.get(a*2097152+b)||[]){ const o=j>=1048576?2:0, i=o?j-1048576:j, q=o?raus[i]:rein[i];
               if((q.x-p.x)**2+(q.z-p.z)**2<r*r){ if(i<n[o]) n[o]=i; if(i>n[o+1]) n[o+1]=i; } } }
           return n; };
-        const rU=V.halbM+(V.parkL/2)**2/(2*R), geht=(B)=>B.every((q,i)=>!i||gang(B[i-1],q,rU));
+        const bSpur=[], rU=V.halbM+(V.parkL/2)**2/(2*R), aussenM=V.abzweigAussenM+(V.parkL/2)**2/(2*R), geht=(B)=>B.every((q,i)=>!i||gang(B[i-1],q,rU));
         const e=M[M.length-1], d0=M[Math.max(0,M.length-4)], l=Math.hypot(e.x-d0.x,e.z-d0.z)||1, ux=(e.x-d0.x)/l, uz=(e.z-d0.z)/l;
         const versuch=(cx,cz,tor)=>{                                                          /*EIN KREIS DER SUCHE (Mitte cx/cz; `tor`: die Mitte des Torplatzes): traegt er, steht seine Wende in `K.wenden`*/
           if(K.wenden.some(w=>Math.hypot(w.x-cx,w.z-cz)<3)) return;
@@ -7680,17 +7680,26 @@
           const schert=(b,q)=>b&&Math.hypot(q.x-b.x,q.z-b.z)>b.R?(V.parkL/2)**2/(2*b.R):0;
           /*DIE BAHN OHNE BEGEGNUNG ZUERST (w28-stadt-grammatik): unter den Abzweigen eines Kreises gilt die kuerzeste Bahn, deren Weg hinein und Weg heraus einander samt dem Ausscheren nie naeher kommen als zwei halbe Wagen (dasselbe Mass wie `engen` unten) — erst wo keine so traegt, die kuerzeste mit ihrer Enge. Bis hier galt immer die kuerzeste: an stadt-voll trugen drei der vier Wenden am Torplatz eine Enge im Zulauf, die Schleife im Suedwesten (746,5/573) fasste 6 Wagen bei 7 Plaetzen, die Flotte stand vor ihr (gate:fahr-leben VK: 20 m und 28 m je Minute, Wagen an Wagen 0,09 m); main, dessen Wenden 45–61 m stadteinwaerts lagen, trug an drei von vier keine*/
           /*der Raum der Begegnung ist der der Trasse: zwei Spuren `spurM` neben der Mitte (2,5 m fuer den Wagen von `parkB` 2,3 m: 0,2 m zwischen beiden), samt dem Ausscheren — mit zwei halben Wagen (`g2`, 2,4 m, das Mass der Enge) begegneten sich an stadt-voll um 10 und 23 Uhr Wagen 18 und 20 im Zulauf der Nordost-Wende auf 0,19 m (Soll ≥ 0,2 m)*/
-          const ohneEnge=(EB,AB)=>{ const bE=bogenVon(EB), bA=bogenVon(AB), g3=2*V.spurM; for(let i=0;i<EB.length;i++) for(let j=0;j<AB.length;j++){ const p=EB[i], q=AB[j]; if(Math.hypot(p.x-q.x,p.z-q.z)<g3+schert(bE[i],q)+schert(bA[j],p)) return false; } return true; };
+          /*DIE BEGEGNUNG IST JEDES PAAR (haus-wende-1): der Weg HINEIN ist der Zulauf auf seiner Spur bis an den Abzweig samt der Bahn hinein, der Weg HERAUS die Bahn heraus samt dem Zulauf auf ihrer Spur dahinter — jedes Stueck des einen gegen jedes des anderen, das sich naeher kommt als `g` samt dem Ausscheren beider (ausser Spur gegen Spur: der Zulauf hinein gegen den Zulauf heraus, der von `abzweigAussenM` auf seine Spur laeuft, und die Spur dahinter — die zwei Spuren der Strecke, ihre Enge traegt die Strecke). Der Zulauf reicht so weit, wie der andere Weg ihn erreichen kann (die Laenge seines Abzweigs vom Ende samt zwei halben Wagen und zweimal dem Ausscheren). `jede(p, q, i, j, zuE, zuA)` je Paar, das zu nah ist (`false` beendet: die Bahn traegt eine Begegnung). Bis hier fragte die Wahl (`ohneEnge`) und die Enge die Bahn hinein erst ab ihrem Abzweig: an stadt-voll endete der Bogen heraus der Wende 904/290 (902,2/312,7) 0,07 m im Raum zweier halber Wagen samt dem Ausscheren neben dem Zulauf hinein, 2,2 m vor dessen Abzweig (904,4/314,5), Wagen 12 und 16 standen Bug an Bug bei 902/312 (0,57 m, 23 Uhr bis zum Ende), keine Enge trennte sie — Begegnung Pkw/Pkw braucht 4,5 m Fahrbahn fuer zwei Wagen von 1,75 m (ERA), der Raum zwischen ihnen ist kein Rest*/
+          const begegnung=(E,A,g,jede)=>{ const weit=g+2*(V.parkL/2)**2/(2*R), zE=[], zA=[];
+            for(let k=E.k-1;k>=0&&cR[k]<=cA[A.k]+weit;k--) zE.unshift(rein[k]);
+            for(let k=A.k+1;k<nA&&cA[k]<=cR[E.k]+weit;k++) zA.push(raus[k]);
+            const IN=zE.concat(E.B), OUT=A.B.concat(zA), nE=zE.length, nB=A.Bk.length, bR=bSpur[0]||(bSpur[0]=bogenVon(rein)), bA=bSpur[1]||(bSpur[1]=bogenVon(raus));
+            const bI=bR.slice(E.k-nE,E.k).concat(bogenVon(E.B)), bO=bogenVon(A.B).concat(bA.slice(A.k+1,A.k+1+zA.length));   /*der Bogen je Stueck: auf der Spur ihr eigener (die Strecke biegt), auf der Bahn der ihre — der Knick am Abzweig ist keiner der beiden*/
+            for(let i=0;i<IN.length;i++) for(let j=0;j<OUT.length;j++){ if(i<nE&&j>=nB) continue; const p=IN[i], q=OUT[j];
+              if(Math.hypot(p.x-q.x,p.z-q.z)<g+schert(bI[i],q)+schert(bO[j],p)&&jede(p,q,i,j,i<nE,j>=nB)===false) return false; }
+            return true; };
+          const ohneEnge=(E,A)=>begegnung(E,A,2*V.spurM,()=>false);
           let best=null, frei0=null;
           for(const dreh of [1,-1]){
             // die Bahnen hinein je Abzweig (k1: der Punkt der Spur hinein) und heraus (k2), ihr Maß samt dem Stück der Spur
             const eins=[], auss=[];
             /*DER ABZWEIG ERREICHT SEINE SPUR VON AUSSEN (w28-stadt-grammatik, `abzweigAussenM` · `abzweigZulaufM`): am Ende des Bogens heraus giert der Wagen noch um Radstand ÷ (2 · R) gegen seine Spur, sein Bug steht aussen — zur Gegenspur, die 2 · `spurM` daneben liegt. Der Bogen endet darum `abzweigAussenM` neben der Spur, von der Gegenspur fort, und laeuft ueber `abzweigZulaufM` gerade auf sie zu (`zulauf`); der Abzweig der Bahn (`k`, `ausAb`) ist der Punkt, an dem sie die Spur erreicht. Bis hier endete der Bogen auf der Spur: an stadt-voll bog Wagen 3 um 10 Uhr aus der Nordost-Wende auf seine Spur, 10,6 Grad gegen sie, und Wagen 7 auf der Gegenspur fuhr 0,15 m an ihm vorbei (gate:fahr-leben VK in voller Laenge, Bild 22964 bei 900/316, Soll >= 0,2 m; in 330 s blieb es bei 0,26 m). Der doppelte Radius am Abzweig heilte die Stadt (0,30 m) und verlegte die Wende des Start-Dorfs: 13 Bewohner ohne Weg (gate:kreatur-takt) — der Kreis, die Plaetze und der Bogen bleiben, wo sie waren. Die Enge und die Naehe der Bahnen hinein und heraus urteilen am Bogen (`Bk`), der Zulauf liegt auf der Trasse*/
             const aussen=(k)=>aussenJe[k]||(aussenJe[k]=aussen0(k)), aussen0=(k)=>{ const p=raus[k], u=tang(raus,k); let b=rein[0], bd=Infinity;   /*je Punkt der Spur heraus EINMAL je Ende (`aussenJe`): die Seite haengt nur an den zwei Spuren, nie am Kreis — bis hier suchte jede Bahn heraus jedes Kreises fuer jeden Punkt ihres Zulaufs die ganze Spur hinein ab*/ for(const q of rein){ const d=(q.x-p.x)**2+(q.z-p.z)**2; if(d<bd){ bd=d; b=q; } } const s=((p.x-b.x)*-u.z+(p.z-b.z)*u.x)>=0?1:-1; return {x:-u.z*s, z:u.x*s}; };
-            const zulauf=(k2,kz)=>{ const pts=[], l=cA[kz]-cA[k2]; for(let j=k2+1;j<=kz;j++){ const a=aussen(j), f=V.abzweigAussenM*(1-(cA[j]-cA[k2])/l); pts.push({x:raus[j].x+a.x*f, z:raus[j].z+a.z*f}); } return pts; };
+            const zulauf=(k2,kz)=>{ const pts=[], l=cA[kz]-cA[k2]; for(let j=k2+1;j<=kz;j++){ const a=aussen(j), f=aussenM*(1-(cA[j]-cA[k2])/l); pts.push({x:raus[j].x+a.x*f, z:raus[j].z+a.z*f}); } return pts; };
             for(const k1 of kR){ if(k1>=loRing) continue; for(const o of uebergang(rein[k1],tang(rein,k1),C,R,dreh,R)) eins.push({k:k1, o, L:o.L-cR[k1], get B(){ return this._B||(this._B=[rein[this.k],...this.o.pts]); }}); }
             for(const k2 of kA){ if(k2<=hiRing) continue; let kz=k2; while(kz<nA-1&&cA[kz]-cA[k2]<V.abzweigZulaufM) kz++; if(cA[kz]-cA[k2]<V.abzweigZulaufM) continue;
-              const u=tang(raus,k2), a0=aussen(k2), P0={x:raus[k2].x+a0.x*V.abzweigAussenM, z:raus[k2].z+a0.z*V.abzweigAussenM};
+              const u=tang(raus,k2), a0=aussen(k2), P0={x:raus[k2].x+a0.x*aussenM, z:raus[k2].z+a0.z*aussenM};   /*DER ABZWEIG STEHT UM DAS AUSSCHEREN WEITER AUSSEN (haus-wende-1, `aussenM`): am Ende des Bogens heraus schert der starre Wagen (parkL/2)^2/(2R) = 0,52 m zur Gegenspur, `abzweigAussenM` bleibt der Rand dahinter — bis hier stand der Abzweig nur 0,3 m neben der Spur, und jede Bahn heraus kam dem Zulauf hinein naeher als zwei halbe Wagen samt dem Ausscheren (an stadt-voll die Wende 904/290: Bug an Bug bei 902/312)*/
               for(const o of uebergang(P0,{x:-u.x,z:-u.z},C,R,-dreh,R)) auss.push({k:kz, o, L:o.L-cA[k2], get Bk(){ return this._Bk||(this._Bk=this.o.pts.reverse().concat([P0])); }, get B(){ return this._B||(this._B=this.Bk.concat(zulauf(k2,kz))); }}); }
             /*DIE PAARE NUR DER FREIEN BAHNEN HINEIN (w28-stadt-funktion): eine Bahn hinein urteilt EINMAL, an ihrem ersten Paar, das zaehlt — traegt sie nicht, entsteht keines ihrer Paare. Dieselben Paare in derselben Folge wie zuvor (die Sortierung haelt die Reihe gleicher Laengen), dieselbe Wahl. Bis hier entstanden alle Paare hinein × heraus, wurden sortiert und durchlaufen, auch die der Bahnen, die nicht tragen: `dorf 21 1000` baute 9,64 Mio Paare fuer 23, die galten (1 010 von 1 033 freien Kreisen ohne Bahn)*/
             const nA9=auss.length, PQ=[], PL=[], IP=[];
@@ -7707,7 +7716,7 @@
               let nah=false; for(const p of E.B){ for(const q of A.Bk) if((p.x-q.x)**2+(p.z-q.z)**2<g2*g2){ nah=true; break; } if(nah) break; }
               if(nah) continue;
               const c9={L, dreh, span, E, A}; if(!best||L<best.L) best=c9;
-              if(ohneEnge(E.B,A.B)){ frei0=c9; break; } } }
+              if(ohneEnge(E,A)){ frei0=c9; break; } } }
           if(!best) return;
           if(frei0) best=frei0;
           const {dreh, span, E, A}=best, ain=E.o.a, aout=A.o.a, einB=E.B, ausB=A.B, bahn=einB.slice(), m=Math.ceil(span*R);
@@ -7731,11 +7740,12 @@
           // gereiht. Bis hier hielt die Wahl nur zwei halbe Wagen (die Kreuzung zählt das Ausscheren, `konflikt`): an der Wende
           // 908/289 von stadt-voll liefen beide Bahnen 2,42 m nebeneinander, zwei Wagen begegneten sich auf 0,08 m, und der Zug
           // sah „Wagen in Wagen" (08.11.); keine Lage der Wende 968/347 hält die Begegnung frei.
-          const bE=bogenVon(einB), bA=bogenVon(ausB), haufen=[];   /*DIE ENGE ZAEHLT DEN ZULAUF MIT (w28-stadt-grammatik): wo der Bogen hinein neben dem Zulauf heraus ausschert, begegnen sich zwei Wagen nicht — dieselbe Klasse wie die Begegnung am Ende des Bogens heraus. Die Wahl nimmt zuerst die Bahn ohne sie (`ohneEnge` ueber die ganze Bahn heraus), sonst traegt die Wende die Enge, und der Wirt laesst dort einen nach dem anderen. Ohne sie im Mass (nur der Bogen) fuhr an stadt-voll um 10 Uhr ein Wagen 27 m in der Minute, mit ihr 120 m (gate:fahr-leben VK, Soll >= 30)*/
-          einB.forEach((p,i)=>ausB.forEach((q,j)=>{ if(Math.hypot(p.x-q.x,p.z-q.z)>=g2+schert(bE[i],q)+schert(bA[j],p)) return;
-            const H=haufen.filter(h=>h.P.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<2*rU||Math.hypot(o.x-q.x,o.z-q.z)<2*rU)), h0=H[0]||{P:[], i};
+          const haufen=[];   /*DIE ENGE ZAEHLT DEN ZULAUF MIT (w28-stadt-grammatik): wo der Bogen hinein neben dem Zulauf heraus ausschert, begegnen sich zwei Wagen nicht — dieselbe Klasse wie die Begegnung am Ende des Bogens heraus. Die Wahl nimmt zuerst die Bahn ohne sie (`ohneEnge` ueber die ganze Bahn heraus), sonst traegt die Wende die Enge, und der Wirt laesst dort einen nach dem anderen. Ohne sie im Mass (nur der Bogen) fuhr an stadt-voll um 10 Uhr ein Wagen 27 m in der Minute, mit ihr 120 m (gate:fahr-leben VK, Soll >= 30)*/
+          /*(jedes Paar der Begegnung, `begegnung`: liegt ein Stueck auf dem Zulauf einer Spur, reicht die Enge bis an den Abzweig der Bahn auf ihr — dort beginnt und endet der Zug der Wende, der sie haelt, `_verkehrZugZonen`)*/
+          begegnung(E,A,g2,(p,q,i,j,zuE,zuA)=>{ const P2=[p,q].concat(zuE?[einB[0]]:[], zuA?[ausB[ausB.length-1]]:[]);
+            const H=haufen.filter(h=>h.P.some(o=>P2.some(t=>Math.hypot(o.x-t.x,o.z-t.z)<2*rU))), h0=H[0]||{P:[], i};
             if(!H.length) haufen.push(h0); for(const h of H.slice(1)){ h0.P.push(...h.P); h0.i=Math.min(h0.i,h.i); haufen.splice(haufen.indexOf(h),1); }
-            for(const o of [p,q]) if(!h0.P.includes(o)) h0.P.push(o); }));
+            for(const o of P2) if(!h0.P.includes(o)) h0.P.push(o); });
           const engen=haufen.sort((a,b)=>a.i-b.i).map(({P})=>{ const c={x:0,z:0}; for(const q of P){ c.x+=q.x/P.length; c.z+=q.z/P.length; }
             let r=0; for(const q of P) r=Math.max(r,Math.hypot(q.x-c.x,q.z-c.z)); return {x:c.x, z:c.z, r:r+V.halbM}; });
           const wn={x:cx, z:cz, r:R, frei:Rf, dreh, ain, aout, bahn, ein:einB, aus:ausB, einAb:nR-1-E.k, ausAb:A.k, L:best.L, plaetze, engen};
