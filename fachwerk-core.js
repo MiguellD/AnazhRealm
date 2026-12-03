@@ -3435,7 +3435,7 @@
   kupfer: new THREE.MeshStandardMaterial({color:0x5a917c,roughness:.55,metalness:.35,side:THREE.DoubleSide}),
   glasdunkel: new THREE.MeshStandardMaterial({color:0x1e2830,roughness:.25,metalness:.1,transparent:true,opacity:0.92}),   // SCHLAF-GLAS: Fenster, die nachts dunkel bleiben — nicht jedes Haus wacht
   laternenglas: new THREE.MeshStandardMaterial({color:0x33576a,roughness:.15,metalness:0,transparent:true,opacity:.42}),   // DAS GLAS DES LATERNEN-KOPFS: der Stoff des Fensterglases, das Datum der Laterne (__licht laterne)
-  glasfern: new THREE.MeshStandardMaterial({color:0x46687e,roughness:.22,metalness:.45}),   // FERN-GLAS-GESETZ: Glas trägt fern als OPAKER Spiegelkörper — Transparenz ohne Innenleben liest sich als Geist
+  glasfern: new THREE.MeshStandardMaterial({color:0x4a5056,roughness:.22,metalness:0}),   // FERN-GLAS-GESETZ: Glas trägt fern als OPAKER Körper — Transparenz ohne Innenleben liest sich als Geist; er spiegelt als Dielektrikum (n 1,5: F0 0,04, der Rest ist Fresnel), nie als Metall (bis hier 0,45: der Turm trug die grüne Wiese der Umgebung als Flecken), und seine Farbe ist NEUTRAL (Y 0,08: Außen-Reflexion einer Verglasung 6–17 %: Pilkington Optifloat getönt 6 mm LR 0,06, Insulight Sun Isolierglas LR 0,17) — das Blau trägt allein der gespiegelte Himmel, nie die Albedo (bis hier 0x46687e: jeder Glasturm stand als blauer Putz-Block)
       };
       for(const _s in LEUCHTEN_SORTE) if(_s!==LEUCHTE_BEZUG){ M["laternenglas_"+_s]=M.laternenglas.clone(); SEH_DER_ROLLE["laternenglas_"+_s]=SEH_DER_ROLLE.laternenglas; }   // DAS GLAS JE SORTE (leuchten-sorte): derselbe Stoff, das Datum seiner Sorte (`leuchteGlas`)
       for(const _k in M) _roleByMat.set(M[_k],_k);
@@ -3468,7 +3468,7 @@
     //  bleibt Shell-Glue — sie liest bauRezept aus DIESER Quelle.
     // ═══════════════════════════════════════════════════════════════════════
     // prettier-ignore
-    const DEFCOL={holz:'eiche:umbra', gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:'fichte:geoelt', glas:0x2a363f, glasfern:0x46687e, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
+    const DEFCOL={holz:'eiche:umbra', gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:'fichte:geoelt', glas:0x2a363f, glasfern:0x4a5056, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
     // prettier-ignore
     const KULTUR={
   alemannisch:     { label:'Alemannisch · steil, hell',   pitch:55, W:8,  D:9,  st:2, brace:'andreas', stil:'alt',    col:{holz:'eiche:geoelt', gefach:0xe9e3d6, ziegel:0x9c4a35, ziegel2:0x7e3826} },
