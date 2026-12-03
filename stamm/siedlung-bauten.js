@@ -984,7 +984,7 @@ class AnazhRealm_siedlung_bauten {
 
     // Welle B — DIE LICHTQUELLE: ein Teil, dessen Genom das Leuchten trägt (`emissiveBoost`, das Glut-/Kristall-
     // Genom) UND dessen Substanz glimmt (dieselbe Klammer `emissiv − 0.5 > 0.01` wie _archLeafMaterial). Die Klammer
-    // allein trifft auch Holz, Laub, Leder (ihr Glimmen ist ein Ton, kein Feuer) — erst die Genom-Deklaration macht
+    // allein trifft nur Glut, Essenz, Quarz (über `GLIMMEN_SCHWELLE`) — erst die Genom-Deklaration macht
     // den Teil zum Licht. Eine Lichtquelle wirft keinen Schatten (Glut-Bett und -Zungen; das Becken wirft).
     _archTeilLeuchtet(part) {
         if (!part || !Number.isFinite(part.emissiveBoost)) return false;

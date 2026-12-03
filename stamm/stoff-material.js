@@ -1011,7 +1011,7 @@ class AnazhRealm_stoff_material {
     }
 
     // Das Antwort-Profil emergiert aus den 10 Substanz-Tags (eine weitere LESART der Substanz-Wahrheit):
-    // tiefe = dichte (AO) · glimmen = magieleitung + wärmeleitung·brennbar (Emissiv). Den Wind trägt kein Tag: er ist das
+    // tiefe = dichte (AO) · glimmen = magieleitung + wärmeleitung·brennbar über der Schwelle (Emissiv). Den Wind trägt kein Tag: er ist das
     // Wind-Gesetz des Baums (K19). Kein Tag trägt Licht (F6): Rim, Nacht-Boden, Mond-Rim und der Gegenlicht-Glow (detail) sind
     // gefallen — das Licht ist die EINE Licht-Kette.
     // Nimmt ein Material oder ein tags-Objekt. Darunter die FEATURE-Gewichte (Antennen → Render-Hebel):
@@ -1038,7 +1038,13 @@ class AnazhRealm_stoff_material {
         const brennbar = t("brennbar");
         const waermeleitung = t("wärmeleitung");
         const tiefe = dichte;
-        const glimmen = Math.min(1, magieleitung * 0.55 + waermeleitung * brennbar * 0.6);
+        // DAS GLIMMEN HAT EINE SCHWELLE: ein Festkörper leuchtet sichtbar erst über dem Draper-Punkt (798 K, Draper 1847) —
+        // brennbar heißt nicht glühend, Holz, Laub, Federn und Leder sind nachts dunkel. Nur der GLÜHENDE Stoff (wärmeleitung ·
+        // brennbar über `GLIMMEN_SCHWELLE`: die Glut) und der LEUCHTENDE (magieleitung darüber: Essenz, Quarz) glimmen; bis
+        // hier trug jedes Holz 0,47 cd/m² und stand als weißer Block im Mondlicht (~0,01–0,05 cd/m²).
+        const _GS = AnazhRealm.GLIMMEN_SCHWELLE;
+        const ueber = (x) => Math.max(0, (x - _GS) / (1 - _GS));
+        const glimmen = Math.min(1, ueber(magieleitung) * 0.6 + ueber(waermeleitung * brennbar));
         return {
             tiefe,
             glimmen,
@@ -4456,3 +4462,6 @@ AnazhRealm.GLANZ_FILTER = Object.freeze({ sigma2: 0.25, kappa: 0.18 });
 // DAS GLIMMEN (licht-eine-skala P8): die Leuchtdichte eines Stoffs der vollen Glimm-Achse in cd/m² (`_materialFor`) — HYPOTHESE
 // 0,1–1 cd/m² (der Koordinator; Biolumineszenz und nachleuchtende Farbe liegen bei 0,001–1), hier der obere Rand des Bands.
 AnazhRealm.GLIMMEN_CD_M2 = 1;
+// DIE SCHWELLE DES GLIMMENS (`_substanceResponseProfile`): unter ihr leuchtet keine Tag-Achse — der Draper-Punkt der Stoffe
+// (798 K): erst der glühende oder leuchtende Stoff glimmt, Glut 0,95 · Essenz 0,95 · Quarz 0,85 liegen darüber, Federn 0,55 · Holz 0,3 darunter.
+AnazhRealm.GLIMMEN_SCHWELLE = 0.7;
