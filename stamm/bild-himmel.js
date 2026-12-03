@@ -1807,13 +1807,21 @@ class AnazhRealm_bild_himmel {
     _sonnenAnkerFragen() {
         if (this._sonnenAnkerFrage) return;
         const frage = (this._sonnenAnkerFrage = { teil: this._gelaende().ort.teil });
-        this._planetAnker("Sonne").then(
-            (a) => {
+        // DIE SONNE DER ZEIT (karte2 planet.kosmos.sterne#1): mit dem Anker fragt die Welt den Stern zu IHRER Zeit (die Heimat heute,
+        // eine Reise-Welt zur Zeit ihres Teils, `ort.teil.zeitMa`) — planet-core `sternEpoche`, dieselbe Funktion, aus der das Klima
+        // den Fluss liest. Bis hier trug jede Welt die Sonne von heute: die Reise in die Zeit erbte den Himmel der Heimat.
+        const zeitMa = frage.teil ? frage.teil.zeitMa : 0;
+        const sonne = this._fadenQuelle().then(() =>
+            this._planetAuftrag({ type: "planet-sonne", samen: this._planetSamen(), zeitMa }, "Sonne")
+        );
+        Promise.all([this._planetAnker("Sonne"), sonne]).then(
+            ([a, s]) => {
                 if (this._sonnenAnkerFrage !== frage) return;
                 const t = frage.teil;
                 this._sonnenAnker = {
                     breite: t ? (t.breite * Math.PI) / 180 : a.breite,
                     koerper: { neigungRad: a.neigungRad, drehsinn: a.drehsinn, radiusKm: a.radiusKm },
+                    sonne: { L: s.L, R: s.R, T: s.T, alterMa: s.alterMa, zeitMa },
                 };
                 this._himmelSprung = true;
             },
@@ -1952,8 +1960,11 @@ class AnazhRealm_bild_himmel {
 
     // E0 — DIE SONNE ÜBER DER ATMOSPHÄRE in Welt-Einheiten: das Schlüssellicht (KEY_BASE, r128 → r184 über LEGACY_LICHT)
     // × die Tages-Intensität des Tints (Wetter, Aura). Das Richtlicht trägt E0 · Durchlass, die Tafeln den Himmel in E0.
+    // DIE SONNE DER ZEIT trägt ihr Licht (karte2 planet.kosmos.sterne#1): E0 × L der Epoche der Welt (`_sonnenAnker.sonne`, planet-core
+    // `sternEpoche`). Bis der Anker antwortet, steht die Sonne der Bühne (heute, L 1) — die Ankunft wartet auf ihn (Term „licht“).
     _atmoE0(tint) {
-        return __weltLicht.e0(tint ? tint.lightIntensity : 1);
+        const A = this._sonnenAnker;
+        return __weltLicht.e0(tint ? tint.lightIntensity : 1) * (A ? A.sonne.L : 1);
     }
 
     // DAS STERNEN-LICHT (D3-2) jetzt: die Zenit-Leuchtdichte des Nachthimmels (welt-licht.js `STERNENLICHT`: der Ton des Gesetzes
@@ -3158,8 +3169,12 @@ class AnazhRealm_bild_himmel {
             // EINEN Skala) — sie endet am Deckel des Szenen-Ziels (`_vorBelichtung`), nie an ihrer Quelle. Ihr Ton trägt die Luma 1
             // (`_lichtLinear`, die EINE Norm der Lichtfarbe): die Leuchtdichte steht im Datum, nicht im Ton — bis hier trug der Ton
             // (1, 0,92, 0,7) Luma 0,921, die Scheibe stand bei 1,47·10⁹ statt `sonneCd` 1,6·10⁹ cd/m² (beide über dem Deckel).
+            // DIE SONNE DER ZEIT (karte2 planet.kosmos.sterne#1, `_sonnenAnker.sonne`): ihr Winkel wächst mit dem Radius R, ihre
+            // Leuchtdichte mit T⁴ = L ÷ R² — dieselbe Epoche, deren L das Licht der Welt trägt (`_atmoE0`)
+            const S = this._sonnenAnker ? this._sonnenAnker.sonne : null;
+            sun.scale.setScalar(S ? S.R : 1);
             if (sun.material && sun.material.color) {
-                const L = (AnazhRealm.HIMMEL.sonneCd / __weltLicht.EINHEIT_LX) * lightMul;
+                const L = (AnazhRealm.HIMMEL.sonneCd / __weltLicht.EINHEIT_LX) * lightMul * (S ? S.L / (S.R * S.R) : 1);
                 const ton = this._sonneTon || (this._sonneTon = { farbe: new THREE.Color(1.0, 0.92, 0.7) });
                 this._lichtLinear(ton, sun.material.color).multiplyScalar(L);
             }
