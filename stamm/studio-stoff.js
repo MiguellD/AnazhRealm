@@ -1490,11 +1490,10 @@ class AnazhRealm_studio_stoff {
                 ? "webe:" + mp.webe
                 : "",
             _tonA && klasseLook ? "ton" : "",
-            _hautStreu ? "hautStreu" : "",
             xfade ? "xf" : "",
             wiegen === true ? "wiegt" : "",
             satz === true ? (R.op < 1 ? "satz:durch" : "satz") : "",
-            ton ? "aTon" : "", // die Farbe je Ecke nach der Palette des Leibs (`vcol`): ohne Blende teilte sie sonst einen Graphen
+            ton ? (_hautStreu ? "aTon:haut" : "aTon") : "", // die Farbe je Ecke (die Haut der Menge streut: `_hautStreu`) nach der Palette des Leibs (`vcol`): ohne Blende teilte sie sonst einen Graphen
             jahr === true ? "jahr" : "",
             // das Unbeleuchtete (schwarz, nur Leuchten) und der Stein (Fuge, Kante, Ton aus dem uv) bauen eigene Graphen
             R.ub ? "ub" : "",
