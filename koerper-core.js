@@ -1439,19 +1439,26 @@
         ohr: Object.freeze({ mass: 0.755, tiefer: 0.082, ab: 0.02, neig: 0.18 }),
         augeRaster: Object.freeze({ w: 12, h: 8 }),
         lidRaster: Object.freeze({ w: 16, h: 10, um: 1.032, grob: Object.freeze({ w: 8, h: 6, um: 1.121 }) }),
-        gesicht: Object.freeze({ lippe: 0.4, lippeZurueck: 0.03, naseSpitze: 0.8, naseFluegel: 1.05, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, naseTiefer: 0.05,
+        gesicht: Object.freeze({
+            // DAS PROFIL (leib-ruhe 18; Leser: bauMensch — Braue, Nase, Oberkiefer, Lippen, Kinn stehen an seinen Punkten, nicht an
+        // eigenen Versätzen): Glabella G · Nasion N · Pronasale Prn · Subnasale Sn · Stomion · Ls · Li · Pogonion Pg′ im Kopf-Raum
+        // (1 Einheit ≈ 207 mm bei 1,77 m). Die Bänder: Legan & Burstone 1980 (J Oral Surg 38:744) G–Sn : Sn–Me′ = 1, Konvexität
+        // G–Sn–Pg′ 12 ± 4°, Ls 3 ± 1 mm und Li 2 ± 1 mm vor Sn–Pg′, Nasolabial 102 ± 8°; Powell & Humphreys 1984 nasofrontal
+        // 115–130°, nasofazial 30–40°, nasomental 120–132°; der Orbita-Rand 5–10 mm vor der Hornhaut. Bis hier trug jedes Teil
+        // seinen eigenen Versatz (naseTiefer 0,05 · mundTiefer · lippeZurueck · kinnZurueck · brauWulst 0,365): die Brauenwulst
+        // stand 14 mm vor der Hornhaut und nur 6 mm hinter der Nasenspitze, G–Sn : Sn–Me′ 1,54, das Kinn 7 mm vor der Lippe
+        // der Nase — Neandertaler-Wulst über einer Schnauze, der Nasen-Schatten lag bei 56° Sonne auf dem Mund.
+        profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.042, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 36, nasionUnterG: 0.08, nasionHinterG: 0.035,
+            spitzeUeberSn: 0.05, snSto: 0.32, lippeVor: Object.freeze([0.0145, 0.0097]) }),
+        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.05, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
             // Höhlenrand bis neben den Mund, oben vorgeneigt um `neig`) und die Wange darunter (`wange`, bis zum Kiefer) — je Halbachsen
             // `mass` × Radius `r` an `lage` [x, t, z], die Höhe t zwischen Kiefer (0) und Wangen-Höhe cheekY (1). Bis hier trug die Wange
             // eine Kugel von 0,82 des Lab-Maßes hinter dem Jochbein: unter der Pupille fiel die Haut von Augen- bis Mundhöhe 1,3 Augapfel-
             // Radien zurück, die Mittags-Sonne (74,2°) traf 40 % ihrer Fläche — das Untergesicht stand als dunkle Maske.
-            wange: Object.freeze({ r: 0.14, mass: Object.freeze([0.57, 0.85, 0.6]), lage: Object.freeze([0.21, 0.3, 0.265]) }),
+            wange: Object.freeze({ r: 0.14, mass: Object.freeze([0.57, 0.85, 0.6]), lage: Object.freeze([0.18, 0.3, 0.265]) }),
             wangeKuppe: Object.freeze({ r: 0.16, mass: Object.freeze([0.78, 0.96, 0.75]), lage: Object.freeze([0.185, 0.692, 0.287]), neig: 0.7 }),
-            // die Brauenwulst: ihre Mitte nach vorn (bis w28-wange 0,36: der Rand über dem Auge stand 0,69 R vor der Hornhaut, am Rand des
-            // Genoms `braue` 0,64 — unter dem Band orbitaOben)
-            brauWulst: 0.365,
-            brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, kinnZurueck: 0.04, unten: 0.84,
-            mundTiefer: 0.035 }),
+            brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, unten: 0.84 }),
         schulter: Object.freeze({ gelenk: 0.82 }),
         bein: Object.freeze({ abstand: 0.55 }),
         hals: Object.freeze({ r: 0.13, tief: 0.92, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
@@ -2644,12 +2651,41 @@
             MG = MENSCH_GESTALT;
         var S = MG.kopf.mass,
             SH = MG.schaedel.hoch;
-        var nY = P.noseY - MG.gesicht.naseTiefer;
+        var nY = P.noseY - MG.gesicht.untenAnker;
         var kinn = nY + (P.chinY - nY) * MG.gesicht.unten;
         // der Scheitel im Kopf-Raum: die Schädel-Kugel (bauMensch: Mitte skullCY + SH/2, Halbachse rS·1,12 + SH/2)
         var scheitel = P.skullCY + SH + P.skullBaseR * 1.03 * 1.12;
         var posY = P.H - scheitel * S;
         return { S: S, B: MG.kopf.breite, posY: posY, kinnY: posY + (kinn - (P.chinW / 2) * 0.9) * S, kinn: kinn };
+    }
+    // DAS PROFIL DES KOPFS (leib-ruhe 18, das Gesetz: MENSCH_GESTALT.gesicht.profil): die Punkte der Mittellinie [y, z] im Kopf-Raum
+    // aus der Glabella G (Höhe der Braue, Tiefe `glabellaVor` vor dem Scheitel der Hornhaut) und dem Menton Me′ (Kinn am Anker):
+    // Sn halbiert G–Me′ (Legan & Burstone 1980: G–Sn : Sn–Me′ = 1), Pg′ steht `pgHinterSn` hinter der Senkrechten durch Sn (Arnett
+    // 1999: 2,6–3,5 mm), Sn um die Konvexität G–Sn–Pg′ 12° vor G (die Gesichtsebene neigt sich nach vorn-unten), die Lippen um
+    // 3 / 2 mm vor Sn–Pg′, das Stomion bei `snSto` von Sn–Me′, die Nasenspitze auf dem Rücken vom Nasion im nasofazialen Winkel
+    // 36° zur Gesichtsebene G–Pg′ (Powell & Humphreys 1984: 30–40°).
+    function _kopfProfil(bY, eyeY, chinY, chinW) {
+        var PR = MENSCH_GESTALT.gesicht.profil,
+            AU = MENSCH_GESTALT.auge,
+            R = Math.PI / 180;
+        var hornhaut = 0.32 + 0.12 * (1 - AU.mass) * 0.85 - AU.zurueck + 0.13 * AU.mass;
+        var G = [bY, hornhaut + PR.glabellaVor],
+            me = chinY - (chinW / 2) * 0.9;
+        var sny = (G[0] + me) / 2,
+            neig = Math.atan2(PR.pgHinterSn, sny - chinY);
+        var Sn = [sny, G[1] + (G[0] - sny) * Math.tan(PR.konvex * R - neig)];
+        var linie = function (y) {
+            return Sn[1] - (Sn[0] - y) * Math.tan(neig);
+        };
+        var Pg = [chinY, linie(chinY)];
+        var sto = Sn[0] - PR.snSto * (Sn[0] - me);
+        var Ls = [sto + 0.02, linie(sto + 0.02) + PR.lippeVor[0]],
+            Li = [sto - 0.025, linie(sto - 0.025) + PR.lippeVor[1]];
+        var N = [G[0] - PR.nasionUnterG, G[1] - PR.nasionHinterG];
+        var ebene = Math.atan2(G[1] - Pg[1], G[0] - Pg[0]);
+        var py = Sn[0] + PR.spitzeUeberSn;
+        var Prn = [py, N[1] + (N[0] - py) * Math.tan(PR.nasofazial * R - ebene)];
+        return { aKehle: PR.aKehle, G: G, N: N, Prn: Prn, Sn: Sn, sto: sto, Ls: Ls, Li: Li, Pg: Pg, me: me, hornhaut: hornhaut, linie: linie };
     }
     // Die Drehung (Euler XYZ, wie die Gelenke) eines Zylinders, dessen Achse (lokal y) von a nach b zeigt — und Mitte und Länge
     function _zylinderZwischen(a, b) {
@@ -2736,32 +2772,34 @@
         const thumbG=F.gruppe();thumbG.position.set(sd*0.3*hk*hb,-0.15*hk,0.1*hk);thumbG.rotation.set(-HR.daumenVor,sd*-0.5,sd*HR.daumenAb);reg('tA_'+(sd===1?'1':'-1'),thumbG);thumbG.add(s(0.1*hk,matSkin,[0.8,1.5,0.8]));const dL=(0.18+0.14+0.1)*HAND_MASS.daumenZuZeige*hk,d1=dL*0.6,d2=dL*0.4;const thumbF1=c(0.06*hk,0.05*hk,d1,matSkin);thumbF1.position.y=-d1/2;thumbG.add(thumbF1);const thumbJG=F.gruppe();thumbJG.position.set(0,-d1,0);thumbJG.rotation.x=-HR.daumenBeuge;reg('tB_'+(sd===1?'1':'-1'),thumbJG);thumbJG.add(s(0.06*hk,matSkin,[0.8,0.8,0.8]));const thumbTip=c(0.05*hk,0.04*hk,d2,matSkin);thumbTip.position.y=-d2/2;thumbJG.add(thumbTip);thumbG.add(thumbJG);palmG.add(thumbG);hand.userData.thumbs.push({mcp:thumbG,ip:thumbJG});
         hand.position.set(sd*0.05,wY-0.3*hk,0);elbowG.add(hand);kette('unterarm',sd,elbowG,[sd*0.05,wY-0.3*hk,0]);reg('hand'+(sd===1?'1':'-1'),hand);
         armG.rotation.z=sd*0.2;armG.rotation.x=0.05;armG.userData.baseRotZ=sd*0.2;armG.userData.baseRotX=0.05;torsoG.add(armG);});
-        const headGroup=F.gruppe();headGroup.position.y=KL.posY-trochanterY;reg('head',headGroup);var HEAD_S=KL.S,HEAD_B=KL.B;headGroup.scale.set(HEAD_S*HEAD_B,HEAD_S,HEAD_S);base.headPosY=KL.posY;const nY=noseY-MENSCH_GESTALT.gesicht.naseTiefer,bY=browY+MENSCH_GESTALT.gesicht.brauHoch;const UG=MENSCH_GESTALT.gesicht.unten,lipY=nY+(lipY0-nY)*UG-MENSCH_GESTALT.gesicht.mundTiefer,chinY=nY+(chinY0-nY)*UG,jawY=nY+(jawY0-nY)*UG;const SH=MENSCH_GESTALT.schaedel.hoch;   // w21-leib-bau: der scheitel steht auf H, der kopf misst den kanon (_kopfLage; vorher hielt die pivot-korrektur das KINN und der kopf wuchs ueber H)
+        const headGroup=F.gruppe();headGroup.position.y=KL.posY-trochanterY;reg('head',headGroup);var HEAD_S=KL.S,HEAD_B=KL.B;headGroup.scale.set(HEAD_S*HEAD_B,HEAD_S,HEAD_S);base.headPosY=KL.posY;const uA=noseY-MENSCH_GESTALT.gesicht.untenAnker,bY=browY+MENSCH_GESTALT.gesicht.brauHoch;const UG=MENSCH_GESTALT.gesicht.unten,chinY=uA+(chinY0-uA)*UG,jawY=uA+(jawY0-uA)*UG;const PF=_kopfProfil(bY,eyeY,chinY,chinW),nY=PF.Prn[0],lipY=PF.sto;const SH=MENSCH_GESTALT.schaedel.hoch;   // w21-leib-bau: der scheitel steht auf H, der kopf misst den kanon (_kopfLage; vorher hielt die pivot-korrektur das KINN und der kopf wuchs ueber H) -- leib-ruhe 18: nase und mund stehen am PROFIL (_kopfProfil, MENSCH_GESTALT.gesicht.profil), kinn und kiefer am anker untenAnker
         const SCH=MENSCH_GESTALT.schaedel,kalR=skullBaseR*1.03,kalSY=1.12+SH/(2*kalR),kalCY=skullCY+SH/2,kalHB=kalR*SCH.breit,kalSeite=(y,z)=>kalHB*Math.sqrt(Math.max(0,1-Math.pow((y-kalCY)/(kalR*kalSY),2)-Math.pow((z+SCH.hinten)/kalR,2)));   // w28-kopf-kalotte: DIE KOPFBREITE GEHOERT DER KALOTTE -- kalHB = ihre halbe breite (schaedel.breit), kalSeite(y) = die seite des kopfs auf der hoehe y; schlaefe und ohr LESEN sie
         const skull=s(kalR,matSkin,[SCH.breit,kalSY,1.0]);skull.position.set(0,kalCY,-SCH.hinten);headGroup.add(skull);
         [-1,1].forEach(sd=>{const t=s(0.2,matSkin,[0.62,1.05,0.85]);t.position.set(sd*(kalHB*SCH.schlaefe-0.2*0.62),headSeg*0.48,0);headGroup.add(t);});
         const forehead=s(0.13,matSkin,[1.35,0.95,0.72]);forehead.position.set(0,(browY+hairlineY)/2,0.33);forehead.rotation.x=0.2;headGroup.add(forehead);   // leib-ruhe 8: DIE STIRN TRAEGT DIE BRAUE -- ihre mitte 0.26 -> 0.33 vor: die stirn stand 0.12 kopf-einheiten (2,5 cm) hinter der front der brauenwulst, die wulst las als balken ueber beiden augen; jetzt laeuft die stirn in zwei brauenboegen aus. Ihre neigung (trichion-glabella gegen die senkrechte) -26 grad -- das band der erwachsenen -12,5 (frau) bis -15,9 (mann), Arch Plast Surg 2016;43:293 (200 erwachsene), Farkas 1985 -5,5; weiter vor (0.37: -21 grad) trat die stirn als kuppe mit kante hervor
-        const glabella=s(0.05,matSkin,[0.8,0.6,1.0]);glabella.position.set(0,bY+0.06,0.38);headGroup.add(glabella);
-        const browRidge=s(0.15,matSkin,[2.0,0.42,0.72]);browRidge.position.set(0,bY,MENSCH_GESTALT.gesicht.brauWulst);headGroup.add(browRidge);
+        const glabella=s(0.05,matSkin,[0.8,0.6,1.0]);glabella.position.set(0,bY,PF.G[1]-0.05);headGroup.add(glabella);
+        [-1,1].forEach(sd=>{const browRidge=s(0.15,matSkin,[1.0,0.42,0.72]);browRidge.position.set(sd*eyeDist*MENSCH_GESTALT.auge.abstand/2,bY,PF.hornhaut+MENSCH_GESTALT.gesicht.profil.randVor-0.15*0.72);headGroup.add(browRidge);});   // leib-ruhe 18: ZWEI BOEGEN UND DIE GLABELLA -- die wulst war EIN quer-ellipsoid ueber beide augen, ihre mitte 14 mm vor der hornhaut (der balken); jetzt steht der rand ueber der pupille `randVor` vor der hornhaut (Matros 2009: 10 +- 2 mm), die glabella dazwischen auf G
         const AU=MENSCH_GESTALT.auge,aD=eyeDist*AU.abstand,aS=AU.mass*AU.hoehle;[-1,1].forEach(sd=>{const sock=s(0.145*aS,matSocket,[1.0/HEAD_B,0.88,0.50]);sock.position.set(sd*aD/2,eyeY,0.3+0.145*0.5*(1-aS)-AU.zurueck);headGroup.add(sock);});
         [-1,1].forEach(sd=>{const e=F.gruppe();e.add(s(0.12,matEye,[1,1.1,1]));const iris=s(0.07,matIris,[0.8,AU.iris.hoch,AU.iris.flach]);iris.position.z=AU.iris.vor;e.add(iris);const pupil=s(0.04*AU.pupille,matPupil,[1,1,AU.iris.pupilleFlach]);pupil.position.z=AU.iris.pupilleVor;e.add(pupil);e.add(s(0.13,matCornea,[1,1.1,1]));const lkT=_lidSchale(AU.lid.oben),lkB=_lidSchale(AU.lid.unten);const lidT=s(lkT.r,matSkin,[1,1.1,1]);lidT.position.set(0,lidLage(0)[0],lidLage(0)[1]);e.add(lidT);const lidB=s(lkB.r,matSkin,[1,1.1,1]);lidB.position.set(0,-1.1*lkB.c,-AU.lid.hinten);e.add(lidB);e.scale.set(AU.mass/HEAD_B,AU.mass,AU.mass);e.position.set(sd*aD/2,eyeY,0.32+0.12*(1-AU.mass)*0.85-AU.zurueck);headGroup.add(e);if(sd<0){eyeL=reg('eyeL',e);irisL=reg('irisL',iris);lidTL=reg('lidTL',lidT);lidBL=reg('lidBL',lidB);}else{eyeR=reg('eyeR',e);irisR=reg('irisR',iris);lidTR=reg('lidTR',lidT);lidBR=reg('lidBR',lidB);}});
         [-1,1].forEach(sd=>{const g=F.gruppe();const bone=reg('cheekbone'+(sd===1?'1':'-1'),s(0.13,matSkin,[1.15,0.52,0.72]));bone.position.set(sd*0.22,eyeY-0.04,0.27);bone.rotation.y=sd*0.12;bone.rotation.z=sd*-0.05;g.add(bone);headGroup.add(g);});
-        [MENSCH_GESTALT.gesicht.wange,MENSCH_GESTALT.gesicht.wangeKuppe].forEach((w,i)=>[-1,1].forEach(sd=>{const b=reg((i?'malar':'buccal')+(sd===1?'1':'-1'),s(w.r,matSkin,w.mass));b.position.set(sd*w.lage[0],jawY+w.lage[1]*(cheekY-jawY),w.lage[2]);b.rotation.x=w.neig||0;headGroup.add(b);}));   // w28-wange: die wange und ihre kuppe aus dem gesetz (MENSCH_GESTALT.gesicht)
-        const GS=MENSCH_GESTALT.gesicht;const maxilla=s(0.15,matSkin,[0.75,0.88,0.85*GS.oberkiefer]);maxilla.position.set(0,(lipY+nY)/2,0.325-0.15*0.85*(1-GS.oberkiefer));headGroup.add(maxilla);
-        [-1,1].forEach(sd=>{const nl=c(0.008,0.005,0.12,matShadow);nl.position.set(sd*0.09,(lipY+nY)/2,0.38);nl.rotation.z=sd*-0.6;headGroup.add(nl);});
-        const jawBody=reg('jaw',s(0.31,matSkin,[0.85*MENSCH_GESTALT.gesicht.kieferBreite,0.7*MENSCH_GESTALT.gesicht.kiefer,0.8*MENSCH_GESTALT.gesicht.kieferTiefe]));jawBody.position.set(0,jawY,0.15);headGroup.add(jawBody);
+        [MENSCH_GESTALT.gesicht.wange,MENSCH_GESTALT.gesicht.wangeKuppe].forEach((w,i)=>[-1,1].forEach(sd=>{const b=reg((i?'malar':'buccal')+(sd===1?'1':'-1'),s(w.r,matSkin,w.mass));b.position.set(sd*w.lage[0],jawY+w.lage[1]*(cheekY-jawY),i?w.lage[2]:PF.Ls[1]-0.066-w.r*w.mass[2]);b.rotation.x=w.neig||0;headGroup.add(b);}));   // w28-wange: die wange und ihre kuppe aus dem gesetz (MENSCH_GESTALT.gesicht)
+        const GS=MENSCH_GESTALT.gesicht;const maxilla=s(0.15,matSkin,[0.75,0.88,0.85*GS.oberkiefer]);const snM=(PF.Sn[0]+lipY)/2;maxilla.position.set(0,snM,PF.linie(snM)-PF.aKehle-0.15*0.85*GS.oberkiefer);headGroup.add(maxilla);
+        [-1,1].forEach(sd=>{const nl=c(0.008,0.005,0.12,matShadow);nl.position.set(sd*0.09,snM,PF.linie(snM)-0.02);nl.rotation.z=sd*-0.6;headGroup.add(nl);});
+        const jawBody=reg('jaw',s(0.31,matSkin,[0.85*MENSCH_GESTALT.gesicht.kieferBreite,0.7*MENSCH_GESTALT.gesicht.kiefer,0.8*MENSCH_GESTALT.gesicht.kieferTiefe]));jawBody.position.set(0,jawY,PF.Pg[1]-0.043-0.31*0.8*MENSCH_GESTALT.gesicht.kieferTiefe);headGroup.add(jawBody);
         [-1,1].forEach(sd=>{const g=reg('gonion'+(sd===1?'1':'-1'),s(0.1,matSkin,[0.7,0.85,0.8]));g.position.set(sd*jawW/2,jawY+0.02,0.03);headGroup.add(g);});
         [-1,1].forEach(sd=>{const r=c(0.05,0.06,0.2,matSkin);r.position.set(sd*jawW/2+0.03,cheekY+0.04,0.0);r.rotation.z=sd*0.08;headGroup.add(r);});
         [-1,1].forEach(sd=>{const m=reg('masseter'+(sd===1?'1':'-1'),s(0.08,matSkin,[0.4,1.1,0.6]));m.position.set(sd*0.2,(cheekY+jawY)/2,0.16);headGroup.add(m);});
-        const chin=reg('chin',s(chinW/2,matSkin,[1.3,0.9,1.1]));chin.position.set(0,chinY,0.35-MENSCH_GESTALT.gesicht.kinnZurueck);headGroup.add(chin);
-        const chinLine=s(0.03,matSkin,[0.6,2.0,0.8]);chinLine.position.set(0,chinY+0.04,0.38-MENSCH_GESTALT.gesicht.kinnZurueck);headGroup.add(chinLine);
-        const noseBridge=reg('noseBr',c(GS.naseRuecken[0],GS.naseRuecken[1],(bY-nY)*1.1,matSkin));noseBridge.position.set(0,(bY+nY)/2,0.395);headGroup.add(noseBridge);   // w28-gesicht: der ruecken der nase verjuengt sich zur wurzel (naseRuecken [oben, unten]) -- NIE gedreht: eine ruhe-drehung an diesem registrierten teil aenderte, wie der leib gelesen wird (gate:mensch-anatomie F11 wurde vakuoes)
-        const noseTip=reg('noseTip',s(0.055*GS.naseSpitze,matSkin,[1.2,1,1.2]));noseTip.position.set(0,nY,0.45);headGroup.add(noseTip);
-        [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[1,0.6,1]));n2.position.set(sd*0.05*GS.naseFluegel,nY-0.035,0.42);headGroup.add(n2);});
-        const upperLip=s(0.12,matLips,[1.31,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,lipY+0.02,0.415-GS.lippeZurueck);headGroup.add(upperLip);upperLipRef=upperLip;
-        const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,0.405-GS.lippeZurueck);headGroup.add(lowerLip);lowerLipRef=lowerLip;
-        const philtrum=s(0.03,matShadow,[0.5,1.0,0.8]);philtrum.position.set(0,lipY+0.08,0.41-GS.lippeZurueck);headGroup.add(philtrum);
-        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.15,lipY-0.01,0.39-GS.lippeZurueck);headGroup.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
+        const chin=reg('chin',s(chinW/2,matSkin,[1.3,0.9,1.1]));chin.position.set(0,chinY,PF.Pg[1]-(chinW/2)*1.1);headGroup.add(chin);
+        const chinLine=s(0.03,matSkin,[0.6,2.0,0.8]);chinLine.position.set(0,chinY+0.04,PF.Pg[1]-(chinW/2)*1.1+0.03);headGroup.add(chinLine);
+        const noseBridge=reg('noseBr',c(GS.naseRuecken[0],GS.naseRuecken[1],(bY-nY)*1.1,matSkin));noseBridge.position.set(0,(bY+nY)/2,PF.N[1]-GS.naseRuecken[0]);headGroup.add(noseBridge);   // w28-gesicht: der ruecken der nase verjuengt sich zur wurzel (naseRuecken [oben, unten]) -- NIE gedreht: eine ruhe-drehung an diesem registrierten teil aenderte, wie der leib gelesen wird (gate:mensch-anatomie F11 wurde vakuoes)
+        const noseTip=reg('noseTip',s(0.055*GS.naseSpitze,matSkin,[1.2,0.75,1.2]));noseTip.position.set(0,nY,PF.Prn[1]-0.055*GS.naseSpitze*1.2);headGroup.add(noseTip);
+        { const ng=_zylinderZwischen([0,PF.N[0],PF.N[1]-0.02],[0,nY+0.02,PF.Prn[1]-0.04]);const grat=c(0.028,0.02,ng.L,matSkin);grat.position.set(ng.mitte[0],ng.mitte[1],ng.mitte[2]);grat.rotation.set(ng.rot[0],ng.rot[1],ng.rot[2]);headGroup.add(grat); }   // leib-ruhe 18: der nasen-GRAT vom nasion zur spitze (der registrierte ruecken bleibt senkrecht, F11)
+        { const col=s(0.02,matSkin,[0.9,0.7,2.2]);col.position.set(0,PF.Sn[0]+0.012,PF.Sn[1]+0.035);headGroup.add(col); }   // leib-ruhe 18: die COLUMELLA von Sn zur spitze -- sie stellt den nasolabial-winkel (Legan & Burstone 102 +- 8 grad; die runde spitze hing bis unter Sn, der winkel las 124-148 grad)
+        [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[1,0.6,1]));n2.position.set(sd*0.05*GS.naseFluegel,PF.Sn[0]+0.015,PF.Sn[1]-0.01);headGroup.add(n2);});
+        const upperLip=s(0.12,matLips,[1.31,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe);headGroup.add(upperLip);upperLipRef=upperLip;
+        const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,PF.Li[1]-0.14*0.64*GS.lippe);headGroup.add(lowerLip);lowerLipRef=lowerLip;
+        const philtrum=s(0.03,matShadow,[0.5,1.0,0.8]);philtrum.position.set(0,lipY+0.08,PF.linie(lipY+0.08)-0.017);headGroup.add(philtrum);
+        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.15,lipY-0.01,PF.Ls[1]-0.055);headGroup.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
         [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);e.position.set(sd*(kalSeite(eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03)+MENSCH_GESTALT.ohr.ab),eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03);e.scale.setScalar(MENSCH_GESTALT.ohr.mass);e.rotation.y=sd*-0.45;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
         [-1,1].forEach(sd=>{const g=F.gruppe();for(let i=0;i<5;i++){const b=c(0.012,0.012,0.07,matHair);b.position.set((i-2)*0.032,-Math.abs(i-2)*0.008,0);b.rotation.z=sd*0.2;g.add(b);}g.position.set(sd*aD/2,bY+0.03,0.35);g.rotation.z=sd*-0.1;headGroup.add(g);if(sd<0)browL=g;else browR=g;});
         torsoG.add(headGroup);
