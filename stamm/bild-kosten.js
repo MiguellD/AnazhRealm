@@ -3145,10 +3145,14 @@ AnazhRealm.NACHT_AUGE = Object.freeze({
     skotopisch: Object.freeze([0, 0.5437, 0.3599]),
     staebchenStaerke: 1.22,
     umkehrSchritte: 3,
-    // `ton`: der Ton des Stäbchen-Graus (nacht-farbe) — der EINE Ton der Nacht des Gesetzes (`ATMO_GESETZ.nacht.mond`) auf
-    // Leuchtdichte 1 (Rec. 709 linear): das Grau trägt seine Leuchtdichte, die Nacht ihren Ton
+    // `ton`: der Ton des Stäbchen-Graus (nacht-farbe) — der EINE Ton der Nacht des Gesetzes (`ATMO_GESETZ.nacht.mond`, 0x9fb8dc)
+    // als GESEHENER Ton: das Auge liefert ein Bild, sein Hex ist der Ton am Schirm (sRGB, dekodiert zu linear: b/r 2,06), auf
+    // Leuchtdichte 1 (Rec. 709): das Grau trägt seine Leuchtdichte, die Nacht ihren Ton. Linear gelesen (b/r 1,38) blieb er im
+    // Bild der Nacht unsichtbar (Himmel Sättigung 0,28, das Dach grau; GTX 1050, Fresnid Uhr 0,02)
     ton: Object.freeze(
-        ((m) => m.map((c) => c / (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2])))(AnazhRealm._atmoKern().nacht.mond.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)))
+        ((m) => m.map((c) => c / (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2])))(
+            AnazhRealm._atmoKern().nacht.mond.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+        )
     ),
 });
 // DIE EINE SZENEN-SKALA (K50, `_szeneSkalaWirk`): die Szene rendert in SZENE_SKALA × Ausgabe, die zeitliche Auflösung
