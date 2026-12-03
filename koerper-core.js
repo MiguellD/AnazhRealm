@@ -12239,6 +12239,14 @@
         fussM: 0.01,
         deckt: 0.3,
         tiefeM: 0.004,
+        // der Sitz (leib-ruhe 26, `_tuchSitz`): so tief unter der Oberkante seiner Box hebt der Sitz eine Ecke über seiner Fläche
+        // auf sie — die Höhe der Bank (TAGES_GESETZ.tafel.bankH 0,45 m) und ein Saum: unter ihr hängt kein Stoff, der von oben kam
+        sitzTiefeM: 0.5,
+        sitzNahM: 0.15, // ein Punkt so nah an der Fläche (quer und darüber — mehr als die gröbste Zelle) trägt Folger, die selbst prüfen
+        // die gedeckte Ecke einer inneren Lage häutet mit der Lage über ihr, wenn deren Fläche ihr so gleich weist (`_tuchDecken`;
+        // Abdrashitov et al. 2023, Robust Skin Weights Transfer: Gewichte kopiert nur unter 30° zwischen den Normalen)
+        lageWinkelGrad: 30,
+        lageReichAnteil: 0.05, // so weit (Anteil der Diagonale der inneren Lage) sucht ihr Strahl die Gewichte der äußeren
         ruheM: 2e-3, // m je Schritt: so wenig ändert sich die Abweichung eines ruhenden Tuchs von seinem Ziel (im Mittel der freien
         // Punkte; gemessen im Stand 0,8 mm — das Zittern der Falten —, ein schwingendes Tuch nach dem Gang zentimeterweit)
         ruheA: 0.4, // m/s²: so wenig beschleunigt das Ziel eines ruhenden Tuchs (der Stand der Welt mit Atem und Wiegen 0,24–0,27, der Gang
@@ -12889,6 +12897,45 @@
     // Paar und Runde (`xpbdSchritt`), die Ziele messen ihre Längen ohne `Math.hypot` (`tuchTakt`).
     function _tuchKollision(z) {
         _hautHeben(z, z.p, z.n, z.kontakt, z.q, true, z.zielN);
+        if (z.sitz) _tuchSitz(z, z.p, z.n, z.q);
+    }
+    // DER SITZ TRÄGT DEN STOFF (leib-ruhe 26, mensch.leib.stoff#1): sitzt der Leib auf einer Box (`z.sitz`, die Blocker-Box seiner
+    // Bank in der Welt — der Wirt setzt sie je Takt; gedreht `obb`, sonst die Welt-AABB), liegt jede Ecke des Tuchs über ihrer
+    // Fläche nie unter der Oberkante + luftM: der Rock liegt auf der Bank und fällt über ihre Kante, der Schoß liegt flach. Bis hier
+    // kannte das Tuch nur die Haut — der Rock der Sitzenden hing senkrecht durch die Bank bis zum Boden (Fresnid, die Frau am Tisch
+    // 12.30 Uhr, „sie sitzt IN der Bank“). Mit der Lage hebt sich ihre Vorlage (`q0`): die Bank schiebt, sie stößt nicht.
+    // Referenz der Gestalt: sitzend fällt der Rock vom Knie senkrecht zum Boden, der Schoß liegt flach (anker-fotos-6, sitzend
+    // 019–022); Kniekehle der Frau 38–40 cm (Pheasant & Haslegrave 2006, Bodyspace: 50. Perzentil 400 mm, 5.–95. 355–445 mm)
+    // unter der Bank 45 cm (DIN EN 581-2: 40–48 cm) — die Füße hängen 0–9 cm.
+    // Jeder Punkt des Gitters hebt sich; wer über der Fläche liegt (um eine Zelle des Gitters gewachsen, `sitzNahM`), merkt es sich
+    // (`_sitzNah`) — seine Folger, die gezeichneten Ecken zwischen den Punkten, prüfen den Sitz selbst (`_tuchFolgen`).
+    function _tuchSitz(z, p, n, q0) {
+        var G = TUCH_GESETZ,
+            S = z.sitz,
+            nah = z._sitzNah && z._sitzNah.length >= n ? z._sitzNah : (z._sitzNah = new Uint8Array(n));
+        for (var i = 0; i < n; i++) {
+            var o = 3 * i,
+                k = _sitzHub(S, p[o], p[o + 1], p[o + 2], 0);
+            nah[i] = p[o + 1] < S.topY + G.sitzNahM && _sitzHub(S, p[o], S.topY, p[o + 2], G.sitzNahM) > 0 ? 1 : 0;
+            if (!(k > 0)) continue;
+            p[o + 1] += k;
+            if (q0) q0[o + 1] += k;
+            if (z.kontakt) z.kontakt[i] = 1;
+        }
+    }
+    // Wie weit der Sitz S den Punkt (x, y, zz) hebt: liegt er über der Fläche seiner Box (um `rand` gewachsen) zwischen sitzTiefeM
+    // unter der Oberkante und luftM über ihr, auf luftM über sie — sonst 0
+    function _sitzHub(S, x, y, zz, rand) {
+        var G = TUCH_GESETZ,
+            oben = S.topY + G.luftM;
+        if (y >= oben || y <= S.topY - G.sitzTiefeM) return 0;
+        var ob = S.obb;
+        if (ob) {
+            var dx = x - ob.cx,
+                dz = zz - ob.cz;
+            if (Math.abs(dx * ob.c - dz * ob.s) > ob.hx + rand || Math.abs(dx * ob.s + dz * ob.c) > ob.hz + rand) return 0;
+        } else if (x < S.minX - rand || x > S.maxX + rand || zz < S.minZ - rand || zz > S.maxZ + rand) return 0;
+        return oben - y;
     }
     // DIE PRÜFUNG einer Lage (x, y, zz) gegen die Haut: die nächste Haut-Ecke im Radius hautM und jede im Band um sie (`bandM`:
     // Gleichstände — die Haut beider Stufen liegt oft deckungsgleich, mit anderen Normalen); `q` erhält [nächste, tiefste,
@@ -13114,7 +13161,12 @@
     // über den grünen Rock. Der Abstand zweier Lagen ist derselbe wie der zur Haut — die Profis (Marvelous Designer) halten den
     // Stoff 3 mm über dem Avatar und zwei Stoffe 2 × 1,5 mm auseinander. Ein Stoff ohne Lage (der Schuh: der Guss des Fußes, kein
     // Stoff aus der Haut) liegt auf der Haut allein und trägt keine Lage über sich.
-    function tuchDrapieren(tuch, haut, meterJe) {
+    // DIE GROBSTUFE DECKT NICHT (leib-ruhe 26, gate:kreatur-kosten (W)): `decken === false` legt die Lagen in ihre Folge, lässt
+    // aber jedes Dreieck der inneren stehen — ihr Wurf ist der Wurf-Teil des Ofens, Dreieck für Dreieck (`budgetSippen`, das Soll
+    // der Stufe). Gedeckt (`_tuchDecken`) warf der Mensch-Peer 13 329 Dreiecke gegen sein Soll 13 345. Jenseits ihrer Grenze
+    // (40 m) misst ein Pixel ≈ 4,3 cm (1080 Zeilen, 60° Sicht) — der Stich einer inneren Lage (1–7,5 mm) liegt unter einem
+    // Sechstel davon; das Verstecken zahlt sich nur nah aus.
+    function tuchDrapieren(tuch, haut, meterJe, decken) {
         var e = meterJe > 0 ? meterJe : 1,
             H = haut.map(function (m) {
                 var ga = m.geometry.attributes;
@@ -13183,7 +13235,7 @@
             }
             pa.needsUpdate = true;
         });
-        _tuchDecken(T, e);
+        _tuchDecken(T, e, decken !== false);
         return k;
     }
     // DIE GEDECKTE LAGE (leib-ruhe 24, mensch.leib.stoff): was eine äußere Lage deckt, zeichnet die innere nicht — kein Dreieck,
@@ -13196,7 +13248,14 @@
     // ein Ring sichtbarer Flächen als Puffer am Rand). Bis hier zeichnete jede Lage ganz: in der Pose häutet jede Lage mit ihren
     // eigenen Gewichten, und das grüne Kleid stach durch den Trägerrock der Frau in Fresnid (Radeon, Ruhe-Lage: 56 von 3 059
     // Paaren 1–7,5 mm außen; im Löser der Fleck am Oberschenkel); das gedeckte Kleid rechnete 6 563 Ecken mit.
-    function _tuchDecken(T, e) {
+    // DIE GEDECKTE ECKE HÄUTET MIT DER LAGE ÜBER IHR (leib-ruhe 26, mensch.leib.stoff): ihr Strahl trifft ein Dreieck der äußeren
+    // Lage, dessen Normale ihr gleich weist (≤ `lageWinkelGrad`) — die Ecke nimmt dessen Haut-Gewichte, baryzentrisch aus seinen drei
+    // Ecken (die vier stärksten Knochen, Summe 1). So hält jede Pose den Abstand der Ruhe: bis hier häutete jede Lage mit ihren
+    // eigenen Gewichten, und im Gang stach die Hose am Saum des Hemds durch (der Spieler, zehn Samen, 16 Posen: 788–2 113 Ecken
+    // über 1 mm außen, Median 5 mm, die Hüfte 0,8–0,95 m über der Sohle). Das Verfahren der Profis: das Kopieren der Gewichte von
+    // der nächsten Fläche, nur wo sie gleich weist (Abdrashitov, Raichstat, Monsen, Hill 2023, SIGGRAPH Asia: 30°). `verstecken`
+    // (die feine Stufe) nimmt danach die gedeckten Dreiecke aus dem Index; die grobe behält sie (`tuchDrapieren`).
+    function _tuchDecken(T, e, verstecken) {
         var G = TUCH_GESETZ,
             frei = function (m) {
                 var ud = (m.material && m.material.userData) || {},
@@ -13214,6 +13273,7 @@
             var c = 0.03,
                 fach = new Map(),
                 tri = [],
+                triO = [],
                 weit = 0,
                 schwung = frei(I.m);
             var fk = function (x, y, z) {
@@ -13226,6 +13286,7 @@
                 for (var t = 0; t + 2 < a.length; t += 3) {
                     var A = 3 * a[t], B = 3 * a[t + 1], C = 3 * a[t + 2], id = tri.length;
                     tri.push(p, A, B, C);
+                    triO.push(O);
                     var x0 = Math.floor(Math.min(p[A], p[B], p[C]) / c), x1 = Math.floor(Math.max(p[A], p[B], p[C]) / c),
                         y0 = Math.floor(Math.min(p[A + 1], p[B + 1], p[C + 1]) / c), y1 = Math.floor(Math.max(p[A + 1], p[B + 1], p[C + 1]) / c),
                         z0 = Math.floor(Math.min(p[A + 2], p[B + 2], p[C + 2]) / c), z1 = Math.floor(Math.max(p[A + 2], p[B + 2], p[C + 2]) / c);
@@ -13246,17 +13307,31 @@
                 benutzt = new Uint8Array(n),
                 gedeckt = new Uint8Array(n),
                 stempel = new Int32Array(tri.length / 4).fill(-1),
+                treffer = new Int32Array(n).fill(-1),
+                bary = new Float64Array(2 * n),
                 v;
             for (v = 0; v < ia.length; v++) benutzt[ia[v]] = 1;
-            // der Strahl (Möller–Trumbore) von der Ecke längs ihrer Normale, 0 < t ≤ weit
+            // die Reichweite der Gewichte: ein Zwanzigstel der Diagonale der inneren Lage (Abdrashitov et al. 2023: 0,05 × die
+            // Diagonale des Ziels) — so weit hängt ein weites Hemd über der Hose (in der Ruhe 11–27 mm, am Saum bis 66 mm)
+            var lo = [Infinity, Infinity, Infinity],
+                hi = [-Infinity, -Infinity, -Infinity];
+            for (v = 0; v < 3 * n; v++) {
+                lo[v % 3] = Math.min(lo[v % 3], p[v]);
+                hi[v % 3] = Math.max(hi[v % 3], p[v]);
+            }
+            var reich = G.lageReichAnteil * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+                bis = Math.max(weit, reich);
+            // der Strahl (Möller–Trumbore) von der Ecke längs ihrer Normale, 0 < t ≤ bis — das nächste Dreieck im ersten Fach,
+            // das trifft: bis `reich` häutet die Ecke mit ihm (`treffer`, seine Baryzentrik `bary`), bis `weit` ist sie gedeckt
             for (v = 0; v < n; v++) {
                 if (!benutzt[v]) continue;
                 var ox = p[3 * v], oy = p[3 * v + 1], oz = p[3 * v + 2],
-                    dx = nn[3 * v], dy = nn[3 * v + 1], dz = nn[3 * v + 2];
-                for (var s = 0; s <= weit + 1e-9 && !gedeckt[v]; s += c / 2) {
+                    dx = nn[3 * v], dy = nn[3 * v + 1], dz = nn[3 * v + 2],
+                    tBest = Infinity;
+                for (var s = 0; s <= bis + 1e-9 && tBest === Infinity; s += c / 2) {
                     var Lf = fach.get(fk(ox + s * dx, oy + s * dy, oz + s * dz));
                     if (!Lf) continue;
-                    for (var li = 0; li < Lf.length && !gedeckt[v]; li++) {
+                    for (var li = 0; li < Lf.length; li++) {
                         var id = Lf[li];
                         if (stempel[id / 4] === v) continue;
                         stempel[id / 4] = v;
@@ -13274,10 +13349,18 @@
                             w = f * (dx * qx + dy * qy + dz * qz);
                         if (w < 0 || u + w > 1) continue;
                         var tt = f * (e2x * qx + e2y * qy + e2z * qz);
-                        if (tt > 0 && tt <= weit) gedeckt[v] = 1;
+                        if (tt > 0 && tt <= bis && tt < tBest) {
+                            tBest = tt;
+                            treffer[v] = tt <= reich ? id : -1;
+                            bary[2 * v] = u;
+                            bary[2 * v + 1] = w;
+                        }
                     }
                 }
+                if (tBest <= weit) gedeckt[v] = 1;
             }
+            _lageHaeuten(I, triO, tri, treffer, bary);
+            if (!verstecken) return;
             // der Saum: versteckt nur, wo keine ungedeckte gezeichnete Ecke näher liegt als der Schwung beider
             var b = schwung + aussen.reduce(function (m, O) { return Math.max(m, frei(O.m)); }, 0),
                 offen = new Map(),
@@ -13334,6 +13417,93 @@
                 });
             }
         });
+    }
+    // Die Haut-Gewichte der gedeckten Ecken einer inneren Lage `I` aus ihrem Treffer (`_tuchDecken`): Dreieck `treffer[v]` der
+    // äußeren Lage `triO`, Baryzentrik `bary` — nur wo dessen Normale der Ecke gleich weist (`lageWinkelGrad`) und jeder Knochen
+    // auch am Skelett der inneren hängt (sonst behält die Ecke ihre eigenen). Schreibt skinIndex/skinWeight der Geometrie; die
+    // Zahl der gehäuteten Ecken steht an ihr (`__lageHaut`).
+    function _lageHaeuten(I, triO, tri, treffer, bary) {
+        var geo = I.m.geometry,
+            ga = geo.attributes,
+            sk = I.m.skeleton;
+        if (!ga.skinIndex || !ga.skinWeight || !sk) return 0;
+        var cosMin = Math.cos((TUCH_GESETZ.lageWinkelGrad * Math.PI) / 180),
+            nn = I.b.n,
+            si = ga.skinIndex.array,
+            sw = ga.skinWeight.array,
+            eins = ga.skinWeight.normalized && !(sw instanceof Float32Array) ? Math.pow(2, 8 * sw.BYTES_PER_ELEMENT) - 1 : 1,
+            karte = new Map(),
+            k = 0;
+        // je äußerer Lage: ihr Knochen j → der Knochen der inneren (dasselbe Objekt, sonst derselbe Name; −1 fehlt)
+        var knochen = function (O) {
+            var m = karte.get(O);
+            if (m) return m;
+            var ob = (O.m.skeleton && O.m.skeleton.bones) || [];
+            m = ob.map(function (b) {
+                var x = sk.bones.indexOf(b);
+                if (x < 0)
+                    for (var q = 0; q < sk.bones.length && x < 0; q++) if (sk.bones[q].name === b.name) x = q;
+                return x;
+            });
+            karte.set(O, m);
+            return m;
+        };
+        for (var v = 0; v < treffer.length; v++) {
+            var id = treffer[v];
+            if (id < 0) continue;
+            var O = triO[id / 4],
+                P = tri[id],
+                A = tri[id + 1],
+                B = tri[id + 2],
+                C = tri[id + 3];
+            var ax = P[B] - P[A], ay = P[B + 1] - P[A + 1], az = P[B + 2] - P[A + 2],
+                bx = P[C] - P[A], by = P[C + 1] - P[A + 1], bz = P[C + 2] - P[A + 2],
+                nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx,
+                l = Math.hypot(nx, ny, nz); // prettier-ignore
+            if (!(l > 0) || (nx * nn[3 * v] + ny * nn[3 * v + 1] + nz * nn[3 * v + 2]) / l < cosMin) continue;
+            var oa = O.m.geometry.attributes,
+                osi = oa.skinIndex && oa.skinIndex.array,
+                osw = oa.skinWeight && oa.skinWeight.array,
+                kn = knochen(O),
+                u = bary[2 * v],
+                w = bary[2 * v + 1],
+                ecken = [A / 3, B / 3, C / 3],
+                anteil = [1 - u - w, u, w],
+                summe = new Map(),
+                fehlt = !osi || !osw;
+            for (var c = 0; c < 3 && !fehlt; c++)
+                for (var s = 0; s < 4; s++) {
+                    var gw = anteil[c] * osw[4 * ecken[c] + s];
+                    if (!(gw > 0)) continue;
+                    var j = kn[osi[4 * ecken[c] + s]];
+                    if (!(j >= 0)) {
+                        fehlt = true;
+                        break;
+                    }
+                    summe.set(j, (summe.get(j) || 0) + gw);
+                }
+            if (fehlt || !summe.size) continue;
+            var vier = Array.from(summe).sort(function (x, y) {
+                    return y[1] - x[1];
+                }).slice(0, 4),
+                ges = vier.reduce(function (t, x) {
+                    return t + x[1];
+                }, 0);
+            // die Gewichte in der Skala der Spalte (normiert ganzzahlig: Uint16 trägt 1 als 65 535), der Rest der Rundung am stärksten
+            var rest = eins;
+            for (s = 3; s >= 0; s--) {
+                var q = s >= vier.length ? 0 : s ? (eins === 1 ? vier[s][1] / ges : Math.round((eins * vier[s][1]) / ges)) : rest;
+                si[4 * v + s] = s < vier.length ? vier[s][0] : 0;
+                sw[4 * v + s] = q;
+                rest -= q;
+            }
+            k++;
+        }
+        if (k) {
+            ga.skinIndex.needsUpdate = ga.skinWeight.needsUpdate = true;
+            geo.userData.__lageHaut = (geo.userData.__lageHaut || 0) + k;
+        }
+        return k;
     }
     // DER TAKT DES TUCHS: die Stufe des Gitters am Schirm (`pxM` Bildpunkte je Meter am Leib; ohne: die feinste — das Labor),
     // die Knochen des Bilds (die Welt-Matrizen müssen stehen), daraus je Punkt seine Haut-Pose (das Ziel) und DIE SCHWERE ALS
@@ -13521,7 +13691,8 @@
             dB = z._dB,
             mF = z.mF,
             inv = z.inv,
-            pt = z._pt || (z._pt = new Float64Array(3));
+            pt = z._pt || (z._pt = new Float64Array(3)),
+            sN = z.sitz ? z._sitzNah : null;
         for (var i = 0; i < D.n; i++) {
             if (D.benutzt && !D.benutzt[i]) continue;
             var o = 3 * i;
@@ -13557,6 +13728,20 @@
                     ux += inv[0] * cx + inv[1] * cy + inv[2] * cz;
                     uy += inv[3] * cx + inv[4] * cy + inv[5] * cz;
                     uz += inv[6] * cx + inv[7] * cy + inv[8] * cz;
+                }
+            }
+            // der Sitz (leib-ruhe 26, `_tuchSitz`): trägt ein Elter den Sitz nah, prüft die Ecke ihn selbst — in die Welt durch ihre
+            // Knochen, auf die Fläche gehoben, zurück (die Zelle des Gitters ist 7–14 cm: zwischen gehobenen Punkten hing der Rock
+            // sonst weiter durch die Bank, 384 gezeichnete Ecken bis 38 cm tief)
+            if (sN && (sN[e0 / 3] || sN[e1 / 3] || sN[e2 / 3])) {
+                _tuchBlend(Bk, D.bi, D.bw, i, mF, 0);
+                var sx = D.r[o] + ux, sy = D.r[o + 1] + uy, sz = D.r[o + 2] + uz,
+                    hub = _sitzHub(z.sitz, mF[0] * sx + mF[3] * sy + mF[6] * sz + mF[9], mF[1] * sx + mF[4] * sy + mF[7] * sz + mF[10], mF[2] * sx + mF[5] * sy + mF[8] * sz + mF[11], 0); // prettier-ignore
+                if (hub > 0) {
+                    _m3inv(mF, 0, inv);
+                    ux += inv[1] * hub;
+                    uy += inv[4] * hub;
+                    uz += inv[7] * hub;
                 }
             }
             a[o] = D.ruhe[o] + fI[0] * ux + fI[1] * uy + fI[2] * uz;
