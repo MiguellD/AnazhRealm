@@ -2914,18 +2914,23 @@ hauptLauf(async () => {
         const LGd = FC.LICHT_GESETZ.laterne;
         const LWd = FC.LICHT_GESETZ.wandlaterne;
         const wandSoll = Math.sqrt(Math.max(0, (LGd.hoeheM ** 2 + LGd.kernM ** 2) / 2 - LGd.kernM ** 2));
+        // DAS LICHT DER SORTE (haus-fern-heil, die Leuchten-Leser): jede Quelle trägt das Datum ihres Rezepts (fachwerk `leuchteGestalt`
+        // → PRESETS fx.licht, derselbe Leser wie die Welt `_lichtDatumDerGestalt`), der Abstand je Weg rechnet mit der Sorte des Plans
+        // (`leuchteDesPlans`, wie der Setzer `leuchteDatum`) — bis hier rechnete die Linse jede Quelle als Glühstrumpf (2 000 lm), der
+        // Kienspan des Jahrs 1238 (13 lm) trug 8 Wege „ohne den Abstand des Gesetzes“
+        const datumVon = (sorte, wand) => FC.PRESETS[FC.leuchteGestalt(sorte, !!wand)].fx.licht;
         // der Abstand je Weg nach dem Gesetz der Klasse (s = Φ · U · MF ÷ (Ē · w), der Streifen ab dem Fuß über die Breite): weicht der
         // Plan ab oder fehlt `licht`, zählt der Weg als ohne Gesetz und das Tor fällt
         const KL = FC.LICHT_KLASSE;
         const klasseVon = (pl) => (KL ? KL[pl.staedtisch ? KL.stadt : KL.dorf] : null);
         const sSoll = (pl, rd) => {
             const w = 2 * wegRandSoll(pl, rd);
-            return KL ? FC.lichtFlaecheM2(LGd, pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
+            return KL ? FC.lichtFlaecheM2(datumVon(FC.leuchteDesPlans(pl).sorte), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
         };
         const lux = (L, x, z) => {
             let e = 0;
             for (const l of L) {
-                const G = l.wand ? LWd : LGd;
+                const G = datumVon(l.sorte, l.wand);
                 const d2 = (l.x - x) ** 2 + (l.z - z) ** 2;
                 if (d2 > G.reichweiteM ** 2) continue;
                 const r2 = d2 + G.hoeheM ** 2;
@@ -2938,7 +2943,7 @@ hauptLauf(async () => {
             const tu = sl.tuer;
             return tu && tu.W > 0 && tu.D > 0 ? kasten(sl.x, sl.z, sl.phi, tu.W / 2, tu.D / 2, x, z) : Infinity;
         };
-        const brennt = (l) => ((l.wand ? LWd : LGd) || { zeit: {} }).zeit.nacht > 0;
+        const brennt = (l) => datumVon(l.sorte, l.wand).zeit.nacht > 0;
         const wegPunkt = (rd, u) => {
             const P = rd.pts || [];
             let acc = 0;
@@ -3094,7 +3099,9 @@ hauptLauf(async () => {
             [2, 10],
             [1, 8],
         ])
-            for (const epoche of [undefined, "antike"]) {
+            // die Moderne trägt die Klasse (Gas, Glühstrumpf: `leuchteDesPlans` ort „klasse“) — ohne sie misst das Tor keinen Meter
+            // Gasse (bis haus-fern-heil: 23 Pläne, 0 Meter, seit haus-technik-1 jeder Stand ohne Epoche im Kienspan)
+            for (const epoche of [undefined, "antike", "moderne"]) {
                 const pl = FC.exportSettlement({ seed, nH, epoche });
                 const d = dorfLicht(pl);
                 lichtN++;
@@ -3276,7 +3283,7 @@ hauptLauf(async () => {
             };
         };
         {
-            const pl = FC.exportSettlement({ seed: 7, nH: 16 });
+            const pl = FC.exportSettlement({ seed: 7, nH: 16, epoche: "moderne" }); // die Moderne hängt Laternen an die Wand (ohne Epoche: eine einzige, am nassen Haus)
             const j = (pl.laternen.find((l) => l.wand) || {}).slot;
             const o = Number.isInteger(j) && pl.slots[j] ? pl.slots[j].obb : null;
             const v2 = o
@@ -3286,7 +3293,12 @@ hauptLauf(async () => {
                       {
                           hoeheAt: () => 10,
                           flaeche: () => () => 10,
-                          wasserAt: (x, z) => Math.hypot(x - o.cx, z - o.cz) < 1.0, // nur der Grund von Slot j ist nass
+                          // nur der Grund von Slot j ist nass: sein Grundriss 0,7 m innen (der Saum des Nachbarn, ORT_GESETZ 0,6 m,
+                          // reicht nie hinein) — die Scheibe von 1 m um die Mitte fiel zwischen das 2-m-Raster von `slotImWasser`
+                          wasserAt: (x, z) => {
+                              const [u, v] = lokal(o.cx, o.cz, o.phi, x, z);
+                              return Math.abs(u) <= o.ex - 0.7 && Math.abs(v) <= o.ez - 0.7;
+                          },
                           // der Acker auf dem flachen Grund (gelaende-core: Gefälle 0 trägt), wie `ortCtx.ackerLiegt`
                           ackerLiegt: (x, z, ex, ez, phi) =>
                               globalThis.__gelaendeCore.ackerHangTraegt(globalThis.__gelaendeCore.ackerGefaelle(() => 10, x, z, ex, ez, phi)),
@@ -3310,20 +3322,22 @@ hauptLauf(async () => {
             );
         }
         {
-            const pl = FC.exportSettlement({ seed: 7, nH: 12 });
+            // die Pläne im Stand der Klasse (Gas und Glühstrumpf, `leuchteDesPlans`): davor schuldet kein Meter Gasse E_min
+            const pl = FC.exportSettlement({ seed: 7, nH: 12, epoche: "moderne" });
+            const sorte = FC.leuchteDesPlans(pl).sorte;
             const o0 = pl.slots[0].obb;
             const p0 = pl.roads[0].pts[2];
             const w0 = pl.roads[0].w;
             const inDerFahrbahn = dorfLicht(
                 Object.assign({}, pl, {
                     laternen: pl.laternen.concat([
-                        { x: p0.x - Math.sin(p0.th) * (w0 / 4), z: p0.z + Math.cos(p0.th) * (w0 / 4), th: 0 },
+                        { x: p0.x - Math.sin(p0.th) * (w0 / 4), z: p0.z + Math.cos(p0.th) * (w0 / 4), th: 0, sorte },
                     ]),
                 })
             );
             // DIE DICHTE GASSE: derselbe Plan ohne seine Wandlaternen — die Marken der dichten Gasse sind dunkel; eine
             // Wandlaterne 0,9 m von ihrem Stand weg hängt an keiner Wand
-            const plG = FC.exportSettlement({ seed: 11, nH: 40 }); // die Stadt (P2) mit 41 m Gasse: ohne ihre Wandlaternen 25 unter E_min — das Dorf 7 16 trägt seit nacht-licht-klasse keinen Meter Gasse
+            const plG = FC.exportSettlement({ seed: 7, nH: 18, epoche: "moderne" }); // die Stadt (P2) im Gas mit 8 m Gasse (11 40 der Moderne trägt keinen Meter)
             const ohneWand = dorfLicht(Object.assign({}, plG, { laternen: plG.laternen.filter((l) => !l.wand) }));
             // DER PLAN OHNE DIE KLASSE (nacht-licht-klasse): seine Wege tragen keinen Abstand — das Tor fällt, nie misst es mit einer
             // Zahl; und der Plan, dessen Wege einen Abstand neben dem Gesetz tragen (das 1,5-Fache: ein Zwilling der Zahl je Ort)
@@ -3356,6 +3370,7 @@ hauptLauf(async () => {
                                 x: o0.cx + (o0.ex + 0.45) * Math.cos(o0.phi || 0),
                                 z: o0.cz - (o0.ex + 0.45) * Math.sin(o0.phi || 0),
                                 th: 0,
+                                sorte,
                             },
                         ]),
                     })
@@ -4646,13 +4661,11 @@ hauptLauf(async () => {
                         haeuser: st.architectures.slice(vorher).filter(istHaus).length,
                         zweitVor: iZweit >= 0 && iZweit < iZ,
                     };
-                    const PR = globalThis.__fachwerkCore.PRESETS;
-                    const laternen = st.architectures.filter(
-                        (e) =>
-                            [PR.laterne?.fx?.licht, PR.wandlaterne?.fx?.licht].includes(r._lichtDatumDerGestalt(e)) &&
-                            (P.laternen || []).some((l) => amOrt(e, l))
-                    );
-                    const masten = laternen.filter((e) => r._lichtDatumDerGestalt(e) === PR.laterne?.fx?.licht);
+                    // die Gestalt je Laterne liest der EINE Leser der Welt (`_laterneBauplan`: die Sorte des Plans, fachwerk
+                    // `leuchteGestalt`) — bis haus-fern-heil zählte die Linse nur das Datum des Bezugs (`laterne`), das Jahr 904 trug 0
+                    const gestaltAm = (e, l) => e.type === r._laterneBauplan(l, "linse") && !!r._lichtDatumDerGestalt(e) && amOrt(e, l);
+                    const laternen = st.architectures.filter((e) => (P.laternen || []).some((l) => gestaltAm(e, l)));
+                    const masten = laternen.filter((e) => (P.laternen || []).some((l) => !l.wand && gestaltAm(e, l)));
                     // gezählt am EXPORT (die Slots des Studios): der Plan v2 wirft nasse Slots, bevor er steht (fachwerk `ortPlan`,
                     // `wasserSlots`) — an ihm gezählt sähe die Linse die Häuser nie, die ein Ort ohne trockenen Grund verliert
                     res.slots = plan.slots.length;
