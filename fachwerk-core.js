@@ -12175,6 +12175,123 @@
         var unten = Math.min(m.yK0, m.yKr != null ? m.yKr : m.yK0, m.yB != null ? m.yB - (m.kbY || 0) : m.yK0);
         return unten < m.yL ? Math.max(m.yL - unten, m.yK1 - m.yL, m.kb / 2, m.yB != null ? m.bx : 0) : 0;
     }
+    // ════ DIE NORMTEILE (baukasten K2) — EIN Satz parametrischer Holz-Teile: Latte · Brett · Bohle · Pfosten · Balken · Daube ·
+    //      Reif. Die Querschnitte des Schnittholzes nach DIN 4074-1 (Sortierung nach der Tragfähigkeit): Latte d ≤ 40 mm und
+    //      b < 80 mm · Brett d ≤ 40 mm, b ≥ 80 mm · Bohle d > 40 mm, b > 3 d · Kantholz (der Pfosten) b ≤ h ≤ 3 b · Balken ein
+    //      Kantholz mit h ≥ 200 mm. Die Daube nach dem Böttcher (Barrique 225 l: 95 cm hoch, Bauch ⌀ 70, Kopf ⌀ 55 cm — Kopf/Bauch
+    //      0,79 —, Daube 22–27 mm, 6–8 Reifen, leer ≈ 45 kg). Jedes Teil leitet aus Art, Maßen und seinem Holz (die Zeile im
+    //      Stoff-Gesetz, schmiede-core `STOFF_GESETZ`) Volumen, Masse, Tragkraft (Biegung σ_B/3 und Durchbiegung L/300 unter
+    //      gleichmäßiger Last, der Balken auf zwei Stützen) und seine Zeile im Bauplan (`teil`: das Format von bp.parts) — der
+    //      Wirt liest die Teile, die Familie aus* baut aus denselben Teilen ihre Geometrie (`ausNormteile`). Ein Maß außerhalb
+    //      seines Bands bricht laut.
+    var NORMTEIL = {
+        latte: { d: [0.012, 0.04], b: [0.02, 0.08] },
+        brett: { d: [0.012, 0.04], b: [0.08, 0.32] },
+        bohle: { d: [0.04, 0.12], bZuD: 3 },
+        pfosten: { d: [0.04, 0.3], hZuB: 3 },
+        balken: { d: [0.1, 0.4], hMin: 0.2, hZuB: 3 },
+        daube: { d: [0.018, 0.035], b: [0.04, 0.14] },
+        reif: { d: [0.0015, 0.006], b: [0.02, 0.06], stoff: "eisen" },
+        fuge: 0.003,
+        // die Gestalten aus Normteilen: die Kiste (Bretter 2 cm, Leisten innen), das Fass (Barrique-Verhältnis, 6 Reifen)
+        kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, holz: "eiche:geoelt" },
+        fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, holz: "eiche:geoelt" },
+    };
+    function _normBand(art, wert, band, was) {
+        if (!(wert >= band[0] - 1e-9 && wert <= band[1] + 1e-9))
+            throw new Error("NORMTEIL " + art + ": " + was + " " + wert + " außerhalb [" + band[0] + ", " + band[1] + "] (DIN 4074-1 / der Böttcher)");
+    }
+    // ein Teil: { art, L (Länge längs `achse`), b (Breite), d (Dicke), achse "x"|"y"|"z", pos [x,y,z], rot [rx,ry,rz], holz }
+    // die Breite liegt quer zur Länge in der Ebene `quer` (Vorgabe: die erste freie Achse in x → y → z)
+    function normteil(art, m) {
+        var N = NORMTEIL[art];
+        if (!N) throw new Error("NORMTEIL: die Art „" + art + "“ kennt das Gesetz nicht");
+        var L = m.L, b = m.b, d = m.d;
+        if (N.d) _normBand(art, d, N.d, "Dicke");
+        if (N.b) _normBand(art, b, N.b, "Breite");
+        if (N.bZuD && !(b > N.bZuD * d - 1e-9)) throw new Error("NORMTEIL " + art + ": b " + b + " ≤ " + N.bZuD + " d");
+        if (N.hZuB && !(b <= N.hZuB * d + 1e-9 && b >= d - 1e-9)) throw new Error("NORMTEIL " + art + ": h/b außerhalb 1–" + N.hZuB);
+        if (N.hMin && !(Math.max(b, d) >= N.hMin - 1e-9)) throw new Error("NORMTEIL " + art + ": h unter " + N.hMin + " m");
+        var G = _holzGesetz(), stoff = N.stoff || "holz", spec = stoff === "holz" ? m.holz || "holz" : null;
+        var zeile = spec ? G.zeile(G.holzSpec(spec).art) : G.zeile(stoff);
+        var vol = L * b * d, achse = m.achse || "y", quer = m.quer || (achse === "x" ? "y" : "x");
+        var size = { x: d, y: d, z: d };
+        size[achse] = L;
+        size[quer] = b;
+        // die Tragkraft (N, gleichmäßig über L, auf zwei Stützen): Biegung M = qL²/8 ≤ σ_B/3 · W (W = b d²/6) und Durchbiegung
+        // 5 q L⁴ / (384 E I) ≤ L/300 (I = b d³/12) — die flache Lage (die Last quer zur Breite)
+        var W = (b * d * d) / 6, I = (b * d * d * d) / 12;
+        var qB = (8 * (zeile.sigB / 3) * W) / (L * L), qD = (384 * zeile.E * I) / (5 * 300 * L * L * L);
+        var teil = { shape: "box", material: stoff, size: size, position: { x: m.pos[0], y: m.pos[1], z: m.pos[2] } };
+        if (spec) teil.holz = spec;
+        if (m.rot && (m.rot[0] || m.rot[1] || m.rot[2])) teil.rotation = { x: m.rot[0], y: m.rot[1], z: m.rot[2] };
+        if (m.zyl) {
+            // der Reif und der Boden des Fasses: ein flacher Zylinder (size.x = ⌀ oben, size.z = ⌀ unten, size.y = Höhe)
+            teil.shape = "cylinder";
+            teil.segments = m.zyl.seg;
+            teil.size = { x: m.zyl.D, y: m.zyl.h, z: m.zyl.D };
+            vol = m.zyl.voll ? (Math.PI * m.zyl.D * m.zyl.D * m.zyl.h) / 4 : Math.PI * m.zyl.D * m.zyl.h * d;
+        }
+        return { art: art, L: L, b: b, d: d, achse: achse, holz: spec, stoff: stoff, vol: vol, masse: vol * zeile.rho, tragkraft: Math.min(qB, qD) * L, teil: teil };
+    }
+    // DIE KISTE aus Brettern: Boden und Deckel je `m` Bretter längs x, die vier Wände je `n` Reihen (Bretter längs ihrer Wand), vier
+    // Leisten innen in den Ecken (die Latte, an der die Bretter genagelt sind). Die Hülle: der Kasten L × H × B.
+    function _normKiste(p) {
+        var K = Object.assign({}, NORMTEIL.kiste, p || {}), d = K.d, f = NORMTEIL.fuge, T = [], i;
+        var Hw = K.H - 2 * d, n = Math.max(1, Math.round(Hw / K.reihe)), bw = (Hw - (n - 1) * f) / n;
+        var m = Math.max(1, Math.round(K.B / 0.2)), bb = (K.B - (m - 1) * f) / m;
+        for (i = 0; i < m; i++) {
+            var z = -K.B / 2 + bb / 2 + i * (bb + f);
+            T.push(normteil("brett", { L: K.L, b: bb, d: d, achse: "x", quer: "z", pos: [0, d / 2, z], holz: K.holz }));
+            T.push(normteil("brett", { L: K.L, b: bb, d: d, achse: "x", quer: "z", pos: [0, K.H - d / 2, z], holz: K.holz }));
+        }
+        for (i = 0; i < n; i++) {
+            var y = d + bw / 2 + i * (bw + f);
+            for (var s = -1; s <= 1; s += 2) {
+                T.push(normteil("brett", { L: K.L, b: bw, d: d, achse: "x", quer: "y", pos: [0, y, s * (K.B / 2 - d / 2)], holz: K.holz }));
+                T.push(normteil("brett", { L: K.B - 2 * d, b: bw, d: d, achse: "z", quer: "y", pos: [s * (K.L / 2 - d / 2), y, 0], holz: K.holz }));
+            }
+        }
+        var e = K.leiste;
+        for (i = 0; i < 4; i++)
+            T.push(normteil("latte", { L: Hw, b: e, d: e, achse: "y", pos: [(i & 1 ? 1 : -1) * (K.L / 2 - d - e / 2), d + Hw / 2, (i & 2 ? 1 : -1) * (K.B / 2 - d - e / 2)], holz: K.holz }));
+        return _normGestalt(T, { shape: "box", material: "holz", size: { x: K.L, y: K.H, z: K.B }, position: { x: 0, y: K.H / 2, z: 0 } });
+    }
+    // DAS FASS aus Dauben: der Bauch ⌀ D in der Mitte, der Kopf ⌀ D · kopf an beiden Enden, je Daube zwei gerade Stücke
+    // (Kopf → Bauch → Kopf: der gebogene Umriss als Polygon der Teile-Liste; die gebogene Daube baut `ausDaube`), die
+    // Zahl der Dauben aus dem Umfang (π D ÷ `daube`), zwei Böden in der Kimme, sechs Reifen auf dem Umriss.
+    function _normFass(p) {
+        var F = Object.assign({}, NORMTEIL.fass, p || {}), d = F.d, T = [], i;
+        var R = F.D / 2, r0 = (F.D * F.kopf) / 2, n = Math.max(8, Math.round((Math.PI * F.D) / F.daube)), b = (Math.PI * (R + r0)) / n;
+        var h2 = F.H / 2, t = Math.atan2(R - r0, h2), lS = Math.hypot(h2, R - r0), rM = (R + r0) / 2 - d / 2;
+        for (i = 0; i < n; i++) {
+            var a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, h2 / 2, s * rM], rot: [0, -a, -t], holz: F.holz }));
+            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, (3 * h2) / 2, s * rM], rot: [0, -a, t], holz: F.holz }));
+        }
+        var rAn = function (y) { return r0 + (R - r0) * (1 - Math.abs(y - h2) / h2); };
+        for (i = 0; i < 2; i++) {
+            var yb = i ? F.H - F.kimme : F.kimme;
+            T.push(normteil("brett", { L: 2 * rAn(yb) - 2 * d, b: 0.3, d: F.boden, achse: "x", quer: "z", pos: [0, yb, 0], zyl: { D: 2 * rAn(yb) - 2 * d, h: F.boden, seg: n, voll: true }, holz: F.holz }));
+        }
+        for (i = 0; i < F.reif.length; i++) {
+            var yr = F.reif[i] * F.H, Dr = 2 * (rAn(yr) + F.reifD);
+            T.push(normteil("reif", { L: Math.PI * Dr, b: F.reifB, d: F.reifD, achse: "x", pos: [0, yr, 0], zyl: { D: Dr, h: F.reifB, seg: n } }));
+        }
+        return _normGestalt(T, { shape: "cylinder", material: "holz", segments: n, size: { x: F.D, y: F.H, z: F.D }, position: { x: 0, y: h2, z: 0 } });
+    }
+    function _normGestalt(T, huelle) {
+        var masse = 0, vol = 0;
+        for (var i = 0; i < T.length; i++) (masse += T[i].masse), (vol += T[i].vol);
+        huelle.masse = masse;
+        return { teile: T, parts: T.map(function (t) { return t.teil; }), huelle: huelle, masse: masse, vol: vol };
+    }
+    var NORM_GESTALT = { kiste: _normKiste, fass: _normFass };
+    // die Gestalt aus Normteilen beim Namen (der Bauplan des Wirts liest `parts` und `huelle`, das Möbel des Hauses die Teile)
+    function normGestalt(name, p) {
+        if (!NORM_GESTALT[name]) throw new Error("NORMTEIL: die Gestalt „" + name + "“ steht nicht im Satz (" + Object.keys(NORM_GESTALT).join(" · ") + ")");
+        return NORM_GESTALT[name](p);
+    }
     // DIE STUFE 3 DER AUSSTATTUNG (nurWurf, S3): die Grundform als EIN Gitter in EINEM Stoff (Rolle stein) — sie wirft für
     // die L1 (die L0 wirft selbst: nah, höchstens drei im Bild); ihre Hülle (`ausHuelle`) reist als Beipack `__fern`.
     // Dieselben Maße wie die Stufen 0/1 (Ring R + Steinbreite, Tisch und Plane, Kranz, Pfosten, First): Feuerstelle der
@@ -18488,6 +18605,10 @@
         // die Arten des Buchs als Literal (die Karte liest sie statisch, diag-atlas --find): die Geräte des Spielplatzes je ihre Art
         PARAMS_BY_KIND: { haus: PARAMS, ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, schaukel: GERAET_PARAMS, rutsche: GERAET_PARAMS, klettergeruest: GERAET_PARAMS, wippe: GERAET_PARAMS, reck: GERAET_PARAMS, balken: GERAET_PARAMS, wand: GERAET_PARAMS, hangelleiter: GERAET_PARAMS, graben: GRABEN_PARAMS },
         buildInstance: buildInstance,
+        // DIE NORMTEILE (baukasten K2): das Gesetz der Teile, ein Teil, die Gestalt aus Teilen (Kiste, Fass)
+        NORMTEIL: NORMTEIL,
+        normteil: normteil,
+        normGestalt: normGestalt,
         // B7 — die Wirts-Zeilen der Werke (Bank, Leiter): Bauplan-Namensraum und Substanz in den Maßen der Gestalt
         KIND_POLICY: KIND_POLICY,
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
