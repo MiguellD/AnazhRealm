@@ -384,8 +384,17 @@ function ortVerdikt(m) {
         fehl.push(
             `GT auf dem Dorfweg ${m.gtWeg} m in ${m.gtEnde > 0 ? m.gtEnde : 8} s (${gt8} m je 8 s, Soll ≥ ${GT_SOLL_M})${m.gtSteckt ? ` — steckt nach ${m.gtSteckt.s} m: ${m.gtSteckt.naechster || "kein Bau"} in ${m.gtSteckt.abstand} m` : ""}`
         );
-    if (!(m.quellenGasse >= GASSE_SOLL))
-        fehl.push(`Dorf-Licht der Gasse nachts ${m.quellenGasse} sichtbare Quellen (Soll ≥ ${GASSE_SOLL})`);
+    // DAS ZIEL DES DORF-LICHTS (haus-planum-1, fachwerk `lichtLuecken`): kein Weg-Punkt und kein Haus liegt weiter als die doppelte
+    // Reichweite vom nächsten brennenden Licht. Bis hier stand die feste Zahl „≥ 4 sichtbare Quellen im Bild der Gasse“ für das
+    // Ziel: das Dorf, dessen Gesetz der Zeit drei Feuer setzt (Platz, Schenke, Knoten; der fernste Weg-Punkt 97,4 m vom nächsten,
+    // 2 × 51,8 = 103,6 m), stand rot, obwohl kein Weg im Dunkeln lag.
+    const dl = m.lichtLuecken;
+    if (!(dl && dl.n === 0))
+        fehl.push(
+            dl && dl.fern
+                ? `Dorf-Licht nachts ${dl.n} Weg-Punkte und Häuser weiter als die doppelte Reichweite vom nächsten Licht (der fernste bei ${dl.fern.x.toFixed(1)} ${dl.fern.z.toFixed(1)}: ${Number.isFinite(dl.fern.d) ? dl.fern.d.toFixed(1) : "kein Licht"} m, Soll ≤ ${dl.fern.soll.toFixed(1)})`
+                : `Dorf-Licht nachts ohne Messung der Deckung (lichtLuecken ${JSON.stringify(dl)})`
+        );
     // der Pool trägt jede sichtbare Quelle der Gasse, bis er voll ist (LICHT_POOL.plaetze) — ≥ 1 ließ 4 sichtbare Köpfe mit
     // einem einzigen hellen durch, die Klasse „1 von 6 Laternen im Bild hell“
     const poolSoll = Math.min(m.quellenGasse || 0, m.poolPlaetze || 0);
@@ -418,7 +427,7 @@ function poseSicht(pose, augeY, hoehe, rechtecke) {
     return [gel, bau].filter(Boolean);
 }
 
-// DAS DORF-LICHT DER GASSE (K10: ≥ 4 sichtbare Quellen im Nachtbild der Gasse) — rein:
+// DAS DORF-LICHT DER GASSE (die sichtbaren Quellen im Nachtbild der Gasse — das Soll des Licht-Pools, `ortVerdikt`) — rein:
 // quellen = die brennenden Leuchtquellen des Orts mit Leib ([x, z] je Quelle, Welt), wege = die Wege des Plans ([[x, z], …]
 // je Weg, Welt), haeuser = die Grundrisse mit Dach ({cx, cz, ex, ez, phi}, Welt), hfov = der waagrechte Öffnungswinkel des
 // Bildes (rad). Die Gasse ist der Stand auf einem Weg-Punkt mit Blick längs des Wegs zu einem Punkt 12–40 m weiter, nie
@@ -507,7 +516,6 @@ function gassenLicht(quellen, wege, haeuser, hfov) {
         ? { n: best.n, pose: best.pose, je: best.je, verdeckt: best.verdeckt }
         : { n: 0, pose: null, je: [], verdeckt: 0 };
 }
-const GASSE_SOLL = 4;
 
 // DIE STADT ALS NETZ VON KACHELN (w28-stadt-funktion · w28-stadt-netz; fachwerk `viertelWort`, `kachelNetz`, `exportSettlement`
 // mit dp.kachel — rein): (a) das Ring-Gesetz an acht Städten von der Wand bis zum Tausendfachen — die Summe aller Kacheln ist die
@@ -871,5 +879,4 @@ module.exports = {
     GT_SOLL_M,
     poseSicht,
     gassenLicht,
-    GASSE_SOLL,
 };
