@@ -4831,16 +4831,46 @@ L.perspektive("mensch", (() => {
                             }
                             if (!window.__trasseDerStation.gelegt) return { fehlt: "der Welt-Akt trasse legte keine Trasse: worldMeta.trassen trägt sie nicht (stamm/siedlung-ort.js _trasseLegen)" };
                         }
+                        // DER GÜRTEL LIEGT AN DER LINIE DES GESETZES (Trasse Kopf 3: die Suche legt keine Gerade mehr, |z − z0| mäße eine Linie, die es nicht gibt):
+                        // ohne Trasse die reine Linie derselben Zeile (`_trasseLinie`, nichts gelegt), mit Trasse die gelegten Beine (`_trassenBeine`); ein Bein =
+                        // [x0, z0, x1, z1, jahr]. Je Zelle der Abstand zur Linie, dazu ihre Länge im Ring (die Fläche des Gürtels = Länge × 400 m).
+                        const gk = a.zeit.k === "mit" ? "mit" : "ohne";
+                        let G = window.__trasseGuertel && window.__trasseGuertel[gk];
+                        if (!G) {
+                            if (typeof r._trasseLinie !== "function" || typeof r._trassenBeine !== "function") return { fehlt: "die Welt nennt die Linie der Trasse nicht: stamm/siedlung-ort.js trägt kein _trasseLinie / _trassenBeine" };
+                            const B = gk === "mit" ? r._trassenBeine() : (r._trasseLinie([mit.x0, mit.z, mit.x1, mit.z]) || {}).beine;
+                            if (!Array.isArray(B) || !B.length) return { fehlt: "die Linie der Trasse trägt keine Beine (" + gk + " Trasse)" };
+                            const p = r.state.playerMesh.position, SG = AnazhRealm._siedlungGesetz(), ringM = 9 * ((SG && SG.cellM) || 512);
+                            let lg = 0;
+                            for (const b of B) {
+                                const L = Math.hypot(b[2] - b[0], b[3] - b[1]), n = Math.max(1, Math.ceil(L / 4));
+                                for (let k = 0; k < n; k++) {
+                                    const f = (k + 0.5) / n;
+                                    if (Math.abs(b[0] + f * (b[2] - b[0]) - p.x) <= ringM && Math.abs(b[1] + f * (b[3] - b[1]) - p.z) <= ringM) lg += L / n;
+                                }
+                            }
+                            G = { B, lg };
+                            (window.__trasseGuertel = window.__trasseGuertel || {})[gk] = G;
+                        }
                         const c = r._autoSettlementCellInfo(a.ort.cx, a.ort.cz);
-                        return { da: c ? 1 : 0, z: c ? c.z : null, nH: c ? c.nH || 0 : 0, an: c && c.trasse != null && c.trasse >= 0 ? 1 : 0 };
+                        let d = null;
+                        if (c) {
+                            d = Infinity;
+                            for (const b of G.B) {
+                                const ux = b[2] - b[0], uz = b[3] - b[1], L2 = ux * ux + uz * uz || 1;
+                                const s = Math.max(0, Math.min(1, ((c.x - b[0]) * ux + (c.z - b[1]) * uz) / L2));
+                                d = Math.min(d, Math.hypot(b[0] + s * ux - c.x, b[1] + s * uz - c.z));
+                            }
+                        }
+                        return { da: c ? 1 : 0, d, lg: G.lg, nH: c ? c.nH || 0 : 0, an: c && c.trasse != null && c.trasse >= 0 ? 1 : 0 };
                     };
-                    const ZURUECK = "const s = window.__trasseDerStation; if (!s) return { stand: 'unberührt' }; const wm = r.state.worldMeta; if (s.hatte) wm.trassen = s.alt; else delete wm.trassen; delete window.__trasseDerStation; if (typeof r._scheduleEditSave === 'function') r._scheduleEditSave(); return { stand: 'zurück', n: r._trassenDerWelt().length };";
-                    const ringM = 9 * SPUR.cellM, flG = 2 * ringM * 400, flA = 4 * ringM * ringM - flG;
+                    const ZURUECK = "delete window.__trasseGuertel; const s = window.__trasseDerStation; if (!s) return { stand: 'unberührt' }; const wm = r.state.worldMeta; if (s.hatte) wm.trassen = s.alt; else delete wm.trassen; delete window.__trasseDerStation; if (typeof r._scheduleEditSave === 'function') r._scheduleEditSave(); return { stand: 'zurück', n: r._trassenDerWelt().length };";
+                    const ringM = 9 * SPUR.cellM;
                     const orte2 = [];
                     for (let cx = -9; cx <= 9; cx++) for (let cz = -9; cz <= 9; cz++) orte2.push({ cx, cz });
                     const OHNE = (a) => a.zeit.k === "ohne", MIT = (a) => a.zeit.k === "mit";
-                    const imG = (w) => w.z != null && Math.abs(w.z - SPUR.z) <= 200;
-                    const faktor = (v, aus) => { const d = aus.filter((x) => x.w.da); const inG = d.filter((x) => imG(x.w)).length, ausG = d.length - inG; return ausG ? inG / flG / (ausG / flA) : null; };
+                    const imG = (w) => w.d != null && w.d <= 200;
+                    const faktor = (v, aus) => { const d = aus.filter((x) => x.w.da); const lg = (aus.find((x) => x.w.lg > 0) || { w: {} }).w.lg; if (!(lg > 0)) return null; const flG = lg * 400, flA = 4 * ringM * ringM - flG; const inG = d.filter((x) => imG(x.w)).length, ausG = d.length - inG; return ausG && flA > 0 ? inG / flG / (ausG / flA) : null; };
                     let R2 = null, ZUR = null;
                     try {
                         R2 = await FAECHER((c) => H.seite(c), {
@@ -4860,7 +4890,7 @@ L.perspektive("mensch", (() => {
                                 dichteFaktor: { wie: faktor, feld: "da", nur: MIT },
                             },
                             schlecht: { feld: "nH", richtung: "max" },
-                            pose: (a, w) => "die Zelle " + a.ort.cx + "," + a.ort.cz + " (Rang " + w.nH + ") — Karte von oben über dem Gürtel z " + Math.round(SPUR.z) + " ± 200 m",
+                            pose: (a, w) => "die Zelle " + a.ort.cx + "," + a.ort.cz + " (Rang " + w.nH + ") — Karte von oben über dem 200-m-Gürtel der Linie (" + (w.d == null ? "?" : Math.round(w.d)) + " m von ihr)",
                             ungemessen: ["das Luftbild des Gürtels vor und nach 50 Jahren (am Gerät)"],
                         });
                     } finally {
