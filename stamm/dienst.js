@@ -596,6 +596,31 @@ class AnazhRealm_dienst {
             e.still = 0;
         }, AnazhRealm.BRUCH_WIEDER_MS);
     }
+    // DIE SPROSSE IM GESETZ (Wort des Schöpfers 3.12.: „ein nerv wächst nicht vor dem system, er wächst mit dem system“): ein
+    // Gesetz, das die Zahl seiner Sprosse der Meisterkarte 2 an seiner Stelle ohnehin kennt, nennt sie hier — Leiter, Sprosse, je
+    // Maß Wort · Wert · Richtung · Soll (das Soll wörtlich aus der Station der Sprosse). Der Stand steht still lesbar
+    // (`_sprossenStand`, ein Instanz-Feld wie das Bruch-Buch: nie im Spielstand); reißt ein Maß, schreibt das Gesetz seine Zeile
+    // „SPROSSE …“ in den EINEN Melder — die Folge liest sie als neuen Bruch und nennt die Landung beim Namen. Ein Wert ohne Zahl
+    // reißt (das Gesetz sagte, es kenne ihn). `wo`: eine Sprosse mit Ort (ihr Umfang hängt am Ort) bricht nur, wo sie schon hielt
+    // — der Rückfall an DEMSELBEN Ort; eine ohne Ort bricht an jedem Riss. Zwei Stellen gerundet: derselbe Riss ist dieselbe Zeile.
+    _sprosse(leiter, n, masse, wo) {
+        const stand = this._sprossenStand || (this._sprossenStand = new Map());
+        const id = leiter + " S" + n;
+        const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+        const M = masse.map((m) => ({ wort: m.wort, wert: z(m.wert), richtung: m.richtung, soll: m.soll }));
+        const rot = M.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        const alt = stand.get(id);
+        const hielt = !!alt && !alt.rot.length && alt.wo === (wo || "");
+        // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
+        // `akt` der Akt der Werkbank, in dem sie kippte
+        const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
+        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        if (rot.length && (!wo || hielt))
+            this._bruchMelden(
+                `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
+            );
+        return !rot.length;
+    }
 
     // DER FADEN UMGANGEN (streaming.K4, Lehre 14): jeder Bau im Haupt-Faden, für den ein Faden zuständig ist — der Chunk-Stoff
     // (`_buildVoxelChunkData`) und der Guss des Bäckers ohne Vorlage im Memo —, meldet sich hier. An einer der benannten

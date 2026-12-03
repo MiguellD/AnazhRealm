@@ -59,7 +59,8 @@ nächste Welle erfinden · Schöpfer-Abhängigkeit erfinden — ist ROT. Die Wan
 (in `npm run check`), der Selbsttest feuert.
 
 1. **„fertig" ist illegal**, solange die Meisterkarte 2 nicht ganz gebucht ist. Verbotene
-   Siegel-Wörter in Commit-Messages: fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU.
+   Siegel-Wörter im BETREFF eines Commits (der Betreff ist die Behauptung, der Rumpf beschreibt):
+   fertig · RUND · vollendet · vollzogen · Schluss · SCOPE ZU.
    Jeder Bericht ist ZWISCHENSTAND: Geschnitten · Gemessen (Zahl) · Karte 2 gebucht n von 1 718.
 2. **Die Meisterkarte 2 ist der EINZIGE Scope** (1 718 Sprossen, Leitern und Stand im Zweig `punkte-maschine`). Kein neues ZIEL,
    keine neue Leiter, kein neuer Wellen-Name, keine erfundene „nächste Chirurgie" als OFFEN — neue Leitern setzt NUR der Schöpfer.

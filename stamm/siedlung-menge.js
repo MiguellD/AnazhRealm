@@ -169,6 +169,11 @@ class AnazhRealm_siedlung_menge {
             }
             quellen.push(q[0]);
             senken.push({ teil, quellen: q, stoff: q[0].m.material, wurf: lod === 3 });
+            // DER FERNE LEIB (Kosten am Schirm, `_bewohnerSatzStufen`): jenseits des Abstands, an dem der Versatz der Stufe 3 gegen
+            // die Stufe 2 einen Bildpunkt trägt, zeigt der Satz die Stufe 3 selbst — dieselbe Quelle wie ihr Wurf (dieselbe Vorlage,
+            // dieselben Knochen, dieselbe Tafel), im Auge mit Ton und Gesicht (`fern`, `fern1`)
+            if (lod === 3)
+                senken.push({ teil: "fern" + teil.slice(4), quellen: q, stoff: q[0].m.material, wurf: false });
             // DAS GESICHT DES SATZES (w28-satz-menge): die Züge der Vorlage reisen mit ihrem Guss (`gesicht`, foundry-core
             // `__gesichtFern`) — ohne sie zeigte jeder Bewohner im Satz EINE Fläche unter der Haar-Kappe; nie still ohne
             if (lod === 2) {
@@ -383,8 +388,9 @@ class AnazhRealm_siedlung_menge {
         const m4 = this._bewohnerM4 || (this._bewohnerM4 = new THREE.Matrix4());
         const v3 = this._bewohnerV3 || (this._bewohnerV3 = new THREE.Vector3());
         const o3 = this._bewohnerO3 || (this._bewohnerO3 = new THREE.Vector3());
-        // je Art die Senke des Satzes: der Wurf, der Leib — in der Vorlage seines Schnitts (`raumI`: `leib`, `leib1`, `_bewohnerSatz`)
-        const ARTEN = ["wurf", "leib"];
+        // je Art die Senke des Satzes: der Wurf, der Leib, der ferne Leib — in der Vorlage seines Schnitts (`raumI`: `leib`, `leib1`,
+        // `_bewohnerSatz`); der Leib zeigt sich in der Stufe seines Abstands (`satzFern`, `_bewohnerSatzStufen`)
+        const ARTEN = ["wurf", "leib", "fern"];
         const senke = (k, b) => k + (b.raumI || "");
         const Z = S.satz || null;
         // seine Matrix: Ort, Blick, seine Größe gegen die Vorlage (`raumSkala`) und Breite und Tiefe seines Genoms, wie sie die
@@ -439,13 +445,45 @@ class AnazhRealm_siedlung_menge {
             if (!b.kreis || !Z) continue;
             lage(g, b);
             b.satzOrt = ARTEN.map((k, j) => {
-                if (k === "leib" && b.nah) return -1;
+                if (k !== "wurf" && (b.nah || (k === "fern") !== !!b.satzFern)) return -1;
                 const i = (zahl[senke(k, b)] = (zahl[senke(k, b)] || 0) + 1) - 1;
                 setze(senke(k, b), i, b);
                 return i;
             });
         }
         if (Z) for (const m of Z.senken) AnazhRealm._gangSatzZahl(m, zahl[m.userData.teil] || 0);
+    }
+
+    // DIE STUFEN DES SATZES AM SCHIRM (Gebot 7, die Kosten am Schirm, nie an der Kopfzahl): je Bewohner im Satz die EINE Wahl
+    // (`_stufeNachGrenzen`) an der Grenze des EINEN Gesetzes des Wechsels (`_wechselGesetz`: der Fehler der Zeile
+    // LOD_SCHIRM.fehler.koerper.satz × die EINE Brennweite / LOD_SCHIRM.px, die Hysterese LOD_SCHIRM.hyst, je Schirm einmal
+    // gerechnet) — jenseits zeigt der Leib die Stufe 3 (`satzFern`; 360 statt 1 700 Dreiecke). Der Satz trägt keinen Haushalt
+    // (die Grenze ist der Pixel-Term allein, Number.MIN_VALUE). Liefert, ob einer die Stufe wechselte (der Satz schreibt dann neu,
+    // `_bewohnerSatzSchreiben`). Bis hier zeigte der Satz jeden Bewohner in der Stufe 2, gleich wie fern: am Markt von stadt-voll
+    // (Pose 838 58,2 452 → 857 56,8 449) zog die GPU-Wahl 358 Leiber × 1 700 Dreiecke.
+    _bewohnerSatzStufen(S, auge) {
+        const Z = S.satz;
+        if (!Z || !Z.fern || !auge) return false;
+        const z = this._schirm().hoehe,
+            w = this._schirm().wahl;
+        if (!Z.grenzen || Z.grenzenZeilen !== z || Z.grenzenWahl !== w) {
+            const ab = AnazhRealm._wechselGesetz("koerper", 1, 1, z, Number.MIN_VALUE, "satz");
+            Z.grenzen = { erste: 0, grenzen: [{ stufe: 1, ab, h: AnazhRealm.LOD_SCHIRM.hyst }] };
+            Z.grenzenZeilen = z;
+            Z.grenzenWahl = w;
+        }
+        let anders = false;
+        for (const b of S.liste) {
+            const g = b.leib;
+            if (!g || !b.kreis) continue;
+            const d = Math.hypot(g.position.x - auge.x, g.position.y - auge.y, g.position.z - auge.z);
+            const fern = AnazhRealm._stufeNachGrenzen(d, b.satzFern ? 1 : 0, Z.grenzen, b.raumSkala || 1) === 1;
+            if (fern !== !!b.satzFern) {
+                b.satzFern = fern;
+                anders = true;
+            }
+        }
+        return anders;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);

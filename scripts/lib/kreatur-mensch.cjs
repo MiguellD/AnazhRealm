@@ -815,10 +815,19 @@ async function menschBuehnen() {
             const g = modell.leib;
             const rig = g.userData.rig;
             const namen = [rig.armL.shoulder, rig.armL.elbow, rig.armR.shoulder, rig.armR.elbow].map((k) => k.name);
-            const aG = Z.leib.geometry.attributes.aGang;
             const D = Z.tex.image.data;
-            // Täter (Selbsttest): der Satz ohne Haltung — jede Instanz liest den neutralen Stand
-            if (hat("bewohner-haltung")) for (let q = 0; q < aG.count; q++) aG.setY(q, aG.getY(q) % 2);
+            // die Senke, in der der Satz IHN zeigt (`satzOrt`: Wurf, Leib, ferner Leib — die Stufe am Schirm, `_bewohnerSatzStufen`) und sein Platz darin
+            const zeigt = (b) => {
+                const j = !b.satzOrt ? 0 : b.satzOrt[1] >= 0 ? 1 : b.satzOrt[2] >= 0 ? 2 : 0;
+                const m = j && Z[(j === 1 ? "leib" : "fern") + (b.raumI || "")];
+                return m ? [m, b.satzOrt[j]] : [null, -1];
+            };
+            // Täter (Selbsttest): der Satz ohne Haltung — jede Instanz jeder Senke liest den neutralen Stand
+            if (hat("bewohner-haltung"))
+                for (const m of Z.senken) {
+                    const a = m.geometry.attributes.aGang;
+                    for (let q = 0; q < a.count; q++) a.setY(q, a.getY(q) % 2);
+                }
             const [mA, mB, inv] = [new T.Matrix4(), new T.Matrix4(), new T.Matrix4()];
             const [qA, qB, p3, s3] = [new T.Quaternion(), new T.Quaternion(), new T.Vector3(), new T.Vector3()];
             // der Winkel zweier Drehungen: an der normierten Differenz (2 · atan2(|v|, |w|)) — `angleTo` rauscht an den Drehungen
@@ -883,7 +892,9 @@ async function menschBuehnen() {
             const neutral = A.MOTION_PROFILE_MAP.koerper.idle;
             for (const b of liste) {
                 if (!b.leib || b.leib.userData._satz !== true || b.weg || b._gaitW > 0 || b.drinnen) continue;
-                if (!b.satzOrt || !(b.satzOrt[1] >= 0)) continue;
+                const [mS, iS] = zeigt(b);
+                if (!mS) continue;
+                const aG = mS.geometry.attributes.aGang;
                 const gm = r._bewohnerGemuet(b);
                 const name = r._koerperMotionName(false, gm);
                 // WAS ER JETZT LIEST, GEGEN DAS, WAS SEIN NAHER LEIB JETZT STELLT (mittag-heiler, stand-lebt 3): im Satz die Zeile
@@ -892,8 +903,8 @@ async function menschBuehnen() {
                 // Zeile samt Anteil, `leibStandZeile` — die letzte an seiner Uhr `uhr + atem`: der Satz rückt im Takt des Stands,
                 // `_bewohnerStandTakt`). Bis hier stand das Modell zur Uhr der Zeile auf dem Bein seiner EIGENEN Person: jeder Stand
                 // lag über 1° (idle 2,271° = die Körper-Ruhe), sobald die Zeilen ihr tragendes Bein nannten
-                const hs = Math.floor(aG.getY(b.satzOrt[1]) / 2);
-                const an = aG.getW(b.satzOrt[1]) - Math.floor(aG.getW(b.satzOrt[1]));
+                const hs = Math.floor(aG.getY(iS) / 2);
+                const an = aG.getW(iS) - Math.floor(aG.getW(iS));
                 const u = (b.uhr || 0) + (b.atem || 0);
                 let dU = (((u - (ZY * ((hs % NZ) + 0.5 + an)) / NZ) % ZY) + ZY) % ZY;
                 if (dU > ZY / 2) dU -= ZY;
@@ -1023,17 +1034,23 @@ async function menschBuehnen() {
             const mitte = kc.LEIB_RAUM.achsen.map((a) => (a.knoten.length - 1) / 2);
             const tex = r._tonTafel();
             const [D, breiteT, nT] = [tex.image.data, tex.image.width, kc.MENSCH_TON.length];
-            const aG = Z.leib.geometry.attributes.aGang;
+            // die Senke, in der der Satz IHN zeigt (`satzOrt`: Wurf, Leib, ferner Leib — die Stufe am Schirm, `_bewohnerSatzStufen`) und sein Platz darin
+            const zeigt = (b) => {
+                const j = !b.satzOrt ? 0 : b.satzOrt[1] >= 0 ? 1 : b.satzOrt[2] >= 0 ? 2 : 0;
+                const m = j && Z[(j === 1 ? "leib" : "fern") + (b.raumI || "")];
+                return m ? [m, b.satzOrt[j]] : [null, -1];
+            };
             const [m4, p3, q4, s3] = [new T.Matrix4(), new T.Vector3(), new T.Quaternion(), new T.Vector3()];
             const NAMEN = ["Schulter", "Taille", "Hüfte"];
             const lage = new Float32Array(tafel.n * 3);
             const ki = kc.LEIB_RAUM.achsen.findIndex((a) => a.kreuz);
             for (const b of liste) {
-                if (!b.leib || b.leib.userData._satz !== true || !b.satzOrt || !(b.satzOrt[1] >= 0) || !nah.has(b.gestalt)) continue;
-                const o = (Math.round(aG.getZ(b.satzOrt[1])) * breiteT + nT) * 4;
+                const [mS, iS] = zeigt(b);
+                if (!b.leib || b.leib.userData._satz !== true || !mS || !nah.has(b.gestalt)) continue;
+                const o = (Math.round(mS.geometry.attributes.aGang.getZ(iS)) * breiteT + nT) * 4;
                 // Täter (Selbsttest): der Satz ohne Gestalt — jede Instanz liest die Mitte des Leib-Raums (die Vorlage)
                 const punkt = mitte.map((m, ai) => (bau[ai] ? kanon[b.gestalt][ai] : hat("bewohner-gestalt") ? m : D[o + ai]));
-                Z.leib.getMatrixAt(b.satzOrt[1], m4);
+                mS.getMatrixAt(iS, m4);
                 m4.decompose(p3, q4, s3);
                 const n0 = nah.get(b.gestalt).map((x) => x * b.breite);
                 // je Bewohner das Maß des Satzes gegen nah, ins Konto G; die Zelle des Leib-Raums am Schlimmsten: Ton, Masse und der

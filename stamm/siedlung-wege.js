@@ -2315,7 +2315,15 @@ class AnazhRealm_siedlung_wege {
         // Auge löst 1′ (Snellen) — ein Haus von 10 m Breite misst aus 700 m 49′, am Schirm (1 280 px, 75°) 14 px. Bis hier stand
         // ein Nachbar-Dorf unsichtbar, bis es erwachte (`AUTO_SETTLEMENT.nearM`): am Markt von Lödungrin (stadt-voll) 1 von 12
         // Orten mit Häusern, die elf Nachbarn 292–694 m weit leere Wiese.
-        let dorfDarf = true;
+        // DIE GASSEN UND DIE WEGE ZWISCHEN DEN ORTEN (mensch.netz.gestalt S1, Netz): der gemeldete Ort malt die Gassen seines Plans in
+        // die Wege-Karte (`_stlWegeBuild` ohne Zaun, Schlüssel „ferne:“ — die Marke „steht“ eines Orts bleibt seine Zelle), und
+        // jedes Paar benachbarter Orte, deren Pläne die Sitzung kennt, trägt seinen Feldweg (`_wegenetzLegen`, der EINE Weg-Sucher
+        // des Netzes, `wegZwischen` im Ort-Faden) — wie zwischen zwei erwachten. Erwacht der Ort, fällt sein ferner Anstrich: er
+        // malt seine Gassen selbst. Kosten an der Änderung: EIN Anstrich je Takt, je Ort einmal je Sitzung; die Wege kosten keinen
+        // Zeichen-Aufruf (sie sind Kanäle der EINEN Karte). Bis hier stand der Nachbar ohne Weg auf kahler Wiese, und zwischen den
+        // Orten lag kein Meter (`_wegenetzKanten` 0, das Netz der zwölf Orte an stadt-voll 4,49 km).
+        let [dorfDarf, wegeDarf, netzDarf] = [true, true, true];
+        const wunsch = new Map(); // die Nachbarn im Netz, die die Sitzung noch nicht kennt: Schlüssel → Abstand zum Spieler
         for (const S0 of B ? B.values() : []) {
             const key = S0.key;
             if (kacheln.has(key) || !S0.plan || !Array.isArray(S0.plan.slots)) continue;
@@ -2328,10 +2336,69 @@ class AnazhRealm_siedlung_wege {
                 dorfDarf = false;
                 if (e) this._stadtFerneLoesen(F, e);
                 if (e && e.los) this._stadtFerneLoseFallen(F, e);
+                if (e) this._ferneWegeFallen(F, e);
                 e = this._stadtFerneBauen(F, AnazhRealm.Gesetz("fachwerk:planMassen")(S2.plan), S2.ox, S2.oz, S2.plan);
                 F.je.set(key, e);
             }
             if (!e.steht && !imZug && !S0.gemeldet) this._stadtMasseZugEnde(F, e);
+            if (!S0.gemeldet) this._ferneWegeFallen(F, e);
+            else if (!(e.wege && e.band) && wegeDarf) {
+                wegeDarf = false;
+                const wk = this._wegeKarteEnsure();
+                const i0 = wk.siedlungen.length;
+                const mk =
+                    "ferne:" + key + ":" + (S0.plan.seed >>> 0) + ":" + Math.round(S0.ox) + "," + Math.round(S0.oz);
+                if (!e.wege) this._stlWegeBuild(S0.plan, { x: S0.ox, z: S0.oz }, mk, true);
+                if (wk.siedlungen[i0] && wk.siedlungen[i0].plan === S0.plan) wk.siedlungen[i0].ferneWege = mk;
+                e.wege = { mk, box: wk.siedlungen.find((b) => b.ferneWege === mk) || null }; // auch ein früherer Eintrag desselben Orts
+                // DAS BAND DER GASSEN (wie die ferne Kachel, `_stadtFerneBand`): die Wege-Karte malt jenseits ihres nahen Fensters je
+                // 2 m einen Texel — die Gasse von 3 m liest sich aus 650 m nicht. Je Stück jeder Gasse und jedes Feldwegs des Plans
+                // (fachwerk `wegQuerschnitt`: Fahrbahn, Gehweg, Belag, Art) EINE Kiste im Pool der Ferne, EIN Draw für alle.
+                const FC = globalThis.__fachwerkCore;
+                e.strassen = [];
+                for (const [L, feld] of [
+                    [S0.plan.roads || [], false],
+                    [S0.plan.feldwege || [], true],
+                ])
+                    for (const rd of L) {
+                        const Q = FC.wegQuerschnitt(S0.plan, rd, feld);
+                        const P = (rd && rd.pts) || [];
+                        for (let j = 0; j + 1 < P.length; j++)
+                            e.strassen.push({ p: [P[j].x, P[j].z, P[j + 1].x, P[j + 1].z], w: Q.fahrM, saum: Q.gehM, belag: Q.belag, art: Q.art }); // prettier-ignore
+                    }
+                this._stadtFerneBand(F, e, true, S0.ox, S0.oz);
+            }
+            const nb = S0.plan === S2.plan ? this._wegenetzNachbarn(key) : null;
+            if (nb && !e.netz && netzDarf) {
+                const n0 = this._wegenetzKanten ? this._wegenetzKanten.size : 0;
+                for (const n of nb) if (B.has(n) && B.get(n).plan) this._wegenetzLegen(key, n);
+                netzDarf = (this._wegenetzKanten ? this._wegenetzKanten.size : 0) === n0; // EIN neuer Auftrag-Satz je Takt
+                e.netz = nb.every((n) => B.has(n));
+            }
+            for (const n of nb || []) if (!B.has(n) && !wunsch.has(n)) wunsch.set(n, null);
+        }
+        // DAS NETZ MELDET SEINE ORTE (mensch.netz.gestalt S1, Umfang): der Nachbar im Netz jedes Orts, den die Sitzung kennt
+        // (`_wegenetzNachbarn`: die Nachbarschaft des Wegenetzes, ohne verdrängte Zelle), meldet sich, sobald er binnen
+        // `STADT_FERNE.strassenM` vom Spieler liegt — die nächsten zuerst, zwei je Werk-Faden und Takt (wie die Kacheln der
+        // Stadt); kein Ring um den Spieler, der Weg trägt die Kunde. Bis hier meldete nur ein ERWACHTER Ort seine Nachbarn bis
+        // `WEGENETZ.maxM` (720 m): an stadt-voll kannte die frische Sitzung 5 Orte, die nächsten Dörfer dahinter (780–850 m vom
+        // Markt) blieben Wiese.
+        if (wunsch.size && B) {
+            const flug = B.flug || new Map();
+            const L = [];
+            for (const k of wunsch.keys()) {
+                if (flug.has(k) || kacheln.has(k) || k.startsWith("d:") || k === "start") continue;
+                if (this._autoSettlementRejected && this._autoSettlementRejected.has(k)) continue;
+                const m = /^(-?\d+),(-?\d+)$/.exec(k);
+                const info = m && this._autoSettlementCellInfo(+m[1], +m[2]);
+                const o = info && !info.stadt ? this._zellOrt(k) : null;
+                if (!o) continue;
+                const d = Math.hypot(o.x - playerPos.x, o.z - playerPos.z);
+                if (d <= A.strassenM) L.push({ k, info, o, d });
+            }
+            L.sort((a, b) => a.d - b.d);
+            for (const { k, info, o } of L.slice(0, 2 * this._foundryFaedenZahl()))
+                this._ortMelden(k, { seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }, o, `der Nachbar ${k} im Netz`); // prettier-ignore
         }
         // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
         // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
@@ -2384,11 +2451,23 @@ class AnazhRealm_siedlung_wege {
         if (B.has(k)) return Promise.resolve();
         const flug = B.flug || (B.flug = new Map());
         if (flug.has(k)) return flug.get(k);
-        const zug = this._foundryRequestSettlement(dp, false, wo) // Region und Name: Same, Epoche, Klima (fachwerk DORF), nie der Ort
-            .then((p) => {
+        // DER GEMELDETE ORT TRÄGT DEN PLAN, DER ER WIRD (mensch.netz.gestalt S1): der Export samt Trasse und Ort-Wahl wie das
+        // Erwachen (`_ortMitTrasse`, wie `_dorfBereiten`: kein Spieler frei, die Kachel fest) — sein Plan v2 am Ort der Wahl, die
+        // Gassen auf dem Grund des Gesetzes (`ortPlan`), dasselbe Gedächtnis (`_ortPlaene`), aus dem er erwacht — seine fernen
+        // Gassen und die Feldwege zu den Nachbarn (`_stadtFerneTakt`) liegen, wo er stehen wird. Bis hier trug er den Export am
+        // Wunsch (2D, ohne Wahl), die Wahl rückt ihn bis 128 m (dorf 7 300: 5,3 um 96 m, 2,−1 um 80 m). Die Kachel einer Stadt (`wo`: ihr Rang außer Blick) steht
+        // fest an ihrem Platz im Raster (die Wahl rückt sie nie, `_autoSettlementCellInfo` `fest`): ihr Export IST ihr Ort.
+        const zug = (
+            wo
+                ? this._foundryRequestSettlement(dp, false, wo).then((p) => p && { plan: p, ort, roh: true })
+                : this._ortMitTrasse(dp, { x: ort.x, z: ort.z }, null, false, !!(ort.fest || ort.stadt))
+        )
+            .then((b) => {
                 if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
+                if (b && !b.plan) return; // die Trasse blieb nicht an ihrem Ort: kein Plan auf fremdem Grund (`_ortMitTrasse` nennt es)
+                const p = b && (b.roh ? b.plan : this._ortPlaene.get(AnazhRealm._ortSchluessel(b.plan, b.ort)));
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
-                B.set(k, { key: k, plan: p, ox: ort.x, oz: ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
+                B.set(k, { key: k, plan: p, ox: b.ort.x, oz: b.ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
             })
             .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
             .finally(() => flug.get(k) === zug && flug.delete(k));
@@ -2706,6 +2785,24 @@ class AnazhRealm_siedlung_wege {
             }
         wk.raeumen.push(box);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
+        this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
+    }
+    // Der ferne Anstrich eines gemeldeten Orts fällt (`_stadtFerneTakt`): er erwachte und malt seine Gassen selbst, oder sein Plan
+    // wechselte. Seine Form-Liste geht aus dem Register, nur ihr Kasten malt neu, und die Marke fällt mit (ein neuer Anstrich darf).
+    _ferneWegeFallen(F, e) {
+        if (e && e.band) this._stadtFerneBand(F, e, false);
+        const w = e && e.wege;
+        if (!w) return;
+        e.wege = null;
+        this._stlWegeKeys.delete(w.mk);
+        const wk = this._wegeKarteEnsure();
+        const box = w.box;
+        const i = box ? wk.siedlungen.indexOf(box) : -1;
+        if (i < 0) return;
+        wk.siedlungen.splice(i, 1);
+        if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
+        this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
+        for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
     }
     // Die Boden-Schichten EINES Settlement-Exports (Straßen · Feldwege · Platz · Äcker) in die Wege-Karte und die
