@@ -12196,8 +12196,15 @@
         dehnAlpha: 1e-8, // m/N — die Kante dehnt sich kaum
         biegeAlpha: 0.02, // m/N — die Biegung gibt nach
         luftM: 0.003, // der Abstand über der nächsten Haut-Ecke (die Linse urteilt bei −2 mm)
-        hautM: 0.035, // der Radius der Haut-Suche
+        // der Radius der Haut-Suche (leib-ruhe 23: 3,5 → 2,5 cm — der Fuß prüft jede gleich gewandte Ecke darin, und das Tuch
+        // rechnet in jedem Bild: ein Drittel des Raums, die Hälfte der Kosten je Takt; tiefer als 2,5 cm liegt kein Tuch in der Haut)
+        hautM: 0.025,
         bandM: 0.002, // das Band um die nächste Haut-Ecke, in dem jede ihre Halb-Ebene hält (Gleichstände der zwei Stufen)
+        // DER FUSS (leib-ruhe 23, `_hautPruefen`): jede gleich gewandte Haut-Ecke (Skalar der Normalen über `deckt`, ≤ 73°) quer
+        // näher als `fussM` liegt längs der Normale des Tuchs luftM unter ihm — dasselbe Maß wie das Tuch-Programm der Profis
+        // (Marvelous Designer: Skin Offset des Avatars 3 mm, Kollisions-Dicke des Stoffs 1,5 mm je Seite)
+        fussM: 0.01,
+        deckt: 0.3,
         tiefeM: 0.004,
         ruheM: 2e-3, // m je Schritt: so wenig ändert sich die Abweichung eines ruhenden Tuchs von seinem Ziel (im Mittel der freien
         // Punkte; gemessen im Stand 0,8 mm — das Zittern der Falten —, ein schwingendes Tuch nach dem Gang zentimeterweit)
@@ -12206,7 +12213,11 @@
         ruheSchritte: 30,
         nahM: 14, // nur so nahe Leiber rechnen ihr Tuch (vom Auge, m) — ferner ruht es in der Pose
         px: 1, // und nur, wo sein Schwung (webe._.freiM) am Schirm so viele Bildpunkte deckt (der Wirt: pxJeM · freiM / px)
-        taktS: 1 / 30, // so oft rechnet ein Tuch höchstens (Spielzeit; dazwischen trägt es seine Abweichung starr mit der Haut)
+        // so oft rechnet ein Tuch höchstens (Spielzeit). JEDES BILD (leib-ruhe 23, mensch.leib.stoff#1): bis hier 1/30 s — dazwischen
+        // trug es seine Abweichung starr mit SEINEN Knochen, die Haut des Arms aber schwang mit ihren weiter: in jedem zweiten Bild
+        // bei 60 Hz stach sie an Achsel, Schulter und Hüfte 1–10 mm durch das Hemd (Radeon, wiese Third, Kinder 0,93 m: 114 und 103
+        // Durchstiche in 16 Posen, nach jedem Bild 0). Unter 30 Bildern je Sekunde ändert sich nichts (jedes Bild rechnete schon).
+        taktS: 0,
         leiber: 2, // höchstens so viele (die dem Auge nächsten sichtbaren): die Kosten gehören dem Schirm, nie der Zahl der Leiber
         raffer: 2, // läuft die Spielzeit eines Leibs schneller als so oft die Echtzeit (der Zeitraffer, Takte ohne Bild), ruht sein Tuch
         sprungS: 0.25, // ein Takt nach mehr Spielzeit ist ein Sprung (Pause, Teleport): das Tuch steht in der Haut-Pose
@@ -12725,7 +12736,8 @@
         z.kontakt = new Uint8Array(n);
         z.kontaktAlt = new Uint8Array(n);
         z._dB = new Float64Array(3 * n);
-        z.schrittS = Math.min(G.taktS, G.schrittS * Math.pow(2, L));
+        // (je Stufe doppelt, höchstens 1/30 s — bis leib-ruhe 23 die Grenze `taktS`, die seitdem jedes Bild rechnet)
+        z.schrittS = G.schrittS * Math.pow(2, Math.min(L, 1));
         z.ruht = false;
         z.still = 0;
         z.frisch = true;
@@ -12837,13 +12849,20 @@
     // Prüfung (Kollision 1,1 → 3,3 ms je Takt am Poncho, Gitter-Stufe 0) trägt der Takt selbst: der Schritt teilt nicht mehr je
     // Paar und Runde (`xpbdSchritt`), die Ziele messen ihre Längen ohne `Math.hypot` (`tuchTakt`).
     function _tuchKollision(z) {
-        _hautHeben(z, z.p, z.n, z.kontakt, z.q, true);
+        _hautHeben(z, z.p, z.n, z.kontakt, z.q, true, z.zielN);
     }
     // DIE PRÜFUNG einer Lage (x, y, zz) gegen die Haut: die nächste Haut-Ecke im Radius hautM und jede im Band um sie (`bandM`:
     // Gleichstände — die Haut beider Stufen liegt oft deckungsgleich, mit anderen Normalen); `q` erhält [nächste, tiefste,
     // tiefe] (Indizes ×3 in hP; tiefste −1, wenn jede Halb-Ebene hält); die Kandidaten im Radius bleiben in z._cd (d², j)
     // × z._cn. Antwort: die nächste (−1: keine Haut nah — die Nähe des Gitters liest 0).
-    function _hautPruefen(z, x, y, zz, q) {
+    // DER FUSS DES TUCHS (leib-ruhe 23, mensch.leib.stoff#1): mit der Normale des Tuchs `nc` (ab `no`; null oder eine Null-Normale:
+    // ohne) prüft die Lage auch jede Haut-Ecke unter ihrem Fuß — seitlich (quer zu `nc`) näher als `fussM`, gleich gewandt
+    // (Skalar der Normalen über `deckt`) — längs der Normale des TUCHS: sie liegt mindestens luftM unter ihm. Die Halb-Ebene der
+    // nächsten Haut-Ecke allein hielt das Tuch über EINER Haut-Ecke, nicht über der Haut neben ihr: am Saum des Ärmels, am
+    // Kragen und am Bund trat die Haut einen halben Ring weiter um 4–10 mm über den Rand (Radeon, wiese Third, Same k2-stoff:9
+    // im Stand: die Saum-Ecke 3,0 mm über ihrer nächsten Haut-Ecke, 5,7 mm unter der Ebene der Haut 4 mm daneben). Ist die
+    // tiefste Verletzung eine des Fußes, steht q[3] = 1 (das Heben folgt der Normale des Tuchs), sonst 0.
+    function _hautPruefen(z, x, y, zz, q, nc, no, nurFuss) {
         var G = TUCH_GESETZ,
             ic = 1 / G.hautM,
             nx = z.gnx,
@@ -12855,6 +12874,7 @@
         q[0] = -1;
         q[1] = -1;
         q[2] = G.luftM;
+        q[3] = 0;
         z._cn = 0;
         if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz || !z.gN[ix + nx * (iy + ny * iz)]) return -1;
         var hP = z.hP,
@@ -12903,13 +12923,29 @@
         if (b < 0) return -1;
         var rb = Math.sqrt(bd) + G.bandM,
             rb2 = rb * rb;
-        for (var t = 0; t < cn; t += 2) {
+        for (var t = 0; t < cn && !nurFuss; t += 2) {
             if (cd[t] > rb2) continue;
             var jj = cd[t + 1],
                 hq = (x - hP[jj]) * hN[jj] + (y - hP[jj + 1]) * hN[jj + 1] + (zz - hP[jj + 2]) * hN[jj + 2];
             if (hq < q[2]) {
                 q[2] = hq;
                 q[1] = jj;
+            }
+        }
+        // der Fuß: jede gleich gewandte Haut-Ecke quer näher als fussM, längs der Normale des Tuchs
+        if (nc) {
+            var cx = nc[no], cy = nc[no + 1], cz = nc[no + 2];
+            if (cx * cx + cy * cy + cz * cz > 0.25) {
+                var f2 = G.fussM * G.fussM;
+                for (var u = 0; u < cn; u += 2) {
+                    var ju = cd[u + 1];
+                    if (hN[ju] * cx + hN[ju + 1] * cy + hN[ju + 2] * cz <= G.deckt) continue;
+                    var hc = (x - hP[ju]) * cx + (y - hP[ju + 1]) * cy + (zz - hP[ju + 2]) * cz;
+                    if (hc >= q[2] || cd[u] - hc * hc >= f2) continue;
+                    q[2] = hc;
+                    q[1] = ju;
+                    q[3] = 1;
+                }
             }
         }
         return b;
@@ -12921,35 +12957,47 @@
     // Schritt — zwei Häute, deren Halb-Ebenen einander ausschließen), setzt sie sich auf die nächste Haut-Ecke, über der sie
     // selbst die Prüfung hält (deren Lage + 1,5 · luftM längs ihrer Normale, sonst 3 und 6 ·; die nächsten zuerst, höchstens
     // 16). Antwort: die Zahl der gehobenen Punkte.
-    function _hautHeben(z, p, n, kontakt, q0, rueckfall) {
+    // `nrm` (leib-ruhe 23): je Punkt die Normale des Tuchs (dieselbe Reihe wie p) — mit ihr prüft er auch die Haut unter seinem Fuß
+    function _hautHeben(z, p, n, kontakt, q0, rueckfall, nrm) {
         var G = TUCH_GESETZ,
             luft = G.luftM,
             hP = z.hP,
             hN = z.hN,
-            q = z._q || (z._q = new Float64Array(3)),
+            q = z._q || (z._q = new Float64Array(4)),
             gehoben = 0;
         for (var i = 0; i < n; i++) {
             var o = 3 * i,
                 hob = false,
                 ok = false;
             for (var runde = 0; runde < 4; runde++) {
-                if (_hautPruefen(z, p[o], p[o + 1], p[o + 2], q) < 0 || q[1] < 0) {
+                if (_hautPruefen(z, p[o], p[o + 1], p[o + 2], q, nrm, o) < 0 || q[1] < 0) {
                     ok = true;
                     break;
                 }
                 var nb = q[1],
-                    k = luft - q[2];
-                p[o] += k * hN[nb];
-                p[o + 1] += k * hN[nb + 1];
-                p[o + 2] += k * hN[nb + 2];
+                    k = luft - q[2],
+                    R = q[3] ? nrm : hN,
+                    ro = q[3] ? o : nb,
+                    rx = R[ro],
+                    ry = R[ro + 1],
+                    rz = R[ro + 2];
+                if (q[3]) {
+                    var rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+                    rx /= rl;
+                    ry /= rl;
+                    rz /= rl;
+                }
+                p[o] += k * rx;
+                p[o + 1] += k * ry;
+                p[o + 2] += k * rz;
                 if (q0) {
-                    q0[o] += k * hN[nb];
-                    q0[o + 1] += k * hN[nb + 1];
-                    q0[o + 2] += k * hN[nb + 2];
+                    q0[o] += k * rx;
+                    q0[o + 1] += k * ry;
+                    q0[o + 2] += k * rz;
                 }
                 hob = true;
             }
-            if (rueckfall && !ok && !(_hautPruefen(z, p[o], p[o + 1], p[o + 2], q) < 0 || q[1] < 0)) {
+            if (rueckfall && !ok && !(_hautPruefen(z, p[o], p[o + 1], p[o + 2], q, nrm, o) < 0 || q[1] < 0)) {
                 // der Rückfall der Falte: die Kandidaten der letzten Prüfung nach Abstand (die 16 nächsten, ohne Müll: in festen Puffern
                 // des Zustands, gereiht nach Abstand, dann Index)
                 var cd = z._cd,
@@ -12973,7 +13021,7 @@
                             px = hP[jj] + hoch * luft * hN[jj],
                             py = hP[jj + 1] + hoch * luft * hN[jj + 1],
                             pz = hP[jj + 2] + hoch * luft * hN[jj + 2];
-                        if (_hautPruefen(z, px, py, pz, q) < 0 || q[1] < 0) {
+                        if (_hautPruefen(z, px, py, pz, q, nrm, o) < 0 || q[1] < 0) {
                             p[o] = px;
                             p[o + 1] = py;
                             p[o + 2] = pz;
@@ -12982,6 +13030,25 @@
                         }
                     }
             }
+            // DAS LETZTE WORT HAT DER FUSS (leib-ruhe 23): hielt die Falte (Kragen, Achsel — zwei Häute, deren Halb-Ebenen einander
+            // ausschließen) nach den Runden und dem Rückfall nicht, hebt sich die Ecke längs der Normale des Tuchs über jede Haut
+            // unter ihrem Fuß — dorthin, wo das Bild die Haut durch das Tuch zeigte (Radeon, Kind 0,95 m: 1,2 mm am Kragen in einer
+            // von drei Reihen zu 160 Posen)
+            if (nrm && !ok)
+                for (var rf = 0; rf < 2 && _hautPruefen(z, p[o], p[o + 1], p[o + 2], q, nrm, o, true) >= 0 && q[3]; rf++) {
+                    var kf = luft - q[2],
+                        fx = nrm[o], fy = nrm[o + 1], fz = nrm[o + 2],
+                        fL = Math.sqrt(fx * fx + fy * fy + fz * fz);
+                    p[o] += (kf * fx) / fL;
+                    p[o + 1] += (kf * fy) / fL;
+                    p[o + 2] += (kf * fz) / fL;
+                    if (q0) {
+                        q0[o] += (kf * fx) / fL;
+                        q0[o + 1] += (kf * fy) / fL;
+                        q0[o + 2] += (kf * fz) / fL;
+                    }
+                    hob = true;
+                }
             if (hob) {
                 gehoben++;
                 if (kontakt) kontakt[i] = 1;
@@ -12998,36 +13065,73 @@
     // Achsel, die Hand an der Hüfte, der Versatz der Stufen; so steht auch das Ziel des Takts nie in einer Falte (ein Ziel
     // hinter der Haut zöge das Tuch je Bild hinein, die Kollision hinaus). Schreibt die Positionen der Tuch-Meshes (in place,
     // needsUpdate); der Wirt rechnet ihre Normalen neu. Antwort: die Zahl der gehobenen Ecken.
+    // DIE FOLGE DER LAGEN (leib-ruhe 23, mensch.leib.stoff): Haut < Unterkleid < Kleid < Überwurf — jede Lage liegt über der Haut UND
+    // über jeder Lage unter ihr, nach demselben Gesetz (`_hautHeben`, mit dem Fuß). Die Folge ist die Dicke der Kleid-Zone
+    // (`kleidZonen` dicke, der Ofen trägt sie als `__lage` an jedem Stoff aus der Haut bis an die Vorlage): die Hose (0,024 E) unter
+    // dem Hemd (0,032), das Kleid (0,04) unter dem Trägerrock (0,075), alles unter dem Umhang (0,09). Bis hier prüfte jede Lage nur
+    // die Haut: die Weite des Kleids (bis 0,1 E über der Dicke) hob es unter der Brust durch den Trägerrock (main dc66fc00, dorf:
+    // der graue Bogen quer durch das grüne Kleid). Gemessen statt gelesen kippt die Folge — der Median der Höhen über der Haut lag
+    // am Trägerrock der Sitzenden bei −7,5 mm (sein Rock fällt weit, die nächste Haut ist das andere Bein), das weiße Kleid kam
+    // über den grünen Rock. Der Abstand zweier Lagen ist derselbe wie der zur Haut — die Profis (Marvelous Designer) halten den
+    // Stoff 3 mm über dem Avatar und zwei Stoffe 2 × 1,5 mm auseinander. Ein Stoff ohne Lage (der Schuh: der Guss des Fußes, kein
+    // Stoff aus der Haut) liegt auf der Haut allein und trägt keine Lage über sich.
     function tuchDrapieren(tuch, haut, meterJe) {
         var e = meterJe > 0 ? meterJe : 1,
             H = haut.map(function (m) {
                 var ga = m.geometry.attributes;
                 return _tuchBind(m, ga.position.array, ga.position.count, ga.normal.array);
             }),
-            nh = 0,
             i;
-        H.forEach(function (b) {
-            nh += b.r.length / 3;
+        // die Lagen im Raum der Bindung (Meter), ihre Normalen; `lagen` die Unterlage der nächsten: Haut, dann jede gelegte Lage
+        var lagen = H.map(function (b) {
+            return { r: b.r.map(function (v) { return v * e; }), n: b.n };
         });
-        var z = { hP: new Float64Array(3 * nh), hN: new Float64Array(3 * nh) },
-            o = 0;
-        H.forEach(function (b) {
-            for (var j = 0; j < b.r.length; j++) {
-                z.hP[o + j] = b.r[j] * e;
-                z.hN[o + j] = b.n[j];
-            }
-            o += b.r.length;
-        });
-        _hautGitter(z, nh);
-        var k = 0;
-        tuch.forEach(function (m) {
+        var unterlage = function () {
+            var nh = 0;
+            lagen.forEach(function (L) {
+                nh += L.r.length / 3;
+            });
+            var zz = { hP: new Float64Array(3 * nh), hN: new Float64Array(3 * nh) },
+                o = 0;
+            lagen.forEach(function (L) {
+                zz.hP.set(L.r, o);
+                zz.hN.set(L.n, o);
+                o += L.r.length;
+            });
+            _hautGitter(zz, nh);
+            return zz;
+        };
+        var z = unterlage(),
+            gelegt = 0,
+            zStand = 0;
+        var T = tuch.map(function (m, ti) {
             var pa = m.geometry.attributes.position,
                 n = pa.count,
-                b = _tuchBind(m, pa.array, n, null),
-                p = new Float64Array(3 * n),
-                t = m.bindMatrix.elements;
+                b = _tuchBind(m, pa.array, n, m.geometry.attributes.normal ? m.geometry.attributes.normal.array : null),
+                p = new Float64Array(3 * n);
             for (i = 0; i < 3 * n; i++) p[i] = b.r[i] * e;
-            var km = _hautHeben(z, p, n, null, null, true);
+            return { m: m, b: b, p: p, n: n, lage: m.userData && m.userData.__lage > 0 ? m.userData.__lage : 0, ti: ti };
+        });
+        T.sort(function (a, c) {
+            return a.lage - c.lage || a.ti - c.ti;
+        });
+        var k = 0;
+        T.forEach(function (L) {
+            if (gelegt !== zStand) {
+                z = unterlage();
+                zStand = gelegt;
+            }
+            var m = L.m,
+                pa = m.geometry.attributes.position,
+                n = L.n,
+                b = L.b,
+                p = L.p,
+                t = m.bindMatrix.elements;
+            var km = _hautHeben(z, p, n, null, null, true, b.n);
+            if (L.lage > 0) {
+                lagen.push({ r: p, n: b.n || new Float64Array(3 * n) });
+                gelegt++;
+            }
             if (!km) return;
             k += km;
             for (i = 0; i < n; i++) {
@@ -13231,8 +13335,21 @@
                     pt[0] = mF[0] * rx + mF[3] * ry + mF[6] * rz + mF[9];
                     pt[1] = mF[1] * rx + mF[4] * ry + mF[7] * rz + mF[10];
                     pt[2] = mF[2] * rx + mF[5] * ry + mF[8] * rz + mF[11];
-                    var wx = pt[0], wy = pt[1], wz = pt[2];
-                    if (_hautHeben(z, pt, 1, null, null, true)) {
+                    var wx = pt[0], wy = pt[1], wz = pt[2],
+                        fn = null;
+                    // die Normale des Folgers (sein Fuß, `_hautPruefen`): seine Ruhe-Normale durch dieselben Knochen
+                    if (D.nrm) {
+                        fn = z._fn || (z._fn = new Float64Array(3));
+                        var ax = D.nrm[o], ay = D.nrm[o + 1], az = D.nrm[o + 2];
+                        fn[0] = mF[0] * ax + mF[3] * ay + mF[6] * az;
+                        fn[1] = mF[1] * ax + mF[4] * ay + mF[7] * az;
+                        fn[2] = mF[2] * ax + mF[5] * ay + mF[8] * az;
+                        var fl = Math.sqrt(fn[0] * fn[0] + fn[1] * fn[1] + fn[2] * fn[2]) || 1;
+                        fn[0] /= fl;
+                        fn[1] /= fl;
+                        fn[2] /= fl;
+                    }
+                    if (_hautHeben(z, pt, 1, null, null, true, fn)) {
                         var cx = pt[0] - wx, cy = pt[1] - wy, cz = pt[2] - wz;
                         _m3inv(mF, 0, inv);
                         ux += inv[0] * cx + inv[1] * cy + inv[2] * cz;
