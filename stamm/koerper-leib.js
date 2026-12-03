@@ -2067,7 +2067,13 @@ class AnazhRealm_koerper_leib {
             const dM = Object.assign({}, kc.START_PARAMS, bmD || {});
             const fM = this._menschGussFarben(bmD);
             const pm = this.state.playerMesh;
-            const grob = this._leibGrobVorBild();
+            // NACH DEM ERSTEN BILD IST NICHTS „VOR DEM BILD“ (leib-ruhe 22): die Grobstufe allein trägt den Leib nur vor ihm — so
+            // liest es der Bau (`_buildHumanoidRig`: grob nur ohne `_weltbildDa`). Steht das Bild schon (der heiße Tausch des
+            // Körper-Buchs, `_spielerLeibNeu`), gehören beide Stufen zu dem, worauf `_leibBereit` wartet. Bis hier wartete der Bau
+            // nach dem Tausch nur auf die Grobstufe, verlangte aber die feine: kam sie im Rennen nach der groben, goss der
+            // Haupt-Faden sie („FADEN-UMGANGEN: Guss „mensch“ ohne Vorlage — _buildHumanoidRig“ aus `applyPlayerSoul` im Takt;
+            // Folge-Welt main 244b404b, Radeon frische Seite: 1 Guss beim ersten Tausch; jetzt 0 nach zwei Tauschgängen)
+            const grob = !this.state._weltbildDa && this._leibGrobVorBild();
             // KREATUR-KOSTEN (3) — beide Stufen vorbacken (das Kreatur-Muster
             // unten): lod 0 = der animierte Gelenk-Baum, lod 1 = die gelenkige
             // Grobstufe (`_gelenkGestalt`). Warm = Spawn ~1 ms.
