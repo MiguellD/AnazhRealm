@@ -912,6 +912,12 @@
         // 0,15 trug er auf der dunklen Haut im Schatten so viel Rot wie das Licht selbst: die Wange glühte, die Lippe ging
         // unter (Bild Δa* +1,2 ohne ihn), die Haut war flach. 0,05: Kontrast der Kopf-Haut im Bild 0,61 → 0,65 (Tafel mensch-kopf --echt).
         sssAmt: 0.05,
+        // DIE HAUT STREUT ÜBER DIE GRENZE DES LICHTS (leib-ruhe 17, studio-stoff `_saumLichtModell`): das Licht reicht unter der Haut
+        // um den Terminator, max(0, (N·L + w) / (1 + w)) statt max(0, N·L) — Green 2004 (GPU Gems 16) Haut w 0,2, Valve Half-Lambert
+        // (Mitchell et al. 2006) die Grenze w 1; gewählt 0,5. Jede Haut trägt es: nah (skin, haut) und die Menge (der Leib, die Ecken
+        // mit dem Ton der Haut). Bis hier fiel die Haut mit Lambert ins Dunkle: die Flanken des Untergesichts (ny −0,4 … −0,7, die
+        // Mittags-Sonne 0–13 %) lasen als braune Schnauze, Wange 144/96/60 gegen die Hand 217/142/103 (sRGB, gesicht-nah).
+        streuWrap: 0.5,
         // Vollendung (19.07.): der Clearcoat der Lab-Haut (matSkin: 0.12/0.6)
         // und das Atem-Noise-Displacement (snoise(pos·3 + t·0.1)·0.0035) —
         // verbatim aus koerperstudio matSkin.
@@ -3001,10 +3007,15 @@
     // des Rumpfs (leibHaut.dicke), der Stoff aus der Haut, den der Leib trägt (auf Rumpf und Arm je seine Lage, `kleidZonen`
     // dicke), der Hauch und `depot` vom Fett-Depot des Rumpfs: nackt ruht Haut
     // an Haut, bekleidet Stoff an Stoff, der Arm des Beleibten liegt auf der Flanke und drückt sie halb ein
-    function _armLuft(dials) {
+    // DER GÜRTEL HÄLT DEN UNTERARM, NIE DEN OBERARM (leib-ruhe 17, `ohneGuertel`): das Band liegt um die Taille (KLEID.tunika.guertel
+    // 0,085 E, die dickste Zone der Tunika), unter der Achsel liegt der Oberarm am Stoff der Tunika — die Schulter löst ohne ihn,
+    // Ellbogen und Unterarm mit ihm (`_armRuhe`). Bis hier hob das Band der Taille den ganzen Arm: an der Probe der Menge stand
+    // das Kind der Tracht (Schulter −2,2 σ) im Mittel des Stands bis 37,7° ab (gate:mensch-anatomie haltung.band, Band 25°).
+    function _armLuft(dials, ohneGuertel) {
         var st = 0;
         kleidZonen(dials || {}).forEach(function (z) {
-            if (!z.sohle && z.dicke > st) st = z.dicke; // (der Schuh liegt am Fuß, nie zwischen Arm und Rumpf)
+            if (z.sohle || (ohneGuertel && z.schnitt === "guertel")) return; // (der Schuh liegt am Fuß, nie zwischen Arm und Rumpf)
+            if (z.dicke > st) st = z.dicke;
         });
         var fett = fettDepot(dials);
         return MENSCH_GESTALT.leibHaut.dicke + 2 * st + ARM_RUHE.hauch + (fett && fett.d > 0 ? ARM_RUHE.depot * fett.d * fett.gelenk.torso : 0);
@@ -3016,7 +3027,8 @@
         var A = ARM_RUHE,
             P = B.parts,
             W = B.character,
-            luft = _armLuft(dials),
+            luftOben = _armLuft(dials, true),
+            luftUnten = _armLuft(dials),
             i;
         ["arm1", "arm-1", "elbow1", "elbow-1", "deltoid1"].forEach(function (nm) {
             if (!P[nm]) throw new Error("morphAuf: der Arm ohne " + nm + " — die Ruhe der Arme braucht Schulter, Ellbogen und Naht");
@@ -3064,10 +3076,15 @@
             rumpf.push(kg);
         });
         // ein Ellipsoid: die Inverse seiner Achsen (zeilenweise) und seine Lage; der Abstand eines Punkts in erster Ordnung
-        var ellipsoid = function (kg) {
+        var ellipsoid = function (kg, luft) {
             var M = _affVon(kg.n, W),
                 R = kg.r * Math.max(Math.hypot(M[0], M[1], M[2]), Math.hypot(M[3], M[4], M[5]), Math.hypot(M[6], M[7], M[8]));
-            return { li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R2: (R + luft) * (R + luft) };
+            return { li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, luft: luft, R2: (R + luft) * (R + luft) };
+        };
+        var ellipsoide = function (liste, luft) {
+            return liste.map(function (kg) {
+                return ellipsoid(kg, luft);
+            });
         };
         var abstand = function (e, x, y, z) {
             var dx = x - e.t[0], dy = y - e.t[1], dz = z - e.t[2], L = e.li;
@@ -3097,21 +3114,28 @@
                 var e = E[k];
                 for (var p = 0; p < pkt.length; p += 3) {
                     var dx = pkt[p] - e.t[0], dy = pkt[p + 1] - e.t[1], dz = pkt[p + 2] - e.t[2];
-                    if (dx * dx + dy * dy + dz * dz < e.R2 && abstand(e, pkt[p], pkt[p + 1], pkt[p + 2]) < luft) return false;
+                    if (dx * dx + dy * dy + dz * dz < e.R2 && abstand(e, pkt[p], pkt[p + 1], pkt[p + 2]) < e.luft) return false;
                 }
             }
             return true;
         };
         // das Gelenk eines Glieds: der kleinste Winkel in [von, bis], in dem das Glied die Luft hält (bis, wenn keiner)
         var gelenk = function (setze, von, bis, glied, E) {
+            // (`glied` und `E` je ein Paar oder Listen gleicher Länge: der Oberarm hält die Luft der Schulter, der Unterarm die mit dem Gürtel)
+            var paare = Array.isArray(E[0]) ? glied.map(function (gl, j) { return [gl, E[j]]; }) : [[glied, E]]; // prettier-ignore
+            var alle = function () {
+                return paare.every(function (pq) {
+                    return haelt(punkte(pq[0]), pq[1]);
+                });
+            };
             setze(von);
-            if (haelt(punkte(glied), E)) return von;
+            if (alle()) return von;
             var lo = von,
                 hi = bis;
             for (var k = 0; k < A.stellen; k++) {
                 var mid = 0.5 * (lo + hi);
                 setze(mid);
-                if (haelt(punkte(glied), E)) hi = mid;
+                if (alle()) hi = mid;
                 else lo = mid;
             }
             setze(hi);
@@ -3144,14 +3168,15 @@
                 breite(pn, WE[pn]);
                 hindernis = hindernis.concat(weich[pn]);
             }
-        var rE = hindernis.map(ellipsoid),
+        var rE = ellipsoide(hindernis, luftOben),
+            rU = ellipsoide(hindernis, luftUnten),
             th0 = P.arm1.rotation.z;
         // 1) der Oberarm an der Schulter, 2) Unterarm und Hand am Ellbogen; reicht der Tragewinkel nicht, die Schulter weiter
         var ths = gelenk(schulter, th0, A.bisRad, ober, rE);
-        var phe = gelenk(ellbogen, 0, A.ellbogenRad, unten, rE);
-        if (!haelt(punkte(unten), rE)) {
+        var phe = gelenk(ellbogen, 0, A.ellbogenRad, unten, rU);
+        if (!haelt(punkte(unten), rU)) {
             ellbogen(A.ellbogenRad);
-            gelenk(schulter, ths, A.bisRad, ober.concat(unten), rE);
+            gelenk(schulter, ths, A.bisRad, [ober, unten], [rE, rU]);
         } else if (phe > 0) ellbogen(phe);
         // 2b) DER UNTERARM FÄLLT ZUM LOT: hält er die Luft schon gestreckt, hängt er unter der Schwere weiter einwärts, bis er oder
         // die Hand Rumpf oder Schenkel berührt — höchstens um das, was der Rumpf den Oberarm abspreizte, und um `lot`. Bis hier
@@ -3159,7 +3184,7 @@
         // Der Winkel hält die Luft in der Ruhe UND im Stand der Welt (der Ellbogen gebeugt, der Unterarm in der Mittelstellung,
         // `leibRigPose`: dort steht der Leib die meiste Zeit, die Hand vor der Naht des Schenkels).
         else {
-            var uE = rE.concat(bein.map(ellipsoid)),
+            var uE = rU.concat(ellipsoide(bein, luftUnten)),
                 RU = STAND.ruhe,
                 eb = P.elbow1.rotation,
                 x0 = eb.x,
@@ -6879,6 +6904,11 @@
         }
         return parts.length ? { parts: parts } : null;
     }
+    // DIE BAUPLÄNE DER TAFEL (Leser: stamm/bau-vorlagen; der Stammbaum hängt jeden unter das Buch des Leibs, STAMMBAUM.arten.tafel):
+    // je Name die Hand, die seine Substanz baut (`tafelSubstanz`, aus TAGES_GESETZ.tafel)
+    var TAFEL_BAUPLAENE = Object.freeze({
+        tafel_dorf: Object.freeze({ substanz: tafelSubstanz }),
+    });
     function tafelSubstanz() {
         var T = TAGES_GESETZ.tafel,
             F = tafelForm(),
@@ -13204,7 +13234,8 @@
         PRESETS: PRESETS,
         PARAMS_BY_KIND: { koerper: PARAMS },
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
-        STAMMBAUM: { studio: "Da Vinci", arten: { koerper: "Gestalt des Spielers" } },
+        // (die Art `tafel`: der Tisch am Platz aus TAGES_GESETZ.tafel, `tafelSubstanz` — der Bauplan tafel_dorf nennt sein Buch)
+        STAMMBAUM: { studio: "Da Vinci", arten: { koerper: "Gestalt des Spielers", tafel: "Tafeln des Orts" } },
         LEIB: LEIB,
         WEBE: WEBE,
         // mensch.K2 — DER TAG (VERHALTEN): das Gesetz, die Orte und die Bindung der Ziel-Kette, der Plan der Stunde (Leser: _bewohnerListe, _bewohnerSoll)
@@ -13220,6 +13251,7 @@
         tafelForm: tafelForm,
         tafelnAmPlatz: tafelnAmPlatz,
         tafelSubstanz: tafelSubstanz,
+        TAFEL_BAUPLAENE: TAFEL_BAUPLAENE,
         tafelReihe: tafelReihe,
         tafelRunde: tafelRunde,
         tafelStunden: tafelStunden,
