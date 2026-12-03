@@ -1696,6 +1696,8 @@ const ERSCHEINUNG_MITGLIEDER = [
 const BELICHTUNG_TEILER = [
     ["_erscheinung", 1, "bild-kosten.js — der EINE Mechanismus der Klasse Erscheinung: Bildwert ÷ k, vor dem Auge der Nacht"],
     ["_nachtAuge", 1, "bild-kosten.js — das Auge der Nacht liest die LEUCHTDICHTE des vor-belichteten Bilds (L × k ÷ k) an seiner Stäbchen-Schwelle"],
+    // sehen-dunkel: die örtliche Adaption liest wie das Auge der Nacht die Leuchtdichte, nie einen Bildwert
+    ["_ortAdaption", 1, "bild-kosten.js — die örtliche Adaption legt die Anpassungs-Leuchtdichte La des vor-belichteten Bilds (÷ k) an das Gesetz der Belichtung (E = La × π ÷ 0,18, Larson 1997)"],
     // KORREKTUR (die Daten-Leser): seit a3663ef5f teilt die Kette dreimal, die Zeile nannte 1 — die Wand stand ROT am Kopf
     // auge-der-art: die dritte Ausgabe `auge` (u.augeBild × gesehen ÷ k) teilt wie farbsicht — vier Teiler
     ["_ensurePostProcessing", 4, "bild-kosten.js — das Ende der Post-Kette nimmt die Vor-Belichtung zurück (÷ k) an DREI Ausgaben (aus · farbsicht · auge: das Bild durch die Zapfen einer Art, auge-der-art), die Tonkurve des Renderers belichtet; die Differenz des lokalen Kontrasts steht in L (÷ k), sonst wüchse ihr Term mit k²"],
