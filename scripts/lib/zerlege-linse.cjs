@@ -470,6 +470,9 @@ function lauf(k) {
     // DAS GERÄT URTEILEN (w28-bild-preis): der Lauf und die Bank fahren die am Gerät EINGEMESSENE Szenen-Skala — der Schuss hält
     // sie sonst am Standard (`__halten` skala, scripts/lib/ausgabe-aufnahme.cjs); eine Öffnung, die ein anderer setzte, bleibt offen
     const skalaOffen = !(window.__offen ||= new Set()).has("skala") && !!window.__offen.add("skala");
+    // DER HALT GEHT MIT DEM LAUF: was der Lauf an Tieren hält, gibt er am Ende frei — der Halt blieb sonst für immer stehen (der
+    // kurze Lauf von `/schirm`, `/lauf`), und jeder spätere Akt und die ganze stehende Welt erbten stille Tiere
+    let tiereGriff = false;
     return (async () => {
         const st = r.state;
         const rend = st.renderer;
@@ -485,7 +488,7 @@ function lauf(k) {
         const wetterVor = { wetter: st.weather, uhr: st.weatherEffectTime, seq: __wetterBuch().seq };
         // Die Tiere halten still (Vergleichbarkeit) — außer `--tiere frei` oder n: der Halte-Griff setzt x/z je Takt zurück,
         // die Tier-KI sucht dann jeden Takt neu (Feld-Raycasts), das kostet CPU, die das Spiel so nie zahlt.
-        if (k.tiere === "halten") __halten();
+        if (k.tiere === "halten") (tiereGriff = !window.__gehalten?.has("tiere")), __halten();
         const decke = st.perfTargetMs;
         if (k.regler === "voll") st.perfTargetMs = 1000;
         st.playerMesh.visible = true;
@@ -924,7 +927,10 @@ function lauf(k) {
             if (kreis) st.yaw = kreis.gier;
             if (fahrt?.e) (clearInterval(fahrt.uhr), r.dismountArchitecture(), r.removeArchitecture(fahrt.e));
         }
-    })().finally(() => skalaOffen && window.__offen.delete("skala"));
+    })().finally(() => {
+        if (skalaOffen) window.__offen.delete("skala");
+        if (tiereGriff) window.__gehalten.delete("tiere");
+    });
 }
 
 // DIE GPU-BANK (Seiten-Kontext): n Frames direkt hintereinander rendern (ohne rAF, ohne VSync), dann auf die GPU
