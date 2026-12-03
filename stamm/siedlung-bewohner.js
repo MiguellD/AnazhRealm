@@ -1010,6 +1010,9 @@ class AnazhRealm_siedlung_bewohner {
             if (!o) return o;
             legen(o.x, o.z);
             const eigen = o.gilt || null;
+            // (`gesetz`: das Gesetz seines Platzes selbst, allen seinen Ständen EINES — `gilt` und `art` sind je Stand gebaut;
+            // die Prüfung liest daran, welcher Platz voll ist, `_bewohnerStandPruefen`)
+            o.gesetz = eigen;
             const art = (o.art = eigen ? (x, z) => eigen(x, z) && ohneStueck(x, z) : ohneStueck);
             o.gilt = !amRand ? art : (x, z) => art(x, z) && !amWeg(x, z);
             return o;
@@ -3146,6 +3149,16 @@ class AnazhRealm_siedlung_bewohner {
             for (const b of koepfe) if (b.ruht) S.ruhend.push(b);
             [S.koepfe, S.taktUhr] = [null, S.taktUhr + delta];
         }
+    }
+    // DER FADEN DES BEWOHNER-TAKTS (`STAMM_FAEDEN._tickBewohner`, heiss-tausch-3): was der Takt hält, das Gebautes trägt, ist der
+    // Leib des Spielers (`_bewohnerSpieler.leib`, der Spieler als Gehender) — kein Gesetz des Buchs goss ihn, und jeder Takt schreibt
+    // ihn und seinen Lauf neu. Neu gebaut wird darum nichts: der Faden setzt den Leib von jetzt und nennt, wie viele Halter er trug
+    // (die Identität des Halters bleibt — `b.platz` des Stehenden, der dem Spieler Platz macht, zeigt auf ihn). Bis hier trug der
+    // Takt keinen Faden: jeder Tausch von siedlung-bewohner.js, der `_tickBewohner` änderte, lud jede offene Welt neu (6,4 s am Meister)
+    _bewohnerSpielerFaden() {
+        const SP = this._bewohnerSpieler;
+        if (SP && this.state.playerMesh) SP.leib = this.state.playerMesh;
+        return SP ? 1 : 0;
     }
 
     // DIE WACHE (mensch.K3): wechselt eine Hülle im Rechteck der Wege, prüft ein WERK der Siedlung (`listeWerk`) jeden Stand, den
@@ -6053,6 +6066,13 @@ class AnazhRealm_siedlung_bewohner {
         const weg = (o) => o.ur && (o.x !== o.ur.x || o.z !== o.ur.z);
         // die Stände, deren Gesetz neben der Spur keinen Ort trägt (der Fehler des Plans, laut; die Kreatur-Linse liest ihn)
         const ohneOrt = S.standOhneOrt || (S.standOhneOrt = new Set());
+        // (wer nicht mehr Stand der Liste ist — sein Ort fiel, `_bewohnerOhneStand` —, ist nicht mehr „ohne Ort“: bis hier hielt das
+        // Buch jeden für immer, an der 4851 stadt-voll 136 von 136 Einträgen tot, und die Kreatur-Linse las sie weiter)
+        for (const o of ohneOrt) if (!staende.has(o)) ohneOrt.delete(o);
+        // DER VOLLE PLATZ: findet ein Stand neben der Spur keinen Ort seines Gesetzes (`gilt`; je Platz EIN Gesetz `gesetz`,
+        // `_bewohnerListe`), zählt ihn sein Platz, und der Platz meldet EINE Zeile am Ende des Gangs (`voll`: Gesetz → Zahl, Ort des
+        // ersten, neu gefallene). Bis hier meldete jeder Stand eine Zeile: an der 4851 stadt-voll 136 Zeilen je Liste
+        const voll = new Map();
         // WER AM RAUM DER ANDEREN HÄNGT (mensch.K2): jeder, dessen Suche lief (`_standR` > 0) — der gerückte, der ohne Ort und der,
         // dessen Suche scheiterte und der darum an seinem Ursprung blieb (diesseits der Fahrbahn kein Ort, `dort`): er urteilt neu wie
         // der gerückte, sobald der Raum in seiner Scheibe frei wird. Bis hier urteilte nur der gerückte neu: an der Stadt (stadt-voll,
@@ -6230,12 +6250,14 @@ class AnazhRealm_siedlung_bewohner {
                                 (o.gilt !== o.art && (yield* neu(0, frei, BW.gesetzAuswegM, o.art)))));
             if (!frei || q) ohneOrt.delete(o);
             else {
-                if (!ohneOrt.has(o))
-                    this._bruchMelden(
-                        `BEWOHNER: der Stand ${ur.x.toFixed(1)}/${ur.z.toFixed(1)} findet neben der Spur keinen Ort seines Gesetzes — der Plan bietet zu wenig Platz`
-                    );
+                const v = voll.get(o.gesetz || o) || { n: 0, neu: 0, x: ur.x, z: ur.z };
+                voll.set(o.gesetz || o, v);
+                v.n++;
+                if (!ohneOrt.has(o)) v.neu++;
                 ohneOrt.add(o);
+                // (der gefallene ist kein Stand mehr — die Zeile seines Platzes zählt ihn, das Buch hält nur, wer ohne Ort weiter steht)
                 if (this._bewohnerOhneStand(S, o)) {
+                    ohneOrt.delete(o);
                     gemerkt(null);
                     yield;
                     continue;
@@ -6284,6 +6306,11 @@ class AnazhRealm_siedlung_bewohner {
             }
             yield;
         }
+        for (const v of voll.values())
+            if (v.neu)
+                this._bruchMelden(
+                    `BEWOHNER: der Platz bei ${v.x.toFixed(0)}/${v.z.toFixed(0)} trägt ${v.n} Stände neben der Spur nicht — der Plan bietet zu wenig Platz`
+                );
         S.listeRest = 0;
     }
 
