@@ -2145,15 +2145,20 @@ class AnazhRealm_bau_vorlagen {
         ];
         const out = {};
         for (const m of list) out[m.name] = AnazhRealm._etikett(m);
+        // was die Häuser vom Holz dieses Buchs lesen (`_holzStempel`): der Tausch der Schmiede vergleicht es
+        this._holzStempelWert = AnazhRealm._holzStempel();
         return out;
     }
     // DIE STOFFE DES GETAUSCHTEN SCHMIEDE-BUCHS (heiss-tausch, `KERN_TAUSCH.schmiede`, `kernTausch`): jede Zeile der Welt liest ab
     // jetzt die Zeile des NEUEN Stoff-Gesetzes — die Zeilen entstehen neu (kein Leser hält eine über den Ruf hinaus: jeder fragt
     // `state.materials[name]`), ihre Spalten zeigen auf das neue Buch (`_defaultMaterials` baut die Zugriffe und verbindet die
-    // Dichten der anderen Bücher neu). Der Stoff-Stand zählt (jedes Gedächtnis der Masse fällt), die gebauten Stoffe tragen Rauheit und Metall der neuen Zeile, das Wasser seine Optik;
-    // die Kapseln der Geräte fallen (sie entstehen beim nächsten Stoß aus dem neuen Buch), und die Häuser bauen neu — ihr Holz
-    // wählt das Holz-Gesetz der Schmiede (`holzWahl`, `holzBild`). Bis hier lud jede Sitzung bei jedem Schmiede-Schub neu.
+    // Dichten der anderen Bücher neu). Der Stoff-Stand zählt (jedes Gedächtnis der Masse fällt), die gebauten Stoffe tragen
+    // Rauheit und Metall der neuen Zeile, das Wasser seine Optik; die Kapseln der Geräte fallen (sie entstehen beim nächsten Stoß
+    // aus dem neuen Buch). Die Häuser bauen NUR neu, wenn das Holz-Gesetz ein anderes Bild gibt (`_holzStempel`, Gebot 7: die
+    // Kosten an der Änderung) — ihr Holz wählt die Schmiede (`holzWahl`, `holzBild`); bis hier baute jeder Schmiede-Tausch
+    // jedes Haus im Blick neu (Radeon, 4496: 171 Häuser, 12,2 s bis die Welt stand, der Tausch selbst 0,36 s).
     _stoffeNeu() {
+        const holzVorher = this._holzStempelWert;
         const neu = this._defaultMaterials();
         const st = this.state;
         const mats = st.materials || (st.materials = {});
@@ -2167,12 +2172,41 @@ class AnazhRealm_bau_vorlagen {
                 e._geraetKaps = null;
                 kaps++;
             }
-        const haeuser = this._kernWerkeNeu("fachwerk");
+        const holzNeu = holzVorher !== this._holzStempelWert;
+        const haeuser = holzNeu ? this._kernWerkeNeu("fachwerk") : 0;
         this.log(
-            `KERN-TAUSCH schmiede: ${Object.keys(neu).length} Stoff-Zeilen neu gebunden, ${kaps} Geräte-Kapseln, ${haeuser} Häuser warten`,
+            `KERN-TAUSCH schmiede: ${Object.keys(neu).length} Stoff-Zeilen neu gebunden, ${kaps} Geräte-Kapseln, ` +
+                (holzNeu
+                    ? `das Holz-Gesetz gibt ein neues Bild: ${haeuser} Häuser warten`
+                    : "das Holz-Gesetz gibt dasselbe Bild"),
             "INFO"
         );
         return haeuser;
+    }
+    // DER STEMPEL DES HOLZ-GESETZES (`_stoffeNeu`): was ein Haus vom Holz der Schmiede liest, als EINE Zeichenkette — das Bild jeder
+    // Art in jeder Behandlung über die Alter des Baus (`holzBild`), die Wahl jeder Verwendung in jeder Lage und jedem Auftrag
+    // (`holzWahl`), die Zeile jeder Art (`zeile`) und das Silber. Gleich vor und nach einem Tausch: kein Haus baut neu.
+    static _holzStempel() {
+        const SG = globalThis.__schmiedeCore.STOFF_GESETZ,
+            H = SG.HOLZ,
+            teil = [H.silber];
+        for (const art of Object.keys(H.arten)) {
+            teil.push(JSON.stringify(SG.zeile(art)));
+            for (const beh of H.behandlungen)
+                for (const a of [null, 0, 5, 25, 100, 250]) teil.push(SG.holzBild(art + ":" + beh, a).hex);
+        }
+        for (const v of Object.keys(H.verwendung))
+            for (const l of [null, ...Object.keys(H.lage)])
+                for (const b of [null, ...H.behandlungen]) {
+                    let w;
+                    try {
+                        w = SG.holzWahl(v, l, b);
+                    } catch (e) {
+                        w = "-";
+                    }
+                    teil.push(w);
+                }
+        return teil.join("|");
     }
 
     // DAS GESETZ DES ALTERS (stoffe.K4, `_werkAlter` → `_alterKern`) — EINE Tafel je Art, die verwittert: Holz, Eisen, Stein, Putz.
