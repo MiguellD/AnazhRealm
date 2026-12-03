@@ -9,6 +9,8 @@
 //   node scripts/werkbank.cjs bild <px> <py> <pz> <lx> <ly> <lz> [--datei f.png] [--w 640 --h 360] [--ziel name] [--wahl N]
 //                                      [--uhr 0..1] [--wetter rainy] [--saison winter] Bühne + echter Frame (Ausgabe-Pfad)
 //                                      [--klasse <regex>] [--spieler] [--abstand [--kanten 30,60]] [--ist <id>[:L<n>|:wirkung]] [--fov v]
+//                                      [--regler voll|frei] das Bild des Auges zeigt die VOLLE Welt (Regler bei 1, Laub-Dichte 1);
+//                                      `frei` den Stand des Geräts (die Klassen-Messung `--klasse`/`--ort`/`--ist` bleibt `frei`)
 //                                      [--zeit Δt] [--bewegung KeyW[:m]] | bild --selbsttest  DIE SICHTBARE BÖE (vegetation.K2): Luma-Varianz 0–15 m am Kamm
 //                                                           und im Tal der Böe über dem Rausch-Boden bei Wind 0
 //                                                           DIE KLASSEN IM BILD (spec/abnahme/soll-tafel.json): Teilung, Rauschen und Maße je Klasse;
@@ -2608,14 +2610,53 @@ async function starte() {
                         await page.waitForFunction((w) => st.renderer.domElement.clientWidth === w, {}, vw);
                     }
                     if (b.zeit != null) await page.evaluate(`window.__boeVarianz = ${boeVarianz}`);
+                    // DIE VOLLE WELT IM BILD (`--regler voll|frei`; 3.12. 01:41, Folge-Welt der Radeon, Ort dorf): der Regler des Spiels
+                    // zielt auf 17 ms (PERF_TARGET_MS) — an einem Gerät mit drei offenen Welten und dem Puls (Bildzeit 130 ms) stand er
+                    // nach zehn Minuten bei loadScale 0, die Laub-Dichte am Boden 0,22: 178925 Dreiecke und 71 Zeichen-Aufrufe statt
+                    // 390904 und 108. Jedes Bild des Auges zeigte diese ausgedünnte Welt, und ein Bildpaar vorher ↔ nachher verglich zwei
+                    // Stände des Reglers. Das Bild des Auges zeigt das GESETZ, nicht die Mitlast (wie das Band: `bandEinschwingen`): die
+                    // Decke geht hoch, der Loop läuft, bis loadScale und Dichte bei 1 stehen (gemessen 10 s), danach die Decke zurück.
+                    // Die Klassen-Messung (`--klasse`, `--ort`, `--ist`) bleibt beim Stand ihrer Tafel (`frei`), bis sie neu geschrieben ist
+                    const regler = b.regler || (b.klasse || b.ort || b.ist ? "frei" : "voll");
+                    if (!/^(voll|frei)$/.test(regler)) throw new Error(`--regler erwartet voll oder frei, nicht „${regler}“`);
                     let o;
+                    let voll = null;
                     try {
                         lebt("vor dem Bild");
+                        if (regler === "voll")
+                            voll = await page.evaluate(async () => {
+                                const s = r.state;
+                                // ohne Regler (der Boot vor dem ersten Takt) und am Null-Renderer (die Dichte steht dort voll) gibt es nichts zu heben
+                                if (!s.perfSense || (s.renderer && s.renderer._isHeadlessNull)) return null;
+                                const decke = s.perfTargetMs;
+                                const stand = () => ({ loadScale: +s.perfSense.loadScale.toFixed(3), dichte: +(s._foliageDensityScale ?? 1).toFixed(3) });
+                                const istVoll = (q) => q.loadScale >= 0.999 && q.dichte >= 0.999;
+                                const vorher = stand();
+                                const t0 = performance.now();
+                                if (!istVoll(vorher)) {
+                                    s.perfTargetMs = 1000;
+                                    __loop(true);
+                                    // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
+                                    // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
+                                    try {
+                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && weiter(); ) await sleep(250);
+                                    } catch (e) {
+                                        s.perfTargetMs = decke;
+                                        throw e;
+                                    } finally {
+                                        __loop();
+                                    }
+                                }
+                                return { decke, vorher, ms: Math.round(performance.now() - t0) };
+                            });
+                        lebt("die volle Welt");
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
+                        if (voll && voll.decke != null) await page.evaluate((d) => void (r.state.perfTargetMs = d), voll.decke);
                         if (fenster) await page.setViewport(vp);
                     }
                     lebt("das Bild");
+                    if (voll) o.regler = { voll: true, vorher: voll.vorher, ms: voll.ms };
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
                     // (`bekannt`: ROT wie an main reißt nicht, `ortUrteil`); ein ROT-Bild liegt als `*-rot.png` neben seinem Grund
                     const m = o.abnahme;
@@ -3971,6 +4012,21 @@ const folgeSteht = (vorFehlt, nachFehlt) =>
         : vorFehlt
           ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
           : null;
+// DIE WELT KOMMT ZUR RUHE (`stand` gibt je Ruf ein Fenster): Fenster um Fenster, bis eines seinem Vorgänger gleicht (`folgeRuhig`);
+// die Stimme der Welt zählt über ALLE Fenster — eine Zeile des Bruch-Buchs oder ein Wurf des ersten Fensters geht nicht verloren.
+// Kein Stand → { fehlt }; sonst der Stand des letzten Fensters mit `fenster` (wie viele) und `ruhig` (kam sie zur Ruhe)
+async function folgeRuhe(stand) {
+    let s = await stand().catch(folgeOhneStand);
+    let fenster = 1;
+    let ruhig = false;
+    for (; !s.fehlt && !ruhig && fenster < FOLGE_RUHE_FENSTER; fenster++) {
+        const n = await stand().catch(folgeOhneStand);
+        if (n.fehlt) return n;
+        ruhig = folgeRuhig(s, n);
+        s = { ...n, bruch: [...new Set([...s.bruch, ...n.bruch])], wurf: n.wurf || s.wurf };
+    }
+    return s.fehlt ? s : { ...s, fenster, ruhig };
+}
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -3992,15 +4048,23 @@ async function folgeSchritt(lebt, von) {
     }
     // DIE FOLGE ÜBERLEBT EINEN main, DER NICHT STEHT (2.12. 23:13, main f2250502: die Welt stand 57 min nicht; die Schleife fiel am
     // Stand und hätte die Heilung nie geholt — der Vorher-Stand einer Welt, die nicht steht, wirft bei jeder weiteren Landung):
-    // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung
-    const vor = await folgeStand(lebt).catch(folgeOhneStand);
+    // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung.
+    // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
+    // FRISCH GEGEN FRISCH (3.12. 01:05, frisch gemessen vom Haus-Macher an drei Ständen desselben Orts: V518 411013 → V519 383664
+    // → V520 368161 Dreiecke, die Kosten FIELEN — die Folge hatte an d4f0d180 „307935 → 378287 Dreiecke · ROT“ gerufen): eine
+    // Welt, die lange läuft, trägt am Dorf ≈ 305000 Dreiecke und 92 Zeichen-Aufrufe, dieselbe Welt frisch geladen ≈ 384000 und 103
+    // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
+    // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
+    const plan = folgePlan(dateien, JSON.parse(gitText("show", `${ziel}:cores.manifest.json`)));
+    const beruehrt = plan.kerne.length || plan.laden.length;
+    const stand = () => folgeStand(lebt);
+    const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
     const m = gitRuf("merge", "--no-edit", "-q", ziel);
     if (m.status !== 0) {
         o.haelt = "git hält den Baum (ungebuchte eigene Arbeit an einer Datei der Landung): " + gitZeile(m);
         return o;
     }
-    const plan = folgePlan(dateien, jsonLesen("cores.manifest.json"));
-    if (!plan.kerne.length && !plan.laden.length) {
+    if (!beruehrt) {
         o.tat.push("keine Datei der Seite — die Welt bleibt");
         return o;
     }
@@ -4016,24 +4080,11 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
-    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen im ersten Fenster nach dem Neuladen — fa2a0ad8
-    // „310646 → 355975 Dreiecke, 33.9 → 68.9 ms“ war eine Welt im Bau, zehn Minuten später trug sie 303595 und 33.2 ms; d4f0d180
-    // „307935 → 378287 Dreiecke“ war ECHT, über 14 Fenster blieb sie bei 384000–390000). Das Vorher ist eine Welt, die lange steht,
-    // das erste Nachher eine, die noch baut: verglichen wird das erste Fenster, das seinem Vorgänger gleicht (`folgeRuhig`) — der
-    // Schein fällt, der echte Sprung bleibt rot; kommt sie in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
-    let nach = await folgeStand(lebt).catch(folgeOhneStand);
-    let fenster = 1;
-    let ruhig = false;
-    for (; !nach.fehlt && !ruhig && fenster < FOLGE_RUHE_FENSTER; fenster++) {
-        const n2 = await folgeStand(lebt).catch(folgeOhneStand);
-        if (n2.fehlt) {
-            nach = n2;
-            break;
-        }
-        ruhig = folgeRuhig(nach, n2);
-        // die Stimme der Welt über ALLE Fenster: eine Zeile oder ein Wurf des ersten Fensters geht mit dem Vergleich nicht verloren
-        nach = { ...n2, bruch: [...new Set([...nach.bruch, ...n2.bruch])], wurf: n2.wurf || nach.wurf };
-    }
+    // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
+    // Dreiecke, 33.9 → 68.9 ms“ und d4f0d180 „307935 → 378287 Dreiecke“; BEIDE waren der Vergleich einer lange laufenden mit einer
+    // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
+    // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
+    const nach = await folgeRuhe(stand);
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
     if (steht) {
         // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
@@ -4050,7 +4101,8 @@ async function folgeSchritt(lebt, von) {
     const imBau = o.rot.some((x) => /WELTBILD NICHT GANZ/.test(x));
     if (!imBau) o.rot.push(...u.rot);
     o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : u.tat);
-    o.tat.push(ruhig ? `ruhig im Fenster ${fenster}` : `NICHT zur Ruhe gekommen in ${fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
+    const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
+    o.tat.push(plan.laden.length ? `frisch gegen frisch: ${ruhe("vorher", vor)}, ${ruhe("nachher", nach)}` : ruhe("nachher", nach));
     return o;
 }
 // `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -4091,6 +4143,14 @@ async function folgeBefehl() {
         // DIE RUHE: gleiche Arbeit und gleiche Zeit sind ruhig; fallende Dreiecke (die Welt baut ab) oder fallende Zeit sind es nicht
         const ru = [folgeRuhig({ ms: 33, dc: 92, dreiecke: 303000 }, { ms: 34, dc: 93, dreiecke: 305000 }), folgeRuhig({ ms: 85, dc: 103, dreiecke: 378000 }, { ms: 60, dc: 98, dreiecke: 340000 }), folgeRuhig({ ms: 85, dc: 92, dreiecke: 303000 }, { ms: 40, dc: 92, dreiecke: 303000 })].join();
         if (ru !== "true,false,false") f.push("folgeRuhig: " + ru);
+        // DIE RUHE ÜBER FENSTER: eine Welt, die abbaut, gibt ihr erstes ruhiges Fenster (das vierte) und die Stimme ALLER Fenster;
+        // ein Fenster ohne Stand gibt { fehlt }, kein halbes Urteil
+        const reihe = (fenster) => () => { const s = fenster.shift(); return s instanceof Error ? Promise.reject(s) : Promise.resolve(s); }; // prettier-ignore
+        const w = (dreiecke, ms, bruch = []) => ({ ms, dc: 92, dreiecke, bruch, wurf: null });
+        const r1 = await folgeRuhe(reihe([w(378000, 85, ["A"]), w(340000, 60), w(305000, 34), w(304000, 33)]));
+        if (`${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}` !== "4 true 304000 A") f.push(`folgeRuhe: ${r1.fenster} ${r1.ruhig} ${r1.dreiecke} ${r1.bruch}`);
+        const r2 = await folgeRuhe(reihe([w(378000, 85), new Error("folge: die offene Welt gibt keinen Stand — Zeit um")]));
+        if (r2.fehlt !== "die offene Welt gibt keinen Stand — Zeit um" || "ruhig" in r2) f.push("folgeRuhe ohne Stand: " + JSON.stringify(r2));
         // DAS URTEIL AN ZEIT UND ARBEIT: die Mitlast (Bildzeit allein, unter dem Doppelten) urteilt nie, die Arbeit am Schirm immer
         const urteil = (nach, muster, was) => {
             const u = folgeUrteil({ ms: 30, dc: 120, dreiecke: 500000 }, { ms: 30, dc: 120, dreiecke: 500000, ...nach });
@@ -4191,6 +4251,7 @@ hauptLauf(async () => {
             fuss: opt("--fuss"),
             zeit: opt("--zeit") && Number(opt("--zeit")),
             bewegung: opt("--bewegung"),
+            regler: opt("--regler"),
         });
     else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
