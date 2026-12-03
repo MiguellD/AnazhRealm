@@ -1302,7 +1302,7 @@
     if(DORMER){ const {gx,gW,zBack,zFront,yBack,baseY2,frontTop}=DORMER;   // ════ DACHGAUBE — Geometrie aus geteilter Quelle; die Dachhaut spart denselben Footprint aus (echter Durchbruch) ════
       [-1,1].forEach(s=>{ const cx=gx+s*gW/2; poly(g,[[cx,baseY2-0.05,zFront],[cx,frontTop+0.05,zFront],[cx,yBack+0.05,zBack],[cx,roofSkinY(cx,zBack)-0.05,zBack]],'gefach'); beam(g,cx,(baseY2+frontTop)/2,zFront,0.08,frontTop-baseY2+0.25,0.08,'holz'); });
       beam(g,gx,baseY2,zFront,gW,0.14,0.12,'gefach'); beam(g,gx,frontTop+0.03,zFront,gW+0.18,0.12,0.13,'holz');
-      fensterAt(g,GAUBEN_FENSTER.cx,GAUBEN_FENSTER.cy,GAUBEN_FENSTER.cz,GAUBEN_FENSTER.w,GAUBEN_FENSTER.h,true,undefined,true);
+      fensterAt(g,GAUBEN_FENSTER.cx,GAUBEN_FENSTER.cy,GAUBEN_FENSTER.cz,GAUBEN_FENSTER.w,GAUBEN_FENSTER.h,true);
       poly(g,[[gx-gW/2-0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,yBack+0.06,zBack+0.1],[gx-gW/2-0.13,yBack+0.06,zBack+0.1]],'ziegel2');
       eindeckenFlaeche(g,{rY:yBack+0.06,eaveDropY:frontTop+0.05,eZ:Math.abs(zBack-zFront)+0.10,zMid:zBack+0.05,sign:-1,xRangeAt:function(){return [gx-gW/2-0.10,gx+gW/2+0.10];},trim:true,lift:0.05,axis:'z'});   // GAUBE durch DASSELBE Dach-Gesetz gedeckt (Lattung+Ziegel) — nicht mehr drangeklebt
       beam(g,gx,yBack+0.13,zBack+0.05,gW+0.34,0.06,0.11,'ziegel'); }
@@ -1626,15 +1626,15 @@
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
   function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil,zu){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
     if(horiz){ if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
       if(R&&!_teil('pfosten')){ beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); }              // Pfosten
-      const p=deform(cx-w/2,cy,cz), ry=zu?0:(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);   // zu: der Flügel steht im Rahmen (das Fenster der Gaube)
+      const p=deform(cx-w/2,cy,cz), ry=DEF_bk>0?(cx-w/2)*DEF_bk:0;   // DAS FENSTER STEHT ZU (haus-fern-heil): der Flügel im Rahmen, der Wand folgend — bis hier stand JEDER Flügel 0,62 rad nach außen offen (das neue Fenster 1,05 × 1,25 ragte 0,61 m vor die Wand: Pop am Wechsel bis 1,30 px, der Raum dahinter durch zwei Öffnungen im vollen Himmel). Band: Wohnungsfenster offen 2,3 % der Heizzeit, 29,5 % im Sommer (Wang et al. 2020, UCL, 18 Wohnungen London)
       if(R){ const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
       if(D)strahlFluegel(p,w*Math.cos(ry),-w*Math.sin(ry),h);
     } else { if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
       if(R&&!_teil('pfosten')){ beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr); }
-      const p=deform(cx,cy,cz-w/2), ry=zu?0:(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0);
+      const p=deform(cx,cy,cz-w/2), ry=DEF_bk>0?cx*DEF_bk:0;
       if(R){ const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
       if(D)strahlFluegel(p,w*Math.sin(ry),w*Math.cos(ry),h); } }
   // DIE ÖFFNUNG IST KEIN KÖRPER (los-huelle): was eine Öffnung baut — Flügel, Rahmen, Bank, Bogen, Gitter, Türblatt und -stock —, trägt
@@ -1650,14 +1650,14 @@
   const _FL=(_HG&&!P.flaechig&&!P.__nahtBasis)?new Map():null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (`stapelBau`, off = max.y), und die Höhe der Geschosse trägt im Mass-Bau das Fenster
   function _zeile(Q,g,horiz,e,w,c,a){ let Z=Q.get(g); if(!Z)Q.set(g,Z={x:new Map(),z:new Map(),L:[]}); const M=horiz?Z.z:Z.x; let E=M.get(e); if(!E)M.set(e,E=new Map());   // Ebene → Maß → Zeile (Zahl-Schlüssel; L hält die Folge der ersten)
     const f=E.get(w); if(!f){ const n={lo:c,hi:c,A:a,B:a}; E.set(w,n); Z.L.push(n); } else { if(c<f.lo){ f.lo=c; f.A=a; } if(c>f.hi){ f.hi=c; f.B=a; } } }
-  function fensterAt(g,cx,cy,cz,w,h,horiz,capY,zu){ if(_FL)_zeile(_FL,g,horiz,horiz?cz:cx,w,horiz?cx:cz,[cx,cy,cz,w,h,horiz,capY,zu]);
-    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined,zu)); }
+  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ if(_FL)_zeile(_FL,g,horiz,horiz?cz:cx,w,horiz?cx:cz,[cx,cy,cz,w,h,horiz,capY]);
+    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined)); }
   // DIE BOGEN-ZEILE DER MASS-HÜLLE (grossstadt-ferne 3): der Bogen über dem Fenster ist Öffnung wie sein Rahmen — die Hülle liest x und z. Bögen
   // gleichen Maßes in derselben Wand-Ebene sind EIN Bogen, längs der Wand verschoben; die Zeile legt nur die äußersten, die unter ihrem Deckel
   // stehen (`bogenTraegt`). Die Marke des Bogens liest nur der volle Bau (BOGEN-VERBAND).
   const _FB=_FL?new Map():null;
   function _flBogen(g,cx,yS,cz,R,horiz,typ,role,o){ if(bogenTraegt(yS,R,typ||'rund',0,0.19,o.cap)) _zeile(_FB,g,horiz,horiz?cz:cx,R,horiz?cx:cz,[cx,yS,cz,R,horiz,typ,role,o]); return null; }
-  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen',a[7])); })); _FL.clear();
+  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen')); })); _FL.clear();
     _FB.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>bogenRahmen(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7])); })); _FB.clear(); }
   function fenster(){const g=grp(); if(ROUND)return g; WALLS.forEach(w=>{ if(!w.win||INNEN(w))return; const wd=winW(w),c=(w.lo+w.hi)/2; fensterAt(g,w.horiz?c:w.fixed,w.win.cy,w.horiz?w.fixed:c,wd,w.win.ch,w.horiz); });
     if(P.stil==='stein' && P.pitchDeg>=45) oeffnung(g,()=>{ WALLS.forEach(w=>{ if(!w.win||!w.horiz||w.fixed>0)return; if(w.win.cy < levels[0].top+0.3)return;   // ════ FRANZÖSISCHER BALKON (Juliette): schmiedeeiserne Brüstung vor OG-Vorderfenstern (Putz/Stein FR/IT) ════
@@ -4118,10 +4118,15 @@
         b.push([0, 1, 0]);
         return b;
     })();
+    // DAS DECKENDE GLAS TRÄGT TON (haus-fern-heil): das Schlaf-Glas der L0 (`glasdunkel`, 0,92) zeigt dem Auge seinen Ton, nicht den
+    // Raum dahinter — die Fern-Stufe trägt dieselbe Mischung opak im Stoff (`fensterFern`, `schlafVon`). Bis hier sah die Messung
+    // hinter der L0-Scheibe den Raum, vor der fernen den Ton: mit dem dunklen Glas von haus-huelle-1 stand der Glas-Turm L2/L0 0,939.
+    var GLAS_DECKT = 0.9;
     function _tonTraegt(rolle) {
         var m = materials()[rolle];
         var seh = m && m.userData && m.userData.__seh;
-        return !!m && !m.transparent && (seh === "stoff" || seh === "metall");
+        if (m && m.transparent) return seh === "glas" && m.opacity >= GLAS_DECKT;
+        return !!m && (seh === "stoff" || seh === "metall");
     }
     function _sichtKlasse(ny, l) {
         return l > 0 && Math.abs(ny / l) < 0.25 ? 0 : 1;
@@ -4699,15 +4704,9 @@
     // Rahmen-Stoff). Die Fern-Stufe kostet Stoff + Glas, zwei Befehle; 14 bis 16 Dreiecke je Fenster.
     var RAHMEN_TIEFE = 0.1,
         SCHEIBE_RAND = 0.06,
-        KREUZ = 0.02,
-        // DIE ÖFFNUNG DES FLÜGELS (Welle SAMEN, ein Schreiber): der EINE Winkel (rad) — der Flügel der L0 dreht um ihn (`fensterTeile`),
-        // die Fern-Stufe liest seine Lage (`FLUEGEL_LAGE`: cos und sin auf 7 Stellen, eingefroren mit dem Golden v6 — atan2 der Lage
-        // ist nicht genau 0,62, cos(0,62) nicht genau 0,8138785; der Winkel ist die Quelle, die Lage seine Abschrift, die beim Laden
-        // auf 1e-7 gegen ihn steht). Bis hier stand 0,62 als Literal in beiden Flügel-Zeilen und die Lage ohne ihren Winkel.
-        FLUEGEL_WINKEL = 0.62,
-        FLUEGEL_LAGE = [0.8138785, 0.5810352];
-    if (Math.abs(Math.cos(FLUEGEL_WINKEL) - FLUEGEL_LAGE[0]) > 1e-7 || Math.abs(Math.sin(FLUEGEL_WINKEL) - FLUEGEL_LAGE[1]) > 1e-7)
-        throw new Error("fachwerk-core: FLUEGEL_LAGE ist nicht die Lage von FLUEGEL_WINKEL");
+        // DAS FENSTER STEHT ZU (haus-fern-heil): der Flügel der L0 steht im Rahmen (`fensterTeile`), die Scheibe der Fern-Stufe in der
+        // Öffnung — bis hier drehte jeder Flügel 0,62 rad nach außen und die Fern-Stufe trug ihn schräg nach (`FLUEGEL_LAGE`).
+        KREUZ = 0.02;
     // prettier-ignore
     function fensterFern(fen, B, geoms, st){
   const liste=fen&&fen.liste; if(!liste||!liste.length) return;
@@ -4740,16 +4739,9 @@
     const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND), scheibe=(d)=>[[P(u-pw,o.cy-ph,d),P(u+pw,o.cy-ph,d),P(u+pw,o.cy+ph,d),P(u-pw,o.cy+ph,d)],aus];
     const innen=innenVon(o,z,pw,ph,s), schlafF=schlafVon(innen);
     if(schlaf) teile([scheibe(d1+0.01)], M.putz, schlafF);
-    else { teile([scheibe(d1+0.01)], M.putz, innen); if(Math.sign(z?o.cz:o.cx)!==s) teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IM FLÜGEL, NICHT IN DER ÖFFNUNG (licht-eine-skala): schwenkt der Flügel aus (unten, wie an der L0: fensterAt dreht jeden um 0,62 rad), ist die Öffnung leer — man sieht den Raum; bis hier glühte dort eine zweite Scheibe (gate:haus-fern G: Glut L2/L0 1,274)
+    else { teile([scheibe(d1+0.01)], M.putz, innen); teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IN DER ÖFFNUNG: der Flügel der L0 steht zu (`fensterTeile`)
     const k=d1+0.03, q=(ua,ub,ya,yb)=>[[P(ua,ya,k),P(ub,ya,k),P(ub,yb,k),P(ua,yb,k)],aus];   // das Kreuz: der Pfosten durchgehend, der Kämpfer links und rechts von ihm
-    teile([q(u-KREUZ,u+KREUZ,o.cy-ph,o.cy+ph), q(u-pw,u-KREUZ,o.cy-KREUZ,o.cy+KREUZ), q(u+KREUZ,u+pw,o.cy-KREUZ,o.cy+KREUZ)], rahmenM, rahmenF);
-    if(Math.sign(z?o.cz:o.cx)!==s) continue;   // der Flügel der L0 dreht nach dem Vorzeichen seiner Lage: zeigt die Wand dagegen, schlägt er in den Körper
-    const [c,sn]=FLUEGEL_LAGE, N=uR.map((r,i)=>c*aus[i]-sn*r), F=(a,y,dl)=>P(u-o.w/2+a*c*o.w-dl*sn,y,a*sn*o.w+dl*c), fy0=o.cy-o.h/2, fy1=o.cy+o.h/2;
-    const fl=(a0,a1,ya,yb,dl,n)=>[[F(a0,ya,dl),F(a1,ya,dl),F(a1,yb,dl),F(a0,yb,dl)],n], Nm=N.map(c2=>-c2), ar=SCHEIBE_RAND/o.w;
-    teile([fl(0,1,fy0,fy1,0,N), fl(0,1,fy0,fy1,0,Nm)], rahmenM, rahmenF);   // der Flügel-Rahmen, beidseitig
-    const sch=(dl)=>[fl(ar,1-ar,fy0+SCHEIBE_RAND,fy1-SCHEIBE_RAND,dl,N), fl(ar,1-ar,fy0+SCHEIBE_RAND,fy1-SCHEIBE_RAND,-dl,Nm)];
-    if(schlaf) teile(sch(0.01), M.putz, schlafF);
-    else { teile(sch(0.01), M.putz, innen); teile(sch(0.02), M.glas, eins); } }
+    teile([q(u-KREUZ,u+KREUZ,o.cy-ph,o.cy+ph), q(u-pw,u-KREUZ,o.cy-KREUZ,o.cy+KREUZ), q(u+KREUZ,u+pw,o.cy-KREUZ,o.cy+KREUZ)], rahmenM, rahmenF); }
   const wrap=bauOrtWrap(B); wrap.add(grp2); wrap.updateMatrixWorld(true);
   bakeLOD(grp2, kol, geoms, 0);
 }
