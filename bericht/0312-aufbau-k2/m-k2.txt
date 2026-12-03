@@ -1,0 +1,7 @@
+7/120 grossstadt st=true jahr=1238 | abriss 21 neubau 16 | breite 3.59→5.2 gerade 91.51→100 kn/ha 24.76→12.38 band 96.63 | aussen slots 109/109 wege 38/38 | gegen true | 281 ms
+5/300 metropole st=true jahr=955 | abriss 22 neubau 16 | breite 3.48→5.24 gerade 90.09→100 kn/ha 20.34→10.61 band 100 | aussen slots 287/287 wege 103/103 | gegen true | 2179 ms
+431794/85 grossstadt st=true jahr=1127 | abriss 29 neubau 18 | breite 3.6→5.22 gerade 98.19→100 kn/ha 15.03→10.61 band 100 | aussen slots 60/60 wege 34/34 | gegen true | 188 ms
+3/18 markt st=true jahr=1351 | abriss 11 neubau 6 | breite 3.91→5.75 gerade 96.21→100 kn/ha 15.92→7.96 band 100 | aussen slots 9/9 wege 10/10 | gegen true | 43 ms
+9/60 grossstadt st=true jahr=1522 | abriss 18 neubau 16 | breite 3.86→5.99 gerade 91.02→100 kn/ha 13.26→7.96 band 100 | aussen slots 47/47 wege 16/16 | gegen true | 222 ms
+7/120 grossstadt st=true jahr=1238 | abriss 21 neubau 20 | breite 3.59→5.89 gerade 91.51→100 kn/ha 24.76→11.49 band 98.21 | aussen slots 109/109 wege 38/38 | gegen true | 233 ms
+7/1000 grossstadt st=true jahr=1238 | abriss 37 neubau 25 | breite 4.28→5.1 gerade 100→100 kn/ha 3.9→11.69 band 100 | aussen slots 71/71 wege 45/45 | gegen true | 159 ms
