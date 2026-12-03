@@ -1224,8 +1224,8 @@
     },
     "laterne_kienspan-s1-L1": {
       "objects": 2,
-      "vertices": 235,
-      "sha256": "0fdc9541c4e37185e92289dc64ecb3115072f45bf795cad2187fef4801a87882"
+      "vertices": 211,
+      "sha256": "193df2f4b838f7c57db190d55d6ceeadc50d2b765d7125f2834fbb05245bf706"
     },
     "laterne_kienspan-s1-L3": {
       "objects": 1,
@@ -1239,8 +1239,8 @@
     },
     "wandlaterne_kienspan-s1-L1": {
       "objects": 2,
-      "vertices": 259,
-      "sha256": "c8f54ff8910dd33e0b0852907f82c59f7c87d9c5b772d40deb211c076fbec1c3"
+      "vertices": 235,
+      "sha256": "8c88759b93b5540030808466c9bc2e47b40030f0e0b5bf898680c39eaefd4852"
     },
     "wandlaterne_kienspan-s1-L3": {
       "objects": 1,
