@@ -1,5 +1,5 @@
 {
- "kopf": "9bdd7c0d",
+ "kopf": "660ed2c7",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -3503,7 +3503,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +374)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +375)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3539,7 +3539,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +374)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +375)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3549,7 +3549,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +374)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +375)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -37585,9 +37585,9 @@
   ],
   "ohne": 3403
  },
- "kopfVoll": "9bdd7c0d065d009fa554d53285ab7130d9725db9",
- "zeit": "2026-12-03T12:37:08.309Z",
- "vorher": "57b463d7",
+ "kopfVoll": "660ed2c7cd3a6a4bf49c29a92a5dda2abc34a82d",
+ "zeit": "2026-12-03T12:45:00.254Z",
+ "vorher": "9bdd7c0d",
  "bilanz": {
   "gewinn": [],
   "fall": [],
