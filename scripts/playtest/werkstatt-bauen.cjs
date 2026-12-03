@@ -878,7 +878,12 @@ async function checkBandWellePerfCArchInstancing({ page, check }) {
             for (let e = 0; e < 16; e++)
                 maxMatrixDelta = Math.max(maxMatrixDelta, Math.abs(M.elements[e] - cw.elements[e]));
             const cm = meshChildren[i].material && meshChildren[i].material.color;
-            const lm = flatKiefer.leaves[i].mat && flatKiefer.leaves[i].mat.color;
+            // die Farbe, die das Bild zeigt: Stoff × Slot-Farbe (der EINE Chokepoint `_archSlotColor`, ohne Entry-Tint wie der
+            // klassische Bau) — seit das Holz nicht mehr glimmt (GLIMMEN_SCHWELLE, haus-nachtlicht 1) reist die Rinde neutral
+            // weiß mit der Part-Farbe als Instanz-Farbe; der Vergleich mit dem nackten Stoff las Weiß gegen 472c15 (Δ 2,904)
+            const leaf = flatKiefer.leaves[i];
+            const slot = r._archSlotColor(leaf, null);
+            const lm = leaf.mat && leaf.mat.color && (slot ? leaf.mat.color.clone().multiply(slot) : leaf.mat.color);
             if (cm && lm)
                 maxColorDelta = Math.max(
                     maxColorDelta,
