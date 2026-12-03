@@ -2,13 +2,13 @@
 // nervenströme, die schmerzen erzeugen, der riss der haut, des gliedes erkennbar?“).
 //
 // Ein Glied der Statik (ein Befehl der Kette `check:statik:glieder`) ist ein Rezeptor: es antwortet auf die Dateien, die es LIEST.
-// Dieses Feld pflegt keiner von Hand — der Körper lernt es, indem er zusieht: als Vorlader (`node --require`, gesetzt vom
-// Glieder-Läufer über NODE_OPTIONS, also auch in jedem node-Kind des Glieds) schreibt diese Datei beim Ende des Prozesses jede
-// Datei des Baums, die er geöffnet, gelesen oder als Modul geladen hat, als eine JSON-Zeile nach NERV_FELD_DATEI:
+// Das Feld ERKLÄRT ein Reflex im Register der Glieder (package.json `reflexe`, reflex 1); diese Datei SIEHT ZU, ob es stimmt: als
+// Vorlader (`node --require`, gesetzt vom Glieder-Läufer über NODE_OPTIONS, also auch in jedem node-Kind des Glieds) schreibt sie
+// jede Datei des Baums, die er geöffnet, gelesen oder als Modul geladen hat, beim ersten Lesen als JSON-Zeile nach NERV_FELD_DATEI:
 //   "stamm/dienst.js"   eine gelesene Datei          "stamm/"   ein gelistetes Verzeichnis (jede Datei direkt darin gehört zum Feld)
 //   "*git"              das Glied fragt git (es kann den ganzen Baum lesen — sein Feld ist jede Datei)
 // Ohne NERV_FELD_DATEI tut die Datei nichts. Sie fasst kein Ergebnis an: jeder Ruf geht unverändert an das Original.
-// Leser: scripts/glieder-lauf.cjs (`--nerv`: nur die Glieder feuern, deren Feld eine geänderte Datei berührt).
+// Leser: scripts/glieder-lauf.cjs `ehrlich` (ein Reflex, der außerhalb seines erklärten Felds liest, steht rot beim Namen).
 "use strict";
 const ziel = process.env.NERV_FELD_DATEI;
 if (ziel) {
@@ -25,10 +25,15 @@ if (ziel) {
             if (rel.startsWith("..") || path.isAbsolute(rel)) return;
             const r = rel.split(path.sep).join("/");
             if (/^(node_modules|artifacts|\.git)(\/|$)/.test(r)) return;
-            if (verzeichnis) feld.add(r + "/");
-            else if (r) feld.add(r);
+            const e = verzeichnis ? r + "/" : r;
+            if (!e || feld.has(e)) return;
+            feld.add(e);
+            // SOFORT geschrieben, je neuem Buch eine Zeile: ein Kind, das getötet wird (der save-server unter diag-taille),
+            // erreicht sein exit nie — sein Feld ging bis zum 3.12. verloren (reflex 1)
+            anhaengen(ziel, JSON.stringify([e]) + "\n");
         } catch (e) {}
     };
+    if (process.argv[1]) merke(process.argv[1]);
     const huelle = (o, name, verzeichnis) => {
         const alt = o && o[name];
         if (typeof alt !== "function") return;
@@ -69,9 +74,7 @@ if (ziel) {
     } catch (e) {}
     process.on("exit", () => {
         try {
-            if (process.argv[1]) merke(process.argv[1]);
             for (const m of Object.keys(require.cache)) merke(m);
-            anhaengen(ziel, JSON.stringify([...feld]) + "\n");
         } catch (e) {}
     });
 }
