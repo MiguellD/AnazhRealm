@@ -1,3 +1,7 @@
+## 3.12. 23:35 — Zug: MAIN ROT: Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz) seit 97dc8c27
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47209766466, Job 144636715654); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 23:10 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit b99fb49f
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47208690788, Job 144620442093); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
