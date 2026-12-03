@@ -10,7 +10,10 @@ class AnazhRealm_dirigent_takt {
             // NaN-WAND am Loop-Eingang: ein argloser Aufruf (`_gameLoopTick()`, jeder Test-Warmup) liefert time
             // undefined → NaN in delta/frameMs vergiftet die frameMs-EWMA für immer (der Regler säße still im
             // Totband). Bewacht von `gate:regler-sim`.
-            const t = Number.isFinite(time) ? time : performance.now();
+            // DIE UHR LÄUFT NACH DEM BILD AM FREIEN PLATZ NIE ZURÜCK (stand-ruht, `_gpuLeineNachholen`): jener Takt stempelt die Wanduhr
+            // des Augenblicks; der rAF danach trägt den Beginn SEINES Bilds, der davor liegen kann — er ist dann ein zeitloser Takt
+            const t0 = Number.isFinite(time) ? time : performance.now();
+            const t = t0 < lastTime && lastTime === this._taktNachT ? lastTime : t0;
             // DIE WANDUHR UND DER SPIEL-TAKT (K21, Lehre 13): EINE Obergrenze des Takts, HIER an der Wurzel. Eine Pause
             // (versteckter Tab, Debugger, Lade-Stau) ist eine Pause — die Welt läuft danach mit höchstens EINEM Schritt
             // von `TAKT_DECKEL_S` weiter (vorher trug der ungedeckelte Takt jedes laufende Tier um Tempo × Pause: 73 m bis
@@ -844,15 +847,20 @@ class AnazhRealm_dirigent_takt {
                 erledigtMs: null,
                 haeltSeit: null, // unter dem Ladeschirm: seit wann die Leine das Bild einer offenen Bau-Schuld hält
                 gehaltenMs: 0, // die gehaltene Zeit bis zum fälligen Bild — sein Bau-Guthaben (`_ladeBildFaellig`)
+                haelt: false, // die Leine hielt den Takt der gespielten Welt: sein Bild geht am freien Platz (`_gpuLeineNachholen`)
+                nachgeholt: 0, // … so viele Bilder gingen dort
             });
         L.versuch = false;
         const E = this._erstZeichnung;
         if (this._gpuLeineStraff()) {
             L.ausgesetzt++;
+            // die gespielte Welt hält ihr Bild bis zum freien Platz (`_gpuLeineNachholen`); unter dem Ladeschirm taktet das Lade-Bild
+            if (!this._ladeTakt()) L.haelt = true;
             // DIE LEINE HÄLT DAS BILD, WÄHREND EIN BAU WARTET (`ladeSchuld`): ihre Zeit wird das Guthaben des Baus (`_ladeBildFaellig`)
             if (E && E.ladeSchuld === true && L.haeltSeit == null) L.haeltSeit = performance.now();
             return false;
         }
+        L.haelt = false; // der Takt zeichnet selbst — kein Bild am freien Platz mehr fällig
         if (L.haeltSeit != null)
             [L.gehaltenMs, L.haeltSeit] = [(L.gehaltenMs || 0) + performance.now() - L.haeltSeit, null];
         if (!this._ladeBildFaellig(L)) return false;
@@ -917,15 +925,49 @@ class AnazhRealm_dirigent_takt {
         const los = () => {
             L.imFlug = Math.max(0, L.imFlug - 1);
         };
+        const frei = () => {
+            los();
+            this._gpuLeineNachholen();
+        };
         const erledigt = () => {
             los();
             L.erledigt++;
             L.erledigtMs = performance.now();
+            this._gpuLeineNachholen();
         };
         try {
-            q.onSubmittedWorkDone().then(bild ? erledigt : los, los);
+            q.onSubmittedWorkDone().then(bild ? erledigt : frei, frei);
         } catch (_e) {
             los();
+        }
+    }
+    // DAS BILD GEHT AM FREIEN PLATZ (stand-ruht): hielt die Leine den Takt (`haelt`), zeichnet der Takt, sobald die Queue eine
+    // Arbeit abgearbeitet hat — nie erst der nächste rAF. Der Profi wartet so auf den Platz in der Schlange und zeichnet dann
+    // sofort (DXGI 1.3 `GetFrameLatencyWaitableObject`: warten, BEVOR das Bild beginnt; learn.microsoft.com „Reduce latency
+    // with DXGI 1.3 swap chains“). Gemessen GTX 1050, Fresnid Mittag 150 s nach der Ruhe, ABAB je 12 s: die Fertig-Meldung kam
+    // im Median 4,8 ms nach dem Ende des gehaltenen Takts, der nächste rAF erst 16,7 ms später — der Takt von 19–22 ms riss
+    // dann den Vsync: 135/147 von 355 Bildern über 40 ms, Bild-p95 50 ms; am freien Platz 10/6 über 40 ms, p95 38–39 ms,
+    // die Latenz der Bindung 37 → 42 ms (eine dritte Leine dagegen: 62/59 über 40, p95 50, Latenz 67 ms; ohne Leine p95
+    // 33,7 bei 170 ms Latenz). Der Takt läuft in der Rückkehr der Queue (nie in einem Takt, nie bei ruhendem Loop: wer dann
+    // tickt, ruft `_gameLoopTick` selbst); er ist ein gespielter Takt mit Bild, die Zwischen-Takte davor rechneten ohne.
+    _gpuLeineNachholen() {
+        const L = this._gpuLeine;
+        if (!L || !L.haelt || this._imTakt === true || this._loopRuht()) return;
+        L.haelt = false;
+        L.nachgeholt++;
+        // der Takt, den die Bild-Schleife ruft (die Seite, die Werkbank, eine Linse) — mit dem Bild-Schritt des Vendors davor
+        // (r184 `Animation.start`: die Zähler des Bilds zurück, das Knoten-Bild weiter, der Inspektor um den Ruf)
+        const rend = this.state.renderer;
+        const loop = rend.getAnimationLoop();
+        const t = (this._taktNachT = performance.now());
+        if (rend.info.autoReset === true) rend.info.reset();
+        rend._animation.nodes.nodeFrame.update();
+        rend.info.frame = rend._animation.nodes.nodeFrame.frameId;
+        rend._inspector.begin();
+        try {
+            loop(t);
+        } finally {
+            rend._inspector.finish();
         }
     }
     // Der Frame-Takt für Perf-Sinn, HUD und Flugschreiber: der Abstand zwischen GERENDERTEN Frames (null = der Takt
