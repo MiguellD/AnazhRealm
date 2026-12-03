@@ -2277,10 +2277,10 @@
    "summe": {
     "kriterien": 9,
     "sprossen": 61,
-    "heute": 3,
+    "heute": 2,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 4.8,
+    "anteilHeute": 3.2,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -2452,7 +2452,7 @@
        "richter": "tiefes Feld gegen Hubble-Deep-Field: Galaxien je Bogenminute² ±20 %"
       }
      ],
-     "heute": 1,
+     "heute": 0,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Mechanik von Sprosse 1 steht: 2 800 Sterne aus der Saat an einer Kugel von 480 m (stamm/bild-himmel.js:307-421), drei Wandelsterne als feste Punkte. Bild-Preis in der Szene des Richters an beiden Geräten nicht gemessen.",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 185,
+  "heute": 184,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 9.9,
+  "anteilHeute": 9.7,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 81,
-  "nachwache": 104
+  "nachwache": 103
  },
  "zusammengelegt": [
   {
