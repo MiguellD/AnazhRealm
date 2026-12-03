@@ -2229,31 +2229,38 @@ class AnazhRealm_bild_kosten {
         // Rot-Orange kaum (V′, Gipfel 507 nm) — ihr Grau ist die skotopische Leuchtdichte der Farbe (`NACHT_AUGE.skotopisch`),
         // in der Stärke `NACHT_AUGE.staebchenStaerke` (ihr Anker steht an der Tafel). Feuerschein hebt das Grau um sein S/P-Verhältnis
         // weniger, Gelb-Grün und Rot stehen nachts dunkler, Blau heller (Purkinje). Der Stäbchen-ANTEIL bleibt photopisch.
+        // DAS GRAU DER STÄBCHEN TRÄGT DEN TON DER NACHT (nacht-farbe, `NACHT_AUGE.ton`): das skotopische Sehen ist farblos, das
+        // Bild der Nacht steht doch kühl, nie neutral grau — die Verschiebung zum Blau der Profis (Jensen u. a. 2001, „A
+        // Physically-Based Night Sky Model“; Thompson, Shirley, Ferwerda 2002, „A Spatial Post-Processing Algorithm for Images
+        // of Night Scenes“). Ihr Ton ist der EINE Ton der Nacht des Gesetzes (foundry-core `ATMO_GESETZ.nacht.mond`, der
+        // Purkinje-Mond 0x9fb8dc, auf Leuchtdichte 1): das Grau behält seine Leuchtdichte, nur sein Ton wird der der Nacht. Bis
+        // hier mischte das Auge jedes Pixel zu NEUTRALEM Grau — Dächer, Gras, Turm und Himmel ohne jedes Blau, die Sättigung des
+        // Himmels 0,001 (GTX 1050, Fresnid Uhr 0,02, die Kamera des Koordinators).
         const w = NA.skotopisch.map((g) => g * NA.staebchenStaerke);
+        const ton = T.vec3(NA.ton[0], NA.ton[1], NA.ton[2]);
+        const wTon = w[0] * NA.ton[0] + w[1] * NA.ton[1] + w[2] * NA.ton[2];
         const skot = farbe.dot(T.vec3(w[0], w[1], w[2]));
-        // DIE UMKEHR: gesehen = f·(1 − s) + skot(f)·s mit s am Urbild f; skot ist linear → skot(f) = skot(gesehen) ÷ (1 − s +
-        // s·Σw). Die Leuchtdichte bleibt unter dem skotopischen Grau NICHT gleich (ein dunkles Rot verliert sie): s am gesehenen
+        // DIE UMKEHR: gesehen = f·(1 − s) + ton·skot(f)·s mit s am Urbild f; skot ist linear → skot(f) = skot(gesehen) ÷ (1 − s +
+        // s·(w·ton)). Die Leuchtdichte bleibt unter dem skotopischen Grau NICHT gleich (ein dunkles Rot verliert sie): s am gesehenen
         // Ton gelesen schoss über (Linse (j) TOR Dunkelrot 93 → 119) — der Anteil folgt dem Urbild in `umkehrSchritte` Schritten.
+        // EXAKT IN ZWEI TEILEN (nacht-farbe): gesehen = a·ton + d mit a = skot(gesehen) ÷ (w·ton) und skot(d) = 0 — den Ton der
+        // Nacht zeigt das Auge bei JEDEM Anteil (Urbild a·ton ÷ (1 − s + s·w·ton)), die Buntheit d nur mit den Zapfen (Urbild
+        // d ÷ (1 − s), geklemmt bei 0,1: was das Auge nicht zeigt, wird nie über das Zehnfache gehoben). Bis hier klemmte der
+        // Nenner den GANZEN Ton: bei s > 0,9 sank auch die Leuchtdichte mit (1 − s) ÷ 0,1 — der schwache Stern verlor sein Licht.
         if (vor) {
+            const a = skot.div(wTon);
+            const d = farbe.sub(ton.mul(a));
             const ur = (s) =>
-                farbe
-                    .sub(
-                        skot
-                            .div(
-                                T.float(1)
-                                    .sub(s)
-                                    .add(s.mul(w[0] + w[1] + w[2]))
-                            )
-                            .mul(s)
-                    )
-                    .div(T.float(1).sub(s).max(0.1))
+                ton
+                    .mul(a.div(T.float(1).sub(s).add(s.mul(wTon))))
+                    .add(d.div(T.float(1).sub(s).max(0.1)))
                     .max(0);
             let s = sVon(T.luminance(farbe));
             for (let i = 0; i < NA.umkehrSchritte; i++) s = sVon(T.luminance(ur(s)));
             return ur(s);
         }
         const s = sVon(T.luminance(farbe));
-        return T.vec3(skot, skot, skot).sub(farbe).mul(s);
+        return ton.mul(skot).sub(farbe).mul(s);
     }
 
     // DIE KLASSE ERSCHEINUNG (licht-eine-skala P8; EIN Mechanismus, DIESE Stelle): was kein Datum einer Quelle trägt, sondern
@@ -3138,6 +3145,11 @@ AnazhRealm.NACHT_AUGE = Object.freeze({
     skotopisch: Object.freeze([0, 0.5437, 0.3599]),
     staebchenStaerke: 1.22,
     umkehrSchritte: 3,
+    // `ton`: der Ton des Stäbchen-Graus (nacht-farbe) — der EINE Ton der Nacht des Gesetzes (`ATMO_GESETZ.nacht.mond`) auf
+    // Leuchtdichte 1 (Rec. 709 linear): das Grau trägt seine Leuchtdichte, die Nacht ihren Ton
+    ton: Object.freeze(
+        ((m) => m.map((c) => c / (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2])))(AnazhRealm._atmoKern().nacht.mond.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)))
+    ),
 });
 // DIE EINE SZENEN-SKALA (K50, `_szeneSkalaWirk`): die Szene rendert in SZENE_SKALA × Ausgabe, die zeitliche Auflösung
 // (`_zeitAufloesung`, TAAU) löst auf die Ausgabe auf. 0,75 = 56 % der Pixel-Arbeit; der Spieler stellt sie im Menü (0,5..1).

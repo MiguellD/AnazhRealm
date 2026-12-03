@@ -164,6 +164,10 @@ const FLAMME_TOL = 6;
 // SEIT licht-eine-skala (gerechnet wie oben, k 20 000): KERN und MANTEL Tag = Nacht = ohne Umkehr; GLIMMEN Tag [171,100,10] ↔
 // Nacht [169,97,35] (Sättigung 0,79) — ohne Umkehr [131,84,45] (0,66): dieselbe Lage wie der Mantel vor der Welle (0,794 / 0,638),
 // die Ratsche `nachtSatt` 0,75 bleibt; das Glimmen trägt sein eigenes Band (es steht unter Bild-Weiß, im Fuß der Kurve).
+// SEIT nacht-farbe (das Grau der Stäbchen trägt den Ton der Nacht, `NACHT_AUGE.ton` = der Purkinje-Mond 0x9fb8dc, b/r 2,06):
+// GLIMMEN Nacht [169,96,57] (Sättigung 0,663) — ohne Umkehr [127,84,65] (0,488); das Blau klemmt bei 0, der Ton der Nacht hebt es
+// (das Auge zeigt einen dunklen Ton nie blauer als Leuchtdichte × Anteil × ton.b): die Ratsche `nachtSatt` 0,75 → 0,58, wieder
+// zwischen mit und ohne Umkehr (GTX 1050, k 20 000).
 // (j2) KERN UND MANTEL AM KONSUM, NICHT AN EINER SCHWELLE (licht-eine-skala): der Pixel am Schirm ist die EINE Kurve am Quellen-Ton
 // — `flammenSoll` rechnet ihn in Node aus dem Datum (fachwerk `lichtFarbe(K)` × (K/kelvin[0])⁴ in 8 Bit wie die Tafel in
 // `_brandFlammenZeichnen`, × die QUELLE der Zunge (seit front-brand der schwarze Körper des Kerns, `_flammeOptik().quelle` =
@@ -177,7 +181,7 @@ const FLAMME_TOL = 6;
 const FLAMME_BAND = {
     kern: { ton: [22, 40], satt: 0.42, name: "gelb-orange", blende: true, konsum: true },
     mantel: { ton: [22, 40], satt: 0.42, name: "orange", blende: true, konsum: true },
-    glimmen: { ton: [22, 42], satt: 0.75, name: "orange", nachtSatt: 0.75 },
+    glimmen: { ton: [22, 42], satt: 0.75, name: "orange", nachtSatt: 0.58 },
 };
 const FLAMME_KONSUM_TOL = 2;
 // (A3) STETIG AM KNIE: ein Verlauf von `von` bis `bis` × Weiß (Eingang der Kurve, nach × k) längs der Bild-Breite, logarithmisch,
