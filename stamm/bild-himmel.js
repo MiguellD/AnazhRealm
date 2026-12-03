@@ -404,7 +404,7 @@ class AnazhRealm_bild_himmel {
         const uAuge = uniform(0);
 
         const planeGeo = new THREE.PlaneGeometry(1, 1);
-        // DER HALBMESSER JE PUNKT in Grad (`aKante`, `_sternPunkt` schreibt ihn mit seinem Licht): so weit, wie sein Bild reicht
+        // DAS LICHT JE PUNKT als Halbmesser in Grad (`aKante`, `_sternPunkt` schreibt ihn mit seinem Licht): (aKante ÷ θ0)² = E ÷ E_Feld
         const aKante = new THREE.InstancedBufferAttribute(new Float32Array(STAR_COUNT), 1);
         planeGeo.setAttribute("aKante", aKante);
         const SB = AnazhRealm.HIMMEL.sternBild;
@@ -431,10 +431,34 @@ class AnazhRealm_bild_himmel {
         // (GTX 1050, Dorf Mitternacht: sichtbare Fläche 21 ↔ 7 Pixel, Spitze höchstens Luma 182 — „Sterne gleich große Punkte“).
         const kernLicht = ueber.mul(SB.schwelle);
         const rWeiss = TSL.sqrt(TSL.max(kernLicht.div(SB.weiss), 1).div(Math.PI)); // in Pixeln
-        // die Scheibe der Streu-Funktion in Welt-Einheiten auf der Kugel: der Halbmesser des Punkts, mindestens `minPx` Pixel — der
-        // Saum ist auf ihr normiert und endet an ihr; das Quad trägt dazu die Scheibe über Weiß samt ihrem Kanten-Pixel (nur über
-        // Weiß: darunter steht jeder Punkt Zahl für Zahl wie bis hier)
-        const halbSaum = TSL.max(attribute("aKante", "float").mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
+        // DER SAUM AUF DEM GEBIET DES PAPIERS, SEIN ENDE UNTER DER STUFE DES SCHIRMS (stern-groesse 2): die Anteile kern · nah ·
+        // fern gelten bis 10° (`sternBild.gebiet`, Spencer u. a. 1995) — jeder Saum ist auf diesem Gebiet normiert, nie auf der
+        // Scheibe des Punkts. Das Quad endet, wo der Saum DIESES Punkts unter eine Stufe der Ausgabe fällt (`sternBild.ende`, je
+        // Saum die Hälfte): dort trägt er kein Bit mehr, es gibt keine Kante zu sehen. Damit wächst das Bild mit dem Licht wie das
+        // Streulicht des Auges — der nahe Saum r ∝ E^(1/3), der ferne r ∝ E^(1/2) (die Profis: Stellarium `computeRCMag` legt
+        // den Halbmesser in der Nacht auf L^0,56 — 0,7 × α_wa ÷ α_da bei L_wa 3,75, L_da 50 cd/m²). Bis hier war der Saum auf
+        // der Scheibe `aKante` = 0,03° · 10^(0,2·(G − m)) normiert und endete an ihr: sein Licht drängte sich hinein und stand an
+        // ihrem Rand über der Schwelle — ein harter Hof um jeden hellen Punkt (Dorf Mitternacht, GTX 1050), und die Punkte der
+        // Klassen 2–6 standen gleich groß (sichtbare Fläche 13,8 · 10,9 · 6,7 Pixel je Band).
+        const gp = uPixel.mul(GRAD / RADIUS); // Grad je Pixel
+        const a = gp.mul(0.5).add(SB.a);
+        // ∫ 2πθ (θ + a)^(−3) dθ und ∫ 2πθ (θ + a)^(−2) dθ von 0 bis zum Gebiet
+        const aR = a.add(SB.gebiet);
+        const I3 = float(1)
+            .div(a.mul(2))
+            .sub(float(1).div(aR))
+            .add(a.div(aR.mul(aR).mul(2)))
+            .mul(2 * Math.PI);
+        const I2 = TSL.log(aR.div(a))
+            .add(a.div(aR))
+            .sub(1)
+            .mul(2 * Math.PI);
+        // das ganze Licht des Punkts im belichteten Raum (E × uAuge) je Pixel² des Saums, an der halben Stufe des Schirms
+        const sLicht = ueber.mul(gp.mul(gp)).mul((2 * SB.schwelle) / (SB.kern * SB.ende));
+        const tEnde = TSL.max(TSL.pow(sLicht.mul(SB.nah).div(I3), 1 / 3), TSL.sqrt(sLicht.mul(SB.fern).div(I2)));
+        // der Halbmesser des Quads in Welt-Einheiten auf der Kugel: bis zum Ende des Saums, mindestens `minPx` Pixel, höchstens
+        // das Gebiet; dazu die Scheibe über Weiß samt ihrem Kanten-Pixel (nur über Weiß)
+        const halbSaum = TSL.max(TSL.min(tEnde.sub(a), SB.gebiet).mul(RADIUS / GRAD), uPixel.mul(SB.minPx));
         const halb = TSL.max(halbSaum, uPixel.mul(rWeiss.add(1)).mul(TSL.step(float(SB.weiss), kernLicht)));
 
         const starMat = new THREE.MeshBasicNodeMaterial();
@@ -443,7 +467,7 @@ class AnazhRealm_bild_himmel {
         // DAS BILD EINES PUNKTS IST DIE STREU-FUNKTION DES AUGES (stern-bild; Spencer, Shirley, Zimmerman, Greenberg 1995,
         // „Physically-Based Glare Effects for Digital Images“): ein Kern (e^(−(θ/0,02°)²), über die Fläche des Pixels integriert) und
         // zwei Säume des Streulichts im Auge, (θ + a)^(−3) und (θ + a)^(−2) — ihre Anteile am Licht bis 10° (`HIMMEL.sternBild`
-        // kern · nah · fern) wie im Gesetz des Papiers, jeder Saum auf der Scheibe des Punkts auf 1 normiert (geschlossen), a um
+        // kern · nah · fern) wie im Gesetz des Papiers, jeder Saum auf dem Gebiet des Papiers auf 1 normiert (geschlossen, bis `gebiet`), a um
         // das halbe Pixel weicher. Die Scheibe trägt GENAU das Licht der Größenklasse (Fläche × Leuchtdichte = Lichtstrom): der
         // schwache Punkt ist ein Kern im Pixel, dessen Deckung mit dem Strom fällt; der helle trägt seinen Saum weit über die
         // Grenze des Sichtbaren — er steht als größere, weich glühende Scheibe, wie das Auge Sirius sieht. Bis stern-bild trug
@@ -451,10 +475,7 @@ class AnazhRealm_bild_himmel {
         // hellen Kern zum selben Punkt: Helligkeits-Spanne im Bild 1,2–1,4 Größenklassen.
         const uv = attribute("uv", "vec2");
         const dw = length(uv.sub(vec2(float(0.5), float(0.5)))).mul(halb.mul(2)); // Abstand zur Mitte auf der Kugel
-        const gp = uPixel.mul(GRAD / RADIUS); // Grad je Pixel
         const th = dw.mul(GRAD / RADIUS);
-        const thR = halbSaum.mul(GRAD / RADIUS);
-        const a = gp.mul(0.5).add(SB.a);
         // DER KERN ÜBER DIE FLÄCHE DES PIXELS (stern-uhr): der optische Kern allein (σ_o = (0,02°/√2) ÷ Grad je Pixel, unten
         // `sigmaMin`), exakt über das Pixel integriert — je Achse ½·[erf((d + ½)/(√2 σ_o)) − erf((d − ½)/(√2 σ_o))], d der Abstand
         // Pixelmitte ↔ Punkt in Pixeln (die uv des Quads über ihre Ableitungen in den Schirm gerechnet). Die Summe über die Pixel
@@ -482,24 +503,13 @@ class AnazhRealm_bild_himmel {
             .mul(SB.weiss)
             .div(kernLicht);
         const kernTeil = TSL.select(kernLicht.greaterThan(SB.weiss), scheibe, kern);
-        // ∫ 2πθ (θ + a)^(−3) dθ und ∫ 2πθ (θ + a)^(−2) dθ von 0 bis θR
-        const aR = thR.add(a);
-        const I3 = float(1)
-            .div(a.mul(2))
-            .sub(float(1).div(aR))
-            .add(a.div(aR.mul(aR).mul(2)))
-            .mul(2 * Math.PI);
-        const I2 = TSL.log(aR.div(a))
-            .add(a.div(aR))
-            .sub(1)
-            .mul(2 * Math.PI);
         const ta = th.add(a);
         const saum = float(SB.nah)
             .div(ta.mul(ta).mul(ta).mul(I3))
             .add(float(SB.fern).div(ta.mul(ta).mul(I2)))
             .mul(gp.mul(gp))
             .mul(TSL.step(dw, halbSaum));
-        const psf = kernTeil.mul(SB.kern).add(saum); // je Pixel², auf der Scheibe Σ = 1
+        const psf = kernTeil.mul(SB.kern).add(saum); // je Pixel², auf dem Gebiet Σ = 1
         // DAS LICHT JE PUNKT trägt die Instanz-Farbe (`setColorAt`): r184 multipliziert sie selbst in die Farbe des Stoffs
         // (NodeMaterial.setupDiffuseColor, `vInstanceColor`) — EINMAL. Bis licht-eine-skala las der Knoten sie zusätzlich als
         // Attribut: die Farbe stand im Quadrat (bei Tönen um 1 unsichtbar; mit dem Licht in der EINEN Skala, 10⁻¹⁰ je Punkt,
@@ -598,6 +608,21 @@ class AnazhRealm_bild_himmel {
         if (starField.instanceColor) starField.instanceColor.needsUpdate = true;
         aKante.needsUpdate = true;
         starField.userData.mags = mags; // die Größenklasse je Punkt (Linsen zählen an ihr, was im Bild steht)
+        // ein Punkt ohne endliches Licht oder ohne endlichen Ort zeichnet nie — nie still (der Zeuge unten sieht nur das ganze Feld)
+        let unendlich = 0;
+        for (let i = 0; i < STAR_COUNT; i++)
+            if (
+                !Number.isFinite(aKante.array[i]) ||
+                !Number.isFinite(mags[i]) ||
+                !Number.isFinite(positions[i * 3 + 1])
+            )
+                unendlich++;
+        if (unendlich)
+            this._bruchMelden(
+                `STERNFELD: ${unendlich} von ${STAR_COUNT} Punkten ohne endliches Licht oder ohne Ort — sie zeichnen nie`
+            );
+        // der Zeuge sieht das Feld auf seiner eigenen Schicht (`_sternZeuge`), die Szene sieht es auf Schicht 0 wie bisher
+        starField.layers.enable(AnazhRealm.STERN_ZEUGE_SCHICHT);
         starField.frustumCulled = false;
         // Sterne werfen und empfangen keine Schatten (unendlich ferne Billboards).
         starField.castShadow = false;
@@ -2246,6 +2271,105 @@ class AnazhRealm_bild_himmel {
         u.auge.value = AnazhRealm._sternAuge(achse.grenze, u.pixel.value, u.radius);
         const sf = this.state.starField;
         if (sf) sf.visible = zeigt;
+        // der Zeuge des Felds: einmal je Bau, in der ersten klaren Stunde, in der es zeigt (die Wolke nimmt dem Feld sein Licht)
+        if (sf && zeigt && skyMul >= 1 && sf.userData.zeuge === undefined) this._sternZeuge(sf);
+    }
+
+    // DER ZEUGE DES STERNFELDS (stern-groesse 2, eine Stimme der Welt): ein gebautes Feld, das zeigen soll, zeichnet Licht. Einmal je
+    // Bau malt EIN kleines Ziel (64² Halb-Float, 3° um den hellsten Punkt des Felds) nur das Feld — seine Schicht
+    // `STERN_ZEUGE_SCHICHT`, kein Boden, keine Kuppel — und liest es zurück; steht dort kein Licht, meldet der EINE Melder den Bruch
+    // (`_bruchMelden`). Bis hier fiel ein Knoten, der den Ort des Quads nicht trug (ein `TSL.select` im positionNode), stumm: 9 474
+    // Punkte gebaut, keiner im Bild, kein Wort im Streifen (stern-groesse 1, GTX 1050). Das erste Bild in ein Ziel neuen Formats ist
+    // schwarz — r184 baut die Pipeline asynchron und überspringt das Objekt, bis sie steht (GTX 1050: der erste Zeuge Σ 0, jeder
+    // spätere Σ 3,9) —, darum urteilt der Zeuge erst nach `ZEUGE_VERSUCHE` schwarzen Bildern im Abstand von 1 s. Zeigt das Feld
+    // dazwischen nicht mehr (die Stunde, die Wolke), wartet er auf die nächste klare Stunde. Der Null-Renderer malt nichts (Lehre 16):
+    // dort schweigt der Zeuge.
+    _sternZeuge(sf, versuch = 1) {
+        const st = this.state;
+        const r = st.renderer;
+        if (!r || r._isHeadlessNull || !st.scene || st.starField !== sf) return;
+        const u = st.starFieldUniforms;
+        if (!this._sterneZeigen || !sf.visible || !(u && u.opacity.value >= 1)) {
+            sf.userData.zeuge = undefined;
+            return;
+        }
+        if (typeof r.readRenderTargetPixelsAsync !== "function")
+            throw new Error(
+                "Der Zeuge des Sternfelds: der Renderer liest kein Ziel zurück (readRenderTargetPixelsAsync fehlt, Vendor)"
+            );
+        const N = 64;
+        const Z =
+            this._sternZeugeTeile ||
+            (this._sternZeugeTeile = {
+                cam: new THREE.PerspectiveCamera(3, 1, 1, 1000),
+                m: new THREE.Matrix4(),
+                p: new THREE.Vector3(),
+                farbe: new THREE.Color(),
+                rt: new THREE.RenderTarget(N, N, {
+                    type: THREE.HalfFloatType,
+                    depthBuffer: false,
+                    generateMipmaps: false,
+                }),
+            });
+        Z.rt.texture.name = "stern-zeuge";
+        const mags = sf.userData.mags;
+        let i0 = 0;
+        for (let i = 1; i < mags.length; i++) if (mags[i] < mags[i0]) i0 = i;
+        sf.updateMatrixWorld();
+        sf.getMatrixAt(i0, Z.m);
+        Z.p.setFromMatrixPosition(Z.m).applyMatrix4(sf.matrixWorld);
+        sf.getWorldPosition(Z.cam.position);
+        Z.cam.layers.set(AnazhRealm.STERN_ZEUGE_SCHICHT);
+        Z.cam.lookAt(Z.p);
+        Z.cam.updateMatrixWorld();
+        sf.userData.zeuge = "malt";
+        const vor = r.getRenderTarget();
+        r.getClearColor(Z.farbe);
+        const alpha = r.getClearAlpha();
+        try {
+            r.setRenderTarget(Z.rt);
+            r.setClearColor(0x000000, 0);
+            r.clear();
+            r.render(st.scene, Z.cam);
+        } finally {
+            r.setRenderTarget(vor);
+            r.setClearColor(Z.farbe, alpha);
+        }
+        const m0 = mags[i0];
+        r.readRenderTargetPixelsAsync(Z.rt, 0, 0, N, N).then(
+            (px) => {
+                if (st.starField !== sf) return; // ein Neubau hat das Feld ersetzt: sein eigener Zeuge urteilt
+                const halb = px instanceof Uint16Array;
+                const schritt = __weltLicht.zeilenSchritt(px, N, N);
+                let licht = 0;
+                for (let y = 0; y < N; y++)
+                    for (let x = 0; x < N; x++)
+                        for (let c = 0; c < 3; c++) {
+                            const v = px[y * schritt + x * 4 + c];
+                            licht += halb ? AnazhRealm._halbZuFloat(v) : v;
+                        }
+                sf.userData.zeugeLicht = licht;
+                sf.userData.zeugeVersuch = versuch;
+                if (licht > 0) {
+                    sf.userData.zeuge = "zeichnet";
+                    return;
+                }
+                if (versuch < AnazhRealm.ZEUGE_VERSUCHE) {
+                    sf.userData.zeuge = "wartet";
+                    setTimeout(() => this._sternZeuge(sf, versuch + 1), 1000);
+                    return;
+                }
+                sf.userData.zeuge = "schwarz";
+                this._bruchMelden(
+                    `STERNFELD zeichnet kein Licht: ${sf.count} Punkte gebaut, der hellste (m ${m0.toFixed(2)}) steht in ${versuch} ` +
+                        `Zeugen-Bildern schwarz — der Knoten trägt den Ort oder das Licht des Quads nicht`
+                );
+            },
+            (e) => {
+                sf.userData.zeuge = "fehlt";
+                this._bruchMelden(`STERNFELD: das Zeugen-Ziel kam nicht zurück (${e && e.message})`);
+            }
+        );
     }
 
     // DER DURCHLASS ZUM MOND (S7): derselbe Durchlass der EINEN Atmosphäre wie zur Sonne (`ATMO_RECHNUNG.durchlass`, das Medium
@@ -4021,11 +4145,11 @@ AnazhRealm.HIMMEL = Object.freeze({
     grenzgroesse: __weltLicht.GRENZGROESSE, // die Anker der EINEN Tag-Achse (welt-licht.js `tagAchse`)
     kosmosSchrittTage: 1 / 96,
     // DIE STREU-FUNKTION DES AUGES (stern-bild, `_buildStarField`; Spencer u. a. 1995): f(θ) = 2,61·10⁶ e^(−(θ/a)²) + 20,91/(θ + a)³
-    // + 72,37/(θ + a)² (θ in Grad, a 0,02°) — die Anteile bis 10° Kern 3 280 · nah 3 284 · fern 2 365 von 8 929. Der Halbmesser der
-    // Scheibe eines Punkts (`_sternKante`) wächst mit √Licht — dort fällt sein fernster Saum (∝ θ⁻²) auf den eines Sterns der
-    // Feldgrenze am Rand seines Kerns (`theta0` 0,03° = 1,5 a): 0,03° an der Feldgrenze, 0,6° bei m 0, 4,5° für Venus;
-    // mindestens `minPx` Pixel (der Kern, σ ≈ 0,3 Pixel) — der schwache Punkt deckt so viele Pixel wie bis stern-bild jeder
-    // (2 × 2), nur der helle trägt seinen Saum (mit 0,1° deckte das Feld 5- bis 10-mal die Fläche für Säume unter der Grenze)
+    // + 72,37/(θ + a)² (θ in Grad, a 0,02°) — die Anteile bis 10° (`gebiet`) Kern 3 280 · nah 3 284 · fern 2 365 von 8 929; jeder
+    // Saum ist auf diesem Gebiet normiert. Das Licht eines Punkts trägt `aKante` (`_sternKante`, `theta0` 0,03° = 1,5 a an der
+    // Feldgrenze); sein Bild reicht, bis der Saum unter `ende` fällt — mindestens `minPx` Pixel (der Kern, σ ≈ 0,3 Pixel).
+    // `ende` (stern-groesse 2): EINE Stufe der Ausgabe über Schwarz im belichteten Raum — sRGB⁻¹(1/255) = 0,000304 (die Nacht
+    // zeigt linear, `tonKurve` Fuß × 0): darunter trägt der Saum kein Bit, das Quad endet ohne sichtbare Kante
     // `schwelle` (stern-sicht): DIE SCHWELLE DES SCHIRMS — der belichtete Wert (L × k) des Kerns eines Punkts an der Grenzgröße, summiert über die Pixel (stern-uhr; bis dahin die Spitze am Kern-Pixel),
     // des Auges: 0,0334 legt die Tonkurve (Fuß 6,25·x²) auf 0,0070 linear = 20 von 255 über schwarzem Himmel, der feinste Punkt,
     // der auf dem Schirm als Punkt steht; eine Klasse heller 2,5-mal, zwei Klassen bis zur Schulter. Vor hellem Himmel hebt der
@@ -4036,6 +4160,8 @@ AnazhRealm.HIMMEL = Object.freeze({
         nah: 0.368,
         fern: 0.265,
         theta0: 0.03,
+        gebiet: 10,
+        ende: 0.000304,
         minPx: 1,
         schwelle: 0.0334,
         // das Bild-Weiß im belichteten Raum (stern-groesse): ab 1 zieht die Tonkurve jeden Ton zu Weiß (`tonKurve`, `BELICHTUNG.weiss`) —
@@ -4070,9 +4196,13 @@ AnazhRealm.HIMMEL = Object.freeze({
     sonneWinkelGrad: 0.53,
     sonneCd: 1.6e9,
 });
-// DER HALBMESSER DER SCHEIBE eines Punkts der Größenklasse m in Grad (`_sternPunkt`): θ0 · 10^(0,2·(G − m)) — der ferne Saum des
-// Auges fällt mit θ⁻², so steht er am Rand jeder Scheibe gleich hell (der eines Sterns der Feldgrenze G in θ0). Die Fläche wächst
-// mit dem Licht.
+// DIE SCHICHT DES STERN-ZEUGEN (`_sternZeuge`): das Feld trägt sie neben Schicht 0, die Kamera des Zeugen sieht nur sie
+// (Schicht 1 Laub, 2 Schatten-Zwilling)
+AnazhRealm.STERN_ZEUGE_SCHICHT = 3;
+// die schwarzen Bilder, nach denen der Zeuge urteilt (das erste in ein neues Ziel ist schwarz, `_sternZeuge`)
+AnazhRealm.ZEUGE_VERSUCHE = 3;
+// DAS LICHT EINES PUNKTS der Größenklasse m als Halbmesser in Grad (`_sternPunkt`, das Instanz-Attribut `aKante`): θ0 · 10^(0,2·(G − m))
+// — (aKante ÷ θ0)² ist E ÷ E_G der Feldgrenze; wie weit sein Bild reicht, rechnet der Knoten aus diesem Licht (`sternBild.ende`).
 // DAS AUGE EINES PUNKTS (stern-sicht, `_buildStarField`): die Verstärkung Auge → Schirm im belichteten Raum — Schwelle ÷ (E_G ×
 // SB.kern): das Licht des Kerns eines Punkts an der Grenzgröße G (E_G = sternLx0 · 10^(−0,4·G) ÷ EINHEIT_LX), summiert über
 // die Pixel, steht auf `sternBild.schwelle` — das Gesamtlicht (Anteil 1), seit stern-uhr in jeder Lage unter dem Raster gleich
