@@ -3054,6 +3054,9 @@
         // Tafel (0,5: Seiten ab 1 : 1,4 — das Brett-Feld 1,8 × 1,5 m; der Riegel 1,8 × 0,9 m bleibt ein Balken), `_faserAchse`.
         faser: { ab: 11, klassen: 16, toene: 7, ton: 0.26, tonRaster: 0.05, tafelAb: 0.5, art: "holz", hirn: 9, hirnAb: 0.7 },
     };
+    // der Silber-Leser zählt nicht unter den Feldern des Gesetzes (wer die Felder aufzählt — die Vertrags-Wand im vm ohne die Schmiede —,
+    // weckt die Zeile des Holzes nicht; gelesen wird er beim Namen)
+    Object.defineProperty(GEFUEGE_GESETZ, "silber", { enumerable: false });
     // DIE ZEILEN DES GEFÜGES für den Stoff der Welt, der Platz = die Nummer (0 = null: kein Gefüge). Je Zeile die Zahlen ihrer Art,
     // dazu `rauFern`: was die Rauheit trägt, wenn das Relief unter dem Pixel liegt (die Streuung seiner Neigung geht in die Rauheit
     // — energie-treu: fern steht die Fläche nicht glatter als nah; Neigung je Skala ≈ 1,2 · Hub ÷ kleinstes Maß, ½ σ², höchstens 0,05).
