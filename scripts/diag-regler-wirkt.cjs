@@ -915,7 +915,7 @@ async function selbsttest() {
     const stufenOk =
         !sHeil.bruch["fachwerk:ausstattung:(Rezept)"] && !quoteUeber(sHeil)["ausstattung:L1"] && sT.length > 0 && !!qT && leerOk;
     console.log(
-        `${stufenOk ? "✅" : "❌"} SELBST-TEST STUFEN (Täter: die Stufe reduziert nicht): ${sT.length} Rezepte über der Zeile L1 (${sT[0] || "—"}) · Quote ausstattung:L1 ${qT || "im Soll"} · ohne Täter ${Object.keys(sHeil.bruch).length} Regler über Budget, kein Rezept · Täter „die Stufe 1 liefert nichts" leer: ${sLeer.leer.slice(0, 2).join(", ") || "—"}`
+        `${stufenOk ? "✅" : "❌"} SELBST-TEST STUFEN (Täter: die Stufe reduziert nicht): ${sT.length} Rezepte über der Zeile L1 (${sT[0] || "—"}) · Quote ausstattung:L1 ${qT || "im Soll"} · ohne Täter ${Object.keys(sHeil.bruch).length} Regler über Budget, kein Rezept · Täter „die Stufe 1 liefert nichts" leer: ${sLeer.leer.slice(0, 2).join(", ") || "—"} · ohne Täter leer: ${sHeil.leer.slice(0, 4).join(", ") || "keine"} · ohne Täter Quote L1: ${quoteUeber(sHeil)["ausstattung:L1"] || "im Soll"}`
     );
     const wTaeter = wurfRichten(wHeil.zeilen, { teilWirft: stammRegel().teilWirft, vonBilligerer: () => "zwilling" });
     const rotHeil = wurfUrteil(wHeil.zeilen);
