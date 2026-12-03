@@ -38,5 +38,25 @@
     "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
    }
   ]
+ },
+ {
+  "leiter": "planet.kosmos.sternhimmel",
+  "sprosse": 2,
+  "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+  "datum": "2026-12-03T01:50:13.313Z",
+  "soll": "Zählkurve aus dem Bild ±10 % gegen Bright-Star-Katalog; ein Planet läuft sichtbar rückläufig",
+  "station": "karte2.planet.kosmos.sternhimmel#2",
+  "geraete": [
+   {
+    "geraet": "GTX 1050",
+    "adapter": "NVIDIA GeForce GTX 1050",
+    "richter": {
+     "wert": "S2 · ROT die Probe widerspricht sich: Umfang nicht erzeugbar, doch verlangt 9000 Sterne bis mag 6,5, die Welt erzeugte 9309",
+     "urteil": "ROT"
+    },
+    "preis": null,
+    "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+   }
+  ]
  }
 ]

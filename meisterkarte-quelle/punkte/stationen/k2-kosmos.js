@@ -241,7 +241,8 @@ const LEITERN = [];
             sprossen: {
                 2: {
                     soll: [{ wort: "zaehlkurve_abw_pct", richtung: "≤", wert: 10, wortlaut: "Zählkurve aus dem Bild ±10 % gegen Bright-Star-Katalog" }],
-                    umfang: { verlangt: 9000, einheit: "Sterne bis mag 6", wortlaut: "~9 000 Sterne bis mag 6, Planeten wandern", feld: "umfang" },
+                    // DIE GRENZE (Entscheid 03.12.): die 9 000 sind die Zahl des Bright Star Catalogue (Hoffleit & Jaschek, 5. Ausg., 9 110 Objekte bis V ≈ 6,5); bis 6,0 trägt der ganze Himmel ≈ 5 000 — der Wortlaut der Karte nennt die Zahl des Katalogs mit der Grenze 6, die Probe zählt bis 6,5
+                    umfang: { verlangt: 9000, einheit: "Sterne bis mag 6,5", wortlaut: "~9 000 Sterne bis mag 6, Planeten wandern", feld: "umfang" },
                 },
                 3: {
                     soll: [
@@ -274,7 +275,7 @@ const LEITERN = [];
                     const a = sf.instanceMatrix.array, n = sf.count;
                     const mag = sf.userData.mags || null; // die Größenklassen an der Quelle des Felds (stamm/bild-himmel.js:610), nie das tote Attribut aMag
                     let hell = 0;
-                    if (mag) for (let i = 0; i < n; i++) if (mag[i] <= 6) hell++;
+                    if (mag) for (let i = 0; i < n; i++) if (mag[i] <= 6.5) hell++; // die Grenze des Katalogs (BSC, V ≈ 6,5)
                     const R = [], D = [];
                     for (let i = 0; i < n; i++) {
                         const x = a[i * 16 + 12], y = a[i * 16 + 13], zz = a[i * 16 + 14], l = Math.hypot(x, y, zz) || 1;
@@ -322,7 +323,7 @@ const LEITERN = [];
                 const galaxien = z.galax > 0 || z.band >= 0.3 ? 1 : 0;
                 const kuppel = "die " + z.n + " Sterne liegen auf der Kuppel (" + z.kuppelM + " m um das Auge, stamm/bild-himmel.js:453), " + z.raum + " mit Ort im Raum";
                 await L.je(2, async () =>
-                    L.umfang(2, z.hell, z.hell + " Sterne bis mag 6 im Feld (userData.mags, stamm/bild-himmel.js:610); " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage gegen das Feld — die " + z.wandel + " Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312)")
+                    L.umfang(2, z.hell, z.hell + " Sterne bis mag 6,5 im Feld (userData.mags, stamm/bild-himmel.js:610); " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage gegen das Feld — die " + z.wandel + " Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312)")
                 );
                 await L.je(3, async () =>
                     L.umfang(3, galaxien, "kein Milchstraßen-Band: höchstens " + z.band + " der Sterne in ±10° um einen Großkreis (gleichverteilt ≈ 0,17, ein Band ab 0,3), " + z.galax + " Galaxien-Körper in der Szene; die „Galaxy-Skybox“ zeichnet nur die Atmosphäre (stamm/bild-himmel.js:234)")
