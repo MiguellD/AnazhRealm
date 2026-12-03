@@ -573,6 +573,17 @@
         V.n++;
         return m;
     }
+    // DAS GESETZ DER FASSADE (fenster-rhythmus): Geschoss, Achse und Fenster des Hauses aus EINER Quelle — der Guss (HAUS: die Höhen der
+    // Geschosse, das Feld zwischen zwei Ständern `bayMax`, das Maß des Fensters) und die Ferne (`fassadeRhythmus`: die Kachel-Maße der
+    // Kiste) lesen dieselben Zahlen. Band: Baukonstruktions-Handbuch 1908 (digital.ub.uni-paderborn.de) — Brüstung 0,8–0,9 m, Breite am
+    // bürgerlichen Wohnhaus 0,9–1,2 m, Breite zu Höhe bis 1 : 2; `off` die Mitte des Fensters über dem Fuß der Schwelle (EG: sill, OG: raehm)
+    var FASSADE_GESETZ = Object.freeze({
+        egH: 2.55, ogH: 2.35, bayMax: 1.7, sill: 0.18, raehm: 0.16, randFeld: 0.34,
+        fenster: Object.freeze({
+            alt: Object.freeze({ wd: 1.05, eg: Object.freeze({ off: 1.305, ch: 1.25 }), og: Object.freeze({ off: 1.3, ch: 1.2 }) }),
+            modern: Object.freeze({ wd: 1.7, eg: Object.freeze({ off: 1.18, ch: 1.55 }), og: Object.freeze({ off: 1.02, ch: 1.45 }) }), // modern: grosse Fensterbänder
+        }),
+    });
     // prettier-ignore
     function HAUS(THREE, mat, PARAMS){
   const D2R=Math.PI/180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -584,10 +595,10 @@
     wing:1,                  // L-Flügel (Quergiebel) an +x über TEIL der Tiefe → nicht-rechteckiger Grundriss
     balcony:0,               // Balkon (Laube) an der Rückseite, OG
     seed:3,
-    foundH:0.55, egH:2.55, ogH:2.35,
-    post:0.16, sill:0.18, raehm:0.16, balkenB:0.15, balkenH:0.21,
+    foundH:0.55, egH:FASSADE_GESETZ.egH, ogH:FASSADE_GESETZ.ogH,
+    post:0.16, sill:FASSADE_GESETZ.sill, raehm:FASSADE_GESETZ.raehm, balkenB:0.15, balkenH:0.21,
     spar:0.10, sparH:0.15, pfetteB:0.14, pfetteH:0.18,
-    bayMax:1.7, ovEave:0.42, ovRake:0.32, doorW:1.1, doorH:2.05
+    bayMax:FASSADE_GESETZ.bayMax, ovEave:0.42, ovRake:0.32, doorW:1.1, doorH:2.05
   }, PARAMS||{});
   P.storeys=clamp(Math.round(P.storeys),1,12); P.hip=clamp(P.hip,0,1);                                    // Deckel auf 12 angehoben → Hochhäuser möglich
   P.doppel = P.doppel?1:0; if(P.doppel){ P.wing=0; P.annex=0; }                                          // DOPPELHAUS: +x ist die geteilte Brandwand → kein Flügel/Anbau dort; 2. Einheit wird gespiegelt drangebaut
@@ -968,7 +979,7 @@
   // DAS MASS DES FENSTERS (haus-huelle-1, Band: Baukonstruktions-Handbuch 1908, digital.ub.uni-paderborn.de — die gewöhnliche Brüstung 0,85 m
   // (0,8–0,9), die Breite am bürgerlichen Wohnhaus 0,9–1,2 m, Breite zu Höhe bis 1 : 2): das alte Fenster 1,05 × 1,25 m (1 : 1,2; vorher
   // 1,05 × 0,95 liegend), seine Brüstung 0,86 m über dem Fuß der Schwelle (vorher 0,66 m); im Obergeschoss 1,05 × 1,2 m, Brüstung 0,86 m
-  const winEG = modern?{off:1.18,ch:1.55}:{off:1.305,ch:1.25}, winOG = modern?{off:1.02,ch:1.45}:{off:1.30,ch:1.20};   // modern: grosse Fensterbänder
+  const FENSTER_ART = FASSADE_GESETZ.fenster[modern?'modern':'alt'], winEG = FENSTER_ART.eg, winOG = FENSTER_ART.og;   // das Maß aus dem Gesetz der Fassade (FASSADE_GESETZ)
   function wallSpec(){const S=[];
     const isAxis=c=>Math.abs(Math.abs(c)-fw)<0.28||Math.abs(c)<0.28;        // ±fw und Mitte: Ständer/Treppe → dort kein Fenster
     const takt=(rnd(),1);                                                              // Fenstertakt: JEDES geeignete Feld (haus-huelle-1; der Wurf bleibt im Strom) — bis hier trug jedes zweite alte Haus nur jedes zweite Feld: EIN Fenster in 7 m Wand
@@ -987,7 +998,7 @@
         const brick=ground?true:!ogPlaster, sillY=yLo+wp.off-wp.ch/2, lintelY=yLo+wp.off+wp.ch/2;
         flds.forEach(f=>{ if(f.wdt<0.12)return; let t=role[f.i]; if(t==='door'&&!ground)t='pier';
           const corner = (t==='corner') ? (f.i===0?'lo':'hi') : null;       // an welcher Seite der Eckständer steht
-          let win=null; if(t==='window'){ const wd=Math.min(modern?1.7:1.05,f.wdt-0.34); win={cy:yLo+wp.off,ch:wp.ch,wd}; }
+          let win=null; if(t==='window'){ const wd=Math.min(FENSTER_ART.wd,f.wdt-FASSADE_GESETZ.randFeld); win={cy:yLo+wp.off,ch:wp.ch,wd}; }
           S.push({horiz:F.h,fixed:F.f,lo:f.lo,hi:f.hi,c:f.c,yLo,yHi,type:t,corner,brick,win,sillY,lintelY}); }); }); });
     return S; }
   const WALLS=wallSpec();
@@ -6511,20 +6522,32 @@
             if (j < 0) { L = uebrig; j = L.findIndex(passt); }
             if (j < 0) { L = frei.length ? frei : uebrig; j = 0; }
             wahl.push(L.splice(j, 1)[0]); }
-        const lage = new Float32Array(n * 7), ton = new Float32Array(n * 6), tonAm = stadtKern().stadtTonAn(samen, i, k, netz.m);
+        const lage = new Float32Array(n * 7), ton = new Float32Array(n * 6), fassade = new Float32Array(n * FASSADE_FELDER), tonAm = stadtKern().stadtTonAn(samen, i, k, netz.m);
         for (let r = 0; r < n; r++) { const q = wahl[r], p = H[r];
             // die Reihe schließt sich, wo das Haus seinen Platz füllt (Brandwand an Brandwand); das schmalere steht frei in seinem Platz
             const W = Math.max(3, p.W >= q.breit ? q.breit : Math.min(p.W, q.breit - 0.8)), D = Math.max(3, Math.min(p.D, q.tief - S.einzugM - 1)), ab = S.einzugM + 0.6 + D / 2;
             const x = e3(q.x + q.nx * ab), z = e3(q.z + q.nz * ab);
             lage.set([x, z, e3(Math.atan2(-q.uz, q.ux))].concat(hausMasse(p, W, D)), r * 7);
-            ton.set(hausMasseTon(p, tonAm(p.col, x, z)), r * 6); }
-        return { n, lage, ton, strassen, haeuser: H.length, plaetze: kand.length, m: netz.m }; }
+            const am = tonAm(p.col, x, z);
+            ton.set(hausMasseTon(p, am), r * 6);
+            fassade.set(fassadeRhythmus(p, W, am), r * FASSADE_FELDER); }
+        return { n, lage, ton, fassade, strassen, haeuser: H.length, plaetze: kand.length, m: netz.m }; }
     // DIE MASSE EINES HAUSES (die EINE Regel beider Stufen): [W, D, Traufe, First] aus seinem Parameter-Vektor — der Kasten bis zur
     // Traufe (Geschosse × `geschossM` über dem Sockel), das Satteldach über der Tiefe (First längs der Breite), flach ohne First;
     // ihr Ton: Wand und Dach linear, die Rollen des Hauses.
     // prettier-ignore
     function hausMasse(p, W, D) { const S = STADT_MASSEN, flach = p.dachTyp === "flach" || !(p.pitchDeg >= S.flachGrad), e3 = v => Math.round(v * 1000) / 1000;
         return [e3(W), e3(D), Math.max(1, p.storeys || 1) * S.geschossM + S.sockelM, flach ? 0 : e3(Math.tan((p.pitchDeg * Math.PI) / 180) * D * 0.5)]; }
+    // DER RHYTHMUS DER FASSADE EINES HAUSES (fenster-rhythmus; die Kachel-Maße der Ferne): je Haus FASSADE_FELDER Zahlen aus dem Gesetz
+    // des Gusses (FASSADE_GESETZ, dieselben, mit denen HAUS seine Fenster setzt) — [Geschosse, Höhe EG m, Höhe OG m, Achse m (das Feld
+    // zwischen zwei Ständern: die Breite durch die Zahl der Felder zu höchstens `bayMax`), Fensterbreite m, Fensterhöhe EG m, Fensterhöhe
+    // OG m, Brüstung EG m, Brüstung OG m (Unterkante des Glases über dem Boden des Geschosses), Glas r, g, b (linear, die Rolle `glas`
+    // der Palette des Hauses)]. Der Leser (die Kiste der Kachel) zeichnet daraus die Fenster als Bild der Wand, wenn die Geometrie fällt.
+    var FASSADE_FELDER = 12;
+    // prettier-ignore
+    function fassadeRhythmus(p, W, col) { const F = FASSADE_GESETZ, A = F.fenster[p.stil === "modern" || p.stil === "glas" ? "modern" : "alt"], e3 = v => Math.round(v * 1000) / 1000;
+        const achse = W / Math.max(1, Math.ceil(W / F.bayMax - 1e-6)), wd = Math.max(0, Math.min(A.wd, achse - F.randFeld));
+        return [Math.max(1, p.storeys || 1), F.egH, F.ogH, e3(achse), e3(wd), A.eg.ch, A.og.ch, e3(F.sill + A.eg.off - A.eg.ch / 2), e3(F.raehm + A.og.off - A.og.ch / 2)].concat(_colFor("glas", col || p.col)); }
     function hausMasseTon(p, col) {
         col = col || p.col; // die Palette am Ort (`stadtTonAn`, Stufe 1) oder die des Vektors (Stufe 2: der Export trägt sie schon)
         return _colFor(_wandRolle(p), col).concat(_colFor("ziegel", col));
@@ -6536,12 +6559,13 @@
     // → { n, lage: [x, z, gier, W, D, traufe, first] je Slot (plan-lokal; ein Slot ohne Vektor trägt W 0), ton } wie `kachelMassen`.
     // prettier-ignore
     function planMassen(plan) {
-        const L = (plan && plan.slots) || [], n = L.length, lage = new Float32Array(n * 7), ton = new Float32Array(n * 6), e3 = v => Math.round(v * 1000) / 1000;
+        const L = (plan && plan.slots) || [], n = L.length, lage = new Float32Array(n * 7), ton = new Float32Array(n * 6), fassade = new Float32Array(n * FASSADE_FELDER), e3 = v => Math.round(v * 1000) / 1000;
         for (let r = 0; r < n; r++) { const sl = L[r], p = sl && sl.ov;
             if (!p || !(p.W > 0) || !(p.D > 0) || !p.col) continue;
             lage.set([e3(sl.x), e3(sl.z), e3(sl.phi || 0)].concat(hausMasse(p, p.W, p.D)), r * 7);
-            ton.set(hausMasseTon(p), r * 6); }
-        return { n, lage, ton }; }
+            ton.set(hausMasseTon(p), r * 6);
+            fassade.set(fassadeRhythmus(p, p.W, p.col), r * FASSADE_FELDER); }
+        return { n, lage, ton, fassade }; }
     // ── DIE CHRONIK (siedlung.K4): das Jahr ist EIN Parameter des Plans. Der Ort wächst längs der ZEITACHSE seiner Region (ihre
     // Epochen der Tafel nach dem Jahr) aus EINER Saat: je Epoche E ein Anker am Ende ihrer Spanne (T = jahr + d + spanne, d die
     // Saat-Verschiebung des Plans), die Häuserzahl log-linear von der Klasse der ersten Epoche bis zur Gegenwart (nEnde am Ende
@@ -19107,6 +19131,8 @@
         kachelRand: kachelRand,
         // die Ferne der Stadt: die Häuser einer Kachel als Massen an ihrem Netz (Stufe 1 im Bild)
         STADT_MASSEN: STADT_MASSEN,
+        FASSADE_GESETZ: FASSADE_GESETZ, // fenster-rhythmus: Geschoss, Achse, Fenster des Gusses — die Kachel-Maße tragen es je Haus (`fassade`)
+        FASSADE_FELDER: FASSADE_FELDER,
         kachelMassen: kachelMassen,
         planMassen: planMassen,
         trasseRahmen: trasseRahmen,
