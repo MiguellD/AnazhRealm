@@ -717,12 +717,21 @@ var __weltLicht = (function () {
                 thr.mulAssign(tr);
             });
             // DAS STERNEN-LICHT (D3-2, `ATMO_GESETZ.nacht`): über dem Horizont leuchtet der Nachthimmel selbst — schräg durch die
-            // leuchtende Schicht gesehen länger (van Rhijn), gedämpft durch dieselbe Luft wie jeder Strahl (`thr`, der Durchlass
-            // bis zum Rand). Der Boden unter dem Horizont: Lambert mit der Welt-Albedo im Licht von Sonne und Mond.
+            // leuchtende Schicht gesehen länger (van Rhijn: X = 1 ÷ √(1 − q² sin² z), q das Verhältnis der Radien von Auge und Schicht),
+            // und die Luft nimmt davon nur, was sie NICHT zurückstreut (silhouette-land): eine leuchtende Schicht über der ganzen Luft
+            // erhellt sie von allen Seiten — was ein Strahl aus der Schicht verliert, streuen die Nachbarn in ihn hinein. Das Gesetz
+            // des dunklen Himmels (Krisciunas & Schaefer 1991, PASP 103:1033, Gl. 2): B(z) = B_zen · X · 10^(−0,4 k (X − 1)) — die
+            // Dämpfung k ist die des Zenits (hier der Durchlass der EINEN Luft vom Auge senkrecht hinauf, je Kanal), sie wirkt mit
+            // X − 1, und `nacht` bleibt, was sein Gesetz sagt: die Zenit-Leuchtdichte am Auge. Der Horizont steht so 2,6–3,6 × heller als
+            // der Zenit (die Natur: der Ring des Luftleuchtens um 10° über dem Horizont, K&S Abb. 2), die Silhouette des Lands steht
+            // davor. Bis hier dämpfte der Durchlass des GANZEN Strahls (`thr`, am Horizont ~38 Luftmassen bis zum Rand) das Leuchten:
+            // GTX 1050, Dorf 00 Uhr, Blick nach Westen aus 40 m — der Himmel fiel von Luma 14–16 auf 1 unter 5° Höhe, das Land davor
+            // war Schwarz auf Schwarz. Der Boden unter dem Horizont: Lambert mit der Welt-Albedo im Licht von Sonne und Mond.
             If(boden.not(), () => {
                 const q = r0.div(RG + G.nacht.glutHoeheM / 1000);
-                const vanRhijn = float(1).div(sqrt(max(float(1).sub(q.mul(q).mul(float(1).sub(mu.mul(mu)))), 1e-4)));
-                L.addAssign(nacht.mul(vanRhijn).mul(thr));
+                const vanRhijn = float(1).div(sqrt(max(float(1).sub(q.mul(q).mul(float(1).sub(mu.mul(mu)))), 1e-4))).toVar();
+                const zenit = max(durchlass(r0, float(1)), vec3(1e-6));
+                L.addAssign(nacht.mul(vanRhijn).mul(exp(T.log(zenit).mul(vanRhijn.sub(1)))));
             });
             If(boden, () => {
                 const gp = vec3(v.x.mul(tMax), r0.add(v.y.mul(tMax)), v.z.mul(tMax)).toVar();
@@ -1028,6 +1037,8 @@ var __weltLicht = (function () {
         breite: Math.atan(0.4 * Math.SQRT1_2),
         dekl: 0,
         drehsinn: 1,
+        laenge: 0,
+        schiefe: 0,
         mond: Object.freeze({ dekl: 0, stunde: Math.PI, nah: 0 }),
     });
     // DIE BAHN IM HIMMEL DER WELT (sonnenbahn 2): der Zustand des Himmels, den die Welt am Tor reicht (stamm `_portalSendEnter`,
@@ -1103,6 +1114,8 @@ var __weltLicht = (function () {
             breite,
             dekl: hem * Math.asin(Math.sin(koerper.neigungRad) * Math.sin(2 * Math.PI * phase)),
             drehsinn: koerper.drehsinn < 0 ? -1 : 1,
+            laenge: lS,
+            schiefe: koerper.neigungRad,
             mond: { dekl: Math.asin(Math.max(-1, Math.min(1, zm))), stunde, nah: koerper.radiusKm / mond.abstandKm },
         };
     }
@@ -1117,6 +1130,41 @@ var __weltLicht = (function () {
         const y = g[1] - m.nah,
             n = Math.hypot(g[0], y, g[2]);
         return [g[0] / n, y / n, g[2] / n];
+    }
+
+    // DAS FELD AM HIMMEL DES ORTS (stern-lage): die Sterne, das Band und die Planeten stehen auf DERSELBEN Bahn des Himmels wie
+    // Sonne und Mond — jede Richtung d des Felds (die Ekliptik des Heim-Systems, ŷ … −Pol, Längen im Sinn der Bahnen x → z) trägt ihre
+    // Länge gegen die Sonne, wie die Heimat sie sieht (`sonneFeld` = −r der Heimat, `kosmosZeit(...).sonne`), und ihre Breite −d.y;
+    // an die Länge der Sonne der Bahn gestellt (λ = λ☉ + Δλ, `bahn.laenge`), in den Äquator gedreht (Schiefe ε `bahn.schiefe`,
+    // Meeus Kap. 13: α, δ) und an ihren Stundenwinkel H = H☉ + α☉ − α (wie der Mond, `mondRichtung`) — der Ort am Himmel des Orts
+    // (`himmelsOrt`). Die Sonne des Felds fällt so genau auf `sonnenRichtung`; das Jahr dreht den Himmel der Mitternacht (die
+    // Sternzeit: ein Umlauf mehr je Jahr). → die Drehung Feld → Welt, Zeilen (`out`, 9 Zahlen). Fail-closed: eine Bahn ohne Länge
+    // und Schiefe bricht. Bis stern-lage drehte das Feld um eine feste Neigung (Euler 0,4 · 2π·Uhr · 0,15): jede Mitternacht des Jahrs
+    // zeigte denselben Himmel, die Sonne des Felds stand neben der Sonne der Bahn, das Band der Galaxie lag um Mitternacht am Horizont
+    // (GTX 1050, Dorf, Sommer: sein hellstes Licht über dem Horizont bei 6° Höhe).
+    function feldLage(winkel, bahn, sonneFeld, out = new Array(9)) {
+        if (!bahn || ![bahn.breite, bahn.laenge, bahn.schiefe].every(Number.isFinite) || !sonneFeld || !sonneFeld.every(Number.isFinite))
+            throw new Error(
+                "DAS FELD AM HIMMEL: ohne die Länge und Schiefe der Bahn (`sonnenBahn`) und die Sonne des Felds (`kosmosZeit(...).sonne`) steht kein Stern, nie " +
+                    JSON.stringify({ bahn, sonneFeld })
+            );
+        const ce = Math.cos(bahn.schiefe),
+            se = Math.sin(bahn.schiefe);
+        const dl = bahn.laenge - Math.atan2(sonneFeld[2], sonneFeld[0]);
+        const h0 = (winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1) + Math.atan2(ce * Math.sin(bahn.laenge), Math.cos(bahn.laenge));
+        for (let c = 0; c < 3; c++) {
+            const sb = c === 1 ? -1 : 0,
+                cb = c === 1 ? 0 : 1,
+                l = (c === 2 ? Math.PI / 2 : 0) + dl;
+            const x = cb * Math.cos(l),
+                y = cb * Math.sin(l) * ce - sb * se,
+                z = cb * Math.sin(l) * se + sb * ce;
+            const g = himmelsOrt(h0 - Math.atan2(y, x), bahn.breite, Math.asin(Math.max(-1, Math.min(1, z))));
+            out[c] = g[0];
+            out[3 + c] = g[1];
+            out[6 + c] = g[2];
+        }
+        return out;
     }
 
     // DIE EINE TAG-ACHSE (S7, W7): jede Größe des Lichts über den Tag ist EINE Funktion der Sonnenhöhe e = sin(Höhe) — die Kanäle
@@ -2511,7 +2559,10 @@ var __weltLicht = (function () {
             dl -= 2 * KM.PI * KM.round(dl / (2 * KM.PI));
             mond = { dLaenge: dl, breite: KM.asin(-rM[1] / d), abstandKm: d * KOSMOS_AE_KM };
         }
-        return { t, wechselMag, planeten, hellste, mond };
+        // DIE SONNE DES FELDS (stern-lage): die Richtung zur Sonne, wie die Heimat sie sieht (−r der Heimat) — der Anker des Felds an der
+        // Bahn des Himmels (`feldLage`)
+        const rh = KM.hypot(rH[0], rH[1], rH[2]);
+        return { t, wechselMag, planeten, hellste, mond, sonne: [-rH[0] / rh, -rH[1] / rh, -rH[2] / rh] };
     }
     // DAS BAND DER GALAXIE (stern-bild): das ungelöste Licht der Scheibe — die Sterne der Funktion, die schwächer als `feldGrenze`
     // stehen (10¹¹ gegen die 9 000 Punkte des Felds), als Flächen-Helligkeit je Richtung. KEINE Textur: das Integral derselben
@@ -2640,6 +2691,7 @@ var __weltLicht = (function () {
         BUEHNE_BAHN,
         himmelBahn,
         mondRichtung,
+        feldLage,
         tafelLicht,
         tagAchse,
         halbZuFloat,
