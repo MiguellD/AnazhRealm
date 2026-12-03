@@ -1466,7 +1466,10 @@ async function checkBandSzeneSkala({ page, check }) {
             // (w28-bild-gebunden) die GTX 1050 am Dorf: jedes Bild hielt die Leine, CPU 15 ms hält das Ziel allein — die Füllung trägt das
             // Bild (36 ms), der frühe Abstieg geht 0,625; das Urteil am Bild (CPU < 0,33 × 36 = 11,9 ms) hieß sie CPU-gebunden
             const gtx1050 = lauf(36, 15, 4);
-            return { radeon, radeon2, ablage, sprung, seltenFrueh, gtx1050, gtx: lauf(16.8, 4, 11), cpu: lauf(41.9, 30, 11, null, false, true), spieler: lauf(41.9, 3, 11, 0.9) };
+            // (Sonnen-Kopf 2) die GTX 1050 als Gast der Meister-Welt: Leine 100 %, CPU 22,5 ms bei Bild p95 62 ms — unter cpuRaum 0,5 hieß
+            // sie CPU-gebunden und blieb auf 0,75 (gemessen 0,75 → 0,5: p50 52 → 36 ms); jetzt geht sie in EINEM Schritt auf 0,5
+            const gast = lauf(62, 22.5, 4);
+            return { radeon, radeon2, ablage, sprung, seltenFrueh, gtx1050, gast, gtx: lauf(16.8, 4, 11), cpu: lauf(41.9, 30, 11, null, false, true), spieler: lauf(41.9, 3, 11, 0.9) };
         };
         const ablageWar = localStorage.getItem(AnazhRealm.SZENE_SKALA_MESSUNG.ablage);
         try {
@@ -1518,12 +1521,14 @@ async function checkBandSzeneSkala({ page, check }) {
         m.seltenFrueh.wirk === 0.75 &&
         m.gtx1050.wirk === 0.625 &&
         m.gtx1050.messung.gebunden === true &&
+        m.gast.wirk === 0.5 &&
+        m.gast.messung.gebunden === true &&
         m.gtx.wirk === 0.75 &&
         m.cpu.wirk === 0.75 &&
         m.spieler.wirk === 0.9;
-    const zeig = (m) => (m && !m.fehler ? ["radeon", "radeon2", "ablage", "sprung", "seltenFrueh", "gtx1050", "gtx", "cpu", "spieler"].map((k) => `${k} ${m[k].wirk}`).join(" · ") : JSON.stringify(m));
+    const zeig = (m) => (m && !m.fehler ? ["radeon", "radeon2", "ablage", "sprung", "seltenFrueh", "gtx1050", "gast", "gtx", "cpu", "spieler"].map((k) => `${k} ${m[k].wirk}`).join(" · ") : JSON.stringify(m));
     check(
-        "Szenen-Skala (5) die Einmessung am Gerät: Radeon 41,9 ms nach 4 s 0,625, nach 8 s 0,5 (schwach, an die GPU gebunden), die Ablage trägt 0,5 in die nächste Sitzung, 58,6 ms in EINEM Schritt 0,5, jedes zehnte Bild 50 ms nach 6 s noch 0,75, GTX 1050 am Dorf 36 ms bei CPU 15 ms und gehaltener Leine 0,625 (an die GPU gebunden), GTX 16,8 ms 0,75, CPU-gebunden 0,75, der Spieler 0,9 gewinnt; die Mutante (liest die eingemessene Skala nicht) fällt",
+        "Szenen-Skala (5) die Einmessung am Gerät: Radeon 41,9 ms nach 4 s 0,625, nach 8 s 0,5 (schwach, an die GPU gebunden), die Ablage trägt 0,5 in die nächste Sitzung, 58,6 ms in EINEM Schritt 0,5, jedes zehnte Bild 50 ms nach 6 s noch 0,75, GTX 1050 am Dorf 36 ms bei CPU 15 ms und gehaltener Leine 0,625 (an die GPU gebunden), GTX 1050 als Gast 62 ms bei CPU 22,5 ms in EINEM Schritt 0,5, GTX 16,8 ms 0,75, CPU-gebunden 0,75, der Spieler 0,9 gewinnt; die Mutante (liest die eingemessene Skala nicht) fällt",
         einmessung(g.mess) && !einmessung(g.messMutante),
         `${zeig(g.mess)} | Mutante ${zeig(g.messMutante)}`
     );
