@@ -9459,8 +9459,8 @@
     // Fenster). Das Labor (r128, Legacy-Licht) zeichnet den Abfall als (1 − d/R)^abfall — r128 kennt 1/d² nur für die ganze
     // Szene (physicallyCorrectLights).
     // DIE LICHTSTÄRKE, EINE GRÖSSE (nacht-lichter): jede Leuchte trägt GENAU EINE Zahl ihres Lichts — `cd` die Lichtstärke in
-    // Candela (≙ lx in 1 m nach dem Abfall der Zeile, cd · (1 + kern²)/(d² + kern²)): das Herdfeuer 10,2 (3,5 lx in 2 m, das Band
-    // 2–5 lx des Nordstern-Solls; Hypothese mit Band, kein Messwert eines Holzfeuers). DIE LATERNE TRÄGT IHREN LICHTSTROM
+    // Candela (≙ lx in 1 m nach dem Abfall der Zeile, cd · (1 + kern²)/(d² + kern²)): das Herdfeuer 58 aus seinem Strom (`HERD_BRENNSTOFF`,
+    // das Brenn-Gesetz `flammenStrom`: 20 lx in 2 m). DIE LATERNE TRÄGT IHREN LICHTSTROM
     // (nacht-gasse-licht): `lm`, die Zahl, die ihre Quelle misst — die Lichtstärke FOLGT als Kugel des Gesetzes, cd = lm ÷ 4π
     // (`lichtStaerkeCd`). 2 000 lm: vier Gasglühkörper (Auer) zu je etwa 500 lm, die Aufsatzleuchte auf dem Mast (Band: Marx,
     // Vortrag „Allgemeine Lichttechnik“, mx-electronic MX-IfLi — „Der Lichtstrom eines Gasglühkörpers beträgt etwa 500 lm“, die
@@ -9492,8 +9492,20 @@
     // hellste Ecke) steht bei dieser Leuchtdichte (`FEUER_LEUCHT_JE_LUMA`). Die Flamme einer Leuchte ist ihr Leib: Fläche =
     // cd ÷ diese Leuchtdichte. Leser: die Welt (`_stoffAusStudio`, das Licht des Brands), das Labor.
     var FEUER_LEUCHTDICHTE = 15000;
+    // DAS BRENN-GESETZ DER OFFENEN FLAMME: Lichtstrom = Brennstoff je Stunde × Heizwert × Ausbeute der rußenden Diffusionsflamme.
+    // Die Ausbeute eicht die Kerze: sie verbrennt 0,1 g/min (NIST, Kerzen-Brandversuche) bei 43 kJ/g (NPL, Paraffin) = 72 W und
+    // trägt 1 cd = 12,57 lm — 0,175 lm/W. Leser: das Herdfeuer (`LICHT_GESETZ.feuer`), `LEUCHTEN_SORTE` (kienspan, talglicht).
+    var FLAMME_AUSBEUTE_LM_W = 0.175;
+    function flammenStrom(kgJeH, mjJeKg) {
+        return Math.round(((kgJeH * mjJeKg * 1e6) / 3600) * FLAMME_AUSBEUTE_LM_W);
+    }
+    // DAS HERDFEUER AM BRENN-GESETZ: 1 kg Holz je Stunde × 15 MJ/kg = 4,2 kW → 729 lm, 58 cd (in 2 m 20 lx, das Hundertfache des
+    // Vollmonds wie ein echtes Lagerfeuer). Band 0,5–2 kg/h: das kleine Feuer 2,3 kW, das mittlere 8,8 kW; der Ofen verbrennt
+    // 1,17 kg/h bei 4,5 kW Wärme (Woodsman, gemessene Paare). Bis hier trug es 10,2 cd ohne Messung (das Nordstern-Band 2–5 lx
+    // in 2 m, eine Hypothese) und eine Reichweite von 9 m aus dem Labor; beide FOLGEN jetzt aus dem Strom (unten, `lichtReichweiteM`).
+    var HERD_BRENNSTOFF = Object.freeze({ kgJeH: 1, mjJeKg: 15 });
     var LICHT_GESETZ = {
-        feuer: { kelvin: 2000, cd: 10.2, zeit: { mittag: 1.6, morgen: 1.6, abend: 2.2, nacht: 45 }, reichweiteM: 9, abfall: 2, kernM: 0.76, hoeheM: 0.35, flacker: { amp: 0.18, hz: [6.3, 9.7] } },
+        feuer: { kelvin: 2000, lm: flammenStrom(HERD_BRENNSTOFF.kgJeH, HERD_BRENNSTOFF.mjJeKg), zeit: { mittag: 1.6, morgen: 1.6, abend: 2.2, nacht: 45 }, abfall: 2, kernM: 0.76, hoeheM: 0.35, flacker: { amp: 0.18, hz: [6.3, 9.7] } },
         fenster: { kelvin: 2800, cdM2: 8, schaltet: true, zeit: { mittag: 0, morgen: 0, abend: 0.42, nacht: 0.85 } },
     };
     // DIE SORTEN DER LEUCHTE (leuchten-sorte): der LICHTSTROM je Sorte aus einer Quelle mit Zahl — die EINE Tafel, aus der jede
@@ -9514,13 +9526,6 @@
     // Die Farbe: die Flammen 1 900 K (das Nordstern-Soll); der Glühstrumpf trägt bis zu seiner Messung die Farbe der Flamme (der
     // Glühkörper der Quelle Marx misst 2 983 K — offen, wie bisher); die Glühlampe 2 700 K. Leser: `leuchteDatum` (LICHT_GESETZ je
     // Sorte), `leuchteGestalt` (die Gestalt je Sorte), die Welt (`_laterneBauplan`).
-    // DAS BRENN-GESETZ DER OFFENEN FLAMME: Lichtstrom = Brennstoff je Stunde × Heizwert × Ausbeute der rußenden Diffusionsflamme.
-    // Die Ausbeute eicht die Kerze: sie verbrennt 0,1 g/min (NIST, Kerzen-Brandversuche) bei 43 kJ/g (NPL, Paraffin) = 72 W und
-    // trägt 1 cd = 12,57 lm — 0,175 lm/W. Leser: `LEUCHTEN_SORTE` (kienspan, talglicht).
-    var FLAMME_AUSBEUTE_LM_W = 0.175;
-    function flammenStrom(kgJeH, mjJeKg) {
-        return Math.round(((kgJeH * mjJeKg * 1e6) / 3600) * FLAMME_AUSBEUTE_LM_W);
-    }
     var LEUCHTEN_SORTE = Object.freeze({
         kienspan: Object.freeze({ lm: flammenStrom(1.5, 15), kelvin: 1900 }),
         talglicht: Object.freeze({ lm: flammenStrom(0.006, 43), kelvin: 1900 }),
@@ -9546,12 +9551,15 @@
     // des Vollmonds trägt (`LICHT_SCHWELLE_LX` 0,0325 lx, der Vollmond im Zenit 0,26 lx) — darunter trägt sie kein Pixel, das der
     // Mond nicht trägt. Die Laterne: √(159,2 · (1 + k²) ÷ 0,0325) = 70,1 m (bis nacht-gasse-licht 28,1 m aus 25,7 cd; bis
     // nacht-lichter die eigene Zahl 12 m: der Kreis des
-    // Lichts brach 12 m vom Mast hart ab, die Gasse zwischen zwei Masten in 24 m stand schwarz). Das Herdfeuer trägt seine Reichweite
-    // aus dem Labor (sein Schaltplan hebt es nachts ×45 — aus der Stärke folgten 119 m).
+    // Lichts brach 12 m vom Mast hart ab, die Gasse zwischen zwei Masten in 24 m stand schwarz). Das Herdfeuer: 53,1 m (bis
+    // haus-nachtlicht 2 die Zahl des Labors, 9 m).
     var LICHT_SCHWELLE_LX = 0.0325;
     function lichtReichweiteM(L) {
         return Math.round(10 * Math.pow((L.cd * Math.pow(1 + L.kernM * L.kernM, L.abfall / 2)) / LICHT_SCHWELLE_LX, 1 / L.abfall)) / 10;
     }
+    // das Herdfeuer: Lichtstärke und Reichweite aus seinem Strom (`HERD_BRENNSTOFF`), wie jede Leuchte der Tafel
+    LICHT_GESETZ.feuer.cd = lichtStaerkeCd(LICHT_GESETZ.feuer);
+    LICHT_GESETZ.feuer.reichweiteM = lichtReichweiteM(LICHT_GESETZ.feuer);
     // DAS DATUM EINER LEUCHTE DER SORTE (leuchten-sorte): ihr Lichtstrom und ihre Farbe aus `LEUCHTEN_SORTE`, Glas, Schaltplan, Höhe
     // und Abfall der Laterne — alles andere FOLGT aus dem Strom: die Lichtstärke (`lichtStaerkeCd`), der leuchtende Leib als Kern
     // (`lichtFlammeM`), die Reichweite (`lichtReichweiteM`) und die Leuchtdichte des Glases (`glasStreu` · E ÷ π, E = cd ÷ (b² + k²),
