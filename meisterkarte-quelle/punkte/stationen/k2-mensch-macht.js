@@ -638,7 +638,7 @@ module.exports = (F) => [
     // ein Zeuge, der dem Spieler nachgeht (auf ≤ 3 m, um ≥ 3 m näher), der Spieler versetzt (≥ 2 m ohne Eingabe), eine Akte des Orts;
     // die Wache: wer die Rolle waechter/nachtwaechter trägt (koerper TAGES_GESETZ) und ob sie auf die Tat in ihrer Sicht zugeht.
     F.leiter("mensch.macht.recht", {
-        sek: 55,
+        sek: 230,
         mutiert: true,
         pfad: ["stamm/siedlung-bewohner.js", "stamm/kreatur-leben.js", "stamm/siedlung-verkehr.js", "koerper-core.js", "fachwerk-core.js"],
         messe: async (H, K) => {
@@ -647,7 +647,7 @@ module.exports = (F) => [
             if (!w || w.fehler) throw new Error("die Welt der Wache: " + ((w && w.fehler) || "ohne Antwort"));
             H.zeile("Wache: " + JSON.stringify(w));
             const proben = [];
-            for (let i = 0; i < 6 && H.rest() > 14; i++) {
+            for (let i = 0; i < 40 && H.rest() > 14; i++) {
                 const p = await K.welt("return await (" + H.seite.TAT + ")(r, T, " + JSON.stringify({ gesehen: i % 2 === 0, fensterS: 4, start: w.spieler, i }) + ");", 40000);
                 H.zeile("Tat " + i + ": " + JSON.stringify(p));
                 if (p && !p.fehler) proben.push(p);
