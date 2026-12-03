@@ -1669,9 +1669,7 @@ class AnazhRealm_bild_kosten {
             // die drei Ziele liest auch die Linse (gate:post-kette ORT, `diag-post-kette`) zurück
             U.ziele = { fovea: ziel("ort:fovea"), zelle: ziel("ort:zelle"), anpassung: ziel("ort:anpassung") };
             // DIE BLENDE AM ORT uv, die EINE Lesung für die Kette und jeden Leser: der Pass der Anpassung schreibt sie (g) neben La (r);
-            // ohne Stufe (`an` 0) die Blende 1. Auf Stufe 0 gelesen (ohne Ableitung), nur Skalare: ein Stoff mit eigenen Uniformen
-            // (der Stern) trug die vec4 der Stützstellen zwischen seinen f32 — sein `uPixel` las daneben, der Saum fiel auf 0
-            // (GTX 1050, Kamera Himmel: der Hof jedes Sterns fort, der Himmel 28 → 24 Luma)
+            // ohne Stufe (`an` 0) die Blende 1. Auf Stufe 0 gelesen (ohne Ableitung: auch ein Leser in einem Zweig darf sie lesen)
             U.blendeBei = (uv) =>
                 T.select(
                     U.an.notEqual(T.float(0)),
@@ -1764,12 +1762,19 @@ class AnazhRealm_bild_kosten {
             })()
         );
         // die Richtung eines Schirm-Punkts im Raum der Kamera (y nach unten wie `screenUV`; die Winkel sind symmetrisch) und das
-        // Gewicht der Gl. 9 zwischen zwei Richtungen: cos θ ÷ θ² (θ aus der Sehne, 2·asin(|a − b| ÷ 2): genau auch bei 1°)
+        // Gewicht der Gl. 9 zwischen zwei Richtungen: cos θ ÷ θ², beide aus dem Quadrat der Sehne s² = |a − b|² (Einheitsvektoren):
+        // cos θ = 1 − s²/2 genau, θ² = s² (1 + s²/12) die Reihe von (2·asin(s/2))² — bei 60° −1,2 %, bei 1° genau; ohne asin und
+        // Wurzel je Paar (die Anpassung rechnet je Fovea-Texel rund 10³ Paare). Gegen die volle Summe mit asin (offline, Kamera
+        // weit, 140 Punkte): p5 0,980 · Median 1,008 · p95 1,042 — mit asin 0,981 · 1,006 · 1,042
         const richtung = (uv) =>
             vec3(uv.x.mul(2).sub(1).mul(U.tan.x), float(1).sub(uv.y.mul(2)).mul(U.tan.y), float(-1)).normalize();
         const gewichtVon = (a, b) => {
-            const th = T.asin(a.sub(b).length().mul(0.5).min(1)).mul(2);
-            return T.dot(a, b).max(0).div(th.mul(th).max(1e-8));
+            const d = a.sub(b);
+            const s2 = T.dot(d, d);
+            return float(1)
+                .sub(s2.mul(0.5))
+                .max(0)
+                .div(s2.mul(s2.mul(1 / 12).add(1)).max(1e-8));
         };
         // die Anpassung je Fovea-Texel i: das Nahfeld (die (2·`nah` + 1)² Zellen um die Zelle von i) Texel für Texel ohne i
         // selbst, das Fernfeld Zelle für Zelle mit dem Gewicht ihrer Mitte × ihrer Zahl — gegen die volle Summe über jedes Texel
