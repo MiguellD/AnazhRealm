@@ -76,7 +76,7 @@ nächste Welle erfinden · Schöpfer-Abhängigkeit erfinden — ist ROT. Die Wan
    Scope und Ship, nie jeden Pixel.
 5. **SCOPE ZU nur bei Karte 2 = 1 718 von 1 718** — danach kein Feature-Commit mehr (nur Format/Fix auf Zuruf).
 
-## Stand (V18.546.568 — main = integ-probe ff88b82d, 18.10.; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
+## Stand (V18.546.569 — main = integ-probe ff88b82d, 18.10.; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
 
 **ZIELLINIE (docs/roadmap.md §0.v1):** v1.0 = EIN gespielter Pfad — ankommen · laufen+sehen · in der Werkstatt bauen · mit der KI erschaffen
 (Satz → DSL-Op `spawn_studio` → EIN Stempel `_studioStampFor`; offen: der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · benutzen/teilen — bei
@@ -89,8 +89,8 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt:** bauen an der Werkbank im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) → EIN Kopf je Klasse →
-  Prettier über jede berührte Datei + das Bild (vorher · nachher · Referenz) → Vorprüf-Kopf OHNE `[ci voll]` und OHNE
-  `[gpu-probe: …]` → Landung auf dem Puls. Das Bild des Machers am echten Gerät ist die Abnahme; der Zug liest keine Probe.
+  Prettier über jede berührte Datei + das Bild (vorher · nachher · Referenz) → Vorprüf-Kopf OHNE `[ci voll]` → Landung auf dem
+  Puls. Das Bild des Machers am echten Gerät ist die Abnahme; eine GPU-Probe je Zweig gibt es nicht mehr (fiel 3.12.).
 - **EIN Urteil am main:** die volle Batterie fährt je Fahrt einmal, am main (die Nachwache hält nie und nennt die Landungen seit
   dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Kein
   Kopf-Schub weckt einen Cloud-Lauf (3.12., check.yml nur auf main): der Macher fährt statt der Statik allein den Puls am eigenen Gerät

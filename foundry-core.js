@@ -8659,7 +8659,9 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     const rundK = (p) => {
         if (p.node.material.userData.__klasse !== "skin" || !((p.c[2] - kopfC.z) / ks.z > RK.vor)) return blendK;
         const dA = Math.min(...augM.map((a) => Math.hypot((p.c[0] - a.x) / ks.x, (p.c[1] - a.y) / ks.y, (p.c[2] - a.z) / ks.z)));
-        return Math.max(blendK, Math.min(RK.max * ks.y, RK.anteil * p.halb, (dA - RK.auge) * ks.y));
+        // der Boden ist blend, für die kleine Form ihr eigener Anteil (Nase, Columella, Lippen: blend 11 mm füllte die Kehle unter der
+        // Nase und die Wurzel über ihr — die Schnauze und das Dreieck, leib-ruhe 27)
+        return Math.max(Math.min(blendK, RK.anteil * p.halb), Math.min(RK.max * ks.y, RK.anteil * p.halb, (dA - RK.auge) * ks.y));
     };
     const voxL = LH.vox * (fein ? 1.6 : 1);
     // die Kappe des Haars gießt mit (koerper haarKappe): über der Haarlinie trägt die Haut den Haar-Ton

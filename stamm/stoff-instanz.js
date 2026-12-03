@@ -758,6 +758,13 @@ class AnazhRealm_stoff_instanz {
         if (AnazhRealm.__arenaBruch) return;
         AnazhRealm.__arenaJetzt = performance.now();
         try {
+            // wer sich als Ganzes bewegt (`_arenaGanzBewegt`), geht vor dem ersten Pass zu seinem Zeichner — sein Eintritt im
+            // selben Takt hält ihn dort (`_arenaSchluessel`), bis er ruht
+            const gehen = AnazhRealm.__arenaGehen;
+            if (gehen && gehen.size) {
+                for (const m of gehen) if (m.__arena) m.__arena.lassen(m, true);
+                gehen.clear();
+            }
             this._arenaKommt();
             const reg = AnazhRealm.__arenen;
             if (reg && reg.size) {
@@ -851,9 +858,32 @@ class AnazhRealm_stoff_instanz {
         console.warn("DIE GEOMETRIE-ARENA: " + AnazhRealm.__arenaOhne + " — jede Senke zeichnet über ihren Zeichner");
         return false;
     }
-    // Der Stoff-Schlüssel einer Senke — null, wo die Arena sie nicht tragen kann (verschränkt je Instanz, Morph, Stoff-Reihe);
-    // das Nein gilt, bis Geometrie oder Stoff wechseln: kein Zug baut seine Zeichenketten neu.
+    // DAS GANZE BEWEGT SICH (stand-ruht, `_block`): das Glied geht im nächsten Takt zu seinem Zeichner — dort trägt EINE Welt-Matrix
+    // die Bewegung, die Instanzen bleiben, wie sie liegen. Der Stempel merkt die Lage, die es zuletzt zeigte, und wann sie wechselte.
+    static _arenaGanzBewegt(m) {
+        const g = m.__arenaGanz || (m.__arenaGanz = { mw: new Float32Array(16), t: 0 });
+        g.mw.set(m.matrixWorld.elements);
+        g.t = AnazhRealm.__arenaJetzt || 0;
+        (AnazhRealm.__arenaGehen || (AnazhRealm.__arenaGehen = new Set())).add(m);
+    }
+    // Der Stoff-Schlüssel einer Senke — null, wo die Arena sie nicht tragen kann (verschränkt je Instanz, Morph, Stoff-Reihe) und
+    // solange sie sich als Ganzes bewegt: erst wenn ihre Welt-Matrix GPU_KEHRAUS_MS stand (die Zeit, die die Arena eine Gestalt
+    // über ihren letzten Zug hält), tritt sie wieder ein. Ihr Zeichner meldet sie in jedem Zug (`_arenaMelden`) — je Takt ein
+    // Vergleich von 16 Zahlen. Das Nein der Form gilt, bis Geometrie oder Stoff wechseln: kein Zug baut seine Zeichenketten neu.
     static _arenaSchluessel(m) {
+        const ganz = m.__arenaGanz;
+        if (ganz) {
+            const e = m.matrixWorld.elements,
+                jetzt = AnazhRealm.__arenaJetzt || 0;
+            let i = 0;
+            while (i < 16 && ganz.mw[i] === e[i]) i++;
+            if (i < 16) {
+                ganz.mw.set(e);
+                ganz.t = jetzt;
+            }
+            if (jetzt - ganz.t < AnazhRealm.GPU_KEHRAUS_MS) return null;
+            m.__arenaGanz = null;
+        }
         const geo = m.geometry,
             s = m.material,
             nein = m.__arenaNein;
@@ -1815,6 +1845,14 @@ class AnazhRealm_stoff_instanz {
                         mwNeu = true;
                         break;
                     }
+                // DAS GANZE BEWEGT SICH (stand-ruht): wechselt die Welt-Matrix eines gefüllten Blocks in zwei Bildern nacheinander, dreht
+                // oder fährt das Glied als Ganzes — die Arena backte sie jedes Bild in jede Instanz (n × mat4 und n × 64 Bytes Upload;
+                // Fresnid, Mittag: das Sternfeld, 9 474 Instanzen je Bild, 1,7 ms `mal`). Das Ganze ist EINE Matrix seines Zeichners: das
+                // Glied geht dorthin zurück (`_arenaGanzBewegt`), bis es ruht. Ein einzelner Sprung (ein Umzug) bleibt in der Arena.
+                if (mwNeu) {
+                    if (z.n >= 0 && z.mwBild === z.bewBild - 1) AnazhRealm._arenaGanzBewegt(m);
+                    z.mwBild = z.bewBild;
+                }
                 // je Quelle [Quelle, Ziel in der Arena, geändert]: die Matrizen, die Instanz-Größen, die Farbe
                 const quellen = [[im, this.__instanzQuelle.instanceMatrix, st[0] !== im.version]];
                 let k = 1;
