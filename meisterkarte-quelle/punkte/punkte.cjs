@@ -4797,9 +4797,10 @@ function ortDerWelt(baum, ort, spieler) {
 }
 // DER BAUM DER WELT AM KOPF: HEAD und der Stand der verfolgten Dateien, ohne das Index-Schloss zu nehmen (--no-optional-locks: die
 // Folge der Welt merged im selben Baum); dazu die Identität — die Seite der Welt liefert cores.manifest.json Byte für Byte wie der Baum;
-// und die Tür der Werkbank (/akt, frei: nie in der Reihe): der letzte Akt je Autor — ein Tausch, den nicht die Folge (`folge`, sie
-// tauscht, was im Baum gebucht steht) zuletzt tat, ist ein ungebuchter Tausch. Grenze beim Namen: die Tür kennt je Autor nur seinen
-// letzten Akt.
+// und die Tür der Werkbank (/akt, frei: nie in der Reihe): JEDER Tausch seit dem letzten Laden der Seite (`tausch`: [{ autor, datei|was,
+// nr }]) — einer, den nicht die Folge tat (`folge` tauscht, was im Baum gebucht steht), ist ein ungebuchter Tausch: die Welt trägt
+// fremden Code. Nie der letzte Akt je Autor (`je`): A tauschte am 3.12. stamm/siedlung-bewohner.js in die 4851 und rief danach leere
+// evals — sein letzter Akt war kein Tausch, die Welt trug den Code doch. Nennt die Tür das Feld nicht, ist der Tausch unlesbar (null).
 async function weltBaumStand(baum, W, seite) {
     const st = { baum };
     try {
@@ -4819,7 +4820,9 @@ async function weltBaumStand(baum, W, seite) {
     const soll = fs.existsSync(path.join(baum, "cores.manifest.json")) ? fs.readFileSync(path.join(baum, "cores.manifest.json")) : null;
     st.dieser = !!ist && !!soll && ist.equals(soll);
     const akt = await rufFrist(W, "/akt", {}, 10000).catch(() => null);
-    st.tausch = akt && akt.je ? Object.entries(akt.je).filter(([a, x]) => a !== "folge" && /^(tausch|methode)\b/.test(String(x && x.was))).map(([a, x]) => a + " · " + x.was + " (Akt " + x.nr + ", vor " + Math.round((Date.now() - x.seit) / 1000) + " s)") : null;
+    st.tausch = akt && Array.isArray(akt.tausch)
+        ? akt.tausch.filter((x) => x && x.autor !== "folge").map((x) => x.autor + ", " + (x.datei || x.was) + (x.nr != null ? " (Akt " + x.nr + ")" : ""))
+        : null;
     st.tuer = akt ? (akt.halter ? "hält Akt " + akt.halter.nr + " " + akt.halter.autor + " · " + akt.halter.was + " seit " + akt.halter.seitS + " s" : "frei") : "unlesbar";
     return st;
 }
@@ -4853,8 +4856,9 @@ async function fahreStehend(gruppen, ctx, melde) {
     if (b.kopf !== ctx.sha) return alleOhne("die stehende Welt :" + W + " trägt den Kopf " + b.kopf.slice(0, 8) + ", nicht " + ctx.sha.slice(0, 8));
     if (!b.sauber) return alleOhne("der Baum der Welt " + baum + " steht nicht sauber am Kopf: " + b.anders.join(" | "));
     if (!b.dieser) return alleOhne("der Baum " + baum + " ist nicht der der Welt :" + W + " (cores.manifest.json der Seite :" + blick.seite + " ≠ Baum)");
-    if (b.tausch && b.tausch.length) return alleOhne("ungebuchter Tausch in der stehenden Welt :" + W + ": " + b.tausch.join(" · "));
-    if (b.tausch == null) return alleOhne("die Tür der stehenden Welt :" + W + " nennt ihre Akte nicht (/akt)");
+    if (b.tausch && b.tausch.length) return alleOhne("ungebuchter Tausch in der Welt :" + W + " seit dem Laden der Seite (" + b.tausch.join(" · ") + ")");
+    // eine Werkbank, deren Tür ihre Tausche seit dem Laden nicht nennt (/akt ohne `tausch`): der Tausch ist UNLESBAR — die Akte nennt es
+    if (b.tausch == null) kopf.stehend.tausch = "unlesbar: die Tür der Welt :" + W + " nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)";
     // 3 DIE GAST-TÜR auf seite + 20000 (dort sucht die Probe ihre Werkbank) und das Log der Karte (K.adapter, die Wand GPU)
     const log = path.join(dir, "welt.log");
     fs.writeFileSync(log, "[linse-gpu] " + blick.adapter + "\n");
@@ -4911,7 +4915,7 @@ async function fahreStehend(gruppen, ctx, melde) {
         const s = +((Date.now() - tp) / 1000).toFixed(1);
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
-        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: true, ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler };
+        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: true, ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: kopf.stehend.tausch && kopf.stehend.tausch.length ? kopf.stehend.tausch : "kein ungebuchter Tausch" };
         const urteile = es.map((e) => ({ ...e, welt }));
         await melde(g, urteile, aus, zeit);
         weltAkten(g, urteile, { von: Date.parse(zeit), bis: Date.now(), sha: ctx.sha, geraet: ctx.geraet, adapter: k2.roh, welt: { ...welt, adapter: blick.adapter, s } });
@@ -4955,9 +4959,31 @@ function weltAkten(g, urteile, o) {
         console.log("  KARTE2 die Akte der stehenden Welt nach " + schluessel(g[0]) + " ROT: " + String((e && e.message) || e).split(/\r?\n/)[0].slice(0, 200));
     }
 }
-// DER RICHTER ZWEIER GERÄTE (`richter-welt --a <akte> --b <akte>`): dieselbe Sprosse, derselbe Kopf, zwei Geräte, je eine stehende Welt —
-// gleiche Zahlen (der Wert des Richters ohne die Zeile der Karte, `[linse-gpu] …`) und gleiches Urteil: „Richter GRÜN, 2 Geräte“;
-// ungleich: ROT mit beiden Zahlen. Schreibt das Urteil neben die Akten (<leiter>.<sprosse>.<sha8>-richter.json). Exit 0 GRÜN · 1 ROT · 2 kein Vergleich
+// DER RICHTER ZWEIER GERÄTE (`richter-welt --a <akte> --b <akte>`): dieselbe Sprosse, derselbe Kopf, zwei Geräte, je eine stehende Welt.
+// DIE SAATEN HÄNGEN AM WELTZUSTAND (Abnahme 4.12., gestalt#1 an der 4851 gegen die frische Akte: Umfang 26 ↔ 33, jede Zahl sonst gleich —
+// die frische Welt trug Saaten im Westen, die stehende im Osten): verglichen wird nur, was BEIDE Welten tragen — je Saat ihr Wert über
+// die Schnittmenge (die Zeile nennt beide Mengen und die Schnittmenge), dazu jedes Maß „<Wort> <Zahl> (Soll …)“, das nicht aus der
+// Saat-Menge folgt (die Saaten des Belegs: die Probe kürzt ihn auf 300 Zeichen, k2Werkzeug `kurz`). Kein Urteil über den Umfang und über ein Maß der Menge („… Saat …“: das Maximum über die eigene Menge), solange die
+// Saaten nicht aus dem Gesetz kommen; ohne Saat-Liste zählt dazu das Urteil der Sprosse. Gleich: „Richter GRÜN, 2 Geräte“; ungleich:
+// ROT mit beiden Zahlen. Schreibt das Urteil neben die Akte A (<leiter>.<sprosse>.<sha8>-richter.json). Exit 0 GRÜN · 1 ROT · 2 kein Vergleich
+function richterLesart(wert) {
+    const teile = String(wert || "").split(" · ").map((s) => s.trim()).filter((s) => s && !/^\[linse-gpu\]/.test(s));
+    const saaten = new Map(), masse = new Map(), ohne = [];
+    for (const s of teile) {
+        if (/^Saaten /.test(s)) {
+            for (const x of s.slice(7).split(", ")) {
+                const m = /^(\S+) (-?[\d.]+) %$/.exec(x.trim());
+                if (m) saaten.set(m[1], +m[2]);
+            }
+            continue;
+        }
+        const m = /^(.+?) (-?[\d.]+) \(Soll [^)]*\)+$/.exec(s);
+        if (!m) continue;
+        if (/^Umfang\b/.test(m[1]) || /Saat/.test(m[1])) ohne.push(m[1]);
+        else masse.set(m[1], +m[2]);
+    }
+    return { saaten, masse, ohne };
+}
 function richterWeltCli(o) {
     const lies = (f) => { const j = JSON.parse(fs.readFileSync(String(f), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; }; // prettier-ignore
     if (!o.a || !o.b) throw new Error("richter-welt --a <akte> --b <akte>");
@@ -4970,14 +4996,25 @@ function richterWeltCli(o) {
         console.log("RICHTER kein Vergleich: " + kein.join(" · "));
         return 2;
     }
-    const zahl = (g) => String((g.richter && g.richter.wert) || "").replace(/\s*·?\s*\[linse-gpu\][^·]*$/, "").trim();
-    const gleich = zahl(gA) === zahl(gB) && gA.richter.urteil === gB.richter.urteil;
+    const a = richterLesart(gA.richter && gA.richter.wert), b = richterLesart(gB.richter && gB.richter.wert);
+    const schnitt = [...a.saaten.keys()].filter((k) => b.saaten.has(k));
+    const saatAnders = schnitt.filter((k) => a.saaten.get(k) !== b.saaten.get(k)).map((k) => k + " " + a.saaten.get(k) + " ↔ " + b.saaten.get(k) + " %");
+    const namen = [...new Set([...a.masse.keys(), ...b.masse.keys()])];
+    const massAnders = namen.filter((k) => a.masse.get(k) !== b.masse.get(k)).map((k) => k + " " + (a.masse.has(k) ? a.masse.get(k) : "—") + " ↔ " + (b.masse.has(k) ? b.masse.get(k) : "—"));
+    const mitSaaten = a.saaten.size > 0 || b.saaten.size > 0;
+    const urteilAnders = !mitSaaten && gA.richter.urteil !== gB.richter.urteil ? ["Urteil " + gA.richter.urteil + " ↔ " + gB.richter.urteil] : [];
+    const leer = !namen.length && !schnitt.length && !(!mitSaaten && gA.richter.urteil);
+    const gleich = !leer && !saatAnders.length && !massAnders.length && !urteilAnders.length && (!mitSaaten || schnitt.length > 0);
     const urteil = gleich ? "GRÜN" : "ROT";
-    const zeile = "Richter " + urteil + ", 2 Geräte, stehende Welt, Kopf " + String(A.sha).slice(0, 8) + " · " + A.leiter + " S" + A.sprosse +
-        (gleich ? " · " + gA.richter.urteil + " an beiden: " + zahl(gA).slice(0, 200) : " · " + gA.geraet + " " + gA.richter.urteil + ": " + zahl(gA) + " ↔ " + gB.geraet + " " + gB.richter.urteil + ": " + zahl(gB));
+    const saatZeile = mitSaaten ? "Saaten im Beleg " + gA.geraet + " " + a.saaten.size + " · " + gB.geraet + " " + b.saaten.size + " · beide " + schnitt.length + (saatAnders.length ? " (anders: " + saatAnders.join(", ") + ")" : " gleich") : null;
+    const ohne = [...new Set([...a.ohne, ...b.ohne])];
+    const zeile = "Richter " + urteil + ", 2 Geräte, stehende Welt, Kopf " + String(A.sha).slice(0, 8) + " · " + A.leiter + " S" + A.sprosse + " · " +
+        [saatZeile, namen.length ? "Maße " + namen.length + (massAnders.length ? " (anders: " + massAnders.join(", ") + ")" : " gleich: " + namen.map((k) => k + " " + a.masse.get(k)).join(", ")) : null,
+            ...urteilAnders, leer ? "nichts zu vergleichen" : null, ohne.length ? "ohne Urteil (am Weltzustand): " + ohne.join(", ") : null].filter(Boolean).join(" · ");
     const f = path.join(path.dirname(path.resolve(String(o.a))), A.leiter + "." + A.sprosse + "." + String(A.sha).slice(0, 8) + "-richter.json");
     fs.writeFileSync(f, JSON.stringify({ leiter: A.leiter, sprosse: A.sprosse, sha: A.sha, datum: new Date().toISOString(), urteil, zeile,
-        geraete: [gA, gB].map((g, i) => ({ geraet: g.geraet, urteil: g.richter.urteil, wert: zahl(g), welt: [A, B][i].welt })) }, null, 1) + "\n");
+        saaten: mitSaaten ? { a: a.saaten.size, b: b.saaten.size, beide: schnitt.length, anders: saatAnders } : null, ohneUrteil: ohne,
+        geraete: [gA, gB].map((g, i) => ({ geraet: g.geraet, urteil: g.richter.urteil, wert: g.richter.wert, welt: [A, B][i].welt })) }, null, 1) + "\n");
     console.log(zeile + " → " + f);
     return gleich ? 0 : 1;
 }
