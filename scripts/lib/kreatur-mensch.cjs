@@ -2414,6 +2414,10 @@ async function menschBuehnen() {
             const t0 = performance.now();
             const A = r._bewohnerSeuche(S, 0);
             const ms = Math.round(performance.now() - t0);
+            // ohne Ausbruch: keiner trifft einen, oder keiner trifft einen außer Haus — die Reisenden der Welle kommen nur zu denen
+            // unter Leuten (koerper `seucheAusbruch`, das Tor seit seuche-welle), dann fängt keine Kette an
+            const KS = (S.seuche && S.seuche.K) || [];
+            if (!A && KS.some((k) => k.geht.length || k.liegt.length)) return { fehler: "kein Ausbruch: keiner der Stadt trifft einen außer Haus — die Reisenden der Welle finden kein Tor" }; // prettier-ignore
             if (!A) return { fehler: "kein Ausbruch: keiner der Stadt hat einen Kontakt" };
             const beginn = KC.seucheBeginn(S.plan.seed >>> 0, 0);
             const d = beginn + A.spitze;
@@ -2448,7 +2452,8 @@ async function menschBuehnen() {
             // die Kette trägt keinen Kontakt außer Haus (der Tag ohne Ort): der Ausbruch bleibt in den Häusern seiner Einschleppungen —
             // am Krankenbett nur, wer im selben Haus wohnt (`heim`). Bis hier blieb `liegt` ganz: der Kranke hält seinen Tag draußen
             // vor dem eigenen Haus (koerper `tagesPlan` krank: heim, drinnen false), und wer dort vorbeiging, blieb sein Kontakt —
-            // in der Stadt des main e80f9c5d trug das 238 von 1 357 (R0 1,56), der Täter fiel am R0 statt am Ausbruch
+            // in der Stadt des main e80f9c5d trug das 238 von 1 357 (R0 1,56), der Täter fiel am R0 statt am Ausbruch. Seit seuche-welle
+            // kommt die Seuche nur durch Reisende zu denen unter Leuten: ohne Kontakt außer Haus fängt keine Kette an (Soll: das Tor)
             "kontakt-leer": ["_bewohnerSeucheKontakte", (f) => function (S) {
                 const L = (S && S.liste) || [];
                 return f.apply(this, arguments).map((k, i) => ({ geht: [], liegt: k.liegt.filter(([j]) => L[j] && L[i] && L[j].heim === L[i].heim) })); // prettier-ignore
@@ -2754,7 +2759,7 @@ module.exports = {
             ["regen-sofort", /der Regen lässt nach \(0,45 → 0,05 in 2 s, 15 Uhr\): [1-9]\d* von \d+ Heimgeschickten kehren/],
         ],
         seuche: [
-            ["kontakt-leer", /Bewohner im Ausbruch \d{1,2} von \d+ \(Soll ≥ 100\)/],
+            ["kontakt-leer", /kein Ausbruch: keiner der Stadt trifft einen außer Haus/],
             // im Satz bleibt nur, wer seinen gewöhnlichen kranken Tag hat (`LEBENSLAUF.krank.anteil`): weniger als die Kranken
             ["seuche-ungelesen", /Kranke am Tag der Spitze ([1-9]\d*): krank im Satz (?!\1,)\d+,/],
         ],
