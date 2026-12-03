@@ -4810,43 +4810,69 @@ L.perspektive("mensch", (() => {
                     const m = await S(antwort, { taten: 100 });
                     if (!m || m.fehler) throw new Error("die Antwort: " + (m && m.fehler));
                     const aus = M.teil || {};
-                    // S2 AM FÄCHER (M4): die 19 × 19 Zellen um den Spieler × „ohne Trasse“, je Adresse der Export, den die Welt beim Streuen der
-                    // Orte liest (_autoSettlementCellInfo); die Adresse „mit Trasse“ setzt die Ursache über den EINEN Kanal der Taten (dslEffects)
-                    // oder nennt beim Namen, was fehlt. Ohne Trasse misst der Fächer die Dichte im 200-m-Gürtel gegen den Rest — die Kontrolle,
-                    // an der eine Dichte ohne Ursache ROT würde
+                    // S2 AM FÄCHER (M4): die 19 × 19 Zellen um den Spieler × „ohne Trasse“ ↔ „mit Trasse“, je Adresse der Export, den die Welt beim
+                    // Streuen der Orte liest (_autoSettlementCellInfo). Die Adressen „mit Trasse“ setzen die Ursache über den EINEN Kanal der Taten
+                    // (der Welt-Akt `trasse` in dslEffects → `_trasseLegen`, 6 km durch den Spieler entlang des Gürtels) oder nennen beim Namen,
+                    // was fehlt. Die Dichte im 200-m-Gürtel gegen den Rest; der Gegenlauf ohne Trasse ist die Kontrolle, an der eine Dichte ohne
+                    // Ursache ROT wird. Nach dem Fächer steht der Stand der Welt wieder, wie er war (`worldMeta.trassen`) — auch nach einem Wurf.
                     const SPUR = await H.seite("const p = r.state.playerMesh.position, G = AnazhRealm._siedlungGesetz(); return { x: p.x, z: p.z, cellM: (G && G.cellM) || 512 };");
                     const ORT_AN = async (r, T, a, mit) => {
                         if (a.zeit.k === "mit") {
-                            const t = Object.keys(r.dslEffects || {});
-                            const weg = t.filter((k) => /road|weg|trasse|strasse|pfad|path|bahn/i.test(k));
-                            return { fehlt: "kein Weg-Akt des Spielers: stamm/feld-dsl.js:946 dslEffects trägt " + t.length + " Taten, " + (weg.length ? "die Station kennt die Form von " + weg.join("+") + " nicht" : "keine Trasse") + "; stamm/siedlung-ort.js:1427 _autoSettlementCellInfo(cx, cz) liest Same und Rang, keine Erreichbarkeit" };
+                            if (!window.__trasseDerStation) {
+                                if (!r.dslEffects || typeof r.dslEffects.trasse !== "function" || typeof r._trassenDerWelt !== "function") return { fehlt: "kein Welt-Akt trasse des Spielers: stamm/feld-dsl.js dslEffects trägt " + Object.keys(r.dslEffects || {}).length + " Taten, keine Trasse" };
+                                const wm = r.state.worldMeta;
+                                window.__trasseDerStation = { hatte: Object.prototype.hasOwnProperty.call(wm, "trassen"), alt: wm.trassen, gelegt: false };
+                                // der Halt der Messung (`_messHalt`, weatherEffectTime < 0) hält jeden Welt-Akt: die Tat der Station fährt unter 0, wie `schwer` oben
+                                const halt = r.state.weatherEffectTime;
+                                r.state.weatherEffectTime = 0;
+                                try { r.dslRun(["trasse", mit.x0, mit.z, mit.x1, mit.z], { source: "human" }); } finally { r.state.weatherEffectTime = halt; }
+                                const t = r._trassenDerWelt(), l = t[t.length - 1];
+                                window.__trasseDerStation.gelegt = t !== window.__trasseDerStation.alt && !!l && Math.abs(l[0] - mit.x0) < 0.2 && Math.abs(l[1] - mit.z) < 0.2 && Math.abs(l[2] - mit.x1) < 0.2 && Math.abs(l[3] - mit.z) < 0.2;
+                            }
+                            if (!window.__trasseDerStation.gelegt) return { fehlt: "der Welt-Akt trasse legte keine Trasse: worldMeta.trassen trägt sie nicht (stamm/siedlung-ort.js _trasseLegen)" };
                         }
                         const c = r._autoSettlementCellInfo(a.ort.cx, a.ort.cz);
-                        return { da: c ? 1 : 0, z: c ? c.z : null, nH: c ? c.nH || 0 : 0 };
+                        return { da: c ? 1 : 0, z: c ? c.z : null, nH: c ? c.nH || 0 : 0, an: c && c.trasse != null && c.trasse >= 0 ? 1 : 0 };
                     };
+                    const ZURUECK = "const s = window.__trasseDerStation; if (!s) return { stand: 'unberührt' }; const wm = r.state.worldMeta; if (s.hatte) wm.trassen = s.alt; else delete wm.trassen; delete window.__trasseDerStation; if (typeof r._scheduleEditSave === 'function') r._scheduleEditSave(); return { stand: 'zurück', n: r._trassenDerWelt().length };";
                     const ringM = 9 * SPUR.cellM, flG = 2 * ringM * 400, flA = 4 * ringM * ringM - flG;
                     const orte2 = [];
                     for (let cx = -9; cx <= 9; cx++) for (let cz = -9; cz <= 9; cz++) orte2.push({ cx, cz });
-                    const R2 = await FAECHER((c) => H.seite(c), {
-                        gesetz: { fn: ORT_AN, export: "stamm/siedlung-ort.js:1427 _autoSettlementCellInfo(cx, cz) — der Ort der Zelle (Same, Rang, Lage)", leser: "stamm/siedlung-ort.js:1427 _autoSettlementCellInfo beim Streuen der Orte (worldMeta.settlementCells)" },
-                        adressen: { orte: orte2, zeiten: [{ k: "ohne" }], dazu: [{ saat: null, ort: { cx: 0, cz: 0 }, zeit: { k: "mit" } }] },
-                        mit: {},
-                        ms: 8000,
-                        masse: {
-                            zellen: { wie: "anzahl", feld: "da" },
-                            orte: { wie: "summe", feld: "da" },
-                            inG: { wie: "summe", feld: "da", nur: (a, w) => w.z != null && Math.abs(w.z - SPUR.z) <= 200 },
-                            dichteFaktor: { wie: (v, aus) => { const d = aus.filter((x) => x.w.da); const inG = d.filter((x) => Math.abs(x.w.z - SPUR.z) <= 200).length, ausG = d.length - inG; return ausG ? inG / flG / (ausG / flA) : null; }, feld: "da" },
-                        },
-                        schlecht: { feld: "nH", richtung: "max" },
-                        pose: (a, w) => "die Zelle " + a.ort.cx + "," + a.ort.cz + " (Rang " + w.nH + ") — Karte von oben über dem Gürtel z " + Math.round(SPUR.z) + " ± 200 m",
-                        ungemessen: ["das Luftbild des Gürtels vor und nach 50 Jahren (am Gerät)"],
-                    });
+                    const OHNE = (a) => a.zeit.k === "ohne", MIT = (a) => a.zeit.k === "mit";
+                    const imG = (w) => w.z != null && Math.abs(w.z - SPUR.z) <= 200;
+                    const faktor = (v, aus) => { const d = aus.filter((x) => x.w.da); const inG = d.filter((x) => imG(x.w)).length, ausG = d.length - inG; return ausG ? inG / flG / (ausG / flA) : null; };
+                    let R2 = null, ZUR = null;
+                    try {
+                        R2 = await FAECHER((c) => H.seite(c), {
+                            gesetz: { fn: ORT_AN, export: "stamm/siedlung-ort.js _autoSettlementCellInfo(cx, cz) — der Ort der Zelle (Same, Rang, Lage, Trasse) über stadt-core siedlungsZelle", leser: "stamm/siedlung-ort.js _autoSettlementCellInfo beim Streuen der Orte (worldMeta.settlementCells); die Trassen der Welt liest _siedlungRang (worldMeta.trassen)" },
+                            adressen: { orte: orte2, zeiten: [{ k: "ohne" }], dazu: orte2.map((ort) => ({ saat: null, ort, zeit: { k: "mit" } })) },
+                            mit: { x0: Math.round((SPUR.x - 3000) * 10) / 10, x1: Math.round((SPUR.x + 3000) * 10) / 10, z: Math.round(SPUR.z * 10) / 10 },
+                            ms: 8000,
+                            masse: {
+                                zellen: { wie: "anzahl", feld: "da", nur: OHNE },
+                                orte: { wie: "summe", feld: "da", nur: OHNE },
+                                inG: { wie: "summe", feld: "da", nur: (a, w) => OHNE(a) && imG(w) },
+                                dichteFaktorOhne: { wie: faktor, feld: "da", nur: OHNE },
+                                zellenMit: { wie: "anzahl", feld: "da", nur: MIT },
+                                orteMit: { wie: "summe", feld: "da", nur: MIT },
+                                inGMit: { wie: "summe", feld: "da", nur: (a, w) => MIT(a) && imG(w) },
+                                anTrasse: { wie: "summe", feld: "an", nur: MIT },
+                                dichteFaktor: { wie: faktor, feld: "da", nur: MIT },
+                            },
+                            schlecht: { feld: "nH", richtung: "max" },
+                            pose: (a, w) => "die Zelle " + a.ort.cx + "," + a.ort.cz + " (Rang " + w.nH + ") — Karte von oben über dem Gürtel z " + Math.round(SPUR.z) + " ± 200 m",
+                            ungemessen: ["das Luftbild des Gürtels vor und nach 50 Jahren (am Gerät)"],
+                        });
+                    } finally {
+                        ZUR = await H.seite(ZURUECK);
+                    }
                     const w2a = R2.werte;
+                    const ganz = !R2.fehlt && !R2.gerissen && !R2.fehler.length && w2a.zellenMit > 0 && w2a.zellenMit === w2a.zellen;
+                    const ohneSatz = "ohne Trasse trägt der 200-m-Gürtel " + (w2a.dichteFaktorOhne == null ? "?" : w2a.dichteFaktorOhne.toFixed(2)) + "× die Dichte der Kontrolle (" + w2a.inG + " von " + w2a.orte + " Orten in " + w2a.zellen + " Zellen)";
                     aus[2] = {
-                        werte: { dichteFaktorOhne: w2a.dichteFaktor, zellen: w2a.zellen, orte: w2a.orte, imGuertel: w2a.inG },
-                        zeuge: { trasse: false, zellen: w2a.zellen, kontrolle: w2a.orte - w2a.inG, akte: R2.akte },
-                        nicht: (R2.fehlt || "keine Trasse des Spielers") + " — ohne Trasse trägt der 200-m-Gürtel " + (w2a.dichteFaktor == null ? "?" : w2a.dichteFaktor.toFixed(2)) + "× die Dichte der Kontrolle (" + w2a.inG + " von " + w2a.orte + " Orten in " + w2a.zellen + " Zellen)",
+                        werte: { ...(ganz ? { dichteFaktor: w2a.dichteFaktor } : {}), dichteFaktorOhne: w2a.dichteFaktorOhne, zellen: w2a.zellen, orte: w2a.orte, imGuertel: w2a.inG, orteMit: w2a.orteMit, imGuertelMit: w2a.inGMit, anTrasse: w2a.anTrasse },
+                        zeuge: { trasse: ganz && !!ZUR && ZUR.stand === "zurück", zellen: ganz ? w2a.zellenMit : w2a.zellen, kontrolle: ganz ? w2a.orteMit - w2a.inGMit : w2a.orte - w2a.inG, anTrasse: w2a.anTrasse || 0, ohne: w2a.dichteFaktorOhne, zurueck: ZUR ? ZUR.stand : null, akte: R2.akte },
+                        ...(ganz ? {} : { nicht: (R2.fehlt || (R2.gerissen ? "der Fächer riss die Frist: " + R2.gerissen + " Adressen ungemessen" : R2.fehler.length ? R2.fehler.length + " Adressen warfen (" + R2.fehler[0].fehler + ")" : "keine Trasse des Spielers")) + " — " + ohneSatz }),
                     };
                     const s3 = m.s3 || {};
                     aus[3] = { werte: { gegenAenderung: s3.gleich === true ? 0 : s3.gleich === false ? 1 : undefined, wegeAlt: s3.a ? s3.a.wege : undefined }, zeuge: { abriss: false, neubau: 0, gegenGemessen: s3.gleich !== undefined }, nicht: "kein Neubau nach Zerstörung: der Ort wächst nur aus seinem Jahr (stamm/siedlung-ort.js:3013 _ortWaechst), kein Bodenwert und kein Wiederaufbau nach remove_architecture" };
@@ -4864,13 +4890,18 @@ L.perspektive("mensch", (() => {
                             if (z.trasse !== true) return "keine Trasse des Spielers gelegt";
                             if (!(z.zellen >= 20)) return "zu wenige Zellen";
                             if (!(z.kontrolle > 0)) return "keine Kontrolle";
+                            if (!(z.anTrasse >= 1)) return "keine Zelle liest die Trasse (cell.trasse)";
+                            if (!(z.ohne < (roh.werte || {}).dichteFaktor)) return "die Trasse hebt die Dichte nicht (Gegenlauf ohne Trasse)";
                             return null;
                         },
-                        taeter: "stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
-                        nicht: "keine Trasse des Spielers",
-                        leser: "stamm/siedlung-ort.js:1427 _autoSettlementCellInfo(cx, cz) liest Same und Rang, keine Trasse und keine Erreichbarkeit; die DSL (stamm/feld-dsl.js:946 dslEffects) kennt keinen Weg-Akt",
-                        gruen: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: true, zellen: 300, kontrolle: 250 } },
-                        attrappen: [{ name: "2,4× ohne Trasse", roh: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: false, zellen: 300, kontrolle: 250 } } }],
+                        taeter: "stadt-core.js siedlungsZelle (der Zug des Dorfs an die Flanke der Trasse, SIEDLUNG.trasse)",
+                        leser: "stamm/siedlung-ort.js _autoSettlementCellInfo(cx, cz) liest die Trassen der Welt (worldMeta.trassen über _siedlungRang) und gibt sie stadt-core siedlungsZelle; der Schreiber ist der Welt-Akt trasse (stamm/feld-dsl.js dslEffects → _trasseLegen)",
+                        gruen: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: true, zellen: 300, kontrolle: 250, anTrasse: 12, ohne: 1.3 } },
+                        attrappen: [
+                            { name: "2,4× ohne Trasse", roh: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: false, zellen: 300, kontrolle: 250, anTrasse: 0, ohne: 2.4 } } },
+                            { name: "2,4× mit einer Trasse, die keine Zelle liest", roh: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: true, zellen: 300, kontrolle: 250, anTrasse: 0, ohne: 1.3 } } },
+                            { name: "2,4× mit und ohne Trasse", roh: { werte: { dichteFaktor: 2.4 }, zeuge: { trasse: true, zellen: 300, kontrolle: 250, anTrasse: 12, ohne: 2.4 } } },
+                        ],
                     },
                     3: {
                         u: {},
