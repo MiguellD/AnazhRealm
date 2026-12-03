@@ -8809,9 +8809,12 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     // DER KOPF IST GESCHLOSSEN BIS AUF DIE NAHT (w28-leib-kanon): ein Rand, der nicht an der Naht liegt, ist ein Loch, das das Raster
     // an einer dünnen Stelle aufriss (das Ohr am Kiefer-Winkel, je nach Skala des Kopfs: gate:kreatur-takt kopf 0,957 · 0,962 —
     // vier bis sechs Ringe von 1–8 Ecken, 0,18 E über der Naht) — es schließt sich als Fächer um seine Mitte; an der Naht steht
-    // genau EIN Ring (sonst laut)
+    // genau EIN Ring (sonst laut). DER RING DER NAHT LIEGT AUF IHR (leib-ruhe 28, dieselbe Regel wie der Ring des Leibs unten): der
+    // Schnitt setzt jede seiner Ecken GENAU auf die Ebene (`__flaecheSchneiden`) — ein Loch liegt nie dort. Bis hier zählte jeder
+    // Rand, dessen MITTE binnen 2 Zellen über der Naht lag: in der Grobstufe (Zelle 0,035 E) lagen die Löcher am Kieferwinkel des
+    // Kleinkinds (2 Jahre: Kopfumfang 47–48 cm, WHO 2006) 1,9 Zellen über ihr und zählten als Naht — „5 von 5“, er brach in L1
     const rAlle = kern.randRinge(fK.flat());
-    const rK = rAlle.filter((R) => Math.abs(R.reduce((a, i) => a + hoehe(vK[i]), 0) / R.length - dN) < 2 * voxK);
+    const rK = rAlle.filter((R) => R.every((i) => Math.abs(hoehe(vK[i]) - dN) < 1e-5));
     if (rK.length !== 1) throw new Error(`LEIB-HAUT: die Haut des Kopfs endet nicht in EINEM Ring an der Naht (${rK.length} von ${rAlle.length}, fail-closed)`);
     if (rAlle.length > 1) {
         const kante = new Set(fK.flatMap(([a, b, c]) => [a + "," + b, b + "," + c, c + "," + a]));
