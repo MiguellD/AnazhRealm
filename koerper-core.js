@@ -1448,7 +1448,7 @@
         // seinen eigenen Versatz (naseTiefer 0,05 · mundTiefer · lippeZurueck · kinnZurueck · brauWulst 0,365): die Brauenwulst
         // stand 14 mm vor der Hornhaut und nur 6 mm hinter der Nasenspitze, G–Sn : Sn–Me′ 1,54, das Kinn 7 mm vor der Lippe
         // der Nase — Neandertaler-Wulst über einer Schnauze, der Nasen-Schatten lag bei 56° Sonne auf dem Mund.
-        profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.042, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 36, nasionUnterG: 0.08, nasionHinterG: 0.035,
+        profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.046, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 36, nasionUnterG: 0.08, nasionHinterG: 0.035,
             spitzeUeberSn: 0.05, snSto: 0.32, lippeVor: Object.freeze([0.0145, 0.0097]) }),
         lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.05, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
@@ -1760,11 +1760,29 @@
     // diesen Wuchs: die Beine wurden kürzer, das Tempo des Gangs (`_gaitBeinMass` → b.tempo) folgte der Größe des Kopfs, und
     // die Wiederkehr der Bewohner riss (gate:kreatur-takt 2 von 1296 über 2 m). Ohne `kopf` (der Spieler, das Studio) bleibt
     // jeder Leib byte-gleich.
+    // DER WURF DES KOPFS (leib-ruhe 19, DIE PROPORTION KOPF · HALS · SCHULTER): das Genom rollte headRatio GLEICH verteilt über
+    // 0,92–1,16 — der Kopf streute um ± 11,5 % (σ 6,4 %), jeder Vierte trug ihn jenseits von ± 7,6 % (am Platz der Mann mit kopf
+    // 0,89: der kleine Kopf auf den Schultern), und Mann und Frau trugen dasselbe Verhältnis. Quelle und Band: ANSUR II (Gordon
+    // et al. 2014, US Army NSRDEC TR-15/007; 4 082 Männer, 1 986 Frauen, je Person ÷ Körperhöhe): Kopf-Umfang 0,327 · 0,345,
+    // Kopf-Breite 0,088 · 0,091, Kopf-Länge 0,114 · 0,117 (Mann · Frau) — die Frau trägt den Kopf um 2,6–5,4 % größer zu ihrer
+    // Höhe (`frau` 0,038, das Mittel der drei); die Streuung des Verhältnisses je Geschlecht CV 3,9–5,1 % (`sigma` 0,045), das
+    // 95-%-Band ± 7,7–10 %. `wurf` Ströme summiert wie der Bau (gehäuft um die Mitte), in `spanne` σ: die Spanne des Leib-Raums
+    // (`genom`, seine Knoten) bleibt, der Kopf der Frau am Rand liegt zwischen dem obersten Knoten und dem des Kinds (linear).
     var KOPF_MASS = (function () {
         var genom = [0.92, 1.16], mitte = (genom[0] + genom[1]) / 2, w = (genom[1] - mitte) / mitte;
         // die Knoten des Leib-Raums: die Spanne des Genoms um die Mitte, der Mittel-Knoten genau 1 (die Vorlage trägt den Kopf des Kanons)
-        return Object.freeze({ genom: Object.freeze(genom), mitte: mitte, knoten: Object.freeze([1 - w, 1 - w / 2, 1, 1 + w / 2, 1 + w]) });
+        return Object.freeze({ genom: Object.freeze(genom), mitte: mitte, knoten: Object.freeze([1 - w, 1 - w / 2, 1, 1 + w / 2, 1 + w]),
+            sigma: 0.045, frau: 0.038, wurf: 3, spanne: 2.5 }); // prettier-ignore
     })();
+    // headRatio eines Erwachsenen aus `wurf` Strömen (je 0…1) und der Achse `sex` des Genoms (0 Mann … 1 Frau): die Mitte des Genoms
+    // (der Kopf des Kanons, kopf 1) × die Frau × der Wurf um sie (ALTER_GESETZ hebt ihn danach beim Kind)
+    function kopfWurf(stroeme, sex) {
+        var K = KOPF_MASS, s = 0; // prettier-ignore
+        if (!Array.isArray(stroeme) || stroeme.length !== K.wurf || typeof sex !== "number") throw new Error("KOPF: der Wurf rollt aus " + K.wurf + " Strömen und dem Geschlecht (fail-closed)"); // prettier-ignore
+        for (var i = 0; i < K.wurf; i++) s += stroeme[i];
+        var z = Math.max(-K.spanne, Math.min(K.spanne, (s - K.wurf / 2) * Math.sqrt(12 / K.wurf)));
+        return K.mitte * (1 + K.frau * Math.max(0, Math.min(1, sex))) * (1 + K.sigma * z);
+    }
     // der EINE Leser: { k (die Skala des Kopfs), drehY (der Punkt, um den er wächst, Kopf-Raum) }
     function kopfMass(d) {
         var k = d && typeof d.kopf === "number" && isFinite(d.kopf) ? d.kopf : 1;
@@ -2759,8 +2777,10 @@
         [-1,1].forEach(sd=>{const hipG=F.gruppe();hipG.position.set(sd*hipHW*MENSCH_GESTALT.bein.abstand,trochanterY,0);reg('hip'+(sd===1?'1':'-1'),hipG);kette('oberschenkel',sd,hipG,[0,-thighLen,0]);const kneeG=F.gruppe();kneeG.position.set(0,-thighLen,0);hipG.add(kneeG);reg('knee'+(sd===1?'1':'-1'),kneeG);kette('unterschenkel',sd,kneeG,[0,-calfLen,0]);const aY=-calfLen;const ankleG=F.gruppe();ankleG.position.set(0,aY,0);kneeG.add(ankleG);reg('ankle'+(sd===1?'1':'-1'),ankleG);const foot=F.gruppe();MENSCH_GESTALT.fuss.formen.forEach(f=>{const k=s(f[1],matSkin,f[2]);k.position.set(sd*f[3][0],f[3][1],f[3][2]);if(f[4])k.rotation.set(f[4][0],sd*f[4][1],sd*f[4][2]);if(f[5])k.userData.__nurBloss=true;foot.add(k);});foot.rotation.y=sd*MENSCH_GESTALT.fuss.auswaerts;ankleG.add(foot);hipG.rotation.z=sd*0.05;character.add(hipG);});
         const KL=_kopfLage(),HA=MENSCH_GESTALT.hals;const nSY=acromionY+0.02,nEY=KL.kinnY+HA.inKopf,nH=nEY-nSY;const neckBase=reg('neckBase',c(0.125,0.155,0.13,matSkin));neckBase.position.set(0,nSY+0.06-trochanterY,0);torsoG.add(neckBase);const hl=_zylinderZwischen([0,nSY-HA.unten,HA.z[0]],[0,nEY,HA.z[1]]);const nm0=c(HA.r,HA.r,hl.L*HA.laenge,matSkin);nm0.scale.set(1,1,HA.tief);const neckMain=reg('neckMain',nm0);neckMain.position.set(hl.mitte[0],hl.mitte[1]-trochanterY,hl.mitte[2]);neckMain.rotation.set(hl.rot[0],hl.rot[1],hl.rot[2]);torsoG.add(neckMain);const adamsApple=s(0.019,matSkin,[0.85,0.9,0.8]);adamsApple.position.set(0,nSY+0.16-trochanterY,0.06);torsoG.add(adamsApple);const nape=s(0.028,matSkin,[0.55,0.55,0.45]);nape.position.set(0,nSY+0.08-trochanterY,-0.04);torsoG.add(nape);   // w21-leib-bau: der hals ist eine geneigte roehre von der hals-wurzel bis unter den schaedel (die kugel neckMain endete unter dem kinn); ihr deckel neckTop fiel (er lag im kopf auf hoehe der lippen, sein rand lief um die haut-dicke geweitet als falte von den mundwinkeln zum kiefer)
         [-1,1].forEach(sd=>{const z=_zylinderZwischen([sd*HA.scm[0][0],nSY+HA.scm[0][1],HA.scm[0][2]],[sd*HA.scm[1][0],KL.kinnY+HA.scm[1][1],HA.scm[1][2]]);const scm=reg('scm'+(sd===1?'1':'-1'),c(HA.scm[2],HA.scm[2],z.L,matSkin));scm.position.set(z.mitte[0],z.mitte[1]-trochanterY,z.mitte[2]);scm.rotation.set(z.rot[0],z.rot[1],z.rot[2]);torsoG.add(scm);});   // sternocleidomastoideus: der schraegzug brustbein -> warzenfortsatz (w21-leib-bau: vorher zwei senkrechte staebe vorn am hals)
-        const nf1=reg('napeFill1',s(0.10,matSkin,[0.9,1.3,1.0]));nf1.position.set(0,5.10-trochanterY,-0.14);torsoG.add(nf1);   // HINTERHAUPT-NACKEN-FUELLER: harness-befund -- schaedelbasis hing 0.39-0.43 HINTER dem hals,
-        const nf2=reg('napeFill2',s(0.08,matSkin,[0.85,1.1,0.95]));nf2.position.set(0,5.24-trochanterY,-0.15);torsoG.add(nf2);   // man sah von hinten unter den offenen schaedel ins leere. koerperfeld waechst jetzt hoch dagegen.
+        // (leib-ruhe 19: die Füller des Hinterhaupts napeFill1 · napeFill2 fielen — „die Schädel-Basis hing 0,39–0,43 HINTER dem Hals, man
+        // sah von hinten unter den offenen Schädel ins Leere“ galt für Kugeln ohne Haut; seit w21-leib-bau schließt die Naht den Leib an
+        // den Kopf. Sie standen 6,8–7 cm hinter der Achse auf Kinn- und Hals-Mitten-Höhe, wo der Nacken am tiefsten einzieht, und warfen
+        // ihn als Buckel unter dem Haar: der Nacken zieht jetzt unter dem Hinterhaupt ein und steigt zum Trapez)
         [-1,1].forEach(sd=>{const armG=F.gruppe();armG.position.set(sd*baseArmX,acromionY-trochanterY,0);reg('arm'+(sd===1?'1':'-1'),armG);const delt=reg('deltoid'+(sd===1?'1':'-1'),s(0.30,matSkin,[1,1.1,1]));base['deltoid'+(sd===1?'1':'-1')].r=0.30;armG.add(delt);kette('oberarm',sd,armG,[0,-upperArmLen,0]);const elbowG=F.gruppe();elbowG.position.set(0,-upperArmLen,0);armG.add(elbowG);reg('elbow'+(sd===1?'1':'-1'),elbowG);const wY=-forearmLen;
         // DIE RUHENDE HAND (leib-ruhe 3, HAND_RUHE): die Hand wird in ihrer Ruhe gebaut — die Finger liegen beieinander und sind gebeugt (das Grundgelenk am
         // meisten, vom Zeige- zum kleinen Finger zunehmend, zur Handfläche hin), der Daumen liegt dem Zeigefinger an, an der Speichen-Kante (bis hier saß er an der Ellen-Kante), 0,75 so lang wie der Zeigefinger mit seinen Gliedern 0,18 + 0,14 + 0,1 (HAND_MASS). Die Welt bewegt die Finger nicht: der nahe Leib, der Guss der Menge und
@@ -2866,8 +2886,6 @@
         if (p.neckBase) p.neckBase.position.y = nSY + 0.06 - t;
         if (B.extra && B.extra.adamsApple) B.extra.adamsApple.position.y = nSY + 0.16 - t;
         if (B.extra && B.extra.nape) B.extra.nape.position.y = nSY + 0.08 - t;
-        if (p.napeFill1) p.napeFill1.position.y = 5.1 - t;
-        if (p.napeFill2) p.napeFill2.position.y = 5.24 - t;
         [1, -1].forEach(function (sd) {
             var k = sd === 1 ? "1" : "-1";
             roehre(p["scm" + k], [sd * HA.scm[0][0], nSY + HA.scm[0][1], HA.scm[0][2]], [sd * HA.scm[1][0], KL.kinnY + HA.scm[1][1], HA.scm[1][2]], [sd * HA.scm[0][0], nSY0 + HA.scm[0][1], HA.scm[0][2]], [sd * HA.scm[1][0], KL.kinnY + HA.scm[1][1], HA.scm[1][2]]);
@@ -13189,6 +13207,7 @@
         KETTE_GELENKE: KETTE_GELENKE,
         leibBau: leibBau,
         bauWurf: bauWurf,
+        kopfWurf: kopfWurf,
         leibBauRuhe: leibBauRuhe,
         leibBauAuf: leibBauAuf,
         leibBauArme: leibBauArme,
