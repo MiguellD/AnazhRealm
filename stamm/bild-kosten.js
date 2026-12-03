@@ -388,6 +388,16 @@ class AnazhRealm_bild_kosten {
             else if (!be.__anazhEinSchreiben) {
                 const bindungRoh = be.updateBinding;
                 be.updateBinding = function (b) {
+                    // DIE KNOCHEN-REIHE LÄDT NUR NACH IHRER ÄNDERUNG (`_knochenWurzelGesetz`): r184 sagt für jeden NodeUniformBuffer
+                    // je Bild ja — eine Reihe mit Version lädt diese Bindung nur, wenn ihre Reihe oder deren Version wechselte
+                    if (b && b.isNodeUniformBuffer === true) {
+                        const a = b.buffer;
+                        if (a && a.__knochenVer !== undefined) {
+                            if (b.__knochenReihe === a && b.__knochenVer === a.__knochenVer) return;
+                            b.__knochenReihe = a;
+                            b.__knochenVer = a.__knochenVer;
+                        }
+                    }
                     const rs = b && b.isNodeUniformsGroup === true ? b.updateRanges : null;
                     if (rs && rs.length > 1) {
                         let a = rs[0].start,
@@ -3053,6 +3063,19 @@ class AnazhRealm_bild_kosten {
         if (!sk.previousBoneMatrices || sk.previousBoneMatrices.length !== B.length)
             sk.previousBoneMatrices = new Float32Array(B.length);
         sk.previousBoneMatrices.set(frisch ? J : B);
+        // ein Skelett mit Wurzel (`_knochenWurzelGesetz`): das Vor trägt die Version seiner Quelle, die Wurzel ihr Vor-Bild
+        const vB = B.__knochenVer;
+        if (vB !== undefined && sk.__wurzel) {
+            const P = sk.previousBoneMatrices,
+                vQ = frisch ? sk.__jetztVer : vB;
+            if (P.__quelleVer !== vQ || P.__knochenVer === undefined) {
+                P.__quelleVer = vQ;
+                P.__knochenVer = (P.__knochenVer | 0) + 1;
+            }
+            sk.__jetztVer = vB;
+            sk.__wurzelVor.copy(frisch ? sk.__wurzelJetzt : sk.__wurzelWelt);
+            sk.__wurzelJetzt.copy(sk.__wurzelWelt);
+        }
         (sk.__bewegungJetzt = J || new Float32Array(B.length)).set(B);
         sk.__bewegungBild = f;
     }

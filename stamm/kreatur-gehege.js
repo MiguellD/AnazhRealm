@@ -163,7 +163,7 @@ class AnazhRealm_kreatur_gehege {
         let platz = Math.min(st.maxCreatures - st.creatures.length, AnazhRealm.BESTAND_REGION.leiberJeTakt);
         for (const t of fehlt) {
             if (platz <= 0) break;
-            const nah = !ankunft && Math.hypot(t.x - p.x, t.z - p.z) <= AnazhRealm.ANALOG_NAH_M;
+            const nah = !ankunft && Math.hypot(t.x - p.x, t.z - p.z) <= this._feldGrenzen(false).ein;
             if (nah && this._kreaturLeibImBlick(t.x, t.z, t.g, this._bestandBs(t))) continue;
             const gY = this.getTerrainHeightAt(t.x, t.z);
             const c = this._bestandLeib(t, t.x, (Number.isFinite(gY) ? gY : p.y) + 1, t.z);

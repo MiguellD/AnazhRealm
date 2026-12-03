@@ -53,7 +53,7 @@
 //   node scripts/diag-werk-im-wasser.cjs [--selftest]
 // Exit: 0 grün · 1 rot · 2 Skript-Fehler.
 "use strict";
-const { statikServer, starteBrowser, nullRenderer, taeterFaelle, selbsttestEnde, argOpt, ausDatei, SELBSTTEST, path, stammLib, weltTor, jsonLesen } = require("./lib/welt-boot.cjs");
+const { statikServer, starteBrowser, nullRenderer, taeterFaelle, selbsttestEnde, argOpt, ausDatei, SELBSTTEST, path, stammLib, weltTor, jsonLesen, studioKern } = require("./lib/welt-boot.cjs");
 // DIE LAGE EINES BRÜCKENFELDS IM WASSER (Z, rein — dieselbe Funktion in der Seite und im Selbsttest): `tiefe(x, z)` das Wasser
 // über dem Boden (−∞ trocken), (x0, z0) die Mitte des Felds, `ry` seine Gier (fachwerk `brueckenFelder`: phi = atan2(−dz, dx),
 // die Achse des Felds (cos ry, −sin ry)), `S` die Schwellen. null: das Feld steht trocken oder QUERT (das Ufer liegt längs
@@ -2426,7 +2426,7 @@ async function lauf() {
     const root = path.resolve(__dirname, "..");
     const befund = {};
     befund.leser = leserUrteil();
-    require(path.join(root, "vehicle-core.js"));
+    studioKern("vehicle-core.js", "__vehicleCore");
     befund.kern = kernUrteil(globalThis.__vehicleCore);
     const server = statikServer();
     await server.lausche(0);

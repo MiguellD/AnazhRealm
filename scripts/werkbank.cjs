@@ -4176,7 +4176,18 @@ function folgeKonflikt(git, basis, ziel) {
                 fs.writeFileSync(d, blob.stdout);
                 return d;
             });
-            const m = git(["merge-file", "-p", "--quiet", f[1], f[0], f[2]]);
+            // DER TREIBER DES PFADS RICHTET, WIE git SELBST (3.12. 23:37–23:56: die Versions-Stufe des main und eine neue
+            // script-Zeile daneben — `merge=register` mischt sie sauber, die Probe mit blankem `merge-file` hielt die Folge des
+            // Meisters 19 min vor drei Macher-Schnitten): trägt der Pfad einen Treiber (.gitattributes `merge=<name>`,
+            // `merge.<name>.driver`), läuft DIESER über die drei Fassungen; sonst der Dreiweg der Zeilen
+            const attr = (git(["check-attr", "merge", "--", pfad]).stdout.trim().split(": ").pop() || "").trim();
+            const treiber = /^(|unspecified|set|unset|text|binary|union)$/.test(attr) ? "" : git(["config", "--get", `merge.${attr}.driver`]).stdout.trim(); // prettier-ignore
+            const m = treiber
+                ? require("child_process").spawnSync(
+                      treiber.replace(/%([OABPL])/g, (_, c) => ({ O: `"${f[0]}"`, A: `"${f[1]}"`, B: `"${f[2]}"`, P: `"${pfad}"`, L: "7" })[c]), // prettier-ignore
+                      { shell: true, cwd: git(["rev-parse", "--show-toplevel"]).stdout.trim(), encoding: "utf8" }
+                  )
+                : git(["merge-file", "-p", "--quiet", f[1], f[0], f[2]]);
             if (m.status !== 0) an.push(pfad);
         }
         return an.length ? { an } : null;
@@ -4342,6 +4353,11 @@ async function folgeBefehl() {
                 schreib("a.txt", zeilen(20, 2, "anders"));
                 g("commit", "-q", "-am", "eigen Konflikt");
                 pruef(ziel, ["a.txt"]); // dieselbe Zeile, zwei Fassungen
+                // derselbe Dreiweg unter einem Treiber des Pfads: der Treiber richtet (wie git selbst), nie der blanke Zeilen-Dreiweg
+                g("config", "merge.nimm.driver", `node -e "require('fs').copyFileSync(process.argv[2],process.argv[1])" %A %B`);
+                schreib(".gitattributes", "a.txt merge=nimm\n");
+                pruef(ziel, null);
+                fs.rmSync(path.join(d, ".gitattributes"));
                 g("checkout", "-q", "-b", "weg", basis);
                 g("rm", "-q", "a.txt");
                 g("commit", "-q", "-m", "weg");

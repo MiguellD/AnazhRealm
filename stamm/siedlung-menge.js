@@ -79,7 +79,7 @@ class AnazhRealm_siedlung_menge {
                 wpl: M0.wpl / b.groesse,
                 wz: M0.wz / b.groesse,
                 beinL: M0.L / b.groesse,
-                gelenk: { art: gl.art, abM: gl.abM, hyst: gl.hyst },
+                gelenk: { art: gl.art, hyst: gl.hyst },
             };
             // die Glieder der Gattung zerlegt der Vorrat an einem Leib (`_gliederBestellen`, im Leerlauf): an diesem — wer
             // ohne Leib steht, bestellt nicht (`_gattungGlieder`)
@@ -457,8 +457,7 @@ class AnazhRealm_siedlung_menge {
     // DIE STUFEN DES SATZES AM SCHIRM (Gebot 7, die Kosten am Schirm, nie an der Kopfzahl): je Bewohner im Satz die EINE Wahl
     // (`_stufeNachGrenzen`) an der Grenze des EINEN Gesetzes des Wechsels (`_wechselGesetz`: der Fehler der Zeile
     // LOD_SCHIRM.fehler.koerper.satz × die EINE Brennweite / LOD_SCHIRM.px, die Hysterese LOD_SCHIRM.hyst, je Schirm einmal
-    // gerechnet) — jenseits zeigt der Leib die Stufe 3 (`satzFern`; 360 statt 1 700 Dreiecke). Der Satz trägt keinen Haushalt
-    // (die Grenze ist der Pixel-Term allein, Number.MIN_VALUE). Liefert, ob einer die Stufe wechselte (der Satz schreibt dann neu,
+    // gerechnet) — jenseits zeigt der Leib die Stufe 3 (`satzFern`; 360 statt 1 700 Dreiecke). Liefert, ob einer die Stufe wechselte (der Satz schreibt dann neu,
     // `_bewohnerSatzSchreiben`). Bis hier zeigte der Satz jeden Bewohner in der Stufe 2, gleich wie fern: am Markt von stadt-voll
     // (Pose 838 58,2 452 → 857 56,8 449) zog die GPU-Wahl 358 Leiber × 1 700 Dreiecke.
     _bewohnerSatzStufen(S, auge) {
@@ -467,7 +466,7 @@ class AnazhRealm_siedlung_menge {
         const z = this._schirm().hoehe,
             w = this._schirm().wahl;
         if (!Z.grenzen || Z.grenzenZeilen !== z || Z.grenzenWahl !== w) {
-            const ab = AnazhRealm._wechselGesetz("koerper", 1, 1, z, Number.MIN_VALUE, "satz");
+            const ab = AnazhRealm._wechselGesetz("koerper", 1, 1, z, "satz");
             Z.grenzen = { erste: 0, grenzen: [{ stufe: 1, ab, h: AnazhRealm.LOD_SCHIRM.hyst }] };
             Z.grenzenZeilen = z;
             Z.grenzenWahl = w;

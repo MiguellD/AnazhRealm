@@ -603,7 +603,9 @@ class AnazhRealm_dienst {
     // „SPROSSE …“ in den EINEN Melder — die Folge liest sie als neuen Bruch und nennt die Landung beim Namen. Ein Wert ohne Zahl
     // reißt (das Gesetz sagte, es kenne ihn). `wo`: eine Sprosse mit Ort (ihr Umfang hängt am Ort) bricht nur, wo sie schon hielt
     // — der Rückfall an DEMSELBEN Ort; eine ohne Ort bricht an jedem Riss. Zwei Stellen gerundet: derselbe Riss ist dieselbe Zeile.
-    _sprosse(leiter, n, masse, wo) {
+    // `bau` (frei, ohne Urteil): was die Zahl trägt, beim Namen — die vertikale Stadt nennt dort ihren Turm (Slot, Lage, Boden,
+    // Dach), damit Leser und Gesetz denselben Bau meinen.
+    _sprosse(leiter, n, masse, wo, bau) {
         const stand = this._sprossenStand || (this._sprossenStand = new Map());
         const id = leiter + " S" + n;
         const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -614,7 +616,7 @@ class AnazhRealm_dienst {
         // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
         // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
-        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         if (rot.length && (!wo || hielt))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
@@ -1529,7 +1531,7 @@ class AnazhRealm_dienst {
         const wm = st.weltMarch;
         const pm = st.playerMesh && st.playerMesh.position;
         if (!wm || !pm) return null;
-        const N = AnazhRealm.ANALOG_NAH_M;
+        const N = this._feldGrenzen(false).ein; // die Nah-Grenze des Felds am lebenden Schirm
         const L = wm.listeDaten;
         const K = wm.kapselDaten;
         const jetzt = performance.now();

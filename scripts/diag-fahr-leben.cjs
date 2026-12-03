@@ -18,6 +18,7 @@ const {
     selbsttestEnde,
     starteBrowser,
     path,
+    studioKern,
 } = require("./lib/welt-boot.cjs");
 
 const PORT = Number(process.env.FAHR_LEBEN_PORT || 4413);
@@ -2304,7 +2305,7 @@ hauptLauf(async () => {
             tempoVerdict(gut5).length === 0,
             tempoVerdict(gut5).join(" · ")
         );
-        const VCk = (require(path.join(root, "vehicle-core.js")), globalThis.__vehicleCore);
+        const VCk = studioKern("vehicle-core.js", "__vehicleCore");
         for (const [bruch, soll] of [
             // die Mutation am echten Kern: der Wirt reicht den Fahrtvektor ohne Schlupf — die Kamera klebt am Kurs
             [
@@ -2905,7 +2906,7 @@ hauptLauf(async () => {
                 );
             {
                 // DER KERN mit dem alten Rückwärts-Antrieb (0,4 × aEngine) fällt in FK; die Stimme mit falschem Motor-Ton in FK2
-                require(path.join(root, "vehicle-core.js"));
+                studioKern("vehicle-core.js", "__vehicleCore");
                 require(path.join(root, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN)
                 require(path.join(root, "klang-core.js"));
                 const VCs = globalThis.__vehicleCore;
@@ -3175,7 +3176,7 @@ hauptLauf(async () => {
     }
 
     console.log("=== K — DER EINE FAHR-SCHRITT (Q13 · F-D6 F-D7): der Kern selbst (Node) ===");
-    require(path.join(root, "vehicle-core.js"));
+    studioKern("vehicle-core.js", "__vehicleCore");
     const kern = kernProbe(globalThis.__vehicleCore);
     for (const [name, ok, detail] of kern) check(name, ok, detail);
     console.log("REIFEN " + JSON.stringify(kern.reifen));

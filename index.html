@@ -10020,6 +10020,10 @@
              ihre Gesetze (SIEDLUNG · fx.klang) existierten im echten Spiel NUR
              als Fallback-Fiktion. Jetzt laden ALLE Gesetzbuecher, die Boot-Wand
              (_kernPflichtWand) schreit sichtbar, wenn eines fehlt. -->
+        <!-- ULTRAGUSS U6d: das Klingen- und Stoff-Gesetzbuch (Top-Level THREE-frei, reine Daten+Mathe) lädt VOR
+             fachwerk und vehicle, die es lesen (cores.manifest.json `liest`) — der bladeProfile-Bau (Werkstatt/DSL)
+             liest klingenProfil, OAKESHOTT_TYPES ist ein Getter-Delegat auf den Kern. -->
+        <script src="schmiede-core.js?v=18.546.596" defer></script>
         <!-- stadt-core-1: das Gesetz der Stadt (Rang, Kacheln, die Leute eines Hauses) VOR dem Haus-Buch, das es beim Namen liest -->
         <script src="stadt-core.js?v=18.546.596" defer></script>
         <script src="fachwerk-core.js?v=18.546.596" defer></script>
@@ -10036,10 +10040,6 @@
              Tabelle (Charakter-Achse der Garage) synchron; namespaced IIFE
              (__vehicleCore), dasselbe porta-Muster. -->
         <script src="vehicle-core.js?v=18.546.596" defer></script>
-        <!-- ULTRAGUSS U6d: das Klingen-Gesetzbuch (Top-Level THREE-frei, reine
-             Daten+Mathe) lädt VOR dem Stamm — der bladeProfile-Bau (Werkstatt/DSL)
-             liest klingenProfil, OAKESHOTT_TYPES ist ein Getter-Delegat auf den Kern. -->
-        <script src="schmiede-core.js?v=18.546.596" defer></script>
         <!-- DIE STUDIO-HÜLLE (K41): der EINE Regler-Generator der Studios — das Werkstatt-Modul des Stamms ruft ihn -->
         <script src="worlds/huelle/huelle.js?v=18.546.596" defer></script>
         <script src="stamm/dirigent-kern.js?v=18.546.596" defer></script>

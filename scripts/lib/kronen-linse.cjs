@@ -450,7 +450,7 @@ function unterBoden(krone) {
 //     Abstand zur nächsten Kante der Stufe im Mittel (die Geisttor-L2 der Quote: 14 px), ein verschobener Umriss mit seinem Versatz.
 //     Ein Täter nennt seine ZEILE der Tafel LOD_SCHIRM.fehler: von der Grenze aus der Abstand, an dem der GEMESSENE Versatz × 1,1
 //     (der Rand) einen Bildpunkt trägt (d ← 1,1 · px · d, höchstens sechsmal: fern skaliert er nicht mehr mit 1 / d), als Fehler in
-//     Metern (Abstand / Brennweite) — so prägt die Linse die Tafel (eine neue Vorlage mit Zeile 0 steht am Haushalt).
+//     Metern (Abstand / Brennweite) — so prägt die Linse die Tafel (eine neue Vorlage ohne Zeile ist ein Kern-Pflicht-Bruch).
 //     → { txt: [je Vorlage ihre Stufen], bruch: [Täter mit Zeile] }
 function wechselProbe({ ids, kern, wirt, fern, grenze }) {
     const [f, px] = [wirt._brennweite(0), wirt.LOD_SCHIRM.px];
@@ -508,7 +508,7 @@ function wechselProbe({ ids, kern, wirt, fern, grenze }) {
         const K = kern(id), art = K.PRESETS[id].kind, L = K.PORTAL_RENDER_CONFIG.lod, n0 = netze(K.buildInstance(id, 1, 0)), z = []; // prettier-ignore
         for (const s of L.kindStages[art].filter((x) => x && !L.budget[art][x].nurWurf)) {
             const ns = netze(K.buildInstance(id, 1, s));
-            let d = grenze ? grenze(id, s, art) : wirt._wechselGesetz(art, s, 1, 0, undefined, id), w = versatz(n0, ns, d); // prettier-ignore
+            let d = grenze ? grenze(id, s, art) : wirt._wechselGesetz(art, s, 1, 0, id), w = versatz(n0, ns, d); // prettier-ignore
             z.push(`L${s} ${w.toFixed(2)} px @ ${d.toFixed(1)} m`);
             if (w <= px) continue;
             for (let i = 0; i < 6 && 1.1 * w > 1; i++) w = versatz(n0, ns, (d *= 1.1 * w));
