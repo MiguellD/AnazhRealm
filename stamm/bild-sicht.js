@@ -390,6 +390,7 @@ class AnazhRealm_bild_sicht {
             bezug: S.bezug,
             wasserFarbe: this._fernWasserKoerper(),
             baeume: kr.baeume,
+            bauten: kr.bauten,
             gestalten,
             block: AnazhRealm.SPIEGEL.block,
             kronenSaum: AnazhRealm.SPIEGEL.kronenSaum,
@@ -538,8 +539,9 @@ class AnazhRealm_bild_sicht {
     // (`skelettDerGestalt`, am See bis 51 ms je Gestalt, der Takt bis 59 ms in einem Bild) und lief über den Bestand.
     _spiegelKronen(x0, z0, w, h, S, nurZahl) {
         const baeume = nurZahl ? null : [];
+        const bauten = nurZahl ? null : [];
         let zahl = 0;
-        if (!this._foundryEnabled()) return nurZahl ? 0 : { baeume: new Float32Array(0) };
+        if (!this._foundryEnabled()) return nurZahl ? 0 : { baeume: new Float32Array(0), bauten: new Float32Array(0) };
         const R = 20;
         const drin = (x, z) => x >= x0 - R && x <= x0 + w + R && z >= z0 - R && z <= z0 + h + R;
         const setze = (krone, x, y, z, s, th) => {
@@ -586,6 +588,24 @@ class AnazhRealm_bild_sicht {
         const tab = this._foundry && this._foundry.recipes;
         for (const e of nah) {
             const p = e.position;
+            // DER BAU IM SPIEGEL (w28 Glasturm): ein stehender Bau reist mit den Kästen seines Box-Satzes (`_spiegelBauKaesten`,
+            // dieselbe Gestalt, die den Leib hält) — der Strahl, der den Schirm verlässt, trifft im Feld die
+            // Wand des Hauses gegenüber, nie den Wald dahinter (der Glasturm am Markt spiegelte Wald und Wiese hinter dem
+            // Nachbarhaus, Radeon 3.12.: grüne Fläche der Turm-Wand 11,8 %). Was wandert (der Wagen, der freie Körper) und die
+            // Natur (ihre Krone trägt sie) reisen nicht als Bau.
+            if (
+                p &&
+                e.blockerAABBs &&
+                e.blockerAABBs.length &&
+                drin(p.x, p.z) &&
+                !e._frei &&
+                !(e.affordances && e.affordances.moveable) &&
+                !this._istNatur(e)
+            ) {
+                zahl++;
+                if (!nurZahl) this._spiegelBauKaesten(e, bauten);
+                continue;
+            }
             if (!p || !Number.isInteger(e._huelleG) || !drin(p.x, p.z)) continue;
             // je Eintrag gemerkt: sein Preset, wenn es wächst (Baum, Strauch), seine Welt-Skala und die Krone seiner Gestalt —
             // neu gelesen, wenn die Gestalt der Hülle oder die Prägung wechselt
@@ -629,7 +649,28 @@ class AnazhRealm_bild_sicht {
                     if (sg.krone) setze(sg.krone, sg.x, NaN, sg.z, sg.s, sg.yaw);
                 }
             }
-        return nurZahl ? zahl : { baeume: new Float32Array(baeume) };
+        return nurZahl ? zahl : { baeume: new Float32Array(baeume), bauten: new Float32Array(bauten) };
+    }
+    // Die Kästen eines Baus für das Spiegel-Feld (`_spiegelKronen`): je Box seines Box-Satzes (`blockerAABBs`) [Mitte x, z,
+    // Halbachse u (x, z), Halbachse v (x, z), Oberkante, Albedo linear r, g, b] — achsparallel, die Albedo die Farbe der Zeile
+    // ihres Stoffs (`state.materials[stoff]`, im Arbeitsraum linear).
+    _spiegelBauKaesten(e, out) {
+        const mats = this.state.materials || {};
+        const merk = this._spiegelBauFarbe || (this._spiegelBauFarbe = new Map());
+        const c = this._spiegelBauC || (this._spiegelBauC = new THREE.Color());
+        for (const b of e.blockerAABBs) {
+            if (!b || !(b.maxX > b.minX) || !(b.maxZ > b.minZ) || !Number.isFinite(b.topY)) continue;
+            const m = mats[b.stoff] || mats.stein;
+            let f = merk.get(m);
+            if (!f) {
+                c.setHex(m && typeof m.color === "number" ? m.color : 0x808080);
+                f = [c.r, c.g, c.b];
+                merk.set(m, f);
+            }
+            const hx = (b.maxX - b.minX) / 2,
+                hz = (b.maxZ - b.minZ) / 2;
+            out.push(b.minX + hx, b.minZ + hz, hx, 0, 0, hz, b.topY, f[0], f[1], f[2]);
+        }
     }
 
     // DIE GESTALT EINER STREU-ZELLE im Spiegel (gemerkt je Zellen-Datensatz): ihr Preset, die Gestalt, die Drehung und der Ort,
@@ -1215,7 +1256,8 @@ class AnazhRealm_bild_sicht {
                                     kroneFarbe.mul(durch(sq.b.sub(yq))).mul(WL.at(oben)),
                                     albedo
                                         .mul(durch(sq.b.sub(sq.g)))
-                                        .mul(WL.at(select(art.greaterThan(1.5), oben, nrm)))
+                                        // das Laub (Art 2) streut nach oben, Boden und Bau (Art 3: die Wand) tragen ihre Normale
+                                        .mul(WL.at(select(abs(art.sub(2.0)).lessThan(0.5), oben, nrm)))
                                 );
                                 const rq = q.xz.sub(U.mitte).div(kante);
                                 // trifft der Strahl eine höhere Wasser-Fläche (der Fluss oberhalb der Mündung steigt in Stufen), sieht er
