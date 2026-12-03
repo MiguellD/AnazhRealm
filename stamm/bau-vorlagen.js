@@ -1033,7 +1033,7 @@ class AnazhRealm_bau_vorlagen {
                 parts: kieselParts,
             },
             // DIE FREIEN KÖRPER (physik.K3): EIN Teil, `frei` — der Löser (`_freiSchritt`) trägt sie, die Statik des Werks nicht.
-            // Holz mit 3 cm Wand (`wand`): die Kiste 0,6 m wiegt 42 kg, das Fass ⌀ 0,6 × 0,9 m 45 kg (ρ 720 der Stoff-Zeile).
+            // Holz mit 3 cm Wand (`wand`): die Kiste 0,6 m wiegt 39,5 kg, das Fass ⌀ 0,6 × 0,9 m 41,9 kg (ρ 675 der Zeile `holz`, die Eiche — baukasten-holz K1).
             kiste: {
                 name: "kiste",
                 etikett: ["bau.kiste"],
@@ -1957,7 +1957,9 @@ class AnazhRealm_bau_vorlagen {
                 wärmeleitung: 0.25,
                 resoniert: 0.3,
             }),
-            make("holz", "stoff.holz", 0x5e3a1c, {
+            // das Holz der Welt ist die Vorgabe-Art des Holz-Gesetzes im Gebrauch (schmiede-core `holzBild`: Eiche, geölt, im
+            // Bestand — baukasten-holz K1); bis K1 stand hier ein eigenes Braun 0x5e3a1c ohne Art
+            make("holz", "stoff.holz", SG.holzBild("holz").hex, {
                 härte: 0.2,
                 dichte: 0.4,
                 zähigkeit: 0.6,
@@ -2197,6 +2199,11 @@ class AnazhRealm_bau_vorlagen {
         const FELS = globalThis.__gelaendeCore && globalThis.__gelaendeCore.FELS;
         if (!FELS || !FELS.moos || !FELS.flechte) AnazhRealm._kernPflichtBruch("gelaende:FELS.moos/flechte");
         const MOOS = FELS.moos.slice(0, 3);
+        // das Silber des bewitterten Holzes trägt das Holz-Gesetz (schmiede-core `HOLZ.silber`, baukasten-holz K1)
+        const SC = globalThis.__schmiedeCore;
+        if (!SC || !SC.STOFF_GESETZ || !SC.STOFF_GESETZ.HOLZ)
+            AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ.HOLZ");
+        const HOLZ_SILBER = SC.STOFF_GESETZ.HOLZ.silber;
         const lin = (h) =>
             [16, 8, 0].map((k) => {
                 const c = ((h >> k) & 0xff) / 255;
@@ -2204,7 +2211,7 @@ class AnazhRealm_bau_vorlagen {
             });
         // prettier-ignore
         const ALTER = {
-            holz: [{ ziel: lin(0x6b665e), zeitTage: 200, nassTage: 40, lage: "regen" }],
+            holz: [{ ziel: lin(HOLZ_SILBER), zeitTage: 200, nassTage: 40, lage: "regen" }],
             eisen: [{ ziel: lin(0x8c5426), zeitTage: null, nassTage: 10, lage: "frei" }],
             stein: [
                 { ziel: MOOS, zeitTage: null, nassTage: 40, lage: "nord" },
