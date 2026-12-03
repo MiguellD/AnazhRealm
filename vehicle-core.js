@@ -344,6 +344,14 @@
         // Ochsenblut unter dem Lack (seine Rauheit 0,3 ist die des Lacks, nicht des Holzes). Bis K1 drei Brauntöne ohne Art.
         holz: { holz: "eiche:geoelt", metalness: 0, stoff: "holz", seh: "stoff" },
         holzDunkel: { holz: "eiche:umbra", metalness: 0, stoff: "holz", seh: "stoff" },
+        // DAS HOLZ DES WAGNERS (baukasten-holz K3): Felge, Speiche, Nabe, Kasten und Gestell tragen die Art ihrer Verwendung
+        // (schmiede-core `holzWahl`: Felge Esche · Speiche Eiche · Nabe Ulme, bis die Ulme eine Zeile trägt Buche · Kasten Fichte ·
+        // Gestell Eiche) — bis K3 war das ganze Rad EIN Holz (`holz`, Eiche geölt)
+        felge: { verwendung: "felge", metalness: 0, stoff: "holz", seh: "stoff" },
+        speiche: { verwendung: "speiche", metalness: 0, stoff: "holz", seh: "stoff" },
+        nabe: { verwendung: "nabe", metalness: 0, stoff: "holz", seh: "stoff" },
+        kasten: { verwendung: "kasten", metalness: 0, stoff: "holz", seh: "stoff" },
+        gestell: { verwendung: "gestell", metalness: 0, stoff: "holz", seh: "stoff" },
         lackholz: { holz: "eiche:ochsenblut", roughness: 0.3, metalness: 0, stoff: "holz", seh: "stoff" }, // geölt und lackiert: der Kasten der Kutsche
         leder: { color: 0x5c3420, roughness: 0.58, metalness: 0, stoff: "leder", seh: "stoff" },
         bronze: { color: 0xb58a4a, roughness: 0.38, metalness: 0.9, stoff: "buntmetall", seh: "metall" },
@@ -367,16 +375,17 @@
         wagengruen: { color: 0x1f3d2e, roughness: 0.28, metalness: 0, stoff: "lack", seh: "stoff", lasur: 0.9 },
         keramik: { color: 0xbcbfbe, roughness: 0.24, metalness: 0, stoff: "lack", seh: "stoff", lasur: 0.75 },
     };
-    EPOCHE_STOFF_ART.holz.lasur = 0.45;
+    EPOCHE_STOFF_ART.holz.lasur = EPOCHE_STOFF_ART.kasten.lasur = 0.45;
     EPOCHE_STOFF_ART.lackholz.lasur = 0.85;
     const EPOCHE_STOFF_GEBAUT = {};
     function epocheStoff(art) {
         if (EPOCHE_STOFF_GEBAUT[art]) return EPOCHE_STOFF_GEBAUT[art];
         const a = EPOCHE_STOFF_ART[art];
-        if (a.holz && a.color == null) {
+        if ((a.holz || a.verwendung) && a.color == null) {
             const S = globalThis.__schmiedeCore;
             if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.holzBild)
                 throw new Error("vehicle: das Holz des Stellmachers liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen");
+            if (a.verwendung) a.holz = S.STOFF_GESETZ.holzWahl(a.verwendung);
             const b = S.STOFF_GESETZ.holzBild(a.holz);
             a.color = b.hex;
             if (a.roughness == null) a.roughness = b.rauheit;
@@ -769,7 +778,8 @@
                 rout = r - band * 2.4;
             for (let i = 0; i < nSp; i++) {
                 const a = (i / nSp) * Math.PI * 2;
-                const sp = box(rout - rin, r * 0.045, w * 0.42, M.rimM);
+                if (!M.speiche) throw new Error("vehicle: das Speichenrad trägt keine Speiche in der Tafel seiner Zeit (stoffe.speiche)");
+                const sp = box(rout - rin, r * 0.045, w * 0.42, M.speiche);
                 sp.position.set((Math.cos(a) * (rin + rout)) / 2, (Math.sin(a) * (rin + rout)) / 2, os * w * 0.12);
                 sp.rotation.z = a;
                 g.add(sp); // die Speiche (leicht gestürzt nach außen: das Rad trägt seinen Teller)
@@ -3488,7 +3498,7 @@
     // DIE STOFFE DER GATTUNG (ohne Zeit-Stufe): das Holz des Bootsbauers und des Stellmachers statt der Tafel von heute — Rad,
     // Nabe und Reifen des Leiterwagens sind Esche, Ulme und Eisen, nie Alu und Gummi.
     const GATTUNG_STOFF = {
-        karren: { stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "eisen", steel: "eisen" }, koerper: "holz" },
+        karren: { stoffe: { rimM: "felge", rimD: "nabe", speiche: "speiche", tire: "eisen", steel: "eisen" }, koerper: "kasten" },
         boot: { stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "eisen", steel: "eisen" }, koerper: "holz" },
     };
 
@@ -3844,7 +3854,7 @@
     function bauKarren(H, P, ctx) {
         const Q = epocheStoff,
             holz = ctx.bodyMat, // Kasten und Leitern unter der Lasur der Gestalt (`baueFahrzeug`)
-            dunkel = Q("holzDunkel"),
+            dunkel = Q("gestell"),
             eisen = Q("eisen");
         const { rR, rF, hzR, fAx, rAx, hb, x0, x1, yS, yB, hoch, weit, ySitz, sitzBreit, xSitz } = karrenMass(H, P);
         const unter = [],
@@ -6006,7 +6016,7 @@
             // vier Pferde im Trab und Galopp (7 m/s), das Speichenrad mit Eisenreif (0,035)
             antrieb: { zug: { tiere: 4, kraftN: 800, leistungW: 1100, vGang: 7 }, cw: 0.95, reibung: 0.035 },
             gestalt: ["kasten", "bock", "bank", "verdeck", "laterne", "unterwagen"],
-            stoffe: { rimM: "holz", rimD: "messing", tire: "eisen" },
+            stoffe: { rimM: "felge", rimD: "messing", speiche: "speiche", tire: "eisen" },
         },
         {
             id: "motorwagen",
@@ -6019,7 +6029,7 @@
             // der frühe Motor: 0,15 der Leistung von heute je Tonne, das aufrechte Blech (cw 0,8), Vollgummi (0,02)
             antrieb: { leistung: 0.15, cw: 0.8, reibung: 0.02 },
             gestalt: ["kuehler", "haube", "kotfluegel", "trittbrett", "scheinwerfer", "windschutz", "lenkrad", "rahmen"],
-            stoffe: { rimM: "holz", rimD: "messing" },
+            stoffe: { rimM: "felge", rimD: "messing", speiche: "speiche" },
         },
         { id: "heute", lab: "heute", jahr: 2025 },
         {

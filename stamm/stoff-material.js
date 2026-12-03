@@ -1186,6 +1186,8 @@ class AnazhRealm_stoff_material {
                                 tags: opts.tags || {},
                                 metal: 0,
                                 roughBase: _Ta.materialRoughness,
+                                // das gesägte Holz des Werks (baukasten-holz K3): die Faser je Ecke (`faser`, der Merge des Baus)
+                                faser: opts.faser === true ? _Ta.attribute("faser", "vec3") : null,
                             });
                             albedoNode = _rk.albedo || albedoNode;
                             if (_rk.roughNode) mat.roughnessNode = _rk.roughNode;
@@ -3309,7 +3311,16 @@ class AnazhRealm_stoff_material {
             // RINDE — KOHÄRENTE LÄNGS-FASER (V18.338, „holz hat fasern, wachstumsrichtung"): das Korn
             // wird STARK längs der Wachstumsachse (y) gestreckt → lange vertikale Furchen statt
             // isotropem Rauschen; fein um den Stamm (x/z hoch). So WEISS das Holz seine Richtung.
-            if (opts.bark) gPos = _T.vec3(pos.x.mul(13 + ht * 11), pos.y.mul(0.42), pos.z.mul(13 + ht * 11));
+            // DAS GESÄGTE HOLZ (baukasten-holz K3): dieselbe Streckung wie die Rinde, längs der Faser JE BRETT (`opts.faser`, die
+            // lange Achse des Teils je Ecke) — Brett an Brett trägt seine Maserung in seiner Richtung, nie ein Rauschen wie Fels
+            const _lf = opts.faser ? _T.dot(pos, opts.faser) : null;
+            const faserPos = (q, l) =>
+                pos
+                    .sub(opts.faser.mul(_lf))
+                    .mul(q)
+                    .add(opts.faser.mul(_lf.mul(l)));
+            if (opts.faser) gPos = faserPos(40, 0.12);
+            else if (opts.bark) gPos = _T.vec3(pos.x.mul(13 + ht * 11), pos.y.mul(0.42), pos.z.mul(13 + ht * 11));
             else if (metal > 0.5) {
                 const quer = W("kornQuer", grainF * 2.6);
                 gPos = _T.vec3(pos.x.mul(quer), pos.y.mul(W("kornLaengs", grainF * 0.4)), pos.z.mul(quer));
@@ -3317,16 +3328,18 @@ class AnazhRealm_stoff_material {
             const mottle = _ra.raum(gPos);
             const broad = _ra.raum(pos.mul(f(0.85)));
             // RINDE — die Risse FOLGEN der Faser (vertikale Furchen/Platten), kein isotroper Krater.
-            const crN = opts.bark
-                ? _ra.raum(_T.vec3(pos.x.mul(19 + ht * 12), pos.y.mul(0.7), pos.z.mul(19 + ht * 12)))
-                : _ra.raum(pos.mul(W("riss", 6.5 + ht * 9)));
+            const crN = opts.faser
+                ? _ra.raum(faserPos(60, 0.25))
+                : opts.bark
+                  ? _ra.raum(_T.vec3(pos.x.mul(19 + ht * 12), pos.y.mul(0.7), pos.z.mul(19 + ht * 12)))
+                  : _ra.raum(pos.mul(W("riss", 6.5 + ht * 9)));
             const cavity = _T.pow(f(1.0).sub(crN.mul(crN)), f(2.4));
             // Härte → kantiger Bruch: harte, nicht-hölzerne, nicht-metallene Materialien (Fels · Stein · Kristall)
             // brechen per ridged noise (Grate + Bruch-Linien) + stärkere Schichtung; weich bleibt weich, Metall
             // behält den Schliff (1−metal). `hardF` ist ein NODE: Basis aus den Tags, per-Fragment moduliert von
             // `opts.hardDrive` (Terrain reicht `rockW` → steiniger Boden bricht karstig, Wiese bleibt weich).
-            const hardBase = ht * ht * (1.0 - metal) * (opts.bark ? 0.0 : 1.0);
-            const hardDriveOk = (1.0 - metal) * (opts.bark ? 0.0 : 1.0);
+            const hardBase = ht * ht * (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
+            const hardDriveOk = (1.0 - metal) * (opts.bark || opts.faser ? 0.0 : 1.0);
             let hardF = W("haerte", hardBase);
             if (opts.hardDrive != null)
                 hardF = hardF.add(asNode(opts.hardDrive, 0).mul(f(hardDriveOk))).clamp(0.0, 1.0);
@@ -3342,7 +3355,8 @@ class AnazhRealm_stoff_material {
             // V18.337 — die RINDE bekommt stärkeren Kontrast: die Längs-Faser (mottle, vertikale
             // Streifen) + die Risse (cavity) sind das definierende Rinden-Detail (§0 „kaum Rinde-
             // Kontrast") → für bark verstärkt; Terrain/Werke unberührt (Faktor 1.0).
-            const mottleAmp = (0.12 + di * 0.18) * (metal > 0.5 ? 0.7 : 1.0) * (opts.bark ? 1.7 : 1.0);
+            const mottleAmp =
+                (0.12 + di * 0.18) * (metal > 0.5 ? 0.7 : 1.0) * (opts.bark ? 1.7 : opts.faser ? 0.55 : 1.0); // das gehobelte Brett: die Faser ruhiger als die Rinde und der Fels
             const broadAmp = 0.12 + di * 0.12;
             const cavityAmpJs = (0.08 + ht * 0.16) * (opts.bark ? 2.2 : 1.0);
             const strataAmpJs = (1.0 - metal) * (0.07 + di * 0.17) * (opts.bark ? 0.4 : 1.0) * (objLocal ? 1 : 0);

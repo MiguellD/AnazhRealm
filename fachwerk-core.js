@@ -12198,10 +12198,12 @@
         balken: { d: [0.1, 0.4], hMin: 0.2, hZuB: 3 },
         daube: { d: [0.018, 0.035], b: [0.04, 0.14] },
         reif: { d: [0.0015, 0.006], b: [0.02, 0.06], stoff: "eisen" },
-        fuge: 0.003,
+        // die Fuge Brett an Brett: die offene Schattenfuge der Schalung, 7–10 mm (HFA-Merkblatt Holzfassaden 2024: Rhombusprofile
+        // 7–10 mm; Lignum: Schattenfuge 10 mm) — aus 4 m ein Pixel Schatten (bis K3 3 mm: unter dem Pixel, die Kiste las als Würfel)
+        fuge: 0.008,
         // die Gestalten aus Normteilen: die Kiste (Bretter 2 cm, Leisten innen), das Fass (Barrique-Verhältnis, 6 Reifen)
-        kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, holz: "eiche:geoelt" },
-        fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, holz: "eiche:geoelt" },
+        kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, verwendung: "kiste" },
+        fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, verwendung: "daube" },
     };
     function _normBand(art, wert, band, was) {
         if (!(wert >= band[0] - 1e-9 && wert <= band[1] + 1e-9))
@@ -12223,7 +12225,7 @@
         var vol = L * b * d, achse = m.achse || "y", quer = m.quer || (achse === "x" ? "y" : "x");
         var size = { x: d, y: d, z: d };
         size[achse] = L;
-        size[quer] = b;
+        size[quer] = m.bSicht || b; // die Daube ist ein Keil: am Bauch `bSicht`, das Volumen aus der mittleren Breite b
         // die Tragkraft (N, gleichmäßig über L, auf zwei Stützen): Biegung M = qL²/8 ≤ σ_B/3 · W (W = b d²/6) und Durchbiegung
         // 5 q L⁴ / (384 E I) ≤ L/300 (I = b d³/12) — die flache Lage (die Last quer zur Breite)
         var W = (b * d * d) / 6, I = (b * d * d * d) / 12;
@@ -12244,6 +12246,7 @@
     // Leisten innen in den Ecken (die Latte, an der die Bretter genagelt sind). Die Hülle: der Kasten L × H × B.
     function _normKiste(p) {
         var K = Object.assign({}, NORMTEIL.kiste, p || {}), d = K.d, f = NORMTEIL.fuge, T = [], i;
+        if (!K.holz) K.holz = _holzGesetz().holzWahl(K.verwendung); // die Art steht bei der Verwendung (schmiede-core `holzWahl`)
         var Hw = K.H - 2 * d, n = Math.max(1, Math.round(Hw / K.reihe)), bw = (Hw - (n - 1) * f) / n;
         var m = Math.max(1, Math.round(K.B / 0.2)), bb = (K.B - (m - 1) * f) / m;
         for (i = 0; i < m; i++) {
@@ -12268,12 +12271,16 @@
     // Zahl der Dauben aus dem Umfang (π D ÷ `daube`), zwei Böden in der Kimme, sechs Reifen auf dem Umriss.
     function _normFass(p) {
         var F = Object.assign({}, NORMTEIL.fass, p || {}), d = F.d, T = [], i;
+        if (!F.holz) F.holz = _holzGesetz().holzWahl(F.verwendung);
         var R = F.D / 2, r0 = (F.D * F.kopf) / 2, n = Math.max(8, Math.round((Math.PI * F.D) / F.daube)), b = (Math.PI * (R + r0)) / n;
         var h2 = F.H / 2, t = Math.atan2(R - r0, h2), lS = Math.hypot(h2, R - r0), rM = (R + r0) / 2 - d / 2;
+        // die Daube schließt am Bauch (die Sehne des n-Ecks, 2 R tan(π/n)) und überlappt zum Kopf hin innen; die zwei Hälften greifen
+        // am Bauch um 2 d tan t ineinander (der Knick lässt sonst eine Kerbe), ihre Mitte rückt um die Hälfte zum Bauch
+        var bS = 2 * R * Math.tan(Math.PI / n), e = 2 * d * Math.tan(t), dy = (e / 2) * Math.cos(t), dr = (e / 2) * Math.sin(t);
         for (i = 0; i < n; i++) {
             var a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, h2 / 2, s * rM], rot: [0, -a, -t], holz: F.holz }));
-            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, (3 * h2) / 2, s * rM], rot: [0, -a, t], holz: F.holz }));
+            T.push(normteil("daube", { L: lS + e, b: b, bSicht: bS, d: d, achse: "y", quer: "z", pos: [c * (rM + dr), h2 / 2 + dy, s * (rM + dr)], rot: [0, -a, -t], holz: F.holz }));
+            T.push(normteil("daube", { L: lS + e, b: b, bSicht: bS, d: d, achse: "y", quer: "z", pos: [c * (rM + dr), (3 * h2) / 2 - dy, s * (rM + dr)], rot: [0, -a, t], holz: F.holz }));
         }
         var rAn = function (y) { return r0 + (R - r0) * (1 - Math.abs(y - h2) / h2); };
         for (i = 0; i < 2; i++) {
@@ -12281,8 +12288,11 @@
             T.push(normteil("brett", { L: 2 * rAn(yb) - 2 * d, b: 0.3, d: F.boden, achse: "x", quer: "z", pos: [0, yb, 0], zyl: { D: 2 * rAn(yb) - 2 * d, h: F.boden, seg: n, voll: true }, holz: F.holz }));
         }
         for (i = 0; i < F.reif.length; i++) {
-            var yr = F.reif[i] * F.H, Dr = 2 * (rAn(yr) + F.reifD);
-            T.push(normteil("reif", { L: Math.PI * Dr, b: F.reifB, d: F.reifD, achse: "x", pos: [0, yr, 0], zyl: { D: Dr, h: F.reifB, seg: n } }));
+            // der Reif liegt AUF den Dauben: sein n-Eck dreht auf ihre Kanten (ry = π/2 − π/n: three legt die Ecke k bei π/2 − 2πk/n)
+            // und seine Flanke steht um reifD über der Daube (die Ecke auf rAn + reifD ÷ cos(π/n)) — bis K3 lag die Flanke in der Daube,
+            // die Ecken stachen als dunkle Dreiecke zwischen den Dauben heraus
+            var yr = F.reif[i] * F.H, Dr = (2 * (rAn(yr) + F.reifD)) / Math.cos(Math.PI / n);
+            T.push(normteil("reif", { L: Math.PI * Dr, b: F.reifB, d: F.reifD, achse: "x", pos: [0, yr, 0], rot: [0, Math.PI / 2 - Math.PI / n, 0], zyl: { D: Dr, h: F.reifB, seg: n } }));
         }
         return _normGestalt(T, { shape: "cylinder", material: "holz", segments: n, size: { x: F.D, y: F.H, z: F.D }, position: { x: 0, y: h2, z: 0 } });
     }
