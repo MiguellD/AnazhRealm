@@ -2201,7 +2201,7 @@ class AnazhRealm_siedlung_wege {
         const staedte = SG
             ? this._staedteUm(Math.floor(playerPos.x / SG.cellM), Math.floor(playerPos.z / SG.cellM), 2)
             : this._staedte();
-        if (!staedte.length || !st.scene) return;
+        if (!st.scene) return;
         const A = AnazhRealm.STADT_FERNE;
         const F = this._stadtFerneStand();
         const [B, q, M] = [this._bewohnerSiedlungen, this._autoSettlementQueue, AnazhRealm._siedlungGesetz().cellM];
@@ -2209,12 +2209,14 @@ class AnazhRealm_siedlung_wege {
         let darf = ++F.takt % A.jeTakte === 0;
         let weg = F.takt % A.jeTakte === 3; // EINE Kachel je Takt-Runde legt oder löst ihre Straßen
         const planNah = []; // die Kacheln ohne Plan, nach ihrem Weg zur Bahn (der EINE Rang)
+        const kacheln = new Set(); // die Kacheln der Städte (die Dörfer unten tragen jeden anderen Ort)
         let bahn = null;
         for (const s of staedte) {
             if (Math.hypot(s.x - playerPos.x, s.z - playerPos.z) > A.reichM + s.ringe * M) continue;
             for (let k = -s.ringe; k <= s.ringe; k++)
                 for (let i = -s.ringe; i <= s.ringe; i++) {
                     const key = !i && !k ? s.key : s.cx + i + "," + (s.cz + k);
+                    kacheln.add(key);
                     const imZug = !!(q && q.cellKey === key && q.plan && q.origin);
                     // der Plan der Kachel: die Sitzung kennt ihre Siedlung, ihr Zug hebt sie gerade — oder ihr Vorrat liegt
                     // bereit (`_dorfBereiten`: der Plan v2 am Ort der Kachel, im Vorlauf des Erwachens): die Massen stehen an
@@ -2304,6 +2306,32 @@ class AnazhRealm_siedlung_wege {
                         weg = false;
                     }
                 }
+        }
+        // DIE FERNE DER DÖRFER (mensch.netz.gestalt S1): jeder Ort, den die Sitzung kennt (`_bewohnerSiedlungen`: der gemeldete
+        // Nachbar mit dem Plan seines Exports, der wache mit seinem Plan v2) und der keine Kachel einer Stadt ist, trägt jedes
+        // Haus seines Plans als Masse an seinem ECHTEN Los — dieselbe Stufe 2 wie die Kachel (`planMassen`, die Lose im Register,
+        // das gegossene Haus bindet sich und verdrängt sie, `_stadtMasseRegt`), EIN Ort je Takt. Erwacht er, steht er an den Losen
+        // seines neuen Plans neu, und nach seinem Zug fällt die Masse jedes Loses ohne Haus (`_stadtMasseZugEnde`). Das Band: das
+        // Auge löst 1′ (Snellen) — ein Haus von 10 m Breite misst aus 700 m 49′, am Schirm (1 280 px, 75°) 14 px. Bis hier stand
+        // ein Nachbar-Dorf unsichtbar, bis es erwachte (`AUTO_SETTLEMENT.nearM`): am Markt von Lödungrin (stadt-voll) 1 von 12
+        // Orten mit Häusern, die elf Nachbarn 292–694 m weit leere Wiese.
+        let dorfDarf = true;
+        for (const S0 of B ? B.values() : []) {
+            const key = S0.key;
+            if (kacheln.has(key) || !S0.plan || !Array.isArray(S0.plan.slots)) continue;
+            if (Math.hypot(S0.ox - playerPos.x, S0.oz - playerPos.z) > A.reichM) continue;
+            const imZug = !!(q && q.cellKey === key && q.plan && q.origin);
+            const S2 = S0.gemeldet && imZug ? { plan: q.plan, ox: q.origin.x, oz: q.origin.z } : S0;
+            let e = F.je.get(key);
+            if (!(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
+                if (!dorfDarf) continue;
+                dorfDarf = false;
+                if (e) this._stadtFerneLoesen(F, e);
+                if (e && e.los) this._stadtFerneLoseFallen(F, e);
+                e = this._stadtFerneBauen(F, AnazhRealm.Gesetz("fachwerk:planMassen")(S2.plan), S2.ox, S2.oz, S2.plan);
+                F.je.set(key, e);
+            }
+            if (!e.steht && !imZug && !S0.gemeldet) this._stadtMasseZugEnde(F, e);
         }
         // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
         // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
