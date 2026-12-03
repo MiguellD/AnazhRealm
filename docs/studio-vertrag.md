@@ -1244,8 +1244,8 @@ vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `stadt-core.js` (`__stadtCore`) — DAS GESETZ DER STADT UND IHRER LEUTE (stadt-core-1, Buch „Siedlung · Stadt · Bewohner-Menge“; reiner
 Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe als Rang-Gesetz — `GROESSE_N`, `GROESSE_WAND`,
 `rangSchluessel`, `RANG_WAND`, `rangWand`, `siedlungsGroesse`, die Stufen `stufeBis`, das Reich `siedlungsReich`, die Epoche
-`siedlungsEpoche`, die Zelle `siedlungsZelle`, die Städte `siedlungsStaedte`, die Dörfer an der Trasse `trassenOrte` und die
-Rang-Welt `rangWelt`; die Stadt als Netz von Kacheln —
+`siedlungsEpoche`, die Zelle `siedlungsZelle`, die Städte `siedlungsStaedte`, die Dörfer an der Trasse `trassenOrte`, die Linie der Trasse `TRASSE_LINIE` und
+`trasseLinie` und die Rang-Welt `rangWelt`; die Stadt als Netz von Kacheln —
 `STADT_FUNKTION`, `STADT_NETZ`, `netzHash`, `kachelTore`, `kachelHaupt`, `kachelNetz`, die Ringe `stadtRinge`; ihre Form —
 `STADT_FORM`, `stadtFormMemo`, `stadtProfil`, `stadtRadius`, `stadtLambda`, `stadtPlan`, `stadtFormAm`; ihr Ton — `stadtTonFeld`,
 `stadtTonAn`, `STADT_TON_ROLLEN`, `stadtTon`, `stadtKachelZahl`, `viertelWort`; die Leute eines Hauses `LEUTE_GESETZ` und `leuteVon`.

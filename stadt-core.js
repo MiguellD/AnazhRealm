@@ -633,6 +633,204 @@
         return Math.max(1, Math.min(LEUTE_GESETZ.max, Math.round(fl / jeP)));
     }
 
+    // DIE LINIE DER TRASSE (w28-trasse-linie, Koordinator 3.12.: „die gerade Linie ist der Täter, nicht das Band“): zwischen zwei
+    // Punkten a, b (Welt, m) die Linie der kleinsten Kosten über dem Gelände H(x, z) — je Schritt der Länge L mit dem Gefälle
+    // s = |Δh| / L: c = L · (1 + k · max(0, s − s0)²) (die Vorarbeit des Haus-Machers am Netz der Gassen, Koordination 3.12.;
+    // s0 die Entwurfsgrenze der Chaussee 6 %, Grok 3.12. referenz/wissen-0312), über Wasser (`nass(x, z)`) × `nassFaktor` (die Brücke
+    // ist teuer, nie verboten). Erst grob (`grobM`, das Rechteck um a–b samt Rand `randAnteil` der Länge, mindestens `randMinM`), dann
+    // fein (`feinM`) im Band `feinBandM` um die grobe Linie; die Schritte gehen in 16 Richtungen (je Achse 1 und 2: der Weg lenkt
+    // in 26,6°-Stufen, nie nur im Achsen-Kreuz), die Linie danach vereinfacht (Douglas-Peucker, `glattM`). A* mit der Luftlinie als
+    // Schätzung (c ≥ L: zulässig). REIN: dieselben a, b, H, nass ⇒ dieselbe Linie. Leser: der Wirt (`_trasseLinie`: der Akt `trasse`
+    // nimmt zwei Punkte und legt den Weg dazwischen selbst) und das Wegenetz des Haus-Buchs (Scheibe C) — EINE Linien-Suche.
+    var TRASSE_LINIE = Object.freeze({
+        s0: 0.06,
+        k: 400,
+        nassFaktor: 8,
+        grobM: 64,
+        feinM: 16,
+        randAnteil: 0.35,
+        randMinM: 384,
+        feinBandM: 128,
+        glattM: 10, // m: die Treppe des Gitters (16 m, Schritte 1 und 2) fällt, die Kehre bleibt (Probe Kamm 120 m: 43 → 9 Ecken, Gefälle gleich)
+    });
+    var LINIE_SCHRITTE = [
+        [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
+        [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1],
+    ]; // prettier-ignore
+    // der Schritt p → q (Welt) samt seinen Kosten; Zwischenpunkte je `feinM` (ein langer Schritt sieht die Kuppe zwischen seinen Enden)
+    function linieSchritt(L, H, nass, px, pz, qx, qz, hp, hq) {
+        var d = Math.hypot(qx - px, qz - pz);
+        var n = Math.max(1, Math.round(d / L.feinM));
+        var c = 0;
+        var h0 = hp;
+        for (var i = 1; i <= n; i++) {
+            var x = px + ((qx - px) * i) / n;
+            var z = pz + ((qz - pz) * i) / n;
+            var h1 = i === n ? hq : H(x, z);
+            var s = Math.abs(h1 - h0) / (d / n);
+            var u = Math.max(0, s - L.s0);
+            c += (d / n) * (1 + L.k * u * u) * (nass && nass(x, z) ? L.nassFaktor : 1);
+            h0 = h1;
+        }
+        return c;
+    }
+    // A* auf dem Gitter der Weite m um a (a liegt auf dem Knoten 0, 0); `frei(x, z)` sagt, ob ein Knoten zur Suche gehört
+    function linieSuche(L, H, nass, ax, az, bx, bz, m, frei) {
+        var bi = Math.round((bx - ax) / m);
+        var bk = Math.round((bz - az) / m);
+        var schl = function (i, k) {
+            return i + "," + k;
+        };
+        var hm = new Map();
+        var hoehe = function (i, k) {
+            var key = schl(i, k);
+            var v = hm.get(key);
+            if (v === undefined) {
+                v = H(ax + i * m, az + k * m);
+                if (!isFinite(v)) v = 0;
+                hm.set(key, v);
+            }
+            return v;
+        };
+        var g = new Map();
+        var vor = new Map();
+        var heap = [];
+        var schieb = function (f, i, k) {
+            heap.push([f, i, k]);
+            var j = heap.length - 1;
+            while (j > 0) {
+                var p = (j - 1) >> 1;
+                if (heap[p][0] <= heap[j][0]) break;
+                var t = heap[p];
+                heap[p] = heap[j];
+                heap[j] = t;
+                j = p;
+            }
+        };
+        var nimm = function () {
+            var top = heap[0];
+            var last = heap.pop();
+            if (heap.length) {
+                heap[0] = last;
+                var j = 0;
+                for (;;) {
+                    var l = 2 * j + 1;
+                    var r = l + 1;
+                    var s = j;
+                    if (l < heap.length && heap[l][0] < heap[s][0]) s = l;
+                    if (r < heap.length && heap[r][0] < heap[s][0]) s = r;
+                    if (s === j) break;
+                    var t = heap[s];
+                    heap[s] = heap[j];
+                    heap[j] = t;
+                    j = s;
+                }
+            }
+            return top;
+        };
+        var rest = function (i, k) {
+            return Math.hypot(bx - (ax + i * m), bz - (az + k * m));
+        };
+        g.set(schl(0, 0), 0);
+        schieb(rest(0, 0), 0, 0);
+        var fertigK = new Set();
+        var ziel = schl(bi, bk);
+        while (heap.length) {
+            var e = nimm();
+            var key = schl(e[1], e[2]);
+            if (fertigK.has(key)) continue;
+            fertigK.add(key);
+            if (key === ziel) break;
+            var gi = g.get(key);
+            for (var s = 0; s < LINIE_SCHRITTE.length; s++) {
+                var ni = e[1] + LINIE_SCHRITTE[s][0];
+                var nk = e[2] + LINIE_SCHRITTE[s][1];
+                var nkey = schl(ni, nk);
+                if (fertigK.has(nkey) || !frei(ax + ni * m, az + nk * m)) continue;
+                var c = gi + linieSchritt(L, H, nass, ax + e[1] * m, az + e[2] * m, ax + ni * m, az + nk * m, hoehe(e[1], e[2]), hoehe(ni, nk)); // prettier-ignore
+                var alt = g.get(nkey);
+                if (alt !== undefined && alt <= c) continue;
+                g.set(nkey, c);
+                vor.set(nkey, key);
+                schieb(c + rest(ni, nk), ni, nk);
+            }
+        }
+        if (!g.has(ziel)) return null;
+        var pts = [];
+        for (var q = ziel; q; q = vor.get(q)) {
+            var ik = q.split(",");
+            pts.push([ax + Number(ik[0]) * m, az + Number(ik[1]) * m]);
+        }
+        pts.reverse();
+        pts[pts.length - 1] = [bx, bz];
+        return { pts: pts, kosten: g.get(ziel), knoten: hm.size };
+    }
+    // Douglas-Peucker in der Ebene (Toleranz t): die Linie behält ihre Ecken, die Treppen des Gitters fallen
+    function linieGlatt(P, t) {
+        if (P.length < 3) return P.slice();
+        var keep = new Uint8Array(P.length);
+        keep[0] = keep[P.length - 1] = 1;
+        var stapel = [[0, P.length - 1]];
+        while (stapel.length) {
+            var ab = stapel.pop();
+            var a = P[ab[0]];
+            var b = P[ab[1]];
+            var dx = b[0] - a[0];
+            var dz = b[1] - a[1];
+            var l2 = dx * dx + dz * dz || 1;
+            var best = -1;
+            var bd = t;
+            for (var i = ab[0] + 1; i < ab[1]; i++) {
+                var u = Math.max(0, Math.min(1, ((P[i][0] - a[0]) * dx + (P[i][1] - a[1]) * dz) / l2));
+                var d = Math.hypot(P[i][0] - a[0] - u * dx, P[i][1] - a[1] - u * dz);
+                if (d > bd) {
+                    bd = d;
+                    best = i;
+                }
+            }
+            if (best >= 0) {
+                keep[best] = 1;
+                stapel.push([ab[0], best], [best, ab[1]]);
+            }
+        }
+        return P.filter(function (_, i) {
+            return keep[i];
+        });
+    }
+    // der Abstand des Punkts (x, z) zur Linie P
+    function linieAbstand(P, x, z) {
+        var best = Infinity;
+        for (var i = 0; i + 1 < P.length; i++) {
+            var a = P[i];
+            var b = P[i + 1];
+            var dx = b[0] - a[0];
+            var dz = b[1] - a[1];
+            var l2 = dx * dx + dz * dz || 1;
+            var u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+            best = Math.min(best, Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz));
+        }
+        return best;
+    }
+    function trasseLinie(ax, az, bx, bz, H, nass, opt) {
+        var L = opt ? Object.assign({}, TRASSE_LINIE, opt) : TRASSE_LINIE;
+        var len = Math.hypot(bx - ax, bz - az);
+        if (!(len > 2 * L.feinM) || typeof H !== "function") return { pts: [[ax, az], [bx, bz]], kosten: len, knoten: 0 };
+        var rand = Math.max(L.randMinM, L.randAnteil * len);
+        var x0 = Math.min(ax, bx) - rand;
+        var x1 = Math.max(ax, bx) + rand;
+        var z0 = Math.min(az, bz) - rand;
+        var z1 = Math.max(az, bz) + rand;
+        var grob = linieSuche(L, H, nass, ax, az, bx, bz, L.grobM, function (x, z) {
+            return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+        });
+        if (!grob) return { pts: [[ax, az], [bx, bz]], kosten: Infinity, knoten: 0 };
+        var fein = linieSuche(L, H, nass, ax, az, bx, bz, L.feinM, function (x, z) {
+            return linieAbstand(grob.pts, x, z) <= L.feinBandM;
+        });
+        var wahl = fein || grob;
+        return { pts: linieGlatt(wahl.pts, L.glattM), kosten: wahl.kosten, knoten: grob.knoten + (fein ? fein.knoten : 0) };
+    }
+
     root.__stadtCore = Object.freeze({
         SIEDLUNG,
         GROESSE_N,
@@ -647,6 +845,8 @@
         siedlungsZelle,
         siedlungsStaedte,
         trassenOrte,
+        TRASSE_LINIE,
+        trasseLinie,
         rangWelt,
         STADT_FUNKTION,
         STADT_NETZ,
