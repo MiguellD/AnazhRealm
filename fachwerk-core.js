@@ -8734,7 +8734,8 @@
     // DIE REICHWEITE DER ÖFFNUNGEN (los-huelle-2): derselbe Gang legt die Teile, die er am Körper überspringt, in ihre eigene Box und
     // trägt je Seite, wie weit sie über den Körper reichen (`bx.reich` {x0, x1, z0, z1} ≥ 0, haus-lokal) — kein zweites Maß des
     // Körpers, das Maß dessen, was er nicht ist. Leser: `brandwand` (vor welcher Seite ein fremder Körper näher steht, als ihre
-    // Öffnungen reichen); am Wohnturm 0,259 m je Giebel (der offene Flügel 0,51 m vor der Wand).
+    // Öffnungen reichen); bis haus-fern-heil am Wohnturm 0,259 m je Giebel (der offene Flügel 0,51 m vor der Wand), seit das Fenster
+    // zu steht höchstens 0,206 m (12/60, 7/60, 20/400) — unter der Norm 0,21 m; die Täter der Linse öffnen den Flügel wieder.
     function koerperHuelle(g) {
         var bx = new THREE.Box3(),
             ob = new THREE.Box3(),
@@ -10939,7 +10940,9 @@
             r1 = 0.62 * m.kb,
             y0 = m.yK0,
             y1 = m.yK1 - 0.04,
-            n = fein ? 6 : 4;
+            // fern trägt der Korb drei Bänder (der Käfig liest als Kegel): die L1 hält die Hälfte der L0 (STUFEN_QUOTE 0,5, die
+            // Halbierung je Stufe wie Unreals LOD-Kette 50 %) — mit vier hielt der Feuerkorb am Arm 126 von 238 Dreiecken (0,529)
+            n = fein ? 6 : 3;
         // die Pfanne: eine Schale aus Blech unter den Stäben (Pechpfanne), in ihr liegt das Bündel der Späne
         eisen(ausDreh([[r0, y0], [0.78 * r1, y0 + 0.07]], fein ? 10 : 6, true, false));
         for (var k = 0; k < n; k++) {

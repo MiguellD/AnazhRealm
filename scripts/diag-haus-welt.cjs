@@ -2140,7 +2140,7 @@ async function proben(phasen) {
             brunnen: zaehle(q.plan.brunnen, () => "brunnen_dorf", 5),
             laternen: zaehle(
                 (q.plan.laternen || []).filter((l) => l && (!l.wand || (slots[l.slot] && amSlot(slots[l.slot])))),
-                (l) => (l.wand ? "wandlaterne_dorf" : "laterne_dorf"),
+                (l) => r._laterneBauplan(l, "linse"), // der EINE Leser der Gestalt (die Sorte des Plans, fachwerk `leuchteGestalt`)
                 Infinity
             ),
             staende: zaehle(q.plan.staende, () => "marktstand_dorf", 3),
