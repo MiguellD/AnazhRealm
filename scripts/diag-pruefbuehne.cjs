@@ -1094,9 +1094,10 @@ async function s0BodenMessung({ hw, selbst, n }) {
 // vier Stellen nach dem Komma und 0,005 absolut druckte die Zeile „Umgebung 0 · Himmel des Orts 0“ und war blind für den Himmel,
 // der fehlt. Um Mitternacht gilt darum nur das Verhältnis (`tol`), und beide tragen mindestens den BODEN DER NACHT.
 // DER BODEN DER NACHT IST, WAS DER HIMMEL OHNE MOND TRÄGT (nachthimmel-einig): das Sternen-Licht des Gesetzes (welt-licht
-// `nachtHimmel` an der Tag-Achse der Stunde) DURCH DIE LUFT — van Rhijn aus der Schicht des Luftleuchtens × der Durchlass des
-// Mediums jetzt, über die Halbkugel kosinus-gewichtet, hier auf der CPU gerechnet (`ATMO_RECHNUNG.durchlass`, 64 Ringe × 400
-// Schritte: 0,876 · π · nachtHimmel in klarer Luft; die Tafel des Orts liest 0,882, die Umgebung 0,879). Der Mond kommt nur
+// `nachtHimmel` an der Tag-Achse der Stunde) DURCH DIE LUFT — van Rhijn X aus der Schicht des Luftleuchtens × der Durchlass des
+// Zenits hoch X − 1 (silhouette-land, das Gesetz des dunklen Himmels nach Krisciunas & Schaefer 1991 wie die Tafeln, welt-licht
+// `marsch`), über die Halbkugel kosinus-gewichtet, hier auf der CPU gerechnet (`ATMO_RECHNUNG.durchlass`, 64 Ringe × 400
+// Schritte). Bis silhouette-land dämpfte der Durchlass des ganzen Strahls: 0,876 · π · nachtHimmel in klarer Luft. Der Mond kommt nur
 // dazu, wenn er steht: dann mindestens ein Zehntel seines Richtlichts auf der waagrechten Fläche (der klare Himmel streut auch
 // unter der Zenit-Quelle nie weniger). Bis hier galt π · nachtHimmel OHNE die Luft, „der Mond streut darüber“ — das setzte den
 // ewigen Vollmond der Sonne gegenüber voraus; seit w28-kosmos-bahn reist der Mond auf seiner Bahn und steht um Mitternacht
@@ -1174,11 +1175,12 @@ async function himmelProbe(page, schein) {
                 const [R, M, G, N] = [r._atmoRechnung(), r._atmoMediumJetzt(), r._atmoGesetz(), __weltLicht.STERNENLICHT];
                 const [h, tn, T, NT] = [A.U.hKm.value, A.U.toenung.value, [0, 0, 0], 64];
                 const q = (M.RG + h) / (M.RG + G.nacht.glutHoeheM / 1000);
+                R.durchlass(M, h, 1, 400, T); // der Durchlass des Zenits (silhouette-land: Krisciunas & Schaefer, die Dämmung mit X − 1)
                 let E = 0;
                 for (let a = 0; a < NT; a++) {
                     const ct = Math.sqrt(1 - (a + 0.5) / NT);
-                    R.durchlass(M, h, ct, 400, T);
-                    E += lum([N.r * T[0] * tn.x, N.g * T[1] * tn.y, N.b * T[2] * tn.z]) / Math.sqrt(Math.max(1 - q * q * (1 - ct * ct), 1e-4));
+                    const X = 1 / Math.sqrt(Math.max(1 - q * q * (1 - ct * ct), 1e-4));
+                    E += lum([N.r * T[0] ** (X - 1) * tn.x, N.g * T[1] ** (X - 1) * tn.y, N.b * T[2] ** (X - 1) * tn.z]) * X;
                 }
                 return (Math.PI * __weltLicht.nachtHimmel(r._tagAchse(sonneY)) * E) / NT;
             };
