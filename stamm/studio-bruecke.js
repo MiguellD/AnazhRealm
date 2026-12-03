@@ -366,19 +366,25 @@ class AnazhRealm_studio_bruecke {
         // EIN GESETZ, DAS NICHT KONFIGURIERBAR STEHT (`Object.defineProperty(AnazhRealm, "KOERPER_DIAL_MAP", { get })` in koerper-leib,
         // bau-teile, koerper-seele, kreatur-leben): die Hülle reicht dem Buch ein `Object`, dessen `defineProperty` an AnazhRealm einen
         // gleichen Getter stehen lässt (dasselbe Gesetz, nichts zu tauschen) und einen geänderten beim Namen bricht — bis hier warf
-        // jeder Tausch von koerper-leib „Cannot redefine property: KOERPER_DIAL_MAP“
+        // jeder Tausch von koerper-leib „Cannot redefine property: KOERPER_DIAL_MAP“. Die MEHRZAHL (`Object.defineProperties(AnazhRealm,
+        // { ARMOR_STAT_WEIGHT: { get }, … })` in koerper-fahrt, koerper-bewegung) geht je Schlüssel durch DIESELBE Einzahl — bis hier lief
+        // sie am Proxy vorbei, und jeder Tausch der zwei Bücher warf „Cannot redefine property: ARMOR_STAT_WEIGHT“
+        const einzahl = (ziel, name, d) => {
+            const jetzt = Object.getOwnPropertyDescriptor(ziel, name);
+            if (ziel !== A || !jetzt || jetzt.configurable) return Object.defineProperty(ziel, name, d);
+            if (["get", "set", "value"].every((f) => String(jetzt[f]) === String(d[f]))) return ziel;
+            throw new TypeError(
+                `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — die Naht des Buchs braucht configurable: true`
+            );
+        };
+        // die Mehrzahl nach ihrem Gesetz (ECMA-262 ObjectDefineProperties): die eigenen aufzählbaren Schlüssel des Deskriptor-Objekts
+        const mehrzahl = (ziel, ds) => {
+            for (const k of Reflect.ownKeys(ds))
+                if (Object.getOwnPropertyDescriptor(ds, k).enumerable) einzahl(ziel, k, ds[k]);
+            return ziel;
+        };
         T.objekt = new Proxy(Object, {
-            get: (o, k) =>
-                k !== "defineProperty"
-                    ? Reflect.get(o, k)
-                    : (ziel, name, d) => {
-                          const jetzt = Object.getOwnPropertyDescriptor(ziel, name);
-                          if (ziel !== A || !jetzt || jetzt.configurable) return Object.defineProperty(ziel, name, d);
-                          if (["get", "set", "value"].every((f) => String(jetzt[f]) === String(d[f]))) return ziel;
-                          throw new TypeError(
-                              `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — die Naht des Buchs braucht configurable: true`
-                          );
-                      },
+            get: (o, k) => (k === "defineProperty" ? einzahl : k === "defineProperties" ? mehrzahl : Reflect.get(o, k)),
         });
         // die Klassen der Seite vor dem ersten Tausch: ihr Name steht nur im globalen Gültigkeitsraum, die Hülle liest ihn AUSSEN —
         // und in DERSELBEN Zeile wie die erste des Buchs: ein Wurf nennt die Zeile der Datei
