@@ -1,3 +1,7 @@
+## 3.12. 23:43 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit 1a0c9f5c
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47209766466, Job 144636715654); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 23:43 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 1a0c9f5c
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47209766466, Job 144636715627); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
