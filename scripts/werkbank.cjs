@@ -2277,7 +2277,8 @@ async function starte() {
     // jeder Bruch der Seite trägt den Akt, in dessen Fenster er fiel (`__werkAkt`, `_bruchMelden`). Bis hier liefen die Rufe
     // ineinander: am 3.12. 10:25 fiel ein Bild in das Neu-Laden der Folge, beide standen 10 min stumm, danach stand „ROT: DIE WELT
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
-    const tuer = { nr: 0, halter: null, reihe: [] };
+    // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
+    const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
     const TUER_FREI = new Set(["/akt", "/stop"]);
     const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000) }; // prettier-ignore
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
@@ -2307,7 +2308,7 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild) });
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je) }); // prettier-ignore
             if (!TUER_FREI.has(req.url)) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -2325,6 +2326,7 @@ async function starte() {
                 if (!(await drin)) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
                 const wartete = Date.now() - akt.ankunft;
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
+                tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
                 const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was };
                 await page
                     .evaluate((a) => {
@@ -4431,11 +4433,47 @@ async function folgeBefehl() {
     }
 }
 
+// DIE MACHER DER LINIE (Wort des Schöpfers 3.12.: „das system die verbundenen macher selbst erkennt, die geräte ziehen die offenen
+// sprossen aus dem systemheraus, passend zu ihrem spezialisierten bereich“): ERKANNT, nie eingetragen — der Präfix eines Schubs auf
+// der Linie ist der Name des Machers (`wege: …`), die Dateien seiner Schübe sind seine Bücher, die Leitern seiner Betreffe sein
+// Feld. Macher ist, wer binnen `aktivH` Stunden schob; Bücher und Leitern zählen über `bereichH`; `stillMin` ohne Schub und Akt: still
+const MACHER_LINIE = Object.freeze({ von: "origin/welt", aktivH: 12, bereichH: 72, stillMin: 20 });
+const LEITER_WORT = /\b([a-z]+(?:\.[a-z]+){2,})(?:\s*(?:S|#)(\d+))?/g;
+function macherDerLinie() {
+    const L = MACHER_LINIE;
+    const roh = gitText("log", L.von, "--no-merges", `--since=${L.bereichH} hours ago`, "--format=%x01%ct%x09%s", "--name-only");
+    const jetzt = Date.now() / 1000;
+    const je = new Map();
+    for (const block of roh.split("\x01").filter(Boolean)) {
+        const [kopf, ...dateien] = block.split("\n").filter(Boolean);
+        const tab = kopf.indexOf("\t");
+        const [t, betreff] = [Number(kopf.slice(0, tab)), kopf.slice(tab + 1)];
+        const m = /^([a-z][a-z0-9-]*):\s/.exec(betreff);
+        if (!m) continue;
+        const k = je.get(m[1]) || je.set(m[1], { name: m[1], t: 0, betreff: "", ziel: null, schuebe: 0, buecher: new Map(), leitern: new Map() }).get(m[1]); // prettier-ignore
+        k.schuebe++;
+        if (t > k.t) {
+            [k.t, k.betreff] = [t, betreff];
+            const z = [...betreff.matchAll(LEITER_WORT)][0];
+            k.ziel = z ? { l: z[1], n: z[2] ? Number(z[2]) : null } : null;
+        }
+        for (const d of dateien) if (!/^package(-lock)?\.json$/.test(d)) k.buecher.set(d, (k.buecher.get(d) || 0) + 1);
+        for (const x of betreff.matchAll(LEITER_WORT)) k.leitern.set(x[1], (k.leitern.get(x[1]) || 0) + 1);
+    }
+    return [...je.values()].filter((k) => jetzt - k.t <= L.aktivH * 3600).map((k) => ({ ...k, vorMin: Math.round((jetzt - k.t) / 60) })); // prettier-ignore
+}
+
 hauptLauf(async () => {
     const cmd = argv[0];
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
+    // DER NAME IST PFLICHT, wer eine OFFENE Welt beim Port ruft (3.12.: die Akte am Meister hießen „unbenannt“ — welt-boot
+    // `werkbankAutor` fiel still auf das Wort zurück, kein Macher setzte ihn): ohne `--autor`/`WERKBANK_AUTOR` hält der Ruf vor
+    // dem ersten Griff. Frei: die eigene Welt (`--eigen`, das Tor der Gates ruft über WERKBANK_PORT), der Selbsttest, CI
+    const autor = opt("--autor", process.env.WERKBANK_AUTOR || "");
+    if (argv.includes("--port") && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel"].includes(cmd) && (!autor || autor === "unbenannt"))
+        throw new Error(`${cmd}: der Rufer trägt keinen Namen — \`--autor <name>\` oder WERKBANK_AUTOR=<name> (dein Präfix auf der Linie: leib, wege, holz, karte …); die Welt bleibt unberührt`); // prettier-ignore
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
     let o;
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt
@@ -4461,6 +4499,33 @@ hauptLauf(async () => {
         }
         for (const z of k.bruch) console.log("  BRUCH-BUCH: " + z.slice(0, 300));
         return endeMit("", !k.sprossen.some((s) => s.rot.length));
+    }
+    // WER: die verbundenen Macher, erkannt aus der Linie (`macherDerLinie`) und der Tür der offenen Welt (`/akt`: frei, kein Akt) —
+    // Name · Gerät · Bereich · letzter Schub · letzter Akt · Ziel · still seit; die Gäste der Sitzung, wenn die Tür binnen 1,5 s frei ist
+    if (cmd === "wer") {
+        if (!process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "wer"; // der Blick auf die Gäste ist ein Akt beim Namen
+        const L = MACHER_LINIE;
+        const macher = macherDerLinie();
+        const tuer = await rufe("/akt").catch((e) => ({ fehler: e.message }));
+        const je = tuer.je || null;
+        const gast = await werkbankRuf(PORT, "/eval", { code: "const P = r.state.p2p && r.state.p2p.peers; return P ? [...P].map(([id, e]) => ({ id: String(id).slice(0, 10), name: e.soulName || e.avatarName || null, rolle: e.worldRole, regtS: e.lastMovedAt ? Math.round((performance.now() - e.lastMovedAt) / 1000) : null })) : [];" }, AbortSignal.timeout(1500)).catch(() => null); // prettier-ignore
+        const min = (ms) => Math.round((Date.now() - ms) / 60000);
+        console.log(`WER an der Linie ${L.von} (Schub binnen ${L.aktivH} h) und an der Tür :${PORT}: ${macher.length} Macher beim Namen`);
+        for (const k of macher.sort((a, b) => a.vorMin - b.vorMin)) {
+            const akt = je && je[k.name];
+            const imGang = [tuer.halter, ...(tuer.reihe || [])].find((x) => x && x.autor === k.name);
+            const geraet = akt || imGang ? `Tür :${PORT}` : `fern (kein Akt an der Tür :${PORT}${je ? "" : " seit ihrem Start lesbar"})`;
+            const bereich = [...k.buecher].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([d, n]) => `${d} ${n}`).join(", ");
+            const aktText = akt ? `Akt ${akt.nr} ${akt.was} vor ${min(akt.seit)} min` : imGang ? `Akt ${imGang.nr} ${imGang.was} jetzt` : "—";
+            const still = Math.min(k.vorMin, akt ? min(akt.seit) : Infinity, imGang ? 0 : Infinity);
+            console.log(`  ${k.name} · ${geraet} · Bereich ${bereich} · Schub vor ${k.vorMin} min „${k.betreff.slice(k.name.length + 2, k.name.length + 92)}“ · ${aktText} · Ziel ${k.ziel ? k.ziel.l + (k.ziel.n ? " S" + k.ziel.n : "") : "—"}${still > L.stillMin ? ` · STILL seit ${still} min` : ""}`); // prettier-ignore
+        }
+        const ohne = Object.keys(je || {}).filter((n) => !macher.some((k) => k.name === n));
+        if (ohne.length) console.log(`  an der Tür ohne Schub auf der Linie: ${ohne.map((n) => `${n} (Akt ${je[n].nr}, vor ${min(je[n].seit)} min)`).join(" · ")}`); // prettier-ignore
+        if (!je) console.log(`  die Tür :${PORT} führt ihr Gedächtnis je Autor erst nach dem Neustart ihrer Werkbank — jetzt: ${tuer.halter ? `Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : "frei"}, Reihe ${(tuer.reihe || []).length}`); // prettier-ignore
+        const g = gast && gast.ergebnis;
+        console.log(g ? `  Gäste der Sitzung: ${g.length ? g.map((x) => `${x.id} ${x.name || "ohne Namen"} (${x.rolle || "?"}, regte sich vor ${x.regtS ?? "?"} s)`).join(" · ") : "keine"}` : `  Gäste der Sitzung: nicht gelesen — die Tür hält einen Akt (${tuer.halter ? tuer.halter.autor + " · " + tuer.halter.was : "?"})`); // prettier-ignore
+        return;
     }
     if (cmd === "status") o = await rufe("/status");
     else if (cmd === "umstellen")
