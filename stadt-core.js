@@ -5,7 +5,8 @@
 // Rang-Gesetz der Orte (Zipf: `rangSchluessel` · `rangWand` · `siedlungsGroesse` · `siedlungsZelle` · `siedlungsStaedte` ·
 // `rangWelt`), die Größen-Klassen (`GROESSE_N`, `GROESSE_WAND`), die Stadt über der Wand EINES Plans als Netz von Kacheln
 // (`STADT_FUNKTION` · `STADT_NETZ` · `kachelTore` · `kachelNetz` · `stadtRinge` · `STADT_FORM` · `stadtPlan` ·
-// `stadtFormAm` · `stadtTon*` · `stadtKachelZahl` · `viertelWort`) und die Leute eines Hauses (`LEUTE_GESETZ`, `leuteVon`).
+// `stadtFormAm` · `stadtTon*` · `stadtKachelZahl` · `viertelWort`), der Wiederaufbau eines gefallenen Viertels (`STADT_AUFBAU`,
+// `aufbauNetz`) und die Leute eines Hauses (`LEUTE_GESETZ`, `leuteVon`).
 // Bis stadt-core-1 standen diese Zeilen im Haus-Buch (fachwerk-core.js 5745–6177, 13880–13901) — byte-treu umgezogen, kein
 // Verhalten geändert (der Beweis: 542 Prüfsummen über 60 Saaten vorher ↔ nachher gleich). Das Haus-Buch liest die Stadt je Ruf
 // beim Namen (fachwerk `stadtKern()`), die Stadt liest vom Haus-Buch nur, was ein Haus ist (`fachwerkKern()`: die Epochen, die
@@ -451,6 +452,36 @@
         const bloecke=[], ecke=(jj,ii)=>(jj>=0&&jj<N&&ii>=0&&ii<N)?kr[jj][ii]:{x:ii<0?-h:ii>=N?h:kr[Math.max(0,Math.min(N-1,jj))][ii].x, z:jj<0?-h:jj>=N?h:kr[jj][Math.max(0,Math.min(N-1,ii))].z};
         for(let j=-1;j<N;j++) for(let i=-1;i<N;i++) bloecke.push([ecke(j,i),ecke(j,i+1),ecke(j+1,i+1),ecke(j+1,i)].map(p=>[Math.round(p.x*100)/100,Math.round(p.z*100)/100]));
         return {nodes, edges, gates, bloecke, tore:{w:zW, o:zE, n:xN, s:xS}, m:M}; }
+    // DER WIEDERAUFBAU (mensch.kopplung.antwort#3): fällt ein Viertel (der Kreis A {x, z, r, jahr}, plan-lokal), plant der Ort es
+    // im Jahr des Neubaus nach dem Recht der geplanten Stadt neu — das Raster der Kachel (`STADT_NETZ`: Teilung SIEDLUNG.cellM /
+    // tore, die Breiten des Netzes Stufe 1, die Achse durch die Mitte als Hauptstraße, ab `landstrasseQuerschnitt` des Jahrs
+    // mit dessen Fahrbahn), gedreht nach der Richtung, die das gefallene Netz trug (`th`), gerade bis an den Kreis; eine
+    // Strecke, deren Band einen stehenden Grundriss berührt (`frei`), fällt; jeder Stumpf des alten Netzes am Kreis (`an`
+    // {x, z}) schließt an den nächsten Knoten des Rasters an (höchstens eine Teilung weit, frei). Der Graph hat die Form des
+    // `strassengraph` ({nodes, edges, gates}), Knoten 0 die Mitte. Das Band realer Wiederaufbau-Pläne (`STADT_AUFBAU.band`)
+    // steht offen, bis die Quellen es setzen.
+    var STADT_AUFBAU = { band: null };
+    // prettier-ignore
+    function aufbauNetz(A, th, frei, an, mass) {
+        const S=mass||STADT_NETZ, T=SIEDLUNG.cellM/S.tore, DS=3, F=fachwerkKern(), L=F.landstrasseQuerschnitt(A.jahr);
+        const wH=L.art==='landstrasse'?L.fahrM:F.DORF_NORM.strasseW, wN=F.DORF_NORM.strasseW*0.78, K=Math.floor(A.r/T);
+        const ax=[[Math.cos(th),Math.sin(th)],[-Math.sin(th),Math.cos(th)]], schl=(x,z)=>Math.round(x*10)+','+Math.round(z*10), nodes=[{x:A.x,z:A.z}], id=new Map([[schl(A.x,A.z),0]]), edges=[];
+        const knoten=(x,z)=>{ const k=schl(x,z); if(!id.has(k)){ id.set(k,nodes.length); nodes.push({x,z}); } return id.get(k); };
+        const strecke=(P,Q,w,gen,a,b)=>{ const d=Math.hypot(Q.x-P.x,Q.z-P.z), n=Math.max(2,Math.round(d/DS)), t=Math.atan2(Q.z-P.z,Q.x-P.x), pts=[];
+            if(d<2*DS) return false;
+            for(let k=0;k<=n;k++) pts.push({x:P.x+(Q.x-P.x)*k/n, z:P.z+(Q.z-P.z)*k/n, th:t});
+            if(!pts.every(p=>frei(p.x,p.z,w/2))) return false;
+            edges.push({a:a===undefined?knoten(P.x,P.z):a, b:b===undefined?knoten(Q.x,Q.z):b, pts, w, gen, len:n*DS, aufbau:true}); return true; };
+        for(let e=0;e<2;e++){ const [dx,dz]=ax[e], [nx,nz]=ax[1-e];
+            for(let k=-K;k<=K;k++){ const u=k*T, h=Math.sqrt(Math.max(0,A.r*A.r-u*u)), st=[-h];
+                for(let m=-K;m<=K;m++) if(Math.abs(m*T)<h-1e-6) st.push(m*T);
+                st.push(h);
+                const am=t=>({x:A.x+nx*u+dx*t, z:A.z+nz*u+dz*t});
+                for(let s=0;s+1<st.length;s++) strecke(am(st[s]),am(st[s+1]),k===0?wH:wN,k===0?0:1); } }
+        const anK=[]; for(const p of an||[]) if(anK.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=T/2)) anK.push(p);   /*je halbe Teilung EIN Anschluss: die Stümpfe einer Gasse und ihres Abzweigs liefen sonst als Fächer in denselben Knoten*/
+        for(const p of anK){ let best=-1, bd=T; for(let q=0;q<nodes.length;q++){ const d=Math.hypot(nodes[q].x-p.x,nodes[q].z-p.z); if(d<bd&&Math.hypot(nodes[q].x-A.x,nodes[q].z-A.z)<A.r-1){ bd=d; best=q; } }
+            if(best>=0) strecke(p,nodes[best],wN,1,undefined,best); }
+        return {nodes, edges, gates:[], teilungM:T}; }
     // die Ringe einer Stadt mit nH Häusern (0: sie ist EIN Plan — ein Dorf, oder eine Stadt aus einer Kachel): so weit reicht
     // ihr Raster um die Mitte (der Radius ihres Profils, abgerundet — welche Kachel darin steht, sagt `stadtKachelZahl`)
     function stadtRinge(nH) {
@@ -854,6 +885,8 @@
         kachelTore,
         kachelHaupt,
         kachelNetz,
+        STADT_AUFBAU,
+        aufbauNetz,
         stadtRinge,
         STADT_FORM,
         stadtFormMemo,

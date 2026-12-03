@@ -2193,6 +2193,70 @@ class AnazhRealm_siedlung_ort {
         );
         return this._trasseOrteFlug;
     }
+    // DER WELT-AKT VIERTEL FÄLLT (DSL `viertel_faellt` x z r [jahr], Karte 2 mensch.kopplung.antwort#3): ein Viertel eines Orts
+    // fällt — der Ort, der im Kreis (x, z, r) die meisten Häuser trägt; sein Gedächtnis (`settlementCells[k].abriss`) trägt den
+    // Kreis plan-lokal samt dem Jahr des Neubaus (der Akt nennt es, sonst die Gegenwart des Orts), und der Ort plant sich an
+    // seinem Ort neu (`_ortWaechst` mit dem Export samt `dp.abriss`, fachwerk `viertelNeu`): die Häuser im Kreis fallen, das
+    // Viertel steht auf dem Raster der geplanten Stadt (stadt-core `aufbauNetz`), was außerhalb steht, bleibt. Es reist mit der
+    // Welt wie jedes Gedächtnis (`_ortReistNicht`: ein Feld außer dem Gesetz reist) und kehrt so wieder. Das Band
+    // (`VIERTEL_BAND`): der Radius von einer halben Teilung des Rasters bis zur halben Siedlungs-Zelle, das Jahr nie vor der
+    // Gegenwart des Orts. Ein Wert außerhalb oder ein Kreis ohne Haus ist `invalid_wert` beim Namen. Leser: `_ortWiederaufbau`.
+    _viertelFaellt(args, ctx) {
+        const [S, SC, wm] = [AnazhRealm._siedlungGesetz(), globalThis.__stadtCore, this.state.worldMeta || {}];
+        const [x, z, r] = args.slice(0, 3).map((v) => (v == null || v === "" ? NaN : Number(v)));
+        const rMin = S && SC ? S.cellM / SC.STADT_NETZ.tore / 2 : NaN;
+        let best = null;
+        for (const k in wm.settlementCells || {}) {
+            const c = wm.settlementCells[k];
+            const v = c && this._ortPlaene && this._ortPlaene.get(c.ort);
+            if (!v || v.version !== 2 || !Array.isArray(v.slots)) continue;
+            const n = v.slots.filter((s) => Math.hypot(v.ort.x + s.x - x, v.ort.z + s.z - z) < r).length;
+            if (n && (!best || n > best.n)) best = { k, c, v, n };
+        }
+        const jetzt = best ? (best.c.wachs ? best.c.wachs.jahr : best.v.jahr + best.v.spanne) : NaN;
+        const j = args[3] == null || args[3] === "" ? jetzt : Number(args[3]);
+        const fehl =
+            !S || !SC || ![x, z, r].every(Number.isFinite) || !(r >= rMin && r <= S.cellM / 2)
+                ? `Radius ${Number.isFinite(rMin) ? rMin.toFixed(1) : "?"}–${S ? S.cellM / 2 : "?"} m`
+                : !best
+                  ? "kein Haus eines Orts im Kreis"
+                  : !(Number.isFinite(j) && j >= jetzt)
+                    ? `Jahr ab ${Math.round(jetzt)} (die Gegenwart des Orts)`
+                    : null;
+        if (fehl) {
+            ctx.log.push({ event: "invalid_wert", op: "viertel_faellt", wert: args.slice(0, 4), grund: ["dsl.grund.gesetz", { op: "viertel_faellt", band: fehl }] }); // prettier-ignore
+            return false;
+        }
+        const { k, c, v } = best;
+        const A = { x: Math.round((x - v.ort.x) * 10) / 10, z: Math.round((z - v.ort.z) * 10) / 10, r: Math.round(r * 10) / 10, jahr: Math.round(j) }; // prettier-ignore
+        c.abriss = (c.abriss || []).concat([A]);
+        ctx.log.push({ event: "viertel_faellt", ort: k, name: v.name, abriss: A, haeuser: best.n });
+        // EIN Zug zur Zeit (`_ortWachsFlug`): der Neubau wartet auf den Zug davor und plant den Plan, der dann steht
+        const vor = this._ortWachsFlug || Promise.resolve();
+        const flug = vor
+            .catch(() => {})
+            .then(() => this._ortWaechst(k, c, this._ortPlaene.get(c.ort) || v, "wiederaufbau"))
+            .catch((e) => this._stoffBruch(`der Wiederaufbau von „${v.name || k}"`, e));
+        const zug = flug.finally(() => {
+            if (this._ortWachsFlug === zug) this._ortWachsFlug = null;
+        });
+        this._ortWachsFlug = zug;
+        return true;
+    }
+    // DER WIEDERAUFBAU EINES ORTS beim Namen (Leser: die Station antwort#3, das Bildpaar): sein Gedächtnis (`abriss`, plan-lokal)
+    // und das Maß seines letzten Neubaus am Plan, der steht (`wiederaufbau`: abriss, neubau, alt, neu) — null ohne Fall
+    _ortWiederaufbau(k) {
+        const c = ((this.state.worldMeta || {}).settlementCells || {})[k];
+        const v = c && this._ortPlaene && this._ortPlaene.get(c.ort);
+        if (!c || !c.abriss) return null;
+        return {
+            ort: k,
+            name: v ? v.name : null,
+            abriss: c.abriss,
+            wiederaufbau: (v && v.wiederaufbau) || null,
+            mitte: v ? v.ort : null,
+        };
+    }
     // DER WELT-AKT TRASSE (DSL `trasse` x0 z0 x1 z1 [jahr]): der Mensch legt eine Straße — eine Zeile [x0, z0, x1, z1, jahr] in
     // `worldMeta.trassen`; ihr Jahr (die Art ihres Belags) nennt der Akt oder es ist die Gegenwart des nächsten Orts, der steht
     // (`plan.jahr` + `plan.spanne`), sonst keines (der Weg vor dem gebundenen Belag). Ein neues
@@ -4224,7 +4288,12 @@ class AnazhRealm_siedlung_ort {
         this.log(
             grund === "trasse"
                 ? `Siedlung „${alt.name || "?"}" (${k}) nimmt die Trasse auf: ${alt.slots.length} Slots.`
-                : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
+                : grund === "wiederaufbau" && alt.wiederaufbau
+                  ? `ORT: „${alt.name || "?"}" (${k}) baut ein Viertel neu (r ${alt.wiederaufbau.r} m, Jahr ${alt.wiederaufbau.jahr}): ` +
+                    `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
+                    `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
+                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha.`
+                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
             "INFO"
         );
         return true;
@@ -4262,6 +4331,7 @@ class AnazhRealm_siedlung_ort {
             budget: akt ? c.budget : undefined,
             jahr: c.wachs ? c.wachs.jahr : undefined,
             kern: c.kern,
+            abriss: c.abriss, // die Viertel, die fielen (`_viertelFaellt`): der Ort steht mit ihrem Neubau wieder auf
             ort: Number.isFinite(c.wx) && Number.isFinite(c.wz) ? { x: c.wx, z: c.wz } : undefined,
         };
     }

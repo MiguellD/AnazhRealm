@@ -14608,6 +14608,89 @@
             z1: Math.max(lay.welt.z1, w.z1 + K.z),
         };
     }
+    // DAS MASS EINES NETZES IM KREIS A (der Wiederaufbau, mensch.kopplung.antwort#3): je Wegstück mit seiner Mitte im Kreis —
+    // die Länge, die Breite (nach Länge gewogen), der gerade Anteil (ein Stück, an dessen beiden Enden der Weg um weniger als
+    // `geradeRad` dreht) und die Knoten (das Ende eines Wegs am Lauf eines anderen bis `knotenM`, gehäuft bis `haufenM`) je ha
+    var NETZ_MASS = { geradeRad: 0.05, knotenM: 2, haufenM: 4 };
+    // prettier-ignore
+    function netzMass(roads, A) {
+        var M = NETZ_MASS, inK = function (x, z) { return Math.hypot(x - A.x, z - A.z) < A.r; }, L = 0, LW = 0, LG = 0, wege = 0, ends = [], knoten = [];
+        var dreh = function (P, k) { if (k <= 0 || k >= P.length - 1) return 0; var a = Math.atan2(P[k].z - P[k - 1].z, P[k].x - P[k - 1].x), b = Math.atan2(P[k + 1].z - P[k].z, P[k + 1].x - P[k].x); return Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))); };
+        roads.forEach(function (rd, ri) {
+            var P = rd.pts, drin = false;
+            for (var k = 0; k + 1 < P.length; k++) {
+                if (!inK((P[k].x + P[k + 1].x) / 2, (P[k].z + P[k + 1].z) / 2)) continue;
+                var d = Math.hypot(P[k + 1].x - P[k].x, P[k + 1].z - P[k].z);
+                drin = true; L += d; LW += d * (rd.w || 0);
+                if (dreh(P, k) < M.geradeRad && dreh(P, k + 1) < M.geradeRad) LG += d;
+            }
+            if (drin) wege++;
+            [P[0], P[P.length - 1]].forEach(function (e) { if (inK(e.x, e.z)) ends.push([e.x, e.z, ri]); });
+        });
+        ends.forEach(function (e) {
+            var am = roads.some(function (rd, ri) {
+                if (ri === e[2]) return false;
+                for (var k = 0; k + 1 < rd.pts.length; k++) { var A2 = rd.pts[k], B2 = rd.pts[k + 1], dx = B2.x - A2.x, dz = B2.z - A2.z, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((e[0] - A2.x) * dx + (e[1] - A2.z) * dz) / l2)); if (Math.hypot(e[0] - A2.x - dx * t, e[1] - A2.z - dz * t) < M.knotenM) return true; }
+                return false;
+            });
+            if (am && knoten.every(function (q) { return Math.hypot(q[0] - e[0], q[1] - e[1]) >= M.haufenM; })) knoten.push(e);
+        });
+        var ha = (Math.PI * A.r * A.r) / 1e4, r2 = function (v) { return Math.round(v * 100) / 100; };
+        return { wege: wege, laengeM: Math.round(L), breiteM: L ? r2(LW / L) : 0, geradeProzent: L ? r2((100 * LG) / L) : 0, knoten: knoten.length, knotenJeHa: r2(knoten.length / ha) };
+    }
+    // DAS VIERTEL FÄLLT UND WIRD NEU GELEGT (der Wiederaufbau, `exportSettlement` dp.abriss): A {x, z, r, jahr} plan-lokal. Die Lose
+    // mit der Mitte im Kreis fallen, jeder Weg verliert seine Punkte im Kreis (wo er den Kreis verlässt, bleibt ein Stumpf: dort
+    // schließt das neue Netz an), Bäume, Felder, Zäune, Stände, Brunnen, Laternen und Gegenstände im Kreis fallen. Das neue Netz
+    // (stadt-core `aufbauNetz`) folgt der Richtung des gefallenen (nach Länge gewogen, modulo 90°); die gefallenen Häuser stehen
+    // auf ihm (`dorfLayout` mit dem Netz, belegt: die stehenden Grundrisse und das Land jenseits des Kreises), wer keinen Platz
+    // findet oder einen stehenden Grundriss berührt, steht nicht. Was außerhalb steht, bleibt dasselbe Objekt.
+    // prettier-ignore
+    function viertelNeu(lay, A, plan, Bs, ext, Htr, fasse) {
+        var inK = function (x, z) { return Math.hypot(x - A.x, z - A.z) < A.r; }, gap = plan.norm.gap;
+        var alt = netzMass(lay.roads, A), fiel = [], i;
+        for (i = 0; i < lay.pl.length; i++) if (lay.pl[i] && lay.pl[i].obb && inK(lay.pl[i].obb.cx, lay.pl[i].obb.cz)) { fiel.push(i); lay.pl[i] = null; }
+        // die Richtung des gefallenen Netzes (4θ gemittelt: eine Richtung modulo 90°)
+        var sx = 0, sz = 0, an = [], wege = [];
+        lay.roads.forEach(function (rd) {
+            var P = rd.pts, lauf = [], stuecke = [];
+            for (var k = 0; k < P.length; k++) {
+                if (k + 1 < P.length && inK((P[k].x + P[k + 1].x) / 2, (P[k].z + P[k + 1].z) / 2)) { var t = Math.atan2(P[k + 1].z - P[k].z, P[k + 1].x - P[k].x), d = Math.hypot(P[k + 1].x - P[k].x, P[k + 1].z - P[k].z); sx += d * Math.cos(4 * t); sz += d * Math.sin(4 * t); }
+                if (inK(P[k].x, P[k].z)) { if (lauf.length) stuecke.push(lauf); lauf = []; } else lauf.push(P[k]);
+            }
+            if (lauf.length) stuecke.push(lauf);
+            if (stuecke.length === 1 && stuecke[0].length === P.length) { wege.push(rd); return; }
+            stuecke.forEach(function (S) {
+                if (S !== stuecke[0] || P[0] !== S[0]) an.push({ x: S[0].x, z: S[0].z });
+                if (S[S.length - 1] !== P[P.length - 1]) an.push({ x: S[S.length - 1].x, z: S[S.length - 1].z });
+                if (S.length >= 2) wege.push(Object.assign({}, rd, { a: -1, b: -1, pts: S, len: (S.length - 1) * 3 }));
+            });
+        });
+        var th = Math.atan2(sz, sx) / 4, rest = lay.pl.filter(Boolean).map(function (q) { return q.obb; });
+        var frei = function (x, z, hw) { return rest.every(function (o) { return distPunktOBB(x, z, o) >= hw + gap; }); };
+        var G = stadtKern().aufbauNetz(A, th, frei, an);
+        var weg = function (a) { return (a || []).filter(function (q) { return !inK(isFinite(q.x) ? q.x : q.cx, isFinite(q.z) ? q.z : q.cz); }); };
+        lay.roads = wege;
+        ["trees", "felder", "brunnen", "staende", "gegenstaende"].forEach(function (k) { if (lay[k]) lay[k] = weg(lay[k]); });
+        if (lay.fences) lay.fences = lay.fences.filter(function (f) { return !inK(f.x0, f.z0) && !inK(f.x1, f.z1); });
+        lay.laternen = lay.laternen.filter(function (l) { return l.wand ? lay.pl[l.haus] : !inK(l.x, l.z); });
+        var neubau = 0;
+        if (fiel.length) {
+            // das Land jenseits des Kreises ist belegt: ein Kranz von 24 Kästen um ihn
+            var kranz = [], N = 24, D = 400;
+            for (var j = 0; j < N; j++) { var a = (2 * Math.PI * j) / N; kranz.push({ cx: A.x + Math.cos(a) * (A.r + D), cz: A.z + Math.sin(a) * (A.r + D), phi: -a, ex: D, ez: (A.r + D) * Math.tan(Math.PI / N) + 1 }); }
+            var p = Object.assign({}, plan, { houses: fiel.map(function (i2) { return plan.houses[i2]; }), lose: fiel.map(function (i2) { return plan.lose[i2]; }), netz: G, belegt: rest.concat(kranz), kernel: "kreuzung", nGestalt: fiel.length, jahr: A.jahr, ringFiel: null, trassen: undefined });
+            var L = fasse(fiel.map(function (i2) { return Bs[i2]; }), dorfLayout(p, fiel.map(function (i2) { return ext[i2]; }), (plan.seed ^ 0x5ed1a0f3) >>> 0, Htr), p);
+            L.pl.forEach(function (q, j2) {
+                var o = q && q.obb;
+                var steht = !!o && inK(o.cx, o.cz) && rest.every(function (b) { return obbSep(o, b) >= gap; });
+                lay.pl[fiel[j2]] = steht ? q : null;
+                if (steht) { rest.push(o); neubau++; }
+            });
+            lay.roads = lay.roads.concat(L.roads.filter(function (rd) { return rd.pts.some(function (q) { return inK(q.x, q.z); }); }).map(function (rd) { return Object.assign({}, rd, { aufbau: true }); }));
+            lay.laternen = lay.laternen.concat(L.laternen.filter(function (l) { return l.wand ? lay.pl[fiel[l.haus]] : inK(l.x, l.z); }).map(function (l) { return l.wand ? Object.assign({}, l, { haus: fiel[l.haus] }) : l; }));
+        } else lay.roads = lay.roads.concat(G.edges);
+        return { jahr: A.jahr, x: A.x, z: A.z, r: A.r, abriss: fiel.length, neubau: neubau, alt: alt, neu: netzMass(lay.roads, A), richtung: Math.round(th * 1000) / 1000, teilungM: Math.round(G.teilungM * 100) / 100 };
+    }
     function obbImLos(q, e) {
         var lx = (e.x0 + e.x1) / 2,
             lz = (e.z0 + e.z1) / 2,
@@ -14955,7 +15038,10 @@
                         .concat(ort.pl.filter(Boolean).map(function (q) { return q.obb; }))
                         .map(function (o) { return Object.assign({}, o, { cx: o.cx - kern.x, cz: o.cz - kern.z }); }),
                 });
-            var L = dorfLayout(p, ext.slice(von, bis), kern ? (plan.seed ^ 0x2545f491) >>> 0 : plan.seed, H);
+            return fasse(Bt, dorfLayout(p, ext.slice(von, bis), kern ? (plan.seed ^ 0x2545f491) >>> 0 : plan.seed, H), p);
+        };
+        // die Wahrheit des Labors an EINEM Layout (der Teil, der Ring, das neue Viertel des Wiederaufbaus)
+        var fasse = function (Bt, L, p) {
             reihenSnap(Bt, L.pl, plan.norm.gap);
             for (var j = 0; j < Bt.length; j++) Bt[j].q = L.pl[j];
             brandwand(
@@ -14982,6 +15068,21 @@
         };
         var lay = teil(0, nA);
         if (nA < plan.houses.length) ringUm(lay, teil(nA, plan.houses.length, K, lay), K, nA, plan.norm.gap);
+        // DER WIEDERAUFBAU (mensch.kopplung.antwort#3): `dp.abriss` [{x, z, r, jahr}] (plan-lokal; das Jahr des Neubaus) — im
+        // Kreis fallen die Lose, die Wege, die Bäume, Felder, Stände, Brunnen, Laternen und Gegenstände; der Ort legt das
+        // Viertel im Jahr des Neubaus auf dem Raster der geplanten Stadt neu (stadt-core `aufbauNetz`) und setzt die gefallenen
+        // Häuser darauf (`dorfLayout` auf diesem Netz, die stehenden Grundrisse und das Land jenseits des Kreises belegt). Was
+        // außerhalb des Kreises steht, bleibt, wie es lag; ohne `dp.abriss` ist der Plan byte-derselbe.
+        var aufbau = Array.isArray(dp.abriss)
+            ? dp.abriss
+                  .filter(function (A) {
+                      return A && isFinite(A.x) && isFinite(A.z) && A.r > 0;
+                  })
+                  .map(function (A) {
+                      var jahr = isFinite(A.jahr) ? Number(A.jahr) : plan.schnitt.jahr + plan.schnitt.spanne;
+                      return viertelNeu(lay, { x: Number(A.x), z: Number(A.z), r: Number(A.r), jahr: jahr }, plan, Bs, ext, Htr, fasse);
+                  })
+            : [];
         var slots = [],
             slotVon = {};
         // DER TON DER LAGE (STADT_FORM): das Haus einer Kachel trägt die Palette seiner Kultur im Ton seines Orts in der Stadt
@@ -15097,6 +15198,7 @@
                 z1: Math.max(lay.welt.z1, mz.R + 17),
             };
         if (plan.chronik) aus.chronik = plan.chronik; // die Chronik der Gestalt (Staffel 2: ihr Leser ist `wachstum`)
+        if (aufbau.length) aus.wiederaufbau = aufbau[aufbau.length - 1]; // der Wiederaufbau beim Namen (Leser: der Wirt, die Station antwort#3)
         // DER PLAN, DER DAS WASSER LAS (w28-stadt-grammatik): Los, Gasse, Laterne und Trasse wichen dem Wasser SEINES Rasters aus —
         // er passt an seinem Wunsch und sonst nirgends. Die Marke reist nur mit ihm (ohne Raster kein Feld: die Goldens des
         // Exports ohne Ort bleiben byte-gleich). Leser: die Ort-Wahl (voxel-worker `ortWahl`).

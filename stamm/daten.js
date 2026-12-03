@@ -3286,6 +3286,7 @@ class AnazhRealm_daten {
             "tat.tempo": ["wiegt die Lauf-Geschwindigkeit auf {n} (im Gesetz-Band deines Körpers)", "sets the walking speed to {n} (within the law band of your body)"],
             "tat.trank": ["gibt Kreatur #{id} den Trank „{was}“", "gives creature #{id} the potion “{was}”"],
             "tat.trasse": ["legt eine Trasse von ({x0}, {z0}) nach ({x1}, {z1})", "lays a road from ({x0}, {z0}) to ({x1}, {z1})"],
+            "tat.viertel": ["lässt das Viertel um ({x}, {z}) fallen, r {r} m — der Ort baut es neu", "brings down the quarter around ({x}, {z}), r {r} m — the town rebuilds it"],
             "tat.uhr": ["stellt die Uhr auf {n}", "sets the clock to {n}"],
             "tat.und": ["{a} und {b}", "{a} and {b}"],
             "tat.unsichtbar": ["macht „{was}“ unsichtbar", "makes “{was}” invisible"],
