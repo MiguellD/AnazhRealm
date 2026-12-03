@@ -135,6 +135,12 @@ const DUNKEL_LUMA_MIN = 3;
 // nacht-farbe [26,45,65] b/r 2,50.
 // `brMin` liegt zwischen beiden. Leser: `_nachtAuge` in der Post-Kette (`_ensurePostProcessing`).
 const DUNKEL_TON = { k: 400000, licht: 1.25e-7, brMin: 1.3 };
+// (h3) DIE ÖRTLICHE ADAPTION (sehen-dunkel, `_ortAdaption`): dieselbe Fläche (`licht` bei Belichtung 1), die Stufen des Orts von der Probe
+// gesetzt (der Schreiber je Takt, `_ortAdaptionSetzen`, schweigt): steht ihre Anpassung UNTER der ersten Stützstelle (Stufe `stufe`, × 2^stufe),
+// zeigt das Bild sie um mindestens `hellMin` heller als ohne Adaption; steht sie am letzten Knoten (der Messer, Stufe 0 — der Korb), bleibt sie
+// bis auf `knotenTol` Luma gleich. Leser: `ortBlende` in der Post-Kette (`_ensurePostProcessing`) über `blendeBei` der Karte der Anpassung.
+// Vorher (main 78598277: keine örtliche Adaption) ROT beim Namen — die ganze Nacht stand mit der Blende des Feuers.
+const ORT_PROBE = { licht: 0.05, stufe: 2, hellMin: 1.5, knotenTol: 1.5 };
 const DUNKEL_TOL = 1.5;
 // (h) Die Nacht (D3-2): das Licht des Bodens im Mondlicht (0,02 Szenen-Einheiten bei Belichtung 1, unter dem Schnitt der
 // Tag-Kurve bei 0,028) bei nightFactor 1 zeigt mindestens DUNKEL_LUMA_MIN Luma — der Kontrast fadet zur Nacht aus wie die
@@ -922,6 +928,20 @@ function urteil(z) {
         v.push(
             `DUNKEL: TON DER NACHT — ein Grau unter der Stäbchen-Schwelle (${DUNKEL_TON.licht} bei Belichtung ${DUNKEL_TON.k}, nightFactor 1) zeigt ${JSON.stringify(tn.rgb)}: b/r ${(tn.rgb[2] / tn.rgb[0]).toFixed(2)} < ${DUNKEL_TON.brMin} — das Auge der Nacht mischt zu neutralem Grau: \`_nachtAuge\` (stamm/bild-kosten.js) trägt den Ton der Nacht nicht (\`NACHT_AUGE.ton\` = foundry-core \`ATMO_GESETZ.nacht.mond\`)`
         );
+    // (h3) DIE ÖRTLICHE ADAPTION
+    const oa = dk && dk.ort;
+    if (dk && !oa) v.push("ORT: ungemessen — die Probe der örtlichen Adaption fehlt (die Linse ist blind)");
+    else if (oa && oa.fehlt) v.push(`ORT: ${oa.fehlt} — die ganze Nacht steht mit der Blende des Feuers, abseits von ihm schwarz`);
+    else if (oa && !(oa.ohne >= 3 && oa.ohne <= 200 && oa.laeufe > 0))
+        v.push(`ORT: die Probe ist blind — ohne Adaption Luma ${oa.ohne} (Soll 3–200), ${oa.laeufe} Läufe der Pässe`);
+    else if (oa && !(oa.dunkel >= ORT_PROBE.hellMin * oa.ohne))
+        v.push(
+            `ORT: DUNKEL — eine Fläche, deren Anpassung unter der Stufe ${ORT_PROBE.stufe} steht (× ${2 ** ORT_PROBE.stufe}), zeigt Luma ${oa.dunkel} gegen ${oa.ohne} ohne Adaption (Soll ≥ × ${ORT_PROBE.hellMin}) — die Blende des Orts kommt nicht ins Bild: \`ortBlende\` (stamm/bild-kosten.js \`_ortAdaption\` · \`blendeBei\`) trägt sie nicht in die Ausgabe`
+        );
+    else if (oa && !(Math.abs(oa.knoten - oa.ohne) <= ORT_PROBE.knotenTol))
+        v.push(
+            `ORT: KORB — eine Fläche am letzten Knoten (der Messer, Stufe 0) zeigt Luma ${oa.knoten} gegen ${oa.ohne} ohne Adaption (Soll ± ${ORT_PROBE.knotenTol}) — die Blende hebt auch das Licht des Messers: der Korb brennt aus`
+        );
     // (j) DIE FLAMME VOR DEM AUGE DER NACHT
     const fl = z.flamme;
     if (!fl) v.push("FLAMME: die Probe lief nicht");
@@ -1101,7 +1121,7 @@ function selbsttest() {
         },
         saum: { leinwand: [321, 241], kanten: 30, abweichend: 0, dMax: 3, paritaeten: 2, gpuFehler: [] },
         rahmenEnde: { ziele: 0, n: 0, mb: 0 },
-        dunkel: { k1: 1, k4: 4, luma1: 8, luma4: 8, nachtFaktor: 1, lumaNacht: 6, tonNacht: { rgb: [6, 8, 12], k: 400000, nacht: 1 } },
+        dunkel: { k1: 1, k4: 4, luma1: 8, luma4: 8, nachtFaktor: 1, lumaNacht: 6, tonNacht: { rgb: [6, 8, 12], k: 400000, nacht: 1 }, ort: { ohne: 40, dunkel: 90, knoten: 40, laeufe: 3 } },
         flamme: {
             toene: {
                 // KERN und MANTEL: der Ton des Feuers in der EINEN Kurve (gemessen GTX 1050, licht-eine-skala, k 20 000: [255,183,109] /
@@ -1223,6 +1243,11 @@ function selbsttest() {
         ["Kontrast schwärzt die Nacht", ["dunkel.lumaNacht=", 0], /DUNKEL: das Licht der Nacht .*Post-Kette 25c/],
         ["das Auge der Nacht mischt zu neutralem Grau (der Stand von main)", ["dunkel.tonNacht.rgb=", [9, 9, 9]], /DUNKEL: TON DER NACHT — .*b\/r 1\.00 < 1\.3 .*neutralem Grau.*NACHT_AUGE\.ton/],
         ["Ton der Nacht ungemessen", ["dunkel.tonNacht"], /DUNKEL: TON DER NACHT ungemessen/],
+        ["ohne örtliche Adaption (der Stand von main)", ["dunkel.ort=", { fehlt: "r._ortAdaption fehlt" }], /ORT: r\._ortAdaption fehlt .*Blende des Feuers/],
+        ["die Blende des Orts kommt nicht ins Bild", ["dunkel.ort=", { ohne: 40, dunkel: 41, knoten: 40, laeufe: 3 }], /ORT: DUNKEL — .*Luma 41 gegen 40 .*ortBlende/],
+        ["der Korb brennt aus", ["dunkel.ort=", { ohne: 40, dunkel: 90, knoten: 60, laeufe: 3 }], /ORT: KORB — .*Luma 60 gegen 40/],
+        ["Ort-Probe blind (keine Läufe)", ["dunkel.ort=", { ohne: 40, dunkel: 90, knoten: 40, laeufe: 0 }], /ORT: die Probe ist blind/],
+        ["Ort ungemessen", ["dunkel.ort"], /ORT: ungemessen/],
         ["Ton der Nacht am Tag gemessen (blind)", ["dunkel.tonNacht.nacht=", 0], /DUNKEL: TON DER NACHT — die Probe stand bei nightFactor 0, .*blind/],
         ["Ton der Nacht im Schwarz (blind)", ["dunkel.tonNacht.rgb=", [0, 0, 0]], /DUNKEL: TON DER NACHT — .*Rot 0 .*blind/],
         ["Nacht-Probe blind", ["dunkel.nachtFaktor=", 0], /DUNKEL: die Nacht stand bei nightFactor 0/],
@@ -1451,7 +1476,7 @@ function saumProbe(ort) {
 }
 
 // DIE BÜHNE (Seiten-Kontext): die echte Welt-Szene, der echte Frame, eigene Gegenstände vor der Kamera.
-function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe) {
+function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe, ortProbe) {
     return (async () => {
         const T = window.THREE;
         const rend = st.renderer;
@@ -1875,6 +1900,33 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe)
                 // (h2) der Ton der Nacht: ein Grau unter der Stäbchen-Schwelle, nightFactor 1
                 const t = await dunkel(tonProbe.k, tonProbe.licht, true);
                 aus.dunkel = { k1: a.k, luma1: a.luma, k4: b.k, luma4: b.luma, nachtFaktor: n.nacht, lumaNacht: n.luma, tonNacht: { rgb: t.rgb, k: t.k, nacht: t.nacht } };
+                // (h3) die örtliche Adaption: die Stufen setzt die Probe, der Schreiber je Takt schweigt
+                const OU = typeof r._ortAdaption === "function" ? r._ortAdaption(null) : null;
+                if (!OU || !OU.an || !OU.v0) aus.dunkel.ort = { fehlt: "r._ortAdaption fehlt (stamm/bild-kosten.js) — die Kette trägt keine örtliche Adaption" };
+                else {
+                    const lp = Math.log2((ortProbe.licht * Math.PI) / 0.18);
+                    const stufen = (lo, v) => {
+                        OU.lo.value = lo;
+                        OU.schritt.value = 1;
+                        OU.v0.value.set(v, v, v, v);
+                        OU.v1.value.set(v, v, v, 0);
+                        OU.blendeMax.value = 2 ** v;
+                        OU.an.value = 1;
+                    };
+                    r._ortAdaptionSetzen = () => {};
+                    try {
+                        OU.an.value = 0;
+                        const ohne = await dunkel(1, ortProbe.licht);
+                        stufen(lp + 1, ortProbe.stufe); // die Anpassung unter der ersten Stützstelle: × 2^stufe
+                        const dunkelOrt = await dunkel(1, ortProbe.licht);
+                        stufen(lp - 8, ortProbe.stufe); // die Anpassung am letzten Knoten: Stufe 0
+                        const knoten = await dunkel(1, ortProbe.licht);
+                        aus.dunkel.ort = { ohne: ohne.luma, dunkel: dunkelOrt.luma, knoten: knoten.luma, laeufe: OU.laeufe };
+                    } finally {
+                        delete r._ortAdaptionSetzen;
+                        OU.an.value = 0;
+                    }
+                }
                 // (j) DIE FLAMME VOR DEM AUGE DER NACHT: dieselbe Fläche, ihr Stoff der Ton der Flamme vor der Tonkurve — wie die Tafel
                 // in `_brandFlammenZeichnen` ihn rechnet (lichtFarbe(K) × (K/kelvin[0])⁴ in 8 Bit, × die Leuchtdichte der Flamme
                 // `FEUER_LEUCHTDICHTE` ÷ `EINHEIT_LX`, licht-eine-skala — kein Bild-Ton ÷ Belichtung mehr) —, mit der Umkehr
@@ -2760,7 +2812,7 @@ function rauchProbe(ort, P) {
         await postKetteBereit(page, log, "die Leinwand-Tiefe lebt nur dort, die Wand wäre blind");
         await page.evaluate(AUSGABE_INSTALL);
         await page.evaluate(SK.SHADER_INSTALL);
-        out = await page.evaluate(buehne, N_FRAMES, DUNKEL_NACHT_LICHT, FLAMME_PROBE, TOR_PROBE, KNIE_PROBE, DUNKEL_TON);
+        out = await page.evaluate(buehne, N_FRAMES, DUNKEL_NACHT_LICHT, FLAMME_PROBE, TOR_PROBE, KNIE_PROBE, DUNKEL_TON, ORT_PROBE);
         // (j3) der GANZE Stamm (Lehre 12: über scripts/lib/stamm.cjs, ohne Kommentare): außerhalb von `_nachtAuge` liest niemand
         // die Schwellen des Auges (`fehlt.wo` nennt den Zwilling mit Datei und Zeile)
         if (out.flamme && out.flamme.quelle)
@@ -2858,6 +2910,10 @@ function rauchProbe(ort, P) {
         if (out.dunkel && out.dunkel.tonNacht)
             log(
                 `Ton der Nacht (h2): ein Grau unter der Stäbchen-Schwelle (${DUNKEL_TON.licht} bei Belichtung ${out.dunkel.tonNacht.k}, nightFactor ${out.dunkel.tonNacht.nacht}) zeigt ${JSON.stringify(out.dunkel.tonNacht.rgb)} · b/r ${(out.dunkel.tonNacht.rgb[2] / out.dunkel.tonNacht.rgb[0]).toFixed(2)} (Soll ≥ ${DUNKEL_TON.brMin})`
+            );
+        if (out.dunkel && out.dunkel.ort)
+            log(
+                `Örtliche Adaption (h3): ${out.dunkel.ort.fehlt || `dieselbe Fläche (${ORT_PROBE.licht}) ohne Adaption Luma ${out.dunkel.ort.ohne} · unter der Stufe ${ORT_PROBE.stufe} ${out.dunkel.ort.dunkel} (Soll ≥ × ${ORT_PROBE.hellMin}) · am Knoten ${out.dunkel.ort.knoten} (Soll ± ${ORT_PROBE.knotenTol}) · ${out.dunkel.ort.laeufe} Läufe`}`
             );
     } catch (e) {
         out = { error: fehlerText(e) };
