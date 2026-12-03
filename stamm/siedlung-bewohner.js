@@ -923,7 +923,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (Math.abs(realm._koerperBodenUnter(x + dx * lippeM, NaN, z + dz * lippeM) - h) > band) return true;
             return false;
         };
-        const frei = function* (x, z, amRand = true, tuer = null, bauten = false, raumR = BW.raumM) {
+        const frei0 = function* (x, z, amRand = true, tuer = null, bauten = false, raumR = BW.raumM) {
             const [ix, iz] = [Math.floor(x / BW.raumM), Math.floor(z / BW.raumM)];
             for (let i = -1; i <= 1; i++)
                 for (let j = -1; j <= 1; j++)
@@ -942,12 +942,6 @@ class AnazhRealm_siedlung_bewohner {
             const q = { x, z };
             if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true, 0, bauten))
                 return false;
-            // KEIN STAND AN DER LIPPE (sohle-kante): springt der Grund des Gesetzes binnen einer Zelle des Netzes (`lippeM`, der
-            // Schritt der nahen Stufe) um mehr als das Band des Stand-Lesers (`STAND_SICHT_BAND`), rundet das gezeichnete Netz die
-            // Kante, und kein Grund trägt ihn: der Stand-Leser liest dort das Gesetz statt der Karte. Bis hier stand in der Stadt
-            // je ein Bewohner auf und unter der Lippe eines Hangs von 5,7 m (wohnhaus #351993 bei 710.8/394.2 220 cm über dem
-            // Strahl, wohnhaus #918856 bei 707.8/397.2 214 cm darunter; Kreatur-Linse sohle: 24 von 1 164 Lesungen neben dem Band)
-            if (lippe(x, z)) return false;
             // DER STAND HÄNGT AM NETZ (siedlung.K3): am Hang lag der Stand des Besuchs hinter dem Haus, dessen Tür er besuchte —
             // frei, Land, ohne Wand, und keiner der `anschlussN` nächsten Knoten in gerader Linie frei (das Start-Dorf am Hang,
             // haus_schwarzwald #724672: vier Besuchs-Stände 16–20 m hinter seiner Rückwand, die Knoten jenseits). Der Weg
@@ -979,6 +973,15 @@ class AnazhRealm_siedlung_bewohner {
                 yield;
             }
             return false;
+        };
+        // KEIN STAND AN DER LIPPE (sohle-kante): springt der Grund des Gesetzes binnen einer Zelle des Netzes (`lippeM`, der Schritt der
+        // nahen Stufe) um mehr als das Band des Stand-Lesers (`STAND_SICHT_BAND`), rundet das gezeichnete Netz die Kante, und kein Grund
+        // trägt ihn: der Stand-Leser liest dort das Gesetz statt der Karte. Bis hier stand in der Stadt je ein Bewohner auf und unter der
+        // Lippe eines Hangs von 5,7 m (wohnhaus #351993 bei 710.8/394.2 220 cm über dem Strahl, wohnhaus #918856 bei 707.8/397.2 214 cm
+        // darunter; Kreatur-Linse sohle: 24 von 1 164 Lesungen neben dem Band). Die Frage kommt zuletzt, nur an den Platz, den alles
+        // andere frei nennt (fünf Säulen je Frage, 0,12 ms: vor dem Netz gefragt kostete sie an Lusi 2 803 Fragen, 354 ms der Liste)
+        const frei = function* (x, z, ...a) {
+            return (yield* frei0(x, z, ...a)) && !lippe(x, z);
         };
         // DAS GESETZ DES STANDS (`gilt`): was er bei seiner Geburt hielt, hält er auch gerückt (`_bewohnerStandPruefen`) — die
         // Gasse frei (`amRand`), dazu das Gesetz seiner Art (`art`, der Platz); wie die Geburt steht er erst am Rand der Gasse,
