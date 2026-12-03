@@ -7790,6 +7790,12 @@
                 for (const { ps: stueck } of _budgetStuecke(ps, (p) => p.rueck)) {
                     const e = _budgetVerbinden(stueck, g, attrs);
                     if (j) e.joint = j;
+                    // die Lage eines Stoffs über der Haut (koerper `tuchDrapieren`, leib-ruhe 23): das Stück liegt in der Lage seines
+                    // größten Teils, wie es seinen Stoff trägt (das Kleid mit der Unterhose darunter: 0,04)
+                    const gross = stueck.reduce((a, p) =>
+                        p.m.position.array.length > a.m.position.array.length ? p : a
+                    );
+                    if (gross.m.lage > 0) e.lage = gross.m.lage;
                     if (stueck[0].m.tuer) e.tuer = stueck[0].m.tuer;
                     if (stueck[0].m.rad) e.rad = stueck[0].m.rad;
                     if (stueck[0].m.welle) e.welle = stueck[0].m.welle;
