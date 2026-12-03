@@ -102,8 +102,8 @@ function lesart(jobs) {
 // ── erbe: DAS URTEIL EINES KOPFS IST DER PULS SEINES MACHERS (w28-ci-faellt-k1, 3.12.) ───────────────────────────────
 // Der Schöpfer 3.12.: „wieso haben wir noch ci's, die omen kein unterarbeiter mehr?“ — gemessen an der Radeon: der Puls 11 Schritte,
 // 272 s, die Statik trägt sie ganz; sie fuhr je Kopf bis zu DREIMAL (der Macher vor dem Schub · der Code-Check in der Cloud am Kopf
-// oder sein Erbe · der Kandidat), 588 Fahrten im Log, 231 rot. Seit hier weckt ein Kopf-Schub keinen Cloud-Lauf (check.yml und
-// gpu-probe.yml nur auf main): der Macher fährt puls-lokal.cjs --notiz an seinem Baum (EINE Quelle: der Job `puls` aus check.yml),
+// oder sein Erbe · der Kandidat), 588 Fahrten im Log, 231 rot. Seit hier weckt ein Kopf-Schub keinen Cloud-Lauf (check.yml nur auf
+// main, gpu-probe.yml fiel mit k2): der Macher fährt puls-lokal.cjs --notiz an seinem Baum (EINE Quelle: der Job `puls` aus check.yml),
 // das Urteil steht als git-Notiz am BAUM (refs/notes/puls) — der Stempel `commit-tree $T` trägt denselben Baum und erbt es ohne
 // Kette. Der Einlass liest NUR sie: grün → ERBE GRÜN (die Zeilen in der Form von ci.sh), rot → WARTET „… ist ROT“ beim Schritt,
 // keine Notiz → WARTET ohne Rot: zug-dienst.sh bereit lässt den Kopf im selben Takt fahren, der Puls am Zug-Gerät urteilt am
@@ -883,7 +883,7 @@ function siegel(s) {
 }
 // SIEGEL IM VERLAUF, VOR DER BATTERIE (26.11., z742: der grüne Stempel w28-tages-gesetz fiel im Bau an „bis zum Schluss 11 Uhr“ in einem
 // WIP-Betreff — 50 min Batterie und 18 min Zug standen vor dem Urteil, sechs Köpfe dahinter). Dieselbe Wand wie der Bau (siegel über das,
-// was der Merge brächte), nur früher: probe-tag ruft jeder Arbeiter vor dem Vorprüf-Kopf, die Wache bei jeder Ankunft, bereit() je Takt.
+// was der Merge brächte), nur früher: `zug.sh verlauf` (früher probe-tag) ruft der Macher vor dem Stempel.
 // log = git log --format="%h %s%x00%B%x01" <basis>..<sha>
 function siegelImVerlauf(log) {
     const sc = log.split("\x01").find((m) => siegel(m));
@@ -1197,6 +1197,120 @@ function vorabStatik(basis, gebaut) {
         ],
     };
 }
+// ── DIE BAU-PRÜFUNG FÄLLT NIE AM FREMDEN KOPF (3.12., z949) ─────────────────────────────────────────────────────────────
+// w28-ci-faellt-k1 und w28-stand-ruht-k1 fuhren zusammen; fiel stamm:lint oder der welt-boot-Selbsttest am Bündel, stand „KANDIDAT ROT
+// an …“ ohne Täter, beide Köpfe standen im Kandidaten und blieben GEURTEILT — der gesunde mit dem kranken. Jetzt wie die Vorab-Statik:
+// rot am Bündel ab zwei Zweigen → derselbe rote Schritt an main allein (rot: kein Täter im Zug, der Schritt ist kein Urteil über die
+// Köpfe, der Zug fährt weiter — sonst hielte ein rotes main jeden Zug, der es heilen könnte) → je Zweig auslassen → der Täter fällt
+// beim Namen („BAU-PRÜFUNG ROT an <Schritt>“, nachweis: kopf-eigen, er geht EINMAL heim), der Rest fährt neu und wird an ALLEN
+// Schritten noch einmal geprüft. Heilen mehrere Auslassungen oder keine, fährt erst das ganze Bündel alle Schritte noch einmal: grün
+// heißt Last am Gerät (der Selbsttest probt mit Zeit-Fühlern), es fahren alle; sonst fällt der jüngste der Heilenden, oder wer allein
+// gegen main rot ist, oder der jüngste Stempel.
+// Der welt-boot-Selbsttest (die Zwillings-Wände der Decke-Zahlstellen, 26.10. z37) fährt je Teil-Bündel nur, wenn DIESES unter
+// scripts/ eine Datei berührt: ein Zwilling kann nur von dort kommen, und der Selbsttest probt mit Zeit-Fühlern, die unter Last am
+// Zug-Gerät an Köpfen fielen, die kein Werkzeug berührten (z899, z944).
+function pruefSchritte(basis) {
+    const s = [["stamm:lint", "npm", ["run", "-s", "stamm:lint"]]];
+    if (git(["diff", "--name-only", `${basis}..HEAD`]).split(/\r?\n/).some((f) => f.startsWith("scripts/")))
+        s.push(["gate:welt-boot (Zwillings-Wände)", "node", ["scripts/lib/welt-boot.cjs", "--selbsttest"]]);
+    return s;
+}
+function pruefLauf(basis, nur = null) {
+    const t0 = Date.now();
+    const rot = [];
+    const schritte = pruefSchritte(basis).filter(([n]) => !nur || nur.includes(n));
+    for (const [name, cmd, a, env] of schritte) {
+        const r = laufe(cmd, a, env);
+        if (!r.ok) rot.push({ name, rest: r.rest });
+    }
+    sauber();
+    const s = ((Date.now() - t0) / 1000).toFixed(1);
+    return rot.length ? { gruen: false, s, rot, namen: rot.map((r) => r.name) } : { gruen: true, s, n: schritte.length, namen: schritte.map(([n]) => n) };
+}
+// lauf(nur) prüft den Stand im Zug-Baum, baue(specs) setzt ihn (mergeAlle auf basis); beide gestellt im Selbsttest
+function pruefStatik(basis, gebaut, { lauf = (nur) => pruefLauf(basis, nur), baue = (specs) => mergeAlle(basis, specs), jung = juengster } = {}) {
+    if (!gebaut.drin.length) return gebaut;
+    const t0 = Date.now();
+    const sek = () => ((Date.now() - t0) / 1000).toFixed(1);
+    const wort = (p) => p.rot.map((r) => `${r.name}: ${r.rest}`).join(" · ").slice(0, 400);
+    let p = lauf();
+    if (p.gruen) return { ...gebaut, zeilen: [...gebaut.zeilen, `BAU-PRÜFUNG GRÜN am Bündel (${p.namen.join(", ")}, ${p.s} s)`] };
+    // EIN Zweig: das Rot ist ein Urteil über genau ihn (wie bisher: KANDIDAT ROT, er bleibt gefahren)
+    if (gebaut.drin.length === 1) return { ...gebaut, rot: p };
+    const rotNamen = p.namen;
+    let laeufe = 1;
+    baue([]);
+    const m = lauf(rotNamen);
+    laeufe++;
+    if (!m.gruen) {
+        const voll = baue(gebaut.drin);
+        return { drin: voll.drin, zeilen: [...gebaut.zeilen, `BAU-PRÜFUNG MAIN ROT ${basis.slice(0, 8)} (kein Täter im Zug, der Zug fährt weiter, ${sek()} s): ${wort(m)}`] };
+    }
+    const fallen = [];
+    let liste = gebaut.drin.slice();
+    let ende = { drin: [], zeilen: [] };
+    let wiederholt = "";
+    for (;;) {
+        let taeter;
+        let wie;
+        const namen = p.namen;
+        if (liste.length === 1) [taeter, wie] = [[{ spec: liste[0], p }], "allein im Bündel"];
+        else {
+            const heil = liste.filter((spec) => (baue(liste.filter((x) => x !== spec)), laeufe++, lauf(namen).gruen));
+            if (heil.length === 1) [taeter, wie] = [[{ spec: heil[0], p }], "ohne ihn grün"];
+            else {
+                // mehrere oder kein Auslassen heilt: erst das ganze Bündel noch einmal an ALLEN Schritten — grün heißt, das Rot hing am
+                // Gerät, nicht an einem Kopf
+                const b = baue(liste);
+                const w = lauf();
+                laeufe++;
+                if (w.gruen) {
+                    ende = b;
+                    wiederholt = `BAU-PRÜFUNG: das Rot wiederholt sich nicht (${heil.length ? `${heil.length} Auslassungen heilen` : "kein Auslassen heilt"}, das Bündel noch einmal grün — Last am Gerät): ${wort(p)}`;
+                    break;
+                }
+                if (heil.length > 1) {
+                    const j = jung(heil);
+                    [taeter, wie] = [[{ spec: j, p: w }], `erst die Kombination mit ${heil.filter((x) => x !== j).map((x) => x.split("@")[0]).join(", ")} bricht — der jüngste Stempel fällt`];
+                } else {
+                    const allein = [];
+                    for (const spec of liste) {
+                        baue([spec]);
+                        const x = lauf(w.namen);
+                        laeufe++;
+                        if (!x.gruen) allein.push({ spec, p: x });
+                    }
+                    [taeter, wie] = allein.length ? [allein, "allein gegen main rot"] : [[{ spec: jung(liste), p: w }], "kein Auslassen heilt — der jüngste Stempel fällt"];
+                }
+            }
+        }
+        for (const t of taeter) fallen.push({ ...t, wie });
+        liste = liste.filter((x) => !taeter.some((t) => t.spec === x));
+        if (!liste.length) {
+            baue([]);
+            break;
+        }
+        // was fährt, ist an ALLEN Schritten grün (ein Auslassen kann eine andere Datei unter scripts/ öffnen)
+        const b = baue(liste);
+        p = lauf();
+        laeufe++;
+        if (p.gruen) {
+            ende = b;
+            break;
+        }
+    }
+    const weg = new Set(fallen.map((f) => f.spec.split("@")[0]));
+    return {
+        drin: ende.drin,
+        zeilen: [
+            ...gebaut.zeilen.filter((z) => !/^drin /.test(z) && !weg.has((/^gefallen (\S+?)[@:]/.exec(z) || [])[1])),
+            ...ende.zeilen,
+            ...fallen.map((f) => `gefallen ${kurzSpec(f.spec)}: BAU-PRÜFUNG ROT an ${f.p.rot[0].name} (${f.wie}): ${wort(f.p)}`),
+            ...(wiederholt ? [wiederholt] : []),
+            `BAU-PRÜFUNG: ${fallen.length} Täter (${fallen.map((f) => f.spec.split("@")[0]).join(", ")}) in ${laeufe} Läufen, ${sek()} s — es fahren: ${ende.drin.map(kurzSpec).join(" ") || "keiner"}`,
+        ],
+    };
+}
 // vorab --basis <sha|ref> <zweig@sha>… — Bau-Weg und Vorab-Statik ohne Stufe und Push (der Probe-Rahmen: selbsttest --vorab); Exit 0 =
 // es bleibt ein Kandidat
 function vorab(args) {
@@ -1234,8 +1348,12 @@ function bauRumpf(args, { trocken = false } = {}) {
     sauber();
     if (!/^[0-9a-f]{7,40}$/.test(basisRef)) holeZweig(basisRef.replace(/^origin\//, ""));
     const basis = git(["rev-parse", /^[0-9a-f]{7,40}$/.test(basisRef) ? basisRef : `origin/${basisRef.replace(/^origin\//, "")}`], INTEG);
-    const gebaut = vorabStatik(basis, mergeAlle(basis, zweige));
+    const gebaut = pruefStatik(basis, vorabStatik(basis, mergeAlle(basis, zweige)));
     for (const z of gebaut.zeilen) console.log(z);
+    if (gebaut.rot) {
+        console.log(`KANDIDAT ROT an ${gebaut.rot.rot[0].name}: ${gebaut.rot.rot[0].rest} (HEAD ${git(["rev-parse", "HEAD"]).slice(0, 8)}, nicht gestempelt)`);
+        return 1;
+    }
     const drin = gebaut.drin.map((s) => s.split("@")[0]);
     if (!drin.length) {
         console.log(`KEIN KANDIDAT: kein Zweig drin (Basis ${basis.slice(0, 8)})`);
@@ -1249,18 +1367,8 @@ function bauRumpf(args, { trocken = false } = {}) {
     // Puls am selben Kandidaten — sie fielen hier. Es bleiben stamm:lint (in keinem Job der CI) und der welt-boot-Selbsttest (nur in
     // voll 11, die beim Erbe nicht im Zug urteilt). Ein Rot der Wachstums-Wand steht jetzt im Puls; zug-dienst.sh liest es aus dem
     // roten Text (zug-rot-<id>.txt) und gibt die Köpfe frei wie vorher am Bau.
-    const pruef = [["stamm:lint", "npm", ["run", "-s", "stamm:lint"]]];
-    // die Zwillings-Wände einer Decke-Zahlstelle fassen die Zwillinge der ANDEREN Mitglieder (26.10. z37: ein setTimeout-Schlaf
-    // aus b-streu-faden, 36 min CI-ROT für eine Zeile) — der Selbsttest fährt sie in ~25 s.
-    // DIE KOSTEN HÄNGEN AN DER ÄNDERUNG (3.12., z899 und z944): der Selbsttest probt an einer synthetischen Seite mit Zeit-Fühlern
-    // (40-ms-Bilder, 400/500-ms-Schlaf) — unter Last am Zug-Gerät fiel er zweimal an Köpfen, die kein Werkzeug berührten (z944: die
-    // Linien-Suche der Trasse, an der OMEN am gemischten Stand grün). Ein Zwilling kann nur aus scripts/ kommen: der Selbsttest fährt,
-    // wenn das Bündel dort eine Datei berührt, sonst nennt der Bau das Entfallen beim Namen.
-    const skripte = git(["diff", "--name-only", `${basis}..HEAD`])
-        .split(/\r?\n/)
-        .filter((f) => f.startsWith("scripts/"));
-    if (skripte.length) pruef.push(["gate:welt-boot (Zwillings-Wände)", "node", ["scripts/lib/welt-boot.cjs", "--selbsttest"]]);
-    else console.log("welt-boot-Selbsttest entfällt: das Bündel berührt keine Datei unter scripts/");
+    // stamm:lint und der welt-boot-Selbsttest fuhren schon am Bündel (pruefStatik, mit Täter-Suche); hier bleiben die lokalen Extras
+    const pruef = [];
     // FORMAT IST KEIN URTEIL (13.11.: 5 der letzten 30 Rot-Urteile waren nur Prettier — verkehr-bild, mensch-menge ×3, halm-trieb; ein
     // Zyklus ~27 min): der Bau formatiert die vom Bündel geänderten Dateien, die der Format-Check der CI liest (die Pfade aus
     // package.json „format:check“ am Kandidaten — ein Verzeichnis steht dort für seine .js-Dateien, wie scripts/format-teile.cjs), mit
@@ -1383,6 +1491,19 @@ function zugAufbau(sha, repo = INTEG) {
     }
     return { basis: c, zweige };
 }
+// DER PULS DER HÄLFTEN (3.12., w28-ci-faellt-k2): zug-a und zug-b wecken keinen Cloud-Lauf mehr (check.yml nur auf main) — ohne
+// eigenen Puls stünde eine Hälfte 120 min ohne Urteil. Erbt die Hälfte den Puls ihres Kopfs nicht (urteilVon: EIN Kopf plus Stufe),
+// startet teile den Puls am Gerät wie fahre.sh (puls-am-geraet.sh neben zug.cjs, gelöst, Ausgabe in eine Datei — nie eine geteilte
+// Leitung); die Hälften warten am EINEN Puls-Baum (sein Schloss) nacheinander.
+function pulsStart(sha, { skript = path.join(__dirname, "puls-am-geraet.sh"), log = path.join(os.tmpdir(), "claude", `teile-${sha.slice(0, 8)}-puls.log`) } = {}) {
+    if (!fs.existsSync(skript)) return `kein ${path.basename(skript)} neben zug.cjs — die Hälfte wartet ohne Puls`;
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    const fd = fs.openSync(log, "w"); // „a“ (Anhängen) bricht das sh von Git für Windows: Exit 1 ohne Zeile, gemessen 3.12.
+    const c = spawn("sh", [skript, sha], { detached: true, stdio: ["ignore", fd, fd], windowsHide: true });
+    c.unref();
+    fs.closeSync(fd);
+    return `Puls am Gerät gestartet (pid ${c.pid}, ${log})`;
+}
 async function teile(args) {
     const trocken = args.includes("--trocken");
     const sha = git(["rev-parse", args.find((a) => !a.startsWith("--"))], INTEG);
@@ -1412,7 +1533,12 @@ async function teile(args) {
     let rot = 0;
     for (const [ziel, liste] of haelften) {
         console.log(`── ${ziel}: ${liste.map((z) => z.split("@")[0]).join(" ")}`);
-        rot += bau(["--basis", basis, ...liste, "--push", `+${ziel}`], { trocken });
+        const r = bau(["--basis", basis, ...liste, "--push", `+${ziel}`], { trocken });
+        rot += r;
+        if (r || trocken) continue;
+        const k = git(["rev-parse", "HEAD"]);
+        const u = await urteilVon(k);
+        console.log(`── ${ziel} ${k.slice(0, 8)}: ${u.wort === "LAEUFT" ? pulsStart(k) : `kein zweiter Puls — ${u.zeile}`}`);
     }
     return rot ? 1 : 0;
 }
@@ -1622,7 +1748,8 @@ const pushInhalt = (grund) => /pre-receive hook declined|rule violations|GH0\d\d
 // Kopfs trägt — das Siegel-Wort im Commit oder im Zweig-Namen —, fällt in jedem Bündel wieder. Er ist ein Urteil über den Kopf, auch
 // im Bündel: GEURTEILT, der Dienst schickt ihn EINMAL heim (heim.sh, cloud-post/<zweig>.md). Konflikt, Zwischenstand-Klassen und
 // ein fehlender Zweig hängen am Bündel oder an main und bleiben FREI.
-const kopfEigen = (zeile) => /: Siegel-Wort „[^"“]*["“] im (Commit|Zweig-Namen)/.test(zeile || "");
+// BAU-PRÜFUNG (3.12.): der Täter an stamm:lint oder am welt-boot-Selbsttest ist beim Auslassen benannt — ein Urteil über seinen Kopf
+const kopfEigen = (zeile) => /: Siegel-Wort „[^"“]*["“] im (Commit|Zweig-Namen)|: BAU-PRÜFUNG ROT an /.test(zeile || "");
 // VORAB (20.11., z631): ein Täter der Vorab-Statik wurde NICHT gefahren — er steht weder als geurteilt (sein Rot hing an main oder an
 // der Kombination) noch als „nicht gelandet“ (zug-nicht-gelandet.txt); der Dienst hält ihn in zug-vorab-rot.txt, bis sein Kopf ODER
 // main sich ändert. Das gilt auch, wenn er allein fuhr.
@@ -1712,15 +1839,15 @@ function neuerBetreff(alt, zid, waende) {
     return m ? m[1] + vor + m[2] : vor + alt;
 }
 // DAS URTEIL (rein, der Selbsttest ersetzt nur `lauf`): stempel = [{ spec, betreff }], waende = echtBefehle, statik = Set der Zweige,
-// die die Vorab-Statik fallen ließ; lauf(spec, wand) → { rot, zeile } · { ohne } (kein Urteil nach allen Fahrten) · { abbruch }; pflicht(stempel) → die Pflicht-Wände, die
-// seinem Probe-Tag fehlen (probeTagLuecke am Beitrag). Zurück: die Zeilen und die neuen Köpfe.
+// die die Vorab-Statik fallen ließ; lauf(spec, wand) → { rot, zeile } · { ohne } (kein Urteil nach allen Fahrten) · { abbruch }.
+// Zurück: die Zeilen und die neuen Köpfe.
 // DIE BASIS-PROBE (21.11., z652 und z653): „ROT allein“ beweist nur dann einen Täter, wenn dieselbe Wand an der Basis OHNE jeden
 // Stempel grün ist. z652 schrieb „TÄTER w28-herde-gesetz: Wasser-Bild ROT allein (❌ B4 REGEN … uLicht [0,0,0])“ — die Regen-Probe
 // war an main 9f24b5b8 selbst rot (Radeon 3 von 3), z653 fiel mit einem anderen Stempel an derselben Wand, der Schneider suchte zwei
 // Stunden im falschen Schnitt. Jede Wand, an der ein Stempel allein rot fällt, fährt darum EINMAL an der Basis (lauf(null, wand)):
 // fällt sie dort rot, trägt kein Stempel sie (UNSCHULDIG „… ROT auch an der Basis“, kein neuer Kopf, solange die Basis rot ist);
 // bleibt die Basis ohne Urteil, steht das beim Täter. Kosten: je roter Wand eine Fahrt.
-function taeterUrteil({ zid, stempel, waende, statik = new Set(), geraete = [], lauf, pflicht = () => [], bis = Infinity, jetzt = Date.now, basis = "" }) {
+function taeterUrteil({ zid, stempel, waende, statik = new Set(), geraete = [], lauf, bis = Infinity, jetzt = Date.now, basis = "" }) {
     const n = waende.length;
     if (stempel.length > TAETER_DECKEL.stempel || n > TAETER_DECKEL.waende)
         return { zeilen: [`TÄTER-SUCHE ABGEBROCHEN: Deckel ${TAETER_DECKEL.stempel} Stempel × ${TAETER_DECKEL.waende} Wände, der Zug trägt ${stempel.length} × ${n}`], neu: [] };
@@ -1779,7 +1906,7 @@ function taeterUrteil({ zid, stempel, waende, statik = new Set(), geraete = [], 
     }
     const neu = je
         .filter((x) => x.urteile.every((u) => !u.rot && !u.ohne && !u.basis) && !statik.has(x.st.spec.split("@")[0]))
-        .map(({ st }) => ({ spec: st.spec, betreff: tagErgaenzt(neuerBetreff(st.betreff, zid, waende.map((w) => w.kurz)), pflicht(st)) }));
+        .map(({ st }) => ({ spec: st.spec, betreff: neuerBetreff(st.betreff, zid, waende.map((w) => w.kurz)) }));
     return { zeilen, neu };
 }
 // rot-text.cjs liegt in der Quelle neben werkzeug/, installiert in dienst/ neben werkzeug/ — dieselbe Datei, zwei Orte
@@ -1920,7 +2047,6 @@ async function taeter(args) {
         try {
             u = taeterUrteil({
                 zid, stempel, waende, statik, geraete, bis, basis,
-                pflicht: (st) => (probeTagLuecke(beitrag(basis, st.spec.split("@")[1], INTEG), st.betreff) || { fehlt: [] }).fehlt,
                 lauf: (spec, w) => {
                     if (!baum || baum.spec !== spec) {
                         if (baum) baum.weg();
@@ -1963,88 +2089,21 @@ async function taeter(args) {
     }
 }
 
-// ── probe-tag: DAS BILD-TAG VOR DER FAHRT ───────────────────────────────────────────────────────────────────────────
-// dieselbe Wurzel wie taeter (z637): ein Beitrag an Sicht, Tiefe, Siedlung oder Ankunft trifft die Wände Prüfbühne S0 und Frost-Wand,
-// die nur am Kandidaten (echt omen) fahren — trägt sein Betreff sie nicht im [gpu-probe: …]-Tag, sah sie keine Probe am Zweig. Der
-// Zug lässt ihn dann nicht fahren; er wartet mit dem Grund beim Namen (zug-dienst.sh bereit). DIE EINE STELLE der Pfade und Wände,
-// je Regel EINE Wurzel — jede kam aus einem roten Zug an einer Wand, die nur am Kandidaten fährt:
-//   Bau   (z637): Sicht, Tiefe, Siedlung, Ankunft → Prüfbühne S0 und Frost-Wand (echt omen)
-//   Haus  (z648): wer Häuser stellt (Siedlung, fachwerk-Kern, Samen-Baum) → das Studio-Dorf begehen (echt radeon; Samen allein riss
-//                 „B3 Kopfraum: 4 Austritte unter 1.7 m“)
-//   Licht (z647): Himmel und Leuchten → die Tag-Achse (echt omen; die Nacht-Lichter rissen „ASYNC genesis: Uhr 0 0.56 EV“)
-const PROBE_PFLICHT = [
-    { name: "Bau", pfade: [/^stamm\/siedlung-/, /^stamm\/bild-sicht\.js$/, /^stamm\/bild-tiefe\.js$/, /^stamm\/dirigent-ankunft\.js$/], gates: ["gate:pruefbuehne-licht", "gate:weltbild-frost:echt"] },
-    { name: "Haus", pfade: [/^stamm\/siedlung-/, /^fachwerk-core\.js$/, /^samen-core\.js$/], gates: ["gate:studio-begehen"] },
-    { name: "Licht", pfade: [/^stamm\/bild-himmel\.js$/, /^welt-licht\.js$/], gates: ["gate:tag-achse:echt"] },
-];
-const PFLICHT_GATES = [...new Set(PROBE_PFLICHT.flatMap((r) => r.gates))];
-// der Beitrag eines Stempels: git diff --name-only <basis> $(git merge-tree --write-tree <basis> <sha>) (auch mit Konflikt-Markern:
-// merge-tree schreibt den Baum dann trotzdem)
-function beitrag(basis, sha, repo) {
-    const mt = git(["merge-tree", "--write-tree", basis, sha], repo, true);
-    const baum = (mt.stdout || "").split("\n")[0].trim();
-    if (!/^[0-9a-f]{40}$/.test(baum)) throw new Error(`merge-tree ${basis.slice(0, 8)} ${sha.slice(0, 8)}: ${(mt.stderr || mt.stdout || "").trim().slice(0, 200)}`);
-    return git(["diff", "--name-only", basis, baum], repo).split("\n").filter(Boolean);
-}
-// die Lücke über ALLE Regeln: je getroffener Regel die Wände, die das Tag nicht trägt; `noetig` = alle Wände der getroffenen Regeln
-function probeTagLuecke(dateien, betreff) {
-    const tag = ((/\[gpu-probe:([^\]]*)\]/.exec(betreff) || [])[1] || "").split(",").map((s) => s.trim());
-    const treffer = PROBE_PFLICHT.map((r) => ({ r, datei: dateien.find((d) => r.pfade.some((rx) => rx.test(d))) })).filter((t) => t.datei);
-    const offen = treffer.map((t) => ({ datei: t.datei, fehlt: t.r.gates.filter((g) => !tag.includes(g)) })).filter((t) => t.fehlt.length);
-    if (!offen.length) return null;
-    return { datei: offen[0].datei, fehlt: [...new Set(offen.flatMap((t) => t.fehlt))], noetig: [...new Set(treffer.flatMap((t) => t.r.gates))] };
-}
-// mehr Pflicht-Wände als der Einlass trägt, heilt kein Tag: der Grund nennt es (der Beitrag fährt in zwei Stempeln)
-function probeTagFehlt(dateien, betreff) {
-    const l = probeTagLuecke(dateien, betreff);
-    if (!l) return null;
-    const ueber = l.noetig.length > PROBE_EINLASS_MAX ? ` — ${l.noetig.length} Pflicht-Wände über dem Einlass ${PROBE_EINLASS_MAX}: den Beitrag in zwei Stempel teilen` : "";
-    return `Probe-Tag ohne ${undListe(l.fehlt)} (Beitrag fasst ${l.datei} an)${ueber}`;
-}
-// DER EINLASS DER PROBE (.github/workflows/gpu-probe.yml, Schritt „Einlass“): genau EINE Marke [gpu-probe: …] und höchstens 4 Proben je
-// Push — ein Tag darüber weist die Probe ab, und der Kopf stünde für immer an „GPU-Probe nicht GRÜN“. DIE ZAHL IST DIE ZAHL DER
-// PFLICHT-WÄNDE (21.11., saat-argument): ein Wurzel-Schnitt, der Bau, Haus und Licht trifft, braucht alle vier in EINEM Kopf — die
-// alte 3 (Läufer-Minuten, 3 × 8 min) zwang ihn in zwei Stempel, also zwei CI-Läufe und zwei Fahrten gegen 8 min Probe. Freie Proben
-// eines Auftrags bleiben bei höchstens 3 (das steht im Brief, nicht hier). Dieselbe Zahl steht in gpu-probe.yml (Schritt „Einlass“).
-const PROBE_EINLASS_MAX = 4;
-const tagProben = (betreff) => ((/\[gpu-probe:([^\]]*)\]/.exec(betreff) || [])[1] || "").split(",").map((s) => s.trim()).filter(Boolean);
-// der neue Kopf eines Unschuldigen: ohne Lücke trägt er sein Tag unverändert; fehlt eine Pflicht-Wand, trägt er ALLE Wände jeder Regel,
-// der eine fehlt, dazu die Pflicht-Wände, die sein altes Tag schon trug — und, solange der Einlass Platz lässt, genau EINE Probe des
-// alten Tags: mit Vorrang das bild: (nie eine sichtbare Änderung ohne Bild), sonst die erste. Füllen die Pflicht-Wände den Einlass
-// (Bau + Haus + Licht = 4), fällt das bild: — das Bildpaar kommt dann aus dem Bericht des Schneiders
-function tagErgaenzt(betreff, fehlt) {
-    if (!fehlt.length) return betreff;
-    const altes = tagProben(betreff);
-    const pflicht = PFLICHT_GATES.filter((g) => altes.includes(g) || PROBE_PFLICHT.some((r) => r.gates.includes(g) && r.gates.some((x) => fehlt.includes(x))));
-    const alt = altes.filter((p) => !PFLICHT_GATES.includes(p));
-    const eine = pflicht.length < PROBE_EINLASS_MAX ? alt.find((p) => p.startsWith("bild:")) || alt[0] : null;
-    const tag = `[gpu-probe: ${[...(eine ? [eine] : []), ...pflicht].join(", ")}]`;
-    // (genau EINE alte Probe, auch wenn der Einlass zwei trüge: der neue Kopf eines Unschuldigen fährt so schmal wie möglich)
-    if (/\[gpu-probe:[^\]]*\]/.test(betreff)) return betreff.replace(/\[gpu-probe:[^\]]*\]/, tag);
-    return /\[ci voll\]\s*$/.test(betreff) ? betreff.replace(/\s*\[ci voll\]\s*$/, ` ${tag} [ci voll]`) : `${betreff} ${tag}`;
-}
-// das Tag am Einlass: mehr als PROBE_EINLASS_MAX Proben ist ROT beim Namen (kein Warten heilt es, nur ein neuer Kopf)
-function probeTagEinlass(betreff) {
-    const n = tagProben(betreff).length;
-    return n > PROBE_EINLASS_MAX ? `${n} Proben im [gpu-probe: …]-Tag, höchstens ${PROBE_EINLASS_MAX} je Push (Einlass gpu-probe.yml) — nur ein neuer Kopf heilt es` : null;
-}
-// probe-tag <zweig@sha> [--basis <ref>] — der Beitrag = git diff --name-only <basis> $(merge-tree --write-tree <basis> <sha>) im Klon des
-// Dienstes; Exit 0 „PROBE-TAG OK“, 1 „PROBE-TAG FEHLT: <grund>“ (wartet), 3 „PROBE-TAG ROT: <grund>“ (der Einlass weist ab), 2 die Maschine
-function probeTag(args) {
+// ── verlauf: DAS SIEGEL IM VERLAUF VOR DER FAHRT ─────────────────────────────────────────────────────────────────────
+// DAS PROBE-TAG FIEL (3.12., w28-ci-faellt-k2): gpu-probe.yml ist fort, kein Kopf-Schub weckt eine Probe — der Zug liest kein
+// [gpu-probe: …]-Tag mehr (die Pflicht-Wände Bau · Haus · Licht, der Einlass von 4 Proben, das Ergänzen des Tags am neuen Kopf eines
+// Unschuldigen). Die Wände, die nur am Kandidaten fahren, richten am main (die volle Batterie); den Beweis am Gerät trägt das Bild des
+// Machers. Es bleibt die Siegel-Wand am Verlauf (z742).
+// verlauf <zweig@sha> [--basis <ref>] (Alias probe-tag) — Exit 0 „VERLAUF OK“, 3 „VERLAUF ROT: <grund>“, 2 die Maschine
+function verlauf(args) {
     const bi = args.indexOf("--basis");
     const spec = args.find((a, i) => !a.startsWith("--") && (bi < 0 || i !== bi + 1));
     const basis = bi >= 0 ? args[bi + 1] : "origin/main";
-    if (!spec) throw new Error("Aufruf: probe-tag <zweig@sha> [--basis <ref>]");
+    if (!spec) throw new Error("Aufruf: verlauf <zweig@sha> [--basis <ref>]");
     const sha = spec.includes("@") ? spec.split("@")[1] : spec;
-    const betreff = git(["log", "-1", "--format=%s", sha], VOLL);
-    const rot = probeTagEinlass(betreff) || siegelImVerlauf(git(["log", "--format=%h %s%x00%B%x01", `${basis}..${sha}`], VOLL));
-    if (rot) {
-        console.log(`PROBE-TAG ROT: ${rot}`);
-        return 3;
-    }
-    const grund = probeTagFehlt(beitrag(basis, sha, VOLL), betreff);
-    console.log(grund ? `PROBE-TAG FEHLT: ${grund}` : "PROBE-TAG OK");
-    return grund ? 1 : 0;
+    const rot = siegelImVerlauf(git(["log", "--format=%h %s%x00%B%x01", `${basis}..${sha}`], VOLL));
+    console.log(rot ? `VERLAUF ROT: ${rot}` : "VERLAUF OK");
+    return rot ? 3 : 0;
 }
 
 // ── Selbsttest des Urteils und der Nachwache (ohne Netz) ──────────────────────────────────────────────────────────────
@@ -2242,6 +2301,55 @@ function selbsttestVorab(pr) {
         fs.rmSync(d, { recursive: true, force: true });
     }
 }
+// die Bau-Prüfung am Bündel (z949): gestellt sind nur der Lauf (rot, solange der Täter im Stand ist) und der Bau; die Regel der Probe:
+// kein gesunder Kopf ist am fremden Rot geurteilt. Die Mutante ist der alte Bau (rot am Bündel → KANDIDAT ROT, alle stehen drin).
+function selbsttestPruef(pr) {
+    const WB = "gate:welt-boot (Zwillings-Wände)";
+    const stelle = (rotWenn) => {
+        let stand = [];
+        let n = 0;
+        const baue = (specs) => ((stand = specs.slice()), { drin: specs.slice(), zeilen: specs.map((x) => `drin ${x}`) });
+        const lauf = (nur) => {
+            n++;
+            const namen = ["stamm:lint", WB].filter((x) => !nur || nur.includes(x));
+            return rotWenn(stand, n) && namen.includes(WB) ? { gruen: false, s: "0", rot: [{ name: WB, rest: "❌ Zwilling: setTimeout-Schlaf" }], namen: [WB] } : { gruen: true, s: "0", n: namen.length, namen };
+        };
+        return { baue, lauf, jung: (l) => l[l.length - 1] };
+    };
+    const zweige = ["a@1", "b@2", "c@3"];
+    const urteil = (g) => {
+        const text = g.zeilen.join("\n");
+        const fall = new Map(zweige.map((z) => [z.split("@")[0], text.split("\n").filter((l) => l.startsWith(`gefallen ${z.split("@")[0]}@`)).pop()]).filter(([, l]) => l));
+        const drin = new Set(g.rot ? [] : g.drin.map((x) => x.split("@")[0]));
+        const da = new Set(g.drin.map((x) => x.split("@")[0]));
+        // ein roter Bau landet nichts; wer drin stand, ist geurteilt — gestellt wie nachweis (drin-Zeilen des Logs)
+        return nachweisUrteil({ zweige, inMain: new Set(g.rot ? [] : zweige.filter((z) => drin.has(z.split("@")[0]))), drin: da, gelandet: !g.rot, gefallen: new Set(fall.keys()), eigen: new Set([...fall].filter(([, l]) => kopfEigen(l)).map(([b]) => b)) })
+            .map((u) => `${u.zweig}:${u.wort}`).join(" ");
+    };
+    const regel = (u) => /a:GELANDET/.test(u) && /c:GELANDET/.test(u) && /b:GEURTEILT/.test(u);
+    const t = stelle((stand) => stand.includes("b@2"));
+    const g = pruefStatik("0".repeat(40), t.baue(zweige), t);
+    const ua = urteil(g);
+    pr(`Bau-Prüfung (a) z949: der Täter b fällt beim Namen (kopf-eigen), a und c fahren und landen — ${ua}`,
+        regel(ua) && g.drin.join() === "a@1,c@3" && g.zeilen.some((l) => /^gefallen b@2: BAU-PRÜFUNG ROT an gate:welt-boot .*ohne ihn grün/.test(l)) && !g.rot);
+    const alt = (gb, x) => ({ ...gb, rot: x.lauf() });
+    const m = stelle((stand) => stand.includes("b@2"));
+    const um = urteil(alt(m.baue(zweige), m));
+    pr(`Bau-Prüfung (b) Mutante alter Bau: das Bündel fällt am fremden Kopf (${um}) — GEFANGEN`, !regel(um) && /a:GEURTEILT/.test(um));
+    const mr = stelle(() => true);
+    const gm = pruefStatik("0".repeat(40), mr.baue(zweige), mr);
+    pr("Bau-Prüfung (c) main allein rot: kein Täter, der Zug fährt weiter beim Namen", !gm.rot && gm.drin.length === 3 && gm.zeilen.some((l) => /^BAU-PRÜFUNG MAIN ROT 00000000/.test(l)));
+    const e1 = stelle((stand) => stand.includes("b@2"));
+    const ge = pruefStatik("0".repeat(40), e1.baue(["b@2"]), e1);
+    pr("Bau-Prüfung (d) ein Zweig allein rot: KANDIDAT ROT über ihn (rot gesetzt, keine Suche)", !!ge.rot && ge.drin.join() === "b@2");
+    const fl = stelle((stand, n) => n === 1);
+    const gf = pruefStatik("0".repeat(40), fl.baue(zweige), fl);
+    pr("Bau-Prüfung (e) das Rot wiederholt sich nicht (Last): alle drei fahren, keiner fällt", !gf.rot && gf.drin.length === 3 && gf.zeilen.some((l) => /wiederholt sich nicht/.test(l)) && !gf.zeilen.some((l) => /^gefallen /.test(l)));
+    const zw = stelle((stand) => stand.includes("a@1") && stand.includes("c@3"));
+    const gz = pruefStatik("0".repeat(40), zw.baue(zweige), zw);
+    pr("Bau-Prüfung (f) erst die Kombination bricht: der jüngste der Heilenden fällt, der Rest fährt", gz.drin.join() === "a@1,b@2" && gz.zeilen.some((l) => /^gefallen c@3: BAU-PRÜFUNG ROT .*Kombination mit a/.test(l)));
+    pr("Bau-Prüfung: die Zeile des Täters ist kopf-eigen, die Zeile von main nicht", kopfEigen("gefallen b@2: BAU-PRÜFUNG ROT an stamm:lint (ohne ihn grün): x") && !kopfEigen("BAU-PRÜFUNG MAIN ROT 1234abcd (kein Täter im Zug …)"));
+}
 // die Täter-Suche an den echt-Wänden, gestellt wie z637: der Job echt aus einem check.yml-Text, drei Stempel, zwei rote Wände; ersetzt
 // ist nur der Lauf an der Karte (lauf), das Urteil ist dasselbe taeterUrteil, das der Dienst fährt
 function selbsttestTaeter(pr) {
@@ -2275,31 +2383,19 @@ function selbsttestTaeter(pr) {
     ];
     // die Basis ohne Stempel (spec null, die Basis-Probe) ist in den gestellten Fällen grün, wo der Fall sie nicht selbst stellt
     const gestellt = (rotAn) => (spec, w) => (spec && rotAn(spec, w) ? { rot: true, zeile: `❌ ${w.kurz} gestellt` } : { rot: false });
-    // laub-kante-4 fasst stamm/dirigent-ankunft.js an (Bau-Pfad): seinem Tag fehlen die Pflicht-Wände; saison-am-laub gestellt ohne Lücke
-    const pflicht = (st) => (st.spec.startsWith("w28-laub-kante-4@") ? probeTagLuecke(["stamm/dirigent-ankunft.js"], st.betreff).fehlt : []);
-    const a = taeterUrteil({ zid: "z637", stempel, waende, geraete: ["omen"], pflicht, lauf: gestellt((s) => s.startsWith("w28-einheit-sicht-2@")) });
+    const a = taeterUrteil({ zid: "z637", stempel, waende, geraete: ["omen"], lauf: gestellt((s) => s.startsWith("w28-einheit-sicht-2@")) });
     const neuL = a.neu.find((n) => n.spec.startsWith("w28-laub-kante-4@"));
     const neuS = a.neu.find((n) => n.spec.startsWith("w28-saison-am-laub@"));
     pr("Täter-Suche (a) einer allein rot an zwei Wänden → 1 TÄTER, 2 UNSCHULDIG, zwei neue Köpfe",
         a.zeilen.length === 3 && /^TÄTER w28-einheit-sicht-2: Pruefbuehne S0 ROT allein \(❌ Pruefbuehne S0 gestellt\) · Frost-Wand ROT allein/.test(a.zeilen[0]) &&
             a.zeilen.slice(1).every((z) => /^UNSCHULDIG w28-\S+: 2 von 2 roten Wänden allein GRÜN$/.test(z)) &&
             a.neu.map((n) => n.spec.split("@")[0]).join(" ") === "w28-laub-kante-4 w28-saison-am-laub");
-    pr("Täter-Suche (a) der neue Betreff: beginnt mit „Abgabe <zweig>: “, dann der Vorsatz; ohne Lücke das Tag unverändert, am Bau-Pfad die zwei Pflicht-Wände + EINE alte Probe (das bild: zuerst) — 3 Proben, durch den Einlass",
+    // der neue Betreff trägt das alte Tag unverändert: der Zug ergänzt kein [gpu-probe: …] mehr (gpu-probe.yml fiel, 3.12.)
+    pr("Täter-Suche (a) der neue Betreff: beginnt mit „Abgabe <zweig>: “, dann der Vorsatz, der Rest unverändert (kein ergänztes Tag)",
         neuS && neuS.betreff === "Abgabe w28-saison-am-laub: neuer Kopf nach rotem z637 (allein an der Radeon grün: Pruefbuehne S0, Frost-Wand) — jede Pflanzen-Klasse liest das Jahr [gpu-probe: bild:wiese@0.5] [ci voll]" &&
-            neuL && neuL.betreff === "Abgabe w28-laub-kante-4: neuer Kopf nach rotem z637 (allein an der Radeon grün: Pruefbuehne S0, Frost-Wand) — der Waldmantel trägt tiefe Kronen-Ansätze [gpu-probe: bild:wiese@0.5, gate:pruefbuehne-licht, gate:weltbild-frost:echt] [ci voll]" &&
-            probeTagFehlt(["stamm/dirigent-ankunft.js"], neuL.betreff) === null && probeTagEinlass(neuL.betreff) === null &&
-            tagErgaenzt("Abgabe w28-a: x [gpu-probe: gate:a, gate:b] [ci voll]", ["gate:pruefbuehne-licht"]) === "Abgabe w28-a: x [gpu-probe: gate:a, gate:pruefbuehne-licht, gate:weltbild-frost:echt] [ci voll]" &&
-            tagErgaenzt("Abgabe w28-a: x [ci voll]", ["gate:pruefbuehne-licht"]) === "Abgabe w28-a: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt] [ci voll]");
-    // die Mutante: das alte Anhängen (fünf Proben) — die Einlass-Wache nennt sie ROT beim Namen; die vier Pflicht-Wände eines
-    // Wurzel-Schnitts (Bau + Haus + Licht) gehen in EINEM Tag durch und lassen keine Lücke
-    const vier = "Abgabe w28-l: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt] [ci voll]";
-    pr("Einlass: ein Tag mit fünf Proben ist ROT beim Namen (die Mutante „anhängen“), die vier Pflicht-Wände gehen in EINEM Tag durch (Bau + Haus + Licht ohne Lücke), drei und keins ebenso",
-        /^5 Proben im \[gpu-probe: …\]-Tag, höchstens 4 je Push/.test(probeTagEinlass("Abgabe w28-l: x [gpu-probe: gate:post-kette, bild:wiese@0.5, gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen] [ci voll]") || "") &&
-            probeTagEinlass(vier) === null && probeTagFehlt(["stamm/siedlung-ort.js", "samen-core.js", "stamm/bild-himmel.js"], vier) === null &&
-            /^Probe-Tag ohne .*gate:tag-achse:echt.* \(Beitrag fasst /.test(probeTagFehlt(["stamm/siedlung-ort.js", "samen-core.js", "stamm/bild-himmel.js"], "Abgabe w28-l: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen] [ci voll]") || "") &&
-            probeTagEinlass("Abgabe w28-l: x [gpu-probe: gate:a, bild:wiese, gate:b] [ci voll]") === null && probeTagEinlass("Abgabe w28-l: x [ci voll]") === null);
+            neuL && neuL.betreff === `Abgabe w28-laub-kante-4: neuer Kopf nach rotem z637 (allein an der Radeon grün: Pruefbuehne S0, Frost-Wand) — der Waldmantel trägt tiefe Kronen-Ansätze ${tag}`);
     // der gepflanzte Täter: ein WIP-Betreff mit dem Sach-Wort (z742); der saubere Verlauf und das Wort als Teil eines längeren Worts gehen durch
-    pr("Siegel im Verlauf: probe-tag nennt den Commit beim Namen (WIP-Betreff mit dem Wort der Wand als Sach-Wort → ROT), ein sauberer Verlauf und das Wort im Kompositum gehen durch, das Großbuchstaben-Siegel nur groß",
+    pr("Siegel im Verlauf: verlauf nennt den Commit beim Namen (WIP-Betreff mit dem Wort der Wand als Sach-Wort → ROT), ein sauberer Verlauf und das Wort im Kompositum gehen durch, das Großbuchstaben-Siegel nur groß",
         /^Siegel-Wort „Schluss" im Commit 73fef2f082 WIP tages-gesetz: /.test(siegelImVerlauf("347bdb6552 Vorprüfung tages-gesetz 4: x\0Vorprüfung tages-gesetz 4: x\n\x01\n73fef2f082 WIP tages-gesetz: dauerH 0,5 bis zum Schluss 11 Uhr [skip ci]\0WIP tages-gesetz: dauerH 0,5 bis zum Schluss 11 Uhr [skip ci]\n\x01\n") || "") &&
             siegelImVerlauf("aaaaaaaaaa WIP x: die Ladenschlusszeit 11 Uhr, rund 20 im Einkauf\0WIP x: die Ladenschlusszeit 11 Uhr, rund 20 im Einkauf\n\x01\n") === null &&
             /^Siegel-Wort „RUND" /.test(siegelImVerlauf("bbbbbbbbbb WIP y: alles RUND\0WIP y: alles RUND\n\x01\n") || "") && siegelImVerlauf("") === null);
@@ -2383,32 +2479,6 @@ function selbsttestTaeter(pr) {
     } finally {
         fs.rmSync(pd, { recursive: true, force: true });
     }
-    // das Probe-Tag am Bau-Pfad: Sicht, Tiefe, Siedlung, Ankunft fordern beide Wände im [gpu-probe: …]-Tag
-    const t1 = probeTagFehlt(["scripts/x.cjs", "stamm/bild-sicht.js"], "Abgabe w28-a: x [gpu-probe: gate:pruefbuehne-licht, bild:genesis@0.5] [ci voll]");
-    const t2 = probeTagFehlt(["stamm/siedlung-ort.js"], "Abgabe w28-a: x [ci voll]");
-    pr("Probe-Tag am Bau-Pfad: fehlt eine Wand oder das ganze Tag, steht der Grund beim Namen; mit beiden Wänden oder ohne Bau-Pfad nichts",
-        t1 === "Probe-Tag ohne gate:weltbild-frost:echt (Beitrag fasst stamm/bild-sicht.js an)" &&
-            t2 === "Probe-Tag ohne gate:pruefbuehne-licht, gate:weltbild-frost:echt und gate:studio-begehen (Beitrag fasst stamm/siedlung-ort.js an)" &&
-            probeTagFehlt(["stamm/dirigent-ankunft.js"], "Abgabe w28-a: x [gpu-probe: gate:weltbild-frost:echt, gate:pruefbuehne-licht] [ci voll]") === null &&
-            probeTagFehlt(["stamm/bild-tiefe-alt.js", "stamm/gelaende.js", "scripts/siedlung-x.cjs"], "Abgabe w28-a: x [ci voll]") === null &&
-            probeTagFehlt(["stamm/bild-tiefe.js"], "Abgabe w28-a: x [gpu-probe: gate:pruefbuehne-licht:echt] [ci voll]") !== null);
-    // die Wände, die nur am Kandidaten fahren, je Regel am echten Fall: Samen (z648) riss das Begehen, die Nacht-Lichter (z647) die Tag-Achse
-    const samen = ["samen-core.js", "fachwerk-core.js", "stamm/siedlung-ort.js"];
-    const nacht = ["fachwerk-core.js", "stamm/bild-himmel.js", "stamm/bild-schatten.js", "welt-licht.js"];
-    const t3 = probeTagFehlt(samen, "Abgabe w28-samen-ein-baum: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:settlement] [ci voll]");
-    const t4 = probeTagFehlt(nacht, "Abgabe w28-nacht-lichter: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:pruefbuehne] [ci voll]");
-    const t5 = probeTagFehlt(["stamm/siedlung-tor.js", "welt-licht.js"], "Abgabe w28-a: x [gpu-probe: gate:tag-achse:echt] [ci voll]");
-    pr("Probe-Tag je Regel: der Samen-Stempel von z648 wartet am Begehen, der Nacht-Stempel von z647 an Begehen und Tag-Achse; mit den Wänden nichts; vier Pflicht-Wände trägt der Einlass (der Grund nennt die Lücke, kein Teilen)",
-        t3 === "Probe-Tag ohne gate:studio-begehen (Beitrag fasst samen-core.js an)" &&
-            t4 === "Probe-Tag ohne gate:studio-begehen und gate:tag-achse:echt (Beitrag fasst fachwerk-core.js an)" &&
-            probeTagFehlt(samen, "Abgabe w28-a: x [gpu-probe: gate:studio-begehen, gate:pruefbuehne-licht, gate:weltbild-frost:echt] [ci voll]") === null &&
-            probeTagFehlt(nacht, "Abgabe w28-a: x [gpu-probe: gate:tag-achse:echt, gate:studio-begehen, gate:pruefbuehne-licht] [ci voll]") === null &&
-            probeTagFehlt(["stamm/bild-schatten.js", "scripts/lib/licht-linsen.cjs"], "Abgabe w28-a: x [ci voll]") === null &&
-            t5 === "Probe-Tag ohne gate:pruefbuehne-licht, gate:weltbild-frost:echt und gate:studio-begehen (Beitrag fasst stamm/siedlung-tor.js an)");
-    pr("Neuer Kopf je Regel: fehlt das Begehen, bleiben die Bau-Wände des alten Tags und das bild: (drei Pflicht-Wände + das bild: = 4); erst am vollen Einlass (alle vier Pflicht-Wände) fällt das bild:; fehlt nur die Tag-Achse, bleibt das bild:",
-        tagErgaenzt("Abgabe w28-a: x [gpu-probe: bild:dorf@0.5, gate:pruefbuehne-licht, gate:weltbild-frost:echt] [ci voll]", ["gate:studio-begehen"]) === "Abgabe w28-a: x [gpu-probe: bild:dorf@0.5, gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen] [ci voll]" &&
-            tagErgaenzt("Abgabe w28-a: x [gpu-probe: bild:dorf@0.5, gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen] [ci voll]", ["gate:tag-achse:echt"]) === "Abgabe w28-a: x [gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt] [ci voll]" &&
-            tagErgaenzt("Abgabe w28-a: x [gpu-probe: bild:genesis@0, gate:pruefbuehne] [ci voll]", ["gate:tag-achse:echt"]) === "Abgabe w28-a: x [gpu-probe: bild:genesis@0, gate:tag-achse:echt] [ci voll]");
 }
 // die roten Zeilen der Zeit-Tafel ((T) ALT · (T) UNGEMESSEN) aus der Ausgabe von diag-ci-deckung.cjs — nur sie, nie fremdes Rot
 const zeitRest = (text) =>
@@ -2522,6 +2592,21 @@ function selbsttest(args = []) {
     pr("Format: stamm/x.js und phyto-core.js geprüft, stamm/u/y.js · stamm/k.json · scripts/z.cjs nicht",
         formatGeprueft("stamm/x.js", fp) && formatGeprueft("phyto-core.js", fp) && !formatGeprueft("stamm/u/y.js", fp) && !formatGeprueft("stamm/k.json", fp) && !formatGeprueft("scripts/z.cjs", fp));
     selbsttestTaeter(pr);
+    selbsttestPruef(pr);
+    {
+        // der Puls der Hälften: gelöst gestartet, die Ausgabe in der Datei; ohne Skript beim Namen, kein Wurf
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "zug-teile-"));
+        const sk = path.join(d, "p.sh");
+        fs.writeFileSync(sk, 'echo "PULS $1"\n');
+        const log = path.join(d, "p.log");
+        const z = pulsStart("ab".repeat(20), { skript: sk, log });
+        const halt = new Int32Array(new SharedArrayBuffer(4));
+        for (let i = 0; i < 100 && !(fs.existsSync(log) && fs.readFileSync(log, "utf8").includes("PULS")); i++) Atomics.wait(halt, 0, 0, 100);
+        const inhalt = fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
+        pr("teile: der Puls der Hälfte startet gelöst und schreibt in seine Datei; ohne Skript steht es beim Namen",
+            /^Puls am Gerät gestartet \(pid \d+/.test(z) && inhalt.trim() === `PULS ${"ab".repeat(20)}` && /^kein fehlt\.sh neben zug\.cjs/.test(pulsStart("cd".repeat(20), { skript: path.join(d, "fehlt.sh"), log })));
+        fs.rmSync(d, { recursive: true, force: true });
+    }
     selbsttestPuffer(pr);
     {
         // der Fall z670: eine grüne Zeile über 300 Zeichen vor der roten Urteils-Zeile, davor ein roter Fall; die Mutante ist das alte Gesetz
@@ -2578,7 +2663,7 @@ function selbsttestPuffer(pr) {
     pr(`Puffer-Grenze: jeder git-Leser der Dienst-Skripte trägt maxBuffer${funde.length ? ` — OHNE: ${funde.join(", ")}` : ""}`, !funde.length);
 }
 
-if (require.main !== module) module.exports = { erbeAusNotiz, loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilVon, pulsUrteil, notizAmBaum, kandidatUrteil, NOTIZ_REF, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, taeterUrteil, echtBefehle, neuerBetreff, probeTagFehlt };
+if (require.main !== module) module.exports = { erbeAusNotiz, loeseDatei, loeseBlock, loeseKarte, dreiWege, urteilVon, pulsUrteil, notizAmBaum, kandidatUrteil, NOTIZ_REF, nachwacheUrteil, zweigeZwischen, nachweisUrteil, zugAufbau, rotSchritte, erbeUrteil, battUrteil, mainRotRufe, mainRotEintrag, WACKEL_RE, mergeAlle, vorabLauf, vorabStatik, pruefStatik, taeterUrteil, echtBefehle, neuerBetreff };
 else (async () => {
     const [verb, ...args] = process.argv.slice(2);
     let rc = 2;
@@ -2597,10 +2682,10 @@ else (async () => {
         else if (verb === "vorab") rc = vorab(args);
         else if (verb === "nachweis") rc = nachweis(args);
         else if (verb === "taeter") rc = await taeter(args);
-        else if (verb === "probe-tag") rc = probeTag(args);
+        else if (verb === "verlauf" || verb === "probe-tag") rc = verlauf(args);
         else if (verb === "erbe") rc = await erbe(args);
         else if (verb === "nachwache") rc = await nachwache();
-        else console.log("zug.sh erbe|bau|vorab|urteil|teile|wackler|landen|nachwache|punkte|nachweis|taeter|probe-tag|selbsttest [--vorab] — siehe zug.md");
+        else console.log("zug.sh erbe|bau|vorab|urteil|teile|wackler|landen|nachwache|punkte|nachweis|taeter|verlauf|selbsttest [--vorab] — siehe zug.md");
     } catch (e) {
         console.log(`zug ${verb} FEHLER: ${e.message}`);
         rc = 2;

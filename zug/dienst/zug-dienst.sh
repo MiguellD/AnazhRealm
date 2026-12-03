@@ -6,9 +6,9 @@
 # auf die Log-Zeile eines Vorgängers, und eine Hand-Fahrt neben dem Dienst gibt es nicht (das Schloss weist den Zweiten ab).
 #
 # BEREIT heißt, alles zugleich: der Kopf-Betreff beginnt mit „Abgabe“ · der Kopf stand noch in keinem Zug (zug-gefahren.txt: ein
-# gefahrener Kopf fährt erst mit neuem Kopf wieder — kein Heil-Karussell) und steht nicht in main · Code-Check am Kopf GRÜN ·
-# berührt der Zweig das Spiel oder trägt der Betreff [gpu-probe: …], dann die GPU-Probe am Kopf GRÜN („nie sichtbare Änderung ohne
-# Bild landen“) · das Bündel ist konfliktfrei und seine WAND-SUMME GRÜN (wand-summe.sh). Nie -pm-Zweige. Höchstens 4 Zweige je Zug.
+# gefahrener Kopf fährt erst mit neuem Kopf wieder — kein Heil-Karussell) und steht nicht in main · kein roter Puls des Machers am
+# Baum (zug.sh erbe, 3.12.; keine GPU-Probe am Kopf mehr — gpu-probe.yml fiel)
+# · das Bündel ist konfliktfrei und seine WAND-SUMME GRÜN (wand-summe.sh). Nie -pm-Zweige. Höchstens 4 Zweige je Zug.
 #
 # ZUSTAND (in /tmp/claude/dienst, überlebt jeden Neustart): zug.nr = die jüngste Zug-Nummer · zug.fahrt = „<id> <zweig@sha> …“,
 # solange ein Zug unterwegs ist. Stirbt der Dienst mitten im Zug, nimmt der nächste Start ihn wieder auf: mit Kandidat ab dem
@@ -67,69 +67,8 @@ taeter_anstoss() {
     ) </dev/null &
     echo "$(date +%H:%M) $id: Täter-Suche angestoßen (eigener Prozess, Sperre $TAETER_SPERRE)" >>"$L"
 }
-# NACHGEGEBEN IST KEIN URTEIL — AN JEDEM KOPF (22.11.): die Probe wich einem Karten-Job der CI auf demselben Läufer („NACHGEGEBEN:
-# Karten-Job „echt omen …“ wartet auf diesen Läufer“) und endet als „failure“ ohne Urteil (11.11.: w28-stadt-grammatik 4073fb2f
-# wartete 100 min). Bis heute stieß der Dienst sie nur an Stempel-Köpfen neu an (ein Block in der Schleife von bereit(), der Lauf aus
-# der ci.sh-Zeile „lauf:“) — an Vorprüf-Köpfen niemand: 22.11. 08:06 drei Proben (stufe-ein-auge, front-klang-koerper, front-technik),
-# 09:31 stern-uhr 14655923, jede von Hand. EIN Takt, EINE Regel für jeden Kopf: nachgeben_neu liest die Probe-Posten der letzten 3 h.
-# nachgeben_posten — die Posten in koordination (probe-post/<zweig>/<sha8>.md, gpu-probe.yml „Post nach koordination“), berührt in
-# den letzten 3 h, deren ERSTE Zeile „# GPU-PROBE <sha8> — NACHGEGEBEN“ sagt; je Posten „<zweig> <sha8> <lauf>“. Der Lauf ist der,
-# den der Posten selbst nennt (dritte Zeile „… · Lauf <url>/actions/runs/<id>“): der Lauf, der ihn schrieb — nie ein gesuchter
-# (20.11.: die tote ci-runs.tmp gab den Lauf eines fremden Zweigs, der Anstoß fiel mit 403). Ein git log und ein git grep, je Takt.
-NACHGEBEN_FRIST_S=1200
-nachgeben_posten() {
-    local p
-    p=$(git -C $R log --since="3 hours ago" --format= --name-only origin/koordination -- probe-post/ 2>/dev/null |
-        grep -E '^probe-post/.+/[0-9a-f]{8}[.]md$' | sort -u)
-    [ -n "$p" ] || return 0
-    git -C $R grep -n -E -e '^# GPU-PROBE [0-9a-f]{8} ' -e '/actions/runs/[0-9]+$' origin/koordination -- $p 2>/dev/null | awk '
-        { s = $0; sub(/^origin\/koordination:/, "", s); i = index(s, ".md:"); f = substr(s, 1, i + 2); r = substr(s, i + 4)
-          n = r; sub(/:.*/, "", n); z = substr(r, length(n) + 2) }
-        n == 1 && z ~ /^# GPU-PROBE [0-9a-f]+ — NACHGEGEBEN/ { nach[f] = 1 }
-        n == 3 { l = z; sub(/.*\/actions\/runs\//, "", l); lauf[f] = l }
-        END { for (f in nach) { b = f; sub(/^probe-post\//, "", b); h = b; sub(/.*\//, "", h); sub(/[.]md$/, "", h); sub(/\/[^\/]*$/, "", b); print b, h, lauf[f] } }'
-}
-# die vier Rufe nach draußen — der Selbsttest ersetzt sie (Funktions-Überschreibung, kein Netz); der Token wird nie gedruckt
-koord_abruf() { git -C $R fetch -q origin "+refs/heads/koordination:refs/remotes/origin/koordination" 2>/dev/null; }
-# gelandet <sha40> — der Kopf ist Vorfahr von main (sein Stempel fuhr im Zug): seine Probe hat keinen Leser mehr
-gelandet() { git -C $R merge-base --is-ancestor "$1" refs/remotes/origin/main 2>/dev/null; }
-koepfe_abruf() { git -C $R ls-remote origin "$@" 2>/dev/null; }
-lauf_neu() {
-    local pt
-    pt=$(printf 'protocol=https\nhost=github.com\n\n' | git -C $R credential fill 2>/dev/null | sed -n 's/^password=//p')
-    curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $pt" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/MiguellD/AnazhRealm/actions/runs/$1/rerun-failed-jobs"
-}
-# nachgeben_neu — einmal je Takt der Schleife: je NACHGEGEBEN-Posten, dessen Zweig-Kopf am Ursprung NOCH mit <sha8> beginnt (ein
-# weitergezogener Kopf trägt seine eigene Probe), die gefallenen Jobs seines Laufs neu — je Kopf höchstens alle 20 min (Marke
-# $W/probe-neu-<sha8>, ihre mtime ist die Frist). Ein ls-remote nur für die Zweige der Posten, nur wenn einer nachgab.
-# EIN GELANDETER KOPF HAT KEINEN LESER (22.11. 16:26): der Vorprüf-Zweig leib-nah-ganz ecb439e6 blieb nach der Landung seines
-# Stempels (z673) am Ursprung stehen, sein Posten sagte NACHGEGEBEN — der Takt stieß die Probe alle 20 min neu an (15:31, 16:26,
-# je Anstoß eine Probe an einer Karte, die nachgab oder ohne Leser urteilte). Ein Kopf, der Vorfahr von main ist, fällt aus dem Takt.
-nachgeben_neu() {
-    local b h voll pl pm pc refs
-    koord_abruf || { echo "$(date +%H:%M) nachgeben: Abruf von koordination scheiterte — kein Neu-Anstoß in diesem Takt" >>"$L"; return 0; }
-    nachgeben_posten >"$W/nachgeben.posten"
-    [ -s "$W/nachgeben.posten" ] || return 0
-    refs=$(awk '{ print "refs/heads/" $1 }' "$W/nachgeben.posten")
-    koepfe_abruf $refs >"$W/nachgeben.koepfe"
-    [ -s "$W/nachgeben.koepfe" ] || { echo "$(date +%H:%M) nachgeben: ls-remote gab keinen Kopf für $(wc -l <"$W/nachgeben.posten") nachgegebene Posten — kein Neu-Anstoß in diesem Takt" >>"$L"; return 0; }
-    awk 'FNR == NR { k[$2] = $1; next } substr(k["refs/heads/" $1], 1, 8) == $2 { print $1, $2, k["refs/heads/" $1], $3 }' "$W/nachgeben.koepfe" - <"$W/nachgeben.posten" >"$W/nachgeben.faellig"
-    while read -r b h voll pl; do
-        pm="$W/probe-neu-$h"
-        [ -f "$pm" ] && [ $(($(date +%s) - $(mzeit "$pm"))) -le $NACHGEBEN_FRIST_S ] && continue
-        touch "$pm"
-        if gelandet "$voll"; then
-            echo "$(date +%H:%M) $b $h: GPU-Probe NACHGEGEBEN, der Kopf ist in main gelandet — kein Neu-Anstoß" >>"$L"
-            continue
-        fi
-        if [ -z "$pl" ]; then
-            echo "$(date +%H:%M) $b $h: GPU-Probe NACHGEGEBEN, der Posten nennt keinen Lauf — kein Neu-Anstoß" >>"$L"
-            continue
-        fi
-        pc=$(lauf_neu "$pl")
-        echo "$(date +%H:%M) $b $h: GPU-Probe NACHGEGEBEN → neu angestoßen (Lauf $pl, HTTP $pc)" >>"$L"
-    done <"$W/nachgeben.faellig"
-}
+# NACHGEGEBEN FIEL MIT DER PROBE (3.12., w28-ci-faellt-k2): gpu-probe.yml ist fort, kein Posten probe-post/ entsteht mehr — der Takt,
+# der nachgegebene Proben neu anstieß (nachgeben_neu, 22.11.), hat nichts mehr zu lesen.
 # DIE NACHWACHE OHNE GERÄT (LANDUNG ≤ 10 MIN, 23.11.): nach der Landung fährt check.yml auf main die volle Batterie auf ubuntu, nie
 # blockierend — der Zug wartet nicht auf sie und hält nie. nachwache_takt fragt höchstens alle NACHWACHE_FRIST_S (zug.sh nachwache:
 # das Urteil des jüngsten fertigen Laufs auf main) und schreibt nur ein NEUES Urteil (je Wort und main-Kopf, Marke
@@ -265,6 +204,19 @@ nicht_gelandet_koepfe() {
     [ -s "$1" ] || return 0
     awk '!(($1 " " $2) in g) { g[$1 " " $2] = 1; print }' "$1"
 }
+# DER ÜBERHOLTE STEMPEL RUHT (3.12., w28-ci-faellt-k1): seit der Zweig-Name …-k<n> der Stempel ist, sieht der Zug auch die
+# Stempel, deren Betreff kein „Abgabe“ trug — gezählt 101 …-k<n>-Zweige, 2 ohne „Abgabe“: w28-haus-netz-1-k1 (ohne Inhalt, sein
+# Elter in main — ruht schon) und w28-stand-ruht-k1, überholt von w28-stand-ruht-k2. Ein …-k<n>, zu dem origin ein …-k<m> mit m > n
+# desselben Stamms trägt, ist überholt: der Macher stempelte neu, der alte Kopf fährt nie mehr. ueberholte_koepfe <refs> → „<zweig>
+# <kopf> <überholt-von>“ je überholtem Kopf (EIN awk über die ls-remote-Liste).
+ueberholte_koepfe() {
+    [ -s "$1" ] || return 0
+    awk '
+        { b = $2; sub("^refs/heads/", "", b) }
+        match(b, /-k[0-9]+$/) { st = substr(b, 1, RSTART - 1); k = substr(b, RSTART + 2) + 0; kopf[b] = $1; stamm[b] = st; nr[b] = k; if (k > hoch[st]) { hoch[st] = k; hn[st] = b } }
+        END { for (b in kopf) if (nr[b] < hoch[stamm[b]]) print b, kopf[b], hn[stamm[b]] }
+    ' "$1" | sort
+}
 # --selbsttest-sammeln: ohne Karte, ohne Netz — die offenen Köpfe an einem gestellten Stand, jede Regel ein Zweig der Liste
 if [ "$1" = "--selbsttest-sammeln" ]; then
     n=0 ok=0
@@ -287,6 +239,18 @@ if [ "$1" = "--selbsttest-sammeln" ]; then
     pr "ohne gefahrenen Stand fährt auch der erste Name" "$(offene_koepfe "$X/refs" "$X/fehlt" | tr '\n' '|')" "aaa refs/heads/w28-a|$soll"
     printf 'w28-b bbb\nw28-d-wip d00\n' >"$X/ruht"
     pr "ein Kopf, der ruht, fällt samt seinem Zwilling; ein ANDERER Kopf desselben Zweigs fährt" "$(offene_koepfe "$X/refs" "$X/gefahren" "$X/ruht" | tr '\n' '|')" "ccc refs/heads/w28-c|ddd refs/heads/w28-d-wip|fff refs/heads/w28-f|"
+    {
+        printf 'a1\trefs/heads/w28-stand-ruht-k1\n'
+        printf 'a2\trefs/heads/w28-stand-ruht-k2\n'
+        printf 'b9\trefs/heads/w28-leib-ruhe-1-k9\n'
+        printf 'b16\trefs/heads/w28-leib-ruhe-1-k16\n' # k16 > k9: die Zahl, nie die Schrift
+        printf 'c1\trefs/heads/w28-haus-netz-1-k1\n'   # allein: fährt
+        printf 'd1\trefs/heads/w28-haus-netz-k2\n'     # ein ANDERER Stamm (ohne -1): überholt w28-haus-netz-1-k1 nicht
+        printf 'e1\trefs/heads/w28-e\n'                # kein …-k<n>
+    } >"$X/krefs"
+    pr "überholt: …-k1 unter …-k2 und …-k9 unter …-k16 ruhen, ein Stempel allein und ein fremder Stamm nicht" "$(ueberholte_koepfe "$X/krefs" | tr '\n' '|')" "w28-leib-ruhe-1-k9 b9 w28-leib-ruhe-1-k16|w28-stand-ruht-k1 a1 w28-stand-ruht-k2|"
+    # die Mutante: der Vergleich als Schrift (k9 > k16) ließe den neuen Stempel ruhen
+    pr "überholt: die Mutante „Schrift statt Zahl“ fällt" "$(ueberholte_koepfe "$X/krefs" | grep -c 'k16 b16')" 0
     : >"$X/leer"
     pr "eine leere Liste gibt nichts" "$(offene_koepfe "$X/leer" "$X/gefahren" | tr '\n' '|')" ""
     # der Fall 21.11.: 361 Zeilen für 3 Köpfe — je Kopf die erste Zeile; ein NEUER Kopf desselben Zweigs ist eine eigene Zeile
@@ -300,54 +264,6 @@ if [ "$1" = "--selbsttest-sammeln" ]; then
     echo "w28-feld-fuss 77aa z585 nicht im Kandidaten" >>"$X/nicht"
     pr "nicht gelandet: $(grep -c . "$X/nicht") Zeilen lesen sich als 4 Köpfe, je die erste Fahrt" "$(nicht_gelandet_koepfe "$X/nicht" | cut -d' ' -f1-3 | tr '\n' '|')" "w28-ankunft-faden 49c7 z455|w28-feld-fuss 92b8 z456|w28-licht-kern 1062 z482|w28-feld-fuss 77aa z585|"
     pr "nicht gelandet: keine Datei gibt nichts" "$(nicht_gelandet_koepfe "$X/fehlt" | tr '\n' '|')" ""
-    # NACHGEGEBEN AN JEDEM KOPF (22.11.): ein gestelltes koordination (git am Tisch, Posten im Format von gpu-probe.yml), die drei
-    # Rufe nach draußen überschrieben — je Fall der Name im ROT. Die Frist läuft über die gestellte mtime der Marke, nie über Warten.
-    R=$X/r W=$X/w L=$X/w/log
-    mkdir -p "$R" "$W"
-    posten() { # <zweig> <sha8> <urteil> <lauf>
-        mkdir -p "$R/probe-post/$1"
-        printf '# GPU-PROBE %s — %s\n\nZweig `%s` · Kopf %s00000000000000000000000000000000 · Läufer omen · 22.11. 09:31 · Wanduhr ab Push 900 s · Lauf https://github.com/MiguellD/AnazhRealm/actions/runs/%s\n\nRuf: `gate:x`\n\n## Läufer omen — %s\n\nNACHGEGEBEN: Karten-Job „echt omen“ wartet auf diesen Läufer\n' "$2" "$3" "$1" "$2" "$4" "$3" >"$R/probe-post/$1/$2.md"
-    }
-    git -C "$R" init -q
-    posten alt-zweig 77770000 NACHGEGEBEN 100 # älter als 3 h: kein Takt sieht ihn
-    git -C "$R" -c core.autocrlf=false add -A && GIT_COMMITTER_DATE="$(($(date +%s) - 4 * 3600)) +0100" git -C "$R" -c user.name=t -c user.email=t@t commit -q -m alt
-    posten stern-uhr 14655923 NACHGEGEBEN 101                   # (1) Vorprüf-Kopf auf beliebigem Zweig
-    posten w28-stempel bbbb2222 NACHGEGEBEN 102                 # (2) Stempel-Kopf
-    posten w28-weiter cccc3333 NACHGEGEBEN 103                  # (3) der Kopf zog weiter
-    posten front-rot eeee4444 ROT 104                           # (5) ROT
-    posten front-gruen ffff5555 "GRÜN · ROT wie an main (bekannt): x" 105 # (5) GRÜN
-    posten cloud/tief 99990000 NACHGEGEBEN 106                  # ein Zweig mit Schrägstrich
-    posten leib-gelandet aaaa1111 NACHGEGEBEN 107               # (8) der Kopf ist Vorfahr von main
-    git -C "$R" -c core.autocrlf=false add -A && git -C "$R" -c user.name=t -c user.email=t@t commit -q -m neu && git -C "$R" update-ref refs/remotes/origin/koordination HEAD
-    koord_abruf() { :; }
-    gelandet() { [ "$1" = aaaa111100000000000000000000000000000000 ]; }
-    koepfe_abruf() {
-        printf '%s\t%s\n' 1465592300000000000000000000000000000000 refs/heads/stern-uhr bbbb222200000000000000000000000000000000 refs/heads/w28-stempel \
-            dddd444400000000000000000000000000000000 refs/heads/w28-weiter eeee444400000000000000000000000000000000 refs/heads/front-rot \
-            ffff555500000000000000000000000000000000 refs/heads/front-gruen 9999000000000000000000000000000000000000 refs/heads/cloud/tief \
-            7777000000000000000000000000000000000000 refs/heads/alt-zweig aaaa111100000000000000000000000000000000 refs/heads/leib-gelandet
-    }
-    lauf_neu() { echo "$1" >>"$X/neu"; echo 201; }
-    : >"$X/neu"
-    nachgeben_neu
-    hat() { grep -qx "$1" "$X/neu" && echo 0 || echo 1; }
-    fehlt() { grep -qx "$1" "$X/neu" && echo 1 || echo 0; }
-    pr "nachgeben (1) Vorprüf-Kopf stern-uhr 14655923 NACHGEGEBEN → Neulauf" "$(hat 101)" 0
-    pr "nachgeben (1) die Log-Zeile nennt Kopf, Lauf, HTTP" "$(grep -c "stern-uhr 14655923: GPU-Probe NACHGEGEBEN → neu angestoßen (Lauf 101, HTTP 201)" "$L")" 1
-    pr "nachgeben (2) Stempel-Kopf w28-stempel NACHGEGEBEN → Neulauf" "$(hat 102)" 0
-    pr "nachgeben (3) der Kopf zog weiter (dddd4444 statt cccc3333) → kein Neulauf" "$(fehlt 103)" 0
-    pr "nachgeben (5) der Posten sagt ROT → kein Neulauf" "$(fehlt 104)" 0
-    pr "nachgeben (5) der Posten sagt GRÜN → kein Neulauf" "$(fehlt 105)" 0
-    pr "nachgeben (6) ein Zweig mit Schrägstrich (cloud/tief) → Neulauf" "$(hat 106)" 0
-    pr "nachgeben (7) ein Posten älter als 3 h → kein Neulauf" "$(fehlt 100)" 0
-    pr "nachgeben (8) der Kopf ist in main gelandet (leib-gelandet aaaa1111) → kein Neulauf" "$(fehlt 107)" 0
-    pr "nachgeben (8) die Log-Zeile nennt den gelandeten Kopf" "$(grep -c "leib-gelandet aaaa1111: GPU-Probe NACHGEGEBEN, der Kopf ist in main gelandet — kein Neu-Anstoß" "$L")" 1
-    : >"$X/neu"
-    nachgeben_neu
-    pr "nachgeben (4) zweiter Takt innerhalb von 20 min → kein zweiter Neulauf" "$(grep -c . "$X/neu")" 0
-    touch -d "@$(($(date +%s) - 1260))" "$W/probe-neu-14655923"
-    nachgeben_neu
-    pr "nachgeben (4) nach 21 min (gestellte mtime der Marke) stößt der Takt wieder an" "$(tr '\n' ' ' <"$X/neu")" "101 "
     rm -rf "$X"
     echo "zug-dienst selbsttest-sammeln: $ok von $n grün"
     [ $ok = $n ]
@@ -372,6 +288,11 @@ bereit() {
         mv "$W/zug-vorab-rot.txt.neu" "$W/zug-vorab-rot.txt"
     fi
     local ruht="$W/zug-kopf-ruht.txt"
+    ueberholte_koepfe "$W/zug-nie-leer.refs" | while read -r b sha von; do
+        grep -q "^$b $sha" "$ruht" 2>/dev/null && continue
+        echo "$b $sha" >>"$ruht"
+        echo "$(date +%H:%M) ÜBERHOLT $b ${sha:0:8}: origin trägt $von — der alte Stempel ruht" >>"$L"
+    done
     offene_koepfe "$W/zug-nie-leer.refs" "$G" "$ruht" >"$W/zug-nie-leer.offen"
     while read -r sha ref; do
         b=${ref#refs/heads/}
@@ -421,7 +342,8 @@ bereit() {
         # eec204c0 lag seit 11:53 in punkte-maschine und galt den ganzen Tag als wartend)
         git -C $R merge-base --is-ancestor "$sha" origin/punkte-maschine 2>/dev/null && { echo "$b $sha" >>"$ruht"; continue; }
         # DAS URTEIL DES KOPFS IST DER PULS SEINES MACHERS (w28-ci-faellt-k1, 3.12.): kein Kopf-Schub weckt mehr einen Cloud-Lauf
-        # (check.yml und gpu-probe.yml nur auf main). `zug.sh erbe` liest die Notiz am Baum (refs/notes/puls, puls-lokal.cjs --notiz):
+        # (check.yml nur auf main; gpu-probe.yml fiel mit w28-ci-faellt-k2).
+        # `zug.sh erbe` liest die Notiz am Baum (refs/notes/puls, puls-lokal.cjs --notiz):
         # GRÜN fährt, ein ROTER Puls des Machers bleibt beim Schritt draußen, ohne Notiz fährt der Kopf im selben Takt — der Puls am
         # Zug-Gerät urteilt am Kandidaten (fahre.sh), mehrere fahren als EIN Bündel. Gefallen mit dem Cloud-Lauf am Kopf: der Weg über
         # ci.sh am eigenen SHA (ERBE KEINS), „Code-Check nicht GRÜN“, der übersprungene Check des Stempels mit Inhalt, die Wand „die
@@ -612,7 +534,6 @@ while true; do
         git -C $R -c pack.threads=4 repack --geometric=2 -d --write-midx </dev/null >"$S/repack.log" 2>&1
         echo "$(date +%H:%M) Packs gefaltet: $packs → $(ls "$R/.git/objects/pack/" 2>/dev/null | grep -c ".pack$")" >>"$L"
     fi
-    nachgeben_neu
     # DIE NACHWACHE LIEST NEBEN DER FAHRT (02.12., z867: Landung 20:51:09, das Lesen des Urteils am main 20:51:14 → 20:52:40 — 86 s,
     # in denen der bereite Stempel w28-stadt-core-4 stand; so nach jeder Landung): sie hält nie einen Zug („nie blockierend“ oben), also
     # wartet auch die Schleife nicht auf ihren Leser. Die Marke `nachwache.letzt.zeit` setzt der Takt als Erstes — ein zweiter Leser
