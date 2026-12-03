@@ -1451,9 +1451,11 @@
         profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.046, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 36, nasionUnterG: 0.08, nasionHinterG: 0.035,
             spitzeUeberSn: 0.05, snSto: 0.32, lippeVor: Object.freeze([0.0145, 0.0097]) }),
         // DIE BREITEN NACH MASS (leib-ruhe 25; Farkas, nordamerikanische Erwachsene, Mann: Mundbreite ch-ch 53,3 ± 3,3 mm, Nasenbreite
-        // al-al 34,7 ± 2,6 mm): die Oberlippe trägt ch-ch (mundBreite: 52,6 mm, mit dem Genom mund 51,0–55,7), die Flügel al-al (34,5 mm).
+        // al-al 34,7 ± 2,6 mm): die Oberlippe trägt ch-ch (mundBreite: 55,6 mm, mit dem Genom mund 53,9–58,9), die Flügel al-al (34,5 mm).
+        // Der Mund hält dabei sein Verhältnis zum Pupillen-Abstand (KOPF_SOLL mundZuPupille ≥ 0,78 an jedem Rand des Genoms; bei 1,23
+        // las der schmale Rand 0,7425 — das Gesetz trägt die Pupillen mit 68,7 mm weiter als das Mittel, Dodgson 2004: 63,4 mm).
         // Bis hier 56,0 mm (mit dem Genom bis 59,3: der breite Mund als Schnabel) und 31,8 mm (die gekniffene Nase).
-        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.14, mundBreite: 1.23, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
+        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.14, mundBreite: 1.3, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
             // Höhlenrand bis neben den Mund, oben vorgeneigt um `neig`) und die Wange darunter (`wange`, bis zum Kiefer) — je Halbachsen
             // `mass` × Radius `r` an `lage` [x, t, z], die Höhe t zwischen Kiefer (0) und Wangen-Höhe cheekY (1). Bis hier trug die Wange
