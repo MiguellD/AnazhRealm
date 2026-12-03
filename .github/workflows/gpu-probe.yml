@@ -28,14 +28,14 @@ run-name: GPU-Probe ${{ github.ref_name }} ${{ github.sha }}
 # Start-Hook des Läufers für jeden Job nimmt; je Probe ≤ 8 min, dann fällt ihr Prozessbaum; wartet ein Karten-Job aus check.yml
 # auf diesen Läufer, startet die Probe nicht oder gibt nach) → post (ubuntu, nach BEIDEN Beinen: probe-post/<zweig>/<sha8>.md mit den Bildern, je Probe
 # ihr Läufer, bei zeit: „Band-Gerät“, und eine Zeile oben in cloud-post/<zweig>.md im Zweig koordination; ein Push mit GITHUB_TOKEN
-# weckt keine Läufe). Der Lauf ist rot, wenn ein Bein nicht GRÜN ist. DER STEMPEL FÄHRT KEINEN JOB (zug-erbt-baum, 26.11.): ein w2*-Kopf
-# „Abgabe …“ weckt den Einlass nicht (dieselbe Bedingung STEMPEL wie check.yml, gate:ci-deckung (V) STEMPEL) — die Probe seines
-# Elters über demselben Baum liest der Zug-Dienst (zug.cjs `erbe`); das Erbe im Einlass (22.11.) fiel. Auslöser NUR push (nie pull_request: fremder Code auf eigenen
+# weckt keine Läufe). Der Lauf ist rot, wenn ein Bein nicht GRÜN ist. KEIN KOPF WECKT IHN (w28-ci-faellt-k1, 3.12.): der Auslöser ist
+# nur noch main (gate:ci-deckung (V) AUSLÖSER) — die Bedingung STEMPEL und das Erbe im Einlass (22.11.) fielen. Auslöser NUR push (nie pull_request: fremder Code auf eigenen
 # Rechnern); die Vertrauens-Wand des Hooks lässt nur push und schedule von MiguellD durch.
 on:
     push:
-        # ohne claude/**: eine Cloud-Sitzung pusht ihren Arbeitszweig mit DEMSELBEN SHA wie den benannten Zweig (wie check.yml)
-        branches: ["**", "!claude/**"]
+        # NUR main (w28-ci-faellt-k1, 3.12.): kein Kopf-Push weckt mehr einen Lauf — den Beweis am Gerät trägt das Bild des Machers,
+        # der Einlass des Zugs liest keine Probe (2.12.). gate:ci-deckung (V) AUSLÖSER hält die Liste.
+        branches: ["main"]
 
 permissions:
     contents: read
@@ -57,7 +57,7 @@ concurrency:
 
 jobs:
     einlass:
-        if: contains(github.event.head_commit.message, '[gpu-probe:') && !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/w2') && startsWith(github.event.head_commit.message, 'Abgabe '))
+        if: contains(github.event.head_commit.message, '[gpu-probe:')
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:

@@ -92,8 +92,10 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   Prettier über jede berührte Datei + das Bild (vorher · nachher · Referenz) → Vorprüf-Kopf OHNE `[ci voll]` und OHNE
   `[gpu-probe: …]` → Landung auf dem Puls. Das Bild des Machers am echten Gerät ist die Abnahme; der Zug liest keine Probe.
 - **EIN Urteil am main:** die volle Batterie fährt je Fahrt einmal, am main (die Nachwache hält nie und nennt die Landungen seit
-  dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Wer
-  `[ci voll]` an den Kopf schreibt, wartet auf ihr Urteil. Fortlaufend schieben; niemand wartet auf die Landung des vorigen Kopfs.
+  dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Kein
+  Kopf-Schub weckt einen Cloud-Lauf (3.12., check.yml nur auf main): der Macher fährt statt der Statik allein den Puls am eigenen Gerät
+  mit `--notiz` (das Puls-Werkzeug im Zweig koordination), das Urteil steht als git-Notiz am Baum und trägt Einlass und Kandidat. Der
+  Zweig-Name `…-k<n>` ist der Stempel. Fortlaufend schieben; niemand wartet auf die Landung des vorigen Kopfs.
 - **Bauen statt richten** (Schöpfer 2.12.: „wir bauen immer Richter, statt die notwendigen Features, Definitionen und Fäden“ ·
   „kaum ein paar Stunden drin messen wir nur noch, Dinge, die niemand benötigt, alle Geräte“): ein Kopf baut ein FEATURE, eine
   DEFINITION (Gesetz im Kern) oder einen FADEN ins Spiel — nie eine Station, eine Linse, einen Leser, ein Prüfer-Fach. Die Karte 2
