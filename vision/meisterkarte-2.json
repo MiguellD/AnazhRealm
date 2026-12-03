@@ -15260,10 +15260,10 @@
     "kriterien": 28,
     "sprossen": 198,
     "heute": 18,
-    "kern": 0,
-    "kernDazu": 0,
+    "kern": 1,
+    "kernDazu": 1,
     "anteilHeute": 8.4,
-    "anteilKern": 0
+    "anteilKern": 0.4
    },
    "perspektiven": [
     {
@@ -15375,7 +15375,7 @@
       }
      ],
      "heute": 0,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "EIN Starrkörper-Löser für Kiste und Zylinder (stamm/koerper-frei.js:3-35), headless 100 wache Körper 0,4 ms; im echten Spiel an der Stadt kein Bild, die Dinge der Stadt sind keine losen Körper.",
      "alt": [
@@ -20103,10 +20103,10 @@
   "sprossen": 1718,
   "heute": 185,
   "davonKopplungen": 33,
-  "kern": 1,
-  "kernDazu": 1,
+  "kern": 2,
+  "kernDazu": 2,
   "anteilHeute": 9.8,
-  "anteilKern": 0.1,
+  "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
