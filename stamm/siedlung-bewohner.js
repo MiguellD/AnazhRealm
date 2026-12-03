@@ -385,10 +385,11 @@ class AnazhRealm_siedlung_bewohner {
             return je;
         };
         const L = S.liste || [];
+        // (je Eintrag sein Haus: der Kern teilt die Ansteckungen eines Hauses auf seine Fälle, koerper `seucheAusbruch`)
         return KC.seucheKontakte(
             L.map((b) => tag(b, false)),
             L.map((b) => tag(b, true))
-        );
+        ).map((k, i) => ((k.heim = L[i].heim), k));
     }
     // krank am Tag d durch die Seuche: der Ausbruch, dessen Fenster d trägt, hält ihn mit Symptomen ansteckend
     _bewohnerSeucheKrank(S, b, d) {
