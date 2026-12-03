@@ -198,8 +198,17 @@ class AnazhRealm_siedlung_verkehr {
         // (`_verkehrPlatzBogen`): je Wagen seiner (`_verkehrZugPunkte`), im Boden und im Raster der weiteste; und das
         // Ausscheren der Bahn im Raster (unten, je Gattung im Wendekreis des Gesetzes)
         const vc = globalThis.__vehicleCore;
+        // DAS JAHR DES ORTS (jahr-ort): EINE Quelle für die Tracht seiner Leute (`_rollHumanoidGenome` · `epoche`) und für seine
+        // Flotte — der Plan trägt sein Jahr, die Zeit-Achse des Fahrzeug-Kerns (`epocheAusJahr` → `EPOCHE_GESETZ`) formt daraus
+        // jede Gattung: Kutsche vor dem Motor, früher Motorwagen um 1900, der Wagen von heute erst 2025. Bis hier las nur die
+        // Tracht das Jahr, die Flotte fuhr jahrlos den Bestand von heute — stadt-voll: Leute in der Tracht ihres Jahrs neben dem
+        // Kombi. Die Stufe reist als Prägung am Eintrag (`studioOv.epoche`): Bau, Fahr-Satz und Hülle lesen sie über den EINEN
+        // Merge (`_fahrzeugGesetzFor`, `exportDrive`).
+        if (!Number.isFinite(S.plan.jahr) || typeof vc.epocheAusJahr !== "function")
+            return AnazhRealm._kernPflichtBruch("vehicle:epocheAusJahr (plan.jahr " + S.plan.jahr + ")");
+        const zeit = (VK.zeit = { epoche: vc.epocheAusJahr(S.plan.jahr) });
         // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
-        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
+        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx, zeit), g)]); // prettier-ignore
         const ST = AnazhRealm.VERKEHR.stil;
         VK.wendeR = new Map(
             gattungen.map(([g, d]) => {
@@ -795,6 +804,7 @@ class AnazhRealm_siedlung_verkehr {
                 silent: true,
                 precise: true,
                 ausGesetz: true,
+                studioOv: W.S.verkehr.zeit,
             }
         );
         if (!e) return false;

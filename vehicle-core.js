@@ -2413,14 +2413,16 @@
     // DIE DEICHSEL (die Zeit-Achse, Antrieb Zugtier): das Zugtier zieht, der Wagen trägt die Deichsel — der Baum von der
     // Vorderachse nach vorn, am Kopf das Ortscheit (das Querholz der Stränge), dazu der Bock des Lenkers über der Nase.
     // Sie entsteht NACH der Verjüngung (taperBody/bowEnds formen nur den Kasten). Der Leib des Tiers ist ein Wesen des
-    // Kreatur-Gesetzes, nicht dieses Buchs.
+    // Kreatur-Gesetzes, nicht dieses Buchs. Ihr Kopf steht `DEICHSEL_VOR` vor der Nase des Kastens (der Raum des Tiers) — EIN
+    // Maß für den Bau und die Hülle der Fahrt (`exportDrive.huelle.noseX`): wer den Wagen umfährt, umfährt seine Deichsel.
+    const DEICHSEL_VOR = 2.4;
     function buildDeichsel(H, P, ctx) {
         const M = (ctx && ctx.M) || materials();
         const g = new THREE.Group();
         const S = scal(H, P);
         const y0 = Math.max(0.3, P.radR * 0.85),
             x0 = S.fAx - 0.1,
-            lang = S.noseX - x0 + 2.4,
+            lang = S.noseX - x0 + DEICHSEL_VOR,
             yK = y0 + 0.28;
         const baum = Bsub(x0 + lang / 2, y0, 0, lang / 2, 0.045, 0.045, M.rimM, teil(12, 4), 1);
         bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
@@ -4362,8 +4364,10 @@
             // HÜLLE — die Blocker-Stationen (scal: bw = spur/2+0.13, cw =
             // spur/2−0.06, ySill = fahrhoehe+0.18); der Wirt komponiert daraus
             // Unterkörper + Greenhouse + Räder als Pseudo-Parts.
+            // Die Nase des Zugs (jahr-ort): am Wagen mit Zugtier der Kopf der Deichsel, nie die Nase des Kastens — bis hier rechnete
+            // der Verkehr die Kutsche der Stadt Lusi (Jahr 1238) 2,4 m zu kurz: 43 507 Stöße Wagen an Wagen, 16 von 21 ohne Ziel.
             huelle: {
-                noseX: D.noseX,
+                noseX: D.noseX + (P.antrieb === "zugtier" ? DEICHSEL_VOR : 0),
                 tailX: D.tailX,
                 cowlX: D.cowlX,
                 backX: D.backX,
