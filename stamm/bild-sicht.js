@@ -751,7 +751,10 @@ class AnazhRealm_bild_sicht {
                     // positionWorld — `shadowPositionWorld` steht nur in Stoffen, die Schatten empfangen. Der Grat nimmt nur, wo
                     // der Renderer Schatten zeichnet (`_wirftImStoff`: unter kienspan ruht die Karte)
                     const ort = builder.material.receivedShadowPositionNode || T.positionWorld;
-                    const frei = wirt._wirftImStoff(T.max(himmel.sub(wirt._horizontHimmel(ort, n)), T.vec3(0)), himmel);
+                    // der Himmel als Füll-Licht trägt den Ton des Bands (D75, `bestrahlungTonKnoten`), der Boden darunter seinen eigenen
+                    const frei = __weltLicht.bestrahlungTonKnoten(
+                        wirt._wirftImStoff(T.max(himmel.sub(wirt._horizontHimmel(ort, n)), T.vec3(0)), himmel)
+                    );
                     // DER BAU NIMMT DEN HIMMEL (w28-innenlicht): unter einer Decke trägt die Bestrahlung das Raum-Licht ihres
                     // Körpers (`_raumHimmel`, die EINE Zahl des Gesetzbuchs) — Himmel UND gezeichneter Boden, beide kommen von außen
                     return wirt._rueckstrahlHalbraum(frei, n).mul(wirt._raumHimmel(T));
@@ -2898,7 +2901,9 @@ class AnazhRealm_bild_sicht {
         this._himmelsIrrStempel = stempel;
         const J = this._himmelsIrrJe;
         const k = [t.x, t.y, t.z].map((x) => (ei * L * x) / Math.PI);
-        const jetzt = (je) => __weltLicht.himmelGrau([je[0] * k[0], je[1] * k[1], je[2] * k[2]], grau); // + das Ergrauen der Decke
+        // + das Ergrauen der Decke, der Ton des Füll-Lichts (D75, wie jede Bestrahlung der Stoffe)
+        const jetzt = (je) =>
+            __weltLicht.bestrahlungTon(__weltLicht.himmelGrau([je[0] * k[0], je[1] * k[1], je[2] * k[2]], grau));
         if (J && J.version === st._skyEnvVersion) {
             this._himmelsIrr = { mitte: jetzt(J.mitte), oben: jetzt(J.oben) };
             return this._himmelsIrr;

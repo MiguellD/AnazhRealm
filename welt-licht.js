@@ -1303,7 +1303,7 @@ var __weltLicht = (function () {
                 t[k] *
                 (U.sonneE.value * lies(ms, c) + m[k] * lies(mm, c) + n[k] * w[(W - 1) * 3 + c]);
         }
-        return himmelGrau(out, U.grau.value);
+        return bestrahlungTon(himmelGrau(out, U.grau.value));
     }
 
     // DIE UMGEBUNG DER STOFFE (material.K4) — EIN Gesetz der Welt und der Bühne: der Himmel, den jeder Standard- und Physical-Stoff
@@ -1328,6 +1328,29 @@ var __weltLicht = (function () {
         const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
         for (let c = 0; c < 3; c++) rgb[c] += (y - rgb[c]) * grau;
         return rgb;
+    }
+    // DER HIMMEL ALS FÜLL-LICHT DES SCHATTENS (Bestrahlung, nie die Kuppel): die Bestrahlung des freien Himmels trägt das Blau der
+    // Rayleigh-Luft ganz (Radeon, ort-zeichen, Mittag: x 0,274 · y 0,291, ≈ 10 460 K, (B − R)/Y 0,66) — der Schatten auf grauem
+    // Stein las tief blau neben neutraler Sonnenfläche (Δb* ≈ 7,5–10,5). Am Boden sieht ein Schatten nie nur Himmel: die Wände und
+    // der Grund in der Sonne ringsum füllen warm mit. Das Band ist CIE D75 („nördliches Himmelslicht“, 7 500 K, x 0,2990 · y 0,3149;
+    // Tageslicht in Granada 5 700–7 760 K im Quartilband, Hernández-Andrés u. a. 2001 / Peyvandi u. a. 2016): der Blau-Überschuss
+    // der Bestrahlung (B − R)/Y steht höchstens bei dem von D75 im linearen sRGB (0,216), die Leuchtdichte bleibt — gemischt zur
+    // eigenen Leuchtdichte wie das Ergrauen des Wetters. Warmes Licht (Dämmerung, B < R) bleibt ganz.
+    const HIMMEL_BESTRAHLUNG_BLAU = 0.216;
+    function bestrahlungTon(rgb) {
+        const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        const s = (rgb[2] - rgb[0]) / Math.max(y, 1e-30);
+        if (!(s > HIMMEL_BESTRAHLUNG_BLAU)) return rgb;
+        const k = HIMMEL_BESTRAHLUNG_BLAU / s;
+        for (let c = 0; c < 3; c++) rgb[c] = y + (rgb[c] - y) * k;
+        return rgb;
+    }
+    function bestrahlungTonKnoten(c) {
+        const T = globalThis.THREE.TSL;
+        const y = T.dot(c, T.vec3(0.2126, 0.7152, 0.0722));
+        const s = c.z.sub(c.x).div(T.max(y, 1e-30));
+        const k = T.min(T.float(1), T.float(HIMMEL_BESTRAHLUNG_BLAU).div(T.max(s, 1e-6)));
+        return T.mix(T.vec3(y), c, k);
     }
     function umgebungZeichnen(gen, A, ziel) {
         return gen.fromEquirectangular(A.rtEq.texture, ziel || null);
@@ -1723,7 +1746,7 @@ var __weltLicht = (function () {
                 if (!stufe) return himmelDerStoffe(umgebung.texture, U);
                 const dir = inWelt(builder.context.getUV(this, builder)).toVar();
                 const himmel = himmelDerStoffe(umgebung.texture, U, dir, stufe);
-                if (stufeKonstant(stufe)) return himmel;
+                if (stufeKonstant(stufe)) return bestrahlungTonKnoten(himmel);
                 const sp = T.texture(rtH.texture, T.equirectUV(dir)).level(T.float(0));
                 return T.mix(himmel, sp.rgb, T.float(1).sub(T.smoothstep(GLANZ_RAUHEIT[0], GLANZ_RAUHEIT[1], stufe)));
             }
@@ -2732,6 +2755,8 @@ var __weltLicht = (function () {
         himmelGrau,
         umgebungZeichnen,
         himmelDerStoffe,
+        bestrahlungTon,
+        bestrahlungTonKnoten,
         stufeKonstant,
         WOLKEN_SCHICHT,
         GLANZ_RAUHEIT,
