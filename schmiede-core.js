@@ -3552,7 +3552,7 @@
             speiche: { art: "eiche", gk: 0, beh: "geoelt" },
             nabe: { art: "buche", gk: 0, beh: "geoelt" },
             deichsel: { art: "esche", gk: 0, beh: "geoelt" },
-            kasten: { art: "fichte", gk: 0, beh: "roh" },
+            kasten: { art: "fichte", gk: 0, beh: "geoelt" }, // der Kasten des Wagens ist geölt wie der Wagen (`behandlung`): roh lag er über dem Band des Holzes
             gestell: { art: "eiche", gk: 0, beh: "umbra" }
         };
         HOLZ.lage = { innen: 0, dach: 2, aussen: 3, erde: 4 };
