@@ -9,6 +9,8 @@
 //   node scripts/werkbank.cjs bild <px> <py> <pz> <lx> <ly> <lz> [--datei f.png] [--w 640 --h 360] [--ziel name] [--wahl N]
 //                                      [--uhr 0..1] [--wetter rainy] [--saison winter] Bühne + echter Frame (Ausgabe-Pfad)
 //                                      [--klasse <regex>] [--spieler] [--abstand [--kanten 30,60]] [--ist <id>[:L<n>|:wirkung]] [--fov v]
+//                                      [--regler voll|frei] das Bild des Auges zeigt die VOLLE Welt (Regler bei 1, Laub-Dichte 1);
+//                                      `frei` den Stand des Geräts (die Klassen-Messung `--klasse`/`--ort`/`--ist` bleibt `frei`)
 //                                      [--zeit Δt] [--bewegung KeyW[:m]] | bild --selbsttest  DIE SICHTBARE BÖE (vegetation.K2): Luma-Varianz 0–15 m am Kamm
 //                                                           und im Tal der Böe über dem Rausch-Boden bei Wind 0
 //                                                           DIE KLASSEN IM BILD (spec/abnahme/soll-tafel.json): Teilung, Rauschen und Maße je Klasse;
@@ -2608,14 +2610,53 @@ async function starte() {
                         await page.waitForFunction((w) => st.renderer.domElement.clientWidth === w, {}, vw);
                     }
                     if (b.zeit != null) await page.evaluate(`window.__boeVarianz = ${boeVarianz}`);
+                    // DIE VOLLE WELT IM BILD (`--regler voll|frei`; 3.12. 01:41, Folge-Welt der Radeon, Ort dorf): der Regler des Spiels
+                    // zielt auf 17 ms (PERF_TARGET_MS) — an einem Gerät mit drei offenen Welten und dem Puls (Bildzeit 130 ms) stand er
+                    // nach zehn Minuten bei loadScale 0, die Laub-Dichte am Boden 0,22: 178925 Dreiecke und 71 Zeichen-Aufrufe statt
+                    // 390904 und 108. Jedes Bild des Auges zeigte diese ausgedünnte Welt, und ein Bildpaar vorher ↔ nachher verglich zwei
+                    // Stände des Reglers. Das Bild des Auges zeigt das GESETZ, nicht die Mitlast (wie das Band: `bandEinschwingen`): die
+                    // Decke geht hoch, der Loop läuft, bis loadScale und Dichte bei 1 stehen (gemessen 10 s), danach die Decke zurück.
+                    // Die Klassen-Messung (`--klasse`, `--ort`, `--ist`) bleibt beim Stand ihrer Tafel (`frei`), bis sie neu geschrieben ist
+                    const regler = b.regler || (b.klasse || b.ort || b.ist ? "frei" : "voll");
+                    if (!/^(voll|frei)$/.test(regler)) throw new Error(`--regler erwartet voll oder frei, nicht „${regler}“`);
                     let o;
+                    let voll = null;
                     try {
                         lebt("vor dem Bild");
+                        if (regler === "voll")
+                            voll = await page.evaluate(async () => {
+                                const s = r.state;
+                                // ohne Regler (der Boot vor dem ersten Takt) und am Null-Renderer (die Dichte steht dort voll) gibt es nichts zu heben
+                                if (!s.perfSense || (s.renderer && s.renderer._isHeadlessNull)) return null;
+                                const decke = s.perfTargetMs;
+                                const stand = () => ({ loadScale: +s.perfSense.loadScale.toFixed(3), dichte: +(s._foliageDensityScale ?? 1).toFixed(3) });
+                                const istVoll = (q) => q.loadScale >= 0.999 && q.dichte >= 0.999;
+                                const vorher = stand();
+                                const t0 = performance.now();
+                                if (!istVoll(vorher)) {
+                                    s.perfTargetMs = 1000;
+                                    __loop(true);
+                                    // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
+                                    // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
+                                    try {
+                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && weiter(); ) await sleep(250);
+                                    } catch (e) {
+                                        s.perfTargetMs = decke;
+                                        throw e;
+                                    } finally {
+                                        __loop();
+                                    }
+                                }
+                                return { decke, vorher, ms: Math.round(performance.now() - t0) };
+                            });
+                        lebt("die volle Welt");
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
+                        if (voll && voll.decke != null) await page.evaluate((d) => void (r.state.perfTargetMs = d), voll.decke);
                         if (fenster) await page.setViewport(vp);
                     }
                     lebt("das Bild");
+                    if (voll) o.regler = { voll: true, vorher: voll.vorher, ms: voll.ms };
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
                     // (`bekannt`: ROT wie an main reißt nicht, `ortUrteil`); ein ROT-Bild liegt als `*-rot.png` neben seinem Grund
                     const m = o.abnahme;
@@ -4210,6 +4251,7 @@ hauptLauf(async () => {
             fuss: opt("--fuss"),
             zeit: opt("--zeit") && Number(opt("--zeit")),
             bewegung: opt("--bewegung"),
+            regler: opt("--regler"),
         });
     else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });

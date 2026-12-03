@@ -115,6 +115,7 @@ class AnazhRealm_stoff_gang {
             let stoff = klone.get(sk.stoff);
             if (!stoff) {
                 stoff = sk.stoff.clone();
+                if (sk.stoff.userData.hautStreu) AnazhRealm._hautStreuAn(stoff); // (der Klon verliert das Lichtmodell der Haut)
                 stoff.name = spec.name;
                 stoff.positionNode = knoten;
                 if (tonFarbe) stoff.colorNode = gesicht && !sk.wurf ? seite.tonGesicht : tonFarbe;
