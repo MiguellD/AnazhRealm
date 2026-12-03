@@ -291,6 +291,7 @@ class AnazhRealm_feld_leben {
             },
             spawn_village: (a) => ["tat.dorf", { ort: pos(a[0]) }],
             trasse: (a) => ["tat.trasse", { x0: s(a[0]), z0: s(a[1]), x1: s(a[2]), z1: s(a[3]) }],
+            viertel_faellt: (a) => ["tat.viertel", { x: s(a[0]), z: s(a[1]), r: s(a[2]) }],
             spawn_temple: (a) => ["tat.tempel", { ort: pos(a[0]) }],
             spawn_waterfall: (a) => ["tat.wasserfall", { ort: pos(a[0]) }],
             spawn_blueprint: (a) => {

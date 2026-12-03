@@ -243,6 +243,7 @@ class AnazhRealm_feld_dsl {
                 // schwere Struktur-Spawns (zu teuer für eine wiederholt feuernde Regel)
                 "spawn_village",
                 "trasse",
+                "viertel_faellt",
                 "spawn_temple",
                 "spawn_waterfall",
                 "spawn_fractal",
@@ -1172,6 +1173,11 @@ class AnazhRealm_feld_dsl {
             // rücken an ihre Flanke (stadt-core `siedlungsZelle`, `SIEDLUNG.trasse`). Der Schreiber ist `_trasseLegen`.
             trasse: ([x0, z0, x1, z1, jahr], ctx) => {
                 this._trasseLegen([x0, z0, x1, z1, jahr], ctx);
+            },
+            // DAS VIERTEL FÄLLT (Karte 2 mensch.kopplung.antwort#3): der Ort mit den meisten Häusern im Kreis (x, z, r) verliert sie und
+            // baut das Viertel im Jahr des Neubaus nach dem Recht der geplanten Stadt neu. Der Schreiber ist `_viertelFaellt`.
+            viertel_faellt: ([x, z, r, jahr], ctx) => {
+                this._viertelFaellt([x, z, r, jahr], ctx);
             },
             spawn_village: ([positionNode, seed, gier, tanH, jahr], ctx) => {
                 // Eine GROSSE Struktur nie AUF den Spieler: das misst der Akt am Plan selbst (`_siedlungsAnker` — die Mitte
@@ -2527,6 +2533,7 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "spawn_studio",
     "spawn_village",
     "trasse",
+    "viertel_faellt",
     "spawn_temple",
     "spawn_waterfall",
     "spawn_blueprint",
