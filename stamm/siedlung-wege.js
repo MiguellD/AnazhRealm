@@ -2389,7 +2389,7 @@ class AnazhRealm_siedlung_wege {
             const flug = B.flug || new Map();
             const L = [];
             for (const k of wunsch.keys()) {
-                if (flug.has(k) || kacheln.has(k) || k.startsWith("d:") || k === "start") continue;
+                if (flug.has(k) || kacheln.has(k) || F.ohneOrt.has(k) || k.startsWith("d:") || k === "start") continue;
                 if (this._autoSettlementRejected && this._autoSettlementRejected.has(k)) continue;
                 const m = /^(-?\d+),(-?\d+)$/.exec(k);
                 const info = m && this._autoSettlementCellInfo(+m[1], +m[2]);
@@ -2506,7 +2506,10 @@ class AnazhRealm_siedlung_wege {
         )
             .then((b) => {
                 if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
-                if (b && !b.plan) return; // die Trasse blieb nicht an ihrem Ort: kein Plan auf fremdem Grund (`_ortMitTrasse` nennt es)
+                // die Trasse blieb nicht an ihrem Ort (`_ortMitTrasse` nennt es laut): der Ort trägt in dieser Welt keinen Plan — eine
+                // Funktion von Saat und Gesetz, sie bleibt so; die Ferne merkt ihn (`ohneOrt`) und meldet ihn nie wieder (bis hier
+                // stieg die Kette still aus, und das Netz bestellte denselben Plan in jedem Takt neu)
+                if (b && !b.plan) return void this._stadtFerneStand().ohneOrt.add(k);
                 const p = b && (b.roh ? b.plan : this._ortPlaene.get(AnazhRealm._ortSchluessel(b.plan, b.ort)));
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
                 B.set(k, { key: k, plan: p, ox: b.ort.x, oz: b.ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
