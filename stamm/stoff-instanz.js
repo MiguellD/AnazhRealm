@@ -2652,10 +2652,10 @@ class AnazhRealm_stoff_instanz {
     static _indexSchmal(arr, nVertices) {
         return nVertices <= 65535 && !(arr instanceof Uint16Array) ? Uint16Array.from(arr) : arr;
     }
+    // Die Haut-Gewichte als Uint16 (WebGPU-strikt): je Ecke Summe genau 65 535 (koerper `hautGewichtGanz` — eine Ecke ohne volle
+    // Summe rückt um ihren Rest × ihren Abstand vom Ursprung der Welt)
     static _hautGewicht(arr, itemSize) {
-        const w = new Uint16Array(arr.length);
-        for (let i = 0; i < arr.length; i++) w[i] = Math.round(Math.min(1, Math.max(0, arr[i])) * 65535);
-        return new THREE.BufferAttribute(w, itemSize || 4, true);
+        return new THREE.BufferAttribute(window.__koerperCore.hautGewichtGanz(arr, itemSize || 4), itemSize || 4, true);
     }
     // DIE INSTANZ-ZAHL — der EINE Schreiber von `count` jeder Instanz-Senke (Instanz-Gruppen · Fundament · Zaun ·
     // Nah-Wiese · Nah-Streu): jede Senke ist DICHT ([0, n) lebt, ein freier Slot existiert nicht), und eine leere ist
