@@ -11899,8 +11899,9 @@
             i;
         if (z.zielAlle) {
             // das Gitter am Leib: was das Tuch bewegt, ist die BESCHLEUNIGUNG seines Ziels (die Trägheit) — gleitet der Leib
-            // gleichmäßig (das Wiegen im Stand, der Atem), trägt das Tuch seine Abweichung starr mit (`_zielRuht`)
-            dZ = _zielBeschleunigung(z, dt);
+            // gleichmäßig (das Wiegen im Stand, der Atem), trägt das Tuch seine Abweichung starr mit (`_zielRuht`); gemessen im
+            // Fenster der Ruhe-Probe (`_ruheProbe`, `tuchTakt` schiebt es je Takt)
+            dZ = z.rA;
             if (z.ruht) {
                 if (dZ < z.ruheA) {
                     _zielWeiter(z, dt);
@@ -12113,21 +12114,39 @@
         if (z.still >= z.ruheSchritte) z.ruht = true;
         return true;
     }
-    // Die Beschleunigung des Ziels (m/s²) über den Takt dt: die größte Änderung seines Tempos gegen das des letzten Takts
-    // (|Δziel/dt − Δziel_alt/dt_alt| / dt) — in Sekunden, nie je Bild: der Wirt rechnet sein Tuch höchstens im Takt taktS, das Labor
-    // je Bild, und beide ruhen bei derselben Regung
-    function _zielBeschleunigung(z, dt) {
-        if (!(dt > 0)) return 0;
-        var ziel = z.ziel,
-            za = z.zielAlt,
-            D = z.zielD,
-            vA = z.dtAlt > 0 ? 1 / z.dtAlt : 0,
-            a = 0;
-        for (var i = 0; i < ziel.length; i++) {
-            var e = Math.abs((ziel[i] - za[i]) / dt - D[i] * vA);
-            if (e > a) a = e;
+    // DIE RUHE-PROBE DES TUCHS (leib-ruhe 24): die Beschleunigung seines Ziels, gemessen über ein Fenster von mindestens EINEM
+    // Teil-Schritt des Lösers (`schrittS`, 1/30 s) — dasselbe Fenster, in dem die Welt ihr Tuch bis leib-ruhe 23 rechnete (der Stand
+    // mit Atem und Wiegen 0,24–0,27 m/s², der Gang ≥ 0,7). Je Bild gemessen (60 Hz) verdoppelt die Zeile des Stand-Satzes (die Pose
+    // gleitet stückweise linear) ihren Knick: die Frau in Fresnid stand still und kam nie unter `ruheA` — ihr Tuch rechnete jedes
+    // Bild (Radeon, 240 von 240 Bildern). dt 0: das Fenster beginnt neu. Antwort: die Beschleunigung des letzten vollen Fensters.
+    function _ruheProbe(z, dt) {
+        var Z = z.ziel,
+            R = z.rZiel;
+        if (!R || R.length !== Z.length || !(dt > 0)) {
+            z.rZiel = Float64Array.from(Z);
+            z.rD = new Float64Array(Z.length);
+            z.rT = 0;
+            z.rUhr = 0;
+            z.rA = 0;
+            return 0;
         }
-        return a / dt;
+        z.rUhr += dt;
+        if (z.rUhr < z.schrittS - 1e-9) return z.rA;
+        var T = z.rUhr,
+            vA = z.rT > 0 ? 1 / z.rT : 0,
+            D = z.rD,
+            a = 0;
+        for (var i = 0; i < Z.length; i++) {
+            var d = Z[i] - R[i],
+                e = Math.abs(d / T - D[i] * vA);
+            if (e > a) a = e;
+            D[i] = d;
+            R[i] = Z[i];
+        }
+        z.rT = T;
+        z.rUhr = 0;
+        z.rA = a / T;
+        return z.rA;
     }
     // Das Ziel geht weiter: sein Schritt dieses Takts (dt) wird der alte, seine Lage die alte
     function _zielWeiter(z, dt) {
@@ -12188,7 +12207,9 @@
     // Tuch-Ecke liegt mindestens `luftM` über der nächsten Haut-Ecke, längs deren Normale, im Radius `hautM`). Die Webung der
     // Kleid-Zeile wählt die Art: Wolle (der weite Poncho) fällt frei, Denim sitzt eng.
     var TUCH_GESETZ = Object.freeze({
-        schrittS: 1 / 60, // der Teil-Schritt (Small Steps: je Bild der Welt EIN Schritt mit EINER Runde)
+        // der Teil-Schritt (Small Steps: je Bild der Welt EIN Schritt mit EINER Runde; die Zelle des Gitters trägt 1/30 s — bis
+        // leib-ruhe 24 rechnete die Stufe aus jeder Ecke 1/60)
+        schrittS: 1 / 30,
         iter: 1,
         maxSchritte: 6, // je Aufruf höchstens (nach einer Pause springt der Leib, das Tuch schießt nicht)
         daempfungS: 2.5, // 1/s — die Luft und die Reibung des Gewebes
@@ -12221,9 +12242,14 @@
         leiber: 2, // höchstens so viele (die dem Auge nächsten sichtbaren): die Kosten gehören dem Schirm, nie der Zahl der Leiber
         raffer: 2, // läuft die Spielzeit eines Leibs schneller als so oft die Echtzeit (der Zeitraffer, Takte ohne Bild), ruht sein Tuch
         sprungS: 0.25, // ein Takt nach mehr Spielzeit ist ein Sprung (Pause, Teleport): das Tuch steht in der Haut-Pose
-        // die Stufen des Gitters (w11-koerper): je Stufe die Zelle (m; 0 = jede Ecke der Grobstufe), gewählt am Schirm — die
-        // gröbste, deren Zelle höchstens gitterPx Bildpunkte deckt (± gitterHyst)
-        gitterM: Object.freeze([0, 0.05, 0.1]),
+        // die Stufen des Gitters (w11-koerper): je Stufe die Zelle (m), gewählt am Schirm — die gröbste, deren Zelle höchstens
+        // gitterPx Bildpunkte deckt (± gitterHyst). DIE FEINSTE IST EINE ZELLE (leib-ruhe 24): bis hier war Stufe 0 jede Ecke —
+        // nah am vollen Schirm rechnete die Frau in Fresnid (Kleid + Trägerrock) 10 264 Punkte, 16,9 ms je Schritt und 1–2 ms je
+        // Bild nur für ihr Ziel im Atem; jetzt 1 103 in 7 cm. Das Band der Profis: das Spiel rechnet ein Stellvertreter-Netz, das
+        // Bild folgt ihm (Unreal Chaos Cloth am Bewohner: unter 300 Sim-Ecken je Stück, ≈ 0,35 ms; PhysX-Beispiel Abendkleid
+        // 1 500) — 7 cm trägt ein Kleid von ~1,5 m² mit ~300 Ecken; 5 cm trug 1 857 und je Bild 4,3–4,8 ms, 7 cm 1,9–2,1 ms
+        // (Radeon, Fresnid, die Frau gestikuliert, gleiche Kamera); die Haut prüft jede gezeichnete Ecke selbst (`_tuchFolgen`)
+        gitterM: Object.freeze([0.07, 0.14]),
         gitterPx: 12,
         gitterHyst: 0.15,
         nahHautM: 0.05, // so weit über hautM hinaus liegt die Haut, die ein Folger prüft und der Takt rechnet (in der Ruhe)
@@ -12318,9 +12344,8 @@
     // three-SkinnedMeshes (Geometrie-Puffer, bindMatrix) — der Kern bleibt three-frei. Je Kante eine Abstands-Bedingung, je Kante
     // zwischen zwei Dreiecken eine Biege-Bedingung (der Abstand der Gegen-Ecken), die Masse je Ecke ein Drittel ihrer Dreiecke ×
     // die Flächen-Masse.
-    // DIE STUFEN DES GITTERS (w11-koerper, Gebot 7 — die Kosten gehören dem Schirm): je Zelle `gitterM` eine Stufe; Stufe 0 ist
-    // jede Ecke der Grobstufe (3 029 Punkte am Start-Leib), jede weitere fasst die Ecken einer Zelle zu EINEM Punkt (der Ecke an
-    // ihrer Mitte: ihre Haut-Gewichte, ihre Lage) mit der Masse der Zelle; Kanten zwischen Zellen, deren Ecken eine Kante teilen,
+    // DIE STUFEN DES GITTERS (w11-koerper, Gebot 7 — die Kosten gehören dem Schirm): je Zelle `gitterM` eine Stufe; jede fasst
+    // die Ecken einer Zelle zu EINEM Punkt (der Ecke an ihrer Mitte: ihre Haut-Gewichte, ihre Lage) mit der Masse der Zelle; Kanten zwischen Zellen, deren Ecken eine Kante teilen,
     // die Biegung zwischen den Nachbarn, die einander über den Punkt gegenüberliegen. Jede Ecke, die kein Punkt ist (sim und
     // folge), folgt den drei nächsten Punkten. DIE NÄHE DER HAUT: ein Folger prüft die Haut nur, wo sie ihm in der Ruhe näher als
     // `hautM + nahHautM` liegt — und der Takt rechnet nur die Haut-Ecken, die so einer Tuch-Ecke nahe liegen (die Haut unter dem
@@ -12369,6 +12394,10 @@
             kanten.forEach(function (kk) {
                 T.kanten.push(kk);
             });
+            // die gezeichneten Ecken (im Index); ohne Index oder ganz gedeckt trägt jede Ecke
+            T.benutzt = new Uint8Array(T.n);
+            if (idx) for (var bi = 0; bi < idx.length; bi++) T.benutzt[idx[bi]] = 1;
+            if (!idx || T.benutzt.indexOf(1) < 0) T.benutzt.fill(1);
             for (i = 0; i < T.n; i++) {
                 masse[T.off + i] = Math.max(1e-6, fl[i] * G.dichteKgM2);
                 teilVon[T.off + i] = ti;
@@ -12411,7 +12440,7 @@
             for (var v = 0; v < H.n; v++) hautFach.rein(H.r, v);
         });
         teile.forEach(function (T) {
-            for (var v = 0; v < T.n; v++) tuchFach.rein(T.r, v);
+            for (var v = 0; v < T.n; v++) if (T.benutzt[v]) tuchFach.rein(T.r, v);
         });
         var nh = 0;
         hautT.forEach(function (H) {
@@ -12427,11 +12456,20 @@
         };
         teile.forEach(function (T) {
             T.nahe = naheHaut(T.r, T.n);
+            for (var v = 0; v < T.n; v++) T.nahe[v] &= T.benutzt[v]; // die gedeckte Ecke ist nie im Bild: sie prüft keine Haut
         });
         folgeT.forEach(function (F) {
             F.nahe = new Uint8Array(F.n); // die andere Stufe folgt ohne Kollision (sie trägt das Bild nicht, nur ihren Wurf)
         });
-        var Q = { n: n, nh: nh, teile: teile, folge: folgeT, haut: hautT, teilVon: teilVon };
+        // die Mitte und die Reichweite des Gitters (Raum der Bindung): die Schranke der Ruhe der Pose (`tuchTakt`)
+        var mitte = [0, 0, 0],
+            reichR = 0;
+        for (i = 0; i < n; i++) for (var a3 = 0; a3 < 3; a3++) mitte[a3] += P0[3 * i + a3] / n;
+        for (i = 0; i < n; i++) reichR = Math.max(reichR, Math.hypot(P0[3 * i] - mitte[0], P0[3 * i + 1] - mitte[1], P0[3 * i + 2] - mitte[2])); // prettier-ignore
+        hautT.forEach(function (H) {
+            for (var v = 0; v < H.n; v++) reichR = Math.max(reichR, Math.hypot(H.r[3 * v] - mitte[0], H.r[3 * v + 1] - mitte[1], H.r[3 * v + 2] - mitte[2])); // prettier-ignore
+        });
+        var Q = { n: n, nh: nh, teile: teile, folge: folgeT, haut: hautT, teilVon: teilVon, mitte: mitte, reich: reichR };
         Q.stufen = G.gitterM.map(function (zm) {
             return _tuchGitterStufe(Q, P0, masse, zm / mE);
         });
@@ -12468,54 +12506,46 @@
             },
         };
     }
-    // EINE STUFE DES GITTERS (Zelle `zE` in Einheiten der Bindung; 0: jede Ecke ein Punkt): die Punkte (`idx`: ihre Ecke der
-    // Grobstufe), Massen, Kanten, Biegung, die Bindung (α = 1 / (m · ω²), die Eigenfrequenz der Art für die mittlere Masse), der
-    // Halter, und je Mesh die Folger (null: das sim-Mesh der Stufe 0 — seine Ecken sind die Punkte)
+    // EINE STUFE DES GITTERS (Zelle `zE` in Einheiten der Bindung): die Punkte (`idx`: ihre Ecke der Grobstufe), Massen, Kanten,
+    // Biegung, die Bindung (α = 1 / (m · ω²), die Eigenfrequenz der Art für die mittlere Masse), der Halter, und je Mesh die
+    // Folger. Punkte trägt nur die GEZEICHNETE Ecke (`T.benutzt`): die Lage, die eine äußere deckt (`tuchDrapieren`), folgt nur
     function _tuchGitterStufe(Q, P0, masse, zE) {
         var G = TUCH_GESETZ,
             teile = Q.teile,
-            n = Q.n,
-            cl = new Int32Array(n),
+            cl = new Int32Array(Q.n),
             idx = [],
             mS = [],
-            i,
             j;
-        if (!(zE > 0)) {
-            for (i = 0; i < n; i++) {
-                cl[i] = i;
-                idx.push(i);
-                mS.push(masse[i]);
+        teile.forEach(function (T) {
+            var zellen = new Map(),
+                ic = 1 / zE;
+            for (var v = 0; v < T.n; v++) {
+                if (!T.benutzt[v]) continue;
+                var key = Math.floor(T.r[3 * v] * ic) + "," + Math.floor(T.r[3 * v + 1] * ic) + "," + Math.floor(T.r[3 * v + 2] * ic),
+                    L = zellen.get(key);
+                if (!L) zellen.set(key, (L = []));
+                L.push(v);
             }
-        } else
-            teile.forEach(function (T) {
-                var zellen = new Map(),
-                    ic = 1 / zE;
-                for (var v = 0; v < T.n; v++) {
-                    var key = Math.floor(T.r[3 * v] * ic) + "," + Math.floor(T.r[3 * v + 1] * ic) + "," + Math.floor(T.r[3 * v + 2] * ic),
-                        L = zellen.get(key);
-                    if (!L) zellen.set(key, (L = []));
-                    L.push(v);
+            zellen.forEach(function (L) {
+                var cx = 0, cy = 0, cz = 0, m = 0, best = L[0], bd = Infinity, k;
+                for (k = 0; k < L.length; k++) {
+                    cx += T.r[3 * L[k]] / L.length;
+                    cy += T.r[3 * L[k] + 1] / L.length;
+                    cz += T.r[3 * L[k] + 2] / L.length;
+                    m += masse[T.off + L[k]];
                 }
-                zellen.forEach(function (L) {
-                    var cx = 0, cy = 0, cz = 0, m = 0, best = L[0], bd = Infinity, k;
-                    for (k = 0; k < L.length; k++) {
-                        cx += T.r[3 * L[k]] / L.length;
-                        cy += T.r[3 * L[k] + 1] / L.length;
-                        cz += T.r[3 * L[k] + 2] / L.length;
-                        m += masse[T.off + L[k]];
+                for (k = 0; k < L.length; k++) {
+                    var d = Math.hypot(T.r[3 * L[k]] - cx, T.r[3 * L[k] + 1] - cy, T.r[3 * L[k] + 2] - cz);
+                    if (d < bd) {
+                        bd = d;
+                        best = L[k];
                     }
-                    for (k = 0; k < L.length; k++) {
-                        var d = Math.hypot(T.r[3 * L[k]] - cx, T.r[3 * L[k] + 1] - cy, T.r[3 * L[k] + 2] - cz);
-                        if (d < bd) {
-                            bd = d;
-                            best = L[k];
-                        }
-                    }
-                    for (k = 0; k < L.length; k++) cl[T.off + L[k]] = idx.length;
-                    idx.push(T.off + best);
-                    mS.push(m);
-                });
+                }
+                for (k = 0; k < L.length; k++) cl[T.off + L[k]] = idx.length;
+                idx.push(T.off + best);
+                mS.push(m);
             });
+        });
         var np = idx.length,
             w = new Float64Array(np),
             zMax = new Float64Array(np),
@@ -12534,8 +12564,8 @@
             ruheP[3 * j + 1] = P0[3 * g + 1];
             ruheP[3 * j + 2] = P0[3 * g + 2];
         }
-        // die Kanten: zwischen den Punkten zweier Ecken, die eine Kante teilen; die Biegung: Stufe 0 die Gegen-Ecken zweier
-        // Dreiecke, gröber die Nachbarn eines Punkts, die einander über ihn gegenüberliegen (cos < −0,7)
+        // die Kanten: zwischen den Punkten zweier Ecken, die eine Kante teilen; die Biegung: die Nachbarn eines Punkts, die
+        // einander über ihn gegenüberliegen (cos < −0,7)
         var paare = [],
             alpha = [],
             gesehen = new Set(),
@@ -12558,29 +12588,27 @@
                     nachbarn[a].push(b);
                     nachbarn[b].push(a);
                 }
-                if (!(zE > 0) && kk.length === 4) paar(cl[T.off + kk[2]], cl[T.off + kk[3]], G.biegeAlpha);
             });
         });
-        if (zE > 0)
-            for (j = 0; j < np; j++) {
-                var N = nachbarn[j];
-                for (var a2 = 0; a2 < N.length; a2++) {
-                    var ax = ruheP[3 * N[a2]] - ruheP[3 * j], ay = ruheP[3 * N[a2] + 1] - ruheP[3 * j + 1], az = ruheP[3 * N[a2] + 2] - ruheP[3 * j + 2],
-                        al = Math.hypot(ax, ay, az) || 1,
-                        gb = -1,
-                        gc = -0.7;
-                    for (var b2 = 0; b2 < N.length; b2++) {
-                        if (b2 === a2) continue;
-                        var bx = ruheP[3 * N[b2]] - ruheP[3 * j], by = ruheP[3 * N[b2] + 1] - ruheP[3 * j + 1], bz = ruheP[3 * N[b2] + 2] - ruheP[3 * j + 2],
-                            c = (ax * bx + ay * by + az * bz) / (al * (Math.hypot(bx, by, bz) || 1));
-                        if (c < gc) {
-                            gc = c;
-                            gb = N[b2];
-                        }
+        for (j = 0; j < np; j++) {
+            var N = nachbarn[j];
+            for (var a2 = 0; a2 < N.length; a2++) {
+                var ax = ruheP[3 * N[a2]] - ruheP[3 * j], ay = ruheP[3 * N[a2] + 1] - ruheP[3 * j + 1], az = ruheP[3 * N[a2] + 2] - ruheP[3 * j + 2],
+                    al = Math.hypot(ax, ay, az) || 1,
+                    gb = -1,
+                    gc = -0.7;
+                for (var b2 = 0; b2 < N.length; b2++) {
+                    if (b2 === a2) continue;
+                    var bx = ruheP[3 * N[b2]] - ruheP[3 * j], by = ruheP[3 * N[b2] + 1] - ruheP[3 * j + 1], bz = ruheP[3 * N[b2] + 2] - ruheP[3 * j + 2],
+                        c = (ax * bx + ay * by + az * bz) / (al * (Math.hypot(bx, by, bz) || 1));
+                    if (c < gc) {
+                        gc = c;
+                        gb = N[b2];
                     }
-                    if (gb >= 0) paar(N[a2], gb, G.biegeAlpha);
                 }
+                if (gb >= 0) paar(N[a2], gb, G.biegeAlpha);
             }
+        }
         var om = 2 * Math.PI * (hzS / Math.max(1, np));
         // die Folger: je Ecke die drei nächsten Punkte (sim: des eigenen Kleids, folge: des nächsten), in der Ruhe gewogen 1/d²
         var punkteVon = teile.map(function () {
@@ -12646,7 +12674,7 @@
             tiefe: new Float64Array(np).fill(G.tiefeM),
             ruheP: ruheP,
             simF: teile.map(function (T, ti) {
-                return zE > 0 ? folger(T.r, T.n, ti) : null;
+                return folger(T.r, T.n, ti);
             }),
             folgeF: Q.folge.map(function (F) {
                 return folger(F.r, F.n, F.teil);
@@ -12736,20 +12764,19 @@
         z.kontakt = new Uint8Array(n);
         z.kontaktAlt = new Uint8Array(n);
         z._dB = new Float64Array(3 * n);
-        // (je Stufe doppelt, höchstens 1/30 s — bis leib-ruhe 23 die Grenze `taktS`, die seitdem jedes Bild rechnet)
-        z.schrittS = G.schrittS * Math.pow(2, Math.min(L, 1));
+        z.schrittS = G.schrittS;
         z.ruht = false;
         z.still = 0;
         z.frisch = true;
     }
-    // Die Stufe am Schirm: die gröbste, deren Zelle höchstens `gitterPx` Bildpunkte deckt (`pxM` Bildpunkte je Meter am Leib;
-    // die Stufe 0 misst die halbe Zelle der Stufe 1), mit der Schwelle `gitterHyst` gegen das Pendeln
+    // Die Stufe am Schirm: die gröbste, deren Zelle höchstens `gitterPx` Bildpunkte deckt (`pxM` Bildpunkte je Meter am Leib),
+    // mit der Schwelle `gitterHyst` gegen das Pendeln
     function _tuchStufeWahl(z, pxM) {
         var G = TUCH_GESETZ,
             Z = G.gitterM,
             L = Math.max(0, z.stufe),
             px = function (k) {
-                return (Z[k] || 0.5 * Z[1]) * pxM;
+                return Z[k] * pxM;
             };
         while (L > 0 && px(L) > G.gitterPx * (1 + G.gitterHyst)) L--;
         while (L + 1 < Z.length && px(L + 1) <= G.gitterPx * (1 - G.gitterHyst)) L++;
@@ -13144,7 +13171,157 @@
             }
             pa.needsUpdate = true;
         });
+        _tuchDecken(T, e);
         return k;
+    }
+    // DIE GEDECKTE LAGE (leib-ruhe 24, mensch.leib.stoff): was eine äußere Lage deckt, zeichnet die innere nicht — kein Dreieck,
+    // kein Punkt im Gitter, keine Haut-Prüfung (`T.benutzt` in `tuchGitter`). Jede Ecke einer inneren Lage schaut längs ihrer
+    // Normale nach außen: trifft der Strahl ein Dreieck einer äußeren Lage nicht weiter als ihr Abstand in der Folge
+    // ((Lage außen − Lage innen) × Maßstab) plus der Schwung beider (`webe.freiM`, so weit weicht ein Punkt höchstens von seinem
+    // Ziel), ist sie gedeckt; versteckt wird sie erst, wenn keine ungedeckte Ecke näher liegt als derselbe Schwung (der Saum am
+    // Rand des Deckenden bleibt sichtbar, wie weit die Lagen auch gegeneinander schwingen) — ein Dreieck fällt, wenn alle drei
+    // fallen. Das Verfahren der Profis (Reallusion Character Creator, „Auto Hide Mesh“: ein Strahl je Ecke bis zur äußersten Lage,
+    // ein Ring sichtbarer Flächen als Puffer am Rand). Bis hier zeichnete jede Lage ganz: in der Pose häutet jede Lage mit ihren
+    // eigenen Gewichten, und das grüne Kleid stach durch den Trägerrock der Frau in Fresnid (Radeon, Ruhe-Lage: 56 von 3 059
+    // Paaren 1–7,5 mm außen; im Löser der Fleck am Oberschenkel); das gedeckte Kleid rechnete 6 563 Ecken mit.
+    function _tuchDecken(T, e) {
+        var G = TUCH_GESETZ,
+            frei = function (m) {
+                var ud = (m.material && m.material.userData) || {},
+                    w = ud.__webe || (ud.foundryMp && ud.foundryMp.webe);
+                return (G.webe[w] || G.webe._).freiM;
+            };
+        T.forEach(function (I) {
+            var ix = I.m.geometry.index;
+            if (!(I.lage > 0) || !ix || !I.b.n) return;
+            var aussen = T.filter(function (O) {
+                return O.lage > I.lage && O.m.geometry.index;
+            });
+            if (!aussen.length) return;
+            // die Dreiecke der äußeren Lagen in einem Fach-Gitter (Kante c); je Strahl die Fächer seiner Proben
+            var c = 0.03,
+                fach = new Map(),
+                tri = [],
+                weit = 0,
+                schwung = frei(I.m);
+            var fk = function (x, y, z) {
+                return (Math.floor(x / c) + 4096) * 67108864 + (Math.floor(y / c) + 4096) * 8192 + (Math.floor(z / c) + 4096);
+            };
+            aussen.forEach(function (O) {
+                var a = O.m.geometry.index.array,
+                    p = O.p;
+                weit = Math.max(weit, (O.lage - I.lage) * e + schwung + frei(O.m));
+                for (var t = 0; t + 2 < a.length; t += 3) {
+                    var A = 3 * a[t], B = 3 * a[t + 1], C = 3 * a[t + 2], id = tri.length;
+                    tri.push(p, A, B, C);
+                    var x0 = Math.floor(Math.min(p[A], p[B], p[C]) / c), x1 = Math.floor(Math.max(p[A], p[B], p[C]) / c),
+                        y0 = Math.floor(Math.min(p[A + 1], p[B + 1], p[C + 1]) / c), y1 = Math.floor(Math.max(p[A + 1], p[B + 1], p[C + 1]) / c),
+                        z0 = Math.floor(Math.min(p[A + 2], p[B + 2], p[C + 2]) / c), z1 = Math.floor(Math.max(p[A + 2], p[B + 2], p[C + 2]) / c);
+                    for (var gx = x0; gx <= x1; gx++)
+                        for (var gy = y0; gy <= y1; gy++)
+                            for (var gz = z0; gz <= z1; gz++) {
+                                var key = (gx + 4096) * 67108864 + (gy + 4096) * 8192 + (gz + 4096),
+                                    L = fach.get(key);
+                                if (L) L.push(id);
+                                else fach.set(key, [id]);
+                            }
+                }
+            });
+            var p = I.p,
+                nn = I.b.n,
+                n = I.n,
+                ia = ix.array,
+                benutzt = new Uint8Array(n),
+                gedeckt = new Uint8Array(n),
+                stempel = new Int32Array(tri.length / 4).fill(-1),
+                v;
+            for (v = 0; v < ia.length; v++) benutzt[ia[v]] = 1;
+            // der Strahl (Möller–Trumbore) von der Ecke längs ihrer Normale, 0 < t ≤ weit
+            for (v = 0; v < n; v++) {
+                if (!benutzt[v]) continue;
+                var ox = p[3 * v], oy = p[3 * v + 1], oz = p[3 * v + 2],
+                    dx = nn[3 * v], dy = nn[3 * v + 1], dz = nn[3 * v + 2];
+                for (var s = 0; s <= weit + 1e-9 && !gedeckt[v]; s += c / 2) {
+                    var Lf = fach.get(fk(ox + s * dx, oy + s * dy, oz + s * dz));
+                    if (!Lf) continue;
+                    for (var li = 0; li < Lf.length && !gedeckt[v]; li++) {
+                        var id = Lf[li];
+                        if (stempel[id / 4] === v) continue;
+                        stempel[id / 4] = v;
+                        var P = tri[id], A = tri[id + 1], B = tri[id + 2], C = tri[id + 3],
+                            e1x = P[B] - P[A], e1y = P[B + 1] - P[A + 1], e1z = P[B + 2] - P[A + 2],
+                            e2x = P[C] - P[A], e2y = P[C + 1] - P[A + 1], e2z = P[C + 2] - P[A + 2],
+                            hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x,
+                            det = e1x * hx + e1y * hy + e1z * hz;
+                        if (Math.abs(det) < 1e-12) continue;
+                        var f = 1 / det,
+                            sx = ox - P[A], sy = oy - P[A + 1], sz = oz - P[A + 2],
+                            u = f * (sx * hx + sy * hy + sz * hz);
+                        if (u < 0 || u > 1) continue;
+                        var qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x,
+                            w = f * (dx * qx + dy * qy + dz * qz);
+                        if (w < 0 || u + w > 1) continue;
+                        var tt = f * (e2x * qx + e2y * qy + e2z * qz);
+                        if (tt > 0 && tt <= weit) gedeckt[v] = 1;
+                    }
+                }
+            }
+            // der Saum: versteckt nur, wo keine ungedeckte gezeichnete Ecke näher liegt als der Schwung beider
+            var b = schwung + aussen.reduce(function (m, O) { return Math.max(m, frei(O.m)); }, 0),
+                offen = new Map(),
+                bk = function (x, y, z) {
+                    return (Math.floor(x / b) + 4096) * 67108864 + (Math.floor(y / b) + 4096) * 8192 + (Math.floor(z / b) + 4096);
+                };
+            for (v = 0; v < n; v++)
+                if (benutzt[v] && !gedeckt[v]) {
+                    var kk = bk(p[3 * v], p[3 * v + 1], p[3 * v + 2]);
+                    (offen.get(kk) || offen.set(kk, []).get(kk)).push(v);
+                }
+            var weg = new Uint8Array(n),
+                nWeg = 0;
+            for (v = 0; v < n; v++) {
+                if (!gedeckt[v]) continue;
+                var cx = Math.floor(p[3 * v] / b), cy = Math.floor(p[3 * v + 1] / b), cz = Math.floor(p[3 * v + 2] / b),
+                    nah = false;
+                for (var ax = -1; ax <= 1 && !nah; ax++)
+                    for (var ay = -1; ay <= 1 && !nah; ay++)
+                        for (var az = -1; az <= 1 && !nah; az++) {
+                            var U = offen.get((cx + ax + 4096) * 67108864 + (cy + ay + 4096) * 8192 + (cz + az + 4096));
+                            if (U)
+                                for (var ui = 0; ui < U.length; ui++) {
+                                    var u3 = 3 * U[ui];
+                                    if (Math.hypot(p[u3] - p[3 * v], p[u3 + 1] - p[3 * v + 1], p[u3 + 2] - p[3 * v + 2]) < b) {
+                                        nah = true;
+                                        break;
+                                    }
+                                }
+                        }
+                if (!nah) {
+                    weg[v] = 1;
+                    nWeg++;
+                }
+            }
+            if (!nWeg) return;
+            // die Dreiecke: es fällt, dessen drei Ecken fallen — je Gruppe (die Materialien des Stücks) für sich
+            var geo = I.m.geometry,
+                gruppen = geo.groups && geo.groups.length ? geo.groups.slice() : [{ start: 0, count: ia.length, materialIndex: 0 }],
+                neu = [],
+                ng = [];
+            gruppen.forEach(function (gr) {
+                var s0 = neu.length;
+                for (var t = gr.start; t + 2 < Math.min(ia.length, gr.start + gr.count); t += 3)
+                    if (!(weg[ia[t]] && weg[ia[t + 1]] && weg[ia[t + 2]])) neu.push(ia[t], ia[t + 1], ia[t + 2]);
+                ng.push([s0, neu.length - s0, gr.materialIndex]);
+            });
+            if (neu.length === ia.length) return;
+            geo.setIndex(neu);
+            if (geo.groups && geo.groups.length) {
+                geo.clearGroups();
+                ng.forEach(function (g) {
+                    geo.addGroup(g[0], g[1], g[2]);
+                });
+            }
+        });
     }
     // DER TAKT DES TUCHS: die Stufe des Gitters am Schirm (`pxM` Bildpunkte je Meter am Leib; ohne: die feinste — das Labor),
     // die Knochen des Bilds (die Welt-Matrizen müssen stehen), daraus je Punkt seine Haut-Pose (das Ziel) und DIE SCHWERE ALS
@@ -13162,19 +13339,39 @@
             var L = _tuchStufeWahl(z, pxM);
             if (L !== z.stufe) _tuchStufe(z, L);
         }
-        var still = true;
+        // DIE RUHE DER POSE (leib-ruhe 24, Gebot 7 — die Kosten gehören der Änderung): ruht das Tuch, rechnet der Leib erst, wenn
+        // seine Pose sich seit dem letzten Fall so weit geändert hat, dass eine Ecke um mehr als `luftM` wandern kann — der
+        // Abstand, den das Tuch über der Haut hält (Marvelous Designer: Skin Offset 3 mm): darunter erreicht keine Haut das Tuch.
+        // Die Schranke je Knochen: √3 · (größte Änderung der Drehung × Reichweite des Gitters + größte Änderung des Versatzes).
+        // Bis hier rechnete jede Änderung über 1e-6 Ziel und Ruhe-Probe: der Atem eines stehenden Bewohners trug je Bild das
+        // Ziel aller Punkte (die Frau in Fresnid, 10 264 Punkte: 1–2 ms je Bild für ein ruhendes Tuch).
+        var reg = 0;
         for (var s = 0; s < z.skel.length; s++) {
             var B = _tuchKnochen(z.skel[s], z.skelB[s]),
                 A = z.skelAlt[s];
             if (z.mj !== 1) for (var bm = 0; bm < B.length; bm++) B[bm] *= z.mj;
-            for (var e = 0; e < B.length; e++)
-                if (Math.abs(B[e] - A[e]) > 1e-6) {
-                    still = false;
-                    break;
+            for (var o16 = 0; o16 < B.length; o16 += 16) {
+                // um die Mitte c des Gitters: ΔM · r = ΔR · (r − c) + (ΔR · c + Δv)
+                var dr = 0,
+                    c = z.gitter.mitte,
+                    dv = 0;
+                for (var e = 0; e < 11; e++) if ((e & 3) !== 3) dr = Math.max(dr, Math.abs(B[o16 + e] - A[o16 + e]));
+                for (var ax3 = 0; ax3 < 3; ax3++) {
+                    var d3 = B[o16 + 12 + ax3] - A[o16 + 12 + ax3];
+                    for (var k3 = 0; k3 < 3; k3++) d3 += (B[o16 + 4 * k3 + ax3] - A[o16 + 4 * k3 + ax3]) * c[k3];
+                    dv = Math.max(dv, Math.abs(d3));
                 }
-            A.set(B);
+                reg = Math.max(reg, Math.sqrt(3) * (dr * z.gitter.reich + dv));
+            }
         }
-        if (still && z.ruht && !z.frisch) return false;
+        if (z.ruht && !z.frisch && reg < TUCH_GESETZ.luftM) {
+            if (dt > 0) z.dtRuhe = (z.dtRuhe || 0) + dt;
+            return false;
+        }
+        for (s = 0; s < z.skel.length; s++) z.skelAlt[s].set(z.skelB[s]);
+        // die Zeit seit dem letzten Fall (die Ruhe-Probe misst das Ziel über sie, höchstens bis zum Sprung)
+        var dtR = Math.min(dt + (z.dtRuhe || 0), TUCH_GESETZ.sprungS);
+        z.dtRuhe = 0;
         var Q = z.gitter,
             S = z.S,
             p = z.p,
@@ -13215,8 +13412,10 @@
         }
         // ruht das Tuch und beschleunigt sein Ziel kaum (das Wiegen, der Atem des stehenden Leibs), trägt es seine Abweichung starr
         // mit: keine Haut, kein Schritt, nichts hochzuladen
-        if (z.ruht && !z.frisch && dt > 0 && dt <= TUCH_GESETZ.sprungS && _zielBeschleunigung(z, dt) < z.ruheA) {
-            _zielWeiter(z, dt);
+        var sprung = z.frisch || !(dt > 0) || dt > TUCH_GESETZ.sprungS;
+        _ruheProbe(z, sprung ? 0 : dtR);
+        if (z.ruht && !sprung && z.rA < z.ruheA) {
+            _zielWeiter(z, dtR);
             return false;
         }
         // die Haut des Bilds, soweit das Tuch sie erreicht: jede nahe Ecke durch ihre Knochen, ins Gitter der Haut
@@ -13250,7 +13449,7 @@
         _hautGitter(z, nh);
         // der Sprung (der erste Takt, eine Pause, ein Teleport, eine neue Stufe): das Tuch steht in der Haut-Pose, der Löser
         // beginnt in Ruhe
-        if (z.frisch || !(dt > 0) || dt > TUCH_GESETZ.sprungS) {
+        if (sprung) {
             p.set(ziel);
             z.q.set(ziel);
             z.zielAlt.set(ziel);
@@ -13277,9 +13476,8 @@
         z.ms = (typeof performance !== "undefined" ? performance.now() : 0) - t0;
         return true;
     }
-    // Die Abweichung jedes Punkts von seiner Haut-Pose, zurück in den Raum der Bindung (Blend⁻¹); jede Ecke der Meshes trägt die
-    // ihres Punkts (sim, Stufe 0) oder das Mittel ihrer Eltern (die Folger) in den Raum der Geometrie (bindMatrix⁻¹). Ein Folger,
-    // dem die Haut in der Ruhe nahe liegt, liegt selbst über ihr (dieselbe Kollision, Ecke für Ecke, durch ihre eigenen Knochen).
+    // Die Abweichung jedes Punkts von seiner Haut-Pose, zurück in den Raum der Bindung (Blend⁻¹); jede Ecke der Meshes trägt das
+    // Mittel ihrer Eltern (die Folger) in den Raum der Geometrie (bindMatrix⁻¹). Ein Folger, dem die Haut in der Ruhe nahe liegt, liegt selbst über ihr (dieselbe Kollision, Ecke für Ecke, durch ihre eigenen Knochen).
     function _tuchSchreiben(z) {
         var Q = z.gitter,
             S = z.S,
@@ -13300,12 +13498,12 @@
         }
         for (var ti = 0; ti < Q.teile.length; ti++) {
             var T = Q.teile[ti];
-            _tuchFolgen(z, T, S.simF[ti], z.simPos[ti], z.skelB[z.simSk[ti]], T.off);
+            _tuchFolgen(z, T, S.simF[ti], z.simPos[ti], z.skelB[z.simSk[ti]]);
         }
-        for (var fi = 0; fi < Q.folge.length; fi++) _tuchFolgen(z, Q.folge[fi], S.folgeF[fi], z.folgePos[fi], z.skelB[z.folgeSk[fi]], -1);
+        for (var fi = 0; fi < Q.folge.length; fi++) _tuchFolgen(z, Q.folge[fi], S.folgeF[fi], z.folgePos[fi], z.skelB[z.folgeSk[fi]]);
     }
-    // Ein Mesh schreibt seine Ecken: ohne Folger (`F` null: das sim-Mesh der Stufe 0) trägt Ecke i den Punkt off + i
-    function _tuchFolgen(z, D, F, pos, Bk, off) {
+    // Ein Mesh schreibt seine Ecken: jede folgt ihren Eltern `F`; die gedeckte Ecke (nicht im Index, `D.benutzt`) ist nie im Bild
+    function _tuchFolgen(z, D, F, pos, Bk) {
         var a = pos.array,
             fI = D.bInv,
             dB = z._dB,
@@ -13313,49 +13511,40 @@
             inv = z.inv,
             pt = z._pt || (z._pt = new Float64Array(3));
         for (var i = 0; i < D.n; i++) {
-            var o = 3 * i,
-                ux,
-                uy,
-                uz;
-            if (!F) {
-                var k = 3 * (off + i);
-                ux = dB[k];
-                uy = dB[k + 1];
-                uz = dB[k + 2];
-            } else {
-                var e0 = 3 * F.eltern[o], e1 = 3 * F.eltern[o + 1], e2 = 3 * F.eltern[o + 2],
-                    g0 = F.gew[o], g1 = F.gew[o + 1], g2 = F.gew[o + 2];
-                ux = g0 * dB[e0] + g1 * dB[e1] + g2 * dB[e2];
-                uy = g0 * dB[e0 + 1] + g1 * dB[e1 + 1] + g2 * dB[e2 + 1];
+            if (D.benutzt && !D.benutzt[i]) continue;
+            var o = 3 * i;
+            var e0 = 3 * F.eltern[o], e1 = 3 * F.eltern[o + 1], e2 = 3 * F.eltern[o + 2],
+                g0 = F.gew[o], g1 = F.gew[o + 1], g2 = F.gew[o + 2];
+            var ux = g0 * dB[e0] + g1 * dB[e1] + g2 * dB[e2],
+                uy = g0 * dB[e0 + 1] + g1 * dB[e1 + 1] + g2 * dB[e2 + 1],
                 uz = g0 * dB[e0 + 2] + g1 * dB[e1 + 2] + g2 * dB[e2 + 2];
-                // die Ecke selbst gegen die Haut, wenn sie ihr in der Ruhe nahe liegt: in die Welt durch ihre Knochen, gehoben, zurück
-                if (D.nahe[i]) {
-                    _tuchBlend(Bk, D.bi, D.bw, i, mF, 0);
-                    var rx = D.r[o] + ux, ry = D.r[o + 1] + uy, rz = D.r[o + 2] + uz;
-                    pt[0] = mF[0] * rx + mF[3] * ry + mF[6] * rz + mF[9];
-                    pt[1] = mF[1] * rx + mF[4] * ry + mF[7] * rz + mF[10];
-                    pt[2] = mF[2] * rx + mF[5] * ry + mF[8] * rz + mF[11];
-                    var wx = pt[0], wy = pt[1], wz = pt[2],
-                        fn = null;
-                    // die Normale des Folgers (sein Fuß, `_hautPruefen`): seine Ruhe-Normale durch dieselben Knochen
-                    if (D.nrm) {
-                        fn = z._fn || (z._fn = new Float64Array(3));
-                        var ax = D.nrm[o], ay = D.nrm[o + 1], az = D.nrm[o + 2];
-                        fn[0] = mF[0] * ax + mF[3] * ay + mF[6] * az;
-                        fn[1] = mF[1] * ax + mF[4] * ay + mF[7] * az;
-                        fn[2] = mF[2] * ax + mF[5] * ay + mF[8] * az;
-                        var fl = Math.sqrt(fn[0] * fn[0] + fn[1] * fn[1] + fn[2] * fn[2]) || 1;
-                        fn[0] /= fl;
-                        fn[1] /= fl;
-                        fn[2] /= fl;
-                    }
-                    if (_hautHeben(z, pt, 1, null, null, true, fn)) {
-                        var cx = pt[0] - wx, cy = pt[1] - wy, cz = pt[2] - wz;
-                        _m3inv(mF, 0, inv);
-                        ux += inv[0] * cx + inv[1] * cy + inv[2] * cz;
-                        uy += inv[3] * cx + inv[4] * cy + inv[5] * cz;
-                        uz += inv[6] * cx + inv[7] * cy + inv[8] * cz;
-                    }
+            // die Ecke selbst gegen die Haut, wenn sie ihr in der Ruhe nahe liegt: in die Welt durch ihre Knochen, gehoben, zurück
+            if (D.nahe[i]) {
+                _tuchBlend(Bk, D.bi, D.bw, i, mF, 0);
+                var rx = D.r[o] + ux, ry = D.r[o + 1] + uy, rz = D.r[o + 2] + uz;
+                pt[0] = mF[0] * rx + mF[3] * ry + mF[6] * rz + mF[9];
+                pt[1] = mF[1] * rx + mF[4] * ry + mF[7] * rz + mF[10];
+                pt[2] = mF[2] * rx + mF[5] * ry + mF[8] * rz + mF[11];
+                var wx = pt[0], wy = pt[1], wz = pt[2],
+                    fn = null;
+                // die Normale des Folgers (sein Fuß, `_hautPruefen`): seine Ruhe-Normale durch dieselben Knochen
+                if (D.nrm) {
+                    fn = z._fn || (z._fn = new Float64Array(3));
+                    var ax = D.nrm[o], ay = D.nrm[o + 1], az = D.nrm[o + 2];
+                    fn[0] = mF[0] * ax + mF[3] * ay + mF[6] * az;
+                    fn[1] = mF[1] * ax + mF[4] * ay + mF[7] * az;
+                    fn[2] = mF[2] * ax + mF[5] * ay + mF[8] * az;
+                    var fl = Math.sqrt(fn[0] * fn[0] + fn[1] * fn[1] + fn[2] * fn[2]) || 1;
+                    fn[0] /= fl;
+                    fn[1] /= fl;
+                    fn[2] /= fl;
+                }
+                if (_hautHeben(z, pt, 1, null, null, true, fn)) {
+                    var cx = pt[0] - wx, cy = pt[1] - wy, cz = pt[2] - wz;
+                    _m3inv(mF, 0, inv);
+                    ux += inv[0] * cx + inv[1] * cy + inv[2] * cz;
+                    uy += inv[3] * cx + inv[4] * cy + inv[5] * cz;
+                    uz += inv[6] * cx + inv[7] * cy + inv[8] * cz;
                 }
             }
             a[o] = D.ruhe[o] + fI[0] * ux + fI[1] * uy + fI[2] * uz;

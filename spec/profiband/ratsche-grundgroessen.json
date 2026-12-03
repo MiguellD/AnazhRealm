@@ -5,7 +5,6 @@
             "stamm/feld-leben.js": ["tagNull = (wm.tag"],
             "stamm/werkstatt-vorschau.js": ["performance.now() / 1000"],
             "vehicle-core.js": ["1 / 60"],
-            "koerper-core.js": ["1 / 60"],
             "tetrapoda-core.js": ["1 / 60"],
             "worlds/begegnung/index.html": ["Date.now() / 1000"],
             "worlds/fluid/fluid.js": ["1 / 60"],
