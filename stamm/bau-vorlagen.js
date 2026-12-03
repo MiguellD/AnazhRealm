@@ -1128,10 +1128,17 @@ class AnazhRealm_bau_vorlagen {
             ),
             // DIE TAFEL AM PLATZ (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom): der Tisch mit zwei Bänken, an dem das Mahl
             // und der Abend des Orts sitzen — die Substanz baut das Gesetz des Tags (koerper `tafelSubstanz` aus TAGES_GESETZ.tafel),
-            // die Welt stellt sie am Platz (`_ortTafeln`, ORT_AUSSTATTUNG.tafel), die Liste setzt an ihre Plätze
+            // die Welt stellt sie am Platz (`_ortTafeln`, ORT_AUSSTATTUNG.tafel), die Liste setzt an ihre Plätze; `gesetzbuch` hängt
+            // sie im Stammbaum unter das Buch des Leibs (koerper STAMMBAUM, die Art `tafel`), nie als Werk ohne Gesetzbuch
             tafel_dorf: Object.assign(
-                { name: "tafel_dorf", etikett: ["bau.tafel"], builtIn: true, instanced: true },
-                globalThis.__koerperCore.tafelSubstanz()
+                {
+                    name: "tafel_dorf",
+                    etikett: ["bau.tafel"],
+                    builtIn: true,
+                    instanced: true,
+                },
+                { gesetzbuch: { kern: "koerper", art: "tafel" } },
+                globalThis.__koerperCore.TAFEL_BAUPLAENE.tafel_dorf.substanz()
             ),
             // DORF-BRUNNEN: Welt-Körper der brunnen-Schicht aus fachwerk exportSettlement, gehoben über den EINEN
             // Chokepoint `_spawnSettlementErlebnis` → `spawnArchitecture`. Die GESTALT baut das Gesetzbuch (fachwerk

@@ -2759,6 +2759,7 @@ class AnazhRealm_daten {
             "art.schaukel": ["Schaukel", "Swing"],
             "art.shrub": ["Sträucher", "Shrubs"],
             "art.steg": ["Steg", "Jetty"],
+            "art.tafel": ["Tafeln des Orts", "Village tables"],
             "art.tree": ["Bäume", "Trees"],
             "art.vehicle": ["Fahrzeuge", "Vehicles"],
             "art.wand": ["Kletterwand", "Climbing wall"],

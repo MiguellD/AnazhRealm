@@ -47,20 +47,39 @@ class AnazhRealm_studio_stoff {
     // (die Figur glühte ohne Quelle) und am Mittag unter der Belichtung verschwand.
     // DAS MODELL DES STOFFS SELBST trägt den Saum (`_saumLichtModell` setzt ihn auf das Lichtmodell, das der Stoff baut — Standard
     // oder Physical): bis hier erbte der Saum vom Standard-Modell, die Menschen-Haut verlor mit ihm ihren Klarlack.
-    static _saumLichtModell(modell, saum) {
+    // DIE STREUUNG DER HAUT (`streu`, leib-ruhe 17, koerper HAUT_LOOK.streuWrap): das Licht reicht unter der Haut um den
+    // Terminator — der Lambert der Haut wird max(0, (N·L + w) / (1 + w)), der Zuwachs über max(0, N·L) kommt hinzu (je `maske`).
+    static _saumLichtModell(modell, saum, streu = null) {
         const direkt = modell.direct;
         const umgebung = modell.indirectSpecular;
         modell.direct = function (e, builder) {
             direkt.call(this, e, builder);
             // der Saum hat die Richtung seines Lichts: N·L wie jeder Rückwurf — bis hier trug ihn auch die Schattenseite
-            const nl = THREE.TSL.normalView.dot(e.lightDirection).clamp(0.0, 1.0);
-            e.reflectedLight.directDiffuse.addAssign(
-                e.lightColor
-                    .mul(saum)
-                    .mul(nl)
-                    .mul(1 / Math.PI)
-            );
+            const nlRoh = THREE.TSL.normalView.dot(e.lightDirection);
+            const nl = nlRoh.clamp(0.0, 1.0);
+            if (saum)
+                e.reflectedLight.directDiffuse.addAssign(
+                    e.lightColor
+                        .mul(saum)
+                        .mul(nl)
+                        .mul(1 / Math.PI)
+                );
+            if (streu)
+                e.reflectedLight.directDiffuse.addAssign(
+                    e.lightColor
+                        .mul(THREE.TSL.diffuseColor.rgb)
+                        .mul(
+                            nlRoh
+                                .add(streu.wrap)
+                                .div(1 + streu.wrap)
+                                .clamp(0.0, 1.0)
+                                .sub(nl)
+                        )
+                        .mul(streu.maske)
+                        .mul(1 / Math.PI)
+                );
         };
+        if (!saum) return modell;
         modell.indirectSpecular = function (builder) {
             umgebung.call(this, builder);
             const { irradiance, iblIrradiance, reflectedLight } = builder.context;
@@ -72,6 +91,32 @@ class AnazhRealm_studio_stoff {
             );
         };
         return modell;
+    }
+    // Die Streuung einer Haut (koerper HAUT_LOOK.streuWrap, fail-closed); `ton` (der Leib der Menge: Stoff und Haut in EINER Hülle):
+    // nur die Ecken mit dem Ton der Haut streuen (koerper MENSCH_TON 0–2: Haut, Lippe, Höhle — darüber Braue, Haar, Kleid, Auge)
+    static _hautStreu(TSL, ton) {
+        const KC = globalThis.__koerperCore;
+        const w = KC && KC.HAUT_LOOK && KC.HAUT_LOOK.streuWrap;
+        if (!(w > 0)) throw new Error("koerper HAUT_LOOK.streuWrap fehlt — die Haut ohne ihre Streuung");
+        const maske = ton
+            ? TSL.float(1).sub(TSL.step(KC.menschTon("socket") + 0.5, TSL.attribute("aTon", "float")))
+            : TSL.float(1);
+        return { wrap: w, maske };
+    }
+    // DIE HAUT DER MENGE STREUT WIE DIE NAHE (leib-ruhe 17): der Stoff des Leibs der Menge (Art „leib“, der Ton je Ecke) und jeder
+    // Klon seines Satzes (stoff-gang `_gangSeite`: der Klon verliert das Lichtmodell des Stoffs) tragen dasselbe Gesetz
+    static _hautStreuAn(mat) {
+        const streu = AnazhRealm._hautStreu(THREE.TSL, true);
+        const eigen = Object.getPrototypeOf(mat).setupLightingModel;
+        mat.setupLightingModel = function (builder) {
+            return AnazhRealm._saumLichtModell(eigen.call(this, builder), null, streu);
+        };
+        const schluessel = mat.customProgramCacheKey;
+        mat.customProgramCacheKey = function () {
+            return schluessel.call(this) + "|hautStreu";
+        };
+        mat.userData.hautStreu = true;
+        return mat;
     }
     static _haarLichtModell() {
         if (AnazhRealm._haarLichtK) return AnazhRealm._haarLichtK;
@@ -1197,9 +1242,11 @@ class AnazhRealm_studio_stoff {
                         // DER SAUM IST LICHT (licht-eine-skala, die Klasse Schein-Emissiv fällt): Haut-Saum, Fell-Rim, Sheen und
                         // Strähnen-Glanz sind Rückwurf des Lichts am Ort (`_saumLichtModell`), nie Emission
                         const saum = add;
+                        // (die Haut streut über die Grenze des Lichts: koerper HAUT_LOOK.streuWrap, `_hautStreu`)
+                        const streu = kind === "skin" || kind === "haut" ? AnazhRealm._hautStreu(TSL, false) : null;
                         const eigen = Object.getPrototypeOf(mat).setupLightingModel;
                         mat.setupLightingModel = function (builder) {
-                            return AnazhRealm._saumLichtModell(eigen.call(this, builder), saum);
+                            return AnazhRealm._saumLichtModell(eigen.call(this, builder), saum, streu);
                         };
                         const schluessel = mat.customProgramCacheKey;
                         mat.customProgramCacheKey = function () {
@@ -1430,6 +1477,9 @@ class AnazhRealm_studio_stoff {
         // Wiegen) — die Werte je Stoff liest der Graph als Stoff-Wert, die Regler (Rauheit, Metall, Leuchtfarbe, Deckkraft,
         // Schwelle) liest r184 als Stoff-Referenz. Der Satz-Stoff (K43-2) ist eine Eingabe: er liest Rauheit und Metall je Ecke
         // (`aRegler`), das Emissiv aus `aGlut` und, durchsichtig, die Deckkraft in colorNode.a.
+        // die Haut der Menge streut wie die nahe (`_hautStreuAn`: der Leib der Menge, Seh-Klasse „haut“ ohne Look-Klasse, Ton je Ecke)
+        const _hautStreu = ton && !klasseLook && !!mp && mp.seh === "haut";
+        if (_hautStreu) AnazhRealm._hautStreuAn(mat);
         const _sig = [
             kind,
             isBark ? "rinde" : "",
@@ -1440,6 +1490,7 @@ class AnazhRealm_studio_stoff {
                 ? "webe:" + mp.webe
                 : "",
             _tonA && klasseLook ? "ton" : "",
+            _hautStreu ? "hautStreu" : "",
             xfade ? "xf" : "",
             wiegen === true ? "wiegt" : "",
             satz === true ? (R.op < 1 ? "satz:durch" : "satz") : "",
