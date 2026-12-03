@@ -718,6 +718,7 @@ class AnazhRealm_bild_sicht {
     // material.K4 spiegelte jeder Stoff außer dem Wasser den Himmel ohne Szene (die IBL des PMREM).
     _spiegelUmgebung(quelle) {
         if (this._spiegelUmgebungK) return this._spiegelUmgebungK;
+        this._spiegelUmgebungQuelle = quelle;
         const T = THREE.TSL;
         const L = this._spiegelLeser();
         // EIN Knoten des Himmels für jeden Stoff (wie r184s Umgebung): er frischt seine PMREM-Stufen einmal je Render; die
@@ -775,6 +776,24 @@ class AnazhRealm_bild_sicht {
         }
         this._spiegelUmgebungK = T.nodeObject(new SpiegelUmgebung());
         return this._spiegelUmgebungK;
+    }
+
+    // DER FADEN DER UMGEBUNG (der Tausch eines Buchs der Wurzel, `WURZEL_FAEDEN`): der Knoten der Umgebung goss beim Bau das Gesetz
+    // des Lichts (`himmelDerStoffe`, `bestrahlungTonKnoten`), jeder Stoff der Szene goss den Knoten in seinen Shader — der Faden baut
+    // den Knoten neu aus dem Namensraum von jetzt und lässt jeden Stoff der Szene neu bauen (`needsUpdate`); die Zahlen der CPU, die
+    // ein Stempel hält (`_himmelsIrradianz`), rechnen neu. Zurück: die Zahl der neu gebauten Stoffe.
+    _umgebungNeuBauen() {
+        const sc = this.state.scene;
+        if (!sc || !this._spiegelUmgebungK || sc.environmentNode !== this._spiegelUmgebungK) return 0;
+        this._spiegelUmgebungK = null;
+        sc.environmentNode = this._spiegelUmgebung(this._spiegelUmgebungQuelle);
+        this._himmelsIrrStempel = null;
+        const stoffe = new Set();
+        sc.traverse((o) => {
+            for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) stoffe.add(m);
+        });
+        for (const m of stoffe) m.needsUpdate = true;
+        return stoffe.size;
     }
 
     // DER PASS DES SPIEGELS (D10, A1): je Pixel in 1/teil der Ausgabe, dessen Tiefe (der Szenen-Pass, das GEZEICHNETE Wasser)

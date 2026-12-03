@@ -288,11 +288,13 @@ class AnazhRealm_studio_bruecke {
             throw bruch(
                 "kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel; die Naht selbst lädt kalt)"
             );
+        // der Text, den die Seite JETZT trägt (vor dem Abruf des neuen: der Abruf schreibt den Speicher des Browsers neu)
+        const altText = wurzel ? await this._buchGeladen(datei) : null;
         const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
         const antwort = await fetch(url, { cache: "no-cache" });
         if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
         const text = await antwort.text();
-        if (wurzel) return this._wurzelTausch(datei, url, text, bruch, t0);
+        if (wurzel) return this._wurzelTausch(datei, url, text, bruch, t0, altText);
         const A = AnazhRealm;
         if (!Object.prototype.hasOwnProperty.call(A, "_stammGlieder"))
             Object.defineProperty(A, "_stammGlieder", { value: new Map(), enumerable: false });
@@ -443,6 +445,43 @@ class AnazhRealm_studio_bruecke {
             const n = stoffe(o[k]);
             if (n) bleibt.push(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`);
         }
+        // DAS GEBAUTE EINER GEÄNDERTEN METHODE (Bruch 3.12.: ein Tausch meldete GRÜN, das Bild blieb byte-alt): eine Methode, deren
+        // Text der Tausch ändert, ist ein BAUER, wenn sie Gebautes erzeugt (`new THREE.…` Netz, Geometrie, Stoff, Textur, Attribut;
+        // ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das Gebautes hält — was sie schon baute,
+        // trägt ihr ALTES Gesetz. Ein Faden baut es neu (`STAMM_FAEDEN`, je Bauer), sonst lädt die Seite laut neu — nie GRÜN mit dem
+        // alten Bild
+        const gebaut1 = (v) =>
+            !!v &&
+            typeof v === "object" &&
+            !!(v.isMaterial || v.isTexture || v.isBufferGeometry || v.isObject3D || v.isNode === true);
+        const gebaut = (v) =>
+            gebaut1(v) ||
+            ((v instanceof Map || Array.isArray(v) || (!!v && Object.getPrototypeOf(v) === Object.prototype)) &&
+                [...(v instanceof Map ? v.values() : Object.values(v))].some(gebaut1));
+        const erzeugt =
+            /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(/;
+        const bauer = new Map();
+        for (const [ort, k, d] of T.rueck) {
+            if (!d || typeof d.value !== "function" || typeof ort[k] !== "function") continue;
+            const q = String(ort[k]);
+            if (q === String(d.value)) continue;
+            const warum = erzeugt.test(q) ? ["baut"] : [];
+            for (const m of q.matchAll(/\b(this\.state|this|st)\.(\w+)\s*(?:\|\||\?\?)?=(?!=)/g)) {
+                const o = m[1] === "this" ? this : this.state;
+                if (o && Object.prototype.hasOwnProperty.call(o, m[2]) && gebaut(o[m[2]]))
+                    warum.push((m[1] === "this" ? "r." : "state.") + m[2]);
+            }
+            if (warum.length) bauer.set(String(k), [...new Set(warum)]);
+        }
+        const FF = AnazhRealm.STAMM_FAEDEN;
+        const ohneFaden = [...bauer].filter(([k]) => !FF[k] || typeof this[FF[k]] !== "function");
+        if (ohneFaden.length) {
+            const grund = `geänderte Bauer ohne Faden: ${ohneFaden.map(([k, w]) => `${k} (${w.join(", ")})`).join(" · ")}`;
+            this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
+            return { datei, neuLaden: grund, griffe: T.rueck.length, ms: Math.round(performance.now() - t0), alt: [] };
+        }
+        for (const fd of new Set([...bauer.keys()].map((k) => FF[k]))) neu.push(`${fd} (${this[fd]()})`);
         if (bleibt.length)
             this._bruchMelden(
                 `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
@@ -460,7 +499,14 @@ class AnazhRealm_studio_bruecke {
     // liest das neue Gesetz; jedes Buch des Stamms, das eine Tafel bei seinem Laden ABSCHRIEB (`AnazhRealm.X = __weltLicht.X`,
     // bild-himmel), tauscht mit. Ein Kern (`__xCore`) tauscht durch `kernTausch`. FAIL-CLOSED: wirft der Text oder ein Leser, steht der
     // alte Namensraum wieder, die schon getauschten Leser lesen ihn erneut, der Grund steht beim Namen
-    async _wurzelTausch(datei, url, text, bruch, t0) {
+    // DAS GEBAUTE ERREICHT DER TAUSCH NUR DURCH EINEN FADEN (Bruch 3.12., Folge-Welt der Radeon: welt-licht.js „heiß getauscht ·
+    // GRÜN“, der Fleck im Schatten-Pflaster blieb byte-gleich (B − R)/Y 1,106, erst kalt 0,476 — der Knoten der Umgebung trug das
+    // alte Gesetz): der neue Namensraum erreicht nur, wer ihn beim Ruf liest; ein Knoten, ein Stoff, eine Tafel, die ein Leser beim
+    // BAU aus ihm goss, trägt das alte. Darum nennt der Tausch, was das neue Buch ändert (`_wurzelWirkung`: die geänderten Glieder
+    // des Texts und alles, was sie liest, bis zu den Exporten), und welche davon ein Buch der Seite liest; jeden gelesenen
+    // geänderten Export muss ein FADEN tragen (`WURZEL_FAEDEN`: die Leser, die ihr Gebautes neu bauen) — sonst lädt die Seite LAUT
+    // neu (`neuLaden`, der Grund beim Namen), nie GRÜN mit dem alten Bild.
+    async _wurzelTausch(datei, url, text, bruch, t0, altText) {
         const m = /^var (__\w+) = /m.exec(text);
         if (!m || /Core$/.test(m[1]))
             throw bruch("kein Namensraum eines Buchs der Wurzel (`var __name = …`; ein Kern tauscht durch kernTausch)");
@@ -492,10 +538,122 @@ class AnazhRealm_studio_bruecke {
                     (zurueck.length ? `; der Rücktausch brach an ${zurueck.join(" · ")}` : "")
             );
         }
+        // WAS DAS NEUE BUCH ÄNDERT, UND WER ES LIEST: ohne den alten Text (`_buchGeladen`) ist die Änderung unbekannt — laut neu
+        const wirkt = altText == null ? null : this._wurzelWirkung(altText, text);
+        const texte = [];
+        for (const s of document.scripts) {
+            const src = s.getAttribute("src");
+            if (!src) texte.push(s.textContent || "");
+            else if (/^(stamm\/)?[\w-]+\.js(\?|$)/.test(src)) texte.push(await (await fetch(src)).text());
+        }
+        const gelesen = wirkt
+            ? [...wirkt].filter((k) => texte.some((t) => new RegExp("\\b" + ns + "\\." + k + "\\b").test(t)))
+            : null;
+        const F = AnazhRealm.WURZEL_FAEDEN[datei];
+        const offen = gelesen ? gelesen.filter((k) => !(F && F.traegt.includes(k))) : null;
+        const ms = () => Math.round(performance.now() - t0);
+        if (!offen || offen.length) {
+            const grund = !offen
+                ? "der Text, den die Seite trug, ist unbekannt — die Änderung ist nicht zu nennen"
+                : `geänderte Exporte ohne Faden, der ihre gebauten Leser neu baut: ${offen.join(", ")}`;
+            this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
+            return { datei, neuLaden: grund, neu: [ns], mit, ms: ms(), alt: [] };
+        }
+        (this._buchTexte || (this._buchTexte = new Map())).set(datei, text);
+        // der Faden baut, was die gelesenen geänderten Exporte goss (die Zahl: die neu gebauten Stoffe)
+        const gebaut = gelesen.length && F ? this[F.leser]() : 0;
         this._kernBanner("kern-tausch-banner", null);
-        const ms = Math.round(performance.now() - t0);
-        this.log(`STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"} (${ms} ms)`, "INFO");
-        return { datei, griffe: 1, zustand: 0, neu: [ns], mit, ms, alt: [] };
+        this.log(
+            `STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"}${gelesen.length ? `; geändert gelesen: ${gelesen.join(", ")} — ${F.leser} baut ${gebaut} Stoffe neu` : ""} (${ms()} ms)`,
+            "INFO"
+        );
+        return { datei, griffe: 1, zustand: 0, neu: [ns], mit, geaendert: gelesen, gebaut, ms: ms(), alt: [] };
+    }
+    // DIE FÄDEN DER BÜCHER DER WURZEL: je Buch die Exporte, deren gebaute Leser ein Faden neu baut (`traegt`), und der Faden
+    // (`leser`, eine Methode der Welt) — welt-licht.js: die Bestrahlung der Stoffe (die Umgebung der Welt, `_umgebungNeuBauen`) und
+    // die Zahlen der CPU, die sie je Bild rufen (`bestrahlung`, `himmelGrau`).
+    static WURZEL_FAEDEN = Object.freeze({
+        "welt-licht.js": Object.freeze({
+            traegt: Object.freeze(["bestrahlung", "bestrahlungTon", "bestrahlungTonKnoten", "himmelGrau"]),
+            leser: "_umgebungNeuBauen",
+        }),
+    });
+    // DIE FÄDEN DER STAMM-BÜCHER: je Bauer (eine Methode, die Gebautes erzeugt oder hält) der Faden, der es aus dem Gesetz von
+    // jetzt neu baut — die Umgebung der Stoffe (bild-sicht `_spiegelUmgebung`: der Knoten der Umgebung, sein Faden selbst)
+    static STAMM_FAEDEN = Object.freeze({
+        _spiegelUmgebung: "_umgebungNeuBauen",
+        _umgebungNeuBauen: "_umgebungNeuBauen",
+    });
+    // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: nach einem Tausch der getauschte, sonst der, den der Browser beim
+    // Laden der Seite speicherte (`only-if-cached`: nie ein neuer Abruf) — fehlt er, ist er unbekannt (null)
+    async _buchGeladen(datei) {
+        if (this._buchTexte && this._buchTexte.has(datei)) return this._buchTexte.get(datei);
+        const s = [...document.scripts].find((x) => (x.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
+        const a = s
+            ? await fetch(s.getAttribute("src"), { cache: "only-if-cached", mode: "same-origin" }).catch(() => null)
+            : null;
+        return a && a.ok ? a.text() : null;
+    }
+    // WAS EIN NEUER TEXT EINES BUCHS DER WURZEL ÄNDERT (`var __ns = (function () { … return Object.freeze({ … }); })();`): seine
+    // Glieder sind die Erklärungen der obersten Ebene (`function x`, `const|let|var x`), je bis zur nächsten, ohne ganze
+    // Kommentar-Zeilen; geändert ist ein Glied, dessen Text sich unterscheidet (oder das nur ein Text trägt), betroffen jedes, das
+    // ein betroffenes beim Namen liest (bis nichts mehr dazukommt) — zurück kommen die Exporte, deren Ausdruck ein betroffenes liest
+    // oder die nur ein Text trägt. Der Kopf vor dem ersten Glied geändert: jeder Export.
+    _wurzelWirkung(alt, neu) {
+        const glieder = (t) => {
+            const g = new Map();
+            let name = "__kopf",
+                aus = null;
+            for (const z of t.split("\n")) {
+                if (/^\s*\/\//.test(z)) continue;
+                if (/^ {4}return Object\.freeze\(\{/.test(z)) aus = [];
+                else if (aus) {
+                    const e = /^ {8}(\w+)(?:\s*:\s*(.*?))?,?$/.exec(z);
+                    if (e) aus.push([e[1], e[2] || e[1]]);
+                    continue;
+                }
+                const d = /^ {4}(?:async\s+)?(?:function\*?\s+(\w+)|(?:const|let|var)\s+(\w+))/.exec(z);
+                if (d) name = d[1] || d[2];
+                g.set(name, (g.get(name) || "") + z + "\n");
+            }
+            return { g, aus: new Map(aus || []) };
+        };
+        const A = glieder(alt),
+            N = glieder(neu);
+        const betroffen = new Set([...N.g.keys(), ...A.g.keys()].filter((k) => A.g.get(k) !== N.g.get(k)));
+        // ein Glied LIEST einen Namen, wo er als Bezeichner steht — nie in einer Zeichenkette, einem Kommentar am Zeilenende, als
+        // Glied eines Objekts (`x.name`) oder als Schlüssel eines Objekt-Literals (`{ name: …`, `, name: …`)
+        const rein = new Map();
+        const code = (t) => {
+            if (!rein.has(t))
+                rein.set(
+                    t,
+                    t
+                        .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""')
+                        .replace(/\s\/\/.*$/gm, "")
+                        .replace(/(^|[{,])(\s*)[\w$]+(\s*):(?!:)/gm, "$1$2$3:")
+                );
+            return rein.get(t);
+        };
+        const liest = (t, k) => new RegExp("(?<![\\w$.])" + k + "(?![\\w$])").test(code(t));
+        for (let mehr = true; mehr;) {
+            mehr = false;
+            for (const [k, t] of N.g)
+                if (!betroffen.has(k) && [...betroffen].some((b) => liest(t, b))) {
+                    betroffen.add(k);
+                    mehr = true;
+                }
+        }
+        const alle = betroffen.has("__kopf");
+        return new Set(
+            [...new Set([...N.aus.keys(), ...A.aus.keys()])].filter(
+                (k) =>
+                    alle ||
+                    A.aus.get(k) !== N.aus.get(k) ||
+                    [...betroffen].some((b) => liest(N.aus.get(k) || A.aus.get(k), b))
+            )
+        );
     }
     // DER TAUSCH DES FADENS DES GESETZES (heiss-tausch-2 Scheibe D; Folge-Welt der Radeon am main ae2b040c: ein Kopf berührte
     // voxel-worker.js, die Welt lud KALT neu, zwei Brüche, Bildzeit 26,2 → 47,1 ms): der Text des Fadens (`FADEN_QUELLE.faden`) steht
