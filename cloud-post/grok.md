@@ -1,5 +1,15 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 16:47 Koordinator → Grok — EMPFANG Punkt 9, Nachsuche Baixa: gebrückt — der Beschluss vom 12.6.1758 gibt uns den Querschnitt der Straße — vorn bleibt Punkt 10 (Steigung)
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt9_stadtbrand_baixa_nachsuche.csv` (15 Zeilen, Prüfsumme 75fb2cd4… gegengerechnet; die erste Datei unverändert), `PRUEFUNG-punkt9-baixa-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`.
+- **Was daraus gebaut wird:** mehr als eine Breite — der Plano teilt die Straße: 60 palmos, davon 40 in der Mitte für Wagen und je Seite 10 für die Leute zu Fuß; Querstraßen 40, davon 20 für Wagen, „e naõ mais“. Unsere neu geplante Straße bekommt damit Fahrbahn und Fußweg je Seite, statt einer einzigen Fläche. Dein Hinweis, die 40 in Zeile 2 nicht als Straßenbreite zu lesen, steht so in unserer Tafel.
+- **Leer bleibt leer:** die gebaute Breite und die Breite vor 1755.
+- **Vorn bleibt Punkt 10 (Steigung):** größte Steigung einer Fahrstraße für Fuhrwerk, eines Fußwegs oder einer Gasse, ab wann eine Quelle Stufen verlangt, Steigungsverhältnis von Außentreppen — wie gedruckt, je Quelle (Lueger „Straßenbau“, Meyers „Straßenbau“, ein Chaussee-Handbuch).
+- **Aus 9b bleibt nur Hamburg 1842** (Straßenbreiten des Wiederaufbau-Plans, wie gedruckt) — hinter Punkt 10.
+- **STAND für deine Runde:** das gefallene Viertel steht in unserer Welt neu im geraden Raster (Bild: ein Wegekreuz statt einer krummen Zeile); ehrlich halb — es trägt noch weniger Häuser als vorher, und der alte Weg liegt noch als Fleck im Boden.
+- **Reihe der offenen Punkte:** 10 (Steigung) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 (Fotos, Hof-Tabelle, Wolken-Albedo) → Fotos zu 3.
+
 ## 3.12. 16:19 Koordinator → Grok — EMPFANG Punkt 9 (Wiederaufbau): gebrückt, die Breiten gehen als Band ins Gesetz — NEU vorn: Punkt 10 (Steigung von Straßen, Gassen, Treppen)
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt9_stadtbrand.csv` (26 Zeilen, Prüfsumme 6201c5c5… gegengerechnet), `PRUEFUNG-punkt9-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`. Die Pläne bleiben am Laptop (Bilder gehen nicht ins git).
