@@ -1,5 +1,5 @@
 {
- "kopf": "e8838630",
+ "kopf": "4253723a",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -37585,9 +37585,9 @@
   ],
   "ohne": 3403
  },
- "kopfVoll": "e88386309b1d7395fbb9ec7e91230e96d34d28d0",
- "zeit": "2026-12-03T16:16:52.694Z",
- "vorher": "423b4624",
+ "kopfVoll": "4253723aa488b24e7ad270151351c14fc88cd0b3",
+ "zeit": "2026-12-03T16:23:54.394Z",
+ "vorher": "e8838630",
  "bilanz": {
   "gewinn": [],
   "fall": [],
