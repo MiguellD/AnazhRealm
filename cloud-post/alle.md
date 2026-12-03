@@ -1,3 +1,7 @@
+## 3.12. 02:10 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit d6c349ca
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47002400808, Job 143902093684); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 02:10 — Zug: MAIN ROT: Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch) seit d6c349ca
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47002400808, Job 143902093684); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
