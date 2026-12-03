@@ -13523,11 +13523,15 @@
     // Gasse, die den gepflasterten Markt querte, ihre Masten mitten im Pflaster: Lusi (stadt-voll) 11 Masten im Platz, sein Saum
     // voller Masten wie ein Raster. Ohne Saum (das Dorf, der Anger) bleibt alles, wie dorfLayout es stellte.
     // lay: das Layout (laternen wird GEKÜRZT, marken ERGÄNZT). Rückgabe: die Zahl der gefallenen Masten.
+    // DIE ZONE DES SAUMS (`platzSaum`): der Kasten des Belags zwischen Platz und Bauflucht — EINE Frage für jeden Leser des Saums
+    // (das Licht des Platzes, `platzLicht`; das Planum des Erdbaus, `imPlatz`). Bis hier stand sie zweimal in der Quelle, und der
+    // Täter der Böschungs-Linse („der Saum nur Belag“) fand seinen Anker zweimal (gate:gelaende-realismus, main d4f0d180).
+    function platzSaumZone(q) {
+        return q && q.name === "platzsaum" && q.form === "kasten" && isFinite(q.cx) && isFinite(q.cz) && isFinite(q.ex) && isFinite(q.ez);
+    }
     function platzLicht(lay) {
         var pz = lay.platz,
-            saum = (lay.zonen || []).filter(function (q) {
-                return q && q.name === "platzsaum" && q.form === "kasten";
-            });
+            saum = (lay.zonen || []).filter(platzSaumZone);
         if (!pz || !saum.length || !Array.isArray(lay.laternen)) return 0;
         var fuss = AUSSTATTUNG.laterne.tritt.r,
             w = Math.min(pz.ex, pz.ez),
@@ -15653,9 +15657,7 @@
         var saumZonen =
             platzY === null || !Array.isArray(plan.zonen)
                 ? []
-                : plan.zonen.filter(function (q) {
-                      return q && q.name === "platzsaum" && q.form === "kasten" && isFinite(q.cx) && isFinite(q.cz) && isFinite(q.ex) && isFinite(q.ez);
-                  });
+                : plan.zonen.filter(platzSaumZone);
         var imKasten = function (q, x, z, rand) {
             var c = Math.cos(q.phi || 0);
             var s = Math.sin(q.phi || 0);
