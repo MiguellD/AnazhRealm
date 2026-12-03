@@ -510,6 +510,9 @@ class AnazhRealm_daten {
             Object.freeze({
                 kachel: 6,
                 pfadDuennt: 0.92,
+                // DER TRITT KÜRZT (haus-saum-1, `_wieseGrund` `aus.tritt`): die Höhe des Büschels × (1 − pfad · trittKuerzt) — Cole 1995:
+                // nach dem Tritt stehen 29–34 % der Höhe, der volle Pfad trägt 0,3 der Höhe, sein Saum dazwischen
+                trittKuerzt: 0.7,
                 stufe1: 5,
                 stufe1Rand: 0.5,
                 radius: 10,
