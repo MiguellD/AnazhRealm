@@ -2366,7 +2366,7 @@ class AnazhRealm_siedlung_wege {
                         for (let j = 0; j + 1 < P.length; j++)
                             e.strassen.push({ p: [P[j].x, P[j].z, P[j + 1].x, P[j + 1].z], w: Q.fahrM, saum: Q.gehM, belag: Q.belag, art: Q.art }); // prettier-ignore
                     }
-                this._stadtFerneBand(F, e, true, S0.ox, S0.oz);
+                this._stadtFerneBand(F, e, true, S0.ox, S0.oz, this._ortGrundY(S0)); // die Gasse auf dem Grund ihres Plans
             }
             const nb = S0.plan === S2.plan ? this._wegenetzNachbarn(key) : null;
             if (nb && !e.netz && netzDarf) {
@@ -2426,6 +2426,31 @@ class AnazhRealm_siedlung_wege {
                 }
                 F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang(planNah[j].d ** 2 + AnazhRealm.ERSTER_BLICK.ausserD2, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
+        }
+        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js: Umfang ≥ 8 Saaten, Netz ≥ 10 km): steht die
+        // Ferne um den Spieler (in diesem Takt baute sie keinen Ort, malte keine Gasse, legte kein Netz, kein Plan fliegt, keine
+        // Kachel bestellt), nennt sie, wie viele Orte binnen reichM ihren Plan als Haus oder Masse tragen, und die Wege, die sie
+        // kennt: die Gassen und Feldwege dieser Orte samt den Feldwegen zwischen ihnen (`_wegenetzKanten`, je Kante ihre `pts`) — am
+        // Ort der Zelle des Spielers (`_sprosse` mit `wo`: der Rückfall ist der Riss an DEMSELBEN Ort). Die Länge merkt je Plan
+        // und je Kante ihr Gedächtnis (`_netzLangMemo`): der stehende Takt rechnet sie nicht neu.
+        if (B && dorfDarf && wegeDarf && netzDarf && !planNah.length && !F.flug.size && !(B.flug && B.flug.size)) {
+            const LM = this._netzLangMemo || (this._netzLangMemo = new WeakMap());
+            const lang = (o, L) => {
+                if (LM.has(o)) return LM.get(o);
+                let m = 0;
+                for (const w of L) for (let i = 1, P = (w && w.pts) || []; i < P.length; i++) m += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); // prettier-ignore
+                LM.set(o, m);
+                return m;
+            };
+            let [orte, m] = [0, 0];
+            for (const [key, e] of F.je) {
+                if (!e.los || Math.hypot(e.ox - playerPos.x, e.oz - playerPos.z) > A.reichM) continue;
+                orte++;
+                const S = B.get(key);
+                if (S && S.plan === e.plan) m += lang(S.plan, [...(S.plan.roads || []), ...(S.plan.feldwege || [])]);
+            }
+            for (const k of this._wegenetzKanten ? this._wegenetzKanten.values() : []) if (k.pts) m += lang(k, [k]);
+            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: m / 1000, richtung: "≥", soll: 10 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M)); // prettier-ignore
         }
         this._stadtMasseStand();
     }
@@ -2682,7 +2707,7 @@ class AnazhRealm_siedlung_wege {
     // Kopfsteins (der Stein des Farb-Gesetzes mal dem Anteil seiner Fuge, porta `STEIN_GESETZ`). EIN Draw für alle Straßen
     // aller fernen Kacheln. Bis hier standen die Massen jenseits 1 200 m ohne Weg: aus 1 km lag fast die Hälfte der Stadt als
     // Konfetti auf der Wiese.
-    _stadtFerneBand(F, e, an, ox, oz) {
+    _stadtFerneBand(F, e, an, ox, oz, hoehe = (x, z) => this.getTerrainHeightAt(x, z)) {
         if (!an) {
             if (e.band && e.band.n) this._stadtFerneLoesen(F, e, ["band"]);
             e.band = null;
@@ -2715,7 +2740,7 @@ class AnazhRealm_siedlung_wege {
             const [ax, az, bx, bz] = [ox + p[0], oz + p[1], ox + p[p.length - 2], oz + p[p.length - 1]];
             const lang = Math.hypot(bx - ax, bz - az);
             if (!(lang > 0.5) || !this._landAt((ax + bx) / 2, (az + bz) / 2, 0.2)) continue;
-            const [ya, yb] = [this.getTerrainHeightAt(ax, az), this.getTerrainHeightAt(bx, bz)];
+            const [ya, yb] = [hoehe(ax, az), hoehe(bx, bz)];
             if (!Number.isFinite(ya) || !Number.isFinite(yb)) continue;
             quat.setFromEuler(dreh.set(-Math.atan2(yb - ya, lang), Math.atan2(bx - ax, bz - az), 0, "YXZ"));
             mat.compose(
@@ -2789,6 +2814,28 @@ class AnazhRealm_siedlung_wege {
     }
     // Der ferne Anstrich eines gemeldeten Orts fällt (`_stadtFerneTakt`): er erwachte und malt seine Gassen selbst, oder sein Plan
     // wechselte. Seine Form-Liste geht aus dem Register, nur ihr Kasten malt neu, und die Marke fällt mit (ein neuer Anstrich darf).
+    // DER GRUND DES ORTS (mensch.netz.gestalt S1, Gefälle: „die Gasse folgt dem Hang“): die Höhe, auf der sein Plan steht — das
+    // Gelände-Gesetz samt dem Erdbau SEINES Plans (`plan.erdbau`: Platten, Trassen der Gassen, Grund; gelaende-core
+    // `erdbauNormal`), solange er gemeldet ist; der erwachte Ort trägt ihn in der Welt (`_terrainMacroSurfaceY`). → (x, z) → y.
+    // Leser: das Band seiner Gassen in der Ferne (`_stadtFerneBand`) und jede Probe der Gasse. Bis hier lag die ferne Gasse auf
+    // der Natur unter ihr, ihre Häuser auf den Platten: an stadt-voll stiegen die Gassen von 4 der 26 Orte über 9,5 % (p95 bis
+    // 11,2 % am Ort 7,1), auf ihrem Erdbau keine über 9,0 % — der Plan, der erwacht, ist der Plan der Ferne.
+    _ortGrundY(S) {
+        const welt = (x, z) => this._terrainMacroSurfaceY(x, z, true);
+        if (!S || !S.gemeldet || !S.plan || !Array.isArray(S.plan.erdbau) || !S.plan.erdbau.length) return welt;
+        const G = globalThis.__gelaendeCore;
+        const basis = this._gelaende();
+        const M = this._ortGrundMemo || (this._ortGrundMemo = new WeakMap());
+        let m = M.get(S.plan);
+        if (!m || m.basis !== basis) {
+            const leser = Object.getOwnPropertyDescriptors(basis);
+            const E = G.erdbauNormal(S.plan.erdbau);
+            leser.erdbau = { get: () => E, enumerable: true, configurable: true };
+            m = { basis, lage: Object.defineProperties({}, leser) };
+            M.set(S.plan, m);
+        }
+        return (x, z) => G.hoehe(m.lage, x, z, true);
+    }
     _ferneWegeFallen(F, e) {
         if (e && e.band) this._stadtFerneBand(F, e, false);
         const w = e && e.wege;
