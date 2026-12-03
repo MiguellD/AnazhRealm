@@ -15259,11 +15259,11 @@
    "summe": {
     "kriterien": 28,
     "sprossen": 198,
-    "heute": 18,
-    "kern": 1,
-    "kernDazu": 1,
-    "anteilHeute": 8.4,
-    "anteilKern": 0.4
+    "heute": 19,
+    "kern": 0,
+    "kernDazu": 0,
+    "anteilHeute": 8.8,
+    "anteilKern": 0
    },
    "perspektiven": [
     {
@@ -15374,8 +15374,8 @@
        "richter": "Rückkehr nach 100 Spieljahren an 100 Zufallsorte: ≥ 99 % der Dinge am Ort oder ihre Bewegung einer benannten Ursache zuordenbar"
       }
      ],
-     "heute": 0,
-     "kern": 1,
+     "heute": 1,
+     "kern": 0,
      "fuss": "gemessen",
      "beleg": "EIN Starrkörper-Löser für Kiste und Zylinder (stamm/koerper-frei.js:3-35), headless 100 wache Körper 0,4 ms; im echten Spiel an der Stadt kein Bild, die Dinge der Stadt sind keine losen Körper.",
      "alt": [
@@ -20101,12 +20101,12 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 186,
+  "heute": 187,
   "davonKopplungen": 33,
-  "kern": 2,
-  "kernDazu": 2,
-  "anteilHeute": 9.8,
-  "anteilKern": 0.2,
+  "kern": 1,
+  "kernDazu": 1,
+  "anteilHeute": 9.9,
+  "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 81,
-  "nachwache": 105
+  "nachwache": 106
  },
  "zusammengelegt": [
   {
