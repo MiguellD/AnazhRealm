@@ -7422,12 +7422,24 @@
         // β: die Mitte des Bands als Erwartung der Folgefälle eines Falls über die Stadt (je Kontakt die Wahrscheinlichkeit über
         // seine ansteckT Tage — mit Symptomen am Ort seines kranken Tags, ohne sie auf seinem Weg). Der Spektralradius der nächsten
         // Generation (Diekmann, Heesterbeek & Metz 1990) eicht an der dichtesten Traube der Stadt: an stadt-voll erlosch der
-        // Ausbruch dann bei 50 Fällen (R0 der frühen 0,94)
+        // Ausbruch dann bei 50 Fällen (R0 der frühen 0,94).
+        // DAS HAUS TEILT SEINE FÄLLE (seuche-haus): die Kontakte im eigenen Haus (`heim` am Eintrag) erschöpfen sich — der erste
+        // Fall eines Hauses steckt seine Leute an, die nach ihm finden dort keinen mehr; die Ansteckungen des Hauses (Erwartung
+        // F − 1 bei F = 1 + Σ p) teilen sich seine F Fälle: je Fall Σ p / (1 + Σ p) (Ball, Mollison & Scalia-Tomba 1997, das Haus als
+        // Einheit der Ausbreitung), jeder Kontakt außer Haus zählt ganz. Bis hier zählte jeder Hausgenosse jedes Falls ganz: die
+        // Mitte des Bands lag zu ⅔ in Häusern, die die Welle nicht weitertragen — an stadt-voll erlosch der Ausbruch in 7 von 24
+        // Samen, und mit den Reisenden der Welle 60 Tage lang (73 Fälle, R0 der frühen 0,84)
         var R = function (b) {
             var r = 0;
             for (var q = 0; q < n; q++) {
-                var L = symptom[q] ? K[q].liegt : K[q].geht;
-                for (var c = 0; c < L.length; c++) r += 1 - Math.exp(-b * G.ansteckT * L[c][1]);
+                var L = symptom[q] ? K[q].liegt : K[q].geht,
+                    haus = 0;
+                for (var c = 0; c < L.length; c++) {
+                    var p = 1 - Math.exp(-b * G.ansteckT * L[c][1]);
+                    if (K[L[c][0]].heim === K[q].heim) haus += p;
+                    else r += p;
+                }
+                r += haus / (1 + haus);
             }
             return r / Math.max(1, n);
         };
@@ -7443,11 +7455,40 @@
         var mit = [];
         for (i = 0; i < n; i++) if (K[i].geht.length || K[i].liegt.length) mit.push(i);
         if (!mit.length) return null;
-        var index = [];
-        for (i = 0; index.length < Math.min(G.einschleppung, mit.length) && i < 64; i++) {
-            var x = mit[Math.floor(_tagZahl(s0, "index:" + i) * mit.length)];
-            if (index.indexOf(x) < 0) (index.push(x), (tag[x] = 0));
+        // DIE WELLE DER REGION (seuche-welle): Reisende tragen den Erreger herein, solange die Welle durch die Region läuft
+        // (`beginnT` Tage ab dem Beginn) — je Generation des Erregers (`latentT` + `ansteckT`) die nächsten `einschleppung`, bis
+        // `fruehAnteil` der Stadt angesteckt ist (1918 zog die Welle durch jede der 45 Städte Mills', keine blieb frei). Bis hier
+        // kamen die drei Reisenden einmal, am Tag 0: an stadt-voll erloschen 7 von 24 Ausbrüchen in den ersten Häusern (5–18 Fälle,
+        // R0 der frühen 0,40–0,83), und welcher erlosch, entschied jede Änderung eines Stands (seuche 2,16 ↔ 0,87); kamen sie erst,
+        // wenn die Kette erloschen war, hielt jede Haus-Traube die nächsten 10–20 Tage fern (4 Fuhren in 60 Tagen, 76 Fälle).
+        // Der Reisende steckt an, wen er trifft: wer außer Haus unter Leuten steht — je Bewohner die Stunden seiner Kontakte aus
+        // anderen Häusern (`geht`, `heim`) als Gewicht des Wurfs. Bis hier traf der Wurf jeden mit einem Kontakt gleich: von 12
+        // Reisenden des Samens 0 trafen 9 einen mit 1–5 Kontakten, daheim krank — die Welle zündete erst am Tag 40 (R0 der frühen 1,75)
+        var index = [],
+            zug = 0,
+            tor = [],
+            summe = 0;
+        for (i = 0; i < n; i++) {
+            var w = 0;
+            for (var c1 = 0; c1 < K[i].geht.length; c1++) if (K[K[i].geht[c1][0]].heim !== K[i].heim) w += K[i].geht[c1][1];
+            if (w > 0) tor.push([i, (summe += w)]);
         }
+        if (!tor.length) return null;
+        var reisende = function (t0) {
+            for (var m = 0; m < G.einschleppung && zug < 64 * G.einschleppung; zug++) {
+                var u = _tagZahl(s0, "index:" + zug) * summe,
+                    a = 0,
+                    b = tor.length - 1;
+                while (a < b) {
+                    var mi = (a + b) >> 1;
+                    if (tor[mi][1] > u) b = mi;
+                    else a = mi + 1;
+                }
+                var x = tor[a][0];
+                if (tag[x] < 0) (index.push(x), (tag[x] = t0), m++);
+            }
+        };
+        reisende(0);
         var kurve = [],
             offen = true;
         for (t = 0; offen && t < 400; t++) {
@@ -7463,7 +7504,10 @@
                 else Rr++;
             }
             kurve.push([S, E, I, Rr]);
-            offen = E + I > 0;
+            // (solange die Welle die Stadt nicht ergriff, bleibt der Ausbruch offen: die nächste Fuhre kommt, auch wenn die Kette ruht)
+            var welle = t + 1 < G.beginnT && n - S < G.fruehAnteil * n;
+            offen = E + I > 0 || welle;
+            if (welle && (t + 1) % (G.latentT + G.ansteckT) === 0) reisende(t + 1);
             for (i = 0; i < n; i++) {
                 var ai = tag[i];
                 if (ai < 0 || ai > t || t < ai + G.latentT || t >= ai + G.latentT + G.ansteckT) continue;
