@@ -1,3 +1,7 @@
+## 3.12. 05:58 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit dfe63fe9
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47032680007, Job 144006542007); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 05:58 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit dfe63fe9
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47032680007, Job 144006541998); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
