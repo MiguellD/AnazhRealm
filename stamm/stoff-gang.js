@@ -109,10 +109,12 @@ class AnazhRealm_stoff_gang {
             : null;
         satz.gesicht = gesicht;
         const S = (ton ? 15 : 14) + (raum ? 1 : 0); // die Ecke im EINEN Puffer: Vorlage, Normale, Knochen, Gewichte (Ton, Zeile)
-        const klone = new Map();
+        // je Stoff EIN Klon je Rolle (das Auge, der Wurf): eine Vorlage, die zeigt und wirft (die Stufe 3 des Bewohners, der ferne Leib
+        // und sein Wurf), trägt im Auge Ton und Gesicht, im Wurf den Ton allein
+        const klone = [new Map(), new Map()];
         const e = new Float32Array(6);
         for (const sk of spec.senken) {
-            let stoff = klone.get(sk.stoff);
+            let stoff = klone[+!!sk.wurf].get(sk.stoff);
             if (!stoff) {
                 stoff = sk.stoff.clone();
                 if (sk.stoff.userData.hautStreu) AnazhRealm._hautStreuAn(stoff); // (der Klon verliert das Lichtmodell der Haut)
@@ -122,7 +124,7 @@ class AnazhRealm_stoff_gang {
                 if (gesicht)
                     for (let i = 0; i < 11; i++)
                         stoff.userData["gangGesicht" + i] = new T.Vector4().fromArray(gesicht, i * 4);
-                klone.set(sk.stoff, stoff);
+                klone[+!!sk.wurf].set(sk.stoff, stoff);
                 satz.stoffe.push(stoff);
             }
             const P = [];

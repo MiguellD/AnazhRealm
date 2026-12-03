@@ -3118,6 +3118,7 @@ class AnazhRealm_siedlung_bewohner {
                     n--;
                 }
             }
+            if (this._bewohnerSatzStufen(S, auge)) anders = true; // die Stufe am Schirm wechselt: der Satz neu
             if (anders) this._bewohnerSatzSchreiben(S);
             else if (bewegt.length) this._bewohnerSatzSchreiben(S, bewegt);
             // wer ruht, wartet auf seinen Takt (`fernS`: so weit kommt der Spieler bis dahin, `m`); wer nie geboren wird, auf keinen

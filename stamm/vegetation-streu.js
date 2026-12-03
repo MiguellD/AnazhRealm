@@ -2978,6 +2978,11 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
             );
         return Object.freeze({
             tree: je({}),
+            // die Zeile des Leibs der Menge (`_bewohnerSatzStufen`): der Satz zeigt jenseits ihres Abstands die Stufe 3 (360 statt
+            // 1 700 Dreiecke) — ihr Versatz gegen die Stufe 2, gemessen an den Vorlagen von stadt-voll (Mann, Frau; je Ecke der einen
+            // der Abstand zur Fläche der anderen, beidseitig, das 95. Perzentil 1,34 % der Größe) in Metern an 1,77 m: 1 px bei 1080
+            // Zeilen im Ruhe-Sichtfeld in 16,7 m
+            koerper: je({ satz: [0.0237] }),
             // die Zeilen der Tore (w25-lod-pop; L2 Geisttor 8,28 · Lyra 8,30 · Ruine 3,51 · Vitruv 2,76 px am Haushalt 12 m: das Anteil-
             // Gesetz der Quote pipeline.K3 legt ihr Filigran unter den Pixel — die L1 hält bis zum Pixel-Term)
             gate: je({
