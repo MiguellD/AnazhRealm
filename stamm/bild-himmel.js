@@ -593,8 +593,8 @@ class AnazhRealm_bild_himmel {
         const starField = AnazhRealm._instanzMesh(planeGeo, starMat, STAR_COUNT);
         starField.name = "himmel-sterne";
         // Per-Instance-Matrix (`_sternMatrix`): Translation auf die Sphäre + Rotation (Normal zum Zentrum), Kante 1 (die Kante
-        // trägt der Stoff, `uPixel` × `aKante`). Die Sterne einmal beim Build, die Planeten je Stufe des Tags; die siderale Rotation
-        // läuft über starField.rotation.
+        // trägt der Stoff, `uPixel` × `aKante`). Die Sterne einmal beim Build, die Planeten je Stufe des Tags; die Lage am Himmel des
+        // Orts trägt die Drehung des Felds (`_sternDrehung`, `__weltLicht.feldLage`).
         starField.userData.kante = aKante;
         for (let i = 0; i < STAR_COUNT; i++) {
             AnazhRealm._sternMatrix(starField, i, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
@@ -662,20 +662,40 @@ class AnazhRealm_bild_himmel {
         });
     }
 
-    // DIE SIDERALE DREHUNG DES FELDS um die geneigte Achse mit der Tageszeit — und mit ihr DIE LAGE DES BANDS: Welt → Galaxie =
-    // Eᵀ · Rᵀ (R die Drehung, E die Zeilen galaktisch → Feld, `kosmosSystem(…).ebene`), dieselbe Lage wie jeder Punkt. Der EINE
-    // Schreiber beider: je Bild (`_loopRender`) und mit jedem Stand des Tags (`_dayNightApplyStarField`) — bis stern-bild drehte
-    // nur das Bild, ein neu gebautes Feld stand bis zum nächsten Bild ungedreht neben seinem Band
+    // DIE LAGE DES FELDS AM HIMMEL DES ORTS (stern-lage, `__weltLicht.feldLage`): die Drehung Feld → Welt aus DERSELBEN Bahn wie
+    // Sonne und Mond (`_sonnenBahn`; der stetige Winkel der Uhr `__weltLicht.sonnenWinkel`, nie die Stufe der Schatten; die
+    // Sonne des Felds `kosmosZeit(...).sonne`) — die Sterne drehen um den Pol der Breite des Orts, die Sonne des Felds steht auf
+    // der Sonne, das Jahr dreht den Himmel der Mitternacht.
+    // Mit ihr DIE LAGE DES BANDS: Welt → Galaxie = Eᵀ · Rᵀ (E die Zeilen galaktisch → Feld, `kosmosSystem(…).ebene`), dieselbe Lage
+    // wie jeder Punkt. Der EINE Schreiber beider: je Bild (`_loopRender`) und mit jedem Stand des Tags (`_dayNightApplyStarField`) —
+    // bis stern-bild drehte nur das Bild, ein neu gebautes Feld stand bis zum nächsten Bild ungedreht neben seinem Band; bis
+    // stern-lage drehte es um eine feste Neigung (Euler 0,4 · 2π·Uhr · 0,15), neben der Bahn der Sonne.
     _sternDrehung() {
         const sf = this.state.starField;
         if (!sf) return;
-        sf.rotation.set(0.4, (this.state.timeOfDay || 0) * Math.PI * 2, 0.15);
+        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const L = __weltLicht.feldLage(
+            __weltLicht.sonnenWinkel(t),
+            this._sonnenBahn(),
+            this._kosmosJetzt().zeit.sonne,
+            this._feldLage
+        );
+        this._feldLage = L;
+        const R = (this._bandDrehung || (this._bandDrehung = new THREE.Matrix3())).set(
+            L[0],
+            L[1],
+            L[2],
+            L[3],
+            L[4],
+            L[5],
+            L[6],
+            L[7],
+            L[8]
+        );
+        sf.quaternion.setFromRotationMatrix((this._bandM4 || (this._bandM4 = new THREE.Matrix4())).setFromMatrix3(R));
         const U = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
         if (!U || !U.kosmos) return;
         const E = U.kosmos.K.heim.system.ebene;
-        const R = (this._bandDrehung || (this._bandDrehung = new THREE.Matrix3())).setFromMatrix4(
-            (this._bandM4 || (this._bandM4 = new THREE.Matrix4())).makeRotationFromEuler(sf.rotation)
-        );
         // M = Eᵀ · Rᵀ = (R · E)ᵀ
         const RE = U.lage.value.set(E[0], E[1], E[2], E[3], E[4], E[5], E[6], E[7], E[8]).premultiply(R);
         RE.transpose();
