@@ -335,7 +335,7 @@
     "volle_moderne-s7-L2": {
       "objects": 7,
       "vertices": 1648,
-      "sha256": "3d76ab1331ddfc2fb1a3ec6bafb350e627cbfab7c5cf24308dd08c721244ddc9"
+      "sha256": "68b7834e96ebfe307cd066c26162935b53786eff2da0ba6b9215639ffb8f2735"
     },
     "volle_moderne-s7-L3": {
       "objects": 1,
@@ -355,7 +355,7 @@
     "volle_moderne-s12345-L2": {
       "objects": 7,
       "vertices": 1620,
-      "sha256": "a1685f2946928e9de2355ab542c8e6c354c7c3c260fbf5c6a23f972e7c9107ea"
+      "sha256": "a0526ed3c4b9624d992d321685b6df5c414746efba5fffdcb702d5e2d8b54fa5"
     },
     "volle_moderne-s12345-L3": {
       "objects": 1,
@@ -370,12 +370,12 @@
     "hochhaus-s7-L1": {
       "objects": 7,
       "vertices": 5624,
-      "sha256": "e1c88bdf4992bb1262cf62b9abf6dbdc51593c83e32d80d5b5ab298d557815cd"
+      "sha256": "a5c847058430f99683c44e920d102544daa44abe839788f5bcbdd898d4e6cab9"
     },
     "hochhaus-s7-L2": {
       "objects": 5,
       "vertices": 1760,
-      "sha256": "c53c0a001ff93403ee91c4f71dda464b2cf682629d78e237edcd661b5f9ad80c"
+      "sha256": "584b37bb5fab82319bc49a436f60f93273854d08d5c47afb72587e1e31a7d1ef"
     },
     "hochhaus-s7-L3": {
       "objects": 1,
@@ -390,12 +390,12 @@
     "hochhaus-s12345-L1": {
       "objects": 7,
       "vertices": 5616,
-      "sha256": "6e62265e4ab6c051670b545afb46ed509cda41e3068cb2e04b984105d4c5ff2b"
+      "sha256": "3ca30caea036e2c52b6a482d50d547ca02eb1b2368907760e75c6ea8756c1848"
     },
     "hochhaus-s12345-L2": {
       "objects": 5,
       "vertices": 1752,
-      "sha256": "3515e5c46dc0c95fccbb2967b4cb9228c6bfa573b9f72c3f8f87b697d0599eb7"
+      "sha256": "10426aecfc03b59be7462637205500363a076141930ad9874cd6c5ed6237c600"
     },
     "hochhaus-s12345-L3": {
       "objects": 1,
@@ -1290,7 +1290,7 @@
     "hochhaus-s7-L2-ov_W": {
       "objects": 5,
       "vertices": 3440,
-      "sha256": "f3a5e555baddcde219fd4a06126527d15dc5f81193c3399762ba212e66f92480"
+      "sha256": "7614abf496c5531fa353d9e611760c816e021df37ee07d16eb844f261520f354"
     }
   }
 }
