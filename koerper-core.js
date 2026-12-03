@@ -1481,7 +1481,10 @@
         // (0,057 H), 0,41 tief, der Kopf springt darüber auf 0,52 E. „Trapez zum Hals“ (LEIB_RELIEF.lappen) hebt sich 0,5 → 0,55.
         hals: Object.freeze({ r: 0.09, tief: 1.4, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
             scm: Object.freeze([Object.freeze([0.04, -0.01, 0.12]), Object.freeze([0.10, 0.17, -0.05]), 0.03]) }),
-        leibHaut: Object.freeze({ vox: 0.06, blend: 0.06, dicke: 0.06, reich: 0.6, naht: Object.freeze({ unterKinn: 0.01, neigung: 0.25, band: 0.3, zylinder: 1.4 }) }),
+        // DER KRAGEN HEBT DEN FUSS DER RAMPE (leib-ruhe 29, foundry `__halsUeberKragen`): die Rampe des Kopfs beginnt `kragen` über dem
+        // höchsten Kragen (das Bündchen eines Rundhals-Kragens 1,5–2,5 cm, Fertigungs-Tafel 2026: 0,06 E sind 1,2 cm am Kind, 1,7 cm
+        // am Erwachsenen), höchstens bis `kragenBand` unter die Naht (der Hals behält eine Rampe)
+        leibHaut: Object.freeze({ vox: 0.06, blend: 0.06, dicke: 0.06, reich: 0.6, naht: Object.freeze({ unterKinn: 0.01, neigung: 0.25, band: 0.3, zylinder: 1.4, kragen: 0.06, kragenBand: 0.08 }) }), // prettier-ignore
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
                 kanal: Object.freeze([0.373, 1, 1]) }), rund: Object.freeze({ anteil: 0.8, max: 0.12, vor: 0.1, auge: 0.17 }),

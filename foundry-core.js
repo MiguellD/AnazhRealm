@@ -7276,12 +7276,19 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
     const diesseits = (i) => linien.every((l) => l.seite * hoch(l, pa, i) > 0);
     const drin = (i) => phi[i] > 0;
     // die Ecken des Stoffs: jede Haut-Ecke der Region, auf jeder Kante über den Saum ihr Punkt (Lage, Normale, Gewichte linear)
+    // (die QUELLE je Ecke: bis zu vier Haut-Ecken und ihr Anteil, -1 leer — der Kragen liest sie, `__halsUeberKragen`)
     let P = [],
         N = [],
         WI = [],
-        WW = [];
-    const ecke = (pos, nor, gew) => {
+        WW = [],
+        QI = [],
+        QF = [];
+    const quelle = (q) => {
+        for (let k = 0; k < 4; k++) (QI.push(k < q.length ? q[k][0] : -1), QF.push(k < q.length ? q[k][1] : 0));
+    };
+    const ecke = (pos, nor, gew, q) => {
         const L = Math.hypot(nor[0], nor[1], nor[2]) || 1;
+        quelle(q);
         P.push(pos[0], pos[1], pos[2]);
         N.push(nor[0] / L, nor[1] / L, nor[2] / L);
         const top = [...gew.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 4);
@@ -7309,6 +7316,7 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
                 WI.push(hi[i * 4 + k]);
                 WW.push(hw[i * 4 + k]);
             }
+            quelle([[i, 1]]);
         }
     const punkte = new Map();
     const schnitt = (a, b) => {
@@ -7316,7 +7324,7 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
         if (!punkte.has(key)) {
             const t = phi[a] / (phi[a] - phi[b]);
             const l = (arr, d) => arr[a * 3 + d] + t * (arr[b * 3 + d] - arr[a * 3 + d]);
-            punkte.set(key, ecke([0, 1, 2].map((d) => l(pa, d)), [0, 1, 2].map((d) => l(na, d)), gewichtVon(b, t, gewichtVon(a, 1 - t, new Map()))));
+            punkte.set(key, ecke([0, 1, 2].map((d) => l(pa, d)), [0, 1, 2].map((d) => l(na, d)), gewichtVon(b, t, gewichtVon(a, 1 - t, new Map())), [[a, 1 - t], [b, t]]));
         }
         return punkte.get(key);
     };
@@ -7344,13 +7352,13 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
         const m0 = P.length / 3;
         const f = new Float64Array(m0);
         for (let j = 0; j < m0; j++) f[j] = l.seite * hoch(l, P, j);
-        const [P1, N1, WI1, WW1, F1] = [[], [], [], [], []];
+        const [P1, N1, WI1, WW1, F1, QI1, QF1] = [[], [], [], [], [], [], []];
         const neu = new Int32Array(m0).fill(-1);
         const nimm = (j) => {
             if (neu[j] < 0) {
                 neu[j] = P1.length / 3;
                 for (let d = 0; d < 3; d++) (P1.push(P[j * 3 + d]), N1.push(N[j * 3 + d]));
-                for (let k = 0; k < 4; k++) (WI1.push(WI[j * 4 + k]), WW1.push(WW[j * 4 + k]));
+                for (let k = 0; k < 4; k++) (WI1.push(WI[j * 4 + k]), WW1.push(WW[j * 4 + k]), QI1.push(QI[j * 4 + k]), QF1.push(QF[j * 4 + k])); // prettier-ignore
             }
             return neu[j];
         };
@@ -7368,6 +7376,14 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
                 kante.set(key, P1.length / 3);
                 for (let d = 0; d < 3; d++) (P1.push(P[a * 3 + d] + t * (P[b * 3 + d] - P[a * 3 + d])), N1.push(nx[d] / L));
                 for (let k = 0; k < 4; k++) (WI1.push(k < top4.length ? top4[k][0] : 0), WW1.push(k < top4.length ? top4[k][1] / s : 0));
+                // die Quelle: die Haut-Ecken beider Enden (je höchstens zwei aus Region und Saum), ihr Anteil linear
+                const q = new Map();
+                for (const [j, g] of [[a, 1 - t], [b, t]]) for (let k = 0; k < 4; k++) if (QI[j * 4 + k] >= 0) q.set(QI[j * 4 + k], (q.get(QI[j * 4 + k]) || 0) + QF[j * 4 + k] * g); // prettier-ignore
+                // (zwei Linien hintereinander mischen bis acht: die vier stärksten, normiert — die Linien liegen fern vom Hals)
+                const qs = [...q.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 4);
+                const qn = qs.reduce((x, e) => x + e[1], 0) || 1;
+                for (const e of qs) e[1] /= qn;
+                for (let k = 0; k < 4; k++) (QI1.push(k < qs.length ? qs[k][0] : -1), QF1.push(k < qs.length ? qs[k][1] : 0));
             }
             return kante.get(key);
         };
@@ -7388,7 +7404,7 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
                 F1.push(nimm(x), nimm(y), p, nimm(x), p, q);
             }
         }
-        [P, N, WI, WW] = [P1, N1, WI1, WW1];
+        [P, N, WI, WW, QI, QF] = [P1, N1, WI1, WW1, QI1, QF1];
         flaechen.length = 0;
         for (const v of F1) flaechen.push(v);
     }
@@ -7526,7 +7542,7 @@ function __stoffAusHaut(hg, teile, zonenTeile, dicke, kleid) {
     geo.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
     geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(flaechen), 1));
     geo.computeVertexNormals();
-    return { geo, wahl, heb, weit: !!W };
+    return { geo, wahl, heb, weit: !!W, quelle: { i: Int32Array.from(QI), f: Float64Array.from(QF) } };
 }
 
 // DER KANTEN-KOLLAPS EINER HÜLLE (1310-15, Lehre 19 — die Kosten gehören ins Asset): Surface-Nets legt ein gleichmäßiges
@@ -8620,11 +8636,79 @@ function __tierRaumTafel(kern, vorlage, achsen) {
 // jeder Leib vor dem ersten Weltbild).
 // Rückgabe { geo (die Haut des Leibs, geskinnt, zeichen-lokal, Spreiz-Pose), feld, teile [{c, t}] (die Teile des Stoffs aus
 // der Haut), quellen, kopf: { pos, idx, feld, vox, ring } (die Haut des Kopfs, zeichen-lokal — der Ofen färbt sie) }.
+// DIE RAMPE DES HALSES (die EINE Rechnung, `__leibHaut` und `__halsUeberKragen`): im Zylinder des Halses über `ab` wächst das
+// Gewicht des Kopfs glatt bis 1 an der unteren Naht `dB` (die Ecken des Kopf-Rings ab `basis` ganz); gelesen wird die Bindung
+// VOR der Rampe (`idx0`, `wgt0`), geschrieben in `sIdx`, `sWgt` (die vier stärksten, normiert)
+function __halsRampe(R, sIdx, sWgt, ab) {
+    for (let i = 0; i < R.h.length; i++) {
+        if (!R.zyl[i] || R.h[i] <= ab) continue;
+        const t = Math.min(1, (R.h[i] - ab) / (R.dB - ab));
+        const wk = i >= R.basis ? 1 : t * t * (3 - 2 * t);
+        const w = new Map();
+        for (let k = 0; k < 4; k++) if (R.wgt0[i * 4 + k]) w.set(R.idx0[i * 4 + k], (w.get(R.idx0[i * 4 + k]) || 0) + R.wgt0[i * 4 + k] * (1 - wk));
+        w.set(R.jK, (w.get(R.jK) || 0) + wk);
+        const top = [...w.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4);
+        const s = top.reduce((a, e) => a + e[1], 0);
+        for (let k = 0; k < 4; k++) {
+            sIdx[i * 4 + k] = k < top.length ? top[k][0] : 0;
+            sWgt[i * 4 + k] = k < top.length ? top[k][1] / s : 0;
+        }
+    }
+}
+// DER HALS ÜBER DEM KRAGEN (leib-ruhe 29): der Kragen liegt am Hals, die Rampe des Kopfs beginnt erst `naht.kragen` über ihm.
+// Bis hier lag der Fuß der Rampe `naht.band` (0,3 E) unter der Naht — tiefer als der Kragen des Hemds: sein Rand trug das Gewicht
+// des Kopfs bis 0,43, die Haut 1 cm über ihm bis 0,61 mehr (Same k2-stoff:5) — reines Skinning (jeder Leib ohne Löser, jeder
+// Zeitraffer) schob den Hals im Gang 13,4 mm über den Rand des Kragens. Das Bündchen eines Rundhals-Kragens ist 1,5–2,5 cm breit
+// (Fertigungs-Tafel Rundhals-T-Shirt, Alibaba-Lieferanten-Leitfaden 2026): die Haut in dieser Nähe des Rands folgt dem Leib wie
+// er. Der Fuß steigt bis höchstens `naht.kragenBand` unter die Naht (der Hals behält eine Rampe). Haut UND Stoff tragen danach
+// dieselbe Bindung wie vorher an ihrer Quelle (`quelle` des Stoffs: die Haut-Ecken und ihr Anteil). Antwort: der neue Fuß oder null.
+function __halsUeberKragen(LH, R, haut, stoffe) {
+    let hK = -Infinity;
+    const imHals = (q, j) => [0, 1, 2, 3].some((k) => q.i[j * 4 + k] >= 0 && R.zyl[q.i[j * 4 + k]]);
+    for (const { quelle: q } of stoffe)
+        for (let j = 0; j < q.f.length / 4; j++) {
+            if (!imHals(q, j)) continue;
+            let h = 0;
+            for (let k = 0; k < 4; k++) if (q.i[j * 4 + k] >= 0) h += q.f[j * 4 + k] * R.h[q.i[j * 4 + k]];
+            hK = Math.max(hK, h);
+        }
+    const ab = Math.min(R.dB - LH.naht.kragenBand, hK + LH.naht.kragen);
+    if (!(ab > R.dW)) return null;
+    const hi = haut.attributes.skinIndex.array,
+        hw = haut.attributes.skinWeight.array;
+    for (let i = 0; i < R.h.length; i++)
+        if (R.zyl[i])
+            for (let k = 0; k < 4; k++) {
+                hi[i * 4 + k] = R.idx0[i * 4 + k];
+                hw[i * 4 + k] = R.wgt0[i * 4 + k];
+            }
+    __halsRampe(R, hi, hw, ab);
+    for (const { geo, quelle: q } of stoffe) {
+        const si = geo.attributes.skinIndex.array,
+            sw = geo.attributes.skinWeight.array;
+        for (let j = 0; j < q.f.length / 4; j++) {
+            if (!imHals(q, j)) continue;
+            const w = new Map();
+            for (let c = 0; c < 4; c++) {
+                const i = q.i[j * 4 + c],
+                    f = q.f[j * 4 + c];
+                if (i >= 0 && f) for (let k = 0; k < 4; k++) if (hw[i * 4 + k]) w.set(hi[i * 4 + k], (w.get(hi[i * 4 + k]) || 0) + hw[i * 4 + k] * f); // prettier-ignore
+            }
+            const top = [...w.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 4);
+            const s = top.reduce((x, e) => x + e[1], 0) || 1;
+            for (let k = 0; k < 4; k++) {
+                si[j * 4 + k] = k < top.length ? top[k][0] : 0;
+                sw[j * 4 + k] = k < top.length ? top[k][1] / s : 0;
+            }
+        }
+    }
+    return ab;
+}
 function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     const G = kern.MENSCH_GESTALT || {};
     const LH = G.leibHaut,
         KH = G.kopfHaut;
-    if (!LH || !(LH.vox > 0) || !(LH.blend > 0) || !(LH.dicke >= 0) || !(LH.reich > 0) || !LH.naht || !(LH.naht.unterKinn > 0) || !(LH.naht.band > 0) || !(LH.naht.zylinder > 1) || !(LH.naht.neigung >= 0))
+    if (!LH || !(LH.vox > 0) || !(LH.blend > 0) || !(LH.dicke >= 0) || !(LH.reich > 0) || !LH.naht || !(LH.naht.unterKinn > 0) || !(LH.naht.band > 0) || !(LH.naht.zylinder > 1) || !(LH.naht.neigung >= 0) || !(LH.naht.kragen > 0) || !(LH.naht.kragenBand > 0))
         throw new Error("LEIB-HAUT: MENSCH_GESTALT.leibHaut fehlt (fail-closed)");
     if (!KH || !(KH.vox > 0) || !(KH.blend > 0) || !(KH.voxGrob >= 1)) throw new Error("LEIB-HAUT: MENSCH_GESTALT.kopfHaut fehlt (fail-closed)");
     if (typeof kern.randRinge !== "function") throw new Error("LEIB-HAUT: koerper-core ohne randRinge (fail-closed)");
@@ -8874,24 +8958,11 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     const faces = fL.concat(band);
     const { sIdx, sWgt } = gewichte(vL, PL, FL);
     // DER HALS FOLGT DEM KOPF: über der Hals-Wurzel (`band` unter der Naht) wächst das Gewicht des Kopfs (glatt) bis 1 an ihr
+    // (`__halsRampe`; ihre Quelle reist mit — der Kragen hebt ihren Fuß, `__halsUeberKragen`)
     const jK = skinJoints.indexOf("head");
     if (jK < 0) throw new Error("LEIB-HAUT: das Gelenk head fehlt in der Bindung (fail-closed)");
-    for (let i = 0; i < vL.length; i++) {
-        const [x, , z] = vL[i];
-        const h = hoehe(vL[i]);
-        if (h <= dW || Math.hypot(x - mitte[0], z - mitte[1]) > achse.r) continue;
-        const t = Math.min(1, (h - dW) / (dB - dW));
-        const wk = i >= basis ? 1 : t * t * (3 - 2 * t);
-        const w = new Map();
-        for (let k = 0; k < 4; k++) if (sWgt[i * 4 + k]) w.set(sIdx[i * 4 + k], (w.get(sIdx[i * 4 + k]) || 0) + sWgt[i * 4 + k] * (1 - wk));
-        w.set(jK, (w.get(jK) || 0) + wk);
-        const top = [...w.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4);
-        const s = top.reduce((a, e) => a + e[1], 0);
-        for (let k = 0; k < 4; k++) {
-            sIdx[i * 4 + k] = k < top.length ? top[k][0] : 0;
-            sWgt[i * 4 + k] = k < top.length ? top[k][1] / s : 0;
-        }
-    }
+    const rampe = { h: Float64Array.from(vL, hoehe), zyl: Uint8Array.from(vL, ([x, , z]) => (Math.hypot(x - mitte[0], z - mitte[1]) > achse.r ? 0 : 1)), basis, dW, dB, jK, idx0: sIdx.slice(), wgt0: sWgt.slice() }; // prettier-ignore
+    __halsRampe(rampe, sIdx, sWgt, dW);
     // DIE NORMALE DES RINGS ist die der EINEN Haut (der Gradient ihres Felds, das feine Raster): jede Fläche rechnete sie einseitig —
     // am Ring sprang die Schattierung (Median 24°, bis 90°); `__ringNormalen` legt sie am Ende des Gusses auf beide Häute
     const ringN = new Float32Array(ringK.length * 3);
@@ -8917,6 +8988,7 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
         teile: teileVon(PL),
         quellen,
         naht: { ebene: ebeneN, unten: ebeneB, wurzel: dW, mitte },
+        rampe,
         kopf: {
             pos: Float32Array.from(vK.flat()),
             idx: Uint32Array.from(fK.flat()),
@@ -10678,6 +10750,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             lebtInHuelle(leib.quellen);
         }
         const stoffAusHaut = [];
+        const stoffQuellen = []; // je Stoff aus der Haut seine Geometrie und die Quelle seiner Ecken (der Kragen, `__halsUeberKragen`)
         const ausHaut = new Set(); // die Stoffe aus der Haut (das Relief der Gestalt trägt sie wie die Haut)
         const sohlen = new Map(); // der Leib der Menge → die Formen seiner Füße (Gelände H5; nah und grob trägt der Schuh seine Sohle selbst)
         // DER LEIB DER MENGE (mensch.K4): EINE Hülle; seine Sohle ist die Unterkante der Füße, beschuht oder bloß (Gelände H5)
@@ -10870,9 +10943,12 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                     stoff.position.set(0, 0, 0);
                     gebauteHuellen.push(stoff);
                     stoffAusHaut.push(aus.wahl);
+                    stoffQuellen.push({ geo: aus.geo, quelle: aus.quelle });
                 }
             }
         }
+        // DER HALS ÜBER DEM KRAGEN (leib-ruhe 29): die Rampe des Kopfs beginnt über dem höchsten Kragen — Haut und Stoff gleich
+        if (hautHuelle && stoffQuellen.length) __halsUeberKragen(kern.MENSCH_GESTALT.leibHaut, leib.rampe, hautHuelle.geometry, stoffQuellen);
         // DIE HAUT UNTER DEM STOFF (1310-15, Lehre 19): der Stoff aus der Haut deckt genau seine Region — ein Haut-Dreieck, dessen
         // drei Ecken er wählte, sieht niemand: es fällt, die Ecken werden verdichtet. Am Saum bleibt jedes Dreieck mit einer Ecke
         // im Freien (keine Lücke). Die Ecken werden in der Spreiz-Pose gemerkt, in der Haut und Stoff entstanden; geschnitten

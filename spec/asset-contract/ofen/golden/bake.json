@@ -1686,19 +1686,19 @@
    "meshes": 1,
    "verts": 1983,
    "tris": 3698,
-   "sha256": "8c7e4c2d831db1237463a42b7c1f64c3aaa123f29c9e3d61119ef42f0ad8ba7b"
+   "sha256": "c75da9de06eda9d22866507c9f4d88e956f07e7f8ea3df0ac260e965f6e54f25"
   },
   "mensch-L0|stoff_233047|mensch": {
    "meshes": 1,
    "verts": 4014,
    "tris": 7678,
-   "sha256": "c619aecce6f758b33abcc9a3b59903aa051b51c5568af0d133bdc3c0031068cf"
+   "sha256": "ec40f88850799eb2288fb15e6a0858bf90bbc174a55b892c8864bf65585129bc"
   },
   "mensch-L0|stoff_2a2c30|mensch": {
    "meshes": 1,
    "verts": 4388,
    "tris": 8622,
-   "sha256": "6cd4fe438f13b24a0b1109d2bae88be828eaf8ff9a1913d15577b8a8fd111c9d"
+   "sha256": "9defb45b2e86d80a7d4a1bad743d44cffe92df7f20f4bdddd3910ded105dc423"
   },
   "mensch-L0|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -1798,9 +1798,9 @@
   },
   "mensch-L1|haut|mensch": {
    "meshes": 1,
-   "verts": 1942,
-   "tris": 3557,
-   "sha256": "92f40e554738b84ae7b4a99d94f3e7cbd246ea0dec024060335a96b20a24d91e"
+   "verts": 1943,
+   "tris": 3559,
+   "sha256": "ae2132bd9d829fcb92f9781aea2c2834cf9befc41e990a315f73951ddd3fca7a"
   },
   "mensch-L1|stoff_e8e6e0|mensch": {
    "meshes": 1,
@@ -1812,7 +1812,7 @@
    "meshes": 1,
    "verts": 1454,
    "tris": 2686,
-   "sha256": "79f2fba969c54eea73856a9307a0d08d101be8a9e97b416b091669d08e0a33b3"
+   "sha256": "cf6f0c7e81274fe6b0987d94ae59e3b95b0340d450a0a9918f15cde7ec68ba64"
   },
   "mensch-L1|stoff_2a2c30|mensch": {
    "meshes": 1,
