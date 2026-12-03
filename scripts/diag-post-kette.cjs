@@ -128,6 +128,13 @@ const SAUM_KANTEN_MIN = 10;
 // belichteten Lichts weichen höchstens DUNKEL_TOL Luma voneinander ab. Die lineare Kurve schneidet 2,5 EV unter dem belichteten
 // Mittelgrau ab (0,028 belichtet), die Tonkurve der Ausgabe (BELICHTUNG.kurve, Neutral: Fuß 6,25·x²) gar nicht; 0,05 liegt über beiden.
 const DUNKEL_LUMA_MIN = 3;
+// (h2) DER TON DER NACHT (nacht-farbe): ein Grau tief unter der Stäbchen-Schwelle (`DUNKEL_TON.licht` Szenen-Einheiten bei der
+// Belichtung `k`: L × EINHEIT_LX ≈ 0,002 cd/m² < `NACHT_AUGE.staebchenCd`, am Bild 0,05 — unter `bildZapfen`), nightFactor 1:
+// das Auge sieht es ganz mit den Stäbchen — sein Bild trägt den Ton der Nacht (`NACHT_AUGE.ton`, der Purkinje-Mond des
+// Gesetzes, linear b/r 2,06), nie neutrales Grau. Gemessen GTX 1050 (sRGB): main 18be49b7 (das Grau neutral) [37,37,37] b/r 1,00 ·
+// nacht-farbe [26,45,65] b/r 2,50.
+// `brMin` liegt zwischen beiden. Leser: `_nachtAuge` in der Post-Kette (`_ensurePostProcessing`).
+const DUNKEL_TON = { k: 400000, licht: 1.25e-7, brMin: 1.3 };
 const DUNKEL_TOL = 1.5;
 // (h) Die Nacht (D3-2): das Licht des Bodens im Mondlicht (0,02 Szenen-Einheiten bei Belichtung 1, unter dem Schnitt der
 // Tag-Kurve bei 0,028) bei nightFactor 1 zeigt mindestens DUNKEL_LUMA_MIN Luma — der Kontrast fadet zur Nacht aus wie die
@@ -164,6 +171,10 @@ const FLAMME_TOL = 6;
 // SEIT licht-eine-skala (gerechnet wie oben, k 20 000): KERN und MANTEL Tag = Nacht = ohne Umkehr; GLIMMEN Tag [171,100,10] ↔
 // Nacht [169,97,35] (Sättigung 0,79) — ohne Umkehr [131,84,45] (0,66): dieselbe Lage wie der Mantel vor der Welle (0,794 / 0,638),
 // die Ratsche `nachtSatt` 0,75 bleibt; das Glimmen trägt sein eigenes Band (es steht unter Bild-Weiß, im Fuß der Kurve).
+// SEIT nacht-farbe (das Grau der Stäbchen trägt den Ton der Nacht, `NACHT_AUGE.ton` = der Purkinje-Mond 0x9fb8dc, b/r 2,06):
+// GLIMMEN Nacht [169,96,57] (Sättigung 0,663) — ohne Umkehr [127,84,65] (0,488); das Blau klemmt bei 0, der Ton der Nacht hebt es
+// (das Auge zeigt einen dunklen Ton nie blauer als Leuchtdichte × Anteil × ton.b): die Ratsche `nachtSatt` 0,75 → 0,58, wieder
+// zwischen mit und ohne Umkehr (GTX 1050, k 20 000).
 // (j2) KERN UND MANTEL AM KONSUM, NICHT AN EINER SCHWELLE (licht-eine-skala): der Pixel am Schirm ist die EINE Kurve am Quellen-Ton
 // — `flammenSoll` rechnet ihn in Node aus dem Datum (fachwerk `lichtFarbe(K)` × (K/kelvin[0])⁴ in 8 Bit wie die Tafel in
 // `_brandFlammenZeichnen`, × die QUELLE der Zunge (seit front-brand der schwarze Körper des Kerns, `_flammeOptik().quelle` =
@@ -177,7 +188,7 @@ const FLAMME_TOL = 6;
 const FLAMME_BAND = {
     kern: { ton: [22, 40], satt: 0.42, name: "gelb-orange", blende: true, konsum: true },
     mantel: { ton: [22, 40], satt: 0.42, name: "orange", blende: true, konsum: true },
-    glimmen: { ton: [22, 42], satt: 0.75, name: "orange", nachtSatt: 0.75 },
+    glimmen: { ton: [22, 42], satt: 0.75, name: "orange", nachtSatt: 0.58 },
 };
 const FLAMME_KONSUM_TOL = 2;
 // (A3) STETIG AM KNIE: ein Verlauf von `von` bis `bis` × Weiß (Eingang der Kurve, nach × k) längs der Bild-Breite, logarithmisch,
@@ -899,6 +910,18 @@ function urteil(z) {
         v.push(
             `DUNKEL: das Licht der Nacht (${DUNKEL_NACHT_LICHT} bei Belichtung 1, nightFactor 1) zeigt Luma ${dk.lumaNacht} (Soll ≥ ${DUNKEL_LUMA_MIN}) — der Kontrast des Gradings schwärzt die Nacht (Post-Kette 25c: er fadet nicht über nightFactor)`
         );
+    // (h2) DER TON DER NACHT
+    const tn = dk && dk.tonNacht;
+    if (dk && !(tn && Array.isArray(tn.rgb)))
+        v.push("DUNKEL: TON DER NACHT ungemessen — die Probe des Graus unter der Stäbchen-Schwelle fehlt (die Linse ist blind)");
+    else if (dk && (tn.nacht !== 1 || !(Math.abs(tn.k - DUNKEL_TON.k) <= 1) || !(tn.rgb[0] > 0.5)))
+        v.push(
+            `DUNKEL: TON DER NACHT — die Probe stand bei nightFactor ${tn.nacht}, Belichtung ${tn.k} (Soll 1, ${DUNKEL_TON.k}), Rot ${tn.rgb[0]} (Soll > 0,5) — die Probe ist blind`
+        );
+    else if (dk && !(tn.rgb[2] / tn.rgb[0] >= DUNKEL_TON.brMin))
+        v.push(
+            `DUNKEL: TON DER NACHT — ein Grau unter der Stäbchen-Schwelle (${DUNKEL_TON.licht} bei Belichtung ${DUNKEL_TON.k}, nightFactor 1) zeigt ${JSON.stringify(tn.rgb)}: b/r ${(tn.rgb[2] / tn.rgb[0]).toFixed(2)} < ${DUNKEL_TON.brMin} — das Auge der Nacht mischt zu neutralem Grau: \`_nachtAuge\` (stamm/bild-kosten.js) trägt den Ton der Nacht nicht (\`NACHT_AUGE.ton\` = foundry-core \`ATMO_GESETZ.nacht.mond\`)`
+        );
     // (j) DIE FLAMME VOR DEM AUGE DER NACHT
     const fl = z.flamme;
     if (!fl) v.push("FLAMME: die Probe lief nicht");
@@ -1078,7 +1101,7 @@ function selbsttest() {
         },
         saum: { leinwand: [321, 241], kanten: 30, abweichend: 0, dMax: 3, paritaeten: 2, gpuFehler: [] },
         rahmenEnde: { ziele: 0, n: 0, mb: 0 },
-        dunkel: { k1: 1, k4: 4, luma1: 8, luma4: 8, nachtFaktor: 1, lumaNacht: 6 },
+        dunkel: { k1: 1, k4: 4, luma1: 8, luma4: 8, nachtFaktor: 1, lumaNacht: 6, tonNacht: { rgb: [6, 8, 12], k: 400000, nacht: 1 } },
         flamme: {
             toene: {
                 // KERN und MANTEL: der Ton des Feuers in der EINEN Kurve (gemessen GTX 1050, licht-eine-skala, k 20 000: [255,183,109] /
@@ -1086,7 +1109,7 @@ function selbsttest() {
                 // [255,196,142] / [255,176,119]); GLIMMEN: gerechnet bei k 20 000 (der Mantel in 0,158 cd/m²)
                 kern: { kelvin: 3000, cd: 15000, k: 20000, nfTag: 0, nfNacht: 1, nfOhne: 1, tag: FLAMME_GRUEN(3000), nacht: FLAMME_GRUEN(3000), ohne: FLAMME_GRUEN(3000) },
                 mantel: { kelvin: 2350, cd: 15000, k: 20000, nfTag: 0, nfNacht: 1, nfOhne: 1, tag: FLAMME_GRUEN(2350), nacht: FLAMME_GRUEN(2350), ohne: FLAMME_GRUEN(2350) },
-                glimmen: { kelvin: 2350, cd: 0.1581, k: 20000, nfTag: 0, nfNacht: 1, nfOhne: 1, tag: [171, 100, 10], nacht: [169, 97, 35], ohne: [131, 84, 45] },
+                glimmen: { kelvin: 2350, cd: 0.1581, k: 20000, nfTag: 0, nfNacht: 1, nfOhne: 1, tag: [171, 100, 10], nacht: [169, 96, 57], ohne: [127, 84, 65] },
             },
             quelle: { uniform: true, augeLiest: true, zwilling: null, kette: true, umkehr: true },
             // (j2) die Kurve der Seite: die Schulter aus welt-licht.js (dieselbe Datei wie die Seite), der Deckel und die Wurzel wie gemessen
@@ -1198,6 +1221,10 @@ function selbsttest() {
         ["Grading hängt an der Belichtung", ["dunkel", { luma1: 12, luma4: 7 }], /DUNKEL: .*hängt an der Belichtung/],
         ["Dunkel-Probe fehlt", ["dunkel"], /DUNKEL: die Probe lief nicht/],
         ["Kontrast schwärzt die Nacht", ["dunkel.lumaNacht=", 0], /DUNKEL: das Licht der Nacht .*Post-Kette 25c/],
+        ["das Auge der Nacht mischt zu neutralem Grau (der Stand von main)", ["dunkel.tonNacht.rgb=", [9, 9, 9]], /DUNKEL: TON DER NACHT — .*b\/r 1\.00 < 1\.3 .*neutralem Grau.*NACHT_AUGE\.ton/],
+        ["Ton der Nacht ungemessen", ["dunkel.tonNacht"], /DUNKEL: TON DER NACHT ungemessen/],
+        ["Ton der Nacht am Tag gemessen (blind)", ["dunkel.tonNacht.nacht=", 0], /DUNKEL: TON DER NACHT — die Probe stand bei nightFactor 0, .*blind/],
+        ["Ton der Nacht im Schwarz (blind)", ["dunkel.tonNacht.rgb=", [0, 0, 0]], /DUNKEL: TON DER NACHT — .*Rot 0 .*blind/],
         ["Nacht-Probe blind", ["dunkel.nachtFaktor=", 0], /DUNKEL: die Nacht stand bei nightFactor 0/],
         // (j) w28-brand-kern: das Auge der Nacht las den Bild-Ton der Flamme als 0,7 cd/m² und nahm ihr 30 % Farbe (cremeweiß)
         ["Kern nicht vor dem Auge der Nacht (der Stand von main: ohne Blende, ohne Umkehr)", (z) => (z.flamme.toene.kern.nacht = [240, 200, 150]), /FLAMME: KERN \(3000 K\) — .*steht nicht vor dem Auge der Nacht/],
@@ -1226,8 +1253,8 @@ function selbsttest() {
         ["Knie-Probe fehlt", ["flamme.knie"], /KNIE: die Probe lief nicht/],
         ["die Flamme brennt nachts weiß (die Klemme am Bild-Weiß)", (z) => (z.flamme.toene.kern.tag = z.flamme.toene.kern.nacht = z.flamme.toene.kern.ohne = [255, 255, 255]), /FLAMME: KERN \(3000 K\) liest sich nicht als Feuer — \[255,255,255\].*Sättigung 0 /],
         ["Glimmen entsättigt in der Nacht", (z) => (z.flamme.toene.glimmen.nacht = z.flamme.toene.glimmen.ohne), /FLAMME: GLIMMEN \(2350 K\) — .*ohne dass seine Umkehr/],
-        ["Flammen-Mutante reißt nicht (blind)", (z) => (z.flamme.toene.glimmen.ohne = z.flamme.toene.glimmen.nacht), /FLAMME: GLIMMEN — MUTANTE-J .*Sättigung 0\.79\d ≥ 0\.75.*die Probe ist blind/],
-        ["das Glimmen am Stand von main (Sättigung 0,573)", (z) => (z.flamme.toene.glimmen.nacht = [199, 115, 85]), /FLAMME: GLIMMEN \(2350 K\) — .*Sättigung 0\.573 < 0\.75/],
+        ["Flammen-Mutante reißt nicht (blind)", (z) => (z.flamme.toene.glimmen.ohne = z.flamme.toene.glimmen.nacht), /FLAMME: GLIMMEN — MUTANTE-J .*Sättigung 0\.66\d ≥ 0\.58.*die Probe ist blind/],
+        ["das Glimmen am Stand von main (Sättigung 0,573)", (z) => (z.flamme.toene.glimmen.nacht = [199, 115, 85]), /FLAMME: GLIMMEN \(2350 K\) — .*Sättigung 0\.573 < 0\.58/],
         ["Glimmen ungemessen", ["flamme.toene.glimmen"], /FLAMME: GLIMMEN — nicht gemessen/],
         ["Flammen-Probe ohne Nacht (blind)", ["flamme.toene.mantel.nfNacht=", 0], /FLAMME: MANTEL — .*nightFactor bei 0 \/ 0 \/ 1/],
         ["Flammen-Probe bei fremder Belichtung (blind)", ["flamme.toene.kern.k=", 1], /FLAMME: KERN — die Belichtung stand bei 1 statt 20000/],
@@ -1424,7 +1451,7 @@ function saumProbe(ort) {
 }
 
 // DIE BÜHNE (Seiten-Kontext): die echte Welt-Szene, der echte Frame, eigene Gegenstände vor der Kamera.
-function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
+function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe) {
     return (async () => {
         const T = window.THREE;
         const rend = st.renderer;
@@ -1826,8 +1853,18 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                 setzeKamera();
                 const { u8 } = await window.__ausgabeAufnahme(32, 24, 1, { satz: "messung" });
                 let s = 0;
-                for (let i = 0; i < u8.length; i += 4) s += luma709(u8, i);
-                return { luma: +(s / (u8.length / 4)).toFixed(1), k: rend.toneMappingExposure, nacht: nachtU ? nachtU.value : null };
+                const rgb = [0, 0, 0];
+                for (let i = 0; i < u8.length; i += 4) {
+                    s += luma709(u8, i);
+                    for (let c = 0; c < 3; c++) rgb[c] += u8[i + c];
+                }
+                const n = u8.length / 4;
+                return {
+                    luma: +(s / n).toFixed(1),
+                    rgb: rgb.map((x) => +(x / n).toFixed(2)),
+                    k: rend.toneMappingExposure,
+                    nacht: nachtU ? nachtU.value : null,
+                };
             };
             try {
                 cam.layers.set(SCHICHT);
@@ -1835,7 +1872,9 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                 const b = await dunkel(4, 0.0125);
                 // die Nacht (D3-2): das Licht des Bodens im Mondlicht unter dem Schnitt der Tag-Kurve, nightFactor 1
                 const n = await dunkel(1, nachtLicht, true);
-                aus.dunkel = { k1: a.k, luma1: a.luma, k4: b.k, luma4: b.luma, nachtFaktor: n.nacht, lumaNacht: n.luma };
+                // (h2) der Ton der Nacht: ein Grau unter der Stäbchen-Schwelle, nightFactor 1
+                const t = await dunkel(tonProbe.k, tonProbe.licht, true);
+                aus.dunkel = { k1: a.k, luma1: a.luma, k4: b.k, luma4: b.luma, nachtFaktor: n.nacht, lumaNacht: n.luma, tonNacht: { rgb: t.rgb, k: t.k, nacht: t.nacht } };
                 // (j) DIE FLAMME VOR DEM AUGE DER NACHT: dieselbe Fläche, ihr Stoff der Ton der Flamme vor der Tonkurve — wie die Tafel
                 // in `_brandFlammenZeichnen` ihn rechnet (lichtFarbe(K) × (K/kelvin[0])⁴ in 8 Bit, × die Leuchtdichte der Flamme
                 // `FEUER_LEUCHTDICHTE` ÷ `EINHEIT_LX`, licht-eine-skala — kein Bild-Ton ÷ Belichtung mehr) —, mit der Umkehr
@@ -2721,7 +2760,7 @@ function rauchProbe(ort, P) {
         await postKetteBereit(page, log, "die Leinwand-Tiefe lebt nur dort, die Wand wäre blind");
         await page.evaluate(AUSGABE_INSTALL);
         await page.evaluate(SK.SHADER_INSTALL);
-        out = await page.evaluate(buehne, N_FRAMES, DUNKEL_NACHT_LICHT, FLAMME_PROBE, TOR_PROBE, KNIE_PROBE);
+        out = await page.evaluate(buehne, N_FRAMES, DUNKEL_NACHT_LICHT, FLAMME_PROBE, TOR_PROBE, KNIE_PROBE, DUNKEL_TON);
         // (j3) der GANZE Stamm (Lehre 12: über scripts/lib/stamm.cjs, ohne Kommentare): außerhalb von `_nachtAuge` liest niemand
         // die Schwellen des Auges (`fehlt.wo` nennt den Zwilling mit Datei und Zeile)
         if (out.flamme && out.flamme.quelle)
@@ -2815,6 +2854,10 @@ function rauchProbe(ort, P) {
             log(
                 `Godrays mit der Sonne im Bild: Stärke ${out.godray.staerke} · ${out.godray.aenderungPct} % der Pixel geändert (Rausch-Boden ${out.godray.rauschenPct} %) · Lage: Marsch-Ziel ${out.godray.lage && out.godray.lage.ziel} ↔ Scheibe ${out.godray.lage && out.godray.lage.sonne} (screenUV) · ` +
                     `Schacht: ${JSON.stringify(out.godray.schacht)}, Fragment ${out.schacht ? `${out.schacht.proben} Proben · ${out.schacht.ladungen} Ladungen` : "fehlt"}`
+            );
+        if (out.dunkel && out.dunkel.tonNacht)
+            log(
+                `Ton der Nacht (h2): ein Grau unter der Stäbchen-Schwelle (${DUNKEL_TON.licht} bei Belichtung ${out.dunkel.tonNacht.k}, nightFactor ${out.dunkel.tonNacht.nacht}) zeigt ${JSON.stringify(out.dunkel.tonNacht.rgb)} · b/r ${(out.dunkel.tonNacht.rgb[2] / out.dunkel.tonNacht.rgb[0]).toFixed(2)} (Soll ≥ ${DUNKEL_TON.brMin})`
             );
     } catch (e) {
         out = { error: fehlerText(e) };
