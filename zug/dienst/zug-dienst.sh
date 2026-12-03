@@ -400,6 +400,14 @@ bereit() {
         # jede neu gesehene Abgabe steht EINMAL in w3/abgabe.log (der Blick liest ABGABEN und STAU daraus; die alte Abgabe-Wache starb)
         grep -q " ABGABE $b ${sha:0:8} " "$T/w3/abgabe.log" 2>/dev/null || echo "$(date +%H:%M) ABGABE $b ${sha:0:8} ${t#Abgabe }" >>"$T/w3/abgabe.log"
         git -C $R merge-base --is-ancestor "$sha" origin/main 2>/dev/null && { echo "$b $sha" >>"$ruht"; continue; }
+        # DER STEMPEL, DESSEN KOPF SCHON IN main LIEGT, RUHT (3.12. 01:55: sechs Stempel standen seit bis zu 4,5 h in der Warteliste —
+        # haus-huelle-1-k1, leib-ruhe-1-k16, leuchten-sorte-1-k1, menge-voll-3-k1/k2, stern-ring-4 —, „Code-Check am Elter ROT“ oder
+        # „abgebrochen“; ihr Kopf war längst mit einem späteren Stempel gelandet): ein Stempel ohne Inhalt (EIN Elter, derselbe Baum),
+        # dessen Elter Ahn von main ist, trägt nichts mehr — er wartete sonst für immer
+        p=$(git -C $R rev-parse -q --verify "$sha^1" 2>/dev/null)
+        [ -n "$p" ] && ! git -C $R rev-parse -q --verify "$sha^2" >/dev/null 2>&1 &&
+            [ "$(git -C $R rev-parse "$sha^{tree}" 2>/dev/null)" = "$(git -C $R rev-parse "$p^{tree}" 2>/dev/null)" ] &&
+            git -C $R merge-base --is-ancestor "$p" origin/main 2>/dev/null && { echo "$b $sha" >>"$ruht"; continue; }
         # ein Zweig der Punkte-Maschine OHNE die Endung -pm, der dort schon liegt, ist gelandet — er hat keinen Code-Check (sein Baum
         # trägt keine check.yml) und stand sonst für immer als „Code-Check nicht GRÜN ()“ in der Warteliste (11.11.: w28-r6-konsum
         # eec204c0 lag seit 11:53 in punkte-maschine und galt den ganzen Tag als wartend)
@@ -413,7 +421,18 @@ bereit() {
         case "$e" in
         "ERBE GRÜN "*) c=$e ;;
         "ERBE WARTET "*)
-            echo "$b ${sha:0:8}: $(echo "$e" | head -1 | cut -c13-400)" >>"$W/zug-nie-leer.wartet"
+            # EIN URTEIL, AM KANDIDATEN (3.12., gelesen an fünf Köpfen 01:14–02:21: Stempel → fährt 9 · 9 · 8 · 7 · 15 min, fährt →
+            # main 8–10 min): jeder Kopf zahlte den Puls ZWEIMAL nacheinander — hier am Elter des Stempels und in der Fahrt am
+            # Kandidaten (fahre.sh Stufe 2, dieselbe Batterie am gemischten Stand, die CI oder der Puls am eigenen Gerät). Der
+            # Einlass wartet nicht mehr auf den ersten: draußen bleibt nur, wessen Check am Elter schon ROT steht oder wer die
+            # volle Batterie rief und sie nicht n/n trägt. Läuft der Check noch, ist er abgebrochen oder fehlt er, fährt der
+            # Kopf im selben Takt — sein Rot nennt die Fahrt (FAHRT ROT urteil), mehrere Wartende fahren als EIN Bündel.
+            case "$e" in
+            *" ist ROT"* | *" ist rot "* | *"die volle Batterie fuhr am Elter"*)
+                echo "$b ${sha:0:8}: $(echo "$e" | head -1 | cut -c13-400)" >>"$W/zug-nie-leer.wartet"
+                continue ;;
+            esac
+            echo "$b"
             continue ;;
         "ERBE KEINS "*) c=$(sh "$D/ci.sh" "$b" </dev/null 2>&1) ;;
         *)
