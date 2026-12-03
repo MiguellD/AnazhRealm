@@ -3832,8 +3832,8 @@ function main() {
                 ],
                 [
                     "Melder meldet INFO",
-                    '            this.log(text, "ERROR");\n            return;',
-                    '            this.log(text, "INFO");\n            return;',
+                    '            this.log(akt ? `${text} [Akt ${akt.nr} · ${akt.autor} · ${akt.was}]` : text, "ERROR");\n            return;',
+                    '            this.log(akt ? `${text} [Akt ${akt.nr} · ${akt.autor} · ${akt.was}]` : text, "INFO");\n            return;',
                     /^Fang$/,
                 ],
                 [
