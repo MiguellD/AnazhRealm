@@ -1093,6 +1093,10 @@ class AnazhRealm_siedlung_bauten {
                 // Per-Vertex-Color attachen (uniform pro Part, aus der berechneten
                 // tintedColor — Spiegel zu _archLeafMaterial Brightness-Formel).
                 let baseColor = typeof part.color === "number" ? part.color : null;
+                // ein Teil aus Holz trägt die Farbe seiner Art und Behandlung (`part.holz`, das Holz-Gesetz) — derselbe Leser wie der
+                // Bau des einzelnen Teils (bau-teile); bis Kopf 2 fiel die Art im verschmolzenen Blatt auf das Welt-Holz zurück
+                if (baseColor === null && part.material === "holz" && typeof part.holz === "string")
+                    baseColor = globalThis.__schmiedeCore.STOFF_GESETZ.holzBild(part.holz).hex;
                 const partMatDef =
                     typeof part.material === "string" && this.state.materials
                         ? this.state.materials[part.material]
