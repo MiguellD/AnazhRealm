@@ -1,3 +1,7 @@
+## 3.12. 06:46 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit 8ef752de
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47041244005, Job 144031855737); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 06:46 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 8ef752de
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47041244005, Job 144031855669); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
