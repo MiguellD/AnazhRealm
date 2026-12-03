@@ -8332,10 +8332,12 @@
   if(!staedt||plan.kernel==='markt'){ const PW=Math.max(7,5+Math.min(nG,40)*0.30), PD=stadt?Math.max(SD.marktTief[0],Math.min(SD.marktTief[1],PW*SD.marktJeBreite)):Math.max(6,PW*0.55);   /*der Markt der Stadt ist ein Platz, kein Streifen (stadt-voll: 34 × 9,4 m → 34 × 22 m)*/
     platz={cx:0,cz:sW/2+PD/2, phi:0, ex:PW, ez:PD/2, typ:(plan.kernel==='anger'||(staedt&&plan.jahr>1840))?'gras':'weg'};   // PARK-GESETZ der Moderne brunnen.push({x:0,z:sW/2+PD/2});
     if(platz.typ==='weg'){ const MS=AUSSTATTUNG.marktstand.tritt, rS=Math.hypot(MS.ex,MS.ez), zt=plan.schnitt||plan;
-      const standFrei=(s)=>roads.every(rd=>{ if(zt.staedtisch&&(rd.w||0)<VERKEHR_GESETZ.breiteM) return true;   /*DER STAND STEHT NIE AUF DEM WEG (Welle SAMEN): im Dorf jeder Weg mit seiner Breite, in der Stadt die Trasse samt standTrasseM — bis hier stand der Stand des Dorfs ohne Frage; am Würfel je Los lief ein Hauptweg des Auto-Dorfs −4,−4 über den Platz, der GT stand nach 1,8 m vor dem Stand (gate:settlement O)*/ const P=rd.pts; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((s.x-A.x)*dx+(s.z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(s.x-A.x-dx*t, s.z-A.z-dz*t)<rd.w/2+rS+(stadt?SD.standTrasseM:0)) return false; } return true; });   /*DER STAND STEHT NIE IN DER TRASSE (Leiter mensch.netz.verkehr): in der Stadt haelt sein Tritt (der Umkreis seines Kastens) jede Strasse ab `breiteM` frei — bis hier stand der mittlere Stand jeder Metropole auf der Achse der Strasse, die vom Markt nach Norden geht (0/10,2), und der linke 1,9 m neben ihr: ihre Spuren wichen ihm aus, bis eine Laterne die andere Seite sperrte (die Strecke fiel), oder die Strecke trug eine Enge am Markt*/
+      const standFrei=(s)=>roads.every(rd=>{ const trasse=!zt.staedtisch||(rd.w||0)>=VERKEHR_GESETZ.breiteM;   /*DER STAND STEHT AUCH IN DER STADT NIE AUF DER GASSE (haus-netz-1): jeder Weg haelt seine Breite samt dem Tritt des Stands frei, die Trasse dazu `standTrasseM` — bis hier fragte die Stadt nur die Trasse, und an stadt-voll standen Staende des Markts 0,76–1,19 m neben der Achse einer Gasse von 3,2 m (844/448, 839/458), im Band, das die Gasse traegt*/ /*DER STAND STEHT NIE AUF DEM WEG (Welle SAMEN): im Dorf jeder Weg mit seiner Breite, in der Stadt die Trasse samt standTrasseM — bis hier stand der Stand des Dorfs ohne Frage; am Würfel je Los lief ein Hauptweg des Auto-Dorfs −4,−4 über den Platz, der GT stand nach 1,8 m vor dem Stand (gate:settlement O)*/ const P=rd.pts; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((s.x-A.x)*dx+(s.z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(s.x-A.x-dx*t, s.z-A.z-dz*t)<rd.w/2+rS+(stadt&&trasse?SD.standTrasseM:0)) return false; } return true; });   /*DER STAND STEHT NIE IN DER TRASSE (Leiter mensch.netz.verkehr): in der Stadt haelt sein Tritt (der Umkreis seines Kastens) jede Strasse ab `breiteM` frei — bis hier stand der mittlere Stand jeder Metropole auf der Achse der Strasse, die vom Markt nach Norden geht (0/10,2), und der linke 1,9 m neben ihr: ihre Spuren wichen ihm aus, bis eine Laterne die andere Seite sperrte (die Strecke fiel), oder die Strecke trug eine Enge am Markt*/
       const reihen=stadt&&SG.viertel.markt.dinge.find(q=>q.art==='marktstand');                 /*DER MARKT DER STADT traegt die Staende seiner Zeile: Reihen im Raster ueber dem Platz, ausser der Trasse (bis hier zwei bis drei Staende an festen Bruchteilen des Platzes)*/
       if(reihen){ const [gx,gz]=reihen.rasterM; let zi=0; platz.gangM=SD.marktGangM;            /*je Reihe die Front (`th`) nach Norden oder Sueden: zwei Reihen stehen einander ueber ihrer Gasse gegenueber; der Platz traegt die halbe Breite seiner Gasse (`gangM`: das Marktkreuz der Ausstattung steht neben ihr)*/
-        for(let z=platz.cz-platz.ez+SD.standRandM; z<=platz.cz+platz.ez-SD.standRandM+1e-6; z+=gz, zi++) for(let x=-PW+SD.standRandM; x<=PW-SD.standRandM+1e-6; x+=gx){ const s={x,z,th:zi%2?0:Math.PI}; if(staende.length<reihen.max&&Math.abs(z-platz.cz)>=SD.marktGangM&&standFrei(s)) staende.push(s); } }   /*die Gasse des Markts laengs seiner langen Achse bleibt frei (`marktGangM` beidseits der Mitte): wer auf dem Platz steht, sieht die Fassaden an seinen Enden — am Messort stadt fand die Pose des Orts sonst keinen Bau mit freier Sichtlinie (127 Bauten, 68 Hindernisse)*/
+        for(let z=platz.cz-platz.ez+SD.standRandM; z<=platz.cz+platz.ez-SD.standRandM+1e-6; z+=gz, zi++) for(let x=-PW+SD.standRandM; x<=PW-SD.standRandM+1e-6; x+=gx){ if(staende.length>=reihen.max||Math.abs(z-platz.cz)<SD.marktGangM) continue;
+            /*DER STAND RUECKT AUS DEM WEG (haus-netz-1): steht sein Feld des Rasters im Band eines Wegs, rueckt er laengs seiner Reihe (je 0,5 m, bis zur halben Teilung `gx`) an die naechste freie Stelle, die noch im Platz liegt und seinen Nachbarn der Reihe nicht beruehrt — sonst fiel der Markt von stadt-voll mit der Gasse, die ihn kreuzt, von fuenf Staenden auf einen*/
+            for(let o=0;o<=gx/2+1e-6;o+=0.5){ const s=[{x:x+o,z,th:zi%2?0:Math.PI},{x:x-o,z,th:zi%2?0:Math.PI}].find(c=>Math.abs(c.x)<=PW-SD.standRandM+1e-6&&staende.every(q=>q.z!==z||Math.abs(q.x-c.x)>=2*MS.ex+0.3)&&standFrei(c)); if(s){ staende.push(s); break; } } } }   /*die Gasse des Markts laengs seiner langen Achse bleibt frei (`marktGangM` beidseits der Mitte): wer auf dem Platz steht, sieht die Fassaden an seinen Enden — am Messort stadt fand die Pose des Orts sonst keinen Bau mit freier Sichtlinie (127 Bauten, 68 Hindernisse)*/
       else for(const s of [{x:-PW*0.45,z:sW/2+PD*0.45},{x:PW*0.45,z:sW/2+PD*0.55}].concat(nG>18?[{x:0,z:sW/2+PD*0.82}]:[])) if(standFrei(s)) staende.push(s); } }
   else brunnen.push({x:sW/2+2.4,z:sW/2+2.4});
   const platzObb= platz? {cx:platz.cx,cz:platz.cz,phi:0,ex:platz.ex,ez:platz.ez} : null;
@@ -8525,12 +8527,15 @@
   const sack=roads.filter(rd=>rd.gasse&&!rd.durch).length;                                   /*jede Sackgasse traegt ihr Ende als Knoten (der Graph zaehlt Bloecke, `zyklen`)*/
   const deg=new Array(G.nodes.length).fill(0); roads.forEach(e=>{ if(e.a>=0){deg[e.a]++;deg[e.b]++;} });
   const feldwege=[];
+  /*DER KORRIDOR DES FELDWEGS IST FREI (haus-netz-1): der Feldweg laeuft geradeaus vom Ende seiner Strasse ins Feld — er endet vor dem ersten Grundriss, dessen Box (`obbs`: Haus, Torplatz, Friedhof) sein Band (die halbe Breite je Seite, mindestens die Spur des Wagens `VERKEHR_GESETZ.halbM`, auch um seine Enden) beruehrt; traegt er dann keine zwei Punkte, entsteht keiner. Bis hier lief er durch jedes Haus, das die Vorstadt in seine Flucht gestellt hatte: an stadt-voll 74 Meter-Punkte von 504 m Feldweg in den Waenden von neun Haeusern (36 mitten im Grundriss, z. B. haus_italienisch 1063/238), am Gesetz der Wand selbst gelesen (die gedrehte Box des Hauses, nie ihre Welt-AABB)*/
+  const feldFrei=(fp,w)=>{ let k=1; for(;k<fp.length;k++){ const a=fp[k-1], b=fp[k], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz), s9={cx:(a.x+b.x)/2, cz:(a.z+b.z)/2, phi:Math.atan2(-dz,dx), ex:L/2+VERKEHR_GESETZ.halbM, ez:Math.max(w/2,VERKEHR_GESETZ.halbM)};
+      if(obbs.some(q2=>obbSep(s9,q2.o)<0)) break; } return k>=2?{pts:fp.slice(0,k), w}:null; };
   if(walled){ roads.forEach(rd=>{ if(!rd.vor)return; const q=at(rd,(rd.len||8)-2);              /*der Feldweg setzt die Strasse der Vorstadt fort — eine Gasse im Ring endet in der Stadt, nie im Feld*/
       const fp=[]; for(let u=0;u<=20;u+=DS){ fp.push({x:q.x+Math.cos(q.th)*u, z:q.z+Math.sin(q.th)*u, th:q.th}); }
-      feldwege.push({pts:fp, w:rd.w}); }); }
+      const fw=feldFrei(fp,rd.w); if(fw) feldwege.push(fw); }); }
   else { roads.forEach(e=>{ if(e.gen!==0||deg[e.b]!==1)return; const q=e.pts[e.pts.length-1];
     const fp=[]; for(let u=0;u<=22;u+=DS){ fp.push({x:q.x+Math.cos(q.th)*u, z:q.z+Math.sin(q.th)*u, th:q.th}); }
-    feldwege.push({pts:fp, w:sW*0.6}); }); }
+    const fw=feldFrei(fp,sW*0.6); if(fw) feldwege.push(fw); }); }
   for(const fw of feldwege){ const q=fw.pts[Math.min(2,fw.pts.length-1)];
     for(let k2=0;k2<(n>14?2:1);k2++){ const sgn=k2===0?1:-1, fwd=12+rnd()*9, fd=8+rnd()*7;
       const nx2=-Math.sin(q.th), nz2=Math.cos(q.th);
@@ -15039,6 +15044,7 @@
     var ORT_GESETZ = {
         glaettM: 6, // halbe Fensterbreite der Weg-Glättung (m)
         gefaelle: 0.12, // die Fuß-Gasse (Nordstern §6: Fuß ≤ 12 %)
+        fahr: 0.08, // die Fahr-Trasse (Weg ab `VERKEHR_GESETZ.breiteM`, haus-netz-1): RASt 06 angebaute Stadtstraße max s 8,0 % (Ausnahme 12,0 % — die Fuß-Gasse oben)
         treppe: 0.3, // die Treppengasse der Stadt am Hang (`treppe` des Wegs, STADT_DICHTE): so steil folgt sie dem Grund
         trasse: 0.09, // so steil darf der Lauf einer Gasse steigen (`trasseLenk`; die Marge zum Fuß trägt die Feinform zwischen den Raster-Punkten)
         saumM: 0.6, // so weit steht eine Platte über den Grundriss, eine Trasse über den Weg hinaus
@@ -16277,7 +16283,8 @@
         for (var ri = 0; ri < roads.length; ri++) {
             var rd = roads[ri];
             var hw = lagen[ri].hw;
-            var gf = rd.treppe ? O.treppe : O.gefaelle; // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), jeder andere Weg dem Fuß
+            // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), die Fahr-Trasse dem Wagen (`fahr`), jeder andere Weg dem Fuß
+            var gf = rd.treppe ? O.treppe : (rd.w || 0) >= VERKEHR_GESETZ.breiteM ? O.fahr : O.gefaelle;
             var lage = lagen[ri].lage;
             var pts = lage.pts;
             var n = pts.length;
