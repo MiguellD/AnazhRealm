@@ -1,3 +1,7 @@
+## 3.12. 11:44 — Zug: MAIN ROT: Welt-Wache (0710-7 — die Buehne haelt die Welt, jeder Welt-Akt beim Namen) seit 319a6d7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47082288781, Job 144172413667); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 11:26 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit 1ec80af8
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47075200279, Job 144157849620); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
