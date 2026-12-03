@@ -23,6 +23,7 @@ done
 trap 'rmdir "$Z/.baum-schloss" 2>/dev/null' EXIT
 cd "$B" || exit 2
 git fetch -q origin "$K" 2>/dev/null || git fetch -q origin integ-probe
+git fetch -q origin main 2>/dev/null || true # das Feld des Pulses misst gegen origin/main: ein alter Stand im Puls-Baum weitet es (Fund der GTX 3.12.)
 git checkout -q --detach "$K" || { echo "$(date +%H:%M:%S) $K ist im Puls-Baum nicht auscheckbar"; exit 2; }
 node "$(cygpath -m "$D")/puls-lokal.cjs" . "$(cygpath -m "$Z")" --yaml "$(cygpath -m "$R")/node_modules/js-yaml" 2>&1 | grep -a -E "^(GRÜN|ROT |PULS LOKAL|  ROT)" | cut -c1-260
 echo "$(date +%H:%M:%S) Puls am eigenen Gerät an ${K%????????????????????????????????} beendet"
