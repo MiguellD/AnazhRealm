@@ -2429,30 +2429,45 @@ class AnazhRealm_siedlung_wege {
                 F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang(planNah[j].d ** 2 + AnazhRealm.ERSTER_BLICK.ausserD2, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }
-        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js: Umfang ≥ 8 Saaten, Netz ≥ 10 km): steht die
+        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js — dieselben drei Größen wie sie): steht die
         // Ferne um den Spieler (in diesem Takt baute sie keinen Ort, malte keine Gasse, legte kein Netz, kein Plan fliegt, keine
-        // Kachel bestellt), nennt sie, wie viele Orte binnen reichM ihren Plan als Haus oder Masse tragen, und die Wege, die sie
-        // kennt: die Gassen und Feldwege dieser Orte samt den Feldwegen zwischen ihnen (`_wegenetzKanten`, je Kante ihre `pts`) — am
-        // Ort der Zelle des Spielers (`_sprosse` mit `wo`: der Rückfall ist der Riss an DEMSELBEN Ort). Die Länge merkt je Plan
-        // und je Kante ihr Gedächtnis (`_netzLangMemo`): der stehende Takt rechnet sie nicht neu.
+        // Kachel bestellt), nennt sie (1) wie viele Orte binnen reichM ihren Plan als Haus oder Masse tragen (Umfang ≥ 8), (2) das
+        // NETZ DES ORTS (≥ 10 km): die Gassen und Feldwege des EINEN Orts, den die Station misst — binnen 600 m der mit den meisten
+        // gegossenen Häusern, sonst der nächste; nie die Wege zwischen den Orten (bis hier zählte der Satz sie mit: 26,31 km, die
+        // Station las am Ort d:7 7,16 km) — und (3) das Gefälle p95 der steilsten Saat (≤ 9,5 %: |Δ Grund| / Länge je Schritt
+        // ≥ 0,5 m jeder Gasse, über dem Grund, auf dem ihr Plan steht, `_ortGrundY`). Am Ort der Zelle des Spielers (`_sprosse` mit
+        // `wo`: der Rückfall ist der Riss an DEMSELBEN Ort); Länge und Gefälle merkt je Plan sein Gedächtnis (`_netzSaatMemo`).
         if (B && dorfDarf && wegeDarf && netzDarf && !planNah.length && !F.flug.size && !(B.flug && B.flug.size)) {
-            const LM = this._netzLangMemo || (this._netzLangMemo = new WeakMap());
-            const lang = (o, L) => {
-                if (LM.has(o)) return LM.get(o);
+            const LM = this._netzSaatMemo || (this._netzSaatMemo = new WeakMap());
+            const saat = (S) => {
+                if (LM.has(S.plan)) return LM.get(S.plan);
+                const [y, gs] = [this._ortGrundY(S), []];
                 let m = 0;
-                for (const w of L) for (let i = 1, P = (w && w.pts) || []; i < P.length; i++) m += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); // prettier-ignore
-                LM.set(o, m);
-                return m;
+                for (const w of [...(S.plan.roads || []), ...(S.plan.feldwege || [])])
+                    for (let i = 1, P = (w && w.pts) || []; i < P.length; i++) m += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); // prettier-ignore
+                for (const w of S.plan.roads || [])
+                    for (let i = 1, P = (w && w.pts) || []; i < P.length; i++) {
+                        const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+                        if (d >= 0.5) gs.push(Math.abs(y(S.ox + P[i].x, S.oz + P[i].z) - y(S.ox + P[i - 1].x, S.oz + P[i - 1].z)) / d); // prettier-ignore
+                    }
+                gs.sort((x, z) => x - z);
+                const s = { km: m / 1000, gef: gs.length ? 100 * gs[Math.round(0.95 * (gs.length - 1))] : 0 };
+                LM.set(S.plan, s);
+                return s;
             };
-            let [orte, m] = [0, 0];
+            let [orte, gef, ort, ortD, ortN] = [0, 0, null, Infinity, -1];
             for (const [key, e] of F.je) {
-                if (!e.los || Math.hypot(e.ox - playerPos.x, e.oz - playerPos.z) > A.reichM) continue;
+                const d = Math.hypot(e.ox - playerPos.x, e.oz - playerPos.z);
+                if (!e.los || d > A.reichM) continue;
                 orte++;
                 const S = B.get(key);
-                if (S && S.plan === e.plan) m += lang(S.plan, [...(S.plan.roads || []), ...(S.plan.feldwege || [])]);
+                if (!S || S.plan !== e.plan) continue;
+                const s = saat(S);
+                gef = Math.max(gef, s.gef);
+                const n = d <= 600 ? e.gebunden.reduce((x, g) => x + g, 0) : -1;
+                if (n > ortN || (n === ortN && d < ortD)) [ort, ortD, ortN] = [s, d, n];
             }
-            for (const k of this._wegenetzKanten ? this._wegenetzKanten.values() : []) if (k.pts) m += lang(k, [k]);
-            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: m / 1000, richtung: "≥", soll: 10 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M)); // prettier-ignore
+            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: ort ? ort.km : 0, richtung: "≥", soll: 10 }, { wort: "gefaelle", wert: gef, richtung: "≤", soll: 9.5 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M)); // prettier-ignore
         }
         this._stadtMasseStand();
     }
