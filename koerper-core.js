@@ -1461,8 +1461,15 @@
             brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, unten: 0.84 }),
         schulter: Object.freeze({ gelenk: 0.82 }),
         bein: Object.freeze({ abstand: 0.55 }),
-        hals: Object.freeze({ r: 0.13, tief: 0.92, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
-            scm: Object.freeze([Object.freeze([0.04, -0.01, 0.12]), Object.freeze([0.17, 0.17, -0.05]), 0.035]) }),
+        // DER HALS IST TIEFER ALS BREIT UND SCHMALER ALS DER KIEFER (leib-ruhe 20): von vorn 88,8 ± 10 mm breit (zwischen den
+        // Kopfwicker-Wülsten), 126,9 mm tief (Ringknorpel bis Dornfortsatz; die Kontrollgruppe einer Schlafapnoe-Studie der Hals-Maße),
+        // der Kiefer am Gonion 106 ± 7 mm (Mann), 97,7 ± 6,5 mm (Frau; CT-Studie, 110 Erwachsene, dergipark) — Band: Breite 0,050–0,058 H, Tiefe ÷
+        // Breite 1,2–1,45, der Kieferwinkel steht frei über ihm. Der Kopfwender (`scm`) setzt hinter dem Ohr am Warzenfortsatz an,
+        // von vorn hinter dem Kieferwinkel. Bis hier: Rohr 0,13 E, Tiefe 0,92 der Breite, der Kopfwender oben 0,17 E zur Seite — der
+        // Hals stand am Start 0,42 E breit (0,069 H), 0,39 tief, so breit wie das Untergesicht bis zum Ohr (eine Säule); jetzt 0,345 E
+        // (0,057 H), 0,41 tief, der Kopf springt darüber auf 0,52 E. „Trapez zum Hals“ (LEIB_RELIEF.lappen) hebt sich 0,5 → 0,55.
+        hals: Object.freeze({ r: 0.09, tief: 1.4, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
+            scm: Object.freeze([Object.freeze([0.04, -0.01, 0.12]), Object.freeze([0.10, 0.17, -0.05]), 0.03]) }),
         leibHaut: Object.freeze({ vox: 0.06, blend: 0.06, dicke: 0.06, reich: 0.6, naht: Object.freeze({ unterKinn: 0.01, neigung: 0.25, band: 0.3, zylinder: 1.4 }) }),
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
@@ -4051,7 +4058,9 @@
             ["rumpf", 0.41, 0, 0.06, 13, -0.25, "Magengrube"], ["rumpf", 0.25, 14, 0.15, 12, 0.25, "gerader Bauchmuskel"],
             ["rumpf", 0.25, 88, 0.06, 25, -0.4, "Flanke"], ["rumpf", 0.22, 165, 0.2, 8, 0.7, "Rückenstrecker"],
             ["rumpf", 0.68, 142, 0.09, 15, 1.1, "Schulterblatt"], ["rumpf", 0.57, 155, 0.04, 10, 0.6, "Schulterblatt-Winkel"],
-            ["rumpf", 0.835, 150, 0.04, 28, 0.5, "Trapez zum Hals"],
+            // (leib-ruhe 20: 0,5 → 0,55 — der Trapez steigt hinten zum schmaleren Hals; bei 0,5 überschlug sich links über dem
+            // Schulterblatt EINE Kante der Haut, x −0,1 · y 4,89 E, LEIB_SOLL hautUeberschlag 1; 0,55–0,6 tragen 0, 0,65 trägt 3)
+            ["rumpf", 0.835, 150, 0.04, 28, 0.55, "Trapez zum Hals"],
             ["rumpf", 0.87, 180, 0.03, 10, 0.4, "siebter Halswirbel"], ["rumpf", 0.08, 165, 0.035, 8, -0.4, "Kreuzbein-Grübchen"],
             ["rumpf", -0.06, 150, 0.09, 24, 1.2, "Gesäß"],
             ["rumpf", -0.1, 180, 0.08, 6, -1.0, "Gesäß-Spalte"], ["rumpf", -0.03, 90, 0.05, 20, -0.3, "Hüft-Delle"],
