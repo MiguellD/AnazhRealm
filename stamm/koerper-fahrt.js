@@ -269,6 +269,8 @@ class AnazhRealm_koerper_fahrt {
         // die Welt-Matrizen dieses Takts (die Pose steht; der Löser liest die Knochen); die Stufe seines Gitters wählt der Schirm
         // (Bildpunkte je Meter am Leib)
         this._leibMatrix(group);
+        // der Sitz, auf dem der Leib sitzt (leib-ruhe 26: die Box seiner Bank, `_bewohnerSitzen`) — sein Stoff liegt auf ihr
+        u._tuch.sitz = u._sitzFlaeche || null;
         KC.tuchTakt(u._tuch, dt, pxJeM / Math.sqrt(d2));
     }
     // Die Tuch-Meshes eines Leibs, einmal gesucht, je Stufe des Bilds ihr Satz: nah trägt die feine das Gitter des Lösers und die

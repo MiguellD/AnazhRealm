@@ -4619,6 +4619,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerBildNeu(b) {
         const g = b.leib;
         if (!g || b.weg || b.drinnen || b.amSteuer || b.sohleY !== g.position.y) return false;
+        if (this._bewohnerSitzen(b)) return true; // (der Sitzende steht auf seiner Bank, leib-ruhe 26)
         const [x, z] = [g.position.x, g.position.z];
         const k = this._bodenSichtAt(x, z);
         if (k === b.sichtK) return false;
@@ -5333,6 +5334,7 @@ class AnazhRealm_siedlung_bewohner {
             this._blockerNahe(x, z, R, 0, kand);
         }
         let top = grund;
+        this._bewohnerTrittBox = null; // die Box, deren Oberkante der Tritt ist (der Sitz des Sitzenden, `_bewohnerStellen`)
         const hoch = fuss + AnazhRealm.PLAYER_STEP_UP;
         const tief = fuss - AnazhRealm.PLAYER_GROUND_SNAP;
         // über der Stufe hat sein Kopf Raum (`kopfM`): der Rand des Brunnens unter seinem Dach trägt ihn nicht
@@ -5357,8 +5359,35 @@ class AnazhRealm_siedlung_bewohner {
                     this._boxAbstand2(box, x, z) <= R * R &&
                     kopf(box.topY)
                 )
-                    top = box.topY;
+                    [top, this._bewohnerTrittBox] = [box.topY, box];
         return top;
+    }
+
+    // DER SITZ (leib-ruhe 26, mensch.leib.stoff): wer an seinem Platz der Tafel sitzt (`ziel.sitz`, dort angekommen), dessen Tritt
+    // ist die Bank — ihre Box ist sein Sitz: die Sohle des Gesetzes steht auf ihr (die Pose senkt die Hüfte auf sie, MOTION `sitz`)
+    // und sein Stoff liegt auf ihr (`_sitzFlaeche`, der Takt des Tuchs: der Rock fällt über die Bank, nie durch sie). Die Tafel steht
+    // erst mit dem Erlebnis des Dorfs (`_dorfErlebnis`), die Leute leben vorher: wer ankam, bevor sie stand, saß bis hier auf dem
+    // Boden — das Becken sank von dort, die Hüfte 0,36–0,38 m unter dem Sitz, die Füße 0,34–0,42 m im Boden —, bis ihn die Karte
+    // unter ihm neu stellte. Er fragt neu, sobald der Bestand der Blocker wächst (`seq` des Netzes) oder er rückt. Leser: der Stand
+    // (`_bewohnerBildNeu`). → stellte er ihn neu?
+    _bewohnerSitzen(b) {
+        const g = b.leib;
+        const [x, z] = [g.position.x, g.position.z];
+        const Z = b.ziel;
+        if (!(b.da && Z && Z.sitz === true && Math.abs(Z.x - x) < 1e-6 && Math.abs(Z.z - z) < 1e-6)) {
+            b.sitzBox = g.userData._sitzFlaeche = null;
+            return false;
+        }
+        const seq = this._blockerNetz().seq;
+        if (b.sitzSeq === seq && b.sitzX === x && b.sitzZ === z) return false;
+        [b.sitzSeq, b.sitzX, b.sitzZ] = [seq, x, z];
+        const h0 = this._koerperBodenUnter(x, NaN, z);
+        const t = this._bewohnerTritt(x, z, Number.isFinite(h0) ? h0 : b.sohleG, Number.isFinite(h0) ? h0 : b.sohleG);
+        b.sitzBox = g.userData._sitzFlaeche = this._bewohnerTrittBox;
+        if (!b.sitzBox || Math.abs(t - b.sohleG) < 1e-4) return false;
+        b.sohleG = t;
+        g.position.y = b.sohleY = t + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        return true;
     }
 
     // DIE WAND AN DER STRECKE (mensch.K3): die Kapsel des Leibs — die des Spielers (`_resolveCapsuleVsAABB`: Radius

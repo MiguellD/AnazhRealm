@@ -503,7 +503,8 @@ class AnazhRealm_koerper_leib {
             });
             if (!tuch.length || !haut.length || tuch[0].geometry.userData.__tuchDrapiert) continue;
             w.updateMatrixWorld(true);
-            if (KC.tuchDrapieren(tuch, haut, KC.leibMassstab()) > 0)
+            // die feine Stufe deckt ihre inneren Lagen, die grobe wirft sie ganz (koerper `tuchDrapieren`, gate:kreatur-kosten (W))
+            if (KC.tuchDrapieren(tuch, haut, KC.leibMassstab(), w === stufen[0]) > 0)
                 for (const m of tuch) m.geometry.computeVertexNormals();
             for (const m of tuch) m.geometry.userData.__tuchDrapiert = true;
         }
