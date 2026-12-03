@@ -41,8 +41,8 @@ const HAUS_L2_MAX_TRIS = 8000;
 // Drift der Substanz laut. Seit spielgang.K5 trägt die Zeile ihren Namen als Schlüssel (`etikett`), `label` liest ihn in de.
 const KIND_SUBSTANCE_MINT = {
     geraet_schwert: "dd42640656a08e377e8ee08a73f47294ba49a4662608cd0a46b60c4e085d18d7",
-    geraet_spitzhacke: "5b2283dfd4d202d94871be351d41393a9741b405ede59c8066f4792e2d81508f",
-    fahrzeug_wagen: "8cedf2cf99284f8f5bd3ccb59afe1def28d16da4576304f5e5fb37a16af1ffba",
+    geraet_spitzhacke: "a791ed728f513aab3e7fce51d5c6a279d3dda82bfe04cee82e1fb72b7a0df73a",
+    fahrzeug_wagen: "4d42910ab20fdf36c18509d4b1a8e9434e1a488893d81a67a10543fced73cc10",
     tor_basis: "36fbf762ea73a6bb17ea974cef6bbdcaa32a9dc4d7c4a865bb9b83ff494c02be",
     haus_basis: "77372c6f0f294774743988462b078979a797ab9e40f15baa5d09470f54ba0f76",
 };
