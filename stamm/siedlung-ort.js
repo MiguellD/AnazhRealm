@@ -831,12 +831,13 @@ class AnazhRealm_siedlung_ort {
     }
     // ═══ DIE MÜHLEN DES ORTS (Meisterkarte 2 mensch.wirtschaft.energie#2) ═══
     // Je Ort mit Bedarf an Mehl so viele Windmühlen, wie fachwerk `muehlenFuer` aus seinen Köpfen fordert (koerper `MEHL_GESETZ`,
-    // mindestens eine), und am Lauf dazu die Wassermühle. Die Windmühle steht im Ring 30–130 m um den Ort auf dem Land, das am
-    // freiesten im EINEN Wind liegt (`_windForm`: die Kuppe vor der Senke), eben unter dem Sockel; ihr Fuß (fachwerk `muehleSubstanz`
+    // mindestens eine), und am Lauf dazu die Wassermühle. Die Windmühle steht VOR dem Ort (`_muehleKernM`: hinter seiner Mauer, ohne
+    // Mauer hinter vier Fünfteln seiner Häuser — die Mühle mahlt im freien Wind am Rand, nie zwischen den Dächern) in einem Ring
+    // von 150 m Breite auf dem Land, das am freiesten im EINEN Wind liegt (`_windForm`: die Kuppe vor der Senke), eben unter dem Sockel; ihr Fuß (fachwerk `muehleSubstanz`
     // · fuss) liegt in keinem Haus und keinem Platz des Plans (`_rechteckeSchneiden` gegen ihre obb — auch die noch nicht gebauten)
-    // und in keinem stehenden Bau (`_bauFrei`), ihr Sockel (`bodenM`) 2 m neben der Gasse. Zuerst die Bockwindmühle (ihr Kreuz streicht
-    // über den Grund: sie braucht die Spanne der Flügel frei); trägt der Ort keinen solchen Platz — die dichte Stadt —, der
-    // Galerieholländer: der Turm braucht nur seinen Sockel, das Kreuz kreist über den Dächern. Das Kreuz zeigt in den Wind von heute,
+    // und in keinem stehenden Bau (`_bauFrei`), ihr Sockel (`bodenM`) 2 m neben der Gasse. Die Bockwindmühle (ihr Kreuz streicht
+    // über den Grund: sie braucht die Spanne der Flügel frei); der Galerieholländer ist kein Ausweg der dichten Stadt — bis hier
+    // stand er, wo die Bockwindmühle keinen Platz fand, im Ring 30–130 m: an Lusi als Turm hinter der Kirche am Markt. Das Kreuz zeigt in den Wind von heute,
     // so nah, wie der Ort es zulässt (acht Richtungen, die nächste zuerst). Die Wassermühle
     // steht am Ufer, das Rad im Strom (`_hydroRiverAt` 6 m vor ihr). Der Same je Mühle hält sie: was steht, bleibt. Die Suche
     // geht in Raten des Gangs (je Ring der Plätze, je Gestalt ein Schritt: an der Stadt 65 ms in einem Zug).
@@ -896,7 +897,9 @@ class AnazhRealm_siedlung_ort {
         };
         const plaetze = [];
         const a0 = ((plan.seed >>> 0) % 360) * (Math.PI / 180);
-        for (let r = 30; r <= 130; r += 6, yield)
+        const f0 = bps.muehle_wind.fuss;
+        const r0 = Math.max(30, this._muehleKernM(plan) + Math.hypot(f0.ex, f0.ez) + Math.hypot(f0.ox, f0.oz));
+        for (let r = r0; r <= r0 + 150; r += 6, yield)
             for (let i = 0; i < 48; i++) {
                 const a = a0 + (i / 48) * 2 * Math.PI;
                 const [lx, lz] = [r * Math.cos(a), r * Math.sin(a)];
@@ -915,23 +918,28 @@ class AnazhRealm_siedlung_ort {
         plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
-        // der Lauf im Ring: der Platz, dessen Ufer (6 m) im Strom liegt — sein Rad zeigt zum Wasser
-        let ufer = null;
-        for (const p of plaetze) {
-            for (let k = 0; k < 8 && !ufer; k++) {
+        // der Lauf im Ring: JEDER Platz, dessen Ufer (6 m) im Strom liegt, je Richtung zum Wasser (das Rad zeigt dorthin), in der
+        // Reihe der Plätze — bis hier nur der erste: trug er die Mühle nicht (eine Gasse, ein Haus im Fuß), blieb der Ort ohne sie
+        // (am main 3.12.: Fresnid und Pelhenert „keiner der 1 Plätze … trägt muehle_wasser“)
+        const ufer = [];
+        for (const p of plaetze)
+            for (let k = 0; k < 8; k++) {
                 const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
-                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer = { p, ry: Math.atan2(-uz, ux) };
+                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer.push({ p, ry: Math.atan2(-uz, ux) });
             }
-            if (ufer) break;
-        }
         // den Wind trägt jeder Ort (die Windmühlen nach dem Bedarf), das Wasser nur der am Lauf: er mahlt dazu am Rad
         const reihe = Array.from({ length: soll }, () => ({ typ: "muehle_wind" }));
-        if (ufer) reihe.push({ typ: "muehle_wasser", p: ufer.p, ry: ufer.ry });
+        if (ufer.length) reihe.push({ typ: "muehle_wasser", ufer });
         for (let k = S.muehlen.length; k < reihe.length; k++) {
             const R = reihe[k];
             // sie steht schon (der Stand trug sie, ihr Same): sie bleibt die k-te
-            const typen = R.typ === "muehle_wind" ? ["muehle_wind", "muehle_turm"] : [R.typ];
-            const steht = this.state.architectures.find((e) => e && typen.includes(e.type) && e.seed === same(k));
+            const typen = [R.typ];
+            const steht = this.state.architectures.find(
+                (e) =>
+                    e &&
+                    (R.typ === "muehle_wind" ? ["muehle_wind", "muehle_turm"] : typen).includes(e.type) &&
+                    e.seed === same(k)
+            );
             if (steht) {
                 steht._muehleOrt = so.key;
                 S.muehlen.push(steht);
@@ -939,10 +947,10 @@ class AnazhRealm_siedlung_ort {
             }
             let wahl = null;
             for (const typ of typen) {
-                for (const p of R.p ? [R.p] : plaetze) {
-                    const ry = (R.p ? [R.ry] : gieren).find((g) => frei(typ, p, g));
+                for (const u of R.ufer || plaetze.map((p) => ({ p }))) {
+                    const ry = (R.ufer ? [u.ry] : gieren).find((g) => frei(typ, u.p, g));
                     if (ry !== undefined) {
-                        wahl = { typ, p, ry };
+                        wahl = { typ, p: u.p, ry };
                         break;
                     }
                 }
@@ -953,7 +961,7 @@ class AnazhRealm_siedlung_ort {
             // Bockwindmühle von Fresnid, und kein Buch nannte es. Der EINE Melder nennt Ort, Gestalt und die Zahl der Plätze.
             if (!wahl) {
                 this._bruchMelden(
-                    `MÜHLE ohne Platz: Ort ${so.key} — keiner der ${R.p ? 1 : plaetze.length} Plätze im Ring 30–130 m trägt ${typen.join(" oder ")}`
+                    `MÜHLE ohne Platz: Ort ${so.key} — keiner der ${R.ufer ? R.ufer.length : plaetze.length} Plätze im Ring ${Math.round(r0)}–${Math.round(r0 + 150)} m trägt ${typen.join(" oder ")}`
                 );
                 continue;
             }
@@ -971,6 +979,16 @@ class AnazhRealm_siedlung_ort {
             e._muehleOrt = so.key;
             S.muehlen.push(e);
         }
+    }
+    // DER KERN DES ORTS für die Mühle (plan-lokal, um seinen Ursprung): der Ring seiner Mauer (`plan.mauer.R`), ohne Mauer der
+    // Abstand, hinter dem vier Fünftel seiner Häuser stehen (Mitte + halbe Diagonale des Grundrisses). Leser: `_muehlenSetzen`.
+    _muehleKernM(plan) {
+        if (plan.mauer && plan.mauer.R > 0) return plan.mauer.R;
+        const d = (plan.slots || [])
+            .filter((sl) => sl && sl.obb)
+            .map((sl) => Math.hypot(sl.obb.cx, sl.obb.cz) + Math.hypot(sl.obb.ex, sl.obb.ez))
+            .sort((a, b) => a - b);
+        return d.length ? d[Math.floor(0.8 * (d.length - 1))] : 0;
     }
     // DER TRIEB DER MÜHLE (fachwerk `muehleTrieb`): die Form trägt ihr Bauplan (`muehle`), ein anderes Werk mit Rad dreht im Strom
     // als Wasserrad, sonst im Wind; der Wind am Ort (`_windAt` · ms, der EINE Wind samt Böe und Gasse), der Abfluss des Laufs am Rad
