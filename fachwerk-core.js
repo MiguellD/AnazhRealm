@@ -8618,7 +8618,7 @@
       const fw=feldFrei(fp,rd.w); if(fw) feldwege.push(fw); }); }
   else { roads.forEach(e=>{ if(e.gen!==0||deg[e.b]!==1)return; const q=e.pts[e.pts.length-1];
     const fp=[]; for(let u=0;u<=22;u+=DS){ fp.push({x:q.x+Math.cos(q.th)*u, z:q.z+Math.sin(q.th)*u, th:q.th}); }
-    const fw=feldFrei(fp,sW*0.6); if(fw) feldwege.push(fw); }); }
+    const fw=feldFrei(fp,sW*0.6); if(fw){ feldwege.push(fw); e.len=(e.pts.length-1)*DS; } }); }   /*DIE STRASSE REICHT BIS AN IHREN FELDWEG: er beginnt an ihrer Spitze, also traegt sie ihre ganze Laenge — bis hier endete sie an ihrem letzten Haus, und der Feldweg hing frei im Feld (Dorf-Welt, Pelhenert: 8 Knoten, 50 m vom naechsten Knoten des Netzes, `zerfaellt in 2 Teile`)*/
   for(const fw of feldwege){ const q=fw.pts[Math.min(2,fw.pts.length-1)];
     for(let k2=0;k2<(n>14?2:1);k2++){ const sgn=k2===0?1:-1, fwd=12+rnd()*9, fd=8+rnd()*7;
       const nx2=-Math.sin(q.th), nz2=Math.cos(q.th);
